@@ -82,6 +82,7 @@ struct Bike24 {
         struct {
             unsigned m_b0 : 1;
             int m_kind : 5;
+            unsigned m_b6 : 1;
         } m_00f;
     };
     int m_04;
@@ -116,16 +117,28 @@ struct Str8_24 {
 struct Pair24 {
     s8 m_00[8];
 };
+struct Course24 {
+    u8 m_00[0x4DC];
+    int m_4DC;
+};
 // The run (chunk_38's Run38)
 struct Run24 {
-    u8 m_00[0x18];
+    int m_00; // its mode
+    int m_04; // laps
+    u8 m_08[8];
+    Course24 *m_10;
+    u8 m_14[4];
     int m_18[5];
     int m_2C[5];
-    u8 m_40[0x154];
+    int m_40[5];    // each bike's place
+    u32 m_54[5][8]; // each bike's lap times
+    u8 m_F4[0xA0];
     int m_194[5];
     u8 m_1A8[0x140];
     Bike24 m_2E8[5];
-    u8 m_1DF0[0x4C];
+    u8 m_1DF0[0x34];
+    s8 m_1E24; // the player's bike
+    u8 m_1E25[0x17];
     Slot24 *m_1E3C;
 };
 // The race (chunk_23's NamedOwner)
@@ -167,6 +180,16 @@ extern int D_800C5064[];
 extern char D_800C5070[];
 extern int D_800C5078[];
 extern char D_800C5080[];
+extern char D_800C50B4[];
+extern char D_800C50C4[];
+extern char D_800C50D4[];
+extern char D_800C50E4[];
+extern char D_800C50F4[];
+extern char D_800C5104[];
+extern char D_800C5114[];
+extern char D_800C5118[];
+extern char D_800C5120[];
+extern char D_800C512C[];
 extern Pair24 D_800D5E48[];
 extern char D_800C5010[];
 extern char D_800C5034[];
@@ -207,6 +230,9 @@ Entry24 *func_800401FC(Named24 *o, Def24 *d, Entry24 *e, const char *s, ...);
 Def24 *func_8003CB24(Scene24 *s, const char *name);
 void func_8003A9F4(Def24 *d, const char *name, int on, int x);
 int func_80044AFC(void *p, int x);
+Entry24 *func_80040234(Named24 *o, Def24 *d, Entry24 *e, int x);
+int func_800A5DBC(char *buf, int t, int f);
+void *memset(void *p, int c, unsigned int n);
 int func_800A5CD0(u32 ms, int *m, int *sec, int *cs);
 char *func_8005C424(Owner24 *w, int x);
 Obj24 *func_8003A86C(Def24 *d, const char *name);
@@ -379,7 +405,107 @@ void func_80041E10(Named24 *o, Run24 *r) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_24", func_80041F24);
+// The race's summary: the place, the time and the best lap.
+void func_80041F24(Named24 *o, Run24 *r, Def24 *d) {
+    int f[3];
+    char buf[16];
+    Entry24 *pl, *tm, *bl, *pn, *tn, *bn;
+    Bike24 *b;
+    int k;
+
+    memset(f, 0, sizeof(f));
+    pl = func_80017E10(d->m_38, D_800C50B4, -1);
+    tm = func_80017E10(d->m_38, D_800C50C4, -1);
+    bl = func_80017E10(d->m_38, D_800C50D4, -1);
+    pn = func_80017E10(d->m_38, D_800C50E4, -1);
+    tn = func_80017E10(d->m_38, D_800C50F4, -1);
+    bn = func_80017E10(d->m_38, D_800C5104, -1);
+    pl->m_04f.m_flags &= ~2;
+    tm->m_04f.m_flags &= ~2;
+    bl->m_04f.m_flags &= ~2;
+    pn->m_04f.m_flags &= ~2;
+    tn->m_04f.m_flags &= ~2;
+    bn->m_04f.m_flags &= ~2;
+    k = r->m_1E24;
+    if (k != -1) {
+        b = 0;
+        if (k >= 0) {
+            b = &r->m_2E8[k];
+        }
+        if (b) {
+            int n = 0;
+            Bike24 *e0 = r->m_2E8;
+            Bike24 *p = e0 + 4;
+
+            do {
+                if ((p->m_00 >> 6) & 1) {
+                    n++;
+                }
+            } while (p-- != e0);
+            if (n >= 2 && !(r->m_00 & 0x3D)) {
+                int place = r->m_40[k];
+
+                if (place >= 3) {
+                    func_80040234(o, d, pl, 0x23)->m_04f.m_flags |= 2;
+                    func_800401FC(o, d, pn, D_800C5114, place + 1)->m_04f.m_flags |= 2;
+                    f[0] = 1;
+                }
+            }
+            if (r->m_00 != 0x10 && r->m_00 != 4) {
+                if (func_800A5DBC(buf, b->m_04, 0)) {
+                    func_80040234(o, d, tm, 0x24)->m_04f.m_flags |= 2;
+                    func_800401FC(o, d, tn, buf)->m_04f.m_flags |= 2;
+                    f[1] = 1;
+                }
+            }
+            if (r->m_00 == 0x10) {
+                func_80040234(o, d, bl, 0x2B)->m_04f.m_flags |= 2;
+                func_800401FC(o, d, bn, D_800C5118, b->m_0C, func_8005C424(o->m_138, 0x31))
+                    ->m_04f.m_flags |= 2;
+                f[2] = 1;
+            } else if (r->m_00 == 4) {
+                if (func_800A5DBC(buf, b->m_04, 0)) {
+                    func_80040234(o, d, bl, 0x24)->m_04f.m_flags |= 2;
+                    func_800401FC(o, d, bn, buf)->m_04f.m_flags |= 2;
+                    f[2] = 1;
+                }
+            } else if (!(r->m_00 & 0x3C)) {
+                u32 best = -1;
+                int i;
+
+                for (i = r->m_04 - 1; i >= 0; i--) {
+                    if (i > 0 || !r->m_10->m_4DC) {
+                        u32 t = r->m_54[k][i];
+
+                        if (t != (u32)-1 && (t < best || best == (u32)-1)) {
+                            best = t;
+                        }
+                    }
+                }
+                if (best != (u32)-1) {
+                    func_800A5DBC(buf, best, 0);
+                    func_80040234(o, d, bl, 0x2E)->m_04f.m_flags |= 2;
+                    func_800401FC(o, d, bn, buf)->m_04f.m_flags |= 2;
+                    f[1] = 1;
+                } else {
+                    bn->m_04f.m_flags &= ~2;
+                }
+            }
+        }
+    }
+    {
+        Entry24 *a = func_80017E10(d->m_38, D_800C5120, -1);
+        Entry24 *c = func_80017E10(d->m_38, D_800C512C, -1);
+
+        if (f[0]) {
+            a->m_04 |= 2;
+            c->m_04 &= ~2;
+        } else {
+            c->m_04 |= 2;
+            a->m_04 &= ~2;
+        }
+    }
+}
 
 #ifdef NON_MATCHING
 // The original hoists 0xFFFFFF and the run's address plus 0x194 out of the loop and spills them (a frame of 0x70); GCC computes them in place (0x68).
