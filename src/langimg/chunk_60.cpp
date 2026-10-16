@@ -799,8 +799,6 @@ void func_8008A4E4(List60 *l, Node60 *n) {
 
 /* The entries past their frame released: their nodes given back for this
  * parity, and those two frames old freed. */
-#ifdef NON_MATCHING
-// Only the constant 1 for the release test: the original builds it in $a2, GCC in $v0 (3 off). frame - 2 kept in $fp through a local set inside the if, the bit masked before the frame test.
 void func_8008A518(Cnt60 *o) {
     int frame = o->m_08;
     Ent60 *e = o->m_2C;
@@ -862,9 +860,6 @@ void func_8008A518(Cnt60 *o) {
         } while (e);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60", func_8008A518);
-#endif
 
 // An item taken from the pool and put at the head of its list, or 0
 static inline Node68 *Take60(Pool60 *p) {
