@@ -47,7 +47,9 @@ struct Group24 {
 // A definition: its name, its object list
 struct Def24 {
     char *m_00;
-    u8 m_04[0x34];
+    u8 m_04[0x2A];
+    u8 m_2E;
+    u8 m_2F[9];
     void *m_38;
     u8 m_3C[0x10];
     Group24 *m_4C;
@@ -88,6 +90,28 @@ struct Bike24 {
     u8 m_0E[0x3A];
     int m_48;
     u8 m_4C[0x51C];
+};
+// A line of the results: who, the name shown, whether it is set
+struct ResultLine24 {
+    int m_id;
+    s8 m_name[4];
+    short m_08;
+    short m_0A;
+};
+// The run's results: five lines and the best lap's
+struct Result24 {
+    int m_00;
+    ResultLine24 m_lines[6];
+};
+// Names copied whole to the stack
+struct Str9_24 {
+    int m_00;
+    int m_04;
+    char m_08;
+};
+struct Str8_24 {
+    int m_00;
+    int m_04;
 };
 struct Pair24 {
     s8 m_00[8];
@@ -134,6 +158,15 @@ struct Named24 {
 };
 
 extern int D_800D60FC;
+extern int D_800D489C;
+extern char D_800C4FF8[];
+extern char D_800C5004[];
+extern char D_800C502C[];
+extern char D_800C5060[];
+extern int D_800C5064[];
+extern char D_800C5070[];
+extern int D_800C5078[];
+extern char D_800C5080[];
 extern Pair24 D_800D5E48[];
 extern char D_800C5010[];
 extern char D_800C5034[];
@@ -170,7 +203,10 @@ void func_8003CD30(Scene24 *s);
 Def24 *func_8003CBA0(Scene24 *s, const char *name, int dec);
 void func_8006F7D4(void);
 int func_800A60AC(const char *a, const char *b);
-int func_800401FC(Named24 *o, Def24 *d, Entry24 *e, const char *s, ...);
+Entry24 *func_800401FC(Named24 *o, Def24 *d, Entry24 *e, const char *s, ...);
+Def24 *func_8003CB24(Scene24 *s, const char *name);
+void func_8003A9F4(Def24 *d, const char *name, int on, int x);
+int func_80044AFC(void *p, int x);
 int func_800A5CD0(u32 ms, int *m, int *sec, int *cs);
 char *func_8005C424(Owner24 *w, int x);
 Obj24 *func_8003A86C(Def24 *d, const char *name);
@@ -178,6 +214,7 @@ void func_800402D0(Named24 *o, Def24 *d, const char *name, int x);
 
 int func_8004184C(void);
 int func_80041854(void);
+void func_8004185C(Named24 *o, Run24 *r);
 void func_80041E10(Named24 *o, Run24 *r);
 void func_80041F24(Named24 *o, Run24 *r, Def24 *d);
 void func_800424E0(Named24 *o, Run24 *r, Def24 *d);
@@ -197,7 +234,128 @@ int func_80041854(void) {
     return 1;
 }
 
+#ifdef NON_MATCHING
+// 2 off: the best lap's name address (s1 + 4), stored after its flag, is built in $v0 where the original uses $v1.
+// The results screen: each line's place, name, flag and time, then the best lap's.
+void func_8004185C(Named24 *o, Run24 *r) {
+    char buf[16];
+    int mn, sec, cs;
+    Scene24 *s;
+    VtEntry24 *v;
+    Result24 *res;
+    int f;
+
+    func_8006F7D4();
+    D_800D11B0 = 0;
+    o->m_13C = 3;
+    if (func_80044AFC(o->m_A4 + 4, 0)) {
+        s = o->m_A0;
+        o->m_13C = 3;
+        s->m_A90 = 0;
+        s->m_A84 = 0;
+        f = s->m_A94;
+        f &= ~1;
+        f &= ~2;
+        f &= ~4;
+        f &= ~8;
+        s->m_A94 = f;
+        v = &o->m_vtable[24];
+        ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
+        v = &o->m_vtable[22];
+        ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
+        res = (Result24 *)r->m_1E3C;
+        if (res) {
+            Def24 *d = func_8003CB24(o->m_A0, D_800C4FF8);
+            Entry24 *e;
+            Entry24 *c = func_80017E10(d->m_38, D_800C5004, -1);
+            ResultLine24 *l;
+            EntryData24 *t;
+            int i, on;
+
+            if (c) {
+                if (D_800D489C == 5) {
+                    c->m_04 &= ~2;
+                } else {
+                    c->m_04 |= 2;
+                }
+            }
+            for (i = 0; i < 5; i++) {
+                l = &res->m_lines[i];
+                on = l->m_08 != -1;
+                sprintf(buf, D_800C5010, i + 1);
+                t = func_80017E10(d->m_38, buf, -1)->m_10;
+                t->m_0C[1] = 0;
+                t->m_0C[0] = i + '1';
+                sprintf(buf, D_800C501C, i + 1);
+                e = func_80017E10(d->m_38, buf, -1);
+                e->m_10->m_0C = (char *)l->m_name;
+                if (l->m_name[0]) {
+                    e->m_04f.m_flags |= 2;
+                } else {
+                    e->m_04f.m_flags &= ~2;
+                }
+                sprintf(buf, D_800C502C, i + 1);
+                func_8003A9F4(d, buf, on, 1);
+                sprintf(buf, D_800C5034, i + 1);
+                e = func_80017E10(d->m_38, buf, -1);
+                if (res->m_00) {
+                    if (func_800A5CD0(l->m_id, &mn, &sec, &cs)) {
+                        func_800401FC(o, d, e, D_800C5044, mn, sec, cs)->m_04f.m_flags |= 2;
+                    } else {
+                        func_800401FC(o, d, e, D_800C5054)->m_04f.m_flags |= 2;
+                    }
+                } else {
+                    if (l->m_id != 0) {
+                        if (l->m_id != -1) {
+                            func_800401FC(o, d, e, D_800C5060, l->m_id)->m_04f.m_flags |= 2;
+                            continue;
+                        }
+                    }
+                    e->m_04f.m_flags &= ~2;
+                }
+            }
+            l = &res->m_lines[5];
+            on = l->m_08 != -1;
+            memcpy(buf, D_800C5064, 9);
+            e = func_80017E10(d->m_38, buf, strlen(buf));
+            t = e->m_10;
+            if (!res->m_00 || D_800D5F40 == 2) {
+                e->m_04f.m_flags &= ~2;
+            } else {
+                e->m_04f.m_flags |= 2;
+            }
+            t->m_0C = (char *)l->m_name;
+            func_8003A9F4(d, D_800C5070, on, 1);
+            memcpy(buf, D_800C5078, 8);
+            e = func_80017E10(d->m_38, buf, strlen(buf));
+            if (res->m_00 && D_800D5F40 != 2) {
+                e->m_04f.m_flags |= 2;
+                if (func_800A5CD0(l->m_id, &mn, &sec, &cs)) {
+                    func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
+                } else {
+                    func_800401FC(o, d, e, D_800C5054);
+                }
+            } else {
+                e->m_04f.m_flags &= ~2;
+            }
+            e = func_80017E10(d->m_38, D_800C5080, -1);
+            if (!res->m_00 || D_800D5F40 == 2) {
+                e->m_04f.m_flags &= ~2;
+            } else {
+                e->m_04f.m_flags |= 2;
+            }
+            if (on) {
+                d->m_2E = 5;
+            }
+        }
+        func_80041E10(o, r);
+        return;
+    }
+    o->m_13C = 0;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_24", func_8004185C);
+#endif
 
 void func_80041E10(Named24 *o, Run24 *r) {
     Scene24 *s = o->m_A0;
