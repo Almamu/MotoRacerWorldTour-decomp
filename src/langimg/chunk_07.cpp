@@ -243,7 +243,7 @@ static inline void Rot07(Vector3 *v) {
 }
 
 #ifdef NON_MATCHING
-// 8 off: the midpoint call's delay slot holds the a2 move where the original has the $s7 (&h) address, and the last copy into h loads x and y into $v1/$v0 (the original $v0/$v1) and its halfword into $v1 ($a1).
+// 6 off: the last copy into h loads x and y into $v1/$v0 (the original $v0/$v1) and its halfword into $v1 ($a1). (&h taken into a pointer before the midpoint call fixed that call's delay slot.)
 void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     Vector3 l, r, f, u, n, d, e, g, h, k, q, sv, t, x;
     Node *nd;
@@ -277,8 +277,12 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     func_80098E38(&g, &l);
     func_80098DD4(&e, &r);
     func_80098E38(&g, &r);
-    func_80099898(&k, &e, &g);
-    func_80099DCC(&h, &k, 1);
+    {
+        Vector3 *ph = &h;
+
+        func_80099898(&k, &e, &g);
+        func_80099DCC(ph, &k, 1);
+    }
     VecCopy07(&p->m_slots[slot].m_pos, &h);
     sy = g.vy - e.vy;
     sx = g.vx - e.vx;
