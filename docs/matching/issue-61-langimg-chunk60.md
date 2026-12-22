@@ -29,7 +29,7 @@ small globals (`langimg.chunk_60_*`), as chunk_71 and chunk_72.
 | `func_80089E24` to `func_8008A220` | match | an id released, the pool of 0x68-byte items, the holder |
 | `func_8008A250` | asm | 166 instructions |
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
-| `func_8008A518` | parked | the entries past their frame released: the constant 1's register (3 off) |
+| `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
 | `func_8008A91C` | asm | 400 instructions |
 | `func_8008A70C` | parked | a sprite's node from the pool: one instruction shifted (121 off) |
 | `func_8008AF5C` | matches | the entries of this frame dispatched once |
@@ -85,9 +85,12 @@ small globals (`langimg.chunk_60_*`), as chunk_71 and chunk_72.
   and put back in the pool. `Ent60` and `Cnt60` filled in for it (the
   entries' list at 0x2C is the pool's first word). `frame - 2` sits in
   `$fp` in the original: a local set inside an `if (e)` around a `do`
-  loop gives that (`while` computes it before the test; chunk_60 can't
-  take `-fmove-all-movables`, which breaks others). Left: the constant 1
-  for `rm == 1` in `$a2`, where GCC builds it in `$v0` (3 off).
+  loop gives that (`while` computes it before the test). The constant 1
+  for `rm == 1` is built in `$a2` ahead of the loop: chunk_60 is built
+  with `-fmove-all-movables` now, which matches it with no change to the
+  C. (An earlier note said the flag broke other functions here; with
+  today's C every matched function in the chunk still matches, and the
+  parked ones are as far off as before.)
 - `func_800898C4` reads `D_800C8C70` through a second linker symbol now,
   `D_800C8C70_far` in `linker/langimg/undefined_syms_manual.txt` (see "A
   second linker symbol" in the techniques): the address is the original's,
