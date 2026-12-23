@@ -74,10 +74,11 @@ struct Grid {
     int m_y; // 24.8
     int m_z;
     short m_nb[4]; // 0x0C: the neighbours, as distances (-0x7FFF: none)
-    u8 m_14[8];
-    int m_1C[3]; // 0x1C: the sides' planes (the fourth is 0x28)
+    short m_14[4]; // 0x14: the floor's slope (x, y and z, and its height)
+    int m_1C[3];   // 0x1C: the sides' planes (the fourth is 0x28)
     int m_28;
-    u8 m_2C[0xC];
+    int m_2C;      // 0x2C: the other half's dividing line (bit 15: none)
+    short m_30[4]; // 0x30: the other half's slope
 };
 
 struct GridPair {
@@ -102,7 +103,9 @@ struct GridSet {
 };
 int func_8001A6AC(GridSet *gs, Vector3 *v, int a, int exact);
 int func_8001A86C(Grid *base, Vector3 *v, int n, Grid *g);
-int func_8001ABBC(Grid *g, SVECTOR *c, int a);
+int func_8001ABBC(Grid *g, SVECTOR *c, int *d);
+int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n);
+void func_8001B15C(Grid *g, Vector3 *v, Vector3 *out, Vector3 *n);
 int func_8001AD78(void *self, int a, int b);
 int func_8001AF3C(Grid *g, Vector3 *v, SVECTOR *c);
 void func_8001AFB0(Grid *g, SVECTOR *c, Vector3 *v);
@@ -642,7 +645,58 @@ int func_8001A86C(Grid *base, Vector3 *v, int n_unused, Grid *g) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001A86C);
 #endif
 
+#ifdef NON_MATCHING
+/* Registers and scheduling (48 off): the original's same instructions, but its table loads interleaved with the address arithmetic and other registers throughout (one variable for both plane words, s and the fourth plane's word in $t2/$t0 as there). The fourth plane's three moves are one asm statement, which saves a nop in the branch's delay slot */
+/* Whether a cell position is inside a grid: its distances from the four
+ * sides' planes (each an angle in the low 12 bits, a distance in the high
+ * 16; the fourth only when its bit 15 is clear, else the third again),
+ * through the GTE, stored in d when given; whether none is negative. */
+int func_8001ABBC(Grid *g, SVECTOR *c, int *d) {
+    int p = g->m_1C[0];
+    int p1 = g->m_1C[1];
+    int p2 = g->m_1C[2];
+    int s;
+    int s1;
+    int s2;
+    int x;
+    int y;
+    int z;
+    int w;
+    int r;
+
+    GTE_SET_BK(p >> 16, p1 >> 16, p2 >> 16);
+    s = *(int *)D_800BF3A0[p & 0xFFF];
+    s1 = *(int *)D_800BF3A0[p1 & 0xFFF];
+    s2 = *(int *)D_800BF3A0[p2 & 0xFFF];
+    GTE_SET_LIGHT((u32)s >> 16, (s & 0xFFFF) | (s1 & 0xFFFF0000), s1 << 16, (u32)s2 >> 16, s2);
+    GTE_LWC2(0, 0, c);
+    GTE_LWC2(1, 4, c);
+    GTE_MVMVA_LV0TR();
+    p = g->m_28;
+    s = *(int *)D_800BF3A0[p & 0xFFF];
+    GTE_GET_MAC(x, y, z);
+    if (!(p & 0x8000)) {
+        __asm__ volatile("ctc2 %0, $8\n\tctc2 %1, $9\n\tctc2 %2, $13"
+                         :
+                         : "r"((u32)s >> 16), "r"(s & 0xFFFF), "r"(p >> 16));
+        GTE_MVMVA_LV0TR();
+    }
+    r = x | y | z;
+    if (d) {
+        d[0] = x;
+        d[1] = y;
+        d[2] = z;
+    }
+    GTE_MFC2(w, 25);
+    r |= w;
+    if (d) {
+        d[3] = w;
+    }
+    return (u32)~r >> 31;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001ABBC);
+#endif
 
 #ifdef NON_MATCHING
 /* Scheduling and registers (28 off): the operands loaded in another order
@@ -735,9 +789,153 @@ void func_8001AFB0(Grid *g, SVECTOR *c, Vector3 *v) {
     v->vz = (c->vz << 5) + g->m_z;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001AFF4);
+#ifdef NON_MATCHING
+/* Registers and scheduling (66 off, 91 instructions for 90): the original loads all of the floor's slope before the eight ctc2s, here the last one's after the first five; one asm statement for all eight, or (int) casts to load them early, run out of registers (a saved $s0) */
+/* The floor's height under a position (24.8), from the slope of the half
+ * of the cell it's in (the other half's when a second slope is set and the
+ * position is past its line), and that slope's normal in n when given. */
+int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
+    short *a = g->m_14;
+    short *b = g->m_30;
+    int w = g->m_2C;
+    int l0;
+    int l1;
+    int l2;
+    int bk0;
+    int bk1;
+    int dx;
+    int dz;
+    int d;
+    int m;
 
+    if (w & 0x8000) {
+        l0 = 0;
+        l1 = 0;
+        l2 = 0;
+        bk0 = 0;
+        bk1 = 0;
+    } else {
+        int s;
+
+        bk0 = w >> 16;
+        s = *(int *)D_800BF3A0[w & 0xFFF];
+        bk1 = b[3];
+        l0 = (u32)s >> 16;
+        l1 = (s & 0xFFFF) | (b[0] << 16);
+        l2 = (u16)b[1] | (b[2] << 16);
+    }
+    GTE_SET_LIGHT(l0, l1, l2, (u16)a[0] | (a[1] << 16), a[2]);
+    GTE_SET_BK(bk0, bk1, a[3]);
+    dx = (v->vx - g->m_x) >> 5;
+    dz = (v->vz - g->m_z) >> 5;
+    GTE_SET_IR(dx, 0, dz);
+    GTE_MVMVA_LIRBK();
+    GTE_GET_MAC13(d, m);
+    if (d > 0) {
+        a = b;
+        GTE_MFC2(m, 26);
+    }
+    if (n) {
+        int x = a[0] << 12;
+        int y = a[1] << 12;
+        int z = a[2] << 12;
+
+        n->vy = y;
+        n->vx = x;
+        n->vz = z;
+    }
+    return (g->m_y >> 8) - (((m << 12) / a[1]) << 5);
+}
+#else
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001AFF4);
+#endif
+
+#ifdef NON_MATCHING
+/* Registers (123 off, 126 instructions for 125): the original's shape (the loop entered at its test, the first try's height placed before the loop body; the eight ctc2s as one statement with the slope's last two loaded as int), but out is copied to $t8 because $a2 holds a slope value here, and every register after that differs. The plainer for (;;) loop with the height computed inside it places that block after the loop */
+/* A position put back on the floor (func_8001AFF4's slopes): when it's
+ * under the slope of the half it's in, it's moved out along that slope's
+ * normal (both halves tried when the cell has two); when it's above on the
+ * first try, its height is the slope's there. The result in out, the slope's
+ * normal in n when given. */
+void func_8001B15C(Grid *g, Vector3 *v, Vector3 *out, Vector3 *n) {
+    short *a = g->m_14;
+    short *b = g->m_30;
+    int w = g->m_2C;
+    int l0;
+    int l1;
+    int l2;
+    int bk0;
+    int bk1;
+    int tries;
+    int i;
+    int x;
+    int y;
+    int z;
+    int d;
+    int m;
+
+    if (w & 0x8000) {
+        l0 = 0;
+        l1 = 0;
+        l2 = 0;
+        bk0 = 0;
+        bk1 = 0;
+        tries = 1;
+    } else {
+        int s;
+
+        bk0 = w >> 16;
+        tries = 2;
+        s = *(int *)D_800BF3A0[w & 0xFFF];
+        bk1 = b[3];
+        l0 = (u32)s >> 16;
+        l1 = (s & 0xFFFF) | (b[0] << 16);
+        l2 = (u16)b[1] | (b[2] << 16);
+    }
+    GTE_SET_LIGHT_BK(l0, l1, l2, (u16)a[0] | (a[1] << 16), (int)a[2], bk0, bk1, (int)a[3]);
+    y = 0;
+    i = tries;
+    x = (v->vx - g->m_x) >> 5;
+    z = (v->vz - g->m_z) >> 5;
+    goto test;
+first:
+    y = -(m << 12) / a[1];
+    goto done;
+    do {
+        x -= (m * a[0]) >> 16;
+        y -= (m * a[1]) >> 16;
+        z -= (m * a[2]) >> 16;
+        if (--i == 0) {
+            goto done;
+        }
+    test:
+        GTE_SET_IR(x, y, z);
+        GTE_MVMVA_LIRBK();
+        GTE_GET_MAC13(d, m);
+        if (d > 0) {
+            a = b;
+            GTE_MFC2(m, 26);
+        }
+    } while (m < 0);
+    if (tries == i) {
+        goto first;
+    }
+done:
+    out->vx = (x << 5) + g->m_x;
+    out->vy = (y << 5) + (g->m_y >> 8);
+    out->vz = (z << 5) + g->m_z;
+    if (n) {
+        x = a[0] << 12;
+        y = a[1] << 12;
+        z = a[2] << 12;
+        n->vx = x;
+        n->vy = y;
+        n->vz = z;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001B15C);
+#endif
 
 static inline void VecCopyL04(Vector3 *d, Vector3 *s) {
     int x = s->vx;
@@ -782,7 +980,7 @@ int func_8001B350(Walk04 *t, Vector3 *v) {
         n = 0;
         goto out;
     }
-    while (k = -1, func_8001AF3C(cur, v, &c), !func_8001ABBC(cur, &c, (int)d)) {
+    while (k = -1, func_8001AF3C(cur, v, &c), !func_8001ABBC(cur, &c, d)) {
         int i;
         int m = 0;
 

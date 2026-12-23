@@ -19,9 +19,22 @@
                      : \
                      : "r"(m) \
                      : "$5", "$6")
+// The same through $v1 and $a0 (chunk_07's particles)
+#define GTE_SET_ROT_VA(m) \
+    __asm__ volatile("lw $3, 0(%0)\n\tlw $4, 4(%0)\n\t" \
+                     "ctc2 $3, $0\n\tctc2 $4, $1\n\t" \
+                     "lw $3, 8(%0)\n\tlw $4, 12(%0)\n\tctc2 $3, $2\n\t" \
+                     "lw $3, 16(%0)\n\tctc2 $4, $3\n\tctc2 $3, $4" \
+                     : \
+                     : "r"(m) \
+                     : "$3", "$4")
 // The translation
 #define GTE_SET_TRANS(x, y, z) \
     __asm__ volatile("ctc2 %0, $5\n\tctc2 %1, $6\n\tctc2 %2, $7" : : "r"(x), "r"(y), "r"(z))
+// The translation cleared: one operand for the three moves, so reload loads
+// the 0 into one register (three operands of 0 take three: chunk_07's
+// func_8001FEE4)
+#define GTE_SET_TRANS_0() __asm__ volatile("ctc2 %0, $5\n\tctc2 %0, $6\n\tctc2 %0, $7" : : "r"(0))
 // V0, from its words
 #define GTE_SET_V0(xy, z) __asm__ volatile("mtc2 %0, $0\n\tmtc2 %1, $1" : : "r"(xy), "r"(z))
 // The background colour (the mvmva addend with cv 1)
@@ -32,6 +45,13 @@
     __asm__ volatile("ctc2 %0, $8\n\tctc2 %1, $9\n\tctc2 %2, $10\n\tctc2 %3, $11\n\tctc2 %4, $12" \
                      : \
                      : "r"(a), "r"(b), "r"(c), "r"(d), "r"(e))
+// The light matrix's 5 words, then the background colour, in one statement
+#define GTE_SET_LIGHT_BK(a, b, c, d, e, r, g, bl) \
+    __asm__ volatile( \
+        "ctc2 %0, $8\n\tctc2 %1, $9\n\tctc2 %2, $10\n\tctc2 %3, $11\n\tctc2 %4, $12\n\t" \
+        "ctc2 %5, $13\n\tctc2 %6, $14\n\tctc2 %7, $15" \
+        : \
+        : "r"(a), "r"(b), "r"(c), "r"(d), "r"(e), "r"(r), "r"(g), "r"(bl))
 // MAC1 and MAC3
 #define GTE_GET_MAC13(x, z) __asm__ volatile("mfc2 %0, $25\n\tmfc2 %1, $27" : "=r"(x), "=r"(z))
 // The Z averages' scale factors
@@ -61,6 +81,8 @@
                      : "$3")
 // The light matrix times IR, nothing added (mvmva 1, 1, 3, 3, 0)
 #define GTE_MVMVA_LIR() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4BE012")
+// The light matrix times IR, plus the background colour (mvmva 1, 1, 3, 1, 0)
+#define GTE_MVMVA_LIRBK() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4BA012")
 // IR1-IR3
 #define GTE_SET_IR(x, y, z) \
     __asm__ volatile("mtc2 %0, $9\n\tmtc2 %1, $10\n\tmtc2 %2, $11" : : "r"(x), "r"(y), "r"(z))

@@ -1,6 +1,8 @@
 #include "common.h"
 #include "langimg/race.h"
 #include "langimg/cobjet.h"
+#include "langimg/ui.h"
+#include "langimg/particle.h"
 #include "gte.h"
 
 /* The game's code built with GCC 2.91.66, -G8, unsplit addresses
@@ -82,6 +84,8 @@ void func_8001DFD8(Racer *r, int dist);
 void func_8001E110(Racer *r);
 extern Racer D_800CA7D8;
 void func_800210B0(void);
+void func_8001FCC8(Particles *ps);
+void func_8001FEE4(Particles *ps);
 int func_800B6318(void); // rand
 extern int D_800CA960;
 extern short D_800CA968[256]; // random 4.12 fractions
@@ -89,9 +93,179 @@ extern short D_800CA968[256]; // random 4.12 fractions
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001FCC8);
+#ifdef NON_MATCHING
+/* Registers and two runs (94 off): the loop counter is set at the top in the original (in the prologue), and the same register differences as func_8001FEE4 (camera $a3 for $a2, the Z scale factors swapped, the vertices' ends swapped) */
+/* The particles drawn as lines (LINE_F2, white) from their position to
+ * their last one, through the camera; the count drawn in m_4B0E. */
+void func_8001FCC8(Particles *ps) {
+    Camera *cam = D_800C8864;
+    CameraLens *lens;
+    int k;
+    int code;
+    int tag;
+    u_long *ot;
+    u_long *p;
+    int len;
+    int cx;
+    int cy;
+    int cz;
+    int n;
+    Particle *e;
+    int i;
 
+    GTE_SET_ROT_VA(&cam->m_view);
+    lens = cam->m_lens;
+    k = lens->m_1C << 16;
+    GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
+    code = 0x40FFFFFF;
+    ot = D_800CBDC0;
+    p = (u_long *)D_800C8C70;
+    len = D_800CBDC4->len;
+    cx = cam->m_pos.vx;
+    cy = cam->m_pos.vy;
+    cz = cam->m_pos.vz;
+    ot -= 50;
+    GTE_SET_TRANS_0();
+    n = 0;
+    tag = 0x3000000;
+    e = ps->m_items;
+    for (i = 100; i != 0; i--, e++) {
+        u_long *q = p;
+        int z;
+
+        if (!e->m_life) {
+            continue;
+        }
+        {
+            int ax = e->m_pos.vx - cx;
+            int ay = e->m_pos.vy - cy;
+            int az = e->m_pos.vz - cz;
+            int bx = e->m_prev.vx - cx;
+            int by = e->m_prev.vy - cy;
+            int bz = e->m_prev.vz - cz;
+            int xy;
+
+            ax >>= 5;
+            ay >>= 5;
+            az >>= 5;
+            bx >>= 5;
+            by >>= 5;
+            bz >>= 5;
+            GTE_MTC2(XY(ax, ay), 0);
+            GTE_MTC2(az, 1);
+            xy = XY(bx, by);
+            GTE_MTC2(xy, 2);
+            GTE_MTC2(bz, 3);
+            GTE_MTC2(xy, 4);
+            GTE_MTC2(bz, 5);
+        }
+        GTE_RTPT();
+        p[0] = tag;
+        p[1] = code;
+        GTE_CFC2(z, 31);
+        if (z) {
+            continue;
+        }
+        GTE_AVSZ3();
+        GTE_SWC2(12, 8, q);
+        GTE_SWC2(13, 12, q);
+        GTE_MFC2(z, 7);
+        if (z >= len - 5) {
+            z = len - 6;
+        }
+        ADD_PRIM(ot + z, p);
+        p += 4;
+        n++;
+    }
+    ps->m_4B0E = n;
+    D_800C8C70 = (u8 *)p;
+}
+#else
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001FCC8);
+#endif
+
+#ifdef NON_MATCHING
+/* Registers only (69 off): the camera pointer in $a3 (the original $a2), the matrix address in $a1 ($v0), the Z scale factors and each vertex's two ends swapped, the ordering table in $t9 and its limit in $s0/$s2 ($s2, $t9/$s0). Statement orders, local orders and a while loop tried; the permuter was not available */
+/* The lines queued for the frame drawn (LINE_F2, white) as func_8001FCC8
+ * draws the particles, and the queue emptied. */
+void func_8001FEE4(Particles *ps) {
+    Camera *cam = D_800C8864;
+    CameraLens *lens;
+    int count = ps->m_nlines;
+    int k;
+    int code;
+    int tag;
+    u_long *ot;
+    u_long *p;
+    int len;
+    int cx;
+    int cy;
+    int cz;
+    Particle *e;
+
+    GTE_SET_ROT_VA(&cam->m_view);
+    lens = cam->m_lens;
+    k = lens->m_1C << 16;
+    GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
+    code = 0x40FFFFFF;
+    len = D_800CBDC4->len;
+    p = (u_long *)D_800C8C70;
+    ot = D_800CBDC0;
+    cx = cam->m_pos.vx;
+    cy = cam->m_pos.vy;
+    cz = cam->m_pos.vz;
+    GTE_SET_TRANS_0();
+    tag = 0x3000000;
+    for (e = ps->m_lines; count != 0; e++, count--) {
+        u_long *q = p;
+        int z;
+
+        {
+            int ax = e->m_pos.vx - cx;
+            int ay = e->m_pos.vy - cy;
+            int az = e->m_pos.vz - cz;
+            int bx = e->m_prev.vx - cx;
+            int by = e->m_prev.vy - cy;
+            int bz = e->m_prev.vz - cz;
+            int xy;
+
+            ax >>= 5;
+            ay >>= 5;
+            az >>= 5;
+            bx >>= 5;
+            by >>= 5;
+            bz >>= 5;
+            GTE_MTC2(XY(ax, ay), 0);
+            GTE_MTC2(az, 1);
+            xy = XY(bx, by);
+            GTE_MTC2(xy, 2);
+            GTE_MTC2(bz, 3);
+            GTE_MTC2(xy, 4);
+            GTE_MTC2(bz, 5);
+        }
+        GTE_RTPT();
+        p[0] = tag;
+        p[1] = code;
+        GTE_CFC2(z, 31);
+        if (z) {
+            continue;
+        }
+        GTE_AVSZ3();
+        GTE_SWC2(12, 8, q);
+        GTE_SWC2(13, 12, q);
+        GTE_MFC2(z, 7);
+        if (z >= len - 5) {
+            z = len - 6;
+        }
+        ADD_PRIM(ot + z, p);
+        p += 4;
+    }
+    ps->m_nlines = 0;
+    D_800C8C70 = (u8 *)p;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001FEE4);
+#endif
 
 void func_800200E4(void) {
 }
