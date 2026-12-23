@@ -791,6 +791,16 @@ at each position.
 - **A loop counter of its own.** A counter later reused for something
   else (a call's result) swapped a loop's two registers; a separate
   variable matched (chunk_37's `func_8005B8D0`).
+- **A constant subtracted from a register: CSE forgets at the loop's
+  label.** `x -= 0x6487E` is always `addu` of `-0x6487E` (fold, then CSE,
+  turn `x - C` into `x + -C`, `U` suffix or not). The original's `subu`
+  from a register set in the loop's preheader is a variable set just
+  before the loop, inside an `if` that repeats its test: `if (x > pi) {
+  int t = pi * 2; while (x > pi && i < 100) { x -= t; i++; } }`. CSE
+  knows `t` (and folds `pi * 2` into `lui`/`ori 0x6487E`) up to the loop's
+  label, not past it, so the body keeps `x - t`. For the same reason the
+  original's later loops have `negu` and `sll` of `pi`: past the first
+  loop's labels CSE no longer knows it (chunk_17's `func_80033720`).
 
 ### Temporaries and folding
 
@@ -939,6 +949,19 @@ at each position.
   the scheduler no longer loads the next constant above the vector's
   stores. A copy of `o`, an inline function for the first part and `do
   { } while (0)` didn't do it. A workaround; say so at the use.
+- **A result in a new variable for a local register.** chunk_35's
+  `func_80057FC4` squared its second difference in place (`dy *= dy;`),
+  and `dy`, live across the clamp's branch, kept the register
+  global-alloc gave it (`$v0`); the original's square is in `$t1`. `t =
+  dy * dy;` is a new pseudo that lives within one block, which
+  local-alloc gives `$t1`, freeing `$v0` for the next test (4 off to 0).
+- **A pointer chosen by `if`/`else`, then one copy: two copies.**
+  chunk_17's `func_80033720` copies one of two vectors: the original
+  loads the first word through the bike (`lw $v1, 0x330($s0)`) and the
+  pointer in each branch, then shares the rest after a `j`. That's two
+  inline copies, `if (!b->m_58) VecCopy(d, &b->m_330); else VecCopy(d,
+  &b->m_33C);`, whose tails GCC cross-jumps; a `?:` for the source
+  pointer computed it first and loaded all three words after.
 - **A second pointer against cross-jumping.** Two identical statement
   runs that end at the same label are merged into one; the original's
   separate copies came from a second pointer for the loop

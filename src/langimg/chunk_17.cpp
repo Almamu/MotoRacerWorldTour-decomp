@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "mulshift.h"
 
 /* A rider's view (three matrices, what it looks at) and a map read from
  * run-length rows, cached in the scratchpad
@@ -259,7 +260,272 @@ static inline void VecCopyL17(Vec17 *d, Vec17 *s) {
     d->vz = z;
 }
 
+// What owns the bike (chunk_09's BikeOwner)
+struct Owner17 {
+    u8 m_00[0x187];
+    s8 m_187;
+};
+// The bike's motor (chunk_09's Motor)
+struct Motor17 {
+    u8 m_00[0x26];
+    short m_26; // the lowest engine speed
+    u8 m_28[0xEA];
+    short m_112;
+};
+// A frame's motion (chunk_09's Motion)
+struct Motion17 {
+    int m_00;
+    Vec17 m_04;
+    int m_10, m_14, m_18;
+};
+// The bike, as chunk_09 has it (include/langimg/bike.h's Bike)
+struct Cycle17 {
+    u8 m_00[0x34];
+    MATRIX *m_34;
+    u8 m_38[0x1C];
+    Owner17 *m_54;
+    s8 m_58; // the motor's kind
+    u8 m_59[0xB];
+    Vec17 m_64; // its position
+    short m_70, m_72, m_74;
+    u8 m_76[2];
+    Vec17 m_78;
+    u8 m_84[0x18];
+    Vec17 m_9C;
+    u8 m_A8[0xC];
+    Vec17 m_B4;
+    u8 m_C0[0x10];
+    int m_D0;
+    u8 m_D4[0x10];
+    int m_E4, m_E8;
+    u8 m_EC[0xC];
+    int m_F8;
+    u8 m_FC[0xC];
+    int m_108, m_10C, m_110;
+    u8 m_114[4];
+    int m_118;
+    Vec17 m_11C;
+    int m_128;
+    s8 m_12C;
+    u8 m_12D;
+    short m_12E;
+    short m_130;
+    short m_132;
+    int m_134;
+    Vec17 m_138;
+    u8 m_144[0x14];
+    s8 m_158;
+    u8 m_159[0xDB];
+    Vec17 m_234;
+    Vec17 m_240;
+    u8 m_24C[0x20];
+    MATRIX m_26C;
+    u8 m_28C[2];
+    short m_28E;
+    u8 m_290[8];
+    short m_298;
+    u8 m_29A[2];
+    int m_29C;
+    Vec17 m_2A0;
+    u8 m_2AC[0x10];
+    short m_2BC;
+    u8 m_2BE[0x72];
+    Vec17 m_330;
+    Vec17 m_33C;
+    u8 m_348[0x4C];
+    int m_394;
+    u8 m_398[4];
+    int m_39C;
+    u8 m_3A0[0x10];
+    int m_3B0;
+    u8 m_3B4[0x10];
+    Vec17 m_3C4;
+    u8 m_3D0[0x26];
+    s8 m_3F6;
+    u8 m_3F7[3];
+    short m_gear;
+    int m_3FC;
+    u8 m_400[0x44];
+    int m_444;
+    u8 m_448[0x28];
+    int m_470;
+    u8 m_474[0x12C];
+    Motor17 *m_5A0;
+    u8 m_5A4[0x28];
+    Motion17 *m_5CC;
+};
+extern "C" {
+void func_800334B0(Cycle17 *b);
+void func_800631A4(Cycle17 *b);
+void func_80063398(Cycle17 *b);
+Vec17 *func_80099D48(Vec17 *v, int shift);
+int func_8002E684(Cycle17 *b, void *m);
+int func_800B6318(void);
+void func_80033720(Cycle17 *b);
+}
+
+#ifdef NON_MATCHING
+// The bike's state for the frame (chunk_09's func_800253FC ends with it): its position and
+// speeds from the frame's motion, its engine speed (from the motor's range, or a little noise when
+// it doesn't move), its pitch, roll and heading in angle units wrapped to +-pi, and its model's
+// matrix.
+// Parked, 101 of 383 off: the short angle's first loop (GCC drops the count's first test, the
+// count known 0, and folds 2 pi into the subtraction; the original tests it and subtracts a
+// register), the factor k's copy for the second and third products (the original's $v1 then $t5),
+// the engine speed's loads and the last position copy's x through the bike (0x64($s0)).
+static inline void SetT17(MATRIX *m, Vec17 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    m->t[0] = x;
+    m->t[1] = y;
+    m->t[2] = z;
+}
+
+static inline void Scale17(Cycle17 *b, int k) {
+    int sh = 12;
+
+    b->m_10C = MULSHIFT(b->m_10C, k, sh);
+    b->m_110 = MULSHIFT(b->m_110, k, sh);
+    b->m_E4 = MULSHIFT(b->m_E4, k, sh);
+}
+
+static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
+
+// The bike's state for the frame: its position and speeds from the frame's motion, its
+// gear and engine speed, its angles wrapped to +-pi, and its model's matrix.
+void func_80033720(Cycle17 *b) {
+    Vec17 *pos;
+    int i;
+    int n;
+    int s;
+    int pi;
+    int sp;
+    SVECTOR r;
+    SVECTOR *rp;
+
+    func_800334B0(b);
+    pos = &b->m_64;
+    VecCopyL17(&b->m_78, pos);
+    func_800631A4(b);
+    b->m_E8 += b->m_298;
+    VecCopyL17(pos, &b->m_5CC->m_04);
+    func_80099D48(pos, 5);
+    VecCopyL17(&b->m_11C, &b->m_2A0);
+    func_80099D48(&b->m_11C, 5);
+    VecCopyL17(&b->m_9C, &b->m_240);
+    func_80099D48(&b->m_9C, 5);
+    VecCopyL17(&b->m_B4, &b->m_234);
+    func_80099D48(&b->m_B4, 5);
+    if (!b->m_54->m_187) {
+        b->m_10C = b->m_29C;
+        b->m_110 = func_8002E684(b, 0);
+        if (b->m_470 != 0x1000) {
+            Scale17(b, b->m_470);
+        }
+    }
+    {
+        int f = b->m_5CC->m_14 != 0;
+
+        if (b->m_5CC->m_18) {
+            f |= 2;
+        }
+        b->m_158 = f;
+    }
+    if (!b->m_58) {
+        VecCopyL17(&b->m_138, &b->m_330);
+    } else {
+        VecCopyL17(&b->m_138, &b->m_33C);
+    }
+    func_80099D48(&b->m_138, 14);
+    if (b->m_58 == 3) {
+        b->m_12C = 2;
+    } else {
+        b->m_12C = b->m_gear + 1;
+        if (b->m_3F6 && !b->m_28E) {
+            b->m_12C = 0;
+        }
+    }
+    {
+        int cur = b->m_12E;
+        int lo = b->m_5A0->m_26;
+        int hi = cur + 0x1000;
+
+        s = cur + ((b->m_2BC - lo) << 12) / (hi - lo);
+        if (s == cur) {
+            s += func_800B6318() * 122 >> 15;
+        }
+    }
+    b->m_132 = s;
+    b->m_130 = (b->m_130 + s) / 2;
+    if (b->m_58 != 1 && b->m_158 == 3) {
+        b->m_134 = b->m_110;
+    } else {
+        b->m_134 = b->m_10C;
+    }
+    if (b->m_5A0->m_112) {
+        b->m_134 = b->m_134 * (b->m_5A0->m_112 + 1) / (b->m_118 * 36 / 40960);
+    }
+    b->m_D0 = b->m_3FC;
+    b->m_108 = 1;
+    b->m_74 = ((b->m_39C + b->m_444) << 12) / 25736;
+    b->m_70 = (b->m_3B0 << 12) / 25736;
+    b->m_128 = ((b->m_234.vy - b->m_3C4.vy) >> 5) * 1000 / b->m_298;
+    i = 0;
+    pi = 0x3243F;
+    if (b->m_394 > pi) {
+        int t = pi * 2;
+
+        while (b->m_394 > pi && i < 100) {
+            b->m_394 -= t;
+            i++;
+        }
+    }
+    if (b->m_394 < -pi) {
+        int t = pi * 2;
+
+        while (b->m_394 < -pi && i < 200) {
+            b->m_394 += t;
+            i++;
+        }
+    }
+    b->m_72 = (((b->m_394 >> 4) + b->m_F8) << 12) / 25736;
+    n = 0;
+    sp = 0x3243;
+    if (b->m_72 > sp) {
+        int t = sp * 2;
+
+        do {
+            if (n >= 100) {
+                break;
+            }
+            b->m_72 -= t;
+            n++;
+        } while (b->m_72 > sp);
+    }
+    if (b->m_72 < -sp) {
+        int t = sp * 2;
+
+        while (b->m_72 < -sp && n < 200) {
+            b->m_72 += t;
+            n++;
+        }
+    }
+    rp = &r;
+    SetSV17(rp, b->m_70, b->m_72, -b->m_74);
+    func_80097F68(&b->m_26C, rp);
+    *b->m_34 = b->m_26C;
+    SetT17(b->m_34, pos);
+    func_80063398(b);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_17", func_80033720);
+#endif
 
 void func_80033D1C(void *a, SVECTOR *v) {
     func_80097E4C(a, v->vx, v->vy, v->vz);
