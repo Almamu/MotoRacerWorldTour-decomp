@@ -133,6 +133,12 @@ void func_8007C428(Obj53 *o, MATRIX *e, int d);
         GTE_SWC2(13, b, p); \
         GTE_SWC2(14, c, p); \
     })
+// A constant's two halves as two asms, so another instruction can go between
+// them: the quad loops set the flags mask's high half, copy the face pointer,
+// then set the low half, where GCC's split of the constant keeps lui and ori
+// together (its scheduler breaks the tie on position)
+#define LUI53(r, hi) __asm__("lui %0, " #hi : "=r"(r))
+#define ORI53(r, lo) __asm__("ori %0, %0, " #lo : "=r"(r) : "0"(r))
 // ui.h's ADD_PRIM_E: a statement expression, since GCC counts a
 // do { } while (0) as a loop, which weighs the entry's registers
 #define ADD_PRIM53(ot, p) \
@@ -176,20 +182,24 @@ struct FaceG53 {
 void func_8007B664(FaceG53 *f, SVECTOR *v, int n);
 }
 
-#ifdef NON_MATCHING
 /* A model's shaded quads (POLY_G4) behind a draw mode (its transparency from
  * the face's flags) projected, culled and added to the ordering table;
- * semi-transparent faces get their colours halved. Parked, 2 off, as
- * func_8007BD1C: the mask's lui and ori. */
+ * semi-transparent faces get their colours halved. */
 void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)D_800C8C70;
     int used = (u8 *)p0 - D_800C8C6C + 12;
 
     if (used + n * 8 < D_800C8C78) {
         u32 *p = p0;
-        int mask = 0x7FC7E000;
-        FaceQ53 *g = f;
-        u32 i = g->m_00;
+        int mask;
+        FaceQ53 *g;
+        u32 i;
+
+        // the mask's halves around the face pointer's copy, as the original's
+        LUI53(mask, 0x7FC7);
+        g = f;
+        ORI53(mask, 0xE000);
+        i = g->m_00;
         u32 j = g->m_04;
         u32 *ot = D_800CBDC0;
         SVECTOR *a = v + (i & 0xFFFF);
@@ -287,9 +297,6 @@ void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
         D_800C8C70 = (int *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007B3C0);
-#endif
 
 /* A model's shaded textured triangles (POLY_GT3) projected, culled and added
  * to the ordering table: func_8007BB24's loop with three colours. */
@@ -371,18 +378,23 @@ void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
     }
 }
 
-#ifdef NON_MATCHING
 /* A model's shaded textured quads (POLY_GT4): func_8007BD1C's loop with four
- * colours. Parked, 2 off, as func_8007BD1C: the mask's lui and ori. */
+ * colours. */
 void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)D_800C8C70;
     int used = (u8 *)p0 - D_800C8C6C + 4;
 
     if (used + n * 7 < D_800C8C78) {
         u32 *p = p0;
-        int mask = 0x7FC7E000;
-        FaceQ53 *g = f;
-        u32 i = g->m_00;
+        int mask;
+        FaceQ53 *g;
+        u32 i;
+
+        // the mask's halves around the face pointer's copy, as the original's
+        LUI53(mask, 0x7FC7);
+        g = f;
+        ORI53(mask, 0xE000);
+        i = g->m_00;
         u32 j = g->m_04;
         int len = D_800CBDC4->m_04;
         u32 *ot = D_800CBDC0;
@@ -482,9 +494,6 @@ void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
         D_800C8C70 = (int *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007B870);
-#endif
 
 /* A model's flat textured triangles (POLY_FT3) projected, culled and added
  * to the ordering table. The face list is read one face ahead (the next
@@ -561,22 +570,24 @@ void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
     }
 }
 
-#ifdef NON_MATCHING
 /* A model's flat textured quads (POLY_FT4) projected, culled and added to the
  * ordering table: the first three vertices through rtpt, the fourth through
- * rtps, a quad culled when both its halves face away (unless two-sided).
- * Parked, 2 off: the original sets the mask's two halves around the face
- * pointer's copy (lui, addu, ori), GCC keeps lui and ori together; no order
- * of the declarations or the permuter moved them (func_8007B870 too). */
+ * rtps, a quad culled when both its halves face away (unless two-sided). */
 void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)D_800C8C70;
     int used = (u8 *)p0 - D_800C8C6C + 4;
 
     if (used + n * 9 < D_800C8C78) {
         u32 *p = p0;
-        int mask = 0x7FC7E000;
-        FaceF53 *g = f;
-        u32 i = g->m_00;
+        int mask;
+        FaceF53 *g;
+        u32 i;
+
+        // the mask's halves around the face pointer's copy, as the original's
+        LUI53(mask, 0x7FC7);
+        g = f;
+        ORI53(mask, 0xE000);
+        i = g->m_00;
         u32 j = g->m_04;
         int len = D_800CBDC4->m_04;
         u32 *ot = D_800CBDC0;
@@ -663,9 +674,6 @@ void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
         D_800C8C70 = (int *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007BD1C);
-#endif
 
 /* A model drawn from its codes (func_8007C354's, without flag 2): the Z
  * averages' scale factors set from the model, its vertices and faces copied
@@ -831,19 +839,23 @@ void func_8007C428(Obj53 *o, MATRIX *e, int d) {
     GTE_SET_ZSF(z3, z4);
 }
 
-#ifdef NON_MATCHING
 /* A model's flat quads (POLY_F4) behind a draw mode, as func_8007B3C0's with
- * one colour (halved for semi-transparent faces). Parked, 2 off, as
- * func_8007BD1C: the mask's lui and ori. */
+ * one colour (halved for semi-transparent faces). */
 void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)D_800C8C70;
     int used = (u8 *)p0 - D_800C8C6C + 12;
 
     if (used + n * 5 < D_800C8C78) {
         u32 *p = p0;
-        int mask = 0x7FC7E000;
-        FaceF53 *g = f;
-        u32 i = g->m_00;
+        int mask;
+        FaceF53 *g;
+        u32 i;
+
+        // the mask's halves around the face pointer's copy, as the original's
+        LUI53(mask, 0x7FC7);
+        g = f;
+        ORI53(mask, 0xE000);
+        i = g->m_00;
         u32 j = g->m_04;
         u32 *ot = D_800CBDC0;
         SVECTOR *a = v + (i & 0xFFFF);
@@ -931,9 +943,6 @@ void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
         D_800C8C70 = (int *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007C4EC);
-#endif
 
 #ifdef NON_MATCHING
 // Registers: the ordering table's count and pointer swapped between $s0 and $s1, the function table's address built in another register and the codes' pointer set earlier; the flow and the GTE reads are the original's (76 off, most of it shifted by one instruction).
