@@ -94,8 +94,11 @@ PATH=/tmp/perm/<function>/bin:$PATH python3 ../decomp-permuter/permuter.py /tmp/
 ```
 
 `base.c` is the function as plain C with every declaration it needs above
-it (the permuter parses C, not C++, and no `asm`: functions using
-`MULSHIFT` can't be permuted). The permuter needs pycparser 2.x; the dev
+it (the permuter parses C, not C++, and no `asm`). A function using
+`MULSHIFT` declares it for the parser only, `PERM_PRETEND(int
+MULSHIFT(int a, int b, int s);)`, above the function: the compile script
+includes `mulshift.h` first, so the macro is what gets compiled
+(chunk_06's `func_8001E458`, 214 off to 24 in two runs). The permuter needs pycparser 2.x; the dev
 shell's is 3.x, so put a 2.x copy first on `PYTHONPATH` (nothing to
 install: any unpacked pycparser 2.x directory will do). It compiles with the chunk's own
 command, wrapped in `extern "C"` for a C++ chunk. Most of what it finds is

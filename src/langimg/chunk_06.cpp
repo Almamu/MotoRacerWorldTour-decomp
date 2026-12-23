@@ -10,6 +10,26 @@
  * (docs/matching/issue-7-langimg-chunk06.md). */
 
 extern "C" {
+// A span of a triangle for func_8001EAF4: its height and first row, which
+// half, and the racer's values it needs
+struct Span06 {
+    int m_h;
+    int m_04[4];
+    int m_z;
+    int m_up;
+    int m_nx;
+    int m_nz;
+    int m_d;
+    int m_k;
+    int m_138;
+    int m_cx;
+    int m_cz;
+    int m_158;
+    int m_154;
+    int m_15C;
+    int m_count;
+};
+
 // A sphere: a position and a radius
 struct Sphere {
     Vector3 m_pos;
@@ -34,8 +54,9 @@ extern Camera *D_800C8864;
 extern int D_800D5F38;
 void func_8001DA44(Racer *r, MATRIX *m);
 int func_8009707C(RacePlane *plane, Vector3 *v);
-void func_8001E240(Racer *r, int a, int b, int c, int d, int e, int f);
-void func_8001E458(Racer *r, int a, int b, int c, int d, int e, int f, Vector3 *tris, int n);
+void func_8001E240(Racer *r, int a, int b, int c, int *d, int *e, int *f);
+int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vector3 *tris, int n);
+void func_8001EAF4(Racer *r, int *xa, int sa, int *xb, int sb, struct Span06 *s);
 void func_8001D99C(Racer *r);
 void func_8001D760(Racer *r, int n0, int n1, int a, int b, int c, int d, int e, int f, int g,
                    int h);
@@ -130,7 +151,7 @@ void func_8001DA10(Racer *r) {
 }
 
 #ifdef NON_MATCHING
-/* Registers after the planes' loop (48 off): the original keeps the
+/* Registers after the planes' loop (35 off): the original keeps the
  * outline's half-length in $a2 and its width in $a1, where GCC puts the
  * length in the register it was read from, and spills the sine table's
  * hoisted %hi to 0xC4($sp) (0xC0 here). The loop matches. */
@@ -297,7 +318,7 @@ void func_8001E1C8(Racer *r, Sphere *s, int n, u8 *out, int stride) {
 
 /* The racer's outline as six triangles on the ground, scaled down by
  * m_164, handed to func_8001E458 with the other arguments. */
-void func_8001E240(Racer *r, int a, int b, int c, int d, int e, int f) {
+void func_8001E240(Racer *r, int a, int b, int c, int *d, int *e, int *f) {
     Vector3 t[6][3];
     int i = 18;
 
@@ -342,7 +363,201 @@ void func_8001E240(Racer *r, int a, int b, int c, int d, int e, int f) {
     func_8001E458(r, a, b, c, d, e, f, &t[0][0], 6);
 }
 
+#ifdef NON_MATCHING
+/* Registers (24 off): the second half's cut computed after its test here
+ * (one delay slot), two MULSHIFTs' shift constants and the span's
+ * spilled address in $t4 where the original has $t5, and the far half's
+ * cut in $t0 where it has $a2. zmax declared before the vertices, the
+ * cut's z0 - zmax in its own local and the one do-while (a macro's,
+ * likely) came from the permuter. */
+/* The racer's ground triangles walked: each one's vertices turned so the
+ * first is the farthest (z), cut at the racer's last row, its two halves
+ * handed to func_8001EAF4 with their edges' slopes (16.12, x per z); what
+ * that adds to the racer's counts at 0x28 to 0x30 is added (in quarters)
+ * to *pa, *pb and *pc, and their sum returned. */
+int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vector3 *tris, int n) {
+    Span06 s;
+    int xa, xb;
+    int zmax;
+    int x0, z0, x1, z1, x2, z2;
+    int sa, sb;
+    int h, z;
+    int c0, c1, c2;
+    int ret;
+
+    r->m_28 = a;
+    r->m_2C = b;
+    r->m_30 = c;
+    zmax = (r->m_24 - 1) << 12;
+    *pa = 0;
+    *pb = 0;
+    *pc = 0;
+    s.m_nx = r->m_B8[1].m_n->vx >> 14;
+    s.m_nz = r->m_B8[1].m_n->vz >> 14;
+    s.m_d = r->m_B8[1].m_d;
+    s.m_k = r->m_164 * s.m_nx;
+    s.m_138 = r->m_138;
+    s.m_cx = r->m_C0.vx;
+    s.m_cz = r->m_C0.vz;
+    s.m_158 = r->m_158;
+    s.m_154 = r->m_154;
+    s.m_15C = r->m_15C >> 12;
+    s.m_count = 2;
+    do {
+        x0 = tris->vx;
+        z0 = tris->vz;
+        tris++;
+        x1 = tris->vx;
+        z1 = tris->vz;
+        tris++;
+        x2 = tris->vx;
+        z2 = tris->vz;
+        tris++;
+        c0 = r->m_28;
+        c1 = r->m_2C;
+        c2 = r->m_30;
+        while (z0 < z1 || z0 < z2) {
+            int tx = x0;
+            int tz = z0;
+
+            x0 = x1;
+            x1 = x2;
+            x2 = tx;
+            z0 = z1;
+            z1 = z2;
+            z2 = tz;
+        }
+        if (z1 >= z2) {
+            if (z2 < z0 && zmax >= z2) {
+                sa = ((x2 - x0) << 6) / (z2 - z0) << 6;
+                xa = x0;
+                h = z1 - z0;
+                if (h < 0 && zmax >= z1) {
+                    if (h >= -0xFFF) {
+                        sb = 0;
+                    } else {
+                        sb = ((x1 - x0) << 6) / h << 6;
+                    }
+                    z = z0;
+                    xb = x0;
+                    if (zmax < z) {
+                        z = zmax - z;
+                        if (h < -0x1000) {
+                            xa += MULSHIFT(sa, z, 12);
+                            xb += MULSHIFT(sb, z, 12);
+                        }
+                        h -= z;
+                        z = zmax;
+                    }
+                    if (z1 < 0) {
+                        h -= z1;
+                    }
+                    s.m_h = h;
+                    s.m_z = z;
+                    s.m_up = 1;
+                    func_8001EAF4(r, &xa, sa, &xb, sb, &s);
+                }
+                h = z2 - z1;
+                if (h < 0) {
+                    if (h >= -0xFFF) {
+                        sb = 0;
+                    } else {
+                        sb = ((x2 - x1) << 6) / h << 6;
+                    }
+                    z = z1;
+                    xb = x1;
+                    if (zmax < z) {
+                        z = zmax - z;
+                        if (h < -0x1000) {
+                            // A macro's do-while, likely: it moves the registers around
+                            do {
+                                xa = x0 + MULSHIFT(sa, zmax - z0, 12);
+                            } while (0);
+                        }
+                        xb = x1 + MULSHIFT(sb, z, 12);
+                        h -= z;
+                        z = zmax;
+                    }
+                    if (z2 < 0) {
+                        h -= z2;
+                    }
+                    s.m_h = h;
+                    s.m_z = z;
+                    s.m_up = 0;
+                    func_8001EAF4(r, &xa, sa, &xb, sb, &s);
+                }
+            }
+        } else if (z1 < z0 && zmax >= z1) {
+            sb = ((x1 - x0) << 6) / (z1 - z0) << 6;
+            h = z2 - z0;
+            xb = x0;
+            if (h < 0 && zmax >= z2) {
+                if (h >= -0x7FF) {
+                    sa = 0;
+                } else {
+                    sa = ((x2 - x0) << 6) / h << 6;
+                }
+                z = z0;
+                xa = x0;
+                if (zmax < z) {
+                    z = zmax - z;
+                    if (h < -0x800) {
+                        xa += MULSHIFT(sa, z, 12);
+                        xb += MULSHIFT(sb, z, 12);
+                    }
+                    h -= z;
+                    z = zmax;
+                }
+                if (z2 < 0) {
+                    h -= z2;
+                }
+                s.m_h = h;
+                s.m_z = z;
+                s.m_up = 1;
+                func_8001EAF4(r, &xa, sa, &xb, sb, &s);
+            }
+            h = z1 - z2;
+            if (h < 0) {
+                if (h >= -0x7FF) {
+                    sa = 0;
+                } else {
+                    sa = ((x1 - x2) << 6) / h << 6;
+                }
+                z = z2;
+                xa = x2;
+                if (zmax < z) {
+                    int d0 = z0 - zmax;
+
+                    z -= zmax;
+                    if (h < -0x800) {
+                        xa = x2 - MULSHIFT(sa, z, 12);
+                        xb = x0 - MULSHIFT(sb, d0, 12);
+                    }
+                    h -= z;
+                    z = zmax;
+                }
+                if (z1 < 0) {
+                    h -= z1;
+                }
+                s.m_h = h;
+                s.m_z = z;
+                s.m_up = 0;
+                func_8001EAF4(r, &xa, sa, &xb, sb, &s);
+            }
+        }
+        *pa += (r->m_28 - c0) >> 2;
+        *pb += (r->m_2C - c1) >> 2;
+        *pc += (r->m_30 - c2) >> 2;
+        ret = *pa + *pb + *pc;
+        if (s.m_count) {
+            s.m_count--;
+        }
+    } while (--n);
+    return ret;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001E458);
+#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001EAF4);
 

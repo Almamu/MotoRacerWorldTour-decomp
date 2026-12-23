@@ -38,7 +38,7 @@ executables `OK` counts.
 |---|---|
 | `tools/try_func.py NAME [FILE] [-D NON_MATCHING] [-v] [--gcc V] [--cflags F]` | Compiles one source with the Makefile's own command for its chunk and compares one function with its `.s`, word by word (relocated fields masked). `--cflags` go last, so `-O1` wins over the Makefile's `-O2`. No linking, so it works while the chunk doesn't match. Its last line counts the differing instructions and the "opcode runs out of place": 0 runs out of place means only registers or immediates differ. |
 | `tools/diff_func.py NAME` | The same comparison on the linked build against the original. Only meaningful once everything before the function has its original size. |
-| `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command. |
+| `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command (with `mulshift.h` included first: `MULSHIFT` is declared to the permuter with `PERM_PRETEND`, workflow.md step 5). |
 | `m2c` | A first draft from the `.s` file. |
 | `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). Run it from a scratch directory. |
 
@@ -1109,7 +1109,12 @@ at each position.
   had both `void`, and declared as they are `func_800643E4` and
   `func_800650F8` matched (a constant the original keeps in `$v1` was in
   `$v0`). A sweep of a chunk's `void` prototypes against the C
-  definitions' return types finds these.
+  definitions' return types finds these. The asm-only helpers count as
+  well: chunk_67's `func_80098768` and `func_8009887C` end with `addu
+  $v0, $a2` and `addu $v0, $a1` (their output), and declared so in
+  `cobjet.h`, chunk_09's `func_8002434C` matched (2 off: a constant built
+  before the call in `$v0`) and chunk_06's `func_8001DA44` went from 48
+  to 35 (wave 2). Read the callee's last instructions for an `addu $v0`.
   The other way round counts as much: chunk_40's `func_80063398` and
   chunk_51's `func_8007792C` matched only with chunk_68's vector helpers
   (`func_80099DCC`, `func_80099EBC`, which return their destination)
@@ -1232,6 +1237,17 @@ at each position.
   `func_8001D23C`, wave 2). Each Vector3 local is rounded up to 16
   bytes, which tells a run of separate locals (16 apart) from an array
   (12 apart: chunk_06's `func_8001DA44`).
+
+- **Store and keep in one statement.** `t = *p = v - x;` keeps the new
+  value in the register it's computed into, stores it and tests it from
+  there; `t = v - x; *p = t;` gave other registers in all four branches
+  of chunk_14's `func_8002E984` (20 off to matching, the permuter's find,
+  wave 2).
+- **A `do { } while (0)` moves registers.** The permuter's last step on
+  chunk_06's `func_8001E458` (51 to 24 off) wrapped one `MULSHIFT`
+  statement in `do { ... } while (0)`: the loop notes it leaves change
+  global-alloc's view of the values around it. A macro of the original's
+  is the likely source; keep it with a comment saying so.
 
 ### Struct copies
 

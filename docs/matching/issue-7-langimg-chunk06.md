@@ -43,12 +43,13 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 |---|---|---|
 | `func_8001D760` | matches | the racer's setup (11 arguments), with split addresses (wave 2) |
 | `func_8001D99C`, `func_8001DA10` | match | the racer's arrays freed and cleared |
-| `func_8001DA44` | parked | the racer placed by a matrix: registers after its loop (48 off) |
+| `func_8001DA44` | parked | the racer placed by a matrix: registers after its loop (35 off) |
 | `func_8001DF10` | matches | inside the racer's three planes |
 | `func_8001DFD8` | matches | the planes' normals as the GTE's light matrix |
 | `func_8001E110`, `func_8001E118`, `func_8001E1C8` | match | visibility of spheres in the light matrix's frame |
 | `func_8001E240` | matches | the racer's outline as six triangles, scaled, passed on; a wait of 18 first |
-| `func_8001E458`, `func_8001EAF4` | asm | 424 and 360 instructions |
+| `func_8001E458` | parked | the racer's ground triangles walked, each half handed to `func_8001EAF4`: registers (24 off) |
+| `func_8001EAF4` | asm | 360 instructions: a triangle half's rows walked through a run-length table |
 | `func_8001F090`, `func_8001F0CC` | match | the static racer's last and first user |
 | `func_8001F10C` | matches | the particles reset |
 | `func_8001F13C` | parked | particles of a kind along a segment: hoisting and spills (253 off) |
@@ -99,3 +100,27 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
   (`c.vy = d.vy = b.vy = a.vy = 0`), which gives the original's store
   order. Left: the length and width in other registers after the loop,
   and the hoisted `%hi`'s spill slot 4 bytes lower.
+
+## Wave 2, group 2: `func_8001E458`
+
+- `func_8001E458` (parked, 24 off): the racer's outline triangles
+  (`func_8001E240`'s six) walked. Each triangle's vertices are turned so
+  the first is the farthest (z), the two halves are cut at the racer's
+  last row (`(m_24 - 1) << 12`), and each is handed to `func_8001EAF4`
+  with its edges' slopes (x per z, `<< 6` twice) and a `Span06` (its
+  height, first row and which half, and the racer's values the walk
+  needs: the middle plane's normal and distance, 0x138, 0xC0, 0x154 to
+  0x164). What the walk adds to the racer's counts at 0x28 to 0x30 is
+  added, in quarters, to the three counters passed in; their sum is the
+  result. `func_8001E240` takes the counters as `int *` now.
+- **The permuter on `MULSHIFT` code.** The function was 214 off by hand;
+  the permuter, given `MULSHIFT` as a declaration it only parses
+  (`PERM_PRETEND`) and `mulshift.h` included by the compile script,
+  found three things: `zmax` declared before the vertices (the order
+  global-alloc sees them), the far half's `z0 - zmax` in its own local
+  before the cut's `z -= zmax`, and one statement in a `do { } while
+  (0)` (most likely a macro's; it moves the slopes' registers). 214 to
+  24 off. `tools/permuter_setup.py` includes `mulshift.h` now.
+- `func_8001DA44` went from 48 to 35 off with `func_8009887C` declared
+  returning its output (`addu $v0, $a1`, chunk_67's definition): its
+  loop now matches.

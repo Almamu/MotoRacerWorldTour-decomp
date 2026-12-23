@@ -102,7 +102,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8002F4E4` | asm | 474 instructions |
+| `func_8002F4E4` | parked | the suspension's pitch and springs: a first draft (wave 2) |
 | `func_8002FBA4` | parked | a state stepped: registers |
 | `func_8002FF34` | matches | empty |
 | `func_8002FF3C` | parked | the angle and its rate integrated: a test's layout |
@@ -124,3 +124,16 @@ globals.
   func_8009931C(...); ...`). With two variables the shifted bound stayed in
   `$v0` and the sum reused it; as one variable doing two jobs its value stays
   in `$v0` and the sum goes to `$v1`, as the original.
+
+## Wave 2, group 2: `func_8002F4E4`
+
+Written and parked as a first draft (17 opcode runs out of place): the
+two wheels' heights' difference over the wheelbase (`m_14C`, kept within
++-0xC00) and a pitch asked for (by the motor's kind at 0x58, the bike's
+flags at 0x14A, 0x14F, 0x2DF and 0x4D8, its speed, the race's state 7)
+share the motor's weight (`m_148 * 98 / 10`) between the wheels. Each
+wheel whose motion (`m_5D0`) is on the ground pushes its spring (the
+motor's stiffness and damping at 0xE0 to 0xEC, raised by its tuning
+entry's second byte) into 0x318, and the share into 0x30C, through
+`MULSHIFT`s. The motion is read through `b->m_5D0` each time (the
+permuter's find: with a local, the layout was further off).

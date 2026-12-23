@@ -407,12 +407,12 @@ void func_800242A4(Bike *b, int flags) {
     func_80062EEC(b, flags);
 }
 
-#ifdef NON_MATCHING
 /* The matrix as an inline function (its locals recomputed), the angles
  * through int parameters, the transform through an inline taking &w, the
  * copies all loads first, func_80099B60 and func_80022D20 called through
- * void declarations (as this caller saw them): 2 off (from 151), only
- * 0x4000000 built in $v0 where the original uses $v1 */
+ * void declarations (as this caller saw them), and func_80098768
+ * declared returning its output, as chunk_67 defines it (the last two
+ * registers). */
 /* The bike's matrix from its three angles (y, then x, then z) and its
  * position: its heading the matrix's z (4.26), its side and up from it. */
 // A matrix's translation
@@ -499,9 +499,6 @@ void func_8002434C(Bike *b) {
         VecCopy(&b->m_354, &b->m_330);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_09", func_8002434C);
-#endif
 
 #ifdef NON_MATCHING
 /* The matrix copy's source and destination swap registers (26 off) */
