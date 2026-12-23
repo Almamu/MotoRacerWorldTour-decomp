@@ -1,5 +1,6 @@
-iso/
-extracted/
+iso
+# no trailing slash: also ignores a symlink to the main checkout's copy (worktrees)
+extracted
 __pycache__/
 build/
 
