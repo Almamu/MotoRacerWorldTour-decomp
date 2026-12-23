@@ -22,11 +22,11 @@ it is GTE code that splat marks hand-written:
 
 One file, `src/langimg/chunk_53.cpp`, 0x8007B3C0-0x8007D130.
 
-14 functions: 2 match, 2 are parked, 10 are still asm.
+14 functions: 4 match, 2 are parked, 8 are still asm.
 
 ## The settings
 
-GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
+GCC 2.91.66, `-G8`, split addresses, `-fmove-all-movables` (second wave), divisions without checks, small
 globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 
 ## Notes
@@ -63,9 +63,9 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 | Function | State | Notes |
 |---|---|---|
 | `func_8007B3C0` | asm | GTE, 170 instructions |
-| `func_8007B664` | parked | shaded textured triangles: 127 off (Group 4 pass) |
+| `func_8007B664` | matches | shaded textured triangles (second wave) |
 | `func_8007B870` | asm | GTE, 174 instructions |
-| `func_8007BB24` | parked | flat textured triangles: 28 off, registers (Group 4 pass) |
+| `func_8007BB24` | matches | flat textured triangles (second wave) |
 | `func_8007BD1C` | asm | GTE, 166 instructions |
 | `func_8007BFB0` | asm | GTE, 131 instructions |
 | `func_8007C1B8` | parked | the GTE's matrices: registers |
@@ -117,3 +117,37 @@ loop with three colours read through a pointer; parked at 127 off, its
 count leaves `$a2` and two of the constants aren't kept in saved
 registers.
 
+
+## Second wave: the triangle loops match
+
+`func_8007BB24` and `func_8007B664` match. Three changes, in the order
+they were found:
+
+1. **`-fmove-all-movables` for the chunk.** The original computes the
+   depth limit (`len - 5`) in the loop's preheader, after the `beqz` on
+   the count, with the packet tag and the bias mask; written as a local
+   (`lim`) GCC computes it before the branch. Written in the test (`if (z
+   >= len - 5)`) and with the flag, loop.c hoists it where the original
+   has it, and the mask (declared first in the block) lands before the
+   face pointer's copy. That put the instructions in order (0 runs out of
+   place, 23 off) and took `func_8007B664` from 127 off to the same 28 as
+   `func_8007BB24`. The chunk's matched functions (`func_8007C354`,
+   `func_8007C428`) don't change with it; the parked `func_8007C1B8` and
+   `func_8007C780` stay where they were (68, 76).
+2. **`ADD_PRIM53` as a statement expression** (ui.h's `ADD_PRIM_E`):
+   the `do { } while (0)` counts as a loop for the register weights, and
+   with it the table, its length and its limit took the saved registers in
+   the wrong order (16 off after this, the permuter's first find being the
+   same idea: the entry in a local).
+3. **One `lwc2` per `asm`.** What was left: the vertex array and the three
+   vertex pointers rotated (`$t7`, `$t8`, `$t6`, `$t5` for `$t8`, `$t7`,
+   `$t5`, `$t4`) with the packet's `+0x1C` pointer. `gccdump.lreg`
+   (`--cflags=-dlg`) gave the counts and live lengths, and global.c's
+   priority (`floor_log2(refs) * refs / live_length`) the order: the
+   original's (the last vertex pointer, the second, the `+0x1C` pointer,
+   the first, the array) needs each vertex pointer to weigh more, two more
+   references in the loop each. `GTE_LDV3` as six `GTE_LWC2`s (two per
+   pointer) gave exactly that, and both functions matched. The macro is
+   now that, in a statement expression.
+
+The remaining loops of chunk_53 and chunk_54 should take the same three.

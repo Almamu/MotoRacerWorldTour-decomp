@@ -123,6 +123,9 @@ from 104 to 16), chunk_37 (its new `func_8005CDA4` keeps a loop's 4 in
 off to 92), and chunk_60 (`func_8008A518`'s constant 1 in `$a2`, 3 off to matching).
 chunk_64 takes it too: `func_80091FB4`'s bitfield store masks stay in the
 loop without it (262 off; 9 with), and nothing else in the chunk changes.
+So does chunk_53: its drawing loops compute the depth limit (`len - 5`,
+written in the loop's test) in the preheader, after the branch on the
+count, which only the flag's hoisting gives (`func_8007BB24`).
 
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
@@ -1438,6 +1441,18 @@ compiled with the chunks' own cc1plus flags:
   the other way round: it wants the `do` (its packet pointer weighing
   more), with the entry in a local (`e = ot + z; ADD_PRIM(e, p);`). The
   permuter found both, as a `do { } while (0)` around a statement.
+- **An `asm` operand is one reference, however often the `asm` uses it.**
+  One `asm` loading three vertices (`lwc2` twice from each of three
+  pointers) counts each pointer once; six `asm`s, one per `lwc2`, count
+  each twice. In chunk_53's triangle loops that was the difference
+  between the vertex pointers rotated and the original's registers
+  (`func_8007BB24`, `func_8007B664`). This is also the way to work such a
+  rotation out rather than permute it: `tools/try_func.py NAME
+  --cflags=-dlg` from a scratch directory writes `gccdump.lreg` (each
+  pseudo's "used N times across L insns") and `gccdump.greg` (the
+  allocation order, highest priority first, and where each went);
+  compute the priorities, see which values must move up or down, and
+  look for the source change that adds or removes references.
 - **No effect:** declaration order alone, `register`, an inner block
   around the declaration, or a copy into a local that GCC coalesces away
   (`int c = a;` with `a` dead after it).
@@ -1784,7 +1799,11 @@ two (or two merged into one).
   $zero`): `q = p;` written after the `nclip`, `GTE_STSXY3(q, ...)`. With
   `p` itself GCC makes no copy; with `q = p` at the top of the loop the
   loop pass gives `q` a register of its own, stepped with `p`
-  (`func_8007BB24`, parked on registers; issue-54-langimg-chunk53.md).
+  (`func_8007BB24`; issue-54-langimg-chunk53.md). The vertices are loaded
+  one `lwc2` per `asm` (chunk_53's `GTE_LDV3`, six `GTE_LWC2`s), the
+  packet linked with a statement-expression `ADD_PRIM`, the depth limit
+  written in its test (`z >= len - 5`) for `-fmove-all-movables` to
+  hoist: with those `func_8007BB24` and `func_8007B664` matched.
 - **Two values set from locals, one move each.** chunk_61's
   `func_8008B7F8` sets the Z averages' scale factors from two divisions:
   `GTE_SET_ZSF(a / x, b / y)` (one statement) or two `GTE_CTC2`s of the
