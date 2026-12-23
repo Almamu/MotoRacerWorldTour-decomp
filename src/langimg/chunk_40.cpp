@@ -785,8 +785,6 @@ void func_80062FB4(Obj40 *o) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", func_80062FB4);
 #endif
 
-#ifdef NON_MATCHING
-// The original has &m_11C in $v0, reused for 0x199 after the vector's stores, so its li stays there; ours has it in $v1 and the li is scheduled first (13 off)
 void func_800630D8(Obj40 *o) {
     o->m_F2 = 0;
     o->m_D4 = 0;
@@ -797,6 +795,11 @@ void func_800630D8(Obj40 *o) {
     o->m_10C = 0;
     o->m_110 = 0;
     VecZero40(&o->m_11C);
+    // A workaround (the permuter's): with o stepped and back, the vector's address takes $v0 and
+    // the first 0x199 is loaded after its stores, as in the original; without it GCC loads the
+    // constant first and the address goes to $v1 (13 off).
+    o++;
+    o--;
     o->m_12E = 0x199;
     o->m_130 = o->m_134 = 0x199;
     o->m_158 = 3;
@@ -820,9 +823,6 @@ void func_800630D8(Obj40 *o) {
     o->m_5E = 0;
     o->m_5F = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", func_800630D8);
-#endif
 
 /* The current values kept as the last ones. */
 void func_800631A4(Obj40 *o) {

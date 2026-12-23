@@ -148,13 +148,29 @@ struct Obj49 {
 // An object moved along keys (derived from Obj49)
 struct Obj49k {
     Obj49 m_base;
-    u8 m_38[0x18];
+    u8 m_38[0xC];
+    struct Vec49 m_44; // its position, eased towards the key's
     struct Vec49 m_50;
     u8 m_5C[0x18];
     Ang49 m_74; // its angles, eased towards the key's
     Ang49 m_7C; // last frame's
     u8 m_84[0x10];
-    s8 m_94;
+    union {
+        s8 m_94; // set: its angles are left alone
+        struct {
+            int m_lo : 8;
+            int m_mat : 4; // its matrix was set
+            int m_pos : 4; // its position moved
+            int m_hi : 16;
+        } m_94f;
+    };
+    union {
+        int m_98;
+        struct {
+            unsigned m_ang : 24; // its angles changed
+            unsigned m_hi : 8;
+        } m_98f;
+    };
 };
 extern int D_800CB870, D_800CB874, D_800CB878, D_800CB880, D_800CB884, D_800CB888;
 extern int D_800D60FC, D_800D6100, D_800D60EC, D_800D6128;
@@ -937,4 +953,133 @@ void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_80074DA0);
 #endif
 
+#ifdef NON_MATCHING
+// Registers (201 off, the instructions all but two the original's): the original keeps
+// &o->m_44 in $s2 through both branches and the end, a copy of it in $s1 for the eased
+// position's copy, and the result in $s3 (four saved registers); GCC keeps one pointer and the
+// result in $s2. With &o->m_44 in a pointer variable the frame and saved registers come out the
+// original's but the object and the pointer swap registers (174 off).
+struct Mat49 {
+    short m[3][3];
+    short pad;
+    int t[3];
+};
+// What the moved object drives (D_800C8740): its flags, its matrix
+struct Drv49 {
+    u8 m_00[4];
+    int m_04;
+    u8 m_08[0x2C];
+    Mat49 *m_34;
+};
+extern "C" {
+extern Drv49 *D_800C8740;
+void func_80075BEC(Obj49k *o, Vec49 *p0, Vec49 *p1, Ang49 *a0, Ang49 *a1, Lnk49 *k);
+void func_80075588(Obj49k *o, Vec49 *p, Ang49 *a);
+void func_80075468(Obj49k *o, Mat49 *out, Vec49 *a, Vec49 *b);
+void func_800168A8(Drv49 *o, Ang49 *a);
+void func_80016434(Drv49 *o, Ang49 *a, Vec49 *p);
+void func_80016268(Drv49 *o, Ang49 *a, Vec49 *p);
+int func_80075058(Obj49k *o);
+}
+
+static inline void SetTrans49(Mat49 *m, Vec49 *v) {
+    int x = v->x;
+    int y = v->y;
+    int z = v->z;
+
+    m->t[0] = x;
+    m->t[1] = y;
+    m->t[2] = z;
+}
+
+/* The object moved along its keys: to the next key's position and angles at once (or with no
+ * time), or eased towards them (along a curve for a key of kind 1); then what it drives at
+ * D_800C8740 given its matrix, or its angles and position. 1 if it moved. */
+int func_80075058(Obj49k *o) {
+    int r = 0;
+    Mat49 m;
+    Vec49 was, now;
+    Vec49 p0, p1;
+    Ang49 a0, a1;
+    Vec49 pos;
+    Ang49 ang;
+    int unused[10]; // the frame's 0x28 bytes above the locals
+
+    if (func_80074AC8(&o->m_base)) {
+        Lnk49 *a;
+        Lnk49 *b;
+
+        o->m_94f.m_mat = 0;
+        o->m_94f.m_pos = 0;
+        o->m_98f.m_ang = 0;
+        a = o->m_base.m_2C;
+        b = (Lnk49 *)o->m_base.m_30;
+        if (a || b) {
+            Lnk49 *n = o->m_base.m_28;
+            Lnk49 *k = a;
+            int alone = 0;
+
+            if (!k) {
+                alone = 1;
+                k = b;
+            }
+            VecCopyL49(&p0, n->m_14);
+            VecCopyL49(&p1, k->m_14);
+            if (!o->m_94) {
+                a0 = *n->m_18;
+                a1 = *k->m_18;
+            }
+            if (o->m_base.m_14 <= 0 || alone) {
+                o->m_94f.m_pos = 1;
+                VecCopyL49(&o->m_44, &p1);
+                o->m_98f.m_ang = 1;
+                o->m_74 = a1;
+                r = 1;
+            } else {
+                if ((u32)o->m_base.m_10 > 0x10000) {
+                    o->m_base.m_10 = 0x10000;
+                }
+                VecCopyL49(&was, &o->m_44);
+                r = 1;
+                {
+                    int curve = k->m_1Cf.m_lo == 1;
+
+                    if (curve) {
+                        func_80075BEC(o, &p0, &p1, &a0, &a1, k);
+                    } else {
+                        func_80075588(o, &p1, &a1);
+                    }
+                }
+                VecCopyL49(&now, &o->m_44);
+                if (o->m_94) {
+                    func_80075468(o, &m, &was, &now);
+                }
+            }
+        }
+        if (r && D_800C8740) {
+            int mat = o->m_94f.m_mat;
+
+            if (mat) {
+                D_800C8740->m_04 |= 0x200;
+                SetTrans49(&m, &o->m_44);
+                *D_800C8740->m_34 = m;
+            } else if (D_800C8740->m_34) {
+                VecCopyL49(&pos, &o->m_44);
+                ang = o->m_74;
+                func_800168A8(D_800C8740, &ang);
+                if (D_800C8740->m_04 & 0x8000) {
+                    func_80016434(D_800C8740, &ang, &pos);
+                } else {
+                    func_80016268(D_800C8740, &ang, &pos);
+                }
+                if (o->m_94f.m_pos || o->m_98f.m_ang) {
+                    D_800C8740->m_04 |= 0x200;
+                }
+            }
+        }
+    }
+    return r;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_80075058);
+#endif

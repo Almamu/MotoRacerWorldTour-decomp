@@ -132,3 +132,21 @@ globals.
   nearest ahead, when free and clear of the others, flagged if no other
   row's point ahead is nearer (`Ahead49`). Left: the original keeps nine
   values in saved registers and the track in its argument slot.
+
+## Second wave, group 3
+
+- **`func_80075058`** (the object moved along its keys: to the next key's
+  position and angles at once when it has no time or a single key, else
+  eased towards them, along a curve for a key of kind 1; then what it
+  drives at `D_800C8740` given its matrix, or its angles and position) is
+  written and parked, 201 off, registers. The instructions are all but
+  two the original's. What it took: the frame's unused 0x28 bytes as a
+  local array, every local at function level in the original's slot
+  order, the key's kind compared as a value (`int curve = ... == 1;`,
+  the original's `xori`), the matrix flag read into a local for the
+  shifts. Left: the original keeps `&o->m_44` in `$s2` through both
+  branches and the end, a copy of it in `$s1` for the eased position's
+  copy, and the result in `$s3`; GCC keeps one pointer. A pointer
+  variable for `&o->m_44` gives four saved registers but swaps the object
+  and the pointer (174 off). `Obj49k` now has its position at 0x44 and
+  its flags at 0x94 and 0x98 as bitfields.

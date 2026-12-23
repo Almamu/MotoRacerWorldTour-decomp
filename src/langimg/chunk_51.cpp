@@ -860,7 +860,7 @@ struct Lens51 {
 };
 extern "C" {
 MATRIX *func_80098178(MATRIX *d, MATRIX *s);
-Vec51 *func_800997A4(Vec51 *d, Vec51 *s);
+void func_800997A4(Vec51 *d, Vec51 *s); // returns d; this file declared it void
 int func_80097A68(int a, int s, int b);
 extern MATRIX *D_800C8868; // the view matrix in use
 void func_8007857C(C51 *o);
@@ -878,7 +878,7 @@ static inline void SetTrans51(MATRIX *m, Vec51 *v) {
 }
 
 #ifdef NON_MATCHING
-// Registers only (108 off): the matrix copies go through $t1-$t4 in the original (never $t0), $t0-$t3 here;
+// Registers only (104 off): the matrix copies go through $t1-$t4 in the original (never $t0), $t0-$t3 here;
 // the object and &o->m_40 take each other's saved registers ($s1, $s2), and the negated position's x and y
 // are loaded into $v1/$v0 the other way round.
 /* The object's view matrices: 0x20 its matrix inverted; 0x40 its matrix with the position

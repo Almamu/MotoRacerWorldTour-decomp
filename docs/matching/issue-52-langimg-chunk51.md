@@ -163,7 +163,8 @@ stack argument's load scheduled earlier, 26 off).
   with the turned and negated position as translation and its second row
   scaled by the lens at 0x13C and negated, then a copy with the position,
   then the inverse with its second column scaled the other way) is new
-  and parked, 108 off, registers only: the original's matrix copies go
+  and parked, 104 off (108 before `func_800997A4` was declared `void`,
+  the return-type sweep's find), registers only: the original's matrix copies go
   through `$t1`-`$t4` and never `$t0` (GCC's block moves here take
   `$t0`-`$t3`, as `func_800788D8`'s do in the original), and the object
   and `&o->m_40` have each other's saved registers. `C51`'s 0x20 to 0x9F

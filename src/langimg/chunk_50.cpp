@@ -1,4 +1,5 @@
 #include "common.h"
+#include "mulshift.h"
 
 struct Vec50 {
     int x;
@@ -243,7 +244,95 @@ void func_80075468(Trk50 *o, Mat50 *out, Vec50 *a, Vec50 *b) {
     VecCopyL50(&o->m_38, &d);
 }
 
+// An object moved to a position and a turn, by m_10 (16.16) of the way
+struct Mov50 {
+    u8 m_00[0x10];
+    int m_10;
+    u8 m_14[0x30];
+    Vec50 m_44; // the position it moves to
+    Vec50 m_50; // its position
+    u8 m_5C[0x18];
+    SVec50 m_74; // the turn it moves to
+    SVec50 m_7C; // its turn
+    u8 m_84[0x10];
+    union {
+        s8 m_94b; // set: it doesn't turn
+        int m_94;
+    };
+    int m_98;
+};
+extern "C" {
+int func_80099E3C(Vec50 *a, Vec50 *b);
+Vec50 *func_80099834(Vec50 *v, Vec50 *a);
+Vec50 *func_80099898(Vec50 *d, Vec50 *a, Vec50 *b);
+Vec50 *func_800997D0(Vec50 *v, Vec50 *a);
+void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a);
+}
+
+#ifdef NON_MATCHING
+// The position half matches; the turn's differs (about 110 off): the original loads a's three
+// fields before copying the turn to the stack, keeps the copy's x in a register for both
+// subtractions and reads its y and z back with lhu and a sign extension each time, and adds the
+// three products (sign-extended) to the turn after all three are computed.
+/* The object's next position, m_10 of the way from its position to v, and the same for its turn
+ * to a (the flags at 0x94 and 0x98 marked). */
+void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a) {
+    if (func_80099E3C(v, &o->m_50)) {
+        Vec50 d;
+        Vec50 p;
+        Vec50 q;
+
+        d = o->m_50;
+        func_80099834(v, &d);
+        {
+            int k = o->m_10;
+
+            p.x = MULSHIFT(k, v->x, 16);
+            p.y = MULSHIFT(k, v->y, 16);
+            p.z = MULSHIFT(k, v->z, 16);
+        }
+        func_80099898(&q, &o->m_50, &p);
+        VecCopyL50(&o->m_44, &q);
+        func_800997D0(v, &d);
+        o->m_94 = (o->m_94 & 0xFFFF0FFF) | 0x1000;
+    }
+    if (!o->m_94b) {
+        int ch = 0;
+        SVec50 *c = &o->m_7C;
+
+        if (a->x != c->x || a->y != c->y || a->z != c->z) {
+            ch = 1;
+        }
+        if (ch) {
+            SVec50 t;
+            SVec50 r;
+            SVec50 u;
+
+            t = o->m_7C;
+            a->x -= t.x;
+            a->y -= t.y;
+            a->z -= t.z;
+            {
+                int k = o->m_10;
+
+                r.x = MULSHIFT(k, a->x, 16);
+                r.y = MULSHIFT(k, a->y, 16);
+                r.z = MULSHIFT(k, a->z, 16);
+            }
+            u.x = c->x + r.x;
+            u.y = c->y + r.y;
+            u.z = c->z + r.z;
+            o->m_74 = u;
+            a->x += t.x;
+            a->y += t.y;
+            a->z += t.z;
+            o->m_98 = (o->m_98 & 0xFF000000) | 1;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80075588);
+#endif
 
 /* Its two directions along the track, normalized. */
 void func_800758F4(Trk50 *o) {
