@@ -304,8 +304,6 @@ void func_800372E8(void *a, SVECTOR *v) {
     func_80097E4C(a, v->vx, v->vy, v->vz);
 }
 
-#ifdef NON_MATCHING
-// The wrap modes' code when moving back: the original lays mode 0's body before modes 1 and 2 (as a switch's bodies after its compares); here mode 0 is an else after them (15 off). As a full switch GCC compared 1 first.
 void func_80037318(Menu18 *o, void *s, int dir, Item18 *it) {
     int wrapped = 0;
     int back = 0;
@@ -384,20 +382,19 @@ void func_80037318(Menu18 *o, void *s, int dir, Item18 *it) {
                 }
                 o->m_32 = 1;
                 if (o->m_2C < 0) {
-                    if (o->m_2F) {
-                        if (o->m_2F > 0) {
-                            switch (o->m_2F) {
-                            case 1:
-                                o->m_2C = 0;
-                                wrapped = 1;
-                                break;
-                            case 2:
-                                o->m_2C = 0;
-                                break;
-                            }
-                        }
-                    } else {
+                    switch (o->m_2F) {
+                    case -1: // an empty case for the compare tree: 0 first, then 1 and 2
+                        break;
+                    case 0:
                         o->m_2C = p->m_24 - 1;
+                        break;
+                    case 1:
+                        o->m_2C = 0;
+                        wrapped = 1;
+                        break;
+                    case 2:
+                        o->m_2C = 0;
+                        break;
                     }
                 }
             }
@@ -418,6 +415,3 @@ void func_80037318(Menu18 *o, void *s, int dir, Item18 *it) {
     }
     o->m_2D = o->m_2C;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80037318);
-#endif

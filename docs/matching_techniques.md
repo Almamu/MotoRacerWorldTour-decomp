@@ -547,6 +547,11 @@ at each position.
   switches over 4 and 5 with a balanced tree (`== 4`, `< 5`, `== 5`);
   with only those two cases GCC compared twice, and an empty `case 3:
   break;` gave the tree.
+- **An empty negative case for a tree that tests 0 first.** chunk_18's
+  `func_80037318` tests a mode for 0, then below 0, then 1 and 2, the
+  bodies after the tests in case order. A `switch` on 0, 1 and 2 tested 1
+  first; an `if` for 0 around a two-case `switch` put mode 0's body last.
+  `case -1: break;` added to the full `switch` gave the original's tree.
 - **Empty cases at the end of a switch.** chunk_56's `func_800816F8`
   has a jump table for 1 to 8 whose last two entries go to the end, and
   each case loads the same pointer itself. Without `case 7: break; case 8:
