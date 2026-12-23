@@ -18,7 +18,7 @@ shorts passed to `func_80097E4C`.
 
 One file, `src/langimg/chunk_64.cpp`, 0x800910EC-0x80093150.
 
-19 functions: 12 match, 2 are parked, 5 are still asm.
+19 functions: 13 match, 1 is parked, 5 are still asm.
 
 ## The settings
 
@@ -61,7 +61,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_80091414`, `func_800914AC` | match | an entry by id, or the default |
 | `func_80091544` | matches | a table copied into another |
 | `func_800916B0` | asm | 578 instructions |
-| `func_80091FB4` | parked | two poses blended: two stack slots swapped (9 off; Group 4 pass) |
+| `func_80091FB4` | matches | two poses blended (second wave: the default as two entries) |
 | `func_800923F0` | matches | the last key at or before a time |
 | `func_8009243C` | matches | a track started (Group 4 pass) |
 | `func_80092480` | parked | a track played to a time: the keys' addresses |
@@ -187,3 +187,14 @@ inline doing all six loads first (`VecSub64`).
   shifts (no more runs out of place), but the base is still added first
   and the registers are one off.
 
+
+## Second wave
+
+- `func_80091FB4` matches. Its two defaults' stack slots were swapped
+  because the angles' one (`Pack64 z`, 4 bytes) is a pseudo until its
+  address is seen to escape (GCC's `ADDRESSOF`), so it gets its slot after
+  every other local, the positions' `Ent64` (8 bytes but aligned 2,
+  `BLKmode`, given its slot at its declaration) included. No declaration
+  order or block changes that. Declared `Pack64 z[2]` (8 bytes, aligned
+  4, `BLKmode`) it takes its slot at its declaration, first, as the
+  original's.

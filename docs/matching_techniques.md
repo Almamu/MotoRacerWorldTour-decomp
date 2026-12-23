@@ -1067,6 +1067,18 @@ at each position.
   declared (the base's three coordinates, the child, the offset's three,
   then the height); with the height declared before the offset it took
   0x20 and moved the others up.
+- **Except a small local whose address is taken: it comes last.** A
+  struct that fits a register (4 bytes, or 8 aligned to 8) and whose
+  address is taken is first a pseudo (`ADDRESSOF`); its stack slot is only
+  given once the address is known to escape, after every other local has
+  one, whatever the declaration order or block. chunk_64's
+  `func_80091FB4` has a zeroed `Pack64` (4 bytes) and an `Ent64` (8 bytes,
+  aligned 2, so `BLKmode` and given its slot at its declaration) as
+  defaults; the original has the `Pack64` at 0 and the `Ent64` at 8,
+  GCC gave the `Ent64` 0 and the `Pack64` 8. Declaring the `Pack64` as
+  `Pack64 z[2]` (8 bytes, aligned 4: `BLKmode` too) gave the original's
+  frame and the match; any other declaration order or block didn't move
+  it.
 - **Locals in separate blocks share slots.** Variables declared in two
   sibling blocks can get the same stack slot; the original's frame shows
   where: `func_80016E34`'s matrix and its two vectors, both at `0x10`.
