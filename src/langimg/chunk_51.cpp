@@ -877,10 +877,6 @@ static inline void SetTrans51(MATRIX *m, Vec51 *v) {
     m->t[2] = z;
 }
 
-#ifdef NON_MATCHING
-// Registers only (104 off): the matrix copies go through $t1-$t4 in the original (never $t0), $t0-$t3 here;
-// the object and &o->m_40 take each other's saved registers ($s1, $s2), and the negated position's x and y
-// are loaded into $v1/$v0 the other way round.
 /* The object's view matrices: 0x20 its matrix inverted; 0x40 its matrix with the position
  * turned and negated as translation, its second row scaled by the lens at 0x13C and negated
  * (made the one in use); 0x60 that with the position as translation; 0x80 the inverse with its
@@ -933,13 +929,10 @@ void func_8007857C(C51 *o) {
         o->m_80.m[0][1] = -o->m_80.m[0][1];
         o->m_80.m[1][1] = -o->m_80.m[1][1];
         o->m_80.m[2][1] = -o->m_80.m[2][1];
-        D_800C8868 = &o->m_40;
         SetTrans51(m, &o->m_F8);
+        D_800C8868 = &o->m_40;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_8007857C);
-#endif
 
 /* Two matrices; the second transposed. */
 void func_800788D8(M51 *o) {

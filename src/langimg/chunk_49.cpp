@@ -894,7 +894,7 @@ static inline int AngNe49(Ang49 *a, Ang49 *b) {
 }
 
 #ifdef NON_MATCHING
-// Registers: the object and the second argument in swapped saved registers (the key then reusing the argument's), and the vtable call's function and offset in other registers (45 off).
+// Registers (6 off): the vtable call's offset and function are loaded into $v1 and $v0 where the original has $a0 and $v1 (the saved registers came right with the do { } while (0) below, the permuter's find).
 void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub) {
     Lnk49 *k;
 
@@ -942,7 +942,9 @@ void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub) {
         }
         k->m_1Cf.m_b = g;
         if (k->m_1Cf.m_lo == 1) {
-            func_800758F4(o);
+            do { // the permuter's: 45 off to 6 with it
+                func_800758F4(o);
+            } while (0);
             if (!o->m_94) {
                 func_80075A1C(o);
             }
