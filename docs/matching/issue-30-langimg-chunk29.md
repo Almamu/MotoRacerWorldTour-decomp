@@ -72,7 +72,7 @@ small globals.
 | `func_8004B4B0` | parked | the race's seats: a constant's register |
 | `func_8004B844`, `func_8004B900` | match | the menus' items set up |
 | `func_8004B96C` | matches | a file's path |
-| `func_8004BA04` | asm | 311 instructions |
+| `func_8004BA04` | parked | the course's records shown: the loop's registers (257 off) |
 | `func_8004BEE0` | matches | a global object constructed once |
 | `func_8004BF30` | parked | a value placed on the scale: as `func_8004C02C` |
 | `func_8004C02C` | parked | the scale's length: the original copies the column's pointer through several registers |
@@ -162,3 +162,21 @@ original keeps in `$s3`. Left: the bodies' array's address (the original
 shifts `i` first and adds it to `g + 0x474`; an accessor gives the add
 but not the order) and the two copies of `g + i * 4` with `$v0` and
 `$v1` swapped.
+
+### Group 2, second pass
+
+`func_8004BA04` (the course's records: five times with their names and the
+best lap, drawn between the display's virtual calls) is written and
+parked. The calls, the strings, the colour changes (an inline that sets
+`D_800C89D8` only when it differs) and the stack slots are the original's;
+the display's no-argument calls and its one call taking 0 need two vtable
+entry types. Left is the record loop: the original steps two pointers (the
+time at +4 and the name at +8, in `$s4` and `$s3`) and keeps `y` in `$s0`;
+GCC keeps one pointer and an offset for the other, spills that base, and
+the three extra instructions shift everything after (257 off). Written
+with the two pointers explicitly the pointer registers are right, the
+rest not (276 off); a record pointer was worse, and a 15-minute permuter
+run found only noise.
+
+`func_8004D068` stays parked at 6 off: a 15-minute permuter run found
+nothing.

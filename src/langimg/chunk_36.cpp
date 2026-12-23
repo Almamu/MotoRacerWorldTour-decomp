@@ -191,7 +191,7 @@ extern int D_800C8A70[];
 extern void *D_800CB478;
 extern int D_800D5F6C;
 extern Rec36 *D_800C9EE0;
-extern int D_800C8A74;
+extern int D_800C8A74[]; // not small: its address split, as the original loads it
 void *func_80070D98(void *l, int i);
 void func_80070D54(void *a, Vec36 *out);
 int func_80063A5C(Body36 *b);
@@ -383,8 +383,6 @@ static inline int Dot36(Vec36 *a, Vec36 *b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
-#ifdef NON_MATCHING
-// The slot's address for the virtual call: the original computes it as the index's offset plus the race (and loads the global before the slot's field); GCC adds them the other way round (7 off).
 void func_80059960(Own36 *o, int x, Bike36 *b, void *l) {
     if (!o->m_304 && ((o->m_488[b->m_43] >> 9) & 1) && b->m_43 != -1) {
         int ahead = 1;
@@ -405,8 +403,9 @@ void func_80059960(Own36 *o, int x, Bike36 *b, void *l) {
             if (b->m_10 != -2) {
                 int k = b->m_43;
 
-                if (D_800C8A74 == o->m_C74[k].m_48) {
-                    VtEntry36 *v = &o->m_C74[k].m_0C[5];
+                if (o->m_C74[k].m_48 == D_800C8A74[0]) {
+                    // through a pointer: the index's offset plus the race, as the original adds them
+                    VtEntry36 *v = &(o->m_C74 + k)->m_0C[5];
 
                     ((void (*)(void *))v->m_func)((char *)&o->m_C74[k] + v->m_delta);
                 }
@@ -416,9 +415,6 @@ void func_80059960(Own36 *o, int x, Bike36 *b, void *l) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_36", func_80059960);
-#endif
 
 void func_80059B54(Own36 *o, int i, int s, int a) {
     Slot36 *p = &o->m_C74[s];

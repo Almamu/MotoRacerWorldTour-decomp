@@ -421,7 +421,159 @@ char *func_8004B96C(int k) {
     return b;
 }
 
+#ifdef NON_MATCHING
+// The calls, strings and stack slots are the original's. Left: the loop's registers. The
+// original steps two pointers (the time at 4 and the name at 8, in $s4 and $s3) and keeps y in
+// $s0; GCC keeps one pointer and an offset for the other, spilling its base, and gives y and
+// the display other registers (257 off, most of it the three instructions that shifts). Two
+// explicit pointers give the original's pointer registers but not the rest (276 off); a
+// record pointer and a 15-minute permuter run did no better.
+// The 2D drawing state (chunk_03's DrawState): its vtable at 0x68
+struct VtE29 {
+    short m_delta;
+    short m_index;
+    void (*m_func)(void *self);
+};
+struct VtE29a {
+    short m_delta;
+    short m_index;
+    void (*m_func)(void *self, int v);
+};
+struct Draw29 {
+    u8 m_00[0x68];
+    VtE29 *m_68;
+};
+// A virtual call by the vtable's offset
+#define VCALL29(o, off) \
+    (((VtE29 *)((u8 *)(o)->m_68 + (off))) \
+         ->m_func((u8 *)(o) + ((VtE29 *)((u8 *)(o)->m_68 + (off)))->m_delta))
+#define VCALL29A(o, off, v) \
+    (((VtE29a *)((u8 *)(o)->m_68 + (off))) \
+         ->m_func((u8 *)(o) + ((VtE29a *)((u8 *)(o)->m_68 + (off)))->m_delta, v))
+// A record: five best times with their names, and the best lap's
+struct Best29 {
+    int m_00;
+    struct {
+        int m_time;
+        char m_name[8];
+    } m_04[5];
+    int m_40;
+    char m_44[0x54];
+};
+struct Fonts29 {
+    u8 m_00[0x4C];
+    void *m_4C;
+    u8 m_50[0x74];
+    void *m_C4;
+};
+extern "C" {
+extern Draw29 *D_800C886C;
+extern Fonts29 D_800CC030;
+extern Best29 D_800D5394[], D_800D53E0[];
+extern int D_800D5F40;
+extern int D_800C89D0;
+extern u8 D_800C89D4, D_800C89D5;
+extern int D_800C89D8;
+extern char D_800C6454[], D_800C6464[], D_800C6470[], D_800C647C[];
+int sprintf(char *buf, const char *fmt, ...);
+void func_800A17EC(int a, char *name);
+void func_80080F8C(void);
+int func_80080F30(void *font, char *text, int x, int y);
+void func_800A5CD0(int t, int *m, int *s, int *c);
+void func_8004BA04(int a);
+}
+
+// The text's colour, set if it changed
+static inline void Colour29(int c) {
+    if (D_800C89D8 != c) {
+        D_800C89D8 = c;
+        func_80080F8C();
+    }
+}
+
+/* The course's records shown: the five best times with their names, and
+ * the best lap's unless the course has none; or, with a, nothing. */
+void func_8004BA04(int a) {
+    if (D_800D5FCC && !a) {
+        char *name = func_8004B96C(D_800D5F38);
+        void *font = D_800CC030.m_C4;
+        Draw29 *d = D_800C886C;
+        Best29 *b;
+        int i, y;
+        char buf[0x38];
+
+        if (!font) {
+            font = D_800CC030.m_4C;
+        }
+        VCALL29(d, 0x40);
+        func_800A17EC(0, name);
+        VCALL29(d, 0x28);
+        if (D_800D5F40 == 4) {
+            b = &D_800D5394[D_800D5F38];
+        } else {
+            b = &D_800D53E0[D_800D5F38];
+        }
+        D_800C89D0 = 0;
+        if (D_800C89D4 != 8 || D_800C89D5) {
+            D_800C89D4 = 8;
+            D_800C89D5 = 0;
+            func_80080F8C();
+        }
+        VCALL29A(D_800C886C, 0x70, 0);
+        for (i = 0, y = 0x5B; i < 5; i++, y += 10) {
+            int t;
+
+            Colour29(0xFFFF);
+            func_80080F30(font, b->m_04[i].m_name, 0x1E, y);
+            Colour29(0xFFFFFF);
+            t = b->m_04[i].m_time;
+            if (t != -1) {
+                if (D_800D5F38 != 13) {
+                    int m, s, c;
+
+                    func_800A5CD0(t, &m, &s, &c);
+                    sprintf(buf, D_800C6454, m, s, c);
+                } else {
+                    sprintf(buf, D_800C6464, t);
+                }
+                if (!i) {
+                    Colour29(0xFF);
+                }
+            } else if (D_800D5F38 != 13) {
+                sprintf(buf, D_800C6470);
+            } else {
+                sprintf(buf, D_800C647C);
+            }
+            func_80080F30(font, buf, 0x46, y);
+        }
+        if (D_800D5F38 != 13 && D_800D5F38 != 11 && D_800D5F38 != 12) {
+            Colour29(0xFFFF);
+            func_80080F30(font, b->m_44, 0x1E, 0xAA);
+            if (b->m_40 != -1) {
+                int m, s, c;
+
+                func_800A5CD0(b->m_40, &m, &s, &c);
+                sprintf(buf, D_800C6454, m, s, c);
+            } else {
+                sprintf(buf, D_800C6470);
+            }
+            Colour29(0xFFFFFF);
+            func_80080F30(font, buf, 0x46, 0xAA);
+        }
+        VCALL29(d, 0x30);
+        VCALL29(d, 0x38);
+        VCALL29(d, 0x40);
+        VCALL29(d, 0x28);
+        VCALL29(d, 0x30);
+        VCALL29(d, 0x38);
+        VCALL29(d, 0x40);
+    } else {
+        func_800A17EC(1, 0);
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_29", func_8004BA04);
+#endif
 
 /* A global object constructed once: its base's vtable, its fields, its own vtable. */
 void func_8004BEE0(void) {

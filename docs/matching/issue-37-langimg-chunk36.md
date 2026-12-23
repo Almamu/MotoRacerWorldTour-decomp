@@ -68,7 +68,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 | Function | State | Notes |
 |---|---|---|
 | `func_800593CC` | matches | a bike's progress on the track |
-| `func_80059960` | parked | a bike's slot started or called: an address |
+| `func_80059960` | matches | a bike's slot started or called |
 | `func_80059B54` | matches | a slot set and passed on |
 | `func_80059BE8` | matches | whether a bike is racing |
 | `func_80059CD4` | parked | the checks between frames: a search |
@@ -108,3 +108,14 @@ loads `o->m_B8`. Because of that, the branch doesn't join the other two at
 the shared `2` argument. Folding the three calls into one after the
 branches (the original's shape at the source level) made it worse
 (80 off).
+
+## Group 2
+
+`func_80059960` matches (from 7 off). The original loads `D_800C8A74`
+with `lui $v1` and `lw $v0, %lo(...)($v1)`, two registers: GCC's own split
+of a global it doesn't think small, so it is declared as an array of
+unknown size and read as `D_800C8A74[0]`; that also lets the slot's field
+be loaded between the two halves, with the comparison written field
+first. The slot's vtable is read through `(o->m_C74 + k)->m_0C[5]`, which
+adds the index's offset to the race as the original does; `o->m_C74[k]`
+added them the other way round.
