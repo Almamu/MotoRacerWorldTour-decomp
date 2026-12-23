@@ -152,3 +152,34 @@ from bits 11-12, kept below the table's last five entries.
 - Still asm: `func_80079DC0` (a sprite in 3D, 247 instructions, which
   calls `func_80079C50`) and `func_8007A198` (a mesh with lighting, 332
   instructions, chunk_52b's first function).
+
+## Second wave, group 3
+
+- **`func_80079DC0`** (a sprite in 3D: the model's quad drawn facing the
+  camera at a matrix's position, turned by where its centre lands on the
+  screen, as bright as the matrix faces the camera, nothing when it faces
+  away) is written and parked, 38 off, registers only (from 213 off with
+  the first draft). It saves and restores the Z scale factors, sets its
+  own from the lens, projects the position with the camera's view
+  matrix, then builds a rotation from the sine table scaled the way
+  chunk_51's `func_8007857C` scales the view (an inline, `ScaleRow52`, on
+  a matrix whose translation is never set: the original multiplies the
+  uninitialised word too) and calls `func_80079C50`. What it took:
+  - the camera's inverse matrix through a pointer taken before the call
+    (`ci = &c->m_20;`, the camera's register reused for it);
+  - the position's difference in three statements, then the copies into
+    the vector to normalise (`d.vx = ...; d.vy = ...; d.vz = ...; n.x =
+    d.vx; ...`);
+  - both direction vectors read into block locals before their stores
+    (the second is never used);
+  - the translation cleared with three `GTE_CTC2(0, n)`s (three zero
+    registers, `$t2`-`$t4`), the second rotation through
+    `GTE_SET_ROT_VA` (`$v1`/`$a0`);
+  - the screen x's offset shifted first (`t = ofx >> 16; t = (((short)sxy
+    - t) << 2) & 0xFFF;`);
+  - the colour's bytes through a pointer, the brightness in a `u8`.
+  Left: from the lens's scales on, the original has the camera in `$a1`,
+  the numerator in `$v1` and the quotients in `$v0`, `$v1`; ours `$a2`,
+  `$v0`, `$v1`/`$v0`, and the registers after it follow. A local for the
+  camera or the numerator, `GTE_SET_ZSF` and the declarations' order
+  don't move them.

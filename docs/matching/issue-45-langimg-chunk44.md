@@ -89,3 +89,12 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   statement expression, into the difference's own variable, as a tied
   `"0"` operand, a non-`volatile` `asm`, and `30 - lz` spelled `-lz + 30`
   or through a local 30 gave nothing better than the 6 off.
+- **`func_80069FB8`** (the sound's position on the screen, scaled when
+  it's far; parked at 19 off) matches. The second coordinate's result is
+  a variable of its own, set in both arms (`if (far) c = scaled; else c =
+  b;`: scaled in place, the original's copy of `b` in the other arm was
+  missing), and the two sums are added into the locals before the stores
+  (`a += oa; c += ob; o->m_34 = a; o->m_36 = c;`). With the sums in the
+  stores the registers of the whole function moved (the two coordinates'
+  loads swapped). The permuter found that storing `m_36` first gave the
+  original's registers, which pointed at the locals.

@@ -46,3 +46,17 @@ globals.
 | `func_8006E9DC` to `func_8006EA88` | match | the first kind's constructor, reset and destructor |
 | `func_8006EB54` | asm | 419 instructions |
 | `func_8006F1E0`, `func_8006F21C`, `func_8006F270` | match | the entry's constructor, destructor and reset |
+
+## Second wave, group 3
+
+- **`func_8006D748`** (a voice started; parked at 34 off) matches. The
+  call is written in each branch (`if (f & 6) v->m_10 = f(..., mode);
+  else v->m_10 = f(..., 0);`, cross-jumped into the original's one call
+  with the world's `%hi` kept in `$s1`), and the mode's "not" goes
+  through an inline function returning `x == 0`: `(Not46(f & 4) << 11) |
+  0x56`. Written in place (`!(f & 4)`, `(f & 4) == 0`, a local, a
+  ternary), GCC branched to pick 0x56 or 0x856 where the original
+  computes the comparison with `sltiu`.
+- `func_8006D6C8`: the mask's three stores (1, 9, 0x89) stay one store
+  of 0x89 here whether written as `|=`s, through a `u16 *` or as
+  bitfields of a union.
