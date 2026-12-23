@@ -218,6 +218,28 @@ void func_8006AE54(Cnt44 *c, int id);
 extern int D_800D11A8[];
 extern int D_800B8788[][8];
 void func_80069B24(void);
+// A bike as the pad's vibration reads it (bike.h's Bike)
+struct Bike44 {
+    u8 m_00[0x5B];
+    s8 m_5B; // landed
+    u8 m_5C[0xB0];
+    int m_10C; // the speed
+};
+// A player's racer as the pad's vibration reads it
+struct Ply44 {
+    u8 m_00[0x30];
+    Bike44 *m_30;
+    u8 m_34[0x155];
+    s8 m_189; // racing
+    u8 m_18A[0x6];
+    struct {
+        u8 m_00[0xC2];
+        s8 m_C2; // a strong shake
+        s8 m_C3; // a long one
+    } m_190;
+};
+int func_80030CF0(Bike44 *b);
+void func_80069C28(int *st, int i, Ply44 *p);
 // An entry of a group's list (a Ref44 and its next)
 struct RefN44 {
     Ref44 m_r;
@@ -370,7 +392,78 @@ void func_80069B24(void) {
     D_800D11C8[0] = (D_800D11C8[0] + 1) & 7;
 }
 
+/* Player i's pad vibration picked each frame, while it's on: its pattern (D_800D11C0) and
+ * strength (D_800D11A8) from the bike's speed, a jump, a landing and a crash; st holds two
+ * counters per player (st[i] up to 75, st[2 + i]). */
+#ifdef NON_MATCHING
+// A first draft with the original's tests and stores in order (145 off): the original keeps the player's index times 4 in two saved registers ($s0 and a copy in $s3) and uses one or the other per access, and the second counters through their own base (st + 2); ours has one index and folds the base's 8 into each access.
+void func_80069C28(int *st, int i, Ply44 *p) {
+    int lvl = 0xFF;
+    int any;
+    Bike44 *b;
+
+    if (!D_800D11B8[i]) {
+        return;
+    }
+    any = 0;
+    if (!p->m_189) {
+        st[i] = 75;
+        D_800D11C0[i] = 0;
+        D_800D11A8[i] = 0;
+    }
+    if (p->m_189 && st[i] == 75) {
+        any = 1;
+        lvl = 0x6F;
+        D_800D11C0[i] = 5;
+        st[i] = 0;
+    }
+    b = p->m_30;
+    if (func_80030CF0(b)) {
+        if (b->m_10C > 0x5000) {
+            D_800D11C0[i] = b->m_10C / 81920 + 1;
+            D_800D11C0[i] = D_800D11C0[i] < 0 ? 0 : D_800D11C0[i] > 6 ? 6 : D_800D11C0[i];
+            any = 1;
+        } else {
+            D_800D11C0[i] = 0;
+            any = 0;
+        }
+    }
+    if (b->m_5B && st[i] == 75) {
+        any = 1;
+        D_800D11C0[i] = 3;
+        st[2 + i] = 2;
+        D_800D11A8[i] = lvl;
+    }
+    if (st[2 + i] < 5 && st[i] == 75) {
+        D_800D11C0[i] = 5;
+        D_800D11A8[i] = lvl - st[2 + i] * 2;
+        st[2 + i]++;
+        any = 1;
+    }
+    if (st[i] < 75) {
+        if (p->m_190.m_C3) {
+            D_800D11C0[i] = 6;
+            st[2 + i] = 3;
+        } else if (st[2 + i] <= 0) {
+            D_800D11C0[i] = 0;
+        }
+        D_800D11A8[i] = p->m_190.m_C2 ? 0x40 : 0x10;
+        st[i]++;
+        any = 1;
+        if (--D_800D11C0[i] <= 0) {
+            D_800D11C0[i] = 0;
+        }
+        if (st[i] == 75) {
+            st[2 + i] = 0;
+        }
+    }
+    if (!any) {
+        D_800D11C0[i] = 0;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_80069C28);
+#endif
 
 Snd44 *func_80069F50(Snd44 *o) {
     o->m_vt = D_800C7724;

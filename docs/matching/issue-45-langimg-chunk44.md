@@ -74,3 +74,11 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   (`m->m_40 = v; m->m_40 = MULSHIFT(m->m_40, sc, 12);`), and the last
   value an `int` stored to the short `m_26` and read back for the
   division (`m->m_26 = k; m->m_26 = (m->m_26 << 12) / m->m_34;`).
+- **`func_80069C28`** (a player's pad vibration picked each frame: the
+  pattern from the bike's speed, a landing, a crash's shake, with two
+  counters per player) is written and parked, 145 off, a first draft with
+  the original's tests and stores. The original keeps the player's index
+  times 4 in two saved registers (`$s0` and a copy in `$s3`) and uses one
+  or the other per access, and reaches the second counters through their
+  own base (`st + 2`); ours has one index and folds the 8 into each
+  access.
