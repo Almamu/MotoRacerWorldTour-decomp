@@ -26,7 +26,7 @@ it: the caller does, and every function reads it from there.
 
 One file, `src/langimg/chunk_65.cpp`, 0x80093150-0x800950B0.
 
-16 functions: 7 match, 7 are parked, 2 are still asm (after group 5, wave 2).
+16 functions: 8 match, 6 are parked, 2 are still asm (after group 5, wave 3).
 
 ## The settings
 
@@ -112,7 +112,7 @@ globals.
 | `func_800948EC` | asm | 358 instructions, GTE |
 | `func_80094E80` | parked | an edge drawn as a quadrangle: the copies |
 | `func_80094F30` | matches | a polygon's edges drawn |
-| `func_80094FD4` | parked | a vector normalised to 22 bits: registers (wave 2) |
+| `func_80094FD4` | matches | a vector normalised to 22 bits (wave 3) |
 
 ## Group 5
 
@@ -199,3 +199,12 @@ The same barrier at the top or the end of the other parked functions
 them worse. These functions all read the state through `$t9`; the barrier
 may stand for however the original got at it.
 
+## Group 5, wave 3
+
+- `func_80094FD4` (a vector shifted so its largest component has 10 leading
+  zero bits) matches, from 12 off. Each component is shifted in place in both
+  branches (`v->x <<= n; ...` and `v->x >>= n; ...`); the two branches' stores
+  are the same instructions, and jump optimization's cross-jumping merges them
+  into one tail, as the original's. Written with three locals stored once
+  after the `if`, the shifted values took other registers (x and z in `$a3`
+  and `$v0`) and `v`'s copy wasn't needed for `$a0`.

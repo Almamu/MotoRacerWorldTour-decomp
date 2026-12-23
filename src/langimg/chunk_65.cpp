@@ -765,12 +765,11 @@ void func_80094F30(Vtx65 *v, int n) {
     }
 }
 
-#ifdef NON_MATCHING
-// Registers (12 off): the value counted goes through $t0 where the original
-// has $a3, and x and z are shifted into $a3 and $v0 where the original shifts
-// them in place ($v0, $a0).
 /* v shifted, all three components alike, so the largest has 10 leading zero
  * (or one) bits: the GTE's count of each, the least of them. */
+// Each component shifted in place in both branches: the branches' identical
+// stores are cross-jumped into one tail, as the original's. With the shifted
+// values in locals and stored once after the if, x and z took other registers.
 void func_80094FD4(Vec65 *v) {
     int n;
     int t;
@@ -786,26 +785,16 @@ void func_80094FD4(Vec65 *v) {
     }
     n = 32 - n;
     if (n) {
-        int x, y, z;
-
         n -= 10;
         if (n < 0) {
             n = -n;
-            x = v->x << n;
-            y = v->y << n;
-            z = v->z << n;
+            v->x <<= n;
+            v->y <<= n;
+            v->z <<= n;
         } else if (n > 0) {
-            x = v->x >> n;
-            y = v->y >> n;
-            z = v->z >> n;
-        } else {
-            return;
+            v->x >>= n;
+            v->y >>= n;
+            v->z >>= n;
         }
-        v->x = x;
-        v->y = y;
-        v->z = z;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80094FD4);
-#endif

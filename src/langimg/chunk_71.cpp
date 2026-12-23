@@ -563,26 +563,26 @@ void func_8009F734(Menu71 *m) {
     func_8009F5A8();
 }
 
-#ifdef NON_MATCHING
-// One instruction (49 off before): the original passes D_800D489C + 0xE0 as
-// its address (one la) and an addiu of 0xE0 in the call's delay slot; GCC
-// folds the offset into the la, which leaves the slot empty. The copies'
-// address is one la in each branch through the small alias D_800D497C_s.
+// The address passed is set in both branches: the two sets are merged into
+// one la after the join (cross-jumping, after combine), so the 0xE0 stays an
+// addiu of its own in the call's delay slot, as the original's. Set once
+// after the if, GCC folds the offset into the la. The copies' address is one
+// la in each branch through the small alias D_800D497C_s.
 /* Seven words saved, or restored. */
 void func_8009F760(Menu71 *m, int b) {
     u8 *p = m->m_A9C;
+    u8 *q;
 
     if (!b) {
         *(Seven71 *)(p + 0x40) = *(Seven71 *)&D_800D497C_s;
+        q = (u8 *)&D_800D489C_s;
     } else {
         *(Seven71 *)&D_800D497C_s = *(Seven71 *)(p + 0x40);
+        q = (u8 *)&D_800D489C_s;
     }
-    func_800A0884((u8 *)&D_800D489C_s + 0xE0);
+    func_800A0884(q + 0xE0);
     func_8009F690();
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_71", func_8009F760);
-#endif
 
 // A point on the screen
 struct Pt71 {
@@ -738,8 +738,10 @@ void func_8009FDE8(Menu71 *m) {
 }
 
 /* The game's state set up once: counters, the cards, the tracks' laps. */
-#ifdef NON_MATCHING
-// The calls and stores in order, D_800CBC94 and D_800D4898 declared small so their addresses are one `la` at each use as the original's; left: the last call's stack arguments stored in another order (12 off).
+// D_800CBC94 and D_800D4898 are declared small, so their addresses are one la
+// at each use, as the original's. The counter's result is held in a local and
+// stored after the two flags (0 first): stored straight from the call, the last
+// call's stack arguments came out in other registers and order.
 int func_8009FE70(void) {
     int r;
 
@@ -759,16 +761,14 @@ int func_8009FE70(void) {
                 D_800C9EF0_[i] = D_800C6710_->m_04[i].m_18;
             }
         }
-        D_800CBF20 = func_80078F90(&D_800CBC94, func_80078FE8(&D_800CBC94, 0));
-        D_800D5FC8 = -1;
+        int t = func_80078F90(&D_800CBC94, func_80078FE8(&D_800CBC94, 0));
         D_800D5F6C = 0;
+        D_800D5FC8 = -1;
+        D_800CBF20 = t;
         r = func_80045168(D_800CABC0, 2, -1, 2, 0x11, 2, &D_800CBF20, 7) != 0;
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_71", func_8009FE70);
-#endif
 
 /* A data file's name (Data\DB_D_n.sdf), made by its first user. */
 char *func_8009FFCC(void) {
