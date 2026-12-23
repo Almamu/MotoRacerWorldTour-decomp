@@ -1,6 +1,7 @@
 #include "common.h"
 #include "gte.h"
 #include "mulshift.h"
+#include "langimg/motor.h"
 
 /* (docs/matching/issue-45-langimg-chunk44.md) */
 
@@ -108,6 +109,30 @@ void func_8006A6B0(struct Texts44 *o, int k);
 void func_8006AB3C(Cnt44 *c, int i);
 
 void func_8006973C(int a, short *v);
+// Two scales, in 4096ths
+struct Scale44 {
+    u16 a, b;
+};
+// The parts' table: per part choice, two factors of each gear's ratio, and the scales of the
+// motor's values
+struct Parts44 {
+    u8 m_00[0x20];
+    u8 m_20[6][6][2]; // per gear, per gearbox choice
+    u8 m_68[4][2];    // per final drive choice
+    u8 m_70[42][2];   // per wheel choice
+    Scale44 m_C4[5];  // per engine choice: m_2C's scale, m_26's
+    Scale44 m_D8[5];  // m_40's, m_3C's
+    Scale44 m_EC[5];  // m_38's
+};
+// A bike's chosen parts
+struct Setup44 {
+    int m_00; // how many gears
+    u8 m_04[0x1C];
+    Parts44 *m_20;
+};
+int func_80097A68(int x, int sh, int n);
+void func_8002320C(Motor *m);
+void func_8006976C(Setup44 *s, int i, Motor *m);
 void func_80069A88(int *p);
 Snd44 *func_80069F50(Snd44 *o);
 void func_80069F84(Snd44 *o);
@@ -238,7 +263,62 @@ void func_8006973C(int a, short *v) {
     func_80097E4C(a, v[0], v[1], v[2]);
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_8006976C);
+/* The motor set up from choice i of the parts: each gear's ratio (the gearbox's, final
+ * drive's and wheel's factors multiplied, in 4096ths), the gear count, and its values scaled
+ * by the engine's. */
+void func_8006976C(Setup44 *s, int i, Motor *m) {
+    int j = 0;
+    u8 *c = (u8 *)s + (i * 11 + 8);
+
+    if (s->m_00 > 0) {
+        int *r = m->m_ratio;
+
+        do {
+            Parts44 *t = s->m_20;
+
+            *r++ = func_80097A68(t->m_20[j][c[j]][0] * t->m_68[c[6]][0] * t->m_70[c[7]][0], 12,
+                                 t->m_20[j][c[j]][1] * t->m_68[c[6]][1] * t->m_70[c[7]][1]);
+            j++;
+        } while (j < s->m_00);
+    }
+    {
+        int v = m->m_54 * 736;
+        int k;
+
+        m->m_gears = s->m_00;
+        m->m_40 = v;
+        {
+            int sc = s->m_20->m_D8[c[8]].a;
+
+            m->m_40 = MULSHIFT(m->m_40, sc, 12);
+        }
+        {
+            int sc = s->m_20->m_D8[c[8]].b;
+
+            m->m_3C = MULSHIFT(m->m_34, sc, 12);
+        }
+        m->m_38 = v;
+        {
+            int sc = s->m_20->m_EC[c[8]].a;
+
+            m->m_38 = MULSHIFT(m->m_38, sc, 12);
+        }
+        m->m_2C = v;
+        {
+            int sc = s->m_20->m_C4[c[8]].a;
+
+            m->m_2C = MULSHIFT(m->m_2C, sc, 12);
+        }
+        {
+            int sc = s->m_20->m_C4[c[8]].b;
+
+            k = MULSHIFT(m->m_34, sc, 12);
+        }
+        m->m_26 = k;
+        m->m_26 = (m->m_26 << 12) / m->m_34;
+    }
+    func_8002320C(m);
+}
 
 int *func_80069A28(int *p) {
     int i;

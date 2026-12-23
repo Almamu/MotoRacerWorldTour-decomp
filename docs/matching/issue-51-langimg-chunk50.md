@@ -83,3 +83,19 @@ globals.
   the sibling of `func_80076658`. Left: the loop optimiser's pointers
   into the two polygons (the original steps `a`, `a + 4`, `a + 0xA` and
   the same for `b`) and its stack slots.
+
+## Group 3
+
+- **`func_80076E20`** (the model's primitives given a source's polygons'
+  colours and UVs: `func_80076658`'s loop without the blending) matches,
+  with the colour word read as `((u32 *)a)[k + 2]` as in `func_80076658`;
+  `a->m_08[k]` put the 8 before the index.
+- **`func_80076BD8`** (the mesh's polygons given its primitives' colours
+  and UVs, the other way round) is parked, 3 off. The loads before the
+  loop come in the original's order with the polygon's colour pointer
+  computed last, and `cb = &poly->m_04[k]; ca = &poly->m_00[k];` (in that
+  order) gives the original's instructions but one: the original computes
+  `cb` as `(k + poly) + 4`, apart from `ca`'s `poly + k`. `&poly->m_04[k]`
+  gives `poly + (k + 4)`; through an identity inline (the permuter's)
+  `(k + poly) + 4`, but in another temporary. Other spellings (`ca + 4`,
+  `(u8 *)poly + k + 4`, `k + poly->m_04`) let GCC share `poly + k`.

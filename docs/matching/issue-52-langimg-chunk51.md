@@ -83,3 +83,23 @@ stack argument's load scheduled earlier, 26 off).
   steps it afterwards. Left: the first loop's copy loads x and y into
   `$v0`/`$v1` the other way round, and no declaration or store order fixes
   it.
+
+## Group 3
+
+- **`func_80078CEC`** (the list's current screen made the one drawn to: the
+  UI's screen and camera globals set, the GTE's offset to the screen's
+  centre, `(x << 16) + (w << 15) + 0x8000`, and its projection distance;
+  the screen or 0) matches. The camera is read from the screen before the
+  two globals are stored (`Camera *c = s->m_9C; D_800C8D90 = s;
+  D_800C8864 = c;`); stored straight from `s->m_9C`, GCC loaded it after
+  the first store and moved the `0x8000` into the branch's delay slot.
+  `Mesh51` now has its source at 0x28 and its vtable at 0x34.
+- **`func_8007759C`** (the mesh updated: its points placed from its
+  source, or its vtable's entry 4 called, then the base's update) is
+  parked, 5 off. Its loop is `func_80077844`'s, with the same difference:
+  the original walks the entries' `vy` and `vz` with two pointers and
+  stores `vx` at `vy - 2`; GCC keeps the entry pointer for `vx` and one
+  for `vz`. The loop pass (`-dL`) reduces the `vy` and `vz` addresses and
+  combines `vy` into `vz`; the `out` pointer itself stays, used by the `vx`
+  store. Store orders, an index in place of the pointer, and a 15-minute
+  permuter run didn't change it.

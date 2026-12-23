@@ -176,6 +176,8 @@ extern "C" {
 void func_80075A1C(Seg50 *o);
 void func_80076948(Msh50 *o);
 int func_8007702C(Msh50 *o, PSrc50 *s, Mdl50 *m);
+int func_80076E20(Msh50 *o, PSrc50 *s, Mdl50 *m);
+void func_80076BD8(Msh50 *o);
 void func_80076658(Msh50 *o, int a, int b, int c, int d);
 void func_80015E04(Prim50 *p);
 void func_800746B0(Msh50 *o, int a, int b, int c, int d);
@@ -495,9 +497,112 @@ void func_80076948(Msh50 *o) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80076BD8);
+/* The mesh's polygons given its model's primitives' colours and UVs (func_80076E20 the other
+ * way round). */
+#ifdef NON_MATCHING
+// One address (3 off): the original computes the UV byte's address as (k + poly) + 4, apart from the other's poly + k; &poly->m_04[k] gives poly + (k + 4), and through an identity inline (the permuter's) (k + poly) + 4 but in another temporary.
+void func_80076BD8(Msh50 *o) {
+    int i = o->m_3C - 1;
+    Poly50 *poly = &o->m_44[i];
+    Prim50 *prims = D_800C8C68->m_items[o->m_38]->m_04->m_1C;
+    int *idx = &o->m_40[i];
+    u32 *c0 = poly->m_08;
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80076E20);
+    do {
+        Prim50 *p = &prims[*idx];
+        int k;
+
+        if ((p->m_18 & 0x20004) == 0x20000) {
+            *c0 &= 0xFF000000;
+            *c0 |= (u32)p->m_08 & 0xFFFFFF;
+        }
+        k = (p->m_18 & 0x18000000) >> 27;
+        do {
+            u8 *ca, *cb;
+
+            if ((p->m_18 & 0x20004) == 0x20004) {
+                ((u32 *)poly)[k + 2] &= 0xFF000000;
+                ((u32 *)poly)[k + 2] |= p->m_08[k] & 0xFFFFFF;
+            }
+            cb = &poly->m_04[k];
+            ca = &poly->m_00[k];
+            switch (k) {
+            case 0:
+                *cb = p->m_0C;
+                *ca = p->m_0D;
+                break;
+            case 1:
+                *cb = p->m_10;
+                *ca = p->m_11;
+                break;
+            case 2:
+                *cb = p->m_14;
+                *ca = p->m_15;
+                break;
+            case 3:
+                *cb = p->m_16;
+                *ca = p->m_17;
+                break;
+            }
+        } while (--k >= 0);
+        c0 -= 9;
+        poly--;
+        idx--;
+    } while (--i >= 0);
+}
+#else
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80076BD8);
+#endif
+
+/* The model's primitives given s's polygons' colours and UVs. */
+int func_80076E20(Msh50 *o, PSrc50 *s, Mdl50 *m) {
+    int i = o->m_3C - 1;
+    Poly50 *a = &s->m_14[i];
+    int *idx = &o->m_40[i];
+    Prim50 *prims = m->m_04->m_1C;
+
+    do {
+        Prim50 *p = &prims[*idx];
+        int k;
+
+        if ((p->m_18 & 0x20004) == 0x20000) {
+            *(u32 *)&p->m_08 &= 0xFF000000;
+            *(u32 *)&p->m_08 |= a->m_08[0] & 0xFFFFFF;
+        }
+        k = (p->m_18 & 0x18000000) >> 27;
+        do {
+            u8 ca, cb;
+
+            if ((p->m_18 & 0x20004) == 0x20004) {
+                p->m_08[k] &= 0xFF000000;
+                p->m_08[k] |= ((u32 *)a)[k + 2] & 0xFFFFFF;
+            }
+            ca = a->m_00[k];
+            cb = a->m_04[k];
+            switch (k) {
+            case 0:
+                p->m_0C = ca;
+                p->m_0D = cb;
+                break;
+            case 1:
+                p->m_10 = ca;
+                p->m_11 = cb;
+                break;
+            case 2:
+                p->m_14 = ca;
+                p->m_15 = cb;
+                break;
+            case 3:
+                p->m_16 = ca;
+                p->m_17 = cb;
+                break;
+            }
+        } while (--k >= 0);
+        a--;
+        idx--;
+    } while (--i >= 0);
+    return 1;
+}
 
 // b to a by t (16.16)
 static inline int Lerp50(int a, int b, int t) {

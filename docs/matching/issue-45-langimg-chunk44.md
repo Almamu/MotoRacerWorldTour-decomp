@@ -63,3 +63,14 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   an early-clobber output, a `u32` or `short` count, the subtraction
   written other ways and a permuter run (7000 iterations, nothing better) didn't
   help.
+- **`func_8006976C`** (a bike's motor set up from its chosen parts: each
+  gear's ratio from the gearbox's, final drive's and wheel's factors, the
+  gear count, and four values scaled by the engine's) matches. The parts'
+  table is `Parts44`, and `Motor` (`include/langimg/motor.h`) now has ints
+  at 0x2C, 0x38, 0x40 and 0x54. Three things made it: each scale read
+  into its own block-local `int` (one reused variable shifted every
+  register; read in the `MULSHIFT` call, the table's offset wasn't folded
+  into the load), the scaled fields read back after they're stored
+  (`m->m_40 = v; m->m_40 = MULSHIFT(m->m_40, sc, 12);`), and the last
+  value an `int` stored to the short `m_26` and read back for the
+  division (`m->m_26 = k; m->m_26 = (m->m_26 << 12) / m->m_34;`).

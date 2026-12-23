@@ -3,6 +3,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/ui.h"
 #include "stdarg.h"
+#include "gte.h"
 
 /* (docs/matching/issue-52-langimg-chunk51.md) */
 
@@ -150,14 +151,22 @@ struct Src51 {
     u8 m_00[0x14];
     SVECTOR *m_14; // its points
 };
+// The mesh's vtable: the entry at 0x20 (its delta, then its function)
+struct Vt51 {
+    u8 m_00[0x20];
+    short m_20;
+    short m_22;
+    void (*m_24)(void *o);
+};
 struct Mesh51 {
     u8 m_00[0x10];
     int m_10;
     int m_14;
-    u8 m_18[0x14];
+    u8 m_18[0x10];
+    Src51 *m_28; // its source, if any
     Src51 *m_2C;
     Src51 *m_30;
-    u8 m_34[4];
+    Vt51 *m_34;
     int m_38;
     int m_3C;
     int *m_40;
@@ -166,6 +175,8 @@ struct Mesh51 {
 };
 void func_80099EF4(SVECTOR *out, Pt51 *a, Pt51 *b);
 void func_80077844(Mesh51 *o);
+void func_8007759C(Mesh51 *o, int a, int b, int c, int d);
+void func_800746B0(Mesh51 *o, int a, int b, int c, int d);
 int func_8007792C(Mesh51 *o);
 SVECTOR *func_80099E84(SVECTOR *v, SVECTOR *a);
 SVECTOR *func_80099EBC(SVECTOR *d, SVECTOR *a, SVECTOR *b);
@@ -237,6 +248,25 @@ int func_80078BA0(A51 *o, int n);
 F51 *func_80079078(void *p);
 Val51 *func_80078FE8(Ref51 *r, int b);
 void func_80078FFC(void);
+// A screen of the object's list: its position, its camera at 0x9C, its projection's distance
+struct Scr51 {
+    int m_00, m_04; // its position
+    int m_08, m_0C; // its size
+    u8 m_10[0x8C];
+    Camera *m_9C;
+    u8 m_A0[0x3C];
+    int m_DC; // the projection's distance
+};
+// The list at 0x30: its screens and the current one
+struct Scrs51 {
+    u8 m_00[0x18];
+    Scr51 **m_18;
+    u8 m_1C[0x18];
+    int m_34;
+};
+int func_800892DC(void *l);
+void func_80095F84(Scr51 *s);
+Scr51 *func_80078CEC(A51 *o);
 }
 
 int func_800773E8(U51 *o) {
@@ -299,7 +329,44 @@ void func_80077544(B51 *o, int flags) {
     func_800745AC(o, flags);
 }
 
+/* The mesh updated: with a source, its points placed (as func_80077844), or its vtable's
+ * entry 4 called when c is set; then the base's update. */
+#ifdef NON_MATCHING
+// func_80077844's loop, with its 5 off: the original walks the entries' vy and vz with two pointers ($s0 at +0xA, $s2 at +0xC), GCC vx and vz (store orders, an index in place of the pointer and a 15-minute permuter run didn't change it).
+void func_8007759C(Mesh51 *o, int a, int b, int c, int d) {
+    if (o->m_28) {
+        if (c) {
+            o->m_34->m_24((char *)o + o->m_34->m_20);
+        } else {
+            SVECTOR r;
+            SVECTOR *pr = &r;
+            int i = o->m_3C - 1;
+            int *idx = &o->m_40[i];
+            SVECTOR *out = &o->m_44[i] + 1;
+            Pt51 *pts = ((Mdl51 *)D_800C8C68->m_items[o->m_38])->m_04->m_18;
+
+            do {
+                int k = *idx--;
+
+                out--;
+                func_80099EF4(&r, &pts[k], &o->m_48[k]);
+                {
+                    short x = r.vx;
+                    short y = pr->vy;
+                    short z = pr->vz;
+
+                    out->vx = x;
+                    out->vy = y;
+                    out->vz = z;
+                }
+            } while (--i >= 0);
+        }
+    }
+    func_800746B0(o, a, b, c, d);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_8007759C);
+#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_800776F0);
 
@@ -807,7 +874,30 @@ void func_80078CCC(A51 *o) {
     func_80087EB0(o->m_30);
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_80078CEC);
+/* The current screen made the one drawn to: the UI's screen and the camera set, and the GTE's
+ * offset (the screen's centre) and projection distance; 0 if there's none. */
+Scr51 *func_80078CEC(A51 *o) {
+    Scr51 *s = 0;
+    Scrs51 *l = (Scrs51 *)o->m_30;
+
+    if (func_800892DC(l)) {
+        Camera *c;
+        int x;
+        int y;
+
+        s = l->m_18[l->m_34];
+        c = s->m_9C;
+        D_800C8D90 = (UiScreen *)s;
+        D_800C8864 = c;
+        x = (s->m_00 << 16) + (s->m_08 << 15) + 0x8000;
+        y = (s->m_04 << 16) + (s->m_0C << 15) + 0x8000;
+        GTE_CTC2(x, 24);
+        GTE_CTC2(y, 25);
+        func_80095F84(s);
+        GTE_CTC2(s->m_DC, 26);
+    }
+    return s;
+}
 
 G51 *func_80078DA8(G51 *g, int a, int b, int c, int d, int e) {
     g->m_18 = 0;
