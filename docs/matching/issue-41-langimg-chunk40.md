@@ -122,3 +122,6 @@ changes nothing.
 - `func_80062FB4`: the 24 orders of its first four statements (the
   chained 10000, both zero stores, the first vector) and the constant
   through a local gave nothing better than the 5 off.
+- **`func_80062440`** (the bike back on the track) matches with
+  `func_800998D0_40`, its alias of the vector difference, declared `void`
+  (the permuter's find, 16 off to 0). It was the alias's only user.

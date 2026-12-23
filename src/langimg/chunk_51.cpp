@@ -4,6 +4,7 @@
 #include "langimg/ui.h"
 #include "stdarg.h"
 #include "gte.h"
+#include "mulshift.h"
 
 /* (docs/matching/issue-52-langimg-chunk51.md) */
 
@@ -72,8 +73,10 @@ struct Vec51 {
     int x, y, z;
 };
 struct C51 {
-    MATRIX m_00;
-    u8 m_20[0xC0];
+    MATRIX m_00; // its matrix
+    MATRIX m_20; // its inverse
+    MATRIX m_40, m_60, m_80;
+    u8 m_A0[0x40];
     Vec51 m_E0, m_EC, m_F8, m_104, m_110;
     u8 m_11C[0xC];
     Vec51 m_128;
@@ -546,20 +549,115 @@ void func_80077BC8(SVECTOR *d, Vector3 *s) {
     d->vz = z;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_80077BE4);
-
 extern "C" {
 extern u8 D_800C885C;                         // the text's mode
 extern u8 D_800C885D;                         // its brightness
 extern u8 D_800C8860, D_800C8861, D_800C8862; // its colour's bytes
+int func_80077BE4(UiTexture *t, int align, int x, int y);
 int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int scaled);
+}
+
+// A sprite of texture t at (x, y), placed by align (0x10/0x20 centred/right, 0x100/0x200
+// middle/bottom), drawn in the text's mode and colour, then its texture page
+int func_80077BE4(UiTexture *t, int align, int x, int y) {
+    int w = t->u1 - t->u0 + 1;
+    int h = t->v2 - t->v0 + 1;
+    u_long *p;
+
+    switch (align & 0xF0) {
+    case 0x10:
+        x -= w / 2;
+        break;
+    case 0x20:
+        x -= w;
+        break;
+    }
+    switch (align & 0xF00) {
+    case 0x100:
+        y -= h / 2;
+        break;
+    case 0x200:
+        y -= h;
+        break;
+    }
+    p = (u_long *)D_800C8C70;
+    p[0] = 0x04000000;
+    if (D_800C885C & 8) {
+        if (D_800C885C & 4) {
+            p[1] = 0x66000000 | (D_800C8862 << 16) | (D_800C8861 << 8) | D_800C8860;
+        } else {
+            p[1] = 0x64000000 | (D_800C8862 << 16) | (D_800C8861 << 8) | D_800C8860;
+        }
+    } else if (D_800C885C & 4) {
+        int b = D_800C885D;
+
+        p[1] = 0x66000000 | (b << 16) | (b << 8) | b;
+    } else {
+        switch (D_800C885C & 3) {
+        case 0: {
+            int b = D_800C885D;
+
+            p[1] = 0x64000000 | (b << 16) | (b << 8) | b;
+            break;
+        }
+        case 1:
+            p[1] = D_800C885D | 0x64000000;
+            break;
+        case 2:
+            p[1] = (D_800C885D << 8) | 0x64000000;
+            break;
+        case 3:
+            p[1] = (D_800C885D << 16) | 0x64000000;
+            break;
+        }
+    }
+    {
+        u16 uv = *(u16 *)&t->u0;
+        u16 c = t->clut;
+
+        p[4] = XY(w, h);
+        p[2] = XY(x, y);
+        p[3] = uv | (c << 16);
+    }
+    {
+        int z = 1;
+
+        if (z >= D_800CBDC4->len) {
+            z = D_800CBDC4->len - 1;
+        }
+
+        ADD_PRIM_E(D_800CBDC0 + z, D_800C8C70);
+    }
+    D_800C8C70 += 0x14;
+    {
+        u16 *tp = &t->tpage;
+
+        *tp &= ~0x60;
+        *tp |= (D_800C885C & 3) << 5;
+    }
+    {
+        u_long *q = (u_long *)D_800C8C70;
+
+        q[0] = 0x01000000;
+        q[1] = (t->tpage & 0x1FF) | 0xE1000200;
+    }
+    {
+        int z = 1;
+
+        if (z >= D_800CBDC4->len) {
+            z = D_800CBDC4->len - 1;
+        }
+
+        ADD_PRIM_E(D_800CBDC0 + z, D_800C8C70);
+    }
+    D_800C8C70 += 8;
+    return 1;
 }
 
 // A sprite of texture t at (x, y), its size scaled by sx and sy (4.12; their
 // inverse when scaled), placed by align (0x10/0x20 centred/right, 0x100/0x200
 // middle/bottom), drawn in the text's mode and colour
-#ifdef NON_MATCHING
-// A sprite drawn in the text's mode: the branches, the colour words and the packet as the original's, but the two colour shifts are computed in the other order, the fourth UV pair is read later, and the ordering table's index is tested as len < 2 where the original tests 1 < len (58 off). The texture's fourth UV pair is at 0xA here, not UiTexture's 0xC.
+// (The texture's fourth UV pair is read at 0xA, not UiTexture's 0xC.)
 int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int scaled) {
     int w, h, x1;
     u_long *p;
@@ -599,20 +697,20 @@ int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int sca
     p[0] = 0x09000000;
     if (D_800C885C & 8) {
         if (D_800C885C & 4) {
-            p[1] = 0x66000000 | (D_800C8861 << 8) | (D_800C8862 << 16) | D_800C8860;
+            p[1] = 0x66000000 | (D_800C8862 << 16) | (D_800C8861 << 8) | D_800C8860;
         } else {
-            p[1] = 0x64000000 | (D_800C8861 << 8) | (D_800C8862 << 16) | D_800C8860;
+            p[1] = 0x64000000 | (D_800C8862 << 16) | (D_800C8861 << 8) | D_800C8860;
         }
     } else if (D_800C885C & 4) {
         int b = D_800C885D;
 
-        p[1] = 0x2E000000 | (b << 8) | (b << 16) | b;
+        p[1] = 0x2E000000 | (b << 16) | (b << 8) | b;
     } else {
         switch (D_800C885C & 3) {
         case 0: {
             int b = D_800C885D;
 
-            p[1] = 0x2C000000 | (b << 8) | (b << 16) | b;
+            p[1] = 0x2C000000 | (b << 16) | (b << 8) | b;
             break;
         }
         case 1:
@@ -626,26 +724,31 @@ int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int sca
             break;
         }
     }
-    x1 = x + w - 1;
     p[3] = *(u16 *)&t->u0 | (t->clut << 16);
     p[5] = *(u16 *)&t->u1 | (t->tpage << 16);
     p[7] = *(u16 *)&t->u2;
-    p[2] = XY(x, y);
-    p[4] = XY(x1, y);
-    p[6] = XY(x, y + h - 1);
-    p[8] = XY(x1, y + h - 1);
-    p[9] = *(u16 *)((u8 *)t + 0xA);
+    x1 = x + w - 1;
     {
-        int z = 1 < D_800CBDC4->len ? 1 : D_800CBDC4->len - 1;
+        u16 uv3 = *(u16 *)((u8 *)t + 0xA);
 
-        ADD_PRIM(D_800CBDC0 + z, D_800C8C70);
+        p[2] = XY(x, y);
+        p[4] = XY(x1, y);
+        p[6] = XY(x, y + h - 1);
+        p[8] = XY(x1, y + h - 1);
+        p[9] = uv3;
+    }
+    {
+        int z = 1;
+
+        if (z >= D_800CBDC4->len) {
+            z = D_800CBDC4->len - 1;
+        }
+
+        ADD_PRIM_E(D_800CBDC0 + z, D_800C8C70);
     }
     D_800C8C70 += 0x28;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_80077EE0);
-#endif
 
 C51 *func_80078244(C51 *o) {
     func_8006BB70(o->m_160);
@@ -750,7 +853,93 @@ void func_80078458(C51 *o, Vector3 *at) {
     }
 }
 
+// What func_8007857C scales by: its 0x40
+struct Lens51 {
+    u8 m_00[0x40];
+    int m_40;
+};
+extern "C" {
+MATRIX *func_80098178(MATRIX *d, MATRIX *s);
+Vec51 *func_800997A4(Vec51 *d, Vec51 *s);
+int func_80097A68(int a, int s, int b);
+extern MATRIX *D_800C8868; // the view matrix in use
+void func_8007857C(C51 *o);
+}
+
+// The matrix's translation set from v (its fields read first)
+static inline void SetTrans51(MATRIX *m, Vec51 *v) {
+    int x = v->x;
+    int y = v->y;
+    int z = v->z;
+
+    m->t[0] = x;
+    m->t[1] = y;
+    m->t[2] = z;
+}
+
+#ifdef NON_MATCHING
+// Registers only (108 off): the matrix copies go through $t1-$t4 in the original (never $t0), $t0-$t3 here;
+// the object and &o->m_40 take each other's saved registers ($s1, $s2), and the negated position's x and y
+// are loaded into $v1/$v0 the other way round.
+/* The object's view matrices: 0x20 its matrix inverted; 0x40 its matrix with the position
+ * turned and negated as translation, its second row scaled by the lens at 0x13C and negated
+ * (made the one in use); 0x60 that with the position as translation; 0x80 the inverse with its
+ * second column scaled the other way and negated, the position as translation. */
+void func_8007857C(C51 *o) {
+    {
+        MATRIX inv;
+
+        func_80098178(&inv, &o->m_00);
+        o->m_20 = inv;
+    }
+    o->m_40 = o->m_00;
+    {
+        Vec51 v, w;
+
+        SetTrans51(&o->m_40, &o->m_F8);
+        func_80098768(&o->m_40, o->m_40.t, (long *)&v);
+        func_800997A4(&w, &v);
+        SetTrans51(&o->m_40, &w);
+        v.x = w.x;
+        v.y = w.y;
+        v.z = w.z;
+    }
+    if (o->m_13C) {
+        Lens51 *l = (Lens51 *)o->m_13C;
+        MATRIX *m = &o->m_40;
+
+        m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_40, 12);
+        m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_40, 12);
+        m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_40, 12);
+        m->t[1] = MULSHIFT(m->t[1], l->m_40, 12);
+    }
+    o->m_40.m[1][0] = -o->m_40.m[1][0];
+    o->m_40.m[1][1] = -o->m_40.m[1][1];
+    o->m_40.m[1][2] = -o->m_40.m[1][2];
+    o->m_40.t[1] = -o->m_40.t[1];
+    o->m_60 = o->m_40;
+    SetTrans51(&o->m_60, &o->m_F8);
+    o->m_80 = o->m_20;
+    {
+        MATRIX *m = &o->m_80;
+
+        if (o->m_13C) {
+            Lens51 *l = (Lens51 *)o->m_13C;
+
+            m->m[0][1] = func_80097A68(m->m[0][1], 12, l->m_40);
+            m->m[1][1] = func_80097A68(m->m[1][1], 12, l->m_40);
+            m->m[2][1] = func_80097A68(m->m[2][1], 12, l->m_40);
+        }
+        o->m_80.m[0][1] = -o->m_80.m[0][1];
+        o->m_80.m[1][1] = -o->m_80.m[1][1];
+        o->m_80.m[2][1] = -o->m_80.m[2][1];
+        D_800C8868 = &o->m_40;
+        SetTrans51(m, &o->m_F8);
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_8007857C);
+#endif
 
 /* Two matrices; the second transposed. */
 void func_800788D8(M51 *o) {

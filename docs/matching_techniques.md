@@ -271,6 +271,14 @@ at each position.
   chunk_27's `func_800481E0` stores to `D_800D5FCC` after five stores
   through the object: declared `int`, GCC moved it above them; declared
   `int D_800D5FCC[2]` (with its neighbour `D_800D5FD0`), it stayed.
+- **Words read into locals before the packet's stores.** chunk_51's
+  `func_80077BE4` loads a texture's UV word, then its CLUT, before storing
+  the packet's size and position: `u16 uv = *(u16 *)&t->u0; u16 c =
+  t->clut;` before the stores and `p[3] = uv | (c << 16);` after. Read in
+  the store's expression, the CLUT came first and a parameter kept its
+  argument register where the original copies it (one instruction short).
+  `func_80077EE0` reads its fourth UV word into a local after computing a
+  corner, the same way.
 - **Read the fields first.** For the same reason, a function that loads
   all of a struct's fields before its first store through another pointer
   had them in locals: the 2D items' `x0`, `y0`, `x1`, `y1` before the
@@ -393,6 +401,11 @@ at each position.
   that jump to it. chunk_43's `func_80068038` computes `len / 2` there
   before loading a field: `if (len / 2 > m->m_278)` gave it; with the
   field on the left, the delay slots stayed `nop`s.
+- **A constant compared in a register: `int z = 1; if (z >= n)`.** The
+  ordering table's index "1, or the last entry" is `li $a0, 1; slt $v1,
+  $a0, $v0` in chunk_51's sprite functions; `1 < n ? 1 : n - 1` (or
+  `OT_Z(1)`) is folded into `slti n, 2`. The constant in a variable
+  tested against `n` keeps the `slt` (`func_80077BE4`, `func_80077EE0`).
 - **A value computed before the test, for the delay slot.** chunk_62's
   `func_8008D2DC` tests `sum < d || (sum - 50 < d && flag)`, with `sum -
   50` (into `$a0`) in the first branch's delay slot. Written inside the
@@ -1047,7 +1060,9 @@ at each position.
   called through `void` aliases. A script that flips each callee's return
   type in turn (an `__asm__`-labelled alias, non-`void` to `void` and
   `void` to `int`) for every parked function of a range is cheap and
-  found both (the second wave's group 3).
+  found both (the second wave's group 3), and the permuter a third
+  (chunk_40's `func_80062440`, through an existing alias the first sweep
+  skipped).
 - **A call with no declaration.** cc1plus 2.91.66 only warns about a
   call to an undeclared function ("implicit declaration of function `int
   f(...)'") and compiles it as returning `int`, so parked C can carry one
@@ -1130,7 +1145,9 @@ at each position.
   right after copying it somewhere, write the copy's destination as an
   `int *`: chunk_61's `func_8008BCB0` copies the camera's position
   (three small words) into the camera through `int *` and then reloads
-  them as the original does.
+  them as the original does. chunk_51's `func_80077BE4` updates a
+  texture's page through `u16 *tp = &t->tpage;` for the same reason: the
+  packet pointer (a global) and the page are read again after it.
 - **Loads into locals, then the sums, for a call's arguments.** When the
   original loads all of a call's operands (three angles and a pointer)
   before adding them, write the loads as locals and the sums as `+=`

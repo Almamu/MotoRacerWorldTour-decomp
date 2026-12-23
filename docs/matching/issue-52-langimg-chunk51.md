@@ -133,3 +133,38 @@ stack argument's load scheduled earlier, 26 off).
   flipping each callee's return type in every parked function
   (non-`void` to `void`, `void` to `int`). `func_800776F0` uses the same
   alias.
+
+## Second wave, group 3, second batch
+
+- **`func_80077BE4`** (a sprite of a texture placed by its alignment, in
+  the text's mode and colour, then its texture page; `func_80077EE0`'s
+  unscaled sibling) is new and matches. What it took, all of which
+  `func_80077EE0` then needed too:
+  - the colour words with the 16-bit shift first, `0x66000000 | (c2 <<
+    16) | (c1 << 8) | c0` (the other order computes the shifts the other
+    way round);
+  - the ordering table's index as `int z = 1; if (z >= len) z = len - 1;`
+    (the original's `slt` of a 1 in a register; `1 < len ? 1 : ...` is
+    folded to `slti len, 2`), linked with `ADD_PRIM_E` (with `ADD_PRIM`'s
+    `do`/`while` the index and the length swapped registers);
+  - the UV word and the CLUT read into `u16` locals before the packet's
+    stores (`uv | (c << 16)`): read in the store, the CLUT was loaded
+    first and the parameter `x` kept its register, one instruction short;
+  - the texture page's two updates through a `u16 *` (`*tp &= ~0x60; *tp
+    |= ...`), which makes GCC read the packet pointer and the page again
+    after them, as the original does;
+  - the draw mode's packet pointer a new local, not the sprite's `p`.
+- **`func_80077EE0`** (parked, 58 off) matches with the same colour order,
+  index test and `ADD_PRIM_E`, and its packet's last stores in the
+  original's order: the three UV words stored first, then `x1 = x + w -
+  1`, the fourth UV word read into a local, the four corners and the
+  fourth UV word.
+- **`func_8007857C`** (the object's view matrices: its inverse, its matrix
+  with the turned and negated position as translation and its second row
+  scaled by the lens at 0x13C and negated, then a copy with the position,
+  then the inverse with its second column scaled the other way) is new
+  and parked, 108 off, registers only: the original's matrix copies go
+  through `$t1`-`$t4` and never `$t0` (GCC's block moves here take
+  `$t0`-`$t3`, as `func_800788D8`'s do in the original), and the object
+  and `&o->m_40` have each other's saved registers. `C51`'s 0x20 to 0x9F
+  are now its four matrices.
