@@ -28,7 +28,7 @@ One file, `src/langimg/chunk_14.cpp`, 0x8002D700-0x8002F4E4. The fields
 it reads are now named in `bike.h` (0x43, 0x328, the game's 0xC4 and 0x304)
 and `motor.h` (0x48, 0x14A).
 
-10 functions: 7 match, 1 is parked, 2 are still asm.
+10 functions: 8 match, 2 are still asm.
 
 ## The settings
 
@@ -76,6 +76,14 @@ globals.
 | `func_8002E7E4` | matches | the value at 0x328 set |
 | `func_8002E7EC` | matches | the vector at 0x354 from the heading |
 | `func_8002E85C` | matches | two vectors from the heading |
-| `func_8002E984` | parked | a value brought towards 0: registers |
+| `func_8002E984` | matches | a value brought towards 0 (wave 2) |
 | `func_8002EBC0` | asm | 475 instructions |
 | `func_8002F328` | matches | the x at 0x30C reduced |
+
+## Wave 2, group 2: `func_8002E984`
+
+Matches, from 20 off, with the permuter: each new value is stored and
+kept in one statement, `t = *p = v - MULSHIFT(...)`, in all four
+branches. Written as `t = ...; *p = t;` GCC kept the dot product and the
+result in other registers. Three of the four were found by two runs;
+with only those three the fourth branch was 9 off.

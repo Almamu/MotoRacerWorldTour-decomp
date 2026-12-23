@@ -137,7 +137,9 @@ struct Racer {
     int m_1C;
     int m_20;
     int m_24;
-    u8 m_28[0xC];
+    int m_28; // 0x28: counts func_8001EAF4 adds to
+    int m_2C;
+    int m_30;
     Vector3 m_34; // 0x34: its frame's three axes and three points
     Vector3 m_40;
     Vector3 m_4C;

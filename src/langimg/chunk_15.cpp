@@ -24,6 +24,7 @@ extern int D_800D5F38;
 int abs(int x);
 void func_80026164(Bike *b, int a, int c);
 
+void func_8002F4E4(Bike *b);
 void func_8002FF34(void);
 void func_80030458(Bike *b);
 void func_80031078(Bike *b, int x, int f);
@@ -103,7 +104,122 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
+#ifdef NON_MATCHING
+/* A first draft (17 opcode runs out of place): the clamps and the wheels' branches
+ * laid out otherwise, registers throughout. */
+/* The suspension's pitch: the two wheels' heights' difference (in the
+ * motor's wheelbase, kept within +-0xC00) and the pitch asked for (by the
+ * motor's kind, the bike's state and the race's) share the bike's weight
+ * between the wheels; each wheel on the ground pushes its spring (its
+ * stiffness and damping, raised by the tuning entry) into the forces at
+ * 0x318 and 0x30C. */
+void func_8002F4E4(Bike *b) {
+    Motor *m = b->m_motor;
+    int c, d, g, w, t, k, f, x;
+    int ka, kd;
+
+    d = (((b->m_234.vy - b->m_240.vy) >> 5) << 12) / m->m_14C;
+    c = d < -0xC00 ? -0xC00 : d <= 0xC00 ? d : 0xC00;
+    if (!b->m_5D0->m_14 && !b->m_5D0->m_18) {
+        return;
+    }
+    g = m->m_148 * 98 / 10;
+    w = m->m_14E * 1000 / b->m_298;
+    if (b->m_58 == 3) {
+        k = 0x1000 - abs(c) / 2;
+    } else {
+        k = 0x1000 - abs(c);
+    }
+    g = g * k / 4096;
+    t = 0;
+    if (b->m_58 == 3) {
+        if (b->m_14A && b->m_29C > 0x1000) {
+            t = -0x199;
+        } else if (b->m_2DF) {
+            t = -0x666 - b->m_3B0;
+            if (t >= 0x19A) {
+                t = 0x199;
+            }
+        }
+        if (b->m_554 > 0) {
+            t = 0;
+        }
+        t = t < -0x999 ? -0x999 : t <= 0x999 ? t : 0x999;
+    } else if (!b->m_58) {
+        if (b->m_5D0->m_14 != b->m_5D0->m_18 && (b->m_14A || b->m_14F) && b->m_29C > 0x2000) {
+            t = -0x800;
+        } else if (b->m_2DF && !(s8)b->m_4D8) {
+            t = -0x599 - b->m_3B0 * 2 / 3;
+        } else if (b->m_14A && b->m_118 / 2 < b->m_29C) {
+            t = -0x3D7;
+        }
+    } else if (b->m_5D0->m_14 != b->m_5D0->m_18 && b->m_14A && b->m_29C > 0x2000) {
+        t = -0x4CC;
+    }
+    if (D_800C5E14->m_378->m_10->m_state == 7 && b->m_2DF) {
+        t += 0x999;
+    }
+    if (b->m_58 && (u32)b->m_EC < 100) {
+        t = b->m_58 == 1 ? 0x333 : 0x666;
+    }
+    t = t < -0x1000 ? -0x1000 : t <= 0x1000 ? t : 0x1000;
+    f = -(g * (0x1000 - t) / 4096) << 12;
+    if (b->m_5D0->m_18) {
+        ka = m->m_E4;
+        kd = m->m_EC;
+        x = (m->m_A8 - b->m_5D0->m_20) >> 5;
+        if (m->m_16C && !b->m_58) {
+            int e = m->m_185[m->m_170].m_01[0];
+
+            if (e == 1) {
+                ka += 1000;
+                kd += 100;
+            } else if (e == 2) {
+                ka += 2000;
+                kd += 200;
+            }
+        }
+        x = ka * x;
+        if (b->m_5D0->m_14 || f + x > 0) {
+            f += x;
+            b->m_318.vx += MULSHIFT(MULSHIFT(-kd * (b->m_5D0->m_20 - b->m_5CC->m_20), w, 13),
+                                    (int)m->m_14E, 29);
+        } else {
+            f = 0;
+        }
+    }
+    b->m_30C.vx += MULSHIFT(f, (int)b->m_motor->m_14E, 24);
+    f = g * (t + 0x1000) / 4096 << 12;
+    if (b->m_5D0->m_14) {
+        m = b->m_motor;
+        ka = m->m_E0;
+        kd = m->m_E8;
+        x = (m->m_A4 - b->m_5D0->m_1C) >> 5;
+        if (m->m_16C && !b->m_58) {
+            int e = m->m_185[m->m_170].m_01[0];
+
+            if (e == 1) {
+                ka += 1000;
+                kd += 100;
+            } else if (e == 2) {
+                ka += 2000;
+                kd += 200;
+            }
+        }
+        x = -ka * x;
+        if (b->m_5D0->m_18 || f + x < 0) {
+            f += x;
+            b->m_318.vx += MULSHIFT(MULSHIFT(kd * (b->m_5D0->m_1C - b->m_5CC->m_1C), w, 13),
+                                    (int)b->m_motor->m_14E, 29);
+        } else {
+            f = 0;
+        }
+    }
+    b->m_30C.vx += MULSHIFT(f, (int)b->m_motor->m_14E, 24);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", func_8002F4E4);
+#endif
 
 #ifdef NON_MATCHING
 // Registers: the bike in $a1 where the original has $a2 (and the state in $a2 for $a1), and the time at 0x490 reloaded for the division where the original keeps it (172 off).

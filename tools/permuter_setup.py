@@ -56,7 +56,13 @@ def main():
     rel = src.relative_to(ROOT).as_posix()
     cpp = src.suffix == ".cpp"
     cmd = cmd.replace(f" {rel} ", ' "$OUT.src" ', 1).replace("-o OUT.o", '-o "$OUT"')
-    wrap = """{ echo 'extern "C" {'; cat "$IN"; echo '}'; }""" if cpp else 'cat "$IN"'
+    # mulshift.h first: base.c declares MULSHIFT for the parser only
+    # (PERM_PRETEND), and the macro is what gets compiled
+    inc = """echo '#include "mulshift.h"'; """
+    if cpp:
+        wrap = "{ " + inc + """echo 'extern "C" {'; cat "$IN"; echo '}'; }"""
+    else:
+        wrap = "{ " + inc + 'cat "$IN"; }'
     script = out / "compile.sh"
     script.write_text(f"""#!/usr/bin/env bash
 # compile.sh IN.c -o OUT.o: {args.name}'s chunk ({rel}), as the Makefile compiles it

@@ -104,7 +104,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | `func_80024064` | matches | the constructor; it matched once `func_8006BB70`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
 | `func_80024168` | matches | the top engine speed and the gearing from the motor |
 | `func_800242A4` | matches | the destructor |
-| `func_8002434C` | parked | the bike's matrix from its angles: 2 off, one constant's register (inline-helpers pass) |
+| `func_8002434C` | matches | the bike's matrix from its angles (wave 2: `func_80098768` returns its output) |
 | `func_80024584` | parked | placing the bike: the matrix copy's two pointers swap registers (26 off) |
 | `func_80024824` | parked | the bike reset: the order of a run of constant stores |
 | `func_80024C60`, `func_80024C90` | match | a motion cleared; the frames copied from their sources |
@@ -123,3 +123,11 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
   vector read into locals).
 - **`delete` on a POD.** `if (p) { delete p; p = 0; }` gives the
   original's single test and `__builtin_delete` call.
+
+## Wave 2, group 2: `func_8002434C`
+
+Matches, from 2 off: `func_80098768` (`MATRIX *` times a vector) returns
+its output, as chunk_67 defines it, and declared so in `cobjet.h` the
+constant `0x4000000` built before the call goes into `$v1` as the
+original's. `cobjet.h` declares `func_8009887C` returning its output too
+(the same `addu $v0, $a1`); every matched function still matches.

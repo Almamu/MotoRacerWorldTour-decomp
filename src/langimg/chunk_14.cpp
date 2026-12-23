@@ -209,8 +209,10 @@ void func_8002E85C(Bike *b, Vector3 *a, Vector3 *c) {
     }
 }
 
-#ifdef NON_MATCHING
-// Registers only: the original keeps the dot product in $v1 and the first branch's result in the same register; GCC puts the dot product in $a2 (20 off).
+/* The value at p brought towards 0 by k, scaled by how far the heading's
+ * side is from the vector between 0x254 and 0x260 (their dot product);
+ * past 0 it stops there. Each new value is stored and tested in one
+ * statement (`t = *p = ...`), as the original keeps it in one register. */
 void func_8002E984(Bike *b, int *p, int k) {
     Vector3 a, d;
     int dot, v, t;
@@ -224,14 +226,12 @@ void func_8002E984(Bike *b, int *p, int k) {
     v = *p;
     if (v > 0) {
         if (dot >= 0) {
-            t = v - MULSHIFT(abs(k), 0x1000 - dot / 2, 12);
-            *p = t;
+            t = *p = v - MULSHIFT(abs(k), 0x1000 - dot / 2, 12);
             if (t < 0) {
                 *p = 0;
             }
         } else {
-            t = v - abs(k);
-            *p = t;
+            t = *p = v - abs(k);
             if (t < 0) {
                 *p = 0;
             }
@@ -241,14 +241,12 @@ void func_8002E984(Bike *b, int *p, int k) {
         }
     } else if (v < 0) {
         if (dot <= 0) {
-            t = v + MULSHIFT(abs(k), dot / 2 + 0x1000, 12);
-            *p = t;
+            t = *p = v + MULSHIFT(abs(k), dot / 2 + 0x1000, 12);
             if (t > 0) {
                 *p = 0;
             }
         } else {
-            t = v + abs(k);
-            *p = t;
+            t = *p = v + abs(k);
             if (t > 0) {
                 *p = 0;
             }
@@ -258,9 +256,6 @@ void func_8002E984(Bike *b, int *p, int k) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_14", func_8002E984);
-#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_14", func_8002EBC0);
 
