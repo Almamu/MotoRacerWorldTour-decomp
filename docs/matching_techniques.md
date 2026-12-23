@@ -1249,6 +1249,12 @@ at each position.
   symbol GCC loads it into another register (`main`). The bytes are the
   same either way.
 
+- **An unused `volatile int` takes 4 bytes of the frame.** A spill slot
+  4 bytes past the last local (`0xC4($sp)` where GCC put `0xC0`), the
+  frame's size the same, came from an unused `volatile int` declared
+  after the locals: an aggregate rounds to 8 bytes and moves the frame,
+  a plain `int` stays in a register or goes away (chunk_06's
+  `func_8001DA44`, wave 2).
 - **An unused aggregate still takes its stack slot.** GCC 2.91 gives
   every local struct or array its slot whether it's used or not, so
   frame bytes the code never touches can come from a declared, unused
@@ -1264,9 +1270,12 @@ at each position.
   wave 2).
 - **A `do { } while (0)` moves registers.** The permuter's last step on
   chunk_06's `func_8001E458` (51 to 24 off) wrapped one `MULSHIFT`
-  statement in `do { ... } while (0)`: the loop notes it leaves change
-  global-alloc's view of the values around it. A macro of the original's
-  is the likely source; keep it with a comment saying so.
+  statement in `do { ... } while (0)`: the loop notes it leaves raise
+  the loop depth that weights each reference in global-alloc's
+  priorities, so the values used inside move up. chunk_10's
+  `func_80026A1C` took the same from the permuter (11 to 7 off, its call
+  result into `$a0`). A macro of the original's is the likely source;
+  keep it with a comment saying so.
 
 ### Struct copies
 

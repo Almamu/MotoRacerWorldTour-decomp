@@ -4,7 +4,7 @@ The racer's arrays and planes, a visibility test through the GTE, the
 static racer's reference count, and a pool of 100 particles. One file,
 `src/langimg/chunk_06.cpp`, 0x8001D760-0x8001F7E4.
 
-17 functions: 13 match, 2 are parked, 2 are still asm.
+17 functions: 14 match, 2 are parked, 1 is still asm.
 
 ## The settings
 
@@ -43,7 +43,7 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 |---|---|---|
 | `func_8001D760` | matches | the racer's setup (11 arguments), with split addresses (wave 2) |
 | `func_8001D99C`, `func_8001DA10` | match | the racer's arrays freed and cleared |
-| `func_8001DA44` | parked | the racer placed by a matrix: registers after its loop (35 off) |
+| `func_8001DA44` | matches | the racer placed by a matrix (wave 2) |
 | `func_8001DF10` | matches | inside the racer's three planes |
 | `func_8001DFD8` | matches | the planes' normals as the GTE's light matrix |
 | `func_8001E110`, `func_8001E118`, `func_8001E1C8` | match | visibility of spheres in the light matrix's frame |
@@ -124,3 +124,17 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 - `func_8001DA44` went from 48 to 35 off with `func_8009887C` declared
   returning its output (`addu $v0, $a1`, chunk_67's definition): its
   loop now matches.
+
+## Wave 2, group 3: `func_8001DA44`
+
+Matches (from 35 off). Two more things, after `func_8009887C`'s return
+type:
+- **The outline's fields in the original's order**, found by the
+  permuter: `a`'s and `b`'s z (`r->m_15C / 2`) right after their x,
+  before `c`'s x. The order of the outline's statements decides which of
+  the length and width get `$a1` and `$a2` after the loop.
+- **An unused `volatile int`.** The hoisted sine-table `%hi` is spilled
+  to `0xC4($sp)`, 4 bytes past the last local; GCC put it at `0xC0`. An
+  unused `volatile int` declared after the locals takes `0xC0` and moves
+  the spill slot, the frame's size unchanged (an aggregate would take
+  8). The original's dead local, most likely.

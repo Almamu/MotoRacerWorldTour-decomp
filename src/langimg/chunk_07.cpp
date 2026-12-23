@@ -9,6 +9,9 @@
  * (docs/matching/issue-8-langimg-chunk07.md). */
 
 extern "C" {
+// chunk_68's a - b (it returns dst), declared void where func_800203A8
+// calls it
+void func_800998D0_void(Vector3 *dst, Vector3 *a, Vector3 *b) __asm__("func_800998D0");
 #define NODE_NONE -32000
 
 // A node (0x38 bytes): linked to others by their distance in the array
@@ -416,8 +419,9 @@ static inline void Rot07(Vector3 *v) {
     func_8009887C((long *)v, (long *)v);
 }
 
-#ifdef NON_MATCHING
-// 6 off: the last copy into h loads x and y into $v1/$v0 (the original $v0/$v1) and its halfword into $v1 ($a1). (&h taken into a pointer before the midpoint call fixed that call's delay slot.)
+/* A node's two ends placed by the matrix, its slot's box grown to them, the
+ * previous node turned towards it (func_800998D0 called through a void
+ * declaration, as this caller saw it). */
 void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     Vector3 l, r, f, u, n, d, e, g, h, k, q, sv, t, x;
     Node *nd;
@@ -431,13 +435,13 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     Rot07(&r);
     func_800997D0((long *)&l, (long *)pos);
     func_800997D0((long *)&r, (long *)pos);
-    func_800998D0(&e, &r, &l);
+    func_800998D0_void(&e, &r, &l);
     VecCopy07(&f, &e);
     func_80099DCC(&e, &l, 12);
     VecCopy07(&n, &e);
     func_80099DA0(&e, &n, 12);
     VecCopy07(&d, &e);
-    func_800998D0(&e, &l, &d);
+    func_800998D0_void(&e, &l, &d);
     VecCopy07(&u, &e);
     {
         int s = p->m_slots[slot].m_0C;
@@ -482,7 +486,7 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
         VecCopy07(&q, &sv);
         func_800997D0((long *)&q, (long *)&h);
         func_80099DCC(&x, &l, 5);
-        func_800998D0(&sv, &q, &x);
+        func_800998D0_void(&sv, &q, &x);
         VecCopy07(&h, &sv);
         nd->m_06 = h.vx;
         nd->m_0E = h.vy;
@@ -499,9 +503,6 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     p->m_nodes[p->m_cursor].m_1E = f.vx;
     p->m_nodes[p->m_cursor].m_1F = f.vz;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_800203A8);
-#endif
 
 void func_8002083C(NodePool *p) {
     if (++p->m_cursor == p->m_count) {

@@ -79,3 +79,10 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
   as the original's; the clamp to 0..1 is a ternary. Left: the original
   copies the clamped ratio into another register before its `min`, and
   `m_2F0` is in another register, which moves everything after it.
+
+## Wave 2, group 3: `func_80026A1C`
+
+From 11 to 7 off, the permuter's find: the clutch's middle `if`/`else`
+chain wrapped in `do { } while (0)`, which puts the call's result in
+`$a0` as the original. Left: the two loads of 0x28E (`lh`, `lhu`) in
+each other's registers.
