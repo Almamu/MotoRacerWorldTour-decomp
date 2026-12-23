@@ -61,9 +61,9 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_80091414`, `func_800914AC` | match | an entry by id, or the default |
 | `func_80091544` | matches | a table copied into another |
 | `func_800916B0` | asm | 578 instructions |
-| `func_80091FB4` | asm | 272 instructions |
+| `func_80091FB4` | parked | two poses blended: two stack slots swapped (9 off; Group 4 pass) |
 | `func_800923F0` | matches | the last key at or before a time |
-| `func_8009243C` | parked | a track started: registers |
+| `func_8009243C` | matches | a track started (Group 4 pass) |
 | `func_80092480` | parked | a track played to a time: the keys' addresses |
 | `func_800925A8` | matches | a list of objects updated |
 | `func_80092684` | matches | each object's matrix from the eye's, then its call |
@@ -152,4 +152,38 @@ inline doing all six loads first (`VecSub64`).
   not GCC's division by 64. Only temporaries, no frame.
 - `func_80092C70` (313 instructions, its caller: the vertices
   transformed, clipped by `func_80092AD4` and drawn) is still asm.
+
+## Group 4: the pose blend, `-fmove-all-movables`
+
+- **The chunk takes `-fmove-all-movables` now** (the Makefile's
+  `langimg.chunk_64_CFLAGS`). `func_80091FB4` keeps the bitfield masks
+  of its stores (`-0x400`, `0xFFF003FF`, `0xC00FFFFF`) and its constants
+  in registers across the loop only with it (262 off without, 9 with);
+  every matched function of the chunk still matches, and the other parked
+  ones are as far off either way.
+- `func_80091FB4` (parked, 9 off) blends two poses into a third by `t`:
+  the channel count is the smallest of the three (the first two compared
+  as bytes shifted left by 24), each channel's entry taken from the
+  table directly or by its id (`m_03`, as chunk_62's), a zero entry
+  otherwise; its angles' difference wrapped into -0x800..0x800 (`while`
+  loops, the original's) and interpolated with `gpl` (MAC from the first
+  pose, IR0 = `t`), and with the table's flag 4 its position the same
+  way (`Ent64` shorts, cleared without it). `Pose64` has its fields now
+  (a `Tab64` with the channels' flags at 0x14), and the function takes
+  `Pose64 *` for both inputs (its caller passes keys, cast). What took it
+  close: a separate counter for the loops, the flag byte read into an
+  `int`, the second section's six loads written as statements (`x =
+  sa->m_00; ... dx = sb->m_00; ... dx -= x;`) under a declaration order
+  found by trying all 720 (the registers then match). Left: the two zero
+  entries' stack slots are swapped; they come out right only with
+  another form of those loads (`int w = sa->m_04; int x = ...; int bx =
+  ...; int dx = bx - x;`), which rotates three registers instead.
+- `func_8009243C` matches: the call to `func_80091544` written in both
+  branches (`if (b) f(..., b); else f(..., t->m_10);`). With the argument
+  chosen first, as an `if` or a ternary, GCC didn't copy the track to
+  `$v1` and the pose to `$a1` ahead of the stores.
+- `func_80092480` (still parked, 12 off): the keys' offsets computed as
+  `k << 5` and `(k + 1) << 5` in locals give the original's order of the
+  shifts (no more runs out of place), but the base is still added first
+  and the registers are one off.
 

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "mulshift.h"
+#include "gte.h"
 
 /* Animation tables and their channels (docs/matching/issue-65-langimg-chunk64.md). */
 
@@ -82,9 +83,19 @@ struct Part64 {
     short m_0C, m_0E, m_10;
 };
 
-// A pose (0x1C bytes)
+// A pose (0x1C bytes): a Tab64 with the channels' flags at 0x14 (1 set, 4
+// its position too)
 struct Pose64 {
-    u8 m_00[0x1C];
+    u8 m_00; // how many channels
+    s8 m_01;
+    s8 m_02;
+    s8 m_03; // indexed directly
+    Pack64 *m_04;
+    s8 *m_08;
+    s8 *m_0C;
+    Ent64 *m_10;
+    s8 *m_14;
+    u8 m_18[4];
 };
 
 // A key (0x20 bytes): a pose and its time
@@ -149,7 +160,7 @@ extern Pack64 D_800CBE68;          // the default 4-byte entry
 extern int D_800CBE58, D_800CBE5C; // how many times each was set up
 void func_80097E4C(void *a, int x, int y, int z);
 void func_80091544(void *d, void *s);
-void func_80091FB4(Pose64 *d, unsigned int f, void *a, void *b);
+void func_80091FB4(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b);
 int func_80092480(Play64 *p, unsigned int now);
 void func_8008E0C4(Obj64 *o, void *a);
 
@@ -400,7 +411,212 @@ void func_80091544(void *dp, void *sp) {
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_800916B0);
 
+#ifdef NON_MATCHING
+extern "C" {
+// Pack64 read signed
+struct PackS64 {
+    int m_x : 10;
+    int m_y : 10;
+    int m_z : 10;
+    unsigned m_w : 2;
+};
+}
+
+// The GTE's interpolation: MAC + IR0 * IR, into IR
+#define GTE_GPL() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
+
+/* Two poses blended into a third by t (12 bits): each channel's angles, the
+ * difference taken the short way round, and its position where the flags say
+ * so (the table's flag 4), through the GTE's interpolation. Parked, 9 off:
+ * the two default entries' stack slots are swapped (the angles' at 8 here,
+ * the original's at 0). They follow the inner block's form: with the loads
+ * written w, x, y and through bx, by, bw the slots come out right but three
+ * registers rotate; every order of the six loads tried keeps one or the
+ * other. It needs the chunk's -fmove-all-movables (262 off without: the
+ * bitfield masks are hoisted). */
+void func_80091FB4(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
+    int m, n, i, k, c;
+    int da, db;
+    Pack64 *pd, *pa, *pb;
+    s8 *ia, *ib, *f;
+    Pack64 z;
+    Ent64 e;
+    int k2;
+
+    m = a->m_00 << 24;
+    k = d->m_00 << 24;
+    if (k < m) {
+        m = k;
+    }
+    n = (s8)b->m_00;
+    if (m >> 24 < n) {
+        n = m >> 24;
+    }
+    if (n == 0) {
+        return;
+    }
+    z.m_x = 0;
+    z.m_y = 0;
+    z.m_z = 0;
+    i = 0;
+    c = n;
+    da = a->m_03;
+    db = b->m_03;
+    pd = d->m_04;
+    pa = a->m_04;
+    pb = b->m_04;
+    ia = a->m_08;
+    ib = b->m_08;
+    f = d->m_14;
+    do {
+        Pack64 *sa, *sb;
+
+        if (da) {
+            sa = pa++;
+        } else {
+            sa = &z;
+            if (ia && *ia == i) {
+                sa = pa++;
+                ia++;
+            }
+        }
+        if (db) {
+            sb = pb++;
+        } else {
+            sb = &z;
+            if (ib && *ib == i) {
+                sb = pb++;
+                ib++;
+            }
+        }
+        k2 = *f++;
+        if (k2 & 1) {
+            PackS64 qb = *(PackS64 *)sb;
+            PackS64 qa = *(PackS64 *)sa;
+            int x = qb.m_x << 2;
+            int y = qb.m_y << 2;
+            int w = qb.m_z << 2;
+            int ax = qa.m_x << 2;
+            int ay = qa.m_y << 2;
+            int az = qa.m_z << 2;
+
+            GTE_MTC2(ax, 25);
+            GTE_MTC2(ay, 26);
+            GTE_MTC2(az, 27);
+            GTE_MTC2(t, 8);
+            x -= ax;
+            y -= ay;
+            w -= az;
+            while (x > 0x800) {
+                x -= 0x1000;
+            }
+            while (y > 0x800) {
+                y -= 0x1000;
+            }
+            while (w > 0x800) {
+                w -= 0x1000;
+            }
+            while (x < -0x800) {
+                x += 0x1000;
+            }
+            while (y < -0x800) {
+                y += 0x1000;
+            }
+            while (w < -0x800) {
+                w += 0x1000;
+            }
+            GTE_MTC2(x, 9);
+            GTE_MTC2(y, 10);
+            GTE_MTC2(w, 11);
+            GTE_GPL();
+            GTE_MFC2(x, 9);
+            GTE_MFC2(y, 10);
+            GTE_MFC2(w, 11);
+            pd->m_x = x >> 2;
+            pd->m_y = y >> 2;
+            pd->m_z = w >> 2;
+        }
+        pd++;
+        i++;
+    } while (--c);
+    {
+        Ent64 *ed = d->m_10;
+        Ent64 *ea = a->m_10;
+        Ent64 *eb = b->m_10;
+        s8 *ja = a->m_0C;
+        s8 *jb = b->m_0C;
+
+        f = d->m_14;
+        i = 0;
+        c = n;
+        e.m_00 = 0;
+        e.m_02 = 0;
+        e.m_04 = 0;
+        do {
+            Ent64 *sa, *sb;
+            int g;
+
+            if (da) {
+                sa = ea++;
+            } else {
+                sa = &e;
+                if (ja && *ja == i) {
+                    sa = ea++;
+                    ja++;
+                }
+            }
+            if (db) {
+                sb = eb++;
+            } else {
+                sb = &e;
+                if (jb && *jb == i) {
+                    sb = eb++;
+                    jb++;
+                }
+            }
+            g = *f++;
+            if (g & 1) {
+                if (g & 4) {
+                    int w, x, y, dx, dy, dw;
+
+                    x = sa->m_00;
+                    y = sa->m_02;
+                    w = sa->m_04;
+                    dx = sb->m_00;
+                    dy = sb->m_02;
+                    dw = sb->m_04;
+                    dx -= x;
+                    dy -= y;
+                    dw -= w;
+
+                    GTE_MTC2(x, 25);
+                    GTE_MTC2(y, 26);
+                    GTE_MTC2(w, 27);
+                    GTE_MTC2(t, 8);
+                    GTE_MTC2(dx, 9);
+                    GTE_MTC2(dy, 10);
+                    GTE_MTC2(dw, 11);
+                    GTE_GPL();
+                    GTE_MFC2(x, 9);
+                    GTE_MFC2(y, 10);
+                    GTE_MFC2(w, 11);
+                    ed->m_00 = x;
+                    ed->m_02 = y;
+                    ed->m_04 = w;
+                } else {
+                    ed->m_00 = 0;
+                    ed->m_02 = 0;
+                    ed->m_04 = 0;
+                }
+            }
+            ed++;
+            i++;
+        } while (--c);
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80091FB4);
+#endif
 
 /* The last key at or before a time, from key i on. */
 int func_800923F0(Track64 *t, int i, unsigned int time) {
@@ -409,21 +625,20 @@ int func_800923F0(Track64 *t, int i, unsigned int time) {
     return i - 1;
 }
 
-#ifdef NON_MATCHING
-// Registers: the original moves the track to $v1 and the fourth argument to $a1 first
+/* A track started: from the pose given, or the track's first. The call written
+ * in both branches: with the argument chosen first (an if or a ternary) GCC
+ * neither copies the track to $v1 nor the pose to $a1 ahead of the stores. */
 void func_8009243C(Play64 *p, Track64 *t, int a, int b) {
     p->m_04 = a;
     p->m_08 = t;
     p->m_0C = 0;
     p->m_00 = 1;
-    if (!b) {
-        b = t->m_10;
+    if (b) {
+        func_80091544(&p->m_2C, (void *)b);
+    } else {
+        func_80091544(&p->m_2C, (void *)t->m_10);
     }
-    func_80091544(&p->m_2C, (void *)b);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_8009243C);
-#endif
 
 /* A track played to a time: the pose between its two keys, blended in
  * from where it started over the first 100; at its end, its last key. */
@@ -442,10 +657,10 @@ int func_80092480(Play64 *p, unsigned int now) {
         unsigned int f = ((t - a->m_1C) << 12) / (b->m_1C - a->m_1C);
 
         if (t < 100) {
-            func_80091FB4(pose, f, a, b);
+            func_80091FB4(pose, f, (Pose64 *)a, (Pose64 *)b);
             func_80091FB4(pose, (t << 12) / 100, &p->m_2C, pose);
         } else {
-            func_80091FB4(pose, f, a, b);
+            func_80091FB4(pose, f, (Pose64 *)a, (Pose64 *)b);
         }
     } else {
         func_80091544(pose, &p->m_08->m_10[p->m_08->m_04 - 1]);
