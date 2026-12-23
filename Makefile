@@ -100,7 +100,7 @@ langimg.chunk_66_CFLAGS :=
 langimg.chunk_66_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8D54,D_800C8D94,D_800CBE80,D_800CBE84,D_800CBE88
 langimg.chunk_72_GCC  := 2.91.66-psx
 langimg.chunk_72_CFLAGS := -fmove-all-movables
-langimg.chunk_72_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C9F14,D_800C9F18,D_800C9F30,D_800C9F34
+langimg.chunk_72_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=D_800C9F14,D_800C9F18,D_800C9F30,D_800C9F34
 langimg.chunk_71_GCC  := 2.91.66-psx
 langimg.chunk_71_CFLAGS :=
 langimg.chunk_71_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C9CE0,D_800C9CE4,D_800C9CE8,D_800C9CE9,D_800C9F00,D_800CBF18,D_800CBF20
@@ -160,7 +160,7 @@ langimg.chunk_40_CFLAGS :=
 langimg.chunk_40_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB418,D_800CB420
 langimg.chunk_73_GCC  := 2.91.66-psx
 langimg.chunk_73_CFLAGS :=
-langimg.chunk_73_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
+langimg.chunk_73_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs= --jtbl-align=2
 langimg.chunk_58_GCC  := 2.91.66-psx
 langimg.chunk_58_CFLAGS := -fmove-all-movables
 langimg.chunk_58_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8BAC,D_800CBD30,D_800CBD34,D_800CBD3C,D_800CBD44

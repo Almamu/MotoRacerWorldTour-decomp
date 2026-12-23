@@ -41,9 +41,9 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_800A32A0` | match | a save file's header written: its title in Shift-JIS, its icon, then the file created |
-| `func_800A3614` | asm | 147 instructions |
+| `func_800A3614` | matches | a file read from the card in one go, polled |
 | `func_800A3848` | matches | a file erased |
-| `func_800A3A44` | asm | 483 instructions |
+| `func_800A3A44` | parked | the directory read: registers |
 | `func_800A41BC` | matches | the slots made idle |
 | `func_800A4244` | matches | a call, then 1 |
 | `func_800A4264` | matches | three settings stored |
@@ -87,3 +87,36 @@ status stored and tested in one expression (`if ((... .m_08 = f()) !=
 different: `n` and `r` swap `$s2` and `$s1` (and the base's two copies
 `$s5`/`$s3`), and ours is about 60 instructions longer, where the
 original shares more tails (`m_00 = x; goto tail`).
+
+## Group 5
+
+- `func_800A3614` matches: a file read in one request (flags 0 opens it,
+  rounds the size to 128-byte sectors and starts the read; flags 1 polls the
+  event, retries up to four times and gives the progress in thousandths).
+  As chunk_72's reads, the handle goes through a pointer (`fd =
+  D_800D6044; if ((*fd = open(...)) >= 0)`) and the poll's cases are
+  written in the order of their code (-1, 3, 1, 2, 0).
+- **Its jump table was 4 bytes late.** The chunk's `.rodata` starts at
+  0x800B7B9C, 4 bytes into the original file's (which starts in chunk_72's,
+  at 0x800B7B20). GCC emits a jump table with `.align 3`, which the
+  assembler counts from the start of the object's section, so the table
+  came out at 0x800B7BC4 and everything after it moved. `--jtbl-align=2`
+  (a `tools/maspsx_plus.py` option, in chunk_73's flags) aligns the tables
+  to 4 instead, which is where the original's fall. `tools/try_func.py`
+  doesn't see it; `make` does.
+- `func_800A3A44` (a card's directory: the files listed with
+  `firstfile`/`nextfile`, only the game's if `D_800BC898` is set, the free
+  space counted, then each file's header read with `func_800A3614` and its
+  title kept) is written and parked, 48 off in registers. It gave the
+  directory entries their layout: the title at 0x28 (its first byte cleared
+  when listed) and the header read at 0x68, 0x200 bytes up to the end of
+  the entry, its title at 0x6C copied to 0x28 (`Title73`). The two branches
+  for the flag are written out twice each, as the original's are (cross-
+  jumped into one call); the "no files" and "done" results nested (`if
+  (count) { if (!mode) {...} else r = 0x12; } else r = 0xE;`). What's left:
+  in the polls, the original copies the count it just stored to another
+  register for the compare, and every temporary after it is one register
+  up from ours. No variant of the compare, and no permuter run, moved
+  it.
+- Both divide with checks; `--div-no-checks` is gone from the chunk's
+  flags (no matched function of it divides).

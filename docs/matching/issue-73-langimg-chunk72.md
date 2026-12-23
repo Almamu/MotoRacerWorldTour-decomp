@@ -53,7 +53,7 @@ macro.
 | `func_800A2490` to `func_800A26A0` | match | the card events' handlers and counters |
 | `func_800A26DC` | matches | the card's events opened |
 | `func_800A28B8` to `func_800A2AB0` | match | the events closed and tested |
-| `func_800A2AC0`, `func_800A2DA8` | asm | 193 and 324 instructions |
+| `func_800A2AC0`, `func_800A2DA8` | match | a card file read and written a sector at a time |
 
 - **`volatile` for what the card's events change.** The handlers' event
   codes and counters are written from the events: declared `volatile`,
@@ -118,3 +118,28 @@ macro.
   `$v1` and loads into `$v0`. Declared unsized (`extern Hook72
   *D_800D6000[];`, read as `D_800D6000[0]`), GCC builds the address itself
   and picks the original's registers.
+
+## Group 5
+
+- `func_800A2AC0` and `func_800A2DA8` match: a file on the memory card read
+  and written in 0x800-byte sectors whose last word is the running sum of
+  what came before (`func_800A645C`), the write read back to check it. Both
+  are two steps (flags 0 opens and starts, flags 1 polls the card's event,
+  retries up to four times and gives the progress), the shape of chunk_73's
+  `func_800A3614`; their tails are `goto`s into the retry and the next
+  sector's read, which the original has (`next:`, `again:`, `rewrite:`).
+- **They divide with checks.** Both divide the event count by a variable
+  (the progress), and the original has ASPSX's divide-by-zero and overflow
+  checks there. No matched function of the chunk divides, so the chunk's
+  `--div-no-checks` came from the defaults: it's gone from chunk_72's
+  (and chunk_73's) maspsx flags.
+- **The file's handle through a pointer.** The original builds the
+  handle's `%hi` before `open` (in the delay slot of the call before) and
+  keeps it in a saved register: `fd = D_800D6008; if ((*fd = open(...)) >=
+  0)`. Stored directly, the `lui` came after the call.
+- **A stored count read back.** `func_800A2DA8` stores the block count and
+  then 33 times it; the `lui`s of the two came out in the original's order
+  with `D_800D602C[0] = (size + 0x7F8) / 0x7FC; D_800D6038[0] =
+  D_800D602C[0] * 33;`, not through a local.
+- The slots' buffer (at 0x26BC, chunk_73's `m_3C[16]`) is a `CardSlot72`
+  here: 0x7FC bytes and the sum after them.
