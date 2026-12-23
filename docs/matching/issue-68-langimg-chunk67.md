@@ -58,10 +58,10 @@ globals.
 |---|---|---|
 | `func_80097128` | matches | a script's expression evaluated on a value stack |
 | `func_8009793C` | matches | empty |
-| `func_80097944` | parked | a 64-bit by 32-bit division: the 64-bit product's registers |
+| `func_80097944` | matches | a 64-bit by 32-bit division |
 | `func_80097A68` | parked | `(a << s) / b` through it: registers |
 | `func_80097AC8` | matches | a square root (the GTE's leading zeros) |
-| `func_80097B7C` | asm | 100 instructions |
+| `func_80097B7C` | matches | a 64-bit square root |
 | `func_80097D08` | matches | a look-at matrix from two points |
 | `func_80097E4C`, `func_80097F68` | asm | GTE: a rotation from angles |
 | `func_80098090` | matches | a transpose |
@@ -136,3 +136,22 @@ each return. What it took, from 507 off:
   gave a second multiply. A permuter run found nothing.
 - `func_80097B7C` (the same square root on 64 bits, with 64-bit adds and
   compares written in 32-bit halves) is still asm.
+
+## Group 5, second pass
+
+- **HI and LO by hand.** `func_80097944` matches, and `func_80097B7C` (the
+  64-bit square root) with it: their divides and multiplies are `asm`
+  statements of their own (`DIVU67`, `MULTU67`), each result moved out by
+  another (`MFLO67`, `MFHI67`), all `volatile`. That's what the original
+  shows: between a `divu` and its `mfhi`, or a `multu` and its `mflo`, GCC
+  scheduled other work (`mflo $v0; addu $t1, $t1, $v0; mfhi $a1`), which it
+  can't do with a C division (one insn, quotient and remainder moved out
+  together) or a `long long` product (a register pair, with the parameters
+  copied out of the argument registers for it and the high word read
+  through a 64-bit shift). The square's multiply in `func_80097B7C` is one
+  statement with its two `nop`s (`MULTU67_LH`, as chunk_68's `SQR64`).
+- `func_80097B7C` also wanted: the 64-bit compare as `rh != th ? rh >= th :
+  rl >= tl` (the `beq` on the high halves first), the square reusing the
+  value's two variables (`xl`, `xh`, where the original's registers show
+  it), the high half's difference in two steps (`xh = hi - xh; xh -= lo <
+  xl;`) and `r - 1` in a local set before the multiply.

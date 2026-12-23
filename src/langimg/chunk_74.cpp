@@ -2,6 +2,16 @@
 #include "psyq.h"
 #include "stdarg.h"
 
+// Divisions with HI and LO driven by hand: the divide in one asm statement,
+// each result moved out in its own, so GCC schedules other work between them
+// and loads a constant divisor into a register for each (func_800A5CD0,
+// func_800A5F90). A C division by a variable compiles to one insn, its
+// quotient and remainder moved out together; by a constant, to a multiply.
+#define DIVU74(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
+#define DIV74(a, b) __asm__ volatile("div\t$0,%0,%1" : : "r"(a), "r"(b))
+#define MFLO74(x) __asm__ volatile("mflo %0" : "=r"(x))
+#define MFHI74(x) __asm__ volatile("mfhi %0" : "=r"(x))
+
 /* Small helpers: strings, relocations, a global object (docs/matching/issue-75-langimg-chunk74.md) */
 
 extern "C" {
@@ -389,27 +399,26 @@ void func_800A5CBC(Obj74 *o) {
     o->m_4C = !o->m_54;
 }
 
-#ifdef NON_MATCHING
-// Registers: the original divides and moves through $t0 (a reload), ours through others (24 off)
 /* Milliseconds as minutes, seconds and hundredths; 0 for -1. */
 int func_800A5CD0(u32 ms, int *m, int *sec, int *cs) {
     u32 k;
 
-    if (ms == (u32)-1) {
-        return 0;
+    if (ms != (u32)-1) {
+        u32 r;
+
+        DIVU74(ms, 60000);
+        MFLO74(k);
+        *m = k;
+        MFHI74(ms);
+        DIVU74(ms, 1000);
+        MFLO74(k);
+        *sec = k;
+        MFHI74(r);
+        *cs = r / 10;
+        return 1;
     }
-    k = 60000;
-    *m = ms / k;
-    ms %= k;
-    k = 1000;
-    *sec = ms / k;
-    ms %= k;
-    *cs = ms / 10;
-    return 1;
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74", func_800A5CD0);
-#endif
 
 void func_800A5D2C(void) {
     if (--D_800D60E0[0] == 0) {
@@ -476,20 +485,21 @@ char *func_800A5ED0(char *d, u32 ms, int flags) {
     return d;
 }
 
-#ifdef NON_MATCHING
-// Registers: the original divides by 10 through $t0 each time round (a reload), ours keeps it in a register (16 off)
 /* The number's digits, then a 0; returns the 0's address. */
 char *func_800A5F90(char *d, int v) {
     char buf[16];
-    char *p = &buf[15];
     int i = 15;
-    int base = 10;
+    char *p = &buf[15];
     int q;
 
     do {
-        q = v / base;
-        *p-- = v % base + '0';
+        int r;
+
+        DIV74(v, 10);
+        MFLO74(q);
         v = q;
+        MFHI74(r);
+        *p-- = r + '0';
     } while (--i && q);
     i = 15 - i;
     do {
@@ -498,27 +508,25 @@ char *func_800A5F90(char *d, int v) {
     *d = 0;
     return d;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74", func_800A5F90);
-#endif
 
-#ifdef NON_MATCHING
-// As func_800A5F90: the division by 10 through a reload register
 /* The number's digits, padded on the left to width with pad. */
 char *func_800A6000(char *d, int v, int width, int pad) {
     char buf[32];
-    char *p = &buf[31];
     int i = 31;
-    int base = 10;
+    char *p = &buf[31];
     int q;
 
-    if (width > 31) {
-        width = 31;
+    if (width > i) {
+        width = i;
     }
     do {
-        q = v / base;
-        *p-- = v % base + '0';
+        int r;
+
+        DIV74(v, 10);
+        MFLO74(q);
         v = q;
+        MFHI74(r);
+        *p-- = r + '0';
         width--;
     } while (--i && q);
     if (width > 0) {
@@ -536,9 +544,6 @@ char *func_800A6000(char *d, int v, int width, int pad) {
     *d = 0;
     return d;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74", func_800A6000);
-#endif
 
 /* stricmp */
 /* stricmp */
@@ -590,7 +595,13 @@ int func_800A6100(const char *a, const char *b, int n) {
 /* A small vsprintf: %d and %s, with a width (digits or *) and 0 to pad
  * with zeroes. Returns the length. */
 #ifdef NON_MATCHING
-// The original hoists six constants out of the loop into $t4-$t9 (and 10 into $s0); the chunk is now built with -fmove-all-movables, which hoists them too (104 off, from 121), the rest still laid out differently
+// One instruction: the "0" flag's if/else. The original fills the test's
+// delay slot from the "0" side (skip = 1, then a j with pad = '0' in its
+// slot); GCC fills it from the else side (skip = 0) and drops the j, which
+// moves everything after it by one instruction. Otherwise the same code: the
+// digits through DIV74 (a constant divisor reloaded into $s0), the kinds as a
+// switch (the six constants hoisted in the original's order), pad set before
+// the '%' test.
 int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
     s8 *start = d;
     s8 buf[16];
@@ -602,12 +613,11 @@ int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
     int w;
     int n;
     int i;
-    int base;
 
     c = *fmt++;
     while (c) {
+        pad = ' ';
         if (c == '%') {
-            pad = ' ';
             if (*fmt == '0') {
                 skip = 1;
                 pad = '0';
@@ -628,7 +638,8 @@ int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
                 }
                 skip = 1;
             }
-            if (c == 'd') {
+            switch (c) {
+            case 'd':
                 i = 0;
                 n = va_arg(ap, int);
                 if (n < 0) {
@@ -637,10 +648,13 @@ int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
                 }
                 buf[0] = 0;
                 p = &buf[1];
-                base = 10;
                 do {
-                    *p++ = n % base + '0';
-                    n /= base;
+                    int r;
+
+                    DIV74(n, 10);
+                    MFHI74(r);
+                    *p++ = r + '0';
+                    MFLO74(n);
                     i++;
                 } while (n);
                 for (n = w - i; n > 0; n--) {
@@ -650,13 +664,16 @@ int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
                 while (*p) {
                     *d++ = *p--;
                 }
-            } else if (c == 's') {
+                break;
+            case 's':
                 str = va_arg(ap, s8 *);
                 while (*str) {
                     *d++ = *str++;
                 }
-            } else {
+                break;
+            default:
                 skip = 0;
+                break;
             }
             fmt += skip;
         } else {

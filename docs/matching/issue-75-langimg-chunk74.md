@@ -62,13 +62,13 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `func_800A5908`, `func_800A594C` | match | the timer's reset and start |
 | `func_800A59D4` | matches | the timer each frame |
 | `func_800A5BB8`, `func_800A5CBC` | match | the frame's length, a pause flag |
-| `func_800A5CD0` | parked | milliseconds as minutes, seconds, hundredths: the divisions' registers |
+| `func_800A5CD0` | matches | milliseconds as minutes, seconds, hundredths |
 | `func_800A5D2C`, `func_800A5D68` | match | the global timer's reference count |
 | `func_800A5DA4` | matches | an empty function taking `...` |
 | `func_800A5DBC`, `func_800A5ED0` | match | times as text |
-| `func_800A5F90`, `func_800A6000` | parked | `itoa`, plain and padded: the divisor's reload |
+| `func_800A5F90`, `func_800A6000` | match | `itoa`, plain and padded |
 | `func_800A60AC`, `func_800A6100` | match | `stricmp`, `strnicmp` |
-| `func_800A6168` | parked | `vsprintf` (`%d`, `%s`, widths): the original hoists six constants out of the loop |
+| `func_800A6168` | parked | `vsprintf` (`%d`, `%s`, widths): one delay slot |
 | `func_800A6344`, `func_800A638C` | match | `strupr`, `strlwr` |
 | `func_800A63D4`, `func_800A63DC` | match | empty |
 | `func_800A63E4` | matches | a halfword's bytes swapped |
@@ -107,3 +107,31 @@ saved register), `ok` declared before the base, the spilled sizes in the
 original's slots by their declaration order (the imports' count first,
 then the size, then the buffer), the imports indexed (`imp[i]`, strength
 reduced to the original's pointer) and the tail nested in `if (ok)`.
+
+## Group 5
+
+The divisions by 10 (and 60000 and 1000) are `asm` statements, as
+chunk_67's: `DIV74`/`DIVU74` for the divide, `MFLO74` and `MFHI74` for
+each result. What the original showed:
+- the divisor reloaded each time round (`addiu $t0, $zero, 10` before each
+  `div`): an `asm` operand `"r"(10)` is a constant GCC loads into a
+  register for each use; a C `/` by a constant became a multiply, by a
+  variable kept it in a register;
+- work between the `mflo` and the `mfhi` (`mflo $t0; sw $t0, 0($a1); mfhi
+  $a0`), which GCC can't schedule into a C division's single insn.
+
+`func_800A5CD0`, `func_800A5F90` and `func_800A6000` match with them, plus
+the counter declared before the buffer's pointer (`int i = 15; char *p =
+&buf[15];`, their registers), the `-1` test as `if (ms != (u32)-1) { ...
+return 1; } return 0;` (the `return 0` laid out first) and `func_800A6000`'s
+width clamped with `if (width > i) width = i;` (the original compares with
+the counter's register, 31 at that point).
+
+`func_800A6168` (`vsprintf`) is one instruction off now, from 104: with
+`DIV74` the divisor goes to `$s0` as in the original, the conversions as a
+`switch` hoist the six character constants in the original's order (`'s'`
+before `'-'`), and `pad = ' '` before the `'%'` test. Left: the `"0"` flag's
+`if`/`else` (`skip = 1; pad = '0';` or `skip = 0;`), whose test's delay slot
+the original fills from the `"0"` side, keeping a `j` with `pad = '0'` in its
+slot; GCC fills it from the `else` (`skip = 0`) and drops the jump. A
+15-minute permuter run found only changes that move `va_arg`s.

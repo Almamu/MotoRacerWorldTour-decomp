@@ -1794,12 +1794,23 @@ two (or two merged into one).
   the call in `base.c`: pycparser sees a call to an undeclared function.
 - **`abs` as a macro.** `sra`, `xor`, `subu` is `((x ^ (x >> 31)) - (x
   >> 31))`; GCC's `abs()` branches (chunk_68's `ABS`).
-- **A real `div` by a constant: the divisor is a variable.** GCC divides
-  by a constant with a multiply, but with both `/` and `%` of a variable
-  it uses `div` and takes both results. chunk_74's `itoa`s divide by 10
-  with `div`: `int base = 10;` gives the instruction. The originals also
-  reload 10 into `$t0`, `$t2` or `$s0` each time round, which we haven't
-  reproduced (three parked).
+- **Divides and multiplies by hand: `asm` for each step.** Where the
+  original has work scheduled between a `div` and its `mfhi` (`mflo $t0;
+  sw $t0, 0($a1); mfhi $a0`), or between a `multu` and its `mflo`, the
+  divide or multiply is an `asm` statement of its own and each move out of
+  `LO`/`HI` another, all `volatile` (`DIV74`, `DIVU74`, `MFLO74`, `MFHI74`
+  in chunk_74; `DIVU67`, `MULTU67` in chunk_67). A C division is one insn
+  to GCC, its two moves together; a `long long` product takes a register
+  pair (and the parameters out of their registers). A constant divisor
+  passed as `"r"(10)` is loaded into a register at each statement: that is
+  the "reload" the originals showed (`addiu $t0, $zero, 10` before each
+  `div`), which a C variable (`int base = 10;`) kept in a register and a C
+  constant turned into a multiply. chunk_67's `func_80097944` and
+  `func_80097B7C`, chunk_74's `func_800A5CD0`, `func_800A5F90` and
+  `func_800A6000` matched this way (from 75, 16, 24 and 16 off); maspsx
+  adds the `nop`s before a `mult\t` after an `mflo` itself. A multiply with
+  its `nop`s written before the moves (`multu; nop; nop; mflo; mfhi`) is
+  one statement (chunk_68's `SQR64`, chunk_67's `MULTU67_LH`).
 - **Two nops between `mflo` and a multiply.** The R3000 needs two
   instructions between a move from HI/LO and the next `mult`/`div`;
   ASPSX fills them with `nop`s, and so does `--div-no-checks`
@@ -2092,10 +2103,3 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
 - `FindEntry`, the movie loop (`func_80133334`), `func_80134948` (boot
   executable): registers only, or registers and the order of stack
   arguments ([issue-85-sces-chunk01.md](matching/issue-85-sces-chunk01.md)).
-- **A 64-bit product's halves straight from `HI`/`LO`** (chunk_67's
-  `func_80097944`): the original subtracts `(u64)(t << 16) * d` from a
-  value kept as two `u32`s, reading `mflo` and `mfhi` into two unrelated
-  registers. As a `long long`, GCC puts the product in a register pair,
-  copies the parameters out of the argument registers for it and reads the
-  high word through a 64-bit shift (`srl 0`). Not found: the original's
-  spelling of the product.
