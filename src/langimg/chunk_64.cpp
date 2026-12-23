@@ -411,7 +411,6 @@ void func_80091544(void *dp, void *sp) {
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_800916B0);
 
-#ifdef NON_MATCHING
 extern "C" {
 // Pack64 read signed
 struct PackS64 {
@@ -427,19 +426,18 @@ struct PackS64 {
 
 /* Two poses blended into a third by t (12 bits): each channel's angles, the
  * difference taken the short way round, and its position where the flags say
- * so (the table's flag 4), through the GTE's interpolation. Parked, 9 off:
- * the two default entries' stack slots are swapped (the angles' at 8 here,
- * the original's at 0). They follow the inner block's form: with the loads
- * written w, x, y and through bx, by, bw the slots come out right but three
- * registers rotate; every order of the six loads tried keeps one or the
- * other. It needs the chunk's -fmove-all-movables (262 off without: the
- * bitfield masks are hoisted). */
+ * so (the table's flag 4), through the GTE's interpolation. It needs the
+ * chunk's -fmove-all-movables (262 off without: the bitfield masks are
+ * hoisted). The angles' default is declared as two entries: as one (4 bytes,
+ * a register's size) its stack slot is given after the positions' default,
+ * which the original has after it (docs/matching_techniques.md, "Except a
+ * small local whose address is taken"). */
 void func_80091FB4(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
     int m, n, i, k, c;
     int da, db;
     Pack64 *pd, *pa, *pb;
     s8 *ia, *ib, *f;
-    Pack64 z;
+    Pack64 z[2]; // only the first used
     Ent64 e;
     int k2;
 
@@ -455,9 +453,9 @@ void func_80091FB4(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
     if (n == 0) {
         return;
     }
-    z.m_x = 0;
-    z.m_y = 0;
-    z.m_z = 0;
+    z[0].m_x = 0;
+    z[0].m_y = 0;
+    z[0].m_z = 0;
     i = 0;
     c = n;
     da = a->m_03;
@@ -474,7 +472,7 @@ void func_80091FB4(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
         if (da) {
             sa = pa++;
         } else {
-            sa = &z;
+            sa = z;
             if (ia && *ia == i) {
                 sa = pa++;
                 ia++;
@@ -483,7 +481,7 @@ void func_80091FB4(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
         if (db) {
             sb = pb++;
         } else {
-            sb = &z;
+            sb = z;
             if (ib && *ib == i) {
                 sb = pb++;
                 ib++;
@@ -614,9 +612,6 @@ void func_80091FB4(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
         } while (--c);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80091FB4);
-#endif
 
 /* The last key at or before a time, from key i on. */
 int func_800923F0(Track64 *t, int i, unsigned int time) {

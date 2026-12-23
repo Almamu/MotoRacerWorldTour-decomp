@@ -27,7 +27,7 @@ small globals (`langimg.chunk_60_*`), as chunk_71 and chunk_72.
 | `func_80089930` to `func_80089C7C` | match | the pools and ids: constructors, destructors, allocation, reset |
 | `func_80089CF4` | parked | a reference to an id: registers (41 off) |
 | `func_80089E24` to `func_8008A220` | match | an id released, the pool of 0x68-byte items, the holder |
-| `func_8008A250` | parked | a view drawn and its sizes: the last maximum (11 off) |
+| `func_8008A250` | parked | a view drawn and its sizes: the last maximum (8 off, second wave) |
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
 | `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
 | `func_8008A91C` | asm | 400 instructions |
@@ -135,3 +135,14 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   maximum, where the original copies the previous one to `$a0` before
   the test.
 
+
+## Second wave
+
+- `func_8008A250` from 11 off to 8: the GTE's zeros written as constant
+  operands (`"r"(0)`, three `ctc2`s in one `asm`, then two) rather than
+  through a register variable set to 0. Reload loads the constant into
+  `$t2` after the argument's copy to `$s0`, where the original has it; the
+  register variable's `addu $t2, $zero, $zero` was scheduled first. What's
+  left is the last maximum's copy (`addu $a0, $a2, $zero`), which GCC
+  propagates. The permuter keeps it only when the first maximum's variable
+  is assigned again after the copy, which isn't real code.

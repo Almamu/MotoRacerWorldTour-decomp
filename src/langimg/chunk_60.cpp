@@ -830,29 +830,27 @@ void func_8008A250(Win60 *o);
 /* A view drawn: the GTE's far colour and depth cueing cleared around its
  * parts (chunk_61's func_8008B7F8 last), then its sizes brought up to date,
  * and the size its far plane needs from the largest of them and the race's
- * two distances. Parked, 11 off: the last maximum. The original reads the
+ * two distances. Parked, 8 off: the last maximum. The original reads the
  * second distance into $v1 and copies the first maximum to $a0 for the test
  * (`addu $a0, $a2, $zero`); here it's read into $a0 and tested against $a2
- * directly. A copy in a local, ternaries and an inline max all give the same;
- * a 10-minute permuter run found nothing. */
+ * directly, the copy propagated. A copy in a local, ternaries and an inline
+ * max all give the same; the permuter keeps the copy only with the first
+ * maximum's variable assigned again after it. The zeros for the GTE are
+ * constant operands: the reload register, set after the argument's copy as
+ * the original's (with a register variable set to 0 it came first). */
 void func_8008A250(Win60 *o) {
-    register int z asm("$10");
     int d;
     int a, b, c;
     int k, s, t;
     u16 w, h;
     int e, f;
 
-    GTE_CTC2(z = 0, 21);
-    GTE_CTC2(z, 22);
-    GTE_CTC2(z, 23);
+    __asm__ volatile("ctc2 %0, $21\n\tctc2 %0, $22\n\tctc2 %0, $23" : : "r"(0));
     func_8008A518((Cnt60 *)o);
     func_8008AF5C((Cnt60 *)o);
     func_8008B000((struct Grp60 *)o);
     func_8008B7F8(o);
-    z = 0;
-    GTE_CTC2(z, 27);
-    GTE_CTC2(z, 28);
+    __asm__ volatile("ctc2 %0, $27\n\tctc2 %0, $28" : : "r"(0));
     o->m_5E = (o->m_40 - o->m_3E) / 2;
     d = o->m_40 - o->m_3E;
     o->m_60 = (o->m_50 - o->m_4E) / 2;
