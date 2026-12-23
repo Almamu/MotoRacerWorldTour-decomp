@@ -23,18 +23,18 @@ small globals (`langimg.chunk_60_*`), as chunk_71 and chunk_72.
 | `func_800892DC` to `func_800893C8` | match | an entry chosen, its menu sound |
 | `func_800893E8` | matches | a projection's derived values (third pass) |
 | `func_80089508` to `func_800897FC` | match | the frame buffer: constructors, destructor, its frames, its allocation |
-| `func_800898C4` | parked | the frame's ordering table cleared: through `D_800C8C70_far`, the loaded value's register (2 off) |
+| `func_800898C4` | matches | the frame's ordering table cleared (Group 4 pass) |
 | `func_80089930` to `func_80089C7C` | match | the pools and ids: constructors, destructors, allocation, reset |
 | `func_80089CF4` | parked | a reference to an id: registers (41 off) |
 | `func_80089E24` to `func_8008A220` | match | an id released, the pool of 0x68-byte items, the holder |
-| `func_8008A250` | asm | 166 instructions |
+| `func_8008A250` | parked | a view drawn and its sizes: the last maximum (11 off) |
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
 | `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
 | `func_8008A91C` | asm | 400 instructions |
 | `func_8008A70C` | parked | a sprite's node from the pool: one instruction shifted (121 off) |
 | `func_8008AF5C` | matches | the entries of this frame dispatched once |
-| `func_8008B000` | asm | 91 instructions |
-| `func_8008B168` | asm | a GTE loop (`rtps`), handwritten |
+| `func_8008B000` | matches | a group's points seen from the camera (Group 4 pass) |
+| `func_8008B168` | hand-written | a GTE loop (`rtps`), listed in handwritten.txt (Group 4 pass) |
 
 - **An empty constructor's loop.** `func_80089B6C` allocates an array of
   36-byte items and then counts down to -1 doing nothing: the loop GCC
@@ -96,3 +96,42 @@ small globals (`langimg.chunk_60_*`), as chunk_71 and chunk_72.
   second linker symbol" in the techniques): the address is the original's,
   `lui` and `lw`. Left: the value loaded into `$v0`, where the original
   loads it into `$v1`, the `lui`'s register (2 off; the scalar form is 3).
+
+## Group 4
+
+Rebased onto `-fmove-all-movables` (#321); the parked `func_80089CF4`
+and `func_8008A70C` are as far off with it as before (41 and 121).
+
+- `func_8008B000` matches: each point of a group (the list at 0x1C) is
+  placed in the camera's view, its offset from the camera
+  (`func_800998D0`) shifted down by 5 and rotated through the GTE in two
+  halves of 15 bits, the high one with `mvmva` unscaled (`sf=0`) and
+  shifted back by 3, the low one scaled; the sum at 0x18. The split
+  keeps the sign on both halves (`x = -x; hi = -(x >> 15); x = -(x &
+  0x7FFF);`), the low half in the value's own variable. The offset is
+  read through an inline taking `&u` (the first load at the stack
+  offset, the others through the address); read in the function, all
+  three went through a register or all through the stack.
+- `func_8008B168` is listed in `config/langimg/handwritten.txt`: a loop
+  software-pipelined by hand, entered in its middle with a pointer set 8
+  below its first store, `rtps` without the two `nop`s.
+- `func_800898C4` matches: `D_800C8C70_far` declared as an `int` (small)
+  rather than an array, so GCC reads it `$gp`-relative and maspsx, the
+  name not being in the chunk's small globals, writes the assembler's
+  `lw` macro, which loads into the `lui`'s register; a `register int r
+  asm("$3")` for the value gives the original's `$v1` (without it, `$v0`,
+  the 3 off the earlier note mentions).
+- `func_8008A250` (parked, 11 off) draws a view: the GTE's far colour
+  and depth cueing cleared around chunk_60's three passes and chunk_61's
+  `func_8008B7F8`, through a register variable on `$t2` as the
+  original's; then the view's half sizes and their maxima, and the size
+  its far plane needs (`D_800C8D2C`, from the setting `D_800C8D30` or
+  `D_800C8D31`). What it took: the first difference computed twice
+  (`o->m_5E = (o->m_40 - o->m_3E) / 2;` then `d = o->m_40 - o->m_3E;`,
+  the original's copy), the two sizes read back as `u16` locals after
+  their differences and sign-extended into `int`s that are tested and
+  divided by, and the three quotients as ternaries (`a = x ? ... : 0`,
+  the zero in the `else`'s delay slot and a `j` over it). Left: the last
+  maximum, where the original copies the previous one to `$a0` before
+  the test.
+

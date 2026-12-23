@@ -1536,6 +1536,28 @@ two (or two merged into one).
   `__asm__` aliases for three tables whose addresses are one `la`, the
   first branch's stores in the original's order and a zero word after its
   jump table) are the cases.
+- **A load unsplit into its own register: small, and a register
+  variable.** chunk_60's `func_800898C4` reads `D_800C8C70` (one of the
+  chunk's small globals) with `lui $v1` and `lw $v1, %lo(...)($v1)`: the
+  assembler's `lw` macro, the destination its own base. Through a second
+  linker symbol declared as an array GCC splits the address itself and
+  loads into another register; declared as an `int`, GCC reads it
+  `$gp`-relative and maspsx writes the macro (the name isn't one of the
+  small globals), and `register int r asm("$3") = D_800C8C70_far;` puts
+  the destination in the original's register.
+- **A `u16` local, sign-extended where it's used.** chunk_60's
+  `func_8008A250` loads two `short` fields with `lhu` and sign-extends
+  them (`sll`, `sra` 16) only where they're tested and divided by. A
+  `short` local gives `lh` (MIPS promotes it at the load), and a test of
+  `(short)h` is folded into a test of `h`; a `u16` local, extended into
+  an `int` that is tested and divided by (`e = (short)h; b = e ? x / e :
+  0;`), gives the original's. Read after the difference that uses the
+  same field, or CSE reuses that load.
+- **A zero in the `else`'s delay slot, and a `j` over it.** The same
+  function's quotients are `beqz x, else` with the zero in the delay
+  slot, the division, then `j join` with the join's first instruction in
+  its delay slot: `a = x ? y / x : 0;`. As `a = 0; if (x) a = y / x;`
+  there's no `j`.
 - **One address unsplit: declare the symbol small.** When one address is
   an `la` the scheduler leaves alone (its `lui` not moved into a branch's
   delay slot) while the chunk's other addresses are split, declare that
