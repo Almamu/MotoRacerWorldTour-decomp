@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "langimg/spadstack.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -40,23 +41,34 @@ struct Bike35 {
     u32 m_04; // its time
     u8 m_08[4];
     short m_0C;
-    u8 m_0E[0xE];
+    short m_0E;
+    u8 m_10[0xC];
     int m_1C;         // how far past the line
     short m_20, m_22; // its section and point
     short m_24, m_26; // last frame's
     u8 m_28[8];
     Body35 *m_30;
-    u8 m_34[8];
+    int m_34;
+    u8 m_38[4];
     short m_3C, m_3E;
     s8 m_40; // its lap, or -1
     s8 m_41; // its place
     s8 m_42; // the next gate
     s8 m_43;
-    u8 m_44[0x145];
+    u8 m_44[0x141];
+    s8 m_185;
+    u8 m_186[2];
+    s8 m_188;
     s8 m_189;
-    u8 m_18A[0x19D];
+    s8 m_18A;
+    u8 m_18B[0x19B];
+    s8 m_326;
     u8 m_327;
-    u8 m_328[0x240];
+    u8 m_328[0xAA];
+    short m_3D2;
+    u8 m_3D4[9];
+    s8 m_3DD;
+    u8 m_3DE[0x18A];
 };
 // A bike's times (32 bytes)
 struct Times35 {
@@ -109,7 +121,9 @@ struct Run35 {
     u8 m_1DF8[0xC];
     int m_1E04;
     int m_1E08;
-    u8 m_1E0C[0x18];
+    u8 m_1E0C[8];
+    int m_1E14[2];
+    int m_1E1C[2];
     s8 m_1E24;
     s8 m_1E25;
     u8 m_1E26[5];
@@ -157,7 +171,8 @@ struct Own35 {
     int m_18;
     u8 m_1C[0x50];
     void *m_6C;
-    u8 m_70[0x48];
+    u8 m_70[0x2C];
+    u8 m_9C[0x1C];
     Named35 *m_B8;
     u8 m_BC[0x248];
     int m_304;
@@ -172,7 +187,9 @@ struct Own35 {
         u32 m_08;
     } m_360[2]; // each player's last gap
     Run35 *m_378;
-    u8 m_37C[0x70];
+    u8 m_37C[0x68];
+    u8 *m_3E4;
+    u8 m_3E8[4];
     struct Cam35 *m_3EC;
     u8 m_3F0[4];
     struct Group35 *m_3F4;
@@ -586,28 +603,36 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_80057D14);
 #endif
 
 #ifdef NON_MATCHING
-// Registers and scheduling: the original loads the vectors' values in another order and squares each clamped value as soon as it's ready; GCC keeps the values in other registers (39 off).
+// Registers (4 off): the original squares dy into $v0, where the sum r + dy then goes; GCC squares it into $t1. The permuter's only matches take dy's address.
 int func_80057FC4(Vec35 *a, Vec35 *b) {
-    int dx = a->x - b->x;
-    int dy = a->y - b->y;
-    int dz = a->z - b->z;
+    int dx = a->x;
+    int dy = a->y;
+    int dz = a->z;
     int r;
 
-    dx = IABS35(dx) >> 6;
+    dx -= b->x;
+    dy -= b->y;
+    dz -= b->z;
+
+    dx = IABS35(dx);
+    dx >>= 6;
     if (dx > 0x6882) {
         dx = 0x6882;
     }
     r = dx * dx;
-    dy = IABS35(dy) >> 6;
+    dy = IABS35(dy);
+    dy >>= 6;
     if (dy > 0x6882) {
         dy = 0x6882;
     }
-    r += dy * dy;
-    dz = IABS35(dz) >> 6;
+    dy *= dy;
+    dz = IABS35(dz);
+    dz >>= 6;
     if (dz > 0x6882) {
         dz = 0x6882;
     }
-    return r + dz * dz;
+    dz *= dz;
+    return r + dy + dz;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_80057FC4);
@@ -694,7 +719,213 @@ void func_80058364(void *x, Bike35 *a, Bike35 *b, int d) {
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_800583BC);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_800589B0);
+extern "C" {
+extern int D_800D6124;
+extern s8 D_800C5E09;
+void func_8001B84C(Cam35 *c, Own35 *o);
+void func_80062440(Bike35 *b);
+void func_8005E3A4(Own35 *o, Bike35 *b);
+int func_800593CC(Own35 *o, int i, Bike35 *b);
+int func_80063A5C(Body35 *b);
+int func_80056B68(Own35 *o, int i);
+int func_80056CD4(Own35 *o, int i, Bike35 *b);
+void func_80060980(Bike35 *b, u8 *p);
+void func_800264B0(Body35 *b);
+void func_80062098(Bike35 *b, void *c);
+void func_800583BC(Own35 *o);
+void func_80051114(Bike35 *b);
+void func_80069C28(u8 *st, int i, Bike35 *b);
+int func_80059ECC(Own35 *o);
+int func_800589B0(Own35 *o);
+}
+
+/* The race's frame: the camera, then the bikes' updates in turn, several on the scratchpad's
+ * stack. */
+int func_800589B0(Own35 *o) {
+    int pl = o->m_378->m_1E24;
+
+    SPAD_STACK(0x1F8003F8);
+    func_8001B84C(o->m_3EC, o);
+    SPAD_STACK_END();
+    {
+        int i;
+        Bike35 *b;
+
+        for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
+            if ((b->m_00 >> 6) & 1) {
+                b->m_188 = 0;
+                b->m_185 = 0;
+                if (b->m_18A) {
+                    b->m_18A = 0;
+                    b->m_185 = 1;
+                    func_80062440(b);
+                }
+            }
+        }
+    }
+    if (!(o->m_378->m_00 & 0x3D)) {
+        func_800591D4(o);
+    }
+    SPAD_STACK(0x1F8003F8);
+    func_80058FCC(o);
+    SPAD_STACK_END();
+    {
+        int i;
+        Bike35 *b;
+
+        for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
+            if (((b->m_00 >> 6) & 1) && !b->m_189) {
+                SPAD_STACK(0x1F8003F8);
+                func_8005E3A4(o, b);
+                SPAD_STACK_END();
+            }
+        }
+    }
+    {
+        Run35 *r = o->m_378;
+
+        if (!(r->m_00 & 0x3C)) {
+            {
+                int i;
+                Bike35 *b;
+
+                for (i = 0, b = r->m_2E8; i < 5; b++, i++) {
+                    if ((b->m_00 >> 6) & 1) {
+                        func_800593CC(o, i, b);
+                    }
+                }
+            }
+        }
+    }
+    {
+        int i;
+        Bike35 *b;
+
+        for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
+            if ((b->m_00 >> 6) & 1) {
+                int t = func_80063A5C(b->m_30);
+
+                if (b->m_34 < t) {
+                    b->m_34 = t;
+                    if (b->m_43 != -1) {
+                        o->m_378->m_1E14[b->m_43] = (int)(D_800D6124 << 2) >> 2;
+                        o->m_378->m_1E1C[b->m_43] = -1;
+                    }
+                }
+                func_80056B68(o, i);
+            }
+        }
+    }
+    {
+        Run35 *r = o->m_378;
+
+        if (!(r->m_00 & 0x3C)) {
+            {
+                int i;
+                Bike35 *b;
+
+                for (i = 0, b = r->m_2E8; i < 5; b++, i++) {
+                    if (((b->m_00 >> 6) & 1) && (u32)(b->m_00b[1] - 3) >= 2) {
+                        func_80056CD4(o, i, b);
+                    }
+                }
+            }
+        }
+    }
+    {
+        int i;
+        Bike35 *b;
+
+        for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
+            if ((b->m_00 >> 6) & 1) {
+                SPAD_STACK(0x1F8003F8);
+                func_80060980(b, o->m_3E4 + 4);
+                SPAD_STACK_END();
+                if (i == pl && !o->m_304) {
+                    if (b->m_326) {
+                        func_8006BFEC(o->m_308, 4, b->m_3DD);
+                    } else if (b->m_3D2 > 0) {
+                        func_8006BFEC(o->m_308, 6, b->m_3D2);
+                    }
+                }
+                b->m_0E += b->m_3D2;
+                b->m_3D2 = 0;
+                if (b->m_0E > 0) {
+                    if (b->m_0E > 100) {
+                        b->m_0C += 10;
+                        b->m_0E -= 10;
+                    } else if (b->m_0E > 50) {
+                        b->m_0C += 5;
+                        b->m_0E -= 5;
+                    } else if (b->m_0E > 30) {
+                        b->m_0C += 2;
+                        b->m_0E -= 2;
+                    } else {
+                        b->m_0C += 1;
+                        b->m_0E -= 1;
+                    }
+                }
+            }
+        }
+    }
+    {
+        int i;
+        Bike35 *b;
+
+        for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
+            if ((b->m_00 >> 6) & 1) {
+                if (i == pl && D_800C5E09) {
+                    D_800C5E09 = 0;
+                    b->m_188 = 1;
+                }
+                if (b->m_189 && b->m_30->m_59) {
+                    func_800264B0(b->m_30);
+                }
+                if (b->m_188 && i == pl && !o->m_304) {
+                    func_8006BFEC(o->m_308, 2, 0);
+                }
+                SPAD_STACK(0x1F8003F8);
+                func_80062098(b, o->m_C6C);
+                SPAD_STACK_END();
+            }
+        }
+    }
+    SPAD_STACK(0x1F8003F8);
+    func_800583BC(o);
+    SPAD_STACK_END();
+    {
+        int i;
+        Bike35 *b;
+
+        for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
+            if ((b->m_00 >> 6) & 1) {
+                SPAD_STACK(0x1F8003F8);
+                func_80051114(b);
+                SPAD_STACK_END();
+            }
+        }
+    }
+    SPAD_STACK(0x1F8003F8);
+    func_80058070(o);
+    SPAD_STACK_END();
+    {
+        int n = 0;
+
+        {
+            int i;
+            Bike35 *b;
+
+            for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
+                if ((b->m_00 & 0x7E) == 0x42) {
+                    func_80069C28(o->m_9C, n, b);
+                    n++;
+                }
+            }
+        }
+    }
+    func_80059ECC(o);
+    return 1;
+}
 
 int func_80058FCC(Own35 *o) {
     Cam35 *c = o->m_3EC;

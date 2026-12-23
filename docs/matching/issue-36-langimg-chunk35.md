@@ -20,7 +20,7 @@ More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
 
 One file, `src/langimg/chunk_35.cpp`, 0x800574EC-0x800593CC.
 
-12 functions: 4 match, 5 are parked, 3 are still asm.
+12 functions: 5 match, 5 are parked, 2 are still asm.
 
 ## The settings
 
@@ -46,7 +46,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
     Written with `continue` or a `do` loop it didn't change.
   - `func_800591D4`: the race and a flag in swapped saved registers (27
     off).
-  - `func_80057FC4`: registers and scheduling (39 off).
+  - `func_80057FC4`: registers and scheduling (39 off; 4 after wave 2).
   - `func_80057B18`: the original keeps -1 in a saved register for the
     laps; GCC loads it in the loop (116 off).
   - `func_800574EC`: the track pointer and the second argument in
@@ -69,11 +69,11 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | `func_80057B18` | parked | the bikes reset: a constant |
 | `func_80057CF4` | matches | a call passed through |
 | `func_80057D14` | parked | a bike's axes from its matrix: a spill |
-| `func_80057FC4` | parked | a squared distance: registers |
+| `func_80057FC4` | parked | a squared distance: one register (4 off) |
 | `func_80058070` | parked | the collisions: a constant |
 | `func_80058364` | matches | two bikes' models, in order |
 | `func_800583BC` | asm | 398 instructions |
-| `func_800589B0` | asm | 391 instructions |
+| `func_800589B0` | matches | the race's frame of the bikes |
 | `func_80058FCC` | matches | the camera's bike's model |
 | `func_800591D4` | parked | the places: registers |
 
@@ -89,3 +89,32 @@ globals `D_800C68BC` and `D_800CB3C4`.
   five stack addresses in spill slots (the matrix, its translation, both
   unit vectors and the last axis) where ours folds the translation into the
   matrix plus 0x14, one slot less, which shifts every slot after.
+
+## Group 2, wave 2
+
+`func_800589B0` (391 instructions, untouched before) matches: the race's
+frame of the bikes, nine loops over the five bikes with calls between,
+several of them on the scratchpad's stack. Two things made it:
+
+- **The scratchpad's stack**, `SPAD_STACK(top)` / `SPAD_STACK_END()` in
+  `include/langimg/spadstack.h`: `$sp` stored to `D_800BCF54` and read
+  back through a register variable (`register int sp_ __asm__("$29");
+  D_800BCF54[0] = sp_;`), so GCC splits the global's address and keeps
+  its `%hi` in a saved register as the original; the new `$sp` from an
+  asm with `$sp` as its output (`__asm__("li\t%0, %1" : "=r"(sp_) :
+  "i"(top))`), which the scheduler moves other instructions around but
+  can't split. An asm `sw`/`lw` with an `"m"` operand addressed through a
+  full `la`; the `li` written in C was split into `lui` and an `ori` that
+  went into the call's delay slot; a volatile asm `li` stopped the
+  argument loads moving above it.
+- **A counter and a bike pointer of their own for each loop** (block
+  locals), stepped `b++, i++`: with one `i` and one `b` for the whole
+  function every loop's registers were off by one or two (100 off), and
+  with `i++, b++` the counter's `addiu` came before the field pointers'.
+
+`func_80057FC4` (a squared distance) from 39 to 4 off: the vectors read
+into three locals and subtracted in place (`dx = a->x; ...; dx -= b->x;`),
+the absolute value and the shift as two statements (`dx = IABS35(dx); dx
+>>= 6;`), and the second and third squares into their own variables
+(`dy *= dy;`, `return r + dy + dz;`). Left: the second square's register
+(`$t1` for `$v0`); the permuter's only exact results take `dy`'s address.

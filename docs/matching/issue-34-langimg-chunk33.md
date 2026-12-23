@@ -20,12 +20,13 @@ bytes each, chunk_39's `Obj39`):
 
 One file, `src/langimg/chunk_33.cpp`, 0x800536F4-0x800554E0.
 
-21 functions: 15 match, 4 are parked, 2 are still asm.
+21 functions: 16 match, 4 are parked, 1 is still asm.
 
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`.
+globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`;
+`-fmove-all-movables` and maspsx's `--jtbl-align=2` since wave 2 (below).
 
 ## Notes
 
@@ -94,7 +95,7 @@ globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`.
 | `func_800546D4` | matches | a string by index |
 | `func_80054744` | parked | a call on one of two objects: registers |
 | `func_800547FC` | parked | an image drawn scaled: registers |
-| `func_800549EC` | asm | 445 instructions |
+| `func_800549EC` | matches | the race's frame |
 | `func_800550C0` | matches | the race's counts |
 | `func_80055188` | matches | the race's reset |
 | `func_80055320` | matches | the sequences of kind 2 started |
@@ -120,3 +121,27 @@ in `m`'s slot and set as `t`'s translation through an inline taking
 - the player's flags read as `((u32 *)o->m_488)[i]`: with the field
   read as `int` (or the field declared `u32`), GCC adds the index's
   offset to the object the other way round (`addu $v0, $s1, $v0`).
+
+## Group 2, wave 2
+
+`func_800549EC` (437 instructions, untouched before) matches: the race's
+frame, which calls chunk_35's `func_800589B0` for the bikes, with seven
+calls on the scratchpad's stack (`SPAD_STACK`, see chunk_35's write-up;
+one at 0x1F800300). Notes:
+
+- **Two chunk settings.** The loop over the bikes keeps 0x42 in a saved
+  register: `-fmove-all-movables`, which changes none of the chunk's other
+  functions, matched or parked. And its `switch`'s jump table sat 4
+  bytes after the original's, every later address with it (`make` failed,
+  `try_func` passed): the chunk's `.rodata` starts at 0x800B7674, off the
+  8-byte grid, so maspsx's `--jtbl-align=2` (chunk_73's case).
+- **The callee's second argument.** `func_80085888` (chunk_58) takes two
+  arguments and the original passes the run's time to it and to
+  `func_80085900` in `$a1`; declared with one, the time went into `$v1`
+  and two saved registers swapped.
+- **A place stored as a byte through a local** (`int p = r->m_40[i];
+  b->m_41 = p;`): stored directly, GCC narrowed the load to `lbu`.
+- **The bikes by index through `Bike33At`**, the run read for each call,
+  and the counting loops as `do`/`while` from `two` (the original tests
+  the count only at the bottom).
+- `o->m_380 = o->m_380 && o->m_382;` gave the original's copy and test.

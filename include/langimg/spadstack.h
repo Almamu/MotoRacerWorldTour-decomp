@@ -1,0 +1,31 @@
+#ifndef LANGIMG_SPADSTACK_H
+#define LANGIMG_SPADSTACK_H
+
+/* The stack moved to the scratchpad (0x1F800000) around calls that use a
+ * lot of it: $sp saved in D_800BCF54, set to a place in the scratchpad
+ * (0x1F8003F8, 0x1F800400), then read back.
+ *
+ * The save and the restore are C, through a register variable for $sp: GCC
+ * then splits D_800BCF54's address and keeps its %hi in a saved register, as
+ * the original does. The new value is an asm with $sp as its output, so the
+ * scheduler can move other instructions around it but GCC can't split the
+ * constant (chunk_35's func_800589B0, docs/matching_techniques.md). */
+
+extern "C" {
+extern int D_800BCF54[]; // $sp while on the scratchpad's stack
+}
+
+#define SPAD_STACK(top) \
+    { \
+        register int sp_ __asm__("$29"); \
+        D_800BCF54[0] = sp_; \
+        __asm__("li\t%0, %1" : "=r"(sp_) : "i"(top)); \
+    }
+
+#define SPAD_STACK_END() \
+    { \
+        register int sp_ __asm__("$29"); \
+        sp_ = D_800BCF54[0]; \
+    }
+
+#endif

@@ -104,7 +104,8 @@ globals `D_800C676C` and `D_800CB374`.
     read into a local before the call (the permuter's change) fixed most
     of it; the original then loads `D_800C89F4` before the font, GCC the
     font first (4 off). Matched in wave 2, below.
-- **Still asm.** `func_8005215C` (369 instructions) switches the stack
+- **Still asm.** `func_8005215C` (369 instructions; wave 2 found the stack
+  switch's form, `SPAD_STACK` in `include/langimg/spadstack.h`) switches the stack
   to the scratchpad around a call (`$sp` saved in `D_800BCF54`, set to
   0x1F800400) and uses `$fp`; `func_80052868` (402 instructions) is
   marked hand-written by the splitter.
