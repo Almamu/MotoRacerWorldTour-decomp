@@ -78,23 +78,32 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007B3C0);
 // nops of GTE_RTPT: the original puts its own instructions there
 #define GTE_RTPT_N() __asm__ volatile(".word 0x4A280030")
 #define GTE_AVSZ3_N() __asm__ volatile(".word 0x4B58002D")
+// The three vertices loaded one word per asm: each pointer is then used twice,
+// which weighs it for the register allocator as the original's (one asm for
+// the six gave the vertex pointers rotated registers)
 #define GTE_LDV3(a, b, c) \
-    __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)\n\tlwc2 $2, 0(%1)\n\tlwc2 $3, 4(%1)\n\t" \
-                     "lwc2 $4, 0(%2)\n\tlwc2 $5, 4(%2)" \
-                     : \
-                     : "r"(a), "r"(b), "r"(c))
+    ({ \
+        GTE_LWC2(0, 0, a); \
+        GTE_LWC2(1, 4, a); \
+        GTE_LWC2(2, 0, b); \
+        GTE_LWC2(3, 4, b); \
+        GTE_LWC2(4, 0, c); \
+        GTE_LWC2(5, 4, c); \
+    })
 #define GTE_STSXY3(p, a, b, c) \
     __asm__ volatile("swc2 $12, " #a "(%0)\n\tswc2 $13, " #b "(%0)\n\tswc2 $14, " #c "(%0)" \
                      : \
                      : "r"(p) \
                      : "memory")
+// ui.h's ADD_PRIM_E: a statement expression, since GCC counts a
+// do { } while (0) as a loop, which weighs the entry's registers
 #define ADD_PRIM53(ot, p) \
-    do { \
+    ({ \
         u32 _l, _p; \
         __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
-    } while (0)
+    })
 
 extern "C" {
 // A face of a model (0x1C bytes): its three vertices' indices, its packet's
@@ -114,10 +123,6 @@ extern u8 *D_800C8C6C; // the packet buffer
 extern int D_800C8C78; // its size
 extern int D_800C88FC;
 void func_8007BB24(Face53 *f, SVECTOR *v, int n);
-}
-
-#ifdef NON_MATCHING
-extern "C" {
 // A shaded face: its three colours through a pointer at 8
 struct FaceG53 {
     u32 m_00;
@@ -134,21 +139,17 @@ void func_8007B664(FaceG53 *f, SVECTOR *v, int n);
 }
 
 /* A model's shaded textured triangles (POLY_GT3) projected, culled and added
- * to the ordering table. Parked, 127 off: func_8007BB24's loop with three
- * colours; the original keeps the count in $a2, the flags in $t2 and five
- * constants in saved registers (as func_8007BB24's), here the count moves to
- * $t3 and only three are saved. */
+ * to the ordering table: func_8007BB24's loop with three colours. */
 void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
     u32 *p = (u32 *)D_800C8C70;
     int used = (u8 *)p - D_800C8C6C + 4;
 
     if (used + n * 9 < D_800C8C78) {
+        int mask = 0x7FC7E000;
         FaceG53 *g = f;
         u32 i = g->m_00;
         int len = D_800CBDC4->m_04;
-        int lim = len - 5;
         u32 *ot = D_800CBDC0;
-        int mask = 0x7FC7E000;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *c = v + g->m_04;
@@ -207,7 +208,7 @@ void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
                 GTE_MFC2(oz, 7);
                 z = bz + oz;
             }
-            if (z >= lim) {
+            if (z >= len - 5) {
                 z = len - 6;
             }
             ADD_PRIM53(ot + z, p);
@@ -216,32 +217,25 @@ void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
         D_800C8C70 = (int *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007B664);
-#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007B870);
 
-#ifdef NON_MATCHING
 /* A model's flat textured triangles (POLY_FT3) projected, culled and added
- * to the ordering table. Parked, 28 off, registers only: the vertex array is
- * in $t6 for the original's $t8 (and the three vertex pointers and the
- * second store pointer rotate with it), and the table's length, its limit
- * and the table are in $s1, $s2, $s0 for $s0, $s1, $s2. The packet pointer's
- * copy for the swc2s (`q = p` after the nclip), the three texture words read
- * before their stores, the mask in a local and the depth read into its own
- * variable each took it closer; the permuter found nothing better. */
+ * to the ordering table. The face list is read one face ahead (the next
+ * face's vertex pointers computed while the GTE projects), the screen
+ * coordinates stored through a copy of the packet pointer (`q = p` after the
+ * nclip), and the depth limit written in the test (`len - 5`, which
+ * -fmove-all-movables hoists to a saved register). */
 void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
     u32 *p = (u32 *)D_800C8C70;
     int used = (u8 *)p - D_800C8C6C + 4;
 
     if (used + n * 7 < D_800C8C78) {
+        int mask = 0x7FC7E000;
         Face53 *g = f;
         u32 i = g->m_00;
         int len = D_800CBDC4->m_04;
-        int lim = len - 5;
         u32 *ot = D_800CBDC0;
-        int mask = 0x7FC7E000;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *c = v + g->m_04;
@@ -291,7 +285,7 @@ void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
                 GTE_MFC2(oz, 7);
                 z = bz + oz;
             }
-            if (z >= lim) {
+            if (z >= len - 5) {
                 z = len - 6;
             }
             ADD_PRIM53(ot + z, p);
@@ -300,9 +294,6 @@ void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
         D_800C8C70 = (int *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007BB24);
-#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007BD1C);
 
