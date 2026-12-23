@@ -181,3 +181,8 @@ stack argument's load scheduled earlier, 26 off).
   pseudo's priority. The permuter found it, from the base made with the
   stand-in headers for `MULSHIFT`. `func_800997A4` stays declared `void`
   (6 off without it).
+- **`func_800783A8`** (a motion set from a table; parked at 26 off since
+  the first wave) matches with the table's word at 9 read into a local
+  before the fifth argument's store: `e = src[9]; o->m_154 = i; o->m_140 =
+  e;`. Read after it, GCC loaded the stack argument `i` first. The
+  permuter found it (three of its outputs, all the same idea).
