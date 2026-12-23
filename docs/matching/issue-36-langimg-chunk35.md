@@ -20,7 +20,7 @@ More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
 
 One file, `src/langimg/chunk_35.cpp`, 0x800574EC-0x800593CC.
 
-12 functions: 5 match, 5 are parked, 2 are still asm.
+12 functions: 6 match, 4 are parked, 2 are still asm.
 
 ## The settings
 
@@ -46,7 +46,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
     Written with `continue` or a `do` loop it didn't change.
   - `func_800591D4`: the race and a flag in swapped saved registers (27
     off).
-  - `func_80057FC4`: registers and scheduling (39 off; 4 after wave 2).
+  - `func_80057FC4`: registers and scheduling (39 off; 4 after wave 2). Matched in wave 3 (below).
   - `func_80057B18`: the original keeps -1 in a saved register for the
     laps; GCC loads it in the loop (116 off).
   - `func_800574EC`: the track pointer and the second argument in
@@ -69,7 +69,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | `func_80057B18` | parked | the bikes reset: a constant |
 | `func_80057CF4` | matches | a call passed through |
 | `func_80057D14` | parked | a bike's axes from its matrix: a spill |
-| `func_80057FC4` | parked | a squared distance: one register (4 off) |
+| `func_80057FC4` | matches | a squared distance (wave 3) |
 | `func_80058070` | parked | the collisions: a constant |
 | `func_80058364` | matches | two bikes' models, in order |
 | `func_800583BC` | asm | 398 instructions |
@@ -118,3 +118,13 @@ the absolute value and the shift as two statements (`dx = IABS35(dx); dx
 >>= 6;`), and the second and third squares into their own variables
 (`dy *= dy;`, `return r + dy + dz;`). Left: the second square's register
 (`$t1` for `$v0`); the permuter's only exact results take `dy`'s address.
+
+## Group 2, wave 3
+
+`func_80057FC4` matches: the second square into a variable of its own, `t
+= dy * dy;` and `return r + t + dz;`. Squared in place (`dy *= dy;`) it
+stayed in `dy`'s pseudo, which global-alloc gave `$v0`; a new pseudo is
+born and dies in the block and local-alloc gives it `$t1`, as the
+original, which frees `$v0` for the third test. Found by a script of
+eight variants of the sums (an inline helper for the clamp and square was
+much worse, 42 off).

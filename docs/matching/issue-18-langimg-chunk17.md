@@ -20,7 +20,7 @@ calls in a row.
 
 One file, `src/langimg/chunk_17.cpp`, 0x80033720-0x80035518.
 
-18 functions: 14 match, 2 are parked, 2 are still asm.
+18 functions: 14 match, 3 are parked, 1 is still asm.
 
 ## The settings
 
@@ -60,7 +60,7 @@ global (`D_800C4D78`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80033720` | asm | 384 instructions |
+| `func_80033720` | parked | the bike's state for the frame: the short angle's first loop, a factor's copy (101 of 383 off, wave 3) |
 | `func_80033D1C`, `func_80034A08` | match | a vector's shorts passed on |
 | `func_80033D4C` | matches | the view reset |
 | `func_80033E4C` | parked | the view each frame: the digits' loop and a flag's `sltiu` (183 off, 205 of 209 instructions built) |
@@ -100,3 +100,54 @@ original's test of the index, vtable entry and `this` adjustment. Left:
 the saved registers (the animation's pointer copied for the call), the
 `u16` at 0x8 read with `lhu` where GCC narrows it to `lbu`, and the
 position's copy and the matrix's scaling read through pointers (225 off).
+
+## Group 2, wave 3
+
+`func_80033720` (383 instructions, untouched before) is written and
+parked, 101 off with 5 opcode runs out of place. It's the bike's
+(chunk_09's `Bike`) state for the frame, called last by chunk_09's
+`func_800253FC`: position and speeds copied from the frame's motion and
+scaled down by `func_80099D48`, the engine speed scaled by the race's
+factor at 0x470 (three `MULSHIFT`s), two flags from the motion, the gear
+shown, the engine speed between the motor's lowest and its top (or the
+same plus a little noise), the bike's pitch, roll and heading in angle
+units (`<< 12 / 25736`, 2 pi in 4096ths), each wrapped to plus or minus
+pi in at most 100 and 200 steps, then its model's matrix from them. The
+bike is `Cycle17` here: `include/langimg/bike.h` can't be included in this
+chunk (its declarations of `D_800C5E14` and of the GTE helpers conflict
+with the ones the matched functions rely on).
+
+What got it from 314 off:
+
+- **The wrap loops' constant in a register.** The original subtracts 2 pi
+  with `subu` from a register loaded in the loop's preheader (`lui`/`ori
+  0x6487E` after the entry test); a literal (`-= 0x6487E`, `0x6487EU` too)
+  became `addu` of `-0x6487E`. With `int t = pi * 2;` set inside an `if`
+  that repeats the loop's test, CSE folds `t` to the constant there but
+  forgets it at the loop's label, so the body keeps `x - t`: `if (x > pi)
+  { int t = pi * 2; while (x > pi && i < 100) { x -= t; i++; } }`. The
+  `-pi` and `pi * 2` of the second loops are `negu` and `sll` in the
+  original for the same reason: CSE no longer knows `pi` past the first
+  loop's labels.
+- **A counter of its own for each pair of loops** (`i`, then `n`): with
+  one, the count and the angle swapped `$t1` and `$t2`.
+- **Vector copies through inline helpers**, the position as a local
+  pointer (`pos = &b->m_64;` after the first call, kept in `$s2` to the
+  end), and the heading's copy as an `if`/`else` of two copies: GCC
+  cross-jumps their tails, as the original's `j` into the shared loads.
+- **The rotation's angles through a pointer** (`rp = &r;` set by an inline
+  taking `int`s): `$a2` holds `&r` and `$a1` its copy, the first store
+  through `$sp`, as the original.
+- **The three products from an inline** taking the factor
+  (`Scale17(b, b->m_470)`), its shift in a local (`int sh = 12;`): the
+  shift is loaded once as in the original.
+
+Left: the short angle's first loop (GCC knows the counter is 0 at the
+loop's entry and drops its first test, and folds `pi * 2` into the
+subtraction; the original keeps both; a `while` like the other three
+isn't rotated at all, a `do`/`while`, `for (;;)` or `goto` form, an inline
+helper on a `short *`, a second `pi` all left it so), the factor's copy
+into `$t5` after the first product, the engine speed's loads (GCC
+rewrites `cur + 0x1000 - lo` as `cur - (lo - 0x1000)`, with locals or
+without), and the last position copy's `x` read through the bike
+(`0x64($s0)`) rather than `pos`.

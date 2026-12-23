@@ -602,13 +602,14 @@ void func_80057D14(Own35 *o, int all) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_80057D14);
 #endif
 
-#ifdef NON_MATCHING
-// Registers (4 off): the original squares dy into $v0, where the sum r + dy then goes; GCC squares it into $t1. The permuter's only matches take dy's address.
+// The squared distance between two vectors, each axis in 64ths and clamped to
+// 0x6882 so the sum can't overflow. dy's square in a variable of its own (t):
+// squared in place it took another register.
 int func_80057FC4(Vec35 *a, Vec35 *b) {
     int dx = a->x;
     int dy = a->y;
     int dz = a->z;
-    int r;
+    int r, t;
 
     dx -= b->x;
     dy -= b->y;
@@ -625,18 +626,15 @@ int func_80057FC4(Vec35 *a, Vec35 *b) {
     if (dy > 0x6882) {
         dy = 0x6882;
     }
-    dy *= dy;
+    t = dy * dy;
     dz = IABS35(dz);
     dz >>= 6;
     if (dz > 0x6882) {
         dz = 0x6882;
     }
     dz *= dz;
-    return r + dy + dz;
+    return r + t + dz;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_80057FC4);
-#endif
 
 #ifdef NON_MATCHING
 // The constant 3 for the kinds' tests: the original hoists it to $fp for the inner loop only; with -fmove-all-movables (the chunk's flag) it went from 119 to 33 off.
