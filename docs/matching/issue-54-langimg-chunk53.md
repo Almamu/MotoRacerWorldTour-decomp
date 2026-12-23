@@ -56,16 +56,16 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
   `func_8007BB24`, `func_8007BD1C`, `func_8007BFB0`, `func_8007C4EC`,
   `func_8007C978`, `func_8007CC3C` and `func_8007CEB4` (127 to 178
   instructions each) are GTE code (`mtc2`/`ctc2`/`cop2`) marked
-  hand-written; not tried.
+  hand-written; not tried (they are C: see "Group 4" below).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
 | `func_8007B3C0` | asm | GTE, 170 instructions |
-| `func_8007B664` | asm | GTE, 132 instructions |
+| `func_8007B664` | parked | shaded textured triangles: 127 off (Group 4 pass) |
 | `func_8007B870` | asm | GTE, 174 instructions |
-| `func_8007BB24` | asm | GTE, 127 instructions |
+| `func_8007BB24` | parked | flat textured triangles: 28 off, registers (Group 4 pass) |
 | `func_8007BD1C` | asm | GTE, 166 instructions |
 | `func_8007BFB0` | asm | GTE, 131 instructions |
 | `func_8007C1B8` | parked | the GTE's matrices: registers |
@@ -76,3 +76,44 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 | `func_8007C978` | asm | GTE, 178 instructions |
 | `func_8007CC3C` | asm | GTE, 159 instructions |
 | `func_8007CEB4` | asm | GTE, 160 instructions |
+
+## Group 4: the drawing loops are C
+
+The "hand-written" loops of chunk_53 and chunk_54 (`func_8007B3C0` to
+`func_8007ED28`, 24 of them) are GCC's code around GTE `asm`s: a
+gp-relative `D_800C88FC`, GCC's frame, its loop strength reduction
+(the packet pointer and two pointers into it, all stepped together) and
+its delay-slot filling. What they share, from `func_8007BB24` (flat
+textured triangles):
+
+- the space check (`D_800C8C70 - D_800C8C6C + 4` into a local, plus `n`
+  times the packet's words, against `D_800C8C78`), the face list read
+  one face ahead (`f = g; g = f + 1;` between the vertex loads and
+  `rtpt`), the three vertex pointers computed from the next face's
+  indices while the GTE works;
+- the GTE operations without `GTE_RTPT`'s two `nop`s (the original puts
+  its own instructions there): local `GTE_RTPT_N`, `GTE_AVSZ3_N`, and
+  `GTE_LDV3` / `GTE_STSXY3` for the six `lwc2`s and three `swc2`s;
+- the flag test against `0x7FC7E000` held in a local, the backface test
+  skipped by flag bit 30 (`!((k >> 30) & 1)`, the original's `srl`,
+  `xori`, `andi`), the depth's bias as `(int)((k << 19) & 0xC0000000) >>
+  25` (the mask hoisted into a saved register as the original's) and
+  the depth clamped to the table's length minus 5;
+- the `swc2`s through a copy of the packet pointer: `q = p;` after the
+  `nclip`, `GTE_STSXY3(q, ...)`. Written with `p` there's no copy (and
+  one saved register fewer); `q = p` at the top of the loop is reduced by
+  the loop pass into a register of its own;
+- the texture words loaded into a block's locals before their three
+  stores, which needs `$a1` and moves the vertex array out of it, as the
+  original's copy to `$t8`.
+
+`func_8007BB24` is parked 28 off, all registers: the vertex array and the
+three vertex pointers rotate (`$t6`, `$t8`, `$t7`, `$t5` for `$t8`,
+`$t7`, `$t5`, `$t4`), and the table's length, its limit and the table
+take `$s1`, `$s2`, `$s0` for `$s0`, `$s1`, `$s2`. Declaration orders,
+`len - 6` as `lim - 1` and three permuter runs (15 minutes in all) found
+nothing closer. `func_8007B664` (shaded textured triangles) is the same
+loop with three colours read through a pointer; parked at 127 off, its
+count leaves `$a2` and two of the constants aren't kept in saved
+registers.
+

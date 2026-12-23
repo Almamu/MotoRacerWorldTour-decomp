@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "mulshift.h"
 
 /* Animation tables and their channels (docs/matching/issue-65-langimg-chunk64.md). */
 
@@ -584,7 +585,78 @@ void func_800928FC(Ent64 *d, Vec64 *s) {
     d->m_04 = z;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80092918);
+extern "C" {
+// The camera, as func_80092918 reads it: its position at 0xF8
+struct Cam64 {
+    u8 m_00[0xF8];
+    Vec64 m_F8;
+};
+// A sprite placed in the world: its screen size at 4 and 8, its position at
+// 0xC (x, z, y), its scales at 0x1C and 0x20, its depth at 0x24
+struct Spr64 {
+    u8 m_00[4];
+    int m_04;
+    int m_08;
+    int m_0C;
+    int m_10;
+    int m_14;
+    u8 m_18[4];
+    int m_1C;
+    int m_20;
+    int m_24;
+};
+extern Cam64 *D_800C8864;
+void func_80092918(Spr64 *o, MATRIX *m);
+}
+
+static inline void ZeroVec64(Vec64 *v) {
+    v->m_00 = 0;
+    v->m_04 = 0;
+    v->m_08 = 0;
+}
+
+static inline void CopyVec64(Vec64 *d, Vec64 *s) {
+    int x = s->m_00;
+    int y = s->m_04;
+    int z = s->m_08;
+
+    d->m_00 = x;
+    d->m_04 = y;
+    d->m_08 = z;
+}
+
+/* A sprite's matrix: no rotation, its position seen from the camera scaled
+ * to the screen and its depth, then moved back by the camera's position. */
+void func_80092918(Spr64 *o, MATRIX *m) {
+    Vec64 c;
+    Vec64 v;
+    int x, y, z;
+
+    ZeroVec64(&c);
+    if (D_800C8864) {
+        CopyVec64(&c, &D_800C8864->m_F8);
+    }
+    x = c.m_00 - o->m_0C;
+    y = c.m_04 - o->m_14;
+    z = c.m_08 - o->m_10;
+    x = MULSHIFT(x, o->m_1C, 12);
+    y = MULSHIFT(y, o->m_20, 12);
+    z = MULSHIFT(z, o->m_1C, 12);
+    v.m_00 = x * o->m_24 / o->m_04;
+    v.m_04 = y * o->m_24 / o->m_08;
+    v.m_08 = z * o->m_24 / o->m_04;
+    func_800997D0(&v, &c);
+    {
+        int tx = v.m_00;
+        int ty = v.m_04;
+        int tz = v.m_08;
+
+        IdentMat64(m);
+        m->t[0] = tx;
+        m->t[1] = ty;
+        m->t[2] = tz;
+    }
+}
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80092AD4);
 
