@@ -1639,6 +1639,10 @@ compiled with the chunks' own cc1plus flags:
   the other way round: it wants the `do` (its packet pointer weighing
   more), with the entry in a local (`e = ot + z; ADD_PRIM(e, p);`). The
   permuter found both, as a `do { } while (0)` around a statement.
+  It isn't only for `asm` macros: chunk_54's `func_8007F21C` converts a
+  colour to 15 bits with its last steps (`c >>= 8; c &= 0x7C00; k = r |
+  g; k |= c;`) in a `do { } while (0)`, presumably a macro of the game's;
+  without it the result and the blue took each other's registers.
   Outside loops it matters too: chunk_71's `func_8009F82C` links its one
   packet with `ADD_PRIM_E` (with `ADD_PRIM` the link's two temporaries
   took `$a0` and `$v1`, the original's `$a1` and `$a0`).

@@ -15,7 +15,7 @@ More of chunk_53's drawing through the GTE:
 
 One file, `src/langimg/chunk_54.cpp`, 0x8007D130-0x8007F290.
 
-13 functions: 1 matches, 1 is parked, 11 are still asm.
+13 functions: 2 match, 11 are still asm.
 
 ## The settings
 
@@ -66,7 +66,7 @@ globals `D_800C88FC` and `D_800CBCA4`.
 | `func_8007E9E4` | asm | 210 instructions (GTE) |
 | `func_8007ED28` | asm | 183 instructions (GTE) |
 | `func_8007F000` | matches | a sprite facing the camera |
-| `func_8007F21C` | parked | the primitives' colours: registers |
+| `func_8007F21C` | matches | the primitives' colours (second wave: a do { } while (0)) |
 
 ## Second pass
 
@@ -74,3 +74,29 @@ globals `D_800C88FC` and `D_800CBCA4`.
   (the Makefile's `langimg.chunk_54_CFLAGS`): its addresses are unsplit
   `la`s, so the scheduler can't move the `lui`s. `func_8007F21C` is
   unchanged by it, so the whole chunk takes the flag.
+
+## Second wave
+
+- `func_8007F21C` matches. The 24-bit colour's conversion to 15 bits ends
+  in a `do { } while (0)` (the blue shifted and masked in the colour's own
+  variable, then or'd into the result), as a macro's would: the permuter
+  found the loop, which weighs those registers for the allocator, and with
+  `c >>= 8; c &= 0x7C00;` in it every register is the original's.
+- The drawing loops (`func_8007D638` to `func_8007ED28`) were tried with
+  chunk_53's macros (one GTE instruction per `asm`, the statement-expression
+  `ADD_PRIM`) and not kept. Notes for the next pass:
+  - they draw each face twice (a flat or textured triangle and a
+    semi-transparent `POLY_FT3` over it with `D_800CBCA4`'s CLUT and page,
+    the UVs from each vertex's `pad`), the depth clamp written twice (its
+    test computed once);
+  - the chunk takes `-fmove-all-movables` without changing `func_8007F000`
+    or `func_8007F21C`, but `func_8007E18C` keeps `0x7000000` in the loop
+    (`lui $t8` before its two stores) while other constants are hoisted,
+    which looks like the default hoisting with its register-pressure limit;
+  - `func_8007DBB8` sets `$s3` to `0x6000000` inside the loop although `$s3`
+    holds the depth limit (`len - 5`), which the clamp then reads: no
+    compiler does that, so the tag is stored by an `asm` that uses `$s3`
+    without declaring it (the clamp is broken from the second face on);
+  - `func_8007D638` leaves two delay slots empty that GCC fills from the
+    fall-through (after the nclip sign test and the semi-transparency
+    test).
