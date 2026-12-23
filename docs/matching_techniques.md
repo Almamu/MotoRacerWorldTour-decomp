@@ -640,6 +640,11 @@ globals), a script that tries every order is quicker than guessing:
   a->vz; x -= b->vx; ...` and then the stores; `d->vx = a->vx - b->vx`
   interleaves the loads, and six locals take other registers. On
   `SVECTOR`s the locals are `int`, not `short` (`func_80099EBC`).
+- **Fresh locals for a value read back at the end.** chunk_64's
+  `func_80092918` reads a vector back after a call and stores it into a
+  matrix's translation after setting the identity: three new block locals
+  for it matched; reusing the function's `x`, `y`, `z` (dead by then)
+  moved every register from the function's first product on (93 off).
 - **Each step its own statement, for a long function's registers.**
   chunk_62's `func_8008D2DC` (a two-bone solver, 361 instructions, eight
   values spilled) keeps every coordinate in one saved register from load
@@ -1611,6 +1616,16 @@ two (or two merged into one).
 - **Single moves** (`GTE_CTC2`, `GTE_MTC2`, `GTE_MFC2`, `GTE_CFC2`): one
   instruction per `asm` statement, with registers GCC chooses, as the
   original's are.
+- **The drawing loops are C, with a copy for the `swc2`s.** chunk_53's
+  and chunk_54's model loops (24 functions marked hand-written) project
+  faces with `lwc2`, `rtpt`, `nclip`, `avsz3` and `swc2` and no `nop`s
+  before the operations: local macros without them, the original putting
+  the next face's index arithmetic there. Each stores the screen
+  coordinates through a copy of the packet pointer (`addu $v1, $t0,
+  $zero`): `q = p;` written after the `nclip`, `GTE_STSXY3(q, ...)`. With
+  `p` itself GCC makes no copy; with `q = p` at the top of the loop the
+  loop pass gives `q` a register of its own, stepped with `p`
+  (`func_8007BB24`, parked on registers; issue-54-langimg-chunk53.md).
 - **Two values set from locals, one move each.** chunk_61's
   `func_8008B7F8` sets the Z averages' scale factors from two divisions:
   `GTE_SET_ZSF(a / x, b / y)` (one statement) or two `GTE_CTC2`s of the

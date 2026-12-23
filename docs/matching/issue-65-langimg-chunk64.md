@@ -70,7 +70,8 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_80092824` | matches | the defaults set up |
 | `func_800928CC` | matches | a vector's shorts passed on |
 | `func_800928FC` | matches | a vector's words to shorts |
-| `func_80092918`, `func_80092AD4` | asm | 112 and 104 instructions |
+| `func_80092918` | matches | a sprite's matrix from the camera (Group 4 pass) |
+| `func_80092AD4` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
 | `func_80092C70` | asm | 313 instructions |
 
 ## Second pass
@@ -128,3 +129,27 @@ saved registers: the matrix and vector pointers are locals assigned in
 the loop just before their use (`po = &out;`), which loop.c hoists in
 that order as the original's set-ups, and the vector difference is an
 inline doing all six loads first (`VecSub64`).
+
+## Group 4: a sprite's matrix, the near-plane clipper
+
+- `func_80092918` matches: the camera's position (`D_800C8864` at 0xF8,
+  zero without a camera) minus the sprite's (at 0xC, read x, z, y), each
+  through `MULSHIFT` by the sprite's scales, times its depth over its
+  screen size, plus the camera's position again (chunk_68's
+  `func_800997D0`); the matrix is the identity with that translation. The
+  vectors go through the chunk's field-by-field inlines (zeroed, copied
+  with all three loads first), and the translation is read back into
+  three fresh locals before `IdentMat64` and stored after it: reusing the
+  function's `x`, `y`, `z` for it moved every register from the first
+  product on (21 off with a copy after the identity, 93 with the reused
+  locals, 0 with fresh ones).
+- `func_80092AD4` is listed in `config/langimg/handwritten.txt`. It clips
+  a polygon's vertices (0x14 bytes each) against the near plane,
+  interpolating position (`intpl`) and colour (`dpcs`) at the crossing.
+  Its `div` is issued before six GTE moves and its `mflo` read after them,
+  which GCC doesn't do across `asm volatile`, and the quotient is rounded
+  to a multiple of 64 by the sign of the dividend, not of the quotient:
+  not GCC's division by 64. Only temporaries, no frame.
+- `func_80092C70` (313 instructions, its caller: the vertices
+  transformed, clipped by `func_80092AD4` and drawn) is still asm.
+
