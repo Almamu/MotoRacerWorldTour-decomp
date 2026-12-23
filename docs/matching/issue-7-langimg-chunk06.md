@@ -4,7 +4,7 @@ The racer's arrays and planes, a visibility test through the GTE, the
 static racer's reference count, and a pool of 100 particles. One file,
 `src/langimg/chunk_06.cpp`, 0x8001D760-0x8001F7E4.
 
-17 functions: 12 match, 2 are parked, 3 are still asm.
+17 functions: 13 match, 2 are parked, 2 are still asm.
 
 ## The settings
 
@@ -41,9 +41,9 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8001D760` | parked | the racer's setup (11 arguments): the sine table's two bases, 47 off from one instruction more |
+| `func_8001D760` | matches | the racer's setup (11 arguments), with split addresses (wave 2) |
 | `func_8001D99C`, `func_8001DA10` | match | the racer's arrays freed and cleared |
-| `func_8001DA44` | asm | 308 instructions |
+| `func_8001DA44` | parked | the racer placed by a matrix: registers after its loop (48 off) |
 | `func_8001DF10` | matches | inside the racer's three planes |
 | `func_8001DFD8` | matches | the planes' normals as the GTE's light matrix |
 | `func_8001E110`, `func_8001E118`, `func_8001E1C8` | match | visibility of spheres in the light matrix's frame |
@@ -72,3 +72,30 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
   (`vy -= g >> 12;` then stored), and `func_80099574` declared returning
   its vector, as chunk_68 defines it: declared `void`, the alpha's
   computation after the call took `$v0` where the original has `$v1`.
+
+## Wave 2, group 1: split addresses, `func_8001D760`, `func_8001DA44`
+
+- **The chunk takes split addresses.** `func_8001DA44` reads the sine
+  table with `lui`/`addiu` pairs, its `%hi` hoisted out of a loop and
+  spilled, which only split addresses give. The two functions that
+  wanted `-mno-split-addresses` (`func_8001F090`, `func_8001F0CC`) take
+  the static racer's address as one `la` with it declared small,
+  `extern int D_800CA7D8;` used as `(Racer *)&D_800CA7D8` (chunk_33's
+  case in docs/matching_techniques.md, "Small globals"), and every
+  matched function still matches. `func_8001D760`, parked for its sine
+  table's two bases, matches with no change to its C.
+- `func_8001DA44` (parked, 48 off): the racer placed by a matrix. Its
+  slot's angle gives the two side axes (0x58, 0x64); the matrix is
+  loaded whole into the GTE's rotation and translation
+  (`GTE_SET_RT_V`, through `$v0` and `$v1`); each of the three planes
+  gets its normal rotated from the racer's axis and its distance
+  (`RacePlane::m_d`, a 31-bit field under a flag) from a rotated point;
+  then the outline's ten points (`m_C0` and `m_pts`, from the range at
+  0x148 to 0x15C) are rotated and moved. What mattered: the plane
+  pointer as a local stepped in the `for`'s increment after `i`, a
+  pointer to the point declared inside the loop (`Vector3 *pp = &p;`,
+  hoisted into `$s6` as the original's), and the outline's fields
+  stored one by one with chained assignments where two share a value
+  (`c.vy = d.vy = b.vy = a.vy = 0`), which gives the original's store
+  order. Left: the length and width in other registers after the loop,
+  and the hoisted `%hi`'s spill slot 4 bytes lower.

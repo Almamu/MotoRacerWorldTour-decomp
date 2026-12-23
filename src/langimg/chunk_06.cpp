@@ -3,6 +3,8 @@
 #include "langimg/ui.h"
 #include "langimg/particle.h"
 #include "gte.h"
+#include "mulshift.h"
+#include "langimg/bike.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-7-langimg-chunk06.md). */
@@ -26,9 +28,11 @@ Vector3 *func_80099574(Vector3 *v, int drag); // returns v
 void func_8001DFD8(Racer *r, int dist);
 void func_8001F67C(Particles *p);
 
-extern int D_800CA7D0;  // the static racer's users
-extern u8 D_800CA7D8[]; // a Racer; its size not known here
+extern int D_800CA7D0; // the static racer's users
+extern int D_800CA7D8; // a Racer, declared small so its address is one la
 extern Camera *D_800C8864;
+extern int D_800D5F38;
+void func_8001DA44(Racer *r, MATRIX *m);
 int func_8009707C(RacePlane *plane, Vector3 *v);
 void func_8001E240(Racer *r, int a, int b, int c, int d, int e, int f);
 void func_8001E458(Racer *r, int a, int b, int c, int d, int e, int f, Vector3 *tris, int n);
@@ -54,8 +58,6 @@ static inline void VecSet(Vector3 *v, int x, int y, int z) {
     v->vz = z;
 }
 
-#ifdef NON_MATCHING
-/* The sine table's two bases: the original keeps the table and its second column in registers, GCC here one plus a direct load (47 off, from one instruction more) */
 /* A racer set up: its ranges and arrays, three planes on its own normals,
  * its frame from the angle m_150. */
 void func_8001D760(Racer *r, int n0, int n1, int a, int b, int c, int d, int e, int f, int g,
@@ -104,9 +106,6 @@ void func_8001D760(Racer *r, int n0, int n1, int a, int b, int c, int d, int e, 
     VecSet(&r->m_7C, 0, 0, 0);
     VecSet(&r->m_88, 0, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001D760);
-#endif
 
 /* The racer's arrays freed. */
 void func_8001D99C(Racer *r) {
@@ -130,7 +129,86 @@ void func_8001DA10(Racer *r) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Registers after the planes' loop (48 off): the original keeps the
+ * outline's half-length in $a2 and its width in $a1, where GCC puts the
+ * length in the register it was read from, and spills the sine table's
+ * hoisted %hi to 0xC4($sp) (0xC0 here). The loop matches. */
+/* The racer placed by a matrix: its side axes from its slot's angle, its
+ * planes' normals and distances, and its outline's ten points, each
+ * rotated, then moved by the translation. */
+void func_8001DA44(Racer *r, MATRIX *m) {
+    Vector3 p;
+    Vector3 a, b, c, d, e, f, g, h, t, k;
+    RacePlane *pl;
+    int i;
+    int w, s, x;
+
+    if (r->m_180) {
+        int j = (r->m_180->m_38 / 2) & 0xFFF;
+
+        VecSet(&r->m_58, 0, -D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
+        VecSet(&r->m_64, 0, D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
+    }
+    GTE_SET_RT_V(m);
+    pl = r->m_B8;
+    for (i = 0; i < 3; i++, pl++) {
+        Vector3 *pp = &p;
+
+        func_8009887C((long *)(&r->m_34 + i), (long *)pl->m_n);
+        func_8009887C((long *)(&r->m_70 + i), (long *)pp);
+        func_800997D0((long *)pp, m->t);
+        pl->m_d = -(MULSHIFT(pl->m_n->vx, p.vx, 26) + MULSHIFT(pl->m_n->vy, p.vy, 26) +
+                    MULSHIFT(pl->m_n->vz, p.vz, 26));
+    }
+    r->m_138 = (r->m_164 << 13) / D_800BF3A0[r->m_150 & 0xFFF][0];
+    VecSet(&t, 0, 0, -r->m_138 << 12);
+    w = s = r->m_164 * 4096;
+    if (D_800C5E14 && !(D_800C5E14->m_378->m_00 & 0xA8) && D_800D5F38 != 0x10 && D_800D5F38 != 8) {
+        w = s + (s >> 1);
+    }
+    c.vy = d.vy = b.vy = a.vy = 0;
+    e.vx = -s;
+    f.vx = s;
+    e.vy = f.vy = 0;
+    e.vz = f.vz = -w;
+    k.vx = k.vy = 0;
+    k.vz = s;
+    b.vx = r->m_148 + s;
+    a.vx = -b.vx;
+    c.vx = -r->m_148 / 2 - s;
+    d.vx = -c.vx;
+    b.vz = a.vz = r->m_15C / 2;
+    c.vz = d.vz = r->m_15C;
+    h.vx = r->m_14C + s / 4 * 5;
+    g.vx = -h.vx;
+    h.vy = g.vy = 0;
+    h.vz = g.vz = r->m_158 * 3 << 10;
+    func_8009887C((long *)&t, (long *)&r->m_C0);
+    func_800997D0((long *)&r->m_C0, m->t);
+    func_8009887C((long *)&a, (long *)&r->m_pts[0]);
+    func_800997D0((long *)&r->m_pts[0], m->t);
+    func_8009887C((long *)&b, (long *)&r->m_pts[1]);
+    func_800997D0((long *)&r->m_pts[1], m->t);
+    func_8009887C((long *)&c, (long *)&r->m_pts[2]);
+    func_800997D0((long *)&r->m_pts[2], m->t);
+    func_8009887C((long *)&d, (long *)&r->m_pts[3]);
+    func_800997D0((long *)&r->m_pts[3], m->t);
+    func_8009887C((long *)&e, (long *)&r->m_pts[4]);
+    func_800997D0((long *)&r->m_pts[4], m->t);
+    func_8009887C((long *)&f, (long *)&r->m_pts[5]);
+    func_800997D0((long *)&r->m_pts[5], m->t);
+    func_8009887C((long *)&k, (long *)&r->m_pts[6]);
+    func_800997D0((long *)&r->m_pts[6], m->t);
+    func_8009887C((long *)&g, (long *)&r->m_pts[7]);
+    func_800997D0((long *)&r->m_pts[7], m->t);
+    func_8009887C((long *)&h, (long *)&r->m_pts[8]);
+    func_800997D0((long *)&r->m_pts[8], m->t);
+}
+
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001DA44);
+#endif
 
 /* Whether v is inside the racer's three planes; its depth past the
  * second. */
@@ -271,14 +349,14 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001EAF4);
 /* The static racer's last user gone: destroyed. */
 void func_8001F090(void) {
     if (--D_800CA7D0 == 0) {
-        func_8001D180((Racer *)D_800CA7D8, 2);
+        func_8001D180((Racer *)&D_800CA7D8, 2);
     }
 }
 
 /* The static racer's first user: set up. */
 void func_8001F0CC(void) {
     if (++D_800CA7D0 == 1) {
-        func_8001D108((Racer *)D_800CA7D8);
+        func_8001D108((Racer *)&D_800CA7D8);
     }
 }
 

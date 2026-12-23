@@ -92,8 +92,8 @@ settings
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=D_800CABB7` |
 | `src/langimg` chunk_45 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
 | `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
-| `src/langimg` chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
-| `src/langimg` chunk_06 to chunk_12 (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_06, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_07 to chunk_12 (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02b (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
 
@@ -197,6 +197,16 @@ in place of the flag. chunk_25's `func_80044CC4` and `func_800450C0`
 matched that way (`D_800C55E8`, chunk_74's `D_800D60E8`), and chunk_23's
 `func_800406E0` went from 20 to 13 off (`D_800D497C`, a `Seven` copied
 through `*(Seven *)&D_800D497C`).
+
+The other way round, a chunk built with `-mno-split-addresses` because a
+function or two needed one global unsplit can turn out to be split
+addresses throughout: chunk_06 was unsplit for its static racer's `la`
+(`func_8001F090`, `func_8001F0CC`), but `func_8001DA44` reads the sine
+table with a hoisted, spilled `%hi`, which only split addresses give.
+With the racer declared small, the chunk matched split, and its parked
+`func_8001D760` (47 off) matched with no change (wave 2). A `lui` with a
+bare constant (`lui $t2, 0x800C`) in splat's output is a `%hi` too far
+from its `%lo` for splat to pair them.
 
 ### Divisions
 
@@ -487,6 +497,19 @@ at each position.
 - **Sometimes two returns.** Unlike `FindEntry`, chunk_56's
   `func_80081330` returns 3 from two `if`s in a row (`if (x > 224) return
   3; if (y > 224) return 3;`); `||` put the return's block elsewhere.
+
+- **Two copies of one statement, merged halfway.** When the original
+  has two copies of a statement's first half that jump into one shared
+  second half (cross-jumping merged only the tails), writing the
+  statement the same way in both places lets GCC merge it whole. Write
+  one copy another way that compiles to the same instructions (nested
+  `if`s with the `>=` test first, against an `if`/`else if` chain), so
+  the two copies differ in RTL until their tails. chunk_05's
+  `func_8001D23C`: the clamp to `m / 2`..`(m * 2) >> 1` in two branches
+  (wave 2).
+- **A clamp's upper bound computed past the lower test.** `x < lo ? lo
+  : x > hi ? hi : x` computes `hi` only on the second arm; `hi < x`
+  instead of `x > hi` compiles another way (chunk_05's `func_8001D23C`).
 
 ### Loops
 
@@ -1128,6 +1151,14 @@ at each position.
   `(*(void (**)(void))0x800117F0)` (`GAME_ENTRY`); through a declared
   symbol GCC loads it into another register (`main`). The bytes are the
   same either way.
+
+- **An unused aggregate still takes its stack slot.** GCC 2.91 gives
+  every local struct or array its slot whether it's used or not, so
+  frame bytes the code never touches can come from a declared, unused
+  local of the right size (`int u[2];` for 8 bytes: chunk_05's
+  `func_8001D23C`, wave 2). Each Vector3 local is rounded up to 16
+  bytes, which tells a run of separate locals (16 apart) from an array
+  (12 apart: chunk_06's `func_8001DA44`).
 
 ### Struct copies
 

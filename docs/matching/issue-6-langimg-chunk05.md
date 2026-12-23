@@ -5,7 +5,7 @@ ring of entries by distance, the racers' setup. One file,
 `src/langimg/chunk_05.cpp`, 0x8001B778-0x8001D760, built as chunk_04
 (GCC 2.91.66, `-G8`, split addresses, divisions without checks).
 
-14 functions: 9 match, 2 are parked, 3 are still asm.
+14 functions: 10 match, 2 are parked, 2 are still asm.
 over the large functions).
 
 The race types moved to `include/langimg/race.h`: the race's five
@@ -26,7 +26,7 @@ ring's first), a racer and its slot, a camera's state.
 | `func_8001CF34` | matches | places by distance |
 | `func_8001D018` | matches | the difference along the track, within half a lap |
 | `func_8001D07C`, `func_8001D108`, `func_8001D180`, `func_8001D1C4` | match | a camera's and a racer's setup, a destructor, a racer's slot |
-| `func_8001D23C` | asm | 330 instructions |
+| `func_8001D23C` | matches | a racer's view set up: its distance eased by the screen's size and clamped by the game's mode, its frame and planes' values (wave 2) |
 
 - **An inline defined after its first use isn't inlined.** `VecZero` was
   called as a function until its definition moved above
@@ -66,3 +66,40 @@ ring's first), a racer and its slot, a camera's state.
   `$s0`/`$s2`, where GCC uses `$s2` and `$s1`/`$s0`, which moves the
   temporaries too (220 off); a permuter run got its score from 3335 to
   2630 without a match.
+
+## Wave 2, group 1: `func_8001D23C`
+
+Matches. A racer's (a view's) setup from a distance, an angle and two
+values passed on: the distance eased through `func_800A6FA0` by the
+screen's larger side (`D_800CB088`, `D_800CB014`: 0x80 for 0x119, else
+0x10000 over it within 0x40..0x200, 0x100 for 0), averaged with the one
+asked for and clamped (by the racer's range, then by the game's mode:
+`m_304`, the race holder's kind 0x80 and `D_800D49A4`); then, when the
+angle or distance changed, the models' level of detail
+(`func_80017574`), the racer's 0x138 to 0x170 (`MULSHIFT`s by the
+tangent table `D_800BA884`), its frame as in `func_8001D760`, and its
+slot's 0x44 (0x1555 or 0x1000). `Racer` has words at 0x148, 0x14C and
+0x170 now, `RacerSlot` one at 0x44, `Game` one at 0x34C and
+`RaceHolder` its kind at 0.
+
+- **One variable for a value and what it becomes.** The screen's side
+  and the factor computed from it are one variable (`k`), as the
+  original keeps them in one register: with two, the factor's `0x80`
+  went into a `beq`'s delay slot where the original has `bne`, `j`.
+- **Clamps as `?:` chains, each bound computed when it's needed.** The
+  original computes the upper bound only past the lower test, the
+  macro `CLAMP05(x, lo, hi)`: `x < lo ? lo : x > hi ? hi : x`. Written
+  `hi < x`, it compiles another way.
+- **Two copies of one clamp, merged halfway.** Two branches end with the
+  same clamp (`m / 2` to `(m * 2) >> 1`); the original has two copies of
+  its lower test that join for the upper one. Written the same way twice,
+  GCC merges them whole; one of them has to be written another way
+  (nested `if`s with the `>=` test first, the other as an `if`/`else if`
+  chain), so the two differ until the jump pass cross-jumps their tails.
+  `m * 2 / 2` GCC folds to `m`.
+- **An unused local in the frame.** The frame has 8 bytes the code never
+  touches; an unused `int u[2]` gives them (GCC 2.91 gives every
+  aggregate local its stack slot, used or not).
+- **The `else` that stores sets the order.** The slot's 0x44 is stored
+  before the call's first argument is set only as `if (...) s->m_44 =
+  0x1000; else s->m_44 = 0x1555;`, not through a ternary.
