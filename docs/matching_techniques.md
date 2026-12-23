@@ -644,6 +644,14 @@ globals), a script that tries every order is quicker than guessing:
 
 ### Temporaries and folding
 
+- **Where the constant offset goes in an address.** `lhu $v0, 0xD8($a0)`
+  after `addu $a0, table, index` is the offset folded into the load; GCC
+  did that for a scale read into a local first (`int sc = t->m_D8[c].a;`),
+  and computed `table + 0xD8` then added the index when the same read was
+  a `MULSHIFT` operand (chunk_44's `func_8006976C`). For an array of words
+  the index can also come first: `((u32 *)a)[k + 2]` gives `(k * 4 + 8) +
+  a`, `&a->m_08[k]` gives `(a + 8) + k * 4` (chunk_50's `func_80076E20`,
+  as its sibling `func_80076658`).
 - **A constant multiply spelled so GCC expands it the original's way.**
   `(x << 13) + (x << 12)` in the original is `x * 0x3000`, but GCC
   expands `x * 0x3000` as `(x * 3) << 12` and the two written shifts pick
@@ -1425,6 +1433,21 @@ compiled with the chunks' own cc1plus flags:
   pointer `$s1`, as in the original. When the original reuses one saved
   register for two values whose lives don't overlap, look for two
   variables in the source, not one.
+  The same goes for temporaries: chunk_44's `func_8006976C` loads five
+  scales, each into an `int` for a `MULSHIFT`. One `int sc;` reused for
+  all five is one value across the block, allocated after the short ones,
+  and every register from there on was one off; a block-local `int sc`
+  per use matched.
+- **A parameter's value kept in the result's variable.** chunk_48's
+  `func_80071464` reads `*pt` after a call and passes it to the next, whose
+  result it then tests: the original copies the read into the argument
+  register and puts the result where the read was (`int k = *pt; if (e) {
+  k = f(e, k, ...);`). With `f(e, *pt, ...)` the read went straight into
+  the argument, after the test.
+- **A field read back after it's stored.** `m->m_2C = v; m->m_2C =
+  MULSHIFT(m->m_2C, sc, 12);` (chunk_44's `func_8006976C`): GCC replaces
+  the read with the stored value in a fresh register, the copy the
+  original has; `MULSHIFT(v, ...)` used `v`'s register.
 
 - **A value through an inline accessor is born again.** chunk_15's
   `func_80030AB0` kept its argument and a stack vector's address in

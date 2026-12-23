@@ -99,3 +99,14 @@ globals `D_800C8454` and `D_800C8458`.
   rule says for the recomputed address), but our first walker still shares
   the table's address; the step's sign and the found flag (the original
   keeps it on the stack) differ after.
+
+## Group 3
+
+- **`func_80071464`** (a walk of `step` points from point `*pt` of section
+  `*sec` through `func_80070E40`, into the sections ahead or behind through
+  `func_800716A0` when it runs off an end; 0 and the largest distance when
+  it ends nowhere) matches. Its step is an `s8` (read with `lb` from the
+  stack); the point read after the section lookup is kept in the variable
+  that then takes `func_80070E40`'s result (`int k = *pt; if (e) { k =
+  f(e, k, ...);`); the section behind is read once through a local
+  (`short *n = e->m_58.m_04; cs = *n; if (n)`), before its test.

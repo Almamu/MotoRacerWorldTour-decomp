@@ -149,8 +149,9 @@ int abs(int x);
 Ent48 *func_8007142C(List48 *l, int i);
 int func_80070DB0(Ent48 *e);
 int func_80070DD0(Ent48 *e);
-int func_80071464(List48 *l, short *sec, short *pt, int a, int *dist, int step, int x, int f,
+int func_80071464(List48 *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
                   int end);
+int func_80070E40(Ent48 *e, int pt, int a, int *dist, int step, int f, int end, int hi, int lo);
 int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, int x);
 void func_80071E1C(Obj48 *o);
 void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n, Obj48 **prev,
@@ -180,7 +181,71 @@ Ent48 *func_8007142C(List48 *l, int i) {
     return r;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_80071464);
+/* A walk of step points from point *pt of section *sec, through func_80070E40, into the next
+ * or previous sections when it runs off one end (func_800716A0); *sec and *pt updated. 0 (and
+ * *dist the largest) when it ends nowhere. */
+int func_80071464(List48 *l, short *sec, short *pt, int a, int *dist, s8 step, int x, int f,
+                  int end) {
+    int r = 0;
+    int lo = -1;
+    int hi = -1;
+
+    if (x != -1) {
+        lo = x & 0xFFFF;
+        hi = (u32)x >> 16;
+    }
+    if (*pt != -1) {
+        Ent48 *e = func_8007142C(l, *sec);
+        int k = *pt;
+
+        if (e) {
+            k = func_80070E40(e, k, a, dist, step, f, end, hi, lo);
+
+            if (k != -1) {
+                if (k == 0) {
+                    if (step <= 0) {
+                        *pt = 0;
+                        if (func_800716A0(l, sec, pt, a, dist, 0, x)) {
+                            r = 1;
+                        } else {
+                            r = *dist > 0;
+                        }
+                    } else {
+                        *pt = 0;
+                        r = 1;
+                    }
+                } else if (k == e->m_08 - 1 && step >= 0) {
+                    *pt = k;
+                    if (func_800716A0(l, sec, pt, a, dist, 1, x)) {
+                        r = 1;
+                    } else {
+                        short *n = e->m_58.m_04;
+                        short cs, cp;
+
+                        cp = 0;
+                        cs = *n;
+                        if (n) {
+                            if (func_800716A0(l, &cs, &cp, a, dist, 0, x) && *dist >= 0) {
+                                *pt = cp;
+                                *sec = cs;
+                                r = 1;
+                            }
+                        } else {
+                            r = *dist >= 0;
+                        }
+                    }
+                } else {
+                    *pt = k;
+                    r = 1;
+                }
+            }
+        }
+    }
+    if (!r) {
+        *dist = 0x7FFFFFFF;
+    }
+    return r;
+}
 
 // A candidate point: its section, its distance and the point
 struct Cand48 {
