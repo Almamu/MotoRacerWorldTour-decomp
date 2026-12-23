@@ -26,7 +26,7 @@ vtable at 0x68):
 
 One file, `src/langimg/chunk_24.cpp`, 0x8004184C-0x8004316C.
 
-12 functions: 7 match, 3 are parked, 2 are still asm.
+12 functions: 9 match, 3 are parked.
 
 ## The settings
 
@@ -82,9 +82,10 @@ globals.
   to its buffer with `lw`, `lw`, `lb`: `memcpy(buf, D_800C5064, 9)` with
   the data declared `int[]` (word-aligned). As a struct of `char[8]` GCC
   used `lwl`/`lwr`, and as a 12-byte struct it copied three words.
-- **Still parked.** `func_8004185C` (the results screen): 2 off, the best
-  lap's name address (`s1 + 4`), stored after its flag is set, is built in
-  `$v0` where the original uses `$v1`.
+- **The callee's return type.** `func_8004185C` (the results screen) was
+  parked 2 off, the best lap's name address (`s1 + 4`) built in `$v0`
+  where the original uses `$v1`. chunk_20 defines `func_8003A9F4`, the
+  call just after, returning `int`; declared so here, it matched (wave 2).
 
 ## The functions
 
@@ -92,7 +93,7 @@ globals.
 |---|---|---|
 | `func_8004184C` | matches | returns 1 |
 | `func_80041854` | matches | returns 1 |
-| `func_8004185C` | parked | the results screen: one register (2 off) |
+| `func_8004185C` | matches | the results screen |
 | `func_80041E10` | matches | the screen for the scene's definition |
 | `func_80041F24` | matches | the race's summary: place, time, best lap |
 | `func_800424E0` | parked | the bikes' lines: the loop's constants |
@@ -102,3 +103,9 @@ globals.
 | `func_80042FC0` | matches | the same, then busy |
 | `func_80042FF0` | parked | the same from outside: a load's place |
 | `func_80043150` | matches | two words compared |
+
+## Group 2, wave 2
+
+`func_8004185C` matches: the permuter changed `func_8003A9F4`'s declared
+return type, and chunk_20's definition returns `int`. Nothing else in the
+chunk calls it.

@@ -1114,13 +1114,9 @@ extern void *D_800CB478;
 extern char D_800C66D8[];
 Txt29 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
 void func_8004D068(Game29 *g, int i);
+void func_80098354(MATRIX *m, MATRIX *s);
 }
 
-#ifdef NON_MATCHING
-// Everything but two places is the original's (6 off): the bodies' array's address, where the
-// original shifts i before adding 0x474 to g (here 0x474 is added to i * 4 first; through an
-// accessor the add is right but the shift comes after it), and the two copies of g + i * 4
-// for the player's arrays, whose $v0 and $v1 are swapped.
 // The bodies the players follow
 static inline Body29 **Bodies29(Game29 *g) {
     return (Body29 **)g->m_474;
@@ -1158,7 +1154,11 @@ static inline void Apply29(MATRIX *m, Vec29 *v, Vec29 *t, Vec29 *out) {
  * camera's two angles, the eye from the camera's offset, aimed at the
  * body raised by the view's height; with no body, a text box. */
 void func_8004D068(Game29 *g, int i) {
-    Body29 **pb = (Body29 **)(g->m_474 + i);
+    // The index shifted first, then added to the array's address: written g->m_474 + i,
+    // GCC adds 0x474 to the shifted index.
+    int k = i << 2;
+    u8 *b0 = (u8 *)g->m_474;
+    Body29 **pb = (Body29 **)(b0 + k);
 
     if (*pb) {
         Tab29 *t = (Tab29 *)g;
@@ -1215,9 +1215,6 @@ void func_8004D068(Game29 *g, int i) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_29", func_8004D068);
-#endif
 
 // The racer's bike, or 0
 static inline Bk29 *Bike29At(Rc29 *r, int k) {
