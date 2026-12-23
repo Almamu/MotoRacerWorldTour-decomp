@@ -108,8 +108,10 @@ game's sound engine) lives in `lib/`, with its own build settings: see
 
 ## Setup
 
-Tools come from the Nix devshell (`direnv exec .`): mipsel binutils, splat,
-spimdisasm, rabbitizer, m2c and objdiff. Then:
+Tools come from the Nix devshell in `flake.nix` (`nix/devshell.nix`):
+mipsel binutils, splat, spimdisasm, rabbitizer, m2c and objdiff. Enter it
+with `nix develop`, or put `use flake` in a local `.envrc` (git-ignored)
+and run commands through `direnv exec .`. Then:
 
 ```sh
 make setup   # tools/gcc-2.95.2-psx and tools/gcc-2.91.66-psx (checksummed downloads), the maspsx submodule
