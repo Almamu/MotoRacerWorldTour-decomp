@@ -98,7 +98,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | Function | State | Notes |
 |---|---|---|
 | `func_800236F0`, `func_80023788`, `func_800237E8` | match | wheel speed in a gear; a gear's ratio; all six |
-| `func_8002385C` | parked | the upshift points: two saved registers swapped (11 off) |
+| `func_8002385C` | parked | the upshift points: one spill's place (3 off, wave 2) |
 | `func_80023A30` | matches | a run's measures |
 | `func_80023E48` | matches | the speed over time through the gears |
 | `func_80024064` | matches | the constructor; it matched once `func_8006BB70`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
@@ -131,3 +131,12 @@ its output, as chunk_67 defines it, and declared so in `cobjet.h` the
 constant `0x4000000` built before the call goes into `$v1` as the
 original's. `cobjet.h` declares `func_8009887C` returning its output too
 (the same `addu $v0, $a1`); every matched function still matches.
+
+## Wave 2, group 4: `func_8002385C`
+
+From 11 to 3 off, the permuter's find again: the found case's "the
+previous speed, held under 0xFF0" wrapped in `do { } while (0)`, which
+gives the top and the previous speed the original's saved registers
+(docs/matching_techniques.md, "A `do { } while (0)` moves registers").
+Left: the top is spilled to the stack before the loop's first test,
+where the original spills it after.

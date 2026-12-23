@@ -1315,10 +1315,12 @@ at each position.
   chunk_06's `func_8001E458` (51 to 24 off) wrapped one `MULSHIFT`
   statement in `do { ... } while (0)`: the loop notes it leaves raise
   the loop depth that weights each reference in global-alloc's
-  priorities, so the values used inside move up. chunk_10's
-  `func_80026A1C` took the same from the permuter (11 to 7 off, its call
-  result into `$a0`). A macro of the original's is the likely source;
-  keep it with a comment saying so.
+  priorities, so the values used inside move up (ui.h's `ADD_PRIM` is
+  one such macro: chunk_52b's case). The permuter found the same for
+  chunk_10's `func_80026A1C` (11 to 7 off, its call result into `$a0`)
+  and chunk_09's `func_8002385C` (11 to 3), so once one turns up, try
+  it around each statement of a near-miss. A macro of the original's is
+  the likely source; keep it with a comment saying so.
 
 ### Struct copies
 

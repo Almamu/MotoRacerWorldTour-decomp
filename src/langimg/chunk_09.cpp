@@ -164,7 +164,10 @@ void func_800237E8(Motor *m, int *out) {
 }
 
 #ifdef NON_MATCHING
-/* Registers: the top and the previous speed swap their saved registers (11 off) */
+/* One store (3 off): the top is spilled before the loop's first test here,
+ * after it in the original. The do-while around the found case (the
+ * permuter's find) gave the top and the previous speed their saved
+ * registers (11 off before). */
 /* The engine speeds to shift up at: stepping the engine speed up, the
  * point where the next gear pulls harder than this one, or where this one
  * reaches the top (0xFF0 of it at most). The top is higher in a mode. */
@@ -192,10 +195,12 @@ void func_8002385C(Motor *m) {
 
         if (w >= 0x1000) {
             found = 1;
-            at = prev;
-            if (func_800236F0(m, at, g) > 0xFF0) {
-                at = func_80023788(m, 0xFF0, g);
-            }
+            do {
+                at = prev;
+                if (func_800236F0(m, at, g) > 0xFF0) {
+                    at = func_80023788(m, 0xFF0, g);
+                }
+            } while (0);
         } else if (func_8002357C(m, func_800235F8(m, w), g) <
                    func_8002357C(m, func_800235F8(m, func_800236F0(m, x, g + 1)), g + 1)) {
             found = 1;
