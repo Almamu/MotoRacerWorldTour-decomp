@@ -1,5 +1,7 @@
 #include "common.h"
 #include "langimg/race.h"
+#include "langimg/bike.h"
+#include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-6-langimg-chunk05.md). */
@@ -524,4 +526,122 @@ void func_8001D1C4(Racer *r, RacerSlot *s) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001D23C);
+// x kept within lo and hi, each bound computed only when it's needed
+#define CLAMP05(x, lo, hi) ((x) < (lo) ? (lo) : (x) > (hi) ? (hi) : (x))
+
+extern "C" {
+extern u16 D_800CB088;
+extern u16 D_800CB014;
+extern int D_800D49A4;
+extern int D_800C4938;
+extern s8 D_800C9D74;
+extern short D_800BA884[]; // tangents by angle
+int func_800A6FA0(int a, int b, int c);
+}
+
+static inline void VecSet05(Vector3 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
+
+/* A racer's view set up: its distance a (eased by the screen's size and
+ * kept within the racer's range), its angle b, its frame and the planes'
+ * values from them. */
+void func_8001D23C(Racer *r, int a, int b, int c, int d) {
+    Vector3 t;
+    int u[2]; // never used, but it has its 8 bytes in the frame, as in the original
+    int v = a;
+    int f;
+
+    if (D_800C5E14 && !D_800C5E14->m_34C) {
+        u32 k = D_800CB088;
+        int m;
+
+        if (k < D_800CB014) {
+            k = D_800CB014;
+        }
+        if (k == 0x119) {
+            k = 0x80;
+        } else if (k) {
+            int q = 0x10000 / (int)k;
+
+            if (q < 0x40) {
+                k = 0x40;
+            } else if (q <= 0x200) {
+                k = q;
+            } else {
+                k = 0x200;
+            }
+        } else {
+            k = 0x100;
+        }
+        v = (a + func_800A6FA0(a, k, 0x100)) / 2;
+        v = CLAMP05(v, ((r->m_158 + r->m_164 * 3) << 12) + 0x14000, r->m_168 + r->m_168 / 2);
+        m = r->m_168;
+        if (D_800C5E14->m_304) {
+            v = CLAMP05(v, m / 2, m + m / 2);
+        } else if (D_800C5E14->m_378->m_00 == 0x80) {
+            if (!D_800D49A4) {
+                v = CLAMP05(v, m / 3, m * 3 / 4);
+            } else {
+                // The same clamp as below, written another way: the
+                // original has two copies of its first half
+                int t;
+
+                if (v >= m / 2) {
+                    if ((m * 2) >> 1 < v) {
+                        t = (m * 2) >> 1;
+                    } else {
+                        t = v;
+                    }
+                } else {
+                    t = m / 2;
+                }
+                v = t;
+            }
+        } else {
+            int t;
+
+            if (v < m / 2) {
+                t = m / 2;
+            } else if ((m * 2) >> 1 < v) {
+                t = (m * 2) >> 1;
+            } else {
+                t = v;
+            }
+            v = t;
+        }
+    }
+    if (r->m_150 == b && v == r->m_15C) {
+        return;
+    }
+    r->m_150 = b;
+    if (r->m_15C != v) {
+        r->m_15C = v;
+        if (D_800C4938) {
+            func_80017574((CobjetList *)D_800C4938, (CobjetPartList *)D_800C8C68, v >> 12, c, d);
+        }
+    }
+    f = r->m_15C;
+    r->m_154 = f * r->m_178 / r->m_168 - r->m_164;
+    r->m_138 = (r->m_164 << 13) / D_800BF3A0[r->m_150 & 0xFFF][0];
+    VecSet05(&t, 0, 0, -r->m_138 << 12);
+    r->m_144 = MULSHIFT(r->m_15C, (int)D_800BA884[b & 0xFFF], 12);
+    r->m_148 = MULSHIFT(f / 2, (int)D_800BA884[b & 0xFFF], 12);
+    r->m_14C = MULSHIFT(r->m_158 << 12, (int)D_800BA884[b & 0xFFF], 12);
+    r->m_170 = (D_800BA884[b & 0xFFF] << 8) / D_800BA884[r->m_174 & 0xFFF] * r->m_168 / v;
+    VecSet05(&r->m_34, -D_800BF3A0[r->m_150 & 0xFFF][1] << 14, 0,
+             -D_800BF3A0[r->m_150 & 0xFFF][0] << 14);
+    VecSet05(&r->m_40, 0, 0, -0x4000000);
+    VecSet05(&r->m_4C, D_800BF3A0[r->m_150 & 0xFFF][1] << 14, 0,
+             -D_800BF3A0[r->m_150 & 0xFFF][0] << 14);
+    if (r->m_180) {
+        if (!D_800C5E14 || !D_800C9D74) {
+            r->m_180->m_44 = 0x1000;
+        } else {
+            r->m_180->m_44 = 0x1555;
+        }
+        func_8001D1C4(r, r->m_180);
+    }
+}

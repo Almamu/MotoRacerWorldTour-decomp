@@ -310,7 +310,8 @@ struct RaceState {
     int m_state; // 0x52C
 };
 struct RaceHolder {
-    u8 m_00[0x10];
+    int m_00;
+    u8 m_04[0xC];
     RaceState *m_10;
 };
 struct Game {
@@ -318,7 +319,9 @@ struct Game {
     int m_C4[8];
     u8 m_E4[0x220];
     int m_304;
-    u8 m_308[0x70];
+    u8 m_308[0x44];
+    int m_34C;
+    u8 m_350[0x28];
     RaceHolder *m_378;
 };
 extern Game *D_800C5E14;
