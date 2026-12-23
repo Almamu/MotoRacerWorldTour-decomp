@@ -26,7 +26,7 @@ it: the caller does, and every function reads it from there.
 
 One file, `src/langimg/chunk_65.cpp`, 0x80093150-0x800950B0.
 
-16 functions: 2 match, 8 are parked, 6 are still asm.
+16 functions: 3 match, 7 are parked, 6 are still asm.
 
 ## The settings
 
@@ -104,7 +104,7 @@ globals.
 | `func_80093C80` | matches | a camera's projection |
 | `func_80093DA0` | parked | a triangle subdivided: one move |
 | `func_80093FFC` | parked | a quadrangle subdivided: one move |
-| `func_80094368` | parked | a face's bounds tested: the last exits' order |
+| `func_80094368` | matches | a face's bounds tested (group 5, wave 2) |
 | `func_800944B8` | parked | an edge split: registers |
 | `func_80094590` | asm | hand-written (GTE) |
 | `func_80094670` | asm | hand-written (GTE) |
@@ -128,3 +128,15 @@ globals.
   come out swapped and the default length is set first; setting it just
   before the test, nesting the two tests or setting it in an `else` didn't
   move it.
+
+## Group 5, wave 2
+
+- `func_80094368` (a face's bounds tested) matches. The 4 instructions left
+  were reorg's: with `if (m_06 < lo2) goto none; return 1;`, the RTL until
+  the delay slot pass is the original's (`bnez` to the last `return 0`, the
+  `return 1` falling through), but reorg moves `li $v0, 1` into the branch's
+  slot (the register isn't read at the target), then inverts the branch to
+  a new `return`. An empty `asm` before the `return 1`
+  (`DELAY_SLOT_BARRIER()`, new in `include/match.h`) stops that, and the
+  `li` goes into the `jr`'s slot. Found by reading `-da`'s `gccdump.jump2`
+  and `gccdump.dbr`.

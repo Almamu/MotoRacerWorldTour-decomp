@@ -14,7 +14,7 @@ The game's maths library.
 
 One file, `src/langimg/chunk_67.cpp`, 0x80097128-0x800990E8.
 
-30 functions: 16 match, 5 are parked, 9 are still asm.
+30 functions: 24 match, 4 are parked, 2 are still asm (after group 5, wave 2).
 
 ## The settings
 
@@ -70,7 +70,8 @@ globals.
 | `func_80098224` | matches | a look-at matrix from a direction |
 | `func_80098354` | matches | a rotation about y from a direction |
 | `func_80098418`, `func_800984A0` | match | angles from a matrix |
-| `func_800985A8`, `func_80098674`, `func_80098768`, `func_8009887C` | asm | GTE: matrix products, a vector through a matrix |
+| `func_800985A8`, `func_80098768`, `func_8009887C` | match | GTE: a matrix product, a vector through a matrix (group 5, wave 2) |
+| `func_80098674` | parked | GTE: a matrix product: registers (group 5, wave 2) |
 | `func_80098968` | matches | a vector scaled by a sine |
 | `func_800989DC` | matches | a vector turned by a quaternion |
 | `func_80098BD8` | parked | a matrix from a quaternion: registers and the stores' order |
@@ -175,3 +176,39 @@ each return. What it took, from 507 off:
   $zero`) and stores after a `j` with an empty slot. The same shapes, an
   inline helper taking the component and two variables for it gave 62 to
   63 off; a 10-minute permuter run found nothing.
+
+## Group 5, wave 2
+
+Four of the six GTE functions are C: GCC's code around `asm` statements of
+one GTE instruction each (`GTE_MTC2`, `GTE_MFC2`, `GTE_LWC2`, `GTE_SWC2`,
+and the operations as `.word`s without `nop`s, as chunk_60's).
+
+- `func_8009887C` and `func_80098768` (a vector through the rotation matrix,
+  and through a matrix set first) match through one inline, `MulRot67`: each
+  component split into its top bits (`x >> 15`, the sign kept apart: `if (x <
+  0) { x = -x; hx = -(x >> 15); x = -(x & 0x7FFF); } else { hx = x >> 15; x
+  &= 0x7FFF; }`), those through IR with `mvmva 0, 0, 3, 3, 0` (unshifted),
+  the low bits through V0 with `mvmva 1, 0, 0, 3, 0`, then `(hi << 3) + lo`.
+  The `bgez`'s delay slot (`sra $t1, $a2, 15`) is reorg's. The matrix is set
+  two words at a time through two scratch operands of one `asm`
+  (`GTE_SET_ROT_R`; GCC picks `$v0` and `$v1`, with the second operand listed
+  first).
+- `func_800985A8` (the rotation matrix times n) matches through `MulRotM67`:
+  n's columns go through IR, V0 and V1 in turn (`mvmva 1, 0, 3, 3, 0`, `1,
+  0, 0, 3, 0`, `1, 0, 1, 3, 0`), each product's column packed back into rows
+  while the next runs. What gave the registers: six variables reused the way
+  the original's registers are (a word of n, its half shifted down, the
+  packed vector, then a column read back all in one variable), and the two
+  rows stored straight from their expressions (`d[0] = ...; d[3] = ...;`).
+  GCC 2.91 doesn't split a variable's live ranges, so a variable reused is a
+  register reused.
+- `func_80098674` (m times n) is parked, 18 off: the same two inlines, but the
+  matrix's second scratch register is `$a3` where the original has `$a2`, and
+  two of n's words swap `$t0` and `$t1`. The variables' declaration order
+  (60 orders) changed nothing; the fixed registers `$v1`/`$a2` for the matrix
+  left the swap (14 off).
+- `func_80097E4C` and `func_80097F68` (rotations from three angles, with
+  `gpf` and `op`) stay asm: every product is read with `mflo` far from its
+  `mult`, across GTE moves, and the columns always go through `$t4` and
+  `$t5`; they look hand-written.
+

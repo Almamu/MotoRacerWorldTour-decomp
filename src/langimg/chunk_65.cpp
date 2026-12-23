@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-66-langimg-chunk65.md). */
@@ -426,12 +427,10 @@ done:
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80093FFC);
 #endif
 
-#ifdef NON_MATCHING
-// The last test's two exits laid out the other way round (4 off): the
-// original falls through to the return 1 and branches to a return 0 of its
-// own at the end; ours falls through to that return 0 and branches to the 1.
-// With the second exit a goto to a label of its own (not merged with the
-// other return 0) GCC no longer folds the test into slt/xori (7 off before).
+/* A face's screen bounds tested against the renderer's: 0 when it's wholly
+ * outside them. The last test's failure is a goto to a return 0 of its own
+ * (with a return, GCC folds the test into slt/xori), and the original keeps
+ * the return 1 out of that branch's delay slot: DELAY_SLOT_BARRIER. */
 int func_80094368(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
     register Rnd65 *g_rnd65 asm("$25");
     int lo, hi, lo2, hi2;
@@ -481,15 +480,13 @@ int func_80094368(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
         if (g_rnd65->m_06 < lo2) {
             goto none;
         }
+        DELAY_SLOT_BARRIER();
         return 1;
     }
     return 0;
 none:
     return 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80094368);
-#endif
 
 #ifdef NON_MATCHING
 // The two vertices in swapped registers and the default length set earlier (13 off).
