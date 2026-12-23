@@ -22,7 +22,7 @@ it is GTE code that splat marks hand-written:
 
 One file, `src/langimg/chunk_53.cpp`, 0x8007B3C0-0x8007D130.
 
-14 functions: 5 match, 6 are parked, 3 are still asm.
+14 functions: 9 match, 2 are parked, 3 are still asm.
 
 ## The settings
 
@@ -62,16 +62,16 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8007B3C0` | parked | shaded quads behind a draw mode: 2 off, as `func_8007B870` (second wave) |
+| `func_8007B3C0` | matches | shaded quads behind a draw mode (third wave: the mask in two asms) |
 | `func_8007B664` | matches | shaded textured triangles (second wave) |
-| `func_8007B870` | parked | shaded textured quads: 2 off, the mask's lui and ori (second wave) |
+| `func_8007B870` | matches | shaded textured quads (third wave: the mask in two asms) |
 | `func_8007BB24` | matches | flat textured triangles (second wave) |
-| `func_8007BD1C` | parked | flat textured quads: 2 off, as `func_8007B870` (second wave) |
+| `func_8007BD1C` | matches | flat textured quads (third wave: the mask in two asms) |
 | `func_8007BFB0` | matches | the model's codes run from the scratchpad (second wave) |
 | `func_8007C1B8` | parked | the GTE's matrices: registers |
 | `func_8007C354` | matches | a model drawn |
 | `func_8007C428` | matches | the same with the Z scale factors |
-| `func_8007C4EC` | parked | flat quads behind a draw mode: 2 off, as `func_8007B870` (second wave) |
+| `func_8007C4EC` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
 | `func_8007C780` | parked | the model's codes run: registers |
 | `func_8007C978` | asm | GTE, 178 instructions |
 | `func_8007CC3C` | asm | GTE, 159 instructions |
@@ -219,3 +219,15 @@ pointer and the table in any other order, changed nothing. Their two-sided
 test is `if ((k >> 30) & 1) { ... } else continue;` with a signed `k`
 (`sra`, `andi`, `beqz`); `if (!((k >> 30) & 1)) continue;` gives `srl`,
 `xori`, `andi`.
+
+## Third wave: the quad loops match
+
+The four quads (`func_8007B3C0`, `func_8007B870`, `func_8007BD1C`,
+`func_8007C4EC`) match. What was left was the mask's `lui` and `ori`
+split around the face pointer's copy, which GCC's scheduler never does
+here (its ties go by position). The mask is now set by two plain `asm`s,
+`LUI53(mask, 0x7FC7)` and `ORI53(mask, 0xE000)` (the second ties its
+input to its output), with `g = f;` written between them; nothing else
+changed. Tried first and not kept: the high half in C (`mask =
+0x7FC70000;`) and only the `ori` as an `asm`, 34 off, the mask moving to
+`$s3`. Whether the asms are volatile doesn't matter.

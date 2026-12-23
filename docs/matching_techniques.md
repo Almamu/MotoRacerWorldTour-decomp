@@ -2044,6 +2044,21 @@ two (or two merged into one).
   `andi` and a branch on non-zero; where the original has `sra`, `andi`,
   `beqz` (chunk_53's quads, signed flags) it's the bit tested for the
   other branch: `if ((k >> 30) & 1) { ... } else { continue; }`.
+- **A constant's two halves as two `asm`s.** chunk_53's four quad loops
+  (`func_8007B3C0`, `func_8007B870`, `func_8007BD1C`, `func_8007C4EC`)
+  set the flags mask with `lui $s2, 0x7FC7`, then copy the face pointer
+  (`addu $t5, $a3, $zero`), then `ori $s2, $s2, 0xE000`. GCC splits
+  `int mask = 0x7FC7E000;` into the same two insns, but both scheduling
+  passes break ties on position and kept them together, before or after
+  the copy, for every order of the declarations (the permuter found
+  nothing either). Two plain `asm`s with the copy written between them
+  (`LUI53(mask, 0x7FC7); g = f; ORI53(mask, 0xE000);`, the second taking
+  the first's output through a `"0"` constraint) matched all four; volatile
+  or not makes no difference here. `mask = 0x7FC70000;` in C with only
+  the `ori` as an `asm` doesn't: the mask then takes another register
+  (34 off). The asm is a workaround (the original presumably had the
+  constant in C, scheduled with a stall these loops don't get), kept with
+  a comment saying so (third wave; issue-54-langimg-chunk53.md).
 - **Two values set from locals, one move each.** chunk_61's
   `func_8008B7F8` sets the Z averages' scale factors from two divisions:
   `GTE_SET_ZSF(a / x, b / y)` (one statement) or two `GTE_CTC2`s of the
@@ -2478,14 +2493,3 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
 - `FindEntry`, the movie loop (`func_80133334`), `func_80134948` (boot
   executable): registers only, or registers and the order of stack
   arguments ([issue-85-sces-chunk01.md](matching/issue-85-sces-chunk01.md)).
-- **A constant's two halves around a copy** (chunk_53's four quad loops,
-  `func_8007B3C0`, `func_8007B870`, `func_8007BD1C`, `func_8007C4EC`, all
-  parked on it, and chunk_54's three):
-  the original has `lui $s2, 0x7FC7`, `addu $t5, $a3, $zero`, `ori $s2,
-  $s2, 0xE000` after the space check; GCC keeps `lui` and `ori` together,
-  before or after the copy, whatever the declarations' order. Both
-  scheduling passes break ties by position, so the split only comes from a
-  stall in the first pass (`func_8007BB24` gets one: its only ready insn
-  is the `ori`; the quads load a second word of the face at the top of
-  the block, which is ready then and wins). Two instructions off each
-  ([issue-54-langimg-chunk53.md](matching/issue-54-langimg-chunk53.md)).
