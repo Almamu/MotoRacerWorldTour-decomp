@@ -279,7 +279,169 @@ void func_8006B134(Grp44 *g);
     } while (0)
 }
 
+extern "C" {
+// A short vector (SVECTOR)
+struct SVec44 {
+    short x, y, z, pad;
+};
+// What a bike's owner turns (its m_330)
+struct Turn44 {
+    u8 m_00[0x94];
+    SVec44 m_94;
+};
+// A bike's owner: its kind in bits 1-5 of the first word
+struct BOwn44 {
+    int m_00;
+    u8 m_04[0x32C];
+    Turn44 *m_330;
+};
+struct BLnk44;
+// The bike as the lean pass reads it
+struct Bk44 {
+    u8 m_00[0x54];
+    BOwn44 *m_54;
+    u8 m_58[0x7C];
+    int m_D4; // the lean, with its rate at 0xD8
+    int m_D8;
+    u8 m_DC[0x71];
+    s8 m_14D; // set: skipped
+    u8 m_14E[0xA];
+    s8 m_158; // on the ground
+    u8 m_159[0x5B];
+    BLnk44 *m_1B4;
+    u8 m_1B8[0xC0];
+    int m_278; // its speed
+    u8 m_27C[0x24];
+    int m_2A0;
+    u8 m_2A4[0x44];
+    int m_2E8;
+    u8 m_2EC[8];
+    int m_2F4;
+    u8 m_2F8[0x60];
+    int m_358;
+    u8 m_35C[0x94];
+    int m_3F0; // its state
+    int m_3F4, m_3F8;
+    u8 m_3FC[0x24];
+    int m_420;
+    u8 m_424[0x10];
+    int m_434;
+    u8 m_438[0x1C];
+    int m_454;
+};
+// The next bike in the ring
+struct BLnk44 {
+    u8 m_00[0x30];
+    Bk44 *m_30;
+};
+int func_80063428(Bk44 *b);
+void func_80063434(Bk44 *b, int v);
+int func_8006343C(Bk44 *b);
+void func_80063448(Bk44 *b, int v);
+void func_800692EC(Bk44 *b);
+}
+
+#ifdef NON_MATCHING
+// Registers (82 off; the chunk's -fmove-all-movables gives the original's constants hoisted out of
+// the loop): the original clamps the turn into $v1 and copies it to $s0, keeps the speed in $a1 and
+// the state in $a2 (ours one register lower, from the spilled constant's reload on), sums the
+// first getter's value into $s0 and halves it in the next call's delay slot. The clamp through
+// a temporary gives its copy but one instruction more elsewhere (144 off).
+/* The lean pass over the ring of bikes from b: each one's lean rate from its speed, and its three
+ * lean targets eased in a quarter of the way (set at once when m_358 is). */
+void func_800692EC(Bk44 *b) {
+    BOwn44 *first = b->m_54;
+
+    do {
+        if (!b->m_14D) {
+            int r = (b->m_278 << 12) / 1638;
+            int s5, s4, s3;
+
+            b->m_D8 = r;
+            b->m_D4 += r * b->m_454 / 4096;
+            if (b->m_158) {
+                int d = b->m_2E8 - b->m_2F4;
+                int st;
+
+                s5 = -(d * 600) >> 12;
+                if (s5 < -50) {
+                    s5 = -50;
+                } else if (s5 > 40) {
+                    s5 = 40;
+                }
+                s4 = (d << 12) >> 12;
+                if (s4 < -227) {
+                    s4 = -227;
+                } else if (s4 > 341) {
+                    s4 = 341;
+                }
+                s3 = (d * 2000) >> 12;
+                if (s3 < -1000) {
+                    s3 = -1000;
+                } else if (s3 > 800) {
+                    s3 = 800;
+                }
+                st = b->m_3F0;
+                if (st != 3 && st != 7 && st != 8) {
+                    int a;
+                    int v;
+                    int w;
+                    SVec44 t;
+                    SVec44 *pt;
+
+                    if (st == 2) {
+                        a = b->m_2A0 * 80;
+                    } else {
+                        a = b->m_2A0 * 40;
+                    }
+                    if (b->m_434 - b->m_278 < 0) {
+                        a = -a;
+                    }
+                    v = a / 4;
+                    {
+                        int n = -v;
+                        v = n < -0x1000 ? -0x1000 : n > 0x1000 ? 0x1000 : n;
+                    }
+                    if (st == 2) {
+                        int f = 0x1000 - b->m_278 / 30;
+
+                        if (f < 0) {
+                            f = 0;
+                        }
+                        v = v * f / 4096;
+                    }
+                    v = (func_80063428(b) + v * 0xB33 / 4096) / 2;
+                    w = func_8006343C(b);
+                    func_80063448(b, (v + w) / 2);
+                    func_80063434(b, v);
+                    w = w < -0xB33 ? -0xB33 : w > 0xB33 ? 0xB33 : w;
+                    pt = &t;
+                    t.x = 0;
+                    pt->y = 0;
+                    pt->z = (w << 12) / 25736;
+                    b->m_54->m_330->m_94 = t;
+                }
+            } else {
+                s5 = 40;
+                s4 = -227;
+                s3 = -1000;
+            }
+            if (b->m_358) {
+                b->m_3F4 = s5;
+                b->m_3F8 = s4;
+                b->m_420 = s3;
+            } else {
+                b->m_3F4 = (b->m_3F4 * 3 + s5) / 4;
+                b->m_3F8 = (b->m_3F8 * 3 + s4) / 4;
+                b->m_420 = (b->m_420 * 3 + s3) / 4;
+            }
+        }
+        b = b->m_1B4->m_30;
+    } while (((b->m_54->m_00 << 26) >> 27) == 2 && first != b->m_54);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_800692EC);
+#endif
 
 void func_8006973C(int a, short *v) {
     func_80097E4C(a, v[0], v[1], v[2]);

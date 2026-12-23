@@ -138,15 +138,18 @@ struct Mat52 {
     short pad;
     Vec52 t;
 };
-// The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's)
+// The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The do { } while (0)
+// (a macro's usual wrapper) moves func_80079DC0's registers to the original's.
 #define GTE_SET_ROT_V(m) \
-    __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
-                     "ctc2 $2, $0\n\tctc2 $3, $1\n\t" \
-                     "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t" \
-                     "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4" \
-                     : \
-                     : "r"(m) \
-                     : "$2", "$3")
+    do { \
+        __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
+                         "ctc2 $2, $0\n\tctc2 $3, $1\n\t" \
+                         "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t" \
+                         "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4" \
+                         : \
+                         : "r"(m) \
+                         : "$2", "$3"); \
+    } while (0)
 extern Mat52 *D_800C8868; // the camera
 void func_80098768(Mat52 *m, Vec52 *v, Vec52 *out);
 void func_800997D0(Vec52 *v, Vec52 *a);
@@ -558,9 +561,11 @@ static inline void ScaleRow52(Mat52 *m, Lens52 *l) {
 }
 
 #ifdef NON_MATCHING
-// Registers only (38 off): from the lens's scales on, the original has the camera in $a1, the
-// scales' numerator in $v1 and its quotients in $v0, $v1 (ours $a2, $v0, and $v1, $v0), and the
-// screen position in $a1, the angle with it.
+// Registers only (16 off): the original keeps the screen position, then the angle from it, in $a1
+// and reads the GTE's MAC1-3 into $v1, $a0, $v0 (ours the angle in $v0, MAC1-3 in $a1, $a0, $v1),
+// and the last row's scale in $v1 (ours $a3). The numerator read into a local before the first
+// shifted denominator, and the screen position sign-extended in a statement of its own, gave
+// the rest (38 off before).
 /* A sprite in 3D: the model's quad drawn facing the camera at m's position, turned by where it
  * lands on the screen, as bright as m faces the camera (nothing when it faces away). */
 void func_80079DC0(Mdl52 *o, Mat52 *m) {
@@ -613,8 +618,10 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
     }
     {
         Lens52 *l = D_800C8864->m_13C;
-        int z3 = (l->m_1C << 16) / ((l->m_14 << 12) + (l->m_14 << 11));
-        int z4 = (l->m_1C << 16) / (l->m_14 << 13);
+        int num = l->m_1C << 16;
+        int h = l->m_14 << 11;
+        int z3 = num / ((l->m_14 << 12) + h);
+        int z4 = num / (l->m_14 << 13);
         int flag;
         int sxy, ofx;
         int x, y, z;
@@ -637,7 +644,8 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
         GTE_MFC2(sxy, 14);
         GTE_CFC2(ofx, 24);
         t = ofx >> 16;
-        t = (((short)sxy - t) << 2) & 0xFFF;
+        sxy = (short)sxy;
+        t = ((sxy - t) << 2) & 0xFFF;
         GTE_GET_MAC(x, y, z);
         GTE_SET_TRANS(x, y, z);
         r.m[0][0] = Sin52(t);

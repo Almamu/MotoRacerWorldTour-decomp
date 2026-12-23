@@ -48,3 +48,10 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
 | `func_800672F0` | parked | the motion reset: registers |
+
+## Third wave, group 3
+
+- `func_800672F0`: copying `m` into a second pointer used for any range of
+  statements, and `m++; m--;` after any statement, gives 16 at best. A
+  sweep wrapping each statement in `do { } while (0)` found 7 with it
+  around `m->m_400 = -1;`. That isn't applied yet.

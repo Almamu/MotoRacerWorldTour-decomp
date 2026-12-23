@@ -297,26 +297,27 @@ void func_8006D4B0(Voice46 *v) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006D4B0);
 #endif
 
-#ifdef NON_MATCHING
-// The original stores the mask three times (1, 9, 0x89); ours once
 /* The voice's volume, pitch and envelope set from its definition. */
 void func_8006D6C8(Voice46 *v) {
     Attr46 a;
 
     if (v->m_10 != -1) {
-        a.m_00 = 1;
-        a.m_00 |= 8;
-        a.m_00 |= 0x80;
+        Def46 *b = v->m_04;
+        // The original stores the mask three times as it builds it (1, 9, 0x89): through a
+        // volatile pointer, or GCC keeps the last store only. With the definition read where it's
+        // used, its load came after the mask's
+        volatile u16 *mask = &a.m_00;
+
+        *mask = 1;
+        *mask = 1 | 8;
+        *mask = 1 | 8 | 0x80;
         a.m_02 = v->m_24;
         a.m_0C = v->m_20;
-        a.m_14 = v->m_04->m_3C << 12;
-        a.m_18 = v->m_04->m_3E << 12;
+        a.m_14 = b->m_3C << 12;
+        a.m_18 = b->m_3E << 12;
         func_800144B8(D_800D11D0, v->m_10, &a);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006D6C8);
-#endif
 
 // Whether x is 0, as a value: written in place, GCC branched to pick the mode's two constants
 // where the original computes it with sltiu
