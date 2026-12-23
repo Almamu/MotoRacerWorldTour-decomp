@@ -180,7 +180,8 @@ passed as `(Racer *)&D_800CA7D8`, as a `Racer` it was split
 of its globals split, a few through `$gp`: the split ones are declared as
 arrays of unknown size and used as `x[0]`. The registers tell which: a
 global loaded with `lui $v1` and `lw $v0, %lo(x)($v1)` is GCC's split (an
-array); with one register, `lui $a0` and `lw $a0, %lo(x)($a0)`, it's the
+array; chunk_36's `func_80059960` also loads a field between the two
+halves, which only the split gives); with one register, `lui $a0` and `lw $a0, %lo(x)($a0)`, it's the
 assembler's expansion of an `lw x` GCC emitted for a global it thought
 small (a scalar; chunk_71).
 
@@ -774,7 +775,9 @@ globals), a script that tries every order is quicker than guessing:
   reads a player's flags as `((u32 *)o->m_488)[i]`, which adds `i * 4`
   to the object as the original does (`addu $v0, $v0, $s1`); as
   `o->m_488[i]` (`int` or `u32` field alike) the `addu`'s operands came
-  out swapped.
+  out swapped. The same with pointer arithmetic: chunk_36's
+  `func_80059960` reads a slot's vtable as `(o->m_C74 + k)->m_0C[5]`
+  (offset plus object); `o->m_C74[k].m_0C[5]` added them the other way.
 
 - **A global read once for two tests.** chunk_32's `func_80053250`
   compares `D_800D49A4` with 1, then the player with the same value
