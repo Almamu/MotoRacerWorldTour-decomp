@@ -99,3 +99,16 @@ globals.
   gives `poly + (k + 4)`; through an identity inline (the permuter's)
   `(k + poly) + 4`, but in another temporary. Other spellings (`ca + 4`,
   `(u8 *)poly + k + 4`, `k + poly->m_04`) let GCC share `poly + k`.
+
+## Second wave, group 3
+
+- **`func_80075588`** (an object's next position and turn, `m_10` (16.16)
+  of the way to the ones given, the flags at 0x94 and 0x98 marked) is
+  written and parked. The position half matches, with the object's
+  `m_10` read once into a local for the three `MULSHIFT`s. The turn's
+  half differs (117 off in all): the original loads the turn's three
+  fields before copying the current turn to the stack, keeps the copy's x
+  in a register for both subtractions, reads its y and z back with `lhu`
+  and a sign extension each time, and adds the three products to the turn
+  after all three are computed. Short and `int` locals and the products
+  read back from the fields came out further off.

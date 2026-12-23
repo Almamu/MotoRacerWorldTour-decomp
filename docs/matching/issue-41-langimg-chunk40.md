@@ -125,3 +125,11 @@ changes nothing.
 - **`func_80062440`** (the bike back on the track) matches with
   `func_800998D0_40`, its alias of the vector difference, declared `void`
   (the permuter's find, 16 off to 0). It was the alias's only user.
+- **`func_800630D8`** (a reset, parked at 13 off) matches with a
+  workaround the permuter found: `o++; o--;` after zeroing the vector at
+  0x11C. The vector's address then takes `$v0` and the first 0x199 is
+  loaded after its stores, as in the original. A block-local constant, a
+  pointer to the vector, a copy of `o`, the first nine statements in an
+  inline function and `do { } while (0)` around the store didn't give it.
+  The same two statements anywhere in `func_80062FB4` change nothing
+  there (5 off).

@@ -877,6 +877,13 @@ at each position.
   `$a3`), and chunk_32's `func_80051EA4` one around the test inside a
   `goto` search loop (the node in `$a0`). A workaround; say
   so at the use.
+- **`o++; o--;` to make a pointer new.** chunk_40's `func_800630D8` (a
+  run of stores through `o`, a vector zeroed through its address, then
+  constants) matched only with `o++; o--;` after the vector, the
+  permuter's find: `o` is then a new value for the stores after it, and
+  the scheduler no longer loads the next constant above the vector's
+  stores. A copy of `o`, an inline function for the first part and `do
+  { } while (0)` didn't do it. A workaround; say so at the use.
 - **A second pointer against cross-jumping.** Two identical statement
   runs that end at the same label are merged into one; the original's
   separate copies came from a second pointer for the loop
