@@ -23,6 +23,7 @@ register choices. Exit status 0 when every instruction matches.
 """
 import argparse
 import difflib
+import functools
 import os
 import re
 import shlex
@@ -61,6 +62,17 @@ def target_words(path):
     return out
 
 
+@functools.cache
+def make_line(obj):
+    """The Makefile's compile command for obj (from make -n), once per run."""
+    cmd = subprocess.run(["make", "-n", "-B", obj], cwd=ROOT, capture_output=True,
+                         text=True).stdout
+    line = next((l for l in cmd.splitlines() if "cc1" in l), None)
+    if line is None:
+        sys.exit(f"make -n {obj} printed no compile command")
+    return re.sub(r"-MD \S+", "", line)
+
+
 def compile_cmd(target, src, out, defines, gcc=None, cflags=""):
     """The Makefile's command for this chunk, pointed at src and out."""
     rel = src.relative_to(ROOT) if src.is_relative_to(ROOT) else src
@@ -68,13 +80,7 @@ def compile_cmd(target, src, out, defines, gcc=None, cflags=""):
     if not chunk_src.exists():
         sys.exit(f"{src}: name it after a chunk of {target} (it picks the chunk's compile command)")
     chunk_src = chunk_src.relative_to(ROOT)
-    obj = paths.chunk_object(target, src.stem)
-    cmd = subprocess.run(["make", "-n", "-B", obj], cwd=ROOT, capture_output=True,
-                         text=True).stdout
-    line = next((l for l in cmd.splitlines() if "cc1" in l), None)
-    if line is None:
-        sys.exit(f"make -n {obj} printed no compile command")
-    line = re.sub(r"-MD \S+", "", line)
+    line = make_line(paths.chunk_object(target, src.stem))
     line = line.replace(f" {chunk_src} ", f" {shlex.quote(str(rel))} " + " ".join(f"-D{d}" for d in defines) + " ", 1)
     if gcc:
         line = re.sub(r"tools/gcc-[0-9.]+-psx", f"tools/gcc-{gcc}-psx", line)
@@ -99,8 +105,9 @@ def readelf(*args):
                           env={**os.environ, "LC_ALL": "C"}).stdout
 
 
-def object_words(obj, name):
-    """(word, relocated) for each instruction of name in an object file."""
+def object_words(obj, name, missing_ok=False):
+    """(word, relocated) for each instruction of name in an object file
+    (None when it isn't there and missing_ok)."""
     syms = readelf("-sW", str(obj))
     sym = None
     for l in syms.splitlines():
@@ -108,6 +115,8 @@ def object_words(obj, name):
         if len(p) >= 8 and p[3] == "FUNC" and p[7] == name:
             sym = (int(p[1], 16), int(p[2]), p[6])
     if sym is None:
+        if missing_ok:
+            return None
         sys.exit(f"{name}: not defined in the compiled source (still an INCLUDE_ASM? try -D NON_MATCHING)")
     value, size, shndx = sym
     secs = readelf("-SW", str(obj))
@@ -148,6 +157,37 @@ def same(a, b):
     return (wa & mask) == (wb & mask)
 
 
+def build(name, target, src, defines=(), gcc=None, cflags=""):
+    """Compile src with its chunk's command: (name's words, None), or
+    (None, the compiler's errors)."""
+    with tempfile.TemporaryDirectory() as d:
+        obj = Path(d) / "out.o"
+        cmd = compile_cmd(target, src, obj, list(defines), gcc, cflags)
+        # pipefail: the compiler's errors fail the pipeline, which otherwise
+        # has the assembler's status and an object without the broken code
+        r = subprocess.run(["bash", "-o", "pipefail", "-c", cmd], cwd=ROOT, capture_output=True, text=True)
+        errors = [l for l in r.stderr.splitlines() if "warning" not in l]
+        if r.returncode or not obj.exists():
+            return None, "\n".join(errors) or "compile failed"
+        have = object_words(obj, name, missing_ok=True)
+        if have is None:
+            return None, f"{name}: not defined in the compiled source (still an INCLUDE_ASM? try -D NON_MATCHING)"
+        return have, None
+
+
+def score(have, want):
+    """(instructions that differ, opcode runs out of place): have, an
+    object's words (object_words), against want, the .s file's
+    (target_words)."""
+    diffs = sum(1 for i in range(max(len(have), len(want)))
+                if i >= len(have) or i >= len(want) or not same(have[i], want[i][:2]))
+    ops_h = [rabbitizer.Instruction(w).getOpcodeName() for w, _ in have]
+    ops_w = [rabbitizer.Instruction(w).getOpcodeName() for w, _, _ in want]
+    shape = sum(1 for t in difflib.SequenceMatcher(None, ops_h, ops_w, autojunk=False).get_opcodes()
+                if t[0] != "equal")
+    return diffs, shape
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name")
@@ -171,33 +211,21 @@ def main():
         sys.exit(f"{args.name}: {src.name} still has its INCLUDE_ASM (no C to compare)")
     if args.name in parked and "NON_MATCHING" not in args.defines:
         sys.exit(f"{args.name}: parked in {src.name}; add -D NON_MATCHING to compile its C")
-    with tempfile.TemporaryDirectory() as d:
-        obj = Path(d) / "out.o"
-        cmd = compile_cmd(target, src, obj, args.defines, args.gcc, args.cflags)
-        # pipefail: the compiler's errors fail the pipeline, which otherwise
-        # has the assembler's status and an object without the broken code
-        r = subprocess.run(["bash", "-o", "pipefail", "-c", cmd], cwd=ROOT, capture_output=True, text=True)
-        errors = [l for l in r.stderr.splitlines() if "warning" not in l]
-        if r.returncode or not obj.exists():
-            sys.exit("\n".join(errors) or "compile failed")
-        have = object_words(obj, args.name)
+    have, errors = build(args.name, target, src, args.defines, args.gcc, args.cflags)
+    if have is None:
+        sys.exit(errors)
 
     def dis(w):
         return rabbitizer.Instruction(w[0]).disassemble()
 
-    diffs = 0
     for i in range(max(len(have), len(want))):
         h = have[i] if i < len(have) else None
         w = want[i][:2] if i < len(want) else None
         ok = h is not None and w is not None and same(h, w)
-        diffs += not ok
         if args.v or not ok:
             print(f"{4 * i:5X} {'  ' if ok else '! '}{dis(h) if h else '':<40} "
                   f"{want[i][2] if w else ''}")
-    ops_h = [rabbitizer.Instruction(w).getOpcodeName() for w, _ in have]
-    ops_w = [rabbitizer.Instruction(w).getOpcodeName() for w, _, _ in want]
-    shape = sum(1 for t in difflib.SequenceMatcher(None, ops_h, ops_w, autojunk=False).get_opcodes()
-                if t[0] != "equal")
+    diffs, shape = score(have, want)
     print(f"{args.name}: {diffs} of {len(want)} instructions differ "
           f"({len(have)} built), {shape} opcode run(s) out of place")
     sys.exit(diffs != 0)

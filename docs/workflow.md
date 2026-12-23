@@ -82,30 +82,60 @@ constant left inside it), ask GCC why: run
 `tools/try_func.py <function> --cflags=-dL` from a scratch directory and
 read `gccdump.loop` (matching_techniques.md, "Loops").
 
-## 5. Registers: the permuter
+## 5. Registers: sweeps and the permuter
+
+Before the permuter, let `tools/sweep.py` try the usual small rewrites
+one at a time; it compiles each (as try_func does, in parallel) and lists
+those with fewer instructions differing:
+
+```sh
+tools/sweep.py ret <function>        # each callee returning int if declared void, void if not
+tools/sweep.py swap <function>       # each two adjacent one-line statements swapped
+tools/sweep.py dowhile <function>    # each one-line statement in do { } while (0)
+tools/sweep.py split <function>      # x = a + b;  ->  x = a; x += b;
+tools/sweep.py edits <function> --spec v.py   # your own: VARIANTS = {"a": [(old, new), ...]}
+```
+
+It works on the parked C (or a scratch copy given after the name), and
+`--keep DIR` writes the best variant out to look at with try_func. A
+callee's declared return type is the one to try first: one declared
+`void` that returns something changes the registers around the call
+(`func_80026648`, `func_80024064`; `ret` matched chunk_23's
+`func_800406E0` from 5 off). A swap or split only moves code, so check
+that the result means the same.
 
 When only registers differ and reshaping doesn't help, run
 [decomp-permuter](https://github.com/simonlindholm/decomp-permuter)
-(checked out anywhere; not a dependency of the build):
+(checked out anywhere; not a dependency of the build). It needs
+pycparser 2.x; the dev shell's is 3.x, so put a 2.x copy first on
+`PYTHONPATH` (nothing to install: any unpacked pycparser 2.x directory
+will do). Set PATH inside the dev shell (`direnv exec` sets its own):
 
 ```sh
-tools/permuter_setup.py <function> base.c /tmp/perm/<function>
+tools/permuter_setup.py <function> /tmp/perm/<function>
 PATH=/tmp/perm/<function>/bin:$PATH python3 ../decomp-permuter/permuter.py /tmp/perm/<function> -j8 --best-only
 ```
 
-`base.c` is the function as plain C with every declaration it needs above
-it (the permuter parses C, not C++, and no `asm`). A function using
-`MULSHIFT` declares it for the parser only, `PERM_PRETEND(int
-MULSHIFT(int a, int b, int s);)`, above the function: the compile script
-includes `mulshift.h` first, so the macro is what gets compiled
-(chunk_06's `func_8001E458`, 214 off to 24 in two runs). The permuter needs pycparser 2.x; the dev
-shell's is 3.x, so put a 2.x copy first on `PYTHONPATH` (nothing to
-install: any unpacked pycparser 2.x directory will do). It compiles with the chunk's own
-command, wrapped in `extern "C"` for a C++ chunk. Most of what it finds is
-noise; read the best result's `diff.txt` for the idea behind it and write
-that plainly. A changed declaration is often the real finding: a callee
-declared `void` that returns something changes the registers around the
-call (`func_80026648`, `func_80024064`).
+`permuter_setup.py` makes the permuter's `base.c` from the parked C
+(`--source FILE` for a scratch copy): the chunk preprocessed with its own
+includes and flattened to what the permuter's parser (C, not C++, no
+asm) reads. The asm macros (`GTE_*`, `MULSHIFT`, match.h's, a chunk's
+own) stay calls and the compile script defines them first; extern "C"
+blocks, classes, asm labels, asm statements and register variables are
+hidden from the parser with `PERM_IGNORE` (a plain copy in
+`PERM_PRETEND`); every definition before the function is kept for the
+compiler, as GCC's code for one function can depend on those before it.
+It then checks that base.c's function compiles to the chunk's own
+instructions, and prints its score. When the parser can't read something
+in the function itself (a pointer to member, say), it says what; write
+that part plainly in a scratch copy. A hand-written plain-C base still
+works: `tools/permuter_setup.py <function> base.c DIR`, compiled in
+`extern "C"` for a C++ chunk (chunk_06's `func_8001E458`, 214 off to 24
+in two runs).
+
+Most of what the permuter finds is noise; read the best result's
+`diff.txt` for the idea behind it and write that plainly. A changed
+declaration is often the real finding.
 
 ## 6. Match or park
 
