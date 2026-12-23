@@ -109,3 +109,27 @@ stack argument's load scheduled earlier, 26 off).
   0x32; o->m_140 = 0; o->m_144 = 0; o->m_188 = 3;`. A script trying the
   five constant stores' orders with the zero stores at each place found
   it.
+
+## Second wave, group 3
+
+- **`func_8007759C` and `func_80077844`** (the mesh's points placed) match.
+  The output pointer starts at the last entry (not one past it), is
+  stepped down before the call, and the copy stores through `out[1]`:
+  `out--; func_80099EF4(&r, ...); out[1].vx = x; out[1].vy = y; out[1].vz
+  = z;`. With every store at an offset from `out` (8, 10, 12), the loop
+  pass no longer keeps `out` itself for the `vx` store: it reduces `vy` and
+  `vz` and stores `vx` at `vy - 2`, as the original does.
+- **`func_800776F0`** (a mesh with a source: each point moved by its
+  offset through `func_80099EBC` into the model's points, and the source
+  point kept in the mesh's) matches, written new. Both sides of its copy
+  are read and written one past a stepped pointer: `func_80099EBC(&a,
+  ..., from--); out--;` then `from[1]` into `out[1]`. With `from->` and
+  `out->` it was 27 off for the same field pointers.
+- **`func_8007792C`** matches with `func_80099EBC` called through a `void`
+  alias (`func_80099EBC_void`, `__asm__("func_80099EBC")`): the vector
+  helper returns its destination, but this file was built against a
+  `void` declaration, and with the pointer return the first loop's copy
+  loaded x and y into `$v0`/`$v1` the other way round. Found by a sweep
+  flipping each callee's return type in every parked function
+  (non-`void` to `void`, `void` to `int`). `func_800776F0` uses the same
+  alias.

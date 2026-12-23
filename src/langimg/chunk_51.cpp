@@ -180,6 +180,10 @@ void func_800746B0(Mesh51 *o, int a, int b, int c, int d);
 int func_8007792C(Mesh51 *o);
 SVECTOR *func_80099E84(SVECTOR *v, SVECTOR *a);
 SVECTOR *func_80099EBC(SVECTOR *d, SVECTOR *a, SVECTOR *b);
+// func_80099EBC returns its destination, but func_800776F0 and func_8007792C were built against a
+// void declaration (with the pointer return, func_8007792C's first copy loads x and y into $v0 and
+// $v1 the other way round)
+void func_80099EBC_void(SVECTOR *d, SVECTOR *a, SVECTOR *b) __asm__("func_80099EBC");
 void func_80099718(Vec51 *d, Vec51 *s, int k);
 Vec51 *func_80099D48(Vec51 *v, int shift);
 void func_80078280(C51 *o);
@@ -267,6 +271,7 @@ struct Scrs51 {
 int func_800892DC(void *l);
 void func_80095F84(Scr51 *s);
 Scr51 *func_80078CEC(A51 *o);
+void func_800776F0(Mesh51 *o);
 }
 
 int func_800773E8(U51 *o) {
@@ -331,8 +336,6 @@ void func_80077544(B51 *o, int flags) {
 
 /* The mesh updated: with a source, its points placed (as func_80077844), or its vtable's
  * entry 4 called when c is set; then the base's update. */
-#ifdef NON_MATCHING
-// func_80077844's loop, with its 5 off: the original walks the entries' vy and vz with two pointers ($s0 at +0xA, $s2 at +0xC), GCC vx and vz (store orders, an index in place of the pointer and a 15-minute permuter run didn't change it).
 void func_8007759C(Mesh51 *o, int a, int b, int c, int d) {
     if (o->m_28) {
         if (c) {
@@ -342,7 +345,7 @@ void func_8007759C(Mesh51 *o, int a, int b, int c, int d) {
             SVECTOR *pr = &r;
             int i = o->m_3C - 1;
             int *idx = &o->m_40[i];
-            SVECTOR *out = &o->m_44[i] + 1;
+            SVECTOR *out = &o->m_44[i];
             Pt51 *pts = ((Mdl51 *)D_800C8C68->m_items[o->m_38])->m_04->m_18;
 
             do {
@@ -355,31 +358,63 @@ void func_8007759C(Mesh51 *o, int a, int b, int c, int d) {
                     short y = pr->vy;
                     short z = pr->vz;
 
-                    out->vx = x;
-                    out->vy = y;
-                    out->vz = z;
+                    out[1].vx = x;
+                    out[1].vy = y;
+                    out[1].vz = z;
                 }
             } while (--i >= 0);
         }
     }
     func_800746B0(o, a, b, c, d);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_8007759C);
-#endif
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_800776F0);
+/* A mesh with a source: each point, from the last, its source point moved by its offset
+ * (func_80099EBC) into the model's points, and the source point kept in the mesh's. */
+void func_800776F0(Mesh51 *o) {
+    if (o->m_28) {
+        SVECTOR a;
+        SVECTOR *pa = &a;
+        int i = o->m_3C - 1;
+        SVECTOR *from = &o->m_28->m_14[i];
+        SVECTOR *out = &o->m_44[i];
+        int *idx = &o->m_40[i];
+        SVECTOR *pts = (SVECTOR *)((Mdl51 *)D_800C8C68->m_items[o->m_38])->m_04->m_18;
+
+        do {
+            int k = *idx--;
+
+            func_80099EBC_void(&a, (SVECTOR *)&o->m_48[k], from--);
+            out--;
+            {
+                short x = a.vx;
+                short y = pa->vy;
+                short z = pa->vz;
+
+                pts[k].vx = x;
+                pts[k].vy = y;
+                pts[k].vz = z;
+            }
+            {
+                short x = from[1].vx;
+                short y = from[1].vy;
+                short z = from[1].vz;
+
+                out[1].vx = x;
+                out[1].vy = y;
+                out[1].vz = z;
+            }
+        } while (--i >= 0);
+    }
+}
 
 /* A mesh's points placed: each, from the last, its model point (by its index) moved by its
  * offset through func_80099EF4 into the mesh's short vectors. */
-#ifdef NON_MATCHING
-// The output's field pointers: the original walks the entries' vy and vz with two pointers ($s0 at +0xA, $s2 at +0xC); GCC picks vx and vz (5 off).
 void func_80077844(Mesh51 *o) {
     SVECTOR r;
     SVECTOR *pr = &r;
     int i = o->m_3C - 1;
     int *idx = &o->m_40[i];
-    SVECTOR *out = &o->m_44[i] + 1;
+    SVECTOR *out = &o->m_44[i];
     Pt51 *pts = ((Mdl51 *)D_800C8C68->m_items[o->m_38])->m_04->m_18;
 
     do {
@@ -392,18 +427,15 @@ void func_80077844(Mesh51 *o) {
             short y = pr->vy;
             short z = pr->vz;
 
-            out->vx = x;
-            out->vy = y;
-            out->vz = z;
+            out[1].vx = x;
+            out[1].vy = y;
+            out[1].vz = z;
         }
     } while (--i >= 0);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_80077844);
-#endif
 
-#ifdef NON_MATCHING
-// Temporaries only: the first loop's copy loads the point's x and y into $v0/$v1 the other way round (4 off); no declaration or store order fixes it.
+/* The mesh's points set from its source (rotated and normalised when it has an angle at 0x14);
+ * 1 if they were set. */
 int func_8007792C(Mesh51 *o) {
     int r = 0;
 
@@ -425,7 +457,7 @@ int func_8007792C(Mesh51 *o) {
                 do {
                     int k = *idx--;
 
-                    func_80099EBC(&a, (SVECTOR *)&o->m_48[k], from--);
+                    func_80099EBC_void(&a, (SVECTOR *)&o->m_48[k], from--);
                     {
                         short x = a.vx;
                         short y = pa->vy;
@@ -479,7 +511,7 @@ int func_8007792C(Mesh51 *o) {
                     }
                     func_80099D48(pw, 16);
                     d = &pts[k];
-                    func_80099EBC(pa, (SVECTOR *)&o->m_48[k], off);
+                    func_80099EBC_void(pa, (SVECTOR *)&o->m_48[k], off);
                     off--;
                     {
                         short x = a.vx;
@@ -499,9 +531,6 @@ int func_8007792C(Mesh51 *o) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_8007792C);
-#endif
 
 void *func_80077BA0(void) {
     return func_800774B8(__builtin_new(0x18));

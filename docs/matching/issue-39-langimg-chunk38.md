@@ -145,3 +145,10 @@ global (`D_800CB3C8`).
   its argument in other saved registers from the start (`$s4`/`$s1`
   against `$s2`/`$s0`; copying the parameters into locals changed
   nothing) and the cameras' copy loop.
+
+## Second wave, group 3
+
+- `func_8005DC10`: the mode read into a local (`int` or `u32`), the tests
+  nested, the global read once, the `1` compared as `kind` and a `switch`
+  gave nothing better than the 7 off (the mode in `$a0`); nor did a
+  15-minute permuter run (its only gain was a dummy constant).

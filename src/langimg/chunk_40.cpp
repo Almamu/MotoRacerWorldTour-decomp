@@ -881,8 +881,11 @@ void func_80063250(Obj40 *o) {
     o->m_132 = o->m_130 = o->m_12E + (0x1000 - o->m_12E) * o->m_130 / 4096;
 }
 
-#ifdef NON_MATCHING
-// The last copy: $v0 and $v1 swap
+// func_80099DCC returns its destination, but this caller was built against a void declaration
+// (with the pointer return, the last copy's $v0 and $v1 swap)
+void func_80099DCC_void(Vector3 *d, Vector3 *s, int k) __asm__("func_80099DCC");
+
+/* 0x84 = ((0x64 - 0x78) * (D_800D6130 >> 6)) >> 6, per component. */
 void func_80063398(Obj40 *o) {
     Vector3 c;
     Vector3 b;
@@ -892,9 +895,6 @@ void func_80063398(Obj40 *o) {
 
     func_800998D0(pa, (Vector3 *)&o->m_64, (Vector3 *)&o->m_78);
     func_80099718(pb, pa, D_800D6130 >> 6);
-    func_80099DCC(&c, pb, 6);
+    func_80099DCC_void(&c, pb, 6);
     VecCopyL40(&o->m_84, (Vec40 *)&c);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", func_80063398);
-#endif
