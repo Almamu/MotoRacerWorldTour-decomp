@@ -119,3 +119,13 @@ order: `m_00 = a` after the second byte, and `t->m_08 = 1` after the last
 field. With the field's store last, its 1 and the result's 1 come out as
 two loads, as in the original; stored earlier, GCC shared one register for
 both.
+
+## Second wave, group 3
+
+- **`func_8006CFD0`** (an entry's nodes taken from the free ones into the
+  first empty list; parked at 44 off) matches. The node's halfword at
+  0x0C is cleared before `prev = nd;` (after it, GCC made a second
+  pointer for the halfword, stepped with the node's), and the node
+  pointer is declared before `prev` (the two initial moves swapped
+  otherwise). The permuter's output pointed at the store (it took `nd`'s
+  address, which no plain code would); the order was found by hand.

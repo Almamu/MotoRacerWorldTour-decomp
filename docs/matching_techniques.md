@@ -613,6 +613,11 @@ at each position.
   gave that layout, a `for` didn't. A `continue` in it skips the `b++`,
   as in the original's `func_8005E2A8`, whose "no time" path counts on
   without moving to the next bike.
+- **A field stored before the pointer is copied.** chunk_45's
+  `func_8006CFD0` links free nodes into a list in a loop: `nd->m_next =
+  prev; nd->m_0C = 0; prev = nd;` matched; with the clear after `prev =
+  nd;` the loop pass made a pointer of its own for the field, stepped
+  with the node's, which the original doesn't have (44 off).
 - **Indexed afresh, for a pointer per field.** chunk_49's
   `func_8007345C` searches for a free entry, wrapping at the end; the
   original steps one pointer for the entry and one for its flags word and
@@ -840,6 +845,13 @@ at each position.
   matrix's translation after setting the identity: three new block locals
   for it matched; reusing the function's `x`, `y`, `z` (dead by then)
   moved every register from the function's first product on (93 off).
+- **A difference in two statements, for an argument's register.**
+  chunk_49's `func_800741D8` keeps its first argument in `$a0` through a
+  loop and puts a distance in `$a3` (the last argument's, dead by then):
+  `int d = e->m_38; d -= w->m_30->m_208;` gave it; `int d = e->m_38 -
+  w->m_30->m_208;` put the distance in `$a0` and copied the argument to
+  `$t4`. A sweep splitting each `x = a op b;` of a parked function into
+  `x = a; x op= b;` in turn is cheap.
 - **Each step its own statement, for a long function's registers.**
   chunk_62's `func_8008D2DC` (a two-bone solver, 361 instructions, eight
   values spilled) keeps every coordinate in one saved register from load

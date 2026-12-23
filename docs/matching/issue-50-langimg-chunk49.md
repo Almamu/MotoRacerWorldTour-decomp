@@ -166,3 +166,8 @@ globals.
   which gives the original's copy of it into `$t0`; read once, GCC used
   the one register (the permuter split the modulo, the second read was
   found by hand).
+- **`func_800741D8`** (the entry nearest ahead of a racer; parked since
+  the first wave) matches with the distance computed in two statements,
+  `int d = e->m_38; d -= w->m_30->m_208;`: the pool then stays in `$a0`
+  and the distance takes `$a3`, as in the original. In one expression
+  GCC put the distance in `$a0` and copied the pool away.

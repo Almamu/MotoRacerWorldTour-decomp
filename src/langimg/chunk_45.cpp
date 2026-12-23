@@ -1212,8 +1212,6 @@ void func_8006CF8C(Bank45 *b) {
     }
 }
 
-#ifdef NON_MATCHING
-/* GCC makes a second pointer for the node's halfword at 0x0C, which the original doesn't (44 off) */
 /* An entry's nodes taken from the free ones into the first empty list; the
  * list's index, or -1. */
 int func_8006CFD0(Bank45 *b, Ctx45 *c, Entry45 *e) {
@@ -1223,8 +1221,8 @@ int func_8006CFD0(Bank45 *b, Ctx45 *c, Entry45 *e) {
 
     for (i = 0; i < 16; i++) {
         if (!func_8006CE18(&b->m_lists[i])) {
-            Node45 *prev = 0;
             Node45 *nd = b->m_nodes;
+            Node45 *prev = 0;
             u8 *d = e->m_data;
             int k = e->m_04;
 
@@ -1233,8 +1231,8 @@ int func_8006CFD0(Bank45 *b, Ctx45 *c, Entry45 *e) {
                     nd->m_data = d;
                     d += 8;
                     nd->m_next = prev;
-                    prev = nd;
                     nd->m_0C = 0;
+                    prev = nd;
                     if (--k == 0) {
                         break;
                     }
@@ -1248,9 +1246,6 @@ int func_8006CFD0(Bank45 *b, Ctx45 *c, Entry45 *e) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_45", func_8006CFD0);
-#endif
 
 /* The lists of a context emptied. */
 void func_8006D0BC(Bank45 *b, Ctx45 *c) {
