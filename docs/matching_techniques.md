@@ -572,6 +572,12 @@ at each position.
   *)k + 0x568)` in the `for`) gave the original's three (227 off, then
   150 with the rest of its notes).
 
+- **Several loops over one list, its head tested once: `do`/`while`
+  inside one `if`.** chunk_26's `func_80045A7C` walks the same list four
+  times; the original tests the head once (the branch skipping all four
+  loops) and no loop tests its node on entry. `if (all) { n = all; do {
+  ... } while ((n = n->m_next)); ... }` gave it; `for` loops tested the
+  node again before each.
 - **A loop GCC doesn't rotate: `while (1)` with the bound tested
   first.** When the original keeps a search loop's bound test at the top
   (`bltz` before the body, a `j` back to it at the bottom) and indexes the
@@ -1314,6 +1320,12 @@ Locals declared before the array keep their place in the frame.
   view of the address for the test (`extern Word26 D_800D5F0C_s
   asm("D_800D5F0C");`) gives the reload; an array view doesn't.
 
+- **A flag tested with `sll` and `bgez`: a signed 1-bit field compared
+  with 0.** chunk_26's `func_80045A7C` tests bits 1 to 4 of a flags word
+  by shifting each to the sign (`sll 29; bgez`). With `int m_b2 : 1`
+  fields, `if (x->m_f.m_b2 < 0)` gives that; `if (x->m_f.m_b2)` gives
+  `andi`/`beqz`. Bit 0 is `andi 1; negu; beqz`: the same field read into
+  a local first (`b = x->m_f.m_b0; if (b)`).
 - **`char` is unsigned here; a `lb` means `s8`.** chunk_74's `strupr`,
   `strlwr` and `sprintf` test each character with `lb`: the strings are
   `s8 *`. Declared `char *`, GCC loads with `lbu`.
@@ -1330,6 +1342,14 @@ Locals declared before the array keep their place in the frame.
   the next two. Written together, GCC merged them into one store; with
   the 12-bit field set first and three other fields stored between, the
   two stores stayed apart.
+- **A bitfield word stored three times: other fields' stores between.**
+  chunk_25's `func_80044A14` fills an entry and stores its packed word
+  after the first three bitfields, after the fourth and at the end. GCC
+  drops a word's store when the next bitfield's store follows it; a
+  store to another field between keeps it. The entry's plain fields
+  written at those places (`m_00`, three bitfields, `m_04 = b`, the flag
+  from `b`, `m_0C = c`, the last three) gave the original's three
+  stores; a script trying the plain stores at every place found it.
 - **Two masks applied one after the other: bitfields.** chunk_70's
   `func_8009D0E4` sets a word with `and 0xFFF0FFFF; and 0xFFCFFFFF; or
   0x100000`. Written with masks, GCC folds the two `and`s; as bitfields
@@ -1473,6 +1493,10 @@ Locals declared before the array keep their place in the frame.
   `extern void CobjetDtor(Cobjet *, int) asm("_._6Cobjet");` (chunk_03's
   subclasses), and a virtual call through the vtable entry
   (`{ short delta; short index; void (*func)(); }`, `DRAW_SET`).
+- **A constructor's member arrays by hand.** chunk_27's `func_80048A2C`
+  constructs its member arrays as GCC does, a count from `n - 1` down to
+  -1: `k = n - 1; do { ctor(p); p++; } while (--k != -1);`, each loop
+  with a counter of its own (one shared counter took a saved register).
 - **`new T[n]` with an empty constructor.** After `__builtin_vec_new`,
   a loop that counts down to -1 and does nothing is GCC's construction
   of the elements when `T` has a constructor with an empty body
@@ -1613,6 +1637,11 @@ compiled with the chunks' own cc1plus flags:
   all five is one value across the block, allocated after the short ones,
   and every register from there on was one off; a block-local `int sc`
   per use matched.
+- **A count read from its field each time, not kept in a local.**
+  chunk_25's `func_80044AFC` searches entries up to a list's count. With
+  `int n = l->m_80;` tested in the range check and the loop, GCC copied
+  the list and the result into other registers (33 of 35 off); with
+  `l->m_80` written at each use it matched (the permuter's find).
 - **A parameter's value kept in the result's variable.** chunk_48's
   `func_80071464` reads `*pt` after a call and passes it to the next, whose
   result it then tests: the original copies the read into the argument

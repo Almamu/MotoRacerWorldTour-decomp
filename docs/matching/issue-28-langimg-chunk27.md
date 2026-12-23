@@ -15,7 +15,7 @@ Also two destructors of classes on `Cobjet`, and a word stored.
 
 One file, `src/langimg/chunk_27.cpp`, 0x80046F2C-0x8004970C.
 
-18 functions: 13 match, 3 are parked, 2 are still asm.
+18 functions: 14 match, 3 are parked, 1 is still asm.
 
 ## The settings
 
@@ -61,7 +61,7 @@ global (`D_800C5868`).
 | `func_80048824` | matches | another object set up, a value from `func_800B5A1C` passed to it |
 | `func_80048980` | matches | another object's fields set |
 | `func_800489E4`, `func_80048A04` | match | destructors of classes on `Cobjet` |
-| `func_80048A2C` | asm | 178 instructions (the constructor) |
+| `func_80048A2C` | matches | the constructor |
 | `func_80048CF4` | matches | a word stored |
 | `func_80048CFC` | matches | the race's mode checked |
 | `func_80048DD0` | matches | the destructor |
@@ -109,3 +109,22 @@ global (`D_800C5868`).
   stack (a frame of 0x68 against 0x60), and adds the ids' constant to the
   first id before the product (`(m_04 + 2) + i * m_08`) where GCC adds it
   to the product (in both orders tried).
+
+## Group 2, wave 2
+
+`func_80048A2C`, the object's constructor (178 instructions), matches,
+written as a plain function like the destructor: chunk_23's constructor,
+the vtable, the member at 0x9C, then the member arrays' constructors as
+GCC's own loops (`n = count - 1; do { ctor(p); p++; } while (--n !=
+-1);`, a pair of bytes set to -1 for the 12-byte entries at 0x360,
+`func_8001D108` for the racers, `func_8006A7D8` for the two 0x4C-byte
+parts at 0xC74), then the fields, a `new` built by `func_8006BDDC` and a
+`new` of two 0x330-byte entries built one by one. `Obj27` got the
+fields it stores (the two words at 0x310 became an array).
+
+- Each loop has a counter of its own: with one `i` for the
+  constructors' loops and the fields' `for`, the counter took a saved
+  register where the original's is in `$v1`.
+- chunk_23's constructor declared returning the object (as constructors
+  do, chunk_41's note): with `void`, the vtable's address went into `$v0`
+  instead of `$v1`.

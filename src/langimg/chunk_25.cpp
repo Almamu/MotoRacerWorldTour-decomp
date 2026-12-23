@@ -179,20 +179,20 @@ void func_800449A8(List25 *l) {
     l->m_88 = -1;
 }
 
-#ifdef NON_MATCHING
-// Registers or a loop's shape (the permuter's to find)
 /* An entry added; returns its index. */
 int func_80044A14(List25 *l, int key, int a, int f, int b, int c, int x, int y, int z) {
     if (l->m_80 < 5) {
         Elem25 *e = &l->m_08[l->m_80];
 
+        // The plain fields' stores between the bitfields' keep the flags word stored three
+        // times, as the original (GCC drops a word's store when the next one follows).
         e->m_00 = a;
-        e->m_04 = b;
-        e->m_0C = c;
         e->m_10.m_e = 1;
         e->m_10.m_key = key;
         e->m_10.m_f = f;
+        e->m_04 = b;
         e->m_10.m_d = b != -1;
+        e->m_0C = c;
         e->m_10.m_b = z;
         e->m_10.m_a = y;
         e->m_10.m_c = x;
@@ -200,20 +200,14 @@ int func_80044A14(List25 *l, int key, int a, int f, int b, int c, int x, int y, 
     }
     return l->m_80 - 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_25", func_80044A14);
-#endif
 
-#ifdef NON_MATCHING
-// Registers (33 off): the loop's shape is the original's (entered at its test), but GCC copies the list and the result to other registers first
 /* The first entry from i on that's on (m_e) and set (m_00). */
 int func_80044AFC(List25 *l, int i) {
-    int n = l->m_80;
     int r = 0;
 
-    if (n > 0 && i >= 0 && i < n) {
+    if (l->m_80 > 0 && i >= 0 && i < l->m_80) {
         while (!l->m_08[i].m_10.m_e || !l->m_08[i].m_00) {
-            if (++i >= n) {
+            if (++i >= l->m_80) {
                 goto done;
             }
         }
@@ -223,9 +217,6 @@ int func_80044AFC(List25 *l, int i) {
 done:
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_25", func_80044AFC);
-#endif
 
 int func_80044B88(List25 *l) {
     int r = 0;

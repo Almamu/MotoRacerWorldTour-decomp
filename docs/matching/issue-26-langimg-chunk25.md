@@ -7,7 +7,7 @@ its calls; an object holding eight 0x50-byte items, claimed and set up
 from varargs by kind; and their constructors and destructor. One file,
 `src/langimg/chunk_25.cpp`, 0x8004316C-0x800452BC.
 
-25 functions: 22 match, 2 are parked, 1 is still asm.
+25 functions: 24 match, 1 is still asm.
 
 ## The settings
 
@@ -40,8 +40,8 @@ globals.
 |---|---|---|
 | `func_8004316C` | asm | 1551 instructions |
 | `func_800449A8` | matches | the list reset |
-| `func_80044A14` | parked | an entry added: its flags' stores (the permuter's best is 170) |
-| `func_80044AFC` | parked | entries searched: registers (the loop's shape now the original's) |
+| `func_80044A14` | matches | an entry added |
+| `func_80044AFC` | matches | entries searched |
 | `func_80044BF8`, `func_80044C80` | match | entries searched |
 | `func_80044B88`, `func_80044C54` | match | the next entry, the current one |
 | `func_80044CBC`, `func_80044F34` | match | return 1 |
@@ -60,3 +60,19 @@ globals.
   matched `func_80045168`), so the one symbol each needs as an `la` is
   declared small instead (`extern int D_800C55E8;` and `extern int
   D_800D60E8;`, used through `&`), each used only in that function.
+
+## Group 2, wave 2
+
+`func_80044AFC` (the first entry from `i` on that is on and set) matches
+with the count read from the list each time, `l->m_80`, in the range test
+and the loop's: with the count in a local GCC copied the list and the
+result into other registers first (33 of 35 off). The permuter found it;
+every one of its 28 zero-score results read the field in the loop.
+
+`func_80044A14` (an entry added) matches too. The original stores the
+entry's packed word three times: after its first three fields, after the
+fourth, and at the end. GCC drops a store to the word when the next
+bitfield's store follows with nothing between; the plain fields' stores
+written between them keep it: `m_00`, then three bitfields, `m_04 = b`,
+the flag from `b`, `m_0C = c`, then the last three. A script trying the
+two plain stores at every place (90 orders) found the one.
