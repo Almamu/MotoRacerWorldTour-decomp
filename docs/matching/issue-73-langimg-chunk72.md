@@ -7,7 +7,7 @@ a pack's header and blocks found by a hash of their names, a CRC check.
 Also a glyph lookup for text and a fast fill. One file,
 `src/langimg/chunk_72.cpp`, 0x800A1110-0x800A32A0.
 
-59 functions: 52 match, 5 are parked, 2 are still asm.
+59 functions: 55 match, 4 are parked, none is still asm (after group 5, wave 2).
 
 ## The settings
 
@@ -40,7 +40,7 @@ macro.
 | `func_800A138C` | matches | a slot's index |
 | `func_800A13C0` to `func_800A164C` | match | pointers, positions, the cards' first user |
 | `func_800A1654`, `func_800A17EC` | match | the loading spinner; a picture shown |
-| `func_800A195C` | parked | the game started: one instruction placed |
+| `func_800A195C` | matches | the game started (group 5, wave 2) |
 | `func_800A1B4C` | matches | |
 | `func_800A1B54` | matches | the sounds' data by id (the data pointer declared small) |
 | `func_800A1BD0` to `func_800A1C74` | match | the CD's start, a file searched for twice |
@@ -143,3 +143,20 @@ macro.
   D_800D602C[0] * 33;`, not through a local.
 - The slots' buffer (at 0x26BC, chunk_73's `m_3C[16]`) is a `CardSlot72`
   here: 0x7FC bytes and the sum after them.
+
+## Group 5, wave 2
+
+- `func_800A195C` (the game started) matches. The cards' state goes to
+  `func_800A0CC4` as one `la` through a second, small declaration of the
+  symbol (`extern int D_800D4898_s asm("D_800D4898");`, passed as `(Card72
+  *)&D_800D4898_s`): a macro of two instructions can't go into the call's
+  delay slot, so reorg takes the `1` kept in `$s0` from after the call, and
+  `ResetCallback`'s slot stays a `nop`. As the struct, GCC split the address
+  and put its `addiu` in the slot. The last difference was `$v1` for
+  `g->m_04` after `func_80078C78`'s call: declared returning `int` (it ends
+  with `func_80087A58`'s call, whose result it leaves in `$v0`), it matched.
+- `func_800A1110` (the file to start at) is still parked: the original copies
+  the clamp's upper bound (`*D_800C9EEC - 1`, in `$v1`) to the result's
+  register before the compare; GCC compares the result itself. A ternary,
+  `if`/`else`, a `d` local for `D_800C9D60[0]`, the compare's operands either
+  way and a 10-minute permuter run kept it at 14 or worse.

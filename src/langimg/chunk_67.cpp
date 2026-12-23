@@ -53,6 +53,9 @@ int ratan2(long y, long x);
 int func_80097944(u32 lo, u32 hi, u32 d);
 int func_80097B7C(u32 lo, u32 hi);
 Vec67 *func_80098768(Mat67 *m, Vec67 *v, Vec67 *out); // returns out
+Vec67 *func_8009887C(Vec67 *v, Vec67 *out);
+Mat67 *func_800985A8(Mat67 *n, Mat67 *out);
+Mat67 *func_80098674(Mat67 *m, Mat67 *n, Mat67 *out);
 void func_8009793C(void);
 int func_80097A68(int a, int s, int b);
 // A script's value or operation (8 bytes): the value or its address, the
@@ -752,13 +755,153 @@ SVec67 *func_800984A0(Mat67 *m, SVec67 *r) {
     return r;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_800985A8);
+// The rotation matrix times IR, unshifted, with the two nops before it (mvmva
+// 0, 0, 3, 3, 0); times IR, V0 and V1, shifted, without them (mvmva 1, 0, 3,
+// 3, 0; 1, 0, 0, 3, 0; 1, 0, 1, 3, 0)
+#define GTE_RTIR_SF0() __asm__ volatile("nop\n\tnop\n\t.word 0x4A41E012")
+#define GTE_RTIR_N() __asm__ volatile(".word 0x4A49E012")
+#define GTE_RTV0_N() __asm__ volatile(".word 0x4A486012")
+#define GTE_RTV1_N() __asm__ volatile(".word 0x4A48E012")
+// The rotation matrix from m's first 5 words, through two registers GCC picks
+// (the second listed first: $v0 and $v1 in func_80098768)
+#define GTE_SET_ROT_R(m) \
+    do { \
+        int r0_, r1_; \
+        __asm__ volatile("lw %1, 0(%2)\n\tlw %0, 4(%2)\n\t" \
+                         "ctc2 %1, $0\n\tctc2 %0, $1\n\t" \
+                         "lw %1, 8(%2)\n\tlw %0, 12(%2)\n\tctc2 %1, $2\n\t" \
+                         "lw %1, 16(%2)\n\tctc2 %0, $3\n\tctc2 %1, $4" \
+                         : "=&r"(r1_), "=&r"(r0_) \
+                         : "r"(m)); \
+    } while (0)
 
+/* The GTE's rotation matrix times n, into out: n's columns through IR, V0 and
+ * V1 in turn, the products' columns packed back into rows. Returns out. */
+static inline Mat67 *MulRotM67(Mat67 *n, Mat67 *out) {
+    int *s = (int *)n;
+    int *d = (int *)out;
+    int x, y, z, u, p, q;
+
+    x = s[0];
+    y = s[1];
+    z = s[3];
+    GTE_MTC2(x, 9);
+    GTE_MTC2(y >> 16, 10);
+    GTE_MTC2(z, 11);
+    x = (u32)x >> 16;
+    z = (u32)z >> 16;
+    GTE_RTIR_N();
+    u = s[2];
+    GTE_MTC2(z, 1);
+    x |= u << 16;
+    GTE_MTC2(x, 0);
+    GTE_MFC2(x, 9);
+    GTE_MFC2(z, 10);
+    GTE_MFC2(p, 11);
+    GTE_RTV0_N();
+    u = (y & 0xFFFF) | (u & 0xFFFF0000);
+    GTE_MTC2(u, 2);
+    GTE_LWC2(3, 16, s);
+    GTE_MFC2(y, 9);
+    GTE_MFC2(u, 10);
+    GTE_MFC2(q, 11);
+    GTE_RTV1_N();
+    d[0] = (x & 0xFFFF) | (y << 16);
+    d[3] = (p & 0xFFFF) | (q << 16);
+    GTE_MFC2(x, 9);
+    GTE_MFC2(y, 10);
+    d[1] = (x & 0xFFFF) | (z << 16);
+    d[2] = (u & 0xFFFF) | (y << 16);
+    GTE_SWC2(11, 16, d);
+    return out;
+}
+
+/* The GTE's rotation matrix times n. */
+Mat67 *func_800985A8(Mat67 *n, Mat67 *out) {
+    return MulRotM67(n, out);
+}
+
+#ifdef NON_MATCHING
+// Registers (18 off): the matrix's words go through $v1 and $a3 where the
+// original has $v1 and $a2, and the product's two halves of n's second word
+// and its third (and the columns read back into them) swap $t0 and $t1. The
+// same inline matches as func_800985A8, GTE_SET_ROT_R as func_80098768.
+/* m times n (m set as the GTE's rotation matrix). */
+Mat67 *func_80098674(Mat67 *m, Mat67 *n, Mat67 *out) {
+    GTE_SET_ROT_R(m);
+    return MulRotM67(n, out);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80098674);
+#endif
+/* A vector through the rotation matrix at full precision: each component's
+ * top bits (x >> 15, the sign kept apart) through IR unshifted, its low 15
+ * bits through V0, then the two added. Returns out. */
+static inline Vec67 *MulRot67(Vec67 *v, Vec67 *out) {
+    int x = v->x;
+    int y = v->y;
+    int z = v->z;
+    int hx, hy, hz;
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80098768);
+    if (x < 0) {
+        x = -x;
+        hx = -(x >> 15);
+        x = -(x & 0x7FFF);
+    } else {
+        hx = x >> 15;
+        x &= 0x7FFF;
+    }
+    if (y < 0) {
+        y = -y;
+        hy = -(y >> 15);
+        y = -(y & 0x7FFF);
+    } else {
+        hy = y >> 15;
+        y &= 0x7FFF;
+    }
+    if (z < 0) {
+        z = -z;
+        hz = -(z >> 15);
+        z = -(z & 0x7FFF);
+    } else {
+        hz = z >> 15;
+        z &= 0x7FFF;
+    }
+    GTE_MTC2(hx, 9);
+    GTE_MTC2(hy, 10);
+    GTE_MTC2(hz, 11);
+    GTE_RTIR_SF0();
+    GTE_MTC2((x & 0xFFFF) | (y << 16), 0);
+    GTE_MTC2(z, 1);
+    GTE_MFC2(hx, 25);
+    GTE_MFC2(hy, 26);
+    GTE_MFC2(hz, 27);
+    GTE_RTV0_N();
+    hx <<= 3;
+    hy <<= 3;
+    hz <<= 3;
+    GTE_MFC2(x, 25);
+    GTE_MFC2(y, 26);
+    GTE_MFC2(z, 27);
+    x += hx;
+    y += hy;
+    z += hz;
+    out->x = x;
+    out->y = y;
+    out->z = z;
+    return out;
+}
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_8009887C);
+/* v through m's rotation (the GTE's rotation matrix set from it). */
+Vec67 *func_80098768(Mat67 *m, Vec67 *v, Vec67 *out) {
+    GTE_SET_ROT_R(m);
+    return MulRot67(v, out);
+}
+
+/* v through the GTE's rotation matrix. */
+Vec67 *func_8009887C(Vec67 *v, Vec67 *out) {
+    return MulRot67(v, out);
+}
 
 /* v scaled by the sine of a, the cosine in the fourth short. */
 SVec67 *func_80098968(SVec67 *d, Vec67 *v, int a) {

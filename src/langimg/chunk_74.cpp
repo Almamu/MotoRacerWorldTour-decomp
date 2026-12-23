@@ -590,18 +590,9 @@ int func_800A6100(const char *a, const char *b, int n) {
     return 0;
 }
 
-/* A small sprintf: %d and %s, with a width (digits or *) and 0 to pad
- * with zeroes. Returns the length. */
 /* A small vsprintf: %d and %s, with a width (digits or *) and 0 to pad
- * with zeroes. Returns the length. */
-#ifdef NON_MATCHING
-// One instruction: the "0" flag's if/else. The original fills the test's
-// delay slot from the "0" side (skip = 1, then a j with pad = '0' in its
-// slot); GCC fills it from the else side (skip = 0) and drops the j, which
-// moves everything after it by one instruction. Otherwise the same code: the
-// digits through DIV74 (a constant divisor reloaded into $s0), the kinds as a
-// switch (the six constants hoisted in the original's order), pad set before
-// the '%' test.
+ * with zeroes. Returns the length. The digits go through DIV74 (a constant
+ * divisor, reloaded into $s0 each time). */
 int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
     s8 *start = d;
     s8 buf[16];
@@ -618,8 +609,8 @@ int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
     while (c) {
         pad = ' ';
         if (c == '%') {
+            skip = 1;
             if (*fmt == '0') {
-                skip = 1;
                 pad = '0';
             } else {
                 skip = 0;
@@ -660,9 +651,8 @@ int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
                 for (n = w - i; n > 0; n--) {
                     *d++ = pad;
                 }
-                p--;
-                while (*p) {
-                    *d++ = *p--;
+                for (p--; *p; p--) {
+                    *d++ = *p;
                 }
                 break;
             case 's':
@@ -684,9 +674,6 @@ int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
     *d = 0;
     return d - start;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74", func_800A6168);
-#endif
 
 /* strupr */
 s8 *func_800A6344(s8 *s) {

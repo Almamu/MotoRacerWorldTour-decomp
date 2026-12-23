@@ -86,6 +86,7 @@ extern Dir72 *D_800C9EE8[];       // not one of the small globals
 extern int D_800D4914[];          // not one of the small globals
 extern Pos72 D_800D48D8[];
 extern Card72 D_800D4898;
+extern int D_800D4898_s asm("D_800D4898"); // the same, declared small (one `la` at its use)
 void func_80015210(void);
 void func_800152E4(void);
 void func_80014CB8(void);
@@ -238,7 +239,8 @@ void func_800B0258(int a);
 void func_800450C0(char *s, int a);
 Gfx72 *func_80078DA8(Gfx72 *g, int a, int b, int c, int d, int e);
 int func_80078F5C(int *t, Gfx72 *g);
-void func_80078C78(Disp72 *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
+// It ends with func_80087A58's call, whose result it leaves in $v0
+int func_80078C78(Disp72 *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 void func_800A0680(void);
 extern s8 D_800C9D3C;
 extern char D_800CABC0[];
@@ -577,14 +579,14 @@ void func_800A17EC(int x, char *name) {
 
 /* The game started: the cards, the GTE, the sound, the loading spinner, the
  * display and its primitives' layout. */
-#ifdef NON_MATCHING
-// One instruction: the original sets the 1 it keeps in $s0 in the delay slot of func_800A0CC4's call and leaves ResetCallback's slot empty; GCC sets it after that call, in ResetCallback's slot, which shifts the rest by one (118 off, the code otherwise the original's).
+// The cards' state's address is one `la` (D_800D4898_s, declared small), which
+// can't go into func_800A0CC4's delay slot: the 1 kept in $s0 goes there.
 int func_800A195C(void) {
     Gfx72 *g;
     int on = 1;
 
     func_8009793C();
-    func_800A0CC4(&D_800D4898);
+    func_800A0CC4((Card72 *)&D_800D4898_s);
     ResetCallback();
     InitGeom();
     func_800AEBF0(0, 2);
@@ -604,9 +606,6 @@ int func_800A195C(void) {
     func_800A0680();
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_72", func_800A195C);
-#endif
 
 void func_800A1B4C(void) {
 }

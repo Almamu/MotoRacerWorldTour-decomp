@@ -208,6 +208,13 @@ With the racer declared small, the chunk matched split, and its parked
 bare constant (`lui $t2, 0x800C`) in splat's output is a `%hi` too far
 from its `%lo` for splat to pair them.
 
+Where the rest of the chunk needs the global with its real type, a second
+declaration of the same symbol through an `asm` label is the small one:
+`extern int D_800D4898_s asm("D_800D4898");`, passed as `(Card72
+*)&D_800D4898_s`. chunk_72's `func_800A195C` passes the cards' state to
+`func_800A0CC4`: as one `la` its address can't go into the call's delay
+slot, which takes the constant set after it, as the original's.
+
 ### Divisions
 
 GCC 2.9x leaves a division to the assembler (`div $2,$3,$4`), which
@@ -407,6 +414,20 @@ at each position.
   branch): chunk_13's `func_8002CED4`, `if (a >= 200) { if (b >= 0xFC1) k =
   0x200; else k = 0x1000; } else k = 0x200;`. Written as one `&&`, the
   tests came out inverted.
+- **A value set before the `if`, cleared in the `else`.** chunk_74's
+  `vsprintf` (`func_800A6168`) fills the `"0"` flag's test's delay slot
+  from the fall-through (`skip = 1`) and keeps a `j` over the `else`
+  (`skip = 0`): `skip = 1; if (*fmt == '0') pad = '0'; else skip = 0;`. As
+  `if (...) { skip = 1; pad = '0'; } else skip = 0;`, reorg took the
+  `else`'s store into the slot and dropped the jump; set before the `if`,
+  or in other orders, it moved other branches.
+- **reorg takes insns from after a conditional branch.** A branch whose
+  fall-through sets a register the target doesn't read gets that insn in
+  its delay slot (`beqz` with `li $v0, 1` in the slot, then a bare `jr`).
+  Where the original keeps the `nop` and puts the insn in the next jump's
+  slot, an empty `asm` between them stops it: `DELAY_SLOT_BARRIER()` in
+  `include/match.h` (chunk_65's `func_80094368`, `if (...) goto none;
+  DELAY_SLOT_BARRIER(); return 1;`).
 - **The `else` placed last.** chunk_20's `func_8003B248` lays the call
   for kind 5 out after both searches: `if (kind != 5) { ... } else { r =
   func_8003B3C4(s, name); }` gave it; `if (kind == 5)` first put the call
@@ -1848,6 +1869,7 @@ two (or two merged into one).
 | Macro | What | Case |
 |---|---|---|
 | `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. |
+| `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but reorg doesn't fill a delay slot with insns from across it. | `func_80094368` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. |
 
 ### The GTE and other inline assembly
 
@@ -1906,6 +1928,15 @@ two (or two merged into one).
   and third `mfc2` (`a += b;`) where the original has it. One that ends
   with a `nop` in the `jr`'s delay slot GCC could have filled (chunk_65's
   `func_80094670`) isn't.
+- **The maths library's GTE functions are C, too.** chunk_67's vector and
+  matrix products (`func_8009887C`, `func_80098768`, `func_800985A8`) are
+  single moves and `.word` operations without `nop`s between C that GCC
+  schedules; the original's registers came from reusing variables as its
+  registers are reused (a word of the input, then its shifted half, then the
+  packed vector, then a column read back, all one variable: GCC 2.91 keeps a
+  variable in one register for its whole life). A fixed sequence with
+  scratch registers the original changes between functions is one `asm` with
+  scratch outputs (`"=&r"`) instead of named registers (`GTE_SET_ROT_R`).
 - **A register the caller sets: a local register variable.** chunk_65's
   subdivision functions read the renderer's state through `$t9`, which
   their caller set, also after their own calls. `register Rnd65 *g

@@ -6,7 +6,7 @@ table, `strupr` and `strlwr`, number and time formatting, a small
 overlay loader, cheat-code sequences, and hand-written decoders. One
 file, `src/langimg/chunk_74.cpp`, 0x800A54F0-0x800A7084.
 
-43 functions: 32 match, 6 are hand-written (they stay asm), 5 are
+43 functions: 36 match, 6 are hand-written (they stay asm), 1 is
 parked.
 
 ## The settings
@@ -68,7 +68,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `func_800A5DBC`, `func_800A5ED0` | match | times as text |
 | `func_800A5F90`, `func_800A6000` | match | `itoa`, plain and padded |
 | `func_800A60AC`, `func_800A6100` | match | `stricmp`, `strnicmp` |
-| `func_800A6168` | parked | `vsprintf` (`%d`, `%s`, widths): one delay slot |
+| `func_800A6168` | matches | `vsprintf` (`%d`, `%s`, widths) (group 5, wave 2) |
 | `func_800A6344`, `func_800A638C` | match | `strupr`, `strlwr` |
 | `func_800A63D4`, `func_800A63DC` | match | empty |
 | `func_800A63E4` | matches | a halfword's bytes swapped |
@@ -135,3 +135,12 @@ before `'-'`), and `pad = ' '` before the `'%'` test. Left: the `"0"` flag's
 the original fills from the `"0"` side, keeping a `j` with `pad = '0'` in its
 slot; GCC fills it from the `else` (`skip = 0`) and drops the jump. A
 15-minute permuter run found only changes that move `va_arg`s.
+
+## Group 5, wave 2
+
+`func_800A6168` (`vsprintf`) matches. The `"0"` flag is `skip = 1; if (*fmt
+== '0') pad = '0'; else skip = 0;`: the test's delay slot then takes `skip =
+1` and a `j` with `pad = '0'` in its slot jumps over the `else`, as in the
+original. That change moved the digits' reverse copy, whose store came after
+the pointer's decrement; as `for (p--; *p; p--) *d++ = *p;` (the decrement
+after the store, not `*d++ = *p--`) it's the original's again.
