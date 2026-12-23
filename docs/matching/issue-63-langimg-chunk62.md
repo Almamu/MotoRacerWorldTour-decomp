@@ -22,7 +22,7 @@ and a tree of nodes (`Node62`, a child at 0 and a sibling at 8):
 
 One file, `src/langimg/chunk_62.cpp`, 0x8008D168-0x8008F368.
 
-13 functions: 8 match, 2 are parked, 3 are still asm.
+13 functions: 8 match, 2 are parked, 3 are still asm (at first; the passes below match more).
 
 ## The settings
 
@@ -78,7 +78,7 @@ globals.
 | `func_8008D168` | matches | a node's position, then its child's and its sibling's |
 | `func_8008D27C` | matches | a vector's squares summed (GTE `sqr`) |
 | `func_8008D2B0` | matches | a vector's length |
-| `func_8008D2DC` | asm | 361 instructions |
+| `func_8008D2DC` | matches | the two-bone solver (Group 4 pass) |
 | `func_8008D880` | asm | 457 instructions (GTE) |
 | `func_8008DFA0` | parked | a square root: registers |
 | `func_8008E054` | matches | a node eased towards a point |
@@ -115,3 +115,30 @@ defaults zeroed before the counters (their bitfield masks are built
 early), the test written `next == i` for the original's operand order,
 and the flag byte read into an `int` before the 0x40 test (the original's
 signed load, early).
+
+## Group 4: the two-bone solver
+
+`func_8008D2DC` matches. Called by chunk_40 on a channel (`Bone62`, its
+next at 8, position at 0x54, offset at 0x60, length at 0x70) with `k = 8`:
+the end of the chain (the next's next) is held where it is and the middle
+joint placed so the two bones keep their lengths. All in `1 << (12 - k)`
+units: the distance to the end through `func_8008D27C` and
+`func_8008DFA0`, the direction normalised to 12 bits. When the bones can't
+reach (`sum < d`, or `sum - 50 < d` while flag 0x100 says they were
+already stretched) both are laid out straight towards it; otherwise the
+distance along the line (`(l0² - l1² + d²) / 2d`) and the height
+(`sqrt(l0² - a²)`, signed) place the joint, the bend's side from two cross
+products with the joint's old position. What it took:
+
+- every step as its own statement (`dx <<= s; dx -= bx;`, `rx *= h; rx
+  >>= 12; rx += px;`): each written as one expression moved the
+  registers, by 6 to 320 instructions per site;
+- `l0 * l0` in one local used twice (the original keeps it in `$a2`);
+- the spilled locals declared in the order of their stack slots, the
+  height last;
+- `sum - 50` computed before the test, for the first branch's delay slot.
+
+`func_8008D880` (457 instructions, the bones' matrices from the solved
+positions through the GTE) is still asm: it reloads its eleven spilled
+values through `$t8` and `$t9`, and its loop counter lives on the stack.
+

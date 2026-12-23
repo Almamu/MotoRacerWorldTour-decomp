@@ -105,6 +105,7 @@ Ent62 *func_80091414(Tab62 *t, int id);
 Pack62 *func_800914AC(Tab62 *t, int id);
 
 void func_8008D168(Node62 *n);
+void func_8008D2DC(struct Bone62 *o, int k);
 int func_8008D2B0(int x, int y, int z);
 int func_8008D27C(int x, int y, int z);
 u32 func_8008DFA0(u32 x);
@@ -193,7 +194,173 @@ int func_8008D2B0(int x, int y, int z) {
     return func_8009923C(&v);
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", func_8008D2DC);
+// A bone of a chain solved by func_8008D2DC (a channel, chunk_40's)
+struct Bone62 {
+    u8 m_00[8];
+    struct Bone62 *m_08; // the next
+    u8 m_0C[0x2A];
+    u16 m_36; // flags: 0x100 stretched
+    u8 m_38[0x1C];
+    Vec62 m_54; // its position
+    Vec62 m_60; // towards the next
+    u8 m_6C[4];
+    int m_70; // its length
+};
+
+/* A chain of two bones bent so the third's end stays put: the middle joint
+ * placed from the lengths (the bones stretched out when the end is too far),
+ * the positions in 1 << (12 - k) units. */
+void func_8008D2DC(Bone62 *o, int k) {
+    int s;
+    int bx, by, bz;
+    Bone62 *c;
+    int dx, dy, dz;
+    int l0, l1, sum;
+    int d2, d;
+    int rx, ry, rz;
+    int ll, a;
+    int px, py, pz;
+    int h;
+    int lim; // computed before the first test, for the delay slot
+    int len;
+
+    bx = o->m_54.vx;
+    by = o->m_54.vy;
+    bz = o->m_54.vz;
+    s = 12 - k;
+    bx <<= s;
+    by <<= s;
+    bz <<= s;
+    c = o->m_08;
+    dx = c->m_08->m_54.vx;
+    dy = c->m_08->m_54.vy;
+    dz = c->m_08->m_54.vz;
+    dx <<= s;
+    dy <<= s;
+    dz <<= s;
+    dx -= bx;
+    dy -= by;
+    dz -= bz;
+    l0 = o->m_70;
+    l1 = c->m_70;
+    d2 = func_8008D27C(dx, dy, dz);
+    d = func_8008DFA0(d2);
+    dx <<= 12;
+    dy <<= 12;
+    dz <<= 12;
+    if (d != 0) {
+        dx /= d;
+        dy /= d;
+        dz /= d;
+    }
+    sum = l0 + l1;
+    lim = sum - 50;
+    if (sum < d || (lim < d && (o->m_36 & 0x100))) {
+        rx = dx * l0;
+        ry = dy * l0;
+        rz = dz * l0;
+        dx *= sum;
+        o->m_36 |= 0x100;
+        dy *= sum;
+        rx >>= 12;
+        o->m_60.vx = rx;
+        rx += bx;
+        ry >>= 12;
+        o->m_60.vy = ry;
+        ry += by;
+        dz *= sum;
+        rz >>= 12;
+        o->m_60.vz = rz;
+        rz += bz;
+        dx >>= 12;
+        dx += bx;
+        dy >>= 12;
+        dy += by;
+        dz >>= 12;
+        dz += bz;
+        dx >>= s;
+        c->m_54.vx = rx;
+        c->m_54.vy = ry;
+        c->m_54.vz = rz;
+        c->m_08->m_54.vx = dx;
+        dy >>= s;
+        c->m_08->m_54.vy = dy;
+        dz >>= s;
+        c->m_08->m_54.vz = dz;
+        return;
+    }
+    ll = l0 * l0;
+    a = (ll - l1 * l1 + d2) / (d * 2);
+    o->m_36 &= ~0x100;
+    rx = c->m_54.vx;
+    ry = c->m_54.vy;
+    rz = c->m_54.vz;
+    rx <<= s;
+    rx -= bx;
+    ry <<= s;
+    ry -= by;
+    rz <<= s;
+    rz -= bz;
+    if (a < 0) {
+        a = -a;
+    }
+    if (a > 0) {
+        int e = ll - a * a;
+        if (e < 0) {
+            h = func_8008DFA0(-e);
+        } else {
+            h = -func_8008DFA0(e);
+        }
+        px = dx * a;
+        pz = dz * a;
+        py = dy * a;
+        pz >>= 12;
+        py >>= 12;
+        px >>= 12;
+        {
+            int cx = (ry * pz - rz * py) >> s;
+            int cy = (rz * px - rx * pz) >> s;
+            int cz = (rx * py - ry * px) >> s;
+
+            rx = cy * dz - cz * dy;
+            ry = cz * dx - cx * dz;
+            rz = cx * dy - cy * dx;
+        }
+    }
+    len = func_8008D2B0(rx, ry, rz) >> 12;
+    if (len != 0) {
+        rx /= len;
+        ry /= len;
+        rz /= len;
+    }
+    if (a > 0) {
+        rx *= h;
+        ry *= h;
+        rz *= h;
+        rx >>= 12;
+        rx += px;
+        ry >>= 12;
+        ry += py;
+        rz >>= 12;
+        rz += pz;
+    } else {
+        rx *= l0;
+        ry *= l0;
+        rz *= l0;
+        rx >>= 12;
+        ry >>= 12;
+        rz >>= 12;
+    }
+    o->m_60.vx = rx;
+    rx += bx;
+    o->m_60.vy = ry;
+    ry += by;
+    o->m_60.vz = rz;
+    rz += bz;
+    c->m_54.vx = rx;
+    c->m_54.vy = ry;
+    c->m_54.vz = rz;
+}
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", func_8008D880);
 
