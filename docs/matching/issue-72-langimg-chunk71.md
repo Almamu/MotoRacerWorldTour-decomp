@@ -8,7 +8,7 @@ sound settings applied, groups of named entries, an LZ unpacker and the
 open of `\MR3.DAT`. One file, `src/langimg/chunk_71.cpp`,
 0x8009F180-0x800A1110.
 
-57 functions: 53 match, 4 are parked (after group 5, wave 2), none is still asm (`func_8009F180`
+57 functions: 55 match, 2 are parked (after group 5, wave 3), none is still asm (`func_8009F180`
 matched during chunk_70, #71, once `func_800A41BC` was declared `int`).
 
 ## The settings
@@ -51,10 +51,10 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | `func_8009F180` | matches | a menu's sound started (with `func_800A41BC` returning `int`) |
 | `func_8009F1F8` | matches | a menu's sound stopped (group 5, wave 2) |
 | `func_8009F258` to `func_8009F734` | match | the sound options' keys, the menu music, saving the options |
-| `func_8009F760` | parked | seven words saved or restored: one instruction (wave 2, was 49 off) |
+| `func_8009F760` | matches | seven words saved or restored (wave 3) |
 | `func_8009F82C` | matches | a line drawn between two picked points (group 5, wave 2) |
 | `func_8009FAB0` to `func_8009FDE8` | match | the sprites' frames |
-| `func_8009FE70` | parked | the game set up once: the last call's stack arguments (12 off) |
+| `func_8009FE70` | matches | the game set up once (wave 3) |
 | `func_8009FFCC` to `func_800A0248` | match | the data file's name, names, entries, groups |
 | `func_800A029C` | parked | a name added to a group: its search loops rotated (80 off) |
 | `func_800A0420` to `func_800A0558` | match | an entry offered a value, the data file looked for, a backward copy |
@@ -168,3 +168,20 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 - `func_8009FE70` stays 12 off (the last call's stack arguments stored in
   another order); `func_80045168` is already variadic here.
 
+## Group 5, wave 3
+
+- `func_8009F760` (seven words saved or restored) matches. The address passed
+  to `func_800A0884` is a pointer set to `D_800D489C` in both branches (`q =
+  (u8 *)&D_800D489C_s;` at the end of each) and `q + 0xE0` passed. The two
+  sets are the branches' same last instruction, so cross-jumping merges them
+  into one `la` after the join; that happens after combine, so the 0xE0 is
+  never folded into it and stays an `addiu` of its own, which reorg puts in
+  the call's delay slot, as the original's. Set once after the `if`, or
+  written as `D_800D489C + 0xE0`, GCC folds the offset.
+- `func_8009FE70` (the game's state set up once) matches, from 12 off. The
+  counter's result is held in a local (`int t = func_80078F90(...)`), the two
+  flags stored next (`D_800D5F6C = 0;` first, then `D_800D5FC8 = -1;`) and
+  `D_800CBF20 = t;` last before the call. Stored straight from the call, the
+  last call's stack arguments were computed after the store and took `$v0`
+  and `$v1` in another order; with the store last, `0x11` is loaded while
+  `$v0` still holds the result, into `$a3`, as in the original.

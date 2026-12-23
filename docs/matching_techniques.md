@@ -1934,6 +1934,24 @@ two (or two merged into one).
   locals first; read in the call's argument list, GCC loaded the stack
   argument first, and hoisted a global's `%hi` out of the loop into a saved
   register.
+- **The same statement at the end of both branches (cross-jumping).**
+  When the original does something once after an `if`/`else` that GCC, given
+  it once, folds into what comes before or after, write it at the end of
+  both branches. Jump optimization merges the branches' identical last
+  instructions into one tail after the join, late enough that combine has
+  already run. chunk_71's `func_8009F760` passes `D_800D489C + 0xE0` as an
+  `la` and an `addiu` of 0xE0 in the call's delay slot: `q = (u8
+  *)&D_800D489C_s;` at the end of each branch, then `func_800A0884(q +
+  0xE0)`, matched; GCC folded the offset into the `la` every other way.
+  chunk_65's `func_80094FD4` shifts a vector's components in both branches
+  and stores them once: written `v->x <<= n; ...` in one branch and `v->x >>=
+  n; ...` in the other, the stores are cross-jumped into one tail with the
+  original's registers (12 off before, with locals stored after the `if`).
+- **A call's result stored after other stores.** When the original loads a
+  later call's stack argument into a register other than `$v0` while `$v0`
+  still holds an earlier call's result, the result's store comes after the
+  other statements: `int t = f(...); D_a = 0; D_b = -1; D_c = t;` (chunk_71's
+  `func_8009FE70`, 12 off before).
 - **A bit test as an empty `if`.** When the original tests a flag with
   `andi`, then `bnez` past the work, and GCC gives `xori`/`andi`/`beqz`
   for `if (!((f >> 1) & 1)) {...}`, write the test the other way with an
