@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "gte.h"
 
 /* (docs/matching/issue-61-langimg-chunk60.md) */
 
@@ -281,7 +282,7 @@ void *memset(void *p, int c, size_t n);
 int func_8009574C(Item60 *o, int a);
 extern Virt60 *D_800CBDC4;
 extern int D_800CBDC0;
-extern int D_800C8C70_far[]; // D_800C8C70 by its second name, not through $gp
+extern int D_800C8C70_far; // D_800C8C70 by its second name, not one of the small globals
 
 void func_80089AA4(Pieces60 *o);
 Hold60 *func_8008A06C(Hold60 *h);
@@ -507,20 +508,23 @@ int func_800897FC(Buf60 *b, int a, int n) {
     return r;
 }
 
-#ifdef NON_MATCHING
-/* D_800C8C70 is read here with lui and lw, not through $gp as elsewhere in the file: through its second name D_800C8C70_far the address is right; left is the value loaded into $v0 where the original uses $v1, the lui's register (2 off) */
-/* The frame's ordering table cleared. */
+/* The frame's ordering table cleared. D_800C8C70 is read here with lui and
+ * lw into one register, not through $gp as elsewhere in the file: through its
+ * second name, declared as a small object, GCC reads it $gp-relative and
+ * maspsx (the name not being one of the chunk's small globals) expands that
+ * into the assembler's lw macro, lui and lw on the destination. The register
+ * variable gives the original's $v1 for it. */
 int func_800898C4(Buf60 *b) {
+    register int r asm("$3");
+
     if (!b->m_10) {
         return 0;
     }
     ClearOTagR(b->m_10 + b->m_0C * D_800B8868, b->m_0C);
     func_800895D8();
-    return D_800C8C70_far[0] != 0;
+    r = D_800C8C70_far;
+    return r != 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60", func_800898C4);
-#endif
 
 void func_80089930(Buf60 *b, int flags) {
     func_80089550(b, flags);
@@ -779,7 +783,124 @@ void func_8008A220(Cnt60 *c) {
     c->m_08++;
 }
 
+extern "C" {
+// A view as func_8008A250 lays it out: its rectangles' corners, the sizes
+// derived from them and their maxima
+struct Win60 {
+    u8 m_00[0x38];
+    short m_38;
+    short m_3A;
+    short m_3C;
+    short m_3E;
+    short m_40;
+    u8 m_42[0xC];
+    short m_4E;
+    short m_50;
+    u8 m_52[0xA];
+    short m_5C; // the size the far plane needs
+    u16 m_5E;   // half the width
+    u16 m_60;   // half the height
+    u8 m_62[0xA];
+    u16 m_6C; // the widest
+    u16 m_6E; // the tallest
+    u16 m_70;
+};
+struct Mode60 {
+    int m_00; // 0x80: the second setting
+};
+struct Game60b {
+    u8 m_00[0x378];
+    Mode60 *m_378;
+};
+struct Race60 {
+    u8 m_00[0x154];
+    int m_154;
+    int m_158;
+};
+extern Race60 *D_800C886C;
+extern int D_800C8D2C;
+extern s8 D_800C8D30;
+extern s8 D_800C8D31;
+void func_8008B7F8(Win60 *o);
+void func_8008B000(struct Grp60 *o);
+void func_8008A250(Win60 *o);
+}
+
+#ifdef NON_MATCHING
+/* A view drawn: the GTE's far colour and depth cueing cleared around its
+ * parts (chunk_61's func_8008B7F8 last), then its sizes brought up to date,
+ * and the size its far plane needs from the largest of them and the race's
+ * two distances. Parked, 11 off: the last maximum. The original reads the
+ * second distance into $v1 and copies the first maximum to $a0 for the test
+ * (`addu $a0, $a2, $zero`); here it's read into $a0 and tested against $a2
+ * directly. A copy in a local, ternaries and an inline max all give the same;
+ * a 10-minute permuter run found nothing. */
+void func_8008A250(Win60 *o) {
+    register int z asm("$10");
+    int d;
+    int a, b, c;
+    int k, s, t;
+    u16 w, h;
+    int e, f;
+
+    GTE_CTC2(z = 0, 21);
+    GTE_CTC2(z, 22);
+    GTE_CTC2(z, 23);
+    func_8008A518((Cnt60 *)o);
+    func_8008AF5C((Cnt60 *)o);
+    func_8008B000((struct Grp60 *)o);
+    func_8008B7F8(o);
+    z = 0;
+    GTE_CTC2(z, 27);
+    GTE_CTC2(z, 28);
+    o->m_5E = (o->m_40 - o->m_3E) / 2;
+    d = o->m_40 - o->m_3E;
+    o->m_60 = (o->m_50 - o->m_4E) / 2;
+    if (o->m_6C < d) {
+        o->m_6C = d;
+    }
+    d = o->m_50 - o->m_4E;
+    if (o->m_6E < d) {
+        o->m_6E = d;
+    }
+    d = o->m_3A - o->m_38;
+    w = o->m_3A;
+    if (o->m_70 < d) {
+        o->m_70 = d;
+    }
+    h = o->m_50;
+    a = o->m_40 ? o->m_5E * 562 / o->m_40 : 0;
+    e = (short)h;
+    b = e ? o->m_60 * 562 / e : 0;
+    f = (short)w;
+    c = f ? d * 281 / f : 0;
+    if (b < a) {
+        b = a;
+    }
+    t = c;
+    if (t < b) {
+        t = b;
+    }
+    if (((Game60b *)D_800C5E14)->m_378->m_00 == 0x80) {
+        f = D_800C8D31;
+    } else {
+        f = D_800C8D30;
+    }
+    D_800C8D2C = f * 312 - 78;
+    s = D_800C886C->m_154 * 281 / D_800C8D2C;
+    if (s < t) {
+        s = t;
+    }
+    t = s;
+    k = D_800C886C->m_158 * 281 / D_800C8D2C;
+    if (k < t) {
+        k = t;
+    }
+    o->m_5C = k;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60", func_8008A250);
+#endif
 
 /* A chain of nodes added, unlinked. */
 void func_8008A4E4(List60 *l, Node60 *n) {
@@ -949,6 +1070,108 @@ void func_8008AF5C(Cnt60 *o) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60", func_8008B000);
+extern "C" {
+struct Vec60 {
+    int vx, vy, vz;
+};
+// A point of a group: its position at 0xC, where it is seen from the camera
+// at 0x18
+struct Pt60 {
+    u8 m_00[4];
+    struct Pt60 *m_04; // the next
+    u8 m_08[4];
+    Vec60 m_0C;
+    Vec60 m_18;
+};
+struct Grp60 {
+    u8 m_00[0x1C];
+    Pt60 *m_1C;
+};
+struct Cam60 {
+    u8 m_00[0xF8];
+    Vec60 m_F8; // its position
+};
+extern Cam60 *D_800C8864;
+Vec60 *func_800998D0(Vec60 *d, Vec60 *a, Vec60 *b);
+Vec60 *func_80099D48(Vec60 *v, int shift);
+void func_8008B000(Grp60 *o);
+}
+
+// The rotation times IR, unscaled, and times V0, scaled by 12 bits
+#define GTE_RTIR_SF0() __asm__ volatile("nop\n\tnop\n\t.word 0x4A41E012")
+#define GTE_RTV0_N() __asm__ volatile(".word 0x4A486012")
+
+// A value split in 15-bit halves, its sign on both
+#define SPLIT60(x, hi) \
+    do { \
+        if (x < 0) { \
+            x = -x; \
+            hi = -(x >> 15); \
+            x = -(x & 0x7FFF); \
+        } else { \
+            hi = x >> 15; \
+            x &= 0x7FFF; \
+        } \
+    } while (0)
+
+static inline void CopyVec60(Vec60 *d, Vec60 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+// v rotated by the GTE's rotation into d, in two halves of 15 bits (the high
+// one unscaled and shifted back by 3) for the precision
+static inline void Rot60(Vec60 *v, Vec60 *d) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
+    int xh, yh, zh;
+
+    SPLIT60(x, xh);
+    SPLIT60(y, yh);
+    SPLIT60(z, zh);
+    GTE_MTC2(xh, 9);
+    GTE_MTC2(yh, 10);
+    GTE_MTC2(zh, 11);
+    GTE_RTIR_SF0();
+    GTE_MTC2((x & 0xFFFF) | (y << 16), 0);
+    GTE_MTC2(z, 1);
+    GTE_MFC2(xh, 25);
+    GTE_MFC2(yh, 26);
+    GTE_MFC2(zh, 27);
+    GTE_RTV0_N();
+    xh <<= 3;
+    yh <<= 3;
+    zh <<= 3;
+    GTE_MFC2(x, 25);
+    GTE_MFC2(y, 26);
+    GTE_MFC2(z, 27);
+    x += xh;
+    y += yh;
+    z += zh;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+/* Each point of the group placed in the camera's view: its offset from the
+ * camera, in 1/32, rotated by the GTE's rotation. */
+void func_8008B000(Grp60 *o) {
+    Pt60 *s;
+    Vec60 u;
+    Vec60 t;
+
+    for (s = o->m_1C; s != 0; s = s->m_04) {
+        func_800998D0(&t, &s->m_0C, &D_800C8864->m_F8);
+        CopyVec60(&u, &t);
+        func_80099D48(&u, 5);
+        Rot60(&u, &s->m_18);
+    }
+}
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60", func_8008B168);
