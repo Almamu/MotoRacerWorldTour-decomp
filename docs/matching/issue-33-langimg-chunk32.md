@@ -30,7 +30,7 @@ image for 0x304.
 
 One file, `src/langimg/chunk_32.cpp`, 0x800514F4-0x800536F4.
 
-19 functions: 15 match, 2 are parked, 2 are still asm.
+19 functions: 16 match, 1 is parked, 2 are still asm.
 
 ## The settings
 
@@ -99,7 +99,7 @@ globals `D_800C676C` and `D_800CB374`.
   - `func_80052EB0` (a frame's display): the 1-bit test `-(o->m_00 &
     1)` keeps its `negu` only through a local; GCC then loads the image's
     handle before the three stores of the text's mode and colours, the
-    original after the colour's (10 off).
+    original after the colour's (10 off). Matched in wave 3, below.
   - `func_80053048` (the text for the run's mode 3): the screen's field
     read into a local before the call (the permuter's change) fixed most
     of it; the original then loads `D_800C89F4` before the font, GCC the
@@ -127,9 +127,9 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80051EA4` | matches | the current step tested |
 | `func_80052120` | matches | the current step, or 0 |
 | `func_8005215C` | asm | 369 instructions (a stack switch) |
-| `func_80052720` | parked | four binary digits drawn: the loop (23 off) |
+| `func_80052720` | parked | four binary digits drawn: the loop (24 off) |
 | `func_80052868` | asm | 402 instructions (hand-written) |
-| `func_80052EB0` | parked | a frame's display: the stores' registers |
+| `func_80052EB0` | matches | a frame's display (wave 3) |
 | `func_80053048` | matches | the text for the run's mode 3 |
 | `func_80053198` | matches | a player's sprite |
 | `func_80053250` | matches | a player's display |
@@ -154,3 +154,22 @@ loop, which the original runs without strength reduction (the index kept
 and added to the text's address, through two copies of the address, at
 each store). A `goto` loop with the flags read into a local first had
 the shape closer but the text's address in a saved register (53 off).
+
+## Group 2, wave 3
+
+`func_80052EB0` matches: the font read into a local between the colour's
+stores, through an unsized alias (`extern int D_800CC084_a[]
+__asm__("D_800CC084");`, `f = D_800CC084_a[0];` after `D_800C8860`'s
+store, passed as `f`). Read into a local through the plain global, the
+load stayed between the stores but its `lui` didn't split from it (6
+off); read in the call, GCC scheduled it before all three stores.
+
+`func_80052720` is still parked, 24 off, but the C now does what the
+original does: the digit is set to `'0'` once, before the loop
+(`addiu $a1, $zero, 0x30` before the loop's label, only the `'1'`
+inside), so once a bit is set every later digit is a 1 too. The wave 2
+C reset it each time. The index's adds are still the other way round
+(`base + i` for the original's `i + base`, and which copy of the
+address each store uses); `*(i + d)`, the array through an alias, the
+two stores through either copy and a `for` with `d[i + 1]` were no
+closer.

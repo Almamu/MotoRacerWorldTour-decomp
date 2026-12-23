@@ -5,7 +5,7 @@ A C++ class of named objects with a small state machine, its vtable at
 stage: its tables, its sounds, its numbers from the race's settings.
 One file, `src/langimg/chunk_23.cpp`, 0x8003F6B8-0x8004184C.
 
-55 functions: 51 match, 3 are parked, 1 is still asm (the constructor
+55 functions: 53 match, 1 is parked, 1 is still asm (the constructor
 matched during chunk_45, #46).
 
 ## The settings
@@ -39,9 +39,9 @@ return 0 or 1, or nothing.
 | `func_8003FF70` | matches | a scene event: a name compared, two lists started |
 | `func_80040034`, `func_80040178` to `func_8004047C`, `func_80040578` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
 | `func_8004009C` | parked | an entry's text from a format, cut to its room (4 off) |
-| `func_800404D0` | parked | the subclass's constructor: -1 in another register (7 off; the chained assignments didn't help) |
+| `func_800404D0` | matches | the subclass's constructor (wave 3) |
 | `func_800405A0`, `func_800406A4` | match | the stage's numbers from the settings; a sound bank |
-| `func_800406E0` | parked | the stage's setup, its two tables (5 off) |
+| `func_800406E0` | matches | the stage's setup, its two tables (wave 3) |
 | `func_80040A24` to `func_80040E50` | match | the stage's start, its sounds, virtual calls, the destructor's cleanup |
 
 - **Old-style varargs.** `func_800401FC` and `func_80040178` store their
@@ -94,3 +94,30 @@ return 0 or 1, or nothing.
   `u32` or `short`, the same; a 10-minute permuter run found nothing.
 - `func_800404D0`'s -1: `func_800449A8` and `func_80044CC4` declared
   returning a value didn't help.
+
+## Group 2, wave 3
+
+`func_800404D0` matches with two changes, both needed:
+
+- `o->m_168 = -1;` written after the zeroed fields, not with the other
+  three -1s. The stores are independent, and the scheduler puts it back
+  where the original has it, but the -1's pseudo is then born later and
+  the vtable table's address (`D_800C54B8`) is scheduled before the -1s,
+  as in the original. A script moving each statement of the block to
+  every other place (272 orders) found it; it left the 0x12 and the
+  table's address in each other's registers (5 off).
+- `D_800C54B8` declared unsized, `extern int D_800C54B8[];`: that swapped
+  them back.
+
+`func_8004009C` (4 off): an inline `strncpy` helper (for the parameter
+copy) didn't change anything, and one shared call with the source and
+length in locals (`src`, `len`, with `src = buf` before the test or
+not) was 27 to 40 off. A 10-minute permuter run on the shared-call form
+went from 535 to 320 and found nothing exact.
+
+`func_800406E0` matches with `func_80044D0C` declared returning `int`
+(chunk_25 defines it `void`): with `void`, the stage's and the vtable's
+first loads took `$v0` and `$v1` where the original has `$v1` and `$a2`
+(5 off). Found by the tooling group's `tools/sweep.py ret`; a stage
+pointer in a local, the declarations' order and the vtable entry in a
+local hadn't moved them. No other function in this chunk calls it.

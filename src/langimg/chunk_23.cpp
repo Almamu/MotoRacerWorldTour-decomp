@@ -261,7 +261,9 @@ extern char D_800C4FC8[], D_800C4FD4[];
 int func_800A6168(char *buf, const char *fmt, char *ap); // vsprintf
 int func_80040A24(Named *o, int *a);
 int func_800406E0(Named *o, int a);
-void func_80044D0C(Named *o, int a);
+int func_80044D0C(
+    Named *o,
+    int a); // int here: declared void (as chunk_25 defines it), func_800406E0's first loads took other registers
 void *__builtin_vec_new(unsigned int n);
 void func_800405A0(Named *o);
 void func_80040B04(Named *o);
@@ -276,7 +278,7 @@ void func_80081154(int a, int b);
 void func_800811C4(int a, int b, int c);
 void func_80044CC4(Named *o);
 void func_800449A8(void *p);
-extern int D_800C54B8;
+extern int D_800C54B8[]; // unsized, so its address is split as the original
 extern char D_800C4FB8[];
 extern char D_800C4F70[];
 int func_800A60AC(const char *a, const char *b);
@@ -671,9 +673,8 @@ void func_8004047C(Named *o, Holder *h, const char *name) {
     func_80017E10(h->m_38, name, strlen(name))->m_flags &= ~2;
 }
 
-#ifdef NON_MATCHING
-/* Registers: -1 in $a1 in the original, $v0 here, as in func_8003FC94 (7 off) */
-/* The subclass's constructor (its vtable D_800C53E8). */
+// The subclass's constructor (its vtable D_800C53E8). m_168's store is written after the
+// others: the scheduler puts it back with the -1s, and the -1 then takes $a1 as the original's.
 Named *func_800404D0(Named *o) {
     func_80044CC4(o);
     o->m_vtable = D_800C53E8;
@@ -681,10 +682,9 @@ Named *func_800404D0(Named *o) {
     o->m_0C = -1;
     o->m_state = -1;
     o->m_150 = -1;
-    o->m_168 = -1;
     o->m_A0 = 0;
     o->m_10 = 0x12;
-    o->m_60 = (int)&D_800C54B8;
+    o->m_60 = (int)D_800C54B8;
     o->m_140 = 0;
     o->m_15C = 0;
     o->m_148 = 0;
@@ -693,14 +693,12 @@ Named *func_800404D0(Named *o) {
     o->m_170 = 0;
     o->m_160 = 0;
     o->m_164 = 0;
+    o->m_168 = -1;
     o->m_16C = 0;
     o->m_b7 = 1;
     func_8003FE2C(o, D_800C4FB8);
     return o;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_23", func_800404D0);
-#endif
 
 /* A subclass's destructor (its vtable D_800C53E8). */
 void func_80040578(Named *o, int flags) {
@@ -734,8 +732,6 @@ int func_800406A4(Named *o) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* The vtable's and the stage's loads in other temporaries (5 off; func_80044D0C given its second argument, which the original passes on, from 13; D_800D497C declared small for its one la, from 20) */
 /* The stage set up: virtual call 25, its numbers and sounds, its two
  * tables (21 and 9 entries). */
 int func_800406E0(Named *o, int a) {
@@ -785,9 +781,6 @@ int func_800406E0(Named *o, int a) {
     ((Stage *)o->m_A0)->m_160[8] = -1;
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_23", func_800406E0);
-#endif
 
 int func_80040A24(Named *o, int *a) {
     func_80078FC4(D_800CBC94, *a);
