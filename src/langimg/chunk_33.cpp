@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/race.h"
+#include "langimg/spadstack.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -40,7 +41,9 @@ struct Bike33 {
     u32 m_00; // flags: bit 6, in the race; bits 1-5, its kind
     u8 m_04[0x2C];
     State33 *m_30;
-    u8 m_34[0x20];
+    u8 m_34[0xD];
+    s8 m_41; // its place
+    u8 m_42[0x12];
     u8 m_54[0x74];
     u8 m_C8[0x74];
     Vector3 m_13C; // two boxes, each its low and high corners
@@ -70,9 +73,13 @@ struct Bike33 {
 struct Run33 {
     int m_00;
     int m_04; // how many
-    u8 m_08[0x2E0];
+    u8 m_08[0x38];
+    int m_40[5]; // the places
+    u8 m_54[0x294];
     Bike33 m_2E8[5];
-    u8 m_1DF0[0x18];
+    int m_1DF0;
+    int m_1DF4; // the time
+    u8 m_1DF8[0x10];
     int m_1E08; // the race's kind
     u8 m_1E0C[0x2E];
     short m_1E3A;
@@ -162,7 +169,8 @@ struct Race33 {
     Seqs33 *m_6C;
     u8 m_70[4];
     Ents33 *m_74;
-    u8 m_78[0x44];
+    u8 m_78[0x40];
+    struct Hud33 *m_B8;
     int m_BC[2];
     int m_C4[2];
     u8 m_CC[0x18];
@@ -180,23 +188,35 @@ struct Race33 {
     int m_324; // bikes in
     int m_328; // of kind 1
     int m_32C;
-    u8 m_330[0x28];
+    u8 m_330[0x18];
+    int m_348;
+    u8 m_34C[0xC];
     int m_358;
     int m_35C;
     u8 m_360[0x18];
     Run33 *m_378;
     u8 m_37C[4];
     short m_380;
-    u8 m_382[0x1A];
+    short m_382;
+    u8 m_384[0x18];
     int m_39C[2];
     int m_3A4[2];
     int m_3AC;
-    u8 m_3B0[0xB4];
+    u8 m_3B0[8];
+    struct Cam33 *m_3B8; // three cameras
+    u8 m_3BC[0x24];
+    void *m_3E0;
+    u8 m_3E4[8];
+    void *m_3EC;
+    u8 m_3F0[4];
+    void *m_3F4;
+    u8 m_3F8[0x6C];
     Sel33b **m_464;
     u8 m_468[8];
     s8 m_470[0x18];
     int m_488[2]; // each player's flags
-    u8 m_490[8];
+    int m_490;
+    void *m_494;
     Sel33 *m_498;
     u8 m_49C[0x7C4];
     int m_C60;
@@ -838,7 +858,234 @@ void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_33", func_800547FC);
 #endif
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_33", func_800549EC);
+extern "C" {
+// A camera (chunk_32's Cam32), 0x5C bytes
+struct Cam33 {
+    u8 m_00[0x5C];
+};
+struct Hud33 {
+    u8 m_00[0x170];
+    int m_170; // a countdown
+};
+extern int D_800D11B0;
+extern void *D_800CAE80;
+extern void *D_800C5E14;
+extern int D_800CB478;
+extern int D_800CC698[];
+extern int D_800D5F40;
+extern int D_800D60FC;
+extern void *D_800C89FC;
+extern int D_800CB374;
+extern int D_800CB368;
+int func_80044DFC(Race33 *o);
+void func_8006AD60(int a, int b);
+void func_8006B570(void *p);
+int func_80056874(Race33 *o);
+int func_8005A594(Race33 *o);
+int func_80059BE8(Race33 *o);
+int func_80059FAC(Race33 *o);
+int func_8005A148(Race33 *o);
+int func_800589B0(Race33 *o);
+void func_8001F67C(int *p);
+int func_800514F4(Bike33 *b, Race33 *o);
+void func_8005108C(Bike33 *b, int m);
+void func_8004FFE4(Run33 *r, int a);
+void func_80055650(Race33 *o, Bike33 *b, int i);
+int func_80051EA4(void *s, Race33 *o);
+void func_800925A8(void *a, int t);
+void func_80072ED4(void *a, void *c);
+void func_8008350C(void *p, int k);
+void func_80083B08(void *p, int k, Bike33 *b);
+void func_8006348C(State33 *s, int *a, int *b);
+void func_80034AC0(void *p, int a);
+void func_80034AC8(void *p, int a);
+void func_80086424(Cam33 *c);
+void func_80085888(int *p, int t);
+void func_80085900(int *p, int t);
+int func_800567CC(Race33 *o);
+int func_80019E30(Seqs33 *s);
+void func_8004316C(void *a, Run33 *r);
+void func_8004C7EC(Race33 *o);
+void func_8004F76C(Race33 *o);
+void func_80057D14(Race33 *o, int all);
+int func_800549EC(Race33 *o);
+}
+
+/* The race's frame: its state, then (unless paused) the bikes' frame (func_800589B0), their
+ * paths, the HUD's lines and the cameras, the countdown's sounds, the views. */
+int func_800549EC(Race33 *o) {
+    int two = (o->m_378->m_00 & 0xA8) != 0;
+    int ran = 0;
+    int a, v;
+
+    if (!o->m_304) {
+        D_800D11B0 = 1;
+    } else {
+        D_800D11B0 = 0;
+    }
+    D_800C5E14 = D_800CAE80;
+    func_80044DFC(o);
+    o->m_348 = 0;
+    func_80055410(o);
+    SPAD_STACK(0x1F8003F8);
+    func_80055188(o);
+    SPAD_STACK_END();
+    if (!o->m_348 && !o->m_35C) {
+        o->m_380 = o->m_382 != 0;
+        SPAD_STACK(0x1F800300);
+        func_8006AD60(D_800CB478, 0);
+        SPAD_STACK_END();
+        func_8006B570(o->m_310[0]);
+        if (o->m_310[1]) {
+            func_8006B570(o->m_310[1]);
+        }
+        if (o->m_358 || (o->m_498->m_00 & 0x6000000)) {
+            if (o->m_378->m_1E08 != 1) {
+                func_80056874(o);
+            }
+            o->m_490 |= o->m_378->m_1E3A || o->m_358;
+            switch (o->m_378->m_1E08) {
+            case 1:
+                break;
+            case 2:
+                func_8005A594(o);
+                break;
+            case 3:
+            case 4:
+                func_80059BE8(o);
+                break;
+            case 5:
+            case 6:
+                func_80059FAC(o);
+                break;
+            case 7:
+            case 8:
+                func_8005A148(o);
+                break;
+            }
+            if ((o->m_380 = o->m_380 && o->m_382)) {
+                func_800589B0(o);
+                ran = 1;
+                SPAD_STACK(0x1F8003F8);
+                func_8001F67C(D_800CC698);
+                SPAD_STACK_END();
+                if (D_800D5F40 == 2) {
+                    int i;
+                    Bike33 *b;
+
+                    for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
+                        if ((b->m_00 & 0x7E) == 0x42 && func_800514F4(b, o)) {
+                            func_8005108C(b, 3);
+                            if (!o->m_304) {
+                                func_8004FFE4(o->m_378, 0);
+                                {
+                                    int p = o->m_378->m_40[i];
+
+                                    b->m_41 = p;
+                                }
+                            }
+                            func_80055650(o, b, i);
+                        }
+                    }
+                }
+                if (o->m_378->m_00 == 2) {
+                    func_80051EA4(o->m_494, o);
+                }
+                func_800925A8(o->m_3E0, D_800D60FC);
+                SPAD_STACK(0x1F8003F8);
+                func_80072ED4(o->m_3F4, o->m_3EC);
+                SPAD_STACK_END();
+                if (D_800C89FC) {
+                    int k;
+
+                    k = two;
+                    do {
+                        func_8008350C(D_800C89FC, k);
+                    } while (--k >= 0);
+                }
+                if (D_800C8A00) {
+                    int k;
+
+                    k = two;
+                    do {
+                        func_80083B08(D_800C8A00, k, Bike33At(o->m_378, o->m_470[k]));
+                    } while (--k >= 0);
+                }
+                if (two) {
+                    Bike33 *b = Bike33At(o->m_378, o->m_470[1]);
+
+                    if (b) {
+                        func_8006348C(b->m_30, &a, &v);
+                        func_80034AC0(D_800CAB68, 1);
+                        func_80034AC8(D_800CAB68, v);
+                    }
+                }
+                {
+                    Bike33 *b = Bike33At(o->m_378, o->m_470[0]);
+
+                    if (b) {
+                        func_8006348C(b->m_30, &a, &v);
+                        if (a) {
+                            v = 0;
+                        }
+                        func_80034AC0(D_800CAB68, 0);
+                        func_80034AC8(D_800CAB68, v);
+                    }
+                }
+            }
+            {
+                int k;
+
+                k = 2;
+                do {
+                    func_80086424(&o->m_3B8[k]);
+                } while (--k >= 0);
+            }
+        }
+        {
+            Run33 *r = o->m_378;
+            int t = r->m_1DF4;
+
+            if ((u32)(r->m_1E08 - 2) < 2) {
+                if (t < -5499 || !D_800CB374) {
+                    func_80085888(&D_800CB368, t);
+                } else if ((u32)(t + 5499) < 7000) {
+                    func_80085900(&D_800CB368, t);
+                }
+            }
+        }
+        if (o->m_378->m_1E08 == 1) {
+            func_800567CC(o);
+        }
+        SPAD_STACK(0x1F8003F8);
+        func_80019E30(o->m_6C);
+        SPAD_STACK_END();
+    }
+    SPAD_STACK(0x1F8003F8);
+    func_800553CC(o);
+    SPAD_STACK_END();
+    if (!o->m_348) {
+        if (o->m_304) {
+            func_8004316C(o->m_B8, o->m_378);
+        }
+        func_8004C7EC(o);
+        SPAD_STACK(0x1F8003F8);
+        func_8004F76C(o);
+        SPAD_STACK_END();
+        if (!o->m_358 && o->m_380 && o->m_382 == 1) {
+            func_80057D14(o, ran);
+        }
+    }
+    if (o->m_382 < 0) {
+        o->m_382++;
+    }
+    D_800C5E14 = 0;
+    o->m_358 = 0;
+    if (o->m_B8->m_170 > 0) {
+        o->m_B8->m_170--;
+    }
+    return 1;
+}
 
 void func_800550C0(Race33 *o) {
     Run33 *r = o->m_378;

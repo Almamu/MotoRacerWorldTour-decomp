@@ -122,7 +122,8 @@ from 104 to 16), chunk_37 (its new `func_8005CDA4` keeps a loop's 4 in
 `func_8007F33C` keeps -1, -4, 0xFFFF and a base in saved registers: 169
 off to 92), and chunk_60 (`func_8008A518`'s constant 1 in `$a2`, 3 off to matching).
 chunk_64 takes it too: `func_80091FB4`'s bitfield store masks stay in the
-loop without it (262 off; 9 with), and nothing else in the chunk changes.
+loop without it (262 off; 9 with), and nothing else in the chunk changes. chunk_33 too: `func_800549EC` keeps
+the 0x42 its loop compares bikes' kinds with in a saved register.
 So does chunk_53: its drawing loops compute the depth limit (`len - 5`,
 written in the loop's test) in the preheader, after the branch on the
 count, which only the flag's hoisting gives (`func_8007BB24`).
@@ -1899,6 +1900,11 @@ two (or two merged into one).
   with `return 1`; it matched as `int ok = 1;` at the top and `return
   ok;` (the permuter). The constant is then set before the calls and kept
   in a saved register, as in the original.
+- **A counter and an element pointer per loop, in a long function.**
+  chunk_35's `func_800589B0` runs nine loops over the five bikes. With one
+  `i` and one `b` for all of them, each loop's registers were off by one
+  or two (100 off); each loop in a block with its own `int i; Bike35
+  *b;` (and `b++, i++`) matched.
 - **One counter per loop.** chunk_39's `func_8005FAB8` has a loop with
   no call and one with calls. One `i` for both put the first loop's
   counter in the second's saved register; a counter of its own left it
@@ -2065,6 +2071,21 @@ two (or two merged into one).
   definition", even as the file's first line). For the permuter, the
   base declares a plain `Rnd65 *g;` and `compile.sh` adds the `register
   ... asm("$25")` back with `sed` (pycparser doesn't read it).
+- **The stack on the scratchpad: C for the save and restore, an asm for
+  the new `$sp`.** Several of the race's frame functions run calls with
+  `$sp` in the scratchpad: `sw $sp, %lo(D_800BCF54)($sN)` (the `%hi` in a
+  saved register, hoisted), `li $sp, 0x1F8003F8`, the call, `lw $sp,
+  %lo(D_800BCF54)($sN)`. `SPAD_STACK(top)` and `SPAD_STACK_END()` in
+  `include/langimg/spadstack.h` give it: the store and the load are C
+  through a register variable (`register int sp_ __asm__("$29");
+  D_800BCF54[0] = sp_;`), so GCC splits the global's address itself;
+  the `li` is an asm whose output is `sp_`, which GCC can't split but the
+  scheduler moves other instructions around (the original's argument
+  loads land between the store and the `li`). An asm `sw` with an `"m"`
+  operand addressed through a full `la`; `sp_ = 0x1F8003F8` in C was split
+  into `lui` and `ori`, the `ori` in the call's delay slot; a volatile
+  asm kept the arguments after it (chunk_35's `func_800589B0`, chunk_33's
+  `func_800549EC`).
 - **A `mult` inside an `asm` and the HI/LO hazard.** maspsx puts the
   `nop`s ASPSX needs between a `mfhi`/`mflo` and a `mult` only before a
   `mult` it recognises: `mult` and a tab. `MULSHIFT` wrote `mult %2, %3`
