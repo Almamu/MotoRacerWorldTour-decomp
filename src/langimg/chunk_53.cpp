@@ -107,12 +107,14 @@ void func_8001E110(int *a);
 void ClearOTagR(int *ot, int n);
 
 void func_8007C428(Obj53 *o, MATRIX *e, int d);
+void func_8007C978(FaceF53 *f, SVECTOR *v, int n, s8 *c);
 }
 
 // The GTE's operations as these drawing loops issue them, without the two
 // nops of GTE_RTPT: the original puts its own instructions there
 #define GTE_RTPT_N() __asm__ volatile(".word 0x4A280030")
 #define GTE_AVSZ3_N() __asm__ volatile(".word 0x4B58002D")
+#define GTE_RTPS_N() __asm__ volatile(".word 0x4A180001")
 // The three vertices loaded one word per asm: each pointer is then used twice,
 // which weighs it for the register allocator as the original's (one asm for
 // the six gave the vertex pointers rotated registers)
@@ -180,6 +182,8 @@ struct FaceG53 {
     u32 m_18;
 };
 void func_8007B664(FaceG53 *f, SVECTOR *v, int n);
+void func_8007CC3C(Face53 *f, SVECTOR *v, int n, s8 *c);
+void func_8007CEB4(FaceG53 *f, SVECTOR *v, int n, s8 *c);
 }
 
 /* A model's shaded quads (POLY_G4) behind a draw mode (its transparency from
@@ -999,8 +1003,319 @@ void func_8007C780(Obj53 *o) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007C780);
 #endif
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007C978);
+/* A model's flat textured quads (POLY_FT4) seen from the camera's cell: a face
+ * is drawn when its code's cell (its second byte) is visible in the
+ * scratchpad's table, its UVs shifted down to a smaller mipmap by its depth
+ * (when its flag 0x200 is set), its depth from its code's first byte.
+ * What matched it: the face pointer a copy of the argument made after the
+ * mask, the bias in the second flags' variable, the shift read before it, and
+ * the table's index summed into it in one statement (all register choices). */
+void func_8007C978(FaceF53 *f0, SVECTOR *v, int n, s8 *c) {
+    s8 *vis = (s8 *)0x1F800008;
+    int mask = 0x7FC7E000;
+    FaceF53 *f = f0;
+    u32 *p = (u32 *)D_800C8C70;
+    u32 *ot;
+    SVECTOR *a, *b, *d, *cc;
+    u32 i, j;
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007CC3C);
+    c -= 2;
+    ot = *(u32 **)0x1F800004;
+again:
+    while (!vis[c[3]]) {
+        f++;
+        c += 2;
+        if (--n == 0) {
+            break;
+        }
+    }
+    i = f->m_00;
+    j = f->m_04;
+    a = v + (i & 0xFFFF);
+    b = v + (i >> 16);
+    d = v + (j & 0xFFFF);
+    j >>= 16;
+    j <<= 3;
+    cc = (SVECTOR *)((u8 *)v + j);
+    for (; n != 0; n--) {
+        int fl, m, lvl;
+        u32 k;
+        u32 col;
+        u32 *q;
+        FaceF53 *g;
+        SVECTOR *e;
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007CEB4);
+        if (!vis[c[3]]) {
+            goto again;
+        }
+        GTE_LDV3(a, b, cc);
+        g = f;
+        f = g + 1;
+        e = d;
+        GTE_RTPT_N();
+        i = f->m_00;
+        j = f->m_04;
+        a = v + (i & 0xFFFF);
+        b = v + (i >> 16);
+        d = v + (j & 0xFFFF);
+        j >>= 16;
+        j <<= 3;
+        cc = (SVECTOR *)((u8 *)v + j);
+        GTE_CFC2(fl, 31);
+        c += 2;
+        if (fl & mask) {
+            continue;
+        }
+        k = g->m_18;
+        col = g->m_08;
+        p[0] = 0x9000000;
+        p[1] = col;
+        q = p;
+        GTE_AVSZ3_N();
+        GTE_LWC2(0, 0, e);
+        GTE_LWC2(1, 4, e);
+        lvl = 0;
+        if (k & 0x200) {
+            GTE_MFC2(lvl, 7);
+        }
+        GTE_STSXY3(q, 8, 16, 24);
+        GTE_RTPS_N();
+        {
+            int uv0 = g->m_0C;
+            int uv1 = *(int *)&g->m_10;
+            int uv2 = *(int *)&g->m_14;
+            int clut, tp, uv3, msk, sh;
+
+            GTE_CFC2(m, 31);
+            GTE_SWC2(14, 32, q);
+            lvl >>= 9;
+            if (m & mask) {
+                continue;
+            }
+            if (lvl >= 4) {
+                lvl = 3;
+            }
+            clut = uv0 >> 16;
+            uv0 >>= lvl;
+            tp = uv1 >> 16;
+            uv1 >>= lvl;
+            uv2 >>= lvl;
+            uv3 = uv2 >> 16;
+            msk = (0xF0F0 >> lvl) | 0xF0F;
+            uv0 &= msk;
+            uv1 &= msk;
+            uv2 &= msk;
+            uv3 &= msk;
+            ((u16 *)p)[11] = tp;
+            ((u16 *)p)[7] = clut;
+            ((u16 *)p)[6] = uv0;
+            sh = *(int *)0x1F800000;
+            m = (int)((k << 19) & 0xC0000000) >> 30;
+            ((u16 *)p)[10] = uv1;
+            ((u16 *)p)[14] = uv3;
+            ((u16 *)p)[18] = uv2;
+            m = ((m + 2) << sh) + c[0] * 4 + lvl;
+            ADD_PRIM53(ot + m, p);
+        }
+        p += 10;
+    }
+    D_800C8C70 = (int *)p;
+}
+
+/* A model's flat textured triangles (POLY_FT3) seen from the camera's cell,
+ * func_8007C978's loop with three vertices. Besides its shapes: the scratchpad
+ * read through a pointer (its address is then one pseudo from the function's
+ * start, which loses its register and is rebuilt in the loop as the
+ * original's lui), the face pointer's copy declared at the top (so it, not
+ * the face pointer, is CSE's name for the face and the loop makes no
+ * pointers from it), and the first face's indices read twice. */
+void func_8007CC3C(Face53 *f0, SVECTOR *v, int n, s8 *c) {
+    s8 *vis = (s8 *)0x1F800008;
+    int *spad = (int *)0x1F800000;
+    int mask = 0x7FC7E000;
+    Face53 *f = f0;
+    u32 *p = (u32 *)D_800C8C70;
+    u32 *ot;
+    SVECTOR *a, *b, *cc;
+    u32 i;
+    u32 j;
+    Face53 *g = f;
+
+    c -= 2;
+    ot = (u32 *)spad[1];
+again:
+    while (!vis[c[3]]) {
+        f++;
+        c += 2;
+        if (--n == 0) {
+            break;
+        }
+    }
+    a = v + (f->m_00 & 0xFFFF);
+    b = v + (f->m_00 >> 16);
+    cc = v + f->m_04;
+    for (; n != 0; n--) {
+        int fl, m, lvl;
+        u32 k;
+        u32 col;
+        u32 *q;
+
+        if (!vis[c[3]]) {
+            goto again;
+        }
+        GTE_LDV3(a, b, cc);
+        g = f;
+        f = g + 1;
+        c += 2;
+        GTE_RTPT_N();
+        i = f->m_00;
+        j = f->m_04;
+        k = g->m_18;
+        p[0] = 0x7000000;
+        a = v + (i & 0xFFFF);
+        b = v + (i >> 16);
+        cc = v + j;
+        q = p;
+        GTE_CFC2(fl, 31);
+        if (fl & mask) {
+            continue;
+        }
+        {
+            int uv0 = g->m_0C;
+            int uv1 = g->m_10;
+            int uv2 = *(int *)&g->m_14;
+            int clut, tp, msk, sh;
+
+            GTE_STSXY3(q, 8, 16, 24);
+            GTE_AVSZ3_N();
+            lvl = 0;
+            col = g->m_08;
+            p[1] = col;
+            if (k & 0x200) {
+                GTE_MFC2(lvl, 7);
+            }
+            lvl >>= 9;
+            if (lvl >= 4) {
+                lvl = 3;
+            }
+            clut = uv0 >> 16;
+            uv0 >>= lvl;
+            tp = uv1 >> 16;
+            uv1 >>= lvl;
+            uv2 >>= lvl;
+            msk = (0xF0F0 >> lvl) | 0xF0F;
+            uv0 &= msk;
+            uv1 &= msk;
+            uv2 &= msk;
+            ((u16 *)p)[11] = tp;
+            ((u16 *)p)[7] = clut;
+            ((u16 *)p)[6] = uv0;
+            sh = spad[0];
+            m = (int)((k << 19) & 0xC0000000) >> 30;
+            ((u16 *)p)[10] = uv1;
+            ((u16 *)p)[14] = uv2;
+            m = ((m + 2) << sh) + c[0] * 4 + lvl;
+            ADD_PRIM53(ot + m, p);
+        }
+        p += 8;
+    }
+    D_800C8C70 = (int *)p;
+}
+
+/* A model's shaded textured triangles (POLY_GT3) seen from the camera's cell,
+ * func_8007CC3C's loop with three colours and the mipmap always taken; the
+ * packet's copy for the swc2s made after the flags' test (made before it, it
+ * overlaps the flags and takes another register). */
+void func_8007CEB4(FaceG53 *f0, SVECTOR *v, int n, s8 *c) {
+    s8 *vis = (s8 *)0x1F800008;
+    int *spad = (int *)0x1F800000;
+    int mask = 0x7FC7E000;
+    FaceG53 *f = f0;
+    u32 *p = (u32 *)D_800C8C70;
+    u32 *ot;
+    SVECTOR *a, *b, *cc;
+    u32 i;
+    FaceG53 *g = f;
+
+    c -= 2;
+    ot = (u32 *)spad[1];
+again:
+    while (!vis[c[3]]) {
+        f++;
+        c += 2;
+        if (--n == 0) {
+            break;
+        }
+    }
+    a = v + (f->m_00 & 0xFFFF);
+    b = v + (f->m_00 >> 16);
+    cc = v + f->m_04;
+    for (; n != 0; n--) {
+        int fl, m, lvl;
+        u32 k;
+        u32 *q;
+        u32 *col;
+        u32 c0, c1, c2;
+
+        if (!vis[c[3]]) {
+            goto again;
+        }
+        GTE_LDV3(a, b, cc);
+        g = f;
+        f = g + 1;
+        c += 2;
+        GTE_RTPT_N();
+        i = f->m_00;
+        k = g->m_18;
+        a = v + (i & 0xFFFF);
+        b = v + (i >> 16);
+        cc = v + f->m_04;
+        col = g->m_08;
+        c0 = col[0];
+        c1 = col[1];
+        c2 = col[2];
+        GTE_CFC2(fl, 31);
+        if (fl & mask) {
+            continue;
+        }
+        q = p;
+        {
+            int uv0 = g->m_0C;
+            int uv1 = g->m_10;
+            int uv2 = *(int *)&g->m_14;
+            int clut, tp, msk, sh;
+
+            p[0] = 0x9000000;
+            p[1] = c0;
+            p[4] = c1;
+            p[7] = c2;
+            GTE_STSXY3(q, 8, 20, 32);
+            GTE_AVSZ3_N();
+            GTE_MFC2(lvl, 7);
+            lvl >>= 9;
+            if (lvl >= 4) {
+                lvl = 3;
+            }
+            clut = uv0 >> 16;
+            uv0 >>= lvl;
+            tp = uv1 >> 16;
+            uv1 >>= lvl;
+            uv2 >>= lvl;
+            msk = (0xF0F0 >> lvl) | 0xF0F;
+            uv0 &= msk;
+            uv1 &= msk;
+            uv2 &= msk;
+            ((u16 *)p)[13] = tp;
+            ((u16 *)p)[7] = clut;
+            ((u16 *)p)[6] = uv0;
+            ((u16 *)p)[12] = uv1;
+            ((u16 *)p)[18] = uv2;
+            sh = spad[0];
+            m = (int)((k << 19) & 0xC0000000) >> 30;
+            m = ((m + 2) << sh) + c[0] * 4 + lvl;
+            ADD_PRIM53(ot + m, p);
+        }
+        p += 10;
+    }
+    D_800C8C70 = (int *)p;
+}
