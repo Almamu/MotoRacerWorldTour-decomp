@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "psyq.h"
 #include "langimg/ui.h"
 
@@ -348,11 +349,6 @@ void func_80019578(int a, int b, int c, int d);
 void func_8009F5A8(void);
 void func_8009FC00(Menu71 *m);
 void func_8006F9BC(int a);
-// A word stored at any address
-struct U32P {
-    u32 m_v;
-} __attribute__((packed));
-
 void func_800A0584(u8 *src, u8 *dst);
 // A file of the pack (chunk_72's Blk72): its size at 4
 struct Blk71 {
@@ -590,8 +586,8 @@ struct Pt71 {
 
 /* The pointer on the card screen: the line from the selected slot's object
  * to the cursor's, and the cursor's colour by whether the slot is used. */
-#ifdef NON_MATCHING
-// Registers only, in the link: ui.h's ADD_PRIM puts the link word in $a0 and the shifted pointer in $v1 where the original has $a1 and $a0, and the stepped pointer in $a1 where it has $v1 (7 off). With the macro's two outputs listed (_p, _l) it is 5 off, but that order breaks other matched packets.
+// The link is ADD_PRIM_E: as ADD_PRIM (a do { } while (0)), the link word and
+// the shifted pointer took $a0 and $v1 where the original has $a1 and $a0.
 void func_8009F82C(Menu71 *m) {
     Snd71 *n;
 
@@ -638,13 +634,10 @@ void func_8009F82C(Menu71 *m) {
             p[4] = (pa->y << 16) | 0x118;
             p[5] = ((pt[0].x + 12) & 0xFFFF) | (pa->y << 16);
         }
-        ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
+        ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
         D_800C8C70 += 0x1C;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_71", func_8009F82C);
-#endif
 
 /* The sprite's frame drawn, if it changed. */
 void func_8009FAB0(Menu71 *m) {
@@ -970,8 +963,6 @@ void func_800A0558(u8 *d, u8 *s, int n) {
     }
 }
 
-#ifdef NON_MATCHING
-// The word loop's decrement: the original schedules it after the unaligned store, ours before it (3 off)
 /* LZ data unpacked: 8 flags to a byte, a literal byte or a 12-bit distance
  * and a 4-bit length (+3). */
 void func_800A0584(u8 *src, u8 *dst) {
@@ -1014,8 +1005,11 @@ void func_800A0584(u8 *src, u8 *dst) {
                 k &= 3;
                 w >>= 2;
                 while (w) {
-                    ((U32P *)dst)->m_v = *(u32 *)from;
+                    u32 t = *(u32 *)from;
+
                     from += 4;
+                    // in C, GCC decrements w before the store
+                    STORE_UNALIGNED(dst, t);
                     dst += 4;
                     w--;
                 }
@@ -1027,9 +1021,6 @@ void func_800A0584(u8 *src, u8 *dst) {
         }
     } while (dist);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_71", func_800A0584);
-#endif
 
 void func_800A0680(void) {
     D_800D4788[0] = func_800A207C("\\MR3.DAT;1", 0);

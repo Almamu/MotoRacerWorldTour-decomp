@@ -1569,6 +1569,9 @@ compiled with the chunks' own cc1plus flags:
   the other way round: it wants the `do` (its packet pointer weighing
   more), with the entry in a local (`e = ot + z; ADD_PRIM(e, p);`). The
   permuter found both, as a `do { } while (0)` around a statement.
+  Outside loops it matters too: chunk_71's `func_8009F82C` links its one
+  packet with `ADD_PRIM_E` (with `ADD_PRIM` the link's two temporaries
+  took `$a0` and `$v1`, the original's `$a1` and `$a0`).
 - **An `asm` operand is one reference, however often the `asm` uses it.**
   One `asm` loading three vertices (`lwc2` twice from each of three
   pointers) counts each pointer once; six `asm`s, one per `lwc2`, count
@@ -1908,7 +1911,7 @@ two (or two merged into one).
 
 | Macro | What | Case |
 |---|---|---|
-| `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. |
+| `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `func_800A0584`) is the same loop and matched the same way. |
 | `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but reorg doesn't fill a delay slot with insns from across it. | `func_80094368` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. |
 
 ### The GTE and other inline assembly

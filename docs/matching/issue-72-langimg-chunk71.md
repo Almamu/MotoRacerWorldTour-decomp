@@ -8,7 +8,7 @@ sound settings applied, groups of named entries, an LZ unpacker and the
 open of `\MR3.DAT`. One file, `src/langimg/chunk_71.cpp`,
 0x8009F180-0x800A1110.
 
-57 functions: 50 match, 7 are parked, none is still asm (`func_8009F180`
+57 functions: 52 match, 5 are parked (after group 5, wave 2), none is still asm (`func_8009F180`
 matched during chunk_70, #71, once `func_800A41BC` was declared `int`).
 
 ## The settings
@@ -52,13 +52,13 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | `func_8009F1F8` | parked | a menu's sound stopped (24 off) |
 | `func_8009F258` to `func_8009F734` | match | the sound options' keys, the menu music, saving the options |
 | `func_8009F760` | parked | seven words saved or restored: the copies' registers (49 off) |
-| `func_8009F82C` | parked | a line drawn between two picked points: `ADD_PRIM`'s registers (7 off) |
+| `func_8009F82C` | matches | a line drawn between two picked points (group 5, wave 2) |
 | `func_8009FAB0` to `func_8009FDE8` | match | the sprites' frames |
 | `func_8009FE70` | parked | the game set up once: the last call's stack arguments (12 off) |
 | `func_8009FFCC` to `func_800A0248` | match | the data file's name, names, entries, groups |
 | `func_800A029C` | parked | a name added to a group: its search loops rotated (80 off) |
 | `func_800A0420` to `func_800A0558` | match | an entry offered a value, the data file looked for, a backward copy |
-| `func_800A0584` | parked | the LZ unpacker: the word loop's scheduling (4 off) |
+| `func_800A0584` | matches | the LZ unpacker (group 5, wave 2) |
 | `func_800A0680` | matches | `\MR3.DAT` read |
 | `func_800A06AC` | matches | a file loaded, unpacked if LZSS |
 | `func_800A080C` to `func_800A0884` | match | constructors, the sound settings applied |
@@ -142,3 +142,15 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   Left: GCC rotates the two search loops, where the original keeps each
   test at its loop's top (`for (;;)`, a `goto` out and a single loop
   tried).
+
+## Group 5, wave 2
+
+- `func_800A0584` (the LZ unpacker) matches: the word loop's store is
+  `STORE_UNALIGNED` (`include/match.h`), as the boot executable's
+  `LzssDecompress`, the same loop; through the packed `U32P` struct GCC
+  scheduled the count's decrement before the `swl`/`swr`.
+- `func_8009F82C` (a line between two picked points) matches with the link
+  as `ADD_PRIM_E`, the statement-expression form: `ADD_PRIM`'s `do { } while
+  (0)` counts as a loop and weighs its operands more, which gave the link's
+  temporaries `$a0` and `$v1` (the original's are `$a1` and `$a0`).
+

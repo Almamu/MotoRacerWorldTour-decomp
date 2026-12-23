@@ -26,7 +26,7 @@ it: the caller does, and every function reads it from there.
 
 One file, `src/langimg/chunk_65.cpp`, 0x80093150-0x800950B0.
 
-16 functions: 3 match, 7 are parked, 6 are still asm.
+16 functions: 4 match, 10 are parked, 2 are still asm (after group 5, wave 2).
 
 ## The settings
 
@@ -106,13 +106,13 @@ globals.
 | `func_80093FFC` | parked | a quadrangle subdivided: one move |
 | `func_80094368` | matches | a face's bounds tested (group 5, wave 2) |
 | `func_800944B8` | parked | an edge split: registers |
-| `func_80094590` | asm | hand-written (GTE) |
-| `func_80094670` | asm | hand-written (GTE) |
-| `func_800946D0` | asm | hand-written (GTE) |
+| `func_80094590` | parked | an edge's middle vertex projected: registers (wave 2) |
+| `func_80094670` | matches | a vertex projected (wave 2) |
+| `func_800946D0` | parked | a quadrangle's packet: registers (wave 2) |
 | `func_800948EC` | asm | 358 instructions, GTE |
 | `func_80094E80` | parked | an edge drawn as a quadrangle: the copies |
 | `func_80094F30` | matches | a polygon's edges drawn |
-| `func_80094FD4` | asm | hand-written (GTE) |
+| `func_80094FD4` | parked | a vector normalised to 22 bits: registers (wave 2) |
 
 ## Group 5
 
@@ -140,3 +140,39 @@ globals.
   (`DELAY_SLOT_BARRIER()`, new in `include/match.h`) stops that, and the
   `li` goes into the `jr`'s slot. Found by reading `-da`'s `gccdump.jump2`
   and `gccdump.dbr`.
+
+### The GTE functions (wave 2)
+
+The four functions marked hand-written are C around single GTE instructions
+(`include/gte.h`, which the chunk now includes):
+
+- `func_80094670` (a vertex projected from its own position: `lwc2` V0,
+  `rtps`, the screen position and depth stored, the flags at 0x11 and 0x13
+  from the GTE's flag word) matches. Its flags are `a = (f & 0x3F) ? 2 : 0;
+  b = (f & 0x3C) ? 2 : 0;` stored after the depth (the `sltu`, `sll` pairs;
+  stored directly, GCC branched), the model point's position copied to 0x14
+  as a word and a halfword read into locals first (`VtxP65`), and its last
+  store stays out of the `jr`'s delay slot through `DELAY_SLOT_BARRIER`: the
+  `nop` the first wave took for a sign of hand-written code.
+- `func_80094590` (the vertex halfway between two: the position averaged and
+  projected, the colours averaged, the flags as above but tested `> 0`) is
+  parked, 19 off: its shape is the original's, with the colour words read
+  before the position's stores (GCC can't move them over stores through
+  another `Vtx65 *`) and the barrier at the end; the halves' registers
+  differ (`$v0`/`$a3` for x and y where the original has `$v1`/`$a2`).
+- `func_80094FD4` (a vector shifted, all three components alike, so the
+  largest has 10 leading zero bits, through `GTE_LZC`) is parked, 12 off:
+  the count goes through `$t0` where the original has `$a3`, and x and z
+  are shifted into other registers.
+- `func_800946D0` (a quadrangle drawn as an FT4 or GT4 packet by the
+  state's flags, at the vertices' average depth from `avsz4`, clamped to
+  0x7FA, linked with `ADD_PRIM`) is parked far off (134): the packets are
+  right, the registers not (the original keeps the four vertices in `$t7`
+  and `$s0`-`$s2`). `Rnd65` now names its fields at 0x08 to 0x1B.
+- `func_800944B8` (an edge split) stays parked, 13 off. A 15-minute permuter
+  run (its base with `g_rnd65` put back in `$t9` by the compile script) came
+  closest with a copy of `a` for some of the field reads and of `g_rnd65`
+  for the compare: that gives the original's `$t0`/`$t1` for the vertices,
+  but the copy of `$t9` costs an instruction and the default length still
+  comes first.
+

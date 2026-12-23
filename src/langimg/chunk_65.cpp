@@ -1,4 +1,6 @@
 #include "common.h"
+#include "langimg/ui.h"
+#include "gte.h"
 #include "match.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
@@ -7,10 +9,13 @@
 extern "C" {
 // A vertex, 20 bytes
 struct Vtx65 {
-    int m_00;
+    union {
+        int m_00;
+        short m_00s[2]; // its position: x, y
+    };
     union {
         int m_04;
-        short m_04s[2]; // 1: its depth
+        short m_04s[2]; // 0: its z, 1: its depth
     };
     int m_08;
     union {
@@ -53,16 +58,32 @@ struct Rnd65 {
     short m_02;
     short m_04;
     short m_06;
-    u8 m_08[8];
+    u_long *m_08;       // the ordering table
+    u8 *m_0C;           // the next free packet
     struct Vtx65 *m_10; // the next free vertex
-    u8 m_14[9];
+    short m_14;         // the clut
+    short m_16;         // the texture page
+    short m_18;         // added to the depth
+    s8 m_1A;            // Gouraud shaded
+    s8 m_1B;            // semi-transparent
+    u8 m_1C;
     s8 m_1D; // the subdivisions left
     u8 m_1E[4];
     short m_22;
 };
+// A vector of three words
+struct Vec65 {
+    int x, y, z;
+};
 // A point of the model, 8 bytes
 struct Pt65 {
     short m_00[4];
+};
+// A vertex with the model point it was made from (func_800948EC's)
+struct VtxP65 {
+    Vtx65 m_v;
+    int m_14; // the point's first two shorts
+    u16 m_18; // and its third
 };
 // A face, 28 bytes: its points' indices first
 struct Face65 {
@@ -103,9 +124,11 @@ void func_80093FFC(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
 int func_80094368(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
 Vtx65 *func_800944B8(Vtx65 *a, Vtx65 *b);
 void func_80094590(Vtx65 *a, Vtx65 *b, Vtx65 *m);
+void func_80094670(VtxP65 *v, Pt65 *p);
 void func_800946D0(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
 void func_80094E80(Vtx65 *a, Vtx65 *b);
 void func_80094F30(Vtx65 *v, int n);
+void func_80094FD4(Vec65 *v);
 }
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80093150);
@@ -522,11 +545,179 @@ Vtx65 *func_800944B8(Vtx65 *a, Vtx65 *b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800944B8);
 #endif
 
+#ifdef NON_MATCHING
+/* The vertex halfway between a and b: its position projected (the screen
+ * position at 0x0C, the depth at 6), its colours averaged, and its flags at
+ * 0x11 and 0x13 set from the GTE's (2 when any of their bits is set). */
+void func_80094590(Vtx65 *a, Vtx65 *b, Vtx65 *m) {
+    int x, y, z;
+    u32 c, c2, w, w2;
+    u32 f, g;
+    int d;
+
+    x = (a->m_00s[0] + b->m_00s[0]) >> 1;
+    y = (a->m_00s[1] + b->m_00s[1]) >> 1;
+    y <<= 16;
+    x &= 0xFFFF;
+    y += x;
+    z = (a->m_04s[0] + b->m_04s[0]) >> 1;
+    GTE_MTC2(y, 0);
+    GTE_MTC2(z, 1);
+    GTE_RTPS();
+    c = a->m_10;
+    c2 = b->m_10;
+    w = a->m_08;
+    w2 = b->m_08;
+    m->m_00 = y;
+    m->m_04s[0] = z;
+    m->m_10 = (c + c2) >> 1;
+    m->m_08 = ((w + w2) & 0xFEFEFE) >> 1;
+    GTE_CFC2(g, 31);
+    f = g >> 13;
+    GTE_SWC2(14, 0xC, m);
+    GTE_MFC2(d, 19);
+    m->m_04s[1] = d;
+    if ((int)(f & 0x3F) > 0) {
+        m->m_10b[1] = 2;
+    } else {
+        m->m_10b[1] = 0;
+    }
+    if ((int)(f & 0x3C) > 0) {
+        m->m_10b[3] = 2;
+    } else {
+        m->m_10b[3] = 0;
+    }
+    DELAY_SLOT_BARRIER();
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80094590);
+#endif
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80094670);
+/* A vertex projected from its own position (V0 from its first two words): the
+ * screen position at 0x0C, the depth at 6, the flags at 0x11 and 0x13 from the
+ * GTE's (2 when any of their bits is set), and p's position kept at 0x14.
+ * The original leaves the return's delay slot empty: DELAY_SLOT_BARRIER. */
+void func_80094670(VtxP65 *v, Pt65 *p) {
+    int f;
+    int d;
+    int a, b;
 
+    GTE_LWC2(0, 0, v);
+    GTE_LWC2(1, 4, v);
+    GTE_RTPS();
+    {
+        int t = *(int *)&p->m_00[0];
+        u16 h = p->m_00[2];
+
+        v->m_14 = t;
+        v->m_18 = h;
+    }
+    GTE_CFC2(f, 31);
+    GTE_SWC2(14, 0xC, v);
+    f >>= 13;
+    GTE_MFC2(d, 19);
+    a = (f & 0x3F) ? 2 : 0;
+    b = (f & 0x3C) ? 2 : 0;
+    v->m_v.m_04s[1] = d;
+    v->m_v.m_10b[1] = a;
+    v->m_v.m_10b[3] = b;
+    DELAY_SLOT_BARRIER();
+}
+
+#ifdef NON_MATCHING
+// The packets are the original's, the registers far from it (134 off): the
+// original copies all four vertices to $t7 and $s0-$s2 at the start (it loads
+// the depths into $v0-$a1) and keeps the screen positions and texture words
+// in $s3, $s4 and $t2-$t8 until the packet's stores; GCC keeps the vertices in
+// their argument registers and reloads.
+/* A quadrangle drawn: a, b, d, c as a textured packet (FT4) or a textured,
+ * Gouraud-shaded one (GT4, by the state's flag at 0x1A), semi-transparent by
+ * the flag at 0x1B, linked at the vertices' average depth (plus the state's
+ * bias, within the ordering table's 0 to 0x7FA). The texture coordinates are
+ * the bytes 0 and 2 of each vertex's word at 0x10. */
+void func_800946D0(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
+    register Rnd65 *g_rnd65 asm("$25");
+    int xy0, xy1, xy2, xy3;
+    int uv0, uv1, uv2, uv3;
+    int code;
+    int z;
+    u_long *p;
+    u8 *q;
+
+    {
+        int za = a->m_04s[1];
+        int zb = b->m_04s[1];
+        int zc = c->m_04s[1];
+        int zd = d->m_04s[1];
+
+        GTE_MTC2(za, 17);
+        GTE_MTC2(zb, 18);
+        GTE_MTC2(zc, 19);
+        GTE_MTC2(zd, 16);
+    }
+    xy0 = a->m_0C;
+    xy1 = b->m_0C;
+    GTE_AVSZ4();
+    uv0 = a->m_10;
+    uv1 = b->m_10;
+    uv3 = c->m_10;
+    uv2 = d->m_10;
+    xy3 = c->m_0C;
+    xy2 = d->m_0C;
+    uv0 = (uv0 & 0xFF) | ((uv0 >> 8) & 0xFF00) | (g_rnd65->m_14 << 16);
+    uv1 = (uv1 & 0xFF) | ((uv1 >> 8) & 0xFF00) | (g_rnd65->m_16 << 16);
+    uv3 = (uv3 & 0xFF) | ((uv3 >> 8) & 0xFF00);
+    uv2 = (uv2 & 0xFF) | ((uv2 >> 8) & 0xFF00);
+    code = g_rnd65->m_1B ? 2 : 0;
+    GTE_MFC2(z, 7);
+    z += g_rnd65->m_18;
+    if (z < 0) {
+        z = 0;
+    }
+    if (z > 0x7FA) {
+        z = 0x7FA;
+    }
+    if (g_rnd65->m_1A) {
+        p = (u_long *)g_rnd65->m_0C;
+        code |= 0x3C;
+        ((u8 *)p)[3] = 0xC;
+        p[2] = xy0;
+        p[5] = xy1;
+        p[8] = xy2;
+        p[11] = xy3;
+        p[3] = uv0;
+        p[6] = uv1;
+        ((u16 *)p)[18] = uv2;
+        ((u16 *)p)[24] = uv3;
+        p[1] = a->m_08 | (code << 24);
+        p[4] = b->m_08;
+        p[7] = d->m_08;
+        p[10] = c->m_08;
+        q = g_rnd65->m_0C;
+        ADD_PRIM(g_rnd65->m_08 + z, q);
+        q += 0x34;
+    } else {
+        p = (u_long *)g_rnd65->m_0C;
+        code |= 0x2C;
+        ((u8 *)p)[3] = 9;
+        p[2] = xy0;
+        p[4] = xy1;
+        p[6] = xy2;
+        p[8] = xy3;
+        p[3] = uv0;
+        p[5] = uv1;
+        ((u16 *)p)[14] = uv2;
+        ((u16 *)p)[18] = uv3;
+        p[1] = a->m_08 | (code << 24);
+        q = g_rnd65->m_0C;
+        ADD_PRIM(g_rnd65->m_08 + z, q);
+        q += 0x28;
+    }
+    g_rnd65->m_0C = q;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800946D0);
+#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800948EC);
 
@@ -572,4 +763,47 @@ void func_80094F30(Vtx65 *v, int n) {
     }
 }
 
+#ifdef NON_MATCHING
+// Registers (12 off): the value counted goes through $t0 where the original
+// has $a3, and x and z are shifted into $a3 and $v0 where the original shifts
+// them in place ($v0, $a0).
+/* v shifted, all three components alike, so the largest has 10 leading zero
+ * (or one) bits: the GTE's count of each, the least of them. */
+void func_80094FD4(Vec65 *v) {
+    int n;
+    int t;
+
+    GTE_LZC(n, v->x);
+    GTE_LZC(t, v->y);
+    if (t < n) {
+        n = t;
+    }
+    GTE_LZC(t, v->z);
+    if (t < n) {
+        n = t;
+    }
+    n = 32 - n;
+    if (n) {
+        int x, y, z;
+
+        n -= 10;
+        if (n < 0) {
+            n = -n;
+            x = v->x << n;
+            y = v->y << n;
+            z = v->z << n;
+        } else if (n > 0) {
+            x = v->x >> n;
+            y = v->y >> n;
+            z = v->z >> n;
+        } else {
+            return;
+        }
+        v->x = x;
+        v->y = y;
+        v->z = z;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80094FD4);
+#endif
