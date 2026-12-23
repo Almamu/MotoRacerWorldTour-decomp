@@ -127,7 +127,7 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80051EA4` | matches | the current step tested |
 | `func_80052120` | matches | the current step, or 0 |
 | `func_8005215C` | asm | 369 instructions (a stack switch) |
-| `func_80052720` | parked | four binary digits drawn: the loop |
+| `func_80052720` | parked | four binary digits drawn: the loop (23 off) |
 | `func_80052868` | asm | 402 instructions (hand-written) |
 | `func_80052EB0` | parked | a frame's display: the stores' registers |
 | `func_80053048` | matches | the text for the run's mode 3 |
@@ -146,3 +146,11 @@ the source would say).
 this time: around the node's test and `found = 1;` inside the `goto`
 search loop. It weighs the node's uses as a loop's, which puts the node
 in `$a0` as in the original. Commented as a workaround at the use.
+
+`func_80052720` from 27 to 23 off: the font read through an unsized
+alias (`extern int D_800CC07C_a[] __asm__("D_800CC07C");`), so GCC splits
+its address and loads it after the screen's as the original. Left: the
+loop, which the original runs without strength reduction (the index kept
+and added to the text's address, through two copies of the address, at
+each store). A `goto` loop with the flags read into a local first had
+the shape closer but the text's address in a saved register (53 off).

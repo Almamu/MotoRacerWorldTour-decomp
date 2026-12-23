@@ -1178,7 +1178,10 @@ at each position.
 - **An index as a byte offset.** An `addu` whose operands come out the
   other way round (the array's address second) is an index scaled by hand:
   `*(int *)((char *)q + (n << 2))` (chunk_25's `func_80045168`, chunk_04's
-  `func_8001983C`).
+  `func_8001983C`). It can also order two addresses: chunk_33's `func_80054744`
+  passes an object from an array and a table's entry, and builds the
+  table's first; indexed, GCC built the object's first and every register
+  after it moved.
 - **Two locals in one stack slot: a union.** When the original writes a
   value of one type over a slot it just used for another (a vector, then
   a short vector read back), declare the two as a union, before the

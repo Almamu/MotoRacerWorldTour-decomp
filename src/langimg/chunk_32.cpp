@@ -256,6 +256,7 @@ extern void *D_800CB478;
 extern int D_800CBD50;
 extern int D_800CBD64;
 extern int D_800CC07C;
+extern int D_800CC07C_a[] __asm__("D_800CC07C");
 extern int D_800CC084;
 extern char D_800D4798;
 extern int D_800D49A4;
@@ -700,7 +701,9 @@ Step32 *func_80052120(Seq32 *s) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_8005215C);
 
 #ifdef NON_MATCHING
-// The digit loop: GCC steps a pointer through the text where the original adds the index to the text's address each time; the last call loads the screen before the font (27 off).
+// The digit loop (23 off): GCC steps a pointer through the text where the original keeps the index
+// and adds it to the text's address each time (through two copies of the address). The font is
+// read through an unsized alias, for its split load.
 void func_80052720(void) {
     if (D_800D5FD4 & 0x400) {
         int c = ++D_800C676C;
@@ -733,7 +736,7 @@ void func_80052720(void) {
             D_800C89D8 = 0xFFFF;
             func_80080F8C();
         }
-        func_80080040(D_800CC07C, &D_800D4798, D_800C8D90->m_18 + 0x1E, D_800C8D90->m_24, 0);
+        func_80080040(D_800CC07C_a[0], &D_800D4798, D_800C8D90->m_18 + 0x1E, D_800C8D90->m_24, 0);
     }
 }
 #else
