@@ -227,39 +227,31 @@ void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub);
 }
 void CobjetLinkDtor49(Node49 *l, int f) asm("_._10CobjetLink");
 
-#ifdef NON_MATCHING
-// The search: the original walks two pointers (the entry and its flags) and resets both
 /* A free entry picked at random (the C library's rand), the next free one from there. */
 Ent49 *func_8007345C(Pool49 *p, Rng49 *r) {
     int n;
     int start;
     int i;
     Ent49 *b;
-    Ent49 *e;
 
     r->m_04 = r->m_04 * 214013 + 2531011;
+    start = (r->m_04 >> 16) & 0x7FFF;
+    start = start % p->m_30;
     n = p->m_30;
-    start = ((r->m_04 >> 16) & 0x7FFF) % n;
     b = p->m_34;
     i = start;
-    e = &b[i];
     do {
-        if (e->m_80 & 1) {
+        if ((&b[i])->m_80 & 1) {
             i++;
-            e++;
             if (i == n) {
-                e = b;
                 i = 0;
             }
         } else {
-            return e;
+            return &b[i];
         }
     } while (start != i);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_8007345C);
-#endif
 
 /* How many entries are free. */
 int func_8007351C(Pool49 *p) {

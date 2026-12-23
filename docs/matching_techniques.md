@@ -280,6 +280,12 @@ at each position.
   the third (`x`) at 0x150, then the fifth at 0x148: `o->m_148 = e;
   o->m_150 = x;` gave that; in the stores' order the load came after the
   first store.
+- **A stack argument's load placed by a field read first.** chunk_51's
+  `func_800783A8` copies a table's words into an object and stores its
+  fifth (stack) argument between two of them; the original loads the
+  argument where it's stored, GCC earlier. The word after it read into a
+  local before the argument's store (`e = src[9]; o->m_154 = i; o->m_140
+  = e;`) gave the original's order (the permuter's find).
 - **A load before a store tells the source's order.** GCC never moves a
   load from a pointer above a store to a global (they may alias), so a
   field the original reads before a store was read first in the source:
@@ -602,6 +608,14 @@ at each position.
   gave that layout, a `for` didn't. A `continue` in it skips the `b++`,
   as in the original's `func_8005E2A8`, whose "no time" path counts on
   without moving to the next bike.
+- **Indexed afresh, for a pointer per field.** chunk_49's
+  `func_8007345C` searches for a free entry, wrapping at the end; the
+  original steps one pointer for the entry and one for its flags word and
+  resets both on the wrap. Written with an entry pointer stepped by hand
+  there was one pointer; indexed each time (`(&b[i])->m_80`, `return
+  &b[i];`) the loop pass reduced both as the original. A field read twice
+  gave the second register its copy (`start %= p->m_30; n = p->m_30;`,
+  the original's `addu $t0, $v1, $zero`).
 - **The element and the next one's address.** chunk_64's `func_800913C0`
   keeps the element and its successor (computed early, in a delay slot):
   `Chan64 *c = p++;` at the top of the loop. Stepping `c++` at the bottom

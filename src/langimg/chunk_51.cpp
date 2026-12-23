@@ -804,9 +804,10 @@ void func_80078280(C51 *o) {
     o->m_13C = 0;
 }
 
-#ifdef NON_MATCHING
-/* The original copies each field as it loads it; GCC moves the stack argument's load earlier (26 off) */
+/* A motion set from a table entry (src) and two per-step tables at step i; its channel reset. */
 void func_800783A8(C51 *o, int *src, int *t1, int *t2, int i) {
+    int e;
+
     o->m_17C = src[0];
     o->m_180 = src[1];
     o->m_184 = src[2];
@@ -814,17 +815,17 @@ void func_800783A8(C51 *o, int *src, int *t1, int *t2, int i) {
     o->m_18C = src[4];
     o->m_190 = src[5];
     o->m_150 = src[6];
+    // src[9] read before i is stored (the permuter's find): GCC otherwise loads i, the stack
+    // argument, first
+    e = src[9];
     o->m_154 = i;
-    o->m_140 = src[9];
+    o->m_140 = e;
     o->m_190 = t1[i];
     o->m_150 = -t2[i];
     o->m_158 = 0;
     o->m_15C = 0;
     func_8006BB9C(o->m_160, 0);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_800783A8);
-#endif
 
 /* The object's matrix turned to face a point: the direction from its position at 0xF8,
  * normalised, gives the turn about y (from x and z) and the tilt (y); the translation cleared. */

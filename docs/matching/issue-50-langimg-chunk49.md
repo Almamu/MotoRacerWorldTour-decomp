@@ -156,3 +156,13 @@ globals.
   original's. Left: the vtable call's delta and function are loaded into
   `$v1` and `$v0` where the original has `$a0` and `$v1`. The call written
   in each branch gives the `$a0` but hoists the vtable's load.
+- **`func_8007345C`** (a free entry picked at random; parked since the
+  first wave) matches. The search indexes the array afresh (`(&b[i])->m_80
+  & 1`, `return &b[i];`), so the loop pass makes the original's two
+  pointers, one for the entry and one for its flags, both reset on the
+  wrap; with an entry pointer stepped by hand there was one. And the
+  count is read twice, once as the divisor and once for the loop (`start
+  = (r->m_04 >> 16) & 0x7FFF; start = start % p->m_30; n = p->m_30;`),
+  which gives the original's copy of it into `$t0`; read once, GCC used
+  the one register (the permuter split the modulo, the second read was
+  found by hand).
