@@ -10,6 +10,9 @@ struct Tab29 {
     int m_400[2];
     int m_408[2];
     int m_410[2];
+    int m_418[2];
+    int m_420[2];
+    int m_428[2];
 };
 // An object on Cobjet: its vtable at 0x50
 struct Obj29 {
@@ -60,9 +63,10 @@ struct Ply29 {
     Vec29 m_F8; // where it looks from
     u8 m_104[0x18];
     Vec29 m_11C;
-    u8 m_128[0x1C];
+    u8 m_128[0x18];
+    int m_140;
     int m_144;
-    u8 m_148[8];
+    u8 m_148[8]; // with m_150, a vector (func_8004CEFC)
     int m_150;
     int m_154; // a choice, 0 to 5
     u8 m_158[0x38];
@@ -143,7 +147,8 @@ struct Game29 {
     Objs29 *m_74;
     u8 m_78[0x44];
     int m_BC[2];
-    u8 m_C4[0x240];
+    int m_C4[2]; // the players' text boxes
+    u8 m_CC[0x238];
     int m_304;
     u8 m_308[4];
     int m_30C;
@@ -214,6 +219,7 @@ void func_8004C7EC(Game29 *g);
 char *func_8004B96C(int k);
 void func_8004C430(Game29 *g, int i);
 void func_8004CD5C(Game29 *g, int i);
+void func_8004CEFC(Game29 *g, int i);
 void func_800167B8(void *o, Vec29 *out);
 void func_80078458(Ply29 *p, Vec29 *at);
 extern int D_800CB2F0;
@@ -257,6 +263,7 @@ int func_8004B4B0(void);
 extern "C" {
 int func_80097AC8(int x); // a square root
 void func_8004FE58(void *a, short *v);
+void func_80099898(Vec29 *out, Vec29 *a, Vec29 *b);
 MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product
 long *func_8009887C(long *in, long *out);
 Vec29 *func_80098768(MATRIX *m, Vec29 *v, Vec29 *out);
@@ -873,9 +880,192 @@ void func_8004CD5C(Game29 *g, int i) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_29", func_8004CEFC);
+// A vector set, the first and last stores at the stack's offsets
+static inline void SetVec29(Vec29 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
 
+// An angle set from ints
+static inline void SetSv29(SVECTOR *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
+
+// The player's view turned about y, then about x: a gets the first turn, out the product
+static inline void View29(Ply29 *p, MATRIX *a, MATRIX *out) {
+    SVECTOR ra;
+    MATRIX b;
+    SVECTOR rb;
+
+    SetSv29(&ra, 0, p->m_144, 0);
+    func_8004FE58(a, &ra.vx);
+    a->t[0] = a->t[1] = a->t[2] = 0;
+    SetSv29(&rb, p->m_140, 0, 0);
+    func_8004FE58(&b, &rb.vx);
+    b.t[0] = b.t[1] = b.t[2] = 0;
+    func_80098674(a, &b, out);
+    func_8009887C(b.t, out->t);
+}
+
+// A matrix's translation as a vector
+static inline Vec29 *MatTrans29(MATRIX *m) {
+    return (Vec29 *)m->t;
+}
+
+// The eye: the offset turned by m and moved by t, then aimed from v
+static inline void Eye29(MATRIX *m, Vec29 *off, Vec29 *t, Vec29 *v, Vec29 *e) {
+    Vec29 w;
+
+    func_80098768(m, off, &w);
+    func_800997D0(&w, t);
+    func_80099898(e, v, &w);
+}
+
+/* The player's view turned by the camera's two angles, its eye placed
+ * from the camera's offset and the view aimed. */
+void func_8004CEFC(Game29 *g, int i) {
+    Ply29 *p = g->m_43C[i];
+    Tab29 *t = (Tab29 *)g;
+    Vec29 v;
+    MATRIX out;
+
+    p->m_140 = t->m_400[i];
+    p->m_144 = t->m_408[i];
+    p->m_150 = -t->m_3F8[i];
+    SetVec29(&v, t->m_418[i] << 2, t->m_420[i] << 2, t->m_428[i] << 2);
+    {
+        MATRIX a;
+
+        View29(p, &a, &out);
+        func_800997D0(MatTrans29(&out), MatTrans29(&a));
+    }
+    {
+        Vec29 e;
+        Vec29 *pe = &e;
+
+        Eye29(&out, (Vec29 *)p->m_148, MatTrans29(&out), &v, pe);
+        VecCopyL29(&p->m_F8, &e);
+    }
+    func_80078458(p, &v);
+}
+
+// What func_8006AA30 returns
+struct Txt29 {
+    u8 m_00[0x3C];
+    int m_3C;
+};
+extern "C" {
+extern void *D_800CB478;
+extern char D_800C66D8[];
+Txt29 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
+void func_8004D068(Game29 *g, int i);
+}
+
+#ifdef NON_MATCHING
+// Everything but two places is the original's (6 off): the bodies' array's address, where the
+// original shifts i before adding 0x474 to g (here 0x474 is added to i * 4 first; through an
+// accessor the add is right but the shift comes after it), and the two copies of g + i * 4
+// for the player's arrays, whose $v0 and $v1 are swapped.
+// The bodies the players follow
+static inline Body29 **Bodies29(Game29 *g) {
+    return (Body29 **)g->m_474;
+}
+
+// in turned about y by the player's first angle into o1, then about x by
+// the second into out, the translations carried along
+static inline void Turn2_29(Ply29 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
+    MATRIX r1;
+    SVECTOR s1;
+    MATRIX r2;
+    SVECTOR s2;
+
+    SetSv29(&s1, 0, p->m_144, 0);
+    func_8004FE58(&r1, &s1.vx);
+    r1.t[0] = r1.t[1] = r1.t[2] = 0;
+    func_80098674(in, &r1, o1);
+    func_8009887C(r1.t, o1->t);
+    func_800997D0(MatTrans29(o1), MatTrans29(in));
+    SetSv29(&s2, p->m_140, 0, 0);
+    func_8004FE58(&r2, &s2.vx);
+    r2.t[0] = r2.t[1] = r2.t[2] = 0;
+    func_80098674(o1, &r2, out);
+    func_8009887C(r2.t, out->t);
+    func_800997D0(MatTrans29(out), MatTrans29(o1));
+}
+
+// v turned by m and moved by t
+static inline void Apply29(MATRIX *m, Vec29 *v, Vec29 *t, Vec29 *out) {
+    func_80098768(m, v, out);
+    func_800997D0(out, t);
+}
+
+/* The player's view from the body they follow: its matrix turned by the
+ * camera's two angles, the eye from the camera's offset, aimed at the
+ * body raised by the view's height; with no body, a text box. */
+void func_8004D068(Game29 *g, int i) {
+    Body29 **pb = (Body29 **)(g->m_474 + i);
+
+    if (*pb) {
+        Tab29 *t = (Tab29 *)g;
+        Ply29 *p;
+        MATRIX r;
+
+        {
+            MATRIX m;
+
+            func_80098354(&m, (*pb)->m_34);
+            r = m;
+        }
+        p = g->m_43C[i];
+        p->m_140 = t->m_400[i];
+        p->m_144 = t->m_408[i];
+        p->m_150 = -t->m_3F8[i];
+        {
+            MATRIX o2;
+
+            {
+                MATRIX o1;
+
+                Turn2_29(p, &r, &o1, &o2);
+            }
+            {
+                Vec29 y, x, w, h;
+                Vec29 *px;
+
+                {
+                    MATRIX *mm = (*pb)->m_34;
+                    int a = mm->t[0];
+                    int b = mm->t[1];
+                    int c = mm->t[2];
+
+                    px = &x;
+                    SetVec29(&x, a, b, c);
+                    SetVec29(&y, a, b, c);
+                }
+                Apply29(&o2, (Vec29 *)p->m_148, MatTrans29(&o2), &w);
+                func_80099898(px, &w, &y);
+                VecCopyL29(&p->m_F8, &x);
+                SetVec29(&h, 0, p->m_190, 0);
+                func_80099898(&w, &y, &h);
+                VecCopyL29(&x, &w);
+                VecCopyL29(&p->m_11C, &w);
+                func_80078458(p, px);
+            }
+        }
+    } else {
+        Txt29 *b = func_8006AA30(D_800CB478, g->m_C4[i], D_800C66D8, 0x800000, 0x800000, 0xFFFF, 0);
+
+        if (b) {
+            b->m_3C = 0x110;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_29", func_8004D068);
+#endif
 
 // The racer's bike, or 0
 static inline Bk29 *Bike29At(Rc29 *r, int k) {
@@ -885,13 +1075,6 @@ static inline Bk29 *Bike29At(Rc29 *r, int k) {
         b = &r->m_2E8[k];
     }
     return b;
-}
-
-// A vector set, the first and last stores at the stack's offsets
-static inline void SetVec29(Vec29 *v, int x, int y, int z) {
-    v->vx = x;
-    v->vy = y;
-    v->vz = z;
 }
 
 // The matrix turned by half a turn about y (through func_8004FE58), its

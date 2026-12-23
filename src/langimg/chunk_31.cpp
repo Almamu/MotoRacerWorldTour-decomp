@@ -48,7 +48,8 @@ struct Mat31 {
 // A bike, 0x568 bytes
 struct Bike31 {
     int m_00; // flags; bits 1-5: a mode
-    u8 m_04[6];
+    u8 m_04[4];
+    short m_08; // its slot
     short m_0A;
     short m_0C;
     u8 m_0E[0x1E];
@@ -224,6 +225,7 @@ extern int D_800D5FAC; // a table of 5
 void func_80097E4C(void *a, int x, int y, int z);
 int func_80050EBC(int k);
 void func_80033E4C(int a, Bike31 *b);
+void func_800505BC(Run31 *r);
 void func_8005108C(u8 *p, int v);
 void func_8004F828(int a, int b);
 int func_8004FFAC(int *a, int *b);
@@ -489,7 +491,67 @@ void func_8005044C(Trk31 *t, Mob31 *o, Seg31 *s, int d) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_8005044C);
 #endif
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_800505BC);
+// A bike's flags word
+struct Bits31 {
+    unsigned m_0 : 1;
+    int m_mode : 5;
+    unsigned m_live : 1;
+};
+// The slots' table again, as its kinds and modes (both named for the fifth entry)
+struct Kind31 {
+    s8 m_00;
+    u8 m_01[7];
+};
+struct Mode31 {
+    int m_00;
+    u8 m_04[4];
+};
+extern Kind31 D_800D5E68;
+extern Mode31 D_800D5E6C;
+extern int D_800D5F40;
+
+/* Each bike's mode from the table, then its slot: bikes in mode 1 by the
+ * race's kind, the other live ones in the first free slots. */
+void func_800505BC(Run31 *r) {
+    int slot[16];
+    int i, j;
+
+    for (i = 4; i >= 0; i--) {
+        Bike31 *b = &r->m_2E8[i];
+        Bits31 f;
+
+        slot[i] = -1;
+        func_8005108C((u8 *)b, 0);
+        f = *(Bits31 *)&b->m_00;
+        f.m_mode = (&D_800D5E6C)[i - 4].m_00;
+        f.m_live = (u32)f.m_mode != 0;
+        *(Bits31 *)&b->m_00 = f;
+        if (((b->m_00 << 26) >> 27) == 1) {
+            if (r->m_00 == 8 || r->m_00 == 32 || D_800D5F40 == 3) {
+                j = i;
+            } else if (D_800D5F40 == 1) {
+                j = i == 0 ? 4 : 0;
+            } else {
+                j = (&D_800D5E68)[i - 4].m_00;
+            }
+            b->m_08 = j;
+            slot[j] = i;
+        }
+    }
+    for (i = 4, j = 0; i >= 0; i--) {
+        Bike31 *b = &r->m_2E8[i];
+
+        if (((u32)b->m_00 >> 6) & 1) {
+            if (((b->m_00 << 26) >> 27) != 1) {
+                while (j < 8 && slot[j] != -1) {
+                    j++;
+                }
+                b->m_08 = j;
+                slot[j++] = i;
+            }
+        }
+    }
+}
 
 // How many bikes of the kind are in the race
 static inline int Count31(Run31 *r, int kind) {

@@ -66,10 +66,9 @@ globals.
     field's offset.
 
   The matrices and the 8-byte short vectors are struct assignments.
-- **Constants through `$t2` (open).** `func_800505BC` loads every
-  constant into `$t2` just before its use, even loop invariants, and sets
-  a bit from a test without a branch. That suggests macros or a register
-  variable; it stays asm.
+- **Constants through `$t2`.** `func_800505BC` loads every constant into
+  `$t2` just before its use, even loop invariants, and sets a bit from a
+  test without a branch. It is plain code after all (Group 2, below).
 
 ## The functions
 
@@ -85,7 +84,7 @@ globals.
 | `func_8004FFAC`, `func_8004FFC8` | match | `qsort` comparators, without the low 3 bits |
 | `func_8004FFE4` | asm | 282 instructions |
 | `func_8005044C` | parked | a position along a segment (`MULSHIFT`): each value one register later |
-| `func_800505BC` | asm | the bikes' modes and slots (125 instructions; the constants through `$t2`) |
+| `func_800505BC` | matches | the bikes' modes and slots |
 | `func_800507B0` | parked | the bikes' slots: where the constant 1 is set (4 off) |
 | `func_80050850` | matches | the bikes' values saved to or loaded from a table |
 | `func_800508B4` | matches | an object made by kind, placed and named |
@@ -124,3 +123,21 @@ globals.
   pointer lives through the whole function as the original's `$s5`. What
   is left is two orders of independent instructions at the top and around
   the first call.
+
+## Group 2
+
+`func_800505BC` matches, `$t2` and all: GCC puts the constants there by
+itself once the rest is right. Each bike's mode comes from the slots'
+table (walked from the fifth entry, `(&D_800D5E6C)[i - 4]`), its live bit
+from the mode, and the bikes in mode 1 get their slot by the race's kind;
+then the other live bikes take the first free slots. It needed:
+- the flags word through a local bitfield struct, read, set and stored
+  once (`f = *(Bits31 *)&b->m_00; f.m_mode = ...; f.m_live = (u32)f.m_mode
+  != 0; *(Bits31 *)&b->m_00 = f;`). The `(u32)` matters: with `f.m_mode !=
+  0` GCC tests the value it stored (`sltu` on the shifted table entry);
+  with the cast it reads the field back (`sll 26`, `sra 27`) as the
+  original. With shifts and masks on an `int` it branched.
+- one variable for the slot in both loops (`j`), which puts the first
+  loop's slot in `$a1` as the second loop's counter;
+- `for (i = 4, j = 0; ...)` so the counter is set after the index;
+- a 16-word table of slots (the frame is 0x40 bytes of locals).

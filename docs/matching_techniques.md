@@ -760,6 +760,12 @@ globals), a script that tries every order is quicker than guessing:
 
 ### Pointers and locals
 
+- **An array read through a cast pointer.** chunk_33's `func_80053F54`
+  reads a player's flags as `((u32 *)o->m_488)[i]`, which adds `i * 4`
+  to the object as the original does (`addu $v0, $v0, $s1`); as
+  `o->m_488[i]` (`int` or `u32` field alike) the `addu`'s operands came
+  out swapped.
+
 - **A global read once for two tests.** chunk_32's `func_80053250`
   compares `D_800D49A4` with 1, then the player with the same value
   after a call: `(m = D_800D49A4) == 1` and `i == m`, `m` a local of its
@@ -1081,6 +1087,24 @@ Locals declared before the array keep their place in the frame.
 
 ### Types
 
+- **A bitfield read back with a cast.** chunk_31's `func_800505BC` sets
+  a 5-bit mode and then a flag from it, in one word stored once: a local
+  bitfield struct, read, set and stored (`f = *(Bits31 *)&b->m_00;
+  f.m_mode = v; f.m_live = (u32)f.m_mode != 0; *(Bits31 *)&b->m_00 =
+  f;`). With `f.m_mode != 0` GCC tested the value it had just put in
+  (`sltu` on the shifted `v`); the `(u32)` makes it read the field back
+  (`sll 26`, `sra 27`, `sltu`) as the original. With shifts and masks on
+  an `int` it branched instead of `sltu`.
+- **A global re-read after stores through a pointer: a struct's field.**
+  GCC 2's alias analysis assumes a store through a struct pointer (a
+  varying address in a struct) can't change a plain scalar global, so it
+  keeps a global's value across such stores. chunk_26's `func_80046C40`
+  stores `D_800D5F0C` into a struct through a pointer, then two more
+  fields, and the original reads `D_800D5F0C` again for its next test:
+  in its source the global was a field of a struct. A one-field struct
+  view of the address for the test (`extern Word26 D_800D5F0C_s
+  asm("D_800D5F0C");`) gives the reload; an array view doesn't.
+
 - **`char` is unsigned here; a `lb` means `s8`.** chunk_74's `strupr`,
   `strlwr` and `sprintf` test each character with `lb`: the strings are
   `s8 *`. Declared `char *`, GCC loads with `lbu`.
@@ -1209,6 +1233,10 @@ Locals declared before the array keep their place in the frame.
   although it returns its destination: with a pointer return the copy
   after the call gets other registers. The original's header declared it
   so; keep such a declaration where the caller needs it, with a comment.
+  And the other way: chunk_26's `func_80046C40` needs `func_8003CBA0`
+  declared returning `int`, though nothing reads it: the constant stored
+  after the call then goes in `$v1`, as in the original, `$v0` holding the
+  result.
 - **Arguments passed through.** A function that seems to take nothing may
   pass its own argument on: `func_80012F40` calls `func_80013348` with
   `$a0` untouched, so it takes the handle and passes it. Written without
@@ -1574,6 +1602,17 @@ two (or two merged into one).
   `func_8005114C` came from 118 to 87 off with the cross product's and
   the side vector's addresses in pointer locals (199 off with the two calls
   in an inline helper taking `&x, &v`).
+- **An inline that reads its values itself.** chunk_29's
+  `func_8004CEFC` (a view turned by two angles, then an eye placed and
+  aimed) matched with chunk_17's recipe: the turn in an inline taking the
+  player (`View29(p, &a, &out)`), the translations added in the caller
+  through `MatTrans29`, and the eye in a second inline with its vector
+  local and the result's address in a pointer local. With the two angles
+  passed as `int` arguments both were loaded before the first call; the
+  original loads the second after it, so the inline reads `p->m_140`
+  itself. Its sibling `func_8004D068` (two turns) gets its four turn
+  locals in the original's four slots only with both turns in one inline:
+  two calls of a one-turn inline share their locals' slots.
 - **Only the part with the calls in the inline function.** With the whole
   body inline, the code after the calls (a copy of the real function's
   local, `cur`) read it at fixed stack offsets; the original reads it
@@ -1947,10 +1986,6 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   (22 off), `func_80016600` (101: the first local's address is the frame
   register itself here), `func_80016E34` (423); chunk_03's `func_80018954`
   (111); chunk_41's `func_800643E4`.
-- **Constants through `$t2`** (chunk_31's `func_800505BC`): every
-  constant is loaded into `$t2` just before its use, loop invariants
-  included, and a bit is set from a test without a branch (`sltu`, `sll
-  6`). A macro or a register variable, possibly; not tried.
 - **A constant argument after an address** (chunk_45: `func_8006C7CC`,
   `func_8006C8EC`): the original sets a call's third argument (a table's
   address) before its second (the table's count); GCC sets them in

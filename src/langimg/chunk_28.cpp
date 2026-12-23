@@ -519,7 +519,57 @@ int func_8004AC78(int k) {
     return 1;
 }
 
+extern int D_800D5F60;
+extern int D_800D48A8[]; // the state by player (Tab28's 0x0C)
+extern int D_800D48D8[]; // the cards' slots, 20 bytes each (chunk_72's Pos72)
+extern "C" {
+int func_800A1110(void *c);
+int func_800A0DC4(void *c, int a, int b);
+void func_800A1228(void *c);
+void func_800A1248(void *c);
+}
+
+#ifdef NON_MATCHING
+// The loads, stores and calls are the original's. Left: GCC schedules the state's load from
+// D_800D48A8 (and the index's load from the block) first, above the zero stores, where the
+// original loads the five fields in their stores' order and the state after the store to
+// D_800D5F3C, as if that load could alias the stores (38 off). Reads in place, through the
+// block's address, a volatile load and a 15-minute permuter run didn't change it.
+/* The race's settings taken from the cards' block, then the card set up
+ * by the state. */
+int func_8004ADB0(void) {
+    Tab28 *t = (Tab28 *)&D_800D489C_la;
+    int a = *(int *)((u8 *)t + 4);
+    int b = *(int *)((u8 *)t + 0xD0);
+    int c = *(int *)((u8 *)t + 0xD4);
+    int d = *(int *)((u8 *)t + 0x38);
+    int k = *(int *)((u8 *)t + 8);
+
+    D_800D5F6C = 0;
+    D_800D5F60 = 0;
+    D_800D5F30 = a;
+    D_800D5F50 = b;
+    D_800D5F54_la = c;
+    D_800D5F58 = d;
+    D_800D5F3C = k;
+    D_800D5F4C = 0;
+    D_800D5F40 = D_800D48A8[k];
+    if (D_800D5F40 == 4) {
+        func_800A1110(&D_800D4898_la);
+    } else if (D_800D5F40 == 8) {
+        int n = *(int *)((u8 *)t + 0x78);
+
+        func_800A0DC4(&D_800D4898_la, n, D_800D48D8[n * 5]);
+    } else if (k == 1) {
+        func_800A1228(&D_800D4898_la);
+        func_800A1248(&D_800D4898_la);
+    }
+    func_800A1268(&D_800D4898_la);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_28", func_8004ADB0);
+#endif
 
 void func_8004AEDC(void) {
     if (func_8004ADB0()) {

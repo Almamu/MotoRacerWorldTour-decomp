@@ -87,7 +87,7 @@ globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`.
 | `func_80053BF8` | matches | the zones' entries flagged |
 | `func_80053D4C` | matches | the entries flagged by position |
 | `func_80053E44` | matches | the course's lists unflagged |
-| `func_80053F54` | asm | 212 instructions (matrices by value) |
+| `func_80053F54` | matches | a player's view drawn: the camera, the course's items and sounds, the bike |
 | `func_800542A4` | matches | the boxes reset and updated |
 | `func_800544A0`, `func_800547F4` | match | empty |
 | `func_800544A8` | parked | the blocks updated and passed on: registers |
@@ -100,3 +100,23 @@ globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`.
 | `func_80055320` | matches | the sequences of kind 2 started |
 | `func_800553CC` | matches | two calls if set |
 | `func_80055410` | matches | the bikes' flags cleared |
+
+## Group 2
+
+`func_80053F54` matches. The "matrices by value" are three locals: the
+camera's turned matrix made in a block's own local (`m`, at 0x50), copied
+to the one passed on (`t`, at 0x10) and from that to a third never read
+(`u`, at 0x30); the camera's position copied into a block-local vector
+in `m`'s slot and set as `t`'s translation through an inline taking
+`&t`. Then the course's three lists of items with the player's sound set
+(`SetSp` around the walks), and the followed bike's position. It needed:
+- `func_80034AC0` given the function's own `i` (it takes two arguments);
+- the sound set's address as an `la`: `D_800CAFB8` declared `int`
+  (small) and indexed as `&((Snd33 *)&D_800CAFB8)[i]` at each call, as
+  chunk_28 does; declared as an array, GCC kept `%hi` in a register;
+- the bike through an inline taking the run and the index
+  (`Bike33At(o->m_378, o->m_470[i])`), so the run is loaded before the
+  index's test;
+- the player's flags read as `((u32 *)o->m_488)[i]`: with the field
+  read as `int` (or the field declared `u32`), GCC adds the index's
+  offset to the object the other way round (`addu $v0, $s1, $v0`).

@@ -195,10 +195,14 @@ struct Race33 {
     Sel33b **m_464;
     u8 m_468[8];
     s8 m_470[0x18];
-    int m_488[2];
+    int m_488[2]; // each player's flags
     u8 m_490[8];
     Sel33 *m_498;
-    u8 m_49C[0x7D4];
+    u8 m_49C[0x7C4];
+    int m_C60;
+    u8 m_C64[4];
+    int m_C68;
+    u8 m_C6C[4];
     Course33 *m_C70;
 };
 
@@ -530,7 +534,99 @@ void func_80053E44(Race33 *o) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_33", func_80053F54);
+// A player's sound set (chunk_28's Snd28)
+struct Snd33 {
+    u8 m_00[0x74];
+};
+
+// The race's bike k, or 0
+static inline Bike33 *Bike33At(Run33 *r, int k) {
+    Bike33 *b = 0;
+
+    if (k >= 0) {
+        b = &r->m_2E8[k];
+    }
+    return b;
+}
+
+extern "C" {
+void func_80034AC0(void *m, int i);
+void func_80098354(MATRIX *m, MATRIX *s);
+void func_8001DA44(void *r, MATRIX *m);
+void func_800A7034(void *f, ...);
+void func_80079AE4(void *m, int scale);
+void func_80053F54(Race33 *o, int i);
+void func_8008A220(void *s);
+void func_8008A250(void *s);
+void func_8008A70C(void *s, Item33 *it, int f);
+int SetSp(int sp);
+void func_800953A4(void);
+void func_80093150(Race33 *o);
+extern int D_800CAFB8; // the players' sound sets (Snd33), declared small: its address is an la
+}
+
+// A matrix's translation set from a vector
+static inline void SetTrans33(MATRIX *m, Vector3 *v) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
+
+    m->t[0] = x;
+    m->t[1] = y;
+    m->t[2] = z;
+}
+
+/* A player's view drawn: the camera's matrix for the racer, then, by the
+ * player's flags, the course's items (in three lists, with their sounds)
+ * and the bike's position for the overlay. */
+void func_80053F54(Race33 *o, int i) {
+    u32 f = ((u32 *)o->m_488)[i]; // through a pointer: i * 4 + the array, as the original adds them
+    MATRIX t;
+    MATRIX u;
+
+    func_80034AC0(D_800CAB68, i);
+    {
+        MATRIX m;
+
+        func_80098354(&m, &D_800C8864->m_20);
+        t = m;
+    }
+    u = t;
+    {
+        Vector3 v = D_800C8864->m_pos;
+
+        SetTrans33(&t, &v);
+    }
+    func_8001DA44(&D_800CA7D8, &t);
+    if ((f >> 3) & 1) {
+        int sp, sp2, j;
+
+        func_800A7034((void *)func_80053E44, o);
+        func_80079AE4(0, o->m_C68);
+        func_8008A220(&((Snd33 *)&D_800CAFB8)[i]);
+        sp = SetSp(0x1F8003F0);
+        func_80053BF8(o, (Zone33 **)o->m_C70->m_30, o->m_C70->m_20);
+        SetSp(sp);
+        func_800953A4();
+        sp2 = SetSp(0x1F8003F0);
+        func_80053BF8(o, (Zone33 **)o->m_C70->m_2C, o->m_C70->m_1C);
+        for (j = 0; j < o->m_C70->m_1C; j++) {
+            func_8008A70C(&((Snd33 *)&D_800CAFB8)[i], o->m_C70->m_2C[j], 0);
+        }
+        func_80053BF8(o, (Zone33 **)o->m_C70->m_28, o->m_C70->m_18);
+        for (j = 0; j < o->m_C70->m_18; j++) {
+            func_8008A70C(&((Snd33 *)&D_800CAFB8)[i], o->m_C70->m_28[j], 1);
+        }
+        SetSp(sp2);
+        func_8008A250(&((Snd33 *)&D_800CAFB8)[i]);
+    }
+    if ((f >> 1) & 1) {
+        Vector3 v;
+
+        func_800167B8((Cobjet *)Bike33At(o->m_378, o->m_470[i])->m_30, &v);
+        func_800A7034((void *)func_80093150, o->m_C60, i, 0);
+    }
+}
 
 void func_800542A4(Race33 *o) {
     int i;
