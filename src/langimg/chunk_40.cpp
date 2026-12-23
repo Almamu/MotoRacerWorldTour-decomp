@@ -308,7 +308,8 @@ void func_80098E9C(Vec40 *v);
 Vec40 *func_800996D4(Vec40 *out, int a, Vec40 *v);
 Vec40 *func_8009975C(Vec40 *d, Vec40 *s, int k);
 Vec40 *func_800997D0_40(Vec40 *v, Vec40 *a) asm("func_800997D0");
-Vec40 *func_800998D0_40(Vec40 *d, Vec40 *a, Vec40 *b) asm("func_800998D0");
+// func_800998D0 returns its destination; func_80062440 was built against a void declaration
+void func_800998D0_40(Vec40 *d, Vec40 *a, Vec40 *b) asm("func_800998D0");
 void func_8002659C(Obj40 *o);
 void func_800673DC(Obj40 *o);
 void func_800672F0(Obj40 *o);
@@ -553,8 +554,6 @@ void func_800623DC(Ply40 *p) {
 
 // The bike back on the track: at its start in the race's state 5, else on
 // the camera's track at its point, turned along it
-#ifdef NON_MATCHING
-// The bike put back on the track, in the original's shape and frame: the side offset's three vectors' addresses kept as the original's (pointer for the call, the copy from the stack). Left: the two branches' point copies and the direction's copy use other temporaries (16 off).
 void func_80062440(Ply40 *b) {
     Obj40 *m;
     int ok;
@@ -635,9 +634,6 @@ void func_80062440(Ply40 *b) {
     }
     func_80061284(b);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", func_80062440);
-#endif
 
 void func_800627B8(Ply40 *p) {
     p->m_3E8 = 0;
