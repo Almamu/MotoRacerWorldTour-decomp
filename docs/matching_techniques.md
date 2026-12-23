@@ -583,6 +583,14 @@ at each position.
 - **A clamp's upper bound computed past the lower test.** `x < lo ? lo
   : x > hi ? hi : x` computes `hi` only on the second arm; `hi < x`
   instead of `x > hi` compiles another way (chunk_05's `func_8001D23C`).
+- **One call in each branch, merged by GCC.** When the original loads a
+  virtual call's offset and function in two branches and makes the call
+  once, write the whole call in each branch: cross-jumping merges the
+  two calls into one `jalr` and the branches keep the loads, with the
+  offset loaded straight into `$a0`. One call through an offset and a
+  function chosen in the branches put them in `$v1` and `$v0`. chunk_49's
+  `func_80074DA0` (6 off to matching, wave 3; its `do { } while (0)`
+  workaround went with it).
 
 ### Loops
 
@@ -1306,6 +1314,13 @@ at each position.
   bytes, which tells a run of separate locals (16 apart) from an array
   (12 apart: chunk_06's `func_8001DA44`).
 
+- **A copy of an argument for the value cleared in a branch.** chunk_38's
+  `func_8005DC10` picks a slot `k` (its last argument) unless the race's
+  mode is one of four, when it's 0: `int slot = k; if (...) slot = 0;
+  ... &o->m_388[slot]` matched, `if (...) k = 0;` put the mode in `$a0`
+  instead of `$v1` (7 off). A parameter assigned in the body is worth
+  trying through a block-local copy; a copy made at the top of the body
+  changed nothing in any of chunks 38-52's parked functions (wave 3).
 - **Store and keep in one statement.** `t = *p = v - x;` keeps the new
   value in the register it's computed into, stores it and tests it from
   there; `t = v - x; *p = t;` gave other registers in all four branches

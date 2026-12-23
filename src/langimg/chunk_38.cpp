@@ -620,8 +620,6 @@ void func_8005DB70(Own38 *o, int k) {
     func_8005DC10(o, s, (int)(b->m_00 << 26) >> 27, b->m_08);
 }
 
-#ifdef NON_MATCHING
-// Registers: the original tests the race's mode in $v1 against constants in $v0; ours has the mode in $a0 (7 off)
 int func_8005DC10(Own38 *o, Body38 *s, int kind, int k) {
     int r = 0;
     Name38 *n;
@@ -630,11 +628,14 @@ int func_8005DC10(Own38 *o, Body38 *s, int kind, int k) {
         r = 1;
         func_800643E4(s);
     } else if (kind == 1) {
+        // The slot through a copy: with k itself cleared the mode took $a0, not $v1
+        int slot = k;
+
         if (o->m_378->m_00 == 8 || o->m_378->m_00 == 4 || o->m_378->m_00 == 0x20 ||
             o->m_378->m_00 == 0x10 || D_800D5F40 == 1 || D_800D5F40 == 3) {
-            k = 0;
+            slot = 0;
         }
-        s->m_5A0 = &o->m_388[k];
+        s->m_5A0 = &o->m_388[slot];
         n = func_800A09C0(&D_800D4898);
         if (n) {
             s->m_5A0->m_187 = *n;
@@ -648,9 +649,6 @@ int func_8005DC10(Own38 *o, Body38 *s, int kind, int k) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_38", func_8005DC10);
-#endif
 
 int func_8005DD70(Own38 *o, int k) {
     int ok = 0;
