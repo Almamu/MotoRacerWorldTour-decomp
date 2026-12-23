@@ -368,6 +368,24 @@ at each position.
   / t`, then the two `MULSHIFT`s. Written inside the `MULSHIFT` call, the
   difference moved after the division and the constant's `lui` into the
   delay slot of the branch before (two instructions short).
+- **A store written later than the scheduler puts it.** chunk_23's
+  `func_800404D0` stores -1 to four fields, then zeroes others. Written
+  with the other -1s, `o->m_168 = -1;` kept the -1's pseudo born early,
+  and it took `$v0` before the table's address could; written after the
+  zeroed fields, the scheduler still moves the store back among the -1s
+  (stores to different fields of one object are independent), but the
+  registers came out as the original's. Found by a script moving each
+  statement of the block to every other place (the session's
+  `movesearch.py`: a list of moved copies of a block of lines, each
+  compiled with `tools/try_func.py`, sorted by the count of differences;
+  about a minute for 272 orders at three at a time).
+- **A global read into a local between stores, through an unsized
+  alias.** chunk_32's `func_80052EB0` loads a font after two of three
+  stores to other globals: `f = D_800CC084_a[0];` (`extern int
+  D_800CC084_a[] __asm__("D_800CC084");`) written between them, passed
+  as `f`. With the plain global in the call GCC scheduled the load first;
+  read into the local from the plain global, the `lui` stayed with the
+  load.
 
 ### Result variables
 

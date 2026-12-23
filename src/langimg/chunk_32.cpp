@@ -258,6 +258,7 @@ extern int D_800CBD64;
 extern int D_800CC07C;
 extern int D_800CC07C_a[] __asm__("D_800CC07C");
 extern int D_800CC084;
+extern int D_800CC084_a[] __asm__("D_800CC084"); // split, loaded where it is read
 extern char D_800D4798;
 extern int D_800D49A4;
 extern u32 D_800D49F0;
@@ -701,9 +702,10 @@ Step32 *func_80052120(Seq32 *s) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_8005215C);
 
 #ifdef NON_MATCHING
-// The digit loop (23 off): GCC steps a pointer through the text where the original keeps the index
-// and adds it to the text's address each time (through two copies of the address). The font is
-// read through an unsized alias, for its split load.
+// The digit loop (24 off): GCC steps a pointer through the text where the original keeps the index
+// and adds it to the text's address each time (through two copies of the address). The digit is
+// set to '0' once, before the loop, so a 1 sticks for the digits after it, as the original's '0'
+// outside its loop. The font is read through an unsized alias, for its split load.
 void func_80052720(void) {
     if (D_800D5FD4 & 0x400) {
         int c = ++D_800C676C;
@@ -718,17 +720,21 @@ void func_80052720(void) {
             D_800D5FD8 |= 1;
         }
         m = 8;
-        (&D_800D4798)[0] = 0;
-        for (i = 0; i < 4; i++) {
+        i = 0;
+        {
             char c = '0';
             char *d = &D_800D4798;
 
-            if (D_800D5FD8 & m) {
-                c = '1';
+            *d = 0;
+            while (i < 4) {
+                if (D_800D5FD8 & m) {
+                    c = '1';
+                }
+                m >>= 1;
+                d[i] = c;
+                i++;
+                (&D_800D4798)[i] = 0;
             }
-            m >>= 1;
-            d[i] = c;
-            d[i + 1] = 0;
         }
         e = &D_800C886C->m_68[14];
         ((int (*)(void *, int))e->m_func)((char *)D_800C886C + e->m_delta, 0);
@@ -745,8 +751,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052720);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052868);
 
-#ifdef NON_MATCHING
-// The text's mode and colours: GCC loads the image's handle before the three stores, the original after the colour's (10 off).
+// The text's mode and colours. The font is read into a local between the colour's
+// stores, through an unsized alias: GCC then loads it after the second store, as the original.
 void func_80052EB0(Own32 *o) {
     int t;
     VtEntry32 *e = &D_800C886C->m_68[14];
@@ -761,10 +767,13 @@ void func_80052EB0(Own32 *o) {
         func_80053048(o);
     }
     if (o->m_304) {
+        int f;
+
         D_800C885C = 4;
         D_800C8860 = 0xFFFFFF;
+        f = D_800CC084_a[0];
         D_800C885D = 0x80;
-        func_80077BE4(D_800CC084, 0x20, g->m_1C, g->m_20);
+        func_80077BE4(f, 0x20, g->m_1C, g->m_20);
     }
     t = -(o->m_00 & 1);
     if (t && (u32)(o->m_378->m_1DF4 + 5499) < 7000 && D_800CB374) {
@@ -774,9 +783,6 @@ void func_80052EB0(Own32 *o) {
         func_80084720(o, D_800C886C);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052EB0);
-#endif
 
 void func_80053048(Own32 *o) {
     Run32 *r = o->m_378;
