@@ -121,6 +121,8 @@ from 104 to 16), chunk_37 (its new `func_8005CDA4` keeps a loop's 4 in
 `$s7` with it, from 214 off to 134), chunk_55 (its string-width loop
 `func_8007F33C` keeps -1, -4, 0xFFFF and a base in saved registers: 169
 off to 92), and chunk_60 (`func_8008A518`'s constant 1 in `$a2`, 3 off to matching).
+chunk_64 takes it too: `func_80091FB4`'s bitfield store masks stay in the
+loop without it (262 off; 9 with), and nothing else in the chunk changes.
 
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
@@ -1576,6 +1578,11 @@ two (or two merged into one).
   an `int` that is tested and divided by (`e = (short)h; b = e ? x / e :
   0;`), gives the original's. Read after the difference that uses the
   same field, or CSE reuses that load.
+- **A call in both branches.** chunk_64's `func_8009243C` passes either
+  its argument or a field to one call; the original copies both
+  candidates into registers before the stores ahead of it (the
+  argument already in `$a1`). `if (b) f(p, b); else f(p, t->m_10);`
+  gave it; choosing the argument first (an `if` or `?:`) didn't.
 - **A zero in the `else`'s delay slot, and a `j` over it.** The same
   function's quotients are `beqz x, else` with the zero in the delay
   slot, the division, then `j join` with the join's first instruction in
