@@ -505,4 +505,166 @@ void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code) {
     D_800C8C70 = (u8 *)p;
 }
 
+// The camera's lens (chunk_51's, the camera's 0x13C)
+struct Lens52 {
+    u8 m_00[0x14];
+    int m_14;
+    u8 m_18[4];
+    int m_1C;
+    u8 m_20[0x20];
+    int m_40; // the vertical scale
+};
+// The camera (chunk_51's C51): its matrix, its inverse, its view matrix, its position
+struct Cam52 {
+    Mat52 m_00;
+    Mat52 m_20;
+    Mat52 m_40;
+    u8 m_60[0x98];
+    Vec52 m_F8;
+    u8 m_104[0x38];
+    Lens52 *m_13C;
+};
+// A model's shape: its points and its quad
+struct Shp52 {
+    u8 m_00[0x18];
+    SVECTOR *m_18;
+    MeshQuad *m_1C;
+};
+struct Mdl52 {
+    u8 m_00[4];
+    Shp52 *m_04;
+};
+extern "C" {
+extern Cam52 *D_800C8864;     // the camera in use
+extern short D_800BF3A0[][2]; // cosines and sines by angle (4.12)
+void func_80098E9C(Vec52 *v);
+void func_80079DC0(Mdl52 *o, Mat52 *m);
+}
+
+static inline int Sin52(int a) {
+    return D_800BF3A0[a][1];
+}
+
+static inline int Cos52(int a) {
+    return D_800BF3A0[a][0];
+}
+
+// The matrix's second row and translation scaled by the lens (chunk_51's func_8007857C)
+static inline void ScaleRow52(Mat52 *m, Lens52 *l) {
+    m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_40, 12);
+    m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_40, 12);
+    m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_40, 12);
+    m->t.y = MULSHIFT(m->t.y, l->m_40, 12);
+}
+
+#ifdef NON_MATCHING
+// Registers only (38 off): from the lens's scales on, the original has the camera in $a1, the
+// scales' numerator in $v1 and its quotients in $v0, $v1 (ours $a2, $v0, and $v1, $v0), and the
+// screen position in $a1, the angle with it.
+/* A sprite in 3D: the model's quad drawn facing the camera at m's position, turned by where it
+ * lands on the screen, as bright as m faces the camera (nothing when it faces away). */
+void func_80079DC0(Mdl52 *o, Mat52 *m) {
+    int za, zb;
+    Cam52 *c;
+    Mat52 *ci;
+    SVECTOR d;
+    Vec52 n;
+    Vec52 a;
+    Vec52 b;
+    Mat52 r;
+    u8 col[4];
+    int k;
+
+    GTE_GET_ZSF(za, zb);
+    c = D_800C8864;
+    d.vx = (m->t.x - c->m_F8.x) >> 5;
+    d.vy = (m->t.y - c->m_F8.y) >> 5;
+    d.vz = (m->t.z - c->m_F8.z) >> 5;
+    n.x = d.vx;
+    n.y = d.vy;
+    n.z = d.vz;
+    ci = &c->m_20;
+    func_80098E9C(&n);
+    {
+        int x = m->m[0][2];
+        int y = m->m[1][2];
+        int z = m->m[2][2];
+
+        a.x = x;
+        a.y = y;
+        a.z = z;
+    }
+    {
+        int x = ci->m[0][2];
+        int y = ci->m[1][2];
+        int z = ci->m[2][2];
+
+        b.x = x;
+        b.y = y;
+        b.z = z;
+    }
+    k = ((n.x * a.x + n.y * a.y + n.z * a.z) >> 16) - 40;
+    if (k < 0) {
+        GTE_SET_ZSF(za, zb);
+        return;
+    }
+    if (k >= 0x100) {
+        k = 0xFF;
+    }
+    {
+        Lens52 *l = D_800C8864->m_13C;
+        int z3 = (l->m_1C << 16) / ((l->m_14 << 12) + (l->m_14 << 11));
+        int z4 = (l->m_1C << 16) / (l->m_14 << 13);
+        int flag;
+        int sxy, ofx;
+        int x, y, z;
+        int t;
+
+        GTE_CTC2(z3, 29);
+        GTE_CTC2(z4, 30);
+        GTE_SET_ROT_V(&D_800C8864->m_40);
+        GTE_CTC2(0, 5);
+        GTE_CTC2(0, 6);
+        GTE_CTC2(0, 7);
+        GTE_LWC2(0, 0, &d);
+        GTE_LWC2(1, 4, &d);
+        GTE_RTPS();
+        GTE_CFC2(flag, 31);
+        if (flag & 0x7FC7E000) {
+            GTE_SET_ZSF(za, zb);
+            return;
+        }
+        GTE_MFC2(sxy, 14);
+        GTE_CFC2(ofx, 24);
+        t = ofx >> 16;
+        t = (((short)sxy - t) << 2) & 0xFFF;
+        GTE_GET_MAC(x, y, z);
+        GTE_SET_TRANS(x, y, z);
+        r.m[0][0] = Sin52(t);
+        r.m[0][1] = Cos52(t);
+        r.m[0][2] = 0;
+        r.m[1][0] = Cos52(t);
+        r.m[1][1] = -Sin52(t);
+        r.m[1][2] = 0;
+        r.m[2][0] = 0;
+        r.m[2][1] = 0;
+        r.m[2][2] = 0x1000;
+        ScaleRow52(&r, l);
+        GTE_SET_ROT_VA(&r);
+        {
+            u8 *pc = col;
+            u8 v;
+
+            pc[3] = 0x2E;
+            v = k;
+            pc[0] = v;
+            pc[1] = v;
+            pc[2] = v;
+        }
+        func_80079C50(o->m_04->m_1C, o->m_04->m_18, *(u_long *)col);
+    }
+    GTE_SET_ZSF(za, zb);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_80079DC0);
+#endif

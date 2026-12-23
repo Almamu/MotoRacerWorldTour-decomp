@@ -318,29 +318,28 @@ void func_8006D6C8(Voice46 *v) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006D6C8);
 #endif
 
-#ifdef NON_MATCHING
-// The original computes the mode without a branch and keeps the world's address's high half
+// Whether x is 0, as a value: written in place, GCC branched to pick the mode's two constants
+// where the original computes it with sltiu
+static inline int Not46(int x) {
+    return x == 0;
+}
+
 /* The voice started. */
 void func_8006D748(Voice46 *v) {
     u16 f;
-    int mode;
 
     v->m_10 = -1;
     v->m_2A = 1;
     f = v->m_04->m_2E;
     if (f & 6) {
-        mode = (!(f & 4) << 11) | 0x56;
+        v->m_10 = func_80014A98(D_800D11D0, v->m_0E, (Not46(f & 4) << 11) | 0x56);
     } else {
-        mode = 0;
+        v->m_10 = func_80014A98(D_800D11D0, v->m_0E, 0);
     }
-    v->m_10 = func_80014A98(D_800D11D0, v->m_0E, mode);
     func_8006D6C8(v);
     func_80014B18(D_800D11D0, v->m_10);
     v->m_2A = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006D748);
-#endif
 
 void func_8006D7E4(Voice46 *v) {
     if (!v->m_2A) {

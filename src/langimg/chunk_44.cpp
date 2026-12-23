@@ -482,8 +482,6 @@ void func_80069F84(Snd44 *o) {
     o->m_2C = 0;
 }
 
-#ifdef NON_MATCHING
-/* The scales read first as in the original; the registers differ (19 off) */
 /* The sound's position on the screen, scaled when it's far. */
 void func_80069FB8(Snd44 *o, Pos44 *x) {
     int a = o->m_10;
@@ -496,15 +494,21 @@ void func_80069FB8(Snd44 *o, Pos44 *x) {
     if ((u32)(a + 0x1FF) >= 0x3FF) {
         a = ((a >> 12) * sa) >> 12;
     }
-    if ((u32)(b + 0x1FF) >= 0x3FF) {
-        b = ((b >> 12) * sb) >> 12;
+    {
+        int c; // the second in a variable of its own (scaled in place, b's copy is missing)
+
+        if ((u32)(b + 0x1FF) >= 0x3FF) {
+            c = ((b >> 12) * sb) >> 12;
+        } else {
+            c = b;
+        }
+
+        a += oa;
+        c += ob;
+        o->m_34 = a;
+        o->m_36 = c;
     }
-    o->m_34 = a + oa;
-    o->m_36 = b + ob;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_80069FB8);
-#endif
 
 #ifdef NON_MATCHING
 // Registers only (6 off): the original takes the leading-zero count in $v1 and 30 in $v0, GCC the other way round; GTE_LZC as separate mtc2 and mfc2 statements gets 30 into $v0 but moves other registers (20 off)

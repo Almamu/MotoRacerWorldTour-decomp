@@ -1361,6 +1361,11 @@ Locals declared before the array keep their place in the frame.
   low 30 bits and then sets bit 30, storing after each: `w &= 0xC0000000;
   ...; w |= 0x40000000;` (GCC 2.x keeps the dead first store). The same
   two writes as bitfields became one constant store.
+- **`sltiu` for a "not": an inline returning `x == 0`.** chunk_46's
+  `func_8006D748` computes `(!(f & 4) << 11) | 0x56` without a branch
+  (`andi`, `sltiu 1`, `sll 11`, `ori`); GCC branched between 0x56 and
+  0x856 for every spelling in place, and an inline `Not46(int x) { return
+  x == 0; }` gave the `sltiu`.
 - **`xori` and `bnez`: a comparison as a value.** `if (x == 8)` gives
   `li` and `bne`; the original's `xori $v0, $v0, 8; bnez` is the
   comparison computed as a value first, in a local or returned by an
@@ -2090,6 +2095,12 @@ two (or two merged into one).
   differently. Still about 18 instructions off in registers (four parked).
   To permute such a function, prepend the macro in `compile.sh` and leave
   the call in `base.c`: pycparser sees a call to an undeclared function.
+  For a chunk's whole set of `asm` macros at once (`include/gte.h`,
+  `include/mulshift.h`, a chunk's own `GTE_` defines, `ADD_PRIM`),
+  preprocess the base against empty stand-ins for those headers, so the
+  macros stay calls, and prepend the real headers and defines to
+  `compile.sh` (the second wave's group 3 did chunk_52's `func_80079DC0`
+  and chunk_51's `func_80077BE4` so).
 - **`abs` as a macro.** `sra`, `xor`, `subu` is `((x ^ (x >> 31)) - (x
   >> 31))`; GCC's `abs()` branches (chunk_68's `ABS`).
 - **Divides and multiplies by hand: `asm` for each step.** Where the
@@ -2145,7 +2156,9 @@ two (or two merged into one).
 - **Add into the locals, then store.** chunk_62's `func_8008D168` adds
   an offset to a vector into a local: with the three loads first, `x +=
   b->vx; y += b->vy; z += b->vz; t.vx = x; ...` matched, `t.vx = x +
-  b->vx` took other registers.
+  b->vx` took other registers. chunk_44's `func_80069FB8` the same with
+  two coordinates (`a += oa; c += ob; o->m_34 = a; o->m_36 = c;`): with the
+  sums in the stores even the function's first loads swapped registers.
 - **Chained assignments for a reset.** chunk_48's `func_80071E1C` zeroes
   a vector and an identity matrix's off-diagonal terms last field first:
   `v->vx = v->vy = v->vz = 0;` and `m->m[0][1] = m->m[0][2] = m->t[0] =
