@@ -68,7 +68,7 @@ globals.
 | `func_800980F4` | matches | an inverse in place |
 | `func_80098178` | matches | an inverse |
 | `func_80098224` | matches | a look-at matrix from a direction |
-| `func_80098354` | parked | a rotation about y from a direction: registers |
+| `func_80098354` | matches | a rotation about y from a direction |
 | `func_80098418`, `func_800984A0` | match | angles from a matrix |
 | `func_800985A8`, `func_80098674`, `func_80098768`, `func_8009887C` | asm | GTE: matrix products, a vector through a matrix |
 | `func_80098968` | matches | a vector scaled by a sine |
@@ -77,7 +77,7 @@ globals.
 | `func_80098CE4`, `func_80098D04` | match | the time, a seed set |
 | `func_80098D1C` | matches | a random number |
 | `func_80098DD4`, `func_80098E38` | match | minima and maxima |
-| `func_80098E9C` | parked | a normalisation: where a constant is set |
+| `func_80098E9C` | matches | a normalisation to 4096 |
 | `func_80098F94` | parked | a scaling to `1 << s`: registers |
 
 ## Second pass
@@ -155,3 +155,23 @@ each return. What it took, from 507 off:
   value's two variables (`xl`, `xh`, where the original's registers show
   it), the high half's difference in two steps (`xh = hi - xh; xh -= lo <
   xl;`) and `r - 1` in a local set before the multiply.
+
+## Group 5, third pass
+
+- `func_80098354` matches: the scale `0x1000000 / ((ax + az + 2 * max) /
+  3)` goes into the variable that held the maximum (`mx = 0x1000000 / ...;`
+  then `x * mx`, `z * mx`). With a variable of its own, every register from
+  the components' loads on was one off (30 instructions). The permuter found
+  it (a copy `mx = k;` for the last product); written plainly it's the
+  variable reused.
+- `func_80098E9C` matches: each component's test and both divisions read
+  the field again (`if (0x3FFFF >= ABS67(v->x)) r = (v->x << 12) / len; else
+  r = v->x / l; v->x = r;`), the result stored once after the branches.
+  Through a local `t = v->x`, GCC filled the first load's delay slot with
+  the constant's `ori`, where the original loads it before; with the stores
+  in the branches, the join's store came out twice.
+- `func_80098F94` (the same scaling to `1 << s`) didn't follow: the original
+  copies each loaded component to another register (`lw $a0; addu $a1, $a0,
+  $zero`) and stores after a `j` with an empty slot. The same shapes, an
+  inline helper taking the component and two variables for it gave 62 to
+  63 off; a 10-minute permuter run found nothing.

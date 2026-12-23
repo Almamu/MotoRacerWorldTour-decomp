@@ -104,7 +104,7 @@ globals.
 | `func_80093C80` | matches | a camera's projection |
 | `func_80093DA0` | parked | a triangle subdivided: one move |
 | `func_80093FFC` | parked | a quadrangle subdivided: one move |
-| `func_80094368` | parked | a face's bounds tested: the last test |
+| `func_80094368` | parked | a face's bounds tested: the last exits' order |
 | `func_800944B8` | parked | an edge split: registers |
 | `func_80094590` | asm | hand-written (GTE) |
 | `func_80094670` | asm | hand-written (GTE) |
@@ -113,3 +113,18 @@ globals.
 | `func_80094E80` | parked | an edge drawn as a quadrangle: the copies |
 | `func_80094F30` | matches | a polygon's edges drawn |
 | `func_80094FD4` | asm | hand-written (GTE) |
+
+## Group 5
+
+- `func_80094368` (a face's bounds tested) is 4 off, from 7: with the last
+  test's failure a `goto` to a `return 0` of its own after the function's
+  other one (`if (lo2 > m_06) goto none; return 1; } return 0; none: return
+  0;`), GCC keeps the branch and two returns instead of folding the test
+  into `slt`/`xori`. Left: the two exits come out the other way round (the
+  original falls through to the `return 1`). A `return` per test, `||`,
+  nested `if`s, a result variable and other label placements didn't change
+  that.
+- `func_800944B8` (an edge split): the parameters' copies (`$t0`, `$t1`)
+  come out swapped and the default length is set first; setting it just
+  before the test, nesting the two tests or setting it in an `else` didn't
+  move it.
