@@ -260,6 +260,13 @@ at each position.
   has the store after the branches from the start, and the next
   statement's constants moved above it as in the original
   (`func_80011E44`).
+- **A stack argument loaded before a store: the stores swapped.** GCC
+  won't move the load of an argument passed on the stack above a store
+  through a pointer, but it reorders two stores to different fields of
+  one object. chunk_24's `func_80042FF0` loads its fifth argument, stores
+  the third (`x`) at 0x150, then the fifth at 0x148: `o->m_148 = e;
+  o->m_150 = x;` gave that; in the stores' order the load came after the
+  first store.
 - **A load before a store tells the source's order.** GCC never moves a
   load from a pointer above a store to a global (they may alias), so a
   field the original reads before a store was read first in the source:
@@ -439,6 +446,12 @@ at each position.
   search compares `p->hash` directly; a `h = p->hash` temporary changed
   where the comparison is scheduled.
 
+- **Two arms kept: a constant already in a register.** `o->m_141 = y ?
+  -1 : 1;` came out as `1`, then `-1` over it when `y` is set (one branch,
+  no `j`). chunk_24's `func_80042FF0` has the two arms (`beqz` to the
+  1, a `j` over it after the -1): the call just before passes 1 through
+  a variable (`on = 1; f(..., on);`), and with that register holding 1
+  GCC keeps the `if`/`else` (the permuter's find).
 - **A switch's decision tree.** GCC's tree depends on the case values:
   `func_8006B570`'s original tests 1 first, then below 2, which a switch
   on 1 to 3 doesn't give; adding an empty `case 0: break;` does.
@@ -645,6 +658,12 @@ at each position.
   `lib/sound/include/sound.h`). Outside loops too, it changes the order
   of the address's terms: `(&w->emitters[i])->flags = 1` (`func_800140CC`). `--cflags=-dL` shows which case you're in
   (`not desirable` / `not worth while`).
+- **A constant set before the loop, a pointer walking it.** chunk_31's
+  `func_80050A4C` sets -1 before the pointer for a one-element loop
+  counting down: `s8 none = -1; s8 *p; for (i = 0, p = r->m_1E2B; i >= 0;
+  i--) *p-- = none;`. Indexed (`r->m_1E2B[i] = -1`) GCC added the index
+  each pass; with the literal or the local set in the body, -1 was
+  hoisted after the pointer.
 - **Constants set inside the loop.** A constant the original holds in a
   saved register across the loop (`-1`, `1`, `0xFF`) is one GCC hoisted
   out of it. Written as a literal it may stay in the loop, or be hoisted
@@ -813,7 +832,11 @@ at each position.
   `func_800542A4` has one around a loop body's first three statements (a
   vector copied to the stack, a store, a call taking the copy): without
   it, the copy's address was hoisted out of the loop and kept on the
-  stack; an inline function in their place didn't help. A workaround; say
+  stack; an inline function in their place didn't help. chunk_23's
+  `func_8003FC28` has one around its last test and call (the -1 it
+  compares with and a table pointer take the original's `$v1` and
+  `$a3`), and chunk_32's `func_80051EA4` one around the test inside a
+  `goto` search loop (the node in `$a0`). A workaround; say
   so at the use.
 - **A second pointer against cross-jumping.** Two identical statement
   runs that end at the same label are merged into one; the original's

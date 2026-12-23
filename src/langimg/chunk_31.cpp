@@ -793,8 +793,6 @@ Def31 *func_800508B4(void *a, const char *name, int kind) {
     return o;
 }
 
-#ifdef NON_MATCHING
-// Registers: the original keeps 2 for the last mode's test in $fp and walks the bikes' second byte array by pointer (6 off with -fmove-all-movables)
 /* The bikes' objects made and named, each listed by its mode; "Moto X" too. */
 void func_80050A4C(Run31 *r) {
     char name[32];
@@ -807,8 +805,14 @@ void func_80050A4C(Run31 *r) {
     for (i = 0; i < 2; i++) {
         r->m_1E24[i] = -1;
     }
-    for (i = 0; i >= 0; i--) {
-        r->m_1E2B[i] = -1;
+    {
+        // The byte array walked by a pointer, its -1 set before the loop.
+        s8 none = -1;
+        s8 *p;
+
+        for (i = 0, p = r->m_1E2B; i >= 0; i--) {
+            *p-- = none;
+        }
     }
     for (i = 0; i < 5; i++) {
         r->m_1E26[i] = -1;
@@ -848,9 +852,6 @@ void func_80050A4C(Run31 *r) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_80050A4C);
-#endif
 
 void func_80050CA4(Run31 *r) {
     int i;

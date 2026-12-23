@@ -26,7 +26,7 @@ vtable at 0x68):
 
 One file, `src/langimg/chunk_24.cpp`, 0x8004184C-0x8004316C.
 
-12 functions: 9 match, 3 are parked.
+12 functions: 10 match, 2 are parked.
 
 ## The settings
 
@@ -56,6 +56,7 @@ globals.
   - `func_80042FF0`: the original loads its fifth argument before
     storing the third, and branches on the fourth with a jump to its
     `else`; GCC loads it after and lays the `else` first (4 off).
+    Matched in wave 2 (below).
   - `func_80042A30`: the original keeps -1 and the table's address as
     loop constants rematerialised through `$t1`, and computes a bike's
     kind before a call without passing it; GCC does neither (142 off).
@@ -101,7 +102,7 @@ globals.
 | `func_80042A30` | parked | the bikes' lines by place: the loop's constants |
 | `func_80042CF4` | matches | a definition set up |
 | `func_80042FC0` | matches | the same, then busy |
-| `func_80042FF0` | parked | the same from outside: a load's place |
+| `func_80042FF0` | matches | the same from outside |
 | `func_80043150` | matches | two words compared |
 
 ## Group 2, wave 2
@@ -109,3 +110,15 @@ globals.
 `func_8004185C` matches: the permuter changed `func_8003A9F4`'s declared
 return type, and chunk_20's definition returns `int`. Nothing else in the
 chunk calls it.
+
+`func_80042FF0` matches, with two changes:
+
+- The fifth argument stored before the third, `o->m_148 = e; o->m_150 =
+  x;`. GCC can't move the argument's load (from the caller's frame) above
+  a store through `o`, but it can swap two stores to different fields of
+  `o`: the load comes first and the stores in the original's order.
+- The second virtual call's 1 in a variable (`on = 1;` just before the
+  call, passed as `on`). With the literal, GCC rewrote `o->m_141 = y ? -1
+  : 1;` as 1 then -1 over it on one side (no `j`); with the 1 already in
+  a register it keeps the two arms, the original's `beqz`, `j` and the
+  argument's store in the delay slot. The permuter's find.

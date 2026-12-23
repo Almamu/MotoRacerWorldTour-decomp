@@ -606,8 +606,7 @@ int func_80051DC4(Seq32 *s, Own32 *o) {
     return r;
 }
 
-#ifdef NON_MATCHING
-// Registers: the list's node in $v1 where the original has $a0 (6 off). The search is a goto loop: written as a for or a while, GCC copies its first test before it.
+// The search is a goto loop: written as a for or a while, GCC copies its first test before it.
 int func_80051EA4(Seq32 *s, Own32 *o) {
     int r = 0;
 
@@ -633,10 +632,14 @@ int func_80051EA4(Seq32 *s, Own32 *o) {
             n = n->m_0C;
         test:
             if (n) {
-                if ((u32)(((n->m_18 >> 6) & 0x3F) - 5) >= 3 || !(n->m_18 << 30)) {
-                    goto next;
-                }
-                found = 1;
+                // A workaround: the do { } while (0) weighs the node's uses as a loop's, which
+                // puts it in $a0 as in the original (the permuter's find).
+                do {
+                    if ((u32)(((n->m_18 >> 6) & 0x3F) - 5) >= 3 || !(n->m_18 << 30)) {
+                        goto next;
+                    }
+                    found = 1;
+                } while (0);
             }
             done = !found;
             break;
@@ -684,9 +687,6 @@ int func_80051EA4(Seq32 *s, Own32 *o) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80051EA4);
-#endif
 
 Step32 *func_80052120(Seq32 *s) {
     Step32 *p = 0;
