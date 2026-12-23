@@ -568,29 +568,20 @@ void func_800271D0(Bike *b) {
     b->m_2D0 = 0;
 }
 
-#ifdef NON_MATCHING
-/* The original reads m_2BC twice, as a short and as a u16 (15 off) */
 /* The engine speed from the speed asked for, clamped to the motor's range;
  * m_2BE follows it down. */
 void func_800271E0(Bike *b) {
-    short e;
-
     b->m_2BC = func_800269C4(b, b->m_E4);
     if (b->m_2BC < b->m_motor->m_26) {
         b->m_2BC = b->m_motor->m_26;
     }
-    e = b->m_2BC;
     if (b->m_2BC > 0x1000) {
         b->m_2BC = 0x1000;
-        e = 0x1000;
     }
-    if (e < b->m_2BE) {
-        b->m_2BE = e;
+    if (b->m_2BE > b->m_2BC) {
+        b->m_2BE = b->m_2BC;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_800271E0);
-#endif
 
 /* x clamped to -l to l */
 static inline int Clamp10(int x, int l) {

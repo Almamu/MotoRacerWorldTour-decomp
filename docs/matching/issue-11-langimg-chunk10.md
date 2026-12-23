@@ -5,8 +5,8 @@ gearbox's states, the engine speed from the speed asked for, its
 position's two ends, a reset. One file, `src/langimg/chunk_10.cpp`,
 0x80025614-0x80027614.
 
-20 functions: 13 match, 6 are parked, 1 is still asm (after the
-near-misses pass, the pass over the large functions and group 1).
+20 functions: 14 match, 5 are parked, 1 is still asm (after wave 3,
+group 1).
 
 ## The settings
 
@@ -43,7 +43,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_80027098` | matches | up a gear |
 | `func_800270FC` | matches | down a gear: the gear below in its own variable (`int g = cur - 1`) |
 | `func_800271BC`, `func_800271D0` | match | in neutral; engaging |
-| `func_800271E0` | parked | the engine speed clamped: the original reads it twice (15 off) |
+| `func_800271E0` | matches | the engine speed clamped; `m_2BE` follows it down, the field on the right of the test (wave 3) |
 
 - **Compare in the original's order.** `func_800264B0` loads `m_130`
   before `m_12E` only when the test is written `b->m_130 > b->m_12E`; GCC
@@ -86,3 +86,16 @@ From 11 to 7 off, the permuter's find: the clutch's middle `if`/`else`
 chain wrapped in `do { } while (0)`, which puts the call's result in
 `$a0` as the original. Left: the two loads of 0x28E (`lh`, `lhu`) in
 each other's registers.
+
+## Wave 3, group 1: `func_800271E0`
+
+Matches. The original reads `m_2BC` after its clamp twice before the
+branch, `lh` for the test and `lhu` for the copy, and sets the copy's
+register to 0x1000 on the clamp's side: that's GCC's global CSE
+(egcs's `-fgcse`, on at `-O2`) making the field's later read available
+on both paths, not a local. Written all through the field, `if (b->m_2BE
+> b->m_2BC) b->m_2BE = b->m_2BC;`, it matches; with the operands the
+other way round (`b->m_2BC < b->m_2BE`) the shape is the same but GCC
+reads 0x2BE after the sign extension and fills the clamp's branch slot
+from the target (15 off). See docs/matching_techniques.md, "A field
+read twice, `lh` and `lhu`, by GCSE".

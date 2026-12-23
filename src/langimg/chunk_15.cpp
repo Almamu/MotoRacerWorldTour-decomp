@@ -323,7 +323,10 @@ void func_8002FF34(void) {
 }
 
 #ifdef NON_MATCHING
-// The test for the sign change: the original branches on the new value's sign first and tests the old one's last; GCC lays the two clauses out in order (5 off).
+// The test for the sign change (3 off): the original branches on the new value's sign first, then the old one's for
+// the first clause, and falls into the second clause's last test; GCC lays the two clauses out in order. The second
+// sum added to m_400 in place (`+=`, the field read in the test) gave the new value the original's register (5 off
+// before).
 void func_8002FF3C(Bike *b) {
     int i, pi;
     Motor *m;
@@ -348,9 +351,8 @@ void func_8002FF3C(Bike *b) {
     }
     o = b->m_400 + b->m_30C.vx * b->m_290 / k;
     b->m_400 = o;
-    n = o + b->m_318.vx * b->m_290 / (m->m_F4 >> 12);
-    b->m_400 = n;
-    if ((o < 0 && n > 0) || (n < 0 && o > 0)) {
+    b->m_400 += b->m_318.vx * b->m_290 / (m->m_F4 >> 12);
+    if ((o < 0 && b->m_400 > 0) || (b->m_400 < 0 && o > 0)) {
         b->m_400 = 0;
     }
     v = b->m_400;

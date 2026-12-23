@@ -4,7 +4,7 @@ The motor's gearing (wheel speed from engine speed, per gear) and the
 bike's object: its constructor and destructor, its frame helpers, its
 heading. One file, `src/langimg/chunk_09.cpp`, 0x800236F0-0x80025614.
 
-19 functions: 12 match, 7 are parked, none is still asm.
+19 functions: 13 match, 6 are parked, none is still asm.
 near-misses pass and the pass over the large functions). Two of chunk_08's
 parked functions match now too (#9).
 
@@ -98,7 +98,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | Function | State | Notes |
 |---|---|---|
 | `func_800236F0`, `func_80023788`, `func_800237E8` | match | wheel speed in a gear; a gear's ratio; all six |
-| `func_8002385C` | parked | the upshift points: one spill's place (3 off, wave 2) |
+| `func_8002385C` | matches | the upshift points: the gears' pointer set after the loop's first test (wave 3) |
 | `func_80023A30` | matches | a run's measures |
 | `func_80023E48` | matches | the speed over time through the gears |
 | `func_80024064` | matches | the constructor; it matched once `func_8006BB70`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
@@ -140,3 +140,14 @@ gives the top and the previous speed the original's saved registers
 (docs/matching_techniques.md, "A `do { } while (0)` moves registers").
 Left: the top is spilled to the stack before the loop's first test,
 where the original spills it after.
+
+## Wave 3, group 1: `func_8002385C`
+
+Matches. The last store was the spill of the gears' pointer (`p`, the
+next upshift point to write, held at 0x10 on the stack): GCC stores a
+spilled pseudo where it's set, so the original sets `p` after the
+loop's first test (`x < top`, the `blez` before it). The loop written
+`x = 0; if (x >= top) return; p = m->m_upshift; for (; x < top; ...)`
+puts the store after the branch, as the original. See
+docs/matching_techniques.md, "A spill's store shows where the variable
+is set".
