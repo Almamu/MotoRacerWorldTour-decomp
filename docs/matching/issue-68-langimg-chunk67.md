@@ -58,9 +58,9 @@ globals.
 |---|---|---|
 | `func_80097128` | matches | a script's expression evaluated on a value stack |
 | `func_8009793C` | matches | empty |
-| `func_80097944` | asm | a 64-bit by 32-bit division (73 instructions) |
+| `func_80097944` | parked | a 64-bit by 32-bit division: the 64-bit product's registers |
 | `func_80097A68` | parked | `(a << s) / b` through it: registers |
-| `func_80097AC8` | asm | a square root (the GTE's leading zeros) |
+| `func_80097AC8` | matches | a square root (the GTE's leading zeros) |
 | `func_80097B7C` | asm | 100 instructions |
 | `func_80097D08` | matches | a look-at matrix from two points |
 | `func_80097E4C`, `func_80097F68` | asm | GTE: a rotation from angles |
@@ -113,3 +113,26 @@ each return. What it took, from 507 off:
 - logical not as an explicit if/else;
 - the call's argument address hand-scaled, `(int *)((n << 2) + (int)vals)`
   (the operand order of the `addu`).
+
+## Group 5
+
+- `func_80097AC8` (a square root, rounded, two bits a pass from the GTE's
+  leading zeros) matches, with `GTE_LZC` from `include/gte.h` (the file now
+  includes it). The value shifted up is a copy of the argument set after
+  the early return for 0 and 1 (`if ((u32)x < 2) return x; v = x; r = 0;
+  ...`); copied at its declaration, it and the pass count swapped `$a3` and
+  `$t0`.
+- `func_80097944` (a 64-bit value, as `lo, hi`, divided by a 32-bit one,
+  16 bits at a time, the divisor rounded up to its top half for the
+  estimates) is written and parked. The control flow is the original's: a
+  `while` shifting the value up while its top half is 0, then `while (n ||
+  hi >= d)` with the estimate's branch. What's left is the product `(t <<
+  16) * d`, which has to be 64-bit (`multu`, `mflo`, `mfhi`): as a `long
+  long`, GCC keeps it in a register pair, copies all three parameters out of
+  their registers and reads the high word through a 64-bit shift (`srl
+  0`); the original reads both halves straight from the multiply into
+  `$a0` and `$v0`. Without the 64-bit product the registers are the
+  original's, so it is only that; the high word as an expression of its own
+  gave a second multiply. A permuter run found nothing.
+- `func_80097B7C` (the same square root on 64 bits, with 64-bit adds and
+  compares written in 32-bit halves) is still asm.

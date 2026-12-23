@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gte.h"
 
 /* Matrices and vectors: transposes, inverses, angles, minima (docs/matching/issue-68-langimg-chunk67.md) */
 
@@ -36,7 +37,7 @@ extern int D_800C8D98; // a table
 extern SinCos67 D_800BF3A0[];
 extern u16 D_800B8884[]; // an arc cosine table
 int ratan2(long y, long x);
-int func_80097944(u32 lo, u32 hi, int d);
+int func_80097944(u32 lo, u32 hi, u32 d);
 Vec67 *func_80098768(Mat67 *m, Vec67 *v, Vec67 *out); // returns out
 void func_8009793C(void);
 int func_80097A68(int a, int s, int b);
@@ -304,7 +305,63 @@ unset:
 void func_8009793C(void) {
 }
 
+#ifdef NON_MATCHING
+// The control flow is the original's, but 75 of 73 instructions differ. What
+// differs: the product (t << 16) * d is a 64-bit value, which GCC keeps in a
+// register pair ($a0:$a1), so it copies all three parameters to other
+// registers and reads the high word through a 64-bit shift (srl 0). The
+// original reads it with mflo $a0, mfhi $v0 straight from the multiply and
+// keeps hi and d in their argument registers. Without the 64-bit product
+// (low word only) the registers are the original's. The high word as its own
+// expression gave a second multiply.
+/* A 64-bit value (lo, hi) divided by a 32-bit one, 16 bits at a time. */
+int func_80097944(u32 lo, u32 hi, u32 d) {
+    int n = 2;
+    u32 dh = (d >> 16) + ((d & 0xFFFF) != 0);
+    u32 q = 0;
+
+    while (!(hi >> 16) && n) {
+        hi = (hi << 16) | (lo >> 16);
+        lo <<= 16;
+        n--;
+    }
+    while (n || hi >= d) {
+        if (hi >= d) {
+            q += hi / d;
+            hi %= d;
+            if (n) {
+                if (!(hi >> 16)) {
+                    hi = (hi << 16) | (lo >> 16);
+                    lo <<= 16;
+                    n--;
+                }
+                q <<= 16;
+            }
+        } else {
+            u32 t = hi / dh;
+            unsigned long long p = (unsigned long long)(t << 16) * d;
+            int s;
+            q += t;
+            hi -= (u32)(p >> 32);
+            hi -= lo < (u32)p;
+            lo -= (u32)p;
+            s = 0;
+            if (!(hi >> 16) && n) {
+                hi = (hi << 16) | (lo >> 16);
+                lo <<= 16;
+                n--;
+                s = 1;
+            }
+            if (s && n && hi < d) {
+                q <<= 16;
+            }
+        }
+    }
+    return q;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80097944);
+#endif
 
 #ifdef NON_MATCHING
 // Registers: the original copies the shift, not the dividend, into $v0
@@ -331,7 +388,43 @@ int func_80097A68(int a, int s, int b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80097A68);
 #endif
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80097AC8);
+/* A square root, rounded, by pairs of bits from the GTE's leading zeros. */
+int func_80097AC8(int x) {
+    u32 v;
+    u32 r;
+    u32 rem;
+    int n;
+
+    if ((u32)x < 2) {
+        return x;
+    }
+    v = x;
+    r = 0;
+    rem = 0;
+    n = 15;
+    if (x >= 0) {
+        int z;
+        GTE_LZC(z, x);
+        z /= 2;
+        n -= z;
+        v = x << (z * 2);
+    }
+    do {
+        u32 t;
+        rem = (rem << 2) | (v >> 30);
+        r <<= 1;
+        t = (r << 1) + 1;
+        v <<= 2;
+        if (rem >= t) {
+            r++;
+            rem -= t;
+        }
+    } while (--n != -1);
+    if (x - r * r >= r - 1) {
+        r++;
+    }
+    return r;
+}
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80097B7C);
 

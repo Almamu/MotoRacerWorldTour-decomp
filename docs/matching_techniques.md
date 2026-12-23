@@ -201,6 +201,13 @@ on that `nop`); `--div-no-checks` adds it too (`func_80012FEC`).
 A division is unsigned (`divu`) only if an operand is: a `u16` times a
 constant is an `int`, so `(u32)(x * 28000) / rate` (`func_80012FEC`).
 
+Most of the game's 2.91.66 chunks have `--div-no-checks` because the
+first ones did, not because their code showed it. A function whose `div`
+has the checks (`bnez`, `break 7`, `break 6`) in a chunk that has the flag
+says the flag is wrong there: if no matched function of the chunk divides
+by a variable, drop it (chunk_72's card reads `func_800A2AC0` and
+`func_800A2DA8`, chunk_73's `func_800A3614`).
+
 ### Signed `char`
 
 The boot executable's compiler had signed plain `char` (the MIPS
@@ -271,6 +278,14 @@ globals), a script that tries every order is quicker than guessing:
   three of a bike's fields after loading a byte of the run's: the byte's
   store written before them (`b->m_42 = o->m_378->m_1F44;`) put them in
   the load's delay, as above; written after, they came before the load.
+- **A stored value read back for the next store.** chunk_72's
+  `func_800A2DA8` stores a block count and 33 times it to two split
+  globals, the `lui`s in the order of the stores: `D_800D602C[0] = (size +
+  0x7F8) / 0x7FC; D_800D6038[0] = D_800D602C[0] * 33;` gave it (GCC still
+  multiplies the register); through a local, the two `lui`s swapped.
+- **A copy set after the early return.** chunk_67's square root copies its
+  argument to shift it: `if ((u32)x < 2) return x; v = x; r = 0; ...`;
+  `u32 v = x;` at the declaration swapped two registers (`func_80097AC8`).
 
 ### Result variables
 
@@ -765,6 +780,13 @@ globals), a script that tries every order is quicker than guessing:
 - **Take a pointer before the null check.** `OpenArchive`'s
   `e = arc->entries;` before `if (arc)`: GCC computes it in the delay
   slot of the check, as the original does.
+- **A global stored through a pointer, for its `%hi` before the call.**
+  The card reads store `open`'s result to a global whose `%hi` the original
+  builds before the call (in the delay slot of the call before) and keeps
+  in a saved register for the later reads: `int *fd = D_800D6008; ... if
+  ((*fd = open(path, 0xC001)) >= 0)` gives it; `if ((D_800D6008[0] =
+  open(...)) >= 0)` built it after the call (chunk_72's `func_800A2AC0`,
+  `func_800A2DA8`, chunk_73's `func_800A3614`; 3 off to 0).
 - **A string's address before a call.** chunk_70's `func_8009D1F8` keeps
   a string's address in `$s0` across the call that makes the first
   argument of the next call: `char *s = D_800C94DC; int h = f(...);` then
@@ -1818,6 +1840,16 @@ as done).
 - **Static object init/fini** (GCC's `_GLOBAL_.I`/`.D` functions) come at
   the end of the file that defines the object; inside a chunk they're
   written as plain functions that construct or destroy it.
+- **A jump table 4 bytes late: `--jtbl-align=2`.** GCC puts a jump table
+  in `.rdata` with `.align 3`, and the assembler aligns it from the start
+  of the object's `.rodata`. When the chunk's `.rodata` starts 4 bytes off
+  the original file's 8-byte grid (chunk_73's at 0x800B7B9C, the file's at
+  0x800B7B20 in chunk_72), the table lands 4 bytes after the original's and
+  every later `.rodata` and `.bss` address moves with it: `try_func`
+  passes, `make` fails, `diff_func` shows every `%lo` 4 off.
+  `tools/maspsx_plus.py --jtbl-align=2` in the chunk's maspsx flags aligns
+  the tables to 4, where the original's fall (`func_800A3614`). A chunk
+  split at the file's start wouldn't need it.
 
 ## NON_MATCHING
 
@@ -1916,3 +1948,10 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
 - `FindEntry`, the movie loop (`func_80133334`), `func_80134948` (boot
   executable): registers only, or registers and the order of stack
   arguments ([issue-85-sces-chunk01.md](matching/issue-85-sces-chunk01.md)).
+- **A 64-bit product's halves straight from `HI`/`LO`** (chunk_67's
+  `func_80097944`): the original subtracts `(u64)(t << 16) * d` from a
+  value kept as two `u32`s, reading `mflo` and `mfhi` into two unrelated
+  registers. As a `long long`, GCC puts the product in a register pair,
+  copies the parameters out of the argument registers for it and reads the
+  high word through a 64-bit shift (`srl 0`). Not found: the original's
+  spelling of the product.

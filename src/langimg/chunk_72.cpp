@@ -1105,6 +1105,233 @@ int func_800A2AB0(void) {
 
 INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_72", D_800B7B60);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_72", func_800A2AC0);
+extern int D_800D6008[]; // the file being read
+extern int D_800D600C[]; // where in it
+extern int D_800D6010[]; // the sectors left
+extern int D_800D6014[]; // the retries left
+extern int D_800D6018[]; // the events to wait for
+extern int D_800D6020[]; // the events counted when the sector's read started
+extern u8 *D_800D601C[]; // where it goes
+extern u32 D_800D60B4[]; // the sum so far
+extern int D_800D60D8[];
+extern char *D_800BC89C[]; // the cards' names
+extern "C" {
+extern char D_800B7B60[];
+int sprintf(char *buf, const char *fmt, ...);
+int open(char *name, int mode);
+int close(int fd);
+int lseek(int fd, int off, int whence);
+int read(int fd, void *buf, int n);
+int func_800A2AC0(int n, char *name, int *buf, int size, int flags);
+}
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_72", func_800A2DA8);
+/* A file read from card n, a sector of 0x800 bytes at a time, each ending
+ * with the sum of what came before: flags 0 opens it and starts on the first
+ * sector; flags 1 polls the sector's read, checks its sum, starts on the next
+ * (or tries again up to four times) and gives the progress in thousandths.
+ * Returns 0 while reading, 1 when done, 2, 4, 0x11 (a bad sum) or 7 (not
+ * opened). */
+int func_800A2AC0(int n, char *name, int *buf, int size, int flags) {
+    char path[0x20];
+    int r = 0;
+    int *fd;
+    u32 sum;
+
+    sprintf(path, D_800B7B60, D_800BC89C[n], (char *)D_800D60D8[0], name);
+    switch (flags & 0xF) {
+    case 0:
+        func_800A29E0();
+        func_800A2A40();
+        fd = D_800D6008;
+        if ((*fd = open(path, 0xC001)) >= 0) {
+            int s = (size + 0x7FF) / 0x800;
+
+            D_800D6010[0] = s;
+            D_800D601C[0] = (u8 *)buf;
+            D_800D6018[0] = s * 16;
+            D_800D600C[0] = 0;
+            func_800A26A0();
+            D_800D60B4[0] = 0;
+            goto next;
+        }
+        r = 7;
+        break;
+    case 1:
+        switch (D_800D6094[0]) {
+        case -1:
+            r = 0;
+            break;
+        case 3:
+            r = 4;
+            break;
+        case 1:
+            r = 4;
+            goto retry;
+        case 2:
+            r = 2;
+            break;
+        case 0: {
+            sum = func_800A645C(D_800D601C[0], 0x7FC, D_800D60B4[0]);
+
+            if (sum != *(u32 *)(D_800D601C[0] + 0x7FC)) {
+                r = 0x11;
+            retry:
+                if (D_800D6014[0]) {
+                    D_800D6014[0]--;
+                    D_800D6018[0] += D_800D60C8[0] - D_800D6020[0];
+                    goto again;
+                }
+            } else if (--D_800D6010[0]) {
+                D_800D60B4[0] = sum;
+                D_800D601C[0] += 0x7FC;
+                D_800D600C[0] += 0x800;
+            next:
+                D_800D6014[0] = 4;
+            again:
+                func_800A29E0();
+                D_800D6020[0] = D_800D60C8[0];
+                lseek(D_800D6008[0], D_800D600C[0], 0);
+                r = 0;
+                read(D_800D6008[0], D_800D601C[0], 0x800);
+            } else {
+                r = 1;
+            }
+            break;
+        }
+        }
+        if (buf) {
+            *buf = D_800D60C8[0] * 1000 / D_800D6018[0];
+        }
+        break;
+    }
+    if (r && r != 7) {
+        close(D_800D6008[0]);
+    }
+    return r;
+}
+
+// A memory card slot (chunk_73's Card73), as far as the writes use it: a
+// block's data and its sum in the directory's space
+struct CardSlot72 {
+    u8 m_00[0x26BC];
+    u32 m_26BC[0x1FF]; // a block's 0x7FC bytes
+    u32 m_2EB8;        // and its sum
+    u8 m_2EBC[0x1810];
+};
+extern CardSlot72 *D_800D6098[]; // the slots
+extern int D_800D6024[];         // the file being written
+extern int D_800D6028[];         // where in it
+extern int D_800D602C[];         // the blocks left
+extern int D_800D6030[];         // the retries left
+extern int D_800D6034[];         // set while the block written is read back
+extern int D_800D6038[];         // the events to wait for
+extern u8 *D_800D603C[];         // what's written
+extern int D_800D6040[];         // the events counted when the block's write started
+extern "C" {
+int write(int fd, void *buf, int n);
+int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags);
+}
+
+/* A file written to card n, 0x7FC bytes at a time, each block with the sum
+ * of what came before and read back to check it: flags 0 opens it and starts
+ * on the first block; flags 1 polls the write or the read, moves on (or
+ * tries again up to four times) and gives the progress in thousandths.
+ * Returns 0 while writing, 1 when done, 2, 4, 0x11 (a bad sum) or 7 (not
+ * opened). */
+int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags) {
+    u32 sum = 0;
+    int r = 0;
+    int *fd;
+
+    switch (flags & 0xF) {
+    case 0:
+        func_800A29E0();
+        func_800A2A40();
+        fd = D_800D6024;
+        if ((*fd = open(path, 0xC003)) >= 0) {
+            D_800D603C[0] = hdr;
+            D_800D6028[0] = 0;
+            D_800D602C[0] = (size + 0x7F8) / 0x7FC;
+            D_800D6038[0] = D_800D602C[0] * 33;
+            func_800A26A0();
+            D_800D60B4[0] = 0;
+            goto next;
+        }
+        r = 7;
+        break;
+    case 1:
+        switch (D_800D6094[0]) {
+        case -1:
+            r = 0;
+            break;
+        case 3:
+            r = 4;
+            break;
+        case 1:
+            r = 4;
+            goto retry;
+        case 2:
+            r = 2;
+            break;
+        case 0:
+            if (!D_800D6034[0]) {
+                D_800D6030[0] = 4;
+            reread:
+                func_800A29E0();
+                D_800D6040[0] = D_800D60C8[0];
+                lseek(D_800D6024[0], D_800D6028[0], 0);
+                r = 0;
+                read(D_800D6024[0], D_800D6098[0][n].m_26BC, 0x800);
+                D_800D6034[0] = 1;
+            } else {
+                sum = func_800A645C(D_800D6098[0][n].m_26BC, 0x7FC, D_800D60B4[0]);
+                if (sum != D_800D6098[0][n].m_2EB8) {
+                    r = 0x11;
+                retry:
+                    if (D_800D6030[0]) {
+                        D_800D6030[0]--;
+                        if (D_800D6034[0]) {
+                            D_800D6038[0] += D_800D60C8[0] - D_800D6040[0];
+                            goto reread;
+                        }
+                        D_800D6038[0] += D_800D60C8[0] - D_800D6040[0];
+                        goto rewrite;
+                    }
+                } else if (--D_800D602C[0]) {
+                    D_800D60B4[0] = D_800D6098[0][n].m_2EB8;
+                    D_800D603C[0] += 0x7FC;
+                    D_800D6028[0] += 0x800;
+                next:
+                    D_800D6030[0] = 4;
+                    sum = func_800A645C(D_800D603C[0], 0x7FC, D_800D60B4[0]);
+                rewrite: {
+                    u32 *d = D_800D6098[0][n].m_26BC;
+                    u32 *s = (u32 *)D_800D603C[0];
+
+                    D_800D6034[0] = 0;
+                    do {
+                        *d++ = *s++;
+                    } while (d < &D_800D6098[0][n].m_2EB8);
+                }
+                    r = 0;
+                    D_800D6098[0][n].m_2EB8 = sum;
+                    func_800A29E0();
+                    D_800D6040[0] = D_800D60C8[0];
+                    lseek(D_800D6024[0], D_800D6028[0], 0);
+                    write(D_800D6024[0], D_800D6098[0][n].m_26BC, 0x800);
+                } else {
+                    r = 1;
+                }
+            }
+            break;
+        }
+        if (hdr) {
+            *(int *)hdr = D_800D60C8[0] * 1000 / D_800D6038[0];
+        }
+        break;
+    }
+    if (r && r != 7) {
+        close(D_800D6024[0]);
+    }
+    return r;
+}

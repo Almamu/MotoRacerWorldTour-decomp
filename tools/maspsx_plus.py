@@ -28,7 +28,13 @@ Takes maspsx's arguments, and these:
   follows it directly (the HI/LO hazard; func_80023788). The game's sound engine was
   assembled that way (docs/libraries.md).
 
-docs/matching_techniques.md, "Small globals" and "Divisions".
+- --jtbl-align=N: GCC puts a jump table in .rdata with `.align 3`, which
+  the assembler takes from the start of the object's section. A chunk whose
+  .rodata starts 4 bytes into the original file's (chunk_73: its first
+  string at 0x800B7B9C) gets its tables 4 bytes late; `--jtbl-align=2`
+  aligns them as the original's were (func_800A3614).
+
+docs/matching_techniques.md, "Small globals", "Divisions" and "Data".
 """
 import io
 import re
@@ -127,10 +133,20 @@ def mflo_delay(lines):
     return out
 
 
+JTBL_ALIGN = None
+for arg in list(sys.argv):
+    if arg.startswith("--jtbl-align="):
+        sys.argv.remove(arg)
+        JTBL_ALIGN = int(arg.split("=", 1)[1])
+
+text = sys.stdin.read()
 if "--div-no-checks" in sys.argv:
     sys.argv.remove("--div-no-checks")
-    text = "".join(div_no_checks(l) for l in sys.stdin)
-    sys.stdin = io.StringIO("".join(mflo_delay(text.splitlines(keepends=True))))
+    text = "".join(div_no_checks(l) for l in text.splitlines(keepends=True))
+    text = "".join(mflo_delay(text.splitlines(keepends=True)))
+if JTBL_ALIGN is not None:
+    text = re.sub(r"^(\s*\.rdata\n\s*\.align\s+)3$", rf"\g<1>{JTBL_ALIGN}", text, flags=re.M)
+sys.stdin = io.StringIO(text)
 
 sys.argv[0] = str(Path(__file__).resolve().parent / "maspsx" / "maspsx.py")
 runpy.run_path(sys.argv[0], run_name="__main__")

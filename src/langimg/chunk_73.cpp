@@ -1,5 +1,10 @@
 #include "common.h"
 
+// A card file's title (0x40 bytes of Shift-JIS)
+union Title73 {
+    u8 m_c[0x40];
+    int m_w[0x10];
+};
 // A memory card slot (0x46CC bytes): what it's doing, and its request
 struct Card73 {
     int m_00; // its state: 0x12 idle
@@ -13,12 +18,16 @@ struct Card73 {
     struct Dir73 {
         char m_00[0x18]; // its name
         int m_18;        // its size
-        u8 m_1C[0x24C];
+        u8 m_1C[0xC];
+        Title73 m_28; // its title, from the header (empty until read)
+        u8 m_68[4];   // its header's first 0x200 bytes are read here
+        Title73 m_6C; // (the header's title)
+        u8 m_AC[0x1BC];
     } m_3C[29]; // the directory
     u8 m_4604[0xB8];
     int m_46BC; // the last result (also the free space)
     int m_46C0; // how many files
-    u8 m_46C4[4];
+    int m_46C4; // how many of them are the game's
     int m_46C8;
 };
 
@@ -146,7 +155,82 @@ extern "C" const char D_800B7BA4[4] __attribute__((section(".rodata"))) = "%s";
 extern "C" const char D_800B7BA8[24] __attribute__((section(".rodata"))) =
     "save filename : %s %d\n";
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_73", func_800A3614);
+extern int D_800D6044[]; // the file being read
+extern int D_800D6048[]; // its size, in whole 128-byte sectors
+extern int D_800D604C[]; // the retries left
+extern int D_800D6050[]; // the sectors
+extern u8 *D_800D6054[]; // the buffer
+extern volatile int D_800D6094[];
+extern int D_800D60C8[];
+extern "C" {
+void func_800A29E0(void);
+int lseek(int fd, int off, int whence);
+int read(int fd, void *buf, int n);
+int func_800A3614(char *name, int *buf, int size, int flags);
+}
+
+/* A file read from the card, in two steps: flags 0 opens it and starts the
+ * read (the events cleared unless flags has 0x10); flags 1 polls the read's
+ * event, tries again up to four times on an error and gives the progress in
+ * thousandths. Returns 0 while reading, 1 when done, 2, 4 or 7 (not opened)
+ * on errors. */
+int func_800A3614(char *name, int *buf, int size, int flags) {
+    int r = 0;
+    int *fd;
+
+    switch (flags & 0xF) {
+    case 0:
+        fd = D_800D6044;
+        if ((*fd = open(name, 0xC001)) >= 0) {
+            D_800D6048[0] = (size + 0x7F) / 0x80 * 0x80;
+            D_800D6054[0] = (u8 *)buf;
+            D_800D6050[0] = D_800D6048[0] / 0x80;
+            if (!(flags & 0x10)) {
+                func_800A26A0();
+            }
+            D_800D604C[0] = 4;
+        again:
+            func_800A29E0();
+            lseek(D_800D6044[0], 0, 0);
+            read(D_800D6044[0], D_800D6054[0], D_800D6048[0]);
+            r = 0;
+        } else {
+            r = 7;
+        }
+        break;
+    case 1:
+        switch (D_800D6094[0]) {
+        case -1:
+            r = 0;
+            break;
+        case 3:
+            r = 4;
+            break;
+        case 1:
+            r = 4;
+            if (D_800D604C[0]) {
+                D_800D604C[0]--;
+                D_800D6050[0] += D_800D6048[0] / 0x80;
+                goto again;
+            }
+            break;
+        case 2:
+            r = 2;
+            break;
+        case 0:
+            r = 1;
+            break;
+        }
+        if (buf) {
+            *buf = D_800D60C8[0] * 1000 / D_800D6050[0];
+        }
+        break;
+    }
+    if (r && r != 7) {
+        close(D_800D6044[0]);
+    }
+    return r;
+}
 
 /* A file erased from card n and taken out of its directory (the space it
  * took given back). */
@@ -185,7 +269,141 @@ extern "C" const char D_800B7BDC[] __attribute__((section(".rodata"))) = "bu%02x
 
 INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_73", D_800B7BE8);
 
+extern int D_800D6058[];  // the file whose header is being read
+extern char D_800D6060[]; // the card's name, the files' prefix
+extern int D_800D6068[];  // how many headers to read
+extern "C" {
+Card73::Dir73 *firstfile(char *name, Card73::Dir73 *d);
+Card73::Dir73 *nextfile(Card73::Dir73 *d);
+char *strcpy(char *d, const char *s);
+int strncmp(const char *a, const char *b, int n);
+int func_800A3A44(int n, int *out, int mode);
+extern const char D_800B7BE8[];
+}
+extern "C" const char D_800B7BF0[]; // "%s*", in .rodata (defined after its use)
+extern "C" const char D_800B7BF4[]; // "%s%s"
+
+#ifdef NON_MATCHING
+// Registers and one move (48 of 478 off): in the polls (mode 1) the original loads the
+// count into $a0, stores it and compares a copy in $v0 (filling the load's
+// delay); ours compares the loaded register itself, and every temporary after
+// it takes one register lower ($a0 for the slot where the original has $a1,
+// $a2 for n * 8 where it has $t1). The count through a local, the comparison
+// either way round or against the slot's field, r == mode: no change. A
+// 15-minute permuter run found nothing.
+/* Card n's directory read: mode 0 (or 2, without the headers) lists its
+ * files (only the game's when D_800BC898 is set), counts the free space and
+ * starts reading the first file's header; mode 1 polls that read, keeps the
+ * title and starts on the next file's, and gives the progress in
+ * thousandths. Returns 0x12 when done, 0xE with no files. */
+int func_800A3A44(int n, int *out, int mode) {
+    char buf[0x20];
+    int r = 0;
+
+    switch (mode) {
+    case 0:
+    case 2: {
+        Card73::Dir73 *d;
+
+        D_800D6098[0][n].m_46BC = 0x1E000;
+        D_800D6098[0][n].m_46C0 = 0;
+        D_800D6098[0][n].m_46C4 = 0;
+        d = D_800D6098[0][n].m_3C;
+        sprintf(D_800D6098[0][n].m_1C, D_800B7BE8, D_800BC89C[n]);
+        strcpy(D_800D6060, D_800D6098[0][n].m_1C);
+        sprintf(buf, D_800B7BF0, D_800D6098[0][n].m_1C);
+        if (firstfile(buf, d) == d) {
+            do {
+                D_800D6098[0][n].m_46BC -= (d->m_18 + 0x1FFF) / 0x2000 << 13;
+                if (D_800BC898[0]) {
+                    if (!strncmp(d->m_00, (char *)D_800D60D8[0], strlen((char *)D_800D60D8[0]))) {
+                        d->m_28.m_c[0] = 0;
+                        d++;
+                        D_800D6098[0][n].m_46C4++;
+                    }
+                } else {
+                    if (!strncmp(d->m_00, (char *)D_800D60D8[0], strlen((char *)D_800D60D8[0]))) {
+                        D_800D6098[0][n].m_46C4++;
+                    }
+                    d->m_28.m_c[0] = 0;
+                    d++;
+                }
+                D_800D6098[0][n].m_46C0++;
+            } while (nextfile(d) == d && D_800D6098[0][n].m_46C0 != 16);
+        }
+        D_800D6058[0] = 0;
+        if (D_800BC898[0]) {
+            if (D_800D6098[0][n].m_46C4) {
+                if (!mode) {
+                    sprintf(buf, D_800B7BF4, D_800D6060, D_800D6098[0][n].m_3C[D_800D6058[0]].m_00);
+                    D_800D6068[0] = D_800D6098[0][n].m_46C4;
+                    r = func_800A3614(buf, (int *)D_800D6098[0][n].m_3C[D_800D6058[0]].m_68, 0x200,
+                                      0);
+                } else {
+                    r = 0x12;
+                }
+            } else {
+                r = 0xE;
+            }
+        } else {
+            if (D_800D6098[0][n].m_46C0) {
+                if (!mode) {
+                    sprintf(buf, D_800B7BF4, D_800D6060, D_800D6098[0][n].m_3C[D_800D6058[0]].m_00);
+                    D_800D6068[0] = D_800D6098[0][n].m_46C0;
+                    r = func_800A3614(buf, (int *)D_800D6098[0][n].m_3C[D_800D6058[0]].m_68, 0x200,
+                                      0);
+                } else {
+                    r = 0x12;
+                }
+            } else {
+                r = 0xE;
+            }
+        }
+        break;
+    }
+    case 1:
+        r = func_800A3614(0, 0, 0, 1);
+        if (D_800BC898[0]) {
+            D_800D6068[0] = D_800D6098[0][n].m_46C4;
+            if (r == 1 && D_800D6058[0] != D_800D6068[0]) {
+                D_800D6098[0][n].m_3C[D_800D6058[0]].m_28 =
+                    D_800D6098[0][n].m_3C[D_800D6058[0]].m_6C;
+                D_800D6058[0]++;
+                if (D_800D6058[0] != D_800D6098[0][n].m_46C4) {
+                    sprintf(buf, D_800B7BF4, D_800D6060, D_800D6098[0][n].m_3C[D_800D6058[0]].m_00);
+                    r = func_800A3614(buf, (int *)D_800D6098[0][n].m_3C[D_800D6058[0]].m_68, 0x200,
+                                      0x10);
+                } else {
+                    r = 0x12;
+                }
+            }
+        } else {
+            D_800D6068[0] = D_800D6098[0][n].m_46C0;
+            if (r == 1 && D_800D6058[0] != D_800D6068[0]) {
+                D_800D6098[0][n].m_3C[D_800D6058[0]].m_28 =
+                    D_800D6098[0][n].m_3C[D_800D6058[0]].m_6C;
+                D_800D6058[0]++;
+                if (D_800D6058[0] != D_800D6098[0][n].m_46C0) {
+                    sprintf(buf, D_800B7BF4, D_800D6060, D_800D6098[0][n].m_3C[D_800D6058[0]].m_00);
+                    r = func_800A3614(buf, (int *)D_800D6098[0][n].m_3C[D_800D6058[0]].m_68, 0x200,
+                                      0x10);
+                } else {
+                    r = 0x12;
+                }
+            }
+        }
+        if (out) {
+            *out = D_800D60C8[0] / 4 * 1000 / D_800D6068[0];
+        }
+        break;
+    }
+    return r;
+}
+extern "C" const char D_800B7BF0[4] __attribute__((section(".rodata"))) = "%s*";
+extern "C" const char D_800B7BF4[8] __attribute__((section(".rodata"))) = "%s%s";
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_73", func_800A3A44);
+#endif
 
 /* The slots made idle. */
 int func_800A41BC(void) {
