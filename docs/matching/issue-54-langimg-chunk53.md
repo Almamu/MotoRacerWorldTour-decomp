@@ -22,7 +22,7 @@ it is GTE code that splat marks hand-written:
 
 One file, `src/langimg/chunk_53.cpp`, 0x8007B3C0-0x8007D130.
 
-14 functions: 5 match, 4 are parked, 5 are still asm.
+14 functions: 5 match, 6 are parked, 3 are still asm.
 
 ## The settings
 
@@ -62,7 +62,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8007B3C0` | asm | GTE, 170 instructions |
+| `func_8007B3C0` | parked | shaded quads behind a draw mode: 2 off, as `func_8007B870` (second wave) |
 | `func_8007B664` | matches | shaded textured triangles (second wave) |
 | `func_8007B870` | parked | shaded textured quads: 2 off, the mask's lui and ori (second wave) |
 | `func_8007BB24` | matches | flat textured triangles (second wave) |
@@ -71,7 +71,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 | `func_8007C1B8` | parked | the GTE's matrices: registers |
 | `func_8007C354` | matches | a model drawn |
 | `func_8007C428` | matches | the same with the Z scale factors |
-| `func_8007C4EC` | asm | GTE, 166 instructions |
+| `func_8007C4EC` | parked | flat quads behind a draw mode: 2 off, as `func_8007B870` (second wave) |
 | `func_8007C780` | parked | the model's codes run: registers |
 | `func_8007C978` | asm | GTE, 178 instructions |
 | `func_8007CC3C` | asm | GTE, 159 instructions |
@@ -202,3 +202,20 @@ The remaining loops of chunk_53 and chunk_54 should take the same three.
   the permuter on each. The other quad loops (`func_8007B3C0`,
   `func_8007C4EC`, chunk_54's `func_8007E408`, `func_8007E744`,
   `func_8007E9E4`) have the same three instructions.
+
+### The other two quad loops (second wave, batch 4)
+
+`func_8007B3C0` (shaded quads, `POLY_G4` behind a draw mode whose
+transparency comes from the face's flags) and `func_8007C4EC` (flat
+quads, `POLY_F4`, the same) are written the same way as `func_8007BD1C`
+and are parked at the same 2 instructions, the mask's `lui` and `ori`.
+In `func_8007C4EC` the packet pointer's copy is in the space check's delay
+slot, so the copy isn't the cause. What the four quads share and the
+triangles don't is a second load at the top of the block (the face's
+second word, `j`): in the first scheduling pass it is ready when the
+`ori` would be, and wins on position, where `func_8007BB24`'s pass has a
+cycle with only the `ori` ready. Loading `j` later, or the mask, the face
+pointer and the table in any other order, changed nothing. Their two-sided
+test is `if ((k >> 30) & 1) { ... } else continue;` with a signed `k`
+(`sra`, `andi`, `beqz`); `if (!((k >> 30) & 1)) continue;` gives `srl`,
+`xori`, `andi`.

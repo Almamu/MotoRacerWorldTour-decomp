@@ -72,6 +72,20 @@ int SetSp(int sp);
 void func_8007C780(Obj53 *o);
 void func_8007BFB0(Obj53 *o);
 void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n);
+void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n);
+// A shaded quad face: FaceF53 with its four colours through a pointer at 8
+struct FaceQ53 {
+    u32 m_00;
+    u32 m_04;
+    u32 *m_08; // the four colours (and the code)
+    int m_0C;
+    int m_10;
+    u16 m_14;
+    u16 m_16;
+    u32 m_18;
+};
+void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n);
+void func_8007B870(FaceQ53 *f, SVECTOR *v, int n);
 extern int D_800CA7D8;
 extern int *D_800C8C70; // the next free GPU packet
 extern u32 *D_800CBDC0; // the ordering table
@@ -94,8 +108,6 @@ void ClearOTagR(int *ot, int n);
 
 void func_8007C428(Obj53 *o, MATRIX *e, int d);
 }
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007B3C0);
 
 // The GTE's operations as these drawing loops issue them, without the two
 // nops of GTE_RTPT: the original puts its own instructions there
@@ -163,6 +175,121 @@ struct FaceG53 {
 };
 void func_8007B664(FaceG53 *f, SVECTOR *v, int n);
 }
+
+#ifdef NON_MATCHING
+/* A model's shaded quads (POLY_G4) behind a draw mode (its transparency from
+ * the face's flags) projected, culled and added to the ordering table;
+ * semi-transparent faces get their colours halved. Parked, 2 off, as
+ * func_8007BD1C: the mask's lui and ori. */
+void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
+    u32 *p0 = (u32 *)D_800C8C70;
+    int used = (u8 *)p0 - D_800C8C6C + 12;
+
+    if (used + n * 8 < D_800C8C78) {
+        u32 *p = p0;
+        int mask = 0x7FC7E000;
+        FaceQ53 *g = f;
+        u32 i = g->m_00;
+        u32 j = g->m_04;
+        u32 *ot = D_800CBDC0;
+        SVECTOR *a = v + (i & 0xFFFF);
+        SVECTOR *b = v + (i >> 16);
+        SVECTOR *d = v + (j & 0xFFFF);
+        int len;
+        SVECTOR *c;
+
+        // the last vertex's offset computed in j's register, as the original's
+        j >>= 16;
+        j <<= 3;
+        len = D_800CBDC4->m_04;
+        c = (SVECTOR *)((u8 *)v + j);
+
+        for (; n != 0; n--) {
+            u32 c0, c1, c2, c3;
+            int fl, z, m, s;
+            int k;
+            u32 *col;
+            u32 *q;
+            SVECTOR *e;
+
+            GTE_LDV3(a, b, c);
+            f = g;
+            g = f + 1;
+            e = d;
+            GTE_RTPT_N();
+            i = g->m_00;
+            j = g->m_04;
+            k = f->m_18;
+            a = v + (i & 0xFFFF);
+            b = v + (i >> 16);
+            d = v + (j & 0xFFFF);
+            j >>= 16;
+            j <<= 3;
+            c = (SVECTOR *)((u8 *)v + j);
+            GTE_CFC2(fl, 31);
+            if (fl & mask) {
+                continue;
+            }
+            GTE_NCLIP();
+            q = p + 2;
+            p[0] = 0xA000000;
+            p[2] = 0;
+            p[1] = (k & 0x60) + 0xE1000600;
+            GTE_MFC2(s, 24);
+            GTE_STSXY3(q, 8, 16, 24);
+            GTE_LWC2(0, 0, e);
+            GTE_LWC2(1, 4, e);
+            GTE_RTPS();
+            col = f->m_08;
+            c0 = col[0];
+            c1 = col[1];
+            c2 = col[2];
+            c3 = col[3];
+            GTE_CFC2(m, 31);
+            if (m & mask) {
+                continue;
+            }
+            GTE_SWC2(14, 32, q);
+            if (s < 0) {
+                GTE_NCLIP();
+                GTE_MFC2(m, 24);
+                if (m >= -12) {
+                    if ((k >> 30) & 1) {
+                        if (k & 0x80) {
+                            c0 = (c0 >> 1) + 0x1D000000;
+                            c1 >>= 1;
+                            c2 >>= 1;
+                            c3 >>= 1;
+                        }
+                    } else {
+                        continue;
+                    }
+                }
+            }
+            GTE_AVSZ4();
+            {
+                int oz;
+                int bz = (int)((k << 19) & 0xC0000000) >> 25;
+
+                q[1] = c0;
+                q[3] = c1;
+                q[5] = c3;
+                q[7] = c2;
+                GTE_MFC2(oz, 7);
+                z = bz + oz;
+            }
+            if (z >= len - 5) {
+                z = len - 6;
+            }
+            ADD_PRIM53(ot + z, p);
+            p += 11;
+        }
+        D_800C8C70 = (int *)p;
+    }
+}
+#else
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007B3C0);
+#endif
 
 /* A model's shaded textured triangles (POLY_GT3) projected, culled and added
  * to the ordering table: func_8007BB24's loop with three colours. */
@@ -245,21 +372,6 @@ void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
 }
 
 #ifdef NON_MATCHING
-extern "C" {
-// A shaded quad face: FaceF53 with its four colours through a pointer at 8
-struct FaceQ53 {
-    u32 m_00;
-    u32 m_04;
-    u32 *m_08; // the four colours (and the code)
-    int m_0C;
-    int m_10;
-    u16 m_14;
-    u16 m_16;
-    u32 m_18;
-};
-void func_8007B870(FaceQ53 *f, SVECTOR *v, int n);
-}
-
 /* A model's shaded textured quads (POLY_GT4): func_8007BD1C's loop with four
  * colours. Parked, 2 off, as func_8007BD1C: the mask's lui and ori. */
 void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
@@ -719,7 +831,109 @@ void func_8007C428(Obj53 *o, MATRIX *e, int d) {
     GTE_SET_ZSF(z3, z4);
 }
 
+#ifdef NON_MATCHING
+/* A model's flat quads (POLY_F4) behind a draw mode, as func_8007B3C0's with
+ * one colour (halved for semi-transparent faces). Parked, 2 off, as
+ * func_8007BD1C: the mask's lui and ori. */
+void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
+    u32 *p0 = (u32 *)D_800C8C70;
+    int used = (u8 *)p0 - D_800C8C6C + 12;
+
+    if (used + n * 5 < D_800C8C78) {
+        u32 *p = p0;
+        int mask = 0x7FC7E000;
+        FaceF53 *g = f;
+        u32 i = g->m_00;
+        u32 j = g->m_04;
+        u32 *ot = D_800CBDC0;
+        SVECTOR *a = v + (i & 0xFFFF);
+        SVECTOR *b = v + (i >> 16);
+        SVECTOR *d = v + (j & 0xFFFF);
+        int len;
+        SVECTOR *c;
+
+        // the last vertex's offset computed in j's register, as the original's
+        j >>= 16;
+        j <<= 3;
+        len = D_800CBDC4->m_04;
+        c = (SVECTOR *)((u8 *)v + j);
+
+        for (; n != 0; n--) {
+            int fl, z, m, s;
+            int k;
+            u32 *q;
+            SVECTOR *e;
+
+            GTE_LDV3(a, b, c);
+            f = g;
+            g = f + 1;
+            e = d;
+            GTE_RTPT_N();
+            i = g->m_00;
+            j = g->m_04;
+            k = f->m_18;
+            a = v + (i & 0xFFFF);
+            b = v + (i >> 16);
+            d = v + (j & 0xFFFF);
+            j >>= 16;
+            j <<= 3;
+            c = (SVECTOR *)((u8 *)v + j);
+            GTE_CFC2(fl, 31);
+            if (fl & mask) {
+                continue;
+            }
+            GTE_NCLIP();
+            q = p + 2;
+            p[0] = 0x7000000;
+            p[2] = 0;
+            p[1] = (k & 0x60) + 0xE1000600;
+            GTE_MFC2(s, 24);
+            GTE_STSXY3(q, 8, 12, 16);
+            GTE_LWC2(0, 0, e);
+            GTE_LWC2(1, 4, e);
+            GTE_RTPS();
+            {
+                u32 col = f->m_08;
+
+                p[3] = col;
+                GTE_CFC2(m, 31);
+                if (m & mask) {
+                    continue;
+                }
+                GTE_SWC2(14, 20, q);
+                if (s < 0) {
+                    GTE_NCLIP();
+                    GTE_MFC2(m, 24);
+                    if (m > 0) {
+                        if ((k >> 30) & 1) {
+                            if (f->m_18 & 0x80) {
+                                p[3] = (col >> 1) + 0x15000000;
+                            }
+                        } else {
+                            continue;
+                        }
+                    }
+                }
+            }
+            GTE_AVSZ4();
+            {
+                int oz;
+                int bz = (int)((k << 19) & 0xC0000000) >> 25;
+                GTE_MFC2(oz, 7);
+                z = bz + oz;
+            }
+            if (z >= len - 5) {
+                z = len - 6;
+            }
+            ADD_PRIM53(ot + z, p);
+            p += 8;
+        }
+        D_800C8C70 = (int *)p;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007C4EC);
+#endif
 
 #ifdef NON_MATCHING
 // Registers: the ordering table's count and pointer swapped between $s0 and $s1, the function table's address built in another register and the codes' pointer set earlier; the flow and the GTE reads are the original's (76 off, most of it shifted by one instruction).
