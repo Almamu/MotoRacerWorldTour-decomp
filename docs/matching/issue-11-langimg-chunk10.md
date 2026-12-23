@@ -5,8 +5,8 @@ gearbox's states, the engine speed from the speed asked for, its
 position's two ends, a reset. One file, `src/langimg/chunk_10.cpp`,
 0x80025614-0x80027614.
 
-20 functions: 12 match, 4 are parked, 4 are still asm (after the
-near-misses pass and the pass over the large functions).
+20 functions: 13 match, 6 are parked, 1 is still asm (after the
+near-misses pass, the pass over the large functions and group 1).
 
 ## The settings
 
@@ -35,7 +35,9 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_8002659C` | matches | the bike's reset |
 | `func_80026648` | matches | once `func_80099D48` was declared to return its vector, as it does |
 | `func_80026720`, `func_800269C4`, `func_800269F0` | match | the motor's functions in the current gear |
-| `func_8002675C`, `func_80026BCC`, `func_8002726C` | asm | 155 to 246 instructions |
+| `func_8002675C` | parked | the torque at an engine speed, scaled by the clutch and the bike's state: registers, one copy (127 off) |
+| `func_80026BCC` | parked | the engine speed's step: the ratio's address (9 off) |
+| `func_8002726C` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
 | `func_80026A1C` | parked | the clutch's engagement: the call's result and two loads' registers (11 off; the clamps now cross-jumped) |
 | `func_80026FA0` | parked | a first draft: the gearbox's states in another order (56 off) |
 | `func_80027098` | matches | up a gear |
@@ -52,3 +54,28 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 - **A store moved up.** `func_8002659C` matched with the motor's lowest
   speed stored right after the first two calls; written where it seemed
   to belong (before a third call), the load came too late.
+
+## Group 1: `func_8002675C`, `func_80026BCC`, `func_8002726C`
+
+- `func_8002726C` matches. The clutch's factor reuses one variable
+  through the three cases; `m_2C0 > m_2C4` (not `m_2C4 < m_2C0`) loads
+  the two in the original's order. The engine speed asked for is
+  clamped to plus or minus the top speed twice, through an inline
+  (`Clamp10`) whose arms are `x < -l`, `x <= l` (keep), else `l`: with
+  `l < x` as the second test, or a ternary, the branches come out in
+  the other order. `m_2DC` is an `s8` (`lb`).
+- `func_80026BCC` is 9 off. What it took: the clamp bounds as `short`
+  locals, `hi` kept in `$s3` like the original's (a constant GCC can't
+  put back into `slt hi, x`); the last clamp a ternary whose kept arm
+  is a `u16` copy of the field read first (the original loads it with
+  both `lh` and `lhu`); the step's clamp written `in <= 0x1000` as the
+  middle arm, after `in /= 4096` on its own line; the second inertia
+  term in steps (`q` first, then the product into a local, then added).
+  Left: that term's gear ratio is read through `m + 0x6C` formed first;
+  GCC folds the 0x6C into the load in every form tried. `m_2E2` is an
+  `s8`.
+- `func_8002675C` is 127 off (one instruction short): the clutch's two
+  cases each end with their own `MULSHIFT`, which cross-jumping merges
+  as the original's; the clamp to 0..1 is a ternary. Left: the original
+  copies the clamped ratio into another register before its `min`, and
+  `m_2F0` is in another register, which moves everything after it.

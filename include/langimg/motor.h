@@ -8,7 +8,8 @@ extern "C" {
 struct Motor {
     int m_00;
     int m_04;
-    u8 m_08[8];
+    int m_08;
+    int m_0C;
     int m_10, m_14; // 0x10: below m_3C, a line: m_10 + x * m_14
     int m_18, m_1C; // 0x18: above
     int m_20;       // 0x20: flags
@@ -16,25 +17,30 @@ struct Motor {
     s8 m_gears;     // 0x25
     short m_26;     // 0x26: the lowest x
     int m_28;       // 0x28: the top engine speed
-    u8 m_2C[8];
+    int m_2C;       // 0x2C: the curve: its value at 0, at m_3C and at m_34
+    int m_30;
     int m_34;
-    u8 m_38[4];
+    int m_38;
     int m_3C;
-    u8 m_40[8];
+    int m_40;
+    int m_44;
     int m_48;
     int m_4C; // 0x4C: the grip's force on the ground
     int m_50; // 0x50: on the rear wheel
-    u8 m_54[0xE];
+    int m_54;
+    int m_58; // 0x58: the engine speed range eased over, from the limit
+    int m_5C; // and how fast
+    u8 m_60[2];
     short m_62;
     int m_64;
     int m_68;
     int m_ratio[6];   // 0x6C: the gears' ratios
     int m_upshift[6]; // 0x84: the engine speed to shift up at, per gear
-    u8 m_9C[4];
+    int m_9C;
     int m_A0;
     int m_A4, m_A8;
     int m_AC;
-    u8 m_B0[4];
+    int m_B0;
     int m_B4;
     int m_B8;
     u8 m_BC[0x18];
@@ -43,9 +49,10 @@ struct Motor {
     int m_DC;
     int m_E0, m_E4; // the front and rear springs' stiffness
     int m_E8, m_EC; // and damping
-    u8 m_F0[4];
+    int m_F0;
     int m_F4;
-    u8 m_F8[8];
+    int m_F8;
+    int m_FC;
     int m_100;
     u8 m_104[0x10];
     int m_114;
@@ -80,6 +87,7 @@ struct Motor {
 
 int func_800236F0(Motor *m, int x, int gear);
 void func_8002385C(Motor *m);
+void func_8002320C(Motor *m);
 int func_80023E48(Motor *m, int *out, int dt, int n);
 int func_80023788(Motor *m, int x, int gear);
 void func_800237E8(Motor *m, int *out);

@@ -335,6 +335,24 @@ globals), a script that tries every order is quicker than guessing:
 - **A bit tested against 1.** `if ((flags >> 30 & 1) != 1)` is `sra`,
   `andi`, `beqz`; `if (!((flags >> 30) & 1))` came out as `srl`, `xori`,
   `andi`, `bnez` (chunk_52b's mesh drawers, the face drawn from behind).
+- **A clamp's arm order.** `if (x < lo) r = lo; else if (x <= hi) r = x;
+  else r = hi;` compiles to the original's two `bnez`s with `lo` and `hi`
+  in their delay slots and `x` falling through (chunk_10's
+  `func_8002726C`, twice); `else if (hi < x) r = hi;` or a ternary gives
+  a `beqz` and the arms the other way round. With a constant bound, the
+  middle test as `x <= 0x1000` gives the original's `slti x, 0x1001`
+  (`func_80026BCC`).
+- **A constant bound in a saved register.** chunk_10's `func_80026BCC`
+  keeps a clamp's upper bound 0x1000 in `$s3` across two calls, because
+  its test is `slt $s3, x`: GCC can't put the constant back into that
+  operand, so a `short hi = 0x1000;` local tested as `hi < x` stays a
+  register. As an inline's parameter, or folded, it's loaded again
+  where it's used.
+- **The field read twice, `lh` and `lhu`.** A clamp of a `short` field
+  stored back loads it with `lh` for the compares and `lhu` for the kept
+  value: the ternary's kept arm is a `u16` local read first (`u16 x =
+  b->m_2BC; b->m_2BC = b->m_2BC < lo ? lo : hi < b->m_2BC ? hi : x;`,
+  `func_80026BCC`).
 - **A nested `?:` for a range.** A value kept outside a range and 0
   inside, tested with two compares and the value or 0 in their delay slots,
   is `x < lo ? x : x < hi ? 0 : x` (chunk_14's `func_8002E548`). Written as

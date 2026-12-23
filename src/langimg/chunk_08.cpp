@@ -321,7 +321,42 @@ void func_80023140(Vector3 *v, int len, int shift) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_8002320C);
+/* The motor's derived constants, from its definition: two moments (m_F4
+ * and m_F0, from the lengths at 0xF8 and 0xFC by the mass m_148), halves
+ * and tenths of a few others, the wheel's circumference and its inverse
+ * (from the radius m_62), the curve's two lines (m_10 to m_1C, through
+ * m_2C, m_40 at m_3C and m_38 at m_34); then the gears (func_8002385C). */
+void func_8002320C(Motor *m) {
+    int mass = m->m_148;
+    int a = m->m_F8 * mass;
+    int b;
+    int r;
+    int c;
+
+    m->m_15C = 0x1921;
+    m->m_F4 = MULSHIFT(a, m->m_F8, 12) / 12;
+    m->m_F4 += MULSHIFT((int)m->m_14A, (int)m->m_14A, 12);
+    b = mass * m->m_FC;
+    m->m_F4 += MULSHIFT(b, m->m_FC, 12);
+    m->m_F0 = MULSHIFT(a, m->m_F8, 12) / 12;
+    m->m_F0 += MULSHIFT(b, m->m_FC, 12);
+    r = m->m_62;
+    c = r * 25734;
+    m->m_14E = m->m_14C / 2;
+    m->m_A0 = m->m_9C * 98 / 10;
+    m->m_B4 = m->m_AC / 2;
+    m->m_B8 = m->m_B0 / 2;
+    m->m_00 = 0x1000000 / (c / 4096);
+    m->m_04 = MULSHIFT(0x3243000, r, 12) / 60;
+    m->m_08 = m->m_68 * m->m_68 / 4096 * 4 / 3;
+    m->m_0C = MULSHIFT(mass, r * r, 12);
+    m->m_10 = m->m_2C;
+    m->m_14 = ((m->m_40 - m->m_2C) << 12) / m->m_3C;
+    m->m_1C = (m->m_38 - m->m_40) << 12;
+    m->m_1C /= m->m_34 - m->m_3C;
+    m->m_18 = m->m_38 - MULSHIFT(m->m_1C, m->m_34, 12);
+    func_8002385C(m);
+}
 
 int func_8002357C(Motor *m, int x, int i) {
     return MULSHIFT(x, MULSHIFT(m->m_ratio[i], 0xE66000 / m->m_62, 12), 24);
