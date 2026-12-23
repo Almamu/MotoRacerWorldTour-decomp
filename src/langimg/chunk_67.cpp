@@ -959,19 +959,63 @@ Mat67 *func_800985A8(Mat67 *n, Mat67 *out) {
     return MulRotM67(n, out);
 }
 
-#ifdef NON_MATCHING
-// Registers (18 off): the matrix's words go through $v1 and $a3 where the
-// original has $v1 and $a2, and the product's two halves of n's second word
-// and its third (and the columns read back into them) swap $t0 and $t1. The
-// same inline matches as func_800985A8, GTE_SET_ROT_R as func_80098768.
-/* m times n (m set as the GTE's rotation matrix). */
+// The rotation matrix from m's first 5 words, through $v1 and $a2
+#define GTE_SET_ROT_VA2(m) \
+    __asm__ volatile("lw $3, 0(%0)\n\tlw $6, 4(%0)\n\t" \
+                     "ctc2 $3, $0\n\tctc2 $6, $1\n\t" \
+                     "lw $3, 8(%0)\n\tlw $6, 12(%0)\n\tctc2 $3, $2\n\t" \
+                     "lw $3, 16(%0)\n\tctc2 $6, $3\n\tctc2 $3, $4" \
+                     : \
+                     : "r"(m) \
+                     : "$3", "$6")
+
+/* m times n (m set as the GTE's rotation matrix): MulRotM67's steps, written
+ * out. The matrix goes through $v1 and $a2 (GTE_SET_ROT_R picked $a3), and
+ * the last store's base is a copy of out taken before the last two reads
+ * (from the permuter): through MulRotM67, two of n's words swapped $t0 and
+ * $t1, and the copy in the inline breaks func_800985A8. */
 Mat67 *func_80098674(Mat67 *m, Mat67 *n, Mat67 *out) {
-    GTE_SET_ROT_R(m);
-    return MulRotM67(n, out);
+    int *s = (int *)n;
+    int *d = (int *)out;
+    int *e;
+    int x, y, z, u, p, q;
+
+    GTE_SET_ROT_VA2(m);
+    x = s[0];
+    y = s[1];
+    z = s[3];
+    GTE_MTC2(x, 9);
+    GTE_MTC2(y >> 16, 10);
+    GTE_MTC2(z, 11);
+    x = (u32)x >> 16;
+    z = (u32)z >> 16;
+    GTE_RTIR_N();
+    u = s[2];
+    GTE_MTC2(z, 1);
+    x |= u << 16;
+    GTE_MTC2(x, 0);
+    GTE_MFC2(x, 9);
+    GTE_MFC2(z, 10);
+    GTE_MFC2(p, 11);
+    GTE_RTV0_N();
+    u = (y & 0xFFFF) | (u & 0xFFFF0000);
+    GTE_MTC2(u, 2);
+    GTE_LWC2(3, 16, s);
+    GTE_MFC2(y, 9);
+    GTE_MFC2(u, 10);
+    GTE_MFC2(q, 11);
+    GTE_RTV1_N();
+    d[0] = (x & 0xFFFF) | (y << 16);
+    d[3] = (p & 0xFFFF) | (q << 16);
+    e = d;
+    GTE_MFC2(x, 9);
+    GTE_MFC2(y, 10);
+    d[1] = (x & 0xFFFF) | (z << 16);
+    d[2] = (u & 0xFFFF) | (y << 16);
+    GTE_SWC2(11, 16, e);
+    return out;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80098674);
-#endif
+
 /* A vector through the rotation matrix at full precision: each component's
  * top bits (x >> 15, the sign kept apart) through IR unshifted, its low 15
  * bits through V0, then the two added. Returns out. */
