@@ -234,6 +234,12 @@ size's load), the movie loop's CD position copy (`minute`, `second`,
 `sector`). With a few independent statements left (stores to different
 globals), a script that tries every order is quicker than guessing:
 `func_80011E44`'s four last stores matched in 4 of their 24 orders.
+Stores of 0 count too: they take no register, but where they sit decides
+which constant store the scheduler puts first. chunk_51's `func_80078280`
+(parked "whatever the statements' order" of its two swapped constants)
+matched with its two zero stores moved between the first and second
+constant store, found by trying the constants' 120 orders with the zeros
+at each position.
 
 - **One store, not one per branch.** `if (c) x |= 4; else x |= 2;` gives
   two identical stores that GCC merges into one only after scheduling,

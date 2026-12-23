@@ -103,3 +103,9 @@ stack argument's load scheduled earlier, 26 off).
   combines `vy` into `vz`; the `out` pointer itself stays, used by the `vx`
   store. Store orders, an index in place of the pointer, and a 15-minute
   permuter run didn't change it.
+- **`func_80078280`** (an object's defaults) matches. Its two swapped
+  constant stores (0x32 at 0x184, 3 at 0x188) come out in the original's
+  order with the stores of 0 at 0x140 and 0x144 between them: `o->m_184 =
+  0x32; o->m_140 = 0; o->m_144 = 0; o->m_188 = 3;`. A script trying the
+  five constant stores' orders with the zero stores at each place found
+  it.

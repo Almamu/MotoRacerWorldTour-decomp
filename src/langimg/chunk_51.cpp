@@ -647,8 +647,6 @@ static inline void SetVec51(Vec51 *v, int x, int y, int z) {
 
 /* An object's defaults: its matrix the identity, its vectors cleared, its settings set and
  * its channel at 0x160 reset. */
-#ifdef NON_MATCHING
-// The stores of 0x32 and 3 at 0x184 and 0x188: the original stores 0x184's first and loads 2 into $v1; GCC's scheduler swaps them, whatever the statements' order (6 off; the matrix and vectors through chunk_48's inline functions match).
 void func_80078280(C51 *o) {
     IdentMat51(&o->m_00);
     ZeroVec51(&o->m_F8);
@@ -662,10 +660,10 @@ void func_80078280(C51 *o) {
     o->m_138 = 0x1000;
     o->m_17C = 0x2000;
     o->m_184 = 0x32;
-    o->m_188 = 3;
-    o->m_180 = 0x28000;
     o->m_140 = 0;
     o->m_144 = 0;
+    o->m_188 = 3;
+    o->m_180 = 0x28000;
     o->m_18C = 2;
     o->m_190 = 0x1800;
     o->m_158 = 0;
@@ -673,9 +671,6 @@ void func_80078280(C51 *o) {
     func_8006BB9C(o->m_160, 0);
     o->m_13C = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_80078280);
-#endif
 
 #ifdef NON_MATCHING
 /* The original copies each field as it loads it; GCC moves the stack argument's load earlier (26 off) */
