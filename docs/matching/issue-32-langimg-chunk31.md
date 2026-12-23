@@ -13,7 +13,7 @@ from 0x2E8). It covers:
 
 One file, `src/langimg/chunk_31.cpp`, 0x8004F6C8-0x800514F4.
 
-32 functions: 25 match, 3 are parked, 4 are still asm.
+32 functions: 27 match, 4 are parked, 1 is still asm.
 
 ## The settings
 
@@ -88,7 +88,7 @@ globals.
 | `func_800507B0` | parked | the bikes' slots: where the constant 1 is set (4 off) |
 | `func_80050850` | matches | the bikes' values saved to or loaded from a table |
 | `func_800508B4` | matches | an object made by kind, placed and named |
-| `func_80050A4C` | parked | the bikes' objects made and listed by mode: registers |
+| `func_80050A4C` | matches | the bikes' objects made and listed by mode |
 | `func_80050CA4` | matches | the bikes' objects freed |
 | `func_80050D7C` | matches | a bike's lap passed on, in a race of kind 3 |
 | `func_80050E88`, `func_80050EBC` | match | a kind's number, through a jump table |
@@ -160,3 +160,14 @@ Left: which value gets which saved register and spill slot (`i` in
 0x40` kept at 0x68 for the last loops), and the mode's later tests,
 which the original masks (`andi 0xFF`) before testing 3, then 4 and 1. A
 `switch` for those (alone, or after the first `if`) made it worse.
+
+## Group 2, wave 2
+
+`func_80050A4C` matches. Its one-element loop over the mode-3 bytes,
+`for (i = 0; i >= 0; i--) r->m_1E2B[i] = -1;`, is a pointer stepped down
+from the array with the -1 in a local set before it: `s8 none = -1; s8
+*p; for (i = 0, p = r->m_1E2B; i >= 0; i--) *p-- = none;`. Indexed, GCC
+added `i` to the base each pass; with the pointer but a literal (or the
+local set inside the loop), the -1 was hoisted after the pointer's set-up,
+the original sets it first. The other parked notes (the 2 in `$fp`) came
+right with it.

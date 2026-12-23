@@ -253,6 +253,7 @@ extern int D_800D489C;
 extern int D_800C9360;
 extern int D_800C873C, D_800C4938, D_800C8C68, D_800CBE90, D_800CBE94;
 extern char D_800CAB78[]; // a text buffer of 64
+extern char D_800CAB78_la __asm__("D_800CAB78");
 extern char D_800CABB7;   // its last byte
 extern char D_800C4F78[]; // what a text too long becomes
 extern int D_800C8D8C;
@@ -383,8 +384,7 @@ void func_8003F740(Scene *s) {
     func_8003BD5C(s, ((View23 *)s->m_A80)->m_30 >> 4, ((View23 *)s->m_A80)->m_34);
 }
 
-#ifdef NON_MATCHING
-/* Registers: the original keeps -1 in $v1 for both tests (7 off) */
+/* A sound from the first table by j, or from the second by i when j is -1, played unless -1. */
 void func_8003FC28(Named *o, int i, int j) {
     int *a = (int *)o->m_15C;
     int *b;
@@ -393,20 +393,22 @@ void func_8003FC28(Named *o, int i, int j) {
     if (!a || !(b = (int *)o->m_160)) {
         return;
     }
-    if (j == -1) {
+    int none = -1;
+    if (j == none) {
         s = b[i];
     } else if (j) {
         s = a[j];
     } else {
         return;
     }
-    if (s != -1) {
-        func_8006CA84(s, 0x7F);
-    }
+    // A workaround: the do { } while (0) counts as a loop for the register priorities, and
+    // puts -1 in $v1 and the first table in $a3 as in the original (the permuter's find).
+    do {
+        if (s != none) {
+            func_8006CA84(s, 0x7F);
+        }
+    } while (0);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_23", func_8003FC28);
-#endif
 
 /* The constructor (its vtable D_800C4EA8). */
 Named *func_8003FC94(Named *o) {
@@ -581,7 +583,7 @@ void func_80040034(Named *o, int a) {
 }
 
 #ifdef NON_MATCHING
-/* Registers: the room's copy and the buffer's index (6 off, with func_800A6168 returning its int) */
+/* Registers: the room's length, which the original loads into $v0 and copies to $a2 for the strncpy the two branches share; GCC loads it into $a2 (4 off). The buffer through a small alias, for its one la. */
 /* An entry's text from a format and its arguments, cut to its room. */
 int func_8004009C(Named *o, int h, int ent, int fmt, char *ap) {
     NamedEntry *e = (NamedEntry *)ent;
@@ -593,7 +595,7 @@ int func_8004009C(Named *o, int h, int ent, int fmt, char *ap) {
         if (d->m_00 & 0x40000) {
             return ent;
         }
-        buf = D_800CAB78;
+        buf = &D_800CAB78_la;
         D_800CABB7 = 0;
         buf[d->m_len] = 0;
         func_800A6168(buf, (const char *)fmt, ap);

@@ -785,12 +785,12 @@ void func_80042FC0(Named24 *o, char *name, int idx) {
     func_8006F7D4();
 }
 
-#ifdef NON_MATCHING
-// The original loads the fifth argument before storing x, and branches on y with a jump to its else; GCC loads it after and lays the else first (4 off).
+/* As func_80042CF4, from outside: skipped within 2000 of the last one (unless forced) or while busy. */
 void func_80042FF0(Named24 *o, char *name, int x, int y, int e, int force, int g) {
     Scene24 *s;
     VtEntry24 *v;
     int f, b;
+    int on;
 
     if (o->m_154 != -1 && D_800D60FC - o->m_154 <= 2000 && !force) {
         return;
@@ -818,16 +818,17 @@ void func_80042FF0(Named24 *o, char *name, int x, int y, int e, int force, int g
     v = &o->m_vtable[24];
     ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
     v = &o->m_vtable[22];
-    ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
-    o->m_150 = x;
+    // The second call's 1 in a variable: with the literal, GCC sets the flag below to 1 and
+    // then -1 over it; the original has two arms. The fifth argument stored first, then x, as
+    // the original loads it before storing x (the permuter's find).
+    on = 1;
+    ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, on);
     o->m_148 = e;
-    o->m_141 = !y ? 1 : -1;
+    o->m_150 = x;
+    o->m_141 = y ? -1 : 1;
     o->m_13C = 2;
     o->m_158 = g;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_24", func_80042FF0);
-#endif
 
 int func_80043150(const void *a, const void *b) {
     return (*(int *)a & ~7) - (*(int *)b & ~7);

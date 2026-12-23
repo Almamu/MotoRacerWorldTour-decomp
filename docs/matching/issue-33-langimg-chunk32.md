@@ -30,7 +30,7 @@ image for 0x304.
 
 One file, `src/langimg/chunk_32.cpp`, 0x800514F4-0x800536F4.
 
-19 functions: 14 match, 3 are parked, 2 are still asm.
+19 functions: 15 match, 2 are parked, 2 are still asm.
 
 ## The settings
 
@@ -91,6 +91,7 @@ globals `D_800C676C` and `D_800CB374`.
     registers, the list's node in `$v1` where the original has `$a0` (6
     off). The list's search is a `goto` loop as above; the permuter's
     match was a `do { } while (0)` around the search and the result.
+    Matched with it in wave 2 (below).
   - `func_80052720` (four binary digits drawn): GCC steps a pointer
     through the text where the original adds the index to the text's
     address each time (and keeps the address in two registers); the
@@ -122,7 +123,7 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80051AB0` | matches | a step set |
 | `func_80051AE0` | matches | the next startable step started |
 | `func_80051DC4` | matches | the current step ended |
-| `func_80051EA4` | parked | the current step tested: registers |
+| `func_80051EA4` | matches | the current step tested |
 | `func_80052120` | matches | the current step, or 0 |
 | `func_8005215C` | asm | 369 instructions (a stack switch) |
 | `func_80052720` | parked | four binary digits drawn: the loop |
@@ -139,3 +140,8 @@ globals `D_800C676C` and `D_800CB374`.
 global GCC scheduled its load before `D_800C89F4`'s, the original after.
 The permuter found it (`volatile` gives the same order, but is not what
 the source would say).
+
+`func_80051EA4` matches with the permuter's `do { } while (0)`, taken
+this time: around the node's test and `found = 1;` inside the `goto`
+search loop. It weighs the node's uses as a loop's, which puts the node
+in `$a0` as in the original. Commented as a workaround at the use.

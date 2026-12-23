@@ -5,7 +5,7 @@ A C++ class of named objects with a small state machine, its vtable at
 stage: its tables, its sounds, its numbers from the race's settings.
 One file, `src/langimg/chunk_23.cpp`, 0x8003F6B8-0x8004184C.
 
-55 functions: 50 match, 4 are parked, 1 is still asm (the constructor
+55 functions: 51 match, 3 are parked, 1 is still asm (the constructor
 matched during chunk_45, #46).
 
 ## The settings
@@ -33,12 +33,12 @@ return 0 or 1, or nothing.
 | `func_8003F6B8` | matches | a scene's items' object lists |
 | `func_8003F740` | matches | eight script handlers set by name |
 | `func_80040E98` | asm | 621 instructions |
-| `func_8003FC28` | parked | a sound from one of two tables: -1 kept in another register (7 off) |
+| `func_8003FC28` | matches | a sound from one of two tables |
 | `func_8003FC94` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
 | `func_8003FCF8` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
 | `func_8003FF70` | matches | a scene event: a name compared, two lists started |
 | `func_80040034`, `func_80040178` to `func_8004047C`, `func_80040578` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
-| `func_8004009C` | parked | an entry's text from a format, cut to its room (9 off) |
+| `func_8004009C` | parked | an entry's text from a format, cut to its room (4 off) |
 | `func_800404D0` | parked | the subclass's constructor: -1 in another register (7 off; the chained assignments didn't help) |
 | `func_800405A0`, `func_800406A4` | match | the stage's numbers from the settings; a sound bank |
 | `func_800406E0` | parked | the stage's setup, its two tables (5 off) |
@@ -76,3 +76,21 @@ return 0 or 1, or nothing.
   argument (chunk_25 defines it with two; the original passes `a` on in
   `$a1` and saves it after the call); left: the vtable's and the stage's
   loads in other temporaries.
+
+## Group 2, wave 2
+
+- `func_8003FC28` matches: -1 in a local set before the first test (`int
+  none = -1;`, compared in both tests), and a `do { } while (0)` around
+  the last test and its call, which gives the two values (-1 and the
+  first table) the original's `$v1` and `$a3`. A workaround, from the
+  permuter; with either change alone it stays 6 or 7 off.
+- `func_8004009C` from 6 to 4 off: the text buffer through a small alias
+  (`extern char D_800CAB78_la __asm__("D_800CAB78");`, `buf =
+  &D_800CAB78_la;`), so its address is one `la` into the saved register
+  as the original's. Left: the two `strncpy`s cross-jump one instruction
+  later than the original's, which loads the room's length into `$v0`
+  and copies it to `$a2` in the `j`'s delay slot. One `strncpy` with the
+  source and length in locals was worse (27 off); the length as `u8`,
+  `u32` or `short`, the same; a 10-minute permuter run found nothing.
+- `func_800404D0`'s -1: `func_800449A8` and `func_80044CC4` declared
+  returning a value didn't help.
