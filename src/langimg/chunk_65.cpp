@@ -260,8 +260,9 @@ void func_80093C80(Proj65 *p) {
     p->m_48 = (D_800BA884[(p->m_30 / 2) & 0xFFF] << 8) / D_800BA884[(p->m_34 / 2) & 0xFFF];
 }
 
-#ifdef NON_MATCHING
-// The original moves c into $a2 again for func_80094368; GCC sees it's still there and drops the move, and sets k to 0 earlier in the prologue.
+// The original moves c into $a2 again for func_80094368 (CLOBBER_REG: GCC sees
+// it's still there and drops the move) and sets k after the prologue's stores
+// (DELAY_SLOT_BARRIER).
 void func_80093DA0(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
     register Rnd65 *g_rnd65 asm("$25");
     int k;
@@ -272,6 +273,7 @@ void func_80093DA0(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
     s8 any;
     int n;
 
+    DELAY_SLOT_BARRIER();
     k = 0;
     save = g_rnd65->m_10;
     g_rnd65->m_1D--;
@@ -283,6 +285,7 @@ void func_80093DA0(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
     if (all) {
         goto done;
     }
+    CLOBBER_REG("$6");
     if (!any && !func_80094368(a, b, c, c)) {
         goto done;
     }
@@ -342,12 +345,10 @@ done:
     g_rnd65->m_10 = save;
     g_rnd65->m_1D++;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80093DA0);
-#endif
 
-#ifdef NON_MATCHING
-// The original moves d into $a3 again for func_80094368; GCC sees it's still there and drops the move.
+// The original moves d into $a3 again for func_80094368 (CLOBBER_REG: GCC sees
+// it's still there and drops the move) and makes its last stores before the
+// epilogue's loads (DELAY_SLOT_BARRIER).
 void func_80093FFC(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
     register Rnd65 *g_rnd65 asm("$25");
     int k;
@@ -365,6 +366,7 @@ void func_80093FFC(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
     if (all) {
         goto done;
     }
+    CLOBBER_REG("$7");
     if (!any && !func_80094368(a, b, c, d)) {
         goto done;
     }
@@ -445,10 +447,8 @@ draw:
 done:
     g_rnd65->m_10 = save;
     g_rnd65->m_1D++;
+    DELAY_SLOT_BARRIER();
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80093FFC);
-#endif
 
 /* A face's screen bounds tested against the renderer's: 0 when it's wholly
  * outside them. The last test's failure is a goto to a return 0 of its own
@@ -511,12 +511,17 @@ none:
     return 0;
 }
 
-#ifdef NON_MATCHING
-// The two vertices in swapped registers and the default length set earlier (13 off).
+/* An edge split: a new vertex from the pool when its length on the screen,
+ * less the nearer depth's share, is over the state's 0x22 (always, when either
+ * end is flagged). The default length is set after a barrier
+ * (DELAY_SLOT_BARRIER): before the prologue's stores, it moved the vertices'
+ * copies into other registers. */
 Vtx65 *func_800944B8(Vtx65 *a, Vtx65 *b) {
     register Rnd65 *g_rnd65 asm("$25");
-    int d = 0x400;
+    int d;
 
+    DELAY_SLOT_BARRIER();
+    d = 0x400;
     if (!a->m_10c[3] && !b->m_10c[3]) {
         int dx = a->m_0Cs[0] - b->m_0Cs[0];
         int dy = a->m_0Cs[1] - b->m_0Cs[1];
@@ -541,9 +546,6 @@ Vtx65 *func_800944B8(Vtx65 *a, Vtx65 *b) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800944B8);
-#endif
 
 #ifdef NON_MATCHING
 /* The vertex halfway between a and b: its position projected (the screen
