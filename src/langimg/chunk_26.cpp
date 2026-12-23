@@ -47,6 +47,8 @@ struct Stage26 {
     int *m_148;
     int m_14C;
     int m_150;
+    u8 m_154[0x948];
+    struct Hud26 *m_A9C;
 };
 
 // The race's settings (chunk_23's)
@@ -150,6 +152,7 @@ int func_8008106C(void *p);
 void func_80081154(int a, int b);
 void func_800811C4(int a, int b, int c);
 void func_80046B78(Named26 *o);
+void func_80046C40(Named26 *o);
 int func_80045F78(Owner26 *o, Named26 *x, int sub, int s, int a);
 extern Named26 *D_800CAE80; // the object being added
 void *__builtin_new(unsigned int n);
@@ -568,4 +571,82 @@ void func_80046B78(Named26 *o) {
     D_800D5FD0 = 0;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_26", func_80046C40);
+extern "C" {
+// The race's display settings, at 8 in its owner
+struct Sel26 {
+    u8 m_00[4];
+    int m_04, m_08, m_0C, m_10, m_14;
+    u8 m_18[0xC];
+    int m_24;
+};
+struct Hud26 {
+    u8 m_00[8];
+    Sel26 m_08;
+};
+// Tables of names, copied to the stack
+struct Names26 {
+    char *m[11];
+};
+struct Names3 {
+    char *m[3];
+};
+extern Names26 D_800C58D8;
+extern Names3 D_800C5924, D_800C5954, D_800C5988;
+extern char D_800C5930[];
+// D_800D5F0C again, as a struct's field: GCC 2 assumes a store through a struct pointer
+// can't change a plain scalar global, so it kept D_800D5F0C's value across the stores
+// through e; the original reads it again, as it does a field of a global struct
+struct Word26 {
+    int m_00;
+};
+extern Word26 D_800D5F0C_s asm("D_800D5F0C");
+extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, D_800D4914;
+void func_800A6788(int a, int b);
+int func_8003CBA0(Stage26 *s, char *name, int a); // declared int: $v1 for the 1 after it
+}
+
+/* The race's display set from the settings, then the name shown. */
+void func_80046C40(Named26 *o) {
+    if (!D_800C9D3D) {
+        Sel26 *e = &o->m_A4->m_A9C->m_08;
+        Names26 a = D_800C58D8;
+        Names3 b = D_800C5924;
+        Names3 c = D_800C5954; // copied, never read
+        Names3 d = D_800C5988;
+
+        if (!o->m_B4) {
+            int k;
+
+            e->m_24 = 0;
+            k = -1;
+            if (D_800D5F20 && D_800D5F08 < 3) {
+                k = D_800D4914;
+            }
+            e->m_04 = D_800D5F10;
+            e->m_08 = D_800D5F0C;
+            e->m_0C = D_800D5F08;
+            e->m_10 = k;
+            if (D_800D5F0C_s.m_00 != -1 && D_800D5F0C_s.m_00 != 1 && D_800D5F0C_s.m_00 != 4) {
+                e->m_14 = 1;
+            } else {
+                e->m_14 = 0;
+            }
+            if (k == 2 && D_800D5F20 && D_800D5F08 < 3) {
+                o->m_B8 = 1;
+            }
+            if (((u32)D_800D5EC0 >> 2) & 1) {
+                func_800A6788(16, 0);
+                func_8003CBA0(o->m_A4, D_800C5930, 0);
+                o->m_B8 = 1;
+            } else if (D_800D5F1C && D_800D5F08 < 3 && D_800D5F08 >= 0) {
+                func_800A6788(16, 0);
+                func_8003CBA0(o->m_A4, b.m[D_800D5F08], 0);
+            } else if (D_800D5F20 && D_800D5F08 < 3) {
+                func_800A6788(16, 0);
+                func_8003CBA0(o->m_A4, d.m[k], 0);
+            } else if (D_800D5F0C != -1) {
+                func_8003CBA0(o->m_A4, a.m[D_800D5F0C], 0);
+            }
+        }
+    }
+}

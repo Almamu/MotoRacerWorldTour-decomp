@@ -74,4 +74,25 @@ globals `D_800CAE60`, `D_800CAE74`, `D_800CAE80`, `D_800CAE84` and
 | `func_80046870` | matches | a name passed on, the stage set up from the race's settings |
 | `func_80046A74` | matches | the stage given the race's settings |
 | `func_80046B78` | matches | a flag set from several globals |
-| `func_80046C40` | asm | 187 instructions |
+| `func_80046C40` | matches | the race's display set from the settings, a name shown |
+
+## Group 2
+
+`func_80046C40` matches: three tables of names copied to the stack as
+struct assignments (one of them never read), the display's settings
+stored through `&o->m_A4->m_A9C->m_08` (the pointer taken before the
+copies, as the original computes it first), then one of four names
+shown. Two things it needed:
+- `D_800D5F0C` read again after the stores through that pointer. GCC 2
+  assumes a store through a struct pointer can't change a plain scalar
+  global (the "varying struct address against fixed scalar" rule of its
+  alias analysis), so it kept the value it had loaded; the original reads
+  it again, which it does when the global is itself a field of a struct.
+  A one-field struct view of the same address (`D_800D5F0C_s`, an
+  `asm` name) gives that; a `volatile` read gave it too, but isn't what the
+  original meant.
+- `func_8003CBA0` declared returning `int`: the `1` stored after it goes
+  in `$v1`, as `$v0` holds the (unused) result.
+- The test of the mode written as the original lays it out, `if (m != -1
+  && m != 1 && m != 4) x = 1; else x = 0;`, and `D_800D5EC0` shifted as
+  unsigned (`srl`).

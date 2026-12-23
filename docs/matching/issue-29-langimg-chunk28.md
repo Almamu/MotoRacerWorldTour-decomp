@@ -60,7 +60,7 @@ small globals.
 | `func_8004AB0C` | matches | the static pair stopped, a virtual call |
 | `func_8004AB7C` | matches | a save's settings copied out |
 | `func_8004AC78` | matches | a demo set up: the settings, three items |
-| `func_8004ADB0` | asm | 75 instructions |
+| `func_8004ADB0` | parked | the race's settings from the cards' block: the scheduler (38 off) |
 | `func_8004AEDC`, `func_8004B480` | match | call chains |
 | `func_8004AF0C` | matches | the state from a key |
 | `func_8004AFBC` | matches | the race's settings by mode |
@@ -120,3 +120,19 @@ with the same symbol for its last store, plus:
   original's. Left: the start, where GCC folds `(D_800C8DC4 - 16) - n`
   into `D_800C8DC4 - r` and keeps `r` in a saved register, and the
   vtable call's registers.
+
+## Group 2
+
+`func_8004ADB0` is written and parked (38 off): the cards' block's five
+fields read into locals before the stores (GCC won't move a load from
+the block's pointer above a store to a global), the state from
+`D_800D48A8` by the player, and the card's function for the state. What
+differs is the scheduling of the first twenty instructions: GCC loads the
+index first and the state's word from `D_800D48A8` above the zero stores,
+where the original loads the five fields in their stores' order and the
+state only after the store to `D_800D5F3C`, as if that load could alias
+the stores. Tried: the fields read in place, through the block's address
+or `t->m_0C[k]`, the stores as fields of one-word structs (which fixed
+chunk_26's reload, see there), a `volatile` load, 2.95.2,
+`-fno-schedule-insns` (26 off, so it is the first scheduling pass) and
+a 15-minute permuter run.

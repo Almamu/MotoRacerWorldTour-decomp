@@ -89,8 +89,8 @@ small globals.
 | `func_8004C9D0` | matches | a player's state on a press (a `do { } while (0)`) |
 | `func_8004CB5C` | matches | a player's camera target, or the identity |
 | `func_8004CD5C` | matches | a player's view from their current object |
-| `func_8004CEFC` | asm | 91 instructions |
-| `func_8004D068` | asm | 166 instructions |
+| `func_8004CEFC` | matches | the player's view turned by the camera's angles, its eye placed |
+| `func_8004D068` | parked | the same from a followed body: 6 off |
 | `func_8004D300` | parked | a camera behind a bike: an address merged |
 
 ## Fourth pass
@@ -132,3 +132,33 @@ small globals.
   computed before the index is added, as the original does; written as
   `&g->m_470[i]` (or `g->m_470 + i`, or a byte offset) GCC adds 0x470 to the
   index first.
+
+## Group 2
+
+`func_8004CEFC` matches with chunk_17's recipe for turns (see "Stack
+addresses kept or recomputed" in matching_techniques.md): the original
+rebuilds the turn matrices' addresses at each call and keeps `&v`,
+`&out.t` and the eye's address in saved registers. That is
+- an inline `View29(p, &a, &out)` with the two angle vectors and the
+  second matrix as its locals (reading `p->m_144` and `p->m_140` itself,
+  so the second is loaded after the first call; passed as arguments,
+  both were loaded first), the first matrix `a` the caller's;
+- the translations added in the caller through an accessor,
+  `func_800997D0(MatTrans29(&out), MatTrans29(&a))`, which keeps
+  `&out.t`;
+- the eye in an inline `Eye29(&out, off, MatTrans29(&out), &v, pe)`
+  with its vector `w` local, and the result's address in a pointer
+  local `pe = &e`.
+Before that it was 67 off with the matrices' code in the function or in
+other inline splits, and a permuter run found nothing.
+
+`func_8004D068`, the same view from the body the player follows (two
+turns, then the eye and the aim raised by the view's height, or a text
+box when there is no body), is written the same way and parked 6 off:
+both turns and their translations in one inline (`Turn2_29`), whose
+locals then get the original's four slots; the body's position read into
+three ints and stored to two vectors; `px = &x` for the vector the
+original keeps in `$s3`. Left: the bodies' array's address (the original
+shifts `i` first and adds it to `g + 0x474`; an accessor gives the add
+but not the order) and the two copies of `g + i * 4` with `$v0` and
+`$v1` swapped.
