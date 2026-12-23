@@ -25,6 +25,8 @@ int func_800269C4(Bike *b, int x);
 int func_800269F0(Bike *b, int x);
 void func_80026A1C(Bike *b);
 void func_80026FA0(Bike *b);
+void func_8002726C(Bike *b, short *ratio);
+void func_80026BCC(Bike *b);
 int func_80027098(Bike *b);
 int func_800270FC(Bike *b);
 int func_800271BC(Bike *b);
@@ -270,7 +272,56 @@ int func_80026720(Bike *b) {
     return func_8002357C(b->m_motor, func_8002675C(b, b->m_2BC), b->m_gear);
 }
 
+#ifdef NON_MATCHING
+/* Registers and one copy (127 off, 153 instructions for 154): the original copies the clamped ratio ($a0) into the division result's register ($v1) before the min, which none of a ternary, an if, a statement expression or a separate variable gave; and m_2F0 is in $a1 (the original's $a3), so the shift constant takes $a3 for $t0 and everything after it its neighbour */
+/* The motor's torque at engine speed x, scaled: by the clutch (m_2F0,
+ * 4.12; above 1 it eases off towards 1 with the speed), by 1.2 for some
+ * motors when m_554 is negative, by 1.05 unless m_3F6, by m_428 (squared
+ * for the first motor kind), by 1/8 when m_2E8, and when D_800D5FD4's bit
+ * 2 is set by the engine speed (0.75 of the range and up: 3). */
+int func_8002675C(Bike *b, int x) {
+    int t = func_800235F8(b->m_motor, x);
+    int c = b->m_2F0;
+
+    if (c != 0x1000) {
+        int f;
+
+        if (c > 0x1000) {
+            int r = b->m_29C / (b->m_118 / 4096);
+            int k = r < 0 ? 0 : r > 0x1000 ? 0x1000 : r;
+            int m = k < x ? k : x;
+
+            f = MULSHIFT(c - 0x1000, 0x1000 - m, 12) + 0x1000;
+        } else {
+            f = c;
+        }
+        t = MULSHIFT(t, f, 12);
+    }
+    if (b->m_58 && b->m_5CC->m_10 && b->m_554 < 0) {
+        t = t * 120 / 100;
+    }
+    if (!b->m_3F6) {
+        t = t * 105 / 100;
+    }
+    if (b->m_428 < 0x1000) {
+        int k = b->m_428;
+
+        if (!b->m_58) {
+            k = k * k / 4096;
+        }
+        t = MULSHIFT(t, k, 12);
+    }
+    if (b->m_2E8) {
+        t /= 8;
+    }
+    if (D_800D5FD4 & 4) {
+        t = MULSHIFT(t, x < 0xC00 ? x * 4 : 0x3000, 12);
+    }
+    return t;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_8002675C);
+#endif
 
 int func_800269C4(Bike *b, int x) {
     return func_800236F0(b->m_motor, x, b->m_gear);
@@ -339,7 +390,81 @@ void func_80026A1C(Bike *b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_80026A1C);
 #endif
 
+#ifdef NON_MATCHING
+/* Nine off: the second inertia term reads the gear ratio through m + 0x6C formed first (in the last test's delay slot) and the gear's offset added to it; GCC folds 0x6C into the load whatever the form (a pointer, an inline, pointer arithmetic, a cast), and m_28C takes $v1 for $a2 */
+/* The engine speed's step: the torque (func_8002675C) over the engine's
+ * inertia (more through the clutch and the gear), less a drag when free
+ * in the air, by the clutch's slip (m_290); capped on the ground while the
+ * wheel turns slower, then added to m_2BC by at most 1 a frame, caught up
+ * with the wheel's when engaged, and kept in the motor's range. */
+void func_80026BCC(Bike *b) {
+    Motor *m = b->m_motor;
+    int c = b->m_28E;
+    int in = m->m_30;
+    short lo;
+    short hi;
+    int a;
+    int e;
+    int d;
+
+    if (c > 0) {
+        in += MULSHIFT(MULSHIFT(m->m_44, (m->m_08 << 12) / m->m_ratio[b->m_gear], 12), c, 12);
+    }
+    if (b->m_5CC->m_18 && b->m_28C > 0 && c > 0) {
+        int r = m->m_ratio[b->m_gear];
+        int q;
+        int d2;
+
+        r = MULSHIFT(r, r, 12);
+        q = (m->m_0C << 12) / r;
+        d2 = MULSHIFT(c * b->m_28C / 4096, q, 12);
+        in += d2;
+    }
+    lo = m->m_26;
+    hi = 0x1000;
+    a = func_8002675C(b, b->m_2BC) / in;
+    if (!b->m_2E2 && !b->m_149) {
+        int drag = b->m_2BC * b->m_2BC / 4096 + 0x100;
+
+        a -= drag;
+    }
+    in = a * b->m_290;
+    e = func_800269C4(b, func_8002E684(b, 0));
+    if (b->m_149 && e < b->m_2BE && b->m_motor->m_26 < b->m_2BE) {
+        int q = MULSHIFT(in, 0x1000000 / b->m_290, 12);
+
+        if (b->m_28E < 0x1000) {
+            if (q > 0x3C000) {
+                in = b->m_290 * 60;
+            }
+        } else if (b->m_28C < 0x1000) {
+            if (q > 0xA000) {
+                in = b->m_290 * 10;
+            }
+        }
+    }
+    in = MULSHIFT(in, 0x98C9EB0 / b->m_motor->m_34, 12);
+    in /= 4096;
+    if (in < -0x1000) {
+        d = -0x1000;
+    } else if (in <= 0x1000) {
+        d = in;
+    } else {
+        d = 0x1000;
+    }
+    b->m_2BC += d;
+    if (b->m_2BC + 0x7A < e && b->m_28E == 0x1000 && b->m_28C < 0x1000) {
+        b->m_2BC = e;
+    }
+    {
+        u16 x = b->m_2BC;
+
+        b->m_2BC = b->m_2BC < lo ? lo : hi < b->m_2BC ? hi : x;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_80026BCC);
+#endif
 
 #ifdef NON_MATCHING
 /* A first draft: GCC here puts state 2 before states 3-4, and loads the
@@ -464,4 +589,113 @@ void func_800271E0(Bike *b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_800271E0);
 #endif
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_8002726C);
+/* x clamped to -l to l */
+static inline int Clamp10(int x, int l) {
+    int r;
+
+    if (x < -l) {
+        r = -l;
+    } else if (x <= l) {
+        r = x;
+    } else {
+        r = l;
+    }
+    return r;
+}
+
+/* The drive (m_2C0) cut by the clutch, eased over the limit (m_2C4) and
+ * held under it; when it dropped, the ratio kept (4.12, in *ratio) and the
+ * engine speed asked for (m_E4) raised by what was cut, else set from the
+ * wheel (func_8002E684), clamped to the top engine speed either way. */
+void func_8002726C(Bike *b, short *ratio) {
+    int prev = b->m_2C0;
+
+    b->m_2E3 = 0;
+    if (b->m_149 && !b->m_2DC) {
+        b->m_2EC = 0;
+    }
+    if (b->m_28E < 0x1000 && b->m_58 != 2) {
+        Motor *m = b->m_motor;
+        int f = ((b->m_2BE - m->m_26) << 12) / (0x1000 - m->m_26);
+
+        if (f < 0x800) {
+            f = f * 2 + 0x1000;
+        } else {
+            if (f > 0xC00) {
+                int t = b->m_2EC += b->m_298;
+
+                if (t > 4000) {
+                    f = 0xC00;
+                } else if (t > 3000) {
+                    f = (f - 0xC00) * (4000 - t) / 1000 + 0xC00;
+                } else {
+                    b->m_2E3 = 1;
+                }
+            }
+            f = 0x2000 - (f - 0x800) * 4;
+            if (f < 0x200) {
+                f = 0x200;
+            }
+        }
+        if (f != 0x1000) {
+            int v = MULSHIFT(b->m_2C0, f, 12);
+
+            b->m_2C0 = v;
+            if (prev < v) {
+                prev = v;
+            }
+        }
+    }
+    if (!(D_800D5FD4 & 4)) {
+        int cur = b->m_2C0;
+        int lim = b->m_2C4;
+
+        if (lim < cur) {
+            Motor *m = b->m_motor;
+            int top = lim + m->m_58;
+
+            if (top >= cur) {
+                b->m_2C0 = lim;
+            } else {
+                b->m_2C0 = lim - MULSHIFT(m->m_5C, cur - top, 12);
+                if (b->m_2C0 < 1200) {
+                    b->m_2C0 = 1200;
+                }
+                if (b->m_2C0 > b->m_2C4) {
+                    b->m_2C0 = b->m_2C4;
+                }
+            }
+        }
+    }
+    if (b->m_2C0 < prev) {
+        if (prev) {
+            *ratio = (b->m_2C0 << 12) / prev;
+        }
+        if (*ratio > 0x1000) {
+            *ratio = 0x1000;
+        }
+        if (*ratio < 0) {
+            *ratio = 0;
+        }
+        if (b->m_28E < 0x1000) {
+            int e;
+            int x;
+
+            b->m_E4 += MULSHIFT((prev - b->m_2C0) * b->m_290, 0x1000000 / b->m_motor->m_44, 12);
+            e = func_800269F0(b, 0x1000);
+            x = b->m_E4;
+            if (e < x) {
+                b->m_E4 = e;
+                x = e;
+            }
+            b->m_E4 = Clamp10(x, b->m_118);
+        } else {
+            b->m_E4 = func_800269F0(b, b->m_2BC);
+        }
+    } else {
+        int e = func_8002E684(b, 0);
+
+        b->m_E4 = e;
+        b->m_E4 = Clamp10(e, b->m_118);
+    }
+}

@@ -6,8 +6,8 @@ number of fraction bits: plane solves, a cross product, scaling to a
 length, clamped turns. One file, `src/langimg/chunk_08.cpp`,
 0x80021154-0x800236F0.
 
-17 functions: 12 match, 2 are parked, 3 are still asm (two more matched
-during chunk_09, #10).
+17 functions: 13 match, 2 are parked, 2 are still asm (two more matched
+during chunk_09, #10, one in group 1).
 
 ## The settings
 
@@ -51,7 +51,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 | `func_80023004` | matches | a point's y on a plane through 0 (the normal passed by value) |
 | `func_8002309C` | matches | as `func_80023004` with 26 bits (once `MULSHIFT` was volatile) |
 | `func_80023140` | matches | a vector scaled to a length |
-| `func_8002320C` | asm | 221 instructions |
+| `func_8002320C` | matches | the motor's derived constants (group 1) |
 | `func_8002357C` | matches | a motor's curve: nested `MULSHIFT`s, and two `nop`s after the division (chunk_09) |
 | `func_800235F8` | parked | a motor's curve: the original holds the shift in one register for three multiplies |
 
@@ -80,3 +80,17 @@ into locals inside the macro made others worse. The macro is `volatile`
   but its layout (the holding case first, the blend last) came from
   `if (p->m_0C || (...)) { if (!p->m_0C) ... }`, the second test
   removed by jump threading.
+
+## Group 1: `func_8002320C`
+
+Matches: the motor's derived constants from its definition (two
+moments from the lengths at 0xF8 and 0xFC by the mass at 0x148, halves
+and tenths of a few fields, the wheel's circumference from its radius
+m_62 and the curve's two lines at 0x10 to 0x1C), then the gears
+(`func_8002385C`). `Motor` has its words at 0x08, 0x0C, 0x2C to 0x44,
+0x54 to 0x5C, 0x9C, 0xB0 and 0xF0 to 0xFC now. Two details made it:
+the moments divide by 12 (`0x2AAAAAAB` and a shift of 1: not 6), and
+`MULSHIFT` of a `short` field by itself needs `(int)` casts to load it
+with `lh`. The second line's slope is stored twice, as the original
+does: `m->m_1C = (m->m_38 - m->m_40) << 12; m->m_1C /= m->m_34 -
+m->m_3C;`.

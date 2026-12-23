@@ -158,13 +158,13 @@ struct Bike {
     int m_2D0;
     int m_2D4;
     int m_2D8;
-    u8 m_2DC;
+    s8 m_2DC;
     s8 m_2DD;
     u8 m_2DE;
     s8 m_2DF;
     s8 m_2E0;
     s8 m_2E1;
-    u8 m_2E2;
+    s8 m_2E2;
     u8 m_2E3;
     int m_2E4;
     int m_2E8;
