@@ -7,7 +7,7 @@ object of settings with a "placed" flag; planes stored as a normal and a
 31-bit distance. One file, `src/langimg/chunk_66.cpp`,
 0x800950B0-0x80097128.
 
-59 functions: 53 match, 6 are parked, none is still asm (after group 5, wave 2).
+59 functions: 55 match, 4 are parked, none is still asm (after group 5, wave 3).
 
 ## The settings
 
@@ -38,7 +38,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `func_800952E0` | parked | a track point into the camera's frame: the loads' order (43 off) |
 | `func_800955C4` to `func_800958E0` | match | a lookup by name, the constructor, setters, the placement |
 | `func_80095F84` | matches | a view's projection set (third pass) |
-| `func_800960D0` | parked | the sub-object made and called: the branches and registers (42 off) |
+| `func_800960D0` | matches | the sub-object made and called (group 5, wave 3) |
 | `func_800961A0` to `func_80096240` | match | a virtual call, a rate, a lookup by id |
 | `func_80096290` | parked | a pack loaded: GCC folds `size - (size - x)` (65 off) |
 | `func_800963BC` | matches | the pack freed |
@@ -47,7 +47,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `func_800966DC`, `func_80096724` | match | the stream emptied, back to its start |
 | `func_8009674C` | parked | the stream over a buffer: registers (13 off) |
 | `func_8009682C` to `func_80096C14` | match | the stream freed, its words and bits, its copy |
-| `func_80096CA8` | parked | a value written with the first width it fits: registers (38 off) |
+| `func_80096CA8` | matches | a value written with the first width it fits (group 5, wave 3) |
 | `func_80096D84` to `func_8009707C` | match | a varargs read, planes |
 
 - **A varargs list read with PsyQ's `va_arg`, the named argument
@@ -137,3 +137,27 @@ Both GTE functions are C around single GTE instructions.
   (!(v < 7)) ...`), which GCC doesn't fold into one unsigned compare; and
   the eight doubled words computed into locals before the eight `ctc2`s.
 
+## Group 5, wave 3
+
+- `func_800960D0` (the scale set, then the object at 0x98 made if needed and
+  given n and x) matches, from 42 off. The scale is stored in both branches
+  of the `if` (`s->m_44 = 0x1555;` / `= 0x1000;`): cross-jumping merges the
+  two stores into one, and the constant is set in `$v0` on each path, with
+  the `j` over the second, as the original's. Through a local or a `?:`, GCC
+  set 0x1000 first and overwrote it in the branch's delay slot. The object is
+  made inside the test of one `if` (`if (o->m_98 || (o->m_98 =
+  func_800897C0(...))) { r = ...; }`), so the failure shares the one return
+  of `r` (kept in `$s3`, as in the original) instead of returning 0 early.
+- `func_80096CA8` (a value written with the first width of a list it fits)
+  matches, from 38 off. The range's two ends are locals (`lo = -lim; hi =
+  lim - 1;`), which put `lim` and `-lim` in the original's registers, and the
+  next width is read in the loop's test (`while ((w = va_arg(ap, int)) !=
+  -1)`): the bottom test then reads it into `$v0` and copies it to `w` in the
+  back branch's delay slot, as the original does.
+- `func_800952E0` stays parked (28 off at best, from 43): the translation's
+  three words read into locals and moved with three `GTE_CTC2`s, the vector
+  stored y, z, x, get the stores' order; the camera and course loads are
+  still in the other order.
+- `func_80096290` stays parked: the original computes `size - (size - x)`
+  from two copies of the size; every way of writing it (a temporary, a copy
+  of the size) folds to `x`.

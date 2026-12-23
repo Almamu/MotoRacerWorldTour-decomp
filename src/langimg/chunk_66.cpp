@@ -959,33 +959,29 @@ void func_80095F84(View66 *o) {
     }
 }
 
-#ifdef NON_MATCHING
-/* The scale's two branches and the saved registers in another order (42 off) */
+/* The scale set (0x1555 when D_800C9D74 is set), then, for n > 0, the
+ * object at 0x98 (made first if there's none) given n and x through its
+ * third virtual function. Returns what that returned, or 0. */
+// The scale stored in both branches (the stores cross-jumped into one, the
+// value left in $v0 as the original's), and the object made inside the test
+// of the one if, so r stays a variable to the shared return.
 int func_800960D0(Obj66 *o, int a, int n, int x) {
     int r = 0;
     Sub66 *s = &o->m_sub;
-    int k;
 
     if (D_800C9D74) {
-        k = 0x1555;
+        s->m_44 = 0x1555;
     } else {
-        k = 0x1000;
+        s->m_44 = 0x1000;
     }
-    s->m_44 = k;
     if (n > 0) {
-        if (!o->m_98) {
-            if (!(o->m_98 = func_800897C0(__builtin_new(0x18)))) {
-                return r;
-            }
+        if (o->m_98 || (o->m_98 = func_800897C0(__builtin_new(0x18)))) {
+            r = VCALL2(o->m_98, 2, n, x);
+            s->m_1C = n;
         }
-        r = VCALL2(o->m_98, 2, n, x);
-        s->m_1C = n;
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_800960D0);
-#endif
 
 void func_800961A0(Obj66 *o) {
     if (o->m_98) {
@@ -1339,31 +1335,29 @@ void func_80096C14(Bits66 *d, Bits66 *s) {
     }
 }
 
-#ifdef NON_MATCHING
-/* The limit and its negation in each other's registers (38 off) */
 /* v written with the first width of the list (to -1) it fits, after a 1 bit
  * (a 0 bit for each width it doesn't). */
+// The range's two ends in locals (lo = -lim, hi = lim - 1), and the next
+// width read in the loop's test: its copy into w goes in the back branch's
+// delay slot, as the original's.
 void func_80096CA8(Bits66 *b, int v, ...) {
     va_list ap;
     int w;
 
     va_start(ap, v);
-    w = va_arg(ap, int);
-    while (w != -1) {
+    while ((w = va_arg(ap, int)) != -1) {
         int lim = 1 << (w - 1);
+        int lo = -lim;
+        int hi = lim - 1;
 
-        if (v >= -lim && v <= lim - 1) {
+        if (v >= lo && v <= hi) {
             func_80096ACC(b, 1, 1);
             func_80096ACC(b, w, v);
             return;
         }
         func_80096ACC(b, 1, 0);
-        w = va_arg(ap, int);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_80096CA8);
-#endif
 
 /* For each width of the list (to -1), a bit: when it's set, a value of that
  * width read. */

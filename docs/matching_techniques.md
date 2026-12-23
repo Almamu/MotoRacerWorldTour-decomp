@@ -1992,6 +1992,17 @@ two (or two merged into one).
   differently. chunk_65's `func_80094E80` (37 off to 0) builds a
   quadrangle's four vertices from two that way, with the same locals reused
   for the second vertex as the original reuses its registers.
+- **A loop's next value read in its test.** chunk_66's `func_80096CA8`
+  reads a varargs list until -1. Written `w = va_arg(ap, int); while (w !=
+  -1) { ...; w = va_arg(ap, int); }`, the bottom load went straight into
+  `w`'s register; written `while ((w = va_arg(ap, int)) != -1)`, it's loaded
+  into `$v0`, tested, and copied to `w` in the back branch's delay slot, as
+  the original's.
+- **A constant stored in both branches.** `if (f) s->k = 0x1555; else s->k
+  = 0x1000;` gives the original's `j` over the second constant, both in one
+  register, and one store after the join (cross-jumped); `s->k = f ? 0x1555
+  : 0x1000;` or a local gave a preset constant overwritten in the branch's
+  delay slot (chunk_66's `func_800960D0`).
 - **A call's result stored after other stores.** When the original loads a
   later call's stack argument into a register other than `$v0` while `$v0`
   still holds an earlier call's result, the result's store comes after the
