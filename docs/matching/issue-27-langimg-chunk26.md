@@ -17,7 +17,7 @@ holder calls `func_80044FE8` and whose last calls `func_8004506C`, and a
 
 One file, `src/langimg/chunk_26.cpp`, 0x800452BC-0x80046F2C.
 
-20 functions: 17 match, 3 are still asm.
+20 functions: 18 match, 2 are still asm.
 
 ## The settings
 
@@ -59,7 +59,7 @@ globals `D_800CAE60`, `D_800CAE74`, `D_800CAE80`, `D_800CAE84` and
 | Function | State | Notes |
 |---|---|---|
 | `func_800452BC` | asm | 506 instructions |
-| `func_80045A7C` | asm | 319 instructions |
+| `func_80045A7C` | matches | a frame of the named objects |
 | `func_80045F78` | matches | an object added to the list |
 | `func_800460E4` | matches | the first of a kind and sub-kind |
 | `func_80046158` | matches | the last in the list |
@@ -96,3 +96,47 @@ shown. Two things it needed:
 - The test of the mode written as the original lays it out, `if (m != -1
   && m != 1 && m != 4) x = 1; else x = 0;`, and `D_800D5EC0` shifted as
   unsigned (`srl`).
+
+## Group 2, wave 2
+
+`func_80045A7C` (319 instructions, called each frame from chunk_68 with
+`&D_800CABC0`) matches. It takes the owner's timed-out objects out of its
+list, then walks every named object (`D_800CAE74`, a list of nodes like
+the owner's) four times: a value from `func_800AFD38` while bit 2 is
+set; bit 3 moved to the highest-numbered object with bit 4; each object
+against every other with bit 3 (`func_800B0064`, bit 2 then copied from
+bit 5 and every bit 4 cleared; `func_800AFC0C` and bit 2 cleared); the
+virtual call at 5 of those with bit 0. Then the screen's object (the
+entry of `D_800CBC94`) is given the objects from the list's last back.
+What made it match:
+
+- **The flags as signed 1-bit fields** (`Bits26`, in an anonymous union
+  with the `int` the other functions use): the original tests them with
+  `sll`/`bgez`, which `x->m_f.m_b2 < 0` gives; `if (x->m_f.m_b2)` gave
+  `andi`/`beqz`. Bit 0 is `andi`, `negu`, `beqz`: the field read into a
+  local first (`b = x->m_f.m_b0; if (b)`), as chunk_32 found. `y->m_b2 =
+  y->m_b5` is the `srl 3`, `andi 4`, `or`.
+- **`do`/`while` loops inside one `if (all)`.** The original tests the
+  list's head once, jumping past all four loops, and no loop tests its
+  node on entry. `for` loops (with or without the `if`) each tested it
+  again.
+- **A node pointer of a function's own for the first loop**: with the
+  same `n` as the later loops, the node and the -1 it compares with took
+  each other's registers.
+- **A break at the end of the third loop's body.** That loop tests a
+  flag (`more`, never cleared) after each pass before stepping, which
+  `if (!more) break;` at the end of the body gives.
+- **The last node in a variable taken before the first virtual call**
+  (`Node26 *k = last;`): the original copies the call's result twice.
+  `func_80046158` returns the last node; it was declared returning a
+  `Named26 *`, so an `__asm__` alias returns `Node26 *`.
+- **`func_800A54F0(0)` inside the `if` of the screen's object**: the
+  branch that skips it goes past the call.
+- **`VCALL`, not `VCALLV`**, for the calls whose result is unused: the
+  vtable then goes through `$v1` and the function through `$v0`, as the
+  original.
+- **`i` reused as the screen's index** (`i = 0;` before
+  `func_8006C7A0`, `D_800CBC94[i]`, `x->m_18 == i`): the original
+  compares the field with a saved register holding 0.
+- The object pointer from a node, `n ? n->m_obj : 0`, written in place:
+  through an inline function it went through another register.

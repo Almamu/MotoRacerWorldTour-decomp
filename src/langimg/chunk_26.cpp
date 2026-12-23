@@ -16,16 +16,35 @@ struct Stage26;
 struct Lists26;
 
 // A named object (chunk_23's): its kind at 0x10
+// The flags word's bits, as func_80045A7C reads them (signed 1-bit fields)
+struct Bits26 {
+    int m_b0 : 1;
+    int m_b1 : 1;
+    int m_b2 : 1;
+    int m_b3 : 1;
+    int m_b4 : 1;
+    int m_b5 : 1;
+    int m_b6 : 1;
+    int m_b7 : 1;
+};
+
 struct Named26 {
-    int m_00; // flags
-    u8 m_04[8];
-    int m_0C;
+    union {
+        int m_00; // flags
+        Bits26 m_f;
+    };
+    int m_04;
+    int m_08; // when it was made
+    int m_0C; // how long it lasts, or -1
     int m_10; // its kind
     int m_14;
     int m_18;
-    u8 m_1C[0x44];
+    int m_1C;
+    int m_20;
+    u8 m_24[0x38];
+    int m_5C; // its number
     void *m_60;
-    u8 m_64[4];
+    int m_64;
     VtEntry26 *m_vtable; // 0x68
     u8 m_6C[0x34];
     int m_A0;
@@ -77,7 +96,10 @@ struct Owner26 {
     int *m_290;
     int *m_294;
     int m_298; // how many values
-    u8 m_29C[0x18];
+    int m_29C; // frames run
+    u8 m_2A0[0xC];
+    int m_2AC; // the time
+    u8 m_2B0[4];
     Node26 *m_list;
 };
 
@@ -129,6 +151,7 @@ void func_80046564(Owner26 *o, Lists26 *first, int n, int *rest);
 
 Named26 *func_800460E4(Owner26 *o, int kind, int sub);
 Named26 *func_80046158(Owner26 *o);
+Node26 *func_80046158_n(Owner26 *o) __asm__("func_80046158");
 int func_80046194(Owner26 *o, Named26 *x);
 int func_800462A4(Owner26 *o, int kind);
 int func_8004636C(Owner26 *o, Named26 *x, int s, int a);
@@ -166,7 +189,185 @@ extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, D_800D5EC
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_26", func_800452BC);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_26", func_80045A7C);
+// What D_800CBC94's entry points at
+struct Scr26 {
+    u8 m_00[4];
+    Named26 *m_04;
+    u8 m_08[0xC];
+    int m_14;
+};
+
+extern "C" {
+extern Node26 *D_800CAE74; // every named object
+extern u8 D_800CAE84;
+extern int D_800CAE60;
+extern Scr26 *D_800CBC94[1];
+extern Named26 *D_800C886C;
+void func_800452BC(Owner26 *o);
+void func_800450C0(Owner26 *o, int a);
+void func_80074650(void);
+int func_800AFD38(void *a, Named26 *o);
+int func_800B0064(void);
+void func_800AFC0C(void *a, Named26 *o);
+void func_8006C7A0(void);
+void func_800A54F0(int a);
+int func_80045A7C(Owner26 *o);
+}
+
+/* A frame of the named objects: those of the list whose time is up taken out; for every object
+ * (D_800CAE74) its value at 0x64 from func_800AFD38 while bit 2 is set; bit 3 moved to the
+ * highest-numbered (0x5C) with bit 4; each other object with bit 3 tested against each one
+ * (func_800B0064), bit 2 then copied from bit 5 and every bit 4 cleared, the object's bit 2
+ * handled (func_800AFC0C) and cleared; the virtual call at 5 of those with bit 0 (bit 7
+ * cleared); then the screen's object (D_800CBC94[0]'s) given the objects from the list's last. The
+ * flags' tests are signed 1-bit fields compared with 0 (sll, bgez); written as truth values,
+ * GCC tests them with andi. */
+int func_80045A7C(Owner26 *o) {
+    int i;
+    Node26 *n;
+    Node26 *all;
+    Named26 *x;
+    Named26 *best;
+    int more;
+
+    D_800CAE80 = 0;
+    D_800CAE84 = 0;
+    for (i = 0; i < 1; i++) {
+        if (D_800CBC94[i]) {
+            D_800CBC94[i]->m_14 = 0;
+        }
+    }
+    func_800452BC(o);
+    func_800450C0(o, 0);
+    func_80074650();
+    if (o->m_list) {
+        // A node variable of its own: through n, used by the later loops too, the node and the
+        // -1 took each other's saved registers.
+        Node26 *l = o->m_list;
+
+        do {
+            x = l->m_obj;
+            if (x->m_0C != -1 && o->m_2AC - x->m_08 >= x->m_0C) {
+                func_8003FDD4(x);
+                func_80046194(o, x);
+            }
+        } while ((l = l->m_next));
+    }
+    all = D_800CAE74;
+    if (all) {
+        n = all;
+        do {
+            x = n ? n->m_obj : 0;
+            if (x) {
+                D_800CAE80 = x;
+                if (x->m_f.m_b2 < 0 && x->m_60) {
+                    x->m_64 = func_800AFD38(x->m_60, x);
+                } else {
+                    x->m_64 = 0;
+                }
+                D_800CAE80 = 0;
+            }
+        } while ((n = n->m_next));
+        best = 0;
+        n = all;
+        do {
+            x = n ? n->m_obj : 0;
+            if (x) {
+                if (x->m_f.m_b4 < 0 && (!best || best->m_5C < x->m_5C)) {
+                    best = x;
+                }
+                x->m_f.m_b3 = 0;
+            }
+        } while ((n = n->m_next));
+        if (best) {
+            best->m_f.m_b3 = 1;
+        }
+        more = 1; // never cleared, but tested at the end of each pass as the original does
+        n = all;
+        do {
+            x = n ? n->m_obj : 0;
+            if (x) {
+                Node26 *m;
+
+                D_800CAE80 = x;
+                m = all;
+                do {
+                    Named26 *y = m ? m->m_obj : 0;
+
+                    if (y != x && y->m_f.m_b3 < 0) {
+                        if (func_800B0064()) {
+                            Node26 *k;
+
+                            y->m_f.m_b2 = y->m_f.m_b5;
+                            k = all;
+                            do {
+                                (k ? k->m_obj : 0)->m_f.m_b4 = 0;
+                            } while ((k = k->m_next));
+                            D_800CAE60 = 0;
+                        }
+                        if (x->m_f.m_b2 < 0) {
+                            func_800AFC0C(x->m_60, x);
+                            x->m_f.m_b2 = 0;
+                        }
+                    }
+                } while ((m = m->m_next));
+                D_800CAE80 = 0;
+            }
+            if (!more) {
+                break;
+            }
+        } while ((n = n->m_next));
+        n = all;
+        do {
+            x = n ? n->m_obj : 0;
+            if (x) {
+                int b;
+
+                D_800CAE80 = x;
+                b = x->m_f.m_b0; // read into a local: andi, negu, beqz
+                if (b) {
+                    VCALL(x, 5);
+                    x->m_f.m_b7 = 0;
+                }
+                D_800CAE80 = 0;
+            }
+        } while ((n = n->m_next));
+    }
+    i = 0;
+    func_8006C7A0();
+    {
+        Node26 *last = func_80046158_n(o);
+        Scr26 *sc = D_800CBC94[i];
+
+        if (sc) {
+            Named26 *v = sc->m_04;
+
+            D_800C886C = v;
+            if (v && v->m_1C) {
+                Node26 *k = last;
+                int r = 0;
+
+                VCALL(v, 5);
+                for (; k; k = k->m_prev) {
+                    x = k->m_obj;
+                    D_800CAE80 = x;
+                    if (x->m_18 == i && !v->m_04 && x->m_f.m_b1 < 0) {
+                        r = VCALL(x, 4);
+                    }
+                }
+                VCALL(v, 6);
+                if (r) {
+                    VCALL(v, 7);
+                }
+                v->m_20 = 0;
+                VCALL(v, 8);
+            }
+            func_800A54F0(0);
+        }
+    }
+    o->m_29C++;
+    return 1;
+}
 
 /* An object added to the list, before the first of its sub-kind or
  * higher. */

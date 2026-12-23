@@ -110,8 +110,22 @@ struct Stage27 {
 };
 
 // The object
+// Two bytes set to -1, in a 12-byte entry
+struct Pair27 {
+    s8 m_00;
+    s8 m_01;
+    u8 m_02[10];
+};
+
+// A 0x4C-byte member (chunk_44's func_8006A7D8 makes it)
+struct Part27 {
+    u8 m_00[0x4C];
+};
+
 struct Obj27 {
-    u8 m_00[0x18];
+    u8 m_00[0x10];
+    int m_10;
+    u8 m_14[4];
     int m_state; // 0x18
     u8 m_1C[0x44];
     int m_60;
@@ -126,7 +140,8 @@ struct Obj27 {
     void *m_A0;
     Stage27 *m_A4;
     void *m_A8;
-    u8 m_AC[8];
+    int m_AC;
+    int m_B0;
     int m_B4;
     int m_B8;
     int m_BC[2]; // the players' tiles
@@ -134,30 +149,63 @@ struct Obj27 {
     int m_CC[2];
     int m_D4[2];
     int m_DC[2];
-    u8 m_E4[0x20C];
+    u8 m_E4[0xC];
+    u8 m_F0[0x200];
     void *m_2F0;
-    u8 m_2F4[0x14];
+    int m_2F4;
+    u8 m_2F8[4];
+    int m_2FC;
+    u8 m_300[4];
+    int m_304;
     void *m_308;
     u8 m_30C[4];
-    void *m_310;
-    void *m_314;
+    void *m_310[2];
     u8 m_318[0x30];
     int m_348;
-    u8 m_34C[0x2C];
+    int m_34C;
+    u8 m_350[4];
+    int m_354;
+    int m_358;
+    int m_35C;
+    Pair27 m_360[2];
     Race27 *m_378;
-    u8 m_37C[0xC0];
+    int m_37C;
+    u8 m_380[4];
+    int m_384, m_388, m_38C, m_390, m_394, m_398;
+    u8 m_39C[0x44];
+    int m_3E0, m_3E4, m_3E8, m_3EC, m_3F0, m_3F4;
+    int m_3F8[2];
+    int m_400[2];
+    int m_408[2];
+    int m_410[2];
+    int m_418[2];
+    int m_420[2];
+    int m_428[2];
+    int m_430[2];
+    u8 m_438[4];
     void *m_43C[2];
     void *m_444[3];
     int m_450;
     int m_454;
-    u8 m_458[0x44];
+    int m_458, m_45C, m_460, m_464;
+    u8 m_468[0xC];
+    int m_474[2];
+    int m_47C;
+    int m_480;
+    int m_484;
+    u8 m_488[0xC];
+    int m_494;
+    u8 m_498[4];
     Elem27 m_49C[2];
     Elem27 m_7A4[3];
-    u8 m_C30[4]; // chunk_56's object
-    u8 m_C34[0x2C];
+    u8 m_C30[0x2C]; // chunk_56's object
+    int m_C5C;
     void *m_C60;
-    u8 m_C64[0xC];
+    u8 m_C64[4];
+    int m_C68;
+    u8 m_C6C[4];
     struct Cam27 *m_C70;
+    Part27 m_C74[2];
 };
 
 // What the object's m_C70 points at
@@ -551,7 +599,139 @@ void func_80048A04(Obj27b *o, int f) {
     CobjetDtor27(o, f);
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", func_80048A2C);
+extern "C" {
+extern VtEntry27 D_800C5E50[];
+extern char D_800C5E30[];
+extern int D_800C71BC;
+Obj27 *func_80044CC4(Obj27 *o);
+void func_80069A28(void *p);
+void func_8001D108(Elem27 *e);
+void func_800815B0(void *p);
+void func_8006A7D8(Part27 *p);
+void *func_8006BDDC(void *p);
+void func_8005F358(void *p);
+void func_8003FE2C(Obj27 *o, const char *name);
+void *memset(void *p, int c, unsigned int n);
+void *__builtin_vec_new(unsigned int n);
+Obj27 *func_80048A2C(Obj27 *o);
+}
+
+/* The constructor: chunk_23's, the vtable, its members', then its fields. */
+Obj27 *func_80048A2C(Obj27 *o) {
+    int i;
+    int k;
+
+    func_80044CC4(o);
+    o->m_vtable = D_800C5E50;
+    func_80069A28(o->m_9C);
+    {
+        Pair27 *p = o->m_360;
+        int n = 1;
+
+        do {
+            p->m_00 = p->m_01 = -1;
+            p++;
+        } while (--n != -1);
+    }
+    {
+        Elem27 *e = o->m_49C;
+
+        i = 1;
+        do {
+            func_8001D108(e);
+            e++;
+        } while (--i != -1);
+    }
+    {
+        Elem27 *e = o->m_7A4;
+
+        i = 2;
+        do {
+            func_8001D108(e);
+            e++;
+        } while (--i != -1);
+    }
+    func_800815B0(o->m_C30);
+    {
+        Part27 *e = o->m_C74;
+
+        i = 1;
+        do {
+            func_8006A7D8(e);
+            e++;
+        } while (--i != -1);
+    }
+    o->m_10 = 0x10;
+    o->m_B8 = 0;
+    o->m_35C = 0;
+    for (k = 0; k < 2; k++) {
+        o->m_400[k] = 0;
+        o->m_408[k] = 0;
+        o->m_410[k] = 0;
+        o->m_3F8[k] = 0x7000;
+        o->m_418[k] = 0x15;
+        o->m_420[k] = -0x5B;
+        o->m_428[k] = -0xFB;
+        o->m_430[k] = 4;
+        o->m_438[k] = 1;
+        o->m_474[k] = 0;
+        o->m_43C[k] = 0;
+        o->m_444[k] = 0;
+        o->m_310[k] = 0;
+    }
+    o->m_354 = 1;
+    o->m_34C = 0;
+    o->m_60 = (int)&D_800C71BC;
+    o->m_C5C = 0;
+    o->m_C60 = 0;
+    memset(o->m_F0, 0, 0x200);
+    o->m_45C = 0;
+    o->m_458 = 0;
+    o->m_460 = 0;
+    o->m_464 = 0;
+    func_8003FE2C(o, D_800C5E30);
+    o->m_358 = 0;
+    o->m_308 = 0;
+    o->m_308 = func_8006BDDC(__builtin_new(0x458));
+    o->m_3E4 = 0;
+    o->m_3E0 = 0;
+    o->m_3E8 = 0;
+    o->m_3F4 = 0;
+    o->m_3EC = 0;
+    o->m_37C = 0;
+    o->m_AC = 0;
+    o->m_394 = 0;
+    o->m_2F4 = 0;
+    o->m_304 = 0;
+    o->m_C68 = 1;
+    o->m_450 = 0x1000;
+    o->m_454 = 0x1000;
+    o->m_390 = 0;
+    o->m_384 = 0;
+    o->m_388 = 0;
+    o->m_38C = 0;
+    o->m_398 = 0;
+    o->m_3F0 = 0;
+    o->m_47C = 0;
+    o->m_480 = 0;
+    {
+        u8 *v = (u8 *)__builtin_vec_new(0x660);
+        u8 *q = v;
+
+        i = 1;
+        do {
+            func_8005F358(q);
+            q += 0x330;
+        } while (--i != -1);
+        o->m_2F0 = v;
+    }
+    o->m_494 = 0;
+    o->m_484 = 0;
+    o->m_B0 = 0;
+    o->m_B4 = 0;
+    o->m_2FC = 0;
+    return o;
+}
 
 void func_80048CF4(int a, int b, int *p, int v) {
     *p = v;
@@ -704,13 +884,13 @@ int func_8004911C(Obj27 *o, int f) {
             o->m_DC[i] = g->m_04 + 6 + i * g->m_08;
             o->m_BC[i] = g->m_04 + 7 + i * g->m_08;
         }
-        o->m_310 = func_8006AFEC(__builtin_new(0x20));
-        func_8006B098(o->m_310, 0x20);
-        func_8006B128(o->m_310, o->m_D4[0]);
+        o->m_310[0] = func_8006AFEC(__builtin_new(0x20));
+        func_8006B098(o->m_310[0], 0x20);
+        func_8006B128(o->m_310[0], o->m_D4[0]);
         if (o->m_378->m_00 & 0xA8) {
-            o->m_314 = func_8006AFEC(__builtin_new(0x20));
-            func_8006B098(o->m_314, 0x20);
-            func_8006B128(o->m_314, o->m_D4[1]);
+            o->m_310[1] = func_8006AFEC(__builtin_new(0x20));
+            func_8006B098(o->m_310[1], 0x20);
+            func_8006B128(o->m_310[1], o->m_D4[1]);
         }
         D_800C9D74 = !D_800D49A0;
         for (i = 0; i < g->m_0C; i++) {
