@@ -882,23 +882,19 @@ static inline int AngNe49(Ang49 *a, Ang49 *b) {
     return r;
 }
 
-#ifdef NON_MATCHING
-// Registers (6 off): the vtable call's offset and function are loaded into $v1 and $v0 where the original has $a0 and $v1 (the saved registers came right with the do { } while (0) below, the permuter's find).
 void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub) {
     Lnk49 *k;
 
     if (o->m_base.m_28) {
-        void (*fn)(void *);
-        int d;
-
+        // A call in each branch (GCC merges their tails): one call through a chosen offset and
+        // function put them in $v1 and $v0, not $a0 and $v1
         if (e) {
-            d = ((VtEntry49 *)o->m_base.m_34)[4].m_delta;
-            fn = (void (*)(void *))((VtEntry49 *)o->m_base.m_34)[4].m_func;
+            VtEntry49 *v = &((VtEntry49 *)o->m_base.m_34)[4];
+            ((void (*)(void *))v->m_func)((u8 *)o + v->m_delta);
         } else {
-            d = ((VtEntry49 *)o->m_base.m_34)[5].m_delta;
-            fn = (void (*)(void *))((VtEntry49 *)o->m_base.m_34)[5].m_func;
+            VtEntry49 *v = &((VtEntry49 *)o->m_base.m_34)[5];
+            ((void (*)(void *))v->m_func)((u8 *)o + v->m_delta);
         }
-        fn((u8 *)o + d);
     }
     func_800746B0(&o->m_base, dflt, dir, e, sub);
     k = o->m_base.m_2C;
@@ -931,18 +927,13 @@ void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub) {
         }
         k->m_1Cf.m_b = g;
         if (k->m_1Cf.m_lo == 1) {
-            do { // the permuter's: 45 off to 6 with it
-                func_800758F4(o);
-            } while (0);
+            func_800758F4(o);
             if (!o->m_94) {
                 func_80075A1C(o);
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_80074DA0);
-#endif
 
 #ifdef NON_MATCHING
 // Registers (201 off, the instructions all but two the original's): the original keeps

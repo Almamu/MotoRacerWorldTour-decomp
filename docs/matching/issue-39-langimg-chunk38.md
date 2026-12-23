@@ -152,3 +152,11 @@ global (`D_800CB3C8`).
   nested, the global read once, the `1` compared as `kind` and a `switch`
   gave nothing better than the 7 off (the mode in `$a0`); nor did a
   15-minute permuter run (its only gain was a dummy constant).
+
+## Third wave, group 3
+
+- **`func_8005DC10`** (the calls for a bike's kind) matches with the slot
+  picked through a block-local copy of the argument: `int slot = k; if
+  (mode is 8, 4, 0x20 or 0x10, or D_800D5F40 is 1 or 3) slot = 0;
+  s->m_5A0 = &o->m_388[slot];`. Clearing `k` itself put the mode in
+  `$a0` (7 off).

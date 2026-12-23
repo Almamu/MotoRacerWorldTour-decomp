@@ -171,3 +171,12 @@ globals.
   `int d = e->m_38; d -= w->m_30->m_208;`: the pool then stays in `$a0`
   and the distance takes `$a3`, as in the original. In one expression
   GCC put the distance in `$a0` and copied the pool away.
+
+## Third wave, group 3
+
+- **`func_80074DA0`** (an object's next link: a virtual call by `e`, the
+  links' turn and position copied) matches with the virtual call written
+  whole in each branch (`if (e) { v = &vt[4]; v->m_func(o + v->m_delta); }
+  else { v = &vt[5]; ... }`): GCC merges the two calls and the offset is
+  loaded into `$a0`, as in the original. The `do { } while (0)` the
+  permuter had put around `func_800758F4` is no longer needed.
