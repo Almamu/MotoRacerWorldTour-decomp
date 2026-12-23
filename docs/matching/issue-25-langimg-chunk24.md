@@ -62,8 +62,29 @@ globals.
   - `func_800424E0`: the original hoists 0xFFFFFF and the run's address
     plus 0x194 out of the loop and spills them (a frame of 0x70); GCC
     computes them in place (0x68), which shifts everything after.
-- **Still asm.** `func_8004185C` (392 instructions) and `func_80041F24`
-  (391), more screens of the same kind, not tried.
+- **Set flags cross-jumped.** `func_80041F24` and `func_8004185C` set
+  the flag on whatever `func_800401FC` and `func_80040234` return
+  (`func_800401FC(...)->m_04f.m_flags |= 2;` in each branch): GCC merges
+  the copies into one block on `$v0`, as the original. Through a local it
+  is copied to a saved register first.
+- **A loop from the last bike back.** `func_80041F24` counts the bikes
+  with bit 6 set from the fifth back to the first, comparing the pointer
+  before stepping it: `do { ... } while (p-- != e0);` with the first
+  bike's address in a local declared before `p` (`Bike24 *e0 =
+  r->m_2E8; Bike24 *p = e0 + 4;`), which puts the end in `$a1` first. The
+  bit is `(p->m_00 >> 6) & 1` (`srl; andi`); as a 1-bit field GCC tested
+  `andi 0x40`.
+- **The 11-bit field cleared alone.** Where no other flag change shares
+  the `0xFFFFF800` constant, `&= ~2` on the field is `addiu -3; and` with
+  the constant first, as the original; on the whole word it is the other
+  way round.
+- **Names copied whole.** `func_8004185C` copies 9 and 8 bytes of a name
+  to its buffer with `lw`, `lw`, `lb`: `memcpy(buf, D_800C5064, 9)` with
+  the data declared `int[]` (word-aligned). As a struct of `char[8]` GCC
+  used `lwl`/`lwr`, and as a 12-byte struct it copied three words.
+- **Still parked.** `func_8004185C` (the results screen): 2 off, the best
+  lap's name address (`s1 + 4`), stored after its flag is set, is built in
+  `$v0` where the original uses `$v1`.
 
 ## The functions
 
@@ -71,9 +92,9 @@ globals.
 |---|---|---|
 | `func_8004184C` | matches | returns 1 |
 | `func_80041854` | matches | returns 1 |
-| `func_8004185C` | asm | 392 instructions |
+| `func_8004185C` | parked | the results screen: one register (2 off) |
 | `func_80041E10` | matches | the screen for the scene's definition |
-| `func_80041F24` | asm | 391 instructions |
+| `func_80041F24` | matches | the race's summary: place, time, best lap |
 | `func_800424E0` | parked | the bikes' lines: the loop's constants |
 | `func_80042944` | matches | the slots' names |
 | `func_80042A30` | parked | the bikes' lines by place: the loop's constants |

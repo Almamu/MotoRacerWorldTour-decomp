@@ -34,14 +34,17 @@ position towards the new one and stores the angles (`Ang07`, three
 shorts at the slot's 0x10). The node's position (0x06, 0x0E, 0x16) and its
 direction's x and z bytes (0x1E, 0x1F) are stored last, in 1/32.
 
-Parked at 8 off. What got it there: the slot indexed each time
+Parked at 6 off. What got it there: the slot indexed each time
 (`p->m_slots[slot]`, not a pointer), the copies as inlines with locals
 (`VecCopy07`) so the two copies of the slot's position load twice, the
 second rotation in an inline (`Rot07`) so its address is a temporary,
-and the previous node's position and the angles read in one group. Left:
-the midpoint call's delay slot holds the `a2` move where the original has
-`&h`'s address into `$s7`, and the last copy into `h` swaps `$v0`/`$v1`
-(its halfword in `$v1`, the original's `$a1`).
+the previous node's position and the angles read in one group, and `&h`
+taken into a pointer local just before the midpoint calls (`Vector3 *ph =
+&h;`), which lets the delay slot of the call before them build the
+address into `$s7` as the original (it held the `a2` move). Left: the
+last copy into `h` swaps `$v0`/`$v1` (its halfword in `$v1`, the
+original's `$a1`); a copy through a block of locals, a `short` local for
+the first field, and a second pointer to `h` did not change it.
 
 ## The functions
 
@@ -49,7 +52,7 @@ the midpoint call's delay slot holds the `a2` move where the original has
 |---|---|---|
 | `func_8001F7E4`, `func_8001FCC8`, `func_8001FEE4` | asm | the particles drawn (`rtpt`, `avsz3`, OT links by hand; 314, 136, 129 instructions) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
-| `func_800203A8` | parked | a node's ends and its slot's box: a delay slot and one copy's registers (8 off) |
+| `func_800203A8` | parked | a node's ends and its slot's box: one copy's registers (6 off) |
 | `func_8002083C` | matches | the node cursor |
 | `func_80020868`, `func_80020998` | match | a position added in a new slot, or linked to a handle's |
 | `func_80020AB0` | matches | the frame: visibility into the scratchpad, then the draw |
