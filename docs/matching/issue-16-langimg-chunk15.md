@@ -137,3 +137,17 @@ motor's stiffness and damping at 0xE0 to 0xEC, raised by its tuning
 entry's second byte) into 0x318, and the share into 0x30C, through
 `MULSHIFT`s. The motion is read through `b->m_5D0` each time (the
 permuter's find: with a local, the layout was further off).
+
+## Wave 3, group 1: `func_8002FF3C`
+
+From 5 to 3 off: the second sum added to `m_400` in place (`b->m_400
++= ...`) and the test written on the field, which gives the new value
+the original's register (`$v0`). Left: the test's layout. The original
+branches on the new value's sign first (`bltz`, to the second clause's
+last test), then on the old one's (`bgez` to the end), then `bgtz` on
+the new one to the store, and falls into the second clause's last test
+(`blez` on the old one), which is false on that path. Every order of
+the two clauses, the clauses as nested `if`s (both ways round, which
+gives the order but not the fall-through: GCC keeps a `j` and a second
+store), and a ternary were tried; a 15-minute permuter run found
+nothing.

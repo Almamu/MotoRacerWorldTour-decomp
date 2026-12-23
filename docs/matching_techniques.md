@@ -895,6 +895,19 @@ at each position.
   load wasn't shared. The inline's result went through one more register
   in the original: `d = n >= 2 ? CameraLod(&pos) : 0; lod = d;` (found by
   the permuter).
+- **A field read twice, `lh` and `lhu`, by GCSE.** After a clamp
+  (`if (f > 0x1000) f = 0x1000;`), the original loads the field twice
+  before the clamp's branch, `lh` for the test and `lhu` for a copy that
+  the clamp's side sets to 0x1000 too. That's GCSE making the next
+  statement's read available on both paths; a local copy (any type)
+  gives one load. Written through the field, with the field on the
+  right of the next test, `if (b->m_2BE > b->m_2BC) b->m_2BE =
+  b->m_2BC;`, matched; `b->m_2BC < b->m_2BE` gave the same loads but
+  read 0x2BE later (chunk_10's `func_800271E0`).
+- **`+=` on the field for the register.** `n = o + x; b->f = n;` then a
+  test on `n` put the sum in `$v1`; `b->f += x;` and the test on `b->f`
+  (CSE gives the stored value) put it in the original's `$v0` (chunk_15's
+  `func_8002FF3C`).
 - **A multiplication written as shifts.** `x * 0x3000` is `(x * 3) << 12`
   to GCC; the original's `(x << 12) + (x << 13)` (and `<< 14`, `<< 15`
   for `0xC000`) is written so (`func_80016A8C`, `func_80016C3C`).
@@ -977,6 +990,13 @@ at each position.
   (`func_8006C4A0`).
 
 ### Pointers and locals
+
+- **A spill's store shows where the variable is set.** GCC stores a
+  spilled pseudo to its stack slot right after the instruction that sets
+  it. chunk_09's `func_8002385C` spills the gears' pointer after the
+  loop's first test, so the original sets it there: `x = 0; if (x >=
+  top) return; p = m->m_upshift; for (; x < top; ...)` (with `p` set
+  before the `for`, its store was before the `blez`, 3 off).
 
 - **An array read through a cast pointer.** chunk_33's `func_80053F54`
   reads a player's flags as `((u32 *)o->m_488)[i]`, which adds `i * 4`
@@ -2446,6 +2466,11 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
 
 ## Pitfalls
 
+- **A macro whose header isn't included.** `MULSHIFT` without
+  `mulshift.h` compiles as a call to an undeclared function, with a
+  warning `tools/try_func.py` doesn't show: chunk_07's first draft of
+  `func_8001F7E4` was 328 off that way, 263 with the header. Grep
+  `make NON_MATCHING=1 build`'s output for "implicit declaration".
 - **A chunk that doesn't compile.** `tools/try_func.py` once reported
   matches for a file with errors: the compile pipeline's status was the
   assembler's, and cc1 had left out the broken functions. It runs the

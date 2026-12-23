@@ -163,11 +163,6 @@ void func_800237E8(Motor *m, int *out) {
     }
 }
 
-#ifdef NON_MATCHING
-/* One store (3 off): the top is spilled before the loop's first test here,
- * after it in the original. The do-while around the found case (the
- * permuter's find) gave the top and the previous speed their saved
- * registers (11 off before). */
 /* The engine speeds to shift up at: stepping the engine speed up, the
  * point where the next gear pulls harder than this one, or where this one
  * reaches the top (0xFF0 of it at most). The top is higher in a mode. */
@@ -187,8 +182,13 @@ void func_8002385C(Motor *m) {
     }
     prev = 0;
     g = 0;
+    x = 0;
+    if (x >= top) {
+        return;
+    }
+    /* Set after the first test: that's where the original spills it. */
     p = m->m_upshift;
-    for (x = 0; x < top; x += 0x4CC) {
+    for (; x < top; x += 0x4CC) {
         int w = func_800236F0(m, x, g);
         int found = 0;
         int at = 0;
@@ -215,9 +215,6 @@ void func_8002385C(Motor *m) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_09", func_8002385C);
-#endif
 
 int func_80023A30(void *x, int *spd, int dt, int n, Stats09 *s) {
     int prev = 0;

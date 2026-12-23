@@ -4,6 +4,7 @@
 #include "langimg/ui.h"
 #include "langimg/particle.h"
 #include "gte.h"
+#include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66, -G8, unsplit addresses
  * (docs/matching/issue-8-langimg-chunk07.md). */
@@ -87,6 +88,7 @@ void func_8001DFD8(Racer *r, int dist);
 void func_8001E110(Racer *r);
 extern Racer D_800CA7D8;
 void func_800210B0(void);
+void func_8001F7E4(Particles *ps);
 void func_8001FCC8(Particles *ps);
 void func_8001FEE4(Particles *ps);
 int func_800B6318(void); // rand
@@ -94,7 +96,180 @@ extern int D_800CA960;
 extern short D_800CA968[256]; // random 4.12 fractions
 }
 
+#ifdef NON_MATCHING
+/* A first draft (263 off, 2 instructions short): registers. The original
+ * spills the camera position, the depth limit, the last sprite and the
+ * count and reloads them through $t7, $s1 and $s4 (reload's spill
+ * registers, which also take the zeros of the translation and DQB), as
+ * here, but keeps the particles in $fp (here $s7) and the OT, the length
+ * and the packet in $t9, $t8 and $t1. GCC hoists len - 6 (and its * 4)
+ * out of the loop here; the original computes it at each clamp. */
+extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, uv3
+
+#define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
+#define GTE_RTPS_ONLY() __asm__ volatile(".word 0x4A180001")
+
+/* The particles drawn as sprites (POLY_FT4, 9 words), through the camera:
+ * the particle's sprite (D_800CC030, by m_28), sized by the depth cue
+ * (m_58 the scale, IR0 after rtps) and its two ramps, coloured by depth
+ * cueing its colour towards its far colour by its age. Drawn twice for
+ * the particles that ask for it, the second with the next blend mode.
+ * Lines (func_8001FCC8) if m_4B08 is set; the count drawn in m_4B0E. */
+void func_8001F7E4(Particles *ps) {
+    Camera *cam;
+    CameraLens *lens;
+    int k;
+    u_long *ot;
+    u_long *p;
+    int len;
+    int cx;
+    int cy;
+    int cz;
+    int n;
+    int last;
+    Particle *e;
+    int i;
+    int uv0, tp, uv2, uv3;
+
+    func_8001FEE4(ps);
+    i = 100;
+    if (ps->m_4B08) {
+        func_8001FCC8(ps);
+        return;
+    }
+    e = ps->m_items;
+    cam = D_800C8864;
+    GTE_SET_ROT_VA(&cam->m_view);
+    lens = cam->m_lens;
+    k = lens->m_1C << 16;
+    GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
+    len = D_800CBDC4->len;
+    cx = cam->m_pos.vx;
+    ot = D_800CBDC0;
+    p = (u_long *)D_800C8C70;
+    cy = cam->m_pos.vy;
+    cz = cam->m_pos.vz;
+    ot -= 50;
+    GTE_CTC2(0, 5);
+    GTE_CTC2(0, 6);
+    GTE_CTC2(0, 7);
+    GTE_CTC2(0, 28);
+    n = 0;
+    last = 0;
+    for (; i != 0; i--, e++) {
+        ParticleDef *d;
+        int dbl;
+        u_long *q;
+        int scale, flag, c, age, w, h, sxy, sz, x, y, z, lim;
+
+        if (!e->m_life) {
+            continue;
+        }
+        q = p + 10;
+        {
+            int ax = (e->m_pos.vx - cx) >> 5;
+            int ay = (e->m_pos.vy - cy) >> 5;
+            int az = (e->m_pos.vz - cz) >> 5;
+
+            GTE_MTC2(XY(ax, ay), 0);
+            GTE_MTC2(az, 1);
+        }
+        GTE_CTC2((u16)e->m_58, 27);
+        GTE_RTPS();
+        d = e->m_def;
+        dbl = d->m_05;
+        if (last != e->m_28) {
+            u8 *s = D_800CC030[e->m_28];
+
+            last = e->m_28;
+            uv0 = ((int *)s)[0];
+            tp = ((int *)s)[1] | (d->m_04 << 21);
+            uv2 = ((u16 *)s)[4];
+            uv3 = ((u16 *)s)[5];
+        }
+        p[0] = 0x9000000;
+        p[3] = uv0;
+        p[5] = tp;
+        p[7] = uv2;
+        p[9] = uv3;
+        if (dbl) {
+            q[0] = 0x9000000;
+            q[3] = uv0;
+            q[5] = tp + 0x200000;
+            q[7] = uv2;
+            q[9] = uv3;
+        }
+        GTE_CFC2(flag, 31);
+        if (flag) {
+            continue;
+        }
+        GTE_MFC2(scale, 8);
+        GTE_LWC2(6, 0x34, d);
+        c = d->m_38;
+        GTE_CTC2((c << 4) & 0xFF0, 21);
+        GTE_CTC2((c >> 4) & 0xFF0, 22);
+        GTE_CTC2((c >> 12) & 0xFF0, 23);
+        GTE_MTC2((u16)e->m_alpha, 8);
+        GTE_DPCS();
+        GTE_SWC2(22, 4, p);
+        lim = len - 5;
+        if (dbl) {
+            GTE_SWC2(22, 4, q);
+        }
+        age = e->m_alpha;
+        if (age < d->m_mid) {
+            w = scale * (d->m_a[0] + MULSHIFT(e->m_a.m_step[0], age, e->m_a.m_shift[0])) >> 15;
+            h = d->m_b[0] + MULSHIFT(e->m_b.m_step[0], age, e->m_b.m_shift[0]);
+        } else {
+            age -= d->m_mid;
+            w = scale * (d->m_a[1] + MULSHIFT(e->m_a.m_step[1], age, e->m_a.m_shift[1])) >> 15;
+            h = d->m_b[1] + MULSHIFT(e->m_b.m_step[1], age, e->m_b.m_shift[1]);
+        }
+        h = scale * h >> 15;
+        w >>= 1;
+        GTE_MFC2(sxy, 14);
+        GTE_MFC2(sz, 19);
+        y = sxy >> 16;
+        GTE_MTC2(sz, 17);
+        GTE_MTC2(sz, 18);
+        x = (short)sxy;
+        GTE_AVSZ3();
+        {
+            int x0 = (x - w) & 0xFFFF;
+            int y0 = (y - h) << 16;
+            int a = x0 | y0;
+            int x1 = (x + w) & 0xFFFF;
+            int b = x1 | y0;
+            int y1 = y << 16;
+            int cc = x1 | y1;
+            int dd = x0 | y1;
+
+            p[2] = a;
+            p[4] = b;
+            p[8] = cc;
+            p[6] = dd;
+            if (dbl) {
+                q[2] = a;
+                q[4] = b;
+                q[8] = cc;
+                q[6] = dd;
+            }
+        }
+        GTE_MFC2(z, 7);
+        ADD_PRIM(ot + (z < lim ? z : len - 6), p);
+        p = q;
+        if (dbl) {
+            ADD_PRIM(ot + (z < lim ? z : len - 6), p);
+            p = q + 10;
+        }
+        n++;
+    }
+    D_800C8C70 = (u8 *)p;
+    ps->m_4B0E = n;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
+#endif
 
 #ifdef NON_MATCHING
 /* Registers and two runs (94 off): the loop counter is set at the top in the original (in the prologue), and the same register differences as func_8001FEE4 (camera $a3 for $a2, the Z scale factors swapped, the vertices' ends swapped) */

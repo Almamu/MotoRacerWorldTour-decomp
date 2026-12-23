@@ -11,7 +11,8 @@ extern "C" {
 struct ParticleDef {
     short m_00;
     short m_02;
-    short m_04;
+    s8 m_04;      // the sprite's blend mode (its tpage's bits 5-6)
+    s8 m_05;      // drawn twice, the second with the next blend mode
     short m_rate; // 0x06: how many a step, 4.12 of the strength
     short m_step; // 0x08: the distance between two
     short m_0A;
@@ -27,8 +28,9 @@ struct ParticleDef {
     short m_2E;
     short m_posSpread; // 0x30
     short m_32;
-    int m_34;
-    u8 m_38[8];
+    int m_34; // the colour (and code) depth-cued from
+    int m_38; // the far colour, 8 bits each
+    u8 m_3C[4];
 };
 
 // A particle (0x60 bytes)

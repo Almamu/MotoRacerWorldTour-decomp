@@ -6,7 +6,7 @@ array. Then the slots' visibility, a table of random fractions, and the
 particles' and slots' drawing. One file, `src/langimg/chunk_07.cpp`,
 0x8001F7E4-0x80021154.
 
-24 functions: 18 match, 4 are parked, 2 are still asm.
+24 functions: 18 match, 5 are parked, 1 is still asm.
 
 ## The settings
 
@@ -50,7 +50,7 @@ the first field, and a second pointer to `h` did not change it.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8001F7E4` | asm | the particles drawn (`rtpt`, `avsz3`, OT links by hand; 314 instructions) |
+| `func_8001F7E4` | parked | the particles drawn as sprites: a first draft, registers (263 off, wave 3) |
 | `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers, two runs (94 off) |
 | `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (69 off) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
@@ -130,3 +130,33 @@ as chunk_12 calls it. Declared returning its destination, GCC gave the
 last copy's loads the other registers. The permuter found it, from a
 base made by a script that turns the headers' structs and the chunk's
 declarations into plain C (classes become incomplete structs).
+
+## Wave 3, group 1: `func_8001F7E4`, a first draft
+
+The particles drawn as sprites (`POLY_FT4`, 9 words), or as lines
+(`func_8001FCC8`) when `m_4B08` is set. Per particle: its position
+through the camera (`rtps`, with DQA the particle's `m_58` and DQB 0,
+so IR0 is a size scale by depth), its sprite's words (`D_800CC030[m_28]`,
+read again only when the sprite changes) with the definition's blend
+mode (`m_04 << 21`, the tpage's bits 5-6), its colour depth-cued
+(`dpcs`) from the definition's colour (0x34) towards its far colour
+(0x38, 8 bits each) by its age (`m_4C`), and its size from the
+definition's two ramps (0x1C and 0x22, by the life's halves at
+`m_mid`) scaled by IR0. The quad is the screen position widened by
+half the width either side and raised by the height. Definitions with
+`m_05` set draw a second packet with the next blend mode (`+
+0x200000`). `ParticleDef`'s 0x04 and 0x05 are `s8`s now and 0x38 an
+`int`.
+
+Parked 263 off (2 instructions short), registers mostly. Both spill
+the camera's position, the depth limit (`len - 5`), the last sprite and
+the count, reloaded through `$t7`, `$s1` and `$s4` (reload's spill
+registers, which also take the zeros of the translation and DQB, three
+registers for four `ctc2`s), but the draft hoists `len - 6` and its
+`* 4` out of the loop where the original computes it at each clamp,
+and the particles, the OT, the length and the packet land in other
+registers. The original reads the particle's fields through two
+pointers past it (`e + 0x40`, `e + 0x48`), as the draft does; indexing
+`ps->m_items[i]` was worse. `MULSHIFT` needs `mulshift.h`: without it
+the macro compiles as a call to an undeclared function, with only a
+warning (the first try was 328 off that way).
