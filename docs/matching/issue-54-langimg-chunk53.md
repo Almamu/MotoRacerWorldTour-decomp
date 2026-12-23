@@ -22,7 +22,7 @@ it is GTE code that splat marks hand-written:
 
 One file, `src/langimg/chunk_53.cpp`, 0x8007B3C0-0x8007D130.
 
-14 functions: 9 match, 2 are parked, 3 are still asm.
+14 functions: 12 match, 2 are parked.
 
 ## The settings
 
@@ -73,9 +73,9 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 | `func_8007C428` | matches | the same with the Z scale factors |
 | `func_8007C4EC` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
 | `func_8007C780` | parked | the model's codes run: registers |
-| `func_8007C978` | asm | GTE, 178 instructions |
-| `func_8007CC3C` | asm | GTE, 159 instructions |
-| `func_8007CEB4` | asm | GTE, 160 instructions |
+| `func_8007C978` | matches | flat textured quads by visible cell, mipmapped UVs (third wave) |
+| `func_8007CC3C` | matches | flat textured triangles by visible cell, mipmapped UVs (third wave) |
+| `func_8007CEB4` | matches | shaded textured triangles by visible cell, mipmapped UVs (third wave) |
 
 ## Group 4: the drawing loops are C
 
@@ -231,3 +231,61 @@ input to its output), with `g = f;` written between them; nothing else
 changed. Tried first and not kept: the high half in C (`mask =
 0x7FC70000;`) and only the `ori` as an `asm`, 34 off, the mask moving to
 `$s3`. Whether the asms are volatile doesn't matter.
+
+### The code-table loops (third wave, batch 2)
+
+`func_8007C978`, `func_8007CC3C` and `func_8007CEB4` match. They are the
+model loops `func_8007C780` calls through `D_800C896C` with the codes'
+pointer as a fourth argument: two bytes per face, the second a cell
+index into the scratchpad's table at `0x1F800008` (a face is drawn only
+when its cell is set), the first added to the depth. The ordering table is
+the scratchpad's (`0x1F800004`), its index `((bias + 2) << shift) +
+code * 4 + level` with the shift at `0x1F800000`; the level is the
+average Z over 512 clamped to 3 (taken only with flag 0x200 in the first
+two), and each UV is shifted right by it and masked with `(0xF0F0 >> level)
+| 0xF0F`, a smaller mipmap. Faces whose cell is hidden are skipped by a
+loop before the main one, which the main loop jumps back into (`goto
+again`): the skipped face's vertex pointers have to be computed again.
+
+What it took, beyond the quads' shapes (one GTE op per `asm`, the
+statement-expression `ADD_PRIM53`, `j >>= 16; j <<= 3;` for the last
+vertex):
+- **The face pointer a copy of the argument** (`FaceF53 *f = f0;` after
+  the mask): the original copies `n` first and the face pointer later;
+  with the argument itself it was copied first (`func_8007C978`, 18 to 12).
+- **The bias in the second flags' variable, the shift read just before it**
+  (`sh = *(int *)0x1F800000; m = ... >> 30;` among the UV stores) **and the
+  index summed into it in one statement** (`m = ((m + 2) << sh) + c[0] * 4
+  + lvl; ADD_PRIM53(ot + m, p);`). The permuter's first find was the bias
+  in a variable (1510 to 820); the sum in the call's argument, or in two
+  statements, put the partial sum in another register.
+- **The colour word read into a variable after the flags** (`k =
+  g->m_18; col = g->m_08;`): from 12 to 2.
+- **The scratchpad through a pointer** (`int *spad = (int *)0x1F800000;`,
+  `ot = (u32 *)spad[1]`, `sh = spad[0]`) in `func_8007CC3C` and
+  `func_8007CEB4`: the original rebuilds `0x1F800000` in the loop (`lui
+  $v0, 0x1F80`) though it hoists every other constant. Read as
+  `*(int *)0x1F800000` in the loop, the constant is a loop movable hoisted
+  last, so it has the shortest life of the hoisted constants and the
+  highest priority, and takes a register another constant needed. Through
+  `spad` it's one pseudo from the function's start: the longest life, the
+  lowest priority, no register, rematerialised where it's used.
+  `func_8007C978` (one more value in the loop) matched without it.
+- **The face's copy declared at the top** (`Face53 *g = f;`, reassigned at
+  the top of the loop) in `func_8007CC3C` and `func_8007CEB4`: as a
+  loop-local, CSE took the face pointer as the name for both (its life is
+  longer and the copy doesn't outlive the block), rewrote the copy's
+  loads as offsets from the stepped pointer, and the loop made three
+  pointers of them. A copy first mentioned before the loop is the one CSE
+  keeps (cse.c's `make_regs_eqv`).
+- **The first face's indices read twice** (`a = v + (f->m_00 & 0xFFFF); b
+  = v + (f->m_00 >> 16);`) in `func_8007CC3C`: through a variable the word
+  took `$v1` for the original's `$v0` (10 off to 0).
+- **The packet's copy after the flags' test** (`if (fl & mask) continue; q
+  = p;`) in `func_8007CEB4`: the delay slot gets it either way, but made
+  before the test it overlaps the flags and took `$v1`, which pushed a
+  colour, the packet and finally the ordering table out of registers (a
+  stack slot and 140 off, to 0).
+
+`func_8007CEB4`'s only other difference from `func_8007CC3C` is its three
+colours, read through the face's pointer before the flags' test.

@@ -2179,6 +2179,31 @@ two (or two merged into one).
   (34 off). The asm is a workaround (the original presumably had the
   constant in C, scheduled with a stall these loops don't get), kept with
   a comment saying so (third wave; issue-54-langimg-chunk53.md).
+- **A constant rebuilt in the loop: read it through a pointer set at the
+  top.** chunk_53's code-table loops (`func_8007CC3C`, `func_8007CEB4`)
+  hoist all their constants into saved registers but load the scratchpad's
+  shift with `lui $v0, 0x1F80; lw $v0, 0($v0)` inside the loop. Read as
+  `*(int *)0x1F800000` there, `0x1F800000` is a loop movable, hoisted after
+  the others, so its life is the shortest and its priority the highest, and
+  it takes a register another constant needed. `int *spad = (int
+  *)0x1F800000;` at the top, with `spad[1]` and `spad[0]` for the reads,
+  makes it one pseudo live from the start: the lowest priority, no
+  register, rematerialised at its use as the original's.
+- **A pointer's copy declared before the loop.** In a loop `g = f; f = g +
+  1;` then loads through `g`, CSE names the pair by the register that lives
+  longer: with `g` a loop-local that's `f`, the loads become `f - 0x1C +
+  off` and the loop makes induction pointers of them (two extra registers,
+  `func_8007CC3C` 162 off). Declared at the top (`Face53 *g = f;`, still
+  reassigned in the loop), `g` is mentioned before the CSE block and is
+  kept, and the loads stay `off($a1)` as the original's. `gccdump.loop`
+  (`--cflags=-dL`) shows it as "dest address src reg" givs of `f`.
+- **A copy made after the test it would overlap.** chunk_53's
+  `func_8007CEB4` copies the packet pointer for its `swc2`s in the flags
+  test's delay slot. Written before the `if (fl & mask) continue;`, the
+  copy's register conflicts with the flags', and the register it gets
+  instead pushes three other values out (the table spilled to the stack);
+  written after the test, the delay slot filler still moves it into the
+  slot and every register matches.
 - **Two values set from locals, one move each.** chunk_61's
   `func_8008B7F8` sets the Z averages' scale factors from two divisions:
   `GTE_SET_ZSF(a / x, b / y)` (one statement) or two `GTE_CTC2`s of the
