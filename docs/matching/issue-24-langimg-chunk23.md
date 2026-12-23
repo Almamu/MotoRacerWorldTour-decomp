@@ -5,7 +5,7 @@ A C++ class of named objects with a small state machine, its vtable at
 stage: its tables, its sounds, its numbers from the race's settings.
 One file, `src/langimg/chunk_23.cpp`, 0x8003F6B8-0x8004184C.
 
-55 functions: 52 match, 2 are parked, 1 is still asm (the constructor
+55 functions: 53 match, 1 is parked, 1 is still asm (the constructor
 matched during chunk_45, #46).
 
 ## The settings
@@ -41,7 +41,7 @@ return 0 or 1, or nothing.
 | `func_8004009C` | parked | an entry's text from a format, cut to its room (4 off) |
 | `func_800404D0` | matches | the subclass's constructor (wave 3) |
 | `func_800405A0`, `func_800406A4` | match | the stage's numbers from the settings; a sound bank |
-| `func_800406E0` | parked | the stage's setup, its two tables (5 off) |
+| `func_800406E0` | matches | the stage's setup, its two tables (wave 3) |
 | `func_80040A24` to `func_80040E50` | match | the stage's start, its sounds, virtual calls, the destructor's cleanup |
 
 - **Old-style varargs.** `func_800401FC` and `func_80040178` store their
@@ -115,7 +115,9 @@ length in locals (`src`, `len`, with `src = buf` before the test or
 not) was 27 to 40 off. A 10-minute permuter run on the shared-call form
 went from 535 to 320 and found nothing exact.
 
-`func_800406E0` (5 off): the stage pointer in a local, the declarations'
-order and the vtable entry in a local didn't move the first two
-temporaries. The permuter needs `new int[n]` written as
-`__builtin_vec_new` for its parser.
+`func_800406E0` matches with `func_80044D0C` declared returning `int`
+(chunk_25 defines it `void`): with `void`, the stage's and the vtable's
+first loads took `$v0` and `$v1` where the original has `$v1` and `$a2`
+(5 off). Found by the tooling group's `tools/sweep.py ret`; a stage
+pointer in a local, the declarations' order and the vtable entry in a
+local hadn't moved them. No other function in this chunk calls it.

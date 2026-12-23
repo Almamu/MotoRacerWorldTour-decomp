@@ -261,7 +261,9 @@ extern char D_800C4FC8[], D_800C4FD4[];
 int func_800A6168(char *buf, const char *fmt, char *ap); // vsprintf
 int func_80040A24(Named *o, int *a);
 int func_800406E0(Named *o, int a);
-void func_80044D0C(Named *o, int a);
+int func_80044D0C(
+    Named *o,
+    int a); // int here: declared void (as chunk_25 defines it), func_800406E0's first loads took other registers
 void *__builtin_vec_new(unsigned int n);
 void func_800405A0(Named *o);
 void func_80040B04(Named *o);
@@ -730,8 +732,6 @@ int func_800406A4(Named *o) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* The vtable's and the stage's loads in other temporaries (5 off; func_80044D0C given its second argument, which the original passes on, from 13; D_800D497C declared small for its one la, from 20) */
 /* The stage set up: virtual call 25, its numbers and sounds, its two
  * tables (21 and 9 entries). */
 int func_800406E0(Named *o, int a) {
@@ -781,9 +781,6 @@ int func_800406E0(Named *o, int a) {
     ((Stage *)o->m_A0)->m_160[8] = -1;
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_23", func_800406E0);
-#endif
 
 int func_80040A24(Named *o, int *a) {
     func_80078FC4(D_800CBC94, *a);
