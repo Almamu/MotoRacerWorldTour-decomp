@@ -54,7 +54,7 @@ the first field, and a second pointer to `h` did not change it.
 | `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers, two runs (94 off) |
 | `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (69 off) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
-| `func_800203A8` | parked | a node's ends and its slot's box: one copy's registers (6 off) |
+| `func_800203A8` | matches | a node's ends and its slot's box (wave 2) |
 | `func_8002083C` | matches | the node cursor |
 | `func_80020868`, `func_80020998` | match | a position added in a new slot, or linked to a handle's |
 | `func_80020AB0` | matches | the frame: visibility into the scratchpad, then the draw |
@@ -121,3 +121,12 @@ and reloads them between uses, restores `$s6` after its last use, and
 runs `rtpt` and `avsz3` without the `nop`s GCC's GTE macros put before
 them. No compiler wrote that; it's listed in
 `config/langimg/handwritten.txt`.
+
+## Wave 2, group 3: `func_800203A8`
+
+Matches, from 6 off: chunk_68's `func_800998D0` (`a - b`) is called
+through a `void` declaration (`func_800998D0_void`, an `__asm__` alias),
+as chunk_12 calls it. Declared returning its destination, GCC gave the
+last copy's loads the other registers. The permuter found it, from a
+base made by a script that turns the headers' structs and the chunk's
+declarations into plain C (classes become incomplete structs).

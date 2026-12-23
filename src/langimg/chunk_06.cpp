@@ -150,17 +150,13 @@ void func_8001DA10(Racer *r) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Registers after the planes' loop (35 off): the original keeps the
- * outline's half-length in $a2 and its width in $a1, where GCC puts the
- * length in the register it was read from, and spills the sine table's
- * hoisted %hi to 0xC4($sp) (0xC0 here). The loop matches. */
 /* The racer placed by a matrix: its side axes from its slot's angle, its
  * planes' normals and distances, and its outline's ten points, each
  * rotated, then moved by the translation. */
 void func_8001DA44(Racer *r, MATRIX *m) {
     Vector3 p;
     Vector3 a, b, c, d, e, f, g, h, t, k;
+    volatile int u; // never used: its 4 bytes come before the spill slot, as in the original
     RacePlane *pl;
     int i;
     int w, s, x;
@@ -197,9 +193,9 @@ void func_8001DA44(Racer *r, MATRIX *m) {
     k.vz = s;
     b.vx = r->m_148 + s;
     a.vx = -b.vx;
+    b.vz = a.vz = r->m_15C / 2;
     c.vx = -r->m_148 / 2 - s;
     d.vx = -c.vx;
-    b.vz = a.vz = r->m_15C / 2;
     c.vz = d.vz = r->m_15C;
     h.vx = r->m_14C + s / 4 * 5;
     g.vx = -h.vx;
@@ -226,10 +222,6 @@ void func_8001DA44(Racer *r, MATRIX *m) {
     func_8009887C((long *)&h, (long *)&r->m_pts[8]);
     func_800997D0((long *)&r->m_pts[8], m->t);
 }
-
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001DA44);
-#endif
 
 /* Whether v is inside the racer's three planes; its depth past the
  * second. */

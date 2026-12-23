@@ -332,7 +332,7 @@ int func_800269F0(Bike *b, int x) {
 }
 
 #ifdef NON_MATCHING
-/* The first clamp, written as int compared as shorts, is now cross-jumped into the last one as in the original; left: the call result and the two loads of 0x28E in rotated registers (11 off) */
+/* The first clamp, written as int compared as shorts, is now cross-jumped into the last one as in the original; the middle chain inside a do-while (the permuter's find: it moves the call result into $a0); left: the two loads of 0x28E in each other's registers (7 off) */
 /* The clutch's engagement (m_28E, 4.12): rising towards the engine's
  * speed, held at 0.2 on the ground at a standstill, or set from the
  * engine speed's ratio to m_2BE when shifting; clamped to 0 to 1. */
@@ -362,17 +362,20 @@ void func_80026A1C(Bike *b) {
         }
         return;
     }
-    if (b->m_clutch == 2 || (!b->m_149 && (b->m_2BC <= b->m_motor->m_26 || e < b->m_motor->m_26))) {
-        b->m_28E = 0;
-    } else if (e < b->m_2BE) {
-        b->m_28E = (e << 12) / b->m_2BE;
-        if (b->m_149 && b->m_28E < 0x800) {
-            b->m_28E = 0x800;
+    do {
+        if (b->m_clutch == 2 ||
+            (!b->m_149 && (b->m_2BC <= b->m_motor->m_26 || e < b->m_motor->m_26))) {
+            b->m_28E = 0;
+        } else if (e < b->m_2BE) {
+            b->m_28E = (e << 12) / b->m_2BE;
+            if (b->m_149 && b->m_28E < 0x800) {
+                b->m_28E = 0x800;
+            }
+        } else {
+            b->m_28E = 0x1000;
+            b->m_2BE = b->m_motor->m_26;
         }
-    } else {
-        b->m_28E = 0x1000;
-        b->m_2BE = b->m_motor->m_26;
-    }
+    } while (0);
     {
         u16 v = b->m_28E;
 
