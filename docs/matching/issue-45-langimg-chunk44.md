@@ -46,3 +46,20 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 - `func_8006AD00` matches: the list's first item tested before a `do` loop counting down (`if (!*p++) { r = 0; goto done; } do {...} while (*p++);`).
 - New: `func_80069B24` (the channels' pattern steps each frame), `func_8006A2D4` (a text sound drawn), `func_8006A5D0` (a text kept in the buffer: the sound's address as `(r * 5 << 4) + base`), `func_8006A6B0` (a text taken out), `func_8006AA30` (a text sound added: its five stores in the order x, y, colour, -1, index, found by trying all 120), `func_8006AD60` (expired sounds removed, a `do` loop) and `func_8006AE54` (a player's sounds drawn) match.
 - `func_8006B134` (a group drawn with a box over its view) is written and parked, 36 off: the packets' constants and `ADD_PRIM`'s registers.
+
+## Group 3
+
+- `func_8006A0D8` (a sound's move at frame `now`: between its two ends set
+  by `func_8006A028`, the position from `MULSHIFT` of the distance by the
+  fraction done, `((now - first) << 16) / (last - first)`, with a shift of
+  `s + 16`; past the end, the end, and the move cleared) matches as
+  written. `Snd44`'s 0x18-0x30 are now the move's fields.
+- `func_8006A028` (the move set up: from now plus a delay to plus a
+  length, both ends shifted left by the larger of `30 - lzc(distance)`
+  per axis, with the existing `GTE_LZC`) is parked, 6 off, registers
+  only: the original takes the leading-zero count in `$v1` and 30 in
+  `$v0`, GCC the other way round. `GTE_LZC` as separate `mtc2`/`mfc2`
+  statements gets 30 into `$v0` but moves the other registers (20 off);
+  an early-clobber output, a `u32` or `short` count, the subtraction
+  written other ways and a permuter run (7000 iterations, nothing better) didn't
+  help.

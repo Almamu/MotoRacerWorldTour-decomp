@@ -42,6 +42,12 @@
 
 #define GTE_RTPS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A180001")
 #define GTE_RTPT() __asm__ volatile("nop\n\tnop\n\t.word 0x4A280030")
+// rtpt without the two nops before it (libgte's gte_rtpt_b): chunk_52b's loops fill the
+// load delay with their own instructions
+#define GTE_RTPT_B() __asm__ volatile(".word 0x4A280030")
+// The average of three or four Z values (SZ1-SZ3, SZ0-SZ3) into OTZ (register 7)
+#define GTE_AVSZ3() __asm__ volatile(".word 0x4B58002D")
+#define GTE_AVSZ4() __asm__ volatile(".word 0x4B68002E")
 #define GTE_NCLIP() __asm__ volatile(".word 0x4B400006")
 // The light matrix, from a matrix's first 5 words (through $v0 and $v1;
 // the original declares only $v1 clobbered: func_8001DFD8)

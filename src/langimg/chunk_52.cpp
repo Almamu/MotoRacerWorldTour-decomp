@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "gte.h"
 #include "mulshift.h"
+#include "langimg/mesh.h"
 
 /* The display: its environments, the vsync and drawsync callbacks (docs/matching/issue-53-langimg-chunk52.md) */
 
@@ -151,6 +152,7 @@ void func_80098768(Mat52 *m, Vec52 *v, Vec52 *out);
 void func_800997D0(Vec52 *v, Vec52 *a);
 void func_800985A8(Mat52 *m, Mat52 *out);
 void func_80079AE4(Mat52 *m, int scale);
+void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code);
 }
 
 /* The draw area's and the display area's origin and colour from the settings. */
@@ -433,20 +435,74 @@ void func_80079AE4(Mat52 *m, int scale) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_80079AE4);
 #endif
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_80079C50);
+/* A textured quad (POLY_FT4) drawn with the given colour code: its points projected, the
+ * quad dropped when the GTE flags an error, linked at its average depth (biased by the
+ * quad's bits 11-12, kept below the table's last five entries). */
+void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code) {
+    int mask = 0x7FC7E000;
+    u_long *p = (u_long *)D_800C8C70;
+    u_long *ot = D_800CBDC0;
+    SVECTOR *v0 = &v[q->m_00 & 0xFFFF];
+    SVECTOR *v1 = &v[q->m_00 >> 16];
+    SVECTOR *v2 = &v[q->m_04 & 0xFFFF];
+    SVECTOR *v3 = &v[q->m_04 >> 16];
+    int n = D_800CBDC4->m_04;
+    u_long *s;
+    int flags;
+    int flag;
+    int z;
+
+    GTE_LWC2(0, 0, v0);
+    GTE_LWC2(1, 4, v0);
+    GTE_LWC2(2, 0, v1);
+    GTE_LWC2(3, 4, v1);
+    GTE_LWC2(4, 0, v3);
+    GTE_LWC2(5, 4, v3);
+    GTE_RTPT();
+    flags = q->m_18;
+    s = p;
+    p[0] = 0x09000000;
+    p[1] = code;
+    GTE_CFC2(flag, 31);
+    if (!(flag & mask)) {
+        GTE_SWC2(12, 8, s);
+        GTE_SWC2(13, 16, s);
+        GTE_SWC2(14, 24, s);
+        GTE_LWC2(0, 0, v2);
+        GTE_LWC2(1, 4, v2);
+        GTE_RTPS();
+        {
+            u_long a = q->m_10;
+            u_long b = q->m_0C;
+            u16 c = q->m_14;
+            u16 d = q->m_16;
+
+            p[5] = a;
+            p[3] = b;
+            ((u16 *)p)[18] = c;
+            ((u16 *)p)[14] = d;
+            ((u16 *)p)[11] += 0x20;
+        }
+        GTE_CFC2(flag, 31);
+        if (!(flag & mask)) {
+            int otz;
+            int bias;
+
+            GTE_SWC2(14, 32, s);
+            GTE_AVSZ4();
+            bias = flags << 19;
+            bias &= 0xC0000000;
+            bias >>= 25;
+            GTE_MFC2(otz, 7);
+            z = bias + otz;
+            if (z >= n - 5) {
+                z = n - 6;
+            }
+            ADD_PRIM52(ot + z, p);
+            p += 10;
+        }
+    }
+    D_800C8C70 = (u8 *)p;
+}
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_80079DC0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_8007A198);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_8007A6C4);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_8007A884);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_8007AA74);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_8007AC90);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_8007AED0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_8007B164);

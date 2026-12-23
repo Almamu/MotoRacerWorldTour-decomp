@@ -102,3 +102,53 @@ into `$v0`).
 argument: `func_800895A0` takes the buffer and its size (`m_24`), and
 the prototype here declared only the buffer. The `m_24` in `$a1` was the
 second argument, not a temporary.
+
+## Group 3: the mesh drawers, and chunk_52b
+
+The functions from `func_80079C50` on draw a mesh's faces, one function per
+kind of primitive. Each takes the faces (`MeshQuad`, `MeshTri`, `MeshTriG`,
+`MeshQuadG`, now in `include/langimg/mesh.h`: two 16-bit point indices per
+word, the colour or a pointer to the colours, flags at 0x18), the mesh's
+`SVECTOR`s and a count (or, for `func_80079C50`, one quad and its colour
+code). They project the points with the GTE, drop a face the GTE flags
+(`0x7FC7E000`) or that faces away (unless its bit 30 is set; bit 7 then
+halves its colours), and link the packet at the average depth plus a bias
+from bits 11-12, kept below the table's last five entries.
+
+- `func_80079C50` (a textured quad, `POLY_FT4`) matches in chunk_52. The
+  flags' mask goes in a local set first, the packet pointer is copied for
+  the `swc2`s (`s = p;`), the UVs are read into locals before they're
+  stored, and the bias is computed step by step into its own variable
+  before OTZ is read.
+- The loops after it keep their packet tags, colour codes and
+  `0xC0000000` in saved registers: `-fmove-all-movables`, which breaks
+  chunk_52's matched `func_80079848`. The chunk is cut at `func_8007A198`:
+  **chunk_52b** (0x8007A198-0x8007B3C0, `src/langimg/chunk_52b.cpp`) has the
+  flag. Its functions are this issue's.
+- `func_8007A6C4` (flat triangles, `POLY_F3`), `func_8007A884` (the same
+  with a draw mode packet before each, semi-transparent), `func_8007AA74`
+  (Gouraud triangles, `POLY_G3`), `func_8007AC90` (the same with a draw
+  mode), `func_8007AED0` (Gouraud quads, `POLY_G4`) and `func_8007B164`
+  (flat quads, `POLY_F4`) match. The buffer is checked first
+  (`int used = D_800C8C70 - D_800C8C6C + 4; if (used + n * 4 < D_800C8C78)`);
+  each iteration loads the face's points, steps to the next face (`t =
+  c++;`), runs `rtpt` without the two `nop`s (`GTE_RTPT_B`), then computes
+  the next face's point pointers. The quads project points 0, 1 and 3 with
+  `rtpt` and point 2 with `rtps`; one whose first three points face away
+  is tested again with a second `nclip` on its last three (`opz2 >= -12`).
+  Three findings:
+  - **The link's macro.** With `ADD_PRIM` (a `do { } while (0)`) the
+    ordering table took the depth limit's register: GCC counts the `do` as
+    a loop, which weighs the operands' references. `ADD_PRIM_E`, the same
+    `asm` as a statement expression, matched five of them;
+    `func_8007AED0` wants the `do`, with the entry in a local
+    (`e = ot + z; ADD_PRIM(e, p);`). The permuter found both.
+  - **`(flags >> 30 & 1) != 1`** for the face drawn from behind gives the
+    original's `sra`/`andi`/`beqz`.
+  - **`swc2` after `mfc2 $12`.** `func_8007AED0`'s `mfc2 $t4, $24` is
+    followed by `swc2 $12, ...` (GTE register 12); maspsx took that for a
+    read of `$t4` and put in a `nop`. `tools/maspsx_plus.py` now reads only
+    `swc2`'s base register.
+- Still asm: `func_80079DC0` (a sprite in 3D, 247 instructions, which
+  calls `func_80079C50`) and `func_8007A198` (a mesh with lighting, 332
+  instructions, chunk_52b's first function).
