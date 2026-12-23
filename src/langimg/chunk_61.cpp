@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "gte.h"
 
 struct Vec61 {
     int x;
@@ -202,7 +203,82 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008B500);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008B65C);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008B7F8);
+// What func_8008B7F8 draws a strip's parts with
+struct Strip61 {
+    u8 m_00[8];
+    void *m_08;
+    u8 m_0C[0xC];
+    int m_18; // the translation
+    int m_1C;
+    int m_20;
+};
+// A strip: its four lists of parts, two of each (by the frame's parity)
+struct Part61 {
+    u8 m_00[4];
+    Part61 *m_04; // the next
+    Strip61 *m_08;
+    void *m_0C[2];
+    void *m_14[2];
+    void *m_1C[2];
+    void *m_24[2];
+    u16 m_2C;   // the view it's in
+    s8 m_2E[2]; // shown
+    int m_30;
+    s8 m_34;
+};
+struct View61 {
+    u8 m_00[8];
+    u16 m_08; // its number
+    u8 m_0A[0x22];
+    Part61 *m_2C;
+};
+extern int D_800CA934;
+extern "C" {
+void func_8008B168(void *a, int b, int c);
+void func_8008B208(View61 *v, void *p);
+void func_8008B364(View61 *v, void *p);
+void func_8008B500(View61 *v, void *p);
+void func_8008B65C(View61 *v, void *p);
+void func_8008B7F8(View61 *v);
+}
+
+/* A view's strips drawn, with the Z averages' scales set from the far plane. */
+void func_8008B7F8(View61 *v) {
+    int zsf3, zsf4;
+    int far, a, b;
+    int odd;
+    Part61 *p;
+
+    GTE_GET_ZSF(zsf3, zsf4);
+    far = D_800CA934 >> 12;
+    a = 0x8000000 / (far * 3 << 11);
+    b = 0x8000000 / (far << 13);
+    GTE_CTC2(a, 29);
+    GTE_CTC2(b, 30);
+    odd = v->m_08 & 1;
+    for (p = v->m_2C; p != 0; p = p->m_04) {
+        if (p->m_2C == v->m_08 && p->m_2E[odd]) {
+            Strip61 *s = p->m_08;
+            GTE_CTC2(s->m_18, 5);
+            GTE_CTC2(s->m_1C, 6);
+            GTE_CTC2(s->m_20, 7);
+            func_8008B168(s->m_08, p->m_30, p->m_34);
+            if (p->m_0C[odd]) {
+                func_8008B500(v, p->m_0C[odd]);
+            }
+            if (p->m_14[odd]) {
+                func_8008B65C(v, p->m_14[odd]);
+            }
+            if (p->m_1C[odd]) {
+                func_8008B208(v, p->m_1C[odd]);
+            }
+            if (p->m_24[odd]) {
+                func_8008B364(v, p->m_24[odd]);
+            }
+        }
+    }
+    GTE_SET_ZSF(zsf3, zsf4);
+}
 
 #ifdef NON_MATCHING
 // The second tests' branches: the original branches to 1 on the last test, ours to 0

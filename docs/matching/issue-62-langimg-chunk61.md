@@ -52,7 +52,8 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8008B208`, `func_8008B364`, `func_8008B500`, `func_8008B65C`, `func_8008B7F8` | asm | 88 to 105 instructions |
+| `func_8008B208`, `func_8008B364`, `func_8008B500`, `func_8008B65C` | hand-written | a strip's triangles and quads from the scratchpad's vertices (`addi`) |
+| `func_8008B7F8` | matches | a view's strips drawn |
 | `func_8008B998` | parked | a point against a zone's planes: the last tests' branches |
 | `func_8008BA50` | matches | a plane entered: its easing in set up, or the camera put there |
 | `func_8008BCB0` | parked | the camera along its path: a layout shift |
@@ -121,3 +122,24 @@ stack slot, the others through the address, as the original), the zeroed
 vector through `SetVec61`; both moved above it. One vector's address held
 in a pointer local (`Vec61 *pb = &b`) gives the two scratch vectors the
 original's `$s4` and `$s5`.
+
+## Group 4: the strips
+
+- `func_8008B7F8` matches: for each strip of the view (`View61`'s list at
+  0x2C) shown in this view and on this frame's parity, the GTE's
+  translation set from its part, chunk_60's `func_8008B168`, then its four
+  lists drawn by the four functions below; around it the Z averages'
+  scale factors are set from the far plane (`D_800CA934 >> 12`, times 3
+  for ZSF3) and put back. The two quotients go through locals and two
+  `GTE_CTC2`s: as one `GTE_SET_ZSF` with the divisions inside, or two
+  moves of the expressions, `$v1` and `$a0` were swapped
+  (docs/matching_techniques.md).
+- `func_8008B208`, `func_8008B364`, `func_8008B500` and `func_8008B65C`
+  are listed in `config/langimg/handwritten.txt`: each holds an `addi
+  $reg, $zero, -0x10` (a mask), which GCC never emits (it loads constants
+  with `addiu`/`li`), and their GTE sequences are scheduled by hand (loads
+  between `lwc2` and `avsz3`, no `nop`s before the GTE operations). They
+  build shaded textured triangles and quads and flat textured triangles
+  and quads from vertices already projected into the scratchpad, the
+  texture's colour shifted down by the depth when flag 0x20 is set.
+

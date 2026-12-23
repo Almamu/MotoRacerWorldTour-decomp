@@ -323,6 +323,13 @@ globals), a script that tries every order is quicker than guessing:
   that jump to it. chunk_43's `func_80068038` computes `len / 2` there
   before loading a field: `if (len / 2 > m->m_278)` gave it; with the
   field on the left, the delay slots stayed `nop`s.
+- **A value computed before the test, for the delay slot.** chunk_62's
+  `func_8008D2DC` tests `sum < d || (sum - 50 < d && flag)`, with `sum -
+  50` (into `$a0`) in the first branch's delay slot. Written inside the
+  condition, GCC computes it after the branch and fills the slot from the
+  taken side instead (one instruction more); computed into a local before
+  the `if` (`lim = sum - 50;`), it's an instruction from before the
+  branch, which `reorg` takes for the slot.
 - **A branch with the `else`'s store in its delay slot.** A test whose
   branch jumps to the join with a constant stored in its delay slot, and
   whose fall-through stores another, is an `if`/`else` with the jumping
@@ -618,6 +625,13 @@ globals), a script that tries every order is quicker than guessing:
   a->vz; x -= b->vx; ...` and then the stores; `d->vx = a->vx - b->vx`
   interleaves the loads, and six locals take other registers. On
   `SVECTOR`s the locals are `int`, not `short` (`func_80099EBC`).
+- **Each step its own statement, for a long function's registers.**
+  chunk_62's `func_8008D2DC` (a two-bone solver, 361 instructions, eight
+  values spilled) keeps every coordinate in one saved register from load
+  to store: `dx = c->m_54.vx; dx <<= s; dx -= bx;`, `rx *= h; rx >>= 12;
+  rx += px;`, `dx >>= s;` before its store. Each expression written whole
+  (`dx = (c->m_54.vx << s) - bx`) added a temporary and moved the
+  registers, some of them by a whole run (6 to 320 off per site).
 - **A pointer variable stops constant folding.** `base + (a * 0x200 +
   0x820)` assigned to a pointer variable keeps `0x820` added to the
   index; inline, GCC folds it into the load's offset (`0x82C(...)`). Then
@@ -826,6 +840,11 @@ globals), a script that tries every order is quicker than guessing:
 - **Declaration order sets stack slots.** GCC 2.91.66 gives locals stack
   slots in their declaration order, so two locals swapped in the frame are
   declared the other way round: `func_800167F8`'s `b`, then `a`.
+  The same for spilled registers: chunk_62's `func_8008D2DC` spills
+  eight locals through `$t2`, at 0x10 to 0x2C in the order they're
+  declared (the base's three coordinates, the child, the offset's three,
+  then the height); with the height declared before the offset it took
+  0x20 and moved the others up.
 - **Locals in separate blocks share slots.** Variables declared in two
   sibling blocks can get the same stack slot; the original's frame shows
   where: `func_80016E34`'s matrix and its two vectors, both at `0x10`.
@@ -1570,6 +1589,11 @@ two (or two merged into one).
 - **Single moves** (`GTE_CTC2`, `GTE_MTC2`, `GTE_MFC2`, `GTE_CFC2`): one
   instruction per `asm` statement, with registers GCC chooses, as the
   original's are.
+- **Two values set from locals, one move each.** chunk_61's
+  `func_8008B7F8` sets the Z averages' scale factors from two divisions:
+  `GTE_SET_ZSF(a / x, b / y)` (one statement) or two `GTE_CTC2`s of the
+  expressions swapped `$v1` and `$a0`; the quotients in locals first,
+  then `GTE_CTC2(a, 29); GTE_CTC2(b, 30);`, matched.
 - **Outputs listed in reverse for the saved registers.** chunk_53's
   `func_8007C428` saves the Z scale factors (`cfc2` from 29 and 30) in
   `$s2` and `$s3` across a call; two `GTE_CFC2`s, or one statement with
