@@ -775,8 +775,6 @@ void func_80052EB0(Own32 *o) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052EB0);
 #endif
 
-#ifdef NON_MATCHING
-// The last call's arguments: the original loads D_800C89F4 before the font, GCC the font first (4 off).
 void func_80053048(Own32 *o) {
     Run32 *r = o->m_378;
 
@@ -810,13 +808,16 @@ void func_80053048(Own32 *o) {
             }
             D_800C89D0 = y;
             w = D_800C8D90->m_28;
-            func_80080040(D_800CBD64, (char *)D_800C89F4 + 0xB8, w, x, 0);
+            {
+                // The font read through a pointer: as the plain global GCC loads it before
+                // D_800C89F4, the original after (the permuter's find).
+                int *font = &D_800CBD64;
+
+                func_80080040(*font, (char *)D_800C89F4 + 0xB8, w, x, 0);
+            }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80053048);
-#endif
 
 Spr32 *func_80053198(Own32 *o, int i) {
     Run32 *r = o->m_378;

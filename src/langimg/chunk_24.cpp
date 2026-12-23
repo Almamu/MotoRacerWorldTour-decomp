@@ -228,7 +228,7 @@ void func_8006F7D4(void);
 int func_800A60AC(const char *a, const char *b);
 Entry24 *func_800401FC(Named24 *o, Def24 *d, Entry24 *e, const char *s, ...);
 Def24 *func_8003CB24(Scene24 *s, const char *name);
-void func_8003A9F4(Def24 *d, const char *name, int on, int x);
+int func_8003A9F4(Def24 *d, const char *name, int on, int x);
 int func_80044AFC(void *p, int x);
 Entry24 *func_80040234(Named24 *o, Def24 *d, Entry24 *e, int x);
 int func_800A5DBC(char *buf, int t, int f);
@@ -260,8 +260,6 @@ int func_80041854(void) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-// 2 off: the best lap's name address (s1 + 4), stored after its flag, is built in $v0 where the original uses $v1.
 // The results screen: each line's place, name, flag and time, then the best lap's.
 void func_8004185C(Named24 *o, Run24 *r) {
     char buf[16];
@@ -379,9 +377,6 @@ void func_8004185C(Named24 *o, Run24 *r) {
     }
     o->m_13C = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_24", func_8004185C);
-#endif
 
 void func_80041E10(Named24 *o, Run24 *r) {
     Scene24 *s = o->m_A0;

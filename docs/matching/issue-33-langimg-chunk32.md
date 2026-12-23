@@ -30,7 +30,7 @@ image for 0x304.
 
 One file, `src/langimg/chunk_32.cpp`, 0x800514F4-0x800536F4.
 
-19 functions: 13 match, 4 are parked, 2 are still asm.
+19 functions: 14 match, 3 are parked, 2 are still asm.
 
 ## The settings
 
@@ -102,7 +102,7 @@ globals `D_800C676C` and `D_800CB374`.
   - `func_80053048` (the text for the run's mode 3): the screen's field
     read into a local before the call (the permuter's change) fixed most
     of it; the original then loads `D_800C89F4` before the font, GCC the
-    font first (4 off).
+    font first (4 off). Matched in wave 2, below.
 - **Still asm.** `func_8005215C` (369 instructions) switches the stack
   to the scratchpad around a call (`$sp` saved in `D_800BCF54`, set to
   0x1F800400) and uses `$fp`; `func_80052868` (402 instructions) is
@@ -128,6 +128,14 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80052720` | parked | four binary digits drawn: the loop |
 | `func_80052868` | asm | 402 instructions (hand-written) |
 | `func_80052EB0` | parked | a frame's display: the stores' registers |
-| `func_80053048` | parked | the text for the run's mode 3: the call's loads |
+| `func_80053048` | matches | the text for the run's mode 3 |
 | `func_80053198` | matches | a player's sprite |
 | `func_80053250` | matches | a player's display |
+
+## Group 2, wave 2
+
+`func_80053048` matches. The last call's font is read through a pointer,
+`int *font = &D_800CBD64; func_80080040(*font, ...)`: through the plain
+global GCC scheduled its load before `D_800C89F4`'s, the original after.
+The permuter found it (`volatile` gives the same order, but is not what
+the source would say).

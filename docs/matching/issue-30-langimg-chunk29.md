@@ -15,7 +15,7 @@ Around them:
 
 One file, `src/langimg/chunk_29.cpp`, 0x8004B4B0-0x8004D560.
 
-31 functions: 24 match, 4 are parked, 3 are still asm.
+31 functions: 26 match, 5 are parked.
 
 ## The settings
 
@@ -90,7 +90,7 @@ small globals.
 | `func_8004CB5C` | matches | a player's camera target, or the identity |
 | `func_8004CD5C` | matches | a player's view from their current object |
 | `func_8004CEFC` | matches | the player's view turned by the camera's angles, its eye placed |
-| `func_8004D068` | parked | the same from a followed body: 6 off |
+| `func_8004D068` | matches | the same from a followed body |
 | `func_8004D300` | parked | a camera behind a bike: an address merged |
 
 ## Fourth pass
@@ -180,3 +180,18 @@ run found only noise.
 
 `func_8004D068` stays parked at 6 off: a 15-minute permuter run found
 nothing.
+
+## Group 2, wave 2
+
+`func_8004D068` matches. Two changes:
+
+- Its call to `func_80098354` had no declaration. cc1plus 2.91.66 only
+  warns about that ("implicit declaration of function `int
+  func_80098354(...)'"), and the implicit declaration returns `int`.
+  Declared `void`, as chunk_30 and chunk_33 have it, the two copies of `g
+  + i * 4` took the original's `$v0` and `$v1`.
+- The bodies' array's address: `int k = i << 2; u8 *b0 = (u8
+  *)g->m_474; pb = (Body29 **)(b0 + k);` shifts first and adds the index
+  to `g + 0x474`, as the original. `g->m_474 + i` added 0x474 to the
+  shifted index, an accessor shifted after the add, and with the shift
+  inline the add came before the shift.

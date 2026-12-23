@@ -894,6 +894,16 @@ at each position.
   again for the result: `x = &T[c]; y = &T[*b++]; if (*x != *y) return *x
   - *y;`. Its `strnicmp` matched only with the character a `short` (the
   permuter).
+- **A global read through a pointer, for its load's place.** chunk_32's
+  `func_80053048` passes a font (`D_800CBD64`, a plain `int`) and a
+  pointer global's field to a call; the original loads the pointer
+  global first, GCC loaded the font first. `int *font = &D_800CBD64;
+  f(*font, ...)` put it second (the permuter's find).
+- **The index shifted before it's added: a byte offset in a local.**
+  chunk_29's `func_8004D068` shifts `i` and adds it to `g + 0x474`: `int k
+  = i << 2; u8 *b0 = (u8 *)g->m_474; p = (T **)(b0 + k);`. Written
+  `g->m_474 + i`, GCC added 0x474 to the shifted index; with the shift
+  inline (`b0 + (i << 2)`) the add came before the shift.
 - **A table's address after its index.** chunk_47's tables are read with
   the index's shift before the address's `lui`. That's GCC with the
   address as one `la` (`-mno-split-addresses` code), which this chunk
@@ -1015,6 +1025,13 @@ at each position.
   type in turn (an `__asm__`-labelled alias, non-`void` to `void` and
   `void` to `int`) for every parked function of a range is cheap and
   found both (the second wave's group 3).
+- **A call with no declaration.** cc1plus 2.91.66 only warns about a
+  call to an undeclared function ("implicit declaration of function `int
+  f(...)'") and compiles it as returning `int`, so parked C can carry one
+  unnoticed. chunk_29's `func_8004D068` called `func_80098354` that way;
+  declared `void`, as the other chunks have it, it matched (6 off to 0
+  with the change below). Compile a chunk with `-D NON_MATCHING` and read
+  the warnings.
 - **Declare what a callee takes.** As with return types, a prototype
   with the wrong number of arguments changes the caller: chunk_25 passed
   `k` to `func_8001687C`, which takes nothing (chunk_02b's definition),
@@ -1293,7 +1310,9 @@ Locals declared before the array keep their place in the frame.
   used. When a register differs right after a call, try an `int` return
   on the callee first.
   chunk_38's `func_8005E2A8` matched once `func_8006C694` was declared
-  with chunk_45's `int` return, not `void`. The callee's own definition
+  with chunk_45's `int` return, not `void`, and chunk_24's
+  `func_8004185C` once `func_8003A9F4` was declared with chunk_20's `int`
+  (a register two instructions before the call; the permuter's find). The callee's own definition
   also gives its parameters: `func_8006C094` and `func_8006976C` take a
   third argument, which explained registers the original kept free
   (`func_8005DF6C` passes its own `$a1` and `$a2` on). chunk_32's
