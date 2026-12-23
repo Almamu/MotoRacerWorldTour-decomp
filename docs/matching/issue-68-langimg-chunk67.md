@@ -14,7 +14,7 @@ The game's maths library.
 
 One file, `src/langimg/chunk_67.cpp`, 0x80097128-0x800990E8.
 
-30 functions: 24 match, 4 are parked, 2 are still asm (after group 5, wave 2).
+30 functions: 26 match, 4 are parked, none is still asm (after group 5, wave 2).
 
 ## The settings
 
@@ -63,7 +63,7 @@ globals.
 | `func_80097AC8` | matches | a square root (the GTE's leading zeros) |
 | `func_80097B7C` | matches | a 64-bit square root |
 | `func_80097D08` | matches | a look-at matrix from two points |
-| `func_80097E4C`, `func_80097F68` | asm | GTE: a rotation from angles |
+| `func_80097E4C`, `func_80097F68` | match | GTE: a rotation from angles (group 5, wave 2) |
 | `func_80098090` | matches | a transpose |
 | `func_800980F4` | matches | an inverse in place |
 | `func_80098178` | matches | an inverse |
@@ -207,8 +207,13 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
   two of n's words swap `$t0` and `$t1`. The variables' declaration order
   (60 orders) changed nothing; the fixed registers `$v1`/`$a2` for the matrix
   left the swap (14 off).
-- `func_80097E4C` and `func_80097F68` (rotations from three angles, with
-  `gpf` and `op`) stay asm: every product is read with `mflo` far from its
-  `mult`, across GTE moves, and the columns always go through `$t4` and
-  `$t5`; they look hand-written.
+- `func_80097E4C` and `func_80097F68` (rotations from three angles, or from
+  an `SVec67` of them) match, though they looked hand-written: the columns
+  read back from the GTE go through two local register variables (`register
+  int r4 asm("$12")`, `r5 asm("$13")`), and each multiply is an `asm` of its
+  own (`MULT67`) with its `mflo` (`MFLO67`) several moves later, as the
+  chunk's 64-bit maths does; `gpf 1` and `op 1` are `.word`s with their two
+  `nop`s. The sine table is read through an entry pointer reused for the
+  three angles, and each product's low word is moved into one `u32` and
+  shifted into another (`MFLO67(p); v = p >> 12;`, the original's `srl`).
 

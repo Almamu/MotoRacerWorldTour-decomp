@@ -2071,6 +2071,11 @@ two (or two merged into one).
   scheduled between a move and its load or store: a `register int t
   asm("$11")` local and one single-instruction macro per move (`t = e.x;
   GTE_CTC2(t, 0);`, `GTE_CFC2(t, 0); m[0] = t;`).
+- **Functions that look hand-written because of fixed registers.**
+  chunk_67's `func_80097E4C` and `func_80097F68` read every GTE result
+  through `$t4` and `$t5` and keep a `mult` apart from its `mflo` across
+  GTE moves: two `register` locals in `$12` and `$13`, and the multiply and
+  `mflo` as `asm`s of their own, give both exactly.
 - **Two reads in one `asm` for two registers.** Two `mfc2`/`cfc2`s in a
   row whose results are both live get one register each only as one `asm`
   with two outputs (chunk_66's `GTE_GET_FLAG_MAC1`, as `GTE_GET_ZSF`).

@@ -54,6 +54,8 @@ int func_80097944(u32 lo, u32 hi, u32 d);
 int func_80097B7C(u32 lo, u32 hi);
 Vec67 *func_80098768(Mat67 *m, Vec67 *v, Vec67 *out); // returns out
 Vec67 *func_8009887C(Vec67 *v, Vec67 *out);
+void func_80097E4C(Mat67 *m, int ax, int ay, int az);
+void func_80097F68(Mat67 *m, SVec67 *r);
 Mat67 *func_800985A8(Mat67 *n, Mat67 *out);
 Mat67 *func_80098674(Mat67 *m, Mat67 *n, Mat67 *out);
 void func_8009793C(void);
@@ -550,9 +552,145 @@ Mat67 *func_80097D08(Mat67 *m, Vec67 *a, Vec67 *b) {
     return m;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80097E4C);
+// A signed multiply and its low word, each its own statement (as DIVU67)
+#define MULT67(a, b) __asm__ volatile("mult\t%0, %1" : : "r"(a), "r"(b))
+// IR times IR0 (gpf 1) and the outer product of the rotation's diagonal and
+// IR (op 1), with their nops
+#define GTE_GPF67() __asm__ volatile("nop\n\tnop\n\t.word 0x4B98003D")
+#define GTE_OP67() __asm__ volatile("nop\n\tnop\n\t.word 0x4B78000C")
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80097F68);
+/* The rotation matrix from three angles (4096 a turn), its products of sines
+ * and cosines through the GTE's gpf and op and the multiplier. */
+void func_80097E4C(Mat67 *m, int ax, int ay, int az) {
+    register int r4 asm("$12");
+    register int r5 asm("$13");
+    SinCos67 *t = D_800BF3A0;
+    SinCos67 *e;
+    int sx, cx, sy, cy, sz, cz;
+    int v, w;
+    u32 p;
+
+    e = &t[ax & 0xFFF];
+    cx = e->c;
+    sx = e->s;
+    e = &t[ay & 0xFFF];
+    cy = e->c;
+    sy = e->s;
+    e = &t[az & 0xFFF];
+    cz = e->c;
+    sz = e->s;
+    MULT67(sx, sy);
+    GTE_MTC2(cy, 8);
+    GTE_MTC2(cz, 9);
+    GTE_MTC2(-sz, 10);
+    GTE_MTC2(-sx, 11);
+    GTE_GPF67();
+    m->m[0][2] = sy;
+    GTE_MFC2(r4, 9);
+    GTE_MFC2(r5, 10);
+    GTE_MFC2(w, 11);
+    MFLO67(p);
+    v = p >> 12;
+    GTE_MTC2(cx, 9);
+    MULT67(cx, sy);
+    GTE_MTC2(-v, 10);
+    GTE_MTC2(sz, 11);
+    GTE_CTC2(v, 0);
+    GTE_CTC2(cx, 2);
+    GTE_CTC2(cz, 4);
+    GTE_OP67();
+    m->m[0][0] = r4;
+    m->m[0][1] = r5;
+    m->m[1][2] = w;
+    GTE_MFC2(r4, 9);
+    GTE_MFC2(r5, 10);
+    MFLO67(p);
+    v = p >> 12;
+    GTE_MTC2(sx, 9);
+    MULT67(cx, cy);
+    GTE_MTC2(v, 10);
+    GTE_MTC2(sz, 11);
+    GTE_CTC2(-v, 0);
+    GTE_CTC2(sx, 2);
+    GTE_OP67();
+    m->m[1][0] = r4;
+    m->m[1][1] = r5;
+    GTE_MFC2(r4, 9);
+    GTE_MFC2(r5, 10);
+    m->m[2][0] = r4;
+    m->m[2][1] = r5;
+    MFLO67(p);
+    m->m[2][2] = p >> 12;
+}
+
+/* The rotation matrix from a vector of three angles, the products in the
+ * other order of axes from func_80097E4C's. */
+void func_80097F68(Mat67 *m, SVec67 *r) {
+    register int r4 asm("$12");
+    register int r5 asm("$13");
+    SinCos67 *t = D_800BF3A0;
+    SinCos67 *e;
+    int sx, cx, sy, cy, sz, cz;
+    int x, y;
+    int v, w;
+    u32 p;
+
+    x = r->x;
+    y = r->y;
+    e = &t[x & 0xFFF];
+    cx = e->c;
+    sx = e->s;
+    e = &t[y & 0xFFF];
+    cy = e->c;
+    sy = e->s;
+    x = r->z;
+    e = &t[x & 0xFFF];
+    cz = e->c;
+    sz = e->s;
+    MULT67(sx, sy);
+    GTE_MTC2(cx, 8);
+    GTE_MTC2(sy, 9);
+    GTE_MTC2(sz, 10);
+    GTE_MTC2(cz, 11);
+    GTE_GPF67();
+    m->m[1][2] = -sx;
+    GTE_MFC2(r4, 9);
+    GTE_MFC2(r5, 10);
+    GTE_MFC2(w, 11);
+    MFLO67(p);
+    v = p >> 12;
+    GTE_MTC2(cz, 9);
+    MULT67(cy, sx);
+    GTE_MTC2(-sz, 10);
+    GTE_MTC2(cy, 11);
+    GTE_CTC2(sz, 0);
+    GTE_CTC2(cz, 2);
+    GTE_CTC2(v, 4);
+    GTE_OP67();
+    m->m[0][2] = r4;
+    m->m[1][0] = r5;
+    m->m[1][1] = w;
+    GTE_MFC2(r4, 9);
+    GTE_MFC2(r5, 10);
+    MFLO67(p);
+    v = p >> 12;
+    GTE_MTC2(v, 9);
+    MULT67(cx, cy);
+    GTE_MTC2(sy, 10);
+    GTE_MTC2(sz, 11);
+    GTE_CTC2(-sy, 0);
+    GTE_CTC2(v, 2);
+    GTE_CTC2(cz, 4);
+    GTE_OP67();
+    m->m[0][0] = r4;
+    m->m[0][1] = r5;
+    GTE_MFC2(r4, 9);
+    GTE_MFC2(r5, 10);
+    m->m[2][0] = r4;
+    m->m[2][1] = r5;
+    MFLO67(p);
+    m->m[2][2] = p >> 12;
+}
 
 /* d = s's transpose, its translation copied. */
 void func_80098090(Mat67 *d, Mat67 *s) {
