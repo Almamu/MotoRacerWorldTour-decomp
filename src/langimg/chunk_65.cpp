@@ -427,7 +427,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80093FFC);
 #endif
 
 #ifdef NON_MATCHING
-// GCC turns the last test into slt/xori; the original branches to a return 1 and a return 0 (7 off).
+// The last test's two exits laid out the other way round (4 off): the
+// original falls through to the return 1 and branches to a return 0 of its
+// own at the end; ours falls through to that return 0 and branches to the 1.
+// With the second exit a goto to a label of its own (not merged with the
+// other return 0) GCC no longer folds the test into slt/xori (7 off before).
 int func_80094368(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
     register Rnd65 *g_rnd65 asm("$25");
     int lo, hi, lo2, hi2;
@@ -475,10 +479,12 @@ int func_80094368(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
             return 0;
         }
         if (g_rnd65->m_06 < lo2) {
-            return 0;
+            goto none;
         }
         return 1;
     }
+    return 0;
+none:
     return 0;
 }
 #else

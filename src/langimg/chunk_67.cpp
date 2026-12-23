@@ -690,8 +690,6 @@ Mat67 *func_80098224(Mat67 *m, Mat67 *s) {
     return m;
 }
 
-#ifdef NON_MATCHING
-// Registers: the components and their absolute values each one register off (30 differ, the same instructions)
 /* A rotation about y from s's direction (x and z of its third column), its length approximated. */
 Mat67 *func_80098354(Mat67 *m, Mat67 *s) {
     int x = s->m[0][2];
@@ -699,12 +697,11 @@ Mat67 *func_80098354(Mat67 *m, Mat67 *s) {
     int ax = x < 0 ? -x : x;
     int az = z < 0 ? -z : z;
     int mx = az;
-    int k;
 
     if (az < ax) {
         mx = ax;
     }
-    k = 0x1000000 / ((ax + az + mx * 2) / 3);
+    mx = 0x1000000 / ((ax + az + mx * 2) / 3);
     m->m[1][0] = 0;
     m->m[0][1] = 0;
     m->m[2][1] = 0;
@@ -713,17 +710,14 @@ Mat67 *func_80098354(Mat67 *m, Mat67 *s) {
     m->t.y = 0;
     m->t.x = 0;
     m->m[1][1] = 0x1000;
-    x = x * k >> 12;
+    x = x * mx >> 12;
     m->m[2][0] = -x;
     m->m[0][2] = x;
-    z = z * k >> 12;
+    z = z * mx >> 12;
     m->m[0][0] = z;
     m->m[2][2] = z;
     return m;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80098354);
-#endif
 
 /* The angles of a rotation matrix. */
 SVec67 *func_80098418(Mat67 *m, SVec67 *r) {
@@ -878,43 +872,34 @@ void func_80098E38(Vec67 *a, Vec67 *b) {
     a->z = MAX67(a->z, b->z);
 }
 
-#ifdef NON_MATCHING
-// The constant 0x3FFFF: the original sets it before each component's load, ours after (in the load's delay)
 /* v scaled to a length of 4096. */
 void func_80098E9C(Vec67 *v) {
     int len = func_8009923C(v);
 
     if (len) {
         int l = (u32)len >> 12;
-        int t;
         int r;
 
-        t = v->x;
-        if (0x3FFFF >= ABS67(t)) {
-            r = (t << 12) / len;
+        if (0x3FFFF >= ABS67(v->x)) {
+            r = (v->x << 12) / len;
         } else {
-            r = t / l;
+            r = v->x / l;
         }
         v->x = r;
-        t = v->y;
-        if (0x3FFFF >= ABS67(t)) {
-            r = (t << 12) / len;
+        if (0x3FFFF >= ABS67(v->y)) {
+            r = (v->y << 12) / len;
         } else {
-            r = t / l;
+            r = v->y / l;
         }
         v->y = r;
-        t = v->z;
-        if (0x3FFFF >= ABS67(t)) {
-            r = (t << 12) / len;
+        if (0x3FFFF >= ABS67(v->z)) {
+            r = (v->z << 12) / len;
         } else {
-            r = t / l;
+            r = v->z / l;
         }
         v->z = r;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80098E9C);
-#endif
 
 #ifdef NON_MATCHING
 // Registers and order after the halving: the original reads each component before the limit's shift

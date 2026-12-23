@@ -671,6 +671,15 @@ globals), a script that tries every order is quicker than guessing:
   temporary, the source may reuse one variable for two values one after the
   other (chunk_15's `func_8003031C`: `l = f() >> 3; if (l + 0x80 < a) { l =
   g(); ...`); with two variables the sum reused the first value's register.
+  chunk_67's `func_80098354` puts a scale into the variable that held the
+  maximum it was computed from (`mx = 0x1000000 / ((ax + az + mx * 2) /
+  3);`): with a variable of its own, every register after it was one off
+  (30 differ; the permuter's find).
+- **A field read again in each expression, the result stored once.**
+  chunk_67's `func_80098E9C` normalises each component with `if (0x3FFFF
+  >= ABS67(v->x)) r = (v->x << 12) / len; else r = v->x / l; v->x = r;`:
+  through a local copy of the field GCC moved a constant's `ori` into the
+  first load's delay (the original loads it before), and with a store in each branch the join's store came out twice.
 - **A flag as a conditional expression.** chunk_13's `func_8002CED4`
   matched with `big = l ? (f || l > len + 0x2000) : 0;` where `l && (...)`
   and `if`s gave the length and the flag each other's temporaries.
