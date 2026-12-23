@@ -294,6 +294,11 @@ globals), a script that tries every order is quicker than guessing:
 - **A copy set after the early return.** chunk_67's square root copies its
   argument to shift it: `if ((u32)x < 2) return x; v = x; r = 0; ...`;
   `u32 v = x;` at the declaration swapped two registers (`func_80097AC8`).
+- **A difference in a local before a quotient.** chunk_12's
+  `func_8002B40C` computes `s->m_1C - base` into a local, then `0x4000000
+  / t`, then the two `MULSHIFT`s. Written inside the `MULSHIFT` call, the
+  difference moved after the division and the constant's `lui` into the
+  delay slot of the branch before (two instructions short).
 
 ### Result variables
 

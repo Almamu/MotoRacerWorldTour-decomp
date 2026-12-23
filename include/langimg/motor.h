@@ -43,7 +43,12 @@ struct Motor {
     int m_B0;
     int m_B4;
     int m_B8;
-    u8 m_BC[0x18];
+    int m_BC; // 0xBC: the front wheel's lowest travel (the highest: m_AC - m_C0)
+    int m_C0;
+    int m_C4; // the rear's (the highest: m_B0 - m_C8)
+    int m_C8;
+    int m_CC; // the travel's speed limits, extending
+    int m_D0; // and compressing
     int m_D4;
     int m_D8;
     int m_DC;

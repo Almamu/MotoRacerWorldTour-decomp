@@ -15,6 +15,7 @@ void func_8002A268(Bike *b, Vector3 *v);
 void func_8002A3F0(Bike *b);
 void func_8002A7A0(Bike *b, int steer, int f);
 void func_8002AF8C(Bike *b);
+void func_8002B40C(Bike *b, int front);
 extern int D_800D5F40;
 extern int D_800D5F30;
 Vector3 *func_80099D74(Vector3 *v, int shift); // v << shift
@@ -519,4 +520,67 @@ void func_8002AF8C(Bike *b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_12", func_8002AF8C);
 #endif
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_12", func_8002B40C);
+/* A wheel's suspension travel (the front's with front set, else the
+ * rear's) from the wheel's height: its speed limited both ways (for some
+ * motors), then kept within the motor's range, the wheel moved with it. */
+void func_8002B40C(Bike *b, int front) {
+    if (front) {
+        b->m_5D0->m_1C = b->m_234.vy - b->m_24C + b->m_motor->m_B4;
+        if (b->m_58 && b->m_5D0->m_14) {
+            Motion *s = b->m_5D0;
+            int t = b->m_294;
+            int base = b->m_5CC->m_1C;
+            int d = s->m_1C - base;
+            int q = 0x4000000 / t;
+            int v = MULSHIFT(d, MULSHIFT(q, q, 13), 13);
+            Motor *m = b->m_motor;
+
+            if (m->m_D0 < v) {
+                s->m_1C = base + MULSHIFT(m->m_D0, t * t, 26);
+            } else if (v < -m->m_CC) {
+                s->m_1C = base + MULSHIFT(-m->m_CC, t * t, 26);
+                b->m_234.vy = b->m_5D0->m_1C + b->m_24C - b->m_motor->m_B4;
+            }
+        }
+        if (b->m_5D0->m_1C < b->m_motor->m_BC) {
+            b->m_5D0->m_1C = b->m_motor->m_BC;
+            b->m_234.vy = b->m_5D0->m_1C + b->m_24C - b->m_motor->m_B4;
+        } else {
+            Motion *s = b->m_5D0;
+            int top = b->m_motor->m_AC - b->m_motor->m_C0;
+
+            if (top < s->m_1C) {
+                s->m_1C = top;
+            }
+        }
+    } else {
+        b->m_5D0->m_20 = b->m_240.vy - b->m_250 + b->m_motor->m_B8;
+        if (b->m_58 && b->m_5D0->m_18) {
+            Motion *s = b->m_5D0;
+            int t = b->m_294;
+            int base = b->m_5CC->m_20;
+            int d = s->m_20 - base;
+            int q = 0x4000000 / t;
+            int v = MULSHIFT(d, MULSHIFT(q, q, 13), 13);
+            Motor *m = b->m_motor;
+
+            if (m->m_D0 < v) {
+                s->m_20 = base + MULSHIFT(m->m_D0, t * t, 26);
+            } else if (v < -m->m_CC) {
+                s->m_20 = base + MULSHIFT(-m->m_CC, t * t, 26);
+                b->m_240.vy = b->m_5D0->m_20 + b->m_250 - b->m_motor->m_B8;
+            }
+        }
+        if (b->m_5D0->m_20 < b->m_motor->m_C4) {
+            b->m_5D0->m_20 = b->m_motor->m_C4;
+            b->m_240.vy = b->m_5D0->m_20 + b->m_250 - b->m_motor->m_B8;
+        } else {
+            Motion *s = b->m_5D0;
+            int top = b->m_motor->m_B0 - b->m_motor->m_C8;
+
+            if (top < s->m_20) {
+                s->m_20 = top;
+            }
+        }
+    }
+}
