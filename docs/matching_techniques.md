@@ -2017,7 +2017,8 @@ two (or two merged into one).
 | Macro | What | Case |
 |---|---|---|
 | `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `func_800A0584`) is the same loop and matched the same way. |
-| `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but reorg doesn't fill a delay slot with insns from across it. | `func_80094368` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. |
+| `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `func_80094368` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `func_800944B8`, `func_80093DA0`: the first statements stay after the prologue's stores; `func_80093FFC`: the last stores before the epilogue's loads. |
+| `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. |
 
 ### The GTE and other inline assembly
 

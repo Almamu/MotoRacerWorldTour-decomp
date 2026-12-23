@@ -26,7 +26,7 @@ it: the caller does, and every function reads it from there.
 
 One file, `src/langimg/chunk_65.cpp`, 0x80093150-0x800950B0.
 
-16 functions: 4 match, 10 are parked, 2 are still asm (after group 5, wave 2).
+16 functions: 7 match, 7 are parked, 2 are still asm (after group 5, wave 2).
 
 ## The settings
 
@@ -102,10 +102,10 @@ globals.
 | `func_800938D0` | parked | faces of four points: the loop's pointer |
 | `func_800939CC` | parked | a view's planes: addresses and registers |
 | `func_80093C80` | matches | a camera's projection |
-| `func_80093DA0` | parked | a triangle subdivided: one move |
-| `func_80093FFC` | parked | a quadrangle subdivided: one move |
+| `func_80093DA0` | matches | a triangle subdivided (wave 2) |
+| `func_80093FFC` | matches | a quadrangle subdivided (wave 2) |
 | `func_80094368` | matches | a face's bounds tested (group 5, wave 2) |
-| `func_800944B8` | parked | an edge split: registers |
+| `func_800944B8` | matches | an edge split (wave 2) |
 | `func_80094590` | parked | an edge's middle vertex projected: registers (wave 2) |
 | `func_80094670` | matches | a vertex projected (wave 2) |
 | `func_800946D0` | parked | a quadrangle's packet: registers (wave 2) |
@@ -175,4 +175,27 @@ The four functions marked hand-written are C around single GTE instructions
   for the compare: that gives the original's `$t0`/`$t1` for the vertices,
   but the copy of `$t9` costs an instruction and the default length still
   comes first.
+
+### Barriers (wave 2)
+
+Three of the parked functions match with empty `asm` statements, which GCC
+neither schedules across nor fills delay slots across (`include/match.h`):
+
+- `func_80093FFC` (a quadrangle subdivided): the move of `d` into `$a3` for
+  the bounds test that GCC dropped (it sees the argument still there) comes
+  back with `CLOBBER_REG("$7")` (new: an empty `asm` clobbering the
+  register) before the test, and the last two stores stay before the
+  epilogue's loads with `DELAY_SLOT_BARRIER()` at the end.
+- `func_80093DA0` (a triangle subdivided): `CLOBBER_REG("$6")` for `c`, and
+  the count set to 0 after the prologue's stores with a
+  `DELAY_SLOT_BARRIER()` before it.
+- `func_800944B8` (an edge split): the default length set after a
+  `DELAY_SLOT_BARRIER()` at the top, which also gave the vertices' copies
+  the original's `$t0`/`$t1` (13 off before).
+
+The same barrier at the top or the end of the other parked functions
+(`func_800937F8`, `func_800938D0`, `func_800939CC`, `func_80094590`,
+`func_80094E80`, `func_80094FD4`, `func_800946D0`) changed nothing or made
+them worse. These functions all read the state through `$t9`; the barrier
+may stand for however the original got at it.
 

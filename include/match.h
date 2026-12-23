@@ -12,11 +12,19 @@
  * (LzssDecompress). */
 #define STORE_UNALIGNED(p, v) __asm__ volatile("usw %0, 0(%1)" : : "r"(v), "r"(p))
 
-/* An empty asm statement: no instruction, but the delay slot filler (reorg)
- * doesn't take insns from past it. After a conditional branch, the insn that
+/* An empty asm statement: no instruction, but neither the scheduler nor the
+ * delay slot filler (reorg) moves insns across it (func_80093DA0's first
+ * store after the prologue's, func_80093FFC's last before the epilogue's).
+ * The delay slot filler doesn't take insns from past it. After a conditional branch, the insn that
  * follows stays where it is (and goes into the next jump's slot) instead of
  * being hoisted into the branch's slot, which then keeps its nop
  * (func_80094368: the branch to the last return 0 and the return 1 after it). */
 #define DELAY_SLOT_BARRIER() __asm__ volatile("")
+
+/* An empty asm statement that clobbers the register r ("$7"): GCC forgets what
+ * it held, so it moves the value into it again for the next call, as the
+ * original does where GCC sees the argument still there (func_80093FFC's
+ * fourth argument, func_80093DA0's third). */
+#define CLOBBER_REG(r) __asm__ volatile("" : : : r)
 
 #endif
