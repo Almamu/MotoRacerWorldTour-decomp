@@ -82,3 +82,10 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   or the other per access, and reaches the second counters through their
   own base (`st + 2`); ours has one index and folds the 8 into each
   access.
+
+## Second wave, group 3
+
+- `func_8006A028`: the leading-zero count through an inline function or a
+  statement expression, into the difference's own variable, as a tied
+  `"0"` operand, a non-`volatile` `asm`, and `30 - lz` spelled `-lz + 30`
+  or through a local 30 gave nothing better than the 6 off.

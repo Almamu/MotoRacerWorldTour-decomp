@@ -515,6 +515,16 @@ at each position.
   keeps the element and its successor (computed early, in a delay slot):
   `Chan64 *c = p++;` at the top of the loop. Stepping `c++` at the bottom
   gave pointers to the fields instead.
+- **Stores through `p[1]` after the step, for the fields' pointers.** When
+  the original walks a short vector's `vy` and `vz` with two pointers and
+  stores `vx` at `vy - 2`, and GCC keeps the element pointer itself for
+  `vx`, write the stores at an offset: the pointer starts at the last
+  element, steps down first and stores through `out[1]` (`out--; f(...);
+  out[1].vx = x; out[1].vy = y; out[1].vz = z;`). No store is then at the
+  pointer itself, and the loop pass reduces the fields as the original's.
+  chunk_51's `func_8007759C`, `func_80077844` (5 off to 0) and
+  `func_800776F0`, whose source side reads `from[1]` after `from--` in
+  the call's arguments.
 
 - **A found case's return out of line.** chunk_31's `func_8005102C`
   returns the index from the end of the function, the loop's pointer
@@ -998,6 +1008,13 @@ at each position.
   `func_800650F8` matched (a constant the original keeps in `$v1` was in
   `$v0`). A sweep of a chunk's `void` prototypes against the C
   definitions' return types finds these.
+  The other way round counts as much: chunk_40's `func_80063398` and
+  chunk_51's `func_8007792C` matched only with chunk_68's vector helpers
+  (`func_80099DCC`, `func_80099EBC`, which return their destination)
+  called through `void` aliases. A script that flips each callee's return
+  type in turn (an `__asm__`-labelled alias, non-`void` to `void` and
+  `void` to `int`) for every parked function of a range is cheap and
+  found both (the second wave's group 3).
 - **Declare what a callee takes.** As with return types, a prototype
   with the wrong number of arguments changes the caller: chunk_25 passed
   `k` to `func_8001687C`, which takes nothing (chunk_02b's definition),

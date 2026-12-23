@@ -112,3 +112,13 @@ before the `3`. Left: the original has `&m_11C` in `$v0`, reused for
 `0x199` after the vector's stores, so its `li` stays there; ours has the
 address in `$v1` and the `li` is scheduled first. `-fno-schedule-insns`
 changes nothing.
+
+## Second wave, group 3
+
+- **`func_80063398`** matches: `func_80099DCC` (a vector shifted right,
+  which returns its destination) called through a `void` alias,
+  `func_80099DCC_void`. With the pointer return the last copy's `$v0` and
+  `$v1` were swapped. The return-type sweep found it.
+- `func_80062FB4`: the 24 orders of its first four statements (the
+  chained 10000, both zero stores, the first vector) and the constant
+  through a local gave nothing better than the 5 off.
