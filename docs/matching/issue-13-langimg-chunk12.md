@@ -4,7 +4,7 @@ Bike methods (chunk_09): running into the back of another bike, a push
 sideways, the motion's two limits from the motor, and larger ones. One
 file, `src/langimg/chunk_12.cpp`, 0x800297B4-0x8002B800.
 
-11 functions: 5 match, 4 are parked, 2 are still asm.
+11 functions: 6 match, 4 are parked, 1 is still asm.
 
 ## The settings
 
@@ -23,7 +23,7 @@ checks, no small globals (`langimg.chunk_12_*`).
 | `func_8002A3F0` | matches | the speed's vector scaled and passed to the motions |
 | `func_8002A7A0` | parked | the lean from the steering, wrapped within the motor's limit: two registers swapped in one branch (13 off) |
 | `func_8002AF8C` | parked | the springs: a first draft |
-| `func_8002B40C` | asm | 254 instructions |
+| `func_8002B40C` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
 | `func_8002ABE8` | parked | the slope's pull: a first draft |
 | `func_8002AF3C` | matches | the motions' limits from the motor |
 
@@ -65,3 +65,18 @@ short at 0x4FA.
   `abs()` (it branches on the variable itself, as the original), where the
   `IABS` macro copied it first, and the vector copied back with
   `VecCopyL` (all three loads first) instead of a struct assignment.
+
+## Group 1: `func_8002B40C`
+
+Matches: a wheel's suspension travel (the front's in the bike's
+`m_5D0->m_1C`, the rear's in `m_20`) from the wheel's height, for some
+motors limited in speed both ways against last frame's (`m_5CC`), by
+`m_294` squared, then kept within the motor's range (`m_BC` to `m_AC -
+m_C0` at the front, `m_C4` to `m_B0 - m_C8` at the rear), the wheel moved
+back where the travel was clamped. The two wheels are two copies of the
+same code with their own fields. `Motor`'s 0xBC to 0xD0 are words now.
+The one thing that mattered: the travel's difference is a local
+computed before the quotient (`int d = s->m_1C - base; int q =
+0x4000000 / t;`). With the difference written inside the `MULSHIFT`,
+the constant's `lui` moves into a branch's delay slot and two
+instructions are missing.
