@@ -285,6 +285,15 @@ at each position.
   field the original reads before a store was read first in the source:
   `D_800CBCA4 = o->m_54;` before `D_800CBCA0 = -1;`, the two stores then
   scheduled in either order (`func_80016A8C`).
+- **A last store's place moves the whole function's registers.**
+  chunk_51's `func_8007857C` ends by storing a pointer to one of its
+  object's matrices in a global and setting another matrix's
+  translation; the global stored last, as `D_800C8868 = &o->m_40;` after
+  the translation, matched, stored before it every register from the
+  first block copy on was different (the block moves' temporaries
+  included). The pointer's live range ends at the store, and its length
+  decides its allocation priority. Try the last statements in each order
+  when the registers are off from early on (the permuter's find).
 - **A global's store that stays after the fields'.** GCC 2 assumes a
   scalar global and a field reached through a pointer don't overlap, and
   schedules their stores in either order; an array element may overlap.

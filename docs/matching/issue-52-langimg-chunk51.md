@@ -169,3 +169,15 @@ stack argument's load scheduled earlier, 26 off).
   `$t0`-`$t3`, as `func_800788D8`'s do in the original), and the object
   and `&o->m_40` have each other's saved registers. `C51`'s 0x20 to 0x9F
   are now its four matrices.
+
+## Second wave, group 3, third batch
+
+- **`func_8007857C`** (the object's view matrices, parked at 104 off)
+  matches with its last two statements swapped: the inverse's translation
+  set, then `D_800C8868 = &o->m_40;`. With the global stored first, every
+  register from the first matrix copy on differed (the copies' `$t0`-`$t3`
+  for the original's `$t1`-`$t4`, the object and `&o->m_40` swapped): the
+  store keeps `&o->m_40` live to the end, and its place decides the
+  pseudo's priority. The permuter found it, from the base made with the
+  stand-in headers for `MULSHIFT`. `func_800997A4` stays declared `void`
+  (6 off without it).

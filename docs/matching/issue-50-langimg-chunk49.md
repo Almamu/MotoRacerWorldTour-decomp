@@ -150,3 +150,9 @@ globals.
   variable for `&o->m_44` gives four saved registers but swaps the object
   and the pointer (174 off). `Obj49k` now has its position at 0x44 and
   its flags at 0x94 and 0x98 as bitfields.
+- `func_80074DA0` (parked at 45 off) is at 6 with a `do { } while (0)`
+  around its `func_800758F4` call, the permuter's find (a workaround in
+  the parked C, commented there): the saved registers come out the
+  original's. Left: the vtable call's delta and function are loaded into
+  `$v1` and `$v0` where the original has `$a0` and `$v1`. The call written
+  in each branch gives the `$a0` but hoists the vtable's load.
