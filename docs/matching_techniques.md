@@ -92,7 +92,7 @@ settings
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=D_800CABB7` |
 | `src/langimg` chunk_45 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
 | `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
-| `src/langimg` chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_06 to chunk_12 (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02b (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
@@ -121,6 +121,13 @@ from 104 to 16), chunk_37 (its new `func_8005CDA4` keeps a loop's 4 in
 `$s7` with it, from 214 off to 134), chunk_55 (its string-width loop
 `func_8007F33C` keeps -1, -4, 0xFFFF and a base in saved registers: 169
 off to 92), and chunk_60 (`func_8008A518`'s constant 1 in `$a2`, 3 off to matching).
+
+The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
+their packet tags and masks in saved registers (with the flag all six
+matched), but the flag breaks chunk_52's matched `func_80079848`, whose
+`%hi` it hoists. The chunk was cut at `func_8007A198`, the first of them,
+into chunk_52b with the flag (`config/langimg.yaml`, the Makefile), as
+chunk_02 was cut for its compiler.
 
 ### Unsplit addresses (`-mno-split-addresses`)
 
@@ -324,6 +331,9 @@ globals), a script that tries every order is quicker than guessing:
 
 ### Branches
 
+- **A bit tested against 1.** `if ((flags >> 30 & 1) != 1)` is `sra`,
+  `andi`, `beqz`; `if (!((flags >> 30) & 1))` came out as `srl`, `xori`,
+  `andi`, `bnez` (chunk_52b's mesh drawers, the face drawn from behind).
 - **A nested `?:` for a range.** A value kept outside a range and 0
   inside, tested with two compares and the value or 0 in their delay slots,
   is `x < lo ? x : x < hi ? 0 : x` (chunk_14's `func_8002E548`). Written as
@@ -1360,6 +1370,16 @@ compiled with the chunks' own cc1plus flags:
   up.
 - **Ties go to the value born later.** Two parameters used together in
   one expression: the second parameter gets `$s0`.
+- **A macro's `do { } while (0)` is a loop.** GCC 2.x counts it in the
+  loop depth that weights references, so the operands of a macro written
+  that way weigh more than the same code in a statement expression. In
+  chunk_52b's mesh loops `ADD_PRIM(ot + z, p)` gave the ordering table the
+  register of the depth limit; `ADD_PRIM_E` (`include/langimg/ui.h`, the
+  same `asm` in `({ })`) matched `func_8007A6C4`, `func_8007A884`,
+  `func_8007AA74`, `func_8007AC90` and `func_8007B164`. `func_8007AED0` is
+  the other way round: it wants the `do` (its packet pointer weighing
+  more), with the entry in a local (`e = ot + z; ADD_PRIM(e, p);`). The
+  permuter found both, as a `do { } while (0)` around a statement.
 - **No effect:** declaration order alone, `register`, an inner block
   around the declaration, or a copy into a local that GCC coalesces away
   (`int c = a;` with `a` dead after it).
@@ -1808,6 +1828,25 @@ two (or two merged into one).
   between `mfc2 $v0, $24` and the `blez` reading `$v0`, and none where
   the next instruction doesn't read it: the assembler's load-delay rule.
   `tools/maspsx_plus.py` adds both to maspsx's loads.
+- **`swc2`'s first operand is a GTE register.** GCC names CPU registers by
+  number, so after `mfc2 $12, $24` (into `$t4`) a `swc2 $12, 8($4)`
+  (GTE register 12) looked to maspsx like a read of `$12`, and it put a
+  `nop` between them that the original doesn't have (chunk_52b's
+  `func_8007AED0`). `tools/maspsx_plus.py` now looks only at `swc2`'s base
+  register.
+- **The mesh drawers** (chunk_52's `func_80079C50`, chunk_52b's six: flat,
+  Gouraud, semi-transparent triangles and quads) are C around single GTE
+  instructions: `GTE_LWC2` for the points, `GTE_RTPT` or `GTE_RTPT_B`
+  (without the two `nop`s, where the loop's own pointer steps fill the
+  delay: `t = c++;` between the loads and the `rtpt`), `GTE_CFC2` of the
+  flags tested against a mask kept in a local (`int mask = 0x7FC7E000;`,
+  loaded once at the top), `GTE_NCLIP`, `GTE_SWC2` through a copy of the
+  packet pointer (`s = p;`), `GTE_AVSZ3`/`GTE_AVSZ4` and `GTE_MFC2` of OTZ.
+  The depth's bias is computed step by step into its own variable before
+  the `mfc2` (`b = flags << 19; b &= 0xC0000000; b >>= 25;`, then `z = b +
+  otz`): one expression, or the steps in `z`, gave other registers. The
+  next face's point pointers are computed after the `rtpt`, so the loop is
+  software-pipelined as the original.
 
 `ADD_PRIM` (chunk_02) links a GPU packet into the ordering table with
 `lwl`, `sll`, `swl`, `swl` on the 24-bit links. PsyQ's `addPrim`

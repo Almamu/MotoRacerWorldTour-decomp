@@ -87,6 +87,21 @@ maspsx.MaspsxProcessor.preprocess_lines = preprocess_lines
 # instruction that reads its register (func_80016C3C's mfc2 and blez).
 maspsx.load_mnemonics.update({"mfc2", "cfc2"})
 
+# swc2's first operand is a GTE register, not a CPU one: `mfc2 $12, $24`
+# followed by `swc2 $12, 8($4)` (GTE register 12, SXY0) needs no nop
+# (chunk_52's func_8007AED0). maspsx counts it as a store of $12.
+_loads_from_reg = maspsx.line_loads_from_reg
+
+
+def line_loads_from_reg(line, r_source, loads_to_reg=False):
+    if maspsx.strip_comments(line).startswith("swc2"):
+        rest = maspsx.strip_comments(line).split(None, 1)[1]
+        return bool(re.match(rf"^.*\(\s*{re.escape(r_source)}\s*\)$", rest))
+    return _loads_from_reg(line, r_source, loads_to_reg)
+
+
+maspsx.line_loads_from_reg = line_loads_from_reg
+
 DIV = re.compile(r"^(\s*)(div|divu|rem|remu)\s+(\$\w+),\s*(\$\w+),\s*(\$\w+)\s*$")
 
 

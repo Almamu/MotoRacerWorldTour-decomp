@@ -119,6 +119,7 @@ segments:
       - [0x63C50, cpp, chunk_50] # 80075440
       - [0x65BF8, cpp, chunk_51] # 800773E8
       - [0x67AEC, cpp, chunk_52] # 800792DC
+      - [0x689A8, cpp, chunk_52b] # 8007A198: the mesh drawers, -fmove-all-movables
       - [0x69BD0, cpp, chunk_53] # 8007B3C0
       - [0x6B940, cpp, chunk_54] # 8007D130
       - [0x6DAA4, cpp, chunk_55] # 8007F294

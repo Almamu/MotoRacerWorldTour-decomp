@@ -1,4 +1,6 @@
 #include "common.h"
+#include "gte.h"
+#include "mulshift.h"
 
 /* (docs/matching/issue-45-langimg-chunk44.md) */
 
@@ -21,9 +23,9 @@ struct Snd44 {
     int m_04, m_08;
     VtEntry *m_vt; // 0x0C
     int m_10, m_14;
-    u8 m_18[0x10];
-    int m_28, m_2C;
-    u8 m_30[4];
+    int m_18, m_1C, m_20, m_24; // the move's start and end, scaled
+    int m_28, m_2C;             // its first and last frames
+    int m_30;                   // the scale's shift
     short m_34, m_36;
     int m_38, m_3C;
     short m_40, m_42;
@@ -141,6 +143,8 @@ void func_8006A4D8(Four44 *t);
 int *func_80069A28(int *p);
 int func_8006AD00(Cnt44 *c);
 void func_80069FB8(Snd44 *o, Pos44 *x);
+void func_8006A028(Snd44 *o, int x, int y, int t, short d);
+void func_8006A0D8(Snd44 *o, int now);
 int func_8006A1B4(Snd44 *o, int a);
 void func_8006A914(Cnt44 *c, int n);
 void func_8006B330(void *x, Ref44 *r, int a);
@@ -329,12 +333,70 @@ void func_80069FB8(Snd44 *o, Pos44 *x) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_80069FB8);
 #endif
 
+#ifdef NON_MATCHING
+// Registers only (6 off): the original takes the leading-zero count in $v1 and 30 in $v0, GCC the other way round; GTE_LZC as separate mtc2 and mfc2 statements gets 30 into $v0 but moves other registers (20 off)
+/* A move from the position to (x, y) set up over d frames from frame t: both ends shifted left
+ * as far as the larger distance's leading zeros allow (GTE_LZC). */
+void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
+    int sx = 0;
+    int sy = 0;
+    int ox = o->m_10;
+    int oy = o->m_14;
+    int lz;
+    int s;
+
+    o->m_28 = D_800D60EC + t;
+    o->m_2C = o->m_28 + d;
+    if (x != ox) {
+        GTE_LZC(lz, x - ox);
+        sx = 30 - lz;
+    }
+    if (y != oy) {
+        GTE_LZC(lz, y - oy);
+        sy = 30 - lz;
+    }
+    s = sy;
+    if (s < sx) {
+        s = sx;
+    }
+    o->m_18 = ox << s;
+    o->m_1C = oy << s;
+    o->m_20 = x << s;
+    o->m_24 = y << s;
+    o->m_30 = s;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_8006A028);
+#endif
 
 void func_8006A0D0(void) {
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_8006A0D8);
+/* The move set up by func_8006A028 at frame now: the position between its ends, or the end
+ * once it's past (the move then over). */
+void func_8006A0D8(Snd44 *o, int now) {
+    int last = o->m_2C;
+    int first = o->m_28;
+    int s = o->m_30;
+    int x0 = o->m_18;
+    int x1 = o->m_20;
+    int y0 = o->m_1C;
+    int y1 = o->m_24;
+    int f;
+
+    if (first < last && now >= first) {
+        if (last < now) {
+            o->m_10 = x1 >> s;
+            o->m_14 = y1 >> s;
+            o->m_28 = 0;
+            o->m_2C = 0;
+            return;
+        }
+        f = ((now - first) << 16) / (last - first);
+        o->m_10 = (x0 >> s) + MULSHIFT(x1 - x0, f, s + 16);
+        o->m_14 = (y0 >> s) + MULSHIFT(y1 - y0, f, s + 16);
+    }
+}
 
 // A virtual function: its argument passed on to the vtable's entry 7 untouched
 int func_8006A1B4(Snd44 *o, int a) {

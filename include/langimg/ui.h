@@ -78,6 +78,16 @@ extern OtInfo *D_800CBDC4;
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     } while (0)
+// The same as a statement expression. GCC counts a do { } while (0) as a loop, which makes
+// the entry's operands weigh more for the register allocator: in chunk_52b's mesh loops the
+// ordering table took the depth limit's register through ADD_PRIM (func_8007A6C4).
+#define ADD_PRIM_E(ot, p) \
+    ({ \
+        u_long _l, _p; \
+        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
+                         : "=&r"(_l), "=&r"(_p) \
+                         : "r"(ot), "r"(p)); \
+    })
 
 #define XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 // The ordering table entry z, or the last one
