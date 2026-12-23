@@ -196,7 +196,12 @@ declare that global small (`extern int x;`, used through `&x` and a cast)
 in place of the flag. chunk_25's `func_80044CC4` and `func_800450C0`
 matched that way (`D_800C55E8`, chunk_74's `D_800D60E8`), and chunk_23's
 `func_800406E0` went from 20 to 13 off (`D_800D497C`, a `Seven` copied
-through `*(Seven *)&D_800D497C`).
+through `*(Seven *)&D_800D497C`). The same for a table of function
+pointers whose address the loop pass hoists: chunk_53's code loops keep
+it in a saved register built as `lui $s5` / `addiu $s5, $s5` (one `la`);
+as an array GCC split it with the high half in `$v0`. `extern int
+D_800C8908;` and `((DrawF53 *)&D_800C8908)[n & 0x3F]` matched
+`func_8007BFB0` (and fixed the table in the parked `func_8007C780`).
 
 ### Divisions
 
@@ -1800,7 +1805,9 @@ two (or two merged into one).
   `p` itself GCC makes no copy; with `q = p` at the top of the loop the
   loop pass gives `q` a register of its own, stepped with `p`
   (`func_8007BB24`; issue-54-langimg-chunk53.md). The vertices are loaded
-  one `lwc2` per `asm` (chunk_53's `GTE_LDV3`, six `GTE_LWC2`s), the
+  one `lwc2` per `asm` (chunk_53's `GTE_LDV3`, six `GTE_LWC2`s) and the
+  screen coordinates stored one `swc2` per `asm` (`GTE_STSXY3`, three
+  `GTE_SWC2`s: `func_8007BD1C`'s store pointer needs it), the
   packet linked with a statement-expression `ADD_PRIM`, the depth limit
   written in its test (`z >= len - 5`) for `-fmove-all-movables` to
   hoist: with those `func_8007BB24` and `func_8007B664` matched.
@@ -2189,3 +2196,12 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
 - `FindEntry`, the movie loop (`func_80133334`), `func_80134948` (boot
   executable): registers only, or registers and the order of stack
   arguments ([issue-85-sces-chunk01.md](matching/issue-85-sces-chunk01.md)).
+- **A constant's two halves around a copy** (chunk_53's quad loops,
+  `func_8007BD1C`, `func_8007B870`, and five more in chunk_53 and chunk_54):
+  the original has `lui $s2, 0x7FC7`, `addu $t5, $a3, $zero`, `ori $s2,
+  $s2, 0xE000` after the space check; GCC keeps `lui` and `ori` together,
+  before or after the copy, whatever the declarations' order. Both
+  scheduling passes break ties by position, so the split only comes from a
+  stall in the first pass (`func_8007BB24` gets one: its only ready insn
+  is the `ori`). Two instructions off each
+  ([issue-54-langimg-chunk53.md](matching/issue-54-langimg-chunk53.md)).

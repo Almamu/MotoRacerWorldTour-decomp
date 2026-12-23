@@ -22,7 +22,7 @@ it is GTE code that splat marks hand-written:
 
 One file, `src/langimg/chunk_53.cpp`, 0x8007B3C0-0x8007D130.
 
-14 functions: 4 match, 2 are parked, 8 are still asm.
+14 functions: 5 match, 4 are parked, 5 are still asm.
 
 ## The settings
 
@@ -64,10 +64,10 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 |---|---|---|
 | `func_8007B3C0` | asm | GTE, 170 instructions |
 | `func_8007B664` | matches | shaded textured triangles (second wave) |
-| `func_8007B870` | asm | GTE, 174 instructions |
+| `func_8007B870` | parked | shaded textured quads: 2 off, the mask's lui and ori (second wave) |
 | `func_8007BB24` | matches | flat textured triangles (second wave) |
-| `func_8007BD1C` | asm | GTE, 166 instructions |
-| `func_8007BFB0` | asm | GTE, 131 instructions |
+| `func_8007BD1C` | parked | flat textured quads: 2 off, as `func_8007B870` (second wave) |
+| `func_8007BFB0` | matches | the model's codes run from the scratchpad (second wave) |
 | `func_8007C1B8` | parked | the GTE's matrices: registers |
 | `func_8007C354` | matches | a model drawn |
 | `func_8007C428` | matches | the same with the Z scale factors |
@@ -151,3 +151,54 @@ they were found:
    now that, in a statement expression.
 
 The remaining loops of chunk_53 and chunk_54 should take the same three.
+
+### The quads and the code table (second wave, batch 2)
+
+- **`func_8007BFB0` matches.** It's C, not GTE code: the model's
+  vertices (two words each) and faces (`Face28`, seven words, which GCC
+  copies through `$t5`, `$t6`, `$t3`, `$t4`) are copied to the
+  scratchpad when they fit and the model isn't the one copied last, then
+  the codes run through the table `D_800C8908`. What it took:
+  - the vertex copy reads both words into locals before storing them,
+    and each copy loop counts with its own variable, set after the store
+    of `D_800C8904` (with the count set first, `$a0` was still `o`);
+  - the codes' pointer read early into one local and copied to the
+    loop's pointer before the loop (`c = o->m_10; ... p = c;`), the
+    original's `$t2` then `$s1`;
+  - **the table declared small** (`extern int D_800C8908;`, indexed as
+    `((DrawF53 *)&D_800C8908)[n & 0x3F]`): as an array GCC splits its
+    address and the high half takes `$v0`; as a small global it's one
+    `la`, which the assembler expands into the same register
+    (`lui $s5` / `addiu $s5, $s5`), the original's.
+  `func_8007C780` (the same code loop) takes the same declaration for
+  `D_800C896C` and gets the table's address right; it stays parked at 76
+  off for the ordering table's registers.
+- **`func_8007BD1C` and `func_8007B870` are parked 2 off.** They are the
+  quad loops: three vertices through `rtpt`, the fourth through `rtps`,
+  a quad culled when both halves face away. Along the way:
+  - the vertex pointers are named in the original's order: the
+    second word's low half is the fourth vertex (the one `rtps` takes),
+    the high half the third;
+  - the high half's offset in `j`'s register (`j >>= 16; j <<= 3; c =
+    (SVECTOR *)((u8 *)v + j);`): written `v + (j >> 16)` the shift took
+    `$v1`;
+  - the nclip result kept for the second test in its own variable (`s`),
+    not the flags' `fl`;
+  - `func_8007B870`'s four colours declared at the top of the loop body,
+    before `s`: they then come before it in global-alloc's order (equal
+    priorities, the earlier pseudo first), which took it from 162 off to
+    11;
+  - `func_8007BD1C`'s store pointer (`q`) needs its three `swc2`s as three
+    `asm`s, so `GTE_STSXY3` is now three `GTE_SWC2`s too (the triangle
+    loops match either way).
+  What's left is the order of three instructions after the space check:
+  the original sets the mask's high half, copies the face pointer, then
+  sets the low half (`lui`, `addu`, `ori`); GCC keeps `lui` and `ori`
+  together after the copy or before it. `-dS` shows why: both scheduling
+  passes go bottom-up and break ties by original position, and the
+  original's order only comes out when the first pass is stalled with
+  only the `ori` ready, which `func_8007BB24` happens to be and these
+  aren't. No order of the declarations moved it, nor did 15 minutes of
+  the permuter on each. The other quad loops (`func_8007B3C0`,
+  `func_8007C4EC`, chunk_54's `func_8007E408`, `func_8007E744`,
+  `func_8007E9E4`) have the same three instructions.
