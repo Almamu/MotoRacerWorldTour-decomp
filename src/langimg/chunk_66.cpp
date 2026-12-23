@@ -153,8 +153,23 @@ struct Course66 {
     Pt66 *m_pts;
 };
 
+// The player's bike, as far as it's read here
+struct Bike66 {
+    u8 m_00[0x52C];
+    int m_52C;
+};
+// The run: its flags, the bike
+struct Run66 {
+    int m_00;
+    u8 m_04[0xC];
+    Bike66 *m_10;
+};
 struct Game66 {
-    u8 m_00[0xC70];
+    u8 m_00[0x378];
+    Run66 *m_378;
+    u8 m_37C[0x430 - 0x37C];
+    int m_430; // the camera's view
+    u8 m_434[0xC70 - 0x434];
     Course66 *m_C70;
 };
 
@@ -270,9 +285,153 @@ void func_800961A0(Obj66 *o);
 Ent66 *func_80096240(int id);
 int func_800961EC(Obj66 *o, int a);
 void func_80096E28(short *a, Vector3 *v, int s);
+struct Vec66;
+struct VPos66;
+void func_80094FD4(Vec66 *v);
+int func_800950B0(VPos66 *a, VPos66 *b, VPos66 *c);
+void func_800953A4(void);
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_800950B0);
+// chunk_65's renderer state (Rnd65), in the scratchpad and kept in $t9
+struct Rnd66 {
+    short m_00; // the screen's bounds
+    short m_02;
+    short m_04;
+    short m_06;
+    u_long *m_08; // the ordering table
+    u8 *m_0C;     // the next free packet
+    void *m_10;   // the next free vertex
+    u8 m_14[9];
+    s8 m_1D; // the subdivisions
+    short m_1E;
+    short m_20;
+    short m_22;
+    short m_24; // the light's scale
+};
+// The screen drawn to, as far as it's read here
+struct Scr66 {
+    int m_00, m_04, m_08, m_0C; // its rectangle
+    u8 m_10[0xEC - 0x10];
+    u16 m_EC;
+    u8 m_EE[0xF8 - 0xEE];
+    short m_F8;
+    short m_FA;
+};
+extern "C" {
+extern Scr66 *D_800C8D90;
+extern u8 *D_800C8C70;     // the next free GPU packet
+extern u_long *D_800CBDC0; // the ordering table
+extern u16 D_800C8D54;
+long SetSp(long sp);
+void func_800948EC(void);
+}
+// A vertex's position (chunk_65's Vtx65)
+struct VPos66 {
+    short x, y, z;
+};
+struct Vec66 {
+    int x, y, z;
+};
+// The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
+#define GTE_RTV0TR66() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
+// The outer product of the rotation's diagonal and IR (op 1)
+#define GTE_OP66() __asm__ volatile("nop\n\tnop\n\t.word 0x4B78000C")
+// The rotation times IR (mvmva 1, 0, 3, 3, 0)
+#define GTE_RTIR66() __asm__ volatile("nop\n\tnop\n\t.word 0x4A49E012")
+// The light matrix times IR (mvmva 1, 1, 3, 3, 0)
+#define GTE_LIR66() __asm__ volatile("nop\n\t.word 0x4A4BE012")
+// The flags and MAC1 read in one statement: two registers live together
+// (written as two moves, GCC gave them one register and the result $v0 first)
+#define GTE_GET_FLAG_MAC1(f, m) __asm__ volatile("cfc2 %0, $31\n\tmfc2 %1, $25" : "=r"(f), "=r"(m))
+
+/* Whether the face a, b, c turns away from the light: its normal (the cross
+ * product of two edges, each normalised by func_80094FD4) through the
+ * rotation, against a's position through the rotation and translation,
+ * scaled by the state's 0x24. */
+int func_800950B0(VPos66 *a, VPos66 *b, VPos66 *c) {
+    register Rnd66 *g asm("$25");
+    register int t asm("$11");
+    Vec66 e1;
+    Vec66 e2;
+    Vec66 n;
+    int m[5];
+    short q[4];
+    int x, y;
+    int f;
+
+    GTE_LWC2(0, 0, a);
+    GTE_LWC2(1, 4, a);
+    GTE_RTV0TR66();
+    GTE_CFC2(t, 0);
+    m[0] = t;
+    GTE_CFC2(t, 1);
+    m[1] = t;
+    GTE_CFC2(t, 2);
+    m[2] = t;
+    GTE_CFC2(t, 3);
+    m[3] = t;
+    GTE_CFC2(t, 4);
+    m[4] = t;
+    e1.x = b->x - a->x;
+    e1.y = b->y - a->y;
+    e1.z = b->z - a->z;
+    e2.x = c->x - a->x;
+    e2.y = c->y - a->y;
+    e2.z = c->z - a->z;
+    func_80094FD4(&e1);
+    func_80094FD4(&e2);
+    GTE_MFC2(x, 9);
+    q[0] = x;
+    GTE_MFC2(y, 10);
+    q[1] = y;
+    GTE_MFC2(x, 11);
+    q[2] = x;
+    t = e1.x;
+    GTE_CTC2(t, 0);
+    t = e1.y;
+    GTE_CTC2(t, 2);
+    t = e1.z;
+    GTE_CTC2(t, 4);
+    t = e2.x;
+    GTE_MTC2(t, 9);
+    t = e2.y;
+    GTE_MTC2(t, 10);
+    t = e2.z;
+    GTE_MTC2(t, 11);
+    GTE_OP66();
+    GTE_CFC2(f, 31);
+    GTE_MFC2(t, 25);
+    n.x = t;
+    GTE_MFC2(t, 26);
+    n.y = t;
+    GTE_MFC2(t, 27);
+    n.z = t;
+    func_80094FD4(&n);
+    GTE_LWC2(9, 0, &n.x);
+    GTE_LWC2(10, 0, &n.y);
+    GTE_LWC2(11, 0, &n.z);
+    t = m[0];
+    GTE_CTC2(t, 0);
+    t = m[1];
+    GTE_CTC2(t, 1);
+    t = m[2];
+    GTE_CTC2(t, 2);
+    t = m[3];
+    GTE_CTC2(t, 3);
+    t = m[4];
+    GTE_CTC2(t, 4);
+    GTE_RTIR66();
+    q[0] = (q[0] * g->m_24) >> 8;
+    q[2] = (q[2] * g->m_24) >> 8;
+    t = *(int *)&q[0];
+    GTE_CTC2(t, 8);
+    t = *(int *)&q[2];
+    GTE_CTC2(t, 9);
+    GTE_CFC2(f, 31);
+    GTE_LIR66();
+    GTE_GET_FLAG_MAC1(y, x);
+    return x < 1;
+}
 
 #ifdef NON_MATCHING
 /* The camera loaded after the course here, and the translation's three words loaded in another order (43 off) */
@@ -300,7 +459,103 @@ Rec66 *func_800952E0(int i, Rec66 *recs) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_800952E0);
 #endif
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_800953A4);
+/* The models drawn through chunk_65's renderer: its state set up in the
+ * scratchpad from the screen (4 subdivisions, 5 for some views of the run),
+ * the rotation and translation doubled for it, the stack moved into the
+ * scratchpad around func_800948EC, then the matrix put back. */
+void func_800953A4(void) {
+    register Rnd66 *g asm("$25");
+    Scr66 *sc;
+    Run66 *r;
+    int r0, r1, r2, r3, r4, t0, t1, t2;
+    int m;
+    int x, y;
+    long sp;
+
+    // The state's address set in $t9 by an asm: assigned in C, the screen's
+    // pointer is loaded before the prologue and the registers move
+    __asm__ volatile("lui $25, 0x1F80");
+    sc = D_800C8D90;
+    x = sc->m_00;
+    g->m_00 = x;
+    y = sc->m_04;
+    g->m_04 = y;
+    x += sc->m_08;
+    g->m_02 = x;
+    y += sc->m_0C;
+    g->m_06 = y;
+    g->m_0C = D_800C8C70;
+    g->m_10 = (void *)0x1F800028;
+    g->m_08 = D_800CBDC0 + 1;
+    g->m_1D = 4;
+    {
+        int a = sc->m_F8;
+
+        g->m_1E = a;
+    }
+    {
+        int b = sc->m_FA;
+
+        g->m_20 = b;
+    }
+    g->m_22 = D_800C8D54;
+    g->m_24 = sc->m_EC;
+    r = D_800C5E14->m_378;
+    if (!(r->m_00 & 0xA8)) {
+        if (r->m_10->m_52C == 5) {
+            g->m_1D = 5;
+        } else {
+            int v = D_800C5E14->m_430;
+
+            if (v < 9) {
+                if (!(v < 7)) {
+                    g->m_1D = 5;
+                }
+            }
+        }
+    }
+    GTE_CTC2(0, 27);
+    GTE_CTC2(0, 28);
+    GTE_CFC2(r0, 0);
+    GTE_CFC2(r1, 1);
+    GTE_CFC2(r2, 2);
+    GTE_CFC2(r3, 3);
+    GTE_CFC2(r4, 4);
+    GTE_CFC2(t0, 5);
+    GTE_CFC2(t1, 6);
+    GTE_CFC2(t2, 7);
+    m = 0x7FFF7FFF;
+    {
+        int a = (r0 & m) << 1;
+        int b = (r1 & m) << 1;
+        int c = (r2 & m) << 1;
+        int d = (r3 & m) << 1;
+        int e = r4 << 1;
+        int f = t0 << 1;
+        int h = t1 << 1;
+        int k = t2 << 1;
+
+        GTE_CTC2(a, 0);
+        GTE_CTC2(b, 1);
+        GTE_CTC2(c, 2);
+        GTE_CTC2(d, 3);
+        GTE_CTC2(e, 4);
+        GTE_CTC2(f, 5);
+        GTE_CTC2(h, 6);
+        GTE_CTC2(k, 7);
+    }
+    sp = SetSp(0x1F8003F0);
+    func_800948EC();
+    SetSp(sp);
+    GTE_CTC2(r0, 0);
+    GTE_CTC2(r1, 1);
+    GTE_CTC2(r2, 2);
+    GTE_CTC2(r3, 3);
+    GTE_CTC2(r4, 4);
+    GTE_CTC2(t0, 5);
+    GTE_CTC2(t1, 6);
+    GTE_CTC2(t2, 7);
+}
 
 /* The index of the item with this name (any case), or -1. */
 int func_800955C4(List66 *l, char *name) {

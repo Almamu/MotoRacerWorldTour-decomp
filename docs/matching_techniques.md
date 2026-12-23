@@ -1994,6 +1994,18 @@ two (or two merged into one).
   variable in one register for its whole life). A fixed sequence with
   scratch registers the original changes between functions is one `asm` with
   scratch outputs (`"=&r"`) instead of named registers (`GTE_SET_ROT_R`).
+- **Moves through one fixed register.** chunk_66's `func_800950B0` moves
+  every value between the GTE and the stack through `$t3`, with other work
+  scheduled between a move and its load or store: a `register int t
+  asm("$11")` local and one single-instruction macro per move (`t = e.x;
+  GTE_CTC2(t, 0);`, `GTE_CFC2(t, 0); m[0] = t;`).
+- **Two reads in one `asm` for two registers.** Two `mfc2`/`cfc2`s in a
+  row whose results are both live get one register each only as one `asm`
+  with two outputs (chunk_66's `GTE_GET_FLAG_MAC1`, as `GTE_GET_ZSF`).
+- **A register variable set by an `asm`.** chunk_66's `func_800953A4`
+  points `$t9` at the scratchpad first thing (`lui $25, 0x1F80` as an
+  `asm`, the `register` variable never assigned in C): assigned in C, the
+  scheduler moved the next global's load above the prologue's stores.
 - **A register the caller sets: a local register variable.** chunk_65's
   subdivision functions read the renderer's state through `$t9`, which
   their caller set, also after their own calls. `register Rnd65 *g
