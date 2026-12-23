@@ -764,8 +764,6 @@ char *func_800546D4(int i) {
     return D_800C67FC;
 }
 
-#ifdef NON_MATCHING
-// Registers: the original keeps the result and the table's index in $t0, the colour in $t1; ours one register up
 static inline int func_80054744_draw(Race33 *o, u32 i, int a, int b, int img, int c, int d) {
     return func_8006B658(o->m_310[i], a, b, img, c, 0, 300, d);
 }
@@ -783,13 +781,11 @@ int func_80054744(Race33 *o, int a, int b, u32 i, int k, int c, int d) {
             r = 0;
         }
         c &= 0xFFFFFF;
-        r = func_80054744_draw(o, i, a, b, D_800C6804[r], c, d);
+        // The image's index scaled by hand: indexed, GCC built m_310's address first.
+        r = func_80054744_draw(o, i, a, b, *(int *)((u8 *)D_800C6804 + (r << 2)), c, d);
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_33", func_80054744);
-#endif
 
 void func_800547F4(void) {
 }

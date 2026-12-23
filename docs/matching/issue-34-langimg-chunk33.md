@@ -20,7 +20,7 @@ bytes each, chunk_39's `Obj39`):
 
 One file, `src/langimg/chunk_33.cpp`, 0x800536F4-0x800554E0.
 
-21 functions: 16 match, 4 are parked, 1 is still asm.
+21 functions: 17 match, 3 are parked, 1 is still asm.
 
 ## The settings
 
@@ -93,7 +93,7 @@ globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`;
 | `func_800544A0`, `func_800547F4` | match | empty |
 | `func_800544A8` | parked | the blocks updated and passed on: registers |
 | `func_800546D4` | matches | a string by index |
-| `func_80054744` | parked | a call on one of two objects: registers |
+| `func_80054744` | matches | a call on one of two objects |
 | `func_800547FC` | parked | an image drawn scaled: registers |
 | `func_800549EC` | matches | the race's frame |
 | `func_800550C0` | matches | the race's counts |
@@ -145,3 +145,8 @@ one at 0x1F800300). Notes:
   and the counting loops as `do`/`while` from `two` (the original tests
   the count only at the bottom).
 - `o->m_380 = o->m_380 && o->m_382;` gave the original's copy and test.
+
+`func_80054744` matches with the image table indexed by hand, `*(int
+*)((u8 *)D_800C6804 + (r << 2))`: indexed, GCC built the object's
+address (`o->m_310[i]`) before the table entry's and every register
+from there was one up (23 of 44 off).
