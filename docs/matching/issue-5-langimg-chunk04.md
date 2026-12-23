@@ -5,7 +5,7 @@ More of the code GCC 2.91.66 built between the classes: the sequence set
 and grids of 32-unit cells with a coarse index and GTE plane tests.
 One file, `src/langimg/chunk_04.cpp`, 0x8001983C-0x8001B778.
 
-34 functions: 25 match, 5 are parked, 4 are still asm.
+34 functions: 25 match, 8 are parked, 1 is still asm.
 over the large functions).
 
 ## The settings
@@ -45,11 +45,12 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001A664`, `func_8001A6AC` | match | a position in a grid, in a set of grids |
 | `func_8001A7F4` | parked | the first of n grids: scheduling (7 off) |
 | `func_8001A86C` | parked | the grids' search (a grid, its neighbours, theirs): the original spills `g` and two constants, a first draft |
-| `func_8001ABBC` | asm | their plane test (GTE) |
+| `func_8001ABBC` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (48 off) |
 | `func_8001ACE4` | parked | a plane test through the GTE: scheduling, registers |
 | `func_8001AD78`, `func_8001AD9C`, `func_8001AE40` | match | a ratio, an interpolation, a plane crossing |
 | `func_8001AF3C`, `func_8001AFB0` | match | positions to cells and back |
-| `func_8001AFF4`, `func_8001B15C` | asm | GTE plane pushes |
+| `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers, one load late (66 off) |
+| `func_8001B15C` | parked | a position put back on the floor along the slope's normal (GTE): registers (123 off, one instruction long) |
 | `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors) |
 | `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
 
@@ -84,3 +85,40 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
   `GTE_SET_V0`, `GTE_SET_BK` (the `mvmva` addend), `GTE_SET_LIGHT`,
   `GTE_GET_MAC13` and `GTE_MVMVA_LV0TR`. An `asm` operand of a `short`
   is loaded with `lhu`; cast it to `int` for `lh`.
+
+## Group 1: the GTE functions (`func_8001ABBC`, `func_8001AFF4`, `func_8001B15C`)
+
+All three written and parked. `Grid` now has its floor: two slopes of
+four shorts at 0x14 and 0x30 (x, y, z and a height, in the light
+matrix's rows), and at 0x2C the line between the cell's two halves (an
+angle in the low 12 bits, a distance in the high 16, bit 15 set when
+there's one slope). The GTE does the arithmetic: the slopes go in the
+light matrix and the background colour, the position in IR, and `mvmva
+1, 1, 3, 1, 0` (`GTE_MVMVA_LIRBK`) gives the side of the line in MAC1 and
+the slope's height there in MAC2/MAC3.
+
+- `func_8001ABBC`: the four sides' planes in the background colour and
+  the light matrix (sines from `D_800BF3A0`), the cell in V0; the fourth
+  plane only when its bit 15 is clear. The fourth plane's three moves are
+  one `asm` (as three, GCC can't fill the branch's delay slot). One
+  variable for both planes' words gave the original's `$t2`. Left: the
+  table loads, interleaved with the address arithmetic in the original,
+  and other registers throughout.
+- `func_8001AFF4`: as eight `ctc2`s, the original loads all the slope's
+  halves first; here the last one loads between the two groups.
+  `GTE_SET_LIGHT_BK` (all eight in one statement) or `(int)` casts (to
+  load them early with `lh`) run out of registers and save `$s0`. The
+  normal's stores are read into locals first (the original's order: y,
+  x, z).
+- `func_8001B15C`: the same set-up and a loop of at most two tries
+  (one per half). Its shape came from entering the loop at its test
+  (`goto test; do { ... test: ... } while (m < 0);`) with the first
+  try's height computed in a block before the loop body (reached by a
+  `goto`, as the original lays it out), the eight moves as one statement
+  with `(int)` casts, and the normal computed into the position's own
+  locals. Left: `$a2` holds a slope value, so `out` is copied to `$t8`,
+  one instruction more, and every register after that differs. In the
+  original, `$a1` and `$a2` are the reload registers for the asm's
+  constant 0 (the second IR), which is why it copies `v` to `$t8`.
+
+The permuter wasn't available in this pass (see the PR).

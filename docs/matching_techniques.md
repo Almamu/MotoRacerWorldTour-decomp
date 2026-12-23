@@ -1850,6 +1850,28 @@ two (or two merged into one).
   otz`): one expression, or the steps in `z`, gave other registers. The
   next face's point pointers are computed after the `rtpt`, so the loop is
   software-pipelined as the original.
+- **A constant `asm` operand is a reload register.** An `"r"` operand
+  that is a constant gets no pseudo: reload loads it into a spill
+  register, which can be a saved register nothing else uses (an `addu
+  $s4, $zero, $zero` before the moves) and which is marked used, so it's
+  pushed. Three operands of 0 (`GTE_SET_TRANS(0, 0, 0)`, or a local 0)
+  take three spill registers, two of them pushed and never used; one
+  operand used three times (`GTE_SET_TRANS_0()`) takes one. That gave
+  chunk_07's `func_8001FEE4` and `func_8001FCC8` their length. The
+  spill registers also explain an argument copied away at the start for
+  no reason (chunk_04's `func_8001AFF4` copies `$a1`: it's the reload
+  register for `GTE_SET_IR`'s 0). `-dg` (`gccdump.greg`) lists them
+  ("Spilling reg 20").
+- **Six differences, then six shifts.** The original's vertices relative
+  to the camera subtract all six coordinates, then shift all six: six
+  locals assigned the differences, then `x >>= 5` each
+  (`func_8001FEE4`). `(e->x - cx) >> 5` per local gives sub/shift pairs.
+- **A loop entered at its test, with a block before it.** chunk_04's
+  `func_8001B15C` lays out its "first try" block before the loop body and
+  jumps into the loop's test from the top: `goto test; first: ...; goto
+  done; do { ... test: ... } while (m < 0); if (tries == i) goto first;`
+  gave that shape (the plain `for (;;)` with the block inside it put the
+  block after the loop).
 
 `ADD_PRIM` (chunk_02) links a GPU packet into the ordering table with
 `lwl`, `sll`, `swl`, `swl` on the 24-bit links. PsyQ's `addPrim`
