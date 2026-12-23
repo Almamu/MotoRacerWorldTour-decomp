@@ -82,7 +82,7 @@ globals.
 | `func_8004FE38`, `func_8004FE58` | match | wrappers |
 | `func_8004FE88` | parked | the race's reset: the loops' pointers and counter |
 | `func_8004FFAC`, `func_8004FFC8` | match | `qsort` comparators, without the low 3 bits |
-| `func_8004FFE4` | asm | 282 instructions |
+| `func_8004FFE4` | parked | the race's order: registers and spill slots (150 off) |
 | `func_8005044C` | parked | a position along a segment (`MULSHIFT`): each value one register later |
 | `func_800505BC` | matches | the bikes' modes and slots |
 | `func_800507B0` | parked | the bikes' slots: where the constant 1 is set (4 off) |
@@ -141,3 +141,22 @@ then the other live bikes take the first free slots. It needed:
   loop's slot in `$a1` as the second loop's counter;
 - `for (i = 4, j = 0; ...)` so the counter is set after the index;
 - a 16-word table of slots (the frame is 0x40 bytes of locals).
+
+### Group 2, second pass
+
+`func_8004FFE4` (the race's order: the bikes racing by lap and by where
+they are on their segment, the bikes of mode 4, then the rest by
+distance, each group sorted with `qsort`, into `m_2C`, and each bike's
+place into `m_40`) is written and parked, 150 off. The loop's shape and
+most of its stack spills are the original's with:
+- one bike pointer stepped by 0x568 (`k`), read through a view of the
+  fields the ranking uses (`Rank31`, the mode as byte 1); indexed from
+  the run each time, GCC made a pointer for every field (320 off);
+- the three counts unsigned (`sltiu` in the tests before the sorts);
+- the segment's two values read into locals before the first test, so
+  the `-1` stored back is the loaded value, not a constant.
+Left: which value gets which saved register and spill slot (`i` in
+`$s1`, the lap in `$s3`, the first list's pointer in `$s4`, and `r +
+0x40` kept at 0x68 for the last loops), and the mode's later tests,
+which the original masks (`andi 0xFF`) before testing 3, then 4 and 1. A
+`switch` for those (alone, or after the first `if`) made it worse.
