@@ -144,25 +144,36 @@ void func_8007F000(Spr54 *o) {
     }
 }
 
-#ifdef NON_MATCHING
-// Registers: the original copies the primitive pointer to $a2 and builds the colour in $a0 (the pointer's argument register); here the colour goes to the colour argument's $a1 (7 off).
+/* The model's colour applied to the packets drawn since prim: each packet's
+ * first colour depth-cued (DPCL, IR0 0) towards it, as 15 bits. */
 void func_8007F21C(u8 *prim, u32 c) {
     u8 *p = prim;
     u8 *end = D_800C8C70;
     int z = 0;
+    u32 k;
 
     GTE_MTC2(z, 8);
-    c = ((c >> 2) & 0x1F) | ((c >> 5) & 0x3E0) | ((c >> 8) & 0x7C00);
+    {
+        u32 r = (c >> 2) & 0x1F;
+        u32 g = (c >> 5) & 0x3E0;
+
+        // the last steps in a do { } while (0), as a macro's: it weighs
+        // their registers for the allocator (the result in $a0, the blue
+        // in the colour's own register)
+        do {
+            c >>= 8;
+            c &= 0x7C00;
+            k = r | g;
+            k |= c;
+        } while (0);
+    }
     while (p < end) {
         int n = ((s8 *)p)[3];
 
         GTE_LWC2(6, 4, p);
-        GTE_MTC2(c, 28);
+        GTE_MTC2(k, 28);
         GTE_DPCL();
         GTE_SWC2(22, 4, p);
         p += n * 4 + 4;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54", func_8007F21C);
-#endif
