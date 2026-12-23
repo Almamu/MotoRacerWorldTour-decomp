@@ -33,11 +33,25 @@ extern Time67 D_800D6124;
 #define ABS67(a) (((a) ^ ((a) >> 31)) - ((a) >> 31))
 #define MIN67(a, b) ((a) < (b) ? (a) : (b))
 #define MAX67(a, b) ((a) > (b) ? (a) : (b))
+// The 64-bit maths drives HI and LO by hand: the divide or multiply in one
+// asm statement, each result moved out in its own, so GCC schedules other
+// work between them (func_80097944). A C division compiles to one insn, its
+// quotient and remainder moved out together; a 64-bit product goes through a
+// register pair.
+#define DIVU67(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
+#define MULTU67(a, b) __asm__ volatile("multu\t%0, %1" : : "r"(a), "r"(b))
+#define MFLO67(x) __asm__ volatile("mflo %0" : "=r"(x))
+#define MFHI67(x) __asm__ volatile("mfhi %0" : "=r"(x))
+#define MULTU67_LH(lo, hi, x) \
+    __asm__ volatile("multu %2, %2\n\tnop\n\tnop\n\tmflo %0\n\tmfhi %1" \
+                     : "=r"(lo), "=r"(hi) \
+                     : "r"(x))
 extern int D_800C8D98; // a table
 extern SinCos67 D_800BF3A0[];
 extern u16 D_800B8884[]; // an arc cosine table
 int ratan2(long y, long x);
 int func_80097944(u32 lo, u32 hi, u32 d);
+int func_80097B7C(u32 lo, u32 hi);
 Vec67 *func_80098768(Mat67 *m, Vec67 *v, Vec67 *out); // returns out
 void func_8009793C(void);
 int func_80097A68(int a, int s, int b);
@@ -305,16 +319,9 @@ unset:
 void func_8009793C(void) {
 }
 
-#ifdef NON_MATCHING
-// The control flow is the original's, but 75 of 73 instructions differ. What
-// differs: the product (t << 16) * d is a 64-bit value, which GCC keeps in a
-// register pair ($a0:$a1), so it copies all three parameters to other
-// registers and reads the high word through a 64-bit shift (srl 0). The
-// original reads it with mflo $a0, mfhi $v0 straight from the multiply and
-// keeps hi and d in their argument registers. Without the 64-bit product
-// (low word only) the registers are the original's. The high word as its own
-// expression gave a second multiply.
-/* A 64-bit value (lo, hi) divided by a 32-bit one, 16 bits at a time. */
+/* A 64-bit value (lo, hi) divided by a 32-bit one, 16 bits at a time: the
+ * divisor rounded up to its top half for the estimates, the estimate's
+ * product taken off in 64 bits. */
 int func_80097944(u32 lo, u32 hi, u32 d) {
     int n = 2;
     u32 dh = (d >> 16) + ((d & 0xFFFF) != 0);
@@ -327,8 +334,12 @@ int func_80097944(u32 lo, u32 hi, u32 d) {
     }
     while (n || hi >= d) {
         if (hi >= d) {
-            q += hi / d;
-            hi %= d;
+            u32 x;
+
+            DIVU67(hi, d);
+            MFLO67(x);
+            q += x;
+            MFHI67(hi);
             if (n) {
                 if (!(hi >> 16)) {
                     hi = (hi << 16) | (lo >> 16);
@@ -338,13 +349,19 @@ int func_80097944(u32 lo, u32 hi, u32 d) {
                 q <<= 16;
             }
         } else {
-            u32 t = hi / dh;
-            unsigned long long p = (unsigned long long)(t << 16) * d;
+            u32 t;
+            u32 pl, ph;
             int s;
+
+            DIVU67(hi, dh);
+            MFLO67(t);
+            MULTU67(t << 16, d);
             q += t;
-            hi -= (u32)(p >> 32);
-            hi -= lo < (u32)p;
-            lo -= (u32)p;
+            MFLO67(pl);
+            MFHI67(ph);
+            hi -= ph;
+            hi -= lo < pl;
+            lo -= pl;
             s = 0;
             if (!(hi >> 16) && n) {
                 hi = (hi << 16) | (lo >> 16);
@@ -359,9 +376,6 @@ int func_80097944(u32 lo, u32 hi, u32 d) {
     }
     return q;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80097944);
-#endif
 
 #ifdef NON_MATCHING
 // Registers: the original copies the shift, not the dividend, into $v0
@@ -426,7 +440,79 @@ int func_80097AC8(int x) {
     return r;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80097B7C);
+/* A 64-bit value's square root (lo, hi), rounded, two bits a pass from the
+ * GTE's leading zeros: 30 passes on a 32-bit remainder, then two on 64. */
+int func_80097B7C(u32 lo, u32 hi) {
+    u32 xl;
+    u32 xh;
+    u32 rh;
+    u32 rl;
+    u32 r;
+    int n;
+
+    if (lo < 2 && !hi) {
+        return lo;
+    }
+    xl = lo;
+    xh = hi;
+    rh = 0;
+    rl = 0;
+    r = 0;
+    n = 29;
+    if ((int)xh >= 0) {
+        int z;
+
+        GTE_LZC(z, xh);
+        z /= 2;
+        n -= z;
+        xh = (xh << (z * 2)) | (xl >> (32 - z * 2));
+        xl <<= z * 2;
+    }
+    do {
+        u32 t;
+
+        rl = (rl << 2) | (xh >> 30);
+        xh = (xh << 2) | (xl >> 30);
+        r <<= 1;
+        t = (r << 1) + 1;
+        xl <<= 2;
+        if (rl >= t) {
+            r++;
+            rl -= t;
+        }
+    } while (--n != -1);
+    n = 1;
+    do {
+        u32 tl, th, s;
+
+        rh = (rh << 2) | (rl >> 30);
+        rl = (rl << 2) | (xh >> 30);
+        r <<= 1;
+        s = r << 1;
+        th = s < r;
+        tl = s + 1;
+        th += tl < s;
+        xh <<= 2;
+        if (rh != th ? rh >= th : rl >= tl) {
+            r++;
+            rh -= th;
+            rh -= rl < tl;
+            rl -= tl;
+        }
+    } while (--n != -1);
+    if (r != (u32)-1) {
+        u32 m = r - 1;
+
+        MULTU67_LH(xl, xh, r);
+        xh = hi - xh;
+        xh -= lo < xl;
+        xl = lo - xl;
+        if (xh || xl >= m) {
+            r++;
+        }
+    }
+    return r;
+}
 
 /* A matrix looking from a to b, y up. */
 Mat67 *func_80097D08(Mat67 *m, Vec67 *a, Vec67 *b) {
