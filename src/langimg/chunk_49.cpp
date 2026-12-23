@@ -445,8 +445,6 @@ void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_80073E54);
 #endif
 
-#ifdef NON_MATCHING
-// Registers: the original keeps the pool in $a0 and reuses $a3 for the distance
 /* The entry in use nearest ahead of w along the track, its distance in *best. */
 Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Trk49 *t) {
     int i;
@@ -459,7 +457,9 @@ Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Trk49 *t) {
         Ent49 *e = &p->m_34[i];
 
         if (e->m_80 & 1) {
-            int d = e->m_38 - w->m_30->m_208;
+            int d = e->m_38;
+
+            d -= w->m_30->m_208;
 
             if (d < 0) {
                 d += len;
@@ -472,9 +472,6 @@ Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Trk49 *t) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_800741D8);
-#endif
 
 int func_80074270(Pool49 *g, Who49 *b, Trk49 *c) {
     Pos49 *m = b->m_30;
