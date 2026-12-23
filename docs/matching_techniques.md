@@ -134,6 +134,11 @@ matched), but the flag breaks chunk_52's matched `func_80079848`, whose
 `%hi` it hoists. The chunk was cut at `func_8007A198`, the first of them,
 into chunk_52b with the flag (`config/langimg.yaml`, the Makefile), as
 chunk_02 was cut for its compiler.
+chunk_54 was cut the same way at `func_8007F000` into chunk_54b: its drawing
+loops need split addresses and the flag (without the flag a mask the original
+keeps in a register is folded away; without split addresses a scratchpad
+constant is folded into an address), and `func_8007F000` needs unsplit
+addresses.
 
 ### Unsplit addresses (`-mno-split-addresses`)
 

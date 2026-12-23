@@ -13,9 +13,9 @@ More of chunk_53's drawing through the GTE:
   packed in 15 bits into register 28), each primitive's length from its
   byte at 3 (`func_8007F21C`, parked).
 
-One file, `src/langimg/chunk_54.cpp`, 0x8007D130-0x8007F290.
+Two files since the third wave: `src/langimg/chunk_54.cpp`, 0x8007D130-0x8007F000 (the drawing loops), and `src/langimg/chunk_54b.cpp`, 0x8007F000-0x8007F290 (`func_8007F000`, `func_8007F21C`).
 
-13 functions: 2 match, 11 are still asm.
+13 functions: 5 match, 1 is parked, 7 are still asm.
 
 ## The settings
 
@@ -54,13 +54,13 @@ globals `D_800C88FC` and `D_800CBCA4`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8007D130` | asm | 194 instructions (GTE) |
-| `func_8007D434` | asm | 130 instructions (GTE) |
-| `func_8007D638` | asm | 160 instructions (GTE) |
+| `func_8007D130` | matches | shaded textured quads by visible cell, mipmapped UVs (third wave) |
+| `func_8007D434` | matches | flat quads by visible cell (third wave) |
+| `func_8007D638` | parked | flat triangles drawn twice: registers, 39 off (third wave) |
 | `func_8007D8B4` | asm | 194 instructions (GTE) |
 | `func_8007DBB8` | asm | 174 instructions (GTE) |
 | `func_8007DE6C` | asm | 201 instructions (GTE) |
-| `func_8007E18C` | asm | 160 instructions (GTE) |
+| `func_8007E18C` | matches | flat textured triangles drawn twice (third wave) |
 | `func_8007E408` | asm | 208 instructions (GTE) |
 | `func_8007E744` | asm | 169 instructions (GTE) |
 | `func_8007E9E4` | asm | 210 instructions (GTE) |
@@ -100,3 +100,45 @@ globals `D_800C88FC` and `D_800CBCA4`.
   - `func_8007D638` leaves two delay slots empty that GCC fills from the
     fall-through (after the nclip sign test and the semi-transparency
     test).
+
+## Third wave: the chunk cut, four loops
+
+- **The chunk is cut at `func_8007F000`** into chunk_54b (`config/langimg.yaml`,
+  the Makefile), as chunk_52 was: `func_8007F000` needs `-mno-split-addresses`
+  (second pass), and the drawing loops need split addresses and
+  `-fmove-all-movables`. With unsplit addresses GCC folds the scratchpad table's
+  constant into the first test's address (`lui $at; addu; lb 8($at)`), and
+  without the flag the depth's bias mask is folded away (`sll 19; sra 30`) where
+  the original keeps `and` with `0xC0000000` in a saved register. chunk_54 now
+  takes `-fmove-all-movables`, chunk_54b `-mno-split-addresses`; both keep
+  their small globals.
+- **`func_8007D434` and `func_8007D130` match**: they are chunk_53's code-table
+  loops (`func_8007C978`'s, issue-54-langimg-chunk53.md) for flat quads and
+  shaded textured quads, written the same way (the face pointer a copy of the
+  argument, the face's copy declared before the loop, the scratchpad through a
+  pointer, the packet's copy after the flags' test); `func_8007D130` matched as
+  first written. Its UVs are copied into the packet first and read again for
+  the mipmap. `rtps` there has one `nop` before it (`GTE_RTPS_1`).
+- **`func_8007E18C` matches.** Each face is drawn twice: its own `POLY_FT3` at
+  `p + 8` and, linked first at the same depth, a semi-transparent `POLY_FT3` at
+  `p` (code 0x26, colour 0x808080) with `D_800CBCA4`'s CLUT and page and the UVs
+  from the vertices' pad words. The depth clamp is written twice (`y = z; if (z
+  >= len - 5) y = len - 6;` before each link), the test shared by CSE. With the
+  flag the tag 0x7000000 stays in the loop as the original's (used twice, it is
+  one pseudo). What it took: the colour word read into a variable after the
+  flags (`k = f->m_18; col = f->m_08;`), the bias computed into `z` after the
+  overlay's two first stores (`z = bias; ... z += oz;`), and (the permuter's
+  find, 4 off to 0) the first face's indices read twice in the set-up (`a = v +
+  (g->m_00 & 0xFFFF); b = v + (g->m_00 >> 16);`).
+- **`func_8007D638` is parked**, 39 off in registers with every instruction in
+  place (the two empty delay slots the second wave noted come out as the
+  original's): flat triangles (`POLY_F3`) drawn the same way twice, a face seen
+  from behind kept only when two-sided and its colour halved with bit 0x10 of
+  the code set (semi-transparent) when flag 0x80 is. The original copies the
+  second packet's pointer early (for its `swc2`s and the second link) and the
+  first's late; GCC does the reverse whatever the statements' order. A permuter
+  run was stopped early.
+- Still asm: `func_8007D8B4`, `func_8007DBB8`, `func_8007DE6C`, `func_8007E408`,
+  `func_8007E744`, `func_8007E9E4` (the other double-drawn loops; the quads have
+  the mask split around a copy, which chunk_53's `LUI53`/`ORI53` give) and
+  `func_8007ED28`.
