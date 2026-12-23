@@ -2012,6 +2012,14 @@ two (or two merged into one).
   differently. chunk_65's `func_80094E80` (37 off to 0) builds a
   quadrangle's four vertices from two that way, with the same locals reused
   for the second vertex as the original reuses its registers.
+- **A dead store makes CSE forget an address.** When the original stores
+  through a pointer `q = &h->m_08` kept in a saved register, and GCC instead
+  stores through `h + 8` and keeps `h` too, the first CSE pass has rewritten
+  the store's address from its equivalence (equal address costs, the sum
+  preferred). Assigning `h` again after `q` is computed, before the store
+  (`h = 0;` after the first call), invalidates that equivalence; the store
+  is dead and flow deletes it, so it costs nothing. chunk_69's
+  `func_8009C9A4` matched (4 off) and `func_8009CB04` came from 70 to 7 off.
 - **A loop's next value read in its test.** chunk_66's `func_80096CA8`
   reads a varargs list until -1. Written `w = va_arg(ap, int); while (w !=
   -1) { ...; w = va_arg(ap, int); }`, the bottom load went straight into

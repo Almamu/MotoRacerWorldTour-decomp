@@ -16,7 +16,7 @@ one). Through its two views (`m_A80`, `m_A84`, chosen by the mode at
 
 One file, `src/langimg/chunk_69.cpp`, 0x8009B17C-0x8009D0E4.
 
-23 functions: 19 match, 4 are parked.
+23 functions: 20 match, 3 are parked (after group 5, wave 3).
 
 ## The settings
 
@@ -73,8 +73,8 @@ global.
 | `func_8009C694` | matches | the view's record picked and named |
 | `func_8009C84C` | matches | the name kept from the drawing |
 | `func_8009C944`, `func_8009C964`, `func_8009C984` | match | a request flag set when the state is 2 |
-| `func_8009C9A4` | parked | the record set up, with a label: the record's address |
-| `func_8009CB04` | parked | the record set up: the record's address |
+| `func_8009C9A4` | matches | the record set up, with a label (group 5, wave 3) |
+| `func_8009CB04` | parked | the record set up: two registers (7 off, group 5, wave 3) |
 | `func_8009CC18` | matches | a timer set, a flag cleared |
 | `func_8009CC38` | matches | a buffer passed to `func_80087468` |
 | `func_8009CCEC` | matches | a timer reset |
@@ -150,3 +150,19 @@ track. Reading the view before the test brought it from 269 to 234 off.
 Parked: the screen in `$s5` where GCC uses `$s4`, the counters in
 `$s1`/`$s4`, and the original spills the row offset (`i * 12`) where GCC
 spills a column pointer.
+
+## Group 5, wave 3
+
+- `func_8009C9A4` (the record set up for the current track, with a label)
+  matches, from 4 off. The fold of the record's first store into `m_A9C + 8`
+  is the first CSE pass's: it knows `q` equals `h + 8` and, the address costs
+  being equal, picks the sum, so `h` stays live in a saved register. Reading
+  `m_A9C` into a local `h`, computing `q = &h->m_08` from it and clearing
+  `h` after the first call (`h = 0;`, a dead store that flow deletes later)
+  makes CSE forget the equivalence: `q` is stored through, and `h` is a
+  temporary, as in the original. Hiding `q` behind an empty `asm` worked for
+  the registers but kept the branch's delay slot empty. A 15-minute permuter
+  run found nothing (best 20 from 35).
+- `func_8009CB04` (the same without the label) comes from 70 to 7 off with
+  the same `h`; left, `o`'s copy takes `$v1` where the original has `$v0`,
+  and the pad's field `$a1` (no declaration order or copy of `o` moved them).

@@ -848,15 +848,22 @@ void func_8009C984(Game69 *o, int s) {
     }
 }
 
-#ifdef NON_MATCHING
-// The record's address, as func_8009CB04: GCC keeps m_A9C and m_A9C + 8
+/* The record set up for the current track (D_800D5F38): its number in the
+ * screen and the record, its value from the table by the track's laps, an
+ * entry's line printed into the screen's text. */
+// The record's address is kept in one saved register, as the original's: h
+// is cleared after the first call (a dead store, deleted later), so CSE
+// forgets that q is h + 8. Otherwise it rewrites q->m_00's address as
+// h->m_08, and h is kept in a saved register of its own.
 void func_8009C9A4(Game69 *o) {
-    Rec69 *q = &o->m_A9C->m_08;
+    Hdr69 *h = o->m_A9C;
+    Rec69 *q = &h->m_08;
     View69 *v = o->m_A80;
     Scr69 *sc = v->m_60;
     Pad69 *p = o->m_A98;
 
     func_8003B7B0(o);
+    h = 0;
     if (p->m_150 != 5) {
         func_8004ADB0();
     }
@@ -877,18 +884,19 @@ void func_8009C9A4(Game69 *o) {
         q->m_10 = D_800D5F34 + q->m_0C;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_69", func_8009C9A4);
-#endif
 
 #ifdef NON_MATCHING
-// The record's address: the original keeps m_A9C + 8 in one saved register; GCC keeps both
+// Registers (7 off, from 70): the record's address in one saved register
+// through h cleared after the first call, as func_8009C9A4; left, o's copy
+// takes $v1 where the original has $v0, and the pad's field $a1, not $v1.
 void func_8009CB04(Game69 *o) {
-    Rec69 *q = &o->m_A9C->m_08;
+    Hdr69 *h = o->m_A9C;
+    Rec69 *q = &h->m_08;
     Scr69 *sc = o->m_A80->m_60;
     Pad69 *p = o->m_A98;
 
     func_8003B7B0(o);
+    h = 0;
     if (p->m_150 != 5) {
         func_8004ADB0();
     }
