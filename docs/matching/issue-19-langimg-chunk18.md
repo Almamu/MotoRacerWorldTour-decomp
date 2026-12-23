@@ -13,11 +13,11 @@
   (`func_800372E8`);
 - a menu cursor moved by a direction: its entry and a second counter
   stepped, wrapped or stopped by the mode at 0x2F, then the new entry's
-  sequence started through `func_80019578` (`func_80037318`, parked).
+  sequence started through `func_80019578` (`func_80037318`).
 
 One file, `src/langimg/chunk_18.cpp`, 0x80035518-0x8003762C.
 
-7 functions: 3 match, 1 is parked, 3 are still asm.
+7 functions: 4 match, 1 is parked, 2 are still asm.
 
 ## The settings
 
@@ -40,10 +40,10 @@ globals.
   `>= 0 && < 3` became one unsigned compare. Its last two tests (the mode
   after moving) are an `if` on the mode with a two-case `switch` inside
   for 1 and 2.
-- **Parked.** `func_80037318`: moving back, the original lays mode 0's
-  body before modes 1 and 2 (a switch's bodies after its compares); here
-  mode 0 is an `else` after them (15 off). As a full `switch`, GCC compared
-  1 first.
+- **`func_80037318`** was parked here: moving back, the original lays
+  mode 0's body before modes 1 and 2 (a switch's bodies after its
+  compares); here mode 0 was an `else` after them (15 off). As a full
+  `switch`, GCC compared 1 first. Matched in wave 2 (below).
 - **Parked.** `func_80035518`, a shape's points pushed out of the ground
   (up to three passes, each point up to 50 tries): 43 off, the saved
   registers of the point, its try counter and its hit flag rotated. The
@@ -67,4 +67,12 @@ globals.
 | `func_80036850` | matches | a bike's channel and sound |
 | `func_80036964` | asm | 609 instructions |
 | `func_800372E8` | matches | a short vector passed on |
-| `func_80037318` | parked | a menu cursor: the bodies' order |
+| `func_80037318` | matches | a menu cursor |
+
+## Group 2, wave 2
+
+`func_80037318` matches: the second wrap is a full `switch` on the mode
+with an empty `case -1: break;` besides cases 0, 1 and 2. With it, GCC's
+compare tree tests 0 first, then below 0, then 1 and 2, and lays the
+bodies out in case order, mode 0's first, as the original. A `goto`
+version of the same tree matched too; the empty case is the plainer.
