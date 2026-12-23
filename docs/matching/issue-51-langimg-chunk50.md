@@ -112,3 +112,19 @@ globals.
   and a sign extension each time, and adds the three products to the turn
   after all three are computed. Short and `int` locals and the products
   read back from the fields came out further off.
+
+## Third wave, group 3
+
+- **`func_80076504`** (an angle brought within half a turn) matches. The
+  loop goes through a copy of the pointer (`short *p = a; while (b < *p)
+  *p -= 0x1000;`) and the test after it reads through `a`, against the
+  limit in a variable (`int h = 0x800; if (h < b - *a)`). The angle then
+  stays in `$a2` through the loop and the test reads that register. With
+  one pointer, GCC reloads the angle after the loop. A `short` or `int`
+  local for the angle made the loop a strength-reduced induction. The
+  variable limit gives the original's `addiu`/`slt` instead of `slti`.
+- `func_80076BD8`: none of `(u8 *)poly + k + 4`, `(k + (u8 *)poly) + 4`,
+  casts through `int`, identity or adding inline functions, or `(u32)k`
+  index gives the original's separate `(k + poly) + 4`; all of them share
+  `poly + k` with `ca` (144 built). With `ca` assigned first, all the
+  instructions are in place but four registers differ (4 off).

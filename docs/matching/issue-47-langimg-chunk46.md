@@ -60,3 +60,13 @@ globals.
 - `func_8006D6C8`: the mask's three stores (1, 9, 0x89) stay one store
   of 0x89 here whether written as `|=`s, through a `u16 *` or as
   bitfields of a union.
+
+## Third wave, group 3
+
+- **`func_8006D6C8`** (a voice's attributes) matches. The mask is
+  stored three times through a `volatile u16 *` as it's built (`*mask =
+  1; *mask = 1 | 8; *mask = 1 | 8 | 0x80;`), and the definition
+  `v->m_04` is read into a local first. Without `volatile`, GCC keeps
+  only the last store. With `|=` through the volatile pointer, it reads
+  the mask back. With the definition read where it's used, its load
+  comes after the mask's stores (14 off).

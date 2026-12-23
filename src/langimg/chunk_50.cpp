@@ -423,20 +423,21 @@ void func_800764BC(Obj50 *o) {
     func_80075058(o);
 }
 
-#ifdef NON_MATCHING
-// The original keeps the angle in $a2 through the loop and doesn't reload it
 /* An angle brought within half a turn of b (in 4096ths). */
 void func_80076504(short *a, short b) {
-    while (b < *a) {
-        *a -= 0x1000;
+    // The loop through a copy of the pointer keeps the angle in $a2 and the test after it reads
+    // that register; the limit in a variable gives its addiu and slt (with a alone GCC reloads
+    // the angle after the loop, and compares with slti)
+    int h = 0x800;
+    short *p = a;
+
+    while (b < *p) {
+        *p -= 0x1000;
     }
-    if (b - *a > 0x800) {
+    if (h < b - *a) {
         *a += 0x1000;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80076504);
-#endif
 
 void func_80076568(Obj50 *o, int f) {
     func_80074D78(o, f);

@@ -1364,6 +1364,23 @@ at each position.
   instead of `$v1` (7 off). A parameter assigned in the body is worth
   trying through a block-local copy; a copy made at the top of the body
   changed nothing in any of chunks 38-52's parked functions (wave 3).
+- **Stores GCC deletes, through a volatile pointer.** When the original
+  stores a value to the same stack slot several times, GCC 2.95 keeps
+  only the last store. chunk_46's `func_8006D6C8` builds a mask in three
+  steps (1, 9, 0x89), each stored. Write the steps as stores of
+  constants through a `volatile` pointer (`*mask = 1; *mask = 1 | 8;
+  ...`). `|=` would read the mask back (wave 3).
+- **A second pointer for a loop over one value.** chunk_50's
+  `func_80076504` steps `*a` down in a loop and tests it after. Through
+  a copy of the pointer for the loop (`short *p = a;`), GCC keeps the
+  value in a register through the loop and reads that register after it,
+  as the original does. With one pointer, it reloads the value (wave 3).
+- **A macro's `do { } while (0)`.** A bare `asm` macro turned into
+  `do { asm(...); } while (0)` moves registers the way the permuter's
+  `do { } while (0)` finds do. chunk_52's `GTE_SET_ROT_V` wrapped like
+  that put `func_80079DC0`'s camera in the original's register (38 to 16
+  off with the rest, wave 3). Try it on a parked function's `asm` macros
+  first.
 - **Store and keep in one statement.** `t = *p = v - x;` keeps the new
   value in the register it's computed into, stores it and tests it from
   there; `t = v - x; *p = t;` gave other registers in all four branches

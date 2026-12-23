@@ -98,3 +98,22 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   stores the registers of the whole function moved (the two coordinates'
   loads swapped). The permuter found that storing `m_36` first gave the
   original's registers, which pointed at the locals.
+
+## Third wave, group 3
+
+- `func_800692EC` (the lean pass over the ring of bikes: each one's lean
+  rate from its speed, its three lean targets from the force's
+  difference, clamped and eased a quarter of the way) is written and
+  parked, 82 off, registers only. The original keeps its three division
+  constants out of the loop (two in `$fp`/`$s7`, one spilled to the
+  stack) and the turn vector's address in `$s6`. Only
+  `-fmove-all-movables` gives that, so chunk_44 now builds with it, and
+  every other function in the chunk stays identical. The turn is
+  `v = a / 4;` and then the clamp of `-v` in a block, and the vector's
+  y and z go through a pointer to it (`pt->y`), its x not. Left: the
+  original clamps into `$v1` and copies the result to `$s0`, and from the
+  spilled constant's reload on it uses one register higher for the
+  speed, the state and the constants (`$a1`/`$a2`/`$a3` for our
+  `$a0`/`$a1`/`$a2`). The clamp into a temporary gives the copy but one
+  more instruction elsewhere (144 off). A 15-minute permuter run found
+  only a copy of the state for its second test (90 off).

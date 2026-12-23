@@ -183,3 +183,17 @@ from bits 11-12, kept below the table's last five entries.
   `$v0`, `$v1`/`$v0`, and the registers after it follow. A local for the
   camera or the numerator, `GTE_SET_ZSF` and the declarations' order
   don't move them.
+
+## Third wave, group 3
+
+- `func_80079DC0` from 38 to 16 off. `GTE_SET_ROT_V` is now wrapped in
+  `do { } while (0)` (it was a bare `asm`), which put the camera in `$a1`,
+  as in the original (`func_80079AE4`, its other user, stays at 9). The
+  lens's numerator is read into a local before the first shifted
+  denominator (`num = l->m_1C << 16; h = l->m_14 << 11; z3 = num /
+  ((l->m_14 << 12) + h);`). The screen x is sign-extended in a statement
+  of its own (`sxy = (short)sxy;`). Left: the angle and the GTE's MAC
+  registers (the original `$a1` and `$v1`/`$a0`/`$v0`, ours `$v0` and
+  `$a1`/`$a0`/`$v1`) and one `MULSHIFT`'s shift count.
+- `func_80079AE4`: reading the camera after `s = &t`, a pointer to the
+  translation, and `&t.t` in place of `&s->t` leave it at 9.
