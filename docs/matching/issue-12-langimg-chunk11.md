@@ -15,7 +15,7 @@ checks, no small globals (`langimg.chunk_11_*`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80027614` | parked | the automatic gearbox: registers (10 off) |
+| `func_80027614` | parked | the automatic gearbox: two loads' registers (2 off, wave 3) |
 | `func_80027A90` | parked | the time to 100 km/h (60 mph) and over a distance, shown as text: a double store GCC drops (23 off) |
 | `func_800283D0` | asm | 927 instructions |
 | `func_80027EE0` | matches | the ground and clutch flags from the motion, and `m_2E4` raised and lowered (316 instructions) |
@@ -70,3 +70,11 @@ small so its address is built at each use. Left: the original stores the
 time to 0x5AC twice (the frame's time added, then the excess taken off),
 where GCC drops the first, and takes the number buffer's address after
 the text's copy (23 off).
+
+## Wave 3, group 1: `func_80027614`
+
+From 10 to 2 off: in the kind-3 branch, the clamp's copy of the
+quotient (`r = q`) set inside its `>= 0` side rather than before the
+test, which gives the divisor and the clamped value the original's
+registers. Left: the change-down test's gear and shift loaded into each
+other's temporaries (every order of the sum and of the index tried).

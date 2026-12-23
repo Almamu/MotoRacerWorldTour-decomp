@@ -52,7 +52,7 @@ the first field, and a second pointer to `h` did not change it.
 |---|---|---|
 | `func_8001F7E4` | parked | the particles drawn as sprites: a first draft, registers (263 off, wave 3) |
 | `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers, two runs (94 off) |
-| `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (69 off) |
+| `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (40 off, wave 3) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
 | `func_800203A8` | matches | a node's ends and its slot's box (wave 2) |
 | `func_8002083C` | matches | the node cursor |
@@ -160,3 +160,12 @@ pointers past it (`e + 0x40`, `e + 0x48`), as the draft does; indexing
 `ps->m_items[i]` was worse. `MULSHIFT` needs `mulshift.h`: without it
 the macro compiles as a call to an undeclared function, with only a
 warning (the first try was 328 off that way).
+
+## Wave 3, group 1: `func_8001FEE4` on the permuter
+
+From 69 to 40 off, registers only, the permuter's two finds (its first
+run on this function: the GTE macros declared to it with `PERM_PRETEND`,
+and `gte.h` plus `ADD_PRIM`/`XY` included by the compile script): the Z
+scale's sum written `(m_14 << 11) + (m_14 << 12)`, and the first
+vertex's three `>>= 5` in a `do { } while (0)`. The run was stopped
+early (the session ended), at 255 against a base of 515.

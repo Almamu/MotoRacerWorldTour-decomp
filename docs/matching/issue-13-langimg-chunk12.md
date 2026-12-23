@@ -80,3 +80,8 @@ computed before the quotient (`int d = s->m_1C - base; int q =
 0x4000000 / t;`). With the difference written inside the `MULSHIFT`,
 the constant's `lui` moves into a branch's delay slot and two
 instructions are missing.
+
+## Wave 3, group 1
+
+`func_800997A4` (chunk_68's `d = -s`, returning `d`) is declared now:
+`func_8002AF8C` called it undeclared. Its count is unchanged (197 off).

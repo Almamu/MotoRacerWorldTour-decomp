@@ -42,7 +42,9 @@ int sprintf(char *s, const char *f, ...);
  * or down by the engine speed against the motor's upshift points, or by the
  * motion's flags 0x10 and 0x20 when the bike's automatic flag is off. */
 #ifdef NON_MATCHING
-// Left: in the kind-3 branch the top speed (the divisor) and the clamped value in other temporaries, and in the change-down test the gear and shift loaded into each other's temporaries (10 off; reading b->m_5CC again for the second flag test took it from 76, and the change-down index written shift first from 12).
+// Left: in the change-down test the gear and shift loaded into each other's temporaries (2 off; the clamp's copy
+// set inside its >= 0 side took it from 10, reading b->m_5CC again for the second flag test from 76, and the
+// change-down index written shift first from 12).
 void func_80027614(Bike *b) {
     Motion *m = b->m_5D0;
     int sp;
@@ -75,8 +77,8 @@ void func_80027614(Bike *b) {
 
             b->m_2BC = q;
             h = q;
-            r = q;
             if (h >= 0) {
+                r = q;
                 if (h > 0x1000) {
                     r = 0x1000;
                 }

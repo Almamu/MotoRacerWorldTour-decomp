@@ -363,7 +363,10 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001FCC8);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers only (69 off): the camera pointer in $a3 (the original $a2), the matrix address in $a1 ($v0), the Z scale factors and each vertex's two ends swapped, the ordering table in $t9 and its limit in $s0/$s2 ($s2, $t9/$s0). Statement orders, local orders and a while loop tried; the permuter was not available */
+/* Registers only (40 off): the camera pointer, the matrix address, the
+ * vertices' ends and the ordering table and its limit in other registers.
+ * The permuter's two finds took it from 69: the Z scale's sum written
+ * << 11 first, and the first vertex's three shifts in a do { } while (0). */
 /* The lines queued for the frame drawn (LINE_F2, white) as func_8001FCC8
  * draws the particles, and the queue emptied. */
 void func_8001FEE4(Particles *ps) {
@@ -384,7 +387,7 @@ void func_8001FEE4(Particles *ps) {
     GTE_SET_ROT_VA(&cam->m_view);
     lens = cam->m_lens;
     k = lens->m_1C << 16;
-    GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
+    GTE_SET_ZSF(k / ((lens->m_14 << 11) + (lens->m_14 << 12)), k / (lens->m_14 << 13));
     code = 0x40FFFFFF;
     len = D_800CBDC4->len;
     p = (u_long *)D_800C8C70;
@@ -407,9 +410,11 @@ void func_8001FEE4(Particles *ps) {
             int bz = e->m_prev.vz - cz;
             int xy;
 
-            ax >>= 5;
-            ay >>= 5;
-            az >>= 5;
+            do {
+                ax >>= 5;
+                ay >>= 5;
+                az >>= 5;
+            } while (0);
             bx >>= 5;
             by >>= 5;
             bz >>= 5;

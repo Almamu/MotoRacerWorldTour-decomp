@@ -21,6 +21,7 @@ extern int D_800D5F30;
 Vector3 *func_80099D74(Vector3 *v, int shift); // v << shift
 Vector3 *func_80099D48(Vector3 *v, int shift); // v >> shift
 Vector3 *func_800995C4(Vector3 *v, int len);
+Vector3 *func_800997A4(Vector3 *d, Vector3 *s); // d = -s
 void func_800990E8(Vector3 *v, int sh);
 void func_80026648(Bike *b, Motion *m);
 void func_8002A394(Bike *b);
