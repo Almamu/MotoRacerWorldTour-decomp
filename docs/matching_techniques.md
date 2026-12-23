@@ -1947,6 +1947,13 @@ two (or two merged into one).
   and stores them once: written `v->x <<= n; ...` in one branch and `v->x >>=
   n; ...` in the other, the stores are cross-jumped into one tail with the
   original's registers (12 off before, with locals stored after the `if`).
+- **A value read once and stored twice.** When the original loads a word
+  once and stores it to two places, read it into a local and store the
+  local twice; a store from the copy already made (`q[3].m_08 =
+  q[0].m_08;`) or a chained assignment orders the loads and stores
+  differently. chunk_65's `func_80094E80` (37 off to 0) builds a
+  quadrangle's four vertices from two that way, with the same locals reused
+  for the second vertex as the original reuses its registers.
 - **A call's result stored after other stores.** When the original loads a
   later call's stack argument into a register other than `$v0` while `$v0`
   still holds an earlier call's result, the result's store comes after the
@@ -2158,6 +2165,12 @@ two (or two merged into one).
   variable in one register for its whole life). A fixed sequence with
   scratch registers the original changes between functions is one `asm` with
   scratch outputs (`"=&r"`) instead of named registers (`GTE_SET_ROT_R`).
+- **A copy of a pointer for one late use.** chunk_67's `func_80098674`
+  had two of its words in swapped registers (`$t0`/`$t1`) until the last
+  `swc2`'s base was a copy of the output pointer taken a few statements
+  before (`e = d; ... GTE_SWC2(11, 16, e);`, from the permuter). The copy
+  costs nothing (it's coalesced), but it changes the order in which the
+  pseudos are allocated.
 - **Moves through one fixed register.** chunk_66's `func_800950B0` moves
   every value between the GTE and the stack through `$t3`, with other work
   scheduled between a move and its load or store: a `register int t

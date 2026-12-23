@@ -723,32 +723,40 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800946D0);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800948EC);
 
-#ifdef NON_MATCHING
-// The original copies each end's last three words as a block ($t2-$t4) into two of the four vertices (37 off).
+/* An edge drawn as a quadrangle: a and b, each moved a pixel up and down on
+ * the screen (the screen position's y) and 0xA00 deeper. */
+// Each end's words are read into locals once (the same four reused for b)
+// and stored into both vertices that share them, in the original's order.
 void func_80094E80(Vtx65 *a, Vtx65 *b) {
     Vtx65 q[4];
+    int c, w, z, p;
 
-    q[0].m_04 = a->m_04 + 0xA000000;
-    q[0].m_08 = a->m_08;
-    q[0].m_0C = a->m_0C - 0x10000;
-    q[0].m_10 = a->m_10;
-    q[1].m_04 = b->m_04 + 0xA000000;
-    q[1].m_08 = b->m_08;
-    q[1].m_0C = b->m_0C - 0x10000;
-    q[1].m_10 = b->m_10;
-    q[2].m_04 = q[1].m_04;
-    q[2].m_08 = q[1].m_08;
-    q[2].m_0C = b->m_0C + 0x10000;
-    q[2].m_10 = q[1].m_10;
-    q[3].m_04 = q[0].m_04;
-    q[3].m_08 = q[0].m_08;
-    q[3].m_0C = a->m_0C + 0x10000;
-    q[3].m_10 = q[0].m_10;
+    w = a->m_08;
+    c = a->m_0C;
+    z = a->m_10;
+    q[0].m_08 = w;
+    q[3].m_08 = w;
+    q[0].m_10 = z;
+    q[3].m_10 = z;
+    q[0].m_0C = c - 0x10000;
+    q[3].m_0C = c + 0x10000;
+    p = a->m_04 + 0xA000000;
+    q[0].m_04 = p;
+    q[3].m_04 = p;
+    w = b->m_08;
+    c = b->m_0C;
+    z = b->m_10;
+    p = b->m_04 + 0xA000000;
+    q[1].m_04 = p;
+    q[2].m_04 = p;
+    q[1].m_08 = w;
+    q[1].m_0C = c - 0x10000;
+    q[1].m_10 = z;
+    q[2].m_08 = w;
+    q[2].m_0C = c + 0x10000;
+    q[2].m_10 = z;
     func_800946D0(&q[0], &q[1], &q[2], &q[3]);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80094E80);
-#endif
 
 void func_80094F30(Vtx65 *v, int n) {
     Vtx65 *p = v;

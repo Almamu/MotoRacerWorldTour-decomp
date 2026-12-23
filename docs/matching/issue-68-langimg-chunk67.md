@@ -14,7 +14,7 @@ The game's maths library.
 
 One file, `src/langimg/chunk_67.cpp`, 0x80097128-0x800990E8.
 
-30 functions: 26 match, 4 are parked, none is still asm (after group 5, wave 2).
+30 functions: 27 match, 3 are parked, none is still asm (after group 5, wave 3).
 
 ## The settings
 
@@ -71,7 +71,7 @@ globals.
 | `func_80098354` | matches | a rotation about y from a direction |
 | `func_80098418`, `func_800984A0` | match | angles from a matrix |
 | `func_800985A8`, `func_80098768`, `func_8009887C` | match | GTE: a matrix product, a vector through a matrix (group 5, wave 2) |
-| `func_80098674` | parked | GTE: a matrix product: registers (group 5, wave 2) |
+| `func_80098674` | matches | GTE: a matrix product (group 5, wave 3) |
 | `func_80098968` | matches | a vector scaled by a sine |
 | `func_800989DC` | matches | a vector turned by a quaternion |
 | `func_80098BD8` | parked | a matrix from a quaternion: registers and the stores' order |
@@ -217,3 +217,13 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
   three angles, and each product's low word is moved into one `u32` and
   shifted into another (`MFLO67(p); v = p >> 12;`, the original's `srl`).
 
+## Group 5, wave 3
+
+- `func_80098674` (m times n) matches, from 18 off. Two changes: the matrix
+  set through fixed `$v1` and `$a2` (`GTE_SET_ROT_VA2`, local to the chunk;
+  `GTE_SET_ROT_R`'s scratch operands got `$v1` and `$a3`), which left 14 off,
+  and the last `swc2`'s base a copy of the output pointer taken after the
+  first two rows' stores (`e = d; ... GTE_SWC2(11, 16, e);`), which a
+  15-minute permuter run found and which gave n's second and third words the
+  original's `$t0` and `$t1`. The copy in `MulRotM67` breaks `func_800985A8`,
+  so `func_80098674` has the inline's steps written out.

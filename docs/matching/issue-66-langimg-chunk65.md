@@ -26,7 +26,7 @@ it: the caller does, and every function reads it from there.
 
 One file, `src/langimg/chunk_65.cpp`, 0x80093150-0x800950B0.
 
-16 functions: 8 match, 6 are parked, 2 are still asm (after group 5, wave 3).
+16 functions: 9 match, 5 are parked, 2 are still asm (after group 5, wave 3).
 
 ## The settings
 
@@ -110,7 +110,7 @@ globals.
 | `func_80094670` | matches | a vertex projected (wave 2) |
 | `func_800946D0` | parked | a quadrangle's packet: registers (wave 2) |
 | `func_800948EC` | asm | 358 instructions, GTE |
-| `func_80094E80` | parked | an edge drawn as a quadrangle: the copies |
+| `func_80094E80` | matches | an edge drawn as a quadrangle (wave 3) |
 | `func_80094F30` | matches | a polygon's edges drawn |
 | `func_80094FD4` | matches | a vector normalised to 22 bits (wave 3) |
 
@@ -208,3 +208,25 @@ may stand for however the original got at it.
   into one tail, as the original's. Written with three locals stored once
   after the `if`, the shifted values took other registers (x and z in `$a3`
   and `$v0`) and `v`'s copy wasn't needed for `$a0`.
+
+- `func_80094E80` (an edge drawn as a quadrangle) matches, from 37 off. Each
+  end's words are read into four locals once (`w = a->m_08; c = a->m_0C; z =
+  a->m_10;`, the depth word moved into `p`) and each stored into the two
+  vertices that share it, in the original's order (`q[0]` then `q[3]` for a,
+  `q[1]` then `q[2]` for b); the same four locals are reused for b. Written
+  as field copies from the vertices already filled (`q[3].m_08 =
+  q[0].m_08;`), or with chained assignments, the loads and stores came in
+  another order.
+- `func_800937F8` (faces of three points) is still parked, from 28 off to 39
+  but with the original's loop: the face pointer stepped at the top of the
+  body from one before the first (`f--; while (n) { f++; ...; n--; }`), which
+  gives the `addiu` before the loop and in the back branch's delay slot.
+  Left: the first scheduling pass puts the halfword load of the third index
+  after the first store to the scratchpad, where the original loads it right
+  after the face's first word; neither its type nor computing the pointers
+  before the stores moves it. The parked code keeps the `for` loop.
+- `func_800946D0` (a quadrangle's packet) stays far off: the original keeps
+  all four vertex pointers out of the argument registers (`$t7`, `$s0`-`$s2`)
+  and the packet's colours loaded together after the length byte; neither
+  `ADD_PRIM` with fixed `$a1`/`$a2` nor the colours read into locals first
+  changed that.
