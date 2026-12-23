@@ -57,7 +57,7 @@ globals.
 |---|---|---|
 | `func_8004D560` | matches | a camera from its bike |
 | `func_8004D734` | asm | 1185 instructions |
-| `func_8004E99C` | asm | 285 instructions |
+| `func_8004E99C` | parked | the camera that follows a bike from behind: the frame (206 off) |
 | `func_8004EE10` | matches | a camera along the path |
 | `func_8004F0C4` | parked | each camera by its mode: the speed's vectors |
 
@@ -92,3 +92,17 @@ globals.
   reused for the time and the first vector. Declared last here it is kept
   in a saved register; declared first, the cases' delay slots fill
   differently (300 off).
+
+## Group 2
+
+`func_8004E99C` (the camera behind a bike: the bike's matrix turned by the
+camera's two angles, the eye from its offset eased towards the last one and
+kept at its distance, then aimed above the bike) is written and parked,
+206 off. It is chunk_29's `func_8004D068` with more after it, and is
+written the same way: both turns in one inline (`Turn2_30`), the eye
+through an inline (`Apply30`), the bike's position and the eye's old
+position copied to locals with pointers kept to them. The calls come in
+the original's order; what is left is the frame. The original's is 0x10
+bigger: it spills the race to its own argument slot and the bike's
+matrix's address to 0x100, and shares the vectors' stack slots between
+blocks differently, and the registers follow from that.

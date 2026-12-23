@@ -479,6 +479,13 @@ globals), a script that tries every order is quicker than guessing:
 
 ### Loops
 
+- **One element pointer stepped, not an index from the base.** chunk_31's
+  `func_8004FFE4` reads a dozen fields of each of five bikes. Written as
+  `&r->m_2E8[i]` each time, GCC's loop pass made a pointer for every field
+  (320 off); one pointer stepped by the element's size (`k = (Rank31 *)((u8
+  *)k + 0x568)` in the `for`) gave the original's three (227 off, then
+  150 with the rest of its notes).
+
 - **A loop GCC doesn't rotate: `while (1)` with the bound tested
   first.** When the original keeps a search loop's bound test at the top
   (`bltz` before the body, a `j` back to it at the bottom) and indexes the

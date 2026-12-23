@@ -448,7 +448,152 @@ int func_8004FFC8(int *a, int *b) {
     return (*a & ~7) - (*b & ~7);
 }
 
+#ifdef NON_MATCHING
+// The loop's shape, its spills to the stack and the calls are the original's. Left (150 off):
+// which values get which saved registers and spill slots (the original has i in $s1, the lap
+// in $s3, the first list's pointer in $s4, and r + 0x40 kept at 0x68 for the last loops), and
+// the mode's tests after the first: the original masks it (andi 0xFF) and tests 3, then 4 and
+// 1; a switch for those three gave worse code.
+// A bike as the ranking reads it
+struct Rank31 {
+    u8 m_00;
+    u8 m_01; // its mode (func_8005108C)
+    u8 m_02[2];
+    int m_04; // its distance
+    u8 m_08[4];
+    short m_0C;
+    u8 m_0E[2];
+    int m_10;
+    u8 m_14[4];
+    int m_18;
+    int m_1C;
+    short m_20; // its segment
+    short m_22;
+    u8 m_24[0x1C];
+    s8 m_40; // its lap
+};
+// What func_80070D98 returns
+struct SegL31 {
+    u8 m_00[0xC];
+    short m_0C;
+};
+extern "C" {
+void *memset(void *p, int c, unsigned int n);
+Seg31 *func_8007142C(void *t, int k);
+SegL31 *func_80070D98(Seg31 *s);
+void func_8004FFE4(Run31 *r);
+}
+
+/* The race's order: the bikes racing (by lap, then by where they are on
+ * their segment), the ones of mode 4, then the others by distance, each
+ * group sorted, into m_2C and each bike's place into m_40. */
+void func_8004FFE4(Run31 *r) {
+    int a[5];
+    int b[5];
+    int c[5];
+    u32 na, nb, nc;
+    int i;
+    int *pa, *pb, *p;
+    int f4, f30;
+    int (*cmp)(int *, int *);
+    Rank31 *k;
+
+    memset(a, 0, sizeof(a));
+    memset(b, 0, sizeof(b));
+    memset(c, 0, sizeof(c));
+    na = 0;
+    nc = 0;
+    nb = 0;
+    pa = a;
+    pb = b;
+    f4 = r->m_00 & 0xC;
+    f30 = r->m_00 & 0x30;
+    for (i = 0, k = (Rank31 *)r->m_2E8; i < 5; i++, k = (Rank31 *)((u8 *)k + 0x568)) {
+        r->m_40[i] = -1;
+        if (((u32) * (int *)k >> 6) & 1) {
+            u8 m = k->m_01;
+
+            if ((u8)(m - 1) < 2) {
+                if (!f4 && !f30) {
+                    int lap = k->m_40 + 1;
+                    Seg31 *e = func_8007142C(r->m_1E40, k->m_20);
+
+                    if (e) {
+                        int n = k->m_22;
+                        int q = e->m_02;
+
+                        if (n == -1) {
+                            *pa++ = (lap << 29) | i;
+                            na++;
+                            k->m_10 = n;
+                        } else if (q == -1) {
+                            *pa++ = (lap << 29) | i;
+                            na++;
+                            k->m_10 = -2;
+                        } else if (k->m_1C >= 0) {
+                            int d = (k->m_1C << 12) / (func_80070D98(e)->m_0C * 4);
+
+                            if (d >= 0x1000) {
+                                d = 0xFFF;
+                            }
+                            func_8005044C((Trk31 *)r, (Mob31 *)k, e, d);
+                            na++;
+                            *pa++ = (lap << 29) | (k->m_18 << 3) | i;
+                        }
+                    }
+                }
+            } else if (m == 3) {
+                int v;
+
+                if (f30) {
+                    v = k->m_0C << 3;
+                } else {
+                    v = k->m_04 << 3;
+                }
+                c[nc++] = v | i;
+            } else if (m == 4 || m == 1) {
+                nb++;
+                *pb++ = (k->m_04 << 3) | i;
+            }
+        }
+    }
+    if (f30) {
+        cmp = func_8004FFAC;
+    } else {
+        cmp = func_8004FFC8;
+    }
+    r->m_16 = 0;
+    if (na >= 2) {
+        qsort(a, na, 4, func_8004FFAC);
+    }
+    if (nb >= 2) {
+        qsort(b, nb, 4, func_8004FFAC);
+    }
+    if (nc >= 2) {
+        qsort(c, nc, 4, cmp);
+    }
+    for (p = c; nc; nc--) {
+        int j = *p++ & 7;
+
+        r->m_40[j] = r->m_16;
+        r->m_2C[r->m_16++] = j;
+    }
+    for (p = a; na; na--) {
+        int j = *p++ & 7;
+
+        r->m_40[j] = r->m_16;
+        r->m_2C[r->m_16++] = j;
+    }
+    for (p = b; nb; nb--) {
+        int j = *p++ & 7;
+
+        r->m_40[j] = r->m_16;
+        r->m_2C[r->m_16++] = j;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_8004FFE4);
+#endif
 
 #ifdef NON_MATCHING
 // Registers: each value one register later than ours, and the flag at 0x3E read before the two stores

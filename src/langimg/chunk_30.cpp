@@ -10,7 +10,9 @@ struct Vec30 {
 };
 // A bike's model (chunk_35's Body35)
 struct Body30 {
-    u8 m_00[0x64];
+    u8 m_00[0x34];
+    MATRIX *m_34; // its matrix
+    u8 m_38[0x2C];
     Vec30 m_64;   // its position
     SVECTOR m_70; // its angles
     u8 m_78[0xE2];
@@ -45,6 +47,16 @@ struct Cam30 {
     Vec30 m_E0; // its position last frame
     Vec30 m_EC; // its speed
     Vec30 m_F8;
+    u8 m_104[0x18];
+    Vec30 m_11C; // where it looks at
+    u8 m_128[0x18];
+    int m_140; // its two angles
+    int m_144;
+    Vec30 m_148; // its offset (vz at 0x150)
+    u8 m_154[0x34];
+    int m_188; // how fast it follows
+    int m_18C;
+    int m_190; // its height
 };
 // The race (chunk_36's Own36)
 // A racer's object (0x184 bytes)
@@ -58,7 +70,11 @@ struct Own30 {
     int m_35C;
     u8 m_360[0x18];
     Run30 *m_378;
-    u8 m_37C[0xB4];
+    u8 m_37C[0x7C];
+    int m_3F8[2]; // the cameras' settings
+    int m_400[2];
+    int m_408[2];
+    u8 m_410[0x20];
     int m_430[2]; // the cameras' modes
     s8 m_438[2];
     u8 m_43A[2];
@@ -117,6 +133,15 @@ void func_8004D734(Own30 *o, int i);
 void func_8004E99C(Own30 *o, int i);
 void func_8003425C(void *v, Bike30 *b, Cam30 *c);
 Vec30 *func_800998D0(Vec30 *out, Vec30 *a, Vec30 *b);
+void func_80098354(MATRIX *m, MATRIX *s);
+void func_8004FE58(MATRIX *m, short *a);
+void func_80099898(Vec30 *out, Vec30 *a, Vec30 *b);
+Vec30 *func_8009975C(Vec30 *d, Vec30 *s, int k);
+Vec30 *func_800996D4(Vec30 *d, int k, Vec30 *s);
+void func_80098E9C(Vec30 *v);
+void func_8009964C(Vec30 *v, int a);
+void func_80099D48(Vec30 *v, int k);
+void func_80078458(Cam30 *c, Vec30 *at);
 Vec30 *func_80099718(Vec30 *d, Vec30 *s, int k);
 Vec30 *func_80099DCC(Vec30 *d, Vec30 *s, int k);
 int func_8009931C(Vec30 *v);
@@ -202,7 +227,138 @@ void func_8004D560(Own30 *o, int i) {
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004D734);
 
+#ifdef NON_MATCHING
+// Written in the shape of chunk_29's func_8004D068 (both turns in one inline, the eye through
+// Apply30), its calls in the original's order. Left (206 off): the frame and its
+// slots (the original's is 0x10 bigger: it spills the race to its argument slot and the
+// bike's matrix's address to 0x100, and shares the vectors' slots differently) and the
+// registers that follow.
+// A matrix's translation as a vector
+static inline Vec30 *MatTrans30(MATRIX *m) {
+    return (Vec30 *)m->t;
+}
+
+// An angle vector set from ints
+static inline void SetSv30(SVECTOR *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
+
+// in turned about y by the camera's first angle into o1, then about x by
+// the second into out, the translations carried along
+static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
+    MATRIX r1;
+    SVECTOR s1;
+    MATRIX r2;
+    SVECTOR s2;
+
+    SetSv30(&s1, 0, p->m_144, 0);
+    func_8004FE58(&r1, &s1.vx);
+    r1.t[0] = r1.t[1] = r1.t[2] = 0;
+    func_80098674(in, &r1, o1);
+    func_8009887C(r1.t, o1->t);
+    func_800997D0(MatTrans30(o1), MatTrans30(in));
+    SetSv30(&s2, p->m_140, 0, 0);
+    func_8004FE58(&r2, &s2.vx);
+    r2.t[0] = r2.t[1] = r2.t[2] = 0;
+    func_80098674(o1, &r2, out);
+    func_8009887C(r2.t, out->t);
+    func_800997D0(MatTrans30(out), MatTrans30(o1));
+}
+
+// v turned by m and moved by t
+static inline void Apply30(MATRIX *m, Vec30 *v, Vec30 *t, Vec30 *out) {
+    func_80098768(m, v, out);
+    func_800997D0(out, t);
+}
+
+/* The camera that follows a bike from behind: the bike's matrix turned by
+ * the camera's two angles, the eye from its offset, eased towards it and
+ * kept at its distance, then aimed above the bike. */
+void func_8004E99C(Own30 *o, int i) {
+    int k = o->m_470[i];
+    Body30 *m = 0;
+    Bike30 *b = Bike30At(o->m_378, o->m_378->m_1E24[k]);
+
+    if (b && (b->m_00 & 0x7E) == 0x42) {
+        m = b->m_30;
+    }
+    if (m) {
+        Cam30 *p = o->m_43C[i];
+        MATRIX r;
+        Vec30 *pos;
+        Vec30 *old;
+
+        {
+            MATRIX t;
+
+            func_80098354(&t, m->m_34);
+            r = t;
+        }
+        {
+            Vec30 bp, op, a;
+            MATRIX out;
+
+            bp = m->m_64;
+            op = p->m_F8;
+            pos = &bp;
+            old = &op;
+            {
+                MATRIX o1;
+
+                Turn2_30(p, &r, &o1, &out);
+            }
+            {
+                Vec30 x, w, d, e;
+
+                Apply30(&out, &p->m_148, MatTrans30(&out), &w);
+                func_80099898(&x, &w, pos);
+                VecCopyL30(&p->m_F8, &x);
+                func_800998D0(&e, &p->m_F8, old);
+                func_8009975C(&d, &e, p->m_188);
+                func_800996D4(&w, p->m_18C, &d);
+                func_80099898(&x, old, &w);
+                VecCopyL30(&p->m_F8, &x);
+                func_800998D0(&x, &p->m_F8, pos);
+                func_80098E9C(&x);
+                func_8009964C(&x, -p->m_148.vz);
+                func_80099D48(&x, 12);
+                p->m_F8.vx = pos->vx + x.vx;
+                p->m_F8.vz = pos->vz + x.vz;
+            }
+            {
+                MATRIX t2;
+                Vec30 c, up, h, f;
+
+                func_80098354(&t2, &r);
+                SetVec30(&up, 0, 0, 0x2000);
+                Apply30(&t2, &up, MatTrans30(&t2), &c);
+                a = c;
+                SetVec30(&h, 0, p->m_190, 0);
+                func_80099898(&up, pos, &h);
+                func_80099898(&c, &up, &a);
+                {
+                    Vec30 l = c;
+
+                    func_800998D0(&f, &l, &p->m_11C);
+                    func_800996D4(&h, 2, &f);
+                    func_8009975C(&up, &h, 3);
+                    func_80099898(&c, &p->m_11C, &up);
+                    l = c;
+                    VecCopyL30(&p->m_11C, &c);
+                    func_80078458(p, &l);
+                }
+            }
+        }
+        p->m_140 = o->m_400[i];
+        p->m_144 = o->m_408[i];
+        p->m_148.vz = -o->m_3F8[i];
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004E99C);
+#endif
 
 // A turn about z by an angle (4.12), from the sine table
 static inline void RotZ30(MATRIX *m, int a) {
