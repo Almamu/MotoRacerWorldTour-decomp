@@ -8,7 +8,7 @@ sound settings applied, groups of named entries, an LZ unpacker and the
 open of `\MR3.DAT`. One file, `src/langimg/chunk_71.cpp`,
 0x8009F180-0x800A1110.
 
-57 functions: 52 match, 5 are parked (after group 5, wave 2), none is still asm (`func_8009F180`
+57 functions: 53 match, 4 are parked (after group 5, wave 2), none is still asm (`func_8009F180`
 matched during chunk_70, #71, once `func_800A41BC` was declared `int`).
 
 ## The settings
@@ -49,9 +49,9 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | Function | State | Notes |
 |---|---|---|
 | `func_8009F180` | matches | a menu's sound started (with `func_800A41BC` returning `int`) |
-| `func_8009F1F8` | parked | a menu's sound stopped (24 off) |
+| `func_8009F1F8` | matches | a menu's sound stopped (group 5, wave 2) |
 | `func_8009F258` to `func_8009F734` | match | the sound options' keys, the menu music, saving the options |
-| `func_8009F760` | parked | seven words saved or restored: the copies' registers (49 off) |
+| `func_8009F760` | parked | seven words saved or restored: one instruction (wave 2, was 49 off) |
 | `func_8009F82C` | matches | a line drawn between two picked points (group 5, wave 2) |
 | `func_8009FAB0` to `func_8009FDE8` | match | the sprites' frames |
 | `func_8009FE70` | parked | the game set up once: the last call's stack arguments (12 off) |
@@ -153,4 +153,18 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   as `ADD_PRIM_E`, the statement-expression form: `ADD_PRIM`'s `do { } while
   (0)` counts as a loop and weighs its operands more, which gave the link's
   temporaries `$a0` and `$v1` (the original's are `$a1` and `$a0`).
+- `func_8009F1F8` (a menu's sound stopped) matches with the sprite read into
+  a local before the flag's store (`Spr71 *p = s->m_60; m->m_A94 &= ~0x200;
+  func_8009E0AC(p);`): the menu is then live while the argument is loaded, so
+  GCC copies it to `$a1` and the sound takes `$a0`, as in the original.
+- `func_8009F760` (seven words saved or restored) is one instruction off, from
+  49. The block's address is one `la` in each branch through a small alias of
+  `D_800D497C` (`D_800D497C_s`, an `asm` label), which also keeps the branch's
+  delay slot empty, as the original's. Left: the original passes
+  `D_800D489C + 0xE0` as an `la` of the symbol and an `addiu` of 0xE0 in the
+  call's delay slot; GCC folds the offset into the `la` (through a small
+  alias, a local pointer, an index or the cards' block at `D_800D4898`
+  alike), which leaves the slot empty.
+- `func_8009FE70` stays 12 off (the last call's stack arguments stored in
+  another order); `func_80045168` is already variadic here.
 

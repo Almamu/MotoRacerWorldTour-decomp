@@ -7,7 +7,7 @@ object of settings with a "placed" flag; planes stored as a normal and a
 31-bit distance. One file, `src/langimg/chunk_66.cpp`,
 0x800950B0-0x80097128.
 
-59 functions: 51 match, 6 are parked, 2 are still asm.
+59 functions: 53 match, 6 are parked, none is still asm (after group 5, wave 2).
 
 ## The settings
 
@@ -33,7 +33,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800950B0`, `func_800953A4` | asm | 141 and 137 instructions |
+| `func_800950B0`, `func_800953A4` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
 | `func_8009593C` | parked | the layout against the neighbours: branch tails (334 off) |
 | `func_800952E0` | parked | a track point into the camera's frame: the loads' order (43 off) |
 | `func_800955C4` to `func_800958E0` | match | a lookup by name, the constructor, setters, the placement |
@@ -107,3 +107,33 @@ with `lui`/`addiu`), divisions without checks, five small globals
   branches' final `+ 1` into one block where the original repeats it in
   each branch's delay slot, which shifts the rest. Obj66's 0x18 to 0x34
   are now named (the inner edges, centre and size).
+
+## Group 5, wave 2
+
+Both GTE functions are C around single GTE instructions.
+
+- `func_800950B0` (whether a face turns away from the light: two edges
+  normalised by chunk_65's `func_80094FD4`, their outer product with `op`,
+  normalised, rotated, against the first vertex's position scaled by the
+  renderer state's 0x24, through the light matrix) matches. The moves
+  between the GTE and the stack all go through `$t3`: a local `register int
+  t asm("$11")`, one `GTE_CFC2`/`GTE_CTC2`/`GTE_MFC2` and one C load or
+  store at a time, which lets GCC put other work between them as the
+  original does. The rotation is saved in a local `int m[5]` and put back.
+  The last flags and MAC1 are read in one `asm` with two outputs
+  (`GTE_GET_FLAG_MAC1`): as two moves GCC gave them the same register.
+- `func_800953A4` (chunk_65's renderer state set up in the scratchpad from
+  the screen, the rotation and translation doubled, the stack moved into the
+  scratchpad around `func_800948EC`, the matrix put back) matches. What it
+  took: the state's address set in `$t9` by an `asm` (`lui $25, 0x1F80`;
+  assigned in C, GCC loaded the screen's pointer before the prologue's
+  stores); the screen's corners added in place (`x += sc->m_08; g->m_02 =
+  x;`, which keeps the `lw`s: added in the store, GCC narrowed the loads to
+  `lhu`); the two shorts copied through an `int` each in a block of its own
+  (the original's `lh`; directly, GCC copies with `lhu`); the packet and
+  vertex pointers, the ordering table and the count stored in the order
+  that schedules as the original's (`m_0C`, `m_10`, `m_08`, `m_1D`, found
+  by trying the 24 orders); the view's range test nested (`if (v < 9) { if
+  (!(v < 7)) ...`), which GCC doesn't fold into one unsigned compare; and
+  the eight doubled words computed into locals before the eight `ctc2`s.
+

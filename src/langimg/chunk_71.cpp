@@ -266,6 +266,8 @@ struct Seven71 {
 };
 extern Seven71 D_800D497C;
 extern u8 D_800D489C[];
+extern int D_800D497C_s asm("D_800D497C"); // the same, declared small (one la)
+extern int D_800D489C_s asm("D_800D489C"); // the same, declared small (one la)
 extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EE8, D_800C9EEC, D_800C9EF0, D_800C9EF4,
     D_800C9EF8, D_800C9EFC;
 extern int D_800C8D8C, D_800C6710;
@@ -373,8 +375,8 @@ void func_8009F180(Menu71 *m) {
     func_8009E0E8(s);
 }
 
-#ifdef NON_MATCHING
-/* The original keeps the menu in $a1 and the sound in $a0; scheduled around that (24 off) */
+/* A menu's sound stopped. The sprite is read before the flag's store (the
+ * original keeps the menu in $a1, the sound in $a0 for the call). */
 void func_8009F1F8(Menu71 *m) {
     Snd71 *s;
 
@@ -383,13 +385,14 @@ void func_8009F1F8(Menu71 *m) {
     } else {
         s = m->m_A80;
     }
-    m->m_A94 &= ~0x200;
-    func_8009E0AC(s->m_60);
+    {
+        Spr71 *p = s->m_60;
+
+        m->m_A94 &= ~0x200;
+        func_8009E0AC(p);
+    }
     func_800A4244();
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_71", func_8009F1F8);
-#endif
 
 void func_8009F258(Menu71 *m) {
     if (m->m_A80->m_60) {
@@ -561,17 +564,20 @@ void func_8009F734(Menu71 *m) {
 }
 
 #ifdef NON_MATCHING
-/* The block copies' registers, and the original builds each copy's address in its own branch (49 off) */
+// One instruction (49 off before): the original passes D_800D489C + 0xE0 as
+// its address (one la) and an addiu of 0xE0 in the call's delay slot; GCC
+// folds the offset into the la, which leaves the slot empty. The copies'
+// address is one la in each branch through the small alias D_800D497C_s.
 /* Seven words saved, or restored. */
 void func_8009F760(Menu71 *m, int b) {
     u8 *p = m->m_A9C;
 
     if (!b) {
-        *(Seven71 *)(p + 0x40) = D_800D497C;
+        *(Seven71 *)(p + 0x40) = *(Seven71 *)&D_800D497C_s;
     } else {
-        D_800D497C = *(Seven71 *)(p + 0x40);
+        *(Seven71 *)&D_800D497C_s = *(Seven71 *)(p + 0x40);
     }
-    func_800A0884(D_800D489C + 0xE0);
+    func_800A0884((u8 *)&D_800D489C_s + 0xE0);
     func_8009F690();
 }
 #else
