@@ -138,5 +138,8 @@ chunk_28 is `void`; `tools/sweep.py ret`) put the global's load after the
 call in `$v1`, as the original. Left: the two tables' addresses built in
 the other order. With both in pointer locals (`int *pc = &D_800C57EC[r];
 int *pb = &D_800C57F8[r];`) the order is the original's and only the
-registers differ (15 off); 15 minutes of the permuter on that found
-nothing.
+registers differ (15 off): the clamp's value in `$v1` where the original
+has `$a0`, the index in `$a0` for `$v1`. The permuter's best in 15
+minutes (`r = *pc;` reusing the index for the loaded value) is 14 off;
+the clamp as `if`/`else if` or with `r = 0` at its declaration is far
+worse.
