@@ -6,9 +6,10 @@ build/
 
 # Decompilation: the disassembly (asm/, assets/, linker/) is tracked, so the
 # build needs no copy of the game; the downloaded compilers are not.
-tools/gcc-*/
+# no trailing slashes: also ignores symlinks to the main checkout's copies (worktrees)
+tools/gcc-*
 # Sony's PsyQ libraries and psyq-obj-parser (tools/fetch_psyq.sh)
-tools/psyq/
+tools/psyq
 
 # direnv: a local .envrc (`use flake`) and nix-direnv's cache
 .envrc
