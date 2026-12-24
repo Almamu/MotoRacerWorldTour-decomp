@@ -69,7 +69,7 @@ with it).
 | `func_800842E8` | parked | a screen's labels drawn: scheduling |
 | `func_800846AC` | parked | six globals set: the gp store's place |
 | `func_800846FC` | matches | the globals cleared |
-| `func_80084720` | asm | 256 instructions |
+| `func_80084720` | parked | the progress gauge: 189 off |
 | `func_80084B1C` | parked | the dashboard: registers (99 off) |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
 | `func_80084E1C` | parked | the map's edge markers: 259 off, registers |
@@ -153,3 +153,24 @@ before the timer's test (GCC loads it in a temporary and copies it), reads
 a parent's index before the alignment, and has `$v0`/`$v1` swapped in two
 tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
 `%hi`/`%lo` access where the chunk's other functions read it small.
+
+## Group 5, wave 4
+
+- `func_80084720` (the progress gauge) is written and parked, 189 off. It
+  draws a line between the gauge's ends (`D_800CBD48`-`D_800CBD4E`, along
+  x or along y) and, for each racer in the race, a triangle where its
+  position puts it along the line (`MULSHIFT(at, len, 24)`). The triangle
+  is in the racer's colour, or red for the others, and is shown while the
+  clock has the bit of the racer's lap. With both ends the same it calls
+  `func_800826BC` instead. The racers are `Field57`'s (`g->m_378`), so
+  `Rider57` gained the fields at 0x10, 0x14 and 0x38. Each packet's link and
+  bump are in their own branch (`ADD_PRIM57_E`, then `D_800C8C70 += n`):
+  the original copies the packet pointer before a cross-jumped bump, and
+  with the bump after the `if` GCC loaded the pointer again. What's left is
+  the loop's registers. The original reaches the racers' fields through
+  three pointers (+0; +0x10, with +0x38 and +0x43 off it; +0x14) and runs
+  out of saved registers, so it loads the colour table's address and -1 in
+  the loop and spills x0's low half. GCC strength-reduces five pointers
+  and hoists the table's address. A pointer to the fields at 0x10 doesn't
+  change that, and neither do a `do` loop, a decrementing pointer or
+  `-fno-move-all-movables`.
