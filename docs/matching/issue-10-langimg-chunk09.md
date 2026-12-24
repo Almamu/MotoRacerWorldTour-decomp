@@ -4,7 +4,7 @@ The motor's gearing (wheel speed from engine speed, per gear) and the
 bike's object: its constructor and destructor, its frame helpers, its
 heading. One file, `src/langimg/chunk_09.cpp`, 0x800236F0-0x80025614.
 
-19 functions: 16 match, 3 are parked, none is still asm.
+19 functions: 17 match, 2 are parked, none is still asm.
 near-misses pass and the pass over the large functions). Two of chunk_08's
 parked functions match now too (#9).
 
@@ -106,7 +106,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | `func_800242A4` | matches | the destructor |
 | `func_8002434C` | matches | the bike's matrix from its angles (wave 2: `func_80098768` returns its output) |
 | `func_80024584` | matches | placing the bike: the matrix copy with a variable per word (wave 4) |
-| `func_80024824` | parked | the bike reset: the order of a run of constant stores |
+| `func_80024824` | matches | the bike reset: two stores before the speed's (wave 4) |
 | `func_80024C60`, `func_80024C90` | match | a motion cleared; the frames copied from their sources |
 | `func_80024D0C` | parked | the bike's angles and heading: a first draft, registers throughout (146 off; the second absolute value with `abs()`, wave 4) |
 | `func_80025074` | matches | the heading: the wrap's limit in a local, the shift after the `MULSHIFT` its own statement (wave 4) |
@@ -170,3 +170,9 @@ From 47 off to matching:
   MULSHIFT(...); a <<= 4;`, the permuter's find, in its first minute):
   the registers of the vector copy and the multiply then come out as the
   original's.
+
+## Wave 4, group 1: `func_80024824`
+
+From 18 off to matching with two `tools/sweep.py swap` steps: `b->m_250 = 0;`
+and `b->m_24C = 0;` moved before `SetSpeed09(b, 50);`. With them after
+it, GCC loads the speed's constants early and interleaves the stores.

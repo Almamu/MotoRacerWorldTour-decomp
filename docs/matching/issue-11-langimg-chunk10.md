@@ -36,7 +36,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_80026648` | matches | once `func_80099D48` was declared to return its vector, as it does |
 | `func_80026720`, `func_800269C4`, `func_800269F0` | match | the motor's functions in the current gear |
 | `func_8002675C` | parked | the torque at an engine speed, scaled by the clutch and the bike's state: registers, one copy (127 off) |
-| `func_80026BCC` | parked | the engine speed's step: the ratio's address (9 off) |
+| `func_80026BCC` | parked | the engine speed's step: two registers (3 off, wave 4) |
 | `func_8002726C` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
 | `func_80026A1C` | parked | the clutch's engagement: the call's result and two loads' registers (11 off; the clamps now cross-jumped) |
 | `func_80026FA0` | parked | a first draft: the gearbox's states in another order (56 off) |
@@ -99,3 +99,13 @@ other way round (`b->m_2BC < b->m_2BE`) the shape is the same but GCC
 reads 0x2BE after the sign extension and fills the clamp's branch slot
 from the target (15 off). See docs/matching_techniques.md, "A field
 read twice, `lh` and `lhu`, by GCSE".
+
+## Wave 4, group 1: `func_80026BCC`
+
+From 9 to 3 off: the second ratio is read through a pointer that is
+assigned inside the test, after `m_28C`'s: `... && b->m_28C > 0 &&
+(rp = m->m_ratio, c > 0)`, then `rp[b->m_gear]`. That gives `m + 0x6C` as
+its own instruction, in the last test's delay slot, the way the original has
+it. Taken before the `if` or at the top, GCC folds it into the load or
+schedules it elsewhere. Left: the address and the gear in each other's
+registers (`$v1` and `$v0`).

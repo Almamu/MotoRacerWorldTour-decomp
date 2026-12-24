@@ -51,14 +51,14 @@ the first field, and a second pointer to `h` did not change it.
 | Function | State | Notes |
 |---|---|---|
 | `func_8001F7E4` | parked | the particles drawn as sprites: a first draft, registers (263 off, wave 3) |
-| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers, two runs (94 off) |
-| `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (40 off, wave 3) |
+| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers (68 off, wave 4: the lens read before the rotation is set, two coordinates' order, one split) |
+| `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (31 off, wave 4: `lens = cam->m_lens;` in a `do { } while (0)`) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
 | `func_800203A8` | matches | a node's ends and its slot's box (wave 2) |
 | `func_8002083C` | matches | the node cursor |
 | `func_80020868`, `func_80020998` | match | a position added in a new slot, or linked to a handle's |
 | `func_80020AB0` | matches | the frame: visibility into the scratchpad, then the draw |
-| `func_80020AE4` | parked | the slots' visibility (as chunk_06's `func_8001E118`): registers only (18 off, wave 4: the second `>>= 8` in a `do { } while (0)`) |
+| `func_80020AE4` | parked | the slots' visibility (as chunk_06's `func_8001E118`): registers only (17 off, wave 4: the second `>>= 8` in a `do { } while (0)`, `x = -y;` before the last test, the permuter's) |
 | `func_80020C48` | hand-written | the slots drawn as lines (wave 2: `config/langimg/handwritten.txt`) |
 | `func_800210B0` | matches | the random table, made by its first user |
 | `func_80021138` | matches | a vector to an `SVECTOR` |

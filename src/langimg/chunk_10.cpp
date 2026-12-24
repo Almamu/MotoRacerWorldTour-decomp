@@ -394,7 +394,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_80026A1C);
 #endif
 
 #ifdef NON_MATCHING
-/* Nine off: the second inertia term reads the gear ratio through m + 0x6C formed first (in the last test's delay slot) and the gear's offset added to it; GCC folds 0x6C into the load whatever the form (a pointer, an inline, pointer arithmetic, a cast), and m_28C takes $v1 for $a2 */
+/* Three off, registers: the ratios' address and the gear in each other's ($v0/$v1). The address
+ * m + 0x6C is its own instruction (not folded into the load) only when taken in the test, after
+ * m_28C's (rp = m->m_ratio, c > 0): from 9 off */
 /* The engine speed's step: the torque (func_8002675C) over the engine's
  * inertia (more through the clutch and the gear), less a drag when free
  * in the air, by the clutch's slip (m_290); capped on the ground while the
@@ -404,6 +406,7 @@ void func_80026BCC(Bike *b) {
     Motor *m = b->m_motor;
     int c = b->m_28E;
     int in = m->m_30;
+    int *rp;
     short lo;
     short hi;
     int a;
@@ -413,8 +416,8 @@ void func_80026BCC(Bike *b) {
     if (c > 0) {
         in += MULSHIFT(MULSHIFT(m->m_44, (m->m_08 << 12) / m->m_ratio[b->m_gear], 12), c, 12);
     }
-    if (b->m_5CC->m_18 && b->m_28C > 0 && c > 0) {
-        int r = m->m_ratio[b->m_gear];
+    if (b->m_5CC->m_18 && b->m_28C > 0 && (rp = m->m_ratio, c > 0)) {
+        int r = rp[b->m_gear];
         int q;
         int d2;
 
