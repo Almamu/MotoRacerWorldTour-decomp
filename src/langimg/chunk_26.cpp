@@ -190,11 +190,12 @@ extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, D_800D5EC
 }
 
 #ifdef NON_MATCHING
-// 13 off, registers only: the pass counter is in $s6 and the made count in
-// $s5 in the original, the other way round here. Both start at 0 in the
-// prologue (the made count first, as here); declaration orders, the
-// counters' order of reset and the comparisons turned round don't swap
-// them.
+// 4 off, registers only: the module's object's vtable call (after the made
+// count is checked) takes $a1 and $a0 the other way round. The pass counter
+// and the made count were in each other's saved registers ($s5/$s6): global
+// alloc's priorities (tools/regprio.py) put the pass first; three of the made
+// count's uses in do { } while (0)s weigh its references as a loop's and give
+// it the higher priority, with the counters declared and reset made first.
 // A message: what to do to an object, when and in which pass (0x50 bytes)
 struct Msg26 {
     int m_00;      // done
@@ -226,9 +227,9 @@ Named26 *func_800404D0(void *p);
 /* The messages run, pass by pass, until none is left in a pass; then the
  * values' lists told. */
 int func_800452BC(Owner26 *o) {
-    int pass = 0;
-    int gone = 0;
     int made = 0;
+    int gone = 0;
+    int pass = 0;
     int i = 0;
 
     do {
@@ -343,7 +344,9 @@ int func_800452BC(Owner26 *o) {
                     break;
                 }
                 case 6:
-                    made++;
+                    do {
+                        made++;
+                    } while (0);
                     m->m_0C = 0;
                     break;
                 case 7:
@@ -371,8 +374,8 @@ int func_800452BC(Owner26 *o) {
                 if (l) {
                     if (made == o->m_298) {
                         if (VCALL(l, 1)) {
-                            pass = 0;
                             made = 0;
+                            pass = 0;
                             for (; pass < 5; pass++) {
                                 for (i = 0; i < o->m_298; i++) {
                                     if (o->m_290[i] == pass) {
@@ -392,10 +395,14 @@ int func_800452BC(Owner26 *o) {
                                     }
                                 }
                             }
-                            if (made == o->m_298) {
-                                VCALL(o->m_280, 2);
-                            }
-                            made = 0;
+                            do {
+                                if (made == o->m_298) {
+                                    VCALL(o->m_280, 2);
+                                }
+                            } while (0);
+                            do {
+                                made = 0;
+                            } while (0);
                         }
                     } else if (gone == o->m_298) {
                         if (VCALL(l, 3)) {
