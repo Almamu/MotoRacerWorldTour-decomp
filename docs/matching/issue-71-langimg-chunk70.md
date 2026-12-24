@@ -56,7 +56,7 @@ globals (`D_800C935C`, `D_800C9360`, `D_800C9C04`, `D_800CBE98`).
 | `func_8009E724` | matches | empty |
 | `func_8009E72C` | matches | the selected entry's four digits |
 | `func_8009E930` | matches | the digits' caller |
-| `func_8009E954` | parked | the page's setup: rectangles and two rows of cells (registers, 11 off) |
+| `func_8009E954` | matches | the page's setup: rectangles and two rows of cells |
 | `func_8009EAD0` | matches | a flag set when a choice is 0 |
 | `func_8009EAEC` | matches | the memory card task (group C large functions) |
 
@@ -188,3 +188,28 @@ first and the index added after (`e = p->m_14; e += ...;`).
   `if` and adds 8 after the join (GCSE's copy for `D_800C8C70 += 8`), then
   reads `D_800C8C70` again for the last packet; ours reloads at the join
   and reuses the value for the packet.
+
+## Group 2t, wave 4
+
+- `func_8009E954` matches, from 10 off aligned. The loop over the cells
+  reads each row's cell into one pointer, set again for the second row
+  (`Cell70 *a = p->m_34[i]; *a->m_38 = ...; a = p->m_54[i]; *a->m_38 =
+  ...;`): the original's `$v1` for both cells and `$a0` for the index,
+  where `*p->m_34[i]->m_38` and `*p->m_54[i]->m_38` gave the cells
+  `$a2`/`$a1`. The two `do { } while (0)` from wave 4 stay: without the
+  image's, 27 aligned; with the second y's read as a plain statement, in
+  any of the six orders of its arm, 1 to 7 off.
+- `func_8009D410` (3 off aligned), looked at again with `-dr -ds -dS`.
+  The if-body is one block for the scheduler (the calls don't end it,
+  but each call depends on every insn before it back to the previous
+  call), so the order relative to the calls is fixed by the RTL. The
+  original's `$s0` holds entry 0's `%hi` across the second `memset` and
+  gets the `%lo` after it: its shared base (`lo_sum`) was emitted after
+  that call, in entry 1. Here the struct copy's expansion for entry 0
+  makes the base register (`87 = lo_sum(88, D_800CBEA0)`, then copied for
+  the block move), CSE folds entry 1's `D_800CBEA0+8` into `87 + 8`
+  (a related value), and 87's set stays before the call, where the delay
+  slot filler takes it over the size. Not fixed: `memset`'s size
+  `unsigned`, entries 1 to 14 through a pointer set after entry 0 (`p =
+  D_800CBEA0; p[1] = e;`, 3), entry 0 copied field by field (10 aligned),
+  gcc 2.95 (103).

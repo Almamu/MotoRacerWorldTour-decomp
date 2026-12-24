@@ -4189,7 +4189,27 @@ the first got `$v0`.
   global alloc's order. The boot executable's `FindEntry` matched with
   both of its searches written that way (the found entry and the
   archive's pointer, and the entry pointer and the count, had been
-  swapped).
+  swapped). chunk_72's `func_800A1EFC` (a binary search and a linear one)
+  matched the same way, the result set at each search's `break` (and in
+  an `else` for the binary search's first probe); it also needed two
+  `do { } while (0)` that earlier sweeps had kept dropped: they weighed
+  the step's references as in a loop and kept it ahead of the parameter
+  the original allocates before it. A sweep's `do` can be in the way
+  once the real fix is in.
+- **One pointer for two rows.** chunk_70's `func_8009E954` writes two
+  rows of cells in a loop; `*p->m_34[i]->m_38 = ...; *p->m_54[i]->m_38 =
+  ...;` gave the cells and the index three other caller-saved registers
+  (10 off), one pointer set again for the second row (`Cell70 *a =
+  p->m_34[i]; *a->m_38 = ...; a = p->m_54[i]; *a->m_38 = ...;`) matched:
+  one pseudo for both cells has twice the references and goes first in
+  local alloc.
+- **Packet pointers declared in the loop.** chunk_68's `func_8009AA2C`
+  builds three packets per tick in two loops; with one function-wide
+  `u32 *q` for all of them, `q` lived through both loops and was global
+  alloc's first, a register above the original's, and everything in the
+  loops shifted (73 off aligned). One pointer per packet, declared in the
+  loop body (`u32 *q, *p, *r;`: the line, the draw mode on, the copy),
+  makes them block locals and gives the original's registers (2 off).
 - **One `mtc2` per `asm`.** With the three channels in one
   `GTE_SET_IR(r, g, b)`, all three die at the same instruction, so the
   one loaded first lives longest and comes last in global alloc's order.
@@ -5482,7 +5502,8 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   (111); chunk_41's `func_800643E4`.
 - **A loaded value used through a copy** (chunk_67's `func_80098F94` and
   chunk_68's `func_800990E8`, the same code, 10 off aligned; chunk_73's
-  `func_800A3A44`; chunk_72's `func_800A1EFC`): the original loads a value
+  `func_800A3A44`; chunk_72's `func_800A1EFC`, now matching; chunk_68's
+  `func_8009AA2C`, a pointer stepped from its copy, below): the original loads a value
   into one register and copies it into another right away (`lw $a0`, then
   `addu $a1, $a0, $zero`), the rest using the copy (or the compare using
   the load and the loop's variable the copy, in `func_800A1EFC`'s
@@ -5537,6 +5558,12 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   (and moves the limit's computation ahead of the load), the opaque
   `asm("" : "+r"(x))` of parameter copies doesn't (the two share one
   register).
+  chunk_68's `func_8009AA2C` has rule 2 alone: `r = p; p += 2;` in a
+  loop body, the original steps `p` from the copy (`addu $a2, $v1;
+  addiu $v1, $a2, 8`), GCC from `p` itself. `r` declared at function
+  scope with a later use, or with a dead `r = 0;` after the loop, makes
+  it the head and gives the original's `addiu`, but `r` is then global
+  and takes other registers; a block-local `r` can't outlive the block.
 - **A pointer copied right after its load** (chunk_16's `func_80032A14`
   and `func_80031500`): the original loads the motor (`lw $a0,
   0x5A0($s0)`), copies it (`addu $a2, $a0`) and reads one field through

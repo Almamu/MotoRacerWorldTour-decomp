@@ -180,3 +180,10 @@ spills a column pointer.
 - `func_8009B9B4`: 188 to 154 off, three statements in `do { } while (0)`
   (greedy `tools/sweep.py` runs; the swap the first round found was undone
   by a later one). No `-fno-*` flag helps.
+
+## Group 2t, wave 4
+
+- `func_8009B9B4` with chunk_68's `func_8009AA2C` fix (each loop's packet
+  pointers declared in the loop, the curve's draw mode through a pointer
+  of its own): 173 to 175 aligned, no help; its problem is the frame's
+  extra saved register.

@@ -68,7 +68,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 | `func_8009A0B0` | parked | the players' HUD: registers (88 off) |
 | `func_8009A524`, `func_8009A61C`, `func_8009A740` to `func_8009A93C` | match | the menu's slots, callbacks and counters |
 | `func_8009A9A4` | matches | a cubic ease |
-| `func_8009AA2C` | parked | a lap's graph: the eased curve through its three points, the frame and the ticks (73 off, registers) |
+| `func_8009AA2C` | parked | a lap's graph: the eased curve through its three points, the frame and the ticks (2 off: one register) |
 
 ## Group 5, wave 4
 
@@ -205,3 +205,33 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   the result first, which a permuter run suggested inside a wrapping
   `do { } while (0)`): 10 aligned. The permuter's best (75 from 270)
   reads `h2` into `tl`, which changes the result.
+
+## Group 2t, wave 4
+
+- `func_8009AA2C` from 73 off aligned to 2. Each tick loop declares its
+  own pointers, one for the tick's line (`q`) and one from the draw mode
+  on (`p`), with the copy for the next line's tag (`r`) declared there
+  too: the function-wide `q` was global alloc's first (`$a3`) and pushed
+  the asm outputs and the lines' temporaries a register down; a block
+  local is local alloc's, and the original's `$a0` for the line and `$v1`
+  for the draw mode (the global read again) show two variables. Left: the
+  original steps the pointer from the copy (`addu $a2, $v1, $zero; addiu
+  $v1, $a2, 8`), here from itself (`addiu $v1, $v1, 8`). CSE makes the
+  copy the class's head only when it lives past the end of the CSE block
+  (cse.c's `make_regs_eqv`, matching_techniques.md's "A loaded value used
+  through a copy"); `r` at function scope (its last use in the second
+  loop) or with a dead `r = 0;` after the loop gives the original's
+  `addiu`, but `r` is then global and takes other registers (27 to 84
+  aligned). `p = r + 2`, a new variable for the stepped pointer, the tag
+  stored after the line's words: no better.
+- `func_800993C8` (8 aligned), looked at again. Every variable reuse of
+  the original's registers (the second low word, the first carry and the
+  result in one variable, `$a1`; the first low word, the third and their
+  sum in another, `$v1`) keeps the result's copy only with the second
+  carry computed into a variable of its own before the copy (`tl = s +
+  l; c = tl < s; r = tl;`; after it, CSE substitutes `r`, which lives
+  longer, into the compare, and the sum goes straight into `r`). That
+  gives every instruction and the order (0 runs out of place) but the
+  first high word in `$a1` and the second low word in `$a3`, swapped (9
+  aligned); a script over 160 such choices of variables found nothing
+  better.

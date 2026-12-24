@@ -48,7 +48,7 @@ macro.
 | `func_800A1B54` | matches | the sounds' data by id (the data pointer declared small) |
 | `func_800A1BD0` to `func_800A1C74` | match | the CD's start, a file searched for twice |
 | `func_800A1CF8` | matches | the CD reader |
-| `func_800A1EFC` | parked | a block by its name's hash: two saved registers swapped (12 off) |
+| `func_800A1EFC` | matches | a block by its name's hash |
 | `func_800A207C` | matches | a file's header, its entries' positions |
 | `func_800A2148`, `func_800A2234` | match | a block read with a CRC check; a block by name |
 | `func_800A2290` to `func_800A2304` | match | wrappers, a fast fill |
@@ -271,3 +271,18 @@ macro.
   original has them in the other order (result, `h`, step). A `do { }
   while (0)` around the result's sets or the return, or none around the
   linear search's `e += step`, doesn't reorder them.
+
+## Group 2t, wave 4
+
+- `func_800A1EFC` matches, from 12 off aligned (the step and the result
+  swapped in `$s3`/`$s5`). The result is set where each search finds its
+  block: in the binary search's loop (`if (hash == y) { r = p; break;
+  }`), in an `else` for its first probe, and in the linear search,
+  written as `for (;;) { if (hash == e->m_hash) { r = e; break; } if
+  (!--n) goto out; e += step; }`. Set in the loops, the result's
+  references count at their depth (matching_techniques.md, "A result set
+  inside the loop"): 4 refs to 8, ahead of `h`. That alone left the step
+  first; the two `do { } while (0)` from earlier sweeps (the first probe's
+  address and `e += step`) weighed the step's references as in a loop,
+  and without them it drops below `h` (9 refs to 7): result, `h`, step,
+  as the original.
