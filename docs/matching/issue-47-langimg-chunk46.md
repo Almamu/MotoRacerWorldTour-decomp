@@ -238,3 +238,14 @@ globals.
   at the slip's and the mode's registers (the original's `$s7` and
   `$s6`, set `mode = 0` in the slip test's delay slot) and the game's
   mode read before the second curve.
+
+## Group 4v (tries, nothing kept)
+
+- `func_8006E144` (13 aligned): the original's mode is a short-lived
+  register (`$a0`), but a `mode` local of its own (declared at the top,
+  in the block, or in a block of its own around the tests; the speed read
+  before or after it) is 19 aligned: the gear's sign extension is then
+  scheduled before the 5, not in the test's delay slot, and every
+  argument register shifts. The speed read after the mode with `vol`
+  kept is the same 13.
+

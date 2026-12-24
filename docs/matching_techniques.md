@@ -659,6 +659,17 @@ at each position.
   field the original reads before a store was read first in the source:
   `D_800CBCA4 = o->m_54;` before `D_800CBCA0 = -1;`, the two stores then
   scheduled in either order (`func_80016A8C`).
+- **A global's load kept above a struct's stores: read it as a field.**
+  The other way round, GCC 2.91's alias rules say a plain global (a
+  fixed address, not in a struct) can't alias a field through a pointer
+  (`MEM_IN_STRUCT_P` with a varying address), so sched1 may move the
+  global's load past the stores, and with nothing using it in the block
+  it sinks to the block's end. When the original loads the global early,
+  among the first stores, read it through a struct alias: `struct Time48
+  { int m_00; }; extern Time48 D_800D60FC_s __asm__("D_800D60FC");`, then
+  `now = D_800D60FC_s.m_00;`. In a struct, it may alias the stores and
+  stays above them. chunk_48's `func_80072A3C` (14 off to matching; no
+  place of the plain read in the source moved it).
 - **A last store's place moves the whole function's registers.**
   chunk_51's `func_8007857C` ends by storing a pointer to one of its
   object's matrices in a global and setting another matrix's

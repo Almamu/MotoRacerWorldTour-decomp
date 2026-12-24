@@ -83,7 +83,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_80071E1C` | matches | an object reset (group 4, wave 4n: the identity row by row) |
 | `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (29 off, 26 aligned) |
 | `func_800728E0` | matches | an object placed from its kind's tables |
-| `func_80072A3C` | parked | an object's run timed: registers (49 off) |
+| `func_80072A3C` | matches | an object's run timed (group 4v: the time read as a struct's field) |
 | `func_80072D00` | matches | an object's four entries' flags cleared |
 | `func_80072D80` | matches | an object's values and the time |
 | `func_80072DA0` | matches | a group set up |
@@ -369,3 +369,34 @@ so the scheduler or register allocation moves it, not the source.
   once or before each, `&r` or `pr`, the copy in the second inline or
   after it) is 172-178 aligned: the frame and every register after the
   first product move. Not the way.
+
+## Group 4v
+
+- **`func_80072A3C` matches** (22 aligned before). Three changes:
+  - the walk is an `if (j != i) { do { ... } while (j != jj); }` with
+    `jj = j;` at the top (the original's copy `addu $t0, $v1` there), the
+    next index read before the time's store and `i = jj;` after it: the
+    store then follows the load and the delay slot filler takes it, and
+    the test compares the next index with `jj`, which keeps `j` and `jj`
+    apart (in a `while (j != i)` they coalesce);
+  - `int *u = o->m_4C;` declared between the two `D_800C860C` reads and
+    the `D_800C8504` read, so the preheader's copies come out in the
+    original's order (`t2`, `t4`, `t5`, `t6`: loop.c moves the movables in
+    the order of their first use);
+  - the frame's time read as a struct's field (`D_800D60FC_s.m_00`, an
+    `__asm__` alias declared beside the `int`), and `o->m_78` stored
+    before `o->m_7C`. A plain `int` load can't alias the object's
+    `MEM_IN_STRUCT_P` stores as far as GCC 2.91's alias rules go, so
+    sched1 sinks it to the end of the block, after the stack arguments'
+    loads; as a field it may alias them, stays above them, and lands
+    after the table's address as the original's. No position of the
+    plain read in the source changed that (14 off).
+- `func_800716A0` (24 aligned; the lead from `-fmove-all-movables`):
+  not applied. With the flag it's 188 instructions for 189, and so is
+  `-fno-rerun-loop-opt` alone (24 aligned); the 172 by position is the
+  missing instruction shifting the rest. A `do { } while (0)` around the
+  init loop and the walk (to have the walk's invariants hoisted again,
+  before the init loop, where the original's dead `lw $t2, 0x138($sp)`
+  and `addiu $v1, $zero, -1` are) hoists the switch's constant 1 too
+  (25 aligned, 129 by position). `-fno-gcse` and `-fno-strength-reduce`
+  are worse (37 and 63 aligned).
