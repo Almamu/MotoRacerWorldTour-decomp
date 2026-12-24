@@ -589,9 +589,8 @@ void func_8008D880(Bone62 *o, int k) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", func_8008D880);
 #endif
 
-// The square root, rounded
-#ifdef NON_MATCHING
-// Registers: the original keeps the argument in $a0 (returned as is below 2) and the remainder in $a2; GCC moves the argument to $t0 first (one instruction more, 45 off).
+// The square root, rounded (v <<= 2 before the test: after it, GCC moved the
+// argument to $t0 and was 45 off)
 u32 func_8008DFA0(u32 x) {
     u32 r, rem, v;
     int n;
@@ -617,20 +616,17 @@ u32 func_8008DFA0(u32 x) {
         rem = (rem << 2) | (v >> 30);
         r <<= 1;
         t = r * 2 + 1;
+        v <<= 2;
         if (rem >= t) {
             r++;
             rem -= t;
         }
-        v <<= 2;
     } while (--n != -1);
     if (x - r * r >= r - 1) {
         r++;
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", func_8008DFA0);
-#endif
 
 void func_8008E054(Node62 *o, int x, int y, int z) {
     int vx = o->m_48.vx;
