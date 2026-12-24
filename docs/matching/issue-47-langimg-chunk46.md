@@ -228,3 +228,13 @@ globals.
   D_800CB5D0` suggests, puts the lo/hi branches in the original's
   registers but swaps the mode and `lin` (75 aligned, the read after the
   curve 74); the curves written out, no change.
+
+## Group 4, wave 4q
+
+- `func_8006E474` (66 aligned): `Curve46` written out at either use (as
+  a `?:` or with the sum in a block local), its limit as a literal, and
+  `Rand46` written out all leave it at 66 to 68 aligned (116 for the
+  random); the `if`/`else` form of the curve, 65. The differences start
+  at the slip's and the mode's registers (the original's `$s7` and
+  `$s6`, set `mode = 0` in the slip test's delay slot) and the game's
+  mode read before the second curve.

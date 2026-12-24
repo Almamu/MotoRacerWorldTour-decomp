@@ -319,3 +319,19 @@ so the scheduler or register allocation moves it, not the source.
   `x` (`lw $t2, 0x138($sp)`) and a -1 before the init loop that nothing
   reads. The init loop written out at the call site is worse (53
   aligned); the dowhile and swap sweeps find nothing.
+
+## Group 4, wave 4q
+
+- `func_800716A0` (24 aligned): the two loads before the init loop
+  (`x` into `$t2`, a -1 into `$v1`) aren't the clear's unused parameters
+  (`Clear48(c, x, -1)` with neither read: 24), a volatile read of `x`
+  (35), a copy of `x` passed to the call (24), nor `-fmove-all-movables`
+  (18 aligned but 172 off). `int step = -1;` at its declaration is 91
+  off for 120 but 25 aligned.
+- `func_80071ED8` (26 aligned): the original computes `r.t` at each use
+  and sets `m.t`'s register after the first product's
+  `func_8009887C(r.t, m.t)` (that call takes both fresh). `m.t` passed to
+  the inline (24 aligned, 36 off), the translation calls through an
+  inline of their own or locals for `m->t` and `o->t` in the inline (27
+  aligned), and the product written out at its two uses (200) don't
+  reach it.

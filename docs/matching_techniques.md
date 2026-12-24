@@ -212,6 +212,17 @@ stays in the loop and the delay slot filler takes it. chunk_49b's
 after the calls and the direction read in the test at each use rather than
 kept in a local; found with the permuter).
 
+**A pointer hoisted into another's register: a second local, set once.**
+When the original keeps a stack object's address in a saved register for
+the calls before a loop and in the loop, but computes it afresh (`addiu
+$a0, $sp, 0x38`) for the loop's other calls, the loop's uses go through
+their own pointer declared in the loop: `{ Vec49 *q = &d; f(q, ...); }`.
+Set once, the flag hoists it, and it shares the first pointer's register
+(the two never live at once). The same pointer set again in the loop is
+set twice in the function and stays (one `addiu` too many); set at the
+loop's top it's hoisted, but CSE puts it in place of every `&d` in the
+loop. chunk_49's `func_80073E54`, 3 off to matching.
+
 ### Global CSE off (`-fno-gcse`)
 
 egcs's global CSE (`-fgcse`, on at `-O2`) can make two copies of a pointer

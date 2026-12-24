@@ -553,12 +553,6 @@ static inline void Dir49(Trk49 *t, Lnk49p *l, Vec49 *v, Vec49 *d, int k) {
     func_800997D0(v, d);
 }
 
-#ifdef NON_MATCHING
-// 3 off, registers only: the original keeps &d in $s0 for the difference's two calls but
-// computes it at each of the direction's. pd set again at the loop's top (hoisted, with the
-// chunk's -fmove-all-movables) and after the first direction gives it $s0 before the count's and
-// &v's (set only before the loop, it ranked below both and took $s3, 30 off), but CSE then
-// replaces the loop's three direction &d with it.
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
     int best;
     Ent49 *e;
@@ -578,14 +572,19 @@ void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
         func_800998D0(pd, &v, (Vec49 *)pos);
         len = func_8009923C(pd);
         for (i = 0; i < p->m_38; i++) {
-            pd = &d;
             if (i == e->m_04) {
                 continue;
             }
             Dir49(t, l, &v, &d, p->m_3C + i);
-            func_800998D0(pd, &v, (Vec49 *)pos);
-            if (func_8009923C(pd) < len) {
-                break;
+            {
+                // Its own pointer, set once in the loop: hoisted into pd's $s0 while the
+                // direction's &d stay sp + 0x38 (pd itself set here, set twice, stayed in the loop)
+                Vec49 *q = &d;
+
+                func_800998D0(q, &v, (Vec49 *)pos);
+                if (func_8009923C(q) < len) {
+                    break;
+                }
             }
         }
         if (i == p->m_38 && best < p->m_4C) {
@@ -593,9 +592,6 @@ void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_80073E54);
-#endif
 
 /* The entry in use nearest ahead of w along the track, its distance in *best. */
 Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Trk49 *t) {
