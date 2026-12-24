@@ -105,7 +105,7 @@ global (`D_800CB3C0`).
 | `func_8005C648` | asm | 238 instructions |
 | `func_8005CA00` | parked | the display's layout: registers |
 | `func_8005CD9C` | matches | empty |
-| `func_8005CDA4` | parked | the race set up: two arms' shared load |
+| `func_8005CDA4` | matches (group 3k) | the race set up: every arm stores the tables |
 | `func_8005D12C` | matches | a call and a global copied |
 
 ## Group B follow-up, continued
@@ -167,3 +167,19 @@ stops the sharing, so no saved register for it, and brings it to 27 off,
 with one more instruction: the -1's upper half, which nothing uses. So
 the original's -1 is a constant CSE didn't tie to the compare's. Which
 source gives that is still open.
+
+## Wave 7 (group 3k)
+
+`func_8005CDA4` matches (134 off to 0):
+
+- The last arm of the tables' chain (`else`) stores both tables in each
+  of its two branches, `if (f) { F8 = X; F4 = Z; } else { F8 = Y; F4 =
+  Z; }`, as the other arms do. Written `if (f) F8 = X; else F8 = Y; F4 =
+  Z;`, its stores weren't one sequence, so cross-jumping merged the third
+  arm's two branches into each other (its shared `D_800C656C` load)
+  instead of every arm's stores into the last arm's (134 to 15).
+- The last 15, `func_8006BE7C`'s arguments loaded in the original's
+  order (`m_308`, `m_B4`, then `D_800C5F28`'s fields for the stack
+  arguments): `o->m_B4[0]` read through an inline returning it
+  (`Width37(o)`, the permuter's). Locals for the arguments, an inline
+  taking all of them, or an array alias for `D_800C5F28` didn't change it.

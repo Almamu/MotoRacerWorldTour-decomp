@@ -945,8 +945,14 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_37", func_8005CA00);
 void func_8005CD9C(Own37 *o) {
 }
 
-#ifdef NON_MATCHING
-// The race set up, written in full (the chunk's -fmove-all-movables keeps the loop's 4 in $s7 as the original): left, the third mode's two arms, where the original loads D_800C656C in each and GCC shares it (134 off, most of it a shift).
+// The first of the race's two sizes, read through an inline so that the call's stack arguments
+// are loaded after it
+static inline int Width37(Own37 *o) {
+    return o->m_B4[0];
+}
+
+// The race set up. The chunk's -fmove-all-movables keeps the loop's 4 in $s7 as the original; the
+// tables stored in every arm, the last too, so that cross-jumping merges the stores alone.
 int func_8005CDA4(Own37 *o, Cfg37 *c) {
     int i, f;
 
@@ -990,10 +996,11 @@ int func_8005CDA4(Own37 *o, Cfg37 *c) {
     } else {
         if (f) {
             D_800CB2F8 = D_800C65F8;
+            D_800CB2F4 = D_800C6534;
         } else {
             D_800CB2F8 = D_800C6518;
+            D_800CB2F4 = D_800C6534;
         }
-        D_800CB2F4 = D_800C6534;
     }
     for (i = 0; i < 2; i++) {
         C37 *p = o->m_43C[i];
@@ -1013,15 +1020,12 @@ int func_8005CDA4(Own37 *o, Cfg37 *c) {
         func_80020298(D_800C5E10, o->m_47C, D_800C5F28->m_04 << 3);
     }
     if (o->m_378->m_00 & 0x54) {
-        func_8006BE7C(o->m_308, 0x3000, o->m_B4[0], o->m_B4[1] << 1,
+        func_8006BE7C(o->m_308, 0x3000, Width37(o), o->m_B4[1] << 1,
                       (u8 *)o->m_47C + (D_800C5F28->m_04 << 3), D_800C5F28->m_08 << 3);
     }
     func_8006CA78((o->m_378->m_00 & 0xA8) != 0);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_37", func_8005CDA4);
-#endif
 
 int func_8005D12C(Own37 *o) {
     func_80044D70(o);

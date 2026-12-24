@@ -941,6 +941,19 @@ both paths need is a hint that its statement came before the branch.
   the two copies differ in RTL until their tails. chunk_05's
   `func_8001D23C`: the clamp to `m / 2`..`(m * 2) >> 1` in two branches
   (wave 2).
+- **A chain of arms that all store the same globals.** When every arm of
+  an `if`/`else if` chain loads two addresses into `$v0` and `$v1` and
+  jumps to one shared pair of stores, write both stores in every arm,
+  the last arm too: cross-jumping merges each arm's stores into the last
+  arm's. Where the last arm sets one global after its inner `if`/`else`
+  (`if (f) a = X; else a = Y; b = Z;`), its stores stop being one
+  sequence, and an earlier arm whose two inner branches store the same
+  second value had those branches cross-jumped into each other instead
+  (that value's load shared). chunk_37's `func_8005CDA4`: the last arm
+  written `if (f) { a = X; b = Z; } else { a = Y; b = Z; }`, 134 to 15
+  off; the last 15 were a call's arguments loaded in another order, fixed
+  by reading one register argument through an inline returning it
+  (`Width37(o)` for `o->m_B4[0]`, the permuter's).
 - **A clamp's upper bound computed past the lower test.** `x < lo ? lo
   : x > hi ? hi : x` computes `hi` only on the second arm; `hi < x`
   instead of `x > hi` compiles another way (chunk_05's `func_8001D23C`).
