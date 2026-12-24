@@ -373,7 +373,7 @@ void func_8002AF3C(Bike *b) {
 }
 
 #ifdef NON_MATCHING
-/* Registers (58 off, 23 aligned): the motion's copy and the damping in each
+/* Registers (167 off, 20 aligned; 58 off, 23 aligned before group 1x's greedy sweep): the motion's copy and the damping in each
  * other's, kind's sign extension not kept for the tests */
 /* The springs: each wheel's (front with the motion's 0x14 and 0x1C, rear with
  * 0x18 and 0x20) stiffness and damping, raised by the motor's tuning entry,
@@ -439,7 +439,9 @@ void func_8002AF8C(Bike *b) {
                     if ((s8)kind == 3) {
                         c = 0x1000;
                     }
-                    r = s * c;
+                    do {
+                        r = s * c;
+                    } while (0);
                 }
                 b->m_2F4.vy += r / 4096;
                 m = b->m_5CC;

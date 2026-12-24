@@ -298,3 +298,13 @@ copy comes out, CSE making the second read a copy of the first, but one
 register along (`$a1` into `$t0`, `kind` in `$a3`) and the rest of the
 function shifted: 41 aligned. With the signed copy `sk` on top, 40 (286
 built); `m` set in the block, before or after `mo`, 41.
+
+
+## Group 1x: greedy sweeps (aligned ranking)
+
+`tools/sweep.py greedy NAME --keep DIR` on every parked function, each
+kept rewrite read against the original (all swaps here are of adjacent
+stores or loads with no call between them).
+
+- `func_8002AF8C` (chunk_12c): 23 to 20 aligned (58 to 167 by
+  position): `r = s * c` in a `do`.

@@ -459,3 +459,17 @@ swaps and do-whiles found nothing.
   %0, %1, $zero" : "=r"(t) : "r"(t0))`) puts every save first, but the
   barrier stops CSE sharing `t->m_00` (loaded twice) and the registers
   move: 35 to 46 aligned whichever way `v` is copied.
+
+## Group 1x: greedy sweeps (aligned ranking)
+
+`tools/sweep.py greedy NAME --keep DIR` on every parked function, each
+kept rewrite read against the original (all swaps here are of adjacent
+stores or loads with no call between them).
+
+- `func_8001ABBC`: 43 to 35 aligned (48 by position): `d[2] = z` in a
+  `do`, the table read `s = ...D_800BF3A0[p & 0xFFF]` above `GTE_SET_BK`.
+- `func_8001ACE4`: 23 to 13 aligned (28 to 20): `GTE_SET_V0` and
+  `GTE_SET_LIGHT` each in a `do`.
+- `func_8001AFF4`: 29 to 23 aligned (36 to 30): `a = b` in a `do`.
+- `func_8001B15C`: 16 to 15 by position (11 aligned): `l0 = 0` before
+  `bk1 = 0`.

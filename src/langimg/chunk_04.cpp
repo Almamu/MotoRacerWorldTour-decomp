@@ -667,7 +667,7 @@ done:
 }
 
 #ifdef NON_MATCHING
-/* Registers and scheduling (48 off): the original's same instructions, but its table loads interleaved with the address arithmetic and other registers throughout (one variable for both plane words, s and the fourth plane's word in $t2/$t0 as there). The fourth plane's three moves are one asm statement, which saves a nop in the branch's delay slot */
+/* Registers and scheduling (48 off, 35 aligned; 43 aligned before group 1x's greedy sweep): the original's same instructions, but its table loads interleaved with the address arithmetic and other registers throughout (one variable for both plane words, s and the fourth plane's word in $t2/$t0 as there). The fourth plane's three moves are one asm statement, which saves a nop in the branch's delay slot */
 /* Whether a cell position is inside a grid: its distances from the four
  * sides' planes (each an angle in the low 12 bits, a distance in the high
  * 16; the fourth only when its bit 15 is clear, else the third again),
@@ -685,8 +685,8 @@ int func_8001ABBC(Grid *g, SVECTOR *c, int *d) {
     int w;
     int r;
 
-    GTE_SET_BK(p >> 16, p1 >> 16, p2 >> 16);
     s = *(int *)D_800BF3A0[p & 0xFFF];
+    GTE_SET_BK(p >> 16, p1 >> 16, p2 >> 16);
     s1 = *(int *)D_800BF3A0[p1 & 0xFFF];
     s2 = *(int *)D_800BF3A0[p2 & 0xFFF];
     GTE_SET_LIGHT((u32)s >> 16, (s & 0xFFFF) | (s1 & 0xFFFF0000), s1 << 16, (u32)s2 >> 16, s2);
@@ -706,7 +706,9 @@ int func_8001ABBC(Grid *g, SVECTOR *c, int *d) {
     if (d) {
         d[0] = x;
         d[1] = y;
-        d[2] = z;
+        do {
+            d[2] = z;
+        } while (0);
     }
     GTE_MFC2(w, 25);
     r |= w;
@@ -720,7 +722,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001ABBC);
 #endif
 
 #ifdef NON_MATCHING
-/* Scheduling and registers (28 off): the operands loaded in another order
+/* Scheduling and registers (20 off, 13 aligned; 28 off, 23 aligned before group 1x's greedy sweep): the operands loaded in another order
  * and d stored after the result */
 /* The distances of a and b from a plane (its angle in the low 12 bits,
  * its distance in the high 16), through the GTE; whether they're on
@@ -734,9 +736,13 @@ int func_8001ACE4(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
     int db;
     int r;
 
-    GTE_SET_V0((u32)sc >> 16, sc);
+    do {
+        GTE_SET_V0((u32)sc >> 16, sc);
+    } while (0);
     GTE_SET_BK(dist, zero, dist);
-    GTE_SET_LIGHT(*(int *)a, (u16)a->vz, zero, *(int *)b, (int)b->vz);
+    do {
+        GTE_SET_LIGHT(*(int *)a, (u16)a->vz, zero, *(int *)b, (int)b->vz);
+    } while (0);
     GTE_MVMVA_LV0TR();
     GTE_GET_MAC13(da, db);
     r = (u32)(da ^ db) >> 31;
@@ -811,7 +817,7 @@ void func_8001AFB0(Grid *g, SVECTOR *c, Vector3 *v) {
 }
 
 #ifdef NON_MATCHING
-/* Registers and scheduling (36 off, 29 aligned): the original computes all eight of the light matrix's and background colour's words before the eight ctc2s, so the arms' values keep off $v0-$a1; here, with one ctc2 per asm, the words of the slope are built between the first three moves and the arms' l0-l2 take $t0, $t2 and $v0. One asm for all eight, or (int) casts to load them early, run out of registers (a saved $s0) */
+/* Registers and scheduling (30 off, 23 aligned; 36 off, 29 aligned before group 1x's greedy sweep): the original computes all eight of the light matrix's and background colour's words before the eight ctc2s, so the arms' values keep off $v0-$a1; here, with one ctc2 per asm, the words of the slope are built between the first three moves and the arms' l0-l2 take $t0, $t2 and $v0. One asm for all eight, or (int) casts to load them early, run out of registers (a saved $s0) */
 /* The floor's height under a position (24.8), from the slope of the half
  * of the cell it's in (the other half's when a second slope is set and the
  * position is past its line), and that slope's normal in n when given. */
@@ -870,7 +876,9 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
         GTE_GET_MAC13(d, m);
     } while (0);
     if (d > 0) {
-        a = b;
+        do {
+            a = b;
+        } while (0);
         GTE_MFC2(m, 26);
     }
     if (n) {
@@ -890,7 +898,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001AFF4);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers (16 off, 11 aligned; 123 before the greedy sweeps of wave 4): the original's shape (the
+/* Registers (15 off, 11 aligned; 123 before the greedy sweeps of wave 4): the original's shape (the
  * loop entered at its test, the first try's height placed before the loop body; the eight ctc2s as
  * one statement). Left: the zeroed lights in another order (bk1 is zeroed first here, which gives
  * the five their registers), the light colour's words ($v1, $a0, $a1 in the original) and the
@@ -918,8 +926,8 @@ void func_8001B15C(Grid *g, Vector3 *v, Vector3 *out, Vector3 *n) {
     int m;
 
     if (w & 0x8000) {
-        bk1 = 0;
         l0 = 0;
+        bk1 = 0;
         l1 = 0;
         l2 = 0;
         bk0 = 0;
