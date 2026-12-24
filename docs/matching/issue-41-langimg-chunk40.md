@@ -276,3 +276,20 @@ listed with priority `7f000001`). Its pseudo then never overlaps the
 `addiu` above the 10000's stores while they use `$v0`. The original's
 10000 in `$v1` needs the address born before those stores in sched1's
 order, which no statement order gives here.
+
+## Group 3x
+
+`func_800618BC` (4 aligned, unchanged). The block with the 0x9E and
+`D_800CC2A8[0]` has four local quantities (the `%hi`, the value, the
+0x9E and `m_304`), so it is qsorted, not the sort of three. With local
+alloc's widened lives it works out: the `%hi` and the 0x9E (2/2) come
+before the value (2/6, its load placed before the 0x9E by sched1), so
+the 0x9E takes `$v1` and the value, stretched over both, `$a0`. The
+original's value in `$v1` and 0x9E in `$a0` need the value allocated
+first: the 0x9E born earlier in sched1's order (then it is 2/6 and the
+value 2/4). `D_800CBCA4 = ...` in a `do { } while (0)` gives exactly
+those registers, but its block boundary moves the stores (6 aligned).
+No order of the two statements, local for the value or the 0x9E, the
+colour in a local stored after them, or the 0x9E through `Spr40` moved
+anything. sched1 keeps the load first because its chain is longer and
+the two stores don't depend on each other.
