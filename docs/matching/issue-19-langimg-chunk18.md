@@ -196,3 +196,15 @@ Swaps that moved a store or a read across a call it feeds were dropped
   through a `void` alias (`func_80099DA0_void`, `tools/sweep.py ret`):
   chunk_68 defines it returning its output, and this caller doesn't use
   it.
+
+## Group 2l, wave 4
+
+`tools/try_func.py --fields` on the three parked functions: no wrong
+members. `func_80035904` and `func_80036964` differ in which stack
+addresses are kept in registers (the offsets 4 to 0x1C through other
+bases) and in one more store of `m_60.t[1]` (0x74).
+
+- `func_80035518` matches: the push's per-axis maximum written out,
+  `acc.x = Abs18(a.x) > Abs18(acc.x) ? a.x : acc.x;`, where the `Max18`
+  inline taking `(acc.x, a.x)` put the old and new values in swapped
+  registers (18 off, registers only).

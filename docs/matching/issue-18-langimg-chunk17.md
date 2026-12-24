@@ -299,3 +299,12 @@ members.
   second and third products and loads the shift once; the shift as a
   parameter, a copy of `k` in the inline or the first product reading
   the field don't change it).
+
+### Second batch
+
+- `func_80033720`: 20/20 -> 4/4. `Scale17(b, b->m_470)` written out as
+  three `MULSHIFT(b->m_1xx, b->m_470, 12)` lines: the original copies
+  the factor for the second and third products and keeps the shift in one
+  register, as GCC does with the inline gone. Left: the 2 pi loop's
+  pointer (4 instructions). Through the field, every loop form keeps the
+  angle in a register again (6 to 18 aligned).

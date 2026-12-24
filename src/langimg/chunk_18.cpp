@@ -209,22 +209,11 @@ static inline int Abs18(int x) {
     return x < 0 ? -x : x;
 }
 
-static inline int Max18(int m, int v) {
-    int av = Abs18(v);
-    int am = Abs18(m);
-
-    return av > am ? v : m;
-}
-
-#ifdef NON_MATCHING
-// 18 off, registers only: in the max-abs helper the result (the old
-// maximum) is in $a1 and the new value in $a0, the original the other way
-// round. Its forms tried: ?:, if/else, a result local, the arguments
-// swapped, a pointer, the abs values in locals in both orders (this one
-// fixed the others), the comparison turned round. The matrix is reached
-// through a pointer (its translation at 0x14), the outer loop is a
-// do-while (with the goto form the saved registers rotated) and the hit
-// flag is set after its call.
+// The matrix is reached through a pointer (its translation at 0x14), the
+// outer loop is a do-while (with the goto form the saved registers rotated)
+// and the hit flag is set after its call. Each axis of the push keeps the
+// larger in size of the old and the new, written out (as an inline taking
+// both the registers of the old and the new were swapped).
 void func_80035518(Shape18 *o) {
     MATRIX *m = &o->m_60;
     Vec18 pos, acc, a, b, c, d;
@@ -298,9 +287,9 @@ void func_80035518(Shape18 *o) {
                 func_800997D0(&a, &c);
                 p->m_00 = 1;
                 func_80099834(&a, &b);
-                acc.x = Max18(acc.x, a.x);
-                acc.y = Max18(acc.y, a.y);
-                acc.z = Max18(acc.z, a.z);
+                acc.x = Abs18(a.x) > Abs18(acc.x) ? a.x : acc.x;
+                acc.y = Abs18(a.y) > Abs18(acc.y) ? a.y : acc.y;
+                acc.z = Abs18(a.z) > Abs18(acc.z) ? a.z : acc.z;
                 moved++;
             }
         }
@@ -322,9 +311,6 @@ void func_80035518(Shape18 *o) {
         m->t[2] = z;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80035518);
-#endif
 
 #ifdef NON_MATCHING
 // 563 off, 47 opcode runs out of place (the same 0x180 frame, every stack

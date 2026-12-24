@@ -3425,6 +3425,21 @@ change helped on its own: declaring the table small made it worse (31 to
 variant that fixes the part it's aimed at even when the count goes up,
 and sweep the next part on top of it.
 
+**An inline's arguments: write the body out.** An inline taking a value
+the caller reads from memory gets a pseudo of its own for the parameter,
+which can take the register the original gives the caller's value (or
+the other way round). Written out at the call, the same expressions in
+place of the parameters, the registers come right. chunk_18's
+`func_80035518` (18 off, registers only, to matching): `acc.x =
+Max18(acc.x, a.x)` with `Max18(m, v)` returning `Abs18(v) > Abs18(m) ? v :
+m` had the old maximum and the new value in each other's registers;
+`acc.x = Abs18(a.x) > Abs18(acc.x) ? a.x : acc.x;` matched. chunk_17's
+`func_80033720` (20 to 4 off): an inline scaling three fields by `k =
+b->m_470` with a shift of 12, as three `MULSHIFT(b->m_10C, b->m_470,
+12)` lines (the field read in each, the shift a constant), gave the
+original's copy of the factor and its one register for the shift. Try
+it on any inline whose parameters' registers are the ones off.
+
 **A constant in a saved register across a call.** chunk_29's
 `func_8004B4B0` sets `$s0` to 1 in the delay slot of a call, and only the
 next switch's compare with 1 (`beq $a1, $s0`) uses it. A local set to 1

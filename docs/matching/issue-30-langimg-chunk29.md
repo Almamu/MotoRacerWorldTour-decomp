@@ -272,3 +272,21 @@ Swaps that moved a store or a read across a call it feeds were dropped
   = n3 - 1, k2 = n2 - 1;`, the original's order), 60 to 52 aligned;
   decrementing `n1`..`n3` in place, in any order, or `while (n-- > 0)`
   loops are worse (71 to 78).
+
+### Second batch
+
+- `func_8004B4B0`: 61/52 -> 12/10, registers only.
+  - A greedy `tools/sweep.py` pass put `i = 0;` and the first loop's
+    store in `do { } while (0)`s (32 aligned). The first one is dropped
+    again later.
+  - `m = 8;` is set before the test, with `m = 1` on its true branch: the
+    original sets 8 in the delay slot.
+  - The kinds' four loops store through the seats declared 8 bytes long
+    (`extern Seat29 D_800D5E48s[1] __asm__("D_800D5E48")`, as the
+    colours' table already was), so GCC shifts the index before it adds
+    the table's address, as the original does (15 aligned).
+  - The colours' loop: the original loads `D_800D5F34` again in every
+    pass, where GCC hoists `m * D_800D5F34`. That load is now read through
+    a volatile, a workaround noted at the function (10 aligned). Reading
+    it from the seats' table seen as ints, or stepping pointers through
+    the seats or the colours, doesn't do it.
