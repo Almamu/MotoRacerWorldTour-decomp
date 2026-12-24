@@ -289,3 +289,13 @@ An inline for the last block's two section speeds (`Top43(m, v, b, k)`,
 for the original's copy of `b` into `$a2`): 34, the loads still late.
 Left: that block's `m_210`, `m_468` and `m_46C` loaded after the row's
 pointer (the original loads them first).
+
+## Group 3u
+
+`func_80068900` (6 aligned, unchanged). The local alloc dump of the
+`bits` block: `c->m_28` (pseudo 155) and `n->m_210` (161) have the same
+priority (4 refs over 6), and `n->m_210 << 2` (164) is allocated before
+both and takes `$a0`. Because `c->m_28` lives past that shift in sched1's
+order, it can't share `$a0` and takes `$a1`. In the original it does
+share it. `rows` or `row` locals, the index in a local, pointer
+arithmetic for the row: all 6.

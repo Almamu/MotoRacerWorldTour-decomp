@@ -247,3 +247,14 @@ argument 41). The middle branch's inner `else` stores `m_3BC.z` then
 `x` first, 22 aligned but nothing shared; `z` before `m_3B0`, a `do`
 around either: 36-37). The `do` around `m_3AC = 0x49` is no longer
 needed (same count without it).
+
+## Group 3u
+
+`func_8005CA00` (27 aligned, unchanged). Storing `z` and `x` through one
+inline: as `ZX37(&o->m_3BC, t->m_30 >> 1)` the argument's load comes
+before the `z` store, so nothing is shared (24 aligned, 235
+instructions). With the inline reading `t->m_30` itself, `lw`, `sra` and
+the `x` store are cross-jumped into the shared tail, but `z` still lands
+above `m_3B0`'s store (27, in the middle branch alone or in every arm).
+The sched1 dump shows why: `z`'s store has priority 3 and `m_3B0`'s 4
+(see "Reading the scheduler's decisions" in docs/matching_techniques.md).
