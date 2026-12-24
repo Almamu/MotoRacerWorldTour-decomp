@@ -135,12 +135,10 @@ struct Ent58 {
 };
 
 extern Cfg58 D_800CC030;
-extern short D_800C8BAC; // the steps' lengths
-// The same read as an array element (func_80085888): a struct or array
-// access may alias the stores into c, so its load stays between them as the
-// original's does; a scalar's moves above them. Declared with 2 bytes it's
-// still reached through $gp.
-extern short D_800C8BACa[1] asm("D_800C8BAC");
+// The steps' lengths (12), declared with one so they're reached through $gp.
+// An array: func_80085888's read may alias its stores into c and stays
+// between them, as the original's (a scalar's moves above them).
+extern short D_800C8BAC[1];
 extern Own58 *D_800C5E14;
 extern Gfx58 *D_800C886C;
 extern "C" int func_8006CA84(int id, int a);
@@ -411,7 +409,7 @@ void func_80085888(Set58 *c, int b) {
     c->m_14 = D_800CC030.m_284;
     c->m_08 = 150;
     c->m_0A = 50;
-    c->m_30 = D_800C8BACa[0];
+    c->m_30 = D_800C8BAC[0];
     c->m_2C = b;
     c->m_24 = 0;
 }
@@ -452,7 +450,7 @@ extern "C" void func_80085900(Set58 *c, int now) {
             c->m_24 = 11;
         }
         {
-            short *q = &D_800C8BAC + c->m_24;
+            short *q = D_800C8BAC + c->m_24;
 
             c->m_30 = *q;
         }

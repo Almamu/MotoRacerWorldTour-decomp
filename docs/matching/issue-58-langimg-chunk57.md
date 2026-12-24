@@ -587,3 +587,23 @@ each kept swap checked to keep the meaning):
   0x04, 0x10, 0x18, 0x1C; written so, the registers move everywhere (42).
 - `func_80083380` (3): the `-0xFF` in a local of its own, as `~0xFE`, or
   as a `UInt57` copied whole: no change (the copy is 27 aligned).
+
+## Group 5ab: workarounds in matched functions
+
+- `func_800846AC`: the two volatile stores are gone. `D_800CBD30` is
+  declared `extern int D_800CBD30[1];` (the six words, declared with one
+  so they stay small and `$gp`-relative) and stored as `D_800CBD30[0] =
+  a;`, `w = D_800CBD30`: an array element may alias the stores through
+  `w`, so the scheduler keeps it first (a scalar at a fixed address it
+  took for one they can't reach). `func_800846FC` and the gauge still
+  match with the array.
+- `func_80083E78`: the stars' `do { D_800C885D = 0x80; } while (0);` is
+  gone: the store is in both arms with the other colour field
+  (`D_800C885C = 0; D_800C885D = 0x80;` / `= 4; ... = 0x80;`), the pair
+  the file sets together elsewhere. Its two references weigh the constant
+  as the `do` did. Bare after the `if`: 16 off; before it, or with
+  `n >= k ? 0 : 4`: 19.
+- Left: `D_800CBD58_far` (`func_800842E8`'s `%hi`/`%lo` font table, a
+  second linker name). The chunk's other functions read the same table
+  small through `$gp`, and one translation unit can't declare it both
+  ways. That looks like the original's file boundary, not a codegen trick.

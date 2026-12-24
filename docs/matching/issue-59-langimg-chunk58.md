@@ -328,3 +328,12 @@ and `free` declarations went (`psyq.h` has them).
   above it). Read through `extern short D_800C8BACa[1]
   asm("D_800C8BAC");` (two bytes, so still through `$gp`) it stays
   between the stores as in the original: 0.
+
+## Group 5ab: workarounds in matched functions
+
+- `func_80085888`: the `asm` alias `D_800C8BACa` is gone. The table is
+  declared once as `extern short D_800C8BAC[1];` (12 steps, declared with
+  one so it's still small and `$gp`-relative), read as `D_800C8BAC[0]`
+  here and `D_800C8BAC + c->m_24` in `func_80085900`. Declared with its
+  12 entries it isn't small (24 bytes over `-G8`) and GCC builds the
+  address with `lui` (13 off).
