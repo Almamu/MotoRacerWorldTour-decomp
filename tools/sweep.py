@@ -12,13 +12,16 @@ does).
   tools/sweep.py edits NAME [FILE] --spec SPEC.py
                                         the variants SPEC.py lists:
                                         VARIANTS = {"name": [("old text", "new text"), ...]}
-      [-j N] [--all] [--keep DIR] [-D DEFINE] [--gcc VERSION] [--cflags FLAGS]
+      [-j N] [--all] [--rank aligned|position] [--keep DIR] [-D DEFINE] [--gcc VERSION] [--cflags FLAGS]
 
 NAME is parked (its C under #ifdef NON_MATCHING, compiled with it defined)
 or in FILE, a scratch copy of its chunk named as the chunk. Each variant
-is a copy of the file with one rewrite of NAME's definition; the ones with
-fewer instructions differing than the file as it is are listed, best
-first (--all: every one that compiles). --keep DIR writes the best to
+is a copy of the file with one rewrite of NAME's definition; the ones
+closer to the original than the file as it is are listed, best first
+(--all: every one that compiles). Closer means fewer instructions differing
+once the two are aligned (try_func.py --aligned: an extra or missing
+instruction costs one, not everything after it), then fewer by position;
+--rank position ranks by position alone, as before. --keep DIR writes the best to
 DIR/<file name>, to compare with tools/try_func.py NAME DIR/<file name>.
 
 A swap only moves code: check that the result means the same before
@@ -197,6 +200,8 @@ def main():
     ap.add_argument("--spec", help="edits: the file of variants")
     ap.add_argument("-j", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--all", action="store_true", help="list every variant that compiles")
+    ap.add_argument("--rank", choices=["aligned", "position"], default="aligned",
+                    help="order by the aligned count, then position (default), or position alone")
     ap.add_argument("--keep", help="write the best variant to DIR/<file name>")
     ap.add_argument("-D", dest="defines", action="append", default=[])
     ap.add_argument("--gcc")
@@ -235,21 +240,28 @@ def main():
             p.parent.mkdir()
             p.write_text(t)
             have, _ = try_func.build(args.name, target, p, defines, args.gcc, args.cflags)
-            return label, t, (try_func.score(have, want) if have else None)
+            return label, t, (measure(have) if have else None)
+
+        def measure(have):
+            """(rank key, position count, aligned count, shape)."""
+            n, shape = try_func.score(have, want)
+            a = try_func.aligned(have, want)
+            return ((a, n) if args.rank == "aligned" else (n, shape)), n, a, shape
 
         have, err = try_func.build(args.name, target, src, defines, args.gcc, args.cflags)
         if have is None:
             sys.exit(err)
-        base = try_func.score(have, want)
-        print(f"{args.name}: {base[0]} of {len(want)} instructions differ as it is; "
+        base = measure(have)
+        print(f"{args.name}: {base[1]} of {len(want)} instructions differ as it is "
+              f"({base[2]} aligned); "
               f"{len(variants)} variant(s)", flush=True)
         with ThreadPoolExecutor(args.j) as ex:
             results = list(ex.map(run, enumerate(variants)))
 
     done = sorted((r for r in results if r[2]), key=lambda r: r[2])
     better = [r for r in done if r[2][0] < base[0]]
-    for label, _, (n, shape) in done if args.all else better:
-        print(f"{n:5} ({n - base[0]:+d}) {shape:3} runs  {label}")
+    for label, _, (_, n, a, shape) in done if args.all else better:
+        print(f"{n:5} ({n - base[1]:+d}) {a:5} aligned ({a - base[2]:+d}) {shape:3} runs  {label}")
     failed = len(results) - len(done)
     if failed:
         print(f"({failed} didn't compile)")

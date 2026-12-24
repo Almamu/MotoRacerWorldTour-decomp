@@ -8,6 +8,7 @@ without building or linking anything else.
   tools/try_func.py NAME -v                every instruction, not just the differences
   tools/try_func.py NAME --gcc 2.91.66     another compiler (tools/gcc-VERSION-psx)
   tools/try_func.py NAME --cflags='-fX'    extra compiler flags
+  tools/try_func.py NAME --aligned         also count the differences with the two aligned
 
 NAME is the function as its .s file is named (asm/<target>/nonmatchings/
 <chunk>/NAME.s), so this is for functions not matched yet. The source is
@@ -19,7 +20,11 @@ opcode and registers are compared, since addresses differ before linking.
 The last line is a summary: how many instructions differ, and a "shape"
 diff of the opcodes alone, which tells instruction order and count
 problems (statement order, missing or extra instructions) apart from
-register choices. Exit status 0 when every instruction matches.
+register choices. With --aligned it ends in "(M aligned)": the
+instructions that differ once the two lists are aligned (difflib), with
+branch offsets ignored too, so one extra or missing instruction costs one
+instead of everything after it. Exit status 0 when every instruction
+matches.
 """
 import argparse
 import difflib
@@ -188,6 +193,25 @@ def score(have, want):
     return diffs, shape
 
 
+def aligned(have, want):
+    """Instructions that differ once have and want are aligned (difflib):
+    the longer side's count less the instructions in common. Relocated
+    operands and branch offsets are ignored, so a build one instruction
+    longer or shorter isn't counted wrong from there on."""
+    def key(word, reloc):
+        i = rabbitizer.Instruction(word)
+        if i.isJType():
+            return word & 0xFC000000 if reloc else word
+        if reloc or i.isBranch():
+            return word & 0xFFFF0000
+        return word
+
+    a = [key(w, r) for w, r in have]
+    b = [key(*w[:2]) for w in want]
+    common = sum(m.size for m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks())
+    return max(len(a), len(b)) - common
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name")
@@ -196,6 +220,8 @@ def main():
     ap.add_argument("-v", action="store_true")
     ap.add_argument("--gcc", help="compiler version, e.g. 2.91.66")
     ap.add_argument("--cflags", default="", help="extra compiler flags")
+    ap.add_argument("--aligned", action="store_true",
+                    help="also print the differences counted with the two aligned")
     args = ap.parse_args()
 
     asm, target, chunk = find_asm(args.name)
@@ -227,7 +253,8 @@ def main():
                   f"{want[i][2] if w else ''}")
     diffs, shape = score(have, want)
     print(f"{args.name}: {diffs} of {len(want)} instructions differ "
-          f"({len(have)} built), {shape} opcode run(s) out of place")
+          f"({len(have)} built), {shape} opcode run(s) out of place"
+          + (f" ({aligned(have, want)} aligned)" if args.aligned else ""))
     sys.exit(diffs != 0)
 
 
