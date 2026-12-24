@@ -170,7 +170,7 @@ the object in `$s7` and the peer in `$s4` as in the original.
 
 ## Group 2f, wave 4
 
-`func_80046F2C` written and parked (56 of 1136 off, every instruction in
+`func_80046F2C` written and parked (46 of 1136 off, every instruction in
 place but 6 short runs). It builds ten objects (four with their vtable at
 0x34, six on `Cobjet`, two of whose constructors are inlined) only to put
 their vtables in a table of `{ char name[0x20]; int value; }` for the
@@ -221,13 +221,20 @@ the language's number, and fills the sounds' and the stage's tables.
   values stored after it took `$v0`. With the name's tail cleared through
   `void Clear27(...) asm("memset")` and the whole entry through the
   ordinary `memset`, both are as the original's (77 to 57).
+- **A table read through a byte offset.** The original adds the 3-word
+  table's address to the scaled index (`addu $v0, $a0, $v0`, the pointer
+  first); `pt[k]` gave the operands the other way round, `*(int *)((char
+  *)pt + (k << 2))` the original's (56 to 54).
+- **The second names loop's destination as a pointer.** `Name27 *dst =
+  &table[0][j];` stepped by 16 names in the inner loop gives its register
+  (`$a3`) where the array indexed by `[k][j]` took `$a2` (54 to 46).
 - **A load kept after a store.** The original stores the module's result
   before it reads `m_9C` for the next statement, where GCC hoisted the
   load; an empty `do { } while (0);` after the store (an empty macro's
   remnant) keeps the order (the permuter, 57 to 56).
 - **Still off:** `$s5`/`$s6` swapped for two of the objects; the last
   object's spill stored after the table's first `memset` arguments; the
-  language test's pointer in `$a2` (the original's `$a1`); the second names loop's counters in
-  other registers; two `addu`s with their operands swapped. A permuter run
+  language test's pointer in `$a2` (the original's `$a1`); the second
+  names loop's counter and its table offset in each other's registers. A permuter run
   at 116 off found nothing in 8500 iterations; one at 57 off found the
   `do`/`while` above.

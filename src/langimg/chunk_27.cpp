@@ -662,7 +662,7 @@ int func_80046F2C(Obj27 *o, int *a) {
         k = D_800C6710->m_04[D_800D5F38].m_18 - 1;
         q->m_0C = -1;
         if ((u32)k < 3) {
-            q->m_0C = pt[k];
+            q->m_0C = *(int *)((char *)pt + (k << 2));
         }
     }
     func_8003F740(o->m_A4);
@@ -726,10 +726,13 @@ int func_80046F2C(Obj27 *o, int *a) {
             ((Name27 *)&D_800D49F4)[i] = ((Rec27 *)o->m_AC)[i].m_name;
         }
         for (j = 0, pu = (int *)&u; j < 16; j++) {
+            Name27 *dst = &((Name27(*)[16]) & D_800D4C04)[0][j];
+
             for (k = 0; k < 11; k++) {
                 int m = D_800C6710->m_04[k].m_18 - 1;
 
-                ((Name27(*)[16]) & D_800D4C04)[k][j] = ((Rec27 *)o->m_AC)[pu[m] * 16 + j].m_name;
+                *dst = ((Rec27 *)o->m_AC)[*(int *)((char *)pu + (m << 2)) * 16 + j].m_name;
+                dst += 16;
             }
         }
         *(Big27 *)&D_800D5394 = *D_800C9EDC;
