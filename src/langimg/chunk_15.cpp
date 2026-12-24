@@ -231,9 +231,8 @@ void func_8002F4E4(Bike *b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", func_8002F4E4);
 #endif
 
-#ifdef NON_MATCHING
-// Registers: the bike in $a1 where the original has $a2 (and the state in $a2 for $a1), and the time at 0x490 reloaded for the division where the original keeps it (172 off).
-// Group 2i: three stores in do { } while (0)s (tools/sweep.py dowhile, greedy) took it to 143.
+// The lean state at 0x48C (0 to 3) for the frame and the target each state sets at 0x498: the
+// speed's share signed as the lean when a hard enough lean starts it, halved and clamped in state 2.
 void func_8002FBA4(Bike *b) {
     if (b->m_motor->m_20 && !b->m_58) {
         b->m_490 += b->m_298;
@@ -261,10 +260,17 @@ void func_8002FBA4(Bike *b) {
                     int a = abs(r);
 
                     if (a >= 0x734 && (!lean || a < 0x99A) && (!b->m_14A || a < 0xCCD)) {
-                        int q = b->m_490 / (b->m_118 / 4096);
+                        int q;
+                        int x;
 
                         go = 1;
-                        b->m_498 = (r > 0 ? q : -q) / 4;
+                        q = b->m_29C / (b->m_118 / 4096);
+                        if (r > 0) {
+                            x = q / 4;
+                        } else {
+                            x = -q / 4;
+                        }
+                        b->m_498 = x;
                         b->m_48C = 1;
                     }
                 }
@@ -272,18 +278,14 @@ void func_8002FBA4(Bike *b) {
             if (go) {
                 b->m_49C.m_0C = 0x800;
                 b->m_490 = 0;
-                do {
-                    b->m_49C.m_08 = 0xE66;
-                } while (0);
+                b->m_49C.m_08 = 0xE66;
                 b->m_49C.m_04 = 0x1000;
             }
         } else if (b->m_48D == 1) {
             if ((!b->m_2DF && !b->m_14A) || abs(b->m_49C.m_00 - b->m_49C.m_04) < 16) {
                 b->m_48C = 2;
                 b->m_490 = 0;
-                do {
-                    b->m_49C.m_0C = 0xAAA;
-                } while (0);
+                b->m_49C.m_0C = 0xAAA;
                 b->m_49C.m_08 = 0xD99;
                 b->m_49C.m_04 = 0;
             }
@@ -295,18 +297,15 @@ void func_8002FBA4(Bike *b) {
                     int h, q, c;
 
                     go = 1;
-                    do {
-                        h = b->m_498;
-                        h /= 2;
-                    } while (0);
+                    h = b->m_498 / 2;
                     b->m_498 = h;
                     q = b->m_29C / (b->m_118 / 4096) / 4;
                     if (h < -q) {
                         c = -q;
-                    } else if (q < h) {
-                        c = q;
-                    } else {
+                    } else if (h <= q) {
                         c = h;
+                    } else {
+                        c = q;
                     }
                     b->m_498 = c;
                     if (abs(c) < 0x80) {
@@ -326,16 +325,13 @@ void func_8002FBA4(Bike *b) {
                 }
             }
         }
-        if ((s8)b->m_48C == b->m_48D) {
-            b->m_48E++;
-        } else {
+        if ((s8)b->m_48C != b->m_48D) {
             b->m_48E = 0;
+        } else {
+            b->m_48E++;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", func_8002FBA4);
-#endif
 
 void func_8002FF34(void) {
 }
@@ -512,8 +508,9 @@ void func_80030458(Bike *b) {
 
 #ifdef NON_MATCHING
 // Far off (231 of 283, mostly shifted): the clamps keep the bounds and results in other registers, the original copies the motor pointer between two of them, and the vector copy into 0xB28 reloads its x from the stack. The rider's model (0x330) gets the body's offset at 0xB28 and four parts' angles (0x94, 0xA94, 0xB94, 0xC14).
-// Group 2i: SetSV15(&s, 0, 0, a) in a do { } while (0), the 0xA94 store after the motor's
-// read and the shift split off (tools/sweep.py, greedy): 231 to 68 off.
+// Group 2i: the 0xA94 store after the motor's read and the shift split off (tools/sweep.py,
+// greedy): 231 to 68 off; group 2k: the do { } while (0) that sweep also kept dropped, 61 off
+// (33 aligned). Left: each clamp negates its bound into a scratch register and copies it.
 void func_80030644(Bike *b, Rider15 *r, int draw) {
     Motion *m = b->m_5D0;
     Motor *mo;
@@ -573,9 +570,7 @@ void func_80030644(Bike *b, Rider15 *r, int draw) {
     if (draw) {
         SVECTOR s;
 
-        do {
-            SetSV15(&s, 0, 0, a);
-        } while (0);
+        SetSV15(&s, 0, 0, a);
         r->m_330->m_94 = s;
     }
     if (b->m_5D0->m_18) {

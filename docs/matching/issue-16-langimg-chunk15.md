@@ -103,7 +103,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8002F4E4` | parked | the suspension's pitch and springs: a first draft (wave 2) |
-| `func_8002FBA4` | parked | a state stepped: registers |
+| `func_8002FBA4` | matches | a state stepped (group 2k) |
 | `func_8002FF34` | matches | empty |
 | `func_8002FF3C` | matches | the angle and its rate integrated |
 | `func_8003031C` | matches | the motion pulled back |
@@ -195,3 +195,29 @@ Swaps that moved a store or a read across a call it feeds were dropped
 - `func_80030644`: 68/54 -> 68/44, the turn's angle computed before the
   `ANG15` macro, in a statement of its own (`a = (mo->m_D4 - g) * mo->m_DC
   / 4096 >> 5; a = ANG15(a);`, as the second one already was).
+
+## Group 2k
+
+`func_8002FBA4` matches (100/34 -> 0). Read against the asm, the parked C
+had a wrong field: the lean's share divides `m_29C` (the speed loaded into
+`$v1` for the `> 0x1E000` test just above, and still there at the `div`),
+not `m_490` (34 -> 27 aligned). Then, in the original's order:
+
+- the lean's sign picks the quarter in an `if`/`else`, each side with its
+  own `/ 4` (the two `sra`s cross-jumped into one), into a local stored
+  once; `go = 1` before the division (it fills the `bgez` delay slot of the
+  divisor's rounding): 27 -> 19 aligned, 136 -> 73 by position;
+- the four `do { } while (0)`s and the split `h = b->m_498; h /= 2;` an
+  earlier greedy sweep had kept dropped: they had only been making up for
+  the wrong field (73 -> 3);
+- the clamp written `if (h < -q) c = -q; else if (h <= q) c = h; else c =
+  q;` (the original branches on `q < h` to the join with `q` in the delay
+  slot and falls through to `c = h`), and the run counter `if ((s8)m_48C !=
+  m_48D) m_48E = 0; else m_48E++;`: 0.
+
+`func_80030644`: its one `do { } while (0)` (around the third `SetSV15`)
+dropped too, 68/35 -> 61/33. Left: its three clamps put the negated bound
+in a scratch register and copy it, where the original negates straight
+into the result's register; the clamp forms that matched
+`func_8002FBA4` don't help here (44 aligned), and the motor's copy into
+`$a1` for the `m_D8` read is the open problem (matching_techniques.md).

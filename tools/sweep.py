@@ -9,6 +9,10 @@ does).
                                         C applies last: x = y - 1 - w;  ->  x = y - 1; x -= w;)
   tools/sweep.py ret NAME [FILE]        call each callee as returning int if it's declared
                                         void, void if not (an asm-labelled alias)
+  tools/sweep.py greedy NAME [FILE] --keep DIR
+                                        dowhile, swap, split and ret in turn, each
+                                        round keeping the best (in DIR/<file name>)
+                                        until none is better [--rounds N]
   tools/sweep.py edits NAME [FILE] --spec SPEC.py
                                         the variants SPEC.py lists:
                                         VARIANTS = {"name": [("old text", "new text"), ...]}
@@ -24,7 +28,8 @@ instruction costs one, not everything after it), then fewer by position;
 --rank position ranks by position alone, as before. --keep DIR writes the best to
 DIR/<file name>, to compare with tools/try_func.py NAME DIR/<file name>.
 
-A swap only moves code: check that the result means the same before
+Greedy keeps every kept rewrite blind: read each one it prints against the
+original before keeping the result. A swap only moves code: check that the result means the same before
 keeping it. Its dependency check is textual only: statements in a swap
 that name what the other assigns aren't tried, but two that touch the same
 memory through different names (a pointer and a global, two pointers, a
@@ -192,9 +197,30 @@ def edits(text, start, end, spec):
             yield name, t
 
 
+def variants_of(mode, text, name, spec):
+    """(label, text) of each variant of name's definition in text."""
+    clean = strip_comments(text)
+    where = find_definition(clean, name)
+    if where is None:
+        return None
+    start, brace, end = where
+    if mode == "swap":
+        return list(swaps(text, brace + 1, end - 1))
+    if mode == "dowhile":
+        return list(dowhiles(text, brace + 1, end - 1))
+    if mode == "split":
+        return list(splits(text, brace + 1, end - 1))
+    if mode == "ret":
+        return list(rets(text, start, end, clean))
+    return list(edits(text, start, end, spec))
+
+
+GREEDY_MODES = ["dowhile", "swap", "split", "ret"]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["swap", "dowhile", "split", "ret", "edits"])
+    ap.add_argument("mode", choices=["swap", "dowhile", "split", "ret", "edits", "greedy"])
     ap.add_argument("name")
     ap.add_argument("file", nargs="?")
     ap.add_argument("--spec", help="edits: the file of variants")
@@ -203,72 +229,87 @@ def main():
     ap.add_argument("--rank", choices=["aligned", "position"], default="aligned",
                     help="order by the aligned count, then position (default), or position alone")
     ap.add_argument("--keep", help="write the best variant to DIR/<file name>")
+    ap.add_argument("--rounds", type=int, default=20, help="greedy: at most this many rounds")
     ap.add_argument("-D", dest="defines", action="append", default=[])
     ap.add_argument("--gcc")
     ap.add_argument("--cflags", default="")
     args = ap.parse_args()
     if args.mode == "edits" and not args.spec:
         ap.error("edits needs --spec")
+    if args.mode == "greedy" and not args.keep:
+        ap.error("greedy needs --keep")
 
     asm, target, chunk = try_func.find_asm(args.name)
     src = Path(args.file).resolve() if args.file else paths.chunk_source(target, chunk)
     text = src.read_text()
-    clean = strip_comments(text)
-    where = find_definition(clean, args.name)
-    if where is None:
-        sys.exit(f"{args.name}: no definition in {src.name} (still an INCLUDE_ASM?)")
-    start, brace, end = where
     want = try_func.target_words(asm)
     defines = ["NON_MATCHING"] + args.defines
 
-    if args.mode == "swap":
-        variants = swaps(text, brace + 1, end - 1)
-    elif args.mode == "dowhile":
-        variants = dowhiles(text, brace + 1, end - 1)
-    elif args.mode == "split":
-        variants = splits(text, brace + 1, end - 1)
-    elif args.mode == "ret":
-        variants = rets(text, start, end, clean)
-    else:
-        variants = edits(text, start, end, args.spec)
-    variants = list(variants)
+    def measure(have):
+        """(rank key, position count, aligned count, shape)."""
+        n, shape = try_func.score(have, want)
+        a = try_func.aligned(have, want)
+        return ((a, n) if args.rank == "aligned" else (n, shape)), n, a, shape
 
-    with tempfile.TemporaryDirectory() as d:
-        def run(job):
-            k, (label, t) = job
-            p = Path(d) / str(k) / src.name
-            p.parent.mkdir()
-            p.write_text(t)
-            have, _ = try_func.build(args.name, target, p, defines, args.gcc, args.cflags)
-            return label, t, (measure(have) if have else None)
+    def sweep(mode, text, base, quiet=False):
+        """The variants of mode that compile, best first, and how many didn't."""
+        variants = variants_of(mode, text, args.name, args.spec)
+        if variants is None:
+            sys.exit(f"{args.name}: no definition in {src.name} (still an INCLUDE_ASM?)")
+        if not quiet:
+            print(f"{args.name}: {base[1]} of {len(want)} instructions differ as it is "
+                  f"({base[2]} aligned); {len(variants)} variant(s)", flush=True)
+        with tempfile.TemporaryDirectory() as d:
+            def run(job):
+                k, (label, t) = job
+                p = Path(d) / str(k) / src.name
+                p.parent.mkdir()
+                p.write_text(t)
+                have, _ = try_func.build(args.name, target, p, defines, args.gcc, args.cflags)
+                return label, t, (measure(have) if have else None)
 
-        def measure(have):
-            """(rank key, position count, aligned count, shape)."""
-            n, shape = try_func.score(have, want)
-            a = try_func.aligned(have, want)
-            return ((a, n) if args.rank == "aligned" else (n, shape)), n, a, shape
+            with ThreadPoolExecutor(args.j) as ex:
+                results = list(ex.map(run, enumerate(variants)))
+        done = sorted((r for r in results if r[2]), key=lambda r: r[2])
+        return done, len(results) - len(done)
 
-        have, err = try_func.build(args.name, target, src, defines, args.gcc, args.cflags)
-        if have is None:
-            sys.exit(err)
-        base = measure(have)
+    def line(r, base):
+        label, _, (_, n, a, shape) = r
+        return f"{n:5} ({n - base[1]:+d}) {a:5} aligned ({a - base[2]:+d}) {shape:3} runs  {label}"
+
+    have, err = try_func.build(args.name, target, src, defines, args.gcc, args.cflags)
+    if have is None:
+        sys.exit(err)
+    base = measure(have)
+    out = Path(args.keep) / src.name if args.keep else None
+
+    if args.mode == "greedy":
         print(f"{args.name}: {base[1]} of {len(want)} instructions differ as it is "
-              f"({base[2]} aligned); "
-              f"{len(variants)} variant(s)", flush=True)
-        with ThreadPoolExecutor(args.j) as ex:
-            results = list(ex.map(run, enumerate(variants)))
+              f"({base[2]} aligned)", flush=True)
+        any_kept = False
+        for rnd in range(1, args.rounds + 1):
+            kept = False
+            for mode in GREEDY_MODES:
+                done, _ = sweep(mode, text, base, quiet=True)
+                if done and done[0][2][0] < base[0]:
+                    print(f"round {rnd} {mode}: " + line(done[0], base), flush=True)
+                    text, base, kept, any_kept = done[0][1], done[0][2], True, True
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_text(text)
+            if not kept:
+                break
+        print(f"{base[1]} differ ({base[2]} aligned)" + (f": {out}" if any_kept else ", none better"))
+        return
 
-    done = sorted((r for r in results if r[2]), key=lambda r: r[2])
+    done, failed = sweep(args.mode, text, base)
     better = [r for r in done if r[2][0] < base[0]]
-    for label, _, (_, n, a, shape) in done if args.all else better:
-        print(f"{n:5} ({n - base[1]:+d}) {a:5} aligned ({a - base[2]:+d}) {shape:3} runs  {label}")
-    failed = len(results) - len(done)
+    for r in done if args.all else better:
+        print(line(r, base))
     if failed:
         print(f"({failed} didn't compile)")
     if not better:
         print("none better")
-    elif args.keep:
-        out = Path(args.keep) / src.name
+    elif out:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(better[0][1])
         print(out)
