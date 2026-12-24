@@ -453,3 +453,27 @@ stores or loads with no call between them).
   with them it's 134 instructions; the reads' six orders after `len`,
   after `ot -= 50`, before `len` or in a `do` give 10-18 aligned; the
   loop's test and step written otherwise don't change `i`'s priority.
+
+## Group 1aa: `func_8001FCC8` and `func_8001F7E4` unchanged
+
+- `func_8001FCC8` (12 off, 10 aligned). The lens's `$a1` is local alloc's
+  widened lives. In sched1's order the lens load comes right after
+  `GTE_SET_ROT_VA`, which reads the matrix address in `$v0` (allocated
+  first, prio 40000) and clobbers `$v1`/`$a0`, so the lens's widened life
+  skips all three. Splitting the ZSF into two `GTE_CTC2`s (which matched
+  chunk_02d's `func_80016C3C`), the 1.5 half as a variable, the lens read
+  from `D_800C8864` or not as a variable, `m_14` read first, other
+  statements moved between the asm and the lens, the `do` dropped, and the
+  macro with two `"=&r"` temporaries instead of hard clobbers don't help
+  (10-33 aligned).
+- The counter. With the position read `cx`, `cy`, `cz` (the original's
+  load order: 0xF8 then 0xFC), `cy` outranks `cx` as the original needs
+  (`cz` 10/61 = 1639, `cy` 10/62, `cx` 10/63), but `i` (7 references
+  over 86 insns, 1628) still comes before both. With 5 references `cx`
+  and `cy` can't fit between `cz` and `i`, so `i` needs 89 insns of life
+  or one reference fewer. `i` set at the loop, in the `for`, or after the
+  camera reads moves its `li` out of the prologue (63 off). `i > 0`, `i--`
+  before `e++`, unsigned or short `i`, and `e` set first don't change it.
+  The read order alone is 14 off (13 aligned), not kept.
+- `func_8001F7E4` (153 off, 104 aligned): the same ZSF splits and the
+  lens without its `do` are worse (109-129 aligned).

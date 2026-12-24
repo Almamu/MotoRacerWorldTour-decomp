@@ -122,7 +122,7 @@ still dropped. chunk_02a is done.
 | `func_80016998` ... `func_800169B0` | match | empty |
 | `func_800169B8`, `func_80016A38` | match | |
 | `func_80016A8C` | matches | draw at a level of detail |
-| `func_80016C3C` | parked | a point projected with the GTE; registers (94 off, 22 aligned) |
+| `func_80016C3C` | matches | a point projected with the GTE; the ZSF and translation one `ctc2` at a time (group 1aa) |
 | `func_80016E34` | matches | the scene tree's draw (group 1q) |
 | `func_80017574`, `func_80017730` | match | |
 
@@ -404,3 +404,24 @@ stores or loads with no call between them).
   over its life, and local alloc still takes `$a3`; the three reads' six
   orders, the reads outside the `do`, through `rp`, shifted after the `do`
   or as the difference's own variables don't fix it (5-32 aligned).
+
+## Group 1aa: `func_80016C3C` matches (7 off, 5 aligned, to 0)
+
+- `tx` in `$a3` was local alloc's widened lives ("An insn between two
+  neighbours"). In sched1's order (the `.lreg` chain) the second Z-scale
+  division (`l->m_14 << 16` in `$a0`, dying at the `div`), the
+  `GTE_SET_ZSF` asm and `tx`'s load follow one another. Allocated with its
+  life one insn longer at each end, the shift's `$a0` reaches the asm, and
+  so does `tx`'s, so `tx`'s first try (the widened one) skips `$a0` and
+  finds `$a3` free; the exact-life retry never runs. Clobbering `$7` next
+  to it gave `$t0`, not `$a0`, which is what showed `$a0` was taken over
+  `tx`'s whole widened life. An empty `__asm__ volatile("")` after the
+  ZSF gave `$a0` (one insn more between them).
+- The plain C for that: the ZSF as two `GTE_CTC2`s (`ctc2 zsf3, $29`;
+  `ctc2 zsf4, $30`). Then `tx`'s widened life reaches only the second one
+  (`zsf4`'s `$v1`). With the translation also written one `ctc2` at a time
+  (`GTE_CTC2(tx, 5)` ... `(tz, 7)`), `ty` dies before `tz`. The reads can
+  then be in the source order (x, y, z) and keep `$v0` and `$v1` as the
+  original has them. The `do { } while (0)` around the ZSF and the reads
+  is no longer needed. Matches.
+

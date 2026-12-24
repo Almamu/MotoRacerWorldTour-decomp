@@ -4373,6 +4373,27 @@ one more insn that emits nothing and isn't a scheduling barrier, and the
 temporary took `$v1` (6 off to a match). An `__asm__ volatile("")` there
 moves the register too, but stops sched2 moving insns across it.
 
+**A multi-operand GTE `asm` split into single moves: one insn more
+between two neighbours.** The widened lives work both ways. A value
+allocated before marks its register over its widened life, and the value
+allocated now tries its own widened life first and keeps whatever
+register that finds. It only falls back to its exact life when nothing at
+all is free. So two values one insn apart can't share a register even when
+their real lives don't touch. chunk_02d's `func_80016C3C` had `div` (its
+divisor `$a0` dying there), then `GTE_SET_ZSF` (both quotients), then
+`tx`'s load. Both widened lives reach the asm, and `tx` took `$a3` for the
+original's `$a0`. Clobbering `$7` there gave `$t0`, not `$a0`, which showed
+that `$a0` was taken over the whole widened life. The ZSF as two
+`GTE_CTC2`s put the second `ctc2` between them, and `tx` took `$a0`. The
+translation as three `GTE_CTC2`s (instead of `GTE_SET_TRANS`'s three
+inputs, which all die at once) then let the three reads stay in source
+order with the original's `$v0`/`$v1` for `ty` and `tz` (7 off to 0, and a
+sweep `do` dropped). When a register is lost next to a multi-operand
+`gte.h` macro, try it as single moves before reaching for `OPAQUE`. It
+didn't help chunk_07's `func_8001FCC8`, whose lens follows
+`GTE_SET_ROT_VA` (one asm with hard `$v1`/`$a0` clobbers, the matrix
+address in `$v0`), nor `func_8001F7E4`.
+
 **A copy GCSE propagates away.** `r = T;` where `T` is a temporary (a
 `?:`'s result) and `r` is read again in a later block: GCSE's copy
 propagation replaces `r` there by `T`, and then CSE the reads in `r`'s
