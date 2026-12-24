@@ -168,3 +168,51 @@ draft (298 off):
 - `func_8009975C` declared `void` for the chunk (the copy after the
   second call to it took `$v0` first; 4 to 0). The chunk's other callers
   still match.
+
+## Wave 5 (group 3g)
+
+`func_800618BC` (a bike drawn: its animation through the pointer to
+member at the animation's 0x2C, twice when the race has shadows, or its
+model alone) written for the first time and parked, 4 off: registers
+only, D_800CC2A8's value and 0x9E (the sprite's two header words) swap
+`$v1` and `$a0`. Its seventh argument is a flag, its sixth the draw mode
+(2 or 3 animated, else the model's detail), its fifth "don't step the
+animation". From the first draft (476 off):
+- the table's pointer to member set by a conditional expression
+  (`D_800C8D34[1] = p->m_304 ? &A::DrawShadow : &A::Draw`) and "player
+  or null" as `if (i < 0) e = 0; else e = &...` (the null in `bltz`'s
+  delay slot);
+- the colour's two kinds as a `switch` with `case 7` written first: the
+  tests stay in value order, the bodies in source order;
+- the identity matrix row by row in an inline (diagonal through the
+  pointer), the bitfield kind read through an inline function: compared
+  to a constant directly, fold-const turns `m_kind == 1` into `andi
+  0x3E; == 2`, and GCC 2.91's inlining is in RTL, after that fold;
+- the pointer to member called with `MATRIX *po = &out;`: with `&out`
+  the argument's `addiu $a1` comes in the `jalr`'s delay slot, with a
+  local it is set before the index test as in the original (17 runs to
+  13);
+- the eye's position subtracted through pointer locals in a block of
+  the function itself (`Vec40 *mt = (Vec40 *)r1.t, *et = ...;
+  VecSub40(&d, mt, et);`): the original's first field read at its stack
+  offset and the other two through the pointers. Through an inline's
+  parameters (or locals of an inline) every field folds to its stack
+  offset, since GCC's inliner substitutes a stack address argument
+  directly; the same function's matrix copies took `$t2`-`$t5` again
+  once the subtraction did (60 lines to 21);
+- `extern int D_800CC2A8[]` read as `[0]`: as an `int` GCC thinks it
+  small and emits one `lw` macro, the assembler using the destination
+  for the `lui`; as an array the address is split and the `lui` goes in
+  the branches' delay slots. The sprite's address the other way round:
+  `(Spr40 *)&D_800CBCA0`, the cobjet.h `int`, gives the unsplit `la`
+  (`lui`/`addiu` on `$s4` together) where the struct declaration split it
+  (21 to 13);
+- `func_800995C4` declared returning `long *` (13 to 6; nothing in
+  this file uses it), and `do { r = p->m_378; } while (0)` (sweep.py
+  dowhile; the flag's `on = 0` otherwise filled the `lb`'s load delay,
+  6 to 4).
+Not it for the last four: the two stores in either order, the clut read
+into a local first, an inline setting both and returning the sprite,
+the colour stored after them, the permuter (1000 iterations, with the pointer-to-member
+calls written as plain calls).
+
