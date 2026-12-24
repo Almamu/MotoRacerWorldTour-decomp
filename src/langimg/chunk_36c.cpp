@@ -648,7 +648,7 @@ static inline int OfKind36(Run36 *r, int kind) {
 // The kinds of tracks with the second set of tunes
 #define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
-// The original's frame, one instruction more (1148); 387 differ (72 aligned), mostly registers.
+// The original's frame, one instruction more (1148); 345 differ (70 aligned), mostly registers.
 // Left: the HUD's bike count (InRace36, a pointer loop on o->m_378 read in the call) runs on a
 // copy of the run's pointer ($a3 to $a1) in the original; the tune's tables a, c
 // and e are indexed through their addresses kept in $s0, $s3 and $s2 (b and d straight off $sp);
@@ -733,6 +733,7 @@ void func_8005A59C(Own36 *o) {
         if (o->m_304) {
             int t = (D_800D6124 << 2) >> 11;
             int k3 = t % 3;
+            int k1 = t & 1;
 
             if (!D_800D5F04) {
                 Tab36_3 a = D_800C6A5C;
@@ -749,7 +750,7 @@ void func_8005A59C(Own36 *o) {
                     a[0] = 8;
                     a[1] = 9;
                 }
-                D_800CB3A0 = a[t & 1];
+                D_800CB3A0 = a[k1];
             }
             music = D_800CB3A0;
         } else {

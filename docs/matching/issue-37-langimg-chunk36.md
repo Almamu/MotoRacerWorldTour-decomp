@@ -76,7 +76,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 | `func_80059FAC` (chunk_36c) | matches | a definition started by the game mode |
 | `func_8005A148` (chunk_36c) | matches (group 3m) | the race's message by mode (GCSE on) |
 | `func_8005A594` (chunk_36c) | matches | returns 1 |
-| `func_8005A59C` (chunk_36c) | parked (group 3j) | the race (re)started: 387 of 1147 off (72 aligned), the original's frame |
+| `func_8005A59C` (chunk_36c) | parked (group 3j) | the race (re)started: 345 of 1147 off (70 aligned), the original's frame |
 
 ## Large functions
 
@@ -272,3 +272,14 @@ it was `void` here), a `do` around `o->m_498->m_c = 0`, and the
 `func_8005B8D0` call before the store `a[i] = i` (the array isn't the
 call's), in a `do`. Its last round's `func_8004C38C` as `int` was
 dropped: that function is `void`, and it was 397 worse by position.
+
+### Wave 10 (group 3n), second batch
+
+`func_8005A59C` (72 to 70 aligned, 387 to 345 by position): the replay's
+tune index `t & 1` in a local next to `t % 3`, before the
+`D_800D5F04` test (`int k1 = t & 1;`). The original computes it there,
+in the test's delay slot, and uses it in one arm only. Tried without
+effect: `func_800460E4`'s table argument as `&D_800CABC0[0]`, cast, or
+its result through a local (the original sets the call's second
+argument before the first). A new greedy pass found only the
+`func_8004C38C`-as-`int` change again (dropped: the function is `void`).

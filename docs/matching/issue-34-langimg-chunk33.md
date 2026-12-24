@@ -201,3 +201,13 @@ unused, and as declared, returning a pointer, the table took `$v0`), the
 count set to 0 at the top and the flag 1 after it (4: the prologue sets
 them before copying `o`), and the permuter's last step: the first loop
 out of its `do { } while (0)`, which the other changes made unneeded.
+
+## Wave 10 (group 3n)
+
+`func_800539DC` (89 off) tried: the loop's table row through one
+pointer (`int *e = D_800C677C[n];`), a base pointer local, a `for`, and
+a `goto` loop. The original indexes the table from `n` in each pass
+(`sll $v0, $s0, 3` in the back branch's delay slot, the base hoisted to
+`$s4`); GCC strength-reduces both reads (`-dL`: "giv ... reduced"). The
+`goto` loop isn't reduced but loses the hoisting and the branch's shape
+(97 off). None kept.

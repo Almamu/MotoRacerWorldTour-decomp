@@ -246,3 +246,15 @@ The flag is still a store-flag where the original branches.
 `&&` in one test, a `goto` around the set, a `switch`), `c` as `s8`,
 `u8`, `short` or `u32`, and `c` from an expression that is 0
 (`m - m`, `i ^ i`), which fold folds first.
+
+## Wave 10 (group 3n)
+
+`func_8005215C` (14 off) tried, none kept: the flag read from the loaded
+byte (`!(c = ((s8 *)D_800C8A00)[0])`, then `if (m && D_800D49A4 == 1) c =
+1;`) keeps the original's branch but loads the byte into the flag's
+register (11 aligned, 300 by position, an instruction short): there is
+no separate `addu $s4, $zero, $zero`. A zero of its own (`int c = 0;`,
+`c = b` from the byte, `c = D_800D49A4` for the 1, a function-scope `c`)
+always becomes the store-flag again (18 aligned): the jump pass after
+CSE finds the 0 (`reg_set_last` looks back to the last label, so only a
+label between the 0 and the `D_800D49A4` test would stop it).
