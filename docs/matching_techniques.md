@@ -891,6 +891,20 @@ at each position.
   2 ? 2 : a[i])`) loads the vtable once, before the branch; as two calls
   in an `if`/`else` chunk_27's `func_80048EC4` matched, and the object and
   the peer moved into the original's saved registers with it.
+- **One store in each branch, merged by GCC.** The same for a field set
+  to a constant by a chain of tests: when every arm of the original
+  loads its constant into one register (`addiu $v0, $zero, 0x333`, often
+  in a `j`'s delay slot) and jumps to a single `sw $v0` at the join,
+  write the store in each arm (`b->m_4B8.m_08 = 0x333;`), not a local
+  stored once after the chain. chunk_16's `func_80032A14` (with the
+  clamp below, 157 off to 39).
+- **A clamp written through the variable it sets.** When two arms'
+  clamps jump into one shared block that tests the variable already set
+  (`addu $s2, $a3, $zero` in the delay slot, then `slt $v0, $a0, $s2`),
+  write `hi = r; hi = hi < 0x800 ? 0x800 : (m->m_13C < hi ? m->m_13C :
+  hi);` in both: that gave the shared block, where `if (r < 0x800) hi =
+  0x800; else if (m->m_13C < hi) ...` kept each arm's own tests
+  (chunk_16's `func_80032A14`).
 
 **A test of a register just set to 1.** When the original sets a
 register to 1 (often in a branch's delay slot) and then tests it
@@ -3920,6 +3934,15 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   (22 off), `func_80016600` (101: the first local's address is the frame
   register itself here), `func_80016E34` (423); chunk_03's `func_80018954`
   (111); chunk_41's `func_800643E4`.
+- **A pointer copied right after its load** (chunk_16's `func_80032A14`
+  and `func_80031500`): the original loads the motor (`lw $a0,
+  0x5A0($s0)`), copies it (`addu $a2, $a0`) and reads one field through
+  the copy past an `if`, the rest through the first register. Reading
+  `b->m_motor` again there makes GCSE's PRE insert exactly that copy
+  (`PRE: ... copying expression ... to reg N`), but its copy propagation
+  pass then folds it back (`COPY-PROP: Replacing reg N`). Inline
+  functions taking the pointer, a second local, a function-scope local
+  set in every arm and the CSE path flags don't keep it.
 - **A constant argument after an address** (chunk_45: `func_8006C7CC`,
   `func_8006C8EC`): the original sets a call's third argument (a table's
   address) before its second (the table's count); GCC sets them in
