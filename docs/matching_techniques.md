@@ -1540,6 +1540,18 @@ to 0).
   plain `SVECTOR` declared there takes. In a plain block of new slots
   only some are freed at its end (`{ V a, b; } { V n, m; }` puts `m` at
   0x30, past `b`), so a frame reused whole is a sign of an inline.
+- **Scalars and arrays take different stack slots (C++, GCC 2.91.66).**
+  A block's array (`int v[4]`) takes a freed temporary's slot when it
+  fits (the slot an inline's frame or a struct copy left behind). A
+  scalar whose address is taken (`int a, b, c, d;`, `Hook21 *h;`) gets a
+  new slot past everything so far, in declaration order. chunk_21's
+  `func_8003BF0C` passes the colour zone's four values by address: as
+  `int v[4]` they went to 0x18 over the light's freed copy; as four ints
+  they went after the hook pointer, as the original's do (0x6C to 0x78),
+  and the frame came out at the original's 0xC0. A buffer that's reused
+  across cases (0x18) while the scalars declared after it get new
+  slots is an inline's frame. Here an inline returns a pointer to its
+  own `char` buffer, and the caller uses it in the statements after.
 - **One term of a sum through an inline.** When the original copies an
   address from register to register between loads of the same array row
   (`addu $v1, $a3, $zero`, then `lh ..($v1)`), one of the loads is in a
