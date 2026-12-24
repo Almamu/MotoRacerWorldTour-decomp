@@ -4119,6 +4119,9 @@ two (or two merged into one).
 - **A narrowed load and an inline.** A short set from an int field
   (`b.x = -o->m_298`) loads it with `lhu`; passed through an inline
   taking `int`s, it's the original's `lw` (chunk_41's `func_800643E4`).
+  A plain `int` local does it too: chunk_57's `func_8008350C` has
+  `t->m_58[i] -= D_800D6100;` (short minus a global int) as `lhu`, and
+  `int d = D_800D6100; t->m_58[i] -= d;` as the original's `lw`.
 - **A result variable set at the top.** chunk_52's `func_800794E8` ends
   with `return 1`; it matched as `int ok = 1;` at the top and `return
   ok;` (the permuter). The constant is then set before the calls and kept
