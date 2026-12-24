@@ -7,12 +7,13 @@ its calls; an object holding eight 0x50-byte items, claimed and set up
 from varargs by kind; and their constructors and destructor. One file,
 `src/langimg/chunk_25.cpp`, 0x8004316C-0x800452BC.
 
-25 functions: 24 match, 1 is still asm.
+25 functions: 24 match, 1 is parked.
 
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, no small
-globals.
+globals; `-fmove-all-movables` (group 2f, wave 4: every matched function
+still matches with it).
 
 ## Notes
 
@@ -38,7 +39,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8004316C` | asm | 1551 instructions |
+| `func_8004316C` | parked | the results' screens filled in by their definition's name |
 | `func_800449A8` | matches | the list reset |
 | `func_80044A14` | matches | an entry added |
 | `func_80044AFC` | matches | entries searched |
@@ -76,3 +77,43 @@ bitfield's store follows with nothing between; the plain fields' stores
 written between them keep it: `m_00`, then three bitfields, `m_04 = b`,
 the flag from `b`, `m_0C = c`, then the last three. A script trying the
 two plain stores at every place (90 orders) found the one.
+
+## Group 2f, wave 4
+
+`func_8004316C` (1551 instructions) written and parked: 934 instructions
+differ, 25 short runs out of place. It fills one of seven results'
+screens, chosen by `strcmp` of the shown definition's name: the player's
+best lap and place, a race's places and total times (sorted with `qsort`
+and chunk_24's `func_80043150`), a duel's two bikes and time, a bike's
+best lap, team and place, the run's best lap and course, a bike's best
+lap of the first eight, and the five racers' names. The types are
+chunk_24's (`Named24`, `Run24`, `Bike24`, `Entry24`), again with a 25.
+
+- **`-fmove-all-movables` for the chunk.** Without it the frame was 0x20
+  short: the original hoists the four arrays' addresses out of the first
+  loop and spills them. With the flag 1440 off went to 1205, and the
+  chunk's 24 matched functions still match.
+- **Two ways to clear a bit.** The original clears an entry's bit 1 as
+  `addiu $v1, $zero, -3; and $v1, $v1, $v0` in most places and as `and
+  $v0, $v0, $v1` (the value first) after the `m_158` tests. The first is
+  the 11-bit field's `m_04f.m_flags &= ~2` where GCC has no `-0x800` in a
+  register to `ori` (it folds the mask whole); the second is the word's
+  `m_04 &= ~2`. Each written as the original's order says.
+- **A lap not run counts 200000.** `addu $v0, $s1, $a0; addiu $s1, $v0,
+  -1` is `sum += 200000 + t` with `t` known to be -1 there; `sum = sum +
+  200000 + t` and `sum += 199999` both folded to one add.
+- **The laps loop is a `do`/`while`** (no test before the first lap), its
+  start `k = last` set at the top of each bike's iteration, `last = laps
+  - 1` computed with `laps`; the race's total and the sorted entry's time
+  are one variable (`$s1` across the calls).
+- **A bike's kind compared whole.** `sll 26; sra 27; bne 1`: through a
+  local (`int kind = b->m_00f.m_kind;`), as GCC otherwise compares the
+  masked bits (`andi 0x3E; bne 2`); a bike's flag at bit 6 as `(b->m_00
+  >> 6) & 1` (`srl; andi`, not `andi 0x40`). The name's entry is re-read
+  in each call (a macro, not an inline taking it).
+- **Still off:** registers in most branches (the duel's second slot's
+  `c * 8` and the table's base kept in saved registers by the original,
+  re-read here; the second sub-screen's `&D_800D4798` kept in `$s2` on
+  every path by the original); the race's `n = 0`; the `-0x800` constant
+  re-made in the sorted loop where it's reused here; the arguments of the
+  bike's name call scheduled in another order.

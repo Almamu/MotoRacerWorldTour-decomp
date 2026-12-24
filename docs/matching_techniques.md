@@ -2296,6 +2296,24 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   just before (`p = D_800C8C70; ADD_PRIM(ot, p);`) doesn't change this:
   it's the store that decides.
 
+- **A bit cleared in a field or in the word: the `and`'s operand order.**
+  `x &= ~2` on the word gives `addiu $v1, $zero, -3; and $v0, $v0, $v1`
+  (the value first). The same bit cleared in a wider bitfield
+  (`m_flags : 11`, `m_flags &= ~2`) gives the mask first: `ori $v1, $s2,
+  0x7FD; and $v1, $v1, $v0` when `-0x800` is in a register from an
+  earlier field operation, `addiu $v1, $zero, -3; and $v1, $v1, $v0`
+  when it isn't (GCC folds the mask whole). chunk_25's `func_8004316C`
+  has both: the order of the `and`'s operands tells which was written.
+  Its two forms also cross-jump differently: the field's clear and a
+  field's set (`|= 2`) in an `if`/`else` share their store, as the
+  original's; the word's clear in the `else` took `$v0` and kept its own.
+- **A comparison of a bitfield with a constant through a local.** `if
+  (b->m_kind == 1)` on a signed 5-bit field at bit 1 is compared masked
+  (`andi $v0, $v0, 0x3E; bne $v0, 2`); the original's `sll 26; sra 27;
+  bne 1` is the field's value read into a local first (`int kind =
+  b->m_kind; if (kind == 1)`; a `switch` gives the same). A bit tested as
+  `srl 6; andi 1` instead of `andi 0x40` is `(w >> 6) & 1` on the word
+  (chunk_25's `func_8004316C`).
 - **A flag tested with `sll` and `bgez`: a signed 1-bit field compared
   with 0.** chunk_26's `func_80045A7C` tests bits 1 to 4 of a flags word
   by shifting each to the sign (`sll 29; bgez`). With `int m_b2 : 1`
