@@ -701,17 +701,16 @@ Step32 *func_80052120(Seq32 *s) {
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_8005215C);
 
-#ifdef NON_MATCHING
-// The digit loop (24 off): GCC steps a pointer through the text where the original keeps the index
-// and adds it to the text's address each time (through two copies of the address). The digit is
-// set to '0' once, before the loop, so a 1 sticks for the digits after it, as the original's '0'
-// outside its loop. The font is read through an unsized alias, for its split load.
+/* Bit 0 of D_800D5FD8 blinks (cleared every 64 frames, set 32 frames later), and its bits 3 to 0
+ * are written into D_800D4798 as a string of '0's and '1's and drawn. The digit's address is
+ * taken before its test, from the text's own name (d, a copy of it, clears the first byte), and
+ * the next byte's index is a variable of its own; the call's coordinates are read into locals
+ * first. */
 void func_80052720(void) {
     if (D_800D5FD4 & 0x400) {
         int c = ++D_800C676C;
         int m;
         int i;
-        int f;
         VtEntry32 *e;
 
         if (!(c & 0x3F)) {
@@ -722,18 +721,23 @@ void func_80052720(void) {
         m = 8;
         i = 0;
         {
-            char c = '0';
             char *d = &D_800D4798;
 
             *d = 0;
             while (i < 4) {
+                char *p = &(&D_800D4798)[i];
+                char c = '0';
+
                 if (D_800D5FD8 & m) {
                     c = '1';
                 }
                 m >>= 1;
-                d[i] = c;
-                i++;
-                (&D_800D4798)[i] = 0;
+                *p = c;
+                {
+                    int j = i + 1;
+                    (&D_800D4798)[j] = 0;
+                    i = j;
+                }
             }
         }
         e = &D_800C886C->m_68[14];
@@ -742,12 +746,14 @@ void func_80052720(void) {
             D_800C89D8 = 0xFFFF;
             func_80080F8C();
         }
-        func_80080040(D_800CC07C_a[0], &D_800D4798, D_800C8D90->m_18 + 0x1E, D_800C8D90->m_24, 0);
+        {
+            int x = D_800C8D90->m_18 + 0x1E;
+            int y = D_800C8D90->m_24;
+
+            func_80080040(D_800CC07C_a[0], &D_800D4798, x, y, 0);
+        }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052720);
-#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052868);
 

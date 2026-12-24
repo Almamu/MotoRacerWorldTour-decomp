@@ -127,7 +127,7 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80051EA4` | matches | the current step tested |
 | `func_80052120` | matches | the current step, or 0 |
 | `func_8005215C` | asm | 369 instructions (a stack switch) |
-| `func_80052720` | parked | four binary digits drawn: the loop (24 off) |
+| `func_80052720` | matched (wave 4) | four binary digits drawn |
 | `func_80052868` | asm | 402 instructions (hand-written) |
 | `func_80052EB0` | matches | a frame's display (wave 3) |
 | `func_80053048` | matches | the text for the run's mode 3 |
@@ -173,3 +173,23 @@ C reset it each time. The index's adds are still the other way round
 address each store uses); `*(i + d)`, the array through an alias, the
 two stores through either copy and a `for` with `d[i + 1]` were no
 closer.
+
+## Wave 4 (group 3)
+
+`func_80052720` matches. The wave 3 note above was wrong: the loop's
+label is at `0x8C`, on the `addiu $a1, $zero, 0x30`, so the original sets
+`'0'` at the top of every pass (the wave 2 reading was right). What
+it took, each step checked with `tools/sweep.py edits`:
+
+- `char c = '0';` inside the loop (54 off at first: the loop's shape
+  moved);
+- the digit's address taken at the top of the pass, before the test,
+  through the text's own name (`char *p = &(&D_800D4798)[i];`, stored
+  through at the end): the original's `addu $a2, $a0, $t2` in the
+  branch's delay slot (24 to 4 with the next step);
+- the next byte's index in a variable of its own,
+  `int j = i + 1; (&D_800D4798)[j] = 0; i = j;`: the original's
+  `addiu $v1, $a0, 1; addu $a0, $v1, $zero` (54 to 6);
+- the call's coordinates read into locals before the call, which puts
+  `m_24`'s load before the text's `la` (4 to 0).
+

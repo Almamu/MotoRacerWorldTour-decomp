@@ -47,7 +47,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 | `func_800663AC` | asm | 912 instructions |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
-| `func_800672F0` | parked | the motion reset: registers |
+| `func_800672F0` | matched (wave 4) | the motion reset |
 
 ## Third wave, group 3
 
@@ -55,3 +55,18 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
   statements, and `m++; m--;` after any statement, gives 16 at best. A
   sweep wrapping each statement in `do { } while (0)` found 7 with it
   around `m->m_400 = -1;`. That isn't applied yet.
+
+## Wave 4 (group 3)
+
+`func_800672F0` matches. With `do { } while (0)` around
+`m->m_400 = -1;` it was 7 off: the 25 for `m_35E` still went to `$v1`
+before the stores through 0x318's address (gccdump.lreg: its pseudo
+gets the block's lowest local-alloc priority). The permuter found the
+block boundary that fixes it: the store of 25 in both arms of an
+`if (m) { } else { }`, which cross-jumping merges back into one store
+but which ends the block before it (2 off). The rest came from 0x164's
+address taken into a pointer right after the store of -1
+(`v = &m->m_164;`, `VecZero42(v)` at the end), with no `do { }` left.
+Neither a `do { } while (0)` around the 25 nor one around the 0x318
+vector does it (9 to 19 off).
+

@@ -81,7 +81,7 @@ global (`D_800CB3C8`).
 | `func_8005DB70` | matches | a bike set up |
 | `func_8005DC10` | parked | the calls for a bike's kind: registers |
 | `func_8005DD70` | matches | a bike's calls by kind |
-| `func_8005DE2C` | parked | a bike's controls into flags: an unused load |
+| `func_8005DE2C` | matched (wave 4) | a bike's controls into flags |
 | `func_8005DF6C` | matches | the bikes passed to `func_8006C094` |
 | `func_8005E000` | matches | a configuration copied |
 | `func_8005E0D8` | matches | a bike of kind 1 passed on with the time |
@@ -170,3 +170,20 @@ global (`D_800CB3C8`).
   (`RecHalves38`): the original's mix of offset stores and address
   registers, and the result in `$v1` (17 off with one inline copying all
   four fields).
+
+## Wave 4 (group 3)
+
+`func_8005DE2C` matches, in four steps (39 off before):
+
+- the original's dead load, `lw $v0, 0x1E08($v1)` after the first call,
+  is a volatile read, `*(volatile int *)&o->m_378->m_1E08;`: GCC drops
+  a plain one. With it the function had the original's size (47 off);
+- the flags written through the parameter `f_p` everywhere but in the
+  `*f = 2` of modes 3 and 4 (the permuter's): GCC then copies the
+  cleared flags into `$v1` (`addu $v1, $v0, $zero`) instead of loading
+  them again after the first `if` (13 off);
+- the volatile read in a `do { } while (0)`, which keeps the call's
+  argument loads after it (9 off);
+- the parameters copied into locals in the order `b`, `o`, `f`: `b` in
+  `$s0` and `o` in `$s1`, as the original (0 off).
+

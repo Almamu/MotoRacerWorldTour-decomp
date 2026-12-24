@@ -674,23 +674,26 @@ int func_8005DD70(Own38 *o, int k) {
     return ok;
 }
 
-#ifdef NON_MATCHING
-// The original loads the run's word at 0x1E08 before the last call and doesn't use it; GCC drops the load unless it's volatile, and keeps the race in $a3 rather than a saved register (39 off; the parameters copied into locals took it from 83)
+/* A bike's controls for the frame: the pressed and held buttons merged, the steering ones (4, 8)
+ * dropped when the stick already points that way, and the bike's mode applied. The original reads
+ * the run's word at 0x1E08 after the first call and drops it (a volatile read, in a do-while(0)
+ * for its place); the flags are written through the parameter itself but for the 2 of modes 3
+ * and 4, and the parameters are copied into locals in the order b, o, f (all the permuter's). */
 void func_8005DE2C(Own38 *o_p, int *f_p, Bike38 *b_p) {
+    Bike38 *b = b_p;
     Own38 *o = o_p;
     int *f = f_p;
-    Bike38 *b = b_p;
     Ctl38 *c = b->m_28;
 
-    *f = (short)(c->m_02 | c->m_00);
+    *f_p = (short)(c->m_02 | c->m_00);
     c->m_02 = 0;
-    if ((*f & 4) && c->m_04 >= 0) {
-        *f &= ~4;
+    if ((*f_p & 4) && c->m_04 >= 0) {
+        *f_p &= ~4;
     }
-    if ((*f & 8) && c->m_04 <= 0) {
-        *f &= ~8;
+    if ((*f_p & 8) && c->m_04 <= 0) {
+        *f_p &= ~8;
     }
-    if (!(*f & 0xC)) {
+    if (!(*f_p & 0xC)) {
         c->m_04 = 0;
     }
     switch (b->m_00b[1]) {
@@ -698,7 +701,7 @@ void func_8005DE2C(Own38 *o_p, int *f_p, Bike38 *b_p) {
     case 2:
         break;
     case 1:
-        *f |= 2;
+        *f_p |= 2;
         break;
     case 3:
     case 4:
@@ -707,12 +710,12 @@ void func_8005DE2C(Own38 *o_p, int *f_p, Bike38 *b_p) {
         c->m_05 = -0x7F;
         break;
     }
-    func_8005DF6C(o, *f, c);
+    func_8005DF6C(o, *f_p, c);
+    do {
+        *(volatile int *)&o->m_378->m_1E08;
+    } while (0);
     func_80030C98(b->m_30, D_800D6100);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_38", func_8005DE2C);
-#endif
 
 int func_8005DF6C(Own38 *o, int f, Ctl38 *c) {
     int i;
