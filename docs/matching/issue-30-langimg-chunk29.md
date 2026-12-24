@@ -361,3 +361,19 @@ Swaps that moved a store or a read across a call it feeds were dropped
   `i = 0` set apart from the `for`, `if (i < 1)`, the name or the time
   through byte offsets, or `do { } while (0)`s around the counter's
   other uses. With `i = 0` before `VCALL29A` it was worse (231).
+
+## Group 2s, wave 4
+
+- `func_8004BA04`: 7 to 5 off (7 to 3 aligned). The names' pointer as a
+  variable of its own, set in the `for`'s init after `i = 0` and stepped
+  by a record's size with `i`: `i` and the pointer then take the
+  original's `$s2`/`$s3`. Left: the pointer's `addiu $s3, $s6, 8` is
+  scheduled right after `i = 0`, where the original sets it last, after
+  the time's giv (as the giv version does). The original's order says
+  the pointer is a giv there too, with a lower priority than `i`'s. No
+  change from: `i <= 4`, `++i`, `register int i`, the name as `&...
+  m_name[0]` or `(char *)&...m_time + 4`, the time through the name's
+  pointer, sweep's swap/dowhile/split. Worse: the time as a stepped
+  pointer too (6 aligned), the name's pointer set before the
+  `D_800C89D0` block (228), the `do { } while (0)` around the first
+  call dropped (7 aligned).

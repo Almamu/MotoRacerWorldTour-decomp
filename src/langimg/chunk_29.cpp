@@ -440,9 +440,10 @@ char *func_8004B96C(int k) {
 // constants). The two records' tables as one `la` each (declared small through asm labels, cast
 // back): split, the first arm's `lui` went into the bne's delay slot (261 to 6 off). The chunk is
 // built with -fmove-all-movables: the -1 of the time's test and the last two formats' high halves
-// are hoisted constants the original rebuilds in a reload register ($t0). Left (7 off): i and the
-// names' pointer swap $s2/$s3. tools/regprio.py: 9 references over 82 insns against 8 over 70; i
-// is born before the seven hoisted constants that sched1 puts ahead of the givs' inits.
+// are hoisted constants the original rebuilds in a reload register ($t0). The names' pointer is
+// a variable stepped with i: as a giv of b->m_04[i] it took i's register (7 off). Left (5 off, 3
+// aligned): its init is scheduled ahead of the seven hoisted constants, where the original sets
+// it last, after the time's giv.
 // The 2D drawing state (chunk_03's DrawState): its vtable at 0x68
 struct VtE29 {
     short m_delta;
@@ -517,6 +518,7 @@ void func_8004BA04(int a) {
         Draw29 *d = D_800C886C;
         Best29 *b;
         int i;
+        char *nm;
         char buf[0x38];
 
         if (!font) {
@@ -537,12 +539,12 @@ void func_8004BA04(int a) {
             func_80080F8C();
         }
         VCALL29A(D_800C886C, 0x70, 0);
-        for (i = 0; i < 5; i++) {
+        for (i = 0, nm = b->m_04[0].m_name; i < 5; i++, nm += sizeof b->m_04[0]) {
             int t;
 
             Colour29(0xFFFF);
             do {
-                func_80080F30(font, b->m_04[i].m_name, 0x1E, i * 10 + 0x5B);
+                func_80080F30(font, nm, 0x1E, i * 10 + 0x5B);
             } while (0);
             Colour29(0xFFFFFF);
             t = b->m_04[i].m_time;

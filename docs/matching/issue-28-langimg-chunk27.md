@@ -433,3 +433,18 @@ reference to `c` or change a life, none of which moved the tie. Declaring
 CSE removes), `run->m_10->m_530` read through `o->m_378`, and the first
 argument through `o->m_C70` all gave 19. Only `c->m_10` in a local was
 different (24).
+
+## Group 2s, wave 4
+
+`func_80046F2C` (25 aligned), the `Lang27()` arms. In the original each
+inner arm sets the name's address (`addiu $a0, $sp, 0x1C8`) before the
+value (the else arm: `$a0`, then `D_800C9D40` into `$a2`, then the
+format); here the value is loaded first and `$a0` after. With `$a0` set
+first and live across the pointer's last use, the pointer can only take
+`$a1`, as the original's. Tried, no change: the value in a local in each
+arm, `D_800BC888` read at each use (38 aligned), an `if`/`else` setting
+a result local. Worse: one `sprintf` with a `?:` format (41), an inline
+doing the `sprintf` in both of its arms (`LangName27(name, fmt)`, 39);
+the two-`sprintf`s-per-arm form (14 aligned) leaves the first arm's two
+paths jumping to the call each with its own `la $a1`, where the original
+merges their tails (cross-jumping) as the second arm does.
