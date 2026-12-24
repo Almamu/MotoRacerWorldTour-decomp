@@ -323,3 +323,23 @@ through `q`), and `q0 = p + 10; q = q0;` was back at 195. Because `q0`
 is spilled, `n` keeps `$s2` (the original spills it, 0x28) and `e` takes
 `$s1` for `$s2`. The height in `c` or in `scale` after the join, or the
 scaled height in a new variable, were no better.
+
+A lead for `q0`: the original's `MULSHIFT` inputs (the steps and shifts,
+`lw $t7, -0x14($t0)`, `lw $s1, -0xC($t0)`, then `$s1`/`$s4`) are in
+reload's spill registers (`$s1` and `$s4` hold nothing else, `$t7` is
+also the reload register for the spilled `cx`), so there they are pseudos
+that got no hard register. Here they are block-local and local alloc
+gives them `$t6`/`$t7`/`$s5` first, which `q0`, live over the whole
+body, then conflicts with; that is probably why `q0` gets no register.
+In the original they must be global (or the block too full for local
+alloc), losing to `q0` in global alloc.
+
+Tried on that lead: the steps and shifts read into variables that are
+used again later (so global): into `x`/`y` (`x = e->m_a.m_step[0]; y =
+e->m_a.m_shift[0]; c = MULSHIFT(x, age, y);`, the same in each
+`MULSHIFT`) gives 7 opcode runs out of place for 14, `n` spilled and `i`
+in `$s3` as in the original, and `q0` a register (`$t2`). But `x` and
+`y` take registers of their own (13333 and 7059, ahead of `p`), 184
+aligned, 314 built. `flag` for both 171 (310 built), `ws`/`flag` 175 (7
+runs), `flag`/`sz` 195. A form whose variables rank below `q0` (1404)
+would be the next step.

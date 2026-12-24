@@ -279,3 +279,12 @@ but two instructions short. The quotient takes the dividend's register
 delay slot as the original's `sra $a1, $v0, 12` there; the walk's
 `skip = x0` copy (`addu $a3, $a2`) is still folded too. The index sums
 in place (`s->m_z / 4096 * 4 + (int)r->m_1C`, or by bytes) are 44 and 45.
+
+## Group 1s: `func_8001F13C` (still 137 aligned)
+
+The first difference written in place (`dir.vx = to->vx - from->vx;`),
+into three locals stored after, or through a pointer to `dir`: 136 to
+137, the stores still between the loads. The kind's `ParticleDef *` taken
+at the top (the original computes `&D_800C4994[kind]` before the
+difference and keeps it in `$s3`) and used for the step and the rate:
+the same code, CSE already shares the address.

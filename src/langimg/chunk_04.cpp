@@ -811,7 +811,7 @@ void func_8001AFB0(Grid *g, SVECTOR *c, Vector3 *v) {
 }
 
 #ifdef NON_MATCHING
-/* Registers and scheduling (36 off, 66 before wave 4's sweeps): the original loads all of the floor's slope before the eight ctc2s, here the last one's after the first five; one asm statement for all eight, or (int) casts to load them early, run out of registers (a saved $s0) */
+/* Registers and scheduling (36 off, 29 aligned): the original computes all eight of the light matrix's and background colour's words before the eight ctc2s, so the arms' values keep off $v0-$a1; here, with one ctc2 per asm, the words of the slope are built between the first three moves and the arms' l0-l2 take $t0, $t2 and $v0. One asm for all eight, or (int) casts to load them early, run out of registers (a saved $s0) */
 /* The floor's height under a position (24.8), from the slope of the half
  * of the cell it's in (the other half's when a second slope is set and the
  * position is past its line), and that slope's normal in n when given. */
@@ -849,8 +849,19 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
         l1 = (s & 0xFFFF) | (b[0] << 16);
         l2 = (u16)b[1] | (b[2] << 16);
     }
-    GTE_SET_LIGHT(l0, l1, l2, (u16)a[0] | (a[1] << 16), a[2]);
-    GTE_SET_BK(bk0, bk1, a[3]);
+    {
+        int a2 = a[2];
+        int a3 = a[3];
+
+        GTE_CTC2(l0, 8);
+        GTE_CTC2(l1, 9);
+        GTE_CTC2(l2, 10);
+        GTE_CTC2((u16)a[0] | (a[1] << 16), 11);
+        GTE_CTC2(a2, 12);
+        GTE_CTC2(bk0, 13);
+        GTE_CTC2(bk1, 14);
+        GTE_CTC2(a3, 15);
+    }
     dx = (v->vx - g->m_x) >> 5;
     dz = (v->vz - g->m_z) >> 5;
     GTE_SET_IR(dx, 0, dz);
