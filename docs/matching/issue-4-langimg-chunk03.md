@@ -142,3 +142,8 @@ original's order: 87 off with the right meaning. What's left is the
 register allocation of the two packets (the original has `x0` in `$t2`,
 `y0` in `$t1`, `x + w` in `$a3`) and the order of their stores; greedy
 swap, do-while and split sweeps find nothing better from there.
+
+## Group 1n: `func_80019114` (still 87 off, 68 aligned)
+
+Either or both of the frame's two links as `ADD_PRIM_E` (the statement
+expression) was worse: 73 to 78 aligned.

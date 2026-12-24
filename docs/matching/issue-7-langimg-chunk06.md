@@ -259,3 +259,10 @@ or 41 aligned); `OPAQUE(z2)` (input and output) is 33. Plain C that adds
 the reference wasn't found: `z2 <= z1`, `!(z1 < z2)`, the test through
 `z` or `h` (a copy), the rotation's tests as `z1 > z0 || z2 > z0`, its
 copies in other orders. Removing one reference to `z0` would do the same.
+
+## Group 1n: `func_8001F13C` (still 137 aligned)
+
+The first sum (`func_80099898(&q, vel, &o); VecCopy06(&v, &q);`) moved
+into an inline helper with `q` as its own local, so that the call would
+compute `q`'s address again (techniques, "Stack addresses kept or
+recomputed: inline functions"): 137 to 151 aligned.

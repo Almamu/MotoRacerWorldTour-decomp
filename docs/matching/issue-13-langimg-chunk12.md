@@ -198,3 +198,18 @@ From the first draft, five plain changes:
 - **The speed's factor in a local of its own** (`int g;` in its block,
   not the `f` reused later for the force): it takes the original's
   `$v0`, and the function matches.
+
+## Group 1n: `func_8002AF8C` (still 197 off, 42 aligned)
+
+What the original shows after the first wheel: `kind` is reloaded
+(`lbu $t0`) and sign-extended once into `$t1` (`sll`/`sra`), and that
+copy is what the outer `if` and the `== 2` test read. The `== 3` tests
+(the inner one and the last one) sign-extend `$t0` again each time, and
+the copies in the `beqz` delay slots (`sll $v0, $t0, 24`) are the last
+test's first insn, stolen from its block. A signed copy `sk = (s8)kind;`
+after the reload, used in some of the four tests and not others (all 16
+choices), was 29 to 55 aligned. With `sk` in the outer `if` and the
+`== 2` test, as the original, it was 53: GCC keeps `kind << 24` in a
+register across the blocks, where the original redoes the shift. `m`'s
+copies (`addu $t1, $a3` at the top) differ as well. Not tried: `kind`
+as an `int`, and `m` not reassigned in the middle.

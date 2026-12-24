@@ -276,3 +276,13 @@ around `d[2] = z;` is 40. The second plane's word in a variable of its
 own (`w`, `p1` or `p2` instead of `p`, so that `p` stays in the first
 block) was 35 to 48. Left: `p` in `$t2` (here `$t3`, or `$t0` with the
 swap), and the sines' loads interleaved with their addresses.
+
+## Group 1n: `func_8001A2A0` (141 to 140 off, 69 to 52 aligned)
+
+A greedy sweep ranked by the aligned count did this: the angle read as
+its own statement (`i = r->m_3A; i &= 0xFFF;`, which gives the
+original's `lh` for our `lhu`), `y1` and `y3` computed after `x2` and
+`x4`, the third corner's store in a `do { } while (0)`, and the free
+pointer stored before the link. The original also saves `$s3`, one
+register more than here, so everything after the prologue is one
+instruction off by position.
