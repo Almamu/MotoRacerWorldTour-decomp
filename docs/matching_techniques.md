@@ -1253,6 +1253,24 @@ to 0).
   aim matrix at 0x10 while three later matrices reuse 0x40, nest the
   earlier blocks in a block that runs to the end and pass the later
   locals into inline helpers rather than declaring them there.
+- **An inline function's frame is one slot (C++, GCC 2.91.66).** When an
+  inline function is integrated, all its locals get one stack temporary
+  of its whole frame (laid out inside as the function's own), taken at
+  the call and freed, whole, at the end of the statement. Measured with
+  test functions: two inline calls in a row don't share (the second's
+  64-byte frame doesn't fit the first's 32), but a block after the call
+  reuses the freed frame (a `MATRIX` declared first takes the 32 bytes two
+  `Vec`s had). And a frame is one request, so it skips a small free
+  remnant a local of the same size would take: chunk_18's
+  `func_80036964` puts a short vector and two vectors (40 bytes) at 0x80,
+  in three freed scratch vectors, past an 8-byte hole at 0x48 that a
+  plain `SVECTOR` declared there takes. In a plain block of new slots
+  only some are freed at its end (`{ V a, b; } { V n, m; }` puts `m` at
+  0x30, past `b`), so a frame reused whole is a sign of an inline.
+- **A constant multiplier in a local.** GCC folds `x * 0xC00 >> 12` to
+  `x * 3 >> 2` (shifts and adds); the original's `mult` by a register
+  holding 0xC00, shared by two products, is `int k = 0xC00;` and `x * k
+  >> 12` (chunk_18's `func_80036964`).
 - **`new[]` and `delete` in C++ chunks.** An empty loop counting down to
   -1 after `__builtin_vec_new` is GCC's loop over the elements for an
   empty constructor: give the class one (`Buf63() {}`, chunk_63's
