@@ -301,7 +301,9 @@ static inline int OtZ61(int z) {
  * layer's second word); fixed (1), its four tiles' images 5 by 3 times each
  * around the scroll, each tile then its texture page's mode; fading (2), a
  * grid of four-colour quads, 2 by 2 cells each, over the screen.
- * Parked, 276 off: registers and scheduling throughout. Its constants are
+ * Parked, 255 off (145 aligned, from 176 with a greedy tools/sweep.py pass:
+ * four do { } while (0), two stores after their links): registers and
+ * scheduling throughout. Its constants are
  * hoisted into saved registers (the chunk's -fmove-all-movables), the
  * stack words are spilled pseudos reloaded through $s4 (w is one variable
  * for both kinds: its slot is shared), and the entry index for the tiles
@@ -334,7 +336,9 @@ void func_8008C884(Zone61 *z) {
             u32 wh;
 
             ox = (i % 2) << 6;
-            oy = (i / 2) << 6;
+            do {
+                oy = (i / 2) << 6;
+            } while (0);
             w = t->m_04 - t->m_00 + 1;
             wh = (w & 0xFFFF) | (w << 16);
             for (y = 0; y < 6; y += 2) {
@@ -343,7 +347,9 @@ void func_8008C884(Zone61 *z) {
                     int py = z->m_14 + (y - 2) * 64 + oy;
 
                     p = (u32 *)D_800C8C70;
-                    p[0] = 0x04000000;
+                    do {
+                        p[0] = 0x04000000;
+                    } while (0);
                     if (*(int *)z->m_5C & 4) {
                         p[1] = (z->m_20[2] << 16) | ((z->m_20[1] << 8) | 0x66000000) | z->m_20[0];
                     } else {
@@ -351,8 +357,8 @@ void func_8008C884(Zone61 *z) {
                     }
                     p[2] = (px & 0xFFFF) | (py << 16);
                     p[3] = *(u16 *)&t->m_00 | (t->m_02 << 16);
-                    p[4] = wh;
                     ADD_PRIM61(D_800CBDC0 + OtZ61(1), D_800C8C70);
+                    p[4] = wh;
                     D_800C8C70 += 0x14;
                 }
             }
@@ -362,8 +368,8 @@ void func_8008C884(Zone61 *z) {
             p[0] = 0x01000000;
             p[1] = (t->m_06 & 0x1FF) | 0xE1000200;
             ADD_PRIM61(D_800CBDC0 + OtZ61(1), D_800C8C70);
-            D_800C8C70 += 8;
             tp++;
+            D_800C8C70 += 8;
         }
         break;
     }
@@ -387,7 +393,8 @@ void func_8008C884(Zone61 *z) {
                 u32 x1 = (px + w) & 0xFFFF;
                 u32 y1 = (py + ch) << 16;
                 u32 x2 = (px + w2) & 0xFFFF;
-                u32 y2 = (py + h2) << 16;
+                u32 y2 = (py + h2);
+                y2 <<= 16;
 
                 p = (u32 *)D_800C8C70;
                 p[0] = 0x05000000;
@@ -404,11 +411,13 @@ void func_8008C884(Zone61 *z) {
                 p[2] = x1 | y0;
                 p[3] = x2 | y0;
                 p[4] = x1 | y1;
-                p[5] = x2 | y1;
                 ADD_PRIM61(D_800CBDC0 + 1, D_800C8C70);
+                p[5] = x2 | y1;
                 D_800C8C70 += 0x18;
                 p = (u32 *)D_800C8C70;
-                p[0] = 0x05000000;
+                do {
+                    p[0] = 0x05000000;
+                } while (0);
                 p[1] = z->m_24[2].w | 0x28000000;
                 p[2] = x0 | y1;
                 p[3] = x1 | y1;
@@ -424,7 +433,9 @@ void func_8008C884(Zone61 *z) {
                 p[4] = x1 | y2;
                 p[5] = x2 | y2;
                 ADD_PRIM61(D_800CBDC0 + 1, D_800C8C70);
-                D_800C8C70 += 0x18;
+                do {
+                    D_800C8C70 += 0x18;
+                } while (0);
                 ox += w2;
             }
             oy += h2;

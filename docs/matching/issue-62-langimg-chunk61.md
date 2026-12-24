@@ -62,7 +62,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 | `func_8008C678` | matches | the nearest zone |
 | `func_8008C78C` | matches | seven counters stepped |
 | `func_8008C7E8`, `func_8008C808`, `func_8008C83C` | match | a layer's settings and colours |
-| `func_8008C884` | parked | a layer drawn: tiles or a grid of quads (276 off, group 5, wave 4) |
+| `func_8008C884` | parked | a layer drawn: tiles or a grid of quads (255 off, 145 aligned) |
 | `func_8008CE34` | matches | a layer's frame |
 | `func_8008CF58` | matches | the colours faded |
 | `func_8008D05C`, `func_8008D0A4` | match | a rectangle constructed and set |
@@ -227,3 +227,11 @@ original's `$s4` and `$s5`.
   about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
   gives no drop worth a cut (the best, `-fno-omit-frame-pointer`, 260); most
   flags make it worse.
+
+## Group 5v
+
+- `func_8008C884` from 176 aligned to 145 (276 to 255 off), a greedy
+  `tools/sweep.py` pass: four `do { } while (0)` (the tile's `oy`, both
+  packets' tag words, the grid's last bump), the tile packet's size and
+  the grid's last corner stored after their links, the tile pointer
+  stepped before the draw mode's bump, and `y2` split.

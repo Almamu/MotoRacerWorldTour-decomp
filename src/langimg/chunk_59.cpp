@@ -219,7 +219,9 @@ int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
         int i;
 
         func_800AA524(0);
-        i = 0;
+        do {
+            i = 0;
+        } while (0);
         func_800A6A4C();
         if (n) {
             int m2 = mode + 2;
@@ -284,8 +286,8 @@ int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
         return r;
     } else {
         int sz = func_800AA558(tab);
-        int words = h->m_06 * 8;
         u_long *out = d->m_00 + sz + 1;
+        int words = h->m_06 * 8;
 
         if (sz * 4 + h->m_06 * 32 < d->m_04) {
             RECT rc;
@@ -294,11 +296,13 @@ int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
             func_800A6A4C();
             func_800A6A98(tab, d->m_00);
             DecDCTin(d->m_00, 0);
-            rc.y = y;
             rc.w = 16;
+            rc.y = y;
             rc.h = h->m_06;
             for (rc.x = x; rc.x < x + h->m_04; rc.x += 16) {
-                DecDCTout(out, words);
+                do {
+                    DecDCTout(out, words);
+                } while (0);
                 func_800AA600(0);
                 func_800AC0B0(&rc, out);
                 DrawSync(0);

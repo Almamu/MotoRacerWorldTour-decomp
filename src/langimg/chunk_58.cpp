@@ -333,8 +333,8 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
                 {
                     int ix, iy, iz;
 
-                    GTE_MFC2(ix, 9);
                     GTE_MFC2(iy, 10);
+                    GTE_MFC2(ix, 9);
                     GTE_MFC2(iz, 11);
                     ix += dx;
                     iy += dy;
@@ -356,8 +356,8 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
                 x = (short)sxy;
                 y = sxy >> 16;
                 if (x < x0 + 15) {
-                    m->x = x0 + 15;
                     m->kind = 1;
+                    m->x = x0 + 15;
                 } else if (x > x1 - 15) {
                     m->x = x1 - 15;
                     m->kind = 2;
@@ -367,7 +367,9 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
                 if (y > y1 - 15) {
                     m->kind = 3;
                 } else if (y < y0 + 15) {
-                    m->y = y0 + 15;
+                    do {
+                        m->y = y0 + 15;
+                    } while (0);
                 } else {
                     m->y = y;
                 }
@@ -831,7 +833,8 @@ static inline void Ident58(MATRIX *m) {
 #ifdef NON_MATCHING
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
- * two lines of text. Parked, 110 off, registers: in the faces' loop the
+ * two lines of text. Parked, 106 off (93 aligned), registers (each arm's
+ * depth its own variable, as the original's $v0 and $v1): in the faces' loop the
  * ordering table should take $s0 and its length $t7 (GCC gives the length
  * $s0 and the table $t2, and the scratchpad's base $t6 for $t0), and
  * before it the second scale and its product other registers. The products
@@ -844,8 +847,8 @@ extern "C" void func_800865B4(Pic58 *o) {
     int ox = sx * o->m_04;
     int oy = sy * o->m_06;
     int bx = ((Scr58 *)D_800C8D90)->m_18;
-    int by = ((Scr58 *)D_800C8D90)->m_20;
     Mesh58 *s = o->m_00->m_04;
+    int by = ((Scr58 *)D_800C8D90)->m_20;
     MATRIX m;
     int x, y, tx, ty;
 
@@ -891,7 +894,6 @@ extern "C" void func_800865B4(Pic58 *o) {
             u32 a = f->m_00;
             u32 b = f->m_04;
             int t = (fl >> 3) & 2;
-            int z;
 
             if ((fl & 0x18000000) == 0x10000000) {
                 p[0] = 0x4000000;
@@ -900,7 +902,7 @@ extern "C" void func_800865B4(Pic58 *o) {
                 p[2] = sp[a & 0xFFFF];
                 p[3] = sp[a >> 16];
                 p[4] = sp[b & 0xFFFF];
-                z = 0 < len - 5 ? 0 : len - 6;
+                int z = 0 < len - 5 ? 0 : len - 6;
                 ADD_PRIM(ot + z, p);
                 p += 5;
             } else {
@@ -911,15 +913,19 @@ extern "C" void func_800865B4(Pic58 *o) {
                 p[3] = sp[a >> 16];
                 p[5] = sp[b & 0xFFFF];
                 p[4] = sp[b >> 16];
-                z = 0 < len - 5 ? 0 : len - 6;
+                int z = 0 < len - 5 ? 0 : len - 6;
                 ADD_PRIM(ot + z, p);
                 p += 6;
             }
             f++;
         } while (--n);
-        p[0] = 0x1000000;
-        p[1] = 0xE1000200;
+        do {
+            p[0] = 0x1000000;
+        } while (0);
         ADD_PRIM(ot, p);
+        do {
+            p[1] = 0xE1000200;
+        } while (0);
         p += 2;
         D_800C8C70 = (u8 *)p;
     }

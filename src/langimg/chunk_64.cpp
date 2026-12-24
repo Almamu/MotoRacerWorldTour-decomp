@@ -447,7 +447,9 @@ void func_800916B0(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pos
     int k2;
 
     m = q->m_00 << 24;
-    k = d->m_00 << 24;
+    do {
+        k = d->m_00 << 24;
+    } while (0);
     if (k < m) {
         m = k;
     }
@@ -503,8 +505,8 @@ void func_800916B0(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pos
         } else {
             sc = z;
             if (ic && *ic == i) {
-                sc = pc++;
                 ic++;
+                sc = pc++;
             }
         }
         if (dd) {
@@ -512,8 +514,8 @@ void func_800916B0(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pos
         } else {
             se = z;
             if (ie && *ie == i) {
-                se = pe++;
                 ie++;
+                se = pe++;
             }
         }
         k2 = *f++;
@@ -524,14 +526,18 @@ void func_800916B0(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pos
                 PackS64 qa = *(PackS64 *)sa;
 
                 x = qb.m_x;
-                y = qb.m_y;
+                do {
+                    y = qb.m_y;
+                } while (0);
                 v = qb.m_z;
                 GTE_MTC2(t, 8);
                 GTE_MTC2(x, 25);
                 GTE_MTC2(y, 26);
                 GTE_MTC2(v, 27);
                 GTE_MTC2(qa.m_x - x, 9);
-                GTE_MTC2(qa.m_y - y, 10);
+                do {
+                    GTE_MTC2(qa.m_y - y, 10);
+                } while (0);
                 GTE_MTC2(qa.m_z - v, 11);
                 GTE_GPL();
             }
@@ -540,8 +546,8 @@ void func_800916B0(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pos
                 PackS64 qe = *(PackS64 *)se;
 
                 cx = qc.m_x;
-                cy = qc.m_y;
                 cz = qc.m_z;
+                cy = qc.m_y;
                 GTE_MFC2(x, 9);
                 GTE_MFC2(y, 10);
                 GTE_MFC2(v, 11);
@@ -576,8 +582,8 @@ void func_800916B0(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pos
         i++;
     } while (--c);
     {
-        Ent64 *ed = d->m_10;
         Ent64 *ea = p->m_10;
+        Ent64 *ed = d->m_10;
         Ent64 *eb = q->m_10;
         Ent64 *ec = r->m_10;
         Ent64 *ee = s->m_10;
@@ -587,8 +593,12 @@ void func_800916B0(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pos
         s8 *je = s->m_0C;
 
         f = d->m_14;
-        i = 0;
-        c = n;
+        do {
+            i = 0;
+        } while (0);
+        do {
+            c = n;
+        } while (0);
         e.m_00 = 0;
         e.m_02 = 0;
         e.m_04 = 0;
@@ -597,7 +607,9 @@ void func_800916B0(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pos
             int g;
 
             if (da) {
-                sa = ea++;
+                do {
+                    sa = ea++;
+                } while (0);
             } else {
                 sa = &e;
                 if (ja && *ja == i) {
@@ -1195,7 +1207,9 @@ void func_80092C70(void *o, Face64 *f) {
     n = ((fl >> 27) & 3) + 1;
     k = n;
     v = a;
-    GTE_LWC2(0, 0, y);
+    do {
+        GTE_LWC2(0, 0, y);
+    } while (0);
     GTE_LWC2(1, 4, y);
     do {
         GTE_MVMVA_LV0TR();
@@ -1248,8 +1262,8 @@ void func_80092C70(void *o, Face64 *f) {
         GTE_CTC2(y, 16);
         GTE_CTC2(b, 17);
         k = n;
-        cnt = 0;
         t = v;
+        cnt = 0;
         do {
             GTE_LWC2(9, 0, t);
             GTE_LWC2(10, 4, t);
@@ -1304,7 +1318,9 @@ void func_80092C70(void *o, Face64 *f) {
             do {
                 GT3_64 *q = (GT3_64 *)pk;
                 int e0, e1, e2;
-                q->len = 9;
+                do {
+                    q->len = 9;
+                } while (0);
                 e0 = w->m_0C;
                 e1 = v[0].m_0C;
                 e2 = v[1].m_0C;
@@ -1337,7 +1353,9 @@ void func_80092C70(void *o, Face64 *f) {
                 q->len = 7;
                 q->c0 = w->m_0C;
                 e0 = w->m_00;
-                e1 = v[0].m_00;
+                do {
+                    e1 = v[0].m_00;
+                } while (0);
                 e2 = v[1].m_00;
                 q->xy0 = e0;
                 q->xy1 = e1;
@@ -1361,14 +1379,14 @@ void func_80092C70(void *o, Face64 *f) {
             do {
                 G3_64 *q = (G3_64 *)pk;
                 int e0, e1, e2;
-                q->len = 6;
                 e0 = w->m_0C;
+                q->len = 6;
                 e1 = v[0].m_0C;
                 e2 = v[1].m_0C;
                 q->c0 = e0;
                 q->c1 = e1;
-                q->c2 = e2;
                 e0 = w->m_00;
+                q->c2 = e2;
                 e1 = v[0].m_00;
                 e2 = v[1].m_00;
                 q->xy0 = e0;
