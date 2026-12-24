@@ -882,6 +882,11 @@ the use, with no fourth saved register.
   test of its own: chunk_57's `func_80084B1C` has `if (b->m_2E8) { warn
   = 1; if ((t & 7) < 3) warn = 0; }` (`slti`, `sltiu $s3, $v0, 1`), and
   every expression form (`!(a < b)`, `== 0`, `^ 1`, `?:`) gave `xori`.
+  The same for a single flag bit: chunk_02d's `func_80016E34` has `and
+  $v0, $s3, 0x2000000; sltiu $a1, $v0, 1` after `vis = 0;` and three
+  tests. `vis = !(flags & 0x2000000);` gave `srl`, `xori`, `andi`, and
+  `if (!(flags & 0x2000000)) vis = 1;` gave the `sltiu` (the store-flag
+  below).
 - **`if (x == k) c = 1;` as a store-flag.** GCC's first jump pass turns
   `c = 0; ... if (x == 1) c = 1;` into `xori`/`sltiu` whenever it finds
   `c`'s constant set by scanning back from the test (`reg_set_last`),

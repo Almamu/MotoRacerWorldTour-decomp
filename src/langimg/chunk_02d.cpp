@@ -218,9 +218,22 @@ static inline void CompMatrixTo02b(MATRIX *m0, MATRIX *m1, MATRIX *out) {
     *out = tmp;
 }
 
-/* Equivalent; the original recomputes the stack locals' addresses for
- * each call (as func_80016268), so it has one saved register fewer; the
- * two matrix products through CompMatrixTo02b took it from 461 to 423 off */
+// The object's position seen from the camera, through a vector of its own
+static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
+    Camera *c = D_800C8864;
+    Vector3 v;
+
+    func_80098768(&c->m_20, o->m_matp->t, (long *)&v);
+    func_800997D0((long *)&v, c->m_20.t);
+    func_80099898(pos, &D_800C8864->m_pos, &v);
+}
+
+/* Equivalent (265 off, 103 aligned): the frame is 0x10 bigger in the
+ * original (the child block's matrix at 0x30 and vector at 0x50, its
+ * offset vector at 0x20), and the camera matrices' translations are copied
+ * otherwise (docs/matching/issue-3-langimg-chunk02.md); the two matrix
+ * products through CompMatrixTo02b took it from 461 to 423 off, the
+ * camera's position through CamPos02b and a pointer to 103 aligned */
 /* Draws an object and its tree: its matrix put on the matrix stack
  * (composed with its parent's, or the camera's for a camera-attached
  * one), the object drawn as its flags say, then its next sibling and its
@@ -251,16 +264,20 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
             CompMatrixTo02b(&c->m_20, m, mat);
             {
                 Vector3 pos;
-                Vector3 v;
+                Vector3 *pp = &pos;
 
-                c = D_800C8864;
-                func_80098768(&c->m_20, o->m_matp->t, (long *)&v);
-                func_800997D0((long *)&v, c->m_20.t);
-                func_80099898(&pos, &D_800C8864->m_pos, &v);
-                *(Vector3 *)mat->t = pos;
+                CamPos02b(pp, o);
+                {
+                    long x = pp->vx;
+                    long y = pp->vy;
+                    long z = pp->vz;
+
+                    mat->t[0] = x;
+                    mat->t[1] = y;
+                    mat->t[2] = z;
+                }
             }
             flags |= 0x12;
-            draw = 0;
         } else {
             MATRIX *m = o->m_matp;
 
@@ -270,14 +287,16 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
             } else {
                 mat = m;
             }
-            draw = 0;
         }
+        draw = 0;
         if (((flags & 0x12) == 0x12 || (flags & 0x10000000)) && !hidden) {
             draw = 1;
         }
         vis = 0;
         if (o->m_38 && o->m_3D != -1 && o->m_38[o->m_3D] != -1) {
-            vis = !(flags & 0x2000000);
+            if (!(flags & 0x2000000)) {
+                vis = 1;
+            }
         }
         if (draw) {
             r = 1;

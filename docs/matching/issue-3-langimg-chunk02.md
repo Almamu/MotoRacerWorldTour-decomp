@@ -307,3 +307,28 @@ the camera again (`c = D_800C8864; l = c->m_lens;`) lengthens its life:
 `a`/`b` before the call or in the other order, the subtraction in an
 inline (taking the vectors or the matrices), `m` itself reused for `a`,
 the call through an inline: 39 to 53.
+
+## Group 1p: chunk_02d's `func_80016E34` (423 to 265 off, 190 to 103 aligned)
+
+- **The camera-attached position through an inline** (`CamPos02b(pp, o)`:
+  the camera, the vector `v` and the three calls in the inline, the
+  position through a pointer local `pp = &pos` in the caller's block): the
+  original recomputes `&v` at each call and keeps `&pos` in `$s0`, as the
+  "stack addresses kept or recomputed" rule predicts. Copied into the
+  matrix through locals (`x = pp->vx; ...`), not as a struct: `vx` at its
+  stack offset, `vy`/`vz` through the pointer. 116 aligned, and the saved
+  registers now match (`o` in `$s4`, `flags` in `$s3`, `mat` in `$s2`).
+- **`draw = 0` once after both arms** (the original's join has it):
+  103; `flags |= 0x12` stays in the camera arm.
+- **`vis` set by an `if`** (`if (!(flags & 0x2000000)) vis = 1;`): the
+  original's `sltiu`, where `vis = !(...)` gave `srl`/`xori`/`andi`.
+- Left: the frame. The original's is 0x88 (locals 0x10-0x5B): 0x10-0x2F
+  shared by the matrix products' temporary, the camera's vectors and the
+  child block's offset vector (0x20), then the child block's saved matrix
+  at 0x30 and its position at 0x50; here the saved matrix takes 0x10. The
+  draw branches' copies of the translation into the camera's `m_A0`/`m_C0`
+  (loaded into `$v0`/`$a1`/`$a0`, stored to `pos`, read back through a
+  pointer in `$v1` and stored through `&D_800C8864->m_A0` plus 0x14) were
+  worse (114 to 120) written field by field, through locals or through an
+  inline `SetT02b(&D_800C8864->m_A0, pp)`, though the block itself came
+  closer: try them again once the frame matches.
