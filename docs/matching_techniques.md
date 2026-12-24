@@ -913,7 +913,13 @@ the use, with no fourth saved register.
   off); as its own variable (`dot = func_80099B88(&r, &t);`, used only
   by the two tests after) it goes in the slot as the original's. A
   temporary copied into `s1` after the next call had the slot too but
-  took another register and an extra move.
+  took another register and an extra move. The same when the variable is
+  set again later: chunk_57's `func_800831BC` took a text's width from a
+  call and raised it to a texture's (`if (width < tw) width = tw;`), the
+  two in each other's registers. The call into `sw`, used as it is by
+  the code before the max, and `width = sw;` just before the max (not
+  where the original's move lands, which was 13) gave the original's
+  registers: 10 off to 1, then 0 with two clears swapped.
 
 ### Branches
 

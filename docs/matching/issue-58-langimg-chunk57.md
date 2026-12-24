@@ -53,7 +53,7 @@ with it).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800831BC` | parked | a text placed in its box: registers |
+| `func_800831BC` | matches | a text placed in its box |
 | `func_80083380` | parked | a time written: one register (3 off) |
 | `func_8008350C` | matches | a value slid |
 | `func_80083618` | parked | a label and its box: the text call's arguments (23 off aligned) |
@@ -526,3 +526,26 @@ each kept swap checked to keep the meaning):
   delay slot is reorg's copy from the target in both). `col <<= 8;`
   before the test (or `int cw = col << 8;`) moves the shift into `$s1`
   (6 aligned); the constant in a local of its own changes nothing.
+
+## Group 5y
+
+- `func_800831BC` matches. The text's width from `func_800803C4` in a
+  variable of its own (`sw`), used by the centring (`(tw - sw) >> 1`) and
+  copied into `width` only after `m = w->m_4C;`, just before the max
+  (`width = sw; if (width < tw) width = tw;`): 10 to 1 aligned, the width
+  and the texture's width now in the original's registers (`$a3`,
+  `$t0`). The copy just before `if (tex)` (wave 8) was 13. The last one,
+  the two clears' order: `tw = 0; th = 0;` before `fh`'s read (as the
+  original clears `$t0` then `$t1`).
+- `func_8008388C` (23 aligned, 111 built): the extra instruction is a
+  load-delay `nop` in the `c` arm (`lw 0xC($t0)` then `nop` then the
+  `+ 1`), where the original fills the slot with the row pointer's copy
+  (`addu $a1, $a0`). All 120 orders of the `c` arm's last four stores,
+  each with or without one `do { } while (0)`: none better than 23 (the
+  original's field order 08, 04, 10, 18, 1C is 49 to 52; 08, 10, 04, 18,
+  1C with the `do` on 04 is 110 built, 32 by position but 27 aligned);
+  the row as one `short *r` 31 to 36. `swap`/`dowhile` sweeps: nothing.
+- The aliasing sweep (each scalar global a parked function reads, read as
+  an array element `G_a[0]`, one at a time and all together): no change
+  in `func_8008388C` (already done) or `func_80084E1C`; `func_80083618`'s
+  `D_800C8C70` 23 to 25.
