@@ -44,7 +44,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 |---|---|---|
 | `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
 | `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 654 of 662 built, the original's frame |
-| `func_800663AC` | parked (group 3j) | the bikes' direction, velocity and matrix: 294 of 912 off, the original's frame |
+| `func_800663AC` | parked (group 3j) | the bikes' direction, velocity and matrix: 221 of 912 off (56 aligned), the original's frame |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
 | `func_800672F0` | matched (wave 4) | the motion reset |
@@ -210,3 +210,25 @@ aligned.
   reorg later threads the `!= two` branch past it. With `f` reloaded by
   hand, PRE copies `f & 0x202` itself into the fallthrough block, and the
   scheduler hoists it into $v1 above the sum.
+
+## Wave 12 (group 3p)
+
+`func_800663AC`: 71 to 56 aligned (294 to 221 off), with the original's
+length (912). The original's spill slots for the loop's hoisted addresses
+(0xC4-0xE0) have `sp + 0x50` among them and no `sp + 0x84`; ours had the
+opposite. Three inlines give that:
+- The lean's matrix built by an inline taking its address (`RotZ42(&r,
+  sn, cs)`, the stores in the same order): the original stores the
+  0x1000 through the hoisted `&r` (`lw $a1, 0xD8($sp)`, `sh $t3,
+  0x10($a1)`) and the zeros and the sine and cosine at fixed stack
+  offsets. That is what an inline gives; `r.m[2][2] = 0x1000` written
+  directly, or through a `MATRIX *pr = &r` local, doesn't.
+- The pitch's up vector through `VecSet42(&e, 0, 0x1000, 0)` (the
+  original's `sw $t4, 0x4($t3)` through the same hoisted `sp + 0x50`).
+- The product and its translations as an inline (`MulT42(&m->m_2A4,
+  &r, &out)`): `out.t`'s address is then built at each call (`addiu $a1,
+  $sp, 0x84`), not hoisted and spilled.
+Left: the arc cosine table's address has its high half in `$s4` (the
+original keeps both halves in `$s2`, so its `addiu` can't fill the `nop`
+it does here), and the hoisted `sp + 0x20` and `sp + 0x30` are set in
+the other order before the loop.
