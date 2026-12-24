@@ -263,3 +263,15 @@ clamp. Inlines whose parameters copy the motor were tried: the lean's
 as an inline argument or not. They give the same code (15) or worse (19,
 `f - m_B4` passed straight in). Parameter copies don't survive CSE here
 either.
+
+### Second batch
+
+- `func_8002F4E4` (119 aligned):
+  - The pitch's clamp as an `if`/`else if` chain: 117 aligned, but 434
+    built (the original's 432). In the original the division's result
+    stays in `$a2` and is copied into `$a3` in the last arm's delay slot.
+  - The difference written in two or three steps (`d = ...; d >>= 5; d =
+    (d << 12) / m->m_14C;`) changes nothing.
+  - The first spring's `m_14E` read through `b->m_motor`, or `w` taken
+    from `b->m_motor`, so that it is read again as in the original, is
+    worse (170 aligned). So is `w`'s division in one statement (141).
