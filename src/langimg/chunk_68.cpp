@@ -297,35 +297,40 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800990E8);
 #endif
 
 #ifdef NON_MATCHING
-// 11 off (from 21; 17 before e = c < e went in do { } while (0), a greedy
-// sweep): registers. Each variable here is one register of the
-// original's (the first and third squares' low words $v0, their high words
-// and the high sum $a3, the second's low word and the low sum $a2, its high
-// word and the partial high sums $v1, the first low sum and second carry
-// $a1), with the third square's low word in a variable of its own. Local
-// alloc takes the partial high sums d first (8 references over 10 insns)
-// and gives them $v0, where the original has the first low word there;
-// splitting d, or swapping any sum's operands, changes nothing. The
-// original also copies the high word into $v1 for the lzc (t).
+// 2 off (from 11): the original copies the high word into $v1 for the lzc
+// (t, `addu $v1, $a3, $zero` in the beqz's delay slot); CSE replaces t with b
+// here, with `u32 t = b` before the if, `t = b` in it, through an inline, and
+// with the asm split as Psy-Q's gte_ldlzc/gte_stlzc. OPAQUE(t) keeps the copy
+// but puts t in $v0 and the lzc in $a1 (4 off).
+// Each variable is one of the original's registers: l0 the first and third
+// squares' low words and the first carry ($v0), c the second's low word and
+// the low sum ($a2), s0 the first low sum and the second carry ($a1), b the
+// first and third high words and the high sum ($a3), h1 and hs ($v1). The
+// three do { } while (0) give local alloc the original's order (a sweep of
+// all 256 subsets); without any of them it's 12 to 16 off.
 /* The length: a 32-bit square root, the square shifted down to fit. */
 int func_8009923C(Vector3 *v) {
     u32 n = 0;
     int z;
-    u32 a, b, c, d, e, f;
+    u32 l0, h1, s0, k0, hs, b, c;
 
-    SQR64(a, b, v->vx);
-    SQR64(c, d, v->vy);
-    e = a + c;
-    d = b + d;
-    a = e < a;
-    d += a;
-    SQR64(f, b, v->vz);
-    c = e + f;
-    d += b;
+    SQR64(l0, b, v->vx);
+    SQR64(c, h1, v->vy);
+    s0 = l0 + c;
+    hs = b + h1;
     do {
-        e = c < e;
+        k0 = s0 < l0;
     } while (0);
-    b = d + e;
+    do {
+        hs += k0;
+    } while (0);
+    SQR64(l0, b, v->vz);
+    do {
+        c = s0 + l0;
+    } while (0);
+    hs += b;
+    s0 = c < s0;
+    b = hs + s0;
     if (b) {
         u32 t = b;
 
@@ -406,32 +411,29 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800993C8);
 
 #ifdef NON_MATCHING
 /* The squared length shifted right by n, or 0xFFFFFFFF past 32 bits. */
-// Registers (16 aligned, from 23; th = h2 + s in do { } while (0), a greedy
-// sweep): local alloc's order. The original keeps the
-// first square's words in $t0/$t1 and the third's in the same registers,
-// the second's in $v0/$v1 and the high sums in $v1. Of every choice of
-// reused variables and do { } while (0) tried (tools/regprio.py, a script
-// over 576 of them), this is closest: the high words summed into h and
-// copied to h2 (as func_8009931C), the third square's low word in l2.
+// Registers (14 aligned, from 16): local alloc's order. The original keeps
+// the first square's words in $t0/$t1 (its loads in $t2) and the third's in
+// the same registers, the second's in $v0/$v1 and the high sums in $v1.
+// Closest of 2048 tried (every do { } while (0) subset of the sums, two
+// operand orders, then each merge of the variables the original's registers
+// suggest): one value per variable, the third square in the first's.
 u32 func_80099454(Vector3 *v, int n) {
-    u32 l, h, l2, h2, h3, s;
-    u32 tl, th;
+    u32 l0, h0, l1, h1, s0, k0, hs, c, k1, th, tl;
 
-    SQR64(l, h, v->vx);
-    SQR64(l2, h2, v->vy);
-    s = l + l2;
-    h += h2;
-    h2 = h;
-    l = s < l;
-    h2 += l;
-    SQR64(l2, h3, v->vz);
-    tl = s + l2;
-    h2 += h3;
-    s = tl < s;
+    SQR64(l0, h0, v->vx);
+    SQR64(l1, h1, v->vy);
+    s0 = l0 + l1;
+    hs = h1 + h0;
+    k0 = s0 < l0;
+    hs += k0;
+    SQR64(l0, h0, v->vz);
+    c = s0 + l0;
     do {
-        th = h2 + s;
+        hs += h0;
     } while (0);
-    tl = (tl >> n) | (th << (32 - n));
+    k1 = c < s0;
+    th = hs + k1;
+    tl = (c >> n) | (th << (32 - n));
     th >>= n;
     if (th) {
         tl = -1;

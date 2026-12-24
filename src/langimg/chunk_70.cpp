@@ -410,14 +410,16 @@ void func_8009D3E4(void) {
     memset(&e, 0, sizeof(e)); \
     e.m_00 = name; \
     e.m_04 = v; \
-    D_800CBEA0[i] = e
+    d[i] = e
 
-#ifdef NON_MATCHING
-// Scheduling: the original puts each memset's size in the call's delay slot (19 off)
+// The table through a pointer taken inside the if: with D_800CBEA0[i] the
+// address's low half came before the second memset and took its delay slot
 void func_8009D410(void) {
     Entry70 e;
 
     if (++D_800CBE98 == 1) {
+        Entry70 *d = D_800CBEA0;
+
         ENTRY70(0, D_800C9B6C, D_800C9C08);
         ENTRY70(1, D_800C9B74, D_800C9C0C);
         ENTRY70(2, D_800C9B7C, D_800C9CEC);
@@ -435,9 +437,6 @@ void func_8009D410(void) {
         ENTRY70(14, D_800C9BF0, D_800C9CEC);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_70", func_8009D410);
-#endif
 
 void func_8009D7A0(Obj70 *o, int i) {
     o->m_5C->m_08 = o->m_50[i].m_00;

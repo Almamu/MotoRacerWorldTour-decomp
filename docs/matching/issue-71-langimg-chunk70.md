@@ -46,7 +46,7 @@ globals (`D_800C935C`, `D_800C9360`, `D_800C9C04`, `D_800CBE98`).
 | `func_8009D0E4` | matches | a button's state and mode (bitfields) |
 | `func_8009D1F8` | matches | two calls made when a flag is set (a string and 0x100, 0x100) |
 | `func_8009D25C` to `func_8009D3E4` | match | a callback set, a sound chosen, two modes set, two tables made and freed |
-| `func_8009D410` | parked | the settings' 15 names and values: each `memset`'s size in the call's delay slot (19 off) |
+| `func_8009D410` | matches | the settings' 15 names and values (the table through a pointer local to the `if`) |
 | `func_8009D7A0` to `func_8009D804` | match | a label, the demo started and stopped |
 | `func_8009D830` | matches | the demo's playback |
 | `func_8009D9CC` | match | the card load task: its state, then the card's result |
@@ -234,3 +234,12 @@ first and the index added after (`e = p->m_14; e += ...;`).
   `tools/sweep.py` pass, the last `D_800C8C70 += 8`, the fill's `p[2]` and
   the second draw mode in `do { } while (0)`, and the first fill's draw
   mode set after `ot = D_800CBDC0 + 1`.
+
+## Group 2y, wave 4
+
+- `func_8009D410` matches. The table is written through a pointer taken
+  at the top of the `if` (`Entry70 *d = D_800CBEA0;`, then `d[i] = e`).
+  The same pointer at function scope is 67 aligned, the global indexed
+  directly 3. With the pointer born inside the block, its `%lo` add for
+  entry 0 (`$t2`) and the later entries' (`$s0`) come out as in the
+  original, and the second `memset` keeps its size in the delay slot.
