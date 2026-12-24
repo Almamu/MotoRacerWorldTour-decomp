@@ -775,8 +775,9 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     continue;
                 }
                 cm = (int *)c->m_10;
-                // m's references weighed one loop deeper (a do-while(0)): with
-                // them m outranks the face loop's 0x07000000 and takes $s4
+                // A workaround: m's references weighed one loop deeper (a
+                // do-while(0)), so m outranks the face loop's 0x07000000 and
+                // takes $s4 as the original's (the natural source not found)
                 do {
                     GTE_CTC2(m->t[0], 13);
                     GTE_CTC2(m->t[1], 14);

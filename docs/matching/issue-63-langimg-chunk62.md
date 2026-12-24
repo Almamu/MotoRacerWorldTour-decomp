@@ -273,3 +273,20 @@ aligned: the original spills the channel pointer (0x50) and reads it back
 for its part's fields, and schedules the loads at the top otherwise. `Anim62`,
 `Model62` and `Part62` grew the fields it reads (the other functions match
 as before).
+
+## Group 5s: `func_8008E70C`'s registers, read
+
+Still 367 aligned; what the dumps show. The original's frame has the
+channel pointer in an 8-aligned slot (0x50, a gap at 0x4C and 0x54): reload
+took its register (`$t9`) and `$s7` as spill registers, kicking out the
+channel pointer and the constant 0x200000 (rebuilt per use), while
+0xC0000000 keeps `$fp`. Its saved registers are `$s2` the depth clamp then
+the hoisted `len - 5`, `$s3` the projected points, `$s4` the channel count,
+`$s5` the points, `$s6` the ordering table's length, and the face count
+sits in `$t8` all along. Here the count has 12 weighted references to the
+channel pointer's 10 over a shorter range and comes after it, the channel
+count (8) is on the stack, and reload spills the two constants' `$s5` and
+`$s6` instead (the frame 8 bytes short). Two `do { } while (0)`s around the
+face loop's `cnt++` put the count in `$t8` and the channel pointer in `$t9`
+(356); one around the loop's `nch--` gave 335 but the count still doesn't
+reach `$s4`; neither kept, the natural shape not found.
