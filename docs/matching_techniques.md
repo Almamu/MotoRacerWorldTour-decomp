@@ -4050,7 +4050,21 @@ gave the original's order, 126 instructions again and 22 by position (group
 in a variable of its own (`int h = l->m_14 << 14; zsf3 = num / ((l->m_14 <<
 15) + h);`, as chunk_52b's matched `func_8007A198`). chunk_04's
 `func_8001B15C` got a sum's `$v0` the same way: `int gy = g->m_y >> 8;
-out->vy = (y << 5) + gy;` (11 to 6 aligned).
+out->vy = (y << 5) + gy;` (11 to 6 aligned). chunk_07's `func_8001F7E4`
+was one instruction long (269 by position) with a `do` around `len =
+D_800CBDC4->len;`, which held the load back behind a nop; the next three
+reads (`cx`, the OT, the prim pointer) inside the same `do` gave the
+original's length and registers (153 by position, 104 aligned; group 1z).
+
+**A pointer into a struct that takes the struct's register: read the
+first word through the struct.** chunk_02d's `func_80016C3C` takes `a =
+m->t` and `b = c->m_view.t` for a difference; the original loads `a[0]`
+as `0x14($s0)` and only then `addiu $s0, $s0, 0x14`, so `a` reuses `m`'s
+saved register (and `b` `c`'s). `long x = m->t[0]; a = m->t; x -=
+c->m_view.t[0]; b = c->m_view.t;` with the other two words read into `y`
+and `z` and subtracted in place gave that (17 to 5 aligned, group 1z);
+`a[0] - b[0]` through the pointers keeps `m` alive past them and gives
+`a` a register of its own.
 
 **Reading global alloc's order.** When two saved registers come out
 swapped, `--cflags=-dg` lists the pseudos in the order global alloc takes

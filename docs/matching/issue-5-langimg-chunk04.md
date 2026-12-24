@@ -503,3 +503,17 @@ stores or loads with no call between them).
 - `func_8001ABBC` (35 aligned): `GTE_SET_BK` first, as the original,
   gives its first ten instructions but 40 aligned (the plane words in
   other registers).
+
+## Group 1z: `func_8001B15C` (still 10 off, 6 aligned)
+
+- Its lights' priorities are from sched1's order (sched recomputes live
+  lengths), so moving `bk1`'s read in the else branch (first, second)
+  doesn't change its 20 insns once zeroed last. `l0` computed last in the
+  else branch makes it 126 instructions (74 aligned); `l0` as `s` itself
+  (`l0 = *(int *)...; l1 = (l0 & 0xFFFF) | ...; l0 = (u32)l0 >> 16;`) 16
+  aligned; `l0 = s; l0 = (u32)l0 >> 16;` is combined back (3 refs, 11
+  aligned with the original's zeroing order).
+- The light colour: `c3` built in two statements (`c3 = (u16)a[0]; c3 |=
+  a[1] << 16;`, either half first) or with the shift in a variable of its
+  own (#686's form), before or after `c7` and `c4`, are all 6 aligned. A
+  swap sweep finds nothing.

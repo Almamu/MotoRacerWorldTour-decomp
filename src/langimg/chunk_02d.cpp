@@ -126,15 +126,17 @@ void func_80016A8C(CobjetModel *o, MATRIX *m) {
 }
 
 #ifdef NON_MATCHING
-/* Registers only (22 off, 17 aligned; 94 off, 22 aligned after group 1x's
- * greedy sweep, 42 and 40 before it). The page tested twice and the prim
- * read again give the original's copy of the prim in $a2 (as
- * func_800194E4). The Z scale's 1.5 half in a variable of its own (as
+/* Registers only (7 off, 5 aligned; 22 and 17 before group 1z, 94 and 22
+ * after group 1x's greedy sweep, 42 and 40 before it). The page tested
+ * twice and the prim read again give the original's copy of the prim in $a2
+ * (as func_800194E4). The Z scale's 1.5 half in a variable of its own (as
  * chunk_52b's matched ZSF) puts the lens in $v0, as the original; the
  * translation's three reads inside the ZSF's do-while load all three
- * before their shifts, with no nop. Left: the difference's two vectors
- * (the original reuses m's and c's registers for them, the first word
- * read before), and tx in $a3 where the original has $a0. */
+ * before their shifts, with no nop. The difference's first word read
+ * through m and c before the pointers are taken, and the other two
+ * subtracted in place, give a and b m's and c's registers, as the
+ * original. Left: tx in $a3 where the original has $a0 (a local of the
+ * one block; a0 is free over its life, yet local alloc takes a3). */
 /* Projects the point at the matrix's position and, if the triangle
  * around it faces the camera, draws the object's prim there. */
 void func_80016C3C(CobjetModel *o, MATRIX *m) {
@@ -155,19 +157,22 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
     register int r asm("$9");
 
     func_80098674(&c->m_view, m, rp);
-    do {
-        a = m->t;
-    } while (0);
-    b = c->m_view.t;
     {
-        long x = a[0] - b[0];
-        long y = a[1];
-        y -= b[1];
-        long z = a[2] - b[2];
+        long x = m->t[0];
 
-        d[0] = x;
-        d[1] = y;
-        d[2] = z;
+        a = m->t;
+        x -= c->m_view.t[0];
+        b = c->m_view.t;
+        {
+            long y = a[1];
+            long z = a[2];
+
+            y -= b[1];
+            z -= b[2];
+            d[0] = x;
+            d[1] = y;
+            d[2] = z;
+        }
     }
     func_8009887C(d, rot.t);
     l = D_800C8864->m_lens;

@@ -434,3 +434,22 @@ stores or loads with no call between them).
   register; `m_14 * 0x1800`, the 1.5 half as a variable (which fixes
   chunk_02d's `func_80016C3C`), `k` or `m_14` read first and a `do`
   around the ZSF don't (11-27).
+
+## Group 1z: `func_8001F7E4` to the right length, `func_8001FCC8` unchanged
+
+- `func_8001F7E4`: 269 to 153 by position (105 to 104 aligned), 313
+  instructions as the original. The extra one was the `do` around `len`'s
+  read: it held the load back behind a nop (`lw $v0, D_800CBDC4` then
+  `nop; lw $t8, 4($v0)`). Dropped, the length is right (117 aligned, `p`
+  in `$t2`); with `cx`, the OT and the prim pointer read inside the same
+  `do`, the registers come back too. The greedy sweep after it only swaps
+  stores (147 by position, 104 aligned), not kept.
+- `func_8001FCC8` (10 aligned): the camera's position read just before
+  the loop, after `GTE_SET_TRANS_0` and `e` (x, y, z), gives every
+  register of the original (7 aligned, the reads after the ctc2s). The
+  volatile asm is a barrier for both schedulers, so the reads only come
+  before it when they're before it in the source, and there `i` outranks
+  `cx` and `cy` again: before the asm with `n`, `tag` and `e` moved up
+  with them it's 134 instructions; the reads' six orders after `len`,
+  after `ot -= 50`, before `len` or in a `do` give 10-18 aligned; the
+  loop's test and step written otherwise don't change `i`'s priority.
