@@ -256,6 +256,7 @@ struct Set35 {
     int m_58; // the players' mode
 };
 extern int D_800CBC94[];
+extern int D_800CBC94_s asm("D_800CBC94");
 Set35 *func_80078FC4(int *list, int s);
 Vec35 *func_80098768(MATRIX *m, Vec35 *v, Vec35 *out);
 Vec35 *func_800997D0(Vec35 *v, Vec35 *a);
@@ -573,12 +574,12 @@ static inline void Axis35(MATRIX *m, Vec35 *tr, Vec35 *u, Vec35 *w, Vec35 *out) 
 }
 
 #ifdef NON_MATCHING
-// The original keeps five stack addresses in spill slots (the matrix, its translation 0x6C, both unit vectors and the last axis) and recomputes the working vector's; ours keeps the translation as the matrix plus 0x14, one spill slot less (frame 0xE0 against 0xE8), which shifts every slot after (167 off; the stack locals and the calls are the original's).
+// The original keeps five stack addresses in spill slots (the matrix, its translation 0x6C, both unit vectors and the last axis) and recomputes the working vector's; ours keeps the translation as the matrix plus 0x14, one spill slot less (frame 0xE0 against 0xE8), which shifts every slot after (152 off; the stack locals and the calls are the original's, D_800CBC94 through a small alias for its la).
 void func_80057D14(Own35 *o, int all) {
     int n = 1;
     int i;
 
-    if ((u32)(func_80078FC4(D_800CBC94, o->m_18)->m_58 - 2) < 2) {
+    if ((u32)(func_80078FC4(&D_800CBC94_s, o->m_18)->m_58 - 2) < 2) {
         n = 2;
     }
     for (i = 0; i < n; i++) {
