@@ -1219,6 +1219,10 @@ to 0).
   where the original has `$a0` and `$v1` at each use. Ten separate
   variables took the original's registers (`func_80021154`, 1021 to 853
   instructions differing).
+  chunk_12b's `func_8002993C` matched the same way: one `Motor *mo` set in
+  four branches sat in `$a3` in all of them, where the original has a
+  different register in each; a block-local pointer per branch took
+  them (27 off to 0).
 - **A pointer read once, its `+ 1` written at each use.** When the
   original loads a global before a loop, adds to it just before the loop
   test (in another block) and keeps the sum in a late stack slot (after

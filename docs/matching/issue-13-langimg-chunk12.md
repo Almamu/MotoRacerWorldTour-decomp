@@ -19,7 +19,7 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 | Function | State | Notes |
 |---|---|---|
 | `func_800297B4` | matches | slowing behind another bike (recursive, once, the other way round): the second dot product through `abs()` (wave 4) |
-| `func_8002993C` | parked | the bike's drag on the ground (rolling, slip, grip by the motor's kind): 32 off, registers only (chunk_12b, wave 7) |
+| `func_8002993C` | matches | the bike's drag on the ground (rolling, slip, grip by the motor's kind) (chunk_12b, wave 4 group 1f) |
 | `func_8002A260` | matches | empty |
 | `func_8002A268` | matches | a push sideways, scaled by `m_3AC` |
 | `func_8002A394` | matches | one of two setups by the motor's flags, then a third call |
@@ -155,3 +155,14 @@ function's top, or `s8 a` didn't help. Left: the two pointers' saved
 registers swapped (`$s2`/`$s3`) and kind 1's motor pointer in `$a3`
 where the original has `$a1` (and the registers after it). The permuter
 found nothing in 6000 iterations.
+
+## Wave 4, group 1f: `func_8002993C` matches
+
+From 32 off (registers only) in two steps:
+- **The two pointers declared bare and set after the declarations**
+  (`Vector3 *h; Vector3 *v; int dot; h = &b->m_330; v = &b->m_2A0;`):
+  their saved registers come out as the original's (32 to 27).
+- **A motor pointer of its own in each branch.** The function-wide `mo`
+  was one pseudo, in `$a3` in every branch; the original has `$a1` in
+  kind 1's first branch, `$t0` in the second, `$a0` in the other kinds',
+  `$v0` in the ramp's blend. Block-local pointers in each (27 to 0).
