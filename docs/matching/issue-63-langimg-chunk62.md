@@ -79,7 +79,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
 | `func_8008D27C` | matches | a vector's squares summed (GTE `sqr`) |
 | `func_8008D2B0` | matches | a vector's length |
 | `func_8008D2DC` | matches | the two-bone solver (Group 4 pass) |
-| `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (116 off) |
+| `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (73 off) |
 | `func_8008DFA0` | parked | a square root: registers |
 | `func_8008E054` | matches | a node eased towards a point |
 | `func_8008E0C4` | parked | the channels from a table: the counts' loads |
@@ -188,3 +188,20 @@ Left: the matrix part's temporaries (the original keeps `m[0][2]` in
 which the original sets in `$s4` before the divisions by the length and
 GCC after them; and the order of each normalisation's arguments (the
 original moves the first into `$a0` before computing the third).
+
+## Group 5, wave 7, continued
+
+`func_8008D880` from 116 to 73 off:
+
+- `NORM62` a plain block, not a `do { } while (0)` (its loop note moved
+  the arguments' moves; a permuter's find): 116 to 101.
+- Three of the matrix entries in two steps (`m02 = xz + wy; m02 *= 2;`,
+  the same for `m01` and `m12`; a greedy `tools/sweep.py split`): 101 to
+  85.
+- The sine table's address in a local set before the cosine's read
+  (`tab = (u8 *)D_800BF3A0;`, then `*(short *)(tab + h)` after the
+  divisions; a permuter's find): the original's `$s4`, 85 to 73.
+
+Left: the matrix part's temporaries. Reusing dead variables for two of the
+entries (`m12` as `xx`, `m00` as `dot`) takes it to 64; not kept, as
+nothing but the count points at it.

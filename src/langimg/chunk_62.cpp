@@ -367,9 +367,8 @@ void func_8008D2DC(Bone62 *o, int k) {
 }
 
 #ifdef NON_MATCHING
-// Registers (116 off): the matrix part's temporaries (the original keeps
-// m[0][2] in $s0, cz's), the sine table's address (the original's in $s4,
-// set before the divisions) and the order of the normalisations' arguments.
+// Registers (73 off): the matrix part's temporaries (the original keeps
+// m[0][2] in $s0, cz's).
 extern "C" {
 extern u16 D_800B8884[];   // the arc cosines, by cosine
 extern short D_800BF3A0[]; // sines and cosines by angle (4.12), in pairs
@@ -387,9 +386,10 @@ void func_8008D880(Bone62 *o, int k);
 #define GTE_SET_V1(xy, z) __asm__ volatile("mtc2 %0, $2\n\tmtc2 %1, $3" : : "r"(xy), "r"(z))
 #define GTE_SET_V2(xy, z) __asm__ volatile("mtc2 %0, $4\n\tmtc2 %1, $5" : : "r"(xy), "r"(z))
 
-// A vector scaled to 1 << 15 by its length
+// A vector scaled to 1 << 15 by its length (a block: as a do { } while (0)
+// the loop notes move the arguments' moves, 116 to 101)
 #define NORM62(x, y, z) \
-    do { \
+    { \
         d_ = func_8008DFA0(func_8008D27C(x, y, z)); \
         x <<= 15; \
         y <<= 15; \
@@ -399,7 +399,7 @@ void func_8008D880(Bone62 *o, int k);
             y /= d_; \
             z /= d_; \
         } \
-    } while (0)
+    }
 
 /* The bone and the next one turned (each matrix rotated by the turn from its
  * direction to the wanted one), the next one's position moved with it. */
@@ -415,6 +415,7 @@ void func_8008D880(Bone62 *o, int k) {
     int dot;
     int h;
     int sn;
+    u8 *tab;
     int d_;
     int len;
     int xx, yy, zz, xy, xz, yz, wx, wy, wz;
@@ -483,6 +484,7 @@ void func_8008D880(Bone62 *o, int k) {
             int cz = ax * vy - ay * vx;
 
             h = (D_800B8884[(dot + 0x40000) >> 7] * 2) & 0x3FFC; // half the angle, in bytes
+            tab = (u8 *)D_800BF3A0;                              // the sines' (the permuter's find)
             dot = *(short *)((u8 *)D_800BF3A0 + h + 2);          // the cosine
             len = func_8008D2B0(cx, cy, cz) >> 12;
             if (len) {
@@ -490,7 +492,7 @@ void func_8008D880(Bone62 *o, int k) {
                 cy /= len;
                 cz /= len;
             }
-            sn = *(short *)((u8 *)D_800BF3A0 + h);
+            sn = *(short *)(tab + h);
             cx *= sn;
             cy *= sn;
             cz *= sn;
@@ -512,13 +514,16 @@ void func_8008D880(Bone62 *o, int k) {
             wx = (dot * cx) >> 12;
         }
         m00 = 0x1000 - (yy + zz) * 2;
-        m01 = (xy - wz) * 2;
+        m01 = xy - wz;
+        m01 *= 2;
         m10 = (xy + wz) * 2;
         m11 = 0x1000 - (xx + zz) * 2;
         m22 = 0x1000 - (xx + yy) * 2;
-        m02 = (xz + wy) * 2;
+        m02 = xz + wy;
+        m02 *= 2;
         m20 = (xz - wy) * 2;
-        m12 = (yz - wx) * 2;
+        m12 = yz - wx;
+        m12 *= 2;
         m21 = (yz + wx) * 2;
         if (i == 0) {
             m = o->m_10;
