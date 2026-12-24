@@ -32,14 +32,27 @@ struct Model42 {
     Vec42 m_78;
     u8 m_84[0x88];
     int m_10C;
-    u8 m_110[0x54];
+    u8 m_110[0x3D];
+    s8 m_14D;
+    u8 m_14E[0xA];
+    u8 m_158;
+    u8 m_159[0xB];
     Vec42 m_164;
     int m_170;
-    u8 m_174[0x24];
+    Vec42 m_174;
+    int m_180;
+    u8 m_184[8];
+    int m_18C;
+    u8 m_190[8];
     int m_198;
-    u8 m_19C[0x18];
+    Vec42 m_19C;
+    Vec42 m_1A8;
     Link42 m_1B4;
-    u8 m_1B8[0x24];
+    u8 m_1B8[0x10];
+    int m_1C8;
+    u8 m_1CC[4];
+    int m_1D0;
+    u8 m_1D4[8];
     int m_1DC;
     u8 m_1E0[0x14];
     int m_1F4;
@@ -49,14 +62,19 @@ struct Model42 {
     u8 m_204[0xC];
     int m_210;
     int m_214;
-    u8 m_218[0x60];
+    u8 m_218[0x54];
+    Vec42 m_26C;
     int m_278;
     Vec42 m_27C;
     u8 m_288[0x4];
     int m_28C;
     u8 m_290[0x4];
     int m_294;
-    u8 m_298[0x70];
+    int m_298;
+    u8 m_29C[0x48];
+    Vec42 m_2E4;
+    Vec42 m_2F0;
+    u8 m_2FC[0xC];
     int m_308;
     Vec42 m_30C;
     Vec42 m_318;
@@ -83,12 +101,13 @@ struct Model42 {
     Vec42 m_388[8];
     int m_3E8;
     int m_3EC;
-    u8 m_3F0[0x4];
+    int m_3F0;
     int m_3F4;
     int m_3F8;
     int m_3FC;
     int m_400;
-    u8 m_404[0x1C];
+    Vec42 m_404;
+    u8 m_410[0x10];
     int m_420;
     int m_424;
     int m_428;
@@ -316,7 +335,245 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_42", func_800653F4);
 #endif
 
+#ifdef NON_MATCHING
+extern "C" {
+// A lane's record of a track's point (32 bytes)
+struct Rec42 {
+    u8 m_00[7];
+    s8 m_07; // the speed, in 1/512ths
+    u8 m_08[6];
+    u8 m_0E; // the target speed
+    u8 m_0F; // bit 7: a stop
+    u8 m_10[0x10];
+};
+// A track's point (20 bytes)
+struct Pt42 {
+    Vec42 m_00;
+    u8 m_0C[6];
+    u8 m_12; // the room to the left and the right
+    u8 m_13;
+};
+// A section of the track (20 bytes)
+struct Sec42 {
+    int m_00; // how many points
+    Pt42 *m_04;
+    Rec42 **m_08; // by lane
+    u8 m_0C[4];
+    int m_10; // where it joins the main section
+};
+struct Trk42 {
+    u8 m_00[0x28];
+    Sec42 *m_28;
+};
+struct Game42 {
+    u8 m_00[0x3EC];
+    Trk42 *m_3EC;
+};
+
+int func_8001B76C(Trk42 *t);
+int func_8009923C(Vec42 *v);
+void func_8009964C(Vec42 *v, int k);
+void func_800997D0(Vec42 *v, Vec42 *a);
+void func_80099834(Vec42 *v, Vec42 *a);
+void func_800998D0(Vec42 *out, Vec42 *a, Vec42 *b);
+int func_80099B88(Vec42 *a, Vec42 *b);
+void func_80099D48(Vec42 *v, int s);
+void func_80065954(Model42 *m, Game42 *g);
+}
+
+// The point after (s, pt) on the track: the section's end goes back to its start, or from a
+// side section to where it joins the main one
+#define NEXT42(secs, s, pt) \
+    do { \
+        Sec42 *e_ = &(secs)[s]; \
+\
+        if (++(pt) >= e_->m_00) { \
+            (pt) = 0; \
+            if (s) { \
+                (pt) = e_->m_10; \
+                (s) = 0; \
+            } \
+        } \
+    } while (0)
+
+// A drift eased back to 0 by d
+#define DECAY42(v, d) \
+    if ((v) > 0) { \
+        if (((v) -= abs(d)) < 0) { \
+            (v) = 0; \
+        } \
+    } else if ((v) < 0) { \
+        if (((v) += abs(d)) > 0) { \
+            (v) = 0; \
+        } \
+    }
+
+// All its calls in the original's order, 654 of 662 instructions, the original's frame. Left:
+// the point stepped on (NEXT42) is laid out differently where it is repeated for mode 2 and in
+// the stop's search, and the registers that follow.
+/* Each AI bike of the run from this one steered along its lane of the track: towards the
+ * points ahead, its speed from their records, kept off the track's sides, then moved. */
+void func_80065954(Model42 *m, Game42 *g) {
+    Vec42 a, b, c, d, e, f;
+    int big = 0x1388000;
+    Owner42 *own = m->m_54;
+    Vec42 *pd = &d;
+    Vec42 *pa = &a, *pc = &c, *pb = &b, *pf = &f, *pe = &e;
+
+    do {
+        Trk42 *t = g->m_3EC;
+
+        if (func_8001B76C(t)) {
+            VecCopyL42(&m->m_2F0, &m->m_2E4);
+            if (m->m_278 > 0) {
+                int p2 = m->m_200;
+                int frac = m->m_1DC;
+                int lane = m->m_210;
+                int pt = p2;
+                int s;
+                Sec42 *secs;
+                int sn;
+                int pn;
+
+                if (m->m_3F0 == 2) {
+                    Rec42 *r1 = &t->m_28[m->m_1F4].m_08[lane][m->m_1F8];
+                    Rec42 *r2 = &t->m_28[m->m_1FC].m_08[lane][p2];
+
+                    if (m->m_3FC) {
+                        if (r2->m_0F & 0x80) {
+                            m->m_3FC = -2;
+                            m->m_358 = 0;
+                            m->m_34C = 0;
+                            m->m_36C = 1;
+                            m->m_374 = m->m_298;
+                        } else {
+                            m->m_358 = 0;
+                            m->m_34C = 0;
+                        }
+                    } else if (!(r2->m_0F & 0x80) && (r1->m_0F & 0x80) && m->m_400 != p2 &&
+                               !(m->m_494 & 0x80) &&
+                               m->m_10C >= ((((r2->m_0E - r1->m_0E) << 11) * frac >> 12) +
+                                            (r1->m_0E << 11)) *
+                                               3200 >>
+                                   12) {
+                        m->m_34C = 1;
+                        m->m_3FC = 1;
+                        m->m_37C = 1;
+                        m->m_380 = 1;
+                        m->m_400 = p2;
+                        m->m_158 = 0;
+                        m->m_35C = 0;
+                        m->m_44C = 2;
+                    }
+                }
+                s = m->m_1FC;
+                VecCopyL42(&b, &t->m_28[s].m_04[pt].m_00);
+                VecCopyL42(pa, &t->m_28[m->m_1F4].m_04[m->m_1F8].m_00);
+                func_800998D0(pd, pa, &b);
+                func_8009923C(pd);
+                secs = t->m_28;
+                NEXT42(secs, s, pt);
+                if (m->m_3F0 == 2) {
+                    NEXT42(secs, s, pt);
+                    NEXT42(secs, s, pt);
+                }
+                if (m->m_3FC) {
+                    while (!(secs[s].m_08[lane][pt].m_0F & 0x80)) {
+                        NEXT42(secs, s, pt);
+                    }
+                }
+                sn = s;
+                pn = pt;
+                NEXT42(secs, sn, pn);
+                VecCopyL42(&b, &secs[s].m_04[pt].m_00);
+                VecCopyL42(&c, &t->m_28[sn].m_04[pn].m_00);
+                func_80099834(pc, pb);
+                func_8009964C(pc, frac);
+                func_80099D48(pc, 12);
+                func_800997D0(pb, pc);
+                if (!m->m_14D) {
+                    int dot;
+                    int h;
+                    Pt42 *p;
+                    int lo;
+                    int hi;
+                    Vec42 *p164;
+                    Vec42 *p174;
+                    int k;
+
+                    VecCopyL42(pd, &t->m_28[m->m_1FC].m_04[m->m_200].m_00);
+                    func_80099834(pd, &a);
+                    func_8009964C(pd, frac);
+                    func_80099D48(pd, 12);
+                    func_800997D0(pd, &a);
+                    e.x = m->m_1D0;
+                    e.y = 0;
+                    e.z = -m->m_1C8;
+                    func_800998D0(pf, &m->m_64, pd);
+                    dot = func_80099B88(&e, pf);
+                    h = t->m_28[s].m_08[lane][pt].m_07 << 9;
+                    h += ((t->m_28[sn].m_08[lane][pn].m_07 << 9) - h) * frac >> 12;
+                    if (m->m_3F0 == 7) {
+                        h = (h + m->m_348 * 7) >> 3;
+                    } else if (m->m_3F0 == 2) {
+                        h = (h + m->m_348 * 3) >> 2;
+                    } else {
+                        h = (h + m->m_348) >> 1;
+                    }
+                    m->m_348 = h;
+                    p = &t->m_28[m->m_1F4].m_04[m->m_1F8];
+                    lo = p->m_12 << 8;
+                    hi = -(p->m_13 << 8);
+                    if (dot < lo && hi < dot) {
+                        int q1 = big / (dot - lo);
+                        int q2 = big / (dot - hi);
+
+                        h += q1 + q2;
+                        m->m_180 -= q2;
+                        m->m_18C -= q1;
+                    }
+                    if (!m->m_3FC) {
+                        m->m_170 = (m->m_170 + h * 3) >> 2;
+                    }
+                    func_8009964C(pe, m->m_170);
+                    func_80099D48(pe, 12);
+                    func_800997D0(&b, pe);
+                    p164 = &m->m_164;
+                    p174 = &m->m_174;
+                    if (func_8009923C(p164) < func_8009923C(p174)) {
+                        func_800997D0(p164, p174);
+                        k = 1;
+                    } else {
+                        func_8009964C(p164, 7);
+                        func_800997D0(p164, p174);
+                        k = 3;
+                    }
+                    func_80099D48(p164, k);
+                    func_800997D0(&b, p164);
+                } else {
+                    m->m_348 = 0;
+                    VecZero42(&m->m_164);
+                }
+                VecCopyL42(&m->m_404, &b);
+            }
+            func_80099718(pb, &m->m_27C, m->m_454);
+            func_8009975C(&a, pb, 0x1000);
+            func_80099718(pc, &m->m_19C, m->m_454);
+            func_8009975C(pb, pc, 0x1000);
+            func_800997D0(&a, pb);
+            DECAY42(m->m_19C.x, m->m_1A8.x);
+            DECAY42(m->m_19C.y, m->m_1A8.y);
+            DECAY42(m->m_19C.z, m->m_1A8.z);
+            VecCopyL42(&m->m_26C, &m->m_78);
+            VecCopyL42(&m->m_78, &m->m_64);
+            func_800997D0(&m->m_64, &a);
+        }
+        m = m->m_1B4.m_00->m_30;
+    } while (KIND42(m->m_54->m_00) == 2 && own != m->m_54);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_42", func_80065954);
+#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_42", func_800663AC);
 
