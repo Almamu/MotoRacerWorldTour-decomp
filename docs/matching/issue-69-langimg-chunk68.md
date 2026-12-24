@@ -298,3 +298,30 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   added in place, or the lzc straight from `b` (all 11).
 - `func_80099454` from 18 to 16 aligned: greedy, `th = h2 + s` in `do { }
   while (0)`.
+
+## Group 2y, wave 4
+
+- `func_8009923C` from 11 to 2 (aligned and by position). Method: write
+  every value into a variable of its own (13), sweep every subset of the
+  sums and carries in `do { } while (0)` (256, times a few operand
+  orders: 8 off with `hs = h1 + h0`), then sweep every merge of two
+  variables that the original's registers put together (`tools/sweep.py
+  edits` with a generated spec: 3 off, then `hs = b + h1`: 2). The result
+  has one variable per original register except `$v1`'s two (h1, hs):
+  `l0` (both squares' low words and the first carry), `c` (the second low
+  word and the low sum), `s0` (the first low sum and the second carry),
+  `b` (both high words and the high sum). All three `do { } while (0)`
+  are needed (12 to 16 off without each). Left: the high word's copy for
+  the lzc (`addu $v1, $a3, $zero` in the beqz's delay slot). CSE takes
+  `t` for `b` before local alloc whichever way `t` is set (in or before
+  the `if`, through an inline function, the asm split as gte_ldlzc and
+  gte_stlzc). `OPAQUE(t)` keeps the copy but in `$v0`, the lzc in `$a1`
+  (4 off), and after the asm the copy goes again.
+- `func_80099454` from 16 to 14 aligned by the same method (1024 subsets
+  and orders, then 64 merges of the best 16): the third square's words in
+  the first's variables, `hs += h0` (its high word) in `do { } while (0)`.
+  Left: the original's first square in `$t0`/`$t1` with its loads in
+  `$t2`, here `$a3`/`$v0` and `$t0`.
+- `func_800993C8` (8 aligned) by the same method: nothing better. The
+  merges that put the result in the second low word's variable (as the
+  original's `$a1`) lose the result's copy (6 aligned, 12 by position).

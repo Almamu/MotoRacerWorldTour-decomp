@@ -3096,6 +3096,15 @@ With GCSE on (the chunk's default), plain `&b->m_254` at every use gives
 exactly those copies; named pointer locals were further off. Try the plain
 expressions before inventing variables for such registers.
 
+**A table's pointer born in the block that writes it.** chunk_70's
+`func_8009D410` fills 15 entries of a global table inside an `if`. The
+original's address halves come out as for two CSE blocks (entry 0's
+`%lo` add in a temporary, the rest's in a saved register after the
+second call, so the second `memset` keeps its size in the delay slot).
+`Entry70 *d = D_800CBEA0;` declared at the top of the `if`, the entries
+written `d[i] = e`, matches; the same pointer at function scope is far
+off (67 aligned), and the global indexed directly is 3 off.
+
 **A spill slot of its own for a field's address: a pointer local.**
 chunk_35's `func_80057D14` spills five stack addresses across its calls,
 one of them the matrix's translation (`&m.t`, 0x6C). Passed as
@@ -4285,6 +4294,19 @@ the high sums kept in `h1`: `h1 += h0; h1 += sl < l0; ... h1 += h2;`)
 it's 16. A small script that compiled every combination of which
 variables are reused found it; when the original reuses a register for
 a second value, try reusing each variable that is dead by then.
+
+**Split every value, weight, then merge: a two-stage sweep for local
+alloc.** When a block's registers are all that differ (the `SQR64` sums
+of chunk_68), first give every value a variable of its own and sweep the
+subsets of its statements in `do { } while (0)` (`tools/sweep.py edits`
+with a spec that generates the 2^n variants, a few operand orders
+times). Then, from the best few, sweep every merge of two variables the
+original's registers put together (rename one into the other, where the
+first is dead before the second is set). `func_8009923C` went from 11 to
+2 off this way, though neither stage alone came near: the merges on the
+old code or the subsets on the merged code found nothing better. Write
+the original's register groups down first (which values share each
+register); they give the candidate merges.
 
 **A product's last step into a fresh register.** A multiply by a
 constant expands into shifts and adds; local alloc ties each step's
