@@ -2592,6 +2592,19 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   written at those places (`m_00`, three bitfields, `m_04 = b`, the flag
   from `b`, `m_0C = c`, the last three) gave the original's three
   stores; a script trying the plain stores at every place found it.
+- **A bitfield flipped in a word read earlier: the word in a local.**
+  When the original negates a bitfield (`and` of the word with `-0x10`,
+  `sll`/`sra` 28 of it, `negu`, `or`) straight from the register it
+  loaded the word into at the top, but GCC's `o->f.m_a = -o->f.m_a;`
+  copies that word into another register first (an `addu $v0, $a1` in
+  the delay slot of each branch to the store), the word was read into a
+  variable at the top and the store is that variable with the field
+  replaced: `int w = o->m_0C; ... o->m_0C = (w & ~0xF) | (-o->f.m_a &
+  0xF);`. CSE turns the bitfield store's own load into a copy of the
+  first one (a new pseudo, local to the store's block, which local alloc
+  gives another register); through `w` the store uses the first pseudo.
+  The field read stays a bitfield read (with `w << 28 >> 28` CSE reuses
+  the top's shift). chunk_49b's `func_80074924`, 4 off to matching.
 - **Two masks applied one after the other: bitfields.** chunk_70's
   `func_8009D0E4` sets a word with `and 0xFFF0FFFF; and 0xFFCFFFFF; or
   0x100000`. Written with masks, GCC folds the two `and`s; as bitfields
