@@ -94,7 +94,8 @@ u_long *strNext(DECENV *dec);
 void strCallback(void);
 void func_80134404(int *key);
 void func_80133AE4(int w, int h);
-void func_80134444(CPair *buf, u_long *p, int w, int h); /* 24-bit MDEC output to 15-bit, dithered */
+void func_80134444(CPair *buf, u_long *p, int w,
+                   int h); /* 24-bit MDEC output to 15-bit, dithered */
 void func_80134424(int *key);
 void func_80136644(u_long *in, u_long *out);
 void DecDCTReset(int mode);
