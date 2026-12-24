@@ -717,18 +717,16 @@ int func_80076E20(Msh50 *o, PSrc50 *s, Mdl50 *m) {
     return 1;
 }
 
-// b to a by t (16.16)
-static inline int Lerp50(int a, int b, int t) {
-    return b + (a - b) * t / 0x10000;
-}
-
 /* The model's primitives given the colours between s's polygons and the mesh's, by its 0x10. */
-#ifdef NON_MATCHING
-// A first draft with the original's calls, tests and stores (236 off): the original's loop keeps six pointers into the two polygons (a, a + 4, a + 0xA, b, b + 4, b + 0xA) in saved registers, the index and primitives pointers and the 0x20004 mask in stack slots, and in the inner loop four more stepped by 4 per corner; ours steps other offsets (a + 9, b + 0xA) and keeps the mask in $t9, so every register differs.
+// Each colour is b + (a - b) * t / 0x10000 written out, b's read first: an inline taking a and b
+// evaluates a's address first, and the loop's pointers into b then come after a's. The corners'
+// colours go through their words' addresses (((u8 *)&a->m_08[k])[j]), which keeps a + k * 4 + 8
+// for the first byte and a + k * 4 for the others, as the original. b is declared and stepped
+// before a, which gives its pointers the original's registers.
 int func_8007702C(Msh50 *o, PSrc50 *s, Mdl50 *m) {
     int i = o->m_3C - 1;
-    Poly50 *a = &s->m_14[i];
     Poly50 *b = &o->m_44[i];
+    Poly50 *a = &s->m_14[i];
     int *idx = &o->m_40[i];
     Prim50 *prims = m->m_04->m_1C;
 
@@ -736,28 +734,35 @@ int func_8007702C(Msh50 *o, PSrc50 *s, Mdl50 *m) {
         Prim50 *p = &prims[*idx];
         u32 f;
         int k;
+        int c = a->m_18; // stored as read (the original's sh of the loaded byte)
 
-        if (a->m_18 == 0x40) {
-            p->m_12 = a->m_18;
+        if (c == 0x40) {
+            p->m_12 = c;
             func_80015E04(p);
         }
         f = p->m_18;
         if ((f & 0x20004) == 0x20000) {
-            p->m_08c[0] = Lerp50(a->m_08c[0][0], b->m_08c[0][0], o->m_10);
-            p->m_08c[1] = Lerp50(a->m_08c[0][1], b->m_08c[0][1], o->m_10);
-            p->m_08c[2] = Lerp50(a->m_08c[0][2], b->m_08c[0][2], o->m_10);
+            p->m_08c[0] = b->m_08c[0][0] + (a->m_08c[0][0] - b->m_08c[0][0]) * o->m_10 / 0x10000;
+            p->m_08c[1] = b->m_08c[0][1] + (a->m_08c[0][1] - b->m_08c[0][1]) * o->m_10 / 0x10000;
+            p->m_08c[2] = b->m_08c[0][2] + (a->m_08c[0][2] - b->m_08c[0][2]) * o->m_10 / 0x10000;
         }
         k = (f & 0x18000000) >> 27;
         do {
             u8 ca, cb;
 
             if ((p->m_18 & 0x20004) == 0x20004) {
-                ((u8 *)&p->m_08[k])[0] = Lerp50(a->m_08c[k][0], b->m_08c[k][0], o->m_10);
-                ((u8 *)&p->m_08[k])[1] = Lerp50(a->m_08c[k][1], b->m_08c[k][1], o->m_10);
-                ((u8 *)&p->m_08[k])[2] = Lerp50(a->m_08c[k][2], b->m_08c[k][2], o->m_10);
+                ((u8 *)&p->m_08[k])[0] =
+                    ((u8 *)&b->m_08[k])[0] +
+                    (((u8 *)&a->m_08[k])[0] - ((u8 *)&b->m_08[k])[0]) * o->m_10 / 0x10000;
+                ((u8 *)&p->m_08[k])[1] =
+                    ((u8 *)&b->m_08[k])[1] +
+                    (((u8 *)&a->m_08[k])[1] - ((u8 *)&b->m_08[k])[1]) * o->m_10 / 0x10000;
+                ((u8 *)&p->m_08[k])[2] =
+                    ((u8 *)&b->m_08[k])[2] +
+                    (((u8 *)&a->m_08[k])[2] - ((u8 *)&b->m_08[k])[2]) * o->m_10 / 0x10000;
             }
-            ca = Lerp50(a->m_00[k], b->m_00[k], o->m_10);
-            cb = Lerp50(a->m_04[k], b->m_04[k], o->m_10);
+            ca = b->m_00[k] + (a->m_00[k] - b->m_00[k]) * o->m_10 / 0x10000;
+            cb = b->m_04[k] + (a->m_04[k] - b->m_04[k]) * o->m_10 / 0x10000;
             switch (k) {
             case 0:
                 p->m_0C = ca;
@@ -777,12 +782,9 @@ int func_8007702C(Msh50 *o, PSrc50 *s, Mdl50 *m) {
                 break;
             }
         } while (--k >= 0);
-        a--;
         b--;
+        a--;
         idx--;
     } while (--i >= 0);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_8007702C);
-#endif

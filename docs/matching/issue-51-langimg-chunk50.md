@@ -54,7 +54,7 @@ globals.
 | `func_80076504` | parked | an angle within half a turn: the angle's register |
 | `func_80076568`, `func_80076600` | match | destructors |
 | `func_80076658`, `func_80076948` | match | a mesh's polygons copied to and from its primitives |
-| `func_80076BD8`, `func_80076E20`, `func_8007702C` | asm | 131 to 239 instructions |
+| `func_80076BD8`, `func_80076E20`, `func_8007702C` | asm | 131 to 239 instructions (`func_8007702C` matches, group 4p) |
 
 ## Fourth pass
 
@@ -190,3 +190,27 @@ the whole function (177 to 208 aligned).
   nine values live across it. The polygons are walked through six
   pointers (`a`, `a + 4`, `a + 0xA`, and the same for `b`), and the
   inner loop through four more set from `k * 4` (`+ 8` for the colours).
+
+## Group 4, wave 4p
+
+- **`func_8007702C` matches** (170 aligned before), no workarounds. Five
+  changes, each checked against the original:
+  - the corners' colours read through their words' addresses,
+    `((u8 *)&a->m_08[k])[j]` (and `b`'s), as the stores already were:
+    the first byte's address stays `(k * 4 + 8) + a` and the next two
+    fold into `a + k * 4` with offsets 9 and 0xA, the original's four
+    inner pointers (`a->m_08c[k][j]` gives one pointer per polygon;
+    170 to 58 aligned);
+  - each colour written out as `b + (a - b) * t / 0x10000` instead of
+    through the `Lerp50` inline: the inline evaluates `a`'s address
+    first and computes the stored value before the store's address,
+    where the original reads `b`'s address first and loads `p->m_08`
+    before the division ends (58 to 8);
+  - `b` declared before `a` and stepped before it (`b--; a--;`): the
+    loop's pointers into each polygon are then emitted in the original's
+    order and `a + 4`, `b + 4` take `$fp` and `$s7` (8 to 0);
+  - the kind byte read into an `int` before its test (`int c = a->m_18;
+    if (c == 0x40) p->m_12 = c;`): the original stores the loaded byte,
+    where `p->m_12 = a->m_18` inside the test stores a constant 0x40.
+  The 0x20004 mask in the stack slot and `$t8` reloads are GCC's own
+  once these are right.

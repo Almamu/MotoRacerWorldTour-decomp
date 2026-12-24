@@ -2139,6 +2139,18 @@ two saved registers back in order from it).
   in the branches), the local is an `int`; an `s8` local is known to be
   extended and goes as it is (chunk_48's `func_800716A0`, 33 to 24
   aligned, with the original's length).
+- **Bytes read through their word's address.** When the original reads a
+  colour's first byte through `(k * 4 + 8) + a` and the next two through
+  `a + k * 4` with offsets 9 and 0xA (two pointers stepped per polygon),
+  the source reads `((u8 *)&a->m_08[k])[j]`: the `+ 1` and `+ 2` fold
+  into the field's offset and the `[0]` keeps the word's address.
+  `a->m_08c[k][j]` on a byte array gives one pointer (chunk_50's
+  `func_8007702C`, 170 to 58 aligned).
+- **A tested value stored as read.** `if (a->m_18 == 0x40) p->m_12 =
+  a->m_18;` stores a constant 0x40 (CSE knows the value on that path);
+  when the original stores the loaded register (`lb $v1; bne $v1, $t8;
+  sh $v1`), read it into a local first: `int c = a->m_18; if (c == 0x40)
+  p->m_12 = c;` (chunk_50's `func_8007702C`).
 - **A spill's store shows where the variable is set.** GCC stores a
   spilled pseudo to its stack slot right after the instruction that sets
   it. chunk_09's `func_8002385C` spills the gears' pointer after the
@@ -3237,6 +3249,16 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 ## Calls and declarations
 
+- **An inline's arguments come first; an expression's operands in its
+  order.** A small inline (`Lerp50(a, b, t)`, `b + (a - b) * t / 0x10000`)
+  evaluates its arguments before its body, so the stored value is ready
+  before the store's address, and the first argument's address comes
+  first. When the original loads the second operand's address first and
+  the store's base before the division ends, the expression was written
+  out at the use (`p[j] = b[j] + (a[j] - b[j]) * t / 0x10000;`). In a loop
+  the order of first use also sets the order of the loop's stepped
+  pointers, and with it their registers (chunk_50's `func_8007702C`, 58
+  to 8 aligned, then matched with `b` declared and stepped first).
 - **Arguments set in the other order: the first one a variable.** GCC
   computes call arguments into their registers in order, so the first
   argument's register is set while the values the second still needs are
