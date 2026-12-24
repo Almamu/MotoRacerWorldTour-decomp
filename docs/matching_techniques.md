@@ -2938,6 +2938,15 @@ two saved registers back in order from it).
   that put `func_80079DC0`'s camera in the original's register (38 to 16
   off with the rest, wave 3). Try it on a parked function's `asm` macros
   first.
+- **Keep an address out of a branch's delay slot.** The first scheduling
+  pass (before register allocation) moves a value with no use left in
+  its block, such as an address kept for a later call, down to the
+  block's end, and reorg then fills the branch's delay slot with it.
+  chunk_14's `func_8002D870` sets `v = &b->m_2A0` right after a division
+  and the original keeps it there, the slot taking the halving's `sra`;
+  `v` written anywhere in the block came out last (10 off). Its
+  assignment in a `do { } while (0)` holds it in place (3 off, group 1t):
+  the loop notes are a barrier for that pass. A workaround; comment it.
 - **Store and keep in one statement.** `t = *p = v - x;` keeps the new
   value in the register it's computed into, stores it and tests it from
   there; `t = v - x; *p = t;` gave other registers in all four branches

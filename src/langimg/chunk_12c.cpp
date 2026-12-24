@@ -151,8 +151,9 @@ void func_8002A3F0(Bike *b) {
     VecCopyL(&b->m_3E8, &b->m_240);
 }
 
-#ifdef NON_MATCHING
-// Registers only, in the steering branch for state 6: the input's magnitude and the angle at 0x3B0 in swapped registers ($v1/$a0 against $a0/$v1), 12 off (13 before the permuter's g = a / 127; a = c + g;). The rest (the dead-zone, the clamp into a temporary, the two bounded wrap loops) as the original.
+// The steering's step for state 6: the scaled difference and its share
+// of the input in one variable (g), added to the angle at 0x3B0 as it
+// is stored.
 void func_8002A7A0(Bike *b, int steer, int f) {
     Motion *m = b->m_5CC;
     int i;
@@ -200,11 +201,9 @@ void func_8002A7A0(Bike *b, int steer, int f) {
                     }
                     c = b->m_3B0;
                     g = (g - c) / 32;
-                    a = g * a;
-                    g = a / 127;
+                    g = g * a / 127;
                     b->m_43D = 0;
-                    a = c + g;
-                    b->m_3B0 = a;
+                    b->m_3B0 = c + g;
                 } else if (abs(steer) < 15) {
                     b->m_43D = 1;
                 } else {
@@ -271,9 +270,6 @@ tail:
         b->m_3B0 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_12c", func_8002A7A0);
-#endif
 
 // r clamped to 0..1 (4.12): the inner test on a copy, so that all three
 // arms go into one temporary (chunk_10's func_8002675C has the same clamp)
