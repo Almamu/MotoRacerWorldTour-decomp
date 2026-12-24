@@ -546,7 +546,12 @@ int func_80046F2C(Obj27 *o, int *a) {
         o->m_CC[1] = (int)&D_800C56CC;
         func_800A4264(&o->m_BC[1], D_800C5994, D_800C59A4);
     }
-    an0 = func_800774E4(__builtin_new(0x4C));
+    // In a loop of its own: the first object's references weigh more, and
+    // it takes $s5 before the third (46 off to 38; the move to $s5 then
+    // can't go in the next call's delay slot)
+    do {
+        an0 = func_800774E4(__builtin_new(0x4C));
+    } while (0);
     an1 = Move27((Anim27 *)__builtin_new(0x9C));
     an2 = func_80076468(__builtin_new(0xA0));
     an3 = func_800765B4(__builtin_new(0x48));

@@ -2,6 +2,7 @@
 #include "langimg/race.h"
 #include "langimg/motor.h"
 #include "langimg/bike.h"
+#include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-17-langimg-chunk16.md). */
@@ -18,6 +19,17 @@ int func_80099C20(Vector3 *a, Vector3 *b, int shift); // a dot product
 int func_8006BBC4(AnimChan *c, int dt);
 int abs(int x);
 int func_80032A14(Bike *b);
+int func_80030D70(Bike *b);
+void func_80031500(Bike *b);
+Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
+void func_80022D44(Vector3 *v, int shift, int a, int b);
+void func_80023140(Vector3 *v, int len, int shift);
+Vector3 *func_800995C4(Vector3 *v, int a);
+Vector3 *func_800996D4(Vector3 *d, int k, Vector3 *s);
+Vector3 *func_8009975C(Vector3 *d, Vector3 *s, int k);
+Vector3 *func_800997A4(Vector3 *d, Vector3 *s);
+Vector3 *func_80099D48(Vector3 *v, int shift);
+Vector3 *func_80099DCC(Vector3 *d, Vector3 *s, int k);
 void func_80033280(Bike *b);
 void func_800333F8(Bike *b, Vector3 *p, SVECTOR *r);
 int func_800334B0(Bike *b);
@@ -61,7 +73,432 @@ static inline void LinkCopy(BikeLink *d, BikeLink *s) {
     d->m_68 = s->m_68;
 }
 
+#ifdef NON_MATCHING
+/* Written from the asm and parked: 1078 of 1349 instructions differ, but
+ * nearly all of it is registers (the bike in $s3, the original's $s4): the
+ * original keeps the velocity's address in two saved registers ($s7, and a
+ * copy in $s3 that's later the address of a stack vector), so the sound
+ * value from func_80032A14 is spilled to 0xA0 and the frame is 8 bytes
+ * larger. Left in the shape (35 runs): the 0x45C pointer set again after
+ * the if/else chain, copies of the motor and of its m_130 made for the
+ * blend, the clamp of the doubled speed ratio (the bound loaded into the
+ * result first), the motor's m_110 kept from one read (an lhu GCC
+ * hoists) where the original reads it again for the clamp. */
+// A byte field read signed (lb), as the original's
+#define S8(f) (*(s8 *)&(f))
+#define CLAMP16(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
+
+/* The bike's velocity blended toward its heading and slowed, then the
+ * values at 0x39C, 0x3AC, 0x394 and 0xCC set from the speed, the slide
+ * and the motor's tables. */
+void func_80031500(Bike *b) {
+    int t = b->m_29C / (b->m_118 / 4096);
+    int r = t < 0 ? 0 : (t > 0x1000 ? 0x1000 : t);
+    int snd;
+    Vector3 h, d, w, v, p50, p60, p70, p80, p90;
+    int dot, q, lim, sc, f, force, e, a, c, ok;
+    Motor *m;
+    Vector3 *u;
+
+    t = r;
+    snd = func_80032A14(b);
+    h = b->m_330;
+    d = h;
+    func_80099D48(&d, 14);
+    dot = func_80099C20(&b->m_2A0, &d, 17);
+    w = b->m_2A0;
+    b->m_488 = 0;
+    if (dot < 0x20000) {
+        dot >>= 5;
+        func_800995C4(&w, CLAMP16(dot, 0, 0x1000));
+    }
+    {
+        int k = 0x1000;
+
+        if (b->m_58 != 1) {
+            if (b->m_149) {
+                if (b->m_58 != 0 && S8(b->m_4D8)) {
+                    k = dot / 2;
+                } else {
+                    b->m_488 = 0;
+                    goto set;
+                }
+            } else {
+                k -= dot * 2;
+            }
+        }
+        b->m_488 = k;
+    set:;
+    }
+    b->m_488 = CLAMP16(b->m_488, 0, 0x1000);
+    func_80099DCC(&v, &h, 8);
+    func_800997D0(&w.vx, &v.vx);
+    w.vy = 0;
+    func_800990E8(&w, 26);
+
+    m = b->m_motor;
+    {
+        int p = m->m_124;
+
+        if (b->m_58 == 1 && b->m_4D9) {
+            p = p * 3 / 2;
+        }
+        q = m->m_126 + (p - m->m_126) * t / 4096;
+    }
+    if ((m->m_20 & 1) && b->m_48C != 0 && b->m_48C != 3) {
+        q = q * 0x4CC / 4096;
+    } else {
+        if (b->m_5CC->m_10 == 0) {
+            b->m_484 += b->m_298;
+            if (b->m_58 == 3) {
+                q = q * 0x1666 / 4096;
+            } else {
+                q = q * 0x385 / 4096;
+            }
+        } else if (b->m_5CC->m_14 != b->m_5CC->m_18) {
+            b->m_484 += b->m_298;
+            if (b->m_484 > 300) {
+                q = q * 0x4CC / 4096;
+            }
+        } else {
+            b->m_484 = 0;
+        }
+    }
+    sc = 0x1000;
+    if (b->m_29C < 0x4000) {
+        sc = b->m_29C / 4;
+    }
+    f = q * b->m_298 / 1000;
+    e = func_80030D70(b);
+    a = 0;
+    if (S8(b->m_2E3)) {
+        a = 0x1000 - (b->m_2EC << 12) / 1000;
+        if (b->m_5CC->m_00 & 4) {
+            a = -a;
+        }
+        a = MULSHIFT(a, b->m_motor->m_120, 12);
+    }
+    c = 0;
+    if (S8(b->m_416) && b->m_58 == 2) {
+        c = b->m_424 * 0xB33 / 4096;
+        c = MULSHIFT(c, b->m_motor->m_120, 12);
+    }
+    force = (b->m_46C + e + a + c) * f;
+    if (sc != 0x1000) {
+        force = MULSHIFT(force, sc, 12);
+    }
+
+    if (S8(b->m_4DA)) {
+        if (b->m_29C >= 0x1000) {
+            v = b->m_2A0;
+            func_80023140(&v, 0x4000000, 17);
+            if (b->m_518 == 0) {
+                b->m_46C = -b->m_46C;
+                func_80022D20(&p50, &b->m_2A0);
+                if (func_80099C20(&p50, &h, 26) > 0) {
+                    func_800997A4(&p60, &p50);
+                    VecCopyL(&p50, &p60);
+                }
+                func_800990E8(&p50, 26);
+                VecCopyL(&b->m_51C, &p50);
+            }
+            u = &b->m_45C;
+            func_800996D4(&p80, 10 - b->m_518, u);
+            func_8009975C(&p70, &p80, 11 - b->m_518);
+            func_8009975C(&p90, &b->m_51C, 11 - b->m_518);
+            func_80099898(&p50, &p70, &p90);
+            VecCopyL(u, &p50);
+            func_800990E8(u, 26);
+            b->m_518++;
+            if (b->m_518 == 11) {
+                b->m_54->m_187 = -4;
+                b->m_4DA = 0;
+                b->m_518 = 0;
+            }
+        } else {
+            b->m_4DA = 0;
+            b->m_518 = 0;
+        }
+    } else {
+        if (b->m_F0 > 0 && (u = &b->m_45C, b->m_F2)) {
+            Vector3 *n = u;
+            int k;
+
+            v = h;
+            p50.vx = v.vz;
+            p50.vy = 0;
+            p50.vz = -v.vx;
+            k = func_80099C20(n, &p50, 26);
+            if ((b->m_F2 < 0 && k > 0) || (b->m_F2 > 0 && k < 0)) {
+                VecCopyL(n, &v);
+                b->m_45C.vy = 0;
+                func_800990E8(n, 26);
+            }
+            if ((b->m_F2 < 0 && b->m_46C > 0) || (b->m_F2 > 0 && b->m_46C < 0)) {
+                b->m_46C = 0;
+            } else if (abs(force) >= 0x418A) {
+                func_80022D44(n, 26, force * 4, 26);
+                b->m_45C.vy = 0;
+                func_800990E8(n, 26);
+            }
+        } else if (u = &b->m_45C, abs(force) >= 0x418A) {
+            func_80022D44(u, 26, force * 4, 26);
+            b->m_45C.vy = 0;
+            func_800990E8(u, 26);
+        }
+    }
+
+    u = &b->m_45C;
+    ok = b->m_motor->m_20 & 8;
+    ok = !ok;
+    if (b->m_58 == 1) {
+        ok = 0;
+    }
+    if (ok && b->m_5CC->m_10) {
+        int k = func_80099C20(&w, u, 26) >> 14;
+        int g;
+
+        k = CLAMP16(k, -0x1000, 0x1000);
+        g = (0x1000 - k) / 2;
+        m = b->m_motor;
+        if (m->m_16C && b->m_58 == 2) {
+            int n = m->m_185[m->m_170].m_00;
+
+            if (n == 1) {
+                g = g * 0x1333 / 4096;
+            } else if (n == 0) {
+                g = g * 0x1666 / 4096;
+            }
+            g = CLAMP16(g, 0, 0x1000);
+        }
+        if (b->m_58 == 1 && !b->m_4D9) {
+            g *= 3;
+            g = CLAMP16(g, 0, 0x266);
+        }
+        lim = g * 2;
+        if (b->m_58 == 0 && b->m_29C < 0xA000) {
+            lim = g * b->m_29C / 40960 * 2;
+        }
+        lim = ((0x1000 - lim) >> 1) + 0x800;
+        if (b->m_58 == 0) {
+            if (lim < 0x999) {
+                lim = 0x999;
+            }
+        } else if (lim < 0x333) {
+            lim = 0x333;
+        }
+        if (b->m_58 == 1) {
+            if (b->m_4D9) {
+                int o = b->m_470;
+                int dd = (0x1000 - o) / 32;
+
+                if (dd < 32) {
+                    dd = 32;
+                }
+                b->m_470 = o + dd;
+                b->m_470 = CLAMP16(b->m_470, 0, 0x1000);
+                if (b->m_470 < lim) {
+                    b->m_470 = lim;
+                }
+            } else {
+                int o = b->m_470;
+
+                if (o < lim) {
+                    int dd = (lim - o) / 64;
+
+                    if (dd < 8) {
+                        dd = 8;
+                    }
+                    b->m_470 = o + dd;
+                    b->m_470 = CLAMP16(b->m_470, 0, lim);
+                } else {
+                    b->m_470 = lim;
+                }
+            }
+        } else {
+            b->m_470 = lim;
+        }
+    } else {
+        int o = b->m_470;
+
+        if (o != 0x1000) {
+            if (b->m_5CC->m_10 == 0 && b->m_58 == 1) {
+                int dd = (0x1000 - o) / 16;
+
+                if (dd < 64) {
+                    dd = 64;
+                }
+                if (o + dd > 0x1000) {
+                    dd = 0x1000 - o;
+                }
+                func_800995C4(&b->m_2A0, 0x1000 - dd);
+                func_8002E548(b);
+                b->m_470 += dd;
+            } else {
+                func_800995C4(&b->m_2A0, b->m_470);
+                func_8002E548(b);
+                b->m_470 = 0x1000;
+            }
+        }
+    }
+
+    m = b->m_motor;
+    v = w;
+    {
+        int z = m->m_130;
+
+        if (z <= 0) {
+            sc = r * 2;
+            sc = CLAMP16(sc, m->m_128, m->m_12C);
+            if (b->m_500) {
+                sc += -b->m_500 * 61 / 4096;
+                sc = CLAMP16(sc, 0, 0xFD7);
+            }
+        } else {
+            int hi = m->m_12C;
+            int k = m->m_132;
+            int lo = m->m_128;
+
+            if (b->m_500) {
+                hi += -b->m_500 * 61 / 4096;
+                hi = CLAMP16(hi, 0, 0xFD7);
+            }
+            if (r < z) {
+                sc = lo + (hi - lo) * k / 4096 * t / z;
+            } else if (k < 0x1000) {
+                sc = hi - (hi - (lo + k * (hi - lo) / 4096)) * (0x1000 - r) / (0x1000 - z);
+            } else {
+                sc = hi;
+            }
+        }
+    }
+    if (b->m_454) {
+        sc = m->m_134;
+    }
+    func_800995C4(&w, sc);
+    p50 = b->m_45C;
+    func_800995C4(&p50, 0x1000 - sc);
+    func_800997D0(&w.vx, &p50.vx);
+    if (b->m_5CC->m_10) {
+        int k;
+
+        p60.vx = v.vz;
+        p60.vy = 0;
+        p60.vz = -v.vx;
+        k = func_80099C20(&p60, &w, 26) >> 10;
+        k = CLAMP16(k, -0x3333, 0x3333);
+        m = b->m_motor;
+        if (m->m_138) {
+            k = MULSHIFT(k, 0x1000 - m->m_138, 12);
+        }
+        b->m_3AC += k;
+        if (b->m_58 == 1 && !b->m_4D9) {
+            int x = MULSHIFT(k, b->m_29C, 16) * 1000 / b->m_298;
+
+            if (abs(x) > m->m_4C) {
+                b->m_4D9 = 1;
+            }
+        }
+    }
+    {
+        int k, rr, z, y;
+
+        p60.vx = b->m_45C.vz;
+        p60.vy = 0;
+        p60.vz = -b->m_45C.vx;
+        k = func_80099C20(&w, &p60, 26) >> 14;
+        rr = CLAMP16(r, 0x333, 0xF33);
+        m = b->m_motor;
+        z = m->m_144 * (0x1000 - rr) / 4096 + 0x1000;
+        k = MULSHIFT(k, z, 12);
+        k = CLAMP16(k, -0x1000, 0x1000);
+        if (b->m_58 == 0 && snd) {
+            k = MULSHIFT(k, 0x1000 - snd / 2, 12);
+        }
+        if (b->m_F0) {
+            k = k * (0x1000 - (b->m_F0 << 12) / 1000) / 4096;
+        }
+        y = -k * m->m_110 / 4096;
+        if (b->m_F0) {
+            y = (b->m_39C + y) / 2;
+        }
+        if (b->m_58 == 1 && b->m_29C < 0x10000) {
+            y = (b->m_39C + y) / 2;
+        }
+        if (S8(b->m_4DA)) {
+            y = b->m_39C - b->m_39C / (11 - b->m_518);
+        }
+        if (b->m_58 == 0 && b->m_29C < 0xA000) {
+            y = y * b->m_29C / 40960;
+        }
+        y = CLAMP16(y, -m->m_110, m->m_110);
+        if (m->m_20 & 1) {
+            func_8006BBC4(&b->m_49C, b->m_298);
+            b->m_39C = y;
+            if (b->m_49C.m_00) {
+                b->m_39C = y + b->m_49C.m_00 * b->m_498 / 4096;
+            }
+        } else {
+            b->m_39C = y;
+        }
+    }
+    {
+        int dl, d2, o, x;
+
+        p70.vx = h.vz;
+        p70.vy = 0;
+        p70.vz = -h.vx;
+        func_80099D48(&p70, 14);
+        dl = func_80099C20(&w, &p70, 26);
+        b->m_440 = dl;
+        if (b->m_58 == 0 && !S8(b->m_4DA) && b->m_29C > 0xA000 && abs(dl) >= 0x99A) {
+            b->m_54->m_187 = -4;
+        }
+        if (b->m_motor->m_20 & 1) {
+            b->m_F8 = b->m_49C.m_00 * b->m_498 / 4096;
+        } else {
+            b->m_F8 = 0;
+        }
+        d2 = func_80099C20(u, &p70, 26);
+        x = MULSHIFT(0x1000 - snd, dl, 12) + MULSHIFT(snd, d2, 12);
+        if (b->m_F0) {
+            x = x * (0x1000 - (b->m_F0 << 12) / 1000) / 4096;
+        }
+        if ((b->m_motor->m_20 & 1) && b->m_48C != 0 && b->m_48C != 3) {
+            x = CLAMP16(x, -0x80, 0x80);
+        }
+        b->m_394 += x * 16;
+        m = b->m_motor;
+        o = (b->m_46C << 12) / m->m_120;
+        o = CLAMP16(o, -0x1000, 0x1000);
+        {
+            int z = 0x1000 - b->m_29C / 30;
+
+            if (z < 0) {
+                z = 0;
+            }
+            o = o * z / 4096;
+        }
+        if (abs(b->m_440) > 16) {
+            int n = b->m_440 * 3 / 4;
+
+            if (b->m_58 == 0) {
+                n *= 2;
+            }
+            if (b->m_58 == 2) {
+                n *= 4;
+            } else if (b->m_58 == 1) {
+                n *= 2;
+            }
+            o += n;
+            o = CLAMP16(o, -0x1000, 0x1000);
+        }
+        b->m_CC = (b->m_CC + m->m_100 * o / 4096) / 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", func_80031500);
+#endif
 
 #ifdef NON_MATCHING
 /* The shape is the original's (the speed ratio clamped into a copy, the

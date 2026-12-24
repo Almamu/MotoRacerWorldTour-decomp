@@ -23,7 +23,7 @@ One file, `src/langimg/chunk_16.cpp`, 0x80031500-0x80033720. New fields in
 `bike.h` (0x61, the link at 0x1B4, 0x500 and 0x504) and `motor.h` (0x16C,
 0x170 and the 11-byte entries at 0x185).
 
-6 functions: 4 match, 1 is parked, 1 is still asm.
+6 functions: 4 match, 2 are parked.
 
 ## The settings
 
@@ -50,8 +50,8 @@ globals.
   alternating, its two vectors with all three loads first (`VecCopyL`);
   as struct assignments the vectors used `$t0`-`$t2` at fixed offsets.
   chunk_43's `func_80067650` copies the same link.
-- **Still asm.** `func_80031500` (1350 instructions, marked hand-written),
-  not tried (`func_80032A14` is now parked, below).
+- **`func_80031500`** (1350 instructions; splat marks it hand-written for
+  `MULSHIFT`'s `sub`, but it's compiled) is written and parked, below.
 
 ## Large functions pass
 
@@ -69,9 +69,47 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80031500` | asm | 1350 instructions |
+| `func_80031500` | parked | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC: registers, 35 runs |
 | `func_80032A14` | parked | the engine sound's range and the wheelie flags: a copy, a clamp |
 | `func_80033280` | matches | the value at 0x500 from the distance |
 | `func_800333F8` | matches | the bike placed and reset |
 | `func_800334B0` | matches | whether it's past the upshift point |
 | `func_800334E8` | matches | the bike set from another |
+
+## Group 2g, wave 4
+
+`func_80031500` (1349 instructions) written from the asm and parked:
+1078 differ, nearly all registers, 35 short runs out of place. It starts
+as `func_80032A14` does (the speed ratio clamped, the ratio kept in a
+second variable), turns the velocity toward the heading, sets 0x488 and
+0x484, the force from the motor's values at 0x120-0x126 and
+`func_80030D70`, handles the slide at 0x4DA (eleven steps through
+0x51C) and the turn at 0xF0/0xF2, blends 0x470, then the velocity with
+0x45C by the motor's 0x128-0x134, and sets 0x3AC, 0x39C, 0x440, 0xF8,
+0x394 and 0xCC. The motor's fields at 0x110 (a `short`), 0x124-0x138 and
+0x144 are named by their loads in `motor.h`.
+
+- **The tests of the byte fields are `lb`.** 0x2E3, 0x416, 0x4D8 and 0x4DA
+  are `u8` in `bike.h` for their other users; read through `S8()` (a
+  `*(s8 *)&` cast) they load with `lb` as the original's.
+- **GCSE's loads.** The kind at 0x58 and 0xF0/0xF2 come back as `lbu`/`lhu`
+  with `sll`/`sra` where a later test reads them again: GCC 2.91's GCSE
+  makes the second read available early. Written as plain field reads,
+  the original's loads appear.
+- **One `sw` for three values.** `b->m_488` is set to 0x1000, 0x1000 - 2d
+  or d / 2 through a local stored once (`k -= dot * 2` for the second, `k`
+  holding 0x1000), and the zero case stored on its own with a `goto`
+  past the shared store, the `!m_149` arm last.
+- **The flag from `andi`/`sltiu`.** `ok = f & 8; ok = !ok;` where `ok = (f
+  & 8) == 0` gave `srl`/`xori`/`andi` and `< 1` gave `slti`.
+- **Copies member by member.** The vectors copied into 0x51C and 0x45C and
+  from one stack vector to another load into `$v0`/`$v1`/`$a0`, not the
+  struct copy's `$t` registers: `VecCopyL`.
+- **Still off:** registers almost everywhere from the bike's register on:
+  the original keeps the velocity's address twice (`$s7` and `$s3`, the
+  second later reused for a stack vector's address), which spills
+  `func_80032A14`'s result to 0xA0 (frame 0xD0, here 0xC8); a pointer
+  variable `vel2` for it took the shape to 33 runs but didn't give the
+  copy. In the shape: 0x45C's address set again after the chain, copies
+  of the motor and of its 0x130 for the blend, the doubled ratio's clamp,
+  and 0x110 read once here where the original reads it again.

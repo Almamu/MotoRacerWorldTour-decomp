@@ -731,6 +731,10 @@ at each position.
 - **`andi`/`bnez` or `xori`/`andi`.** `if (!(f & 1)) { ... }` can come
   out as `xori f, 1; andi 1; beqz`; chunk_21's `func_8003CD88` tests
   `andi f, 1; bnez`, which `if (f & 1) return;` gave.
+- **A one-bit flag as `andi`/`sltiu`.** `ok = (f & 8) == 0;` comes out
+  as fold's single-bit form (`srl 3; xori 1; andi 1`), `< 1` as `slti`;
+  with the mask in the variable first (`ok = f & 8; ok = !ok;`) the test
+  is `andi 8; sltiu 1`, the original's in chunk_16's `func_80031500`.
 - **Two identical returns kept apart.** GCC merges two `return &X;`;
   chunk_64's `func_80091414` has the default's address built twice, which
   `return found ? &t[i] : &X;` at the end gave.

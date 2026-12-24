@@ -186,3 +186,20 @@ too. Left: the vtable call on `o->m_280` inside the third `do`/`while`
 loads the object into `$a1` and the delta into `$a0` (the original the
 other way round); `VCALLV` or a local for the object didn't change it, and
 `tools/sweep.py` (dowhile, swap) found nothing better.
+
+## Group 2g, wave 4
+
+`func_800452BC` stays at 4 off. The vtable call after the pass loop
+(`VCALL(o->m_280, 2)`) has the object in `$a1` and the delta in `$a0`;
+the original the other way round. Both are local to the call's block, so
+local alloc places them: `tools/regprio.py --local` gives the delta
+(8 weighted references, live 3) a higher priority than the object (12,
+live 10), and both are suggested `$a0` by the add into the argument, so
+the delta gets it. The third such call (`VCALL(o->m_280, 4)`) is like
+this in the original too. Tried without effect: the object or the
+entry in a local, the delta in a local, the sum written the other way
+round or into a `char *` first (`t += delta`), the call through an
+inline, `l` reassigned for the call; reading `o->m_280` again for the
+function's load (`char *t = (char *)o->m_280; t += ...;
+o->m_280->m_vtable[2].m_func(t)`) put the object in `$a0` but copied the
+vtable (108 off). A permuter run (2200 iterations, base 25) found nothing.
