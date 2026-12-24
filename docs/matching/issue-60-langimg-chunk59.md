@@ -206,3 +206,15 @@ globals.
 - #701's pattern: no change in `func_80087EB0` (`func_80088D04`'s or
   `func_800891E8`'s result in its own variable) or `func_80088D04` (each
   update's result in its own variable before the `&=`).
+
+## Group 5aa
+
+- `func_80088D04` (16): `need2 = skip1;` at the top (zero on the path
+  where it's read) is folded too: CSE records `skip1 == 0` from the
+  branch. `need1 = need2;` with `need2 = 0` just before the `if` instead
+  of in the declaration, or with `if (all) ... else` order: no change.
+  Only the copy and the top's clear differ (139 built of 140).
+- `func_80087900` (2): the second quotient in a variable of its own
+  (block-local, declared up front, `short`, or both quotients computed
+  before both stores), assigned back to `k` (29 to 34), to `p` (32), or
+  through `v = s->m_00[i]` (3): none gives it `$a0`.
