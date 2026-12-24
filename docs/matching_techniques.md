@@ -4988,6 +4988,17 @@ isn't the original's yet).
 
 ### Hand-written assembly
 
+**Check "hand-written" GTE loops for GCC's tells first.** chunk_60c's
+`func_8008B168` was listed as a loop software-pipelined by hand and
+entered in its middle. It's a `do { } while` entered by a `goto` to the
+middle of its body. Its second `swc2` goes through `addiu $v0, $v1, 4`
+(an `asm` taking `q + 1` as a register, where hand-written code would
+use `4($v1)`), and the loop's -1 is rematerialised inside it. It matched
+first try. `addi`, `add`, `sub` and `neg` in ordinary code (not
+`MULSHIFT`'s `sub`), a hand-made `$sp` frame, or `$ra` used as a data
+register are what mark the truly hand-written ones (chunk_74's six,
+chunk_61's strips: `addi $a2, $zero, -0x10`).
+
 Stays assembly: a run of it at the end of a chunk becomes its own `asm`
 segment (`asm/sces/vlc.s`); a single function inside a chunk is listed in
 `config/<target>/handwritten.txt` (it keeps its `INCLUDE_ASM` and counts

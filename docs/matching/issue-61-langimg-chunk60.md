@@ -36,7 +36,7 @@ also `-fno-rerun-cse-after-loop` (Group 5, wave 6).
 | `func_8008A70C` | parked | a sprite's node from the pool, chunk_60b: one copy too many (14 off aligned; Group 5, wave 6) |
 | `func_8008AF5C` | matches | the entries of this frame dispatched once |
 | `func_8008B000` | matches | a group's points seen from the camera (Group 4 pass) |
-| `func_8008B168` | hand-written | a GTE loop (`rtps`), listed in handwritten.txt (Group 4 pass) |
+| `func_8008B168` | matches | a strip's points projected into the scratchpad (group 5q: compiled after all) |
 
 - **An empty constructor's loop.** `func_80089B6C` allocates an array of
   36-byte items and then counts down to -1 doing nothing: the loop GCC
@@ -291,3 +291,14 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   texture words' loads, in every case or the first only: no change
   (the first scheduling pass orders them anyway); before the code's
   test: 277.
+
+## Group 5q: `func_8008B168` is compiled
+
+- `func_8008B168` matches; it's out of `config/langimg/handwritten.txt`.
+  The "loop entered in its middle" is GCC's: a `do { } while` entered with
+  a `goto` to the projection, so each pass stores the previous point's
+  results (`swc2` through `q` and `q + 1`: GCC's `addiu $v0, $v1, 4` for
+  the second, which hand-written code would fold into the offset) and
+  loads the next while the GTE works. The `rtps` is a local macro without
+  `nop`s, and the -1 the count is compared with stays in the loop (the
+  chunk has no `-fmove-all-movables`). It matched first try.
