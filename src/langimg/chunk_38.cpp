@@ -736,31 +736,31 @@ int func_8005DF6C(Own38 *o, int f, Ctl38 *c) {
     return 1;
 }
 
-static inline void func_8005E000_cpy(Rec38 *d, Rec38 *s) {
-    d->m_00 = s->m_00;
-    d->m_04 = s->m_04;
+// The record's two halves (its words are copied at their offsets by the caller)
+static inline void RecHalves38(Rec38 *d, Rec38 *s) {
     d->m_08 = s->m_08;
     d->m_0A = s->m_0A;
 }
 
-#ifdef NON_MATCHING
-// The record's copy: the original loads and stores its two words at their offsets, then its two halves through the records' addresses, the result in $v1; ours takes the source's address after the first word
 int func_8005E000(Own38 *o, Cfg38 *c) {
     int r = 0;
 
     if (c) {
         o->m_378->m_F4 = c->m_40;
         o->m_378->m_194 = c->m_108;
-        func_8005E000_cpy(&o->m_378->m_1DF8, &c->m_F8);
+        {
+            Run38 *run = o->m_378;
+
+            run->m_1DF8.m_00 = c->m_F8.m_00;
+            run->m_1DF8.m_04 = c->m_F8.m_04;
+            RecHalves38(&run->m_1DF8, &c->m_F8);
+        }
         o->m_378->m_1E04 = c->m_104;
         D_800C8DBC = c->m_130;
         r = 1;
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_38", func_8005E000);
-#endif
 
 int func_8005E0D8(Own38 *o) {
     int r = 0;

@@ -109,6 +109,7 @@ void func_80063434(Obj41 *o, int v);
 int func_8006343C(Obj41 *o);
 void func_80063448(Obj41 *o, int v);
 int func_80063450(Obj41 *o);
+void func_8006347C(Obj41 *o, Vec41 v);
 int func_80063A04(Obj41 *o);
 int func_80063A30(Obj41 *o);
 int func_80063A5C(Obj41 *o);
@@ -247,7 +248,11 @@ int func_80063450(Obj41 *o) {
     return (o->m_D0 << 12) / 25736;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_8006347C);
+// An empty method in two vtables: its vector, passed by value in $a1-$a3,
+// goes to its stack home (the stores are ordinary insns, so one fills the
+// jr delay slot). A varargs function saves $a0 too.
+void func_8006347C(Obj41 *o, Vec41 v) {
+}
 
 void func_8006348C(Obj41 *o, int *a, int *b) {
     if (a) {

@@ -33,7 +33,7 @@ the run's bikes (`Bike34`, 0x568 bytes):
 
 One file, `src/langimg/chunk_34.cpp`, 0x800554E0-0x800574EC.
 
-10 functions: 7 match, 3 are parked.
+10 functions: 8 match, 2 are parked.
 
 ## The settings
 
@@ -90,7 +90,7 @@ globals.
 | `func_800557C4` | parked | the race ended: results, records, menu (28 runs out of place) |
 | `func_8005663C` | matches | the next step started |
 | `func_800567CC` | matches | the step checked |
-| `func_80056874` | parked | the race's clock: registers |
+| `func_80056874` | matches | the race's clock |
 | `func_80056B68` | matches | a bike's times added to |
 | `func_80056CD4` | matches | a bike passing a gate |
 | `func_80056F64` | matches | a lap done |
@@ -114,3 +114,12 @@ loop's constants in saved registers as the original does (890 to 793
 off). Left: the original saves `$s7` too, walks `D_800D5F84` with its own
 pointer, tests `D_800D5F40 == 8` with `xori`, and stores an entry's flags
 twice (three fields cleared, then `m_d` set) where GCC here merges them.
+
+## Fourth wave, group 3
+
+- **`func_80056874`** (the race's clock) matches with the run's kind tested
+  and the bikes walked through `o->m_378` again instead of a local `q`
+  taken after the time's test. CSE gives the kind's tests the run it loaded
+  for the test (`$a2`); the loop's start, past a label, keeps its own copy
+  (`$a0`), the copy the original makes in the branch's delay slot. With the
+  local, both were the one register (5 off).
