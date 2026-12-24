@@ -508,8 +508,12 @@ void func_80134444(CPair *buf, u_long *out, int w, int h) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent as far as read; the original assigns the registers and
- * the stack frame differently throughout */
+/* Equivalent; the control flow and frame match, one instruction more. Left: buf and image swap
+ * saved registers (and i with them: image's priority falls between i's and
+ * buf's in the original), the 16-bit path's rect stores are scheduled in
+ * another order, and the multiply's operands come swapped. The column loop
+ * is a goto loop: as a C loop, the loop pass strength-reduces x + i * 16 and
+ * the table index, which the original doesn't. */
 /* Decodes a BS picture with the MDEC into VRAM at x, y, using buf (base,
  * size) as scratch: 16 pixels wide strips; an "MCOL" picture is a table of
  * separately coded strips. In 16-bit mode near-black pixels become 0
@@ -519,80 +523,96 @@ int func_80134948(CPair *buf, void *image_, int mode, int x, int y) {
     RECT rect;
     int ok = 0;
     u8 *data = image + 8;
-    int cols;
-    int i;
-    u8 *col;
     int size;
     int words;
     u_long *out;
-    short *p;
-    int k;
-    short c;
 
     if (bcmp(data, "MCOL", 4) == 0) {
+        int cols;
+        int i;
+        u8 *col;
+        int sz;
+        int nw;
+        u_long *o;
+        short *p;
+        int k;
+        short c;
+        int j;
+        int n;
+        int r;
+        int g;
+        int b;
+
         cols = *(u16 *)(image + 4) >> 4;
         i = 0;
-        col = image + cols * 4 + 0xC;
+        col = cols * 4 + image + 0xC;
         DecDCTReset(0);
         func_801365F8();
-        if (cols == 0) {
-            return ok;
-        }
-        do {
-            size = DecDCTBufSize((u_long *)col);
-            words = (mode + 2) * (*(u16 *)(image + 6) * 4);
-            out = (u_long *)(buf->m_00 + size * 4 + 4);
-            if (size * 4 + words * 4 < buf->m_04) {
+        if (cols != 0) {
+        next:
+            sz = DecDCTBufSize((u_long *)col) * 4;
+            nw = (mode + 2) * (*(u16 *)(image + 6) * 4);
+            o = (u_long *)(buf->m_00 + sz + 4);
+            if (sz + nw * 4 < buf->m_04) {
                 func_80136644((u_long *)col, (u_long *)buf->m_00);
                 DecDCTin((u_long *)buf->m_00, mode);
                 rect.w = 16;
                 rect.y = y;
                 rect.x = x + i * 16;
                 rect.h = *(u16 *)(image + 6);
-                DecDCTout(out, words);
+                DecDCTout(o, nw);
                 DecDCToutSync(0);
                 if (mode) {
-                    func_80134444(buf, out, 16, *(u16 *)(image + 6));
+                    func_80134444(buf, o, 16, *(u16 *)(image + 6));
                 } else {
-                    p = (short *)out;
-                    for (k = 0; k < words * 2; k++) {
-                        c = p[k];
-                        if ((c & 0x1F) < 3 || (c & 0x3E0) < 0x41 || (c & 0x7C00) < 0x801) {
-                            p[k] = 0;
+                    p = (short *)o;
+                    n = nw * 2;
+                    for (k = 0; k < n; k++) {
+                        c = *p;
+                        r = c & 0x1F;
+                        g = c & 0x3E0;
+                        b = c & 0x7C00;
+                        if (r < 3 || g < 0x41 || b < 0x801) {
+                            *p = 0;
                         }
+                        p++;
                     }
                 }
-                LoadImage(&rect, out);
+                LoadImage(&rect, o);
                 ok = 1;
             } else {
                 printf("MDEC Tmp Buffer size is more lower ");
             }
-            i++;
-            col += (((u32 *)data)[i] >> 2) << 2;
-        } while (i < cols);
-        return ok;
-    }
-    size = DecDCTBufSize((u_long *)data);
-    out = (u_long *)(buf->m_00 + size * 4 + 4);
-    words = *(u16 *)(image + 6) * 8;
-    if (size * 4 + *(u16 *)(image + 6) * 32 < buf->m_04) {
-        DecDCTReset(0);
-        func_801365F8();
-        func_80136644((u_long *)data, (u_long *)buf->m_00);
-        DecDCTin((u_long *)buf->m_00, 0);
-        rect.y = y;
-        rect.w = 16;
-        rect.h = *(u16 *)(image + 6);
-        for (rect.x = x; rect.x < x + *(u16 *)(image + 4); rect.x += 16) {
-            DecDCTout(out, words);
-            DecDCToutSync(0);
-            LoadImage(&rect, out);
-            DrawSync(0);
+            j = i + 1;
+            col += (((u32 *)data)[j] >> 2) << 2;
+            i = j;
+            if (i < cols) {
+                goto next;
+            }
         }
-        ok = 1;
-        return ok;
+    } else {
+        size = DecDCTBufSize((u_long *)data);
+        out = (u_long *)(buf->m_00 + size * 4 + 4);
+        words = *(u16 *)(image + 6) * 8;
+        if (size * 4 + *(u16 *)(image + 6) * 32 < buf->m_04) {
+            DecDCTReset(0);
+            func_801365F8();
+            func_80136644((u_long *)data, (u_long *)buf->m_00);
+            DecDCTin((u_long *)buf->m_00, 0);
+            rect.y = y;
+            rect.w = 16;
+            rect.h = *(u16 *)(image + 6);
+            for (rect.x = x; rect.x < x + *(u16 *)(image + 4); rect.x += 16) {
+                DecDCTout(out, words);
+                DecDCToutSync(0);
+                LoadImage(&rect, out);
+                DrawSync(0);
+            }
+            ok = 1;
+        } else {
+            printf("MDEC Tmp Buffer size is more lower ");
+        }
     }
-    printf("MDEC Tmp Buffer size is more lower ");
     return ok;
 }
 #else
