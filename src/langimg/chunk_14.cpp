@@ -137,20 +137,24 @@ static inline void SVecZero(SVECTOR *v) {
     v->vz = 0;
 }
 
-/* The bike's state on the ground stepped (33 of 822 instructions differ,
- * docs/matching/issue-15-langimg-chunk14.md): its landing measured (the
- * fall's slope at 0x50C, the shake at 0x5E), whether it crashes (0x187 of
- * its owner: -1 or -2), the lean at 0x42A from the landing's slope, then
- * func_8002D3C0, and on the ground the suspension's grip handed to
- * func_8002CED4 (on both wheels) or func_8002D1EC (on one). Left: the
- * wheels' fractions (f, r) after the second normal, in other registers
- * (the motor in $a3 for $t0, the first fraction in $t0 for $a1). The
- * second argument is copied into a local for func_8002D3C0 (the two
- * arguments' saved registers come out as the original's). The second
- * normal's sum is in a block of its own, so its address is taken after the
- * call (an inline's parameter would be computed before it and kept in
- * $s0), with an unused vector before it so that it lands at 0x40, past
- * the 0x30 the argument copy for func_8002D1EC takes again. */
+/* The bike's state on the ground stepped (10 of 822 instructions
+ * differ, 4 aligned, docs/matching/issue-15-langimg-chunk14.md): its
+ * landing measured (the fall's slope at 0x50C, the shake at 0x5E),
+ * whether it crashes (0x187 of its owner: -1 or -2), the lean at 0x42A
+ * from the landing's slope, then func_8002D3C0, and on the ground the
+ * suspension's grip handed to func_8002CED4 (on both wheels) or
+ * func_8002D1EC (on one). The wheels' fractions: the first in a
+ * variable of its own (q, so that it stays local to the block) and each
+ * divisor in its own (t, u). Left: the scheduler puts the velocity's
+ * address (v) last before the m_58 == 2 test, into the branch's delay
+ * slot, where the original has it right after the second division and
+ * the halving's sra in the slot. The second argument is copied into a
+ * local for func_8002D3C0 (the two arguments' saved registers come out
+ * as the original's). The second normal's sum is in a block of its own,
+ * so its address is taken after the call (an inline's parameter would
+ * be computed before it and kept in $s0), with an unused vector before
+ * it so that it lands at 0x40, past the 0x30 the argument copy for
+ * func_8002D1EC takes again. */
 void func_8002D870(Bike *b, int a1, int a2) {
     Vector3 n;
     Motion *m, *m2;
@@ -347,7 +351,7 @@ done:
     if (m2->m_14 && m2->m_18) {
         if (b->m_58) {
             Vector3 *v;
-            int h, f, g, r, t;
+            int h, f, g, r, t, q, u;
 
             {
                 Vector3 unused, s;
@@ -358,13 +362,13 @@ done:
             func_80098F94(&n, 12);
             mo = b->m_motor;
             t = mo->m_AC - mo->m_C0 - mo->m_BC;
-            f = ((b->m_5D0->m_1C - mo->m_BC) << 12) / t;
-            t = mo->m_B0 - mo->m_C8 - mo->m_C4;
-            r = ((b->m_5D0->m_20 - mo->m_C4) << 12) / t;
+            q = ((b->m_5D0->m_1C - mo->m_BC) << 12) / t;
+            u = mo->m_B0 - mo->m_C8 - mo->m_C4;
+            r = ((b->m_5D0->m_20 - mo->m_C4) << 12) / u;
             v = &b->m_2A0;
+            q = 0x1000 - q;
             r = 0x1000 - r;
-            f = 0x1000 - f;
-            h = (r + f) / 2;
+            h = (r + q) / 2;
             if (b->m_58 == 2) {
                 g = 0x1000;
                 if (mo->m_16C) {

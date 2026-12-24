@@ -97,13 +97,13 @@ extern short D_800CA968[256]; // random 4.12 fractions
 }
 
 #ifdef NON_MATCHING
-/* Registers (195 aligned, 11 opcode runs out of place, 1 instruction
- * short). The shape is the original's but for its spilled cz, which
- * here keeps $fp; the particles take $s7 (the original's $fp) and most
- * temporaries are one register along from the original's: one more
- * pseudo there keeps a $t register over the loop, so the sprite
- * definition's pointer takes $t9 here where the original's goes to $s2
- * (docs/matching/issue-8-langimg-chunk07.md, group 1r). */
+/* Registers (172 aligned, 14 opcode runs out of place, 1 instruction
+ * short). The particles have the original's $fp, cz is spilled and len
+ * and the OT have $t8/$t9 as there; left: q0 is spilled (the original's
+ * $t3, with the corners of the second sprite stored through it), so the
+ * counter n keeps $s2 where the original spills it, and the MULSHIFTs'
+ * reloads take other registers (docs/matching/issue-8-langimg-chunk07.md,
+ * group 1s). */
 extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, uv3
 
 #define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
@@ -240,13 +240,13 @@ void func_8001F7E4(Particles *ps) {
         }
         age = e->m_alpha;
         if (age < d->m_mid) {
-            w = MULSHIFT(e->m_a.m_step[0], age, e->m_a.m_shift[0]);
-            w = scale * (d->m_a[0] + w) >> 15;
+            c = MULSHIFT(e->m_a.m_step[0], age, e->m_a.m_shift[0]);
+            w = scale * (d->m_a[0] + c) >> 15;
             h = d->m_b[0] + MULSHIFT(e->m_b.m_step[0], age, e->m_b.m_shift[0]);
         } else {
             age -= d->m_mid;
-            w = MULSHIFT(e->m_a.m_step[1], age, e->m_a.m_shift[1]);
-            w = scale * (d->m_a[1] + w) >> 15;
+            c = MULSHIFT(e->m_a.m_step[1], age, e->m_a.m_shift[1]);
+            w = scale * (d->m_a[1] + c) >> 15;
             h = d->m_b[1] + MULSHIFT(e->m_b.m_step[1], age, e->m_b.m_shift[1]);
         }
         h = scale * h >> 15;

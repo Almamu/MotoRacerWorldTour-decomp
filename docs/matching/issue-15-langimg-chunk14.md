@@ -70,7 +70,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8002D700` | matches | a value shown with its sign |
-| `func_8002D870` | parked | the bike's landing and grip on the ground: registers (43 of 822 off, wave 4 group 1f) |
+| `func_8002D870` | parked | the bike's landing and grip on the ground: registers (10 of 822 off, 4 aligned, group 1s) |
 | `func_8002E548` | matches | the vector at 0x2A0 cut and measured |
 | `func_8002E684` | matches | the value at 0x328 computed |
 | `func_8002E7E4` | matches | the value at 0x328 set |
@@ -189,3 +189,26 @@ in place), the same for both: 12 combinations, 27 to 71 aligned. The
 numerator as its own statement (`f = b->m_5D0->m_1C - mo->m_BC; f = (f
 << 12) / t;`) is the one with 0 runs out of place (65 aligned, the motor
 in `$t1` for `$t0`), the same shape as wave 8's.
+
+## Group 1s: `func_8002D870` (33 to 10 off, 27 to 4 aligned)
+
+The original keeps the first fraction in its numerator's register
+(`$a1`, `mflo $a1`), so it is local to the block there; here `f` is
+reused for the grip's clamp at the end (`f = h < 0 ? 0 : ...`), so it was
+global and took `$t0`, pushing the motor to `$a3`. Three changes:
+
+- The first fraction in a variable of its own (`q = ((b->m_5D0->m_1C -
+  mo->m_BC) << 12) / t;`): 17 aligned, the motor and the travel's
+  pointer in the original's `$t0`/`$a3`.
+- `q = 0x1000 - q;` before `r = 0x1000 - r;`, summed `(r + q) / 2`: 9.
+- The second divisor in a variable of its own (`u`, not `t` again): 4.
+
+Left (10 by position): the scheduler leaves `v = &b->m_2A0` last before
+the `m_58 == 2` test, and reorg puts it in the branch's delay slot; the
+original has it right after the second division, the halving's `sra` in
+the slot, and so the `2` in `$a1` (the sum still live in `$v0`). `v` set
+anywhere from the motor's load to the sum gives the same code (before
+the normal's block, 5 aligned and 38 off); `h /= 2` as its own statement
+36 aligned. With the variables shuffled instead (the second divisor into
+`r`, the first quotient into `t`) the scheduler computes the second
+fraction first (51).

@@ -50,7 +50,7 @@ the first field, and a second pointer to `h` did not change it.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8001F7E4` | parked | the particles drawn as sprites: registers (195 aligned, group 1r) |
+| `func_8001F7E4` | parked | the particles drawn as sprites: registers (172 aligned, group 1s) |
 | `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers only (16 off, wave 9: the vectors read in order, the ordering-table entry a local) |
 | `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (24 off, group 1i: the Z scale's sum in an inline) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
@@ -303,3 +303,23 @@ The links as `ADD_PRIM_E` (with the entry in a local or not), and the
 depth limit in a block-local before the clamp: `func_8001FCC8` stays at
 15 aligned and `func_8001FEE4` at 24 (two runs out of place with
 `ADD_PRIM_E`).
+
+## Group 1s: `func_8001F7E4` (195 to 172 aligned)
+
+The width ramp's `MULSHIFT` into `c` (the far colour's variable, dead by
+then) instead of into `w` (`c = MULSHIFT(...); w = scale * (d->m_a[0] +
+c) >> 15;` in both arms). `w` drops from 14 references to 6, below `d`
+and the other globals that were one register along: global alloc now
+gives the particles `$fp` and spills `cz`, and `len`/`ot` take the
+original's `$t8`/`$t9` (`tools/regprio.py`: the saved registers are taken
+in priority order, so one value fewer in the `$t`s moves the whole tail
+along by one). A temporary of its own (`ws`) was 221, `flag` 197.
+
+Left: `q0` gets no register (1404, after `q` 7333, `scale` and `dbl`),
+where the original has it in `$t3` with `q` in `$t4`: in the original the
+second sprite's corners are stored through `q0` and its header through
+`q`, but here the copy is propagated (`q0[2] = a` compiles to stores
+through `q`), and `q0 = p + 10; q = q0;` was back at 195. Because `q0`
+is spilled, `n` keeps `$s2` (the original spills it, 0x28) and `e` takes
+`$s1` for `$s2`. The height in `c` or in `scale` after the join, or the
+scaled height in a new variable, were no better.
