@@ -897,14 +897,6 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001AFF4);
 #endif
 
-#ifdef NON_MATCHING
-/* Registers (10 off, 6 aligned; 15 and 11 before group 1y, 123 before the greedy sweeps of wave
- * 4): the original's shape (the loop entered at its test, the first try's height placed before the
- * loop body; the eight ctc2s as one statement). The floor's height in a variable of its own gives
- * out->vy's sum the original's $v0. Left: the zeroed lights in another order (bk1 is zeroed second
- * here: zeroed last, as the original, its live range shrinks below l0's and the two swap $t2 and
- * $t3) and the light colour's words ($v1, $a0, $a1 in the original; c4 has the shortest life and
- * takes $v1 in local alloc whatever their order). */
 /* A position put back on the floor (func_8001AFF4's slopes): when it's
  * under the slope of the half it's in, it's moved out along that slope's
  * normal (both halves tried when the cell has two); when it's above on the
@@ -929,10 +921,10 @@ void func_8001B15C(Grid *g, Vector3 *v, Vector3 *out, Vector3 *n) {
 
     if (w & 0x8000) {
         l0 = 0;
-        bk1 = 0;
         l1 = 0;
         l2 = 0;
         bk0 = 0;
+        bk1 = 0;
         tries = 1;
     } else {
         int s;
@@ -946,11 +938,18 @@ void func_8001B15C(Grid *g, Vector3 *v, Vector3 *out, Vector3 *n) {
         l2 = (u16)b[1] | (b[2] << 16);
     }
     {
-        int c7 = a[3];
         int c4 = a[2];
+        int c7 = a[3];
         int c3 = (u16)a[0] | (a[1] << 16);
 
-        GTE_SET_LIGHT_BK(l0, l1, l2, c3, c4, bk0, bk1, c7);
+        // The light matrix as single moves (one asm with all eight inputs
+        // gave c3 and c4 each other's registers), then the background colour
+        GTE_CTC2(l0, 8);
+        GTE_CTC2(l1, 9);
+        GTE_CTC2(l2, 10);
+        GTE_CTC2(c3, 11);
+        GTE_CTC2(c4, 12);
+        GTE_SET_BK(bk0, bk1, c7);
     }
     y = 0;
     do {
@@ -1002,9 +1001,6 @@ done:
         n->vz = z;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001B15C);
-#endif
 
 static inline void VecCopyL04(Vector3 *d, Vector3 *s) {
     int x = s->vx;

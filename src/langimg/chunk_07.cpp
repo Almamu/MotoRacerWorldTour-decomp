@@ -96,6 +96,22 @@ extern int D_800CA960;
 extern short D_800CA968[256]; // random 4.12 fractions
 }
 
+/* GTE_SET_ROT_VA with its last two ctc2s as asms of their own: the
+ * matrix address dies two insns before the lens's load, which can then
+ * share its register ($v0) under local alloc's widened lives (one asm, or
+ * one ctc2 split off, kept the address off $v0); three statements, as a
+ * do-while around them moves the blocks */
+#define GTE_SET_ROT_VA_LOADS(m) \
+    __asm__ volatile("lw $3, 0(%0)\n\tlw $4, 4(%0)\n\t" \
+                     "ctc2 $3, $0\n\tctc2 $4, $1\n\t" \
+                     "lw $3, 8(%0)\n\tlw $4, 12(%0)\n\tctc2 $3, $2\n\t" \
+                     "lw $3, 16(%0)" \
+                     : \
+                     : "r"(m) \
+                     : "$3", "$4"); \
+    __asm__ volatile("ctc2 $4, $3"); \
+    __asm__ volatile("ctc2 $3, $4")
+
 #ifdef NON_MATCHING
 /* Registers (104 aligned, 153 by position; 105 and 269, one instruction
  * long, before group 1z; 172 aligned before group 1x's greedy sweep). The
@@ -418,15 +434,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001FCC8);
 #endif
 
 #ifdef NON_MATCHING
-/* The Z scale's divisor, for func_8001FEE4: as an inline, the two shifts
- * in the original's registers. */
-static inline int ZSum07(int a, int b) {
-    return (a << 11) + b;
-}
-
-/* Registers only (22 off, 22 aligned): the matrix address, the vertices'
+/* Registers only (14 off, 14 aligned; 22 before group 1ab): the vertices'
  * ends, the ordering table and the loop's pointer and count in other
- * registers. The flag read into a variable of its own puts it in $v0, as
+ * registers. The rotation's last two ctc2s split off gave the matrix
+ * address the original's $v0, and the Z scale's << 11 in a variable of its
+ * own the two shifts' registers. The flag read into a variable of its own puts it in $v0, as
  * the original. Left: the ordering table would have to be allocated after
  * ps (its 4 references over 61 insns outrank ps's 5 over 166), and the
  * count (8 over 80) after the giv for &e->m_prev.vz (7 over 53). */
@@ -447,12 +459,15 @@ void func_8001FEE4(Particles *ps) {
     int cz;
     Particle *e;
 
-    GTE_SET_ROT_VA(&cam->m_view);
+    GTE_SET_ROT_VA_LOADS(&cam->m_view);
     do {
         lens = cam->m_lens;
     } while (0);
     k = lens->m_1C << 16;
-    GTE_SET_ZSF(k / ZSum07(lens->m_14, lens->m_14 << 12), k / (lens->m_14 << 13));
+    {
+        int h = lens->m_14 << 11;
+        GTE_SET_ZSF(k / ((lens->m_14 << 12) + h), k / (lens->m_14 << 13));
+    }
     code = 0x40FFFFFF;
     len = D_800CBDC4->len;
     p = (u_long *)D_800C8C70;
