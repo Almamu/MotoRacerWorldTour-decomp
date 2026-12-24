@@ -239,3 +239,8 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   after it). The permuter (two runs) found only nonsense (an `if` on
   an uninitialized `n`, both arms computing `e`) that moves the index
   load to the original's place.
+- After chunk_61's inlines (`func_8008BCB0`), `func_8008A70C` with its
+  slot's read, its address, the holder's index or `wide` through small
+  inlines (alone and together): still 14 or worse. The copy is PRE's, so
+  only a source in which the test's load isn't also the address's
+  operand would avoid it, and none of these does.
