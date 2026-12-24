@@ -193,3 +193,16 @@ globals.
   through a quotient local or the voice read into a pointer first (no
   change), or both divisions outside the `do`s (22 and more): none
   gives it `$a0`.
+
+## Group 5z
+
+- `func_80088D04` (16 aligned): the original's first flag starts as a
+  copy of the second's register (`addu $a0, $t0`), cleared at the top.
+  `need1 = need2;` with `need2 = 0` at the top, set in a `do { } while (0)`,
+  or `all & 0`, or `need1 = need2 = 0`: CSE folds the copy to a constant
+  (16). With `need2` left unset the copy stays (9 aligned, only the top's
+  clear and the update loops' count register, `$v1` in the original, left)
+  but `need1` is then undefined on that path, so it isn't kept.
+- #701's pattern: no change in `func_80087EB0` (`func_80088D04`'s or
+  `func_800891E8`'s result in its own variable) or `func_80088D04` (each
+  update's result in its own variable before the `&=`).

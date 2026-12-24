@@ -853,6 +853,10 @@ Tile59 *func_80088BBC(Grid59 *g, int i) {
 // (here $a1). The search loops written with gotos, the count's test at the
 // top and the jump back to it (a for is rotated), and the second search's
 // test through a block-local (int b = m_3C && m_40; if (!b) need2 = 1;).
+// need1 = need2 (need2 = 0 at the top) is folded to need1 = 0 by CSE, as
+// is any constant source; with need2 left unset, need1 = need2 gives the
+// copy (9 aligned) but not the original's clear at the top, and changes
+// what the code does, so it isn't kept.
 int func_80088D04(Grid59 *g, int all, int skip1, int skip2) {
     int r1 = 1;
     int r2 = 1;
