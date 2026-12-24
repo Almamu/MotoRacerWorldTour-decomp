@@ -190,3 +190,29 @@ off to 31, `func_80074924` from 74 to 54 and `func_80075058` from 201 to 180.
 The flag changes most of the chunk's matched functions, `func_80074DA0` (between
 them) included, so it would take a cut on each side of `func_80074DA0` or C for
 it that matches both ways; not tried yet.
+
+## Fifth wave, group 4: chunk_49b
+
+The flag lead above, checked per function with every matched function's `.s`
+restored from git (`tools/try_func.py NAME -D NON_MATCHING
+--cflags=-fno-rerun-cse-after-loop`): the functions it changes are all before
+`func_80074510` (`func_8007345C`, `func_8007356C`, `func_800741D8` and
+`func_80074270` stop matching, `func_80073AA0` and `func_80073C2C` get worse),
+and from `func_80074510` on nothing that matches changes, `func_80074DA0`
+included (it changed with its earlier C). So one cut is enough: chunk_49 is cut
+at `func_80074510` into chunk_49b (`config/langimg.yaml`, the Makefile, splat run
+again), with `-fmove-all-movables -fno-rerun-cse-after-loop`.
+
+- `func_80074AC8` (the object stepped along its links) is at 31 off with no
+  change to its C (105 before). Left: the original sets the hoisted 2 before
+  the 1 in its saved registers, loads 1 afresh for the compare of `m_08` (in
+  GCC's loop dump that compare's 1 is one of the movables, matched with the
+  `m_04 == 1` one), reads `m_24` before `m_14`, and has the link and the
+  direction in each other's registers. A local for `m_14` (as the divisor
+  too) puts it back to 105.
+- `func_80074924` (the link the direction steps to) is at 49 off (54 with the
+  flag, 74 before): its two walks are `do { } while (--n)`, as the original's
+  empty count-down loops show (`n` isn't 0 there; the step, invariant, is
+  hoisted in front). A `case 1: break;` gives the original's tree of mode
+  tests (== 2, < 3, == 3) but two more copies of the direction (76 off).
+- `func_80075058` is at 180 off (201 before), registers as before.

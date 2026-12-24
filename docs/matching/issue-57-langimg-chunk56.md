@@ -120,3 +120,14 @@ small globals.
   Left: the dashes' colour word is stored through `b + 0xBB` where the
   original stores through `q`'s register before moving it, with the constant
   in `$a3`; a permuter run found nothing.
+
+## Fifth wave, group 4
+
+- `func_80082FA8` at 4 off: the dashes' word put in `c` and stored in a
+  `do { } while (0)` (`c = 0xC0C0C001; do { q->v = c; } while (0);`) puts the
+  store before `q` moves on, as in the original; it's still through `b + 0xBB`
+  and from `$v1` (the original `q`'s `$s0`, and `$a3`). A sweep of the `-O2`
+  pass switches moves nothing.
+- `func_800826BC` (5 off): the first rectangle's width (`m_24 - 1`) as a local,
+  any order of the locals, stays 5; the width in the shared `v` merges the
+  three branches' stores (50 off).
