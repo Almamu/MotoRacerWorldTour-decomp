@@ -119,12 +119,15 @@ void func_8002F4E4(Bike *b) {
     int ka, kd;
 
     d = (((b->m_234.vy - b->m_240.vy) >> 5) << 12) / m->m_14C;
-    c = d < -0xC00 ? -0xC00 : d <= 0xC00 ? d : 0xC00;
+    do {
+        c = d < -0xC00 ? -0xC00 : d <= 0xC00 ? d : 0xC00;
+    } while (0);
     if (!b->m_5D0->m_14 && !b->m_5D0->m_18) {
         return;
     }
     g = m->m_148 * 98 / 10;
-    w = m->m_14E * 1000 / b->m_298;
+    w = m->m_14E * 1000;
+    w /= b->m_298;
     if (b->m_58 == 3) {
         k = 0x1000 - abs(c) / 2;
     } else {
@@ -163,7 +166,8 @@ void func_8002F4E4(Bike *b) {
         t = b->m_58 == 1 ? 0x333 : 0x666;
     }
     t = t < -0x1000 ? -0x1000 : t <= 0x1000 ? t : 0x1000;
-    f = -(g * (0x1000 - t) / 4096) << 12;
+    f = -(g * (0x1000 - t) / 4096);
+    f <<= 12;
     if (b->m_5D0->m_18) {
         ka = m->m_E4;
         kd = m->m_EC;
@@ -173,7 +177,9 @@ void func_8002F4E4(Bike *b) {
 
             if (e == 1) {
                 ka += 1000;
-                kd += 100;
+                do {
+                    kd += 100;
+                } while (0);
             } else if (e == 2) {
                 ka += 2000;
                 kd += 200;
@@ -181,7 +187,9 @@ void func_8002F4E4(Bike *b) {
         }
         x = ka * x;
         if (b->m_5D0->m_14 || f + x > 0) {
-            f += x;
+            do {
+                f += x;
+            } while (0);
             b->m_318.vx += MULSHIFT(MULSHIFT(-kd * (b->m_5D0->m_20 - b->m_5CC->m_20), w, 13),
                                     (int)m->m_14E, 29);
         } else {
@@ -189,7 +197,9 @@ void func_8002F4E4(Bike *b) {
         }
     }
     b->m_30C.vx += MULSHIFT(f, (int)b->m_motor->m_14E, 24);
-    f = g * (t + 0x1000) / 4096 << 12;
+    do {
+        f = g * (t + 0x1000) / 4096 << 12;
+    } while (0);
     if (b->m_5D0->m_14) {
         m = b->m_motor;
         ka = m->m_E0;
@@ -286,7 +296,8 @@ void func_8002FBA4(Bike *b) {
 
                     go = 1;
                     do {
-                        h = b->m_498 / 2;
+                        h = b->m_498;
+                        h /= 2;
                     } while (0);
                     b->m_498 = h;
                     q = b->m_29C / (b->m_118 / 4096) / 4;

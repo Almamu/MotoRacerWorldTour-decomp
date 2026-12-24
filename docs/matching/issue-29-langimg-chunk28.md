@@ -55,7 +55,7 @@ small globals.
 | `func_80049A24`, `func_80049AE8` | match | the static objects destroyed and constructed |
 | `func_80049B9C` | matches | a name formatted with a suffix |
 | `func_80049C14` | asm | 728 instructions |
-| `func_8004A774` | parked | the free memory shown: the first loads' order (65 off) |
+| `func_8004A774` | matches | the free memory shown |
 | `func_8004AACC` | matches | a buffer freed |
 | `func_8004AB0C` | matches | the static pair stopped, a virtual call |
 | `func_8004AB7C` | matches | a save's settings copied out |
@@ -192,3 +192,22 @@ address order. Left: `t` in `$v1` where the original has `$v0`
 the vtable call's registers at the end. A position count hides this
 kind of progress: with the alias alone it read 166 (one instruction
 short), 21 when aligned.
+
+## Group 2j
+
+`func_8004A774` matches. Two changes took the last 16:
+
+- The vtable function declared returning an `int` (`int (*m_64)(void *o,
+  int n)`, its result unused), as `func_8004AB0C`'s: the call then takes
+  `$v0` for the function and the object stays in `$a2` (16 to 10).
+- The scaled width in a statement of its own: `int t =
+  func_8004C02C(e); t = t * 281 / 256;`. Written as one expression the
+  multiplication's last `addu` went to `$v1` and `t` kept it, so
+  `D_800C8DC8` could take `$v0` and the second scheduling pass loaded it
+  early. With the call's result its own value, `t` ends in `$v0` as the
+  original's, and `D_800C8DC8` loads after it is added (10 to 0). The
+  dumps showed the first scheduling pass already had the original's
+  order (`-dS`): the difference was the registers, not the order.
+
+With those, the `do { } while (0)` and the label's local were no longer
+needed and are gone.

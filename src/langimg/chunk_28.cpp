@@ -225,7 +225,8 @@ struct VtD28 {
     u8 m_00[0x60];
     short m_60;
     short m_62;
-    void (*m_64)(void *o, int n);
+    int (*m_64)(void *o,
+                int n); // its result unused, but an int: the call then takes $v0 for the function
 };
 extern int D_800C8DC4;
 extern int D_800C8DC8;
@@ -427,12 +428,10 @@ char *func_80049B9C(int i, int x, int f) {
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_28", func_80049C14);
 
-#ifdef NON_MATCHING
-// The middle (both runs of four lookups and the sound calls) is the original's. The margin 16 in a local (written as a literal, fold turned (D_800C8DC4 - 16) - n into D_800C8DC4 - (n + 16), and CSE that into D_800C8DC4 - r, keeping r in a saved register) and the scaled width read first (the global then loads after it, as the original) took it from 71 off to 65. Left: the first loads' order (the index of D_800C5FF4 loaded first here, one instruction early, which shifts the rest), the scaled width in $v1 (the original $v0) and the vtable call's registers at the end.
-// Group 2i, 65 to 16: D_800C5FF4 through an 8-byte alias (the index scaled before the table's
-// address, as the original), the call in a do { } while (0) and its first argument read into a
-// local after t (the permuter's find). Left: t in $v1 (D_800C8DC8 is loaded before t is added,
-// so it can't take $v0) and the vtable call's registers.
+/* The free memory shown: D_800C5FF4 through an 8-byte alias (the index scaled before the
+ * table's address), the margin 16 in a local, t scaled in a statement of its own (it then
+ * takes $v0, and D_800C8DC8 loads after it is added) and the vtable's function returning an
+ * int. */
 extern u8 D_800C5FF4s[8] __asm__("D_800C5FF4");
 int func_8004A774(Mem28 *o) {
     Scr28 *e = &((Scr28 *)D_800C5FF4s)[D_800D5F38];
@@ -448,12 +447,9 @@ int func_8004A774(Mem28 *o) {
         s = g->m_C70->m_44 << 3;
     }
     {
-        int t = func_8004C02C(e) * 281 / 256;
-        char *p = D_800C642C;
-
-        do {
-            func_800A5DA4(p, (u32)(D_800C8DC4 - m - n + t + s + D_800C8DC8 + 0x3FF) >> 10);
-        } while (0);
+        int t = func_8004C02C(e);
+        t = t * 281 / 256;
+        func_800A5DA4(D_800C642C, (u32)(D_800C8DC4 - m - n + t + s + D_800C8DC8 + 0x3FF) >> 10);
     }
     n -= s;
     Show28(e, n, g, &D_800CAFB8, 0);
@@ -467,9 +463,6 @@ int func_8004A774(Mem28 *o) {
     v->m_64((char *)D_800C886C + v->m_60, (n / 2) & ~3);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_28", func_8004A774);
-#endif
 
 int func_8004AACC(Buf28 *b) {
     func_800A67E8(0);

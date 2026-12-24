@@ -751,11 +751,13 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         VecCopyL17(MatTrans17(&r1), &p);
         m6 = e->m_60;
         func_80098674(&m6, &r1, &out);
-        d.vx = r1.t[0] - m6.t[0];
         d.vy = r1.t[1] - m6.t[1];
+        d.vx = r1.t[0] - m6.t[0];
         d.vz = r1.t[2] - m6.t[2];
         func_8009887C(&d.vx, out.t);
-        out.m[0][0] <<= 2;
+        do {
+            out.m[0][0] <<= 2;
+        } while (0);
         out.m[0][1] <<= 2;
         out.m[0][2] <<= 2;
         out.m[1][0] <<= 2;
@@ -782,7 +784,9 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
             c = 0x808080;
         }
         v->m_68 = c;
-        D_800C8D34[1] = &Anim17::Draw;
+        do {
+            D_800C8D34[1] = &Anim17::Draw;
+        } while (0);
         v->m_6C = D_800C8D34[a->m_04->m_0A];
         D_800CBCA0_0 = 0x9E;
         D_800CBCA4 = D_800CC2A8;

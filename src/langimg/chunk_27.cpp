@@ -1278,11 +1278,15 @@ int func_8004911C(Obj27 *o, int f) {
         int i;
 
         for (i = 0; i < 2; i++) {
+            do {
+                o->m_D4[i] = g->m_04 + 2 + i * g->m_08;
+            } while (0);
             o->m_CC[i] = g->m_04 + i * g->m_08;
-            o->m_D4[i] = g->m_04 + 2 + i * g->m_08;
-            o->m_C4[i] = g->m_04 + 3 + i * g->m_08;
-            o->m_DC[i] = g->m_04 + 6 + i * g->m_08;
+            do {
+                o->m_C4[i] = g->m_04 + 3 + i * g->m_08;
+            } while (0);
             o->m_BC[i] = g->m_04 + 7 + i * g->m_08;
+            o->m_DC[i] = g->m_04 + 6 + i * g->m_08;
         }
         o->m_310[0] = func_8006AFEC(__builtin_new(0x20));
         func_8006B098(o->m_310[0], 0x20);
@@ -1322,8 +1326,8 @@ int func_8004911C(Obj27 *o, int f) {
         }
         func_80087900(o->m_78, o->m_378->m_10->m_4EC[s], o->m_378->m_10->m_4E8);
         if (p->m_08 == 6) {
-            r = 1;
             func_80079648(func_80078FC4(D_800CBC94, o->m_state), func_80069B24, 0);
+            r = 1;
             func_80069A88(o->m_9C);
         }
         {

@@ -172,3 +172,20 @@ after the copied 0x13C read in the same block, so a dead store can't be
 the original's form there; whatever the source was, it sets one of the
 two registers between the copy and its use in a way flow deletes later.
 Details in docs/matching_techniques.md, "Open problems".
+
+
+## Group 2j, greedy sweep by aligned count
+
+`tools/sweep.py` run greedily (dowhile, swap, split; keep the best, sweep
+again) with each variant scored by its *aligned* difference (difflib over
+the two instruction lists, branch offsets ignored) instead of by position:
+a variant one instruction longer reads as hundreds off by position while
+it is closer. Counts are position / aligned, before -> after.
+Swaps that moved a store or a read across a call it feeds were dropped
+(checked against the original's order).
+
+- `func_80031500`: 1078/446 -> 1045/268. The two `func_8009975C` calls
+  in the other order (`p90` first; neither reads the other's output),
+  `m = b->m_motor` before the `CLAMP16` and `dot >>= 5` in a `do { }
+  while (0)`.
+- `func_80032A14`: 39/36 -> 37/31, `lo = 0` in a `do { } while (0)`.

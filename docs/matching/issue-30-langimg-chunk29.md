@@ -237,3 +237,19 @@ isn't kept.
 
 `func_8004B4B0` from 144 to 100: the seats' store in the loop in a
 `do { } while (0)` (`tools/sweep.py dowhile`).
+
+
+## Group 2j, greedy sweep by aligned count
+
+`tools/sweep.py` run greedily (dowhile, swap, split; keep the best, sweep
+again) with each variant scored by its *aligned* difference (difflib over
+the two instruction lists, branch offsets ignored) instead of by position:
+a variant one instruction longer reads as hundreds off by position while
+it is closer. Counts are position / aligned, before -> after.
+Swaps that moved a store or a read across a call it feeds were dropped
+(checked against the original's order).
+
+- `func_8004BA04`: 257/104 -> 271/58, the `func_80080F30(font,
+  b->m_04[i].m_name, 0x1E, y)` call in a `do { } while (0)`.
+- `func_8004B4B0`: 100/79 -> 212/65: the `D_800D5E48[i].m_00` store in a
+  `do { } while (0)` and `n1 = 1` after `D_800CB2C8 = 1`.
