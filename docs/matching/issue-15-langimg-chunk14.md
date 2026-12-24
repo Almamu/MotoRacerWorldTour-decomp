@@ -70,7 +70,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8002D700` | matches | a value shown with its sign |
-| `func_8002D870` | parked | the bike's landing and grip on the ground: registers (10 of 822 off, 4 aligned, group 1s) |
+| `func_8002D870` | parked | the bike's landing and grip on the ground: two registers swapped (3 of 822 off, 3 aligned, group 1t; a scheduling barrier) |
 | `func_8002E548` | matches | the vector at 0x2A0 cut and measured |
 | `func_8002E684` | matches | the value at 0x328 computed |
 | `func_8002E7E4` | matches | the value at 0x328 set |
@@ -212,3 +212,23 @@ the normal's block, 5 aligned and 38 off); `h /= 2` as its own statement
 36 aligned. With the variables shuffled instead (the second divisor into
 `r`, the first quotient into `t`) the scheduler computes the second
 fraction first (51).
+
+## Group 1t: `func_8002D870` (10 to 3 off, 4 to 3 aligned)
+
+The scheduling pass (`-fschedule-insns`, before register allocation)
+moves `v = &b->m_2A0` from after the second division down to the
+`m_58 == 2` test, wherever it is written, and reorg then fills the
+branch's delay slot with it. Its assignment in a `do { } while (0)` is a
+barrier for that pass (its loop notes): `v` stays where it is written,
+the halving's `sra` is the last free instruction before the branch and
+goes in the slot, as in the original. The same with the `do` around `r =
+0x1000 - r;` (3); around `q`'s and `r`'s, or `h`'s, 40 to 42. A
+workaround: no plainer order of the same statements gets there.
+
+Left: the test's `m_58` and `2` are in `$a1`/`$v1` where the original
+has `$v1`/`$a1`. Both are local to the block; local alloc takes the
+shorter-lived one first (the `2`, loaded after `m_58`), and it gets
+`$v1`. In the original `m_58` went first, so its `2` was probably
+loaded before it (sched2 then moved the load of `2` into the `lb`'s
+delay). `2 == b->m_58`, `b->m_58 - 2 == 0`, a `(u8)` cast, a comma, and
+a `switch` with one case all give the same.

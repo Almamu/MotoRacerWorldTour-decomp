@@ -24,7 +24,7 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 | `func_8002A268` | matches | a push sideways, scaled by `m_3AC` |
 | `func_8002A394` | matches | one of two setups by the motor's flags, then a third call |
 | `func_8002A3F0` | matches | the speed's vector scaled and passed to the motions |
-| `func_8002A7A0` | parked | the lean from the steering, wrapped within the motor's limit: two registers swapped in one branch (12 off) |
+| `func_8002A7A0` | matches | the lean from the steering, wrapped within the motor's limit: the step's product and quotient in `g`, added as it is stored (group 1t) |
 | `func_8002AF8C` | parked | the springs: a first draft |
 | `func_8002B40C` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
 | `func_8002ABE8` | matches | the slope's pull (group 1n) |
@@ -269,3 +269,22 @@ product is local and the `mult` has the original's operand order (`g`,
 `b->m_3B0 += g * a / 127` with no `c` (one `lw` as well, 13 to 20), the
 dead-zone test and the product on `abs(steer)` twice, the tail's clamp
 `e` sharing `a`'s variable (22), and single flags.
+
+## Group 1t: `func_8002A7A0` matches
+
+The product, its quotient and the difference are one variable, the sum
+not stored in a variable at all:
+
+```c
+g = (g - c) / 32;
+g = g * a / 127;
+b->m_43D = 0;
+b->m_3B0 = c + g;
+```
+
+The ways there, from 12 off: `a = a * g / 127; b->m_3B0 = c + a;` 3 (the
+`mult`'s operands the other way round and the quotient in `a`'s
+register); `g = a * g / 127` and `b->m_3B0 = g + c` 1 each. The earlier
+tries all kept a separate statement for the product (`a = g * a;`) or
+for the sum (`a = c + g;`), which ties the product's or the sum's
+register to `a`.
