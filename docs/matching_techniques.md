@@ -831,6 +831,22 @@ hazard`). Group 3u's readings:
   precede the load of `t->m_30`. For `z` to stay last, something has to
   give it a true dependence on an insn of priority 3 or more.
 
+**A spill store after a loop guard's load: let PRE compute the value.**
+chunk_69's `func_8009B17C` spills a loop-invariant pointer (`b`, `s +
+0x3C`) in the delay slot of the loop's first test; ours stored it before
+the test's load. Reload puts a spill store right after the pseudo's set,
+and a stack store may alias the load, so sched2 can't move it past; the
+set itself has to come after the load in sched1's order. Set in the
+source before the loop, it is earlier in the block and sched1 keeps it
+there. As a block local of the loop's body (and of each later use), GCSE's
+PRE finds the sum partially redundant and inserts it at the end of the
+guard's block (`PRE: end of bb N, insn M, copying expression ...` in
+`-dG`), after the load. The insertions go in expression order, and the
+one declared after the body's first call came after the format string's
+`lui`, which sched1 then left after the load: 216 to 7 off by position.
+PRE's registers are numbered late (in its hash table's order), so the
+pseudo's stack slot can move relative to other spilled values.
+
 **A loop's last update before its test, when every register is off.**
 chunk_62's `func_8008DFA0` (a square root by pairs of bits) was 45 of 45
 off, parked as "registers": GCC copied the argument to `$t0` and gave the
