@@ -2940,6 +2940,13 @@ compiled with the chunks' own cc1plus flags:
   all five is one value across the block, allocated after the short ones,
   and every register from there on was one off; a block-local `int sc`
   per use matched.
+  It works the other way too: to make a value lose a register to a
+  neighbour, give it to a function-wide variable already used elsewhere.
+  chunk_11's `func_800283D0` had the speed's ratio in a block's `r` (9
+  references, 14 insns), ahead of the motor's lower end `lo` and in the
+  `$a1` the original gives `lo`; written into the function's `t` it falls
+  behind (`lo` `$a1`, the ratio `$a0`) and the function matches. A sweep
+  over which existing variable takes the value finds these quickly.
 - **Local alloc uses the same priority.** Two values that live within one
   basic block are local alloc's, not global's, and it orders them by the
   same `floor_log2(refs) * refs / length` (the `-dl` dump's "in block N"

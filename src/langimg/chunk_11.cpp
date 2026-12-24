@@ -393,7 +393,6 @@ void func_80027EE0(Bike *b) {
     }
 }
 
-#ifdef NON_MATCHING
 /* The bike's engine and drive for a frame (kind 3 elsewhere): the timers
  * stepped, the wheelie flag (0x2E2) and its ramp (0x3F8, scaling the
  * throttle's rise), the throttle (0x428) towards its target (x the
@@ -558,16 +557,17 @@ void func_800283D0(Bike *b, int x, int y) {
             } else {
                 int sp = b->m_29C;
                 Motor *mo = b->m_motor;
+                int hi = mo->m_154;
                 int lo = mo->m_158;
                 int r, s4, g;
 
                 if (sp <= 0x1F000) {
-                    r = 0;
+                    t = 0;
                 } else {
-                    r = (sp - 0x1E000) / (b->m_118 / 4096 - 30);
+                    t = (sp - 0x1E000) / (b->m_118 / 4096 - 30);
                 }
-                r = r < 0 ? 0 : r > 0x1000 ? 0x1000 : r;
-                f = MULSHIFT(mo->m_154 - lo, r, 12);
+                t = t < 0 ? 0 : t > 0x1000 ? 0x1000 : t;
+                f = MULSHIFT(hi - lo, t, 12);
                 f += lo;
                 if (b->m_14F & 2) {
                     f = MULSHIFT(f, 0x4CC, 12);
@@ -719,9 +719,6 @@ void func_800283D0(Bike *b, int x, int y) {
         b->m_28C = b->m_28C < lo ? lo : b->m_28C > hi ? hi : b->m_28C;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_11", func_800283D0);
-#endif
 
 static inline void VecCopy(Vector3 *d, Vector3 *s) {
     d->vx = s->vx;

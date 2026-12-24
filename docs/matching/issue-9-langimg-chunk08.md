@@ -242,3 +242,11 @@ in `$s3`/`$s4` swapped, the copy of the m_60 sum, the m_5C clamp.
   or a fresh one each move something else), the joint's x/y clamps'
   `$a1`/`$a2` swapped, and two loads near the end swapped.
 
+### `func_80021154`: 34 to 22 off (group 1g, again)
+
+The permuter (8000 iterations from the 34-off version) found a `do { }
+while (0)` around the joint's x limit (`if (px < p->m_12C) do { px =
+p->m_12C; } while (0);`): the joint's x and y clamps take the original's
+`$a1`/`$a2`. `p->m_30 += D_800D6100` or `p->m_110 + D_800D6100` (for the
+two loads swapped near the end) were worse.
+
