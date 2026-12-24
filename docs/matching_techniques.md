@@ -2138,6 +2138,13 @@ two saved registers back in order from it).
   became shifts and adds, `sc = 0xB33; ... x * sc` a `mult` (the function
   is parked for its registers). chunk_09's `func_800254F0` the same with
   -196, the local declared in the block that uses it (`int k = -196;`).
+- **A constant compared with a field: the constant in a local set
+  before the field's read.** When the test's field and constant have each
+  other's registers (the constant, shorter-lived, is local alloc's first),
+  the original loaded the constant first: `int two = 2;` a few statements
+  above the test, `if (b->m_58 == two)`. chunk_14's `func_8002D870` (3
+  off to 0); where it is set matters (see "Keep an address out of a
+  branch's delay slot").
 - **A constant compared in a loop.** chunk_33's `func_800550C0` loads the
   1 its loop compares with before zeroing the count; `one = 1;` written
   there and compared with (`== one`) matched, a literal 1 was loaded after
@@ -2983,6 +2990,12 @@ two saved registers back in order from it).
   `v` written anywhere in the block came out last (10 off). Its
   assignment in a `do { } while (0)` holds it in place (3 off, group 1t):
   the loop notes are a barrier for that pass. A workaround; comment it.
+  It then matched without the barrier (group 1u): the test's constant in
+  a local set just before `v` (`int two = 2; v = &b->m_2A0; ... if
+  (b->m_58 == two)`) is loaded ahead of `m_58`, takes the original's
+  `$a1`, and `v` stays after the division too. Set after `v`, or before
+  the sums above it, the constant was 10 or 241 off; a local for `m_58`
+  instead, 3.
 - **Store and keep in one statement.** `t = *p = v - x;` keeps the new
   value in the register it's computed into, stores it and tests it from
   there; `t = v - x; *p = t;` gave other registers in all four branches
@@ -3056,6 +3069,17 @@ the matrix's and the first vector's addresses (its slot first), and
 declared in a block around the two calls that use it, after them, it
 matched. Where spilled values come in the wrong order, move the
 declaration down into a block.
+
+**An inner loop's stack base kept in the outer loop: a do-while.** When
+the original builds a stack array's address (`addiu $t0, $sp, 0x30`) in
+the outer loop, just before an inner loop over it with no entry test,
+and ours hoists it out of the outer loop into a saved register, check
+the inner loop's shape: chunk_04's `func_8001B350` counts `i` down from 2
+or 3 to -1 as a `for`, whose entry test (`beq $a1, $s2`, the -1 CSE'd
+into `k`'s register) the original doesn't have. As a `do { } while (--i
+!= -1);` the address is set in the outer loop's body as in the original
+(85 to 73 aligned, the original's length): passing the array through an
+inline or a pointer local had not moved it.
 
 **A row pointer against `-fmove-all-movables`.** chunk_31's
 `func_8004FE88` clears `r->m_1A8[i][j]` (two fields) in an inner loop;

@@ -288,3 +288,13 @@ register); `g = a * g / 127` and `b->m_3B0 = g + c` 1 each. The earlier
 tries all kept a separate statement for the product (`a = g * a;`) or
 for the sum (`a = c + g;`), which ties the product's or the sum's
 register to `a`.
+
+## Group 1u: `func_8002AF8C` (still 58 off, 23 aligned)
+
+The first wheel's `m` copy (`addu $t1, $a3` in the `m_14` test's delay
+slot): with the wheel's block reading `b->m_5CC` again (`if
+(b->m_5CC->m_14)` and `b->m_5CC->m_1C` in the force, #657's form) the
+copy comes out, CSE making the second read a copy of the first, but one
+register along (`$a1` into `$t0`, `kind` in `$a3`) and the rest of the
+function shifted: 41 aligned. With the signed copy `sk` on top, 40 (286
+built); `m` set in the block, before or after `mo`, 41.

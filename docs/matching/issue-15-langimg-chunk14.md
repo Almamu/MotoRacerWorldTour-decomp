@@ -70,7 +70,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8002D700` | matches | a value shown with its sign |
-| `func_8002D870` | parked | the bike's landing and grip on the ground: two registers swapped (3 of 822 off, 3 aligned, group 1t; a scheduling barrier) |
+| `func_8002D870` | matches | the bike's landing and grip on the ground (group 1u) |
 | `func_8002E548` | matches | the vector at 0x2A0 cut and measured |
 | `func_8002E684` | matches | the value at 0x328 computed |
 | `func_8002E7E4` | matches | the value at 0x328 set |
@@ -235,3 +235,13 @@ a `switch` with one case all give the same.
 With the barrier, the halving's other spellings were worse: `h = r + q;
 h /= 2;` 58, `(q + r) / 2` 27, the two subtractions folded into the
 sum 6 (821 built) or 41.
+
+## Group 1u: `func_8002D870` matches (3 off to 0)
+
+The `m_58 == 2` test's constant in a local set just before the
+velocity's address: `int two = 2; v = &b->m_2A0;` and `if (b->m_58 ==
+two)`. The `2` is then loaded ahead of `m_58` and gets the original's
+`$a1`, and `v` stays right after the second division without group 1t's
+`do { } while (0)`, which is gone. The same local set after `v` was 10
+off, above the `q`/`r` subtractions 241 (one instruction more), just
+before the halving 3; `k58 = b->m_58` read into a local, 3.

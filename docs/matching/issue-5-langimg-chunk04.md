@@ -51,7 +51,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001AF3C`, `func_8001AFB0` | match | positions to cells and back |
 | `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers (36 off, 29 aligned, group 1s) |
 | `func_8001B15C` | parked | a position put back on the floor along the slope's normal (GTE): registers (11 off aligned, from 123, wave 9) |
-| `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors) |
+| `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors; 73 aligned, group 1u) |
 | `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
 
 - **Bitfields read into a local.** `if (s->m_state)` on a signed 2-bit
@@ -395,3 +395,20 @@ the moves are split.
   `d` (so the call's address is recomputed): the call's address is, but
   the inner loop's base is still hoisted (83; 85 with `&c` in a pointer
   local). The outer loop as a `goto` loop (no loop notes): 134.
+
+## Group 1u: `func_8001B350` (85 to 73 aligned)
+
+The sides' loop as a `do { } while (--i != -1);`: the original has no
+entry test for it (ours compared `i` with `k`'s -1), and with the
+`for` gone the slopes' address (`sp+0x30`) is built in the outer loop
+before the inner one (`$t0`), as in the original, and the function is
+the original's 217 instructions. A pointer local to `d` (`int *pd = d;`
+set in the body, before or after `i`) with the `for` was 71 aligned: CSE
+folds it back to the frame address. The neighbour's test the other way
+round (`nb != -0x7FFF ? cur + nb : 0`) is the same; as an `if` 91.
+
+Left: the walk `t` (14 references, live over the whole function,
+priority 1273) is global alloc's last and is spilled, so `n`, `best` and
+the rest are a register along. The original has `t` in `$s6`, above `n`
+(1985 here) and the two side vectors' addresses (1613, 1449), which it
+spills.
