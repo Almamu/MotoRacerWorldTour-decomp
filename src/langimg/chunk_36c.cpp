@@ -618,19 +618,20 @@ void func_8005A59C(Own36 *o);
 // pointer before its decrement with the first bike's, from a copy of r in $a1); written so, the
 // loop matches but the copy is missing and the registers after it all differ (802 off). With a
 // counter the loop keeps its bgez, but the rest lines up (412 off).
-static inline int InRace36(Run36 *r) {
-    int n = 0;
-    int i;
-
-    for (i = 4; i >= 0; i--) {
-        if ((r->m_2E8[i].m_00 >> 6) & 1) {
-            n++;
-        }
-    }
-    return n;
-}
 
 // How many bikes of a kind are in the race
+static inline int InRace36(Run36 *r) {
+    int n = 0;
+    Bike36 *b;
+
+    b = &r->m_2E8[4];
+    do {
+        if ((b->m_00 >> 6) & 1) {
+            n++;
+        }
+    } while (b-- != r->m_2E8);
+    return n;
+}
 static inline int OfKind36(Run36 *r, int kind) {
     int n = 0;
     Bike36 *b;
@@ -647,8 +648,9 @@ static inline int OfKind36(Run36 *r, int kind) {
 // The kinds of tracks with the second set of tunes
 #define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
-// The original's frame, one instruction more (1148); 412 differ, mostly registers. Left: the
-// HUD's bike count (InRace36) is a pointer loop on a copy of the run's pointer ($a3 to $a1); the tune's tables a, c
+// The original's frame, one instruction more (1148); 397 differ (91 aligned), mostly registers.
+// Left: the HUD's bike count (InRace36, a pointer loop on o->m_378 read in the call) runs on a
+// copy of the run's pointer ($a3 to $a1) in the original; the tune's tables a, c
 // and e are indexed through their addresses kept in $s0, $s3 and $s2 (b and d straight off $sp);
 // the struct copies take $t2-$t5 (here $t1-$t4); and the marks' loop's registers.
 /* The race (re)started: its settings registered on the first start, the HUD's messages set up,
@@ -716,12 +718,9 @@ void func_8005A59C(Own36 *o) {
         l = o->m_B8->m_A8;
         func_800449A8(l);
         if (!(o->m_378->m_00 & 0xA8) && !o->m_304) {
-            Run36 *r;
-
             func_80044A14(l, 2, func_8003CB24(o->m_B8->m_A0, D_800C6A18), 0, 20000, 14, 0, 1, 1);
             func_80044A14(l, 1, func_8003CB24(o->m_B8->m_A0, D_800C6A28), 0, 5000, -1, 1, 0, 1);
-            r = o->m_378;
-            if (InRace36(r) >= 2 || (r->m_00 & 0x102)) {
+            if (InRace36(o->m_378) >= 2 || (o->m_378->m_00 & 0x102)) {
                 func_80044A14(l, 3, func_8003CB24(o->m_B8->m_A0, D_800C6A34), 0, 20000, 15, 0, 1,
                               1);
             }

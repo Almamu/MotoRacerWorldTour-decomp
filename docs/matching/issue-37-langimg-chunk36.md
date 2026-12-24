@@ -76,7 +76,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 | `func_80059FAC` (chunk_36c) | matches | a definition started by the game mode |
 | `func_8005A148` (chunk_36c) | matches (group 3m) | the race's message by mode (GCSE on) |
 | `func_8005A594` (chunk_36c) | matches | returns 1 |
-| `func_8005A59C` (chunk_36c) | parked (group 3j) | the race (re)started: 408 of 1147 off (98 aligned), the original's frame |
+| `func_8005A59C` (chunk_36c) | parked (group 3j) | the race (re)started: 397 of 1147 off (91 aligned), the original's frame |
 
 ## Large functions
 
@@ -253,3 +253,13 @@ Tried for `func_8005A148` first: the vtable through `o->m_vtable` read
 once, `r = 1` before either call or after both, the `o->m_B8` of the
 last call or the name through a local, `-fno-schedule-insns2`,
 `-fno-expensive-optimizations` (2-65 aligned).
+
+`func_8005A59C` (98 to 91 aligned, 408 to 397 by position): the HUD's
+bike count is now a pointer loop, `InRace36(o->m_378)`, with the run
+read again in the call and in the `0x102` test. With the counter loop, or
+with a pointer loop over a local `r`, the shape was worse. The
+original's copy of the run's pointer (`lw $a3`, then `addu $a1, $a3`)
+still doesn't appear. Tried for it (group 4's `OPAQUE55`, an empty asm
+that reads and writes the copy): the asm on `r`, on a copy `q` of it, on
+both, and inside the inline. None of them gave the copy (90-94 aligned),
+so none were kept.
