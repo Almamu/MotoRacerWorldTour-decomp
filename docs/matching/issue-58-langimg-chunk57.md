@@ -382,3 +382,18 @@ each kept swap checked to keep the meaning):
   the copy used only for the second read of `h->m_7C[i]` (then `$s3`
   becomes `f`). Ours spills `i * 4` instead. No flag gives the copy
   (`-fno-gcse` 88, `-fno-rerun-cse-after-loop` 46, others unchanged).
+
+## Group 5u
+
+- `func_80083618` (23 aligned): the draw mode's packet is built off a copy
+  of the reloaded packet pointer, stepped in place (`addu $v0, $t2`, `sw
+  0x18($v0)`, `addiu $v0, 0x18`, `sw 4($v0)`); ours steps a second
+  register. Twenty forms of the end (the step before or between the two
+  stores, the link through `p` or the global, the table entry read
+  before or after) give 22 at best (the wave 8 form in its `do { } while
+  (0)`, with `ot` read where it's used and the link through `p`): not
+  committed.
+- `func_800831BC` (10 off): the call's result in a variable of its own,
+  copied into `width` just before `if (tex)` (where the original copies
+  it, `addu $a3, $v0` in the branch's delay slot): the copy stays, but in
+  a third register (`$t1`, then `$t0`), 13 aligned.
