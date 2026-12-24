@@ -299,3 +299,11 @@ the whole function (177 to 208 aligned).
   turn half). They follow reload's order of spill registers, which counts
   uses across the whole function: that's how the turn half moves the
   position half's registers.
+
+## Group 4w (tries, nothing kept)
+
+- `func_80075588` (63 aligned): the turn's difference and add-back as
+  inlines reading `a` into ints and the copy into `short` locals
+  (`SSub50(a, &t)`, `SAdd50(a, &t)`) reproduces wave 4u's 134 aligned;
+  no global is read in the turn half, so #664's struct-field alias has
+  nothing to apply to.
