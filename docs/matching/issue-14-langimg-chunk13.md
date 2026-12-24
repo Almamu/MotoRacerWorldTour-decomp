@@ -22,7 +22,7 @@ three called from chunk_14's `func_8002D870`:
 One file, `src/langimg/chunk_13.cpp`, 0x8002B800-0x8002D700. Named in
 `bike.h`: 0x550, 0x558, 0x55C; in `motor.h`: the `short` at 0x168.
 
-5 functions: 3 match, 1 is parked, 1 is still asm.
+5 functions: 4 match, 1 is still asm.
 
 ## The settings
 
@@ -60,7 +60,7 @@ globals.
 | `func_8002B91C` | asm | 1390 instructions |
 | `func_8002CED4` | matches | a vector's height eased |
 | `func_8002D1EC` | matches | a vector's height eased towards a plane |
-| `func_8002D3C0` | parked | the channel at 0x534's states: a load |
+| `func_8002D3C0` | matches | the channel at 0x534's states (wave 4) |
 
 ## Near-misses pass
 
@@ -68,3 +68,14 @@ globals.
   conditional expression, `big = l ? (f || l > len + 0x2000) : 0;`. As
   `l && (...)`, or set in `if`s, the length and the flag took each other's
   temporaries.
+
+## Wave 4, group 1: `func_8002D3C0`
+
+From 76 off to matching:
+- **The old rate saved first.** `b->m_55C = b->m_554;` written before
+  the new rate is computed, not after: with that store in between, GCC no
+  longer carries the channel's value from its `> 0xFE0` test (and the 0x1000
+  stored on the other side) into the rate, and reads it again after the
+  test, as the original (76 to 2).
+- **The flag as a test:** `on = (b->m_5CC->m_00 & 0x200) != 0;`, not
+  `((u32)m_00 >> 9) & 1`, which shifted in place (2 to 0).

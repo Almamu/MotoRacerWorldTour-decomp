@@ -975,6 +975,14 @@ to 0).
   1 its loop compares with before zeroing the count; `one = 1;` written
   there and compared with (`== one`) matched, a literal 1 was loaded after
   (the permuter).
+- **`li` then `slt` for a signed `>` with a constant: the constant in a
+  local.** `x > 0x3243` gives `slti x, 0x3244` and the branch inverted;
+  the original's `addiu $v0, $zero, 0x3243; slt $v0, $v0, x; beqz` comes
+  from `lim = 0x3243; if (x > lim)`, set just before the test (set at the
+  top, the `li` is scheduled early into another register). chunk_09's
+  `func_80025074`, which with the shift after its `MULSHIFT` written as its
+  own statement (`a = MULSHIFT(...); a <<= 4;`, the permuter's find) then
+  matched.
 - **`do { } while (0)` around statements.** Twice the permuter's whole
   fix: around `i = 0` before a loop (`func_80017FB4`, its order against
   the loads) and around a loop's body (`func_8001865C`, its registers: the
@@ -1913,6 +1921,13 @@ compiled with the chunks' own cc1plus flags:
   all five is one value across the block, allocated after the short ones,
   and every register from there on was one off; a block-local `int sc`
   per use matched.
+- **A field read again after a store the original didn't forward.** When
+  the original reloads a field after a test of it (and after storing a
+  constant to it on one side) where GCC keeps the tested value or the
+  constant, an unrelated store moved in between can be what made the
+  original reload: chunk_13's `func_8002D3C0` matched (76 off to 2) once
+  `b->m_55C = b->m_554;` came before the rate computed from the field,
+  rather than after it.
 - **A count read from its field each time, not kept in a local.**
   chunk_25's `func_80044AFC` searches entries up to a list's count. With
   `int n = l->m_80;` tested in the range check and the loop, GCC copied
