@@ -42,7 +42,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800653F4` | parked (wave 5) | each linked bike's target speed and speed: one `s = 0` short (36 off) |
+| `func_800653F4` | parked (wave 5) | each linked bike's target speed and speed: one `s = 0` short (34 off, 2 aligned) |
 | `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 654 of 662 built, the original's frame |
 | `func_800663AC` | parked (group 3j) | the bikes' direction, velocity and matrix: 294 of 912 off, the original's frame |
 | `func_800671EC` | matches | eight vectors cleared |
@@ -179,3 +179,18 @@ theirs in the original) gave 572.
 
 The safe sweep kept: `func_80065954` (287 to 225 aligned: a `do` around
 `p164 = &m->m_164`, a split, `func_800997D0` returning `int`).
+
+## Wave 9 (group 3m)
+
+`func_800653F4`: `tools/sweep.py greedy` put a `do` around the flags'
+reload after the first pair of section lookups (`f = m->m_494;`),
+which took it from 5 to 2 aligned (36 to 34 by position). Two things are
+left:
+- the original's second `addu $s0, $zero, $zero` (`s1 = 0;`, after the `s
+  = 0` in the delay slot of the `f & 8` test);
+- the reload's place: the original loads it between the mult and its
+  `mflo`, ours after the sum.
+
+Tried: `s = 0` in an `else` of the `f & 8` test, and the reload before
+the sum (with or without a `do`, or the product in a local first): 2-8
+aligned.

@@ -224,7 +224,11 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
                     s1 = func_80065044(m, m->m_1F4, m->m_1F8, m->m_210, m->m_46C, m->m_464, t);
                     v = func_80065044(m, m->m_1FC, m->m_200, m->m_210, m->m_46C, m->m_464, t);
                     s1 += (v - s1) * m->m_1DC >> 12;
-                    f = m->m_494;
+                    // In a do (the sweep's; 5 to 2 aligned): the reload is still after the sum, the
+                    // original's between the mult and its mflo.
+                    do {
+                        f = m->m_494;
+                    } while (0);
                 }
                 if (f & 0x202) {
                     int v;
