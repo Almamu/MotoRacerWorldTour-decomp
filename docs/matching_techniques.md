@@ -1911,6 +1911,13 @@ compiled with the chunks' own cc1plus flags:
   all five is one value across the block, allocated after the short ones,
   and every register from there on was one off; a block-local `int sc`
   per use matched.
+- **A field read again after a store the original didn't forward.** When
+  the original reloads a field after a test of it (and after storing a
+  constant to it on one side) where GCC keeps the tested value or the
+  constant, an unrelated store moved in between can be what made the
+  original reload: chunk_13's `func_8002D3C0` matched (76 off to 2) once
+  `b->m_55C = b->m_554;` came before the rate computed from the field,
+  rather than after it.
 - **A count read from its field each time, not kept in a local.**
   chunk_25's `func_80044AFC` searches entries up to a list's count. With
   `int n = l->m_80;` tested in the range check and the loop, GCC copied

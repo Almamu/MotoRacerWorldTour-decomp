@@ -205,8 +205,8 @@ int func_8002D1EC(Bike *b, Vector3 *v, Vector3 n) {
     return r;
 }
 
-#ifdef NON_MATCHING
-// The channel's value at 0x534: GCC loads it once, before the test of the state, for both the 0xFE0 test and the rate after it; the original loads it after the test and again for the rate, so its compares and the end come out in other places (76 off).
+// The rate's old value saved before the rate is computed: with the store in
+// between, the channel's value is read again after its test, as the original.
 void func_8002D3C0(Bike *b, int a, int c) {
     if (b->m_58) {
         int old, on, s;
@@ -214,7 +214,7 @@ void func_8002D3C0(Bike *b, int a, int c) {
 
         b->m_534.m_08 = 0x428;
         b->m_534.m_0C = 0x249;
-        on = ((u32)b->m_5CC->m_00 >> 9) & 1;
+        on = (b->m_5CC->m_00 & 0x200) != 0;
         old = b->m_534.m_00;
         if (on && c && a < 63) {
             on = 0;
@@ -277,8 +277,8 @@ void func_8002D3C0(Bike *b, int a, int c) {
             b->m_534.m_00 = 0x1000;
             b->m_550 = 0;
         }
-        s = ((b->m_534.m_00 - old) << 12) / b->m_290;
         b->m_55C = b->m_554;
+        s = ((b->m_534.m_00 - old) << 12) / b->m_290;
         b->m_554 = s;
         if (b->m_5CC->m_10) {
             b->m_410 = 0;
@@ -293,6 +293,3 @@ void func_8002D3C0(Bike *b, int a, int c) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_13", func_8002D3C0);
-#endif
