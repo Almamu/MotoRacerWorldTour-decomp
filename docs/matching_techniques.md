@@ -3396,6 +3396,13 @@ add a move; the one that helps shows which value is in the way: chunk_55's
 `func_8007F5E8` went from 37 to 3 aligned with `OPAQUE(s)` at the entry
 (the string no longer an equivalent of `$a1`, so the previous character,
 which wanted `$a1` for a call, took the original's `$t0`).
+Then look for the plain source that does what the `OPAQUE` did, and
+drop it: there it was a pointer walked in place of the parameter (`u8 *p
+= s; while ((c = *p++) != 0)`, `s` never read again). The parameter dies
+at the entry, as with the asm, and the two functions (with
+`func_8007F33C`, which then matched too) went without `OPAQUE`. A copy
+that's only tested and then walked, as `func_800803C4`'s, is still
+coalesced with the parameter.
 
 **An insn between two neighbours: local alloc's widened lives.** Under
 `INSN_SCHEDULING` local alloc first tries each block-local value with its

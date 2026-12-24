@@ -150,29 +150,31 @@ int func_8007F2C8(Tab55 *t, u8 a, u8 b) {
 }
 
 /* A string's width with its kerning, up to the end of its line. */
-#ifdef NON_MATCHING
-// Written in full, the structure the original's (with -fmove-all-movables: -1, -4, 0xFFFF and the glyphs' base hoisted); left: the space's glyph addressed through the hoisted base where the original indexes the font, the previous character in $a1 where the original has $a3, and the width added through a copy (92 off).
+// Walked through a copy of the string, so the string isn't kept in $a1 and the previous
+// character takes $a3, as the original; the space's glyph width read from the font as a byte,
+// and the glyph's spacing as in func_8007F5E8 (see there).
 int func_8007F33C(Font55 *f, u8 *s) {
-    int w = 0;
     u8 prev = 0;
+    int w = 0;
     int c;
+    u8 *p = s;
 
-    while ((c = *s++) != 0) {
+    while ((c = *p++) != 0) {
         switch (c) {
+        case '\n':
+            return w;
         case '\t':
             w += f->m_06 * 2;
             break;
         case ' ':
             if (f->m_02 <= ' ') {
-                int g = f->m_18[c - f->m_02].m_02;
+                u8 g = ((u8 *)f)[(c - f->m_02) * 4 + 0x1A];
 
-                w += g + (D_800C89E0 != -1 ? D_800C89E0 : f->m_04);
+                w += g + (D_800C89E0 == -1 ? f->m_04 : D_800C89E0);
             } else {
                 w += f->m_06;
             }
             break;
-        case '\n':
-            return w;
         default: {
             u8 i = c - f->m_02;
 
@@ -184,7 +186,9 @@ int func_8007F33C(Font55 *f, u8 *s) {
                         int base = ((f->m_01 * f->m_01) & ~3) + 4;
 
                         if (prev) {
-                            w += ((s8 *)f->m_18)[prev - f->m_02 + f->m_01 * i];
+                            s8 *kt = (s8 *)f->m_18;
+
+                            w += kt[prev - f->m_02 + f->m_01 * i];
                         }
                         g = (Glyph55 *)((u8 *)&f->m_18[i] + base);
                     } else {
@@ -203,7 +207,7 @@ int func_8007F33C(Font55 *f, u8 *s) {
                     }
                     g = &f->m_18[i];
                 }
-                w += g->m_02 + (D_800C89E0 != -1 ? D_800C89E0 : f->m_04);
+                w += g->m_02 + (!(D_800C89E0 != -1) ? f->m_04 : D_800C89E0);
             }
             prev = c;
         }
@@ -211,14 +215,11 @@ int func_8007F33C(Font55 *f, u8 *s) {
     }
     return w;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F33C);
-#endif
 
 /* A text's size, every line: its widest line's width in the top half and its
  * height in the bottom, and the first line's width. */
-// The string through OPAQUE (it isn't kept in $a1 then, so the previous character goes to $t0,
-// not $a1), and the glyph's spacing as `!(D_800C89E0 != -1) ? f->m_04 : D_800C89E0`: with `!=`
+// Walked through a copy of the string (it isn't kept in $a1 then, so the previous character goes
+// to $t0, not $a1), and the glyph's spacing as `!(D_800C89E0 != -1) ? f->m_04 : D_800C89E0`: with `!=`
 // and the arms the other way round (or `==`), the branch's slot stays empty and the arm after
 // it ends in a jump; this way reorg fills the slot from the other arm, as the original does.
 int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
@@ -227,12 +228,12 @@ int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
     u16 h = 0;
     u16 max = 0;
     int c;
+    u8 *p = s;
 
-    OPAQUE(s);
     if (first) {
         *first = 0;
     }
-    while ((c = *s++) != 0) {
+    while ((c = *p++) != 0) {
         switch (c) {
         case '\n':
             h += f->m_00 + (s8)f->m_05;
