@@ -81,7 +81,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `func_8001865C` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
 | `func_80018814` | matches | a wait: `i = 10; while (i--);` |
 | `func_8001889C`, `func_800188CC` | match | a rotation; the alignment table (split addresses) |
-| `func_80018954` | parked | a position on screen; stack addresses (94 off, 40 aligned) |
+| `func_80018954` | parked | a position on screen; scheduling (27 off, 9 aligned, group 1ac) |
 | `func_80018AEC` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
 | `func_80019114` | matches | a prim's 2D item: a texture with a white frame, or a list |
 | `func_800194E4` | matches | a 2D object's draw: the page tested twice, the prim read again |
@@ -235,3 +235,32 @@ The translation as three `GTE_CTC2`s (as `func_80016C3C`'s, #704) in
 place of `GTE_SET_TRANS`: 40 aligned. The ZSF as two single moves, alone
 or with it, is no better (45, 40). Still 94 off: the identity's stores
 and `&m` (the first item above).
+
+## Group 1ac: `func_80018954` (94 off, 40 aligned, to 27 off, 9 aligned)
+
+The shape first, then the registers, by `func_80016C3C`'s recipe:
+
+- The body in the function itself (not an inline called from it), the
+  calls to `func_80098674` and `func_8009887C` through inline wrappers:
+  their stack arguments are computed straight into `$a2`/`$a0`/`$a1` and
+  `&rot` is recomputed for `GTE_SET_ROT_A23` (`addiu $v0, $sp, 0x20`), not
+  kept in a saved register (with the calls direct, 101-105 insns).
+- `pos` and the difference read with the first word through the struct
+  and the others through a pointer (`long x = pos.vx; Vector3 *p =
+  &pos;`, and `long x = m.t[0]; a = m.t; x -= view->t[0]; b = view->t;`
+  ...): the original's `addiu $v0, $sp, 0x10` / `0x54` bases.
+- The ZSF as `func_80016C3C`'s two `GTE_CTC2`s with the `<< 14` in a
+  variable: the lens's registers.
+- No register pins: `GTE_MTC2(0, 0)`, `GTE_MTC2(0, 1)` and a plain `r`
+  give the original's `$t1`, `$t2`, `$t3`, and `pos`'s struct copy then
+  takes `$t1`-`$t3` too (the pins had pushed it to `$t4`-`$t6`).
+- The identity through an inline taking the matrix (`Ident03(&m)`; the
+  diagonal through a pointer local, `m.m[0][0] = mp->m[1][1] = mp->m[2][2]`,
+  is the same) gives the original's mix (`sh 0x10($a1)`, `sh 0x8($a1)`,
+  `sh 0x40($sp)`, the 0s at `$sp`), but sched1 hoists the address above
+  `pos`'s copy, so it's `$v1` with a copy into `$a1` (6 aligned, 103
+  insns). In a `do { } while (0)` it's `$a1` (102 insns, 9 aligned, 27
+  by position), kept; but then the `sxy` copy and `pos`'s reads stay out
+  of the identity's block, where the original interleaves them. The
+  identity first, after the translation's stores, the copy in a `do` or
+  an inline, or the address in a block's pointer local are worse.

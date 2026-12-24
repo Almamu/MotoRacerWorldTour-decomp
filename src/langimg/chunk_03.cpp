@@ -744,14 +744,33 @@ int func_800188CC(int *item) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent (94 off, 40 aligned); the original takes &m into $a1 before
- * the identity's stores and reads pos through a pointer; the body as an
- * inline function (docs/matching_techniques.md, "Stack addresses kept or
- * recomputed") took it from 118 to 111 off, the chunk's --div-no-checks
- * and the rotation through $a2/$a3 to 94, the translation as three
- * GTE_CTC2s to 40 aligned (45) */
+/* Scheduling (27 off, 9 aligned; 94 off, 40 aligned before group 1ac). The body in the function
+ * itself, the pos and difference reads with the first word through the struct and the others
+ * through a pointer (as func_80016C3C), the calls through inlines so their stack addresses are
+ * recomputed, the ZSF as single ctc2s and the vertex's 0s as constants (no register pins: the
+ * struct copy then takes the original's $t1-$t3) give the original's instructions. The identity
+ * through an inline taking &m puts that address in $a1 only with the do around it; without it
+ * sched1 hoists the address above pos's copy and it's $v1 with a copy into $a1 (6 aligned, one
+ * insn more). Left: the do's block boundary keeps the sxy copy and the reads of pos out of the
+ * identity's stores, where the original's scheduler interleaves them. */
+// The identity, by pointer
+static inline void Ident03(MATRIX *p) {
+    p->m[0][0] = p->m[1][1] = p->m[2][2] = 0x1000;
+    p->m[0][1] = p->m[0][2] = 0;
+    p->m[1][0] = p->m[1][2] = 0;
+    p->m[2][0] = p->m[2][1] = 0;
+}
+
+static inline void Mul03(MATRIX *a, MATRIX *b, MATRIX *c) {
+    func_80098674(a, b, c);
+}
+
+static inline void Tr03(long *a, long *b) {
+    func_8009887C(a, b);
+}
+
 /* Where an object's position is on screen, seen through view. */
-static inline void ScreenPos03(MATRIX *view, Cobjet *o, long *sxy) {
+void func_80018954(MATRIX *view, Cobjet *o, long *sxy) {
     Vector3 pos;
     MATRIX rot;
     MATRIX m;
@@ -761,18 +780,15 @@ static inline void ScreenPos03(MATRIX *view, Cobjet *o, long *sxy) {
     CameraLens *l;
     int zsf3, zsf4;
     int tx, ty, tz;
-    register int xy asm("$9");
-    register int z asm("$10");
-    register int r asm("$11");
+    int r;
 
     pos = o->m_pos;
-    m.m[0][0] = m.m[1][1] = m.m[2][2] = 0x1000;
-    m.m[0][1] = m.m[0][2] = 0;
-    m.m[1][0] = m.m[1][2] = 0;
-    m.m[2][0] = m.m[2][1] = 0;
+    do {
+        Ident03(&m);
+    } while (0);
     {
+        long x = pos.vx;
         Vector3 *p = &pos;
-        long x = p->vx;
         long y = p->vy;
         long w = p->vz;
 
@@ -780,17 +796,35 @@ static inline void ScreenPos03(MATRIX *view, Cobjet *o, long *sxy) {
         m.t[1] = y;
         m.t[2] = w;
     }
-    func_80098674(view, &m, &rot);
-    a = m.t;
-    b = view->t;
-    d[0] = a[0] - b[0];
-    d[1] = a[1] - b[1];
-    d[2] = a[2] - b[2];
-    func_8009887C(d, rot.t);
+    Mul03(view, &m, &rot);
+    {
+        long x = m.t[0];
+
+        a = m.t;
+        x -= view->t[0];
+        b = view->t;
+        {
+            long y = a[1];
+            long z = a[2];
+
+            y -= b[1];
+            z -= b[2];
+            d[0] = x;
+            d[1] = y;
+            d[2] = z;
+        }
+    }
+    Tr03(d, rot.t);
     l = D_800C8864->m_lens;
-    zsf3 = (l->m_1C << 16) / ((l->m_14 << 15) + (l->m_14 << 14));
-    zsf4 = (l->m_1C << 16) / (l->m_14 << 16);
-    GTE_SET_ZSF(zsf3, zsf4);
+    {
+        int num = l->m_1C << 16;
+        int h = l->m_14 << 14;
+
+        zsf3 = num / ((l->m_14 << 15) + h);
+        zsf4 = num / (l->m_14 << 16);
+    }
+    GTE_CTC2(zsf3, 29);
+    GTE_CTC2(zsf4, 30);
     tx = rot.t[0] >> 2;
     ty = rot.t[1] >> 2;
     tz = rot.t[2] >> 2;
@@ -798,17 +832,11 @@ static inline void ScreenPos03(MATRIX *view, Cobjet *o, long *sxy) {
     GTE_CTC2(tx, 5);
     GTE_CTC2(ty, 6);
     GTE_CTC2(tz, 7);
-    xy = 0;
-    GTE_MTC2(xy, 0);
-    z = 0;
-    GTE_MTC2(z, 1);
+    GTE_MTC2(0, 0);
+    GTE_MTC2(0, 1);
     GTE_RTPS();
     GTE_MFC2(r, 14);
     *sxy = r;
-}
-
-void func_80018954(MATRIX *view, Cobjet *o, long *sxy) {
-    ScreenPos03(view, o, sxy);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", func_80018954);
