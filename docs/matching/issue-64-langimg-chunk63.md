@@ -262,3 +262,38 @@ parked.
   `$a3`, `fl` reused for the bias). In `func_8008FD74` the quad's
   `0x09000000` stores together after the fourth `lwc2` are the original's
   (one reload), but flip the spill registers after them (105 to 111).
+
+## Group 4af: the depth sum and the divisions
+
+`func_8008F368` 53 to 38 aligned, `func_8008FD74` 105 to 103, both still
+parked.
+
+- **The depth sum as one expression, then set again** (53 to 44): `y = z
+  + tab[(fl >> 14) & 7] + tab5[(fl >> 22) & 7]; y = y + ((int)((fl << 19)
+  & 0xC0000000) >> 27) - sub.m_10;`. The mfc2'd `z` now gets the
+  original's `$a3`, and the two table adds stay in it; `z +=` statements
+  (any order, the bias reusing `fl` or not, the mfc2 moved) put the whole
+  chain in one quantity with `$v0`. The `(int)` keeps the `sra` (the
+  constant is unsigned). Left: the second add goes to `$v0` where the
+  original keeps it in `$a3` (only the third, `+ b`, moves to `$v0`); no
+  split tried gives that. In `func_8008FD74` the same rewrite is worse
+  (110-114), as its sum is scheduled around a `tab5` kept in `$s1`.
+- **The second quotient in `w`** (44 to 40 with the next): `k = d / (w *
+  3); ... w = d / (w * 4);` and both `ctc2`s after the second `div`, as the
+  original's. `d` takes the original's `$v1`; a fresh local for either
+  quotient changes the global registers (the frame's 547 by position).
+  Not in `func_8008FD74` (129-134).
+- **`{ int c = 0x100000; k = c / (r * 2); }`** (42 to 38 with the above,
+  `func_8008FD74` 105 to 103): the constant in `$a0` as the original's.
+- Tried, no better: `scale`'s copy at every earlier place (its priority
+  stays above `size`'s: 4 references to 3, as each asm input counts twice),
+  `w` from `sc`, `size` set or used in a `do { } while (0)` (the latter
+  breaks the frame), the packet table's `s->m_08`/`m_0C` stores after
+  `D_800C8C70`'s load (the original's order only through `sub.` directly,
+  which then addresses them from `$sp`), and single `swap`, `split` and
+  `dowhile` sweeps after these.
+- Why `m` gets `$t1` and `size` `$t0` in the original isn't clear: no
+  local holds `$t0` in its first blocks, so either `size` outranks `m` (8
+  references over 54 instructions to 3 over 37) or the scratchpad's base
+  isn't a local there (it's `$a1`, possibly a reload register of an
+  unallocated constant pseudo, as in the face loop).
