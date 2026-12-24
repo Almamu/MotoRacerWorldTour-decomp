@@ -146,3 +146,20 @@ first and the index added after (`e = p->m_14; e += ...;`).
   greedy `tools/sweep.py` pass: two `ot = D_800CBDC0 + 1;` split (`ot =
   D_800CBDC0; ot += 1;`), the third in `do { } while (0)`, and a draw
   mode's word in one.
+
+## Group 5n
+
+- `func_8009D410` (3 off aligned): what the dumps show (`-dr -ds -dS`).
+  Each entry's address is expanded as its own `high`/`lo_sum` of
+  `D_800CBEA0+8*i`; CSE finds the first entry's register for
+  `D_800CBEA0` (reg 87, set by the struct copy's expansion) and makes
+  every later address `87 + 8*i`. That leaves 87's `lo_sum` in the first
+  entry's block, and sched1 puts it last before the second `memset`, so
+  the delay slot filler takes it in place of the size. The original has
+  the same two `lo_sum`s (`$t2` for entry 0's copy, `$s0` after the
+  call), so its later base is computed after the second call. Not fixed
+  by: entry 0 written through `*D_800CBEA0`, the entries through a
+  pointer (`p[i]`, `p = &D_800CBEA0[i]; *p = e;`: 67 to 74 aligned), a
+  `do { } while (0)` around entry 0, entry 1 or entries 1 to 14 (10 to 88).
+- `func_8009E954` (10 off aligned): the copy loop's index in a local, the
+  two pointers through one variable, `(p->m_8C + r * 8)[i]`: 10 to 13.

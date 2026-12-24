@@ -294,3 +294,18 @@ each kept swap checked to keep the meaning):
   and the warning's flag in `do { } while (0)`, and two pairs of stores to
   different globals swapped.
 - Nothing for `func_8008350C`, `func_8008388C` (no change in either count).
+
+## Group 5n
+
+- `func_80083380` (3 off): local alloc's dump (`-dl`) has the colour code
+  as a local pseudo of its block (`(set (reg 106) (const_int -255))`, then
+  the unaligned store `movsi_usw`), and nothing else live there; it gets
+  `$v0`, the first free register. The original's `$t0` would need `$v0`
+  to `$a3` taken, or the constant to be a global pseudo. Not given by
+  the store through an inline taking the colour, a local `k = -0xFF`,
+  `*(p += 4) = c`, a second pointer, or `0xFFFFFF` through the colour's
+  `(col << 8) | 1`. A 10-minute permuter run found nothing.
+- `func_800831BC` (10 off): `if (tw > width)`, `tw = 0` before `th = 0`
+  or after `fh`, `width += 0` after the max: 10 to 11. `do { } while
+  (0)` around the width's two uses in the placement (to raise its
+  weight): 16 to 20.
