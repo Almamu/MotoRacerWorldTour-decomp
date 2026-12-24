@@ -34,6 +34,13 @@ Takes maspsx's arguments, and these:
   string at 0x800B7B9C) gets its tables 4 bytes late; `--jtbl-align=2`
   aligns them as the original's were (func_800A3614).
 
+- --jtbl-bias=N: the jump tables aligned to 8 as in the original file, whose
+  .rodata started N bytes before this object's (chunk_73: 4). Each `.align
+  3` becomes `.align 2` and a `.space` of the 4 bytes that line the table
+  up, counted from a label at the start of the object's .rodata. With
+  --jtbl-align=2 alone, func_800A4614's three tables came out 4 bytes off,
+  one each way.
+
 - --no-frame-info: the frame info a -fexceptions build adds to .data is
   dropped; the game was linked without it (chunk_51's func_80079078, its
   one function with an exception cleanup). The exception table, in its own
@@ -163,10 +170,14 @@ FRAME_INFO = re.compile(
 )
 
 JTBL_ALIGN = None
+JTBL_BIAS = None
 for arg in list(sys.argv):
     if arg.startswith("--jtbl-align="):
         sys.argv.remove(arg)
         JTBL_ALIGN = int(arg.split("=", 1)[1])
+    elif arg.startswith("--jtbl-bias="):
+        sys.argv.remove(arg)
+        JTBL_BIAS = int(arg.split("=", 1)[1])
 
 text = sys.stdin.read()
 if "--div-no-checks" in sys.argv:
@@ -178,6 +189,15 @@ if "--no-frame-info" in sys.argv:
     text = FRAME_INFO.sub("", text)
 if JTBL_ALIGN is not None:
     text = re.sub(r"^(\s*\.rdata\n\s*\.align\s+)3$", rf"\g<1>{JTBL_ALIGN}", text, flags=re.M)
+if JTBL_BIAS is not None:
+    count = iter(range(1 << 30))
+
+    def jtbl_pad(m):
+        n = next(count)
+        return f"{m.group(1)}2\n.Ljtbl_pad{n}:\n\t.space ((.Ljtbl_pad{n} - .Ljtbl_base + {JTBL_BIAS}) & 4)"
+
+    text = re.sub(r"^(\s*\.rdata\n\s*\.align\s+)3$", jtbl_pad, text, flags=re.M)
+    text = "\t.section .rodata\n.Ljtbl_base:\n\t.text\n" + text
 sys.stdin = io.StringIO(text)
 
 sys.argv[0] = str(Path(__file__).resolve().parent / "maspsx" / "maspsx.py")

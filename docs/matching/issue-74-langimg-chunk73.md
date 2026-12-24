@@ -53,7 +53,7 @@ globals.
 | `func_800A44F8` | matches | a slot's state |
 | `func_800A45B4` | matches | a slot made idle |
 | `func_800A4608` | matches | a global stored |
-| `func_800A4614` | parked | the slots' state machine (four instructions: two base reloads) |
+| `func_800A4614` | matches | the slots' state machine |
 
 ## Group C, continued
 
@@ -114,6 +114,36 @@ tested with, and state 17's `m_04 = 0; m_00 = 1;` reloads it too where the
 original stores `m_00` through a copy of the tested pointer (`addu $v0,
 $a0, $zero` in the test's delay slot) to jump into state 0's tail. A local
 pointer for the arm, the case, the test or the read (8 forms) didn't do it.
+
+Wave 5 matched it, with three more things:
+
+- **The base read through a cast pointer.** `D_800D6098[0]` is an array
+  element, which GCC 2.91 marks as in a struct (`MEM_IN_STRUCT_P`), so a
+  store to a slot's field may alias it and the base is loaded again after
+  it. `(*(Card73 **)D_800D6098)[n]` (an `INDIRECT_REF` of a cast, not of
+  the array's address) is a scalar at a fixed address, which a field store
+  through a varying address can't change: written so for state 6's test,
+  its 0x12 store and the read of `r`, and for state 17's test and its two
+  stores, the base is kept as in the original, and state 17's stores then
+  go through the tested pointer into state 0's tail. An `__asm__` alias of
+  the symbol did the alias part too, but with a `lui` of its own (a
+  different symbol to CSE).
+- **Block order.** Case 9 is written before case 8 (the original's code
+  for 9 comes first, the jump table's entries unchanged), and state 15's
+  cases in their code's order (`case 2: case 3:`, `case 0`, `case 1: case
+  5:`).
+- **The literals.** The four debug strings are literals in the calls
+  (as `const` arrays defined before the function, C++ copied them into
+  literals of its own, so each string came out twice); `"%d %d\n"` (8
+  bytes, a literal that short goes to `.sdata`) is an array defined before
+  them and read through an unsized `__asm__` alias (`D_800B7BFC_r`), since
+  through the 8-byte array GCC reads it with `$gp`. The three jump tables
+  are each 8-aligned in the original file, which `--jtbl-align=2` gets
+  right only for tables that fall 4 bytes past an 8-byte boundary of this
+  object's `.rodata`: `--jtbl-bias=4` (new in `tools/maspsx_plus.py`, in
+  place of it in chunk_73's flags) pads each table to an 8-byte boundary
+  counted from 4 bytes before the object's `.rodata`, which is the
+  original file's.
 
 ## Group 5
 
