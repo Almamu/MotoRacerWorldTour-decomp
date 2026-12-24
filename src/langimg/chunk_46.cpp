@@ -155,9 +155,25 @@ void func_8006D748(Voice46 *v);
 void func_8006D4B0(Voice46 *v);
 // What a bike's sounds read
 struct Ride46 {
-    u8 m_00[0x110];
+    u8 m_00[0x59];
+    s8 m_59;
+    u8 m_5A[0xA];
+    Vec46 m_64; // its position
+    u8 m_70[0x74];
+    int m_E4;
+    u8 m_E8[0x28];
     int m_110; // the speed
-    u8 m_114[0x44];
+    u8 m_114[8];
+    Vec46 m_11C;
+    u8 m_128[6];
+    short m_12E;
+    u8 m_130[2];
+    short m_132; // the engine's speed
+    u8 m_134[0x14];
+    s8 m_148;
+    s8 m_149;
+    s8 m_14A;
+    u8 m_14B[0xD];
     s8 m_158;
 };
 struct Bike46 {
@@ -489,7 +505,194 @@ void func_8006E3C8(SndB46 *s) {
     StopVoice46(&s->m_10[3]);
 }
 
+extern "C" {
+extern int D_800CB84C;
+extern short D_800C8368[]; // the gears' sounds
+u16 func_80014C24(u8 *w, int i);
+void func_8001444C(u8 *w, int v, int x);
+int func_8001467C(u8 *w, int a, int b, int other);
+void func_800143E0(u8 *w, int v, int x);
+void func_800142E0(u8 *w, int v, int vol, int x);
+void func_8006E474(SndB46 *s, Bike46 *b);
+}
+
+// An engine speed's curve: linear, then squared from 0xB33
+static inline int Curve46(int x, int k) {
+    return (x < k ? x * k : x * x) >> 12;
+}
+
+// A random number below n
+static inline int Rand46(int n) {
+    return func_800B6318() % n;
+}
+
+#ifdef NON_MATCHING
+/* The second kind's sound: the engine's (from the base's), its pitch and volume from the
+ * engine's speed against the gear's, a rumble toggled at random, and the skid's by the
+ * wheel's slip. */
+void func_8006E474(SndB46 *s, Bike46 *b) {
+    Ride46 *r;
+    int rpm;
+    int sp;
+    s8 c149, c148, c14A;
+    int e4;
+    Vec46 p, q;
+    int gear;
+    int slip, mode, t0, base, vol, lo, hi, pitch, k;
+    int lin;
+
+    func_8006E144(s, b);
+    r = b->m_30;
+    rpm = r->m_132;
+    sp = r->m_110;
+    c149 = r->m_149;
+    c148 = r->m_148;
+    c14A = r->m_14A;
+    e4 = r->m_E4;
+    p = r->m_64;
+    q = r->m_11C;
+    gear = (s8)s->m_08;
+    if (sp < 0) {
+        sp = 0;
+    }
+    slip = e4 - sp;
+    mode = 0;
+    if (slip < 0) {
+        slip = 0;
+    }
+    lin = 0xB33;
+    rpm = Curve46(rpm, lin);
+    t0 = 0;
+    if (sp < 0x28 && c14A) {
+        t0 = c148 != 0;
+    }
+    if (rpm < 0) {
+        rpm = 0;
+    }
+    if (b->m_189) {
+        rpm = 0;
+        slip = 0;
+    }
+    base = Curve46(r->m_12E + 0x98, lin);
+    if (base < rpm) {
+        if (rpm < base + 0x51) {
+            vol = ((rpm - base) << 6) / 81 + 0x3F;
+        } else {
+            vol = 0x7F;
+        }
+    } else {
+        vol = 0x3F;
+    }
+    lo = 0x666;
+    if (D_800CB5D0 == 6) {
+        hi = 0x2999;
+    } else {
+        lo = 0x599;
+        if (!D_800CB84C) {
+            lo = 0x666;
+            hi = 0x1E66;
+        } else {
+            hi = 0x2000;
+        }
+    }
+    if (rpm > 0) {
+        if (rpm < 0x1000) {
+            pitch = lo + (hi - lo) * rpm / 4096;
+        } else {
+            pitch = hi;
+        }
+    } else {
+        pitch = lo;
+    }
+    if (!vol) {
+        StopVoice46(&s->m_10[1]);
+        StopVoice46(&s->m_10[2]);
+    } else {
+        int now;
+
+        if ((c149 && !c14A) || t0) {
+            mode = 2;
+        } else {
+            mode = 3;
+        }
+        k = func_80014C24(D_800D11D0, 0x4A);
+        if (s->m_10[1] == -1) {
+            int f = (r->m_59 != 0) << 8;
+            int h = func_80014A98(D_800D11D0, 0x4A, f);
+
+            s->m_10[1] = h;
+            func_8001444C(D_800D11D0, h, k);
+            func_80014B18(D_800D11D0, s->m_10[1]);
+            if (f) {
+                h = func_8001467C(D_800D11D0, 0x68, 0x200, s->m_10[1]);
+                s->m_10[2] = h;
+                func_80014B18(D_800D11D0, h);
+            }
+        }
+        now = D_800D6124.m_t;
+        if ((u32)s->m_28 < (u32)now) {
+            int d;
+
+            if (s->m_2C ^= 1) {
+                d = Rand46(500);
+                mode = 2;
+                d += 500;
+            } else {
+                d = Rand46(6000);
+                mode = 2;
+                d += 4000;
+            }
+            s->m_28 = now + d;
+        }
+        func_800143E0(D_800D11D0, s->m_10[2], s->m_2C << 12);
+        func_800142E0(D_800D11D0, s->m_10[1], vol, pitch + s->m_24);
+    }
+    slip >>= 4;
+    s->m_20 = mode;
+    if (slip > 0) {
+        if (slip < 0xCCC) {
+            vol = slip * 127 / 0xCCC;
+        } else {
+            vol = 0x7F;
+        }
+    } else {
+        vol = 0;
+    }
+    if (slip > 0) {
+        if (slip < 0x800) {
+            pitch = -(slip * 0x266) / 2048 + 0x1599;
+        } else {
+            pitch = 0x1333;
+        }
+    } else {
+        pitch = 0x1599;
+    }
+    if (vol && !b->m_189) {
+        int id = D_800C8368[gear];
+
+        if ((s8)s->m_09 != gear) {
+            StopVoice46(&s->m_10[3]);
+            if (id == 0x55) {
+                int h = func_80014A98(D_800D11D0, 0x63, 0);
+
+                func_80014368(D_800D11D0, h, 0x7F);
+                func_80014B18(D_800D11D0, h);
+            }
+        }
+        if (s->m_10[3] == -1) {
+            int h = func_80014A98(D_800D11D0, id, 0);
+
+            s->m_10[3] = h;
+            func_80014B18(D_800D11D0, h);
+        }
+        func_800142E0(D_800D11D0, s->m_10[3], vol, pitch);
+    } else {
+        StopVoice46(&s->m_10[3]);
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006E474);
+#endif
 
 void func_8006E9DC(SndA46 *s) {
     func_8006E088(s);
