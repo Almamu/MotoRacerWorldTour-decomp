@@ -232,3 +232,8 @@ before the table's address. The constant 1 kept in a saved register by
 the original is still the main difference. The same on `func_8004BA04`'s
 two record tables (257 to 252) made it two instructions longer, so it
 isn't kept.
+
+## Group 2i, wave 4
+
+`func_8004B4B0` from 144 to 100: the seats' store in the loop in a
+`do { } while (0)` (`tools/sweep.py dowhile`).

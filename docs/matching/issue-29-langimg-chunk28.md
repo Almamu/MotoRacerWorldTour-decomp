@@ -177,3 +177,18 @@ index's `sll` and the table's `lui`/`addiu`, which the original schedules
 among the stores and GCC after them; the table's read moved to each
 position among the stores, as a pointer or a value local, didn't change
 it.
+
+## Group 2i, wave 4
+
+`func_8004A774` from 65 to 16 off. The screen's table `D_800C5FF4`
+through an 8-byte alias (`extern u8 D_800C5FF4s[8]`, indexed through a
+cast to `Scr28 *`): as -G8 small data the index is scaled before the
+table's address, and the start matched (the "first loads' order" was
+this). The printing call in a `do { } while (0)` (`tools/sweep.py
+dowhile`) fixed the instruction the rest was shifted by, and its first
+argument read into a local after `t` (the permuter's find) the label's
+address order. Left: `t` in `$v1` where the original has `$v0`
+(`D_800C8DC8` is loaded before `t` is added here, after it there) and
+the vtable call's registers at the end. A position count hides this
+kind of progress: with the alias alone it read 166 (one instruction
+short), 21 when aligned.

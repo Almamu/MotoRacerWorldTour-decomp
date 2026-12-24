@@ -181,3 +181,8 @@ place (23 off, 0 runs), and the first link as a statement expression
 (`ADD_PRIM22E`) gives 21; left are the two links' registers (the
 original's asm outputs take `$a2`/`$a1` and `$a1`/`$a0`, after the
 pointer and the mode, which here come later in local alloc's order).
+
+## Group 2i, wave 4
+
+`func_8003E6FC` from 21 to 19: `p`'s assignment before `SetDM22` in a
+`do { } while (0)` (`tools/sweep.py dowhile`).

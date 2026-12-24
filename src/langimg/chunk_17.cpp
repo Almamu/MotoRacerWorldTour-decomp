@@ -397,6 +397,8 @@ static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
     v->vz = z;
 }
 
+// Group 2i: sp = 0x3243 in a do { } while (0) and cur read after lo (tools/sweep.py,
+// greedy): 101 to 46 off, the short angle's loop and the factor's copy left.
 // The bike's state for the frame: its position and speeds from the frame's motion, its
 // gear and engine speed, its angles wrapped to +-pi, and its model's matrix.
 void func_80033720(Cycle17 *b) {
@@ -452,8 +454,8 @@ void func_80033720(Cycle17 *b) {
         }
     }
     {
-        int cur = b->m_12E;
         int lo = b->m_5A0->m_26;
+        int cur = b->m_12E;
         int hi = cur + 0x1000;
 
         s = cur + ((b->m_2BC - lo) << 12) / (hi - lo);
@@ -496,7 +498,9 @@ void func_80033720(Cycle17 *b) {
     }
     b->m_72 = (((b->m_394 >> 4) + b->m_F8) << 12) / 25736;
     n = 0;
-    sp = 0x3243;
+    do {
+        sp = 0x3243;
+    } while (0);
     if (b->m_72 > sp) {
         int t = sp * 2;
 
