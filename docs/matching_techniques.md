@@ -1351,6 +1351,13 @@ GCC keeps the counter and its `bgez` (chunk_36b's `func_8005A59C`).
 
 ### Temporaries and folding
 
+- **An index's `- 1` kept out of the address: pass it to an inline.**
+  `ot + (a + b - 1)` folds the `-1` into the scaled address (`sll`, then
+  `addiu -4`); the original's `addiu -1` before the `sll` is an inline
+  taking the base and the index (`OtAt52(u_long *ot, int z) { return ot +
+  z; }`): the argument is computed whole before the inline scales it.
+  chunk_52's `func_800798FC`. A `(int)(a + b - 1U)` does the same, but
+  says nothing.
 - **A constant minus a ternary is folded into both arms.** `x = 0x800 - (c
   ? a : b);` compiles as `c ? 0x800 - a : 0x800 - b`, the constant loaded
   in each arm; the original's `addiu $a0, $zero, 0x800` before the branch

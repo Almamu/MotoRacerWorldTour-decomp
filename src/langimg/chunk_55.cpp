@@ -623,7 +623,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_80080040);
 #endif
 
 #ifdef NON_MATCHING
-// The loop isn't one to GCC in the original (no constant hoisted, the test at the bottom): a goto gives that shape, but the start and the registers differ
+// 61 off, all shifted by the first instruction: the original copies s to $a2 at the start
+// (w in $a1) and has first and the spacing in $a3 and $t0 where ours has them the other way. The
+// loop isn't one to GCC in the original (no constant hoisted, the test at the bottom): a goto
+// gives that shape; the two tests as two returns and the glyphs' address in a local taken before
+// the spacing give the start's.
 /* A string's width: glyphs, spaces, a skipped code, icons. */
 int func_800803C4(Font55 *f, u8 *s) {
     int w;
@@ -632,14 +636,19 @@ int func_800803C4(Font55 *f, u8 *s) {
     int last;
     int sp;
     int space;
+    Glyph55 *gl;
 
-    if (!s || !*s) {
+    if (!s) {
+        return 0;
+    }
+    if (!*s) {
         return 0;
     }
     w = 0;
     space = f->m_06;
     first = f->m_02;
     last = first + f->m_01 - 1;
+    gl = f->m_18;
     sp = f->m_04;
     if (D_800C89E0 != -1) {
         sp = D_800C89E0;
@@ -650,7 +659,7 @@ int func_800803C4(Font55 *f, u8 *s) {
 loop:
     if (c >= first && c <= last) {
         w += sp;
-        w += f->m_18[c - first].m_02;
+        w += gl[c - first].m_02;
     } else if (c == ' ') {
         w += space;
     } else if (c == 1) {

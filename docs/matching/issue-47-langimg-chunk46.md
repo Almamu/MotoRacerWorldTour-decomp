@@ -136,3 +136,16 @@ globals.
   sample and the sound table's address in each other's saved registers, 9
   off) and `smp = -1;` in one instead: one more reference for `smp`, which
   then takes `$s1` before the address.
+
+## Wave 6, group 4j
+
+- `func_8006E144` (100 off) stays. The original is the parked C's shape
+  (`t = D_800C8350; if (== 1) t = D_800C8340;`, the third table in the
+  else, `k = t[g]` after, the `sll` and `addu` duplicated into the arms by
+  reorg); `k = X[g]` in each arm counts 79 but cross-jumps the address
+  computation, and the tables or `D_800D11D0` declared small (`[1]`, the
+  index first) count 87 and 77 by moving the registers, not by the
+  original's order. The saved registers are still in another order.
+- The declaration sweep (every `extern` array of chunks 45 to 56 made
+  `const`, or small) improved no parked function for a reason: the hits
+  were register luck or, for a two-dimensional table, a changed stride.

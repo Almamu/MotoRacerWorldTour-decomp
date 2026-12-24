@@ -164,3 +164,18 @@ small globals.
   `q` reset inside the `do`, `q += 4`, a `Packed56 *` local (in the block or
   at the top, set in both branches), a dead `b = 0;` before the store. The
   permuter's only wins read an uninitialised pointer.
+
+## Wave 6, group 4j
+
+- `func_80081A78` from 108 to 107 off: the texture `D_800CC0C4` through
+  an array (`[0]`): the original loads it with its high half in `$v0`
+  and the word into `$t1`. The rest is the frame's order (the quad's
+  temporary at 0x20, the colour at 0x40).
+- `func_80082FA8` (4 off): the dash case's colour word stored straight,
+  through a block-local, or the pointer moved on by `q += 4` all fold
+  `q` into `b + 0xBB` (the original stores through `$s0`, the word in
+  `$a3`).
+- `func_800826BC` (5 off): the first rectangle's width in a local, its
+  y or x read first, both, or the call in a `do { } while (0)` leave the
+  registers as they are (local alloc gives the width `$v0` first: three
+  references over three insns).

@@ -154,3 +154,32 @@ Two of the functions with nine saved registers, both parked:
   width in `$v1`, loads the cell width into `$a2`, and at the end has the
   entry's 1 in `$a0` and its index scaled in each arm. The same `K55` makes `func_80080F8C` worse
   (42 off), as nothing there is hoisted.
+
+## Wave 6, group 4j
+
+- `func_800803C4`: the shape is the original's but for the first
+  instruction (61 off, all from the shift): `if (!s) return 0; if (!*s)
+  return 0;` as two statements gives the original's return block between
+  the tests, and the glyphs' address in a local (`gl = f->m_18;`, taken
+  after `last`) its place. Left: the original copies `s` to `$a2` at the
+  start and keeps `w` in `$a1`, `first` in `$a3` and the spacing in
+  `$t0` (ours: `s` in `$a1`, `w` in `$a2`, the other two swapped). A
+  second pointer (`u8 *s = str;`) is coalesced; two permuter runs (250
+  to 210) found nothing but noise.
+- `func_80080F8C` (5 off): `c = (f << 16) | ((f << 8) | (c =
+  0x66000000)) | f;` (the permuter's) gives the original's instruction
+  order in the grey case, the constant in `c`'s register; ours has `f`
+  and `c` in `$a0`/`$a1` against the original's `$a1`/`$v1` (23 off).
+  With `0x66000000` written in place GCC computes `(f << 16) | K` first;
+  a local for it, separate statements, other parenthesisings or types
+  don't change that.
+- `func_800806D4` (27 off): the x alignment as `int d = w; if (flags &
+  0x10) d = w >> 1; cx -= d;` (the same shape as the y one) gives the
+  original's instructions there (`sra $v1, $a1, 16`, `subu` in the slot,
+  `sra $v1, $a1, 17`); only the flags' copy into `$a3` for the 0x300 test
+  is then missing, which shifts the rest (484 off counted), so it isn't
+  kept. Reading `D_800C89D0` again for any of the four tests, or `flags`
+  unsigned or short, doesn't give the copy.
+- `D_800CC030` declared small (`[1]`) moves `func_800803C4`'s icon index
+  before the table's address, which the original doesn't do (the count
+  drops by luck); not kept.
