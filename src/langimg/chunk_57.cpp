@@ -1,4 +1,5 @@
 #include "common.h"
+#include "mulshift.h"
 
 // The HUD's two players: their messages, timers and names
 struct Hud57 {
@@ -914,7 +915,171 @@ void func_800846FC(void) {
     w[4] = -1;
 }
 
+// A racer in full (0x568 bytes) and the race's five
+struct Rider57 {
+    u32 m_00; // bit 6: in the race; bits 1-5: its kind
+    u8 m_04[0xC];
+    int m_10; // where it is along the track; < 0: -(the lap's bit)
+    int m_14; // then this
+    u8 m_18[0x18];
+    Phys57 *m_30;
+    u8 m_34[4];
+    int m_38; // which side of the gauge its mark points to
+    u8 m_3C[7];
+    s8 m_43; // < 0: the player's
+    u8 m_44[0x524];
+};
+struct Field57 {
+    u8 m_00[0x40];
+    int m_40[5]; // the places
+    u8 m_54[0x294];
+    Rider57 m_2E8[5];
+};
+// A vtable's entry, and what has the progress gauge's vtable at 0x68
+struct VtEntry57 {
+    short m_delta;
+    short m_index;
+    void (*m_func)(void *o, int k);
+};
+struct View57 {
+    u8 m_00[0x68];
+    VtEntry57 *m_68;
+};
+
+extern short D_800CBD48; // the gauge's ends: x
+extern short D_800CBD4A;
+extern short D_800CBD4C; // and y
+extern short D_800CBD4E;
+extern u32 D_800C8A60[]; // the racers' colours
+extern "C" void func_800826BC(View57 *v, Game57 *g);
+#define ADD_PRIM57_E(ot, p) \
+    ({ \
+        u32 _l, _p; \
+        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
+                         : "=&r"(_l), "=&r"(_p) \
+                         : "r"(ot), "r"(p)); \
+    })
+
+#ifdef NON_MATCHING
+// Written in full; 189 off. The original keeps the racers' fields through three
+// pointers (+0, +0x10 with +0x38 and +0x43 off it, +0x14), keeps the 1 of the lap's bit
+// in a saved register and loads the colour table's address and -1 in the loop (all
+// saved registers taken: x1 - x0 too, and x0's low half spilled to the stack); GCC
+// strength-reduces five pointers and hoists the table's address instead.
+/* The progress gauge: a line between its ends (along x or y, whichever
+ * differ) and a mark for each racer in the race where it is along it, in
+ * its colour (red for the others), shown while the clock has its lap's bit;
+ * with both ends the same, func_800826BC instead. */
+extern "C" void func_80084720(Game57 *g, View57 *v) {
+    int x0 = D_800CBD48;
+    int x1 = D_800CBD4A;
+    int y0 = D_800CBD4C;
+    int y1 = D_800CBD4E;
+
+    if (x0 != x1 || y0 != y1) {
+        VtEntry57 *e = &v->m_68[14];
+        Field57 *f;
+        u32 *p;
+        int i;
+
+        e->m_func((u8 *)v + e->m_delta, 12);
+        if (x0 != x1) {
+            p = (u32 *)D_800C8C70;
+            p[1] = 0x4000FFFF;
+            p[0] = 0x3000000;
+            p[2] = XY57(x0, y0);
+            p[3] = XY57(x1, y0);
+            ADD_PRIM57_E(D_800CBDC0 + 1, D_800C8C70);
+            D_800C8C70 += 0x10;
+        } else {
+            p = (u32 *)D_800C8C70;
+            p[1] = 0x4000FFFF;
+            p[0] = 0x3000000;
+            p[2] = XY57(x0, y0);
+            p[3] = XY57(x0, y1);
+            ADD_PRIM57_E(D_800CBDC0 + 1, D_800C8C70);
+            D_800C8C70 += 0x10;
+        }
+        f = (Field57 *)g->m_378;
+        for (i = 4; i >= 0; i--) {
+            Rider57 *r = &f->m_2E8[i];
+
+            if ((r->m_00 >> 6) & 1) {
+                u32 col = D_800C8A60[(int)(r->m_00 << 26) >> 27];
+                int side = r->m_38;
+                int bit = 0x7FFFFFFF;
+                int at;
+
+                if (r->m_43 != -1) {
+                    col = 0xFF0000;
+                }
+                at = r->m_10;
+                if (at < 0) {
+                    bit = 1 << -r->m_10;
+                    at = r->m_14;
+                    if (at < 0) {
+                        continue;
+                    }
+                }
+                if (!(D_800D6124.m_t & bit)) {
+                    continue;
+                }
+                if (x0 != x1) {
+                    int a = x0 + MULSHIFT(at, x1 - x0, 24);
+                    int b = a + 20;
+                    int w = b - a;
+                    int y;
+
+                    if (side & 0x100) {
+                        y = y0 - (w >> 2);
+                    } else if (side & 0x200) {
+                        y = y0 + (w >> 1);
+                    } else {
+                        y = y0 - (w >> 1);
+                    }
+                    p = (u32 *)D_800C8C70;
+                    p[1] = col | 0x30000000;
+                    p[0] = 0x6000000;
+                    p[3] = col;
+                    p[5] = col;
+                    p[2] = XY57(a, y0);
+                    p[4] = XY57(a, y);
+                    p[6] = XY57(b, y0);
+                    ADD_PRIM57_E(D_800CBDC0 + 1, D_800C8C70);
+                    D_800C8C70 += 0x1C;
+                } else if (y0 != y1) {
+                    int a = y1 - MULSHIFT(at, y1 - y0, 24);
+                    int b = a - 20;
+                    int w = a - b;
+                    int x;
+
+                    if (side & 0x10) {
+                        x = x0 + (w >> 2);
+                    } else if (side & 0x20) {
+                        x = x0 + (w >> 1);
+                    } else {
+                        x = x0 - (w >> 1);
+                    }
+                    p = (u32 *)D_800C8C70;
+                    p[1] = col | 0x30000000;
+                    p[0] = 0x6000000;
+                    p[3] = col;
+                    p[5] = col;
+                    p[4] = XY57(x, a);
+                    p[2] = XY57(x0, a);
+                    p[6] = XY57(x0, b);
+                    ADD_PRIM57_E(D_800CBDC0 + 1, D_800C8C70);
+                    D_800C8C70 += 0x1C;
+                }
+            }
+        }
+    } else {
+        func_800826BC(v, g);
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80084720);
+#endif
 
 /* The dashboard at x, y for the racer shown (w[1]): its scale, the engine
  * speed, the gear and its warnings, then whether it's lit. */
@@ -1013,25 +1178,9 @@ struct Mark57 {
     u32 m_08;
     Mark57 *m_0C;
 };
-// A racer in full (0x568 bytes) and the race's five
-struct Rider57 {
-    u32 m_00; // bit 6: in the race; bits 1-5: its kind
-    u8 m_04[0x2C];
-    Phys57 *m_30;
-    u8 m_34[0xF];
-    s8 m_43; // < 0: the player's
-    u8 m_44[0x524];
-};
-struct Field57 {
-    u8 m_00[0x40];
-    int m_40[5]; // the places
-    u8 m_54[0x294];
-    Rider57 m_2E8[5];
-};
 
 extern u32 D_800D49F0; // which markers are shown
 extern Mark57 D_800CBD68[5];
-extern u32 D_800C8A60[]; // the racers' colours
 extern int D_800C8B58[]; // the distances' shifts
 extern "C" Mark57 *func_80085284(Mark57 *m, int a, Phys57 **bodies, int s);
 

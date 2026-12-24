@@ -916,8 +916,8 @@ int func_80088F34(Grid59 *g) {
 }
 
 /* Each drawn tile's primitives linked after the next one's. */
-#ifdef NON_MATCHING
-// With -fmove-all-movables (the chunk's flag) the loop's constants are hoisted as the original's; left: the tag search's loads in other registers and order (16 off)
+/* The tag searched for is read first (`k`, masked), then the new link, then
+ * the list's start: in that order the loads take the original's registers. */
 int func_80088FD4(Grid59 *g) {
     if (g->m_00 > 0 && g->m_2C == 1) {
         int n = func_80089200(g, 1);
@@ -936,10 +936,11 @@ int func_80088FD4(Grid59 *g) {
                     Obj59 *q = prev->m_98;
                     Tag59 *a = o->m_14->m_3C((u8 *)o + o->m_14->m_38);
                     u32 *b = q->m_14->m_34((u8 *)q + q->m_14->m_30);
-                    Tag59 *r = (Tag59 *)(b[1] | 0x80000000);
+                    u32 k = b[0] & 0xFFFFFF;
                     u32 v = a->m_addr;
+                    Tag59 *r = (Tag59 *)(b[1] | 0x80000000);
 
-                    while ((b[0] & 0xFFFFFF) != r->m_addr) {
+                    while (r->m_addr != k) {
                         r = (Tag59 *)(r->m_addr | 0x80000000);
                     }
                     r->m_addr = v;
@@ -953,9 +954,6 @@ int func_80088FD4(Grid59 *g) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_59", func_80088FD4);
-#endif
 
 Tile59 *func_80089190(Grid59 *g, int y, int x) {
     return func_800891E8(g, g->m_04 + y * g->m_08 + x);

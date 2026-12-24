@@ -66,7 +66,7 @@ globals.
 | `func_80088BBC` | matches | a tile made anew |
 | `func_80088D04` | parked | the tiles brought up to date: the loops' tests |
 | `func_80088F34` | matches | each live tile's object told |
-| `func_80088FD4` | parked | the primitives linked: a constant's register |
+| `func_80088FD4` | matches | the primitives linked |
 | `func_80089190`, `func_800891C8`, `func_800891E8` | match | a tile at a row and column, or at an index |
 
 ## Group C: more `$fp` functions
@@ -89,3 +89,12 @@ globals.
   before each row's loop; GCC hoists them out of both loops, which moves
   the saved registers. Computing them in the row loop's body made it
   worse (566).
+
+## Group 5, wave 4
+
+- `func_80088FD4` (each tile's primitives linked after the next one's)
+  matches, from 16 off. The tag searched for is read into a local first
+  (`u32 k = b[0] & 0xFFFFFF;`), then the new link (`v = a->m_addr`), then
+  the list's start, and the loop tests `r->m_addr != k`. A permuter run
+  found the order of the three reads (2 off); the comparison's operand
+  order fixed the last two.
