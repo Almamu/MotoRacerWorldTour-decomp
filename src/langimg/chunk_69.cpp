@@ -396,7 +396,7 @@ void func_8009CEAC(Game69 *o, int s);
 }
 
 #ifdef NON_MATCHING
-// The original's code, but the saved registers differ: the screen in $s5 (ours $s4), the counters in $s1/$s4, and the original spills the table's row offset (i * 12) to the stack where GCC spills a text-array pointer (234 off).
+// The original's code, but the saved registers differ: the counters (the original's i in $s1, ours $s3) and the original strength-reduces buf[k] to a pointer in $s7 where ours computes k * 4 at the loop's top (GCC's loop dump: that giv "not worth while", its lifetime the whole body). 52 off aligned, from 108: k++ at the body's end rather than in the for, the table read as base + offset (*((u8 *)p + o2 + 0x20)) and the k++ for 5 rows in do { } while (0) (a tools/sweep.py find).
 void func_8009B17C(Scr69 *s, Game69 *o) {
     View69 *v = o->m_A80;
 
@@ -416,28 +416,31 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         func_800237E8(s->m_04, buf);
         a = (Text69 **)s->m_1C;
         b = (Text69 **)(s->m_1C + 0x20);
-        for (i = 0; i < s->m_04->m_174; i++, k++) {
+        for (i = 0; i < s->m_04->m_174; i++) {
             int o2 = *s->m_5C[k]->m_48 * 2 + i * 12;
 
-            sprintf(a[k]->m_0C, D_800C92C8, ((u8 *)s->m_04->m_194)[o2 + 0x20]);
-            sprintf(b[k]->m_0C, D_800C92C8, ((u8 *)s->m_04->m_194)[o2 + 0x21]);
+            sprintf(a[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x20));
+            sprintf(b[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x21));
             sprintf(((Text69 **)s->m_7C)[k]->m_0C, D_800C92C8, func_800A6850(buf[k]));
+            k++;
         }
         if (s->m_04->m_174 == 5) {
-            k++;
+            do {
+                k++;
+            } while (0);
         }
         {
             int o2 = *s->m_5C[k]->m_48 * 2;
 
-            sprintf(a[k]->m_0C, D_800C92C8, ((u8 *)s->m_04->m_194)[o2 + 0x68]);
-            sprintf(b[k]->m_0C, D_800C92C8, ((u8 *)s->m_04->m_194)[o2 + 0x69]);
+            sprintf(a[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x68));
+            sprintf(b[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x69));
         }
         k++;
         {
             int o2 = *s->m_5C[k]->m_48 * 2;
 
-            sprintf(a[k]->m_0C, D_800C92C8, ((u8 *)s->m_04->m_194)[o2 + 0x70]);
-            sprintf(b[k]->m_0C, D_800C92C8, ((u8 *)s->m_04->m_194)[o2 + 0x71]);
+            sprintf(a[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x70));
+            sprintf(b[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x71));
         }
         func_80023E48(s->m_04, s->m_B8, 16, 2000);
         best = 0;
@@ -558,7 +561,7 @@ void func_8009B8F8(Game69 *o, int a, Run69 *r) {
 }
 
 #ifdef NON_MATCHING
-// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order; the original keeps the corners and the last point in temporaries after the two calls (a frame of 0x30), GCC one of them in a saved register more (0x38), which shifts everything (154 off; 188 before three statements went in do { } while (0), a greedy sweep).
+// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order; the original keeps the corners and the last point in temporaries after the two calls (a frame of 0x30), GCC one of them in a saved register more (0x38), which shifts everything (123 off aligned, from 173: six statements in do { } while (0) and p[5] stored before p[4], greedy sweeps).
 void func_8009B9B4(Game69 *o) {
     View69 *v = o->m_A80;
     Scr69 *g = v->m_60;
@@ -590,8 +593,10 @@ void func_8009B9B4(Game69 *o) {
     p[1] = 0x4800FF00;
     p[2] = XY69(x0, y1);
     p[3] = XY69(x0, y0);
+    do {
+        p[5] = 0x55555555;
+    } while (0);
     p[4] = XY69(x1, y0);
-    p[5] = 0x55555555;
     ADD_PRIM69(D_800CBDC0 + 1, D_800C8C70);
     D_800C8C70 += 0x18;
     switch (g->m_14w) {
@@ -607,13 +612,17 @@ void func_8009B9B4(Game69 *o) {
     }
     for (y = y1; y < y0; y += h / n) {
         p = (u32 *)D_800C8C70;
-        p[0] = 0x03000000;
+        do {
+            p[0] = 0x03000000;
+        } while (0);
         p[1] = 0x4000FF00;
         p[2] = XY69(x0 - 2, y);
         p[3] = XY69(x0 + 2, y);
         ADD_PRIM69(D_800CBDC0 + 1, D_800C8C70);
         do {
-            D_800C8C70 += 0x10;
+            do {
+                D_800C8C70 += 0x10;
+            } while (0);
         } while (0);
     }
     for (x = x0; x < x1; x += w / 5) {

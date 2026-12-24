@@ -284,3 +284,8 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   D_800C8C70; ... r = p0; p = r + 2;`), every instruction the original's
   (`addiu` from the copy) but `p0` in `$a1`, `r` in `$t1` and `p` in `$a2`
   (88). The same split with block-local `r`: 14 aligned.
+
+## Group 2x, wave 4
+
+- `func_8009A0B0` from 44 to 43 aligned: a greedy `tools/sweep.py` pass,
+  the colour call in `do { } while (0)`.

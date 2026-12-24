@@ -775,7 +775,7 @@ void func_80099F88(int *d) {
 
 #ifdef NON_MATCHING
 // Registers: the original compares with 4, 7 and ~2 through $t6, the
-// reload register, which ours keeps in others (51 off; 69 before two stores went in
+// reload register, which ours keeps in others (43 aligned; 69 before two stores and a call went in
 // do { } while (0), a greedy sweep)
 /* The two players' HUD, each frame. */
 void func_8009A0B0(Hud68 *s, Menu68 *m) {
@@ -798,7 +798,9 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     for (i = 0; i < 2; i++) {
         sprintf(s->m_B8[i]->m_0C, D_800C92C0, *s->m_D8[i]->m_48 + 1);
         if (t->m_F4[i] > 0) {
-            func_800B031C(i, col[i] * 0xFF01);
+            do {
+                func_800B031C(i, col[i] * 0xFF01);
+            } while (0);
             t->m_F4[i]--;
         } else {
             func_800B031C(i, 0);
