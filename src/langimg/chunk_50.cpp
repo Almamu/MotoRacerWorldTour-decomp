@@ -252,13 +252,17 @@ void func_80075468(Trk50 *o, Mat50 *out, Vec50 *a, Vec50 *b) {
 struct Mov50 {
     u8 m_00[0x10];
     int m_10;
-    u8 m_14[0x30];
+    u8 m_14[0x14];
+    Node50 *m_28; // the track node it leaves
+    u8 m_2C[0x18];
     Vec50 m_44; // the position it moves to
     Vec50 m_50; // its position
-    u8 m_5C[0x18];
+    Vec50 m_5C; // the curve's directions at its two ends (func_800758F4)
+    Vec50 m_68;
     SVec50 m_74; // the turn it moves to
     SVec50 m_7C; // its turn
-    u8 m_84[0x10];
+    SVec50 m_84; // the turn's at its two ends (func_80075A1C)
+    SVec50 m_8C;
     union {
         s8 m_94b; // set: it doesn't turn
         int m_94;
@@ -271,6 +275,7 @@ Vec50 *func_80099834(Vec50 *v, Vec50 *a);
 Vec50 *func_80099898(Vec50 *d, Vec50 *a, Vec50 *b);
 Vec50 *func_800997D0(Vec50 *v, Vec50 *a);
 void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a);
+void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node50 *k);
 }
 
 #ifdef NON_MATCHING
@@ -410,7 +415,97 @@ void func_80075A1C(Seg50 *o) {
     Halve50(&o->m_8C);
 }
 
+#ifdef NON_MATCHING
+// Compiled C, not hand-written (its `sub`s are MULSHIFT's). 371 off aligned, 33 instructions short:
+// the turn's sums are added without the original's sign extensions of each short (the original
+// extends every product and partial sum before adding it), and the temporaries take $t6/$t7
+// where the original's take $s1/$s2 (o and the blend weights then move one register up).
+/* The object's next position and turn on the curve from p0 to p1 (and a0 to a1), m_10 of the way
+ * along: the cubic Hermite blend of the ends and the directions at them (27-bit fractions). */
+void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node50 *k) {
+    Node50 *na = o->m_28->m_04;
+    Node50 *nb;
+    Vec50 pa;
+    Vec50 pb;
+    SVec50 sa;
+    SVec50 sb;
+    int h00, h01, h10, h11;
+
+    VecCopyL50(&pa, na->m_14);
+    nb = k->m_00;
+    pb = *nb->m_14;
+    sa = *na->m_18;
+    sb = *nb->m_18;
+    {
+        int u = o->m_10 << 11;
+        int t = o->m_10;
+        int tt = MULSHIFT(t, t, 2);
+        int ttt = MULSHIFT(t, tt, 19);
+
+        tt >>= 3;
+        h00 = ttt * 2 - tt * 3 + 0x8000000;
+        h01 = tt * 3 - ttt * 2;
+        h10 = ttt - tt * 2 + u;
+        h11 = ttt - tt;
+    }
+    {
+        Vec50 r;
+        Vec50 a, b, c, d;
+        Vec50 s3, s2, s1;
+
+        a.x = MULSHIFT(p0->x, h00, 27);
+        a.y = MULSHIFT(p0->y, h00, 27);
+        a.z = MULSHIFT(p0->z, h00, 27);
+        b.x = MULSHIFT(p1->x, h01, 27);
+        b.y = MULSHIFT(p1->y, h01, 27);
+        b.z = MULSHIFT(p1->z, h01, 27);
+        c.x = MULSHIFT(o->m_5C.x, h10, 27);
+        c.y = MULSHIFT(o->m_5C.y, h10, 27);
+        c.z = MULSHIFT(o->m_5C.z, h10, 27);
+        d.x = MULSHIFT(o->m_68.x, h11, 27);
+        d.y = MULSHIFT(o->m_68.y, h11, 27);
+        d.z = MULSHIFT(o->m_68.z, h11, 27);
+        func_80099898(&s1, &a, &b);
+        func_80099898(&s2, &s1, &c);
+        func_80099898(&s3, &s2, &d);
+        VecCopyL50(&o->m_44, &s3);
+        r = s3;
+    }
+    o->m_94 = (o->m_94 & 0xFFFF0FFF) | 0x1000;
+    if (!o->m_94b) {
+        SVec50 r;
+        SVec50 a, b, c, d;
+        SVec50 s3, s2, s1;
+
+        a.x = MULSHIFT(a0->x, h00, 27);
+        a.y = MULSHIFT(a0->y, h00, 27);
+        a.z = MULSHIFT(a0->z, h00, 27);
+        b.x = MULSHIFT(a1->x, h01, 27);
+        b.y = MULSHIFT(a1->y, h01, 27);
+        b.z = MULSHIFT(a1->z, h01, 27);
+        c.x = MULSHIFT(o->m_84.x, h10, 27);
+        c.y = MULSHIFT(o->m_84.y, h10, 27);
+        c.z = MULSHIFT(o->m_84.z, h10, 27);
+        d.x = MULSHIFT(o->m_8C.x, h11, 27);
+        d.y = MULSHIFT(o->m_8C.y, h11, 27);
+        d.z = MULSHIFT(o->m_8C.z, h11, 27);
+        s1.x = a.x + b.x;
+        s1.y = a.y + b.y;
+        s1.z = a.z + b.z;
+        s2.x = s1.x + c.x;
+        s2.y = s1.y + c.y;
+        s2.z = s1.z + c.z;
+        s3.x = s2.x + d.x;
+        s3.y = s2.y + d.y;
+        s3.z = s2.z + d.z;
+        r = s3;
+        o->m_74 = r;
+        o->m_98 = (o->m_98 & 0xFF000000) | 1;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80075BEC);
+#endif
 
 /* Its position and angles taken from its source, then its method at 0x28. */
 void func_80076390(Obj50 *o) {

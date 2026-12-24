@@ -214,3 +214,33 @@ the whole function (177 to 208 aligned).
     where `p->m_12 = a->m_18` inside the test stores a constant 0x40.
   The 0x20004 mask in the stack slot and `$t8` reloads are GCC's own
   once these are right.
+
+## Group 4, wave 4r
+
+- **`func_80075BEC` is compiled C** (490 instructions; written and parked,
+  371 off aligned, 33 instructions short). The `sub`s splat marks as
+  hand-written are `MULSHIFT`'s (`include/mulshift.h`), the prologue and
+  epilogue are GCC's, and its shift constants are reloaded at each use as
+  the volatile macro's are elsewhere.
+- What it does: chunk_49b's mover calls it on a curved segment. From
+  `t = m_10` it makes the cubic Hermite weights in 27-bit fractions (`tt
+  = t*t >> 2`, `ttt = t*tt >> 19`, `tt >>= 3`; `2ttt - 3tt + 1`, `3tt -
+  2ttt`, `ttt - 2tt + t`, `ttt - tt`) and blends the two end positions
+  with the directions at them (`m_5C`, `m_68`, from `func_800758F4`):
+  each scaled with `MULSHIFT(.., h, 27)`, summed with three
+  `func_80099898` calls into `m_44`. Unless `m_94`'s low byte is set it
+  does the same for the turn (shorts; `m_84` and `m_8C`, from
+  `func_80075A1C`) into `m_74`, and marks the flags at 0x94 and 0x98 as
+  `func_80075588` does. It also copies the neighbouring nodes' position
+  and turn to locals it never reads (the original does too).
+- Left: the turn's sums. The original sign-extends each product and each
+  partial sum before adding (`sll`/`sra` pairs, 33 of them); here combine
+  drops them, as every result ends in a `sh`. `func_80075588`'s parked
+  turn has the same difference ("adds the three products, sign-extended").
+  And from the first struct copy on, the short-lived temporaries take
+  `$t6`/`$t7` where the original's take `$s1`/`$s2`; with that `o` and
+  the weights take `$s4` and `$s2`-`$s5` instead of `$s7` and
+  `$s3`-`$s6`. Tried, no better: the products through inlines (`Scale50`
+  per vector: 383 aligned; a `MULSHIFT` inline per product: 371, its
+  first-argument copy as the original's `addu $t8, $s1, $zero`),
+  `m_10` read again for each use, `--gcc 2.95.2` (421).
