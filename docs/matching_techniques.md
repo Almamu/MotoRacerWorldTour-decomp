@@ -1132,6 +1132,15 @@ to 0).
   is reassociated to `f() - 0x400 - angle`; the original adds first and
   subtracts after the call, which `-(angle + 0x400) + f()` gives
   (`func_8001280C`).
+- **A constant that cancels: in a local.** `n = f() - 16; ... g - 16 - n`
+  is folded to `g - (n + 16)`, and CSE, which knows `n` is `r - 16`, makes
+  that `g - r`: the call's result `r` then lives on in a saved register.
+  The original subtracts 16 and then `n` (`addiu -0x10`, `subu`), which
+  the margin in a local gives (`int m = 16;`, `n = f() - m;`,
+  `g - m - n`): the tree folder doesn't know `m`'s value, and the RTL
+  passes don't reassociate the two subtractions (chunk_28's
+  `func_8004A774`, 71 off to 65; an inline returning `g - 16` worked the
+  same).
 - **An inline that takes the struct.** `w->emitters[i].flags &= ~1` folds
   the field's offset into the emitter's (`0x21C`); the original computes
   the emitter's address (`0x20C`) and reads the field through it, which an

@@ -428,22 +428,25 @@ char *func_80049B9C(int i, int x, int f) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_28", func_80049C14);
 
 #ifdef NON_MATCHING
-// The middle (both runs of four lookups and the sound calls) is the original's. Left: the start, where GCC folds the printed (D_800C8DC4 - 16) - n into D_800C8DC4 - r (n being r - 16) and so keeps r in a saved register, with the loads ordered around it; and the vtable call's registers at the end (71 off).
+// The middle (both runs of four lookups and the sound calls) is the original's. The margin 16 in a local (written as a literal, fold turned (D_800C8DC4 - 16) - n into D_800C8DC4 - (n + 16), and CSE that into D_800C8DC4 - r, keeping r in a saved register) and the scaled width read first (the global then loads after it, as the original) took it from 71 off to 65. Left: the first loads' order (the index of D_800C5FF4 loaded first here, one instruction early, which shifts the rest), the scaled width in $v1 (the original $v0) and the vtable call's registers at the end.
 int func_8004A774(Mem28 *o) {
     Scr28 *e = &D_800C5FF4[D_800D5F38];
     Game28 *g = *o->m_04;
     int n, s;
+    int m = 16;
     VtD28 *v;
 
     e->m_38 = ((Ref28 *)func_80078FC4(&D_800CBC94, o->m_08->m_00->m_00))->m_58;
-    n = func_800B5A1C() - 16;
+    n = func_800B5A1C() - m;
     s = g->m_C70->m_44 << 2;
     if (e->m_38) {
         s = g->m_C70->m_44 << 3;
     }
-    func_800A5DA4(
-        D_800C642C,
-        (u32)(D_800C8DC4 - 16 - n + func_8004C02C(e) * 281 / 256 + s + D_800C8DC8 + 0x3FF) >> 10);
+    {
+        int t = func_8004C02C(e) * 281 / 256;
+
+        func_800A5DA4(D_800C642C, (u32)(D_800C8DC4 - m - n + t + s + D_800C8DC8 + 0x3FF) >> 10);
+    }
     n -= s;
     Show28(e, n, g, &D_800CAFB8, 0);
     D_800C8D54 = 80;
@@ -451,7 +454,7 @@ int func_8004A774(Mem28 *o) {
         Show28(e, n, g, &D_800CB02C, 1);
         D_800C8D54 = 190;
     }
-    n = func_800B5A1C() - 16;
+    n = func_800B5A1C() - m;
     v = (VtD28 *)D_800C886C->m_68;
     v->m_64((char *)D_800C886C + v->m_60, (n / 2) & ~3);
     return 1;
