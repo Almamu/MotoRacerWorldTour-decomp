@@ -4,7 +4,7 @@
 
 /* The game's code built with GCC 2.91.66 and -fmove-all-movables: the drawing
  * loops (docs/matching/issue-55-langimg-chunk54.md). The double-drawn loops,
- * built with -fno-gcse, are in chunk_54c; func_8007F000 and
+ * built with -fno-gcse, are in chunk_54c; func_8007ED28, func_8007F000 and
  * func_8007F21C, built with unsplit addresses, are in chunk_54b. */
 
 extern "C" {

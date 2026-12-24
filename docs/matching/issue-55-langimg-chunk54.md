@@ -206,3 +206,24 @@ holds `func_8007D638` to `func_8007ED28`. All six double-drawn loops match:
 
 Still asm in chunk_54c: `func_8007ED28` (the GTE colour loop chunk_53's
 `func_8007C780` calls).
+
+## Fourth wave, third PR: `func_8007ED28`, chunk_54b moved
+
+**`func_8007ED28` matches** (the last of chunk_54c's asm), and it takes
+chunk_54b's flags: `func_8007F000`'s sprite matrix (the camera's direction
+crossed with up, through the overlay's texture corners) made the GTE's light
+colour matrix (`$16`-`$20`, `GTE_SET_LCM_V`), the corners' sums the background
+colour, then each vertex's packed normal (three signed bytes, `<< 2`) through
+`cc`, the colour stored in the vertex's pad. Under chunk_54c's flags it stays
+16 off (6 with the `do { } while (0)` below); with `-mno-split-addresses` it
+matches, so **chunk_54b now starts at `func_8007ED28`** (`config/langimg.yaml`).
+What it took:
+
+- the normal's bytes masked first and shifted after, in statements of their
+  own (`x = k << 24; y = (k << 16) & 0xFF000000; ...; x >>= 22; ...`), and
+  set in one asm (`GTE_SET_IR`): written `(int)(k << 24) >> 22` each, the
+  shifts interleave;
+- the matrix and its translation through pointers (`rp = &r; tp = (Vec54
+  *)r.t;`), as `func_8007F000`;
+- `func_800985A8(e, rp)` in a `do { } while (0)` (a sweep's find; without it
+  `rp` and `tp` swap `$s0` and `$s1`, 10 off).

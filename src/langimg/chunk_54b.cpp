@@ -3,7 +3,7 @@
 #include "gte.h"
 
 /* The game's code built with GCC 2.91.66, unsplit addresses: chunk_54 cut at
- * func_8007F000 (docs/matching/issue-55-langimg-chunk54.md). */
+ * func_8007ED28 (docs/matching/issue-55-langimg-chunk54.md). */
 
 extern "C" {
 struct Vec54 {
@@ -34,6 +34,7 @@ MATRIX *func_800985A8(MATRIX *m, MATRIX *out); // returns out
 
 extern u8 *D_800C8C70; // the end of the primitives built this frame
 
+void func_8007ED28(MATRIX *e, Vec54 *v, SVECTOR *a, u32 *b, int n);
 void func_8007F000(Spr54 *o);
 void func_8007F21C(u8 *p, u32 c);
 }
@@ -52,6 +53,107 @@ static inline void SetVec54(Vec54 *v, int x, int y, int z) {
     v->vx = x;
     v->vy = y;
     v->vz = z;
+}
+
+// The light colour matrix, from a matrix's first 5 words (through $v0 and $v1)
+#define GTE_SET_LCM_V(m) \
+    __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
+                     "ctc2 $2, $16\n\tctc2 $3, $17\n\t" \
+                     "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $18\n\t" \
+                     "lw $2, 16(%0)\n\tctc2 $3, $19\n\tctc2 $2, $20" \
+                     : \
+                     : "r"(m) \
+                     : "$2", "$3")
+// cc, one nop before it
+#define GTE_CC_1() __asm__ volatile("nop\n\t.word 0x4B38041C")
+
+/* A model's vertices lit facing the camera: func_8007F000's sprite matrix (the
+ * overlay's texture corners) as the light colour matrix, each vertex's packed
+ * normal (three signed bytes) through cc, the colour in its pad. */
+void func_8007ED28(MATRIX *e, Vec54 *v, SVECTOR *a, u32 *b, int n) {
+    Tex54 *t = D_800CBCA4;
+    MATRIX r;
+    MATRIX m;
+    Vec54 d, f, c, w;
+    int du, dv, x0, x1, x2, y0, y1, y2;
+    Vec54 *tp;
+    MATRIX *rp;
+
+    func_800998D0(&w, v, &D_800CBCA8);
+    VecCopyL54(&c, &w);
+    func_800990E8(&c, 12);
+    SetVec54(&w, 0, -0x1000, 0);
+    func_80099908(&d, &w, &c);
+    func_80098E9C(&d);
+    func_80099908(&f, &c, &d);
+    m.m[0][0] = d.vx;
+    m.m[0][1] = d.vy;
+    m.m[0][2] = d.vz;
+    m.m[1][0] = f.vx;
+    m.m[1][1] = f.vy;
+    m.m[1][2] = f.vz;
+    m.m[2][0] = 0;
+    m.m[2][1] = 0;
+    m.m[2][2] = 0;
+    rp = &r;
+    tp = (Vec54 *)r.t;
+    func_80098768(&m, (Vec54 *)e->t, tp);
+    func_800997D0(tp, (Vec54 *)m.t);
+    // the call in a block of its own, for the matrices' pointers' registers
+    do {
+        func_800985A8(e, rp);
+    } while (0);
+    du = t->m_0A - t->m_00;
+    x0 = r.m[0][0] * du;
+    x1 = r.m[0][1] * du;
+    x2 = r.m[0][2] * du;
+    dv = t->m_0B - t->m_01;
+    y0 = r.m[1][0] * dv;
+    y1 = r.m[1][1] * dv;
+    y2 = r.m[1][2] * dv;
+    r.m[0][0] = x0 >> 5;
+    r.m[0][1] = x1 >> 5;
+    r.m[0][2] = x2 >> 5;
+    r.m[1][0] = y0 >> 5;
+    r.m[1][1] = y1 >> 5;
+    r.m[1][2] = y2 >> 5;
+    {
+        int u = (t->m_00 + t->m_0A) * 8;
+        int w2 = (t->m_01 + t->m_0B) * 8;
+        u32 k;
+        int x, y, z;
+
+        GTE_SET_LCM_V(rp);
+        GTE_CTC2(u, 13);
+        GTE_CTC2(w2, 14);
+        GTE_CTC2(0, 15);
+        GTE_MTC2(-1, 6);
+        k = *b++;
+        x = k << 24;
+        y = (k << 16) & 0xFF000000;
+        z = (k << 8) & 0xFF000000;
+        x >>= 22;
+        y >>= 22;
+        z >>= 22;
+        GTE_SET_IR(x, y, z);
+        a--;
+        do {
+            int col;
+
+            GTE_CC_1();
+            k = *b++;
+            a++;
+            x = k << 24;
+            y = (k << 16) & 0xFF000000;
+            z = (k << 8) & 0xFF000000;
+            x >>= 22;
+            y >>= 22;
+            z >>= 22;
+            GTE_MFC2(col, 22);
+            GTE_SET_IR(x, y, z);
+            a->pad = col;
+        } while (--n);
+    }
 }
 
 void func_8007F000(Spr54 *o) {
