@@ -536,11 +536,6 @@ void func_8003BD5C(Scene21 *s, int mode, Par21 *p) {
     }
     }
 }
-
-#ifdef NON_MATCHING
-// 79 of 774 off, the frame and the shape the original's: case 0's registers (its started flag in $s7, the
-// original's $s5, so the hook search's counter and the hoisted name and hook addresses rotate), the light's
-// position read back through a pointer to its copy in the original (addiu $v1, $sp, 0x18), and case 1's flags
 // and item in each other's registers.
 // What func_8003B248 finds: an element of an item's array at 0x40 (chunk_20's
 // Elem20)
@@ -565,9 +560,7 @@ extern int D_800C4D98;
 extern int D_800C4D9C;
 extern int D_800CBCA0;
 extern int D_800CBCA4;
-extern int D_800CBCA8;
-extern int D_800CBCAC;
-extern int D_800CBCB0;
+extern int D_800CBCA8; // the light's position (three words, to 0x800CBCB0)
 extern int D_800CC030[];
 extern char D_800C4DA0[]; // "LightMotion"
 extern char D_800C4DAC[]; // "%sCLOSE"
@@ -778,7 +771,6 @@ void func_8003BF0C(Scene21 *s) {
             }
             el = 0;
             if (!(s->m_A94 & 4)) {
-                Item21 *c = s->m_A80;
                 const s8 *name = 0;
                 int kind;
 
@@ -789,10 +781,10 @@ void func_8003BF0C(Scene21 *s) {
                     }
                 } else {
                     kind = 3;
-                    name = ((Stage21 *)c)->m_08;
+                    name = CUR21(s)->m_08;
                 }
-                if (c) {
-                    el = func_8003B248(c, kind, name);
+                if (s->m_A80) {
+                    el = func_8003B248(s->m_A80, kind, name);
                 }
                 if (!el) {
                     el = func_8003B248(s->m_A80, kind, D_800C4DB4);
@@ -898,9 +890,6 @@ void func_8003BF0C(Scene21 *s) {
     }
     func_80019E30(&s->m_64);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_21", func_8003BF0C);
-#endif
 
 Item21 *func_8003CB24(Scene21 *s, const char *name) {
     int i = 0;
