@@ -179,6 +179,14 @@ void func_8003E6FC(Game22 *g);
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     } while (0)
+// The same as a statement expression (as ui.h's ADD_PRIM_E)
+#define ADD_PRIM22E(ot, p) \
+    ({ \
+        u32 _l, _p; \
+        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
+                         : "=&r"(_l), "=&r"(_p) \
+                         : "r"(ot), "r"(p)); \
+    })
 #define XY22(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
 // A draw mode packet: its tag and the mode word
@@ -791,7 +799,7 @@ void func_8003E5B0(Game22 *g) {
 }
 
 #ifdef NON_MATCHING
-// The shape is the original's (the id's two calls merged, the element's state read through it each time); the second packet word's store in a do { } while (0) (tools/sweep.py dowhile) gave the next packets' registers; left: the first loop's counter and flag zeroed in the other order, and some of the packets' registers (23 off, from 35).
+// The shape is the original's (the id's two calls merged, the element's state read through it each time); the second packet word's store in a do { } while (0) (tools/sweep.py dowhile) gave the next packets' registers; the draw mode's word in a local before the call put every instruction in place, and the first link as a statement expression (ADD_PRIM22E) gave two of its registers (21 off); left: the first loop's counter and flag zeroed in the other order, and the links' registers (the original's asm outputs come after the pointer and the mode in local alloc's order).
 void func_8003E6FC(Game22 *g) {
     int mode = g->m_A90;
 
@@ -918,9 +926,13 @@ void func_8003E6FC(Game22 *g) {
                 do {
                     q[5] = XY22(0x200, g->m_D4 + 7);
                 } while (0);
-                ADD_PRIM22(D_800CBDC0 + 1, D_800C8C70);
-                p = (u32 *)D_800C8C70;
-                SetDM22(p + 6, 0xE1000240);
+                ADD_PRIM22E(D_800CBDC0 + 1, D_800C8C70);
+                {
+                    u32 mode = 0xE1000240;
+
+                    p = (u32 *)D_800C8C70;
+                    SetDM22(p + 6, mode);
+                }
                 p += 6;
                 ot = D_800CBDC0 + 1;
                 D_800C8C70 = (u8 *)p;
