@@ -75,7 +75,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 | `func_80060668` | matches | the pause button (a `do { } while (0)`) |
 | `func_800608A8` | matches | a pad's state reset and passed on |
 | `func_8006095C` | matches | a comparator |
-| `func_80060980` | asm | 564 instructions |
+| `func_80060980` | parked | a bike's animation each frame: scheduling (5 off) |
 | `func_80061250` | matches | a bike's reset, then three of its fields |
 | `func_80061284` | matches | a bike's reset |
 | `func_8006139C` | parked | a sprite's frame on its primitives: registers |
@@ -176,3 +176,13 @@ hoisted out of the loop and rematerialized through `$t8`. The previous
 key's address, the table added last (`addu $v1, $v1, $t1`), came from
 `*(u16 *)(o + (int)tab)`; as `o + (char *)tab` (the first read's form,
 which matches) or `(char *)tab + o` GCC put the table first.
+
+`func_80060980`: 17 to 5 off. Its three table addresses through small
+aliases (`D_800C75F4`, the clip table, at both of its reads; the font
+`D_800CBC94`; `D_800C75D0`): each is one `la` in the original, which
+keeps the `lui` and `addiu` together (the font's `jal` keeps its `nop`
+delay slot). With the clip table's alias at only one of its two reads,
+GCC built the other differently (447 off). Left: the trick's entry
+(`&D_800C72C0[o->m_3DD]`) is added after the clip's length is loaded,
+where the original adds it before; the declarations' order doesn't move
+it (the permuter found nothing in 4000 iterations).

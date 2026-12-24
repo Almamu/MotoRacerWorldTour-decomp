@@ -150,3 +150,15 @@ one at 0x1F800300). Notes:
 *)((u8 *)D_800C6804 + (r << 2))`: indexed, GCC built the object's
 address (`o->m_310[i]`) before the table entry's and every register
 from there was one up (23 of 44 off).
+
+## Wave 7 (group 3k)
+
+`func_800547FC`: 32 to 6 off, every opcode in place. `D_800CC28C` is
+read through an array (`extern Img33 *D_800CC28C[]`, `[0]`): the
+original builds its `%hi` in another register than the loaded pointer
+(`lui $v0`, `lw $a3, %lo(D_800CC28C)($v0)`), which only GCC's split of
+an array gives. Then the sums built in place (`v += q; v += ... >> 12`),
+`0xB33` copied into `w` before the multiply, the x through a local (`int
+y = s->m_1C - 1; x = y - (...)`) and `D_800C885D` stored before
+`D_800C885C` (the permuter's, 110 to 40 in its score). Left: the speed's
+multiply by 0xB33 swaps `$v0` and `$v1` (6 off).
