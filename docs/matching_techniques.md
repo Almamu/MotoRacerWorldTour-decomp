@@ -245,6 +245,26 @@ set twice in the function and stays (one `addiu` too many); set at the
 loop's top it's hoisted, but CSE puts it in place of every `&d` in the
 loop. chunk_49's `func_80073E54`, 3 off to matching.
 
+**A copy of a value in each loop's preheader: read the field in the loop.**
+When the original copies a value it already holds into another register
+before a loop (`addu $t2, $a0, $zero`, the copy used in the loop, the
+first register still live), the loop read the value from memory and the
+flag hoisted that load: CSE then made the hoisted load a copy of the
+first read. A local read once above the loop gives no copy. chunk_49's
+`func_80073C2C` wraps distances by the lap's length (`t->m_2C`) in two
+loops and copies the length into `$t2` and `$t0`, one per loop: with
+`t->m_2C` at each use (and only `half = t->m_2C >> 1` read once at the
+top) both copies and the entries' count's saved register come out and it
+matches (33 aligned to 0). The same goes for a loop bound read from
+memory, which the original copies into a saved register (`addu $s1, $v1,
+$zero`).
+
+**A sum the flag would hoist: a variable set twice.** The same function
+recomputes `lo - m` in each pass (in a branch's delay slot) where loop.c
+moves it out: `int a = lo - m; a -= e->m_38;` makes `a` a user variable
+set twice, which loop.c leaves alone, and the wrap written out on it (an
+inline returning the wrapped value is copied back and forth).
+
 ### Global CSE off (`-fno-gcse`)
 
 egcs's global CSE (`-fgcse`, on at `-O2`) can make two copies of a pointer

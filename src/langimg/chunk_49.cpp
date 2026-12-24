@@ -479,33 +479,42 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
 }
 
 // A distance along the track brought within half its length
-static inline int Wrap49(int d, int half, int len) {
-    if (half < d) {
-        d -= len;
-    }
-    if (d < -half) {
-        d += len;
-    }
-    return d;
-}
 
 // Whether the stretch from lo - m to hi + m is free of the pool's entries
 // (but skip, those with skipv at 0x40 and, unless kind is -1, of other kinds)
 // and, with racers, of the racers within 0x32000
-#ifdef NON_MATCHING
-// GCC hoists lo - m out of the first loop into a saved register where the original recomputes it in each pass and keeps the entries' count there instead; the registers differ from there on (73 off).
+// Each wrap written out on a variable set twice (a = lo - m; a -= e->m_38;), so loop.c leaves the
+// sums in the loop; the length read again at each use, so it hoists those reads to a copy of the
+// first (the original's len in $t2 and $t0) and the entries' count with them.
+/* Whether the track from lo - m to hi + m is clear (distances wrapped around the lap's length) of
+ * the pool's entries but skip, and with racers of every racer within 0x32000; 1 if so. */
 int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 *skip, int skipv,
                   int kind) {
-    int len = t->m_2C;
-    int half = len >> 1;
+    int half = t->m_2C >> 1;
     int i;
 
     for (i = 0; i < p->m_30; i++) {
         Ent49 *e = &p->m_34[i];
 
         if (e != skip && e->m_40 != skipv && (kind == -1 || e->m_04 == kind) && (e->m_80 & 1)) {
-            int a = Wrap49(lo - m - e->m_38, half, len);
-            int b = Wrap49(hi + m - e->m_38, half, len);
+            int a = lo - m;
+            int b;
+
+            a -= e->m_38;
+            if (half < a) {
+                a -= t->m_2C;
+            }
+            if (a < -half) {
+                a += t->m_2C;
+            }
+            b = hi + m;
+            b -= e->m_38;
+            if (half < b) {
+                b -= t->m_2C;
+            }
+            if (b < -half) {
+                b += t->m_2C;
+            }
 
             if (a < 0 && b > 0) {
                 return 0;
@@ -515,8 +524,22 @@ int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 
     if (racers) {
         for (i = 0; i < p->m_0C; i++) {
             int pos = p->m_14[i]->m_30->m_208;
-            int a = Wrap49(lo - pos - 0x32000, half, len);
-            int b = Wrap49(hi - pos + 0x32000, half, len);
+            int a = lo - pos - 0x32000;
+            int b;
+
+            if (half < a) {
+                a -= t->m_2C;
+            }
+            if (a < -half) {
+                a += t->m_2C;
+            }
+            b = hi - pos + 0x32000;
+            if (half < b) {
+                b -= t->m_2C;
+            }
+            if (b < -half) {
+                b += t->m_2C;
+            }
 
             if (b > 0 && a < 0) {
                 return 0;
@@ -525,9 +548,6 @@ int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_80073C2C);
-#endif
 
 // The point l is at on its section into v, and its direction (scaled by row k's byte) into d,
 // added to v
