@@ -72,7 +72,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_800928FC` | matches | a vector's words to shorts |
 | `func_80092918` | matches | a sprite's matrix from the camera (Group 4 pass) |
 | `func_80092AD4` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
-| `func_80092C70` | parked | a face transformed, clipped against four planes, projected and drawn as a fan (139 off, 122 aligned) |
+| `func_80092C70` | parked | a face transformed, clipped against four planes, projected and drawn as a fan (134 off, 118 aligned) |
 
 ## Second pass
 
@@ -288,3 +288,39 @@ inline doing all six loads first (`VecSub64`).
   (0)`, the blend's entry pointers stepped after their index pointers, a
   colour's `y` read after its `z`, the destination's entries after the
   first source's).
+
+## Group 4ac
+
+- `func_80092C70` from 122 aligned to 118: the ordering table entry's
+  index in a variable of its own in each loop (`e = abr + 0x8BE;
+  ADD_PRIM(&ot0[e], r);`). As `&ot0[abr + 0x8BE]` fold distributes the
+  `* 4` and each preheader computes `abr * 4 + 0x22F8`; the original adds
+  0x8BE first, then shifts (`addiu`, `sll`, `addu`, hoisted per loop).
+- **The packet pointers, read from `-dL`** (lead, not kept): the
+  original's packet loops have three pointers on `pk`: `pk` itself
+  (stepped, copied into `$a1` for `ADD_PRIM` in the middle of the body),
+  `pk + 0xE` for the clut store alone and `pk + 0x1A` for every other
+  field, as the vertex side has `v`, `v + 0x10` and its own `v + 0x24`.
+  loop.c runs twice (`-frerun-loop-opt`): each pass combines a loop's
+  address givs into the *last* one in insn order, and in the second pass
+  the first pass's reduced register keeps its own insn. Ours has `r = pk`
+  after the stores, so `r` (a `mult 1 add 0` giv, last) is the first
+  pass's target and gets a stepped register of its own, and all the
+  fields go through one `pk + 0xE`. With `r = pk;` between the loads
+  and the texture stores, `ADD_PRIM(..., r)`, the stores written
+  `uv0, uv1, uv2, tpage, clut` (the clut the last giv in the first pass,
+  the tpage in the second) and the fields through `((GT3_64 *)pk)->`
+  (no `q` copy at the top), all four loops get the original's three
+  pointers and instruction order exactly. But the registers shift: the
+  vertex count then takes `$a2` (the clip call's argument, its
+  preference) where the original keeps it in `$t1` and copies it (311
+  built, one copy short), and the loop's locals take `$v0`, `$v1`, `$t0`
+  where the original has `$v0`, `$v1`, `$a0` and the copy `$a1`: 144-148
+  aligned, 132 after a greedy sweep, so it stays out. The original's
+  register order in the Gouraud loop, for whoever picks it up: locals
+  `$v0`-`$a0`, copy `$a1`, `pk + 0x1A` `$a2`, `v + 0x10` `$a3`, `pk`
+  `$t0`, count `$t1`, `pk + 0xE` `$t2`, `v + 0x24` `$t3`, the entry
+  `$t4`, clut `$t5`, tpage `$t6`, length `$t7`.
+- Dropping the sweep's `do { } while (0)`s one at a time
+  (`func_80092C70`'s three, `func_800916B0`'s six) makes each worse: they
+  stay.

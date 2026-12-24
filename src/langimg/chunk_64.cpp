@@ -1118,7 +1118,10 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80092AD4);
 #ifdef NON_MATCHING
 // Registers, and a giv: the vertex count takes $a2 (the clip call's argument) where the
 // original keeps it in $t1 and copies it, and the packet stores go through pk + 0x24 where
-// the original's go through pk + 0x1A (161 of 312 off aligned). The first point's address and
+// the original's go through pk + 0x1A (118 of 312 off aligned). The ordering table entry's
+// index is a variable of its own in each loop (e = abr + 0x8BE): as &ot0[abr + 0x8BE] fold
+// distributes the * 4 and the preheader adds 0x22F8 after the shift, where the original adds
+// 0x8BE first. The first point's address and
 // the plane's first word share y, an int that's also the first loop's second word: with them
 // so, both are reloaded into $s7 as the original's (it wasn't hand-written: GCC's prologue and
 // epilogue, nops in the load delay slots).
@@ -1201,6 +1204,7 @@ void func_80092C70(void *o, Face64 *f) {
     int abr, tp, cl;
     u_long *ot0;
     u8 *r;
+    int e;
 
     fl = f->m_18;
     y = (int)*pts;
@@ -1343,7 +1347,8 @@ void func_80092C70(void *o, Face64 *f) {
                 q->clut = cl;
                 r = pk;
                 pk += sizeof(GT3_64);
-                ADD_PRIM(&ot0[abr + 0x8BE], r);
+                e = abr + 0x8BE;
+                ADD_PRIM(&ot0[e], r);
                 v++;
             } while (--n);
         } else {
@@ -1370,7 +1375,8 @@ void func_80092C70(void *o, Face64 *f) {
                 q->clut = cl;
                 r = pk;
                 pk += sizeof(FT3_64);
-                ADD_PRIM(&ot0[abr + 0x8BE], r);
+                e = abr + 0x8BE;
+                ADD_PRIM(&ot0[e], r);
                 v++;
             } while (--n);
         }
@@ -1394,7 +1400,8 @@ void func_80092C70(void *o, Face64 *f) {
                 q->xy2 = e2;
                 r = pk;
                 pk += sizeof(G3_64);
-                ADD_PRIM(&ot0[abr + 0x8BE], r);
+                e = abr + 0x8BE;
+                ADD_PRIM(&ot0[e], r);
                 v++;
             } while (--n);
         } else {
@@ -1411,7 +1418,8 @@ void func_80092C70(void *o, Face64 *f) {
                 q->xy2 = e2;
                 r = pk;
                 pk += sizeof(F3_64);
-                ADD_PRIM(&ot0[abr + 0x8BE], r);
+                e = abr + 0x8BE;
+                ADD_PRIM(&ot0[e], r);
                 v++;
             } while (--n);
         }

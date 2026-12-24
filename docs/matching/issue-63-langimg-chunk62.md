@@ -354,3 +354,13 @@ draft's) is 64.
   `mfc2` results then read into `a`, `b` (the third's into `b`, `a`).
 - The translation's matrix pointer a block-local `MATRIX *t`, not the
   loop's `m` again (`$a1` as the original's).
+
+## Group 4ac
+
+- `func_8008E70C`'s seven sweep `do { } while (0)`s dropped one at a
+  time: each is worse aligned (268 to 268-337; the first, around
+  `GTE_CFC2(zsf3, 29)`, keeps 268 but 51 fewer by position, still 795
+  built), so they stay. The four extra instructions are spread: the
+  channel table's `lb`/`sll`/`addu` reloaded through `$s5`/`$s7` spill
+  slots (0x30/0x34) where the original reads `order` once, and the
+  `0x50` spill the original makes.

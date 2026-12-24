@@ -1450,6 +1450,26 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
 
 ### Loops
 
+- **Which giv the others combine into: the last one, twice.** loop.c
+  runs twice (`-frerun-loop-opt`), and in each pass (`-dL`: "giv at N
+  combined with giv at M") a loop's address givs are combined into the
+  last one in insn order; in the second pass the first pass's reduced
+  register keeps its own insn and the rest combine into the last of
+  them. So a packet loop whose original has one pointer for the last
+  field it stores and another for all the others had that field's store
+  last and the other pointer's field last before it; and a copy of the
+  stepped pointer after the stores (`r = pk;` for `ADD_PRIM`, a `mult 1
+  add 0` giv) becomes the first pass's target and gets a stepped register
+  of its own (chunk_64's `func_80092C70`: `r = pk;` between the loads and
+  the texture stores, the stores in the order `uv0, uv1, uv2, tpage,
+  clut`, gave the original's three pointers in all four loops, though
+  not yet its registers).
+- **An array index with a constant in a variable of its own.**
+  `&ot[abr + 0x8BE]` is folded into `abr * 4 + 0x22F8` (the multiply
+  distributed); an original that adds first and then shifts (`addiu
+  0x8BE`, `sll 2`, `addu`) had the index in a variable: `e = abr + 0x8BE;
+  ADD_PRIM(&ot[e], r);` (chunk_64's `func_80092C70`, 122 to 118
+  aligned).
 - **Which field's address loop.c leaves out of a combined pointer.**
   Reading five neighbouring `u16`s of a stepped struct pointer, loop.c
   makes one pointer serve three of the four offsets and gives the fourth

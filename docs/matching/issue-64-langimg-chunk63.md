@@ -203,3 +203,14 @@ original's), `func_8008FD74` 243 to 241.
   statements swapped. One swap the sweep kept in `func_8008FD74` put
   `GTE_MFC2(otz, 7)` before the `avsz3` that sets it (the old OTZ read),
   so it was undone (still 177).
+
+## Group 4ac
+
+- Each of the greedy passes' `do { } while (0)`s dropped on its own
+  (`tools/sweep.py edits`, one variant per `do` and one with all):
+  every one is worse aligned in both functions (`func_8008F368` 163 to
+  164-205, `func_8008FD74` 177 to 178-199), so they stay. `func_8008FD74`
+  is still 852 built for 849: the scratchpad stores at the top (the
+  original loads `D_800CBCA4`, `D_800CBCB8` and `D_800CBCBC` before the
+  first stores) and the `0x1F8003E8` store's place account for most of
+  the count.
