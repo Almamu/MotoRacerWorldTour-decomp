@@ -183,3 +183,32 @@ Two of the functions with nine saved registers, both parked:
 - `D_800CC030` declared small (`[1]`) moves `func_800803C4`'s icon index
   before the table's address, which the original doesn't do (the count
   drops by luck); not kept.
+
+## Wave 4, group 4k: copies into a second register
+
+- `func_800806D4` (27 to 16 off): the flags' copy into `$a3` comes from
+  assigning `flags` a second time from the same global, at the 0x300 test:
+  `if ((flags = D_800C89D0) & 0x300)`. CSE turns the second read into a
+  copy from the first load's register, so the 0x300 test reads the copy
+  and the 0x100 test inside it the first load's register, as in the
+  original. With the x alignment as `int d = w; if (flags & 0x10) d = w >>
+  1; cx -= d;` (wave 6's form, which only fit once the copy was there) and
+  `h` declared before `flags` (the half height and the copy in `$a2` and
+  `$a3`), the start matches. Left: the cell width's load (`$a2` in the
+  original) and the last ordering table entry. Written `z = 1; if
+  (D_800CBDC4->m_04 <= z) z = D_800CBDC4->m_04 - 1;`, the end has the
+  original's instructions (the 1 in a register, compared and scaled) but
+  `z` and the length in each other's registers (17 off), not kept.
+- `func_800803C4` (61 off, unchanged): GCC 2.91's `global.c` explains the
+  copy (techniques doc, "A parameter copied out of its register at
+  entry"), but no source gave it. A second pointer copied from the
+  parameter, with the tests on either one and the loop on the other, in
+  any order; the loop in a `static inline` called with `(f, s)`; `w`'s
+  type, declaration order or first assignment moved; `f` reused for the
+  icon: all coalesce, and `w` still skips `$a1` because the parameter
+  prefers it. The parameter declared `int w` and reused as the width
+  (`u8 *s = (u8 *)w;`) does give the copy and the width in `$a1`, but
+  then the tests read `$a1` (CSE keeps the parameter as the
+  equivalence's register), so it isn't the original either. With a real
+  `while` loop `first` and the spacing take the original's `$a3` and
+  `$t0`, but the loop's constants are hoisted.

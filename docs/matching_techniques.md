@@ -3089,6 +3089,46 @@ incoming register as a preference) and the first `n` a block-local of its
 own. Each alone changed nothing (13 off, 40 with the variable), so when a
 `.greg` shows two conflicting preferences, take both away in one variant.
 
+**A parameter copied out of its register at entry.** When the original's
+first instruction copies a parameter (`addu $a2, $a1, $zero`) and the
+function then reads only the copy, the parameter's pseudo didn't get its
+incoming register, and something else took it. What decides it is in
+egcs 1.1.2's `global.c` (GCC 2.91), `find_reg` and `prune_preferences`:
+
+- the copy from `$a1` at the entry gives the parameter a preference for
+  `$a1`, dropped only if the parameter conflicts with `$a1` itself (a hard
+  register, or a pseudo local alloc put there, live where the parameter
+  is);
+- pseudos are allocated in priority order; in the first pass a pseudo
+  skips the registers that lower-priority pseudos it conflicts with
+  prefer, unless it prefers them too (a copy to or from that register,
+  or `x = reg op y`, also through a pseudo local alloc placed there);
+- local alloc runs first, so a block-local value can take `$a1` in a
+  block where the parameter is still live; the parameter then conflicts
+  with `$a1`, loses the preference and is copied.
+
+The last is the common case. chunk_39's `func_80060410` (matched as
+written) tests its pointer parameter on entry and computes a division
+by a constant: the constant's `lui` takes `$a1` in the branch's delay
+slot, so the parameter is copied to `$t1` at the entry. chunk_52's
+`func_800798FC` copies two parameters to `$t2` and `$t1` while
+`D_800B8868`'s load takes `$a1`. So look for the value that sits in the
+parameter's register in the original while the parameter is live, and
+get that value computed there (statement order, a local, the right
+block). When that register instead holds a value live across the
+function (chunk_55's `func_800803C4` keeps its width in the string's
+`$a1`), the width has to prefer `$a1` or the string mustn't; no source
+for either has been found (issue-56's write-up lists what was tried).
+
+**A global read again into the same variable gives a copy.** chunk_55's
+`func_800806D4` loads `D_800C89D0` into `$a0` for its first tests and
+copies it to `$a3` for a later one, the tests after that reading `$a0`
+again. `flags = D_800C89D0;` once, a second variable, or the global read
+again in place all use one register; assigning `flags` again where the
+copy is read, `if ((flags = D_800C89D0) & 0x300)`, gives the copy: CSE
+turns the second read into a copy from the first load's register, and
+the later tests go back to that register (27 to 16 off).
+
 Local alloc counts things the source doesn't show: a division's unused
 remainder (`divmodsi4` sets both) is a pseudo with one reference and a
 one-insn life, so its priority beats a quotient used once or twice
@@ -3822,6 +3862,14 @@ two (or two merged into one).
   `$s2` and `$s3` across a call; two `GTE_CFC2`s, or one statement with
   its outputs in order, swapped them. `GTE_GET_ZSF(a, b)` reads both in
   one statement with `b`'s output listed first, which gave the original's.
+- **Three values moved one statement each.** chunk_52's `func_80079DC0`
+  reads MAC1-3 and sets them as the translation: with `GTE_GET_MAC(x, y,
+  z); GTE_SET_TRANS(x, y, z);` (three outputs born in one insn, three
+  inputs dying in one) local alloc gave them `$a1`, `$a0`, `$v1`, with any
+  order of the outputs; three `GTE_MFC2`s and three `GTE_CTC2`s gave the
+  original's `$v1`, `$a0`, `$v0` (10 to 6 off). `GTE_SET_TRANS` stays
+  right where the original's moves can't be told apart from one
+  statement's, so try both.
 - **GTE loads and stores from memory.** `lwc2` and `swc2` with an offset
   from a pointer are `GTE_LWC2(r, off, p)` and `GTE_SWC2(r, off, p)` (the
   store clobbers memory), and depth cueing is `GTE_DPCL()` with its two

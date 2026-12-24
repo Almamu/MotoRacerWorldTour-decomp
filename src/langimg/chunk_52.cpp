@@ -580,11 +580,12 @@ static inline void ScaleRow52(Mat52 *m, Lens52 *l) {
 }
 
 #ifdef NON_MATCHING
-// Registers only (16 off): the original keeps the screen position, then the angle from it, in $a1
-// and reads the GTE's MAC1-3 into $v1, $a0, $v0 (ours the angle in $v0, MAC1-3 in $a1, $a0, $v1),
-// and the last row's scale in $v1 (ours $a3). The numerator read into a local before the first
-// shifted denominator, and the screen position sign-extended in a statement of its own, gave
-// the rest (38 off before).
+// Registers only (6 off): the last row's scale in $v1 (ours $a3). The numerator read into a
+// local before the first shifted denominator, and the screen position sign-extended in a
+// statement of its own, gave the rest (38 off before); the angle kept in the screen position's
+// variable (`ofx >>= 16; sxy = ((sxy - ofx) << 2) & 0xFFF;`) its $a1 (16 to 10), and MAC1-3 read
+// and set one register at a time (GTE_MFC2 and GTE_CTC2, not GTE_GET_MAC and GTE_SET_TRANS)
+// their $v1, $a0, $v0 (10 to 6).
 /* A sprite in 3D: the model's quad drawn facing the camera at m's position, turned by where it
  * lands on the screen, as bright as m faces the camera (nothing when it faces away). */
 void func_80079DC0(Mdl52 *o, Mat52 *m) {
@@ -644,7 +645,6 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
         int flag;
         int sxy, ofx;
         int x, y, z;
-        int t;
 
         GTE_CTC2(z3, 29);
         GTE_CTC2(z4, 30);
@@ -662,16 +662,20 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
         }
         GTE_MFC2(sxy, 14);
         GTE_CFC2(ofx, 24);
-        t = ofx >> 16;
+        ofx >>= 16;
         sxy = (short)sxy;
-        t = ((sxy - t) << 2) & 0xFFF;
-        GTE_GET_MAC(x, y, z);
-        GTE_SET_TRANS(x, y, z);
-        r.m[0][0] = Sin52(t);
-        r.m[0][1] = Cos52(t);
+        sxy = ((sxy - ofx) << 2) & 0xFFF;
+        GTE_MFC2(x, 25);
+        GTE_MFC2(y, 26);
+        GTE_MFC2(z, 27);
+        GTE_CTC2(x, 5);
+        GTE_CTC2(y, 6);
+        GTE_CTC2(z, 7);
+        r.m[0][0] = Sin52(sxy);
+        r.m[0][1] = Cos52(sxy);
         r.m[0][2] = 0;
-        r.m[1][0] = Cos52(t);
-        r.m[1][1] = -Sin52(t);
+        r.m[1][0] = Cos52(sxy);
+        r.m[1][1] = -Sin52(sxy);
         r.m[1][2] = 0;
         r.m[2][0] = 0;
         r.m[2][1] = 0;
