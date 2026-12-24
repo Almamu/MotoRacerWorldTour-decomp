@@ -5113,6 +5113,52 @@ asm with the address as its operand keeps it in one register (chunk_53's
 `func_8007C1B8`, 69 to 41 aligned; which reload register each load gets
 isn't the original's yet).
 
+**The big drawing functions, written from scratch (chunk_63's
+`func_8008F368`, `func_8008FD74`).** What got two 640- and 850-instruction
+GTE functions to the original's size and frame, in the order it mattered:
+
+- **A constant in a reload register inside a loop means
+  `-fmove-all-movables`.** `lui $t8, 0x700; sw $t8, 0($t3)` (the tag of
+  each packet) and `lui $t8, 0xFFFF; and ...` in the loop body: a hoisted
+  constant whose pseudo got no register, rebuilt by reload at its use.
+  With the flag the face loop's other constants (0x09000000, 0xC0000000,
+  the depths' table) went into saved registers as the original's, and
+  `func_8008F368` went from 349 to 245 aligned; the chunk's six other
+  functions still match with it.
+- **Spilled locals' slots tell the declaration order.** A long function
+  spills many locals (here ten, at 0x28 to 0x4C, each read through
+  `$t5`/`$t8`/`$t9`); declared in the order of their slots (the points,
+  the two Z scale factors, the channels, the count, ...) they took the
+  original's slots and the frame came out right ("Declaration order sets
+  stack slots" above).
+- **The scratchpad base as a variable nothing keeps.** Reads like `lui
+  $v0, 0x1F80; lw $v0, 0x3F0($v0)` in a loop, the base built again at each
+  use, come from `u8 *spad = (u8 *)0x1F800000;` at the top and `*(int
+  *)(spad + 0x3F0)`: a long-lived pseudo with few references gets no
+  register and is rebuilt per use (the same as chunk_53's code tables
+  above). As `*(int *)0x1F8003F0` in the loop, the whole address is a
+  loop constant and `-fmove-all-movables` hoists it into a saved register
+  (`func_8008FD74` grew 100 instructions and spilled its arguments). If
+  the pointer has many references it gets a register after all
+  (`func_8008FD74`'s, with 17, takes `$s7`; still open).
+- **Two tables 5 bytes apart are two pointers.** The original hoists both
+  0x1F8003D0 and 0x1F8003D5 for `tab[(f >> 14) & 7] + tab5[(f >> 22) &
+  7]`; `tab[((f >> 22) & 7) + 5]` folds the 5 into the load's offset and
+  hoists one.
+- **A `do { } while (0)` macro with an `if`/`else`, in a loop, can lose
+  an arm to the end of the function.** chunk_60c's `SPLIT60` (a value
+  split into 15-bit halves, an `if`/`else` on its sign) compiled in place
+  in its function, but in `func_8008F368`'s loop the jump pass moved one
+  arm of each of the three to after the function's epilogue (a `j` there
+  and back). As a statement expression (`({ ... })`) both arms stay in
+  place, as the original's.
+- **Loads before stores: the values in locals first.** The original
+  loads three or four shorts from the scratchpad, then stores them into
+  the packet; through `p[6] = *(short *)(a + 6)` each store waits for its
+  load (`lhu`, `nop`, `sh`: the stores may alias the next load). `int c0
+  = ...; int c1 = ...; p[6] = c0; ...` gives the original's `lh`s
+  together, then the `sh`s.
+
 ### Hand-written assembly
 
 **Check "hand-written" GTE loops for GCC's tells first.** chunk_60c's

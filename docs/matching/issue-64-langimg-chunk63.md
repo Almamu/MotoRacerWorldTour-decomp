@@ -21,12 +21,13 @@ of a tree, a child at 0 and a sibling at 8):
 
 One file, `src/langimg/chunk_63.cpp`, 0x8008F368-0x800910EC.
 
-8 functions: 6 match, 2 are still asm.
+8 functions: 6 match, 2 are parked.
 
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, no small
-globals.
+globals; `-fmove-all-movables` since group 5r (the two drawing functions'
+loop constants; the other six match either way).
 
 ## Notes
 
@@ -55,15 +56,16 @@ globals.
 - **Chained assignments** (chunk_48's note) gave the boxes' corners set
   to `0x7FFFFFFF` and `0x80000000` and the identity's rows, through inline
   functions; the corners zeroed one statement at a time.
-- **Still asm.** `func_8008F368` (644 instructions) and `func_8008FD74`
-  (850), marked hand-written by splat, are GTE code; not tried.
+- **Parked.** `func_8008F368` (644 instructions) and `func_8008FD74`
+  (850), marked hand-written by splat, are compiled GTE code (group 5q),
+  written in group 5r (below).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8008F368` | asm | 644 instructions (GTE) |
-| `func_8008FD74` | asm | 850 instructions (GTE) |
+| `func_8008F368` | parked | the shadow; size and frame right, 244 aligned |
+| `func_8008FD74` | parked | the lit draw; 846 of 849, 498 aligned |
 | `func_80090AB8` | matches | the channels' values saved |
 | `func_80090B80` | matches | the channels' values put back |
 | `func_80090C2C` | matches | a channel's box |
@@ -77,3 +79,39 @@ globals.
   output: GCC's prologues and epilogues (`$ra`, `$fp`, `$s7` down to
   `$s0`), their two `sub`s each `MULSHIFT`'s, the GTE moves `asm`s. Still
   asm for their size.
+
+## Group 5r: the two drawing functions written
+
+Both parked, the same structure (`Anim63` grown to its fields at 0x24-0x36,
+`Model63` to 0x74, `Part63` to 0x20, the faces `Face63`, the groups `Grp63`):
+
+- the Z scale factors saved, the matrix (the camera's at 0x40 by default)
+  as the light matrix and the background colour, the packet colours in
+  the scratchpad at 0x3F0 (and, for `func_8008FD74`, the halved ones at
+  0x3F8 and the environment map's at 0x3DC-0x3EE);
+- the model's origin projected for its depth (clamped to -0xBF..0x7FA) and
+  new Z scale factors from its size; an ordering table of 512 entries
+  cleared in the packet buffer and linked into the main one at that
+  depth;
+- channels (indices from the model's table at 0x24, from the last) and the
+  model's face groups (0x70, four bytes each, faces from 0x4C): a
+  channel's matrix times the light matrix as the rotation (`Mul63`), its
+  translation by the same in two halves (`Tr63`), a table of ten depth
+  offsets in the scratchpad at 0x3D0 from the result's last row
+  (`Tab63`), the part's points projected into the scratchpad (three at a
+  time, the shadow; one at a time with its normal lit by `cc`, the draw);
+- each face culled with `nclip` (a quad's second triangle tried too) and
+  added as a POLY_FT3/FT4 at its average depth plus two table entries and
+  a bias from its flags; the draw adds a second packet (the environment
+  map) first when the face's flag 0x400 is set; the count of faces at
+  0x36.
+
+`func_8008F368` (643 instructions, the original's size and frame) differs
+in registers: the original copies the scale into `$t2` from where it's
+computed, its spill registers are `$t5`/`$t8`/`$t9` where this has `$t6`,
+and the loads at the top are scheduled otherwise (244 aligned).
+`func_8008FD74` is 846 instructions of 849 with a frame 8 bytes smaller
+(498 aligned): its scratchpad pointer gets `$s7` (the original builds
+0x1F800000 again at each read and keeps the group pointer there, the
+depths' table spilled). What got them there is in the techniques ("The big
+drawing functions, written from scratch").
