@@ -589,8 +589,6 @@ void func_80076948(Msh50 *o) {
 
 /* The mesh's polygons given its model's primitives' colours and UVs (func_80076E20 the other
  * way round). */
-#ifdef NON_MATCHING
-// One address (3 off): the original computes the UV byte's address as (k + poly) + 4, apart from the other's poly + k; &poly->m_04[k] gives poly + (k + 4), and through an identity inline (the permuter's) (k + poly) + 4 but in another temporary.
 void func_80076BD8(Msh50 *o) {
     int i = o->m_3C - 1;
     Poly50 *poly = &o->m_44[i];
@@ -614,7 +612,10 @@ void func_80076BD8(Msh50 *o) {
                 ((u32 *)poly)[k + 2] &= 0xFF000000;
                 ((u32 *)poly)[k + 2] |= p->m_08[k] & 0xFFFFFF;
             }
-            cb = &poly->m_04[k];
+            // k + poly, then + 4: the original adds the index first (poly->m_04 + k gives poly + k
+            // shared with ca, then + 4 in another order).
+            cb = &((u8 *)k)[(int)poly];
+            cb += 4;
             ca = &poly->m_00[k];
             switch (k) {
             case 0:
@@ -640,9 +641,6 @@ void func_80076BD8(Msh50 *o) {
         idx--;
     } while (--i >= 0);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80076BD8);
-#endif
 
 /* The model's primitives given s's polygons' colours and UVs. */
 int func_80076E20(Msh50 *o, PSrc50 *s, Mdl50 *m) {
