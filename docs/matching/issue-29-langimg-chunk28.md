@@ -159,3 +159,10 @@ fields first; the statements' orders, the index or the call's argument
 in locals don't move it), which puts the rest one instruction late, and
 the scaled width's register (`$v1`, the original `$v0`, in every form
 of the product tried).
+
+`func_8004ADB0` (13 off) again: the original computes the state table's
+address between the stores (`sll` after the store to `D_800D5F30`, the
+`la` after `D_800D5F50`'s). Each of its three `do { } while (0)`s removed
+(16 to 38 off), the table's address in a pointer set after either of the
+first stores or before them (21, 22), or read through a pointer set at
+the start (22): all further off.
