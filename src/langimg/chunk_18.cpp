@@ -355,9 +355,13 @@ static inline void SAdd18(SVECTOR *a, SVECTOR *b) {
     a->vz = z;
 }
 
-static inline Vec18 *ApplyR18(Vec18 *out, MATRIX *m, Vec18 *v) {
+static inline Vec18 *Apply18v(Vec18 *out, MATRIX *m, Vec18 *v) {
     func_80098768(m, v, out);
-    func_800997D0(out, (Vec18 *)m->t);
+    return out;
+}
+
+static inline Vec18 *ApplyR18(Vec18 *out, MATRIX *m, Vec18 *v) {
+    func_800997D0(Apply18v(out, m, v), (Vec18 *)m->t);
     return out;
 }
 
@@ -617,10 +621,9 @@ void func_80035904(Shape18 *o) {
     }
     }
     {
-        MATRIX *m = &o->m_60;
         Vec18 pos, d, c, b, a;
 
-        VecCopyL18(&pos, (Vec18 *)m->t);
+        VecCopyL18(&pos, (Vec18 *)o->m_60.t);
         func_80099718(&a, sp, 0x66);
         func_80099DCC(&b, &a, 12);
         func_80099718(&c, &b, dt);
@@ -636,7 +639,7 @@ void func_80035904(Shape18 *o) {
         }
         o->m_06 = n;
         o->m_50.y -= dt * 0x4C8 >> 12;
-        VecCopyL18((Vec18 *)m->t, &pos);
+        VecCopyL18((Vec18 *)o->m_60.t, &pos);
         func_800998D0(&d, &o->m_38, &pos);
         if (func_8009923C_u(&d) < 1000) {
             o->m_07 = 1;
