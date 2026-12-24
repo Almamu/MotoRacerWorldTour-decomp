@@ -41,8 +41,9 @@ executables `OK` counts.
 | `tools/diff_func.py NAME` | The same comparison on the linked build against the original. Only meaningful once everything before the function has its original size. |
 | `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command (with `mulshift.h` included first: `MULSHIFT` is declared to the permuter with `PERM_PRETEND`, workflow.md step 5). |
 | `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25. A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. |
+| `tools/regprio.py NAME [FILE] [-D NON_MATCHING] [--local] [--keep DIR]` | Which pseudo got which register, and why: global alloc's order with each pseudo's weighted references, live length and priority (`--local`: also each block's local pseudos). For two registers swapped ("Register allocation" below). |
 | `m2c` | A first draft from the `.s` file. |
-| `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). Run it from a scratch directory. |
+| `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). The compiler runs in the repository's root, so the dumps land there whatever the current directory; add `-dumpbase /some/dir/f` to the flags to write them as `/some/dir/f.loop` instead. |
 
 Keep a scratch copy of the chunk and try several versions of a function
 in a row (`tools/try_func.py NAME /tmp/x/chunk_00.cpp`): the file must
@@ -2703,7 +2704,10 @@ list's references) gave the list `$s4` and the view `$s5` (16 to 5 off).
 That raised the model's pointer too (its list address now computed inside
 the `do`), past the planes' constant 1. A copy of the pointer for the loop,
 set before the `do` (`m2 = mdl;`), took the extra reference off it and
-matched the function.
+matched the function. `tools/regprio.py NAME -D NON_MATCHING` prints the
+order with each pseudo's references, live length, priority and register
+(`--local`: also each block's local pseudos, which local alloc places
+first with the same formula).
 
 ### Saved register order
 
