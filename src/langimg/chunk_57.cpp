@@ -203,7 +203,7 @@ char *func_800A5F90(char *d, int v);
 char *func_8005C424(Game57 *g, int i);
 char *strcpy(char *d, const char *s);
 }
-extern u8 *D_800CC0A4; // the stars' image
+extern u8 *D_800CC0A4[]; // the stars' image (an array: its address loaded split)
 
 // A name shown on its own line: its font, place, width and image
 struct Label57 {
@@ -478,6 +478,7 @@ void func_8008386C(Txt57 *t, int i) {
  * or under it for the second kind. */
 #ifdef NON_MATCHING
 // The stores go through an inline taking an int (so the box's words load with lw, not a narrowed lhu); left: the row's address (h + 2i) copied into more registers in the original and the loads' order, 61 off (73 before a greedy swap sweep: tw cleared after th, three stores in another order).
+// The rows as byte offsets ((u8 *)h + (i << 1) + field, as in func_800831BC) give the original's h + 2i operand order (37 to 32 aligned). The original stores in field order m_08, m_04, m_10, m_18, m_1C (c) and m_08, m_04, m_18, m_1C (not c), but written so the registers move: the original copies w to $t0 after i * 4 dies, ours keeps w out of $t0/$t1 (61 aligned).
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     u8 *f = D_800CC030[29];
     u8 *d = D_800CBD5C;
@@ -497,29 +498,29 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     }
     y = th + (*d + 3);
     if (c) {
-        Put57(&h->m_08[i], w->m_24 - y - 10);
-        Put57(&h->m_10[i], w->m_28 - (tw >> 1));
+        Put57((short *)((u8 *)h + (i << 1) + 0x08), w->m_24 - y - 10);
+        Put57((short *)((u8 *)h + (i << 1) + 0x10), w->m_28 - (tw >> 1));
         do {
-            Put57(&h->m_04[i], w->m_0C + 1);
+            Put57((short *)((u8 *)h + (i << 1) + 0x04), w->m_0C + 1);
         } while (0);
-        Put57(&h->m_1C[i], w->m_20 + 32);
-        Put57(&h->m_18[i], w->m_28 - (fh * 5 >> 1));
+        Put57((short *)((u8 *)h + (i << 1) + 0x1C), w->m_20 + 32);
+        Put57((short *)((u8 *)h + (i << 1) + 0x18), w->m_28 - (fh * 5 >> 1));
     } else {
         int a = flags & 0x300;
 
         if (!a) {
-            Put57(&h->m_0C[i], w->m_20);
+            Put57((short *)((u8 *)h + (i << 1) + 0x0C), w->m_20);
         } else if (a == 0x200) {
-            Put57(&h->m_0C[i], w->m_24 - y);
+            Put57((short *)((u8 *)h + (i << 1) + 0x0C), w->m_24 - y);
         } else if (a == 0x100) {
-            Put57(&h->m_0C[i], w->m_2C - (y >> 1));
+            Put57((short *)((u8 *)h + (i << 1) + 0x0C), w->m_2C - (y >> 1));
         }
-        Put57(&h->m_04[i], w->m_00 - tw);
-        Put57(&h->m_18[i], w->m_1C - fh * 5);
+        Put57((short *)((u8 *)h + (i << 1) + 0x04), w->m_00 - tw);
+        Put57((short *)((u8 *)h + (i << 1) + 0x18), w->m_1C - fh * 5);
         do {
-            Put57(&h->m_08[i], w->m_18);
+            Put57((short *)((u8 *)h + (i << 1) + 0x08), w->m_18);
         } while (0);
-        Put57(&h->m_1C[i], w->m_20);
+        Put57((short *)((u8 *)h + (i << 1) + 0x1C), w->m_20);
     }
 }
 #else
@@ -649,8 +650,6 @@ void func_80083E14(Hud57 *h, int i, int a, int t, int v) {
 
 /* Player i's message drawn: its text, its image with the value beside it,
  * and five stars, those past the score dimmed; whether there was one. */
-#ifdef NON_MATCHING
-// In the original's shape; left: the saved registers (the original keeps i * 4 twice, in $fp and $s3, and spills only h->m_84's base; here i * 4 is spilled) and the value's placement around them (151 off).
 int func_80083E78(Hud57 *h, int i) {
     int r = 0;
 
@@ -676,16 +675,17 @@ int func_80083E78(Hud57 *h, int i) {
             u8 *m = (u8 *)h->m_84[i];
             int w = (m[4] - m[0] + 1) >> 1;
             int hh = (m[9] - m[1] + 1) >> 1;
-            int f = 1;
+            int f;
             int v;
 
-            y = y + 3;
-
-            y += *D_800CBD5C;
+            y += 3 + *D_800CBD5C;
             v = h->m_14[i];
             if ((u32)(h->m_7C[i] - 3) >= 2 || (D_800C5E14->m_04 & 2)) {
                 char buf[16];
-                char *t = func_800A5F90(buf, v);
+                char *t;
+
+                f = 1; // here, not before the test: f then shares the copy of i * 4's register
+                t = func_800A5F90(buf, v);
 
                 if (!v) {
                     f = 3;
@@ -706,16 +706,18 @@ int func_80083E78(Hud57 *h, int i) {
                     D_800C89D8 = 0xFF;
                     func_80080F8C();
                 }
-                func_80080040((&D_800CBD58)[f], buf, x + w, y + hh, 0);
+                // The font by its byte offset: as (&D_800CBD58)[f] the table's
+                // address is set up before f * 4 (3 off)
+                func_80080040(*(int *)((char *)&D_800CBD58 + (f << 2)), buf, x + w, y + hh, 0);
             }
             D_800C885C = 0;
             D_800C885D = 0x80;
             func_80077BE4(h->m_84[i], 0, x, y);
         }
         x = h->m_18[i];
-        n = h->m_24[i] * 5 >> 12;
         y = h->m_1C[i];
-        img = D_800CC0A4;
+        img = D_800CC0A4[0];
+        n = h->m_24[i] * 5 >> 12;
         step = img[4] - img[0] + 3;
         for (k = 0; k < 5; k++) {
             if (n >= k) {
@@ -732,9 +734,6 @@ int func_80083E78(Hud57 *h, int i) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80083E78);
-#endif
 
 /* Value i, from the node or its parents. */
 int func_800841BC(Node57 *n, int i, int force) {

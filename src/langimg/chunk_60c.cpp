@@ -121,7 +121,13 @@ static inline Prim60 *Take60(List60 *l) {
  * values declared in its own block, the faces as a pointer parameter, the
  * packet's address taken before the pool's test, and the fail flag set in
  * each case before the jump out (more references: it takes $s3), and the
- * four-point mask in a variable of its own (computed into k it took $a1). */
+ * four-point mask in a variable of its own (computed into k it took $a1).
+ * Now 49 aligned (the shaded quad's mask after its first colour). Its
+ * c0 = c[0] in a do { } while (0) is the one instruction too many (a nop:
+ * the mask is then scheduled after the colours' loads, not before them as in
+ * the original); written plainly the count is right (400, 85 by position) and
+ * that case's order is the original's, but the registers move (70 aligned):
+ * the original computes each case's mask first, in $v1. */
 void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
     Prim60 *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
     Prim60 *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
@@ -332,6 +338,7 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             do {
                 c0 = c[0];
             } while (0);
+            m = (int)((fl << 30) & 0xC0000000) >> 9;
             c1 = c[1];
             c2 = c[2];
             c3 = c[3];
@@ -348,7 +355,6 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             pk[4] = c1;
             pk[10] = c2;
             pk[7] = c3;
-            m = (int)((fl << 30) & 0xC0000000) >> 9;
             if (fl & 0x100) {
                 m |= 0x10;
             }

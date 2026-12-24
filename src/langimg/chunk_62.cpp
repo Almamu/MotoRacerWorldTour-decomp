@@ -437,13 +437,6 @@ void func_8008D2DC(Bone62 *o, int k) {
     c->m_54.vz = rz;
 }
 
-#ifdef NON_MATCHING
-// Registers (55 off, 52 aligned): the matrix part's temporaries (the
-// original keeps m[0][2] in $s0, cz's, and computes m[0][0] first), and in
-// the rotation the high halves
-// and the low ones swap $v0 and $v1. The rotation's columns are loaded
-// high, z, low into three variables reused for each column and for the
-// mfc2s (the original's $v1, $a0, $v0 for both).
 extern "C" {
 extern u16 D_800B8884[];   // the arc cosines, by cosine
 extern short D_800BF3A0[]; // sines and cosines by angle (4.12), in pairs
@@ -588,17 +581,15 @@ void func_8008D880(Bone62 *o, int k) {
             yz = (cy * cz) >> 12;
             wx = (dot * cx) >> 12;
         }
-        m22 = 0x1000 - (xx + yy) * 2;
-        m11 = 0x1000 - (xx + zz) * 2;
-        m01 = (xy - wz) * 2;
         m00 = 0x1000 - (yy + zz) * 2;
+        m01 = (xy - wz) * 2;
+        m02 = (xz + wy) * 2;
         m10 = (xy + wz) * 2;
-        m02 = xz + wy;
-        m02 *= 2;
+        m11 = 0x1000 - (xx + zz) * 2;
+        m12 = (yz - wx) * 2;
         m20 = (xz - wy) * 2;
-        m12 = yz - wx;
-        m12 *= 2;
         m21 = (yz + wx) * 2;
+        m22 = 0x1000 - (xx + yy) * 2;
         if (i == 0) {
             m = o->m_10;
         } else {
@@ -609,35 +600,41 @@ void func_8008D880(Bone62 *o, int k) {
         GTE_CTC2((m11 & 0xFFFF) | (m12 << 16), 2);
         GTE_CTC2((m20 & 0xFFFF) | (m21 << 16), 3);
         GTE_CTC2(m22, 4);
-        // The columns rotated: each loaded high half, z, low half
+        // The columns rotated: each loaded high half, z, low half. The shift
+        // is its own statement so the or is (ior low high) and its result
+        // takes the low half's register; written b | (a << 16), GCC puts the
+        // shift first and the two halves swap $v0 and $v1.
         {
             int a, b, e;
 
             a = m->m[1][0];
             e = m->m[2][0];
             b = (u16)m->m[0][0];
-            GTE_SET_V0(b | (a << 16), e);
+            a <<= 16;
+            GTE_SET_V0(b | a, e);
             GTE_MVMVA_RV0();
             a = m->m[1][1];
             e = m->m[2][1];
             b = (u16)m->m[0][1];
-            GTE_SET_V1(b | (a << 16), e);
-            GTE_MFC2(b, 9);
-            GTE_MFC2(a, 10);
+            a <<= 16;
+            GTE_SET_V1(b | a, e);
+            GTE_MFC2(a, 9);
+            GTE_MFC2(b, 10);
             GTE_MFC2(e, 11);
-            m->m[0][0] = b;
-            m->m[1][0] = a;
+            m->m[0][0] = a;
+            m->m[1][0] = b;
             m->m[2][0] = e;
             GTE_MVMVA_RV1();
             a = m->m[1][2];
             e = m->m[2][2];
             b = (u16)m->m[0][2];
-            GTE_SET_V2(b | (a << 16), e);
-            GTE_MFC2(b, 9);
-            GTE_MFC2(a, 10);
+            a <<= 16;
+            GTE_SET_V2(b | a, e);
+            GTE_MFC2(a, 9);
+            GTE_MFC2(b, 10);
             GTE_MFC2(e, 11);
-            m->m[0][1] = b;
-            m->m[1][1] = a;
+            m->m[0][1] = a;
+            m->m[1][1] = b;
             m->m[2][1] = e;
             GTE_MVMVA_RV2();
             GTE_MFC2(b, 9);
@@ -655,14 +652,14 @@ void func_8008D880(Bone62 *o, int k) {
     px >>= s;
     py >>= s;
     pz >>= s;
-    m = c->m_10;
-    m->t[0] += px;
-    m->t[1] += py;
-    m->t[2] += pz;
+    {
+        MATRIX *t = c->m_10;
+
+        t->t[0] += px;
+        t->t[1] += py;
+        t->t[2] += pz;
+    }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", func_8008D880);
-#endif
 
 // The square root, rounded (v <<= 2 before the test: after it, GCC moved the
 // argument to $t0 and was 45 off)

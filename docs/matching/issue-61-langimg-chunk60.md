@@ -322,3 +322,15 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   more than the original), a greedy `tools/sweep.py` pass: a packet's
   code byte stored before its colour, the colours and a UV read after
   their neighbours, three statements in `do { } while (0)`.
+
+## Group 5w
+
+- `func_8008A91C` (chunk_60c) 52 to 49 aligned: the shaded quad's mask
+  computed after its first colour (`c0 = c[0];`, still in its
+  `do { } while (0)`). The one instruction too many is that
+  `do { } while (0)` (a greedy find): it puts the mask after the colours'
+  loads, so the `lw` of the colours' pointer is followed by a `nop`.
+  Written plainly the count is right (400) and that case's order is the
+  original's (85 by position), but 70 aligned: the original computes each
+  case's mask first, in `$v1`; moving the mask anywhere in cases 0 to 2
+  on that base changes nothing.
