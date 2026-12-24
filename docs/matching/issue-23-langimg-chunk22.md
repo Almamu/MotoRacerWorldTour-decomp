@@ -227,3 +227,16 @@ two `$v1`. None of these change it (17 to 20 aligned):
   its references);
 - the second link as a statement expression (`ADD_PRIM22E`), given the
   global or `p`.
+
+## Group 2u, wave 4
+
+- `func_8003E6FC` (17 aligned). By `tools/regprio.py --local` the second
+  link's `ot` (5 references over 2 insns, priority 50000) is allocated
+  before the packet pointer (10 over 11, 27273), takes `$v0`, and the
+  pointer gets `$a1`; the original has the pointer in `$v0` and `ot` in
+  `$v1`, so its pointer outranks `ot` or `ot` lives longer. The draw mode
+  as chunk_68's `func_8009AA2C` writes it (the constant inline, `ot` in a
+  block of its own after the pointer's stores, the step as `D_800C8C70 +=
+  8` or `p += 2`) is the same 17; writing it through the global
+  (`((u32 *)D_800C8C70)[6] = 0x01000000; D_800C8C70 += 0x18;
+  ((u32 *)D_800C8C70)[1] = mode;`), 18 to 23.

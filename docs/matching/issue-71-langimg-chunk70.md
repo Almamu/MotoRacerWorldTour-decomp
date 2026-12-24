@@ -213,3 +213,17 @@ first and the index added after (`e = p->m_14; e += ...;`).
   `unsigned`, entries 1 to 14 through a pointer set after entry 0 (`p =
   D_800CBEA0; p[1] = e;`, 3), entry 0 copied field by field (10 aligned),
   gcc 2.95 (103).
+
+## Group 2u, wave 4
+
+- `func_8009D410` (3 aligned). The original's two `lo_sum`s (entry 0's
+  in `$t2`, the later entries' in `$s0` after the second call) look like
+  entry 0 in a CSE block of its own (the `%hi` shared by GCSE, the
+  `lo_sum` not). Nothing that adds a block around entry 0 is near:
+  `for (;;) { ...; break; }` or `while (1)` (21 aligned), `switch (0) {
+  case 0: ... }` (3, folded away), a loop over one index (29), an early
+  return after it (58). Entry 0's copy as `__builtin_memcpy`, `*(Entry70
+  *)D_800CBEA0 = e`, through a pointer local (all 3); the index as a
+  counter `D_800CBEA0[n++]` (148). `-fno-gcse`, `-fno-rerun-cse-after-loop`
+  and `-fno-cse-follow-jumps` change nothing; `-fno-schedule-insns` is
+  117 aligned.

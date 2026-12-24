@@ -456,3 +456,17 @@ takes the scaled index's register (`$v1`, shifted in place); here the
 order is the other way round. With the small tables: the reads swapped
 is 14 aligned, both through pointers made in that order 18, the first
 through a pointer and the second read directly 18.
+
+## Group 2u, wave 4
+
+- `func_80048494` (6 aligned). The scaled index in a block-local `int k
+  = r * 4;`, the first table's address made from it first and the second
+  added to it (`pc = (int *)((u8 *)D_800C57ECs + k); b = *(int *)((u8
+  *)D_800C57F8s + k);`) gives the original's instructions and order (0
+  runs out of place, 14 aligned), but local alloc ties `k` to the second
+  address (it dies there) and that quantity takes `$a1`, the second
+  table's `lui` `$v1`; `r` (global) then follows `k` into `$a1` by
+  copy preference and `v` takes `$v1`. In the original `k`, `r` and the
+  address are `$v1`, the table's `lui` `$a1`. `r *= 4;` in place of `k`
+  (16), the address in a pointer stepped by `k` (13, 3 runs), `k` added
+  to a pointer to the second table set before (6): none better.

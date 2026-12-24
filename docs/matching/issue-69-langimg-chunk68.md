@@ -240,3 +240,27 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 - `func_8009923C` (17 off): the 1EFC shape for its copy (the high sum
   read into `t`, copied into `b`, `t` tested and given to the lzc; or
   `t = b = d + e`): 17 to 19 aligned.
+
+## Group 2u, wave 4
+
+- `func_8009AA2C` (2 off). Why the copy can't simply be made the head
+  (`-dl` dumps, `tools/regprio.py`): each loop's `r` declared just
+  outside its loop with a dead `r = 0;` after it (flow deletes the store,
+  so `r` stays block-local) makes `r` the head, and every instruction is
+  the original's. But `p` is then one pseudo that dies twice, once at the
+  copy (its later uses go through `r`) and once at the end, and local
+  alloc takes only pseudos that die once (local-alloc.c sets up a
+  quantity only for `REG_N_DEATHS == 1`; the `.lreg` dump says "dies in
+  2 places"). `p` goes to global alloc, after the locals, and gets `$t0`
+  (52 aligned). With the line's pointer a variable of its own (`n = r +
+  2;`, so `p` dies once) local alloc ties `r` to `p` at the copy (`p`
+  dies there) and the copy disappears (466 built, 14 to 20 aligned
+  whatever form the tag's store takes: `*t`, `*(r + 2)`, `r[2]`, before
+  or after the global's store). With `r` one variable for both loops
+  (global, no dead store) global alloc's copy preference gives it `p`'s
+  register, the same (40 to 46). In the original `p` and the line are in
+  `$v1` and the copy in `$a2`: as if the copy were global and the two
+  pointers one local that dies once. Also no better: `r` read back from
+  the global (`r = (u32 *)D_800C8C70; p = r + 2;`), `p = r + 2` in place
+  of `p += 2`, the step as `D_800C8C70 += 8` with `p` read back (127
+  off).
