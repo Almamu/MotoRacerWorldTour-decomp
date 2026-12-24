@@ -1518,6 +1518,11 @@ and partly through its own address (`addiu $a0, $a0, 0x1DF8` then
 owner (`run->m_1DF8.m_00 = ...`) and an inline taking the record's address
 for the rest (chunk_38's `func_8005E000`, `RecHalves38`).
 
+A 32-byte matrix copied 3, 2 and 3 words at a time through `$a0`-`$a2`
+(each group's loads before its stores) is word locals in three blocks
+(chunk_37's `MatCopy37`); a struct assignment is GCC's block move, 4 and 4
+words through `$t2`-`$t5`.
+
 ### Types
 
 - **A bitfield read back with a cast.** chunk_31's `func_800505BC` sets
