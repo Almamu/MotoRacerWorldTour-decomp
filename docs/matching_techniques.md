@@ -3159,7 +3159,11 @@ again. `flags = D_800C89D0;` once, a second variable, or the global read
 again in place all use one register; assigning `flags` again where the
 copy is read, `if ((flags = D_800C89D0) & 0x300)`, gives the copy: CSE
 turns the second read into a copy from the first load's register, and
-the later tests go back to that register (27 to 16 off).
+the later tests go back to that register (27 to 16 off). A field works
+the same: chunk_45's `func_8006BBC4` copies its target (`o->m_18`, in
+`$t0`) into `$t2` right after the load, and `tgt = o->m_18;` written
+again before the last test gives that copy (with two more changes, 81 to
+25 off).
 
 Local alloc counts things the source doesn't show: a division's unused
 remainder (`divmodsi4` sets both) is a pseudo with one reference and a
@@ -3212,6 +3216,15 @@ and used as an index. With `px` and `py` as two variables, `py` took
 second read written before the y alignment's read, matched (5 off to 0).
 Reading `py` first on its own wasn't enough. When the original gives two
 values with disjoint lives the same register, try one variable for both.
+
+**One variable split in blocks to lose a register.** The other way round:
+one variable reused for several values sums their references into one
+pseudo, which can outrank a value that should come first. chunk_46's
+`func_8006D4B0` computes four random values one after the other in `x`
+(16 references over 28 insns, priority above the definition's 22 over
+72), and `x` took `$s0`; each in a block of its own (`{ int x = d->m_30;
+... v->m_20 = x; }`) gives four short pseudos below the definition, which
+gets `$s0`, all four sharing `$s1` (56 to 27 off).
 
 **A bit-field's extraction: `srl`/`andi` or `sll`/`srl`.** GCC 2.91 reads
 an unsigned field below the top bits as a shift right and an `andi`

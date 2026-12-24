@@ -33,7 +33,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8006D388`, `func_8006D3E0`, `func_8006D420` | match | the manager's loops over its two channels |
-| `func_8006D4B0` | parked | a voice set up: the definition and a value swap `$s0` and `$s1` |
+| `func_8006D4B0` | parked | a voice set up: the definition loaded late, two reads swapped (14 off) |
 | `func_8006D6C8` | parked | a voice's attributes: the original stores the mask three times (1, 9, 0x89) |
 | `func_8006D748` | parked | a voice started: the mode without a branch |
 | `func_8006D7E4` | matches | a voice stopped |
@@ -149,3 +149,16 @@ globals.
 - The declaration sweep (every `extern` array of chunks 45 to 56 made
   `const`, or small) improved no parked function for a reason: the hits
   were register luck or, for a two-dimensional table, a changed stride.
+
+## Wave 4, group 4k
+
+- `func_8006D4B0` from 56 to 14 off. One `x` for the four random values
+  (16 references over 28 insns) outranked the definition (22 over 72)
+  for `$s0`; each value in a block of its own (`{ int x = d->m_30; ...
+  v->m_20 = x; }`) gives four short pseudos below it, all in `$s1`, the
+  original's registers (27 off). The last two fields copied before the
+  other stores (`v->m_24 = d->m_36; v->m_22 = v->m_20;` first) give the
+  original's loads ahead of the stores (14). Left: the original loads the
+  definition right after the prologue (GCC just before its test) and
+  reads `d->m_36` into `$v1`, `v->m_20` into `$a0` (ours the reverse;
+  the two statements the other way round cost 10 more).
