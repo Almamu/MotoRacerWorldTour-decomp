@@ -3875,7 +3875,14 @@ statement below does not affect the priority in local-alloc", and local
 alloc uses the quantities' own birth and death. regprio's local order
 is per pseudo and doesn't model ties or this sort. When a block has two
 or three local values and the registers come out in one of the
-impossible orders, count its quantities first.
+impossible orders, count its quantities first. With two, both orders
+are reachable. A value that takes a register none of its real
+neighbours use is more often the widened lives ("An insn between two
+neighbours", below): model each quantity's life one insn longer at
+both ends in sched1's order (the `.lreg` chain) before suspecting the
+sort. That explained chunk_43's `func_80068900` (a load tied to its
+shift outranks `c->m_28` and takes the `$a0` next to it) and chunk_40's
+`func_800618BC` (group 3x).
 
 **A flag computed into itself has more references: its subexpression in a
 variable of its own.** `quad = (fl & 0xC) == 0xC;` expands with the mask
