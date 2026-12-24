@@ -5,7 +5,7 @@ gearbox's states, the engine speed from the speed asked for, its
 position's two ends, a reset. One file, `src/langimg/chunk_10.cpp`,
 0x80025614-0x80027614.
 
-20 functions: 14 match, 5 are parked, 1 is still asm (after wave 3,
+20 functions: 15 match, 4 are parked, 1 is still asm (after wave 3,
 group 1).
 
 ## The settings
@@ -38,7 +38,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_8002675C` | parked | the torque at an engine speed, scaled by the clutch and the bike's state: registers, one copy (127 off) |
 | `func_80026BCC` | parked | the engine speed's step: two registers (3 off, wave 4) |
 | `func_8002726C` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
-| `func_80026A1C` | parked | the clutch's engagement: the call's result and two loads' registers (11 off; the clamps now cross-jumped) |
+| `func_80026A1C` | matches | the clutch's engagement: its unsigned copy taken in the first test (wave 4) |
 | `func_80026FA0` | parked | a first draft: the gearbox's states in another order (56 off) |
 | `func_80027098` | matches | up a gear |
 | `func_800270FC` | matches | down a gear: the gear below in its own variable (`int g = cur - 1`) |
@@ -109,3 +109,14 @@ its own instruction, in the last test's delay slot, the way the original has
 it. Taken before the `if` or at the top, GCC folds it into the load or
 schedules it elsewhere. Left: the address and the gear in each other's
 registers (`$v1` and `$v0`).
+
+## Wave 4, group 1: `func_80026A1C`
+
+From 7 off to matching. The original loads 0x28E twice before the first
+test: signed (`lh`) for the compares and unsigned (`lhu`) for the sums. The
+unsigned copy is taken in the test, `(u = b->m_28E, b->m_28E < 0x1000)`,
+and the first sum is `u + b->m_290 * 5` (7 to 2). Then the `do { } while
+(0)` around the middle chain, which an earlier permuter run had found, is
+no longer needed and costs 2. Same idea as `func_80026BCC`'s ratio
+pointer: the original computes something in a test that is only used
+after it.

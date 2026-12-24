@@ -331,17 +331,19 @@ int func_800269F0(Bike *b, int x) {
     return func_80023788(b->m_motor, x, b->m_gear);
 }
 
-#ifdef NON_MATCHING
-/* The first clamp, written as int compared as shorts, is now cross-jumped into the last one as in the original; the middle chain inside a do-while (the permuter's find: it moves the call result into $a0); left: the two loads of 0x28E in each other's registers (7 off) */
+/* The engagement's unsigned copy is taken in the first test ((u = b->m_28E, ...)), which gives the
+ * original's two loads in their registers; the first clamp is int compared as shorts, cross-jumped
+ * into the last as in the original. */
 /* The clutch's engagement (m_28E, 4.12): rising towards the engine's
  * speed, held at 0.2 on the ground at a standstill, or set from the
  * engine speed's ratio to m_2BE when shifting; clamped to 0 to 1. */
 void func_80026A1C(Bike *b) {
     int e = func_800269C4(b, b->m_E4);
+    u16 u;
 
-    if (b->m_28C != 0x1000 && b->m_28E < 0x1000) {
+    if (b->m_28C != 0x1000 && (u = b->m_28E, b->m_28E < 0x1000)) {
         if (b->m_2BC < e) {
-            int v = b->m_28E + b->m_290 * 5;
+            int v = u + b->m_290 * 5;
 
             b->m_28E = v;
             if ((short)v >= 0) {
@@ -355,27 +357,25 @@ void func_80026A1C(Bike *b) {
             return;
         }
         if (b->m_149 && b->m_28E < 0x333) {
-            b->m_28E += b->m_290;
+            b->m_28E = u + b->m_290;
             if (b->m_28E > 0x333) {
                 b->m_28E = 0x333;
             }
         }
         return;
     }
-    do {
-        if (b->m_clutch == 2 ||
-            (!b->m_149 && (b->m_2BC <= b->m_motor->m_26 || e < b->m_motor->m_26))) {
-            b->m_28E = 0;
-        } else if (e < b->m_2BE) {
-            b->m_28E = (e << 12) / b->m_2BE;
-            if (b->m_149 && b->m_28E < 0x800) {
-                b->m_28E = 0x800;
-            }
-        } else {
-            b->m_28E = 0x1000;
-            b->m_2BE = b->m_motor->m_26;
+    if (b->m_clutch == 2 || (!b->m_149 && (b->m_2BC <= b->m_motor->m_26 || e < b->m_motor->m_26))) {
+        b->m_28E = 0;
+    } else if (e < b->m_2BE) {
+        b->m_28E = (e << 12) / b->m_2BE;
+        if (b->m_149 && b->m_28E < 0x800) {
+            b->m_28E = 0x800;
         }
-    } while (0);
+    } else {
+        b->m_28E = 0x1000;
+        b->m_2BE = b->m_motor->m_26;
+    }
+
     {
         u16 v = b->m_28E;
 
@@ -389,9 +389,6 @@ void func_80026A1C(Bike *b) {
         b->m_28E = v;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_80026A1C);
-#endif
 
 #ifdef NON_MATCHING
 /* Three off, registers: the ratios' address and the gear in each other's ($v0/$v1). The address
