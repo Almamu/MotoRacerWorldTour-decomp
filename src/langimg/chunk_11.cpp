@@ -41,10 +41,6 @@ int sprintf(char *s, const char *f, ...);
  * to the top speed while both values at 0x28C are 0x1000), gears changed up
  * or down by the engine speed against the motor's upshift points, or by the
  * motion's flags 0x10 and 0x20 when the bike's automatic flag is off. */
-#ifdef NON_MATCHING
-// Left: in the change-down test the gear and shift loaded into each other's temporaries (2 off; the clamp's copy
-// set inside its >= 0 side took it from 10, reading b->m_5CC again for the second flag test from 76, and the
-// change-down index written shift first from 12).
 void func_80027614(Bike *b) {
     Motion *m = b->m_5D0;
     int sp;
@@ -114,8 +110,8 @@ void func_80027614(Bike *b) {
                         func_800270FC(b);
                     }
                 } else if (!b->m_149) {
-                    if ((b->m_shift + b->m_gear > 0 &&
-                         sp < b->m_motor->m_upshift[(b->m_shift - 1) + b->m_gear]) ||
+                    if ((b->m_gear + b->m_shift > 0 &&
+                         sp < b->m_motor->m_upshift[(b->m_gear - 1) + b->m_shift]) ||
                         b->m_2BC < 0x333 || sp < 0x2000) {
                         func_800270FC(b);
                     }
@@ -147,9 +143,6 @@ void func_80027614(Bike *b) {
         b->m_2BC = b->m_motor->m_26;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_11", func_80027614);
-#endif
 
 /* The speed and distance timers: the time to 100 km/h (or 60 mph) and the
  * time over the distance at 0x18FFFF, each shown once. */

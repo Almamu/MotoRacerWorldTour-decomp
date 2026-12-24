@@ -1470,6 +1470,14 @@ stores go through a matrix's address with the translation's offset
 (`sw 0x14($a1)`), the inline takes the matrix (`SetTrans(&m, &p->v)`,
 chunk_31's `func_8004F6C8`).
 
+A matrix copied in groups of words (three, two, then three: loads, then
+stores) through an inline takes a variable per word. With three variables
+reused for the eight words, GCC gave the words, and the source and
+destination pointers, each other's registers (chunk_09's `func_80024584`,
+26 off to matching with only the inline changed; chunk_43's `MatCopy43`).
+When an inline helper's caller is off by registers only, try the helper's
+body before the caller's.
+
 Short string copies whose source is a string in the data (`" Laps"`,
 `" Lap"`, chunk_56's `func_80082904`) are likely `strcpy`s of literals,
 turned into block moves: the address goes through `$v0` into a saved

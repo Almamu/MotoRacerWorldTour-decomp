@@ -4,7 +4,7 @@ Six large methods of the bike (chunk_09): its per-frame state from the
 motion's flags, its drag, the engine's force on the ground, and three
 more. One file, `src/langimg/chunk_11.cpp`, 0x80027614-0x800297B4.
 
-6 functions: 2 match, 3 are parked, 1 is still asm.
+6 functions: 3 match, 2 are parked, 1 is still asm.
 
 ## The settings
 
@@ -15,7 +15,7 @@ checks, no small globals (`langimg.chunk_11_*`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80027614` | parked | the automatic gearbox: two loads' registers (2 off, wave 3) |
+| `func_80027614` | matches | the automatic gearbox (wave 4) |
 | `func_80027A90` | parked | the time to 100 km/h (60 mph) and over a distance, shown as text: a double store GCC drops (23 off) |
 | `func_800283D0` | asm | 927 instructions |
 | `func_80027EE0` | matches | the ground and clutch flags from the motion, and `m_2E4` raised and lowered (316 instructions) |
@@ -78,3 +78,13 @@ quotient (`r = q`) set inside its `>= 0` side rather than before the
 test, which gives the divisor and the clamped value the original's
 registers. Left: the change-down test's gear and shift loaded into each
 other's temporaries (every order of the sum and of the index tried).
+
+## Wave 4, group 1: `func_80027614`
+
+From 2 off to matching: the change-down test written gear first in both
+the sum and the index, `b->m_gear + b->m_shift > 0 && sp <
+upshift[(b->m_gear - 1) + b->m_shift]`. The index has to be grouped as
+`(gear - 1) + shift`; `gear + shift - 1` or `gear + (shift - 1)` change the
+code, and the sum written shift first leaves one register swapped. Found
+by a `tools/sweep.py edits` spec trying both sums against eight index
+forms.

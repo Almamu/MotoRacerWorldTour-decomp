@@ -4,7 +4,7 @@ The motor's gearing (wheel speed from engine speed, per gear) and the
 bike's object: its constructor and destructor, its frame helpers, its
 heading. One file, `src/langimg/chunk_09.cpp`, 0x800236F0-0x80025614.
 
-19 functions: 13 match, 6 are parked, none is still asm.
+19 functions: 15 match, 4 are parked, none is still asm.
 near-misses pass and the pass over the large functions). Two of chunk_08's
 parked functions match now too (#9).
 
@@ -105,7 +105,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | `func_80024168` | matches | the top engine speed and the gearing from the motor |
 | `func_800242A4` | matches | the destructor |
 | `func_8002434C` | matches | the bike's matrix from its angles (wave 2: `func_80098768` returns its output) |
-| `func_80024584` | parked | placing the bike: the matrix copy's two pointers swap registers (26 off) |
+| `func_80024584` | matches | placing the bike: the matrix copy with a variable per word (wave 4) |
 | `func_80024824` | parked | the bike reset: the order of a run of constant stores |
 | `func_80024C60`, `func_80024C90` | match | a motion cleared; the frames copied from their sources |
 | `func_80024D0C` | parked | the bike's angles and heading: a first draft, registers throughout |
@@ -151,3 +151,10 @@ loop's first test (`x < top`, the `blez` before it). The loop written
 puts the store after the branch, as the original. See
 docs/matching_techniques.md, "A spill's store shows where the variable
 is set".
+
+## Wave 4, group 1: `func_80024584`
+
+From 26 off to matching with no change to the function: the `MatCopy`
+inline, which reused three variables for the matrix's eight words, now has
+one per word, as chunk_43's `MatCopy43`. With the reused ones GCC gave the
+source and destination pointers and the words each other's registers.

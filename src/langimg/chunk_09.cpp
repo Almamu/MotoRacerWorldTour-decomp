@@ -98,26 +98,29 @@ static inline void SetTrans(MATRIX *m, Vector3 *v) {
     m->t[2] = z;
 }
 
+// A matrix copied three words, two, then three at a time, each word its own
+// variable (as chunk_43's MatCopy43: one reused gets other registers)
 static inline void MatCopy(MATRIX *d, MATRIX *s) {
     int *q = (int *)s;
     int *p = (int *)d;
-    int a = q[0];
-    int b = q[1];
-    int c = q[2];
+    int x0 = q[0];
+    int x1 = q[1];
+    int x2 = q[2];
+    int x3, x4, x5, x6, x7;
 
-    p[0] = a;
-    p[1] = b;
-    p[2] = c;
-    a = q[3];
-    b = q[4];
-    p[3] = a;
-    p[4] = b;
-    a = q[5];
-    b = q[6];
-    c = q[7];
-    p[5] = a;
-    p[6] = b;
-    p[7] = c;
+    p[0] = x0;
+    p[1] = x1;
+    p[2] = x2;
+    x3 = q[3];
+    x4 = q[4];
+    p[3] = x3;
+    p[4] = x4;
+    x5 = q[5];
+    x6 = q[6];
+    x7 = q[7];
+    p[5] = x5;
+    p[6] = x6;
+    p[7] = x7;
 }
 
 static inline void VecCopyF(Vector3 *d, Vector3 *s) {
@@ -501,8 +504,6 @@ void func_8002434C(Bike *b) {
         VecCopy(&b->m_354, &b->m_330);
     }
 }
-
-#ifdef NON_MATCHING
 /* The matrix copy's source and destination swap registers (26 off) */
 /* The bike placed at its position: its motions there (in 1/32), still;
  * its matrix, ends and contact points; its angles as 4.12 radians; its
@@ -545,9 +546,6 @@ void func_80024584(Bike *b) {
     MatCopy(b->m_34, &b->m_mat);
     SetTrans(b->m_34, &b->m_pos);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_09", func_80024584);
-#endif
 
 #ifdef NON_MATCHING
 // Scheduling only: the original stores the speed (50) and its fractions 0xCC and 0x199 after the vector at 0x3E8 is zeroed, in source order; GCC loads the constants earlier and interleaves the stores (18 off).
