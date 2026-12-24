@@ -238,3 +238,14 @@ and `free` declarations went (`psyq.h` has them).
   so that `v` is local to its block, and case 10 sets `v = 0x1000; v -=
   c->m_28;`. With the `goto`, `v` is a global pseudo and local alloc gives
   the constant a register of its own (2 off with the split alone).
+
+## Group 5o, wave 4
+
+- `func_80086424` (47 aligned): the minimum as an if/else (`if (n < t) r
+  = n; else r = t;`) gives the original's branches exactly (the compare on
+  `t` itself, `r = t` in the `beqz`'s slot): 47 to 45. Left: `r` and the
+  fraction in `$a1` where the original has `$a2` (its first difference
+  `d0` takes `$a1`), and everything after shifted by one register. The
+  fraction as a `short` (51), through `r` (`r = (r << 12) / n; f = r;`,
+  45 but in `$t5`), or `(short)f` in a local (43 by position, worse
+  aligned) don't give it.

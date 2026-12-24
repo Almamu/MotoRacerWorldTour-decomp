@@ -717,7 +717,8 @@ void func_800863CC(Cam58 *c, SVec58 *v, int a) {
 }
 
 #ifdef NON_MATCHING
-// Registers: the products and the stores interleave differently
+// Registers: the fraction in $a1 (the original's $a2) and everything after
+// one register over (45 off aligned)
 /* The camera moved along: both pairs interpolated by the time elapsed. */
 void func_80086424(Cam58 *c) {
     int t = D_800D60EC - c->m_50;
@@ -728,7 +729,11 @@ void func_80086424(Cam58 *c) {
 
     if (t >= 0) {
         n = c->m_54;
-        r = n < t ? n : t;
+        if (n < t) {
+            r = n;
+        } else {
+            r = t;
+        }
     } else {
         n = c->m_54;
     }

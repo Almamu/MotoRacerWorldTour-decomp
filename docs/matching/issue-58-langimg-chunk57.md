@@ -333,3 +333,10 @@ each kept swap checked to keep the meaning):
   `$a1`). With the fraction in a fresh local the two slides' tails came
   out the same and were cross-jumped into one (13 aligned); the second
   slide keeps its fraction in a local (`int q`), as `n` it is 16 off.
+- `func_8008388C` (61 off, 50 aligned): the stores in the original's
+  order (`m_08`, `m_04`, `m_10`, ... in the first arm; `m_08`, `m_04`,
+  `m_18`, `m_1C` in the second): 61 aligned, the swaps the earlier sweep
+  kept are better. The original adds the row's offset to `h` (`addu $a0,
+  $t2, $a2`, `h` first) where ours adds `h` to the offset; one pointer
+  `short *p = (short *)h + i` for all the stores computes it once (92
+  aligned), where the original recomputes it in each arm.

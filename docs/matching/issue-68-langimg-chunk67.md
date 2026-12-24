@@ -313,3 +313,14 @@ instruction missing shifts every later one by position.
   the volatile load keeps combine off it, but CSE's adjacent-copy rewrite
   still loads straight into the copy's register, and the limit's `30 -
   s` moves after the load (12 aligned, as without the volatile).
+
+## Group 5o, wave 4
+
+- `func_80098BD8` (37 aligned, unchanged): written in the original's
+  order (y, z, x, w loaded; products yy, zz, xy, wz, xz, wy, xx, yz, wx;
+  stores m01, m10, m00, m02, m11, m20, m22, m12, m21, which is the order
+  of the `subu`/`addu` pairs computed in place in the asm) it is 46
+  aligned: the components and products land in other registers (`z` in
+  `$v1`, the original's `$v0`, where block-local temporaries of higher
+  priority take `$v0`) and the scheduler moves m00 after m02/m20. A greedy
+  sweep from there reached 41. Left as it was.

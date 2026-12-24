@@ -153,3 +153,10 @@ globals.
   0x8000000 / k;`, with or without the `* 4` folded in or a `do { }
   while (0)` around its store): 29 to 34 aligned. A 20-minute permuter
   run found nothing.
+
+## Group 5o, wave 4
+
+- `func_80088D04` (16 aligned): the chained `need1 = need2 = 0;` (and
+  `need2 = need1 = 0;`) at the top with `if (all) need1 = 1;`, `int
+  need1 = need2;`, `need1 = need2; need2 = 0;` in the `!all` arm: none
+  gives the copy (17 to 59 aligned).
