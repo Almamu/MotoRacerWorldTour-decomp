@@ -682,17 +682,19 @@ void func_80057CF4(Own36 *o);
 void func_8005A59C(Own36 *o);
 }
 
-// How many bikes are in the race
+// How many bikes are in the race. The original walks a pointer (its loop compares the bike's
+// pointer before its decrement with the first bike's, from a copy of r in $a1); written so, the
+// loop matches but the copy is missing and the registers after it all differ (802 off). With a
+// counter the loop keeps its bgez, but the rest lines up (412 off).
 static inline int InRace36(Run36 *r) {
     int n = 0;
-    Bike36 *b;
+    int i;
 
-    b = &r->m_2E8[4];
-    do {
-        if ((b->m_00 >> 6) & 1) {
+    for (i = 4; i >= 0; i--) {
+        if ((r->m_2E8[i].m_00 >> 6) & 1) {
             n++;
         }
-    } while (b-- != r->m_2E8);
+    }
     return n;
 }
 
@@ -713,8 +715,8 @@ static inline int OfKind36(Run36 *r, int kind) {
 // The kinds of tracks with the second set of tunes
 #define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
-// The original's length (1147 instructions) and frame; 802 differ, mostly registers. Left: the
-// HUD's bike count copies the run's pointer ($a3 to $a1) before its loop; the tune's tables a, c
+// The original's frame, one instruction more (1148); 412 differ, mostly registers. Left: the
+// HUD's bike count (InRace36) is a pointer loop on a copy of the run's pointer ($a3 to $a1); the tune's tables a, c
 // and e are indexed through their addresses kept in $s0, $s3 and $s2 (b and d straight off $sp);
 // the struct copies take $t2-$t5 (here $t1-$t4); and the marks' loop's registers.
 /* The race (re)started: its settings registered on the first start, the HUD's messages set up,
