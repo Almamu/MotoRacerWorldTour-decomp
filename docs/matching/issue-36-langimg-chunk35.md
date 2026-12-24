@@ -68,7 +68,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | `func_80057814` | parked | a gate passed, the gap shown: registers |
 | `func_80057B18` | matches | the bikes reset |
 | `func_80057CF4` | matches | a call passed through |
-| `func_80057D14` | parked | a bike's axes from its matrix: a spill |
+| `func_80057D14` | matches | a bike's axes from its matrix |
 | `func_80057FC4` | matches | a squared distance (wave 3) |
 | `func_80058070` | matches | the collisions (a fourth argument to func_80062828) |
 | `func_80058364` | matches | two bikes' models, in order |
@@ -217,3 +217,14 @@ iterations.
 
 `func_800583BC`: `func_800997A4` called as returning `void` and a `do`
 around `func_800B6318()` (183 to 170 aligned).
+
+### Wave 8 (group 3l), third batch
+
+`func_80057D14` matches (11 off): `tr` declared in a block around the
+two `Axis35` calls instead of at the loop's top. The spill slots follow
+the pseudos' order, and declared at the top `tr` came before the matrix's
+and the first vector's addresses.
+
+The safe sweep (`do`s, splits and return types only, aligned) kept:
+`func_800574EC` (82 to 67 aligned: `do`s around the bike's position copy
+and `c->m_22`).

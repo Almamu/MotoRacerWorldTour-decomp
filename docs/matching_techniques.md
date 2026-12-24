@@ -2429,7 +2429,12 @@ one of them the matrix's translation (`&m.t`, 0x6C). Passed as
 `(Vec35 *)m.t` at each use, GCC kept it as the matrix's address plus
 0x14 (four slots, a frame 8 bytes short, 152 off); `Vec35 *tr = (Vec35
 *)m.t;` declared in the loop and passed at both uses gave the fifth slot
-(11 off).
+(11 off). The slots follow the pseudos' order, which is the order they
+were declared or first computed in: at the loop's top `tr` came before
+the matrix's and the first vector's addresses (its slot first), and
+declared in a block around the two calls that use it, after them, it
+matched. Where spilled values come in the wrong order, move the
+declaration down into a block.
 
 **A row pointer against `-fmove-all-movables`.** chunk_31's
 `func_8004FE88` clears `r->m_1A8[i][j]` (two fields) in an inner loop;
@@ -3032,7 +3037,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `tools/try_func.py` doesn't see (below).
 - **A virtual call through a `void` function.** When the result isn't
   used, a cast to a function returning `void` gives other registers than
-  one returning `int` (chunk_45's `VCALLV`).
+  one returning `int` (chunk_45's `VCALLV`). It goes the other way too:
+  chunk_33's `func_800544A8` calls a vtable entry declared returning a
+  pointer, result unused, and loads the table into `$v1` and the
+  function into `$v0` only when cast to one returning `int` (16 to 8
+  off; `void` changed nothing).
 - **`$v1` where you have `$v0`, before any call: the callee returns
   something.** chunk_70's `func_8009DDA8`, `func_8009E0E8` and
   `func_8009DF90` (and chunk_71's `func_8009F180`) loaded a pointer into
@@ -3342,6 +3351,11 @@ compiled with the chunks' own cc1plus flags:
   last use comes first gets `$s0`. Defining a value later (reading a field
   into its local just before it's needed rather than at the top) moves it
   up.
+- **A second loop's variables of its own.** chunk_33's `func_800544A8`
+  walks the bikes twice with one `b` and one `i`; each then lives across
+  both loops and their saved registers came in another order. The inner
+  second walk with its own `Bike33 *b` and `int i` declared in its block
+  gave the first loop the original's registers (30 to 21 aligned).
 - **Ties go to the value born later.** Two parameters used together in
   one expression: the second parameter gets `$s0`.
 - **A macro's `do { } while (0)` is a loop.** GCC 2.x counts it in the

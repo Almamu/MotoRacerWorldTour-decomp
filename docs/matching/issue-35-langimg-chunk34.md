@@ -123,3 +123,7 @@ twice (three fields cleared, then `m_d` set) where GCC here merges them.
   for the test (`$a2`); the loop's start, past a label, keeps its own copy
   (`$a0`), the copy the original makes in the branch's delay slot. With the
   local, both were the one register (5 off).
+
+### Wave 8 (group 3l), third batch
+
+The safe sweep kept: `func_800557C4` (258 to 236 aligned).

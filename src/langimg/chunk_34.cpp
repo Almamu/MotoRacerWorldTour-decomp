@@ -411,6 +411,8 @@ void func_80055650(Own34 *o, Bike34 *b, int k) {
 
 #ifdef NON_MATCHING
 // Shape right (28 opcode runs out of place; most of the rest is registers): the original saves $s7 too, walks D_800D5F84 with its own pointer, tests D_800D5F40 with xori, and stores an entry's flags twice (three fields, then m_d) where this merges them; -fmove-all-movables (now the chunk's flag) put the loop's constants in saved registers (890 to 793 off).
+int func_80051AE0__ret(void *s, Own34 *o, int i) __asm__("func_80051AE0");
+int func_8006BFEC__ret(void *c, int a, int b) __asm__("func_8006BFEC");
 void func_800557C4(Own34 *o) {
     int ok;
     int i;
@@ -448,7 +450,7 @@ void func_800557C4(Own34 *o) {
             }
             func_80048CF4(o, D_800C6818, &D_800D5F04, k);
         }
-        func_8006BFEC(o->m_308, 9, 0);
+        func_8006BFEC__ret(o->m_308, 9, 0);
         D_800D5EC4 = !ok;
         if (!ok) {
             func_8006CA84(0x2F, 0x7F);
@@ -506,7 +508,9 @@ void func_800557C4(Own34 *o) {
             int k = o->m_378->m_1E24;
 
             if (o->m_378->m_2E8[k].m_00b[1] == 3) {
-                D_800CB190 = o->m_378->m_2E8[k].m_04;
+                do {
+                    D_800CB190 = o->m_378->m_2E8[k].m_04;
+                } while (0);
                 for (i = 0; i < 8; i++) {
                     D_800CB194[i] = o->m_378->m_54[k].m_t[i];
                 }
@@ -586,7 +590,7 @@ void func_800557C4(Own34 *o) {
             func_80051AB0(o->m_494, i++, 9, -1, 0, 0);
             func_80051AB0(o->m_494, i, 10, -1, 0, 0);
         }
-        func_80051AE0(o->m_494, o, 0);
+        func_80051AE0__ret(o->m_494, o, 0);
         if (D_800D5EC4) {
             o->m_378->m_1E08 = 7;
         } else {
@@ -610,7 +614,9 @@ void func_800557C4(Own34 *o) {
                 e->m_10.m_a = 0;
                 e->m_10.m_b = 0;
                 e->m_10.m_c = 0;
-                e->m_10.m_d = 1;
+                do {
+                    e->m_10.m_d = 1;
+                } while (0);
             } else {
                 Named34 *n;
                 Elem34 *e;

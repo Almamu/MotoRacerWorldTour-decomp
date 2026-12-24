@@ -701,10 +701,10 @@ void func_800542A4(Race33 *o) {
 void func_800544A0(void) {
 }
 
-#ifdef NON_MATCHING
-// 30 off aligned: the first loop's saved registers (count, bike, its 0x178 and 0x54 fields)
-// come in another order. The vector copied field by field with the flag stored between its
-// loads and stores, the first loop in a do { } while (0) (60 to 30).
+// The count and the flag 1 set before the bikes' table is read (the prologue sets them first),
+// the vector copied field by field with the flag stored between its loads and stores, a bike
+// pointer and count of the second walk's own, c bumped before f, and the vtable entry called as
+// returning int (its table in $v1).
 void func_800544A8(Race33 *o) {
     int i;
     int j;
@@ -713,43 +713,43 @@ void func_800544A8(Race33 *o) {
     MATRIX m;
     int *f;
     int *c;
-    int one = 1;
+    int one;
 
-    do {
-        b = o->m_378->m_2E8;
-        for (i = 0; i < 5; b++, i++) {
-            if ((b->m_00 >> 6) & 1) {
-                if (b->m_189) {
-                    if (!b->m_184) {
-                        {
-                            long x = b->m_2B8.vx;
-                            long y = b->m_2B8.vy;
-                            long z = b->m_2B8.vz;
+    i = 0;
+    one = 1;
+    b = o->m_378->m_2E8;
+    for (; i < 5; b++, i++) {
+        if ((b->m_00 >> 6) & 1) {
+            if (b->m_189) {
+                if (!b->m_184) {
+                    {
+                        long x = b->m_2B8.vx;
+                        long y = b->m_2B8.vy;
+                        long z = b->m_2B8.vz;
 
-                            b->m_184 = one;
-                            v.vx = x;
-                            v.vy = y;
-                            v.vz = z;
-                        }
-                        func_80081F28(b->m_C8, &v);
+                        b->m_184 = one;
+                        v.vx = x;
+                        v.vy = y;
+                        v.vz = z;
                     }
-                    func_8005114C(b, &m, 0x4CC);
-                    func_80081FE0(b->m_54, b->m_30->m_34, &b->m_154, &b->m_160);
-                    func_80081FE0(b->m_C8, &m, &b->m_13C, &b->m_148);
-                } else {
-                    b->m_184 = 0;
-                    func_80081FE0(b->m_54, b->m_30->m_34, &b->m_16C, &b->m_178);
+                    func_80081F28(b->m_C8, &v);
                 }
+                func_8005114C(b, &m, 0x4CC);
+                func_80081FE0(b->m_54, b->m_30->m_34, &b->m_154, &b->m_160);
+                func_80081FE0(b->m_C8, &m, &b->m_13C, &b->m_148);
+            } else {
+                b->m_184 = 0;
+                func_80081FE0(b->m_54, b->m_30->m_34, &b->m_16C, &b->m_178);
             }
         }
-        c = o->m_BC;
-        f = o->m_488;
-    } while (0);
-    for (j = 0; j < 2; f++, j++, c++) {
+    }
+    for (j = 0, c = o->m_BC, f = o->m_488; j < 2; c++, j++, f++) {
         if (*f & 1) {
             DrawState33 *g = D_800C886C;
-            g->m_68[14].m_func((char *)g + g->m_68[14].m_delta, *c);
-            b = o->m_378->m_2E8;
+            ((int (*)(void *, int))g->m_68[14].m_func)((char *)g + g->m_68[14].m_delta, *c);
+            Bike33 *b = o->m_378->m_2E8;
+            int i;
+
             for (i = 0; i < 5; b++, i++) {
                 if ((b->m_00 >> 6) & 1 && !b->m_325) {
                     func_8008259C(b->m_54, j);
@@ -761,9 +761,6 @@ void func_800544A8(Race33 *o) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_33", func_800544A8);
-#endif
 
 char *func_800546D4(int i) {
     switch (i) {

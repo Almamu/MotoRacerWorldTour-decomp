@@ -379,9 +379,13 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
         c->m_3C = 0;
         c->m_3E = 0;
         Restart35(o, c, t, 1);
-        c->m_22 = o->m_378->m_1E40.m_E4[0].m_00;
+        do {
+            c->m_22 = o->m_378->m_1E40.m_E4[0].m_00;
+        } while (0);
         c->m_327 = -1;
-        VecCopyL35(&c->m_30->m_64, &b->m_30->m_64);
+        do {
+            VecCopyL35(&c->m_30->m_64, &b->m_30->m_64);
+        } while (0);
         c->m_20 = o->m_378->m_1E40.m_E4[0].m_02;
         VecCopyL35(&c->m_30->m_78, &c->m_30->m_64);
         func_800634BC(c->m_30, o->m_C6C);
@@ -577,10 +581,10 @@ static inline void Axis35(MATRIX *m, Vec35 *tr, Vec35 *u, Vec35 *w, Vec35 *out) 
     VecCopyL35(out, w);
 }
 
-#ifdef NON_MATCHING
-// 11 off: the matrix's translation through a pointer local (tr) gets the original's fifth
-// spill slot (152 off without: GCC kept it as the matrix plus 0x14). Left: the matrix's, the
-// first unit vector's and tr's slots come in another order (tr at 0xA8, the original's 0xB0).
+// The matrix's translation through a pointer local declared in a block around the two axes:
+// the original spills it to a slot of its own after the matrix's and the first vector's (as
+// (Vec35 *)m.t GCC kept it as the matrix plus 0x14; declared at the loop's top, its slot came
+// first).
 void func_80057D14(Own35 *o, int all) {
     int n = 1;
     int i;
@@ -593,7 +597,6 @@ void func_80057D14(Own35 *o, int all) {
         Vec35 pos, a, b, c;
         MATRIX m;
         Vec35 w, u, t;
-        Vec35 *tr = (Vec35 *)m.t;
 
         if (!ob) {
             continue;
@@ -602,9 +605,13 @@ void func_80057D14(Own35 *o, int all) {
         VecCopyL35(&pos, &ob->m_F8);
         VecCopyL35(&a, &ob->m_EC);
         SetVec35(&u, 0, 0, 0x1000);
-        Axis35(&m, tr, &u, &w, &b);
-        SetVec35(&t, 0, 0x1000, 0);
-        Axis35(&m, tr, &t, &w, &c);
+        {
+            Vec35 *tr = (Vec35 *)m.t;
+
+            Axis35(&m, tr, &u, &w, &b);
+            SetVec35(&t, 0, 0x1000, 0);
+            Axis35(&m, tr, &t, &w, &c);
+        }
         func_8006F968(i, &pos, &a, &b, &c);
         func_8006DFD8(i, ob);
         if (all) {
@@ -625,9 +632,6 @@ void func_80057D14(Own35 *o, int all) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_80057D14);
-#endif
 
 // The squared distance between two vectors, each axis in 64ths and clamped to
 // 0x6882 so the sum can't overflow. dy's square in a variable of its own (t):

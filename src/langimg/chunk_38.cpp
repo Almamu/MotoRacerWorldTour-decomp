@@ -415,6 +415,7 @@ static inline Bike38 *Bike38At(Run38 *r, int k) {
 
 #ifdef NON_MATCHING
 // Written in full: with the tables (D_800CAE90, D_800CB0A0) declared as small objects their addresses are one `la` each, rebuilt for each call as the original's, and the size is the original's (614 instructions); left: the race and its argument in other saved registers from the start ($s4/$s1 against $s2/$s0) and the cameras' copy loop kept in other registers (504 off, from 529).
+int func_80044D0C__ret(Own38 *o, Arg38 *c) __asm__("func_80044D0C");
 int func_8005D15C(Own38 *o, Arg38 *c) {
     int r = 1;
     int i, n;
@@ -438,7 +439,7 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
     D_800CBE90 = o->m_7C;
     o->m_2F8 = 0;
     D_800CBE94 = o->m_80;
-    func_80044D0C(o, c);
+    func_80044D0C__ret(o, c);
     o->m_378->m_04 = c->m_08;
     {
         Vt38 *v = &o->m_68[25];
@@ -541,7 +542,9 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
         Bike38 *b = Bike38At(run, run->m_1E24[0]);
 
         run->m_1F58->m_54 = b;
-        func_8005DC10(o, o->m_378->m_1F58, 2, b->m_08);
+        do {
+            func_8005DC10(o, o->m_378->m_1F58, 2, b->m_08);
+        } while (0);
         run = o->m_378;
     }
     {
@@ -583,7 +586,9 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
         func_80061510(o, o->m_378->m_1F58);
     }
     for (i = 0; i < 5; i++) {
-        func_8006F824(i, &o->m_378->m_2E8[i]);
+        do {
+            func_8006F824(i, &o->m_378->m_2E8[i]);
+        } while (0);
     }
     func_800542A4(o);
     {
@@ -610,10 +615,14 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
         col[1] = o->m_378->m_10->m_534[1];
         col[2] = o->m_378->m_10->m_534[2];
         Rgb38(h->m_85, col);
-        Rgb38(h->m_E1, col);
+        do {
+            Rgb38(h->m_E1, col);
+        } while (0);
     }
     for (i = 0; i < 5; i++) {
-        func_80051060(&o->m_378->m_2E8[i], o);
+        do {
+            func_80051060(&o->m_378->m_2E8[i], o);
+        } while (0);
     }
     func_800550C0(o);
     if (o->m_484) {

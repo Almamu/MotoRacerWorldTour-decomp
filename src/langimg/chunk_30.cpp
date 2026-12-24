@@ -319,6 +319,8 @@ void func_80098F94(Vec30 *v, int shift);
 /* The camera that rides on the bike: its height eased by the bike's speed and
  * slope, the eye behind and above the bike's heading, turned about the bike
  * by the camera's angle, and kept out of the scenery. */
+void func_800998D0__ret(Vec30 *out, Vec30 *a, Vec30 *b) __asm__("func_800998D0");
+void func_80099DCC__ret(Vec30 *d, Vec30 *s, int k) __asm__("func_80099DCC");
 void func_8004D734(Own30 *o, int i) {
     Body30 *m = 0;
     Bike30 *b = Bike30At(o->m_378, o->m_378->m_1E24[o->m_470[i]]);
@@ -451,9 +453,11 @@ void func_8004D734(Own30 *o, int i) {
                 } else {
                     Vec30 e, d, t;
 
-                    VecCopyL30(&t, MatTrans30(m->m_34));
+                    do {
+                        VecCopyL30(&t, MatTrans30(m->m_34));
+                    } while (0);
                     func_80099898(&d, &bk->m_30C, &t);
-                    func_80099DCC(&e, &d, 1);
+                    func_80099DCC__ret(&e, &d, 1);
                     VecCopyL30(&pos, &e);
                 }
             } else {
@@ -470,8 +474,10 @@ void func_8004D734(Own30 *o, int i) {
                 SetVec30(&h, 0, c->m_190, 0);
                 func_80099898(&r, &b, &h);
                 VecCopyL30(p110, &r);
-                func_800996D4(&b, 10, &dir);
-                func_800998D0(&r, &pos, &b);
+                do {
+                    func_800996D4(&b, 10, &dir);
+                } while (0);
+                func_800998D0__ret(&r, &pos, &b);
                 VecCopyL30(p104, &r);
                 p128->vx = p128->vy = p128->vz = 0;
                 c->m_158 = 0;
@@ -494,7 +500,9 @@ void func_8004D734(Own30 *o, int i) {
                     c->m_104.vy += 0x1999;
                 }
             }
-            f = 0;
+            do {
+                f = 0;
+            } while (0);
             {
                 Vec30 *p110 = &c->m_110;
                 Vec30 prev = *p110;
@@ -599,7 +607,7 @@ void func_8004D734(Own30 *o, int i) {
                 } else {
                     VecCopyL30(p110, &t);
                 }
-                func_800998D0(&t, &pos, p104);
+                func_800998D0__ret(&t, &pos, p104);
                 if (kind == 0) {
                     if (t.vy > 0) {
                         t.vy = 0;
@@ -628,14 +636,14 @@ void func_8004D734(Own30 *o, int i) {
 
                     func_800996D4(&a, 0x4650, &t);
                     func_8009975C(&b, &a, 0x1000);
-                    func_800998D0(&at, &pos, &b);
+                    func_800998D0__ret(&at, &pos, &b);
                     VecCopyL30(p104, &at);
                 } else {
                     Vec30 a, b;
 
                     func_800996D4(&a, 0x88B8, &t);
                     func_8009975C(&b, &a, 0x1000);
-                    func_800998D0(&at, &pos, &b);
+                    func_800998D0__ret(&at, &pos, &b);
                     VecCopyL30(p104, &at);
                 }
                 {
@@ -645,7 +653,7 @@ void func_8004D734(Own30 *o, int i) {
                     func_8009975C(&at, &a, 0x1000);
                     VecCopyL30(&t, &at);
                 }
-                func_800998D0(&at, &pos, &t);
+                func_800998D0__ret(&at, &pos, &t);
                 pF8 = &c->m_F8;
                 VecCopyL30(pF8, &at);
                 c->m_F8.vy += 0x333;
@@ -664,15 +672,17 @@ void func_8004D734(Own30 *o, int i) {
                     Vec30 o3;
                     Vec30 o2;
 
-                    func_800998D0(&dv, pF8, &pos);
+                    func_800998D0__ret(&dv, pF8, &pos);
                     SetSv30(&ang, 0, c->m_144 + c->m_160.m_00, 0);
                     func_8004FE58(&rm, &ang.vx);
                     rm.t[0] = rm.t[1] = rm.t[2] = 0;
                     Apply30(&rm, &dv, MatTrans30(&rm), &o1);
                     func_80099898(&eye, &pos, &o1);
-                    func_800998D0(&o1, &pos, &at);
-                    Apply30(&rm, &o1, MatTrans30(&rm), &o2);
-                    func_800998D0(&o3, &pos, &o2);
+                    func_800998D0__ret(&o1, &pos, &at);
+                    do {
+                        Apply30(&rm, &o1, MatTrans30(&rm), &o2);
+                    } while (0);
+                    func_800998D0__ret(&o3, &pos, &o2);
                     VecCopyL30(&at, &o3);
                     VecCopyL30(pF8, &eye);
                 }
@@ -694,7 +704,7 @@ void func_8004D734(Own30 *o, int i) {
                         if (func_8004FE38(&D_800CB2F0, c, bk->m_30->m_220)) {
                             Vec30 dd, r, q, p;
 
-                            func_800998D0(&dd, pF8, &e);
+                            func_800998D0__ret(&dd, pF8, &e);
                             dd.vx = CLAMP30(dd.vx, -0x800, 0x800);
                             dd.vy = CLAMP30(dd.vy, -0x800, 0x800);
                             dd.vz = CLAMP30(dd.vz, -0x800, 0x800);
@@ -753,6 +763,7 @@ static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
 /* The camera that follows a bike from behind: the bike's matrix turned by
  * the camera's two angles, the eye from its offset, eased towards it and
  * kept at its distance, then aimed above the bike. */
+int func_80099D48__ret(Vec30 *v, int k) __asm__("func_80099D48");
 void func_8004E99C(Own30 *o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
@@ -800,7 +811,7 @@ void func_8004E99C(Own30 *o, int i) {
                 func_800998D0(&x, &p->m_F8, pos);
                 func_80098E9C(&x);
                 func_8009964C(&x, -p->m_148.vz);
-                func_80099D48(&x, 12);
+                func_80099D48__ret(&x, 12);
                 p->m_F8.vx = pos->vx + x.vx;
                 p->m_F8.vz = pos->vz + x.vz;
             }
@@ -809,12 +820,16 @@ void func_8004E99C(Own30 *o, int i) {
                 Vec30 c, up, h, f;
 
                 func_80098354(&t2, &r);
-                SetVec30(&up, 0, 0, 0x2000);
+                do {
+                    SetVec30(&up, 0, 0, 0x2000);
+                } while (0);
                 Apply30(&t2, &up, MatTrans30(&t2), &c);
                 a = c;
                 SetVec30(&h, 0, p->m_190, 0);
                 func_80099898(&up, pos, &h);
-                func_80099898(&c, &up, &a);
+                do {
+                    func_80099898(&c, &up, &a);
+                } while (0);
                 {
                     Vec30 l = c;
 

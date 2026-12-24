@@ -144,3 +144,10 @@ saved registers, `&tmp` in `$s1` before the first call and `&out` in
 `$s0`, as an inline function's pointer arguments would. An inline with a
 local temporary gave a new stack slot and plain addresses; inlines
 returning the vector by value added copies.
+
+### Wave 8 (group 3l), third batch
+
+The safe sweep (`do`s, splits and return types only, aligned) kept:
+`func_8004E99C` (179 to 126 aligned: a `do` around the up vector's
+`SetVec30` and others, `func_80099D48` returning `int`), `func_8004D734`
+(469 to 319 aligned).
