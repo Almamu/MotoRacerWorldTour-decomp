@@ -1254,7 +1254,10 @@ GCC then forms the sum with the index already in a register, and the
 address is still `lui`/`addiu` since maspsx only uses `$gp` for the
 symbols it is told about. A cast pointer gives the same order but loses
 `const` (above). chunk_49's `func_80073AA0`: its count table, 8 off to 4
-with this; `[3]` or `[16]` stays at 8.
+with this; `[3]` or `[16]` stays at 8. A table too big for that (an array of
+structs) is declared as 8 bytes of `u8` and indexed through a cast to its
+real type (`&((Set46(*)[2])D_800C81B0)[k][bk]`): chunk_46's
+`func_8006EB54`, 16 off to 3.
 
 **A store's constant materialized before the loads it follows.** When the
 original sets a constant's register first (`lui`/`ori` at the top) but
