@@ -18,7 +18,7 @@ ring's first), a racer and its slot, a camera's state.
 |---|---|---|
 | `func_8001B778` | matches | the entries sorted by kind (as chunk_04's `func_8001B6B4`, counts on the stack) |
 | `func_8001B84C` | matches | the race state's frame |
-| `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 11 opcode runs out of place, 717 instructions for 715 (wave 8) |
+| `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 10 opcode runs out of place, 717 instructions for 715, 19 off aligned (wave 8, group 1k) |
 | `func_8001C4A0` | parked | a position along the track: 220 off, the saved registers rotated |
 | `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 48 off, from 95, wave 4) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
@@ -212,3 +212,26 @@ and after the search; and the rival test's call passing `t` from memory
 `t->m_78`. Reading the distance into a local first (45), the two points
 through pointers (48) and the locals of the search outside its loops
 (no change) didn't help.
+
+## Wave 8, group 1k: `func_8001B974` (35 off aligned to 19)
+
+Counted aligned (difflib over the instructions, registers included), it
+was 22 off, most of it in three places.
+
+- **The second walk's copy of n2.** The loop hoists `&p->m_n2` before the
+  walk; the original's is a copy of n2's register (`addu $s0, $s6`), ours
+  `p + 0x2C` again. CSE makes it a copy only when it knows, in the block
+  the hoisted insn lands in (after the first walk, so past a label), that
+  n2 holds `p + 0x2C`: `n2 = &p->m_n2;` written again just before the
+  second walk's test does it (n2 is already that, so it costs nothing).
+  Naming the walk's pointer instead (`m2 = n2` or `m2 = &p->m_n2` in the
+  loop) only moved registers; a small script tried each of the three uses
+  with `&p->m_n2`, `n2` or `m2` (24 to 75 aligned).
+- **`p->m_sec1 = p->m_sec2;` before `p->m_pt1 = p->m_pt2;`** at the second
+  walk's top puts the two loads in the original's order (21 to 19).
+- Left: the track's pointer (spilled to its argument slot 0x70) reloaded
+  later than the original reloads it, in three places, and the rival's
+  test: the original loads it once into `$t2` and uses it for the call's
+  argument and for `t->m_84 = -1` across a label without a reload, so it
+  is a pseudo of its own there. A copy `RaceSort *tt = t;` for that block
+  is folded back into `t` by CSE (no change).
