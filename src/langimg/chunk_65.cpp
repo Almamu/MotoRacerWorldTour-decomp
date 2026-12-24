@@ -526,7 +526,7 @@ void func_800938D0(void *o, Pt65 *v, Face65 *f, int n) {
 }
 
 #ifdef NON_MATCHING
-// The planes' addresses (the original computes each from the view and i) and registers (114 off). The projection's body is func_80093C80's written out: as an inline function GCC called it.
+// The planes' addresses (the original computes each from the view and i) and registers (102 off, 80 aligned; from 114 and 90 with a do { } while (0) and a swap, a tools/sweep.py find). The projection's body is func_80093C80's written out: as an inline function GCC called it.
 void func_800939CC(View65 *w, int i, Vtx65 *v, int d) {
     Proj65 q;
     Proj65 *p = &q;
@@ -550,8 +550,8 @@ void func_800939CC(View65 *w, int i, Vtx65 *v, int d) {
     p->m_14 = p->m_00;
     p->m_18 = p->m_04;
     p->m_28 = p->m_08;
-    p->m_30 = p->m_10;
     p->m_2C = p->m_0C;
+    p->m_30 = p->m_10;
     p->m_40 = a;
     t = (p->m_08 << 12) / (D_800BA884[(p->m_10 / 2) & 0xFFF] * 2);
     p->m_3C = t;
@@ -562,7 +562,9 @@ void func_800939CC(View65 *w, int i, Vtx65 *v, int d) {
     w->m_28[i][0].y = 0;
     w->m_28[i][0].x = -D_800BF3A0[k][1] << 14;
     w->m_28[i][0].z = -D_800BF3A0[k][0] << 14;
-    w->m_28[i][1].x = 0;
+    do {
+        w->m_28[i][1].x = 0;
+    } while (0);
     w->m_28[i][1].y = 0;
     w->m_28[i][1].z = 0xFC000000;
     w->m_28[i][2].y = 0;

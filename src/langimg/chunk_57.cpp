@@ -387,7 +387,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_8008350C);
 #endif
 
 #ifdef NON_MATCHING
-// The packets match the original's shape (a POLY_F4, then a draw mode set just past it with the pointer stepped in place: see "GPU packets" in the techniques); the box's top and bottom computed once gives x and y the original's saved registers ("Saved register order"); left: the text call's arguments in another order and the measured width reloaded from the stack where the original keeps it in a register (80 off).
+// The packets match the original's shape (a POLY_F4, then a draw mode set just past it with the pointer stepped in place: see "GPU packets" in the techniques); the box's top and bottom computed once gives x and y the original's saved registers ("Saved register order"); left: the text call's arguments in another order and the measured width reloaded from the stack where the original keeps it in a register (63 off, 50 aligned; from 80 and 57 with a greedy tools/sweep.py pass: five do { } while (0)s and a swap).
 void func_80083618(Label57 *l, int i) {
     if (l->m_58[i] >= 0) {
         int x = l->m_10[i];
@@ -416,7 +416,9 @@ void func_80083618(Label57 *l, int i) {
         if (w < w + m * 2) {
             r[2] = w = w + m * 2;
         }
-        left = x;
+        do {
+            left = x;
+        } while (0);
         if (r[0] < left) {
             left = r[0];
         }
@@ -427,16 +429,24 @@ void func_80083618(Label57 *l, int i) {
             int top = y;
             int bot = y + r[3] + 6;
 
-            p[2] = XY57(left, top);
+            do {
+                p[2] = XY57(left, top);
+            } while (0);
             p[3] = XY57(left + w, top);
             p[4] = XY57(left, bot);
-            p[5] = XY57(left + w, bot);
+            do {
+                p[5] = XY57(left + w, bot);
+            } while (0);
         }
-        ADD_PRIM57(D_800CBDC0 + 1, D_800C8C70);
         p = (u32 *)D_800C8C70;
-        SetDM57(p + 6, 0xE1000240);
+        ADD_PRIM57(D_800CBDC0 + 1, D_800C8C70);
+        do {
+            SetDM57(p + 6, 0xE1000240);
+        } while (0);
         p += 6;
-        ot = D_800CBDC0 + 1;
+        do {
+            ot = D_800CBDC0 + 1;
+        } while (0);
         D_800C8C70 = (u8 *)p;
         ADD_PRIM57(ot, D_800C8C70);
         p += 2;
@@ -1099,7 +1109,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80084720);
 /* The dashboard at x, y for the racer shown (w[1]): its scale, the engine
  * speed, the gear and its warnings, then whether it's lit. */
 #ifdef NON_MATCHING
-// The dashboard declared small, so its address is built at each of the five calls and the frame is 0x28 as the original's; left: the arguments and the race in other saved registers, and the warning flags' compares (sltiu in the original, xori here), 99 off.
+// The dashboard declared small, so its address is built at each of the five calls and the frame is 0x28 as the original's; left: the arguments and the race in other saved registers, and the warning flags' compares (sltiu in the original, xori here): 67 off, 28 aligned (from 99 and 34, a greedy tools/sweep.py pass: two do { } while (0)s and two swaps of stores to different globals).
 void func_80084B1C(int x, int y) {
     int *w = &D_800CBD30;
     Racer57 *s = (Racer57 *)w[1];
@@ -1117,14 +1127,18 @@ void func_80084B1C(int x, int y) {
         r = (Racer57 *)w[1];
         a = (int)(r->m_00 << 26) >> 27 == 1;
         b = r->m_30;
-        func_80019FBC((int *)&D_800CBCE0, b->m_130);
+        do {
+            func_80019FBC((int *)&D_800CBCE0, b->m_130);
+        } while (0);
         if (a) {
             int t = w[5];
             int warn = 0;
             int up;
 
             if (b->m_2E8) {
-                warn = ((t & 7) < 3) == 0;
+                do {
+                    warn = ((t & 7) < 3) == 0;
+                } while (0);
             }
             f = 0;
             if (b->m_2E8) {
@@ -1140,11 +1154,11 @@ void func_80084B1C(int x, int y) {
             }
             D_800CBD26 = g;
             D_800CBD29 = up;
-            D_800CBD28 = warn;
             Put57(&D_800CBD24, b->m_2E4);
+            D_800CBD28 = warn;
         } else {
-            D_800CBD29 = 0;
             D_800CBD26 = b->m_12C;
+            D_800CBD29 = 0;
         }
         if (D_800C5E14->m_378->m_10->m_52C != 5) {
             on = 0;

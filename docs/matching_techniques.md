@@ -4487,6 +4487,17 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   addresses kept or recomputed: inline functions" under Register
   allocation. Still parked: chunk_02d's `func_80016E34` (423); chunk_03's `func_80018954`
   (111); chunk_41's `func_800643E4`.
+- **A loaded value used through a copy** (chunk_67's `func_80098F94` and
+  chunk_68's `func_800990E8`, the same code, 10 off aligned; chunk_73's
+  `func_800A3A44`; chunk_72's `func_800A1EFC`): the original loads a value
+  into one register and copies it into another right away (`lw $a0`, then
+  `addu $a1, $a0, $zero`), the rest using the copy (or the compare using
+  the load and the loop's variable the copy, in `func_800A1EFC`'s
+  delay slot). Here the load goes into the variable itself. Not given by
+  a second variable, an inline taking the value, a statement expression,
+  reading the memory again in each arm (to make GCSE's PRE copy), an
+  assignment as the loop's condition, `unsigned` or the CSE and GCSE
+  flags. The pointer copy below may be the same problem.
 - **A pointer copied right after its load** (chunk_16's `func_80032A14`
   and `func_80031500`): the original loads the motor (`lw $a0,
   0x5A0($s0)`), copies it (`addu $a2, $a0`) and reads one field through

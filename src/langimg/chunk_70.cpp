@@ -774,7 +774,8 @@ static inline u_long *DrawMode70(u_long *p) {
 }
 
 #ifdef NON_MATCHING
-// Registers around the packets (160 off): each draw mode packet is set just past its primitive and the
+// Registers around the packets (155 off, 121 aligned; from 160 and 145 with a tools/sweep.py pass: two
+// splits, ot = D_800CBDC0; ot += 1;, and a do { } while (0)): each draw mode packet is set just past its primitive and the
 // pointer stepped to it in place (`move`, `sw 0x1C`, `addiu 0x1C`, `sw 4`; see "GPU packets" in the
 // techniques); here GCC gives the stepped pointer its own register, the next packet being built from it
 /* A gauge: its frame, a tick, and the fill up to w (of 0x1AE). */
@@ -794,7 +795,8 @@ void func_8009E3C0(Obj70 *o, int x, int y, int w) {
     p[5] = XY(x, y + 5);
     ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
     p = DrawMode70((u_long *)D_800C8C70 + 7);
-    ot = D_800CBDC0 + 1;
+    ot = D_800CBDC0;
+    ot += 1;
     D_800C8C70 = (u8 *)p;
     ADD_PRIM(ot, D_800C8C70);
     D_800C8C70 += 8;
@@ -805,7 +807,8 @@ void func_8009E3C0(Obj70 *o, int x, int y, int w) {
     p[3] = XY(x, y + 5);
     ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
     p = DrawMode70((u_long *)D_800C8C70 + 4);
-    ot = D_800CBDC0 + 1;
+    ot = D_800CBDC0;
+    ot += 1;
     D_800C8C70 = (u8 *)p;
     ADD_PRIM(ot, D_800C8C70);
     D_800C8C70 += 8;
@@ -832,7 +835,9 @@ void func_8009E3C0(Obj70 *o, int x, int y, int w) {
         p[5] = XY(x + w, y + 5);
         ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
         p = DrawMode70((u_long *)D_800C8C70 + 6);
-        ot = D_800CBDC0 + 1;
+        do {
+            ot = D_800CBDC0 + 1;
+        } while (0);
         D_800C8C70 = (u8 *)p;
         ADD_PRIM(ot, D_800C8C70);
     }

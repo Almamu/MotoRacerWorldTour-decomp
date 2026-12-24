@@ -281,3 +281,16 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   original stores `-0xFF` through `$t0`, GCC through `$v0`; the constant in
   a variable, at the top or in its block, written as `0xFFFFFF01`, or a
   permuter run (2,600 iterations): no closer.
+
+## Group 5, wave 8
+
+A greedy `tools/sweep.py` pass (ranked by the aligned count since #534;
+each kept swap checked to keep the meaning):
+
+- `func_80083618` from 80 off (57 aligned) to 63 (50): five statements in
+  `do { } while (0)` (the box's `left`, two corners, the draw mode, `ot`)
+  and `p = (u32 *)D_800C8C70;` above the `ADD_PRIM57` that only reads it.
+- `func_80084B1C` from 99 off (34 aligned) to 67 (28): the scale's call
+  and the warning's flag in `do { } while (0)`, and two pairs of stores to
+  different globals swapped.
+- Nothing for `func_8008350C`, `func_8008388C` (no change in either count).

@@ -284,13 +284,14 @@ extern "C" const char D_800B7BF0[]; // "%s*", in .rodata (defined after its use)
 extern "C" const char D_800B7BF4[]; // "%s%s"
 
 #ifdef NON_MATCHING
-// Registers and one move (48 of 478 off): in the polls (mode 1) the original loads the
+// Registers and one move (45 of 478 off): in the polls (mode 1) the original loads the
 // count into $a0, stores it and compares a copy in $v0 (filling the load's
 // delay); ours compares the loaded register itself, and every temporary after
 // it takes one register lower ($a0 for the slot where the original has $a1,
 // $a2 for n * 8 where it has $t1). The count through a local, the comparison
 // either way round or against the slot's field, r == mode: no change. A
-// 15-minute permuter run found nothing.
+// 15-minute permuter run found nothing. From 48 to 45 with the m_46C4 copy in
+// do { } while (0) (a tools/sweep.py find).
 /* Card n's directory read: mode 0 (or 2, without the headers) lists its
  * files (only the game's when D_800BC898 is set), counts the free space and
  * starts reading the first file's header; mode 1 polls that read, keeps the
@@ -364,7 +365,9 @@ int func_800A3A44(int n, int *out, int mode) {
     case 1:
         r = func_800A3614(0, 0, 0, 1);
         if (D_800BC898[0]) {
-            D_800D6068[0] = D_800D6098[0][n].m_46C4;
+            do {
+                D_800D6068[0] = D_800D6098[0][n].m_46C4;
+            } while (0);
             if (r == 1 && D_800D6058[0] != D_800D6068[0]) {
                 D_800D6098[0][n].m_3C[D_800D6058[0]].m_28 =
                     D_800D6098[0][n].m_3C[D_800D6058[0]].m_6C;
