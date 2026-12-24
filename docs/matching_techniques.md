@@ -3555,7 +3555,15 @@ list's references) gave the list `$s4` and the view `$s5` (16 to 5 off).
 That raised the model's pointer too (its list address now computed inside
 the `do`), past the planes' constant 1. A copy of the pointer for the loop,
 set before the `do` (`m2 = mdl;`), took the extra reference off it and
-matched the function. `tools/regprio.py NAME -D NON_MATCHING` prints the
+matched the function. The same `do` gives a `goto` loop a C loop's
+weights without the loop pass: the boot executable's `func_80134948`
+loops over its columns with a `goto` (as a C loop, the loop pass hoists
+`(mode + 2) * 4` and strength-reduces `x + i * 16`, which the original
+doesn't), but its `i`, `buf` and `image` take `$s3`-`$s5` in the order
+their references give at loop depth 2 (`tools/regprio.py` on a `do`
+loop showed it). A `do { } while (0)` around the body under the `goto`'s
+label weighs them so and leaves the loop pass nothing to move (32 to 7
+aligned). `tools/regprio.py NAME -D NON_MATCHING` prints the
 order with each pseudo's references, live length, priority, register
 and, for a user variable, its name (`--local`: also each block's local
 pseudos, which local alloc places first with the same formula). GCC 2's
@@ -5058,6 +5066,17 @@ as done).
   is copied from an anonymous word triple in `.rodata` (three loads, three
   stores), which is what an unnamed `D_800B7B14` before a function is
   (chunk_71's `func_800A09C0`).
+- **A string later in `.rodata` than its code.** GCC 2.91 writes a
+  literal out when it expands it, so the strings follow the source order.
+  The boot executable's movie loop (`func_80133334`) has `"Retry \n"`
+  after the DPS check's strings though the retry code comes first (a
+  loop's rotation would explain it, but a real loop weighs the references
+  double and the registers come out wrong). A block-scope static array is
+  written out where it's declared, so: the code reads the string through
+  `extern const char retryMsg[];` (declared before the function), and a
+  block after the check declares `static const char m[]
+  asm("retryMsg") = "Retry \n";`. The loads are the same `%hi`/`%lo`
+  pair as a literal's. A workaround: comment it.
 - **Orphan literals.** Identical string literals are merged within a
   source file, so an unreferenced copy of a string belongs to the next
   file. Until the chunks follow the original files such data is spelled
@@ -5261,15 +5280,6 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   constants in saved registers through its loop; as loop-local variables
   five are hoisted, but not the switch's `1` or the two sprite codes a
   ternary chooses between.
-- **A string emitted out of place** (the boot executable's movie loop,
-  `func_80133334`): its instructions match, but the original's `.rodata`
-  has `"Retry \n"` after the DPS check's two strings, though the retry
-  code sits before the check. GCC 2.91 writes a string literal out when
-  it expands it, so the retry code was expanded after the check.
-  `expand_end_loop`'s rotation gives that layout: in `for (;;) { start;
-  check; break; retry: R }` it moves the code from the loop's start to
-  the exit test to after `R`. As a real loop, though, the check's
-  references weigh double and `id` takes a saved register (65 aligned).
-  An inline function doesn't help (its strings go first).
-- `func_80134948` (boot executable): `buf` and `image` swap saved
-  registers ([issue-85-sces-chunk01.md](matching/issue-85-sces-chunk01.md)).
+- `func_80134948` (boot executable): 2 off, `i = 0` in the delay slot
+  of the branch after `bcmp`, where the original has `DecDCTReset`'s
+  argument (sched2 puts `i = 0` first in its block wherever it's written).
