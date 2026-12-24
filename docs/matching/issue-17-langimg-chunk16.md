@@ -217,3 +217,13 @@ wrong members.
 `m_58 == 2` arm, and in the `== 1` arm with the ratio's `m_13C` and a
 reload of `m` after the slide's test) doesn't give the original's copy of
 the motor: CSE merges the loads (26 aligned; 36 with the reload).
+
+## Group 2n, wave 4
+
+`func_80031500` (252 aligned): the clamp of `y` by the motor's `m_110`.
+The original reads `m_110` again with `lh`, negates it into the result
+first, and branches with the bound in the delay slot. Written lower
+bound first (`c = -lim; if (y >= c) { ... }`, with the bound in a local
+or read in place) or as a ternary on a local, it gives 250 to 259. The
+`lhu` that GCC keeps for the clamp, sign-extending each use, stays in
+all of them (`--fields`: `lhu 0x110` 1/0).

@@ -717,6 +717,8 @@ void func_80036850(Own18 *o) {
 // form). The original also keeps a second copy of &o->m_D4 on the stack
 // (0xDC, for the else branch), sp+0x30 from the turn to the first vector
 // sum, and the abs tests are the branchless macro.
+// Group 2n: the two packed vectors' fields read into locals first (x, y, z, then each times 4):
+// the original extracts all three before it scales them, 172 to 156 aligned.
 extern "C" {
 extern s8 D_800C75FC[];
 extern s8 D_800C7601[];
@@ -769,17 +771,19 @@ static inline void Aim18(Shape18 *o, Vec18 *pos, Vec18 *e, Vec18 *a, SVECTOR *u,
 
     {
         Pack18 p = r->m_04->m_08;
+        int x = p.x, y = p.y, z = p.z;
 
-        u->vx = p.x * 4;
-        u->vy = p.y * 4;
-        u->vz = p.z * 4;
+        u->vx = x * 4;
+        u->vy = y * 4;
+        u->vz = z * 4;
     }
     {
         Pack18 p = r->m_04->m_0C;
+        int x = p.x, y = p.y, z = p.z;
 
-        w.vx = p.x * 4;
-        w.vy = p.y * 4;
-        w.vz = p.z * 4;
+        w.vx = x * 4;
+        w.vy = y * 4;
+        w.vz = z * 4;
     }
     Rot18(m, u);
     ZeroT18(m);
