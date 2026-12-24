@@ -299,7 +299,7 @@ void func_8008A0C0(Hold60 *h, int flags);
 int func_800892DC(Menu60 *m, int i);
 void __builtin_vec_delete(void *p);
 void *malloc(unsigned int n);
-void func_8008A91C(Cnt60 *o, Ent60 *e, int a, int b);
+void func_8008A91C(Cnt60 *o, Ent60 *e, struct Face60 *f, int b);
 
 void func_80089BF8(void *p);
 void func_80089B6C(Ids60 *o, int n, int m, int a, int x);
@@ -1052,7 +1052,323 @@ void func_8008A70C(Hold60 *h, Want60 *w) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60", func_8008A70C);
 #endif
 
+// A face's textures: two words, two u16s and its colour
+struct Uv60 {
+    u32 m_00;
+    u32 m_04;
+    u16 m_08;
+    u16 m_0A;
+    u32 m_0C;
+};
+// What the model's faces index
+struct Tex60 {
+    u8 m_00[0x16];
+    u8 m_16; // 1: the faces carry their colours (12 bytes each, not 8)
+    u8 m_17[5];
+    u8 *m_1C; // the faces' textures
+};
+struct Mdl60 {
+    u8 m_00[0x28];
+    Tex60 *m_28;
+};
+// A face: its flags, its texture's offset, its depth and colour (or colours)
+struct Face60 {
+    u16 m_00;
+    u16 m_02;
+    u32 m_04;
+    u32 m_08;
+};
+// A face's node: its texture, the next, its flags, depth and the packet
+struct Prim60 {
+    Uv60 *m_00;
+    Prim60 *m_04;
+    int m_08;
+    u32 m_0C;
+    u32 m_10[13];
+};
+
+static inline Prim60 *Take60(List60 *l) {
+    if (l->m_n == 0) {
+        return 0;
+    }
+    return (Prim60 *)l->m_nodes[--l->m_n];
+}
+
+#ifdef NON_MATCHING
+/* An entry's n faces made into packets, one list of each kind (flat or
+ * shaded, three or four points), each node from its kind's pool; the lists
+ * kept for this frame's parity, with whether a pool ran out.
+ * Parked, 99 off, registers only, in the four cases' bodies: the flags
+ * word takes a register after the packet's values where the original has
+ * $v1 for it, which moves the rest. GCC's first scheduling pass reads the
+ * flag bits before the packet's stores, so the last value read for them
+ * can't have $v0. What it took to get here: the lists' heads and tails as
+ * eight scalars, initialized where they're declared (spilled: the
+ * original's reloads through $t9 are theirs, not an array's), each case's
+ * values declared in its own block, the faces as a pointer parameter, the
+ * packet's address taken before the pool's test, and the fail flag set in
+ * each case before the jump out (more references: it takes $s3). */
+void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
+    Prim60 *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
+    Prim60 *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
+    int full;
+    int step;
+    int fail = 0;
+    int par;
+
+    full = (*(Mdl60 **)(o->m_00 + 4))->m_28->m_16 == 1;
+    step = 8;
+    if (full) {
+        step = 12;
+    }
+    do {
+        u32 fl = f->m_00;
+        int k = (fl & 0xC) == 0xC;
+        Uv60 *uv;
+
+        if (fl & 0x10) {
+            k |= 2;
+        }
+        uv = (Uv60 *)((*(Mdl60 **)(o->m_00 + 4))->m_28->m_1C + f->m_02);
+        switch (k) {
+        case 0: {
+            Prim60 *p;
+            u32 *pk;
+            int code;
+            int m;
+            u32 w;
+            u32 c0;
+            u32 u0, u1;
+            u16 u2;
+
+            p = Take60((List60 *)o->m_3C);
+            pk = p->m_10;
+            if (!p) {
+                fail = 1;
+                goto done;
+            }
+            code = (fl & 0x40) ? 0x26 : 0x24;
+            w = f->m_04;
+            if (full) {
+                c0 = f->m_08 | (code << 24);
+            } else {
+                c0 = uv->m_0C | (code << 24);
+            }
+            u0 = uv->m_00;
+            u1 = uv->m_04;
+            u2 = uv->m_08;
+            pk[1] = c0;
+            ((u8 *)pk)[3] = 7;
+            pk[3] = u0;
+            pk[5] = u1;
+            ((u16 *)pk)[14] = u2;
+            m = (int)((fl << 30) & 0xC0000000) >> 9;
+            if (fl & 0x100) {
+                m |= 0x10;
+            }
+            if (fl & 0x80) {
+                m |= 0x20;
+            }
+            p->m_08 = m;
+            p->m_0C = w;
+            p->m_00 = uv;
+            if (!h0) {
+                h0 = p;
+            } else {
+                t0->m_04 = p;
+            }
+            t0 = p;
+            break;
+        }
+        case 1: {
+            Prim60 *p;
+            u32 *pk;
+            int code;
+            int m;
+            u32 w;
+            u32 c0;
+            u32 u0, u1;
+            u16 u2, u3;
+
+            p = Take60((List60 *)o->m_3C);
+            pk = p->m_10;
+            if (!p) {
+                fail = 1;
+                goto done;
+            }
+            code = (fl & 0x40) ? 0x2E : 0x2C;
+            w = f->m_04;
+            if (full) {
+                c0 = f->m_08 | (code << 24);
+            } else {
+                c0 = uv->m_0C | (code << 24);
+            }
+            u0 = uv->m_00;
+            u1 = uv->m_04;
+            u2 = uv->m_08;
+            u3 = uv->m_0A;
+            pk[1] = c0;
+            ((u8 *)pk)[3] = 9;
+            pk[3] = u0;
+            pk[5] = u1;
+            ((u16 *)pk)[18] = u2;
+            ((u16 *)pk)[14] = u3;
+            m = (int)((fl << 30) & 0xC0000000) >> 9;
+            if (fl & 0x100) {
+                m |= 0x10;
+            }
+            if (fl & 0x80) {
+                m |= 0x20;
+            }
+            p->m_08 = m;
+            p->m_0C = w;
+            p->m_00 = uv;
+            if (!h1) {
+                h1 = p;
+            } else {
+                t1->m_04 = p;
+            }
+            t1 = p;
+            break;
+        }
+        case 2: {
+            Prim60 *p;
+            u32 *pk;
+            int code;
+            int m;
+            u32 w;
+            u32 *c;
+            u32 c0, c1, c2;
+            u32 u0, u1;
+            u16 u2;
+
+            p = Take60((List60 *)o->m_4C);
+            pk = p->m_10;
+            if (!p) {
+                fail = 1;
+                goto done;
+            }
+            code = (fl & 0x40) ? 0x36 : 0x34;
+            w = f->m_04;
+            c = &uv->m_0C;
+            if (full) {
+                c = (u32 *)f->m_08;
+            }
+            c0 = c[0];
+            c1 = c[1];
+            c2 = c[2];
+            u0 = uv->m_00;
+            u1 = uv->m_04;
+            u2 = uv->m_08;
+            ((u8 *)pk)[3] = 9;
+            pk[3] = u0;
+            pk[6] = u1;
+            ((u16 *)pk)[18] = u2;
+            pk[1] = c0 | (code << 24);
+            pk[4] = c1;
+            pk[7] = c2;
+            m = (int)((fl << 30) & 0xC0000000) >> 9;
+            if (fl & 0x100) {
+                m |= 0x10;
+            }
+            if (fl & 0x80) {
+                m |= 0x20;
+            }
+            p->m_08 = m;
+            p->m_0C = w;
+            p->m_00 = uv;
+            if (!h2) {
+                h2 = p;
+            } else {
+                t2->m_04 = p;
+            }
+            t2 = p;
+            break;
+        }
+        case 3: {
+            Prim60 *p;
+            u32 *pk;
+            int code;
+            int m;
+            u32 w;
+            u32 *c;
+            u32 c0, c1, c2, c3;
+            u32 u0, u1;
+            u16 u2, u3;
+
+            p = Take60((List60 *)o->m_4C);
+            pk = p->m_10;
+            if (!p) {
+                fail = 1;
+                goto done;
+            }
+            code = (fl & 0x40) ? 0x3E : 0x3C;
+            w = f->m_04;
+            c = &uv->m_0C;
+            if (full) {
+                c = (u32 *)f->m_08;
+            }
+            c0 = c[0];
+            c1 = c[1];
+            c2 = c[2];
+            c3 = c[3];
+            u0 = uv->m_00;
+            u1 = uv->m_04;
+            u2 = uv->m_08;
+            u3 = uv->m_0A;
+            ((u8 *)pk)[3] = 12;
+            pk[3] = u0;
+            pk[6] = u1;
+            ((u16 *)pk)[24] = u2;
+            ((u16 *)pk)[18] = u3;
+            pk[1] = c0 | (code << 24);
+            pk[4] = c1;
+            pk[10] = c2;
+            pk[7] = c3;
+            m = (int)((fl << 30) & 0xC0000000) >> 9;
+            if (fl & 0x100) {
+                m |= 0x10;
+            }
+            if (fl & 0x80) {
+                m |= 0x20;
+            }
+            p->m_08 = m;
+            p->m_0C = w;
+            p->m_00 = uv;
+            if (!h3) {
+                h3 = p;
+            } else {
+                t3->m_04 = p;
+            }
+            t3 = p;
+            break;
+        }
+        }
+        f = (Face60 *)((u8 *)f + step);
+    } while (--n);
+done:
+    par = o->m_08 & 1;
+    e->m_37 = (e->m_37 & ~(1 << par)) | (fail << par);
+    e->m_0C[par] = (Node60 *)h0;
+    e->m_14[par] = (Node60 *)h1;
+    e->m_1C[par] = (Node60 *)h2;
+    e->m_24[par] = (Node60 *)h3;
+    if (h0) {
+        t0->m_04 = 0;
+    }
+    if (h1) {
+        t1->m_04 = 0;
+    }
+    if (h2) {
+        t2->m_04 = 0;
+    }
+    if (h3) {
+        t3->m_04 = 0;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60", func_8008A91C);
+#endif
 
 /* The entries of this frame not done yet for its parity, done. */
 void func_8008AF5C(Cnt60 *o) {
@@ -1061,7 +1377,7 @@ void func_8008AF5C(Cnt60 *o) {
 
     while (p) {
         if (p->m_frame == o->m_08 && !p->m_done[par]) {
-            func_8008A91C(o, p, p->m_38, p->m_35);
+            func_8008A91C(o, p, (Face60 *)p->m_38, p->m_35);
             p->m_done[par] = 1;
         }
         p = p->m_next;
