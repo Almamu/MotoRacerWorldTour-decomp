@@ -208,3 +208,9 @@ bases) and in one more store of `m_60.t[1]` (0x74).
   `acc.x = Abs18(a.x) > Abs18(acc.x) ? a.x : acc.x;`, where the `Max18`
   inline taking `(acc.x, a.x)` put the old and new values in swapped
   registers (18 off, registers only).
+
+## Group 2m, wave 4
+
+`func_80035904` (128 aligned): its three `for (i = 0; i < n; i++)` loops
+over the points with counters of their own (each, in pairs, all three)
+are worse (131 to 153 aligned).

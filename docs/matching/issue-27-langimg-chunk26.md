@@ -218,3 +218,14 @@ argument. None of these change it:
 The sweep's two `do { } while (0)`s around the call and `made = 0` are
 needed: without either, 18 to 57 aligned. A 14,000-iteration permuter run
 found nothing.
+
+## Group 2m, wave 4
+
+`func_800452BC` stays at 4 off. Also tried: the pass loops' counters as
+variables of their own (47 and 60 aligned: the first loop's `i` is what
+keeps the outer registers right), the call as `VCALLV` (6), an inline
+returning the call's value or taking the owner (4), and `-fno-gcse` (12
+aligned, 112 by position). Another 11,000 permuter iterations found
+nothing. By local-alloc's priority (`floor_log2(refs) * refs / life`) the
+object would need a fourth reference in the block, or a shorter life than
+the delta's, to take `$a0` first.

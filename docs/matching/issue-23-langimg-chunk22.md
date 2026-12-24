@@ -209,3 +209,4 @@ registers but zeroes it too early (16 aligned, 36 by position).
   for `$v0`, the ordering table's pointer in `$v0` for `$v1`); a sweep and
   the link macros' forms (statement expression or not, `ot` named or
   not, the store to D_800C8C70 before or after) don't change them.
+  A 3,900-iteration permuter run on the new form found nothing (base 130).

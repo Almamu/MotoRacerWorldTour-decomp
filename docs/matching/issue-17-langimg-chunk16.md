@@ -210,3 +210,10 @@ wrong members.
   layout: GCC then puts 0x266 into the `beqz`'s delay slot and moves the
   store above it (26 aligned in every form, 36 to 44 for the switch and
   the ternary).
+
+## Group 2m, wave 4
+
+`func_80032A14` (26 aligned): `hi` read through `b->m_motor` again (in the
+`m_58 == 2` arm, and in the `== 1` arm with the ratio's `m_13C` and a
+reload of `m` after the slide's test) doesn't give the original's copy of
+the motor: CSE merges the loads (26 aligned; 36 with the reload).

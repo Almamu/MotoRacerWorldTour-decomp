@@ -164,3 +164,15 @@ zero-extends with `andi` (85). An `int` local with the casts is 86. So the
 value lives in a 16-bit register GCC doesn't promote. That looks like
 CSE's equivalence of the stored `m_0A`, carried across the loop in a way
 not found yet.
+
+## Group 2m, wave 4
+
+`func_800394D8` (62 aligned): the index as a local carried through the
+whole loop (`p->m_0A = --i;`, `p->m_0A = i = p->m_08 - 1;` in the switch,
+`p->m_0C[i]` in the body and after it) is 72 aligned as a `short` or an
+`int` and 117 as a `u16` or `unsigned`: the short is extended at each
+assignment, where the original extends at each use (and loads `m_08`
+with `lhu` in case 0, using only its low half). Also seen in the
+original: `p->m_00` is loaded once before the loop into `$t3` for the
+`!= -1` test (a loop-invariant load the halfword stores don't alias),
+while the switch loads it again.
