@@ -5227,6 +5227,24 @@ GTE functions to the original's size and frame, in the order it mattered:
   arm of each of the three to after the function's epilogue (a `j` there
   and back). As a statement expression (`({ ... })`) both arms stay in
   place, as the original's.
+- **A constant address through an inlined function's argument.** With
+  `-fmove-all-movables`, `*(int *)0x1F8003DC` in a loop is hoisted (the
+  address is put in a register when the RTL is made, a movable), and
+  `spad + 0x3DC` gives `spad` a register if it has many references. A
+  `static inline int Lw63(int *p) { return *p; }` called with the constant
+  keeps the address a constant (the inliner substitutes the constant for
+  the argument, no register, nothing to hoist): `lui $t8; lw $t8,
+  0x3DC($t8)` per read and `sw` through `$at` per store, as chunk_63's
+  `Tab63` stores had been all along (`func_8008FD74`, 498 to 413 with the
+  next).
+- **A loop invariant copied to a stack slot at the loop's entry is the
+  loop pass's, not a variable.** `sw $s5, 0x50($sp)` after the loop's
+  `beqz`, `$s5` holding `ng - 1` from `i = a->m_00 + ng - 1` above: the
+  loop compares `i == ng - 1` and `-fmove-all-movables` hoists the
+  subtraction as a copy of the value CSE already had. A `last` variable
+  set at the top computed it once into its own slot instead; `{ int t =
+  ng - 1; i = a->m_00 + t; }` with `i == ng - 1` in the loop gave the
+  original's frame (`func_8008FD74`, 385 to 268).
 - **Loads before stores: the values in locals first.** The original
   loads three or four shorts from the scratchpad, then stores them into
   the packet; through `p[6] = *(short *)(a + 6)` each store waits for its

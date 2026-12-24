@@ -65,7 +65,7 @@ loop constants; the other six match either way).
 | Function | State | Notes |
 |---|---|---|
 | `func_8008F368` | parked | the shadow; size and frame right, 244 aligned |
-| `func_8008FD74` | parked | the lit draw; 846 of 849, 498 aligned |
+| `func_8008FD74` | parked | the lit draw; frame right, 851 of 849, 268 aligned |
 | `func_80090AB8` | matches | the channels' values saved |
 | `func_80090B80` | matches | the channels' values put back |
 | `func_80090C2C` | matches | a channel's box |
@@ -115,3 +115,47 @@ and the loads at the top are scheduled otherwise (244 aligned).
 0x1F800000 again at each read and keeps the group pointer there, the
 depths' table spilled). What got them there is in the techniques ("The big
 drawing functions, written from scratch").
+
+## Group 5s: `func_8008FD74` to the original's frame
+
+498 to 268 aligned, the frame and the saved registers now the original's
+(851 instructions of 849). In the order it mattered:
+
+- **The scratchpad's words through an inlined pointer argument.** The
+  original has no register for 0x1F800000 in the loops: `lui $t8; lw $t8,
+  0x3DC($t8)` for each read, `sh` through `$at` for each store, the
+  assembler's macros for a constant address. As `*(int *)0x1F8003DC` the
+  address goes into a register when the RTL is made and
+  `-fmove-all-movables` hoists it (947 instructions); through `spad +
+  0x3DC` the variable takes `$s7`. `Lw63((int *)0x1F8003DC)` (`static
+  inline int Lw63(int *p) { return *p; }`, and `Lh63`, `Lhu63`, `Sh63`)
+  keeps it a constant: the inliner puts the constant itself in place of
+  the argument, with no register. A `spad` variable stays for the one
+  place the original builds the base in a reload register and adds to it
+  (`spad + c->m_3C->m_1E - 8`: `lui $t8, 0x1F80; addu; addiu -8`); with 3
+  references it gets no register.
+- **`i == ng - 1`, not a `last` variable.** The original computes `ng - 1`
+  in `$s5` for `i = a->m_00 + ng - 1`, and copies it to a stack slot at
+  the loop's entry (`sw $s5, 0x50($sp)` after the `beqz`): the loop pass
+  hoisting `ng - 1` out of the loop's `i == ng - 1`, as a copy of the
+  value it already had. `{ int t = ng - 1; i = a->m_00 + t; }` and the
+  comparison written out gave that (and `$s5` free for the face loop's
+  0x07000000, which the original keeps there): 385 to 268 aligned and the
+  frame right.
+- **`i1 >> 16` in a variable of its own.** The original decodes the four
+  offsets (`andi`, `srl`, `andi`, `sra` into `$a0`, `$v1`, `$a1`, `$t0`)
+  before the three `lwc2`s; `i1 >>= 16` reused `i1`'s register. `int o0 =
+  i0 & 0xFFFF; ...; int i3 = i1 >> 16;` first moved the face loop's
+  registers up one, as the original's (508 to 413).
+- **`m` one loop deeper.** The face loop's 0x07000000 (8 references) came
+  before `m` (14) and took `$s4`, reload then spilling it; a `do { }
+  while (0)` around the channel loop's three `ctc2`s of `m->t` gives `m`
+  17 and `$s4`, the constant `$s5` (a workaround, commented).
+
+Left: the scratchpad's stores at the top come out in another order (the
+original keeps them in source order with the globals' loads moved up;
+`volatile` keeps the order but loses the CSE of `D_800CBCA4`), the scale is
+computed in `$a1` and copied to `$t1` there (`func_8008F368` has the same
+copy), and the channel loop's temporaries take other registers (`Mul63`'s
+loads among them). `func_8008F368` doesn't want the `i == ng - 1` change:
+its `last` is computed in `$t8` and stored at once (244 to 274 with it).

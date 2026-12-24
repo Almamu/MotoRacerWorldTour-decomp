@@ -616,11 +616,32 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", func_8008F368);
  * it: once with the environment map's UVs and the lit colours, then with its
  * own texture over it.
  *
- * NON_MATCHING: 846 instructions where the original has 849, the frame 8
- * bytes smaller, 498 differ aligned. The scratchpad's words read in the
- * loops go through spad, which gets $s7 here; the original has no register
- * for it (each read builds 0x1F800000 again, as func_8008F368's do) and
- * keeps the channels' group pointer in $s7, the depths' table spilled. */
+ * NON_MATCHING: the frame is the original's and the saved registers too,
+ * 851 instructions where the original has 849, 268 differ aligned. Left:
+ * the scratchpad's stores at the top come out in another order (the
+ * original keeps them in source order, the globals' loads moved up), the
+ * model's scale is computed in $a1 and copied to $t1 there, and the
+ * channel loop's temporaries take other registers (Mul63's loads among
+ * them). */
+/* The scratchpad's words in the loops, read and written through a pointer
+ * argument. As *(int *)0x1F8003DC the address is forced into a register when
+ * the RTL is made, and -fmove-all-movables hoists it; through a variable
+ * (spad + 0x3DC) the variable takes a saved register. Inlined, the argument
+ * is replaced by the constant itself and the address stays a constant (lui
+ * and lw, or sw through $at), as the original's. */
+static inline int Lw63(int *p) {
+    return *p;
+}
+static inline int Lh63(short *p) {
+    return *p;
+}
+static inline int Lhu63(u16 *p) {
+    return *p;
+}
+static inline void Sh63(short *p, int v) {
+    *p = v;
+}
+
 void func_8008FD74(Anim63 *a, MATRIX *m) {
     Pt63 *pts;
     int zsf3, zsf4;
@@ -631,7 +652,6 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     u_long *ot;
     int cnt;
     int col;
-    int last;
     Model63 *model;
     u8 *spad;
     Grp63 *g;
@@ -673,8 +693,11 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     order = model->m_24;
     ng = model->m_6C;
     g = model->m_70;
-    last = ng - 1;
-    i = a->m_00 + last;
+    {
+        int t = ng - 1;
+
+        i = a->m_00 + t;
+    }
     sh = model->m_1C;
     bias = -a->m_24;
     chans = a->m_08;
@@ -752,14 +775,19 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     continue;
                 }
                 cm = (int *)c->m_10;
-                GTE_CTC2(m->t[0], 13);
-                GTE_CTC2(m->t[1], 14);
-                GTE_CTC2(m->t[2], 15);
+                // A workaround: m's references weighed one loop deeper (a
+                // do-while(0)), so m outranks the face loop's 0x07000000 and
+                // takes $s4 as the original's (the natural source not found)
+                do {
+                    GTE_CTC2(m->t[0], 13);
+                    GTE_CTC2(m->t[1], 14);
+                    GTE_CTC2(m->t[2], 15);
+                } while (0);
                 Mul63(cm);
                 Tr63((Vec63 *)&cm[5]);
-                GTE_CTC2(*(int *)(spad + 0x3DC), 16);
-                GTE_CTC2(*(int *)(spad + 0x3E0), 17);
-                GTE_CTC2(*(int *)(spad + 0x3E4), 18);
+                GTE_CTC2(Lw63((int *)0x1F8003DC), 16);
+                GTE_CTC2(Lw63((int *)0x1F8003E0), 17);
+                GTE_CTC2(Lw63((int *)0x1F8003E4), 18);
                 GTE_CTC2(0, 19);
                 GTE_CTC2(0, 20);
                 {
@@ -779,8 +807,8 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     GTE_MTC2(x, 9);
                     GTE_MTC2(y, 10);
                     GTE_MTC2(z, 11);
-                    *(short *)(spad + 0x3D0) = u;
-                    *(short *)(spad + 0x3D6) = v;
+                    Sh63((short *)0x1F8003D0, u);
+                    Sh63((short *)0x1F8003D6, v);
                     GTE_LCIR_N();
                     x = (short)h[2];
                     y = (short)h[5];
@@ -790,19 +818,19 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     GTE_MTC2(x, 9);
                     GTE_MTC2(y, 10);
                     GTE_MTC2(z, 11);
-                    *(short *)(spad + 0x3D2) = u;
-                    *(short *)(spad + 0x3D8) = v;
+                    Sh63((short *)0x1F8003D2, u);
+                    Sh63((short *)0x1F8003D8, v);
                     GTE_LCIR_N();
                     GTE_MFC2(u, 9);
                     GTE_MFC2(v, 10);
-                    *(short *)(spad + 0x3D4) = u;
-                    *(short *)(spad + 0x3DA) = v;
+                    Sh63((short *)0x1F8003D4, u);
+                    Sh63((short *)0x1F8003DA, v);
                 }
-                GTE_CTC2(*(int *)(spad + 0x3D0), 16);
-                GTE_CTC2(*(int *)(spad + 0x3D4), 17);
-                GTE_CTC2(*(int *)(spad + 0x3D8), 18);
-                GTE_CTC2(*(u16 *)(spad + 0x3E8), 13);
-                GTE_CTC2(*(u16 *)(spad + 0x3EA), 14);
+                GTE_CTC2(Lw63((int *)0x1F8003D0), 16);
+                GTE_CTC2(Lw63((int *)0x1F8003D4), 17);
+                GTE_CTC2(Lw63((int *)0x1F8003D8), 18);
+                GTE_CTC2(Lhu63((u16 *)0x1F8003E8), 13);
+                GTE_CTC2(Lhu63((u16 *)0x1F8003EA), 14);
                 GTE_CTC2(0, 15);
                 GTE_CFC2(tx, 3);
                 Tab63((s8 *)0x1F8003D0, (tx << 16) >> 23);
@@ -812,7 +840,7 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 if (n) {
                     u32 *nv = nrms + c->m_3C->m_1C;
                     Pt63 *v = pts + c->m_3C->m_1C;
-                    u8 *q = (u8 *)0x1F7FFFF8 + c->m_3C->m_1E;
+                    u8 *q = spad + c->m_3C->m_1E - 8;
                     u32 mask = 0xFF000000;
 
                     GTE_LWC2(0, 0, v);
@@ -848,7 +876,7 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 nf = c->m_3C->m_14;
                 f = c->m_3C->m_20;
             } else {
-                if (i == last) {
+                if (i == ng - 1) {
                     f = a->m_04->m_4C;
                 }
                 nf = g->m_00;
@@ -871,7 +899,11 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 for (; nf != 0; nf--, f++) {
                     u32 i0 = f->m_00;
                     int i1 = f->m_04;
-                    u8 *va = sp + (i0 & 0xFFFF);
+                    int o0 = i0 & 0xFFFF;
+                    int o1 = i0 >> 16;
+                    int o2 = i1 & 0xFFFF;
+                    int i3 = i1 >> 16;
+                    u8 *va = sp + o0;
                     u8 *vb;
                     u8 *vc;
                     u_long *q;
@@ -882,21 +914,20 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     int z, b;
 
                     GTE_LWC2(12, 0, va);
-                    vb = sp + (i0 >> 16);
+                    vb = sp + o1;
                     GTE_LWC2(13, 0, vb);
-                    vc = sp + (i1 & 0xFFFF);
+                    vc = sp + o2;
                     GTE_LWC2(14, 0, vc);
-                    i1 >>= 16;
                     semi = f->m_18 & 0x400;
-                    if (i1 < 0) {
+                    if (i3 < 0) {
                         GTE_NCLIP();
                         q2 = p;
                         q = p;
                         if (semi) {
                             q2 = p + 8;
                         }
-                        p[1] = *(int *)(spad + 0x3F8);
-                        q2[1] = *(int *)(spad + 0x3F0);
+                        p[1] = Lw63((int *)0x1F8003F8);
+                        q2[1] = Lw63((int *)0x1F8003F0);
                         GTE_MFC2(ms, 24);
                         if (ms <= 0) {
                             continue;
@@ -923,8 +954,8 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                             ((short *)p)[14] = c2;
                         }
                         {
-                            int u0 = *(short *)(spad + 0x3EC);
-                            int u1 = *(short *)(spad + 0x3EE);
+                            int u0 = Lh63((short *)0x1F8003EC);
+                            int u1 = Lh63((short *)0x1F8003EE);
 
                             ((short *)p)[7] = u0;
                             ((short *)p)[11] = u1;
@@ -949,11 +980,11 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                         GTE_SWC2(13, 16, q2);
                         GTE_SWC2(14, 32, q2);
                         GTE_MFC2(ms, 24);
-                        vd = sp + i1;
+                        vd = sp + i3;
                         GTE_LWC2(13, 0, vd);
                         GTE_NCLIP_W();
-                        p[1] = *(int *)(spad + 0x3FC);
-                        q2[1] = *(int *)(spad + 0x3F4);
+                        p[1] = Lw63((int *)0x1F8003FC);
+                        q2[1] = Lw63((int *)0x1F8003F4);
                         if (ms <= 0) {
                             GTE_MFC2(ms, 24);
                             if (ms >= 0) {
@@ -981,8 +1012,8 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                         GTE_SWC2(13, 24, q);
                         GTE_SWC2(13, 24, q2);
                         {
-                            int u0 = *(short *)(spad + 0x3EC);
-                            int u1 = *(short *)(spad + 0x3EE);
+                            int u0 = Lh63((short *)0x1F8003EC);
+                            int u1 = Lh63((short *)0x1F8003EE);
 
                             ((short *)p)[7] = u0;
                             ((short *)p)[11] = u1;
