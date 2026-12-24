@@ -49,7 +49,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001ACE4` | parked | a plane test through the GTE: scheduling, registers |
 | `func_8001AD78`, `func_8001AD9C`, `func_8001AE40` | match | a ratio, an interpolation, a plane crossing |
 | `func_8001AF3C`, `func_8001AFB0` | match | positions to cells and back |
-| `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers (36 off, from 66, wave 4) |
+| `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers (36 off, 29 aligned, group 1s) |
 | `func_8001B15C` | parked | a position put back on the floor along the slope's normal (GTE): registers (11 off aligned, from 123, wave 9) |
 | `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors) |
 | `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
@@ -354,3 +354,26 @@ either way round (`a[1] << 16 | (u16)a[0]`): 11 every time. In the
 original's registers `a[0]` is `$v1`, `a[2]` `$a0` and `a[3]` `$a1`
 (loaded in that order). Here they are `$a0`, `$v1` and `$a1`, loaded
 `a[0]`, `a[3]`, `a[2]`, whatever the order of the statements.
+
+## Group 1s: `func_8001AFF4` (still 36 off, 31 to 29 aligned) and `func_8001ABBC`
+
+`func_8001AFF4` with one `ctc2` per `asm` (techniques, "One `mtc2` per
+`asm`"), `a[2]` and `a[3]` in block locals before the eight moves: 29
+aligned, the `lh`s for `a[2]`/`a[3]` as the original's and no saved
+register. The slope's word (`(u16)a[0] | (a[1] << 16)`) is still built
+between the first three moves and the fourth, so the arms' `l0`-`l2`
+live across fewer of the join block's locals and take `$t0`, `$t2` and
+`$v0` (the original's `$t5`, `$t3`, `$t1`: there every value is built
+before the first move). The word in a block local as well, before or
+after `a2`/`a3` (93 built: `$s0` saved again), the background colour
+as one `asm` after five single moves (91), the light matrix as one `asm`
+and the colour as three (93), and `a3` declared before `a2` (29) were
+no better; with the eight moves as single `asm`s and `(int)` casts but
+no locals, 92 built.
+
+`func_8001ABBC` the same way: the background colour as three `ctc2`s
+48 aligned, the light matrix as five 50, both 51, and the third sine
+read between the second and fourth moves 48 (from 43). In the original
+`p1` and `p2` are in `$v1`/`$a2` and the three `sra`s in `$v0`, `$a3`,
+`$t0`, which is not local alloc's order for this block whichever way
+the moves are split.
