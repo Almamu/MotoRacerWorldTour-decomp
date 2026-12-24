@@ -97,8 +97,10 @@ extern short D_800CA968[256]; // random 4.12 fractions
 }
 
 #ifdef NON_MATCHING
-/* Registers (105 aligned, 172 before group 1x's greedy sweep; 16 opcode runs out of place, 1 instruction
- * short). The particles have the original's $fp, cz is spilled and len
+/* Registers (104 aligned, 153 by position; 105 and 269, one instruction
+ * long, before group 1z; 172 aligned before group 1x's greedy sweep). The
+ * len's do-while holds the reads of cx, the OT and the prims with it (alone
+ * it held back len's load, a nop more). The particles have the original's $fp, cz is spilled and len
  * and the OT have $t8/$t9 as there; left: q0 is spilled (the original's
  * $t3, with the corners of the second sprite stored through it), so the
  * counter n keeps $s2 where the original spills it, and the MULSHIFTs'
@@ -155,10 +157,10 @@ void func_8001F7E4(Particles *ps) {
     GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
     do {
         len = D_800CBDC4->len;
+        cx = cam->m_pos.vx;
+        ot = D_800CBDC0;
+        p = (u_long *)D_800C8C70;
     } while (0);
-    cx = cam->m_pos.vx;
-    ot = D_800CBDC0;
-    p = (u_long *)D_800C8C70;
     cy = cam->m_pos.vy;
     cz = cam->m_pos.vz;
     ot -= 50;

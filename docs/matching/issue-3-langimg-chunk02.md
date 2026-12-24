@@ -389,3 +389,18 @@ stores or loads with no call between them).
   `c`'s saved registers for the pointers) and `tx` in `$a3` (the original's
   `$a0`); `tx`'s order among the three, a `do` of its own or the
   translation passed inline don't move it.
+
+## Group 1z: `func_80016C3C` (22 to 7 off, 17 to 5 aligned)
+
+- The difference written as the original reads it: `long x = m->t[0];`
+  first, then `a = m->t;`, `x -= c->m_view.t[0];`, `b = c->m_view.t;`, and
+  the other two words read into `y` and `z` and subtracted in place. The
+  first word read through `m` before the pointer is taken lets `a` take
+  `m`'s `$s0` (`addiu $s0, $s0, 0x14`) and `b` `c`'s `$s1`, and the whole
+  difference then matches. The same three statements as `d[i] = a[i] -
+  b[i]` (or with `x` subtracted at once) give 25 aligned.
+- Left: `tx` in `$a3` (the original's `$a0`). It is a local of the one
+  block (`-dl`: "used 3 times across 7 insns in block 0"), `$a0` is free
+  over its life, and local alloc still takes `$a3`; the three reads' six
+  orders, the reads outside the `do`, through `rp`, shifted after the `do`
+  or as the difference's own variables don't fix it (5-32 aligned).
