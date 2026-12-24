@@ -4404,6 +4404,41 @@ that is also set conditionally in the first loop (so live from the
 entry), both come out as `$s7` as the original's; as separate locals
 the first got `$v0`.
 
+**A shift that is its own operand: `a <<= 16; b | a`.** GCC puts the
+more complex operand of a commutative operation first, so `b | (a << 16)`
+and `(a << 16) | b` are both `(ior (ashift a 16) b)`, and local alloc
+ties the `or`'s result to the shift's register. When the original's `or`
+has the low half's register as its destination and first operand (`or
+$v0, $v0, $v1` with the low half loaded into `$v0`), shift the variable
+in place first: `a <<= 16; GTE_SET_V0(b | a, e);` is `(ior b a)`, and the
+result shares `b`'s register (chunk_62's `func_8008D880`, with the
+`mfc2`s' variables then swapped to match: 9 to 0).
+
+**A value first set where it's declared is live from there.** chunk_57's
+`func_80083E78` has a short-lived copy of `i * 4` (made by CSE for the
+second read of `h->m_7C[i]`) that the original keeps in `$s3`, later
+reused for the font index `f`. Ours spilled the copy: `int f = 1;` at
+the top of the block made `f` live across the copy's whole life, so they
+conflicted. `f = 1;` written inside the branch that uses it (after the
+test that reads `m_7C[i]`) frees the register (144 to 32 by position), and
+then `f`'s shorter life gives it the higher priority over `y` that the
+original's order needs (`y = y + 3; y += *d;` as one `y += 3 + *d;`, two
+references fewer: 12 off). `tools/regprio.py` shows both: a spilled
+pseudo with a low priority, and the pseudo that took its register.
+
+**A table index as a byte offset.** For `(&D_800CBD58)[f]` GCC set up the
+table's address before `f * 4`; the original computes `f << 2` first.
+`*(int *)((char *)&D_800CBD58 + (f << 2))` gives that order (3 to 0,
+`func_80083E78`). Likewise `(u8 *)h + (i << 1) + 0x08` for `&h->m_08[i]`
+gives `h + 2i` with `h` as the first operand where the original has it
+(`func_8008388C`, 37 to 32 aligned).
+
+**A fresh pointer for a last use.** `func_8008D880` reused its loop's
+matrix pointer `m` for one last `m = c->m_10; m->t[0] += px; ...` after
+the loop; the original has a different register there (`$a1`, the loop's
+is `$t0`). A block-local `MATRIX *t = c->m_10;` is a pseudo of its own
+(local alloc gives it `$a1`): 16 to 9.
+
 ### Saved register order
 
 - **A result set inside the loop.** A result stored once after a search
