@@ -376,3 +376,9 @@ Two of the functions with nine saved registers, both parked:
   65 aligned but 119 off by position), its sets or its use in a `do`, `y
   << 16` or the palette in a `do`: none gives the space's width the rank
   between `y << 16` and the palette.
+- `func_800806D4` (12 aligned): the last entry's `z = 1;` set earlier
+  (at the block's top, before the flags' `m_16` updates, between the
+  packet's stores), to lengthen it below the length's priority as a
+  loop counter's start is: 14 aligned whatever the place. `z`'s live
+  length stays 6 (`tools/regprio.py`), as if the constant set is placed
+  at its use whatever the source.

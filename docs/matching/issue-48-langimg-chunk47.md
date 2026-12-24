@@ -253,3 +253,11 @@ written as loops (to weight `lo`'s references inside them), a copy of
     chunk_10 and chunk_68 have it: `$v0` set by the call moves the
     shift's temporaries (the `ret` sweep's find; 5 to 0).
 
+
+## Group 4u (notes)
+
+- `func_80070E40` (17 aligned): `tools/regprio.py` gives the allocation
+  order: `pt` (13 refs over 174) takes `$s3` before `l` (1532) and `end`
+  (441), sharing it with `prev`. The original's `pt` in `$s7` and `end`
+  in `$s3` mean `pt` came after `l` there and overlapped `prev`; neither
+  was tried yet (a later use of `pt` to lengthen it, `prev` set earlier).
