@@ -115,3 +115,14 @@ first and the index added after (`e = p->m_14; e += ...;`).
   An index local, the sum the other way, a pointer to the row, the two
   stores swapped or read into locals first and a `do { } while (0)` around
   either store all gave 11 or more; a permuter run from 11 found nothing.
+
+## Group 5, wave 5
+
+- `func_8009D410` (19 off): only the second `memset` differs. Its size
+  (`addiu $a2, $zero, 8`) is scheduled first in the block, so the call's
+  delay slot takes the table address's `%lo` from the next block instead.
+  Each entry in its own block with its own `e`, the size as 8 or
+  `sizeof(Entry70)`, the copy through a pointer: all 19; an inline
+  function or `do { } while (0)` per entry: 230 and more.
+- `func_8009E954` (11 off): a 25-minute permuter run found nothing. No
+  `-fno-*` flag helps the chunk's parked functions.

@@ -167,3 +167,11 @@ macro.
   bound copied to the result's register before the compare) and
   `func_800A2380` (a character's glyph, 23 off, the endings' order) and got
   neither closer. Both are left for a fresh idea.
+
+## Group 5, wave 5
+
+- `func_800A1110` (14 off): the original keeps the minimum's two values
+  apart (`v` in `$v0`, set from `m` before the test, which then overwrites
+  `m`'s `$v1`); GCC merges them. Ternaries (24), the minimum's branches
+  either way round, `v` assigned first or the limit read once (all 14), and
+  a permuter run: no closer.

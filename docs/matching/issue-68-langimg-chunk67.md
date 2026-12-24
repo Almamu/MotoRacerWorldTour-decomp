@@ -232,3 +232,21 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
 
 - Tried and failed: wave 3 went back to `func_80097A68` (`(a << s) / b`,
   registers) and got it no closer. It is left for a fresh idea.
+
+## Group 5, wave 5
+
+- `func_80097A68`: 25 to 16 off with the magnitude in its own `u32`
+  (`u = a; if (na) u = -a;`, both words shifted from `u`): the shift is no
+  longer copied to `$v1` and the negation is on one register. Left: the
+  dividend is copied to `$v0` (the original keeps it in `$a0`), and GCC
+  computes the low word first where the original computes the high word
+  first and puts the low one's `sllv` in the call's delay slot. A
+  temporary for the high word, for `32 - s`, or both words, makes no
+  difference; a permuter run found only rewrites that change the result.
+- `func_80098F94`: with each component's result stored after the
+  `if`/`else` (`v->x = r;`, the original's join: a `j` with a `nop` and
+  one store) the shape is the original's, but no closer in count (63 off):
+  the original copies the loaded component (`addu $a1, $a0, $zero`) and
+  computes the limit after the first load. The abs as a ternary, on the
+  memory or on a second variable: 61 to 63.
+- No `-fno-*` flag helps any of the chunk's parked functions.

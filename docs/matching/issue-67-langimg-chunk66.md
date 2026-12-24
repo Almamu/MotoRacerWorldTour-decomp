@@ -167,3 +167,10 @@ Both GTE functions are C around single GTE instructions.
 - Tried and failed: wave 3 went back to `func_8009674C` (the stream over a
   buffer, 13 off, registers) and got it no closer. It is left for a fresh
   idea rather than another round of the same shapes.
+
+## Group 5, wave 5
+
+- `func_8009674C` (13 off): the original loads the sixth argument into
+  `$v0` and the fifth into `$v1`, GCC the other way round. A local for the
+  rounded size, the rounding in the test, the minimum as an `if` either way
+  round, the roundings' order: 13 or worse (40 with the local).
