@@ -54,7 +54,7 @@ small globals.
 | `func_800499DC` | matches | a name formatted |
 | `func_80049A24`, `func_80049AE8` | match | the static objects destroyed and constructed |
 | `func_80049B9C` | matches | a name formatted with a suffix |
-| `func_80049C14` | asm | 728 instructions |
+| `func_80049C14` | parked | the level's loader: classes' vtables, 51 variables (7 off aligned) |
 | `func_8004A774` | matches | the free memory shown |
 | `func_8004AACC` | matches | a buffer freed |
 | `func_8004AB0C` | matches | the static pair stopped, a virtual call |
@@ -240,3 +240,35 @@ original's scheduling would suggest, is 13 to 18 aligned.
   - the table read through `t` (`*(int *)((u8 *)t + 0xC + k * 4)`, 15
     and 20, two instructions short);
   - the index read back from `D_800D5F3C` (4, the same code).
+
+## Group 2q: func_80049C14
+
+Written for the first time (728 instructions, 7 off aligned, the frame
+and spills the original's). Eleven objects are made only for their
+vtables (`new` with an inline or outlined constructor; `__6Cobjet`,
+`__5CName` by their asm names) and deleted again (`if (o)` the vtable's
+second entry with 3, GCC 2's virtual destructor call). Between, a table of
+eleven `{ char name[0x20]; void *vt; }` is built in a block's temporary
+and copied as one 0x18C-byte struct (the loop of four words); its stack
+slot is then reused by the 51 variables' pointers, the pair and the
+`RECT` (block-scope aggregates are temp slots, freed with the block).
+
+- Each element is cleared first (a C++ struct's aggregate initializer:
+  `TYPE_FIELDS` holds the class's own `TYPE_DECL`, so `store_constructor`
+  sees fewer elements than fields and clears), then the name copied, its
+  tail cleared, the vtable stored. The strings are in the disassembled
+  `.data` (langimg's literals all are), so the copy is written as a
+  byte-aligned struct copy of the string's length (`lwl`/`lwr` and `lb`/`sb`,
+  as GCC's block move) and the clears as `memset`s. The element's clear
+  through a `memset` returning `void *` and the tail's through one
+  returning `void` (an asm alias) put the vtable's temporary in `$v1` and
+  the string's `%hi` in `$v0`, as the original (a library call with no
+  value, from GCC's own clear, sets no `$v0`).
+- `o1` and `o11` tie in global alloc; declaring `o11` first gives the
+  original's `$s7`/`$fp`.
+- Left: the pair's `memset` arguments and `&vars` (kept in a saved
+  register through a pointer local, as the original's `$s2`) are scheduled
+  at the top of the variables' block, where the original has them just
+  before the second block's pointer is reloaded; `&p` and `&vars` swap
+  `$s0` and `$s2`.
+
