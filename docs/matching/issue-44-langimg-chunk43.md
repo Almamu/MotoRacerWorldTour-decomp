@@ -237,3 +237,19 @@ where the original loads `m_210`, `m_468` and `m_46C` first and copies
 instructions). A `j` for `m_210`, `Lim43` as an inline taking `b` and
 `k`, and the whole block as an inline taking `m_468` and `m_46C` didn't
 move them.
+
+`func_80068B60` (162 aligned, unchanged): the original's slot map is
+reproduced by three changes. The probe `Vec43 v` moves to the loop
+body's scope (0x18 stays taken). The wall block declares `Vec43 n, p` (n
+0x28, p 0x38) and passes `n` itself by value (the copy at 0x48, no `w`).
+And `Vec43 x, w` go in a block after `Turn43(m, &f)` (x 0x58, w 0x68,
+over `Turn43`'s freed frame at 0x58-0xF0, `f` at 0x28 over `n`). But
+the frame is then 0x120, not 0x130, and the count goes up (188): the
+original also hoists five addresses out of the loop and spills them
+(`q.t` 0x6C, `f.t` 0x3C, `q`/`x` 0x58, `r` and the first wheel's `n`
+at 0x78, `e1` and the second wheel's `n` at 0x98, in 0xF4-0x104 with
+`own` at 0xF0). Ours hoists only `w`'s. Each of those is an address
+used in two blocks (`Turn43`'s and a wheel's, or two calls), so the
+original's wheels and matrices take those addresses where ours doesn't.
+Lead: the wheels as an inline whose frame lands on `Turn43`'s, or
+`Turn43`'s matrices as block locals at those offsets.
