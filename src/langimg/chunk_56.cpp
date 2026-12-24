@@ -1204,27 +1204,24 @@ int func_80082B64(Grid56 *g, Who56 *w) {
     return r;
 }
 
-static inline int Time56(Run56 *run, int f, int i) {
-    if (i < 0) {
-        return -1;
-    }
-    return run->m_54[f][i];
-}
-
 #ifdef NON_MATCHING
-// Registers: the original hoists the times' base, f * 32 and -1 into saved registers and walks t[] by pointer
+// 7 off, one register: the colour word is in $t1 in the original (a reload register, as for a
+// constant whose pseudo got none), $v0 here. The chunk's -fmove-all-movables hoists the times'
+// base, f * 32 and -1 (the original's $s5-$s7); one variable for the colour stored in each arm
+// isn't a movable (two sets) and keeps the original's two stores.
 /* A row's three times around the k-th, the k-th highlighted. */
 void func_80082BEC(Grid56 *g, int row, Run56 *run, int k, int f) {
     int t[3];
-    int *tp;
     int sel;
     int i;
     int v;
 
     sel = 2;
     if (D_800D5F40 == sel) {
+        char *c = (char *)g + row * 16;
+
         if (run->m_54[f][0] != -1) {
-            func_800A5DBC((char *)g + row * 16, run->m_54[f][0], 0);
+            func_800A5DBC(c, run->m_54[f][0], 0);
         }
     } else {
         if (run->m_10->m_4D8 && k == -1) {
@@ -1246,14 +1243,23 @@ void func_80082BEC(Grid56 *g, int row, Run56 *run, int k, int f) {
         for (i = 2; i >= 0; i--) {
             char *c = (char *)g + row * 16 + i * 32;
 
-            v = Time56(run, f, t[i]);
+            v = -1;
+            if (t[i] >= 0) {
+                v = run->m_54[f][t[i]];
+            }
             if (v != -1) {
                 if (v != 0) {
                     func_800A5DBC(c + 4, v, 0);
-                    if (sel == i) {
-                        ((Packed56 *)c)->v = 0xFFFF01;
-                    } else {
-                        ((Packed56 *)c)->v = 0xFFFFFF01;
+                    {
+                        int w;
+
+                        if (sel == i) {
+                            w = 0xFFFF01;
+                            ((Packed56 *)c)->v = w;
+                        } else {
+                            w = 0xFFFFFF01;
+                            ((Packed56 *)c)->v = w;
+                        }
                     }
                 } else {
                     c[0] = 0;

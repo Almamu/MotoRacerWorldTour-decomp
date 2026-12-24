@@ -270,3 +270,11 @@ Two of the functions with nine saved registers, both parked:
 - `OPAQUE(s)` gone from both: a pointer walked in place of the parameter
   (`u8 *p = s; while ((c = *p++) != 0)`) does what it did (the string no
   longer kept in `$a1`).
+
+## Group 4, wave 4o (tries, nothing kept)
+
+- `func_800803C4`'s `OPAQUE(s)` stays. Without it, 14 aligned. The
+  string tested as the parameter and walked from a copy set after the
+  tests (before `w = 0`, or before the `goto`), or the second test on
+  the parameter, all give that same code: the copy is coalesced with
+  the parameter.

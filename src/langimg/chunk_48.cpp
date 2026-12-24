@@ -630,10 +630,10 @@ static inline int WrapLo48(int d, int len, int half) {
  * track (a second point ahead when it's turning, the position eased between them) and its
  * matrix built from the direction, tilted by the turn. */
 #ifdef NON_MATCHING
-// Registers only, but for the first sine's table address, computed after its index, and the
-// rotations, where the matrix's address stays in a saved register and the 0x1000, the
-// sine table's pointers and the translation's in others (77 off). The next point read in a
-// variable of its own, not the racers loop's i, took it from 90.
+// Registers only, in the rotations (29 off, 26 aligned): the original keeps m.t in a saved
+// register and computes r.t at each use, ours the other way round, and the saved registers
+// follow. &r through a local passed to both products (&m computed at each call, as the
+// original) took it from 77; the next point read in a variable of its own, from 90.
 void func_80071ED8(Obj48 *o, Group48 *g, int c) {
     Trk48 *tr = (Trk48 *)c;
 
@@ -866,15 +866,14 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         if (b) {
             int cs = D_800BF3A0[b & 0xFFF][1];
             int sn = D_800BF3A0[b & 0xFFF][0];
-            MATRIX *pm;
+            MATRIX *pr = &r;
 
             RotY48(&r, sn, cs);
-            pm = &m;
-            MulRot48(&o->m_14, &r, &m);
+            MulRot48(&o->m_14, pr, &m);
             sn = D_800BF3A0[a & 0xFFF][0];
             cs = D_800BF3A0[a & 0xFFF][1];
             RotZ48(&r, sn, cs);
-            MulRot48(&o->m_14, &r, pm);
+            MulRot48(&o->m_14, pr, &m);
         }
     }
 }

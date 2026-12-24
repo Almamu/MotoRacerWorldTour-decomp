@@ -177,6 +177,14 @@ its loop, hoisted by the flag and left without a register; without it
 GCC loads them in place and has `$t7` free, which it then takes for every
 reload (252 off to 130). A spilled value or a constant reloaded through
 the reload registers inside a loop is the sign.
+So does chunk_56: `func_80082BEC`'s loop over a row's three times keeps
+the times' base, `f * 32` and -1 in `$s5`-`$s7` (68 off to 7). Its two
+colour words, stored in the two arms of an `if`, are a constant the
+flag shouldn't hoist. With the literals it hoists both into saved
+registers. One variable set in each arm and stored there (`w = 0xFFFF01;
+p->v = w;` / `w = 0xFFFFFF01; p->v = w;`) is set twice, so loop.c can't
+move it, and the two stores stay apart (stored once after the `if`, they
+are shared).
 
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
