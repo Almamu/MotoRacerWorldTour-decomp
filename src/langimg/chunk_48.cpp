@@ -142,6 +142,12 @@ struct Group48 {
 };
 
 extern int D_800D60FC;
+// The time read as a struct's field: func_80072A3C's load then may alias the object's stores and
+// stays above them, as the original's (read as a plain int, GCC schedules it after them).
+struct Time48 {
+    int m_00;
+};
+extern Time48 D_800D60FC_s __asm__("D_800D60FC");
 extern int D_800C872C; // tables, declared small (chunk_37's case)
 extern int D_800C84EC;
 extern int D_800C860C;
@@ -912,19 +918,14 @@ void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n
 /* An object's run along its kind's points timed: the time to each point by
  * the distances and the span, its first one from now; placed on the track
  * with prev, given a random colour. */
-#ifdef NON_MATCHING
-// The original loads the frame's time first (GCC late) and keeps loop copies of the times'
-// pointer and the next table's address where GCC keeps one; the registers differ from there (49
-// off). The point's byte offset added to the row's ((i << 2) + ((k * 11) << 2)) and the times
-// addressed in bytes from t (the original adds t first) took it from 63.
 void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c) {
-    int now = D_800D60FC;
+    int now = D_800D60FC_s.m_00;
     int span;
     int i, j;
     int *t;
 
-    o->m_7C = k;
     o->m_78 = *(int *)((u8 *)&D_800C84EC + (k << 2));
+    o->m_7C = k;
     o->m_80 |= 1;
     if (!n) {
         span = o->m_34;
@@ -937,13 +938,18 @@ void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c)
     i = o->m_78;
     j = *(int *)((u8 *)&D_800C8504 + ((i << 2) + ((k * 11) << 2)));
     t = o->m_4C;
-    while (j != i) {
-        int d = *(int *)((u8 *)&D_800C860C + ((j << 2) + ((k * 11) << 2))) -
-                *(int *)((u8 *)&D_800C860C + ((i << 2) + ((k * 11) << 2)));
-
-        *(int *)((u8 *)t + (i << 2)) = d * 1000 / span;
-        i = j;
-        j = *(int *)((u8 *)&D_800C8504 + ((i << 2) + ((k * 11) << 2)));
+    if (j != i) {
+        int jj;
+        do {
+            jj = j;
+            int d = *(int *)((u8 *)&D_800C860C + ((jj << 2) + ((k * 11) << 2))) -
+                    *(int *)((u8 *)&D_800C860C + ((i << 2) + ((k * 11) << 2)));
+            // the times' base read again: its copy in the preheader, as the original's
+            int *u = o->m_4C;
+            j = *(int *)((u8 *)&D_800C8504 + ((jj << 2) + ((k * 11) << 2)));
+            *(int *)((u8 *)u + (i << 2)) = d * 1000 / span;
+            i = jj;
+        } while (j != jj);
     }
     *(int *)((u8 *)t + (j << 2)) = -1;
     o->m_44 = now;
@@ -982,9 +988,6 @@ void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c)
     }
     o->m_84->m_04 |= 2;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_80072A3C);
-#endif
 
 void func_80072D00(Obj48 *o) {
     o->m_84->m_04 &= ~6;

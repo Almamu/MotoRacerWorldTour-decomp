@@ -261,3 +261,14 @@ written as loops (to weight `lo`'s references inside them), a copy of
   (441), sharing it with `prev`. The original's `pt` in `$s7` and `end`
   in `$s3` mean `pt` came after `l` there and overlapped `prev`; neither
   was tried yet (a later use of `pt` to lengthen it, `prev` set earlier).
+
+## Group 4v (tries, nothing kept)
+
+- `func_80070E40` (17 aligned): the original's `pt` in `$s7` shares it
+  with `m`, so `pt` must stay dead in the walks where `m` lives; a later
+  use to lengthen `pt`'s life would make the two conflict. `end` has to
+  be allocated before `pt` (then `pt` conflicts with it in `$s3` and
+  falls to `$s7`) and `l` before `pt` too (or `pt` takes `$s6`). The
+  `do { } while (0)` around the `f` test raises `end` to 1471, still
+  below `pt`'s 2241, which its 13 references over 174 insns fix.
+
