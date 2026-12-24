@@ -318,3 +318,12 @@ may stand for however the original got at it.
 - `func_800939CC` from 114 off (90 aligned) to 102 (80), a greedy
   `tools/sweep.py` pass: `w->m_28[i][1].x = 0;` in `do { } while (0)` and
   two stores to different fields swapped.
+
+## Group 5q: `func_800948EC` is compiled
+
+- `func_800948EC` (358 instructions) is GCC output: GCC's prologue and
+  epilogue, `$t9` the renderer's state as in the chunk's other drawing
+  functions, and sixteen values that live across its calls spilled to the
+  stack (0x78-0xB4) and reloaded through `$t1` and `$t2`, reload's
+  registers. It never uses `$t3`-`$t8`. Still asm: matching it means
+  reproducing which values global alloc spills.

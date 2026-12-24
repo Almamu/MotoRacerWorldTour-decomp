@@ -3845,6 +3845,16 @@ one;`) gives that: the switch's compare reuses the register that holds
 the equal value. The local has to be read: with no use the 1 is made
 again at the compare (212 to 61 off).
 
+**A saved register that holds nothing across a call is a reload
+register.** chunk_64's `func_80092C70` loads the first point's address
+and, later, a plane's first word into `$s7` and uses each at once; no
+call is in between. `-dg` (`gccdump.greg`) shows the load as a reload
+insn (a high insn number) into hard register 23: the pseudo got no
+register and is loaded where it's used. With both values in one `int`
+that is also set conditionally in the first loop (so live from the
+entry), both come out as `$s7` as the original's; as separate locals
+the first got `$v0`.
+
 ### Saved register order
 
 A local set on one path only is live, uninitialised, on the others, from

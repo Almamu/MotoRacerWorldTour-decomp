@@ -152,3 +152,13 @@ the entries indexed (`s[i].m_00`, not `s->m_00` with `s++` in the loop),
 so the loop pass keeps a pointer to each field as the original (13 off);
 `r = -1` declared before `best = 0` (11); and the advanced step `s[i].m_00
 + 1` in `c`, not `p` (the original gives it the register `c` had, 0).
+
+## Group 5q: the hand-written ones checked again
+
+- The six stay hand-written: `func_800A6A4C` steps with `addi` and
+  `neg`s a value; `func_800A6A98`, `func_800A6BD8` and `func_800A6D54`
+  make a 4-byte frame with `addi $sp` and keep thirteen values in
+  registers including `$ra`; `func_800A6FA0` has `neg`, `add`, `addi` and
+  a `j` to the next instruction; `func_800A7034` saves `$ra` and `$sp` in
+  a global and runs its callee on a stack in the scratchpad. None is GCC
+  output.

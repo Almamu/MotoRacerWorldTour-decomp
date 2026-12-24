@@ -60,7 +60,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_800913C0` | matches | channels refreshed |
 | `func_80091414`, `func_800914AC` | match | an entry by id, or the default |
 | `func_80091544` | matches | a table copied into another |
-| `func_800916B0` | asm | 578 instructions |
+| `func_800916B0` | asm | 578 instructions (compiled: four poses blended, `MULSHIFT`s) |
 | `func_80091FB4` | matches | two poses blended (second wave: the default as two entries) |
 | `func_800923F0` | matches | the last key at or before a time |
 | `func_8009243C` | matches | a track started (Group 4 pass) |
@@ -72,7 +72,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_800928FC` | matches | a vector's words to shorts |
 | `func_80092918` | matches | a sprite's matrix from the camera (Group 4 pass) |
 | `func_80092AD4` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
-| `func_80092C70` | asm | 313 instructions |
+| `func_80092C70` | parked | a face transformed, clipped against four planes, projected and drawn as a fan (group 5q: 161 aligned) |
 
 ## Second pass
 
@@ -207,3 +207,47 @@ inline doing all six loads first (`VecSub64`).
   key's pointer too (`keys[k].m_1C`, `&keys[k]`) fixed the last one: with
   `Key64 *a = &keys[k];` GCC added the base first (`addu $t0, $a1, $v1`),
   and the original adds the offset first, as it does for the second key.
+
+## Group 5q: the face drawer
+
+- **`func_80092C70` is GCC output, not hand-written**: GCC's prologue and
+  epilogue (`$ra` then `$s7` down to `$s0`), `nop`s in load delay slots,
+  the GTE moves and `ADD_PRIM` as `asm`s, the packet stores through
+  strength-reduced pointers. Parked at 161 aligned (312 instructions).
+  What it does: the face's three or four points (addresses in the
+  scratchpad at 0x1F800000) transformed by the light matrix plus the
+  background colour (`mvmva 1, 1, 0, 1, 0`) into a 20-byte vertex buffer
+  (`Clip64`: the point, the colour, the texture coordinates, the distance
+  to a plane), the face's colours and coordinates copied in, then clipped
+  against the four planes at 0x1F800010 (each loaded into the colour
+  matrix's first row, the distance `mvmva 1, 2, 3, 3, 0`'s MAC1): all
+  points out returns, all in skips `func_80092AD4`, which otherwise
+  clips into the other buffer. Then `rtps` per point and a fan of
+  `POLY_GT3`, `POLY_FT3`, `POLY_G3` or `POLY_F3` packets (by the flags'
+  bits 0 and 2) at ordering table entry 0x8BE plus a 2-bit field.
+- What took it from 216 to 161 aligned: each packet's three colours,
+  three positions and three texture coordinates loaded into locals before
+  they're stored (the stores through the packet could alias the vertex
+  buffer, so GCC kept them in order); the face's colours loaded in pairs
+  the same way; the packet pointer stepped before the link (`r = pk; pk +=
+  size; ADD_PRIM(..., r)`, the original's copy in `$a1`); the ordering
+  table's base read before the branches; the projection loop's pointer and
+  counter the plane loop's (`w`, `i`: the original's `$s2`, `$s3`).
+- **`$s7` is a reload register.** The first point's address and the
+  plane's first word are both loaded into `$s7`, a saved register that
+  holds nothing across a call: a pseudo that got no hard register,
+  reloaded at each use (`-dg`: insn 1224, a reload). With them in an
+  `int` that's also the first loop's second word (`y`, set only when
+  another point follows, so live from the entry), both come out as
+  `$s7`.
+- Left: the vertex count takes `$a2` (the clip call's third argument)
+  where the original keeps it in `$t1` and copies it; the packets' stores
+  go through `pk + 0x24` (the last field) where the original's go through
+  `pk + 0x1A` (the texture page); the ordering table entry is `abr * 4 +
+  0x22F8` where the original adds 0x8BE first (`&ot0[abr + 0x8BE]` in the
+  loop, hoisted; `abr += 0x8BE` before the branches is worse, 167).
+- `func_800916B0` (578 instructions) is compiled too: GCC's prologue, the
+  `sub`s splat flags are `MULSHIFT`'s (`ori 0x20; sub; mfhi; sllv; mflo;
+  srlv; or`), arguments spilled to the stack under register pressure. It
+  blends four poses bilinearly (weights `a1`, `a2` and `0x1000` minus
+  each), `func_80091FB4`'s shape with four sources.
