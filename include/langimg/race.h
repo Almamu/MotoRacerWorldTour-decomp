@@ -8,6 +8,7 @@ extern "C" {
 
 // A race entry (0x568 bytes; Race::m_entries)
 struct RaceEntry;
+struct TrackSection;
 
 // An entry's place on the track
 struct RacePos {
@@ -16,22 +17,34 @@ struct RacePos {
     RaceEntry *m_last; // m_prev last frame
     int m_0C;
     RaceEntry *m_chain; // 0x10: the next along another chain
-    u8 m_14[0x40];
-    int m_dist; // 0x54: along the track
+    Vector3 m_n1;       // 0x14: the plane of the point behind (its heading)
+    int m_d1;           // 0x20: and its distance
+    int m_s1;           // 0x24: how far past it
+    int m_frac;         // 0x28: between the two points (4.12)
+    Vector3 m_n2;       // 0x2C: the plane of the point ahead
+    int m_d2;           // 0x38
+    int m_s2;           // 0x3C: how far before it
+    int m_sec1, m_pt1;  // 0x40: the point behind's section and index
+    int m_sec2, m_pt2;  // 0x48: the point ahead's
+    int m_50;           // the last frame's m_dist
+    int m_dist;         // 0x54: along the track
+    u8 m_58[8];
+    int m_60; // 0x60: its place (how far it is)
+    int m_64; // its place among its kind
+    int m_68; // its place found on the track
 };
 
 struct RaceEntryX {
-    u8 m_00[0x174];
+    u8 m_00[0x64];
+    Vector3 m_64; // its position
+    u8 m_70[0x104];
     Vector3 m_174;
     Vector3 m_180;
     Vector3 m_18C;
     int m_198;
     u8 m_19C[0x18];
     RacePos m_pos; // 0x1B4
-    u8 m_20C[8];
-    int m_214; // how far it is
-    int m_218; // its place among its kind
-    u8 m_21C[0x258];
+    u8 m_220[0x254];
     int m_474; // its kind's index
 };
 struct RaceEntry {
@@ -43,15 +56,26 @@ struct RaceEntry {
             unsigned m_on : 1; // bit 6: to step
         } m_bits;
     };
-    u8 m_04[0x2C];
+    u8 m_04[0xC];
+    int m_10; // its lap's progress
+    u8 m_14[0x1C];
     RaceEntryX *m_30;
-    u8 m_34[0x4FC];
+    u8 m_34[0xC];
+    s8 m_40; // its lap
+    u8 m_41[0x4EF];
     int m_530; // when its neighbour last changed
     int m_534;
     u8 m_538[0x30];
 };
 struct Race {
-    u8 m_00[0x2E8];
+    u8 m_00[4];
+    int m_04; // the laps
+    u8 m_08[0xE];
+    short m_16; // the entries racing
+    u8 m_18[0x14];
+    int m_2C[5]; // the entries by place
+    int m_40[5]; // the places by entry
+    u8 m_54[0x294];
     RaceEntry m_entries[5];
 };
 struct RaceWorld {
@@ -61,7 +85,11 @@ struct RaceWorld {
 // The race's entries of kind 0x44 sorted by their m_474, 5 per kind
 struct RaceSort {
     int m_00;
-    u8 m_04[0x30];
+    u8 m_04[0x20];
+    int m_24;           // the track's sections
+    TrackSection *m_28; // and the sections
+    int m_2C;           // a lap's length
+    u8 m_30[4];
     int m_34;
     u8 m_38[0x3C];
     RaceEntry *m_74; // the ring's first
@@ -75,6 +103,7 @@ struct RaceSort {
     RaceEntryX *m_by[7][5]; // 0xAC
     u8 m_138[0x48];
     int m_180;
+    int m_184; // how near a rival counts
 };
 
 // A point of a track section's line (0x14 bytes)

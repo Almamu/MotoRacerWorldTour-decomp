@@ -1824,6 +1824,12 @@ a test jump threading removed: `if (a && b) x = 1; else if (a || b) x = 1;
 else x = 0;` gives it (the `b` test on the `a` path is threaded to the
 store, its load stays). chunk_14's `func_8002D870`.
 
+**A bitfield compared with a constant is a mask test.** `e->m_kind5 == 1`
+on a signed 5-bit field becomes `andi 0x3E` and a compare with 2; where
+the original extracts the field (`sll 26`, `sra 27`) and compares, write
+the shifts on the whole word, `(e->m_flags << 26 >> 27) == 1` (chunk_05's
+`func_8001B974`).
+
 ### Struct copies
 
 A struct whose members are all shorts and bytes is 2-aligned, and GCC
