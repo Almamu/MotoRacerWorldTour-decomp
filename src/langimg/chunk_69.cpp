@@ -396,7 +396,7 @@ void func_8009CEAC(Game69 *o, int s);
 }
 
 #ifdef NON_MATCHING
-// 4 off aligned (from 52): k++ at the body's end rather than in the for, the
+// 7 off (all aligned; from 216 by position, 4 aligned): k++ at the body's end rather than in the for, the
 // table read as base + offset (*((u8 *)p + o2 + 0x20)), buf through a pointer
 // set at the body's top (bp: its address then lives long enough for loop to
 // move it out, and buf[k] becomes a giv of its own, the original's $s7), and
@@ -405,15 +405,20 @@ void func_8009CEAC(Game69 *o, int s);
 // local alloc can't tie its load to o2: the original's $t0), the after-loop
 // sections index a and b by a k * 4 of their own (base first in the addu, as
 // the original), and the third column's array is a pointer set in the body
-// (an invariant loop moves after the first test). Left: b's spill store, in
-// the first test's delay slot in the original, before the test here.
+// (an invariant loop moves after the first test). b is a block local of the
+// loop's body, declared after the first sprintf, and of each section after
+// it: GCSE's PRE then computes s + 0x3C at the end of the first test's block,
+// after the count's load (its expression numbered after the format's), so
+// b's spill store follows the load and takes the test's delay slot. Left:
+// b's and s->m_5C's spill slots swapped (0x30 and 0x2C for the original's
+// 0x2C and 0x30): PRE's registers are numbered in its hash table's order.
 void func_8009B17C(Scr69 *s, Game69 *o) {
     View69 *v = o->m_A80;
 
     if (s->m_18 && !func_800A60AC(v->m_00, D_800C92CC)) {
         int i, k, best, found, row;
         int buf[6];
-        Text69 **a, **b;
+        Text69 **a;
 
         k = 0;
         for (i = 0; i < s->m_04->m_174; i++) {
@@ -424,7 +429,6 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         func_8006976C(&s->m_04->m_174, s->m_04->m_170, s->m_04);
         func_800237E8(s->m_04, buf);
         a = (Text69 **)s->m_1C;
-        b = (Text69 **)(s->m_1C + 0x20);
         for (i = 0; i < s->m_04->m_174; i++) {
             int *bp = buf;
             Text69 **c = (Text69 **)s->m_7C;
@@ -434,6 +438,7 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
             o2 = row * 2 + i * 12;
 
             sprintf(a[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x20));
+            Text69 **b = (Text69 **)(s->m_1C + 0x20);
             sprintf(b[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x21));
             sprintf(c[k]->m_0C, D_800C92C8, func_800A6850(bp[k]));
             k++;
@@ -443,6 +448,7 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         }
         {
             int o2, k4 = k * 4;
+            Text69 **b = (Text69 **)(s->m_1C + 0x20);
 
             row = *s->m_5C[k]->m_48;
             o2 = row * 2;
@@ -454,6 +460,7 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         k++;
         {
             int o2, k4 = k * 4;
+            Text69 **b = (Text69 **)(s->m_1C + 0x20);
 
             row = *s->m_5C[k]->m_48;
             o2 = row * 2;

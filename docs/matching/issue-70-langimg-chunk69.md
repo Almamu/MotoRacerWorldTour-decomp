@@ -280,3 +280,27 @@ Counted aligned.
   slot in the original, before the test here (and the test's `addu $a3`
   takes the slot). `b = a + 8`, b set in the for's init, before either
   call, before `k = 0`, in the body (also or only): 4 to 8.
+
+## Group 2aa, wave 4
+
+- `func_8009B17C` from 216 off by position (4 aligned) to 7 (all
+  aligned, the right length). b's spill store was before the first
+  test's load (`lw $v0, 0x174($t1)`) where the original has it in the
+  test's delay slot. The dumps (`-fsched-verbose=5`) show why: the store
+  to the stack may alias the load, so it can't pass it, and reload puts
+  it right after b's set, which sched1 had placed before the load (both
+  at the same priority, the load later in the block). The original's set
+  came after the load: GCSE's PRE put it there. With b a block local of
+  the loop's body (declared after the first `sprintf`) and of each
+  section after the loop, PRE finds `s + 0x3C` partially redundant and
+  computes it at the end of the test's block, after the load (`PRE: end
+  of bb 4, insn 792, copying expression 30`), so the spill store follows
+  the load and reorg puts it in the slot. Declared before the first
+  `sprintf`, its expression is inserted before the format's `lui` and
+  sched1 still lifts it above the load (9). Left: b's and `s->m_5C`'s
+  spill slots are swapped (0x30 and 0x2C, the original's 0x2C and 0x30):
+  both are now PRE's registers, numbered in its hash table's order
+  (`s->m_5C`'s first); b as a function-scope variable set in the same
+  places, other forms of b (`a + 8`, `(u8 *)s + 0x3C`, `&a[8]`, which
+  CSE folds to the same sum) and the first loop's read through a local
+  don't change it.
