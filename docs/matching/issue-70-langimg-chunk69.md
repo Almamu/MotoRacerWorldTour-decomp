@@ -229,3 +229,30 @@ Counted aligned.
   (`nop`) where ours fills it with `&c[0]`'s `addiu`; the copies of the
   corners moved after the size checks, or set with them (`lx = x0 =
   c[0]`): 153 and 138.
+
+## Group 2y, wave 4
+
+- `func_8009B17C` from 52 to 29 aligned (210 to 216 by position, one
+  instruction long). Two changes:
+  - buf read through a pointer set at the top of the loop's body (`int
+    *bp = buf;`, then `bp[k]`). The loop dump showed why buf[k] wasn't a
+    giv: its address is `(reg 274) + k * 4`, where reg 274 = frame + 16 is
+    set in the body just before the use, a movable that's "not desirable"
+    (life 1, savings 1). Once it lives across the body, loop moves it out
+    and buf[k] reduces to a pointer of its own, the original's `$s7`
+    (`addiu $a0, $sp, 0x10` in the preheader). The same pointer before the
+    loop (a saved register) is 81 aligned.
+  - k as the last loop's counter (`for (k = 1999; ...)`): the original
+    has it in `$s4`, k's register. This gave i, k and s the original's
+    `$s1`, `$s4` and `$s5`. The k++ for 5 rows then needs no `do { }
+    while (0)`.
+  Left: the row index load (`$t0` in the original, `lw` then `sll $s0,
+  $t0, 1`) is tied to o2 here, so the sections after the loop have k * 4
+  and o2 one register off. The preheader's order also differs (the
+  original computes `s + 0x7C` first, and `blez` takes the second store
+  to the stack). Splitting the load into a variable of its own, `o2 = x
+  + x`, and the operands swapped are all 29 or 30.
+- `func_8009B9B4` (123): what fills the first `bnez`'s delay slot. The
+  call's `&c[0]` passed as `c`, through a matrix pointer local, `!= 0`:
+  no change. The first call in `do { } while (0)` empties the slot, but
+  the second call then loses its delay slot (125 aligned).

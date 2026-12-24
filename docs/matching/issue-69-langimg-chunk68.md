@@ -325,3 +325,9 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 - `func_800993C8` (8 aligned) by the same method: nothing better. The
   merges that put the result in the second low word's variable (as the
   original's `$a1`) lose the result's copy (6 aligned, 12 by position).
+- `func_8009A0B0` (43): the original's `h` and then `t->m_F4`'s pointer
+  in `$s4`, and `s->m_B0`'s in `$s5`. Ours has them swapped (regprio: the
+  F4 pointer, 11 refs, ranks below B0's, 12). `t->m_F4[i]--` in `do { }
+  while (0)` pushes it past a third pointer into `$s3`, still 43. `-=
+  1`, `--x`, the condition as `0 < x` or `>= 1`, and the if/else or its
+  arms wrapped: all 43 or 44.

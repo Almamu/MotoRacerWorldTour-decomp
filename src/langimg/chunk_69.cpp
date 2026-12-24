@@ -396,7 +396,13 @@ void func_8009CEAC(Game69 *o, int s);
 }
 
 #ifdef NON_MATCHING
-// The original's code, but the saved registers differ: the counters (the original's i in $s1, ours $s3) and the original strength-reduces buf[k] to a pointer in $s7 where ours computes k * 4 at the loop's top (GCC's loop dump: that giv "not worth while", its lifetime the whole body). 52 off aligned, from 108: k++ at the body's end rather than in the for, the table read as base + offset (*((u8 *)p + o2 + 0x20)) and the k++ for 5 rows in do { } while (0) (a tools/sweep.py find).
+// 29 off aligned (from 52): k++ at the body's end rather than in the for, the
+// table read as base + offset (*((u8 *)p + o2 + 0x20)), buf through a pointer
+// set at the body's top (bp: its address then lives long enough for loop to
+// move it out, and buf[k] becomes a giv of its own, the original's $s7), and
+// k again as the last loop's counter (the original's $s4 there). Left: the
+// row's load ($t0 in the original) tied to o2 here, which moves the after-loop
+// sections' k * 4 and o2 by a register, and the loop's preheader order.
 void func_8009B17C(Scr69 *s, Game69 *o) {
     View69 *v = o->m_A80;
 
@@ -417,17 +423,16 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         a = (Text69 **)s->m_1C;
         b = (Text69 **)(s->m_1C + 0x20);
         for (i = 0; i < s->m_04->m_174; i++) {
+            int *bp = buf;
             int o2 = *s->m_5C[k]->m_48 * 2 + i * 12;
 
             sprintf(a[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x20));
             sprintf(b[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x21));
-            sprintf(((Text69 **)s->m_7C)[k]->m_0C, D_800C92C8, func_800A6850(buf[k]));
+            sprintf(((Text69 **)s->m_7C)[k]->m_0C, D_800C92C8, func_800A6850(bp[k]));
             k++;
         }
         if (s->m_04->m_174 == 5) {
-            do {
-                k++;
-            } while (0);
+            k++;
         }
         {
             int o2 = *s->m_5C[k]->m_48 * 2;
@@ -447,8 +452,8 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         found = 0;
         s->m_2178 = 0;
         s->m_217C = 0x7FFFFFFF;
-        for (i = 1999; i >= 0; i--) {
-            int v = s->m_B8[i];
+        for (k = 1999; k >= 0; k--) {
+            int v = s->m_B8[k];
 
             if (best < v) {
                 if (!found) {
