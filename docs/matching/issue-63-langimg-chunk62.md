@@ -82,7 +82,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
 | `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (73 off) |
 | `func_8008DFA0` | matches | a square root (Group 5, wave 4j) |
 | `func_8008E054` | matches | a node eased towards a point |
-| `func_8008E0C4` | parked | the channels from a table: the counts' loads |
+| `func_8008E0C4` | matches | the channels from a table (Group 5, wave 4j, continued) |
 | `func_8008E1F8` | matches | the channels listed, angles and positions |
 | `func_8008E354` | matches | the channels listed, positions cleared |
 | `func_8008E46C` | matches | the channels listed, eased where flagged |
@@ -220,3 +220,15 @@ channel's `m_28` address in a register. An inline copy through pointers
 (`d->vy = s->vy; d->vz = s->vz; d->vx = s->vx;`, loads first) gives the
 three stores and the address register, but reads `v.vx` after the stores
 (43).
+
+## Group 5, wave 4j, continued
+
+`func_8008E0C4` matched (40 off): the two channel addresses through
+identity inlines (`Ang62(&o->m_08[i].m_14)`, `Pos62(&o->m_08[i].m_28)`; a
+permuter's find for the first), so each stays in a register for its stores
+with offsets 0, 2, 4 (32 off with the first alone); and the position read
+whole through a pointer to it (`sv = &v; vx = sv->vx; vy = sv->vy; vz =
+sv->vz;`) before the stores in the order y, z, x. Only then does `v.vx`
+come from the stack and `v.vy`, `v.vz` from the registers just stored, as
+the original's. Without the pointer, or with either inline left out, it
+stayed 15 to 28 off.
