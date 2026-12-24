@@ -3367,6 +3367,15 @@ signed field read masked: `int c1 : 5;` read as `o->m_1C.c1 & 0x1F`
 (the same `func_800842E8`; its top field `c2`, read the same way, stays
 one `srl 27`).
 
+**A clamp written back into its own variable gives the copy.** chunk_10's
+`func_8002675C` clamps a quotient and takes a minimum of it; the original
+computes the clamp into a temporary and copies it back (`addu $v1, $a0`)
+before the minimum. Clamped into a second variable (`int k = r < 0 ? 0 :
+...`), GCC writes the arms straight into `k` and is one instruction
+short; `r = r < 0 ? 0 : r <= 0x1000 ? r : 0x1000;` (the same variable on
+both sides) keeps the copy, and the registers after it fell into place
+(127 to 10 off).
+
 **A saved register skipped because a block's local took it.** Global
 alloc never gives a pseudo a hard register that local alloc used in a
 block where the pseudo is live (the `.greg`'s `;; N conflicts:` line ends
