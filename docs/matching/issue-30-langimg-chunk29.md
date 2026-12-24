@@ -222,3 +222,13 @@ weighted sum comes before the start (`Base29`), and the doubling is
 In `func_8004BF30` the value's offset is its own statement, `x -= b;`,
 before the division (as a local `d = x - b` it came one instruction
 short).
+
+## Group 2h, wave 4
+
+`func_8004B4B0` from 150 to 144 off: the seats' table `D_800D5F50` declared
+8 bytes long (`extern u8 D_800D5F50s[8] __asm__("D_800D5F50");`, read
+through a cast to `u8 (*)[4]`), as -G8 small data GCC adds the index
+before the table's address. The constant 1 kept in a saved register by
+the original is still the main difference. The same on `func_8004BA04`'s
+two record tables (257 to 252) made it two instructions longer, so it
+isn't kept.

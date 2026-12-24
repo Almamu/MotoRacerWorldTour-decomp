@@ -175,7 +175,7 @@ object, chunk_21's definition takes it: the original copies the object to
 `$a1` for it) and `i = 0` before the table's test (the original zeroes
 the counter in that branch's delay slot).
 
-`func_8003E6FC` from 23 to 21 off, not kept: its draw mode's word in a
+`func_8003E6FC` from 23 to 21 off: its draw mode's word in a
 local before the call (`u32 mode = 0xE1000240;`) puts every instruction in
 place (23 off, 0 runs), and the first link as a statement expression
 (`ADD_PRIM22E`) gives 21; left are the two links' registers (the
