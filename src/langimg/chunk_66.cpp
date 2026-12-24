@@ -779,7 +779,7 @@ static inline int Size66(int v, int *whole, int d) {
     return v * (*whole - d) >> 16;
 }
 
-// The layout's branches are the original's, but the tails differ: GCC merges the branches' final +1 into one block (and keeps the width's rest inline) where the original repeats it in each branch's delay slot and shares the m_10 - m_78 - x tail, which shifts the rest (334 off).
+// The layout's branches are the original's, but the tails differ: GCC merges the branches' final +1 into one block (and keeps the width's rest inline) where the original repeats it in each branch's delay slot and shares the m_10 - m_78 - x tail, which shifts the rest (80 off aligned, from 86 with two stores in do { } while (0), a greedy sweep).
 int func_8009593C(Obj66 *o) {
     int r = 0;
     RECT rc;
@@ -908,10 +908,14 @@ done:
         o->m_1C = rc.x + rc.w - (o->m_88 + 1);
         o->m_04 = rc.y;
         o->m_0C = rc.h;
-        o->m_20 = rc.y + o->m_8C;
+        do {
+            o->m_20 = rc.y + o->m_8C;
+        } while (0);
         o->m_24 = rc.y + rc.h - (o->m_90 + 1);
         o->m_F8 = o->m_FC = o->m_00 + rc.w / 2;
-        o->m_FA = o->m_FE = o->m_04 + rc.h / 2;
+        do {
+            o->m_FA = o->m_FE = o->m_04 + rc.h / 2;
+        } while (0);
     } else {
         o->m_00 = 0;
         o->m_04 = 0;

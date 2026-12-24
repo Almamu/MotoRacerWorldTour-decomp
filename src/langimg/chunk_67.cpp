@@ -1116,8 +1116,8 @@ void func_800989DC(Quat67 *q, Vec67 *o, Vec67 *v) {
 }
 
 #ifdef NON_MATCHING
-// Registers and the stores' order (the same products and sums): 37 off
-// aligned, from 46 (a greedy tools/sweep.py pass: three swaps and a do)
+// Registers and the stores' order (the same products and sums): 30 off
+// aligned, from 46 (greedy tools/sweep.py passes: four swaps and three dos)
 /* A rotation matrix from a quaternion. */
 void func_80098BD8(Quat67 *q, Mat67 *m) {
     int y = q->y;
@@ -1134,14 +1134,18 @@ void func_80098BD8(Quat67 *q, Mat67 *m) {
     int yz;
     int wx;
 
-    m->t.x = 0;
-    m->t.y = 0;
+    do {
+        m->t.x = 0;
+    } while (0);
+    do {
+        m->t.y = 0;
+    } while (0);
     m->t.z = 0;
     wx = w * x;
     yz = y * z;
     m->m[1][0] = (xy + wz) >> 11;
-    m->m[0][1] = (xy - wz) >> 11;
     m->m[0][2] = (xz + wy) >> 11;
+    m->m[0][1] = (xy - wz) >> 11;
     m->m[0][0] = 0x1000 - ((yy + zz) >> 11);
     m->m[1][1] = 0x1000 - ((xx + zz) >> 11);
     m->m[2][0] = (xz - wy) >> 11;

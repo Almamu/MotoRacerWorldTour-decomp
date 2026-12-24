@@ -227,3 +227,10 @@ first and the index added after (`e = p->m_14; e += ...;`).
   counter `D_800CBEA0[n++]` (148). `-fno-gcse`, `-fno-rerun-cse-after-loop`
   and `-fno-cse-follow-jumps` change nothing; `-fno-schedule-insns` is
   117 aligned.
+
+## Group 2x, wave 4
+
+- `func_8009E3C0` from 117 to 103 aligned (147 by position): a greedy
+  `tools/sweep.py` pass, the last `D_800C8C70 += 8`, the fill's `p[2]` and
+  the second draw mode in `do { } while (0)`, and the first fill's draw
+  mode set after `ot = D_800CBDC0 + 1`.

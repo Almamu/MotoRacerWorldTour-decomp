@@ -2908,7 +2908,12 @@ aligned).
   `Count31(r, 1)`).
 - **An index's byte offset added to the base.** `(T *)((i * 5 << 4) + (u8
   *)base)` (chunk_44) or `((j << 5) + (u8 *)row)` (chunk_41) where `base[i]`
-  adds the other way round.
+  adds the other way round. Two reads of a reloaded table at the same
+  offset plus a constant, `p[o + 0x20]` and then `p[o + 0x21]`, fold the
+  offset into the first sum's register and read the second from it
+  (`addu $s0, $s0, $a1`, `lbu 0x21($s0)`); `*(p + o + 0x20)` adds the
+  offset to each freshly loaded base instead (`addu $v0, $v0, $s0`, `lbu
+  0x21($v0)`), as chunk_69's `func_8009B17C` does (66 to 52 aligned).
 - **Unsized symbols for block copies.** A short string or struct copied
   from the data through a register (`lui`/`addiu` into `$t3`, then
   `lwl`/`lh`/`lb` from it) is a symbol declared without a size: with one

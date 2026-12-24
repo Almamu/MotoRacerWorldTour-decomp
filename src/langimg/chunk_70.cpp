@@ -774,8 +774,8 @@ static inline u_long *DrawMode70(u_long *p) {
 }
 
 #ifdef NON_MATCHING
-// Registers around the packets (151 off, 117 aligned; from 160 and 145 with a tools/sweep.py pass: two
-// splits, ot = D_800CBDC0; ot += 1;, and a do { } while (0); the last link's depth through a variable
+// Registers around the packets (147 off, 103 aligned; from 160 and 145 with tools/sweep.py passes: two
+// splits, ot = D_800CBDC0; ot += 1;, four do { } while (0)s and a draw mode set after ot; the last link's depth through a variable
 // set to 1, as the original's slt with 1 in a register): each draw mode packet is set just past its
 // primitive and the pointer stepped to it in place (`move`, `sw 0x1C`, `addiu 0x1C`, `sw 4`; see "GPU
 // packets" in the techniques); here GCC gives the stepped pointer its own register, the next packet
@@ -823,20 +823,24 @@ void func_8009E3C0(Obj70 *o, int x, int y, int w) {
         p[4] = XY(x, y + 5);
         p[5] = XY(x + w, y + 5);
         ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
-        p = DrawMode70((u_long *)D_800C8C70 + 6);
         ot = D_800CBDC0 + 1;
+        p = DrawMode70((u_long *)D_800C8C70 + 6);
         D_800C8C70 = (u8 *)p;
         ADD_PRIM(ot, D_800C8C70);
     } else {
         p = (u_long *)D_800C8C70;
         p[0] = 0x05000000;
         p[1] = 0x2A002000;
-        p[2] = XY(x, y - 7);
+        do {
+            p[2] = XY(x, y - 7);
+        } while (0);
         p[3] = XY(x + w, y - 7);
         p[4] = XY(x, y + 5);
         p[5] = XY(x + w, y + 5);
         ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
-        p = DrawMode70((u_long *)D_800C8C70 + 6);
+        do {
+            p = DrawMode70((u_long *)D_800C8C70 + 6);
+        } while (0);
         do {
             ot = D_800CBDC0 + 1;
         } while (0);
@@ -856,7 +860,9 @@ void func_8009E3C0(Obj70 *o, int x, int y, int w) {
         }
         ADD_PRIM(D_800CBDC0 + z, D_800C8C70);
     }
-    D_800C8C70 += 8;
+    do {
+        D_800C8C70 += 8;
+    } while (0);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_70", func_8009E3C0);

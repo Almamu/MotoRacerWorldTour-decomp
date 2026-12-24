@@ -324,3 +324,9 @@ instruction missing shifts every later one by position.
   `$v1`, the original's `$v0`, where block-local temporaries of higher
   priority take `$v0`) and the scheduler moves m00 after m02/m20. A greedy
   sweep from there reached 41. Left as it was.
+
+## Group 2x, wave 4
+
+- `func_80098BD8` from 37 to 30 aligned (38 by position): a greedy
+  `tools/sweep.py` pass, `m[0][1]`'s store after `m[0][2]`'s and the
+  `t.x`, `t.y` zeroes in `do { } while (0)`.

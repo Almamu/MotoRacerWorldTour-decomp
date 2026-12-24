@@ -197,3 +197,10 @@ Wave 5 matched it, with three more things:
   loaded into `$a0`, stored, compared through a copy in `$v0`) is the one
   chunk_67's and chunk_68's normalisers miss: see "Open problems" in the
   techniques.
+
+## Group 2x, wave 4
+
+- Cast-pointer sweep (#679's `(*(T **)D_x)` for `D_x[0]`): in chunks
+  66-74 and 15-29 only chunk_73's `func_800A3A44` reads a base pointer
+  as an array element (`D_800D6098[0][n]`); the cast form, with or without
+  `D_800D6058`/`D_800D6068` read the same way, leaves it at 45 aligned.

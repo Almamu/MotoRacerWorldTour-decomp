@@ -205,3 +205,27 @@ spills a column pointer.
   copies after the width (173 aligned, unchanged), `ly` first (175), or
   set just before the curve's loop (162 aligned, but the copies are gone
   and every corner sits in another register): none is the original's.
+
+## Group 2x, wave 4
+
+Counted aligned.
+
+- `func_8009B17C` from 108 to 52 aligned (234 to 210 by position). A
+  greedy `tools/sweep.py` pass put the `k++` for 5 rows in `do { }
+  while (0)` (78); then by hand: the second loop's `k++` at the end of
+  its body rather than in the `for` (`for (i = 0; ...; i++)`, 66), and
+  the table at 0x194 read as base plus offset, `*((u8 *)p + o2 + 0x20)`
+  where it was `((u8 *)p)[o2 + 0x20]` (52): the original adds the offset
+  to the freshly loaded base for each read (`lw $v0, 0x194`, `addu $v0,
+  $v0, $s0`), where the index form folded the offset into `$s0` once. Left:
+  the counters' registers, and `buf[k]`, which the original reduces to a
+  pointer of its own (`$s7`) where ours computes `k * 4` at the loop's
+  top (GCC's `-dL` dump: that giv "not worth while", its lifetime the
+  whole body). A pointer to `buf` read as `bp[k]` is worse (81).
+- `func_8009B9B4` from 173 to 123 aligned (by position 154 to 235: the
+  build is one instruction shorter): greedy, `do { } while (0)` around the
+  x ticks' `D_800C8C70 += 0x10` and `p[0]`, and the frame's `p[5]` stored
+  before `p[4]`. The original leaves the first `bnez`'s delay slot empty
+  (`nop`) where ours fills it with `&c[0]`'s `addiu`; the copies of the
+  corners moved after the size checks, or set with them (`lx = x0 =
+  c[0]`): 153 and 138.

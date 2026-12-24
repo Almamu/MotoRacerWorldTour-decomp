@@ -275,3 +275,8 @@ Both GTE functions are C around single GTE instructions.
   as the original's, but the loads are `lw` (int `x`, `w`) and the
   aligned count is worse: 125; `short x, w` 145 (281 by position, from
   334); the y half written the same way 134 to 230. Not kept.
+
+## Group 2x, wave 4
+
+- `func_8009593C` from 86 to 80 aligned: a greedy `tools/sweep.py` pass,
+  `o->m_20`'s and `o->m_FA`'s stores in `do { } while (0)`.
