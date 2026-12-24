@@ -213,3 +213,17 @@ original (`-dS`); it was the delay-slot pass that moved the `addu` into
 - start;` after `start` and `len`, then `if (el > len >> 1 && ...)`.
 Other things tried: the three locals in every order, `len >> 1` in a
 local (199 off), and a dowhile/swap/split sweep (none better).
+
+## Wave 12 (group 3p)
+
+`func_8006139C` (39 off, 33 aligned): with the `u` reads in the
+struct's order (`u2` before `u3`) and the uv without its `do`, it is 30
+aligned (44 off by position, 56 instructions), and the loop body has the
+original's shape but not its registers. Not kept, since what's left is the division: the
+original has `div $zero, $a1, $t7`, two `lbu`s, then `mfhi` before
+`mflo`. That is the only `div` in LANGIMG.DAT (of 380) followed by
+anything but `mflo`/`mfhi` or a check's branch, and GCC 2.91.66's and
+2.95.2's division patterns emit the moves with the `div` as one insn
+(both compilers tried, 2.95.2 also with `-mno-check-zero-division`), so
+nothing can be scheduled between them. Probably written in `asm`; left
+parked.

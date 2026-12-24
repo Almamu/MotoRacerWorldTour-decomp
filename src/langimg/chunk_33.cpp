@@ -269,10 +269,11 @@ extern int D_800CC030[];
 extern int D_800C679C, D_800C67A0, D_800C67A4, D_800C67A8; // four images
 extern int D_800C6770[2];
 extern short D_800C6778[2];
-extern int D_800C677C[][2]; // where the images go
-extern u8 D_800C885C;       // the text's mode
-extern u8 D_800C885D;       // its brightness
-extern int D_800C8860;      // its colour
+extern int D_800C677C[1]
+                     [2]; // where the images go (declared small: its address built in one register)
+extern u8 D_800C885C;     // the text's mode
+extern u8 D_800C885D;     // its brightness
+extern int D_800C8860;    // its colour
 void func_80077BE4(int img, int a, int x, int y);
 extern int D_800D49A4;
 extern int D_800C89D0;
@@ -405,9 +406,8 @@ void func_800537FC(Race33 *o, int a, Lap33 *l) {
 }
 
 #ifdef NON_MATCHING
-// 11 off (8 aligned), scheduling only: the table's base is built in $v0 and copied to $s4 (the
-// original builds it in $s4), and the stores to the text's mode and colour, the screen's load
-// and &D_800C679C come in another order. The table row read through one pointer bumped between
+// 9 off (6 aligned), scheduling only: the stores to the text's brightness and colour, the
+// screen's load and &D_800C679C come in another order (&D_800C679C then takes $v0 for $a0). The table row read through one pointer bumped between
 // its two words keeps GCC from strength-reducing them (the original indexes it from n each pass).
 void func_800539DC(Race33 *o, int i) {
     int k;

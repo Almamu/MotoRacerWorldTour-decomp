@@ -240,7 +240,12 @@ struct Ply44 {
     Shk44 m_190;
 };
 int func_80030CF0(Bike44 *b);
-void func_80069C28(int *st, int i, Ply44 *p);
+// Two counters per player for the pad's vibration
+struct Rumble44 {
+    int m_00[2]; // counts up to 75
+    int m_08[2]; // a second count, set to 2 or 3
+};
+void func_80069C28(Rumble44 *st, int i, Ply44 *p);
 // An entry of a group's list (a Ref44 and its next)
 struct RefN44 {
     Ref44 m_r;
@@ -562,10 +567,8 @@ void func_80069B24(void) {
 
 /* Player i's pad vibration picked each frame, while it's on: its pattern (D_800D11C0) and
  * strength (D_800D11A8) from the bike's speed, a jump, a landing and a crash; st holds two
- * counters per player (st[i] up to 75, st[2 + i]). */
-#ifdef NON_MATCHING
-// The original's tests and stores in order (125 off, 66 aligned): the original keeps the player's index times 4 in two saved registers ($s0 and a copy in $s3) and uses one or the other per access, and the second counters through their own base (st + 2); ours has one index and folds the base's 8 into each access.
-void func_80069C28(int *st, int i, Ply44 *p) {
+ * counters per player (st->m_00[i] up to 75, st->m_08[i]). */
+void func_80069C28(Rumble44 *st, int i, Ply44 *p) {
     int lvl = 0xFF;
     int any;
     Bike44 *b;
@@ -575,15 +578,15 @@ void func_80069C28(int *st, int i, Ply44 *p) {
     }
     any = 0;
     if (!p->m_189) {
-        st[i] = 75;
+        st->m_00[i] = 75;
         D_800D11C0[i] = 0;
         D_800D11A8[i] = 0;
     }
-    if (p->m_189 && st[i] == 75) {
+    if (p->m_189 && st->m_00[i] == 75) {
         any = 1;
         lvl = 0x6F;
         D_800D11C0[i] = 5;
-        st[i] = 0;
+        st->m_00[i] = 0;
     }
     b = p->m_30;
     if (func_80030CF0(b)) {
@@ -596,51 +599,45 @@ void func_80069C28(int *st, int i, Ply44 *p) {
             any = 0;
         }
     }
-    if (b->m_5B && st[i] == 75) {
-        any = 1;
+    if (b->m_5B && st->m_00[i] == 75) {
         D_800D11C0[i] = 3;
-        st[2 + i] = 2;
+        any = 1;
+        st->m_08[i] = 2;
         D_800D11A8[i] = lvl;
     }
-    if (st[2 + i] < 5 && st[i] == 75) {
-        D_800D11A8[i] = lvl - st[2 + i] * 2;
-        do {
-            D_800D11C0[i] = 5;
-        } while (0);
-        // In a do too (the sweep's; 69 to 66 aligned)
-        do {
-            st[2 + i]++;
-        } while (0);
+    if (st->m_08[i] < 5 && st->m_00[i] == 75) {
+        D_800D11C0[i] = 5;
+        D_800D11A8[i] = lvl - st->m_08[i] * 2;
+        st->m_08[i]++;
         any = 1;
     }
-    if (st[i] < 75) {
+    if (st->m_00[i] < 75) {
         Shk44 *q = &p->m_190;
 
         if (q->m_C3) {
             D_800D11C0[i] = 6;
-            st[2 + i] = 3;
-        } else if (st[2 + i] <= 0) {
+            st->m_08[i] = 3;
+        } else if (st->m_08[i] <= 0) {
             D_800D11C0[i] = 0;
         }
-        D_800D11A8[i] = q->m_C2 ? 0x40 : 0x10;
-        do {
-            st[i]++;
-        } while (0);
+        if (q->m_C2) {
+            D_800D11A8[i] = 0x40;
+        } else {
+            D_800D11A8[i] = 0x10;
+        }
+        st->m_00[i]++;
         any = 1;
         if (--D_800D11C0[i] <= 0) {
             D_800D11C0[i] = 0;
         }
-        if (st[i] == 75) {
-            st[2 + i] = 0;
+        if (st->m_00[i] == 75) {
+            st->m_08[i] = 0;
         }
     }
     if (!any) {
         D_800D11C0[i] = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_80069C28);
-#endif
 
 Snd44 *func_80069F50(Snd44 *o) {
     o->m_vt = D_800C7724;

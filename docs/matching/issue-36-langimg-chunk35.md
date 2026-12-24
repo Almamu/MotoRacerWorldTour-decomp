@@ -261,3 +261,20 @@ position and one instruction more), the call's argument read in place,
 the hook in a local, `other = -1` at its declaration (28-29). `other`
 still takes `$t1` though nothing allocated before it holds `$a3`
 (`tools/regprio.py`); the greedy sweep finds nothing on either.
+
+## Wave 12 (group 3p)
+
+`func_800574EC` (4 off, 2 aligned): the second loop's address is
+`(j * 8 + m_378) + 0x1E8` in the original (the index first, then the
+race, then the row's offset). What GCC gives for each form:
+- `row = o->m_378->m_1A8[n]; row[j]...` (as now): `(m_378 + 0x1E8) + j * 8`.
+- `&o->m_378->m_1A8[n][j]` through a pointer, a reference, `m_1A8[n] + j`,
+  `&j[m_1A8[n]]`, `(j << 3) + (char *)row`, `m_1A8[0] + (j + n * 8)`:
+  the same order (12-20 aligned, some strength-reduced).
+- The two stores written out in full (`o->m_378->m_1A8[n][j].m_00 = -1;`
+  and the same for `m_04`): `m_378 + j * 8` with the offset in the store, but `j * 8` is
+  strength-reduced and `m_378` read twice (21 aligned).
+- `Restart35` as a template on `n` (the row constant in the tree):
+  the offset folds into the reduced `j * 8 + 0x1E8` (18-20 aligned).
+The combine dump shows the row's `m_378 + 0x1E8` is never reassociated
+past `j * 8`, so the order has to come from the expression itself.

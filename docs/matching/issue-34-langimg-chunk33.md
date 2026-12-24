@@ -84,7 +84,7 @@ globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`;
 | `func_800536F4` | matches | two of the screen's fields passed on, unless 0x358 is set |
 | `func_80053738` | matches | the element after a bike's current one marked |
 | `func_800537FC` | matches | a string and numbers drawn |
-| `func_800539DC` | parked | four images: scheduling only (8 aligned) |
+| `func_800539DC` | parked | four images: scheduling only (6 aligned) |
 | `func_80053BF8` | matches | the zones' entries flagged |
 | `func_80053D4C` | matches | the entries flagged by position |
 | `func_80053E44` | matches | the course's lists unflagged |
@@ -240,3 +240,19 @@ and `&D_800C679C` come in a different order. Not it: every order of the
 six statements from the mode's store to `p` (359 variants), the base in
 a local (`int (*tab)[2]` or `int *` with `n * 2`) set at four places
 (9-18), `-fno-move-all-movables`, `-fno-strength-reduce`.
+
+## Wave 12 (group 3p)
+
+`func_800539DC`: 8 to 6 aligned (11 to 9 off). The images' table
+declared with one row (`extern int D_800C677C[1][2];`, an 8-byte
+object): GCC loads its address as one `la`, both halves in `$s4`, as
+the original does, where the full-size array split it with the high half in
+`$v0` (matching_techniques.md, "Why the scalar declaration works").
+Left: the stores to the brightness and colour, the screen's load and
+`&D_800C679C` come in another order, so `&D_800C679C` takes `$v0` where
+the original has `$a0`. Not it: every order of the mode, brightness and
+colour stores, the screen's load, `n` and `p` (the source order doesn't
+change the schedule at all), the three stores through an inline (with
+`int` or `u8` parameters), `p` as `n + &D_800C679C`, `&(&D_800C679C)[n]`,
+by bytes, or through an alias `int[1]`, `[2]`, `[4]` or `[]`; the
+swap, `do` and split sweeps find nothing.

@@ -6,7 +6,7 @@ the first free place kept, arrays of them made with `new`, the
 position of a sound on the screen, and the channels' resets. One file,
 `src/langimg/chunk_44.cpp`, 0x800692EC-0x8006B3B0.
 
-50 functions: 43 match, 2 are parked, 5 are still asm.
+50 functions: 48 match, 2 are parked.
 
 ## The settings
 
@@ -217,3 +217,19 @@ expression, through a temporary for the getter's value, `v = (g + v) /
 (`v = a; v /= 4;` or `v = a / 4`): none under 28 aligned (the known
 `v = func_80063428(b) + (v = v * 0xB33 / 4096)`, 58 by position), the
 clamp through a temporary 32-34, `v = a / 4` 52.
+
+## Wave 12 (group 3p)
+
+`func_80069C28` matches (125 off, 66 aligned, to 0):
+- The two counters per player as a struct of two arrays (`Rumble44`,
+  `st->m_00[i]` and `st->m_08[i]`) in place of `int *st` with `st[i]` and
+  `st[2 + i]`: the original adds the index to the base (`addu $v0, $s4,
+  $s0`), and reaches the second array 8 bytes off that sum (`sw $a0,
+  0x8($a1)`) or off `st + 8` kept in `$t1`. 66 to 49 aligned.
+- The strength's ternary as an `if`/`else` with a store in each arm
+  (the original builds the address in both arms and stores once after
+  the join), the landing's pulse in the original's order
+  (`D_800D11C0[i] = 5` first, then the strength from `st->m_08[i]`,
+  reloaded after that store), and the earlier sweeps' `do`s dropped: 49
+  to 1.
+- `any = 1` after the jump's `D_800D11C0[i] = 3`: 0.
