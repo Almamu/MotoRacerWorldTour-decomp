@@ -1223,6 +1223,15 @@ to 0).
   four branches sat in `$a3` in all of them, where the original has a
   different register in each; a block-local pointer per branch took
   them (27 off to 0).
+- **Assignments repeated in each branch give a pointer more uses.** The
+  other way round from the above: when the original keeps a pointer in a
+  saved register that the build spills (and a busier variable gets the
+  register instead), writing its copies into each branch, as
+  `if (x < 0) { a0 = &an[5]; an2 = &an[2]; a2 = an2; a1 = an2; } else
+  { ...the same with &an[3]... }`, rather than once after the `if`, raises
+  its priority. chunk_08's `func_80021154` got `$fp` for `an2` that way
+  (853 instructions differing to 399; the permuter's two copies under a
+  dummy `if` showed it).
 - **A pointer read once, its `+ 1` written at each use.** When the
   original loads a global before a loop, adds to it just before the loop
   test (in another block) and keeps the sum in a late stack slot (after

@@ -284,10 +284,8 @@ static inline void Place08(PoseObj *o, PoseInput *in, Vector3 *a, SVECTOR *s1, S
  * states, m_50) or the bumps (m_38, m_44) blend the crouch; the joint's
  * angles and position follow the lean and the steering; the rider looks
  * back (m_10E, m_142) when the bike stays slow for a while.
- * Parked: 1209 instructions of 1216, about 47 out of place, mostly
- * registers. The original spills the steering (0xDC) and keeps &an[2] in
- * $fp; here the steering gets $fp and &an[2] is spilled, which costs the
- * reloads around the steering's tests. in and lim are in $s3/$s4 swapped,
+ * Parked: 1216 instructions, 11 out of place, the rest registers: in and
+ * lim are in $s3/$s4 swapped, the m_60 sum isn't copied before its test,
  * and the m_5C clamp puts its -0x555 in a delay slot instead of a block of
  * its own. */
 void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
@@ -359,12 +357,14 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
         if (x < 0) {
             a0 = &an[5];
             an2 = &an[2];
+            a2 = an2;
+            a1 = an2;
         } else {
             a0 = &an[3];
             an2 = &an[2];
+            a2 = an2;
+            a1 = an2;
         }
-        a2 = an2;
-        a1 = an2;
     }
     pos = in->m_11C;
     if (flag) {

@@ -42,7 +42,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80021154` | parked | the rider's animation: 1209 of 1216 instructions, registers mostly (group 1f) |
+| `func_80021154` | parked | the rider's animation: 1216 instructions, 11 out of place, registers (group 1f) |
 | `func_80022454` | parked | the rider's pose from the input: 383 of 389 instructions, 40 opcode runs out of place |
 | `func_80022A68` | matches | the pose held or blended (wave 4) |
 | `func_80022BA8` | matches | the pose's reset |
@@ -191,3 +191,14 @@ tests. `in` and `lim` are in `$s3`/`$s4` swapped. Declaration order
 doesn't change either (a sweep moving each declaration). The m_5C clamp
 puts its `-0x555` in a delay slot (ternaries, if chains and inline clamps
 all the same).
+
+### `func_80021154` again: the anims' pointer in `$fp`
+
+The original keeps `&an[2]` in `$fp` and spills the steering; the draft
+had it the other way round. Each branch of the lean's side setting all
+three of its pointers (`a0 = &an[5]; an2 = &an[2]; a2 = an2; a1 = an2;`,
+the same in the other branch, rather than `a2`/`a1` once after the `if`)
+gives `an2` the uses that win it `$fp`: the function comes to 1216
+instructions, 11 out of place and 399 differing (853 before). The idea came
+from the permuter (the two copies under a dummy `if`). Left: `in` and `lim`
+in `$s3`/`$s4` swapped, the copy of the m_60 sum, the m_5C clamp.
