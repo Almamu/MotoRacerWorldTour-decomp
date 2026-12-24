@@ -75,7 +75,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 | `func_80060668` | matches | the pause button (a `do { } while (0)`) |
 | `func_800608A8` | matches | a pad's state reset and passed on |
 | `func_8006095C` | matches | a comparator |
-| `func_80060980` | parked | a bike's animation each frame: scheduling (5 off) |
+| `func_80060980` | matches (group 3m) | a bike's animation each frame |
 | `func_80061250` | matches | a bike's reset, then three of its fields |
 | `func_80061284` | matches | a bike's reset |
 | `func_8006139C` | parked | a sprite's frame on its primitives: registers |
@@ -202,3 +202,14 @@ the division), or the uv computed inside the loop for
 `la`) leaves the add where it was and swaps the table and the index's
 registers (10 off); as `base + i`, `i + base`, byte offsets or the
 index in a local, the same.
+
+## Wave 9 (group 3m)
+
+`func_80060980` matches (5 off to 0). The first scheduling pass already
+had the trick entry's `addu` before the clip's length loads, as the
+original (`-dS`); it was the delay-slot pass that moved the `addu` into
+`bnez $fp`'s slot. The original's slot holds `now - start` from the
+`!still` arm, so the original computes it before the test: `u32 el = now
+- start;` after `start` and `len`, then `if (el > len >> 1 && ...)`.
+Other things tried: the three locals in every order, `len >> 1` in a
+local (199 off), and a dowhile/swap/split sweep (none better).

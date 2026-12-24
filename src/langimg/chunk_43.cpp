@@ -936,12 +936,21 @@ static inline void Turn43(Model43 *m, MATRIX *f) {
     MATRIX s;
     SVECTOR e3;
 
+    // The angles through ints: the original loads them whole (lw), GCC narrows a direct copy (lhu).
     e1.vx = 0;
-    e1.vy = m->m_29C;
+    {
+        int y = m->m_29C;
+
+        e1.vy = y;
+    }
     e1.vz = 0;
     func_8006973C(&r, &e1);
     r.t[2] = r.t[1] = r.t[0] = 0;
-    e2.vx = m->m_298;
+    {
+        int x = m->m_298;
+
+        e2.vx = x;
+    }
     e2.vy = 0;
     e2.vz = 0;
     func_8006973C(&t, &e2);
@@ -951,7 +960,11 @@ static inline void Turn43(Model43 *m, MATRIX *f) {
     func_800997D0((Vec43 *)q.t, (Vec43 *)r.t);
     e3.vx = 0;
     e3.vy = 0;
-    e3.vz = -m->m_2A0;
+    {
+        int z = m->m_2A0;
+
+        e3.vz = -z;
+    }
     func_8006973C(&s, &e3);
     s.t[2] = s.t[1] = s.t[0] = 0;
     func_80098674(&q, &s, f);
@@ -980,10 +993,12 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             }
             c = cell;
             if (!c) {
+                Vec43 *n = &m->m_328;
+
                 m->m_324 = 0;
                 m->m_328.x = 0;
-                m->m_328.y = 0x1000;
-                m->m_328.z = 0;
+                n->y = 0x1000;
+                n->z = 0;
             } else {
                 St43 *st;
                 int y = func_8001AFF4(c, &v, &m->m_328);

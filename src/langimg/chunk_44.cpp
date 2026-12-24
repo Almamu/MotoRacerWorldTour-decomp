@@ -225,6 +225,11 @@ struct Bike44 {
     u8 m_5C[0xB0];
     int m_10C; // the speed
 };
+struct Shk44 {
+    u8 m_00[0xC2];
+    s8 m_C2; // a strong shake
+    s8 m_C3; // a long one
+};
 // A player's racer as the pad's vibration reads it
 struct Ply44 {
     u8 m_00[0x30];
@@ -232,11 +237,7 @@ struct Ply44 {
     u8 m_34[0x155];
     s8 m_189; // racing
     u8 m_18A[0x6];
-    struct {
-        u8 m_00[0xC2];
-        s8 m_C2; // a strong shake
-        s8 m_C3; // a long one
-    } m_190;
+    Shk44 m_190;
 };
 int func_80030CF0(Bike44 *b);
 void func_80069C28(int *st, int i, Ply44 *p);
@@ -610,13 +611,15 @@ void func_80069C28(int *st, int i, Ply44 *p) {
         any = 1;
     }
     if (st[i] < 75) {
-        if (p->m_190.m_C3) {
+        Shk44 *q = &p->m_190;
+
+        if (q->m_C3) {
             D_800D11C0[i] = 6;
             st[2 + i] = 3;
         } else if (st[2 + i] <= 0) {
             D_800D11C0[i] = 0;
         }
-        D_800D11A8[i] = p->m_190.m_C2 ? 0x40 : 0x10;
+        D_800D11A8[i] = q->m_C2 ? 0x40 : 0x10;
         do {
             st[i]++;
         } while (0);
