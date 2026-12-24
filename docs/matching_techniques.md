@@ -610,6 +610,15 @@ at each position.
   `k = m->m_2E8 && !(c < 3);` (`slti` then `sltiu $s0, $v0, 1`); as
   `k = 0; if (m->m_2E8) k = (c < 3) == 0;` combine folds the test into
   `xori`. Worth a try whenever one `xori`/`sltiu` differs on a flag.
+- **`if (x == k) c = 1;` as a store-flag.** GCC's first jump pass turns
+  `c = 0; ... if (x == 1) c = 1;` into `xori`/`sltiu` whenever it finds
+  `c`'s constant set by scanning back from the test (`reg_set_last`),
+  which crosses jumps but stops at a label. An original that branches
+  (`bne`, the 1 in a delay slot) had no constant set visible there:
+  chunk_32's `func_8005215C` gets the branch back with `c = r` where CSE
+  only later finds `r` is 0, but the natural spelling isn't found yet
+  (an `else`, nesting, `switch`, ternaries and `goto` all give the
+  store-flag).
 - **An equivalent condition, not the obvious one.** When the branches of
   a compound test come out in the wrong order and no order of its
   clauses or nesting of `if`s gives the original's, write the same truth

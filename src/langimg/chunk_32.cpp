@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/spadstack.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -86,7 +87,9 @@ struct Seq32 {
 // The run (chunk_38's Run38)
 struct Run32 {
     u32 m_00;
-    u8 m_04[0xC];
+    u8 m_04[4];
+    int m_08;
+    u8 m_0C[4];
     Body32 *m_10;
     u8 m_14[0x40];
     struct {
@@ -202,6 +205,19 @@ struct Scr32 {
     int m_28;
     int m_2C;
 };
+struct Flags32 {
+    u32 b0 : 1;
+    u32 b1 : 1;
+    u32 b2 : 1;
+    u32 b3 : 1;
+    u32 b4 : 1;
+    u32 b5 : 1;
+    u32 b6 : 1;
+    u32 b7 : 1;
+    u32 b8 : 1;
+    u32 b9 : 1;
+    u32 rest : 22;
+};
 // The race (chunk_38's Own38)
 struct Own32 {
     union {
@@ -213,22 +229,38 @@ struct Own32 {
     int m_04;
     u8 m_08[0x64];
     List32 *m_6C;
-    u8 m_70[0x48];
+    u8 m_70[4];
+    void *m_74;
+    u8 m_78[0xC];
+    int *m_84;
+    u8 m_88[0x30];
     Sub32 *m_B8;
-    u8 m_BC[8];
-    int m_C4[8];
+    int m_BC[2];
+    int m_C4[4];
+    int m_D4[4];
     u8 m_E4[0x220];
     int m_304;
-    u8 m_308[0x70];
+    u8 m_308[8];
+    void *m_310[2];
+    u8 m_318[0x44];
+    int m_35C;
+    u8 m_360[0x18];
     Run32 *m_378;
     u8 m_37C[6];
     short m_382;
     u8 m_384[0x34];
     Cam32 *m_3B8;
-    u8 m_3BC[0x80];
-    Ent32 *m_43C;
-    u8 m_440[0x30];
-    s8 m_470[0x20];
+    u8 m_3BC[0x24];
+    void *m_3E0;
+    u8 m_3E4[0x58];
+    union {
+        Ent32 *m_43C;
+        int m_43Ca[2];
+    };
+    u8 m_444[0x2C];
+    s8 m_470[0x14];
+    void *m_484;
+    Flags32 m_488[2];
     int m_490;
     Seq32 *m_494;
     Two32 *m_498;
@@ -270,6 +302,33 @@ extern int D_800D5FD8;
 extern Time32 D_800D6124;
 extern int D_800D6128;
 
+extern Own32 *D_800CAE80;
+extern void *D_800C8A00;
+extern void *D_800C5E10;
+extern int D_800CC698[];
+void func_80044DB8(Own32 *o);
+void *func_800891E8(void *a, int b);
+void func_800831BC(int t, int i, int k, void *w, int flags);
+void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
+void func_80052868(Own32 *o, Sys32 *s);
+void func_800A7034(void *f, ...);
+void func_800544A8(Own32 *o);
+void func_8004F828(int a, int b);
+void func_8001F7E4(int *p);
+void func_80020AB0(void *p);
+void func_80053F54(Own32 *o, int i);
+void func_80053D4C(Own32 *o);
+void func_800177E8(void *l, int start, int n);
+void func_80085258(void);
+void func_80084E1C(Run32 *r, int a, Bike32 *b, int s);
+void func_800547FC(Own32 *o, Sys32 *s, int i, int a);
+void func_800539DC(Own32 *o, int i);
+void func_80092684(void *l, void *e);
+void func_8006AE54(void *c, int id);
+void func_80086A78(void *m);
+void func_8006B134(void *g);
+void func_80084D58(void);
+void func_80052720_o(Own32 *o) __asm__("func_80052720");
 int func_80019D0C(List32 *l, Node32 *n, int a, int b, int c);
 void func_800333F8(Body32 *a, Vec32 *b, Tag32 *c);
 void func_800334E8(Body32 *a, Body32 *b, Own32 *o);
@@ -314,6 +373,7 @@ int func_80051AE0(Seq32 *s, Own32 *o, int i);
 int func_80051DC4(Seq32 *s, Own32 *o);
 int func_80051EA4(Seq32 *s, Own32 *o);
 Step32 *func_80052120(Seq32 *s);
+int func_8005215C(Own32 *o);
 void func_80052720(void);
 void func_80052EB0(Own32 *o);
 void func_80053048(Own32 *o);
@@ -699,7 +759,152 @@ Step32 *func_80052120(Seq32 *s) {
     return p;
 }
 
+#ifdef NON_MATCHING
+/* The race's draw: the HUD's two sets of lines, then each view's scene (func_80053F54), its
+ * sprites, the map, the bikes' names, then the text. 20 off: the flag passed to
+ * func_8008388C (set only in two-player with D_800D49A4 == 1) is a store-flag (xori, sltiu)
+ * where the original branches, and it and the hoisted 0x200 swap $s3 and $s4; the original's
+ * jump pass didn't find the flag's 0 (setting it from a register CSE later finds is 0 gives
+ * the branch). $v1/$v0 for D_800CAE80, $a1/$v1 for the first block's &m_C4. Needs
+ * -fmove-all-movables (the loop's constants hoisted and spilled into $t0) and the loop's
+ * index apart from the blocks' (int j). */
+int func_8005215C(Own32 *o) {
+    int i;
+
+    D_800C5E14 = D_800CAE80;
+    func_80044DB8(o);
+    if (D_800C89FC && !((s8 *)D_800C89FC)[2]) {
+        int f;
+
+        if (o->m_378->m_00 & 0xA8) {
+            f = -1;
+            i = 1;
+        } else {
+            f = 0x20;
+            i = 0;
+        }
+        do {
+            func_800831BC(D_800C89FC, i, f, func_800891E8((char *)D_800C886C + 0x30, o->m_C4[i]),
+                          0x100);
+        } while (--i >= 0);
+    }
+    if (D_800C8A00 && !((s8 *)D_800C8A00)[0]) {
+        int c = 0;
+        int *ids = o->m_C4;
+
+        if (o->m_378->m_00 & 0xA8) {
+            i = 1;
+            if (D_800D49A4 == 1) {
+                c = 1;
+            }
+        } else {
+            i = 0;
+        }
+        do {
+            func_8008388C(D_800C8A00, i, 0x1E, func_800891E8((char *)D_800C886C + 0x30, ids[i]),
+                          0x200, c);
+        } while (--i >= 0);
+    }
+    func_80052868(o, D_800C886C);
+    func_800A7034((void *)func_800544A8, o);
+    func_80083078(D_800C89F4, -1, o);
+    {
+        int j;
+        s8 *sel = o->m_470;
+        void **grp = o->m_310;
+        int *d4 = o->m_D4;
+
+        for (j = 0; j < 2; j++, grp++, d4++) {
+            Flags32 fl = o->m_488[j];
+
+            if (fl.b0) {
+                VtEntry32 *e = &D_800C886C->m_68[14];
+                Ent32 *g = ((Ent32 * (*)(void *, int)) e->m_func)((char *)D_800C886C + e->m_delta,
+                                                                  o->m_BC[j]);
+                void *s = *(void **)((char *)g + 0x9C);
+
+                if (s) {
+                    func_8004F828((int)o, (int)s);
+                    if (fl.b7) {
+                        func_8001F7E4(D_800CC698);
+                        SPAD_STACK(0x1F800400);
+                        func_80020AB0(D_800C5E10);
+                        SPAD_STACK_END();
+                    }
+                    func_80053F54(o, j);
+                    func_80053D4C(o);
+                    if (fl.b4 && *o->m_84 > 0) {
+                        func_800177E8(o->m_74, 0, *o->m_84);
+                    }
+                    if (fl.b9 && o->m_378->m_1E08 == 3) {
+                        int a;
+                        Sys32 *sys;
+
+                        if (D_800D49F0 & 7) {
+                            Run32 *r;
+                            Bike32 *b;
+                            int n;
+
+                            func_80085258();
+                            b = 0;
+                            n = sel[j];
+                            r = o->m_378;
+                            if (n >= 0) {
+                                b = &r->m_2E8[n];
+                            }
+                            func_80084E1C(r, o->m_43Ca[j], b, r->m_08);
+                        }
+                        sys = D_800C886C;
+                        a = 0;
+                        if (D_800D49A4 == 1 && (o->m_378->m_00 == 0x20 || o->m_378->m_00 == 8)) {
+                            a = 1;
+                        }
+                        func_800547FC(o, sys, j, a);
+                        {
+                            int kind = o->m_378->m_10->m_52C;
+
+                            if (kind != 1 && kind != 2 && kind != 4 && kind != 5 && kind != 6) {
+                                func_800539DC(o, j);
+                            }
+                        }
+                    }
+                    if (fl.b2) {
+                        func_80092684(o->m_3E0, s);
+                    }
+                    if (fl.b8) {
+                        func_8006AE54(D_800CB478, o->m_BC[j]);
+                    }
+                    if (!o->m_304 && fl.b9) {
+                        func_80053250(o, j);
+                        if (o->m_378->m_1E08 < 4 && !(o->m_378->m_00 & 0xA8) && o->m_484) {
+                            func_80086A78(o->m_484);
+                        }
+                    }
+                    if (fl.b8) {
+                        func_8006AE54(D_800CB478, o->m_C4[j]);
+                        func_8006AE54(D_800CB478, *d4);
+                        func_8006B134(*grp);
+                    }
+                }
+            }
+        }
+    }
+    i = *(int *)((char *)D_800C886C + 0x34) - 1;
+    do {
+        func_8006AE54(D_800CB478, i);
+    } while (--i >= 0);
+    func_80052EB0(o);
+    if (o->m_35C) {
+        func_80084D58();
+    }
+    o->m_490 = 0;
+    func_80052720_o(o);
+    D_800C5E14 = 0;
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_8005215C);
+#endif
 
 /* Bit 0 of D_800D5FD8 blinks (cleared every 64 frames, set 32 frames later), and its bits 3 to 0
  * are written into D_800D4798 as a string of '0's and '1's and drawn. The digit's address is

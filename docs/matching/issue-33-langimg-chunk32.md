@@ -193,3 +193,35 @@ it took, each step checked with `tools/sweep.py edits`:
 - the call's coordinates read into locals before the call, which puts
   `m_24`'s load before the text's `la` (4 to 0).
 
+
+## Wave 5 (group 3f)
+
+`func_8005215C` (the race's draw) is written and parked, 20 off. The
+chunk now builds with `-fmove-all-movables` (every function still
+matches): the original's loop keeps its compare constants (3, 1, 0x20,
+8, 4, 5, 6) hoisted and spilled, rematerialised into `$t0` at each use,
+and the hoisted pointers past the saved registers on the stack, which
+only that flag gives (99 to 51 with the steps below). What it took:
+
+- the loop's own index, `int j`, apart from the HUD blocks' `i`: with one
+  variable the index and the flags swap `$s0` and `$s1` (51 off);
+- in the loop, `&m_D4[j]`, `&m_310[j]` and `m_470` as pointer locals set
+  before it (incremented with `j`), `m_C4[j]` and the flags read by
+  index: GCC's givs for those two then come in the original's order
+  (`$fp`, `$s7`), and the HUD block's `&m_C4` stops being CSE'd into a
+  saved register;
+- the flags (0x488) as a bitfield struct read into a local: each test is
+  the original's `srl`/`andi` of the copy, with `fl >> 8` kept;
+- `func_80052720` called with the race (`$a0` set before it) through an
+  asm-labelled alias;
+- `D_800C886C` read into a local before the `D_800D49A4 == 1` test (the
+  original loads it into `$a1` before the branch).
+
+What's left: the second HUD block's flag (`c = 1` only in two-player
+when `D_800D49A4 == 1`) comes out as a store-flag (`xori`, `sltiu`)
+where the original branches. Jump's store-flag finds the flag's `c = 0`
+through `reg_set_last`, which only stops at a label; written `c = <a
+register CSE later finds is 0>` the branch comes back, so the
+original's 0 wasn't visible to jump, but no natural spelling found so
+far (an `else`, nesting, `switch`, ternaries, `goto`, address taken)
+does it.
