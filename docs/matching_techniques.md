@@ -684,7 +684,12 @@ at each position.
   instead (472 instructions off, a shape change and every register after
   it, to 41). The layout depends on the registers around it: renaming an
   unrelated variable after it brought the old layout back, so try the
-  forms again after each register change.
+  forms again after each register change: once the m_50 clamp before it
+  was a ternary, the ternary was the form that gave this layout (11 to 4
+  off, `func_80021154` matched). A clamp whose result is assigned its
+  bound before the test (`y = lo; if (x >= lo) ...`) keeps `y` live
+  across the compare, so it can't share the `slti`'s register; the
+  ternary sets it in each arm.
 - **A constant bound in a saved register.** chunk_10's `func_80026BCC`
   keeps a clamp's upper bound 0x1000 in `$s3` across two calls, because
   its test is `slt $s3, x`: GCC can't put the constant back into that
@@ -3387,6 +3392,19 @@ two (or two merged into one).
   variable too (`r = run = o->m_378; Laps37(r);`, `run` declared early).
   chunk_37's `func_8005C648` matched this way (3 off before; from the
   permuter).
+- **A parameter copied away in a function of one block.** When the
+  original moves an argument out of its register (`addu $a2, $a0,
+  $zero`) and uses the argument register for a value, but the function
+  has no branch, the parameter was a global pseudo: there was a branch
+  that the jump pass took out after flow had split the blocks. Two
+  identical arms (`if (o->m_matp) { A } else { A }`) do that: the arms
+  merge and the test goes with them. chunk_02b's `func_800167B8` matched
+  this way (16 off before; from the permuter). The test should be a
+  value the arms use anyway, or its load stays.
+- **A frame-time sum loaded in the original's order.** `p->m_30 +=
+  D_800D6100` loads the field first; when the original loads the global
+  first, read it into a local before the `+=` (`int t = D_800D6100;
+  p->m_30 += t;`). chunk_08's `func_80021154` (two of its last 22).
 - The permuter (`tools/permuter_setup.py`) is the tool for this. Most of
   its suggestions are noise (dummy variables, `x++; x--;`); keep the idea
   behind a good one, written plainly (the `ClearFlags` case above).

@@ -227,18 +227,20 @@ void func_80016798(Cobjet *o) {
     o->m_04 &= ~0x40000;
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; registers only: the original moves the object pointer to
- * $a2 and uses $a0 for a value */
-/* The object's position (its matrix's translation). */
+/* The object's position (its matrix's translation). The two identical
+ * arms (merged again by the jump pass) put `o` in a register of its own,
+ * as the original's copy to $a2 shows; written once, `o` stays in $a0. */
 void func_800167B8(Cobjet *o, Vector3 *out) {
-    out->vx = o->m_matp->t[0];
-    out->vy = o->m_matp->t[1];
-    out->vz = o->m_matp->t[2];
+    if (o->m_matp) {
+        out->vx = o->m_matp->t[0];
+        out->vy = o->m_matp->t[1];
+        out->vz = o->m_matp->t[2];
+    } else {
+        out->vx = o->m_matp->t[0];
+        out->vy = o->m_matp->t[1];
+        out->vz = o->m_matp->t[2];
+    }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_02b", func_800167B8);
-#endif
 
 /* The object's angles, from the cache or its matrix. */
 void func_800167F8(Cobjet *o, SVECTOR *out) {

@@ -42,7 +42,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80021154` | parked | the rider's animation: 1216 instructions, 5 out of place, temporaries' registers (group 1f) |
+| `func_80021154` | matched | the rider's animation: 1216 instructions (groups 1f to 1h) |
 | `func_80022454` | parked | the rider's pose from the input: 383 of 389 instructions, 40 opcode runs out of place |
 | `func_80022A68` | matches | the pose held or blended (wave 4) |
 | `func_80022BA8` | matches | the pose's reset |
@@ -250,3 +250,25 @@ p->m_12C; } while (0);`): the joint's x and y clamps take the original's
 `$a1`/`$a2`. `p->m_30 += D_800D6100` or `p->m_110 + D_800D6100` (for the
 two loads swapped near the end) were worse.
 
+### `func_80021154`: 22 off to matching (group 1h)
+
+Four changes, each tried against the 22-off version in a scratch copy:
+
+- The two frame-time loads near the end: the original loads
+  `D_800D6100` first and adds it to the field (`addu $v0, $v0, $v1`,
+  field + time). `p->m_30 += D_800D6100` loads the field first; the
+  time read into a local first (`int t = D_800D6100; p->m_30 += t;`)
+  loads it as the original. The same for `p->m_110` (22 to 18).
+- The m_50 clamp as one `?:` chain (`y3 = x3b < -0x1000 ? -0x1000 :
+  x3b > 0 ? 0 : x3b;`): the two values one register down, as the
+  original (18 to 11). `y3 = -0x1000` before the test kept `y3` live
+  across the compare, so it couldn't share `$v0` with the `slti`.
+- The m_5C clamp the same way (`x10 < -0x555 ? -0x555 : x10 > 0x555 ?
+  0x555 : x10`): the -0x555 in a block of its own, as the original
+  (11 to 4). Both if/else chains with the same order were 459 off (a
+  different layout).
+- `dy`'s sum into a second variable (`dy2 = dy + (x9 >> 4)`, used in the
+  joint's y): `$t1` from `$a2` (4 to 3). The `st5 = 0` after it was then
+  scheduled one slot early; `do { st5 = 0; } while (0)` keeps it in the
+  branch's delay slot as the original (matched). `st5 = flag ? 0 : ...`
+  and the if/else forms changed the layout.
