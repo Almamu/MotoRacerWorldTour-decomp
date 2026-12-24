@@ -41,7 +41,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | `func_8006B9F8` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
 | `func_8006BABC` | matches | the bank's first user |
 | `func_8006BB48` to `func_8006BB9C` | match | flags; an animation channel's constructor |
-| `func_8006BBC4` | parked | a value eased towards its target: `MULSHIFT`, registers (85 off) |
+| `func_8006BBC4` | parked | a value eased towards its target: `MULSHIFT`, registers (25 off) |
 | `func_8006BD78` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
 | `func_8006C094` | matches | the settings set from a description |
 | `func_8006C110` to `func_8006C7A0` | match | the settings written to and read from the stream, a parity, the channel set |
@@ -129,3 +129,20 @@ both.
   pointer is declared before `prev` (the two initial moves swapped
   otherwise). The permuter's output pointed at the store (it took `nd`'s
   address, which no plain code would); the order was found by hand.
+
+## Wave 4, group 4k
+
+- `func_8006BBC4` from 81 to 25 off. Its start copies both parameters
+  (`o` to `$t1`, `dt` to `$a2`) because the target takes `$a0` (it
+  conflicts with locals there, so `o`'s preference for `$a0` is dropped):
+  GCC does that as written. The rest: the target read again before the
+  last test (`tgt = o->m_18;`, as `func_800806D4`'s flags) gives the
+  original's copy of it into `$t2` in the first test's delay slot; the
+  `MULSHIFT` and the division as two statements (`step = MULSHIFT(...);
+  step /= (o->m_14 - tgt) * 38;`) the copy of the product into `$a0`; the
+  clamp as `v = cur < -0x1000 ? -0x1000 : cur > 0x1000 ? 0x1000 : cur;
+  o->m_00 = v; cur = v;` its `$v1` and store order. Left: the last test
+  reads `$t0` and `$t2` the other way round, and the original adds `cur +
+  step` after the join where GCC folds `cur + (tgt - cur)` to `tgt`. A
+  second variable for either half of the test, the read inside the test
+  or the test split into `if`s don't fix it.

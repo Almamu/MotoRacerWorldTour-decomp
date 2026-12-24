@@ -649,7 +649,12 @@ void func_8006BB9C(AnimChan *c, int a) {
 }
 
 #ifdef NON_MATCHING
-/* The layout matches; the value and the object in other registers, which moves the scheduling (85 off; MULSHIFT keeps it from the permuter) */
+// 25 off (81 before): the target read again before the last test (`tgt = o->m_18;`) gives the
+// original's copy of it into $t2, the step's MULSHIFT and division as two statements its copy of
+// the product into $a0, and the clamp into a local (`v = cur < -0x1000 ? ...; o->m_00 = v; cur =
+// v;`) its $v1. Left: the last test reads the two the other way round (the original compares
+// cur < tgt with $t0 and the rest with $t2, ours the reverse), and the original adds cur + step
+// after the join where GCC folds cur + (tgt - cur) to tgt.
 /* The value eased towards its target for dt; the new value. */
 int func_8006BBC4(Ease45 *o, int dt) {
     int cur = o->m_00;
@@ -673,8 +678,8 @@ int func_8006BBC4(Ease45 *o, int dt) {
         }
         if (o->m_14 != o->m_18) {
             tgt = o->m_18;
-            step =
-                MULSHIFT(o->m_08 * (tgt - cur), dt * (o->m_14 - cur), 12) / ((o->m_14 - tgt) * 38);
+            step = MULSHIFT(o->m_08 * (tgt - cur), dt * (o->m_14 - cur), 12);
+            step /= (o->m_14 - tgt) * 38;
             if (step == 0) {
                 if (cur < tgt) {
                     step = 1;
@@ -682,17 +687,23 @@ int func_8006BBC4(Ease45 *o, int dt) {
                     step = -1;
                 }
             }
+            tgt = o->m_18;
             if ((cur < tgt && tgt < cur + step) || (tgt < cur && cur + step < tgt)) {
                 step = tgt - cur;
             }
-            o->m_00 = cur = cur + step;
+            {
+                int v = cur + step;
+
+                o->m_00 = v;
+                cur = v;
+            }
         }
-        if (cur < -0x1000) {
-            cur = -0x1000;
-        } else if (cur > 0x1000) {
-            cur = 0x1000;
+        {
+            int v = cur < -0x1000 ? -0x1000 : cur > 0x1000 ? 0x1000 : cur;
+
+            o->m_00 = v;
+            cur = v;
         }
-        o->m_00 = cur;
     }
     return cur;
 }

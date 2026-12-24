@@ -3127,7 +3127,11 @@ again. `flags = D_800C89D0;` once, a second variable, or the global read
 again in place all use one register; assigning `flags` again where the
 copy is read, `if ((flags = D_800C89D0) & 0x300)`, gives the copy: CSE
 turns the second read into a copy from the first load's register, and
-the later tests go back to that register (27 to 16 off).
+the later tests go back to that register (27 to 16 off). A field works
+the same: chunk_45's `func_8006BBC4` copies its target (`o->m_18`, in
+`$t0`) into `$t2` right after the load, and `tgt = o->m_18;` written
+again before the last test gives that copy (with two more changes, 81 to
+25 off).
 
 Local alloc counts things the source doesn't show: a division's unused
 remainder (`divmodsi4` sets both) is a pseudo with one reference and a
