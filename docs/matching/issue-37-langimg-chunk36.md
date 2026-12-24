@@ -149,3 +149,39 @@ in the jump's delay slot, joining the shared tail before
 the tail. Arguments read into locals didn't change it, and a
 `do { } while (0)` around the call gave 47. If this one matches, it
 wants a cut (a chunk_36c with GCSE on).
+
+## Wave 4 (group 3i)
+
+`func_8005A59C` (chunk_36b, 1147 instructions; until now asm) is written
+and parked with the original's length and frame, 802 differing, mostly
+registers. It's the race (re)started: the race's settings registered with
+`func_80048CF4` on the first start, the HUD's messages set up through
+`func_80044A14`, the tune chosen (from `D_800CB3A0`'s tables in a replay,
+otherwise at random from five tables copied from rodata by the track's
+kind), the race's flag word at `m_498` (bitfields), cameras, racers and
+bikes' slots reset, and `m_2F8` counted up. When a replay can't start,
+the race's vtable entries 24 and 23 are called instead. What mattered:
+
+- The bike counts compare the bike's pointer before its decrement with the
+  first bike's (`bne $v0, $a2` after `addu $v0, $v1, $zero`): an explicit
+  pointer loop in an inline, `b = &r->m_2E8[4]; do { ... } while (b-- !=
+  r->m_2E8);`. As `for (i = 4; i >= 0; i--)` or `do ... while (i--)`
+  the counter stays.
+- The in-race test as `(b->m_00 >> 6) & 1` (`srl`, `andi 1`); the bitfield
+  gives `andi 0x40`.
+- The track kinds' test (`k == 1 || k == 2 || k == 4 || k == 5 || k ==
+  6`) as a macro: as an inline function returning it, GCC makes a 0/1
+  value and tests that (9 more instructions).
+- The slots' numbers: `for (i = 4; i != 0; i--) a[i] = -1;` and then `for
+  (; i < n; i++)`, without setting `i` again (the original compares `$s0`,
+  which is 0, with the count); the run read again after each
+  `func_8005B8D0` (`r = o->m_378;` in the `if`), which the original's
+  next loop then uses.
+- `t % 3` computed before the test on `D_800D5F04`, where both branches
+  can use it.
+
+Left: the HUD's count copies the run's pointer (`$a3` to `$a1`) before its
+loop; the tables a, c and e are indexed through addresses kept in `$s0`,
+`$s3` and `$s2` (b and d straight off `$sp`); the struct copies take
+`$t2`-`$t5` where GCC takes `$t1`-`$t4`; and the marks' loop
+(`func_8005148C`).

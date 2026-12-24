@@ -106,3 +106,41 @@ the original's order; what is left is the frame. The original's is 0x10
 bigger: it spills the race to its own argument slot and the bike's
 matrix's address to 0x100, and shares the vectors' stack slots between
 blocks differently, and the registers follow from that.
+
+## Group 3, wave 4
+
+`func_8004D734` (the camera on the bike, 1178 instructions; until now asm)
+is written and parked: all its 63 calls in the original's order, 1161
+instructions, a frame of 0x168 (the original's 0x170). It eases the
+camera's height (`m_158`, 0 to 0x1000) by the bike's slope and speed,
+puts the eye behind and above the bike's heading, turns it about the bike
+by the camera's angle (`m_144` plus the spring at 0x160, an `AnimChan`
+eased by `func_8006BBC4`), and keeps it out of the scenery
+(`func_8004FE38`, which returns whether it moved it). What mattered:
+
+- Copies into the camera's fields go through `VecCopyL30` (the three
+  loads, then the first store at the field's offset and the other two
+  through its address in a register, as the original's
+  `sw $v0, 0x11C($s5); sw $a0, 4($v1)`). A struct assignment gives three
+  stores at the offsets and `$t` registers. The copies from the body's
+  fields to the stack (`pos = m->m_64`) are struct assignments.
+- The camera's `m_110`, `m_104` and `m_128` are taken as pointers at the
+  top of the blocks that use them (`Vec30 *p110 = &c->m_110;`): the
+  original computes these addresses before the block's first call and
+  keeps them in `$s7`, `0x140($sp)` and `$s3`.
+- `kind == 2 || kind == 3` is folded into an unsigned range test; the
+  original tests both, so the two arms are written out (cross-jumping
+  merges them again). `a + (kind == 3 ? 0x400 : 0x1400)` folds the
+  addition into each arm; the original picks the constant into a variable
+  first.
+- The height's difference `d = c->m_158 - c->m_150` comes before the copy
+  of the body's vector to the stack: after the copy GCC loads the height
+  again.
+
+Left: the original also spills the race flag and `&c->m_104`, keeps `c`
+in `$s5` and the body in `$s2`, and holds the addresses of each
+scale-then-divide pair's vectors (`func_800996D4` then `func_8009975C`) in
+saved registers, `&tmp` in `$s1` before the first call and `&out` in
+`$s0`, as an inline function's pointer arguments would. An inline with a
+local temporary gave a new stack slot and plain addresses; inlines
+returning the vector by value added copies.

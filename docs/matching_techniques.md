@@ -631,6 +631,12 @@ at each position.
 
 ### Branches
 
+- **A test of several values as a macro, not an inline function.**
+  chunk_36b's `func_8005A59C` branches straight on `k == 1 || k == 2 || k
+  == 4 || k == 5 || k == 6` (`sltiu` on `k - 1` for the first two, then
+  `beq`s) three times. Written as a `static inline int` returning that
+  condition, GCC makes the 0/1 value and tests it (nine more
+  instructions); as a macro it branches as the original.
 - **`a && !b` is `sltiu`.** chunk_17's `func_80033E4C` sets a flag
   `k = m->m_2E8 && !(c < 3);` (`slti` then `sltiu $s0, $v0, 1`); as
   `k = 0; if (m->m_2E8) k = (c < 3) == 0;` combine folds the test into
@@ -1252,6 +1258,14 @@ before the loop, is `while (!done && i < n)`: GCC rotates the loop on the
 flag, known 0 on entry. With `while (i < n)` and `if (done) break;` it
 copies the count's test before the loop (chunk_37's `func_8005BC94`, 75 off
 to 0).
+
+A count over the five bikes whose loop compares the bike's pointer from
+before its decrement with the first bike's (`addu $v0, $v1, $zero` in the
+body, then `bne $v0, $a2, top` with the decrement in the delay slot) is an
+explicit pointer loop, `b = &r->m_2E8[4]; do { ... } while (b-- !=
+r->m_2E8);`. Written with a counter (`for (i = 4; i >= 0; i--)`, or `do
+... while (i--)`), even in an inline function with a counter of its own,
+GCC keeps the counter and its `bgez` (chunk_36b's `func_8005A59C`).
 
 ### Temporaries and folding
 
