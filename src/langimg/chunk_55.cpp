@@ -303,7 +303,211 @@ int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F5E8);
 #endif
 
+#ifdef NON_MATCHING
+// In the original's shape (the OT's base read before the spacing and `ot + 1` taken in each
+// ADD_PRIM55, so GCC computes it once before the loop; the kerning table through a local, the
+// switches on an unsigned value for their tests of 1, 0 and 2). Left: the saved registers (the
+// original's `ot + 1` goes to the stack and the line's width gets $fp; here the reverse, and
+// the position, the string and the colour take other ones), 351 off.
+/* A text drawn at x, y with kerning, line by line: aligned by D_800C89D0's flags (measured
+ * first), a sprite each glyph; its place and size to D_800CBCD8..D_800CBCDE, its size returned
+ * (width in the low half). */
+int func_8007F948(void *font, void *t, int x, int y) {
+    Font55 *f = (Font55 *)font;
+    u8 *s;
+    int cy, w, h, x0, y0, maxw, maxh, lh, pal, flags, mode, spc;
+    int sp, col, cx;
+    u8 prev;
+    int lw;
+    short first;
+    u32 size;
+    u32 *p, *ot;
+    int c;
+
+    prev = 0;
+    lw = 0;
+    maxw = 0;
+    maxh = 0;
+    first = 0;
+    pal = (D_800C89E4 != -1 ? D_800C89E4 : f->m_14) << 16;
+    col = D_800C89DC;
+    flags = D_800C89D0;
+    mode = D_800C89D4;
+    sp = D_800C89E0;
+    s = (u8 *)t;
+    if (!flags) {
+        cx = x;
+        cy = y;
+    } else {
+        func_8007F5E8(f, s, &size, &first);
+        cy = y;
+        w = size >> 16;
+        h = size & 0xFFFF;
+        switch ((u32)(flags & 0xF)) {
+        case 0:
+            cx = x;
+            break;
+        case 1:
+            cx = x + (w >> 1) - (first >> 1);
+            break;
+        case 2:
+            cx = x + (w - first);
+            break;
+        }
+        if (flags & 0x30) {
+            int d = w;
+
+            if (flags & 0x10) {
+                d >>= 1;
+            }
+            cx -= d;
+        }
+        if (flags & 0x300) {
+            int d = h;
+
+            if (flags & 0x100) {
+                d >>= 1;
+            }
+            cy = y - d;
+        }
+    }
+    p = D_800C8C70;
+    x0 = cx;
+    lh = f->m_00 + (s8)f->m_05;
+    y0 = cy;
+    ot = D_800CBDC0;
+    if (sp != -1) {
+        spc = sp;
+    } else {
+        spc = f->m_04;
+    }
+    while ((c = *s++) != 0) {
+        int adv;
+
+        switch (c) {
+        case '\n':
+            cy += lh;
+            switch ((u32)(flags & 0xF)) {
+            case 0:
+                cx = x;
+                break;
+            case 1:
+                cx = x + ((w >> 1) - (func_8007F33C(f, s) >> 1));
+                break;
+            case 2:
+                cx = x + (w - func_8007F33C(f, s));
+                break;
+            }
+            switch (flags & 0xF0) {
+            case 0x10:
+                cx -= w >> 1;
+                break;
+            case 0x20:
+                cx -= w;
+                break;
+            }
+            if (maxw < lw) {
+                maxw = lw;
+            }
+            lw = 0;
+            goto next;
+        case '\t':
+            adv = f->m_06 * 2;
+            break;
+        case ' ':
+            if (f->m_02 <= ' ') {
+                Glyph55 *g = &f->m_18[c - f->m_02];
+
+                p[0] = 0x04000000;
+                p[1] = col | 0x64000000;
+                p[3] = *(u16 *)g | pal;
+                p[4] = g->m_02 | f->m_00 << 16;
+                p[2] = (cx & 0xFFFF) | cy << 16;
+                ADD_PRIM55(ot + 1, p);
+                p += 5;
+                adv = g->m_02;
+            } else {
+                adv = f->m_06;
+            }
+            adv += spc;
+            break;
+        default: {
+            u8 i = c - f->m_02;
+            Glyph55 *g;
+
+            if (i >= f->m_01) {
+                goto next;
+            }
+            if (f->m_08) {
+                if (f->m_07) {
+                    int base = ((f->m_01 * f->m_01) & ~3) + 4;
+
+                    if (prev) {
+                        s8 *kt = (s8 *)f->m_18;
+
+                        cx += kt[prev - f->m_02 + f->m_01 * i];
+                    }
+                    g = (Glyph55 *)((u8 *)&f->m_18[i] + base);
+                } else {
+                    if (prev) {
+                        cx += func_8007F2C8((Tab55 *)f, prev, c);
+                    }
+                    g = &f->m_18[i] + f->m_08;
+                }
+            } else {
+                if (f->m_0A != 0xFFFF && prev) {
+                    int k = func_80081330((*D_800C8D8C)[f->m_07], prev, c);
+
+                    if (k) {
+                        cx += k * f->m_00 / f->m_0A;
+                    }
+                }
+                g = &f->m_18[i];
+            }
+            p[0] = 0x04000000;
+            p[1] = col | 0x64000000;
+            p[3] = *(u16 *)g | pal;
+            p[4] = g->m_02 | f->m_00 << 16;
+            p[2] = (cx & 0xFFFF) | cy << 16;
+            ADD_PRIM55(ot + 1, p);
+            p += 5;
+            adv = g->m_02 + spc;
+            break;
+        }
+        }
+        cx += adv;
+        lw += adv;
+    next:
+        prev = c;
+    }
+    p[0] = 0x01000000;
+    p[1] = (f->m_16 & 0x19F) | (mode & 3) << 5 | 0xE1000200;
+    ADD_PRIM55(ot + 1, p);
+    p += 2;
+    if (!flags) {
+        if (maxw < lw) {
+            maxw = lw;
+        }
+        if (lh > 0) {
+            maxh = lh;
+        }
+        w = maxw;
+        h = maxh;
+    }
+    p[0] = 0x01000000;
+    p[1] = (mode & 3) << 5 | 0xE1000200;
+    D_800C8C70 = p;
+    ADD_PRIM55(D_800CBDC0 + 1, p);
+    D_800CBCD8 = x0;
+    D_800CBCDA = y0;
+    D_800C8C70 = p + 2;
+    D_800CBCDC = w;
+    D_800CBCDE = h;
+    return w | h << 16;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F948);
+#endif
 
 /* A text drawn at x, y (aligned by D_800C89D0's flags): a sprite each glyph,
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it

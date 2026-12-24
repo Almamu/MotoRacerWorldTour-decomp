@@ -67,7 +67,7 @@ globals.
 | `func_8007345C` | parked | a free entry at random: the original walks two pointers and resets both |
 | `func_8007351C` | matches | how many entries are free |
 | `func_8007356C` | matches | the entries ahead passed on, with their heading |
-| `func_800736BC` | parked | the entries near a racer: its box and reach tested, pushed away (4 off, registers) |
+| `func_800736BC` | matches | the entries near a racer: its box and reach tested, pushed away |
 | `func_80073AA0` | parked | a kind's range along the track: registers |
 | `func_80073E54` | asm | 225 instructions |
 | `func_80073C2C` | parked | whether a stretch of track is free: an invariant hoisted |
@@ -235,3 +235,13 @@ again), with `-fmove-all-movables -fno-rerun-cse-after-loop`.
   in `$v0` and `$v1` where the original has `$a1` and `$v0`; field copies,
   a struct copy, temporaries, inline copies, the sweeps (swap, do-while) and a
   permuter run (6000 iterations) don't move it.
+
+## Seventh wave, group 4
+
+- **`func_800736BC`** (4 off) matches: `func_800998D0` (a vector's
+  difference, `a - b` into `out`) is declared returning `void` in this
+  chunk; none of its callers here use the result. Declared returning the
+  vector, the call sets `$v0`, and the entry's position's y and z took
+  `$v0` and `$v1`; as `void`, they come out in the original's `$a1` and
+  `$v0`. A permuter run on the unchanged C found it (the `void`) within a
+  few hundred iterations.

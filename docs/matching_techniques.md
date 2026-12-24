@@ -745,6 +745,12 @@ at each position.
   unsigned test (`addiu`, `sltiu 2`). chunk_56's `func_80082BEC` tests
   them apart: `if (v != -1) { if (v != 0) { ... } else { c[0] = 0; } }
   else { c[0] = 0; }`, the two `else`s merged by cross-jumping.
+- **An unsigned index: three equality tests, no `slti`.** chunk_55's
+  `func_8007F948` switches over 0, 1 and 2 with `== 1`, `== 0`, `== 2`
+  (`beq`, `beqz`, `beq`). On `flags & 0xF` (an `int`) GCC's tree tested
+  `== 1`, then `< 2`, then each side; on `(u32)(flags & 0xF)` it knows
+  nothing is below 0, and the `< 2` went (41 fewer instructions
+  differing, both switches of the function).
 - **An empty case shapes the compare tree.** chunk_15's `func_80030458`
   switches over 4 and 5 with a balanced tree (`== 4`, `< 5`, `== 5`);
   with only those two cases GCC compared twice, and an empty `case 3:
@@ -1049,6 +1055,16 @@ to 0).
 
 ### Temporaries and folding
 
+- **A pointer read once, its `+ 1` written at each use.** When the
+  original loads a global before a loop, adds to it just before the loop
+  test (in another block) and keeps the sum in a late stack slot (after
+  the loop's hoisted values), the source read the global into a local and
+  wrote the sum at each use: `ot = D_800CBDC0;` then `ADD_PRIM55(ot + 1,
+  p)` in the loop and after it. GCC's global CSE computes `ot + 1` once
+  where every path needs it, a new pseudo. With `ot = D_800CBDC0 + 1;` the
+  sum is computed at the load; with `D_800CBDC0 + 1` at each use, the
+  stores through the packet pointer kill the load and it's done in the
+  loop (chunk_55's `func_8007F948`).
 - **Where the constant offset goes in an address.** `lhu $v0, 0xD8($a0)`
   after `addu $a0, table, index` is the offset folded into the load; GCC
   did that for a scale read into a local first (`int sc = t->m_D8[c].a;`),
@@ -2105,6 +2121,12 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   although it returns its destination: with a pointer return the copy
   after the call gets other registers. The original's header declared it
   so; keep such a declaration where the caller needs it, with a comment.
+  It shows before the call too: chunk_49's `func_800736BC` stores three
+  words to the stack just before calling `func_800998D0` (`a - b`); with
+  the vector's pointer returned, the last two took `$v0` and `$v1` where
+  the original has `$a1` and `$v0`, and declared `void` it matched (4 off,
+  a second permuter run found it after a first and every source change
+  missed it).
   And the other way: chunk_26's `func_80046C40` needs `func_8003CBA0`
   declared returning `int`, though nothing reads it: the constant stored
   after the call then goes in `$v1`, as in the original, `$v0` holding the
