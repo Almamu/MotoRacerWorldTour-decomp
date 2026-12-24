@@ -233,3 +233,20 @@ clamp through a temporary 32-34, `v = a / 4` 52.
   reloaded after that store), and the earlier sweeps' `do`s dropped: 49
   to 1.
 - `any = 1` after the jump's `D_800D11C0[i] = 3`: 0.
+
+## Wave 17 (group 3u)
+
+- `func_8006A028` matches (2 off before), and the `do` is gone. Two
+  changes together: one variable for both distances (`dd = x - ox;` in
+  the first branch, `dd = y - oy;` before the second test) and a count
+  declared in each branch (`int lz;` in each block). The `.greg` showed
+  why the 2 were left: x's distance was a pseudo local to its block,
+  and local alloc kept the 30 (whose life spans the whole block) in `$v0`,
+  so the distance went to `$v1`. As one variable with y's, the
+  distance is a global pseudo and gets `$v0`. On its own that broke the
+  count: `oy` then prefers `$v1` (it dies in the `sllv $v1` of the last
+  block), and global alloc's first pass skips a register that a
+  conflicting pseudo prefers, so the shared count took `$a3`. Counts
+  local to their blocks are allocated by local alloc, which doesn't look
+  at preferences, and get `$v1`. Neither change alone matches (the
+  shared variable: 13 aligned; counts per block: 26).

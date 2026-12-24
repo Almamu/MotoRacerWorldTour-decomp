@@ -684,37 +684,32 @@ void func_80069FB8(Snd44 *o, Pos44 *x) {
     }
 }
 
-#ifdef NON_MATCHING
-// Registers only (2 off): x's distance goes to $v1 where the original has $v0. The count's
-// subtraction in do { } while (0) (from 5 off) gives the count more weight in global alloc
-// (tools/regprio.py: 5 refs, ahead of the shift's 8 over 13), so it takes $v1 before the shift
-// takes $a3; but local alloc still won't give x's distance and the 30 one register, though their
-// lives don't overlap in the lreg dump. y's distance taken before its test (the permuter's).
-// Not it: the count in sx itself, 30 in a local, an unsigned count, block-scoped counts, a
-// register variable in $v1 (37 off), x's distance before its test (15-25), GTE_LZC as separate
-// mtc2 and mfc2 statements, the count's asm with a memory clobber (all 2 with the do).
 /* A move from the position to (x, y) set up over d frames from frame t: both ends shifted left
- * as far as the larger distance's leading zeros allow (GTE_LZC). */
+ * as far as the larger distance's leading zeros allow (GTE_LZC). One variable for both
+ * distances (a global pseudo: x's distance and the 30 then share $v0) and a count of each
+ * branch's own (local to its block, $v1). */
 void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
     int sx = 0;
     int sy = 0;
     int ox = o->m_10;
     int oy = o->m_14;
-    int lz;
-    int dy;
+    int dd;
     int s;
 
     o->m_28 = D_800D60EC + t;
     o->m_2C = o->m_28 + d;
     if (x != ox) {
-        GTE_LZC(lz, x - ox);
-        do {
-            sx = 30 - lz;
-        } while (0);
+        int lz;
+
+        dd = x - ox;
+        GTE_LZC(lz, dd);
+        sx = 30 - lz;
     }
-    dy = y - oy;
+    dd = y - oy;
     if (y != oy) {
-        GTE_LZC(lz, dy);
+        int lz;
+
+        GTE_LZC(lz, dd);
         sy = 30 - lz;
     }
     s = sy;
@@ -727,9 +722,6 @@ void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
     o->m_24 = y << s;
     o->m_30 = s;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_8006A028);
-#endif
 
 void func_8006A0D0(void) {
 }
