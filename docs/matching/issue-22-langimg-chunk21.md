@@ -81,7 +81,7 @@ saved registers over its loop; the other functions don't change).
 | `func_8003B7E0` | matches | a named link found |
 | `func_8003B850` | matches | the scene's draw |
 | `func_8003BD5C` | matches | the colour zone set |
-| `func_8003BF0C` | asm | 774 instructions |
+| `func_8003BF0C` | parked | the scene's frame: the light, the items' close, open and start (79 off, Group 2d, wave 4) |
 | `func_8003CB24` | matches | an item found by name |
 | `func_8003CBA0`, `func_8003CC78` | match | an item made current |
 | `func_8003CC9C` | matches | back n items |
@@ -105,3 +105,60 @@ saved registers over its loop; the other functions don't change).
   jump table followed by a zero word, the end of this file's `.rodata`;
   without it spelled out (`D_800B73DC`) every later datum moves by 4,
   which only the full build shows.
+
+## Group 2d, wave 4
+
+`func_8003BF0C` (774 instructions, never written before) is now written and
+parked at 79 off. It is the scene's frame. It first steps the current item
+and copies its light's position out to `D_800CBCA8` (when `m_150` is set).
+Then, if the current item differs from the next one or flags 4 or 8 are
+set, it advances the change by mode:
+
+- 0: closes the next item (its `%sCLOSE` hook, an element's sequence started)
+- 1: opens the current one (fog, sounds, `%sPREOPEN`, a sequence, `%sOPEN`)
+- 2: waits for its sequences
+- 3: starts it (the colour zone, the buffers copied one way or the other by
+  flag 1, `%sSTART`)
+
+Last, it runs the item's `m_64` and both sequence sets. The cases fall
+through to the next when nothing has started.
+
+`Stage21` now holds the item's other fields: the sequence name at 0x04,
+the next mode at 0x2E, the zone's mode in bits 4-7 of 0x30 and its
+parameters at 0x34, the `SeqSet` at 0x50 and the frame hook at 0x64.
+`Fns21`'s first table holds the hooks. `Zone21` runs to 0x5C, and
+`Scene21` gained `m_04`, `m_150`, `m_170` and `m_174`.
+
+What its shape needed, found so far:
+
+- The stack (0xC0, as the original's). The hook's name comes from an inline
+  that returns a pointer to its own buffer (`HookName21`). That buffer is a
+  freed temporary, so case 0's lands past the light's copy and the later
+  ones on top of it. The hook pointer (`Hook21 *h`) is declared after that
+  statement, one per case. The zone's four parameters are four `int`
+  scalars, not an `int v[4]`: an array takes a freed temporary slot, while
+  the scalars, like `h`, go where the original's are.
+- The tests of flag 1 with an `else` written as `(s->m_A94 & 1) == 0`.
+  `!(s->m_A94 & 1)` gives `xori`/`beqz` where the original has
+  `andi`/`bnez`. The two `func_80039E74` calls of case 0 and case 1 are
+  one call per branch.
+- In case 0, the element's name is set in both branches of the kind test,
+  so the item is loaded again after the join.
+- The test `case 0: case 5:` of the next mode has a `case 6: case 7:
+  break;`, so the decision tree tests 5 first.
+- `m_174 > m_170`, not `m_170 < m_174`. The frame hook's item is a local of
+  its own block (`$v0`, not the function's `it` in `$s0`). The zone's mode
+  tested for 0 goes through an inline accessor (`lbu`/`srl`, not
+  `lw`/`andi 0xF0`).
+
+What's left:
+
+- In case 0, its started flag is in `$s7` where the original has `$s5`, so
+  the hook search's counter and the hoisted addresses rotate. Declaring the
+  flag per case, swapping the declarations, and setting it inside the `if`
+  or later didn't change this.
+- The light's position is read back through a pointer to its stack copy
+  (`addiu $v1, $sp, 0x18`). Tried: a pointer local, an inline taking a
+  pointer, one taking the vector by value, and an inline returning the
+  vector.
+- In case 1, the flags and the item are in each other's registers.

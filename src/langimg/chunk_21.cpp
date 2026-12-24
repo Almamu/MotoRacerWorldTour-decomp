@@ -1,9 +1,11 @@
 #include "common.h"
-#include "psyq.h"
 #include "langimg/cobjet.h"
+#include "langimg/seq.h"
+#include "psyq.h"
 
 /* A scene (chunk_23's named object with its items): the items' history,
- * found by name, and its buffers (docs/matching/issue-22-langimg-chunk21.md). */
+ * found by name, and its buffers (docs/matching/issue-22-langimg-chunk21.md).
+ */
 
 extern "C" {
 // An item (0x74 bytes): its name first
@@ -35,6 +37,9 @@ struct Zone21 {
     int m_08, m_0C;
     u8 m_10[8];
     int m_18, m_1C;
+    u8 m_20[0x34];
+    int m_54;
+    int m_58;
 };
 
 // The zone's parameters: four indices into the table, or four values
@@ -78,14 +83,24 @@ struct Cam21 {
 };
 // The scene's current item, seen as a stage
 struct Stage21 {
-    u8 m_00[0x28];
-    int m_28;
-    unsigned m_2C_lo : 24;
+    char *m_00;    // its name
+    char *m_04;    // its sound sequence's name, or none
+    s8 m_08[0x20]; // its text
+    int m_28;      // its fog's distance, or 0
+    unsigned m_2C_lo : 16;
+    unsigned m_2E : 8; // the scene's next mode
     int m_draw : 2;
     unsigned m_2C_hi : 6;
-    u8 m_30[8];
+    unsigned m_30_lo : 4;
+    unsigned m_zone : 4; // its colour zone's mode
+    unsigned m_30_b8 : 1;
+    unsigned m_30_hi : 23;
+    Par21 *m_34;      // its colour zone's parameters
     CobjetList *m_38; // its objects
-    u8 m_3C[0x2C];
+    u8 m_3C[0x14];
+    SeqSet m_50; // its sequences (m_58: running)
+    u8 m_60[4];
+    void (*m_64)(struct Scene21 *s); // each frame
     void (*m_68)(struct Scene21 *s); // before drawing
     void (*m_6C)(struct Scene21 *s); // after
 };
@@ -94,8 +109,14 @@ struct Fn21 {
     char *m_00;
     void (*m_04)(struct Scene21 *s, int why, struct Menu21 *m);
 };
+// A named hook (8 bytes)
+struct Hook21 {
+    char *m_00;
+    void (*m_04)(struct Scene21 *s, int a);
+};
 struct Fns21 {
-    u8 m_00[8];
+    Hook21 *m_00;
+    int m_04; // how many
     Fn21 *m_08;
     int m_0C; // how many
 };
@@ -144,7 +165,8 @@ struct Ev21 {
 };
 // The scene
 struct Scene21 {
-    u8 m_00[8];
+    u8 m_00[4];
+    int m_04;
     int m_08; // its view's index
     int m_0C; // its fog's distance
     u8 m_10[0x28];
@@ -152,18 +174,21 @@ struct Scene21 {
     u8 m_3C[0x20];
     struct Fns21 *m_5C;
     CobjetList *m_60; // the overlay's objects
-    u8 m_64[0x10];
+    SeqSet m_64;
     struct Tab21 m_74;
     u8 m_8C[0x4C];
     struct Zone21 m_D8;
-    u8 m_F8[0x50];
+    u8 m_134[0x14];
     int *m_148; // a table
     int m_14C;  // its size
-    u8 m_150[0x14];
+    int m_150;  // a light's index, or -1
+    u8 m_154[0x10];
     int m_164;
     int m_168;
     Link21 *m_16C;
-    u8 m_170[0x900];
+    int m_170; // a time limit, or -1
+    int m_174; // the time
+    u8 m_178[0x8F8];
     int m_A70; // how many items
     u8 m_A74[8];
     Item21 *m_A7C; // the items
@@ -512,7 +537,371 @@ void func_8003BD5C(Scene21 *s, int mode, Par21 *p) {
     }
 }
 
+#ifdef NON_MATCHING
+// 79 of 774 off, the frame and the shape the original's: case 0's registers (its started flag in $s7, the
+// original's $s5, so the hook search's counter and the hoisted name and hook addresses rotate), the light's
+// position read back through a pointer to its copy in the original (addiu $v1, $sp, 0x18), and case 1's flags
+// and item in each other's registers.
+// What func_8003B248 finds: an element of an item's array at 0x40 (chunk_20's
+// Elem20)
+struct Elem21 {
+    int m_00;
+    s8 m_04[0x20];
+    void *m_24;
+    int m_28;
+    int m_2C;
+    Seq *m_30;
+};
+extern "C" {
+void func_8003BF0C(Scene21 *s);
+void func_80039BD8(Item21 *it, Scene21 *s);
+void func_8008CE34(Zone21 *z);
+void func_80080678(void);
+void func_8001687C(void);
+void func_8003AC94(Item21 *it);
+Elem21 *func_8003B248(Item21 *it, int kind, const s8 *name);
+void func_8008C83C(Zone21 *z, int *a, int *b, int *c, int *d);
+extern int D_800C4D98;
+extern int D_800C4D9C;
+extern int D_800CBCA0;
+extern int D_800CBCA4;
+extern int D_800CBCA8;
+extern int D_800CBCAC;
+extern int D_800CBCB0;
+extern int D_800CC030[];
+extern char D_800C4DA0[]; // "LightMotion"
+extern char D_800C4DAC[]; // "%sCLOSE"
+extern s8 D_800C4DB4[];   // ""
+extern char D_800C4DB8[]; // "NULL"
+extern char D_800C4DC0[]; // "%sPREOPEN"
+extern char D_800C4DCC[]; // "%sOPEN"
+extern char D_800C4DD4[]; // "%sSTART"
+}
+
+#define CUR21(s) ((Stage21 *)(s)->m_A80)
+#define NEXT21(s) ((Stage21 *)(s)->m_A84)
+
+static inline int Bit21(int n) {
+    return 1 << n;
+}
+
+// The hook named name into *out, if there is one
+static inline void FindHook21(Fns21 *t, const char *name, Hook21 **out) {
+    int i;
+
+    for (i = 0; i < t->m_04; i++) {
+        if (!func_800A60AC(t->m_00[i].m_00, name)) {
+            *out = &t->m_00[i];
+            break;
+        }
+    }
+}
+
+// A hook's name: an item's and its step's (in the inline's frame, used by the
+// statements after)
+static inline char *HookName21(const char *fmt, const char *item) {
+    char name[0x40];
+
+    sprintf(name, fmt, item);
+    return name;
+}
+
+static inline int ZoneOf21(Stage21 *t) {
+    return t->m_zone;
+}
+
+// The scene's frame: the light's motion, then the items' change (close the
+// next, open the current, start it) and the current item's hooks and sequences
+void func_8003BF0C(Scene21 *s) {
+    Stage21 *it;
+    Zone21 *k;
+    Item21 *cur;
+    int started;
+    int opened;
+
+    if (s->m_A94 & 0x10) {
+        return;
+    }
+    if (s->m_A90 == 1) {
+        it = NEXT21(s);
+    } else {
+        it = CUR21(s);
+    }
+    if (s->m_A90 == 0) {
+        func_80039E74(s->m_A80, 0);
+    }
+    func_80039BD8(s->m_A80, s);
+    D_800C4D98 = 0;
+    D_800C4D9C = 0;
+    if (*s->m_AA8 != *s->m_A98) {
+        *s->m_AA8 = *s->m_A98;
+    }
+    k = &s->m_D8;
+    func_8008CE34(k);
+    func_80080678();
+    switch (s->m_A90) {
+    case 0:
+    case 5:
+        if (s->m_A80 == s->m_A84) {
+            s->m_A90 = it->m_2E;
+        }
+        break;
+    case 6:
+    case 7:
+        break;
+    }
+    if (s->m_170 != -1) {
+        if (s->m_04 == 0) {
+            s->m_174 += D_800D6128;
+        } else {
+            s->m_174 = 0;
+        }
+        if (s->m_174 > s->m_170) {
+            s->m_A94 |= 8;
+        }
+    }
+    if (s->m_150 != -1) {
+        Cobjet *e = func_80017E10(it->m_38, D_800C4DA0, 11);
+        Vector3 p;
+
+        {
+            int i = s->m_150;
+
+            D_800CBCA0 = i;
+            D_800CBCA4 = D_800CC030[i];
+        }
+        p = e->m_pos;
+        D_800CBCA8 = p.vx;
+        D_800CBCAC = p.vy;
+        D_800CBCB0 = p.vz;
+    }
+    cur = s->m_A80;
+    if (cur != s->m_A84 || (s->m_A94 & 0xC)) {
+        switch (s->m_A90) {
+        case 0: {
+            s->m_A90 = 1;
+            func_80039E74(cur, 1);
+            started = 0;
+            if (s->m_A84) {
+                int kind;
+                const s8 *name;
+                Elem21 *el;
+
+                func_80019B2C(func_80019C78(&NEXT21(s)->m_50, NEXT21(s)->m_00), -1);
+                char *n = HookName21(D_800C4DAC, NEXT21(s)->m_00);
+                Hook21 *h;
+
+                h = 0;
+                FindHook21(s->m_5C, n, &h);
+                if (h && h->m_04) {
+                    h->m_04(s, (s->m_A94 ^ 1) & 1);
+                }
+                if ((s->m_A94 & 1) == 0) {
+                    kind = 2;
+                    name = NEXT21(s)->m_08;
+                } else {
+                    kind = 4;
+                    name = NEXT21(s)->m_08;
+                }
+                el = func_8003B248(s->m_A84, kind, name);
+                if (!el) {
+                    el = func_8003B248(s->m_A84, kind, D_800C4DB4);
+                }
+                s->m_A94 &= ~0x20;
+                if (el && func_800A60AC(el->m_30->Get(), D_800C4DB8)) {
+                    func_80019D0C(&NEXT21(s)->m_50, el->m_30, el->m_2C, el->m_28, -1);
+                    started = 1;
+                    func_8001983C(el->m_30);
+                    s->m_A94 |= 0x20;
+                }
+                if ((u32)(NEXT21(s)->m_zone - 2) < 2 && el) {
+                    int a, b, c, d;
+
+                    k->m_54 = el->m_30->m_14;
+                    k->m_58 = 0;
+                    a = NEXT21(s)->m_34->m_10;
+                    b = NEXT21(s)->m_34->m_14;
+                    c = NEXT21(s)->m_34->m_18;
+                    d = NEXT21(s)->m_34->m_1C;
+                    func_8008C83C(k, &a, &b, &c, &d);
+                }
+                if (s->m_A84 && !ZoneOf21(NEXT21(s))) {
+                    func_8003BD5C(s, 0, NEXT21(s)->m_34);
+                }
+                func_80039E74(s->m_A80, 6);
+                if ((s->m_A94 & 1) == 0) {
+                    func_80039E74(s->m_A80, 2);
+                } else {
+                    func_80039E74(s->m_A80, 3);
+                }
+                if (started) {
+                    break;
+                }
+            } else {
+                func_8003BD5C(s, 0, 0);
+            }
+        }
+        case 1: {
+            Elem21 *el;
+            Hook21 *h;
+
+            if (s->m_A84 && NEXT21(s)->m_50.m_08) {
+                break;
+            }
+            opened = 0;
+            if (CUR21(s)->m_28) {
+                s->m_0C = CUR21(s)->m_28;
+            } else {
+                s->m_0C = 0xBE;
+            }
+            s->m_A90 = 2;
+            if (!(s->m_A94 & 4)) {
+                func_8003AC94(s->m_A80);
+            }
+            if (s->m_A84 && NEXT21(s)->m_04) {
+                Seq *q = func_80019C78(&s->m_64, NEXT21(s)->m_04);
+
+                func_80019BC4(q, 1, -1);
+                func_80019A98(q, 0x180000, 0);
+            }
+            func_8001687C();
+            {
+                char *n = HookName21(D_800C4DC0, CUR21(s)->m_00);
+
+                h = 0;
+                FindHook21(s->m_5C, n, &h);
+                if (h && h->m_04) {
+                    h->m_04(s, (s->m_A94 ^ 1) & 1);
+                }
+            }
+            if (CUR21(s)->m_04) {
+                func_80019D60(&s->m_64, CUR21(s)->m_04, 0, 0, -1);
+            }
+            el = 0;
+            if (!(s->m_A94 & 4)) {
+                Item21 *c = s->m_A80;
+                const s8 *name = 0;
+                int kind;
+
+                if ((s->m_A94 & 1) == 0) {
+                    kind = 1;
+                    if (s->m_A84) {
+                        name = NEXT21(s)->m_08;
+                    }
+                } else {
+                    kind = 3;
+                    name = ((Stage21 *)c)->m_08;
+                }
+                if (c) {
+                    el = func_8003B248(c, kind, name);
+                }
+                if (!el) {
+                    el = func_8003B248(s->m_A80, kind, D_800C4DB4);
+                }
+                s->m_A94 &= ~0x20;
+                if (el && func_800A60AC(el->m_30->Get(), D_800C4DB8)) {
+                    func_80019D0C(&CUR21(s)->m_50, el->m_30, el->m_2C, el->m_28, -1);
+                    opened = 1;
+                    func_8001983C(el->m_30);
+                    s->m_A94 |= 0x20;
+                }
+            }
+            func_80039E74(s->m_A80, 7);
+            if (s->m_A80 && (u32)(CUR21(s)->m_zone - 2) < 2 && el) {
+                int a, b, c, d;
+
+                k->m_54 = el->m_30->m_14;
+                k->m_58 = 0;
+                a = CUR21(s)->m_34->m_10;
+                b = CUR21(s)->m_34->m_14;
+                c = CUR21(s)->m_34->m_18;
+                d = CUR21(s)->m_34->m_1C;
+                func_8008C83C(k, &a, &b, &c, &d);
+            }
+            if (!ZoneOf21(CUR21(s))) {
+                func_8003BD5C(s, 0, CUR21(s)->m_34);
+            }
+            if ((s->m_A94 & 1) == 0) {
+                func_80039E74(s->m_A80, 4);
+            } else {
+                func_80039E74(s->m_A80, 5);
+            }
+            {
+                char *n = HookName21(D_800C4DCC, CUR21(s)->m_00);
+
+                h = 0;
+                FindHook21(s->m_5C, n, &h);
+                if (h && h->m_04) {
+                    h->m_04(s, (s->m_A94 ^ 1) & 1);
+                }
+            }
+            if (opened) {
+                break;
+            }
+        }
+        case 2:
+            if (!CUR21(s)->m_50.m_08) {
+                s->m_A90 = 4;
+            }
+            break;
+        case 3:
+            s->m_A84 = cur;
+            if (s->m_A94 & 4) {
+                s->m_A90 = 6;
+            } else if (s->m_A94 & 8) {
+                s->m_A90 = 7;
+            } else {
+                s->m_A90 = 0;
+            }
+            func_8003BD5C(s, CUR21(s)->m_zone, CUR21(s)->m_34);
+            func_80019D0C(&CUR21(s)->m_50, func_80019C78(&CUR21(s)->m_50, CUR21(s)->m_00), 1, 0,
+                          -1);
+            if ((s->m_A94 & 1) == 0) {
+                func_8003CD38(s);
+                memcpy(s->m_AA4, s->m_A9C, (s->m_AAC + s->m_AB0 + 2) * 4);
+            } else {
+                memcpy(s->m_A9C, s->m_AA4, (s->m_AAC + s->m_AB0 + 2) * 4);
+            }
+            s->m_A94 = (s->m_A94 & ~0x200) | (CUR21(s)->m_30_b8 << 9);
+            {
+                char *n = HookName21(D_800C4DD4, CUR21(s)->m_00);
+                Hook21 *h;
+
+                h = 0;
+                FindHook21(s->m_5C, n, &h);
+                if (h && h->m_04) {
+                    h->m_04(s, (s->m_A94 ^ 1) & 1);
+                }
+            }
+            s->m_A94 = s->m_A94 & ~Bit21(3) & ~Bit21(2) & ~Bit21(1) & ~Bit21(0);
+            break;
+        }
+    }
+    {
+        Stage21 *t;
+
+        if (s->m_A90 == 1 || s->m_A90 == 4) {
+            t = NEXT21(s);
+        } else {
+            t = CUR21(s);
+        }
+        if (t && t->m_64) {
+            t->m_64(s);
+        }
+    }
+    if (s->m_A90 == 1) {
+        it = NEXT21(s);
+    } else {
+        it = CUR21(s);
+    }
+    if (it) {
+        func_80019E30(&it->m_50);
+    }
+    func_80019E30(&s->m_64);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_21", func_8003BF0C);
+#endif
 
 Item21 *func_8003CB24(Scene21 *s, const char *name) {
     int i = 0;
