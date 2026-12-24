@@ -17,7 +17,7 @@ The race of chunk_37 (`Own38`) and its run's five bikes (0x568 bytes):
 
 One file, `src/langimg/chunk_38.cpp`, 0x8005D15C-0x8005F464.
 
-17 functions: 12 match, 4 are parked, 1 is still asm.
+17 functions: 13 match, 3 are parked, 1 is still asm.
 
 ## The settings
 
@@ -83,7 +83,7 @@ global (`D_800CB3C8`).
 | `func_8005DD70` | matches | a bike's calls by kind |
 | `func_8005DE2C` | parked | a bike's controls into flags: an unused load |
 | `func_8005DF6C` | matches | the bikes passed to `func_8006C094` |
-| `func_8005E000` | parked | a configuration copied: the record's copy |
+| `func_8005E000` | matches | a configuration copied |
 | `func_8005E0D8` | matches | a bike of kind 1 passed on with the time |
 | `func_8005E1D0` | matches | a value read for a bike of kind 1 |
 | `func_8005E2A8` | matches | a bike of kind 1 passed to `func_8006C694` |
@@ -160,3 +160,13 @@ global (`D_800CB3C8`).
   (mode is 8, 4, 0x20 or 0x10, or D_800D5F40 is 1 or 3) slot = 0;
   s->m_5A0 = &o->m_388[slot];`. Clearing `k` itself put the mode in
   `$a0` (7 off).
+
+## Fourth wave, group 3
+
+- **`func_8005E000`** (a configuration copied) matches with the run read
+  into a block-local pointer, the record's two words copied as
+  `run->m_1DF8.m_00 = c->m_F8.m_00` (stored at their offsets from the run)
+  and its two halves through an inline taking both records' addresses
+  (`RecHalves38`): the original's mix of offset stores and address
+  registers, and the result in `$v1` (17 off with one inline copying all
+  four fields).

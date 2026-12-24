@@ -251,7 +251,8 @@ int func_80063450(Obj41 *o) {
 // An empty method in two vtables: its vector, passed by value in $a1-$a3,
 // goes to its stack home (the stores are ordinary insns, so one fills the
 // jr delay slot). A varargs function saves $a0 too.
-void func_8006347C(Obj41 *o, Vec41 v) {}
+void func_8006347C(Obj41 *o, Vec41 v) {
+}
 
 void func_8006348C(Obj41 *o, int *a, int *b) {
     if (a) {

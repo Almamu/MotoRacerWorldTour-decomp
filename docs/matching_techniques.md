@@ -1420,6 +1420,14 @@ at each position.
   it around each statement of a near-miss. A macro of the original's is
   the likely source; keep it with a comment saying so.
 
+A local pointer the original doesn't have: when the original copies a
+loaded member into a second register in a delay slot (`addu $a0, $a2,
+$zero`) and uses one copy for tests and the other past a label (a loop's
+start), it reads the member again where the C reads a local
+(`o->m_378->m_00` for the tests, `o->m_378->m_2E8` for the loop): CSE
+gives the tests the register it loaded, the loop keeps its own
+(chunk_34's `func_80056874`, 5 off with one local `q`).
+
 ### Struct copies
 
 A struct whose members are all shorts and bytes is 2-aligned, and GCC
@@ -1480,6 +1488,18 @@ countdown loops before each return, is an array of a class with a
 constructor and an empty destructor: GCC emits the destructor loops even
 though they do nothing (chunk_67's `func_80097128`, `Ent67 ents[256]`).
 Locals declared before the array keep their place in the frame.
+
+A function that only stores `$a1`-`$a3` to `4`-`0xC($sp)`, the last in
+the `jr`'s delay slot, is an empty function taking a 12-byte struct by
+value after a pointer (chunk_41's `func_8006347C(Obj41 *o, Vec41 v) {}`):
+the struct's registers go to its stack home as ordinary insns. A varargs
+function saves `$a0` too, in its prologue, with a `nop` in the slot.
+
+A record copied partly at offsets from its owner (`sw $v1, 0x1DF8($a0)`)
+and partly through its own address (`addiu $a0, $a0, 0x1DF8` then
+`sh $v1, 0x8($a0)`) is two pieces of source: fields assigned through the
+owner (`run->m_1DF8.m_00 = ...`) and an inline taking the record's address
+for the rest (chunk_38's `func_8005E000`, `RecHalves38`).
 
 ### Types
 

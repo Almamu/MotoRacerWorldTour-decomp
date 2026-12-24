@@ -13,7 +13,7 @@ same object, `Bike31::m_30`). Its functions:
 
 One file, `src/langimg/chunk_41.cpp`, 0x80063428-0x800653F4.
 
-23 functions: 18 match, 1 is parked, 4 are still asm.
+23 functions: 19 match, 1 is parked, 3 are still asm.
 
 ## The settings
 
@@ -49,7 +49,7 @@ small globals.
 |---|---|---|
 | `func_80063428` to `func_80063448` | match | getters and setters |
 | `func_80063450` | matches | the angle in 4096ths of a turn |
-| `func_8006347C` | asm | an empty varargs function: see above |
+| `func_8006347C` | matches | an empty method taking a vector by value |
 | `func_8006348C` | matches | two values into out-parameters |
 | `func_800634BC` | asm | 227 instructions |
 | `func_80063848` | matches | the states copied |
@@ -125,3 +125,12 @@ small globals.
   root; the position is copied as a struct before its address is taken
   into a variable. Left: the original gives the object, the matrix and
   the result vector other saved registers.
+
+## Fourth wave, group 3
+
+- **`func_8006347C`** isn't varargs: it is an empty function (a method in
+  two vtables) taking a 12-byte struct by value after its object,
+  `void func_8006347C(Obj41 *o, Vec41 v) {}`. GCC stores a struct passed
+  in registers to its stack home as ordinary insns, so the last store fills
+  the `jr`'s delay slot; a varargs function's prologue saves all four
+  argument registers, `$a0` too, with a `nop` in the slot.
