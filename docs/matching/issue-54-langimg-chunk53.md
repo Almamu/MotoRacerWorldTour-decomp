@@ -362,3 +362,13 @@ table's end in a local, `&ot[...]` and the entry read before the store
   with the reload registers one along (`$t3`/`$t2`, alternating, where the
   original uses its first register for the loads at 0, 8 and 12). Left as
   well: the camera and the matrix argument in swapped saved registers.
+
+## Group 4u (tries, nothing kept)
+
+- `func_8007C780` (2 aligned): the first call (or all three) as an inline
+  taking the table's address, `p` set before the loads of `d` or between
+  them, `-1` and the table's address through locals, `p` as `&o->m_10[0]`,
+  and `do { } while (0)` around the call, `p`, the camera's loads or `d`:
+  none puts `p`'s `addiu` last before the call (2 to 22 aligned). In the
+  original `$a1`'s `-1` is set right after `$a0`, before the loads; ours
+  sets it last, so reorg fills the slot with it.

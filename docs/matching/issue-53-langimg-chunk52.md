@@ -56,7 +56,7 @@ globals.
 | `func_8007968C` | matches | the frame swapped |
 | `func_80079848` | matches | the entries drawn |
 | `func_800798FC` | parked | the drawing area: addresses |
-| `func_80079AE4` | parked | the GTE's matrix: the first call's arguments scheduled in another order (5 off) |
+| `func_80079AE4` | matches | the GTE's matrix (group 4u: the camera's product as an inline) |
 | `func_80079C50` | asm | a GTE primitive (93 instructions) |
 | `func_80079DC0` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
 | `func_8007A198` | asm | 332 instructions |
@@ -412,3 +412,14 @@ the camera into `$s0`.
   tries), and a fourth use in C (`view->t[0]`) moves a load onto `$s1`.
   An asm split in two reads the view twice and gives it the fourth use
   without changing any instruction.
+
+## Group 4u
+
+- **`func_80079AE4` matches.** The three calls (the translation through
+  the camera, the camera's added, the product) as an inline taking the
+  camera, the matrix and the result, `Comp52(D_800C8868, m, &t); s =
+  &t;`: the camera is the inline's parameter, so its copy to `$a0` is the
+  last of the first call's arguments and goes in the delay slot, as in
+  the original (5 off to 0). The camera's `do { } while (0)` isn't needed
+  any more. With `s = &t` before the call, or only the first two calls in
+  the inline (chunk_35's `Xform35` shape), it stays at 5.

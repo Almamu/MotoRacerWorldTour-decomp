@@ -356,3 +356,23 @@ Two of the functions with nine saved registers, both parked:
   `c` first, `f` copied to an int) give either the current 5 off or the
   comment's 23 (the constant in `c`: right instructions, `f` and `c` in
   `$a0`/`$a1`).
+
+## Group 4u (tries, nothing kept)
+
+- `func_80080F8C` (4 aligned): the grey colour through an inline taking
+  `f` and the constant (as `int` or `u8`, the constant as an argument or
+  set in `c` first), a block-local for the constant, a new variable for
+  the second flags byte: the inline forms reassociate as before (7), the
+  constant in `c` keeps the original's instructions with `f` and `c` in
+  the wrong registers (23). `tools/regprio.py --local` shows why: the
+  grey block's `f << 16` is a local pseudo and takes `$v1` (the original
+  `$a0`), so `f` (allocated first) can't have it. The original's constant
+  seems to be a block-local pseudo of its own that local alloc gave `$v1`
+  and `c` then shared; every way of writing it as a separate local is
+  folded into the `or` chain.
+- `func_80080040` (70 aligned): the `do { } while (0)` around the body and
+  test (67 aligned, 95 off by position) with the space's width set later
+  (`space = f->m_06 + sp;` 83, or its two statements after the spacing:
+  65 aligned but 119 off by position), its sets or its use in a `do`, `y
+  << 16` or the palette in a `do`: none gives the space's width the rank
+  between `y << 16` and the palette.
