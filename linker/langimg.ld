@@ -93,7 +93,10 @@ SECTIONS
         build/langimg/src/langimg/chunk_58.o(.text);
         build/langimg/src/langimg/chunk_59.o(.text);
         build/langimg/src/langimg/chunk_60.o(.text);
+        build/langimg/src/langimg/chunk_60b.o(.text);
+        build/langimg/src/langimg/chunk_60c.o(.text);
         build/langimg/src/langimg/chunk_61.o(.text);
+        build/langimg/src/langimg/chunk_61b.o(.text);
         build/langimg/src/langimg/chunk_62.o(.text);
         build/langimg/src/langimg/chunk_63.o(.text);
         build/langimg/src/langimg/chunk_64.o(.text);
@@ -190,7 +193,10 @@ SECTIONS
         build/langimg/src/langimg/chunk_58.o(.rodata);
         build/langimg/src/langimg/chunk_59.o(.rodata);
         build/langimg/src/langimg/chunk_60.o(.rodata);
+        build/langimg/src/langimg/chunk_60b.o(.rodata);
+        build/langimg/src/langimg/chunk_60c.o(.rodata);
         build/langimg/src/langimg/chunk_61.o(.rodata);
+        build/langimg/src/langimg/chunk_61b.o(.rodata);
         build/langimg/src/langimg/chunk_62.o(.rodata);
         build/langimg/src/langimg/chunk_63.o(.rodata);
         build/langimg/src/langimg/chunk_64.o(.rodata);
@@ -286,7 +292,10 @@ SECTIONS
         build/langimg/src/langimg/chunk_58.o(.data);
         build/langimg/src/langimg/chunk_59.o(.data);
         build/langimg/src/langimg/chunk_60.o(.data);
+        build/langimg/src/langimg/chunk_60b.o(.data);
+        build/langimg/src/langimg/chunk_60c.o(.data);
         build/langimg/src/langimg/chunk_61.o(.data);
+        build/langimg/src/langimg/chunk_61b.o(.data);
         build/langimg/src/langimg/chunk_62.o(.data);
         build/langimg/src/langimg/chunk_63.o(.data);
         build/langimg/src/langimg/chunk_64.o(.data);
@@ -389,7 +398,10 @@ SECTIONS
         build/langimg/src/langimg/chunk_58.o(.bss);
         build/langimg/src/langimg/chunk_59.o(.bss);
         build/langimg/src/langimg/chunk_60.o(.bss);
+        build/langimg/src/langimg/chunk_60b.o(.bss);
+        build/langimg/src/langimg/chunk_60c.o(.bss);
         build/langimg/src/langimg/chunk_61.o(.bss);
+        build/langimg/src/langimg/chunk_61b.o(.bss);
         build/langimg/src/langimg/chunk_62.o(.bss);
         build/langimg/src/langimg/chunk_63.o(.bss);
         build/langimg/src/langimg/chunk_64.o(.bss);
