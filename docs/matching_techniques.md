@@ -3425,6 +3425,10 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   methods of the drawing state, results unused: with the vtable entries
   declared returning `int` instead of `void`, each loads the table into
   `$v1` and the function into `$v0` as the original (48 to 10 aligned).
+  The same drawing state's call in chunk_03 (`DRAW_SET`, entry 14) was
+  the last 8 off of `func_80018AEC`, and took `func_80019114` from 68 to
+  60 aligned: when a vtable call has the table in `$v0` and the function
+  in `$v1`, try the entry returning `int` first.
 - **`$v1` where you have `$v0`, before any call: the callee returns
   something.** chunk_70's `func_8009DDA8`, `func_8009E0E8` and
   `func_8009DF90` (and chunk_71's `func_8009F180`) loaded a pointer into
