@@ -125,18 +125,12 @@ void func_80016A8C(CobjetModel *o, MATRIX *m) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Registers only (7 off, 5 aligned; 22 and 17 before group 1z, 94 and 22
- * after group 1x's greedy sweep, 42 and 40 before it). The page tested
- * twice and the prim read again give the original's copy of the prim in $a2
- * (as func_800194E4). The Z scale's 1.5 half in a variable of its own (as
- * chunk_52b's matched ZSF) puts the lens in $v0, as the original; the
- * translation's three reads inside the ZSF's do-while load all three
- * before their shifts, with no nop. The difference's first word read
- * through m and c before the pointers are taken, and the other two
- * subtracted in place, give a and b m's and c's registers, as the
- * original. Left: tx in $a3 where the original has $a0 (a local of the
- * one block; a0 is free over its life, yet local alloc takes a3). */
+/* The ZSF and the translation written one ctc2 at a time (GTE_CTC2): an
+ * insn between the Z scale's division and tx's load keeps local alloc's
+ * widened lives off $a0, and ty dying before tz ranks it first (group
+ * 1aa). The page tested twice and the prim read again give the original's
+ * copy of the prim in $a2 (as func_800194E4); the Z scale's 1.5 half in a
+ * variable of its own puts the lens in $v0. */
 /* Projects the point at the matrix's position and, if the triangle
  * around it faces the camera, draws the object's prim there. */
 void func_80016C3C(CobjetModel *o, MATRIX *m) {
@@ -183,14 +177,15 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
         zsf3 = num / ((l->m_14 << 15) + h);
         zsf4 = num / (l->m_14 << 16);
     }
-    do {
-        GTE_SET_ZSF(zsf3, zsf4);
-        tx = rot.t[0] >> 2;
-        tz = rot.t[2] >> 2;
-        ty = rot.t[1] >> 2;
-    } while (0);
+    GTE_CTC2(zsf3, 29);
+    GTE_CTC2(zsf4, 30);
+    tx = rot.t[0] >> 2;
+    ty = rot.t[1] >> 2;
+    tz = rot.t[2] >> 2;
     GTE_SET_ROT(rp);
-    GTE_SET_TRANS(tx, ty, tz);
+    GTE_CTC2(tx, 5);
+    GTE_CTC2(ty, 6);
+    GTE_CTC2(tz, 7);
     prim = o->m_prim;
     page = prim[1];
     if (o->m_54) {
@@ -224,9 +219,6 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_02d", func_80016C3C);
-#endif
 
 // out = m0 * m1, translation included, through a local
 static inline void CompMatrixTo02b(MATRIX *m0, MATRIX *m1, MATRIX *out) {
