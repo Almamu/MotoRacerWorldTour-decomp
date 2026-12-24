@@ -2144,6 +2144,19 @@ two saved registers back in order from it).
   itself, built at each use. A `Vec35 *pd = &d;` local gets a register or
   a stack slot instead. chunk_35's `func_800583BC` (33 to 17 aligned with
   the next fix in the same block).
+  When the original keeps a value set between those two calls (`&m.t`
+  built just before the second one), make it two one-call inlines with
+  the value set between them: `Mul41(&m, &w, &v); mt = &m.t; Add41(&v,
+  mt);`. In one two-call inline, sched1 moves the set above the first
+  call. chunk_41's `func_800634BC` (matched with this, a pointer for
+  `&out` set early and used once so its register is born there, and the
+  next item).
+- **A matrix filled by columns.** When the original stores a 3x3 matrix
+  in an order like `m[1][0]`, `m[0][1]`, `m[2][0]`, `m[0][0]`, ...,
+  which no row order gives, try the source by columns (`m[0][0]`,
+  `m[1][0]`, `m[2][0]`, `m[0][1]`, ...): the scheduler interleaves the
+  constant stores with the computed ones, starting from the source order.
+  chunk_41's `Yaw41` (7 aligned to 0).
 - **An inline is inlined only after its definition.** Used before it's
   defined, GCC calls it (`VecZero`, `func_8001B84C`): define inlines at
   the top of the file.

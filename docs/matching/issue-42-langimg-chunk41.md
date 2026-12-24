@@ -51,7 +51,7 @@ small globals.
 | `func_80063450` | matches | the angle in 4096ths of a turn |
 | `func_8006347C` | matches | an empty method taking a vector by value |
 | `func_8006348C` | matches | two values into out-parameters |
-| `func_800634BC` | asm | 227 instructions |
+| `func_800634BC` | matches (wave 16) | the cells under the object and to either side |
 | `func_80063848` | matches | the states copied |
 | `func_80063A04`, `func_80063A30`, `func_80063A5C` | match | a state's kind, a value |
 | `func_80063A68` | parked | the bikes ahead and behind passed to `func_80063C60`: registers (23 off) |
@@ -248,3 +248,23 @@ aligned; but the cell lookups' -1 is then shared in `$fp` (two
 instructions short, 128 by position), so it isn't kept. `&out` through a
 pointer set at four places (29-52), `&v` through a pointer from
 `func_80099898` on (45: CSE merges it with the earlier `&v`).
+
+## Wave 16 (group 3s)
+
+**`func_800634BC` matches** (45 aligned to 0). Four steps:
+- `&m.t` in a pointer local (`mt`) for both `func_800997D0` calls, with
+  the transform through an inline taking it: the -1 of the cell lookups
+  then has no saved register left and is rebuilt at each test, as in the
+  original (45 to 13). `&m.t` written in the inline is folded into the
+  argument and frees the register.
+- `&out` in a pointer set before the first turn, used only for
+  `func_80099898` (the others written `&out`, which CSE merges with it):
+  `out`'s register is then born early and `mt`'s late, so they take
+  `$s7`/`$s6` as the original (13 to 10). Using the pointer at all four
+  places was 39-41.
+- The two calls of each turn as one-call inlines (`Mul41(&m, &w, &v);
+  mt = &m.t; Add41(&v, mt);`): `&v` is built for each call, and `mt`'s
+  set stays between the calls where sched1 had moved it up (10 to 7). A
+  two-call inline, or `mt` set in one, was 30.
+- `Yaw41`'s nine stores by columns (`m[0][0]`, `m[1][0]`, `m[2][0]`,
+  `m[0][1]`, ...): the original's store order (7 to 0).
