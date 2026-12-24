@@ -75,6 +75,18 @@ texture's block until `func_80015CF4` resolves it to the address of its
 the original sets the matrix row by row and stores `m_38` and `m_3C`
 twice, and GCC drops the first pair.
 
+Group 1n: `Cobjet::Init` matches, with a workaround. Its pairs of zeros
+in rows 1 and 2 are chained the other way round (`m[1][0] = m[1][2] =
+0`: the inner one, `m[1][2]`, is stored first, as in the original's
+`0xA` before `0x6`). That alone also gives the original's scheduling of
+the whole matrix (26 off to 15, the `-1` then in `$v0`). The first
+`m_38`/`m_3C` pair is the dead store flow's life analysis deletes (it
+walks the block backwards and drops a store to an address stored again
+later with no read between). Here it is kept with `volatile` stores
+(`*(short *volatile *)&m_38 = 0;`), and the function matches. Through a
+pointer to `m_38` (CSE folds its offset-0 store back onto `this`) it was
+still dropped. chunk_02a is done.
+
 ## chunk_02b: the objects' helpers
 
 | Function | State | Notes |

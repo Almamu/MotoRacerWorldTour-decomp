@@ -48,7 +48,7 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 | `func_8001DFD8` | matches | the planes' normals as the GTE's light matrix |
 | `func_8001E110`, `func_8001E118`, `func_8001E1C8` | match | visibility of spheres in the light matrix's frame |
 | `func_8001E240` | matches | the racer's outline as six triangles, scaled, passed on; a wait of 18 first |
-| `func_8001E458` | parked | the racer's ground triangles walked, each half handed to `func_8001EAF4`: registers (20 off, wave 8) |
+| `func_8001E458` | matches | the racer's ground triangles walked, each half handed to `func_8001EAF4`: with an empty `asm` using `z2` (group 1n) |
 | `func_8001EAF4` | parked | a triangle half's rows walked through a run-length table: the frame right now, 59 off and 4 opcode runs out of place (wave 8) |
 | `func_8001F090`, `func_8001F0CC` | match | the static racer's last and first user |
 | `func_8001F10C` | matches | the particles reset |
@@ -243,3 +243,19 @@ there (22), the body through an inline (47), and the cut in a do-while
   same. Kept in the write-up only, as a lead: something that adds two
   insns of `z0`'s life, or a reference to `z2`, would make it 0 runs and
   probably the original's registers.
+
+## Group 1n: `func_8001E458` matches (with an `asm`)
+
+Wave 9's lead, the near half's cut in a local before its test (`do { int
+d0 = zmax - z0; if (h < -0x1000) xa = x0 + MULSHIFT(sa, d0, 12); } while
+(0);`), with one more reference to `z2` right after the rotation loop,
+`__asm__("" : : "r"(z2));` (an input-only empty asm: no code, no new
+value), matches. `z0` and `z2` both have 39 references, `z0` living 161
+insns and `z2` 162, so `z0`'s priority was the higher by a hair and it
+took `$s2`; the extra reference puts `z2` ahead (`$s2`) and `z0` in the
+original's `$s3`. The same asm at the top of the loop body, before the
+`c0` reads or at the end of the body moves the scheduling (one insn more,
+or 41 aligned); `OPAQUE(z2)` (input and output) is 33. Plain C that adds
+the reference wasn't found: `z2 <= z1`, `!(z1 < z2)`, the test through
+`z` or `h` (a copy), the rotation's tests as `z1 > z0 || z2 > z0`, its
+copies in other orders. Removing one reference to `z0` would do the same.

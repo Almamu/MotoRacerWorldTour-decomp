@@ -3545,6 +3545,26 @@ at the entry, as with the asm, and the two functions (with
 that's only tested and then walked, as `func_800803C4`'s, is still
 coalesced with the parameter.
 
+**A store made twice.** When the original stores the same field twice
+with no read between (chunk_02a's `Cobjet::Init`: `m_38` and `m_3C`
+cleared before and after the flags), flow's life analysis deletes the
+first store as dead. A `volatile` lvalue for the first pair keeps it
+(`*(short *volatile *)&m_38 = 0;`; note the `volatile` after the `*`
+for a pointer member). Taking a pointer to the field doesn't, because
+CSE folds the offset-0 store back onto `this`.
+
+**A reference that tips two equal priorities.** Two variables with the
+same reference count and lives a few insns apart get their saved
+registers in the order of the shorter life; when the original has them
+the other way round, one more reference to the other is enough. In
+chunk_06's `func_8001E458` `z0` and `z2` had 39 references each and lives
+of 161 and 162 (`tools/regprio.py`), and `__asm__("" : : "r"(z2));`, an
+input-only empty asm right after the vertices' rotation, swapped them
+into the original's `$s3`/`$s2` and matched the function. Where it goes
+matters only for scheduling (other placements were one insn longer); no
+plain C was found that adds the reference (CSE folds copies and
+rewritten tests back to the same RTL).
+
 **An insn between two neighbours: local alloc's widened lives.** Under
 `INSN_SCHEDULING` local alloc first tries each block-local value with its
 life stretched over the insns next to it (so that sched2 has room), and
@@ -3567,7 +3587,12 @@ The original keeps it (`addu $v1, $a0` after the arms). No plain C
 kept it in chunk_10's `func_8002675C` (an inline's return value, an
 if/else into a variable copied back, the minimum through an inline);
 `OPAQUE(r)` (match.h) right after the assignment does, and matched it.
-`-fno-gcse` keeps it too but changes the rest of the chunk.
+`-fno-gcse` keeps it too but changes the rest of the chunk. The plain
+form (group 1n) takes the minimum into `r` itself, `r = r < x ? r : x;`,
+and uses `r` after: the minimum's arm is then a new value of `r`, so
+`r = T` no longer reaches the later use and the copy stays. Written `if
+(r > x) r = x;`, or into a variable of its own (`m = x < r ? x : r`,
+`m = x; if (r < x) m = r;`), it is one short again.
 
 **A product apart from its operand needs both arms to mention it.** In
 `func_80087900` the original shifts the pitch into `$v1` and multiplies

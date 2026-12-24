@@ -209,3 +209,30 @@ chunk_04's other functions need it. The four loads come out as `b->vz`,
 `*a`, `a->vz`, `*b`; the original's are `a->vz`, `*b`, `b->vz`, `*a`. In
 locals in all 24 orders, through single `GTE_CTC2`/`GTE_MFC2`s, with the
 zero as a literal: 20 to 27 aligned.
+
+## Group 1n: `func_8001ACE4` under `-fno-schedule-insns` (20 aligned)
+
+- **Which functions the flag changes** (#428's method, the chunk's object
+  built both ways and compared function by function): nearly all of the
+  matched ones (`func_8001983C` to `func_80019F0C` but `func_80019A98`
+  and `func_80019DC0`, `func_80019FBC`, `func_80019FF8`, `func_8001A6AC`,
+  `func_8001A7F4`, `func_8001AD9C` to `func_8001AFB0`). Unchanged next to
+  `func_8001ACE4`: `func_8001AD78` only, so a cut would be chunk_04b
+  with `func_8001ACE4` and `func_8001AD78` and the flag, chunk_04c from
+  `func_8001AD9C` without it. Not cut while the function doesn't match.
+- **The light matrix's loads** without scheduling come out in the order
+  local alloc's `update_equiv_regs` leaves them: the two `lhu`/`lh` (a
+  zero or sign extension, no memory equivalence) where the source has
+  them, the two `lw` moved down to the asm (in operand order). The
+  original's `a->vz`, `*b`, `b->vz`, `*a` is given by locals in that order
+  with `*b` read through a `volatile int *` (no equivalence, so it stays
+  second; `*a` is moved last, next to the `ctc2`s, which is where the
+  original's hazard `nop` comes from): 37 instructions, the original's
+  shape but for the first lines, 20 aligned. All 24 orders of plain
+  locals under the flag were 19 to 21.
+- Left: the registers at the top (the original has `*plane` in `$t0`,
+  the zero in `$a1`, the sine in `$a0`, and the table's address and the
+  zero set before and after the load of `*plane`), which says the zero
+  is allocated before `p` and the sine before the distance. The zero
+  as a literal (17 aligned), set after `p`, and `p >>= 16` in place of
+  `dist` didn't give it.
