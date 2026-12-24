@@ -2556,6 +2556,10 @@ refs over 426 insns) came just before the face list's address (3 refs
 over 35) and took `$s4`; the original's has the list first. A
 `do { } while (0)` around the face loop (one more loop level for the
 list's references) gave the list `$s4` and the view `$s5` (16 to 5 off).
+That raised the model's pointer too (its list address now computed inside
+the `do`), past the planes' constant 1. A copy of the pointer for the loop,
+set before the `do` (`m2 = mdl;`), took the extra reference off it and
+matched the function.
 
 ### Saved register order
 
