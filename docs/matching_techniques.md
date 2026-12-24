@@ -619,6 +619,17 @@ at each position.
   only later finds `r` is 0, but the natural spelling isn't found yet
   (an `else`, nesting, `switch`, ternaries and `goto` all give the
   store-flag).
+- **A redundant test kept: the first condition in a local.** chunk_39's
+  `func_80060980` tests `m_14D` twice in a row (`bnez $v1`, then at the
+  target `beqz $v1` with a 0 in its delay slot and `!m_14E` as a
+  value): `if (!d->m_14D) ... else if (d->m_14D && !d->m_14E)` came out
+  as plain jumps, threaded; `int free = !d->m_14D; if (free) ... else if
+  (d->m_14D && !d->m_14E)` keeps both (the permuter's; 84 off to 34).
+- **A dead block kept by a flag set to 0.** An `if (show && ...)` whose
+  `show = 0` is the only set still compiles its block (GCC 2.91 doesn't
+  propagate the constant into the jump); the original keeps the 0 in a
+  saved register, ours rematerialises it into `$t1` until the register
+  pressure matches (chunk_39's `func_80060980`).
 - **An equivalent condition, not the obvious one.** When the branches of
   a compound test come out in the wrong order and no order of its
   clauses or nesting of `if`s gives the original's, write the same truth
@@ -877,6 +888,12 @@ register and its copies missing, whether through a local or an inline's
 parameter. Reading `tr->m_2C` in each loop's statement gave the
 original's two copies, and with them every register of the function
 after the loops (chunk_48's `func_80071ED8`, 491 off to 129).
+
+**An index where the original's pointer starts after the loop's test.**
+When the original sets up a table's pointer after the loop's entry
+test (in the preheader), the loop pass made it from an indexed read:
+write `tab[k][i]` in the loop, not `p = &tab[k][0]` before it and `*p++`
+inside. chunk_48's `func_800731EC` went from 71 off to 40 with it.
 
 ### Loops
 
@@ -1137,6 +1154,28 @@ the loop pass strength-reduces them into pointers. Written as pointers
 pointer local (`b = o->m_43C; q = &b[i];`) gives the original's two
 instructions with the `addu`'s operands the other way round. chunk_27's
 `func_80048EC4` (with the call above, 75 off to matching).
+
+**A table read once though the loop stores through pointers: declare
+it `const`.** When the original loads a global table's entry before a
+loop (`lw $v0` in the test before the loop, `addu $t8, $v0, $zero` in the
+preheader, `$t8` compared each pass) and GCC reloads it in the loop's test
+because the body stores through `int *` parameters, the table is `const`:
+loop.c only hoists a load that can't alias the stores, and GCC knows that
+only for a read-only object read directly (`extern const int T[];` and
+`T[k]`, an `ARRAY_REF` of the declaration). Through a cast pointer
+(`*(const int *)((const u8 *)&T + (k << 2))`) the load stays in the loop
+(chunk_49's `func_80073AA0`, 49 off to 39 with this alone). The same
+reasoning would let a const table's load be scheduled across a store.
+
+**One table read written three times, no local.** chunk_48's
+`func_800731EC` passes a kind's section (`kk`, read from a table by the
+loop's index) to a call and indexes two more tables with it. With `kk`
+a local, the loop pass met the store `buf[i] = o` and the table read in
+another order and swapped the two strength-reduced pointers' saved
+registers; with the read written out at each of its three uses (a macro,
+`KIND48(k, i)`), CSE still makes one load of it, and the pointers come
+out in the original's registers (8 off to matching). The permuter found
+it.
 
 A loop whose test of a count comes at the top of the body every pass,
 with a flag tested at the bottom (`beqz $s2, top`) and nothing tested
@@ -1670,6 +1709,15 @@ to 0).
   a block of the body its locals took new slots past the freed ones
   (frame 0x140), as an inline taking the result matrix (`Turn43(m,
   &f)`) they're one slot of the inline's frame, as the original's 0x130.
+- **Frame addresses computed at each use: calls through an inline taking
+  pointers.** When the original passes `&r` and `r.t` as fresh `addiu ..,
+  $sp, ..` at each call but keeps another local's address in a saved
+  register, the calls are an inline's. chunk_65's `func_80093150` makes a
+  matrix product and turns the translation (`func_80098674(a, b, o);
+  func_8009887C(b->t, o->t); func_800997D0(o->t, a->t);`, CompMatrix's
+  steps): written out, GCC put `&r`, `r.t` and `&m` each in a saved
+  register; as `Comp65(pm, &cam->m_00, &t)`, with `MATRIX *pm = &m` passed
+  in and used again for the next product, only `pm` is (357 to 46 off).
 - **One term of a sum through an inline.** When the original copies an
   address from register to register between loads of the same array row
   (`addu $v1, $a3, $zero`, then `lh ..($v1)`), one of the loads is in a
@@ -1970,6 +2018,14 @@ a test jump threading removed: `if (a && b) x = 1; else if (a || b) x = 1;
 else x = 0;` gives it (the `b` test on the `a` path is threaded to the
 store, its load stays). chunk_14's `func_8002D870`.
 
+**Field addresses in saved registers and spill slots can be global
+CSE's.** chunk_13's `func_8002B91C` keeps `&b->m_254` in `$s7` and a
+copy at 0x120, `&b->m_260` at 0x110 and 0x124, and sets `&b->m_234`'s
+register in several delay slots (where GCSE inserted it on each path).
+With GCSE on (the chunk's default), plain `&b->m_254` at every use gives
+exactly those copies; named pointer locals were further off. Try the plain
+expressions before inventing variables for such registers.
+
 **A null pointer set first.** `return i < 0 ? 0 : &r->m_entries[i];`
 compiles to the address, a `j` over the null's `addu $v0, $zero, $zero`;
 the original's `bltz` with the null in its delay slot and no jump is `e =
@@ -2191,8 +2247,19 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   in its source the global was a field of a struct. A one-field struct
   view of the address for the test (`extern Word26 D_800D5F0C_s
   asm("D_800D5F0C");`) gives the reload; an array view doesn't.
-- **The same rule the other way: a global pointer read at each statement
-  isn't reloaded.** chunk_27's `func_80046F2C` stores four fields through
+- **The other way round: a global kept across stores it should be read
+  again after.** A store through `p[2]` (a pointer and an index, or `*(p +
+  2)`) is marked as in a struct too, so GCC keeps a global it read before
+  it (`/s` on the `mem` in an `-ds` dump); `p[0]` folds to `*p`, a plain
+  scalar store, which makes it read the global again. chunk_68's
+  `func_8009AA2C` stores a packet's tag as `r[2]` after setting
+  `D_800C8C70`, and the original reads `D_800C8C70` again for the link:
+  through a pointer variable (`u32 *t = r + 2; *t = 0x03000000;`) the
+  store is a plain one and GCC reloads it too (81 to 73 off). An `ADD_PRIM`
+  of the global passes it as a `mem` operand, so even a local copy taken
+  just before (`p = D_800C8C70; ADD_PRIM(ot, p);`) doesn't change this:
+  it's the store that decides.
+- **A global pointer read at each statement isn't reloaded.** chunk_27's `func_80046F2C` stores four fields through
   `D_800C9CEC` with the global named in each statement: GCC loads it once
   and copies the register where it needs it free (`addu $a0, $a1, $zero`
   before a store and before the call's `$a1` argument), as the original
@@ -2334,6 +2401,16 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 ## Calls and declarations
 
+- **Arguments set in the other order: the first one a variable.** GCC
+  computes call arguments into their registers in order, so the first
+  argument's register is set while the values the second still needs are
+  live, and those can't stay in that register. When the original computes
+  the second argument first and the first one last (in the call's delay
+  slot), with the variable it comes from still in that register, the first
+  argument was a variable updated in place before the call. chunk_67's
+  `func_80097A68` passes `(a << s, a >> (32 - s), b)`: written so, GCC
+  copied `a` out of `$a0` (16 off); `hi = (u32)a >> (32 - s); a <<= s;
+  r = func_80097944(a, hi, b);` matches.
 - **Check each argument at a call against the original.** A register
   that differs at a call can be a wrong argument, not an allocation
   problem: it changes how often a variable is used, so its priority, so
@@ -2535,6 +2612,23 @@ global alloc on, and yours got registers first: the register pressure
 differs before reload, not in it (chunk_06's `func_8001EAF4`, still
 parked for this).
 
+**Reading global alloc's order.** When two saved registers come out
+swapped, `--cflags=-dg` lists the pseudos in the order global alloc takes
+them (`;; N regs to allocate: ...`, highest priority first) and where each
+went (`Register dispositions`); `--cflags=-dl` gives each pseudo's weighted
+references and live length (`Register 80 used 14 times across 426
+insns`). The priority is about `floor_log2(refs) * refs / length`, the
+references weighted by loop depth, so you can work out which pseudo has
+to gain or lose a reference. In chunk_65's `func_80093150` the view (14
+refs over 426 insns) came just before the face list's address (3 refs
+over 35) and took `$s4`; the original's has the list first. A
+`do { } while (0)` around the face loop (one more loop level for the
+list's references) gave the list `$s4` and the view `$s5` (16 to 5 off).
+That raised the model's pointer too (its list address now computed inside
+the `do`), past the planes' constant 1. A copy of the pointer for the loop,
+set before the `do` (`m2 = mdl;`), took the extra reference off it and
+matched the function.
+
 ### Saved register order
 
 A local set on one path only is live, uninitialised, on the others, from
@@ -2549,6 +2643,14 @@ away, that's the uninitialised local: chunk_20's `func_80039E74` picks an
 entry's picture through an inline whose local is set only when a flag
 is, and its four uses (four cases) are in `$s7`, `$fp` and two stack
 slots, each live from the function's start through the loop's calls.
+
+A variable reused for a second role (a parameter set to -1 once it's no
+longer needed, then compared with) is one pseudo with both roles' references
+and live ranges, which can push it ahead of others in the priority order.
+When the original has the second value in the same register, try a
+variable of its own: the two don't conflict, so global alloc can still
+give them one register, and the first one's priority drops (chunk_47's
+`func_80070E40`, `m = -1` in place of `pt = -1`: 56 off to 19).
 
 Which value lives across calls in `$s0`, `$s1`, ... is global-alloc's
 priority order (gcc 2.x `global.c`): the values are sorted by

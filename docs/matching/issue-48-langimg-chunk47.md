@@ -61,7 +61,7 @@ functions don't change with it).
 | `func_80070A40`, `func_80070B2C` | match | a history pushed, by sums or by differences |
 | `func_80070C10`, `func_80070CCC`, `func_80070D54` | match | points along an angle, a distance along it, its sine and cosine |
 | `func_80070D98` to `func_80070E20` | match | a list's elements, a key searched for |
-| `func_80070E40` | parked | a walk along a list's points to the one level with a position (56 off) |
+| `func_80070E40` | parked | a walk along a list's points to the one level with a position (19 off) |
 
 ## Group B large functions, third pass
 
@@ -148,3 +148,14 @@ are left, rotated among `$s5` to `$s7`. What helped:
 
 Written as `for (;;)` loops, the other walks compile the same as with
 gotos.
+
+## Group 4, wave 4
+
+`func_80070E40` went from 56 off to 19. The -1 the last three walks
+compare `r` with is a variable of its own (`m = -1;`), not `pt` set to -1:
+`pt` is dead in those walks, so `m` takes `pt`'s register (`$s7`) anyway,
+but `pt`'s own live range and references no longer include the walks', and
+`done` and the list fall into the original's `$s5` and `$s6`. Left: `pt`
+and `lo` swapped between `$s3` and `$s7`. Statement swaps, `do { } while
+(0)` wraps, copies of the parameters, and the goto walks written as loops
+(any of the three: 42 to 51 off) don't fix it.

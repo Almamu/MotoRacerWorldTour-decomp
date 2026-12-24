@@ -382,37 +382,32 @@ int func_80097944(u32 lo, u32 hi, u32 d) {
     return q;
 }
 
-#ifdef NON_MATCHING
-// Registers (16 off, 25 before the magnitude went in its own unsigned
-// variable): the original keeps the dividend in $a0 and copies the shift
-// into $v0, and computes the high word (the second argument) before the
-// low one, which goes in the call's delay slot; GCC copies the dividend to
-// $v0 and computes the low word first. A temporary for the high word or
-// for 32 - s changes nothing.
-/* (a << s) / b through a 64-bit division. */
+/* (a << s) / b through a 64-bit division. The magnitude is shifted in place
+ * after the high word is taken: the high word is computed first and the low
+ * one goes straight into the argument register. */
 int func_80097A68(int a, int s, int b) {
     int nb = b >> 31;
     int na;
     int r;
-    u32 u;
 
     if (nb) {
         b = -b;
     }
     na = a >> 31;
-    u = a;
     if (na) {
-        u = -a;
+        a = -a;
     }
-    r = func_80097944(u << s, u >> (32 - s), b);
+    {
+        u32 hi = (u32)a >> (32 - s);
+
+        a <<= s;
+        r = func_80097944(a, hi, b);
+    }
     if (na != nb) {
         r = -r;
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80097A68);
-#endif
 
 /* A square root, rounded, by pairs of bits from the GTE's leading zeros. */
 int func_80097AC8(int x) {

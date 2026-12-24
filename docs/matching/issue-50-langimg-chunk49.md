@@ -68,7 +68,7 @@ globals.
 | `func_8007351C` | matches | how many entries are free |
 | `func_8007356C` | matches | the entries ahead passed on, with their heading |
 | `func_800736BC` | matches | the entries near a racer: its box and reach tested, pushed away |
-| `func_80073AA0` | parked | a kind's range along the track: registers |
+| `func_80073AA0` | parked | a kind's range along the track: registers (33 off) |
 | `func_80073E54` | asm | 225 instructions |
 | `func_80073C2C` | parked | whether a stretch of track is free: an invariant hoisted |
 | `func_800741D8` | parked | the entry nearest ahead: registers |
@@ -245,3 +245,23 @@ again), with `-fmove-all-movables -fno-rerun-cse-after-loop`.
   `$v0` and `$v1`; as `void`, they come out in the original's `$a1` and
   `$v0`. A permuter run on the unchanged C found it (the `void`) within a
   few hundred iterations.
+
+## Group 4, wave 4
+
+`func_80073AA0` went from 49 off to 33:
+- **The sections' count table declared `const`** (`extern const int
+  D_800C845C[];`, read as `D_800C845C[k]`). The original reads the count
+  once, before the outer loop, though the loop stores through `lo` and
+  `hi`: the load is a loop invariant only if it can't alias them, and
+  GCC knows that only for a `const` object read directly (an
+  `ARRAY_REF` of the declaration; through a cast pointer, `const` or not,
+  the load stays in the loop). See matching_techniques.md.
+- **The sections' pointer stepped** (`s = *++ids;`) with `*lo` set before
+  the pointer is computed: the pointer and its step share `$t4`, as in
+  the original.
+- **The points' tables by bytes**, the point's offset added to the row's
+  (`(j << 2) + (s * 11 << 2)`), and the inner loop's test as `nx != j`.
+
+Left: the section, its first point and the next point in other `$t`
+registers, and the count's address built table first (the original shifts
+the index first, which the `const` array's indexing doesn't give).

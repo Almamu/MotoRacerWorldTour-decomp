@@ -97,7 +97,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80093150` | asm | 440 instructions, GTE |
+| `func_80093150` | matches | the rear-view mirror drawn (group 5, wave 5) |
 | `func_800937F8` | matches | faces of three points |
 | `func_800938D0` | matches | faces of four points |
 | `func_800939CC` | parked | a view's planes: addresses and registers |
@@ -250,3 +250,52 @@ may stand for however the original got at it.
   loop and reads: each word is read into the second index of its pair and
   shifted in place, and the four flags are read into locals. Its second
   word needs no cast (`f->m_04w`, an `int`).
+
+## Group 5, wave 5
+
+- `func_80093150` (the rear-view mirror drawn) written and parked, 5 off of
+  426. It's one of the functions spimdisasm marks hand-written because of
+  its GTE moves. The C is plain GCC output around the `cfc2`/`ctc2`s. It
+  saves the GTE's H and offsets and sets them for the mirror's view, moves
+  the draw offset, builds the sprite's matrix, and turns the camera's
+  rotation by angle 80 with its y row flipped and scaled by the zoom. Then
+  it projects the model's points into the scratchpad with their clip flags
+  (`rtps` with no `nop`s), copies the view's planes there, makes the light
+  matrix from the rotation, draws the faces by kind (chunk_65's
+  `func_800937F8` and `func_800938D0`), puts everything back and draws the
+  mirror's frame. What it took:
+  - The first product and the translation turn as an inline taking
+    pointers (`Comp65(pm, &cam->m_00, &t)`, CompMatrix's steps), with `pm =
+    &m` passed in and used for the second product: 357 to 46 off. Written
+    out, `&r`, `r.t` and `&m` each took a saved register.
+  - The packet links as `ADD_PRIM_E` (46 to 26) and the projection loop's
+    two moves as single `GTE_MTC2`s (`GTE_SET_V0`'s one `asm` gave other
+    registers, 24 to 16).
+  - The frame's screen fields copied through an `int` each, in blocks
+    (stored straight into `short`s, GCC narrowed the loads to `lhu`), with
+    the height kept in a variable for the halving.
+  - The face loop in a `do { } while (0)` (16 to 5): global alloc's order
+    put the view's pointer ahead of the face list's address (the `-dg`
+    and `-dl` dumps; matching_techniques.md, "Register allocation").
+  - The `MULSHIFT` operands cast to `int` (the original's `lh`). As shorts,
+    GCC loaded them with `lhu`.
+- Left: the model's pointer and the planes' loop constant 1 swap `$t3`
+  and `$t4`. Other declaration orders, the plane loop written in other
+  ways, other places for the `do { } while (0)` (all 359 that balance) and
+  a permuter run (4,000 iterations) didn't fix it.
+- `func_800948EC` stays asm: it's GCC output under heavy register pressure
+  (values spilled to the stack and reloaded through `$t1`/`$t2`), like
+  chunk_62's `func_8008E70C` and chunk_63's `func_8008F368` (through
+  `$s7`/`$t9` and `$t5`/`$t8`).
+
+## Group 5, wave 6
+
+- `func_80093150` matches, from 5 off. The model's pointer has a copy for
+  the face loop, set before the `do { } while (0)` (`j = 0; m2 = mdl; do {
+  for (; j < 25; j++) { c = m2->m_10[j]; ...`). The `-dl` dump showed the
+  model's pointer at 4 weighted references (the list's address computed
+  inside the `do`), one more than the planes' constant 1, so it took `$t3`
+  first. With the copy it has 3, and the copy's hoisted address is still
+  the list's (`addu $v0, $s4, $v0`; through a `u16 *lst` the operands come
+  out swapped).
+

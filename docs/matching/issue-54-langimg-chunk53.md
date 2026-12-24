@@ -72,7 +72,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 | `func_8007C354` | matches | a model drawn |
 | `func_8007C428` | matches | the same with the Z scale factors |
 | `func_8007C4EC` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
-| `func_8007C780` | parked | the model's codes run: registers |
+| `func_8007C780` | parked | the model's codes run: registers (34 off) |
 | `func_8007C978` | matches | flat textured quads by visible cell, mipmapped UVs (third wave) |
 | `func_8007CC3C` | matches | flat textured triangles by visible cell, mipmapped UVs (third wave) |
 | `func_8007CEB4` | matches | shaded textured triangles by visible cell, mipmapped UVs (third wave) |
@@ -289,3 +289,14 @@ vertex):
 
 `func_8007CEB4`'s only other difference from `func_8007CC3C` is its three
 colours, read through the face's pointer before the flags' test.
+
+## Group 4, wave 4
+
+`func_8007C780` went from 76 off to 34 (`tools/sweep.py dowhile`): the
+drawing's colour (`c = d->m_28->m_0C;`) read inside a `do { } while (0)`
+puts the first code's load before it, as the original has, which takes
+away the one-instruction shift. Left: the ordering table's count and
+pointer swapped between `$s0` and `$s1`, and the codes' pointer set before
+the first call rather than in its delay slot. The count written into `c`
+or `k` (the variables that share its register in the original) moves the
+registers but doesn't swap them.

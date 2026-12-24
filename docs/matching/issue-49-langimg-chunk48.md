@@ -58,9 +58,8 @@ globals `D_800C8454` and `D_800C8458`.
 - **Parked.**
   - `func_80071E1C` (an object reset): registers only; the 0xCDCDCDCD,
     0x1000 and `memset` arguments in other registers (25 off).
-  - `func_800731EC` (a group's objects spawned): the group and the
-    result in swapped saved registers, and the span's computation
-    (57 off).
+  - `func_800731EC` (a group's objects spawned): two pointers in
+    swapped saved registers (57 off then, 9 after the seventh wave).
 - **Still asm.** `func_80071464` (143 instructions), `func_800716A0`
   (189), `func_80071BCC` (148), `func_80071ED8` (654), `func_80072A3C`
   (177) and `func_80072ED4` (198), not tried.
@@ -89,7 +88,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_80072D80` | matches | an object's values and the time |
 | `func_80072DA0` | matches | a group set up |
 | `func_80072ED4` | matches | a group each frame |
-| `func_800731EC` | parked | a group's objects spawned: registers |
+| `func_800731EC` | matches | a group's objects spawned |
 
 ## Group B, more $fp functions
 
@@ -194,3 +193,37 @@ rotations at the end. What helped:
 - The sine's index written into both reads, and in the rotations the
   sine read before the cosine for the second matrix (the permuter's
   finds).
+
+## Seventh wave, group 4, third pass
+
+`func_800731EC` (a group's objects spawned) went from 57 off to 9. Only
+two pointers in swapped saved registers and one add's operand order are
+left. What helped:
+- **The span through a block-local.** The original keeps the span and
+  the result in temporaries, not the saved register it had. The span is
+  `{ int d = tab[k] - 1; span = g->m_38 - d; }`, a variable of its own,
+  not the result reused. That put the group back in `$s3` and the
+  result in `$s2` (78 off to 20 with the steps below).
+- **The kinds read by index.** `(*(int (*)[][4])&D_800C849C)[k][i]` in
+  the loop, rather than a pointer stepped by hand. The loop pass then
+  builds its own pointer after the count's test, as the original does
+  (71 to 40).
+- **Two tables' addresses in locals.** The permuter found that the
+  delays' table should be in a local set before the loop, and the
+  offsets' table in a local set in the loop after the object's store
+  (40 to 20).
+
+## Group 4, wave 4
+
+`func_800731EC` (a group's objects spawned) matches. The last 9 off:
+- **The delays' table indexed as an array** (`delay[kk]`, not by bytes):
+  the add's operands come in the original's order (9 off to 8).
+- **The kind's section read three times, no local.** The call's fourth
+  argument, the delays' index and the offsets' index each read the kinds'
+  table themselves (`KIND48(k, i)`, the row's and column's byte offsets
+  added together before the table's address, as chunk_48 indexes its
+  tables). CSE merges the three reads into one load, but the loop pass
+  meets them in another order than with a local, and the kinds' and the
+  buffer's pointers come out in the original's saved registers. A permuter
+  run found the idea (the expression written in place of `kk` in the call);
+  the byte form came from a sweep of the ways to write it.

@@ -59,7 +59,7 @@ globals.
 | `func_80097128` | matches | a script's expression evaluated on a value stack |
 | `func_8009793C` | matches | empty |
 | `func_80097944` | matches | a 64-bit by 32-bit division |
-| `func_80097A68` | parked | `(a << s) / b` through it: registers |
+| `func_80097A68` | matches | `(a << s) / b` through it (group 5, wave 6) |
 | `func_80097AC8` | matches | a square root (the GTE's leading zeros) |
 | `func_80097B7C` | matches | a 64-bit square root |
 | `func_80097D08` | matches | a look-at matrix from two points |
@@ -250,3 +250,14 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
   computes the limit after the first load. The abs as a ternary, on the
   memory or on a second variable: 61 to 63.
 - No `-fno-*` flag helps any of the chunk's parked functions.
+
+
+## Group 5, wave 6
+
+- `func_80097A68` matches, from 16 off. The high word is taken into a
+  variable first, then the magnitude is shifted in place and passed as it
+  is (`hi = (u32)a >> (32 - s); a <<= s; r = func_80097944(a, hi, b);`).
+  With `a << s` written in the call, GCC sets `$a0` before computing the
+  second argument, so the magnitude can't stay in `$a0` and is copied out
+  at the top. The magnitude is `a` itself, negated in place (no `u32`
+  copy).
