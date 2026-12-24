@@ -262,3 +262,15 @@ address in a local before that read (`u8 **tab = D_800CC030;` then
 `tab[i]`), which schedules its `lui` first, into the range test's delay
 slot. Read in one expression, or by bytes too, it stayed after.
 
+## Wave 9, group 1m: `func_80016C3C` (still 42 off, 40 aligned)
+
+`m` and the camera are local-alloc pseudos (block 0 runs to the first
+test), so their saved registers go by local priority: the camera (4
+refs over 9 insns, 8889) before `m` (4 over 36, 2222), where the original
+has `m` in `$s0` and the camera in `$s1`, each then reused for `a = m->t`
+and `b = c->m_view.t` (here `b` takes `$v0`). Reading the lens through
+the camera again (`c = D_800C8864; l = c->m_lens;`) lengthens its life:
+`m` gets `$s0`, but the camera drops to `$s3` (49 aligned). Also tried:
+`a`/`b` before the call or in the other order, the subtraction in an
+inline (taking the vectors or the matrices), `m` itself reused for `a`,
+the call through an inline: 39 to 53.

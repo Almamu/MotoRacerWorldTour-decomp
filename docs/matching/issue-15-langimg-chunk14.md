@@ -179,3 +179,13 @@ pointer in each other's registers (`$a3`/`$a2` for `$t0`/`$a3`), 55 to
 `m_58 == 2` constant, a read through an inline, 32 off). The original
 loads the motor first and keeps both fractions in place (`subu $v1, $v1,
 $a0`, `div $a1, $v1` into `$a1`).
+
+## Wave 9, group 1m: `func_8002D870` (still 33 off, 27 aligned)
+
+The landing's two fractions, the divisor and the numerator each written
+three ways (as now; `t = a - c; t -= d;`; all in place) and the numerator
+four (as now; into `f` then shifted and divided; in place; subtracted then
+in place), the same for both: 12 combinations, 27 to 71 aligned. The
+numerator as its own statement (`f = b->m_5D0->m_1C - mo->m_BC; f = (f
+<< 12) / t;`) is the one with 0 runs out of place (65 aligned, the motor
+in `$t1` for `$t0`), the same shape as wave 8's.
