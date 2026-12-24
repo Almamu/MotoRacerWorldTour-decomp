@@ -1098,4 +1098,77 @@ void func_80086F20(Buf58 *b, int n) {
     b->m_08 = 1;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80086F64);
+// The GTE's ORGB: the colour of IR1-IR3, 5 bits each
+#define ORGB58() \
+    ({ \
+        int _v; \
+        __asm__ volatile("mfc2 %0, $29" : "=r"(_v)); \
+        _v; \
+    })
+
+// One pixel of a row, its dither added: the bytes of the next one are read
+// before the colour is taken (each IR its own mtc2, so r dies first and
+// takes the first register)
+#define PIX58(o, dd, next) \
+    r += dd; \
+    g += dd; \
+    b += dd; \
+    r <<= 4; \
+    g <<= 4; \
+    b <<= 4; \
+    GTE_MTC2(r, 9); \
+    GTE_MTC2(g, 10); \
+    GTE_MTC2(b, 11); \
+    next; \
+    q[o] = ORGB58();
+
+#define ROW58(d0, d1, d2, d3) \
+    k = n; \
+    do { \
+        int r, g, b; \
+        r = s[0]; \
+        g = s[1]; \
+        b = s[2]; \
+        PIX58(0, d0, (r = s[3], g = s[4], b = s[5])) \
+        PIX58(1, d1, (r = s[6], g = s[7], b = s[8])) \
+        PIX58(2, d2, (r = s[9], g = s[10], b = s[11])) \
+        PIX58(3, d3, (k--, s += 12)) \
+        q += 4; \
+    } while (k);
+
+/* A decoded movie strip's 24-bit pixels made 15-bit in place, with a 4x4
+ * ordered dither, through the GTE's IR and ORGB: each four rows copied to the
+ * scratchpad first. */
+extern "C" void func_80086F64(Buf58 *bf, u_long *p, int w, int h) {
+    u16 *q = (u16 *)p;
+    u32 *t = (u32 *)q;
+    int n;
+    int j;
+    int k;
+
+    h = (h + 3) >> 2;
+    n = (w + 3) >> 2;
+    do {
+        u8 *s = (u8 *)0x1F800200;
+        u32 *c = (u32 *)0x1F800200;
+
+        j = n * 3;
+        do {
+            u32 a0 = t[0];
+            u32 a1 = t[1];
+            u32 a2 = t[2];
+            u32 a3 = t[3];
+
+            c[0] = a0;
+            c[1] = a1;
+            c[2] = a2;
+            c[3] = a3;
+            t += 4;
+            c += 4;
+        } while (--j);
+        ROW58(-4, 0, -3, 1)
+        ROW58(2, -2, 3, -1)
+        ROW58(-3, 1, -4, 0)
+        ROW58(3, -1, 2, -2)
+    } while (--h);
+}
