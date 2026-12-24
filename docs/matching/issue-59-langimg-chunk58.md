@@ -74,7 +74,7 @@ constants; the matched functions build the same with it).
 |---|---|---|
 | `func_80085258` | matches | five entries' flags set (the table declared small) |
 | `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (212 off) |
-| `func_80085888` | parked | a settings block filled: the stores' order (9 off, group 5, wave 4) |
+| `func_80085888` | matched | a settings block filled |
 | `func_80085900` | matched | the start's lights |
 | `func_80085C28` | parked | the start lights drawn: the packet pointer reloaded (119 aligned) |
 | `func_80086350` | matches | the camera set at a point |
@@ -315,3 +315,16 @@ and `free` declarations went (`psyq.h` has them).
   `r.w--` and the area's bump each moved one statement and three stores in
   `do { } while (0)`.
 - `func_80086424` 45 to 40: `d0`'s product in a `do { } while (0)`.
+
+## Group 5x
+
+- `func_80085888` matched (9 off). The original's order is the source's
+  with the three image words first (`m_0C`, `m_10`, `m_14`, then the two
+  shorts, the step, `b`, `m_24`: 4 aligned, a `nop` short) once
+  `D_800C8BAC` is read as an array element: as a scalar, GCC's alias
+  check takes a scalar at a fixed address for one no store into the
+  struct `c` can reach (`fixed_scalar_and_varying_struct_p`), so its
+  `lh` and the stores around it were scheduled freely (`b`'s store moved
+  above it). Read through `extern short D_800C8BACa[1]
+  asm("D_800C8BAC");` (two bytes, so still through `$gp`) it stays
+  between the stores as in the original: 0.

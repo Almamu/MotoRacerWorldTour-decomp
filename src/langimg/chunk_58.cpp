@@ -136,6 +136,11 @@ struct Ent58 {
 
 extern Cfg58 D_800CC030;
 extern short D_800C8BAC; // the steps' lengths
+// The same read as an array element (func_80085888): a struct or array
+// access may alias the stores into c, so its load stays between them as the
+// original's does; a scalar's moves above them. Declared with 2 bytes it's
+// still reached through $gp.
+extern short D_800C8BACa[1] asm("D_800C8BAC");
 extern Own58 *D_800C5E14;
 extern Gfx58 *D_800C886C;
 extern "C" int func_8006CA84(int id, int a);
@@ -398,25 +403,18 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085284);
 #endif
 
-#ifdef NON_MATCHING
-// The stores' order after the memset (9 off): in this order (the best of
-// every order of the eight) the small global's read and its store go
-// second where the original has them last, after the third image's, and
-// the images' base takes $a3, not $v1.
+/* The lamps cleared: their three images, the size, the first step. */
 void func_80085888(Set58 *c, int b) {
     memset(c, 0, sizeof(Set58));
     c->m_0C = D_800CC030.m_27C;
-    c->m_30 = D_800C8BAC;
     c->m_10 = D_800CC030.m_280;
+    c->m_14 = D_800CC030.m_284;
     c->m_08 = 150;
     c->m_0A = 50;
-    c->m_14 = D_800CC030.m_284;
+    c->m_30 = D_800C8BACa[0];
     c->m_2C = b;
     c->m_24 = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085888);
-#endif
 
 /* The start's lights stepped at time now: their lamps lit one by one, then the
  * go; their size grows and shrinks. */
