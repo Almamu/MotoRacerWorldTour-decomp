@@ -167,3 +167,35 @@ The safe sweep kept: `func_800678C8` (291 to 173 aligned: a `do` around
 
 The other differences it lists (`lb`/`lbu` at 0x4, the `lw` counts at 0x4
 and 0x8) are from different bases, not wrong members.
+
+## Wave 12 (group 3p)
+
+`func_800678C8`: 155 to 149 aligned. `int k = 0` before the
+`m_494 & 0x100` test (the original sets it in the `bnez`'s delay slot,
+shared by both arms), and the turn's sine and cosine read into `int`s
+first (`lh`, as the original; read into the matrix directly GCC used
+`lhu`), with `r.t` cleared from `t[2]` down. Tried as well:
+- `MATRIX *pr = &r;` with only `pr->m[1][1] = 0x1000` through it (the
+  original's one store off `$s3`, `sh $t6, 0x8($s3)`): `&r` is then
+  hoisted into a saved register and `own` gets `$fp` as in the original, but
+  `&out.t` (0x54) keeps its saved register where the original has the
+  sine table's address, and the count goes up (159; all of `r` through
+  `pr`, 165).
+- `MATRIX out, r;` (162).
+The constant 8 of `(8 - m_35C) * 50` is hoisted too: the original
+rebuilds it in `$t7` (a hoisted pseudo with no register), and its dead
+`slti $v0, $v0, 0x9` after the `subu` looks like a test whose branch
+jump2 deleted.
+
+`func_80068B60` (162 aligned): the original's frame, for the next try.
+The bike's probe `v` is at 0x18 (its address hoisted into `$s5`; one `v`
+for the body and the wheels' blocks is far worse, 225). The wall block has `n` at
+0x28, `p` at 0x38 and the by-value copy at 0x48 (then 0x10 and
+`$a1`-`$a3`). The matrix block's `f` is at 0x28 too, over those, with `w` at
+0x68 (in `$s4`) and `x` at 0x58; `Turn43`'s matrices are `r` 0x78,
+`t` 0xA0, `q` 0x58, `s` 0xC8 and the angles 0x98, 0xC0, 0xE8. The wheels'
+`v`/`n` are 0x88/0x78 and 0xA8/0x98. The spilled hoisted addresses are
+`own` at 0xF0, then sp+0x6C (`q.t`), 0x3C (`f.t`), 0x58, 0x78 and
+0x98 at 0xF4-0x104. Slots shared between blocks like that suggest
+temporaries (struct values returned or passed by value) more than
+block locals.
