@@ -269,3 +269,25 @@ the whole function (177 to 208 aligned).
   `c + r` are then narrowed and load `c` with `lhu`, ints for the sums
   included (an `int` temporary for `c->x + rx` changes nothing); the
   copy read through a pointer (105 to 126, as before).
+
+## Group 4t, wave 4
+
+- `func_80075588` (63 aligned), not moved. Tried:
+  - the products as `int rx = (short)MULSHIFT(...)` stored to `r.x` and
+    the old turn read into int locals before the sums (`int cx = c->x;
+    u.x = cx + rx;`): the sums are then the original's (`lh` of the old
+    turn, the products' registers added), 70 aligned;
+  - the turn's difference and add-back as inlines on `&t` (`SSub50(a,
+    &t)`, `SAdd50(a, &t)`), each reading `a`'s fields into ints and the
+    copy's into `short` locals: every load comes out as the original's
+    (`lh` of `a`'s fields, the copy's x by `lh` once and kept for the
+    add-back, its y and z through `&t` as `lhu` + `sll`/`sra`, both
+    times). But the position half then loses `$s5` (frame 0x58, not
+    0x60): its products' registers come from global alloc's first pass,
+    which takes registers already used, and the original's turn half has
+    the third product's shift constant in `$s5`. With the inlines that
+    constant goes to a `$t` register and everything before it moves (132
+    aligned). Worth taking up from there: find what keeps the turn half's
+    `$t` registers busy at the third product in the original (the copy's
+    pointer `$t1`, its x `$t2`, `c` `$t4`, the first two constants `$t6`
+    and `$t7`).

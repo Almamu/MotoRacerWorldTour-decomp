@@ -523,10 +523,13 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F948);
 // `x += w + 1`; the spacing set from the font first and overridden after (its D_800C89E0 test
 // last); the glyph's word an int (`sra`); the table's pointer set after the height's word: with
 // these the last glyph and the height's word are spilled through $s7 as in the original (0x48
-// frame). Left (90 off, 74 aligned): the two spill slots swapped (0x10 and 0x18), x0 and the
-// space's width swap $t9 and $s0 (y << 16 takes $t9 for $t7), the spacing's two loads into $a1
-// and $a0 with the copy in the delay slot, code 1's colour built in $t4 with `s += 3` in the
-// jump's delay slot, and the 0xE1000200 constants loaded before the halfwords.
+// frame). The last glyph set first and the height's word last: the height's word then takes $s7
+// in global alloc (spilled by reload, so its slot comes second, 0x18) and the last glyph is left
+// on the stack (0x10), as in the original. The spacing as the original's two loads: the font's
+// and D_800C89E0 each in a local, then `sp = fs; if (e != -1) sp = e;`. Left (74 off, 70
+// aligned): x0 and the space's width swap $t9 and $s0 (y << 16 takes $t9 for $t7), the loop's
+// local registers, code 1's colour built in $t4 with `s += 3` in the jump's delay slot, and the
+// 0xE1000200 constants loaded before the halfwords.
 void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
     int h;
     int x0;
@@ -544,6 +547,8 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         u32 *ot;
         u32 *p;
         int c;
+        int e;
+        int fs;
 
         if (flags & 0x30) {
             int w = func_800803C4(f, s);
@@ -559,18 +564,20 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
             y -= d;
         }
         x0 = x;
-        hy = f->m_00 << 16;
-        gl = f->m_18;
-        col = D_800C89DC;
         first = f->m_02;
         last = first + f->m_01 - 1;
+        gl = f->m_18;
+        col = D_800C89DC;
+        hy = f->m_00 << 16;
         space = f->m_06;
-        sp = f->m_04;
+        e = D_800C89E0;
+        fs = f->m_04;
         ys = y << 16;
         pal = (D_800C89E4 != -1 ? D_800C89E4 : f->m_14) << 16;
         col |= 0x64000000;
-        if (D_800C89E0 != -1) {
-            sp = D_800C89E0;
+        sp = fs;
+        if (e != -1) {
+            sp = e;
         }
         space += sp;
         ot = D_800CBDC0 + 1;

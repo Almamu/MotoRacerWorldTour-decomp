@@ -3717,6 +3717,17 @@ global alloc on, and yours got registers first: the register pressure
 differs before reload, not in it (chunk_06's `func_8001EAF4`, still
 parked for this).
 
+**Two spill slots swapped: which was spilled when.** The pseudos global
+alloc left on the stack get their slots first, in pseudo order, at
+reload's start; one that had a register and lost it to a reload register
+(`Register 89 now on stack` after `Spilling reg 23` in `-dg`) gets the
+next slot. So the declaration order doesn't swap them; global alloc's
+order does. In chunk_55's `func_80080040` the original's height's word
+(0x18) had `$s7` and its last glyph (0x10) never had a register; the
+three loop values with two references each (height's word, glyph table,
+last glyph) are ordered only by live length, so setting the last glyph
+first and the height's word last gave the original's slots.
+
 **Reading global alloc's order.** When two saved registers come out
 swapped, `--cflags=-dg` lists the pseudos in the order global alloc takes
 them (`;; N regs to allocate: ...`, highest priority first) and where each

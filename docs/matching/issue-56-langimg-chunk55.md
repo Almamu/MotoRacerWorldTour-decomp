@@ -309,3 +309,32 @@ Two of the functions with nine saved registers, both parked:
   locals it's 83 to 88), code 1's colour built in `$t4` with `s += 3` in
   the jump's delay slot, and the `0xE1000200` constants loaded before the
   halfwords.
+
+## Group 4t, wave 4
+
+- `func_80080040` from 90 off (74 aligned) to 74 (70):
+  - the spill slots: `-dg` says which of the two was spilled by global
+    alloc and which by reload. Global alloc's leftovers get their slots
+    first (at reload's start), the pseudo that held `$s7` and lost it to a
+    reload register gets the next one. In the original the last glyph is
+    at 0x10 and the height's word at 0x18, so the height's word is the one
+    that had `$s7`: it has to come first of the three (height's word,
+    glyph table, last glyph) in global alloc's order. Their priorities
+    differ only by live length (two references each), so the order they're
+    set in decides it: the last glyph first, the glyph table, the colour,
+    then the height's word (73);
+  - the spacing's two loads: `e = D_800C89E0;` and `fs = f->m_04;` each in
+    a local, then `sp = fs; if (e != -1) sp = e;` (the ternary gives the
+    same): the original's `addu $t6, $a0` in the delay slot and `addu $t6,
+    $a1` after it (70).
+- Tried: `space` sharing `flags`'s variable (it does take `$s0` then, but
+  `flags` loses its own priority, 100 aligned); `x0 = x` before the test
+  instead of in both arms (73); code 1's colour as `0x64000000 | ...`, as
+  two statements or through a local (77-79 on top of the split below).
+  `sweep.py greedy` found `ot = D_800CBDC0; ot += 1;` (the original's `$t3`
+  for the load; 77 alone, the packet table then swaps with the icon's
+  pointer) and three `do { } while (0)`s, 60 aligned together; not kept.
+- Left: `x0` and the space's width swap `$t9` and `$s0`: `x0` gets `$s0`
+  in global alloc's first pass (a register already used, `flags`'s, before
+  the free `$t8`/`$t9`), the loop's local registers, code 1's colour and
+  the `0xE1000200` constants.
