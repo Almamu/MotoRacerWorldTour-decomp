@@ -311,11 +311,13 @@ static inline void Tr63(Vec63 *v) {
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.
  *
- * NON_MATCHING: the size and the frame are the original's, 244 of 643
- * instructions differ aligned: registers (the scale's copy in $t1 where the
- * original has $t2, the spill registers $t5/$t8/$t9 where this has $t6, the
- * matrix pointer; col takes $fp where the original keeps the order there and
- * spills col), and the schedule of the loads at the top. */
+ * NON_MATCHING: the size and the frame are the original's, 53 of 643
+ * instructions differ aligned. Left: the scale's copy and the first product
+ * in swapped registers ($t0/$t2: global alloc takes scale first), the
+ * scratchpad's base at the top in $t0 for $a1 (and sh, a->m_00 in swapped
+ * registers), the divisions' locals ($v0/$v1/$a0 in the original: k is a
+ * variable set again later, so it isn't tied), and the depth's sum at the
+ * end of the face loop (the original keeps z in $a3). */
 void func_8008F368(Anim63 *a, MATRIX *m) {
     Pt63 *pts;
     int zsf3, zsf4;
@@ -352,11 +354,13 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     GTE_CTC2(m->t[2], 15);
     model = a->m_04;
     chans = a->m_08;
-    g = model->m_70;
     order = model->m_24;
+    g = model->m_70;
     spad = (u8 *)0x1F800000;
     ng = model->m_6C;
-    last = ng;
+    do {
+        last = ng;
+    } while (0);
     last -= 1;
     i = a->m_00 + last;
     sh = model->m_1C;
@@ -392,8 +396,8 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     GTE_MTC2(sz, 18);
     GTE_AVSZ3_W();
     GTE_MFC2(otz, 7);
-    otz += bias;
-    z0 = otz < -0xBF ? -0xBF : (otz > 0x7FA ? 0x7FA : otz);
+    z0 = otz + bias;
+    z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
     r = MULSHIFT(size, scale, 24);
     k = 0x100000;
     k /= (r * 2);
@@ -429,13 +433,14 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     ot = sub.m_04;
     col = a->m_27 << 24;
     if (i != 0) {
+        int lst = last;
+
         do {
             nf = 0;
             if (i >= ng) {
                 Node63 *c = &chans[*order++];
-                u16 fl = c->m_36;
+                int fl = c->m_36;
                 int *cm;
-                int tx, tz;
                 int n;
 
                 if (fl & 0x30) {
@@ -447,11 +452,13 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                 cm = (int *)c->m_10;
                 Mul63(cm);
                 Tr63((Vec63 *)&cm[5]);
-                GTE_CFC2(tx, 3);
-                Tab63((s8 *)0x1F8003D0, (tx << 16) >> 23);
-                GTE_CFC2(tz, 4);
+                GTE_CFC2(fl, 3);
+                fl = (fl << 16) >> 23;
+                Tab63((s8 *)0x1F8003D0, fl);
+                GTE_CFC2(fl, 4);
                 do {
-                    Tab63((s8 *)0x1F8003D5, tz >> 7);
+                    fl >>= 7;
+                    Tab63((s8 *)0x1F8003D5, fl);
                 } while (0);
                 {
                     Part63 *pt = c->m_3C;
@@ -500,7 +507,7 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                     f = pt->m_20;
                 }
             } else {
-                if (i == last) {
+                if (i == lst) {
                     g = model->m_70;
                     f = a->m_04->m_4C;
                 }
@@ -510,37 +517,45 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                     nf = 0;
                 } else {
                     u16 *cm = (u16 *)chans[g->m_02].m_10;
+                    int x;
 
-                    Tab63((s8 *)0x1F8003D0, (short)cm[6] >> 7);
-                    Tab63((s8 *)0x1F8003D5, (short)cm[8] >> 7);
+                    x = (short)cm[6] >> 7;
+                    Tab63((s8 *)0x1F8003D0, x);
+                    x = (short)cm[8] >> 7;
+                    Tab63((s8 *)0x1F8003D5, x);
                 }
                 g++;
             }
         faces: // the skipped channels go through the face loop's test with nf 0
         {
             u8 *sp = (u8 *)0x1F800000;
-            s8 *tab = (s8 *)0x1F8003D0;
-            s8 *tab5 = (s8 *)0x1F8003D5;
 
-            for (; nf != 0; nf--, f++) {
-                u32 i0 = f->m_00;
-                int i1 = f->m_04;
-                u8 *va = sp + (i0 & 0xFFFF);
+            for (; nf != 0; f++, nf--) {
+                s8 *tab = (s8 *)0x1F8003D0;
+                s8 *tab5 = (s8 *)0x1F8003D5;
+                u8 *va;
                 u8 *vb;
                 u8 *vc;
+                int i1;
                 u_long *q;
                 int ms, size_;
-                int fl;
-                int z, b;
 
-                GTE_LWC2(12, 0, va);
-                vb = sp + (i0 >> 16);
-                GTE_LWC2(13, 0, vb);
-                do {
-                    vc = sp + (i1 & 0xFFFF);
-                } while (0);
-                GTE_LWC2(14, 0, vc);
-                i1 >>= 16;
+                {
+                    u32 e0 = f->m_00;
+                    int e1 = f->m_04;
+
+                    int a0 = e0 & 0xFFFF;
+                    int a1 = e0 >> 16;
+                    int a2 = e1 & 0xFFFF;
+
+                    i1 = e1 >> 16;
+                    va = sp + a0;
+                    GTE_LWC2(12, 0, va);
+                    vb = sp + a1;
+                    GTE_LWC2(13, 0, vb);
+                    vc = sp + a2;
+                    GTE_LWC2(14, 0, vc);
+                }
                 if (i1 < 0) {
                     GTE_NCLIP();
                     q = p;
@@ -552,17 +567,22 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                     GTE_LWC2(17, 4, va);
                     GTE_LWC2(18, 4, vb);
                     GTE_LWC2(19, 4, vc);
-                    p[0] = 0x07000000;
                     GTE_AVSZ3_W();
-                    p[3] = f->m_0C + col;
-                    GTE_SWC2(12, 8, q);
-                    GTE_SWC2(13, 16, q);
-                    GTE_SWC2(14, 24, q);
-                    size_ = 0x20;
-                    p[5] = f->m_10;
-                    do {
-                        ((u16 *)p)[14] = f->m_14;
-                    } while (0);
+                    {
+                        int e0 = f->m_0C;
+                        int e1 = f->m_10;
+                        u16 e2 = f->m_14;
+
+                        p[0] = 0x07000000;
+                        e0 += col;
+                        GTE_SWC2(12, 8, q);
+                        GTE_SWC2(13, 16, q);
+                        GTE_SWC2(14, 24, q);
+                        size_ = 0x20;
+                        p[3] = e0;
+                        p[5] = e1;
+                        ((u16 *)p)[14] = e2;
+                    }
                 } else {
                     u8 *vd;
 
@@ -577,8 +597,10 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                     GTE_NCLIP_W();
                     p[1] = *(int *)(spad + 0x3F4);
                     if (ms <= 0) {
-                        GTE_MFC2(ms, 24);
-                        if (ms >= 0) {
+                        int ms2;
+
+                        GTE_MFC2(ms2, 24);
+                        if (ms2 >= 0) {
                             continue;
                         }
                     }
@@ -586,9 +608,15 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                     GTE_LWC2(18, 4, vb);
                     GTE_LWC2(19, 4, vc);
                     GTE_LWC2(16, 4, vd);
-                    p[0] = 0x09000000;
-                    p[3] = f->m_0C + col;
-                    p[5] = f->m_10;
+                    {
+                        int e0 = f->m_0C;
+                        int e1 = f->m_10;
+
+                        p[0] = 0x09000000;
+                        e0 += col;
+                        p[3] = e0;
+                        p[5] = e1;
+                    }
                     GTE_SWC2(13, 24, q);
                     GTE_AVSZ4();
                     {
@@ -599,14 +627,25 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                         ((u16 *)p)[14] = uv >> 16;
                     }
                 }
-                fl = f->m_18;
-                b = (fl << 19) & 0xC0000000;
-                GTE_MFC2(z, 7);
-                b >>= 27;
-                z += tab[(fl >> 14) & 7] + tab5[(fl >> 22) & 7];
-                z += b;
-                z -= sub.m_10;
-                ADD_PRIM63(ot + (z & 0x1FF), p);
+                {
+                    int fl = f->m_18;
+                    int z;
+                    int b;
+
+                    GTE_MFC2(z, 7);
+                    {
+                        int t0 = (fl >> 14) & 7;
+                        int t5 = (fl >> 22) & 7;
+
+                        b = (fl << 19) & 0xC0000000;
+                        b >>= 27;
+                        z += tab[t0];
+                        z += tab5[t5];
+                    }
+                    z += b;
+                    z -= sub.m_10;
+                    ADD_PRIM63(ot + (z & 0x1FF), p);
+                }
                 p = (u_long *)((u8 *)p + size_);
                 cnt++;
             }
@@ -635,10 +674,10 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", func_8008F368);
  * own texture over it.
  *
  * NON_MATCHING: the frame is the original's, 851 instructions where the
- * original has 849, 241 differ aligned. Left: m and the face loop's
- * 0x07000000 swap $s4/$s5, and the scratchpad's stores at the top come out
+ * original has 849, 105 differ aligned. Left: m and the face loop's
+ * 0x07000000 swap $s4/$s5, the scratchpad's stores at the top come out
  * in another order (the original keeps them in source order, the globals'
- * loads moved up). */
+ * loads moved up), and func_8008F368's scale, divisions and depth sum. */
 /* The scratchpad's words in the loops, read and written through a pointer
  * argument. As *(int *)0x1F8003DC the address is forced into a register when
  * the RTL is made, and -fmove-all-movables hoists it; through a variable
@@ -651,7 +690,7 @@ static inline int Lw63(int *p) {
 static inline int Lh63(short *p) {
     return *p;
 }
-static inline int Lhu63(u16 *p) {
+static inline u16 Lhu63(u16 *p) {
     return *p;
 }
 static inline void Sh63(short *p, int v) {
@@ -749,8 +788,8 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     GTE_MTC2(sz, 18);
     GTE_AVSZ3_W();
     GTE_MFC2(otz, 7);
-    otz += bias;
-    z0 = otz < -0xBF ? -0xBF : (otz > 0x7FA ? 0x7FA : otz);
+    z0 = otz + bias;
+    z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
     r = MULSHIFT(size, scale, 24);
     k = 0x100000;
     k /= (r * 2);
@@ -786,13 +825,14 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     ot = sub.m_04;
     col = a->m_27 << 24;
     if (i != 0) {
+        int lst = ng - 1;
+
         do {
             nf = 0;
             if (i >= ng) {
                 Node63 *c = &chans[*order++];
-                u16 fl = c->m_36;
+                int fl = c->m_36;
                 int *cm;
-                int tx, tz;
                 int n;
 
                 if (fl & 0x30) {
@@ -851,23 +891,24 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 GTE_CTC2(Lw63((int *)0x1F8003D4), 17);
                 GTE_CTC2(Lw63((int *)0x1F8003D8), 18);
                 GTE_CTC2(Lhu63((u16 *)0x1F8003E8), 13);
-                do {
-                    GTE_CTC2(Lhu63((u16 *)0x1F8003EA), 14);
-                } while (0);
+                GTE_CTC2(Lhu63((u16 *)0x1F8003EA), 14);
                 GTE_CTC2(0, 15);
-                GTE_CFC2(tx, 3);
-                Tab63((s8 *)0x1F8003D0, (tx << 16) >> 23);
-                GTE_CFC2(tz, 4);
-                Tab63((s8 *)0x1F8003D5, tz >> 7);
+                GTE_CFC2(fl, 3);
+                fl = (fl << 16) >> 23;
+                Tab63((s8 *)0x1F8003D0, fl);
+                GTE_CFC2(fl, 4);
+                fl >>= 7;
+                Tab63((s8 *)0x1F8003D5, fl);
                 n = c->m_3C->m_16;
                 if (n) {
                     u32 *nv = nrms + c->m_3C->m_1C;
                     Pt63 *v = pts + c->m_3C->m_1C;
                     u8 *q = spad + c->m_3C->m_1E - 8;
-                    u32 mask = 0xFF000000;
+                    u32 mask;
 
                     GTE_LWC2(0, 0, v);
                     GTE_LWC2(1, 4, v);
+                    mask = 0xFF000000;
                     do {
                         u32 nw;
                         int x, y, z;
@@ -899,7 +940,7 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 nf = c->m_3C->m_14;
                 f = c->m_3C->m_20;
             } else {
-                if (i == ng - 1) {
+                if (i == lst) {
                     f = a->m_04->m_4C;
                 }
                 nf = g->m_00;
@@ -908,19 +949,22 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     nf = 0;
                 } else {
                     u16 *cm = (u16 *)chans[g->m_02].m_10;
+                    int x;
 
-                    Tab63((s8 *)0x1F8003D0, (short)cm[6] >> 7);
-                    Tab63((s8 *)0x1F8003D5, (short)cm[8] >> 7);
+                    x = (short)cm[6] >> 7;
+                    Tab63((s8 *)0x1F8003D0, x);
+                    x = (short)cm[8] >> 7;
+                    Tab63((s8 *)0x1F8003D5, x);
                 }
                 g++;
             }
         faces: // the skipped channels go through the face loop's test with nf 0
         {
             u8 *sp = (u8 *)0x1F800000;
-            s8 *tab = (s8 *)0x1F8003D0;
-            s8 *tab5 = (s8 *)0x1F8003D5;
 
-            for (; nf != 0; nf--, f++) {
+            for (; nf != 0; f++, nf--) {
+                s8 *tab = (s8 *)0x1F8003D0;
+                s8 *tab5 = (s8 *)0x1F8003D5;
                 u32 i0 = f->m_00;
                 int i1 = f->m_04;
                 int o0 = i0 & 0xFFFF;
@@ -932,7 +976,7 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 u8 *vc;
                 u_long *q;
                 u_long *q2;
-                int ms, size_;
+                int size_;
                 int fl;
                 int semi;
                 int z, b;
@@ -944,6 +988,8 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 GTE_LWC2(14, 0, vc);
                 semi = f->m_18 & 0x400;
                 if (i3 < 0) {
+                    int ms;
+
                     GTE_NCLIP();
                     q2 = p;
                     q = p;
@@ -951,8 +997,8 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                         q2 = p + 8;
                     }
                     p[1] = Lw63((int *)0x1F8003F8);
-                    GTE_MFC2(ms, 24);
                     q2[1] = Lw63((int *)0x1F8003F0);
+                    GTE_MFC2(ms, 24);
                     if (ms <= 0) {
                         continue;
                     }
@@ -985,13 +1031,19 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                         ((short *)p)[11] = u1;
                     }
                     size_ = 0x20;
-                    do {
-                        q2[3] = f->m_0C + col;
-                    } while (0);
-                    q2[5] = f->m_10;
-                    ((u16 *)q2)[14] = f->m_14;
+                    {
+                        int e0 = f->m_0C;
+                        int e1 = f->m_10;
+                        u16 e2 = f->m_14;
+
+                        e0 += col;
+                        q2[3] = e0;
+                        q2[5] = e1;
+                        ((u16 *)q2)[14] = e2;
+                    }
                 } else {
                     u8 *vd;
+                    int ms;
 
                     GTE_NCLIP();
                     q2 = p;
@@ -1010,12 +1062,12 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     GTE_LWC2(13, 0, vd);
                     GTE_NCLIP_W();
                     p[1] = Lw63((int *)0x1F8003FC);
-                    do {
-                        q2[1] = Lw63((int *)0x1F8003F4);
-                    } while (0);
+                    q2[1] = Lw63((int *)0x1F8003F4);
                     if (ms <= 0) {
-                        GTE_MFC2(ms, 24);
-                        if (ms >= 0) {
+                        int ms2;
+
+                        GTE_MFC2(ms2, 24);
+                        if (ms2 >= 0) {
                             continue;
                         }
                     }
@@ -1046,8 +1098,14 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                         ((short *)p)[7] = u0;
                         ((short *)p)[11] = u1;
                     }
-                    q2[5] = f->m_10;
-                    q2[3] = f->m_0C + col;
+                    {
+                        int e0 = f->m_0C;
+                        int e1 = f->m_10;
+
+                        e0 += col;
+                        q2[3] = e0;
+                        q2[5] = e1;
+                    }
                     {
                         u32 uv = f->m_14;
 

@@ -214,3 +214,51 @@ original's), `func_8008FD74` 243 to 241.
   original loads `D_800CBCA4`, `D_800CBCB8` and `D_800CBCBC` before the
   first stores) and the `0x1F8003E8` store's place account for most of
   the count.
+
+## Group 4ae: #716's block locals in the drawing loops
+
+`func_8008F368` 163 to 53 aligned, `func_8008FD74` 177 to 105, both still
+parked.
+
+- **One variable set twice isn't tied.** The original's depth tables come
+  from a value reused: the channel's flags, then the two translations
+  (`int fl = c->m_36; ... GTE_CFC2(fl, 3); fl = (fl << 16) >> 23;
+  Tab63(..., fl); GTE_CFC2(fl, 4); fl >>= 7; ...`), and the groups' two
+  rows through one `x` set twice. Local alloc then doesn't tie the shift's
+  result to its operand, and the values take the original's `$a0`/`$v0`
+  (`func_8008F368` 105 to 71).
+- **The face loop's loads as block locals** (#716): the two index words
+  and their four halves first (`int a0 = e0 & 0xFFFF; ...`, then the
+  three addresses), each packet's `m_0C`, `m_10`, `m_14` loaded together
+  in a block before their stores, the quad's second `mfc2` in its own
+  `ms2` (163 to 105). In `func_8008FD74` the triangle's last store and the
+  quad's (`((u16 *)q2)[14]`, both from `$v1`) then cross-jump into one, as
+  the original's.
+- **The loop-entry copy of `last`**: a copy made just before the outer
+  loop (`int lst = last;` inside `if (i != 0)`, compared in the loop) is
+  kept, as CSE doesn't follow it into the loop's blocks: the original's
+  `lw 0x3C; sw 0x44` there, and the order pointer in `$fp` with `col`
+  spilled (163 to 138).
+- **The tables' pointers inside the face loop's body** (`s8 *tab =
+  (s8 *)0x1F8003D0;` as the body's locals, only the scratchpad's base
+  before the loop): loop.c hoists them after the loop's entry test, the
+  base's `lui` before it, as the original's (65 to 60).
+- `z0 = otz + bias;` and the clamp on `z0` (no new variable, no `otz +=`),
+  `f++, nf--` in the loop's step, `do { last = ng; } while (0);` (the
+  globals' loads at the top in the original's order, 643 built), `order`
+  loaded before `g`.
+- `func_8008FD74`: the colour matrix's two `lhu` words as `u16` asm
+  operands (`Lhu63` returns `u16`): combine folds a plain `mem` into the
+  `ctc2`'s operand and reload loads it into `$t9`/`$t8` as the original's;
+  through an `int` (a `zero_extend`) it got a pseudo. The triangle's
+  `mfc2` after both of its `q2[1]`/`p[1]` stores, `ms` a local of each
+  branch, the normals' mask set after the first `lwc2`s.
+- Left in both: the scale's copy and the size's product in swapped
+  registers (`$t0`/`$t2`; scale's priority is the higher), the
+  scratchpad's base at the top in `$t0` (local alloc gives it what's
+  left), the divisions' registers (`k` is set again later, so `k = d /
+  (w * 3)` isn't tied; fresh locals for the two quotients move every
+  global register, 53 to 84), and the depth's sum (the original's `z` in
+  `$a3`, `fl` reused for the bias). In `func_8008FD74` the quad's
+  `0x09000000` stores together after the fourth `lwc2` are the original's
+  (one reload), but flip the spill registers after them (105 to 111).
