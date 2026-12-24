@@ -871,7 +871,14 @@ void func_800A0248(Group71 *g) {
 /* A value put in the group's table of five in its order, the entries after
  * it moved down one; 0 if it doesn't go in. */
 #ifdef NON_MATCHING
-// The search loops: the original keeps each loop's test at its top and jumps back to it (the first mode with a j, the second with its -1 test branching back); GCC rotates them, the counter's increment duplicated, which shifts the rest (72 off; 80 before the new entry's m_08 was stored last, a greedy swap sweep). The copy loop (eight pointers, an entry pointer stepped down) and the entry's stores are the original's.
+// 2 off (from 72; 14 aligned): the original sets r in the delay slot of the
+// copy loop's guard, GCC before it (r = 1 anywhere before the loop, r++,
+// r = i < 5: no change). The search loops written with gotos (a while or a
+// for is rotated, the counter's increment duplicated): the ascending one
+// keeps the value read by the -1 test in x and jumps back to its compare,
+// the descending one a do-while; the chunk's -fno-cse-follow-jumps makes it
+// read its first entry again (CSE following the jump into the else reuses
+// the -1 test's load).
 int func_800A029C(Group71 *g, u32 a, char *name, int d, int e) {
     int r = 0;
 
@@ -879,30 +886,36 @@ int func_800A029C(Group71 *g, u32 a, char *name, int d, int e) {
         int i = 0;
         E71 *p = g->m_e;
         int j;
+        u32 x;
 
         if (~p->m_00) {
             if (g->m_00) {
-                while ((u32)p->m_00 < a) {
+                x = p->m_00;
+            up:
+                if (x < a) {
+                    p++;
                     if (++i >= 5) {
                         goto out;
                     }
-                    p++;
-                    if (!~p->m_00) {
-                        break;
+                    x = p->m_00;
+                    if (!~x) {
+                        goto end;
                     }
+                    goto up;
                 }
             } else {
-                while (a < (u32)p->m_00) {
-                    if (++i >= 5) {
-                        goto out;
-                    }
-                    p++;
-                    if (!~p->m_00) {
-                        break;
-                    }
+                if (a < (u32)p->m_00) {
+                    do {
+                        p++;
+                        if (++i >= 5) {
+                            goto out;
+                        }
+                        x = p->m_00;
+                    } while (~x && a < x);
                 }
             }
         }
+    end:
         if (i < 5) {
             r = 1;
             for (j = 4; i < j; j--) {
@@ -915,8 +928,8 @@ int func_800A029C(Group71 *g, u32 a, char *name, int d, int e) {
             }
             g->m_e[i].m_0A = d;
             g->m_e[i].m_00 = a;
-            *(int *)g->m_e[i].m_name = *(int *)name;
             g->m_e[i].m_08 = e;
+            *(int *)g->m_e[i].m_name = *(int *)name;
         }
     }
 out:
