@@ -1012,10 +1012,13 @@ static inline void VecCopyL04(Vector3 *d, Vector3 *s) {
 /* The blocks are in the original's order (the cell test at the loop's
  * bottom, the no-neighbour side last). The sides' loop is a do-while: as
  * a for, its entry test kept the slopes' address (sp+0x30) hoisted out of
- * the outer loop and spilled. Left (200 off, 73 aligned): registers. The
- * walk (t, 14 references over the whole function) is global alloc's last
- * and spilled, where the original keeps it in $s6 and spills the two side
- * vectors' addresses instead. */
+ * the outer loop and spilled. The copy at the cell test is in the loop's
+ * condition, so its &t->m_08 is the loop's hoisted one ($s3) as in the
+ * original; each found branch copies for itself (cross-jumping merges the
+ * stores) and the lookup sets k in each branch, which put t in $s6 and k
+ * above the hoisted address. Left (15 off, 7 aligned): the prologue. The
+ * original saves every register before copying the parameters; here the
+ * copies and memset's arguments are scheduled among the saves. */
 int func_8001B350(Walk04 *t, Vector3 *v) {
     Hist04 last;
     union {
@@ -1026,7 +1029,7 @@ int func_8001B350(Walk04 *t, Vector3 *v) {
     int d[4];
     SVECTOR p;
     SVECTOR q;
-    int n = 10;
+    int n;
     int best;
     Grid *cur;
     Grid *next;
@@ -1036,13 +1039,15 @@ int func_8001B350(Walk04 *t, Vector3 *v) {
     u.init.m_04 = t->m_00;
     last = u.init;
     memset(u.dist, 0, 8);
+    n = 10;
     best = 0;
     cur = t->m_00;
     if (!cur) {
         n = 0;
         goto out;
     }
-    while (k = -1, func_8001AF3C(cur, v, &c), !func_8001ABBC(cur, &c, d)) {
+    while (k = -1, func_8001AF3C(cur, v, &c),
+           !func_8001ABBC(cur, &c, d) || (VecCopyL04(&t->m_08, v), 0)) {
         int i;
         int m = 0;
 
@@ -1052,7 +1057,11 @@ int func_8001B350(Walk04 *t, Vector3 *v) {
                 int nb = cur->m_nb[i];
 
                 k = i;
-                next = nb == -0x7FFF ? 0 : cur + nb;
+                if (nb == -0x7FFF) {
+                    next = 0;
+                } else {
+                    next = cur + nb;
+                }
                 m = d[i];
             }
         } while (--i != -1);
@@ -1062,7 +1071,8 @@ int func_8001B350(Walk04 *t, Vector3 *v) {
                     cur = next;
                 }
                 k = -1;
-                goto found;
+                VecCopyL04(&t->m_08, v);
+                goto out;
             }
             if (next == last.m_04) {
                 if (u.dist[0] < best) {
@@ -1073,7 +1083,8 @@ int func_8001B350(Walk04 *t, Vector3 *v) {
                     cur = d[k] < u.dist[0] ? last.m_00 : next;
                 }
                 k = -1;
-                goto found;
+                VecCopyL04(&t->m_08, v);
+                goto out;
             }
             last.m_04 = last.m_00;
             last.m_00 = cur;
@@ -1092,8 +1103,6 @@ int func_8001B350(Walk04 *t, Vector3 *v) {
             goto lookup;
         }
     }
-found:
-    VecCopyL04(&t->m_08, v);
 out:
     if (!n) {
         GridSet *gs;
@@ -1108,11 +1117,12 @@ out:
             g = gs->m_grids + r;
         }
         cur = g;
-        k = -1;
         if (cur) {
+            k = -1;
             t->m_00 = cur;
             VecCopyL04(&t->m_08, v);
         } else {
+            k = -1;
             cur = t->m_00;
         }
     }
