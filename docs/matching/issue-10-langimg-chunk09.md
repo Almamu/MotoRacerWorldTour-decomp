@@ -108,7 +108,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | `func_80024584` | matches | placing the bike: the matrix copy with a variable per word (wave 4) |
 | `func_80024824` | parked | the bike reset: the order of a run of constant stores |
 | `func_80024C60`, `func_80024C90` | match | a motion cleared; the frames copied from their sources |
-| `func_80024D0C` | parked | the bike's angles and heading: a first draft, registers throughout |
+| `func_80024D0C` | parked | the bike's angles and heading: a first draft, registers throughout (146 off; the second absolute value with `abs()`, wave 4) |
 | `func_80025074` | parked | the heading: registers, and a compare with the constant in a register (47 off) |
 | `func_80025174` | matches | the frame's flags (lean, tricks), forces cleared, the frame's steps |
 | `func_800253FC` | matches | the frame's end: the motions rotated |

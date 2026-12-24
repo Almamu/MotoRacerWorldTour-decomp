@@ -719,7 +719,7 @@ void func_80024C90(Bike *b) {
 }
 
 #ifdef NON_MATCHING
-/* A first draft: right in shape, but registers differ throughout (the bike in $s1, the original's in $s2) and the matrix's column is read through a pointer there */
+/* A first draft (146 off; 181 before the second abs() was the builtin): right in shape, but registers differ throughout (the bike in $s1, the original's in $s2) and the matrix's column is read through a pointer there */
 /* The bike's angles from its 4.12 radians; its heading from its matrix,
  * or (on the ground, under way, not turning too far) turned towards its
  * yaw; its side and up from the heading. */
@@ -740,7 +740,7 @@ void func_80024D0C(Bike *b) {
             } else {
                 goto same;
             }
-            ad = IABS(d);
+            ad = abs(d);
         }
     same:
         if (b->m_F0 > 500 || b->m_14F || b->m_29C < 0x1000 || ad >= 0x3334 || b->m_2E0) {
