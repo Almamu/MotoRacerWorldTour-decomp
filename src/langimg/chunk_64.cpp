@@ -161,6 +161,7 @@ extern Pack64 D_800CBE68;          // the default 4-byte entry
 extern int D_800CBE58, D_800CBE5C; // how many times each was set up
 void func_80097E4C(void *a, int x, int y, int z);
 void func_80091544(void *d, void *s);
+void func_800916B0(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pose64 *s);
 void func_80091FB4(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b);
 int func_80092480(Play64 *p, unsigned int now);
 void func_8008E0C4(Obj64 *o, void *a);
@@ -410,8 +411,6 @@ void func_80091544(void *dp, void *sp) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_800916B0);
-
 extern "C" {
 // Pack64 read signed
 struct PackS64 {
@@ -424,6 +423,243 @@ struct PackS64 {
 
 // The GTE's interpolation: MAC + IR0 * IR, into IR
 #define GTE_GPL() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
+
+#ifdef NON_MATCHING
+// Registers and spills (369 of 577 off aligned, 579 built): the original keeps t in $t6,
+// the channel index in $t7, 0x1000 - t in $t8 and w in $fp, spilling 0x1000 - w, the
+// pose pointer for the positions and r's id list; here the index takes $t6, t $fp and
+// w a stack slot. The shape is func_80091FB4's with four sources: the first source of
+// each pair (q, r) is the interpolation's MAC, its fields in the variables the result
+// comes back in.
+/* Four poses blended into d by t and w (12 bits): p and q by t, r and s by t,
+ * then the two by w (p weighs t * w, q (1 - t) * w, r (1 - t) * (1 - w), s
+ * t * (1 - w)); angles through the GTE's interpolation, positions with
+ * MULSHIFT. */
+void func_800916B0(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pose64 *s) {
+    int m, n, i, k, c;
+    int da, db, dc, dd;
+    int ut = 0x1000 - t;
+    int uw = 0x1000 - w;
+    Pack64 *pd, *pa, *pb, *pc, *pe;
+    s8 *ia, *ib, *ic, *ie, *f;
+    Pack64 z[2]; // only the first used
+    Ent64 e;
+    int k2;
+
+    m = q->m_00 << 24;
+    k = d->m_00 << 24;
+    if (k < m) {
+        m = k;
+    }
+    n = (s8)r->m_00;
+    if (m >> 24 < n) {
+        n = m >> 24;
+    }
+    if (n == 0) {
+        return;
+    }
+    i = 0;
+    c = n;
+    da = p->m_03;
+    db = q->m_03;
+    dc = r->m_03;
+    dd = s->m_03;
+    pd = d->m_04;
+    pa = p->m_04;
+    pb = q->m_04;
+    pc = r->m_04;
+    pe = s->m_04;
+    ia = p->m_08;
+    ib = q->m_08;
+    ic = r->m_08;
+    ie = s->m_08;
+    f = d->m_14;
+    z[0].m_x = 0;
+    z[0].m_y = 0;
+    z[0].m_z = 0;
+    do {
+        Pack64 *sa, *sb, *sc, *se;
+
+        if (da) {
+            sa = pa++;
+        } else {
+            sa = z;
+            if (ia && *ia == i) {
+                sa = pa++;
+                ia++;
+            }
+        }
+        if (db) {
+            sb = pb++;
+        } else {
+            sb = z;
+            if (ib && *ib == i) {
+                sb = pb++;
+                ib++;
+            }
+        }
+        if (dc) {
+            sc = pc++;
+        } else {
+            sc = z;
+            if (ic && *ic == i) {
+                sc = pc++;
+                ic++;
+            }
+        }
+        if (dd) {
+            se = pe++;
+        } else {
+            se = z;
+            if (ie && *ie == i) {
+                se = pe++;
+                ie++;
+            }
+        }
+        k2 = *f++;
+        if (k2 & 1) {
+            int x, y, v, cx, cy, cz;
+            {
+                PackS64 qb = *(PackS64 *)sb;
+                PackS64 qa = *(PackS64 *)sa;
+
+                x = qb.m_x;
+                y = qb.m_y;
+                v = qb.m_z;
+                GTE_MTC2(t, 8);
+                GTE_MTC2(x, 25);
+                GTE_MTC2(y, 26);
+                GTE_MTC2(v, 27);
+                GTE_MTC2(qa.m_x - x, 9);
+                GTE_MTC2(qa.m_y - y, 10);
+                GTE_MTC2(qa.m_z - v, 11);
+                GTE_GPL();
+            }
+            {
+                PackS64 qc = *(PackS64 *)sc;
+                PackS64 qe = *(PackS64 *)se;
+
+                cx = qc.m_x;
+                cy = qc.m_y;
+                cz = qc.m_z;
+                GTE_MFC2(x, 9);
+                GTE_MFC2(y, 10);
+                GTE_MFC2(v, 11);
+                GTE_MTC2(t, 8);
+                GTE_MTC2(cx, 25);
+                GTE_MTC2(cy, 26);
+                GTE_MTC2(cz, 27);
+                GTE_MTC2(qe.m_x - cx, 9);
+                GTE_MTC2(qe.m_y - cy, 10);
+                GTE_MTC2(qe.m_z - cz, 11);
+                GTE_GPL();
+            }
+            GTE_MFC2(cx, 9);
+            GTE_MFC2(cy, 10);
+            GTE_MFC2(cz, 11);
+            GTE_MTC2(w, 8);
+            GTE_MTC2(cx, 25);
+            GTE_MTC2(cy, 26);
+            GTE_MTC2(cz, 27);
+            GTE_MTC2(x - cx, 9);
+            GTE_MTC2(y - cy, 10);
+            GTE_MTC2(v - cz, 11);
+            GTE_GPL();
+            GTE_MFC2(x, 9);
+            GTE_MFC2(y, 10);
+            GTE_MFC2(v, 11);
+            pd->m_x = x;
+            pd->m_y = y;
+            pd->m_z = v;
+        }
+        pd++;
+        i++;
+    } while (--c);
+    {
+        Ent64 *ed = d->m_10;
+        Ent64 *ea = p->m_10;
+        Ent64 *eb = q->m_10;
+        Ent64 *ec = r->m_10;
+        Ent64 *ee = s->m_10;
+        s8 *ja = p->m_0C;
+        s8 *jb = q->m_0C;
+        s8 *jc = r->m_0C;
+        s8 *je = s->m_0C;
+
+        f = d->m_14;
+        i = 0;
+        c = n;
+        e.m_00 = 0;
+        e.m_02 = 0;
+        e.m_04 = 0;
+        do {
+            Ent64 *sa, *sb, *sc, *se;
+            int g;
+
+            if (da) {
+                sa = ea++;
+            } else {
+                sa = &e;
+                if (ja && *ja == i) {
+                    sa = ea++;
+                    ja++;
+                }
+            }
+            if (db) {
+                sb = eb++;
+            } else {
+                sb = &e;
+                if (jb && *jb == i) {
+                    sb = eb++;
+                    jb++;
+                }
+            }
+            if (dc) {
+                sc = ec++;
+            } else {
+                sc = &e;
+                if (jc && *jc == i) {
+                    sc = ec++;
+                    jc++;
+                }
+            }
+            if (dd) {
+                se = ee++;
+            } else {
+                se = &e;
+                if (je && *je == i) {
+                    se = ee++;
+                    je++;
+                }
+            }
+            g = *f++;
+            if (g & 1) {
+                if (g & 4) {
+                    ed->m_00 =
+                        MULSHIFT(MULSHIFT((int)sa->m_00, t, 12) + MULSHIFT((int)sb->m_00, ut, 12),
+                                 w, 12) +
+                        MULSHIFT(MULSHIFT((int)sc->m_00, ut, 12) + MULSHIFT((int)se->m_00, t, 12),
+                                 uw, 12);
+                    ed->m_02 =
+                        MULSHIFT(MULSHIFT((int)sa->m_02, t, 12) + MULSHIFT((int)sb->m_02, ut, 12),
+                                 w, 12) +
+                        MULSHIFT(MULSHIFT((int)sc->m_02, ut, 12) + MULSHIFT((int)se->m_02, t, 12),
+                                 uw, 12);
+                    ed->m_04 =
+                        MULSHIFT(MULSHIFT((int)sa->m_04, t, 12) + MULSHIFT((int)sb->m_04, ut, 12),
+                                 w, 12) +
+                        MULSHIFT(MULSHIFT((int)sc->m_04, ut, 12) + MULSHIFT((int)se->m_04, t, 12),
+                                 uw, 12);
+                }
+            }
+            ed++;
+            i++;
+        } while (--c);
+    }
+}
+#else
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_800916B0);
+#endif
 
 /* Two poses blended into a third by t (12 bits): each channel's angles, the
  * difference taken the short way round, and its position where the flags say
