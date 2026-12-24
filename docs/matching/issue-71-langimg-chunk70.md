@@ -52,7 +52,7 @@ globals (`D_800C935C`, `D_800C9360`, `D_800C9C04`, `D_800CBE98`).
 | `func_8009D9CC` | match | the card load task: its state, then the card's result |
 | `func_8009DDA8` to `func_8009DF90` | match | a save's data in and out, the page's frame |
 | `func_8009E01C` to `func_8009E360` | match | the buffer, buttons' states and flags, the gauge's call |
-| `func_8009E3C0` | parked | the gauge: a frame, a tick and the fill, with hand-linked packets (160 off) |
+| `func_8009E3C0` | parked | the gauge: a frame, a tick and the fill, with hand-linked packets (117 off aligned) |
 | `func_8009E724` | matches | empty |
 | `func_8009E72C` | matches | the selected entry's four digits |
 | `func_8009E930` | matches | the digits' caller |
@@ -163,3 +163,28 @@ first and the index added after (`e = p->m_14; e += ...;`).
   `do { } while (0)` around entry 0, entry 1 or entries 1 to 14 (10 to 88).
 - `func_8009E954` (10 off aligned): the copy loop's index in a local, the
   two pointers through one variable, `(p->m_8C + r * 8)[i]`: 10 to 13.
+
+## Group 5p, wave 4
+
+- `func_8009E3C0` from 121 off aligned to 117 (155 to 151 by position):
+  the last link's depth written with a variable, `int z = 1; int n =
+  D_800CBDC4->len; if (z >= n) z = n - 1;`. The original compares with
+  the 1 in a register (`addiu $a0, $zero, 1; slt $v0, $a0, $v1`, the
+  shift in the branch's delay slot); `OT_Z(1)` folds it to `slti`. `z`
+  and `n` still come out swapped (`$v1`/`$a0`) whatever the declaration
+  order.
+- Tried and not kept (better shape, worse aligned: 137): each draw mode
+  written as `p = D_800C8C70; p[7] = 0x01000000; p += 7; p[1] =
+  0xE1000220;` with `ot = D_800CBDC0 + 1;` read before `D_800C8C70 =
+  p;` and the link through `D_800C8C70` (through `p` the first store is
+  dead and goes), then the next packet built from the stepped pointer as
+  chunk_68's `func_8009AA2C` does (`r = p; p += 2; D_800C8C70 = p;` and
+  the tag through `u_long *t = r + 2`). That gives the original's
+  instructions for every draw mode and the packet after it (8 opcode runs
+  out of place where the kept version has 14) but every saved constant one
+  register lower (`0xE1000220` in `$a3`, the original's `$t0`: there the
+  links' `asm` outputs take `$a3`/`$a2`). The tail also differs: the
+  original copies `p` into `$v0` at the end of both arms of the fill's
+  `if` and adds 8 after the join (GCSE's copy for `D_800C8C70 += 8`), then
+  reads `D_800C8C70` again for the last packet; ours reloads at the join
+  and reuses the value for the packet.

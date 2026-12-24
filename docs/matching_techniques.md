@@ -1233,6 +1233,14 @@ written in both arms, with `r = 1` after the first vtable call and
 `o->m_380 = 0` between the second's entry and its call (52 off to 0,
 with GCSE on: chunk_36 cut again for it).
 
+**A constant compared from a register.** Where the original loads a
+small constant and compares the other way round (`addiu $a0, $zero, 1;
+slt $v0, $a0, $v1`, the constant then shifted in the branch's delay slot
+as the result), the constant is a variable clamped in place: `int z = 1;
+int n = D_800CBDC4->len; if (z >= n) z = n - 1;`. Written as the clamp
+macro `OT_Z(1)` (`1 < len ? 1 : len - 1`) GCC folds it to `slti $v0,
+$v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
+
 ### Loops
 
 - **A counter decremented at the top of the body.** When the original
