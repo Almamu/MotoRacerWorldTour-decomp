@@ -447,7 +447,299 @@ void func_800615C4(void *x, Holder40 *o, int f) {
     D_800CB420 = 2;
 }
 
+// The bike's animation at 0x328, drawn through a pointer to member
+struct Anim40d {
+    short m_00;
+    short m_02; // the pass being drawn
+    void *m_04;
+    u8 m_08[0x1F];
+    u8 m_27;
+    int m_28;                         // its colour
+    void (Anim40d::*m_2C)(MATRIX *m); // how it is drawn
+    s8 m_34;                          // drawn twice
+
+    void Draw(MATRIX *m) __asm__("func_8008FD74");
+    void DrawShadow(MATRIX *m) __asm__("func_8008F368");
+};
+typedef void (Anim40d::*Draw40)(MATRIX *m);
+// The bike's model object as func_800618BC sees it
+struct Obj40d {
+    u8 m_00[0x34];
+    MATRIX *m_34;
+    short *m_38; // the models by detail
+    u8 m_3C[0xB];
+    u8 m_47;
+    int m_48; // its colour
+};
+// A player (0x568 bytes) as func_800618BC sees it
+struct Bk40 {
+    union {
+        struct {
+            unsigned m_b0 : 1;
+            int m_kind : 5;
+        } m_bits;
+        u8 m_00b[2];
+    };
+    u8 m_04[4];
+    u16 m_08;
+    short m_0A;
+    u8 m_0C[0x24];
+    Obj40d *m_30;
+    u8 m_34[0xC];
+    s8 m_40;
+    u8 m_41[0x263];
+    MATRIX m_2A4;
+    u8 m_2C4[0x64];
+    Anim40d m_328;
+    u8 m_360[0x7C];
+    s8 m_3DC;
+    u8 m_3DD[0x18B];
+};
+struct Race40d {
+    int m_00;
+    u8 m_04[4];
+    int m_08;
+    u8 m_0C[0x2DC];
+    Bk40 m_2E8[5];
+    u8 m_1DF0[0x34];
+    s8 m_1E24;
+    u8 m_1E25[6];
+    s8 m_1E2B;
+};
+struct Lod40 {
+    u8 m_00[0x290];
+    int m_290[1][2];
+    Anim40 m_298[2][2];
+};
+struct Gm40 {
+    u8 m_00[0x304];
+    int m_304; // the shadows on
+    u8 m_308[0x70];
+    Race40d *m_378;
+    u8 m_37C[0x68];
+    Lod40 *m_3E4;
+};
+struct Spr40 {
+    int m_00;
+    int m_04;
+    u8 m_08[0xC];
+    MATRIX *m_14;
+};
+extern "C" {
+extern Draw40 D_800C8D34_40[] asm("D_800C8D34");
+extern Spr40 D_800CBCA0_40 asm("D_800CBCA0");
+extern MATRIX *D_800CBCB4; // its matrix, stored directly
+extern int D_800CAE90;
+extern int D_800CC2A8[]; // the clut, read as an array
+int func_8006FD98(int *t);
+void func_8008E658(Anim40d *a, int m);
+void func_800910EC(Anim40d *a, MATRIX *m);
+void func_800912AC(Anim40d *a);
+void func_8007F000(Spr40 *s);
+long *func_800995C4_40(long *v, int len) asm("func_800995C4");
+void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw);
+}
+
+static inline int Kind40(Bk40 *b) {
+    int k = b->m_bits.m_kind;
+
+    return k;
+}
+
+static inline Bk40 *Player40(Race40d *r, int i) {
+    Bk40 *e;
+
+    if (i < 0) {
+        e = 0;
+    } else {
+        e = &r->m_2E8[i];
+    }
+    return e;
+}
+
+// The identity, row by row
+static inline void IdentMat40(MATRIX *m) {
+    m->m[0][0] = 0x1000;
+    m->m[0][1] = m->m[0][2] = m->t[0] = 0;
+    m->m[1][1] = 0x1000;
+    m->m[1][0] = m->m[1][2] = m->t[1] = 0;
+    m->m[2][2] = 0x1000;
+    m->m[2][0] = m->m[2][1] = m->t[2] = 0;
+}
+
+static inline int Colour40(Gm40 *p, Bk40 *b) {
+    int c = 0x808080;
+
+    if ((unsigned int)(p->m_378->m_08 - 5) < 2) {
+        int k = func_80063A30((Obj40 *)b->m_30) & 7;
+
+        switch (k) {
+        case 7:
+            c = 0x6A797E;
+            break;
+        case 6:
+            c = 0x346A7C;
+            break;
+        }
+    }
+    return c;
+}
+
+// a - b, all six loads first
+static inline Vec40 *VecSub40(Vec40 *d, Vec40 *a, Vec40 *b) {
+    long ax = a->x;
+    long ay = a->y;
+    long az = a->z;
+    long bx = b->x;
+    long by = b->y;
+    long bz = b->z;
+
+    ax -= bx;
+    ay -= by;
+    az -= bz;
+    d->x = ax;
+    d->y = ay;
+    d->z = az;
+    return d;
+}
+
+static inline Anim40 *Anims40(Anim40 (*a)[2], int s) {
+    return a[s];
+}
+
+#ifdef NON_MATCHING
+// Registers only: D_800CC2A8's value and 0x9E swap $v1 and $a0 (4 off).
+/* A bike drawn: its animation through its pointer to member (twice with a
+ * shadow), or its model alone. */
+void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw) {
+    int on = 1;
+    Anim40d *a = &b->m_328;
+    int f, n, kind, lod;
+
+    D_800C8D34_40[1] = p->m_304 ? &Anim40d::DrawShadow : &Anim40d::Draw;
+    f = b->m_08 & 7;
+    n = b->m_0A;
+    kind = Kind40(b);
+    lod = 0;
+    if (kind == 3) {
+        Race40d *r;
+
+        do {
+            r = p->m_378;
+        } while (0);
+        on = 0;
+        if (b == Player40(r, r->m_1E2B)) {
+            if (func_8006FD98(&D_800CAE90) || b->m_00b[1] == kind) {
+                r = p->m_378;
+                if ((r->m_00 & 0x100) || (r->m_00 == 2 && Player40(r, r->m_1E24)->m_40 >= 0)) {
+                    on = 1;
+                }
+            }
+        }
+    }
+    if (on) {
+        MATRIX out, r1, m6;
+        Vec40 d;
+
+        r1 = *b->m_30->m_34;
+        m6 = *(MATRIX *)((u8 *)eye + 0x60);
+        func_80098674(&m6, &r1, &out);
+        {
+            Vec40 *mt, *et;
+
+            mt = (Vec40 *)r1.t;
+            et = (Vec40 *)m6.t;
+            VecSub40(&d, mt, et);
+        }
+        func_8009887C((long *)&d, out.t);
+        func_800995C4_40(out.t, 0x100);
+        if (Kind40(b) == 1) {
+            if (p->m_378->m_00 & 0xA8) {
+                mode = 2;
+            } else {
+                mode = 3;
+            }
+        }
+        if ((unsigned int)(mode - 2) < 2) {
+            int sel = mode == 2;
+
+            func_8008E658(a, p->m_3E4->m_290[lod][sel]);
+            func_80061484(Anims40(p->m_3E4->m_298, sel), n, f);
+            a->m_27 = f;
+            IdentMat40(&r1);
+            func_800910EC(a, &r1);
+            if (!noAnim) {
+                func_800912AC(a);
+                if (b->m_3DC) {
+                    func_800615C4(p, (Holder40 *)a, b->m_3DC);
+                }
+            }
+            if (draw) {
+                Spr40 *spr;
+
+                a->m_28 = Colour40(p, b);
+                D_800CBCA0 = 0x9E;
+                D_800CBCA4 = D_800CC2A8[0];
+                spr = (Spr40 *)&D_800CBCA0;
+                if (p->m_304) {
+                    D_800CBCB4 = b->m_30->m_34;
+                    func_8007F000(spr);
+                }
+                if (a->m_34) {
+                    a->m_02 = 1;
+                    {
+                        MATRIX *po = &out;
+                        (a->*a->m_2C)(po);
+                    }
+                    {
+                        MATRIX *po = &out;
+
+                        r1 = b->m_2A4;
+                        m6 = *(MATRIX *)((u8 *)eye + 0x60);
+                        func_80098674(&m6, &r1, po);
+                        {
+                            Vec40 *mt, *et;
+
+                            mt = (Vec40 *)r1.t;
+                            et = (Vec40 *)m6.t;
+                            VecSub40(&d, mt, et);
+                        }
+                        func_8009887C((long *)&d, po->t);
+                        func_800995C4_40(po->t, 0x100);
+                        if (p->m_304) {
+                            spr->m_14 = &r1;
+                            func_8007F000(spr);
+                        }
+                        a->m_02 = 2;
+                        (a->*a->m_2C)(po);
+                    }
+                } else {
+                    a->m_02 = 0;
+                    {
+                        MATRIX *po = &out;
+                        (a->*a->m_2C)(po);
+                    }
+                }
+            }
+        } else {
+            int i;
+            int c;
+            Obj40d *o;
+
+            D_800C8904 = 0;
+            i = lod * 2 + mode;
+            c = Colour40(p, b);
+            b->m_30->m_48 = c;
+            b->m_30->m_47 = f;
+            o = b->m_30;
+            D_800C88FC = o->m_47 << 24;
+            func_8007C354(D_800C8C68->m_items[o->m_38[i]], o->m_34);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", func_800618BC);
+#endif
 
 // A short vector widened, all three loads first
 static inline void SVecToVec40(Vec40 *d, short *s) {

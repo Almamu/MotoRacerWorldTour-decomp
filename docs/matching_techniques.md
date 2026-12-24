@@ -335,6 +335,12 @@ halves, which only the split gives); with one register, `lui $a0` and `lw $a0, %
 assembler's expansion of an `lw x` GCC emitted for a global it thought
 small (a scalar; chunk_71).
 
+chunk_40's `func_800618BC` has both kinds in four instructions: the clut
+loaded with `lui $v0` / `lw $v1, %lo(D_800CC2A8)($v0)` (`extern int
+D_800CC2A8[]`, read as `[0]`) and then the sprite's address kept in
+`$s4` as one `la` (`(Spr40 *)&D_800CBCA0` through cobjet.h's `extern
+int D_800CBCA0`, where a struct declaration split it).
+
 A function that matches only with `-mno-split-addresses`, in a chunk where
 that flag breaks a matched function, often needs only one address unsplit:
 declare that global small (`extern int x;`, used through `&x` and a cast)
@@ -2080,7 +2086,10 @@ nothing).
 on a signed 5-bit field becomes `andi 0x3E` and a compare with 2; where
 the original extracts the field (`sll 26`, `sra 27`) and compares, write
 the shifts on the whole word, `(e->m_flags << 26 >> 27) == 1` (chunk_05's
-`func_8001B974`).
+`func_8001B974`). An inline function returning the field
+(`static inline int Kind40(Bk40 *b) { return b->m_bits.m_kind; }`,
+compared as `Kind40(b) == 1`) does the same: GCC 2.91 inlines in RTL,
+after fold-const's mask test (chunk_40's `func_800618BC`).
 
 ### Struct copies
 
@@ -2563,6 +2572,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   *m) __asm__("func_8008FD74");`), and `tab[1] = &Anim17::Draw;` gives the
   original's three stores (0, -1, the address). chunk_17's
   `func_8003442C`.
+  When the original sets the argument (`addiu $a1, $sp, 0x10`) before
+  the index's `blez` and puts `this` in the `jalr`'s delay slot, pass a
+  pointer local (`MATRIX *po = &out; (a->*a->m_2C)(po);`): with `&out`
+  written in the call GCC loads it last, in the delay slot (chunk_40's
+  `func_800618BC`).
 - **A lookup's result on the stack.** When a found pointer lives in a
   stack slot across the search, an inline taking its address (`Fn21 *h =
   0; FindFn21(t, name, &h);`, the inline storing `*out` and breaking)
@@ -3069,6 +3083,13 @@ two (or two merged into one).
   `func_8005114C` came from 118 to 87 off with the cross product's and
   the side vector's addresses in pointer locals (199 off with the two calls
   in an inline helper taking `&x, &v`).
+  The same shows in loads: a subtraction through an inline's pointer
+  parameters reads every field at its stack offset, where the original
+  reads the first at its offset and the others through the pointer
+  (`addiu $v1, $sp, 0x44` then `lw 0x4($v1)`). Pointer locals in a block
+  of the caller (`Vec40 *mt = (Vec40 *)r1.t, *et = (Vec40 *)m6.t;
+  VecSub40(&d, mt, et);`) give that mix (chunk_40's `func_800618BC`; the
+  same locals at function scope were hoisted too early).
 - **Where an inline's local goes in the frame.** An inline function's
   locals are given their stack slots when it is expanded, after every local
   of the caller's function body, and a caller's block-local declared after
