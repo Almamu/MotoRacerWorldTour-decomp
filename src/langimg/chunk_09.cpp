@@ -547,8 +547,8 @@ void func_80024584(Bike *b) {
     SetTrans(b->m_34, &b->m_pos);
 }
 
-#ifdef NON_MATCHING
-// Scheduling only: the original stores the speed (50) and its fractions 0xCC and 0x199 after the vector at 0x3E8 is zeroed, in source order; GCC loads the constants earlier and interleaves the stores (18 off).
+// m_250 and m_24C cleared before the speed is set (tools/sweep.py swap): with
+// them after it, GCC loads the speed's constants early and interleaves the stores.
 void func_80024824(Bike *b) {
     func_80062FB4(b);
     b->m_3FC = 0;
@@ -613,9 +613,9 @@ void func_80024824(Bike *b) {
     VecZero(&b->m_3D0);
     VecZero(&b->m_3DC);
     VecZero(&b->m_3E8);
-    SetSpeed09(b, 50);
     b->m_250 = 0;
     b->m_24C = 0;
+    SetSpeed09(b, 50);
     b->m_2E4 = 0x333;
     b->m_2E8 = 0;
     b->m_EC = 10000;
@@ -699,9 +699,6 @@ void func_80024824(Bike *b) {
     func_80024C60(b, b->m_5CC);
     func_80024C60(b, b->m_5D0);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_09", func_80024824);
-#endif
 
 void func_80024C60(Bike *b, Motion *m) {
     m->m_00 = 0;

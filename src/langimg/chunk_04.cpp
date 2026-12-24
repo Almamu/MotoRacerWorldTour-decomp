@@ -464,7 +464,8 @@ void func_8001A4F0(Range *r, int id, int x, int y, int abr, int fill, int color)
         return;
     }
     w = (t[0xA] - t[0] + 1) * fill >> 12;
-    ot = D_800CBDC0 + 1;
+    ot = D_800CBDC0;
+    ot += 1;
     p = (u_long *)D_800C8C70;
     h = t[0xB] - t[1] + 1;
     p[0] = 0x04000000;
@@ -474,12 +475,16 @@ void func_8001A4F0(Range *r, int id, int x, int y, int abr, int fill, int color)
     p[4] = (h << 16) + w;
     ADD_PRIM(ot, p);
     p += 5;
-    p[0] = 0x01000000;
+    do {
+        p[0] = 0x01000000;
+    } while (0);
     p[1] = (((UiTexture *)t)->tpage & 0x1FF) | (((abr & 3) << 9) | 0xE1000000);
     ADD_PRIM(ot, p);
-    p += 2;
-    p[0] = 0x01000000;
+    do {
+        p += 2;
+    } while (0);
     p[1] = 0xE1000200;
+    p[0] = 0x01000000;
     ADD_PRIM(ot, p);
     p += 2;
     D_800C8C70 = (u8 *)p;
@@ -897,7 +902,9 @@ void func_8001B15C(Grid *g, Vector3 *v, Vector3 *out, Vector3 *n) {
     }
     GTE_SET_LIGHT_BK(l0, l1, l2, (u16)a[0] | (a[1] << 16), (int)a[2], bk0, bk1, (int)a[3]);
     y = 0;
-    i = tries;
+    do {
+        i = tries;
+    } while (0);
     x = (v->vx - g->m_x) >> 5;
     z = (v->vz - g->m_z) >> 5;
     goto test;
@@ -928,11 +935,15 @@ done:
     out->vy = (y << 5) + (g->m_y >> 8);
     out->vz = (z << 5) + g->m_z;
     if (n) {
-        x = a[0] << 12;
-        y = a[1] << 12;
-        z = a[2] << 12;
+        x = a[0];
+        x <<= 12;
+        y = a[1];
+        y <<= 12;
         n->vx = x;
-        n->vy = y;
+        z = a[2] << 12;
+        do {
+            n->vy = y;
+        } while (0);
         n->vz = z;
     }
 }

@@ -40,7 +40,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_80019F0C`, `func_80019FA4`, `func_80019FB0`, `func_80019FBC` | match | a range set up from its definition, moved |
 | `func_80019FF8` | matches | the range's draw (`sprintf`); the font read through a pointer (the permuter's finding) |
 | `func_8001A2A0` | parked | the needle: multiplications scheduled otherwise |
-| `func_8001A4F0` | parked | the range's sprite: registers |
+| `func_8001A4F0` | parked | the range's sprite: registers (30 off, from 80, wave 4) |
 | `func_8001A62C`, `func_8001A63C` | match | a pair's constructor and destructor |
 | `func_8001A664`, `func_8001A6AC` | match | a position in a grid, in a set of grids |
 | `func_8001A7F4` | parked | the first of n grids: the prologue's order (7 off) |
@@ -50,7 +50,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001AD78`, `func_8001AD9C`, `func_8001AE40` | match | a ratio, an interpolation, a plane crossing |
 | `func_8001AF3C`, `func_8001AFB0` | match | positions to cells and back |
 | `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers, one load late (66 off) |
-| `func_8001B15C` | parked | a position put back on the floor along the slope's normal (GTE): registers (123 off, one instruction long) |
+| `func_8001B15C` | parked | a position put back on the floor along the slope's normal (GTE): registers (25 off, from 123, wave 4) |
 | `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors) |
 | `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
 
@@ -131,3 +131,16 @@ original has it, with the test through a flag: `r = !n; if (r) i = -1;`
 `-fno-rerun-cse-after-loop` it stays, so it is the CSE pass after the loop
 pass that knows `n` is nonzero there. Still 7 off, all in the prologue: the
 original sets `i` (`$s2`) before copying the arguments.
+
+## Wave 4, group 1: sweeps on `func_8001B15C` and `func_8001A4F0`
+
+A greedy run of `tools/sweep.py` (dowhile, swap and split, the best kept
+each round):
+- `func_8001B15C`, 123 to 25 off: the loop count's copy `i = tries;` in a
+  `do { } while (0)` (123 to 52, and the length right), the normal's
+  words shifted as statements of their own (`x = a[0]; x <<= 12;`), `z`
+  read after the first store, the second store in a `do { } while (0)`.
+- `func_8001A4F0`, 80 to 30 off: the order-table entry as `ot =
+  D_800CBDC0; ot += 1;`, the step `p += 2` and the first word's store in
+  `do { } while (0)`, the second packet's two words stored in the other
+  order.
