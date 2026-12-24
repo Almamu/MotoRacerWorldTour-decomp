@@ -187,3 +187,26 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   through an array alias of the symbol or an integer cast, the last two
   arguments read into locals first: all 6 off. A permuter run found
   nothing.
+
+## Group 5, wave 5
+
+- The per-function flag sweep (each parked function compiled with each of
+  `-fno-gcse`, `-fno-rerun-cse-after-loop`, `-fno-cse-follow-jumps`,
+  `-fno-cse-skip-blocks`, `-fno-regmove`, `-fno-schedule-insns`,
+  `-fno-schedule-insns2`, `-fno-strength-reduce`,
+  `-fno-expensive-optimizations`, `-fno-caller-saves`, `-fno-peephole`,
+  `-fno-force-mem`, `-fno-thread-jumps`, `-fno-delayed-branch`,
+  `-fno-rerun-loop-opt`, `-fno-defer-pop`) found nothing for this chunk:
+  `func_80084B1C` 99 to 80 with `-fno-schedule-insns` is the only large
+  change, and the original is scheduled.
+- `func_800846AC` (4 off): no flag fixes it. The scheduling dumps
+  (`--cflags="-dS -dR"`, written to the repo root) show why the small
+  global's store drifts: both passes schedule backwards, and in the second
+  the stack arguments' loads depend on every store through `w` before them
+  (after reload, `$v0`'s base is unknown), while the `$gp` store depends on
+  nothing and goes wherever the list puts it. The original's has the loads
+  after `w[1]` and `w[2]` only and the `$gp` store before them, so its first
+  pass's output had another order. `w` stepped (`*w++`), set twice, a
+  volatile `w`, `(&D_800CBD30)[i]`: 20 off and more.
+- `func_8008388C`: 73 to 61 off with a greedy `tools/sweep.py swap` run
+  (`tw` cleared after `th`, three of the stores in another order).

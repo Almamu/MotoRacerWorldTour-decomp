@@ -870,7 +870,7 @@ void func_800A0248(Group71 *g) {
 /* A value put in the group's table of five in its order, the entries after
  * it moved down one; 0 if it doesn't go in. */
 #ifdef NON_MATCHING
-// The search loops: the original keeps each loop's test at its top and jumps back to it (the first mode with a j, the second with its -1 test branching back); GCC rotates them, the counter's increment duplicated, which shifts the rest (80 off). The copy loop (eight pointers, an entry pointer stepped down) and the entry's stores are the original's.
+// The search loops: the original keeps each loop's test at its top and jumps back to it (the first mode with a j, the second with its -1 test branching back); GCC rotates them, the counter's increment duplicated, which shifts the rest (72 off; 80 before the new entry's m_08 was stored last, a greedy swap sweep). The copy loop (eight pointers, an entry pointer stepped down) and the entry's stores are the original's.
 int func_800A029C(Group71 *g, u32 a, char *name, int d, int e) {
     int r = 0;
 
@@ -914,8 +914,8 @@ int func_800A029C(Group71 *g, u32 a, char *name, int d, int e) {
             }
             g->m_e[i].m_0A = d;
             g->m_e[i].m_00 = a;
-            g->m_e[i].m_08 = e;
             *(int *)g->m_e[i].m_name = *(int *)name;
+            g->m_e[i].m_08 = e;
         }
     }
 out:

@@ -75,3 +75,9 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 - Tried and failed: wave 3 went back to the four `SQR64` functions (about 18
   off each, registers) and got none of them closer. They are left for a fresh
   idea; the `SQR64` shape itself is right, only the allocation differs.
+
+## Group 5, wave 5
+
+- `func_8009A0B0`: 69 to 51 off, two of its stores in `do { } while (0)`
+  (a greedy `tools/sweep.py dowhile` run). No `-fno-*` flag helps any of the
+  chunk's parked functions by more than a few instructions.
