@@ -58,7 +58,7 @@ with it).
 | `func_8008350C` | matches | a value slid |
 | `func_80083618` | parked | a label and its box: the text call's arguments (23 off aligned) |
 | `func_8008386C` | matches | a text cleared |
-| `func_8008388C` | parked | a message placed: registers (51 off, 32 aligned) |
+| `func_8008388C` | parked | a message placed: the arms' stores (64 off, 23 aligned) |
 | `func_80083A44` | matches | a player's HUD cleared |
 | `func_80083AB8` | matches | how far through the lap |
 | `func_80083B08` | matches | a message's slide stepped |
@@ -507,16 +507,20 @@ each kept swap checked to keep the meaning):
   `m_38`). With `m_14` through it too (`s[1]`): 255 built, 166 aligned.
   A racer pointer decremented in the `for` (`r--`): 137, and with `m_14`
   through it 156. Not committed.
-- `func_8008388C` (32 aligned): the top block's order is the scheduler's.
-  The original loads `D_800CBD5C` (`d`, `$t6`) and copies `w` before the
-  first store; ours does both after it, so `d`'s life is shorter than the
-  colour flag `c`'s (both global; `tools/regprio.py`: `d` 870 above `c`
-  652) and they swap registers. Moving `d`'s read anywhere earlier
-  changes nothing (`d` before `f`, before the `m_84` store); later moves
-  its load later still (34 aligned). `m_00[i] = 1` before the `m_84`
-  store gives `d` and `c` the original's registers but computes `h + i`
-  twice (41). swap, dowhile and split sweeps on the field-order version
-  find nothing.
+- `func_8008388C` 32 to 23 aligned (111 built, one more than the
+  original). The original loads `D_800CBD5C` (`d`, `$t6`) and copies `w`
+  before the first store; ours did both after it, so `d`'s life was
+  shorter than the colour flag `c`'s (both global; `tools/regprio.py`:
+  `d` 870 above `c` 652) and they swapped registers. Moving `d`'s read
+  earlier changed nothing: as a scalar at a fixed address its load may
+  move past the stores into the HUD (chunk_58's `func_80085888`, the
+  techniques doc). Read as an array element (`extern u8 *D_800CBD5Ca[1]
+  asm("D_800CBD5C");`) it stays before them and the top block is the
+  original's (26 aligned); `*d + 3` in a local of its own (`int e = *d +
+  3; y = th + e;`) gives the sum's order (23). Left: the two arms' store
+  order and the row pointer's copies. The field-order arms on this base
+  are worse (49 to 51), and the greedy pass's two `do { } while (0)`s
+  are still needed.
 - `func_80083380` (3 off): the original's `-0xFF` is in `$t0` with
   `col << 8` computed again after the block (the `sll` in the branch's
   delay slot is reorg's copy from the target in both). `col <<= 8;`

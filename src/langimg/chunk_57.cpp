@@ -152,6 +152,9 @@ extern Disp57 *D_800C886C;
 extern Win57 *D_800C8D90;
 extern u8 *D_800CC030[]; // the textures, by id
 extern u8 *D_800CBD5C;
+// As an array element (func_8008388C): its load then stays before the
+// stores into the HUD, as the original's (a scalar's moves past them).
+extern u8 *D_800CBD5Ca[1] asm("D_800CBD5C");
 extern int D_800CBD58; // the font
 extern char D_800C8B44[];
 
@@ -479,9 +482,10 @@ void func_8008386C(Txt57 *t, int i) {
 #ifdef NON_MATCHING
 // The stores go through an inline taking an int (so the box's words load with lw, not a narrowed lhu); left: the row's address (h + 2i) copied into more registers in the original and the loads' order, 61 off (73 before a greedy swap sweep: tw cleared after th, three stores in another order).
 // The rows as byte offsets ((u8 *)h + (i << 1) + field, as in func_800831BC) give the original's h + 2i operand order (37 to 32 aligned). The original stores in field order m_08, m_04, m_10, m_18, m_1C (c) and m_08, m_04, m_18, m_1C (not c), but written so the registers move: the original copies w to $t0 after i * 4 dies, ours keeps w out of $t0/$t1 (61 aligned).
+// D_800CBD5C read as an array element and *d + 3 in a local of its own: the top matches (32 to 23 aligned); left, the stores' order and the row pointer's copies in the two arms.
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     u8 *f = D_800CC030[29];
-    u8 *d = D_800CBD5C;
+    u8 *d = D_800CBD5Ca[0];
     u8 *t;
     int fh, tw, th, y;
 
@@ -496,7 +500,10 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
         tw = t[4] - t[0] + 1;
         th = t[9] - t[1] + 1;
     }
-    y = th + (*d + 3);
+    {
+        int e = *d + 3;
+        y = th + e;
+    }
     if (c) {
         Put57((short *)((u8 *)h + (i << 1) + 0x08), w->m_24 - y - 10);
         Put57((short *)((u8 *)h + (i << 1) + 0x10), w->m_28 - (tw >> 1));

@@ -4578,7 +4578,9 @@ field or array element of a global stays ordered with them. chunk_58's
 array element's does: an alias `extern short D_800C8BACa[1]
 asm("D_800C8BAC");` read as `[0]` (declared small, so still `%gp_rel`)
 matched it. The sign: a global's load where the stores around it would
-pin it, while ours drifts (or a store drifts above it).
+pin it, while ours drifts (or a store drifts above it). chunk_57's `func_8008388C` the same
+(`D_800CBD5C`, a pointer, loaded before the HUD's first store in the
+original: 32 to 26 aligned).
 
 ### Saved register order
 
