@@ -410,3 +410,14 @@ it.
   stay `sp + 0x38`. `pd` itself set at the same place is set twice in the
   function, so the loop can't move it (the one extra `addiu` of the last
   wave's "set after the direction").
+- `func_80075058` (chunk_49b) from 82 off (25 aligned) to 59 (23). The
+  moved flag of the last test read into a local first, `int ps =
+  o->m_94f.m_pos; if (ps || o->m_98f.m_ang)`: the original extracts it
+  (`sll 16; sra 28; bnez`), where the field tested in place folds into
+  an `andi 0xF000`. The angle flag is still an `and` with 0xFFFFFF where
+  the original shifts it (`sll 8; beqz`); only `o->m_98 << 8` gives that
+  (18 aligned, not taken), and a local, a signed field or `!= 0` don't.
+  The `now` copy through an inline taking the pointer (the curve's calls
+  in it, with or without the `was` copy, `q` or `&o->m_44` passed) gives
+  25 to 27 aligned: the copy into `$s1` in the curve test's delay slot
+  doesn't appear.
