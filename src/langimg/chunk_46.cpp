@@ -666,13 +666,14 @@ void func_8006E0FC(Snd46 *s) {
 }
 
 #ifdef NON_MATCHING
-// 22 off (100 before): the voices' bank passed through a second name for its address after the
+// 14 off (100 before): the voices' bank passed through a second name for its address after the
 // stop (D_800D11D0b: CSE kept the first call's high half in $s1 for the later ones, which pushed
 // the saved registers one along), and the table's entry read in each arm, the gear set once
-// before the test (the original's per-arm shifts, the table in $v1). Left: the gear's sign
-// extension is scheduled before the 5's constant (the original has it in the first test's delay
-// slot), and the mode, the speed and the gear are in $a2, $a0, $a3 (the original's $a0, $a1,
-// $a2).
+// before the test (the original's per-arm shifts, the table in $v1). The mode read into vol
+// (which the volume reuses) puts the gear's sign extension in the first test's delay slot, and
+// the -1 in a local (`none`, declared before g) is kept in $s0 for the second test (22 to 14).
+// Left: the mode is in $s1 (the original's $a0), and with it the speed and the table in $a0 and
+// $a1 (the original's $a1 and $v1).
 extern u8 D_800D11D0b[] asm("D_800D11D0");
 /* The engine's sound: by the gear, its volume from the speed. */
 void func_8006E144(Snd46 *s, Bike46 *b) {
@@ -681,6 +682,7 @@ void func_8006E144(Snd46 *s, Bike46 *b) {
     int k;
     int sp;
     int vol;
+    int none;
     s8 g;
 
     if (r->m_158) {
@@ -693,9 +695,10 @@ void func_8006E144(Snd46 *s, Bike46 *b) {
         s->m_08 = n;
         sp = r->m_110;
         g = n;
-        if (D_800CB5D0 != 5) {
+        vol = D_800CB5D0;
+        if (vol != 5) {
             t = D_800C8350;
-            if (D_800CB5D0 == 1) {
+            if (vol == 1) {
                 t = D_800C8340;
             }
             k = t[g];
@@ -713,11 +716,12 @@ void func_8006E144(Snd46 *s, Bike46 *b) {
     } else {
         vol = 0;
     }
-    if (vol && k != -1 && !b->m_189) {
+    none = -1;
+    if (vol && k != none && !b->m_189) {
         if ((s8)s->m_09 != g) {
             StopVoice46(&s->m_04);
         }
-        if (s->m_04 == -1) {
+        if (s->m_04 == none) {
             int n = func_80014A98(D_800D11D0b, k, 0);
 
             s->m_04 = n;
