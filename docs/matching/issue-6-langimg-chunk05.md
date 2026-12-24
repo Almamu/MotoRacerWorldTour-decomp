@@ -18,7 +18,7 @@ ring's first), a racer and its slot, a camera's state.
 |---|---|---|
 | `func_8001B778` | matches | the entries sorted by kind (as chunk_04's `func_8001B6B4`, counts on the stack) |
 | `func_8001B84C` | matches | the race state's frame |
-| `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 37 opcode runs out of place (wave 6) |
+| `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 30 opcode runs out of place, mostly scheduling (wave 7) |
 | `func_8001C4A0` | parked | a position along the track: 220 off, the saved registers rotated |
 | `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 48 off, from 95, wave 4) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
@@ -161,3 +161,27 @@ Left (37 runs): before each of the two walks the original copies the two
 planes' pointers into other saved registers (`addu $s2, $s6`, `addu $s0,
 $s5`), as an inline function's parameters would be; the registers of the
 walks and of the search over the track differ from there.
+
+## Wave 7, group 1e: `func_8001B974` (37 runs to 30)
+
+- **The walks name the planes by the entry's fields.** The original's
+  copies of the planes' pointers before each walk (`addu $s2, $s6`,
+  `addu $s0, $s5`) aren't inline functions' parameters: passing the
+  pointers to inlines (`StepBack(p, n1, n2, ...)`) gave no copies, and
+  passing the fields' addresses gave them before the loop's first test.
+  Inside the loops, `&p->m_n1` and `&p->m_n2` (for the copy, the planes
+  and the dot products) give them where the original has them: the loop
+  moves the addresses out to its preheader and CSE makes them copies of
+  the outer pointers. The first walk then matches, the vector copy's
+  folded first field included.
+- **`EntryAt`, the null set first** (`e = 0; if (k >= 0) e = ...`), for
+  the two neighbours: `RaceGetEntry`'s ternary gave each a jump over the
+  null (a `j` and its delay slot each).
+- **The successor's point read before the section is cleared** in the
+  search's tail (`p->m_pt2 = t->m_28[p->m_sec2].m_next; p->m_sec2 = 0;`):
+  the section's address is then reused, the size right (715).
+
+Left (425 off, 30 runs): the second walk copies `n2`'s register where
+GCC computes `p + 0x2C` again (past the first walk's exit CSE no longer
+knows them equal; `n2` itself or `&x->m_pos.m_n2` in the body were worse),
+and the scheduling of the section/point index loads in both walks.

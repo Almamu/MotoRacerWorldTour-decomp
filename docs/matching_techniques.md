@@ -1050,6 +1050,16 @@ at each position.
   original's later loops have `negu` and `sll` of `pi`: past the first
   loop's labels CSE no longer knows it (chunk_17's `func_80033720`).
 
+**A pointer copied into another saved register before a loop** (`addu
+$s2, $s6, $zero` in the preheader, with `$s6` still used after the loop)
+is a field the loop names by its struct, not through the outer pointer:
+the loop moves `&p->m_n2` out into a pseudo of its own, and the CSE pass
+after the loop finds it equal to the outer `n2` and makes it a copy. With
+`n2` itself in the body there's no copy (chunk_05's `func_8001B974`: its
+two walks along the track went from 37 opcode runs to 30, the first walk
+matching). The inlines in the body taking `&p->m_n1` also give the mix of
+a folded first field (`lw 0x14($s1)`) and the others through the copy.
+
 A loop whose test of a count comes at the top of the body every pass,
 with a flag tested at the bottom (`beqz $s2, top`) and nothing tested
 before the loop, is `while (!done && i < n)`: GCC rotates the loop on the
@@ -1498,6 +1508,8 @@ to 0).
   declared (the base's three coordinates, the child, the offset's three,
   then the height); with the height declared before the offset it took
   0x20 and moved the others up.
+  chunk_10's `func_80025614` spills a flag and a pointer set before any
+  of its calls (0xB4, 0xB8): declared flag first, as the original's slots.
 - **Except a small local whose address is taken: it comes last.** A
   struct that fits a register (4 bytes, or 8 aligned to 8) and whose
   address is taken is first a pseudo (`ADDRESSOF`); its stack slot is only
@@ -1835,6 +1847,24 @@ jumps to a store of a constant (`if (m->m_14) { lw 0x18; j store_1 }`) is
 a test jump threading removed: `if (a && b) x = 1; else if (a || b) x = 1;
 else x = 0;` gives it (the `b` test on the `a` path is threaded to the
 store, its load stays). chunk_14's `func_8002D870`.
+
+**A null pointer set first.** `return i < 0 ? 0 : &r->m_entries[i];`
+compiles to the address, a `j` over the null's `addu $v0, $zero, $zero`;
+the original's `bltz` with the null in its delay slot and no jump is `e =
+0; if (i >= 0) e = &r->m_entries[i];` (chunk_05's `func_8001B974`, its
+`EntryAt`).
+
+**A stack vector's address in a saved register.** Where the original keeps
+a local vector's address in a saved register for one call (`addiu $s0,
+$sp, 0x60` before an earlier call, `addu $a0, $s0, $zero` later), a
+pointer local to it does it: `Vector3 *pf = &f; ...; func_8009975C(pf, &g,
+0x1000);` (chunk_10's `func_80025614`, 435 off and 4 runs to 23 and none).
+
+**A flag read into a variable to load it first.** `if (b->m_14A || ...)`
+right after the block's pointers are set (`Vector3 *h = &b->m_330`) had
+GCC set a pointer before the flag's load, with a `nop` after it; `int a =
+b->m_14A;` declared before the pointers loads it first (chunk_12b's
+`func_8002993C`, 2 opcode runs to none).
 
 **A bitfield compared with a constant is a mask test.** `e->m_kind5 == 1`
 on a signed 5-bit field becomes `andi 0x3E` and a compare with 2; where

@@ -70,9 +70,10 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
  * 0x104/0x10C of the motor (the grip ramp at 0x29A for kind 2); a wheelie
  * held too long on kind 1 or 2 makes the owner fall (-4). Built with
  * -fno-gcse: with GCSE the motor's flags are kept in a register across the
- * second test, where the original loads them again. Left: two registers
- * swapped in the third branch ($t0/$a3) and one load scheduled before the
- * two pointers' setup where the original has it after. */
+ * second test, where the original loads them again. 0x14A read into a
+ * variable before the two pointers are set (the original's load order).
+ * Left (32 off, registers only): the two pointers' saved registers
+ * swapped, and the motor pointer in kind 1 ($a1 in the original). */
 void func_8002993C(Bike *b) {
     int f;
     Motor *mo;
@@ -114,11 +115,12 @@ void func_8002993C(Bike *b) {
     }
     f = 0;
     if (b->m_58 == 1) {
+        int a = b->m_14A;
         Vector3 *h = &b->m_330;
         Vector3 *v = &b->m_2A0;
         int dot;
 
-        if (b->m_14A || (b->m_149 && !b->m_4D9)) {
+        if (a || (b->m_149 && !b->m_4D9)) {
             int x, k;
 
             b->m_4DC = 0;
