@@ -397,3 +397,10 @@ each kept swap checked to keep the meaning):
   copied into `width` just before `if (tex)` (where the original copies
   it, `addu $a3, $v0` in the branch's delay slot): the copy stays, but in
   a third register (`$t1`, then `$t0`), 13 aligned.
+- `func_80084720` (156 aligned): the original's loop steps three pointers
+  (`$t5` the racer, `$t4` its 0x14, `$t3` its 0x10, all `-0x568`) and
+  reads 0x38 and 0x43 off the 0x10 one (`lw 0x28($t3)`, `lb 0x33($t3)`):
+  loop combined those two address givs into the 0x10 giv. Ours has a
+  giv per field (five pointers). `int *q = &r->m_10;` and the four reads
+  through it: no change (CSE folds `q` back into the addresses, so loop
+  sees the same address givs); `q` through an empty `asm` is worse.
