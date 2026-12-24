@@ -566,8 +566,6 @@ static inline Racer17 *Racer17At(Run17 *r, int k) {
     return b;
 }
 
-#ifdef NON_MATCHING
-// The digits' loop: the original computes strlen - 1 in two steps and adds the 1 back after the loop (a giv's final value), and tests the blink with sltiu where GCC uses xori; the rest is shifted by those (183 off, 205 of 209 instructions built).
 void func_80033E4C(View17 *v, Rider17 *r) {
     int i = 0;
 
@@ -580,8 +578,8 @@ void func_80033E4C(View17 *v, Rider17 *r) {
         int kind, c, beep;
 
         k = strlen((char *)str);
-        k--;
-        for (; i < 3; i++, k--) {
+        for (; i < 3; i++) {
+            k--;
             func_8006139C(&v->m_19C[i], k >= 0 ? str[k] - '0' : 0);
         }
         func_8006139C(v->m_1A8, D_800D49A8 == 0);
@@ -590,10 +588,7 @@ void func_80033E4C(View17 *v, Rider17 *r) {
         func_8006139C(v->m_1A0, m->m_2E4 * 10 / 4097);
         c = (D_800C4D78 + 1) & 7;
         D_800C4D78 = c;
-        k = 0;
-        if (m->m_2E8) {
-            k = (c < 3) == 0;
-        }
+        k = m->m_2E8 && !(c < 3);
         beep = 0;
         if (m->m_2E8) {
             beep = c == 0;
@@ -622,7 +617,11 @@ void func_80033E4C(View17 *v, Rider17 *r) {
                     v->m_12C = 3;
                 }
             } else {
-                func_800349C0(v, b->m_149 ? &v->m_78[1] : &v->m_78[0]);
+                if (b->m_149) {
+                    func_800349C0(v, &v->m_78[1]);
+                } else {
+                    func_800349C0(v, &v->m_78[0]);
+                }
             }
         }
         v->m_128 += 40000 / D_800D6100;
@@ -646,9 +645,6 @@ void func_80033E4C(View17 *v, Rider17 *r) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_17", func_80033E4C);
-#endif
 
 void func_80034190(short *a, short *b, short *c) {
     int t;

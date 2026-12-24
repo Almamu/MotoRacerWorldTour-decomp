@@ -589,6 +589,10 @@ at each position.
 
 ### Branches
 
+- **`a && !b` is `sltiu`.** chunk_17's `func_80033E4C` sets a flag
+  `k = m->m_2E8 && !(c < 3);` (`slti` then `sltiu $s0, $v0, 1`); as
+  `k = 0; if (m->m_2E8) k = (c < 3) == 0;` combine folds the test into
+  `xori`. Worth a try whenever one `xori`/`sltiu` differs on a flag.
 - **An equivalent condition, not the obvious one.** When the branches of
   a compound test come out in the wrong order and no order of its
   clauses or nesting of `if`s gives the original's, write the same truth
@@ -798,6 +802,15 @@ at each position.
 
 ### Loops
 
+- **A counter decremented at the top of the body.** When the original
+  starts a loop's counter in two steps (`addu $s0, $v0, $zero; addiu $s0,
+  $s0, -1`) and adds 1 back after the loop where nothing reads it, the
+  counter was decremented at the top of the body (`k = strlen(s); for (i
+  = 0; i < 3; i++) { k--; ... }`): loop.c moves the decrement to the
+  loop's end and makes up the first pass before the loop and the last
+  after it. Written as `k = strlen(s) - 1; for (...; i++, k--)` it's one
+  instruction, and the loop's registers shift (chunk_17's
+  `func_80033E4C`, 183 off to 66).
 - **One element pointer stepped, not an index from the base.** chunk_31's
   `func_8004FFE4` reads a dozen fields of each of five bikes. Written as
   `&r->m_2E8[i]` each time, GCC's loop pass made a pointer for every field
