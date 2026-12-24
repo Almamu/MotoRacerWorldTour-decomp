@@ -39,7 +39,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_80019E30` | matches | the set's frame; the state read into a local |
 | `func_80019F0C`, `func_80019FA4`, `func_80019FB0`, `func_80019FBC` | match | a range set up from its definition, moved |
 | `func_80019FF8` | matches | the range's draw (`sprintf`); the font read through a pointer (the permuter's finding) |
-| `func_8001A2A0` | parked | the needle: multiplications scheduled otherwise |
+| `func_8001A2A0` | match | the needle: a quad turned by the value |
 | `func_8001A4F0` | matches | the range's sprite: the links as `ADD_PRIM_E` (group 1n) |
 | `func_8001A62C`, `func_8001A63C` | match | a pair's constructor and destructor |
 | `func_8001A664`, `func_8001A6AC` | match | a position in a grid, in a set of grids |
@@ -286,3 +286,35 @@ original's `lh` for our `lhu`), `y1` and `y3` computed after `x2` and
 pointer stored before the link. The original also saves `$s3`, one
 register more than here, so everything after the prologue is one
 instruction off by position.
+
+## Group 1o: `func_8001A2A0` matches
+
+The extra saved register is the ordering table: the original loads
+`D_800CBDC0` after the tag's store and keeps it in `$s1` to the end, adding
+the 4 after the colour's store. Written `ot = D_800CBDC0;` after `p[0] =
+...;` and `ot++;` after `p[1] = ...;` (and the link through `ADD_PRIM_E`),
+it takes `$s1` and the other three move up to the original's (140 to 106
+off, the prologue right). With `ot = D_800CBDC0 + 1;` in one statement,
+anywhere, the load sinks to the link and no fourth register is saved. A
+greedy sweep then dropped the older `do { } while (0)` around `p[4]` and
+moved `p`'s declaration up (31 off, 27 aligned); the colour word in a local
+before the stores (`u_long c = r->m_def.m_1C;`, which takes the original's
+`$a2` and gives `len` its `$a1`) left 15, and `p` declared before `x4`
+then 12, the ordering table's two statements the rest.
+
+## Group 1o: `func_8001ACE4` (unchanged, 25 aligned under the flag)
+
+Under `-fno-schedule-insns`, `p >>= 16;` in place of `dist` (after the
+sine's load, or after `GTE_SET_V0`) gives `p` the original's `$t0`; the
+zero is then set at the top of the function, before `*plane`'s load (the
+original sets it after), and takes `$t1`. The table's address in a local
+before `p` gives the original's first lines (`lui`/`addiu`, then the
+load), 27 aligned with `p` in `$t1`. None better than before.
+
+## Group 1o: `func_8001AFF4` (unchanged, 31 aligned)
+
+With `a[2]` and `a[3]` as block locals (`{ int a2 = a[2]; int a3 = a[3];
+GTE_SET_LIGHT_BK(...); }`) no global takes `$s0`; the zero for `GTE_SET_IR`
+does (local alloc: `n` moves from `$a2` to `$t7` to let `a2` have it, and
+`l2` still has `$a1`), 94 instructions, 43 aligned. Through a `volatile
+short *` 47; a greedy sweep from the block-local form found nothing.
