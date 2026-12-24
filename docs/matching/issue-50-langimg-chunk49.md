@@ -69,7 +69,7 @@ globals.
 | `func_8007356C` | matches | the entries ahead passed on, with their heading |
 | `func_800736BC` | matches | the entries near a racer: its box and reach tested, pushed away |
 | `func_80073AA0` | matches | a kind's range along the track |
-| `func_80073E54` | parked | the entry nearest ahead flagged if no other row is nearer: registers (41 off) |
+| `func_80073E54` | matched | the entry nearest ahead flagged if no other row is nearer |
 | `func_80073C2C` | parked | whether a stretch of track is free: an invariant hoisted |
 | `func_800741D8` | parked | the entry nearest ahead: registers |
 | `func_80074270` | matches | the group's entries close ahead of a racer, sorted by distance |
@@ -400,3 +400,13 @@ it.
   `&d`, 63 aligned.
 - `func_80075058` (25 aligned): a block-local `Vec49 *w = q;` before the
   curve test, `now` read through it, is merged with `q` as before.
+
+## Group 4, wave 4q
+
+- `func_80073E54` matches. The loop's difference goes through its own
+  pointer, declared in a block after the direction: `Vec49 *q = &d;`, set
+  once in the loop, is hoisted (`-fmove-all-movables`) and shares `$s0`
+  with the `pd` of the first difference, while the direction's three `&d`
+  stay `sp + 0x38`. `pd` itself set at the same place is set twice in the
+  function, so the loop can't move it (the one extra `addiu` of the last
+  wave's "set after the direction").
