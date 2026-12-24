@@ -201,3 +201,13 @@ local takes it from 425 to 389 off, not kept.
   `(x << 13) + (x << 12)` comes from `(l->m_14 << 12) * 3` (GCC expands the
   `* 3`). Written as the two shifts the registers around it differed;
   as `* 0x3000` GCC expands it as `(x * 3) << 12`.
+
+## Wave 5, group 1c: `func_80015E04` (still 10 off)
+
+The permuter (score 460 to 125) found that the register for `v` follows
+the return type: with `v0` and `v1` the return pair (`long long`), `v`
+takes `$v1` as in the original. The same change in the chunk itself
+doesn't move it (still 10 off), so the permuter's compile differs from
+the chunk's there. Testing `p->unk12` each time instead of a local puts
+the first part in `$v1`, but then the index reloads it (22 off). Tables
+through locals, `int v` and a `switch` were worse.
