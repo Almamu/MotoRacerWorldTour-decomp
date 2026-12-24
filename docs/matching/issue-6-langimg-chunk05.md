@@ -287,3 +287,13 @@ references).
   and the `t->m_84 = -1` after the label, so there it is a pseudo of its
   own, not a reload. A copy is folded back into `t` by CSE (wave 8), as
   long as `t` lives longer than the copy.
+
+## Group 1s: `func_8001C4A0` (still 114 aligned)
+
+On the entry's `s = *sec` that is cross-jumped into the forward wrap's
+(both are `lw $a2, 0($s5); j .L8001C554` in the original): the wrap's
+read as `sec[0]`, the entry's as `sec[0]`, a `continue` after the wrap's
+read, and the loop as a `for` with the read in its init: all 114, the
+same code. Both reads are the same RTL by the time jump2 cross-jumps
+(same hard registers), so a difference has to survive reload: a value of
+another type or a second pointer (`func_80017E64`), not a spelling.

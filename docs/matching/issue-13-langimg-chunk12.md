@@ -251,3 +251,21 @@ the original's `$a0` (8 aligned, 3 runs out of place), so `a` wants a
 longer life, past the division; the angle then takes `$a1` for `$v1`,
 with the quotient's sign in `$v1`. Not kept (a workaround that doesn't
 match).
+
+## Group 1s: `func_8002A7A0` (still 12)
+
+Why the angle can't have `$v1` (dumps from `tools/regprio.py --keep`):
+the quotient's sign (`sra 31` of the product) is a pseudo local to the
+division's block, and local alloc gives it `$v1` before global alloc
+runs, so `c`, live across that block, must avoid `$v1` even when it
+outranks `a`. That's what happens with the angle's load in a `do { }
+while (0)` (`c` 7 weighted references, 8750, over `a` 6087): `c` takes
+`$a0` and `a` `$v1`, 12. In the original the sign is in `$a0`, the
+product's own register, which local alloc only does by tying the sign to
+a dying input that is local too: so the product is probably a block-local
+value, not `a` reassigned. With `{ int p = g * a; g = p / 127; }` the
+product is local and the `mult` has the original's operand order (`g`,
+`a`), but `p` takes `$v1` (13). Also tried: `c += a / 127`, `g += c`,
+`b->m_3B0 += g * a / 127` with no `c` (one `lw` as well, 13 to 20), the
+dead-zone test and the product on `abs(steer)` twice, the tail's clamp
+`e` sharing `a`'s variable (22), and single flags.

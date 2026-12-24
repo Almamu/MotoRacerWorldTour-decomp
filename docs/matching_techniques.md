@@ -1854,7 +1854,23 @@ two saved registers back in order from it).
   chunk_12b's `func_8002993C` matched the same way: one `Motor *mo` set in
   four branches sat in `$a3` in all of them, where the original has a
   different register in each; a block-local pointer per branch took
-  them (27 off to 0).
+  them (27 off to 0). chunk_14's `func_8002D870`: a quotient in `f`,
+  which the function reuses for a clamp much later, was global and took
+  `$t0` ahead of the motor; in a variable of its own it stays local to
+  the block, keeps its numerator's register as the original's, and the
+  motor gets the original's `$t0` (27 to 4 aligned, with the second
+  divisor in its own variable too).
+- **Half of a busy variable's uses moved to a dead one.** When every
+  register after some point is one along from the original's, look for
+  a high-priority variable that takes a register early (`regprio.py`'s
+  list, first rows) and split its uses: chunk_07's `func_8001F7E4`
+  computed the width as `w = MULSHIFT(...); w = scale * (d->m_a[0] + w)
+  >> 15;` (14 references, ahead of `d`). With the `MULSHIFT` into the
+  far colour's `c`, dead by then, `w` drops to 6, `d` gets the
+  original's register and the saved registers come out in the
+  original's order (the particles in `$fp`, `cz` spilled): 195 to 172
+  aligned. A new variable for it was worse (221): the dead variable's
+  earlier uses keep its own priority up.
 - **Assignments repeated in each branch give a pointer more uses.** The
   other way round from the above: when the original keeps a pointer in a
   saved register that the build spills (and a busier variable gets the
