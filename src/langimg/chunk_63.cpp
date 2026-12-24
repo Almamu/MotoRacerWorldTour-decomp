@@ -311,10 +311,11 @@ static inline void Tr63(Vec63 *v) {
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.
  *
- * NON_MATCHING: the size and the frame are the original's, 245 of 643
- * instructions differ aligned: registers (the scale copied to $t2 in the
- * original, the spill registers $t5/$t8/$t9 where this has $t6, the matrix
- * pointer), and the schedule of the loads at the top. */
+ * NON_MATCHING: the size and the frame are the original's, 244 of 643
+ * instructions differ aligned: registers (the scale's copy in $t1 where the
+ * original has $t2, the spill registers $t5/$t8/$t9 where this has $t6, the
+ * matrix pointer; col takes $fp where the original keeps the order there and
+ * spills col), and the schedule of the loads at the top. */
 void func_8008F368(Anim63 *a, MATRIX *m) {
     Pt63 *pts;
     int zsf3, zsf4;
@@ -328,7 +329,7 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     Grp63 *g;
     u8 *spad;
     int i;
-    int sh, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near;
+    int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near;
     Lens63 *l;
     Ot63 sub;
     Ot63 *s;
@@ -360,11 +361,15 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     sh = model->m_1C;
     *(int *)(spad + 0x3F0) = a->m_28 | 0x24000000;
     pts = model->m_14;
-    scale = 0x1000 << sh;
+    // The scale computed here and copied into its own variable where it's
+    // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
+    // scale lives past the depth clamp's branches.
+    sc = 0x1000 << sh;
     *(int *)(spad + 0x3F4) = a->m_28 | 0x2C000000;
     bias = -a->m_24;
     size = MULSHIFT(model->m_20, 0x1199, 12);
     l = D_800C8864->m_13C;
+    scale = sc;
     w = (scale >> 8) * l->m_14;
     d = l->m_1C << 16;
     k = d / (w * 3);
@@ -428,10 +433,10 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                 int n;
 
                 if (fl & 0x30) {
-                    continue;
+                    goto faces;
                 }
                 if ((fl & a->m_02) != a->m_02) {
-                    continue;
+                    goto faces;
                 }
                 cm = (int *)c->m_10;
                 Mul63(cm);
@@ -503,96 +508,97 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                 }
                 g++;
             }
-            {
-                u8 *sp = (u8 *)0x1F800000;
-                s8 *tab = (s8 *)0x1F8003D0;
-                s8 *tab5 = (s8 *)0x1F8003D5;
+        faces: // the skipped channels go through the face loop's test with nf 0
+        {
+            u8 *sp = (u8 *)0x1F800000;
+            s8 *tab = (s8 *)0x1F8003D0;
+            s8 *tab5 = (s8 *)0x1F8003D5;
 
-                for (; nf != 0; nf--, f++) {
-                    u32 i0 = f->m_00;
-                    int i1 = f->m_04;
-                    u8 *va = sp + (i0 & 0xFFFF);
-                    u8 *vb;
-                    u8 *vc;
-                    u_long *q;
-                    int ms, size_;
-                    int fl;
-                    int z, b;
+            for (; nf != 0; nf--, f++) {
+                u32 i0 = f->m_00;
+                int i1 = f->m_04;
+                u8 *va = sp + (i0 & 0xFFFF);
+                u8 *vb;
+                u8 *vc;
+                u_long *q;
+                int ms, size_;
+                int fl;
+                int z, b;
 
-                    GTE_LWC2(12, 0, va);
-                    vb = sp + (i0 >> 16);
-                    GTE_LWC2(13, 0, vb);
-                    vc = sp + (i1 & 0xFFFF);
-                    GTE_LWC2(14, 0, vc);
-                    i1 >>= 16;
-                    if (i1 < 0) {
-                        GTE_NCLIP();
-                        q = p;
-                        p[1] = *(int *)(spad + 0x3F0);
+                GTE_LWC2(12, 0, va);
+                vb = sp + (i0 >> 16);
+                GTE_LWC2(13, 0, vb);
+                vc = sp + (i1 & 0xFFFF);
+                GTE_LWC2(14, 0, vc);
+                i1 >>= 16;
+                if (i1 < 0) {
+                    GTE_NCLIP();
+                    q = p;
+                    p[1] = *(int *)(spad + 0x3F0);
+                    GTE_MFC2(ms, 24);
+                    if (ms <= 0) {
+                        continue;
+                    }
+                    GTE_LWC2(17, 4, va);
+                    GTE_LWC2(18, 4, vb);
+                    GTE_LWC2(19, 4, vc);
+                    GTE_AVSZ3_W();
+                    p[0] = 0x07000000;
+                    p[3] = f->m_0C + col;
+                    GTE_SWC2(12, 8, q);
+                    GTE_SWC2(13, 16, q);
+                    GTE_SWC2(14, 24, q);
+                    size_ = 0x20;
+                    p[5] = f->m_10;
+                    ((u16 *)p)[14] = f->m_14;
+                } else {
+                    u8 *vd;
+
+                    GTE_NCLIP();
+                    q = p;
+                    GTE_SWC2(12, 8, q);
+                    GTE_SWC2(13, 16, q);
+                    GTE_SWC2(14, 32, q);
+                    GTE_MFC2(ms, 24);
+                    vd = sp + i1;
+                    GTE_LWC2(13, 0, vd);
+                    GTE_NCLIP_W();
+                    p[1] = *(int *)(spad + 0x3F4);
+                    if (ms <= 0) {
                         GTE_MFC2(ms, 24);
-                        if (ms <= 0) {
+                        if (ms >= 0) {
                             continue;
                         }
-                        GTE_LWC2(17, 4, va);
-                        GTE_LWC2(18, 4, vb);
-                        GTE_LWC2(19, 4, vc);
-                        GTE_AVSZ3_W();
-                        p[0] = 0x07000000;
-                        p[3] = f->m_0C + col;
-                        GTE_SWC2(12, 8, q);
-                        GTE_SWC2(13, 16, q);
-                        GTE_SWC2(14, 24, q);
-                        size_ = 0x20;
-                        p[5] = f->m_10;
-                        ((u16 *)p)[14] = f->m_14;
-                    } else {
-                        u8 *vd;
-
-                        GTE_NCLIP();
-                        q = p;
-                        GTE_SWC2(12, 8, q);
-                        GTE_SWC2(13, 16, q);
-                        GTE_SWC2(14, 32, q);
-                        GTE_MFC2(ms, 24);
-                        vd = sp + i1;
-                        GTE_LWC2(13, 0, vd);
-                        GTE_NCLIP_W();
-                        p[1] = *(int *)(spad + 0x3F4);
-                        if (ms <= 0) {
-                            GTE_MFC2(ms, 24);
-                            if (ms >= 0) {
-                                continue;
-                            }
-                        }
-                        GTE_LWC2(17, 4, va);
-                        GTE_LWC2(18, 4, vb);
-                        GTE_LWC2(19, 4, vc);
-                        GTE_LWC2(16, 4, vd);
-                        p[0] = 0x09000000;
-                        p[3] = f->m_0C + col;
-                        p[5] = f->m_10;
-                        GTE_SWC2(13, 24, q);
-                        GTE_AVSZ4();
-                        {
-                            u32 uv = f->m_14;
-
-                            size_ = 0x28;
-                            ((u16 *)p)[18] = uv;
-                            ((u16 *)p)[14] = uv >> 16;
-                        }
                     }
-                    fl = f->m_18;
-                    GTE_MFC2(z, 7);
-                    b = (fl << 19) & 0xC0000000;
-                    b >>= 27;
-                    z += tab[(fl >> 14) & 7] + tab5[(fl >> 22) & 7];
-                    z += b;
-                    z -= sub.m_10;
-                    ADD_PRIM63(ot + (z & 0x1FF), p);
-                    p = (u_long *)((u8 *)p + size_);
-                    cnt++;
+                    GTE_LWC2(17, 4, va);
+                    GTE_LWC2(18, 4, vb);
+                    GTE_LWC2(19, 4, vc);
+                    GTE_LWC2(16, 4, vd);
+                    p[0] = 0x09000000;
+                    p[3] = f->m_0C + col;
+                    p[5] = f->m_10;
+                    GTE_SWC2(13, 24, q);
+                    GTE_AVSZ4();
+                    {
+                        u32 uv = f->m_14;
+
+                        size_ = 0x28;
+                        ((u16 *)p)[18] = uv;
+                        ((u16 *)p)[14] = uv >> 16;
+                    }
                 }
+                fl = f->m_18;
+                GTE_MFC2(z, 7);
+                b = (fl << 19) & 0xC0000000;
+                b >>= 27;
+                z += tab[(fl >> 14) & 7] + tab5[(fl >> 22) & 7];
+                z += b;
+                z -= sub.m_10;
+                ADD_PRIM63(ot + (z & 0x1FF), p);
+                p = (u_long *)((u8 *)p + size_);
+                cnt++;
             }
+        }
         } while (--i >= 0);
     }
     a->m_36 = cnt;
@@ -617,12 +623,10 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", func_8008F368);
  * own texture over it.
  *
  * NON_MATCHING: the frame is the original's, 851 instructions where the
- * original has 849, 243 differ aligned. Left: m and the face loop's
- * 0x07000000 swap $s4/$s5, the scratchpad's stores at the top come out in
- * another order (the original keeps them in source order, the globals'
- * loads moved up), the model's scale is computed in $a1 and copied to $t1
- * there, and Mul63's three loads are in another order (m[1], m[3], m[0] in
- * the original). */
+ * original has 849, 241 differ aligned. Left: m and the face loop's
+ * 0x07000000 swap $s4/$s5, and the scratchpad's stores at the top come out
+ * in another order (the original keeps them in source order, the globals'
+ * loads moved up). */
 /* The scratchpad's words in the loops, read and written through a pointer
  * argument. As *(int *)0x1F8003DC the address is forced into a register when
  * the RTL is made, and -fmove-all-movables hoists it; through a variable
@@ -656,7 +660,7 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     u8 *spad;
     Grp63 *g;
     int i;
-    int sh, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near;
+    int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near;
     Lens63 *l;
     Ot63 sub;
     Ot63 *s;
@@ -701,11 +705,15 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     sh = model->m_1C;
     bias = -a->m_24;
     chans = a->m_08;
-    scale = 0x1000 << sh;
+    // The scale computed here and copied into its own variable where it's
+    // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
+    // scale lives past the depth clamp's branches.
+    sc = 0x1000 << sh;
     nrms = model->m_74;
     pts = model->m_14;
     size = MULSHIFT(model->m_20, 0x1199, 12);
     l = D_800C8864->m_13C;
+    scale = sc;
     w = (scale >> 8) * l->m_14;
     d = l->m_1C << 16;
     k = d / (w * 3);
@@ -769,10 +777,10 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 int n;
 
                 if (fl & 0x30) {
-                    continue;
+                    goto faces;
                 }
                 if ((fl & a->m_02) != a->m_02) {
-                    continue;
+                    goto faces;
                 }
                 cm = (int *)c->m_10;
                 GTE_CTC2(m->t[0], 13);
@@ -885,163 +893,164 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 }
                 g++;
             }
-            {
-                u8 *sp = (u8 *)0x1F800000;
-                s8 *tab = (s8 *)0x1F8003D0;
-                s8 *tab5 = (s8 *)0x1F8003D5;
+        faces: // the skipped channels go through the face loop's test with nf 0
+        {
+            u8 *sp = (u8 *)0x1F800000;
+            s8 *tab = (s8 *)0x1F8003D0;
+            s8 *tab5 = (s8 *)0x1F8003D5;
 
-                for (; nf != 0; nf--, f++) {
-                    u32 i0 = f->m_00;
-                    int i1 = f->m_04;
-                    int o0 = i0 & 0xFFFF;
-                    int o1 = i0 >> 16;
-                    int o2 = i1 & 0xFFFF;
-                    int i3 = i1 >> 16;
-                    u8 *va = sp + o0;
-                    u8 *vb;
-                    u8 *vc;
-                    u_long *q;
-                    u_long *q2;
-                    int ms, size_;
-                    int fl;
-                    int semi;
-                    int z, b;
+            for (; nf != 0; nf--, f++) {
+                u32 i0 = f->m_00;
+                int i1 = f->m_04;
+                int o0 = i0 & 0xFFFF;
+                int o1 = i0 >> 16;
+                int o2 = i1 & 0xFFFF;
+                int i3 = i1 >> 16;
+                u8 *va = sp + o0;
+                u8 *vb;
+                u8 *vc;
+                u_long *q;
+                u_long *q2;
+                int ms, size_;
+                int fl;
+                int semi;
+                int z, b;
 
-                    GTE_LWC2(12, 0, va);
-                    vb = sp + o1;
-                    GTE_LWC2(13, 0, vb);
-                    vc = sp + o2;
-                    GTE_LWC2(14, 0, vc);
-                    semi = f->m_18 & 0x400;
-                    if (i3 < 0) {
-                        GTE_NCLIP();
-                        q2 = p;
-                        q = p;
-                        if (semi) {
-                            q2 = p + 8;
-                        }
-                        p[1] = Lw63((int *)0x1F8003F8);
-                        q2[1] = Lw63((int *)0x1F8003F0);
+                GTE_LWC2(12, 0, va);
+                vb = sp + o1;
+                GTE_LWC2(13, 0, vb);
+                vc = sp + o2;
+                GTE_LWC2(14, 0, vc);
+                semi = f->m_18 & 0x400;
+                if (i3 < 0) {
+                    GTE_NCLIP();
+                    q2 = p;
+                    q = p;
+                    if (semi) {
+                        q2 = p + 8;
+                    }
+                    p[1] = Lw63((int *)0x1F8003F8);
+                    q2[1] = Lw63((int *)0x1F8003F0);
+                    GTE_MFC2(ms, 24);
+                    if (ms <= 0) {
+                        continue;
+                    }
+                    GTE_LWC2(17, 4, va);
+                    GTE_LWC2(18, 4, vb);
+                    GTE_LWC2(19, 4, vc);
+                    GTE_SWC2(12, 8, q);
+                    GTE_SWC2(13, 16, q);
+                    GTE_SWC2(14, 24, q);
+                    GTE_SWC2(12, 8, q2);
+                    GTE_SWC2(13, 16, q2);
+                    GTE_SWC2(14, 24, q2);
+                    GTE_AVSZ3();
+                    p[0] = 0x07000000;
+                    q2[0] = 0x07000000;
+                    {
+                        int c0 = *(short *)(va + 6);
+                        int c1 = *(short *)(vb + 6);
+                        int c2 = *(short *)(vc + 6);
+
+                        ((short *)p)[6] = c0;
+                        ((short *)p)[10] = c1;
+                        ((short *)p)[14] = c2;
+                    }
+                    {
+                        int u0 = Lh63((short *)0x1F8003EC);
+                        int u1 = Lh63((short *)0x1F8003EE);
+
+                        ((short *)p)[7] = u0;
+                        ((short *)p)[11] = u1;
+                    }
+                    size_ = 0x20;
+                    q2[3] = f->m_0C + col;
+                    q2[5] = f->m_10;
+                    ((u16 *)q2)[14] = f->m_14;
+                } else {
+                    u8 *vd;
+
+                    GTE_NCLIP();
+                    q2 = p;
+                    q = p;
+                    if (semi) {
+                        q2 = p + 10;
+                    }
+                    GTE_SWC2(12, 8, q);
+                    GTE_SWC2(13, 16, q);
+                    GTE_SWC2(14, 32, q);
+                    GTE_SWC2(12, 8, q2);
+                    GTE_SWC2(13, 16, q2);
+                    GTE_SWC2(14, 32, q2);
+                    GTE_MFC2(ms, 24);
+                    vd = sp + i3;
+                    GTE_LWC2(13, 0, vd);
+                    GTE_NCLIP_W();
+                    p[1] = Lw63((int *)0x1F8003FC);
+                    q2[1] = Lw63((int *)0x1F8003F4);
+                    if (ms <= 0) {
                         GTE_MFC2(ms, 24);
-                        if (ms <= 0) {
+                        if (ms >= 0) {
                             continue;
                         }
-                        GTE_LWC2(17, 4, va);
-                        GTE_LWC2(18, 4, vb);
-                        GTE_LWC2(19, 4, vc);
-                        GTE_SWC2(12, 8, q);
-                        GTE_SWC2(13, 16, q);
-                        GTE_SWC2(14, 24, q);
-                        GTE_SWC2(12, 8, q2);
-                        GTE_SWC2(13, 16, q2);
-                        GTE_SWC2(14, 24, q2);
-                        GTE_AVSZ3();
-                        p[0] = 0x07000000;
-                        q2[0] = 0x07000000;
-                        {
-                            int c0 = *(short *)(va + 6);
-                            int c1 = *(short *)(vb + 6);
-                            int c2 = *(short *)(vc + 6);
-
-                            ((short *)p)[6] = c0;
-                            ((short *)p)[10] = c1;
-                            ((short *)p)[14] = c2;
-                        }
-                        {
-                            int u0 = Lh63((short *)0x1F8003EC);
-                            int u1 = Lh63((short *)0x1F8003EE);
-
-                            ((short *)p)[7] = u0;
-                            ((short *)p)[11] = u1;
-                        }
-                        size_ = 0x20;
-                        q2[3] = f->m_0C + col;
-                        q2[5] = f->m_10;
-                        ((u16 *)q2)[14] = f->m_14;
-                    } else {
-                        u8 *vd;
-
-                        GTE_NCLIP();
-                        q2 = p;
-                        q = p;
-                        if (semi) {
-                            q2 = p + 10;
-                        }
-                        GTE_SWC2(12, 8, q);
-                        GTE_SWC2(13, 16, q);
-                        GTE_SWC2(14, 32, q);
-                        GTE_SWC2(12, 8, q2);
-                        GTE_SWC2(13, 16, q2);
-                        GTE_SWC2(14, 32, q2);
-                        GTE_MFC2(ms, 24);
-                        vd = sp + i3;
-                        GTE_LWC2(13, 0, vd);
-                        GTE_NCLIP_W();
-                        p[1] = Lw63((int *)0x1F8003FC);
-                        q2[1] = Lw63((int *)0x1F8003F4);
-                        if (ms <= 0) {
-                            GTE_MFC2(ms, 24);
-                            if (ms >= 0) {
-                                continue;
-                            }
-                        }
-                        GTE_LWC2(17, 4, va);
-                        GTE_LWC2(18, 4, vb);
-                        GTE_LWC2(19, 4, vc);
-                        GTE_LWC2(16, 4, vd);
-                        p[0] = 0x09000000;
-                        q2[0] = 0x09000000;
-                        GTE_AVSZ4();
-                        {
-                            int c0 = *(short *)(va + 6);
-                            int c1 = *(short *)(vb + 6);
-                            int c2 = *(short *)(vc + 6);
-                            int c3 = *(short *)(vd + 6);
-
-                            ((short *)p)[6] = c0;
-                            ((short *)p)[10] = c1;
-                            ((short *)p)[18] = c2;
-                            ((short *)p)[14] = c3;
-                        }
-                        GTE_SWC2(13, 24, q);
-                        GTE_SWC2(13, 24, q2);
-                        {
-                            int u0 = Lh63((short *)0x1F8003EC);
-                            int u1 = Lh63((short *)0x1F8003EE);
-
-                            ((short *)p)[7] = u0;
-                            ((short *)p)[11] = u1;
-                        }
-                        q2[3] = f->m_0C + col;
-                        q2[5] = f->m_10;
-                        {
-                            u32 uv = f->m_14;
-
-                            size_ = 0x28;
-                            ((u16 *)q2)[18] = uv;
-                            ((u16 *)q2)[14] = uv >> 16;
-                        }
                     }
-                    fl = f->m_18;
-                    GTE_MFC2(z, 7);
-                    b = (fl << 19) & 0xC0000000;
-                    b >>= 27;
-                    z += tab[(fl >> 14) & 7] + tab5[(fl >> 22) & 7];
-                    z += b;
-                    z -= sub.m_10;
+                    GTE_LWC2(17, 4, va);
+                    GTE_LWC2(18, 4, vb);
+                    GTE_LWC2(19, 4, vc);
+                    GTE_LWC2(16, 4, vd);
+                    p[0] = 0x09000000;
+                    q2[0] = 0x09000000;
+                    GTE_AVSZ4();
                     {
-                        u_long *o = ot + (z & 0x1FF);
+                        int c0 = *(short *)(va + 6);
+                        int c1 = *(short *)(vb + 6);
+                        int c2 = *(short *)(vc + 6);
+                        int c3 = *(short *)(vd + 6);
 
+                        ((short *)p)[6] = c0;
+                        ((short *)p)[10] = c1;
+                        ((short *)p)[18] = c2;
+                        ((short *)p)[14] = c3;
+                    }
+                    GTE_SWC2(13, 24, q);
+                    GTE_SWC2(13, 24, q2);
+                    {
+                        int u0 = Lh63((short *)0x1F8003EC);
+                        int u1 = Lh63((short *)0x1F8003EE);
+
+                        ((short *)p)[7] = u0;
+                        ((short *)p)[11] = u1;
+                    }
+                    q2[3] = f->m_0C + col;
+                    q2[5] = f->m_10;
+                    {
+                        u32 uv = f->m_14;
+
+                        size_ = 0x28;
+                        ((u16 *)q2)[18] = uv;
+                        ((u16 *)q2)[14] = uv >> 16;
+                    }
+                }
+                fl = f->m_18;
+                GTE_MFC2(z, 7);
+                b = (fl << 19) & 0xC0000000;
+                b >>= 27;
+                z += tab[(fl >> 14) & 7] + tab5[(fl >> 22) & 7];
+                z += b;
+                z -= sub.m_10;
+                {
+                    u_long *o = ot + (z & 0x1FF);
+
+                    ADD_PRIM63(o, p);
+                    p = (u_long *)((u8 *)p + size_);
+                    if (semi) {
                         ADD_PRIM63(o, p);
                         p = (u_long *)((u8 *)p + size_);
-                        if (semi) {
-                            ADD_PRIM63(o, p);
-                            p = (u_long *)((u8 *)p + size_);
-                        }
                     }
-                    cnt++;
                 }
+                cnt++;
             }
+        }
         } while (--i >= 0);
     }
     D_800C8C70 = (u8 *)p;
