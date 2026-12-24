@@ -833,6 +833,13 @@ at each position.
   original's later loops have `negu` and `sll` of `pi`: past the first
   loop's labels CSE no longer knows it (chunk_17's `func_80033720`).
 
+A loop whose test of a count comes at the top of the body every pass,
+with a flag tested at the bottom (`beqz $s2, top`) and nothing tested
+before the loop, is `while (!done && i < n)`: GCC rotates the loop on the
+flag, known 0 on entry. With `while (i < n)` and `if (done) break;` it
+copies the count's test before the loop (chunk_37's `func_8005BC94`, 75 off
+to 0).
+
 ### Temporaries and folding
 
 - **Where the constant offset goes in an address.** `lhu $v0, 0xD8($a0)`
@@ -1533,6 +1540,11 @@ and partly through its own address (`addiu $a0, $a0, 0x1DF8` then
 `sh $v1, 0x8($a0)`) is two pieces of source: fields assigned through the
 owner (`run->m_1DF8.m_00 = ...`) and an inline taking the record's address
 for the rest (chunk_38's `func_8005E000`, `RecHalves38`).
+
+A 32-byte matrix copied 3, 2 and 3 words at a time through `$a0`-`$a2`
+(each group's loads before its stores) is word locals in three blocks
+(chunk_37's `MatCopy37`); a struct assignment is GCC's block move, 4 and 4
+words through `$t2`-`$t5`.
 
 ### Types
 

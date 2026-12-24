@@ -391,6 +391,39 @@ static inline void func_8005BB44_cpy(Vec37 *d, Vec37 *s) {
     d->z = z;
 }
 
+// A matrix copied as three groups of words, each group loaded before it is stored: the
+// rotation in 3 and 2 words, the translation in 3
+static inline void MatCopy37(Mat37 *d, Mat37 *s) {
+    int *dw = (int *)d;
+    int *sw = (int *)s;
+
+    {
+        int a = sw[0];
+        int b = sw[1];
+        int c = sw[2];
+
+        dw[0] = a;
+        dw[1] = b;
+        dw[2] = c;
+    }
+    {
+        int a = sw[3];
+        int b = sw[4];
+
+        dw[3] = a;
+        dw[4] = b;
+    }
+    {
+        int a = sw[5];
+        int b = sw[6];
+        int c = sw[7];
+
+        dw[5] = a;
+        dw[6] = b;
+        dw[7] = c;
+    }
+}
+
 void func_8005B8D0(Own37 *o, Bike37 *b, int n, int k) {
     Body37 *s;
     int j;
@@ -449,8 +482,6 @@ void func_8005B8D0(Own37 *o, Bike37 *b, int n, int k) {
     func_8001B974(o->m_3EC, n, o, 1);
 }
 
-#ifdef NON_MATCHING
-// The matrix's copy: the original loads and stores it 3, 2 and 3 words at a time through $a0-$a2; GCC's block move goes 4 and 4 through $t2-$t5
 void func_8005BB44(Own37 *o, Bike37 *b, int n, int k) {
     Body37 *s = b->m_30;
     Body37 *f;
@@ -463,7 +494,7 @@ void func_8005BB44(Own37 *o, Bike37 *b, int n, int k) {
         name[7] = 0;
         f = func_80017E10(o->m_74, name, 7);
         if (f) {
-            *s->m_34 = *f->m_34;
+            MatCopy37(s->m_34, f->m_34);
         }
     }
     func_8005BB44_cpy(&s->m_64, &s->m_34->t);
@@ -471,12 +502,7 @@ void func_8005BB44(Own37 *o, Bike37 *b, int n, int k) {
     func_80016600(s, &s->m_70, &s->m_64);
     func_8005BB44_cpy(&s->m_78, &s->m_64);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_37", func_8005BB44);
-#endif
 
-#ifdef NON_MATCHING
-// The loop's test: GCC copies it before the loop (i known to be 0) and keeps fewer constants in saved registers; the original tests at the top each time
 void func_8005BC94(Own37 *o, Bike37 *b) {
     short i;
     int done;
@@ -486,7 +512,7 @@ void func_8005BC94(Own37 *o, Bike37 *b) {
         done = 0;
         b->m_20 = -1;
         i = 0;
-        while (i < o->m_378->m_1F4A) {
+        while (!done && i < o->m_378->m_1F4A) {
             b->m_22 = 1;
             e = func_80070D98(func_8007142C(o->m_378->m_1E40, i), b->m_22 - 1);
             if (func_80071464(o->m_378->m_1E40, &i, &b->m_22, &b->m_30->m_64, b->m_1C, 1,
@@ -498,15 +524,9 @@ void func_8005BC94(Own37 *o, Bike37 *b) {
                 b->m_45 = func_8007142C(o->m_378->m_1E40, i)->m_02 == -1;
             }
             i++;
-            if (done) {
-                break;
-            }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_37", func_8005BC94);
-#endif
 
 void func_8005BDE4(Own37 *o) {
     Run37 *r = o->m_378;
