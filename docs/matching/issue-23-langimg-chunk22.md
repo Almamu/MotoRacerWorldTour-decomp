@@ -120,7 +120,7 @@ globals.
 | `func_8003EC6C` | matches | a slot's value |
 | `func_8003EC90` | matches | a handler stored by kind |
 | `func_8003F0F8` | matches | a handler read by kind |
-| `func_8003F314` | parked | the records' five values by name: the records' table loaded a slot early after the first lookup (194 off from that shift) |
+| `func_8003F314` | matches | the records' five values by name (chunk_22b, `-fno-gcse`) |
 
 ## Group 2, wave 4
 
@@ -128,3 +128,13 @@ globals.
 in a `do { } while (0)` (`tools/sweep.py dowhile`) gave the packets after
 it the original's registers. Left: the first loop's counter and flag
 zeroed in the other order and a few of the packets' registers.
+
+## Group 2b, wave 4
+
+`func_8003F314` matches with `-fno-gcse`: global CSE moved the records'
+table load after the first lookup above the found entry's test (the
+original loads it in the branch, then again after it). The chunk was cut
+there into chunk_22b (`config/langimg.yaml`, the Makefile;
+`src/langimg/chunk_22b.cpp`), as chunk_54 and chunk_36 were for the
+flag; the parked functions before it are further off with the flag. With
+it the first record store is written in place, not through `Rec22 *r`.
