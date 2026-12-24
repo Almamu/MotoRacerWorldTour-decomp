@@ -146,9 +146,13 @@ void func_80067230(Model42 *m, Vec42 *v, int f) {
     }
 }
 
-#ifdef NON_MATCHING
-// Registers only: the original computes the address of 0x318 into $v0 after the stores through 0x27C (and 0x164's after the store of -1), reusing $v0; GCC computes 0x318's into $a1 at the start and keeps -1 in $v1 (19 off).
+/* The model's motion state reset. The two identical branches around the store of 25 (the
+ * permuter's) are merged by cross-jumping, but end the scheduler's block there: without them GCC
+ * sets 25 and -1 in $v1 before the stores through 0x318's address (19 off). 0x164's address is
+ * taken right after the -1, as the original's. */
 void func_800672F0(Model42 *m) {
+    Vec42 *v;
+
     m->m_440 = 0x1000;
     m->m_44C = 0;
     m->m_444 = 0;
@@ -157,8 +161,13 @@ void func_800672F0(Model42 *m) {
     VecZero42(&m->m_27C);
     VecZero42(&m->m_30C);
     VecZero42(&m->m_318);
-    m->m_35E = 25;
+    if (m) {
+        m->m_35E = 25;
+    } else {
+        m->m_35E = 25;
+    }
     m->m_400 = -1;
+    v = &m->m_164;
     m->m_338 = 0;
     m->m_344 = 0;
     m->m_348 = 0;
@@ -185,10 +194,7 @@ void func_800672F0(Model42 *m) {
     D_800CB42C = 0;
     m->m_434 = 0;
     m->m_490 = 0;
-    VecZero42(&m->m_164);
+    VecZero42(v);
     m->m_170 = 0;
     m->m_494 = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_42", func_800672F0);
-#endif

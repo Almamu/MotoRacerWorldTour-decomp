@@ -791,7 +791,9 @@ void func_800547F4(void) {
 }
 
 #ifdef NON_MATCHING
-// Registers: the original loads the count into $a2 and the value into $a1, ours $a1 and $a3, and the rest follows
+// Registers only (32 off, every opcode in place with the multiply's operands the permuter's way
+// round): the original loads the count into $a2 and the value into $a1, ours $a1 and $a3, and
+// the rest follows
 void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
     int k;
     Run33 *r;
@@ -838,7 +840,7 @@ void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
         o->m_39C[i] = 0x1000;
     }
     lo = v - 0x1000;
-    v = v + q + ((o->m_39C[i] * (o->m_3A4[i] - lo - q)) >> 12);
+    v = v + q + (((o->m_3A4[i] - lo - q) * o->m_39C[i]) >> 12);
     w = (v * sc >> 12) + 0x666;
     D_800C885C = 0;
     D_800C885D = 0x80;

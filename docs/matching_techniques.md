@@ -366,6 +366,17 @@ at each position.
   has the store after the branches from the start, and the next
   statement's constants moved above it as in the original
   (`func_80011E44`).
+- **The other way round: a store in both branches as a barrier.** When
+  the original keeps a run of constant stores in source order, each
+  constant in `$v0` after the previous one dies, and GCC hoists one above
+  the stores before it into another register, the same store in both arms
+  of `if (p) { ... } else { ... }` (p never null) ends the block there:
+  the arms are merged into one store after scheduling, and nothing is
+  hoisted across it. chunk_42's `func_800672F0` (a long reset of a
+  model's fields) matched with `m->m_35E = 25;` written so (from 7 off
+  with a `do { } while (0)` around the next store, whose loop notes end
+  the block too but also change local-alloc's priorities); the permuter
+  found it.
 - **A stack argument loaded before a store: the stores swapped.** GCC
   won't move the load of an argument passed on the stack above a store
   through a pointer, but it reorders two stores to different fields of
