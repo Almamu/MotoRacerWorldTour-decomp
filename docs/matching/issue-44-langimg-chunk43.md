@@ -299,3 +299,16 @@ both and takes `$a0`. Because `c->m_28` lives past that shift in sched1's
 order, it can't share `$a0` and takes `$a1`. In the original it does
 share it. `rows` or `row` locals, the index in a local, pointer
 arithmetic for the row: all 6.
+
+## Group 3v
+
+`func_80068900` (6 aligned, unchanged). The `bits` block in sched1
+(`-fsched-verbose=5`): the `n->m_210` load (286) and the `c->m_28` row
+base's `addu` (284) are ready in the same cycle and the load wins the
+tie, so it goes after the `addu`. `c->m_28` then dies before the load,
+`n->m_210` and its `<< 2` share `$a0` and `c->m_28` takes `$a1`. The
+original's registers (`m_28` and the shift in `$a0`, `m_210` in `$a2`)
+need the load before the `addu` in sched1's order. `int j = n->m_210;`
+before the read emits the load first, but it is still ready together
+with the `addu` and wins the tie again (6); a row pointer local, or the
+index scaled first (`(n->m_210 << 2) + (char *)...`, `j * 4`): 6.
