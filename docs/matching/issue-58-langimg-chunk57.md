@@ -56,7 +56,7 @@ with it).
 | `func_800831BC` | parked | a text placed in its box: registers |
 | `func_80083380` | parked | a time written: one register (3 off) |
 | `func_8008350C` | matches | a value slid |
-| `func_80083618` | parked | a label and its box: the text call's arguments (80 off) |
+| `func_80083618` | parked | a label and its box: the text call's arguments (25 off aligned) |
 | `func_8008386C` | matches | a text cleared |
 | `func_8008388C` | parked | a message placed: registers |
 | `func_80083A44` | matches | a player's HUD cleared |
@@ -340,3 +340,17 @@ each kept swap checked to keep the meaning):
   $t2, $a2`, `h` first) where ours adds `h` to the offset; one pointer
   `short *p = (short *)h + i` for all the stores computes it once (92
   aligned), where the original recomputes it in each arm.
+- `func_80083618` from 50 off aligned to 25. The measured width is an
+  `int`, not a `short`: the original adds and compares it unextended and
+  sign-extends it only where it's packed (`XY57(left + (short)w, ...)`;
+  44). Then two swaps from `tools/sweep.py` (the first packet's `p` read
+  after its `ADD_PRIM57`, `p += 2` before the second; 33), the `left = x`
+  and two of the earlier sweeps' `do { } while (0)`s dropped (31, 25 with
+  the last), and the width read into `v` and copied into `w` with a dead
+  `v = 0;` at the end of the block (#558's rule; the original's `lh $v0`,
+  `addu $t1, $v0`; 27, then the new width written to `r[2]` and `w`
+  separately: 26). Left: the sum taken from the copy (`$t1`) where the
+  original adds the read (`$v0`), the text call's arguments in another
+  order, and the draw mode's pointer `p + 6` in a register of its own
+  (one instruction more). Writing the mode's two words around `p += 6`, or
+  `p += 6; SetDM57(p, ...)`, is worse (33).

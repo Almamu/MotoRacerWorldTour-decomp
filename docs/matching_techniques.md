@@ -2911,6 +2911,13 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 ### Types
 
+- **Extended only where it's used: an `int` with a `(short)` cast.** A
+  `short` local is kept sign-extended in its register, so each assignment
+  of a sum to it is followed by `sll`/`sra 16`. When the original adds
+  and compares the value unextended and has the `sll`/`sra` only at a
+  later use, the local is an `int` and the use casts it: chunk_57's
+  `func_80083618` has `int w` and `XY57(left + (short)w, top)` (50 to 44
+  aligned).
 - **A signed bitfield compared through a cast.** `b->m_kind == 1` on an
   `int m_kind : 5` (at bit 1) is folded into a masked compare (`andi
   0x3E` with 2); the original extracts the field (`sll 26`, `sra 27`)
