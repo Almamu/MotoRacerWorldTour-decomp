@@ -740,19 +740,16 @@ out:
     return buf;
 }
 
-#ifdef NON_MATCHING
-/* Registers only (12 off, from 40; 34 to 12 aligned): the step and the
- * result swapped in $s3 and $s5 (tools/regprio.py: the step, 9 refs over 58
- * insns, goes before h and the result, 4 over 69; the original has the
- * result first and the step last). The last entry's address is taken
- * before the first test (last), as the original multiplies it first. Each
- * probe's hash is read into a variable of its own and copied into x
- * (y = p->m_hash; x = y; if (hash == y) break;), the original's copy in the
- * loop's delay slot: the exit test uses y after the copy, so y lives past
- * it and combine can't merge the load into it. The first probe goes
- * straight into x and the loop is an if around a for (;;); the do { }
- * while (0) on the first probe's address is a tools/sweep.py find (31 to
- * 20 aligned). */
+/* The result is set where each search finds it (inside the binary search's
+ * loop, its first probe's else and the linear search's loop): set there, its
+ * references count at the loops' depth and global alloc gives it $s3 ahead
+ * of h and the step. The last entry's address is taken before the first
+ * test (last), as the original multiplies it first. Each probe's hash is
+ * read into a variable of its own and copied into x (y = p->m_hash; x = y;
+ * if (hash == y) ...), the original's copy in the loop's delay slot: the exit
+ * test uses y after the copy, so y lives past it and combine can't merge the
+ * load into it. The first probe goes straight into x and the loop is an if
+ * around a for (;;). */
 /* The block with this name (any case), by its hash. */
 Blk72 *func_800A1EFC(Pack72 *h, char *name) {
     char buf[0x200];
@@ -789,9 +786,7 @@ Blk72 *func_800A1EFC(Pack72 *h, char *name) {
                     }
                 }
                 mid = hi >> 1;
-                do {
-                    p = (Blk72 *)(e + mid * step);
-                } while (0);
+                p = (Blk72 *)(e + mid * step);
                 x = p->m_hash;
                 if (hash != x) {
                     for (;;) {
@@ -810,31 +805,30 @@ Blk72 *func_800A1EFC(Pack72 *h, char *name) {
                         y = p->m_hash;
                         x = y;
                         if (hash == y) {
+                            r = p;
                             break;
                         }
                     }
+                } else {
+                    r = p;
                 }
-                r = p;
             } else {
-                while (hash != ((Blk72 *)e)->m_hash) {
+                for (;;) {
+                    if (hash == ((Blk72 *)e)->m_hash) {
+                        r = (Blk72 *)e;
+                        break;
+                    }
                     if (!--n) {
                         goto out;
                     }
-                    // (in do { } while (0), a sweep's find: 51 off to 40)
-                    do {
-                        e += step;
-                    } while (0);
+                    e += step;
                 }
-                r = (Blk72 *)e;
             }
         }
     }
 out:
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_72", func_800A1EFC);
-#endif
 
 /* A file's header read; its entries' sectors made positions on the CD. */
 Hdr72 *func_800A207C(char *name, void *buf) {

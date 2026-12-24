@@ -903,12 +903,13 @@ void func_8009E930(Menu70 *m) {
     func_8009E72C(m, m->m_A80);
 }
 
-#ifdef NON_MATCHING
-// Registers (11 off, from 73): in the loop, the cells' pointers and the
-// index take $a2, $a1 and $a0 where the original has $v1, $a0 and $a1. The
-// two do { } while (0) weigh their values as in a loop (GCC 2's reference
-// counts): the image's read puts the page in $s0 and the result in $s1,
-// the second y's read gives d and its field $a2 and $a3.
+// The two do { } while (0) weigh their values as in a loop (GCC 2's reference
+// counts; tools/sweep.py finds): the image's read puts the page in $s0 and the
+// result in $s1, the second y's read gives d and its field $a2 and $a3 (as
+// plain statements, in any order, 2 off or more). In the loop, one cell
+// pointer for both rows (a, set again for the second) gives the original's
+// $v1 for both and the index $a0; through p->m_34[i]->m_38 directly they took
+// $a2/$a1/$a0.
 void func_8009E954(Menu70 *m) {
     Dst70 *d = m->m_A98;
     Sel70 *q = &m->m_A9C->m_08;
@@ -957,13 +958,13 @@ void func_8009E954(Menu70 *m) {
     rc.y--;
     pic->m_7C = rc;
     for (i = 0; i < 8; i++) {
-        *p->m_34[i]->m_38 = p->m_88[r].m_00;
-        *p->m_54[i]->m_38 = p->m_8C[r * 8 + i].m_00;
+        Cell70 *a = p->m_34[i];
+
+        *a->m_38 = p->m_88[r].m_00;
+        a = p->m_54[i];
+        *a->m_38 = p->m_8C[r * 8 + i].m_00;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_70", func_8009E954);
-#endif
 
 void func_8009EAD0(Menu70 *m, int a) {
     Sub70 *p = &m->m_AA4->m_08;

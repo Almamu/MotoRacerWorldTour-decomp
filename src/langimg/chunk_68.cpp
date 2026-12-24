@@ -1095,11 +1095,16 @@ void func_80018954(MATRIX *view, void *o, short *sxy);
 #define XY68(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
 #ifdef NON_MATCHING
-// Registers in the ticks' loops (73 off): the ADD_PRIMs' two outputs and the
-// lines' temporaries come out one register off. The last line's tag is stored
-// through a pointer variable (a plain `*t`, not marked as in a struct): stored as
-// r[2], GCC's alias heuristic took it as unable to touch D_800C8C70 and reused the
-// pointer for the last link where the original reads the global again.
+// 2 off: each tick's two packets through pointers of their own, declared in the
+// loop (q for the tick's line, p from the draw mode on, r the copy for the next
+// line's tag). The original steps p from the copy (`addiu $v1, $a2, 8`); here
+// CSE keeps p as the class's head and steps it from itself. r has to outlive the
+// CSE block for that (cse.c's make_regs_eqv), and any r that does (function-scope,
+// or a dead store after the loop) is global and takes other registers.
+// The last line's tag is stored through a pointer variable (a plain `*t`, not
+// marked as in a struct): stored as r[2], GCC's alias heuristic took it as unable
+// to touch D_800C8C70 and reused the pointer for the last link where the original
+// reads the global again.
 /* A graph of the three points of the lap: the curve through them, eased, in a frame with ticks. */
 extern "C" void func_8009AA2C(Menu68c *m) {
     Grf68 *s = m->m_A80->m_60;
@@ -1107,7 +1112,6 @@ extern "C" void func_8009AA2C(Menu68c *m) {
     int buf[256];
     int sx, sy, x0, x1, w, y0, y1, h;
     int lx, ly, x, y, i, j, k;
-    u32 *q;
     u32 *r;
 
     func_80018954(&D_800C8864->m_60, s->m_2164, &c[0]);
@@ -1170,64 +1174,66 @@ extern "C" void func_8009AA2C(Menu68c *m) {
     ADD_PRIM68_E(D_800CBDC0 + 1, D_800C8C70);
     D_800C8C70 += 0x18;
     for (i = y0; y1 < i; i -= h / 5) {
+        u32 *q, *p, *r;
         q = (u32 *)D_800C8C70;
         q[0] = 0x03000000;
         q[1] = 0x4200FF00;
         q[2] = XY68(x0 - 2, i);
         q[3] = XY68(x1, i);
         ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
-        q = (u32 *)D_800C8C70;
-        q[4] = 0x01000000;
-        q += 4;
-        q[1] = 0xE1000200;
+        p = (u32 *)D_800C8C70;
+        p[4] = 0x01000000;
+        p += 4;
+        p[1] = 0xE1000200;
         {
             unsigned long *ot = D_800CBDC0 + 1;
 
-            D_800C8C70 = (u8 *)q;
+            D_800C8C70 = (u8 *)p;
             ADD_PRIM68(ot, D_800C8C70);
         }
-        r = q;
-        q += 2;
-        D_800C8C70 = (u8 *)q;
+        r = p;
+        p += 2;
+        D_800C8C70 = (u8 *)p;
         {
             u32 *t = r + 2;
 
             *t = 0x03000000;
         }
-        q[1] = 0x4000FF00;
-        q[2] = XY68(x0 - 2, i);
-        q[3] = XY68(x0 + 2, i);
+        p[1] = 0x4000FF00;
+        p[2] = XY68(x0 - 2, i);
+        p[3] = XY68(x0 + 2, i);
         ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
         D_800C8C70 += 0x10;
     }
     for (i = x0; i < x1; i += w / 5) {
+        u32 *q, *p, *r;
         q = (u32 *)D_800C8C70;
         q[0] = 0x03000000;
         q[1] = 0x4200FF00;
         q[2] = XY68(i, y0 - 2);
         q[3] = XY68(i, y1);
         ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
-        q = (u32 *)D_800C8C70;
-        q[4] = 0x01000000;
-        q += 4;
-        q[1] = 0xE1000200;
+        p = (u32 *)D_800C8C70;
+        p[4] = 0x01000000;
+        p += 4;
+        p[1] = 0xE1000200;
         {
             unsigned long *ot = D_800CBDC0 + 1;
 
-            D_800C8C70 = (u8 *)q;
+            D_800C8C70 = (u8 *)p;
             ADD_PRIM68(ot, D_800C8C70);
         }
-        r = q;
-        q += 2;
-        D_800C8C70 = (u8 *)q;
+        r = p;
+        p += 2;
+        D_800C8C70 = (u8 *)p;
         {
             u32 *t = r + 2;
 
             *t = 0x03000000;
         }
-        q[1] = 0x4000FF00;
-        q[2] = XY68(i, y0 - 2);
-        q[3] = XY68(i, y0 + 2);
+        p[1] = 0x4000FF00;
+        p[2] = XY68(i, y0 - 2);
+        p[3] = XY68(i, y0 + 2);
         ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
         D_800C8C70 += 0x10;
     }
