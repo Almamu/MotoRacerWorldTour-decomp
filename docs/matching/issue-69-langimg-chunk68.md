@@ -390,3 +390,11 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   (as `u32 t = b;` CSE folds the copy: 2 off, the `addu $v1, $a3, $zero`
   in the `beqz`'s slot), and so do the three `do { } while (0)`: the
   sums as `hs = b + h1 + (s0 < l0); ... b = hs + b + (c < s0);` are 22 off.
+- `func_800993C8` (4, with the `register u32 r asm("$5")` pin): without
+  the pin, 10 aligned (combine merges the copy `r = tl` into the sum).
+  Written with the variables reused as the original's registers suggest
+  (the third square into the first's `l`/`h`, `h2 = h + h2`), 20; the
+  three squares as `unsigned long long` sums, 50.
+- `func_80099454` (14): the components read into locals before the
+  squares, 26.
+- `func_800990E8` (10): as chunk_67's `func_80098F94` below, unchanged.

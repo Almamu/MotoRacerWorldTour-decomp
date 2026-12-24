@@ -343,3 +343,7 @@ Workarounds in matched functions:
   `GTE_SET_ROT_R` takes `$a3`, and the five words as C loads and
   `GTE_CTC2`s are scheduled with `nop`s and other registers. As
   `GTE_SET_ROT_VA2(m); return MulRotM67(n, out);` 16 off.
+- `func_80098F94` (10 aligned): the abs taken in the load's own variable
+  (`a = v->x; t = a; a = ABS67(a);`, the original's abs result in the
+  load's `$a0`) or `t` declared `register`: 10 each, combine still merges
+  the load into the copy.
