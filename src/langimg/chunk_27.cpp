@@ -277,8 +277,14 @@ void func_800481E0(Obj27 *o);
 struct Buf27; // chunk_58's buffer
 // What D_800C9CEC points at: a buffer at 0x120
 struct Snd27 {
-    u8 m_00[0x120];
-    u8 m_120[0x14];
+    void *m_00[18];
+    void *m_48[18];
+    void *m_90[18];
+    void *m_D8[18];
+    u8 m_120[0xC];
+    int m_12C, m_130, m_134, m_138;
+    int m_13C;
+    int m_140;
 };
 extern Snd27 *D_800C9CEC;
 extern void *D_800C5868;
@@ -347,7 +353,397 @@ extern int D_800D49A0, D_800D49A4;
 int func_8004911C(Obj27 *o, int f);
 }
 
+extern "C" {
+// A class with its vtable at 0x34 (chunk_49's), and Cobjet's (at 0x50)
+struct Anim27 {
+    u8 m_00[0x34];
+    VtEntry27 *m_vtable;
+    u8 m_38[0x5C];
+    u8 m_94;
+};
+struct Cob27 {
+    u8 m_00[0x50];
+    VtEntry27 *m_vtable;
+    int m_54;
+    int m_58;
+};
+// chunk_74's module symbol: a name and a value
+struct Sym27 {
+    char m_name[0x20];
+    int m_20;
+};
+struct Syms27 {
+    Sym27 m_e[10];
+};
+// A record with an 11-byte name at 0x17C
+struct Name27 {
+    char m_c[11];
+};
+struct Rec27 {
+    u8 m_00[0x17C];
+    Name27 m_name;
+    u8 m_187[0x11];
+};
+struct Tex27 {
+    u8 m_00;
+    u8 m_01;
+    u8 m_02[4];
+    u16 m_06;
+};
+struct Sig27 {
+    int m_00; // 0x12345670
+    int m_04;
+};
+struct Ent27 {
+    u8 m_00[0x18];
+    int m_18;
+};
+struct Tab27 {
+    int m_00;
+    Ent27 *m_04;
+};
+struct Pair27b {
+    int m_00;
+    void *m_04;
+};
+struct Sub27 {
+    u8 m_00[0xC];
+    int m_0C;
+};
+struct Mod27 {
+    u8 m_00[8];
+    Sub27 m_08;
+};
+struct Words27 {
+    int m_00, m_04, m_08;
+};
+struct Big27 {
+    int m_00[0xAB0 / 4];
+};
+extern void *D_800CC030[];
+extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: one la each
+extern Pair27b D_800CBEA0[];
+extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
+extern void *D_800C9F30;
+extern int D_800C8C0C;
+extern int D_800C935C;
+extern int D_800D489C;
+extern int D_800D497C;
+extern int D_800D5F38;
+extern Tab27 *D_800C6710;
+extern Sig27 *D_800BC888;
+extern int D_800C9D40;
+extern Words27 D_800C5BA0, D_800C5BAC;
+extern int D_800D49F4; // the names (48), declared small: one la
+extern int D_800D4C04; // the names by kind (11 by 16), declared small
+extern Big27 *D_800C9EDC;
+extern int D_800D5394; // declared small
+extern char D_800C5994[], D_800C59A4[];
+extern int D_800C56B0, D_800C56CC;
+extern char D_800C59BC[], D_800C59C8[], D_800C59D4[], D_800C59E4[], D_800C59F0[];
+extern char D_800C59F8[], D_800C5A0C[], D_800C5A20[], D_800C5A30[], D_800C5A40[];
+extern char D_800C5A50[], D_800C5A68[];
+extern VtEntry27 D_800C87B4[], D_800C5CB8[];
+void func_80044D0C(Obj27 *o, int *a);
+void func_80046B78(Obj27 *o);
+void func_80046870(Obj27 *o, int f);
+void func_80046C40(Obj27 *o);
+int func_800A4264(void *p, char *a, char *b);
+Anim27 *func_800774E4(void *p);
+Anim27 *func_80074534(void *p);
+Anim27 *func_80076468(void *p);
+Anim27 *func_800765B4(void *p);
+Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
+Cob27 *func_800180F4(void *p);
+Cob27 *func_80018130(void *p);
+Cob27 *func_8001816C(void *p);
+void *memset(void *p, int c, unsigned int n);
+void Clear27(void *p, int c, unsigned int n) asm("memset");
+void *memcpy(void *d, const void *s, unsigned int n);
+int sprintf(char *b, const char *fmt, ...);
+void func_8006C7CC(void);
+void *func_80078244(void *p);
+int func_800A5530(char *name, void **out, int n, Sym27 *syms, int nsyms, int a, int b);
+void func_800A1B54(void);
+void func_80086E68(void *b);
+void func_80086F20(void *b, int n);
+void func_80099F88(void *p);
+void func_8009D2E0(void);
+void func_8003B484(void *a, int b, int c, int *d, int e, int f);
+void func_8003B51C(void *a, int *b, int c, int d);
+void func_8003F740(void *s);
+void func_800A0884(void *p);
+void func_800AFB98(int n);
+void func_800A6788(int a, int b);
+void *__builtin_vec_new(unsigned int n);
+int func_80046F2C(Obj27 *o, int *a);
+}
+
+// An object deleted through its virtual destructor
+#define DEL27(p) \
+    if (p) { \
+        ((void (*)(void *, int))(p)->m_vtable[1].m_func)((char *)(p) + (p)->m_vtable[1].m_delta, \
+                                                         3); \
+    }
+
+// A module symbol initialised: its name from the data, the rest cleared
+#define SYM27(e, n, len, v) \
+    memset(&(e), 0, sizeof(Sym27)); \
+    memcpy((e).m_name, n, len); \
+    Clear27((e).m_name + (len), 0, 0x20 - (len)); \
+    (e).m_20 = (int)(v)
+
+// The classes' constructors, inlined
+static inline Anim27 *Move27(Anim27 *p) {
+    func_80074534(p);
+    p->m_vtable = D_800C87B4;
+    p->m_94 = 0;
+    return p;
+}
+
+static inline Cob27 *Fonts27(Cob27 *p) {
+    CobjetCtor27(p);
+    p->m_vtable = (VtEntry27 *)D_800C5CC8;
+    p->m_54 = 0;
+    p->m_58 = 0;
+    return p;
+}
+
+static inline Cob27 *EnvMap27(Cob27 *p) {
+    CobjetCtor27(p);
+    p->m_vtable = D_800C5CB8;
+    return p;
+}
+
+// The language's number
+static inline int Lang27(void) {
+    Sig27 *s = D_800BC888;
+
+    if (s && s->m_00 == 0x12345670) {
+        return s->m_04;
+    }
+    return D_800C9D40;
+}
+
+#ifdef NON_MATCHING
+/* The menus set up: the classes' vtables given to the menus' module, the
+ * module loaded, the sounds' tables, the stage's tables. */
+int func_80046F2C(Obj27 *o, int *a) {
+    Syms27 syms;
+    int dbg;
+    Anim27 *an0, *an1, *an2, *an3;
+    Cob27 *c0, *c1, *c2, *c3, *c4, *c5;
+
+    D_800C886C = func_80078FC4(D_800CBC94, *a);
+    func_80044D0C(o, a);
+    func_80046B78(o);
+    dbg = D_800D49EC != 0;
+    if (o->m_B4) {
+        o->m_BC[1] = 1;
+        o->m_C4[0] = (int)&D_800C56B0;
+        o->m_C4[1] = (int)&D_800C56CC;
+        o->m_CC[0] = (int)&D_800C56CC;
+        o->m_CC[1] = (int)&D_800C56CC;
+        func_800A4264(&o->m_BC[1], D_800C5994, D_800C59A4);
+    }
+    an0 = func_800774E4(__builtin_new(0x4C));
+    an1 = Move27((Anim27 *)__builtin_new(0x9C));
+    an2 = func_80076468(__builtin_new(0xA0));
+    an3 = func_800765B4(__builtin_new(0x48));
+    c0 = CobjetCtor27(__builtin_new(0x54));
+    c1 = func_800180F4(__builtin_new(0x60));
+    c2 = func_80018130(__builtin_new(0x58));
+    c3 = func_8001816C(__builtin_new(0x74));
+    c4 = Fonts27((Cob27 *)__builtin_new(0x5C));
+    c5 = EnvMap27((Cob27 *)__builtin_new(0x58));
+    {
+        Syms27 t;
+
+        SYM27(t.m_e[0], D_800C59BC, 12, an0->m_vtable);
+        SYM27(t.m_e[1], D_800C59C8, 10, an1->m_vtable);
+        SYM27(t.m_e[2], D_800C59D4, 16, an2->m_vtable);
+        SYM27(t.m_e[3], D_800C59E4, 10, an3->m_vtable);
+        SYM27(t.m_e[4], D_800C59F0, 7, c0->m_vtable);
+        SYM27(t.m_e[5], D_800C59F8, 19, c1->m_vtable);
+        SYM27(t.m_e[6], D_800C5A0C, 18, c2->m_vtable);
+        SYM27(t.m_e[7], D_800C5A20, 16, c3->m_vtable);
+        SYM27(t.m_e[8], D_800C5A30, 13, c4->m_vtable);
+        SYM27(t.m_e[9], D_800C5A40, 13, c5->m_vtable);
+        syms = t;
+    }
+    DEL27(an0);
+    DEL27(an1);
+    DEL27(an2);
+    DEL27(an3);
+    DEL27(c0);
+    DEL27(c1);
+    DEL27(c3);
+    DEL27(c4);
+    DEL27(c2);
+    DEL27(c5);
+    func_80046870(o, 1);
+    func_8006C7CC();
+    o->m_A0 = func_80078244(__builtin_new(0x194));
+    void *out[15] = {&o->m_A4,    &o->m_78,    &o->m_70,    &o->m_7C,    &o->m_80,
+                     &o->m_B0,    &o->m_AC,    &D_800C9C08, &D_800C9C0C, &D_800C9BF8,
+                     &D_800C9C18, &D_800C8DCC, &D_800C92C4, &o->m_9C,    &D_800C9F30};
+    {
+        char name[0x20];
+
+        if (o->m_B4) {
+            sprintf(name, D_800C5A50, Lang27());
+        } else {
+            sprintf(name, D_800C5A68, Lang27());
+        }
+        o->m_A8 = (void *)func_800A5530(name, out, 15, syms.m_e, 10, 0, 0);
+        // An empty macro's remnant (a check compiled out?): it keeps the next
+        // load after this store, as the original's (the permuter's find)
+        do {
+        } while (0);
+    }
+    D_800C8C0C = *(int *)o->m_9C;
+    func_800A1B54();
+    if (o->m_B4) {
+        u32 i;
+        Snd27 *b = (Snd27 *)__builtin_new(0x144);
+
+        func_80086E68(b->m_120);
+        b->m_13C = -1;
+        D_800C9CEC = b;
+        for (i = 0; i < 18; i++) {
+            D_800C9CEC->m_00[i] = D_800CC030[(&D_800C5A80)[i]];
+            D_800C9CEC->m_48[i] = D_800CC030[(&D_800C5AC8)[i]];
+            if ((&D_800C5B10)[i] == -1) {
+                D_800C9CEC->m_90[i] = 0;
+            } else {
+                D_800C9CEC->m_90[i] = D_800CC030[(&D_800C5B10)[i]];
+            }
+            if ((&D_800C5B58)[i] == -1) {
+                D_800C9CEC->m_D8[i] = 0;
+            } else {
+                D_800C9CEC->m_D8[i] = D_800CC030[(&D_800C5B58)[i]];
+            }
+        }
+        {
+            Tex27 *t = (Tex27 *)D_800CC030[0x82];
+
+            D_800C9CEC->m_12C = ((t->m_06 << 6) & 0x3FF) + t->m_00;
+            D_800C9CEC->m_130 = ((t->m_06 << 4) & 0x100) + t->m_01;
+            t = (Tex27 *)D_800CC030[0x83];
+            D_800C9CEC->m_134 = ((t->m_06 << 6) & 0x3FF) + t->m_00;
+            D_800C9CEC->m_138 = ((t->m_06 << 4) & 0x100) + t->m_01;
+            func_80086F20(D_800C9CEC->m_120, 0x2400);
+        }
+        func_80099F88(D_800C8DCC);
+        D_800CBEA0[0].m_04 = D_800C9C08;
+        D_800CBEA0[1].m_04 = D_800C9C0C;
+        D_800CBEA0[2].m_04 = D_800C9CEC;
+        D_800CBEA0[3].m_04 = D_800C9BF8;
+        D_800CBEA0[4].m_04 = D_800C9C18;
+        D_800CBEA0[5].m_04 = D_800C8DCC;
+        D_800CBEA0[6].m_04 = D_800C92C4;
+        D_800CBEA0[7].m_04 = D_800C92C4;
+        D_800CBEA0[8].m_04 = D_800C92C4;
+        D_800CBEA0[9].m_04 = D_800C9BF8;
+        D_800CBEA0[10].m_04 = D_800C9CEC;
+        D_800CBEA0[11].m_04 = D_800C9CEC;
+        D_800CBEA0[12].m_04 = D_800C9CEC;
+        D_800CBEA0[13].m_04 = D_800C9CEC;
+        D_800CBEA0[14].m_04 = D_800C9CEC;
+    }
+    func_8009D2E0();
+    func_8003B484(o->m_A4, o->m_60, D_800C935C, &D_800D489C, 0x154, 1);
+    Sub27 *q = &((Mod27 *)o->m_A4->m_A9C)->m_08;
+    Words27 t = D_800C5BA0;
+    {
+        int *pt = (int *)&t;
+        int k;
+
+        k = D_800C6710->m_04[D_800D5F38].m_18 - 1;
+        q->m_0C = -1;
+        if ((u32)k < 3) {
+            q->m_0C = pt[k];
+        }
+    }
+    func_8003F740(o->m_A4);
+    D_800C873C = o->m_70;
+    D_800C4938 = o->m_74;
+    D_800C8C68 = (int)o->m_78;
+    D_800CBE90 = o->m_7C;
+    D_800CBE94 = o->m_80;
+    func_80046870(o, 2);
+    D_800C8C0C = *(int *)o->m_9C;
+    func_80046C40(o);
+    o->m_A4->m_15C = new int[21];
+    o->m_A4->m_15C[1] = 1;
+    o->m_A4->m_15C[2] = 0;
+    o->m_A4->m_15C[3] = 2;
+    o->m_A4->m_15C[4] = 3;
+    o->m_A4->m_15C[5] = 4;
+    o->m_A4->m_15C[6] = 5;
+    o->m_A4->m_15C[7] = 6;
+    o->m_A4->m_15C[8] = 7;
+    o->m_A4->m_15C[9] = 8;
+    o->m_A4->m_15C[10] = 9;
+    o->m_A4->m_15C[11] = 11;
+    o->m_A4->m_15C[12] = -1;
+    o->m_A4->m_15C[13] = -1;
+    o->m_A4->m_15C[14] = -1;
+    o->m_A4->m_15C[15] = -1;
+    o->m_A4->m_15C[16] = -1;
+    o->m_A4->m_15C[17] = -1;
+    o->m_A4->m_15C[18] = -1;
+    o->m_A4->m_15C[19] = -1;
+    o->m_A4->m_15C[20] = -1;
+    o->m_A4->m_160 = new int[9];
+    o->m_A4->m_160[0] = 7;
+    o->m_A4->m_160[1] = 4;
+    o->m_A4->m_160[2] = 3;
+    o->m_A4->m_160[3] = 1;
+    o->m_A4->m_160[4] = -1;
+    o->m_A4->m_160[5] = -1;
+    o->m_A4->m_160[6] = -1;
+    o->m_A4->m_160[7] = -1;
+    o->m_A4->m_160[8] = -1;
+    func_800A0884(&D_800D497C);
+    D_800D6098 = __builtin_new(0x46CC);
+    func_800AFB98(2);
+    if (dbg) {
+        if (D_800D49EC == 10) {
+            goto end;
+        }
+        func_8003B51C(o->m_A4, &D_800D489C, 0x154, o->m_B4);
+        if (o->m_B4) {
+            func_800A6788(11, 1);
+        }
+        goto done;
+    } else {
+        Words27 u = D_800C5BAC;
+        int *pu;
+        int i, j, k;
+
+        for (i = 0; i < 48; i++) {
+            ((Name27 *)&D_800D49F4)[i] = ((Rec27 *)o->m_AC)[i].m_name;
+        }
+        for (j = 0, pu = (int *)&u; j < 16; j++) {
+            for (k = 0; k < 11; k++) {
+                int m = D_800C6710->m_04[k].m_18 - 1;
+
+                ((Name27(*)[16]) & D_800D4C04)[k][j] = ((Rec27 *)o->m_AC)[pu[m] * 16 + j].m_name;
+            }
+        }
+        *(Big27 *)&D_800D5394 = *D_800C9EDC;
+    }
+end:
+    if (o->m_B4) {
+        func_800A6788(0x13, 0);
+    }
+done:
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", func_80046F2C);
+#endif
 
 int func_800480EC(Obj27 *o) {
     Peer27 *p = func_80078FC4(D_800CBC94, o->m_state);

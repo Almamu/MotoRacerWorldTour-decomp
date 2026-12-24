@@ -2295,6 +2295,14 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   of the global passes it as a `mem` operand, so even a local copy taken
   just before (`p = D_800C8C70; ADD_PRIM(ot, p);`) doesn't change this:
   it's the store that decides.
+- **A global pointer read at each statement isn't reloaded.** chunk_27's `func_80046F2C` stores four fields through
+  `D_800C9CEC` with the global named in each statement: GCC loads it once
+  and copies the register where it needs it free (`addu $a0, $a1, $zero`
+  before a store and before the call's `$a1` argument), as the original
+  does. Through a local `Snd27 *s = D_800C9CEC;` the copies went and every
+  register after them moved (497 to 118 off). The same function's loop
+  stores into arrays through the global, and there it is reloaded at each
+  statement, as an array element may be the global.
 
 - **A bit cleared in a field or in the word: the `and`'s operand order.**
   `x &= ~2` on the word gives `addiu $v1, $zero, -3; and $v0, $v0, $v1`
@@ -2643,6 +2651,15 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   (`VecCopy07(&e, &s->m_pos); VecCopy07(&g, &s->m_pos);`); struct
   assignments load and store by turns, and one set of locals is loaded
   once (chunk_07's `func_800203A8`, 223 off to 57).
+
+- **A library call declared `void` at some of its uses.** Whether a
+  callee "returns" `$v0` changes what the next statements' pseudos get.
+  chunk_27's `func_80046F2C` calls `memset` twice per table entry: with
+  both declared `void *`, a string's `%hi` after them took `$v1` (the
+  original's `$v0`); with both `void`, the value stored after the first
+  took `$v0` (the original's `$v1`). The whole entry through `memset` and
+  the name's tail through `void Clear27(void *, int, unsigned) asm("memset")`
+  gave both (77 to 57 off).
 
 ## Register allocation
 
