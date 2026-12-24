@@ -2067,7 +2067,10 @@ more, the rest lines up (412 off).
   `func_80098768` returns its output (`addu $v0, $a2, $zero`); chunk_41
   had both `void`, and declared as they are `func_800643E4` and
   `func_800650F8` matched (a constant the original keeps in `$v1` was in
-  `$v0`). A sweep of a chunk's `void` prototypes against the C
+  `$v0`). The PsyQ library's own count too: `ApplyRotMatrixLV` returns its
+  output (`VECTOR *`), and chunk_66's `func_800952E0` matched only with it
+  declared so (the words loaded after the call took `$v1` and `$a0`, not
+  `$v0` and `$v1`). A sweep of a chunk's `void` prototypes against the C
   definitions' return types finds these. The asm-only helpers count as
   well: chunk_67's `func_80098768` and `func_8009887C` end with `addu
   $v0, $a2` and `addu $v0, $a1` (their output), and declared so in
