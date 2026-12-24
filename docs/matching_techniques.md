@@ -4568,6 +4568,18 @@ back to `i`: `int ni = i + 1; bs += tab[ni] >> 2; i = ni;` gives that
 (i * 2 + 0x34)` keeps the row's offset one value added to `mk` (198 off
 to 2, then operand order to 0).
 
+**A scalar global's read moves past struct stores.** GCC 2.x's alias
+check (`fixed_scalar_and_varying_struct_p`) takes a scalar at a fixed
+address for one no store into a struct or array can reach, so the first
+scheduling pass moves its load freely around such stores; a struct
+field or array element of a global stays ordered with them. chunk_58's
+`func_80085888` read `extern short D_800C8BAC;` among stores into its
+`Set58 *c`; the original's `lh` stays between the same stores, as an
+array element's does: an alias `extern short D_800C8BACa[1]
+asm("D_800C8BAC");` read as `[0]` (declared small, so still `%gp_rel`)
+matched it. The sign: a global's load where the stores around it would
+pin it, while ours drifts (or a store drifts above it).
+
 ### Saved register order
 
 - **A result set inside the loop.** A result stored once after a search

@@ -188,3 +188,8 @@ globals.
   start from `h->m_08` (`(u8 *)h->m_08 + n * 4 + 4`, `n * 4` first). The
   greedy pass's two `do { } while (0)`s were then in the way: `i = 0;`
   after the two calls, and `DecDCTout` plain.
+- `func_80087900` (2 off, the second quotient in `$a1`): the quotient
+  assigned to `k` before its store (`k = 0x8000000 / k;`, 34 aligned),
+  through a quotient local or the voice read into a pointer first (no
+  change), or both divisions outside the `do`s (22 and more): none
+  gives it `$a0`.
