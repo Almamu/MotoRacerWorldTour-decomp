@@ -350,13 +350,16 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001B974);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers mostly (114 aligned, 11 opcode runs out of place, 4
+/* Registers mostly (84 aligned, 11 opcode runs out of place, 4
  * instructions short): each search's test is the loop's condition, the
  * point checked by an inline (In05), so the loop is entered at its test
- * as the original's. Left: the entry's *sec read is cross-jumped into
- * the wrap's, and ns, the track and np take $s4, $s0 and $s1 where the
- * original has $s0, $s1 and $s2 (docs/matching/issue-6-langimg-chunk05.md,
- * group 1r). */
+ * as the original's; the wrap into the next section after the search in
+ * a do { } while (0), so that ns and np outrank the track as there.
+ * Left: the entry's *sec read is cross-jumped into the wrap's, s * 4 is
+ * kept in a register and reused for the later section addresses (the
+ * original recomputes s * 20 each time), and np and ns take $s0 and $s2
+ * where the original has $s2 and $s0
+ * (docs/matching/issue-6-langimg-chunk05.md, group 1s). */
 static inline int In05(Track *t, TrackSection *tab, int s, int p, int to) {
     TrackSection *e = &tab[s];
     int ns = s;
@@ -417,8 +420,10 @@ void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *
     if (np >= t->m_sections[ns].m_count) {
         np = 0;
         if (ns) {
-            np = t->m_sections[ns].m_next;
-            ns = 0;
+            do {
+                np = t->m_sections[ns].m_next;
+                ns = 0;
+            } while (0);
         }
     }
     b = tab[ns].m_pts[np].m_0C;
