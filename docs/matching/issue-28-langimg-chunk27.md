@@ -406,3 +406,22 @@ in a local, the last three arguments read through `o->m_C70` again (CSE
 merges them), `run->m_10->m_4EC[s]` read before `c`'s load (39), and
 `OPAQUE(c)` or `OPAQUE(run)` (83, 18). `tools/sweep.py ret` found
 nothing either.
+
+## Group 2q, wave 4
+
+- `func_80048494`: the original shifts the clamped index in place
+  (`sll $v1, $v1, 2`) and adds the second table to it in place too. `r *=
+  4;` (or `r <<= 2;`) before reading both tables at byte offsets gives
+  exactly that shape, but global alloc then puts `r` in `$a0` and the
+  clamp's value in `$v1`, the other way round (15 aligned, against the
+  committed 6). `r` is global (it crosses the clamp's blocks) with the
+  higher priority, so it is allocated first and takes `$a0` over `$v1`;
+  the clamp's value written before or after `r`'s declaration, or the
+  offsets added either way round, don't change that.
+- `func_8004911C`: `tools/regprio.py --local` shows the tie exactly: `run`
+  5 references over 20 insns and `c` 7 over 28, both 5000, so local alloc
+  takes them by quantity number (birth order after sched1) and `run`,
+  born first, gets `$a3`. Either a reference more for `c` (24/28) or one
+  insn off either life breaks it; the declarations' order and the
+  multiply's operands don't move the births.
+
