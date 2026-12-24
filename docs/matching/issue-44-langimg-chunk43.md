@@ -76,7 +76,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `func_80068038` | matches | the value at 0x33C |
 | `func_800681A4` | matches | the bikes' chase states and flags |
 | `func_80068900` | parked | the linked models: constants |
-| `func_80068B60` | asm | 466 instructions |
+| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: order and registers (far off) |
 | `func_800692A8` | matches | a table row's flag |
 
 ## Second pass
@@ -115,3 +115,19 @@ loop.c merges the same address used in two blocks into one pseudo), so
 `own` is spilled and the frame is 8 bytes bigger. The turn matrix through
 an inline taking its address, and the two matrix blocks as inlines (their
 frames then don't share slots: 0xD8), didn't help.
+
+`func_80068B60` (466 instructions, never tried before) is written and
+parked too, far off. For each linked bike: the floor cell under it and
+its height and normal (`func_8001A6AC`, `func_8001AFF4`, the state at
+0x220 moved on: `St43`), whether it's on the ground (0x158, with the
+landing's and take-off's flags at 0x34C and 0x358), its height from the
+race's height map by the cell's kind (`Own43::m_C64`), a wall's push
+(`func_8001B350`, then the model's third virtual taking the wall's
+normal by value and 0x666), the pitch's rate at 0x444, and the two
+wheels' points (0x234, 0x240) from its matrix turned by its three angles,
+each then put on its floor (0x24C, 0x250). The matrices are an inline
+(`Turn43`): its locals as one frame slot at 0x58 gives the original's
+frame of 0x130 (0x140 with them in a block). Left: the spilled stack
+addresses (0xF0-0x104 hold the hoisted addresses of locals, `own` in
+0xF0) and the registers they leave; the ground test loads 0x158 later
+in the original.
