@@ -765,10 +765,10 @@ void func_800583BC(Own35 *o);
 
 #ifdef NON_MATCHING
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by the race's kind),
- * the smoke behind, and the engine by its revs. 10 off in an aligned diff, every register the
- * original's: the revs' drop computed after func_800997A4 where the original computes it before
- * (seven insns scheduled differently), and the kind's reload for the engine's table read
- * after the table's lui where the original has it before. */
+ * the smoke behind, and the engine by its revs. 1 off in an aligned diff (2 insns swapped): the
+ * kind's reload for the engine's table read sits after the table's lui where the original has it
+ * before (the address is expanded before the index whatever the source's form: a pointer, an
+ * inline, the index computed first, `*(T + kind)`). */
 void func_800997A4__ret(Vec35 *d, Vec35 *s) __asm__("func_800997A4");
 // d: (0, 0, -0x1000) turned by e into r, plus r's translation (zeroed). The two turns take
 // their slots from two forms: the first block's r and e at 0x48 and 0x68 with z (0x70) the
@@ -859,11 +859,9 @@ void func_800583BC(Own35 *o) {
             // The address in a local declared after `pos` and `vel`, set here: its spill slot
             // (0xBC) then comes before `mat->t`'s (0xC0), as the original's.
             ang = &m->m_138;
-            func_800997A4__ret(&d, ang);
-            // After the call, dr's live range is short enough to take $s5 before b; the
-            // original computes it before the call (its subu in the call's delay slot), so
-            // seven insns here are scheduled differently.
+            // dr before the call, as the original (its subu in the call's delay slot)
             dr = rev - m->m_114;
+            func_800997A4__ret(&d, ang);
             VecCopyL35(&c, &d);
             pos = &m->m_9C;
             vel = &m->m_A8;
@@ -872,9 +870,14 @@ void func_800583BC(Own35 *o) {
                 case 1:
                 case 2:
                 case 6:
-                    if (dr < -0x800) {
-                        func_8001F13C(&D_800CC698, 4, pos, vel, &c, rev + 0x333);
-                    }
+                    // A workaround: the do { } while (0) weighs this use of dr as a loop's,
+                    // so dr's priority (3 * 10 / 73) beats b's (4 * 29 / 327) and dr takes $s5
+                    // before b, as the original. Without it b takes $s5 (11 off).
+                    do {
+                        if (dr < -0x800) {
+                            func_8001F13C(&D_800CC698, 4, pos, vel, &c, rev + 0x333);
+                        }
+                    } while (0);
                     break;
                 case 3:
                 case 4:

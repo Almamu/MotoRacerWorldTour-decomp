@@ -856,10 +856,13 @@ int func_8005C648(Own37 *o) {
 }
 
 #ifdef NON_MATCHING
-// The race display's layout, written in full. 28 aligned: D_800CC088 loaded after the first
-// store's constant, the first branch's text height and 4 in each other's registers, and the
-// middle branch's m_3BC.x and z stored on their own where the original jumps to the shared tail
-// (the stores after it one instruction later). One counter for both loops, set to 2
+// The race display's layout, written in full. 27 aligned, 231 insns as the original: D_800CC088
+// loaded after the first store's constant, the first branch's text height and 4 in each other's
+// registers, and the middle branch's z store, which sched1 moves above m_3B0's (into the load's
+// nop) where the original keeps it last, so only x is cross-jumped into the shared tail where the
+// original jumps to z (every arm stores z then x; with x first nothing is cross-jumped). Each
+// title id's arm makes its own call (cross-jumped into one jal, as the original's arms each set
+// $a0 and $a1). One counter for both loops, set to 2
 // for the second just before the m_3CC.x call (the original's in its delay slot): set at the
 // loop, the counter's priority (20 refs over 64) beat o's and they swapped $s1/$s2. The dos
 // and the store orders are the sweep's (tools/sweep.py greedy).
@@ -911,13 +914,11 @@ void func_8005CA00(Own37 *o) {
             o->m_3BC.y = t->m_34 >> 1;
             o->m_3B4 = 0x800000;
             o->m_3B0 = (g[4] - g[0]) >> 1;
-            o->m_3BC.x = t->m_30 >> 1;
             o->m_3BC.z = 0;
+            o->m_3BC.x = t->m_30 >> 1;
         }
     } else {
-        do {
-            o->m_3AC = 0x49;
-        } while (0);
+        o->m_3AC = 0x49;
         o->m_3C4.y = 0;
         o->m_3BC.pad = 4;
         o->m_3C4.pad = t->m_34 >> 1;
@@ -934,24 +935,19 @@ void func_8005CA00(Own37 *o) {
     o->m_3D4.pad = o->m_3C4.y;
     o->m_3CC.pad = -(*(u8 *)D_800CBD58[o->m_3DE] * 2);
     for (; i >= 0; i--) {
-        int id;
-
         o->m_3B8[i].m_38 = D_800CBD58[o->m_3DC];
         o->m_3B8[i].m_3C = D_800CBD58[o->m_3DE];
         o->m_3B8[i].m_30 = s;
         o->m_3B8[i].m_2C = 0;
         if (i >= 3) {
-            id = 0x36;
+            o->m_3B8[i].m_34 = func_8005C424(o, 0x36);
         } else if (i >= 2) {
-            id = 0x35;
+            o->m_3B8[i].m_34 = func_8005C424(o, 0x35);
         } else if (i > 0) {
-            id = 0x34;
+            o->m_3B8[i].m_34 = func_8005C424(o, 0x34);
         } else {
-            id = 0x33;
+            o->m_3B8[i].m_34 = func_8005C424(o, 0x33);
         }
-        do {
-            o->m_3B8[i].m_34 = func_8005C424(o, id);
-        } while (0);
     }
 }
 #else
