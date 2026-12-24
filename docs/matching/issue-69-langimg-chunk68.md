@@ -7,7 +7,7 @@ then the main loop), and a two-player menu: its slots' callbacks, its
 settings copied out, and the players' HUD each frame. One file,
 `src/langimg/chunk_68.cpp`, 0x800990E8-0x8009B17C.
 
-47 functions: 40 match, 6 are parked, 1 is still asm.
+47 functions: 42 match, 5 are parked.
 
 ## The settings
 
@@ -57,7 +57,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 | Function | State | Notes |
 |---|---|---|
 | `func_800990E8` | parked | the normaliser: three copies (10 off aligned) |
-| `func_8009923C`, `func_8009931C` | parked | the length (32-bit root with the GTE's count; 64-bit root) |
+| `func_8009923C`, `func_8009931C` | match | the length (32-bit root with the GTE's count; 64-bit root) |
 | `func_800993C8`, `func_80099454` | parked | the squared length, plain or shifted: the halves' registers |
 | `func_800994F0` to `func_800998D0` | match | scale (by an integer or in fixed point), divide, negate, add, subtract (15 functions) |
 | `func_80099908`, `func_80099A38`, `func_80099B60` | match | the cross product, 4.12 or with a shift, and its wrapper |
@@ -331,3 +331,25 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   while (0)` pushes it past a third pointer into `$s3`, still 43. `-=
   1`, `--x`, the condition as `0 < x` or `>= 1`, and the if/else or its
   arms wrapped: all 43 or 44.
+
+## Group 2z, wave 4
+
+- `func_8009923C` matches, from 2 off. The high word's copy for the lzc
+  (`addu $v1, $a3, $zero` in the beqz's delay slot, `mtc2 $v1`) is a
+  register variable, `register u32 t asm("$3") = b;`, reused for `33 -
+  z` (the original's `addiu $v1, $zero, 0x21`): CSE can't fold a copy
+  into a hard register away. With `t` only the asm's input, CSE makes it
+  the class's head and the later `b << (32 - n)` reads `$v1` too (7 off);
+  `t = 33 - z` ends its value at the asm. A workaround in that it names
+  the register, but no pseudo keeps the copy (Group 2y above).
+- `func_80099454` (14 aligned): the same trick for the first square
+  (`register` `l0`/`h0` in `$t0`/`$t1`, the loads through `$t2`) gives
+  every register of the first square but sets the high sum before the
+  low one and reuses `$t0` for the carry (7 aligned at best over 32
+  variable and order choices); not committed.
+- `func_800990E8` / chunk_67's `func_80098F94` (10): a register variable
+  in `$a1` for the copied value collides with the call's second argument
+  (26 aligned); the loads through a `volatile` cast keep the second
+  component's copy (combine won't merge a volatile load) but not the
+  first's (10 to 11).
+

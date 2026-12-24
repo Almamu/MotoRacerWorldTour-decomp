@@ -4964,6 +4964,16 @@ two (or two merged into one).
   `$gp`-relative and maspsx writes the macro (the name isn't one of the
   small globals), and `register int r asm("$3") = D_800C8C70_far;` puts
   the destination in the original's register.
+- **A copy for an asm's input: a register variable.** chunk_68's
+  `func_8009923C` copies the high word into `$v1` for the GTE's lzc
+  (`beqz $a3` with `addu $v1, $a3, $zero` in its slot, `mtc2 $v1`), the
+  rest of the function on `$a3`. As a pseudo the copy always goes (CSE
+  folds it into the source however it's written; `OPAQUE` keeps it in
+  the wrong register). `register u32 t asm("$3") = b;` as the asm's
+  input keeps it, but CSE then makes `t` the class's head and the later
+  uses of `b` read `$v1`; reusing `t` right after the asm for the next
+  value (`t = 33 - z; n = t & ~1;`, the original's `addiu $v1, $zero,
+  0x21`) ends its copy of `b` there, and the function matches.
 - **A `u16` local, sign-extended where it's used.** chunk_60's
   `func_8008A250` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A
@@ -5996,6 +6006,13 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   reading the memory again in each arm (to make GCSE's PRE copy), an
   assignment as the loop's condition, `unsigned` or the CSE and GCSE
   flags. The pointer copy below may be the same problem.
+  Group 2z: reading each component through a `volatile` cast (`q =
+  ((volatile Vec67 *)v)->y; v->x = r; t = q;`) keeps the second
+  component's copy (combine won't merge a volatile load into its copy)
+  but not the first's, 10 to 11 aligned; a register variable in `$a1`
+  (the copy's register) collides with the call's second argument. The
+  copy for an asm's input in `func_8009923C` was solved by a register
+  variable (above).
 
   **Solved case** (chunk_60's `func_8008A250`, a maximum taken against a
   copy, `addu $a0, $a2, $zero` after a division): `k = s; if (u < k) u =

@@ -296,16 +296,13 @@ void func_800990E8(Vector3 *v, int sh) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800990E8);
 #endif
 
-#ifdef NON_MATCHING
-// 2 off (from 11): the original copies the high word into $v1 for the lzc
-// (t, `addu $v1, $a3, $zero` in the beqz's delay slot); CSE replaces t with b
-// here, with `u32 t = b` before the if, `t = b` in it, through an inline, and
-// with the asm split as Psy-Q's gte_ldlzc/gte_stlzc. OPAQUE(t) keeps the copy
-// but puts t in $v0 and the lzc in $a1 (4 off).
-// Each variable is one of the original's registers: l0 the first and third
-// squares' low words and the first carry ($v0), c the second's low word and
-// the low sum ($a2), s0 the first low sum and the second carry ($a1), b the
-// first and third high words and the high sum ($a3), h1 and hs ($v1). The
+// The high word's copy for the lzc (`addu $v1, $a3, $zero` in the beqz's
+// delay slot) is a register variable in $v1, reused for 33 - z: as a pseudo
+// CSE folds the copy into b (in or before the if, through an inline, OPAQUE).
+// Each other variable is one of the original's registers: l0 the first and
+// third squares' low words and the first carry ($v0), c the second's low word
+// and the low sum ($a2), s0 the first low sum and the second carry ($a1), b
+// the first and third high words and the high sum ($a3), h1 and hs ($v1). The
 // three do { } while (0) give local alloc the original's order (a sweep of
 // all 256 subsets); without any of them it's 12 to 16 off.
 /* The length: a 32-bit square root, the square shifted down to fit. */
@@ -332,18 +329,16 @@ int func_8009923C(Vector3 *v) {
     s0 = c < s0;
     b = hs + s0;
     if (b) {
-        u32 t = b;
+        register u32 t asm("$3") = b;
 
         GTE_LZC(z, t);
-        n = (33 - z) & ~1;
+        t = 33 - z;
+        n = t & ~1;
         c = (c >> n) | (b << (32 - n));
         n >>= 1;
     }
     return func_80097AC8(c) << n;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_8009923C);
-#endif
 
 /* The length: the square root of the 64-bit square. */
 int func_8009931C(Vector3 *v) {
