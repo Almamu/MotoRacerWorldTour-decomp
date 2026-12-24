@@ -111,7 +111,7 @@ globals.
 | `func_8003D8B4`, `func_8003D8FC` | match | the `0x100` flag set |
 | `func_8003D924`, `func_8003D970` | match | values through the table |
 | `func_8003D9CC` | matches | a slot cleared (a `do { } while (0)`) |
-| `func_8003D9EC`, `func_8003DB9C` | parked | written in the second pass |
+| `func_8003D9EC`, `func_8003DB9C` | matches | the table declared 8 bytes long (Group 2h) |
 | `func_8003DD8C`, `func_8003DE84` | match | a key's handlers |
 | `func_8003DF7C`, `func_8003E194` | match | the timed keys' handlers (the context copied into a local) |
 | `func_8003E3AC` | matches | the handlers registered |
@@ -160,3 +160,24 @@ in a local with a `do { } while (0)` before the access (as the matched
 `func_8003D9CC`), `(D_800C4D98 - 1)[...]` and `*(D_800C4D98 + ...)`,
 and the `-O2` pass switches with and without the flag; nothing gives the
 whole address one register. A short permuter run found nothing.
+
+## Group 2h, wave 4
+
+`func_8003D9EC` and `func_8003DB9C` match. The table is declared a second
+time with a size that fits `-G8` small data, `extern int D_800C4D98s[2]
+__asm__("D_800C4D98");` (the coordinator's lead from chunk_46/49/52): GCC
+then adds the index before the address and keeps the whole address in
+`$s5`/`$s7` for both uses, with no flag and the `- 1` not folded (the
+earlier "small global" try was a `char` alias taken by address, which is a
+constant `la`). `func_8003DB9C` matched with that alone. `func_8003D9EC`
+also needed `func_8003CDEC` declared with its second argument (the
+object, chunk_21's definition takes it: the original copies the object to
+`$a1` for it) and `i = 0` before the table's test (the original zeroes
+the counter in that branch's delay slot).
+
+`func_8003E6FC` from 23 to 21 off, not kept: its draw mode's word in a
+local before the call (`u32 mode = 0xE1000240;`) puts every instruction in
+place (23 off, 0 runs), and the first link as a statement expression
+(`ADD_PRIM22E`) gives 21; left are the two links' registers (the
+original's asm outputs take `$a2`/`$a1` and `$a1`/`$a0`, after the
+pointer and the mode, which here come later in local alloc's order).

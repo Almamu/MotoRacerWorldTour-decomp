@@ -116,6 +116,9 @@ struct Game22 {
 extern char D_800C4E14[];
 extern char D_800C4E20[];
 extern int D_800C4D98[];
+// The same table declared 8 bytes long: as -G8 small data, GCC adds the index
+// before loading its address, as the original
+extern int D_800C4D98s[2] __asm__("D_800C4D98");
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
@@ -142,7 +145,7 @@ void func_8003DD8C(int *p, int x, Arg22 *c);
 void func_8003DE84(int *p, int x, Arg22 *c);
 void func_8003E5B0(Game22 *g);
 void func_80038BBC(Obj22 *o, Game22 *g);
-void func_8003CDEC(Game22 *g);
+void func_8003CDEC(Game22 *g, Obj22 *o);
 void func_8003D9EC(int *p, int x, Arg22 *c);
 void func_80038CE4(Obj22 *o, Game22 *g);
 void func_8003D334(Game22 *g, Obj22 *o);
@@ -341,8 +344,6 @@ void func_8003D9CC(Game22 *g, int *sp, int *p) {
 /* Once per player (D_800C4D98): with the key 0xFF in mode 5, the view's
  * three entries' letters stepped up; in mode 0, the entries whose number
  * is the key started. */
-#ifdef NON_MATCHING
-// The context copied into a local (as func_8003DF7C): 37 off (from 47); left: the table's address formed in both of the view's branches, the loop counter cleared later and an object's copy in $a1.
 void func_8003D9EC(int *p, int x, Arg22 *c) {
     Arg22 *cc = c;
     Game22 *g = cc->m_04;
@@ -356,10 +357,10 @@ void func_8003D9EC(int *p, int x, Arg22 *c) {
     } else {
         v = g->m_A80;
     }
-    if (D_800C4D98[cc->m_00 - 1]) {
+    i = 0;
+    if (D_800C4D98s[cc->m_00 - 1]) {
         return;
     }
-    i = 0;
     f = g->m_A94;
     k = *p;
     if (f & 0x80) {
@@ -391,23 +392,18 @@ void func_8003D9EC(int *p, int x, Arg22 *c) {
                     return;
                 }
                 if (k == o->m_20.m_n) {
-                    func_8003CDEC(g);
+                    func_8003CDEC(g, o);
                 }
             }
         }
     }
     func_8003E5B0(g);
-    D_800C4D98[cc->m_00 - 1] = 1;
+    D_800C4D98s[cc->m_00 - 1] = 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_22", func_8003D9EC);
-#endif
 
 /* As func_8003D9EC, unless the flag 0x200 is set: the letters stepped
  * down, or func_8003D334 for each entry and again for those whose number
  * (0xFE for 0xFF) is the key. */
-#ifdef NON_MATCHING
-// The global table's address: the original forms it with a separate lui/addiu into $s7 (an unsplit la, its delay slot left empty); split addresses here put the lui in the delay slot (97 off, right in shape).
 void func_8003DB9C(int *p, int x, Arg22 *c) {
     Game22 *g = c->m_04;
     View22 *v;
@@ -426,7 +422,7 @@ void func_8003DB9C(int *p, int x, Arg22 *c) {
     if (f & 0x200) {
         return;
     }
-    if (D_800C4D98[c->m_00 - 1]) {
+    if (D_800C4D98s[c->m_00 - 1]) {
         return;
     }
     if (f & 0x80) {
@@ -471,11 +467,8 @@ void func_8003DB9C(int *p, int x, Arg22 *c) {
         }
     }
     func_8003E5B0(g);
-    D_800C4D98[c->m_00 - 1] = 1;
+    D_800C4D98s[c->m_00 - 1] = 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_22", func_8003DB9C);
-#endif
 
 void func_8003DD8C(int *p, int x, Arg22 *c) {
     Game22 *g = c->m_04;

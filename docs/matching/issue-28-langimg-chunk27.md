@@ -259,3 +259,14 @@ the language's number, and fills the sounds' and the stage's tables.
   (the original's `$a1`; reading `D_800BC888` at each use, or the
   inline's result in a local, changed nothing); the second names loop's
   counter and offset swapped.
+
+## Group 2h, wave 4
+
+`func_80048494` from 9 to 8 off, every instruction in place: both
+tables declared 8 bytes long (`extern int D_800C57ECs[2]
+__asm__("D_800C57EC");` and the same for `D_800C57F8`, -G8 small data)
+build their addresses in the original's order. Left: the scaled index is
+in `$v0` where the original shifts it in place in `$v1` (the clamped
+index is a global pseudo, so local alloc can't tie the shift to it). A
+permuter run on the earlier pointer form (15 off, 6000 iterations) found
+nothing.

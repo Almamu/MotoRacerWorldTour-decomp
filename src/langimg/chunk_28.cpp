@@ -539,8 +539,11 @@ void func_800A1248(void *c);
 // D_800D5F3C, as if that load could alias the stores. Reads in place, through the
 // block's address, a volatile load and a 15-minute permuter run didn't change it. Three stores
 // in do { } while (0) (tools/sweep.py dowhile, run three times) gave the five loads' registers
-// and the call's arguments (13 off, from 38); left: the table's address, which the original
-// builds among the stores.
+// and the call's arguments (13 off, from 38). The state table declared 8 bytes long (-G8 small
+// data, the index added before the address as the original) and four stores in do { } while
+// (0)s (every combination of the eight tried): 11 off; left: the index's shift and the table's
+// address, which the original schedules among the stores.
+extern int D_800D48A8s[2] __asm__("D_800D48A8");
 /* The race's settings taken from the cards' block, then the card set up
  * by the state. */
 int func_8004ADB0(void) {
@@ -556,14 +559,18 @@ int func_8004ADB0(void) {
     do {
         D_800D5F30 = a;
     } while (0);
-    D_800D5F50 = b;
-    D_800D5F54_la = c;
+    do {
+        D_800D5F50 = b;
+    } while (0);
+    do {
+        D_800D5F54_la = c;
+    } while (0);
     do {
         D_800D5F58 = d;
     } while (0);
     D_800D5F3C = k;
     D_800D5F4C = 0;
-    D_800D5F40 = D_800D48A8[k];
+    D_800D5F40 = D_800D48A8s[k];
     if (D_800D5F40 == 4) {
         func_800A1110(&D_800D4898_la);
     } else if (D_800D5F40 == 8) {
