@@ -889,7 +889,11 @@ void func_8009E930(Menu70 *m) {
 }
 
 #ifdef NON_MATCHING
-// Registers: the shape matches, d and its field swap $a2 and $a3
+// Registers (11 off, from 73): in the loop, the cells' pointers and the
+// index take $a2, $a1 and $a0 where the original has $v1, $a0 and $a1. The
+// two do { } while (0) weigh their values as in a loop (GCC 2's reference
+// counts): the image's read puts the page in $s0 and the result in $s1,
+// the second y's read gives d and its field $a2 and $a3.
 void func_8009E954(Menu70 *m) {
     Dst70 *d = m->m_A98;
     Sel70 *q = &m->m_A9C->m_08;
@@ -912,7 +916,9 @@ void func_8009E954(Menu70 *m) {
         } else {
             l = p->m_74;
             v = p->m_04;
-            y = d->m_D4;
+            do {
+                y = d->m_D4;
+            } while (0);
         }
     } else {
         l = p->m_74;
@@ -925,7 +931,9 @@ void func_8009E954(Menu70 *m) {
     }
     func_80037D58(p->m_2C, y);
     pic = p->m_30;
-    img = pic->m_20;
+    do {
+        img = pic->m_20;
+    } while (0);
     pr = &rc;
     pr->x = 0;
     pr->y = y << 9;

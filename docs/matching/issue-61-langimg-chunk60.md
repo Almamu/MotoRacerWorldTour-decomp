@@ -25,12 +25,12 @@ small globals (`langimg.chunk_60_*`), as chunk_71 and chunk_72.
 | `func_80089508` to `func_800897FC` | match | the frame buffer: constructors, destructor, its frames, its allocation |
 | `func_800898C4` | matches | the frame's ordering table cleared (Group 4 pass) |
 | `func_80089930` to `func_80089C7C` | match | the pools and ids: constructors, destructors, allocation, reset |
-| `func_80089CF4` | parked | a reference to an id: registers (41 off) |
+| `func_80089CF4` | matches | a reference to an id (group 5, wave 4) |
 | `func_80089E24` to `func_8008A220` | match | an id released, the pool of 0x68-byte items, the holder |
-| `func_8008A250` | parked | a view drawn and its sizes: the last maximum (8 off, second wave) |
+| `func_8008A250` | parked | a view drawn and its sizes: the last maximum (4 off, group 5, wave 4) |
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
 | `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
-| `func_8008A91C` | asm | 400 instructions |
+| `func_8008A91C` | parked | an entry's faces made into packets: registers in the cases (99 off, group 5, wave 4) |
 | `func_8008A70C` | parked | a sprite's node from the pool: one instruction shifted (121 off) |
 | `func_8008AF5C` | matches | the entries of this frame dispatched once |
 | `func_8008B000` | matches | a group's points seen from the camera (Group 4 pass) |
@@ -146,3 +146,53 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   left is the last maximum's copy (`addu $a0, $a2, $zero`), which GCC
   propagates. The permuter keeps it only when the first maximum's variable
   is assigned again after the copy, which isn't real code.
+
+## Group 5, wave 4
+
+- `func_80089CF4` matches, from 41 off. Two `tools/sweep.py swap` rounds
+  put the new item's stores in the original's order (`m_0C`, `m_10`,
+  `m_14`, `m_next`, 30 then 29 off). What was left was at the end: the
+  original adds `m_items` and the item's offset again for the return,
+  after the list's stores, so the return is `&o->m_items[k]`, not `t`
+  (1 off). The last difference, `addu $a2, $a3, $v0` for the reference's
+  address with the index's offset first, only came with the sum written
+  as an int, `(Ref60 *)(i * 4 + (int)o->m_08)`: as a pointer sum
+  (`i + o->m_08`, `&o->m_08[i]`, `&i[o->m_08]`, through `u8 *`) the
+  array's address comes first.
+- `func_8008A250` from 8 off to 4: the last maximum written with the
+  quotient set before the copy (`t = ...; k = s; if (k < t) k = t;`) keeps
+  the original's copy; the quotient takes `$a1` and the copy `$v0`, where
+  the original has `$v0` and `$a0`. The other way round (`k = quotient;
+  t = s;`) the copy is propagated again (8), and testing the quotient
+  against the copy (`if (t < k) t = k;`) gives 20. A permuter run from 4
+  off found nothing.
+
+## Group 5, wave 4, second part
+
+- `func_8008A91C` (400 instructions, no calls) is written and parked, 99
+  off with only registers differing inside the four cases. It walks an
+  entry's faces (8 or 12 bytes each, by whether the model's faces carry
+  their colours), takes a node from the list at 0x3C (flat textured
+  triangles and quads) or 0x4C (shaded ones), fills the node's packet
+  (code, length, colours, texture words), links it into one of four lists
+  and, after the loop, keeps the four lists for this frame's parity in the
+  entry, with a bit for whether a pool ran out. From the first draft (384
+  off): the packet's values read into locals before its stores (the
+  original reads every word first: with the stores between the reads they
+  can't move past each other, 312); each case's locals declared in its
+  own block (as one set for the four cases they were long-lived and
+  spilled, 111); the eight heads and tails as scalars, not two arrays (the
+  original's `lw $t9, 0x10($sp)` are spill reloads: `$t9` is reload's
+  register here, and the zero stores at the top are the eight pseudos'
+  spill slots); the fail flag set in each case before its `goto` (six
+  references, not three: it takes `$s3` and the count `$fp`, where with
+  one `fail = 1` at the label the count was spilled and the entry kept);
+  the faces as a `Face60 *` parameter (the prologue's copies in order, 102)
+  and the lists initialized where they're declared (the eight zero stores
+  together, 99). Left: in each case the flags word (`m`) should be in
+  `$v1`; GCC's first scheduling pass puts the flag bit tests before the
+  packet's stores, so a value read for them can't take `$v0`, the flags
+  word moves to the next free register and the case's other values shift.
+  The flags as one variable reassigned three times (`m = fl << 30; m &=
+  ...; m >>= 9;`) or with the bits masked first made it much worse, and
+  the code and the flags as one variable too (138).

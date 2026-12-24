@@ -67,7 +67,7 @@ with it).
 | `func_80083E78` | parked | a player's message drawn, its value and five stars: the saved registers (151 off) |
 | `func_800841BC`, `func_8008422C` | match | a node's values |
 | `func_800842E8` | parked | a screen's labels drawn: scheduling |
-| `func_800846AC` | parked | six globals set: the gp store's place |
+| `func_800846AC` | parked | six globals set: the gp store's place (4 off, group 5, wave 4) |
 | `func_800846FC` | matches | the globals cleared |
 | `func_80084720` | parked | the progress gauge: 189 off |
 | `func_80084B1C` | parked | the dashboard: registers (99 off) |
@@ -174,3 +174,16 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   and hoists the table's address. A pointer to the fields at 0x10 doesn't
   change that, and neither do a `do` loop, a decrementing pointer or
   `-fno-move-all-movables`.
+
+## Group 5, wave 4
+
+- `func_800846AC` from 6 off to 4: its `$gp` store written after `w[3]`.
+  `-dS` shows why it moves: the scheduler works from the block's end and
+  the arguments' loads (`lw 0x10($sp)`, `0x14($sp)`) depend on the stores
+  through `w` (they may alias), so those stay before the loads; the store
+  to `D_800CBD30` itself doesn't alias them and is free to go later, and it
+  goes into the loads' delay. A `volatile` store, an `asm` barrier before
+  or after it, `w[0] = a` (CSE turns it back into the `$gp` store), `w`
+  through an array alias of the symbol or an integer cast, the last two
+  arguments read into locals first: all 6 off. A permuter run found
+  nothing.

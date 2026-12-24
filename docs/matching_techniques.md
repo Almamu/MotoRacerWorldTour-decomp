@@ -94,7 +94,7 @@ settings
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=D_800CABB7` |
 | `src/langimg` chunk_45 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
 | `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
-| `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_07 to chunk_10, chunk_12 (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02b (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
@@ -134,6 +134,9 @@ at its use; without the flag it's loaded into `$v0` there, and every
 So does chunk_53: its drawing loops compute the depth limit (`len - 5`,
 written in the loop's test) in the preheader, after the branch on the
 count, which only the flag's hoisting gives (`func_8007BB24`).
+So does chunk_39: `func_8005F638`'s loop over the button sequences keeps
+five strength-reduced addresses and its counters in saved and `$t`
+registers, which only the flag gives (285 off without it, 3 with).
 
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
@@ -162,7 +165,13 @@ double-drawn loops: `func_8007E9E4` and `func_8007DE6C` matched with no change
 to their C (16 and 74 off), `func_8007E408` from 169 to 4, and the others to a
 few registers, which statement order then gave. Their matched neighbours
 `func_8007D130` and `func_8007D434` change with the flag, so the chunk was cut
-at `func_8007D638` into chunk_54c (`-fmove-all-movables -fno-gcse`). A
+at `func_8007D638` into chunk_54c (`-fmove-all-movables -fno-gcse`). chunk_36
+was cut the same way at `func_80059CD4` into chunk_36b (`-fno-gcse`): its
+search of a list reads the list's address again after the search's join
+(`lw $v0, 0x1E3C($t0)`), where GCSE keeps it in a register from before the
+loop. With the search written as the original's rotated loop, it matched
+with the flag alone; the functions after it match either way, and
+`func_800593CC` before it only without. A
 `tools/try_func.py NAME --cflags=-fno-...` sweep over the `-O2` passes'
 switches (`-fno-gcse`, `-fno-rerun-cse-after-loop`, `-fno-cse-follow-jumps`,
 `-fno-cse-skip-blocks`, `-fno-regmove`, `-fno-schedule-insns`, ...) is cheap
@@ -992,6 +1001,14 @@ to 0).
   load wasn't shared. The inline's result went through one more register
   in the original: `d = n >= 2 ? CameraLod(&pos) : 0; lod = d;` (found by
   the permuter).
+- **A byte store of -1 before the `int` -1: CSE doesn't share it.** CSE
+  finds a constant for a `QImode` store in a wider register that holds
+  it, but not the other way round. chunk_39's `func_8005F638` starts
+  `best = -1; ... e->m_0D = -1;` (an `s8`), and GCC stored the byte from
+  `best`'s register; the original loads its own -1 for the `sb`. With the
+  store first, `e->m_0D = -1; best = -1;`, the byte's -1 is a register
+  of its own, and the scheduler still puts `best`'s load first (from 57
+  aligned instructions off to 15).
 - **A field read twice, `lh` and `lhu`, by GCSE.** After a clamp
   (`if (f > 0x1000) f = 0x1000;`), the original loads the field twice
   before the clamp's branch, `lh` for the test and `lhu` for a copy that
@@ -1123,6 +1140,16 @@ to 0).
   out swapped. The same with pointer arithmetic: chunk_36's
   `func_80059960` reads a slot's vtable as `(o->m_C74 + k)->m_0C[5]`
   (offset plus object); `o->m_C74[k].m_0C[5]` added them the other way.
+  When no pointer form puts the offset first, an integer sum does:
+  chunk_60's `func_80089CF4` takes a reference's address as
+  `(Ref60 *)(i * 4 + (int)o->m_08)` (`addu $a2, $a3, $v0`); `i + o->m_08`,
+  `&o->m_08[i]`, `&i[o->m_08]` and a `u8 *` sum all gave the array first.
+- **The address summed again for the return.** The same function returns
+  `&o->m_items[k]` after linking the new item, not the item's pointer it
+  stored through: the original reloads `m_items` after the list's stores
+  and adds the offset again (`lw $v0, 0xC($t0)`, `addu $v0, $v0, $a3` in
+  the `jr`'s slot). Returning the local `t` gave a copy of it (28 of 76
+  instructions off from that alone).
 
 - **A global read once for two tests.** chunk_32's `func_80053250`
   compares `D_800D49A4` with 1, then the player with the same value
@@ -1761,7 +1788,12 @@ words through `$t2`-`$t5`.
   third argument, which explained registers the original kept free
   (`func_8005DF6C` passes its own `$a1` and `$a2` on). chunk_32's
   `func_80053198` keeps its second argument in `$a3` from the start: it
-  is the fourth argument of chunk_56's `func_8008280C`.
+  is the fourth argument of chunk_56's `func_8008280C`. chunk_35's
+  `func_80058070` had the other bike's model in `$a3` where GCC put it in
+  `$a2` (3 off): chunk_40's `func_80062828` saves `$a3` on entry and reads
+  a model through it, so the call passes the model itself as a fourth
+  argument after its two vectors. A register that holds a value the call
+  doesn't seem to need is worth checking against the callee's `.s`.
 - **No return statement.** A function called for its result whose
   original leaves in `$v0` what its own callee returned, with no copy:
   its source had no `return` (GCC 2.9x accepts that in a non-void
@@ -2270,6 +2302,24 @@ two (or two merged into one).
   pointer only read before them). One variable for both put it in a saved
   register on both paths; one declared in each branch left the freeing
   path's in `$a1`.
+  chunk_60's `func_8008A91C` is the same with a `switch`: its four cases
+  each fill a packet, and their values declared once for the whole loop
+  were long-lived pseudos that spilled; declared in each case's block they
+  took the original's temporaries (312 off to 111).
+- **Stack loads through one odd register are spills.** In a function with
+  every saved register in use, `lw $t9, 0x10($sp)` before each use of a
+  local (and `$t9` again for constants, `addiu $t9, $zero, 7`) is reload
+  at work: `$t9` is the register it took, the values are pseudos with no
+  register, and the stack words zeroed at the top are their spill slots.
+  `func_8008A91C`'s four list heads and tails looked like two arrays at
+  `0($sp)` and `0x10($sp)`; they are eight scalars (`Prim60 *h0 = 0, ...`).
+  Hoisted constants that get no register are reloaded the same way.
+- **A flag set on every path before its `goto`.** The same function leaves
+  its loop when a pool is empty, from any of four cases, and sets a flag.
+  With `fail = 1;` once at the label the flag had three references and
+  lost its saved register to the count; set in each case before the
+  `goto` (the four `addiu $s3, $zero, 1` merged into one by
+  cross-jumping), it has six and takes `$s3`, as the original.
 - **Stack addresses kept or recomputed: inline functions.** GCC 2.91.66
   expands a call's arguments into pseudos, and CSE merges a local's
   address (`sp+0x58`) used by two calls into one pseudo, kept in a saved
