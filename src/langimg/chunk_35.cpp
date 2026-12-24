@@ -228,8 +228,7 @@ struct Model35 {
     s8 m_59;
 };
 
-extern int D_800CAE90[];
-extern int D_800CB0A0[];
+extern int D_800CAE90, D_800CB0A0; // tables, each addressed as one la
 void func_8005108C(Bike35 *b, int a);
 // The race's settings (chunk_51's)
 struct Set35 {
@@ -342,7 +341,7 @@ static inline void Restart35(Own35 *o, Bike35 *b, Track35 *t, int n) {
 #define IABS35(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
 #ifdef NON_MATCHING
-// The race's track pointer and the second argument in swapped saved registers, the second bike's 0 set later and the first bike's fields stored in another order (155 off, most of it shifted by one instruction).
+// The race's track pointer and the second argument in swapped saved registers, the second bike's 0 set later and the first bike's fields stored in another order (143 off, most of it shifted by one instruction; 155 before the tables were declared as small objects).
 void func_800574EC(Own35 *o, int k, Bike35 *b) {
     Track35 *t = &o->m_378->m_1E40;
 
@@ -351,8 +350,8 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
 
         func_8005BDE4(o);
         func_8005BEC4(o);
-        func_8006FF44(D_800CAE90);
-        func_8006FF0C(D_800CB0A0);
+        func_8006FF44(&D_800CAE90);
+        func_8006FF0C(&D_800CB0A0);
         c = Bike35At(o->m_378, o->m_378->m_1E2B);
         b->m_3C = 0;
         b->m_3E = 0;
@@ -495,13 +494,17 @@ void func_80057814(Own35 *o, int k, Bike35 *b, int g, int f) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_80057814);
 #endif
 
-#ifdef NON_MATCHING
-// The original keeps -1 in a saved register for the bikes' laps and walks the bikes with two pointers (the bike and its lap); with -fmove-all-movables (the chunk's flag) it went from 116 to 38 off, the rest registers.
+// A gate's time cleared, through its address
+static inline void PairClear35(Run35::Pair35 *p) {
+    p->m_00 = -1;
+    p->m_04 = 0;
+}
+
 int func_80057B18(Own35 *o) {
     int i, j;
     Bike35 *b = o->m_378->m_2E8;
 
-    for (i = 0; i < 5; i++, b++) {
+    for (i = 0; i < 5; b++, i++) {
         if ((b->m_00 >> 6) & 1) {
             func_8005108C(b, 2);
             b->m_04 = 0;
@@ -513,8 +516,7 @@ int func_80057B18(Own35 *o) {
                 o->m_378->m_54[i].m_t[j] = -1;
             }
             for (j = 0; j < 8; j++) {
-                o->m_378->m_1A8[i][j].m_00 = -1;
-                o->m_378->m_1A8[i][j].m_04 = 0;
+                PairClear35(&o->m_378->m_1A8[i][j]);
             }
         }
     }
@@ -527,14 +529,11 @@ int func_80057B18(Own35 *o) {
     o->m_378->m_1E3A = 1;
     o->m_498->m_17 = 1;
     if (o->m_378->m_00 & 0x102) {
-        func_8006FF44(D_800CAE90);
-        func_8006FF0C(D_800CB0A0);
+        func_8006FF44(&D_800CAE90);
+        func_8006FF0C(&D_800CB0A0);
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_80057B18);
-#endif
 
 void func_80057CF4(void *a) {
     func_8006F7A0(a);
@@ -637,7 +636,9 @@ int func_80057FC4(Vec35 *a, Vec35 *b) {
 }
 
 #ifdef NON_MATCHING
-// The constant 3 for the kinds' tests: the original hoists it to $fp for the inner loop only; with -fmove-all-movables (the chunk's flag) it went from 119 to 33 off.
+// Registers only (3 off): the target bike's model goes to $a3 in the original, $a2 here. With
+// -fmove-all-movables (the chunk's flag) it went from 119 to 33 off, and to 3 with the target bike
+// read by index (its fields at 0x2E8 plus their offsets) instead of through a pointer.
 void func_80058070(Own35 *o) {
     int i, k;
     Bike35 *b, *a;
@@ -686,10 +687,9 @@ void func_80058070(Own35 *o) {
             int k = func_800627E4(b);
 
             if (k != -1) {
-                Bike35 *t = &o->m_378->m_2E8[k];
-                Body35 *m = t->m_30;
+                Body35 *m = o->m_378->m_2E8[k].m_30;
 
-                if (!b->m_189 && !t->m_189) {
+                if (!b->m_189 && !o->m_378->m_2E8[k].m_189) {
                     func_80062828(b, &m->m_64, &m->m_11C);
                 }
             }
