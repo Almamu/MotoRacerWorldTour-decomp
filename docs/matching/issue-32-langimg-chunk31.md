@@ -97,7 +97,7 @@ globals.
 | `func_8005102C` | matches | a bike's place in the rank list |
 | `func_80051060`, `func_8005108C`, `func_80051094` | match | a bike's values set or reset |
 | `func_800510B4`, `func_80051114` | match | a bike's entry from a table, a call when a flag is set |
-| `func_8005114C` | parked | a bike's box from its model's corners: an order |
+| `func_8005114C` | matched (wave 5) | a bike's box from its model's corners |
 | `func_8005148C` | matches | a bike's position from its model |
 
 ## Second pass
@@ -199,3 +199,21 @@ Left: the preheader's order (`D_800D5F38`'s index in `$v0`, the `y`
 column's address through a temporary), and the second loop's body
 order. Flags (`-fno-gcse`, `-fno-rerun-loop-opt`, ...) and GCC 2.95.2
 are further off.
+
+## Wave 5 (group 3e)
+
+- **`func_8005114C` matches** (14 off before). Two changes: the corner
+  table declared a scalar (`extern short D_800C6724;`, `id =
+  &D_800C6724;`), so its address is one `la` into `$s5` as the
+  original's, with `i = 0; id = ...;` moved after the first call (the
+  prologue's order then came out right: 14 to 4); and the translation's
+  address taken inside the first turn's inline, after its call, through
+  a pointer to the caller's pointer (`Turn31(&r, &tr, &u, &w, &u)`, with
+  `*tr = &r->t;` between `func_80098768` and `func_800997D0`): with `tr`
+  set before the inline, its `addiu` went into the call's delay slot.
+- `func_8004F908`: `D_800C66ED` (the probes' y column) and `D_800C66FC`
+  (the race kinds' flags) declared scalars: both addresses are now one
+  `la` as in the original (`$fp`, and `$v1` with the index in `$v0`).
+  Left: the flag's byte is loaded after the walkers' spilled addresses
+  (before them in the original), whatever the order of the statements
+  before the loop, and the second loop's order.

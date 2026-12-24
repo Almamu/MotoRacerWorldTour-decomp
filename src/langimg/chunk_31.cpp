@@ -289,7 +289,8 @@ struct Box31 {
     Shape31 *m_32C;
     Chan31 *m_330;
 };
-extern short D_800C6724[8]; // the channels at the box's corners
+extern short
+    D_800C6724; // the channels at the box's corners (eight; a scalar for its address in one register)
 Vec31 *func_800998D0(Vec31 *d, Vec31 *a, Vec31 *b);
 Vec31 *func_80098768(Mat31 *m, Vec31 *v, Vec31 *out);
 void func_80098E9C(Vec31 *v);
@@ -409,8 +410,8 @@ struct P31 {
 };
 extern "C" {
 // The five probes' offsets, in 256ths: x, y and z by 3 bytes
-extern signed char D_800C66EC[], D_800C66ED[], D_800C66EE[];
-extern signed char D_800C66FC[];
+extern signed char D_800C66EC[], D_800C66ED, D_800C66EE[];
+extern signed char D_800C66FC;
 extern int D_800D5F38;
 int func_8001B350(Wk31 *w, Vec31 *v);
 int func_8001AFF4(char *g, Vec31 *v, int a);
@@ -428,9 +429,10 @@ static inline void WkCopy31(Wk31 *d, Wk31 *s) {
 #ifdef NON_MATCHING
 /* v kept on the floor: five probes around it walked to their cells; bit 0 when the centre one
  * is under the floor (v raised to it), bit 1 when a side one hit a wall (v moved to the nearest,
- * n its plane). About 37 instructions off, registers and order only: the original puts the
- * tables' addresses in their registers whole (lui/addiu into $fp), D_800D5F38's index in $v0,
- * and orders the second loop's loads otherwise. What got it there: the walkers' array a class
+ * n its plane). About 30 instructions off, registers and order only: the original loads the
+ * race kind's flag (D_800C66FC's byte) before the walkers' spilled addresses, ours after, and
+ * orders the second loop's loads otherwise. What got it there: D_800C66ED and D_800C66FC
+ * declared scalars (their addresses whole in one register, lui/addiu into $fp and $v1), the walkers' array a class
  * with its constructor and destructor (the loops are GCC's), the copies field by field (a block
  * move takes $t7-$t9 as spill registers, the original reloads everything through $t6), the
  * constant 1 tested (a pseudo that reload rematerialises), separate counters for the loops,
@@ -453,11 +455,11 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
     int j;
 
     px = D_800C66EC;
-    py = D_800C66ED;
+    py = &D_800C66ED;
     pz = D_800C66EE;
     r = 0;
     one = 1;
-    on = D_800C66FC[D_800D5F38];
+    on = (&D_800C66FC)[D_800D5F38];
     for (i = 0; i < 5; i++) {
         int k;
 
@@ -1152,10 +1154,12 @@ void func_80051114(Bike31 *b) {
     }
 }
 
-// A vector turned by a matrix and moved by its translation
-static inline void Turn31(Mat31 *r, Vec31 *tr, Vec31 *in, Vec31 *w, Vec31 *out) {
+// A vector turned by a matrix and moved by its translation, whose address is taken after the turn
+// (into *tr, for the caller's later uses)
+static inline void Turn31(Mat31 *r, Vec31 **tr, Vec31 *in, Vec31 *w, Vec31 *out) {
     func_80098768(r, in, w);
-    func_800997D0(w, tr);
+    *tr = &r->t;
+    func_800997D0(w, *tr);
     VecCopyL31(out, w);
 }
 
@@ -1179,8 +1183,10 @@ static inline void Corner31(Vec31 *c, Mat31 *p, Vec31 *v, Vec31 *lo, Vec31 *hi) 
     func_80098E38(hi, v);
 }
 
-#ifdef NON_MATCHING
-// Registers and stack slots are the original's; only the order differs: the original moves the model and the forward vector's address before the corner loop's counter and pointer, ours after, and it takes the translation's address after the first turn's call where ours takes it before (14 off).
+/* A bike's box from its model's eight corners, put in the frame of its forward and up vectors;
+ * out gets that frame. The corner table is a scalar for its address's one register ($s5), set
+ * after the first call, and the translation's address is taken inside the first turn, after its
+ * call, as the original's. */
 void func_8005114C(Box31 *o, Mat31 *out, int pad) {
     int unused[16];
     int i;
@@ -1195,11 +1201,10 @@ void func_8005114C(Box31 *o, Mat31 *out, int pad) {
 
     r = o->m_2A4;
     r.t.x = r.t.y = r.t.z = 0;
-    i = 0;
-    id = D_800C6724;
     func_800998D0(&u, &o->m_330[10].m_1C, &o->m_330[3].m_1C);
-    tr = &r.t;
-    Turn31(&r, tr, &u, &w, &u);
+    i = 0;
+    id = &D_800C6724;
+    Turn31(&r, &tr, &u, &w, &u);
     u.y = 0;
     func_80098E9C(&u);
     pw = &w;
@@ -1254,9 +1259,6 @@ void func_8005114C(Box31 *o, Mat31 *out, int pad) {
     o->m_148.y += pad;
     o->m_148.z += pad;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_8005114C);
-#endif
 
 void func_8005148C(Bike31 *b, int v) {
     b->m_544 = 0;
