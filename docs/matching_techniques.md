@@ -93,7 +93,7 @@ settings
 | `src/langimg` chunk_02, chunk_03 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --small-externs=...` |
 | `src/langimg` chunk_04, chunk_05 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=` |
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=D_800CABB7` |
-| `src/langimg` chunk_45 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
+| `src/langimg` chunk_45, chunk_45c (2.91.66 code); chunk_45b with `-fno-gcse` | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
 | `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
 | `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_49b, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_07 to chunk_10, chunk_12, chunk_12c (2.91.66 code); chunk_12b with `-fno-gcse` | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
@@ -278,7 +278,15 @@ in the found branch and after it, where GCSE moved the load above the
 branch (into the found entry's load delay slot, one instruction early to
 the end: 194 off); with the flag it matched, the record written in place
 (`s->m_A7C[i].m_60 = e->m_04;`, not through a pointer local). The other
-functions of chunk_22 are further off with it. A
+functions of chunk_22 are further off with it. And chunk_45 at
+`func_8006BBC4` into chunk_45b (`-fno-gcse`, that function alone): a test
+`(a && t2 < cur + step) || (t2 < cur && cur + step < t2)` followed by
+`v = cur + step` after the join, where GCSE reuses the test's sum for `v`
+and then folds the taken branch's `cur + (tgt - cur)` to `tgt`; the
+original computes the sum again at the join. A `?:` form had hidden it
+(right sums, wrong jumps); the `||` form with the flag matched once its
+registers were fixed. Check such a flag with the form the jumps need,
+not only the form that came closest without it. A
 `tools/try_func.py NAME --cflags=-fno-...` sweep over the `-O2` passes'
 switches (`-fno-gcse`, `-fno-rerun-cse-after-loop`, `-fno-cse-follow-jumps`,
 `-fno-cse-skip-blocks`, `-fno-regmove`, `-fno-schedule-insns`, ...) is cheap
@@ -2178,6 +2186,12 @@ two saved registers back in order from it).
   where ours stores first, the two calls written in place were the
   inline (chunk_43's `func_800678C8`, `Xf43(&r, &s, &o)` for two calls
   each in a `do`: 34 to 31 aligned).
+  When the original's last argument of the first call is a global's copy
+  (`addu $a0, $s0, $zero` in the delay slot) and ours sets it first, pass
+  the global as the inline's parameter: chunk_52's `func_80079AE4`
+  matched with the three calls as `Comp52(D_800C8868, m, &t); s = &t;`
+  (5 off to 0), where a local read of the camera before them, in a
+  `do { } while (0)` or not, scheduled `$a0` ahead of the other arguments.
 - **A matrix filled by columns.** When the original stores a 3x3 matrix
   in an order like `m[1][0]`, `m[0][1]`, `m[2][0]`, `m[0][0]`, ...,
   which no row order gives, try the source by columns (`m[0][0]`,

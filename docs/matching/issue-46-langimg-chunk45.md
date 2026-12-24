@@ -41,7 +41,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | `func_8006B9F8` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
 | `func_8006BABC` | matches | the bank's first user |
 | `func_8006BB48` to `func_8006BB9C` | match | flags; an animation channel's constructor |
-| `func_8006BBC4` | parked | a value eased towards its target: the last test's layout (29 off, 3 aligned) |
+| `func_8006BBC4` | matches | a value eased towards its target (chunk_45b, `-fno-gcse`; group 4u) |
 | `func_8006BD78` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
 | `func_8006C094` | matches | the settings set from a description |
 | `func_8006C110` to `func_8006C7A0` | match | the settings written to and read from the stream, a parity, the channel set |
@@ -183,3 +183,19 @@ both.
   `step + cur`, `cur += step`, `v = cur; v += step;`) all fold to the
   target (10 aligned, 108 instructions for 109). CSE follows the
   fallthrough into the sum's block and folds `cur + (tgt - cur)` there.
+
+## Group 4u
+
+- **`func_8006BBC4` matches, cut into chunk_45b (`-fno-gcse`).** With the
+  `||` form of the last test and `-fno-gcse` the shape is the original's:
+  GCSE was what merged the test's `cur + step` with the sum after the
+  join (and so folded `cur + (tgt - cur)` to `tgt`); CSE's switches had
+  been tried alone, GCSE's not with the `||` form. What was left were
+  registers: the second target read into a variable of its own before
+  the test that reads it (`int tg = o->m_18; int t2 = tg; if (o->m_14 !=
+  tg)`), so the first target (`o->m_04`) keeps `$a0` and the second gets
+  `$t0`, its copy `$t2`. Compiling chunk_45 with and without the flag
+  (the objects compared function by function), it changes
+  `func_8006B854` before and `func_8006C140`/`func_8006C330` after, so
+  chunk_45b is this function alone and chunk_45c (chunk_45's flags) goes
+  on from `func_8006BD78`.

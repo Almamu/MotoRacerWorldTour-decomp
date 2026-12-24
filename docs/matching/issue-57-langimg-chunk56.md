@@ -237,3 +237,17 @@ small globals.
   bytes (a MATRIX-sized temporary allocated before the colour, in
   `CamAt56` or before it); nothing in the current source makes one. Not
   tried further.
+
+## Group 4u (tries, nothing kept)
+
+- `func_80082FA8` (4 aligned): the dash word as a variable set at the top
+  (its `lui`/`ori` then go there: 20 aligned), and `-fno-cse-follow-jumps`,
+  `-fno-cse-skip-blocks`, `-fno-thread-jumps`,
+  `-fno-expensive-optimizations` (no change). The original's `$a3` for
+  the word says it conflicts with `$v0`-`$a2`, as a value live from the
+  entry block would, though its `lui` is in the dash block.
+- `func_800826BC` (5 aligned): the first rectangle through a square
+  inline (`s - 1` twice, `s--` then `s`, or the stores written out), the
+  size read into a local, the width as `short`/`u16`, its loads in other
+  orders, `+ -1`: the width keeps `$v0` (local alloc ties it to the load
+  of `m_24`, which dies there; the original gives the width `$a0`).
