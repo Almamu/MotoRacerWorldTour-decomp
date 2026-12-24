@@ -43,7 +43,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 | Function | State | Notes |
 |---|---|---|
 | `func_800653F4` | parked (wave 5) | each linked bike's target speed and speed: one `s = 0` short (36 off) |
-| `func_80065954` | asm | 662 instructions |
+| `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 654 of 662 built, the original's frame |
 | `func_800663AC` | asm | 912 instructions |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
@@ -104,3 +104,24 @@ is the player's (`mask`), towards the leader.
   block, `s2 = 0` first and `f & 0x202` in a local all gave the same.
   The permuter got to 10 by copying `f` into `s1` before the test, which
   changes what the function does.
+
+## Wave 5 (group 3i)
+
+`func_80065954` (until now asm) is written and parked: each AI bike of the
+run from this one (the loop follows `m_1B4`'s links while the owner is of
+kind 2 and isn't the first one) steered along its lane of the track. The
+track (`g->m_3EC`) has 20-byte sections, each with its points (a position
+and the room to each side at 0x12 and 0x13) and, by lane, 32-byte records
+(the speed at 0x07, the target speed at 0x0E, bit 7 of 0x0F a stop). The
+point ahead is stepped with a macro (`NEXT42`: past the section's end, back
+to 0, or from a side section to where it joins the main one at 0x10), once,
+three times in mode 2, and on to the next stop while stopping. What
+mattered: the loop's invariants written as the original's spills (the
+divisor `0x1388000` and five vectors' addresses in locals, as
+`func_800653F4` does; `-fmove-all-movables` keeps them), and the three
+drifts at 0x19C eased to 0 with a macro storing before its test.
+
+Left (654 of 662 built, all calls in order, the frame right): the repeated
+steps (mode 2's and the stop's search) are laid out differently, the
+original recomputing each section's address, and the registers that
+follow.
