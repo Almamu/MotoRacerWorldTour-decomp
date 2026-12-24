@@ -532,7 +532,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_80073C2C);
 // The point l is at on its section into v, and its direction (scaled by row k's byte) into d,
 // added to v
 static inline void Dir49(Trk49 *t, Lnk49p *l, Vec49 *v, Vec49 *d, int k) {
-    Sec49 *sec = &t->m_28[l->m_40];
+    // The section as an int sum, the scaled index first: the original adds the table's base to
+    // the index's register (&t->m_28[...] adds it the other way and moves five registers)
+    Sec49 *sec = (Sec49 *)(l->m_40 * 20 + (int)t->m_28);
     int j = l->m_44;
     {
         int x = sec->m_04[j].x;
@@ -552,11 +554,11 @@ static inline void Dir49(Trk49 *t, Lnk49p *l, Vec49 *v, Vec49 *d, int k) {
 }
 
 #ifdef NON_MATCHING
-// 41 off, registers only. The original keeps &d in $s0 for the difference's two calls but
-// computes it at each of the direction's: pd set again at the loop's top (hoisted, with the
-// chunk's -fmove-all-movables) and after the first direction. Its priority then takes $s0 before
-// the count's and &v's (set only before the loop, it ranked below both). The section's
-// temporaries in Dir49 are in other registers.
+// 3 off, registers only: the original keeps &d in $s0 for the difference's two calls but
+// computes it at each of the direction's. pd set again at the loop's top (hoisted, with the
+// chunk's -fmove-all-movables) and after the first direction gives it $s0 before the count's and
+// &v's (set only before the loop, it ranked below both and took $s3, 30 off), but CSE then
+// replaces the loop's three direction &d with it.
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
     int best;
     Ent49 *e;

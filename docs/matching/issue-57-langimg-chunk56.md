@@ -216,3 +216,16 @@ small globals.
   nothing: a pointer to `r` set after the translation's stores, the mask
   written `& ~0xFFFF`, and the `r` declarations moved. `>> 16 << 16` is
   worse (62 aligned), as is a `do { } while (0)` after the stores (63).
+
+## Group 4, wave 4p (tries, nothing kept)
+
+- `func_80082BEC` (7 off): the dumps (`-da`) say why the literal form
+  can't give the original's `$t1`. Stored as literals, both colours are
+  hoisted, but 0xFFFF01 is split into `lui`/`ori` (two sets of one
+  pseudo) before local alloc, so it gets no `REG_EQUIV` and can't be
+  rematerialized; it takes a saved register, while -255 (one set,
+  `REG_EQUIV`) and the -1 lose. `$t1` is the first register the function
+  doesn't otherwise use, which reload picks for a constant whose pseudo
+  got none: the original's 0xFFFF01 must have been one insn until reload.
+  `w = 0xFFFFFF01;` before the `if` (the original's delay slot looks like
+  it) is 9 aligned.

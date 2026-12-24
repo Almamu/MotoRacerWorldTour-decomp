@@ -784,9 +784,10 @@ static inline int Rand46(int n) {
 }
 
 #ifdef NON_MATCHING
-// Every call and test in order, registers differ (237 off): the original reads the game's mode
-// before the second curve and copies the curved engine speed into another register for the
-// comparisons, and its values take other saved registers from there.
+// Every call and test in order, registers differ (66 aligned): the original reads the game's
+// mode before the second curve (a mode local there puts it and lin in each other's registers,
+// 75 aligned), puts the curve's result straight in rpm's register, and takes other saved
+// registers for the slip and the mode.
 /* The second kind's sound: the engine's (from the base's), its pitch and volume from the
  * engine's speed against the gear's, a rumble toggled at random, and the skid's by the
  * wheel's slip. */
@@ -800,6 +801,7 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
     int gear;
     int slip, mode, t0, base, vol, lo, hi, pitch, k;
     int lin;
+    int e; // the curved engine speed again, for the comparisons (the original's copy in $a2)
 
     func_8006E144(s, b);
     r = b->m_30;
@@ -821,8 +823,8 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
         slip = 0;
     }
     lin = 0xB33;
-    t0 = 0;
     rpm = Curve46(rpm, lin);
+    t0 = 0;
     if (sp < 0x28 && c14A) {
         t0 = c148 != 0;
     }
@@ -834,9 +836,10 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
         slip = 0;
     }
     base = Curve46(r->m_12E + 0x98, lin);
-    if (base < rpm) {
-        if (rpm < base + 0x51) {
-            vol = ((rpm - base) << 6) / 81 + 0x3F;
+    e = rpm;
+    if (base < e) {
+        if (e < base + 0x51) {
+            vol = ((e - base) << 6) / 81 + 0x3F;
         } else {
             vol = 0x7F;
         }
@@ -855,9 +858,9 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
             hi = 0x2000;
         }
     }
-    if (rpm > 0) {
+    if (e > 0) {
         if (rpm < 0x1000) {
-            pitch = lo + (hi - lo) * rpm / 4096;
+            pitch = lo + (hi - lo) * e / 4096;
         } else {
             pitch = hi;
         }

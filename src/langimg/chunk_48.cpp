@@ -277,7 +277,10 @@ static inline void Clear48(Cand48 *c) {
 }
 
 #ifdef NON_MATCHING
-// The candidates' first walker shares its address with the init loop's array base (the inline's parameter) where the original computes it again; then the step's sign, the found flag (kept on the stack) and the second loop's registers differ, and ours is three instructions shorter, which shifts the rest (171 off; the stack slots and the calls are the original's).
+// The candidates' first walker shares its address with the init loop's array base (the inline's
+// parameter) where the original computes it again, so the walkers' registers differ; the
+// original also loads x and a -1 before the init loop that nothing uses (24 aligned, the stack
+// slots, the calls and the length are the original's).
 int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, int x) {
     int r = 1;
     int ends = 0;
@@ -288,7 +291,7 @@ int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, i
     int i, best, min;
     int *pd, *ps, *pp;
     int end;
-    s8 step;
+    int step; // an int, narrowed at the call (the original's sll/sra of the -1 or 1)
 
     Clear48(c);
     switch (dir) {

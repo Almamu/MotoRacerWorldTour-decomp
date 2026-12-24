@@ -306,3 +306,16 @@ so the scheduler or register allocation moves it, not the source.
   translation part through a small inline taking `mt` gives the same.
   The product's inline keeps something that matters to the whole
   function's allocation.
+
+## Group 4, wave 4p
+
+- `func_800716A0` from 33 aligned (186 instructions for 189) to 24 (189).
+  The step is an `int` local, not an `s8`: `func_80071464` takes an `s8`,
+  and the original narrows the step at the call (`lui $v1, 0xFF00` or
+  `0x0100` in the switch's arms, `sra $v0, $v1, 24` before the store). An
+  `s8` local is known to be extended and is passed as it is. Left: the
+  candidates' first walker still shares the init loop's base (`$t1`)
+  where the original computes `sp + 0x28` again, and the original loads
+  `x` (`lw $t2, 0x138($sp)`) and a -1 before the init loop that nothing
+  reads. The init loop written out at the call site is worse (53
+  aligned); the dowhile and swap sweeps find nothing.
