@@ -555,7 +555,7 @@ struct Opts58 {
 extern Opts58 *D_800BC884;
 extern "C" {
 void func_8009574C(UiScreen *s, RECT *r);
-void func_80077BE4(int img, int a, int x, int y);
+int func_80077BE4(int img, int a, int x, int y); // returns int (chunk_51)
 void func_80085C28(Set58 *o);
 }
 
@@ -579,13 +579,15 @@ void func_80085C28(Set58 *o) {
         int *img;
 
         func_8009574C(D_800C8D90, &r);
+        do {
+            r.w--;
+        } while (0);
         r.h--;
-        r.w--;
         p = (u_long *)D_800C8C70;
         SET_AREA58(p, r.x, r.y, r.w, r.h);
         ADD_PRIM(D_800CBDC0 + 1, p);
-        D_800C8C70 = (u8 *)(p + 3);
         D_800C885C = 5;
+        D_800C8C70 = (u8 *)(p + 3);
         img = &o->m_0C;
         D_800C885D = o->m_1E[3];
         func_80077BE4(img[o->m_18[3]], 0x10, o->m_00 - 0x20, o->m_02 - 1);
@@ -640,7 +642,9 @@ void func_80085C28(Set58 *o) {
             p[2] = a;
             p[3] = b;
             p[4] = c;
-            p[5] = d;
+            do {
+                p[5] = d;
+            } while (0);
         }
         ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
 
@@ -649,7 +653,9 @@ void func_80085C28(Set58 *o) {
             u_long *q;
 
             p = (u_long *)D_800C8C70;
-            q = p + 6;
+            do {
+                q = p + 6;
+            } while (0);
             D_800C8C70 = (u8 *)q;
             p[6] = 0x06000000;
             q[6] = 0x55555555;
@@ -695,7 +701,9 @@ void func_80085C28(Set58 *o) {
             D_800C8C70 = (u8 *)q;
             SET_AREA58(q, o->m_04, o->m_06, o->m_08, o->m_0A);
             ADD_PRIM(D_800CBDC0 + 1, q);
-            D_800C8C70 = (u8 *)(q + 3);
+            do {
+                D_800C8C70 = (u8 *)(q + 3);
+            } while (0);
         }
     }
 }
@@ -740,7 +748,9 @@ void func_80086424(Cam58 *c) {
         n = c->m_54;
     }
     f = (r << 12) / n;
-    d0 = (c->m_48.x - c->m_40.x) * (short)f;
+    do {
+        d0 = (c->m_48.x - c->m_40.x) * (short)f;
+    } while (0);
     d1 = (c->m_48.y - c->m_40.y) * (short)f;
     d2 = (c->m_48.z - c->m_40.z) * (short)f;
     d3 = (c->m_48.pad - c->m_40.pad) * (short)f;

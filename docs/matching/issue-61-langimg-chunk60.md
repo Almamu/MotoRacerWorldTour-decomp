@@ -32,7 +32,7 @@ also `-fno-rerun-cse-after-loop` (Group 5, wave 6).
 | `func_8008A250` | matched | a view drawn and its sizes |
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
 | `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
-| `func_8008A91C` | parked | an entry's faces made into packets: registers in the cases (90 aligned, group 5u) |
+| `func_8008A91C` | parked | an entry's faces made into packets: registers in the cases (52 aligned, 401 of 400) |
 | `func_8008A70C` | parked | a sprite's node from the pool, chunk_60b: one copy too many (14 off aligned; Group 5, wave 6) |
 | `func_8008AF5C` | matches | the entries of this frame dispatched once |
 | `func_8008B000` | matches | a group's points seen from the camera (Group 4 pass) |
@@ -315,3 +315,10 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   in place (`m = fl << 30; m &= 0xC0000000; m >>= 9;`) changes the shape
   (267 aligned); the flags' statement moved above the stores or the
   texture reads changes nothing (the first scheduling pass places it).
+
+## Group 5v
+
+- `func_8008A91C` 90 to 52 aligned (180 off by position: one instruction
+  more than the original), a greedy `tools/sweep.py` pass: a packet's
+  code byte stored before its colour, the colours and a UV read after
+  their neighbours, three statements in `do { } while (0)`.

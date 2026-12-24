@@ -1087,12 +1087,12 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
                         y = y0 - (w >> 1);
                     }
                     p = (u32 *)D_800C8C70;
-                    p[1] = col | 0x30000000;
                     p[0] = 0x6000000;
+                    p[1] = col | 0x30000000;
                     p[3] = col;
                     p[5] = col;
-                    p[2] = XY57(a, y0);
                     p[4] = XY57(a, y);
+                    p[2] = XY57(a, y0);
                     p[6] = XY57(b, y0);
                     ADD_PRIM57_E(D_800CBDC0 + 1, D_800C8C70);
                     D_800C8C70 += 0x1C;
@@ -1110,7 +1110,9 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
                         x = x0 - (w >> 1);
                     }
                     p = (u32 *)D_800C8C70;
-                    p[1] = col | 0x30000000;
+                    do {
+                        p[1] = col | 0x30000000;
+                    } while (0);
                     p[0] = 0x6000000;
                     p[3] = col;
                     p[5] = col;

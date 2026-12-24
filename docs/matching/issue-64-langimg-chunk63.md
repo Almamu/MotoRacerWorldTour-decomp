@@ -64,8 +64,8 @@ loop constants; the other six match either way).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8008F368` | parked | the shadow; size and frame right, 244 aligned |
-| `func_8008FD74` | parked | the lit draw; frame right, 851 of 849, 243 aligned |
+| `func_8008F368` | parked | the shadow; size and frame right, 163 aligned |
+| `func_8008FD74` | parked | the lit draw; frame right, 852 of 849, 177 aligned |
 | `func_80090AB8` | matches | the channels' values saved |
 | `func_80090B80` | matches | the channels' values put back |
 | `func_80090C2C` | matches | a channel's box |
@@ -194,3 +194,12 @@ original's), `func_8008FD74` 243 to 241.
   of the skipped groups as the else's default (265), `Mul63`'s loads
   reordered (its three loads are already the original's m[1], m[3],
   m[0] once scheduled; reordered in C 277).
+
+## Group 5v (greedy `tools/sweep.py` passes, each swap read)
+
+- `func_8008F368` 244 to 163 aligned and `func_8008FD74` 241 to 177: the
+  divisions' constants and `last` split (`k = 0x100000; k /= r * 2;`),
+  several stores and loads in `do { } while (0)`, neighbouring
+  statements swapped. One swap the sweep kept in `func_8008FD74` put
+  `GTE_MFC2(otz, 7)` before the `avsz3` that sets it (the old OTZ read),
+  so it was undone (still 177).

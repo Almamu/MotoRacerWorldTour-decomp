@@ -79,7 +79,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
 | `func_8008D27C` | matches | a vector's squares summed (GTE `sqr`) |
 | `func_8008D2B0` | matches | a vector's length |
 | `func_8008D2DC` | matches | the two-bone solver (Group 4 pass) |
-| `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (55 off, 52 aligned) |
+| `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (55 off, 51 aligned) |
 | `func_8008DFA0` | matches | a square root (Group 5, wave 4j) |
 | `func_8008E054` | matches | a node eased towards a point |
 | `func_8008E0C4` | matches | the channels from a table (Group 5, wave 4j, continued) |
@@ -87,7 +87,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
 | `func_8008E354` | matches | the channels listed, positions cleared |
 | `func_8008E46C` | matches | the channels listed, eased where flagged |
 | `func_8008E658` | matches | an animation given a model |
-| `func_8008E70C` | parked | the animation drawn unlit (group 5r: 795 of 791, 367 aligned) |
+| `func_8008E70C` | parked | the animation drawn unlit (795 of 791, 268 aligned) |
 
 ## Group C follow-up
 
@@ -332,3 +332,9 @@ the original computes `m00` first, then `m01`, `m10`, `m11`, with `xy`
 in `$a3` and `xx`/`yy`/`zz` in `$t3`/`$t4`/`$a0`; ours does the
 diagonal first. The source order the original's schedule suggests (the
 draft's) is 64.
+
+- Greedy `tools/sweep.py` passes: `func_8008D880` 52 to 51 (`m00` after
+  `m01`); `func_8008E70C` 367 to 268 (the GTE's control words set in
+  another order, `scale` and the divisions split, several packet stores in
+  `do { } while (0)` or after their neighbours; every swap is between
+  independent GTE registers or memory).
