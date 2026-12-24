@@ -1173,6 +1173,17 @@ to 0).
   original does, where `f &= ~1` becomes `andi 0xFFFE` (found by the
   permuter; that function still doesn't match otherwise).
 
+- **A load whose value is never used: a volatile read.** GCC deletes a
+  load into a register nothing reads; the original keeping one
+  (`lw $v0, 0x1E08($v1)` and nothing reading `$v0`) had it through a
+  volatile lvalue, `*(volatile int *)&o->m_378->m_1E08;`. Where the
+  scheduler puts it is then decided as for any statement (a
+  `do { } while (0)` kept the next call's argument loads after it).
+  chunk_38's `func_8005DE2C` was 4 instructions short without it.
+- **Parameters copied into locals: the order decides the saved
+  registers.** `Bike38 *b = b_p; Own38 *o = o_p;` puts `b` in `$s0` and
+  `o` in `$s1`; the other order swaps them (chunk_38's `func_8005DE2C`,
+  9 off to matching).
 - **How a subtraction is associated.** `x - 10 - y` folds to
   `x - (y + 10)`; `x - (10 + y)` gives the original's `addiu -10`, `subu`
   (`func_8006B3B0`).
