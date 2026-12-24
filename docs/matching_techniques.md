@@ -3304,6 +3304,19 @@ chunk_48's `func_80071ED8` is the same mix in a matrix product: `MATRIX
 *pr = &r;` passed to the product, with `&m` written at each call, gives
 the original's `&r` in a register and `&m` computed at each call.
 
+**A pointer moved on in its base's register: `lw $t0, 0x14($s0); addiu
+$s0, $s0, 0x14`.** The struct pointer is moved on to a member array after
+the array's first element was read through the pointer itself. Write a
+pointer to the array (`long *pa = e->t;`) and read every element through
+it, each into a local. CSE folds `pa[0]` into `e + 20`, and when that
+load comes before `pa`'s `addiu` in sched1's order, e dies at the `addiu`
+and local alloc gives `pa` e's register. Whether it does depends on the
+order of the loads: chunk_53's `func_8007C1B8` got it for e with `ax, by,
+ay, az, bx` (30 to 22 off, and two `do`s dropped), but not for the
+camera's pointer. A random sample of the orders that respect the
+dependencies (a short script over the loads and subtractions, about 160
+compiles) found it.
+
 ### Struct copies
 
 A struct whose members are all shorts and bytes is 2-aligned, and GCC

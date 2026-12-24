@@ -398,3 +398,22 @@ table's end in a local, `&ot[...]` and the entry read before the store
   takes `$a3`. With e reassigned (`e = (MATRIX *)e->t`) the x read stays
   first, but the camera then outranks e (e lives 20 insns, the camera
   8) and the two swap `$s0`/`$s1`.
+
+## Group 4ab
+
+- `func_8007C1B8` from 30 to 22 off (20 aligned), with no `do`s: the
+  translations through two `long *` pointers (`long *pa = e->t; long
+  *pb = c->m_view.t;`), each loaded into a local and the loads in the
+  order `ax, by, ay, az, bx`, then `d.x`, `bz`, `d.y`, `d.z` (a random
+  sample of 160 statement orders, several tied at 22). CSE folds the x
+  loads into `e + 20` and `c + 0x74`, so e's pointer takes e's own
+  register after the load as the original (`lw $t0, 0x14($s0); addiu
+  $s0, $s0, 0x14`). Left: e and the camera swapped in `$s0`/`$s1`. Both
+  are local to the first block (the call doesn't end it), and local
+  alloc takes the camera first (4 refs over 11 insns against e's 4 over
+  28, e living from the prologue's copy); e would need about 8
+  references to win. Reading the other loads through e directly, or
+  reassigning e and the camera to their translations, is worse (37-90).
+  The camera's pointer is also still a temporary (`addiu $a3, $s0,
+  0x74` before the x read), and the tail's two scratchpad bases are one
+  register along.
