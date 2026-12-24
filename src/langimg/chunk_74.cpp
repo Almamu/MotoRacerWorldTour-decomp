@@ -876,11 +876,11 @@ int func_800A6850(int x) {
 
 /* Feeds a key to n sequences; returns the longest one completed's value, or
  * -1. */
-#ifdef NON_MATCHING
-// Registers: the original keeps a pointer to each field (85 off)
+// (s[i] indexed: the loop pass keeps a pointer to each field, as the
+// original; c reused for the advanced step)
 int func_800A68BC(int key, Seq74 *s, int n) {
-    int best = 0;
     int r = -1;
+    int best = 0;
     int i;
     int p;
     int c;
@@ -891,57 +891,54 @@ int func_800A68BC(int key, Seq74 *s, int n) {
     if (n <= 0) {
         return -1;
     }
-    for (i = 0; i < n; i++, s++) {
-        p = s->m_00;
+    for (i = 0; i < n; i++) {
+        p = s[i].m_00;
         if (p > 8) {
-            s->m_00 = 0;
+            s[i].m_00 = 0;
             p = 0;
         }
         if (p < 0) {
-            s->m_00 = 0;
+            s[i].m_00 = 0;
             p = 0;
         }
-        c = s->m_10[p];
+        c = s[i].m_10[p];
         if (!c) {
             continue;
         }
         if (p) {
-            s->m_08++;
+            s[i].m_08++;
         }
         if (key) {
             if (c == key) {
-                if (!s->m_04) {
-                    p = s->m_00 + 1;
-                    s->m_00 = p;
-                    s->m_08 = 0;
-                    s->m_04 = 1;
-                    if (!s->m_10[p]) {
-                        if (best < p) {
-                            r = s->m_0C;
-                            best = p;
+                if (!s[i].m_04) {
+                    c = s[i].m_00 + 1;
+                    s[i].m_00 = c;
+                    s[i].m_08 = 0;
+                    s[i].m_04 = 1;
+                    if (!s[i].m_10[c]) {
+                        if (best < c) {
+                            r = s[i].m_0C;
+                            best = c;
                         }
-                        s->m_00 = 0;
+                        s[i].m_00 = 0;
                     }
                 }
-            } else if (s->m_00 <= 0 || s->m_10[s->m_00 - 1] != key) {
-                s->m_00 = 0;
-                s->m_04 = 0;
-                s->m_08 = 0;
+            } else if (s[i].m_00 <= 0 || s[i].m_10[s[i].m_00 - 1] != key) {
+                s[i].m_00 = 0;
+                s[i].m_04 = 0;
+                s[i].m_08 = 0;
             }
         } else {
-            s->m_04 = 0;
+            s[i].m_04 = 0;
         }
-        if (s->m_00 && s->m_08 > 60) {
-            s->m_00 = 0;
-            s->m_08 = 0;
-            s->m_04 = 0;
+        if (s[i].m_00 && s[i].m_08 > 60) {
+            s[i].m_00 = 0;
+            s[i].m_08 = 0;
+            s[i].m_04 = 0;
         }
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74", func_800A68BC);
-#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_74", func_800A6A4C);
 
