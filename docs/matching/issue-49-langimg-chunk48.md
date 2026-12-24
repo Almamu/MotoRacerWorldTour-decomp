@@ -80,7 +80,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_800716A0` | parked | the nearest point in the sections ahead or behind: registers |
 | `func_80071994` | matches | a point found along the sections |
 | `func_80071BCC` | matches | the planes through two sections (wave 5) |
-| `func_80071E1C` | parked | an object reset: registers |
+| `func_80071E1C` | parked | an object reset: registers (16 off) |
 | `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (90 off) |
 | `func_800728E0` | matches | an object placed from its kind's tables |
 | `func_80072A3C` | parked | an object's run timed: registers |
@@ -237,3 +237,10 @@ bytes, `(j << 2) + row`) comes closer in shape (45 aligned differences to
 row into the index. The frame's time (`D_800D60FC`) is loaded after the
 stores even when read through a `volatile` pointer: the RTL has it first,
 so the scheduler or register allocation moves it, not the source.
+
+## Group 4, wave 4g
+
+- `func_80071E1C` from 25 to 16 off: the `m_34` store before `IdentMat48`
+  (`tools/sweep.py swap`). The rest is local alloc in its one block: the
+  original has 0xCDCDCDCD in `$v1` and 0x1000 in `$a1` (then memset's
+  0xCD), ours 0xCDCDCDCD in `$a2` and 0x1000 in `$v1`.

@@ -68,7 +68,7 @@ globals.
 | `func_8007351C` | matches | how many entries are free |
 | `func_8007356C` | matches | the entries ahead passed on, with their heading |
 | `func_800736BC` | matches | the entries near a racer: its box and reach tested, pushed away |
-| `func_80073AA0` | parked | a kind's range along the track: registers (33 off) |
+| `func_80073AA0` | parked | a kind's range along the track: the count's address and one load's order (12 off) |
 | `func_80073E54` | asm | 225 instructions |
 | `func_80073C2C` | parked | whether a stretch of track is free: an invariant hoisted |
 | `func_800741D8` | parked | the entry nearest ahead: registers |
@@ -286,3 +286,13 @@ written out with its own subtraction (`d -= pos` inside the inline, so
 the parameter is set twice) and the second loop's constants as the
 inline's second argument (56 off, the first loop unchanged) don't stop
 it.
+
+## Group 4, wave 4g
+
+- `func_80073AA0` from 33 to 12 off, read from the register dumps: the
+  original's first table read (`TAB49(D_800C84EC, s)`) is in `$t0`, the
+  walk's point `j`, not the loop counter's `$t2`. With `j` declared at the
+  function's level and used for that first read, `j`, the next point and
+  the section all took the original's registers; `while (j != nx)` gave
+  the compare's operand order. Left: the count's address (index first in
+  the original) and the section read before the table's address.

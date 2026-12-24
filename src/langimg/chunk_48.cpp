@@ -524,13 +524,14 @@ static inline void IdentMat48(MATRIX *m) {
 }
 
 #ifdef NON_MATCHING
-// Registers only: 0xCDCDCDCD, 0x1000 and memset's arguments in other registers (25 off).
+// Registers only: 0xCDCDCDCD, 0x1000 and memset's arguments in other registers (16 off; 25 with
+// IdentMat48 before the m_34 store).
 void func_80071E1C(Obj48 *o) {
     ZeroVec48(&o->m_08);
     o->m_00 = 0xCDCDCDCD;
     o->m_04 = 0xCDCDCDCD;
-    IdentMat48(&o->m_14);
     o->m_34 = 0xCDCDCDCD;
+    IdentMat48(&o->m_14);
     o->m_38 = 0xCDCDCDCD;
     o->m_3C = 0xCDCDCDCD;
     o->m_48 = 0xCDCDCDCD;

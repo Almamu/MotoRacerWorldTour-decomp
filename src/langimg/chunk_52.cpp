@@ -403,7 +403,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_800798FC);
 #endif
 
 #ifdef NON_MATCHING
-// Registers: the camera and the result's translation swap $s0 and $s1 (9 off)
+// Scheduling only: the first call's arguments in another order (5 off). The camera read in a
+// do { } while (0) gives it one more reference and so $s0 ahead of the translation (9 off before).
 /* The GTE's matrix: the camera's, or m's through it; the translation scaled (1.0 is 0x100000). */
 void func_80079AE4(Mat52 *m, int scale) {
     Mat52 t;
@@ -413,8 +414,11 @@ void func_80079AE4(Mat52 *m, int scale) {
     int z;
 
     if (m) {
-        Mat52 *c = D_800C8868;
+        Mat52 *c;
 
+        do {
+            c = D_800C8868;
+        } while (0);
         s = &t;
         func_80098768(c, &m->t, &s->t);
         func_800997D0(&s->t, &c->t);

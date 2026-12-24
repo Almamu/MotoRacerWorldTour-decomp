@@ -949,9 +949,9 @@ void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
 }
 
 #ifdef NON_MATCHING
-// Registers: the ordering table's count and pointer swapped between $s0 and $s1, the codes'
-// pointer set earlier; the flow and the GTE reads are the original's. The drawing's colour read in
-// a do { } while (0) puts the first code's load before it, as the original has (76 off to 34).
+// The codes' pointer set earlier than the original's, which has it in the first call's delay
+// slot (4 off). The table's end is ot + (m * 4 - 1), so the count's register is the one stepped
+// back (34 off to 4).
 void func_8007C780(Obj53 *o) {
     int z3, z4, a, b, sh, n, m, c, k;
     Desc53 *d;
@@ -982,12 +982,10 @@ void func_8007C780(Obj53 *o) {
         u32 *e = D_800CBDC0 + (D_800CBDC4->m_04 + D_800CBDC4->m_08);
 
         *ot = e[-6];
-        e[-6] = (u32)(ot + m * 4 - 1) & 0xFFFFFF;
+        e[-6] = (u32)(ot + (m * 4 - 1)) & 0xFFFFFF;
     }
     k = 25;
-    do {
-        c = d->m_28->m_0C;
-    } while (0);
+    c = d->m_28->m_0C;
     while ((n = *p++)) {
         Draw53 f = ((Draw53 *)&D_800C896C)[n & 0x3F];
 

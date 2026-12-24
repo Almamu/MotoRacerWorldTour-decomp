@@ -72,7 +72,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 | `func_8007C354` | matches | a model drawn |
 | `func_8007C428` | matches | the same with the Z scale factors |
 | `func_8007C4EC` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
-| `func_8007C780` | parked | the model's codes run: registers (34 off) |
+| `func_8007C780` | parked | the model's codes run: the codes' pointer scheduled earlier (4 off) |
 | `func_8007C978` | matches | flat textured quads by visible cell, mipmapped UVs (third wave) |
 | `func_8007CC3C` | matches | flat textured triangles by visible cell, mipmapped UVs (third wave) |
 | `func_8007CEB4` | matches | shaded textured triangles by visible cell, mipmapped UVs (third wave) |
@@ -305,3 +305,14 @@ In the same wave, the count written as bytes (`m = (4 << sh) * 4`), the
 table's end in a local, `&ot[...]` and the entry read before the store
 (34 to 51 off) don't swap `$s0` and `$s1`: both are local to one block
 (local-alloc), the count's byte size (`m * 16`) a CSE temporary.
+
+## Group 4, wave 4g
+
+- `func_8007C780` from 34 to 4 off. The original builds the table's end
+  as `ot + (m * 4 - 1)`: it shifts the count to `m * 16`, adds that to
+  `ot` for the buffer's new end, then takes 4 off the count's register
+  and adds it to `ot` again. With `ot + m * 4 - 1` GCC kept `ot + m * 16`
+  and stepped that back, which swapped the count and the pointer. The
+  colour's `do { } while (0)` isn't needed any more. Left: the codes'
+  pointer (`p = o->m_10`), which the original sets in the first call's
+  delay slot.

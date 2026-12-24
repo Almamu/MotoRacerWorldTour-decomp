@@ -56,7 +56,7 @@ globals.
 | `func_8007968C` | parked | the frame swapped: two loads' order |
 | `func_80079848` | matches | the entries drawn |
 | `func_800798FC` | parked | the drawing area: addresses |
-| `func_80079AE4` | parked | the GTE's matrix: two saved registers swap (9 off) |
+| `func_80079AE4` | parked | the GTE's matrix: the first call's arguments scheduled in another order (5 off) |
 | `func_80079C50` | asm | a GTE primitive (93 instructions) |
 | `func_80079DC0` | asm | 247 instructions |
 | `func_8007A198` | asm | 332 instructions |
@@ -202,3 +202,15 @@ from bits 11-12, kept below the table's last five entries.
 through `t` directly, a pointer to it in a local, `&c->t` in a local, the
 camera in a block of its own or read at each use (46 off) don't move
 the camera into `$s0`.
+
+## Group 4, wave 4g
+
+- `func_80079AE4` from 9 to 5 off. The camera `c` and the translation's
+  address (`&s->t`) are both local to the first branch's block, so local
+  alloc orders them, by the same `floor_log2(refs) * refs / length`:
+  3 references over 8 insns for the camera, 3 over 4 for the address,
+  which took `$s0`. Reading the camera in a `do { } while (0)` (its set
+  counts twice) makes it 4 over 9 and gives it `$s0`. Left: the first
+  call's argument setup is scheduled in another order (the original has
+  `$a0` in the delay slot). Statement swaps and the other placements of
+  `s = &t` don't move it.
