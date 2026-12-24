@@ -27,7 +27,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80025614` | asm | the bike's physics (725 instructions) |
+| `func_80025614` | parked | the bike on its contacts: the landing, the speed along the ground, the wheels' points (16 off, registers only) |
 | `func_80026164` | matches | a turn's start: its side and size, at least 400 |
 | `func_80026364` | parked | a first draft: registers and layout (59 off) |
 | `func_80026450` | matches | an `SVECTOR` copied unaligned (`lwl`/`lwr`) into the owner |
@@ -131,3 +131,36 @@ by a byte offset (`*(int *)((u8 *)rp + off)`) puts `rp` first in the
 `addu`, but the gear still takes `$v0`. `rp[g]` with `g` a local,
 `*(b->m_gear + rp)`, a copy of `rp`, and a cast index made no change. The
 permuter found nothing in 20 minutes either.
+
+## Wave 7, group 1e: `func_80025614` written (parked)
+
+The bike on its contacts (724 instructions, untouched before), called
+from chunk_38 with the front and back contacts' normals and points by
+value (`Vector3 n0, n1, p0, p1`) and a bounce. With both contacts, the one
+whose point is nearer the wheel's in time is kept (and 1 returned). Its
+normal (`n`) takes the speed along it off the velocity; a hard landing
+makes the owner fall (`m_187 = -3`, bounce 0xCCC). The speed is clamped
+(0x2000 to the top speed, cut by a third on a long jump), the wheel's
+point pushed out by the gap to its last place, the other wheel's set from
+it and the middle into `m_5D0`, then the turn (`func_80026164`) and the
+landing's strength in `m_5C`. Written from m2c, it came to 515 off and
+24 runs, then:
+
+- **Vector copies through `VecCopyL`** where the original loads all three
+  words before the stores, the first field folded (`VecCopyL(&a,
+  &b->m_3C4)`, `VecCopyL(&b->m_2A0, &v)`); struct assignment where every
+  offset is folded through `$t` registers (`a = b->m_360`, `d = n`).
+- **The speed and its kind read once** before the bounce's choice (`int
+  sp = b->m_29C;`, `b->m_58` tested twice, which CSE loads with `lbu`).
+- **The call first** in `-func_80099C20(vel, &n, 17) > b->m_118 / 3`.
+- **A pointer local to the stack vector** in the steep landing's branch
+  (`Vector3 *pf = &f;`): its address in `$s0` as the original's, 435 off
+  and 4 runs to 23 and none.
+- **The flag declared before the velocity's pointer**: their spill slots
+  (0xB4, 0xB8) the original's way round.
+
+Left (16 off): the registers of two vector copies (`d = e`'s words in
+`$v1`/`$v0` for `$v0`/`$v1`, and `m_5D0`'s pointer and first word swapped
+in the shared tail of the four wheel cases). Other copy inlines (other
+load or store orders, a temporary struct, a `Motion` pointer local) didn't
+change them.

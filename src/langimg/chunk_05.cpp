@@ -116,11 +116,23 @@ void func_8001B84C(RaceSort *t, RaceWorld *w) {
  * headings) moved back or on until it's between them, its distance along
  * the lap interpolated between theirs, its neighbours by place, and for the
  * player's kind the rival ahead and the last lap's flag. Not yet placed:
- * the nearest point found over the whole track, then stepped again. Left
- * (37 opcode runs, 716 of 715 instructions): the original copies the two
- * planes' pointers into other saved registers before each walk (an inline
- * function's parameters?), and the rest's registers follow. */
+ * the nearest point found over the whole track, then stepped again. The
+ * walks name the planes by the entry's fields (&p->m_n1), which the loop
+ * hoists and CSE turns into copies of the outer pointers. Left (30 opcode
+ * runs, mostly scheduling and registers): the second walk's copy of the
+ * second plane's pointer (the original copies n2's register, GCC
+ * computes p + 0x2C again). */
 // The plane through a track point, across its heading: its normal and distance
+// An entry by its index, or none: as RaceGetEntry, with the null set first
+static inline RaceEntry *EntryAt(Race *r, int i) {
+    RaceEntry *e = 0;
+
+    if (i >= 0) {
+        e = &r->m_entries[i];
+    }
+    return e;
+}
+
 static inline int PlaneOf(Vector3 *n, TrackPoint *q) {
     n->vx = D_800BF3A0[q->m_angle & 0xFFF][1];
     n->vy = 0;
@@ -155,7 +167,7 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
             while (p->m_s1 < 0) {
                 TrackPoint *q;
 
-                VecCopyL(n2, n1);
+                VecCopyL(&p->m_n2, &p->m_n1);
                 p->m_pt2 = p->m_pt1;
                 p->m_d2 = p->m_d1;
                 p->m_sec2 = p->m_sec1;
@@ -167,8 +179,8 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                     p->m_pt1 = s1->m_count - 1;
                 }
                 q = &s1->m_pts[p->m_pt1];
-                p->m_d1 = PlaneOf(n1, q);
-                p->m_s1 = p->m_d1 + func_80099B88(n1, pos);
+                p->m_d1 = PlaneOf(&p->m_n1, q);
+                p->m_s1 = p->m_d1 + func_80099B88(&p->m_n1, pos);
             }
             p->m_s2 = -(p->m_d2 + func_80099B88(n2, pos));
             while (p->m_s2 <= 0) {
@@ -176,7 +188,7 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                 TrackPoint *q;
                 int k = -1;
 
-                VecCopyL(m1, n2);
+                VecCopyL(m1, &p->m_n2);
                 p->m_pt1 = p->m_pt2;
                 p->m_d1 = p->m_d2;
                 p->m_sec1 = p->m_sec2;
@@ -214,14 +226,14 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                             p->m_pt1 = t->m_28->m_count - 1;
                         }
                         q = &t->m_28[p->m_sec1].m_pts[p->m_pt1];
-                        p->m_d1 = PlaneOf(m1, q);
+                        p->m_d1 = PlaneOf(&p->m_n1, q);
                     }
                 }
                 s2 = &t->m_28[p->m_sec2];
                 s1 = &t->m_28[p->m_sec1];
                 q = &s2->m_pts[p->m_pt2];
-                p->m_d2 = PlaneOf(n2, q);
-                p->m_s2 = -(p->m_d2 + func_80099B88(n2, pos));
+                p->m_d2 = PlaneOf(&p->m_n2, q);
+                p->m_s2 = -(p->m_d2 + func_80099B88(&p->m_n2, pos));
                 p->m_s1 = p->m_d1 + func_80099B88(m1, pos);
             }
             {
@@ -247,13 +259,13 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                 if (j >= r->m_16) {
                     p->m_chain = 0;
                 } else {
-                    p->m_chain = RaceGetEntry(r, r->m_2C[j]);
+                    p->m_chain = EntryAt(r, r->m_2C[j]);
                 }
                 j -= 2;
                 if (j < 0) {
                     p->m_0C = 0;
                 } else {
-                    p->m_0C = RaceGetEntry(r, r->m_2C[j]);
+                    p->m_0C = EntryAt(r, r->m_2C[j]);
                 }
                 if ((e->m_flags << 26 >> 27) == 1) {
                     RaceEntry *o;
@@ -326,8 +338,8 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                 if (!p->m_sec2) {
                     p->m_pt2 = 0;
                 } else {
+                    p->m_pt2 = t->m_28[p->m_sec2].m_next;
                     p->m_sec2 = 0;
-                    p->m_pt2 = t->m_28[p->m_sec1].m_next;
                 }
             }
             q = &t->m_28[p->m_sec2].m_pts[p->m_pt2];

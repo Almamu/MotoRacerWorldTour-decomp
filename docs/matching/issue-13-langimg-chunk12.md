@@ -19,7 +19,7 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 | Function | State | Notes |
 |---|---|---|
 | `func_800297B4` | matches | slowing behind another bike (recursive, once, the other way round): the second dot product through `abs()` (wave 4) |
-| `func_8002993C` | parked | the bike's drag on the ground (rolling, slip, grip by the motor's kind): two registers swapped and one load scheduled early (chunk_12b, wave 6) |
+| `func_8002993C` | parked | the bike's drag on the ground (rolling, slip, grip by the motor's kind): 32 off, registers only (chunk_12b, wave 7) |
 | `func_8002A260` | matches | empty |
 | `func_8002A268` | matches | a push sideways, scaled by `m_3AC` |
 | `func_8002A394` | matches | one of two setups by the motor's flags, then a third call |
@@ -143,3 +143,15 @@ Left (2 opcode runs): `lb 0x14A` is scheduled after the first of the two
 pointers' setups (`&b->m_330`, `&b->m_2A0` in `$s3`/`$s2`) where the
 original has it before, and in kind 1's third branch the motor and the
 speed take `$a3`/`$t0` the other way round.
+
+## Wave 7, group 1e: `func_8002993C` (2 runs to none)
+
+The load out of place was the other way round from wave 6's note (the
+comparison's left column is the build's): GCC set `&b->m_330` before
+`lb 0x14A` and left a `nop`, the original loads first. `int a =
+b->m_14A;` before the two pointers fixes it, and the size (585): 32 off,
+registers only. Moving `f = 0` into the branches, the pointers to the
+function's top, or `s8 a` didn't help. Left: the two pointers' saved
+registers swapped (`$s2`/`$s3`) and kind 1's motor pointer in `$a3`
+where the original has `$a1` (and the registers after it). The permuter
+found nothing in 6000 iterations.
