@@ -264,3 +264,13 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   the global (`r = (u32 *)D_800C8C70; p = r + 2;`), `p = r + 2` in place
   of `p += 2`, the step as `D_800C8C70 += 8` with `p` read back (127
   off).
+- The four squared lengths (`func_8009923C` 17, `func_8009931C`
+  matching, `func_800993C8` 8, `func_80099454` 18 aligned) with other
+  forms of `SQR64`, `func_8009931C` checked against its old `.s`: the
+  `asm` not `volatile` keeps `func_8009931C` matching and takes
+  `func_80099454` to 14, but `func_8009923C` to 19 (`func_800993C8`
+  stays at 8); the outputs swapped (`"=r"(hi), "=r"(lo)`) changes nothing;
+  the `mult` in an `asm` of its own and the moves in one or two more (as
+  chunk_67's `MULTU67`), 16 to 20. Plain `long long` C (`(long long)v->vx
+  * v->vx + ...`) gives `mult` with `mfhi` first and no `nop`s (28
+  aligned), so the original isn't GCC's multiply.
