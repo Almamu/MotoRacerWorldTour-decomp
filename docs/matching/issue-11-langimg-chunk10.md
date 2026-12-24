@@ -35,7 +35,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_8002659C` | matches | the bike's reset |
 | `func_80026648` | matches | once `func_80099D48` was declared to return its vector, as it does |
 | `func_80026720`, `func_800269C4`, `func_800269F0` | match | the motor's functions in the current gear |
-| `func_8002675C` | parked | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's temporary (10 off) |
+| `func_8002675C` | parked | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's 0 arm (6 off, group 1l) |
 | `func_80026BCC` | parked | the engine speed's step: two registers (3 off, wave 4) |
 | `func_8002726C` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
 | `func_80026A1C` | matches | the clutch's engagement: its unsigned copy taken in the first test (wave 4) |
@@ -211,3 +211,27 @@ variable assigned back it is one or two instructions short again.
 Left: the clamp itself. GCC puts the division's result in `$v0` and the
 arms in `$v1`; the original's result is in `$v1` and the arms in `$a0`.
 An inline returning the clamp gave the same 10.
+
+## Group 1l: `func_8002675C`, 10 off to 6 (8 to 2 aligned)
+
+- **The clamp on a copy** (`int s = r;` and `r = s < 0 ? 0 : r <=
+  0x1000 ? s : 0x1000;`). With the same variable in a test and the arm
+  that keeps it (`r <= 0x1000 ? r : 0x1000`) GCC's expand takes its
+  "A op B ? A : C" shortcut: the kept value is stored into the result
+  before the test (`addu $v1, $v0` in the `bltz`'s delay slot) and the
+  test jumps past the other arm. Every spelling folds to that form
+  (`0x1001 > r`, `!(r > 0x1000)`, `r < 0x1001`); a copy in the test or
+  in the arm doesn't, and then the arms are the original's (`beqz` with
+  0x1000 in its slot, `j` with the copy in its slot) and the quotient
+  is in `$v1` (9 to 6 off, 7 to 2 aligned).
+- **The square of `m_428` read from the field twice** (`k = b->m_428 *
+  b->m_428 / 4096;` and `k = b->m_428;` in the `else`): the original
+  squares the field's register, not the copy in `$v0` (10 to 9 off).
+
+Left: the 0 arm writes `r` (`$v1`) while the other two write a temporary
+(`$a0`) copied into `r` after; the original has all three in `$a0`.
+That's the outer `?:` writing its target straight (its test doesn't
+mention `r`). With `r` in the outer test (`r < 0 ? 0 : s <= 0x1000 ? r
+: 0x1000`) all three arms are in `$a0` as the original, but the copy
+back into `r` goes (GCSE propagates it into the min's arm and CSE then
+the slt), one instruction short (127).
