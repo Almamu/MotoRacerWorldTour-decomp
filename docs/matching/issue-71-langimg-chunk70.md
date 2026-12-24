@@ -243,3 +243,8 @@ first and the index added after (`e = p->m_14; e += ...;`).
   directly 3. With the pointer born inside the block, its `%lo` add for
   entry 0 (`$t2`) and the later entries' (`$s0`) come out as in the
   original, and the second `memset` keeps its size in the delay slot.
+
+## Group 2ac, wave 4
+
+- `func_8009E954`: both `do { } while (0)` stay (without them, about 75
+  off).

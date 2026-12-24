@@ -384,3 +384,9 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   before or after the `sprintf`, or `f4 = t->m_F4` before the loop): 43
   or 44.
 
+## Group 2ac, wave 4
+
+- `func_8009923C`: the `register u32 t asm("$3")` copy for the lzc stays
+  (as `u32 t = b;` CSE folds the copy: 2 off, the `addu $v1, $a3, $zero`
+  in the `beqz`'s slot), and so do the three `do { } while (0)`: the
+  sums as `hs = b + h1 + (s0 < l0); ... b = hs + b + (c < s0);` are 22 off.

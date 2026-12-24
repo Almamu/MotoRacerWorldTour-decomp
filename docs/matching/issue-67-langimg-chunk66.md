@@ -116,8 +116,8 @@ Both GTE functions are C around single GTE instructions.
   normalised by chunk_65's `func_80094FD4`, their outer product with `op`,
   normalised, rotated, against the first vertex's position scaled by the
   renderer state's 0x24, through the light matrix) matches. The moves
-  between the GTE and the stack all go through `$t3`: a local `register int
-  t asm("$11")`, one `GTE_CFC2`/`GTE_CTC2`/`GTE_MFC2` and one C load or
+  between the GTE and the stack all go through `$t3`: one local `t`
+  (group 2ac's wave 4 dropped its `register ... asm("$11")`), one `GTE_CFC2`/`GTE_CTC2`/`GTE_MFC2` and one C load or
   store at a time, which lets GCC put other work between them as the
   original does. The rotation is saved in a local `int m[5]` and put back.
   The last flags and MAC1 are read in one `asm` with two outputs
@@ -288,3 +288,14 @@ Both GTE functions are C around single GTE instructions.
 - `func_8009593C` (80): `Size66` as a `?:` or an if/else into a local is
   still 80, and as a macro it is 95.
 
+## Group 2ac, wave 4
+
+Workarounds in matched functions:
+
+- `func_800950B0`: the `register int t asm("$11")` pin is gone; a plain
+  `int t` matches. `GTE_GET_FLAG_MAC1` (one asm for the flags and MAC1)
+  stays: as `GTE_CFC2(y, 31); GTE_MFC2(x, 25);` the unused flags take
+  `$v0` (the original's `$v1`). `g` in `$t9` is chunk_65's renderer state,
+  a global register, not a workaround.
+- `func_800953A4`: the `lui $25, 0x1F80` asm stays. As `g = (Rnd66
+  *)0x1F800000;` the screen's pointer is still loaded before the prologue.

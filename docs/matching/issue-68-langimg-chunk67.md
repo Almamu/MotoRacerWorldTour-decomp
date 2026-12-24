@@ -209,8 +209,8 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
   left the swap (14 off).
 - `func_80097E4C` and `func_80097F68` (rotations from three angles, or from
   an `SVec67` of them) match, though they looked hand-written: the columns
-  read back from the GTE go through two local register variables (`register
-  int r4 asm("$12")`, `r5 asm("$13")`), and each multiply is an `asm` of its
+  read back from the GTE go through two locals (`r4`, `r5`; register
+  variables in `$t4`/`$t5` until group 2ac's wave 4, not needed), and each multiply is an `asm` of its
   own (`MULT67`) with its `mflo` (`MFLO67`) several moves later, as the
   chunk's 64-bit maths does; `gpf 1` and `op 1` are `.word`s with their two
   `nop`s. The sine table is read through an entry pointer reused for the
@@ -330,3 +330,16 @@ instruction missing shifts every later one by position.
 - `func_80098BD8` from 37 to 30 aligned (38 by position): a greedy
   `tools/sweep.py` pass, `m[0][1]`'s store after `m[0][2]`'s and the
   `t.x`, `t.y` zeroes in `do { } while (0)`.
+
+## Group 2ac, wave 4
+
+Workarounds in matched functions:
+
+- `func_80097E4C`, `func_80097F68`: the `register int r4 asm("$12")` and
+  `r5 asm("$13")` pins are gone; plain `int r4, r5;` match.
+- `func_80098674`: the copy of `out` for the last store's base (`e = d;`
+  before the last two reads, from the permuter) is gone; `GTE_SWC2(11, 16,
+  d)` matches. `GTE_SET_ROT_VA2` (the matrix through `$v1`/`$a2`) stays:
+  `GTE_SET_ROT_R` takes `$a3`, and the five words as C loads and
+  `GTE_CTC2`s are scheduled with `nop`s and other registers. As
+  `GTE_SET_ROT_VA2(m); return MulRotM67(n, out);` 16 off.
