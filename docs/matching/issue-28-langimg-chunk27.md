@@ -308,3 +308,11 @@ Swaps that moved a store or a read across a call it feeds were dropped
   byte offset or through the global again change nothing. A permuter run's
   best (`v = D_800C57ECs[r];` reused for the argument) is worse by
   `try_func.py` (10 aligned).
+
+## Group 2m, wave 4
+
+`func_80046F2C` (25 aligned): `Lang27()` written out at both `sprintf`s
+(the signature's pointer in a local, an `if`/`else` into a local) gives
+the same code; as a `?:` the blocks are laid out differently (37 to 41).
+`Move27` written out after the first constructor, with or without the
+`do { }` around it, is worse (33 to 129).

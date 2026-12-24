@@ -218,3 +218,12 @@ needed and are gone.
 pointer local between the stores (around, inside or after the `do { }`s)
 is worse (18 aligned). The scheduling of the index's shift and the table's
 address among the stores is still open.
+
+## Group 2m, wave 4
+
+`func_8004ADB0` (4 aligned): D_800D48A8 is the block's 0x0C (Tab28 at
+D_800D489C). Read through the block (`((int *)((u8 *)t + 0xC))[k]`, or
+with the offset added after the index), CSE folds the table's address
+into the block's, two instructions shorter (15 aligned). A pointer to the
+slot set before or after each store inside the `do { }`s, as the
+original's scheduling would suggest, is 13 to 18 aligned.
