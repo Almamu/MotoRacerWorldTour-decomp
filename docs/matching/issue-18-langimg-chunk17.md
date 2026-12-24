@@ -236,3 +236,16 @@ Swaps that moved a store or a read across a call it feeds were dropped
   it before the call: dropped. Moving that store among the three before
   the call changes nothing.
 - `func_80033720`: no variant better (46/37).
+
+### Second batch
+
+- `func_80033720`: 46/37 -> 35/26. The engine speed's interpolation in
+  the original's load order, the motor, `m_2BC` and `m_12E` read into
+  locals in that order before the motor's `m_26`, and the divisor written
+  `cur + (0x1000 - lo)` (as `cur + 0x1000 - lo` GCC folds it to `cur -
+  (lo - 0x1000)`, and a `hi` local brought back the old registers). Left:
+  the short angle's loop (the original tests `n < 100` at its top on the
+  first pass too; GCC drops that test, knowing `n` is 0: a `while`, a
+  `for (;;)`, a `goto` loop and `n = 0` in a `do { } while (0)` didn't
+  keep it), the constant `0x3243` scheduled before the angle's
+  division's `mfhi` in the original, and the factor's copy.

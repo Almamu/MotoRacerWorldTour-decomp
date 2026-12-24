@@ -502,8 +502,10 @@ void func_80041F24(Named24 *o, Run24 *r, Def24 *d) {
     }
 }
 
-#ifdef NON_MATCHING
-// The original hoists 0xFFFFFF and the run's address plus 0x194 out of the loop and spills them (a frame of 0x70); GCC computes them in place (0x68).
+/* The five bikes' lines: number, name, model and time or state. The time's two sources as
+ * one test (`w->m_304 || state == 3`, the time chosen by a ternary on the same flag), the
+ * states as an if/else chain, and the kind compared through a (short) cast (as an int
+ * bitfield compare GCC masks it with andi; the original shifts it out). */
 void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
     char buf[16];
     int i;
@@ -543,7 +545,7 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
             func_800401FC(o, d, e, b->m_48);
             e->m_0C = 0xFFFFFF;
             e->m_04f.m_flags |= 2;
-            if (b->m_00f.m_kind == 1) {
+            if ((short)b->m_00f.m_kind == 1) {
                 e->m_0C = 0xFFFF;
             } else {
                 e->m_0C = 0xFFFFFF;
@@ -557,14 +559,8 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
             Owner24 *w = o->m_138;
             int t;
 
-            if (w->m_304) {
-                t = r->m_194[k];
-                goto time;
-            }
-            switch (b->m_00b[1]) {
-            case 3:
-                t = b->m_04;
-            time:
+            if (w->m_304 || b->m_00b[1] == 3) {
+                t = w->m_304 ? r->m_194[k] : b->m_04;
                 if (t != -1) {
                     int mn, sec, cs;
 
@@ -573,27 +569,21 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
                 } else {
                     func_800401FC(o, d, e, D_800C5054);
                 }
-                break;
-            case 2:
-                switch (w->m_04 & 3) {
-                case 0:
+            } else if (b->m_00b[1] == 2) {
+                int m = w->m_04 & 3;
+
+                if (m == 0) {
                     func_800401FC(o, d, e, D_800C5144);
-                    break;
-                case 1:
+                } else if (m == 1) {
                     func_800401FC(o, d, e, D_800C514C);
-                    break;
-                case 2:
+                } else if (m == 2) {
                     func_800401FC(o, d, e, D_800C5154);
-                    break;
-                default:
+                } else {
                     func_800401FC(o, d, e, D_800C515C);
-                    break;
                 }
-                break;
-            case 1:
+            } else if (b->m_00b[1] == 1) {
                 func_800401FC(o, d, e, D_800C5164);
-                break;
-            case 4: {
+            } else if (b->m_00b[1] == 4) {
                 char *str = func_8005C424(w, 0x29);
 
                 if (str) {
@@ -601,10 +591,8 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
                 } else {
                     func_800401FC(o, d, e, D_800C516C);
                 }
-                break;
             }
-            }
-            if (b->m_00f.m_kind == 1) {
+            if ((short)b->m_00f.m_kind == 1) {
                 e->m_0C = 0xFFFF;
             } else {
                 e->m_0C = 0xFFFFFF;
@@ -615,9 +603,6 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_24", func_800424E0);
-#endif
 
 void func_80042944(Named24 *o, Run24 *r, Def24 *d) {
     char buf[16];

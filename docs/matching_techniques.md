@@ -672,6 +672,17 @@ both paths need is a hint that its statement came before the branch.
 
 ### Branches
 
+- **A condition tested again inside its own `||`.** chunk_24's
+  `func_800424E0` tests a flag, then a state, and jumps to one of two
+  loads that both feed the same code. `if (w->m_304) { t = ...; goto
+  time; } if (state == 3) { t = ...; time: ... }` lays the blocks out
+  differently; `if (w->m_304 || state == 3) { t = w->m_304 ? a : b; ...
+  }` matched, jump threading turning the second test of `m_304` into the
+  original's jumps.
+- **A switch the original tests in a line.** A `switch` of four cases
+  compiles to a binary tree of tests (2 first, then `< 3`, ...). When the
+  original tests the values one by one (3, 2, 1, 4), write an `if`/`else`
+  chain in that order (chunk_24's `func_800424E0`, 53 to 16 aligned).
 - **An early return written as an `else`.** chunk_23's `func_8004009C`
   tests a length, returns if it is 0 and passes it plus 1 to `strncpy`,
   in a branch whose call the other branch shares (cross-jumped). The
@@ -2640,6 +2651,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 ### Types
 
+- **A signed bitfield compared through a cast.** `b->m_kind == 1` on an
+  `int m_kind : 5` (at bit 1) is folded into a masked compare (`andi
+  0x3E` with 2); the original extracts the field (`sll 26`, `sra 27`)
+  and compares with 1. `(short)b->m_kind == 1` keeps the extraction
+  (chunk_24's `func_800424E0`; `(int)` is stripped and doesn't).
 - **A bitfield read back with a cast.** chunk_31's `func_800505BC` sets
   a 5-bit mode and then a flag from it, in one word stored once: a local
   bitfield struct, read, set and stored (`f = *(Bits31 *)&b->m_00;
