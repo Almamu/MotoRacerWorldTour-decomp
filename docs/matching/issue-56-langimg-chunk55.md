@@ -60,8 +60,8 @@ globals from `D_800C89D0` on.
 | `func_8007F294` | matches | a counter |
 | `func_8007F2AC` | matches | a sprite's two fields |
 | `func_8007F2C8` | matches | a pair's value |
-| `func_8007F33C` | parked | a string's width with its kerning: 92 off |
-| `func_8007F5E8` | matches | a text's size, every line (wave 4m: the string through `OPAQUE`, the spacing's test negated) |
+| `func_8007F33C` | matches | a string's width with its kerning (group 4, wave 4n) |
+| `func_8007F5E8` | matches | a text's size, every line (wave 4m: the spacing's test negated; wave 4n: a walked copy of the string in place of `OPAQUE`) |
 | `func_8007F948` | parked | a text drawn with kerning, aligned: saved registers (351 off) |
 | `func_80080040` | parked | a text drawn, a sprite each glyph: the frame and the loop's registers (209 off) |
 | `func_800803C4` | parked | a string's width: see above |
@@ -255,3 +255,18 @@ Two of the functions with nine saved registers, both parked:
   but 14 off: `z` (5 references) gets `$v1` before the length (3) in
   global alloc, the original the other way; no placement of `OPAQUE` in
   the tail, local for the length, or order of the two moved it.
+
+## Group 4, wave 4n
+
+- `func_8007F33C` matches (from 30 aligned). With wave 4m's two changes
+  and the previous character declared before the width, three more: the
+  `'\n'` case first in the switch (in the original the decision tree
+  falls into it, a `bne` to the default); the space's glyph width read
+  from the font as a `u8` (`u8 g = ((u8 *)f)[(c - f->m_02) * 4 +
+  0x1A];`): with an `int` it's added straight into `w`, with a `u8` the
+  sum is made in `$v0` and copied, as the original; and that case's
+  spacing as `func_8007F5E8`'s, `D_800C89E0 == -1 ? f->m_04 :
+  D_800C89E0`.
+- `OPAQUE(s)` gone from both: a pointer walked in place of the parameter
+  (`u8 *p = s; while ((c = *p++) != 0)`) does what it did (the string no
+  longer kept in `$a1`).

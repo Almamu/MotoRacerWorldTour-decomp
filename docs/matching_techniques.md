@@ -3435,6 +3435,13 @@ add a move; the one that helps shows which value is in the way: chunk_55's
 `func_8007F5E8` went from 37 to 3 aligned with `OPAQUE(s)` at the entry
 (the string no longer an equivalent of `$a1`, so the previous character,
 which wanted `$a1` for a call, took the original's `$t0`).
+Then look for the plain source that does what the `OPAQUE` did, and
+drop it: there it was a pointer walked in place of the parameter (`u8 *p
+= s; while ((c = *p++) != 0)`, `s` never read again). The parameter dies
+at the entry, as with the asm, and the two functions (with
+`func_8007F33C`, which then matched too) went without `OPAQUE`. A copy
+that's only tested and then walked, as `func_800803C4`'s, is still
+coalesced with the parameter.
 
 **An insn between two neighbours: local alloc's widened lives.** Under
 `INSN_SCHEDULING` local alloc first tries each block-local value with its
@@ -4605,6 +4612,18 @@ q[1] = ...;
 (`D_800C8C70 += 8` and a read back makes the copy the other way round,
 the stepped pointer the copy.) The original then reads the global again
 for the line's link; GCC doesn't (parked, 81 off).
+
+**A constant address built again for each asm: reload.** When the
+original builds the same constant (`lui`/`ori` of a scratchpad address)
+in two temporaries, once per few loads, and the loads are tied to `ctc2`s
+in the GTE macros' order, the loads are asms of their own with the
+address as an `"r"` operand: reload loads a constant operand into a
+reload register for each asm and reuses that register while it still
+holds the constant, so the `lui`/`ori` turn up between the asms. In C the
+loads fold the address (`lui $v0, 0x1F80; lw $v0, 0x3E0($v0)`), and one
+asm with the address as its operand keeps it in one register (chunk_53's
+`func_8007C1B8`, 69 to 41 aligned; which reload register each load gets
+isn't the original's yet).
 
 ### Hand-written assembly
 

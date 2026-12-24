@@ -765,7 +765,15 @@ void func_8007BFB0(Obj53 *o) {
 #define SCRATCH_MAT53 ((MATRIX *)0x1F8003E0)
 
 #ifdef NON_MATCHING
-// The original drops the scratchpad matrix's address ($s2) after the third MULSHIFT and sets the rotation through two fresh copies of it ($t2, $t1) with $v0/$v1; GCC keeps it in $s2, and the camera and the matrix argument are in swapped saved registers (68 off).
+// 44 off (41 aligned; 70 before). The rotation is set through $v0/$v1 from the scratchpad's
+// address built twice ($t2, $t1), each `lw` an asm of its own with the address as a constant
+// operand: reload loads the constant for each and reuses its register for the next (one asm
+// with the address as its operand, or the words read in C, keep $s2 or fold the address into the
+// loads). Left: the camera and the matrix argument in swapped saved registers (the original
+// moves both pointers on to their translations), and the reload registers one along ($t3/$t2
+// for $t2/$t1), the fourth load through the other one.
+#define LW53(r, o, p) __asm__ volatile("lw $" #r ", " #o "(%0)" : : "r"(p) : "$2", "$3")
+#define CTC53(r, c) __asm__ volatile("ctc2 $" #r ", $" #c)
 void func_8007C1B8(MATRIX *e, int scale) {
     Camera *c = D_800C8864;
     MATRIX *sm = SCRATCH_MAT53;
@@ -796,11 +804,16 @@ void func_8007C1B8(MATRIX *e, int scale) {
         y = MULSHIFT(sm->t[1], scale, 24);
         z = MULSHIFT(sm->t[2], scale, 24);
     }
-    GTE_CTC2(((int *)sm)[0], 0);
-    GTE_CTC2(((int *)sm)[1], 1);
-    GTE_CTC2(((int *)sm)[2], 2);
-    GTE_CTC2(((int *)sm)[3], 3);
-    GTE_CTC2(((int *)sm)[4], 4);
+    LW53(2, 0, SCRATCH_MAT53);
+    LW53(3, 4, SCRATCH_MAT53);
+    CTC53(2, 0);
+    CTC53(3, 1);
+    LW53(2, 8, SCRATCH_MAT53);
+    LW53(3, 12, SCRATCH_MAT53);
+    CTC53(2, 2);
+    LW53(2, 16, SCRATCH_MAT53);
+    CTC53(3, 3);
+    CTC53(2, 4);
     GTE_SET_TRANS(x, y, z);
 }
 #else
