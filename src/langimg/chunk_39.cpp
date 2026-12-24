@@ -298,8 +298,9 @@ void func_800608A8(int *st, Own39 *o, int *i);
 void func_8004C430(Own39 *o, int i);
 void func_8005F380(Ent39 *e);
 void func_80060668(int *st, Own39 *o, int *i);
-extern int D_800D6104;      // the time
-extern u16 D_800C6FD8[][9]; // the button sequences, 0-terminated
+extern int D_800D6104; // the time
+// The button sequences (u16 [][9], 0-terminated), declared small: one la each time
+extern int D_800C6FD8_s asm("D_800C6FD8");
 void func_80073E54(int a, Obj39 *b, int c);
 void func_80033D4C(void *a, Obj39 *b);
 void func_80022BA8(int *p);
@@ -439,12 +440,10 @@ void func_8005F514(Ent39 *e, int key, int st) {
     }
 }
 
-#ifdef NON_MATCHING
-// 3 off: -fmove-all-movables hoists the table's %hi out of the loop, where it gets no register and
-// is rematerialized through $t8 (the original's lui is in the loop, into $t1), and the previous key's
-// address adds the table last the other way round. The table is read through a local so that its
-// address stays in $t1 across the call, as the original's; m_0D is set before best so that CSE
-// doesn't share the -1; the flags shifted into a local (the permuter's) for $a3 and $t2.
+// The table through a small alias (one la, which -fmove-all-movables leaves in the loop) read
+// through a local so that its address stays in $t1 across the call, as the original's; the
+// previous key's offset added to it as an int. m_0D is set before best so that CSE doesn't share
+// the -1; the flags shifted into a local (the permuter's) for $a3 and $t2.
 /* The button sequences followed: each takes its next key from the ring when it was pressed in
  * time after the last, and is dropped when another key came in between or it waited too long. A
  * finished one, while 0x0E has just been let go, is the frame's (0x0D), and every sequence starts
@@ -470,7 +469,7 @@ void func_8005F638(Ent39 *e) {
         }
         {
             int o = n * 2 + i * 18;
-            tab = &D_800C6FD8[0][0];
+            tab = (u16 *)&D_800C6FD8_s;
             key = *(u16 *)(o + (char *)tab);
         }
         miss = 1;
@@ -516,7 +515,7 @@ void func_8005F638(Ent39 *e) {
         if (miss && e->m_194 && n) {
             int m = n - 1;
             int o = m * 2 + i * 18;
-            int prev = *(u16 *)(o + (char *)tab);
+            int prev = *(u16 *)(o + (int)tab);
             int k = e->m_190;
             int drop = 0;
 
@@ -573,9 +572,6 @@ void func_8005F638(Ent39 *e) {
     }
     e->m_0F = e->m_0E;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_39", func_8005F638);
-#endif
 
 /* Unless pressed (0x0E), the held records closed now; else each changed button passed on. */
 void func_8005FAB8(Ent39 *e, Pad39 *p) {

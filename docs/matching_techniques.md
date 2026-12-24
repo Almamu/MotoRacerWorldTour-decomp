@@ -3361,6 +3361,14 @@ two (or two merged into one).
   that isn't one of the chunk's small globals a split `lui`/`sw %lo`, not
   maspsx's `$at` form. chunk_45's `func_8006BABC`, `func_8006C7CC`,
   `func_8006C85C` and `func_8006C8EC` matched with them.
+  An array alias declared small fixes a loop's table too: chunk_39's
+  `func_8005F638` reads its `u16 [][9]` table in a loop where
+  `-fmove-all-movables` hoisted the array's `%hi` out of the loop (then
+  rematerialized through `$t8`); through `extern int D_800C6FD8_s
+  asm("D_800C6FD8");` (read as `(u16 *)&D_800C6FD8_s`) it's one `la` in
+  the loop, as the original's. But a small alias whose address has a
+  constant offset folded in (`((short *)&x)[i + 0x800]`) is a constant the
+  loop pass hoists after all (chunk_42's `func_800663AC`).
 - **The base of an indexed address through an accessor.** When the
   original adds the index to the array's address (`addiu $v1, $s2, 0x470;
   addu $a2, $v1, $s4`) and GCC adds the field's offset to the index first,
