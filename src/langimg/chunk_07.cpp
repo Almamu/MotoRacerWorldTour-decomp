@@ -272,7 +272,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers and two runs (94 off): the loop counter is set at the top in the original (in the prologue), and the same register differences as func_8001FEE4 (camera $a3 for $a2, the Z scale factors swapped, the vertices' ends swapped) */
+/* Registers and two runs (68 off, 94 before wave 4's sweeps): the loop counter is set at the top in the original (in the prologue), and the same register differences as func_8001FEE4 (camera $a3 for $a2, the Z scale factors swapped, the vertices' ends swapped) */
 /* The particles drawn as lines (LINE_F2, white) from their position to
  * their last one, through the camera; the count drawn in m_4B0E. */
 void func_8001FCC8(Particles *ps) {
@@ -291,8 +291,8 @@ void func_8001FCC8(Particles *ps) {
     Particle *e;
     int i;
 
-    GTE_SET_ROT_VA(&cam->m_view);
     lens = cam->m_lens;
+    GTE_SET_ROT_VA(&cam->m_view);
     k = lens->m_1C << 16;
     GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
     code = 0x40FFFFFF;
@@ -315,11 +315,12 @@ void func_8001FCC8(Particles *ps) {
             continue;
         }
         {
-            int ax = e->m_pos.vx - cx;
             int ay = e->m_pos.vy - cy;
-            int az = e->m_pos.vz - cz;
+            int ax = e->m_pos.vx - cx;
             int bx = e->m_prev.vx - cx;
-            int by = e->m_prev.vy - cy;
+            int az = e->m_pos.vz - cz;
+            int by = e->m_prev.vy;
+            by -= cy;
             int bz = e->m_prev.vz - cz;
             int xy;
 
@@ -363,7 +364,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001FCC8);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers only (40 off): the camera pointer, the matrix address, the
+/* Registers only (31 off, 40 before the lens read went in a do-while): the camera pointer, the matrix address, the
  * vertices' ends and the ordering table and its limit in other registers.
  * The permuter's two finds took it from 69: the Z scale's sum written
  * << 11 first, and the first vertex's three shifts in a do { } while (0). */

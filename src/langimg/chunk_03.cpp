@@ -979,8 +979,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", func_80018AEC);
 #endif
 
 #ifdef NON_MATCHING
-/* Equivalent; scheduling: the original stores D_800C885C and D_800C885D
- * before halving the colour, and its branches are laid out otherwise */
+/* 83 off (164 before wave 4's sweeps): the original stores D_800C885C and D_800C885D before
+ * halving the colour, and its branches are laid out otherwise. The flipped corners are written
+ * x - (1 - w): with x - 1 - w, as the draft had them, it is 154 off. */
 /* Draws a prim's 2D item at (x, y) if on screen: a texture (with a white
  * frame for kind 6), or a list of items; page is its colour, halved. */
 void func_80019114(int *prim, int page, int x, int y) {
@@ -1000,7 +1001,9 @@ void func_80019114(int *prim, int page, int x, int y) {
         c[1] >>= 1;
         c[2] >>= 1;
         c[3] >>= 1;
-        D_800C8860 = page;
+        do {
+            D_800C8860 = page;
+        } while (0);
         align = func_800188CC(prim);
         if (!(prim[0] & 7)) {
             UiTexture *t = (UiTexture *)prim[2];
@@ -1018,10 +1021,10 @@ void func_80019114(int *prim, int page, int x, int y) {
                     switch (align & 0xF0) {
                     case 0x10:
                         w /= 2;
-                        x0 = x - 1 - w;
+                        x0 = x - (1 - w);
                         break;
                     case 0x20:
-                        x0 = x - 1 - w;
+                        x0 = x - (1 - w);
                         w = 0;
                         break;
                     case 0:
@@ -1031,10 +1034,10 @@ void func_80019114(int *prim, int page, int x, int y) {
                     switch (align & 0xF00) {
                     case 0x100:
                         h /= 2;
-                        y0 = y - 1 - h;
+                        y0 = y - (1 - h);
                         break;
                     case 0x200:
-                        y0 = y - 1 - h;
+                        y0 = y - (1 - h);
                         h = 0;
                         break;
                     case 0:
@@ -1055,8 +1058,8 @@ void func_80019114(int *prim, int page, int x, int y) {
                     p[3] = XY(x0, y + h);
                     p[4] = XY(x + w, y + h);
                     p[5] = XY(x + w, y0);
-                    p[6] = 0x55555555;
                     ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
+                    p[6] = 0x55555555;
                     D_800C8C70 += 0x1C;
                 }
             }

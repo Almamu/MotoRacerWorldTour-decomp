@@ -20,7 +20,7 @@ ring's first), a racer and its slot, a camera's state.
 | `func_8001B84C` | matches | the race state's frame |
 | `func_8001B974` | asm | an entry's step (715 instructions) |
 | `func_8001C4A0` | parked | a position along the track: 220 off, the saved registers rotated |
-| `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`) |
+| `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 48 off, from 95, wave 4) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
 | `func_8001CC14` | parked | the ring by distance and its biggest gap: one register (3 off, wave 4) |
 | `func_8001CF34` | matches | places by distance |
@@ -117,3 +117,7 @@ From 111 to 3 off:
   through the local the tests used (41 to 7).
 - **The sort's test written `q->m_dist > p->m_dist`** (7 to 3).
 Left: the gap search's previous index in `$a1` where the original has `$a2`.
+
+`func_8001C8C0` went from 95 to 48 off with greedy `tools/sweep.py` runs:
+the second section's pointer is taken after the first lane's width is read,
+and the first rotation call is in a `do { } while (0)`.

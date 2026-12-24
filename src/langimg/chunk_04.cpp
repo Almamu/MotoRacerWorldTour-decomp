@@ -449,7 +449,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001A2A0);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers: x copied to $t7, the texture and the table pointers in other
+/* Registers (30 off, 80 before wave 4's sweeps): x copied to $t7, the texture and the table pointers in other
  * registers */
 /* Draws a range as a sprite, its width filled to fill (4.12), then the
  * draw mode for abr (-1: opaque) and back. */
@@ -798,7 +798,7 @@ void func_8001AFB0(Grid *g, SVECTOR *c, Vector3 *v) {
 }
 
 #ifdef NON_MATCHING
-/* Registers and scheduling (66 off, 91 instructions for 90): the original loads all of the floor's slope before the eight ctc2s, here the last one's after the first five; one asm statement for all eight, or (int) casts to load them early, run out of registers (a saved $s0) */
+/* Registers and scheduling (36 off, 66 before wave 4's sweeps): the original loads all of the floor's slope before the eight ctc2s, here the last one's after the first five; one asm statement for all eight, or (int) casts to load them early, run out of registers (a saved $s0) */
 /* The floor's height under a position (24.8), from the slope of the half
  * of the cell it's in (the other half's when a second slope is set and the
  * position is past its line), and that slope's normal in n when given. */
@@ -817,10 +817,14 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
     int m;
 
     if (w & 0x8000) {
-        l0 = 0;
+        do {
+            l0 = 0;
+        } while (0);
         l1 = 0;
         l2 = 0;
-        bk0 = 0;
+        do {
+            bk0 = 0;
+        } while (0);
         bk1 = 0;
     } else {
         int s;
@@ -838,13 +842,16 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
     dz = (v->vz - g->m_z) >> 5;
     GTE_SET_IR(dx, 0, dz);
     GTE_MVMVA_LIRBK();
-    GTE_GET_MAC13(d, m);
+    do {
+        GTE_GET_MAC13(d, m);
+    } while (0);
     if (d > 0) {
         a = b;
         GTE_MFC2(m, 26);
     }
     if (n) {
-        int x = a[0] << 12;
+        int x = a[0];
+        x <<= 12;
         int y = a[1] << 12;
         int z = a[2] << 12;
 
@@ -859,7 +866,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001AFF4);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers (123 off, 126 instructions for 125): the original's shape (the loop entered at its test, the first try's height placed before the loop body; the eight ctc2s as one statement with the slope's last two loaded as int), but out is copied to $t8 because $a2 holds a slope value here, and every register after that differs. The plainer for (;;) loop with the height computed inside it places that block after the loop */
+/* Registers (25 off, 123 before the greedy sweeps of wave 4): the original's shape (the loop entered at its test, the first try's height placed before the loop body; the eight ctc2s as one statement with the slope's last two loaded as int), but out is copied to $t8 because $a2 holds a slope value here, and every register after that differs. The plainer for (;;) loop with the height computed inside it places that block after the loop */
 /* A position put back on the floor (func_8001AFF4's slopes): when it's
  * under the slope of the half it's in, it's moved out along that slope's
  * normal (both halves tried when the cell has two); when it's above on the

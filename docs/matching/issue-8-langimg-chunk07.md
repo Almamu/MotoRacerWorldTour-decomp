@@ -51,7 +51,7 @@ the first field, and a second pointer to `h` did not change it.
 | Function | State | Notes |
 |---|---|---|
 | `func_8001F7E4` | parked | the particles drawn as sprites: a first draft, registers (263 off, wave 3) |
-| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers, two runs (94 off) |
+| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers (68 off, wave 4: the lens read before the rotation is set, two coordinates' order, one split) |
 | `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (31 off, wave 4: `lens = cam->m_lens;` in a `do { } while (0)`) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
 | `func_800203A8` | matches | a node's ends and its slot's box (wave 2) |

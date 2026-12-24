@@ -236,7 +236,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001C4A0);
 #endif
 
 #ifdef NON_MATCHING
-/* A first draft, right in shape: the two sections' offsets swap saved registers and the lane reads are scheduled otherwise (95 off) */
+/* A first draft, right in shape: the two sections' offsets swap saved registers and the lane reads are scheduled otherwise (48 off, 95 before wave 4's sweeps) */
 /* A position on the track: between point pt of section sec and the next
  * one (frac in 4.12), across in lane by its interpolated width along the
  * line's normal on the ground; that normal in dir if asked. */
@@ -256,8 +256,8 @@ void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, 
         }
     }
     a = &t->m_sections[sec];
-    b = &t->m_sections[ns];
     w0 = a->m_lanes[lane][pt].m_width;
+    b = &t->m_sections[ns];
     w1 = b->m_lanes[lane][np].m_width;
     r1.vx = D_800BF3A0[a->m_pts[pt].m_angle & 0xFFF][1];
     r1.vy = 0;
@@ -276,7 +276,9 @@ void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, 
     if (dir) {
         VecCopy(dir, &r1);
     }
-    func_8009964C(&r1, w);
+    do {
+        func_8009964C(&r1, w);
+    } while (0);
     func_80099D48(&r1, 12);
     q = t->m_sections[sec].m_pts[pt].m_pos;
     VecCopyL(out, &t->m_sections[ns].m_pts[np].m_pos);

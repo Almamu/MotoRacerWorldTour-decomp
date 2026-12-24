@@ -83,7 +83,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `func_8001889C`, `func_800188CC` | match | a rotation; the alignment table (split addresses) |
 | `func_80018954` | parked | a position on screen; stack addresses (111 off, the body as an inline function) |
 | `func_80018AEC` | parked | the text drawer: registers, a reload |
-| `func_80019114` | parked | a prim's 2D item: scheduling of two global stores and branch layout |
+| `func_80019114` | parked | a prim's 2D item: scheduling of two global stores and branch layout (83 off, wave 4) |
 | `func_800194E4` | matches | a 2D object's draw: the page tested twice, the prim read again |
 | `func_80019578` | matches | a sequence started |
 
@@ -121,3 +121,13 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
   (a line ending in `{`).
 - `try_func` can't check a function once its `.s` is gone. When a flag
   changes for the whole chunk, `make` (and `diff_func`) is the check.
+
+## Wave 4, group 1: `func_80019114`
+
+From 164 to 83 off with greedy `tools/sweep.py` runs: the page's store
+in a `do { } while (0)`, two packet words stored in the other order, and the
+flipped corners computed as `x - (1 - w)` (and `y - (1 - h)`) where the
+draft had `x - 1 - w`. That last one changes the meaning, but written
+`x - 1 - w` the function goes back to 154 off. Most likely the original
+computes `x + w - 1`, so the draft had the sign wrong. Check it against the
+asm before matching the rest.

@@ -49,7 +49,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001ACE4` | parked | a plane test through the GTE: scheduling, registers |
 | `func_8001AD78`, `func_8001AD9C`, `func_8001AE40` | match | a ratio, an interpolation, a plane crossing |
 | `func_8001AF3C`, `func_8001AFB0` | match | positions to cells and back |
-| `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers, one load late (66 off) |
+| `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers (36 off, from 66, wave 4) |
 | `func_8001B15C` | parked | a position put back on the floor along the slope's normal (GTE): registers (25 off, from 123, wave 4) |
 | `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors) |
 | `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
@@ -144,3 +144,7 @@ each round):
   D_800CBDC0; ot += 1;`, the step `p += 2` and the first word's store in
   `do { } while (0)`, the second packet's two words stored in the other
   order.
+
+`func_8001AFF4` went from 66 to 36 off the same way: the two zeroed light
+words and the GTE read each in a `do { } while (0)`, and the normal's
+first word shifted as its own statement.
