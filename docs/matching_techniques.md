@@ -1632,6 +1632,20 @@ bigger frame), read the row through one pointer bumped in between:
 `int *e = tab[n]; int x = *e++ - 0x20; int y = *e + 0x20;`. `e[0]` and
 `e[1]` (or `tab[n][0]`, `tab[n][1]`) are still reduced. chunk_33's
 `func_800539DC`, 46 to 13 aligned with that and two other edits.
+The same when an inline's row index becomes a constant: chunk_35's
+`Restart35` clears `o->m_378->m_54[n].m_t[j]` with `n` 1 or 0, and GCC
+strength-reduced `j * 4` with the row's offset folded into the counter
+(`addiu $a0, $zero, 0x20`, then `+ 4`); the original reloads `m_378` and
+indexes from `j` in each pass (`sll $v0, $a1, 2`). A row pointer read
+in the loop's body (`u32 *tt = o->m_378->m_54[n].m_t; tt[j] = -1;`) gives
+that (`func_800574EC`, 55 to 2 aligned with the edits below).
+
+**A test another one implies: an `if` of its own.** `if (tm > 0 && tm !=
+-1)` loses its second test (GCC folds it away; `tm > 0` already rules
+out -1). The original keeps it (`blez`, then `addiu $s3, $zero, -1; beq
+$a1, $s3`, with the -1 reused for a later argument): `if (tm > 0) { if
+(tm != -1) { ... } }` does (chunk_35's `func_800574EC`, which also got
+two saved registers back in order from it).
 
 ### Temporaries and folding
 
