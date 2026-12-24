@@ -335,3 +335,17 @@ so the scheduler or register allocation moves it, not the source.
   inline of their own or locals for `m->t` and `o->t` in the inline (27
   aligned), and the product written out at its two uses (200) don't
   reach it.
+
+## Group 4u (tries, nothing kept)
+
+- `-fmove-all-movables` on the whole chunk changes no matched function
+  (the objects compared function by function), and takes
+  `func_800716A0` from 24 to 18 aligned (172 off by position, the two
+  dead loads still missing); `func_80071ED8` and `func_80072A3C` don't
+  move. With the flag, `Clear48(c, x, -1)` with its unused parameters (or
+  read as the -1s), `x` and -1 copied into block locals, and `step = -1;`
+  set before the init loop leave it at 18: the original's dead `lw $t2,
+  0x138($sp)` and `addiu $v1, $zero, -1` look like a loop's hoisted
+  invariants (the walk passes `x` and tests `!= -1`), but every loop's
+  preheader in ours is after the switch. Not kept, as it's worse by
+  position.
