@@ -221,3 +221,15 @@ in a scratch register and copy it, where the original negates straight
 into the result's register; the clamp forms that matched
 `func_8002FBA4` don't help here (44 aligned), and the motor's copy into
 `$a1` for the `m_D8` read is the open problem (matching_techniques.md).
+
+### Second batch
+
+- `func_80030644`: 61/33 -> 63/20. The first and last clamps written
+  lower bound first, `a = -lim; if (x >= a) { a = lim; if (x <= a) a =
+  x; }` (the original negates the bound straight into the result's
+  register, then branches to the join with `lim` in the delay slot and
+  falls through to `x`; the ternary and the `if`/`else if` chain negate
+  into a scratch register and copy it); the half bound read again,
+  `b->m_motor->m_B8 / 2` (the original reloads `m_B8` there: found by
+  comparing the loads' offsets of the two builds). The second clamp
+  doesn't take that form (28 aligned).
