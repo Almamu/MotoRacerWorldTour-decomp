@@ -473,3 +473,21 @@ each kept swap checked to keep the meaning):
   the registers move (61 aligned): the original copies `w` to `$t0`
   after `i * 4` (block-local, `$t0`) dies, ours keeps `w` out of `$t0`
   and `$t1` (its conflicts in `-dg` include both).
+- `func_80084720` (78 aligned), the racers' loop read with `-dL`: the
+  index's multiply by 0x568 is a chain of shift-and-add givs, and each
+  field's address a giv of its own (`r`, `+0x10`, `+0x14`, `+0x38`,
+  `+0x43`: five pointers; the original has three, with `+0x38` and
+  `+0x43` as `0x28` and `0x33` off the `+0x10` one). With the racers'
+  base in a local (`Rider57 *rs = f->m_2E8;`) the count drops to 257
+  (the original's 255) but the registers move (133 aligned); the two
+  fields through a `u8 *q = (u8 *)&r->m_10` are the same insns (CSE folds
+  the offsets back). `q` as its own giv (`pos + i * sizeof(Rider57)`,
+  `pos` the first racer's `m_10`) keeps `(plus (reg pos) 40)` but the
+  giv isn't replaceable (used after the colour's branch) and doesn't
+  combine. Not committed.
+- Greedy `tools/sweep.py` passes (3 rounds each) on the big parked
+  functions of chunks 58 to 64 found nothing better: `func_8008F368`
+  (163 aligned), `func_8008FD74` (177; its only finds by position swap
+  `GTE_AVSZ3_W()` after the `mfc2` of OTZ, which changes what it reads:
+  rejected), `func_80092C70` (122), `func_8008C884` (145),
+  `func_80085C28` (119).
