@@ -1809,6 +1809,10 @@ more, the rest lines up (412 off).
   `la` as the original; through the array, the split `lui` went first (2
   off). A function that needs split addresses in an unsplit chunk gets a
   chunk of its own (chunk_02c, cut out of chunk_02b).
+  chunk_02's `func_80015E04` too (`extern int D_800C4900;`, read
+  `*(int *)((u8 *)&D_800C4900 + (v << 2))`); there the next table's
+  address, wanted first, is taken into a local before that read
+  (`u8 **tab = D_800CC030;`, then `tab[i]`).
 - **Tables named for their last entry.** chunk_31 walks the five bikes
   from the last, and the tables beside them too, so splat named those
   tables for the fifth entry (three fields of one 8-byte table:
