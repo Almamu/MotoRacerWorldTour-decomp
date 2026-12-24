@@ -501,10 +501,14 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", func_80031500);
 #endif
 
 #ifdef NON_MATCHING
-/* The shape is the original's (the speed ratio clamped into a copy, the
- * state byte read once); left: the motor kept in a second register for its
- * high end in the original (a copy GCC doesn't make), the power's clamp, and
- * two instructions fewer here that shift the rest (157 off) */
+/* 39 off, 539 instructions as the original's. The clamps are nested ?:s
+ * (the power into its own variable, the low end of hi through hi), the
+ * three flag bytes read through S8() and the targets stored in each arm
+ * (one store after cross-jumping). Left: the original copies the motor
+ * after its load (addu $a2, $a0 in the m_16C test's delay slot) and reads
+ * its 0x13C through the copy, in the m_58 == 2 and == 1 arms; GCSE's PRE
+ * makes that copy for a second b->m_motor load, but its copy propagation
+ * then takes it away. And the ratio's registers at the start. */
 /* The engine sound channel's range from the speed and the motor, its
  * target set by the bike's state; the wheelie and slide flags at 0x4D8 and
  * 0x4D9, the flag 0x4DA when one ends. */
@@ -512,7 +516,7 @@ int func_80032A14(Bike *b) {
     int s = b->m_29C / (b->m_118 / 4096);
     int r = s < 0 ? 0 : (s > 0x1000 ? 0x1000 : s);
     int t = r;
-    int lo, hi, f, v;
+    int lo, hi, f;
 
     lo = 0;
     hi = 0x1000;
@@ -547,12 +551,10 @@ int func_80032A14(Bike *b) {
             int d = (m->m_13C - lo) * t / 4096;
             int q = (b->m_46C << 12) / m->m_120;
 
-            if (q < -0x1000) {
-                q = -0x1000;
-            } else if (q > 0x1000) {
-                q = 0x1000;
-            }
-            lo += d * abs(q) / 4096;
+            int c = q < -0x1000 ? -0x1000 : (q > 0x1000 ? 0x1000 : q);
+
+            d = d * abs(c) / 4096;
+            lo += d;
         }
         hi = m->m_13C;
     } else if (b->m_58 == 0) {
@@ -584,18 +586,10 @@ int func_80032A14(Bike *b) {
         } else {
             if ((b->m_14F & 2) || (b->m_14F & 1)) {
                 hi = r;
-                if (r < 0x800) {
-                    hi = 0x800;
-                } else if (m->m_13C < hi) {
-                    hi = m->m_13C;
-                }
+                hi = hi < 0x800 ? 0x800 : (m->m_13C < hi ? m->m_13C : hi);
             } else if (D_800C5E14->m_378->m_10->m_state == 7 && b->m_F0 > 0 && b->m_F2) {
                 hi = r;
-                if (r < 0x800) {
-                    hi = 0x800;
-                } else if (m->m_13C < hi) {
-                    hi = m->m_13C;
-                }
+                hi = hi < 0x800 ? 0x800 : (m->m_13C < hi ? m->m_13C : hi);
             }
             lo = m->m_13A;
         }
@@ -644,12 +638,12 @@ int func_80032A14(Bike *b) {
                 b->m_4D4 = 0;
             }
         } else if (!b->m_2DF) {
-            if (b->m_4D8) {
+            if (S8(b->m_4D8)) {
                 b->m_4DA = 1;
             }
             b->m_4D8 = 0;
         }
-        if (b->m_4D8) {
+        if (S8(b->m_4D8)) {
             b->m_4D4 += b->m_298;
             if (b->m_4D4 >= 0x1C3) {
                 b->m_4D8 = 0;
@@ -663,7 +657,7 @@ int func_80032A14(Bike *b) {
             if (b->m_29C > 0x400 && b->m_2DF && abs(b->m_39C) >= 0x334) {
                 b->m_4D8 = 1;
             } else if (!(mo->m_00 & 0x80) || !b->m_149) {
-                if (b->m_4D8) {
+                if (S8(b->m_4D8)) {
                     b->m_4D8 = 0;
                 }
             }
@@ -683,7 +677,7 @@ int func_80032A14(Bike *b) {
     if (D_800C5E14->m_378->m_10->m_state == 7 && b->m_F0 > 0 && b->m_F2) {
         f = 1;
     }
-    if (b->m_478 || (*(u32 *)&b->m_4D8 & 0xFFFFFF) || (s8)b->m_2E3) {
+    if (b->m_478 || (*(u32 *)&b->m_4D8 & 0xFFFFFF) || S8(b->m_2E3)) {
         f = 1;
     }
     b->m_454 = 0;
@@ -691,27 +685,36 @@ int func_80032A14(Bike *b) {
         b->m_454 = 1;
         b->m_4B8.m_04 = hi;
         if (b->m_58 == 0) {
-            v = *(u16 *)&b->m_4D8 ? 0x333 : 0x666;
+            if (*(u16 *)&b->m_4D8) {
+                b->m_4B8.m_08 = 0x333;
+            } else {
+                b->m_4B8.m_08 = 0x666;
+            }
         } else if (b->m_58 == 1) {
-            v = b->m_4D9 ? 0x4CC : 0x333;
+            if (b->m_4D9) {
+                b->m_4B8.m_08 = 0x4CC;
+            } else {
+                b->m_4B8.m_08 = 0x333;
+            }
         } else if (b->m_58 == 2) {
-            v = 0x333;
+            b->m_4B8.m_08 = 0x333;
         } else {
-            v = 0x400;
+            b->m_4B8.m_08 = 0x400;
         }
     } else {
         b->m_4B8.m_04 = lo;
-        if (b->m_58 == 0) {
-            v = 0x266;
-        } else if (b->m_58 == 2) {
-            v = 0x51E;
-        } else if (b->m_58 == 1) {
-            v = 0x2E1;
+        if (b->m_58 != 0) {
+            if (b->m_58 == 2) {
+                b->m_4B8.m_08 = 0x51E;
+            } else if (b->m_58 == 1) {
+                b->m_4B8.m_08 = 0x2E1;
+            } else {
+                b->m_4B8.m_08 = 0x400;
+            }
         } else {
-            v = 0x400;
+            b->m_4B8.m_08 = 0x266;
         }
     }
-    b->m_4B8.m_08 = v;
     if (b->m_4B8.m_04 < lo) {
         b->m_4B8.m_04 = lo;
     }

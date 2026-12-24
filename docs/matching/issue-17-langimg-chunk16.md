@@ -70,7 +70,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_80031500` | parked | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC: registers, 35 runs |
-| `func_80032A14` | parked | the engine sound's range and the wheelie flags: a copy, a clamp |
+| `func_80032A14` | parked | the engine sound's range and the wheelie flags: the motor's copy (PRE's, folded back), 39 off |
 | `func_80033280` | matches | the value at 0x500 from the distance |
 | `func_800333F8` | matches | the bike placed and reset |
 | `func_800334B0` | matches | whether it's past the upshift point |
@@ -113,3 +113,44 @@ second variable), turns the velocity toward the heading, sets 0x488 and
   copy. In the shape: 0x45C's address set again after the chain, copies
   of the motor and of its 0x130 for the blend, the doubled ratio's clamp,
   and 0x110 read once here where the original reads it again.
+
+## Group 2h, wave 4
+
+`func_80032A14` from 157 off to 39, now 539 instructions, the original's
+count:
+
+- **The power's clamp into its own variable**, as the speed ratio's: `int
+  c = q < -0x1000 ? -0x1000 : (q > 0x1000 ? 0x1000 : q);`, then `d = d *
+  abs(c) / 4096; lo += d;` (the quotient in `d`'s register, as the
+  original).
+- **The low end of `hi` through `hi`.** `hi = r; hi = hi < 0x800 ? 0x800 :
+  (m->m_13C < hi ? m->m_13C : hi);` in both arms, which cross-jumping
+  merges into one block as the original's (`if (r < 0x800) hi = 0x800;
+  else if (...)` gave another shape, 157 to 77 with this alone).
+- **The flag bytes through `S8()`.** The three tests of 0x4D8 and the one
+  of 0x2E3 load with `lb` (`(s8)b->m_2E3` loaded `lbu`).
+- **The target stored in each arm.** `b->m_4B8.m_08 = 0x333;` in every
+  arm, not a local stored once: cross-jumping merges the stores into one
+  `sw $v0` at the join, and each arm loads its constant into `$v0` as the
+  original. The bike's first `if` tests the kind against 0 with the 0
+  arm last (`if (b->m_58 != 0) { ... } else { ... = 0x266; }`).
+
+Left (39): the motor copies. The original copies the motor right after
+its load in the `m_58 == 2` and `== 1` arms (`addu $a2, $a0` in the
+`m_16C` test's delay slot) and reads its 0x13C (and only that) through
+the copy. That is GCSE's PRE: with `b->m_motor->m_13C` for those reads,
+`-dG`'s dump shows `PRE: bb 7, insn ..., copying expression 8 in insn 82
+to reg 514`, the copy right after the load, and the reloads replaced by
+the copy, as the original; but the copy propagation pass after PRE then
+replaces the copy by the first register (`COPY-PROP: Replacing reg 514`)
+and the code is the same as with `m->m_13C`. Inline functions taking the
+motor (the bonus, the whole low end with its 0x13A, the kind from 0x185)
+don't make a copy either: an unchanged parameter is the argument's
+register, and CSE follows the `m_16C` test past its block. A second
+`Motor *` local, a function-scope `m` set in every arm, a reassigned
+`m` in the block, `-fno-cse-skip-blocks`/`-follow-jumps` and GCC 2.95.2
+don't either. The copy of the ratio `t = r` does survive, its one use in a `mult`
+(a `PARALLEL` on MIPS; GCSE's copy propagation probably only rewrites
+plain `SET`s). The rest of the 39 is the ratio's registers at the start
+and the `$t0`/`$a2` they shift. A permuter run from here (2000
+iterations) found nothing.
