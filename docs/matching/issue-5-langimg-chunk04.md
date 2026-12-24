@@ -346,3 +346,11 @@ Built with `--cflags=-fno-move-all-movables` (appended after the chunk's
 the same (207 off, 85 aligned; only the `j` targets into the other
 functions move). The flag isn't what puts `-1` in a saved register, so a
 cut without it (the #428 method) wouldn't help this function.
+
+## Group 1r: `func_8001B15C` (still 11 aligned)
+
+The light colour's three words in all six orders, with the packed word
+either way round (`a[1] << 16 | (u16)a[0]`): 11 every time. In the
+original's registers `a[0]` is `$v1`, `a[2]` `$a0` and `a[3]` `$a1`
+(loaded in that order). Here they are `$a0`, `$v1` and `$a1`, loaded
+`a[0]`, `a[3]`, `a[2]`, whatever the order of the statements.

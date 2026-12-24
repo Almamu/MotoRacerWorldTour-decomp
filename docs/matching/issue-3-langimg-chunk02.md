@@ -354,3 +354,10 @@ the call through an inline: 39 to 53.
   `VSet02d(&pos, (Vector3 *)child->m_matp->t)` (the one before the call
   stays a struct copy). With these the saved registers of `parent` and
   `hidden` also came right, and it matched.
+
+## Group 1r: `func_80016C3C` (still 40 aligned)
+
+A `tools/sweep.py dowhile` run: the best is `zsf4`'s division in a `do {
+} while (0)` (39 aligned, 4 runs), and around `a = m->t` or `b =
+c->m_view.t` (to weigh `m` above the camera in local alloc) it is 39 too.
+Under `-fno-expensive-optimizations` it is 37 (the group's flag sweep).

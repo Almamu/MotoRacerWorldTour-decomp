@@ -296,3 +296,10 @@ original's (`d` `$a3` for `$a2` behind the width, 23333 against 12121;
 definition's pointer `$t9` for `$s2`). A block-local temporary for the
 `MULSHIFT`, `h` built in two steps, `p = q0 + 10` and the half height in
 a new variable or in `scale` were no better.
+
+## Group 1r: `func_8001FCC8` and `func_8001FEE4` (unchanged)
+
+The links as `ADD_PRIM_E` (with the entry in a local or not), and the
+depth limit in a block-local before the clamp: `func_8001FCC8` stays at
+15 aligned and `func_8001FEE4` at 24 (two runs out of place with
+`ADD_PRIM_E`).
