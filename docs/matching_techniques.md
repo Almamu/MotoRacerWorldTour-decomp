@@ -1570,6 +1570,16 @@ for the rest (chunk_38's `func_8005E000`, `RecHalves38`).
   (`m_state : 4` at bit 16, `m_mode : 2` at bit 20), each assignment keeps
   its own. An anonymous union with the word keeps the other functions'
   `int` uses as they were.
+- **A union member's load can be scheduled late.** chunk_65's
+  `func_800937F8` reads a face's third index from a `u16` in an anonymous
+  union (`f->m_04`). GCC put that load after the first scratchpad store,
+  and the original has it right after the first word's `lw`, in its delay
+  slot. Read through a cast of the union's other member (`*(u16
+  *)&f->m_04w`), the load moved up: 39 off to 13 (it matched after two
+  more changes, the first word shifted in place and the clip flags read
+  into locals before the `&`). When a field in a union loads later than
+  the original's, try the cast. It didn't help `func_80094590`'s `short`
+  halves of a word.
 - **Flags cleared one `and` at a time.** chunk_32's `func_80053250`
   clears a short's flags with an `and` per bit (`-2` then `-3`) and sets
   them with one `ori`: read into an `int` (`lh`), `f &= ~1; f &= ~2;`

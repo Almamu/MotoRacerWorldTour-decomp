@@ -133,58 +133,69 @@ void func_80094FD4(Vec65 *v);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80093150);
 
-#ifdef NON_MATCHING
-// The original steps the face pointer in the loop's delay slot from one face before the first; the rest is registers and the order of the index loads (28 off).
+/* The n faces of three points drawn: each point's vertex put in the
+ * scratchpad, and the face drawn unless all three are clipped by one plane.
+ * The pointer starts one face before the first, the third index is read
+ * through a cast (through the union's u16 its load came after the first
+ * store), and the clip flags are read into locals before they're and-ed. */
 void func_800937F8(void *o, Pt65 *v, Face65 *f, int n) {
+    int i = n;
     u8 *clip = (u8 *)0x1F800030;
 
-    int i;
+    f--;
+    for (; i; i--) {
+        int i0, i1, i2;
+        int c0, c1, c2;
 
-    for (i = n; i; i--, f++) {
-        int w = f->m_00;
-        int i2 = f->m_04;
-        int i0 = w & 0xFFFF;
-        int i1 = w >> 16;
+        f++;
+        i1 = f->m_00;
+        i2 = *(u16 *)&f->m_04w;
+        i0 = i1 & 0xFFFF;
+        i1 >>= 16;
 
         ((Pt65 **)0x1F800000)[0] = &v[i0];
         ((Pt65 **)0x1F800000)[1] = &v[i1];
         ((Pt65 **)0x1F800000)[2] = &v[i2];
-        if (!(clip[i0] & clip[i1] & clip[i2])) {
+        c0 = clip[i0];
+        c1 = clip[i1];
+        c2 = clip[i2];
+        if (!(c0 & c1 & c2)) {
             func_80092C70(o, f);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800937F8);
-#endif
 
-#ifdef NON_MATCHING
-// As func_800937F8, with four points (44 off).
+/* As func_800937F8, with four points. */
 void func_800938D0(void *o, Pt65 *v, Face65 *f, int n) {
+    int i = n;
     u8 *clip = (u8 *)0x1F800030;
 
-    int i;
+    f--;
+    for (; i; i--) {
+        int i0, i1, i2, i3;
+        int c0, c1, c2, c3;
 
-    for (i = n; i; i--, f++) {
-        int w0 = f->m_00;
-        int w1 = f->m_04w;
-        int i0 = w0 & 0xFFFF;
-        int i1 = w0 >> 16;
-        int i2 = w1 & 0xFFFF;
-        int i3 = w1 >> 16;
+        f++;
+        i1 = f->m_00;
+        i3 = f->m_04w;
+        i0 = i1 & 0xFFFF;
+        i1 >>= 16;
+        i2 = i3 & 0xFFFF;
+        i3 >>= 16;
 
         ((Pt65 **)0x1F800000)[0] = &v[i0];
         ((Pt65 **)0x1F800000)[1] = &v[i1];
         ((Pt65 **)0x1F800000)[2] = &v[i2];
         ((Pt65 **)0x1F800000)[3] = &v[i3];
-        if (!(clip[i0] & clip[i1] & clip[i2] & clip[i3])) {
+        c0 = clip[i0];
+        c1 = clip[i1];
+        c2 = clip[i2];
+        c3 = clip[i3];
+        if (!(c0 & c1 & c2 & c3)) {
             func_80092C70(o, f);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800938D0);
-#endif
 
 #ifdef NON_MATCHING
 // The planes' addresses (the original computes each from the view and i) and registers (114 off). The projection's body is func_80093C80's written out: as an inline function GCC called it.

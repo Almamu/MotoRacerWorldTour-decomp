@@ -98,8 +98,8 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_80093150` | asm | 440 instructions, GTE |
-| `func_800937F8` | parked | faces of three points: the loop's pointer |
-| `func_800938D0` | parked | faces of four points: the loop's pointer |
+| `func_800937F8` | matches | faces of three points |
+| `func_800938D0` | matches | faces of four points |
 | `func_800939CC` | parked | a view's planes: addresses and registers |
 | `func_80093C80` | matches | a camera's projection |
 | `func_80093DA0` | matches | a triangle subdivided (wave 2) |
@@ -230,3 +230,23 @@ may stand for however the original got at it.
   and the packet's colours loaded together after the length byte; neither
   `ADD_PRIM` with fixed `$a1`/`$a2` nor the colours read into locals first
   changed that.
+
+## Group 5, wave 4
+
+- `func_800937F8` (faces of three points) matches, from 28 off. It keeps
+  wave 3's loop (the face pointer from one before the first, stepped at
+  the top) and adds three changes:
+  - The count is read first (`int i = n;` before the clip table), which
+    gives the original's prologue.
+  - The third index is read through a cast of the union's other member
+    (`*(u16 *)&f->m_04w`). Through `f->m_04`, its `lhu` came after the first
+    scratchpad store; now it sits in the first `lw`'s delay slot, as in the
+    original. That took it to 13 off.
+  - The first word is read into the second index and shifted in place
+    (`i1 = f->m_00; i0 = i1 & 0xFFFF; i1 >>= 16;`), a permuter run's hint,
+    and the clip flags are read into locals before they're and-ed (`c0 =
+    clip[i0]; ...; if (!(c0 & c1 & c2))`).
+- `func_800938D0` (faces of four points) matches, from 44 off, with the same
+  loop and reads: each word is read into the second index of its pair and
+  shifted in place, and the four flags are read into locals. Its second
+  word needs no cast (`f->m_04w`, an `int`).
