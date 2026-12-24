@@ -161,7 +161,7 @@ extern int D_800D604C[]; // the retries left
 extern int D_800D6050[]; // the sectors
 extern u8 *D_800D6054[]; // the buffer
 extern volatile int D_800D6094[];
-extern int D_800D60C8[];
+extern volatile int D_800D60C8[];
 extern "C" {
 void func_800A29E0(void);
 int lseek(int fd, int off, int whence);
@@ -533,7 +533,6 @@ extern int D_800BC930[];
 extern int D_800BC934[];
 extern int D_800D60BC[];
 extern int D_800D60C0[];
-extern int D_800D60C8[];
 extern char *D_800D6070[];
 extern "C" const char D_800B7BE8[];
 extern "C" const char D_800B7BFC[]; // "%d %d\n", in .rodata (defined after its use, see D_800B7BD4)
@@ -606,7 +605,6 @@ int func_800A4614(int n, int *out) {
         if ((D_800D6098[0][n].m_08 = func_800A2AB0()) != -1) {
             switch (D_800D6098[0][n].m_08) {
             case 0:
-            case 2:
                 D_800D6098[0][n].m_04 = 1;
                 D_800D6098[0][n].m_00 = 4;
                 break;
@@ -614,6 +612,10 @@ int func_800A4614(int n, int *out) {
             case 3:
                 D_800D6098[0][n].m_04 = 4;
                 D_800D6098[0][n].m_00 = 0x12;
+                break;
+            case 2:
+                D_800D6098[0][n].m_04 = 1;
+                D_800D6098[0][n].m_00 = 4;
                 break;
             }
         }
@@ -636,13 +638,16 @@ int func_800A4614(int n, int *out) {
         if ((D_800D6098[0][n].m_08 = func_800A2AA0()) != -1) {
             switch (D_800D6098[0][n].m_08) {
             case 0:
-            case 2:
                 D_800D6098[0][n].m_04 = 1;
                 D_800D6098[0][n].m_00 = 6;
                 break;
             case 1:
                 D_800D6098[0][n].m_04 = 4;
                 D_800D6098[0][n].m_00 = 0x12;
+                break;
+            case 2:
+                D_800D6098[0][n].m_04 = 1;
+                D_800D6098[0][n].m_00 = 6;
                 break;
             case 3:
                 D_800D6098[0][n].m_04 = 0xF;
@@ -669,44 +674,37 @@ int func_800A4614(int n, int *out) {
         r = D_800D6098[0][n].m_04;
         break;
     case 8:
-        D_800D6098[0][n].m_04 = func_800A2AC0(n, 0, (int)out, 0, 1);
-        if (D_800D6098[0][n].m_04) {
+        if ((D_800D6098[0][n].m_04 = func_800A2AC0(n, 0, (int)out, 0, 1)) != 0) {
             D_800D6098[0][n].m_00 = 0x12;
         }
         r = D_800D6098[0][n].m_04;
         break;
     case 9:
-        D_800D6098[0][n].m_04 = func_800A2AC0(n, D_800D6098[0][n].m_0C, D_800D6098[0][n].m_14,
-                                              D_800D6098[0][n].m_18, 0);
-        if (!D_800D6098[0][n].m_04) {
+        if ((D_800D6098[0][n].m_04 = func_800A2AC0(n, D_800D6098[0][n].m_0C, D_800D6098[0][n].m_14,
+                                              D_800D6098[0][n].m_18, 0)) == 0) {
             *out = 0;
             D_800D6098[0][n].m_00 = 8;
         }
         r = D_800D6098[0][n].m_04;
         break;
     case 10:
-        D_800D6098[0][n].m_04 =
-            func_800A32A0(n, (char *)D_800D6098[0][n].m_10, (char *)D_800D6098[0][n].m_0C,
-                          (u8 *)D_800D6098[0][n].m_14, D_800D6098[0][n].m_18, 0);
-        if (!D_800D6098[0][n].m_04) {
+        if ((D_800D6098[0][n].m_04 = func_800A32A0(n, (char *)D_800D6098[0][n].m_10, (char *)D_800D6098[0][n].m_0C,
+                          (u8 *)D_800D6098[0][n].m_14, D_800D6098[0][n].m_18, 0)) == 0) {
             *out = 0;
             D_800D6098[0][n].m_00 = 0xC;
         }
         r = D_800D6098[0][n].m_04;
         break;
     case 11:
-        D_800D6098[0][n].m_04 =
-            func_800A32A0(n, (char *)D_800D6098[0][n].m_10, (char *)D_800D6098[0][n].m_0C,
-                          (u8 *)D_800D6098[0][n].m_14, D_800D6098[0][n].m_18, 0x20);
-        if (!D_800D6098[0][n].m_04) {
+        if ((D_800D6098[0][n].m_04 = func_800A32A0(n, (char *)D_800D6098[0][n].m_10, (char *)D_800D6098[0][n].m_0C,
+                          (u8 *)D_800D6098[0][n].m_14, D_800D6098[0][n].m_18, 0x20)) == 0) {
             *out = 0;
             D_800D6098[0][n].m_00 = 0xC;
         }
         r = D_800D6098[0][n].m_04;
         break;
     case 12:
-        D_800D6098[0][n].m_04 = func_800A32A0(n, 0, 0, (u8 *)out, 0, 1);
-        if (D_800D6098[0][n].m_04) {
+        if ((D_800D6098[0][n].m_04 = func_800A32A0(n, 0, 0, (u8 *)out, 0, 1)) != 0) {
             D_800D6098[0][n].m_00 = 0x12;
         }
         r = D_800D6098[0][n].m_04;
@@ -726,6 +724,12 @@ int func_800A4614(int n, int *out) {
             func_800A5DA4(D_800B7C04);
             D_800D6098[0][n].m_08 = D_800D60C0[0];
             switch (D_800D6098[0][n].m_08) {
+            case 2:
+            case 3:
+                D_800D6098[0][n].m_04 = 2;
+                D_800D6098[0][n].m_00 = 0x12;
+                func_800A5DA4(D_800B7C10);
+                break;
             case 0:
                 func_800A2A40();
                 if (!_card_read(D_800BC89C[n], 0, (u8 *)&D_800D6098[0][n].m_3C[16])) {
@@ -736,12 +740,6 @@ int func_800A4614(int n, int *out) {
                     D_800D6098[0][n].m_04 = 0;
                     D_800D6098[0][n].m_00 = 0xF;
                 }
-                break;
-            case 2:
-            case 3:
-                D_800D6098[0][n].m_04 = 2;
-                D_800D6098[0][n].m_00 = 0x12;
-                func_800A5DA4(D_800B7C10);
                 break;
             }
         }
