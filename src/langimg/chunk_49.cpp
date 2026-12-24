@@ -200,11 +200,14 @@ struct Time49 {
 extern Time49 D_800D6124;
 extern int D_800C87B4, D_800C8744; // vtables
 // The track's tables by kind and section (indexed by bytes, as chunk_48's)
-extern const int D_800C845C[]; // how many sections per kind (const: the loop reads it once)
-extern int D_800C849C;         // the sections per kind, 4 each
-extern int D_800C84EC;         // each section's first point
-extern int D_800C8504;         // each point's next, 11 per section
-extern int D_800C860C;         // each point's distance, 11 per section
+// How many sections per kind (16 of them). Declared const, so the loop reads it once, and
+// with a size of 8 bytes or less, so GCC takes it for -G8 small data and adds the index
+// before loading the table's address, as the original does (the address is still lui/addiu).
+extern const int D_800C845C[2];
+extern int D_800C849C; // the sections per kind, 4 each
+extern int D_800C84EC; // each section's first point
+extern int D_800C8504; // each point's next, 11 per section
+extern int D_800C860C; // each point's distance, 11 per section
 void func_80073AA0(void *g, int k, int *lo, int *hi);
 Ent49 *func_8007345C(Pool49 *p, Rng49 *r);
 int func_8007351C(Pool49 *p);
@@ -423,11 +426,9 @@ void func_800736BC(Pool49 *p, Who49 *w) {
 
 #define TAB49(t, i) (*(int *)((u8 *)&(t) + ((i) << 2)))
 
-#ifdef NON_MATCHING
-// The count's address built in another order and the first section's table address loaded
-// before the section (12 off). The count is read once as the original does with its table
-// declared const; the sections' pointer is stepped. The first point is read into j, the walk's
-// variable, as the original's registers show (33 off to 12).
+/* A kind's lowest and highest distance along the track, over its sections' points (the
+ * sections' count read once: see its declaration; *lo's constant set before the first
+ * section's read, which comes before the store) */
 void func_80073AA0(void *g, int k, int *lo, int *hi) {
     int *ids;
     int s;
@@ -435,9 +436,10 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
     int i;
     int j;
 
-    *lo = 0x7FFFFFFF;
+    int m = 0x7FFFFFFF;
     ids = (int *)((u8 *)&D_800C849C + (k << 4));
     s = ids[0];
+    *lo = m;
     j = TAB49(D_800C84EC, s);
     base = TAB49(D_800C860C, s * 11 + j);
     *hi = 0x80000000;
@@ -470,9 +472,6 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_80073AA0);
-#endif
 
 // A distance along the track brought within half its length
 static inline int Wrap49(int d, int half, int len) {

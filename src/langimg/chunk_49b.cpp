@@ -4,6 +4,8 @@
  * with -fno-rerun-cse-after-loop (docs/matching/issue-50-langimg-chunk49.md) */
 
 extern "C" {
+int abs(int x);
+
 // An entry, 0xCC bytes
 struct Ent49 {
     int m_00;
@@ -391,26 +393,23 @@ void func_800747A8(Obj49 *o, int dir, int *t, int n) {
 }
 
 #ifdef NON_MATCHING
-// 18 off (49 before the walk's link was a copy of r per branch and the count read on its own,
-// before the direction): the mode's tests (the original's tree: == 2, < 3, == 3, which a
-// `case 1: break;` gives, but with two copies of the direction and the flags word: 72 off),
-// the loads' order, and the direction and the flags word copied into other registers.
+// 4 off (18 before |direction| was abs(), the mode read with it and the tests read the field
+// again): the case-2 negation's read-modify-write takes a copy of the flags word (in the delay
+// slots of both branches to it) where the original uses $a1 directly.
 /* The link |direction| steps along, the direction chosen first by the mode. */
 Lnk49 *func_80074924(Obj49 *o) {
-    int n = o->m_0Cf.m_a;
-    int d;
+    int n = abs(o->m_0Cf.m_a);
+    int mode = o->m_08;
+    Lnk49 *r;
+    r = 0;
 
-    if (n < 0) {
-        n = -n;
-    }
-    d = o->m_0Cf.m_a;
-    Lnk49 *r = 0;
-
-    switch (o->m_08) {
+    switch (mode) {
+    case 1:
+        break;
     case 2: {
         Lnk49 *c = o->m_28;
 
-        if ((c->m_08 && d > 0) || (c->m_04->m_08 && d < 0)) {
+        if ((c->m_08 && o->m_0Cf.m_a > 0) || (c->m_04->m_08 && o->m_0Cf.m_a < 0)) {
             o->m_0Cf.m_a = -o->m_0Cf.m_a;
         }
         break;
