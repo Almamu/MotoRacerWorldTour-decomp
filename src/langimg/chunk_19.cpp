@@ -244,8 +244,8 @@ void func_80038370(Menu19 *m, Game19 *a);
 void func_80038B24(Tab19 *t, void *a);
 }
 
-#ifdef NON_MATCHING
-// The original keeps 1 in a saved register for the item kind's compare too (with 3, 5 and 0xFF0000; the chunk has -fmove-all-movables), so the reference r goes on the stack; GCC compares with 1 in $t0 and keeps r in $s5 (34 off).
+// A menu's items for the player: a kind 5 item steps into the group it names, passing the group itself on as the
+// reference (as func_8003781C does).
 void func_8003762C(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
     Item19 *it;
 
@@ -274,7 +274,9 @@ void func_8003762C(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
             Grp19 *g = x->m_4C[it->m_0Ci[1]].m_08;
 
             if (g) {
-                func_8003762C(g[it->m_0Ci[0]].m_0C[r->m_0A], x, r, a);
+                Grp19 *e = &g[it->m_0Ci[0]];
+
+                func_8003762C(e->m_0C[r->m_0A], x, (Ref19 *)e, a);
             }
             break;
         }
@@ -286,9 +288,6 @@ void func_8003762C(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_19", func_8003762C);
-#endif
 
 int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b) {
     int found = 0;

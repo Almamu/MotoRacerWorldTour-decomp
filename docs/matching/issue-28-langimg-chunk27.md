@@ -143,3 +143,15 @@ has `$a0`, the index in `$a0` for `$v1`. The permuter's best in 15
 minutes (`r = *pc;` reusing the index for the loaded value) is 14 off;
 the clamp as `if`/`else if` or with `r = 0` at its declaration is far
 worse.
+
+## Group 2c, wave 4
+
+`func_80048494`: the first table's address in a pointer local
+(`int *pc = &D_800C57EC[r];`, read in the call) gives the two addresses
+in the original's order with only registers off (15, 0 runs; 9 with
+runs as committed). The clamp's value is in `$a0`, the index in `$v1`
+and the first table's word in `$a2` in the original, `$v1`, `$a2` and
+`$a1` here. Also tried: the two reads swapped, both tables through
+pointers, a byte offset shared by both, the store of the first word
+straight from the table. A 15-minute permuter run from the pointer form
+found nothing.

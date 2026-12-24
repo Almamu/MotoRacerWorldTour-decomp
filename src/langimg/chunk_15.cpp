@@ -322,11 +322,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", func_8002FBA4);
 void func_8002FF34(void) {
 }
 
-#ifdef NON_MATCHING
-// The test for the sign change (3 off): the original branches on the new value's sign first, then the old one's for
-// the first clause, and falls into the second clause's last test; GCC lays the two clauses out in order. The second
-// sum added to m_400 in place (`+=`, the field read in the test) gave the new value the original's register (5 off
-// before).
+// The rate stops at 0 when its sign changes: written as "one of them is negative and one positive", the branches
+// come out as the original's (the new value's sign first, then the old one's).
 void func_8002FF3C(Bike *b) {
     int i, pi;
     Motor *m;
@@ -352,7 +349,7 @@ void func_8002FF3C(Bike *b) {
     o = b->m_400 + b->m_30C.vx * b->m_290 / k;
     b->m_400 = o;
     b->m_400 += b->m_318.vx * b->m_290 / (m->m_F4 >> 12);
-    if ((o < 0 && b->m_400 > 0) || (b->m_400 < 0 && o > 0)) {
+    if ((b->m_400 < 0 || o < 0) && (b->m_400 > 0 || o > 0)) {
         b->m_400 = 0;
     }
     v = b->m_400;
@@ -405,9 +402,6 @@ void func_8002FF3C(Bike *b) {
         b->m_5D0->m_04.vy += d * 32;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", func_8002FF3C);
-#endif
 
 void func_8003031C(Bike *b) {
     if (D_800C5E14->m_378->m_10->m_state != 6 && b->m_58 && b->m_5D0->m_10 && b->m_29C > 0x1000) {
