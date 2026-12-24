@@ -80,7 +80,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
 | `func_8008D2B0` | matches | a vector's length |
 | `func_8008D2DC` | matches | the two-bone solver (Group 4 pass) |
 | `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (73 off) |
-| `func_8008DFA0` | parked | a square root: registers |
+| `func_8008DFA0` | matches | a square root (Group 5, wave 4j) |
 | `func_8008E054` | matches | a node eased towards a point |
 | `func_8008E0C4` | parked | the channels from a table: the counts' loads |
 | `func_8008E1F8` | matches | the channels listed, angles and positions |
@@ -205,3 +205,18 @@ original moves the first into `$a0` before computing the third).
 Left: the matrix part's temporaries. Reusing dead variables for two of the
 entries (`m12` as `xx`, `m00` as `dot`) takes it to 64; not kept, as
 nothing but the count points at it.
+
+## Group 5, wave 4j
+
+`func_8008DFA0` matched: `v <<= 2` before the `if (rem >= t)` in the loop,
+not after it (the original has it in that branch's delay slot). After the
+`if`, GCC copied the argument to `$t0` and every register was off (45 of
+45).
+
+`func_8008E0C4` (40 off), tried and not kept: the original's copy of the
+entry's position reads `v.vy` and `v.vz` back from the registers just
+stored and only `v.vx` from the stack, then stores y, z, x through the
+channel's `m_28` address in a register. An inline copy through pointers
+(`d->vy = s->vy; d->vz = s->vz; d->vx = s->vx;`, loads first) gives the
+three stores and the address register, but reads `v.vx` after the stores
+(43).

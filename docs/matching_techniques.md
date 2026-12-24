@@ -613,6 +613,15 @@ int *)&D_800CBD30`, with the next store also volatile (`((volatile int
 one alone was 6 off. Volatile memory references aren't moved past each
 other, so two of them fix a store's place before the next.
 
+**A loop's last update before its test, when every register is off.**
+chunk_62's `func_8008DFA0` (a square root by pairs of bits) was 45 of 45
+off, parked as "registers": GCC copied the argument to `$t0` and gave the
+other values the registers after it. The original's `v <<= 2` sits in
+the delay slot of the `if (rem >= t)` branch, so it was before the test in
+the source; moved there from after the `if`, the function matched (every
+register too). An instruction in a conditional branch's delay slot that
+both paths need is a hint that its statement came before the branch.
+
 ### Result variables
 
 - **The found path through the common return.** chunk_38's
