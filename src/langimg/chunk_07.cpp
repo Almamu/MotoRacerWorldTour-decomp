@@ -753,9 +753,6 @@ void func_80020AB0(NodePool *p) {
     func_80020C48(p, (u8 *)0x1F800000);
 }
 
-#ifdef NON_MATCHING
-/* Registers only (17 off; 25 before the second shift went in a do-while, tools/sweep.py, and -y in x): the end-of-list
- * marker and the loop pointer in $t1/$t0 for $t0/$a3, the visibility flag in $a3 for $a0 */
 /* Which slots the camera sees: a sphere 1.5 times the slot's size, in
  * front of the camera and within the racer's distance. */
 void func_80020AE4(NodePool *p, u8 *seen) {
@@ -776,6 +773,8 @@ void func_80020AE4(NodePool *p, u8 *seen) {
             int x = s->m_pos.vx;
             int y = s->m_pos.vy;
             int z = s->m_pos.vz;
+            int sx;
+            int sy;
             int ok;
 
             x -= cx;
@@ -783,18 +782,17 @@ void func_80020AE4(NodePool *p, u8 *seen) {
             z -= cz;
             radius += radius >> 1;
             radius >>= 8;
-            x >>= 8;
-            do {
-                y >>= 8;
-            } while (0);
+            sx = x >> 8;
+            sy = y >> 8;
             z >>= 8;
-            GTE_SET_IR(x, y, z);
+            GTE_SET_IR(sx, sy, z);
             GTE_MVMVA_LIR();
-            GTE_GET_MAC(x, y, z);
+            GTE_GET_MAC(sx, sy, z);
             ok = 0;
-            if (x < radius && y < radius && z < radius) {
-                x = -y;
-                ok = x < far + radius;
+            if (sx < radius && sy < radius && z < radius) {
+                int ny = -sy;
+
+                ok = ny < far + radius;
             }
             v = ok;
         }
@@ -804,9 +802,6 @@ void func_80020AE4(NodePool *p, u8 *seen) {
     } while (--i);
     func_8001E110(r);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_80020AE4);
-#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_80020C48);
 

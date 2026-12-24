@@ -58,7 +58,7 @@ the first field, and a second pointer to `h` did not change it.
 | `func_8002083C` | matches | the node cursor |
 | `func_80020868`, `func_80020998` | match | a position added in a new slot, or linked to a handle's |
 | `func_80020AB0` | matches | the frame: visibility into the scratchpad, then the draw |
-| `func_80020AE4` | parked | the slots' visibility (as chunk_06's `func_8001E118`): registers only (17 off, wave 4: the second `>>= 8` in a `do { } while (0)`, `x = -y;` before the last test, the permuter's) |
+| `func_80020AE4` | matched | the slots' visibility (as chunk_06's `func_8001E118`), wave 4 group 1b |
 | `func_80020C48` | hand-written | the slots drawn as lines (wave 2: `config/langimg/handwritten.txt`) |
 | `func_800210B0` | matches | the random table, made by its first user |
 | `func_80021138` | matches | a vector to an `SVECTOR` |
@@ -169,3 +169,14 @@ and `gte.h` plus `ADD_PRIM`/`XY` included by the compile script): the Z
 scale's sum written `(m_14 << 11) + (m_14 << 12)`, and the first
 vertex's three `>>= 5` in a `do { } while (0)`. The run was stopped
 early (the session ended), at 255 against a base of 515.
+
+## Wave 4, group 1b: `func_80020AE4` matches
+
+The 17 off were registers: the original shifts x and y into new registers
+(`sra $v0, $v1, 8`) and keeps the GTE's results there, and negates y into
+a register of its own. Written that way, `sx = x >> 8; sy = y >> 8; z >>=
+8;`, the GTE read back into `sx, sy, z`, and `int ny = -sy; ok = ny < far +
+radius;`, it matches; the earlier finds (the `do { } while (0)` and `x =
+-y`) aren't needed. A spec of 24 variants for `tools/sweep.py edits` (which
+of x, y in a variable of its own, where the negation goes) found it; only
+the one with both shifts and the negation separate matches.
