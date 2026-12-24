@@ -68,7 +68,7 @@ globals.
 | `func_8007351C` | matches | how many entries are free |
 | `func_8007356C` | matches | the entries ahead passed on, with their heading |
 | `func_800736BC` | matches | the entries near a racer: its box and reach tested, pushed away |
-| `func_80073AA0` | parked | a kind's range along the track: the count's address and one load's order (12 off) |
+| `func_80073AA0` | matches | a kind's range along the track |
 | `func_80073E54` | asm | 225 instructions |
 | `func_80073C2C` | parked | whether a stretch of track is free: an invariant hoisted |
 | `func_800741D8` | parked | the entry nearest ahead: registers |
@@ -80,7 +80,7 @@ globals.
 | `func_800746A8` | matches | returns 0 |
 | `func_800746B0` | matches | a time, a direction and a link set |
 | `func_800747A8` | matches | the current link set and stepped by time |
-| `func_80074924` | parked | a link `n` steps along: the mode's tests and the loads' order (18 off) |
+| `func_80074924` | parked | a link `n` steps along: the flags word copied for the negation (4 off) |
 | `_._10CobjetLink` | matches | `CobjetLink`'s destructor |
 | `func_80074AC8` | matches | an object stepped along its links |
 | `func_80074D20`, `func_80074D28` | match | empty |
@@ -315,3 +315,21 @@ it.
   (n < 0) n = -n; d = o->m_0Cf.m_a;`). Left: the mode's tree (`case 1:
   break;` gives it but two extra copies, 72 off), the direction and the
   flags word in other registers, and the `m_08` load's place.
+
+## Wave 5, group 4
+
+- `func_80073AA0` matches. The count table is declared `const int
+  D_800C845C[2]`: const so the loop reads it once, and small enough for
+  GCC to take it for `-G8` small data, which makes the `ARRAY_REF` add the
+  index before loading the table's address (12 off to 4). The last four: the
+  first section read before `*lo`'s store (the read can't move above the
+  store, `lo` may alias the table), with `*lo`'s constant a local set at
+  the top (`int m = 0x7FFFFFFF;`), so it is built first as the original's.
+- `func_80074924` from 18 off to 4: `int n = abs(o->m_0Cf.m_a);` with the
+  mode read right after it (`int mode = o->m_08;`), a `case 1: break;`
+  for the original's tree, and the case-2 tests reading the field again
+  (`o->m_0Cf.m_a > 0`) instead of a `d`. Left: the negation's
+  read-modify-write copies the flags word (`addu $v0, $a1, $zero` in both
+  branches' delay slots) where the original uses `$a1`; a second pointer
+  to `o`, `int v = -o->m_0Cf.m_a`, `*= -1` and splitting the test don't
+  change it.

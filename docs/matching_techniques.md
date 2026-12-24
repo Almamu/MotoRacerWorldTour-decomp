@@ -1243,6 +1243,27 @@ only for a read-only object read directly (`extern const int T[];` and
 (chunk_49's `func_80073AA0`, 49 off to 39 with this alone). The same
 reasoning would let a const table's load be scheduled across a store.
 
+**The index added before the table's address: declare the table small.**
+An `ARRAY_REF` of a global array loads the array's address (`lui`/`addiu`)
+before it computes the index, when the address isn't a valid memory
+address by itself; the original's `sll` of the index first, then the
+address, `addu` of the two, is what GCC does when the address is valid:
+when it takes the array for `-G` small data. Declare the array with a size
+that fits (`extern const int T[2];` under `-G8`, whatever its real size):
+GCC then forms the sum with the index already in a register, and the
+address is still `lui`/`addiu` since maspsx only uses `$gp` for the
+symbols it is told about. A cast pointer gives the same order but loses
+`const` (above). chunk_49's `func_80073AA0`: its count table, 8 off to 4
+with this; `[3]` or `[16]` stays at 8.
+
+**A store's constant materialized before the loads it follows.** When the
+original sets a constant's register first (`lui`/`ori` at the top) but
+stores it after a load (`lw` then `sw`), the store comes after the load
+in the source and the constant is a local set first (`int m = 0x7FFFFFFF;
+... s = ids[0]; *lo = m;`). Written as `*lo = 0x7FFFFFFF;` before the load,
+the load depends on the store (`lo` may alias the table), and after it,
+the constant is built late. chunk_49's `func_80073AA0`, 4 off to matching.
+
 **Signed loads of shorts mean int arithmetic.** When the original reads a
 short struct's fields with `lh` (or `lhu` then `sll`/`sra` 16) to
 subtract them and store the result back into a short, the difference was
@@ -2503,6 +2524,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   in place. A function off by one instruction from there on wants the
   builtin (chunk_12's `func_800297B4` matched with it; chunk_05's
   `func_8001CC14` went from 111 to 60 off).
+  On a bit-field the same holds: `int n = abs(o->f.m_a);` gives the
+  original's `sra $a0`, `bgez $a0`, `addu $s0, $a0` (delay), `negu $s0,
+  $s0`, with the field's value left in `$a0` for later reads of the field;
+  `n = o->f.m_a; if (n < 0) n = -n;` puts the field in `n`'s register and
+  copies it (chunk_49b's `func_80074924`, 9 off to 4).
 - **Bitfields as the original reads them.** A signed bitfield compared
   with -1 is a mask test (`(x & 0xFFF000) == 0xFFF000`), and one read as a
   value is `sll`/`sra` (`SeqEntry`, `func_80019578`). Tested in place
