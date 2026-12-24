@@ -229,3 +229,11 @@ aligned, 112 by position). Another 11,000 permuter iterations found
 nothing. By local-alloc's priority (`floor_log2(refs) * refs / life`) the
 object would need a fourth reference in the block, or a shorter life than
 the delta's, to take `$a0` first.
+
+## Group 2q, wave 4
+
+`func_800452BC` (4 off): the call `VCALL(o->m_280, 2)` written through a
+pointer local, through the vtable entry's address in a local, with the
+delta in an `int` local first, or with the delta added before the pointer
+all compile the same (the pointer in `$a1`, the delta in `$a0`).
+
