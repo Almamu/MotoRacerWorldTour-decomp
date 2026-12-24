@@ -156,6 +156,8 @@ at its use; without the flag it's loaded into `$v0` there, and every
 So does chunk_61: `func_8008C884` keeps its packet codes (0x04000000,
 0x66000000, 0x64000000, 0x01000000) and a draw mode mask in saved
 registers through its tile loops.
+So does chunk_47: `func_80070E40`'s first walk back keeps its -1 in `$s1`
+(288 off to 243, nothing else in the chunk changing).
 So does chunk_53: its drawing loops compute the depth limit (`len - 5`,
 written in the loop's test) in the preheader, after the branch on the
 count, which only the flag's hoisting gives (`func_8007BB24`).
@@ -805,6 +807,27 @@ at each position.
   function chosen in the branches put them in `$v1` and `$v0`. chunk_49's
   `func_80074DA0` (6 off to matching, wave 3; its `do { } while (0)`
   workaround went with it).
+
+**A test of a register just set to 1.** When the original sets a
+register to 1 (often in a branch's delay slot) and then tests it
+(`beqz`), the value came from an inline that returns 1 on both paths:
+`if (o->m_78 == 3) { o->m_04++; return 1; } return 1;`, with the caller
+breaking out when it returns 0. With a single `return 1` after the `if`,
+the test folds away (chunk_48's `func_80071ED8`).
+
+**A jump table's targets follow the cases' order.** GCC lays out a
+`switch`'s cases in the order they're written, so when the original's
+jump table points to the code for case 8 before the code for cases 2 to
+4, write case 8 first. The same goes for a compare chain's arms
+(chunk_48's `func_80071ED8`).
+
+**Two by-value struct arguments in one expression get two slots.** A
+struct passed by value is copied to a stack temporary, and that slot is
+freed at the end of the full expression. So two calls in one `||`
+expression copy their arguments to different slots, and the frame grows
+by one struct. In separate `if`s they share a slot. When the original
+copies the same struct to two places (chunk_47's `func_80070E40`: a
+position at 0x18 and 0x28), the calls are in one expression.
 
 ### Loops
 

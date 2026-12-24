@@ -82,7 +82,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_80071994` | matches | a point found along the sections |
 | `func_80071BCC` | matches | the planes through two sections (wave 5) |
 | `func_80071E1C` | parked | an object reset: registers |
-| `func_80071ED8` | asm | 654 instructions |
+| `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (530 off) |
 | `func_800728E0` | matches | an object placed from its kind's tables |
 | `func_80072A3C` | parked | an object's run timed: registers |
 | `func_80072D00` | matches | an object's four entries' flags cleared |
@@ -136,3 +136,41 @@ globals `D_800C8454` and `D_800C8458`.
     Split, the second guard's `bnez` delay slot took the `lui`.
     `-mno-split-addresses` does that too, but it breaks `func_800728E0`
     and worsens `func_80072A3C` and `func_800731EC`.
+
+## Seventh wave, group 4
+
+- **`func_80071ED8`** (an object each frame) written and parked, 530 off
+  with only 11 instructions out of place. It steps the object's run along
+  its kind's points to the frame's time, sets its flags' visibility and
+  colour (by the kind of the track point it is on), eases its speed toward
+  its point's, places it on the track (with a second point ahead, eased
+  toward, while it turns) and builds its matrix from the direction, tilted
+  by the turn with two rotations. What brought it close:
+  - The callees' real types first. `func_8001C4A0`'s fifth argument is a
+    direction vector (the parked `func_80072A3C` passes a `MATRIX`); the
+    vectors are 16 bytes (`Vec4_48`: the frame is 0xF0 only with the pad);
+    `Flag48`'s word at 0x34 is a `MATRIX *` (its translation at 0x14) and
+    0x48 its colour; the object's 0xAC a pointer to a track point.
+  - **A test of a known 1.** The points loop tests a register just set to
+    1 (`addiu $v1, 1` in a `bne`'s delay slot, then `beqz $v1`). That's an
+    inline returning 1 on both paths
+    (`if (o->m_78 == 3) { o->m_04++; return 1; } return 1;`) and the loop
+    breaking when it returns 0. A `return 1` after the `if` folds away.
+  - **Switch cases in the original's order.** The jump table's targets
+    come in the order the cases are written, so the case for 8 goes
+    before the cases for 2 to 4. The colour's `switch` likewise has 7
+    before 6.
+  - **A wrap loop's length copied.** The distance to each bike is wrapped
+    to +-half the track by two loops. Written as two inlines (one `while`
+    each, the half passed in), the loops take the copies of the length
+    the original has. One copy is still missing.
+  - **The rotations as inlines.** A Y and a Z rotation build a `MATRIX`
+    (one row's 0x1000 stored through the pointer), and an inline applies
+    it: `func_80098674`, `func_8009887C` on the rotation's translation,
+    `func_800997D0`, then a struct copy. With the matrix's address in a
+    pointer for the second call (the permuter's find), `$fp` is used, and
+    the object lands in `$s6` as in the original.
+  - Smaller points: `(u32)` on the point kind's `& 7` gives the `lb`; the
+    m_38 read in the bikes loop comes from the object each time (the loop
+    pass hoists it); `pos = o->m_38; pos += ...` makes the call read
+    `m_38` again.

@@ -30,12 +30,24 @@ struct List48 {
 struct Flag48 {
     int m_00;
     int m_04;
-    u8 m_08[0x3F];
-    s8 m_47; // a colour, 0 to 2
+    u8 m_08[0x2C];
+    MATRIX *m_34; // its place
+    u8 m_38[0xF];
+    s8 m_47;  // a colour, 0 to 2
+    int m_48; // its colour, RGB
+};
+// A track's point: its kind in the low 3 bits at 4
+struct Pt48 {
+    int m_00;
+    s8 m_04;
 };
 // A track's object, 0xCC bytes
 struct Vec48 {
     long vx, vy, vz;
+};
+// A vector with its padding, 16 bytes
+struct Vec4_48 {
+    long vx, vy, vz, pad;
 };
 struct Obj48 {
     int m_00;
@@ -58,8 +70,8 @@ struct Obj48 {
     Flag48 *m_8C;
     Flag48 *m_90;
     u8 m_94[0x18];
-    int m_AC;
-    int m_B0;
+    struct Pt48 *m_AC; // the point it's on
+    struct Pt48 *m_B0;
     Vec48 m_B4;
     u8 m_C0[0xC];
 };
@@ -534,7 +546,336 @@ void func_80071E1C(Obj48 *o) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_80071E1C);
 #endif
 
+static inline void VecCopyL48(Vec48 *d, Vec48 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+extern "C" {
+extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+int func_8001B350(Pt48 **p, Vec48 *v);
+MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
+Vec48 *func_8009887C(long *in, long *out);
+Vec48 *func_8009964C(Vec48 *v, int k);
+Vec48 *func_800997D0(Vec48 *v, Vec48 *a);
+Vec48 *func_80099834(Vec48 *v, Vec48 *a);
+Vec48 *func_80099908(Vec48 *d, Vec48 *a, Vec48 *b);
+Vec48 *func_80099D48(Vec48 *v, int k);
+}
+
+static inline int Enter48(Obj48 *o) {
+    if (o->m_78 == 3) {
+        o->m_04++;
+        return 1;
+    }
+    return 1;
+}
+
+static inline void RotY48(MATRIX *r, int sn, int cs) {
+    r->m[1][1] = 0x1000;
+    r->m[0][1] = r->m[1][0] = 0;
+    r->m[1][2] = r->m[2][1] = 0;
+    r->t[0] = r->t[1] = r->t[2] = 0;
+    r->m[0][2] = sn;
+    r->m[2][0] = -sn;
+    r->m[2][2] = cs;
+    r->m[0][0] = cs;
+}
+
+static inline void RotZ48(MATRIX *r, int sn, int cs) {
+    r->m[2][2] = 0x1000;
+    r->m[0][2] = r->m[2][0] = 0;
+    r->m[1][2] = r->m[2][1] = 0;
+    r->m[1][1] = cs;
+    r->m[0][0] = cs;
+    r->m[0][1] = -sn;
+    r->m[1][0] = sn;
+}
+
+static inline void MulRot48(MATRIX *o, MATRIX *r, MATRIX *m) {
+    func_80098674(o, r, m);
+    func_8009887C(r->t, m->t);
+    func_800997D0((Vec48 *)m->t, (Vec48 *)o->t);
+    *o = *m;
+}
+
+static inline void SetT48(MATRIX *m, Vec48 *v) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
+
+    m->t[0] = x;
+    m->t[1] = y;
+    m->t[2] = z;
+}
+
+static inline int WrapHi48(int d, int len, int half) {
+    while (half < d) {
+        d -= len;
+    }
+    return d;
+}
+
+static inline int WrapLo48(int d, int len, int half) {
+    while (d < -half) {
+        d += len;
+    }
+    return d;
+}
+
+/* An object each frame: its run along the points' times stepped to now, its flags' visibility
+ * and colour set from where it is, its speed eased toward its point's, then placed on the
+ * track (a second point ahead when it's turning, the position eased between them) and its
+ * matrix built from the direction, tilted by the turn. */
+#ifdef NON_MATCHING
+// Registers from the first loop on: the track's length copied for the second wrap loop, the
+// time and kind reloaded after the time's store in the points loop, the colour's 0x1000 and the
+// sine table's pointers in other saved registers (530 off).
+void func_80071ED8(Obj48 *o, Group48 *g, int c) {
+    Trk48 *tr = (Trk48 *)c;
+
+    if (!(o->m_80 & 1)) {
+        return;
+    }
+    {
+        int now = D_800D60FC;
+        int i, pos, a, b, col;
+        Vec4_48 p, d, e, q, s, x;
+        MATRIX r, m;
+        int z;
+
+        if (o->m_80 & 8) {
+            o->m_80 &= ~8;
+            if (o->m_04 - g->m_3C > 0) {
+                func_80072A3C(o, 1, 0x78000, 0, 0, (Src48 *)g, c);
+            } else {
+                func_80072A3C(o, 2, 0x78000, 0, 0, (Src48 *)g, c);
+            }
+            i = *(int *)((u8 *)&D_800C8504 + ((o->m_7C * 11 + o->m_78) << 2));
+            o->m_48 = D_800D60FC;
+            o->m_78 = i;
+        }
+        if (o->m_90) {
+            o->m_90->m_04 &= ~2;
+        }
+        if (o->m_8C) {
+            o->m_8C->m_04 &= ~2;
+        }
+        if (o->m_88) {
+            o->m_88->m_04 &= ~2;
+        }
+        o->m_84->m_04 |= 2;
+        for (i = 0; i < g->m_0C; i++) {
+            int half = tr->m_2C >> 1;
+            int dd = WrapLo48(WrapHi48(o->m_38 - g->m_14[i]->m_30->m_208, tr->m_2C, half), tr->m_2C,
+                              half);
+
+            if (dd < g->m_44 && g->m_48 < dd) {
+                o->m_80 &= ~2;
+            }
+        }
+        while (o->m_48 < now) {
+            int t;
+            int ok;
+
+            if (o->m_48 == -1) {
+                break;
+            }
+            if (!Enter48(o)) {
+                break;
+            }
+            o->m_44 = now;
+            t = o->m_4C[o->m_78];
+            if (t != -1) {
+                t = now + t;
+            }
+            o->m_48 = t;
+            o->m_78 = *(int *)((u8 *)&D_800C8504 + ((o->m_7C * 11 + o->m_78) << 2));
+            if (o->m_78 == 6 || o->m_78 == 9) {
+                o->m_04--;
+            }
+        }
+        switch ((u32)o->m_78) {
+        case 0:
+            o->m_80 &= ~4;
+            break;
+        case 8:
+            if (o->m_90) {
+                o->m_90->m_04 |= 2;
+            }
+            break;
+        case 2:
+        case 3:
+        case 4:
+            if (o->m_88) {
+                o->m_88->m_04 |= 2;
+            }
+            break;
+        case 10:
+            if (o->m_90) {
+                o->m_90->m_04 |= 2;
+            }
+        case 9:
+            if (o->m_88) {
+                o->m_88->m_04 |= 2;
+            }
+        case 5:
+        case 6:
+            if (o->m_8C) {
+                o->m_8C->m_04 |= 2;
+            }
+            break;
+        }
+        if (now & 0x100) {
+            if (o->m_8C) {
+                o->m_8C->m_04 &= ~2;
+            }
+            if (o->m_88) {
+                o->m_88->m_04 &= ~2;
+            }
+        }
+        if (o->m_78 == 0) {
+            int t = (&D_800C872C)[o->m_04 - g->m_3C];
+            int v = o->m_34;
+            int step = (g->m_00 * 0x7000) >> 12;
+
+            if (t < v) {
+                if (step < v - t) {
+                    o->m_34 = v - step;
+                    if (o->m_90) {
+                        o->m_90->m_04 |= 2;
+                    }
+                } else {
+                    o->m_34 = t;
+                }
+            } else if (step < t - v) {
+                o->m_34 = v + step;
+            } else {
+                o->m_34 = t;
+            }
+        } else if (o->m_78 == 10) {
+            o->m_34 -= (g->m_00 * 0x1E000) >> 12;
+            if (o->m_34 < 0) {
+                o->m_34 = 0;
+            }
+        }
+        pos = o->m_38;
+        pos += (o->m_34 * g->m_00) >> 12;
+        if (pos < 0) {
+            pos += tr->m_2C;
+        }
+        if (tr->m_2C < pos) {
+            pos -= tr->m_2C;
+        }
+        z = 0;
+        func_8001C4A0(tr, o->m_38, pos, (Vec48 *)&p, (MATRIX *)&d, &z, o, o->m_04);
+        o->m_38 = pos;
+        switch (o->m_78) {
+        case 3:
+            o->m_3C = ((now - o->m_44) << 12) / (o->m_48 - o->m_44);
+            break;
+        case 6:
+        case 9:
+            o->m_3C = ((o->m_48 - now) << 12) / (o->m_48 - o->m_44);
+            break;
+        default:
+            o->m_3C = 0;
+            break;
+        }
+        func_8001B350(&o->m_AC, (Vec48 *)&p);
+        switch ((u32)o->m_AC->m_04 & 7) {
+        case 7:
+            col = 0x6A797E;
+            break;
+        case 6:
+            col = 0x346A7C;
+            break;
+        default:
+            col = 0x808080;
+            break;
+        }
+        o->m_84->m_48 = col;
+        if (o->m_88) {
+            o->m_88->m_48 = col;
+        }
+        if (o->m_8C) {
+            o->m_8C->m_48 = col;
+        }
+        if (o->m_90) {
+            o->m_90->m_48 = col;
+        }
+        a = 0;
+        b = 0;
+        if (o->m_3C) {
+            int k = (o->m_3C >> 1) & 0xFFF;
+            int sn = D_800BF3A0[k][0];
+
+            a = (sn * 17) >> 11;
+            b = (sn * 81) >> 12;
+            if (o->m_78 == 3) {
+                a = -a;
+                b = -b;
+            }
+            o->m_3C = (0x1000 - D_800BF3A0[k][1]) >> 1;
+            if (o->m_3C > 0x1000) {
+                o->m_3C = 0x1000;
+            } else if (o->m_3C < 0) {
+                o->m_3C = 0;
+            }
+            func_8001C4A0(tr, o->m_38, pos, (Vec48 *)&q, (MATRIX *)&s, &z, o, o->m_04 + 1);
+            func_80099834((Vec48 *)&q, (Vec48 *)&p);
+            func_8009964C((Vec48 *)&q, o->m_3C);
+            func_80099D48((Vec48 *)&q, 12);
+            func_800997D0((Vec48 *)&p, (Vec48 *)&q);
+        }
+        o->m_14.m[0][2] = d.vx;
+        o->m_14.m[1][2] = d.vy;
+        o->m_14.m[2][2] = d.vz;
+        q.vx = d.vz;
+        q.vy = 0;
+        q.vz = -d.vx;
+        func_80098E9C((Vec48 *)&q);
+        o->m_14.m[0][0] = q.vx;
+        o->m_14.m[1][0] = q.vy;
+        o->m_14.m[2][0] = q.vz;
+        func_80099908((Vec48 *)&x, (Vec48 *)&d, (Vec48 *)&q);
+        func_80098E9C((Vec48 *)&x);
+        o->m_14.m[0][1] = x.vx;
+        o->m_14.m[1][1] = x.vy;
+        o->m_14.m[2][1] = x.vz;
+        SetT48(&o->m_14, (Vec48 *)&p);
+        VecCopyL48(&o->m_08, (Vec48 *)&p);
+        {
+            Flag48 *f = o->m_84;
+            Vec48 *v = &o->m_08;
+
+            f->m_34->t[0] = v->vx;
+            f->m_34->t[1] = v->vy;
+            f->m_34->t[2] = v->vz;
+        }
+        if (b) {
+            int cs = D_800BF3A0[b & 0xFFF][1];
+            int sn = D_800BF3A0[b & 0xFFF][0];
+            MATRIX *pm;
+
+            RotY48(&r, sn, cs);
+            pm = &m;
+            MulRot48(&o->m_14, &r, &m);
+            cs = D_800BF3A0[a & 0xFFF][1];
+            sn = D_800BF3A0[a & 0xFFF][0];
+            RotZ48(&r, sn, cs);
+            MulRot48(&o->m_14, &r, pm);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_80071ED8);
+#endif
 
 void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n, Obj48 **prev,
                    int id, int b, int c) {
@@ -559,16 +900,6 @@ void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n
         o->m_38 = prev[n - 1]->m_38 + *(int *)((u8 *)&D_800C860C + ((k * 11 + tab) << 2));
     }
     func_80072A3C(o, k, t->m_10C, n, prev, q, c);
-}
-
-static inline void VecCopyL48(Vec48 *d, Vec48 *s) {
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
-
-    d->vx = x;
-    d->vy = y;
-    d->vz = z;
 }
 
 /* An object's run along its kind's points timed: the time to each point by

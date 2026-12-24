@@ -262,6 +262,9 @@ Elem47 *func_80070DB0(List47 *l);
 Elem47 *func_80070DD0(List47 *l);
 int func_80070DF4(Owner47 *o, int key, Node47 *n);
 int func_80070E20(Owner47 *o, int key);
+int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem47 *end, int hi,
+                  int lo);
+int func_80071BCC(Pos47 p, Elem47 *a, Elem47 *b);
 }
 
 // The sine and cosine tables' lookups (a 12-bit angle)
@@ -1063,4 +1066,247 @@ int func_80070E20(Owner47 *o, int key) {
     return func_80070DF4(o, key, (Node47 *)&o->m_60);
 }
 
+/* A walk from point pt of list l to the point p is level with: *dist its distance from the
+ * point reached, step the direction (back when negative), f whether func_80071BCC must agree,
+ * end the point before pt, lo a point not to pass (then -1). */
+#ifdef NON_MATCHING
+// Written in the original's block order with gotos, the first walk back as a loop (its -1 kept
+// in a saved register by -fmove-all-movables). Left: the arguments in other saved registers
+// (end and pt swap with done and the list), and the other walks' -1 loaded at each test, as
+// loops their identical bodies came out merged (243 off).
+int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem47 *end, int hi,
+                  int lo) {
+    int r = -1;
+    int done = 0;
+    int i, d;
+    Elem47 *cur, *prev;
+
+    if (pt == -1) {
+        goto out;
+    }
+    cur = func_80070D98(l, pt);
+    if (!cur) {
+        goto out;
+    }
+    *dist = func_80070CCC((Ang47 *)cur, p);
+    if (f) {
+        int ok = (*dist < 0 && step > 0 && func_80071BCC(*p, end, cur)) ||
+                 (*dist >= 0 && step < 0 && func_80071BCC(*p, cur, end));
+
+        if (ok) {
+            goto found;
+        }
+    }
+    if (*dist >= 0) {
+        goto ahead;
+    }
+    if (step > 0) {
+        goto fwd;
+    }
+    if (pt == 0) {
+        goto first;
+    }
+    /* Back, from behind: the first point p is ahead of */
+    if (done) {
+        goto fail;
+    }
+    i = pt - 1;
+    if (r != -1) {
+        goto out;
+    }
+    for (;;) {
+        if (i < 0) {
+            goto out;
+        }
+        if (i == lo) {
+            done = 1;
+        } else {
+            prev = cur;
+            cur = func_80070D98(l, i);
+            *dist = d = func_80070CCC((Ang47 *)cur, p);
+            if (d >= 0 && (!f || func_80071BCC(*p, cur, prev))) {
+                r = i;
+            }
+        }
+        if (done) {
+            goto fail;
+        }
+        i--;
+        if (r != -1) {
+            goto out;
+        }
+    }
+
+fwd:
+    d = *dist;
+    if (pt == l->m_08 - 1) {
+        goto none;
+    }
+    i = pt + 1;
+    if (done) {
+        goto b_end;
+    }
+    if (d >= 0) {
+        goto b_found;
+    }
+b_top:
+    if (i >= l->m_08) {
+        goto b_end;
+    }
+    if (i == lo) {
+        done = 1;
+        goto b_next;
+    }
+    cur = func_80070D98(l, i);
+    d = func_80070CCC((Ang47 *)cur, p);
+b_next:
+    i++;
+    if (done) {
+        goto b_end;
+    }
+    if (d < 0) {
+        goto b_top;
+    }
+b_end:
+    if (d < 0) {
+    none:
+        r = -1;
+        goto out;
+    }
+b_found:
+    if (i == l->m_08 - 1) {
+        r = pt;
+        *dist = d;
+        goto out;
+    }
+    if (done) {
+        goto fail;
+    }
+    pt = -1;
+    if (r != pt) {
+        goto out;
+    }
+c_top:
+    if (i >= l->m_08) {
+        goto out;
+    }
+    prev = cur;
+    if (i == lo) {
+        done = 1;
+        goto c_next;
+    }
+    cur = func_80070D98(l, i);
+    d = func_80070CCC((Ang47 *)cur, p);
+    if (d >= 0) {
+        if (i == l->m_08 - 1) {
+            *dist = d;
+            r = l->m_08 - 1;
+            goto c_next;
+        }
+    } else if (!f || func_80071BCC(*p, prev, cur)) {
+        r = i - 1;
+        goto c_next;
+    }
+    *dist = d;
+c_next:
+    if (done) {
+        goto fail;
+    }
+    i++;
+    if (r != pt) {
+        goto out;
+    }
+    goto c_top;
+
+ahead:
+    if (step < 0) {
+        goto back;
+    }
+    if (pt == l->m_08 - 1) {
+    found:
+        r = pt;
+        goto out;
+    }
+    if (done) {
+        goto fail;
+    }
+    i = pt + 1;
+    pt = -1;
+    if (r != pt) {
+        goto out;
+    }
+d_top:
+    if (i >= l->m_08) {
+        goto out;
+    }
+    prev = cur;
+    if (i == lo) {
+        done = 1;
+        goto d_next;
+    }
+    cur = func_80070D98(l, i);
+    d = func_80070CCC((Ang47 *)cur, p);
+    if (d >= 0) {
+        if (i == l->m_08 - 1) {
+            *dist = d;
+            r = l->m_08 - 1;
+            goto d_next;
+        }
+    } else if (!f || func_80071BCC(*p, prev, cur)) {
+        r = i - 1;
+        goto d_next;
+    }
+    *dist = d;
+d_next:
+    if (done) {
+        goto fail;
+    }
+    i++;
+    if (r != pt) {
+        goto out;
+    }
+    goto d_top;
+
+back:
+    if (pt == 0) {
+    first:
+        r = 0;
+        goto out;
+    }
+    if (r != -1) {
+        goto out;
+    }
+    i = pt - 1;
+    pt = -1;
+e_top:
+    if (i < 0) {
+        goto out;
+    }
+    prev = cur;
+    if (i == lo) {
+        done = 1;
+        goto e_next;
+    }
+    cur = func_80070D98(l, i);
+    d = func_80070CCC((Ang47 *)cur, p);
+    if (d < 0 && (!f || func_80071BCC(*p, cur, prev))) {
+        r = i + 1;
+        *dist = d;
+        goto e_next;
+    }
+    *dist = d;
+e_next:
+    i--;
+    if (r == pt) {
+        goto e_top;
+    }
+out:
+    if (done) {
+    fail:
+        r = -1;
+    }
+    return r;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", func_80070E40);
+#endif
