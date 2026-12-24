@@ -71,12 +71,12 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 | `func_80059960` | matches | a bike's slot started or called |
 | `func_80059B54` | matches | a slot set and passed on |
 | `func_80059BE8` | matches | whether a bike is racing |
-| `func_80059CD4` | parked | the checks between frames: a search |
-| `func_80059ECC` | matches | the bikes of kind 1 given 25 |
-| `func_80059FAC` | matches | a definition started by the game mode |
-| `func_8005A148` | parked | the race's message by mode: an address's order (49 off) |
-| `func_8005A594` | matches | returns 1 |
-| `func_8005A59C` | asm | 1154 instructions |
+| `func_80059CD4` (chunk_36b) | matches | the checks between frames: a search (-fno-gcse) |
+| `func_80059ECC` (chunk_36b) | matches | the bikes of kind 1 given 25 |
+| `func_80059FAC` (chunk_36b) | matches | a definition started by the game mode |
+| `func_8005A148` (chunk_36b) | parked | the race's message by mode: an address's order (52 off) |
+| `func_8005A594` (chunk_36b) | matches | returns 1 |
+| `func_8005A59C` (chunk_36b) | asm | 1154 instructions |
 
 ## Large functions
 
@@ -119,3 +119,21 @@ be loaded between the two halves, with the comparison written field
 first. The slot's vtable is read through `(o->m_C74 + k)->m_0C[5]`, which
 adds the index's offset to the race as the original does; `o->m_C74[k]`
 added them the other way round.
+
+## Group 3, wave 4
+
+- **`func_80059CD4`** matches. The list's search is written as the
+  original's loop: the first entry tested in the `while`'s condition, the
+  count decremented and tested inside, `n = 5; while (e->m_08 != k) { if
+  (!--n) goto none; e++; } found = e; none:`. GCC rotates it (the first
+  test before the loop) and reorg takes the decrement into the branch's
+  delay slot with an `addiu 1` fix-up after the loop, as in the original.
+  That left the list's address: GCSE keeps `run->m_1E3C` in a register
+  from before the search where the original reads it again after the
+  join, and only `-fno-gcse` gives that (38 aligned instructions off to
+  0).
+- The flag breaks `func_800593CC`, so chunk_36 is cut at `func_80059CD4`
+  into chunk_36b (`src/langimg/chunk_36b.cpp`, `-fno-gcse`, the jump table
+  at 0x800B76E8 with it), as chunk_54 was into chunk_54c.
+  `func_80059ECC`, `func_80059FAC` and `func_8005A594` match with it too;
+  `func_8005A148` goes from 49 to 52 off.
