@@ -253,7 +253,7 @@ struct Bike {
     int m_480;
     int m_484;
     int m_488;
-    u8 m_48C;    // a state
+    s8 m_48C;    // a state
     s8 m_48D;    // the last one
     short m_48E; // the frames in it
     int m_490;
