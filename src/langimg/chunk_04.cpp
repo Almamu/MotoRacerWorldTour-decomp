@@ -549,15 +549,11 @@ int func_8001A6AC(GridSet *gs, Vector3 *v, int a, int exact) {
     return r;
 }
 
-#ifdef NON_MATCHING
-/* One off: the loop's test of k jumps to the test after the loop where the
- * original, threaded, jumps past it to i = -1. That test through a flag
- * (r = !k, the permuter's find) keeps it on the call's exit, as the
- * original; tested directly (if (!k)) the jump is threaded but the CSE run
- * after the loop pass drops the test on the call's exit (1 off, a run out of
- * place). The arguments copied to locals declared after i put the prologue
- * in the original's order (from 7 off). */
-/* The first of n grids a position is in, or -1. */
+/* The first of n grids a position is in, or -1. The loop as a do-while
+ * under an if: as a while (k && ...), the test of k after the loop either
+ * blocks the jump straight to i = -1 or is dropped on the call's exit. The
+ * arguments copied to locals declared after i put the prologue in the
+ * original's order. */
 int func_8001A7F4(Grid *g, Vector3 *v, int n, int a) {
     int i = 0;
     Grid *p = g;
@@ -565,19 +561,21 @@ int func_8001A7F4(Grid *g, Vector3 *v, int n, int a) {
     int k = n;
     int r;
 
-    while (k && (r = func_8001A664(p, w), p++, !r)) {
-        i++;
-        k--;
+    if (k) {
+        do {
+            r = func_8001A664(p, w);
+            p++;
+            if (r) {
+                break;
+            }
+            i++;
+        } while (--k);
     }
-    r = !k;
-    if (r) {
+    if (!k) {
         i = -1;
     }
     return i;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001A7F4);
-#endif
 
 #ifdef NON_MATCHING
 /* A first draft, right in effect: the original runs out of saved registers and spills g and two constants around the calls (0x98 frame, here 0x88) */

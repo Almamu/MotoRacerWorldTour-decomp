@@ -710,6 +710,14 @@ at each position.
   loops) and no loop tests its node on entry. `if (all) { n = all; do {
   ... } while ((n = n->m_next)); ... }` gave it; `for` loops tested the
   node again before each.
+- **A count tested after a search loop: `if (k) do { ... } while
+  (--k);`.** When the original's loop test of the count jumps straight to
+  the not-found result (`i = -1`) and the call's exit (a `break`) still
+  tests the count after the loop, write the loop as a `do`/`while` with
+  the decrement in its test under one `if`. As `while (k && !f(...)) {
+  ...; k--; }`, CSE after the loop pass knows `k` nonzero on the call's
+  exit and drops the test there, or (through a flag) the loop's test can't
+  be threaded past it (chunk_04's `func_8001A7F4`, 1 off to matching).
 - **A loop GCC doesn't rotate: `while (1)` with the bound tested
   first.** When the original keeps a search loop's bound test at the top
   (`bltz` before the body, a `j` back to it at the bottom) and indexes the
