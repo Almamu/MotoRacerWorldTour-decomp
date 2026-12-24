@@ -42,7 +42,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800653F4` | asm | 344 instructions |
+| `func_800653F4` | parked (wave 5) | each linked bike's target speed and speed: one `s = 0` short (36 off) |
 | `func_80065954` | asm | 662 instructions |
 | `func_800663AC` | asm | 912 instructions |
 | `func_800671EC` | matches | eight vectors cleared |
@@ -70,3 +70,37 @@ address taken into a pointer right after the store of -1
 Neither a `do { } while (0)` around the 25 nor one around the 0x318
 vector does it (9 to 19 off).
 
+
+## Wave 5 (group 3e)
+
+`func_800653F4` (344 instructions, never tried before) is written and
+parked 36 off. Like chunk_43's `func_80068900` it walks the bikes linked
+from this one (`do { ... } while (KIND == 2 && own != m->m_54)`): each
+bike's target speed from its two sections (chunk_41's `func_80065044`,
+with the leader's or the camera's limits by the flags at 0x494), then
+its speed towards it, by the slope (`func_800650F8`) or, when the bike
+is the player's (`mask`), towards the leader.
+
+- **The chunk takes `-fmove-all-movables`**: the original keeps 2 (the
+  kind compared at the bottom) and three stack vectors' addresses in
+  saved registers through the loop, and reloads -1, 0x400 and 1 through
+  `$t0` where they're used (hoisted pseudos that got no register). No
+  other function of the chunk changes with it (333 to 61 off).
+- The three vectors at function level, with pointers to them set before
+  the loop (`Vec42 *pa = &a, *pc = &c, *pb = &b;`), `own` read before
+  them and the 2 a local (`int two = 2;`) set first: that gives the
+  original's frame (0x80), saved registers and prologue order. Hoisted by
+  the flag instead, the pointers came in the wrong order, and pointers
+  set inside the loop aren't hoisted at all.
+- `1 << m->m_54->m_44` into a local before the `&`: in the test GCC
+  folds it into a shift of the mask and an `andi 1`.
+- `func_8009975C` called through a `void` alias: the copy after it then
+  loads into `$v0` first.
+- Left (36): the original sets `s` to 0 twice when the flags have no 8,
+  once in the `bnez`'s delay slot and again on the fall-through, and
+  computes `f & 0x202` into `$v0`; here the second store is gone
+  (reload's CSE knows `$s0` is 0) and the `andi` goes to `$v1`, which
+  moves the block's scheduling. An `else s = 0;`, a separate `s1` for the
+  block, `s2 = 0` first and `f & 0x202` in a local all gave the same.
+  The permuter got to 10 by copying `f` into `s1` before the test, which
+  changes what the function does.

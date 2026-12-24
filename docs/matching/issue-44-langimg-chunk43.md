@@ -72,7 +72,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `func_800673DC` | matches | five values cleared |
 | `func_8006741C` | matches | the velocity set from a direction |
 | `func_80067650` | matches | a model copied from another |
-| `func_800678C8` | asm | 476 instructions |
+| `func_800678C8` | parked (wave 5) | each linked bike's lean, drawn matrix and parts: saved registers (far off) |
 | `func_80068038` | matches | the value at 0x33C |
 | `func_800681A4` | matches | the bikes' chase states and flags |
 | `func_80068900` | parked | the linked models: constants |
@@ -93,3 +93,25 @@ flags) matched from 126 off with:
 - the third rule's two indices read into locals first (`k = c->m_80`,
   `i = m->m_218`, `j = i + 1`); with only `j` a local it got worse;
 - the flags for game mode 2 as an `if`/`else if` chain, not a `switch`.
+
+## Wave 5 (group 3e)
+
+`func_800678C8` (476 instructions, never tried before) is written and
+parked, far off. It walks the linked bikes as `func_80068900` does: the
+lean flag at 0x14C from 0x2A0, the drawn matrix at 0x2C4 (the model's
+turned by the lean, `func_80098674`) or the model's own, the position
+copied into it (sunk by 0x35C's count), the parts' angles and offsets
+in the bike's 0x330 block (`Parts43`, SVECTORs copied with
+`lwl`/`lwr`), and 0x14A when the next section allows less speed than
+this one. The angle's divisor is 0x6488 (`(m_D4 << 12) / 0x6488`,
+the multiplier 0xA2F96525 with a shift of 14).
+
+What's left is the saved registers: the original keeps the divisor's
+multiplier, -0x14000, 1, 2, `&r` (the turn matrix, 0x20), the sine
+table and `own` in them, and rebuilds every other stack address and the
+cosine table's at each use (hoisted pseudos that got no register). Here
+`&out`, `&out.t` and `&o` get them (they're used more than once, and
+loop.c merges the same address used in two blocks into one pseudo), so
+`own` is spilled and the frame is 8 bytes bigger. The turn matrix through
+an inline taking its address, and the two matrix blocks as inlines (their
+frames then don't share slots: 0xD8), didn't help.

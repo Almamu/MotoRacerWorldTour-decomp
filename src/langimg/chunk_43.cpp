@@ -7,18 +7,22 @@
 extern "C" {
 // A bike (chunk_09's Bike): its kind in bits 1-5
 struct Model43;
+struct Parts43;
 struct Owner43 {
     u32 m_00;
     u8 m_04[0x2C];
     struct Model43 *m_30;
     u8 m_34[0x154];
     u8 m_188;
+    u8 m_189[0x1A7];
+    struct Parts43 *m_330;
 };
 // A row of a table (32 bytes)
 struct Row43 {
     u8 m_00[7];
     s8 m_07;
-    u8 m_08[7];
+    u8 m_08[6];
+    u8 m_0E; // its height, in 2048ths
     u8 m_0F;
     u8 m_10[0x10];
 };
@@ -63,6 +67,17 @@ struct Slot43 {
 struct Vec43 {
     int x, y, z;
 };
+// The parts of a bike's drawn model: their angles and offsets
+struct Parts43 {
+    u8 m_00[0xA94];
+    SVECTOR m_A94;
+    u8 m_A9C[0x8C];
+    Vec43 m_B28;
+    u8 m_B34[0x60];
+    SVECTOR m_B94;
+    u8 m_B9C[0x78];
+    SVECTOR m_C14;
+};
 // A bike's model (chunk_35's Body35)
 // The block at a model's 0x1B4 as func_80067650 copies it: words, two
 // vectors among them
@@ -81,24 +96,39 @@ struct Model43 {
     u8 m_58[0xC];
     Vec43 m_64;
     SVECTOR m_70;
-    u8 m_78[0x70];
+    u8 m_78[0x5C];
+    int m_D4;
+    u8 m_D8[0x10];
     int m_E8;
     u8 m_EC[4];
     short m_F0, m_F2;
     int m_F4;
-    u8 m_F8[0x14];
+    int m_F8;
+    u8 m_FC[0xC];
+    int m_108;
     int m_10C;
     int m_110;
     u8 m_114[4];
     int m_118; // the top speed
     Vec43 m_11C;
-    u8 m_128[0x25];
+    u8 m_128[0x21];
+    s8 m_149;
+    s8 m_14A;
+    u8 m_14B;
+    s8 m_14C;
     s8 m_14D;
-    u8 m_14E[0x66];
+    u8 m_14E[0xA];
+    s8 m_158;
+    u8 m_159[0x43];
+    int m_19C;
+    int m_1A0;
+    int m_1A4;
+    u8 m_1A8[0xC];
     Link43 m_1B4;
     int m_1F4;
     int m_1F8;
-    u8 m_1FC[8];
+    int m_1FC;
+    int m_200;
     int m_204, m_208;
     u8 m_20C[4];
     int m_210;
@@ -110,22 +140,32 @@ struct Model43 {
     int m_278;   // its speed
     Vec43 m_27C; // its velocity
     Vec43 m_288;
-    u8 m_294[0x10];
+    u8 m_294[0x8];
+    int m_29C;
+    int m_2A0;
     MATRIX m_2A4;
-    u8 m_2C4[0x20];
+    MATRIX m_2C4;
     Vec43 m_2E4; // its direction
     u8 m_2F0[0x1C];
     Vec43 m_30C;
     Vec43 m_318;
-    u8 m_324[0x18];
+    int m_324;
+    u8 m_328[0x14];
     int m_33C;
-    u8 m_340[0x44];
+    u8 m_340[0x1C];
+    short m_35C;
+    u8 m_35E[0x26];
     int m_384;
     u8 m_388[0x68];
     int m_3F0;
-    u8 m_3F4[0x1C];
+    int m_3F4;
+    int m_3F8;
+    u8 m_3FC[0x14];
     int m_410;
-    u8 m_414[0x18];
+    u8 m_414[0xC];
+    int m_420;
+    int m_424;
+    u8 m_428[0x4];
     u32 m_42C;
     int m_430;
     u8 m_434[4];
@@ -135,7 +175,10 @@ struct Model43 {
     int m_454;
     int m_458;
     int m_45C;
-    u8 m_460[0x14];
+    u8 m_460[0x8];
+    int m_468;
+    int m_46C;
+    u8 m_470[0x4];
     int m_474;
     u8 m_478[0x10];
     int m_488;
@@ -177,6 +220,7 @@ void func_800673CC(Model43 *m);
 void func_8006741C(Model43 *m, Vec43 n);
 void func_800673DC(Model43 *m);
 void func_80068038(Model43 *m, int len);
+void func_800678C8(Model43 *m, Tab43 *c);
 int func_800692A8(Model43 *m, Tab43 *t);
 }
 
@@ -327,7 +371,213 @@ void func_80067650(Model43 *d, Model43 *s, int a) {
     ZeroVec43(&d->m_318);
 }
 
+#define KIND43(w) ((int)((w) << 26) >> 27)
+
+extern "C" {
+extern int D_800CB44C;
+extern short D_800B8884[];    // angles by cosine
+extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern short D_800BF3A2[][2];
+void func_80098E9C(Vec43 *v);
+MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product, returns out
+void func_8009887C(Vec43 *v, Vec43 *out);
+Vec43 *func_80098768(MATRIX *m, Vec43 *v, Vec43 *out);
+void func_800631A4(Model43 *m);
+void func_80063250(Model43 *m);
+void func_80063398(Model43 *m);
+}
+
+#ifdef NON_MATCHING
+/* Each bike of the run from this one: its lean from its turn, its drawn matrix and position, its
+ * parts' angles, and whether it's slower than its section allows. */
+void func_800678C8(Model43 *m, Tab43 *c) {
+    Owner43 *own = m->m_54;
+
+    do {
+        if (m->m_158) {
+            int a = m->m_2A0;
+            int v;
+
+            if (a > 0x80) {
+                v = 1;
+            } else if (a < -0x80) {
+                v = -1;
+            } else {
+                v = 0;
+            }
+            m->m_14C = v;
+        } else {
+            m->m_14C = 0;
+        }
+        if (D_800CB44C) {
+            Vec43 t;
+            int a, d;
+
+            m->m_34 = &m->m_2C4;
+            t.x = m->m_19C + m->m_27C.x;
+            t.y = 0;
+            t.z = m->m_1A4 + m->m_27C.z;
+            func_80098E9C(&t);
+            a = D_800B8884[(t.z + 0x1000) >> 1];
+            if (t.x < 0) {
+                a = -a;
+            }
+            d = a - m->m_29C;
+            m->m_29C = a;
+            if (!m->m_14D) {
+                int l = m->m_424;
+
+                if (!(m->m_494 & 0x100)) {
+                    int k = 0;
+
+                    if (d < -0x18) {
+                        k = -0x2AA;
+                    } else if (d > 0x18) {
+                        k = 0x2AA;
+                    }
+                    l = (l * 7 + k) / 8;
+                } else {
+                    l = (l << 10) >> 12;
+                }
+                if (m->m_3F0 != 2 && l) {
+                    MATRIX r, out;
+
+                    r.m[0][0] = D_800BF3A2[l & 0xFFF][0];
+                    r.m[0][1] = 0;
+                    r.m[0][2] = D_800BF3A0[l & 0xFFF][0];
+                    r.m[1][0] = 0;
+                    r.m[1][1] = 0x1000;
+                    r.m[1][2] = 0;
+                    r.m[2][0] = -D_800BF3A0[l & 0xFFF][0];
+                    r.m[2][1] = 0;
+                    r.m[2][2] = D_800BF3A2[l & 0xFFF][0];
+                    r.t[0] = 0;
+                    r.t[1] = 0;
+                    r.t[2] = 0;
+                    func_80098674(&r, &m->m_2A4, &out);
+                    func_8009887C((Vec43 *)&m->m_2A4.t, (Vec43 *)&out.t);
+                    func_800997D0((Vec43 *)&out.t, (Vec43 *)&r.t);
+                    m->m_2C4 = out;
+                } else {
+                    m->m_2C4 = m->m_2A4;
+                }
+                m->m_424 = l;
+                if (m->m_494 & 0x100) {
+                    m->m_F8 = 0;
+                } else {
+                    m->m_F8 = l;
+                }
+                goto done;
+            }
+        }
+        *m->m_34 = m->m_2A4;
+    done:
+        func_800631A4(m);
+        VecCopyL43(&m->m_11C, &m->m_27C);
+        {
+            int v = m->m_278;
+
+            m->m_108 = 1;
+            m->m_10C = v;
+            m->m_110 = v;
+        }
+        func_80063250(m);
+        func_80063398(m);
+        m->m_70.vx = -m->m_2E4.y >> 2;
+        m->m_70.vy = m->m_29C;
+        m->m_70.vz = m->m_2A0;
+        if (m->m_158) {
+            m->m_64.y = m->m_324;
+        }
+        {
+            Vec43 p = m->m_64;
+
+            if (!m->m_14D) {
+                p.y -= m->m_420;
+            }
+            VecCopyL43((Vec43 *)m->m_34->t, &p);
+            if (m->m_35C) {
+                MATRIX r = m->m_2A4;
+                Vec43 q = p;
+                Vec43 o, s;
+
+                r.t[2] = 0;
+                r.t[1] = 0;
+                r.t[0] = 0;
+                s.x = 0;
+                s.y = (8 - m->m_35C) * 50;
+                s.z = 0;
+                func_80098768(&r, &s, &o);
+                func_800997D0(&o, (Vec43 *)r.t);
+                func_800997D0(&q, &o);
+                VecCopyL43((Vec43 *)m->m_34->t, &q);
+            }
+        }
+        {
+            SVECTOR a;
+
+            a.vx = (m->m_D4 << 12) / 0x6488;
+            a.vy = 0;
+            a.vz = 0;
+            m->m_54->m_330->m_C14 = a;
+        }
+        {
+            SVECTOR a;
+
+            a.vx = (m->m_D4 << 12) / 0x6488;
+            a.vy = 0;
+            a.vz = 0;
+            m->m_54->m_330->m_B94 = a;
+        }
+        {
+            Vec43 a;
+
+            a.x = 0;
+            a.y = 0;
+            a.z = m->m_3F4;
+            VecCopy43(&m->m_54->m_330->m_B28, &a);
+        }
+        {
+            SVECTOR a;
+
+            a.vx = m->m_3F8;
+            a.vy = 0;
+            a.vz = 0;
+            m->m_54->m_330->m_A94 = a;
+        }
+        m->m_14A = 0;
+        {
+            Row43 **rows0 = c->m_28[m->m_1F4].m_08;
+            int b = m->m_468;
+            int v = rows0[m->m_210][m->m_1F8].m_0E << 11;
+            int r0, r1;
+
+            if (b < v) {
+                v = (m->m_46C * ((v - b) >> 2) >> 10) + b;
+            }
+            r0 = v;
+            if (m->m_3F0 == 7) {
+                r0 <<= 1;
+            }
+            v = c->m_28[m->m_1FC].m_08[m->m_210][m->m_200].m_0E << 11;
+            if (b < v) {
+                v = (m->m_46C * ((v - b) >> 2) >> 10) + b;
+            }
+            r1 = v;
+            if (m->m_3F0 == 7) {
+                r1 <<= 1;
+            }
+            if (r1 < r0 && m->m_278 >= r0 - 0x14000) {
+                m->m_14A = 1;
+            }
+        }
+        m->m_149 = m->m_14A == 0;
+        m = m->m_1B4.m_00->m_30;
+    } while (KIND43(m->m_54->m_00) == 2 && own != m->m_54);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_43", func_800678C8);
+#endif
 
 void func_80068038(Model43 *m, int len) {
     int top;
@@ -359,8 +609,6 @@ void func_80068038(Model43 *m, int len) {
         m->m_33C /= 3;
     }
 }
-
-#define KIND43(w) ((int)((w) << 26) >> 27)
 
 void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
     Owner43 *own = m->m_54;
