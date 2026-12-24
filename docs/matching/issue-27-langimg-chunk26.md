@@ -58,7 +58,7 @@ globals `D_800CAE60`, `D_800CAE74`, `D_800CAE80`, `D_800CAE84` and
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800452BC` | parked | the message scheduler: two counters' registers swapped (13 off) |
+| `func_800452BC` | parked | the message scheduler: one call's argument registers swapped (4 off) |
 | `func_80045A7C` | matches | a frame of the named objects |
 | `func_80045F78` | matches | an object added to the list |
 | `func_800460E4` | matches | the first of a kind and sub-kind |
@@ -172,3 +172,17 @@ Left: `pass` and `made`. Declaration orders, a `for` for the passes, the
 counters' resets in either order and the comparisons turned round don't
 swap them; the decomp-permuter got nearer only by reusing `made` as a
 temporary in a search.
+
+## Group 2f, wave 4
+
+`func_800452BC` from 13 to 4 off with `tools/regprio.py`: the pass counter
+(35 weighted references over 378 insns, priority 4630) took `$s5` ahead of
+the made count (31, 3360). Three of the made count's uses wrapped in `do {
+} while (0)` (its `made++` in the messages' switch, `made = 0` after the
+module's check, and that check itself) raise its weighted references to 35
+over 369 (4743), so it takes `$s5` as the original's; with the counters
+declared and reset made first, the prologue's and the reset's order match
+too. Left: the vtable call on `o->m_280` inside the third `do`/`while`
+loads the object into `$a1` and the delta into `$a0` (the original the
+other way round); `VCALLV` or a local for the object didn't change it, and
+`tools/sweep.py` (dowhile, swap) found nothing better.
