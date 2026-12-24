@@ -2512,6 +2512,15 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   assignments load and store by turns, and one set of locals is loaded
   once (chunk_07's `func_800203A8`, 223 off to 57).
 
+- **A library call declared `void` at some of its uses.** Whether a
+  callee "returns" `$v0` changes what the next statements' pseudos get.
+  chunk_27's `func_80046F2C` calls `memset` twice per table entry: with
+  both declared `void *`, a string's `%hi` after them took `$v1` (the
+  original's `$v0`); with both `void`, the value stored after the first
+  took `$v0` (the original's `$v1`). The whole entry through `memset` and
+  the name's tail through `void Clear27(void *, int, unsigned) asm("memset")`
+  gave both (77 to 57 off).
+
 ## Register allocation
 
 What's left once the instructions are right is usually register choice.

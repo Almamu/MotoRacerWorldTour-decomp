@@ -421,7 +421,7 @@ struct Big27 {
     int m_00[0xAB0 / 4];
 };
 extern void *D_800CC030[];
-extern int D_800C5A80[], D_800C5AC8[], D_800C5B10[], D_800C5B58[];
+extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: one la each
 extern Pair27b D_800CBEA0[];
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
 extern void *D_800C9F30;
@@ -434,10 +434,10 @@ extern Tab27 *D_800C6710;
 extern Sig27 *D_800BC888;
 extern int D_800C9D40;
 extern Words27 D_800C5BA0, D_800C5BAC;
-extern Name27 D_800D49F4[48];
-extern Name27 D_800D4C04[11][16];
+extern int D_800D49F4; // the names (48), declared small: one la
+extern int D_800D4C04; // the names by kind (11 by 16), declared small
 extern Big27 *D_800C9EDC;
-extern Big27 D_800D5394;
+extern int D_800D5394; // declared small
 extern char D_800C5994[], D_800C59A4[];
 extern int D_800C56B0, D_800C56CC;
 extern char D_800C59BC[], D_800C59C8[], D_800C59D4[], D_800C59E4[], D_800C59F0[];
@@ -458,6 +458,7 @@ Cob27 *func_800180F4(void *p);
 Cob27 *func_80018130(void *p);
 Cob27 *func_8001816C(void *p);
 void *memset(void *p, int c, unsigned int n);
+void Clear27(void *p, int c, unsigned int n) asm("memset");
 void *memcpy(void *d, const void *s, unsigned int n);
 int sprintf(char *b, const char *fmt, ...);
 void func_8006C7CC(void);
@@ -489,7 +490,7 @@ int func_80046F2C(Obj27 *o, int *a);
 #define SYM27(e, n, len, v) \
     memset(&(e), 0, sizeof(Sym27)); \
     memcpy((e).m_name, n, len); \
-    memset((e).m_name + (len), 0, 0x20 - (len)); \
+    Clear27((e).m_name + (len), 0, 0x20 - (len)); \
     (e).m_20 = (int)(v)
 
 // The classes' constructors, inlined
@@ -606,17 +607,17 @@ int func_80046F2C(Obj27 *o, int *a) {
         b->m_13C = -1;
         D_800C9CEC = b;
         for (i = 0; i < 18; i++) {
-            D_800C9CEC->m_00[i] = D_800CC030[D_800C5A80[i]];
-            D_800C9CEC->m_48[i] = D_800CC030[D_800C5AC8[i]];
-            if (D_800C5B10[i] == -1) {
+            D_800C9CEC->m_00[i] = D_800CC030[(&D_800C5A80)[i]];
+            D_800C9CEC->m_48[i] = D_800CC030[(&D_800C5AC8)[i]];
+            if ((&D_800C5B10)[i] == -1) {
                 D_800C9CEC->m_90[i] = 0;
             } else {
-                D_800C9CEC->m_90[i] = D_800CC030[D_800C5B10[i]];
+                D_800C9CEC->m_90[i] = D_800CC030[(&D_800C5B10)[i]];
             }
-            if (D_800C5B58[i] == -1) {
+            if ((&D_800C5B58)[i] == -1) {
                 D_800C9CEC->m_D8[i] = 0;
             } else {
-                D_800C9CEC->m_D8[i] = D_800CC030[D_800C5B58[i]];
+                D_800C9CEC->m_D8[i] = D_800CC030[(&D_800C5B58)[i]];
             }
         }
         {
@@ -718,16 +719,16 @@ int func_80046F2C(Obj27 *o, int *a) {
         int i, j, k;
 
         for (i = 0; i < 48; i++) {
-            D_800D49F4[i] = ((Rec27 *)o->m_AC)[i].m_name;
+            ((Name27 *)&D_800D49F4)[i] = ((Rec27 *)o->m_AC)[i].m_name;
         }
         for (j = 0, pu = (int *)&u; j < 16; j++) {
             for (k = 0; k < 11; k++) {
                 int m = D_800C6710->m_04[k].m_18 - 1;
 
-                D_800D4C04[k][j] = ((Rec27 *)o->m_AC)[pu[m] * 16 + j].m_name;
+                ((Name27(*)[16]) & D_800D4C04)[k][j] = ((Rec27 *)o->m_AC)[pu[m] * 16 + j].m_name;
             }
         }
-        D_800D5394 = *D_800C9EDC;
+        *(Big27 *)&D_800D5394 = *D_800C9EDC;
     }
 end:
     if (o->m_B4) {

@@ -170,7 +170,7 @@ the object in `$s7` and the peer in `$s4` as in the original.
 
 ## Group 2f, wave 4
 
-`func_80046F2C` written and parked (116 of 1136 off, every instruction in
+`func_80046F2C` written and parked (57 of 1136 off, every instruction in
 place but 8 short runs). It builds ten objects (four with their vtable at
 0x34, six on `Cobjet`, two of whose constructors are inlined) only to put
 their vtables in a table of `{ char name[0x20]; int value; }` for the
@@ -209,11 +209,21 @@ the language's number, and fills the sounds' and the stage's tables.
   `addu`), where `t[k]` folds it into the load's offset; in the loop,
   `m = ... - 1` in its own statement keeps the `- 1` out of the base
   (`&u - 4` otherwise).
+- **Tables declared small.** The sound tables' four walking pointers,
+  the names' destinations and the final copy's destination are built with
+  one `la` each (`lui $t3; addiu $t3, $t3`, one register), which GCC
+  emits for a global it thinks small: `extern int D_800C5A80;` used as
+  `(&D_800C5A80)[i]`, `extern int D_800D49F4;` as `((Name27
+  *)&D_800D49F4)[i]` (116 to 77 off). The strings and `D_800CC030` stay
+  arrays: their `%hi` goes through another register.
+- **One `memset` returning nothing.** With both `memset`s declared
+  returning `void *`, the string's `%hi` took `$v1`; with both `void`, the
+  values stored after it took `$v0`. With the name's tail cleared through
+  `void Clear27(...) asm("memset")` and the whole entry through the
+  ordinary `memset`, both are as the original's (77 to 57).
 - **Still off:** `$s5`/`$s6` swapped for two of the objects; the last
   object's spill stored after the table's first `memset` arguments; the
   language test's pointer in `$a2` (the original's `$a1`); the module's
-  result stored after the next load; the sound tables' four walking
-  pointers set through a temporary (`lui $v0; addiu $t3, $v0`) where the
-  original's go straight into theirs (`lui $t3; addiu $t3, $t3`); the
-  final block copy's source and destination registers swapped. A permuter
-  run (base 815) found nothing in its first 1600 iterations.
+  result stored after the next load; the second names loop's counters in
+  other registers; two `addu`s with their operands swapped. A permuter run
+  (base 815, at 116 off) found nothing in 8500 iterations.
