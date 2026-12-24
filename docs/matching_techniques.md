@@ -3847,6 +3847,36 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 What's left once the instructions are right is usually register choice.
 
+**Local alloc's sort of three.** Local alloc (`block_alloc` in egcs
+1.1.2's local-alloc.c) ranks a block's quantities (its local pseudos,
+a dying input and the output tied to it counting as one) by
+`floor_log2(refs) * refs / (death - birth)`, births and deaths counted
+two per insn, refs weighted by loop depth, ties to the lower quantity
+number (the earlier born). With four or more quantities that is a
+qsort. With two or three it is a hand sort that compares quantities 0,
+1 and 2 by number while swapping positions (`if (cmp (0, 1) > 0)
+EXCHANGE (0, 1); if (cmp (1, 2) > 0) EXCHANGE (2, 1); if (cmp (0, 1) >
+0) EXCHANGE (0, 1);`). Only three of the six orders come out of it:
+(2, 1, 0), (0, 1, 2) and (0, 2, 1). When the original's registers need
+another order, no priority change gives it. Add a quantity (a block-local
+variable for a value that was global, for instance) so the block is
+qsorted, then set the priorities. chunk_55's `func_80080F8C` (4 aligned
+to matching): the grey colour `(f << 16) | ((f << 8) | k) | f` with `k
+= 0x66000000` had quantities k, `f << 16` and `f << 8` (born in that
+order), and the original allocates `f << 8`, k, `f << 16` (v0, v1, a0),
+which is the order (2, 0, 1). The second byte in a block-local `u8 g`
+makes four quantities, and k's set two `do { } while (0)` deep (refs 3 + 1:
+8/6, between `f << 8`'s 2 and `f << 16`'s 1) puts k second. A plain k,
+or one loop deep, ranks last. The REG_EQUIV note on a variable set
+once to a constant doesn't matter here. `update_equiv_regs` doubles its
+`REG_LIVE_LENGTH`, which is why `tools/regprio.py --local` prints k's
+live length twice the real one, but the source comments that "the
+statement below does not affect the priority in local-alloc", and local
+alloc uses the quantities' own birth and death. regprio's local order
+is per pseudo and doesn't model ties or this sort. When a block has two
+or three local values and the registers come out in one of the
+impossible orders, count its quantities first.
+
 **A flag computed into itself has more references: its subexpression in a
 variable of its own.** `quad = (fl & 0xC) == 0xC;` expands with the mask
 computed into `quad`'s own pseudo (`andi $s5, $s2, 0xC`, then `sltiu $s5,

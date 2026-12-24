@@ -69,7 +69,7 @@ globals from `D_800C89D0` on.
 | `func_80080678` | matches | a value pulsed |
 | `func_800806D4` | parked | a text in fixed width with a character being edited: registers at the start and end (27 off) |
 | `func_80080F30` | matches | four values cleared, then `func_8007F948` in mode 0 (its arguments passed through) |
-| `func_80080F8C` | parked | the colour: registers |
+| `func_80080F8C` | matches | the colour (a workaround: two `do`s) |
 | `func_8008106C`, `func_8008107C`, `func_800810C0` | match | the map's constructor and destructor |
 | `func_80081154` | matches | the map's arrays |
 | `func_800811C4`, `func_8008123C` | match | an entry set, cleared |
@@ -406,3 +406,18 @@ Two of the functions with nine saved registers, both parked:
     first: deleted as dead) or `k` shared with the other branch's mask (a
     global pseudo then, 17 aligned) doesn't help. Lead: a way to have
     the constant in a pseudo without a `REG_EQUIV` note.
+
+## Group 4x
+
+- `func_80080F8C` matches (4 aligned to 0). With the constant in a local
+  `k`, the instructions were already the original's but k took `$a0`. In
+  this GCC a block with three local quantities isn't qsorted: a hand sort
+  compares quantities 0, 1 and 2 by number, and it can't give the
+  original's order (`f << 8`, then k, then `f << 16`). The second byte in
+  a block-local `u8 g` makes four quantities, so the block is qsorted.
+  k's set two `do { } while (0)` deep (a workaround) then ranks k
+  between the two shifts. The doubled live length in 4w's dump is
+  `update_equiv_regs`' `REG_LIVE_LENGTH *= 2`, which local alloc doesn't use
+  (it ranks by the quantities' own birth and death), so the `REG_EQUIV`
+  note wasn't the cause. See docs/matching_techniques.md, "Local alloc's
+  sort of three".
