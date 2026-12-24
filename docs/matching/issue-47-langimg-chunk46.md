@@ -191,6 +191,6 @@ globals.
   `$v1` (22 off counted), but the sign extension is scheduled before the
   5's constant rather than in the test's delay slot, and the mode, the
   speed and the gear are in `$a2`, `$a0`, `$a3` (the original's `$a0`,
-  `$a1`, `$a2`). Not kept: the count is lower but the registers that
-  were right before move.
+  `$a1`, `$a2`). Kept in the second batch (29 to 22 off, 23 to 16
+  aligned).
 
