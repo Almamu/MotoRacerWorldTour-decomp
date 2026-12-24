@@ -312,3 +312,17 @@ need the load before the `addu` in sched1's order. `int j = n->m_210;`
 before the read emits the load first, but it is still ready together
 with the `addu` and wins the tie again (6); a row pointer local, or the
 index scaled first (`(n->m_210 << 2) + (char *)...`, `j * 4`): 6.
+
+## Group 3w
+
+`func_80068900` (6 aligned, unchanged). In the `.lreg` chain (sched1's
+order) `c->m_28` (155) lives from its load (insn 274) to the row base's
+`addu` (284), and `n->m_210` (161, tied to its `<< 2`) from 286 on, so
+the two don't overlap; local alloc still gives `c->m_28` `$a1`, not
+`$v1` (free after 280) or `$a0`. Not explained yet. The index in a
+variable live in other blocks (`done = n->m_210;`, so it's a global
+pseudo and can't be tied to the shift) gives the shift `$a0` and the
+index its own register, as the original, but `c->m_28` keeps `$a1` and
+the bike pointer moves (16 aligned). Also 6: the row through
+`Ent43 *e`, `*(Row43 **)((char *)... + n->m_210 * 4)`, the row's index
+added first (`(n->m_1F8 + rows[...])->m_0F`), a local for `n->m_1F4`.
