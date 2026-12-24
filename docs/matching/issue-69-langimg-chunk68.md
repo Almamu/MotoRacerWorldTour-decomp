@@ -235,3 +235,8 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   first high word in `$a1` and the second low word in `$a3`, swapped (9
   aligned); a script over 160 such choices of variables found nothing
   better.
+- `func_8009AA2C` (2 off): `tools/sweep.py` dowhile, swap and split from
+  the new form, none better.
+- `func_8009923C` (17 off): the 1EFC shape for its copy (the high sum
+  read into `t`, copied into `b`, `t` tested and given to the lzc; or
+  `t = b = d + e`): 17 to 19 aligned.

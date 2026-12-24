@@ -187,3 +187,8 @@ spills a column pointer.
   pointers declared in the loop, the curve's draw mode through a pointer
   of its own): 173 to 175 aligned, no help; its problem is the frame's
   extra saved register.
+- `func_8009B17C` (108 aligned; the screen `$s4` for the original's `$s5`,
+  the counters in other saved registers): each of the three loops'
+  counters a variable of its own declared in the loop's block (110 to
+  135), and the text arrays' pointers `a`/`b` (the original spills only
+  one) read through `s->m_1C` in place (111 to 151): no better.
