@@ -723,8 +723,6 @@ done:
     return o->m_378->m_1E08 != 1;
 }
 
-#ifdef NON_MATCHING
-// Registers only: the original reads the run for the time at 0x1DF0 into $a2 and copies it to $a0 for the loop; GCC reads it into $a0 (5 off).
 int func_80056874(Own34 *o) {
     int dt = D_800D6100;
     int r;
@@ -745,19 +743,18 @@ int func_80056874(Own34 *o) {
         }
         o->m_378->m_1DF0 -= dt;
         if (o->m_378->m_1DF0 < 0) {
-            Run34 *q = o->m_378;
             int m = 0;
 
-            if (q->m_00 == 16 || q->m_00 == 32) {
+            if (o->m_378->m_00 == 16 || o->m_378->m_00 == 32) {
                 m = 3;
-            } else if (q->m_00 == 4 || D_800D5F40 == 4) {
+            } else if (o->m_378->m_00 == 4 || D_800D5F40 == 4) {
                 m = 4;
             }
             if (m) {
                 int i;
                 Bike34 *b;
 
-                for (i = 0, b = q->m_2E8; i < 5; i++, b++) {
+                for (i = 0, b = o->m_378->m_2E8; i < 5; i++, b++) {
                     if ((b->m_00 & 0x7E) == 0x42) {
                         func_8005108C(b, m);
                     }
@@ -788,9 +785,6 @@ int func_80056874(Own34 *o) {
 end:
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_34", func_80056874);
-#endif
 
 int func_80056B68(Own34 *o, int k) {
     Bike34 *b = Bike34At(o->m_378, k);
