@@ -174,7 +174,11 @@ small globals.
 - `func_80082FA8` (4 off): the dash case's colour word stored straight,
   through a block-local, or the pointer moved on by `q += 4` all fold
   `q` into `b + 0xBB` (the original stores through `$s0`, the word in
-  `$a3`).
+  `$a3`). The permuter's only gain (score 45 to 35) was a pointer left
+  uninitialised on the dash path (set in the other branch), so CSE can't
+  fold it: whatever the original stores through there, CSE didn't know
+  it was `b + 0xBB`. A `Packed56 *` local set at the top and used for
+  both stores still folds.
 - `func_800826BC` (5 off): the first rectangle's width in a local, its
   y or x read first, both, or the call in a `do { } while (0)` leave the
   registers as they are (local alloc gives the width `$v0` first: three

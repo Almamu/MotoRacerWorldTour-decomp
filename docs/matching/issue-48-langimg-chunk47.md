@@ -178,3 +178,22 @@ written as loops (to weight `lo`'s references inside them), a copy of
   worse (59 to 121 off); `pt` reused for the walks' -1 is the old 56 off;
   a copy of `end` in the block coalesces. A permuter run (8000 iterations)
   found nothing.
+
+## Wave 6, group 4j
+
+- `func_80070314` from 152 to 147 off. The parked C has the original's
+  calls, copies and stack layout (the frame at 0x10, `p` at 0x28, `a` at
+  0x38, the two `t`s and `sv` sharing 0x40); `VecCopyL` is right for the
+  history's copies (the first load folded, the next two through the
+  address kept for the call), and struct assignments fold every offset
+  (no change). The angle's copy into `sv` reads the three words of
+  `o->m_70.m_00` with `lw` through `&o->m_70` (the address kept from the
+  `func_80070B2C` call) and stores them with `sh`: an inline reading all
+  three before the stores (`SVecFromL47`); field by field, GCC narrowed
+  the loads to `lhu`. Left: the original saves `$s5` (never used; its
+  frame is 0x70) and keeps `&f` in `$s3` from the first scaling call,
+  and its block moves use `$t5`-`$t7` where ours use `$t4`-`$t6`: one
+  more value live there in the original, which none of the pointer
+  locals tried gave.
+- `func_80070E40` (19 off, `pt` and `lo` swapped between `$s3` and
+  `$s7`): the `dowhile` and `swap` sweeps change nothing.
