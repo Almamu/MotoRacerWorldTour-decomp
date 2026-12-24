@@ -323,3 +323,11 @@ table's end in a local, `&ot[...]` and the entry read before the store
   or after the first call (then `o` is kept in `$s0`: 18 off) doesn't put
   its `addiu` in the first call's delay slot; a permuter run (8400
   iterations) found nothing better.
+
+## Wave 6, group 4j
+
+- `func_8007C780` (4 off: `p = o->m_10`'s `addiu $s2` scheduled first,
+  the original's in the first call's delay slot): `p` set after the call
+  keeps `o` in `$s0` (18 off), before the GTE read or between the
+  loads changes nothing or breaks the frame; a permuter run (5000
+  iterations) found nothing.
