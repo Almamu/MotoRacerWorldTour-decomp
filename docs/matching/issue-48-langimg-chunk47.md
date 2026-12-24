@@ -61,7 +61,7 @@ functions don't change with it).
 | `func_80070A40`, `func_80070B2C` | match | a history pushed, by sums or by differences |
 | `func_80070C10`, `func_80070CCC`, `func_80070D54` | match | points along an angle, a distance along it, its sine and cosine |
 | `func_80070D98` to `func_80070E20` | match | a list's elements, a key searched for |
-| `func_80070E40` | parked | a walk along a list's points to the one level with a position (243 off) |
+| `func_80070E40` | parked | a walk along a list's points to the one level with a position (56 off) |
 
 ## Group B large functions, third pass
 
@@ -126,3 +126,25 @@ permuter found the re-read.
     goto loops.
   - Left: the saved registers of `end`, `pt`, `done` and the list are
     rotated, and the other walks' -1 is loaded at each test.
+
+## Seventh wave, group 4, second pass
+
+`func_80070E40` went from 243 off to 56. Only `pt`, `done` and the list
+are left, rotated among `$s5` to `$s7`. What helped:
+- **Statement order around the tests, for the delay slots.** The index
+  steps come before the `done` test (`i++; if (done) goto fail;`), and so
+  does `i = pt + 1` at a walk's start. The original's delay slots hold
+  them there.
+- **The -1 put in `pt` after the walk's entry test.** The order is
+  `if (r != -1) goto out; pt = -1;`, not before it. With `pt = -1` first,
+  GCC compared with `pt` at the entry too, and the saved registers came
+  out rotated (233 off to 66).
+- **The first walk's index and distance as their own variables.** These
+  are `j` and a block-local `e`. They take `$s0` and `$v0`, as in the
+  original, so `step` and `end` get `$s1` and `$s3`.
+- **The "none" exit where the original has it.** `r = -1` sits at the
+  first test of the forward walk (`pt == n - 1`), and the end of the
+  walk's first loop jumps back to it.
+
+Written as `for (;;)` loops, the other walks compile the same as with
+gotos.

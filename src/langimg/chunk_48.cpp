@@ -633,9 +633,9 @@ static inline int WrapLo48(int d, int len, int half) {
  * track (a second point ahead when it's turning, the position eased between them) and its
  * matrix built from the direction, tilted by the turn. */
 #ifdef NON_MATCHING
-// Registers from the first loop on: the track's length copied for the second wrap loop, the
-// time and kind reloaded after the time's store in the points loop, the colour's 0x1000 and the
-// sine table's pointers in other saved registers (530 off).
+// Registers only, but for the first sine's table address, computed after its index, and the
+// rotations, where the matrix's address stays in a saved register and the 0x1000, the
+// sine table's pointers and the translation's in others (90 off).
 void func_80071ED8(Obj48 *o, Group48 *g, int c) {
     Trk48 *tr = (Trk48 *)c;
 
@@ -648,6 +648,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         Vec4_48 p, d, e, q, s, x;
         MATRIX r, m;
         int z;
+        int *tab;
 
         if (o->m_80 & 8) {
             o->m_80 &= ~8;
@@ -672,8 +673,14 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         o->m_84->m_04 |= 2;
         for (i = 0; i < g->m_0C; i++) {
             int half = tr->m_2C >> 1;
-            int dd = WrapLo48(WrapHi48(o->m_38 - g->m_14[i]->m_30->m_208, tr->m_2C, half), tr->m_2C,
-                              half);
+            int dd = o->m_38 - g->m_14[i]->m_30->m_208;
+
+            while (half < dd) {
+                dd -= tr->m_2C;
+            }
+            while (dd < -half) {
+                dd += tr->m_2C;
+            }
 
             if (dd < g->m_44 && g->m_48 < dd) {
                 o->m_80 &= ~2;
@@ -691,10 +698,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             }
             o->m_44 = now;
             t = o->m_4C[o->m_78];
-            if (t != -1) {
-                t = now + t;
-            }
-            o->m_48 = t;
+            o->m_48 = t != -1 ? now + t : t;
             o->m_78 = *(int *)((u8 *)&D_800C8504 + ((o->m_7C * 11 + o->m_78) << 2));
             if (o->m_78 == 6 || o->m_78 == 9) {
                 o->m_04--;
@@ -739,8 +743,9 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
                 o->m_88->m_04 &= ~2;
             }
         }
+        tab = &D_800C872C;
         if (o->m_78 == 0) {
-            int t = (&D_800C872C)[o->m_04 - g->m_3C];
+            int t = tab[o->m_04 - g->m_3C];
             int v = o->m_34;
             int step = (g->m_00 * 0x7000) >> 12;
 
@@ -812,8 +817,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         a = 0;
         b = 0;
         if (o->m_3C) {
-            int k = (o->m_3C >> 1) & 0xFFF;
-            int sn = D_800BF3A0[k][0];
+            int sn = D_800BF3A0[(o->m_3C >> 1) & 0xFFF][0];
 
             a = (sn * 17) >> 11;
             b = (sn * 81) >> 12;
@@ -821,7 +825,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
                 a = -a;
                 b = -b;
             }
-            o->m_3C = (0x1000 - D_800BF3A0[k][1]) >> 1;
+            o->m_3C = (0x1000 - D_800BF3A0[(o->m_3C >> 1) & 0xFFF][1]) >> 1;
             if (o->m_3C > 0x1000) {
                 o->m_3C = 0x1000;
             } else if (o->m_3C < 0) {
@@ -866,8 +870,8 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             RotY48(&r, sn, cs);
             pm = &m;
             MulRot48(&o->m_14, &r, &m);
-            cs = D_800BF3A0[a & 0xFFF][1];
             sn = D_800BF3A0[a & 0xFFF][0];
+            cs = D_800BF3A0[a & 0xFFF][1];
             RotZ48(&r, sn, cs);
             MulRot48(&o->m_14, &r, pm);
         }
