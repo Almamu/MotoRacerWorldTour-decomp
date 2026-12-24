@@ -30,7 +30,9 @@ The name column: the RTL dumps don't name pseudos, so NAME is compiled
 once more with -g, and the debug info's variables (in declaration order,
 each with its register or stack slot) are lined up with the user-variable
 pseudos (in number order, the order they were declared in) where their
-locations agree. Inlined functions' variables count too. A pseudo that
+locations agree. Parameters go by number (the k-th parameter's pseudo
+is the first one's plus k, though GCC may drop it), so a stack-passed
+parameter with no pseudo doesn't shift the names of the ones after it. Inlined functions' variables count too. A pseudo that
 lines up with nothing has no name; when the -g build allocates
 differently, it says so.
 """
@@ -92,8 +94,15 @@ def read_dumps(lreg, greg, func):
 def debug_vars(asm, func):
     """(name, hard register or None for the stack) of each of func's
     variables, in the order the -g assembly declares them (.def with .scl
-    4 register, 17 register parameter, 1 auto, 9 parameter)."""
-    out, on = [], False
+    4 register, 17 register parameter, 1 auto, 9 parameter), and how many
+    of them are the parameters (they come first).
+
+    A parameter passed on the stack (9) that GCC keeps in a register is
+    declared twice: first with its argument slot, then, right after the
+    parameters, again as a register (4) of the same name. That second
+    one is the parameter's location, not another variable: it replaces
+    the first."""
+    out, on, params, nparams = [], False, {}, None
     for line in asm.splitlines():
         if re.match(r"\s*\.ent\s+%s\b" % re.escape(func), line):
             on = True
@@ -101,9 +110,36 @@ def debug_vars(asm, func):
             break
         elif on:
             m = re.match(r"\s*\.def\s+([^;]+);\s*\.val\s+(-?\d+);\s*\.scl\s+(\d+);", line)
-            if m and m[3] in ("1", "4", "9", "17"):
-                out.append((m[1], int(m[2]) if m[3] in ("4", "17") else None))
-    return out
+            if not m or m[3] not in ("1", "4", "9", "17"):
+                continue
+            if nparams is None and m[3] in ("9", "17"):
+                if m[3] == "9":
+                    params[m[1]] = len(out)
+            elif nparams is None and m[3] == "4" and m[1] in params:
+                out[params.pop(m[1])] = (m[1], int(m[2]))
+                continue
+            elif nparams is None:
+                nparams = len(out)  # past the parameters and their registers
+            out.append((m[1], int(m[2]) if m[3] in ("4", "17") else None))
+    return out, len(out) if nparams is None else nparams
+
+
+def align_params(pseudos, where, defs, nparams):
+    """{pseudo: name} for the parameters: GCC gives them pseudos in
+    order, from the first user variable's, even one it then drops (an
+    unused parameter, one read in place on the stack), which lining up
+    by location can't tell from the next stack one. None when a
+    parameter's register says the numbering doesn't hold."""
+    if not pseudos:
+        return {}
+    have, names = set(pseudos), {}
+    for k, (name, r) in enumerate(defs[:nparams]):
+        p = pseudos[0] + k
+        if p in have:
+            if where.get(p) != r:
+                return None
+            names[p] = name
+    return names
 
 
 def align(pseudos, where, defs):
@@ -142,7 +178,13 @@ def names_from_g(args, target, src, d, disp):
     if gdisp != disp:
         print("(the -g build allocates differently: the names may be off)")
     pseudos = sorted(p for p, v in info.items() if "user var" in v[2])
-    return align(pseudos, gdisp, debug_vars(r.stdout, args.name))
+    defs, nparams = debug_vars(r.stdout, args.name)
+    names = align_params(pseudos, gdisp, defs, nparams)
+    if names is None:
+        return align(pseudos, gdisp, defs)
+    last = pseudos[0] + nparams - 1  # the parameters' pseudos, then the other variables'
+    names.update(align([p for p in pseudos if p > last], gdisp, defs[nparams:]))
+    return names
 
 
 def priority(refs, live):
