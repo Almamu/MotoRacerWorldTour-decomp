@@ -508,6 +508,7 @@ void func_80063A68(Obj41 *o, Game41 *g) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
 #endif
 
+extern "C" {
 extern Game41 *D_800C5E14;
 void func_80098E9C(Vec41 *v);
 Vec41 *func_80099718(Vec41 *d, Vec41 *s, int k);
@@ -517,6 +518,7 @@ Vec41 *func_800997A4(Vec41 *d, Vec41 *s); // d = -s
 Vec41 *func_80022D20(Vec41 *out, Vec41 *in);
 void func_80099DCC(Vec41 *d, Vec41 *s, int k);
 Vec41 *func_800995C4(Vec41 *v, int a);
+}
 
 // A vector copied field by field
 static inline void VecCopy41(Vec41 *d, Vec41 *s) {

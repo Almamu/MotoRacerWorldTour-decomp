@@ -373,6 +373,7 @@ void func_80067650(Model43 *d, Model43 *s, int a) {
 
 #define KIND43(w) ((int)((w) << 26) >> 27)
 
+extern "C" {
 extern int D_800CB44C;
 extern short D_800B8884[];    // angles by cosine
 extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
@@ -384,6 +385,7 @@ Vec43 *func_80098768(MATRIX *m, Vec43 *v, Vec43 *out);
 void func_800631A4(Model43 *m);
 void func_80063250(Model43 *m);
 void func_80063398(Model43 *m);
+}
 
 #ifdef NON_MATCHING
 /* Each bike of the run from this one: its lean from its turn, its drawn matrix and position, its
