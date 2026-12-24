@@ -21,7 +21,7 @@ checks, no small globals (`langimg.chunk_12_*`).
 | `func_8002A268` | matches | a push sideways, scaled by `m_3AC` |
 | `func_8002A394` | matches | one of two setups by the motor's flags, then a third call |
 | `func_8002A3F0` | matches | the speed's vector scaled and passed to the motions |
-| `func_8002A7A0` | parked | the lean from the steering, wrapped within the motor's limit: two registers swapped in one branch (13 off) |
+| `func_8002A7A0` | parked | the lean from the steering, wrapped within the motor's limit: two registers swapped in one branch (12 off) |
 | `func_8002AF8C` | parked | the springs: a first draft |
 | `func_8002B40C` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
 | `func_8002ABE8` | parked | the slope's pull: a first draft |
@@ -97,3 +97,14 @@ builtin negates it in place, as the original.
 (`a = Mul(g, a)`), which gives the original's `mult` operand order; the
 count stays at 13 (the abs value and the lean in each other's registers),
 so it isn't kept.
+
+## Wave 4, group 1b: `func_8002A7A0`
+
+13 to 12 off with two permuter finds: the step's quotient into `g` and the
+new angle into `a` before the store (`g = a / 127; b->m_43D = 0; a = c +
+g; b->m_3B0 = a;`), which puts the sum in the angle's register as in the
+original. The input's magnitude and the angle are still in each other's
+registers (`$v1`/`$a0`). Tried without effect: the multiply's and the sum's
+operand orders, `a *= g`, `g -= c; g /= 32`, and the three temporaries in
+the dead `i`, `f` or `steer` in turn; swap, split and do-while sweeps;
+6,700 more permuter iterations.
