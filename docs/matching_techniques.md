@@ -3579,6 +3579,21 @@ m_00[2]; int m_08[2]; } *st`, read `st->m_00[i]` and `st->m_08[i]`;
 as `int *st` with `st[i]` and `st[2 + i]`, GCC added the index first
 and folded the 8 into each access (66 to 49 aligned, then matched).
 
+**A constant stored through a hoisted address: an inline that takes it.**
+When the original stores one constant through a register holding a stack
+object's address (`sh $t3, 0x10($a1)` with `$a1` loaded from the slot of a
+hoisted `sp + 0x50`), and the object's other members at fixed stack
+offsets, the object is filled by an inline that takes its address:
+chunk_42's `func_800663AC` builds its turn matrix with `RotZ42(&r, sn,
+cs)` (only `m[2][2] = 0x1000` goes through the pointer) and its up vector with
+`VecSet42(&e, 0, 0x1000, 0)`. Written as `r.m[2][2] = 0x1000` or
+through a `MATRIX *pr = &r` local, GCC used the stack offset and hoisted
+other addresses instead. The same function's `func_8009887C(r.t, out.t);
+func_800997D0(out.t, ...)` pair as an inline taking `&out` stops `out.t`
+from being hoisted (the original builds it at each call). 71 to 56
+aligned. chunk_43's `func_800678C8` has the same store (`sh $t6,
+0x8($s3)`).
+
 **A global read again into the same variable gives a copy.** chunk_55's
 `func_800806D4` loads `D_800C89D0` into `$a0` for its first tests and
 copies it to `$a3` for a later one, the tests after that reading `$a0`

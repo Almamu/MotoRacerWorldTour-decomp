@@ -199,3 +199,13 @@ for the body and the wheels' blocks is far worse, 225). The wall block has `n` a
 0x98 at 0xF4-0x104. Slots shared between blocks like that suggest
 temporaries (struct values returned or passed by value) more than
 block locals.
+
+`func_800678C8` with chunk_42's inlines (see that write-up): the turn
+matrix built by `RotY43(&r, s, c)` gives the original's stores exactly
+(the 0x1000 through `&r` in a saved register, `sh $t6, 0x8($s3)`; 151
+aligned), and with the product as `MulT43(&r, &m->m_2A4, &out)` too,
+`out.t` is built at each call as in the original. But the 0x1000 is then
+hoisted into `$fp` (`own` moves to `$s7`, the sine table gets no
+register), and the count goes up (196). The sine table's pseudo, used
+once, loses to the 0x1000 on live length (priority 48 each, `own`'s 93),
+where the original gives it `$s7` above `own`. Not kept.

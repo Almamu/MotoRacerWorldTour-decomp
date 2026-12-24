@@ -626,9 +626,7 @@ static inline int Pitch42(Model42 *m) {
         d.y >>= 1;
     }
     func_80098E9C(&d);
-    e.x = 0;
-    e.y = 0x1000;
-    e.z = 0;
+    VecSet42(&e, 0, 0x1000, 0);
     return D_800B8884[((d.x * e.x + d.y * e.y) / 4096 >> 1) + 0x800];
 }
 
@@ -640,10 +638,30 @@ static inline void Half42(Vec42 *d, Vec42 *a, Vec42 *b) {
     func_8009975C_v42(d, &e, 2);
 }
 
-// The original's frame, one instruction more (913); 294 differ. Left: the arc cosine table's
-// address is shared by GCC with Pitch42's read (the original's own lui/addiu there, and its
-// first two reads' halves in one register), the registers after it, and a dead clamp of -m_2A0 to
-// +-650 the original keeps two slti of (here three instructions more).
+// r turned about z by the angle whose sine and cosine are sn and cs (the 0x1000 stored
+// through r, as the original)
+static inline void RotZ42(MATRIX *r, int sn, int cs) {
+    r->m[2][2] = 0x1000;
+    r->m[2][0] = 0;
+    r->m[0][2] = 0;
+    r->m[2][1] = 0;
+    r->m[1][2] = 0;
+    r->m[1][1] = cs;
+    r->m[0][0] = cs;
+    r->m[0][1] = -sn;
+    r->m[1][0] = sn;
+}
+
+// a turned by r into out, the translations carried along
+static inline void MulT42(MATRIX *a, MATRIX *r, MATRIX *out) {
+    func_80098674(a, r, out);
+    func_8009887C(r->t, out->t);
+    func_800997D0((Vec42 *)out->t, (Vec42 *)a->t);
+}
+
+// The original's frame and length; 221 differ (56 aligned). Left: the arc cosine table's
+// address built with its high half in $s4 (the original has both halves in $s2, so its addiu
+// can't move up into a nop), and the loop's first two hoisted addresses set in the other order.
 /* Each bike of the run from this one: its direction turned towards the track's (its wheels'
  * floor when in the air), its velocity from its speed, and its matrix rebuilt from the direction
  * and its lean. */
@@ -936,18 +954,8 @@ void func_800663AC(Model42 *m, Game42 *g) {
                     i = (-m->m_2A0 * 3 / 4) & 0xFFF;
                     sn = D_800BF3A0[i][0];
                     cs = D_800BF3A2[i][0];
-                    r.m[2][2] = 0x1000;
-                    r.m[2][0] = 0;
-                    r.m[0][2] = 0;
-                    r.m[2][1] = 0;
-                    r.m[1][2] = 0;
-                    r.m[1][1] = cs;
-                    r.m[0][0] = cs;
-                    r.m[0][1] = -sn;
-                    r.m[1][0] = sn;
-                    func_80098674(&m->m_2A4, &r, &out);
-                    func_8009887C(r.t, out.t);
-                    func_800997D0((Vec42 *)out.t, (Vec42 *)m->m_2A4.t);
+                    RotZ42(&r, sn, cs);
+                    MulT42(&m->m_2A4, &r, &out);
                     m->m_2A4 = out;
                 }
             }
