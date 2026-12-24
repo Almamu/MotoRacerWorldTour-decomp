@@ -128,7 +128,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_02", func_80015798);
 #endif
 
 extern u8 D_800B8868;
-extern int D_800C4900[];
+/* A table declared as its first entry and indexed by bytes: the index's
+ * shift then comes before the table's address (func_80015E04). */
+extern int D_800C4900;
 extern u8 *D_800CC030[];
 extern int D_800CBE84;
 void *func_80096240(int id);
@@ -162,9 +164,6 @@ struct Thing15E04 {
     int unk18;
 };
 
-#ifdef NON_MATCHING
-/* Registers and scheduling (10 off) around the tables' index; with chunk_02
- * built like chunk_03 (split addresses) the tables' la + addu now match */
 void func_80015E04(Thing15E04 *p) {
     u16 v = p->unk12;
     int f = p->unk18;
@@ -177,15 +176,13 @@ void func_80015E04(Thing15E04 *p) {
 
         p->unk12 = ((t & 0x100) >> 4) | 0x102 | ((t & 0x200) << 2);
     } else if (v < 14) {
-        int i = D_800C4900[v];
-        u8 *e = D_800CC030[i];
+        u8 **tab = D_800CC030; /* its lui first, in the test's delay slot */
+        int i = *(int *)((u8 *)&D_800C4900 + (v << 2));
+        u8 *e = tab[i];
 
         if (e) {
             p->unk12 = *(u16 *)(e + 6) + (f & 0x60);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_02", func_80015E04);
-#endif
 }

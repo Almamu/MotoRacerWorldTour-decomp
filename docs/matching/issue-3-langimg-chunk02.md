@@ -52,7 +52,7 @@ texture's block until `func_80015CF4` resolves it to the address of its
 |---|---|---|
 | `func_80015798` | parked | draws a list: GPU packets, linked in by a hand-written `addPrim` |
 | `func_80015CF4` | matches | loop-local constants (`two`, `magic`, `one`) |
-| `func_80015E04` | parked | registers and scheduling (10 off); its `la` + `addu` match with split addresses |
+| `func_80015E04` | matched | the first table declared as a scalar and indexed by bytes; the second's address taken first (group 1i) |
 
 - **`addPrim` in assembly.** The original links each packet into the
   ordering table with `lwl`, `sll`, `swl`, `swl` on the 24-bit links.
@@ -251,4 +251,14 @@ table's pointer before the copy (`p = &D_800CA750[i]; D_800CA780[i] = *v;
 asm("D_800CA780");` written `(&D_800CA780s)[i] = *v`, puts it after, as
 the original (an 8-byte object's address is one `la`: matching
 techniques, "Why the scalar declaration works").
+
+## Group 1i: `func_80015E04` matches
+
+From 10 off, two things. The index table declared as its first entry
+(`extern int D_800C4900;`) and read by bytes, `*(int *)((u8 *)&D_800C4900
++ (v << 2))`: the index's shift then comes before the table's `la`, as
+the original's, and `v` takes `$v1` (5 off). Then the object table's
+address in a local before that read (`u8 **tab = D_800CC030;` then
+`tab[i]`), which schedules its `lui` first, into the range test's delay
+slot. Read in one expression, or by bytes too, it stayed after.
 
