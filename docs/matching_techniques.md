@@ -21,7 +21,8 @@ executables `OK` counts.
 
 1. [Tools](#tools)
 2. [Compilers and flags](#compilers-and-flags): find the compiler first,
-   per library; unsplit addresses; loop constants (`-fmove-all-movables`); small globals; divisions; signed char
+   per library; unsplit addresses; loop constants (`-fmove-all-movables`); global CSE off
+   (`-fno-gcse`); small globals; divisions; signed char
 3. [Source shape](#source-shape): statement order, result variables,
    branches, loops, temporaries, pointers, struct copies, types
 4. [Calls and declarations](#calls-and-declarations)
@@ -92,7 +93,7 @@ settings
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=D_800CABB7` |
 | `src/langimg` chunk_45 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
 | `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
-| `src/langimg` chunk_06, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_06, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_07 to chunk_12 (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02b (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
@@ -144,6 +145,25 @@ loops need split addresses and the flag (without the flag a mask the original
 keeps in a register is folded away; without split addresses a scratchpad
 constant is folded into an address), and `func_8007F000` needs unsplit
 addresses.
+
+### Global CSE off (`-fno-gcse`)
+
+egcs's global CSE (`-fgcse`, on at `-O2`) can make two copies of a pointer
+one: after `r2 = r; ... p = r2;` it knows `p`, `r` and `r2` equal across the
+loop body's branches, and the next step `p = r + 13` comes out from `p`
+(`addiu $a3, $a3, 0x34`). When the original steps from the register it
+copied (`addiu $a3, $t3, 0x34`), and no placement of the copies changes the
+end (statement swaps, `do { } while (0)`, identity inlines, linking through
+another copy all leave it), try `--cflags=-fno-gcse`. **Case:** chunk_54's
+double-drawn loops: `func_8007E9E4` and `func_8007DE6C` matched with no change
+to their C (16 and 74 off), `func_8007E408` from 169 to 4, and the others to a
+few registers, which statement order then gave. Their matched neighbours
+`func_8007D130` and `func_8007D434` change with the flag, so the chunk was cut
+at `func_8007D638` into chunk_54c (`-fmove-all-movables -fno-gcse`). A
+`tools/try_func.py NAME --cflags=-fno-...` sweep over the `-O2` passes'
+switches (`-fno-gcse`, `-fno-rerun-cse-after-loop`, `-fno-cse-follow-jumps`,
+`-fno-cse-skip-blocks`, `-fno-regmove`, `-fno-schedule-insns`, ...) is cheap
+when a function is a few registers off in a way no source change moves.
 
 ### Unsplit addresses (`-mno-split-addresses`)
 

@@ -105,3 +105,18 @@ small globals.
   0x20 and the colour at 0x40, where ours has the colour first, which
   moves every copy's offsets; a named temporary adds copies, and the
   colour in an inner block or an inline doesn't move it.
+
+## Fourth wave, group 4
+
+- `func_800826BC` from 24 off to 5: the second rectangle's width
+  (`int w = e->m_20;`) and the third's x (`int x = f->m_18;`) read into
+  locals before the others, and the first written in one call
+  (`SetRect56(d, e->m_18, e->m_1C, e->m_24 - 1, e->m_24 - 1)`), give the
+  loads' order. Left: the first rectangle's width minus one reuses the
+  width's `$v0` where the original takes `$a0` (and `$a1` for its y);
+  locals, `short`s and chained stores make it worse.
+- `func_80082FA8` from 21 off to 5: a `do { } while (0)` around the first
+  dash's store gives the time and the pointer the original's registers.
+  Left: the dashes' colour word is stored through `b + 0xBB` where the
+  original stores through `q`'s register before moving it, with the constant
+  in `$a3`; a permuter run found nothing.
