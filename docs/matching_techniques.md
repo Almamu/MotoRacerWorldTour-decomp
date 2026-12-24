@@ -3594,6 +3594,16 @@ and uses `r` after: the minimum's arm is then a new value of `r`, so
 (r > x) r = x;`, or into a variable of its own (`m = x < r ? x : r`,
 `m = x; if (r < x) m = r;`), it is one short again.
 
+**A flag set in each arm, so that the arms' tails merge.** When the
+original has several arms that end in the same code (a copy from a
+different source) and jump into the last arm's copy, the arms need the
+same registers for cross-jumping to merge them. chunk_12c's
+`func_8002ABE8` set `on = 1;` once before an inner `if`/`else` of two
+copies, and a third arm set it in its own block. The third arm then took
+other registers, and only the first two merged. With `on = 1;` written
+in each of the inner arms all three were alike and merged into the
+third's tail, as the original (167 to 84 off).
+
 **A product apart from its operand needs both arms to mention it.** In
 `func_80087900` the original shifts the pitch into `$v1` and multiplies
 into `$a0` in both arms of an if/else, so they're two variables (`p`

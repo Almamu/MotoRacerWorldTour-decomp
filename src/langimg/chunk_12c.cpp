@@ -275,17 +275,17 @@ tail:
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_12c", func_8002A7A0);
 #endif
 
+// r clamped to 0..1 (4.12): the inner test on a copy, so that all three
+// arms go into one temporary (chunk_10's func_8002675C has the same clamp)
 static inline int Clamp1(int r) {
-    if (r < 0) {
-        r = 0;
-    } else if (r > 0x1000) {
-        r = 0x1000;
-    }
-    return r;
+    int s = r;
+
+    return r < 0 ? 0 : s <= 0x1000 ? r : 0x1000;
 }
 
-#ifdef NON_MATCHING
-/* A first draft: the three normal copies' shared tail and the branches' layout differ (about 170 off) */
+/* on set in each arm (the copies' tails then cross-jump into the last's),
+ * the slope shifted in place and negated in the product, the speed's
+ * factor in a local of its own (docs/matching/issue-13-langimg-chunk12.md) */
 /* The slope's pull along the ground's normal (front, back or both
  * wheels'), times a grip k that depends on the speed, the motor's kind and
  * flags; on the ground in race state 6, or in a mode, the slope is first
@@ -308,10 +308,11 @@ void func_8002ABE8(Bike *b) {
         Motion *m = b->m_5CC;
 
         if (m->m_14) {
-            on = 1;
             if (m->m_18) {
+                on = 1;
                 VecCopyF(&n, &b->m_FC);
             } else {
+                on = 1;
                 VecCopyF(&n, &b->m_254);
             }
         } else if (m->m_18) {
@@ -324,12 +325,14 @@ void func_8002ABE8(Bike *b) {
     }
     k = 0x62;
     if (b->m_40F && !b->m_554) {
+        int g;
+
         if (b->m_29C > 0x5000) {
-            f = 0x400;
+            g = 0x400;
         } else {
-            f = 0x1000 - (b->m_29C / 5 * 3) / 4;
+            g = 0x1000 - (b->m_29C / 5 * 3) / 4;
         }
-        k = f * k / 4096;
+        k = g * k / 4096;
     }
     if (b->m_58 && b->m_2DF) {
         k = 0x93;
@@ -345,15 +348,18 @@ void func_8002ABE8(Bike *b) {
     flat = 0;
     s = -n.vy;
     if (D_800C5E14->m_378->m_10->m_state == 6 && b->m_149) {
-        s = Clamp1((s + 0x1000) << 2) - 0x1000;
+        s += 0x1000;
+        s <<= 2;
+        s = Clamp1(s) - 0x1000;
         flat = 1;
     }
     if (b->m_415) {
-        s = Clamp1((s + 0x1000) << 2) - 0x1000;
+        s += 0x1000;
+        s <<= 2;
+        s = Clamp1(s) - 0x1000;
         flat = 1;
     }
-    s = -s;
-    b->m_32C = s * k * b->m_motor->m_148 / 10;
+    b->m_32C = -s * k * b->m_motor->m_148 / 10;
     f = k * (b->m_motor->m_148 << 12) / 10;
     if (flat) {
         f = b->m_32C;
@@ -362,9 +368,6 @@ void func_8002ABE8(Bike *b) {
     func_800994F0(&t, f, 24);
     func_800997D0(&b->m_2F4.vx, &t.vx);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_12c", func_8002ABE8);
-#endif
 
 void func_8002AF3C(Bike *b) {
     b->m_5C8->m_1C = b->m_motor->m_A4;
