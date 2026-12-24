@@ -36,7 +36,7 @@ struct Obj41 {
     void *m_50;        // the vtable
     struct Bk41 *m_54; // its bike
     u8 m_58;
-    u8 m_59;
+    s8 m_59;
     u8 m_5A;
     u8 m_5B[6];
     u8 m_61;
@@ -63,7 +63,12 @@ struct Obj41 {
     int m_160; // two bits shifted in each time
     Vec41 m_164;
     int m_170;
-    u8 m_174[0x40];
+    Vec41 m_174;
+    Vec41 m_180;
+    Vec41 m_18C;
+    int m_198;
+    Vec41 m_19C;
+    Vec41 m_1A8;
     struct Bk41 *m_1B4; // the next bike on the track
     struct Bk41 *m_1B8; // the one before
     u8 m_1BC[0x38];
@@ -503,7 +508,191 @@ void func_80063A68(Obj41 *o, Game41 *g) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
 #endif
 
+extern Game41 *D_800C5E14;
+void func_80098E9C(Vec41 *v);
+Vec41 *func_80099718(Vec41 *d, Vec41 *s, int k);
+Vec41 *func_80099834(Vec41 *v, Vec41 *w); // v -= w
+int func_80099B88(Vec41 *a, Vec41 *b);    // a dot product
+Vec41 *func_800997A4(Vec41 *d, Vec41 *s); // d = -s
+Vec41 *func_80022D20(Vec41 *out, Vec41 *in);
+void func_80099DCC(Vec41 *d, Vec41 *s, int k);
+Vec41 *func_800995C4(Vec41 *v, int a);
+
+// A vector copied field by field
+static inline void VecCopy41(Vec41 *d, Vec41 *s) {
+    d->x = s->x;
+    d->y = s->y;
+    d->z = s->z;
+}
+
+#ifdef NON_MATCHING
+/* Another bike close by (at pos, heading dir, at speed a, d along the track): this one's push
+ * away from it and its speed limit behind it. */
+void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, int d) {
+    Vec41 dn, w, u, d2, v, r, t, e, n, side, f, h, x, g;
+    Vec41 *pos = (Vec41 *)pos_p;
+    Vec41 *dir = (Vec41 *)dir_p;
+    int sa, sp, len, s1, flag, lim, hi, lo;
+    Vec41 *dst;
+    Vec41 *pw;
+    Vec41 *pu;
+
+    if (o->m_54->m_30->m_59) {
+        return;
+    }
+    dn = *dir;
+    sa = a;
+    sp = o->m_10C;
+    func_80098E9C(&dn);
+    w = *(Vec41 *)o->m_64;
+    pu = &u;
+    func_80099718(&d2, &dn, 2);
+    func_80099898(&u, pos, &d2);
+    func_80099834(&w, &u);
+    w.y = 0;
+    if (d < 0) {
+        w.x = -w.x;
+        w.z = -w.z;
+    }
+    u = *(Vec41 *)o->m_11C;
+    u.y = 0;
+    v = *dir;
+    v.y = 0;
+    func_800998D0(&r, (Vec41 *)o->m_64, pos);
+    func_800998D0(&t, &v, &u);
+    s1 = func_80099B88(&r, &t);
+    func_80099B88(pu, &w);
+    len = func_8009923C(&r);
+    flag = 0;
+    if (s1 > 0x400) {
+        flag = 1;
+    } else if (s1 > 0 && len < 0x5000) {
+        flag = 1;
+    } else if (func_80099B88(&r, &u) < 0 && len < 0x3000) {
+        flag = 1;
+    }
+    VecCopyL41(&w, &r);
+    if (!flag) {
+        return;
+    }
+    e = u;
+    func_80099834(&e, &v);
+    if (func_80099B88(&e, &w) < 0) {
+        int l = func_8009923C(&e);
+
+        if (D_800C5E14->m_378->m_10->m_52C == 7) {
+            lim = l;
+            lim <<= 3;
+        } else {
+            lim = l;
+            lim <<= 1;
+        }
+        if (lim > 0x40000) {
+            lim = 0x40000;
+        }
+    } else {
+        lim = 0;
+    }
+    if (lim < 0x4000) {
+        lim = 0x4000;
+    }
+    func_800997A4(&n, &u);
+    func_80098E9C(&n);
+    func_80022D20(&side, &n);
+    {
+        int p = (func_80099B88(&n, &w) << 12) / lim;
+        int q = (func_80099B88(&side, &w) << 12) / 0x3000;
+
+        s1 = func_80097AC8(q * q + p * p);
+    }
+    if (s1 < 0xD55) {
+        s1 = 0xD55;
+    }
+    {
+        int c = s1 > 0x1000 ? 0x1000 : s1;
+
+        if (c < o->m_198) {
+            o->m_198 = c;
+        }
+    }
+    if (!s1) {
+        s1 = 1;
+    }
+    s1 = 0x1000000 / s1;
+    f = u;
+    s1 *= 10000;
+    s1 >>= 12;
+    func_80098E9C(&f);
+    func_8009964C(&f, func_80099B88(&f, &w));
+    func_80099D48(&f, 12);
+    func_80099834(&w, &f);
+    if (k < s1) {
+        s1 = k;
+    } else if (s1 < -k) {
+        s1 = -k;
+    }
+    pw = &w;
+    func_80098E9C(pw);
+    func_8009964C(pw, s1);
+    func_80099D48(pw, 12);
+    w.y = 0;
+    h.x = u.z;
+    h.y = 0;
+    h.z = -u.x;
+    if (func_80099B88(&h, pw) > 0) {
+        dst = &o->m_180;
+    } else {
+        dst = &o->m_18C;
+    }
+    if (other && a >= sp + 0x800) {
+        func_80099DCC(&h, pw, 2);
+        func_800997D0(&o->m_174, &h);
+        func_80099DCC(&h, pw, 2);
+        func_800997D0(dst, &h);
+    } else {
+        func_800997D0(&o->m_174, pw);
+        func_800997D0(dst, pw);
+    }
+    hi = 0x2000;
+    lo = 0x1000;
+    if (other && other->m_59) {
+        if (D_800C5E14->m_378->m_10->m_52C == 2) {
+            hi = 0x2800;
+        } else {
+            hi = 0x4000;
+        }
+        lo = 0x1800;
+    }
+    if (sp > 0x1000 && len < hi) {
+        int c = func_80099B88(&e, &w);
+
+        if (sa && c < 0) {
+            Vec41 *q;
+            int l;
+            Vec41 *px;
+
+            h = v;
+            func_80098E9C(&h);
+            l = func_8009923C(&u);
+            q = &o->m_19C;
+            VecCopyL41(q, &h);
+            func_8009964C(q, l >> 4);
+            func_80099D48(q, 8);
+            px = &x;
+            func_800997A4(&g, &u);
+            func_80099898(px, &g, q);
+            VecCopyL41(q, &x);
+            if (lo < len) {
+                func_800995C4(q, ((hi - len) << 12) / (hi - lo));
+            }
+            func_80099DCC(px, q, 4);
+            VecCopy41(&o->m_1A8, &x);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063C60);
+#endif
 
 void func_800642D0(Obj41 *o) {
     if (++o->m_15C > 16) {

@@ -162,6 +162,11 @@ count, which only the flag's hoisting gives (`func_8007BB24`).
 So does chunk_39: `func_8005F638`'s loop over the button sequences keeps
 five strength-reduced addresses and its counters in saved and `$t`
 registers, which only the flag gives (285 off without it, 3 with).
+So does chunk_42: `func_800653F4`'s loop over the linked bikes keeps 2
+and three stack vectors' addresses in saved registers and reloads -1,
+0x400 and 1 through `$t0` at their uses, hoisted pseudos left without a
+register (333 off without the flag, 61 with; no other function of the
+chunk changes).
 
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
@@ -626,6 +631,13 @@ at each position.
   $a0, $v0` in chunk_51's sprite functions; `1 < n ? 1 : n - 1` (or
   `OT_Z(1)`) is folded into `slti n, 2`. The constant in a variable
   tested against `n` keeps the `slt` (`func_80077BE4`, `func_80077EE0`).
+- **An `else if` chain, not one `||`, for addresses built afresh.**
+  chunk_41's `func_80063C60` sets a flag on any of three tests, the last
+  a call on two stack vectors whose addresses the original builds again
+  (`addiu $a0, $sp, 0x60`) although they're in saved registers from the
+  calls before. As one `||` condition GCC passed the saved registers;
+  as `if (a) flag = 1; else if (b) flag = 1; else if (c) flag = 1;` the
+  addresses are rebuilt as in the original.
 - **A value computed before the test, for the delay slot.** chunk_62's
   `func_8008D2DC` tests `sum < d || (sum - 50 < d && flag)`, with `sum -
   50` (into `$a0`) in the first branch's delay slot. Written inside the
@@ -1863,6 +1875,25 @@ A test of a constant (`addiu $t6, $zero, 1; beqz $t6`) in the middle of
 a function is a local set to it once and never changed: CSE doesn't fold
 it across the loop before, and reload rematerialises the constant into
 its spill register (`one = 1; ... if (one)`, chunk_31's `func_8004F908`).
+
+Saved registers holding stack addresses through a loop, in a given
+prologue order, can be pointer locals set before the loop rather than
+addresses the loop pass hoisted: hoisted ones are placed after the
+loop's other invariants, in the order the loop first uses them, and a
+pointer set inside the loop isn't hoisted at all. chunk_42's
+`func_800653F4` keeps `&a`, `&c`, `&b` in `$s5`, `$s7`, `$s4` and 2 in
+`$s6`, set in the prologue in that order before `own`: `int two = 2;
+Owner42 *own = m->m_54; Vec42 *pa = &a, *pc = &c, *pb = &b;` (with the
+vectors at function level) gave the frame, the registers and the order;
+`own` read after the pointers lost its register to them.
+
+A pointer to a local set just where the original computes the address
+moves that address's set without changing its uses: chunk_41's
+`func_80063C60` builds `&u` right after a struct copy into another
+vector and `&x` before the call ahead of its first use, and `pu = &u;`
+and `px = &x;` written there (each used for one or two of the calls)
+took it from 17 off to 3. Written `&u` at each call, GCC's CSE picks the
+place.
 
 A global table's address loaded whole into a loop's register (`lui $fp,
 %hi(D_800C66ED); addiu $fp, $fp, %lo(D_800C66ED)`, the high part in the

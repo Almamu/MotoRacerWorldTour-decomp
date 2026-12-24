@@ -55,7 +55,7 @@ small globals.
 | `func_80063848` | matches | the states copied |
 | `func_80063A04`, `func_80063A30`, `func_80063A5C` | match | a state's kind, a value |
 | `func_80063A68` | parked | the bikes ahead and behind passed to `func_80063C60`: the outer loop's shape and registers (far off) |
-| `func_80063C60` | asm | 412 instructions |
+| `func_80063C60` | parked (wave 5) | another bike's push and the speed limit behind it: one move scheduled early (3 off) |
 | `func_800642D0` | matches | a counter up to 16, two bits shifted in |
 | `func_80064310` | matches | a vector's three shorts passed on |
 | `func_80064340` | matches | the constructor |
@@ -159,3 +159,37 @@ game mode. Written in the asm's store order it was 13 off; what fixed it:
   worse here (284 off);
 - `func_8001B350` declared returning `int` (chunk_04's definition does):
   0x220's reload after the call went to `$v1` (2 to 0).
+
+## Wave 5 (group 3e)
+
+`func_80063C60` (412 instructions, never tried before) is written and
+parked 3 off. It takes another bike close by (its position, heading,
+speed, the push's limit, the bike and its distance along the track),
+works out whether it's in the way, sets the push into 0x174 and 0x180
+or 0x18C, the minimum at 0x198, and the speed limit behind it at
+0x19C/0x1A8. Fourteen stack vectors, declared in their frame order
+(0x10 to 0xE0); the parameter copy and the bike's speed are spilled to
+0xF0 and 0xF4 as in the original. What took it from 273 to 3:
+- `lim = 0;` as the `else` of the `func_80099B88(&e, &w) < 0` test, not
+  before it: the original sets it in the branch's delay slot;
+- the three tests that set `flag` as an `if`/`else if` chain: as one `||`
+  GCC reused the registers holding `&r` and `&u` for the third
+  `func_80099B88`, where the original builds both addresses afresh;
+- a pointer to `w` set after the clamp (`pw = &w;`) for every later use
+  but the last test's: with `&w` written each time, the `else` of the
+  `other` test rebuilt it;
+- `func_8009923C(&u)` called before 0x19C's copy, and 0x1A8 copied field
+  by field (`VecCopy41`, stores as it loads; `VecCopyL41` loads first);
+- `func_80099DCC` declared `void` (its result is never used; with a
+  pointer return the last copy's loads took other registers);
+- `lim = l; lim <<= 3;` in both arms (the permuter's): with `lim = l <<
+  3` the length's copy out of `$v0` went before the loads of the game's
+  rule, into `$a2`;
+- pointers for `&u` (set right after the copy into `w`, used only by the
+  discarded `func_80099B88`) and `&x` (set before `func_800997A4(&g,
+  &u)`): each moves its address's set into the place the original has
+  it (17 to 3).
+
+Left: the first dot product's result is copied into `$s1` right after
+the call; the original copies it in the next call's delay slot, after
+that call's arguments.
