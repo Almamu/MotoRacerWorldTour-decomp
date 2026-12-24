@@ -426,7 +426,235 @@ char *func_80049B9C(int i, int x, int f) {
     return &D_800CB1C0;
 }
 
+#ifdef NON_MATCHING
+// A class's name and its vtable, as the loader's table has them (0x24 bytes)
+struct Cls28 {
+    char m_name[0x20];
+    void *m_vt;
+};
+// The eleven classes, copied as one
+struct Clss28 {
+    Cls28 m_e[11];
+};
+// A string of n bytes, copied as a block (byte-aligned: lwl/lwr)
+template <int N> struct Str28 {
+    char m_c[N];
+};
+// A vtable's entry: the this offset and the function
+struct VtE28 {
+    short m_delta;
+    short m_index;
+    void (*m_func)(void *o, int f);
+};
+struct VtC28 {
+    VtE28 m_e[2];
+};
+// The objects whose vtables the table takes: the vtable at 0x34, 0x50 or 8
+struct Ob34 {
+    u8 m_00[0x34];
+    VtC28 *m_vt;
+};
+struct Ob50 {
+    u8 m_00[0x50];
+    VtC28 *m_vt;
+};
+struct Ob08 {
+    u8 m_00[8];
+    VtC28 *m_vt;
+};
+// The game's two blocks
+struct BlkL28 {
+    u8 *m_00;
+    u8 *m_04;
+};
+struct Ld28 {
+    int m_00;
+    BlkL28 *m_04;
+};
+struct Pair28 {
+    void *m_00;
+    void *m_04;
+};
+struct Rect28 {
+    short x, y, w, h;
+};
+extern char D_800C5F50[], D_800C5F5C[], D_800C5F68[], D_800C5F74[], D_800C5F84[], D_800C5F8C[],
+    D_800C5F98[], D_800C5FAC[], D_800C5FC0[], D_800C5FD0[], D_800C5FE0[];
+extern int D_800C87B4, D_800C64E8, D_800C64D8, D_800C64F8;
+extern int D_800C5E0C, D_800C5E10, D_800C7F28, D_800C9F30, D_800C89F4, D_800C89F8, D_800CBDB8,
+    D_800CBD50, D_800C89FC, D_800C8A00, D_800C5F28, D_800CAB68;
+extern int D_800D6124;
+char *func_800499DC_3(int i, int x, int f) asm("func_800499DC");
+void *CobjetCtor28(void *o) asm("__6Cobjet");
+void CNameCtor28(void *o) asm("__5CName");
+extern "C" {
+void func_80096290(char *s);
+void func_800200E4(void);
+void func_8005C608(void);
+void *func_800774E4(void *o);
+void func_80074534(void *o);
+void *func_800765B4(void *o);
+void *func_80076468(void *o);
+void *func_800180F4(void *o);
+void *func_80024064(void *o);
+void *func_80018130(void *o);
+int ClearImage(Rect28 *r, int red, int green, int blue);
+int func_800A5530(char *name, void **vars, int nv, Clss28 *cls, int nc, Pair28 *p, int f);
+void func_800A1B54(void);
+int func_80049C14(Ld28 *l);
+void *__builtin_new(unsigned int n);
+void memset28(void *p, int c, unsigned int n) asm("memset");
+void *memset(void *p, int c, unsigned int n);
+}
+
+#define DEL28(o) \
+    if (o) { \
+        (o)->m_vt->m_e[1].m_func((char *)(o) + (o)->m_vt->m_e[1].m_delta, 3); \
+    }
+#define CLS28(e, s, n, v) \
+    memset(&(e), 0, sizeof(Cls28)); \
+    *(Str28<n> *)(e).m_name = *(Str28<n> *)(s); \
+    memset28((e).m_name + (n), 0, 0x20 - (n)); \
+    (e).m_vt = (v);
+
+/* Equivalent, 7 off aligned (two opcode runs out of place): every
+ * call, load and store is the original's, frame and spills included. Left:
+ * the pair's memset arguments are scheduled first in the variables' block,
+ * where the original sets them (and &vars in $s2) just before the second
+ * block's pointer is reloaded, and &p and &vars swap $s0 and $s2. The
+ * class names are byte copies from the strings in .data plus memsets (the
+ * original's `char m_name[0x20] = "..."` initializers, whose literals are in
+ * the disassembled .data): the element's clear through a memset returning
+ * void * and the tail's through one returning void gave the original's $v0
+ * and $v1. o11 is declared first: global alloc ties o1 and o11 (5 references
+ * over 214 insns each) and takes the lower pseudo first, and the original
+ * has o11 in $s7, o1 in $fp. */
+/* The level's loader: each class's vtable taken from a made object (then
+ * deleted), the 51 variables it may set, and the level read. */
+int func_80049C14(Ld28 *l) {
+    Clss28 cls;
+    int ok = 0;
+    u8 *a = l->m_04->m_00;
+    u8 *b = l->m_04->m_04;
+
+    func_80096290(func_800499DC_3(D_800D5F38, D_800D5F40, D_800D5F3C));
+    func_800200E4();
+    func_8005C608();
+    func_80049B9C(D_800D5F38, D_800D5F40, D_800D5F3C);
+    {
+        Ob50 *o11; // first: its pseudo before o1's (above)
+        Ob34 *o1 = (Ob34 *)func_800774E4(__builtin_new(0x4C));
+        Ob34 *o2;
+        Ob34 *o3;
+        Ob34 *o4;
+        Ob50 *o5;
+        Ob50 *o6;
+        Ob50 *o7;
+        Ob50 *o8;
+        Ob50 *o9;
+        Ob08 *o10;
+
+        {
+            Ob34 *p = (Ob34 *)__builtin_new(0x9C);
+
+            func_80074534(p);
+            p->m_vt = (VtC28 *)&D_800C87B4;
+            p->m_00[0x94] = 0;
+            o2 = p;
+        }
+        o3 = (Ob34 *)func_800765B4(__builtin_new(0x48));
+        o4 = (Ob34 *)func_80076468(__builtin_new(0xA0));
+        o5 = (Ob50 *)CobjetCtor28(__builtin_new(0x54));
+        {
+            Ob50 *p = (Ob50 *)__builtin_new(0x64);
+
+            CobjetCtor28(p);
+            p->m_vt = (VtC28 *)&D_800C64E8;
+            o6 = p;
+        }
+        o7 = (Ob50 *)func_800180F4(__builtin_new(0x60));
+        o8 = (Ob50 *)func_80024064(__builtin_new(0x5D4));
+        {
+            Ob50 *p = (Ob50 *)__builtin_new(0x5C);
+
+            CobjetCtor28(p);
+            p->m_vt = (VtC28 *)&D_800C64D8;
+            *(int *)&p->m_00[0x54] = 0;
+            *(int *)&p->m_00[0x58] = 0;
+            o9 = p;
+        }
+        {
+            Ob08 *p = (Ob08 *)__builtin_new(0x14);
+
+            CNameCtor28(p);
+            p->m_vt = (VtC28 *)&D_800C64F8;
+            *(int *)&p->m_00[0xC] = 0;
+            *(int *)&p->m_00[0x10] = 0;
+            o10 = p;
+        }
+        o11 = (Ob50 *)func_80018130(__builtin_new(0x58));
+        {
+            Clss28 t;
+
+            CLS28(t.m_e[0], D_800C5F50, 12, o1->m_vt);
+            CLS28(t.m_e[1], D_800C5F5C, 10, o3->m_vt);
+            CLS28(t.m_e[2], D_800C5F68, 10, o2->m_vt);
+            CLS28(t.m_e[3], D_800C5F74, 16, o4->m_vt);
+            CLS28(t.m_e[4], D_800C5F84, 7, o5->m_vt);
+            CLS28(t.m_e[5], D_800C5F8C, 10, o6->m_vt);
+            CLS28(t.m_e[6], D_800C5F98, 19, o7->m_vt);
+            CLS28(t.m_e[7], D_800C5FAC, 17, o8->m_vt);
+            CLS28(t.m_e[8], D_800C5FC0, 13, o9->m_vt);
+            CLS28(t.m_e[9], D_800C5FD0, 15, o10->m_vt);
+            CLS28(t.m_e[10], D_800C5FE0, 18, o11->m_vt);
+            cls = t;
+        }
+        DEL28(o1);
+        DEL28(o3);
+        DEL28(o2);
+        DEL28(o4);
+        DEL28(o5);
+        DEL28(o6);
+        DEL28(o7);
+        DEL28(o8);
+        DEL28(o9);
+        DEL28(o10);
+        DEL28(o11);
+    }
+    {
+        void *vars[51] = {
+            a + 0x74,    a + 0x78,    a + 0x70,    a + 0x7C,    a + 0x80,    a + 0xC6C,
+            a + 0xC70,   a + 0x6C,    a + 0x3E0,   a + 0x3E4,   a + 0x3E8,   &D_800C5E0C,
+            &D_800C5E10, &D_800C7F28, &D_800C9F30, a + 0x378,   a + 0x458,   a + 0x45C,
+            a + 0x84,    &D_800C89F4, &D_800C89F8, &D_800CBDB8, &D_800CBD50, &D_800C89FC,
+            &D_800C8A00, a + 0xC64,   a + 0x498,   a + 0xC60,   a + 0x3EC,   a + 0x37C,
+            a + 0x3F4,   a + 0x390,   a + 0x388,   a + 0x38C,   a + 0x398,   a + 0x460,
+            a + 0x464,   a + 0x494,   a + 0x484,   b + 0x78,    b + 0x7C,    b + 0xA0,
+            b + 0x70,    b + 0x144,   a + 0xB0,    a + 0xB4,    a + 0x2FC,   &D_800C5F28,
+            &D_800CAB68, a + 0x3B8,   a + 0xAC,
+        };
+        void **pv = vars;
+        Pair28 p = {a + 0x47C, a + 0x480};
+
+        if (!(D_800D6124 & 0x40000000)) {
+            Rect28 r;
+
+            r.x = 0;
+            r.y = 0;
+            r.w = 0x200;
+            r.h = 0x200;
+            ClearImage(&r, 0, 0, 0);
+        }
+        if ((l->m_00 = func_800A5530(&D_800CB1C0, pv, 0x33, &cls, 0xB, &p, 1)) != 0) {
+            ok = 1;
+        }
+    }
+    func_800A1B54();
+    return ok;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_28", func_80049C14);
+#endif
 
 /* The free memory shown: D_800C5FF4 through an 8-byte alias (the index scaled before the
  * table's address), the margin 16 in a local, t scaled in a statement of its own (it then

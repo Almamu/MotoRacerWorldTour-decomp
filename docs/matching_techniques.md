@@ -5205,6 +5205,23 @@ as done).
   block after the check declares `static const char m[]
   asm("retryMsg") = "Retry \n";`. The loads are the same `%hi`/`%lo`
   pair as a literal's. A workaround: comment it.
+- **A `char[]` initialized from a string in `.data`.** langimg's literals
+  are all in the disassembled `.data`, so a local `char name[0x20] =
+  "CanimVertex";` can't be written as such. GCC copies the literal's
+  bytes (`lwl`/`lwr` pairs, then `lb`/`sb` for the rest) and clears the
+  tail with `memset`. The same comes from a copy of a byte-aligned struct
+  of the string's length, `*(Str28<12> *)e.m_name = *(Str28<12>
+  *)D_800C5F50;` (`template <int N> struct Str28 { char m_c[N]; };`), and
+  an explicit `memset` of the tail. GCC's own clears are library calls with
+  no value: an explicit `memset` declared returning `void *` sets `$v0`,
+  which moved a neighbour's register; one declared `void` (an asm alias of
+  `memset`) doesn't. chunk_28's `func_80049C14`.
+- **A C++ struct's aggregate initializer clears it first.** `Pair p = {a,
+  b};` in C++ is a `memset` of the whole struct, then the stores, even
+  with every field given: C++ puts the class's own name in its field list,
+  so `store_constructor` counts fewer initializers than fields. An array of
+  such structs clears each element (chunk_28's `func_80049C14`: eleven
+  0x24-byte `memset`s).
 - **Orphan literals.** Identical string literals are merged within a
   source file, so an unreferenced copy of a string belongs to the next
   file. Until the chunks follow the original files such data is spelled
