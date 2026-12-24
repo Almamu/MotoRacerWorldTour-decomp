@@ -91,7 +91,7 @@ small globals.
 | `func_8004CD5C` | matches | a player's view from their current object |
 | `func_8004CEFC` | matches | the player's view turned by the camera's angles, its eye placed |
 | `func_8004D068` | matches | the same from a followed body |
-| `func_8004D300` | parked | a camera behind a bike: an address merged |
+| `func_8004D300` | matches | a camera behind a bike (group 2, wave 4) |
 
 ## Fourth pass
 
@@ -195,3 +195,16 @@ nothing.
   to `g + 0x474`, as the original. `g->m_474 + i` added 0x474 to the
   shifted index, an accessor shifted after the add, and with the shift
   inline the add came before the shift.
+
+## Group 2, wave 4
+
+`func_8004D300` matches (33 off before). The half turn's two matrices
+are the caller's, in a block around the call, passed into `Turn29`; its
+angle is a local of a small inline of its own, `Rot29(r, 0x800)`; and the
+product's copy back into the view's matrix is the caller's (`p->m_00 =
+out;` after the call). With the matrices as `Turn29`'s own locals the
+product's address was merged with the copy's into `$s1`; with the angle
+in `Turn29` (or passed in) its address went into a pseudo and the angle's
+`vy` was stored through it. Each address is now computed straight into
+its argument register, as the original does
+(docs/matching_techniques.md, "Stack addresses kept or recomputed").
