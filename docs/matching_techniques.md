@@ -1504,8 +1504,8 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   add 0` giv) becomes the first pass's target and gets a stepped register
   of its own (chunk_64's `func_80092C70`: `r = pk;` between the loads and
   the texture stores, the stores in the order `uv0, uv1, uv2, tpage,
-  clut`, gave the original's three pointers in all four loops, though
-  not yet its registers).
+  clut`, gave the original's three pointers in all four loops; with the
+  loaded values as block locals it then matched).
 - **An array index with a constant in a variable of its own.**
   `&ot[abr + 0x8BE]` is folded into `abr * 4 + 0x22F8` (the multiply
   distributed); an original that adds first and then shifts (`addiu
@@ -4719,10 +4719,15 @@ register.** chunk_64's `func_80092C70` loads the first point's address
 and, later, a plane's first word into `$s7` and uses each at once; no
 call is in between. `-dg` (`gccdump.greg`) shows the load as a reload
 insn (a high insn number) into hard register 23: the pseudo got no
-register and is loaded where it's used. With both values in one `int`
-that is also set conditionally in the first loop (so live from the
-entry), both come out as `$s7` as the original's; as separate locals
-the first got `$v0`.
+register and is loaded where it's used. What makes it: the value is
+an asm's input used once, so combine folds the load into the asm's
+operand, and reload loads it into a spill register (`Spilling reg 23`
+in the `-dg` dump). The plane's word is `y = pl[0]; GTE_CTC2(y, 16);`;
+the first point's address feeds two `lwc2`s, and written as
+`GTE_LWC2(0, 0, *pts); GTE_LWC2(1, 4, *pts);` each asm gets its own read,
+reload loads it once into `$s7` and inherits it for the second, as the
+original's (the last step of the function's match). Loaded into a
+variable first, it got `$v0`.
 
 **A shift that is its own operand: `a <<= 16; b | a`.** GCC puts the
 more complex operand of a commutative operation first, so `b | (a << 16)`
@@ -4844,6 +4849,31 @@ original: 32 to 26 aligned).
   way, but its pointer went from `$v1` to `$t0` and the asm's outputs
   took `$v1` (2 to 52 aligned). `tools/regprio.py` lists such a pseudo
   in global alloc's order although it lives in one block.
+- **Reused loop-body temporaries: one variable per value, so local alloc
+  takes them first.** When a loop's loaded values sit in the lowest
+  registers (`$v0`, `$v1`, `$a0`) and its pointers and counters (givs, a
+  count live through the function) come after, the original's values are
+  local alloc's, which runs before global alloc. chunk_64's
+  `func_80092C70` stored each packet's colours, positions and texture
+  coordinates through three reused `e0, e1, e2` (each set three times,
+  "dies in 3 places": global, and ranked below the packet's giv, which
+  then took `$a0`); three fresh block locals per group (`{ int e0 =
+  w->m_0C; int e1 = ...; ... }`), and the packet's copy for `ADD_PRIM` a
+  local of the body (`u8 *rr; ... rr = pk;`), gave the original's whole
+  register order in all four loops. The face's colours the same way
+  (`c0 = c[2];` reusing the first pair's variables put the mask in `$a0`;
+  a block with `c2`, `c3` gave `$a2`), and the clip loop's counter and
+  swap pointer as variables of their own instead of the head loop's `k`
+  and the inner loop's `t`. 118 aligned to 25 with these.
+- **Global alloc's pass 0 only reuses registers.** `find_reg` first
+  tries only hard registers some pseudo or local alloc already used
+  (`regs_used_so_far`), and skips the ones a conflicting pseudo prefers.
+  So a change in one loop moves registers in another: in `func_80092C70`
+  the Gouraud packet's giv took `$a2` only while some other loop's local
+  had used `$a2`, and with the vertex count preferring `$a2` (the clip
+  call's argument) it took `$a3`, and the count `$a2`. When a value's
+  register flips between two that are both free, look for who used it
+  first elsewhere in the function.
 - **A load tied to its use: a variable used in several blocks.** Local
   alloc ties a pseudo that dies in an insn to the insn's result (one
   quantity, one register): chunk_69's `func_8009B17C` loaded a row index

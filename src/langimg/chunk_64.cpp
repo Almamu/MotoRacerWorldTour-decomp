@@ -1115,16 +1115,15 @@ void func_80092918(Spr64 *o, MATRIX *m) {
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80092AD4);
 
-#ifdef NON_MATCHING
-// Registers, and a giv: the vertex count takes $a2 (the clip call's argument) where the
-// original keeps it in $t1 and copies it, and the packet stores go through pk + 0x24 where
-// the original's go through pk + 0x1A (118 of 312 off aligned). The ordering table entry's
-// index is a variable of its own in each loop (e = abr + 0x8BE): as &ot0[abr + 0x8BE] fold
-// distributes the * 4 and the preheader adds 0x22F8 after the shift, where the original adds
-// 0x8BE first. The first point's address and
-// the plane's first word share y, an int that's also the first loop's second word: with them
-// so, both are reloaded into $s7 as the original's (it wasn't hand-written: GCC's prologue and
-// epilogue, nops in the load delay slots).
+// Matched from 118 off aligned. What it took: each packet loop's loaded values as block
+// locals set once (three per group, each dying once, so local alloc gives them $v0, $v1, $a0
+// and the packet's copy rr $a1, ahead of the loop's givs), rr = pk where the original copies
+// it, the fields stored through ((GT3_64 *)pk)-> and the texture's as uv0, uv1, uv2, tpage,
+// clut (which gives loop.c's address givs the original's three pointers), ADD_PRIM_E (no
+// do { } while (0) to weigh rr's uses) and the entry's index set at the top of each body (so
+// its addiu is hoisted before the length's constant); the face's last two colours in block
+// locals; the plane loop's own counter j and its own swap pointer s; the first point's
+// address read in both lwc2s (*pts), so reload loads it once into $s7 as the original's.
 // A clipped vertex, 20 bytes: the view-space point (the screen position at 0 once projected)
 struct Clip64 {
     int m_00, m_04, m_08;
@@ -1195,7 +1194,6 @@ void func_80092C70(void *o, Face64 *f) {
     Clip64 b[9];
     Clip64 *v, *w, *t;
     int **pts = (int **)0x1F800000;
-    int *p;
     u32 fl;
     int n, k, gour, x, y, cnt, i, d;
     int *pl;
@@ -1203,18 +1201,14 @@ void func_80092C70(void *o, Face64 *f) {
     u8 *pk;
     int abr, tp, cl;
     u_long *ot0;
-    u8 *r;
     int e;
 
     fl = f->m_18;
-    y = (int)*pts;
     n = ((fl >> 27) & 3) + 1;
     k = n;
     v = a;
-    do {
-        GTE_LWC2(0, 0, y);
-    } while (0);
-    GTE_LWC2(1, 4, y);
+    GTE_LWC2(0, 0, *pts);
+    GTE_LWC2(1, 4, *pts);
     do {
         GTE_MVMVA_LV0TR();
         k--;
@@ -1243,10 +1237,12 @@ void func_80092C70(void *o, Face64 *f) {
         int c1 = c[1];
         a[0].m_0C = c0 & 0xF7FFFFFF;
         a[1].m_0C = c1 & 0xF7FFFFFF;
-        c0 = c[2];
-        c1 = c[3];
-        a[2].m_0C = c0 & 0xF7FFFFFF;
-        a[3].m_0C = c1 & 0xF7FFFFFF;
+        {
+            int c2 = c[2];
+            int c3 = c[3];
+            a[2].m_0C = c2 & 0xF7FFFFFF;
+            a[3].m_0C = c3 & 0xF7FFFFFF;
+        }
     } else {
         int c = f->m_08 & 0xF7FFFFFF;
         a[0].m_0C = c;
@@ -1265,14 +1261,14 @@ void func_80092C70(void *o, Face64 *f) {
         b = pl[1];
         GTE_CTC2(y, 16);
         GTE_CTC2(b, 17);
-        k = n;
-        t = v;
+        int j = n;
         cnt = 0;
+        t = v;
         do {
             GTE_LWC2(9, 0, t);
             GTE_LWC2(10, 4, t);
             GTE_LWC2(11, 8, t);
-            k--;
+            j--;
             t++;
             GTE_MVMVA_CIR_B();
             GTE_MFC2(d, 25);
@@ -1280,7 +1276,7 @@ void func_80092C70(void *o, Face64 *f) {
             if (d < 0) {
                 cnt++;
             }
-        } while (k);
+        } while (j);
         if (!cnt) {
             return;
         }
@@ -1289,9 +1285,9 @@ void func_80092C70(void *o, Face64 *f) {
             if (!n) {
                 return;
             }
-            t = v;
+            Clip64 *s = v;
             v = w;
-            w = t;
+            w = s;
         }
         pl += 2;
     } while (--i);
@@ -1320,112 +1316,119 @@ void func_80092C70(void *o, Face64 *f) {
     if (fl & 1) {
         if (gour) {
             do {
-                GT3_64 *q = (GT3_64 *)pk;
-                int e0, e1, e2;
-                do {
-                    q->len = 9;
-                } while (0);
-                e0 = w->m_0C;
-                e1 = v[0].m_0C;
-                e2 = v[1].m_0C;
-                q->c0 = e0;
-                q->c1 = e1;
-                q->c2 = e2;
-                e0 = w->m_00;
-                e1 = v[0].m_00;
-                e2 = v[1].m_00;
-                q->xy0 = e0;
-                q->xy1 = e1;
-                q->xy2 = e2;
-                e0 = w->m_10.w;
-                e1 = v[0].m_10.w;
-                e2 = v[1].m_10.w;
-                q->tpage = tp;
-                q->uv0 = e0;
-                q->uv1 = e1;
-                q->uv2 = e2;
-                q->clut = cl;
-                r = pk;
-                pk += sizeof(GT3_64);
+                u8 *rr;
                 e = abr + 0x8BE;
-                ADD_PRIM(&ot0[e], r);
+                do {
+                    ((GT3_64 *)pk)->len = 9;
+                } while (0);
+                {
+                    int e0 = w->m_0C;
+                    int e1 = v[0].m_0C;
+                    int e2 = v[1].m_0C;
+                    ((GT3_64 *)pk)->c0 = e0;
+                    ((GT3_64 *)pk)->c1 = e1;
+                    ((GT3_64 *)pk)->c2 = e2;
+                }
+                {
+                    int e0 = w->m_00;
+                    int e1 = v[0].m_00;
+                    int e2 = v[1].m_00;
+                    ((GT3_64 *)pk)->xy0 = e0;
+                    ((GT3_64 *)pk)->xy1 = e1;
+                    ((GT3_64 *)pk)->xy2 = e2;
+                }
+                {
+                    int e0 = w->m_10.w;
+                    int e1 = v[0].m_10.w;
+                    int e2 = v[1].m_10.w;
+                    rr = pk;
+                    ((GT3_64 *)pk)->uv0 = e0;
+                    ((GT3_64 *)pk)->uv1 = e1;
+                    ((GT3_64 *)pk)->uv2 = e2;
+                }
+                ((GT3_64 *)pk)->tpage = tp;
+                ((GT3_64 *)pk)->clut = cl;
+                pk += sizeof(GT3_64);
+                ADD_PRIM_E(&ot0[e], rr);
                 v++;
             } while (--n);
         } else {
             do {
-                FT3_64 *q = (FT3_64 *)pk;
-                int e0, e1, e2;
-                q->len = 7;
-                q->c0 = w->m_0C;
-                e0 = w->m_00;
-                do {
-                    e1 = v[0].m_00;
-                } while (0);
-                e2 = v[1].m_00;
-                q->xy0 = e0;
-                q->xy1 = e1;
-                q->xy2 = e2;
-                e0 = w->m_10.w;
-                e1 = v[0].m_10.w;
-                e2 = v[1].m_10.w;
-                q->tpage = tp;
-                q->uv0 = e0;
-                q->uv1 = e1;
-                q->uv2 = e2;
-                q->clut = cl;
-                r = pk;
-                pk += sizeof(FT3_64);
+                u8 *rr;
                 e = abr + 0x8BE;
-                ADD_PRIM(&ot0[e], r);
+                ((FT3_64 *)pk)->len = 7;
+                ((FT3_64 *)pk)->c0 = w->m_0C;
+                {
+                    int e0 = w->m_00;
+                    int e1 = v[0].m_00;
+                    int e2 = v[1].m_00;
+                    ((FT3_64 *)pk)->xy0 = e0;
+                    ((FT3_64 *)pk)->xy1 = e1;
+                    ((FT3_64 *)pk)->xy2 = e2;
+                }
+                {
+                    int e0 = w->m_10.w;
+                    int e1 = v[0].m_10.w;
+                    int e2 = v[1].m_10.w;
+                    rr = pk;
+                    ((FT3_64 *)pk)->uv0 = e0;
+                    ((FT3_64 *)pk)->uv1 = e1;
+                    ((FT3_64 *)pk)->uv2 = e2;
+                }
+                ((FT3_64 *)pk)->tpage = tp;
+                ((FT3_64 *)pk)->clut = cl;
+                pk += sizeof(FT3_64);
+                ADD_PRIM_E(&ot0[e], rr);
                 v++;
             } while (--n);
         }
     } else {
         if (gour) {
             do {
-                G3_64 *q = (G3_64 *)pk;
-                int e0, e1, e2;
-                e0 = w->m_0C;
-                q->len = 6;
-                e1 = v[0].m_0C;
-                e2 = v[1].m_0C;
-                q->c0 = e0;
-                q->c1 = e1;
-                e0 = w->m_00;
-                q->c2 = e2;
-                e1 = v[0].m_00;
-                e2 = v[1].m_00;
-                q->xy0 = e0;
-                q->xy1 = e1;
-                q->xy2 = e2;
-                r = pk;
-                pk += sizeof(G3_64);
+                u8 *rr;
                 e = abr + 0x8BE;
-                ADD_PRIM(&ot0[e], r);
+                ((G3_64 *)pk)->len = 6;
+                {
+                    int e0 = w->m_0C;
+                    int e1 = v[0].m_0C;
+                    int e2 = v[1].m_0C;
+                    rr = pk;
+                    ((G3_64 *)pk)->c0 = e0;
+                    ((G3_64 *)pk)->c1 = e1;
+                    ((G3_64 *)pk)->c2 = e2;
+                }
+                {
+                    int e0 = w->m_00;
+                    int e1 = v[0].m_00;
+                    int e2 = v[1].m_00;
+                    ((G3_64 *)pk)->xy0 = e0;
+                    ((G3_64 *)pk)->xy1 = e1;
+                    ((G3_64 *)pk)->xy2 = e2;
+                }
+                pk += sizeof(G3_64);
+                ADD_PRIM_E(&ot0[e], rr);
                 v++;
             } while (--n);
         } else {
             do {
-                F3_64 *q = (F3_64 *)pk;
-                int e0, e1, e2;
-                q->len = 4;
-                q->c0 = v[0].m_0C;
-                e0 = w->m_00;
-                e1 = v[0].m_00;
-                e2 = v[1].m_00;
-                q->xy0 = e0;
-                q->xy1 = e1;
-                q->xy2 = e2;
-                r = pk;
-                pk += sizeof(F3_64);
+                u8 *rr;
                 e = abr + 0x8BE;
-                ADD_PRIM(&ot0[e], r);
+                ((F3_64 *)pk)->len = 4;
+                ((F3_64 *)pk)->c0 = v[0].m_0C;
+                {
+                    int e0 = w->m_00;
+                    int e1 = v[0].m_00;
+                    int e2 = v[1].m_00;
+                    rr = pk;
+                    ((F3_64 *)pk)->xy0 = e0;
+                    ((F3_64 *)pk)->xy1 = e1;
+                    ((F3_64 *)pk)->xy2 = e2;
+                }
+                pk += sizeof(F3_64);
+                ADD_PRIM_E(&ot0[e], rr);
                 v++;
             } while (--n);
         }
     }
     D_800C8C70 = pk;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80092C70);
-#endif
