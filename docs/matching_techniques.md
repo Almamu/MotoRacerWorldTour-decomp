@@ -4539,6 +4539,18 @@ q[1] = ...;
 the stepped pointer the copy.) The original then reads the global again
 for the line's link; GCC doesn't (parked, 81 off).
 
+**A constant address built again for each asm: reload.** When the
+original builds the same constant (`lui`/`ori` of a scratchpad address)
+in two temporaries, once per few loads, and the loads are tied to `ctc2`s
+in the GTE macros' order, the loads are asms of their own with the
+address as an `"r"` operand: reload loads a constant operand into a
+reload register for each asm and reuses that register while it still
+holds the constant, so the `lui`/`ori` turn up between the asms. In C the
+loads fold the address (`lui $v0, 0x1F80; lw $v0, 0x3E0($v0)`), and one
+asm with the address as its operand keeps it in one register (chunk_53's
+`func_8007C1B8`, 69 to 41 aligned; which reload register each load gets
+isn't the original's yet).
+
 ### Hand-written assembly
 
 Stays assembly: a run of it at the end of a chunk becomes its own `asm`

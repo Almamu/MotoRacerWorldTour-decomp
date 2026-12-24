@@ -68,7 +68,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 | `func_8007BB24` | matches | flat textured triangles (second wave) |
 | `func_8007BD1C` | matches | flat textured quads (third wave: the mask in two asms) |
 | `func_8007BFB0` | matches | the model's codes run from the scratchpad (second wave) |
-| `func_8007C1B8` | parked | the GTE's matrices: registers |
+| `func_8007C1B8` | parked | the GTE's matrices: registers (44 off) |
 | `func_8007C354` | matches | a model drawn |
 | `func_8007C428` | matches | the same with the Z scale factors |
 | `func_8007C4EC` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
@@ -344,3 +344,21 @@ table's end in a local, `&ot[...]` and the entry read before the store
   handwritten). The difference vector read as `e->t[0]` before the
   pointer to it (the original's `lw 0x14($s0)` then `addiu $s0, 0x14`)
   is CSE'd to the same code.
+
+## Group 4, wave 4n
+
+- `func_8007C1B8` from 70 off (69 aligned) to 44 (41 aligned). Two
+  `lui`/`ori` pairs for the same scratchpad address, at the join and
+  between the first two loads, are reload loading a constant operand:
+  each `lw` of the rotation is an asm of its own taking the address as an
+  `"r"` operand (`LW53(2, 0, SCRATCH_MAT53)`, the `ctc2`s apart), and
+  reload loads the constant into a reload register for one and reuses it
+  for the next while it still holds it. That also lets `sm`'s last use be
+  the third `MULSHIFT`, whose load then takes `$s2` as the original's.
+  Words read in C fold the address into the loads (`lui`, `lw 0x3E0`);
+  one asm with `"m"` operands does the same, and one asm with the address
+  in a register keeps `$s2`. Every way of cutting the ten instructions
+  into consecutive asms was compiled (512): the best is 40 aligned, all
+  with the reload registers one along (`$t3`/`$t2`, alternating, where the
+  original uses its first register for the loads at 0, 8 and 12). Left as
+  well: the camera and the matrix argument in swapped saved registers.
