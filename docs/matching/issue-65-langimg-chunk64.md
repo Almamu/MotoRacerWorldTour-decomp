@@ -60,7 +60,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_800913C0` | matches | channels refreshed |
 | `func_80091414`, `func_800914AC` | match | an entry by id, or the default |
 | `func_80091544` | matches | a table copied into another |
-| `func_800916B0` | asm | 578 instructions (compiled: four poses blended, `MULSHIFT`s) |
+| `func_800916B0` | parked | four poses blended into one (group 5q: 369 aligned, registers and spills) |
 | `func_80091FB4` | matches | two poses blended (second wave: the default as two entries) |
 | `func_800923F0` | matches | the last key at or before a time |
 | `func_8009243C` | matches | a track started (Group 4 pass) |
@@ -251,3 +251,29 @@ inline doing all six loads first (`VecSub64`).
   srlv; or`), arguments spilled to the stack under register pressure. It
   blends four poses bilinearly (weights `a1`, `a2` and `0x1000` minus
   each), `func_80091FB4`'s shape with four sources.
+
+## Group 5q: the four-pose blend
+
+- `func_800916B0` written and parked (369 of 577 off aligned, 579
+  built). It's `func_80091FB4` with four sources, `(d, t, w, p, q, r, s)`:
+  the channel count the smaller of `d`'s and `q`'s (as bytes shifted left
+  by 24) and `r`'s; for each channel its four entries chosen as there;
+  the angles (10-bit signed fields, not shifted, no wrapping) through
+  three `gpl`s: q to p by `t`, r to s by `t`, then the second result to
+  the first by `w`; the position (flags 1 and 4, two `if`s: as `(g & 1) &&
+  (g & 4)` GCC tests `g & 5` once) as `MULSHIFT(MULSHIFT(a, t) +
+  MULSHIFT(b, 1 - t), w) + MULSHIFT(MULSHIFT(c, 1 - t) + MULSHIFT(d, t),
+  1 - w)`. It's a leaf with every saved register in use; the original
+  spills 16 values and reloads them through `$s0` and `$t9`.
+- The angle code's shape came from the copies: the original moves the
+  first pair's MAC fields with `addu $t3, $v0` into the registers the
+  first result comes back in, so the fields go into the same variables
+  as the `mfc2`s (`x = qb.m_x; ... GTE_MFC2(x, 9)`), the second pair's
+  likewise, and the other source's fields are only in the
+  subtractions. The default entry's three bitfield stores come right
+  before the loop (after the last pointer loads), not first.
+- Left: the allocation. The original has `t` in `$t6`, the index `$t7`,
+  `0x1000 - t` `$t8` and `w` in `$fp` (it spills `0x1000 - w`, the
+  positions' destination and `r`'s id list); ours gives the index `$t6`
+  (priority 3714 to `t`'s 2007: `t` is live through both loops) and `t`
+  `$fp`, and spills `w`.
