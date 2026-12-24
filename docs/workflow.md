@@ -101,6 +101,7 @@ tools/sweep.py swap <function>       # each two adjacent one-line statements swa
 tools/sweep.py dowhile <function>    # each one-line statement in do { } while (0)
 tools/sweep.py split <function>      # x = a + b;  ->  x = a; x += b;
 tools/sweep.py edits <function> --spec v.py   # your own: VARIANTS = {"a": [(old, new), ...]}
+tools/sweep.py greedy <function> --keep DIR   # dowhile, swap, split, ret in turn, keeping the best, until none helps
 ```
 
 It works on the parked C (or a scratch copy given after the name), and
