@@ -269,6 +269,24 @@ closed block lets a later local take its slot, as the original's frame
 does (chunk_42's `func_800663AC`, 8 aligned to 6). A stack address used
 once is still built in place (loop.c substitutes a single use back).
 
+**A stack address used once in the loop: a pointer set before the call
+ahead of its use.** When the original passes a hoisted register (`addu
+$a0, $s6, $zero`) for an address its block uses only once (the call's
+destination, read back at its stack offsets) and ours rebuilds it
+(`addiu $a0, $sp, 0x20`): loop.c's single-use substitution puts a
+pseudo set once and used once back into its use, unless something
+between the two may change its source. The frame base is a call-clobbered
+hard register in the RTL (`(reg:SI 1 at)`), so a call in between stops
+it: `Vec42 *pc = &c; f(&d, &b, k); g(pc, &d, 0x400);`. Left alone, the
+pointer (a user variable used only in its basic block) is hoisted and
+merged with the other `&c`s' register. Set just before its own call, it
+is substituted back (1 off); a pointer passed to the copy too reads the
+copy's last words through it; set at the loop body's top, before its
+first `if`, it is hoisted too, but its set moves to the preheader's front
+(and the object, now in the outer block, may stop sharing a slot); set
+after that `if` (maybe never executed), a user variable used in other
+blocks is not moved and keeps a register of its own. chunk_42's `func_800663AC`, 3 off to matching.
+
 **A copy of a value in each loop's preheader: read the field in the loop.**
 When the original copies a value it already holds into another register
 before a loop (`addu $t2, $a0, $zero`, the copy used in the loop, the

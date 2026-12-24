@@ -341,7 +341,6 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
     } while (KIND42(m->m_54->m_00) == two && own != m->m_54);
 }
 
-#ifdef NON_MATCHING
 extern "C" {
 // A lane's record of a track's point (32 bytes)
 struct Rec42 {
@@ -415,6 +414,7 @@ void func_80065954(Model42 *m, Game42 *g);
         } \
     }
 
+#ifdef NON_MATCHING
 // All its calls in the original's order, 654 of 662 instructions, the original's frame. Left:
 // the point stepped on (NEXT42) is laid out differently where it is repeated for mode 2 and in
 // the stop's search, and the registers that follow.
@@ -591,7 +591,6 @@ void func_80065954(Model42 *m, Game42 *g) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_42", func_80065954);
 #endif
 
-#ifdef NON_MATCHING
 extern "C" {
 // A rotation as a quaternion (chunk_67's Quat67)
 struct Quat42 {
@@ -658,9 +657,9 @@ static inline void MulT42(MATRIX *a, MATRIX *r, MATRIX *out) {
     func_800997D0((Vec42 *)out->t, (Vec42 *)a->t);
 }
 
-// The original's frame; 3 off (912 insns). Left: three calls whose destination (used once, then
-// read back at its stack offsets) the original takes from the hoisted registers ($s6, $fp, $s7)
-// where GCC rebuilds it with addiu: loop.c puts a pseudo used once back into its use.
+// The destinations used once (pb, pc, pd below) set in pointers before the call ahead of theirs:
+// written in the call, loop.c puts the address (a pseudo used once) back into its use and it is
+// rebuilt with addiu; with a call between, it is left alone and shares the hoisted register.
 /* Each bike of the run from this one: its direction turned towards the track's (its wheels'
  * floor when in the air), its velocity from its speed, and its matrix rebuilt from the direction
  * and its lean. */
@@ -893,17 +892,20 @@ void func_800663AC(Model42 *m, Game42 *g) {
                 VecCopyL42(&e, &s);
                 VecCopyL42(&m->m_27C, &e);
             } else if (m->m_158 && !m->m_358) {
+                Vec42 *pb = &b;
+
                 func_80099718(&c, &m->m_2E4, m->m_278 >> 2);
-                func_8009975C_v42(&b, &c, 0x400);
+                func_8009975C_v42(pb, &c, 0x400);
                 VecCopyL42(&m->m_27C, &b);
             } else if (m->m_34C) {
                 if (!(m->m_494 & 0x40)) {
                     Vec42 d;
+                    Vec42 *pc = &c;
 
                     func_800998D0(&b, &m->m_64, &m->m_78);
                     func_80098E9C(&b);
                     func_80099718(&d, &b, m->m_278 >> 2);
-                    func_8009975C_v42(&c, &d, 0x400);
+                    func_8009975C_v42(pc, &d, 0x400);
                     VecCopyL42(&m->m_288, &c);
                     m->m_27C.x = m->m_288.x;
                     m->m_27C.z = m->m_288.z;
@@ -945,10 +947,11 @@ void func_800663AC(Model42 *m, Game42 *g) {
                 // half the step from m_2E4 to m_2F0 (unused), written out: e's address then
                 // shares the hoisted sp + 0x50, and its block ends so r takes its slot
                 {
+                    Vec42 *pd = &d;
                     Vec42 e;
 
                     func_80099898(&e, &m->m_2F0, &m->m_2E4);
-                    func_8009975C_v42(&d, &e, 2);
+                    func_8009975C_v42(pd, &e, 2);
                 }
                 func_80099908(&c, &m->m_2E4, &b);
                 func_80098E9C(&c);
@@ -984,9 +987,6 @@ void func_800663AC(Model42 *m, Game42 *g) {
         m = m->m_1B4.m_00->m_30;
     } while (KIND42(m->m_54->m_00) == 2 && own != m->m_54);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_42", func_800663AC);
-#endif
 
 void func_800671EC(Model42 *m) {
     int i;

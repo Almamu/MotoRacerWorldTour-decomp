@@ -44,7 +44,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 |---|---|---|
 | `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
 | `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 654 of 662 built, the original's frame |
-| `func_800663AC` | parked (group 3ab) | the bikes' direction, velocity and matrix: 3 of 912 off (3 aligned), the original's frame |
+| `func_800663AC` | matched (group 3ac) | the bikes' direction, velocity and matrix |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
 | `func_800672F0` | matched (wave 4) | the motion reset |
@@ -366,3 +366,21 @@ passed to the call and to the copy keeps the register but reads the
 copy's second and third words through it (one more off); a block-local
 pointer used once, a pointer set before the `if` chain (a register of its
 own, 57), the `dowhile` and `swap` sweeps: no change.
+
+## Group 3ac
+
+`func_800663AC` matches (3 off to 0). The dumps: after CSE each of the
+three destinations is a pseudo set to `sp + N` and used once, in the
+move to `$a0`; loop.c's single-use substitution (not the movables) puts
+`(plus at N)` back into that move, so it never joins the hoisted
+register. A pointer local set before the call ahead of the one it is
+passed to (`Vec42 *pb = &b;` before `func_80099718(&c, ...)`, `pc` before
+`func_800998D0(&b, ...)`, `pd` before `func_80099898(&e, ...)`) has a
+call between its set and its use, which may clobber the frame base
+(`$1` in the RTL), so it is left alone, hoisted and merged with the other
+uses' register. The same pointer set just before its own call is
+substituted back (1 off). Not it: `pb->x` for the copy's first word only
+(CSE folds it to `sp + 0x20`, still one use; 235 off), the pointers at the
+loop body's top (`b` and `c`: 1 off; `d` there as well loses its shared
+slot, 885).
+
