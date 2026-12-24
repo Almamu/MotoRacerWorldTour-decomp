@@ -62,17 +62,25 @@ struct Motor {
     int m_104; // the grip's ends, 0x104 and 0x10C
     int m_108;
     int m_10C;
-    int m_110;
+    short m_110;
+    short m_112;
     int m_114;
     int m_118;
     int m_11C;
     int m_120;
-    u8 m_124[0x16];
+    short m_124;
+    short m_126;
+    int m_128;
+    int m_12C;
+    short m_130;
+    short m_132;
+    int m_134;
+    short m_138;
     short m_13A; // the engine pitch's low end
     short m_13C; // and its high end
     u8 m_13E[0x2];
     int m_140;
-    u8 m_144[0x4];
+    int m_144;
     short m_148;
     short m_14A;
     short m_14C;

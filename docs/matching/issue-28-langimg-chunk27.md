@@ -238,3 +238,24 @@ the language's number, and fills the sounds' and the stage's tables.
   names loop's counter and its table offset in each other's registers. A permuter run
   at 116 off found nothing in 8500 iterations; one at 57 off found the
   `do`/`while` above.
+
+## Group 2g, wave 4
+
+`func_80046F2C` from 46 off to 38:
+
+- **The first object's priority raised.** `tools/regprio.py` put the
+  third object (5 references, live 194) just ahead of the first (5, live
+  195), so the third took `$s5`. One more weighted reference for the first
+  lifts it between them and below the next value up (683): its
+  construction in a `do { } while (0)` (the assignment counts twice) gives
+  both objects the original's registers. The cost: the move into `$s5`
+  stays before the next call's argument, where the original has it in the
+  call's delay slot (2 off). A `do` around the delete's call or the
+  object's whole delete, an inline returning the object, a copy for the
+  delete and the next `__builtin_new` inside the same `do` all moved
+  other values (47 to 1060 off).
+- **Still off:** that delay slot; the last object's spill stored after the
+  table's first `memset` arguments; the language test's pointer in `$a2`
+  (the original's `$a1`; reading `D_800BC888` at each use, or the
+  inline's result in a local, changed nothing); the second names loop's
+  counter and offset swapped.
