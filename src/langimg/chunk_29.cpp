@@ -296,8 +296,8 @@ int func_8004B4B0(void) {
     }
     switch (D_800D5F40) {
     case 5:
-        n1 = 1;
         D_800CB2C8 = 1;
+        n1 = 1;
         if (D_800D5F3C == n1) {
             D_800CB2C4 = 2;
             n2 = 1;
@@ -381,7 +381,9 @@ int func_8004B4B0(void) {
     i = 0;
     do {
         do {
-            D_800D5E48[i].m_00 = ((u8(*)[4])D_800D5F50s)[i][0] + m * D_800D5F34;
+            do {
+                D_800D5E48[i].m_00 = ((u8(*)[4])D_800D5F50s)[i][0] + m * D_800D5F34;
+            } while (0);
         } while (0);
         i++;
     } while (i < n1);
@@ -528,7 +530,9 @@ void func_8004BA04(int a) {
             int t;
 
             Colour29(0xFFFF);
-            func_80080F30(font, b->m_04[i].m_name, 0x1E, y);
+            do {
+                func_80080F30(font, b->m_04[i].m_name, 0x1E, y);
+            } while (0);
             Colour29(0xFFFFFF);
             t = b->m_04[i].m_time;
             if (t != -1) {

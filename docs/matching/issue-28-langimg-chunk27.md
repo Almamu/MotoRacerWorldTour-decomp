@@ -270,3 +270,21 @@ in `$v0` where the original shifts it in place in `$v1` (the clamped
 index is a global pseudo, so local alloc can't tie the shift to it). A
 permuter run on the earlier pointer form (15 off, 6000 iterations) found
 nothing.
+
+
+## Group 2j, greedy sweep by aligned count
+
+`tools/sweep.py` run greedily (dowhile, swap, split; keep the best, sweep
+again) with each variant scored by its *aligned* difference (difflib over
+the two instruction lists, branch offsets ignored) instead of by position:
+a variant one instruction longer reads as hundreds off by position while
+it is closer. Counts are position / aligned, before -> after.
+Swaps that moved a store or a read across a call it feeds were dropped
+(checked against the original's order).
+
+- `func_8004911C`: 354/146 -> 354/130: the table's stores in another
+  order (`m_D4` before `m_CC`, `m_DC` after `m_BC`), two in `do { }
+  while (0)`s, and `r = 1` after the `func_80079648` call.
+- `func_80046F2C`: the one better variant moved the `D_800C8C0C` store
+  after `func_800A1B54()`; the original stores it before: dropped.
+- `func_80048494`: no variant better (8/9).
