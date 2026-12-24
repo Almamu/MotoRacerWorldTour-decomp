@@ -278,8 +278,20 @@ void func_8004D300(Game29 *g, int i);
 // Group 2l: the 1 set before func_80050E88 as a local (one) that the first switch's case 0
 // stores, so the compare with 1 takes its register (the original's $s0), and the three
 // loops' counts all taken first (k1, k3, k2, the original's order): 212 to 61 off (60 to 52
-// aligned). Left: the registers of the counts and i, and the loops' address arithmetic.
+// aligned). Then (wave 4b) i = 0 and the first loop's store each in a do { } while (0)
+// (tools/sweep.py greedy) and m = 8 set before its test (the original sets 8 in the
+// first branch's delay slot and 1 on the taken paths): 35 off, 31 aligned. Left: the
+// slots' address in the three loops (the original shifts i first, then adds the
+// table's), and the last loop's registers. The kinds' loops then store through the
+// seats declared 8 bytes long (D_800D5E48s, as D_800D5F50s: the index shifted before the
+// table's address is added) and the do { } around i = 0 dropped: 19 off, 15 aligned. The
+// original loads D_800D5F34 again in each pass of the colours' loop, as if the byte
+// store could alias it; GCC hoists the product. Read through a volatile (a workaround,
+// the source's form not found: the same table seen as ints, a pointer stepped through
+// the seats or the colours don't change it): 12 off (10 aligned), the loop's registers
+// left.
 extern u8 D_800D5F50s[8] __asm__("D_800D5F50");
+extern Seat29 D_800D5E48s[1] __asm__("D_800D5E48");
 int func_8004B4B0(void) {
     int n1, n2, n3;
     int i, m;
@@ -371,30 +383,28 @@ int func_8004B4B0(void) {
         int k1 = n1 - 1, k3 = n3 - 1, k2 = n2 - 1;
 
         for (; k1 >= 0; k1--) {
-            D_800D5E48[i++].m_04 = 1;
+            do {
+                D_800D5E48s[i++].m_04 = 1;
+            } while (0);
         }
         for (; k2 >= 0; k2--) {
-            D_800D5E48[i++].m_04 = 3;
+            D_800D5E48s[i++].m_04 = 3;
         }
         for (; k3 >= 0; k3--) {
-            D_800D5E48[i++].m_04 = 2;
+            D_800D5E48s[i++].m_04 = 2;
         }
     }
     for (; i < 5; i++) {
-        D_800D5E48[i].m_04 = 0;
+        D_800D5E48s[i].m_04 = 0;
     }
+    m = 8;
     if ((u32)(D_800CB2CC - 3) < 2 || D_800CB2CC == 6) {
         m = 1;
-    } else {
-        m = 8;
     }
+
     i = 0;
     do {
-        do {
-            do {
-                D_800D5E48[i].m_00 = ((u8(*)[4])D_800D5F50s)[i][0] + m * D_800D5F34;
-            } while (0);
-        } while (0);
+        D_800D5E48[i].m_00 = ((u8(*)[4])D_800D5F50s)[i][0] + m * *(volatile int *)&D_800D5F34;
         i++;
     } while (i < n1);
     D_800CB2C0 = 0;

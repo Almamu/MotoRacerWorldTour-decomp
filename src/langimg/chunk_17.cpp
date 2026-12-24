@@ -383,14 +383,6 @@ static inline void SetT17(MATRIX *m, Vec17 *s) {
     m->t[2] = z;
 }
 
-static inline void Scale17(Cycle17 *b, int k) {
-    int sh = 12;
-
-    b->m_10C = MULSHIFT(b->m_10C, k, sh);
-    b->m_110 = MULSHIFT(b->m_110, k, sh);
-    b->m_E4 = MULSHIFT(b->m_E4, k, sh);
-}
-
 static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
     v->vx = x;
     v->vy = y;
@@ -402,8 +394,10 @@ static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
 // Group 2l: the short angle's first loop written like the second (test, then count) and
 // through a pointer to m_72, the do { } dropped: the original reloads the angle with lhu at
 // the loop's top where through the field GCC kept it in a register; 34 to 20 off (20
-// aligned). Left: the loop's pointer (the original's address is 0x72($s0), its 2 pi in
-// $v1) and the factor k's copy for the second and third products.
+// aligned). Then (wave 4b) the factor's three products written out, reading b->m_470 in
+// each, where an inline taking it as k swapped the copy's registers: 4 off. Left: the loop's
+// pointer (the original's address is 0x72($s0), its 2 pi in $v1; through the field the
+// angle isn't reloaded).
 // The bike's state for the frame: its position and speeds from the frame's motion, its
 // gear and engine speed, its angles wrapped to +-pi, and its model's matrix.
 void func_80033720(Cycle17 *b) {
@@ -433,7 +427,9 @@ void func_80033720(Cycle17 *b) {
         b->m_10C = b->m_29C;
         b->m_110 = func_8002E684(b, 0);
         if (b->m_470 != 0x1000) {
-            Scale17(b, b->m_470);
+            b->m_10C = MULSHIFT(b->m_10C, b->m_470, 12);
+            b->m_110 = MULSHIFT(b->m_110, b->m_470, 12);
+            b->m_E4 = MULSHIFT(b->m_E4, b->m_470, 12);
         }
     }
     {
