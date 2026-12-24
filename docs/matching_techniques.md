@@ -302,6 +302,20 @@ an instruction out of place near the start of a long function and
 `-fno-gcse` fixes it, look in `-dG`'s dump for `PRE: ... copying
 expression` lines: they name the load that's being kept.
 
+The other way round, a field the original reloads after a call may be one
+the source simply reads in each test, PRE making the reload. A flags word
+tested before and after two calls (`if ((m->m_494 & 0x202) != two)
+{ ... calls ... } if (m->m_494 & 0x202) ...`) read again in each `if`
+loads it again on the path through the calls only, where PRE puts it: in
+the shadow of the block's last `mult`, and the next test's `andi` stays
+after the join label. Kept in a local `f` and reloaded by hand (`f =
+m->m_494;` after the calls), PRE copies the whole `f & 0x202` into the
+fallthrough block instead, and the scheduler hoists it above the sum
+into another register. **Case:** chunk_42's `func_800653F4` (34 off, 2
+aligned, to matching; a `do` around the hand reload had got it from 5).
+When the original's reload sits oddly early or late in a block that ends
+at a join, try the field read in place.
+
 `-fno-rerun-cse-after-loop` (the second CSE pass off) is the same kind of
 flag. **Case:** chunk_49's `func_80074AC8` from 105 off to 31 with no change
 to its C, `func_80074924` and `func_80075058` closer. To find where to cut,
@@ -1643,6 +1657,15 @@ left, so it's a step, not the original's form.
   field's store is the function's last statement: stored earlier, GCC
   shares one register between them. chunk_45's `func_8006C094` (22 off to
   0, with the other stores in the original's order too).
+- **A constant shared with a test, across calls: a local set twice.**
+  When a value is tested against a constant (`if (k != -1)`) and the same
+  constant is stored after some calls, CSE reuses the test's register
+  for the store, and that register then lives in a saved register across
+  the calls; the original loads the constant again at the store. A local
+  set only once to it is CSE'd the same way; a local that another arm
+  (or the return) sets too isn't: `v = -1; ... p->m_44 = v;` with `v = j;
+  func(o, v, k);` in the `else`. chunk_37's `func_8005BFEC` (54 off to
+  0, the permuter's).
 - **A shift into a new variable.** When the original's `sra` writes
   another register than its source (`sra $v0, $v1, 8`), the shifted value
   is a variable of its own: chunk_07's `func_80020AE4` matched (17 off)

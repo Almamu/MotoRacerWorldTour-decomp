@@ -564,7 +564,7 @@ void func_80069B24(void) {
  * strength (D_800D11A8) from the bike's speed, a jump, a landing and a crash; st holds two
  * counters per player (st[i] up to 75, st[2 + i]). */
 #ifdef NON_MATCHING
-// A first draft with the original's tests and stores in order (145 off): the original keeps the player's index times 4 in two saved registers ($s0 and a copy in $s3) and uses one or the other per access, and the second counters through their own base (st + 2); ours has one index and folds the base's 8 into each access.
+// The original's tests and stores in order (125 off, 66 aligned): the original keeps the player's index times 4 in two saved registers ($s0 and a copy in $s3) and uses one or the other per access, and the second counters through their own base (st + 2); ours has one index and folds the base's 8 into each access.
 void func_80069C28(int *st, int i, Ply44 *p) {
     int lvl = 0xFF;
     int any;
@@ -607,7 +607,10 @@ void func_80069C28(int *st, int i, Ply44 *p) {
         do {
             D_800D11C0[i] = 5;
         } while (0);
-        st[2 + i]++;
+        // In a do too (the sweep's; 69 to 66 aligned)
+        do {
+            st[2 + i]++;
+        } while (0);
         any = 1;
     }
     if (st[i] < 75) {

@@ -57,7 +57,7 @@ globals.
 |---|---|---|
 | `func_8004D560` | matches | a camera from its bike |
 | `func_8004D734` | asm | 1185 instructions |
-| `func_8004E99C` | parked | the camera that follows a bike from behind: the frame (206 off) |
+| `func_8004E99C` | parked | the camera that follows a bike from behind: the frame (179 off, 111 aligned) |
 | `func_8004EE10` | matches | a camera along the path |
 | `func_8004F0C4` | parked | each camera by its mode: the speed's vectors |
 
@@ -151,3 +151,11 @@ The safe sweep (`do`s, splits and return types only, aligned) kept:
 `func_8004E99C` (179 to 126 aligned: a `do` around the up vector's
 `SetVec30` and others, `func_80099D48` returning `int`), `func_8004D734`
 (469 to 319 aligned).
+
+## Wave 10 (group 3n)
+
+The greedy sweep (aligned): `func_8004E99C` 116 to 111 aligned with a
+`do` around `a = c` (the struct copy). On `func_8004D734` it went from
+273 to 234 aligned, but its best swap put `VecCopyL30(p110, &r)` before
+the `func_80099898(&r, ...)` that sets `r`; without that swap the rest
+was worse than nothing (282-284), so none of it was kept.

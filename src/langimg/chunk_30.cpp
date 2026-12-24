@@ -734,7 +734,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004D734);
 
 #ifdef NON_MATCHING
 // Written in the shape of chunk_29's func_8004D068 (both turns in one inline, the eye through
-// Apply30), its calls in the original's order. Left (206 off): the frame and its
+// Apply30), its calls in the original's order. Left (179 off, 111 aligned): the frame and its
 // slots (the original's is 0x10 bigger: it spills the race to its argument slot and the
 // bike's matrix's address to 0x100, and shares the vectors' slots differently) and the
 // registers that follow.
@@ -824,7 +824,10 @@ void func_8004E99C(Own30 *o, int i) {
                     SetVec30(&up, 0, 0, 0x2000);
                 } while (0);
                 Apply30(&t2, &up, MatTrans30(&t2), &c);
-                a = c;
+                // In a do (the sweep's; 116 to 111 aligned)
+                do {
+                    a = c;
+                } while (0);
                 SetVec30(&h, 0, p->m_190, 0);
                 func_80099898(&up, pos, &h);
                 do {

@@ -198,7 +198,6 @@ static inline void VecZero42(Vec42 *v) {
 
 #define KIND42(w) ((int)((w) << 26) >> 27)
 
-#ifdef NON_MATCHING
 /* Each bike of the run from this one: its target speed from the track's sections (or the
  * leader's), then its speed towards it. */
 void func_800653F4(Model42 *m, int mask, Tab42 *t) {
@@ -209,36 +208,31 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
 
     do {
         if (t->m_34) {
-            int f = m->m_494;
-            int s = 0;
+            int s;
             int bit;
 
-            if (!(f & 8)) {
+            if (m->m_494 & 8) {
+                s = 0;
+            } else {
                 int s1, s2;
 
                 s1 = 0;
                 s2 = 0;
-                if ((f & 0x202) != two) {
+                if ((m->m_494 & 0x202) != two) {
                     int v;
 
                     s1 = func_80065044(m, m->m_1F4, m->m_1F8, m->m_210, m->m_46C, m->m_464, t);
                     v = func_80065044(m, m->m_1FC, m->m_200, m->m_210, m->m_46C, m->m_464, t);
                     s1 += (v - s1) * m->m_1DC >> 12;
-                    // In a do (the sweep's; 5 to 2 aligned): the reload is still after the sum, the
-                    // original's between the mult and its mflo.
-                    do {
-                        f = m->m_494;
-                    } while (0);
                 }
-                if (f & 0x202) {
+                if (m->m_494 & 0x202) {
                     int v;
 
                     s2 = func_80065044(m, m->m_1F4, m->m_1F8, m->m_210, D_800CB474, D_800CB450, t);
                     v = func_80065044(m, m->m_1FC, m->m_200, m->m_210, D_800CB474, D_800CB450, t);
                     s2 += (v - s2) * m->m_1DC >> 12;
-                    f = m->m_494;
                 }
-                if (f & 0x200) {
+                if (m->m_494 & 0x200) {
                     int l = t->m_74->m_30->m_10C;
                     int k = D_800CB42C >> 2;
 
@@ -253,14 +247,14 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
                 } else if (s1 < s2) {
                     s1 = s2;
                 }
-                if (f & 4) {
+                if (m->m_494 & 4) {
                     int l = m->m_498->m_10C;
 
                     if (l < s1) {
                         s1 = l;
                     }
                 }
-                if (f & 0x20) {
+                if (m->m_494 & 0x20) {
                     int l = m->m_498->m_10C + D_800CB454;
 
                     if (l < s1) {
@@ -346,9 +340,6 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
         m = m->m_1B4.m_00->m_30;
     } while (KIND42(m->m_54->m_00) == two && own != m->m_54);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_42", func_800653F4);
-#endif
 
 #ifdef NON_MATCHING
 extern "C" {

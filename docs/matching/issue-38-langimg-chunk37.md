@@ -25,7 +25,7 @@ delay loops on a counter's first use, a vector's three shorts passed to
 
 One file, `src/langimg/chunk_37.cpp`, 0x8005B788-0x8005D15C.
 
-21 functions: 17 match, 3 are parked, 1 is still asm.
+21 functions: 18 match, 2 are parked, 1 is still asm.
 
 ## The settings
 
@@ -92,7 +92,7 @@ global (`D_800CB3C0`).
 | `func_8005BC94` | matches | an entry of the run's list looked up |
 | `func_8005BDE4` | matches | a call by a bike's state |
 | `func_8005BEC4` | matches | a bike flagged or unflagged |
-| `func_8005BFEC` | parked | a call by a bike's state: the -1's register |
+| `func_8005BFEC` | matched (group 3n) | a call by a bike's state |
 | `func_8005C0E4` | matches | the three cameras reset |
 | `func_8005C128` | matches | a camera set from `func_800891E8`'s value |
 | `func_8005C304` | matches | a camera reset |
@@ -194,3 +194,18 @@ independent stores, `m_3BC.y` set before the `m_3C4` fields).
 
 The aligned sweep kept: `func_8005CA00` (a `do` around `o->m_3AC =
 0x49`, 95 to 86 aligned).
+
+## Wave 10 (group 3n)
+
+`func_8005BFEC` matches (the permuter's, 54 off before): the -1 stored at
+0x44 goes through a local that the other arm sets too (`v = -1; ...
+p->m_44 = v;`, and `v = j; func_8005C128(o, v, k);`). Written as `-1`,
+or through a local set only once, CSE takes it from the register the
+`k != -1` test loaded, which then lives across the calls in `$s4`; with
+a second set anywhere (even `v = 0; return v;`) the store's -1 is loaded
+again, as in the original. `k + 1 != 0` stops the sharing too, but tests
+another way.
+
+`func_8005CA00` (73 to 61 aligned, 115 to 132 by position): the greedy
+sweep's four `do`s around the view's stores and `o->m_3B4` stored before
+`o->m_3BC.y` (the original's order).

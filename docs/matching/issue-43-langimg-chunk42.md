@@ -15,7 +15,7 @@ bike at 0x54, its speed at 0x278 and velocity at 0x27C):
 
 One file, `src/langimg/chunk_42.cpp`, 0x800653F4-0x800673CC.
 
-6 functions: 2 match, 1 is parked, 3 are still asm.
+6 functions: 4 match, 2 are parked.
 
 ## The settings
 
@@ -42,7 +42,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800653F4` | parked (wave 5) | each linked bike's target speed and speed: one `s = 0` short (34 off, 2 aligned) |
+| `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
 | `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 654 of 662 built, the original's frame |
 | `func_800663AC` | parked (group 3j) | the bikes' direction, velocity and matrix: 294 of 912 off, the original's frame |
 | `func_800671EC` | matches | eight vectors cleared |
@@ -194,3 +194,19 @@ left:
 Tried: `s = 0` in an `else` of the `f & 8` test, and the reload before
 the sum (with or without a `do`, or the product in a local first): 2-8
 aligned.
+
+## Wave 10 (group 3n)
+
+`func_800653F4` matches. Two changes:
+- **`s = 0` in the `else` of the `& 8` test** (`if (m->m_494 & 8) s = 0;
+  else { s1 = 0; ... }`), not before it: reorg moves the else's `s = 0`
+  into the test's delay slot and keeps the `s1 = 0` after it, the
+  original's two `addu $s0, $zero, $zero`. With `s = 0` first, or the
+  `if` written the other way round, there is only one.
+- **The flags read from the bike in each test** (`if (m->m_494 & 0x202)`,
+  ...), no local `f` reloaded after each pair of calls. GCSE's PRE then
+  makes the reload, in the original's place (between the mult and its
+  `mflo`), and the next test's `andi` stays after the join label, where
+  reorg later threads the `!= two` branch past it. With `f` reloaded by
+  hand, PRE copies `f & 0x202` itself into the fallthrough block, and the
+  scheduler hoists it into $v1 above the sum.

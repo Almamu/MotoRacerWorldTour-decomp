@@ -76,7 +76,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 | `func_80059FAC` (chunk_36c) | matches | a definition started by the game mode |
 | `func_8005A148` (chunk_36c) | matches (group 3m) | the race's message by mode (GCSE on) |
 | `func_8005A594` (chunk_36c) | matches | returns 1 |
-| `func_8005A59C` (chunk_36c) | parked (group 3j) | the race (re)started: 397 of 1147 off (91 aligned), the original's frame |
+| `func_8005A59C` (chunk_36c) | parked (group 3j) | the race (re)started: 387 of 1147 off (72 aligned), the original's frame |
 
 ## Large functions
 
@@ -263,3 +263,12 @@ still doesn't appear. Tried for it (group 4's `OPAQUE55`, an empty asm
 that reads and writes the copy): the asm on `r`, on a copy `q` of it, on
 both, and inside the inline. None of them gave the copy (90-94 aligned),
 so none were kept.
+
+## Wave 10 (group 3n)
+
+The greedy sweep (aligned) on `func_8005A59C`, 91 to 72 aligned: chunk_36c
+declares `func_80044A14` as returning `int` (chunk_25's definition does;
+it was `void` here), a `do` around `o->m_498->m_c = 0`, and the
+`func_8005B8D0` call before the store `a[i] = i` (the array isn't the
+call's), in a `do`. Its last round's `func_8004C38C` as `int` was
+dropped: that function is `void`, and it was 397 worse by position.
