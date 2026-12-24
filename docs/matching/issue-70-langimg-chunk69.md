@@ -192,3 +192,16 @@ spills a column pointer.
   counters a variable of its own declared in the loop's block (110 to
   135), and the text arrays' pointers `a`/`b` (the original spills only
   one) read through `s->m_1C` in place (111 to 151): no better.
+
+## Group 2u, wave 4
+
+- `func_8009B9B4` (154 off by position, frame now 0x30 as the
+  original's). Its start shows the open problem "A loaded value used
+  through a copy": the original loads the first corner's x (`lh $t5`),
+  copies it to `$s2` and computes the width from `$t5`, the frame's
+  packet then from `$s2`; here the width comes from `$s2` (`lx` is the
+  CSE head: it lives past the block), and the height likewise from `ly`.
+  `x0` is read again in every loop, so it can't simply be `lx`. The
+  copies after the width (173 aligned, unchanged), `ly` first (175), or
+  set just before the curve's loop (162 aligned, but the copies are gone
+  and every corner sits in another register): none is the original's.
