@@ -54,7 +54,7 @@ with it).
 | Function | State | Notes |
 |---|---|---|
 | `func_800831BC` | parked | a text placed in its box: registers |
-| `func_80083380` | parked | a time written: registers |
+| `func_80083380` | parked | a time written: one register (3 off) |
 | `func_8008350C` | parked | a value slid: an unused 16-byte frame, the countdown read twice |
 | `func_80083618` | parked | a label and its box: the text call's arguments (80 off) |
 | `func_8008386C` | matches | a text cleared |
@@ -268,3 +268,16 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   were `func_8009A0B0` (51 to 48, `D_800C9290`), `func_80085284` (212 to
   209, `D_800C8B58`) and `func_800A4614` (826 to 820, `D_800B7BFC`).
   None of these was committed.
+
+## Group 5, wave 7
+
+- `func_80083380` (a time written) from 72 off by position (12 aligned) to
+  3, registers only: the time copied into a local before its sign test
+  (`a = v;`, after the `m_00` store) takes `$a0`, the call's argument, as
+  the original's; and the minutes read into a local (`mins = m;`) before
+  the colour's store and used after: `m`'s address went to
+  `func_800A5CD0`, so GCC reloads it after any store through `p`, where
+  the original's load comes before the `swl` (and into `$a1`). Left: the
+  original stores `-0xFF` through `$t0`, GCC through `$v0`; the constant in
+  a variable, at the top or in its block, written as `0xFFFFFF01`, or a
+  permuter run (2,600 iterations): no closer.

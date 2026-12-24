@@ -1116,7 +1116,8 @@ void func_800989DC(Quat67 *q, Vec67 *o, Vec67 *v) {
 }
 
 #ifdef NON_MATCHING
-// Registers and the stores' order (the same products and sums)
+// Registers and the stores' order (the same products and sums): 37 off
+// aligned, from 46 (a greedy tools/sweep.py pass: three swaps and a do)
 /* A rotation matrix from a quaternion. */
 void func_80098BD8(Quat67 *q, Mat67 *m) {
     int y = q->y;
@@ -1136,16 +1137,19 @@ void func_80098BD8(Quat67 *q, Mat67 *m) {
     m->t.x = 0;
     m->t.y = 0;
     m->t.z = 0;
-    yz = y * z;
     wx = w * x;
-    m->m[0][1] = (xy - wz) >> 11;
+    yz = y * z;
     m->m[1][0] = (xy + wz) >> 11;
-    m->m[0][0] = 0x1000 - ((yy + zz) >> 11);
+    m->m[0][1] = (xy - wz) >> 11;
     m->m[0][2] = (xz + wy) >> 11;
+    m->m[0][0] = 0x1000 - ((yy + zz) >> 11);
     m->m[1][1] = 0x1000 - ((xx + zz) >> 11);
     m->m[2][0] = (xz - wy) >> 11;
     m->m[2][2] = 0x1000 - ((xx + yy) >> 11);
-    m->m[1][2] = (yz - wx) >> 11;
+    // (in do { } while (0), a sweep's find)
+    do {
+        m->m[1][2] = (yz - wx) >> 11;
+    } while (0);
     m->m[2][1] = (yz + wx) >> 11;
 }
 #else
@@ -1229,7 +1233,10 @@ void func_80098E9C(Vec67 *v) {
 }
 
 #ifdef NON_MATCHING
-// Registers and order after the halving: the original reads each component before the limit's shift
+// 10 off aligned (from 33): each component's value is loaded into one
+// register and copied into another ($a1, which it is used from) in the
+// original, the copy missing here; each value stored once after its if/else
+// (r) and the absolute value in a local (a) gave the original's order.
 /* v scaled to a length of 1 << s. */
 void func_80098F94(Vec67 *v, int s) {
     int len = func_8009923C(v);
@@ -1249,26 +1256,32 @@ void func_80098F94(Vec67 *v, int s) {
     }
     if (len) {
         int lim = 1 << (30 - s);
-        int t;
+        int t, r, a;
 
         t = v->x;
-        if (ABS67(t) < lim) {
-            v->x = (t << s) / len;
+        a = ABS67(t);
+        if (a < lim) {
+            r = (t << s) / len;
         } else {
-            v->x = func_80097A68(t, s, len);
+            r = func_80097A68(t, s, len);
         }
+        v->x = r;
         t = v->y;
-        if (ABS67(t) < lim) {
-            v->y = (t << s) / len;
+        a = ABS67(t);
+        if (a < lim) {
+            r = (t << s) / len;
         } else {
-            v->y = func_80097A68(t, s, len);
+            r = func_80097A68(t, s, len);
         }
+        v->y = r;
         t = v->z;
-        if (ABS67(t) < lim) {
-            v->z = (t << s) / len;
+        a = ABS67(t);
+        if (a < lim) {
+            r = (t << s) / len;
         } else {
-            v->z = func_80097A68(t, s, len);
+            r = func_80097A68(t, s, len);
         }
+        v->z = r;
     }
 }
 #else
