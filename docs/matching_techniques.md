@@ -598,6 +598,17 @@ at each position.
   before setting the rotation is computed before `GTE_SET_ROT_VA` in the
   source, not inside `GTE_SET_TRANS`'s arguments.
 
+**A store the scheduler won't leave first: two volatile stores.** chunk_57's
+`func_800846AC` stores its six arguments into a table, the first through
+`$gp` (the table's name, a small global) and the rest through its address.
+The scheduler (it runs backwards) found the `$gp` store free of the stack
+loads of the last two arguments and moved it after the other stores,
+wherever it was written (4 off at best). Written first through `*(volatile
+int *)&D_800CBD30`, with the next store also volatile (`((volatile int
+*)w)[1] = b;`), the two keep their order and the function matched; either
+one alone was 6 off. Volatile memory references aren't moved past each
+other, so two of them fix a store's place before the next.
+
 ### Result variables
 
 - **The found path through the common return.** chunk_38's
