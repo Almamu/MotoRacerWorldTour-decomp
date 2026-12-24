@@ -398,3 +398,29 @@ identical arms are still the workaround.
   `addiu` (a local pointer or a direct `m_1A8[n][j]` adds the base first),
   but the loop's `slti` lands after the stores so the delay slot is
   filled from the loop's top (5 aligned): not kept.
+
+## Group 3u
+
+- `func_800583BC` (1 aligned, unchanged). The scheduler's verbose dumps
+  (`-fsched-verbose=5`, docs/matching_techniques.md) explain the swap.
+  Expand emits the table's `high`/`lo_sum` before the index's `sll`
+  whatever the form, and sched1 keeps that order (equal priorities, ties
+  by insn order). With `int off = kind << 2;` in a statement before the
+  lookup, sched1 does put the `sll` first and reload's `lw $t1` of `kind`
+  goes before it. But sched2 then has that load and the `lui` ready in
+  the same cycle and places the load later (the hazard tie-break), so
+  the output is still `lui`, `lw`, `addiu`, `sll` (5 aligned: the
+  registers move too). A pointer to the table set at the top
+  (`int *tab = D_800C68DC;`) is rematerialized by reload next to the
+  `addu`, after the `sll` and into `$t1`, the reload register of `kind`
+  (6 aligned). Also no change: the table as a struct member
+  (`D_800C68DC.a[kind]`) or a row of a 2-D array (`[0][kind]`).
+- `func_800574EC` (2 aligned): `PairClear35(&o->m_378->m_1A8[n][j])` in
+  the restart loop gives `(plus run (j * 8))`, and local alloc ties the
+  sum to the run's register (`$v0`). The loop's `slt` also wants `$v0`,
+  so it has to wait for the stores (an anti-dependence), and the delay
+  slot is filled from the loop's top. The original adds into the
+  index's register, with `run` in `$v1`, so its `slt` is free to go
+  before the stores. Spelling the address `j + row`, `&j[row]`, by
+  bytes either way round, or through a local `Run35 *`: the same (5). Casts
+  that put `j * 8` first change the loop (200 instructions).

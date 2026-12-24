@@ -256,3 +256,23 @@ change the schedule at all), the three stores through an inline (with
 `int` or `u8` parameters), `p` as `n + &D_800C679C`, `&(&D_800C679C)[n]`,
 by bytes, or through an alias `int[1]`, `[2]`, `[4]` or `[]`; the
 swap, `do` and split sweeps find nothing.
+
+## Group 3u
+
+`func_800547FC` (6 aligned, unchanged). The original multiplies
+`m_39C[i]` by the difference (`mult $v1, $v0`, the product in `$v1`).
+`v += (o->m_39C[i] * (o->m_3A4[i] - lo - q)) >> 12;` gives that
+`mult`/`mflo` exactly, but then `w`'s 0xB33 (set early by `w = sc;`) and
+the product overlap, so `w` moves to `$t0` and `q` and `s` swap (19
+aligned). Taking 0xB33 into a block-local constant instead
+(`{ int c = 0xB33; w = (v * c >> 12) + 0x666; }`, `w` born at the add, as
+the original's `$v1`) moves `v` to `$a3` and the constant to `$a1` (28);
+`w = (v * sc >> 12) + 0x666` and other splits: 19-37. The swap, `do` and
+split sweeps on the first form find nothing.
+
+`func_800539DC` (6 aligned): all 120 orders of the five statements
+before the loop (the three stores to `D_800C885C`, `D_800C885D` and
+`D_800C8860`, `scr`, `n`) give 6 or worse. The scheduler places the
+stores the same way whatever their order (they are to distinct globals).
+The difference is `D_800C885D`'s store: the original's comes last, so
+0x80 holds `$v0` and `&D_800C679C` takes `$a0`.

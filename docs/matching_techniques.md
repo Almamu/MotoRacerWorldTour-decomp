@@ -785,6 +785,31 @@ int *)&D_800CBD30`, with the next store also volatile (`((volatile int
 one alone was 6 off. Volatile memory references aren't moved past each
 other, so two of them fix a store's place before the next.
 
+**Reading the scheduler's decisions: `-fsched-verbose=5`.** With
+`--cflags="-dS -dR -fsched-verbose=5 -dumpbase DIR/f"`, `f.sched` and
+`f.sched2` list each block's insns with their priorities and, cycle by
+cycle, the ready list and the insn picked (`;; ready list at T-5: 1052 (2)
+1055 (1), now 1052 1055`: the first after `now` is taken). This GCC's
+`sched.c` schedules backwards from the block's end, so the insn picked at
+`T-1` goes last, and a priority is the longest path from the block's
+*start*: a higher priority means placed later. Ties go to the insn later
+in the block (`INSN_LUID`), so equal insns keep their source order, and
+after reload a load wins a tie over an ALU insn (`has a greater potential
+hazard`). Group 3u's readings:
+- chunk_35's `func_800583BC`: the engine table's `lui`/`addiu` before the
+  `sll` of the index is sched1's order whenever expand emits the address
+  first (every form of `T[kind]`); computing `off = kind << 2;` in a
+  statement before the lookup gives the `sll` first in sched1, but sched2
+  then has the reload of `kind` (`lw $t1, 0xB4($sp)`) and the `lui` ready
+  in the same cycle and picks the load to go later (the hazard rule), so
+  the two still come out swapped.
+- chunk_37's `func_8005CA00`: the middle branch's `m_3BC.z` store has
+  priority 3 (it only follows the two `lbu`s, an anti-dependence that
+  costs nothing) and `m_3B0`'s store 4 (after the `subu` and `sra`), so
+  `m_3B0`'s store is placed later and `z` ends up above it. Both must
+  precede the load of `t->m_30`. For `z` to stay last, something has to
+  give it a true dependence on an insn of priority 3 or more.
+
 **A loop's last update before its test, when every register is off.**
 chunk_62's `func_8008DFA0` (a square root by pairs of bits) was 45 of 45
 off, parked as "registers": GCC copied the argument to `$t0` and gave the
