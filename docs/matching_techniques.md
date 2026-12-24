@@ -1646,6 +1646,13 @@ bigger frame), read the row through one pointer bumped in between:
 
 ### Temporaries and folding
 
+- **Bit-fields read into locals before they're used.** chunk_18's
+  `func_80036964` unpacks three signed 10-bit fields and stores each
+  times 4. The original extracts all three (`sll`/`sra` pairs) before it
+  scales any. `int x = p.x, y = p.y, z = p.z;` then `u->vx = x * 4;` and
+  so on gives that. Each field read at its store (`u->vx = p.x * 4;`) is
+  extracted and scaled one by one (172 to 156 aligned, both blocks
+  matching).
 - **`a - (a - b)` kept: update the inner `a` in place, copy the outer
   first.** Combine folds `size - (size - y)` to `y` however the inner
   `size` is spelled (a temporary, a copy, a pointer read, an inline). The

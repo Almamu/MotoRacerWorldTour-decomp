@@ -214,3 +214,16 @@ bases) and in one more store of `m_60.t[1]` (0x74).
 `func_80035904` (128 aligned): its three `for (i = 0; i < n; i++)` loops
 over the points with counters of their own (each, in pairs, all three)
 are worse (131 to 153 aligned).
+
+## Group 2n, wave 4
+
+`func_80036964`: 365/172 -> 342/156 (position / aligned). The two packed
+vectors (`Pack18`, three signed 10-bit fields) are read into locals
+first (`int x = p.x, y = p.y, z = p.z;`) and then scaled (`u->vx = x *
+4;` and so on). The original extracts all three fields (`sll`/`sra`
+pairs) before it scales any. With each field read at its store, GCC
+extracts and scales them one by one. Both blocks now match
+instruction for instruction, including the copy of `y * 4` into `$a2`
+for `func_80097E4C`.
+- A greedy sweep (two rounds) found only `func_8009975C` declared `void`
+  (154). Other functions in the chunk call it, so that isn't kept.
