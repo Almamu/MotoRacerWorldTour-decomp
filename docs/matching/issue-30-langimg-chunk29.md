@@ -377,3 +377,10 @@ Swaps that moved a store or a read across a call it feeds were dropped
   pointer too (6 aligned), the name's pointer set before the
   `D_800C89D0` block (228), the `do { } while (0)` around the first
   call dropped (7 aligned).
+- Why the giv form loses: references are weighted by loop depth, and the
+  names' giv is used in the first call, inside the `do { } while (0)`
+  (depth 2 in the loop): init 1 + use 3 + step 4 = 8. Used at depth 1 it
+  would have 7, and `floor_log2(7) * 7 / 70` is below `i`'s `3 * 9 / 82`
+  (`i` would take `$s2`). Without the `do { }` the frame grows by 8 (31
+  aligned); the name read into a local before the `do { }` is copy
+  propagated back (7); `if (!i)` in a `do { }` as well is 27 aligned.
