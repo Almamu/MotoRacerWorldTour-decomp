@@ -1379,6 +1379,13 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   t->m_38) { if (d < -0x1FFF) break; ... }`; written as `for (;;)` with
   the test at the top, the loads came first and the branches the other
   way (85 off to 23, with the call's arguments in locals).
+  The work can be an inline too: chunk_05's `func_8001C4A0` searches the
+  track's points forward or back, each loop jumping into its point test
+  with the step laid out first; `while (tab = t->m_sections, p = *pt,
+  !In05(t, tab, s, p, to)) { ...step... }`, the test an inline returning
+  0 or `to < b`, gave that layout (18 opcode runs to 11). As a statement
+  expression (`while (({ ...; !in; })))`) the flag is made a value
+  (`sltiu`) before it's tested.
 - **A field stored before the pointer is copied.** chunk_45's
   `func_8006CFD0` links free nodes into a list in a loop: `nd->m_next =
   prev; nd->m_0C = 0; prev = nd;` matched; with the clear after `prev =

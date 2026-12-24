@@ -350,46 +350,50 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001B974);
 #endif
 
 #ifdef NON_MATCHING
-// Right in shape (the two searches, the next point inline, the three positions): the track in $s2 where the original has $s1 and the next point's pair in $s1/$s0 where it has $s0/$s2, which moves the temporaries too (220 off).
+/* Registers mostly (114 aligned, 11 opcode runs out of place, 4
+ * instructions short): each search's test is the loop's condition, the
+ * point checked by an inline (In05), so the loop is entered at its test
+ * as the original's. Left: the entry's *sec read is cross-jumped into
+ * the wrap's, and ns, the track and np take $s4, $s0 and $s1 where the
+ * original has $s0, $s1 and $s2 (docs/matching/issue-6-langimg-chunk05.md,
+ * group 1r). */
+static inline int In05(Track *t, TrackSection *tab, int s, int p, int to) {
+    TrackSection *e = &tab[s];
+    int ns = s;
+    int a = e->m_pts[p].m_0C;
+
+    if (to >= a) {
+        int np = p + 1;
+        int b;
+
+        if (np >= e->m_count) {
+            np = 0;
+            if (s) {
+                np = e->m_next;
+                ns = 0;
+            }
+        }
+        b = tab[ns].m_pts[np].m_0C;
+        if (b < a) {
+            b += t->m_len;
+        }
+        return to < b;
+    }
+    return 0;
+}
+
 void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt,
                    int lane) {
     TrackSection *tab;
-    TrackSection *e;
-    int s, p, q, ns, np, a, b, in, f;
+    int s, p, ns, np, a, b, f;
     Vector3 tmp;
 
     if (to - from > 0) {
         s = *sec;
-        for (;;) {
-            tab = t->m_sections;
-            ns = s;
-            e = &tab[s];
-            p = *pt;
-            a = e->m_pts[p].m_0C;
-            q = p;
-            if (to < a) {
-                in = 0;
-            } else {
-                np = p + 1;
-                if (np >= e->m_count) {
-                    np = 0;
-                    if (s) {
-                        np = e->m_next;
-                        ns = 0;
-                    }
-                }
-                b = tab[ns].m_pts[np].m_0C;
-                if (b < a) {
-                    b += t->m_len;
-                }
-                in = to < b;
-            }
-            if (in) {
-                break;
-            }
-            *pt = q + 1;
+        while (tab = t->m_sections, p = *pt, !In05(t, tab, s, p, to)) {
+            *pt = p + 1;
             s = *sec;
-            if (q + 1 >= t->m_sections[s].m_count) {
+            if (p + 1 >= t->m_sections[s].m_count) {
                 if (!s) {
                     *pt = 0;
                     s = *sec;
@@ -401,46 +405,19 @@ void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *
             }
         }
     } else {
-        for (;;) {
-            s = *sec;
-            p = *pt;
-            tab = t->m_sections;
-            ns = s;
-            e = &tab[s];
-            q = p;
-            a = e->m_pts[p].m_0C;
-            if (to < a) {
-                in = 0;
-            } else {
-                np = p + 1;
-                if (np >= e->m_count) {
-                    np = 0;
-                    if (s) {
-                        np = e->m_next;
-                        ns = 0;
-                    }
-                }
-                b = tab[ns].m_pts[np].m_0C;
-                if (b < a) {
-                    b += t->m_len;
-                }
-                in = to < b;
-            }
-            if (in) {
-                break;
-            }
-            *pt = q - 1;
-            if (q - 1 < 0 && !*sec) {
+        while (s = *sec, p = *pt, tab = t->m_sections, !In05(t, tab, s, p, to)) {
+            *pt = p - 1;
+            if (p - 1 < 0 && !*sec) {
                 *pt = t->m_sections[0].m_count - 1;
             }
         }
     }
     ns = s;
     np = p + 1;
-    if (np >= tab[s].m_count) {
+    if (np >= t->m_sections[ns].m_count) {
         np = 0;
-        if (s) {
-            np = tab[s].m_next;
+        if (ns) {
+            np = t->m_sections[ns].m_next;
             ns = 0;
         }
     }
@@ -449,11 +426,17 @@ void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *
     if (b < a) {
         b += t->m_len;
     }
-    f = ((to - a) << 12) / (b - a);
+    {
+        int d = b - a;
+
+        f = ((to - a) << 12) / d;
+    }
     func_8001C8C0(t, pos, s, p, lane, f, 0);
     {
+        int pp = *pt;
         int ps = *sec;
-        int pp = *pt - 1;
+
+        pp--;
 
         if (pp < 0 && !ps) {
             pp = t->m_sections[0].m_count - 1;

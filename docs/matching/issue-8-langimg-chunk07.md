@@ -50,7 +50,7 @@ the first field, and a second pointer to `h` did not change it.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8001F7E4` | parked | the particles drawn as sprites: a first draft, registers (263 off, wave 3) |
+| `func_8001F7E4` | parked | the particles drawn as sprites: registers (195 aligned, group 1r) |
 | `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers only (16 off, wave 9: the vectors read in order, the ordering-table entry a local) |
 | `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (24 off, group 1i: the Z scale's sum in an inline) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
@@ -265,3 +265,34 @@ particle pointer in `$s2` and the counter in `$s3`; here `ps` takes
 `$s7` and `cz` gets `$fp`), and the spill slot at 0x1C that the original
 never touches. All three changes together are probably right; the
 allocation needs another look from there (`tools/regprio.py`).
+
+## Group 1r: `func_8001F7E4` (206 to 195 aligned, 28 to 11 runs)
+
+The three leads of group 1q together were worse aligned (242: the
+registers renamed throughout) but better in shape (21 opcode runs out of
+place for 28), so the shape was worked first, by an opcode-only diff:
+
+- The camera-relative position as three differences, then three `>>= 5`
+  (as `func_8001FEE4`): 19 runs.
+- The far colour read before the `lwc2` of the near one, its three
+  channels computed into block locals before the three `ctc2`s (the
+  original's `sra 12`, `sra 4`, `sll 4`, then the moves): 17.
+- Each arm's width ramp with its `MULSHIFT` first, `w = MULSHIFT(...); w
+  = scale * (d->m_a[0] + w) >> 15;`: the original loads `m_a[0]` after
+  the product and `m_b[0]` before its own (13 runs, the instruction count
+  back to 312).
+- The half width in a new variable (`ws = w >> 1;`, the original's
+  `sra $v1, $a3, 1`): 220 aligned.
+- The tpage loaded straight into its variable and the blend mode or'd in
+  after the other words (`tp = s[1]; uv2 = ...; uv3 = ...; tp |= d->m_04
+  << 21;`): 195 aligned, 11 runs, `tp` in the original's `$s0`.
+
+The clamp is the inline at each link (`OtZ07(z, lim, len)`); written once
+before both links or in place it is 307 built. Left: `cz` keeps `$fp`
+where the original spills it (one `sw` short), the particles are in `$s7`
+for `$fp`, and the temporaries are one register along from the
+original's (`d` `$a3` for `$a2` behind the width, 23333 against 12121;
+`q0` `$a2` for `$t3`; `len`/`ot` `$t7`/`$t8` for `$t8`/`$t9`; the sprite
+definition's pointer `$t9` for `$s2`). A block-local temporary for the
+`MULSHIFT`, `h` built in two steps, `p = q0 + 10` and the half height in
+a new variable or in `scale` were no better.
