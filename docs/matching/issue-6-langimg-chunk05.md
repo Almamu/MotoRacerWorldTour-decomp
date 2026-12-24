@@ -5,7 +5,7 @@ ring of entries by distance, the racers' setup. One file,
 `src/langimg/chunk_05.cpp`, 0x8001B778-0x8001D760, built as chunk_04
 (GCC 2.91.66, `-G8`, split addresses, divisions without checks).
 
-14 functions: 10 match, 3 are parked, 1 is still asm.
+14 functions: 10 match, 4 are parked.
 over the large functions).
 
 The race types moved to `include/langimg/race.h`: the race's five
@@ -18,7 +18,7 @@ ring's first), a racer and its slot, a camera's state.
 |---|---|---|
 | `func_8001B778` | matches | the entries sorted by kind (as chunk_04's `func_8001B6B4`, counts on the stack) |
 | `func_8001B84C` | matches | the race state's frame |
-| `func_8001B974` | asm | an entry's step (715 instructions) |
+| `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 37 opcode runs out of place (wave 6) |
 | `func_8001C4A0` | parked | a position along the track: 220 off, the saved registers rotated |
 | `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 48 off, from 95, wave 4) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
@@ -129,3 +129,35 @@ original has `$a2`. Sweeps, the permuter (3,000 iterations) and moving or
 retyping `prev` changed nothing; reusing the sort loop's `i` for it (`i =
 last; ... &list[i] ...; i = j;`) matched. Reusing `k` (the first loop's
 counter) matches too; `last` or `n` don't, since they're still live.
+
+## Wave 6, group 1d: `func_8001B974` written (parked)
+
+The entry's place on the track (715 instructions, untouched before). Each
+entry keeps the planes across two track points, the one behind it and the
+one ahead (normal from the point's heading through the sine table, and
+distance); each frame they are moved back while it's behind the first and
+on while it's past the second (the first lap's sections wrap at the
+track's start; on the player's kind, three tracks jump to a fixed point at
+the second section's end), its distance along the lap interpolated between
+the two points', and its neighbours by place found from the race's tables
+(`m_2C`/`m_40`); for the player's kind, the rival ahead and the last-lap
+flag at 0x88. An entry not yet placed takes the nearest point it's past
+over the whole track, then is stepped again (recursively).
+
+- **`RacePos` named to 0x68** (the two planes, the points' sections and
+  indices, the last frame's distance, the place at 0x60 and the
+  placed-flag at 0x68), `RaceEntryX`'s 0x214/0x218 are now its `m_60`/
+  `m_64`; `Race`, `RaceEntry` and `RaceSort` gained the fields read here.
+- **The kind's bitfield by shifts**: `(e->m_flags << 26 >> 27) == 1`; the
+  `m_kind5` bitfield compared with a constant became one `andi` with 0x3E,
+  where the original extracts it (`sll 26`, `sra 27`) and compares.
+- **The plane as an inline taking its normal's address** (`PlaneOf(n, q)`):
+  the original stores the normal's x by the field's name and y and z
+  through the pointer, the mix the inlines with pointer parameters give.
+- **The race read before the entry test** (`r = w->m_race; e = 0; if (i >=
+  0) e = &r->m_entries[i];`), not `RaceGetEntry`.
+
+Left (37 runs): before each of the two walks the original copies the two
+planes' pointers into other saved registers (`addu $s2, $s6`, `addu $s0,
+$s5`), as an inline function's parameters would be; the registers of the
+walks and of the search over the track differ from there.

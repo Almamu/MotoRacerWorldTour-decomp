@@ -35,6 +35,11 @@ Vector3 *func_80099834(Vector3 *v, Vector3 *w); // v -= w
 Vector3 *func_8009964C(Vector3 *v, int k);      // v * k
 Vector3 *func_80099D48(Vector3 *v, int shift);  // v >> shift
 void func_80098E9C(Vector3 *v);
+int func_80099B88(Vector3 *n, Vector3 *v); // a dot product
+int func_8001B76C(RaceSort *t);
+int func_8009923C(Vector3 *v);
+extern int D_800D5F38;
+int abs(int x);
 }
 
 /* Sorts the race's entries of kind 0x44 by their m_474, and resets the
@@ -105,7 +110,239 @@ void func_8001B84C(RaceSort *t, RaceWorld *w) {
     }
 }
 
+#ifdef NON_MATCHING
+/* An entry's place on the track stepped (docs/matching/issue-6-langimg-
+ * chunk05.md): the planes across the points behind and ahead of it (their
+ * headings) moved back or on until it's between them, its distance along
+ * the lap interpolated between theirs, its neighbours by place, and for the
+ * player's kind the rival ahead and the last lap's flag. Not yet placed:
+ * the nearest point found over the whole track, then stepped again. Left
+ * (37 opcode runs, 716 of 715 instructions): the original copies the two
+ * planes' pointers into other saved registers before each walk (an inline
+ * function's parameters?), and the rest's registers follow. */
+// The plane through a track point, across its heading: its normal and distance
+static inline int PlaneOf(Vector3 *n, TrackPoint *q) {
+    n->vx = D_800BF3A0[q->m_angle & 0xFFF][1];
+    n->vy = 0;
+    n->vz = D_800BF3A0[q->m_angle & 0xFFF][0];
+    return -func_80099B88(n, &q->m_pos);
+}
+
+void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
+    Race *r0 = w->m_race;
+    RaceEntry *e = 0;
+
+    if (i >= 0) {
+        e = &r0->m_entries[i];
+    }
+
+    if (!t->m_34) {
+        return;
+    }
+    {
+        RaceEntryX *x = e->m_30;
+        RacePos *p = &x->m_pos;
+        Vector3 *pos = &x->m_64;
+
+        if (p->m_68) {
+            Vector3 *n1 = &x->m_pos.m_n1;
+            TrackSection *s1 = &t->m_28[p->m_sec1];
+            TrackSection *s2 = &t->m_28[p->m_sec2];
+            Vector3 *n2;
+
+            p->m_s1 = p->m_d1 + func_80099B88(n1, pos);
+            n2 = &x->m_pos.m_n2;
+            while (p->m_s1 < 0) {
+                TrackPoint *q;
+
+                VecCopyL(n2, n1);
+                p->m_pt2 = p->m_pt1;
+                p->m_d2 = p->m_d1;
+                p->m_sec2 = p->m_sec1;
+                if (--p->m_pt1 < 0) {
+                    if (p->m_sec1) {
+                        p->m_pt1 = 0;
+                        break;
+                    }
+                    p->m_pt1 = s1->m_count - 1;
+                }
+                q = &s1->m_pts[p->m_pt1];
+                p->m_d1 = PlaneOf(n1, q);
+                p->m_s1 = p->m_d1 + func_80099B88(n1, pos);
+            }
+            p->m_s2 = -(p->m_d2 + func_80099B88(n2, pos));
+            while (p->m_s2 <= 0) {
+                Vector3 *m1 = &p->m_n1;
+                TrackPoint *q;
+                int k = -1;
+
+                VecCopyL(m1, n2);
+                p->m_pt1 = p->m_pt2;
+                p->m_d1 = p->m_d2;
+                p->m_sec1 = p->m_sec2;
+                p->m_pt2++;
+                if (p->m_sec1 == 1 && (e->m_flags << 26 >> 27) == 1) {
+                    int lim = -1;
+
+                    if (D_800D5F38 == 2 || D_800D5F38 == 0) {
+                        lim = 29;
+                    } else if (D_800D5F38 == 4) {
+                        lim = 19;
+                    }
+                    if (lim != -1 && p->m_pt2 >= lim) {
+                        if (D_800D5F38 == 2) {
+                            k = 0xE8;
+                        } else if (D_800D5F38 == 0) {
+                            k = 0x46;
+                        } else if (D_800D5F38 == 4) {
+                            k = 0x1CD;
+                        }
+                    }
+                }
+                if (p->m_pt2 >= s2->m_count || k != -1) {
+                    if (!p->m_sec2) {
+                        p->m_pt2 = 0;
+                    } else {
+                        if (k != -1) {
+                            p->m_pt2 = k;
+                        } else {
+                            p->m_pt2 = s2->m_next;
+                        }
+                        p->m_sec2 = 0;
+                        p->m_sec1 = 0;
+                        if ((p->m_pt1 = p->m_pt2 - 1) < 0) {
+                            p->m_pt1 = t->m_28->m_count - 1;
+                        }
+                        q = &t->m_28[p->m_sec1].m_pts[p->m_pt1];
+                        p->m_d1 = PlaneOf(m1, q);
+                    }
+                }
+                s2 = &t->m_28[p->m_sec2];
+                s1 = &t->m_28[p->m_sec1];
+                q = &s2->m_pts[p->m_pt2];
+                p->m_d2 = PlaneOf(n2, q);
+                p->m_s2 = -(p->m_d2 + func_80099B88(n2, pos));
+                p->m_s1 = p->m_d1 + func_80099B88(m1, pos);
+            }
+            {
+                int d;
+                Race *r;
+                int j;
+
+                p->m_dist = s1->m_pts[p->m_pt1].m_0C;
+                d = t->m_28[p->m_sec2].m_pts[p->m_pt2].m_0C - p->m_dist;
+                if (d < 0) {
+                    d += t->m_2C;
+                }
+                if (!d) {
+                    p->m_frac = 0;
+                } else {
+                    p->m_frac = (p->m_s1 << 12) / (p->m_s1 + p->m_s2);
+                }
+                p->m_dist += d * p->m_frac >> 12;
+                r = w->m_race;
+                j = r->m_40[i];
+                p->m_60 = j;
+                j++;
+                if (j >= r->m_16) {
+                    p->m_chain = 0;
+                } else {
+                    p->m_chain = RaceGetEntry(r, r->m_2C[j]);
+                }
+                j -= 2;
+                if (j < 0) {
+                    p->m_0C = 0;
+                } else {
+                    p->m_0C = RaceGetEntry(r, r->m_2C[j]);
+                }
+                if ((e->m_flags << 26 >> 27) == 1) {
+                    RaceEntry *o;
+
+                    t->m_74 = e;
+                    t->m_7C = j + 1;
+                    o = p->m_0C;
+                    if (o && (o->m_flags << 26 >> 27) == 2) {
+                        RaceEntryX *ox = o->m_30;
+                        int kk = ox->m_474;
+
+                        if (t->m_78 != kk) {
+                            if (abs(func_8001D018((Track *)t, p, &ox->m_pos)) < t->m_184 &&
+                                t->m_84 != kk) {
+                                t->m_80 = kk;
+                                t->m_84 = kk;
+                            }
+                        } else {
+                            t->m_84 = -1;
+                        }
+                    }
+                    if (e->m_40 != -1) {
+                        t->m_88 = 0;
+                        if ((u32)e->m_40 >= (u32)(r->m_04 - 1) && e->m_10 > 0xE66666) {
+                            t->m_88 = 1;
+                        }
+                    }
+                }
+            }
+        } else if (func_8001B76C(t)) {
+            int bs = -1;
+            int bp = -1;
+            int best = 0x7FFFFFFF;
+            int si;
+            TrackPoint *q;
+
+            for (si = 0; si < t->m_24; si++) {
+                int pi;
+
+                for (pi = 0; pi < t->m_28[si].m_count; pi++) {
+                    Vector3 n;
+                    int dd;
+
+                    q = &t->m_28[si].m_pts[pi];
+                    n.vx = D_800BF3A0[q->m_angle & 0xFFF][1];
+                    n.vy = 0;
+                    n.vz = D_800BF3A0[q->m_angle & 0xFFF][0];
+                    dd = -func_80099B88(&n, &q->m_pos);
+                    if (func_80099B88(&n, pos) + dd >= 0) {
+                        Vector3 d;
+                        int l;
+
+                        func_800998D0(&d, pos, &t->m_28[si].m_pts[pi].m_pos);
+                        l = func_8009923C(&d);
+                        if (l < best) {
+                            bs = si;
+                            bp = pi;
+                            best = l;
+                        }
+                    }
+                }
+            }
+            p->m_sec1 = bs;
+            p->m_pt1 = bp;
+            q = &t->m_28[bs].m_pts[bp];
+            p->m_d1 = PlaneOf(&p->m_n1, q);
+            p->m_pt2 = p->m_pt1 + 1;
+            p->m_sec2 = p->m_sec1;
+            if (p->m_pt2 >= t->m_28[p->m_sec2].m_count) {
+                if (!p->m_sec2) {
+                    p->m_pt2 = 0;
+                } else {
+                    p->m_sec2 = 0;
+                    p->m_pt2 = t->m_28[p->m_sec1].m_next;
+                }
+            }
+            q = &t->m_28[p->m_sec2].m_pts[p->m_pt2];
+            p->m_d2 = PlaneOf(&p->m_n2, q);
+            p->m_68 = 1;
+            func_8001B974(t, i, w, again);
+        }
+        if (again) {
+            e->m_30->m_pos.m_50 = e->m_30->m_pos.m_dist;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001B974);
+#endif
 
 #ifdef NON_MATCHING
 // Right in shape (the two searches, the next point inline, the three positions): the track in $s2 where the original has $s1 and the next point's pair in $s1/$s0 where it has $s0/$s2, which moves the temporaries too (220 off).
@@ -411,14 +648,14 @@ void func_8001CF34(RaceSort *t) {
                 RaceEntryX *a = t->m_by[k][i];
                 RaceEntryX *b = t->m_by[k][j];
 
-                if (a->m_214 < b->m_214) {
+                if (a->m_pos.m_60 < b->m_pos.m_60) {
                     t->m_by[k][i] = b;
                     t->m_by[k][j] = a;
                 }
             }
         }
         for (j = 0; j < n; j++) {
-            t->m_by[k][j]->m_218 = j;
+            t->m_by[k][j]->m_pos.m_64 = j;
         }
     }
 }
