@@ -4,7 +4,7 @@ Bike methods (chunk_09): running into the back of another bike, a push
 sideways, the motion's two limits from the motor, and larger ones. One
 file, `src/langimg/chunk_12.cpp`, 0x800297B4-0x8002B800.
 
-11 functions: 6 match, 4 are parked, 1 is still asm.
+11 functions: 7 match, 3 are parked, 1 is still asm.
 
 ## The settings
 
@@ -15,7 +15,7 @@ checks, no small globals (`langimg.chunk_12_*`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800297B4` | parked | slowing behind another bike (recursive, once, the other way round): the original negates a call's result in `$v0`, here it's copied first |
+| `func_800297B4` | matches | slowing behind another bike (recursive, once, the other way round): the second dot product through `abs()` (wave 4) |
 | `func_8002993C` | asm | 586 instructions |
 | `func_8002A260` | matches | empty |
 | `func_8002A268` | matches | a push sideways, scaled by `m_3AC` |
@@ -85,3 +85,15 @@ instructions are missing.
 
 `func_800997A4` (chunk_68's `d = -s`, returning `d`) is declared now:
 `func_8002AF8C` called it undeclared. Its count is unchanged (197 off).
+
+## Wave 4, group 1: `func_800297B4`
+
+Matches with the second dot product taken as `t = abs(func_80099C20(...))`.
+Written `if (t < 0) t = -t;`, GCC copied the call's result out of `$v0`
+before negating it, which moved every instruction after it by one; the
+builtin negates it in place, as the original.
+
+`func_8002A7A0`: the permuter put the product `g * a` in an inline
+(`a = Mul(g, a)`), which gives the original's `mult` operand order; the
+count stays at 13 (the abs value and the lean in each other's registers),
+so it isn't kept.

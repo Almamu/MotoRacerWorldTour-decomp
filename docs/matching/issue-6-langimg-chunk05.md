@@ -5,7 +5,7 @@ ring of entries by distance, the racers' setup. One file,
 `src/langimg/chunk_05.cpp`, 0x8001B778-0x8001D760, built as chunk_04
 (GCC 2.91.66, `-G8`, split addresses, divisions without checks).
 
-14 functions: 10 match, 2 are parked, 2 are still asm.
+14 functions: 10 match, 3 are parked, 1 is still asm.
 over the large functions).
 
 The race types moved to `include/langimg/race.h`: the race's five
@@ -22,7 +22,7 @@ ring's first), a racer and its slot, a camera's state.
 | `func_8001C4A0` | parked | a position along the track: 220 off, the saved registers rotated |
 | `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
-| `func_8001CC14` | parked | the ring by distance and its biggest gap: registers (111 off) |
+| `func_8001CC14` | parked | the ring by distance and its biggest gap: one register (3 off, wave 4) |
 | `func_8001CF34` | matches | places by distance |
 | `func_8001D018` | matches | the difference along the track, within half a lap |
 | `func_8001D07C`, `func_8001D108`, `func_8001D180`, `func_8001D1C4` | match | a camera's and a racer's setup, a destructor, a racer's slot |
@@ -103,3 +103,17 @@ slot's 0x44 (0x1555 or 0x1000). `Racer` has words at 0x148, 0x14C and
 - **The `else` that stores sets the order.** The slot's 0x44 is stored
   before the call's first argument is set only as `if (...) s->m_44 =
   0x1000; else s->m_44 = 0x1555;`, not through a ternary.
+
+## Wave 4, group 1: `func_8001CC14`
+
+From 111 to 3 off:
+- **`abs()` for both distances** (111 to 60): with `if (d < 0) d = -d;`
+  GCC copied each call's result before negating it.
+- **The tail's two returns** (`return list[best];`, then the single entry's
+  `m_30` in a local and `return 0;`), and **the found entry's two flags read
+  into locals** before the tests (60 to 41).
+- **The entry's `m_30` read again for the last store**
+  (`list[j]->m_30->m_pos.m_last = list[j]->m_30->m_pos.m_prev;`), not
+  through the local the tests used (41 to 7).
+- **The sort's test written `q->m_dist > p->m_dist`** (7 to 3).
+Left: the gap search's previous index in `$a1` where the original has `$a2`.

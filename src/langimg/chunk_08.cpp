@@ -105,8 +105,6 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_80021154);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_80022454);
 
-#ifdef NON_MATCHING
-/* The layout matches; registers and the absolute values' scheduling don't (52 off) */
 /* Holds a pose while the input stays small, for m_140; or blends
  * towards the side the input leans to. */
 void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a) {
@@ -116,15 +114,17 @@ void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a) {
 
     if (p->m_0C || (IABS(x) < p->m_13C && IABS(y) < p->m_13E)) {
         if (!p->m_0C) {
+            int now = D_800D60FC;
+
             p->m_0C = 1;
-            p->m_14 = D_800D60FC + p->m_140;
-        } else if (p->m_14 < D_800D60FC) {
+            p->m_14 = now + p->m_140;
+        } else if (D_800D60FC > p->m_14) {
             p->m_0C = 0;
         }
         func_80091544(&o->m_3A8, a->m_C4);
     } else {
         int lean = in->m_74;
-        int t = (IABS(lean) << 12) / p->m_118;
+        int t = (abs(lean) << 12) / p->m_118;
 
         if (t > 0x1000) {
             t = 0x1000;
@@ -135,11 +135,10 @@ void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a) {
             func_80091FB4(&o->m_3A8, t, a->m_1C, a->m_54);
         }
     }
-    o->m_3C4 = &o->m_3A8;
+    do {
+        o->m_3C4 = &o->m_3A8;
+    } while (0);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_80022A68);
-#endif
 
 int func_80022BA8(Pose *p) {
     Vector3 z;

@@ -1470,6 +1470,14 @@ stores go through a matrix's address with the translation's offset
 (`sw 0x14($a1)`), the inline takes the matrix (`SetTrans(&m, &p->v)`,
 chunk_31's `func_8004F6C8`).
 
+A matrix copied in groups of words (three, two, then three: loads, then
+stores) through an inline takes a variable per word. With three variables
+reused for the eight words, GCC gave the words, and the source and
+destination pointers, each other's registers (chunk_09's `func_80024584`,
+26 off to matching with only the inline changed; chunk_43's `MatCopy43`).
+When an inline helper's caller is off by registers only, try the helper's
+body before the caller's.
+
 Short string copies whose source is a string in the data (`" Laps"`,
 `" Lap"`, chunk_56's `func_80082904`) are likely `strcpy`s of literals,
 turned into block moves: the address goes through `$v0` into a saved
@@ -1582,6 +1590,11 @@ for the rest (chunk_38's `func_8005E000`, `RecHalves38`).
 - **`abs()` against a macro.** GCC's builtin `abs(x)` branches on `x`
   itself (`bgez x`, `negu` in the delay slot); a macro `IABS(x)` copies
   `x` to a temporary first. chunk_12's `func_8002A268` needed `abs()`.
+  So does `if (x < 0) x = -x;` on a call's result: GCC copies the result
+  out of `$v0` and negates the copy, where `abs(call(...))` negates `$v0`
+  in place. A function off by one instruction from there on wants the
+  builtin (chunk_12's `func_800297B4` matched with it; chunk_05's
+  `func_8001CC14` went from 111 to 60 off).
 - **Bitfields as the original reads them.** A signed bitfield compared
   with -1 is a mask test (`(x & 0xFFF000) == 0xFFF000`), and one read as a
   value is `sll`/`sra` (`SeqEntry`, `func_80019578`). Tested in place

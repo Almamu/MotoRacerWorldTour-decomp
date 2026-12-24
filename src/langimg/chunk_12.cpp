@@ -61,8 +61,6 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-#ifdef NON_MATCHING
-/* The original negates the second dot product in $v0; here it's copied first (one instruction more) */
 /* Slows the bike when it runs into the back of another: o ahead, within
  * its width; checked the other way round too, once. */
 void func_800297B4(Bike *b, Bike *o, int again) {
@@ -86,10 +84,7 @@ void func_800297B4(Bike *b, Bike *o, int again) {
     p.vx = h.vz;
     p.vy = 0;
     p.vz = -h.vx;
-    t = func_80099C20(&p, &d, 12);
-    if (t < 0) {
-        t = -t;
-    }
+    t = abs(func_80099C20(&p, &d, 12));
     if (t > 0x1000 && s < t) {
         return;
     }
@@ -99,9 +94,6 @@ void func_800297B4(Bike *b, Bike *o, int again) {
     }
     b->m_52B = 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_12", func_800297B4);
-#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_12", func_8002993C);
 

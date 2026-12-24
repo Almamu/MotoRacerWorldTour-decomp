@@ -6,7 +6,7 @@ number of fraction bits: plane solves, a cross product, scaling to a
 length, clamped turns. One file, `src/langimg/chunk_08.cpp`,
 0x80021154-0x800236F0.
 
-17 functions: 13 match, 2 are parked, 2 are still asm (two more matched
+17 functions: 14 match, 1 is parked, 2 are still asm (two more matched
 during chunk_09, #10, one in group 1).
 
 ## The settings
@@ -43,7 +43,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 | Function | State | Notes |
 |---|---|---|
 | `func_80021154`, `func_80022454` | asm | the rider's animation (1216 and 389 instructions) |
-| `func_80022A68` | parked | the pose held or blended: the layout matches, registers and the absolute values' scheduling don't (52 off) |
+| `func_80022A68` | matches | the pose held or blended (wave 4) |
 | `func_80022BA8` | matches | the pose's reset |
 | `func_80022CCC`, `func_80022CD4`, `func_80022D04` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
 | `func_80022D20`, `func_80022D44`, `func_80022DE4` | match | a vector turned a quarter about y; turns about y and about the side |
@@ -94,3 +94,16 @@ the moments divide by 12 (`0x2AAAAAAB` and a shift of 1: not 6), and
 with `lh`. The second line's slope is stored twice, as the original
 does: `m->m_1C = (m->m_38 - m->m_40) << 12; m->m_1C /= m->m_34 -
 m->m_3C;`.
+
+## Wave 4, group 1: `func_80022A68`
+
+From 52 off to matching in three steps:
+- **The frame's time read into a local** for the hold's end (`int now =
+  D_800D60FC; p->m_14 = now + p->m_140;`): the original loads it before
+  the hold time (52 to 25).
+- **The lean's absolute value with `abs()`**, not the `IABS` macro: the
+  builtin copies, then negates, as the original (25 to 3). The input's two
+  absolute values compile the same either way.
+- **The last store, `o->m_3C4 = &o->m_3A8;`, in a `do { } while (0)`**
+  (`tools/sweep.py dowhile`): it then comes before the epilogue's loads and
+  goes into the first branch's jump delay slot, as the original.
