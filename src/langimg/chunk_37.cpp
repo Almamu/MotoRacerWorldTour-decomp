@@ -910,7 +910,9 @@ void func_8005CA00(Own37 *o) {
             o->m_3BC.x = t->m_30 >> 1;
         }
     } else {
-        o->m_3AC = 0x49;
+        do {
+            o->m_3AC = 0x49;
+        } while (0);
         o->m_3C4.y = 0;
         o->m_3BC.pad = 4;
         o->m_3C4.pad = t->m_34 >> 1;

@@ -838,7 +838,10 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
 }
 
 #ifdef NON_MATCHING
-// The original keeps 1000's reciprocal, 2 and 5 in saved registers for the whole loop; with -fmove-all-movables (the chunk's flag) it went from 141 to 91 off; the bits' tests still come out with xori here.
+// 6 off: the next model's mask is loaded with $a1 and $a0 for the table and the index where
+// the original has $a0 and $a2. The first test inverted (its done = 1 placed last, as the
+// original's), done = 1 before k = 0 (not cross-jumped with it), the bit tests as == 0 (not
+// xori; bit 0 tested as the while's entry, not in the if), and own on the left of the loop's test.
 void func_80068900(Model43 *m, Tab43 *c) {
     Owner43 *own = m->m_54;
 
@@ -854,34 +857,37 @@ void func_80068900(Model43 *m, Tab43 *c) {
             Model43 *n = m->m_1B4.m_00->m_30;
             int done = 0;
 
-            if ((u32)(m->m_3F0 - 1) < 2) {
-                done = 1;
-            } else if (m->m_490 == 2 || m->m_490 == 5) {
-                if (m->m_498 == n) {
-                    k = n->m_210;
-                    done = 1;
-                }
-            } else if ((u32)m->m_490 < 2) {
-                Row43 **rows = c->m_28[m->m_1F4].m_08;
+            if ((u32)(m->m_3F0 - 1) >= 2) {
+                if (m->m_490 == 2 || m->m_490 == 5) {
+                    if (m->m_498 == n) {
+                        k = n->m_210;
+                        done = 1;
+                    }
+                } else if ((u32)m->m_490 < 2) {
+                    Row43 **rows = c->m_28[m->m_1F4].m_08;
 
-                if (abs((rows[k][m->m_1F8].m_07 - rows[0][m->m_1F8].m_07) << 9) < 0x1000) {
-                    k = 0;
-                    done = 1;
+                    if (abs((rows[k][m->m_1F8].m_07 - rows[0][m->m_1F8].m_07) << 9) < 0x1000) {
+                        done = 1;
+                        k = 0;
+                    }
                 }
+            } else {
+                done = 1;
             }
             if (!done) {
-                int bits = c->m_28[n->m_1F4].m_08[n->m_210][n->m_1F8].m_0F & 0x3F;
+                int bits = c->m_28[n->m_1F4].m_08[n->m_210][n->m_1F8].m_0F;
+                bits &= 0x3F;
 
-                if (!((bits >> k) & 1) && bits && !(bits & 1)) {
+                if (((bits >> k) & 1) == 0 && bits) {
                     k = 0;
-                    while (!((bits >> k) & 1)) {
+                    while (((bits >> k) & 1) == 0) {
                         k++;
                     }
                 }
             }
         }
         m = m->m_1B4.m_00->m_30;
-    } while ((int)(m->m_54->m_00 << 26) >> 27 == 2 && m->m_54 != own);
+    } while ((int)(m->m_54->m_00 << 26) >> 27 == 2 && own != m->m_54);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_43", func_80068900);
