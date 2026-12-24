@@ -558,7 +558,8 @@ void func_80030644(Bike *b, Rider15 *r, int draw) {
             g = h;
         }
     }
-    a = ANG15((mo->m_D4 - g) * mo->m_DC / 4096 >> 5);
+    a = (mo->m_D4 - g) * mo->m_DC / 4096 >> 5;
+    a = ANG15(a);
     if (draw) {
         SVECTOR s;
 

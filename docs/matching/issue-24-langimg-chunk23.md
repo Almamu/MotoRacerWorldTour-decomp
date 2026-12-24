@@ -38,7 +38,7 @@ return 0 or 1, or nothing.
 | `func_8003FCF8` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
 | `func_8003FF70` | matches | a scene event: a name compared, two lists started |
 | `func_80040034`, `func_80040178` to `func_8004047C`, `func_80040578` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
-| `func_8004009C` | parked | an entry's text from a format, cut to its room (4 off) |
+| `func_8004009C` | matches | an entry's text from a format, cut to its room |
 | `func_800404D0` | matches | the subclass's constructor (wave 3) |
 | `func_800405A0`, `func_800406A4` | match | the stage's numbers from the settings; a sound bank |
 | `func_800406E0` | matches | the stage's setup, its two tables (wave 3) |
@@ -177,3 +177,24 @@ result isn't used are through a `void` function pointer (`VCALL1V`):
 returning `int`, the function pointer takes `$v0` and the vtable `$v1`,
 the original's other way round. The record's flag at the end is a word
 (`lw`/`ori`/`sw`: `*(u32 *)p->m_14 |= 1`).
+
+## Group 2j
+
+`func_8004009C` matches. The empty room's test is an `if`/`else` around
+the first `strncpy`, with the length read from the entry each time:
+
+```c
+if (d->m_len != 0) {
+    strncpy(d->m_text, D_800C4F78, d->m_len + 1);
+} else {
+    return ent;
+}
+```
+
+With `int len = d->m_len; if (!len) return ent; strncpy(..., len + 1);`
+the tested length took `$a2` (global alloc's preference from `len + 1`).
+With `if (!d->m_len) return ent;` and the read repeated in the call, the
+test's load and the call's were not merged (2 off when aligned, but the
+call's `lbu` repeated). As an `if`/`else`, the call's read is CSE'd into
+a copy of the tested register (`$v0`), and cross-jumping shares the
+call's `lw`/`jal`/`addiu` with the other branch, as in the original.

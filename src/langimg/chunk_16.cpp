@@ -91,6 +91,7 @@ static inline void LinkCopy(BikeLink *d, BikeLink *s) {
 /* The bike's velocity blended toward its heading and slowed, then the
  * values at 0x39C, 0x3AC, 0x394 and 0xCC set from the speed, the slide
  * and the motor's tables. */
+void func_800997A4_void(Vector3 *d, Vector3 *s) __asm__("func_800997A4");
 void func_80031500(Bike *b) {
     int t = b->m_29C / (b->m_118 / 4096);
     int r = t < 0 ? 0 : (t > 0x1000 ? 0x1000 : t);
@@ -198,7 +199,7 @@ void func_80031500(Bike *b) {
                 b->m_46C = -b->m_46C;
                 func_80022D20(&p50, &b->m_2A0);
                 if (func_80099C20(&p50, &h, 26) > 0) {
-                    func_800997A4(&p60, &p50);
+                    func_800997A4_void(&p60, &p50);
                     VecCopyL(&p50, &p60);
                 }
                 func_800990E8(&p50, 26);
