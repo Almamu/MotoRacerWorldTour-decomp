@@ -736,6 +736,19 @@ arm, it costs nothing there. 5 off to 0.
 
 ### Branches
 
+- **A clamp whose kept arm is its own test's operand.** `r <= 0x1000 ?
+  r : 0x1000` matches expand's "A op B ? A : C" case: it stores `r` into
+  the result first, then tests and jumps over the other arm (the copy in
+  an earlier delay slot, no `j`). Every spelling of the test folds back
+  to it (`0x1001 > r`, `!(r > 0x1000)`). When the original sets each arm
+  after the test (`beqz` with one arm in its slot, `j` with the copy in
+  its slot), test a copy and keep the other: `int s = r; r = s < 0 ? 0 :
+  r <= 0x1000 ? s : 0x1000;` (chunk_10's `func_8002675C`, 9 to 6 off;
+  chunk_08's `func_80022454`, its steering's clamp, `t <= 0x1000 ? u :
+  0x1000` with `t` a copy of `u`). Where the outer test doesn't mention
+  the target, the outer `?:` writes it straight and only the inner arms
+  go through a temporary.
+
 - **A condition tested again inside its own `||`.** chunk_24's
   `func_800424E0` tests a flag, then a state, and jumps to one of two
   loads that both feed the same code. `if (w->m_304) { t = ...; goto
@@ -2929,6 +2942,13 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   in place. A function off by one instruction from there on wants the
   builtin (chunk_12's `func_800297B4` matched with it; chunk_05's
   `func_8001CC14` went from 111 to 60 off).
+- **`abs()` is one insn, a branch isn't.** MIPS's `abssi2` pattern holds
+  the `bgez`/`negu` in its template, so the block goes on across it and
+  the scheduler moves what follows above it: chunk_08's `func_80022454`
+  loads the `/ 24`'s constant (`lui`/`ori`) before the speed's
+  `abs`, which `if (k < 0) k = -k;` (a real branch) can't give (17 to 11
+  aligned). An original that hoists work above a `bgez`/`negu` pair
+  wants the builtin.
   On a bit-field the same holds: `int n = abs(o->f.m_a);` gives the
   original's `sra $a0`, `bgez $a0`, `addu $s0, $a0` (delay), `negu $s0,
   $s0`, with the field's value left in `$a0` for later reads of the field;

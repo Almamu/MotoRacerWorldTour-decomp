@@ -173,6 +173,16 @@ static inline void VecZero08(Vector3 *v) {
     v->vx = v->vy = v->vz = 0;
 }
 
+static inline void VecCopy08(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
 // An animation (0x1C bytes), as func_80021154 indexes them
 struct Anim08 {
     u8 m_00[0x1C];
@@ -743,11 +753,15 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
 }
 
 #ifdef NON_MATCHING
-/* A first draft (383 instructions of 389, 40 opcode runs out of place).
- * The calls and their arguments are the original's; what differs is
- * mostly which addresses stay in saved registers (the original computes
- * &a again for each call, keeps &m2 and &d) and scheduling around the
- * steering's m_5C, its clamp and the joint's angles. */
+/* 12 off (11 aligned), the right length: abs() (MIPS's abssi2, one insn,
+ * so the /24's constant is scheduled above it), the angles' translation
+ * read whole before it's stored (VecCopy08), the animations' two
+ * addresses taken before the steering (r1, r2), st * 12 in a local, the
+ * clamp's arms on a copy (t), the joint's position read before the
+ * offsets are added, and the pointers pa and pd. Left: the original
+ * passes &m to func_80022CD4 straight and keeps &m in $s5 only from the
+ * second func_80098768 on, computes &a again for each call where pa keeps
+ * it in $s0, and copies st into $a3 for the angles' z. */
 extern "C" {
 void func_80022454(Pose *p, PoseObj *o, PoseAnims *an);
 void func_800916B0(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
@@ -785,11 +799,11 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
     void *anim;
     JointPos08 *q;
     int x, y, zz;
+    u8 *r1;
+    u8 *r2;
+    long *pa;
 
-    k = in->m_110;
-    if (k < 0) {
-        k = -k;
-    }
+    k = abs(in->m_110);
     speed = k;
     k /= 24;
     lean = in->m_70;
@@ -817,47 +831,56 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
     SVecSet08(&ang, in->m_70, in->m_72, st);
     func_80022CD4(&m, &ang);
     VecZero08((Vector3 *)m.t);
-    VecCopy((Vector3 *)m.t, &in->m_64);
+    VecCopy08((Vector3 *)m.t, &in->m_64);
+    pa = &a.vx;
     m2 = m;
     func_800980F4(&m2);
-    func_80098768(&m2, &p->m_18.vx, &a.vx);
+    func_80098768(&m2, &p->m_18.vx, pa);
     func_800997D0(&a.vx, &m2.t[0]);
     func_800997A4(&b, &a);
     func_800998D0(&c, &b, &p->m_24);
-    func_800997A4(&e, &b);
-    func_8009975C(&d, &e, p->m_132);
-    VecZero(&z);
-    func_80098768(&m, &z.vx, &e.vx);
-    func_800997D0(&e.vx, &m.t[0]);
-    VecCopy(&p->m_18, &e);
-    VecCopy(&p->m_24, &b);
+    {
+        Vector3 *pd = &d;
+        func_800997A4(&e, &b);
+        func_8009975C(pd, &e, p->m_132);
+        VecZero(&z);
+        func_80098768(&m, &z.vx, &e.vx);
+        func_800997D0(&e.vx, &m.t[0]);
+        VecCopy(&p->m_18, &e);
+        VecCopy(&p->m_24, &b);
+    }
     dt = D_800D6100;
+    r1 = an->m_1C;
+    r2 = an->m_1C + 0x1C;
     if (in->m_59) {
-        p->m_5C = p->m_5C * 3 / 4 + st * 12 / 4;
+        {
+            int u = st * 12;
+            p->m_5C = p->m_5C * 3 / 4 + u / 4;
+        }
         p->m_5C -= (st - p->m_58) * 6;
     }
     p->m_58 = st;
-    v = p->m_5C;
-    if (v < -0x1000) {
-        v = -0x1000;
-    } else if (v > 0x1000) {
-        v = 0x1000;
+    {
+        int u = p->m_5C;
+        int t = u;
+        v = u < -0x1000 ? -0x1000 : t <= 0x1000 ? u : 0x1000;
     }
     anim = an->m_54;
     if (v < 0) {
         anim = an->m_8C;
     }
-    if (v < 0) {
-        v = -v;
-    }
-    func_800916B0(&o->m_3A8, v, w, anim, an->m_1C, an->m_1C + 0x1C, anim);
+    v = abs(v);
+    func_800916B0(&o->m_3A8, v, w, anim, r1, r2, anim);
     o->m_3C4 = &o->m_3A8;
     ((Joint08 *)o->m_3A8.m_04)->m_28_z = st / 12;
     ((Joint08 *)o->m_3A8.m_04)->m_28_y = st / 10;
     q = (JointPos08 *)o->m_3A8.m_10;
-    x = q->m_18 + d.vx;
-    y = q->m_1A + d.vy;
-    zz = q->m_1C + d.vz;
+    x = q->m_18;
+    y = q->m_1A;
+    zz = q->m_1C;
+    x += d.vx;
+    y += d.vy;
+    zz += d.vz;
     if (lean > 0) {
         ((Joint08 *)o->m_3A8.m_04)->m_0C -= lean * p->m_120 >> 14;
     } else {
@@ -889,7 +912,10 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
     if (speed < 0x1000 && !in->m_149) {
         p->m_D8.m_04 = 0;
         p->m_D8.m_08 = 0x4CC;
-        p->m_30 += D_800D6100;
+        {
+            int t = D_800D6100;
+            p->m_30 += t;
+        }
     } else {
         p->m_D8.m_04 = 0x1000;
         p->m_D8.m_08 = 0x266;

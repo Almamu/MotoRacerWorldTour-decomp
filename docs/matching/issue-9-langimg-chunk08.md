@@ -43,7 +43,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 | Function | State | Notes |
 |---|---|---|
 | `func_80021154` | matched | the rider's animation: 1216 instructions (groups 1f to 1h) |
-| `func_80022454` | parked | the rider's pose from the input: 383 of 389 instructions, 40 opcode runs out of place |
+| `func_80022454` | parked | the rider's pose from the input: 12 off (11 aligned), the right length (group 1l) |
 | `func_80022A68` | matches | the pose held or blended (wave 4) |
 | `func_80022BA8` | matches | the pose's reset |
 | `func_80022CCC`, `func_80022CD4`, `func_80022D04` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
@@ -284,3 +284,51 @@ local first (`k = 0x80000000u / MULSHIFT(...)`) moves `y << 12` after
 it but adds copies of the products (aligned, 31 instructions differ
 against 39 now). The permuter's best reuses `b` for the shift inside the
 macro's operands (`MULSHIFT(b, k, b = s)`), which isn't kept.
+
+## Group 1l: `func_80022454`, 351 off (189 aligned) to 12 (11 aligned)
+
+Each step below, measured on its own against the others kept:
+
+- **`abs()` for the speed** (`k = abs(in->m_110);`), and `v = abs(v)`
+  for the steering. MIPS has an `abssi2` pattern: one insn whose
+  template holds the `bgez`/`negu`, so it isn't a basic-block boundary
+  and the scheduler moves the `/ 24`'s constant (`lui`/`ori` 0x2AAAAAAB)
+  above it, as the original. `if (k < 0) k = -k;` is a real branch
+  (17 aligned without it, 11 with).
+- **The translation read whole before it's stored** (`VecCopy08`: the
+  three loads into locals, then the three stores): the original's
+  `lw`, `lw`, `lw`, `sw`, `sw`, `sw` (VecCopy interleaves them).
+  `*(Vector3 *)m.t = in->m_64` is a block move and much worse.
+- **The animations' two addresses taken before the steering's test**
+  (`r1 = an->m_1C; r2 = an->m_1C + 0x1C;` right after `dt =
+  D_800D6100`): the original computes `an + 0x1C` and `an + 0x38` there,
+  in `$t0`/`$t1`, before the branch (117 to 58 aligned).
+- **`st * 12` in a local first** (`{ int u = st * 12; p->m_5C =
+  p->m_5C * 3 / 4 + u / 4; }`): the original computes `st * 12` before
+  the `m_5C * 3 / 4`'s rounding branch. The permuter found the same.
+- **The steering's clamp on a copy** (`int u = p->m_5C; int t = u; v =
+  u < -0x1000 ? -0x1000 : t <= 0x1000 ? u : 0x1000;`), with `p->m_58 =
+  st` before the load: the arms write `$a1` and the tests read `$v1`, as
+  the original; the same variable in the test and the kept arm takes
+  GCC's "A op B ? A : C" shortcut (the kept value stored before the
+  test), which the original doesn't have (chunk_10's `func_8002675C`
+  has the same clamp).
+- **The joint's position read before the offsets are added** (`x =
+  q->m_18; y = q->m_1A; zz = q->m_1C;` then the three `+=`): the
+  original's three `lh` first.
+- **`&d` through a pointer declared at a block's top** (`Vector3 *pd =
+  &d;` with the block starting at the second `func_800997A4`): 189 to
+  117 aligned with the above, by the technique from chunk_13.
+- **`pa = &a.vx;` before `m2 = m`**, passed to the first
+  `func_80098768` (the permuter's): 39 to 12.
+- `p->m_30 += D_800D6100` with the time in a local (`int t`): loaded
+  first, as the original (10 to 9 aligned before `pa`).
+
+Left (12 off): the original passes `&m` to `func_80022CD4` with no
+register (`addiu $a0, $sp, 0x28`) and has `&m` in `$s5` only from
+`func_800980F4`'s delay slot on (for the second `func_80098768`), and
+computes `&a` again for each of its three calls; here CSE makes the
+first `&m` the pseudo the later call uses, and `pa` keeps `&a` in
+`$s0`. A pointer for `&m` set at the same place (`pm = &m`) is merged
+with the first `&m` by CSE (39). The original also copies `st` into
+`$a3` for the angles' z (`SVecSet08`), here stored from `$s7`.

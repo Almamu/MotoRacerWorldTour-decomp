@@ -516,7 +516,12 @@ int func_80026720(Bike *b) {
 }
 
 #ifdef NON_MATCHING
-/* 10 off, 154 instructions: the clamp of the ratio into r again (r = r < 0 ? 0 : r <= 0x1000 ? r : 0x1000;) gives the original's instruction count and registers after it (from 127); left, the clamp itself: the original computes it into $a0 and copies it back into the division's $v1, GCC's arms write $v1 straight (a ternary, an if, an inline's return value and a second variable tried) */
+/* 6 off (2 aligned): the clamp tests a copy of the ratio (s) and keeps
+ * it in its middle arm (r <= 0x1000 ? s : 0x1000), so the A op B ? A : C
+ * shortcut that stores the kept value before the test doesn't apply and
+ * the arms are the original's (from 10). Left: the clamp's 0 is written
+ * into r ($v1) and the other two arms into a temporary copied after; the
+ * original has all three in the temporary ($a0). */
 /* The motor's torque at engine speed x, scaled: by the clutch (m_2F0,
  * 4.12; above 1 it eases off towards 1 with the speed), by 1.2 for some
  * motors when m_554 is negative, by 1.05 unless m_3F6, by m_428 (squared
@@ -531,9 +536,10 @@ int func_8002675C(Bike *b, int x) {
 
         if (c > 0x1000) {
             int r = b->m_29C / (b->m_118 / 4096);
+            int s = r;
             int m;
 
-            r = r < 0 ? 0 : r <= 0x1000 ? r : 0x1000;
+            r = s < 0 ? 0 : r <= 0x1000 ? s : 0x1000;
             m = r < x ? r : x;
 
             f = MULSHIFT(c - 0x1000, 0x1000 - m, 12) + 0x1000;
@@ -549,10 +555,12 @@ int func_8002675C(Bike *b, int x) {
         t = t * 105 / 100;
     }
     if (b->m_428 < 0x1000) {
-        int k = b->m_428;
+        int k;
 
         if (!b->m_58) {
-            k = k * k / 4096;
+            k = b->m_428 * b->m_428 / 4096;
+        } else {
+            k = b->m_428;
         }
         t = MULSHIFT(t, k, 12);
     }
