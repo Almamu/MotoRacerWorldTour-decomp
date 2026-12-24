@@ -621,7 +621,7 @@ void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub) {
 }
 
 #ifdef NON_MATCHING
-// Registers (59 off, 23 aligned; 201 without chunk_49b's -fno-rerun-cse-after-loop): &o->m_44
+// Registers (54 off, 18 aligned; 201 without chunk_49b's -fno-rerun-cse-after-loop): &o->m_44
 // in a pointer local set in both branches, read for the copies but the matrix's translation (the
 // original's $s2; the object then keeps $s0). Left: the original copies the pointer into $s1
 // before the eased position's call (in the curve test's delay slot) and reads the new position
@@ -747,7 +747,9 @@ int func_80075058(Obj49k *o) {
                 // alone folds into an andi
                 int ps = o->m_94f.m_pos;
 
-                if (ps || o->m_98f.m_ang) {
+                // The angles' 24 bits tested shifted to the top (sll 8, as the original): the
+                // bit-field's test (signed or not, or read into a local) is an and with 0xFFFFFF
+                if (ps || o->m_98 << 8) {
                     D_800C8740->m_04 |= 0x200;
                 }
             }

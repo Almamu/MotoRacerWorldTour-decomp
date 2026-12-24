@@ -421,3 +421,16 @@ it.
   in it, with or without the `was` copy, `q` or `&o->m_44` passed) gives
   25 to 27 aligned: the copy into `$s1` in the curve test's delay slot
   doesn't appear.
+
+## Group 4, wave 4r
+
+- `func_80075058` (chunk_49b) from 23 to 18 aligned (54 off): the last
+  test of the angles' flag is `o->m_98 << 8` (the original's `sll $v0,
+  $v0, 8` and `beqz`). As the 24-bit field it's an `and` with `0xFFFFFF`
+  however it's read: unsigned or signed, in the test or in a local first.
+  Tried, no better: `q = &o->m_44;` first in the first branch (the
+  original has it in the `blez`'s delay slot, both branches setting it),
+  a second pointer for the eased position's read (`q2 = q;` before or
+  inside the curve block: CSE folds it), the driver's block moved into
+  the `if (a || b)` block where `r` is always 1 (the original's early
+  return goes straight to the epilogue; 63 aligned, 3 instructions short).

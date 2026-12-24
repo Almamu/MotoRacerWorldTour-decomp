@@ -373,3 +373,9 @@ the camera into `$s0`.
   read but its own register. The view matrix and `r` also swap `$s1`
   and `$s2` (local-alloc ties: `rp` lives two insns shorter); the order
   of their declarations and assignments changes nothing.
+- `func_800798FC` (chunk_52), tried and not kept: the second branch with
+  its end stored after the colour word (106 aligned, as before, however
+  the link's pointer is spelled); the ordering table's entry through an
+  inline taking the depth first (`OtAtR52(z, ot)`, so `D_800CBDC4`'s high
+  half is built first as the original's: 94 aligned, 107 off), and both
+  (97); the whole entry in an inline taking the `Ot52` (100 and 108).
