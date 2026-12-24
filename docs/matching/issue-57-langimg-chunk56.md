@@ -150,3 +150,9 @@ small globals.
   `$s1`); the matrix's address in a pointer local, the product and the halving
   in inlines, the rotation set through an inline, don't move it, and a
   permuter run (7000 iterations) only found 3 fewer.
+
+## Seventh wave, group 4
+
+- `func_80082FA8` (4 off): the dashes' pointer as its own variable, the
+  word stored without the `do { } while (0)`, the constant written in the
+  store, `q += 4`: none better (`q += 4` the same, the rest worse).

@@ -117,3 +117,11 @@ globals.
   index first and puts the table in `$a0`), and the comparison after it
   takes other registers; table expressions, statement orders, an inline
   and a permuter run (2400 iterations) don't move it.
+
+## Seventh wave, group 4
+
+- `func_8006EB54` (16 off): every order of the six statements before the
+  table's address (360, through `tools/sweep.py edits`), the table indexed
+  as `D_800C81B0[k] + bk`, from `[0][0]`, through a cast, or with the
+  global read in the index, and the sample read with `i++` in or out of
+  the index: none moves it, and `tools/sweep.py ret` finds nothing.
