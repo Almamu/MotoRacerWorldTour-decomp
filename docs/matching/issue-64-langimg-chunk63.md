@@ -70,3 +70,10 @@ globals.
 | `func_80090D74` | matches | a subtree's boxes added |
 | `func_80090E58` | matches | a subtree's box |
 | `func_80090F94` | matches | a channel's box, moved |
+
+## Group 5q: compiled, not hand-written
+
+- `func_8008F368` (644 instructions) and `func_8008FD74` (850) are GCC
+  output: GCC's prologues and epilogues (`$ra`, `$fp`, `$s7` down to
+  `$s0`), their two `sub`s each `MULSHIFT`'s, the GTE moves `asm`s. Still
+  asm for their size.

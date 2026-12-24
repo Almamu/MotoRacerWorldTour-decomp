@@ -232,3 +232,11 @@ sv->vz;`) before the stores in the order y, z, x. Only then does `v.vx`
 come from the stack and `v.vy`, `v.vz` from the registers just stored, as
 the original's. Without the pointer, or with either inline left out, it
 stayed 15 to 28 off.
+
+## Group 5q: compiled, not hand-written
+
+- `func_8008E70C` (792 instructions) is GCC output: its prologue saves
+  `$ra`, `$fp`, `$s7` down to `$s0` in GCC's order and spills `$a0` to
+  its home slot, the epilogue is GCC's, and its two `sub`s (which splat
+  marks hand-written) are `MULSHIFT`'s (`ori $x, $zero, 0x20; sub`). The
+  GTE moves are `asm`s. Still asm for its size.
