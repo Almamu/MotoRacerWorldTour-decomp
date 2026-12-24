@@ -390,15 +390,22 @@ void func_8008350C(Txt57 *t, int i) {
 }
 
 #ifdef NON_MATCHING
-// The packets match the original's shape (a POLY_F4, then a draw mode set just past it with the pointer stepped in place: see "GPU packets" in the techniques); the box's top and bottom computed once gives x and y the original's saved registers ("Saved register order"); left: the text call's arguments in another order and the measured width reloaded from the stack where the original keeps it in a register (63 off, 50 aligned; from 80 and 57 with a greedy tools/sweep.py pass: five do { } while (0)s and a swap).
+// The packets match the original's shape (a POLY_F4, then a draw mode set
+// just past it with the pointer stepped in place: see "GPU packets" in the
+// techniques); the box's top and bottom computed once gives x and y the
+// original's saved registers ("Saved register order"); the width an int
+// read and copied, sign-extended where it's packed. Left: the text call's
+// arguments in another order, the width's sum from its copy, and the draw
+// mode's pointer computed apart (one instruction more): 25 off aligned.
 void func_80083618(Label57 *l, int i) {
     if (l->m_58[i] >= 0) {
         int x = l->m_10[i];
         int y = l->m_0C[i];
         int m = l->m_14[i];
         short r[4];
-        short w;
+        int w;
         int left;
+        int v;
         u32 *p;
         u32 *ot;
 
@@ -415,13 +422,15 @@ void func_80083618(Label57 *l, int i) {
             func_80080F8C();
         }
         func_80080040((&D_800CBD58)[l->m_00[i]], l->m_18[i], x + m, y + 3, (int *)r);
-        w = r[2];
-        if (w < w + m * 2) {
-            r[2] = w = w + m * 2;
+        /* the width read, then copied (the original's lh $v0, addu $t1,
+         * $v0); v kept to the end by its dead store below */
+        v = r[2];
+        w = v;
+        if (v < v + m * 2) {
+            r[2] = v + m * 2;
+            w = v + m * 2;
         }
-        do {
-            left = x;
-        } while (0);
+        left = x;
         if (r[0] < left) {
             left = r[0];
         }
@@ -432,17 +441,13 @@ void func_80083618(Label57 *l, int i) {
             int top = y;
             int bot = y + r[3] + 6;
 
-            do {
-                p[2] = XY57(left, top);
-            } while (0);
-            p[3] = XY57(left + w, top);
+            p[2] = XY57(left, top);
+            p[3] = XY57(left + (short)w, top);
             p[4] = XY57(left, bot);
-            do {
-                p[5] = XY57(left + w, bot);
-            } while (0);
+            p[5] = XY57(left + (short)w, bot);
         }
-        p = (u32 *)D_800C8C70;
         ADD_PRIM57(D_800CBDC0 + 1, D_800C8C70);
+        p = (u32 *)D_800C8C70;
         do {
             SetDM57(p + 6, 0xE1000240);
         } while (0);
@@ -451,9 +456,10 @@ void func_80083618(Label57 *l, int i) {
             ot = D_800CBDC0 + 1;
         } while (0);
         D_800C8C70 = (u8 *)p;
-        ADD_PRIM57(ot, D_800C8C70);
         p += 2;
+        ADD_PRIM57(ot, D_800C8C70);
         D_800C8C70 = (u8 *)p;
+        v = 0; /* dead: keeps the width's read apart from its copy */
     }
 }
 #else
