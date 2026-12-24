@@ -363,28 +363,31 @@ void func_80083380(Txt57 *t, int i, int v, int c) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80083380);
 #endif
 
-#ifdef NON_MATCHING
-// The original has a 16-byte frame it doesn't use, and reads the countdown both signed and unsigned
 /* Value i slid back, then forward, as its countdown runs. */
 void func_8008350C(Txt57 *t, int i) {
     int n = t->m_58[i];
-    int pad[4];
+    int pad[4]; /* the original's frame: 16 bytes it doesn't use */
 
     if (n < 0) {
         return;
     }
-    t->m_58[i] -= D_800D6100;
+    /* the frame's time read whole: subtracted straight from the short,
+     * GCC narrows its load to an lhu */
+    {
+        int d = D_800D6100;
+        t->m_58[i] -= d;
+    }
     if (n >= 2800) {
-        t->m_10[i] = t->m_08[i] + ((t->m_04[i] - t->m_08[i]) * (((n - 2800) << 12) / 300) >> 12);
+        n -= 2800;
+        n = (n << 12) / 300;
+        t->m_10[i] = t->m_08[i] + ((t->m_04[i] - t->m_08[i]) * n >> 12);
     } else if (t->m_58[i] < 301) {
-        t->m_10[i] = t->m_04[i] + ((t->m_08[i] - t->m_04[i]) * ((n << 12) / 300) >> 12);
+        int q = (n << 12) / 300;
+        t->m_10[i] = t->m_04[i] + ((t->m_08[i] - t->m_04[i]) * q >> 12);
     } else {
         t->m_10[i] = t->m_08[i];
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_8008350C);
-#endif
 
 #ifdef NON_MATCHING
 // The packets match the original's shape (a POLY_F4, then a draw mode set just past it with the pointer stepped in place: see "GPU packets" in the techniques); the box's top and bottom computed once gives x and y the original's saved registers ("Saved register order"); left: the text call's arguments in another order and the measured width reloaded from the stack where the original keeps it in a register (63 off, 50 aligned; from 80 and 57 with a greedy tools/sweep.py pass: five do { } while (0)s and a swap).

@@ -55,7 +55,7 @@ with it).
 |---|---|---|
 | `func_800831BC` | parked | a text placed in its box: registers |
 | `func_80083380` | parked | a time written: one register (3 off) |
-| `func_8008350C` | parked | a value slid: an unused 16-byte frame, the countdown read twice |
+| `func_8008350C` | matches | a value slid |
 | `func_80083618` | parked | a label and its box: the text call's arguments (80 off) |
 | `func_8008386C` | matches | a text cleared |
 | `func_8008388C` | parked | a message placed: registers |
@@ -324,3 +324,12 @@ each kept swap checked to keep the meaning):
   is that branchless if; every expression form (`!(a < b)`, `== 0`, `^ 1`,
   `?:`) combines into `slti` + `xori`. Both `do { } while (0)`s of the
   earlier sweeps were no longer needed.
+- `func_8008350C` matches, from 42 off aligned. The frame's time read
+  into an `int` before it's subtracted from the short countdown (`int d =
+  D_800D6100; t->m_58[i] -= d;`; subtracted straight, GCC narrows the
+  global's load to `lhu` where the original has `lw`), and the first
+  slide's fraction computed in `n` in place: `n -= 2800; n = (n << 12) /
+  300;` (the original's `addiu $a1, $a1, -0xAF0` and the quotient back in
+  `$a1`). With the fraction in a fresh local the two slides' tails came
+  out the same and were cross-jumped into one (13 aligned); the second
+  slide keeps its fraction in a local (`int q`), as `n` it is 16 off.
