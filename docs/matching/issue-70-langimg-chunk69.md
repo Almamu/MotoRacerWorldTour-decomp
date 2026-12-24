@@ -61,7 +61,7 @@ global.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8009B17C` | parked | the run's results printed: a spill store's place (4 off) |
+| `func_8009B17C` | matched (workaround) | the run's results printed (four dead stores set GCSE's table size) |
 | `func_8009B5E8` | matches | the settings screen filled |
 | `func_8009B838` | matches | the name copied to the drawing |
 | `func_8009B8BC` | matches | a call when there's a screen |
@@ -304,3 +304,18 @@ Counted aligned.
   places, other forms of b (`a + 8`, `(u8 *)s + 0x3C`, `&a[8]`, which
   CSE folds to the same sum) and the first loop's read through a local
   don't change it.
+
+## Group 2aa, wave 4 (second PR)
+
+- `func_8009B17C` matches, from 7 off. The swapped spill slots come from
+  PRE's register numbering: `-dG` shows its reaching registers numbered in
+  the expression hash table's bucket order, and with 123 buckets `s + 0x5C`
+  (hash 23) comes before b's `s + 0x3C` (hash 114: the same sum 32 lower,
+  wrapped). The table's size follows the function's insn count when GCSE
+  runs. Four dead stores at the end (`row = 0; row = 1; ...`, deleted by
+  flow; identical ones are merged by CSE and don't count) make it 125
+  buckets, and the order and every slot come out as the original's. A
+  workaround, commented at the stores: the original was longer at that
+  point in some way not found. Tried and not it: the locals initialised
+  at their declarations, `a` as a block local too, a `default:` in the
+  switch, the last call's result in a local, the maximum through a copy.

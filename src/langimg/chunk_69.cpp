@@ -395,23 +395,21 @@ void func_8009CD24(Game69 *o);
 void func_8009CEAC(Game69 *o, int s);
 }
 
-#ifdef NON_MATCHING
-// 7 off (all aligned; from 216 by position, 4 aligned): k++ at the body's end rather than in the for, the
-// table read as base + offset (*((u8 *)p + o2 + 0x20)), buf through a pointer
-// set at the body's top (bp: its address then lives long enough for loop to
-// move it out, and buf[k] becomes a giv of its own, the original's $s7), and
-// k again as the last loop's counter (the original's $s4 there). The row is
-// a function-scope variable (used in three blocks it is global alloc's, so
-// local alloc can't tie its load to o2: the original's $t0), the after-loop
-// sections index a and b by a k * 4 of their own (base first in the addu, as
-// the original), and the third column's array is a pointer set in the body
-// (an invariant loop moves after the first test). b is a block local of the
-// loop's body, declared after the first sprintf, and of each section after
-// it: GCSE's PRE then computes s + 0x3C at the end of the first test's block,
-// after the count's load (its expression numbered after the format's), so
-// b's spill store follows the load and takes the test's delay slot. Left:
-// b's and s->m_5C's spill slots swapped (0x30 and 0x2C for the original's
-// 0x2C and 0x30): PRE's registers are numbered in its hash table's order.
+// Matches with k++ at the body's end rather than in the for, the table read
+// as base + offset (*((u8 *)p + o2 + 0x20)), buf through a pointer set at the
+// body's top (bp: its address then lives long enough for loop to move it out,
+// and buf[k] becomes a giv of its own, the original's $s7), and k again as the
+// last loop's counter (the original's $s4 there). The row is a function-scope
+// variable (used in three blocks it is global alloc's, so local alloc can't
+// tie its load to o2: the original's $t0), the after-loop sections index a and
+// b by a k * 4 of their own (base first in the addu, as the original), and the
+// third column's array is a pointer set in the body (an invariant loop moves
+// after the first test). b is a block local of the loop's body, declared after
+// the first sprintf, and of each section after it: GCSE's PRE then computes
+// s + 0x3C at the end of the first test's block, after the count's load (its
+// expression numbered after the format's), so b's spill store follows the
+// load and takes the test's delay slot. The dead stores at the end are a
+// workaround (see there).
 void func_8009B17C(Scr69 *s, Game69 *o) {
     View69 *v = o->m_A80;
 
@@ -499,11 +497,18 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         s->m_217C = 0;
         sprintf(s->m_94->m_0C, D_800C92C8, func_800A6850(best));
         s->m_18 = 0;
+        // Workaround: four dead stores (flow deletes them) that only make
+        // the function 4 insns longer when GCSE runs, so its expression
+        // table has 125 buckets, not 123. PRE numbers its registers in
+        // bucket order, and with 123 s + 0x5C's bucket wraps ahead of
+        // b's (s + 0x3C) and the two spill slots come out swapped. The
+        // original was longer at that point in some way not found yet.
+        row = 0;
+        row = 1;
+        row = 2;
+        row = 3;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_69", func_8009B17C);
-#endif
 
 // The table at 0x194 indexed through a hand-scaled byte offset (as chunk_37 and chunk_48), which gives the original's base + offset order
 void func_8009B5E8(Game69 *o) {
