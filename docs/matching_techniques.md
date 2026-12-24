@@ -1401,6 +1401,13 @@ to 0).
   plain `SVECTOR` declared there takes. In a plain block of new slots
   only some are freed at its end (`{ V a, b; } { V n, m; }` puts `m` at
   0x30, past `b`), so a frame reused whole is a sign of an inline.
+- **One term of a sum through an inline.** When the original copies an
+  address from register to register between loads of the same array row
+  (`addu $v1, $a3, $zero`, then `lh ..($v1)`), one of the loads is in a
+  small inline taking the object and the index: chunk_29's `Len29` reads
+  `m_18[k] * 31` through `W18_29(o, k)`, written second in its sum, and
+  matched both its callers. Which term and where decides the copies; try
+  each.
 - **A constant multiplier in a local.** GCC folds `x * 0xC00 >> 12` to
   `x * 3 >> 2` (shifts and adds); the original's `mult` by a register
   holding 0xC00, shared by two products, is `int k = 0xC00;` and `x * k

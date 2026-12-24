@@ -187,3 +187,12 @@ functions start from. What it took:
   translation's zeroing through inlines taking the matrix (`sw 0x14($a1)`),
   the ground's two words copied one by one, `sign = 0x1000` after the
   shift's call (a statement swap from `tools/sweep.py`).
+
+## Group 2b, wave 4: a flag lead
+
+A sweep of the parked functions with `--cflags=-fno-gcse` and
+`-fno-rerun-cse-after-loop`: `func_80033720` goes from 101 to 50 off with
+`-fno-gcse` (registers in a few places: the angle's factor, a copied
+vector's pointers, the clamp loop's order); the others here are further
+off with either. If it is brought to a match, the chunk can be cut after
+it (its neighbours are parked or match without the flag).

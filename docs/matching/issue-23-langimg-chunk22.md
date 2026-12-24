@@ -138,3 +138,7 @@ there into chunk_22b (`config/langimg.yaml`, the Makefile;
 `src/langimg/chunk_22b.cpp`), as chunk_54 and chunk_36 were for the
 flag; the parked functions before it are further off with the flag. With
 it the first record store is written in place, not through `Rec22 *r`.
+
+A sweep of the parked functions with flags: `func_8003DB9C` goes from 97
+to 40 off with `-fno-rerun-cse-after-loop` (`-fno-gcse` doesn't help it);
+`func_8003D9EC` and `func_8003E6FC` are further off with either.

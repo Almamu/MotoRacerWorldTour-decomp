@@ -74,8 +74,8 @@ small globals.
 | `func_8004B96C` | matches | a file's path |
 | `func_8004BA04` | parked | the course's records shown: the loop's registers (257 off) |
 | `func_8004BEE0` | matches | a global object constructed once |
-| `func_8004BF30` | parked | a value placed on the scale: as `func_8004C02C` |
-| `func_8004C02C` | parked | the scale's length: the original copies the column's pointer through several registers |
+| `func_8004BF30` | matches | a value placed on the scale (wave 4) |
+| `func_8004C02C` | matches | the scale's length, `Len29` (wave 4) |
 | `func_8004C0E4` to `func_8004C0FC` | match | return 1 |
 | `func_8004C104` to `func_8004C184` | match | destructors |
 | `func_8004C1BC` | matches | a player given a bike |
@@ -208,3 +208,17 @@ in `Turn29` (or passed in) its address went into a pseudo and the angle's
 `vy` was stored through it. Each address is now computed straight into
 its argument register, as the original does
 (docs/matching_techniques.md, "Stack addresses kept or recomputed").
+
+## Group 2b, wave 4
+
+`func_8004C02C` and `func_8004BF30` match, both through one `Len29`
+(`func_8004C02C` is `return Len29(o);`). The column's address the
+original copies from register to register (the "inlines passing it on")
+is one small inline, `W18_29(o, k)` for `m_18[k] * 31`, written second in
+its sum: `(o->m_08[k] * 15 + W18_29(o, k)) * 4 + ...` (the decomp-permuter
+found an inline for a term; which term and where took a few tries). The
+weighted sum comes before the start (`Base29`), and the doubling is
+`(k ? t * 2 : t) + b` (an `if` with two returns branched the other way).
+In `func_8004BF30` the value's offset is its own statement, `x -= b;`,
+before the division (as a local `d = x - b` it came one instruction
+short).
