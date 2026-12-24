@@ -413,10 +413,13 @@ void func_80019FF8(Range *r, int wide) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the multiplications scheduled otherwise (141 off) */
+/* Equivalent; the original saves one more register ($s3) and schedules
+ * the multiplications otherwise (140 off, 52 aligned; the split, swaps and
+ * do-while from greedy sweeps) */
 /* Draws the range's needle: a quad turned by the value m_3A. */
 void func_8001A2A0(Range *r) {
-    int i = r->m_3A & 0xFFF;
+    int i = r->m_3A;
+    i &= 0xFFF;
     int bx = (D_800BF3A0[i][1] * r->m_40) >> 12;
     int ax = (D_800BF3A0[i][0] * r->m_40) >> 12;
     int by = -((D_800BF3A0[i][1] * r->m_42) >> 12);
@@ -424,12 +427,12 @@ void func_8001A2A0(Range *r) {
     int len = (r->m_36 + (short)r->m_def.m_0E / 2) << 4;
     int tail = ((r->m_36 * 819) >> 11) << 4;
     int x1 = bx * len;
-    int y1 = ay * len;
     int x2 = ax * r->m_def.m_10;
+    int y1 = ay * len;
     int y2 = by * r->m_def.m_10;
     int x3 = bx * tail;
-    int y3 = ay * tail;
     int x4 = ax * r->m_def.m_12;
+    int y3 = ay * tail;
     int y4 = by * r->m_def.m_12;
     int cx = r->m_3C + 0x20;
     int cy = r->m_3E + 0x14;
@@ -439,10 +442,12 @@ void func_8001A2A0(Range *r) {
     p[1] = r->m_def.m_1C | 0x28000000;
     p[2] = XY(cx + ((x1 - x2 + 0x8000) >> 16), cy + ((y1 + y2 + 0x8000) >> 16));
     p[3] = XY(cx + ((x1 + x2 + 0x8000) >> 16), cy + ((y1 - y2 + 0x8000) >> 16));
-    p[4] = XY(cx - ((x3 + x4 + 0x8000) >> 16), cy - ((y3 - y4 + 0x8000) >> 16));
+    do {
+        p[4] = XY(cx - ((x3 + x4 + 0x8000) >> 16), cy - ((y3 - y4 + 0x8000) >> 16));
+    } while (0);
     p[5] = XY(cx - ((x3 - x4 + 0x8000) >> 16), cy - ((y3 + y4 + 0x8000) >> 16));
-    ADD_PRIM(D_800CBDC0 + 1, p);
     D_800C8C70 = (u8 *)(p + 6);
+    ADD_PRIM(D_800CBDC0 + 1, p);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001A2A0);
