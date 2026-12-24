@@ -1111,6 +1111,16 @@ to 0).
   out swapped. The same with pointer arithmetic: chunk_36's
   `func_80059960` reads a slot's vtable as `(o->m_C74 + k)->m_0C[5]`
   (offset plus object); `o->m_C74[k].m_0C[5]` added them the other way.
+  When no pointer form puts the offset first, an integer sum does:
+  chunk_60's `func_80089CF4` takes a reference's address as
+  `(Ref60 *)(i * 4 + (int)o->m_08)` (`addu $a2, $a3, $v0`); `i + o->m_08`,
+  `&o->m_08[i]`, `&i[o->m_08]` and a `u8 *` sum all gave the array first.
+- **The address summed again for the return.** The same function returns
+  `&o->m_items[k]` after linking the new item, not the item's pointer it
+  stored through: the original reloads `m_items` after the list's stores
+  and adds the offset again (`lw $v0, 0xC($t0)`, `addu $v0, $v0, $a3` in
+  the `jr`'s slot). Returning the local `t` gave a copy of it (28 of 76
+  instructions off from that alone).
 
 - **A global read once for two tests.** chunk_32's `func_80053250`
   compares `D_800D49A4` with 1, then the player with the same value

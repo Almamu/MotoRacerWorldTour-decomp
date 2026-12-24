@@ -884,15 +884,19 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_800842E8);
 #endif
 
 #ifdef NON_MATCHING
-// The gp global's store: the original stores it first
+// The gp global's store (4 off): the original stores it first. The
+// scheduler (it runs backwards) finds it free of the arguments' loads,
+// which the other stores must precede, and moves it after them wherever
+// it's written; written after w[3], only it and w[1] to w[3] are out of
+// place (written first: 6 off).
 int func_800846AC(int a, int b, int c, int d, int e, int f) {
     int r;
     int *w = &D_800CBD30;
 
-    D_800CBD30 = a;
     w[1] = b;
     w[2] = c;
     w[3] = d;
+    D_800CBD30 = a;
     w[4] = e;
     w[5] = f;
     r = 0;

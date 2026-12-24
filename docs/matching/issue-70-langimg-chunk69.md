@@ -74,7 +74,7 @@ global.
 | `func_8009C84C` | matches | the name kept from the drawing |
 | `func_8009C944`, `func_8009C964`, `func_8009C984` | match | a request flag set when the state is 2 |
 | `func_8009C9A4` | matches | the record set up, with a label (group 5, wave 3) |
-| `func_8009CB04` | parked | the record set up: two registers (7 off, group 5, wave 3) |
+| `func_8009CB04` | matches | the record set up (group 5, wave 4) |
 | `func_8009CC18` | matches | a timer set, a flag cleared |
 | `func_8009CC38` | matches | a buffer passed to `func_80087468` |
 | `func_8009CCEC` | matches | a timer reset |
@@ -166,3 +166,11 @@ spills a column pointer.
 - `func_8009CB04` (the same without the label) comes from 70 to 7 off with
   the same `h`; left, `o`'s copy takes `$v1` where the original has `$v0`,
   and the pad's field `$a1` (no declaration order or copy of `o` moved them).
+
+## Group 5, wave 4
+
+- `func_8009CB04` matches, from 7 off: the pad read before the screen
+  (`Pad69 *p = o->m_A98;` above `Scr69 *sc = o->m_A80->m_60;`), found by
+  `tools/sweep.py swap`. Both are loaded before the first call either
+  way; the order of their declarations decides which pseudo comes first,
+  and with it `o`'s copy in `$v0` and the pad's field in `$v1`.
