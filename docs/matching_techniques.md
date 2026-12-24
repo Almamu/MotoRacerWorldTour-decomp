@@ -3846,6 +3846,12 @@ compiled with the chunks' own cc1plus flags:
   local (`grey = 0x808080`), which makes GCC load it before the code word
   as the original does. One pointer for both packets gave the first one
   the second's register.
+  chunk_04's `func_8001A4F0` (30 off to matching) took all three links as
+  `ADD_PRIM_E`: with the `do`s the ordering table outweighed the texture
+  pointer (15 references against 8) and took its `$t1`. Its draw mode
+  word then needed its two halves in locals (`tp = t->tpage & 0x1FF; m =
+  ((abr & 3) << 9) | 0xE1000000; p[1] = tp | m;`): written in one
+  expression GCC moves the constant to the outer `|`.
 - **An `asm` operand is one reference, however often the `asm` uses it.**
   One `asm` loading three vertices (`lwc2` twice from each of three
   pointers) counts each pointer once; six `asm`s, one per `lwc2`, count

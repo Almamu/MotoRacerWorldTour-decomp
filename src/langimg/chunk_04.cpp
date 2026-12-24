@@ -448,9 +448,9 @@ void func_8001A2A0(Range *r) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001A2A0);
 #endif
 
-#ifdef NON_MATCHING
-/* Registers (30 off, 80 before wave 4's sweeps): x copied to $t7, the texture and the table pointers in other
- * registers */
+/* The links through ADD_PRIM_E (a do-while's loop weight gave the ordering
+ * table the texture's register), the draw mode's two halves in locals
+ * (docs/matching/issue-5-langimg-chunk04.md). */
 /* Draws a range as a sprite, its width filled to fill (4.12), then the
  * draw mode for abr (-1: opaque) and back. */
 void func_8001A4F0(Range *r, int id, int x, int y, int abr, int fill, int color) {
@@ -473,25 +473,22 @@ void func_8001A4F0(Range *r, int id, int x, int y, int abr, int fill, int color)
     p[2] = XY(r->m_3C + x, r->m_3E + y);
     p[3] = *(u_long *)t;
     p[4] = (h << 16) + w;
-    ADD_PRIM(ot, p);
+    ADD_PRIM_E(ot, p);
     p += 5;
-    do {
-        p[0] = 0x01000000;
-    } while (0);
-    p[1] = (((UiTexture *)t)->tpage & 0x1FF) | (((abr & 3) << 9) | 0xE1000000);
-    ADD_PRIM(ot, p);
-    do {
-        p += 2;
-    } while (0);
-    p[1] = 0xE1000200;
     p[0] = 0x01000000;
-    ADD_PRIM(ot, p);
+    {
+        u_long tp = ((UiTexture *)t)->tpage & 0x1FF;
+        u_long m = ((abr & 3) << 9) | 0xE1000000;
+        p[1] = tp | m;
+    }
+    ADD_PRIM_E(ot, p);
+    p += 2;
+    p[0] = 0x01000000;
+    p[1] = 0xE1000200;
+    ADD_PRIM_E(ot, p);
     p += 2;
     D_800C8C70 = (u8 *)p;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001A4F0);
-#endif
 
 GridPair *func_8001A62C(GridPair *p) {
     p->m_00 = 0;
