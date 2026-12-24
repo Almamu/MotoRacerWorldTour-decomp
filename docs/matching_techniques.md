@@ -1866,6 +1866,17 @@ $a1, $s3`, with the -1 reused for a later argument): `if (tm > 0) { if
 (tm != -1) { ... } }` does (chunk_35's `func_800574EC`, which also got
 two saved registers back in order from it).
 
+**A copy at the loop's exit that uses the loop's hoisted address: in
+the condition.** When the code after a `while`'s test (rotated to the
+bottom, the loop entered with a `j` to it) stores through a register the
+loop hoisted (`&t->m_08` in `$s3`), that code is in the loop: written
+after the `while` it gets the address again from the spilled `t`. In the
+condition, `while (k = -1, f(...), !g(...) || (VecCopyL04(&t->m_08, v),
+0))`, it stays at the test, inside the loop notes; branches in the body
+that copy and leave the same way can each copy for themselves, as
+cross-jumping merges their stores (chunk_04's `func_8001B350`, 73 to 29
+aligned).
+
 ### Temporaries and folding
 
 - **A value split into more statements to raise its priority.**
@@ -3871,6 +3882,19 @@ original: reorg fills a slot from the insns before the branch (a store
 can't go in from the fall-through path, as it would also run on the
 taken one), so `j = 0;` goes above the test, not with the loop
 (`func_800948EC`).
+
+**A value set in each branch, not once before them: one more
+reference.** `k = -1; if (cur) { ... } else { ... }` with `k = -1;` at the
+top of both branches gives `k` a reference more (the delay slot is still
+the original's), enough in chunk_04's `func_8001B350` to put it above a
+hoisted address it tied with (6614 against 6829), into the original's
+register (24 to 7 aligned).
+
+**A GTE flag in a variable of its own.** `GTE_CFC2(z, 31); if (z)
+continue; ... GTE_MFC2(z, 7);` puts the flag in the depth's register;
+the original reads the flag into `$v0` and the depth into `$v1`. A
+block-local `int flag;` for the `cfc2` gives that (chunk_07's
+`func_8001FEE4` and `func_8001FCC8`, 2 instructions each).
 
 **A loop counter's start set before the loop.** When a counter outranks
 a pointer that the original allocates first, and the original sets the

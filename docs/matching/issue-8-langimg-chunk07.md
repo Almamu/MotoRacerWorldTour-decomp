@@ -372,3 +372,24 @@ separate locals (20); the camera's x and y read in the loop
 through `one = 1` (15). The camera's loads can't be scheduled up past
 `GTE_SET_TRANS_0()` (a volatile `asm`), so reading them after it keeps
 them after the `ctc2`s.
+
+## Group 1v: `func_8001FEE4` (24 to 22) and `func_8001FCC8` (16 to 14)
+
+The `cfc2` flag read into a block-local variable of its own (`int flag;
+GTE_CFC2(flag, 31); if (flag) continue;`) instead of `z`, which then
+holds only the `mfc2`'s depth: the flag is the original's `$v0` and the
+depth stays `$v1`, in both functions.
+
+`func_8001FEE4` left: the ordering table (`ot`, 4 references over 61
+insns, 1311) is the original's `$s2`, after `len` (`$t9`), `len - 5`'s
+hoisted register (`$s0`) and `ps` (`$s1`, 602), and the count (`$t4`)
+after the loop's `&e->m_prev.vz` giv (`$t3`; 3000 against 2642 here).
+`ot` read first thing (before the `ctc2`s) is 20 aligned but 46 off: the
+`asm`s keep its load there. `D_800CBDC0` read in the loop isn't hoisted
+(the stores through `p` may change it): 41 aligned, 126 built.
+
+`func_8001FCC8` left: the lens and the shifts. `(m_14 << 11) + (m_14 <<
+12)` puts the shifts in the original's order but each in the other's
+register, with the lens in `$a1`; reading the lens in a do-while (as
+`func_8001FEE4`) gives it `$v0` but moves the rotation matrix's address
+to `$a1`.

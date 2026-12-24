@@ -392,3 +392,13 @@ or after `b = a`, `b = MULSHIFT(...); a = b;`, `a = b = ...`, a literal
 12 for the first, and every choice of `a`/`b` in the test, the second
 product and the divisor's `a << 12` (CSE merges them): 64 or 65 built,
 38 to 40 aligned.
+
+Group 1v: the first shift as a block-local (`{ int s = 12; a =
+MULSHIFT(x, m->m_34, s); }`) and `t = 12;` after `b = a;` give the
+original's two constants (`$t1` for the first multiply, `$t0` set in the
+branch's delay slot), but 64 built and 38 aligned: `a` (the first
+product, 4 references over 15 insns, 5333) now ranks above `b` (2727)
+and takes `$a2`, the original's `b` register, and the second product is
+moved into `$v1` by reload (its early-clobber output). The two branches
+each computing `y` (to have cross-jumping share the product) aren't
+merged: 74 built.
