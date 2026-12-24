@@ -13,7 +13,7 @@ kind, owner, name and values):
 
 One file, `src/langimg/chunk_19.cpp`, 0x8003762C-0x800394D8.
 
-23 functions: 19 match, 1 is parked, 3 are still asm.
+23 functions, all matching.
 
 ## The settings
 
@@ -93,7 +93,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8003762C` | parked | a menu's items by kind: a constant |
+| `func_8003762C` | matches | a menu's items by kind (a kind 5 item steps into its group) |
 | `func_8003781C` | matches | a menu's own items by kind, or a search |
 | `func_80037C80`, `func_80037CF8` | match | an entry's value |
 | `func_80037D58` | matches | an entry's value set |
@@ -110,3 +110,14 @@ globals.
 | `func_80038BBC`, `func_80038CE4` | match | the next and previous handlers |
 | `func_80038E0C`, `func_80038F44` | match | the letters stepped up, down |
 | `func_8003907C` | matches | the group's cursor moved to the next menu that can be chosen |
+
+## Group 2c, wave 4
+
+`func_8003762C` matches. The constant 1 in a saved register was a
+symptom: the recursive call for a kind 5 item passes the group it steps
+into (`&g[it->m_0Ci[0]]`, `(Ref19 *)e`) as its third argument, not the
+reference it was given, as `func_8003781C` does. With `r` used once
+less, its priority fell below the hoisted 1's, so it went to the stack
+and 1 got the saved register. The `$a2` at the call (`addu $a2, $v1,
+$a2`, the group's address, where GCC had `addu $a2, $s5, $zero`) showed
+it.

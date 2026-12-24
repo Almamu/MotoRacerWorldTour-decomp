@@ -142,3 +142,21 @@ it the first record store is written in place, not through `Rec22 *r`.
 A sweep of the parked functions with flags: `func_8003DB9C` goes from 97
 to 40 off with `-fno-rerun-cse-after-loop` (`-fno-gcse` doesn't help it);
 `func_8003D9EC` and `func_8003E6FC` are further off with either.
+
+## Group 2c, wave 4
+
+`func_8003DB9C` with `-fno-rerun-cse-after-loop` (40 off): most of the
+97 without the flag is one instruction out of place; what really differs
+is the same with or without it. The table `D_800C4D98` is read at the
+start and written at the end, and the original keeps its whole address
+(`lui`/`addiu` into `$s7`, an unsplit-looking pair after the index's
+load) across the loops, where GCC keeps only the `%hi` in `$s7` and adds
+the `%lo` at each use (GCSE merged the two `high`s but not the
+`lo_sum`s). `func_8003D9EC` has the same. Tried: the table as a small
+global through an asm label (one `la`: then GCC folds the `- 1` into the
+address, `%lo(D_800C4D98) - 4` or `lw -4`), a pointer local to the table
+at the top or around each use, `&D_800C4D98[...]` in a local, the index
+in a local with a `do { } while (0)` before the access (as the matched
+`func_8003D9CC`), `(D_800C4D98 - 1)[...]` and `*(D_800C4D98 + ...)`,
+and the `-O2` pass switches with and without the flag; nothing gives the
+whole address one register. A short permuter run found nothing.

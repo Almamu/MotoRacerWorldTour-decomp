@@ -121,3 +121,17 @@ first loads took `$v0` and `$v1` where the original has `$v1` and `$a2`
 (5 off). Found by the tooling group's `tools/sweep.py ret`; a stage
 pointer in a local, the declarations' order and the vtable entry in a
 local hadn't moved them. No other function in this chunk calls it.
+
+## Group 2c, wave 4
+
+`func_8004009C` (4 off) again: the original's first branch loads the
+room's length into `$v0` and copies it to `$a2` in the `j`'s delay slot,
+so the `addiu $a2, $a2, 1` and the call cross-jump with the second
+branch's. Tried, all 4 off or worse: the length as `unsigned char`,
+`unsigned`, `short` and `unsigned short`; `len++` before the call;
+the test as `!(len = d->m_len)`, `len == 0`, `len != 0` around the call
+and a `goto` to the return; the length again as `d->m_len` in the call
+(4), or in the test (23, the copy gone); one call after the branches with
+the source and length in locals (27); a 15-minute permuter run (the
+length read as `d->m_len` in the test and the call, 23 off but a lower
+score).

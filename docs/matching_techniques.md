@@ -560,6 +560,16 @@ at each position.
 
 ### Branches
 
+- **An equivalent condition, not the obvious one.** When the branches of
+  a compound test come out in the wrong order and no order of its
+  clauses or nesting of `if`s gives the original's, write the same truth
+  table another way: GCC lays out `&&` and `||` as written. chunk_15's
+  `func_8002FF3C` stops a rate at 0 when its sign changes; written
+  `(o < 0 && n > 0) || (n < 0 && o > 0)` it was 3 off (the original tests
+  the new value first and falls from one clause into the other's last
+  test), as "one is negative and one is positive",
+  `(n < 0 || o < 0) && (n > 0 || o > 0)`, it matched. A `tools/sweep.py
+  edits` spec with a dozen equivalent forms finds it in seconds.
 - **A bit tested against 1.** `if ((flags >> 30 & 1) != 1)` is `sra`,
   `andi`, `beqz`; `if (!((flags >> 30) & 1))` came out as `srl`, `xori`,
   `andi`, `bnez` (chunk_52b's mesh drawers, the face drawn from behind).
@@ -1906,6 +1916,16 @@ words through `$t2`-`$t5`.
 
 ## Calls and declarations
 
+- **Check each argument at a call against the original.** A register
+  that differs at a call can be a wrong argument, not an allocation
+  problem: it changes how often a variable is used, so its priority, so
+  which variables get the saved registers. chunk_19's `func_8003762C`
+  (34 off) looked like a constant 1 that wouldn't stay in a saved
+  register; the original's recursive call passes the group it steps into
+  as the third argument (`$a2` built from the group's address, where GCC
+  copied the parameter), not the parameter it was given. With that, the
+  parameter went to the stack and 1 got the saved register, as in the
+  original.
 - **Declarations matter, not only code.** The boot executable was built
   against declarations where `free()`, `DecDCToutCallback()` and the heap
   allocator return `int`. With `void` (or pointer) returns, the registers

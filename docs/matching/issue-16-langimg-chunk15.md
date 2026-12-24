@@ -28,7 +28,7 @@ One file, `src/langimg/chunk_15.cpp`, 0x8002F4E4-0x80031500. The
 fields it reads are now named in `bike.h` and `motor.h` (by offset;
 `AnimChan` got its four values).
 
-14 functions: 10 match, 3 are parked, 1 is still asm.
+14 functions: 11 match, 3 are parked.
 
 ## The settings
 
@@ -105,7 +105,7 @@ globals.
 | `func_8002F4E4` | parked | the suspension's pitch and springs: a first draft (wave 2) |
 | `func_8002FBA4` | parked | a state stepped: registers |
 | `func_8002FF34` | matches | empty |
-| `func_8002FF3C` | parked | the angle and its rate integrated: a test's layout |
+| `func_8002FF3C` | matches | the angle and its rate integrated |
 | `func_8003031C` | matches | the motion pulled back |
 | `func_80030458` | matches | the flags from the kind of ground |
 | `func_80030644` | parked | the rider's model posed: far off (registers) |
@@ -151,3 +151,14 @@ the two clauses, the clauses as nested `if`s (both ways round, which
 gives the order but not the fall-through: GCC keeps a `j` and a second
 store), and a ternary were tried; a 15-minute permuter run found
 nothing.
+
+## Group 2c, wave 4: `func_8002FF3C` matches
+
+The sign test written as "one of them is negative and one is positive",
+`(n < 0 || o < 0) && (n > 0 || o > 0)`, gives the original's branches:
+`bltz` on the new value to the second group's test on the old one,
+`bgez` on the old one to the end, `bgtz` on the new one to the store,
+and the fall into `blez` on the old one. The equivalent
+`(o < 0 || n < 0) && (n > 0 || o > 0)` is 2 off; written the other way
+round inside the second group, 3. Found with a `tools/sweep.py edits`
+spec of fourteen equivalent conditions.
