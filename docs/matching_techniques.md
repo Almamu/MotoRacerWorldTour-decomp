@@ -828,7 +828,10 @@ at each position.
   offset loaded straight into `$a0`. One call through an offset and a
   function chosen in the branches put them in `$v1` and `$v0`. chunk_49's
   `func_80074DA0` (6 off to matching, wave 3; its `do { } while (0)`
-  workaround went with it).
+  workaround went with it). A ternary in the argument (`VCALL1(p, 14, i ==
+  2 ? 2 : a[i])`) loads the vtable once, before the branch; as two calls
+  in an `if`/`else` chunk_27's `func_80048EC4` matched, and the object and
+  the peer moved into the original's saved registers with it.
 
 **A test of a register just set to 1.** When the original sets a
 register to 1 (often in a branch's delay slot) and then tests it
@@ -1100,6 +1103,16 @@ after the loop finds it equal to the outer `n2` and makes it a copy. With
 two walks along the track went from 37 opcode runs to 30, the first walk
 matching). The inlines in the body taking `&p->m_n1` also give the mix of
 a folded first field (`lw 0x14($s1)`) and the others through the copy.
+
+**Pointers walking arrays: index them instead.** When the original's
+loop pointers start at `(o + 0x43C) + i * 4` (the base's `addiu` first,
+then an `addu` with the scaled index first) and step down each pass,
+the source indexes the arrays (`o->m_BC[i]`, `&o->m_49C[i]`, `i--`) and
+the loop pass strength-reduces them into pointers. Written as pointers
+(`q = &o->m_43C[i]; ... *q--`), GCC adds `i * 4 + 0x43C` to `o`; a base
+pointer local (`b = o->m_43C; q = &b[i];`) gives the original's two
+instructions with the `addu`'s operands the other way round. chunk_27's
+`func_80048EC4` (with the call above, 75 off to matching).
 
 A loop whose test of a count comes at the top of the body every pass,
 with a flag tested at the bottom (`beqz $s2, top`) and nothing tested
@@ -1593,6 +1606,21 @@ to 0).
   plain `SVECTOR` declared there takes. In a plain block of new slots
   only some are freed at its end (`{ V a, b; } { V n, m; }` puts `m` at
   0x30, past `b`), so a frame reused whole is a sign of an inline.
+- **An inline's struct result: write it through a pointer.** An inline
+  returning a `MATRIX` by value (`r = SpinM(o);`) copies twice, its own
+  local into the return slot and that into `r`; the original's one copy
+  from a slot past `r` into `r` is an inline writing through a pointer
+  (`SpinM(&r, o)` doing `*d = m;`). Returned by value into a declaration
+  (`SVECTOR d = Angles(m);`) it is one copy, from the inline's slot just
+  past `d`. A helper whose two blocks share a slot (`{ Vec d, rc; ... }
+  { MATRIX n; ... }`, `n` over `d`) is a macro: as an inline its blocks
+  take separate slots. chunk_18's `func_80035904`.
+- **An inline's parameters take its frame when one is a struct.** With a
+  by-value `MATRIX` among its parameters, all of an inline's parameters
+  are laid out in its frame as their incoming argument words, pointers
+  too: `Pivot(o, r, c)` put `o` at the frame's start and `r` 4 bytes in,
+  and `(o, c, r)` put `r` 8 bytes in (chunk_18's `func_80035904`, where the
+  original's matrix is at the slot's start: not a by-value parameter).
 - **Scalars and arrays take different stack slots (C++, GCC 2.91.66).**
   A block's array (`int v[4]`) takes a freed temporary's slot when it
   fits (the slot an inline's frame or a struct copy left behind). A

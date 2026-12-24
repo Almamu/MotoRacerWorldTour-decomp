@@ -65,7 +65,7 @@ global (`D_800C5868`).
 | `func_80048CF4` | matches | a word stored |
 | `func_80048CFC` | matches | the race's mode checked |
 | `func_80048DD0` | matches | the destructor |
-| `func_80048EC4` | parked | the racers given their tiles' slots: registers |
+| `func_80048EC4` | matches | the racers given their tiles' slots |
 | `func_8004911C` | parked | the race set up on its stage: spills and a sum's order |
 
 ## Second pass
@@ -155,3 +155,15 @@ and the first table's word in `$a2` in the original, `$v1`, `$a2` and
 pointers, a byte offset shared by both, the store of the first word
 straight from the table. A 15-minute permuter run from the pointer form
 found nothing.
+
+## Group 2e, wave 4
+
+`func_80048EC4` matches (from 75 off). Two changes: the first loop indexes
+the arrays (`o->m_BC[i]`, `&o->m_49C[i]`, `o->m_43C[i]`, `i--` in a
+do-while) instead of walking three pointers, so the loop pass builds the
+pointers itself, as the original's `(o + 0x43C) + i * 4` (written as
+pointers, GCC added `i * 4 + 0x43C` to `o`, and a base pointer local only
+got the operands of the `addu` the other way round); and the second loop's
+virtual call is two calls in an `if`/`else` (`i == 2` or not), so each
+branch loads the vtable and the shared call is cross-jumped, which also put
+the object in `$s7` and the peer in `$s4` as in the original.

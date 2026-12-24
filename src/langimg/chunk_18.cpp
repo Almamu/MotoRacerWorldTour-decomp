@@ -327,6 +327,18 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80035518);
 #endif
 
 #ifdef NON_MATCHING
+// 563 off, 47 opcode runs out of place (the same 0x180 frame, every stack
+// slot the original's): registers and which stack addresses are kept in
+// saved registers. The original keeps &d, the pivot and r.t in saved
+// registers where this has &r and &rc (case 0, the default); in cases 1
+// and 2 it keeps the turn matrix's address (shared by the quaternion's
+// matrix and the spin's, the same slot) where this recomputes it. The spin's
+// sum loads the old spin's x and y before the angles' copy and stores after
+// all three adds. The struct copies take $t2-$t5 where this has $t1-$t4.
+// What placed the frame: the spin as an inline writing through a pointer
+// (SpinM18: its frame, then one copy into r), the pivot's two blocks as a
+// macro (so d and n share a slot), the angles returned by value, and the
+// angle's divisor by hand (k * 2500 / 25 with k = 2500 first).
 extern "C" {
 extern int D_800D6100; // the frame's time
 struct Quat18 {
@@ -341,10 +353,10 @@ Vec18 *func_80099908(Vec18 *d, Vec18 *a, Vec18 *b);
 Quat18 *func_80098968(Quat18 *d, Vec18 *v, s16 a);
 void func_80098BD8(Quat18 *q, MATRIX *m);
 SVECTOR *func_800984A0(MATRIX *m, SVECTOR *r);
-u32 func_8009923C_u(Vec18 *v) asm("func_8009923C");
 void func_80035904(Shape18 *o);
 }
 
+// a += b
 static inline void SAdd18(SVECTOR *a, SVECTOR *b) {
     int x = a->vx + b->vx;
     int y = a->vy + b->vy;
@@ -355,6 +367,7 @@ static inline void SAdd18(SVECTOR *a, SVECTOR *b) {
     a->vz = z;
 }
 
+// out = m v, without and with its translation
 static inline Vec18 *Apply18v(Vec18 *out, MATRIX *m, Vec18 *v) {
     func_80098768(m, v, out);
     return out;
@@ -367,20 +380,20 @@ static inline Vec18 *ApplyR18(Vec18 *out, MATRIX *m, Vec18 *v) {
 
 // The shape turned by r about c (a macro: its blocks' locals are freed
 // and reused as the original's)
-#define PIVOT18(o, r, c)                                                                                           \
-    {                                                                                                              \
-        Vec18 d, rc;                                                                                               \
-                                                                                                                   \
-        func_800998D0(&d, c, ApplyR18(&rc, &r, c));                                                                \
-        VecCopyL18((Vec18 *)r.t, &d);                                                                              \
-    }                                                                                                              \
-    {                                                                                                              \
-        MATRIX n;                                                                                                  \
-                                                                                                                   \
-        func_80098674(&r, &o->m_60, &n);                                                                           \
-        func_8009887C(o->m_60.t, n.t);                                                                             \
-        func_800997D0((Vec18 *)n.t, (Vec18 *)r.t);                                                                 \
-        o->m_60 = n;                                                                                               \
+#define PIVOT18(o, r, c) \
+    { \
+        Vec18 d, rc; \
+\
+        func_800998D0(&d, c, ApplyR18(&rc, &r, c)); \
+        VecCopyL18((Vec18 *)r.t, &d); \
+    } \
+    { \
+        MATRIX n; \
+\
+        func_80098674(&r, &o->m_60, &n); \
+        func_8009887C(o->m_60.t, n.t); \
+        func_800997D0((Vec18 *)n.t, (Vec18 *)r.t); \
+        o->m_60 = n; \
     }
 
 // The shape's spin as a matrix
@@ -594,13 +607,13 @@ void func_80035904(Shape18 *o) {
         func_80099D48(&f, 12);
         func_80099834(sp, &f);
         k = 2500;
-        k = (int)(func_8009923C_u(&f) >> 12) * k / 25;
+        k = (int)((u32)func_8009923C(&f) >> 12) * k / 25;
         if (k > 2500) {
             k = 2500;
         }
         func_8009964C(&f, k);
         func_80099D48(&f, 12);
-        if (func_8009923C_u(&f) > 1000) {
+        if ((u32)func_8009923C(&f) > 1000) {
             func_80099834(sp, &f);
             c.x = 0;
             c.y = 0;
@@ -641,11 +654,11 @@ void func_80035904(Shape18 *o) {
         o->m_50.y -= dt * 0x4C8 >> 12;
         VecCopyL18((Vec18 *)o->m_60.t, &pos);
         func_800998D0(&d, &o->m_38, &pos);
-        if (func_8009923C_u(&d) < 1000) {
+        if ((u32)func_8009923C(&d) < 1000) {
             o->m_07 = 1;
         }
         VecCopyL18(&o->m_38, &pos);
-        if (o->m_C2 || func_8009923C_u(sp) < 1000) {
+        if (o->m_C2 || (u32)func_8009923C(sp) < 1000) {
             o->m_08.vx = o->m_08.vx * 0x36B >> 10;
             o->m_08.vy = o->m_08.vy * 0x36B >> 10;
             o->m_08.vz = o->m_08.vz * 0x36B >> 10;
