@@ -81,3 +81,20 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 - `func_8009A0B0`: 69 to 51 off, two of its stores in `do { } while (0)`
   (a greedy `tools/sweep.py dowhile` run). No `-fno-*` flag helps any of the
   chunk's parked functions by more than a few instructions.
+
+## Group 5, wave 6
+
+- `func_800993C8` (the squared length, or 0xFFFFFFFF): 18 off to 16 (10
+  when aligned). The result is a variable of its own (`r = tl;`, then -1
+  if the high word is set), as the original's `addu $a1, $v1, $zero` and
+  `addiu $a1, $zero, -1` show. The second carry is written against `l2`
+  (`th += tl < l2;`) and the first sum is `l1 + l0`, which gives the
+  original's registers for the second sum. Left: the original makes the
+  copy before the carry and keeps the sum (`$v1`) for it. GCC merges the
+  two, so it is one instruction short. `r = tl` before the carry,
+  `r = tl = ...`, the sum into `r` directly, and a `?:` return don't keep
+  the copy. A permuter run found nothing that keeps it.
+- `func_8009931C` with the three products summed as a 64-bit `long long`
+  comes out longer. Built from the halves it is 63 instructions for 43.
+  Through an `"=x"` asm output (the product left in `hi`/`lo`), GCC moves
+  it out itself, `mfhi` first and in other registers.

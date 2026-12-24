@@ -335,24 +335,26 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_8009931C);
 #endif
 
 #ifdef NON_MATCHING
+// 16 off (10 when aligned): the original keeps the sum and copies it into the result (addu $a1, $v1, $zero) before the carry, which GCC folds away; the first sum's registers.
 /* The squared length, or 0xFFFFFFFF past 32 bits. */
 u32 func_800993C8(Vector3 *v) {
     u32 l0, h0, l1, h1, l2, h2;
-    u32 sl, sh, tl, th;
+    u32 sl, sh, tl, th, r;
 
     SQR64(l0, h0, v->vx);
     SQR64(l1, h1, v->vy);
-    sl = l0 + l1;
-    sh = h0 + h1;
+    sl = l1 + l0;
+    sh = h1 + h0;
     sh += sl < l0;
     SQR64(l2, h2, v->vz);
     tl = sl + l2;
     th = sh + h2;
-    th += tl < sl;
+    th += tl < l2;
+    r = tl;
     if (th) {
-        tl = -1;
+        r = -1;
     }
-    return tl;
+    return r;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800993C8);
