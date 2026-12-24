@@ -43,7 +43,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001A4F0` | parked | the range's sprite: registers (30 off, from 80, wave 4) |
 | `func_8001A62C`, `func_8001A63C` | match | a pair's constructor and destructor |
 | `func_8001A664`, `func_8001A6AC` | match | a position in a grid, in a set of grids |
-| `func_8001A7F4` | parked | the first of n grids: the prologue's order (7 off) |
+| `func_8001A7F4` | parked | the first of n grids: one branch target, not threaded (1 off) |
 | `func_8001A86C` | parked | the grids' search (a grid, its neighbours, theirs): the original spills `g` and two constants, a first draft |
 | `func_8001ABBC` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (48 off) |
 | `func_8001ACE4` | parked | a plane test through the GTE: scheduling, registers |
@@ -131,6 +131,16 @@ original has it, with the test through a flag: `r = !n; if (r) i = -1;`
 `-fno-rerun-cse-after-loop` it stays, so it is the CSE pass after the loop
 pass that knows `n` is nonzero there. Still 7 off, all in the prologue: the
 original sets `i` (`$s2`) before copying the arguments.
+
+Group 1b: the prologue matches with the three arguments copied into locals
+declared after `i` (`int i = 0; Grid *p = g; Vector3 *w = v; int k = n;`,
+any order with `i` first and `p` before `k`): 7 to 1 off. The one left is
+the loop's own test of `k`, which jumps to the test after the loop where the
+original's, threaded, jumps past it to `i = -1`. The flag keeps the second
+test but stops the threading; `if (!k)` threads it but loses the test on
+the call's exit (1 off, a run out of place). A `while (k) { if (f(p++, w))
+break; ... }` keeps both but copies the exit test to the loop's top (9
+off); a condition with `p++` in the call's argument is 17 off.
 
 ## Wave 4, group 1: sweeps on `func_8001B15C` and `func_8001A4F0`
 
