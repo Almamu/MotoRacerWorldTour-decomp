@@ -516,15 +516,27 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F948);
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
 #ifdef NON_MATCHING
-// Written in full; the loop as a goto (not one to GCC in the original: nothing hoisted, the test at the bottom). Left: the frame (0x48 in the original, spilling the last glyph and the height's word to 0x10 and 0x18 and reloading them through $s7), the string copied into $s1 only past the font's test, and the loop's values in other temporaries ($t1 the packet, $t3 the table, $t4 the colour in the original) (209 off).
-void func_80080040(Font55 *f, u8 *s, int x, int y, short *r) {
+// Written in full; the loop as a goto (not one to GCC in the original: nothing hoisted, the test
+// at the bottom). The string copied to a local past the font's test (the parameter then stays in
+// $a1 and the copy is the original's `addu $s1, $a1`); the icon's four corner bytes read into
+// locals first (the original's four loads before the sums, which takes $t0 from the packet) and
+// `x += w + 1`; the spacing set from the font first and overridden after (its D_800C89E0 test
+// last); the glyph's word an int (`sra`); the table's pointer set after the height's word: with
+// these the last glyph and the height's word are spilled through $s7 as in the original (0x48
+// frame). Left (90 off, 74 aligned): the two spill slots swapped (0x10 and 0x18), x0 and the
+// space's width swap $t9 and $s0 (y << 16 takes $t9 for $t7), the spacing's two loads into $a1
+// and $a0 with the copy in the delay slot, code 1's colour built in $t4 with `s += 3` in the
+// jump's delay slot, and the 0xE1000200 constants loaded before the halfwords.
+void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
     int h;
     int x0;
+    u8 *s;
 
     if (!f) {
         return;
     }
     h = f->m_00;
+    s = str;
     if (s) {
         int flags = D_800C89D0;
         Glyph55 *gl;
@@ -542,26 +554,31 @@ void func_80080040(Font55 *f, u8 *s, int x, int y, short *r) {
             x -= w;
         }
         if (flags & 0x300) {
-            y -= (flags & 0x100) ? h >> 1 : h;
+            int d = (flags & 0x100) ? h >> 1 : h;
+
+            y -= d;
         }
         x0 = x;
-        gl = f->m_18;
         hy = f->m_00 << 16;
+        gl = f->m_18;
         col = D_800C89DC;
         first = f->m_02;
         last = first + f->m_01 - 1;
         space = f->m_06;
+        sp = f->m_04;
         ys = y << 16;
         pal = (D_800C89E4 != -1 ? D_800C89E4 : f->m_14) << 16;
         col |= 0x64000000;
-        sp = D_800C89E0 != -1 ? D_800C89E0 : f->m_04;
+        if (D_800C89E0 != -1) {
+            sp = D_800C89E0;
+        }
         space += sp;
         ot = D_800CBDC0 + 1;
         p = D_800C8C70;
         goto next;
     loop: {
         if (c >= first && c <= last) {
-            u32 g = *(u32 *)&gl[c - first];
+            int g = *(int *)&gl[c - first];
             int w;
 
             p[0] = 0x04000000;
@@ -584,16 +601,20 @@ void func_80080040(Font55 *f, u8 *s, int x, int y, short *r) {
             p[0] = 0x04000000;
             if (m) {
                 int w, mh;
+                int r0 = m->m_04;
+                int l0 = m->m_00;
+                int b0 = m->m_09;
+                int t0 = m->m_01;
 
                 p[1] = 0x64808080;
-                w = m->m_04 - m->m_00 + 1;
-                mh = m->m_09 - m->m_01 + 1;
                 p[3] = *(u16 *)m | m->m_02 << 16;
+                w = r0 - l0 + 1;
+                mh = b0 - t0 + 1;
                 p[4] = (w & 0xFFFF) | mh << 16;
                 p[2] = (x & 0xFFFF) | (ys + ((f->m_00 - mh) >> 1 << 16));
                 ADD_PRIM55(ot, p);
                 p += 5;
-                x = x + 1 + w;
+                x += w + 1;
                 p[0] = 0x01000000;
                 p[1] = (m->m_06 & 0x19F) | 0xE1000200;
                 ADD_PRIM55(ot, p);
@@ -606,7 +627,7 @@ void func_80080040(Font55 *f, u8 *s, int x, int y, short *r) {
             goto loop;
         }
         p[0] = 0x01000000;
-        p[1] = (f->m_16 & 0x19F) | (D_800C89D4 & 3) << 5 | 0xE1000200;
+        p[1] = ((D_800C89D4 & 3) << 5 | (f->m_16 & 0x19F)) | 0xE1000200;
         ADD_PRIM55(ot, p);
         p += 2;
         D_800C8C70 = p;

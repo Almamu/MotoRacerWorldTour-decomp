@@ -2155,6 +2155,13 @@ two saved registers back in order from it).
   registers.** `Bike38 *b = b_p; Own38 *o = o_p;` puts `b` in `$s0` and
   `o` in `$s1`; the other order swaps them (chunk_38's `func_8005DE2C`,
   9 off to matching).
+- **A parameter copied late stays in its argument register.** When the
+  original copies a parameter into a saved register only past a test
+  (`beqz $s3, ...; lbu ...; addu $s1, $a1, $zero`), the source copies it
+  there: `if (!f) return; h = f->m_00; s = str; if (s) ...`. The
+  parameter's own pseudo, with no call before the copy, is given `$a1`
+  and its entry move is deleted. chunk_55's `func_80080040` (157 to 147
+  aligned).
 - **How a subtraction is associated.** `x - 10 - y` folds to
   `x - (y + 10)`; `x - (10 + y)` gives the original's `addiu -10`, `subu`
   (`func_8006B3B0`).
