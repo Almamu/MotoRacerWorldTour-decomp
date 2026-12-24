@@ -636,7 +636,8 @@ static inline int WrapLo48(int d, int len, int half) {
 #ifdef NON_MATCHING
 // Registers only, but for the first sine's table address, computed after its index, and the
 // rotations, where the matrix's address stays in a saved register and the 0x1000, the
-// sine table's pointers and the translation's in others (90 off).
+// sine table's pointers and the translation's in others (77 off). The next point read in a
+// variable of its own, not the racers loop's i, took it from 90.
 void func_80071ED8(Obj48 *o, Group48 *g, int c) {
     Trk48 *tr = (Trk48 *)c;
 
@@ -658,9 +659,12 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             } else {
                 func_80072A3C(o, 2, 0x78000, 0, 0, (Src48 *)g, c);
             }
-            i = *(int *)((u8 *)&D_800C8504 + ((o->m_7C * 11 + o->m_78) << 2));
-            o->m_48 = D_800D60FC;
-            o->m_78 = i;
+            {
+                int nx = *(int *)((u8 *)&D_800C8504 + ((o->m_7C * 11 + o->m_78) << 2));
+
+                o->m_48 = D_800D60FC;
+                o->m_78 = nx;
+            }
         }
         if (o->m_90) {
             o->m_90->m_04 &= ~2;
@@ -911,7 +915,10 @@ void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n
  * the distances and the span, its first one from now; placed on the track
  * with prev, given a random colour. */
 #ifdef NON_MATCHING
-// The original loads the frame's time first and walks the points' tables with the row's byte offset (k * 44) added to the point's; GCC loads the time late and folds the offsets otherwise, so the registers differ from the start (63 off; the tables as [k][11] arrays came out worse).
+// The original loads the frame's time first (GCC late) and keeps loop copies of the times'
+// pointer and the next table's address where GCC keeps one; the registers differ from there (49
+// off). The point's byte offset added to the row's ((i << 2) + ((k * 11) << 2)) and the times
+// addressed in bytes from t (the original adds t first) took it from 63.
 void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c) {
     int now = D_800D60FC;
     int span;
@@ -930,19 +937,19 @@ void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c)
         span = 1;
     }
     i = o->m_78;
-    j = *(int *)((u8 *)&D_800C8504 + ((k * 11 + i) << 2));
+    j = *(int *)((u8 *)&D_800C8504 + ((i << 2) + ((k * 11) << 2)));
     t = o->m_4C;
     while (j != i) {
-        int d = *(int *)((u8 *)&D_800C860C + ((k * 11 + j) << 2)) -
-                *(int *)((u8 *)&D_800C860C + ((k * 11 + i) << 2));
+        int d = *(int *)((u8 *)&D_800C860C + ((j << 2) + ((k * 11) << 2))) -
+                *(int *)((u8 *)&D_800C860C + ((i << 2) + ((k * 11) << 2)));
 
-        t[i] = d * 1000 / span;
+        *(int *)((u8 *)t + (i << 2)) = d * 1000 / span;
         i = j;
-        j = *(int *)((u8 *)&D_800C8504 + ((k * 11 + i) << 2));
+        j = *(int *)((u8 *)&D_800C8504 + ((i << 2) + ((k * 11) << 2)));
     }
-    t[j] = -1;
+    *(int *)((u8 *)t + (j << 2)) = -1;
     o->m_44 = now;
-    o->m_48 = now + t[o->m_78];
+    o->m_48 = now + *(int *)((u8 *)t + (o->m_78 << 2));
     if (prev) {
         Trk48 *tr = (Trk48 *)c;
         Group48 *g = (Group48 *)q;
