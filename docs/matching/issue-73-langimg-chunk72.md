@@ -4,10 +4,13 @@ The memory cards' state (two ports, their slots sorted by what's in
 them, the files of a directory), the card events' handlers and counters,
 and the loader the game reads its packs with: a CD reader with retries,
 a pack's header and blocks found by a hash of their names, a CRC check.
-Also a glyph lookup for text and a fast fill. One file,
-`src/langimg/chunk_72.cpp`, 0x800A1110-0x800A32A0.
+Also a glyph lookup for text and a fast fill. `src/langimg/chunk_72.cpp`,
+0x800A1110-0x800A32A0, cut in three since Group 5, wave 7: chunk_72 to
+`func_800A2304`, chunk_72b (`func_800A2380` alone, built with
+`-fno-cse-follow-jumps -fno-cse-skip-blocks`) and chunk_72c from
+`func_800A2490` on.
 
-59 functions: 55 match, 4 are parked, none is still asm (after group 5, wave 2).
+59 functions: 56 match, 3 are parked, none is still asm (after group 5, wave 7).
 
 ## The settings
 
@@ -49,7 +52,7 @@ macro.
 | `func_800A207C` | matches | a file's header, its entries' positions |
 | `func_800A2148`, `func_800A2234` | match | a block read with a CRC check; a block by name |
 | `func_800A2290` to `func_800A2304` | match | wrappers, a fast fill |
-| `func_800A2380` | parked | a character's glyph: the endings' order (23 off) |
+| `func_800A2380` | matches | a character's glyph (chunk_72b, with its own flags; wave 7) |
 | `func_800A2490` to `func_800A26A0` | match | the card events' handlers and counters |
 | `func_800A26DC` | matches | the card's events opened |
 | `func_800A28B8` to `func_800A2AB0` | match | the events closed and tested |
@@ -230,3 +233,20 @@ macro.
   in the loop's delay slot (a temporary for the load, the loop as
   `do { } while`, or the last entry's address computed before the first
   test: 40 to 58).
+
+## Group 5, wave 7
+
+- `func_800A2380` matches, in chunk_72b. Compiling chunk_72 with and
+  without `-fno-cse-follow-jumps -fno-cse-skip-blocks` (each function's
+  words compared, relocated fields and `j`/`jal` targets masked, the parked
+  ones with `-D NON_MATCHING`) changes `func_800A1654`, `func_800A2AC0` and
+  `func_800A2DA8` only, none of them next to `func_800A2380`, so the chunk
+  is cut on both sides of it (chunk_72c from `func_800A2490`, its strings
+  `.rodata` cut with it at 0x800B7B48 and 0x800B7B60). With the flags, two
+  changes from wave 6's 18-off shape: the endings as one result `r` set in
+  an `if (punct != 0) ... else ...` and returned (`punct` and `range` take
+  `$a1` and `$a2`, the index chain `$v0`, the table `$v1`: the original's),
+  and the index as `ch - (short)(punct + 0x1F)`: without the cast, fold
+  turns `ch - (punct + 0x1F)` into `ch - 0x1F - punct` before the RTL is
+  made (2 off); as `punct += 0x1F` or a temporary the sum shares `punct`'s
+  register (4 and 14 off). Without the flags this C is 55 off.

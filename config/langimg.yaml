@@ -152,6 +152,8 @@ segments:
       - [0x8B8F4, cpp, chunk_70] # 8009D0E4
       - [0x8D990, cpp, chunk_71] # 8009F180
       - [0x8F920, cpp, chunk_72] # 800A1110
+      - [0x90B90, cpp, chunk_72b] # 800A2380: a character's glyph, -fmove-all-movables -fno-cse-follow-jumps -fno-cse-skip-blocks
+      - [0x90CA0, cpp, chunk_72c] # 800A2490
       - [0x91AB0, cpp, chunk_73] # 800A32A0
       - [0x93D00, cpp, chunk_74] # 800A54F0
       - [0x95894, c, lib_00] # 800A7084
@@ -198,6 +200,8 @@ segments:
       - [0xA61B4, .rodata, chunk_70] # 800B79A4
       - [0xA6318, .rodata, chunk_71] # 800B7B08
       - [0xA6330, .rodata, chunk_72] # 800B7B20
+      - [0xA6358, .rodata, chunk_72b] # 800B7B48
+      - [0xA6370, .rodata, chunk_72c] # 800B7B60
       - [0xA63AC, .rodata, chunk_73] # 800B7B9C
       - [0xA64D4, .rodata, lib_00] # 800B7CC4
       - [0xA67A4, .rodata, lib_01] # 800B7F94
