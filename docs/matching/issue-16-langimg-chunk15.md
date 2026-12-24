@@ -189,3 +189,9 @@ Swaps that moved a store or a read across a call it feeds were dropped
 - `func_8002FBA4`: 143/106 -> 100/48, one split: `h = b->m_498; h /= 2;`.
 - `func_80030644`: a swap and a `do { } while (0)` took it from 54 to 51
   aligned but 68 to 227 by position (one instruction more); not kept.
+
+### Second batch
+
+- `func_80030644`: 68/54 -> 68/44, the turn's angle computed before the
+  `ANG15` macro, in a statement of its own (`a = (mo->m_D4 - g) * mo->m_DC
+  / 4096 >> 5; a = ANG15(a);`, as the second one already was).

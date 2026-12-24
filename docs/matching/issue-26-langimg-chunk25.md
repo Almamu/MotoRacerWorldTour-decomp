@@ -127,3 +127,11 @@ adds the slot's index before the table's address as the original. Left
 there: the original's base is the table itself with 0x15B1 folded into
 each `lb`; GCC folds 0x15B0 into the base whatever the form (an index from
 the alias, a cast through `Card25`, an inline returning the slot).
+
+
+## Group 2j
+
+`func_8004316C`: 540/183 -> 499/141 (position / aligned), three
+statements in `do { } while (0)`s (the name's `strcpy(p + 1, ...)`, the
+flag `|= 2` on `e4[i]` and the `func_80040344` call), a greedy
+`tools/sweep.py` pass ranked by aligned count.
