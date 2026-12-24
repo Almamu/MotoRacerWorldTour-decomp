@@ -391,13 +391,19 @@ void func_800747A8(Obj49 *o, int dir, int *t, int n) {
 }
 
 #ifdef NON_MATCHING
-// 49 off: the mode's tests (the original's tree: == 2, < 3, == 3, which a `case 1: break;`
-// gives, but with two more copies of the direction: 76 off) and the loads' order; the link
-// copied to another register before its step (the original steps it in place)
+// 18 off (49 before the walk's link was a copy of r per branch and the count read on its own,
+// before the direction): the mode's tests (the original's tree: == 2, < 3, == 3, which a
+// `case 1: break;` gives, but with two copies of the direction and the flags word: 72 off),
+// the loads' order, and the direction and the flags word copied into other registers.
 /* The link |direction| steps along, the direction chosen first by the mode. */
 Lnk49 *func_80074924(Obj49 *o) {
-    int d = o->m_0Cf.m_a;
-    int n = d < 0 ? -d : d;
+    int n = o->m_0Cf.m_a;
+    int d;
+
+    if (n < 0) {
+        n = -n;
+    }
+    d = o->m_0Cf.m_a;
     Lnk49 *r = 0;
 
     switch (o->m_08) {
@@ -415,16 +421,14 @@ Lnk49 *func_80074924(Obj49 *o) {
         break;
     }
     if (n) {
-        Lnk49 *l = o->m_28;
-
-        r = l;
-        // Always one step from the start: the original's. As do-whiles (n isn't 0 here) the
-        // step is hoisted out of the loop and the loop is the original's empty count down.
+        r = o->m_28;
         if (o->m_0Cf.m_a > 0) {
+            Lnk49 *l = r;
             do {
                 r = l->m_00;
             } while (--n);
         } else if (o->m_0Cf.m_a < 0) {
+            Lnk49 *l = r;
             do {
                 r = l->m_04;
             } while (--n);
@@ -460,11 +464,10 @@ struct VtEntry49 {
 /* An object stepped along its links by the time: when the current step's
  * time is over, on to the next link (its first and last calls through the
  * vtable), the progress at 0x10 in 16.16; again while it's past the end. */
-#ifdef NON_MATCHING
-// 31 off (105 before chunk_49b's -fno-rerun-cse-after-loop): the constants 2 and 1 stay in
-// saved registers as in the original, but the original sets 2's first; the next link and the
-// direction swap registers; the original loads 1 again for the compare of 0x08 (its 1 isn't one
-// of the loop's movables, -dL) and reads 0x24 before 0x14 into other registers.
+/* The 1 compared with 0x08 is a user variable set before the test of f (loop.c then
+ * leaves it in the loop, set again in the test's delay slot), the time 0x14 is in t
+ * (read again after the calls, its one register the division's), and the direction is
+ * read in the test at each use (as a local it took a copy and other registers). */
 int func_80074AC8(Obj49 *o) {
     int now = (&D_800CB880)[o->m_0Cf.m_b];
     int called = 0;
@@ -477,19 +480,22 @@ int func_80074AC8(Obj49 *o) {
         o->m_30 = 0;
         if (o->m_28 && o->m_2C) {
             Lnk49 *n = o->m_2C;
-            int dir = o->m_0Cf.m_a;
             int f = 0;
             int el;
+            int t;
 
-            if ((dir > 0 && n->m_08) || (dir < 0 && n->m_04->m_08)) {
+            if ((o->m_0Cf.m_a > 0 && n->m_08) || (o->m_0Cf.m_a < 0 && n->m_04->m_08)) {
                 f = 1;
             }
             el = now - o->m_24;
-            if (el >= o->m_14 || o->m_14 <= 0) {
-                int rest = el - o->m_14;
+            t = o->m_14;
+            if (el >= t || t <= 0) {
+                int rest = el - t;
+                int one;
 
                 o->m_28 = o->m_2C;
-                if (f && o->m_08 == 1) {
+                one = 1;
+                if (f && o->m_08 == one) {
                     VtEntry49 *v;
 
                     func_800747A8(o, 0, &rest, 0);
@@ -505,11 +511,12 @@ int func_80074AC8(Obj49 *o) {
                     o->m_30 = (int)o->m_2C;
                     o->m_2C = 0;
                 }
-                if (o->m_14 <= 0) {
+                t = o->m_14;
+                if (t <= 0) {
                     goto done;
                 }
             }
-            o->m_10 = ((now - o->m_24) << 16) / o->m_14;
+            o->m_10 = ((now - o->m_24) << 16) / t;
         done:
             o->m_18 = now;
             r = o->m_2C || o->m_30;
@@ -526,9 +533,6 @@ int func_80074AC8(Obj49 *o) {
     } while (again);
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49b", func_80074AC8);
-#endif
 
 void func_80074D20(void) {
 }

@@ -80,9 +80,9 @@ globals.
 | `func_800746A8` | matches | returns 0 |
 | `func_800746B0` | matches | a time, a direction and a link set |
 | `func_800747A8` | matches | the current link set and stepped by time |
-| `func_80074924` | parked | a link `n` steps along: the mode's tests and the loads' order |
+| `func_80074924` | parked | a link `n` steps along: the mode's tests and the loads' order (18 off) |
 | `_._10CobjetLink` | matches | `CobjetLink`'s destructor |
-| `func_80074AC8` | parked | an object stepped along its links: registers |
+| `func_80074AC8` | matches | an object stepped along its links |
 | `func_80074D20`, `func_80074D28` | match | empty |
 | `func_80074D30`, `func_80074D78` | match | a constructor and a destructor |
 | `func_80074DA0` | parked | an object along keys: registers |
@@ -296,3 +296,22 @@ it.
   the section all took the original's registers; `while (j != nx)` gave
   the compare's operand order. Left: the count's address (index first in
   the original) and the section read before the table's address.
+
+## Wave 4, group 4
+
+- `func_80074AC8` matches. The 1 compared with `m_08` is a local set
+  before the test of `f` (`one = 1; if (f && o->m_08 == one)`): as a user
+  variable set on a conditional path and used in another block, loop.c
+  leaves it in the loop, and it lands in the test's delay slot as the
+  original's; the 1 of `m_04 == 1` stays hoisted. With that, a local `t`
+  for `m_14` (read again after the calls, the divisor) gives the order
+  `m_24` before `m_14` and the division's register (alone it was 105 off),
+  and the permuter's find, the direction read in each test rather than kept
+  in `dir`, the link's and direction's registers.
+- `func_80074924` from 49 off to 18: the walk's link a copy of `r` in each
+  branch (`r = o->m_28; if (...) { Lnk49 *l = r; do r = l->m_00; ... }`),
+  which lets the step load into `r`'s own register as the original's, and
+  the count read on its own before the direction (`int n = o->m_0Cf.m_a; if
+  (n < 0) n = -n; d = o->m_0Cf.m_a;`). Left: the mode's tree (`case 1:
+  break;` gives it but two extra copies, 72 off), the direction and the
+  flags word in other registers, and the `m_08` load's place.
