@@ -75,7 +75,7 @@ constants; the matched functions build the same with it).
 | `func_80085258` | matches | five entries' flags set (the table declared small) |
 | `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (212 off) |
 | `func_80085888` | parked | a settings block filled: the stores' order (9 off, group 5, wave 4) |
-| `func_80085900` | parked | the start's lights: 65 off |
+| `func_80085900` | parked | the start's lights: registers (12 off) |
 | `func_80085C28` | parked | the start lights drawn: the packet pointer reloaded |
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
@@ -197,3 +197,22 @@ and `free` declarations went (`psyq.h` has them).
   position. The sums of the GTE's outputs need variables of their own: as
   the function's `a` and `e` reused they move every register (296 to
   220). Left: the allocation of the loop's saved registers.
+
+## Group 5, wave 6
+
+- `func_80085900` (the start's lights) from 65 off to 12, registers only:
+  the bikes' table read before the `k >= 0` test (`Run58 *r =
+  o->m_378;`, as the original's unconditional `lw $a0, 0x378`); the
+  else's size through `sz` set in an if/else (`if (!b->m_320) sz = 0x100;
+  else sz = 0x80;`, the original's `bnez` with 0x80 in its slot) and 50
+  stored before it (stored after, its `sh $v0, 0x2($s0)` is the first
+  branch's and the two are cross-jumped, a 1-instruction shift that made
+  every count after it 174); the clamp as `if (t >= 0) { lim = 0x1000; if
+  (t <= 0x1000) lim = t; } else lim = 0;` into a variable of its own (the
+  original's `bltz` first, the zero last); case 8's three-way stores in
+  the order `m_18[5] = m_18[4] = m_18[3]` (stored 3, 4, 5) and its level a
+  block-local `l` (shared with cases 0 and 10's `v` it took `$a1` from
+  `a`). Left: the size and the 50 in each other's registers (the 50 is
+  block-local, allocated first, and takes `$v0`), the step's length
+  loaded into `$v1` (the original `$a0`) and case 10's 0x1000 in a
+  register of its own (`v = 0x1000; v -= c->m_28;` folds back).

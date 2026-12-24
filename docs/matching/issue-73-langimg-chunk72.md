@@ -204,3 +204,17 @@ macro.
   copy in an else arm (`if (!(m < x)) v = x; else v = m;`, the form that
   was 24 off before). chunk_36b reads the same global (`func_8005A148`,
   `func_8005A59C`).
+
+## Group 5, wave 6
+
+- `func_800A2380` (23 off): with `-fno-cse-follow-jumps
+  -fno-cse-skip-blocks` both (either alone changes nothing), the shape
+  that ends `if (punct == 0) return <range>; punct += 0x1F; return
+  D_800BC8C8[ch - punct];` keeps the digits' `range = 0` and its jump (18
+  off, from 58: what's left is `punct` in `$v1` and `range` in `$a1`, where
+  the original has `$a1` and `$a2`), so it's cse's path following that
+  takes the digits' jump straight to the range's ending. The flags break
+  three of the chunk's matched functions (`func_800A1654`,
+  `func_800A2AC0`, `func_800A2DA8`), and the committed shape gets no closer
+  with them (23), so nothing was committed. `range` left uninitialized:
+  64 to 66.
