@@ -407,8 +407,12 @@ static inline int ZSum07(int a, int b) {
     return (a << 11) + b;
 }
 
-/* Registers only (24 off): the matrix address, the vertices' ends, the
- * ordering table and the loop's pointer and count in other registers. */
+/* Registers only (22 off, 22 aligned): the matrix address, the vertices'
+ * ends, the ordering table and the loop's pointer and count in other
+ * registers. The flag read into a variable of its own puts it in $v0, as
+ * the original. Left: the ordering table would have to be allocated after
+ * ps (its 4 references over 61 insns outrank ps's 5 over 166), and the
+ * count (8 over 80) after the giv for &e->m_prev.vz (7 over 53). */
 /* The lines queued for the frame drawn (LINE_F2, white) as func_8001FCC8
  * draws the particles, and the queue emptied. */
 void func_8001FEE4(Particles *ps) {
@@ -473,9 +477,13 @@ void func_8001FEE4(Particles *ps) {
         GTE_RTPT();
         p[0] = tag;
         p[1] = code;
-        GTE_CFC2(z, 31);
-        if (z) {
-            continue;
+        {
+            int flag;
+
+            GTE_CFC2(flag, 31);
+            if (flag) {
+                continue;
+            }
         }
         GTE_AVSZ3();
         GTE_SWC2(12, 8, q);
