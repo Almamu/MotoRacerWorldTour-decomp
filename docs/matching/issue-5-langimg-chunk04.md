@@ -44,7 +44,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001A62C`, `func_8001A63C` | match | a pair's constructor and destructor |
 | `func_8001A664`, `func_8001A6AC` | match | a position in a grid, in a set of grids |
 | `func_8001A7F4` | matched | the first of n grids |
-| `func_8001A86C` | parked | the grids' search (a grid, its neighbours, theirs): the original spills `g` and two constants, a first draft |
+| `func_8001A86C` | match | the grids' search (a grid, its neighbours, theirs) |
 | `func_8001ABBC` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (48 off) |
 | `func_8001ACE4` | parked | a plane test through the GTE: scheduling, registers |
 | `func_8001AD78`, `func_8001AD9C`, `func_8001AE40` | match | a ratio, an interpolation, a plane crossing |
@@ -318,3 +318,23 @@ GTE_SET_LIGHT_BK(...); }`) no global takes `$s0`; the zero for `GTE_SET_IR`
 does (local alloc: `n` moves from `$a2` to `$t7` to let `a2` have it, and
 `l2` still has `$a1`), 94 instructions, 43 aligned. Through a `volatile
 short *` 47; a greedy sweep from the block-local form found nothing.
+
+## Group 1o: `func_8001A86C` matches (191 off, 67 aligned, to 0)
+
+The first draft already had the original's frame and spills; three edits
+did the rest:
+
+- **One exit.** The original returns `r` from one place: `if (!g)` and the
+  loops' `if (r != -1)` tests branch to `addu $v0, $s7, $zero` before the
+  epilogue, and the first hit stores `r` and jumps there too. Written as
+  `return r;` each, GCC returned the constant -1 for the first (it knows
+  `r` there) and laid the exits out otherwise. As `goto done;` (and `r =
+  g - base; goto done;`) with `done: return r;` at the end: 59 off. The
+  `if (r != -1) return r;` between the loops stays a return, as the
+  original's `bne` with the copy in its delay slot.
+- **The neighbour as `if`/`else`** (`if (g->m_nb[i] == -0x7FFF) h = 0;
+  else h = g + g->m_nb[i];`) and not a `?:`: the zero arm falls through,
+  as the original (48).
+- **One `h` for both loops**, at function scope: the second loop's grid
+  then shares the first's `$s1`, and the other saved registers fall in
+  the original's order (0).
