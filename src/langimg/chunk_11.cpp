@@ -726,25 +726,23 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
     d->vz = s->vz;
 }
 
-#ifdef NON_MATCHING
-/* The first test's layout, and the original keeps a branch where GCC here sets the flag with sltu */
 /* The engine's force: on the ground, along the heading on the ground's
  * plane, less as the speed nears the top; otherwise the motor's lift. */
 void func_80029248(Bike *b, int x, int y) {
     int f = 0;
     Vector3 dir, n;
-    Motion *m;
 
-    if (b->m_14A || !b->m_149) {
-        f = 1;
-        m = b->m_5CC;
-    } else {
-        m = b->m_5CC;
-        if (m->m_18) {
-            f = 1;
+    if (!b->m_14A && b->m_149) {
+        if (b->m_5CC->m_18) {
+            // Two statements: a single f = 1 here becomes f = (m_18 != 0),
+            // an sltu, where the original keeps the branch
+            f--;
+            f += 2;
         }
+    } else {
+        f = 1;
     }
-    if (m->m_10) {
+    if (b->m_5CC->m_10) {
         int v = func_8002E684(b, 0);
         int max = b->m_118;
         int r;
@@ -774,9 +772,11 @@ void func_80029248(Bike *b, int x, int y) {
                 v = lo;
             }
         } else {
+            int k = (b->m_29C << 12) / b->m_118;
             int lo = m->m_158;
 
-            v = MULSHIFT(v - lo, (b->m_29C << 12) / b->m_118, 12) + lo;
+            v = MULSHIFT(v - lo, k, 12);
+            v += lo;
         }
         b->m_300.vz += v;
         return;
@@ -807,15 +807,13 @@ void func_80029248(Bike *b, int x, int y) {
     func_80023004(&dir, n);
     {
         int r = MULSHIFT(b->m_29C / (b->m_118 / 4096), 0xCCC, 12);
+        int g;
 
-        b->m_2C0 = f = MULSHIFT(f, 0x1000 - r, 12);
-        func_80023140(&dir, f, 12);
+        b->m_2C0 = g = MULSHIFT(f, 0x1000 - r, 12);
+        func_80023140(&dir, g, 12);
     }
     func_800997D0(&b->m_2F4.vx, &dir.vx);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_11", func_80029248);
-#endif
 
 /* Drag: the speed squared times the motor's drag (5/3 of it in a mode),
  * less while m_43E counts down; a fixed one in one case. */
