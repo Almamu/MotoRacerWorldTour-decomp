@@ -18,7 +18,7 @@ ring's first), a racer and its slot, a camera's state.
 |---|---|---|
 | `func_8001B778` | matches | the entries sorted by kind (as chunk_04's `func_8001B6B4`, counts on the stack) |
 | `func_8001B84C` | matches | the race state's frame |
-| `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 30 opcode runs out of place, mostly scheduling (wave 7) |
+| `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 11 opcode runs out of place, 717 instructions for 715 (wave 8) |
 | `func_8001C4A0` | parked | a position along the track: 220 off, the saved registers rotated |
 | `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 48 off, from 95, wave 4) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
@@ -185,3 +185,30 @@ Left (425 off, 30 runs): the second walk copies `n2`'s register where
 GCC computes `p + 0x2C` again (past the first walk's exit CSE no longer
 knows them equal; `n2` itself or `&x->m_pos.m_n2` in the body were worse),
 and the scheduling of the section/point index loads in both walks.
+
+## Wave 8, group 1j: `func_8001B974` (30 runs to 11)
+
+Counted by aligning the opcodes (the build is 2 or 3 instructions longer,
+so `try_func`'s count, 262 now, is mostly the shift): 162 instructions
+differing to 35.
+- **The copies' order in the walks** (`p->m_d2 = p->m_d1;` before
+  `p->m_pt2 = p->m_pt1;`, both walks; a `tools/sweep.py swap` find): 162
+  to 148.
+- **The search's plane through `PlaneOf`** (`dd = PlaneOf(&n, ...)`):
+  the original sets the normal's x by name and y and z through `&n` in
+  `$s3`, as the walks' planes. 148 to 106.
+- **The point's address written in the call**, `PlaneOf(&p->m_n1,
+  &s1->m_pts[p->m_pt1])`, not through `q`: GCC copied `q` into another
+  register for the inline's parameter, where the original builds the sum
+  in the argument's (`addu $a1, $s2, $a1`). In the search alone 106 to
+  97; in all six calls 37, and 11 opcode runs where there were 21.
+- **`t->m_7C = ++j;`**: the increment in place. 35.
+
+Left: the second walk's `n2` copy (as before); the track pointer `t`
+(spilled to its argument slot) reloaded after stores to the entry's
+fields where the original reloads it before them, around the distance
+and after the search; and the rival test's call passing `t` from memory
+(`lw $a0, 0x70($sp)`) where the original copies the `$t2` it loaded for
+`t->m_78`. Reading the distance into a local first (45), the two points
+through pointers (48) and the locals of the search outside its loops
+(no change) didn't help.
