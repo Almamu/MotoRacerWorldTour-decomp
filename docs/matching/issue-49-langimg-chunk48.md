@@ -400,3 +400,7 @@ so the scheduler or register allocation moves it, not the source.
   and `addiu $v1, $zero, -1` are) hoists the switch's constant 1 too
   (25 aligned, 129 by position). `-fno-gcse` and `-fno-strength-reduce`
   are worse (37 and 63 aligned).
+
+## Group 4z (greedy sweeps, aligned ranking)
+
+- `func_800716A0` (24 aligned) and `func_80071ED8` (26): nothing better.

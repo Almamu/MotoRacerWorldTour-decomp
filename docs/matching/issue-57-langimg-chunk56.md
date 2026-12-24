@@ -278,3 +278,12 @@ small globals.
   without it: 4-8 aligned, none better.
 - `func_80082BEC` (7 aligned): both colours as literals, or one: 18
   aligned (they're hoisted, one into `$fp`).
+
+## Group 4z (greedy sweeps, aligned ranking)
+
+- `func_80081FE0` from 55 to 42 aligned (99 off): four `do`s (the
+  matrix's first word, the `func_80099898` call, the third `LWC2`, the
+  `sz` sum).
+- `func_80081A78` from 74 to 53 aligned (112 off): `wp` after `h`, the
+  `m_12` store after `x` and `y`, two `do`s.
+- `func_800826BC` (5), `func_80082BEC` (7), `func_80082FA8` (4): nothing.

@@ -67,7 +67,7 @@ globals from `D_800C89D0` on.
 | `func_800803C4` | parked | a string's width: see above |
 | `func_800804B8`, `func_80080598` | match | characters to the font's symbols and back |
 | `func_80080678` | matches | a value pulsed |
-| `func_800806D4` | parked | a text in fixed width with a character being edited: registers at the start and end (27 off) |
+| `func_800806D4` | parked | a text in fixed width with a character being edited: the last link's temporaries (7 off) |
 | `func_80080F30` | matches | four values cleared, then `func_8007F948` in mode 0 (its arguments passed through) |
 | `func_80080F8C` | matches | the colour (a workaround: two `do`s) |
 | `func_8008106C`, `func_8008107C`, `func_800810C0` | match | the map's constructor and destructor |
@@ -449,3 +449,22 @@ Two of the functions with nine saved registers, both parked:
   `K55`, `k = 0x66; k <<= 24;`, `g << 8` in a local before or after `k`,
   `k |= g << 8;`, the constant through `c`) are 13-23 aligned; none
   replaces them.
+
+## Group 4z (greedy sweeps, aligned ranking)
+
+- `func_8007F948` from 169 to 117 aligned (342 off): four `do`s, `cx = x;
+  cx += ...` split, the end's store after its link (the link's asm reads
+  `p`, not `D_800C8C70`), `p += 5` after `adv`.
+- `func_80080040` from 70 to 54 aligned (141 off by position, from 74):
+  seven `do`s, `ot = D_800CBDC0; ot += 1;`, `b0` after `t0`, `r[0]` last.
+- `func_800806D4` from 12 to 7 aligned (7 off), with a workaround. In
+  wave 4m's in-place form (`z = 1; if (!(len > z)) z = len - 1;`) z had a
+  preference for `$v1` (the shift's temporary, local-allocated first),
+  and `find_reg` skips registers a conflicting pseudo prefers, so the
+  length took `$a0` even when it outranked z. Shifting z in place (`z <<=
+  2;` and the entry's address as bytes) drops the preference (z then 7
+  references, 20000); two empty `__asm__("" : "+r"(len))` in the else arm
+  give the length 7 too, and declared before z it wins the tie (lower
+  pseudo) and takes `$v1`. One asm (16667) isn't enough; no natural extra
+  reference found. Left: the last link's three local temporaries
+  (`$a0`/`$v1`/`$a1` where the original has `$a2`/`$a1`/`$v1`).

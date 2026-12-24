@@ -777,6 +777,7 @@ void func_80070140(Obj47 *o, Frame47 *f) {
 /* The replay's recorder, each tick: every third, the position (scaled) and
  * angle go through their histories and a frame of their changes is written. */
 #ifdef NON_MATCHING
+// 138 off, 64 aligned since group 4z's greedy sweep (a `do`, two swaps), from 68.
 // 147 off: the original saves $s5 (never used: its frame is 8 bytes larger) and the registers
 // follow; the block moves' temporaries start a register later ($t5). The angle's copy reads the
 // history's three words through an inline (lw from &o->m_70, the first folded) as the original.
@@ -812,8 +813,8 @@ void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang) {
         {
             Vec47 t;
 
-            t.vx = a.vx;
             t.vy = a.vy;
+            t.vx = a.vx;
             t.vz = a.vz;
             func_80070B2C(&o->m_70, &t);
         }
@@ -824,12 +825,14 @@ void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang) {
             SVecFromL47(&sv, &o->m_70.m_00);
             f.m_10 = sv;
         }
-        e = o->m_E8 - o->m_E4;
+        do {
+            e = o->m_E8 - o->m_E4;
+        } while (0);
         old = o->m_E0;
         o->m_E0 = e;
         f.m_00 = e - old;
-        o->m_DC = old;
         o->m_E4 = o->m_E8;
+        o->m_DC = old;
         func_8006FF78(o, &f);
         o->m_30 = 3;
     }

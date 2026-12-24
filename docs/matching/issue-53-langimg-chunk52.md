@@ -423,3 +423,11 @@ the camera into `$s0`.
   the original (5 off to 0). The camera's `do { } while (0)` isn't needed
   any more. With `s = &t` before the call, or only the first two calls in
   the inline (chunk_35's `Xform35` shape), it stays at 5.
+
+## Group 4z (greedy sweeps, aligned ranking)
+
+- `func_800798FC` from 94 to 86 aligned (103 off): `buf` read first and
+  two `do`s. The original loads the buffer's end before computing the
+  colour word (ours computes first); the cast form of #679
+  (`*(u_long **)D_800C8C70a`), the plain global, and casts for the
+  ordering table's two globals all changed nothing.

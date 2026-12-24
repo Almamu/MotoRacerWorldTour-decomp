@@ -285,3 +285,11 @@ written as loops (to weight `lo`'s references inside them), a copy of
   references to drop under 1471) that doesn't overlap `m`'s walks, or
   `prev` overlapping `pt` (then `prev` holds `$s3` first) with `l`
   allocated before `pt`.
+
+## Group 4z (greedy sweeps, aligned ranking)
+
+- `func_80070314` from 68 to 64 aligned (138 off): a `do { } while (0)`
+  around `e = o->m_E8 - o->m_E4;`, `old`'s store after `m_E4`'s, `t.vy`
+  before `t.vx`. The sweep's third round put `t.vz = a.vz;` after the
+  `func_80070B2C(&o->m_70, &t)` that reads it (63 aligned); dropped.
+- `func_80070E40` (17 aligned): nothing.

@@ -307,6 +307,7 @@ int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
 }
 
 #ifdef NON_MATCHING
+// 342 off, 117 aligned since group 4z's greedy sweep (four `do`s, a split, three swaps), from 169.
 // In the original's shape (the OT's base read before the spacing and `ot + 1` taken in each
 // ADD_PRIM55, so GCC computes it once before the loop; the kerning table through a local, the
 // switches on an unsigned value for their tests of 1, 0 and 2). Left: the saved registers (the
@@ -374,13 +375,17 @@ int func_8007F948(void *font, void *t, int x, int y) {
             cy = y - d;
         }
     }
-    p = D_800C8C70;
+    do {
+        p = D_800C8C70;
+    } while (0);
     x0 = cx;
     lh = f->m_00 + (s8)f->m_05;
     y0 = cy;
     ot = D_800CBDC0;
     if (sp != -1) {
-        spc = sp;
+        do {
+            spc = sp;
+        } while (0);
     } else {
         spc = f->m_04;
     }
@@ -398,7 +403,8 @@ int func_8007F948(void *font, void *t, int x, int y) {
                 cx = x + ((w >> 1) - (func_8007F33C(f, s) >> 1));
                 break;
             case 2:
-                cx = x + (w - func_8007F33C(f, s));
+                cx = x;
+                cx += (w - func_8007F33C(f, s));
                 break;
             }
             switch (flags & 0xF0) {
@@ -424,8 +430,8 @@ int func_8007F948(void *font, void *t, int x, int y) {
                 p[0] = 0x04000000;
                 p[1] = col | 0x64000000;
                 p[3] = *(u16 *)g | pal;
-                p[4] = g->m_02 | f->m_00 << 16;
                 p[2] = (cx & 0xFFFF) | cy << 16;
+                p[4] = g->m_02 | f->m_00 << 16;
                 ADD_PRIM55(ot + 1, p);
                 p += 5;
                 adv = g->m_02;
@@ -448,7 +454,9 @@ int func_8007F948(void *font, void *t, int x, int y) {
                     if (prev) {
                         s8 *kt = (s8 *)f->m_18;
 
-                        cx += kt[prev - f->m_02 + f->m_01 * i];
+                        do {
+                            cx += kt[prev - f->m_02 + f->m_01 * i];
+                        } while (0);
                     }
                     g = (Glyph55 *)((u8 *)&f->m_18[i] + base);
                 } else {
@@ -471,10 +479,12 @@ int func_8007F948(void *font, void *t, int x, int y) {
             p[1] = col | 0x64000000;
             p[3] = *(u16 *)g | pal;
             p[4] = g->m_02 | f->m_00 << 16;
-            p[2] = (cx & 0xFFFF) | cy << 16;
+            do {
+                p[2] = (cx & 0xFFFF) | cy << 16;
+            } while (0);
             ADD_PRIM55(ot + 1, p);
-            p += 5;
             adv = g->m_02 + spc;
+            p += 5;
             break;
         }
         }
@@ -499,8 +509,8 @@ int func_8007F948(void *font, void *t, int x, int y) {
     }
     p[0] = 0x01000000;
     p[1] = (mode & 3) << 5 | 0xE1000200;
-    D_800C8C70 = p;
     ADD_PRIM55(D_800CBDC0 + 1, p);
+    D_800C8C70 = p;
     D_800CBCD8 = x0;
     D_800CBCDA = y0;
     D_800C8C70 = p + 2;
@@ -516,6 +526,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F948);
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
 #ifdef NON_MATCHING
+// 141 off, 54 aligned since group 4z's greedy sweep (seven `do`s, a split, two swaps), from 70.
 // Written in full; the loop as a goto (not one to GCC in the original: nothing hoisted, the test
 // at the bottom). The string copied to a local past the font's test (the parameter then stays in
 // $a1 and the copy is the original's `addu $s1, $a1`); the icon's four corner bytes read into
@@ -579,8 +590,11 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         if (e != -1) {
             sp = e;
         }
-        space += sp;
-        ot = D_800CBDC0 + 1;
+        do {
+            space += sp;
+        } while (0);
+        ot = D_800CBDC0;
+        ot += 1;
         p = D_800C8C70;
         goto next;
     loop: {
@@ -592,7 +606,9 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
             p[1] = col;
             p[2] = (x & 0xFFFF) | ys;
             p[3] = (g & 0xFFFF) | pal;
-            w = (g >> 16) & 0xFF;
+            do {
+                w = (g >> 16) & 0xFF;
+            } while (0);
             p[4] = w | hy;
             ADD_PRIM55(ot, p);
             p += 5;
@@ -600,7 +616,9 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         } else if (c == ' ') {
             x += space;
         } else if (c == 1) {
-            col = (((UInt55 *)(s - 1))->v >> 8) | 0x64000000;
+            do {
+                col = (((UInt55 *)(s - 1))->v >> 8) | 0x64000000;
+            } while (0);
             s += 3;
         } else if (c == 2) {
             Img55 *m = (Img55 *)D_800CC030[*s++];
@@ -610,12 +628,14 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
                 int w, mh;
                 int r0 = m->m_04;
                 int l0 = m->m_00;
-                int b0 = m->m_09;
                 int t0 = m->m_01;
+                int b0 = m->m_09;
 
                 p[1] = 0x64808080;
                 p[3] = *(u16 *)m | m->m_02 << 16;
-                w = r0 - l0 + 1;
+                do {
+                    w = r0 - l0 + 1;
+                } while (0);
                 mh = b0 - t0 + 1;
                 p[4] = (w & 0xFFFF) | mh << 16;
                 p[2] = (x & 0xFFFF) | (ys + ((f->m_00 - mh) >> 1 << 16));
@@ -623,7 +643,9 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
                 p += 5;
                 x += w + 1;
                 p[0] = 0x01000000;
-                p[1] = (m->m_06 & 0x19F) | 0xE1000200;
+                do {
+                    p[1] = (m->m_06 & 0x19F) | 0xE1000200;
+                } while (0);
                 ADD_PRIM55(ot, p);
                 p += 2;
             }
@@ -634,7 +656,9 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
             goto loop;
         }
         p[0] = 0x01000000;
-        p[1] = ((D_800C89D4 & 3) << 5 | (f->m_16 & 0x19F)) | 0xE1000200;
+        do {
+            p[1] = ((D_800C89D4 & 3) << 5 | (f->m_16 & 0x19F)) | 0xE1000200;
+        } while (0);
         ADD_PRIM55(ot, p);
         p += 2;
         D_800C8C70 = p;
@@ -642,10 +666,10 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         x0 = x;
     }
     if (r) {
-        r[0] = x0;
         r[1] = y;
         r[2] = x - x0;
         r[3] = h;
+        r[0] = x0;
     }
 }
 #else
@@ -842,6 +866,9 @@ static inline void SetCol55(u32 *p) {
 }
 
 #ifdef NON_MATCHING
+// 7 off since group 4z: the last entry in place (`z = 1; if (!(len > z)) z = len - 1;`, then
+// `z <<= 2`) with the length outranking z (see the workaround below); left: the last link's
+// three temporaries ($a0/$v1/$a1 for the original's $a2/$a1/$v1).
 // 13 off: the colour through an inline with the codes as K55's (each a register, 0x64000000
 // hoisted out of the loop), the ordering table's entry through an inline (`len > z`: with
 // `z < len`, or a macro, GCC compared with slti; the last one through a local). The flags read
@@ -980,12 +1007,22 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
     f->m_16 |= (D_800C89D4 & 3) << 5;
     {
         u32 *p = D_800C8C70;
+        int len;
         int z;
 
         p[0] = 0x01000000;
         p[1] = (f->m_16 & 0x1FF) | 0xE1000200;
-        z = OT_Z55(1);
-        ADD_PRIM55(D_800CBDC0 + z, D_800C8C70);
+        len = D_800CBDC4->m_04;
+        z = 1;
+        if (!(len > z)) {
+            // Workaround: two empty asms give len 7 references, z's priority (20000); declared
+            // first, it wins the tie and takes $v1 with z in $a0 as the original
+            __asm__("" : "+r"(len));
+            __asm__("" : "+r"(len));
+            z = len - 1;
+        }
+        z <<= 2; // shifted in place: z has no preference for the shift's register
+        ADD_PRIM55((u32 *)((u8 *)D_800CBDC0 + z), D_800C8C70);
         D_800C8C70 += 2;
     }
     *b = n;

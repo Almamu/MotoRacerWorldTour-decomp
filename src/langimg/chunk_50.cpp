@@ -279,6 +279,7 @@ void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node5
 }
 
 #ifdef NON_MATCHING
+// 98 off, 47 aligned since group 4z's greedy sweep (four `do { } while (0)`s and two swaps), from 63.
 // The position half matches; the turn's differs (116 off; 63 aligned, 13 instructions short):
 // the turn read into ints before the copy of the old turn, and the products' inputs as ints, give
 // the original's signed loads and sign extensions. Left: the original sign-extends each product
@@ -325,9 +326,15 @@ void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a) {
             int z = a->z;
 
             t = o->m_7C;
-            x -= t.x;
-            y -= t.y;
-            z -= t.z;
+            do {
+                x -= t.x;
+            } while (0);
+            do {
+                y -= t.y;
+            } while (0);
+            do {
+                z -= t.z;
+            } while (0);
             a->x = x;
             a->y = y;
             a->z = z;
@@ -338,13 +345,17 @@ void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a) {
                 r.y = MULSHIFT(k, (int)a->y, 16);
                 r.z = MULSHIFT(k, (int)a->z, 16);
             }
-            u.x = c->x + r.x;
-            u.y = c->y + r.y;
+            do {
+                u.y = c->y + r.y;
+            } while (0);
             u.z = c->z + r.z;
+            u.x = c->x + r.x;
             o->m_74 = u;
-            a->x += t.x;
-            a->y += t.y;
+            do {
+                a->x += t.x;
+            } while (0);
             a->z += t.z;
+            a->y += t.y;
             o->m_98 = (o->m_98 & 0xFF000000) | 1;
         }
     }
@@ -417,6 +428,7 @@ void func_80075A1C(Seg50 *o) {
 }
 
 #ifdef NON_MATCHING
+// 404 off, 290 aligned since group 4z's greedy sweep (swaps of the MULSHIFTs, three `do`s, a split), from 363.
 // Compiled C, not hand-written (its `sub`s are MULSHIFT's). 363 off aligned, 3 instructions long:
 // the turn's sums in ints (each partial sum stored from an int) give the original's sign
 // extension of every product and partial sum (`s.x = a.x + b.x` alone is narrowed to a 16-bit add,
@@ -459,21 +471,21 @@ void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node5
 
         a.x = MULSHIFT(p0->x, h00, 27);
         a.y = MULSHIFT(p0->y, h00, 27);
-        a.z = MULSHIFT(p0->z, h00, 27);
         b.x = MULSHIFT(p1->x, h01, 27);
         b.y = MULSHIFT(p1->y, h01, 27);
-        b.z = MULSHIFT(p1->z, h01, 27);
+        a.z = MULSHIFT(p0->z, h00, 27);
         c.x = MULSHIFT(o->m_5C.x, h10, 27);
         c.y = MULSHIFT(o->m_5C.y, h10, 27);
-        c.z = MULSHIFT(o->m_5C.z, h10, 27);
+        b.z = MULSHIFT(p1->z, h01, 27);
         d.x = MULSHIFT(o->m_68.x, h11, 27);
         d.y = MULSHIFT(o->m_68.y, h11, 27);
+        c.z = MULSHIFT(o->m_5C.z, h10, 27);
         d.z = MULSHIFT(o->m_68.z, h11, 27);
         func_80099898(&s1, &a, &b);
         func_80099898(&s2, &s1, &c);
         func_80099898(&s3, &s2, &d);
-        VecCopyL50(&o->m_44, &s3);
         r = s3;
+        VecCopyL50(&o->m_44, &s3);
     }
     o->m_94 = (o->m_94 & 0xFFFF0FFF) | 0x1000;
     if (!o->m_94b) {
@@ -483,15 +495,19 @@ void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node5
 
         a.x = MULSHIFT((int)a0->x, h00, 27);
         a.y = MULSHIFT((int)a0->y, h00, 27);
-        a.z = MULSHIFT((int)a0->z, h00, 27);
         b.x = MULSHIFT((int)a1->x, h01, 27);
-        b.y = MULSHIFT((int)a1->y, h01, 27);
+        a.z = MULSHIFT((int)a0->z, h00, 27);
+        do {
+            b.y = MULSHIFT((int)a1->y, h01, 27);
+        } while (0);
         b.z = MULSHIFT((int)a1->z, h01, 27);
         c.x = MULSHIFT((int)o->m_84.x, h10, 27);
         c.y = MULSHIFT((int)o->m_84.y, h10, 27);
         c.z = MULSHIFT((int)o->m_84.z, h10, 27);
         d.x = MULSHIFT((int)o->m_8C.x, h11, 27);
-        d.y = MULSHIFT((int)o->m_8C.y, h11, 27);
+        do {
+            d.y = MULSHIFT((int)o->m_8C.y, h11, 27);
+        } while (0);
         d.z = MULSHIFT((int)o->m_8C.z, h11, 27);
         {
             int x = a.x + b.x;
@@ -503,17 +519,23 @@ void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node5
             s1.z = z;
         }
         {
-            int x = s1.x + c.x;
+            int x = s1.x;
+            x += c.x;
             int y = s1.y + c.y;
             int z = s1.z + c.z;
 
-            s2.x = x;
             s2.y = y;
-            s2.z = z;
+            s2.x = x;
+            do {
+                s2.z = z;
+            } while (0);
         }
         {
             int x = s2.x + d.x;
-            int y = s2.y + d.y;
+            int y = s2.y;
+            do {
+                y += d.y;
+            } while (0);
             int z = s2.z + d.z;
 
             s3.x = x;

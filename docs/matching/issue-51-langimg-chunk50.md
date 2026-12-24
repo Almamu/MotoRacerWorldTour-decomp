@@ -317,3 +317,13 @@ the whole function (177 to 208 aligned).
   `$t7`/`$s7`/`$t8`) and `sa`'s `lwl`/`lwr` temporaries through
   `$s1`/`$s2`, saved registers, so in the original those pseudos live
   across a call (a copy's value reused later?).
+
+## Group 4z (greedy sweeps, aligned ranking)
+
+- `func_80075588` from 63 to 47 aligned (98 off): `do`s around the
+  three `-=`s of the turn and `a->x += t.x;`, and the `u` and `a` field
+  writes reordered.
+- `func_80075BEC` from 363 to 290 aligned (404 off): the MULSHIFTs'
+  order (each `.z` after the next vector's `.x`/`.y`), `r = s3;` before
+  the copy into `m_44` (it only reads `s3`), three `do`s and `x`/`y`
+  split.

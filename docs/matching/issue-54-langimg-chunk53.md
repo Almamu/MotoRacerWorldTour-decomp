@@ -372,3 +372,14 @@ table's end in a local, `&ot[...]` and the entry read before the store
   none puts `p`'s `addiu` last before the call (2 to 22 aligned). In the
   original `$a1`'s `-1` is set right after `$a0`, before the loads; ours
   sets it last, so reorg fills the slot with it.
+
+## Group 4z (greedy sweeps, aligned ranking)
+
+- `func_8007C1B8` from 41 to 20 aligned (30 off). A `do` around `d.x =
+  ax - bx;` keeps e and the camera in `$s0`/`$s1` with their translations'
+  pointers in temporaries (`$a3`, `$t0`), as the original (without it
+  GCC moves the saved registers on to the translations); the scaled
+  branch's reads through `sm` then line up the rest (the `>> 5` branch
+  keeps the constant address, as the original). A `do` around the first
+  call: 22 to 20.
+- `func_8007C780` (2 aligned): nothing.
