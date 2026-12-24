@@ -275,3 +275,8 @@ and `free` declarations went (`psyq.h` has them).
   of the products' registers until `m_58`'s store); 45 aligned either way.
   The `m_58` store moved first or after `d3` changes nothing (the first
   scheduling pass places it).
+
+## Group 5u
+
+- `func_80085888` (9 off): the three image words read into locals before
+  their stores (10 aligned), or through a `Cfg58 *` (12): no better.

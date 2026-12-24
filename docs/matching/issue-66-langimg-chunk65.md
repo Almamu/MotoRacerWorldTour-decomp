@@ -110,7 +110,7 @@ other functions are the same with it or without).
 | `func_80094590` | parked | an edge's middle vertex projected: registers (wave 2) |
 | `func_80094670` | matches | a vertex projected (wave 2) |
 | `func_800946D0` | parked | a quadrangle's packet: registers (wave 2) |
-| `func_800948EC` | parked | the course drawn through the renderer (group 5r: 42 aligned) |
+| `func_800948EC` | matched | the course drawn through the renderer (group 5u) |
 | `func_80094E80` | matches | an edge drawn as a quadrangle (wave 3) |
 | `func_80094F30` | matches | a polygon's edges drawn |
 | `func_80094FD4` | matches | a vector normalised to 22 bits (wave 3) |
@@ -364,3 +364,34 @@ pointer and the four-point flag stays: the flag declared at the
 function's top, the third point's index read before the first point's
 copy (45), and `tools/sweep.py` swap and dowhile (nothing better) didn't
 move it.
+
+## Group 5u
+
+- `func_800948EC` matches, from 42 off aligned. In order of what each
+  took off: the first point's word and depth read into two locals (the
+  depth `u16`, the original's `lhu`) before their stores (35, then 34);
+  the texture's halves stored lows first (`v[0..2].m_10b[0]`, then the
+  `>> 8`s) with `c >> 16` read into a local before `if (quad)` (the
+  original computes it before the branch: 29); the four-point flag's mask
+  in a variable of its own (`u32 q = fl & 0xC; quad = q == 0xC;`): written
+  as one expression, GCC computes the mask into the flag's own pseudo,
+  three more references that put its priority (7500) over the face
+  pointer's (4211), the `$s5`/`$s6` swap the earlier waves couldn't move
+  (4); the fourth point's flags read once into an `int` (2); the face's
+  words read off `f` itself (`((int *)f)[1]`, `f + 8`) instead of a second
+  pointer `fw`: loop's strength reduction makes the same `f + 8` pointer,
+  but sets it after the hoisted `&v[1]`/`&v[2]`, as the original does;
+  with that, `j = 0;` before `if (!nf) continue;` puts its store in that
+  branch's delay slot (one branch target left). The last: the second
+  `nclip`'s test is `if (m > 0) goto next;` (the draft had `m <= 0`, the
+  wrong way round; the branch to the face's bounds is the original's).
+- `func_80094590` (18 aligned): the copy of `m` out of `$a2` is moved
+  down to its first use by sched1 (`.sched` dump: insn 9 after the
+  loads), so `$a2` isn't free for `y` and the halves take the next
+  registers. `__asm__ volatile("" : : "r"(m));` at the top keeps the copy
+  first: 9 aligned with `z = a->m_04s[0];` read first (wave 4h's order).
+  Left: `z`, set twice, has two lifetimes, so it goes to global alloc
+  (`$t2`, after the locals `c2`/`w2` took `$t0`/`$t1`); a separate
+  variable for `a`'s depth (or `z += ...; z >>= 1;`) is local but sched1
+  then moves the load next to its use (15 to 18). Not committed (the
+  barrier is a workaround and it doesn't match).

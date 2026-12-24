@@ -3688,6 +3688,31 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 What's left once the instructions are right is usually register choice.
 
+**A flag computed into itself has more references: its subexpression in a
+variable of its own.** `quad = (fl & 0xC) == 0xC;` expands with the mask
+computed into `quad`'s own pseudo (`andi $s5, $s2, 0xC`, then `sltiu $s5,
+...`): two sets and a use more, weighted by the loop depth, which raised
+its priority over a pointer's and swapped their saved registers. The
+original computes the mask into `$v0`: `u32 q = fl & 0xC; quad = q ==
+0xC;` gives that (chunk_65's `func_800948EC`, 29 to 4 aligned). Look for
+it when a boolean's register is used as a scratch for its own operands.
+
+**A pointer past a struct's start can be strength reduction's.** When the
+original keeps `f + 8` in a saved register alongside `f` (spilled), and
+sets it after the loop's hoisted invariants (`addiu $fp, $sp, 0x24` ...
+`addiu $s5, $t1, 0x8`, all before the loop), read the fields off `f`
+(`((int *)f)[1]`, `*(int *)(f + 8)`) instead of a second pointer: loop's
+strength reduction makes the same giv, initialised after the movables. A
+`fw = f + 8;` of the source is set before them, and the scheduler doesn't
+move insns over the loop note (chunk_65's `func_800948EC`).
+
+**A counter's store in a branch's delay slot: set it before the test.**
+The delay slot of `if (!nf) continue;` holds `sw $zero, j` in the
+original: reorg fills a slot from the insns before the branch (a store
+can't go in from the fall-through path, as it would also run on the
+taken one), so `j = 0;` goes above the test, not with the loop
+(`func_800948EC`).
+
 **A loop counter's start set before the loop.** When a counter outranks
 a pointer that the original allocates first, and the original sets the
 counter's start well before the loop (in an earlier call's delay slot),
