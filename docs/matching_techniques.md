@@ -1492,6 +1492,16 @@ to 0).
   `m_18[k] * 31` through `W18_29(o, k)`, written second in its sum, and
   matched both its callers. Which term and where decides the copies; try
   each.
+- **A difference of two fields through an inline: its loads aren't tied
+  to the result.** Written in place, `span = o->m_6A - o->m_6C;` loads
+  `m_6A` straight into the span's saved register (`lh $s0` ... `subu $s0,
+  $s0, $v0`); through `Span61(o)` both loads go to temporaries (`lh $a1`,
+  `lh $v1`, `subu $s0, $a1, $v1`), as the original's. chunk_61's
+  `func_8008BCB0` matched with three such inlines in one case (the span,
+  the turn `o->m_6C + (span * (s + 0x1000) >> 13)`, and the lean's
+  quotient), from 19 off with the same code written in place; each
+  inline moved a few registers, found one at a time after a permuter run
+  suggested the lean's.
 - **A constant multiplier in a local.** GCC folds `x * 0xC00 >> 12` to
   `x * 3 >> 2` (shifts and adds); the original's `mult` by a register
   holding 0xC00, shared by two products, is `int k = 0xC00;` and `x * k

@@ -13,7 +13,7 @@ What's here:
 Two files: `src/langimg/chunk_61.cpp` (0x8008B208-0x8008C500, built with
 `-fno-expensive-optimizations`) and `chunk_61b.cpp` (0x8008C500-0x8008D168).
 
-23 functions: 15 match, 2 are parked, 6 are still asm.
+23 functions: 16 match, 1 is parked, 6 are still asm.
 
 ## The settings
 
@@ -57,7 +57,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 | `func_8008B7F8` | matches | a view's strips drawn |
 | `func_8008B998` | matches | a point against a zone's planes |
 | `func_8008BA50` | matches | a plane entered: its easing in set up, or the camera put there |
-| `func_8008BCB0` | parked | the camera along its path: registers in case 2 (19 off; Group 5, wave 6) |
+| `func_8008BCB0` | matches | the camera along its path (Group 5, wave 6, with `-fno-expensive-optimizations`) |
 | `func_8008C500` | matches | the texture of a bike's track point by the lap |
 | `func_8008C678` | matches | the nearest zone |
 | `func_8008C78C` | matches | seven counters stepped |
@@ -213,3 +213,10 @@ original's `$s4` and `$s5`.
     k` swaps them but moves the rest, 38), and the lean `y` in `$a3` for
     `$v0` (also as a `?:` in `RotZ61`'s argument, or written into `len` or
     `k`). Moving `d.x * d.x` into `len` first gives 17, not kept.
+- Then it matched: case 2's span (`o->m_6A - o->m_6C`), turn (`o->m_6C +
+  (span * (s + 0x1000) >> 13)`) and lean's quotient (`(o->m_74 - o->m_72)
+  * d / span`) each through a small inline (`Span61`, `Step61`,
+  `Lean61`). Written in place, GCC loads `m_6A` straight into the span's
+  `$s0`; through the inline both loads take temporaries, and the turn's
+  and lean's registers move the same way. The permuter suggested the
+  lean's (19 to 8); the other two were tried by hand from there.
