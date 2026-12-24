@@ -64,7 +64,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_80091FB4` | matches | two poses blended (second wave: the default as two entries) |
 | `func_800923F0` | matches | the last key at or before a time |
 | `func_8009243C` | matches | a track started (Group 4 pass) |
-| `func_80092480` | parked | a track played to a time: the keys' addresses |
+| `func_80092480` | matches | a track played to a time |
 | `func_800925A8` | matches | a list of objects updated |
 | `func_80092684` | matches | each object's matrix from the eye's, then its call |
 | `func_80092824` | matches | the defaults set up |
@@ -198,3 +198,12 @@ inline doing all six loads first (`VecSub64`).
   order or block changes that. Declared `Pack64 z[2]` (8 bytes, aligned
   4, `BLKmode`) it takes its slot at its declaration, first, as the
   original's.
+
+## Group 5, wave 4
+
+- `func_80092480` (a track played to a time) matches, from 12 off. A
+  permuter run took it to 1 by dropping the second key's pointer
+  (`keys[j].m_1C`, `(Pose64 *)&keys[j]` at each use). Dropping the first
+  key's pointer too (`keys[k].m_1C`, `&keys[k]`) fixed the last one: with
+  `Key64 *a = &keys[k];` GCC added the base first (`addu $t0, $a1, $v1`),
+  and the original adds the offset first, as it does for the second key.

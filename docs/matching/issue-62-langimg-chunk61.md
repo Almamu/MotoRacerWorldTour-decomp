@@ -54,7 +54,7 @@ globals.
 |---|---|---|
 | `func_8008B208`, `func_8008B364`, `func_8008B500`, `func_8008B65C` | hand-written | a strip's triangles and quads from the scratchpad's vertices (`addi`) |
 | `func_8008B7F8` | matches | a view's strips drawn |
-| `func_8008B998` | parked | a point against a zone's planes: the last tests' branches |
+| `func_8008B998` | matches | a point against a zone's planes |
 | `func_8008BA50` | matches | a plane entered: its easing in set up, or the camera put there |
 | `func_8008BCB0` | parked | the camera along its path: a layout shift |
 | `func_8008C500` | matches | the texture of a bike's track point by the lap |
@@ -143,3 +143,10 @@ original's `$s4` and `$s5`.
   and quads from vertices already projected into the scratchpad, the
   texture's colour shifted down by the depth when flag 0x20 is set.
 
+## Group 5, wave 4
+
+- `func_8008B998` (a point against a zone's planes) matches, from 8 off.
+  The tests return 0 and the end returns 1 (`if (A < 0 || B < 0) return 0;`
+  for both planes, `if (A < 0 && B < 0) return 0;` for either), so the
+  shared return is 1, at the end, as the original's. Written as tests that
+  return 1, the shared return was 0 and the last branches were inverted.

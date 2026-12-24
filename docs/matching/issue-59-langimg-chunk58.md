@@ -84,7 +84,7 @@ constants; the matched functions build the same with it).
 | `func_800869E4` | matches | globals reset |
 | `func_80086A38` | matches | a buffer's word |
 | `func_80086A50` | matches | a point and two values set |
-| `func_80086A78` | parked | the map drawn: 15 off, the links' copies |
+| `func_80086A78` | matches | the map drawn |
 | `func_80086E68` | matches | a buffer's constructor |
 | `func_80086E7C` | matches | a buffer's destructor |
 | `func_80086EC0` | matches | a buffer's memory freed if it's its own |
@@ -127,3 +127,12 @@ and `free` declarations went (`psyq.h` has them).
   it after later packets; linking the global, a second byte pointer read
   next to `p`, `(u_long)`/`(u8 *)` casts on the link's operand and `+=` on
   the global didn't give either. Still parked (424 off).
+
+## Group 5, wave 4
+
+- `func_80086A78` (the map drawn) matches, from 15 off. The draw mode
+  packet and the map quad are linked with `ADD_PRIM_E` (the statement
+  expression) instead of `ADD_PRIM` (the `do { } while (0)`), and the draw
+  mode packet's bump is `D_800C8C70 += 8;`. The original then copies the
+  packet pointer for the link (`$a3`) and bumps another copy (`$v1`). Each
+  change on its own left 7 and 8 off.
