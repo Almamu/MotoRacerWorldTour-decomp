@@ -216,3 +216,17 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
 - `func_80084720` (189 off): the per-function flag sweep (#428's method:
   about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
   gives no drop worth a cut; most flags make it worse.
+
+## Wave 4g: register priorities from the dumps
+
+- `func_800831BC`: 11 to 10 off (`tw = 0;` just before the `if (tex)`,
+  `th = 0;` before it as in the original). The priorities say what's left:
+  the rows' `2i` ($a2) first, then the texture's width (5 refs over 18
+  insns, 5556) before the width (6 over 42, 2857), where the original has
+  the width first. The width needs two more weighted references and the
+  texture's width none: a `do { } while (0)` around the max gives each
+  two (19 off), around the `Put57`s it changes the blocks.
+- `func_800846AC` (4 off) is the scheduler, not registers: the gp store
+  `D_800CBD30 = a` goes after the `w[]` stores because GCC thinks it can't
+  alias them (in-struct against a scalar). Writing the first store through
+  a pointer (`t = w + 1; *t = b;`) folds it to a `$gp` address instead.

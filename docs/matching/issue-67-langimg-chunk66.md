@@ -174,3 +174,14 @@ Both GTE functions are C around single GTE instructions.
   `$v0` and the fifth into `$v1`, GCC the other way round. A local for the
   rounded size, the rounding in the test, the minimum as an `if` either way
   round, the roundings' order: 13 or worse (40 with the local).
+
+## Wave 4g: register priorities from the dumps
+
+- `func_8009674C` (13 off): `tools/regprio.py --local` shows why the byte
+  count gets `$v1`: its stack load comes first in sched1's order, so it's
+  live across block 0's local `size >> 2` (in `$v0`, allocated before any
+  global) and can't take `$v0`; in the original the load comes after that
+  value dies. Splitting `n` into one block-local variable per `if` makes
+  them short but changes nothing else; statement swaps, the rounding
+  inside the condition, a new variable for it and `-fno-schedule-insns`
+  were all no better.

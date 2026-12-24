@@ -250,3 +250,13 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
 - `func_8008A91C` (99 off): the per-function flag sweep (#428's method:
   about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
   gives no drop worth a cut; most flags make it worse.
+
+## Wave 4g: register priorities from the dumps
+
+- `func_8008A250` (4 off): the same kind of copy as chunk_72's
+  `func_800A1110`. The original copies the first maximum into `$a0` and
+  compares the quotient against the copy; written that way
+  (`k = s; if (t < k) t = k;`) cse drops the copy, whatever variable it's
+  in (a fresh block-local one, or one of the function's earlier ones).
+  In an if/else (`if (!(u < s)) k = u; else k = s;`) the copy survives,
+  in the arms (6 off). A permuter run (6,000 iterations) found nothing.

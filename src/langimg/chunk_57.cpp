@@ -250,7 +250,13 @@ static inline void Put57(short *d, int v) {
 /* Text i placed in box w: after texture k (or none, -1), by the flags'
  * alignment. */
 #ifdef NON_MATCHING
-// Registers: the width and the texture's width swapped ($a3/$t0); the rows' addresses as byte offsets (t + (i << 1) + field) gave the original's t + 2i (11 off).
+// Registers: the width and the texture's width swapped ($a3/$t0); the rows' addresses as byte offsets (t + (i << 1) + field) gave the original's t + 2i (10 off).
+// tools/regprio.py: the rows' 2i takes $a2 first, then the texture's width
+// (5 refs over 18 insns) goes before the width (6 over 42); the original
+// has the width first. The width needs about two more weighted references
+// (8 over 42 would do) without the texture's width gaining any; a
+// do { } while (0) around the max gives both two. tw = 0 set just before
+// the if (th's clear first, as the original's) took one off.
 void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
     if (w->m_44 && w->m_48) {
         u8 *tex = 0;
@@ -261,9 +267,9 @@ void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
             tex = D_800CC030[k];
         }
         width = func_800803C4(D_800CBD58, D_800C8B44);
-        tw = 0;
         th = 0;
         fh = *D_800CBD5C;
+        tw = 0;
         if (tex) {
             tw = tex[4] - tex[0] + 1;
             th = tex[5] - tex[1] + 1;

@@ -175,3 +175,13 @@ macro.
   `m`'s `$v1`); GCC merges them. Ternaries (24), the minimum's branches
   either way round, `v` assigned first or the limit read once (all 14), and
   a permuter run: no closer.
+
+## Wave 4g: register priorities from the dumps
+
+- `func_800A1110` (14 off): the original keeps the copy `v = m` (`$v0`
+  from `$v1`); here cse retargets `m`'s set to `v` and the copy goes
+  (the `-da` dumps: it's there in `.jump`, gone in `.cse`). Written as
+  `if (!(m < D_800C9D60[0])) v = D_800C9D60[0]; else v = m;` the copy and
+  the original's shape come back, but the argument isn't copied to `$a2`
+  (the original needs `$a0` for the count's pointer) and every register
+  after moves (24 off), so it stays parked as it was.
