@@ -425,3 +425,11 @@ nothing either.
   insn off either life breaks it; the declarations' order and the
   multiply's operands don't move the births.
 
+
+Group 2r (`func_8004911C`, still 19 aligned): more ways to add a
+reference to `c` or change a life, none of which moved the tie. Declaring
+`c` before `run`, the last argument (or all three) read through
+`o->m_C70`, the last read through a copy of `c` (`Cam27 *c2 = c;`, which
+CSE removes), `run->m_10->m_530` read through `o->m_378`, and the first
+argument through `o->m_C70` all gave 19. Only `c->m_10` in a local was
+different (24).
