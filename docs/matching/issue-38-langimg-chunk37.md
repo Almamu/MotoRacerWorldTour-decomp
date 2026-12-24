@@ -209,3 +209,13 @@ another way.
 `func_8005CA00` (73 to 61 aligned, 115 to 132 by position): the greedy
 sweep's four `do`s around the view's stores and `o->m_3B4` stored before
 `o->m_3BC.y` (the original's order).
+
+## Wave 11 (group 3o)
+
+`func_8005CA00` (61 aligned): one counter for both loops (`i`, as the
+original's `$s2`) gives the text in `$a3` and the counter in a saved
+register as the original, but `o` and `i` then swap `$s1`/`$s2` (`i`'s
+priority is 12500 to `o`'s 11914: `floor_log2(20) * 20 / 64` against
+`floor_log2(83) * 83 / 418`), which costs every `o` access (95 aligned).
+The first loop as a `do`, the second as a `do`, the first store out of
+its `do`: 95-98. Not kept; making `o` outrank `i` is the lead.
