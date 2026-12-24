@@ -355,12 +355,10 @@ void func_8001E240(Racer *r, int a, int b, int c, int *d, int *e, int *f) {
     func_8001E458(r, a, b, c, d, e, f, &t[0][0], 6);
 }
 
-#ifdef NON_MATCHING
-/* Registers (20 off): the second half's cut computed after its test here
- * (one delay slot), and the registers of that half's MULSHIFTs (the shift
- * constants in $t4 and $t5 swapped). zmax declared before the vertices, the
- * cut's z0 - zmax in its own local and a do-while (a macro's, likely)
- * came from the permuter; the far half's cut is its own local (d) too. */
+/* zmax declared before the vertices, the cut's z0 - zmax in its own local
+ * and the do-while (a macro's, likely) came from the permuter and sweeps;
+ * the far half's cut is its own local (d) too
+ * (docs/matching/issue-7-langimg-chunk06.md). */
 /* The racer's ground triangles walked: each one's vertices turned so the
  * first is the farthest (z), cut at the racer's last row, its two halves
  * handed to func_8001EAF4 with their edges' slopes (16.12, x per z); what
@@ -418,6 +416,9 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
             z1 = z2;
             z2 = tz;
         }
+        // one more reference to z2, so that z0 (its priority otherwise the
+        // higher by a hair) takes the original's $s3 and z2 $s2
+        __asm__("" : : "r"(z2));
         if (z1 >= z2) {
             if (z2 < z0 && zmax >= z2) {
                 sa = ((x2 - x0) << 6) / (z2 - z0) << 6;
@@ -460,8 +461,10 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
                     if (zmax < z) {
                         z = zmax - z;
                         do {
+                            int d0 = zmax - z0;
+
                             if (h < -0x1000) {
-                                xa = x0 + MULSHIFT(sa, zmax - z0, 12);
+                                xa = x0 + MULSHIFT(sa, d0, 12);
                             }
                         } while (0);
                         xb = x1 + MULSHIFT(sb, z, 12);
@@ -546,9 +549,6 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
     } while (--n);
     return ret;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001E458);
-#endif
 
 #ifdef NON_MATCHING
 /* 59 of 359 instructions differ, the frame and shape right but for the

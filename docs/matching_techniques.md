@@ -3493,6 +3493,18 @@ at the entry, as with the asm, and the two functions (with
 that's only tested and then walked, as `func_800803C4`'s, is still
 coalesced with the parameter.
 
+**A reference that tips two equal priorities.** Two variables with the
+same reference count and lives a few insns apart get their saved
+registers in the order of the shorter life; when the original has them
+the other way round, one more reference to the other is enough. In
+chunk_06's `func_8001E458` `z0` and `z2` had 39 references each and lives
+of 161 and 162 (`tools/regprio.py`), and `__asm__("" : : "r"(z2));`, an
+input-only empty asm right after the vertices' rotation, swapped them
+into the original's `$s3`/`$s2` and matched the function. Where it goes
+matters only for scheduling (other placements were one insn longer); no
+plain C was found that adds the reference (CSE folds copies and
+rewritten tests back to the same RTL).
+
 **An insn between two neighbours: local alloc's widened lives.** Under
 `INSN_SCHEDULING` local alloc first tries each block-local value with its
 life stretched over the insns next to it (so that sched2 has room), and
