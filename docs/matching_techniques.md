@@ -4480,6 +4480,16 @@ dies two insns before the load) did the address get the original's
 `tools/regprio.py --local` that it's a neighbour: chunk_07's
 `func_8001FCC8` lost the same `$v0` to a value of higher priority in
 local alloc, and the split made it worse.
+A constant input to a split `GTE_MTC2` can become a reload (a register
+nobody else uses, a saved one when the `$t`s are taken): chunk_04's
+`func_8001AFF4` got the IR's 0 in `$s0`, three instructions more. A
+variable set to 0 right where the original loads its 0 (`dy = 0;`
+between `dx` and `dz`) is a pseudo of its own that local alloc gives the
+original's `$a1`; given to the three-operand `GTE_SET_IR` the same `dy`
+is folded back into the constant (23 to 10 aligned). The other way round
+in chunk_02d's `func_80016C3C`: constants for all the vertices' words
+(`GTE_MTC2(0, 1)` ...) are one CSE'd 0 still live in a later block, as
+the original's `$t1`, where a variable set to 0 isn't.
 
 **A copy GCSE propagates away.** `r = T;` where `T` is a temporary (a
 `?:`'s result) and `r` is read again in a later block: GCSE's copy
@@ -5665,8 +5675,12 @@ two (or two merged into one).
   shifts).
 - **Constants through one register**: the original loads every vertex
   constant into `$t1` (`lui`/`ori`, `addu $t1, $zero, $zero` for 0, and
-  reuses a 0 still there). That's a `register int r asm("$9")` set from C
-  before each `GTE_MTC2(r, n)`; GCC picks the instructions.
+  reuses a 0 still there). That's plain constants, `GTE_MTC2(0xFF00FF00,
+  0)` ... `GTE_MTC2(0, 5)` and `GTE_MTC2(0, 0)` again in the later block:
+  CSE makes the 0s one value, live into that block, and GCC picks the
+  instructions and `$t1` (group 1ac; until then a `register int r
+  asm("$9")` set before each move, which a variable of its own set to 0
+  can't replace: it lands in `$a2`, 8 aligned).
 - **Short GTE functions are often C.** splat marks any function with a
   `mtc2`/`mfc2` hand-written. chunk_62's `func_8008D27C` (three `mtc2`s,
   `sqr`, three `mfc2`s and two adds) matched with `GTE_MTC2`,

@@ -496,3 +496,15 @@ stores or loads with no call between them).
   in, the lens's `m_14` in a variable, or the quotients in variables don't
   change that (10), and ZSF as single moves is 23.
 - `func_8001F7E4`: the split is 112 aligned (104), not kept.
+
+## Group 1ac: `func_8001FEE4` (still 14 aligned)
+
+`tools/regprio.py` gives what's left: the count (8 references over 82
+insns) is allocated before the giv for `&e->m_prev.vz` (7 over 53), and
+the ordering table (4 over 61) before `len` (4 over 62), `ps` and the
+`len - 5` giv, where the original's registers need `len`, `len - 5`, `ps`
+and then the table. The table read directly in the loop, read earlier or
+later, `len - 5` in a variable (before the loop or at `len`'s load), `z >
+len - 6`, the count read elsewhere, the loop as `while` with a `goto`,
+its increments swapped and `do`/swap sweeps change nothing (or are
+worse).

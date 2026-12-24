@@ -817,7 +817,12 @@ void func_8001AFB0(Grid *g, SVECTOR *c, Vector3 *v) {
 }
 
 #ifdef NON_MATCHING
-/* Registers and scheduling (30 off, 23 aligned; 36 off, 29 aligned before group 1x's greedy sweep): the original computes all eight of the light matrix's and background colour's words before the eight ctc2s, so the arms' values keep off $v0-$a1; here, with one ctc2 per asm, the words of the slope are built between the first three moves and the arms' l0-l2 take $t0, $t2 and $v0. One asm for all eight, or (int) casts to load them early, run out of registers (a saved $s0) */
+/* Registers (4 off, 3 aligned; 23 aligned before group 1ac). func_8001B15C's form (the slope's
+ * three words read first, then all eight as single ctc2s, the arms' zeroing without its dos) and
+ * the IR as single mtc2s, the 0 a variable set between dx and dz (so it's in $a1, as the original,
+ * not a reload's $s0); bk0 zeroed before l2 gives b and l2 the original's $t2 and $t1. Left: those
+ * two zeroes in each other's order, and the quotient in $a0 (tied to the dividend; the original's
+ * $v1 is the divisor's) */
 /* The floor's height under a position (24.8), from the slope of the half
  * of the cell it's in (the other half's when a second slope is set and the
  * position is past its line), and that slope's normal in n when given. */
@@ -834,16 +839,13 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
     int dz;
     int d;
     int m;
+    int dy;
 
     if (w & 0x8000) {
-        do {
-            l0 = 0;
-        } while (0);
+        l0 = 0;
         l1 = 0;
+        bk0 = 0;
         l2 = 0;
-        do {
-            bk0 = 0;
-        } while (0);
         bk1 = 0;
     } else {
         int s;
@@ -856,21 +858,25 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
         l2 = (u16)b[1] | (b[2] << 16);
     }
     {
-        int a2 = a[2];
-        int a3 = a[3];
+        int c4 = a[2];
+        int c7 = a[3];
+        int c3 = (u16)a[0] | (a[1] << 16);
 
         GTE_CTC2(l0, 8);
         GTE_CTC2(l1, 9);
         GTE_CTC2(l2, 10);
-        GTE_CTC2((u16)a[0] | (a[1] << 16), 11);
-        GTE_CTC2(a2, 12);
+        GTE_CTC2(c3, 11);
+        GTE_CTC2(c4, 12);
         GTE_CTC2(bk0, 13);
         GTE_CTC2(bk1, 14);
-        GTE_CTC2(a3, 15);
+        GTE_CTC2(c7, 15);
     }
     dx = (v->vx - g->m_x) >> 5;
+    dy = 0;
     dz = (v->vz - g->m_z) >> 5;
-    GTE_SET_IR(dx, 0, dz);
+    GTE_MTC2(dx, 9);
+    GTE_MTC2(dy, 10);
+    GTE_MTC2(dz, 11);
     GTE_MVMVA_LIRBK();
     do {
         GTE_GET_MAC13(d, m);

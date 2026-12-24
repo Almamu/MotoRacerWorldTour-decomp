@@ -152,7 +152,8 @@ still dropped. chunk_02a is done.
   `include/gte.h` has the moves: one instruction per `asm` statement where
   GCC chooses the registers (`GTE_CTC2`, `GTE_MFC2`, ...), sequences where
   the original's registers are fixed (`GTE_SET_ROT` through `$a1`/`$a2`),
-  and the constants through `register int r asm("$9")`, set from C.
+  and the constants as plain `GTE_MTC2(0, n)`s (group 1ac; before, a
+  `register int r asm("$9")`).
   `mfc2`/`cfc2` get a load's delay in maspsx_plus (the original has a
   `nop` after `mfc2 $v0, $24` before the `blez` that reads it). The
   transformed vector goes into the matrix's own `t` (`rot.t`), as in the
@@ -425,3 +426,12 @@ stores or loads with no call between them).
   original has them. The `do { } while (0)` around the ZSF and the reads
   is no longer needed. Matches.
 
+## Group 1ac: `func_80016C3C` without its register pin
+
+The vertices' constants written as constants (`GTE_MTC2(0xFF00FF00, 0)`,
+`GTE_MTC2(0, 1)`, ... and `GTE_MTC2(0, 0)`, `GTE_MTC2(0, 1)` in the
+`opz > 0` block) match as well, with no `register int r asm("$9")`: CSE
+makes all the 0s one value that stays live into the block, as the
+original's `$t1`. The same with a variable set to 0 for them (once at the
+top, or again in the block), or the pin just dropped, is 8-12 aligned
+(the 0 in `$a2`, the prim's copy then in `$t0`).
