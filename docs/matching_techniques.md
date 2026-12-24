@@ -760,6 +760,11 @@ both paths need is a hint that its statement came before the branch.
   is `x < lo ? x : x < hi ? 0 : x` (chunk_14's `func_8002E548`). Written as
   a range test GCC folds it into one unsigned compare; as `if`s it keeps
   the result in another register.
+- **Two equality tests, not a range: nested `if`s.** chunk_09's
+  `func_800254F0` skips states 5 and 6 with `beq` 6, `beq` 5; `st != 6 &&
+  st != 5` became `addiu -5; sltiu 2` (one range test), and so did an
+  `else if` chain of the two; `if (st != 6) { if (st != 5) { ... } }`
+  keeps the two compares.
 - **A case with its own call shapes the compare tree.** chunk_35's
   `func_80058FCC` tests a state for 2 first, then below 3: `case 2:` with
   its own copy of the call that `case 3: case 4:` make gave it; with the
@@ -1582,7 +1587,8 @@ more, the rest lines up (412 off).
 - **A `mult` by a constant: the constant in a local.** chunk_33's
   `func_800547FC` multiplies by 0xB33 with `li` and `mult`; `x * 0xB33`
   became shifts and adds, `sc = 0xB33; ... x * sc` a `mult` (the function
-  is parked for its registers).
+  is parked for its registers). chunk_09's `func_800254F0` the same with
+  -196, the local declared in the block that uses it (`int k = -196;`).
 - **A constant compared in a loop.** chunk_33's `func_800550C0` loads the
   1 its loop compares with before zeroing the count; `one = 1;` written
   there and compared with (`== one`) matched, a literal 1 was loaded after

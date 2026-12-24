@@ -51,8 +51,8 @@ the first field, and a second pointer to `h` did not change it.
 | Function | State | Notes |
 |---|---|---|
 | `func_8001F7E4` | parked | the particles drawn as sprites: a first draft, registers (263 off, wave 3) |
-| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers (68 off, wave 4: the lens read before the rotation is set, two coordinates' order, one split) |
-| `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (31 off, wave 4: `lens = cam->m_lens;` in a `do { } while (0)`) |
+| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers only (27 off, group 1i: the count set first, the rotation in a `do { } while (0)`) |
+| `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (24 off, group 1i: the Z scale's sum in an inline) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
 | `func_800203A8` | matches | a node's ends and its slot's box (wave 2) |
 | `func_8002083C` | matches | the node cursor |
@@ -180,3 +180,20 @@ radius;`, it matches; the earlier finds (the `do { } while (0)` and `x =
 -y`) aren't needed. A spec of 24 variants for `tools/sweep.py edits` (which
 of x, y in a variable of its own, where the negation goes) found it; only
 the one with both shifts and the negation separate matches.
+
+## Group 1i: `func_8001FCC8` (68 to 27 off), `func_8001FEE4` (31 to 24)
+
+- `func_8001FCC8`: the original loads the loop's count (100, `$t8`)
+  among the prologue's stores, so it's set first: `i = 100;` at the top
+  and `for (; i != 0; ...)`, 68 to 43 off and no runs out of place. Then
+  a `tools/sweep.py dowhile` find, `GTE_SET_ROT_VA` in a `do { } while
+  (0)` with the lens read after it (as the original, which loads the
+  lens in `$v0` after the rotation): 27. Left: the Z scale's two shifts
+  swapped, the camera's position, the table and the count in other
+  registers. Neither the inline below nor the sum's operand order moves
+  the shifts here.
+- `func_8001FEE4`: the permuter (score 195 to 140) put the Z scale's sum
+  in an inline, `ZSum07(m_14, m_14 << 12)` returning `(a << 11) + b`:
+  the two shifts in the original's registers. Other operand orders of the
+  inline were 31 again. Left: the matrix address, the vertices' ends and
+  the loop's registers; 20 more minutes of the permuter found nothing.
