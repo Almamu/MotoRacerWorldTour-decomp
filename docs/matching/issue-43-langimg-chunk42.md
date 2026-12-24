@@ -44,7 +44,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 |---|---|---|
 | `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
 | `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 654 of 662 built, the original's frame |
-| `func_800663AC` | parked (group 3aa) | the bikes' direction, velocity and matrix: 11 of 912 off (8 aligned), the original's frame |
+| `func_800663AC` | parked (group 3ab) | the bikes' direction, velocity and matrix: 3 of 912 off (3 aligned), the original's frame |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
 | `func_800672F0` | matched (wave 4) | the motion reset |
@@ -339,3 +339,30 @@ prologue, `func_800996D4`'s `sp + 0x20` before its `jal`, and four calls
 that take stack addresses from the hoisted registers in the original
 (`$s6`, `$fp`, `$s7`, the spill at 0xD8) where ours rebuilds them with
 `addiu`. `Half42` written out with `c` as its temporary: 26.
+
+## Group 3ab
+
+`func_800663AC`: 8 to 3 aligned (3 off, 912 instructions):
+- `Half42` (the unused half step) written out in a block of its own,
+  `{ Vec42 e; func_80099898(&e, ...); func_8009975C_v42(&d, &e, 2); }`:
+  `e`'s address, used twice, is a pseudo the loop pass merges with the
+  hoisted `sp + 0x50` (the spill at 0xD8, both uses now `lw $aN, 0xD8`),
+  and with the block closed the rotation's `MATRIX r` takes `e`'s slot as
+  the original (8 to 6; `Vec42 d, e;` in the outer block put `r` at 0x60
+  and hoisted another address, 46);
+- `Vec42 *pe = &e;` set just before the second `func_800996D4(&w, k, &b)`
+  of the `m_308` block and passed to the next call: `e`'s register is set
+  before the call, which fills the `jal`'s slot with it and builds `&b` in
+  `$a2` first, as the original (6 to 5);
+- `Vec42 *pb = &b;` declared at the top of the `m_35C` block and passed to
+  its two calls that take `b`: its set comes before `&c`'s, so the hoisted
+  `sp + 0x20` (`$s6`) is set before `sp + 0x30` (`$fp`) in the prologue
+  (5 to 3).
+Left: three calls (`func_8009975C(&b, &c, 0x400)`, `(&c, &d, 0x400)`,
+`(&d, &e, 2)`) whose destination is used once and then read back at its
+stack offsets: the original passes the hoisted register, ours rebuilds it
+(loop.c puts a pseudo used once back into its use). A pointer local
+passed to the call and to the copy keeps the register but reads the
+copy's second and third words through it (one more off); a block-local
+pointer used once, a pointer set before the `if` chain (a register of its
+own, 57), the `dowhile` and `swap` sweeps: no change.

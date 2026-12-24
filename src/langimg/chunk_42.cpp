@@ -637,14 +637,6 @@ static inline int Pitch42(Model42 *m) {
     return D_800B8884[i];
 }
 
-// Half the step from b to a (unused)
-static inline void Half42(Vec42 *d, Vec42 *a, Vec42 *b) {
-    Vec42 e;
-
-    func_80099898(&e, a, b);
-    func_8009975C_v42(d, &e, 2);
-}
-
 // r turned about z by the angle whose sine and cosine are sn and cs (the 0x1000 stored
 // through r, as the original)
 static inline void RotZ42(MATRIX *r, int sn, int cs) {
@@ -666,11 +658,9 @@ static inline void MulT42(MATRIX *a, MATRIX *r, MATRIX *out) {
     func_800997D0((Vec42 *)out->t, (Vec42 *)a->t);
 }
 
-// The original's frame; 8 aligned (11 off, 912 insns). Left: the loop's first two hoisted
-// addresses (sp + 0x20 in $s6, sp + 0x30 in $fp) set in the other order, func_800996D4's sp +
-// 0x20 set before its jal where GCC fills the slot with it, and four later calls whose stack
-// addresses the original takes from the hoisted registers ($s6, $fp, $s7, the spilled sp + 0x50)
-// where GCC rebuilds them with addiu.
+// The original's frame; 3 off (912 insns). Left: three calls whose destination (used once, then
+// read back at its stack offsets) the original takes from the hoisted registers ($s6, $fp, $s7)
+// where GCC rebuilds it with addiu: loop.c puts a pseudo used once back into its use.
 /* Each bike of the run from this one: its direction turned towards the track's (its wheels'
  * floor when in the air), its velocity from its speed, and its matrix rebuilt from the direction
  * and its lean. */
@@ -687,9 +677,12 @@ void func_800663AC(Model42 *m, Game42 *g) {
             func_80099834(&a, &m->m_64);
             func_80098F94(&a, 12);
             if (m->m_35C) {
+                // &b's pointer first: its hoisted register is set before &c's, as the original
+                Vec42 *pb = &b;
+
                 func_8009975C_v42(&c, &m->m_360, 0x10);
-                func_80099718(&b, &c, m->m_35C);
-                func_800997D0(&a, &b);
+                func_80099718(pb, &c, m->m_35C);
+                func_800997D0(&a, pb);
                 func_80098F94(&a, 12);
                 m->m_35C--;
             }
@@ -864,6 +857,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
             }
             if (m->m_308) {
                 Vec42 d, e, w, f, s, o;
+                Vec42 *pe;
                 int k;
 
                 b.x = m->m_2FC.z;
@@ -879,8 +873,10 @@ void func_800663AC(Model42 *m, Game42 *g) {
                 } else {
                     DECAY42(k, 0x199);
                 }
+                // &e in a register set before the call: the original's addiu in its delay slot
+                pe = &e;
                 func_800996D4(&w, k, &b);
-                func_8009975C_v42(&e, &w, 0x1000);
+                func_8009975C_v42(pe, &w, 0x1000);
                 VecCopyL42(&c, &e);
                 if (abs(k) < 0x1000) {
                     m->m_308 = 0;
@@ -946,7 +942,14 @@ void func_800663AC(Model42 *m, Game42 *g) {
             {
                 Vec42 d;
 
-                Half42(&d, &m->m_2F0, &m->m_2E4);
+                // half the step from m_2E4 to m_2F0 (unused), written out: e's address then
+                // shares the hoisted sp + 0x50, and its block ends so r takes its slot
+                {
+                    Vec42 e;
+
+                    func_80099898(&e, &m->m_2F0, &m->m_2E4);
+                    func_8009975C_v42(&d, &e, 2);
+                }
                 func_80099908(&c, &m->m_2E4, &b);
                 func_80098E9C(&c);
                 m->m_2A4.m[0][1] = c.x;
