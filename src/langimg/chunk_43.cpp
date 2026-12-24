@@ -462,9 +462,16 @@ static inline void SetV43(Vec43 *v, int x, int y, int z) {
     v->z = z;
 }
 
+// in turned by m into out, plus m's translation: through the inline the stack addresses are
+// built before the input's stores (the arguments first), as the original
+static inline void Xf43(MATRIX *m, Vec43 *in, Vec43 *out) {
+    func_80098768(m, in, out);
+    func_800997D0(out, (Vec43 *)m->t);
+}
+
 #ifdef NON_MATCHING
 /* Each bike of the run from this one: its lean from its turn, its drawn matrix and position, its
- * parts' angles, and whether it's slower than its section allows. 34 aligned (473 of the 476
+ * parts' angles, and whether it's slower than its section allows. 31 aligned (473 of the 476
  * instructions): the last block loads m_210 and m_46C after the row's pointer (the original loads
  * them first and keeps m_468 in two registers, $a1 then $a2), so three instructions fewer. */
 void func_800678C8(Model43 *m, Tab43 *c) {
@@ -582,12 +589,7 @@ void func_800678C8(Model43 *m, Tab43 *c) {
                     }
                     SetV43(&s, 0, d, 0);
                 }
-                do {
-                    func_80098768(&r, &s, &o);
-                } while (0);
-                do {
-                    func_800997D0(&o, (Vec43 *)r.t);
-                } while (0);
+                Xf43(&r, &s, &o);
                 func_800997D0(&q, &o);
                 TCopy43(m->m_34, &q);
             }

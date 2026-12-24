@@ -2172,6 +2172,12 @@ two saved registers back in order from it).
   call. chunk_41's `func_800634BC` (matched with this, a pointer for
   `&out` set early and used once so its register is born there, and the
   next item).
+  The same inline also puts the arguments first: when the original builds
+  the call's stack addresses (`addiu $a1, $sp, 0x60; addiu $a2, $sp,
+  0x50`) before the input vector's stores (the last in the delay slot),
+  where ours stores first, the two calls written in place were the
+  inline (chunk_43's `func_800678C8`, `Xf43(&r, &s, &o)` for two calls
+  each in a `do`: 34 to 31 aligned).
 - **A matrix filled by columns.** When the original stores a 3x3 matrix
   in an order like `m[1][0]`, `m[0][1]`, `m[2][0]`, `m[0][0]`, ...,
   which no row order gives, try the source by columns (`m[0][0]`,

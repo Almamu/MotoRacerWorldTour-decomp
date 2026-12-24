@@ -275,3 +275,17 @@ or 474 instructions):
   fields itself (476 instructions but 156 aligned: the constant 7 loses
   `$t3` again);
 - the second limit without `r1` (`v <<= 1` and `v < r0`).
+
+## Group 3t
+
+`func_800678C8`: 34 to 31 aligned. The lean's turn (`func_80098768(&r,
+&s, &o)` then `func_800997D0(&o, r.t)`, each in its own `do`) through
+one inline taking the matrix and both vectors (`Xf43(&r, &s, &o)`, no
+`do`s): the original builds `$a1`/`$a2` (`&s`, `&o`) before the input's
+three stores, the last of them in the call's delay slot, which the
+inline's arguments give; with the `do`s around the inline instead, 34.
+The `slti` workaround's two arms are still needed (one multiply: 155).
+An inline for the last block's two section speeds (`Top43(m, v, b, k)`,
+for the original's copy of `b` into `$a2`): 34, the loads still late.
+Left: that block's `m_210`, `m_468` and `m_46C` loaded after the row's
+pointer (the original loads them first).
