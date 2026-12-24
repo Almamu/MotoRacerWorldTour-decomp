@@ -349,3 +349,23 @@ so the scheduler or register allocation moves it, not the source.
   invariants (the walk passes `x` and tests `!= -1`), but every loop's
   preheader in ours is after the switch. Not kept, as it's worse by
   position.
+- `func_80072A3C` (22 aligned), a lead from chunk_49's `func_80073C2C`:
+  the original's walk has three copies in its preheader (`addu $t5, $t3`
+  for `t`, `addu $t6, $a1` for `&D_800C8504`, `$t2` for the row's
+  offset) and the next index loaded into `$v1` and copied to `$t0` at the
+  loop's top. The times' store through a block-local `int *u =
+  o->m_4C;` (not `t`) gives all of the preheader's copies (15 aligned,
+  but one instruction long: 141 off by position). With the index's copy
+  as well (`int jj = j;` at the loop's top, the next index read from
+  `jj` into `j`, then `i = jj;`), the loop's top and body are the
+  original's but for registers (the next index in `$v0`, `i` in `$a3`,
+  the original's `$v1` and `$a0`) and the times' store isn't in the
+  branch's delay slot (22 aligned, 131 by position). Not kept. The head
+  (the frame's time loaded first, before the stack arguments) is as
+  before.
+- `func_80071ED8` (26 aligned): `MulRot48` split into two one-call-pair
+  inlines with `m.t` set between them (#639's `Mul41`/`Add41` shape:
+  `Mul48(&o->m_14, &r, &m); mt = m.t; Add48(mt, &o->m_14);`, `mt` set
+  once or before each, `&r` or `pr`, the copy in the second inline or
+  after it) is 172-178 aligned: the frame and every register after the
+  first product move. Not the way.
