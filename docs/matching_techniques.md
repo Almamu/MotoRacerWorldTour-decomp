@@ -1736,6 +1736,16 @@ two saved registers back in order from it).
 
 ### Temporaries and folding
 
+- **A value split into more statements to raise its priority.**
+  chunk_52b's `func_8007A198` computes each position's offset from the
+  camera, `(pp->vx - cx) >> 5`, for the next copy while the GTE turns
+  this one, so `x`, `y` and `z` live across the whole loop. As one
+  expression each, global alloc gives the loop's pointers the low
+  registers first and the three get `$t8`, `$s1` and `$t7`. As `x =
+  pp->vx; y = ...; z = ...; x -= cx; ...; x >>= 5; ...` each has two more
+  references in the loop (refs weigh by loop depth), their priority
+  passes the pointers' and they take the original's `$t1`, `$t0` and
+  `$a3` (101 to 28 off; `tools/regprio.py` shows the priorities).
 - **Bit-fields read into locals before they're used.** chunk_18's
   `func_80036964` unpacks three signed 10-bit fields and stores each
   times 4. The original extracts all three (`sll`/`sra` pairs) before it
@@ -2143,6 +2153,16 @@ two saved registers back in order from it).
 
 ### Pointers and locals
 
+- **Each loop on a pointer of its own, the shared one set after it.** A
+  stack slot that takes a register's value at a loop's exit (`sw $t6,
+  0x48($sp)` after the loop, the loop stepping `$t6`) is a variable
+  assigned the loop's pointer there, not the pointer itself: a spilled
+  pseudo has no register anywhere. chunk_52b's `func_8007A198` fills the
+  scratchpad in two loops and keeps the end in that slot; written with
+  one `d` through both loops, `d` took a saved register for the whole
+  function (226 off). With `e` for the first loop, `d = e;`, `f = d` for
+  the second and `d = f;` after it, the loops and the slot are the
+  original's (103 aligned to start the rest from).
 - **A pointer's copy in a loop: take the address in the loop's body.**
   When the original reads a struct through a copy of a pointer it holds
   in a saved register (`addu $a1, $s7, $zero` before the loop, then
