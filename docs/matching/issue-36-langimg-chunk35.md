@@ -72,7 +72,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | `func_80057FC4` | matches | a squared distance (wave 3) |
 | `func_80058070` | matches | the collisions (a fourth argument to func_80062828) |
 | `func_80058364` | matches | two bikes' models, in order |
-| `func_800583BC` | asm | 398 instructions |
+| `func_800583BC` | parked (wave 4) | the bikes' sounds and smoke: the frame and registers (far off) |
 | `func_800589B0` | matches | the race's frame of the bikes |
 | `func_80058FCC` | matches | the camera's bike's model |
 | `func_800591D4` | parked | the places: registers |
@@ -153,3 +153,30 @@ much worse, 42 off).
   entry and reads 0x10C, 0x59 and 0x64 through it), so the call is
   `func_80062828(b, &m->m_64, &m->m_11C, m)` and the model is in `$a3` as
   in the original. No change to the function itself.
+
+## Wave 4 (group 3d)
+
+`func_800583BC` (381 instructions, never written before) written and
+parked. For each bike in the race: a crash's sound (5, or 6 for the
+bike of kind 1), then, unless it has crashed, the point ahead and the
+point behind and below (a 30-degree turn, `func_8005C5D8`), the skid
+when braking hard (by the race's kind: sound 4 above some revs, or
+`D_800C68BC` for the kind-0 bike), the smoke (`D_800C5E10`'s particles,
+the handle in the bike's 0x538), and the engine by its revs (sounds 4
+and 9, or `D_800C68DC` by the bike's kind at a random pitch). It
+needed `Body35` and `Bike35` split into the fields it uses (offsets
+unchanged).
+
+What's left (about 195 instructions in an aligned diff, try_func's 324
+counts the shift):
+- the frame: the original's is 0x10 bigger. Its second block has the
+  vectors at 0x48 and 0x58 (over the first block's matrix), the SVECTOR
+  at 0x68 again, the matrix at 0x80 and the last vector at 0xA0; GCC
+  reuses the first block's vector at 0x70 for it. Inline helpers for the
+  turned point (locals in either order, the SVECTOR by value or in a
+  nested inline) give 0xF8 or 0x100 frames instead;
+- the bike's pointer in `$s4` (the original's `$s6`), the two vectors
+  passed to the sounds swapped, and the constant 0x1000 loaded twice
+  where the original reuses it for the sound's pitch;
+- `rand() & 3` in the skid's case, computed by the original and not
+  used (GCC drops the `andi`).
