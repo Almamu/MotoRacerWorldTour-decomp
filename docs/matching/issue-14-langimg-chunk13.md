@@ -57,7 +57,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8002B800` | matches | a point checked against the ground |
-| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1388 of 1390 instructions, 9 opcode runs, 78 off aligned: `|s|`'s copy, a few blocks' registers) |
+| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1390 of 1390 instructions, 8 opcode runs, 42 off aligned: `|s|`'s copy, a few blocks' registers) |
 | `func_8002CED4` | matches | a vector's height eased |
 | `func_8002D1EC` | matches | a vector's height eased towards a plane |
 | `func_8002D3C0` | matches | the channel at 0x534's states (wave 4) |
@@ -179,3 +179,16 @@ of `a` in the block (for all three uses or only the compare) all leave
 it at 78; the kind-1 product in two statements (`s = a - lim; s = s *
 (lim + 0x4CC) / 1228;`) gives the original's 1390 instructions but other
 registers (87).
+
+
+## Group 1x: greedy sweeps (aligned ranking)
+
+`tools/sweep.py greedy NAME --keep DIR` on every parked function, each
+kept rewrite read against the original (all swaps here are of adjacent
+stores or loads with no call between them).
+
+- `func_8002B91C`: 78 to 42 aligned (1189 to 961 by position):
+  `func_8009975C` and `func_800997A4` declared `void` (no call in this file
+  uses what they return; chunk_10 declares the first so too), 13 of it;
+  `int top = mo->m_C4; top += y; top -= mo->m_B8;`; and `b->m_240.vy =
+  mid - (b->m_234.vy - mid)` in a `do` (most of the 228 by position).

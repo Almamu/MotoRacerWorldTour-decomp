@@ -421,3 +421,31 @@ Two of the functions with nine saved registers, both parked:
   (it ranks by the quantities' own birth and death), so the `REG_EQUIV`
   note wasn't the cause. See docs/matching_techniques.md, "Local alloc's
   sort of three".
+
+## Group 4y (tries, nothing kept)
+
+- The sort of three checked on the range's register-only near misses
+  (chunk_46's `func_8006E144`, chunk_47's `func_80070E40`, chunk_48's
+  `func_800716A0` and `func_80071ED8`, chunk_49b's `func_80075058`,
+  chunk_53's `func_8007C780`, this chunk's `func_800806D4`, chunk_56's
+  `func_800826BC`, `func_80082BEC` and `func_80082FA8`): none of them
+  differs in a block with two or three local quantities. The differences
+  are in global alloc (saved registers, or values spanning a branch), in
+  scheduling (`func_8007C780`), or in blocks of four or more locals
+  (`func_800826BC`'s first rectangle, `func_80071ED8`'s rotations), so
+  the finding helped none of them.
+- `func_800806D4` (12 aligned): the last entry's index written in place,
+  `z = 1; if (D_800CBDC4->m_04 <= z) { z = D_800CBDC4->m_04 - 1; }`, gives
+  the original's single 1 (compared from its register, shifted in place
+  after the label) where `OT_Z55(1)` loads 1 twice; but `z` (priority
+  16667, 5 refs) then takes `$v1` before the length (6000), which the
+  original has the other way round (`$a0` and `$v1`), and the entry's
+  registers after it follow (14 aligned). Through a local length, with
+  `do { } while (0)` around the compare, the second set or the first,
+  `z` copied from a block-local: the same. A lead, if the length can
+  outrank `z`.
+- `func_80080F8C`'s two `do { } while (0)` around `k`'s set: natural
+  forms of the grey block with `g` (`int k = 0x66000000;` plain, through
+  `K55`, `k = 0x66; k <<= 24;`, `g << 8` in a local before or after `k`,
+  `k |= g << 8;`, the constant through `c`) are 13-23 aligned; none
+  replaces them.

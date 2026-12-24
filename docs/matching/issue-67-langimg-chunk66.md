@@ -280,3 +280,5 @@ Both GTE functions are C around single GTE instructions.
 
 - `func_8009593C` from 86 to 80 aligned: a greedy `tools/sweep.py` pass,
   `o->m_20`'s and `o->m_FA`'s stores in `do { } while (0)`.
+- `func_80096290` from 15 to 13 aligned (18 to 21 by position): greedy,
+  `D_800C8D94 = h` in `do { } while (0)`.

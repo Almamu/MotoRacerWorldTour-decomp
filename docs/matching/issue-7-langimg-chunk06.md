@@ -294,3 +294,22 @@ the same code, CSE already shares the address.
 The walk's copy written as `start = x0; skip = start;`, as `skip = x0;
 start = x0;` or as `start = skip = x0;`: the same code (`skip` and `x0`
 still share `$a2`). `skip = x0` in a `do { } while (0)`: 178 aligned.
+
+## Group 1x: greedy sweeps (aligned ranking)
+
+`tools/sweep.py greedy NAME --keep DIR` on every parked function, each
+kept rewrite read against the original (all swaps here are of adjacent
+stores or loads with no call between them).
+
+- `func_8001EAF4`: 45 to 21 aligned (59 to 284 by position): `run = *p++`
+  in a `do`, `left` declared before `seen`, `w = r->m_20 << 12` above the
+  cells pointer's load.
+- `func_8001F13C`: 137 to 100 aligned: `func_80099574` called through a
+  `void` alias (`func_80099574_v`; as a `void` prototype for the whole file
+  it changes the matched `func_8001F67C`), `s = (strength ^ sg); s -= sg;`,
+  `a = d->m_a[1] - d->m_a[0]` in a `do`, and four swaps of adjacent
+  statements (`k = ps->m_4B04` above `Spread06`, `dt` above `p`, `u32 t`
+  declared first, `m_28` stored before `m_def`, `m_step[1]` before
+  `m_shift[1]`).
+- `func_8001C4A0` (84 to 83 with three `do`s) not taken; `func_8001C8C0`,
+  `func_8001B974`: nothing better.

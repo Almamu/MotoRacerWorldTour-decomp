@@ -1029,7 +1029,7 @@ Ent66 *func_80096240(int id) {
 #ifdef NON_MATCHING
 /* Registers and the scheduler's order at the top: the entry count, the
  * entries' pointer and the image's offset in other registers (15 off
- * aligned) */
+ * aligned, 13 with D_800C8D94 = h in do { } while (0), a greedy sweep) */
 /* A pack loaded: its entries, an image sent to VRAM, the rest freed; the
  * PLAL entries' pointers made absolute. */
 int func_80096290(char *name) {
@@ -1044,7 +1044,9 @@ int func_80096290(char *name) {
     char *b;
     int m;
 
-    D_800C8D94 = h;
+    do {
+        D_800C8D94 = h;
+    } while (0);
     n = h[0];
     D_800CBE88 = n;
     e = (Ent66 *)(h + 2);

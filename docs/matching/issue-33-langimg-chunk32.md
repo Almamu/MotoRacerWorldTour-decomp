@@ -338,3 +338,16 @@ A `Pl32 *pl` for the view, with or without `pv`: 211-231.
   gets the original's branch but loses the store-flag index (18 aligned,
   292 by position); `c = i` in the if, `c = m & 0`, or `m ? ... : m`: 14
   aligned, 303 by position. Kept as is.
+
+## Group 3x
+
+`func_8005215C` (12 aligned, unchanged). The first loop's preheader
+has two local quantities (`&o->m_C4` and `i << 2`), which the sort of
+three can put in either order, so it isn't the cause. The original's
+`$a1` for `&o->m_C4` comes from global alloc: `int *ids;` set in both
+arms of the `if` (or before the `do`, with the second block's `ids`
+the same function-wide variable) makes it a global pseudo, and it
+takes `$a1`. But its set is then ahead of the hoisted 0x100 in the
+block, where the original's (a loop giv's start, like ours) comes
+after it, so the two are swapped (11 aligned, 14 by position). Only a value
+inserted by loop after the 0x100 sits where the original's does.

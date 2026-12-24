@@ -79,7 +79,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
 | `func_8008D27C` | matches | a vector's squares summed (GTE `sqr`) |
 | `func_8008D2B0` | matches | a vector's length |
 | `func_8008D2DC` | matches | the two-bone solver (Group 4 pass) |
-| `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (55 off, 51 aligned) |
+| `func_8008D880` | matched | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE) |
 | `func_8008DFA0` | matches | a square root (Group 5, wave 4j) |
 | `func_8008E054` | matches | a node eased towards a point |
 | `func_8008E0C4` | matches | the channels from a table (Group 5, wave 4j, continued) |
@@ -338,3 +338,19 @@ draft's) is 64.
   another order, `scale` and the divisions split, several packet stores in
   `do { } while (0)` or after their neighbours; every swap is between
   independent GTE registers or memory).
+
+## Group 5w
+
+`func_8008D880` matches. Three changes, each read off the dump:
+
+- The matrix entries in plain row order, one expression each (`m00`,
+  `m01`, `m02`, `m10`, ... `m22`, no splits): 51 to 23 aligned. The
+  earlier orders (diagonal first, splits) were sweep optima of a worse
+  base; written in row order the scheduler gives the original's.
+- The rotation's columns: `a <<= 16;` as its own statement and
+  `GTE_SET_Vn(b | a, e)`, so the `or` is `(ior low high)` and its result
+  takes the low half's register (`b | (a << 16)` is canonicalized to
+  `(ior (ashift a 16) b)`, tied to the shift); the first two columns'
+  `mfc2` results then read into `a`, `b` (the third's into `b`, `a`).
+- The translation's matrix pointer a block-local `MATRIX *t`, not the
+  loop's `m` again (`$a1` as the original's).

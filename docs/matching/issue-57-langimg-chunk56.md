@@ -263,3 +263,18 @@ small globals.
   instructions long), `w = 0xFFFF01; if (sel != i) w |= 0xFF000000;`
   (10), `-fno-schedule-insns` (15), `-fno-strength-reduce` (30).
 
+
+## Group 4y (tries, nothing kept)
+
+- `func_800826BC` (5 aligned): the first rectangle's block has four
+  local quantities (the inline's `w` at priority 10000, then `x`, `y` and
+  the load of `m_24`, 5000 each), so it's qsorted and the sort of three
+  isn't the cause. `w` isn't tied to the load: it takes `$v0` because the
+  load dies where `w` is born. The original's `w` in `$a0` needs `$v0`
+  held across `w`'s birth. The size, the width, `x` or `y` in locals
+  (any of them, or all three): no change.
+- `func_80082FA8` (4 aligned): the dash word written in the store, in a
+  block-local `w` (with or without the `do { } while (0)`), or in `c`
+  without it: 4-8 aligned, none better.
+- `func_80082BEC` (7 aligned): both colours as literals, or one: 18
+  aligned (they're hoisted, one into `$fp`).

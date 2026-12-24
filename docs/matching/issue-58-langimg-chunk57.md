@@ -58,13 +58,13 @@ with it).
 | `func_8008350C` | matches | a value slid |
 | `func_80083618` | parked | a label and its box: the text call's arguments (23 off aligned) |
 | `func_8008386C` | matches | a text cleared |
-| `func_8008388C` | parked | a message placed: registers (55 off, 37 aligned) |
+| `func_8008388C` | parked | a message placed: registers (51 off, 32 aligned) |
 | `func_80083A44` | matches | a player's HUD cleared |
 | `func_80083AB8` | matches | how far through the lap |
 | `func_80083B08` | matches | a message's slide stepped |
 | `func_80083D18` | matches | a timer set |
 | `func_80083D40`, `func_80083E14` | match | a message shown |
-| `func_80083E78` | parked | a player's message drawn, its value and five stars: the saved registers (144 off, 30 aligned) |
+| `func_80083E78` | matched | a player's message drawn, its value and five stars |
 | `func_800841BC`, `func_8008422C` | match | a node's values |
 | `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
@@ -451,3 +451,43 @@ each kept swap checked to keep the meaning):
 - `func_80084720` 94 to 78 aligned: the mark's colour word and first
   corner stored after their neighbours, the second arm's colour word in a
   `do { } while (0)`. `func_800831BC`: nothing better (10).
+
+## Group 5w
+
+- `func_80083E78` matches. `tools/regprio.py` showed the copy of `i * 4`
+  (the original's `$s3`) spilled, and `f` (`int f = 1;` at the top of the
+  image's block) live across it; `f = 1;` moved into the branch that uses
+  it (before `func_800A5F90`) let the copy have a register (30 aligned,
+  but 144 to 32 by position). Then: `y += 3 + *D_800CBD5C;` in one
+  statement (two references fewer for `y`, so `f` comes before it and
+  takes `$s3`, `y` `$s4`: 9 aligned); `D_800CC0A4` declared as an array
+  and read as `[0]` (its address loaded split, `lui $a0` then `lw $s1`)
+  with the stars' count read after the image (`x`, `y`, `img`, `n`): 1;
+  the font as `*(int *)((char *)&D_800CBD58 + (f << 2))`, `f << 2`
+  before the table's address: 0.
+- `func_8008388C` 37 to 32 aligned: the rows as byte offsets
+  (`(u8 *)h + (i << 1) + 0x08`, as `func_800831BC`'s) give `h + 2i` in
+  the original's operand order. The original stores in field order
+  (`m_08`, `m_04`, `m_10`, `m_18`, `m_1C` when `c`; `m_08`, `m_04`,
+  `m_18`, `m_1C` when not); written so, the stores come out in order but
+  the registers move (61 aligned): the original copies `w` to `$t0`
+  after `i * 4` (block-local, `$t0`) dies, ours keeps `w` out of `$t0`
+  and `$t1` (its conflicts in `-dg` include both).
+- `func_80084720` (78 aligned), the racers' loop read with `-dL`: the
+  index's multiply by 0x568 is a chain of shift-and-add givs, and each
+  field's address a giv of its own (`r`, `+0x10`, `+0x14`, `+0x38`,
+  `+0x43`: five pointers; the original has three, with `+0x38` and
+  `+0x43` as `0x28` and `0x33` off the `+0x10` one). With the racers'
+  base in a local (`Rider57 *rs = f->m_2E8;`) the count drops to 257
+  (the original's 255) but the registers move (133 aligned); the two
+  fields through a `u8 *q = (u8 *)&r->m_10` are the same insns (CSE folds
+  the offsets back). `q` as its own giv (`pos + i * sizeof(Rider57)`,
+  `pos` the first racer's `m_10`) keeps `(plus (reg pos) 40)` but the
+  giv isn't replaceable (used after the colour's branch) and doesn't
+  combine. Not committed.
+- Greedy `tools/sweep.py` passes (3 rounds each) on the big parked
+  functions of chunks 58 to 64 found nothing better: `func_8008F368`
+  (163 aligned), `func_8008FD74` (177; its only finds by position swap
+  `GTE_AVSZ3_W()` after the `mfc2` of OTZ, which changes what it reads:
+  rejected), `func_80092C70` (122), `func_8008C884` (145),
+  `func_80085C28` (119).

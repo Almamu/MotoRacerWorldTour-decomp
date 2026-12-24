@@ -336,3 +336,22 @@ added first (`(n->m_1F8 + rows[...])->m_0F`), a local for `n->m_1F4`.
   `<< 2`), and `c` through a local copy: all 6, the same registers.
 - Greedy sweeps (aligned) on `func_800678C8` (31) and `func_80068B60`
   (162): nothing better.
+
+## Group 3x
+
+`func_80068900` (6 aligned, unchanged). Its row block has well over
+three local quantities, so local alloc qsorts it and the sort of three
+(matching_techniques.md) isn't the cause. The `$a1` for `c->m_28` is
+local alloc's widened lives ("An insn between two neighbours"): its
+life stretched one insn each way covers the `addu` before its load
+(the `* 5` chain in `$v0`, `n->m_1F4` dying in `$v1`) and the load of
+`n->m_210` after its last use. That load is tied to its `<< 2` and the
+row's `addu`, so its quantity has more references, is allocated
+first, takes `$a0`, and `c->m_28` gets `$a1`. The same model gives the
+original's registers if `n->m_210` is not tied to the shift: `c->m_28`
+then gets `$a0`, the row `$a1` (stretched over `$a0`'s shift) and
+`n->m_210` `$a2`, as the original. So the lead is whatever stops that
+tie. A global index (`done = n->m_210;`) stops it, but sched1 then
+loads it before `c->m_28` (16 aligned). Locals for the index, the row
+pointer, `n->m_1F4` or `n->m_1F8`, a `u8` for the byte and pointer
+arithmetic for the row: all 6.
