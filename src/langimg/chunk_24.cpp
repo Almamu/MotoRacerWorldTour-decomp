@@ -640,8 +640,7 @@ void func_80042944(Named24 *o, Run24 *r, Def24 *d) {
     func_800A0078((char *)base + 0x44, e->m_10->m_0C);
 }
 
-#ifdef NON_MATCHING
-// The original keeps -1 and the table's address as loop constants rematerialised through $t1, and computes the bike's kind before the first call without passing it; GCC does neither.
+// Each of the five places' lines: the bike's name, its place digit and its time. The kind's test picks between two identical calls: GCC cross-jumps them after reload and the test's sll/sra stay, as in the original.
 void func_80042A30(Named24 *o, Run24 *r, Def24 *d) {
     char buf[16];
     int i;
@@ -655,11 +654,14 @@ void func_80042A30(Named24 *o, Run24 *r, Def24 *d) {
         EntryData24 *ed;
 
         if (k != -1) {
+            Bike24 *x;
+
             t = &D_800D5E48[k];
-            b = 0;
+            x = 0;
             if (k >= 0) {
-                b = &r->m_2E8[k];
+                x = &r->m_2E8[k];
             }
+            b = x;
         } else {
             t = 0;
             b = 0;
@@ -673,11 +675,15 @@ void func_80042A30(Named24 *o, Run24 *r, Def24 *d) {
         ed = e->m_10;
         if (on) {
             e->m_04f.m_flags |= 2;
-            func_800401FC(o, d, e, b->m_48, b->m_00f.m_kind);
+            if (((int)b->m_00 << 26 >> 27) == 1) {
+                func_800401FC(o, d, e, b->m_48);
+            } else {
+                func_800401FC(o, d, e, b->m_48);
+            }
         } else {
             e->m_04f.m_flags &= ~2;
         }
-        on = on && ed->m_0C[0];
+        on = on && ((s8 *)ed->m_0C)[0];
         sprintf(buf, D_800C5010, i + 1);
         e = func_80017E10(d->m_38, buf, -1);
         ed = e->m_10;
@@ -698,9 +704,6 @@ void func_80042A30(Named24 *o, Run24 *r, Def24 *d) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_24", func_80042A30);
-#endif
 
 void func_80042CF4(Named24 *o, char *name, int idx) {
     Def24 *d;

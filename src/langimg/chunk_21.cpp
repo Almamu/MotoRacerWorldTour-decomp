@@ -671,9 +671,7 @@ void func_8003BF0C(Scene21 *s) {
             D_800CBCA4 = D_800CC030[i];
         }
         p = e->m_pos;
-        D_800CBCA8 = p.vx;
-        D_800CBCAC = p.vy;
-        D_800CBCB0 = p.vz;
+        VecCopyL21((Vector3 *)&D_800CBCA8, &p);
     }
     cur = s->m_A80;
     if (cur != s->m_A84 || (s->m_A94 & 0xC)) {
@@ -688,9 +686,10 @@ void func_8003BF0C(Scene21 *s) {
                 Elem21 *el;
 
                 func_80019B2C(func_80019C78(&NEXT21(s)->m_50, NEXT21(s)->m_00), -1);
-                char *n = HookName21(D_800C4DAC, NEXT21(s)->m_00);
+                char n[0x40];
                 Hook21 *h;
 
+                sprintf(n, D_800C4DAC, NEXT21(s)->m_00);
                 h = 0;
                 FindHook21(s->m_5C, n, &h);
                 if (h && h->m_04) {
