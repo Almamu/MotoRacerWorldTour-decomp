@@ -282,3 +282,9 @@ Both GTE functions are C around single GTE instructions.
   `o->m_20`'s and `o->m_FA`'s stores in `do { } while (0)`.
 - `func_80096290` from 15 to 13 aligned (18 to 21 by position): greedy,
   `D_800C8D94 = h` in `do { } while (0)`.
+
+## Group 2ab, wave 4
+
+- `func_8009593C` (80): `Size66` as a `?:` or an if/else into a local is
+  still 80, and as a macro it is 95.
+

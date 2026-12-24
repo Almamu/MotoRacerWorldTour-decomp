@@ -369,16 +369,18 @@ int func_8009931C(Vector3 *v) {
 }
 
 #ifdef NON_MATCHING
-// 9 off (from 16): the low words' registers. Written as func_8009931C
-// (the high sum into h, copied to h2, here in a do { } while (0)), with
-// the third square's high word in h and its low word in a variable of its
-// own. The original keeps the first low word in $v1 and the second in $a1
-// (here $a1 and $a2), and copies the low sum into the result before the
-// carry (the copy's there, but after the high sum).
+// 4 off (from 8 aligned): the first two low words' registers. Written as
+// func_8009931C (the high sum into h, copied to h2, here in a do { } while
+// (0)), with the third square's high word in h and its low word in a
+// variable of its own. The result is a register variable in $a1 (as
+// func_8009923C's lzc copy, a workaround) copied right after the low sum,
+// with the high sum after it in do { } while (0): the copy before the
+// carry, as the original. Left: the original keeps the first low word in
+// $v1 and the second in $a1 (here $a1 and $a2).
 /* The squared length, or 0xFFFFFFFF past 32 bits. */
 u32 func_800993C8(Vector3 *v) {
     u32 l, h, l2, h2, l3, c, s, tl, th;
-    u32 r;
+    register u32 r asm("$5");
 
     SQR64(l, h, v->vx);
     SQR64(l2, h2, v->vy);
@@ -391,10 +393,12 @@ u32 func_800993C8(Vector3 *v) {
     h2 += l;
     SQR64(l3, h, v->vz);
     tl = s + l3;
-    h2 += h;
+    r = tl;
+    do {
+        h2 += h;
+    } while (0);
     c = tl < s;
     th = h2 + c;
-    r = tl;
     if (th) {
         r = -1;
     }

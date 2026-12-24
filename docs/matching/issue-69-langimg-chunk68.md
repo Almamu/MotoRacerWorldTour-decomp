@@ -353,3 +353,34 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   component's copy (combine won't merge a volatile load) but not the
   first's (10 to 11).
 
+## Group 2ab, wave 4
+
+- `func_800993C8` from 8 to 4 aligned: the result a register variable in
+  `$a1` (`register u32 r asm("$5")`, as `func_8009923C`'s lzc copy),
+  copied right after the low sum (`tl = s + l3; r = tl;`) with the high
+  sum after it in `do { } while (0)`, so the copy comes before the carry
+  as in the original. Without the register variable the same order is 15
+  (the copy is merged away). Left: the first two low words in `$a1`/`$a2`,
+  the original's `$v1`/`$a1`. The first carry into `l2`, `c` or `tl`, the
+  first sum's operands swapped, and `l` as a register variable in `$v1`
+  are all 4 or worse.
+- `func_80099454` (14): the square as an `asm` with a `long long` output
+  (`"=r"(p)`, `mflo %0; mfhi %D0`) puts each square in a register pair
+  (`$t0`/`$t1`, `$v0`/`$v1`) as the original does. Read through `>> 32`
+  the high word costs a `srl $x, $y, 0` and a zero (31 aligned). Through a
+  union (`union { unsigned long long ll; struct { u32 lo, hi; } w; }`) it
+  costs nothing and the first two squares come out in the original's
+  registers, but the sums take new registers (`$t2` for the high sum,
+  where the original reuses the second square's `$v1`), 21 aligned, and
+  19 at best over 16 merges of the variables (the carry into
+  `p1.w.lo`). Statement and operand orders make no difference (48 tried).
+  64-bit sums (`s.ll = p0.ll + p1.ll`, GCC's `adddi3`) 21 to 25. Using the
+  pair for only some of the squares, with the committed `u32` sums: 18 or
+  worse. The committed form stays at 14.
+- `func_800990E8` (10): no copy before the abs from `ABS(v->vx)` on the
+  field (CSE merges the loads), the load in a block local copied into
+  `x`, or the abs as an inline function: 10 each.
+- `func_8009A0B0` (43): `t->m_F4[i]` through a pointer (`f4 = &t->m_F4[i]`
+  before or after the `sprintf`, or `f4 = t->m_F4` before the loop): 43
+  or 44.
+
