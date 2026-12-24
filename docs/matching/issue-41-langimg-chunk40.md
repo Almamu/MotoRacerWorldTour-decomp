@@ -264,3 +264,15 @@ Tried, none kept:
   `y`, `z` through a pointer to it (the original's stores), `&y` or `&x`
   in a pointer local before `func_800997A4`, the `do` around that call
   dropped: 12-57, never better. A permuter run found nothing natural.
+
+## Group 3v
+
+`func_80062FB4` (4 aligned), read in sched1's dump: the stores are
+chained by memory dependences, so `&o->m_78`'s `addiu` (31) becomes
+ready only when its first store is placed, together with the four
+stores before it, and goes right before that store (it is the one
+listed with priority `7f000001`). Its pseudo then never overlaps the
+10000's, which local alloc puts in `$v0` too; sched2 can't move the
+`addiu` above the 10000's stores while they use `$v0`. The original's
+10000 in `$v1` needs the address born before those stores in sched1's
+order, which no statement order gives here.

@@ -805,11 +805,8 @@ int func_80054744(Race33 *o, int a, int b, u32 i, int k, int c, int d) {
 void func_800547F4(void) {
 }
 
-#ifdef NON_MATCHING
-// Registers only (6 off, every opcode in place): the speed's multiply by 0xB33 swaps $v0 and $v1.
-// The image pointer through an array alias (the original's lui into another register), the sums
-// built in place (v += q, sc copied into w, the x through a local), D_800C885D stored first
-// (32 to 6).
+// The speed with its lap bonus in a block-local sum, so the product of the multiply by 0xB33
+// shares its register
 void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
     int k;
     Run33 *r;
@@ -856,10 +853,13 @@ void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
         o->m_39C[i] = 0x1000;
     }
     lo = v - 0x1000;
-    v += q;
-    v += ((o->m_3A4[i] - lo - q) * o->m_39C[i]) >> 12;
-    w = sc;
-    w = (v * w >> 12) + 0x666;
+    {
+        int d = o->m_3A4[i] - lo - q;
+        int u = v + q;
+
+        u += (o->m_39C[i] * d) >> 12;
+        w = (u * sc >> 12) + 0x666;
+    }
     D_800C885D = 0x80;
     img = D_800CC28C[0];
     D_800C885C = 0;
@@ -873,9 +873,6 @@ void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
     }
     func_80077EE0(img, 0x220, x + 0x21, s->m_20 + o->m_3AC, 0x1000, w, 0);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_33", func_800547FC);
-#endif
 
 extern "C" {
 // A camera (chunk_32's Cam32), 0x5C bytes

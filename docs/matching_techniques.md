@@ -4241,6 +4241,19 @@ distances (so x's distance becomes a global pseudo and stops losing
 `$v0` to the block-long constant 30), it matched (2 off and a `do`, to
 0).
 
+**A product that should share its first operand's register: make that
+operand block-local.** Local alloc ties an insn's output to a dying
+input that is itself block-local, trying the first operand, then (for a
+commutative insn) the second. When the first operand is a global pseudo
+the tie goes to the second; in chunk_33's `func_800547FC` that was the
+constant 0xB33 (`v * sc`, `sc` moved next to its use), so the product
+and the constant shared `$a1`, which then kept `v` off it (28 aligned).
+The original has `v`, the product and the shift in one register. Taking
+the sum into a block-local `u` (`int u = v + q; u += ...; w = (u * sc >>
+12) + 0x666;`) ties the product to `u`, leaves the constant its own
+register (`$v0`), and the copy from `v` gives `v` a preference for `u`'s
+register (6 to 0).
+
 **One variable for two values read in turn.** chunk_57's `func_800842E8`
 reads a label's two parent indices, x's then y's, each tested against -1
 and used as an index. With `px` and `py` as two variables, `py` took
