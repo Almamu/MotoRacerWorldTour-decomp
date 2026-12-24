@@ -3477,6 +3477,17 @@ second read written before the y alignment's read, matched (5 off to 0).
 Reading `py` first on its own wasn't enough. When the original gives two
 values with disjoint lives the same register, try one variable for both.
 
+**A variable reused to leave a block's locals.** Local alloc places
+the pseudos that live in one block first, by priority; a variable live
+in more than one block waits for global alloc, which runs after and
+takes what's left. When a short copy in the original comes out in the
+last free register (`$a3`) and yours gets the first (`$v0`, a 2-insn
+life ranks first), put it in a variable the function uses again later.
+chunk_08's `func_80022454` stores `st` as its angles' z: `zz = (short)st;
+SVecSet08(&ang, in->m_70, in->m_72, zz);`, with `zz` the joint's z
+further down, matched (8 to 0 off); the pointer, x and y then take
+`$v0`, `$v1` and `$a2` as the original's.
+
 **One variable split in blocks to lose a register.** The other way round:
 one variable reused for several values sums their references into one
 pseudo, which can outrank a value that should come first. chunk_46's
@@ -3501,6 +3512,20 @@ before the minimum. Clamped into a second variable (`int k = r < 0 ? 0 :
 short; `r = r < 0 ? 0 : r <= 0x1000 ? r : 0x1000;` (the same variable on
 both sides) keeps the copy, and the registers after it fell into place
 (127 to 10 off).
+
+**A local's address passed through an inline isn't kept.** A call's
+`&local` argument is computed into a pseudo, and CSE makes every later
+`&local` in the block a copy of it, so across calls it sits in a saved
+register. The original sometimes has `addiu $a0, $sp, N` at each call
+instead. Passing the address through an inline function does that: the
+same calls in `static inline void Xform08(MATRIX *m, Vector3 *v, Vector3
+*r) { func_80098768(m, &v->vx, &r->vx); func_800997D0(&r->vx, m->t); }`
+load `&a` into the argument registers each time, and a one-call inline
+(`Mat08(&m, &ang)` for `func_80022CD4(&m, &ang)`) leaves the later `&m`
+to a pseudo of its own, set where the original sets it (chunk_08's
+`func_80022454`, 12 to 8 off, and the instruction count right). A
+pointer variable for the address (`pm = &m`) doesn't help: CSE merges
+it with the first `&m`.
 
 **A saved register skipped because a block's local took it.** Global
 alloc never gives a pseudo a hard register that local alloc used in a

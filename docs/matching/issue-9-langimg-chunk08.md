@@ -43,7 +43,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 | Function | State | Notes |
 |---|---|---|
 | `func_80021154` | matched | the rider's animation: 1216 instructions (groups 1f to 1h) |
-| `func_80022454` | parked | the rider's pose from the input: 12 off (11 aligned), the right length (group 1l) |
+| `func_80022454` | matches | the rider's pose from the input: the angles' z in `zz`, reused later (group 1l) |
 | `func_80022A68` | matches | the pose held or blended (wave 4) |
 | `func_80022BA8` | matches | the pose's reset |
 | `func_80022CCC`, `func_80022CD4`, `func_80022D04` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
@@ -332,3 +332,39 @@ first `&m` the pseudo the later call uses, and `pa` keeps `&a` in
 `$s0`. A pointer for `&m` set at the same place (`pm = &m`) is merged
 with the first `&m` by CSE (39). The original also copies `st` into
 `$a3` for the angles' z (`SVecSet08`), here stored from `$s7`.
+
+## Group 1l, second pass: `func_80022454`, 12 to 8 off
+
+- **The calls through inlines.** `func_80022CD4(&m, &ang)` through a
+  one-call inline (`Mat08`) passes `&m` straight (`addiu $a0, $sp,
+  0x28`), and the later `&m` gets a pseudo of its own (`$s5`, set in
+  `func_800980F4`'s delay slot), as the original; the first
+  `func_80098768`/`func_800997D0` pair through `Xform08(MATRIX *, Vector3
+  *, Vector3 *)` (the shape of `Look08`'s) loads `&a` into the argument
+  registers at each call instead of keeping it in `$s0`, and `&m2` gets
+  `$s0`. `pa` is no longer needed. The second pair goes through
+  `Xform08` too (no change). 11 to 3 aligned, one instruction short (the
+  angles' z copy).
+- **The angles' z as a `short`** (`SVecSet08(&ang, in->m_70, in->m_72,
+  (short)st)`): the copy of `st` the original stores (`addu $a3, $s7`);
+  the inline's parameters as `short` do the same. Right length, 8 off.
+- `VecCopy08` dropped for the file's `VecLoad08` (the same inline).
+
+Left: the angles' four registers. Local alloc takes z's copy first (2
+references over 2 insns, sched1 having moved the copy next to its
+store), so it gets `$v0`, the angles' pointer `$v1` and x and y `$a2`
+and `$a3`; the original has the pointer in `$v0`, x, y and z in `$v1`,
+`$a2`, `$a3`, which wants the copy's life longer than x's and y's.
+Tried: the parameters in every order and of every type (`int`, `short`,
+`u16`, `u32`), the stores in other orders, `st` loaded after the call
+(the registers right, but `st` loaded again after the stores), `st` as
+a `short`, the copy in a block's local, and a five-parameter inline that
+sets the angles and makes the matrix.
+
+**It matches** with the angles' z in a variable the function uses again
+later: `zz = (short)st; SVecSet08(&ang, in->m_70, in->m_72, zz);`, `zz`
+being the joint's z further down. `zz` is then live in more than one
+block, so it isn't one of the block's locals: local alloc gives the
+pointer, x and y `$v0`, `$v1` and `$a2` by their priorities, and global
+alloc puts `zz` in `$a3` after them. `k`, `v` and `x` reused the same
+way were 5, 6 and 2 off; `zz = st` without the `short` is 101 off.
