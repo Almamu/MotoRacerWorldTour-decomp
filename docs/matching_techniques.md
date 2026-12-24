@@ -1144,6 +1144,28 @@ pointer local (`b = o->m_43C; q = &b[i];`) gives the original's two
 instructions with the `addu`'s operands the other way round. chunk_27's
 `func_80048EC4` (with the call above, 75 off to matching).
 
+**A table read once though the loop stores through pointers: declare
+it `const`.** When the original loads a global table's entry before a
+loop (`lw $v0` in the test before the loop, `addu $t8, $v0, $zero` in the
+preheader, `$t8` compared each pass) and GCC reloads it in the loop's test
+because the body stores through `int *` parameters, the table is `const`:
+loop.c only hoists a load that can't alias the stores, and GCC knows that
+only for a read-only object read directly (`extern const int T[];` and
+`T[k]`, an `ARRAY_REF` of the declaration). Through a cast pointer
+(`*(const int *)((const u8 *)&T + (k << 2))`) the load stays in the loop
+(chunk_49's `func_80073AA0`, 49 off to 39 with this alone). The same
+reasoning would let a const table's load be scheduled across a store.
+
+**One table read written three times, no local.** chunk_48's
+`func_800731EC` passes a kind's section (`kk`, read from a table by the
+loop's index) to a call and indexes two more tables with it. With `kk`
+a local, the loop pass met the store `buf[i] = o` and the table read in
+another order and swapped the two strength-reduced pointers' saved
+registers; with the read written out at each of its three uses (a macro,
+`KIND48(k, i)`), CSE still makes one load of it, and the pointers come
+out in the original's registers (8 off to matching). The permuter found
+it.
+
 A loop whose test of a count comes at the top of the body every pass,
 with a flag tested at the bottom (`beqz $s2, top`) and nothing tested
 before the loop, is `while (!done && i < n)`: GCC rotates the loop on the
@@ -2537,6 +2559,14 @@ away, that's the uninitialised local: chunk_20's `func_80039E74` picks an
 entry's picture through an inline whose local is set only when a flag
 is, and its four uses (four cases) are in `$s7`, `$fp` and two stack
 slots, each live from the function's start through the loop's calls.
+
+A variable reused for a second role (a parameter set to -1 once it's no
+longer needed, then compared with) is one pseudo with both roles' references
+and live ranges, which can push it ahead of others in the priority order.
+When the original has the second value in the same register, try a
+variable of its own: the two don't conflict, so global alloc can still
+give them one register, and the first one's priority drops (chunk_47's
+`func_80070E40`, `m = -1` in place of `pt = -1`: 56 off to 19).
 
 Which value lives across calls in `$s0`, `$s1`, ... is global-alloc's
 priority order (gcc 2.x `global.c`): the values are sorted by
