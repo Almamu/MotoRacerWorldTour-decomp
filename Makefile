@@ -287,7 +287,7 @@ langimg.chunk_14_GCC  := 2.91.66-psx
 langimg.chunk_14_CFLAGS :=
 langimg.chunk_14_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_63_GCC  := 2.91.66-psx
-langimg.chunk_63_CFLAGS :=
+langimg.chunk_63_CFLAGS := -fmove-all-movables
 langimg.chunk_63_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_34_GCC  := 2.91.66-psx
 langimg.chunk_34_CFLAGS := -fmove-all-movables
