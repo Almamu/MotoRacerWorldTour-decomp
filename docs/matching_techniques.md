@@ -2287,6 +2287,12 @@ register where the original's is a caller-saved one. chunk_26's
 `func_800452BC` keeps a switch case's object in `$a1` from a search loop
 to the call after it; declared at the case's level it was `$s7`,
 declared in the `if` block that sets and uses it `$a1`.
+The other way round, when the original keeps a pointer that's set on one
+path only in a saved register or a stack slot though it's used right
+away, that's the uninitialised local: chunk_20's `func_80039E74` picks an
+entry's picture through an inline whose local is set only when a flag
+is, and its four uses (four cases) are in `$s7`, `$fp` and two stack
+slots, each live from the function's start through the loop's calls.
 
 Which value lives across calls in `$s0`, `$s1`, ... is global-alloc's
 priority order (gcc 2.x `global.c`): the values are sorted by
@@ -2639,7 +2645,10 @@ two (or two merged into one).
 - **A jump table from 0.** A switch whose table's first entry is the
   default's target and whose range test is `sltiu 7` (not `addiu -1`,
   `sltiu 6`) has a `case 0:`: spell it out on the default's body (chunk_57's
-  `func_80083B08`).
+  `func_80083B08`). The same for a table whose first two entries go to
+  the end and whose range test is `sltiu 9` with no subtraction, though
+  its lowest case is 2: an empty `case 0: break;` (chunk_20's
+  `func_80039E74`).
 - **A narrowed load and an inline.** A short set from an int field
   (`b.x = -o->m_298`) loads it with `lhu`; passed through an inline
   taking `int`s, it's the original's `lw` (chunk_41's `func_800643E4`).
