@@ -448,3 +448,11 @@ doing the `sprintf` in both of its arms (`LangName27(name, fmt)`, 39);
 the two-`sprintf`s-per-arm form (14 aligned) leaves the first arm's two
 paths jumping to the call each with its own `la $a1`, where the original
 merges their tails (cross-jumping) as the second arm does.
+
+`func_80048494` (8 off, 6 aligned): the original builds the first table's
+address (`D_800C57EC`, the call's argument) first and the second's
+(`D_800C57F8`, stored to `D_800D5F68`) last, so the second's `addu`
+takes the scaled index's register (`$v1`, shifted in place); here the
+order is the other way round. With the small tables: the reads swapped
+is 14 aligned, both through pointers made in that order 18, the first
+through a pointer and the second read directly 18.

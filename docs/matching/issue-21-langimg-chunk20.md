@@ -176,3 +176,17 @@ with `lhu` in case 0, using only its low half). Also seen in the
 original: `p->m_00` is loaded once before the loop into `$t3` for the
 `!= -1` test (a loop-invariant load the halfword stores don't alias),
 while the switch loads it again.
+
+## Group 2s, wave 4
+
+`func_800394D8` (62 aligned). An `int i` carried through the loop
+(`i = start;` before it, `p->m_0A = --i;`, `(short)i < 0`, `p->m_0C[(short)i]`,
+and in case 0 `p->m_0A = i = (u16)p->m_08 - 1;`) gives the original's
+index shapes: the store without an extension (`addiu; sh; move`), `sll
+16` + `bgez` for the test, `sll 16; sra 14` for the index, and the `lhu`
+of `m_08` in case 0. 69 aligned all the same, the index in `$a0` (the
+original's `$s0`). Also in the original: `m_0C` is loaded once in the
+loop's test block (`lw $a3, 0xC($s3)` next to the `m_08 < n` test) and
+used by the body and by the first call after the loop; with it in a local
+set there (`l = p->m_0C;`) it was 94 aligned, 89 with that call's
+argument through `l` as well.
