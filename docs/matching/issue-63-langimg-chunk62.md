@@ -22,7 +22,7 @@ and a tree of nodes (`Node62`, a child at 0 and a sibling at 8):
 
 One file, `src/langimg/chunk_62.cpp`, 0x8008D168-0x8008F368.
 
-13 functions: 8 match, 2 are parked, 3 are still asm (at first; the passes below match more).
+13 functions: 8 match, 2 are parked, 3 are still asm (at first; the passes below match more, and group 5r parks `func_8008E70C`).
 
 ## The settings
 
@@ -87,7 +87,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
 | `func_8008E354` | matches | the channels listed, positions cleared |
 | `func_8008E46C` | matches | the channels listed, eased where flagged |
 | `func_8008E658` | matches | an animation given a model |
-| `func_8008E70C` | asm | 792 instructions (GTE) |
+| `func_8008E70C` | parked | the animation drawn unlit (group 5r: 795 of 791, 367 aligned) |
 
 ## Group C follow-up
 
@@ -240,3 +240,36 @@ stayed 15 to 28 off.
   its home slot, the epilogue is GCC's, and its two `sub`s (which splat
   marks hand-written) are `MULSHIFT`'s (`ori $x, $zero, 0x20; sub`). The
   GTE moves are `asm`s. Still asm for its size.
+
+## Group 5r: `func_8008E70C` written and parked
+
+The unlit form of chunk_63's `func_8008FD74` (its shadow `func_8008F368`),
+written from scratch with the same helpers (`Mul62`, `Tr62`, `SPLIT62` as a
+statement expression; chunk_63's write-up and the techniques' "The big
+drawing functions" have them):
+
+- the Z scale factors saved, the matrix (the camera's at 0x40 by default)
+  as the light matrix and the background colour; the model's origin
+  projected through the first channel's matrix (in the model's order at
+  0x24) for its depth and new Z scale factors from its size; an ordering
+  table of 512 entries cleared in the packet buffer and linked into the
+  main one;
+- for each channel (from the first, `(s8)a->m_00` of them): its matrix
+  times the light matrix as the rotation, its translation in two halves;
+  its part's faces (`Face62`, 0x1C bytes: the point offsets in the low and
+  high halves of two words, 0xFFFF for a triangle's fourth) projected with
+  `rtpt` from the model's points (0x14) and the points the flags
+  0x40000-0x200000 name kept in the model's projected points (0x0C), then
+  POLY_FT3/FT4 packets culled by the flags (0x7E038000) and `nclip`, at
+  the average depth plus a bias, dropped (but counted) when the depth's
+  flags (0x12) or bit 9 are set, clamped to the main table's length less
+  six; then the part's other points (0x18: threes in the low byte, ones in
+  the high) projected into the projected points;
+- the model's own faces (0x40 of them, at 0x4C) drawn from the projected
+  points in the same way; the count at 0x36.
+
+Parked at 795 instructions (791), the frame 8 bytes smaller, 367 differ
+aligned: the original spills the channel pointer (0x50) and reads it back
+for its part's fields, and schedules the loads at the top otherwise. `Anim62`,
+`Model62` and `Part62` grew the fields it reads (the other functions match
+as before).

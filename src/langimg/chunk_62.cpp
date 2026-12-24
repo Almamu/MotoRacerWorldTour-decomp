@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "gte.h"
+#include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses, -fmove-all-movables
  * (docs/matching/issue-63-langimg-chunk62.md). */
@@ -9,18 +10,50 @@ extern "C" {
 struct Vec62 {
     long vx, vy, vz;
 };
+// A textured face (0x1C bytes, chunk_63's Face63): its three or four
+// points' offsets (the fourth 0xFFFF for a triangle), its UVs and flags
+struct Face62 {
+    u32 m_00;
+    u32 m_04;
+    u32 m_08;
+    int m_0C; // the first UV and the CLUT
+    int m_10; // the second UV and the page
+    u32 m_14; // the third UV (and the fourth's, a quad's)
+    int m_18; // flags: 0x40000-0x200000 the points to keep, 11-12 a bias
+};
 // A model's part
 struct Part62 {
-    u8 m_00[0x24];
+    u8 m_00[0x14];
+    u16 m_14; // how many faces
+    u8 m_16[2];
+    u16 m_18; // how many points: in threes (low byte), then one at a time
+    u8 m_1A[4];
+    short m_1E; // the first
+    Face62 *m_20;
     u32 m_24;
+};
+// A point (8 bytes)
+struct Pt62 {
+    int m_00, m_04;
 };
 // A model: its parts
 struct Model62 {
     short m_00; // how many parts
     u8 m_02[8];
     short m_0A;
-    u8 m_0C[0x1C];
+    Pt62 *m_0C; // its points, projected
+    u8 m_10[4];
+    Pt62 *m_14; // its points
+    u8 m_18[4];
+    short m_1C; // its points' shift
+    short m_1E;
+    int m_20; // its size
+    s8 *m_24; // the channels, in drawing order
     Part62 **m_28;
+    u8 m_2C[0x14];
+    u16 m_40; // how many faces of its own
+    u8 m_42[0xA];
+    Face62 *m_4C;
 };
 // A channel (0x80 bytes, chunk_64's Chan64)
 struct Chan62 {
@@ -41,12 +74,19 @@ struct Chan62 {
 // An animation's channels (chunk_64's Anim64)
 struct Anim62 {
     u8 m_00; // how many channels
-    u8 m_01[3];
+    u8 m_01;
+    u16 m_02; // the channels' mask
     Model62 *m_04;
     Chan62 *m_08;
     int m_0C;
-    u8 m_10[0x1C];
+    u8 m_10[0x14];
+    short m_24; // the depth's bias
+    u8 m_26;
+    s8 m_27;  // added to the CLUTs' high bytes
+    u32 m_28; // the colour
     int m_2C[2];
+    u8 m_34[2];
+    short m_36; // how many faces were drawn
 };
 // Three coordinates packed in 10 bits each (chunk_64's Pack64, signed)
 struct Pack62 {
@@ -96,6 +136,37 @@ struct Pair62 {
 };
 
 extern Pair62 D_800C8D34[];
+// The camera (cobjet.h's Camera)
+struct Lens62 {
+    u8 m_00[0x14];
+    int m_14;
+    u8 m_18[4];
+    int m_1C;
+};
+struct Cam62 {
+    u8 m_00[0x40];
+    MATRIX m_40;
+    u8 m_60[0xDC];
+    Lens62 *m_13C;
+};
+struct Otl62 {
+    u8 m_00[4];
+    int m_04; // its length
+};
+extern Cam62 *D_800C8864;
+extern u8 *D_800C8C70;     // the next free GPU packet
+extern u_long *D_800CBDC0; // the ordering table
+extern Otl62 *D_800CBDC4;
+void ClearOTagR(u_long *ot, int n);
+// The model's own ordering table
+struct Ot62 {
+    u_long *m_00;
+    u_long *m_04;
+    int m_08;
+    int m_0C;
+    int m_10; // its nearest depth
+};
+void func_8008E70C(Anim62 *a, MATRIX *m);
 
 int func_8009923C(Vec62 *v);
 void func_80098768(MATRIX *m, Vec62 *v, Vec62 *out);
@@ -954,4 +1025,521 @@ void func_8008E658(Anim62 *o, Model62 *m) {
     *(Pair62 *)o->m_2C = D_800C8D34[o->m_04->m_0A];
 }
 
+#ifdef NON_MATCHING
+// The GTE's operations as this function issues them
+#define GTE_LIR_N() __asm__ volatile(".word 0x4A4BE012")                 // mvmva 1, 1, 3, 3, 0
+#define GTE_LV0_N() __asm__ volatile(".word 0x4A4A6012")                 // mvmva 1, 1, 0, 3, 0
+#define GTE_LV1_N() __asm__ volatile(".word 0x4A4AE012")                 // mvmva 1, 1, 1, 3, 0
+#define GTE_LIR_SF0() __asm__ volatile("nop\n\tnop\n\t.word 0x4A43E012") // mvmva 0, 1, 3, 3, 0
+#define GTE_LV0BK_N() __asm__ volatile(".word 0x4A4A2012")               // mvmva 1, 1, 0, 1, 0
+#define GTE_AVSZ3_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4B58002D")
+#define GTE_NCLIP_W() __asm__ volatile("nop\n\tnop\n\t.word 0x4B400006")
+#define GTE_RTPT_N() __asm__ volatile(".word 0x4A280030")
+#define ADD_PRIM62(ot, p) \
+    ({ \
+        u32 _l, _p; \
+        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
+                         : "=&r"(_l), "=&r"(_p) \
+                         : "r"(ot), "r"(p)); \
+    })
+
+// A value split in 15-bit halves, its sign on both
+#define SPLIT62(x, hi) \
+    ({ \
+        if (x < 0) { \
+            x = -x; \
+            hi = -(x >> 15); \
+            x = -(x & 0x7FFF); \
+        } else { \
+            hi = x >> 15; \
+            x &= 0x7FFF; \
+        } \
+    })
+
+// The rotation: the light matrix times m, column by column (each variable
+// reused as the original's registers are)
+static inline void Mul62(int *m) {
+    int a, b, c, d, e, f;
+
+    a = m[0];
+    b = m[1];
+    c = m[3];
+    GTE_MTC2(a, 9);
+    GTE_MTC2(b >> 16, 10);
+    GTE_MTC2(c, 11);
+    a = (u32)a >> 16;
+    c = (u32)c >> 16;
+    GTE_LIR_N();
+    d = m[2];
+    GTE_MTC2(c, 1);
+    a |= d << 16;
+    GTE_MTC2(a, 0);
+    GTE_MFC2(a, 9);
+    GTE_MFC2(c, 10);
+    GTE_MFC2(e, 11);
+    GTE_LV0_N();
+    d = (b & 0xFFFF) | (d & 0xFFFF0000);
+    GTE_MTC2(d, 2);
+    GTE_LWC2(3, 16, m);
+    GTE_MFC2(b, 9);
+    GTE_MFC2(d, 10);
+    GTE_MFC2(f, 11);
+    GTE_LV1_N();
+    GTE_CTC2((a & 0xFFFF) | (b << 16), 0);
+    GTE_CTC2((e & 0xFFFF) | (f << 16), 3);
+    GTE_MFC2(a, 9);
+    GTE_MFC2(b, 10);
+    GTE_CTC2((a & 0xFFFF) | (c << 16), 1);
+    GTE_MFC2(a, 11);
+    GTE_CTC2((d & 0xFFFF) | (b << 16), 2);
+    GTE_CTC2(a, 4);
+}
+
+// The translation: v by the light matrix plus the background colour, in two
+// halves of 15 bits (the high one unscaled and shifted back by 3)
+static inline void Tr62(Vec62 *v) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
+    int xh, yh, zh;
+
+    SPLIT62(x, xh);
+    SPLIT62(y, yh);
+    SPLIT62(z, zh);
+    GTE_MTC2(xh, 9);
+    GTE_MTC2(yh, 10);
+    GTE_MTC2(zh, 11);
+    GTE_LIR_SF0();
+    GTE_MTC2((x & 0xFFFF) | (y << 16), 0);
+    GTE_MTC2(z, 1);
+    GTE_MFC2(xh, 25);
+    GTE_MFC2(yh, 26);
+    GTE_MFC2(zh, 27);
+    GTE_LV0BK_N();
+    xh <<= 3;
+    yh <<= 3;
+    zh <<= 3;
+    GTE_MFC2(x, 25);
+    GTE_MFC2(y, 26);
+    GTE_MFC2(z, 27);
+    x += xh;
+    y += yh;
+    z += zh;
+    GTE_CTC2(x, 5);
+    GTE_CTC2(y, 6);
+    GTE_CTC2(z, 7);
+}
+
+/* The animation drawn without lighting (chunk_63's func_8008F368 and
+ * func_8008FD74 are its shadow and its lit form): the Z scale factors from
+ * the model's size and depth, an ordering table of its own linked into the
+ * main one, then each channel's faces projected three points at a time with
+ * the light matrix times the channel's matrix (the points its other faces
+ * share kept in the model's projected points as the flags ask), then its
+ * remaining points projected there, and last the model's own faces from
+ * those.
+ *
+ * NON_MATCHING: a first version, 795 instructions where the original has 791,
+ * the frame 8 bytes smaller, 367 differ aligned: the original spills the
+ * channel pointer (0x50) and reads it back for its part, and schedules the
+ * loads at the top otherwise. */
+void func_8008E70C(Anim62 *a, MATRIX *m) {
+    int zsf3, zsf4;
+    Chan62 *chans;
+    s8 *order;
+    u_long *ot;
+    u32 colw;
+    int col;
+    int nch;
+    Model62 *model;
+    u8 *pts;
+    u8 *proj;
+    int sh, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near;
+    Lens62 *l;
+    Ot62 sub;
+    Ot62 *s;
+    u_long *e;
+    u_long *p;
+    int cnt;
+    int len;
+
+    GTE_CFC2(zsf3, 29);
+    GTE_CFC2(zsf4, 30);
+    GTE_CTC2(0, 27);
+    GTE_CTC2(0, 28);
+    if (!m) {
+        m = &D_800C8864->m_40;
+    }
+    GTE_SET_LIGHT_M(m);
+    GTE_CTC2(m->t[0], 13);
+    GTE_CTC2(m->t[1], 14);
+    GTE_CTC2(m->t[2], 15);
+    model = a->m_04;
+    nch = (s8)a->m_00;
+    order = model->m_24;
+    sh = model->m_1C;
+    chans = a->m_08;
+    scale = 0x1000 << sh;
+    bias = -a->m_24;
+    pts = (u8 *)model->m_14;
+    proj = (u8 *)model->m_0C;
+    size = MULSHIFT(model->m_20, 0x1199, 12);
+    l = D_800C8864->m_13C;
+    w = (scale >> 8) * l->m_14;
+    d = l->m_1C << 16;
+    k = d / (w * 3);
+    s = &sub;
+    bias -= 16;
+    k2 = d / (w * 4);
+    GTE_CTC2(k, 29);
+    GTE_CTC2(k2, 30);
+    GTE_SET_RT_V((MATRIX *)chans[*order].m_10);
+    GTE_MTC2(0, 0);
+    GTE_MTC2(0, 1);
+    GTE_RTPS();
+    GTE_MFC2(sz, 19);
+    GTE_MTC2(sz, 17);
+    GTE_MTC2(sz, 18);
+    GTE_AVSZ3_W();
+    GTE_MFC2(otz, 7);
+    otz += bias;
+    z0 = otz < -0xBF ? -0xBF : (otz > 0x7FA ? 0x7FA : otz);
+    r = MULSHIFT(size, scale, 24);
+    k = 0x100000 / (r * 2);
+    k2 = 0x7FFF000 / (sz + r);
+    if (k < k2) {
+        k2 = k;
+    }
+    k = k2;
+    {
+        int a3 = k / 3;
+        int a4 = k / 4;
+
+        GTE_CTC2(a3, 29);
+        GTE_CTC2(a4, 30);
+    }
+    near = ((sz - r) * k) >> 12;
+    s->m_08 = 0x100;
+    s->m_0C = 0x80;
+    {
+        u_long *t = (u_long *)D_800C8C70;
+
+        s->m_00 = t;
+        D_800C8C70 = (u8 *)(t + 0x200);
+        ClearOTagR(t, 0x200);
+    }
+    e = D_800CBDC0 + z0;
+    *s->m_00 = *e;
+    *e = (u_long)(s->m_00 + 0x1FF) & 0xFFFFFF;
+    p = (u_long *)D_800C8C70;
+    s->m_10 = near - 0x80;
+    s->m_04 = s->m_00;
+    col = a->m_27 << 24;
+    len = D_800CBDC4->m_04;
+    ot = sub.m_04;
+    colw = a->m_28;
+    cnt = 0;
+    if (nch) {
+        do {
+            Chan62 *c = &chans[*order++];
+            u16 fl = c->m_36;
+            int nf;
+            Face62 *f;
+            u32 w0, w1;
+
+            if (fl & 0x30) {
+                continue;
+            }
+            if ((fl & a->m_02) != a->m_02) {
+                continue;
+            }
+            Mul62((int *)c->m_10);
+            Tr62((Vec62 *)&((int *)c->m_10)[5]);
+            f = c->m_3C->m_20;
+            nf = c->m_3C->m_14;
+            w0 = f->m_00;
+            w1 = f->m_04;
+            for (; nf != 0; nf--, f++) {
+                u32 i0 = w0 & 0xFFFF;
+                u32 i1 = w0 >> 16;
+                u32 i2 = w1 & 0xFFFF;
+                u32 i3;
+                int ff;
+                int flag, ms, z, b;
+                u_long *q;
+
+                GTE_LWC2(0, 0, pts + i0);
+                GTE_LWC2(1, 4, pts + i0);
+                GTE_LWC2(2, 0, pts + i1);
+                GTE_LWC2(3, 4, pts + i1);
+                GTE_LWC2(4, 0, pts + i2);
+                GTE_LWC2(5, 4, pts + i2);
+                i3 = w1 >> 16;
+                GTE_RTPT();
+                ff = f->m_18;
+                w0 = f[1].m_00;
+                w1 = f[1].m_04;
+                if (ff & 0x40000) {
+                    GTE_SWC2(12, 0, proj + i0);
+                    GTE_SWC2(17, 4, proj + i0);
+                }
+                if (ff & 0x80000) {
+                    GTE_SWC2(13, 0, proj + i1);
+                    GTE_SWC2(18, 4, proj + i1);
+                }
+                if (ff & 0x100000) {
+                    GTE_SWC2(14, 0, proj + i2);
+                    GTE_SWC2(19, 4, proj + i2);
+                }
+                GTE_CFC2(flag, 31);
+                if (i3 == 0xFFFF) {
+                    if (flag & 0x7E038000) {
+                        continue;
+                    }
+                    GTE_NCLIP();
+                    p[1] = colw | 0x24000000;
+                    q = p;
+                    GTE_MFC2(ms, 24);
+                    if (ms <= 0) {
+                        continue;
+                    }
+                    GTE_SWC2(12, 8, q);
+                    GTE_SWC2(13, 16, q);
+                    GTE_SWC2(14, 24, q);
+                    p[0] = 0x07000000;
+                    GTE_AVSZ3();
+                    p[3] = f->m_0C + col;
+                    p[5] = f->m_10;
+                    ((u16 *)p)[14] = f->m_14;
+                    GTE_MFC2(z, 7);
+                    b = (ff << 19) & 0xC0000000;
+                    b >>= 27;
+                    z += b;
+                    GTE_CFC2(flag, 31);
+                    if (!(flag & 0x12)) {
+                        z -= sub.m_10;
+                        if (!(z & 0x200)) {
+                            if (z >= len - 5) {
+                                z = len - 6;
+                            }
+                            ADD_PRIM62(ot + z, p);
+                            p += 8;
+                        }
+                    }
+                } else {
+                    int f2;
+
+                    GTE_NCLIP();
+                    p[1] = colw | 0x2C000000;
+                    q = p;
+                    GTE_MFC2(ms, 24);
+                    if (ms <= 0 && !(ff & 0x200000)) {
+                        continue;
+                    }
+                    GTE_SWC2(12, 8, q);
+                    GTE_SWC2(13, 16, q);
+                    GTE_SWC2(14, 32, q);
+                    GTE_LWC2(0, 0, pts + i3);
+                    GTE_LWC2(1, 4, pts + i3);
+                    GTE_RTPS();
+                    p[0] = 0x09000000;
+                    p[3] = f->m_0C + col;
+                    p[5] = f->m_10;
+                    GTE_SWC2(14, 24, q);
+                    if (ff & 0x200000) {
+                        GTE_SWC2(14, 0, proj + i3);
+                        GTE_SWC2(19, 4, proj + i3);
+                    }
+                    GTE_CFC2(f2, 31);
+                    flag |= f2;
+                    if (flag & 0x7E038000) {
+                        continue;
+                    }
+                    if (ms <= 0) {
+                        continue;
+                    }
+                    GTE_AVSZ4();
+                    {
+                        u32 uv = f->m_14;
+
+                        ((u16 *)p)[18] = uv;
+                        ((u16 *)p)[14] = uv >> 16;
+                    }
+                    GTE_MFC2(z, 7);
+                    b = (ff << 19) & 0xC0000000;
+                    b >>= 27;
+                    z += b;
+                    GTE_CFC2(flag, 31);
+                    if (!(flag & 0x12)) {
+                        z -= sub.m_10;
+                        if (!(z & 0x200)) {
+                            if (z >= len - 5) {
+                                z = len - 6;
+                            }
+                            ADD_PRIM62(ot + z, p);
+                            p += 10;
+                        }
+                    }
+                }
+                cnt++;
+            }
+            {
+                int n = c->m_3C->m_18;
+
+                if (n) {
+                    int n3 = n & 0xFF;
+                    int n1 = n >> 8;
+                    Pt62 *v = (Pt62 *)pts + c->m_3C->m_1E;
+                    u8 *q = proj + c->m_3C->m_1E * 8;
+                    int x0 = v->m_00;
+                    int z0_ = v->m_04;
+
+                    if (n3) {
+                        int x1 = v[1].m_00;
+                        int z1 = v[1].m_04;
+
+                        do {
+                            GTE_MTC2(x0, 0);
+                            GTE_MTC2(z0_, 1);
+                            GTE_MTC2(x1, 2);
+                            GTE_MTC2(z1, 3);
+                            GTE_LWC2(4, 16, v);
+                            GTE_LWC2(5, 20, v);
+                            GTE_RTPT();
+                            v += 3;
+                            n3--;
+                            x0 = v[0].m_00;
+                            z0_ = v[0].m_04;
+                            x1 = v[1].m_00;
+                            z1 = v[1].m_04;
+                            GTE_SWC2(12, 0, q);
+                            GTE_SWC2(17, 4, q);
+                            GTE_SWC2(13, 8, q);
+                            GTE_SWC2(18, 12, q);
+                            GTE_SWC2(14, 16, q);
+                            GTE_SWC2(19, 20, q);
+                            q += 0x18;
+                        } while (n3);
+                    }
+                    while (n1) {
+                        GTE_MTC2(x0, 0);
+                        GTE_MTC2(z0_, 1);
+                        GTE_RTPS();
+                        v++;
+                        n1--;
+                        x0 = v->m_00;
+                        z0_ = v->m_04;
+                        GTE_SWC2(14, 0, q);
+                        GTE_SWC2(19, 4, q);
+                        q += 8;
+                    }
+                }
+            }
+        } while (--nch);
+    }
+    {
+        Model62 *mo = a->m_04;
+        int nf = mo->m_40;
+        Face62 *f = mo->m_4C;
+
+        for (; nf != 0; nf--, f++) {
+            u32 w0 = f->m_00;
+            u32 w1 = f->m_04;
+            u8 *va = proj + (w0 & 0xFFFF);
+            u8 *vb = proj + (w0 >> 16);
+            u8 *vc = proj + (w1 & 0xFFFF);
+            u32 i3 = w1 >> 16;
+            int ms, z, b;
+            u_long *q;
+
+            GTE_LWC2(12, 0, va);
+            GTE_LWC2(17, 4, va);
+            GTE_LWC2(13, 0, vb);
+            GTE_LWC2(18, 4, vb);
+            GTE_LWC2(14, 0, vc);
+            GTE_LWC2(19, 4, vc);
+            if (i3 == 0xFFFF) {
+                GTE_NCLIP();
+                p[1] = colw | 0x24000000;
+                q = p;
+                GTE_MFC2(ms, 24);
+                if (ms <= 0) {
+                    continue;
+                }
+                GTE_SWC2(12, 8, q);
+                GTE_SWC2(13, 16, q);
+                GTE_SWC2(14, 24, q);
+                p[0] = 0x07000000;
+                GTE_AVSZ3();
+                p[3] = f->m_0C + col;
+                p[5] = f->m_10;
+                ((u16 *)p)[14] = f->m_14;
+                b = f->m_18;
+                GTE_MFC2(z, 7);
+                b = (b << 19) & 0xC0000000;
+                b >>= 27;
+                z += b;
+                z -= sub.m_10;
+                if (!(z & 0x200)) {
+                    if (z >= len - 5) {
+                        z = len - 6;
+                    }
+                    ADD_PRIM62(ot + z, p);
+                    p += 8;
+                }
+            } else {
+                u8 *vd;
+
+                GTE_NCLIP();
+                q = p;
+                GTE_SWC2(12, 8, q);
+                GTE_SWC2(13, 16, q);
+                GTE_SWC2(14, 32, q);
+                GTE_MFC2(ms, 24);
+                vd = proj + i3;
+                GTE_LWC2(14, 0, vd);
+                GTE_NCLIP_W();
+                p[1] = colw | 0x2C000000;
+                if (ms <= 0) {
+                    GTE_MFC2(ms, 24);
+                    if (ms >= 0) {
+                        continue;
+                    }
+                }
+                GTE_LWC2(16, 4, vd);
+                p[0] = 0x09000000;
+                p[3] = f->m_0C + col;
+                p[5] = f->m_10;
+                GTE_SWC2(14, 24, q);
+                GTE_AVSZ4();
+                {
+                    u32 uv = f->m_14;
+
+                    ((u16 *)p)[18] = uv;
+                    ((u16 *)p)[14] = uv >> 16;
+                }
+                b = f->m_18;
+                GTE_MFC2(z, 7);
+                b = (b << 19) & 0xC0000000;
+                b >>= 27;
+                z += b;
+                z -= sub.m_10;
+                if (!(z & 0x200)) {
+                    if (z >= len - 5) {
+                        z = len - 6;
+                    }
+                    ADD_PRIM62(ot + z, p);
+                    p += 10;
+                }
+            }
+            cnt++;
+        }
+    }
+    D_800C8C70 = (u8 *)p;
+    a->m_36 = cnt;
+    GTE_CTC2(zsf3, 29);
+    GTE_CTC2(zsf4, 30);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", func_8008E70C);
+#endif
