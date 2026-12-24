@@ -35,7 +35,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_8002659C` | matches | the bike's reset |
 | `func_80026648` | matches | once `func_80099D48` was declared to return its vector, as it does |
 | `func_80026720`, `func_800269C4`, `func_800269F0` | match | the motor's functions in the current gear |
-| `func_8002675C` | matches | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's copy kept with `OPAQUE` (group 1l) |
+| `func_8002675C` | matches | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's copy kept by taking the minimum into the clamp's variable (group 1n; `OPAQUE` before) |
 | `func_80026BCC` | matches | the engine speed's step (wave 9: the ratio's byte offset in `d`) |
 | `func_8002726C` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
 | `func_80026A1C` | matches | the clutch's engagement: its unsigned copy taken in the first test (wave 4) |
@@ -259,3 +259,13 @@ then `rp` comes first: `d = b->m_gear << 2; r = *(int *)((u8 *)rp + d);`
 with `d`, the clamp's result further down, matches. The same with the gear
 itself (`d = b->m_gear; r = rp[d];`) or with `a`, `e` or `lo` was still 3,
 and the offset in `a` or `e` 2.
+
+## Group 1n: `func_8002675C` without `OPAQUE`
+
+The minimum taken into the clamp's own variable, `r = r < x ? r : x;`
+with `r` used in the `MULSHIFT`, keeps the copy back from the clamp's
+temporary the `OPAQUE(r)` kept: the minimum's arm redefines `r`, so the
+copy `r = T` doesn't reach the later use for GCSE to propagate. It
+matches, and chunk_10 no longer includes match.h. `if (r > x) r = x;`,
+`m = x < r ? x : r`, `m = x; if (r < x) m = r;` and the minimum on a copy
+(`s = r; m = s < x ? s : x;`, 4 aligned) were all short or off.

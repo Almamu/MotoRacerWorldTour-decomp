@@ -3515,7 +3515,12 @@ The original keeps it (`addu $v1, $a0` after the arms). No plain C
 kept it in chunk_10's `func_8002675C` (an inline's return value, an
 if/else into a variable copied back, the minimum through an inline);
 `OPAQUE(r)` (match.h) right after the assignment does, and matched it.
-`-fno-gcse` keeps it too but changes the rest of the chunk.
+`-fno-gcse` keeps it too but changes the rest of the chunk. The plain
+form (group 1n) takes the minimum into `r` itself, `r = r < x ? r : x;`,
+and uses `r` after: the minimum's arm is then a new value of `r`, so
+`r = T` no longer reaches the later use and the copy stays. Written `if
+(r > x) r = x;`, or into a variable of its own (`m = x < r ? x : r`,
+`m = x; if (r < x) m = r;`), it is one short again.
 
 **A product apart from its operand needs both arms to mention it.** In
 `func_80087900` the original shifts the pitch into `$v1` and multiplies
