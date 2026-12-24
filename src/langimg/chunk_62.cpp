@@ -659,8 +659,17 @@ void func_8008E054(Node62 *o, int x, int y, int z) {
     o->m_28.vz = pz;
 }
 
-#ifdef NON_MATCHING
-// The counts' byte minimum and the coordinates' order now as the original's; left: the channel's address kept in a register for its three stores, and the table entry's copy (41 off, from 54).
+// Identity inlines: a channel's field through one keeps its address in a
+// register for the stores (func_8008E0C4)
+static inline SVECTOR *Ang62(SVECTOR *p) {
+    return p;
+}
+static inline Vec62 *Pos62(Vec62 *p) {
+    return p;
+}
+
+// (the angles' and the position's addresses through Ang62 and Pos62, and
+// the position read whole before its stores in the order y, z, x)
 void func_8008E0C4(Anim62 *o, Tab62 *t) {
     int a = o->m_00 << 24;
     int b = t->m_00 << 24;
@@ -669,7 +678,7 @@ void func_8008E0C4(Anim62 *o, Tab62 *t) {
 
     for (i = 0; i < n; i++) {
         Pack62 *p = func_800914AC(t, i);
-        SVECTOR *d = &o->m_08[i].m_14;
+        SVECTOR *d = Ang62(&o->m_08[i].m_14);
         Pack62 q;
         int x, y, z;
 
@@ -684,14 +693,21 @@ void func_8008E0C4(Anim62 *o, Tab62 *t) {
             Ent62 *e = func_80091414(t, i);
             Vec62 v;
 
+            Vec62 *dv, *sv;
+            long vx, vy, vz;
+
             SetVec62(&v, e->m_00, e->m_02, e->m_04);
-            o->m_08[i].m_28 = v;
+            dv = Pos62(&o->m_08[i].m_28);
+            sv = &v;
+            vx = sv->vx;
+            vy = sv->vy;
+            vz = sv->vz;
+            dv->vy = vy;
+            dv->vz = vz;
+            dv->vx = vx;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", func_8008E0C4);
-#endif
 
 void func_8008E1F8(Anim62 *o, Tab62 *t, int on, int *ids) {
     if (on) {

@@ -1696,7 +1696,15 @@ more, the rest lines up (412 off).
   can survive where the same constant written inline is folded: in
   `func_80012F7C`, `ClearFlags(&f, 1)` keeps `~1` in a register as the
   original does, where `f &= ~1` becomes `andi 0xFFFE` (found by the
-  permuter; that function still doesn't match otherwise).
+  permuter; that function still doesn't match otherwise). An address
+  through an identity inline (`static inline T *Id(T *p) { return p; }`)
+  stays in a register for the stores through it, where `&o->a[i].f`
+  written out folds the field's offset into each store (`sh $v1,
+  0x14($a0)`, then `addiu $a0, $a0, 0x14` for the rest). chunk_62's
+  `func_8008E0C4` matched with two (the permuter found the first). Its
+  struct copy also needed the source read through a pointer, all three
+  fields into locals before the stores: the original then reads the first
+  field from the stack and the other two from the registers just stored.
 
 - **A load whose value is never used: a volatile read.** GCC deletes a
   load into a register nothing reads; the original keeping one
