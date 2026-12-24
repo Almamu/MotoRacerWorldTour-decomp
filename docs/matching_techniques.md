@@ -131,6 +131,9 @@ So does chunk_17: `func_80034D60`'s points loop stores a constant 1 from
 pseudo that gets no saved register (all nine are taken) and is reloaded
 at its use; without the flag it's loaded into `$v0` there, and every
 `$t` register after it is one off (87 off to matching).
+So does chunk_61: `func_8008C884` keeps its packet codes (0x04000000,
+0x66000000, 0x64000000, 0x01000000) and a draw mode mask in saved
+registers through its tile loops.
 So does chunk_53: its drawing loops compute the depth limit (`len - 5`,
 written in the loop's test) in the preheader, after the branch on the
 count, which only the flag's hoisting gives (`func_8007BB24`).
@@ -2332,6 +2335,12 @@ two (or two merged into one).
   `func_8008A91C`'s four list heads and tails looked like two arrays at
   `0($sp)` and `0x10($sp)`; they are eight scalars (`Prim60 *h0 = 0, ...`).
   Hoisted constants that get no register are reloaded the same way.
+- **A constant argument through an inline function isn't folded.** GCC
+  2.91.66 folds `1 < n ? 1 : n - 1` written as a macro into `slti $v1,
+  $v0, 2`; through an inline function (`static inline int OtZ61(int z)`)
+  the 1 is a pseudo by then and stays in a register for the test
+  (`addiu $a0, $zero, 1`, `slt $v1, $a0, $v0`), as chunk_61's
+  `func_8008C884` has it for its ordering table entry.
 - **A flag set on every path before its `goto`.** The same function leaves
   its loop when a pool is empty, from any of four cases, and sets a flag.
   With `fail = 1;` once at the label the flag had three references and
