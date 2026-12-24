@@ -67,7 +67,7 @@ globals from `D_800C89D0` on.
 | `func_800803C4` | parked | a string's width: see above |
 | `func_800804B8`, `func_80080598` | match | characters to the font's symbols and back |
 | `func_80080678` | matches | a value pulsed |
-| `func_800806D4` | asm | 535 instructions |
+| `func_800806D4` | parked | a text in fixed width with a character being edited: the start and end's registers (65 off) |
 | `func_80080F30` | matches | four values cleared, then `func_8007F948` in mode 0 (its arguments passed through) |
 | `func_80080F8C` | parked | the colour: registers |
 | `func_8008106C`, `func_8008107C`, `func_800810C0` | match | the map's constructor and destructor |
@@ -134,3 +134,22 @@ Two of the functions with nine saved registers, both parked:
   puts that `ot + 1` on the stack (slot 0x58, three more loads) and gives
   the line's width `$fp`; here the reverse, and the position, the string,
   `y` and the colour come out in other saved registers.
+
+- `func_800806D4` (a text in the font's fixed width, the width of its `W`,
+  each glyph centred in its cell, aligned by the flags; the n-th character
+  is being edited: the choice in `*a` written into the text, blinking with
+  flag 0x8000; called by chunk_03's name entry) written from m2c's draft
+  and parked at 65 off, the loop's code (two sprites' colours, the
+  kerning) the original's. What it took: the colour from the flags in an
+  inline storing `p[1]` in each case (the original's stores are cross-
+  jumped, not one), its codes through `K55(0x64000000)` (an inline
+  returning its argument: the constant ored into `g << 8` as in the
+  original and still hoisted into `$s6`); the ordering table's entry
+  through an inline written `len > z ? z : len - 1` (319 to 66); the
+  stack slots in the original's order by declaring the spilled values
+  first (the saved colour, `y`, the cell width, the palette); the
+  half-width shift as a ternary. Left: the original copies the flags into
+  `$a3` for the 0x300 test and keeps the half width in `$v1`, and the
+  end's registers (`$a0` for the texture page's word, the entry's 1 loaded
+  after the table's length). The same `K55` makes `func_80080F8C` worse
+  (42 off), as nothing there is hoisted.
