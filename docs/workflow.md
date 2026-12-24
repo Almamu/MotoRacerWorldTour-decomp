@@ -46,6 +46,12 @@ The last line counts the differences and the "opcode runs out of place":
 - **Runs out of place**: the instructions themselves, their order or
   count differ. That's the source shape (step 4), or the compiler.
 
+The count is by position, so a build one instruction longer or shorter
+reads as wrong from there on. `--aligned` adds `(M aligned)`: the
+instructions that differ once the two lists are aligned (difflib, branch
+offsets ignored as well as relocations), which shows progress the
+position count hides.
+
 If the shape is wrong in ways that look structural (a loop compiled
 differently, registers wrong throughout), **check the compiler before
 anything else**:
@@ -86,7 +92,8 @@ read `gccdump.loop` (matching_techniques.md, "Loops").
 
 Before the permuter, let `tools/sweep.py` try the usual small rewrites
 one at a time; it compiles each (as try_func does, in parallel) and lists
-those with fewer instructions differing:
+those closer to the original, ranked by the aligned count (`--aligned`
+above), then by position (`--rank position` for position alone):
 
 ```sh
 tools/sweep.py ret <function>        # each callee returning int if declared void, void if not
