@@ -324,9 +324,6 @@ end:
     return dest;
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; the control flow matches, but the original swaps the saved
- * registers of arc and found, and of e and count */
 /* Looks an entry up by name: a leading backslash dropped, upper-cased,
  * CRC-32 hashed, then a binary search when the entries are sorted. */
 ArchiveEntry *FindEntry(Archive *arc, const char *name) {
@@ -364,7 +361,11 @@ ArchiveEntry *FindEntry(Archive *arc, const char *name) {
                 if (hash >= e->hash && p->hash >= hash) {
                     mid = hi >> 1;
                     p = (ArchiveEntry *)((u8 *)e + mid * esize);
-                    while (p->hash != hash) {
+                    for (;;) {
+                        if (hash == p->hash) {
+                            found = p;
+                            break;
+                        }
                         if (p->hash < hash) {
                             lo = mid + 1;
                         } else {
@@ -376,25 +377,24 @@ ArchiveEntry *FindEntry(Archive *arc, const char *name) {
                         mid = lo + ((hi - lo) >> 1);
                         p = (ArchiveEntry *)((u8 *)e + mid * stride);
                     }
-                    found = p;
                 }
             } else {
-                while (e->hash != hash) {
+                for (;;) {
+                    if (hash == e->hash) {
+                        found = e;
+                        break;
+                    }
                     if (--count == 0) {
-                        goto end;
+                        break;
                     }
                     e = (ArchiveEntry *)((u8 *)e + esize);
                 }
-                found = e;
             }
         }
     }
 end:
     return found;
 }
-#else
-INCLUDE_ASM("asm/sces/nonmatchings/chunk_01", FindEntry);
-#endif
 
 /* Reads an archive's header sector and turns each entry's byte offset into
  * a CdlLOC. */

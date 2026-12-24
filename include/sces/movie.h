@@ -78,7 +78,7 @@ extern int D_8014D0F4;
 extern int D_8014D0D0;    /* frames shown */
 extern CdlLOC D_8014D25C; /* where the movie's frames start */
 extern Choice D_8014D0F8; /* the pad, read during a movie */
-void func_8013ED84(void);
+int func_8013ED84(void);  /* returns the pad bits (the movie loop ignores them) */
 
 void strKickCD(CdlLOC *loc, int mode);
 void strSync(DECENV *dec, int mode);
@@ -94,7 +94,8 @@ u_long *strNext(DECENV *dec);
 void strCallback(void);
 void func_80134404(int *key);
 void func_80133AE4(int w, int h);
-void func_80134444(CPair *buf, u_long *p, int w, int h); /* hand-written: 16 to 24-bit strips */
+void func_80134444(CPair *buf, u_long *p, int w,
+                   int h); /* 24-bit MDEC output to 15-bit, dithered */
 void func_80134424(int *key);
 void func_80136644(u_long *in, u_long *out);
 void DecDCTReset(int mode);

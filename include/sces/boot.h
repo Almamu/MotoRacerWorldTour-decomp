@@ -123,8 +123,8 @@ int func_801360CC(void);
 int func_80135F84(void);
 void func_80134CA0(int x, int y, int color);
 void Startup(void);
-void func_8013C6F0(void *prim); /* libgpu: DrawPrim, by its use */
-void func_8013FA3C(void *a, Choice *choice);
+void func_8013C6F0(void *prim);             /* libgpu: DrawPrim, by its use */
+int func_8013FA3C(void *a, Choice *choice); /* returns a value (the movie loop ignores it) */
 int func_80134948(CPair *buf, void *image, int mode, int x, int y); /* shows a BS picture */
 extern u8 D_8014D480[];
 extern u8 D_80175480[];
