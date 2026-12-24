@@ -257,3 +257,21 @@ the camera into `$s0`.
   Left: the last `MULSHIFT`'s second temporary (`$v1` in the original,
   ours `$a3`); the row scaled through locals or `l->m_40` in one doesn't
   change it.
+
+## Group 4, wave 4l
+
+- `func_80079DC0` (6 off, unchanged): the last `MULSHIFT`'s second
+  temporary is an unused asm output, so local alloc places it last, by
+  the scheduling-widened lifetime (a block-local quantity's life is
+  stretched by an insn each way under `INSN_SCHEDULING`): in ours every
+  register to `$a2` is taken by its neighbours (the third `MULSHIFT`'s
+  outputs, the rotation's address, `GTE_SET_ROT_VA`'s `$v1`/`$a0`
+  clobbers), in the original `$v1` isn't. Not moved by: every order of
+  `ScaleRow52`'s four statements, the third row's stores after the
+  scaling, the colour's statements between the scaling and the rotation,
+  a pointer to the rotation, the inputs in locals, the temporaries
+  declared the other way round, an empty asm on any input, swap and
+  `do { } while (0)` sweeps, and a permuter run (11000 iterations).
+- `func_800798FC` (104 off): a permuter run found only the ordering
+  table's base read once for both links of a branch (no better counted).
+

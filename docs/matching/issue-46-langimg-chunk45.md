@@ -146,3 +146,13 @@ both.
   step` after the join where GCC folds `cur + (tgt - cur)` to `tgt`. A
   second variable for either half of the test, the read inside the test
   or the test split into `if`s don't fix it.
+
+## Group 4, wave 4l
+
+- `func_8006BBC4` (25 off, unchanged): the target's second name for the
+  last test, used in each of its five places in every combination (32
+  variants), all give the same code (CSE canonicalises them); a copy of
+  the target through an empty asm (`__asm__("" : "+r"(t2))`), early or
+  late, is worse (35), as is the subtraction kept from folding that way
+  (42). A greedy sweep found nothing.
+

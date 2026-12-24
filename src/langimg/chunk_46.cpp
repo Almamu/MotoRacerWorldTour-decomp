@@ -666,13 +666,13 @@ void func_8006E0FC(Snd46 *s) {
 }
 
 #ifdef NON_MATCHING
-// 29 off (100 before): the voices' bank passed through a second name for its address after the
+// 22 off (100 before): the voices' bank passed through a second name for its address after the
 // stop (D_800D11D0b: CSE kept the first call's high half in $s1 for the later ones, which pushed
-// the saved registers one along), and the gear set in each arm of the table's choice (one
-// assignment before the test is scheduled first, which gives its constants and the table other
-// registers and drops the original's per-arm shifts). Left: the call's result copied out of $v0
-// for the arms (the original shifts it there once, the gear's sign extension in the first test's
-// delay slot), and the registers that follows.
+// the saved registers one along), and the table's entry read in each arm, the gear set once
+// before the test (the original's per-arm shifts, the table in $v1). Left: the gear's sign
+// extension is scheduled before the 5's constant (the original has it in the first test's delay
+// slot), and the mode, the speed and the gear are in $a2, $a0, $a3 (the original's $a0, $a1,
+// $a2).
 extern u8 D_800D11D0b[] asm("D_800D11D0");
 /* The engine's sound: by the gear, its volume from the speed. */
 void func_8006E144(Snd46 *s, Bike46 *b) {
@@ -692,18 +692,17 @@ void func_8006E144(Snd46 *s, Bike46 *b) {
 
         s->m_08 = n;
         sp = r->m_110;
+        g = n;
         if (D_800CB5D0 != 5) {
-            g = n;
             t = D_800C8350;
             if (D_800CB5D0 == 1) {
                 t = D_800C8340;
             }
+            k = t[g];
         } else {
-            g = n;
-            t = D_800C8330;
+            k = D_800C8330[g];
         }
     }
-    k = t[g];
     sp = (sp ^ (sp >> 31)) - (sp >> 31);
     if (sp > 0) {
         if (sp > 0x13FFF) {

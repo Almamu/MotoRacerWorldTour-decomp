@@ -331,3 +331,16 @@ table's end in a local, `&ot[...]` and the entry read before the store
   keeps `o` in `$s0` (18 off), before the GTE read or between the
   loads changes nothing or breaks the frame; a permuter run (5000
   iterations) found nothing.
+
+## Group 4, wave 4l
+
+- `func_8007C1B8` (70 off): in the original the rotation's five words are
+  compiler loads (not marked handwritten) into `$v0`/`$v1`, through two
+  separately built copies of the scratchpad's address (`$t2` for words
+  0, 2, 3, `$t1` for 1 and 4), each fed to a `ctc2`. Reading the words
+  through `SCRATCH_MAT53` instead of `sm` builds the address once per
+  load (78 off, 109 instructions); a one-asm `GTE_SET_ROT_V` on the
+  scratchpad is 60 off but isn't the original's shape (its loads would be
+  handwritten). The difference vector read as `e->t[0]` before the
+  pointer to it (the original's `lw 0x14($s0)` then `addiu $s0, 0x14`)
+  is CSE'd to the same code.
