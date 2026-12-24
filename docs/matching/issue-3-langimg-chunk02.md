@@ -80,7 +80,7 @@ twice, and GCC drops the first pair.
 | `func_80016144` | matches | variadic: PsyQ's `stdarg.h`; the second loop as a `goto` |
 | `func_80016234`, `func_80016798` | match | |
 | `func_80016268`, `func_80016434`, `func_80016600` | match | the rotation setters (the inline-helpers pass, below) |
-| `func_800167B8` | parked | registers: the original moves `o` to `$a2` |
+| `func_800167B8` | matched | the original moves `o` to `$a2`: an `if` with two identical arms (group 1h) |
 | `func_800167F8` | matches | locals declared `b`, then `a`, for their stack slots |
 | `func_8001687C`, `func_80016914` | match | the angle cache |
 | `func_800168A8` | parked | the cache's address as `la` + `addu` |
@@ -211,3 +211,21 @@ doesn't move it (still 10 off), so the permuter's compile differs from
 the chunk's there. Testing `p->unk12` each time instead of a local puts
 the first part in `$v1`, but then the index reloads it (22 off). Tables
 through locals, `int v` and a `switch` were worse.
+
+## Group 1h: `func_800167B8` matches
+
+The original copies `o` from `$a0` to `$a2` and uses `$a0` for the
+second field. In a function of one block `o`'s pseudo is local and tied
+to `$a0`; a parameter copy (`Cobjet *p = o;`), temporaries, a `do { }
+while (0)`, labels and an inline didn't change that. The permuter (score
+165 to 0 in under a minute) found the same three statements in both arms
+of `if (o->m_matp)`: the jump pass merges the arms and the test goes
+with them, but flow had already seen two blocks, so `o` is a global
+pseudo and global alloc gives it `$a2` (the locals took `$v0`, `$a0`,
+`$v1` first). `if (o)` with the same arms was 8 off, `if (o->m_04 &
+0x40000)` 16 (its load stays).
+
+`func_800168A8` (still parked): with `-msplit-addresses` it builds 27
+instructions (12 off, the `lui` scheduled before the index's load), but
+the chunk's `func_80016144` stops matching with split addresses, so the
+chunk stays unsplit.

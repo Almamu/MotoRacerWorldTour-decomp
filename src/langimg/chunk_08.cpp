@@ -173,7 +173,6 @@ static inline void VecZero08(Vector3 *v) {
     v->vx = v->vy = v->vz = 0;
 }
 
-#ifdef NON_MATCHING
 // An animation (0x1C bytes), as func_80021154 indexes them
 struct Anim08 {
     u8 m_00[0x1C];
@@ -284,13 +283,11 @@ static inline void Place08(PoseObj *o, PoseInput *in, Vector3 *a, SVECTOR *s1, S
  * states, m_50) or the bumps (m_38, m_44) blend the crouch; the joint's
  * angles and position follow the lean and the steering; the rider looks
  * back (m_10E, m_142) when the bike stays slow for a while.
- * Parked: 22 of 1216 instructions differ: the m_50 clamp's two values
- * one register up ($a0/$v1 for $v1/$v0), the m_F4 sum (dy) in $t1 from
- * the start where the original adds it into $t1 from $a2, the m_5C
- * clamp's -0x555 in a delay slot (its block of its own comes and goes
- * with the registers around it), and D_800D6100/o->m_30 loaded into
- * $v0/$v1 swapped near the end. The do { } while (0) around the joint's
- * x limit (the permuter's) gives its x/y clamps the original's $a1/$a2. */
+ * The clamps are written as ?: chains, dy's sum goes to a second
+ * variable (dy2), and the frame time is read into a local before each
+ * += (the original's load order). The do { } while (0) around the
+ * joint's x limit (the permuter's) gives its x/y clamps the original's
+ * $a1/$a2. */
 void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     PoseInput *in = o->m_30;
     Vector3 pos;
@@ -309,6 +306,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     int amp, n, lim;
     int r;
     int dy;
+    int dy2;
     int bl;
     int as;
     unsigned st0;
@@ -450,12 +448,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
             p->m_50 = x2 + (0x1000 - in->m_440);
         }
         x3b = p->m_50;
-        y3 = -0x1000;
-        if (x3b >= -0x1000) {
-            y3 = x3b;
-            if (y3 > 0)
-                y3 = 0;
-        }
+        y3 = x3b < -0x1000 ? -0x1000 : x3b > 0 ? 0 : x3b;
         p->m_50 = y3;
     } else {
         p->m_34.vy += -(p->m_40.vy * 0x1400) / 4096;
@@ -580,8 +573,10 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     } else {
         x9 -= 0x200;
     }
-    dy += x9 >> 4;
-    st5 = 0;
+    dy2 = dy + (x9 >> 4);
+    do {
+        st5 = 0; // the do { } while (0) schedules it after dy's sum, as the original
+    } while (0);
     if (!flag) {
         st5 = -steer / 3;
     }
@@ -605,20 +600,14 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
         }
     }
     x10 = p->m_5C;
-    if (x10 < -0x555)
-        y10 = -0x555;
-    else {
-        y10 = x10;
-        if (x10 > 0x555)
-            y10 = 0x555;
-    }
+    y10 = x10 < -0x555 ? -0x555 : x10 > 0x555 ? 0x555 : x10;
     p->m_5C = y10;
     ((Joint08 *)o->m_3A8.m_04)->m_0C_z += -y10 >> 2;
     p->m_58 = steer;
     {
         JointPos08 *q = (JointPos08 *)o->m_3A8.m_10;
         int px = q->m_18;
-        int py = dy + q->m_1A;
+        int py = dy2 + q->m_1A;
         int pz = q->m_1C;
 
         if (p->m_126 < px) {
@@ -684,7 +673,11 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
                 }
             }
         }
-        p->m_30 = D_800D6100 + p->m_30;
+        {
+            int t = D_800D6100;
+
+            p->m_30 += t;
+        }
     } else {
         if (p->m_10C) {
             p->m_10E += D_800D6100 * 6;
@@ -712,7 +705,11 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
                 func_80091FB4(chan, (bl - 0x800) * 2, an2, chan);
             }
         } else if (p->m_10D) {
-            p->m_110 = D_800D6100 + p->m_110;
+            {
+                int t = D_800D6100;
+
+                p->m_110 += t;
+            }
             if (p->m_110 > 1000) {
                 bl = 0x1000;
                 p->m_10C = 1;
@@ -744,9 +741,6 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
         p->m_10D = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_80021154);
-#endif
 
 #ifdef NON_MATCHING
 /* A first draft (383 instructions of 389, 40 opcode runs out of place).
