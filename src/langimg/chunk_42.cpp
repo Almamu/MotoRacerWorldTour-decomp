@@ -618,10 +618,14 @@ static inline void VecSet42(Vec42 *v, int x, int y, int z) {
 }
 
 // The bike's pitch: the angle of its last move from the vertical
-// &d through a pointer: the original keeps it in $s0 for both calls
+// &d through a pointer: the original keeps it in $s0 for both calls. The index in a local of
+// its own: written in the subscript, GCSE's PRE shares the table's %hi with the m_34C block's
+// lookups (set before that test); through i, the read builds the table in $t1 after the 0x800
+// is added, as the original.
 static inline int Pitch42(Model42 *m) {
     Vec42 d, e;
     Vec42 *pd = &d;
+    int i;
 
     func_800998D0(pd, &m->m_64, &m->m_78);
     if (d.y < 0) {
@@ -629,8 +633,8 @@ static inline int Pitch42(Model42 *m) {
     }
     func_80098E9C(pd);
     VecSet42(&e, 0, 0x1000, 0);
-    // the table from its middle: a %hi of its own, not shared with the m_34C block's
-    return (&D_800B8884[0x800])[(d.x * e.x + d.y * e.y) / 4096 >> 1];
+    i = ((d.x * e.x + d.y * e.y) / 4096 >> 1) + 0x800;
+    return D_800B8884[i];
 }
 
 // Half the step from b to a (unused)
@@ -662,11 +666,11 @@ static inline void MulT42(MATRIX *a, MATRIX *r, MATRIX *out) {
     func_800997D0((Vec42 *)out->t, (Vec42 *)a->t);
 }
 
-// The original's frame; 34 aligned (915 insns for 912). Pitch42's table read through
-// &D_800B8884[0x800] keeps its own %hi as the original's (the 0x800 then folds into the %lo
-// where the original adds it to the index, one instruction short). Left: the m_34C block's
-// %hi set after the m_3FC load (the original's is the block's first instruction, in the
-// beqz's slot), and the loop's first two hoisted addresses set in the other order.
+// The original's frame; 8 aligned (11 off, 912 insns). Left: the loop's first two hoisted
+// addresses (sp + 0x20 in $s6, sp + 0x30 in $fp) set in the other order, func_800996D4's sp +
+// 0x20 set before its jal where GCC fills the slot with it, and four later calls whose stack
+// addresses the original takes from the hoisted registers ($s6, $fp, $s7, the spilled sp + 0x50)
+// where GCC rebuilds them with addiu.
 /* Each bike of the run from this one: its direction turned towards the track's (its wheels'
  * floor when in the air), its velocity from its speed, and its matrix rebuilt from the direction
  * and its lean. */
@@ -833,9 +837,12 @@ void func_800663AC(Model42 *m, Game42 *g) {
                             m->m_2A0 = 0;
                         }
                     } else {
-                        int v =
-                            (m->m_2A0 * 2 + t->m_28[m->m_1F4].m_08[m->m_210][m->m_1F8].m_06 * 8) /
-                            3;
+                        // the slope read alone and scaled in place (the original's lb and sll
+                        // in one register)
+                        int v = t->m_28[m->m_1F4].m_08[m->m_210][m->m_1F8].m_06;
+
+                        v *= 8;
+                        v = (m->m_2A0 * 2 + v) / 3;
 
                         if (m->m_424) {
                             int s = m->m_424 << 12;
@@ -844,7 +851,10 @@ void func_800663AC(Model42 *m, Game42 *g) {
                             if (m->m_3F0 == 2) {
                                 l = s >> 13;
                             }
-                            if (v > 0 ? v < l : l < v) {
+                            // one test, the original's two slts into one register
+                            int past = v > 0 ? v < l : l < v;
+
+                            if (past) {
                                 v = l;
                             }
                         }

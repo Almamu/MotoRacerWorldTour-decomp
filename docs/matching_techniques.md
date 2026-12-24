@@ -267,6 +267,16 @@ inline returning the wrapped value is copied back and forth).
 
 ### Global CSE off (`-fno-gcse`)
 
+**A table's `%hi` shared by PRE across an `if`.** When a global array is
+read inside an `if` block and again after the join, PRE can hoist one
+`lui` above the test and keep it in a saved register for both. If the
+original has its own `lui`/`addiu` at the later read, compute that
+read's index into a local first (`i = (x >> 1) + 0x800; return T[i];`):
+chunk_42's `Pitch42` (in `func_800663AC`) then builds the table after
+the index, as the original, and the block keeps its own `%hi` (34 to 32
+aligned; `(&T[0x800])[x >> 1]` also gave a separate `%hi` but folded the
+0x800 into the `%lo`).
+
 egcs's global CSE (`-fgcse`, on at `-O2`) can make two copies of a pointer
 one: after `r2 = r; ... p = r2;` it knows `p`, `r` and `r2` equal across the
 loop body's branches, and the next step `p = r + 13` comes out from `p`
@@ -917,6 +927,13 @@ the use, with no fourth saved register.
 
 ### Branches
 
+- **A `?:` test kept in a variable, one branch for both arms.** When
+  the original computes both arms' comparisons into one register (`blez
+  v, L; slt $v0, l, v` in the slot, then `slt $v0, v, l`, `L: beqz $v0`)
+  and stores once, write the test as a value: `int past = v > 0 ? v < l
+  : l < v; if (past) v = l;`. Written straight in the `if`, jump
+  threading gives each arm its own branch and store (four instructions
+  more). chunk_42's `func_800663AC`, its lean limit.
 - **A clamp's layout: `x < lo ? lo : x > hi ? hi : x`.** When the
   original tests the lower bound, then the upper with the bound set in
   the `beqz`'s delay slot and the value copied in the `j`'s (`slti; beqz
@@ -1887,6 +1904,12 @@ aligned).
 
 ### Temporaries and folding
 
+- **A loaded value scaled in place.** When the original's `lb` and
+  `sll` share a register and the loads that index it come in another
+  order than the build's, read the field alone, scale it in its own
+  statement and combine after: `int v = t->a[i].b[j][k].m_06; v *= 8; v
+  = (m->m_2A0 * 2 + v) / 3;` (chunk_42's `func_800663AC`, 29 to 8
+  aligned; `* 8` in the read's statement, 11; `v * 8` in the sum, 23).
 - **A value split into more statements to raise its priority.**
   chunk_52b's `func_8007A198` computes each position's offset from the
   camera, `(pp->vx - cx) >> 5`, for the next copy while the GTE turns

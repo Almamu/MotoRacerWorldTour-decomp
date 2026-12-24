@@ -44,7 +44,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 |---|---|---|
 | `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
 | `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 654 of 662 built, the original's frame |
-| `func_800663AC` | parked (group 3z) | the bikes' direction, velocity and matrix: 34 aligned (915 of 912 instructions), the original's frame |
+| `func_800663AC` | parked (group 3aa) | the bikes' direction, velocity and matrix: 11 of 912 off (8 aligned), the original's frame |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
 | `func_800672F0` | matched (wave 4) | the motion reset |
@@ -315,3 +315,27 @@ Not it: the table through a pointer local set at the block's start
 (`short *tb = D_800B8884;`: the `%lo` comes with it, 37) or just before
 the first lookup (47 with the old `Pitch42`, unchanged), a second name
 for the table in either place (47).
+
+## Group 3aa
+
+`func_800663AC`: 34 to 8 aligned (11 off, 912 instructions):
+- `Pitch42`'s index computed into a local (`i = (... >> 1) + 0x800;
+  return D_800B8884[i];`), the table read plainly: PRE no longer shares
+  the table's `%hi` with the `m_34C` block, whose `lui $s2` is now that
+  block's first insn (in the `beqz` slot) with its `addiu` after the
+  clamp, and `Pitch42` builds the table in `$t1` after the 0x800 is
+  added to the index, as the original (34 to 32, 916 instructions);
+- the lean limit's test as one value (`int past = v > 0 ? v < l : l < v;
+  if (past) v = l;`): written in the `if`, jump threading gave each arm
+  of the `?:` its own branch and store; in a variable, both `slt`s go to
+  one register and one branch, as the original (32 to 29, 912
+  instructions);
+- the slope read alone and scaled in place (`int v = ...m_06; v *= 8;
+  v = (m->m_2A0 * 2 + v) / 3;`): the original's load order (`m_210`
+  early) and the `lb` and `sll` in one register (29 to 8; `* 8` in the
+  first statement, 11; the read then `(.. + v * 8) / 3`, 23).
+Left: the loop's two hoisted addresses set in the other order in the
+prologue, `func_800996D4`'s `sp + 0x20` before its `jal`, and four calls
+that take stack addresses from the hoisted registers in the original
+(`$s6`, `$fp`, `$s7`, the spill at 0xD8) where ours rebuilds them with
+`addiu`. `Half42` written out with `c` as its temporary: 26.
