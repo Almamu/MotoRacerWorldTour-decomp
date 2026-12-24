@@ -207,7 +207,6 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_02d", func_80016C3C);
 #endif
 
-#ifdef NON_MATCHING
 // out = m0 * m1, translation included, through a local
 static inline void CompMatrixTo02b(MATRIX *m0, MATRIX *m1, MATRIX *out) {
     MATRIX tmp;
@@ -216,6 +215,28 @@ static inline void CompMatrixTo02b(MATRIX *m0, MATRIX *m1, MATRIX *out) {
     func_8009887C(m1->t, tmp.t);
     func_800997D0(tmp.t, m0->t);
     *out = tmp;
+}
+
+// A vector into a matrix's translation
+static inline void TSet02d(MATRIX *m, Vector3 *s) {
+    long x = s->vx;
+    long y = s->vy;
+    long z = s->vz;
+
+    m->t[0] = x;
+    m->t[1] = y;
+    m->t[2] = z;
+}
+
+// A vector copied through locals
+static inline void VSet02d(Vector3 *d, Vector3 *s) {
+    long x = s->vx;
+    long y = s->vy;
+    long z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 // The object's position seen from the camera, through a vector of its own
@@ -228,12 +249,10 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
     func_80099898(pos, &D_800C8864->m_pos, &v);
 }
 
-/* Equivalent (265 off, 103 aligned): the frame is 0x10 bigger in the
- * original (the child block's matrix at 0x30 and vector at 0x50, its
- * offset vector at 0x20), and the camera matrices' translations are copied
- * otherwise (docs/matching/issue-3-langimg-chunk02.md); the two matrix
- * products through CompMatrixTo02b took it from 461 to 423 off, the
- * camera's position through CamPos02b and a pointer to 103 aligned */
+/* The translation copies field by field through locals (TSet02d, VSet02d),
+ * and the vectors of the draw (tpos at 0x10, v at 0x20) declared once
+ * after the matrix, so that the child block's saved matrix and position go
+ * above them at 0x30 and 0x50 (docs/matching/issue-3-langimg-chunk02.md) */
 /* Draws an object and its tree: its matrix put on the matrix stack
  * (composed with its parent's, or the camera's for a camera-attached
  * one), the object drawn as its flags say, then its next sibling and its
@@ -288,6 +307,9 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                 mat = m;
             }
         }
+        Vector3 tpos;
+        Vector3 v;
+
         draw = 0;
         if (((flags & 0x12) == 0x12 || (flags & 0x10000000)) && !hidden) {
             draw = 1;
@@ -310,9 +332,16 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                         o->m_3D = lod;
                         func_80079DC0(D_800C8C68->m_items[o->m_38[lod]], mat);
                     } else if (flags & 0x400) {
-                        Vector3 pos = *(Vector3 *)mat->t;
+                        {
+                            long x = mat->t[0];
+                            long y = mat->t[1];
+                            long z = mat->t[2];
 
-                        *(Vector3 *)D_800C8864->m_C0.t = pos;
+                            tpos.vx = x;
+                            tpos.vy = y;
+                            tpos.vz = z;
+                        }
+                        TSet02d(&D_800C8864->m_C0, &tpos);
                         func_80016A8C(o, &D_800C8864->m_C0);
                     } else if (flags & 0x8000000) {
                         int lod = o->m_3C > 0 ? 0 : o->m_3C - 1;
@@ -320,9 +349,16 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                         o->m_3D = lod;
                         func_8007A198(D_800C8C68->m_items[o->m_38[lod]], &D_800C8864->m_C0);
                     } else {
-                        Vector3 pos = *(Vector3 *)mat->t;
+                        {
+                            long x = mat->t[0];
+                            long y = mat->t[1];
+                            long z = mat->t[2];
 
-                        *(Vector3 *)D_800C8864->m_A0.t = pos;
+                            tpos.vx = x;
+                            tpos.vy = y;
+                            tpos.vz = z;
+                        }
+                        TSet02d(&D_800C8864->m_A0, &tpos);
                         func_80016A8C(o, &D_800C8864->m_A0);
                     }
                 } else {
@@ -332,10 +368,15 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
             }
         }
         {
-            Vector3 pos = *(Vector3 *)mat->t;
+            long x = mat->t[0];
+            long y = mat->t[1];
+            long z = mat->t[2];
 
-            o->m_pos = pos;
+            tpos.vx = x;
+            tpos.vy = y;
+            tpos.vz = z;
         }
+        VSet02d(&o->m_pos, &tpos);
         if (o->m_40) {
             CobjetModel *child;
 
@@ -350,11 +391,9 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                     Cobjet *g;
 
                     if (child->m_40 && (g = child->m_40->m_next) && g->m_matp) {
-                        Vector3 v;
-
                         pos = child->m_pos;
                         func_80099898(&v, &o->m_68, &pos);
-                        *(Vector3 *)g->m_matp->t = v;
+                        TSet02d(g->m_matp, &v);
                     }
                     pos = *(Vector3 *)child->m_matp->t;
                     *child->m_matp = *o->m_matp;
@@ -362,7 +401,7 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                     child->m_matp->t[1] = pos.vy;
                     child->m_matp->t[2] = pos.vz;
                     func_80016E34(child, mat, hidden);
-                    pos = *(Vector3 *)child->m_matp->t;
+                    VSet02d(&pos, (Vector3 *)child->m_matp->t);
                     *child->m_matp = save;
                     child->m_matp->t[0] = pos.vx;
                     child->m_matp->t[1] = pos.vy;
@@ -378,9 +417,6 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
     D_800C4944--;
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_02d", func_80016E34);
-#endif
 
 /* Scales the parts that the list's objects of a kind use. */
 void func_80017574(CobjetList *l, CobjetPartList *parts, int a, int b, int kind) {

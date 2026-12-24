@@ -123,7 +123,7 @@ still dropped. chunk_02a is done.
 | `func_800169B8`, `func_80016A38` | match | |
 | `func_80016A8C` | matches | draw at a level of detail |
 | `func_80016C3C` | parked | a point projected with the GTE; registers (42 off) |
-| `func_80016E34` | parked | the scene tree's draw; stack addresses |
+| `func_80016E34` | matches | the scene tree's draw (group 1q) |
 | `func_80017574`, `func_80017730` | match | |
 
 - **Variadic, PsyQ's way.** `func_80016144` takes the part numbers as
@@ -332,3 +332,25 @@ the call through an inline: 39 to 53.
   worse (114 to 120) written field by field, through locals or through an
   inline `SetT02b(&D_800C8864->m_A0, pp)`, though the block itself came
   closer: try them again once the frame matches.
+
+## Group 1q: chunk_02d's `func_80016E34` matches (103 aligned to 0)
+
+- **The frame.** The original's draw vector (0x10) and the child's offset
+  vector (0x20) are one pair of `Vector3`s declared after the matrix is
+  set up (`Vector3 tpos; Vector3 v;` in the `if (!o->m_46)` block, before
+  the draw): the slots 0x10-0x2F, freed by the matrix products and the
+  camera's vectors, are then held, and the child block's saved matrix and
+  position go to 0x30 and 0x50. The draw branches' two copies and the
+  `m_pos` copy use `tpos`; the child block's `v` is the same `v`. With the
+  child block in an inline instead (one frame for its three locals) the
+  frame was 0x10 too big; a nested inline for the offset vector put it
+  above them.
+- **The copies.** Each of the three copies of the translation (into
+  `m_C0`, `m_A0` and `m_pos`) is the three words read into locals and
+  stored into `tpos` by name, then copied through an inline taking
+  pointers that reads into locals first (`TSet02d`, `VSet02d`); the
+  offset vector into the sibling's translation through `TSet02d(g->m_matp,
+  &v)`, and the position read back after the call through
+  `VSet02d(&pos, (Vector3 *)child->m_matp->t)` (the one before the call
+  stays a struct copy). With these the saved registers of `parent` and
+  `hidden` also came right, and it matched.

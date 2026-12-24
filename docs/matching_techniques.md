@@ -2416,6 +2416,27 @@ two saved registers back in order from it).
   sibling blocks can get the same stack slot; the original's frame shows
   where: `func_80016E34`'s matrix and its two vectors, both at `0x10`.
   Declared at function level they need a bigger frame.
+- **A slot held below a later block: declare it mid-block.** In C++ a
+  declaration in the middle of a block gets its slot there, after the
+  statements above it have used and freed theirs, and keeps it to the
+  block's end. chunk_02d's `func_80016E34` reuses 0x10-0x2F for its matrix
+  products and the camera's vectors, then has the draw's copy vector at
+  0x10 and the child's offset vector at 0x20 still taken when the child
+  block's saved matrix and position go to 0x30 and 0x50 (here the matrix
+  took the freed 0x10). `Vector3 tpos; Vector3 v;` declared once, after the
+  matrix is set up and before the draw, in the block that runs to the end,
+  gave the frame (and the vectors' uses in the draw branches and the child
+  block are the same variables); 103 aligned to matching with the copies
+  below.
+- **A copy stored by name, read back through a pointer.** Where the
+  original loads three words into registers, stores them to a stack
+  vector off `$sp`, then reads the second and third back through
+  `addiu $v1, $sp, 0x10` (the first kept in its register) to store them
+  elsewhere, it is `x = m->t[0]; ...; v.vx = x; ...` followed by an inline
+  copy taking pointers that reads all three into locals before its stores
+  (`VSet02d(&o->m_pos, &v)`). A plain struct copy is a `lw`/`sw` block
+  through `$t1`-`$t3`; the inline's copy with the reads interleaved with
+  the stores was worse (chunk_02d's `func_80016E34`).
 - **Which blocks free their slots (C++, GCC 2.91.66).** A block's locals
   are freed at the end of an `if` statement (its body's locals are free
   for the statements after it) or of a block at the function's top level,
@@ -5238,7 +5259,7 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   in a register (`ClearFlags`, above).
 - **Stack addresses kept in registers**: largely solved, see "Stack
   addresses kept or recomputed: inline functions" under Register
-  allocation. Still parked: chunk_02d's `func_80016E34` (423); chunk_03's `func_80018954`
+  allocation. Still parked: chunk_03's `func_80018954`
   (111); chunk_41's `func_800643E4`.
 - **A loaded value used through a copy** (chunk_67's `func_80098F94` and
   chunk_68's `func_800990E8`, the same code, 10 off aligned; chunk_73's

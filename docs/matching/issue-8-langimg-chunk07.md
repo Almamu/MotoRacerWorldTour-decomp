@@ -237,3 +237,31 @@ were all 15 to 21 aligned.
   operands): 206 aligned. Either one alone is worse (216). The
   registers (the particles in `$fp`, the OT, the length and the packet
   in `$t9`, `$t8`, `$t1`) and the hoisted `len - 6` are still open.
+
+## Group 1q: `func_8001F7E4` (still 206 aligned; three leads)
+
+Tried on top of the parked draft, none kept (each is worse aligned, the
+registers being renamed throughout):
+
+- **The clamp as an inline** (`if (z >= lim) z = len - 6; return z;`,
+  as chunk_02's `OT_Z02`) gives the original's code at both links: the
+  `slt` done once and reused by the second link, `len - 6` computed at
+  each (`addiu $v0, $t8, -0x6`) and no `(len - 6) * 4` hoisted out of
+  the loop. 244 aligned: with one fewer spilled value the frame is 8
+  bytes short (0x50) and `cz` keeps a register the original spills.
+- **The sprite table in a local** (`u8 **spr = D_800CC030;` before the
+  loop): the original's `lui`/`addiu $s4` of the table at the sprite
+  change is a spilled pseudo rematerialised by reload, not an address
+  folded into the `lw`. With it the draft has the original's 313
+  instructions and frame (0x58), 211 aligned.
+- **Copies of the packet pointers for the `swc2`s**: the original copies
+  `p` into `$a1` and `q` into `$t3` at the loop's top (and `p = q` is
+  from that copy); `p0 = p; q = p + 10; q0 = q;` with the `swc2`s
+  through `p0`/`q0` and `p = q0` gives them (211 aligned).
+
+Left: the saved registers (the original has the particles in `$fp`, the
+three sprite words and the tpage in `$s7`, `$s0`, `$s6`, `$s5`, the
+particle pointer in `$s2` and the counter in `$s3`; here `ps` takes
+`$s7` and `cz` gets `$fp`), and the spill slot at 0x1C that the original
+never touches. All three changes together are probably right; the
+allocation needs another look from there (`tools/regprio.py`).
