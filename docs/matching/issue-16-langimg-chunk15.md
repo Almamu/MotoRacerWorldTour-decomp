@@ -162,3 +162,11 @@ and the fall into `blez` on the old one. The equivalent
 `(o < 0 || n < 0) && (n > 0 || o > 0)` is 2 off; written the other way
 round inside the second group, 3. Found with a `tools/sweep.py edits`
 spec of fourteen equivalent conditions.
+
+## Group 2i, wave 4
+
+A greedy `tools/sweep.py` pass (keep the best variant, sweep again):
+`func_80030644` from 231 to 68 off (`SetSV15(&s, 0, 0, a)` in a
+`do { } while (0)`, the 0xA94 store after the motor's read, `e`'s shift
+split off) and `func_8002FBA4` from 172 to 143 (three stores in
+`do { } while (0)`s). Both still parked.

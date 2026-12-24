@@ -392,12 +392,9 @@ void func_800747A8(Obj49 *o, int dir, int *t, int n) {
     }
 }
 
-#ifdef NON_MATCHING
-// 4 off (18 before |direction| was abs(), the mode read with it and the tests read the field
-// again): the case-2 negation's read-modify-write takes a copy of the flags word (in the delay
-// slots of both branches to it) where the original uses $a1 directly.
 /* The link |direction| steps along, the direction chosen first by the mode. */
 Lnk49 *func_80074924(Obj49 *o) {
+    int w = o->m_0C; // the flags word, kept for the flip
     int n = abs(o->m_0Cf.m_a);
     int mode = o->m_08;
     Lnk49 *r;
@@ -410,7 +407,9 @@ Lnk49 *func_80074924(Obj49 *o) {
         Lnk49 *c = o->m_28;
 
         if ((c->m_08 && o->m_0Cf.m_a > 0) || (c->m_04->m_08 && o->m_0Cf.m_a < 0)) {
-            o->m_0Cf.m_a = -o->m_0Cf.m_a;
+            // the direction flipped in the word read first: as a bit-field store, GCC
+            // copies the word into another register in both branches to it
+            o->m_0C = (w & ~0xF) | (-o->m_0Cf.m_a & 0xF);
         }
         break;
     }
@@ -435,9 +434,6 @@ Lnk49 *func_80074924(Obj49 *o) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49b", func_80074924);
-#endif
 
 /* CobjetLink's destructor: its list walked (its elements' destructors are empty). */
 void CobjetLinkDtor49(Node49 *l, int f) {

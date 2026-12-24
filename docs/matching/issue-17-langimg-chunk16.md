@@ -154,3 +154,21 @@ don't either. The copy of the ratio `t = r` does survive, its one use in a `mult
 plain `SET`s). The rest of the 39 is the ratio's registers at the start
 and the `$t0`/`$a2` they shift. A permuter run from here (2000
 iterations) found nothing.
+
+## Group 2i, wave 4
+
+The motor's copy in `func_80032A14` (still 39 off), read from GCSE's
+dumps: with `-fno-gcse` the copy is gone (the 0x13C reads reload
+`b->m_motor`, 451 off), so it is PRE's. What takes it away is the last
+copy propagation (`CPROP ... pass 2`, after PRE), which only replaces
+the copy's register where the copy reaches the use's block on every path
+and `m` isn't set in that block before the use. A dead `m = 0;` before
+`hi = b->m_motor->m_13C;` keeps the copy through GCSE, but then CSE's
+second pass makes the copy canonical (it outlives a block-local `m`) and
+reads everything through it; with `m` function-scope as well, arm 2 has
+the original's shape (the `addu` in the `m_16C` test's delay slot, 0x13C
+through the copy), other registers, 49 off. Arm 1 reads 0x120 through `m`
+after the copied 0x13C read in the same block, so a dead store can't be
+the original's form there; whatever the source was, it sets one of the
+two registers between the copy and its use in a way flow deletes later.
+Details in docs/matching_techniques.md, "Open problems".

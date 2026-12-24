@@ -429,8 +429,13 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_28", func_80049C14);
 
 #ifdef NON_MATCHING
 // The middle (both runs of four lookups and the sound calls) is the original's. The margin 16 in a local (written as a literal, fold turned (D_800C8DC4 - 16) - n into D_800C8DC4 - (n + 16), and CSE that into D_800C8DC4 - r, keeping r in a saved register) and the scaled width read first (the global then loads after it, as the original) took it from 71 off to 65. Left: the first loads' order (the index of D_800C5FF4 loaded first here, one instruction early, which shifts the rest), the scaled width in $v1 (the original $v0) and the vtable call's registers at the end.
+// Group 2i, 65 to 16: D_800C5FF4 through an 8-byte alias (the index scaled before the table's
+// address, as the original), the call in a do { } while (0) and its first argument read into a
+// local after t (the permuter's find). Left: t in $v1 (D_800C8DC8 is loaded before t is added,
+// so it can't take $v0) and the vtable call's registers.
+extern u8 D_800C5FF4s[8] __asm__("D_800C5FF4");
 int func_8004A774(Mem28 *o) {
-    Scr28 *e = &D_800C5FF4[D_800D5F38];
+    Scr28 *e = &((Scr28 *)D_800C5FF4s)[D_800D5F38];
     Game28 *g = *o->m_04;
     int n, s;
     int m = 16;
@@ -444,8 +449,11 @@ int func_8004A774(Mem28 *o) {
     }
     {
         int t = func_8004C02C(e) * 281 / 256;
+        char *p = D_800C642C;
 
-        func_800A5DA4(D_800C642C, (u32)(D_800C8DC4 - m - n + t + s + D_800C8DC8 + 0x3FF) >> 10);
+        do {
+            func_800A5DA4(p, (u32)(D_800C8DC4 - m - n + t + s + D_800C8DC8 + 0x3FF) >> 10);
+        } while (0);
     }
     n -= s;
     Show28(e, n, g, &D_800CAFB8, 0);

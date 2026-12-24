@@ -186,7 +186,8 @@ struct Tex56 {
     u8 m_08[2];
     u8 m_0A, m_0B;
 };
-extern Tex56 *D_800CC0C4;
+// An array alias: the original loads it split, its high half in another register
+extern Tex56 *D_800CC0C4[];
 Quad56 func_8008D05C(int a, u8 *col, int x, int y, int w, int h);
 int func_80081A78(Cam56 *c, Vec56 *p, int n);
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1
@@ -708,7 +709,7 @@ static inline void CamAt56(Cam56 *c, Vec56 *p) {
 /* A camera at p with a quad of four textured squares in grey n: nine
  * vertices, the texture's corners split in two each way. */
 #ifdef NON_MATCHING
-// 108 off: the right shape. The original puts the returned quad's temporary at 0x20 and the colour at 0x40; ours has the colour first (0x20) and the temporary at 0x28, which moves every copy's offsets. A named Quad56 temporary adds copies; the colour in an inner block or an inline doesn't move it. Also the grid loop reads t->m_01 before the first shift where ours reads it later.
+// 107 off: the right shape. The original puts the returned quad's temporary at 0x20 and the colour at 0x40; ours has the colour first (0x20) and the temporary at 0x28, which moves every copy's offsets. A named Quad56 temporary adds copies; the colour in an inner block or an inline doesn't move it. Also the grid loop reads t->m_01 before the first shift where ours reads it later.
 int func_80081A78(Cam56 *c, Vec56 *p, int n) {
     u8 col[4];
     Tex56 *t;
@@ -729,7 +730,7 @@ int func_80081A78(Cam56 *c, Vec56 *p, int n) {
     c->m_5C[1] = func_8008D05C(0x51, col, 1, 2, 5, 4);
     c->m_5C[2] = func_8008D05C(0x51, col, 3, 4, 7, 6);
     c->m_5C[3] = func_8008D05C(0x51, col, 4, 5, 8, 7);
-    t = D_800CC0C4;
+    t = D_800CC0C4[0];
     k = 0;
     w = ((t->m_0A - t->m_00 + 1) << 8) / 2;
     wp = w >> 8;

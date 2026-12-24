@@ -40,7 +40,7 @@ executables `OK` counts.
 | `tools/try_func.py NAME [FILE] [-D NON_MATCHING] [-v] [--gcc V] [--cflags F]` | Compiles one source with the Makefile's own command for its chunk and compares one function with its `.s`, word by word (relocated fields masked). `--cflags` go last, so `-O1` wins over the Makefile's `-O2`. No linking, so it works while the chunk doesn't match. Its last line counts the differing instructions and the "opcode runs out of place": 0 runs out of place means only registers or immediates differ. |
 | `tools/diff_func.py NAME` | The same comparison on the linked build against the original. Only meaningful once everything before the function has its original size. |
 | `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command (with `mulshift.h` included first: `MULSHIFT` is declared to the permuter with `PERM_PRETEND`, workflow.md step 5). |
-| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25. A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. |
+| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `func_80030644` from 231 to 68 and chunk_17's `func_80033720` from 101 to 46, one `do { } while (0)` doing most of each. A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. |
 | `tools/regprio.py NAME [FILE] [-D NON_MATCHING] [--local] [--keep DIR]` | Which pseudo got which register, and why: global alloc's order with each pseudo's weighted references, live length, priority and variable name (`--local`: also each block's local pseudos). For two registers swapped ("Register allocation" below). |
 | `m2c` | A first draft from the `.s` file. |
 | `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). The compiler runs in the repository's root, so the dumps land there whatever the current directory; add `-dumpbase /some/dir/f` to the flags to write them as `/some/dir/f.loop` instead. |
@@ -950,6 +950,19 @@ both paths need is a hint that its statement came before the branch.
   the two copies differ in RTL until their tails. chunk_05's
   `func_8001D23C`: the clamp to `m / 2`..`(m * 2) >> 1` in two branches
   (wave 2).
+- **A chain of arms that all store the same globals.** When every arm of
+  an `if`/`else if` chain loads two addresses into `$v0` and `$v1` and
+  jumps to one shared pair of stores, write both stores in every arm,
+  the last arm too: cross-jumping merges each arm's stores into the last
+  arm's. Where the last arm sets one global after its inner `if`/`else`
+  (`if (f) a = X; else a = Y; b = Z;`), its stores stop being one
+  sequence, and an earlier arm whose two inner branches store the same
+  second value had those branches cross-jumped into each other instead
+  (that value's load shared). chunk_37's `func_8005CDA4`: the last arm
+  written `if (f) { a = X; b = Z; } else { a = Y; b = Z; }`, 134 to 15
+  off; the last 15 were a call's arguments loaded in another order, fixed
+  by reading one register argument through an inline returning it
+  (`Width37(o)` for `o->m_B4[0]`, the permuter's).
 - **A clamp's upper bound computed past the lower test.** `x < lo ? lo
   : x > hi ? hi : x` computes `hi` only on the second arm; `hi < x`
   instead of `x > hi` compiles another way (chunk_05's `func_8001D23C`).
@@ -1079,7 +1092,11 @@ inside. chunk_48's `func_800731EC` went from 71 off to 40 with it.
   there was one pointer; indexed each time (`(&b[i])->m_80`, `return
   &b[i];`) the loop pass reduced both as the original. A field read twice
   gave the second register its copy (`start %= p->m_30; n = p->m_30;`,
-  the original's `addu $t0, $v1, $zero`).
+  the original's `addu $t0, $v1, $zero`). chunk_74's `func_800A68BC` is
+  the same: four `addiu $tN, $a1, 4/8/12/16` before the loop and five
+  `addiu ..., 0x20` at its end are the fields' pointers of `s[i].m_xx`;
+  written `for (...; i++, s++)` with `s->m_xx` it was 94 of 100 off,
+  with `s[i].m_xx` 13 (and 0 after two register fixes).
 - **The element and the next one's address.** chunk_64's `func_800913C0`
   keeps the element and its successor (computed early, in a delay slot):
   `Chan64 *c = p++;` at the top of the loop. Stepping `c++` at the bottom
@@ -1387,6 +1404,13 @@ more, the rest lines up (412 off).
 
 ### Temporaries and folding
 
+- **An index's `- 1` kept out of the address: pass it to an inline.**
+  `ot + (a + b - 1)` folds the `-1` into the scaled address (`sll`, then
+  `addiu -4`); the original's `addiu -1` before the `sll` is an inline
+  taking the base and the index (`OtAt52(u_long *ot, int z) { return ot +
+  z; }`): the argument is computed whole before the inline scales it.
+  chunk_52's `func_800798FC`. A `(int)(a + b - 1U)` does the same, but
+  says nothing.
 - **A constant minus a ternary is folded into both arms.** `x = 0x800 - (c
   ? a : b);` compiles as `c ? 0x800 - a : 0x800 - b`, the constant loaded
   in each arm; the original's `addiu $a0, $zero, 0x800` before the branch
@@ -1681,7 +1705,15 @@ more, the rest lines up (412 off).
   can survive where the same constant written inline is folded: in
   `func_80012F7C`, `ClearFlags(&f, 1)` keeps `~1` in a register as the
   original does, where `f &= ~1` becomes `andi 0xFFFE` (found by the
-  permuter; that function still doesn't match otherwise).
+  permuter; that function still doesn't match otherwise). An address
+  through an identity inline (`static inline T *Id(T *p) { return p; }`)
+  stays in a register for the stores through it, where `&o->a[i].f`
+  written out folds the field's offset into each store (`sh $v1,
+  0x14($a0)`, then `addiu $a0, $a0, 0x14` for the rest). chunk_62's
+  `func_8008E0C4` matched with two (the permuter found the first). Its
+  struct copy also needed the source read through a pointer, all three
+  fields into locals before the stores: the original then reads the first
+  field from the stack and the other two from the registers just stored.
 
 - **A load whose value is never used: a volatile read.** GCC deletes a
   load into a register nothing reads; the original keeping one
@@ -2060,7 +2092,10 @@ more, the rest lines up (412 off).
   `func_80098768` returns its output (`addu $v0, $a2, $zero`); chunk_41
   had both `void`, and declared as they are `func_800643E4` and
   `func_800650F8` matched (a constant the original keeps in `$v1` was in
-  `$v0`). A sweep of a chunk's `void` prototypes against the C
+  `$v0`). The PsyQ library's own count too: `ApplyRotMatrixLV` returns its
+  output (`VECTOR *`), and chunk_66's `func_800952E0` matched only with it
+  declared so (the words loaded after the call took `$v1` and `$a0`, not
+  `$v0` and `$v1`). A sweep of a chunk's `void` prototypes against the C
   definitions' return types finds these. The asm-only helpers count as
   well: chunk_67's `func_80098768` and `func_8009887C` end with `addu
   $v0, $a2` and `addu $v0, $a1` (their output), and declared so in
@@ -2633,6 +2668,19 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   written at those places (`m_00`, three bitfields, `m_04 = b`, the flag
   from `b`, `m_0C = c`, the last three) gave the original's three
   stores; a script trying the plain stores at every place found it.
+- **A bitfield flipped in a word read earlier: the word in a local.**
+  When the original negates a bitfield (`and` of the word with `-0x10`,
+  `sll`/`sra` 28 of it, `negu`, `or`) straight from the register it
+  loaded the word into at the top, but GCC's `o->f.m_a = -o->f.m_a;`
+  copies that word into another register first (an `addu $v0, $a1` in
+  the delay slot of each branch to the store), the word was read into a
+  variable at the top and the store is that variable with the field
+  replaced: `int w = o->m_0C; ... o->m_0C = (w & ~0xF) | (-o->f.m_a &
+  0xF);`. CSE turns the bitfield store's own load into a copy of the
+  first one (a new pseudo, local to the store's block, which local alloc
+  gives another register); through `w` the store uses the first pseudo.
+  The field read stays a bitfield read (with `w << 28 >> 28` CSE reuses
+  the top's shift). chunk_49b's `func_80074924`, 4 off to matching.
 - **Two masks applied one after the other: bitfields.** chunk_70's
   `func_8009D0E4` sets a word with `and 0xFFF0FFFF; and 0xFFCFFFFF; or
   0x100000`. Written with masks, GCC folds the two `and`s; as bitfields
@@ -4193,7 +4241,25 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   (`PRE: ... copying expression ... to reg N`), but its copy propagation
   pass then folds it back (`COPY-PROP: Replacing reg N`). Inline
   functions taking the pointer, a second local, a function-scope local
-  set in every arm and the CSE path flags don't keep it.
+  set in every arm and the CSE path flags don't keep it. What the dumps
+  show (group 2i): with `-fno-gcse` there is no copy at all (the reads
+  reload `b->m_motor`), so it is PRE's. The pass that folds it is the
+  last copy propagation, which `gcse_main` runs after its PRE pass
+  (`CPROP ... pass 2` in `-dG`); it replaces the copy's register in a
+  use only when the copy reaches the start of the use's block on every
+  path and the source register (`m`) isn't set in that block before the
+  use. A dead `m = 0;` just before `hi = b->m_motor->m_13C;` blocks it,
+  and the copy then survives GCSE; but CSE's second pass makes the copy
+  the canonical register when it lives longer than `m` (cse.c's
+  `make_regs_eqv` rule) and moves every later use onto it. With `m`
+  function-scope (set in every arm, so it lives longer) and the dead
+  store, arm 2 has the original's shape, `addu` of the motor in the
+  `m_16C` test's delay slot and the 0x13C read through the copy (other
+  registers, 49 off). So the original's source sets the motor's register
+  (or the copy's) between the copy and the use in some way flow later
+  deletes as dead; no natural form of that has been found, and arm 1
+  reads 0x120 through `m` after the copied 0x13C read in the same block,
+  which rules out a dead store there.
 - **A constant argument after an address** (chunk_45: `func_8006C7CC`,
   `func_8006C8EC`): the original sets a call's third argument (a table's
   address) before its second (the table's count); GCC sets them in

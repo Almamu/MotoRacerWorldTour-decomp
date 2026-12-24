@@ -288,6 +288,17 @@ static inline void SVecZero(SVECTOR *v) {
     v->vz = 0;
 }
 
+// A vector's words as a short vector, all read before the stores
+static inline void SVecFromL47(SVECTOR *d, Vec47 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
 static inline void VecCopyL(Vec47 *d, Vec47 *s) {
     int x = s->vx;
     int y = s->vy;
@@ -766,7 +777,9 @@ void func_80070140(Obj47 *o, Frame47 *f) {
 /* The replay's recorder, each tick: every third, the position (scaled) and
  * angle go through their histories and a frame of their changes is written. */
 #ifdef NON_MATCHING
-// The original saves $s5 (never used: its frame is 8 bytes larger) and the registers follow
+// 147 off: the original saves $s5 (never used: its frame is 8 bytes larger) and the registers
+// follow; the block moves' temporaries start a register later ($t5). The angle's copy reads the
+// history's three words through an inline (lw from &o->m_70, the first folded) as the original.
 void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang) {
     Frame47 f;
     Vec47 p;
@@ -808,9 +821,7 @@ void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang) {
         {
             SVECTOR sv;
 
-            sv.vx = o->m_70.m_00.vx;
-            sv.vy = o->m_70.m_00.vy;
-            sv.vz = o->m_70.m_00.vz;
+            SVecFromL47(&sv, &o->m_70.m_00);
             f.m_10 = sv;
         }
         e = o->m_E8 - o->m_E4;

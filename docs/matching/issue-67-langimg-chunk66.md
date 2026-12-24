@@ -35,7 +35,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 |---|---|---|
 | `func_800950B0`, `func_800953A4` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
 | `func_8009593C` | parked | the layout against the neighbours: branch tails (334 off) |
-| `func_800952E0` | parked | a track point into the camera's frame: the loads' order (43 off) |
+| `func_800952E0` | matches | a track point into the camera's frame (Group 5, wave 6) |
 | `func_800955C4` to `func_800958E0` | match | a lookup by name, the constructor, setters, the placement |
 | `func_80095F84` | matches | a view's projection set (third pass) |
 | `func_800960D0` | matches | the sub-object made and called (group 5, wave 3) |
@@ -205,3 +205,15 @@ Both GTE functions are C around single GTE instructions.
   two blocks shared `n`). Both are the preferences wave 4h's `.greg` read
   showed pushing `n` off `$v1`; each change alone was tried before and
   gave 13 and 40.
+
+## Group 5, wave 6
+
+- `func_800952E0` matches (from 43 off), in four steps: the camera read
+  first and its `y` computed before the track point's address (31); `x`
+  and `z` shifted, then offset, then each shifted down as it's stored, `vy`,
+  `vx`, `vz` (15: the original interleaves the two); the translation moved
+  with three `GTE_CTC2`s from fresh block-local copies read `y`, `z`, `x`
+  (4: with `GTE_SET_TRANS`, or the function's own `x`, `y`, `z`, reload
+  loads all three into `$t1`-`$t3` in operand order); and
+  `ApplyRotMatrixLV` declared returning its `Vector3 *` (0, found by
+  `tools/sweep.py ret`).

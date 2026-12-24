@@ -223,6 +223,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", func_8002F4E4);
 
 #ifdef NON_MATCHING
 // Registers: the bike in $a1 where the original has $a2 (and the state in $a2 for $a1), and the time at 0x490 reloaded for the division where the original keeps it (172 off).
+// Group 2i: three stores in do { } while (0)s (tools/sweep.py dowhile, greedy) took it to 143.
 void func_8002FBA4(Bike *b) {
     if (b->m_motor->m_20 && !b->m_58) {
         b->m_490 += b->m_298;
@@ -261,14 +262,18 @@ void func_8002FBA4(Bike *b) {
             if (go) {
                 b->m_49C.m_0C = 0x800;
                 b->m_490 = 0;
-                b->m_49C.m_08 = 0xE66;
+                do {
+                    b->m_49C.m_08 = 0xE66;
+                } while (0);
                 b->m_49C.m_04 = 0x1000;
             }
         } else if (b->m_48D == 1) {
             if ((!b->m_2DF && !b->m_14A) || abs(b->m_49C.m_00 - b->m_49C.m_04) < 16) {
                 b->m_48C = 2;
                 b->m_490 = 0;
-                b->m_49C.m_0C = 0xAAA;
+                do {
+                    b->m_49C.m_0C = 0xAAA;
+                } while (0);
                 b->m_49C.m_08 = 0xD99;
                 b->m_49C.m_04 = 0;
             }
@@ -280,7 +285,9 @@ void func_8002FBA4(Bike *b) {
                     int h, q, c;
 
                     go = 1;
-                    h = b->m_498 / 2;
+                    do {
+                        h = b->m_498 / 2;
+                    } while (0);
                     b->m_498 = h;
                     q = b->m_29C / (b->m_118 / 4096) / 4;
                     if (h < -q) {
@@ -494,6 +501,8 @@ void func_80030458(Bike *b) {
 
 #ifdef NON_MATCHING
 // Far off (231 of 283, mostly shifted): the clamps keep the bounds and results in other registers, the original copies the motor pointer between two of them, and the vector copy into 0xB28 reloads its x from the stack. The rider's model (0x330) gets the body's offset at 0xB28 and four parts' angles (0x94, 0xA94, 0xB94, 0xC14).
+// Group 2i: SetSV15(&s, 0, 0, a) in a do { } while (0), the 0xA94 store after the motor's
+// read and the shift split off (tools/sweep.py, greedy): 231 to 68 off.
 void func_80030644(Bike *b, Rider15 *r, int draw) {
     Motion *m = b->m_5D0;
     Motor *mo;
@@ -513,7 +522,8 @@ void func_80030644(Bike *b, Rider15 *r, int draw) {
     mo = b->m_motor;
     f -= mo->m_B4;
     a = f < -mo->m_B4 ? -mo->m_B4 : mo->m_B4 < f ? mo->m_B4 : f;
-    e = (a - mo->m_D8) >> 9;
+    e = (a - mo->m_D8);
+    e >>= 9;
     if (draw) {
         Vector3 v;
 
@@ -542,8 +552,8 @@ void func_80030644(Bike *b, Rider15 *r, int draw) {
         SVECTOR s;
 
         SetSV15(&s, a, 0, 0);
-        r->m_330->m_A94 = s;
         mo = b->m_motor;
+        r->m_330->m_A94 = s;
     }
     a = -b->m_3FC;
     a = a < -mo->m_100 ? -mo->m_100 : mo->m_100 < a ? mo->m_100 : a;
@@ -551,7 +561,9 @@ void func_80030644(Bike *b, Rider15 *r, int draw) {
     if (draw) {
         SVECTOR s;
 
-        SetSV15(&s, 0, 0, a);
+        do {
+            SetSV15(&s, 0, 0, a);
+        } while (0);
         r->m_330->m_94 = s;
     }
     if (b->m_5D0->m_18) {

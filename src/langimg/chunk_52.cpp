@@ -120,6 +120,9 @@ struct Ot52 {
 extern u_long *D_800CBDC0; // the ordering table
 extern Ot52 *D_800CBDC4;
 extern s8 D_800B8868[];
+// and as arrays, for func_800798FC's high halves (see D_800C8C70a)
+extern u_long *D_800CBDC0a[] asm("D_800CBDC0");
+extern Ot52 *D_800CBDC4a[] asm("D_800CBDC4");
 void *malloc(int n);
 int func_800895A0(u8 *p, int n);
 int func_80088F34(u8 *p);
@@ -366,12 +369,21 @@ void func_80079848(Gfx52 *g) {
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     } while (0)
-#define OT_LAST52 (D_800CBDC0 + (D_800CBDC4->m_04 + D_800CBDC4->m_08 - 1))
+// Entry z of ordering table ot. Through an inline, z is computed before it's scaled (written
+// out, GCC folds the -1 into the address)
+static inline u_long *OtAt52(u_long *ot, int z) {
+    return ot + z;
+}
+#define OT_LAST52 OtAt52(D_800CBDC0a[0], D_800CBDC4a[0]->m_04 + D_800CBDC4a[0]->m_08 - 1)
 
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is set) as two
  * packets at the ordering table's end. */
 #ifdef NON_MATCHING
-// The globals' addresses: the original builds each high half once (D_800C8C70, D_800CBDC0, D_800CBDC4 kept in $a3, $t1, $t0) and computes the ordering table's index before scaling; GCC builds them again at each use and folds the -1 into the address (127 off).
+// 104 off (127 before the array aliases, which give each global's high half a register, the
+// ordering table's entry through OtAt52, each colour word with its y part first and the first
+// branch's second packet's end stored between its words, which gives the original's reload of
+// it for the link). Left: the original's store of the end comes after the colour word (GCC keeps
+// it before; stored after it, the end isn't reloaded), and the registers throughout.
 void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
     int x1 = x + w - 1;
     int y1 = y + h - 1;
@@ -379,25 +391,26 @@ void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
     u_long *p;
 
     if (!g->m_15C) {
-        p = (u_long *)D_800C8C70;
+        p = (u_long *)D_800C8C70a[0];
         p[0] = 0x01000000;
-        p[1] = 0xE3000000 | (x & 0x3FF) | (((y + (buf << 8)) & 0x3FF) << 10);
-        ADD_PRIM52(OT_LAST52, D_800C8C70);
-        p = (u_long *)(D_800C8C70 += 8);
-        p[0] = 0x01000000;
-        p[1] = 0xE4000000 | (x1 & 0x3FF) | (((y1 + (buf << 8)) & 0x3FF) << 10);
-        ADD_PRIM52(OT_LAST52, D_800C8C70);
-        D_800C8C70 += 8;
+        p[1] = 0xE3000000 | (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
+        ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
+        p = (u_long *)D_800C8C70a[0];
+        p[2] = 0x01000000;
+        D_800C8C70a[0] = (u8 *)(p += 2);
+        p[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
+        ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
+        D_800C8C70a[0] += 8;
     } else {
-        p = (u_long *)D_800C8C70;
+        p = (u_long *)D_800C8C70a[0];
         p[0] = 0x01000000;
-        p[1] = 0xE3000000 | (x & 0x3FF) | ((y & 0x3FF) << 10);
-        ADD_PRIM52(OT_LAST52, D_800C8C70);
-        p = (u_long *)(D_800C8C70 += 8);
+        p[1] = 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
+        ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
+        p = (u_long *)(D_800C8C70a[0] += 8);
         p[0] = 0x01000000;
-        p[1] = 0xE4000000 | (x1 & 0x3FF) | ((y1 & 0x3FF) << 10);
-        ADD_PRIM52(OT_LAST52, D_800C8C70);
-        D_800C8C70 += 8;
+        p[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
+        ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
+        D_800C8C70a[0] += 8;
     }
 }
 #else

@@ -229,3 +229,19 @@ the camera into `$s0`.
   `8($a0)` from the old pointer), then reloads the pointer for the
   second `ADD_PRIM` though it just stored it; no source order tried gives
   both.
+
+## Wave 6, group 4j
+
+- `func_800798FC` from 127 to 104 off. The aliases for `D_800C8C70`,
+  `D_800CBDC0` and `D_800CBDC4` (`D_800CBDC0a`, `D_800CBDC4a` added beside
+  the scalars) give the shared high halves; the ordering table's entry
+  through `OtAt52(ot, z)` keeps the `-1` before the `sll`; each colour
+  word as `0xE3000000 | (y part) | (x part)` puts the y part first, as
+  the original; and the first branch's second packet written as `p =
+  end; p[2] = ...; end = (u8 *)(p += 2); p[1] = ...;` gives the
+  original's `addu $a0, $t6; sw 8($a0); addiu $a0, 8` and its reload of
+  the end for the link. Left: the original's store of the end comes after
+  the second colour word and the `D_800CBDC4` load (ours keeps it before
+  the colour word; stored after it, GCC doesn't reload the end), and the
+  registers. Stored through `*D_800C8C70a` or a cast pointer, the store
+  doesn't move. The same second-packet shape in the else branch costs one.
