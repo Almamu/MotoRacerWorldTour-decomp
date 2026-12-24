@@ -224,7 +224,7 @@ int func_80096B74(void *s, int n);
 int func_80096D84(void *s, ...);
 void func_8006FF78(Obj47 *o, Frame47 *f);
 void func_80070140(Obj47 *o, Frame47 *f);
-void func_800995C4(Vec47 *v, int k);
+Vec47 *func_800995C4(Vec47 *v, int k); // v * k (4.12), v back
 void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang);
 int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang);
 void func_80070B2C(Hist47 *h, Vec47 *v);
@@ -859,15 +859,48 @@ static inline void Push47(Hist47 *h, Vec47 *v) {
     VecCopyL(&h->m_30, &t);
 }
 
+// The angle pushed through its history as a long vector
+static inline void PushA47(Hist47 *h, SVECTOR *a) {
+    Vec47 t;
+
+    t.vx = a->vx;
+    t.vy = a->vy;
+    t.vz = a->vz;
+    func_80070A40(h, &t);
+}
+
+// The angle history's newest as the angle
+static inline void GetA47(SVECTOR *a, Hist47 *h) {
+    int x = h->m_30.vx;
+    int y = h->m_30.vy;
+    int z = h->m_30.vz;
+    SVECTOR sv;
+
+    sv.vx = x;
+    sv.vy = y;
+    sv.vz = z;
+    *a = sv;
+}
+
+// The angle back to its scale
+static inline void Shl47(SVECTOR *a) {
+    int x = a->vx;
+    int y = a->vy;
+    int z = a->vz;
+
+    a->vx = x << 4;
+    a->vy = y << 4;
+    a->vz = z << 4;
+}
+
 // IR plus IR0 times the vector in MAC (gpl 1)
 #define GTE_GPL47() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
 
-#ifdef NON_MATCHING
-// A first draft, every call and test in order (210 off). The original keeps the frames' position
-// and angle pointers (0xB0, 0xC8, 0xD4) in saved registers through the loop, as these locals do,
-// but reads their first word through the object (0xC8($s3)) as an inline's parameter folded by
-// CSE would be; written that way (the loop a while), GCC keeps the history's addresses instead.
-// It also reads the angle history's words with lw where ours has lhu.
+// The frames' position and angle go to the inlines as their own addresses (&o->m_C4.m_04, not a
+// pointer set before the loop): the loop hoists the addresses into saved registers, and CSE reads
+// each first word through the object (0xC8($s3)), as the original. The pointers for the
+// interpolation are set after the loop, the position's words read into locals first. The angle
+// words go through ints, which keeps the original's lw and lh.
 /* The replay player, each tick: frames read up to the time reached, the
  * position and angle interpolated between the last two. */
 int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang) {
@@ -877,61 +910,48 @@ int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang) {
 
     if (func_80096884(o->m_08) && !func_8006FD78(o)) {
         o->m_EC += dt;
-        pv = &o->m_AC.m_04;
-        cv = &o->m_C4.m_04;
-        ca = &o->m_C4.m_10;
-        goto next;
-        {
+        while (o->m_E8 < o->m_EC && !func_8006FD78(o)) {
             int d, e;
 
-        loop:
-            Prev47(o, pv, cv);
+            Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04);
             func_80070140(o, &o->m_C4);
-            Push47(&o->m_34, cv);
-            {
-                Vec47 t;
-
-                t.vx = ca->vx;
-                t.vy = ca->vy;
-                t.vz = ca->vz;
-                func_80070A40(&o->m_70, &t);
-            }
-            VecCopyL(cv, &o->m_34.m_30);
-            {
-                SVECTOR sv;
-
-                sv.vx = o->m_70.m_30.vx;
-                sv.vy = o->m_70.m_30.vy;
-                sv.vz = o->m_70.m_30.vz;
-                o->m_C4.m_10 = sv;
-            }
-            func_800995C4(cv, 0x51EB8);
-            ca->vx <<= 4;
-            ca->vy <<= 4;
-            ca->vz <<= 4;
+            Push47(&o->m_34, &o->m_C4.m_04);
+            PushA47(&o->m_70, &o->m_C4.m_10);
+            VecCopyL(&o->m_C4.m_04, &o->m_34.m_30);
+            GetA47(&o->m_C4.m_10, &o->m_70);
+            func_800995C4(&o->m_C4.m_04, 0x51EB8);
+            Shl47(&o->m_C4.m_10);
             if (o->m_04 == 1) {
-                Prev47(o, pv, cv);
+                Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04);
             }
             d = o->m_E0;
             e = o->m_C4.m_00 + d;
-            o->m_E4 = o->m_E8;
             o->m_DC = d;
             o->m_E0 = e;
+            o->m_E4 = o->m_E8;
             o->m_E8 += e;
-        next:
-            if (o->m_E8 < o->m_EC && !func_8006FD78(o)) {
-                goto loop;
-            }
         }
+        pv = &o->m_AC.m_04;
+        cv = &o->m_C4.m_04;
+        ca = &o->m_C4.m_10;
         {
             int k = ((o->m_EC - o->m_E4) << 12) / (o->m_E8 - o->m_E4);
             int x, y, z;
             int px, py, pz;
             SVECTOR *pa;
 
-            pos->vx = pv->vx + MULSHIFT(cv->vx - pv->vx, k, 12);
-            pos->vy = pv->vy + MULSHIFT(cv->vy - pv->vy, k, 12);
-            pos->vz = pv->vz + MULSHIFT(cv->vz - pv->vz, k, 12);
+            {
+                int ax = pv->vx;
+                int ay = pv->vy;
+                int az = pv->vz;
+                int bx = cv->vx;
+                int by = cv->vy;
+                int bz = cv->vz;
+
+                pos->vx = ax + MULSHIFT(bx - ax, k, 12);
+                pos->vy = ay + MULSHIFT(by - ay, k, 12);
+                pos->vz = az + MULSHIFT(bz - az, k, 12);
+            }
             x = ca->vx;
             y = ca->vy;
             z = ca->vz;
@@ -979,9 +999,6 @@ int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", func_8007057C);
-#endif
 
 void func_80070A40(Hist47 *h, Vec47 *v) {
     Vec47 t;
