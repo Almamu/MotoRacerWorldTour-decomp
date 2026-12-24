@@ -120,3 +120,14 @@ and the first sum is `u + b->m_290 * 5` (7 to 2). Then the `do { } while
 no longer needed and costs 2. Same idea as `func_80026BCC`'s ratio
 pointer: the original computes something in a test that is only used
 after it.
+
+## Wave 5, group 1c: `func_80026BCC` (still 3 off)
+
+The two registers are swapped because of their allocation order. `rp`
+(set in the `if`'s test) lives across the test's last branch, so global
+alloc assigns it after local alloc has already given the gear's `<< 2`
+`$v0`. The original's `addu $v0, $v0, $v1` ties the sum to `rp`. Indexing
+by a byte offset (`*(int *)((u8 *)rp + off)`) puts `rp` first in the
+`addu`, but the gear still takes `$v0`. `rp[g]` with `g` a local,
+`*(b->m_gear + rp)`, a copy of `rp`, and a cast index made no change. The
+permuter found nothing in 20 minutes either.

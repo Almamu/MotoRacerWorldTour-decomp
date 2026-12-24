@@ -136,3 +136,16 @@ Left: the original keeps `&m2`, `&b`, `&d`, `&e`, `&m` and the two
 `Pose` vectors in saved registers but computes `&a` again at each of its
 three calls (here `&a` gets one too), and the order of the steering's
 `m_5C * 3 / 4 + st * 12 / 4`, its clamp and the angle stores.
+
+## Wave 5, group 1c: `func_800235F8`, 48 to 45 off
+
+The original loads the shift 12 into `$t0` once, in the delay slot of the
+branch on `b < m->m_3C`, for the last three `MULSHIFT`s; the first has its
+own (`$t1`). A local `s = 12` set after `b = a` and passed to the last
+three gives that load (`$t0`, in the slot) but adds copies of the results
+(65 instructions for 62). With all four through `s`, 45 off (63 built),
+which is the parked C now.
+Splitting the outer product's divisor into a local (`d = 0x80000000u /
+MULSHIFT(a << 12, 0x1AC, s)`) puts `y << 12` after it, as the original
+has it, but doesn't remove the copies. Declaration orders and `b = a =
+...` changed nothing.
