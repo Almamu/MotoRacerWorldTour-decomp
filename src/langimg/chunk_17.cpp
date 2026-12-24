@@ -941,7 +941,335 @@ void func_80034D14(void *o, int a) {
     func_8003674C(o);
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_17", func_80034D60);
+// A shape's point (chunk_18's Pt18, 0x54 bytes)
+struct Pt17 {
+    int m_00; // touches
+    Vec17 m_04;
+    Vec17 m_10; // placed
+    u8 m_1C[0x14];
+    int m_30;
+    Pair17 m_34; // its ground
+    Vec17 m_3C;
+    u8 m_48[0xC];
+};
+struct Chan17 {
+    u8 m_00[0xC];
+    MATRIX *m_0C;
+    u8 m_10[0x26];
+    u16 m_36;
+};
+struct Anim17b {
+    u8 m_00[0x100];
+    Chan17 m_100;
+};
+struct Gear17 {
+    u8 m_00[0x1C];
+    short m_1C;
+};
+struct Slot17 {
+    u8 m_00[4];
+    Gear17 *m_04;
+    Anim17b *m_08;
+    u8 m_0C[0x28];
+    u8 m_34;
+};
+struct Body17 {
+    u8 m_00[0x34];
+    MATRIX *m_34;
+    u8 m_38[0x2C];
+    Vec17 m_64;
+    SVECTOR m_70;
+};
+struct Pose17 {
+    u8 m_00[0x10];
+    SVECTOR m_10;
+};
+// The bike the shape is of
+struct Owner17b {
+    u8 m_00[0x30];
+    Body17 *m_30;
+    u8 m_34[0x2F4];
+    Slot17 m_328;
+    u8 m_360[0x20];
+    Pose17 *m_380;
+    u8 m_384[0x40];
+    int m_3C4;
+    u8 m_3C8[0x16];
+    s8 m_3DE;
+    u8 m_3DF;
+    int *m_3E0;
+};
+// A shape placed by its matrix (chunk_18's Shape18)
+struct Shape17 {
+    Pt17 *m_00;
+    s8 m_04; // how many points
+    u8 m_05;
+    u8 m_06, m_07;
+    SVECTOR m_08;
+    SVECTOR m_10;
+    Vec17 m_18;
+    Vec17 m_24;
+    SVECTOR m_30;
+    Vec17 m_38;
+    Vec17 m_44;
+    Vec17 m_50;
+    int m_5C;
+    MATRIX m_60;
+    MATRIX m_80;
+    u8 m_A0[0x20];
+    u8 m_C0, m_C1, m_C2, m_C3;
+    int m_C4;
+    Vec17 m_C8;
+    Vec17 m_D4;
+    int m_E0;
+    int m_E4;
+    Vec17 m_E8;
+    MATRIX m_F4;
+    MATRIX m_114;
+    Pair17 m_134;
+    Vec17 m_13C;
+    u8 m_148[0xC];
+    Owner17b *m_154;
+    Pair17 *m_158;
+    u8 m_15C[0xC];
+    int m_168;
+    s8 m_16C;
+    u8 m_16D, m_16E, m_16F;
+    u8 m_170, m_171, m_172, m_173;
+};
+extern "C" {
+extern s8 D_800C75F4[];
+extern int D_800D60FC;
+void func_80098354(MATRIX *m, MATRIX *s);
+Vec17 *func_80099DA0(Vec17 *d, Vec17 *s, int k);
+int func_8009923C(Vec17 *v);
+MATRIX *func_80097D08(MATRIX *m, Vec17 *a, Vec17 *b);
+SVECTOR *func_800984A0(MATRIX *m, SVECTOR *r);
+void func_8009243C(void *s, int a, int t, int b);
+void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike, SVECTOR *rot);
+}
+
+static inline void VecZero17(Vec17 *v) {
+    v->vx = 0;
+    v->vy = 0;
+    v->vz = 0;
+}
+
+static inline void VecFromS17(Vec17 *d, SVECTOR *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+static inline void ZeroT17(MATRIX *m) {
+    m->t[0] = 0;
+    m->t[1] = 0;
+    m->t[2] = 0;
+}
+
+static inline void GetT17(Vec17 *d, MATRIX *m) {
+    int x = m->t[0];
+    int y = m->t[1];
+    int z = m->t[2];
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+// m applied to v, plus its translation
+static inline void Apply17(Vec17 *out, MATRIX *m, Vec17 *v) {
+    func_80098768(m, v, out);
+    func_800997D0(out, (Vec17 *)m->t);
+}
+
+// The angles of m relative to n
+static inline void Rel17(SVECTOR *out, MATRIX *a, MATRIX *b, MATRIX *m, MATRIX *n) {
+    func_80098178(b, m);
+    func_80098674(b, n, a);
+    func_8009887C(n->t, a->t);
+    func_800997D0((Vec17 *)a->t, (Vec17 *)b->t);
+    func_800984A0(a, out);
+}
+
+static inline void Flag17(Chan17 *c) {
+    c->m_36 |= 0x1000;
+}
+
+static inline void Identity17(MATRIX *m) {
+    m->m[0][0] = 0x1000;
+    m->t[0] = 0;
+    m->m[0][2] = 0;
+    m->m[0][1] = 0;
+    m->m[1][1] = 0x1000;
+    m->t[1] = 0;
+    m->m[1][2] = 0;
+    m->m[1][0] = 0;
+    m->m[2][2] = 0x1000;
+    m->t[2] = 0;
+    m->m[2][1] = 0;
+    m->m[2][0] = 0;
+}
+
+// The shape set up on its bike: placed at the bike's matrix, its points with it
+void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike,
+                   SVECTOR *rot) {
+    int i;
+
+    o->m_168 = 0;
+    o->m_158 = ground;
+    o->m_154 = bike;
+    VecCopyL17(&o->m_24, &bike->m_30->m_64);
+    o->m_30 = o->m_154->m_30->m_70;
+    o->m_60 = *o->m_154->m_30->m_34;
+    o->m_C0 = 0;
+    o->m_5C = o->m_60.t[1];
+    VecCopyL17(&o->m_D4, &o->m_50);
+    o->m_50.vy = 0;
+    o->m_08 = *rot;
+    if (o->m_16C == 3) {
+        o->m_08.vx = 0x66;
+        o->m_08.vz = -0x12E;
+    } else {
+        o->m_08.vx = -0x66;
+        o->m_08.vz = 0x66;
+    }
+    o->m_06 = 0;
+    {
+        Vec17 t;
+
+        func_80098768(&o->m_60, &o->m_18, &t);
+        func_800997D0(&t, (Vec17 *)o->m_60.t);
+        VecCopyL17(&o->m_44, &t);
+        o->m_C1 = touch;
+        for (i = 0; i < o->m_04; i++) {
+            Pt17 *p = &o->m_00[i];
+
+            func_80098768(&o->m_60, &p->m_04, &t);
+            func_800997D0(&t, (Vec17 *)o->m_60.t);
+            VecCopyL17(&p->m_10, &t);
+            if (touch && (p->m_30 & 1)) {
+                p->m_00 = 1;
+            } else {
+                p->m_00 = 0;
+            }
+            p->m_34.m_00 = ground->m_00;
+            p->m_34.m_04 = ground->m_04;
+            VecCopyL17(&p->m_3C, &p->m_10);
+        }
+    }
+    {
+        Slot17 *s = &o->m_154->m_328;
+
+        s->m_08->m_100.m_0C = &o->m_F4;
+        Flag17(&s->m_08->m_100);
+        s->m_34 = 1;
+    }
+    Identity17(&o->m_F4);
+    {
+        int sign;
+        int x, y;
+        {
+            Vec17 r, d, v;
+            VecFromS17(&v, &bike->m_380->m_10);
+            func_80099DA0(&d, &v, 12 - o->m_154->m_328.m_04->m_1C);
+            sign = 0x1000;
+            VecCopyL17(&r, &d);
+            func_80098768(&o->m_60, &r, &o->m_E8);
+            func_800997D0(&o->m_E8, (Vec17 *)o->m_60.t);
+        }
+        y = func_8009923C(&o->m_D4);
+        if (y & 1) {
+            sign = -0x1000;
+        }
+        y >>= 1;
+        x = y * 0x8CC / 4096;
+        y = y * 0xCCC / 4096;
+        {
+            MATRIX m;
+
+            func_80098354(&m, &o->m_60);
+            if (o->m_16C == 2) {
+                x >>= 1;
+                y >>= 1;
+            } else if (o->m_16C == 3) {
+                x = 0x5000;
+                y = 0x4000;
+                o->m_E8.vy += 0x400;
+            } else if ((u8)(o->m_16C - 4) < 2) {
+                MATRIX n, l;
+                Vec17 z;
+                MATRIX *pl = &l;
+                MATRIX *pn = &n;
+
+                x >>= 4;
+                z.vx = 0;
+                z.vy = 0;
+                z.vz = 0;
+                func_80097D08(pl, &z, &o->m_D4);
+                func_80098354(pn, pl);
+                m = n;
+                o->m_08.vx = 0;
+                o->m_08.vz = 0;
+            }
+            {
+                Vec17 w, v;
+
+                ZeroT17(&m);
+                v.vx = sign;
+                v.vy = x;
+                v.vz = y;
+                Apply17(&w, &m, &v);
+                VecCopyL17(&o->m_D4, &w);
+            }
+            if (bike->m_3DE) {
+                o->m_C4 = D_800C75F4[o->m_16C];
+                func_8009243C(bike->m_360, bike->m_3E0[o->m_C4], D_800D60FC, o->m_154->m_3C4);
+            }
+            {
+                MATRIX m;
+
+                func_80098354(&m, &o->m_60);
+                o->m_80 = m;
+            }
+            {
+                SVECTOR r;
+                MATRIX a, b;
+                SVECTOR q;
+
+                Rel17(&q, &a, &b, &o->m_80, &o->m_60);
+                r = q;
+                o->m_10 = r;
+            }
+            {
+                Vec17 t;
+
+                GetT17(&t, &o->m_60);
+                VecCopyL17(&o->m_13C, &t);
+            }
+            o->m_134.m_00 = ground->m_00;
+            o->m_134.m_04 = ground->m_04;
+            o->m_114 = o->m_60;
+            o->m_C2 = 0;
+            o->m_C3 = 0;
+            o->m_16D = 0;
+            o->m_16F = 0;
+            o->m_170 = 0;
+            o->m_171 = 0;
+            o->m_173 = 0;
+            o->m_E4 = func_8009923C(&o->m_D4);
+            VecZero17(&o->m_38);
+            o->m_07 = 0;
+            o->m_172 = o->m_173;
+            VecCopyL17(&o->m_C8, &o->m_D4);
+            o->m_E0 = o->m_E4;
+        }
+    }
+}
 
 void func_800354D0(View17 *v, Eight17 *out) {
     *out = *(Eight17 *)v->m_60;
