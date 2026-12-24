@@ -438,8 +438,11 @@ void func_8008D2DC(Bone62 *o, int k) {
 }
 
 #ifdef NON_MATCHING
-// Registers (73 off): the matrix part's temporaries (the original keeps
-// m[0][2] in $s0, cz's).
+// Registers (71 off, 64 aligned): the matrix part's temporaries (the
+// original keeps m[0][2] in $s0, cz's), and in the rotation the high halves
+// and the low ones swap $v0 and $v1. The rotation's columns are loaded
+// high, z, low into three variables reused for each column and for the
+// mfc2s (the original's $v1, $a0, $v0 for both).
 extern "C" {
 extern u16 D_800B8884[];   // the arc cosines, by cosine
 extern short D_800BF3A0[]; // sines and cosines by angle (4.12), in pairs
@@ -606,41 +609,42 @@ void func_8008D880(Bone62 *o, int k) {
         GTE_CTC2((m11 & 0xFFFF) | (m12 << 16), 2);
         GTE_CTC2((m20 & 0xFFFF) | (m21 << 16), 3);
         GTE_CTC2(m22, 4);
-        m00 = m->m[2][0]; // a dead variable reused (the permuter's find)
-        GTE_SET_V0((u16)m->m[0][0] | (m->m[1][0] << 16), m00);
-        GTE_MVMVA_RV0();
-        GTE_SET_V1((u16)m->m[0][1] | (m->m[1][1] << 16), (int)m->m[2][1]);
+        // The columns rotated: each loaded high half, z, low half
         {
             int a, b, e;
 
-            GTE_MFC2(a, 9);
-            GTE_MFC2(b, 10);
+            a = m->m[1][0];
+            e = m->m[2][0];
+            b = (u16)m->m[0][0];
+            GTE_SET_V0(b | (a << 16), e);
+            GTE_MVMVA_RV0();
+            a = m->m[1][1];
+            e = m->m[2][1];
+            b = (u16)m->m[0][1];
+            GTE_SET_V1(b | (a << 16), e);
+            GTE_MFC2(b, 9);
+            GTE_MFC2(a, 10);
             GTE_MFC2(e, 11);
-            m->m[0][0] = a;
-            m->m[1][0] = b;
+            m->m[0][0] = b;
+            m->m[1][0] = a;
             m->m[2][0] = e;
-        }
-        GTE_MVMVA_RV1();
-        GTE_SET_V2((u16)m->m[0][2] | (m->m[1][2] << 16), (int)m->m[2][2]);
-        {
-            int a, b, e;
-
-            GTE_MFC2(a, 9);
-            GTE_MFC2(b, 10);
+            GTE_MVMVA_RV1();
+            a = m->m[1][2];
+            e = m->m[2][2];
+            b = (u16)m->m[0][2];
+            GTE_SET_V2(b | (a << 16), e);
+            GTE_MFC2(b, 9);
+            GTE_MFC2(a, 10);
             GTE_MFC2(e, 11);
-            m->m[0][1] = a;
-            m->m[1][1] = b;
+            m->m[0][1] = b;
+            m->m[1][1] = a;
             m->m[2][1] = e;
-        }
-        GTE_MVMVA_RV2();
-        {
-            int a, b, e;
-
-            GTE_MFC2(a, 9);
-            GTE_MFC2(b, 10);
+            GTE_MVMVA_RV2();
+            GTE_MFC2(b, 9);
+            GTE_MFC2(a, 10);
             GTE_MFC2(e, 11);
-            m->m[0][2] = a;
-            m->m[1][2] = b;
+            m->m[0][2] = b;
+            m->m[1][2] = a;
             m->m[2][2] = e;
         }
     }
