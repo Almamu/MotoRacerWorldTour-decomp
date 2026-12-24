@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/ui.h"
 #include "gte.h"
+#include "mulshift.h"
 
 // Four shorts (2-byte aligned: copied with lwl/lwr)
 struct SVec58 {
@@ -174,7 +175,226 @@ void func_80085258(void) {
     }
 }
 
+#ifdef NON_MATCHING
+// Registers (212 off of 385, two instructions longer): the original keeps the
+// address of the vector on the stack and the kind's mask (-16) in $t2, saved
+// around the calls, and the other masks and pointers in other saved
+// registers; ours spill the second matrix's address instead.
+// A marker on the map's edge (chunk_57's Mark57): its kind, where it is, its
+// distance and the next in the list
+struct Mark58 {
+    u32 kind : 4;
+    u32 who : 4;
+    u32 place : 4;
+    int x : 10;
+    int y : 10;
+    int m_04;
+    u32 m_08;
+    Mark58 *m_0C;
+};
+// A body: its matrix
+struct Body58b {
+    u8 m_00[0x34];
+    MATRIX *m_34;
+};
+// A camera's projection
+struct Proj58 {
+    u8 m_00[0x14];
+    int m_14;
+    u8 m_18[4];
+    int m_1C;
+    u8 m_20[0x20];
+    int m_40; // the height's scale
+};
+struct View58 {
+    u8 m_00[0x40];
+    MATRIX m_40;
+    u8 m_60[0x98];
+    Vec58 m_F8; // its position
+    u8 m_104[0x38];
+    Proj58 *m_13C;
+};
+struct Scr58b {
+    u8 m_00[0x18];
+    int m_18; // the screen's bounds
+    int m_1C;
+    int m_20;
+    int m_24;
+};
+extern "C" {
+extern int D_800C8B58[]; // the distances' shifts
+extern int D_800C8B74[];
+extern int D_800C8B90[];
+Vec58 *func_80099834(Vec58 *v, Vec58 *a);
+Vec58 *func_80099D48(Vec58 *v, int k);
+Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s);
+}
+
+#define GTE_SET_LIGHT_VA(m) \
+    __asm__ volatile("lw $3, 0(%0)\n\tlw $4, 4(%0)\n\t" \
+                     "ctc2 $3, $8\n\tctc2 $4, $9\n\t" \
+                     "lw $3, 8(%0)\n\tlw $4, 12(%0)\n\tctc2 $3, $10\n\t" \
+                     "lw $3, 16(%0)\n\tctc2 $4, $11\n\tctc2 $3, $12" \
+                     : \
+                     : "r"(m) \
+                     : "$3", "$4")
+#define GTE_SET_ROT_V58(m) \
+    __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
+                     "ctc2 $2, $0\n\tctc2 $3, $1\n\t" \
+                     "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t" \
+                     "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4" \
+                     : \
+                     : "r"(m) \
+                     : "$2", "$3")
+// The light matrix times vector 1, plus the back colour
+#define GTE_MVMVA_LV1BK() __asm__ volatile("nop\n\tnop\n\t.word 0x4A4AA012")
+
+// A matrix's second row scaled by the projection's height scale
+static inline void ScaleY58(MATRIX *m, Proj58 *p) {
+    m->m[1][0] = MULSHIFT((int)m->m[1][0], p->m_40, 12);
+    m->m[1][1] = MULSHIFT((int)m->m[1][1], p->m_40, 12);
+    m->m[1][2] = MULSHIFT((int)m->m[1][2], p->m_40, 12);
+    m->t[1] = MULSHIFT(m->t[1], p->m_40, 12);
+}
+
+// A matrix's translation copied, all three read first
+static inline void VecCopyT58(Vec58 *d, MATRIX *m) {
+    int x = m->t[0];
+    int y = m->t[1];
+    int z = m->t[2];
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+/* The bodies' markers on the map's edge, sorted by distance: each body's
+ * position projected through the camera, clamped to the screen's bounds. */
+Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
+    Mark58 *list = 0;
+    Body58b *b = *bodies++;
+    int lim = 1 << D_800C8B58[s];
+    MATRIX r;
+    MATRIX r2;
+    Vec58 v;
+    Proj58 *p;
+    int x0, x1, y0, y1;
+    int a, e;
+    int d;
+    int sxy, flag;
+    int x, y;
+    int dx, dy, dz;
+    Mark58 *q, *prev;
+
+    GTE_MTC2(D_800C8B74[s], 2);
+    GTE_MTC2(0, 3);
+    GTE_CTC2(0, 13);
+    GTE_CTC2(D_800C8B90[s], 14);
+    GTE_CTC2(0, 15);
+    GTE_CTC2(0, 5);
+    GTE_CTC2(0, 6);
+    GTE_CTC2(0, 7);
+    p = c->m_13C;
+    a = (p->m_1C << 16) / (p->m_14 * 0x1800);
+    e = (p->m_1C << 16) / (p->m_14 * 0x2000);
+    GTE_CTC2(a, 29);
+    GTE_CTC2(e, 30);
+    r = c->m_40;
+    ScaleY58(&r, p);
+    r2 = r;
+    r2.m[2][0] = -r2.m[2][0];
+    r2.m[2][1] = -r2.m[2][1];
+    r2.m[2][2] = -r2.m[2][2];
+    x0 = ((Scr58b *)D_800C8D90)->m_18;
+    x1 = ((Scr58b *)D_800C8D90)->m_1C;
+    y0 = ((Scr58b *)D_800C8D90)->m_20;
+    y1 = ((Scr58b *)D_800C8D90)->m_24;
+    do {
+        if (b->m_34) {
+            VecCopyT58(&v, b->m_34);
+            func_80099834(&v, &c->m_F8);
+            func_80099D48(&v, 5);
+            dx = v.vx;
+            dy = v.vy;
+            dz = v.vz;
+            GTE_SET_IR(dx >> 4, dy >> 4, dz >> 4);
+            GTE_SQR0();
+            {
+                int sx, sy, sz;
+
+                GTE_GET_MAC(sx, sy, sz);
+                d = sx + sy + sz;
+            }
+            m->m_04 = d;
+            if (d < lim) {
+                GTE_SET_LIGHT_VA(b->m_34);
+                GTE_MVMVA_LV1BK();
+                GTE_SET_ROT_V58(&r);
+                {
+                    int ix, iy, iz;
+
+                    GTE_MFC2(ix, 9);
+                    GTE_MFC2(iy, 10);
+                    GTE_MFC2(iz, 11);
+                    ix += dx;
+                    iy += dy;
+                    iz += dz;
+                    GTE_SET_V0((iy << 16) + (ix & 0xFFFF), iz);
+                }
+                GTE_RTPS();
+                GTE_MFC2(sxy, 14);
+                GTE_CFC2(flag, 31);
+                if (flag < 0) {
+                    if (flag & 0x40000) {
+                        GTE_SET_ROT_V58(&r2);
+                        GTE_RTPS();
+                        GTE_MFC2(sxy, 14);
+                    }
+                    GTE_CFC2(flag, 31);
+                    m->kind = 3;
+                }
+                x = (short)sxy;
+                y = sxy >> 16;
+                if (x < x0 + 15) {
+                    m->x = x0 + 15;
+                    m->kind = 1;
+                } else if (x > x1 - 15) {
+                    m->x = x1 - 15;
+                    m->kind = 2;
+                } else {
+                    m->x = x;
+                }
+                if (y > y1 - 15) {
+                    m->kind = 3;
+                } else if (y < y0 + 15) {
+                    m->y = y0 + 15;
+                } else {
+                    m->y = y;
+                }
+                if (!list) {
+                    list = m;
+                } else if (d < list->m_04) {
+                    m->m_0C = list;
+                    list = m;
+                } else {
+                    q = list;
+                    do {
+                        prev = q;
+                        q = prev->m_0C;
+                    } while (q && q->m_04 < d);
+                    m->m_0C = q;
+                    prev->m_0C = m;
+                }
+            }
+        }
+        b = *bodies++;
+        m++;
+    } while (b);
+    return list;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085284);
+#endif
 
 #ifdef NON_MATCHING
 // The stores' order after the memset (9 off): in this order (the best of

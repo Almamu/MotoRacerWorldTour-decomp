@@ -73,7 +73,7 @@ constants; the matched functions build the same with it).
 | Function | State | Notes |
 |---|---|---|
 | `func_80085258` | matches | five entries' flags set (the table declared small) |
-| `func_80085284` | asm | 386 instructions |
+| `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (212 off) |
 | `func_80085888` | parked | a settings block filled: the stores' order (9 off, group 5, wave 4) |
 | `func_80085900` | parked | the start's lights: 65 off |
 | `func_80085C28` | parked | the start lights drawn: the packet pointer reloaded |
@@ -181,3 +181,19 @@ and `free` declarations went (`psyq.h` has them).
 - `func_800865B4` (110 off): the per-function flag sweep (#428's method:
   about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
   gives no drop worth a cut; most flags make it worse.
+- `func_80085284` (385 instructions, the map's markers: each body's position
+  turned by the camera, projected with `rtps`, clamped to the screen's
+  edges and kept in a list sorted by distance) written and parked at 212
+  off, the original's shape but for two instructions. It sets `V1`, the
+  back colour and the translation to the table's values and zeros, one
+  `GTE_MTC2`/`GTE_CTC2` each (GCC gives each zero a register of its own, as
+  the original's `$t3` to `$t7`); the Z scale factors from `* 0x1800` and
+  `<< 13`; scales the camera matrix's second row with four `MULSHIFT`s in a
+  helper taking the matrix's address (`ScaleY58`: the original goes
+  through `$a0`); copies it and negates the copy's third row; then per
+  body: the light matrix set to the body's, `mvmva` with the back colour
+  (`V1` turned and offset), the rotation set to the camera's, `rtps`, and
+  the marker's bitfields (chunk_57's `Mark57`) set from the screen
+  position. The sums of the GTE's outputs need variables of their own: as
+  the function's `a` and `e` reused they move every register (296 to
+  220). Left: the allocation of the loop's saved registers.
