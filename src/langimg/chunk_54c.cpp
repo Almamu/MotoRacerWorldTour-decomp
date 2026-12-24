@@ -1102,5 +1102,3 @@ void func_8007E9E4(FaceGQ54 *f, SVECTOR *v, int n) {
         D_800C8C70 = (u8 *)p;
     }
 }
-
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54c", func_8007ED28);

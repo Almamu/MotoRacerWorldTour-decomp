@@ -180,3 +180,13 @@ globals.
   else { v = &vt[5]; ... }`): GCC merges the two calls and the offset is
   loaded into `$a0`, as in the original. The `do { } while (0)` the
   permuter had put around `func_800758F4` is no longer needed.
+
+## Fourth wave, group 4: a flag lead
+
+A sweep of the `-O2` passes' switches over the parked functions
+(`tools/try_func.py NAME -D NON_MATCHING --cflags=-fno-...`) moves three of
+this chunk's: with `-fno-rerun-cse-after-loop`, `func_80074AC8` goes from 105
+off to 31, `func_80074924` from 74 to 54 and `func_80075058` from 201 to 180.
+The flag changes most of the chunk's matched functions, `func_80074DA0` (between
+them) included, so it would take a cut on each side of `func_80074DA0` or C for
+it that matches both ways; not tried yet.

@@ -144,7 +144,9 @@ chunk_54 was cut the same way at `func_8007F000` into chunk_54b: its drawing
 loops need split addresses and the flag (without the flag a mask the original
 keeps in a register is folded away; without split addresses a scratchpad
 constant is folded into an address), and `func_8007F000` needs unsplit
-addresses.
+addresses. So does `func_8007ED28` before it (the same sprite matrix, made
+the light colour matrix): its matrices' pointers only match with
+`-mno-split-addresses`, so chunk_54b now starts there.
 
 ### Global CSE off (`-fno-gcse`)
 
