@@ -70,14 +70,14 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8002D700` | matches | a value shown with its sign |
-| `func_8002D870` | asm | 822 instructions |
+| `func_8002D870` | parked | the bike's landing and grip on the ground: two registers (49 of 822 off, wave 6) |
 | `func_8002E548` | matches | the vector at 0x2A0 cut and measured |
 | `func_8002E684` | matches | the value at 0x328 computed |
 | `func_8002E7E4` | matches | the value at 0x328 set |
 | `func_8002E7EC` | matches | the vector at 0x354 from the heading |
 | `func_8002E85C` | matches | two vectors from the heading |
 | `func_8002E984` | matches | a value brought towards 0 (wave 2) |
-| `func_8002EBC0` | asm | 475 instructions |
+| `func_8002EBC0` | matches | the velocity stepped: force, drag, grip (wave 6) |
 | `func_8002F328` | matches | the x at 0x30C reduced |
 
 ## Wave 2, group 2: `func_8002E984`
@@ -87,3 +87,56 @@ kept in one statement, `t = *p = v - MULSHIFT(...)`, in all four
 branches. Written as `t = ...; *p = t;` GCC kept the dot product and the
 result in other registers. Three of the four were found by two runs;
 with only those three the fourth branch was 9 off.
+
+## Wave 6, group 1d: `func_8002EBC0` matches, `func_8002D870` parked
+
+`func_8002EBC0` (475 instructions, the velocity at 0x2A0 stepped) matches
+as first written but for four things:
+- **A call's result in a local before a struct copy.** `dc = dot(v, &c);
+  pc = c; scale(&pc, dc)`: written with the call as the argument, GCC
+  copied `c` first.
+- **The last sum through a pointer.** `pt = &t; add(&s, ...); add(pt, &s,
+  ...)` puts `&t` in `$s0` and `&s` in `$s1`, as the original; with `&t`
+  in both calls, `&s` took `$s0`. The same pointer in the grip block before
+  it moved its registers the wrong way, so it's only in the last sum.
+- **Copies to a field of the bike by its name.** `VecCopyL(&b->m_2AC,
+  &b->m_2A0)`, not through the pointers `v` and `&b->m_2AC` held in
+  registers: the first word's load and store are then `0x2A0($s4)` and
+  `0x2AC($s4)` and the other two through the pointers, the original's mix.
+
+`func_8002D870` (822 instructions) is written and parked 49 off, all in
+registers: the lean and crash tests, then `func_8002D3C0`, then the
+suspension's grip on the ground. What got it from 775:
+- **`if (a && b) x = 1; else if (a || b) x = 1; else x = 0;`** for the
+  ground flag at 0x5D0's 0x10: the original loads 0x18 again on the path
+  where 0x14 is set and jumps to the store (jump threading of the first
+  test into the second leaves the load). It also moved the arguments'
+  saved registers for a while.
+- **`(s = f()) < 4 && s > 0`**: with `s` set in its own statement, GCC
+  folded the two tests into one unsigned range test.
+- **A `u8` copy of the motor's kind tested as `(s8)kind == 1`**: the
+  original loads 0x58 twice (`lb` for the tests, `lbu` kept for later, then
+  sign-extended).
+- **The divisor in its own variable before the division** (`t = 438 +
+  298; r = d * 1000 / t`, and the wheels' travel `t = AC - C0 - BC`): GCC
+  then computes it first, as the original.
+- **One variable through the clamps**: the grip `h` is the same variable
+  from the two wheels' average to the last clamp before the call (its
+  zero case can't then be hoisted into a delay slot).
+- **A divisor that is a ternary is two divisions**: `x / (d > 0 ? 0x898 :
+  0xC80)` became two reciprocal multiplications; `dv = 0xC80; if (d > 0)
+  dv = 0x898;` is the original's one `div`.
+- **Separate locals per part** (the motor pointer, the limits): one local
+  used in both parts got a register live across them.
+- **An inline for the second ground normal's sum.** The original keeps
+  that sum at 0x40 and the by-value argument's temporary at 0x30 (where
+  the first sum was); an inlined function's frame is placed as a block,
+  so its local lands 0x10 into it, at 0x40. As a block local the sum took
+  0x30 again and the temporary 0x40.
+
+Left: that inline's pointer parameter is a pseudo live across its call,
+so `&n` is in `$s0` (the original's is `$v0`), which shifts the registers
+of the wheels' travel after it; and the two arguments passed through to
+`func_8002D3C0` take `$s4`/`$s5` the other way round (they tie in global
+alloc's priority: a change of the insn count before the call can flip
+it). The permuter (about 2000 iterations) found nothing.

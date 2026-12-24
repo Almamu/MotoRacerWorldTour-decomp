@@ -117,7 +117,8 @@ struct Bike {
     short m_130;
     short m_132;
     int m_134;
-    u8 m_pad138[0x10];
+    u8 m_pad138[0xC];
+    int m_144;
     u8 m_148;
     s8 m_149; // on the ground
     s8 m_14A;
@@ -189,7 +190,7 @@ struct Bike {
     int m_39C;
     int m_3A0;
     s8 m_3A4;
-    u8 m_3A5;
+    s8 m_3A5;
     u8 m_pad3A6[0x2];
     int m_3A8;
     int m_3AC;
@@ -232,7 +233,7 @@ struct Bike {
     int m_430;
     int m_434;
     int m_438;
-    u8 m_43C;
+    s8 m_43C;
     s8 m_43D;
     short m_43E;
     int m_440;
