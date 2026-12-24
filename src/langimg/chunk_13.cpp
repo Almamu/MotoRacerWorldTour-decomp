@@ -108,8 +108,6 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
     Vector3 l;
     int old24C;
     int old250;
-    int f114;
-    int f118;
     int fast;
     int gap;
     int st;
@@ -144,6 +142,9 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
     }
     if (b->m_58 && b->m_58 != 3 && (b->m_149 || b->m_29C > 0x6000) && b->m_5D0->m_14) {
         int s, lim, a, sign, dt, y;
+        Vector3 *pt;
+        Vector3 *pi;
+        Vector3 *pm;
 
         func_800998D0(&d, &b->m_234, &b->m_3C4);
         func_80099D48(&d, 5);
@@ -216,9 +217,11 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                 s = -s;
             }
             b->m_424 = s;
-            func_800996D4(&i, (dt >= 0 ? dt : -dt) * (s >= 0 ? s : -s) / 4096, &h);
-            func_8009975C(&t, &i, 0x1000);
-            func_80099898(&i, &b->m_234, &t);
+            pi = &i;
+            pt = &t;
+            func_800996D4(pi, (dt >= 0 ? dt : -dt) * (s >= 0 ? s : -s) / 4096, &h);
+            func_8009975C(pt, pi, 0x1000);
+            func_80099898(pi, &b->m_234, pt);
             VecCopyL(&b->m_234, &i);
             j = b->m_234;
             func_80099D48(&j, 5);
@@ -234,8 +237,9 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                 }
             }
             y = b->m_5D0->m_04.vy;
+            pm = &m;
             func_80099898(&l, &b->m_240, &b->m_234);
-            func_8009975C(&m, &l, 2);
+            func_8009975C(pm, &l, 2);
             VecCopyL(&b->m_5D0->m_04, &m);
             if (b->m_58 == 1) {
                 b->m_5D0->m_04.vy = y;
@@ -243,350 +247,370 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
             b->m_416 = 1;
         }
     }
-    f114 = 0;
-    f118 = 0;
-    d = b->m_234;
-    e = b->m_240;
-    if (b->m_24C + b->m_motor->m_B4 >= b->m_234.vy) {
-        b->m_5D0->m_14 = 1;
-    } else {
-        b->m_5D0->m_14 = 0;
-    }
-    if (b->m_250 + b->m_motor->m_B8 >= b->m_240.vy) {
-        b->m_5D0->m_18 = 1;
-    } else {
-        b->m_5D0->m_18 = 0;
-    }
-    if (b->m_58 == 3) {
-        fast = 0;
-        gap = 0;
-        st = b->m_29C * b->m_290 / 4096 << 5;
-        if (b->m_254.vy < 0xAAA) {
-            int sp = func_8002E684(b, 0);
-
-            if (sp > 0) {
-                int lo = b->m_234.vy;
-                int top = st * 4;
-
-                if (lo < old24C) {
-                    lo = old24C;
-                }
-                gap = b->m_24C - lo;
-                if (b->m_2DE) {
-                    top = st << 6;
-                }
-                if (b->m_254.vy < 0x555 && gap > 0x4000) {
-                    f114 = 1;
-                } else if ((sp > 0x7FFF || !b->m_5D0->m_18) && (gap > 0x10000 || gap > top)) {
-                    f114 = 1;
-                }
-            }
-        } else {
-            int g = b->m_24C - b->m_234.vy;
-
-            if (func_8002E684(b, 0) > 0x1000 && g > 0x10000 && st * 2 < g && !b->m_52C[3]) {
-                f114 = 1;
-                fast = 1;
-            }
-        }
-        if (!f114) {
-            if (gap > 0x10000) {
-                int lo = b->m_234.vy;
-
-                if (lo < old24C) {
-                    lo = old24C;
-                }
-                b->m_24C = lo + 0x10000;
-            }
-        }
-        if (f114) {
-            if (b->m_5D0->m_18) {
-                b->m_24C = old24C;
-                VecCopyL(&b->m_234, &b->m_3C4);
-                VecCopyL(&b->m_3DC, &b->m_234);
-                b->m_5D0->m_04.vy += st;
-                func_800998D0(&t, &b->m_234, &b->m_5D0->m_04);
-                func_800998D0(&h, &b->m_5D0->m_04, &t);
-                VecCopyL(&b->m_240, &h);
-                b->m_30C.vx += st / 3;
-                func_800997A4(&t, &b->m_2A0);
-                func_8009975C(&h, &t, 2);
-                VecCopyL(&b->m_2A0, &h);
-                if (func_8002E684(b, 0) < 0x4000) {
-                    func_800996D4(&h, -4, &b->m_330);
-                    VecCopyL(&b->m_2A0, &h);
-                    func_80099D48(&b->m_2A0, 9);
-                }
-            } else {
-                int dd;
-
-                if (old24C < b->m_24C) {
-                    b->m_24C = old24C;
-                }
-                if (fast || (dd = func_80099C20(&b->m_254, &b->m_2A0, 12)) > 0) {
-                    b->m_2A0.vx = -b->m_2A0.vx / 2;
-                    b->m_2A0.vz = -b->m_2A0.vz / 2;
-                } else {
-                    Vector3 *pt = &t; /* its own register ($s3): the bike's pointer then skips it */
-
-                    h = b->m_254;
-                    func_800995C4(&h, dd);
-                    func_800996D4(&j, 3, &h);
-                    func_8009975C(&i, &j, 2);
-                    func_800998D0(pt, &b->m_2A0, &i);
-                    VecCopyL(&b->m_2A0, pt);
-                }
-            }
-            func_8002E548(b);
-            b->m_52C[2] = 0;
-        }
-        fast = 0;
-        if (b->m_260.vy < 0x555) {
-            int s0;
-
-            h = b->m_330;
-            h.vy = 0;
-            t = b->m_2A0;
-            t.vy = 0;
-            s0 = func_80099C20(&b->m_260, &b->m_330, 26);
-            if (func_80099C20(&h, &t, 26) < 0 && s0 > 0) {
-                f118 = !(b->m_250 - b->m_240.vy <= 0x1000);
-            }
-        } else {
-            int g = b->m_250 - b->m_240.vy;
-
-            if (func_8002E684(b, 0) < -0x1000 && g > 0x10000 && st * 2 < g && !b->m_52C[2]) {
-                f118 = 1;
-                fast = 1;
-            }
-        }
-        if (f118 && !f114) {
-            int dd;
-
-            if (fast || (dd = func_80099C20(&b->m_260, &b->m_2A0, 12)) > 0) {
-                h.vx = -b->m_2A0.vx / 2;
-                h.vy = b->m_2A0.vy;
-                h.vz = -b->m_2A0.vz / 2;
-            } else {
-                t = b->m_260;
-                func_800995C4(&t, dd);
-                func_800996D4(&k, 3, &t);
-                func_8009975C(&j, &k, 2);
-                func_800998D0(&i, &b->m_2A0, &j);
-                VecCopyL(&h, &i);
-            }
-            if (b->m_5D0->m_14) {
-                VecCopyL(&b->m_2A0, &h);
-                func_80023140(&b->m_2A0, 0x10000, 24);
-            } else {
-                VecCopyL(&b->m_2A0, &h);
-            }
-            func_8002E548(b);
-            if (b->m_29C < 0x800) {
-                func_80023140(&b->m_2A0, 0x10000, 24);
-                func_8002E548(b);
-            }
-        }
-        if (b->m_254.vy < 0x400) {
-            int s0 = func_80099C20(&b->m_254, &b->m_330, 26);
-            int sp = func_8002E684(b, 0);
-
-            if (s0 > 0 && (sp > 0 || b->m_52C[2])) {
-                if (b->m_5CC->m_10) {
-                    b->m_52C[2] = 1;
-                }
-            } else {
-                b->m_52C[2] = 0;
-            }
-        } else if (b->m_52C[2] && b->m_24C >= b->m_234.vy && b->m_24C - 0xAAAA < b->m_234.vy) {
-            b->m_52C[2] = 0;
-        }
-        if (b->m_260.vy < 0x400) {
-            if (func_80099C20(&b->m_260, &b->m_330, 26) < 0) {
-                int sp = func_8002E684(b, 0);
-
-                if (b->m_5CC->m_10 && sp < 0x1000 && sp >= -0x1FFF) {
-                    b->m_52C[3] = 1;
-                }
-            } else {
-                b->m_52C[3] = 0;
-            }
-        } else if (b->m_52C[3] && b->m_250 >= b->m_240.vy && b->m_250 - 0xAAAA < b->m_240.vy) {
-            b->m_52C[3] = 0;
-        }
-        if (b->m_52C[2] && old24C < b->m_24C) {
-            b->m_24C = old24C;
-            VecCopyL(&b->m_254, &o254);
-            if (func_8002E684(b, 0) > 0 && b->m_234.vy < b->m_240.vy) {
-                func_800998D0(&h, &b->m_3C4, &b->m_234);
-                h.vy = 0;
-                if (func_80099C20(&b->m_254, &h, 17) > 0) {
-                    func_800997D0((long *)&b->m_234, (long *)&h);
-                    func_800997D0((long *)&b->m_5CC->m_04, (long *)&h);
-                    func_800997D0((long *)&b->m_240, (long *)&h);
-                }
-            }
-        }
-        if (b->m_52C[3] && old250 < b->m_250) {
-            b->m_250 = old250;
-            VecCopyL(&b->m_260, &o260);
-            if (b->m_240.vy < b->m_234.vy) {
-                func_800998D0(&h, &b->m_3D0, &b->m_240);
-                h.vy = 0;
-                if (func_80099C20(&b->m_260, &h, 17) > 0) {
-                    func_800997D0((long *)&b->m_234, (long *)&h);
-                    func_800997D0((long *)&b->m_5CC->m_04, (long *)&h);
-                    func_800997D0((long *)&b->m_240, (long *)&h);
-                }
-            }
-        }
-    }
-    func_8002B40C(b, 1);
-    moved = 0;
     {
-        Motor *mo = b->m_motor;
-        int y = b->m_24C;
-        int g = b->m_234.vy;
-        int top = mo->m_BC + y - mo->m_B4;
+        int f114;
+        int f118;
 
-        if (top >= g) {
-            b->m_234.vy = top;
-            b->m_5D0->m_14 = 1;
-            if (b->m_58) {
-                int mid = b->m_5D0->m_04.vy;
-                int o = b->m_240.vy;
-
-                b->m_240.vy = mid - (b->m_234.vy - mid);
-                if (o < b->m_240.vy) {
-                    b->m_240.vy = o;
-                } else {
-                    moved = 1;
-                }
-            }
-        } else if (y + mo->m_B4 - mo->m_C0 >= g) {
+        f114 = 0;
+        f118 = 0;
+        d = b->m_234;
+        e = b->m_240;
+        if (b->m_24C + b->m_motor->m_B4 >= b->m_234.vy) {
             b->m_5D0->m_14 = 1;
         } else {
             b->m_5D0->m_14 = 0;
         }
-    }
-    if (b->m_250 + b->m_motor->m_B8 >= b->m_240.vy) {
-        b->m_5D0->m_18 = 1;
-    } else {
-        b->m_5D0->m_18 = 0;
-    }
-    func_8002B40C(b, 0);
-    {
-        Motor *mo = b->m_motor;
-        int y = b->m_250;
-        int g = b->m_240.vy;
-        int top = mo->m_C4 + y - mo->m_B8;
-
-        if (top >= g) {
-            b->m_240.vy = top;
-            b->m_5D0->m_18 = 1;
-            if (b->m_58) {
-                Motion *mm = b->m_5D0;
-
-                if (!mm->m_14) {
-                    int up = b->m_2A0.vy > -0x20000;
-
-                    if (!b->m_5C8->m_10 && b->m_430 > 200) {
-                        up = 0;
-                    }
-                    if (b->m_14A) {
-                        up = 0;
-                    }
-                    if (up) {
-                        int dy = b->m_240.vy - e.vy;
-
-                        if (dy > 0) {
-                            mm->m_04.vy += dy;
-                            b->m_234.vy += dy;
-                        }
-                    } else {
-                        int o = b->m_234.vy;
-                        int n = mm->m_04.vy + (mm->m_04.vy - b->m_240.vy);
-
-                        b->m_234.vy = n;
-                        if (o < n) {
-                            b->m_234.vy = o;
-                        } else {
-                            Motor *m2 = b->m_motor;
-                            int y2 = b->m_24C;
-                            int t2 = m2->m_BC + y2 - m2->m_B4;
-
-                            moved = 1;
-                            if (t2 >= n) {
-                                b->m_234.vy = t2;
-                                mm->m_14 = 1;
-                            } else if (y2 + m2->m_B4 - m2->m_C0 >= n) {
-                                mm->m_14 = 1;
-                            } else {
-                                mm->m_14 = 0;
-                            }
-                        }
-                    }
-                }
-            }
-        } else if (y + mo->m_B8 - mo->m_C8 >= g) {
+        if (b->m_250 + b->m_motor->m_B8 >= b->m_240.vy) {
             b->m_5D0->m_18 = 1;
         } else {
             b->m_5D0->m_18 = 0;
         }
-    }
-    if (!*(u16 *)b->m_52C) {
         if (b->m_58 == 3) {
-            if (!f114) {
-                int dy = (b->m_240.vy + b->m_234.vy) / 2 - b->m_5D0->m_04.vy;
+            fast = 0;
+            gap = 0;
+            st = b->m_29C * b->m_290 / 4096;
+            st <<= 5;
+            if (b->m_254.vy < 0xAAA) {
+                int sp = func_8002E684(b, 0);
 
-                if (dy >= 0) {
-                    b->m_5D0->m_04.vy += dy;
+                if (sp > 0) {
+                    int lo = b->m_234.vy;
+                    int top = st * 4;
+
+                    if (lo < old24C) {
+                        lo = old24C;
+                    }
+                    gap = b->m_24C - lo;
+                    if (b->m_2DE) {
+                        top = st << 6;
+                    }
+                    if (b->m_254.vy < 0x555 && gap > 0x4000) {
+                        f114 = 1;
+                    } else if ((sp > 0x7FFF || !b->m_5D0->m_18) && (gap > 0x10000 || gap > top)) {
+                        f114 = 1;
+                    }
+                }
+            } else {
+                int g = b->m_24C - b->m_234.vy;
+
+                if (func_8002E684(b, 0) > 0x1000 && g > 0x10000 && st * 2 < g && !b->m_52C[3]) {
+                    f114 = 1;
+                    fast = 1;
                 }
             }
-        } else if (b->m_5D0->m_18 || b->m_5D0->m_14) {
-            b->m_5D0->m_04.vy = (b->m_240.vy + b->m_234.vy) / 2;
-        }
-    } else if (b->m_52C[0] && b->m_5D0->m_14) {
-        b->m_54->m_187 = -1;
-        b->m_52C[0] = 0;
-        b->m_52C[2] = 0;
-        b->m_52C[3] = 0;
-    } else if (b->m_52C[1] && b->m_5D0->m_18) {
-        b->m_54->m_187 = -2;
-        b->m_52C[1] = 0;
-        b->m_52C[2] = 0;
-        b->m_52C[3] = 0;
-    }
-    {
-        int len;
+            if (!f114) {
+                if (gap > 0x10000) {
+                    int lo = b->m_234.vy;
 
-        func_800998D0(&h, &b->m_234, &b->m_240);
-        h.vy = b->m_24C - b->m_250;
-        func_80099D48(&h, 5);
-        len = func_8009923C(&h);
-        if (len > 0 && (b->m_5D0->m_18 || b->m_5D0->m_14)) {
-            b->m_154 = -(((b->m_24C - b->m_250) >> 5 << 12) / len);
-        } else {
-            b->m_154 = 0;
-        }
-    }
-    if (b->m_254.vy < b->m_260.vy) {
-        VecCopyL(&b->m_3B8, &b->m_254);
-    } else {
-        VecCopyL(&b->m_3B8, &b->m_260);
-    }
-    if (b->m_58 && moved) {
-        int a;
+                    if (lo < old24C) {
+                        lo = old24C;
+                    }
+                    b->m_24C = lo + 0x10000;
+                }
+            }
+            if (f114) {
+                if (b->m_5D0->m_18) {
+                    Vector3 *pt = &t;
+                    Vector3 *ph = &h;
 
-        func_800998D0(&i, &b->m_234, &b->m_240);
-        VecCopyL(&t, &i);
-        func_80098F94(&t, 17);
-        t.vy >>= 5;
-        a = -t.vy;
+                    b->m_24C = old24C;
+                    VecCopyL(&b->m_234, &b->m_3C4);
+                    VecCopyL(&b->m_3DC, &b->m_234);
+                    b->m_5D0->m_04.vy += st;
+                    func_800998D0(pt, &b->m_234, &b->m_5D0->m_04);
+                    func_800998D0(ph, &b->m_5D0->m_04, pt);
+                    VecCopyL(&b->m_240, &h);
+                    b->m_30C.vx += st / 3;
+                    func_800997A4(&t, &b->m_2A0);
+                    func_8009975C(&h, &t, 2);
+                    VecCopyL(&b->m_2A0, &h);
+                    if (func_8002E684(b, 0) < 0x4000) {
+                        func_800996D4(&h, -4, &b->m_330);
+                        VecCopyL(&b->m_2A0, &h);
+                        func_80099D48(&b->m_2A0, 9);
+                    }
+                } else {
+                    int dd;
+
+                    if (old24C < b->m_24C) {
+                        b->m_24C = old24C;
+                    }
+                    if (fast || (dd = func_80099C20(&b->m_254, &b->m_2A0, 12)) > 0) {
+                        b->m_2A0.vx = -b->m_2A0.vx / 2;
+                        b->m_2A0.vz = -b->m_2A0.vz / 2;
+                    } else {
+                        /* &t and &i in registers of their own before the
+                     * second call, &t in $s3: the bike's pointer then
+                     * skips it */
+                        Vector3 *pt;
+                        Vector3 *pi;
+
+                        h = b->m_254;
+                        func_800995C4(&h, dd);
+                        pt = &t;
+                        pi = &i;
+                        func_800996D4(&j, 3, &h);
+                        func_8009975C(pi, &j, 2);
+                        func_800998D0(pt, &b->m_2A0, pi);
+                        VecCopyL(&b->m_2A0, &t);
+                    }
+                }
+                func_8002E548(b);
+                b->m_52C[2] = 0;
+            }
+            fast = 0;
+            if (b->m_260.vy < 0x555) {
+                int s0;
+
+                h = b->m_330;
+                h.vy = 0;
+                t = b->m_2A0;
+                t.vy = 0;
+                s0 = func_80099C20(&b->m_260, &b->m_330, 26);
+                if (func_80099C20(&h, &t, 26) < 0 && s0 > 0) {
+                    f118 = !(b->m_250 - b->m_240.vy <= 0x1000);
+                }
+            } else {
+                int g = b->m_250 - b->m_240.vy;
+
+                if (func_8002E684(b, 0) < -0x1000 && g > 0x10000 && st * 2 < g && !b->m_52C[2]) {
+                    f118 = 1;
+                    fast = 1;
+                }
+            }
+            if (f118 && !f114) {
+                int dd;
+
+                if (fast || (dd = func_80099C20(&b->m_260, &b->m_2A0, 12)) > 0) {
+                    h.vx = -b->m_2A0.vx / 2;
+                    h.vy = b->m_2A0.vy;
+                    h.vz = -b->m_2A0.vz / 2;
+                } else {
+                    Vector3 *pi;
+                    Vector3 *pj;
+
+                    t = b->m_260;
+                    func_800995C4(&t, dd);
+                    pi = &i;
+                    pj = &j;
+                    func_800996D4(&k, 3, &t);
+                    func_8009975C(pj, &k, 2);
+                    func_800998D0(pi, &b->m_2A0, pj);
+                    VecCopyL(&h, &i);
+                }
+                if (b->m_5D0->m_14) {
+                    VecCopyL(&b->m_2A0, &h);
+                    func_80023140(&b->m_2A0, 0x10000, 24);
+                } else {
+                    VecCopyL(&b->m_2A0, &h);
+                }
+                func_8002E548(b);
+                if (b->m_29C < 0x800) {
+                    func_80023140(&b->m_2A0, 0x10000, 24);
+                    func_8002E548(b);
+                }
+            }
+            if (b->m_254.vy < 0x400) {
+                int s0 = func_80099C20(&b->m_254, &b->m_330, 26);
+                int sp = func_8002E684(b, 0);
+
+                if (s0 > 0 && (sp > 0 || b->m_52C[2])) {
+                    if (b->m_5CC->m_10) {
+                        b->m_52C[2] = 1;
+                    }
+                } else {
+                    b->m_52C[2] = 0;
+                }
+            } else if (b->m_52C[2] && b->m_24C >= b->m_234.vy && b->m_24C - 0xAAAA < b->m_234.vy) {
+                b->m_52C[2] = 0;
+            }
+            if (b->m_260.vy < 0x400) {
+                if (func_80099C20(&b->m_260, &b->m_330, 26) < 0) {
+                    int sp = func_8002E684(b, 0);
+
+                    if (b->m_5CC->m_10 && sp < 0x1000 && sp >= -0x1FFF) {
+                        b->m_52C[3] = 1;
+                    }
+                } else {
+                    b->m_52C[3] = 0;
+                }
+            } else if (b->m_52C[3] && b->m_250 >= b->m_240.vy && b->m_250 - 0xAAAA < b->m_240.vy) {
+                b->m_52C[3] = 0;
+            }
+            if (b->m_52C[2] && old24C < b->m_24C) {
+                b->m_24C = old24C;
+                VecCopyL(&b->m_254, &o254);
+                if (func_8002E684(b, 0) > 0 && b->m_234.vy < b->m_240.vy) {
+                    func_800998D0(&h, &b->m_3C4, &b->m_234);
+                    h.vy = 0;
+                    if (func_80099C20(&b->m_254, &h, 17) > 0) {
+                        func_800997D0((long *)&b->m_234, (long *)&h);
+                        func_800997D0((long *)&b->m_5CC->m_04, (long *)&h);
+                        func_800997D0((long *)&b->m_240, (long *)&h);
+                    }
+                }
+            }
+            if (b->m_52C[3] && old250 < b->m_250) {
+                b->m_250 = old250;
+                VecCopyL(&b->m_260, &o260);
+                if (b->m_240.vy < b->m_234.vy) {
+                    func_800998D0(&h, &b->m_3D0, &b->m_240);
+                    h.vy = 0;
+                    if (func_80099C20(&b->m_260, &h, 17) > 0) {
+                        func_800997D0((long *)&b->m_234, (long *)&h);
+                        func_800997D0((long *)&b->m_5CC->m_04, (long *)&h);
+                        func_800997D0((long *)&b->m_240, (long *)&h);
+                    }
+                }
+            }
+        }
+        func_8002B40C(b, 1);
+        moved = 0;
         {
-            int v = a < -0xE66 ? -0xE66 : a > 0xE66 ? 0xE66 : a;
+            Motor *mo = b->m_motor;
+            int y = b->m_24C;
+            int g = b->m_234.vy;
+            int top = mo->m_BC + y - mo->m_B4;
 
-            b->m_3B0 = v;
+            if (top >= g) {
+                b->m_234.vy = top;
+                b->m_5D0->m_14 = 1;
+                if (b->m_58) {
+                    int mid = b->m_5D0->m_04.vy;
+                    int o = b->m_240.vy;
+
+                    b->m_240.vy = mid - (b->m_234.vy - mid);
+                    if (o < b->m_240.vy) {
+                        b->m_240.vy = o;
+                    } else {
+                        moved = 1;
+                    }
+                }
+            } else if (y + mo->m_B4 - mo->m_C0 >= g) {
+                b->m_5D0->m_14 = 1;
+            } else {
+                b->m_5D0->m_14 = 0;
+            }
+        }
+        if (b->m_250 + b->m_motor->m_B8 >= b->m_240.vy) {
+            b->m_5D0->m_18 = 1;
+        } else {
+            b->m_5D0->m_18 = 0;
+        }
+        func_8002B40C(b, 0);
+        {
+            Motor *mo = b->m_motor;
+            int y = b->m_250;
+            int g = b->m_240.vy;
+            int top = mo->m_C4 + y - mo->m_B8;
+
+            if (top >= g) {
+                b->m_240.vy = top;
+                b->m_5D0->m_18 = 1;
+                if (b->m_58) {
+                    Motion *mm = b->m_5D0;
+
+                    if (!mm->m_14) {
+                        int up = b->m_2A0.vy > -0x20000;
+
+                        if (!b->m_5C8->m_10 && b->m_430 > 200) {
+                            up = 0;
+                        }
+                        if (b->m_14A) {
+                            up = 0;
+                        }
+                        if (up) {
+                            int dy = b->m_240.vy - e.vy;
+
+                            if (dy > 0) {
+                                mm->m_04.vy += dy;
+                                b->m_234.vy += dy;
+                            }
+                        } else {
+                            int o = b->m_234.vy;
+                            int n = mm->m_04.vy + (mm->m_04.vy - b->m_240.vy);
+
+                            b->m_234.vy = n;
+                            if (o < n) {
+                                b->m_234.vy = o;
+                            } else {
+                                Motor *m2 = b->m_motor;
+                                int y2 = b->m_24C;
+                                int t2 = m2->m_BC + y2 - m2->m_B4;
+
+                                moved = 1;
+                                if (t2 >= n) {
+                                    b->m_234.vy = t2;
+                                    mm->m_14 = 1;
+                                } else if (y2 + m2->m_B4 - m2->m_C0 >= n) {
+                                    mm->m_14 = 1;
+                                } else {
+                                    mm->m_14 = 0;
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (y + mo->m_B8 - mo->m_C8 >= g) {
+                b->m_5D0->m_18 = 1;
+            } else {
+                b->m_5D0->m_18 = 0;
+            }
+        }
+        if (!*(u16 *)b->m_52C) {
+            if (b->m_58 == 3) {
+                if (!f114) {
+                    int dy = (b->m_240.vy + b->m_234.vy) / 2 - b->m_5D0->m_04.vy;
+
+                    if (dy >= 0) {
+                        b->m_5D0->m_04.vy += dy;
+                    }
+                }
+            } else if (b->m_5D0->m_18 || b->m_5D0->m_14) {
+                b->m_5D0->m_04.vy = (b->m_240.vy + b->m_234.vy) / 2;
+            }
+        } else if (b->m_52C[0] && b->m_5D0->m_14) {
+            b->m_54->m_187 = -1;
+            b->m_52C[0] = 0;
+            b->m_52C[2] = 0;
+            b->m_52C[3] = 0;
+        } else if (b->m_52C[1] && b->m_5D0->m_18) {
+            b->m_54->m_187 = -2;
+            b->m_52C[1] = 0;
+            b->m_52C[2] = 0;
+            b->m_52C[3] = 0;
+        }
+        {
+            int len;
+
+            func_800998D0(&h, &b->m_234, &b->m_240);
+            h.vy = b->m_24C - b->m_250;
+            func_80099D48(&h, 5);
+            len = func_8009923C(&h);
+            if (len > 0 && (b->m_5D0->m_18 || b->m_5D0->m_14)) {
+                b->m_154 = -(((b->m_24C - b->m_250) >> 5 << 12) / len);
+            } else {
+                b->m_154 = 0;
+            }
+        }
+        if (b->m_254.vy < b->m_260.vy) {
+            VecCopyL(&b->m_3B8, &b->m_254);
+        } else {
+            VecCopyL(&b->m_3B8, &b->m_260);
+        }
+        if (b->m_58 && moved) {
+            int a;
+
+            func_800998D0(&i, &b->m_234, &b->m_240);
+            VecCopyL(&t, &i);
+            func_80098F94(&t, 17);
+            t.vy >>= 5;
+            a = -t.vy;
+            {
+                int v = a < -0xE66 ? -0xE66 : a > 0xE66 ? 0xE66 : a;
+
+                b->m_3B0 = v;
+            }
         }
     }
 }

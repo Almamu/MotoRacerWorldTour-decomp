@@ -57,7 +57,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8002B800` | matches | a point checked against the ground |
-| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1386 of 1390 instructions, 183 off aligned: `|s|`'s copy, spill slots, registers in the middle) |
+| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1388 of 1390 instructions, 10 opcode runs, 92 off aligned: `|s|`'s copy, a few blocks' registers) |
 | `func_8002CED4` | matches | a vector's height eased |
 | `func_8002D1EC` | matches | a vector's height eased towards a plane |
 | `func_8002D3C0` | matches | the channel at 0x534's states (wave 4) |
@@ -135,3 +135,29 @@ nothing (475).
 Left: `|s|` copied into `$a3` in the wheelie (a declaration of `a` in the
 block and reordering the declarations didn't do it), the step flags'
 spill slots (0x118 for 0x110), and register runs in the middle.
+
+### Group 1k, second pass: 183 to 92 off aligned
+
+The same pattern four more times, and two more changes:
+
+- **Addresses in registers before a block's calls.** The original holds
+  the block's `&local` arguments in saved registers set before the
+  second call: the rebound's `&t`/`&i` (and the back wheel's `&i`/`&j`)
+  assigned after `func_800995C4` (`pt = &t; pi = &i;`, 174 and 151), the
+  wheelie's `&i`/`&t` before `func_800996D4` (138), `&m` after `y` is
+  read (112), and the front step's `&t`/`&h` (`Vector3 *pt = &t, *ph =
+  &h` at the block's top, 92). Which of declaring at the top or assigning
+  later works differs by block: try both.
+- **The step flags declared late.** Spill slots go in pseudo order, and a
+  variable declared at the function's top is numbered before the
+  addresses CSE makes up; f114 and f118 in a block opened where they're
+  first set (`{ int f114; int f118; f114 = 0; ...` to the function's end)
+  put them after `&b->m_260`'s slot as the original's (138 to 120).
+- **`st` computed in two statements** (`st = ... / 4096; st <<= 5;`):
+  GCC kept the quotient and made `st * 4` from it (`<< 7`), where the
+  original shifts `st` (112 to 95).
+
+Left: `|s|`'s copy into `$a3` (`if (|s| > lim) { a = |s|; ...` gives a
+different 100), the rebound's `/ 3` and vector copy in other registers,
+`VecCopyL(&b->m_5D0->m_04, &m)` loading the pointer second, and the
+suspension's tail (0x10A8 on) in other scratch registers.
