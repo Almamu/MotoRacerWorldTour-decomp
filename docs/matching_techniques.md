@@ -1799,6 +1799,14 @@ two saved registers back in order from it).
   out, `punct` only ever being set to small constants); `(u32)` or
   `(int)` casts don't, and a temporary or `punct += 0x1F` gives the sum
   `punct`'s register. chunk_72b's `func_800A2380`.
+- **Sums of shorts sign-extended: through an int.** `s.x = a.x + b.x`
+  with short fields is narrowed by the front end to a 16-bit add (both
+  operands promoted shorts, the result truncated), so no extensions come
+  out even where the shorts are in registers. When the original
+  sign-extends each operand (`sll`/`sra` 16 before every `addu`), the
+  sum went through an int: `int x = a.x + b.x; s.x = x;`. A product
+  stored to a short and read back for the next sum is then CSE'd from
+  its register, extended. chunk_50's `func_80075BEC` (33 pairs).
 - **A constant minus a ternary is folded into both arms.** `x = 0x800 - (c
   ? a : b);` compiles as `c ? 0x800 - a : 0x800 - b`, the constant loaded
   in each arm; the original's `addiu $a0, $zero, 0x800` before the branch

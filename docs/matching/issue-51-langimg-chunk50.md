@@ -244,3 +244,28 @@ the whole function (177 to 208 aligned).
   per vector: 383 aligned; a `MULSHIFT` inline per product: 371, its
   first-argument copy as the original's `addu $t8, $s1, $zero`),
   `m_10` read again for each use, `--gcc 2.95.2` (421).
+
+## Group 4, wave 5
+
+- **`func_80075BEC`'s turn sums now extend each short** (371 to 363
+  aligned, 492 instructions of the original's 489): each partial sum
+  computed into ints and stored from them (`int x = a.x + b.x; ... s1.x =
+  x;`, and the same for `s2` and `s3`), and the turn's inputs as `(int)`.
+  `s1.x = a.x + b.x` is narrowed by the front end to a 16-bit add (both
+  operands are promoted shorts and the result is truncated), which needs
+  no extensions; the sum through an int isn't, so every product and
+  partial sum is read back (CSE'd from the register just stored)
+  sign-extended, the original's 33 `sll`/`sra` pairs. Left: the
+  original adds all nine before storing any, loads `m_10` twice (for `u`
+  and `t`), keeps `a0` in `$fp` from the start, and spills the sums'
+  address arguments; the register shift from the first struct copy on is
+  as before.
+- `func_80075588` (71 to 63 aligned): the turn read into ints before the
+  copy of the old turn (`int x = a->x; ... t = o->m_7C; x -= t.x;`), as
+  the original loads `a` first. Tried, no better: the products into
+  `short` locals (assignment then sign-extends, which the original does
+  before each store: `r.x = rx = MULSHIFT(..)`, 72; as `int rx =
+  (short)MULSHIFT(..)`, 70, 68 with the add back as ints) but the sums
+  `c + r` are then narrowed and load `c` with `lhu`, ints for the sums
+  included (an `int` temporary for `c->x + rx` changes nothing); the
+  copy read through a pointer (105 to 126, as before).

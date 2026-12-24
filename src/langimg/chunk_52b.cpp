@@ -60,9 +60,11 @@ void func_8001E1C8(int *r, u8 *s, int n, u8 *out, int stride);
                      : "$2", "$3")
 
 // Compiled C, not hand-written: one spill register ($s6) is GCC 2.x reload's, and the store to
-// D_800C8C70 after the restores is sched2's. 28 off: the camera's translation (b, tied to c's
-// $s0 in the original, b[0] folded into 0x74($s0)) gets a register of its own, and the view
-// matrix and r swap $s1 and $s2. Everything after matches.
+// D_800C8C70 after the restores is sched2's. 10 off (try_func.py says 14: it also counts the
+// four GTE words, which are the same): the view matrix and r swap $s1 and $s2. Both are local
+// to the block with 3 uses, and sched1 puts r's set after the first two argument moves, so r's
+// life is shorter and local alloc takes it first; a fourth use of view (b[0] read as
+// view->t[0]) gives the original's registers but loads b[0] through $s1.
 #ifdef NON_MATCHING
 /* A mesh's copies drawn: its parts' points and quads copied to the scratchpad, the groups
  * the camera sees found, and each seen part's quad (POLY_FT4) drawn at each of its positions,
@@ -142,11 +144,18 @@ void func_8007A198(int *model, MATRIX *m) {
     func_80098674(view, m, rp);
     {
         long *a = m->t;
-        long *b = c->m_view.t;
+        long *b;
+        long x, y, z;
 
-        long x = a[0] - b[0];
-        long y = a[1] - b[1];
-        long z = a[2] - b[2];
+        // read in first, then the pointer from view: c's register takes b, b[0] read through
+        // c before it moves (0x74($s0))
+        x = a[0];
+        y = a[1];
+        z = a[2];
+        b = view->t;
+        x -= b[0];
+        y -= b[1];
+        z -= b[2];
 
         t[0] = x;
         t[1] = y;

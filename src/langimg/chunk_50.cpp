@@ -279,10 +279,13 @@ void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node5
 }
 
 #ifdef NON_MATCHING
-// The position half matches; the turn's differs (115 off; 87 aligned, 13 instructions short):
-// the subtractions in ints read in first and the products' inputs as ints give the original's
-// signed loads and sign extensions. Left: the original adds the three products (sign-extended)
-// to the turn after all three are computed, and the add back reads the copy's y and z again.
+// The position half matches; the turn's differs (116 off; 63 aligned, 13 instructions short):
+// the turn read into ints before the copy of the old turn, and the products' inputs as ints, give
+// the original's signed loads and sign extensions. Left: the original sign-extends each product
+// before storing it (`int r = (short)MULSHIFT(...)` gives that, 68 aligned, but its sums then
+// load the old turn unsigned), reads the copy's x once into a register and its y and z through a
+// pointer to the copy as lhu + sll/sra (each time, the add back too), and the turn's first read
+// isn't taken from the compare before it (ours loads a->x again in the compare's delay slot).
 /* The object's next position, m_10 of the way from its position to v, and the same for its turn
  * to a (the flags at 0x94 and 0x98 marked). */
 void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a) {
@@ -317,19 +320,17 @@ void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a) {
             SVec50 r;
             SVec50 u;
 
-            t = o->m_7C;
-            {
-                int x = a->x;
-                int y = a->y;
-                int z = a->z;
+            int x = a->x;
+            int y = a->y;
+            int z = a->z;
 
-                x -= t.x;
-                y -= t.y;
-                z -= t.z;
-                a->x = x;
-                a->y = y;
-                a->z = z;
-            }
+            t = o->m_7C;
+            x -= t.x;
+            y -= t.y;
+            z -= t.z;
+            a->x = x;
+            a->y = y;
+            a->z = z;
             {
                 int k = o->m_10;
 
@@ -416,10 +417,13 @@ void func_80075A1C(Seg50 *o) {
 }
 
 #ifdef NON_MATCHING
-// Compiled C, not hand-written (its `sub`s are MULSHIFT's). 371 off aligned, 33 instructions short:
-// the turn's sums are added without the original's sign extensions of each short (the original
-// extends every product and partial sum before adding it), and the temporaries take $t6/$t7
-// where the original's take $s1/$s2 (o and the blend weights then move one register up).
+// Compiled C, not hand-written (its `sub`s are MULSHIFT's). 363 off aligned, 3 instructions long:
+// the turn's sums in ints (each partial sum stored from an int) give the original's sign
+// extension of every product and partial sum (`s.x = a.x + b.x` alone is narrowed to a 16-bit add,
+// no extensions), and the turn's inputs as ints its lh loads. Left: the original adds all nine
+// before storing any; it loads m_10 twice (for u and t) and keeps a0 in $fp from the start, its
+// sums' address arguments are spilled to the stack, and the temporaries take $s1/$s2 where ours
+// take $t7/$s7 (o and the blend weights then move one register up).
 /* The object's next position and turn on the curve from p0 to p1 (and a0 to a1), m_10 of the way
  * along: the cubic Hermite blend of the ends and the directions at them (27-bit fractions). */
 void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node50 *k) {
@@ -477,27 +481,45 @@ void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node5
         SVec50 a, b, c, d;
         SVec50 s3, s2, s1;
 
-        a.x = MULSHIFT(a0->x, h00, 27);
-        a.y = MULSHIFT(a0->y, h00, 27);
-        a.z = MULSHIFT(a0->z, h00, 27);
-        b.x = MULSHIFT(a1->x, h01, 27);
-        b.y = MULSHIFT(a1->y, h01, 27);
-        b.z = MULSHIFT(a1->z, h01, 27);
-        c.x = MULSHIFT(o->m_84.x, h10, 27);
-        c.y = MULSHIFT(o->m_84.y, h10, 27);
-        c.z = MULSHIFT(o->m_84.z, h10, 27);
-        d.x = MULSHIFT(o->m_8C.x, h11, 27);
-        d.y = MULSHIFT(o->m_8C.y, h11, 27);
-        d.z = MULSHIFT(o->m_8C.z, h11, 27);
-        s1.x = a.x + b.x;
-        s1.y = a.y + b.y;
-        s1.z = a.z + b.z;
-        s2.x = s1.x + c.x;
-        s2.y = s1.y + c.y;
-        s2.z = s1.z + c.z;
-        s3.x = s2.x + d.x;
-        s3.y = s2.y + d.y;
-        s3.z = s2.z + d.z;
+        a.x = MULSHIFT((int)a0->x, h00, 27);
+        a.y = MULSHIFT((int)a0->y, h00, 27);
+        a.z = MULSHIFT((int)a0->z, h00, 27);
+        b.x = MULSHIFT((int)a1->x, h01, 27);
+        b.y = MULSHIFT((int)a1->y, h01, 27);
+        b.z = MULSHIFT((int)a1->z, h01, 27);
+        c.x = MULSHIFT((int)o->m_84.x, h10, 27);
+        c.y = MULSHIFT((int)o->m_84.y, h10, 27);
+        c.z = MULSHIFT((int)o->m_84.z, h10, 27);
+        d.x = MULSHIFT((int)o->m_8C.x, h11, 27);
+        d.y = MULSHIFT((int)o->m_8C.y, h11, 27);
+        d.z = MULSHIFT((int)o->m_8C.z, h11, 27);
+        {
+            int x = a.x + b.x;
+            int y = a.y + b.y;
+            int z = a.z + b.z;
+
+            s1.x = x;
+            s1.y = y;
+            s1.z = z;
+        }
+        {
+            int x = s1.x + c.x;
+            int y = s1.y + c.y;
+            int z = s1.z + c.z;
+
+            s2.x = x;
+            s2.y = y;
+            s2.z = z;
+        }
+        {
+            int x = s2.x + d.x;
+            int y = s2.y + d.y;
+            int z = s2.z + d.z;
+
+            s3.x = x;
+            s3.y = y;
+            s3.z = z;
+        }
         r = s3;
         o->m_74 = r;
         o->m_98 = (o->m_98 & 0xFF000000) | 1;
