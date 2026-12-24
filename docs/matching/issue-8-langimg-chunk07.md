@@ -508,3 +508,14 @@ later, `len - 5` in a variable (before the loop or at `len`'s load), `z >
 len - 6`, the count read elsewhere, the loop as `while` with a `goto`,
 its increments swapped and `do`/swap sweeps change nothing (or are
 worse).
+
+## Group 1ad: `func_8001FCC8` (still 10 aligned)
+
+- `cx` read before `cy` puts the camera's three in the original's order
+  (`cz`, `cy`, `cx` in `$t5`-`$t7`) but the count (7 refs over 86, 1628)
+  still ranks between `cz` and `cy` (13 aligned). The three read after
+  `GTE_SET_TRANS_0` (shorter lives) give all four the original's registers
+  but the loads move below the asm (7 aligned, 2 runs out of place). The
+  count as an up-counter (`for (i = 0; i < 100; ...)`) is 20-21 aligned;
+  `FEE4`'s `<< 11` in a variable changes nothing here, and a swap sweep
+  finds nothing.
