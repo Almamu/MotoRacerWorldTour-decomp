@@ -191,6 +191,18 @@ addresses. So does `func_8007ED28` before it (the same sprite matrix, made
 the light colour matrix): its matrices' pointers only match with
 `-mno-split-addresses`, so chunk_54b now starts there.
 
+**One constant left in the loop: a user variable set before a branch.**
+With the flag, two compares with the same constant inside a loop share one
+hoisted register. When the original hoists one and loads the other afresh
+(`addiu $v1, $zero, 1` in the delay slot of the test before the compare),
+the second is a local set before that test: `one = 1; if (f && o->m_08 ==
+one)`. loop.c won't move a user variable's set that is conditionally
+executed and used outside its own block (scan_loop's three cases), so it
+stays in the loop and the delay slot filler takes it. chunk_49b's
+`func_80074AC8` (31 off to matching, with its divisor in a local read again
+after the calls and the direction read in the test at each use rather than
+kept in a local; found with the permuter).
+
 ### Global CSE off (`-fno-gcse`)
 
 egcs's global CSE (`-fgcse`, on at `-O2`) can make two copies of a pointer

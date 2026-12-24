@@ -391,13 +391,19 @@ void func_800747A8(Obj49 *o, int dir, int *t, int n) {
 }
 
 #ifdef NON_MATCHING
-// 49 off: the mode's tests (the original's tree: == 2, < 3, == 3, which a `case 1: break;`
-// gives, but with two more copies of the direction: 76 off) and the loads' order; the link
-// copied to another register before its step (the original steps it in place)
+// 18 off (49 before the walk's link was a copy of r per branch and the count read on its own,
+// before the direction): the mode's tests (the original's tree: == 2, < 3, == 3, which a
+// `case 1: break;` gives, but with two copies of the direction and the flags word: 72 off),
+// the loads' order, and the direction and the flags word copied into other registers.
 /* The link |direction| steps along, the direction chosen first by the mode. */
 Lnk49 *func_80074924(Obj49 *o) {
-    int d = o->m_0Cf.m_a;
-    int n = d < 0 ? -d : d;
+    int n = o->m_0Cf.m_a;
+    int d;
+
+    if (n < 0) {
+        n = -n;
+    }
+    d = o->m_0Cf.m_a;
     Lnk49 *r = 0;
 
     switch (o->m_08) {
@@ -415,16 +421,14 @@ Lnk49 *func_80074924(Obj49 *o) {
         break;
     }
     if (n) {
-        Lnk49 *l = o->m_28;
-
-        r = l;
-        // Always one step from the start: the original's. As do-whiles (n isn't 0 here) the
-        // step is hoisted out of the loop and the loop is the original's empty count down.
+        r = o->m_28;
         if (o->m_0Cf.m_a > 0) {
+            Lnk49 *l = r;
             do {
                 r = l->m_00;
             } while (--n);
         } else if (o->m_0Cf.m_a < 0) {
+            Lnk49 *l = r;
             do {
                 r = l->m_04;
             } while (--n);
