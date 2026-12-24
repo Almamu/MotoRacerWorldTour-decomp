@@ -97,14 +97,13 @@ extern short D_800CA968[256]; // random 4.12 fractions
 }
 
 #ifdef NON_MATCHING
-/* A first draft (259 off, 206 aligned, 1 instruction short; both links
- * as ADD_PRIM_E, 212 aligned with ADD_PRIM): registers. The original
- * spills the camera position, the depth limit, the last sprite and the
- * count and reloads them through $t7, $s1 and $s4 (reload's spill
- * registers, which also take the zeros of the translation and DQB), as
- * here, but keeps the particles in $fp (here $s7) and the OT, the length
- * and the packet in $t9, $t8 and $t1. GCC hoists len - 6 (and its * 4)
- * out of the loop here; the original computes it at each clamp. */
+/* Registers (195 aligned, 11 opcode runs out of place, 1 instruction
+ * short). The shape is the original's but for its spilled cz, which
+ * here keeps $fp; the particles take $s7 (the original's $fp) and most
+ * temporaries are one register along from the original's: one more
+ * pseudo there keeps a $t register over the loop, so the sprite
+ * definition's pointer takes $t9 here where the original's goes to $s2
+ * (docs/matching/issue-8-langimg-chunk07.md, group 1r). */
 extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, uv3
 
 #define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
@@ -116,6 +115,13 @@ extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, u
  * cueing its colour towards its far colour by its age. Drawn twice for
  * the particles that ask for it, the second with the next blend mode.
  * Lines (func_8001FCC8) if m_4B08 is set; the count drawn in m_4B0E. */
+static inline int OtZ07(int z, int lim, int len) {
+    if (z >= lim) {
+        z = len - 6;
+    }
+    return z;
+}
+
 void func_8001F7E4(Particles *ps) {
     Camera *cam;
     CameraLens *lens;
@@ -131,6 +137,7 @@ void func_8001F7E4(Particles *ps) {
     Particle *e;
     int i;
     int uv0, tp, uv2, uv3;
+    u8 **spr;
 
     func_8001FEE4(ps);
     i = 100;
@@ -157,20 +164,27 @@ void func_8001F7E4(Particles *ps) {
     GTE_CTC2(0, 28);
     n = 0;
     last = 0;
+    spr = D_800CC030;
     for (; i != 0; i--, e++) {
         ParticleDef *d;
         int dbl;
-        u_long *q;
-        int scale, flag, c, age, w, h, sxy, sz, x, y, z, lim;
+        u_long *q, *p0, *q0;
+        int ws, scale, flag, c, age, w, h, sxy, sz, x, y, z, lim;
 
         if (!e->m_life) {
             continue;
         }
+        p0 = p;
         q = p + 10;
+        q0 = q;
         {
-            int ax = (e->m_pos.vx - cx) >> 5;
-            int ay = (e->m_pos.vy - cy) >> 5;
-            int az = (e->m_pos.vz - cz) >> 5;
+            int ax = e->m_pos.vx - cx;
+            int ay = e->m_pos.vy - cy;
+            int az = e->m_pos.vz - cz;
+
+            ax >>= 5;
+            ay >>= 5;
+            az >>= 5;
 
             GTE_MTC2(XY(ax, ay), 0);
             GTE_MTC2(az, 1);
@@ -180,13 +194,14 @@ void func_8001F7E4(Particles *ps) {
         d = e->m_def;
         dbl = d->m_05;
         if (last != e->m_28) {
-            u8 *s = D_800CC030[e->m_28];
+            u8 *s = spr[e->m_28];
 
             last = e->m_28;
             uv0 = ((int *)s)[0];
-            tp = ((int *)s)[1] | (d->m_04 << 21);
+            tp = ((int *)s)[1];
             uv2 = ((u16 *)s)[4];
             uv3 = ((u16 *)s)[5];
+            tp |= d->m_04 << 21;
         }
         p[0] = 0x9000000;
         p[3] = uv0;
@@ -205,29 +220,37 @@ void func_8001F7E4(Particles *ps) {
             continue;
         }
         GTE_MFC2(scale, 8);
-        GTE_LWC2(6, 0x34, d);
         c = d->m_38;
-        GTE_CTC2((c << 4) & 0xFF0, 21);
-        GTE_CTC2((c >> 4) & 0xFF0, 22);
-        GTE_CTC2((c >> 12) & 0xFF0, 23);
+        GTE_LWC2(6, 0x34, d);
+        {
+            int fb = (c >> 12) & 0xFF0;
+            int fg = (c >> 4) & 0xFF0;
+            int fr = (c << 4) & 0xFF0;
+
+            GTE_CTC2(fr, 21);
+            GTE_CTC2(fg, 22);
+            GTE_CTC2(fb, 23);
+        }
         GTE_MTC2((u16)e->m_alpha, 8);
         GTE_DPCS();
-        GTE_SWC2(22, 4, p);
+        GTE_SWC2(22, 4, p0);
         lim = len - 5;
         if (dbl) {
-            GTE_SWC2(22, 4, q);
+            GTE_SWC2(22, 4, q0);
         }
         age = e->m_alpha;
         if (age < d->m_mid) {
-            w = scale * (d->m_a[0] + MULSHIFT(e->m_a.m_step[0], age, e->m_a.m_shift[0])) >> 15;
+            w = MULSHIFT(e->m_a.m_step[0], age, e->m_a.m_shift[0]);
+            w = scale * (d->m_a[0] + w) >> 15;
             h = d->m_b[0] + MULSHIFT(e->m_b.m_step[0], age, e->m_b.m_shift[0]);
         } else {
             age -= d->m_mid;
-            w = scale * (d->m_a[1] + MULSHIFT(e->m_a.m_step[1], age, e->m_a.m_shift[1])) >> 15;
+            w = MULSHIFT(e->m_a.m_step[1], age, e->m_a.m_shift[1]);
+            w = scale * (d->m_a[1] + w) >> 15;
             h = d->m_b[1] + MULSHIFT(e->m_b.m_step[1], age, e->m_b.m_shift[1]);
         }
         h = scale * h >> 15;
-        w >>= 1;
+        ws = w >> 1;
         GTE_MFC2(sxy, 14);
         GTE_MFC2(sz, 19);
         y = sxy >> 16;
@@ -236,10 +259,10 @@ void func_8001F7E4(Particles *ps) {
         x = (short)sxy;
         GTE_AVSZ3();
         {
-            int x0 = (x - w) & 0xFFFF;
+            int x0 = (x - ws) & 0xFFFF;
             int y0 = (y - h) << 16;
             int a = x0 | y0;
-            int x1 = (x + w) & 0xFFFF;
+            int x1 = (x + ws) & 0xFFFF;
             int b = x1 | y0;
             int y1 = y << 16;
             int cc = x1 | y1;
@@ -257,10 +280,10 @@ void func_8001F7E4(Particles *ps) {
             }
         }
         GTE_MFC2(z, 7);
-        ADD_PRIM_E(ot + (z < lim ? z : len - 6), p);
-        p = q;
+        ADD_PRIM_E(ot + OtZ07(z, lim, len), p);
+        p = q0;
         if (dbl) {
-            ADD_PRIM_E(ot + (z < lim ? z : len - 6), p);
+            ADD_PRIM_E(ot + OtZ07(z, lim, len), p);
             p = q + 10;
         }
         n++;
