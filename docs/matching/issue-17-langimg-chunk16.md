@@ -227,3 +227,12 @@ bound first (`c = -lim; if (y >= c) { ... }`, with the bound in a local
 or read in place) or as a ternary on a local, it gives 250 to 259. The
 `lhu` that GCC keeps for the clamp, sign-extending each use, stays in
 all of them (`--fields`: `lhu 0x110` 1/0).
+
+## Group 2o, wave 4
+
+- `func_80031500`: 252 -> 244 aligned. The last clamp reads its bound
+  through `b->m_motor` again (`CLAMP16(y, -b->m_motor->m_110,
+  b->m_motor->m_110)`): it is then loaded again with `lh` at the clamp,
+  as the original, where `m->m_110` reused the hoisted `lhu`. The bound
+  in a local read through `b->m_motor` is 246; through `m` 252; the
+  clamp as an `if`/`else if` chain 259.

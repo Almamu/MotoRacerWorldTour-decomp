@@ -319,3 +319,25 @@ members.
   `subu` with a register. With the subtraction in its own register the
   angle is also reloaded at the loop's top, as the original does. With
   `t = sp * 2` set before the loop, CSE folds 2 pi into an `addiu`.
+
+## Group 2o, wave 4
+
+`func_8003442C` (117 aligned, 226 by position):
+- The matrix's scaling: each element read into a `short` local, then
+  stored shifted (`short x = po->m[i][j]; po->m[i][j] = x << 2;`, a
+  macro). The HImode local is loaded with `lhu` and sign-extended at the
+  shift where combine can't fold the extension into the load, and with
+  `lh` where it can: the original's mix (`lh` for 0x0 and 0x8 to 0x10,
+  `lhu` + `sll 16`/`sra 14` for 0x2 to 0x6) instruction for instruction.
+  195 by position, still 117 aligned. All nine read first, then stored,
+  gives the same loads but not the original's interleaving.
+- What the original keeps in saved registers: `&r1` in `$s0` across
+  `func_80097F68`, then `&out` in `$s0` across `func_80098674` (the
+  scaling reads through it), `out.t` in `$s1` (e is dead by then), and a
+  copy of the animation pointer in `$s0` for the pointer-to-member call
+  (its index and `m_04` read through the copy, its pfn, delta and `this`
+  through `a`); `r1.t` is written directly, and `d` reads `r1.t` and
+  `m6.t` through pointers made after the call. Written that way (block
+  pointers, the copy as an inline's parameter) the shape comes close,
+  but `v` and `a` swap (`$s3`/`$s2`): `a` has 10 references over 169
+  instructions against `v`'s 16 over 382. 153 to 193 aligned, not kept.

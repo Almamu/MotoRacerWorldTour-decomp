@@ -82,8 +82,9 @@ static inline void LinkCopy(BikeLink *d, BikeLink *s) {
  * larger. Left in the shape (35 runs): the 0x45C pointer set again after
  * the if/else chain, copies of the motor and of its m_130 made for the
  * blend, the clamp of the doubled speed ratio (the bound loaded into the
- * result first), the motor's m_110 kept from one read (an lhu GCC
- * hoists) where the original reads it again for the clamp. */
+ * result first). Group 2o: the clamp's m_110 read through b->m_motor
+ * again, so it is loaded again (lh) as in the original (252 to 244
+ * aligned). */
 // A byte field read signed (lb), as the original's
 #define S8(f) (*(s8 *)&(f))
 #define CLAMP16(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
@@ -434,7 +435,7 @@ void func_80031500(Bike *b) {
         if (b->m_58 == 0 && b->m_29C < 0xA000) {
             y = y * b->m_29C / 40960;
         }
-        y = CLAMP16(y, -m->m_110, m->m_110);
+        y = CLAMP16(y, -b->m_motor->m_110, b->m_motor->m_110);
         if (m->m_20 & 1) {
             func_8006BBC4(&b->m_49C, b->m_298);
             b->m_39C = y;

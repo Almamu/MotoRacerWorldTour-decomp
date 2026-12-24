@@ -1255,7 +1255,7 @@ static inline int Ratio27(int a, int b) {
 /* The race set up on its stage: the tiles' ids, the voices' banks, the
  * racers' lights and the cameras' fog. */
 #ifdef NON_MATCHING
-// Written in full, the calls and their arguments as the original's; left: the original spills the peer and the stage's index to the stack (0x34, 0x38; a frame of 0x68 against 0x60) where GCC keeps them in saved registers, and adds the ids' constant to the first id before the product (`(m_04 + 2) + i * m_08`) where GCC adds it to the product (354 off).
+// Written in full, the calls and their arguments as the original's. Group 2o (116 to 56 aligned): `&o->m_BC` in a local (`bc`, the original's $fp) read in both loops, and the tiles' loop counted by a variable of its own (`n`), give the original's frame and spills (p, r and s); each id's base and constant summed in a local first (`b = m_04 + 2`, then `i * m_08 + b`), the five stored in the original's order; the fog's stage index read before the table, and its scaling as `fog <<= 13; fog /= 360;`. Left: in the ids' loop the original reads the grid through a copy of g ($a1), so g itself is allocated late ($s7), and the constants' registers follow.
 int func_8004911C(Obj27 *o, int f) {
     int r = 0;
     Peer27 *p = func_80078FC4(D_800CBC94, o->m_state);
@@ -1275,18 +1275,31 @@ int func_8004911C(Obj27 *o, int f) {
     if (func_80044F9C(o, 1, k, 0, 1, 0x16, 0x10)) {
         Grid27 *g = &p->m_30;
         int s = g->m_28;
-        int i;
+        int *bc = o->m_BC;
+        int i, n;
 
         for (i = 0; i < 2; i++) {
-            do {
-                o->m_D4[i] = g->m_04 + 2 + i * g->m_08;
-            } while (0);
-            o->m_CC[i] = g->m_04 + i * g->m_08;
-            do {
-                o->m_C4[i] = g->m_04 + 3 + i * g->m_08;
-            } while (0);
-            o->m_BC[i] = g->m_04 + 7 + i * g->m_08;
-            o->m_DC[i] = g->m_04 + 6 + i * g->m_08;
+            o->m_CC[i] = i * g->m_08 + g->m_04;
+            {
+                int b = g->m_04 + 2;
+
+                o->m_D4[i] = i * g->m_08 + b;
+            }
+            {
+                int b = g->m_04 + 3;
+
+                o->m_C4[i] = i * g->m_08 + b;
+            }
+            {
+                int b = g->m_04 + 6;
+
+                o->m_DC[i] = i * g->m_08 + b;
+            }
+            {
+                int b = g->m_04 + 7;
+
+                bc[i] = i * g->m_08 + b;
+            }
         }
         o->m_310[0] = func_8006AFEC(__builtin_new(0x20));
         func_8006B098(o->m_310[0], 0x20);
@@ -1297,8 +1310,8 @@ int func_8004911C(Obj27 *o, int f) {
             func_8006B128(o->m_310[1], o->m_D4[1]);
         }
         D_800C9D74 = !D_800D49A0;
-        for (i = 0; i < g->m_0C; i++) {
-            Slot27 *t = (Slot27 *)func_800891E8(g, o->m_BC[i])->m_A0;
+        for (n = 0; n < g->m_0C; n++) {
+            Slot27 *t = (Slot27 *)func_800891E8(g, bc[n])->m_A0;
 
             if (D_800C9D74) {
                 t->m_44 = Ratio27(0x30000, 36);
@@ -1331,10 +1344,12 @@ int func_8004911C(Obj27 *o, int f) {
             func_80069A88(o->m_9C);
         }
         {
-            int fog = o->m_378->m_10->m_51C[func_80078FC4(D_800CBC94, o->m_state)->m_30.m_28];
+            int k = func_80078FC4(D_800CBC94, o->m_state)->m_30.m_28;
+            int fog = o->m_378->m_10->m_51C[k];
             Tile27 *t = func_800891E8(&D_800C886C->m_30, o->m_BC[0]);
 
-            fog = (fog << 13) / 360;
+            fog <<= 13;
+            fog /= 360;
             func_800939CC(o->m_C60, 0, t, fog);
             if (o->m_378->m_00 & 0xA8) {
                 func_800939CC(o->m_C60, 1, func_800891E8(&D_800C886C->m_30, o->m_BC[1]), fog);

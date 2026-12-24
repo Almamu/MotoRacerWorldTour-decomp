@@ -106,7 +106,13 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 
 #ifdef NON_MATCHING
 /* A first draft (17 opcode runs out of place): the clamps and the wheels' branches
- * laid out otherwise, registers throughout. */
+ * laid out otherwise, registers throughout. Group 2o (119 to 107 aligned):
+ * the three clamps as `x < -X ? -X : x > X ? X : x` (the upper bound set
+ * in the delay slot, the value copied in the jump's). Left: GCC keeps
+ * m_14E from w's read ($s0) where the original reads it again after the
+ * first spring's inner MULSHIFT, as it reads b->m_motor again in the
+ * second; a MULSHIFT with a "memory" clobber there gives those reads but
+ * renames the registers throughout (159). */
 /* The suspension's pitch: the two wheels' heights' difference (in the
  * motor's wheelbase, kept within +-0xC00) and the pitch asked for (by the
  * motor's kind, the bike's state and the race's) share the bike's weight
@@ -119,9 +125,7 @@ void func_8002F4E4(Bike *b) {
     int ka, kd;
 
     d = (((b->m_234.vy - b->m_240.vy) >> 5) << 12) / m->m_14C;
-    do {
-        c = d < -0xC00 ? -0xC00 : d <= 0xC00 ? d : 0xC00;
-    } while (0);
+    c = d < -0xC00 ? -0xC00 : d > 0xC00 ? 0xC00 : d;
     if (!b->m_5D0->m_14 && !b->m_5D0->m_18) {
         return;
     }
@@ -147,7 +151,7 @@ void func_8002F4E4(Bike *b) {
         if (b->m_554 > 0) {
             t = 0;
         }
-        t = t < -0x999 ? -0x999 : t <= 0x999 ? t : 0x999;
+        t = t < -0x999 ? -0x999 : t > 0x999 ? 0x999 : t;
     } else if (!b->m_58) {
         if (b->m_5D0->m_14 != b->m_5D0->m_18 && (b->m_14A || b->m_14F) && b->m_29C > 0x2000) {
             t = -0x800;
@@ -165,7 +169,7 @@ void func_8002F4E4(Bike *b) {
     if (b->m_58 && (u32)b->m_EC < 100) {
         t = b->m_58 == 1 ? 0x333 : 0x666;
     }
-    t = t < -0x1000 ? -0x1000 : t <= 0x1000 ? t : 0x1000;
+    t = t < -0x1000 ? -0x1000 : t > 0x1000 ? 0x1000 : t;
     f = -(g * (0x1000 - t) / 4096);
     f <<= 12;
     if (b->m_5D0->m_18) {

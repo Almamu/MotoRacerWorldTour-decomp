@@ -719,11 +719,12 @@ void func_80036850(Own18 *o) {
 // sum, and the abs tests are the branchless macro.
 // Group 2n: the two packed vectors' fields read into locals first (x, y, z, then each times 4):
 // the original extracts all three before it scales them, 172 to 156 aligned.
+// Group 2o: func_8009975C declared void here (only this function's C calls it), 154.
 extern "C" {
 extern s8 D_800C75FC[];
 extern s8 D_800C7601[];
 Vec18 *func_80099718(Vec18 *out, Vec18 *v, int k);
-Vec18 *func_8009975C(Vec18 *out, Vec18 *v, int k);
+void func_8009975C(Vec18 *out, Vec18 *v, int k);
 Vec18 *func_80099898(Vec18 *out, Vec18 *a, Vec18 *b);
 MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
 void func_8009887C(long *in, long *out);

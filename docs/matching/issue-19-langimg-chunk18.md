@@ -227,3 +227,17 @@ instruction for instruction, including the copy of `y * 4` into `$a2`
 for `func_80097E4C`.
 - A greedy sweep (two rounds) found only `func_8009975C` declared `void`
   (154). Other functions in the chunk call it, so that isn't kept.
+
+## Group 2o, wave 4
+
+- `func_80036964`: 156 -> 154 aligned, `func_8009975C` declared `void`.
+  Its only C caller in the chunk is this function (the declaration is
+  inside its `NON_MATCHING` block; the other callers are still asm), so
+  no alias is needed.
+- `func_80035904` (128 aligned): the original keeps `&d`, the shape's
+  pivot `c` and `r.t` in saved registers in case 0 (and the matching
+  addresses in the other cases), rematerializing `&r` and `&rc`. Our
+  `ApplyR18` inline makes pseudos of its `out` and `m` parameters
+  instead. The apply written out as a comma expression in
+  `func_800998D0`'s argument keeps `c` and `&d`, but makes `&rc` a
+  pseudo (256 aligned), so it isn't kept.

@@ -337,3 +337,11 @@ Swaps that moved a store or a read across a call it feeds were dropped
 - `func_8004BA04`, the `$t0`s: an extra `t` argument to the two last
   `sprintf`s (as if the format took it) makes `t` the known `-1` there,
   set again in `$a2` (11 aligned).
+
+## Group 2o, wave 4
+
+- `func_8004BA04` (10): the record table's address with the index first
+  (`D_800D5F38 + D_800D5394`, or as a byte offset either way round)
+  gives the same code: the `lui` still fills the `bne`'s delay slot.
+  The original's first instruction there sets `$v0`, which the branch
+  reads, so reorg can't move it and leaves a `nop`.
