@@ -1987,6 +1987,13 @@ What's left once the instructions are right is usually register choice.
 
 ### Saved register order
 
+A local set on one path only is live, uninitialised, on the others, from
+the function's start: across every call on them, so it takes a saved
+register where the original's is a caller-saved one. chunk_26's
+`func_800452BC` keeps a switch case's object in `$a1` from a search loop
+to the call after it; declared at the case's level it was `$s7`,
+declared in the `if` block that sets and uses it `$a1`.
+
 Which value lives across calls in `$s0`, `$s1`, ... is global-alloc's
 priority order (gcc 2.x `global.c`): the values are sorted by
 `floor_log2(refs) * refs / live_length` and the highest gets the lowest

@@ -118,6 +118,7 @@ struct Lists26 {
     int *m_04;
     int *m_08;
     int m_0C;
+    VtEntry26 *m_vtable; // 0x10
 };
 
 // Six arrays
@@ -182,12 +183,252 @@ void *__builtin_new(unsigned int n);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);
 extern Config26 D_800CC030;
+int func_800452BC(Owner26 *o);
 extern int D_800D489C;
 extern s8 D_800C9D3D;
 extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, D_800D5EC0;
 }
 
+#ifdef NON_MATCHING
+// 13 off, registers only: the pass counter is in $s6 and the made count in
+// $s5 in the original, the other way round here. Both start at 0 in the
+// prologue (the made count first, as here); declaration orders, the
+// counters' order of reset and the comparisons turned round don't swap
+// them.
+// A message: what to do to an object, when and in which pass (0x50 bytes)
+struct Msg26 {
+    int m_00;      // done
+    int m_04;      // when it was sent, or -1
+    int m_08;      // its delay
+    int m_0C;      // what
+    int m_10;      // the pass it runs in
+    Named26 *m_14; // the object
+    int m_18;      // the kind to make
+    int m_1C;
+    int *m_20;
+    int m_24;
+    Lists26 *m_28;
+    int m_2C;
+    int m_30[8];
+};
+
+struct Time26 {
+    int m_t : 30;
+    u32 m_f : 2;
+};
+extern "C" {
+extern Time26 D_800D6124;
+int func_8003FD5C(Named26 *o, int s);
+Named26 *func_80048A2C(void *p);
+Named26 *func_800404D0(void *p);
+}
+
+/* The messages run, pass by pass, until none is left in a pass; then the
+ * values' lists told. */
+int func_800452BC(Owner26 *o) {
+    int pass = 0;
+    int gone = 0;
+    int made = 0;
+    int i = 0;
+
+    do {
+        int all;
+
+        do {
+            for (i = 0; i < 8; i++) {
+                Msg26 *m = &((Msg26 *)o)[i];
+
+                if (m->m_00 || m->m_10 != pass) {
+                    continue;
+                }
+                if (m->m_04 != -1 && m->m_08 + m->m_04 < D_800D6124.m_t) {
+                    continue;
+                }
+                switch (m->m_0C) {
+                case 0:
+                    break;
+                case 8:
+                    func_80046564(o, m->m_28, m->m_2C, m->m_30);
+                    break;
+                case 1: {
+                    int k = -1;
+
+                    if (o->m_280) {
+                        Arrs26 *a = (Arrs26 *)&o->m_280;
+                        Named26 *x = m->m_14;
+                        int j;
+
+                        for (j = 0; j < a->m_18; j++) {
+                            if (x == ((Named26 **)a->m_08)[j]) {
+                                k = j;
+                                break;
+                            }
+                        }
+                        if (k != -1) {
+                            VCALLV(x, 6);
+                            m->m_0C = 7;
+                            m->m_14 = 0;
+                        }
+                    }
+                    if (m->m_14) {
+                        func_8003FDD4(m->m_14);
+                        VCALLV(m->m_14, 6);
+                        func_80046194(o, m->m_14);
+                    }
+                    break;
+                }
+                case 2: {
+                    Named26 *x;
+                    int k;
+
+                    switch (m->m_18) {
+                    case 0x10:
+                        x = func_80048A2C(__builtin_new(0xD0C));
+                        break;
+                    case 0x11:
+                        x = func_800467B8((Named26 *)__builtin_new(0xD4));
+                        break;
+                    case 0x12:
+                        x = func_800404D0(__builtin_new(0x174));
+                        break;
+                    }
+                    k = -1;
+                    if (o->m_280) {
+                        Arrs26 *a = (Arrs26 *)&o->m_280;
+                        int c = m->m_18;
+                        int j;
+
+                        for (j = 0; j < a->m_18; j++) {
+                            if (c == ((int *)a->m_04)[j]) {
+                                k = j;
+                                break;
+                            }
+                        }
+                        if (k >= 0) {
+                            if (VCALL1(x, 2, (int)m->m_20)) {
+                                o->m_288[k] = (int)x;
+                                x = 0;
+                                o->m_28C[k] = (int)m->m_20;
+                                o->m_290[k] = m->m_10;
+                                o->m_294[k] = m->m_24;
+                                m->m_0C = 6;
+                            } else {
+                                o->m_298--;
+                                if (!x) {
+                                    break;
+                                }
+                                VCALLV1(x, 1, 3);
+                                x = 0;
+                            }
+                        }
+                    }
+                    if (x) {
+                        if (VCALL1(x, 2, (int)m->m_20)) {
+                            if (func_80045F78((Owner26 *)&D_800CABC0, x, m->m_1C, -1,
+                                              (int)m->m_20)) {
+                                if (func_8003FD5C(x, *m->m_20)) {
+                                    x->m_00 = m->m_24 | 0x80;
+                                } else {
+                                    func_80046194(o, x);
+                                    x = 0;
+                                }
+                            } else {
+                                VCALLV1(x, 1, 3);
+                                x = 0;
+                            }
+                        } else {
+                            VCALLV(x, 7);
+                        }
+                    }
+                    break;
+                }
+                case 6:
+                    made++;
+                    m->m_0C = 0;
+                    break;
+                case 7:
+                    gone++;
+                    m->m_0C = 0;
+                    break;
+                case 3:
+                    func_8003FD5C(m->m_14, (int)m->m_20);
+                    break;
+                case 4:
+                    m->m_14->m_14 = (int)m->m_20;
+                    break;
+                case 5:
+                    m->m_14->m_0C = (int)m->m_20;
+                    break;
+                }
+                if ((u32)(m->m_0C - 6) >= 2) {
+                    m->m_00 = 1;
+                }
+            }
+            {
+                Lists26 *l = o->m_280;
+                int ok = 1;
+
+                if (l) {
+                    if (made == o->m_298) {
+                        if (VCALL(l, 1)) {
+                            pass = 0;
+                            made = 0;
+                            for (; pass < 5; pass++) {
+                                for (i = 0; i < o->m_298; i++) {
+                                    if (o->m_290[i] == pass) {
+                                        Named26 *x = (Named26 *)o->m_288[i];
+
+                                        if (ok && func_80045F78((Owner26 *)&D_800CABC0, x,
+                                                                o->m_290[i], -1, o->m_28C[i])) {
+                                            made++;
+                                            if (func_8003FD5C(x, *(int *)o->m_28C[i])) {
+                                                x->m_00 = o->m_294[i] | 0x80;
+                                            } else {
+                                                func_80046194(o, x);
+                                            }
+                                        } else if (x) {
+                                            VCALLV1(x, 1, 3);
+                                        }
+                                    }
+                                }
+                            }
+                            if (made == o->m_298) {
+                                VCALL(o->m_280, 2);
+                            }
+                            made = 0;
+                        }
+                    } else if (gone == o->m_298) {
+                        if (VCALL(l, 3)) {
+                            for (i = 0; i < o->m_298; i++) {
+                                func_8003FDD4((Named26 *)o->m_288[i]);
+                                VCALLV((Named26 *)o->m_288[i], 6);
+                                func_80046194(o, (Named26 *)o->m_288[i]);
+                            }
+                            gone = 0;
+                            VCALL(o->m_280, 4);
+                            func_800464F4(o, 0);
+                        }
+                    }
+                }
+            }
+            for (all = 1, i = 0; all; i++) {
+                Msg26 *m;
+
+                if (i >= 8) {
+                    break;
+                }
+                m = &((Msg26 *)o)[i];
+                all &= m->m_00 || m->m_10 != pass;
+            }
+            i = 0;
+        } while (!all);
+        pass++;
+    } while (pass < 5);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_26", func_800452BC);
+#endif
 
 // What D_800CBC94's entry points at
 struct Scr26 {
@@ -203,7 +444,7 @@ extern u8 D_800CAE84;
 extern int D_800CAE60;
 extern Scr26 *D_800CBC94[1];
 extern Named26 *D_800C886C;
-void func_800452BC(Owner26 *o);
+int func_800452BC(Owner26 *o);
 void func_800450C0(Owner26 *o, int a);
 void func_80074650(void);
 int func_800AFD38(void *a, Named26 *o);
