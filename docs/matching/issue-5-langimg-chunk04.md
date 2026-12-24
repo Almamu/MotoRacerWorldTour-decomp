@@ -40,7 +40,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_80019F0C`, `func_80019FA4`, `func_80019FB0`, `func_80019FBC` | match | a range set up from its definition, moved |
 | `func_80019FF8` | matches | the range's draw (`sprintf`); the font read through a pointer (the permuter's finding) |
 | `func_8001A2A0` | parked | the needle: multiplications scheduled otherwise |
-| `func_8001A4F0` | parked | the range's sprite: registers (30 off, from 80, wave 4) |
+| `func_8001A4F0` | matches | the range's sprite: the links as `ADD_PRIM_E` (group 1n) |
 | `func_8001A62C`, `func_8001A63C` | match | a pair's constructor and destructor |
 | `func_8001A664`, `func_8001A6AC` | match | a position in a grid, in a set of grids |
 | `func_8001A7F4` | matched | the first of n grids |
@@ -236,3 +236,43 @@ zero as a literal: 20 to 27 aligned.
   is allocated before `p` and the sine before the distance. The zero
   as a literal (17 aligned), set after `p`, and `p >>= 16` in place of
   `dist` didn't give it.
+
+## Group 1n: `func_8001A4F0` matches
+
+The texture (`t`) and the ordering table entry (`ot`) had each other's
+registers: `ot` had 15 references (each `ADD_PRIM`'s `do { } while (0)`
+counts as a loop, and the asm's input appears in both of its outputs'
+sets) against `t`'s 8. All three links as `ADD_PRIM_E` (the statement
+expression) bring `ot` down to 9 and give the original's registers (30 to
+13 off); wave 4's `do`s around `p[0] = 0x01000000;` and `p += 2;` are
+then no longer needed. The last packet's words are stored `p[0]` first
+(11 off), and the draw mode word is built from two locals, `tp =
+t->tpage & 0x1FF;` then `m = ((abr & 3) << 9) | 0xE1000000;` and `p[1] =
+tp | m;`, which matches. In one expression GCC moves the `0xE1000000` to
+the outer `|`. With `m` alone in a local, `t` lives 3 insns longer
+and loses its register to `ot` again (25 off).
+
+## Group 1n: `func_8001AFF4` (still 36 off, 31 aligned)
+
+The original's registers say how its light matrix was set: `a[2]` and
+`a[3]` are loaded after the join, with `lh` into `$a0` and `$a1`, before
+the first `ctc2`. They are block-local values that local alloc places
+first, so the arms' globals keep off `$a0`/`$a1`: `l2` `$t1`, `b`
+`$t2`, `l1` `$t3`, `l0` `$t5`, `bk1` `$t6`, `bk0` `$t7`, `v` `$t8`.
+Here global alloc gives `l1` and `l2` `$a0`/`$a1`. With all eight words
+in `GTE_SET_LIGHT_BK`, with `(int)` casts, or with `a[2]`/`a[3]` in
+locals before the two asms, the inputs no longer fit and `$s0` is saved
+(94 instructions, 42 or 43 aligned). The loads are probably folded into
+the asm's operands, so they never become local pseudos. Not tried: the
+words read through a pointer the asm takes (a memory operand).
+
+## Group 1n: `func_8001ABBC` (still 48 off, 43 aligned)
+
+A greedy sweep: the first sine's load before `GTE_SET_BK` is 35 aligned
+(48 by position). It gives `p1` and `p2` the original's `$v1`/`$a2`, but
+the table address is then set up before the loads, where the original
+sets it up after the background colour's `ctc2`s. A `do { } while (0)`
+around `d[2] = z;` is 40. The second plane's word in a variable of its
+own (`w`, `p1` or `p2` instead of `p`, so that `p` stays in the first
+block) was 35 to 48. Left: `p` in `$t2` (here `$t3`, or `$t0` with the
+swap), and the sines' loads interleaved with their addresses.

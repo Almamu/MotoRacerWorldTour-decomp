@@ -3631,6 +3631,16 @@ and uses `r` after: the minimum's arm is then a new value of `r`, so
 (r > x) r = x;`, or into a variable of its own (`m = x < r ? x : r`,
 `m = x; if (r < x) m = r;`), it is one short again.
 
+**A flag set in each arm, so that the arms' tails merge.** When the
+original has several arms that end in the same code (a copy from a
+different source) and jump into the last arm's copy, the arms need the
+same registers for cross-jumping to merge them. chunk_12c's
+`func_8002ABE8` set `on = 1;` once before an inner `if`/`else` of two
+copies, and a third arm set it in its own block. The third arm then took
+other registers, and only the first two merged. With `on = 1;` written
+in each of the inner arms all three were alike and merged into the
+third's tail, as the original (167 to 84 off).
+
 **A product apart from its operand needs both arms to mention it.** In
 `func_80087900` the original shifts the pitch into `$v1` and multiplies
 into `$a0` in both arms of an if/else, so they're two variables (`p`
@@ -3883,6 +3893,12 @@ compiled with the chunks' own cc1plus flags:
   local (`grey = 0x808080`), which makes GCC load it before the code word
   as the original does. One pointer for both packets gave the first one
   the second's register.
+  chunk_04's `func_8001A4F0` (30 off to matching) took all three links as
+  `ADD_PRIM_E`: with the `do`s the ordering table outweighed the texture
+  pointer (15 references against 8) and took its `$t1`. Its draw mode
+  word then needed its two halves in locals (`tp = t->tpage & 0x1FF; m =
+  ((abr & 3) << 9) | 0xE1000000; p[1] = tp | m;`): written in one
+  expression GCC moves the constant to the outer `|`.
 - **An `asm` operand is one reference, however often the `asm` uses it.**
   One `asm` loading three vertices (`lwc2` twice from each of three
   pointers) counts each pointer once; six `asm`s, one per `lwc2`, count

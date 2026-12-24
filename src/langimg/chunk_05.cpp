@@ -478,7 +478,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001C4A0);
 #endif
 
 #ifdef NON_MATCHING
-/* A first draft, right in shape: the two sections' offsets swap saved registers and the lane reads are scheduled otherwise (48 off, 95 before wave 4's sweeps) */
+/* A first draft, right in shape: the two sections' offsets swap saved
+ * registers and the lane reads are scheduled otherwise (43 off, 30
+ * aligned; 95 before the sweeps, which found the do-whiles) */
 /* A position on the track: between point pt of section sec and the next
  * one (frac in 4.12), across in lane by its interpolated width along the
  * line's normal on the ground; that normal in dir if asked. */
@@ -519,7 +521,9 @@ void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, 
         VecCopy(dir, &r1);
     }
     do {
-        func_8009964C(&r1, w);
+        do {
+            func_8009964C(&r1, w);
+        } while (0);
     } while (0);
     func_80099D48(&r1, 12);
     q = t->m_sections[sec].m_pts[pt].m_pos;

@@ -27,7 +27,7 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 | `func_8002A7A0` | parked | the lean from the steering, wrapped within the motor's limit: two registers swapped in one branch (12 off) |
 | `func_8002AF8C` | parked | the springs: a first draft |
 | `func_8002B40C` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
-| `func_8002ABE8` | parked | the slope's pull: a first draft |
+| `func_8002ABE8` | matches | the slope's pull (group 1n) |
 | `func_8002AF3C` | matches | the motions' limits from the motor |
 
 The bike's header gained its position (0x64), its velocity (0x11C) and
@@ -177,3 +177,24 @@ quotient) already holds `$v1` there, which global alloc then avoids for
 `c`. Tried: the sum into `c`, the angle read straight from `b->m_3B0`, `a`
 at the function's top reused in the other branch or for the tail's `d`,
 `abs` of a copy (12 to 22).
+
+## Group 1n: `func_8002ABE8` matches (from 167 off, 50 aligned)
+
+From the first draft, five plain changes:
+- **`on = 1` in each arm** of the mode's normal copies (`if (m->m_18) {
+  on = 1; VecCopyF(&n, &b->m_FC); } else { on = 1; ... }`, not once
+  before the inner test). The three copies then get the same registers,
+  and cross-jumping merges the first two into the third's tail, as in
+  the original (167 to 84 off). Each arm keeps only its first load
+  (folded onto `b`) and the address in its delay slot.
+- **The clamp as chunk_10's**: `int s = r; return r < 0 ? 0 : s <= 0x1000
+  ? r : 0x1000;`, the inner test on a copy, so that all three arms go into
+  one temporary.
+- **The slope's product negated in place** (`b->m_32C = -s * k * ...`,
+  not `s = -s;` first). With one reference less, `s` loses `$a0` to the
+  clamp's temporary and takes the original's `$v1` (40 to 23).
+- **The slope shifted in place** (`s += 0x1000; s <<= 2;` before the
+  clamp, in both arms): the original's `addiu`/`sll` on `$v1` (23 to 3).
+- **The speed's factor in a local of its own** (`int g;` in its block,
+  not the `f` reused later for the force): it takes the original's
+  `$v0`, and the function matches.

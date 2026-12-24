@@ -235,3 +235,16 @@ was 22 off, most of it in three places.
   argument and for `t->m_84 = -1` across a label without a reload, so it
   is a pseudo of its own there. A copy `RaceSort *tt = t;` for that block
   is folded back into `t` by CSE (no change).
+
+## Group 1n: `func_8001C8C0` (48 to 43 off, 30 aligned)
+
+- A greedy sweep found a second `do { } while (0)` around the first
+  `func_8009964C(&r1, w)` (48 to 43, 35 to 30 aligned); nothing after it.
+- Left at the top: the original copies `sec` into `$t0` (for `ns`), tests
+  and indexes the section count through the copy, and computes `a` from
+  the parameter's `$a2`. Here `sec * 4` from the count's index stays in
+  `$t1` and is reused for `b`'s index, with a `$t1 = 0` added on the
+  wrapped path (`ns = 0`). That looks like GCSE's PRE of `ns * 4`.
+  The test and the `m_next` read through `ns`, `ns` set in both arms,
+  and the section through a pointer taken before the test all left it
+  at 43.
