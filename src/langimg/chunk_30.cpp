@@ -12,28 +12,65 @@ struct Vec30 {
 struct Body30 {
     u8 m_00[0x34];
     MATRIX *m_34; // its matrix
-    u8 m_38[0x2C];
+    u8 m_38[0x20];
+    s8 m_58; // the camera's kind of view
+    u8 m_59[0xB];
     Vec30 m_64;   // its position
     SVECTOR m_70; // its angles
-    u8 m_78[0xE2];
+    u8 m_78[0x78];
+    short m_F0;
+    u8 m_F2[2];
+    int m_F4;
+    u8 m_F8[0x14];
+    int m_10C; // its speed
+    int m_110;
+    u8 m_114[8];
+    Vec30 m_11C;
+    u8 m_128[0x10];
+    Vec30 m_138; // its heading
+    u8 m_144[0x14];
+    s8 m_158;
+    u8 m_159;
     short m_15A[4];
+    u8 m_162[0xBE];
+    void *m_220;
+    u8 m_224[0x1D0];
+    s8 m_3F4; // the camera to be reset
+    s8 m_3F5;
+    u8 m_3F6[0x21];
+    s8 m_417;
+    int m_418;
+    int m_41C;
 };
 // A bike (chunk_36's Bike36)
 struct Bike30 {
     u32 m_00;
     u8 m_04[0x2C];
     Body30 *m_30;
-    u8 m_34[0x2E8];
+    u8 m_34[0x10];
+    s8 m_44;
+    u8 m_45[0x142];
+    s8 m_187;
+    u8 m_188;
+    s8 m_189;
+    u8 m_18A[0xEE];
+    Vec30 m_278;
+    u8 m_284[0x40];
+    u8 m_2C4[0x48];
+    Vec30 m_30C;
+    int m_318;
     void *m_31C; // its view (chunk_17's View17)
     u8 m_320[0x248];
 };
 // The race's settings
 struct Hold30 {
     u8 m_00[0x51C];
-    int m_51C[1]; // the fog by setting
+    int m_51C[4]; // the fog by setting
+    int m_52C;    // the race's state
 };
 struct Run30 {
-    u8 m_00[0x10];
+    int m_00; // the race's kind of game
+    u8 m_04[0xC];
     Hold30 *m_10;
     u8 m_14[0x2D4];
     Bike30 m_2E8[5];
@@ -47,13 +84,24 @@ struct Cam30 {
     Vec30 m_E0; // its position last frame
     Vec30 m_EC; // its speed
     Vec30 m_F8;
-    u8 m_104[0x18];
+    Vec30 m_104;
+    Vec30 m_110;
     Vec30 m_11C; // where it looks at
-    u8 m_128[0x18];
+    Vec30 m_128;
+    u8 m_134[0xC];
     int m_140; // its two angles
     int m_144;
     Vec30 m_148; // its offset (vz at 0x150)
-    u8 m_154[0x34];
+    u8 m_154[4];
+    int m_158;
+    int m_15C; // its mode
+    struct AnimChan30 {
+        int m_00; // the value
+        int m_04; // the target
+        int m_08;
+        int m_0C;
+    } m_160;
+    u8 m_170[0x18];
     int m_188; // how fast it follows
     int m_18C;
     int m_190; // its height
@@ -66,7 +114,9 @@ struct Racer30 {
 struct Own30 {
     u8 m_00[0x18];
     int m_18;
-    u8 m_1C[0x340];
+    u8 m_1C[0x2E8];
+    int m_304;
+    u8 m_308[0x54];
     int m_35C;
     u8 m_360[0x18];
     Run30 *m_378;
@@ -225,14 +275,6 @@ void func_8004D560(Own30 *o, int i) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004D734);
-
-#ifdef NON_MATCHING
-// Written in the shape of chunk_29's func_8004D068 (both turns in one inline, the eye through
-// Apply30), its calls in the original's order. Left (206 off): the frame and its
-// slots (the original's is 0x10 bigger: it spills the race to its argument slot and the
-// bike's matrix's address to 0x100, and shares the vectors' slots differently) and the
-// registers that follow.
 // A matrix's translation as a vector
 static inline Vec30 *MatTrans30(MATRIX *m) {
     return (Vec30 *)m->t;
@@ -245,6 +287,447 @@ static inline void SetSv30(SVECTOR *v, int x, int y, int z) {
     v->vz = z;
 }
 
+// v turned by m and moved by t
+static inline void Apply30(MATRIX *m, Vec30 *v, Vec30 *t, Vec30 *out) {
+    func_80098768(m, v, out);
+    func_800997D0(out, t);
+}
+
+#ifdef NON_MATCHING
+extern "C" {
+extern Own30 *D_800C5E14; // the race
+extern int D_800D5F38;
+extern int D_800D5F40;
+extern int D_800D49A4;
+extern int D_800D6100;
+extern int D_800CB2F0;
+int func_8006BBC4(Cam30::AnimChan30 *c, int dt);
+void func_8006BB9C(Cam30::AnimChan30 *c, int v);
+int func_8004FE38(void *a, Cam30 *c, void *p);
+void func_80098F94(Vec30 *v, int shift);
+}
+
+// v kept between lo and hi
+#define CLAMP30(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
+
+// All its calls in the original's order, 1161 of 1178 instructions; the frame 0x168 (the
+// original's 0x170). Left: the original also spills the race flag (0x13C) and &c->m_104 (0x140),
+// keeps c in $s5 and m in $s2, and holds the vectors' addresses of each scale-then-divide pair
+// in saved registers (&tmp in $s1 before func_800996D4, &out in $s0), as if through an inline's
+// pointer arguments; plain inlines with a local temporary or by-value returns don't give that.
+
+/* The camera that rides on the bike: its height eased by the bike's speed and
+ * slope, the eye behind and above the bike's heading, turned about the bike
+ * by the camera's angle, and kept out of the scenery. */
+void func_8004D734(Own30 *o, int i) {
+    Body30 *m = 0;
+    Bike30 *b = Bike30At(o->m_378, o->m_378->m_1E24[o->m_470[i]]);
+    Body30 *mb;
+    Bike30 *bk;
+
+    if (b && (b->m_00 & 0x7E) == 0x42) {
+        m = b->m_30;
+    }
+    mb = m;
+    bk = Bike30At(o->m_378, o->m_470[i]);
+    if (m) {
+        Cam30 *c = o->m_43C[i];
+
+        if (!o->m_35C) {
+            MATRIX mat;
+            int turning;
+            int kind;
+            int speed;
+            int slope;
+            Vec30 pos;
+            Vec30 dir;
+            int r;
+            int f;
+            int k;
+            int d;
+
+            func_80098354(&mat, m->m_34);
+            turning = m->m_158;
+            kind = m->m_58;
+            speed = m->m_10C;
+            slope = m->m_F4;
+            pos = m->m_64;
+            dir = m->m_138;
+            c->m_144 = o->m_408[i];
+            if (c->m_15C == 0 && m->m_417) {
+                c->m_15C = 3;
+            } else if (c->m_15C == 3 && !m->m_417) {
+                c->m_15C = 5;
+            }
+            if ((c->m_15C == 0 || c->m_15C == 5) && m->m_41C) {
+                c->m_15C = 4;
+            } else if (c->m_15C == 4 && !m->m_41C) {
+                c->m_15C = 5;
+            }
+            r = 0;
+            if (D_800C5E14->m_378->m_10->m_52C == 5) {
+                r = o->m_304 != 0;
+            }
+            if (r) {
+                c->m_160.m_04 = speed >= 0x3000 ? 0x199 : 0x2AA;
+                c->m_160.m_08 = 0x28F;
+                c->m_160.m_0C = 0x88;
+                func_8006BBC4(&c->m_160, D_800D6100);
+            } else {
+                switch (c->m_15C) {
+                case 4:
+                    c->m_160.m_04 = m->m_41C;
+                    c->m_160.m_08 = 0x3D7;
+                    c->m_160.m_0C = 0xCC;
+                    func_8006BBC4(&c->m_160, D_800D6100);
+                    break;
+                case 3:
+                    c->m_160.m_04 = m->m_418;
+                    c->m_160.m_08 = 0x47A;
+                    c->m_160.m_0C = 0x200;
+                    func_8006BBC4(&c->m_160, D_800D6100);
+                    break;
+                case 5:
+                    c->m_160.m_04 = 0;
+                    c->m_160.m_08 = 0x28F;
+                    c->m_160.m_0C = 0xCC;
+                    func_8006BBC4(&c->m_160, D_800D6100);
+                    if (abs(c->m_160.m_00) < 8) {
+                        func_8006BB9C(&c->m_160, 0);
+                        c->m_15C = 0;
+                    }
+                    break;
+                case 1:
+                    c->m_160.m_04 = 0x400;
+                    c->m_160.m_08 = 0x451;
+                    c->m_160.m_0C = 0x800;
+                    func_8006BBC4(&c->m_160, D_800D6100);
+                    if (turning || c->m_160.m_00 >= c->m_160.m_04) {
+                        c->m_15C = 2;
+                    }
+                    break;
+                case 2:
+                    c->m_160.m_04 = 0;
+                    c->m_160.m_08 = 0x28F;
+                    c->m_160.m_0C = 0x100;
+                    func_8006BBC4(&c->m_160, D_800D6100);
+                    if (c->m_160.m_00 < 8) {
+                        func_8006BB9C(&c->m_160, 0);
+                        c->m_15C = 0;
+                    }
+                    break;
+                case 6:
+                    c->m_160.m_04 = 0x1000;
+                    c->m_160.m_08 = 0x199;
+                    c->m_160.m_0C = 0x100;
+                    func_8006BBC4(&c->m_160, D_800D6100);
+                    if (c->m_160.m_00 >= 0x1000) {
+                        func_8006BB9C(&c->m_160, 0);
+                        c->m_15C = 0;
+                    }
+                    break;
+                }
+            }
+            if (m->m_3F5 || bk->m_187 || bk->m_189) {
+                if (!bk->m_318) {
+                    MATRIX t;
+                    Vec30 s;
+
+                    func_80098354(&t, m->m_34);
+                    t.t[0] = 0;
+                    t.t[1] = 0;
+                    t.t[2] = 0;
+                    {
+                        Vec30 res, w;
+
+                        SetVec30(&w, 0x3000, 0, 0);
+                        Apply30(&t, &w, MatTrans30(&t), &res);
+                        func_80099898(&s, &res, &m->m_64);
+                    }
+                    VecCopyL30(&pos, &s);
+                    VecCopyL30(&pos, &m->m_64);
+                    VecCopyL30(&bk->m_30C, &pos);
+                    bk->m_318 = 1;
+                } else {
+                    Vec30 e, d, t;
+
+                    VecCopyL30(&t, MatTrans30(m->m_34));
+                    func_80099898(&d, &bk->m_30C, &t);
+                    func_80099DCC(&e, &d, 1);
+                    VecCopyL30(&pos, &e);
+                }
+            } else {
+                bk->m_318 = 0;
+            }
+            if (m->m_3F4) {
+                Vec30 r, b, a, h;
+                Vec30 *p110 = &c->m_110;
+                Vec30 *p104 = &c->m_104;
+                Vec30 *p128 = &c->m_128;
+
+                SetVec30(&a, 0, 0, 0xC00);
+                Apply30(&mat, &a, MatTrans30(&mat), &b);
+                SetVec30(&h, 0, c->m_190, 0);
+                func_80099898(&r, &b, &h);
+                VecCopyL30(p110, &r);
+                func_800996D4(&b, 10, &dir);
+                func_800998D0(&r, &pos, &b);
+                VecCopyL30(p104, &r);
+                p128->vx = p128->vy = p128->vz = 0;
+                c->m_158 = 0;
+                m->m_3F4 = 0;
+                SetVec30(p110, 0, 0, 0);
+                c->m_15C = 0;
+                func_8006BB9C(&c->m_160, 0);
+                o->m_438[i] = 1;
+                if (!bk->m_44 && D_800D5F38 == 3 && (o->m_378->m_00 & 0xA8) && !D_800D49A4) {
+                    c->m_104.vy += 0x1333;
+                }
+                if (D_800D5F40 == 8) {
+                    if (D_800D5F38 == 10) {
+                        c->m_104.vy += 0x1666;
+                    } else {
+                        c->m_104.vy += 0x999;
+                    }
+                }
+                if (D_800D5F40 == 2) {
+                    c->m_104.vy += 0x1999;
+                }
+            }
+            f = 0;
+            {
+                Vec30 *p110 = &c->m_110;
+                Vec30 prev = *p110;
+                Vec30 *p104 = &c->m_104;
+                Vec30 fw;
+                Vec30 t;
+                Vec30 at;
+                Vec30 *pF8;
+
+                if (o->m_378->m_00 & 0xA8) {
+                    f = !D_800D49A4;
+                }
+                k = 50;
+                if (!turning) {
+                } else if (speed <= 0x1000) {
+                    k = -30;
+                } else if (kind == 1) {
+                    k = slope * 80 / 4096;
+                    k = CLAMP30(k, -150, 200);
+                } else if (kind != 0) {
+                    k = slope * 160 / 4096;
+                    k = CLAMP30(k, -100, 200);
+                } else if (slope > 0) {
+                    int lim;
+
+                    k = slope * 24 / 4096;
+                    lim = 300 - c->m_158 * 200 / 4096;
+                    if (lim < k) {
+                        k = lim;
+                    }
+                } else {
+                    int lim;
+
+                    k = slope / 512;
+                    lim = -(c->m_158 * 300 / 4096 + 100);
+                    if (k < lim) {
+                        k = lim;
+                    }
+                }
+                if (f) {
+                    k /= 4;
+                }
+                c->m_158 += k;
+                c->m_158 = CLAMP30(c->m_158, 0, 0x1000);
+                d = c->m_158 - c->m_148.vz;
+                fw = mb->m_11C;
+                func_800996D4(&t, 8, &dir);
+                func_800997D0(&fw, &t);
+                fw.vy = 0;
+                func_80098E9C(&fw);
+                {
+                    int a;
+                    int q;
+                    int v;
+
+                    if (kind == 1) {
+                        a = d + 0x1000;
+                        q = 50;
+                    } else if (kind == 2) {
+                        a = d;
+                        q = 30;
+                    } else if (kind == 3) {
+                        a = d;
+                        q = 30;
+                    } else {
+                        a = d + 0x1000;
+                        q = 60;
+                    }
+                    v = abs(m->m_110) / q;
+                    if (v > 0x1000) {
+                        v = 0x1000;
+                    }
+                    a = a * v / 4096;
+                    v = 0x1400;
+                    if (kind == 3) {
+                        v = 0x400;
+                    }
+                    {
+                        Vec30 u;
+
+                        func_800996D4(&u, a + v, &fw);
+                        func_8009975C(&t, &u, 0x1000);
+                    }
+                }
+                if (f) {
+                    t.vy += c->m_190 * 2 / 3;
+                } else if (kind == 3) {
+                    t.vy += c->m_190 * 3 / 4;
+                } else {
+                    t.vy += c->m_190;
+                }
+                if (m->m_F0) {
+                    int w = (m->m_F0 << 12) / 1000;
+                    Vec30 p2, p1, p4, p3;
+
+                    func_800996D4(&p1, w, p110);
+                    func_8009975C(&p2, &p1, 0x1000);
+                    func_800996D4(&p3, 0x1000 - w, &t);
+                    func_8009975C(&p4, &p3, 0x1000);
+                    func_80099898(&at, &p2, &p4);
+                    VecCopyL30(p110, &at);
+                } else {
+                    VecCopyL30(p110, &t);
+                }
+                func_800998D0(&t, &pos, p104);
+                if (kind == 0) {
+                    if (t.vy > 0) {
+                        t.vy = 0;
+                    }
+                } else if (kind == 3) {
+                    if ((o->m_378->m_00 & 0xA8) && !D_800D49A4) {
+                        if (t.vy > 0) {
+                            t.vy = t.vy * 3 / 4;
+                        }
+                    } else if (t.vy > 0) {
+                        t.vy = t.vy * 15 / 16;
+                    }
+                } else if ((o->m_378->m_00 & 0xA8) && !D_800D49A4) {
+                    if (t.vy > 0 || !turning) {
+                        t.vy = t.vy * 3 / 4;
+                    }
+                } else if (t.vy > 0) {
+                    t.vy = t.vy * 31 / 32;
+                }
+                if (t.vy < -16000) {
+                    t.vy = t.vy * 63 / 64;
+                }
+                func_80098F94(&t, 12);
+                if (kind) {
+                    Vec30 a, b;
+
+                    func_800996D4(&a, 0x4650, &t);
+                    func_8009975C(&b, &a, 0x1000);
+                    func_800998D0(&at, &pos, &b);
+                    VecCopyL30(p104, &at);
+                } else {
+                    Vec30 a, b;
+
+                    func_800996D4(&a, 0x88B8, &t);
+                    func_8009975C(&b, &a, 0x1000);
+                    func_800998D0(&at, &pos, &b);
+                    VecCopyL30(p104, &at);
+                }
+                {
+                    Vec30 a;
+
+                    func_800996D4(&a, d, &t);
+                    func_8009975C(&at, &a, 0x1000);
+                    VecCopyL30(&t, &at);
+                }
+                func_800998D0(&at, &pos, &t);
+                pF8 = &c->m_F8;
+                VecCopyL30(pF8, &at);
+                c->m_F8.vy += 0x333;
+                if (bk->m_189) {
+                    func_8009975C(&at, &prev, 2);
+                    VecCopyL30(p110, &at);
+                }
+                func_80099898(&at, &pos, p110);
+                c->m_F8.vy += c->m_190;
+                if (c->m_144 || c->m_160.m_00) {
+                    Vec30 dv;
+                    MATRIX rm;
+                    SVECTOR ang;
+                    Vec30 eye;
+                    Vec30 o1;
+                    Vec30 o3;
+                    Vec30 o2;
+
+                    func_800998D0(&dv, pF8, &pos);
+                    SetSv30(&ang, 0, c->m_144 + c->m_160.m_00, 0);
+                    func_8004FE58(&rm, &ang.vx);
+                    rm.t[0] = rm.t[1] = rm.t[2] = 0;
+                    Apply30(&rm, &dv, MatTrans30(&rm), &o1);
+                    func_80099898(&eye, &pos, &o1);
+                    func_800998D0(&o1, &pos, &at);
+                    Apply30(&rm, &o1, MatTrans30(&rm), &o2);
+                    func_800998D0(&o3, &pos, &o2);
+                    VecCopyL30(&at, &o3);
+                    VecCopyL30(pF8, &eye);
+                }
+                VecCopyL30(&c->m_11C, &at);
+                if (bk->m_189) {
+                    VecCopyL30(&at, &bk->m_278);
+                }
+                if (kind != 3) {
+                    Vec30 *p128 = &c->m_128;
+
+                    if (bk->m_189) {
+                        func_8004FE38(&D_800CB2F0, c, bk->m_2C4);
+                        p128->vx = p128->vy = p128->vz = 0;
+                    } else {
+                        Vec30 e;
+
+                        func_800997D0(p104, p128);
+                        e = c->m_F8;
+                        if (func_8004FE38(&D_800CB2F0, c, bk->m_30->m_220)) {
+                            Vec30 dd, r, q, p;
+
+                            func_800998D0(&dd, pF8, &e);
+                            dd.vx = CLAMP30(dd.vx, -0x800, 0x800);
+                            dd.vy = CLAMP30(dd.vy, -0x800, 0x800);
+                            dd.vz = CLAMP30(dd.vz, -0x800, 0x800);
+                            func_800996D4(&p, 15, p128);
+                            func_80099898(&q, &p, &dd);
+                            func_8009975C(&r, &q, 16);
+                            VecCopyL30(p128, &r);
+                        } else {
+                            Vec30 r, p;
+
+                            func_800996D4(&p, 15, p128);
+                            func_8009975C(&r, &p, 16);
+                            VecCopyL30(p128, &r);
+                        }
+                        func_800997D0(p104, p128);
+                    }
+                }
+                func_80078458(c, &at);
+            }
+        }
+        c->m_148.vz = -o->m_3F8[i];
+    }
+}
+#else
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004D734);
+#endif
+
+#ifdef NON_MATCHING
+// Written in the shape of chunk_29's func_8004D068 (both turns in one inline, the eye through
+// Apply30), its calls in the original's order. Left (206 off): the frame and its
+// slots (the original's is 0x10 bigger: it spills the race to its argument slot and the
+// bike's matrix's address to 0x100, and shares the vectors' slots differently) and the
+// registers that follow.
 // in turned about y by the camera's first angle into o1, then about x by
 // the second into out, the translations carried along
 static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
@@ -265,12 +748,6 @@ static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
     func_80098674(o1, &r2, out);
     func_8009887C(r2.t, out->t);
     func_800997D0(MatTrans30(out), MatTrans30(o1));
-}
-
-// v turned by m and moved by t
-static inline void Apply30(MATRIX *m, Vec30 *v, Vec30 *t, Vec30 *out) {
-    func_80098768(m, v, out);
-    func_800997D0(out, t);
 }
 
 /* The camera that follows a bike from behind: the bike's matrix turned by
