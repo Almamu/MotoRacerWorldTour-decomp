@@ -371,17 +371,16 @@ void func_80026164(Bike *b, Vector3 *dir, int turn) {
     }
 }
 
-#ifdef NON_MATCHING
-/* A first draft: the original moves b to $a2 and keeps m_F0 and m_F2 in
- * registers as both shorts and u16s; registers and layout differ (59 off) */
+/* Steps the timers at 0xEC and 0xF0 and spends the impulse left in m_F2
+ * (by the rate at 0x290 per frame) into m_394 and m_3AC. f0 and f2 are
+ * unsigned: the original reads the fields again with lhu for them. */
 void func_80026364(Bike *b) {
     int d = 0;
-    short f0;
+    unsigned short f0 = b->m_F0;
 
     b->m_EC += b->m_298;
-    f0 = b->m_F0;
     if (b->m_F0 > 0) {
-        short f2 = b->m_F2;
+        unsigned short f2 = b->m_F2;
 
         if (b->m_F2) {
             int r = (b->m_290 << 13) / 4096;
@@ -409,7 +408,7 @@ void func_80026364(Bike *b) {
                 }
             }
         }
-        if (f0 > 0) {
+        if ((short)f0 > 0) {
             b->m_F0 = f0 - b->m_298;
             if (b->m_F0 <= 0) {
                 b->m_F0 = 0;
@@ -418,9 +417,6 @@ void func_80026364(Bike *b) {
     }
     b->m_3AC += d;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_80026364);
-#endif
 
 void func_80026450(Bike *b, SVECTOR *v) {
     b->m_54->m_188 = 1;
@@ -716,21 +712,43 @@ void func_80026BCC(Bike *b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_80026BCC);
 #endif
 
-#ifdef NON_MATCHING
-/* A first draft: GCC here puts state 2 before states 3-4, and loads the
- * constants in other registers (56 off) */
+/* The steering asked for, clamped to the top speed (0x118). */
+static inline void Steer10(Bike *b) {
+    int v = func_8002E684(b, 0);
+    int max = b->m_118;
+    int r;
+
+    b->m_E4 = v;
+    if (v < -max) {
+        r = -max;
+    } else if (v <= max) {
+        r = v;
+    } else {
+        r = max;
+    }
+    b->m_E4 = r;
+}
+
+/* The clutch's states: 1 (engaged: the steering again, when 0x28E is
+ * full), 3 and 4 (the gear change done: the shift added to the gear), 2
+ * (the shift dropped). The steering is an inline called from both
+ * branches: the original has the call's arguments set in each, merged
+ * from the jal on. */
 void func_80026FA0(Bike *b) {
     int st = b->m_clutch;
+    int e;
 
     if (st == 1) {
         b->m_clutch = 0;
-        if (b->m_28E != 0x1000) {
+        e = b->m_28E;
+        if (e != 0x1000) {
             return;
         }
         if (b->m_28C >= 0x1000) {
             goto done;
         }
-        b->m_28C = b->m_28E;
+        b->m_28C = e;
+        Steer10(b);
     } else if ((u32)(st - 3) < 2) {
         b->m_gear += b->m_shift;
         b->m_shift = 0;
@@ -738,31 +756,18 @@ void func_80026FA0(Bike *b) {
         b->m_2D0 = 0;
         b->m_28E = 0x1000;
         b->m_28C = 0x1000;
+        Steer10(b);
     } else {
-        if (st == 2 && b->m_shift) {
-            b->m_shift = 0;
-        }
-        return;
-    }
-    {
-        int v = func_8002E684(b, 0);
-        int max = b->m_118;
-
-        b->m_E4 = v;
-        if (v < -max) {
-            v = -max;
-        } else if (v <= max) {
-        } else {
-            v = max;
-        }
-        b->m_E4 = v;
+        goto other;
     }
 done:
     func_800271E0(b);
+    return;
+other:
+    if (st == 2 && b->m_shift) {
+        b->m_shift = 0;
+    }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_80026FA0);
-#endif
 
 /* Up a gear, if there's one. */
 int func_80027098(Bike *b) {
