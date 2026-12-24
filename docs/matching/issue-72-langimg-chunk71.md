@@ -56,7 +56,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | `func_8009FAB0` to `func_8009FDE8` | match | the sprites' frames |
 | `func_8009FE70` | matches | the game set up once (wave 3) |
 | `func_8009FFCC` to `func_800A0248` | match | the data file's name, names, entries, groups |
-| `func_800A029C` | parked | a name added to a group: its search loops rotated (80 off) |
+| `func_800A029C` | parked | a name added to a group: `r = 1`'s delay slot (2 off) |
 | `func_800A0420` to `func_800A0558` | match | an entry offered a value, the data file looked for, a backward copy |
 | `func_800A0584` | matches | the LZ unpacker (group 5, wave 2) |
 | `func_800A0680` | matches | `\MR3.DAT` read |
@@ -201,3 +201,19 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   the local table in a variable of its own (`int j = t[...];`) before the
   cell's address. The card then gets `$a2` and the table's copy
   `$a3`-`$t1`.
+- `func_800A029C` from 72 off (14 aligned) to 2, with `-fno-cse-follow-jumps`
+  for the chunk (no other function in it changes; `-fno-cse-skip-blocks`
+  too would break `func_800A0E58`, so not chunk_72b's pair). The search
+  loops are written with gotos: the ascending one as `x = p->m_00; up: if
+  (x < a) { p++; if (++i >= 5) goto out; x = p->m_00; if (!~x) goto end;
+  goto up; }` (the compare computed before the jump back, as the
+  original's `j`), the descending one as `if (a < (u32)p->m_00) do { p++;
+  if (++i >= 5) goto out; x = p->m_00; } while (~x && a < x);`, and the
+  `-1` test reading memory (`if (~p->m_00)`), not `x`. `p++` before the
+  count's test puts it in the `goto out` branch's delay slot, and the new
+  entry's `m_08` is stored before its name again. Without the flag the
+  descending loop compares the `-1` test's register: CSE follows the jump
+  into the `else` and reuses that load, where the original reads the
+  entry again (`lw $v0, 0($t0)`); 5 off aligned. Left: `r = 1` before the
+  copy loop's guard, the original's in the guard branch's delay slot (no
+  placement of `r = 1`, `r++` or `r = i < 5` moves it).

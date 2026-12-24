@@ -843,7 +843,12 @@ Tile59 *func_80088BBC(Grid59 *g, int i) {
 
 /* The tiles brought up to date, in two passes, unless skipped. */
 #ifdef NON_MATCHING
-// The original tests each search loop's count at the top; GCC moves the test to the bottom here
+// 16 off aligned (from 25), registers: the second search's flag in $t0
+// (here $a2), set to 0 at the start (the original's first flag starts as a
+// copy of it, addu $a0, $t0), and the second update loop's count in $v1
+// (here $a1). The search loops written with gotos, the count's test at the
+// top and the jump back to it (a for is rotated), and the second search's
+// test through a block-local (int b = m_3C && m_40; if (!b) need2 = 1;).
 int func_80088D04(Grid59 *g, int all, int skip1, int skip2) {
     int r1 = 1;
     int r2 = 1;
@@ -857,18 +862,22 @@ int func_80088D04(Grid59 *g, int all, int skip1, int skip2) {
         if (!all) {
             need1 = 0;
             p = g->m_18;
-            for (i = 0; i < g->m_00;) {
+            i = 0;
+        loop1:
+            if (i < g->m_00) {
                 if ((*p)->m_48) {
                     need1 = *p && (*p)->m_38 == 0;
                 }
                 i++;
                 p++;
                 if (need1) {
-                    break;
+                    goto found1;
                 }
+                goto loop1;
             }
         }
         if (need1) {
+        found1:
             r1 = 1;
             p = g->m_18;
             g->m_30 = 0;
@@ -884,18 +893,28 @@ int func_80088D04(Grid59 *g, int all, int skip1, int skip2) {
         if (!all) {
             need2 = 0;
             p = g->m_18;
-            for (i = 0; i < g->m_00;) {
+            i = 0;
+        loop2:
+            if (i < g->m_00) {
                 if ((*p)->m_48) {
-                    need2 = *p && !((*p)->m_3C && (*p)->m_40);
+                    need2 = 0;
+                    if (*p) {
+                        int b = (*p)->m_3C && (*p)->m_40;
+                        if (!b) {
+                            need2 = 1;
+                        }
+                    }
                 }
                 i++;
                 p++;
                 if (need2) {
-                    break;
+                    goto found2;
                 }
+                goto loop2;
             }
         }
         if (need2) {
+        found2:
             r2 = 1;
             p = g->m_18;
             g->m_30 = 0;

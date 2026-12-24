@@ -64,7 +64,7 @@ globals.
 | `func_80088A08` | matches | the tiles resized |
 | `func_80088AA8` | matches | the tiles deleted |
 | `func_80088BBC` | matches | a tile made anew |
-| `func_80088D04` | parked | the tiles brought up to date: the loops' tests |
+| `func_80088D04` | parked | the tiles brought up to date: registers (16 off aligned) |
 | `func_80088F34` | matches | each live tile's object told |
 | `func_80088FD4` | matches | the primitives linked |
 | `func_80089190`, `func_800891C8`, `func_800891E8` | match | a tile at a row and column, or at an index |
@@ -128,3 +128,16 @@ globals.
   its own raises it to 9 but moves the constant (8 off), and with the
   quotient in `k` the shape changes (28). A permuter run (5000
   iterations) found nothing better.
+- `func_80088D04` from 25 off aligned to 16 (group 5): the two search
+  loops written with gotos (`i = 0; loop1: if (i < g->m_00) { ...; i++;
+  p++; if (need1) goto found1; goto loop1; }`, `found1:` inside the `if
+  (need1)` that follows), so the count's test stays at the top with the
+  compare computed before each jump to it, as in the original (a `for` is
+  rotated, its test moved to the bottom). The second search's test
+  through a block-local (`need2 = 0; if (*p) { int b = m_3C && m_40; if
+  (!b) need2 = 1; }`): the original computes the pair into `$a0` and
+  then sets the flag. Left: the second flag in `$t0` (here `$a2`), which
+  the original sets to 0 at the start and copies into the first flag
+  (`addu $a0, $t0`; `need1 = need2;` folds to 0), and the second update
+  loop's count in `$v1` (no chunk flag helps: `-fno-rerun-cse-after-loop`
+  gives 17 off aligned, 141 instructions).

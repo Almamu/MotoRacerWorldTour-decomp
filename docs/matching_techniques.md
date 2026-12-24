@@ -277,6 +277,18 @@ else ...` and returned. Only three of the chunk's 59 functions changed
 with the flags, none of them its neighbours, so it is a one-function
 chunk, chunk_72b.
 
+`-fno-cse-follow-jumps` alone does change code when a jump's target arm
+reads memory a load before the jump already read: with path following
+CSE carries the load's register into the arm (the jump's label has one
+use), without it the arm loads again, and GCSE won't merge the two when
+their addresses are written differently (`4($a0)` and `0($t0)`, the same
+entry through the group and through a pointer). **Case:** chunk_71's
+`func_800A029C` (a name added to a group, from 72 off to 2): its
+descending search loop, in the `else` of the mode test, starts with `lw
+$v0, 0($t0)` where GCC reused the `-1` test's `$v1`. Only that function
+in the chunk changed with the flag (with `-fno-cse-skip-blocks` too a
+matched one breaks), so the chunk takes it.
+
 GCSE's PRE can also keep a load alive across a whole function: a pointer
 read from a struct after the last store of a block, on a path with no
 store to the end, is copied to a register there and reused at the end
