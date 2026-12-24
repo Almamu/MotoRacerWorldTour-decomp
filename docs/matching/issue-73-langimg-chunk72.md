@@ -48,7 +48,7 @@ macro.
 | `func_800A1B54` | matches | the sounds' data by id (the data pointer declared small) |
 | `func_800A1BD0` to `func_800A1C74` | match | the CD's start, a file searched for twice |
 | `func_800A1CF8` | matches | the CD reader |
-| `func_800A1EFC` | parked | a block by its name's hash: registers (40 off) |
+| `func_800A1EFC` | parked | a block by its name's hash: two saved registers swapped (12 off) |
 | `func_800A207C` | matches | a file's header, its entries' positions |
 | `func_800A2148`, `func_800A2234` | match | a block read with a CRC check; a block by name |
 | `func_800A2290` to `func_800A2304` | match | wrappers, a fast fill |
@@ -250,3 +250,24 @@ macro.
   turns `ch - (punct + 0x1F)` into `ch - 0x1F - punct` before the RTL is
   made (2 off); as `punct += 0x1F` or a temporary the sum shares `punct`'s
   register (4 and 14 off). Without the flags this C is 55 off.
+
+## Group 5n
+
+- `func_800A1EFC` from 34 off aligned (40 by position) to 12, registers
+  only. The probe's copy (`lw $v0`, then `addu $a0, $v0` in the loop's
+  delay slot, with the exit test on `$v0`) comes from reading each probe
+  into a variable of its own, copying it into `x` and testing the read
+  value after the copy: `y = p->m_hash; x = y; if (hash == y) break;`,
+  the loop an `if (hash != x)` around a `for (;;)`. `y` is used after the
+  copy, so it doesn't die there and combine can't fold the load into `x`;
+  CSE keeps `y` for the test as it is the later-used register. The first
+  probe goes straight into `x` (`lw $a0`, as the original's). The last
+  entry's address is taken into a local before the first test (`Blk72
+  *last = ...;`), so the multiply comes first as in the original; a
+  `do { } while (0)` around the first probe's address (a `tools/sweep.py`
+  find) took it from 31 to 20 aligned. Left: the step and the result in
+  `$s3`/`$s5` swapped. `tools/regprio.py`: the step (9 refs over 58
+  insns) goes before `h` (6 over 48) and the result (4 over 69); the
+  original has them in the other order (result, `h`, step). A `do { }
+  while (0)` around the result's sets or the return, or none around the
+  linear search's `e += step`, doesn't reorder them.
