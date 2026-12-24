@@ -434,3 +434,17 @@ it.
   inside the curve block: CSE folds it), the driver's block moved into
   the `if (a || b)` block where `r` is always 1 (the original's early
   return goes straight to the epilogue; 63 aligned, 3 instructions short).
+
+## Group 4, wave 5 (tries, nothing kept)
+
+- `func_80075058` (18 aligned). What's left, read off the dumps: the
+  original reads `o->m_44`'s first word as `0x44($s0)` and the next two
+  through the pointer in three places (after the eased-position call
+  through `$s1`, a copy of `q` made in the curve test's delay slot; in
+  the matrix branch and for `pos` through `$s2`); it fills the `blez`
+  slot with the first branch's `q = &o->m_44` and the early exit's
+  `beqz` slot with `move $v0, $s3` (the return value). Tried, no
+  better: `&o->m_44` in place of `q` for `now` (25), for `pos` (79), for
+  both (48), `SetTrans49(&m, q)` (54); a block-local copy of `q` for
+  `now` (no change); `q` set once before the `if` (57), or first in its
+  branch, or inside the call (no change).

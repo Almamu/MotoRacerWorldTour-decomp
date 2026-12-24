@@ -379,3 +379,21 @@ the camera into `$s0`.
   inline taking the depth first (`OtAtR52(z, ot)`, so `D_800CBDC4`'s high
   half is built first as the original's: 94 aligned, 107 off), and both
   (97); the whole entry in an inline taking the `Ot52` (100 and 108).
+
+## Group 4, wave 5
+
+- **`func_8007A198` from 28 off to 10** (try_func.py says 14: it also
+  counts the four GTE words, the same in both): the camera's translation
+  read with `a`'s three words first, then `b = view->t;` and `x -= b[0];
+  ...`. `b` then takes `c`'s `$s0` and is set after `b[0]` is read as
+  `0x74($s0)`, the original's sequence, with the subtractions in its
+  order. Left: the view matrix and `r` swap `$s1` and `$s2`. Both are
+  block-local pseudos with 3 uses, and sched1 puts `r`'s set after the
+  call's first two argument moves, so it lives 22 insns to the view's 24
+  and local alloc takes it first. A fourth use of the view (`x -=
+  view->t[0];`) gives the original's registers, but reads `b[0]` through
+  `$s1`. Tried, no change: the assignments' and declarations' order,
+  both set inside the call's arguments, `&r` for each use of `rp`; `rp
+  = &r` set before `func_8001E110`'s call also gives the original's
+  registers, but sched then puts its `addiu` in that call's delay slot
+  (the original's nop; 14 aligned, everything after one off).
