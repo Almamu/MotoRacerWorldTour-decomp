@@ -81,7 +81,7 @@ saved registers over its loop; the other functions don't change).
 | `func_8003B7E0` | matches | a named link found |
 | `func_8003B850` | matches | the scene's draw |
 | `func_8003BD5C` | matches | the colour zone set |
-| `func_8003BF0C` | parked | the scene's frame: the light, the items' close, open and start (79 off, Group 2d, wave 4) |
+| `func_8003BF0C` | matches | the scene's frame: the light, the items' close, open and start (Group 2e, wave 4) |
 | `func_8003CB24` | matches | an item found by name |
 | `func_8003CBA0`, `func_8003CC78` | match | an item made current |
 | `func_8003CC9C` | matches | back n items |
@@ -162,3 +162,26 @@ What's left:
   pointer, one taking the vector by value, and an inline returning the
   vector.
 - In case 1, the flags and the item are in each other's registers.
+
+## Group 2e, wave 4
+
+`func_8003BF0C` matches (from 79 off), with three changes:
+
+- **Case 0's hook name in a local array.** `char n[0x40]; sprintf(n, ...);
+  FindHook21(s->m_5C, n, &h);` instead of the inline that returns its own
+  buffer. Its address is then a constant the search's inline uses as it is
+  (`addiu $a1, $sp, 0x28` each pass), where the inline's returned pointer
+  was a pseudo kept in a saved register. That one register moved the
+  started flag, the counter and `&h` into the original's (`$s5`, `$s0`,
+  `$s4`): 79 to 7 off. The array still lands in the original's slot (a
+  freed temporary, as the inline's frame did). The later cases keep the
+  inline.
+- **The light's position copied with `VecCopyL21`** into the three words
+  at `D_800CBCA8` (`(Vector3 *)&D_800CBCA8`): its source pointer is a
+  pseudo, so the first word is read at `0x18($sp)` and the others through
+  `$v1`, as in the original. Declaring `D_800CBCA8` as a `Vector3` made the
+  build fail, so it stays an `int`.
+- **Case 1's item read through the macro.** `CUR21(s)` for the name and
+  `s->m_A80` in the test and the call, not an `Item21 *c` local: CSE still
+  loads it once, but the flags and the item swap registers into the
+  original's.

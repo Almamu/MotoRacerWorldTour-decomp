@@ -1645,6 +1645,13 @@ to 0).
   too: `Pivot(o, r, c)` put `o` at the frame's start and `r` 4 bytes in,
   and `(o, c, r)` put `r` 8 bytes in (chunk_18's `func_80035904`, where the
   original's matrix is at the slot's start: not a by-value parameter).
+- **A buffer in a local array, not returned by an inline.** An inline
+  that fills its own buffer and returns it (`char *n = Name(fmt, item);`)
+  hands the caller a pseudo. A loop after it keeps that pseudo in a saved
+  register, and every other register in the function moves. A block-local
+  `char n[0x40]; sprintf(n, fmt, item);` passes a constant address that
+  the loop recomputes (`addiu $a1, $sp, 0x28`) and still takes the freed
+  temporary's slot. chunk_21's `func_8003BF0C`: 79 to 7 off.
 - **Scalars and arrays take different stack slots (C++, GCC 2.91.66).**
   A block's array (`int v[4]`) takes a freed temporary's slot when it
   fits (the slot an inline's frame or a struct copy left behind). A
@@ -1781,6 +1788,19 @@ to 0).
   sets (the original uses `$a3` for its object where yours uses `$a2`) may
   take an argument it only passes on: chunk_44's `func_8006A1B4(o, a)` hands
   `a` to its virtual call, and `func_8006A848` passes its own on to it.
+- **A conditional pointer through a temporary.** When the original builds
+  a pointer in a scratch register on one branch and copies it to its saved
+  register at the join (`addu $v1, $t1, $v0` then `addu $s3, $v1, $zero`),
+  with the scratch register zeroed in the other branch's delay slot, write
+  it through a temporary: `x = 0; if (k >= 0) x = &r->m_2E8[k]; b = x;`.
+  Set the temporary to 0 where the original zeroes it, after the statement
+  before it (chunk_24's `func_80042A30`).
+- **An object through a macro, not a local.** Two values loaded together
+  (an object's flags and its current item) that land in each other's
+  registers can come back by reading the item through the macro each time
+  (`CUR21(s)->m_08`, `s->m_A80`) instead of a local `c = s->m_A80`. CSE
+  still loads it once, but its pseudo is allocated after the flags'
+  (chunk_21's `func_8003BF0C`).
 - **Copy a parameter into a local.** Two saved registers swapped between an
   argument and a local can come back with `T *o = o_p;` at the top
   (chunk_35's `func_800591D4`, chunk_45's `func_8006B9F8`).
@@ -1989,6 +2009,16 @@ b->m_E4 < -m ? -m : b->m_E4 > m ? m : b->m_E4;` gave the original's
 branches (the value in the register it was stored from); clamping `s`
 itself into the store compiled to other tests (chunk_11's
 `func_800283D0`, 23 runs to 20).
+
+**A bitfield read and never used: a test cross-jumped away.** When the
+original extracts a field (`lw`, `sll 26`, `sra 27`) just before a call
+and never uses the value, the source tests it to choose between two
+identical calls (`if (kind == 1) f(o, s); else f(o, s);`). Cross-jumping
+merges the calls after reload, so the branch goes and the test's inputs
+stay, with no pass left to delete them. A constant the test compared
+with can also stay behind in its reload register (chunk_24's
+`func_80042A30`, where the 1 is rematerialised through `$t1` and does
+nothing).
 
 **A bitfield compared with a constant is a mask test.** `e->m_kind5 == 1`
 on a signed 5-bit field becomes `andi 0x3E` and a compare with 2; where
