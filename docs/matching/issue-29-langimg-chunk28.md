@@ -60,7 +60,7 @@ small globals.
 | `func_8004AB0C` | matches | the static pair stopped, a virtual call |
 | `func_8004AB7C` | matches | a save's settings copied out |
 | `func_8004AC78` | matches | a demo set up: the settings, three items |
-| `func_8004ADB0` | parked | the race's settings from the cards' block: the scheduler (38 off) |
+| `func_8004ADB0` | parked | the race's settings from the cards' block: the scheduler (11 off) |
 | `func_8004AEDC`, `func_8004B480` | match | call chains |
 | `func_8004AF0C` | matches | the state from a key |
 | `func_8004AFBC` | matches | the race's settings by mode |
@@ -166,3 +166,14 @@ address between the stores (`sll` after the store to `D_800D5F30`, the
 (16 to 38 off), the table's address in a pointer set after either of the
 first stores or before them (21, 22), or read through a pointer set at
 the start (22): all further off.
+
+## Group 2h, wave 4
+
+`func_8004ADB0` from 13 to 11 off: the state table `D_800D48A8` declared
+8 bytes long (`extern int D_800D48A8s[2] __asm__("D_800D48A8");`, -G8
+small data) and the four middle stores in `do { } while (0)`s (all 256
+combinations of the eight stores compiled) give every register. Left: the
+index's `sll` and the table's `lui`/`addiu`, which the original schedules
+among the stores and GCC after them; the table's read moved to each
+position among the stores, as a pointer or a value local, didn't change
+it.

@@ -1306,7 +1306,15 @@ symbols it is told about. A cast pointer gives the same order but loses
 with this; `[3]` or `[16]` stays at 8. A table too big for that (an array of
 structs) is declared as 8 bytes of `u8` and indexed through a cast to its
 real type (`&((Set46(*)[2])D_800C81B0)[k][bk]`): chunk_46's
-`func_8006EB54`, 16 off to 3.
+`func_8006EB54`, 16 off to 3. The same declaration also keeps a table's
+whole address in one saved register for two uses (`lui $s5; addiu $s5`
+after a join, then `addu $v0, $v0, $s5` twice), where the full-size array
+gave a `lui` in each branch's delay slot and an `addiu` at each use:
+chunk_22's `func_8003D9EC` and `func_8003DB9C` matched with `extern int
+D_800C4D98s[2] __asm__("D_800C4D98");` (37 and 97 off before). In a
+struct table read at a large offset (chunk_25's `func_8004316C`, the slots
+at 0x15B0 of an 8-byte-declared alias) it gives the index-first order but
+GCC still folds 0x15B0 into the base (934 off to 540).
 
 **A store's constant materialized before the loads it follows.** When the
 original sets a constant's register first (`lui`/`ori` at the top) but

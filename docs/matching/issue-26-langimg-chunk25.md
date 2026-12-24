@@ -117,3 +117,13 @@ chunk_24's (`Named24`, `Run24`, `Bike24`, `Entry24`), again with a 25.
   every path by the original); the race's `n = 0`; the `-0x800` constant
   re-made in the sorted loop where it's reused here; the arguments of the
   bike's name call scheduled in another order.
+
+## Group 2h, wave 4
+
+`func_8004316C` from 934 to 540 off: the cards' state declared 8 bytes
+long as well (`extern Slot25 D_800D4898s[1] __asm__("D_800D4898");`, the
+slots read through `((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[i]`), so GCC
+adds the slot's index before the table's address as the original. Left
+there: the original's base is the table itself with 0x15B1 folded into
+each `lb`; GCC folds 0x15B0 into the base whatever the form (an index from
+the alias, a cast through `Card25`, an inline returning the slot).
