@@ -187,6 +187,7 @@ void func_8008C78C(void);
 void func_8008C7E8(Zone61 *z, int a, int b, int c, int d);
 void func_8008C808(Zone61 *z, int a, int *b, int *c, int *d, int *e);
 void func_8008C83C(Zone61 *z, int *a, int *b, int *c, int *d);
+void func_8008C884(Zone61 *z);
 Rect61 *func_8008D05C(Rect61 *r, int a, int *b, u16 x, u16 y, u16 w, u16 h);
 void func_8008D0A4(Rect61 *r, u16 x, u16 y, u16 w, u16 h);
 void func_8008D0CC(Six61 *d, Six61 *s, int n);
@@ -675,7 +676,191 @@ void func_8008C83C(Zone61 *z, int *a, int *b, int *c, int *d) {
     z->m_34[3].w = z->m_24[3].w;
 }
 
+// A tile's image: its first texel, palette, last texel and page
+struct Tile61 {
+    u8 m_00, m_01;
+    u16 m_02; // the palette
+    u8 m_04, m_05;
+    u16 m_06; // the texture page
+};
+// A GCC 2 vtable entry, and the scene that has one at 0x68
+struct VtE61 {
+    short m_delta;
+    short m_index;
+    void *m_func;
+};
+struct Scene61 {
+    u8 m_00[0x68];
+    VtE61 *m_68;
+};
+// The ordering table's size
+struct Ot61 {
+    u_long *m_ot;
+    int m_len;
+};
+extern Scene61 *D_800C886C;
+extern u8 *D_800C8C70;     // the next free GPU packet
+extern u_long *D_800CBDC0; // the ordering table
+extern Ot61 *D_800CBDC4;
+
+// ui.h's ADD_PRIM: packet p linked in at ordering table entry ot
+#define ADD_PRIM61(ot, p) \
+    do { \
+        u_long _l, _p; \
+        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
+                         : "=&r"(_l), "=&r"(_p) \
+                         : "r"(ot), "r"(p)); \
+    } while (0)
+// The ordering table entry z, or the last one
+static inline int OtZ61(int z) {
+    int n = D_800CBDC4->m_len;
+
+    if (z >= n) {
+        z = n - 1;
+    }
+    return z;
+}
+
+#ifdef NON_MATCHING
+/* A layer drawn: the scene told first (its fifteenth virtual, with the
+ * layer's second word); fixed (1), its four tiles' images 5 by 3 times each
+ * around the scroll, each tile then its texture page's mode; fading (2), a
+ * grid of four-colour quads, 2 by 2 cells each, over the screen.
+ * Parked, 276 off: registers and scheduling throughout. Its constants are
+ * hoisted into saved registers (the chunk's -fmove-all-movables), the
+ * stack words are spilled pseudos reloaded through $s4 (w is one variable
+ * for both kinds: its slot is shared), and the entry index for the tiles
+ * comes from an inline function, its 1 not folded into the test as the
+ * macro's was. Left: the constants and the tile pointer in other saved
+ * registers, the colour's code ORed with the blue rather than the green,
+ * and the fading kind's quads scheduled differently. */
+void func_8008C884(Zone61 *z) {
+    int i;
+    int x, y;
+    int w;
+    int ox, oy;
+    u32 *p;
+
+    if (z->m_00 == 0) {
+        return;
+    }
+    ((void (*)(void *, int))D_800C886C->m_68[14].m_func)(
+        (u8 *)D_800C886C + D_800C886C->m_68[14].m_delta, *(int *)z->m_04);
+    switch (z->m_00) {
+    case 1: {
+        Tile61 **tp;
+
+        if (!z->m_60 || !z->m_64 || !z->m_68 || !z->m_6C) {
+            break;
+        }
+        tp = (Tile61 **)&z->m_60;
+        for (i = 0; i < 4; i++) {
+            Tile61 *t = *tp;
+            u32 wh;
+
+            ox = (i % 2) << 6;
+            oy = (i / 2) << 6;
+            w = t->m_04 - t->m_00 + 1;
+            wh = (w & 0xFFFF) | (w << 16);
+            for (y = 0; y < 6; y += 2) {
+                for (x = 0; x < 10; x += 2) {
+                    int px = z->m_10 + (x - 2) * 64 + ox;
+                    int py = z->m_14 + (y - 2) * 64 + oy;
+
+                    p = (u32 *)D_800C8C70;
+                    p[0] = 0x04000000;
+                    if (*(int *)z->m_5C & 4) {
+                        p[1] = (z->m_20[2] << 16) | ((z->m_20[1] << 8) | 0x66000000) | z->m_20[0];
+                    } else {
+                        p[1] = (z->m_20[2] << 16) | ((z->m_20[1] << 8) | 0x64000000) | z->m_20[0];
+                    }
+                    p[2] = (px & 0xFFFF) | (py << 16);
+                    p[3] = *(u16 *)&t->m_00 | (t->m_02 << 16);
+                    p[4] = wh;
+                    ADD_PRIM61(D_800CBDC0 + OtZ61(1), D_800C8C70);
+                    D_800C8C70 += 0x14;
+                }
+            }
+            t->m_06 &= ~0x60;
+            t->m_06 |= (*(u16 *)z->m_5C & 3) << 5;
+            p = (u32 *)D_800C8C70;
+            p[0] = 0x01000000;
+            p[1] = (t->m_06 & 0x1FF) | 0xE1000200;
+            ADD_PRIM61(D_800CBDC0 + OtZ61(1), D_800C8C70);
+            D_800C8C70 += 8;
+            tp++;
+        }
+        break;
+    }
+    case 2: {
+        int w2, nx, ch, h2, ny;
+
+        w = z->m_18;
+        w2 = w * 2;
+        nx = 0x200 / w2 + 1;
+        ch = z->m_1C * 10 >> 4;
+        h2 = z->m_1C * 20 / 16;
+        ny = 0x100 / h2 + 2;
+        oy = 0;
+        for (y = 0; y < ny; y++) {
+            ox = 0;
+            for (x = 0; x < nx; x++) {
+                int px = z->m_10 - w2 + ox;
+                int py = z->m_14 - h2 + oy;
+                u32 x0 = px & 0xFFFF;
+                u32 y0 = py << 16;
+                u32 x1 = (px + w) & 0xFFFF;
+                u32 y1 = (py + ch) << 16;
+                u32 x2 = (px + w2) & 0xFFFF;
+                u32 y2 = (py + h2) << 16;
+
+                p = (u32 *)D_800C8C70;
+                p[0] = 0x05000000;
+                p[1] = z->m_24[0].w | 0x28000000;
+                p[2] = x0 | y0;
+                p[3] = x1 | y0;
+                p[4] = x0 | y1;
+                p[5] = x1 | y1;
+                ADD_PRIM61(D_800CBDC0 + 1, D_800C8C70);
+                D_800C8C70 += 0x18;
+                p = (u32 *)D_800C8C70;
+                p[0] = 0x05000000;
+                p[1] = z->m_24[1].w | 0x28000000;
+                p[2] = x1 | y0;
+                p[3] = x2 | y0;
+                p[4] = x1 | y1;
+                p[5] = x2 | y1;
+                ADD_PRIM61(D_800CBDC0 + 1, D_800C8C70);
+                D_800C8C70 += 0x18;
+                p = (u32 *)D_800C8C70;
+                p[0] = 0x05000000;
+                p[1] = z->m_24[2].w | 0x28000000;
+                p[2] = x0 | y1;
+                p[3] = x1 | y1;
+                p[4] = x0 | y2;
+                p[5] = x1 | y2;
+                ADD_PRIM61(D_800CBDC0 + 1, D_800C8C70);
+                D_800C8C70 += 0x18;
+                p = (u32 *)D_800C8C70;
+                p[0] = 0x05000000;
+                p[1] = z->m_24[3].w | 0x28000000;
+                p[2] = x1 | y1;
+                p[3] = x2 | y1;
+                p[4] = x1 | y2;
+                p[5] = x2 | y2;
+                ADD_PRIM61(D_800CBDC0 + 1, D_800C8C70);
+                D_800C8C70 += 0x18;
+                ox += w2;
+            }
+            oy += h2;
+        }
+        break;
+    }
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008C884);
+#endif
 
 /* A frame: the colours faded, the scroll moved and wrapped. */
 void func_8008CE34(Zone61 *z) {

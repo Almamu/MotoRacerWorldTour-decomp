@@ -61,7 +61,7 @@ globals.
 | `func_8008C678` | matches | the nearest zone |
 | `func_8008C78C` | matches | seven counters stepped |
 | `func_8008C7E8`, `func_8008C808`, `func_8008C83C` | match | a layer's settings and colours |
-| `func_8008C884` | asm | 364 instructions |
+| `func_8008C884` | parked | a layer drawn: tiles or a grid of quads (276 off, group 5, wave 4) |
 | `func_8008CE34` | matches | a layer's frame |
 | `func_8008CF58` | matches | the colours faded |
 | `func_8008D05C`, `func_8008D0A4` | match | a rectangle constructed and set |
@@ -150,3 +150,25 @@ original's `$s4` and `$s5`.
   for both planes, `if (A < 0 && B < 0) return 0;` for either), so the
   shared return is 1, at the end, as the original's. Written as tests that
   return 1, the shared return was 0 and the last branches were inverted.
+
+## Group 5, wave 4
+
+- `func_8008C884` (364 instructions) is written and parked, 276 off. It
+  draws a layer (chunk_21 calls it for its scene's): after telling the
+  scene (its fifteenth virtual, with the layer's second word), a fixed
+  layer (kind 1) draws each of its four tiles' images 5 by 3 times around
+  the scroll, each followed by a draw mode with the tile's texture page
+  (its blending bits set from the layer's); a fading layer (kind 2) covers
+  the screen with a grid of cells, four flat quads each in the layer's four
+  colours. The chunk now has `-fmove-all-movables` (Makefile): the packet
+  codes, the masks and the tile pointer are hoisted into saved registers in
+  the original, and nothing else in the chunk changes. The stack words are
+  spilled pseudos, reloaded through `$s4`; the tile's width in kind 1 and
+  the cell's width in kind 2 share a slot, so they are one variable. The
+  tiles' ordering table entry (`OT_Z(1)`, 1 or the last) comes through an
+  inline function: with the macro GCC folded the 1 into the test (`slti
+  $v1, $v0, 2`), where the original loads it (`addiu $a0, $zero, 1`,
+  `slt $v1, $a0, $v0`): 343 to 276. Left: which saved register each
+  constant gets, the colour's code ORed with the blue rather than the
+  green (as written, GCC moves the constant out; held in a variable it is
+  worse), and kind 2's quads scheduled differently.
