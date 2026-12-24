@@ -2855,7 +2855,12 @@ alloc's first pass leaves out registers that a conflicting pseudo prefers
 (a copy's source or target), and in that pass never takes a register not
 used yet, so it falls to one already used (a parameter's). chunk_66's
 `func_8009674C` puts its first `n` in `$a0` that way, with `$v1` free but
-preferred by `h` and `bytes`.
+preferred by `h` and `bytes`. It matched once both preferences were gone:
+the rounded byte count in a new variable (`by = (bytes >> 4) << 4;`, not
+`bytes` reassigned: a parameter reassigned keeps the copy from its
+incoming register as a preference) and the first `n` a block-local of its
+own. Each alone changed nothing (13 off, 40 with the variable), so when a
+`.greg` shows two conflicting preferences, take both away in one variant.
 
 Local alloc counts things the source doesn't show: a division's unused
 remainder (`divmodsi4` sets both) is a pseudo with one reference and a
