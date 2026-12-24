@@ -329,3 +329,20 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
 - The clamp written on a copy (`r = v; if (r >= 0) { if (r >= 3) r = 2;
   } else r = 0;`) is one pseudo, and its branches come out inverted (12).
   As a ternary, an `if`/`else if` chain or an inline it is 15 to 16.
+
+### Second batch
+
+- `func_8004911C` (116 aligned): a closer look at the frame. The original
+  spills three values, `r` (0x30), the peer `p` (0x34) and `s` (0x38),
+  where GCC spills two (`r`, `s`) and keeps `p` in `$fp`. In the original
+  `$fp` holds `&o->m_BC` from the ids' loop on: the ids' loop steps a
+  copy of it (`$t2`), and the tiles' loop steps another copy (`$s0`) with
+  its own counter in `$s1`. The four constants of the two divisions
+  (0x30000, 36, 0xC000, 12) are in saved registers in both builds, and
+  `s * 4` is kept in `$s4` across the three `func_8001D760` blocks. None
+  of these change it:
+  - `int *bc = o->m_BC;` before the ids' loop, read as `bc[i]` in both
+    loops (116);
+  - the five ids stored in the original's order, `m_CC`, `m_D4`, `m_C4`,
+    `m_DC`, `m_BC`, without the `do { }`s (122), with or without the
+    constant added to `m_04` first.

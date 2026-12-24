@@ -218,3 +218,12 @@ copy (`addu $v0, $t3`) of the first link's operand, which is in `$t3`.
 Here it is in `$a1`. Setting `p = (u32 *)D_800C8C70` before the first
 link (with the link given `p` or the global, in a `do { }` or not) drops
 the copy and the `$t3` altogether (29 aligned).
+
+`tools/regprio.py --local`: the packet pointer `p` (10 references, live
+11) comes third. Two pseudos of 4 weighted references, live 2, take
+`$v0` first, and `p` gets `$a1`. In the original `p` has `$v0` and those
+two `$v1`. None of these change it (17 to 20 aligned):
+- `p`'s three statements, or each of them, in a `do { }` (which weights
+  its references);
+- the second link as a statement expression (`ADD_PRIM22E`), given the
+  global or `p`.

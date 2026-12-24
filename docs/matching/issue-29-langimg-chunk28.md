@@ -227,3 +227,16 @@ with the offset added after the index), CSE folds the table's address
 into the block's, two instructions shorter (15 aligned). A pointer to the
 slot set before or after each store inside the `do { }`s, as the
 original's scheduling would suggest, is 13 to 18 aligned.
+
+## Group 2n, wave 4
+
+- `func_8004ADB0` (4 aligned): an observation on the schedule. In the
+  original the index's `sll` and the table's address are moved up among
+  the five stores (each as soon as its register is free), but the
+  table's load stays after the last store. So nothing blocks the
+  scheduler there (the `do { }`s here are loop notes, which it doesn't
+  cross), and the load may alias the stores. These didn't do it:
+  - all five stores without `do { }` (19 aligned);
+  - the table read through `t` (`*(int *)((u8 *)t + 0xC + k * 4)`, 15
+    and 20, two instructions short);
+  - the index read back from `D_800D5F3C` (4, the same code).

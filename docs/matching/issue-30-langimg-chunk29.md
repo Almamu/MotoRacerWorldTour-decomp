@@ -334,3 +334,6 @@ Swaps that moved a store or a read across a call it feeds were dropped
     may alias the read): the load stays in the loop, but GCC folds its
     address into the hoisted base (`lw 0xEC($t0)`, 13 aligned).
   - Other orders of the product, temporaries, and `n1 > j` give 9 too.
+- `func_8004BA04`, the `$t0`s: an extra `t` argument to the two last
+  `sprintf`s (as if the format took it) makes `t` the known `-1` there,
+  set again in `$a2` (11 aligned).
