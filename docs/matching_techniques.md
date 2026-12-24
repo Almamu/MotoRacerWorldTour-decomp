@@ -1948,7 +1948,10 @@ compiled with the chunks' own cc1plus flags:
   the last test before the block) and adds the index to it, where GCC folds
   the 0x6C into the load, take the address in the test: `if (... && (rp =
   m->m_ratio, c > 0)) { r = rp[i]; ...` (chunk_10's `func_80026BCC`, 9 to
-  3 off). Taken before the `if`, GCC folds it all the same.
+  3 off). Taken before the `if`, GCC folds it all the same. Likewise a
+  second load of a field (`lhu` beside the test's `lh`) before the first
+  test: `if (... && (u = b->m_28E, b->m_28E < 0x1000))`, then `u` in the
+  sums (chunk_10's `func_80026A1C`, 7 off to matching).
 - **A field read again after a store the original didn't forward.** When
   the original reloads a field after a test of it (and after storing a
   constant to it on one side) where GCC keeps the tested value or the
