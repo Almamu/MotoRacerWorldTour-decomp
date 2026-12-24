@@ -275,7 +275,7 @@ vtables, which are still in the data disassembly.
 
 The C++ pipeline is GCC's own `cpp` (`-lang-c++ -D__cplusplus`), then
 `cc1plus -O2 -G<n> -fno-exceptions -fno-rtti` plus the target's or
-library's flags, then `tools/maspsx_plus.py`, then GNU `as`; C is the
+library's flags (after them, so a chunk's `-fexceptions` wins), then `tools/maspsx_plus.py`, then GNU `as`; C is the
 same with `cc1`. Each object's compiler and flags can differ
 (`OBJ_GCC`, `OBJ_CFLAGS`, `OBJ_MASPSXFLAGS` in the Makefile).
 

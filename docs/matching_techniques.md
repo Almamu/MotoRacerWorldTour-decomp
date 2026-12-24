@@ -21,7 +21,7 @@ executables `OK` counts.
 
 1. [Tools](#tools)
 2. [Compilers and flags](#compilers-and-flags): find the compiler first,
-   per library; unsplit addresses; loop constants (`-fmove-all-movables`); global CSE off
+   per library; exception cleanups (`-fexceptions`); unsplit addresses; loop constants (`-fmove-all-movables`); global CSE off
    (`-fno-gcse`); small globals; divisions; signed char
 3. [Source shape](#source-shape): statement order, result variables,
    branches, loops, temporaries, pointers, struct copies, types
@@ -99,8 +99,30 @@ settings
 | `src/langimg` chunk_02b (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
 
-All at `-O2`, C++ with `-fno-exceptions -fno-rtti`, through maspsx
-(`--aspsx-version=2.79`) and `tools/maspsx_plus.py`.
+All at `-O2`, C++ with `-fno-exceptions -fno-rtti` (chunk_51 with
+`-fexceptions`, below), through maspsx (`--aspsx-version=2.79`) and
+`tools/maspsx_plus.py`.
+
+### Exception cleanups (`-fexceptions`)
+
+A constructor whose asm ends with a block no branch reaches, `jal` to an
+empty function, the base's destructor with 0, a `j` back, and another
+`jal` (chunk_51's `func_80079078`), is egcs's exception cleanup: if a call
+after the base's constructor throws, the base is destroyed and the
+exception rethrown (`__throw`), `terminate()` if that throws. Only
+`-fexceptions` emits it, and only for C++ callees (GCC assumes an
+`extern "C"` function can't throw, so declare the callee again with an
+asm label: `void Settings51(F51c *o) asm("func_80079124");`), and only
+with a real base class whose destructor has GCC's mangled name (an asm
+label on the destructor loses the cleanup; the name goes in
+`linker/langimg/undefined_syms_manual.txt`, with `__throw` and
+`terminate__Fv`). The regions' table (three words each, ended by -1, -1)
+is the 8 words at the start of the game's `.text` (`text_table`, kept as
+data; the object's `.gcc_except_table` is discarded by the linker script).
+GCC also writes DWARF frame info for every function at the end of `.data`,
+which the game doesn't have: `maspsx_plus.py --no-frame-info` drops it.
+With `-fexceptions` no other function of chunk_51 changed, so the whole
+chunk takes it.
 
 ### Loop constants in saved registers (`-fmove-all-movables`)
 
