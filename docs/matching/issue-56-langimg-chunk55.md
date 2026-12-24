@@ -67,7 +67,7 @@ globals from `D_800C89D0` on.
 | `func_800803C4` | parked | a string's width: see above |
 | `func_800804B8`, `func_80080598` | match | characters to the font's symbols and back |
 | `func_80080678` | matches | a value pulsed |
-| `func_800806D4` | parked | a text in fixed width with a character being edited: the start and end's registers (65 off) |
+| `func_800806D4` | parked | a text in fixed width with a character being edited: registers at the start and end (27 off) |
 | `func_80080F30` | matches | four values cleared, then `func_8007F948` in mode 0 (its arguments passed through) |
 | `func_80080F8C` | parked | the colour: registers |
 | `func_8008106C`, `func_8008107C`, `func_800810C0` | match | the map's constructor and destructor |
@@ -139,7 +139,7 @@ Two of the functions with nine saved registers, both parked:
   each glyph centred in its cell, aligned by the flags; the n-th character
   is being edited: the choice in `*a` written into the text, blinking with
   flag 0x8000; called by chunk_03's name entry) written from m2c's draft
-  and parked at 65 off, the loop's code (two sprites' colours, the
+  and parked at 27 off, the loop's code (two sprites' colours, the
   kerning) the original's. What it took: the colour from the flags in an
   inline storing `p[1]` in each case (the original's stores are cross-
   jumped, not one), its codes through `K55(0x64000000)` (an inline
@@ -148,8 +148,9 @@ Two of the functions with nine saved registers, both parked:
   through an inline written `len > z ? z : len - 1` (319 to 66); the
   stack slots in the original's order by declaring the spilled values
   first (the saved colour, `y`, the cell width, the palette); the
-  half-width shift as a ternary. Left: the original copies the flags into
-  `$a3` for the 0x300 test and keeps the half width in `$v1`, and the
-  end's registers (`$a0` for the texture page's word, the entry's 1 loaded
-  after the table's length). The same `K55` makes `func_80080F8C` worse
+  half-width shift as a ternary; the last entry's index in a local (`z =
+  OT_Z55(1);`, 65 to 27, found by the permuter). Left: the original
+  copies the flags into `$a3` for the 0x300 test and keeps the half
+  width in `$v1`, loads the cell width into `$a2`, and at the end has the
+  entry's 1 in `$a0` and its index scaled in each arm. The same `K55` makes `func_80080F8C` worse
   (42 off), as nothing there is hoisted.
