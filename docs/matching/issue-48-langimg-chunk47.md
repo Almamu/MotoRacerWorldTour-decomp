@@ -159,3 +159,10 @@ but `pt`'s own live range and references no longer include the walks', and
 and `lo` swapped between `$s3` and `$s7`. Statement swaps, `do { } while
 (0)` wraps, copies of the parameters, and the goto walks written as loops
 (any of the three: 42 to 51 off) don't fix it.
+
+`func_80070E40` (19 off) in the same wave: `pt` and `lo` are swapped
+between `$s3` and `$s7`. Global alloc's dump (`--cflags=-dlg`) gives `pt`
+13 references over 174 insns and `lo` 7 over 456, so `pt` is allocated
+long before `lo`; in the original `lo` must come first. The goto walks
+written as loops (to weight `lo`'s references inside them), a copy of
+`pt`, and a permuter run (10,000 iterations) didn't change the order.

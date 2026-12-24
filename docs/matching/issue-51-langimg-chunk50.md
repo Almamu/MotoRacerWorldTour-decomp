@@ -150,3 +150,14 @@ statement each, the loads come in another order (78 off). The copies'
 registers (`$t4`/`$t5`) follow: `$t0` to `$t3` hold the far ends.
 `Halve50` reads the three coordinates into ints before it stores any
 (the original's three loads, then three stores).
+
+`func_80075588`'s turn half went from 115 off (aligned) to 87, its length
+from 201 instructions to 206 of the original's 219: `a`'s subtraction and
+addition of the stored turn written as `func_80075A1C`'s ints (`int x =
+a->x; ... x -= t.x; a->x = x;`), and the products' inputs as `(int)a->x`
+(CSE then takes the value just stored, sign-extended, as the original's
+`sll`/`sra` before each `mult`). Left: the products' sign extension and
+the sums `c + r`, which the original computes after all three products
+(`lh` of `c`). Writing the sums as ints (`int x = c->x; x += r.x;`), or
+the products into `short` locals, takes more saved registers and changes
+the whole function (177 to 208 aligned).

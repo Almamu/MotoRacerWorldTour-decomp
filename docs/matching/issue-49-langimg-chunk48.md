@@ -227,3 +227,13 @@ left. What helped:
   buffer's pointers come out in the original's saved registers. A permuter
   run found the idea (the expression written in place of `kk` in the call);
   the byte form came from a sweep of the ways to write it.
+
+`func_80072A3C` (63 off) in the same wave: the points' loop written
+with the next point read after the difference and stored before the time
+(`int nx = NEXT(j); t[i] = d * 1000 / span; i = j; j = nx;`, the tables by
+bytes, `(j << 2) + row`) comes closer in shape (45 aligned differences to
+37) but is three instructions short, so it isn't kept. The tables as
+`const` 2-D arrays give the original's load before the store but fold the
+row into the index. The frame's time (`D_800D60FC`) is loaded after the
+stores even when read through a `volatile` pointer: the RTL has it first,
+so the scheduler or register allocation moves it, not the source.

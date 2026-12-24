@@ -274,10 +274,10 @@ void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a);
 }
 
 #ifdef NON_MATCHING
-// The position half matches; the turn's differs (about 110 off): the original loads a's three
-// fields before copying the turn to the stack, keeps the copy's x in a register for both
-// subtractions and reads its y and z back with lhu and a sign extension each time, and adds the
-// three products (sign-extended) to the turn after all three are computed.
+// The position half matches; the turn's differs (115 off; 87 aligned, 13 instructions short):
+// the subtractions in ints read in first and the products' inputs as ints give the original's
+// signed loads and sign extensions. Left: the original adds the three products (sign-extended)
+// to the turn after all three are computed, and the add back reads the copy's y and z again.
 /* The object's next position, m_10 of the way from its position to v, and the same for its turn
  * to a (the flags at 0x94 and 0x98 marked). */
 void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a) {
@@ -313,15 +313,24 @@ void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a) {
             SVec50 u;
 
             t = o->m_7C;
-            a->x -= t.x;
-            a->y -= t.y;
-            a->z -= t.z;
+            {
+                int x = a->x;
+                int y = a->y;
+                int z = a->z;
+
+                x -= t.x;
+                y -= t.y;
+                z -= t.z;
+                a->x = x;
+                a->y = y;
+                a->z = z;
+            }
             {
                 int k = o->m_10;
 
-                r.x = MULSHIFT(k, a->x, 16);
-                r.y = MULSHIFT(k, a->y, 16);
-                r.z = MULSHIFT(k, a->z, 16);
+                r.x = MULSHIFT(k, (int)a->x, 16);
+                r.y = MULSHIFT(k, (int)a->y, 16);
+                r.z = MULSHIFT(k, (int)a->z, 16);
             }
             u.x = c->x + r.x;
             u.y = c->y + r.y;

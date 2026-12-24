@@ -278,3 +278,11 @@ the index first, which the `const` array's indexing doesn't give).
   the two delay slots the original has unfilled. Walking the first
   walk's pointer again (the old C) or an inline's parameter kept it in
   `$a0`.
+
+`func_80073C2C` (73 off) in the same wave: loop.c moves `lo - m` out of
+the first loop (`-dL`: `moved to`); the original recomputes it in the
+loop, in a branch's delay slot. `t->m_2C` read in the loops, the wrap
+written out with its own subtraction (`d -= pos` inside the inline, so
+the parameter is set twice) and the second loop's constants as the
+inline's second argument (56 off, the first loop unchanged) don't stop
+it.
