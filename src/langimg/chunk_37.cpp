@@ -856,9 +856,15 @@ int func_8005C648(Own37 *o) {
 }
 
 #ifdef NON_MATCHING
-// The race display's layout, written in full: the original keeps the first loop's counter in a saved register shared with the second loop ($s2) and loads D_800CC088 before the first store; here the first counter is a temporary and the text's height is reloaded in another order (132 off, 61 aligned).
+// The race display's layout, written in full. 28 aligned: D_800CC088 loaded after the first
+// store's constant, the first branch's text height and 4 in each other's registers, and the
+// middle branch's m_3BC.x and z stored on their own where the original jumps to the shared tail
+// (the stores after it one instruction later). One counter for both loops, set to 2
+// for the second just before the m_3CC.x call (the original's in its delay slot): set at the
+// loop, the counter's priority (20 refs over 64) beat o's and they swapped $s1/$s2. The dos
+// and the store orders are the sweep's (tools/sweep.py greedy).
 void func_8005CA00(Own37 *o) {
-    int i, j, s;
+    int i, s;
     Txt37 *t = func_800891E8(func_80078FC4(&D_800CBC94, o->m_18)->m_30, o->m_C4[0]);
     u8 *g = D_800CC088;
 
@@ -889,31 +895,24 @@ void func_8005CA00(Own37 *o) {
             } else {
                 o->m_3AC = 0x54;
             }
-            // These two in dos, the sweep's (73 to 61 aligned with the next three)
             do {
                 o->m_3C4.pad = t->m_34 >> 1;
             } while (0);
-            do {
-                o->m_3C4.y = t->m_34 >> 2;
-            } while (0);
+            o->m_3C4.y = t->m_34 >> 2;
             o->m_3BC.pad = 4;
             o->m_3BC.y = t->m_34 >> 1;
             o->m_3BC.z = 0;
             o->m_3BC.x = t->m_30 >> 1;
         } else {
-            do {
-                o->m_3AC = 0x54;
-            } while (0);
-            o->m_3C4.y = 8;
+            o->m_3AC = 0x54;
             o->m_3C4.pad = ((t->m_34 * 3) << 12 >> 14) - 8;
+            o->m_3C4.y = 8;
             o->m_3BC.pad = 2;
-            o->m_3B4 = 0x800000;
             o->m_3BC.y = t->m_34 >> 1;
+            o->m_3B4 = 0x800000;
             o->m_3B0 = (g[4] - g[0]) >> 1;
-            do {
-                o->m_3BC.z = 0;
-            } while (0);
             o->m_3BC.x = t->m_30 >> 1;
+            o->m_3BC.z = 0;
         }
     } else {
         do {
@@ -929,32 +928,29 @@ void func_8005CA00(Own37 *o) {
     o->m_3DC = 2;
     o->m_3DE = 2;
     s = func_8005C424(o, 0x37);
-    do {
-        o->m_3CC.x = -func_800803C4(D_800CBD58[o->m_3DC], s);
-    } while (0);
-    do {
-        o->m_3CC.y = o->m_3D4.y = o->m_3C4.y + o->m_3C4.pad + 2;
-    } while (0);
+    i = 2;
+    o->m_3CC.x = -func_800803C4(D_800CBD58[o->m_3DC], s);
+    o->m_3CC.y = o->m_3D4.y = o->m_3C4.y + o->m_3C4.pad + 2;
     o->m_3D4.pad = o->m_3C4.y;
     o->m_3CC.pad = -(*(u8 *)D_800CBD58[o->m_3DE] * 2);
-    for (j = 2; j >= 0; j--) {
+    for (; i >= 0; i--) {
         int id;
 
-        o->m_3B8[j].m_38 = D_800CBD58[o->m_3DC];
-        o->m_3B8[j].m_3C = D_800CBD58[o->m_3DE];
-        o->m_3B8[j].m_30 = s;
-        o->m_3B8[j].m_2C = 0;
-        if (j >= 3) {
+        o->m_3B8[i].m_38 = D_800CBD58[o->m_3DC];
+        o->m_3B8[i].m_3C = D_800CBD58[o->m_3DE];
+        o->m_3B8[i].m_30 = s;
+        o->m_3B8[i].m_2C = 0;
+        if (i >= 3) {
             id = 0x36;
-        } else if (j >= 2) {
+        } else if (i >= 2) {
             id = 0x35;
-        } else if (j > 0) {
+        } else if (i > 0) {
             id = 0x34;
         } else {
             id = 0x33;
         }
         do {
-            o->m_3B8[j].m_34 = func_8005C424(o, id);
+            o->m_3B8[i].m_34 = func_8005C424(o, id);
         } while (0);
     }
 }

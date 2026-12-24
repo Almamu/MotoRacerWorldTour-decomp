@@ -103,7 +103,7 @@ global (`D_800CB3C0`).
 | `func_8005C5D8` | matches | a vector's shorts passed on |
 | `func_8005C608` | matches | two calls |
 | `func_8005C648` | asm | 238 instructions |
-| `func_8005CA00` | parked | the display's layout: registers |
+| `func_8005CA00` | parked | the display's layout: 28 aligned (wave 16) |
 | `func_8005CD9C` | matches | empty |
 | `func_8005CDA4` | matches (group 3k) | the race set up: every arm stores the tables |
 | `func_8005D12C` | matches | a call and a global copied |
@@ -219,3 +219,18 @@ priority is 12500 to `o`'s 11914: `floor_log2(20) * 20 / 64` against
 `floor_log2(83) * 83 / 418`), which costs every `o` access (95 aligned).
 The first loop as a `do`, the second as a `do`, the first store out of
 its `do`: 95-98. Not kept; making `o` outrank `i` is the lead.
+
+## Wave 16 (group 3s)
+
+`func_8005CA00`: 61 to 28 aligned. One counter for both loops, with the
+second loop's `i = 2` set just before the `m_3CC.x` call instead of in
+the `for` (`for (; i >= 0; i--)`; the original sets it in that call's
+delay slot). That makes the counter's live range longer, so its priority
+drops below `o`'s and they get `$s2`/`$s1` as in the original (95 to 48;
+set before `o->m_3DC = 2;` the 2 is shared with those stores, 52). The
+old sweep's `do`s were tuned for the swapped registers: without any of
+them it's 45. The greedy sweep from there kept four `do`s and three
+swaps (28). Left: `D_800CC088`'s load after the first store's constant,
+the first branch's text height and 4 in each other's registers, and the
+middle branch's `m_3BC.x`/`z` stored on their own where the original
+jumps to the shared tail.
