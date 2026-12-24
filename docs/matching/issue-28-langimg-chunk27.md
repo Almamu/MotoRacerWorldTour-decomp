@@ -389,3 +389,20 @@ the same priority (5 references over 20 against 7 over 28); declaring
 `c` first, reading either through `o` again, the call as an inline
 taking both, or `c`'s fields in locals change nothing (or are worse, 51).
 
+
+## Group 2p
+
+`func_8004911C` (19 aligned): the first `func_8001D760` block's `run`
+and `c` are tied (5 references over 20 against 7 over 28, both 5000 in
+`tools/regprio.py --local`), and local alloc takes the lower quantity,
+`run`, first. One more reference to `c` does swap them, as predicted:
+`__asm__("" : : "r"(c));` after its load gives `c` `$a3` and `run` `$t0`
+and the original's 380 instructions, but an `asm` without outputs is
+volatile, so sched2 can't move the argument loads across it (11 aligned,
+38 by position). Declaring `c` first changes nothing: the lives are
+measured after sched1, which orders the two loads by its own priorities.
+No plain C found the reference: `c->m_10 * c->m_08`, the area or `c->m_08`
+in a local, the last three arguments read through `o->m_C70` again (CSE
+merges them), `run->m_10->m_4EC[s]` read before `c`'s load (39), and
+`OPAQUE(c)` or `OPAQUE(run)` (83, 18). `tools/sweep.py ret` found
+nothing either.
