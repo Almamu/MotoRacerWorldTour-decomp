@@ -84,7 +84,7 @@ static inline void LinkCopy(BikeLink *d, BikeLink *s) {
  * blend, the clamp of the doubled speed ratio (the bound loaded into the
  * result first). Group 2o: the clamp's m_110 read through b->m_motor
  * again, so it is loaded again (lh) as in the original (252 to 244
- * aligned). */
+ * aligned), and func_80022D20 called through a void alias (241). */
 // A byte field read signed (lb), as the original's
 #define S8(f) (*(s8 *)&(f))
 #define CLAMP16(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
@@ -93,6 +93,7 @@ static inline void LinkCopy(BikeLink *d, BikeLink *s) {
  * values at 0x39C, 0x3AC, 0x394 and 0xCC set from the speed, the slide
  * and the motor's tables. */
 void func_800997A4_void(Vector3 *d, Vector3 *s) __asm__("func_800997A4");
+void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
 void func_80031500(Bike *b) {
     int t = b->m_29C / (b->m_118 / 4096);
     int r = t < 0 ? 0 : (t > 0x1000 ? 0x1000 : t);
@@ -198,7 +199,7 @@ void func_80031500(Bike *b) {
             func_80023140(&v, 0x4000000, 17);
             if (b->m_518 == 0) {
                 b->m_46C = -b->m_46C;
-                func_80022D20(&p50, &b->m_2A0);
+                func_80022D20_void(&p50, &b->m_2A0);
                 if (func_80099C20(&p50, &h, 26) > 0) {
                     func_800997A4_void(&p60, &p50);
                     VecCopyL(&p50, &p60);
