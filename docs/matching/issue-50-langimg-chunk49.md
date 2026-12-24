@@ -333,3 +333,14 @@ it.
   branches' delay slots) where the original uses `$a1`; a second pointer
   to `o`, `int v = -o->m_0Cf.m_a`, `*= -1` and splitting the test don't
   change it.
+
+## Wave 6, group 4j
+
+- chunk_49b's `func_80074924` matches. The case-2 flip reads the flags
+  word into a local at the top (`int w = o->m_0C;`) and stores `(w &
+  ~0xF) | (-o->m_0Cf.m_a & 0xF)`: as `o->m_0Cf.m_a = -o->m_0Cf.m_a;`,
+  CSE replaced the store's own load of the word with a copy of the top's
+  (a pseudo local to the store's block, which got `$v0`, the copy put in
+  both branches' delay slots). With the field read as `w << 28 >> 28`
+  too, CSE reuses the top's shift (62 off). Also tried before: `*= -1`,
+  `-(...)`, a struct copy of the flags, a `goto` for the two tests.
