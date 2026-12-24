@@ -61,7 +61,9 @@ struct Obj41 {
     u8 m_159[3];
     u32 m_15C; // up to 16
     int m_160; // two bits shifted in each time
-    u8 m_164[0x50];
+    Vec41 m_164;
+    int m_170;
+    u8 m_174[0x40];
     struct Bk41 *m_1B4; // the next bike on the track
     struct Bk41 *m_1B8; // the one before
     u8 m_1BC[0x38];
@@ -79,28 +81,51 @@ struct Obj41 {
     St41 *m_230;
     u8 m_234[0x38];
     Vec41 m_26C;
-    u8 m_278[0x20];
+    int m_278;
+    Vec41 m_27C;
+    u8 m_288[0x4];
+    int m_28C;
+    u8 m_290[0x4];
+    int m_294;
     int m_298; // the angles, as ints
     int m_29C;
     int m_2A0;
     struct Mat41 m_2A4;
-    u8 m_2C4[0x20];
+    struct Mat41 m_2C4;
     Vec41 m_2E4;
-    u8 m_2F0[0xC];
+    Vec41 m_2F0;
     Vec41 m_2FC;
-    u8 m_308[0x2C];
+    int m_308;
+    Vec41 m_30C;
+    Vec41 m_318;
+    int m_324;
+    Vec41 m_328;
     int m_334;
-    u8 m_338[0xB8];
+    int m_338, m_33C, m_340, m_344, m_348, m_34C, m_350, m_354, m_358;
+    short m_35C;
+    short m_35E;
+    u8 m_360[0xC];
+    int m_36C, m_370, m_374;
+    u8 m_378[0x4];
+    int m_37C, m_380, m_384;
+    u8 m_388[0x68];
     int m_3F0;
-    u8 m_3F4[0x5C];
+    int m_3F4, m_3F8, m_3FC, m_400;
+    Vec41 m_404;
+    int m_410;
+    u8 m_414[0xC];
+    int m_420, m_424, m_428, m_42C;
+    u8 m_430[0x4];
+    int m_434, m_438, m_43C, m_440, m_444, m_448, m_44C;
     int m_450; // its index
-    u8 m_454[8];
+    int m_454, m_458;
     int m_45C, m_460, m_464, m_468;
     int m_46C, m_470, m_474, m_478;
     int m_47C, m_480, m_484, m_488;
     int m_48C;
-    u8 m_490[4];
+    int m_490;
     int m_494;
+    int m_498;
 };
 extern int D_800C7684; // a vtable
 void func_80062EEC(Obj41 *o, int f);
@@ -128,13 +153,17 @@ struct Mode41 {
 // A bike (chunk_31's Bike31): its mode in bits 1-5, its object
 struct Bk41 {
     int m_00;
-    u8 m_04[0x28];
+    u8 m_04[0x4];
+    short m_08;
+    u8 m_0A[0x22];
     Mode41 *m_2C;
     Obj41 *m_30;
 };
 // The race's settings (also its camera's range)
 struct Trk41 {
-    u8 m_00[0x34];
+    u8 m_00[0x14];
+    int m_14;
+    u8 m_18[0x1C];
     int m_34;
     int m_38; // the range
     u8 m_3C[0x50];
@@ -608,7 +637,188 @@ void func_800643E4(Obj41 *o) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80064608);
+extern "C" {
+extern int D_800CB42C;
+void func_80062FB4(Obj41 *o);
+void func_800671EC(Obj41 *o);
+int func_8001B350(St41 *s, Vec41 *v);
+int func_8001AFF4(Kind41 *k, Vec41 *v, int a);
+void func_80064608(Obj41 *o, Game41 *g);
+}
+
+static inline void VecZero41(Vec41 *v) {
+    v->x = 0;
+    v->y = 0;
+    v->z = 0;
+}
+
+// Zeroed last field first
+static inline void VecZeroR41(Vec41 *v) {
+    v->x = v->y = v->z = 0;
+}
+
+static inline void Ident41(Mat41 *m) {
+    m->m[0][0] = 0x1000;
+    m->t.x = 0;
+    m->m[0][2] = 0;
+    m->m[0][1] = 0;
+    m->m[1][1] = 0x1000;
+    m->t.y = 0;
+    m->m[1][2] = 0;
+    m->m[1][0] = 0;
+    m->m[2][2] = 0x1000;
+    m->t.z = 0;
+    m->m[2][1] = 0;
+    m->m[2][0] = 0;
+}
+
+/* The model's reset: its motion state (chunk_42's func_800672F0's stores and more), its state on
+ * the floor, its lane from the race's kind and its index. The -1 for 0x400 is stored last before
+ * the matrices (the original sets it in $v1 above the stores through 0x318's address), and
+ * func_8001B350 returns an int (0x220's reload after it in $v1). */
+void func_80064608(Obj41 *o, Game41 *g) {
+    Mat41 *m;
+
+    func_80062FB4(o);
+    func_800671EC(o);
+    o->m_44C = 0;
+    o->m_444 = 0;
+    o->m_448 = 0;
+    o->m_440 = 0x1000;
+    o->m_454 = 0;
+    o->m_458 = 0;
+    o->m_278 = 0;
+    VecCopyL41(&o->m_78, (Vec41 *)o->m_64);
+    VecCopyL41(&o->m_26C, &o->m_78);
+    o->m_2A0 = 0;
+    o->m_29C = 0;
+    o->m_298 = 0;
+    VecZero41(&o->m_27C);
+    VecZero41(&o->m_30C);
+    VecZero41(&o->m_318);
+    m = &o->m_2A4;
+    o->m_338 = 0;
+    o->m_344 = 0;
+    o->m_348 = 0;
+    o->m_354 = 0;
+    o->m_350 = 0;
+    o->m_34C = 0;
+    o->m_358 = 0;
+    o->m_35C = 0;
+    o->m_35E = 0;
+    o->m_294 = 0;
+    o->m_28C = 0;
+    o->m_370 = 0;
+    o->m_3F4 = 0;
+    o->m_3F8 = 0;
+    o->m_3FC = 0;
+    o->m_400 = -1;
+    Ident41(m);
+    m->t.x = m->t.y = m->t.z = 0;
+    VecZeroR41(&o->m_2E4);
+    VecZeroR41(&o->m_2F0);
+    VecZeroR41(&o->m_2FC);
+    o->m_324 = 0;
+    VecZeroR41(&o->m_328);
+    o->m_340 = 0;
+    o->m_33C = 0;
+    o->m_374 = 0;
+    o->m_410 = 0;
+    SetV41(&o->m_404, 0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD);
+    o->m_420 = 0;
+    o->m_424 = 0;
+    Ident41(&o->m_2C4);
+    D_800CB42C = 0;
+    o->m_428 = 0;
+    o->m_36C = 0;
+    o->m_37C = 0;
+    o->m_380 = 0;
+    o->m_42C = 0;
+    o->m_434 = 0;
+    o->m_438 = o->m_478 * 1000;
+    o->m_43C = o->m_47C * 1000;
+    o->m_308 = 0;
+    if (o->m_220) {
+        Vec41 p;
+
+        o->m_220->m_00 = 0;
+        o->m_220->m_04 = 0;
+        VecCopyL41(&o->m_220->m_08, (Vec41 *)o->m_64);
+        p = *(Vec41 *)o->m_64;
+        func_8001B350(o->m_220, &p);
+        if (o->m_220->m_00) {
+            o->m_64[1] = func_8001AFF4(o->m_220->m_00, &p, 0);
+        }
+    }
+    o->m_490 = 6;
+    o->m_384 = 1;
+    if (g->m_3EC->m_14 && o->m_54) {
+        if (o->m_3F0 == 3 || o->m_3F0 == 7 || o->m_3F0 == 8) {
+            switch (g->m_3EC->m_14) {
+            case 1:
+                o->m_210 = 0;
+                break;
+            case 2:
+                if (o->m_450 == 0 || o->m_450 == 2) {
+                    o->m_210 = 1;
+                } else {
+                    o->m_210 = 0;
+                }
+                break;
+            default:
+                o->m_210 = (o->m_54->m_08 + 1) % g->m_3EC->m_14;
+                break;
+            }
+        } else {
+            switch (g->m_3EC->m_14) {
+            case 1:
+                o->m_210 = 0;
+                break;
+            case 2:
+                if (o->m_450 == 1 || o->m_450 == 2) {
+                    o->m_210 = 0;
+                } else {
+                    o->m_210 = 1;
+                }
+                break;
+            case 4:
+                switch (o->m_450) {
+                case 0:
+                    o->m_210 = 2;
+                    break;
+                case 1:
+                    o->m_210 = 0;
+                    break;
+                case 2:
+                    o->m_210 = 1;
+                    break;
+                case 3:
+                    o->m_210 = 3;
+                    break;
+                }
+                break;
+            default:
+                o->m_210 = o->m_54->m_08 % g->m_3EC->m_14;
+                break;
+            }
+        }
+    }
+    VecZero41(&o->m_164);
+    o->m_170 = 0;
+    o->m_498 = 0;
+    o->m_494 = 0;
+    {
+        int k = o->m_54->m_2C->m_3EC;
+
+        if (k > 0) {
+            if (k < 5) {
+                o->m_58 = 1;
+            } else if (k < 7) {
+                o->m_58 = 0;
+            }
+        }
+    }
+}
 
 void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
     int f, h, top;

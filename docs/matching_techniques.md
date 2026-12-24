@@ -393,6 +393,16 @@ at each position.
   with a `do { } while (0)` around the next store, whose loop notes end
   the block too but also change local-alloc's priorities); the permuter
   found it.
+- **A constant's store written later to get it hoisted.** The original
+  sets a constant in `$v1` above an earlier run of stores through an
+  address register (`$v0`), GCC only after that register dies (in `$v0`
+  again). Stores through `$s0` to different fields move freely past each
+  other, so the store can be written further down, after stores through
+  `$s0`: there its constant's pseudo lives across the next address
+  pointer's birth, takes the other register, and the scheduler brings
+  both back up. chunk_41's `func_80064608` matched with `o->m_400 = -1;`
+  moved past ten stores to just before the identity matrix's (13 to 2
+  off); every earlier place gave 13. Try this before the barrier above.
 - **A stack argument loaded before a store: the stores swapped.** GCC
   won't move the load of an argument passed on the stack above a store
   through a pointer, but it reorders two stores to different fields of
