@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/cobjet.h"
+#include "mulshift.h"
 
 // A frame's texture coordinates (chunk_39's Anim39)
 struct Anim40 {
@@ -180,7 +181,8 @@ struct Seq40 {
 };
 // A bike as func_80062098 sees it (0x568 bytes)
 struct Bike40 {
-    u8 m_00[0x30];
+    u8 m_00[0x2C];
+    struct Mode40 *m_2C;
     Obj40 *m_30;
     u8 m_34[0x154];
     s8 m_188; // a crash to start
@@ -306,7 +308,7 @@ void func_80036850(void *a);
 int func_8001B76C(Cam40 *c);
 void func_80098E9C(Vec40 *v);
 Vec40 *func_800996D4(Vec40 *out, int a, Vec40 *v);
-Vec40 *func_8009975C(Vec40 *d, Vec40 *s, int k);
+void func_8009975C(Vec40 *d, Vec40 *s, int k);
 Vec40 *func_800997D0_40(Vec40 *v, Vec40 *a) asm("func_800997D0");
 // func_800998D0 returns its destination; func_80062440 was built against a void declaration
 void func_800998D0_40(Vec40 *d, Vec40 *a, Vec40 *b) asm("func_800998D0");
@@ -665,7 +667,131 @@ int func_800627E4(Ply40 *p) {
     return r;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", func_80062828);
+extern "C" {
+struct Mode40 {
+    u8 m_00[0x3EC];
+    int m_3EC; // the game mode
+};
+void func_80099898_40(Vec40 *out, Vec40 *a, Vec40 *b) asm("func_80099898");
+void func_80022D20(Vec40 *a, Vec40 *b);
+int func_80099C20(Vec40 *a, Vec40 *b, int s);
+Vec40 *func_80099834(Vec40 *v, Vec40 *a);
+void func_800995C4(Vec40 *v, int k);
+void func_80067230(Obj40 *o, Vec40 *v, int f);
+void func_80030AB0(Obj40 *o, Vec40 *v, int f);
+void func_80062828(Bike40 *b, Vec40 *p, Vec40 *q, Obj40 *o);
+}
+
+/* Two bikes' models hitting: their speeds along the line between them traded (o, the other
+ * bike's model, may be null: a wall), cut when they're fast, and each pushed. The struct copies
+ * are the original's mix: VecCopyL40 where its loads go to $v0-$a3, plain assignments (block
+ * moves through $t2-$t5) for the others. hit's 0 is set after the first cross product, and f's
+ * address is taken into pf after the first dot product, so it's in $s1 before the call. */
+void func_80062828(Bike40 *b, Vec40 *p, Vec40 *q, Obj40 *o) {
+    Vec40 u;  // 0x10
+    Vec40 c;  // 0x20
+    Vec40 d;  // 0x30
+    Vec40 a;  // 0x40
+    Vec40 h;  // 0x50
+    Vec40 f;  // 0x60
+    Vec40 e;  // 0x70
+    Vec40 g;  // 0x80
+    Vec40 g2; // 0x90
+    Obj40 *m;
+    int hit;
+    int hit2;
+    int s;
+    int t;
+    int k;
+    int dv;
+    Vec40 *pf;
+
+    m = b->m_30;
+    VecCopyL40(&u, &m->m_11C);
+    func_80099898_40(&a, &u, q);
+    hit = 0;
+    VecCopyL40(&c, &a);
+    VecCopyL40(&d, &a);
+    func_80022D20(&a, &d);
+    VecCopyL40(&d, &a);
+    func_80098E9C(&d);
+    k = func_80099C20(&u, &d, 12);
+    pf = &f;
+    func_800996D4(&e, -k, &d);
+    func_8009975C(pf, &e, 0x1000);
+    VecCopyL40(&a, &f);
+    k = func_80099C20(q, &d, 12);
+    func_800996D4(&g, -k, &d);
+    func_8009975C(&f, &g, 0x1000);
+    VecCopyL40(&h, &f);
+    f = c;
+    func_80098E9C(&f);
+    s = func_80099C20(&u, &f, 12);
+    t = func_80099C20(q, &f, 12);
+    hit2 = 0;
+    dv = s - t;
+    if ((u32)(b->m_2C->m_3EC - 5) < 2) {
+        if (dv > 0x8000 && dv > s / 4) {
+            hit = 1;
+        } else if (dv < -0x8000 && dv < -s / 4) {
+            hit2 = 1;
+        }
+    } else if (o) {
+        if (m->m_10C > 0x8000 || o->m_10C > 0x8000) {
+            if ((dv < 0 ? -dv : dv) > 0x5000) {
+                hit = 1;
+                hit2 = 1;
+            }
+        }
+    }
+    if (o) {
+        if (m->m_10C > 0xA000 || o->m_10C > 0xA000) {
+            dv /= 2;
+        }
+    }
+    s -= dv;
+    t += dv;
+    k = 0xAAA;
+    if (D_800C5E14->m_378->m_10->m_52C == 3 || D_800C5E14->m_378->m_10->m_52C == 7) {
+        k = 0xE00;
+    }
+    if (dv > 0 && !hit) {
+        s = MULSHIFT(s, k, 12);
+    } else if (dv < 0 && !hit2) {
+        t = MULSHIFT(t, k, 12);
+    }
+    if (t < s) {
+        if (s < 0x2000) {
+            s = 0x2000;
+        }
+    } else if (t < 0x2000) {
+        t = 0x2000;
+    }
+    if (o) {
+        func_800998D0_40(&e, &m->m_64, &o->m_64);
+        func_80098E9C(&e);
+        func_800997D0_40(&a, &e);
+        func_80099834(&h, &e);
+    }
+    e = f;
+    func_800995C4(&e, s);
+    g2 = f;
+    func_800995C4(&g2, t);
+    func_800997D0_40(&a, &e);
+    func_800997D0_40(&h, &g2);
+    if (*(s8 *)&m->m_59 == 0) {
+        func_80067230(m, &a, hit);
+    } else {
+        func_80030AB0(m, &a, hit);
+    }
+    if (o) {
+        if (*(s8 *)&o->m_59 == 0) {
+            func_80067230(o, &h, hit2);
+        } else {
+            func_80030AB0(o, &h, hit2);
+        }
+    }
+}
 
 /* Whether b is within w of a, on the same segment of the track. */
 int func_80062CF4(Ply40 *a, Ply40 *b, Trk40 *t, int w) {

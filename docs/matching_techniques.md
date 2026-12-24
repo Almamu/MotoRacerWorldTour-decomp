@@ -1822,6 +1822,39 @@ A 32-byte matrix copied 3, 2 and 3 words at a time through `$a0`-`$a2`
 (chunk_37's `MatCopy37`); a struct assignment is GCC's block move, 4 and 4
 words through `$t2`-`$t5`.
 
+A 12-byte struct assignment between locals is a block move too, and it
+takes three spill registers: GCC's reload then rotates through `$t6`-`$t9`
+for every spilled pseudo of the function. An original that reloads all
+its spills through `$t6` alone has no block move left; copy field by
+field (`VecCopyL`) and every reload moves to `$t6` (chunk_31's
+`func_8004F908`, 20 spill slots). The same function's copies of vectors
+whose loads go to `$v0`-`$a3` are inlines, those through `$t2`-`$t5`
+plain assignments: chunk_40's `func_80062828` has both, and matched with
+each written as the original's registers say.
+
+An array of objects whose class has a constructor and a destructor on
+the stack gives GCC's loops: the constructor called counting down to -1,
+the destructor (with 2) from the end down. The constructor can take an
+asm label (`Wk31() asm("func_8001A62C");`); a destructor with one is
+dropped from the cleanup loop by GCC 2.91, so it keeps its mangled name
+(`~Wk31()`, `_._4Wk31`) and linker/langimg/undefined_syms_manual.txt
+gives that name the function's address (chunk_31's `func_8004F908`).
+
+A test of a constant (`addiu $t6, $zero, 1; beqz $t6`) in the middle of
+a function is a local set to it once and never changed: CSE doesn't fold
+it across the loop before, and reload rematerialises the constant into
+its spill register (`one = 1; ... if (one)`, chunk_31's `func_8004F908`).
+
+A global table's address loaded whole into a loop's register (`lui $fp,
+%hi(D_800C66ED); addiu $fp, $fp, %lo(D_800C66ED)`, the high part in the
+same register) is a pseudo that got no register and was rematerialised
+by reload: a pointer local set to the table once and used across the
+function's loops. With the array indexed directly, the address went
+through a temporary (`lui $v1; addiu $fp, $v1`). One pointer per column
+of a 3-byte table (`px = D_800C66EC; py = D_800C66ED; pz = D_800C66EE;`)
+came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
+`func_8004F908`).
+
 ### Types
 
 - **A bitfield read back with a cast.** chunk_31's `func_800505BC` sets
@@ -2031,6 +2064,10 @@ words through `$t2`-`$t5`.
   declared returning `int`, though nothing reads it: the constant stored
   after the call then goes in `$v1`, as in the original, `$v0` holding the
   result.
+  Both again in this range: chunk_40's `func_80062828` matched with
+  `func_8009975C` declared `void` (the vector copied after it took `$v0`
+  first, 4 off to 0), chunk_41's `func_80064608` with `func_8001B350`
+  declared `int` (a field's reload after it in `$v1`, 2 to 0).
 - **Arguments passed through.** A function that seems to take nothing may
   pass its own argument on: `func_80012F40` calls `func_80013348` with
   `$a0` untouched, so it takes the handle and passes it. Written without

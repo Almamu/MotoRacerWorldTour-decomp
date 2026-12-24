@@ -78,7 +78,7 @@ globals.
 | `func_8004F76C` | matches | the matrices of two entries |
 | `func_8004F828` | matches | a value set, plus 0x40 |
 | `func_8004F83C` | matches | a position moved, and pushed back along the normal when it hit |
-| `func_8004F908` | asm | 332 instructions |
+| `func_8004F908` | parked (wave 4) | v kept on the floor by five probes: registers and order (about 37 off) |
 | `func_8004FE38`, `func_8004FE58` | match | wrappers |
 | `func_8004FE88` | parked | the race's reset: the loops' pointers and counter |
 | `func_8004FFAC`, `func_8004FFC8` | match | `qsort` comparators, without the low 3 bits |
@@ -171,3 +171,31 @@ added `i` to the base each pass; with the pointer but a literal (or the
 local set inside the loop), the -1 was hoisted after the pointer's set-up,
 the original sets it first. The other parked notes (the 2 in `$fp`) came
 right with it.
+
+## Wave 4 (group 3d)
+
+`func_8004F908` written and parked: five probes around a point (offsets
+from a 3-byte table, `D_800C66EC`) walked to their floor cells by five
+walkers copied from the caller's; the centre one's floor height raises
+the point (bit 0), and in some race kinds the nearest side probe that
+hit a wall moves it and gives the wall's plane (bit 1). It's C++: the
+walkers are an array of a class with chunk_04's constructor and
+destructor (`Wk31`; the destructor's mangled name `_._4Wk31` is given
+its address in linker/langimg/undefined_syms_manual.txt), the points an
+array of a class with an empty constructor (the empty countdown loop).
+It spills twenty values. Steps (the aligned instruction diff, not
+try_func's count, which the one-instruction shifts inflate):
+- field-by-field copies: a struct assignment's block move made reload
+  rotate through `$t6`-`$t9`; the original only uses `$t6`;
+- `if (one)` around the floor test, `one = 1` set at the start: the
+  original tests a rematerialised constant;
+- a second counter for the second loop (the first's is spilled, the
+  second's in `$fp`): try_func 299 to 149;
+- `min` and `found` declared in the second loop's block (their spill
+  slots after the first loop's);
+- the table through three pointer locals, one per column, and the
+  third's byte loaded before `found = 1` (the permuter's), 63 to 37.
+Left: the preheader's order (`D_800D5F38`'s index in `$v0`, the `y`
+column's address through a temporary), and the second loop's body
+order. Flags (`-fno-gcse`, `-fno-rerun-loop-opt`, ...) and GCC 2.95.2
+are further off.

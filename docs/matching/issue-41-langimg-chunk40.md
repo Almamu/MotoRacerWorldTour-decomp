@@ -81,7 +81,7 @@ globals.
 | `func_800623DC` | matches | a bike reset |
 | `func_80062440` | parked | the bike back on the track: temporaries |
 | `func_800627B8`, `func_800627C0`, `func_800627D8`, `func_800627E4` | match | the waiting bits |
-| `func_80062828` | asm | 308 instructions |
+| `func_80062828` | matches (wave 4) | two bikes hitting: their speeds along the line between them traded |
 | `func_80062CF4` | matches | another bike within reach |
 | `func_80062DB4` | matches | the lists sorted, once |
 | `func_80062E40` | matches | the constructor |
@@ -147,3 +147,24 @@ before the stores; identical branches around either store. No flag
 helps either. The permuter ran 4000 iterations without getting
 closer.
 
+## Wave 4 (group 3d)
+
+`func_80062828` (two bikes' models hitting, the other one possibly
+null) matches, written for the first time: the speed along the line
+between them computed by dot products, traded, halved when either is
+fast, cut by a factor from the race's kind (`MULSHIFT`, 0xAAA or 0xE00),
+at least 0x2000 for the faster, pushed along the line and applied by
+`func_80067230` or `func_80030AB0` by the model's kind. From the first
+draft (298 off):
+- copies: `VecCopyL40` for the ones whose loads go to `$v0`-`$a3`, plain
+  struct assignments for the three through `$t2`-`$t5` (92 to 89);
+- `#include "mulshift.h"` (without it `MULSHIFT` compiled as a call!);
+- the factor as `k = 0xAAA; if (...) k = 0xE00;` (89 to 32);
+- `hit = 0;` placed after the first cross product (a placement sweep:
+  the two flags' saved registers swapped otherwise, 32 to 15);
+- `f`'s address in a pointer taken after the first dot product, used
+  for the next call only (`$s1` set before the call, in its delay slot;
+  15 to 4);
+- `func_8009975C` declared `void` for the chunk (the copy after the
+  second call to it took `$v0` first; 4 to 0). The chunk's other callers
+  still match.
