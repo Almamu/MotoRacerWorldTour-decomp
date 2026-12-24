@@ -300,3 +300,8 @@ pointer swapped between `$s0` and `$s1`, and the codes' pointer set before
 the first call rather than in its delay slot. The count written into `c`
 or `k` (the variables that share its register in the original) moves the
 registers but doesn't swap them.
+
+In the same wave, the count written as bytes (`m = (4 << sh) * 4`), the
+table's end in a local, `&ot[...]` and the entry read before the store
+(34 to 51 off) don't swap `$s0` and `$s1`: both are local to one block
+(local-alloc), the count's byte size (`m * 16`) a CSE temporary.

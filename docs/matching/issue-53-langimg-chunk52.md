@@ -197,3 +197,8 @@ from bits 11-12, kept below the table's last five entries.
   `$a1`/`$a0`/`$v1`) and one `MULSHIFT`'s shift count.
 - `func_80079AE4`: reading the camera after `s = &t`, a pointer to the
   translation, and `&t.t` in place of `&s->t` leave it at 9.
+
+`func_80079AE4` (9 off) in group 4's wave 4: the translation written
+through `t` directly, a pointer to it in a local, `&c->t` in a local, the
+camera in a block of its own or read at each use (46 off) don't move
+the camera into `$s0`.
