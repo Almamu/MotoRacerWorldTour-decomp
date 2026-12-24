@@ -177,3 +177,16 @@ without the copy into `w`, 29-31. The permuter (5000 iterations from the
 The greedy pass kept, parked: `func_800539DC` (93 to 88: `p =
 &D_800C679C; p += n;`, a `do` around `D_800C885D = 0x80`, the two flag
 stores swapped).
+
+### Wave 8 (group 3l), second batch
+
+`func_800544A8`: 61 to 36 off (30 aligned). The bike's vector copied
+field by field with the flag stored between its loads and its stores
+(`x = ...; y = ...; z = ...; b->m_184 = one; v.vx = x; ...`, 57), and the
+first loop and the two pointers' setup after it in a `do { } while (0)`
+(the permuter's idea, 60 to 30 aligned). Left: the first loop's saved
+registers (the count, the bike, its 0x178 and 0x54 fields) in another
+order.
+
+The aligned sweep kept: `func_800539DC` (a `do` around the colour index's
+sum and the flag stores swapped, 80 to 57 aligned).

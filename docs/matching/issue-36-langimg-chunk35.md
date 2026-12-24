@@ -199,3 +199,21 @@ other`). Dropped: `func_80057D14`'s best (152 to 105) swapped
 `func_800998D0(&w, ...)` after `d = func_8009923C(&w)`, which the
 original calls the other way round; `func_800583BC`'s (324 to 305) swaps
 calls that read and write the same vectors.
+
+### Wave 8 (group 3l), second batch
+
+`func_80057D14`: 152 to 11 off. The matrix's translation through a
+pointer local (`Vec35 *tr = (Vec35 *)m.t;`, passed to both `Axis35`s):
+the original spills it to a slot of its own, and GCC kept `(Vec35 *)m.t`
+as the matrix's address plus 0x14 (a frame 8 bytes short, every slot
+after it shifted). Left: the matrix's, the first unit vector's and `tr`'s
+spill slots come in another order (ours `tr` at 0xA8, the matrix at
+0xAC, the vector at 0xB0; the original 0xB0, 0xA8, 0xAC), whether `tr` is
+set at the top of the loop, after any of the copies, or after the first
+`func_80098768`, and with the first call passing `m.t` and only the
+second `tr` (8 off, but the first call then builds the address again).
+The permuter from the 11-off base found nothing better in 3700
+iterations.
+
+`func_800583BC`: `func_800997A4` called as returning `void` and a `do`
+around `func_800B6318()` (183 to 170 aligned).

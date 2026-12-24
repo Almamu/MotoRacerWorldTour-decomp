@@ -441,12 +441,14 @@ void func_800539DC(Race33 *o, int i) {
             int *p;
             int x;
             int y;
-            D_800C6770[i] += D_800C6778[i] = (v & 0x1E00) >> 10;
+            do {
+                D_800C6770[i] += D_800C6778[i] = (v & 0x1E00) >> 10;
+            } while (0);
             if (D_800C6770[i] >= 0x10) {
                 D_800C6770[i] = 0;
             }
-            D_800C8860 = 0xFFFFFF;
             D_800C885C = 0;
+            D_800C8860 = 0xFFFFFF;
             do {
                 D_800C885D = 0x80;
             } while (0);
@@ -700,7 +702,9 @@ void func_800544A0(void) {
 }
 
 #ifdef NON_MATCHING
-// Registers: the bike's pointer and its 0x30 field's swap saved registers ($s1, $s0), as do the count and the 0x178 field's ($s5, $s4); the original stores the flag between the vector's loads and its stores
+// 30 off aligned: the first loop's saved registers (count, bike, its 0x178 and 0x54 fields)
+// come in another order. The vector copied field by field with the flag stored between its
+// loads and stores, the first loop in a do { } while (0) (60 to 30).
 void func_800544A8(Race33 *o) {
     int i;
     int j;
@@ -711,26 +715,36 @@ void func_800544A8(Race33 *o) {
     int *c;
     int one = 1;
 
-    b = o->m_378->m_2E8;
-    for (i = 0; i < 5; b++, i++) {
-        if ((b->m_00 >> 6) & 1) {
-            if (b->m_189) {
-                if (!b->m_184) {
-                    v = b->m_2B8;
-                    b->m_184 = one;
-                    func_80081F28(b->m_C8, &v);
+    do {
+        b = o->m_378->m_2E8;
+        for (i = 0; i < 5; b++, i++) {
+            if ((b->m_00 >> 6) & 1) {
+                if (b->m_189) {
+                    if (!b->m_184) {
+                        {
+                            long x = b->m_2B8.vx;
+                            long y = b->m_2B8.vy;
+                            long z = b->m_2B8.vz;
+
+                            b->m_184 = one;
+                            v.vx = x;
+                            v.vy = y;
+                            v.vz = z;
+                        }
+                        func_80081F28(b->m_C8, &v);
+                    }
+                    func_8005114C(b, &m, 0x4CC);
+                    func_80081FE0(b->m_54, b->m_30->m_34, &b->m_154, &b->m_160);
+                    func_80081FE0(b->m_C8, &m, &b->m_13C, &b->m_148);
+                } else {
+                    b->m_184 = 0;
+                    func_80081FE0(b->m_54, b->m_30->m_34, &b->m_16C, &b->m_178);
                 }
-                func_8005114C(b, &m, 0x4CC);
-                func_80081FE0(b->m_54, b->m_30->m_34, &b->m_154, &b->m_160);
-                func_80081FE0(b->m_C8, &m, &b->m_13C, &b->m_148);
-            } else {
-                b->m_184 = 0;
-                func_80081FE0(b->m_54, b->m_30->m_34, &b->m_16C, &b->m_178);
             }
         }
-    }
-    c = o->m_BC;
-    f = o->m_488;
+        c = o->m_BC;
+        f = o->m_488;
+    } while (0);
     for (j = 0; j < 2; f++, j++, c++) {
         if (*f & 1) {
             DrawState33 *g = D_800C886C;

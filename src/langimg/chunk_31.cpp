@@ -445,8 +445,8 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
     Vec31 d;
     Vec31 t;
     int on;
-    int i;
     int r;
+    int i;
     int y;
     int one;
     signed char *px;
@@ -469,8 +469,8 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
             VecCopyL31(&pos[i].v, v);
         } while (0);
         pos[i].v.x += px[i * 3] << 8;
-        pos[i].v.z += pz[i * 3] << 8;
         pos[i].v.y += py[i * 3] << 8;
+        pos[i].v.z += pz[i * 3] << 8;
         WkCopy31(&w[i], c);
         k = func_8001B350(&w[i], &pos[i].v);
         hit[i] = k >= 0;
@@ -504,7 +504,9 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
                 u32 l;
                 signed char oz = pz[j * 3];
 
-                found = 1;
+                do {
+                    found = 1;
+                } while (0);
                 d.x = w[j].m_08.x - (px[j * 3] << 8);
                 d.y = v->y;
                 do {
@@ -525,7 +527,9 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
             do {
                 r |= 2;
             } while (0);
-            v->x = best.x;
+            do {
+                v->x = best.x;
+            } while (0);
             v->z = best.z;
         }
     }
@@ -544,15 +548,17 @@ void func_8004FE58(void *a, short *v) {
 }
 
 #ifdef NON_MATCHING
-// The loops: the original walks the per-bike arrays with pointers, shares one inner counter set to 0 in delay slots, and needs no saved register
+// 3 off: the original's outer pointer for the pairs at 0x1A8 is the race itself (r + i * 0x40,
+// the 0x1A8 and 0x1AC added for the inner loop); ours starts it at r + 0x1A8. The row through
+// a pointer local keeps r + 0x1A8 out of a saved register (-fmove-all-movables hoisted it).
 /* The race's tables reset. */
 void func_8004FE88(Run31 *r) {
     int i;
     int j;
 
     for (i = 0; i < 5; i++) {
-        r->m_40[i] = -1;
         r->m_2C[i] = -1;
+        r->m_40[i] = -1;
         r->m_1E26[i] = -1;
         for (j = 0; j < 8; j++) {
             r->m_54[i][j] = -1;
@@ -563,15 +569,17 @@ void func_8004FE88(Run31 *r) {
                 r->m_194[i] = -1;
             }
         }
-        for (j = 0; j < 8; j++) {
-            r->m_1A8[i][j].m_00 = -1;
-            r->m_1A8[i][j].m_04 = 0;
+        {
+            Pair31 *p = r->m_1A8[i];
+
+            for (j = 0; j < 8; j++) {
+                p[j].m_00 = -1;
+                p[j].m_04 = 0;
+            }
         }
     }
     for (i = 0; i < 2; i++) {
-        do {
-            r->m_1E14[i] = -1;
-        } while (0);
+        r->m_1E14[i] = -1;
         r->m_1E1C[i] = -1;
     }
     r->m_1E3A = 0;
