@@ -12,7 +12,8 @@ helpers. One file, `src/langimg/chunk_47.cpp`, 0x8006F29C-0x8007142C.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, six small
-globals.
+globals, `-fmove-all-movables` (for `func_80070E40`'s loop constant; the other
+functions don't change with it).
 
 ## Notes
 
@@ -60,7 +61,7 @@ globals.
 | `func_80070A40`, `func_80070B2C` | match | a history pushed, by sums or by differences |
 | `func_80070C10`, `func_80070CCC`, `func_80070D54` | match | points along an angle, a distance along it, its sine and cosine |
 | `func_80070D98` to `func_80070E20` | match | a list's elements, a key searched for |
-| `func_80070E40` | asm | 379 instructions |
+| `func_80070E40` | parked | a walk along a list's points to the one level with a position (243 off) |
 
 ## Group B large functions, third pass
 
@@ -102,3 +103,26 @@ permuter found the re-read.
   instead, and with the pointers as locals (a goto loop, closer) the first
   words go through the pointers too. The angle history's words are read with
   `lw` where ours has `lhu`. No `-O2` pass switch changes the `while` form.
+
+## Seventh wave, group 4
+
+- **`func_80070E40`** (a walk along a list's points, forward or back, to
+  the one a position is level with, with `func_80071BCC` agreeing when
+  asked) written and parked, 243 off. m2c can't structure it, so it's
+  written with gotos in the original's block order. Each walk's entry
+  tests (`done`, `r != -1`) are repeated at its bottom before an
+  unconditional `j` back to the index test, the shape of a loop whose exit
+  test isn't duplicated. Points about the C:
+  - The two `func_80071BCC` tests at the start are one `||` expression.
+    That's what gives the two copies of the position at 0x18 and 0x28,
+    and the frame of 0x60: the first copy's slot is still in use for the
+    second.
+  - The first walk back is a `for (;;)` loop. With `-fmove-all-movables`
+    (now the chunk's flag) its -1 is hoisted into `$s1`, as in the
+    original. As a goto loop, its bottom test was cross-jumped into the
+    entry's.
+  - The other walks written as loops too lose their hoisted -1, and two of
+    them (identical in the original too) came out merged, so they stay
+    goto loops.
+  - Left: the saved registers of `end`, `pt`, `done` and the list are
+    rotated, and the other walks' -1 is loaded at each test.
