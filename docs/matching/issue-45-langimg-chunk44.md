@@ -153,3 +153,20 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   Not it with the `do`: the asm as separate `mtc2` and `mfc2`
   statements, a memory clobber on it, 30 in a local, x's distance in a
   local or before its test (18-25).
+
+## Wave 8 (group 3l)
+
+`func_8006B134` matches (36 off). The mode packet through a pointer of
+its own, copied from the reloaded `D_800C8C70`: `q = (u32 *)D_800C8C70;
+q[9] = 0x01000000; q += 9; q[1] = 0xE1000240; D_800C8C70 = (u8 *)q;`,
+then the link on `q` (34 off; one pointer for both packets gave the box
+the mode packet's register). Both links as a statement expression
+(`ADD_PRIM44_E`, ui.h's `ADD_PRIM_E`; 23 off), the last bump `q += 2` in
+a `do { } while (0)` (the greedy sweep's, 4 off), and the box's colour
+in a local (`grey = 0x808080`) so it's loaded before the code word
+0x3A808080 as in the original. Every one of those is needed (4 to 30
+off without any one).
+
+The greedy pass kept, parked: `func_800692EC` (82 to 58: `v = a; v /=
+4;` and a `do` around the bike's store), `func_80069C28` (145 to 123: a
+`do` around `st[i]++`, two independent stores swapped).

@@ -183,3 +183,9 @@ source gives that is still open.
   arguments): `o->m_B4[0]` read through an inline returning it
   (`Width37(o)`, the permuter's). Locals for the arguments, an inline
   taking all of them, or an array alias for `D_800C5F28` didn't change it.
+
+## Wave 8 (group 3l)
+
+The greedy pass kept, parked: `func_8005CA00` (165 to 114 in seven
+rounds: four `do`s around constant stores, swaps of the view fields'
+independent stores, `m_3BC.y` set before the `m_3C4` fields).

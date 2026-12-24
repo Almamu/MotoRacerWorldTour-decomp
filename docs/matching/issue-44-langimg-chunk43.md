@@ -131,3 +131,8 @@ frame of 0x130 (0x140 with them in a block). Left: the spilled stack
 addresses (0xF0-0x104 hold the hoisted addresses of locals, `own` in
 0xF0) and the registers they leave; the ground test loads 0x158 later
 in the original.
+
+## Wave 8 (group 3l)
+
+The greedy pass kept, parked: `func_80068900` (91 to 63: `done = 1`
+after `k = 0`).

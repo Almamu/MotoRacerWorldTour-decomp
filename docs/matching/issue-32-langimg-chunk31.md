@@ -83,7 +83,7 @@ globals.
 | `func_8004FE88` | parked | the race's reset: the loops' pointers and counter |
 | `func_8004FFAC`, `func_8004FFC8` | match | `qsort` comparators, without the low 3 bits |
 | `func_8004FFE4` | parked | the race's order: registers and spill slots (150 off) |
-| `func_8005044C` | parked | a position along a segment (`MULSHIFT`): each value one register later |
+| `func_8005044C` | matches | a position along a segment (`MULSHIFT`) |
 | `func_800505BC` | matches | the bikes' modes and slots |
 | `func_800507B0` | parked | the bikes' slots: where the constant 1 is set (4 off) |
 | `func_80050850` | matches | the bikes' values saved to or loaded from a table |
@@ -217,3 +217,21 @@ are further off.
   Left: the flag's byte is loaded after the walkers' spilled addresses
   (before them in the original), whatever the order of the statements
   before the loop, and the second loop's order.
+
+## Wave 8 (group 3l)
+
+`func_8005044C` matches (58 off). A greedy `tools/sweep.py` pass
+(`do { } while (0)` around the fraction and around `a = o->m_3E`) took
+it to 25; then by hand: the divisor of the last two divisions in a local
+(`int q = t->m_14 + o->m_3C;`, 10 off), the distance into the segment
+taken in place (`pos -= start; f = (pos << 11) / (n - start);`, 1 off)
+and the segment number read into a local before the compare (`int seg =
+t->m_1F26; if (o->m_20 == seg)`): the original loads `t`'s field first
+and branches `bne o, t`, which neither order of the plain compare gives.
+With those the two `do`s aren't needed.
+
+The greedy pass also kept (parked, still not matching):
+`func_8004F908` (do-whiles and two adjacent swaps, the probes' y and z
+sums, 285 to 263, length still differs), `func_8004FE88` (78 to 76),
+`func_8004FFE4` (150 to 109: a `do` around the run's slot store, `lap`
+split, two declarations swapped).

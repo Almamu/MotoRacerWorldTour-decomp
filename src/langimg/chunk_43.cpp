@@ -865,8 +865,8 @@ void func_80068900(Model43 *m, Tab43 *c) {
                 Row43 **rows = c->m_28[m->m_1F4].m_08;
 
                 if (abs((rows[k][m->m_1F8].m_07 - rows[0][m->m_1F8].m_07) << 9) < 0x1000) {
-                    done = 1;
                     k = 0;
+                    done = 1;
                 }
             }
             if (!done) {
