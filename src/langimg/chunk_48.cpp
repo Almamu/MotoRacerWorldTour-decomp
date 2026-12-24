@@ -513,25 +513,24 @@ static inline void ZeroVec48(Vec48 *v) {
     v->vx = v->vy = v->vz = 0;
 }
 
-// The identity, rows from the diagonal out
+// The identity, row by row (the diagonal first, then the row's others and its translation)
 static inline void IdentMat48(MATRIX *m) {
     m->m[0][0] = 0x1000;
-    m->m[1][1] = 0x1000;
-    m->m[2][2] = 0x1000;
     m->m[0][1] = m->m[0][2] = m->t[0] = 0;
+    m->m[1][1] = 0x1000;
     m->m[1][0] = m->m[1][2] = m->t[1] = 0;
+    m->m[2][2] = 0x1000;
     m->m[2][0] = m->m[2][1] = m->t[2] = 0;
 }
 
-#ifdef NON_MATCHING
-// Registers only: 0xCDCDCDCD, 0x1000 and memset's arguments in other registers (16 off; 25 with
-// IdentMat48 before the m_34 store).
+// Each row of the identity set in turn: with the three 0x1000s first, local alloc gave the 0x1000
+// the register the original keeps 0xCDCDCDCD in.
 void func_80071E1C(Obj48 *o) {
     ZeroVec48(&o->m_08);
     o->m_00 = 0xCDCDCDCD;
     o->m_04 = 0xCDCDCDCD;
-    o->m_34 = 0xCDCDCDCD;
     IdentMat48(&o->m_14);
+    o->m_34 = 0xCDCDCDCD;
     o->m_38 = 0xCDCDCDCD;
     o->m_3C = 0xCDCDCDCD;
     o->m_48 = 0xCDCDCDCD;
@@ -543,9 +542,6 @@ void func_80071E1C(Obj48 *o) {
     o->m_40 = 0;
     func_80072D00(o);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_80071E1C);
-#endif
 
 static inline void VecCopyL48(Vec48 *d, Vec48 *s) {
     int x = s->vx;

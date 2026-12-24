@@ -289,3 +289,13 @@ the camera into `$s0`.
   rotation's `addiu` above the translation's store (2 off). Found by
   testing which of the asm's clobbers mattered: with only `$4` clobbered
   the temporary took `$v1`.
+
+## Group 4, wave 4n (tries, nothing kept)
+
+- `func_80079AE4` (5 off): `s = &t` before the camera's read (7 off), the
+  first call in a `do { } while (0)` (9), `&m->t` in a local (in the
+  block or before the read), `m`'s translation as a byte offset, or the
+  matrix written as `t` with `s = &t` after the calls (89, the copies
+  merged) leave the first call's arguments in the order they were: the
+  original sets `$a1` first and puts the camera's copy to `$a0` in the
+  delay slot.

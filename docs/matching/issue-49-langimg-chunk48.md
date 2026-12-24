@@ -80,7 +80,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_800716A0` | parked | the nearest point in the sections ahead or behind: registers |
 | `func_80071994` | matches | a point found along the sections |
 | `func_80071BCC` | matches | the planes through two sections (wave 5) |
-| `func_80071E1C` | parked | an object reset: registers (16 off) |
+| `func_80071E1C` | matches | an object reset (group 4, wave 4n: the identity row by row) |
 | `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (77 off) |
 | `func_800728E0` | matches | an object placed from its kind's tables |
 | `func_80072A3C` | parked | an object's run timed: registers (49 off) |
@@ -261,3 +261,18 @@ so the scheduler or register allocation moves it, not the source.
   2))`; the original adds `t` first). Left: the frame's time loaded first
   in the original, and its loop copies of `t` and the next table's
   address. A `for` loop or a third variable for the walk came out worse.
+
+## Group 4, wave 4n
+
+- `func_80071E1C` matches (from 16 off). The identity set row by row
+  (`m[0][0] = 0x1000; m[0][1] = m[0][2] = t[0] = 0; m[1][1] = 0x1000;
+  ...`) where the inline had the three `0x1000`s first: the 0x1000 then
+  has its references spread over the stores, which lowers its local-alloc
+  priority below 0xCDCDCDCD's, and 0xCDCDCDCD gets the original's `$v1`,
+  the 0x1000 `$a1` (memset's 0xCD after it). With that, the `m_34` store
+  goes back after the matrix, the original's place (wave 4g had moved it
+  before for 25 to 16).
+- `func_80072A3C` (49 off): the frame's time read anywhere among the
+  first statements compiles the same (its load still after the stack
+  arguments'); a greedy sweep found only a swap of the first two stores
+  (47 off, no better aligned). Not kept.
