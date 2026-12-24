@@ -243,3 +243,8 @@ leaves the fourth address read out of the combined pointer (the read of
 in another order). Read all five into locals first and add after (`u0 +=
 uv; ... c += clut;`), and it matches. The `uv`'s `|` is `(r * w) | ((q *
 h) << 8)`.
+
+## Group 3ae (workarounds reviewed, none removed)
+
+- `func_8005F4A4`'s `do { } while (0)` around the `goto` search: the same `goto`s without it
+  (14 off), a `while`/`for` loop returning from inside or through `found` (18 to 24 off). Kept.

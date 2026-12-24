@@ -378,3 +378,9 @@ under `if (m)` (or `c = m != 0`, `i | 1`, `-(-i)`) keeps the original's
 is in a `j`'s slot, and `c` takes `$s3` for the original's `$s4` (14
 aligned); `c = i; if (c && D_800D49A4 != 1) c = 0;`: 11 aligned, 15 by
 position.
+
+## Group 3ae (workarounds reviewed, none removed)
+
+- `func_80051EA4`'s `do { } while (0)` in the case-9 search: without it the node and its flags
+  word swap `$a0`/`$v1` (6 off); the flags in a local, the test as `&&`/`else goto`, split in
+  two `if`s: 6 off; the search as a `for`/`while` loop: 105 off. Kept.

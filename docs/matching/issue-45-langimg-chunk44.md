@@ -295,3 +295,9 @@ A greedy sweep (aligned) on `func_800692EC` (30): nothing better.
 GTE macros, and its only one is `GTE_LZC` (one input, one output), so
 #704's split of a multi-operand macro has nothing to split; the
 differences are the temporaries of the distance's scaling.
+
+## Group 3ae (workarounds reviewed, none removed)
+
+- `func_8006B134`'s `do { q += 2; } while (0)`: `q += 2` plain, `D_800C8C70 = (u8 *)(q + 2)`
+  or `&q[2]`, `D_800C8C70 += 8`: 19 off; the ADD_PRIM and the step in one `do` (a macro's
+  shape): 36. Kept.

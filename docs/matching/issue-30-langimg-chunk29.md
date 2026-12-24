@@ -384,3 +384,13 @@ Swaps that moved a store or a read across a call it feeds were dropped
   (`i` would take `$s2`). Without the `do { }` the frame grows by 8 (31
   aligned); the name read into a local before the `do { }` is copy
   propagated back (7); `if (!i)` in a `do { }` as well is 27 aligned.
+
+## Group 3ae (workarounds reviewed, none removed)
+
+- `func_8004B4B0`'s volatile read of `D_800D5F34`: the plain read, the store through a walked
+  `Seat29 *` and colour pointer, a pointer to the word, and the word declared `int[1]`/`int[]`
+  and read as `[0]` (the array-element form of "A scalar global's read moves past struct
+  stores") all hoist the load and the product (88 off). Kept.
+- `func_8004C9D0`'s `do { } while (0)` around the last test: without it `r` and `b` swap
+  `$s2`/`$s3` (10 off; `r`'s register is CSE's 1 for the `== 1` test); `b` or `r` declared in
+  another order (8), `b` as a `?:` (98), `return 0`/`return 1` for `r` (83). Kept.

@@ -198,3 +198,10 @@ test's load and the call's were not merged (2 off when aligned, but the
 call's `lbu` repeated). As an `if`/`else`, the call's read is CSE'd into
 a copy of the tested register (`$v0`), and cross-jumping shares the
 call's `lw`/`jal`/`addiu` with the other branch, as in the original.
+
+## Group 3ae (workarounds reviewed, none removed)
+
+- `func_8003FC28`'s `do { } while (0)` around the last test: without it the table and the -1
+  swap `$v1`/`$a3` (6 off); a literal -1, `const int`, `none` declared first, swapped compares,
+  one `if (a && b)` block, `if (s == -1) return;`, a pointer to the chosen entry: 6 to 20 off.
+  Kept.

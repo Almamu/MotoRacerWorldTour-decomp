@@ -307,3 +307,8 @@ pseudos off `$a1`. `m_39C[i]` first in the first multiply gives its
 ## Group 3y
 
 A greedy sweep (aligned) on `func_800539DC` (6): nothing better.
+
+## Group 3ae (workarounds reviewed, none removed)
+
+- `func_800542A4`'s `do { } while (0)` around the vector copy and call: without it, or with a
+  pointer to `v` for the copy and the call, `&v` is hoisted (127 off). Kept.

@@ -461,3 +461,9 @@ the camera into `$s0`.
   is global with the highest priority (12 refs), so it takes `$a1`. In
   the original, the first packet's pointer is `$t0`, after `buf`, the
   0x01000000 constant and the `%hi` register.
+
+## Group 3ae (workarounds reviewed, none removed)
+
+- `func_80079DC0`'s `OPAQUE(k)`: without it 6 off; `&r` through a local pointer (6), `v = k`
+  or `pc[3] = 0x2E` moved above `GTE_SET_ROT_VA`, or the `k` clamp moved there: 64 to 172
+  off. Kept.
