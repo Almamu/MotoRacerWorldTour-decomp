@@ -4076,6 +4076,22 @@ came after the shift (8 over 13, `tools/regprio.py`) and took its
 one of the count's uses (`sx = 30 - lz;`) weights its references up a
 loop level, puts it ahead of the shift and gives it `$v1` (5 to 2 off).
 Wrapping the other branch's use instead made it worse: try each use.
+That `do` was later replaced by plain C (below): when the register a
+global pseudo should get is one a conflicting pseudo prefers, take it
+out of global alloc instead.
+
+**Preferences and global alloc's first pass: move the pseudo to local
+alloc.** Global alloc's first pass for a pseudo skips the registers that
+pseudos conflicting with it prefer (a preference comes from an insn
+whose output can share the register of an input that dies there). In
+chunk_44's `func_8006A028` one count `lz` for both branches had to get
+`$v1`, but `oy` (dying in a `sllv $v1`) preferred `$v1`, so the count
+took `$a3`. With `int lz;` declared in each branch, each count lives
+only in its block, local alloc places it (local alloc ignores those
+preferences) and it gets `$v1`. Together with one variable for both
+distances (so x's distance becomes a global pseudo and stops losing
+`$v0` to the block-long constant 30), it matched (2 off and a `do`, to
+0).
 
 **One variable for two values read in turn.** chunk_57's `func_800842E8`
 reads a label's two parent indices, x's then y's, each tested against -1
