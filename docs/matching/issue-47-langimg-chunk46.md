@@ -7,7 +7,7 @@ of 0x4C0 bytes) and its wrappers, and the voices: started from a bank of
 definitions with random spreads, their attributes set, stopped. One
 file, `src/langimg/chunk_46.cpp`, 0x8006D388-0x8006F29C.
 
-30 functions: 24 match, 5 are parked, 1 is still asm.
+30 functions: 24 match, 6 are parked.
 
 ## The settings
 
@@ -44,7 +44,7 @@ globals.
 | `func_8006E328` to `func_8006E3C8` | match | the second kind's constructor, reset and destructor |
 | `func_8006E474` | parked | the second kind's update: engine pitch and volume, rumble, skid (237 off, registers) |
 | `func_8006E9DC` to `func_8006EA88` | match | the first kind's constructor, reset and destructor |
-| `func_8006EB54` | asm | 419 instructions |
+| `func_8006EB54` | parked | the first kind's update: landing, engine samples by gear, skid, idle (16 off) |
 | `func_8006F1E0`, `func_8006F21C`, `func_8006F270` | match | the entry's constructor, destructor and reset |
 
 ## Second wave, group 3
@@ -103,3 +103,17 @@ globals.
   curve on (the original reads the game's mode before it and copies the
   engine speed for the comparisons; a mode local and a copy make it worse
   by count); a permuter run found little.
+- `func_8006EB54` (the first kind's update: a landing's thump by the fall's
+  speed, the engine's samples picked in turn from lists by mode, bike, gear
+  change and speed, the skid's and the idle's) written, 420 off to 16. What
+  mattered: the bike's two gear bytes read before the rest (the original
+  loads them first, before the air flag's spill); a never-used speed read
+  kept, as the original's dead `lw`, by a clamp of it (`if (sp < 0) sp =
+  0;`); the engine's list and index chosen in the branches and the sample
+  read once after them, its -1 set before the branches (one inline per
+  branch made four copies); the skid's and idle's through an inline
+  (`Next46`, its wrap test `l->m_04 == i`). Left: the sample table's
+  address is set before the bike's index is read (the original reads the
+  index first and puts the table in `$a0`), and the comparison after it
+  takes other registers; table expressions, statement orders, an inline
+  and a permuter run (2400 iterations) don't move it.

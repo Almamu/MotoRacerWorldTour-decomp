@@ -20,14 +20,14 @@ struct Snd46 {
 // The entries' two kinds of sound
 struct SndA46 : Snd46 {
     int m_10[5];
-    u8 m_24[4];
+    int m_24; // when the idle sound started
     u8 m_28;
-    u8 m_29;
+    s8 m_29; // in the air last time
     short m_2A;
     int m_2C;
-    int m_30;
-    u8 m_34[4];
-    u8 m_38[6];
+    int m_30; // the idle sound's length
+    int m_34;
+    s8 m_38[6]; // the sample lists' next
     u8 m_3E[2];
 };
 struct SndB46 : Snd46 {
@@ -169,7 +169,9 @@ struct Ride46 {
     int m_110; // the speed
     u8 m_114[8];
     Vec46 m_11C;
-    u8 m_128[6];
+    u8 m_128[4];
+    s8 m_12C; // the gear
+    s8 m_12D; // last time's
     short m_12E;
     u8 m_130[2];
     short m_132; // the engine's speed
@@ -967,7 +969,236 @@ void func_8006EA88(SndA46 *s) {
     StopVoice46(&s->m_10[4]);
 }
 
+// A list of samples
+struct Smp46 {
+    int *m_00;
+    int m_04; // how many
+};
+// The first kind's samples by mode and bike: idle, low, shift, high, air, then two more
+struct Set46 {
+    Smp46 m_00; // below 0x4CC
+    Smp46 m_08; // above
+    Smp46 m_10; // on a shift
+    Smp46 m_18; // landing
+    Smp46 m_20; // the idle sound's
+    Smp46 m_28; // the skid's
+};
+extern "C" {
+extern int D_800D5F34;
+extern Set46 D_800C81B0[][2];
+int func_80014C70(u8 *w, int i);
+void func_8006EB54(SndA46 *s, Bike46 *b);
+}
+
+// A list's next sample (-1 when empty), the index stepped round
+static inline int Next46(Smp46 *l, s8 *ix) {
+    int r = -1;
+
+    if (l->m_04) {
+        int i = *ix;
+
+        r = l->m_00[i];
+        i++;
+        if (l->m_04 == i) {
+            i = 0;
+        }
+        *ix = i;
+    }
+    return r;
+}
+
+#ifdef NON_MATCHING
+// 16 off: the sample table's address goes into $v0 before the bike's index is read (the
+// original reads the index first, the table into $a0), and the registers of the comparison
+// after it follow. The do { } while (0) puts the sample's load in the original's registers.
+/* The first kind's sound: the engine's (from the base's), a landing's, the engine's samples by
+ * gear and speed, the skid's and the idle's. */
+void func_8006EB54(SndA46 *s, Bike46 *b) {
+    Ride46 *r;
+    int air, c149, rpm, sp, shift, bk, eng;
+    int idle, run, skid;
+    Vec46 p, q;
+    Set46 *set;
+    int k;
+
+    func_8006E144(s, b);
+    r = b->m_30;
+    {
+        s8 g1 = r->m_12D;
+        s8 g0 = r->m_12C;
+
+        air = r->m_158;
+
+        c149 = r->m_149;
+        rpm = r->m_132;
+        sp = r->m_110;
+        p = r->m_64;
+        q = r->m_11C;
+        if (sp < 0) {
+            sp = 0;
+        }
+        shift = 0;
+        if (g1 != g0) {
+            shift = g0 != 0;
+        }
+    }
+    if (!s->m_29 && air) {
+        int y = q.vy >> 8;
+        int vol;
+        int h;
+
+        y = (y ^ (y >> 31)) - (y >> 31);
+        if (y > 0) {
+            if (y < 0x80) {
+                vol = y * 127 / 128;
+            } else {
+                vol = 0x7F;
+            }
+        } else {
+            vol = 0;
+        }
+        h = func_80014A98(D_800D11D0, 0x60, 0);
+        func_80014368(D_800D11D0, h, vol);
+        func_80014B18(D_800D11D0, h);
+    }
+    if (D_800CB5D0 != 1) {
+        if (D_800CB5D0 != 2) {
+            k = 3;
+            if (D_800CB5D0 == 4) {
+                k = 2;
+            }
+        } else {
+            k = 1;
+        }
+    } else {
+        k = 0;
+    }
+    eng = 0;
+    bk = D_800D5F34;
+    idle = 0;
+    run = 0;
+    skid = 0;
+    set = &D_800C81B0[k][bk];
+    if ((rpm < r->m_12E + 0x98 && !c149) || b->m_189) {
+        idle = 1;
+    } else if ((u32)(D_800D6124.m_t - s->m_34) >= 0x33 && !air) {
+        skid = 1;
+    } else if (c149) {
+        eng = 1;
+    } else {
+        run = 1;
+    }
+    if (!eng) {
+        StopVoice46(&s->m_10[1]);
+    } else {
+        int pt;
+
+        if (shift || !s->m_29) {
+            StopVoice46(&s->m_10[1]);
+        }
+        if (s->m_10[1] == -1) {
+            int smp;
+            int h;
+            Smp46 *l;
+            s8 *ix;
+
+            smp = -1;
+            if (!s->m_29) {
+                l = &set->m_18;
+                ix = &s->m_38[3];
+            } else if (shift) {
+                l = &set->m_10;
+                ix = &s->m_38[1];
+            } else if (rpm < 0x4CC) {
+                l = &set->m_00;
+                ix = &s->m_38[0];
+            } else {
+                l = &set->m_08;
+                ix = &s->m_38[2];
+            }
+            if (l->m_04) {
+                int i = *ix;
+
+                do {
+                    smp = l->m_00[i];
+                } while (0);
+                i++;
+                if (i == l->m_04) {
+                    i = 0;
+                }
+                *ix = i;
+            }
+            h = func_80014A98(D_800D11D0, 0x4A, 0);
+            s->m_10[1] = h;
+            if (smp != -1) {
+                func_8001444C(D_800D11D0, h, smp);
+            }
+            func_80014B18(D_800D11D0, s->m_10[1]);
+        }
+        pt = 0x1000;
+        if (D_800CB5D0 != 3) {
+            if (rpm > 0) {
+                if (rpm >= 0x1000) {
+                    if (!bk) {
+                        pt = 0x1333;
+                    }
+                } else if (!bk) {
+                    pt = rpm * 0x733 / 4096 + 0xC00;
+                } else {
+                    pt = rpm / 4 + 0xC00;
+                }
+            } else {
+                pt = 0xC00;
+            }
+        }
+        func_800143E0(D_800D11D0, s->m_10[1], pt);
+    }
+    if (!skid) {
+        StopVoice46(&s->m_10[3]);
+    } else if (s->m_10[3] == -1) {
+        int smp = Next46(&set->m_28, &s->m_38[5]);
+        int h = func_80014A98(D_800D11D0, 0x53, 0);
+
+        s->m_10[3] = h;
+        if (smp != -1) {
+            func_8001444C(D_800D11D0, h, smp);
+        }
+        func_80014B18(D_800D11D0, s->m_10[3]);
+    }
+    if (!run) {
+        StopVoice46(&s->m_10[2]);
+    } else {
+        if (s->m_10[2] == -1) {
+            int smp = Next46(&set->m_20, &s->m_38[4]);
+            int h;
+
+            s->m_30 = func_80014C70(D_800D11D0, 0x4E) - 1000;
+            h = func_80014A98(D_800D11D0, 0x4E, 0);
+            s->m_10[2] = h;
+            if (smp != -1) {
+                func_8001444C(D_800D11D0, h, smp);
+            }
+            func_80014B18(D_800D11D0, s->m_10[2]);
+            s->m_24 = D_800D6124.m_t;
+        }
+        if (s->m_10[2] != -1 && (u32)s->m_30 < (u32)(D_800D6124.m_t - s->m_24)) {
+            idle = 1;
+        }
+    }
+    if (!idle) {
+        StopVoice46(&s->m_10[0]);
+    } else if (s->m_10[0] == -1) {
+        int h = func_80014A98(D_800D11D0, 0x48, 0);
+
+        s->m_10[0] = h;
+        func_80014B18(D_800D11D0, h);
+    }
+    s->m_29 = air;
+    s->m_2C = q.vy;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006EB54);
+#endif
 
 void func_8006F1E0(Ent46 *e) {
     func_8006E9DC(&e->m_00);
