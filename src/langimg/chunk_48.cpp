@@ -1091,7 +1091,7 @@ void func_80072ED4(Group48 *g, int c) {
 }
 
 #ifdef NON_MATCHING
-// The group and the result in swapped saved registers, and the span's computation (57 off).
+// Registers only: the kinds' and the buffer's pointers swapped, and one add's operands (9 off).
 int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
     int r = 0;
 
@@ -1113,22 +1113,27 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
             y += base;
             x += base;
             if (func_80073C2C(g, x, y, c, g->m_40, 1, 0, -1, -1)) {
-                int v, i;
+                int v, i, span;
                 Obj48 *buf[4];
-                int *kinds;
+                int *delay;
 
-                v = *(int *)((u8 *)&D_800C8470 + (k << 2)) - 1;
-                v = g->m_38 - v;
+                {
+                    int d = *(int *)((u8 *)&D_800C8470 + (k << 2)) - 1;
+
+                    span = g->m_38 - d;
+                }
+                delay = &D_800C8714;
                 g->m_04 = (g->m_04 * 214013 + 2531011) ^ seed;
-                v = abs(g->m_04) % v + g->m_3C;
-                kinds = (int *)((u8 *)&D_800C849C + (k << 4));
+                v = abs(g->m_04) % span + g->m_3C;
                 for (i = 0; i < n; i++) {
                     Obj48 *o = func_8007345C(g, g);
-                    int kk = *kinds++;
+                    int kk = (*(int (*)[][4]) & D_800C849C)[k][i];
+                    u8 *ofs;
 
                     buf[i] = o;
-                    func_800728E0(o, (Src48 *)g, k, kk, t, *(int *)((u8 *)&D_800C8714 + (kk << 2)),
-                                  i, buf, v + *(int *)((u8 *)&D_800C8484 + (kk << 2)), g->m_28, c);
+                    ofs = (u8 *)&D_800C8484;
+                    func_800728E0(o, (Src48 *)g, k, kk, t, *(int *)((u8 *)delay + (kk << 2)), i,
+                                  buf, v + *(int *)(ofs + (kk << 2)), g->m_28, c);
                 }
                 g->m_28++;
                 r = 1;
