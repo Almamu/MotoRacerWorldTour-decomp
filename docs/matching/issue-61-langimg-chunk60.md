@@ -32,7 +32,7 @@ also `-fno-rerun-cse-after-loop` (Group 5, wave 6).
 | `func_8008A250` | matched | a view drawn and its sizes |
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
 | `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
-| `func_8008A91C` | parked | an entry's faces made into packets: registers in the cases (52 aligned, 401 of 400) |
+| `func_8008A91C` | parked | an entry's faces made into packets: registers in the two shaded cases (50 off, 50 aligned) |
 | `func_8008A70C` | parked | a sprite's node from the pool, chunk_60b: one copy too many (14 off aligned; Group 5, wave 6) |
 | `func_8008AF5C` | matches | the entries of this frame dispatched once |
 | `func_8008B000` | matches | a group's points seen from the camera (Group 4 pass) |
@@ -334,3 +334,29 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   original's (85 by position), but 70 aligned: the original computes each
   case's mask first, in `$v1`; moving the mask anywhere in cases 0 to 2
   on that base changes nothing.
+
+## Group 5x
+
+- `func_8008A91C` from 181 off (49 aligned, 401 built) to 50 off by
+  position and aligned (400 built, no opcode out of place): the plain
+  `c0 = c[0];` in case 3, then in each case the mask computed right after
+  the first colour (or the colours' pointer) and the plain packet stores
+  in the original's order. The flat cases needed the colour or-ed in after
+  the if/else (`if (full) c0 = f->m_08; else c0 = uv->m_0C; c0 |= code << 24;`):
+  `f->m_08 | (code << 24)` in each arm puts the `or` in the shift's
+  register (`$v0`), and `code <<= 24` first moves the code to the shift's
+  register as well; with the or-assign the `or` has the load's (`$a2`), as
+  in the original. Left: the shaded cases' registers. There `c0`, `c1`,
+  `c2` are block-local (no if/else around them), so local alloc gives
+  `c0` `$v1` before global alloc gives the mask (`$t2`) and the colours'
+  pointer (`$a0`) theirs; the original has the colours from `$a0` on and
+  the mask in `$v1`, as if `c0` were global: the sweep's
+  `do { c0 = c[0]; } while (0)` in case 3 gives that case exactly those
+  registers, but splits its block so the mask is scheduled after the
+  loads (a `nop`, 401). Tried and worse: `c0` (or `c0` to `c2`, or the
+  UVs) declared at the top for cases 2 and 3 (99 aligned and more: a long
+  life, low priority), the mask in a variable of its own copied to `m`
+  late (copy-propagated away), the colours' pointer as a `?:` or through
+  a block-local copy (no change), the mask in place
+  (`m = (fl << 30) & 0xC0000000; m >>= 9;`, 60 aligned: the mask's shifts
+  then in its own register, `$a2`, the pointer in `$v0` as the original's).
