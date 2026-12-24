@@ -1452,6 +1452,10 @@ with GCSE on: chunk_36 cut again for it).
 - **A loop counter of its own.** A counter later reused for something
   else (a call's result) swapped a loop's two registers; a separate
   variable matched (chunk_37's `func_8005B8D0`).
+  chunk_29's `func_8004B4B0` (12 off to 2 with the counter its own,
+  then matching): one `i` for four loops kept the last loop's counter and its
+  two strength-reduced pointers in the reverse of the original's
+  registers; `int j` for the last loop gave them.
 - **A constant subtracted from a register: CSE forgets at the loop's
   label.** `x -= 0x6487E` is always `addu` of `-0x6487E` (fold, then CSE,
   turn `x - C` into `x + -C`, `U` suffix or not). The original's `subu`
@@ -1462,6 +1466,13 @@ with GCSE on: chunk_36 cut again for it).
   label, not past it, so the body keeps `x - t`. For the same reason the
   original's later loops have `negu` and `sll` of `pi`: past the first
   loop's labels CSE no longer knows it (chunk_17's `func_80033720`).
+  When the constant fits an immediate (a short angle's 2 pi, 0x6486), a
+  `t` set before the loop is folded into an `addiu` all the same: write
+  the product in the body instead (`b->m_72 -= sp * 2;`). The body's block
+  doesn't know `sp`, loop.c hoists the product, and the CSE pass after the
+  loop folds it to 0x6486 in the preheader, leaving the `subu` with its
+  register (and, there, the angle reloaded at the loop's top as the
+  original does; chunk_17's `func_80033720`, 4 off to matching).
 
 **A pointer copied into another saved register before a loop** (`addu
 $s2, $s6, $zero` in the preheader, with `$s6` still used after the loop)
@@ -3526,19 +3537,6 @@ b->m_470` with a shift of 12, as three `MULSHIFT(b->m_10C, b->m_470,
 12)` lines (the field read in each, the shift a constant), gave the
 original's copy of the factor and its one register for the shift. Try
 it on any inline whose parameters' registers are the ones off.
-
-**A constant in a register in a loop: compute it in the body.** A
-constant the original loads into a register before a loop and then
-subtracts or adds as a register (`subu`, where GCC would fold it into an
-`addiu`) can be a product of a variable known only before the loop,
-written in the body: the loop's top is a join, so CSE in the body doesn't
-know the variable's value; loop.c hoists the product, and the CSE pass
-after the loop folds it into a constant in the preheader, where the value
-is known, leaving the use in the loop with its register. chunk_17's
-`func_80033720` (4 off to matching): `sp = 0x3243;` before the loop and
-`b->m_72 -= sp * 2;` in it gave the original's `addiu $v1, $zero,
-0x6486` and `subu`, and the angle's reload at the loop's top; with `int t
-= sp * 2;` before the loop, 2 pi was folded into an `addiu`.
 
 **A constant in a saved register across a call.** chunk_29's
 `func_8004B4B0` sets `$s0` to 1 in the delay slot of a call, and only the

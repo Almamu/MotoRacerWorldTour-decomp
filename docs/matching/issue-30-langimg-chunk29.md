@@ -290,3 +290,16 @@ Swaps that moved a store or a read across a call it feeds were dropped
     a volatile, a workaround noted at the function (10 aligned). Reading
     it from the seats' table seen as ints, or stepping pointers through
     the seats or the colours, doesn't do it.
+
+## Group 2m, wave 4
+
+- `func_8004B4B0` matches. The colours' loop has a counter of its own
+  (`int j`): with the `i` of the three kinds' loops, `i`'s pseudo took
+  `$a0` (its weight from all four loops) and the loop's two
+  strength-reduced pointers came after it, the three the other way round
+  from the original's (12 off, 10 aligned, to 2). The last two: the seats'
+  table seen 8 bytes long in that loop too, as in the kinds' loops (the
+  `%hi` then goes straight into the pointer's register). The two tables are
+  now declared 8 bytes long once (no `__asm__` aliases). The volatile read
+  of D_800D5F34 stays (a workaround: the original reloads it in each pass;
+  the plain read is hoisted, 57 off).

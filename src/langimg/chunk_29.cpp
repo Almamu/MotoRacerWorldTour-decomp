@@ -250,8 +250,8 @@ struct Seat29 {
     u8 m_01[3];
     int m_04; // 1 a player, 3 a computer's, 2 a ghost, 0 none
 };
-extern Seat29 D_800D5E48[5];
-extern u8 D_800D5F50[][4];
+extern Seat29 D_800D5E48[1]; // 5 of them, declared 8 bytes long (-G8: the index added first)
+extern u8 D_800D5F50[8];     // a colour by seat, 4 bytes each, declared 8 bytes long
 extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
 extern int D_800D5F34, D_800D5F38, D_800D5F3C, D_800D5F40, D_800D5F44, D_800D5F48;
 extern int D_800D4898;
@@ -272,26 +272,12 @@ void func_800980F4(MATRIX *m);
 void func_8004D300(Game29 *g, int i);
 }
 
-#ifdef NON_MATCHING
-// The race's seats from the mode, written in full: the original keeps the constant 1 in a saved register across the second call (for the player count's switch), which shifts everything after it by one instruction; the cases and loops are laid out as the original's. The seats' table declared 8 bytes long (-G8 small data, the index added before its address): 150 to 144 off.
-// Group 2i: the seats' store in the loop in a do { } while (0): 144 to 100.
-// Group 2l: the 1 set before func_80050E88 as a local (one) that the first switch's case 0
-// stores, so the compare with 1 takes its register (the original's $s0), and the three
-// loops' counts all taken first (k1, k3, k2, the original's order): 212 to 61 off (60 to 52
-// aligned). Then (wave 4b) i = 0 and the first loop's store each in a do { } while (0)
-// (tools/sweep.py greedy) and m = 8 set before its test (the original sets 8 in the
-// first branch's delay slot and 1 on the taken paths): 35 off, 31 aligned. Left: the
-// slots' address in the three loops (the original shifts i first, then adds the
-// table's), and the last loop's registers. The kinds' loops then store through the
-// seats declared 8 bytes long (D_800D5E48s, as D_800D5F50s: the index shifted before the
-// table's address is added) and the do { } around i = 0 dropped: 19 off, 15 aligned. The
-// original loads D_800D5F34 again in each pass of the colours' loop, as if the byte
-// store could alias it; GCC hoists the product. Read through a volatile (a workaround,
-// the source's form not found: the same table seen as ints, a pointer stepped through
-// the seats or the colours don't change it): 12 off (10 aligned), the loop's registers
-// left.
-extern u8 D_800D5F50s[8] __asm__("D_800D5F50");
-extern Seat29 D_800D5E48s[1] __asm__("D_800D5E48");
+// The race's seats from the mode. The 1 is a local (one) set before func_80050E88 and stored
+// by the first switch's case 0, so the compare with 1 takes its saved register. The colours'
+// loop has a counter of its own (j): with i's pseudo the three pointers' registers were
+// the other way round. The original loads D_800D5F34 again in each pass of that loop, as if
+// the byte store could alias it; read through a volatile (a workaround, the source's form not
+// found: GCC hoists the product otherwise).
 int func_8004B4B0(void) {
     int n1, n2, n3;
     int i, m;
@@ -384,38 +370,38 @@ int func_8004B4B0(void) {
 
         for (; k1 >= 0; k1--) {
             do {
-                D_800D5E48s[i++].m_04 = 1;
+                D_800D5E48[i++].m_04 = 1;
             } while (0);
         }
         for (; k2 >= 0; k2--) {
-            D_800D5E48s[i++].m_04 = 3;
+            D_800D5E48[i++].m_04 = 3;
         }
         for (; k3 >= 0; k3--) {
-            D_800D5E48s[i++].m_04 = 2;
+            D_800D5E48[i++].m_04 = 2;
         }
     }
     for (; i < 5; i++) {
-        D_800D5E48s[i].m_04 = 0;
+        D_800D5E48[i].m_04 = 0;
     }
     m = 8;
     if ((u32)(D_800CB2CC - 3) < 2 || D_800CB2CC == 6) {
         m = 1;
     }
 
-    i = 0;
-    do {
-        D_800D5E48[i].m_00 = ((u8(*)[4])D_800D5F50s)[i][0] + m * *(volatile int *)&D_800D5F34;
-        i++;
-    } while (i < n1);
+    {
+        int j = 0;
+
+        do {
+            D_800D5E48[j].m_00 = ((u8(*)[4])D_800D5F50)[j][0] + m * *(volatile int *)&D_800D5F34;
+            j++;
+        } while (j < n1);
+    }
     D_800CB2C0 = 0;
     func_80045168(&D_800CABC0, 1, -1, 8, &D_800CB2D8, 16, 18, 0);
     func_80045168(&D_800CABC0, 2, -1, 2, 16, 2, &D_800CB2C0, 7);
     func_80045168(&D_800CABC0, 2, -1, 2, 18, 1, &D_800CB2C0, 0);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_29", func_8004B4B0);
-#endif
 
 int func_8004B844(int a, int b) {
     func_80045168(&D_800CABC0, 0, -1, 1, a);
