@@ -1103,6 +1103,10 @@ inside. chunk_48's `func_800731EC` went from 71 off to 40 with it.
   field only matched as `u8 end` (`func_80012E58`). chunk_20's
   `func_8003AC94` passes 1 and -1 to a call in a loop from saved
   registers: `int one = 1; int none = -1;` at the top of the body.
+  chunk_38's `func_8005E3A4` compares its kind with 3 and then 1, the 1
+  set in the first `bne`'s delay slot in `$a0`: `int one = 1;` declared
+  before the kind (and `kind == one`) gives that, and with `$a0` reused
+  the prologue copies the parameters in the original's order.
 - **An element's address once.** Where the original computes
   `&slot->voices[n]` once, uses it twice and passes it on, write it so:
   `sv = &slot->voices[n]; sv[0].unk1 = x; sv[1].unk1 = x; f(..., sv);`
@@ -2301,6 +2305,10 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **`char` is unsigned here; a `lb` means `s8`.** chunk_74's `strupr`,
   `strlwr` and `sprintf` test each character with `lb`: the strings are
   `s8 *`. Declared `char *`, GCC loads with `lbu`.
+- **An `lb` before an `& 7`.** GCC loads an `s8` it only masks with
+  `lbu` (the sign doesn't reach the low bits); the original's `lb` then
+  `andi 7` is the byte read into an `int` local first (`int s = g[4]; ...
+  t[s & 7]`; chunk_38's `func_8005E3A4`).
 - **Masks that store twice.** chunk_74's `func_800A57E4` clears a word's
   low 30 bits and then sets bit 30, storing after each: `w &= 0xC0000000;
   ...; w |= 0x40000000;` (GCC 2.x keeps the dead first store). The same

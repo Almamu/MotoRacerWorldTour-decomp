@@ -187,3 +187,30 @@ global (`D_800CB3C8`).
 - the parameters copied into locals in the order `b`, `o`, `f`: `b` in
   `$s0` and `o` in `$s1`, as the original (0 off).
 
+## Wave 5 (group 3g)
+
+`func_8005E3A4` (a bike's step: the replay's bike placed from the
+recording, with its speed from the distance moved; a player's bike run
+through its physics calls, its wheels and body put back on the track,
+each wheel's height raised by the surface's bump map, and the replay
+recorded; it returns 1) written for the first time and parked, 2 off:
+registers only, `len * 1000` ends in `$v1` (the shift's own source)
+where the original moves it to `$v0` before the `div`. From the first
+draft (227 off by position, 61 lines aligned):
+- the return value: the original ends with `addiu $v0, $zero, 1`;
+- locals declared in the frame's order (position, angles, matrix,
+  difference);
+- `int one = 1;` declared before the kind and compared as `kind == one`:
+  the constant goes in `$a0`, and the parameters are copied in the
+  prologue in the original's order (`o` first) (28 lines to 14);
+- `func_800998D0` declared `void` for this chunk (sweep.py ret, 19 to 10
+  instructions);
+- in the bump's inline, the two halves of the index in locals, `x` first
+  (`(map[z + x] - 0x80) * 4`), the null map as `if (!map) h = 0; else`;
+  the surface byte read into an `int` first, or GCC loads it with `lbu`
+  for the `& 7` (4 to 2).
+Not it for the last two: the product in a local, `* 125` then `<< 3` or
+`* 8`, `v /= dt` apart, the distance in a local (or in `do { } while
+(0)`), an inline for the speed, `func_8009923C` as `long` or `u32`, the
+permuter (1300 iterations).
+
