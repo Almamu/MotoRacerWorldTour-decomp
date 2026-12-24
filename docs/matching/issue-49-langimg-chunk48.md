@@ -81,9 +81,9 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_80071994` | matches | a point found along the sections |
 | `func_80071BCC` | matches | the planes through two sections (wave 5) |
 | `func_80071E1C` | parked | an object reset: registers (16 off) |
-| `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (90 off) |
+| `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (77 off) |
 | `func_800728E0` | matches | an object placed from its kind's tables |
-| `func_80072A3C` | parked | an object's run timed: registers |
+| `func_80072A3C` | parked | an object's run timed: registers (49 off) |
 | `func_80072D00` | matches | an object's four entries' flags cleared |
 | `func_80072D80` | matches | an object's values and the time |
 | `func_80072DA0` | matches | a group set up |
@@ -244,3 +244,20 @@ so the scheduler or register allocation moves it, not the source.
   (`tools/sweep.py swap`). The rest is local alloc in its one block: the
   original has 0xCDCDCDCD in `$v1` and 0x1000 in `$a1` (then memset's
   0xCD), ours 0xCDCDCDCD in `$a2` and 0x1000 in `$v1`.
+
+## Group 4, wave 4g, second batch
+
+- `func_80071ED8` from 90 to 77 off. `tools/regprio.py` showed the racers
+  loop's `i` as one long value (9 references over 43 insns) because the
+  run's reset also read its next point into `i`; the original has that
+  read in `$a1` and the loop's counter after the loop's pointers. The
+  read in a block-local `nx` gave both the original's registers. Left:
+  the rotations at the end (the original keeps `&m.t` and `&o->m_14.t`
+  in saved registers and uses nine of them; writing `&m` at both calls
+  in place of `pm` makes it 4 instructions short).
+- `func_80072A3C` from 63 to 49 off: the tables' offsets as the point's
+  `i << 2` plus the row's `(k * 11) << 2` (the original's addu order),
+  and the times addressed in bytes from `t` (`*(int *)((u8 *)t + (i <<
+  2))`; the original adds `t` first). Left: the frame's time loaded first
+  in the original, and its loop copies of `t` and the next table's
+  address. A `for` loop or a third variable for the walk came out worse.
