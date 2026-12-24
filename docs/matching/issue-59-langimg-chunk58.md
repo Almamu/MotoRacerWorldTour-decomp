@@ -74,7 +74,7 @@ constants; the matched functions build the same with it).
 |---|---|---|
 | `func_80085258` | matches | five entries' flags set (the table declared small) |
 | `func_80085284` | asm | 386 instructions |
-| `func_80085888` | parked | a settings block filled: the stores' order |
+| `func_80085888` | parked | a settings block filled: the stores' order (9 off, group 5, wave 4) |
 | `func_80085900` | parked | the start's lights: 65 off |
 | `func_80085C28` | parked | the start lights drawn: the packet pointer reloaded |
 | `func_80086350` | matches | the camera set at a point |
@@ -136,3 +136,16 @@ and `free` declarations went (`psyq.h` has them).
   mode packet's bump is `D_800C8C70 += 8;`. The original then copies the
   packet pointer for the link (`$a3`) and bumps another copy (`$v1`). Each
   change on its own left 7 and 8 off.
+
+## Group 5, wave 4
+
+- `func_80085888` from 15 off to 9. `tools/sweep.py edits` tried every
+  order of the eight stores after the `memset` (5040, the first kept
+  first): the best puts the small global's store second
+  (`m_0C`, `m_30`, `m_10`, `m_08`, `m_0A`, `m_14`, `m_2C`, `m_24`). The
+  scheduler runs backwards and breaks ties by the later insn, so the
+  source order moves the stores; what's left is the `$gp` read placed
+  early (the original reads it after the third image's store) and the
+  images' base in `$a3`. The three images copied as one 12-byte struct,
+  in each of the 720 orders of the rest, gave 10 at best; the sweep's
+  `do { } while (0)` wraps 10.

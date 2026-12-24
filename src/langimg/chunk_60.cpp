@@ -637,11 +637,12 @@ void func_80089C7C(Ids60 *o) {
     o->m_1A = o->m_18;
 }
 
-#ifdef NON_MATCHING
-/* The layout matches; the item kept in the reference's register, and the stores scheduled around it (41 off) */
-/* A reference to an id: its item, made the first time. */
+/* A reference to an id: its item, made the first time. The reference's
+ * address is summed as an int, the index first (as a pointer sum the
+ * array's address came first), and the item's address is summed again
+ * for the return, after the stores. */
 T36 *func_80089CF4(Ids60 *o, int i) {
-    Ref60 *r = i + o->m_08;
+    Ref60 *r = (Ref60 *)(i * 4 + (int)o->m_08);
     T36 *t;
     int k;
 
@@ -655,20 +656,17 @@ T36 *func_80089CF4(Ids60 *o, int i) {
         o->m_08[i].m_item = k;
         t = &o->m_items[k];
         t->m_08 = o->m_00 + o->m_04[i].m_06 * 8;
-        t->m_10 = 0;
         t->m_0C = o->m_04[i].m_x << 12;
-        t->m_next = 0;
+        t->m_10 = 0;
         t->m_14 = o->m_04[i].m_y << 12;
+        t->m_next = 0;
         t->m_prev = o->m_10;
         o->m_10->m_next = t;
         o->m_10 = t;
-        return t;
+        return &o->m_items[k];
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60", func_80089CF4);
-#endif
 
 /* An id released: its item unlinked and its index free again. */
 void func_80089E24(Ids60 *o, int i) {
@@ -830,12 +828,14 @@ void func_8008A250(Win60 *o);
 /* A view drawn: the GTE's far colour and depth cueing cleared around its
  * parts (chunk_61's func_8008B7F8 last), then its sizes brought up to date,
  * and the size its far plane needs from the largest of them and the race's
- * two distances. Parked, 8 off: the last maximum. The original reads the
- * second distance into $v1 and copies the first maximum to $a0 for the test
- * (`addu $a0, $a2, $zero`); here it's read into $a0 and tested against $a2
- * directly, the copy propagated. A copy in a local, ternaries and an inline
- * max all give the same; the permuter keeps the copy only with the first
- * maximum's variable assigned again after it. The zeros for the GTE are
+ * two distances. Parked, 4 off (registers): the last maximum. The original
+ * divides into $v0 and copies the first maximum to $a0 for the test
+ * (`addu $a0, $a2, $zero`, `slt $v1, $v0, $a0`); with the quotient set
+ * before the copy (`t = ...; k = s;`) the copy stays, but the quotient
+ * takes $a1 and the copy $v0. Set the other way round (8 off) the copy is
+ * propagated. A copy in a local, ternaries and an inline max all give the
+ * same; testing the quotient against the copy (`if (t < k) t = k;`) gives
+ * 20. The zeros for the GTE are
  * constant operands: the reload register, set after the argument's copy as
  * the original's (with a register variable set to 0 it came first). */
 void func_8008A250(Win60 *o) {
@@ -889,8 +889,8 @@ void func_8008A250(Win60 *o) {
     if (s < t) {
         s = t;
     }
-    t = s;
-    k = D_800C886C->m_158 * 281 / D_800C8D2C;
+    t = D_800C886C->m_158 * 281 / D_800C8D2C;
+    k = s;
     if (k < t) {
         k = t;
     }

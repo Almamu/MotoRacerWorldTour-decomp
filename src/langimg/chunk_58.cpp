@@ -176,17 +176,20 @@ void func_80085258(void) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085284);
 
 #ifdef NON_MATCHING
-// The stores' order after the memset
+// The stores' order after the memset (9 off): in this order (the best of
+// every order of the eight) the small global's read and its store go
+// second where the original has them last, after the third image's, and
+// the images' base takes $a3, not $v1.
 void func_80085888(Set58 *c, int b) {
     memset(c, 0, sizeof(Set58));
     c->m_0C = D_800CC030.m_27C;
+    c->m_30 = D_800C8BAC;
     c->m_10 = D_800CC030.m_280;
-    c->m_14 = D_800CC030.m_284;
     c->m_08 = 150;
     c->m_0A = 50;
+    c->m_14 = D_800CC030.m_284;
     c->m_2C = b;
     c->m_24 = 0;
-    c->m_30 = D_800C8BAC;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085888);

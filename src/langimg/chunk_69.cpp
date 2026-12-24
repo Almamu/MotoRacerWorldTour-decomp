@@ -885,15 +885,13 @@ void func_8009C9A4(Game69 *o) {
     }
 }
 
-#ifdef NON_MATCHING
-// Registers (7 off, from 70): the record's address in one saved register
-// through h cleared after the first call, as func_8009C9A4; left, o's copy
-// takes $v1 where the original has $v0, and the pad's field $a1, not $v1.
+// The record's address in one saved register through h cleared after the
+// first call, as func_8009C9A4; the pad read before the screen.
 void func_8009CB04(Game69 *o) {
     Hdr69 *h = o->m_A9C;
     Rec69 *q = &h->m_08;
-    Scr69 *sc = o->m_A80->m_60;
     Pad69 *p = o->m_A98;
+    Scr69 *sc = o->m_A80->m_60;
 
     func_8003B7B0(o);
     h = 0;
@@ -911,9 +909,6 @@ void func_8009CB04(Game69 *o) {
         q->m_10 = D_800D5F34 + q->m_0C;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_69", func_8009CB04);
-#endif
 
 void func_8009CC18(Game69 *o) {
     o->m_170 = 20000;
