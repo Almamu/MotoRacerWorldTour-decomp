@@ -54,7 +54,10 @@ void func_8002E7E4(Bike *b, int v);
 void func_8002E7EC(Bike *b);
 void func_8002E85C(Bike *b, Vector3 *a, Vector3 *c);
 void func_8002E984(Bike *b, int *p, int k);
+void func_8002EBC0(Bike *b);
 void func_8002F328(Bike *b);
+int func_80097A68(int a, int shift, int b);
+Vector3 *func_800994F0(Vector3 *v, int a, int shift);
 }
 
 static inline void VecCopyL(Vector3 *d, Vector3 *s) {
@@ -257,7 +260,157 @@ void func_8002E984(Bike *b, int *p, int k) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_14", func_8002EBC0);
+/* The bike's velocity (0x2A0) stepped: the force at 0x2F4 added (scaled
+ * by the motor's value at 0x148 and the mass at 0x298). In the air only
+ * the speed is brought down by the drag at 0x308; on the ground the
+ * velocity is split along the two ground axes (func_8002E85C) and the
+ * normal, each part brought towards 0 by the drag at 0x300/0x308 and
+ * capped, the grip at 0x3AC turning some of each part along the others,
+ * and the parts added back together. Then the change from the last step
+ * (0x2AC) along the heading gives 0x0F4. `pt` only for the final sum: as
+ * a pointer set before the two additions it takes $s0, and `&s` $s1, as
+ * the original's. */
+void func_8002EBC0(Bike *b) {
+    Vector3 f, a, c, pa, pc, n, pn, t, s;
+    int dn;
+    int k = b->m_motor->m_148 * 1000;
+    int q = k / b->m_298;
+    Vector3 *v;
+
+    f.vx = func_80097A68(b->m_2F4.vx * b->m_298, 17, k);
+    f.vy = (b->m_2F4.vy << 14) / q * 8;
+    f.vz = func_80097A68(b->m_2F4.vz * b->m_298, 17, k);
+    v = &b->m_2A0;
+    func_800997D0((long *)v, (long *)&f);
+    if (!b->m_5CC->m_10) {
+        func_8002E548(b);
+        f.vz = (b->m_300.vz << 12) / q;
+        if (b->m_29C > 0) {
+            b->m_29C -= f.vz;
+            if (b->m_29C < 0) {
+                b->m_29C = 0;
+            }
+        } else if (b->m_29C < 0) {
+            b->m_29C += f.vz;
+            if (b->m_29C > 0) {
+                b->m_29C = 0;
+            }
+        }
+        func_80023140(v, abs(b->m_29C << 5), 24);
+    } else {
+        int da, dc, on;
+        Vector3 *pt;
+
+        VecZero(&a);
+        VecZero(&c);
+        func_8002E85C(b, &a, &c);
+        da = func_80099C20(v, &a, 26);
+        pa = a;
+        func_800994F0(&pa, da, 26);
+        dc = func_80099C20(v, &c, 26);
+        pc = c;
+        func_800994F0(&pc, dc, 26);
+        func_80099B60(&n, &c, &a, 26);
+        dn = func_80099C20(v, &n, 26);
+        pn = n;
+        func_800994F0(&pn, dn, 26);
+        f.vx = func_80097A68(b->m_300.vx, 17, q);
+        f.vy = 0;
+        f.vz = func_80097A68(b->m_300.vz, 17, q);
+        if (da > 0) {
+            da -= abs(f.vz);
+            if (da < 0) {
+                da = 0;
+            }
+        } else if (da < 0) {
+            da += abs(f.vz);
+            if (da > 0) {
+                da = 0;
+            }
+        }
+        if (b->m_58) {
+            func_8002E984(b, &dn, f.vx);
+        } else if (dn > 0) {
+            dn -= abs(f.vx);
+            if (dn < 0) {
+                dn = 0;
+            }
+        } else if (dn < 0) {
+            dn += abs(f.vx);
+            if (dn > 0) {
+                dn = 0;
+            }
+        }
+        if (b->m_5CC->m_14 && b->m_5CC->m_18) {
+            if (b->m_2B8 << 5 < da) {
+                da = b->m_2B8 << 5;
+            }
+            if (b->m_118 << 5 < dn) {
+                dn = b->m_118 << 5;
+            }
+        }
+        if (b->m_40F) {
+            if (b->m_420 < 0) {
+                b->m_420 = da;
+                if (da > 0x120000) {
+                    b->m_420 = 0x120000;
+                }
+            } else if (da < b->m_420 || (b->m_420 < 0x80000 && b->m_420 < da)) {
+                b->m_420 = da;
+            }
+            if (b->m_420 < 0x60000) {
+                b->m_420 = 0x60000;
+            }
+            if (b->m_420 < da) {
+                da -= (da - b->m_420) / 3;
+            }
+        } else {
+            b->m_420 = -1;
+        }
+        VecCopyL(&pa, &a);
+        func_800994F0(&pa, da, 26);
+        on = 0;
+        if (!b->m_40D && (b->m_58 != 1 || b->m_29C <= 0xA000)) {
+            on = 1;
+        }
+        if (b->m_29C > 0x1000) {
+            on = 1;
+        }
+        if (on && b->m_3AC) {
+            int m = MULSHIFT(da, b->m_3AC, 16);
+
+            if (m) {
+                t = n;
+                func_800994F0(&t, m, 26);
+                func_800997D0((long *)&pa, (long *)&t);
+                func_80023140(&pa, abs(da), 26);
+            }
+        }
+        VecCopyL(&pn, &n);
+        func_800994F0(&pn, dn, 26);
+        if ((b->m_motor->m_20 & 8 || b->m_58 == 1) && on && b->m_3AC && abs(b->m_440) < 0x851) {
+            int m = MULSHIFT(dn, b->m_3AC, 16);
+
+            if (m) {
+                func_800997A4(&t, &a);
+                func_800994F0(&t, m, 26);
+                func_800997D0((long *)&pn, (long *)&t);
+                func_80023140(&pn, abs(dn), 26);
+            }
+        }
+        pt = &t;
+        func_80099898(&s, &pa, &pn);
+        func_80099898(pt, &s, &pc);
+        VecCopyL(&b->m_2A0, &t);
+    }
+    func_8002E548(b);
+    func_800998D0(&a, v, &b->m_2AC);
+    c = b->m_330;
+    func_80099D48(&c, 14);
+    b->m_F4 = func_80099C20(&c, &a, 17);
+    b->m_F4 = (b->m_F4 << 12) / b->m_290;
+    VecCopyL(&b->m_2AC, &b->m_2A0);
+}
 
 void func_8002F328(Bike *b) {
     if (b->m_5CC->m_10) {
