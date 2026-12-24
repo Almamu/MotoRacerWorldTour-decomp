@@ -59,7 +59,10 @@ struct Motor {
     int m_F8;
     int m_FC;
     int m_100;
-    u8 m_104[0x10];
+    int m_104; // the grip's ends, 0x104 and 0x10C
+    int m_108;
+    int m_10C;
+    int m_110;
     int m_114;
     int m_118;
     int m_11C;

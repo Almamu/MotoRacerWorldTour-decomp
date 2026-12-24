@@ -95,7 +95,7 @@ settings
 | `src/langimg` chunk_45 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
 | `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
 | `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_49b, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
-| `src/langimg` chunk_07 to chunk_10, chunk_12 (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_07 to chunk_10, chunk_12, chunk_12c (2.91.66 code); chunk_12b with `-fno-gcse` | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02b (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
 
@@ -188,7 +188,11 @@ end (statement swaps, `do { } while (0)`, identity inlines, linking through
 another copy all leave it), try `--cflags=-fno-gcse`. **Case:** chunk_54's
 double-drawn loops: `func_8007E9E4` and `func_8007DE6C` matched with no change
 to their C (16 and 74 off), `func_8007E408` from 169 to 4, and the others to a
-few registers, which statement order then gave. Their matched neighbours
+few registers, which statement order then gave. chunk_12's `func_8002993C` reads the motor's
+flags twice, in two tests on paths that join (`if (f & 1 && x) ... else
+if (~f & 1 ...)`), where GCSE keeps the first load's register for the
+second: with the flag 290 to 130 off, its size right; cut into chunk_12b
+(only `func_8002A3F0` after it changed, so chunk_12c goes on without it). Their matched neighbours
 `func_8007D130` and `func_8007D434` change with the flag, so the chunk was cut
 at `func_8007D638` into chunk_54c (`-fmove-all-movables -fno-gcse`). chunk_36
 was cut the same way at `func_80059CD4` into chunk_36b (`-fno-gcse`): its

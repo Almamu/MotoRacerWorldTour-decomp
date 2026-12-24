@@ -79,6 +79,8 @@ segments:
       - [0x13E24, cpp, chunk_10] # 80025614
       - [0x15E24, cpp, chunk_11] # 80027614
       - [0x17FC4, cpp, chunk_12] # 800297B4
+      - [0x1814C, cpp, chunk_12b] # 8002993C: the bike's drag, -fno-gcse
+      - [0x18A70, cpp, chunk_12c] # 8002A260
       - [0x1A010, cpp, chunk_13] # 8002B800
       - [0x1BF10, cpp, chunk_14] # 8002D700
       - [0x1DCF4, cpp, chunk_15] # 8002F4E4

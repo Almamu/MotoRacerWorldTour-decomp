@@ -1,22 +1,25 @@
 # The game's chunk_12: more of the bike (#13)
 
 Bike methods (chunk_09): running into the back of another bike, a push
-sideways, the motion's two limits from the motor, and larger ones. One
-file, `src/langimg/chunk_12.cpp`, 0x800297B4-0x8002B800.
+sideways, the motion's two limits from the motor, and larger ones.
+0x800297B4-0x8002B800, in three files since wave 6: `chunk_12.cpp`
+(`func_800297B4`), `chunk_12b.cpp` (`func_8002993C`, built with
+`-fno-gcse`) and `chunk_12c.cpp` (the rest).
 
-11 functions: 7 match, 3 are parked, 1 is still asm.
+11 functions: 7 match, 4 are parked.
 
 ## The settings
 
 As chunk_11: GCC 2.91.66, `-G8`, unsplit addresses, divisions without
-checks, no small globals (`langimg.chunk_12_*`).
+checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
+`-fno-gcse`; chunk_12c is as chunk_12.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
 | `func_800297B4` | matches | slowing behind another bike (recursive, once, the other way round): the second dot product through `abs()` (wave 4) |
-| `func_8002993C` | asm | 586 instructions |
+| `func_8002993C` | parked | the bike's drag on the ground (rolling, slip, grip by the motor's kind): two registers swapped and one load scheduled early (chunk_12b, wave 6) |
 | `func_8002A260` | matches | empty |
 | `func_8002A268` | matches | a push sideways, scaled by `m_3AC` |
 | `func_8002A394` | matches | one of two setups by the motor's flags, then a third call |
@@ -108,3 +111,35 @@ registers (`$v1`/`$a0`). Tried without effect: the multiply's and the sum's
 operand orders, `a *= g`, `g -= c; g /= 32`, and the three temporaries in
 the dead `i`, `f` or `steer` in turn; swap, split and do-while sweeps;
 6,700 more permuter iterations.
+
+## Wave 6, group 1d: `func_8002993C` written, chunk_12 cut
+
+`func_8002993C` (585 instructions, untouched before) is the bike's drag on
+the ground: the rolling resistance (the motor's 0x15A, three times off the
+ground) and the slip's share added to 0x308, then the grip's to 0x300 by
+the motor's kind: interpolated between the motor's ends at 0x104 and 0x10C
+by the slip (kind 1), by a ramp at 0x29A that a flag at 0x14F drives
+(kind 0 with the motor's flag 1 clear), cut off by speed when 0x108 is
+set. A wheelie held too long (0x4DC past 150 or 300 frames) makes the
+owner fall (`m_187 = -4`). Written from m2c, it came to 216 off, then:
+- **`-fno-gcse`**: with GCSE the motor's flags (`mo->m_20`) stay in a
+  register from the first test to the second, which the original loads
+  again (with `xori`/`andi` for `~m_20 & 1`). 290 to 130 off, and the
+  function's size right. Of chunk_12's other functions only
+  `func_8002A3F0` changes with the flag (compiled both ways and compared),
+  so the chunk is cut on both sides of the function: chunk_12b with the
+  flag, chunk_12c from `func_8002A260` on without it.
+- **The ramp's two arms with a `goto` to the shared tail**: `if (flag) +=;
+  else if (0x29A > 0) -=; else goto still;` then the clamp, as the
+  original's block order; `if (flag || 0x29A > 0)` with the `+=`/`-=`
+  inside tested the flag twice.
+- **`m_29C` read where it's used** in kind 1's branch: a local copy moved
+  the load before the volatile `MULSHIFT` (which flushes memory for CSE;
+  the original reads it again after).
+- The bike's `m_48C` is `s8` (`lb`, also where other files cast it); the
+  motor's 0x104 to 0x110 are four `int`s.
+
+Left (2 opcode runs): `lb 0x14A` is scheduled after the first of the two
+pointers' setups (`&b->m_330`, `&b->m_2A0` in `$s3`/`$s2`) where the
+original has it before, and in kind 1's third branch the motor and the
+speed take `$a3`/`$t0` the other way round.
