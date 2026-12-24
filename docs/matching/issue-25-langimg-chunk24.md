@@ -99,7 +99,7 @@ globals.
 | `func_80041F24` | matches | the race's summary: place, time, best lap |
 | `func_800424E0` | parked | the bikes' lines: the loop's constants |
 | `func_80042944` | matches | the slots' names |
-| `func_80042A30` | parked | the bikes' lines by place: the loop's constants |
+| `func_80042A30` | matches | the bikes' lines by place (Group 2e, wave 4) |
 | `func_80042CF4` | matches | a definition set up |
 | `func_80042FC0` | matches | the same, then busy |
 | `func_80042FF0` | matches | the same from outside |
@@ -122,3 +122,25 @@ chunk calls it.
   : 1;` as 1 then -1 over it on one side (no `j`); with the 1 already in
   a register it keeps the two arms, the original's `beqz`, `j` and the
   argument's store in the delay slot. The permuter's find.
+
+## Group 2e, wave 4
+
+`func_80042A30` matches (from 143 off, 11 runs). Three changes:
+
+- **The kind's leftover `sll`/`sra` is a deleted test.** The original
+  computes the bike's kind before the first `func_800401FC` call and never
+  uses it. That is the test of two identical calls, `if (kind == 1)
+  func_800401FC(o, d, e, b->m_48); else func_800401FC(o, d, e, b->m_48);`,
+  merged by cross-jumping after reload, which leaves the test's inputs
+  behind. On the bitfield, `b->m_00f.m_kind == 1` became a mask
+  (`andi 0x3E`). Written on the word, `((int)b->m_00 << 26 >> 27) == 1`,
+  it gives the shifts, and the 1 becomes a loop constant reloaded through
+  `$t1` like the -1 (the `addiu $t1, $zero, 0x1` the note above called
+  unexplained). The call also takes four arguments, not five. 143 to 140,
+  1 run.
+- **The bike pointer through a temporary set to 0 after the table
+  pointer.** `Bike24 *x; t = &D_800D5E48[k]; x = 0; if (k >= 0) x =
+  &r->m_2E8[k]; b = x;` gives the original's `$v1` and its copy into
+  `$s3`, and the on flag and the bike in their saved registers. The
+  permuter found the temporary; setting it to 0 after `t` fixed the last
+  five.
