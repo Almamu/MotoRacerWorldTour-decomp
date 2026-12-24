@@ -74,7 +74,7 @@ small globals.
 | `func_80082904` | matches | the panel set up |
 | `func_80082A8C` | matches | how many riders are in, and a marker |
 | `func_80082B14`, `func_80082B64` | match | a time as text, a rider's value tested against a table by mode |
-| `func_80082BEC` | parked | a row's three times around the rider's: registers |
+| `func_80082BEC` | parked | a row's three times around the rider's: the colour word's register (7 off) |
 | `func_80082DA4` | matches | a cell's digit, or `-` |
 | `func_80082DE4` | matches | a 4-byte string |
 | `func_80082E74` | matches | a pointer chosen by an item's kind |
@@ -183,3 +183,25 @@ small globals.
   y or x read first, both, or the call in a `do { } while (0)` leave the
   registers as they are (local alloc gives the width `$v0` first: three
   references over three insns).
+
+## Group 4, wave 4o
+
+- The chunk takes `-fmove-all-movables` (the Makefile): every function
+  already matched still matches, and the other parked ones are unchanged.
+- `func_80082BEC` from 68 off (51 aligned) to 7. The original hoists the
+  times' base (`run + 0x54`), `f * 32` and the -1 it compares with into
+  `$s5`-`$s7`: with the flag, `run->m_54[f][t[i]]` gives the first two
+  and the compare's -1 the third. Then: the row's address in a local
+  before the test in the first branch (`char *c = (char *)g + row * 16;`,
+  computed before the load as the original's); the time as `v = -1; if
+  (t[i] >= 0) v = ...;` (the -1 in the branch's delay slot, as the
+  original); and the colour stored in each arm through one variable (`int
+  w; if (sel == i) { w = 0xFFFF01; store w; } else { w = 0xFFFFFF01; store
+  w; }`). With the literals stored, the flag hoists both constants into
+  saved registers; one variable set twice isn't a movable, and the two
+  stores stay apart (a single store after the `if` is shared, 106
+  instructions for 110). Left: the word is in `$t1` in the original,
+  `$v0` here. That looks like a reload register: the two constants
+  hoisted and left without a register (chunk_17's `func_80034D60`). But
+  with the literals only one of them, the -1, loses here: `fp` takes the
+  other.

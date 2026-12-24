@@ -81,7 +81,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_80071994` | matches | a point found along the sections |
 | `func_80071BCC` | matches | the planes through two sections (wave 5) |
 | `func_80071E1C` | matches | an object reset (group 4, wave 4n: the identity row by row) |
-| `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (77 off) |
+| `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (29 off, 26 aligned) |
 | `func_800728E0` | matches | an object placed from its kind's tables |
 | `func_80072A3C` | parked | an object's run timed: registers (49 off) |
 | `func_80072D00` | matches | an object's four entries' flags cleared |
@@ -276,3 +276,21 @@ so the scheduler or register allocation moves it, not the source.
   first statements compiles the same (its load still after the stack
   arguments'); a greedy sweep found only a swap of the first two stores
   (47 off, no better aligned). Not kept.
+
+## Group 4, wave 4o
+
+- `func_80071ED8` from 77 off (643 instructions for 642, 27 aligned) to
+  29 (642, 26 aligned). The rotations' `&r` goes through a local, `MATRIX
+  *pr = &r;`, passed to both `MulRot48`s with `&m` (the turns `RotY48(&r,
+  ...)`, `RotZ48(&r, ...)` still take `&r`). The original then gets `&m`
+  computed again at each call (`addiu $a2, $sp, 0xA0`), as it does, and
+  the right count. The old `pm = &m` kept `&m` in a saved register. Left:
+  the original keeps `m.t` in `$s2` (made after the first
+  `func_8009887C`) and computes `r.t` at each use; ours keeps `r.t`
+  (`pr`'s +0x14) and computes `m.t` again. CSE keeps a pointer local's
+  offset in a register but folds a stack address's. These didn't move
+  it: `long *mt = m->t` in `MulRot48`, a `Vec48 *` for the second call's
+  argument, an inline for the two vector calls, the inline's own `MATRIX
+  m`, `pr` in the turns too, all sixteen mixes of `&r`/`pr` and `&m`/`pm`
+  in the two calls, and the calls written out without the inline (651
+  instructions).

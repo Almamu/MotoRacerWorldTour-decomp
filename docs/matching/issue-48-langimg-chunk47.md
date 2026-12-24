@@ -197,3 +197,21 @@ written as loops (to weight `lo`'s references inside them), a copy of
   locals tried gave.
 - `func_80070E40` (19 off, `pt` and `lo` swapped between `$s3` and
   `$s7`): the `dowhile` and `swap` sweeps change nothing.
+
+## Group 4, wave 4o (tries, nothing kept)
+
+- `func_80070314` (147 off, 68 aligned): `&f` in a local at the block's
+  top (`Frame47 *pf = &f;`, passed to `func_8006FF78`) gives the
+  original's frame (0x70, `$s5` saved), and `&f` is set in the first
+  call's delay slot, as the original does. But `pf` takes a sixth saved
+  register (the original saves `$s5` and never uses it), the object moves
+  to `$s5`, and that's 82 aligned, so it wasn't kept. `&t` (sp + 0x40) is
+  a pseudo in ours (`$s3`). The original computes it at each of its three
+  uses. Two blocks for the two `func_800998D0` calls change nothing.
+  Moving `e`/`old` before the frame's copies compiles the same (the
+  scheduler puts the loads back after the block move). The original loads
+  `o->m_E8`, `m_E4` and `m_E0` (`old` in `$t4`) before the frame's stores,
+  so `$t4` is taken there and its block moves start at `$t5`.
+  Lead: the unused `$s5` and the `&t` computed at each use could both
+  come from a pseudo for `&t` that got `$s5` and was then replaced by its
+  constant address.

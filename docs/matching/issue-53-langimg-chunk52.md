@@ -299,3 +299,11 @@ the camera into `$s0`.
   merged) leave the first call's arguments in the order they were: the
   original sets `$a1` first and puts the camera's copy to `$a0` in the
   delay slot.
+
+## Group 4, wave 4o (tries, nothing kept)
+
+- `func_80079DC0`'s `OPAQUE(k)` (an insn between the last `MULSHIFT` and
+  `GTE_SET_ROT_VA`) stays. Without it: 6 off. Replacements tried, all
+  worse (22 to 85 off): the byte `v = k` (or an `int` copy of `k`) moved
+  before or after `GTE_SET_ROT_VA`, the colour block opened before it, the
+  last row's constant stores after `ScaleRow52`, `k` unsigned.
