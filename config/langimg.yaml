@@ -133,7 +133,10 @@ segments:
       - [0x73A68, cpp, chunk_58] # 80085258
       - [0x75C78, cpp, chunk_59] # 80087468
       - [0x77A10, cpp, chunk_60] # 80089200
-      - [0x79A18, cpp, chunk_61] # 8008B208
+      - [0x78F1C, cpp, chunk_60b] # 8008A70C: a sprite's node, -fmove-all-movables -fno-rerun-cse-after-loop
+      - [0x7912C, cpp, chunk_60c] # 8008A91C
+      - [0x79A18, cpp, chunk_61] # 8008B208: -fmove-all-movables -fno-expensive-optimizations
+      - [0x7AD10, cpp, chunk_61b] # 8008C500
       - [0x7B978, cpp, chunk_62] # 8008D168
       - [0x7DB78, cpp, chunk_63] # 8008F368
       - [0x7F8FC, cpp, chunk_64] # 800910EC

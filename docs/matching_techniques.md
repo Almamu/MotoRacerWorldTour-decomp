@@ -215,8 +215,21 @@ about 25 minutes), the large wins were on far-off functions:
 chunk_61's `func_8008BCB0` from 368 off to 46 with
 `-fno-expensive-optimizations`, chunk_60's `func_8008A70C` from 121 to 24
 with `-fno-rerun-cse-after-loop`, both with no change to their C; none of
-the 4-off ones moved. Both flags change matched neighbours on each side,
-so each would be a one-function chunk, cut only once it matches.
+the 4-off ones moved. Both were then cut (Group 5, wave 6): chunk_60 on
+both sides of `func_8008A70C` (chunk_60b, `-fno-rerun-cse-after-loop`;
+chunk_60c after it, as the flag made the parked `func_8008A91C` much worse),
+chunk_61 at `func_8008C500` (chunk_61b), with the flag on chunk_61 itself,
+since the functions before `func_8008BCB0` it changed are none. With the
+flag and their C revised, 14 and 19 off.
+
+To see which functions a flag changes, the matched ones needn't have their
+`.s` files restored: compile the chunk's source twice with its own command
+(`make -n` of its `.o`), the flag added the second time, and compare each
+function symbol's words in the two objects, a word with a relocation on it
+and a `j`/`jal`'s target masked (`objdump -dr`; otherwise every function
+after one that changed size differs in its absolute jumps). The functions
+still in INCLUDE_ASM come out the same, and with `-D NON_MATCHING` the
+parked ones are compared too.
 
 `-fno-rerun-cse-after-loop` (the second CSE pass off) is the same kind of
 flag. **Case:** chunk_49's `func_80074AC8` from 105 off to 31 with no change
@@ -311,7 +324,10 @@ statics' addresses after their guards (`if (!g) g = 1;`, a local static
 with an empty constructor); split, the second guard's slot took
 `lui %hi(D_800CB850)`. `extern int D_800CB850, D_800CB860;` (`(Vec48
 *)&D_800CB850`) matched it, where `-mno-split-addresses` broke three of
-the chunk's other functions.
+the chunk's other functions. An unconditional `j` does the same: chunk_61's
+`func_8008BCB0` jumps to the end of its switch, where the first call passes
+the racer `D_800CA7D8`; as `char D_800CA7D8[]` the slot took its `lui`, as
+`extern int` (`&D_800CA7D8`) it keeps the original's `nop`.
 
 The other way round, a chunk built with `-mno-split-addresses` because a
 function or two needed one global unsplit can turn out to be split

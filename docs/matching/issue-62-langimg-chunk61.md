@@ -10,14 +10,15 @@ What's here:
 - **Small helpers.** Seven counters stepped; words and 6-in-8-byte pairs
   copied or cleared.
 
-One file, `src/langimg/chunk_61.cpp`, 0x8008B208-0x8008D168.
+Two files: `src/langimg/chunk_61.cpp` (0x8008B208-0x8008C500, built with
+`-fno-expensive-optimizations`) and `chunk_61b.cpp` (0x8008C500-0x8008D168).
 
 23 functions: 15 match, 2 are parked, 6 are still asm.
 
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, 31 small
-globals.
+globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 
 ## Notes
 
@@ -56,7 +57,7 @@ globals.
 | `func_8008B7F8` | matches | a view's strips drawn |
 | `func_8008B998` | matches | a point against a zone's planes |
 | `func_8008BA50` | matches | a plane entered: its easing in set up, or the camera put there |
-| `func_8008BCB0` | parked | the camera along its path: a layout shift |
+| `func_8008BCB0` | parked | the camera along its path: registers in case 2 (19 off; Group 5, wave 6) |
 | `func_8008C500` | matches | the texture of a bike's track point by the lap |
 | `func_8008C678` | matches | the nearest zone |
 | `func_8008C78C` | matches | seven counters stepped |
@@ -185,3 +186,30 @@ original's `$s4` and `$s5`.
   (`func_8008B7F8` to `func_8008BA50`): a match would make
   `func_8008BCB0` a chunk of its own (cut before it and at
   `func_8008C500`). The source stays the flagless version.
+
+## Group 5, wave 6
+
+- Cut at `func_8008C500` into chunk_61b, and chunk_61 built with
+  `-fno-expensive-optimizations`. The chunk compiled with and without the
+  flag, each function's words compared (relocations masked), changes only
+  `func_8008C500` and `func_8008CF58` among the matched ones, both after
+  `func_8008BCB0`; the matched ones before it are the same either way and
+  the others there are still asm, so one cut is enough.
+- `func_8008BCB0` from 38 off (wave 5's three changes) to 19:
+  - `D_800CA7D8` declared `extern int` and passed as `&D_800CA7D8` (as
+    chunk_06 and chunk_30 do): small to GCC, its address is one `la`, which
+    reorg can't put in a delay slot, so the `j` to the end of the switch
+    keeps its `nop` (an array's address is split, and its `lui` was taken
+    into the slot).
+  - In case 2, the angle's step as its own variable (`k = span * ... >>
+    13; ang = k + o->m_6C;`), and `RotX61` (the lean's matrix) built after
+    `RotY61`, not before: the turn's table loads and the lean's stores then
+    take the original's registers, and the struct copies' temporaries are
+    `$t4`-`$t7` again (with `k` but `RotX61` first they move one up, 90
+    off).
+  - Left, all in case 2: the span's two loads in `$a1`/`$v1` (GCC loads the
+    first straight into the span's `$s0`), the first square in `$v1` for
+    `$v0`, the angle's `addu` with its operands swapped (`ang = o->m_6C +
+    k` swaps them but moves the rest, 38), and the lean `y` in `$a3` for
+    `$v0` (also as a `?:` in `RotZ61`'s argument, or written into `len` or
+    `k`). Moving `d.x * d.x` into `len` first gives 17, not kept.

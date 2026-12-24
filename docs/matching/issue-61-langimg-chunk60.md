@@ -5,15 +5,17 @@ ordering table for each of two frames, with vtables `D_800C8C7C` and
 `D_800C8CC4`), pools of items of a fixed size, ids handed out with
 reference counts and linked items, a holder of four of these, entries
 dispatched once for each parity of the frame, and a menu's entries
-searched and chosen. One file, `src/langimg/chunk_60.cpp`,
-0x80089200-0x8008B208.
+searched and chosen. Three files: `src/langimg/chunk_60.cpp`
+(0x80089200-0x8008A70C), `chunk_60b.cpp` (`func_8008A70C` alone, built
+with `-fno-rerun-cse-after-loop`) and `chunk_60c.cpp` (0x8008A91C-0x8008B208).
 
 51 functions: 43 match, 4 are parked, 4 are still asm.
 
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, seven
-small globals (`langimg.chunk_60_*`), as chunk_71 and chunk_72.
+small globals (`langimg.chunk_60_*`), as chunk_71 and chunk_72; chunk_60b
+also `-fno-rerun-cse-after-loop` (Group 5, wave 6).
 
 ## The functions
 
@@ -31,7 +33,7 @@ small globals (`langimg.chunk_60_*`), as chunk_71 and chunk_72.
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
 | `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
 | `func_8008A91C` | parked | an entry's faces made into packets: registers in the cases (99 off, group 5, wave 4) |
-| `func_8008A70C` | parked | a sprite's node from the pool: one instruction shifted (121 off) |
+| `func_8008A70C` | parked | a sprite's node from the pool, chunk_60b: one copy too many (14 off aligned; Group 5, wave 6) |
 | `func_8008AF5C` | matches | the entries of this frame dispatched once |
 | `func_8008B000` | matches | a group's points seen from the camera (Group 4 pass) |
 | `func_8008B168` | hand-written | a GTE loop (`rtps`), listed in handwritten.txt (Group 4 pass) |
@@ -208,3 +210,32 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   on both sides), not worth it until it matches. `func_8008A250` and
   `func_8008A91C` are helped by no flag (`-fno-schedule-insns` makes
   `func_8008A91C` no better).
+
+## Group 5, wave 6
+
+- Cut on both sides of `func_8008A70C` (chunk_60b, `-fmove-all-movables
+  -fno-rerun-cse-after-loop`; chunk_60c from `func_8008A91C` on, the
+  chunk's own flags). Found by compiling the chunk with and without the
+  flag and comparing each function's words, relocations masked (the
+  matched functions are C, so no `.s` files need restoring): the flag
+  changes the matched `func_80089E24` and `func_8008A518` before it and no
+  matched function after it, but makes the parked `func_8008A91C` much
+  worse (99 off to 368), so it stays out of chunk_60b.
+- `func_8008A70C` with the flag and `t` (`h->m_08`) read after `wide`: 14
+  instructions off when aligned, but one more instruction than the
+  original, so `tools/try_func.py` counts 112 by position. The extra one is
+  a copy made by global CSE's PRE: the entry's slot is read again at the
+  end (`e->m_08[h->m_00]`), after the new node's call on one path, so PRE
+  copies the test's load of `h->m_00` into the register both paths reach
+  (the `.gcse` dump says "copying expression 17 in insn 98 to reg 179").
+  The test's address still uses the load's own register, so the two can't
+  share one and the copy stays (`lw $v0, 0($s2)` ... `addu $a0, $v0,
+  $zero`); the original loads into `$a0` once. A local for `h->m_00` in
+  some of the four uses, the slot through a pointer to `e->m_08`, the
+  pointer `&e->m_08[h->m_00]` as a local, the slot read into `n` first,
+  the test nested instead of a return, and a sweep of twenty `-fno-*`
+  flags on top all keep it or make it worse. With the copy left, the
+  index is read before the `wide` test (`$v1`, the original `$v0`
+  after it). The permuter (two runs) found only nonsense (an `if` on
+  an uninitialized `n`, both arms computing `e`) that moves the index
+  load to the original's place.
