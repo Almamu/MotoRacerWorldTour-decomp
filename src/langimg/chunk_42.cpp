@@ -629,7 +629,8 @@ static inline int Pitch42(Model42 *m) {
     }
     func_80098E9C(pd);
     VecSet42(&e, 0, 0x1000, 0);
-    return D_800B8884[((d.x * e.x + d.y * e.y) / 4096 >> 1) + 0x800];
+    // the table from its middle: a %hi of its own, not shared with the m_34C block's
+    return (&D_800B8884[0x800])[(d.x * e.x + d.y * e.y) / 4096 >> 1];
 }
 
 // Half the step from b to a (unused)
@@ -661,11 +662,11 @@ static inline void MulT42(MATRIX *a, MATRIX *r, MATRIX *out) {
     func_800997D0((Vec42 *)out->t, (Vec42 *)a->t);
 }
 
-// The original's frame; 51 aligned (914 insns for 912). Left: the arc cosine table's high half
-// set before the m_34C test in $s4 and shared with Pitch42's lookup (the original has both
-// halves in $s2 for the block's two lookups and builds the table again in $t1 for Pitch42's,
-// which moves the next block's tables to $t2/$t3), and the loop's first two hoisted addresses
-// set in the other order.
+// The original's frame; 34 aligned (915 insns for 912). Pitch42's table read through
+// &D_800B8884[0x800] keeps its own %hi as the original's (the 0x800 then folds into the %lo
+// where the original adds it to the index, one instruction short). Left: the m_34C block's
+// %hi set after the m_3FC load (the original's is the block's first instruction, in the
+// beqz's slot), and the loop's first two hoisted addresses set in the other order.
 /* Each bike of the run from this one: its direction turned towards the track's (its wheels'
  * floor when in the air), its velocity from its speed, and its matrix rebuilt from the direction
  * and its lean. */

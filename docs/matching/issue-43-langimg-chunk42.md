@@ -44,7 +44,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 |---|---|---|
 | `func_800653F4` | matched (group 3n) | each linked bike's target speed and speed |
 | `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 654 of 662 built, the original's frame |
-| `func_800663AC` | parked (group 3j) | the bikes' direction, velocity and matrix: 221 of 912 off (56 aligned), the original's frame |
+| `func_800663AC` | parked (group 3z) | the bikes' direction, velocity and matrix: 34 aligned (915 of 912 instructions), the original's frame |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
 | `func_800672F0` | matched (wave 4) | the motion reset |
@@ -298,3 +298,20 @@ above the test (54). `-fno-gcse`: 383 aligned.
   is, returning its vector (`Vec42 *`, as chunk_11 has it; the other
   functions' calls ignore it and still match), and the cosine read before
   the sine at the turn by `m_2A0`.
+
+## Group 3z
+
+`func_800663AC`: 45 to 34 aligned (915 instructions for 912).
+- `Pitch42`'s lookup from the table's middle,
+  `(&D_800B8884[0x800])[(d.x * e.x + d.y * e.y) / 4096 >> 1]`: a `%hi`
+  of its own (`lui $t1`/`addiu $t1` at the lookup, as the original), no
+  longer PRE'd with the `m_34C` block's and kept in `$s4` (45 to 34).
+  The 0x800 then folds into the `%lo` where the original adds it to the
+  index before the shift (one instruction short).
+Left: the `m_34C` block's `%hi` is set after the `m_3FC` load (in the
+`bnez`'s slot) where the original's is the block's first instruction
+(the `beqz`'s slot), and the loop's first two hoisted addresses.
+Not it: the table through a pointer local set at the block's start
+(`short *tb = D_800B8884;`: the `%lo` comes with it, 37) or just before
+the first lookup (47 with the old `Pitch42`, unchanged), a second name
+for the table in either place (47).

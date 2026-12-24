@@ -906,6 +906,14 @@ the use, with no fourth saved register.
   saved register across the call, where an early `return` doesn't
   (`func_80012F40`, `func_800130CC`; `func_80012504`, where `r` is in
   `$fp` and the failure path jumps to the common exit).
+- **A call's result in a variable of its own.** chunk_41's
+  `func_80063C60` copies a dot product out of `$v0` in the next call's
+  delay slot, after that call's arguments. Assigned to `s1`, a variable
+  set again by a later call, the copy came right after its own call (3
+  off); as its own variable (`dot = func_80099B88(&r, &t);`, used only
+  by the two tests after) it goes in the slot as the original's. A
+  temporary copied into `s1` after the next call had the slot too but
+  took another register and an extra move.
 
 ### Branches
 
