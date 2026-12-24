@@ -161,7 +161,7 @@ struct Bike {
     int m_2D8;
     s8 m_2DC;
     s8 m_2DD;
-    u8 m_2DE;
+    s8 m_2DE;
     s8 m_2DF;
     s8 m_2E0;
     s8 m_2E1;
@@ -281,7 +281,8 @@ struct Bike {
     s8 m_529;
     s8 m_52A;
     s8 m_52B;
-    u8 m_52C[4];
+    s8 m_52C
+        [4]; // 0x52C/0x52D: a fall on the front/back wheel's landing; 0x52E/0x52F: held at a wall
     int m_530;
     AnimChan m_534;
     int m_550; // the channel's state
