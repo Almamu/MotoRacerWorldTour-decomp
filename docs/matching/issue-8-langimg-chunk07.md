@@ -393,3 +393,9 @@ after the loop's `&e->m_prev.vz` giv (`$t3`; 3000 against 2642 here).
 register, with the lens in `$a1`; reading the lens in a do-while (as
 `func_8001FEE4`) gives it `$v0` but moves the rotation matrix's address
 to `$a1`.
+
+## Group 1w: `func_8001FCC8` (still 14 off, 13 aligned)
+
+The lens read inside the rotation's `do { } while (0)`, `m_14` in a
+block-local (before or after `k`), and the two shifts as block-locals
+with `<< 12` first: all 13 aligned; with `<< 11` first 18.

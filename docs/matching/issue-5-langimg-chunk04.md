@@ -441,3 +441,21 @@ here the copies and arguments are scheduled among the saves. An empty
 `asm` at the start can't help (the parameters are copied before it, 4
 aligned with the parameters copied into locals after it). The `sweep.py`
 swaps and do-whiles found nothing.
+
+## Group 1w: `func_8001B350` (still 15 off, 7 aligned)
+
+- **No flag**: `-fno-schedule-insns2` gives 54 aligned and
+  `-fno-schedule-insns` 71 (the body changes), so a cut wouldn't help.
+  The chunk's matched functions all have their parameter copies
+  scheduled among the saves, as here.
+- **The first load as a scalar** (`*(Grid **)t` for either or both of
+  `u.init`'s words): the same code. So a memory dependence from the
+  saves to `t`'s load isn't what keeps the original's saves first.
+- **Volatile `asm` barriers**: parameters renamed and copied into
+  locals after an empty `asm volatile("")`: 4 aligned (13 off), the
+  saves in the original's order but the copies still before them
+  (global alloc gives `t0` and `t` the same `$s6`, so the copy stays
+  before the barrier). The copy itself as the `asm` (`asm volatile("addu
+  %0, %1, $zero" : "=r"(t) : "r"(t0))`) puts every save first, but the
+  barrier stops CSE sharing `t->m_00` (loaded twice) and the registers
+  move: 35 to 46 aligned whichever way `v` is copied.

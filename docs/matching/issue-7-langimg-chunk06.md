@@ -288,3 +288,9 @@ into three locals stored after, or through a pointer to `dir`: 136 to
 at the top (the original computes `&D_800C4994[kind]` before the
 difference and keeps it in `$s3`) and used for the step and the rate:
 the same code, CSE already shares the address.
+
+## Group 1w: `func_8001EAF4` (still 59 off, 45 aligned)
+
+The walk's copy written as `start = x0; skip = start;`, as `skip = x0;
+start = x0;` or as `start = skip = x0;`: the same code (`skip` and `x0`
+still share `$a2`). `skip = x0` in a `do { } while (0)`: 178 aligned.

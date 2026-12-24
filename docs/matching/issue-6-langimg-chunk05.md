@@ -315,3 +315,13 @@ the wrap) and reused for the later `tab[s]`, where the original computes
 goes (135 aligned, other code worse), so it is probably gcse's
 redundancy elimination; `-fno-cse-follow-jumps` gives the original's
 264 instructions (87 aligned).
+
+## Group 1w: `func_8001C8C0` (still 43 off, 30 aligned)
+
+Against the kept `sec << 2` (`$t1`, zeroed on the wrap): `ns = 0` in a
+`do { } while (0)`, as `ns -= sec`, `ns` unsigned, the count's test or
+the `m_next` read through `ns`: all the same code. `ns = sec` in an
+`else` 45 aligned, set in both arms 48, `ns` a `short` 49, `ns = 0`
+before the `m_next` read 55, `b` taken before `a` 47. Flags:
+`-fno-gcse` 80, `-fno-expensive-optimizations` 41,
+`-fno-cse-follow-jumps` and `-fno-strength-reduce` unchanged.
