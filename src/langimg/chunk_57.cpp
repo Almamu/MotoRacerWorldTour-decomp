@@ -478,6 +478,7 @@ void func_8008386C(Txt57 *t, int i) {
  * or under it for the second kind. */
 #ifdef NON_MATCHING
 // The stores go through an inline taking an int (so the box's words load with lw, not a narrowed lhu); left: the row's address (h + 2i) copied into more registers in the original and the loads' order, 61 off (73 before a greedy swap sweep: tw cleared after th, three stores in another order).
+// The rows as byte offsets ((u8 *)h + (i << 1) + field, as in func_800831BC) give the original's h + 2i operand order (37 to 32 aligned). The original stores in field order m_08, m_04, m_10, m_18, m_1C (c) and m_08, m_04, m_18, m_1C (not c), but written so the registers move: the original copies w to $t0 after i * 4 dies, ours keeps w out of $t0/$t1 (61 aligned).
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     u8 *f = D_800CC030[29];
     u8 *d = D_800CBD5C;
@@ -497,29 +498,29 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     }
     y = th + (*d + 3);
     if (c) {
-        Put57(&h->m_08[i], w->m_24 - y - 10);
-        Put57(&h->m_10[i], w->m_28 - (tw >> 1));
+        Put57((short *)((u8 *)h + (i << 1) + 0x08), w->m_24 - y - 10);
+        Put57((short *)((u8 *)h + (i << 1) + 0x10), w->m_28 - (tw >> 1));
         do {
-            Put57(&h->m_04[i], w->m_0C + 1);
+            Put57((short *)((u8 *)h + (i << 1) + 0x04), w->m_0C + 1);
         } while (0);
-        Put57(&h->m_1C[i], w->m_20 + 32);
-        Put57(&h->m_18[i], w->m_28 - (fh * 5 >> 1));
+        Put57((short *)((u8 *)h + (i << 1) + 0x1C), w->m_20 + 32);
+        Put57((short *)((u8 *)h + (i << 1) + 0x18), w->m_28 - (fh * 5 >> 1));
     } else {
         int a = flags & 0x300;
 
         if (!a) {
-            Put57(&h->m_0C[i], w->m_20);
+            Put57((short *)((u8 *)h + (i << 1) + 0x0C), w->m_20);
         } else if (a == 0x200) {
-            Put57(&h->m_0C[i], w->m_24 - y);
+            Put57((short *)((u8 *)h + (i << 1) + 0x0C), w->m_24 - y);
         } else if (a == 0x100) {
-            Put57(&h->m_0C[i], w->m_2C - (y >> 1));
+            Put57((short *)((u8 *)h + (i << 1) + 0x0C), w->m_2C - (y >> 1));
         }
-        Put57(&h->m_04[i], w->m_00 - tw);
-        Put57(&h->m_18[i], w->m_1C - fh * 5);
+        Put57((short *)((u8 *)h + (i << 1) + 0x04), w->m_00 - tw);
+        Put57((short *)((u8 *)h + (i << 1) + 0x18), w->m_1C - fh * 5);
         do {
-            Put57(&h->m_08[i], w->m_18);
+            Put57((short *)((u8 *)h + (i << 1) + 0x08), w->m_18);
         } while (0);
-        Put57(&h->m_1C[i], w->m_20);
+        Put57((short *)((u8 *)h + (i << 1) + 0x1C), w->m_20);
     }
 }
 #else
