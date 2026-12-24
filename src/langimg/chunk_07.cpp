@@ -272,7 +272,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers and two runs (68 off, 94 before wave 4's sweeps): the loop counter is set at the top in the original (in the prologue), and the same register differences as func_8001FEE4 (camera $a3 for $a2, the Z scale factors swapped, the vertices' ends swapped) */
+/* Registers only (27 off): the Z scale's two shifts, the loop counter, the
+ * camera's position and the ordering table in other registers */
 /* The particles drawn as lines (LINE_F2, white) from their position to
  * their last one, through the camera; the count drawn in m_4B0E. */
 void func_8001FCC8(Particles *ps) {
@@ -291,8 +292,12 @@ void func_8001FCC8(Particles *ps) {
     Particle *e;
     int i;
 
+    i = 100; /* first: the count's li goes up among the prologue's stores */
+    /* A macro's do-while, likely: the lens is read after it, in $v0 */
+    do {
+        GTE_SET_ROT_VA(&cam->m_view);
+    } while (0);
     lens = cam->m_lens;
-    GTE_SET_ROT_VA(&cam->m_view);
     k = lens->m_1C << 16;
     GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
     code = 0x40FFFFFF;
@@ -307,7 +312,7 @@ void func_8001FCC8(Particles *ps) {
     n = 0;
     tag = 0x3000000;
     e = ps->m_items;
-    for (i = 100; i != 0; i--, e++) {
+    for (; i != 0; i--, e++) {
         u_long *q = p;
         int z;
 
@@ -364,10 +369,14 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001FCC8);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers only (31 off, 40 before the lens read went in a do-while): the camera pointer, the matrix address, the
- * vertices' ends and the ordering table and its limit in other registers.
- * The permuter's two finds took it from 69: the Z scale's sum written
- * << 11 first, and the first vertex's three shifts in a do { } while (0). */
+/* The Z scale's divisor, for func_8001FEE4: as an inline, the two shifts
+ * in the original's registers. */
+static inline int ZSum07(int a, int b) {
+    return (a << 11) + b;
+}
+
+/* Registers only (24 off): the matrix address, the vertices' ends, the
+ * ordering table and the loop's pointer and count in other registers. */
 /* The lines queued for the frame drawn (LINE_F2, white) as func_8001FCC8
  * draws the particles, and the queue emptied. */
 void func_8001FEE4(Particles *ps) {
@@ -390,7 +399,7 @@ void func_8001FEE4(Particles *ps) {
         lens = cam->m_lens;
     } while (0);
     k = lens->m_1C << 16;
-    GTE_SET_ZSF(k / ((lens->m_14 << 11) + (lens->m_14 << 12)), k / (lens->m_14 << 13));
+    GTE_SET_ZSF(k / ZSum07(lens->m_14, lens->m_14 << 12), k / (lens->m_14 << 13));
     code = 0x40FFFFFF;
     len = D_800CBDC4->len;
     p = (u_long *)D_800C8C70;

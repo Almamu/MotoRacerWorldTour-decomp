@@ -112,7 +112,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | `func_80025074` | matches | the heading: the wrap's limit in a local, the shift after the `MULSHIFT` its own statement (wave 4) |
 | `func_80025174` | matches | the frame's flags (lean, tricks), forces cleared, the frame's steps |
 | `func_800253FC` | matches | the frame's end: the motions rotated |
-| `func_800254F0` | parked | the original multiplies by -196 with `mult`, GCC here with shifts |
+| `func_800254F0` | matched | -196 in a local for the `mult`; the two state tests nested (group 1i) |
 
 - **The motor read again.** `func_80024168` matched once every use read
   `b->m_motor` again rather than a local: GCC keeps the reloads where the
@@ -176,3 +176,11 @@ From 47 off to matching:
 From 18 off to matching with two `tools/sweep.py swap` steps: `b->m_250 = 0;`
 and `b->m_24C = 0;` moved before `SetSpeed09(b, 50);`. With them after
 it, GCC loads the speed's constants early and interleaves the stores.
+
+## Group 1i: `func_800254F0` matches
+
+From 68 off: the -196 in a local of its block (`int k = -196; ... m_148 *
+k / 10`), which makes the original's `li` and `mult` (as a literal GCC
+multiplies with shifts and adds), and the two state tests nested (`if (st
+!= 6) { if (st != 5) ...`), which keeps the original's two `beq`; with
+`&&`, or `else if`s, GCC made one unsigned range test of them.

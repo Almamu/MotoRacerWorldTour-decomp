@@ -960,29 +960,29 @@ void func_800253FC(Bike *b) {
     func_80033720(b);
 }
 
-#ifdef NON_MATCHING
-/* The original multiplies by -196 with mult; GCC here uses shifts and adds */
 void func_800254F0(Bike *b) {
     int d;
 
     if (b->m_5CC->m_10) {
-        b->m_2F4.vy += b->m_motor->m_148 * -196 / 10;
+        int k = -196; /* a mult by a register, not shifts */
+
+        b->m_2F4.vy += b->m_motor->m_148 * k / 10;
         return;
     }
     d = -b->m_motor->m_A0 * b->m_motor->m_148 / 4096;
     if (b->m_58) {
         int st = D_800C5E14->m_378->m_10->m_state;
 
-        if (st != 6 && st != 5) {
-            if (b->m_410) {
-                d = d * 80 / 100;
-            } else {
-                d = d * 112 / 100;
+        /* two tests, not one range test */
+        if (st != 6) {
+            if (st != 5) {
+                if (b->m_410) {
+                    d = d * 80 / 100;
+                } else {
+                    d = d * 112 / 100;
+                }
             }
         }
     }
     b->m_2F4.vy += d;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_09", func_800254F0);
-#endif
