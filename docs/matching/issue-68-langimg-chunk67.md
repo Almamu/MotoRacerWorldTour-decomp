@@ -227,3 +227,8 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
   15-minute permuter run found and which gave n's second and third words the
   original's `$t0` and `$t1`. The copy in `MulRotM67` breaks `func_800985A8`,
   so `func_80098674` has the inline's steps written out.
+
+## Group 5, wave 4
+
+- Tried and failed: wave 3 went back to `func_80097A68` (`(a << s) / b`,
+  registers) and got it no closer. It is left for a fresh idea.
