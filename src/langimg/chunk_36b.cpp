@@ -491,9 +491,11 @@ int func_8005A148(Own36 *o) {
                 break;
             }
             v = &o->m_vtable[22];
-            ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
             r = 1;
-            o->m_380 = 0;
+            ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
+            do {
+                o->m_380 = 0;
+            } while (0);
             v = &o->m_vtable[24];
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
         } else {

@@ -132,3 +132,19 @@ What its shape needed:
 - The word after the last table (`D_800B73C4`, a zero in `.rodata`, as
   chunk_21's `D_800B73DC`): without it the file's `.rodata` is 4 bytes
   short and every later address moves.
+
+
+## Group 2j, greedy sweep by aligned count
+
+`tools/sweep.py` run greedily (dowhile, swap, split; keep the best, sweep
+again) with each variant scored by its *aligned* difference (difflib over
+the two instruction lists, branch offsets ignored) instead of by position:
+a variant one instruction longer reads as hundreds off by position while
+it is closer. Counts are position / aligned, before -> after.
+Swaps that moved a store or a read across a call it feeds were dropped
+(checked against the original's order).
+
+- `func_800394D8`: 222/99 -> 213/75: `f = 0` before the
+  `func_8003FC28` call and `p->m_0A = cur` after the second `f = 0`. A
+  swap moving `cur = p->m_0A` above `func_80038168` (which may change it)
+  was dropped.

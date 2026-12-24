@@ -445,8 +445,8 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
     Vec31 d;
     Vec31 t;
     int on;
-    int r;
     int i;
+    int r;
     int y;
     int one;
     signed char *px;
@@ -454,7 +454,9 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
     signed char *pz;
     int j;
 
-    px = D_800C66EC;
+    do {
+        px = D_800C66EC;
+    } while (0);
     py = &D_800C66ED;
     pz = D_800C66EE;
     r = 0;
@@ -463,10 +465,12 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
     for (i = 0; i < 5; i++) {
         int k;
 
-        VecCopyL31(&pos[i].v, v);
+        do {
+            VecCopyL31(&pos[i].v, v);
+        } while (0);
         pos[i].v.x += px[i * 3] << 8;
-        pos[i].v.y += py[i * 3] << 8;
         pos[i].v.z += pz[i * 3] << 8;
+        pos[i].v.y += py[i * 3] << 8;
         WkCopy31(&w[i], c);
         k = func_8001B350(&w[i], &pos[i].v);
         hit[i] = k >= 0;
@@ -477,10 +481,14 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
     if (one) {
         int h;
 
-        y = pos[0].v.y;
+        do {
+            y = pos[0].v.y;
+        } while (0);
         h = func_8001AFF4(w[0].m_00, &w[0].m_08, 0);
         if (y < h) {
-            r = 1;
+            do {
+                r = 1;
+            } while (0);
             v->y += h - y;
         }
     }
@@ -499,7 +507,9 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
                 found = 1;
                 d.x = w[j].m_08.x - (px[j * 3] << 8);
                 d.y = v->y;
-                d.z = w[j].m_08.z - (oz << 8);
+                do {
+                    d.z = w[j].m_08.z - (oz << 8);
+                } while (0);
                 func_800998D0(&t, &d, &c->m_08);
                 l = func_8009931C(&t);
                 if (l < min) {
@@ -512,7 +522,9 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
             }
         }
         if (found) {
-            r |= 2;
+            do {
+                r |= 2;
+            } while (0);
             v->x = best.x;
             v->z = best.z;
         }
@@ -539,8 +551,8 @@ void func_8004FE88(Run31 *r) {
     int j;
 
     for (i = 0; i < 5; i++) {
-        r->m_2C[i] = -1;
         r->m_40[i] = -1;
+        r->m_2C[i] = -1;
         r->m_1E26[i] = -1;
         for (j = 0; j < 8; j++) {
             r->m_54[i][j] = -1;
@@ -557,7 +569,9 @@ void func_8004FE88(Run31 *r) {
         }
     }
     for (i = 0; i < 2; i++) {
-        r->m_1E14[i] = -1;
+        do {
+            r->m_1E14[i] = -1;
+        } while (0);
         r->m_1E1C[i] = -1;
     }
     r->m_1E3A = 0;
@@ -627,8 +641,8 @@ void func_8004FFE4(Run31 *r) {
     int c[5];
     u32 na, nb, nc;
     int i;
-    int *pa, *pb, *p;
     int f4, f30;
+    int *pa, *pb, *p;
     int (*cmp)(int *, int *);
     Rank31 *k;
 
@@ -649,7 +663,8 @@ void func_8004FFE4(Run31 *r) {
 
             if ((u8)(m - 1) < 2) {
                 if (!f4 && !f30) {
-                    int lap = k->m_40 + 1;
+                    int lap = k->m_40;
+                    lap += 1;
                     Seg31 *e = func_8007142C(r->m_1E40, k->m_20);
 
                     if (e) {
@@ -716,7 +731,9 @@ void func_8004FFE4(Run31 *r) {
         int j = *p++ & 7;
 
         r->m_40[j] = r->m_16;
-        r->m_2C[r->m_16++] = j;
+        do {
+            r->m_2C[r->m_16++] = j;
+        } while (0);
     }
     for (p = b; nb; nb--) {
         int j = *p++ & 7;
@@ -729,9 +746,9 @@ void func_8004FFE4(Run31 *r) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_8004FFE4);
 #endif
 
-#ifdef NON_MATCHING
-// Registers: each value one register later than ours, and the flag at 0x3E read before the two stores
-/* Where o is along its segment: the segment's start plus its length times the fraction, plus d. */
+/* Where o is along its segment: the segment's start plus its length times the fraction, plus d.
+ * The segment's number in a local (t's loaded first, compared second), the distance into it
+ * taken in place, the divisor in a local. */
 void func_8005044C(Trk31 *t, Mob31 *o, Seg31 *s, int d) {
     int n = s->m_08;
     int k = s->m_02;
@@ -741,12 +758,14 @@ void func_8005044C(Trk31 *t, Mob31 *o, Seg31 *s, int d) {
 
     if (n >= 2) {
         u32 pos = o->m_22;
+        int seg = t->m_1F26;
 
-        if (o->m_20 == t->m_1F26) {
+        if (o->m_20 == seg) {
             u32 start = t->m_1F24;
 
             if (pos >= start) {
-                f = ((pos - start) << 11) / (n - start);
+                pos -= start;
+                f = (pos << 11) / (n - start);
             } else {
                 k = t->m_1F4B;
                 f = (pos << 11) / start;
@@ -763,12 +782,11 @@ void func_8005044C(Trk31 *t, Mob31 *o, Seg31 *s, int d) {
     o->m_10 = p;
     o->m_14 = p;
     if (a != -0x7FFF) {
-        o->m_18 = (a << 18) / (t->m_14 + o->m_3C) + (d << 6) / (t->m_14 + o->m_3C);
+        int q = t->m_14 + o->m_3C;
+
+        o->m_18 = (a << 18) / q + (d << 6) / q;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_8005044C);
-#endif
 
 // A bike's flags word
 struct Bits31 {

@@ -235,3 +235,14 @@ two-player flag as `c = m ? D_800D49A4 == 1 : 0;` (or `c = 0` in both
 arms around its `if`). Written as an `if` under the flags' own `if`, or
 `c = m && ...`, the jump pass makes both of them store-flags (295 off).
 The flag is still a store-flag where the original branches.
+
+## Wave 8 (group 3l)
+
+`func_8005215C`: 17 to 14 off, `func_80044DB8` called as returning `int`
+(an asm-labelled alias, `tools/sweep.py ret`). Left: the flag passed to
+`func_8008388C` is still a store-flag where the original branches. Tried
+(all keep the store-flag, 17 or 292 off): `c = 0` set first and `if (m)
+{ if (D_800D49A4 == 1) c = 1; }` (with `i = m != 0` before or after,
+`&&` in one test, a `goto` around the set, a `switch`), `c` as `s8`,
+`u8`, `short` or `u32`, and `c` from an expression that is 0
+(`m - m`, `i ^ i`), which fold folds first.

@@ -761,7 +761,7 @@ Step32 *func_80052120(Seq32 *s) {
 
 #ifdef NON_MATCHING
 /* The race's draw: the HUD's two sets of lines, then each view's scene (func_80053F54), its
- * sprites, the map, the bikes' names, then the text. 17 off: the flag passed to
+ * sprites, the map, the bikes' names, then the text. 14 off (17 with func_80044DB8 called as void): the flag passed to
  * func_8008388C (set only in two-player with D_800D49A4 == 1) is a store-flag (xori, sltiu)
  * where the original branches, and it and the hoisted 0x200 swap $s3 and $s4; the original's
  * jump pass didn't find the flag's 0 (setting it from a register CSE later finds is 0 gives
@@ -770,11 +770,12 @@ Step32 *func_80052120(Seq32 *s) {
  * both store-flags (295 off). $v1/$v0 for D_800CAE80, $a1/$v1 for the first block's &m_C4. Needs
  * -fmove-all-movables (the loop's constants hoisted and spilled into $t0) and the loop's
  * index apart from the blocks' (int j). */
+int func_80044DB8__ret(Own32 *o) __asm__("func_80044DB8");
 int func_8005215C(Own32 *o) {
     int i;
 
     D_800C5E14 = D_800CAE80;
-    func_80044DB8(o);
+    func_80044DB8__ret(o);
     if (D_800C89FC && !((s8 *)D_800C89FC)[2]) {
         int f;
 

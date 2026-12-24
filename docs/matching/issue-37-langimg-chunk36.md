@@ -202,3 +202,8 @@ copy of `r` or of `r->m_2E8` in the inline, the base read through `o` in
 the loop's test; the permuter (20 minutes) neither. The `-G8` small-table
 trick doesn't apply to the tune tables: they're 12- and 20-byte copies to
 the stack.
+
+## Wave 8 (group 3l)
+
+The greedy pass kept, parked: chunk_36b's `func_8005A148` (52 to 50: the
+vtable call at 22 after `r = 1`, a `do` around `o->m_380 = 0`).
