@@ -49,7 +49,7 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 | `func_8001E110`, `func_8001E118`, `func_8001E1C8` | match | visibility of spheres in the light matrix's frame |
 | `func_8001E240` | matches | the racer's outline as six triangles, scaled, passed on; a wait of 18 first |
 | `func_8001E458` | parked | the racer's ground triangles walked, each half handed to `func_8001EAF4`: registers (24 off) |
-| `func_8001EAF4` | asm | 360 instructions: a triangle half's rows walked through a run-length table |
+| `func_8001EAF4` | parked | a triangle half's rows walked through a run-length table: the frame 8 bytes larger (355 of 359 instructions, 12 opcode runs out of place) |
 | `func_8001F090`, `func_8001F0CC` | match | the static racer's last and first user |
 | `func_8001F10C` | matches | the particles reset |
 | `func_8001F13C` | parked | particles of a kind along a segment: hoisting and spills (253 off) |
@@ -138,3 +138,47 @@ type:
   unused `volatile int` declared after the locals takes `0xC0` and moves
   the spill slot, the frame's size unchanged (an aggregate would take
   8). The original's dead local, most likely.
+
+## Wave 5, group 1c: `func_8001EAF4` written (parked)
+
+A triangle half's rows walked, for `func_8001E458`: each row's columns
+(xa to xb, widened by half a slope each way, clipped to the racer's width)
+looked up in the row's run-length table, and every cell in the span not
+yet flagged is flagged and listed. 355 of 359 instructions, 12 opcode runs
+out of place; what got it there:
+
+- **Struct fields in memory, not registers.** The walk's state is a local
+  struct at 0x20 (count, run, cell index; GCC 2.91 has no dead-store
+  elimination, so even the `sw $zero, 0x28($sp)` at the end and the
+  `sw $sp, 0x28($sp)` at the start, a pointer to a 0x20-byte local, stay).
+  The cell loop copies the fields into locals first.
+- **The walk with gotos in the original's block order.** The gap case is
+  placed after the first run's test and reached from the loop's; the hit
+  inside a run is after the cursor's stores, in the middle of the cell's
+  selection, and jumps back to them. Structured loops duplicated the gap
+  case or put the hit first.
+- **`n = 0` reached from three places**: no row, before the span's start,
+  and gap longer than the span: written once after the `if (*rp)` block,
+  the other two paths `goto ok` past it.
+- **Locals read before the first `MULSHIFT`.** Both products' operands
+  are loaded before the first asm (volatile asm is a barrier to the
+  scheduler), so they are locals; the second's `(w >> 16) << 12` from a
+  whole word, as the original's `lw` (a field `>> 16` became `lh`).
+- **The cell loop a `while (n > 0)` inside `if (n > 0)`**: the entry test
+  is threaded away and the bottom test is the original's; a `do`/`while`
+  was laid out with its test at the top.
+- **if/else orders**: `if (skip2 <= 0) { ... } else { fast path }` and
+  `if (run < 0) { ... } else { k = left = left - 1; }`, so the shared
+  `left - 1` tail is the one GCC cross-jumps to.
+
+Left: the frame. The original keeps `r->m_30`, the second half-slope and
+the width at 0x34, 0x38 and 0x3C (4-byte slots, so none of them got a hard
+register in global alloc), with `$s2`/`$s3` the reload registers for
+`MULSHIFT`'s shift. Here global alloc gives the slope and the width `$s2`
+and `$s3`, and reload, needing them, spills both to 8-byte slots
+(0x38/0x40, 0x44), so every stack offset after 0x34 is off by 4 or 8.
+Then a few copies the original has: the first column copied into the
+walk's count and again into its start, the walk's result copied before
+its sign test, and its negation done on each side (an inline function's
+argument and return value would give those). Making the three spilled
+values `volatile` locals or declaring them in other orders didn't help.

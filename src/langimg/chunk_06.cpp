@@ -551,7 +551,328 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001E458);
 #endif
 
+#ifdef NON_MATCHING
+/* A first draft (355 instructions of 359; 12 opcode runs out of place):
+ * the frame is 8 bytes larger. The original keeps r->m_30, the second
+ * half-slope and the width on the stack at 0x34, 0x38 and 0x3C (s2 and s3
+ * being the reload registers for MULSHIFT's shift), where GCC gives the
+ * slope and the width s2 and s3 first and spills them to 8-byte slots, so
+ * every stack offset after 0x34 differs. Otherwise registers and a few
+ * copies: the original copies the first column twice (into the walk's
+ * count and its start, as an inline function's argument would be) and the
+ * walk's result once, and negates it again on each side of its sign test.
+ * The walk is written with gotos in the original's block order. */
+/* A triangle half's rows walked (func_8001E458): each row's span of
+ * columns, xa to xb widened by half a slope each way and clipped to the
+ * racer's width, looked up in the row's run-length table (runs of cells,
+ * gaps negative), and each cell in it not flagged yet (0x8000 at 8)
+ * flagged and listed at r->m_28 (s->m_count set) or r->m_2C. xa and xb are
+ * stepped by their slopes a row at a time, the last step a fraction when
+ * the half ends mid-row (s->m_up). */
+// A ground cell (12 bytes): its position, and a flag (0x8000) once listed
+struct Cell06 {
+    short m_x;
+    short m_z;
+    u8 m_04[4];
+    short m_flags;
+    short m_0A;
+};
+
+// A row of cells: its runs (filled when positive, empty when negative),
+// how many, and its first cell's index
+struct Row06 {
+    u8 m_00;
+    u8 m_n;
+    u8 m_02[4];
+    u16 m_base;
+    s8 *m_runs;
+};
+
+// Where a walk of a row's runs is
+struct Cursor06 {
+    u8 m_00;
+    u8 m_n;
+    u8 m_i;
+    u8 m_left;
+    u8 m_04;
+    s8 m_run;
+    u16 m_base;
+    s8 *m_runs;
+    s8 *m_p;
+    int m_idx;
+};
+
+void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
+    u8 buf[0x20];
+    Cursor06 c;
+    int xa, xb;
+    int ha, hb;
+    int w;
+    Cell06 **la, **lb;
+    int m30;
+    Cell06 *cells;
+
+    ha = sa / 2;
+    xa = *pxa;
+    xb = *pxb;
+    la = (Cell06 **)r->m_28;
+    lb = (Cell06 **)r->m_2C;
+    cells = *(Cell06 **)(*(u8 **)((u8 *)D_800C5E14 + 0xC70) + 0x24);
+    w = r->m_20 << 12;
+    c.m_runs = (s8 *)buf;
+    m30 = r->m_30;
+    if (ha <= -0x2000 || ha >= 0x2000) {
+        ha = 0;
+    }
+    hb = sb / 2;
+    if (hb <= -0x2000 || hb >= 0x2000) {
+        hb = 0;
+    }
+    if (s->m_h < 0) {
+        do {
+            if (s->m_z / 4096 >= 0) {
+                int x0 = xa;
+                int x1;
+
+                if (ha != 0) {
+                    int t = xa - ha;
+
+                    if (t < xa) {
+                        x0 = t;
+                    }
+                }
+                if (x0 < w) {
+                    if (x0 < 0) {
+                        x0 = 0;
+                    }
+                    x1 = xb;
+                    if (hb != 0) {
+                        int t = xb - hb;
+
+                        if (xb < t) {
+                            x1 = t;
+                        }
+                    }
+                    x1 += 0x1000;
+                    if (x1 >= 0) {
+                        Row06 **rp;
+                        int row, c0, c1;
+                        int n;
+                        Cell06 *cell;
+
+                        if (x1 >= w) {
+                            x1 = w;
+                        }
+                        row = s->m_z / 4096;
+                        c0 = x0 / 4096;
+                        c1 = x1 / 4096;
+                        rp = &((Row06 **)r->m_1C)[row];
+                        n = c1 - c0;
+                        if (*rp != 0) {
+                            int skip;
+                            int filled = 0;
+                            int off = -0x100;
+                            int seen = 0;
+                            int left = 0;
+                            int i = 1;
+                            int nr;
+                            int *pidx = &c.m_idx;
+                            s8 *p;
+                            int run;
+
+                            skip = c0;
+                            c.m_n = (*rp)->m_n;
+                            c.m_base = (*rp)->m_base;
+                            c.m_runs = (*rp)->m_runs;
+                            c.m_idx = 0;
+                            p = c.m_runs;
+                            nr = c.m_n;
+                            run = *p++;
+                            if (run >= 0) {
+                                goto pos;
+                            }
+                            run = -run;
+                            if (skip >= run) {
+                                goto consume;
+                            }
+                            if (i == nr) {
+                                goto done;
+                            }
+                        gap:
+                            *pidx = c.m_base + filled;
+                            off = c0 - seen - run;
+                            left = *p - 1;
+                            goto done;
+                        pos:
+                            if (skip < run) {
+                                goto hit;
+                            }
+                            filled += run;
+                        consume:
+                            skip -= run;
+                            seen += run;
+                            if (i >= nr) {
+                                goto done;
+                            }
+                            run = *p++;
+                            i++;
+                            if (run >= 0) {
+                                goto pos;
+                            }
+                            run = -run;
+                            if (skip >= run) {
+                                goto consume;
+                            }
+                            if (i != nr) {
+                                goto gap;
+                            }
+                        done:
+                            c.m_p = p;
+                            c.m_i = i;
+                            c.m_left = left;
+                            c.m_run = *p;
+                            if (off >= 0) {
+                                cell = &cells[c.m_idx];
+                                goto sel;
+                            }
+                            goto chk;
+                        hit:
+                            p--;
+                            i--;
+                            off = run - skip - 1;
+                            left = off;
+                            *pidx = c.m_base + filled + skip;
+                            goto done;
+                        chk:
+                            if (c.m_idx != -1) {
+                                cell = &cells[c.m_idx];
+                            } else {
+                                cell = 0;
+                            }
+                        sel:
+                            if (off >= 0) {
+                                if (n >= -off) {
+                                    goto ok;
+                                }
+                            } else {
+                                int g = -off;
+
+                                if (n >= g) {
+                                    n -= g;
+                                    goto ok;
+                                }
+                            }
+                        }
+                        n = 0;
+                    ok:
+                        if (n > 0) {
+                            int skip2;
+                            s8 run;
+                            u8 i, nr, left;
+                            s8 *p;
+                            int cnt;
+
+                            {
+                                int x = cell->m_x << 12;
+                                int nx = s->m_nx;
+                                int v = *(int *)cell;
+                                int nz = s->m_nz;
+
+                                MULSHIFT(x, nz, 12);
+                                MULSHIFT((v >> 16) << 12, nx, 12);
+                            }
+                            skip2 = -1;
+                            run = c.m_run;
+                            i = c.m_i;
+                            nr = c.m_n;
+                            left = c.m_left;
+                            p = c.m_p;
+                            cnt = s->m_count;
+                            while (n > 0) {
+                                short f = cell->m_flags;
+                                int k;
+
+                                if (!(f & 0x8000)) {
+                                    if (cnt) {
+                                        *la++ = cell;
+                                    } else {
+                                        *lb++ = cell;
+                                    }
+                                    cell->m_flags = f | 0x8000;
+                                }
+                                if (skip2 <= 0) {
+                                    if (left != 0 && run > 0) {
+                                        k = left = left - 1;
+                                    } else {
+                                        k = 0;
+                                        if (left == 0) {
+                                            i++;
+                                            p++;
+                                            if (i >= nr) {
+                                                k = -128;
+                                            }
+                                        }
+                                        if (k == 0) {
+                                            run = *p;
+                                            if (run < 0) {
+                                                k = run;
+                                                if (i + 1 < nr) {
+                                                    p++;
+                                                    run = *p;
+                                                    i++;
+                                                    left = run - 1;
+                                                } else {
+                                                    left = 0xFF;
+                                                }
+                                            } else {
+                                                k = left = left - 1;
+                                            }
+                                        }
+                                    }
+                                    skip2 = k - 1;
+                                } else {
+                                    k = skip2;
+                                    skip2--;
+                                    left--;
+                                }
+                                if (k < 0) {
+                                    n += k;
+                                    if (n <= 0) {
+                                        break;
+                                    }
+                                    cell++;
+                                    skip2 = -1;
+                                } else {
+                                    cell++;
+                                    n--;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            xa -= sa;
+            xb -= sb;
+            s->m_z -= 0x1000;
+            s->m_h += 0x1000;
+        } while (s->m_h < 0);
+        if (s->m_up) {
+            int k = 0x1000 - s->m_h;
+
+            xa += sa - MULSHIFT(sa, k, 12);
+            xb += sb - MULSHIFT(sb, k, 12);
+        }
+    }
+    r->m_28 = (int)la;
+    r->m_2C = (int)lb;
+    r->m_30 = m30;
+    *pxa = xa;
+    *pxb = xb;
+    c.m_runs = 0;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001EAF4);
+#endif
 
 /* The static racer's last user gone: destroyed. */
 void func_8001F090(void) {
