@@ -3799,6 +3799,17 @@ incoming register as a preference) and the first `n` a block-local of its
 own. Each alone changed nothing (13 off, 40 with the variable), so when a
 `.greg` shows two conflicting preferences, take both away in one variant.
 
+**A value crossing no call in `$s0` while `$t8` is free.** Global alloc
+tries registers in number order, and `$s0`-`$s7` (16-23) come before
+`$t8`/`$t9` (24, 25). A saved register already used by another pseudo
+(a flags word dead by then) counts as used in the first pass, so the
+first pseudo allocated after `$t0`-`$t7` are taken gets it, and only
+later ones get `$t8` and `$t9`. Read the original's `$t4`..`$t9`, `$s0`
+assignments as an allocation order: in chunk_55's `func_80080040` the
+colour, first glyph, spacing and `y << 16` take `$t4`-`$t7`, then the
+space's width `$s0`, then the palette `$t8` and `x0` `$t9`. Ours has the
+space's width before `y << 16` (661 against 259), so `x0` gets `$s0`.
+
 **A parameter copied out of its register at entry.** When the original's
 first instruction copies a parameter (`addu $a2, $a1, $zero`) and the
 function then reads only the copy, the parameter's pseudo didn't get its
