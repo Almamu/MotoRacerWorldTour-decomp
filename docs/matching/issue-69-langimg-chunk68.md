@@ -192,3 +192,16 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   `if`/`else`, the abs in a local; `ScaleDiv`, the inline it went through,
   is gone. Left: the original's copy of each loaded value (`addu $a1,
   $a0, $zero`), three instructions this has fewer.
+
+## Group 5n
+
+- `func_8009923C` (17 off): the original copies the high word for the
+  lzc (`beqz $a3` with `addu $v1, $a3` in its slot, `mtc2 $v1`), the rest
+  of the function on `$a3`. `t = b;` before the `if`, `if ((t = b) !=
+  0)`, `t = b = d + e`, a dead `t = 0;` or `t = n;` at the end of the
+  `if`, the lzc in a `do { } while (0)` or through an inline function
+  taking the value: no copy (17 off each).
+- `func_800993C8` (8 off aligned): `r = s + l3; tl = r;` (the low sum into
+  the result first, which a permuter run suggested inside a wrapping
+  `do { } while (0)`): 10 aligned. The permuter's best (75 from 270)
+  reads `h2` into `tl`, which changes the result.

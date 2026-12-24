@@ -304,3 +304,12 @@ instruction missing shifts every later one by position.
   ties the two into one register. With the copies but not the first, 12
   off aligned, so the parked C stays as it was. A 15-minute permuter run
   from that form found nothing.
+
+## Group 5n
+
+- `func_80098F94`: the second and third components as the
+  techniques doc describes (`q2 = v->y; v->x = r; t = q2;`, a dead `t =
+  0;` at the end) with the first read through `*(volatile int *)&v->x`:
+  the volatile load keeps combine off it, but CSE's adjacent-copy rewrite
+  still loads straight into the copy's register, and the limit's `30 -
+  s` moves after the load (12 aligned, as without the volatile).
