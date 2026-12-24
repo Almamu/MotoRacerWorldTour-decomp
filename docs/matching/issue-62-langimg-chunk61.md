@@ -172,3 +172,16 @@ original's `$s4` and `$s5`.
   constant gets, the colour's code ORed with the blue rather than the
   green (as written, GCC moves the constant out; held in a variable it is
   worse), and kind 2's quads scheduled differently.
+
+## Group 5, wave 5
+
+- The per-function flag sweep: `func_8008BCB0` goes from 368 off to 46
+  with `-fno-expensive-optimizations` and no change to its C, and to 38
+  with three changes made for the flag (the copy's `a.y` stored before
+  `a.z`, `ang = (...) + o->m_6C`, and `D_800CBDCA > o->m_6E`). Left: in
+  case 2 the span and the angle swap `$s0` and `$s1`, and the `j` to the
+  end fills its delay slot from the target. The flag changes the matched
+  `func_8008C500` and `func_8008CF58` after it, and none of those before
+  (`func_8008B7F8` to `func_8008BA50`): a match would make
+  `func_8008BCB0` a chunk of its own (cut before it and at
+  `func_8008C500`). The source stays the flagless version.

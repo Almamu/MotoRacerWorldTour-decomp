@@ -558,7 +558,7 @@ void func_8009B8F8(Game69 *o, int a, Run69 *r) {
 }
 
 #ifdef NON_MATCHING
-// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order; the original keeps the corners and the last point in temporaries after the two calls (a frame of 0x30), GCC one of them in a saved register more (0x38), which shifts everything (188 off).
+// The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order; the original keeps the corners and the last point in temporaries after the two calls (a frame of 0x30), GCC one of them in a saved register more (0x38), which shifts everything (154 off; 188 before three statements went in do { } while (0), a greedy sweep).
 void func_8009B9B4(Game69 *o) {
     View69 *v = o->m_A80;
     Scr69 *g = v->m_60;
@@ -612,14 +612,18 @@ void func_8009B9B4(Game69 *o) {
         p[2] = XY69(x0 - 2, y);
         p[3] = XY69(x0 + 2, y);
         ADD_PRIM69(D_800CBDC0 + 1, D_800C8C70);
-        D_800C8C70 += 0x10;
+        do {
+            D_800C8C70 += 0x10;
+        } while (0);
     }
     for (x = x0; x < x1; x += w / 5) {
         p = (u32 *)D_800C8C70;
         p[0] = 0x03000000;
         p[1] = 0x4000FF00;
         p[2] = XY69(x, y0 - 2);
-        p[3] = XY69(x, y0 + 2);
+        do {
+            p[3] = XY69(x, y0 + 2);
+        } while (0);
         ADD_PRIM69(D_800CBDC0 + 1, D_800C8C70);
         D_800C8C70 += 0x10;
     }
@@ -637,7 +641,9 @@ void func_8009B9B4(Game69 *o) {
             p[3] = XY69(x, y);
             ADD_PRIM69(D_800CBDC0 + 1, D_800C8C70);
             p = (u32 *)D_800C8C70;
-            SetDM69(p + 4, 0xE1000220);
+            do {
+                SetDM69(p + 4, 0xE1000220);
+            } while (0);
             p += 4;
             {
                 unsigned long *ot = D_800CBDC0 + 1;

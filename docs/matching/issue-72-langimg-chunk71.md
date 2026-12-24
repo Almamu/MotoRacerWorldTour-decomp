@@ -185,3 +185,8 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   last call's stack arguments were computed after the store and took `$v0`
   and `$v1` in another order; with the store last, `0x11` is loaded while
   `$v0` still holds the result, into `$a3`, as in the original.
+
+## Group 5, wave 5
+
+- `func_800A029C`: 80 to 72 off, the new entry's `m_08` stored last (a
+  greedy `tools/sweep.py swap` run). No `-fno-*` flag helps.

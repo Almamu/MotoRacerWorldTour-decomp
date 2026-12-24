@@ -174,3 +174,9 @@ spills a column pointer.
   `tools/sweep.py swap`. Both are loaded before the first call either
   way; the order of their declarations decides which pseudo comes first,
   and with it `o`'s copy in `$v0` and the pad's field in `$v1`.
+
+## Group 5, wave 5
+
+- `func_8009B9B4`: 188 to 154 off, three statements in `do { } while (0)`
+  (greedy `tools/sweep.py` runs; the swap the first round found was undone
+  by a later one). No `-fno-*` flag helps.

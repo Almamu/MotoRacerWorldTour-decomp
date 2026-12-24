@@ -440,15 +440,15 @@ void func_8008386C(Txt57 *t, int i) {
 /* Message i set to texture k and placed in box w by the flags' alignment,
  * or under it for the second kind. */
 #ifdef NON_MATCHING
-// The stores go through an inline taking an int (so the box's words load with lw, not a narrowed lhu); left: the row's address (h + 2i) copied into more registers in the original and the loads' order, 73 off.
+// The stores go through an inline taking an int (so the box's words load with lw, not a narrowed lhu); left: the row's address (h + 2i) copied into more registers in the original and the loads' order, 61 off (73 before a greedy swap sweep: tw cleared after th, three stores in another order).
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     u8 *f = D_800CC030[29];
     u8 *d = D_800CBD5C;
     u8 *t;
     int fh, tw, th, y;
 
-    tw = 0;
     th = 0;
+    tw = 0;
     h->m_84[i] = (int)D_800CC030[k];
     h->m_00[i] = 1;
     h->m_02[i] = c;
@@ -461,8 +461,8 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     y = th + (*d + 3);
     if (c) {
         Put57(&h->m_08[i], w->m_24 - y - 10);
-        Put57(&h->m_04[i], w->m_0C + 1);
         Put57(&h->m_10[i], w->m_28 - (tw >> 1));
+        Put57(&h->m_04[i], w->m_0C + 1);
         Put57(&h->m_18[i], w->m_28 - (fh * 5 >> 1));
         Put57(&h->m_1C[i], w->m_20 + 32);
     } else {
@@ -475,9 +475,9 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
         } else if (a == 0x100) {
             Put57(&h->m_0C[i], w->m_2C - (y >> 1));
         }
-        Put57(&h->m_08[i], w->m_18);
-        Put57(&h->m_04[i], w->m_00 - tw);
         Put57(&h->m_18[i], w->m_1C - fh * 5);
+        Put57(&h->m_04[i], w->m_00 - tw);
+        Put57(&h->m_08[i], w->m_18);
         Put57(&h->m_1C[i], w->m_20);
     }
 }

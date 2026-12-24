@@ -201,6 +201,15 @@ with the flag alone; the functions after it match either way, and
 switches (`-fno-gcse`, `-fno-rerun-cse-after-loop`, `-fno-cse-follow-jumps`,
 `-fno-cse-skip-blocks`, `-fno-regmove`, `-fno-schedule-insns`, ...) is cheap
 when a function is a few registers off in a way no source change moves.
+It is worth running over every parked function of a range, not only the
+close ones: over chunk_57 to chunk_74's 55 (twenty flags each, a loop of
+`tools/try_func.py NAME -D NON_MATCHING --cflags=$flag` under `xargs -P4`,
+about 25 minutes), the large wins were on far-off functions:
+chunk_61's `func_8008BCB0` from 368 off to 46 with
+`-fno-expensive-optimizations`, chunk_60's `func_8008A70C` from 121 to 24
+with `-fno-rerun-cse-after-loop`, both with no change to their C; none of
+the 4-off ones moved. Both flags change matched neighbours on each side,
+so each would be a one-function chunk, cut only once it matches.
 
 `-fno-rerun-cse-after-loop` (the second CSE pass off) is the same kind of
 flag. **Case:** chunk_49's `func_80074AC8` from 105 off to 31 with no change

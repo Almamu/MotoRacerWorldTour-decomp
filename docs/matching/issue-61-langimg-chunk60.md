@@ -196,3 +196,15 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   The flags as one variable reassigned three times (`m = fl << 30; m &=
   ...; m >>= 9;`) or with the bits masked first made it much worse, and
   the code and the flags as one variable too (138).
+
+## Group 5, wave 5
+
+- The per-function flag sweep: `func_8008A70C` goes from 121 off to 24
+  with `-fno-rerun-cse-after-loop` and no change to its C (the one-
+  instruction shift is gone; left: the table's pointers and -1 in other
+  registers, the -1 set first and taken into the second test's delay
+  slot). The flag changes `func_80089E24` and `func_8008A518`, both
+  matched, so it would take a chunk of its own (`func_8008A70C` alone, cut
+  on both sides), not worth it until it matches. `func_8008A250` and
+  `func_8008A91C` are helped by no flag (`-fno-schedule-insns` makes
+  `func_8008A91C` no better).
