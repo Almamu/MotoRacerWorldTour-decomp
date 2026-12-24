@@ -124,6 +124,11 @@ off to 92), and chunk_60 (`func_8008A518`'s constant 1 in `$a2`, 3 off to matchi
 chunk_64 takes it too: `func_80091FB4`'s bitfield store masks stay in the
 loop without it (262 off; 9 with), and nothing else in the chunk changes. chunk_33 too: `func_800549EC` keeps
 the 0x42 its loop compares bikes' kinds with in a saved register.
+So does chunk_17: `func_80034D60`'s points loop stores a constant 1 from
+`$t3`, a reload register. Hoisted out of the loop by the flag, the 1 is a
+pseudo that gets no saved register (all nine are taken) and is reloaded
+at its use; without the flag it's loaded into `$v0` there, and every
+`$t` register after it is one off (87 off to matching).
 So does chunk_53: its drawing loops compute the depth limit (`len - 5`,
 written in the loop's test) in the preheader, after the branch on the
 count, which only the flag's hoisting gives (`func_8007BB24`).
@@ -1201,6 +1206,17 @@ at each position.
   sibling blocks can get the same stack slot; the original's frame shows
   where: `func_80016E34`'s matrix and its two vectors, both at `0x10`.
   Declared at function level they need a bigger frame.
+- **Which blocks free their slots (C++, GCC 2.91.66).** A block's locals
+  are freed at the end of an `if` statement (its body's locals are free
+  for the statements after it) or of a block at the function's top level,
+  but a plain block nested in another keeps its slots until that parent
+  ends: wrapping it in another pair of braces changes nothing, and an
+  inline function's locals are never shared (each inlined call gets new
+  slots, so a helper with its own matrix grows the frame). To keep one
+  local alive under later ones, as chunk_17's `func_80034D60` keeps its
+  aim matrix at 0x10 while three later matrices reuse 0x40, nest the
+  earlier blocks in a block that runs to the end and pass the later
+  locals into inline helpers rather than declaring them there.
 - **`new[]` and `delete` in C++ chunks.** An empty loop counting down to
   -1 after `__builtin_vec_new` is GCC's loop over the elements for an
   empty constructor: give the class one (`Buf63() {}`, chunk_63's

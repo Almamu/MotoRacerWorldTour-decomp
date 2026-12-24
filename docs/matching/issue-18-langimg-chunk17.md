@@ -75,7 +75,7 @@ global (`D_800C4D78`).
 | `func_80034C0C` | matches | the current map's cell, or 1 |
 | `func_80034C4C` | matches | a row unpacked |
 | `func_80034D14` | matches | four calls |
-| `func_80034D60` | asm | 476 instructions |
+| `func_80034D60` | matches | a shape (chunk_18's `Shape18`) set up on its bike (wave 4) |
 | `func_800354D0` | matches | eight words copied out |
 
 ## Stack-address pass
@@ -151,3 +151,39 @@ into `$t5` after the first product, the engine speed's loads (GCC
 rewrites `cur + 0x1000 - lo` as `cur - (lo - 0x1000)`, with locals or
 without), and the last position copy's `x` read through the bike
 (`0x64($s0)`) rather than `pos`.
+
+## Group 2, wave 4
+
+`func_80034D60` (476 instructions, untouched before) matches. It sets up
+the bike's contact shape (chunk_18's `Shape18`, `Shape17` here): placed
+at the bike's matrix, its points placed with it and given the ground, the
+bike's animation pointed at the shape's identity matrix, an aim vector
+from the shape's length and kind, and the matrices and angles the later
+functions start from. What it took:
+
+- **The chunk takes `-fmove-all-movables`.** With everything else right
+  the last 87 differences were `$t` registers rotated by one: the
+  original's constant 1 for the points' flag is in `$t3`, a reload
+  register. The loop's 1 was hoisted into a pseudo that got no saved
+  register (all nine are taken) and is reloaded at its use, which only
+  the flag's hoisting gives. Nothing else in the chunk changes with it
+  (its three parked functions stay as far off).
+- **The frame's layout from block scopes.** GCC 2.91.66's C++ front end
+  frees a block's locals only at the end of an `if` or of a block at the
+  function's top level; a plain block nested in another keeps its slots
+  until its parent ends. The original's frame (the aim's `MATRIX` at
+  0x10 and the shifted vector's source at 0x30 alive to the end, the
+  later matrices from 0x40) came from the vectors' block nested in the
+  block of `sign`, `x` and `y`, which runs to the end.
+- **Stack addresses recomputed through inline helpers**
+  (docs/matching_techniques.md, "Stack addresses kept or recomputed"):
+  `Apply17` (a matrix applied, plus its translation) and `Rel17` (one
+  matrix's angles relative to another) take the locals' addresses, which
+  the original computes anew at each call; the two matrices of the kind
+  4 and 5 branch, which it keeps in `$s0` and `$s1`, through pointer
+  locals.
+- Vector copies through `VecCopyL17` and helpers of the same shape (the
+  pose's shorts, a matrix's translation), the identity matrix and the
+  translation's zeroing through inlines taking the matrix (`sw 0x14($a1)`),
+  the ground's two words copied one by one, `sign = 0x1000` after the
+  shift's call (a statement swap from `tools/sweep.py`).
