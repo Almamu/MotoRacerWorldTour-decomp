@@ -4,3 +4,9 @@
 D_800C5E2C_far = 0x800C5E2C;
 D_800C8C70_far = 0x800C8C70;
 D_800CBD58_far = 0x800CBD58;
+
+/* The names GCC gives the calls of chunk_51's exception cleanup (func_80079078):
+ * the base's destructor, the rethrow and terminate. */
+_._4A51c = 0x80078A34;
+__throw = 0x800A63D4;
+terminate__Fv = 0x800A63DC;

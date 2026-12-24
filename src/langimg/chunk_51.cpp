@@ -1223,7 +1223,28 @@ void func_80079038(void) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_51", func_80079078);
+/* The subclass's constructor as C++, the one function of the game with an exception
+ * cleanup: the chunk is built with -fexceptions (its other functions come out the same), so
+ * a throw from the settings' call destroys the base again (_._4A51c, func_80078A34) and
+ * rethrows (__throw, func_800A63D4); terminate (func_800A63DC) if that throws. The table
+ * of the two regions is the 8 words at the start of .text (text_table); the frame info
+ * GCC adds is dropped (maspsx_plus.py --no-frame-info). */
+struct A51c {
+    A51 m_a;
+
+    A51c() asm("func_800789C4");
+    ~A51c();
+};
+struct F51c : A51c {
+    F51c() asm("func_80079078");
+};
+// As C++ (a C function can't throw, so no cleanup would be kept)
+void Settings51(F51c *o) asm("func_80079124");
+
+F51c::F51c() {
+    m_a.m_vt = D_800B77E0;
+    Settings51(this);
+}
 
 void func_800790DC(A51 *o, int flags) {
     o->m_vt = D_800B77E0;

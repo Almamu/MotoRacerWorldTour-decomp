@@ -32,7 +32,8 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
   counting down in the first.
 - `func_80079078`, the subclass's constructor, holds an unreachable
   exception-cleanup block (`func_800A63D4`, `func_800A63DC`) that
-  `-fno-exceptions` doesn't emit; it stays asm.
+  `-fno-exceptions` doesn't emit; it stayed asm (matched later with
+  `-fexceptions`, below).
 
 The functions still asm are 46 to 160 instructions:
 `func_8007759C`, `func_800776F0`, `func_80077844`, `func_8007792C`,
@@ -186,3 +187,19 @@ stack argument's load scheduled earlier, 26 off).
   before the fifth argument's store: `e = src[9]; o->m_154 = i; o->m_140 =
   e;`. Read after it, GCC loaded the stack argument `i` first. The
   permuter found it (three of its outputs, all the same idea).
+
+## Fifth wave, group 4: `-fexceptions`
+
+- **`func_80079078`** matches, as a C++ constructor (`F51c::F51c()`, derived
+  from `A51c`, whose constructor and destructor are `func_800789C4` and
+  `func_80078A34`) with the chunk built with `-fexceptions`. Its unreachable
+  block is egcs's cleanup for a throw from the settings' call
+  (`func_80079124`): the base destroyed, `__throw` (`func_800A63D4`, empty in
+  chunk_74) to rethrow, `terminate` (`func_800A63DC`) if that throws. The
+  exception table is the 8 words at the start of the game's `.text`
+  (`text_table`: 0x8007908C to 0x800790A0 cleaned up at 0x800790B0, and
+  0x800790B0 to 0x800790C4 at 0x800790C4). No other function of the chunk
+  changes with the flag. The Makefile now puts a chunk's CFLAGS after the
+  global `-fno-exceptions -fno-rtti`, and `maspsx_plus.py --no-frame-info`
+  drops the frame info GCC writes to `.data`
+  ([matching_techniques.md](../matching_techniques.md), "Exception cleanups").

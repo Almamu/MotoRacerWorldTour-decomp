@@ -34,6 +34,11 @@ Takes maspsx's arguments, and these:
   string at 0x800B7B9C) gets its tables 4 bytes late; `--jtbl-align=2`
   aligns them as the original's were (func_800A3614).
 
+- --no-frame-info: the frame info a -fexceptions build adds to .data is
+  dropped; the game was linked without it (chunk_51's func_80079078, its
+  one function with an exception cleanup). The exception table, in its own
+  section, is discarded by the linker script.
+
 docs/matching_techniques.md, "Small globals", "Divisions" and "Data".
 """
 import io
@@ -148,6 +153,15 @@ def mflo_delay(lines):
     return out
 
 
+# The DWARF frame info -fexceptions makes GCC write at the end of .data
+# (_GLOBAL_.F.<first function>: a CIE and an FDE per function), up to the
+# .extern lines or the end. The game has none; its one exception table is
+# kept apart (text_table).
+FRAME_INFO = re.compile(
+    r"^\s*\.data\n\s*\.align\s+2\n\s*\.globl\s+_GLOBAL_\.F\.\S+\n.*?(?=^\s*\.extern\s|\Z)",
+    re.M | re.S,
+)
+
 JTBL_ALIGN = None
 for arg in list(sys.argv):
     if arg.startswith("--jtbl-align="):
@@ -159,6 +173,9 @@ if "--div-no-checks" in sys.argv:
     sys.argv.remove("--div-no-checks")
     text = "".join(div_no_checks(l) for l in text.splitlines(keepends=True))
     text = "".join(mflo_delay(text.splitlines(keepends=True)))
+if "--no-frame-info" in sys.argv:
+    sys.argv.remove("--no-frame-info")
+    text = FRAME_INFO.sub("", text)
 if JTBL_ALIGN is not None:
     text = re.sub(r"^(\s*\.rdata\n\s*\.align\s+)3$", rf"\g<1>{JTBL_ALIGN}", text, flags=re.M)
 sys.stdin = io.StringIO(text)
