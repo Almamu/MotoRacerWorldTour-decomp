@@ -328,7 +328,7 @@ void func_8003BF0C(Stage27 *s);
 void func_8003E3AC(Stage27 *s);
 int func_8004AC78(int a);
 void func_8004AEDC(void);
-void func_8004B480(void);
+int func_8004B480(void);
 Hd27 *func_80078FE8(int *list, int s);
 int func_80048494(Obj27 *o);
 void *__builtin_new(int n);
@@ -448,7 +448,7 @@ int func_8004845C(Obj27 *o) {
 }
 
 #ifdef NON_MATCHING
-// The demo index's clamp, stored to D_800D5F64 before the two tables are read into locals (as the original), is an if (v >= 0) around the upper bound, the stage read through a local, func_8004AC78 declared int as its definition; left (14 off, from 20): the tables' two addresses built in the other order, and one global load after a call in $v0 where the original uses $v1.
+// The demo index's clamp, stored to D_800D5F64 before the two tables are read into locals (as the original), is an if (v >= 0) around the upper bound, the stage read through a local, func_8004AC78 declared int as its definition; the store to D_800D5F64 in a do { } while (0) and func_8004B480 declared int (as chunk_29 has it; its definition is void) gave the global load after the call the original's $v1. Left (9 off, from 14): the tables' two addresses built in the other order (with both addresses in pointer locals the order is right and only registers differ, 15 off).
 int func_80048494(Obj27 *o) {
     int s;
 
@@ -481,7 +481,9 @@ int func_80048494(Obj27 *o) {
             } else {
                 r = 0;
             }
-            D_800D5F64 = r;
+            do {
+                D_800D5F64 = r;
+            } while (0);
             {
                 int b = D_800C57F8[r];
                 int c = D_800C57EC[r];

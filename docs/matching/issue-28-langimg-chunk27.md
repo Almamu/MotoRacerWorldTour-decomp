@@ -128,3 +128,15 @@ fields it stores (the two words at 0x310 became an array).
 - chunk_23's constructor declared returning the object (as constructors
   do, chunk_41's note): with `void`, the vtable's address went into `$v0`
   instead of `$v1`.
+
+## Group 2, wave 4
+
+`func_80048494` from 14 to 9 off: the clamped index's store to
+`D_800D5F64` in a `do { } while (0)` (`tools/sweep.py dowhile`) and
+`func_8004B480` declared `int` as chunk_29 declares it (its definition in
+chunk_28 is `void`; `tools/sweep.py ret`) put the global's load after the
+call in `$v1`, as the original. Left: the two tables' addresses built in
+the other order. With both in pointer locals (`int *pc = &D_800C57EC[r];
+int *pb = &D_800C57F8[r];`) the order is the original's and only the
+registers differ (15 off); 15 minutes of the permuter on that found
+nothing.
