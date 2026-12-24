@@ -239,3 +239,12 @@ instruction). With `b = *at` for the second loop, `o`'s weighted refs go
 from 30 to 28, still above `t` (allocno priority is `floor_log2(refs) *
 refs / live`: `o` needs fewer than 16 refs, or `t` 32, to swap them). The
 greedy sweep finds nothing on either.
+
+`func_800634BC` (45 aligned): the first turn and translation through an
+inline taking `&v` (`Xf41(&m, &w, &v)`, `func_80098768` then
+`func_800997D0(v, &m->t)`) rebuilds `&v` at those two calls as the
+original (its pseudo then born at `func_80099898`, in `$s0`), 31
+aligned; but the cell lookups' -1 is then shared in `$fp` (two
+instructions short, 128 by position), so it isn't kept. `&out` through a
+pointer set at four places (29-52), `&v` through a pointer from
+`func_80099898` on (45: CSE merges it with the earlier `&v`).
