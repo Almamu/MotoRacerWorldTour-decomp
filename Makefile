@@ -79,6 +79,8 @@ langimg.chunk_06_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_
 langimg.chunk_07_GCC  := 2.91.66-psx
 langimg.chunk_07_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CA960
 langimg.chunk_08_GCC  := 2.91.66-psx
+# chunk_08 with split addresses: func_80021154 loads D_800BF3A0 as lui %hi and addiu %lo apart.
+langimg.chunk_08_CFLAGS :=
 langimg.chunk_08_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_09_GCC  := 2.91.66-psx
 langimg.chunk_09_CFLAGS := -mno-split-addresses -fmove-all-movables

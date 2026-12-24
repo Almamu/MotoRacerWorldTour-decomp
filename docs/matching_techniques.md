@@ -284,7 +284,9 @@ chunk_07 to chunk_12: `func_80027A90` loads an address as `lui $v0, %hi;
 addiu $t5, $v0, %lo` (two registers, so split), and the chunk is now built
 without the flag. A `la` in a parked function's diff where the original has
 the two halves in different registers is worth a `--cflags=-msplit-addresses`
-try. The boot executable stops
+try. chunk_08 is built split too: `func_80021154` has the sine table's
+`lui %hi` and `addiu %lo` apart in one register, scheduled around other
+instructions (a `la` keeps them together). The boot executable stops
 matching with it, so it keeps GCC's default.
 
 ### Small globals (`$gp`)
@@ -1200,6 +1202,19 @@ to 0).
 
 ### Temporaries and folding
 
+- **A constant minus a ternary is folded into both arms.** `x = 0x800 - (c
+  ? a : b);` compiles as `c ? 0x800 - a : 0x800 - b`, the constant loaded
+  in each arm; the original's `addiu $a0, $zero, 0x800` before the branch
+  and one `subu` after it came from `x = 0x800; x -= c ? a : b;`. A ternary
+  in its own statement (`t = c ? a : b;`) instead merges two identical
+  arms (`lean * 8` both ways) that the original keeps. chunk_08's
+  `func_80021154` (`p->m_4C`, 61 to 56 in the op-level count).
+- **One variable reused for every temporary is one long pseudo.** GCC 2.x
+  gives a variable one pseudo for all its assignments, live from the first
+  to the last: a clamp's `x` reused through a long function sat in `$t0`
+  where the original has `$a0` and `$v1` at each use. Ten separate
+  variables took the original's registers (`func_80021154`, 1021 to 853
+  instructions differing).
 - **A pointer read once, its `+ 1` written at each use.** When the
   original loads a global before a loop, adds to it just before the loop
   test (in another block) and keeps the sum in a late stack slot (after

@@ -46,7 +46,7 @@ struct Pose {
     int m_64;
     AnimChan m_68, m_84, m_A0, m_BC, m_D8;
     int m_F4, m_F8, m_FC, m_100, m_104, m_108;
-    u8 m_10C, m_10D;
+    s8 m_10C, m_10D;
     short m_10E;
     int m_110;
     u8 m_114[4];
@@ -59,29 +59,53 @@ struct Pose {
     u8 m_134[8];
     u16 m_13C, m_13E; // 0x13C: the limits to hold at
     u16 m_140;        // 0x140: how long
-    u8 m_142;
+    s8 m_142;
 };
 
-// What the pose follows
+// What the pose follows (the bike)
 struct PoseInput {
-    u8 m_00[0x59];
+    u8 m_00[0x58];
+    s8 m_58; // 0x58: 3 in some mode
     s8 m_59;
     u8 m_5A[0xA];
     Vector3 m_64;
     short m_70; // 0x70: three angles, the lean first
     short m_72;
     short m_74;
-    u8 m_76[0x9A];
+    u8 m_76[0x86];
+    Vector3 m_FC;
+    u8 m_108[4];
+    int m_10C;
     int m_110; // 0x110: the speed
-    u8 m_114[0x35];
+    u8 m_114[8];
+    Vector3 m_11C;
+    u8 m_128[0x21];
     s8 m_149; // 0x149: in the air
+    u8 m_14A[2];
+    s8 m_14C;
+    u8 m_14D[7];
+    int m_154;
+    s8 m_158;
+    u8 m_159[0x2E7];
+    int m_440;
+    int m_444;
+    u8 m_448[0x91];
+    s8 m_4D9;
+    u8 m_4DA[0x5A];
+    int m_534;
+    u8 m_538[0x1C];
+    int m_554;
 };
 
 // The animated object
 struct PoseObj {
-    u8 m_00[0x30];
+    u8 m_00;
+    u8 m_01;
+    u8 m_02[0x2E];
     PoseInput *m_30;
-    u8 m_34[0x374];
+    u8 m_34[0x10];
+    s8 m_44;
+    u8 m_45[0x363];
     AnimChan m_3A8;
     AnimChan *m_3C4;
 };
@@ -118,20 +142,14 @@ int func_8009931C(Vector3 *v);                        // its length
 Vector3 *func_800994F0(Vector3 *v, int a, int shift); // v * a >> shift
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_80021154);
-
-#ifdef NON_MATCHING
-/* A first draft (383 instructions of 389, 40 opcode runs out of place).
- * The calls and their arguments are the original's; what differs is
- * mostly which addresses stay in saved registers (the original computes
- * &a again for each call, keeps &m2 and &d) and scheduling around the
- * steering's m_5C, its clamp and the joint's angles. */
 // What an animation channel's m_04 points at, for func_80022454: a joint's
 // angles, 10 bits each
 struct Joint08 {
     u8 m_00[0xC];
     int m_0C : 10; // its x
-    int m_0C_hi : 22;
+    int m_0C_y : 10;
+    int m_0C_z : 10; // bits 20 to 29
+    int m_0C_hi : 2;
     u8 m_10[0x18];
     unsigned m_28_lo : 10;
     unsigned m_28_y : 10; // 0x28, bits 10 to 19
@@ -155,6 +173,568 @@ static inline void VecZero08(Vector3 *v) {
     v->vx = v->vy = v->vz = 0;
 }
 
+#ifdef NON_MATCHING
+// An animation (0x1C bytes), as func_80021154 indexes them
+struct Anim08 {
+    u8 m_00[0x1C];
+};
+
+// A joint's position, as three shorts
+struct SVec08 {
+    short vx, vy, vz;
+};
+
+extern short D_800BF3A0[][2]; // sines and cosines
+extern int D_800D60FC;
+
+static inline void RotY08(MATRIX *m, int a) {
+    int cs = D_800BF3A0[a & 0xFFF][1];
+    int sn = D_800BF3A0[a & 0xFFF][0];
+
+    m->m[1][1] = 0x1000;
+    m->m[1][0] = 0;
+    m->m[0][1] = 0;
+    m->m[2][1] = 0;
+    m->m[1][2] = 0;
+    m->m[0][2] = sn;
+    m->m[2][2] = cs;
+    m->m[0][0] = cs;
+    m->m[2][0] = -sn;
+}
+
+static inline void SVecToVec08(Vector3 *d, SVec08 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+static inline void SVecCopy08(SVec08 *d, SVECTOR *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+static inline void VecLoad08(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+extern "C" {
+void func_800916B0(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
+void func_800980F4(MATRIX *m);
+int func_8006BBC4(AnimChan *c, int dt);
+extern int D_800D6100; // the frame's time
+void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag);
+void func_80051940(PoseObj *o, int x);
+int func_80098D1C(int i);
+}
+
+static inline void Look08(PoseInput *in, Vector3 *v, MATRIX *m, Vector3 *rr) {
+    VecLoad08(v, &in->m_FC);
+    RotY08(m, -in->m_72);
+    VecZero(rr);
+    VecZero((Vector3 *)m->t);
+    func_80098768(m, &v->vx, &rr->vx);
+    func_800997D0(&rr->vx, m->t);
+    VecLoad08(v, rr);
+}
+
+// The joint's position turned by the bike's angles (without the lean),
+// then back by all three
+static inline void Place08(PoseObj *o, PoseInput *in, Vector3 *a, SVECTOR *s1, SVECTOR *s2,
+                           Vector3 *bb, SVECTOR *sv, MATRIX *m1, MATRIX *m2, Vector3 *cc) {
+    Vector3 *t;
+    MATRIX *pm;
+
+    SVecToVec08(a, (SVec08 *)&((JointPos08 *)o->m_3A8.m_10)->m_18);
+    SVecSet08(s1, 0, in->m_72, in->m_74);
+    SVecSet08(s2, in->m_70, in->m_72, in->m_74);
+    func_80022CD4(m1, s1);
+    t = &in->m_64;
+    VecZero08((Vector3 *)m1->t);
+    VecLoad08((Vector3 *)m1->t, t);
+    func_80022CD4(m2, s2);
+    pm = m2;
+    VecZero08((Vector3 *)m2->t);
+    VecLoad08((Vector3 *)m2->t, t);
+    func_800980F4(pm);
+    func_80098768(m1, &a->vx, &bb->vx);
+    func_800997D0(&bb->vx, m1->t);
+    func_80098768(pm, &bb->vx, &cc->vx);
+    func_800997D0(&cc->vx, m2->t);
+    func_80022D04(sv, cc);
+    SVecCopy08((SVec08 *)&((JointPos08 *)o->m_3A8.m_10)->m_18, sv);
+}
+
+/* The rider's animation while riding: the lean's channel (0xA0) follows
+ * the steering, and blends the turning animations; the jumps (m_64's
+ * states, m_50) or the bumps (m_38, m_44) blend the crouch; the joint's
+ * angles and position follow the lean and the steering; the rider looks
+ * back (m_10E, m_142) when the bike stays slow for a while.
+ * Parked: 1209 instructions of 1216, about 47 out of place, mostly
+ * registers. The original spills the steering (0xDC) and keeps &an[2] in
+ * $fp; here the steering gets $fp and &an[2] is spilled, which costs the
+ * reloads around the steering's tests. in and lim are in $s3/$s4 swapped,
+ * and the m_5C clamp puts its -0x555 in a delay slot instead of a block of
+ * its own. */
+void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
+    PoseInput *in = o->m_30;
+    Vector3 pos;
+    Vector3 z;
+    int dt = D_800D6100;
+    int speed = in->m_110;
+    int lean = in->m_70;
+    int rot = (in->m_154 << 12) / 25736;
+    int steer = in->m_74;
+    int air;
+    int on;
+    int x, x2, x3, x4, x5, x6, x7, x8, x9, x10;
+    int y3, y4, y10;
+    int k;
+    int w;
+    int amp, n, lim;
+    int r;
+    int dy;
+    int bl;
+    int as;
+    unsigned st0;
+    int st5;
+    int d;
+    unsigned st;
+    void *a0, *a1, *a2;
+    Anim08 *an2;
+    AnimChan *chan;
+    void *b, *c;
+    unsigned hold;
+
+    air = 0;
+    if (!flag && in->m_59) {
+        air = in->m_4D9 != 0;
+    }
+    on = 0;
+    if (flag) {
+        on = in->m_14C != 0;
+    } else if (air) {
+        on = 1;
+    }
+    if (!on || abs(steer) < 0x80) {
+        p->m_A0.m_08 = 0x47A;
+        p->m_A0.m_0C = 0x555;
+        p->m_A0.m_04 = 0;
+        func_8006BBC4(&p->m_A0, dt);
+    } else if (steer > 0x80) {
+        p->m_A0.m_08 = 0x47A;
+        p->m_A0.m_04 = 0x1000;
+        func_8006BBC4(&p->m_A0, dt);
+    } else if (steer < -0x80) {
+        p->m_A0.m_08 = 0x47A;
+        p->m_A0.m_04 = -0x1000;
+        func_8006BBC4(&p->m_A0, dt);
+    }
+    x = p->m_A0.m_00;
+    k = abs(x);
+    if (k > 0x1000) {
+        k = 0x1000;
+    }
+    if (k < 0x800) {
+        k *= 2;
+        a0 = an2 = &an[2];
+        a1 = &an[14];
+        a2 = &an[13];
+    } else {
+        k = (k - 0x800) * 0x1E66 / 4096;
+        if (x < 0) {
+            a0 = &an[5];
+            an2 = &an[2];
+        } else {
+            a0 = &an[3];
+            an2 = &an[2];
+        }
+        a2 = an2;
+        a1 = an2;
+    }
+    pos = in->m_11C;
+    if (flag) {
+        st = p->m_64;
+        st0 = st;
+        if ((st == 0 && in->m_158) || st == 1 || st == 2) {
+            if (st0 == 0 && p->m_60 <= pos.vy) {
+                p->m_64 = 1;
+                st = 1;
+            }
+            if (st < 2) {
+                x2 = p->m_60 += -(p->m_50 * 0x1999) / 4096;
+                if (x2 < 0) {
+                    p->m_60 = x2 + -x2 / 12;
+                }
+                if (p->m_64 == 1) {
+                    p->m_50 += p->m_60 * dt / 1000;
+                    if (p->m_50 > 0) {
+                        p->m_50 = 0;
+                    }
+                }
+            } else {
+                p->m_50 = func_8006BBC4(&p->m_84, dt);
+            }
+            if (p->m_64 == 1) {
+                if (p->m_60 >= 0) {
+                    p->m_64 = 2;
+                }
+                if (p->m_50 < -0xFFF) {
+                    p->m_64 = 2;
+                    p->m_50 = -0x1000;
+                }
+                if (!in->m_158) {
+                    p->m_64 = 2;
+                }
+                if (p->m_64 == 2) {
+                    func_8006BB9C(&p->m_84, p->m_50);
+                    p->m_84.m_04 = 0;
+                    p->m_84.m_0C = 0x555;
+                    p->m_84.m_08 = 0x5C2;
+                    if (!in->m_158) {
+                        p->m_84.m_08 = 0x666;
+                    }
+                }
+            } else if (p->m_64 == 2) {
+                if (p->m_50 < -0xFFF) {
+                    p->m_50 = -0x1000;
+                }
+                if (p->m_50 >= -0xF) {
+                    p->m_50 = 0;
+                    p->m_64 = 3;
+                }
+            }
+        } else if (in->m_158) {
+            p->m_60 = 0;
+            if (p->m_50) {
+                p->m_50 += -p->m_50 / 4;
+            }
+        } else {
+            p->m_64 = 0;
+            p->m_60 = pos.vy;
+            if (p->m_50) {
+                p->m_50 += -p->m_50 / 4;
+            }
+            if (p->m_50 >= -0xF) {
+                p->m_50 = 0;
+            }
+        }
+        x3 = p->m_50 + 0x1000;
+        if (in->m_59) {
+            p->m_50 = x3 - in->m_534;
+        } else {
+            p->m_50 = x3 - in->m_440;
+        }
+        x3 = p->m_50;
+        y3 = -0x1000;
+        if (x3 >= -0x1000) {
+            y3 = x3;
+            if (y3 > 0)
+                y3 = 0;
+        }
+        p->m_50 = y3;
+    } else {
+        p->m_34.vy += -(p->m_40.vy * 0x1400) / 4096;
+        d = p->m_34.vy - pos.vy;
+        p->m_34.vy += -d / 512;
+        if (d < -0x6000) {
+            p->m_34.vy += 500;
+        }
+        p->m_40.vy += d * dt / 1000;
+        if (p->m_40.vy < -0x1000) {
+            p->m_40.vy = -0x1000;
+            p->m_34.vy = pos.vy;
+        } else if (p->m_40.vy > 0) {
+            p->m_40.vy = 0;
+            p->m_34.vy = pos.vy;
+        }
+    }
+    amp = 0x200;
+    n = 10;
+    p->m_FC = 0;
+    p->m_F8 = 0;
+    lim = 0x100;
+    if (!flag) {
+        amp = 0x400;
+        n = 20;
+        lim = 0x200;
+    }
+    r = 0;
+    if (in->m_158) {
+        int sp = in->m_110;
+
+        if (sp >= 0x1000) {
+            r = func_80098D1C(1) * amp / 32767;
+            if (sp < n << 12) {
+                r = r * sp / n / 4096;
+            }
+        }
+    }
+    p->m_F4 = x4 = (p->m_F4 + r) / 2;
+    y4 = -lim;
+    if (x4 >= y4) {
+        y4 = lim;
+        if (lim >= x4)
+            y4 = x4;
+    }
+    p->m_F4 = y4;
+    if (in->m_158) {
+        x5 = 0x800;
+        x5 -= lean > 0 ? lean << 3 : lean * 8;
+        p->m_4C = p->m_4C * 3 / 4 + x5 / 4;
+        p->m_4C -= (lean - p->m_54) * 8;
+    } else {
+        p->m_4C -= p->m_4C / 8;
+        if (p->m_4C > 0) {
+            p->m_4C--;
+            if (p->m_4C < 0) {
+                p->m_4C = 0;
+            }
+        } else if (p->m_4C < 0) {
+            p->m_4C++;
+            if (p->m_4C > 0) {
+                p->m_4C = 0;
+            }
+        }
+    }
+    p->m_54 = lean;
+    x6 = p->m_4C;
+    w = x6 < 0 ? 0 : x6 > 0x1000 ? 0x1000 : x6;
+    chan = &o->m_3A8;
+    func_800916B0(chan, k, w, a0, a1, a2, a0);
+    if (flag) {
+        p->m_104 = -p->m_50 * 2;
+    } else {
+        p->m_104 = -p->m_40.vy;
+    }
+    if (in->m_59) {
+        PoseInput *b = o->m_30;
+
+        if (in->m_58 == 3) {
+            p->m_104 -= b->m_554 / 2;
+        } else {
+            p->m_104 -= b->m_554 / 3;
+        }
+    } else {
+        p->m_104 -= o->m_30->m_444 / 3;
+    }
+    x7 = p->m_104;
+    x7 = x7 < 0 ? 0 : x7 > 0x1000 ? 0x1000 : x7;
+    p->m_104 = x7;
+    func_800916B0(chan, x7, w, &an[12], chan, chan, &an[11]);
+    o->m_3C4 = chan;
+    dy = 0;
+    z.vx = z.vy = z.vz = 0;
+    if (p->m_4C > 0x1000) {
+        x8 = (p->m_4C - 0x1000) / 8 >> 2;
+        if (flag) {
+            if (x8 > 22) {
+                x8 = 22;
+            }
+        } else if (x8 > 22) {
+            x8 = (x8 - 22) / 2 + 22;
+        }
+        ((Joint08 *)o->m_3A8.m_04)->m_0C = x8;
+    } else if (p->m_4C < 0) {
+        x8 = p->m_4C / 8 >> 2;
+        if (flag && x8 < -20) {
+            x8 = -20;
+        }
+        ((Joint08 *)o->m_3A8.m_04)->m_0C = x8;
+    }
+    if (flag) {
+        if (p->m_4C > 0x800) {
+            dy = -abs((p->m_4C - 0x800) / 8) >> 4;
+        }
+    } else {
+        dy = -(abs(lean) >> 4);
+    }
+    x9 = p->m_F4;
+    if (flag) {
+        x9 -= 0x100;
+    } else {
+        x9 -= 0x200;
+    }
+    dy += x9 >> 4;
+    st5 = 0;
+    if (!flag) {
+        st5 = -steer / 3;
+    }
+    if (in->m_158) {
+        p->m_5C = p->m_5C * 2 / 3 + st5 / 3;
+    } else if (flag) {
+        p->m_5C = p->m_5C * 15 / 16 + st5 / 16;
+    } else {
+        p->m_5C = p->m_5C * 31 / 32 + st5 / 32;
+    }
+    d = steer - p->m_58;
+    if (flag) {
+        d *= 2;
+        p->m_5C -= d;
+    } else if (abs(d) >= 3) {
+        if (d * steer > 0) {
+            d *= 2;
+            p->m_5C -= d;
+        } else {
+            p->m_5C -= d;
+        }
+    }
+    x10 = p->m_5C;
+    y10 = x10 < -0x555 ? -0x555 : x10 > 0x555 ? 0x555 : x10;
+    p->m_5C = y10;
+    ((Joint08 *)o->m_3A8.m_04)->m_0C_z += -y10 >> 2;
+    p->m_58 = steer;
+    {
+        JointPos08 *q = (JointPos08 *)o->m_3A8.m_10;
+        int px = q->m_18;
+        int py = dy + q->m_1A;
+        int pz = q->m_1C;
+
+        if (p->m_126 < px) {
+            px = p->m_126;
+        }
+        if (p->m_128 < py) {
+            py = p->m_128;
+        }
+        if (p->m_12A < pz) {
+            pz = p->m_12A;
+        }
+        if (px < p->m_12C) {
+            px = p->m_12C;
+        }
+        if (!flag && py < p->m_12E) {
+            py = p->m_12E;
+        }
+        if (pz < p->m_130) {
+            pz = p->m_130;
+        }
+        ((JointPos08 *)o->m_3A8.m_10)->m_18 = px;
+        ((JointPos08 *)o->m_3A8.m_10)->m_1A = py;
+        ((JointPos08 *)o->m_3A8.m_10)->m_1C = pz;
+    }
+    as = abs(speed);
+    hold = 0;
+    if (in->m_59) {
+        if (in->m_158 == 3 && as < p->m_13C && in->m_10C < p->m_13C && abs(rot) < p->m_13E) {
+            hold = !in->m_149;
+        }
+        if (o->m_30->m_554) {
+            hold = 0;
+        }
+    } else if (in->m_158 == 3 && as < p->m_13C && in->m_10C < p->m_13C && abs(rot) < p->m_13E) {
+        hold = 1;
+    }
+    if (o->m_01 == 1) {
+        hold = 1;
+    }
+    if (hold) {
+        unsigned t = 0xFA;
+
+        if (in->m_58 == 3) {
+            t = 0x578;
+        }
+        if (t < p->m_30) {
+            p->m_10E -= D_800D6100 * 11;
+            if (p->m_10E < 0) {
+                p->m_10E = 0;
+            }
+            if (p->m_142 == 0) {
+                Vector3 v;
+                MATRIX m;
+                Vector3 rr;
+
+                Look08(in, &v, &m, &rr);
+                if (v.vx > 0x100) {
+                    p->m_142 = -1;
+                } else {
+                    p->m_142 = 1;
+                }
+            }
+        }
+        p->m_30 = D_800D6100 + p->m_30;
+    } else {
+        if (p->m_10C) {
+            p->m_10E += D_800D6100 * 6;
+        } else {
+            p->m_10E += D_800D6100 * 18;
+        }
+        if (p->m_10E > 0x1000) {
+            p->m_10E = 0x1000;
+            p->m_142 = 0;
+        }
+        p->m_30 = 0;
+    }
+    if (p->m_110 == 0 && o->m_44 * 200 + 0xA28 < D_800D60FC && o->m_01 == 1) {
+        p->m_10D = 1;
+    }
+    if (in->m_58 == 3) {
+        func_80051940(o, p->m_10E);
+    }
+    bl = p->m_10E;
+    if (bl < 0x1000) {
+        if (p->m_10C) {
+            if (bl < 0x800) {
+                func_80091FB4(chan, bl * 2, &an[15], an2);
+            } else {
+                func_80091FB4(chan, (bl - 0x800) * 2, an2, chan);
+            }
+        } else if (p->m_10D) {
+            p->m_110 = D_800D6100 + p->m_110;
+            if (p->m_110 > 1000) {
+                bl = 0x1000;
+                p->m_10C = 1;
+            } else {
+                bl = (p->m_110 << 12) / 1000;
+            }
+            func_80091FB4(chan, bl, &an[8], &an[15]);
+        } else if (p->m_142 < 0) {
+            func_80091FB4(chan, bl, &an[7], chan);
+        } else {
+            func_80091FB4(chan, bl, &an[8], chan);
+        }
+        o->m_3C4 = chan;
+        if (!p->m_10C) {
+            Vector3 a;
+            SVECTOR s1;
+            SVECTOR s2;
+            Vector3 bb;
+            SVECTOR sv;
+            MATRIX m1;
+            MATRIX m2;
+            Vector3 cc;
+
+            ((Joint08 *)o->m_3A8.m_04)->m_0C -= lean >> 2;
+            Place08(o, in, &a, &s1, &s2, &bb, &sv, &m1, &m2, &cc);
+        }
+    } else if (o->m_01 != 1) {
+        p->m_10C = 0;
+        p->m_10D = 0;
+    }
+}
+#else
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_80021154);
+#endif
+
+#ifdef NON_MATCHING
+/* A first draft (383 instructions of 389, 40 opcode runs out of place).
+ * The calls and their arguments are the original's; what differs is
+ * mostly which addresses stay in saved registers (the original computes
+ * &a again for each call, keeps &m2 and &d) and scheduling around the
+ * steering's m_5C, its clamp and the joint's angles. */
 extern "C" {
 void func_80022454(Pose *p, PoseObj *o, PoseAnims *an);
 void func_800916B0(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
