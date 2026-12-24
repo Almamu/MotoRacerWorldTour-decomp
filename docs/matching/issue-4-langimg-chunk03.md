@@ -81,7 +81,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `func_8001865C` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
 | `func_80018814` | matches | a wait: `i = 10; while (i--);` |
 | `func_8001889C`, `func_800188CC` | match | a rotation; the alignment table (split addresses) |
-| `func_80018954` | parked | a position on screen; stack addresses (94 off, 45 aligned) |
+| `func_80018954` | parked | a position on screen; stack addresses (94 off, 40 aligned) |
 | `func_80018AEC` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
 | `func_80019114` | matches | a prim's 2D item: a texture with a white frame, or a list |
 | `func_800194E4` | matches | a 2D object's draw: the page tested twice, the prim read again |
@@ -228,3 +228,10 @@ read at its stack offsets (48 aligned, 9 runs). A pointer local for the
 position (in a block, or at the inline's top) and one for the matrix
 change nothing, because CSE folds them. The subtraction through
 `Sub03(d, m.t, view->t)` is 45.
+
+## Group 1ab: `func_80018954` (45 to 40 aligned)
+
+The translation as three `GTE_CTC2`s (as `func_80016C3C`'s, #704) in
+place of `GTE_SET_TRANS`: 40 aligned. The ZSF as two single moves, alone
+or with it, is no better (45, 40). Still 94 off: the identity's stores
+and `&m` (the first item above).

@@ -52,7 +52,7 @@ the first field, and a second pointer to `h` did not change it.
 |---|---|---|
 | `func_8001F7E4` | parked | the particles drawn as sprites: registers (172 aligned, group 1s) |
 | `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers only (16 off, wave 9: the vectors read in order, the ordering-table entry a local) |
-| `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (24 off, group 1i: the Z scale's sum in an inline) |
+| `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (14 off, group 1ab: the rotation's last two ctc2s split off) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
 | `func_800203A8` | matches | a node's ends and its slot's box (wave 2) |
 | `func_8002083C` | matches | the node cursor |
@@ -477,3 +477,22 @@ stores or loads with no call between them).
   The read order alone is 14 off (13 aligned), not kept.
 - `func_8001F7E4` (153 off, 104 aligned): the same ZSF splits and the
   lens without its `do` are worse (109-129 aligned).
+
+## Group 1ab: `func_8001FEE4` (22 to 14 aligned)
+
+- `func_8001FEE4`: `GTE_SET_ROT_VA` with its last two `ctc2`s as asms of
+  their own (`GTE_SET_ROT_VA_LOADS`, local to the chunk) gives the matrix
+  address the original's `$v0` (22 to 16): the address dies two insns
+  before the lens's load, which local alloc's widened lives then let share
+  the register. With only the last `ctc2` split off it's still `$a1`. A
+  `do`/`while (0)` around the three statements moves the blocks (24
+  aligned, 129 built). Then the `<< 11` half of the Z scale's sum in a
+  variable of its own (`h`), in place of the `ZSum07` inline, gives the
+  two shifts' registers (16 to 14). Left: the count, the ordering table,
+  `len` and `len - 5` (global alloc's order, as before).
+- `func_8001FCC8` (10 aligned): the same split is 21 aligned; its lens is
+  in `$a1` because `k` (5 references over 7 insns) is allocated before it
+  in local alloc and takes `$v0`, not because of the address. `k` folded
+  in, the lens's `m_14` in a variable, or the quotients in variables don't
+  change that (10), and ZSF as single moves is 23.
+- `func_8001F7E4`: the split is 112 aligned (104), not kept.

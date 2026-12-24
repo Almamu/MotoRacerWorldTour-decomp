@@ -50,7 +50,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001AD78`, `func_8001AD9C`, `func_8001AE40` | match | a ratio, an interpolation, a plane crossing |
 | `func_8001AF3C`, `func_8001AFB0` | match | positions to cells and back |
 | `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers (36 off, 29 aligned, group 1s) |
-| `func_8001B15C` | parked | a position put back on the floor along the slope's normal (GTE): registers (11 off aligned, from 123, wave 9) |
+| `func_8001B15C` | match | a position put back on the floor along the slope's normal (GTE; group 1ab: the light matrix as five `GTE_CTC2`s) |
 | `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors; 73 aligned, group 1u) |
 | `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
 
@@ -517,3 +517,26 @@ stores or loads with no call between them).
   a[1] << 16;`, either half first) or with the shift in a variable of its
   own (#686's form), before or after `c7` and `c4`, are all 6 aligned. A
   swap sweep finds nothing.
+
+## Group 1ab: `func_8001B15C` matched, the GTE splits tried on the rest
+
+- `func_8001B15C` (6 aligned to 0): the light matrix's five words as
+  single `GTE_CTC2`s and the background colour as `GTE_SET_BK` (one asm
+  with all eight inputs gave `c3` and `c4` each other's registers, 6 to
+  2 aligned); then the arms' zeroing in the order the words are written
+  (`l0`, `l1`, `l2`, `bk0`, `bk1`) and `c4` read before `c7`, which the
+  eight-input asm had made worse, matched it. All eight as single moves,
+  or the light matrix split in two asms, are also 2 aligned before the
+  reordering; the background colour as single moves is no better.
+- `func_8001AFF4` (still 23 aligned): the same form as `func_8001B15C`
+  (all eight single moves, the zeroing without its `do`s) puts the arms'
+  words in the original's `$t5`/`$t3`/`$t2`/`$t7`/`$t6` (19 aligned), but
+  then every `$t` register is taken where `GTE_SET_IR(dx, 0, dz)` needs a
+  register for its 0, and reload takes `$s0` (three instructions more,
+  for its save). The original's 0 is in `$a1`, `m`'s register, so there
+  it isn't a reload: a variable set to 0 is folded back into the
+  constant (`dy = 0` before, or in both arms, 28 aligned or worse).
+- `func_8001ABBC`: splitting `GTE_SET_BK`, `GTE_SET_LIGHT`, the fourth
+  plane's three moves or `GTE_GET_MAC`, in all 15 combinations, is at best
+  34 aligned (`GTE_GET_MAC` alone, not kept); `func_8001ACE4`'s four
+  macros split in all combinations are 15 aligned at best (13 now).

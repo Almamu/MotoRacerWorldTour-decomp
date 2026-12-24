@@ -4457,10 +4457,20 @@ translation as three `GTE_CTC2`s (instead of `GTE_SET_TRANS`'s three
 inputs, which all die at once) then let the three reads stay in source
 order with the original's `$v0`/`$v1` for `ty` and `tz` (7 off to 0, and a
 sweep `do` dropped). When a register is lost next to a multi-operand
-`gte.h` macro, try it as single moves before reaching for `OPAQUE`. It
-didn't help chunk_07's `func_8001FCC8`, whose lens follows
-`GTE_SET_ROT_VA` (one asm with hard `$v1`/`$a0` clobbers, the matrix
-address in `$v0`), nor `func_8001F7E4`.
+`gte.h` macro, try it as single moves before reaching for `OPAQUE`.
+chunk_04's `func_8001B15C` (eight `ctc2`s in one asm, two of the inputs
+in each other's registers) matched with the light matrix's five as
+`GTE_CTC2`s, after which the zeroing order and a load order that the one
+asm had made worse could follow the original (6 aligned to 0). An asm
+with its operand in a register a later value wants can be split too:
+chunk_07's `func_8001FEE4` has `GTE_SET_ROT_VA` (hard `$v1`/`$a0`, the
+matrix address an input) right before the lens's load, and only with
+its last two `ctc2`s as asms of their own (no inputs, so the address
+dies two insns before the load) did the address get the original's
+`$v0` (22 to 16 aligned; one split off wasn't enough). Check with
+`tools/regprio.py --local` that it's a neighbour: chunk_07's
+`func_8001FCC8` lost the same `$v0` to a value of higher priority in
+local alloc, and the split made it worse.
 
 **A copy GCSE propagates away.** `r = T;` where `T` is a temporary (a
 `?:`'s result) and `r` is read again in a later block: GCSE's copy
