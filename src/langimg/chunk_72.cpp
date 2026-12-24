@@ -741,10 +741,18 @@ out:
 }
 
 #ifdef NON_MATCHING
-/* Registers (40 off, from 74): the step and the result swapped in $s3 and $s5;
- * in the binary search the hash is in $t0 in the original (in $a3 here), the
- * last entry's address is multiplied before the first test, and each probe's
- * hash is loaded into $v0 and copied into x in the loop's delay slot. */
+/* Registers only (12 off, from 40; 34 to 12 aligned): the step and the
+ * result swapped in $s3 and $s5 (tools/regprio.py: the step, 9 refs over 58
+ * insns, goes before h and the result, 4 over 69; the original has the
+ * result first and the step last). The last entry's address is taken
+ * before the first test (last), as the original multiplies it first. Each
+ * probe's hash is read into a variable of its own and copied into x
+ * (y = p->m_hash; x = y; if (hash == y) break;), the original's copy in the
+ * loop's delay slot: the exit test uses y after the copy, so y lives past
+ * it and combine can't merge the load into it. The first probe goes
+ * straight into x and the loop is an if around a for (;;); the do { }
+ * while (0) on the first probe's address is a tools/sweep.py find (31 to
+ * 20 aligned). */
 /* The block with this name (any case), by its hash. */
 Blk72 *func_800A1EFC(Pack72 *h, char *name) {
     char buf[0x200];
@@ -770,27 +778,41 @@ Blk72 *func_800A1EFC(Pack72 *h, char *name) {
                 u32 x;
                 Blk72 *p;
 
-                if (hash < ((Blk72 *)e)->m_hash) {
-                    goto out;
-                }
-                if (((Blk72 *)(e + hi * step))->m_hash < hash) {
-                    goto out;
-                }
-                mid = hi >> 1;
-                p = (Blk72 *)(e + mid * step);
-                x = p->m_hash;
-                while (hash != x) {
-                    if (x < hash) {
-                        lo = mid + 1;
-                    } else {
-                        hi = mid - 1;
-                    }
-                    if (hi < lo) {
+                {
+                    Blk72 *last = (Blk72 *)(e + hi * step);
+
+                    if (hash < ((Blk72 *)e)->m_hash) {
                         goto out;
                     }
-                    mid = lo + ((hi - lo) >> 1);
+                    if (last->m_hash < hash) {
+                        goto out;
+                    }
+                }
+                mid = hi >> 1;
+                do {
                     p = (Blk72 *)(e + mid * step);
-                    x = p->m_hash;
+                } while (0);
+                x = p->m_hash;
+                if (hash != x) {
+                    for (;;) {
+                        u32 y;
+
+                        if (x < hash) {
+                            lo = mid + 1;
+                        } else {
+                            hi = mid - 1;
+                        }
+                        if (hi < lo) {
+                            goto out;
+                        }
+                        mid = lo + ((hi - lo) >> 1);
+                        p = (Blk72 *)(e + mid * step);
+                        y = p->m_hash;
+                        x = y;
+                        if (hash == y) {
+                            break;
+                        }
+                    }
                 }
                 r = p;
             } else {
