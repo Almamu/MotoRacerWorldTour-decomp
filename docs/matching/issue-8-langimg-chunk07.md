@@ -359,3 +359,16 @@ would be the next step.
   and the depth limit, or last: 24 each. In the original the table is
   `$s2` (after the depth limit's `len - 5`, `$s0`) and the depth limit
   `$t9`, so the table ranks below the hoisted `len - 5` there.
+
+## Group 1u: `func_8001FCC8` (unchanged, 15 aligned)
+
+The cross-range techniques since #640, none better: the Z scale's
+quotient and its divisor in one variable (`d = (m_14 << 12) + (m_14 <<
+11); d = k / d;` 29, `d = k / ((m_14 << 12) + d)` 18), the second
+quotient into `k` (15), `m_14` in a local (15), the two shifts as
+separate locals (20); the camera's x and y read in the loop
+(`e->m_pos.vx - cam->m_pos.vx`, #657's form) 71 and 68, through a
+`Vector3 *` (15, 136 built), z, y, x order 18; the counter's step
+through `one = 1` (15). The camera's loads can't be scheduled up past
+`GTE_SET_TRANS_0()` (a volatile `asm`), so reading them after it keeps
+them after the `ctc2`s.

@@ -378,3 +378,17 @@ delay slot, `$t0` in the second test's), but each `MULSHIFT`'s result is
 then copied into its variable (`addu $a2, $t1` for `a`, and for the
 second product), 65 instructions for 62 (39 aligned). One local set twice
 is the parked 45.
+
+## Group 1u: `func_800235F8` (still 45 off, 37 aligned)
+
+Why the two-local form (`t = 12;` after `b = a`, used by the last three
+`MULSHIFT`s) has a copy more (`tools/regprio.py`): global alloc gives the
+first `MULSHIFT`'s result (`a`, tied to the macro's `r_`) and the first
+shift `s` the same register (`$a2`), since `s` dies at the `asm`; but
+`r_` is an early-clobber output, so reload moves it to `$t1` and copies
+it into `a`. In the original `s` is `$t1` and `a` `$a3`: `s` ranks below
+`a`, `b` and `t` there (here `s` 3000 is above `b` 2727). `t` set before
+or after `b = a`, `b = MULSHIFT(...); a = b;`, `a = b = ...`, a literal
+12 for the first, and every choice of `a`/`b` in the test, the second
+product and the divisor's `a << 12` (CSE merges them): 64 or 65 built,
+38 to 40 aligned.
