@@ -45,7 +45,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `func_800963E8` | matches | the disc's sector 16 kept, the path reset (third pass) |
 | `func_80096508` to `func_8009662C` | match | the CD's shell, sectors read, retried |
 | `func_800966DC`, `func_80096724` | match | the stream emptied, back to its start |
-| `func_8009674C` | parked | the stream over a buffer: registers (13 off) |
+| `func_8009674C` | matches | the stream over a buffer (Group 5, wave 4i) |
 | `func_8009682C` to `func_80096C14` | match | the stream freed, its words and bits, its copy |
 | `func_80096CA8` | matches | a value written with the first width it fits (group 5, wave 3) |
 | `func_80096D84` to `func_8009707C` | match | a varargs read, planes |
@@ -196,3 +196,12 @@ Both GTE functions are C around single GTE instructions.
   already used). Splitting `n` in two (one per block) or writing the
   minimum as an if, an if/else or `n = bytes >> 2; if (n >= left) n =
   left;` changes nothing (12 to 14).
+
+## Group 5, wave 4i
+
+- `func_8009674C` matches: the rounded byte count in a variable of its
+  own (`u32 by = (bytes >> 4) << 4;`, where the parameter was reassigned)
+  together with a block-local `m` for the first block's minimum (where the
+  two blocks shared `n`). Both are the preferences wave 4h's `.greg` read
+  showed pushing `n` off `$v1`; each change alone was tried before and
+  gave 13 and 40.

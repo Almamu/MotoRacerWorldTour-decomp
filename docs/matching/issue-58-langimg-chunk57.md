@@ -230,3 +230,13 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   `D_800CBD30 = a` goes after the `w[]` stores because GCC thinks it can't
   alias them (in-struct against a scalar). Writing the first store through
   a pointer (`t = w + 1; *t = b;`) folds it to a `$gp` address instead.
+
+## Group 5, wave 4i
+
+- A sweep of the parked functions of chunk_57 to chunk_74 for globals the
+  original loads split (`lui $rX` then a load `%lo(...)($rX)` into another
+  register) but our C declares as scalars found one: chunk_57's
+  `D_800CC0A4` in `func_80083E78`. As `extern u8 *D_800CC0A4[]` read as
+  `[0]` it's still 151 off (the function's shape is what differs). No
+  parked function in the range declares as an array a global the original
+  loads with one register.

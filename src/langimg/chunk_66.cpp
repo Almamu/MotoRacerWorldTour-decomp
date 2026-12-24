@@ -1164,23 +1164,24 @@ void func_80096724(Bits66 *b) {
     b->m_14 = b->m_1C;
 }
 
-#ifdef NON_MATCHING
-/* The blocks' size and the minimum in other registers (13 off) */
 /* The stream over the blocks first, then the words (allocated if none are
- * given); its size, what fitted. */
+ * given); its size, what fitted. The blocks' size rounded and their share
+ * are variables of their own (with bytes and n reused, 13 off). */
 void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 bytes) {
     int left = (size >> 2) << 2;
     int n;
+    u32 by;
 
     cap = (cap >> 2) << 2;
-    bytes = (bytes >> 4) << 4;
-    if (blks && bytes) {
-        int h = bytes >> 2;
+    by = (bytes >> 4) << 4;
+    if (blks && by) {
+        int h = by >> 2;
+        int m;
 
         b->m_blks = blks;
-        n = h < left ? h : left;
-        b->m_1C = (u32)n >> 1;
-        left -= n;
+        m = h < left ? h : left;
+        b->m_1C = (u32)m >> 1;
+        left -= m;
     }
     if (left) {
         if (words) {
@@ -1196,9 +1197,6 @@ void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 by
     }
     b->m_20 = size - left;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_8009674C);
-#endif
 
 /* The destructor. */
 void func_8009682C(Bits66 *b) {
