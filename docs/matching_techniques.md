@@ -356,7 +356,11 @@ as `extern int *D_800C9EEC[]` read as `*D_800C9EEC[0]`, `func_800A1170`
 `func_800A09C0` the same (`D_800C6710`, read as a pointer elsewhere in
 the chunk, got an array alias of its own), with a local table's lookup
 then taken into a variable before it's used in the address (`int j =
-t[...];`, the permuter's find; 35 off to matching).
+t[...];`, the permuter's find; 35 off to matching). chunk_52's `func_8007968C`
+too: the buffer's end and start (`lui $v1`, `lui $a0`, `lw $a2, %lo`,
+`lw $a1, %lo`, the first `lui` in a branch's delay slot) through array
+aliases declared beside the scalars (`extern u8 *D_800C8C70a[]
+asm("D_800C8C70");`, read as `[0]`), 32 off to matching.
 
 chunk_40's `func_800618BC` has both kinds in four instructions: the clut
 loaded with `lui $v0` / `lw $v1, %lo(D_800CC2A8)($v0)` (`extern int
@@ -1243,7 +1247,8 @@ only for a read-only object read directly (`extern const int T[];` and
 (chunk_49's `func_80073AA0`, 49 off to 39 with this alone). The same
 reasoning would let a const table's load be scheduled across a store.
 
-**The index added before the table's address: declare the table small.**
+**The index added before the table's address: declare the table small.** (The same small-or-split
+choice as under "Unsplit addresses" above, seen from an array's index.)
 An `ARRAY_REF` of a global array loads the array's address (`lui`/`addiu`)
 before it computes the index, when the address isn't a valid memory
 address by itself; the original's `sll` of the index first, then the

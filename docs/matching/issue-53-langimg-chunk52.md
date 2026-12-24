@@ -53,7 +53,7 @@ globals.
 | `func_800794E8` | matches | the screen cleared (and the line at 510 moved to 511) |
 | `func_800795A0`, `func_800795FC` | match | the buffer allocated and freed |
 | `func_80079648` | parked | the user's callback set: two `%hi` registers swap (4 off) |
-| `func_8007968C` | parked | the frame swapped: two loads' order |
+| `func_8007968C` | matches | the frame swapped |
 | `func_80079848` | matches | the entries drawn |
 | `func_800798FC` | parked | the drawing area: addresses |
 | `func_80079AE4` | parked | the GTE's matrix: the first call's arguments scheduled in another order (5 off) |
@@ -214,3 +214,18 @@ the camera into `$s0`.
   call's argument setup is scheduled in another order (the original has
   `$a0` in the delay slot). Statement swaps and the other placements of
   `s = &t` don't move it.
+
+## Wave 5, group 4
+
+- `func_8007968C` matches: the two buffer pointers read through array
+  aliases (`extern u8 *D_800C8C70a[] asm("D_800C8C70");`, `[0]`), which
+  GCC splits (each high half in its own register, the loads through
+  `%lo`) where the scalars were one `lw` macro each.
+- `func_800798FC` with the same aliases for `D_800C8C70`, `D_800CBDC0`
+  and `D_800CBDC4` gets the original's shared high halves, and the
+  ordering table's index as `int i = ... - 1; return ot + i;` (an inline)
+  keeps the -1 before the scaling. Still far: the original stores the
+  second packet's words before the buffer pointer (its `p[0]` at
+  `8($a0)` from the old pointer), then reloads the pointer for the
+  second `ADD_PRIM` though it just stored it; no source order tried gives
+  both.
