@@ -69,6 +69,8 @@ segments:
       - [0x3FA8, cpp, chunk_02] # 80015798: C, GCC 2.91.66, -G0
       - [0x46BC, cpp, chunk_02a] # 80015EAC: C++, CName and Cobjet
       - [0x4954, cpp, chunk_02b] # 80016144: C, GCC 2.91.66
+      - [0x50B8, cpp, chunk_02c] # 800168A8: split addresses
+      - [0x5124, cpp, chunk_02d] # 80016914
       - [0x5FF8, cpp, chunk_03] # 800177E8
       - [0x804C, cpp, chunk_04] # 8001983C
       - [0x9F88, cpp, chunk_05] # 8001B778

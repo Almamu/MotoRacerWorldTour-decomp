@@ -97,7 +97,8 @@ settings
 | `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
 | `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_22b, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_36b, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_49b, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_07 to chunk_10, chunk_12, chunk_12c (2.91.66 code); chunk_12b with `-fno-gcse` | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
-| `src/langimg` chunk_02b (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_02b, chunk_02d (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_02c (`func_800168A8` alone) | GCC 2.91.66 | 8 | `-msplit-addresses` | `--expand-div --div-no-checks --small-externs=D_800C493C` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
 
 All at `-O2`, C++ with `-fno-exceptions -fno-rtti` (chunk_51 with
@@ -1767,6 +1768,12 @@ GCC keeps the counter and its `bgez` (chunk_36b's `func_8005A59C`).
   before it, is the sign). A big object loaded that way is declared as
   an `int` and cast where used (chunk_28's static objects and save
   blocks).
+  An 8-byte `SVECTOR` table's entry works the same way: chunk_02c's
+  `func_800168A8` writes `(&D_800CA780s)[i] = *v` through `extern SVECTOR
+  D_800CA780s asm("D_800CA780");`, which puts the index's `lw` before the
+  `la` as the original; through the array, the split `lui` went first (2
+  off). A function that needs split addresses in an unsplit chunk gets a
+  chunk of its own (chunk_02c, cut out of chunk_02b).
 - **Tables named for their last entry.** chunk_31 walks the five bikes
   from the last, and the tables beside them too, so splat named those
   tables for the fifth entry (three fields of one 8-byte table:
@@ -4036,9 +4043,7 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   in a register (`ClearFlags`, above).
 - **Stack addresses kept in registers**: largely solved, see "Stack
   addresses kept or recomputed: inline functions" under Register
-  allocation. Still parked: chunk_02b's `func_80016268` and `func_80016434`
-  (22 off), `func_80016600` (101: the first local's address is the frame
-  register itself here), `func_80016E34` (423); chunk_03's `func_80018954`
+  allocation. Still parked: chunk_02d's `func_80016E34` (423); chunk_03's `func_80018954`
   (111); chunk_41's `func_800643E4`.
 - **A constant argument after an address** (chunk_45: `func_8006C7CC`,
   `func_8006C8EC`): the original sets a call's third argument (a table's
