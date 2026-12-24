@@ -160,3 +160,10 @@ macro.
   register before the compare; GCC compares the result itself. A ternary,
   `if`/`else`, a `d` local for `D_800C9D60[0]`, the compare's operands either
   way and a 10-minute permuter run kept it at 14 or worse.
+
+## Group 5, wave 4
+
+- Tried and failed: wave 3 went back to `func_800A1110` (14 off, the clamp's
+  bound copied to the result's register before the compare) and
+  `func_800A2380` (a character's glyph, 23 off, the endings' order) and got
+  neither closer. Both are left for a fresh idea.

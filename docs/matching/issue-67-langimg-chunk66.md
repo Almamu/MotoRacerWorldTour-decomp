@@ -161,3 +161,9 @@ Both GTE functions are C around single GTE instructions.
 - `func_80096290` stays parked: the original computes `size - (size - x)`
   from two copies of the size; every way of writing it (a temporary, a copy
   of the size) folds to `x`.
+
+## Group 5, wave 4
+
+- Tried and failed: wave 3 went back to `func_8009674C` (the stream over a
+  buffer, 13 off, registers) and got it no closer. It is left for a fresh
+  idea rather than another round of the same shapes.

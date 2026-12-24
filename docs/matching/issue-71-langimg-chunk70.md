@@ -99,3 +99,9 @@ own register; that part isn't solved.
 declared with two arguments; it takes one. Declared as defined, it was 7
 off, and the digits' table address matched once its base is assigned
 first and the index added after (`e = p->m_14; e += ...;`).
+
+## Group 5, wave 4
+
+- Tried and failed: wave 3 went back to `func_8009D410` (19 off: each
+  `memset`'s size in the call's delay slot) and got it no closer. It is left
+  for a fresh idea.

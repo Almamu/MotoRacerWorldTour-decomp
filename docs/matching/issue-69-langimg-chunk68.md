@@ -69,3 +69,9 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 | `func_8009A524`, `func_8009A61C`, `func_8009A740` to `func_8009A93C` | match | the menu's slots, callbacks and counters |
 | `func_8009A9A4` | matches | a cubic ease |
 | `func_8009AA2C` | asm | a graph drawn with hand-linked primitives (468 instructions) |
+
+## Group 5, wave 4
+
+- Tried and failed: wave 3 went back to the four `SQR64` functions (about 18
+  off each, registers) and got none of them closer. They are left for a fresh
+  idea; the `SQR64` shape itself is right, only the allocation differs.
