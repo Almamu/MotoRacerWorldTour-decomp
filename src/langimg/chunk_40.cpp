@@ -752,8 +752,18 @@ static inline void SVecToVec40(Vec40 *d, short *s) {
     d->z = z;
 }
 
+static inline void SetTrans40(Mat40 *m, Vec40 *v) {
+    int x = v->x;
+    int y = v->y;
+    int z = v->z;
+
+    m->t.x = x;
+    m->t.y = y;
+    m->t.z = z;
+}
+
 #ifdef NON_MATCHING
-// Saved registers: the bike in $s5 where the original has $s4 and the step's index in $s2 where it has $s5, and the original keeps the matrix at 0x2A4's address in $s0 for the transform and the translation's copy; GCC adds the offset at each use (109 off). The crash state is re-read through its byte field (its sign extension), the shape's position copied field by field.
+// Scheduling only (12 off): func_800997A4's $a1 in its delay slot, and the copy from w with its three loads first (the original stores x before loading y and z). The crash state is re-read through its byte field (its sign extension), the shape's position copied field by field; two calls in do { } while (0), the translation set through an inline taking the matrix (offsets from it in $s0), and the timeline's address in a local before the first call.
 void func_80062098(Bike40 *p, int dt) {
     Vec40 t, u, w, y, x;
     int done = 0;
@@ -795,24 +805,30 @@ void func_80062098(Bike40 *p, int dt) {
                 }
                 if (p->m_189 == -1) {
                     Seq40 *sq = &p->m_370;
+                    u8 *g;
 
                     p->m_189 = -2;
                     SVecToVec40(&u, sq->m_10 + 8);
+                    g = p->m_360b;
                     func_80099DA0(&t, &u, 12 - p->m_32C->m_1C);
-                    func_8009243C(p->m_360b, p->m_3E0[k], D_800D60FC, 0);
-                    func_80092480(p->m_360b, D_800D60FC);
+                    func_8009243C(g, p->m_3E0[k], D_800D60FC, 0);
+                    func_80092480(g, D_800D60FC);
                     p->m_3C4 = sq;
                     SVecToVec40(&w, sq->m_10 + 8);
                     func_80099DA0(&u, &w, 12 - p->m_32C->m_1C);
-                    func_800997A4(&x, &u);
+                    do {
+                        func_800997A4(&x, &u);
+                    } while (0);
                     func_80099898((Vector3 *)&y, (Vector3 *)&x, (Vector3 *)&t);
                     {
                         Mat40 *mt = &p->m_2A4;
 
                         func_80098768((MATRIX *)mt, (long *)&y, (long *)&w);
-                        func_800997D0((long *)&w, (long *)&p->m_2A4.t);
+                        do {
+                            func_800997D0((long *)&w, (long *)&p->m_2A4.t);
+                        } while (0);
                         VecCopyL40(&p->m_278, &w);
-                        VecCopyL40(&mt->t, &p->m_278);
+                        SetTrans40(mt, &p->m_278);
                     }
                     func_8008E354(p->m_328, p->m_3C4, 0x18, &D_800C7570);
                     VecSet40(&p->m_330->m_128, 0, 0, 0);

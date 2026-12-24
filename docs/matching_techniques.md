@@ -3166,6 +3166,11 @@ two (or two merged into one).
   of the caller (`Vec40 *mt = (Vec40 *)r1.t, *et = (Vec40 *)m6.t;
   VecSub40(&d, mt, et);`) give that mix (chunk_40's `func_800618BC`; the
   same locals at function scope were hoisted too early).
+  The other way round, stores at offsets from a saved register holding a
+  struct's address (`sw 0x14($s0)`..`0x1C($s0)` for a matrix's
+  translation) come from an inline taking the struct (`SetTrans40(mt,
+  v)`): one taking `&mt->t` made a pointer to the member, which CSE then
+  shared with a call's `&p->m_2A4.t` (chunk_40's `func_80062098`).
 - **Where an inline's local goes in the frame.** An inline function's
   locals are given their stack slots when it is expanded, after every local
   of the caller's function body, and a caller's block-local declared after

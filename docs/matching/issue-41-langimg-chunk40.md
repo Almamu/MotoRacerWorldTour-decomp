@@ -216,3 +216,21 @@ into a local first, an inline setting both and returning the sprite,
 the colour stored after them, the permuter (1000 iterations, with the pointer-to-member
 calls written as plain calls).
 
+`func_80062098` (parked, 109 off) to 28, all scheduling now:
+- `func_800997D0`'s call in `do { } while (0)` (sweep.py dowhile, 109 to
+  79): the bike went to `$s4` and the step's index to `$s5`, as the
+  original;
+- the translation copied into the matrix through an inline taking the
+  matrix (`SetTrans40(mt, &p->m_278)`, stores at 0x14-0x1C from `mt` in
+  `$s0`) where `VecCopyL40(&mt->t, ...)` shared a pointer to `t` with
+  the call's argument (79 to 39);
+- `func_800997A4`'s call in `do { } while (0)` too (`&w` and `&x` take
+  the original's `$s1` and `$s0`; 39 to 28).
+- the timeline's address in a local taken before the first
+  `func_80099DA0` (`g = p->m_360b;`, then passed to `func_8009243C` and
+  `func_80092480`; the permuter's): it goes to `$s0` before the call as
+  the original, and the call's arguments move with it (28 to 12).
+Left: `func_800997A4`'s `$a1` in its delay slot, and the copy from `w`
+with its three loads first (the original stores `x` before loading `y`
+and `z`; field by field, `VecSet40`, two halves: all the same code).
+
