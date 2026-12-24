@@ -238,3 +238,16 @@ With the reload of `kind` after the push (`kind = b->m_58;` after the
 On top of that, a signed copy `sk` in the outer `if` and the `== 2` test
 (57), in all three tests (44), as an `s8` (54), `kind` as an `int` (52)
 and `m` loaded before `kind` (42) were no better.
+
+## Group 1r: `func_8002A7A0` (still 12)
+
+The product into a new variable (`p = g * a; g = p / 127;`), the angle
+read first, through an inline accessor, `g -= c; g /= 32;`, and a grid of
+the product's (`g * a`, `a * g`, `a *= g`), the sum's (`a = c + g`, `c +=
+g`, stored straight, `g + c`) and the quotient's (`g = a / 127`, `a /=
+127`) forms: 12 to 15. An input-only empty asm on `a` right after the
+quotient (`__asm__("" : : "r"(a));`) puts `|steer|` and the product in
+the original's `$a0` (8 aligned, 3 runs out of place), so `a` wants a
+longer life, past the division; the angle then takes `$a1` for `$v1`,
+with the quotient's sign in `$v1`. Not kept (a workaround that doesn't
+match).

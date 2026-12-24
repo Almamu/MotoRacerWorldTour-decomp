@@ -266,3 +266,16 @@ The first sum (`func_80099898(&q, vel, &o); VecCopy06(&v, &q);`) moved
 into an inline helper with `q` as its own local, so that the call would
 compute `q`'s address again (techniques, "Stack addresses kept or
 recomputed: inline functions"): 137 to 151 aligned.
+
+## Group 1r: `func_8001EAF4` (still 59 off, 45 aligned)
+
+The row first, as the original computes it (into `$a1`, before the
+columns' divisions), as `int row = z / 4096;` (from the particle's `z`
+read once at the row's top, or from `s->m_z`), then `rp = &rows[row]` or
+the int sum with the index first (`(Row06 **)(row * 4 + (int)r->m_1C)`,
+the original's `addu $a1, $v0, $v1`): 3 runs out of place, 48 aligned,
+but two instructions short. The quotient takes the dividend's register
+(`sra $v0, $v0, 12`), so reorg can't copy the shift into the `bgez`'s
+delay slot as the original's `sra $a1, $v0, 12` there; the walk's
+`skip = x0` copy (`addu $a3, $a2`) is still folded too. The index sums
+in place (`s->m_z / 4096 * 4 + (int)r->m_1C`, or by bytes) are 44 and 45.
