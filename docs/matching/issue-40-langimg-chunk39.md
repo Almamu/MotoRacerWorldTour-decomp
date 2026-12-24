@@ -78,7 +78,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 | `func_80060980` | matches (group 3m) | a bike's animation each frame |
 | `func_80061250` | matches | a bike's reset, then three of its fields |
 | `func_80061284` | matches | a bike's reset |
-| `func_8006139C` | parked | a sprite's frame on its primitives: registers |
+| `func_8006139C` | matched (wave 14) | a sprite's frame on its primitives (the division by `asm` steps) |
 
 ## Inline helpers
 
@@ -227,3 +227,19 @@ anything but `mflo`/`mfhi` or a check's branch, and GCC 2.91.66's and
 (both compilers tried, 2.95.2 also with `-mno-check-zero-division`), so
 nothing can be scheduled between them. Probably written in `asm`; left
 parked.
+
+## Wave 14 (group 3r)
+
+`func_8006139C` matches. Verdict on "probably written in `asm`": compiled
+C, with the division written as `asm` steps (chunk_74's `DIV74`/`MFHI74`/
+`MFLO74` recipe, docs/matching_techniques.md, "Divides and multiplies by
+hand"): `DIV39(f, a->m_00)`, the two scales read into locals, then
+`MFHI39(r)` and `MFLO39(q)` give the original's `div`, two `lbu`s,
+`mfhi`, `mflo` (33 to 14 aligned). A single `asm` with `"=l"`/`"=h"`
+outputs doesn't: GCC puts its moves right after it. Then the loop: with
+each coordinate's add in its read (`int u0 = u->m_02 + uv;`), loop.c
+leaves the fourth address read out of the combined pointer (the read of
+`m_08` last leaves `m_08` out, the original's `$t3`, but the adds then go
+in another order). Read all five into locals first and add after (`u0 +=
+uv; ... c += clut;`), and it matches. The `uv`'s `|` is `(r * w) | ((q *
+h) << 8)`.

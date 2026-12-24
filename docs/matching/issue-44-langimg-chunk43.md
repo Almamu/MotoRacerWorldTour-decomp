@@ -253,3 +253,25 @@ used in two blocks (`Turn43`'s and a wheel's, or two calls), so the
 original's wheels and matrices take those addresses where ours doesn't.
 Lead: the wheels as an inline whose frame lands on `Turn43`'s, or
 `Turn43`'s matrices as block locals at those offsets.
+
+## Wave 14 (group 3r)
+
+`func_800678C8` (34 aligned, unchanged). The original's last block, read
+off its registers: `b` (`m_468`) in `$a1` for the first limit, then `r0`
+takes `$a1` (b's register, b dead there) while a copy of `b` in `$a2`
+serves the second limit, whose `v` and `r1` share `$v0` (the `<<= 1` in
+place, the `bne`'s slot a `nop`). So the second limit's `b` is a second
+pseudo, copied at the join after the first `if` (reorg moves the copy
+into the `beqz`'s slot). None of these gave it (all 34-35 aligned, 473
+or 474 instructions):
+- `i = m->m_210`, `b`, `k` read first, then the row pointer (no change:
+  the scheduler places the loads);
+- the second limit reading `m->m_468` (and `m->m_46C`) again, `b2 = b`
+  in either place, `if ((b = m->m_468) < v)` in one or both limits
+  (chunk_55's copy recipe);
+- the limit as an inline (`b`, `k` parameters) for the first, the second
+  or both; reading `m_468` itself (`Lim43k(m, v, k)`: 474, `$t1` for
+  `m_210 << 2` as the original, but `v` copied to `$a0`); reading both
+  fields itself (476 instructions but 156 aligned: the constant 7 loses
+  `$t3` again);
+- the second limit without `r1` (`v <<= 1` and `v < r0`).

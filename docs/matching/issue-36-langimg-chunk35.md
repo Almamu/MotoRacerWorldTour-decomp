@@ -72,7 +72,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | `func_80057FC4` | matches | a squared distance (wave 3) |
 | `func_80058070` | matches | the collisions (a fourth argument to func_80062828) |
 | `func_80058364` | matches | two bikes' models, in order |
-| `func_800583BC` | parked (wave 4) | the bikes' sounds and smoke: the frame and registers (far off) |
+| `func_800583BC` | parked (wave 4) | the bikes' sounds and smoke: 39 aligned (wave 14), registers and two spill slots |
 | `func_800589B0` | matches | the race's frame of the bikes |
 | `func_80058FCC` | matches | the camera's bike's model |
 | `func_800591D4` | parked | the places: registers |
@@ -296,3 +296,37 @@ and `z` are, while the first block's `r` (0x48) is free again for `h` and
 `k`. The `e`, `r`, `z` declaration order in either block doesn't change it.
 That suggests `r` is an inline's local (a temp slot freed
 after the call) with `e`/`z` the caller's, or that `z` is a temporary (not tried).
+
+## Wave 14 (group 3r)
+
+`func_800583BC`: 147 to 39 aligned (381 of 382 instructions), the frame
+now the original's.
+- The turns. It's the other way round: `z` is the inline's local, and an
+  inline's local keeps its slot after the inline (a caller's block local
+  doesn't). The first block declares `MATRIX r; SVECTOR e;` and calls
+  `Rot35r(&r, &e, &d)` (z inside, 0x70, still taken later); the second
+  declares only `e` and calls `Rot35(&e, &k)` with `r` and `z` the
+  inline's: `e` 0x68, `r` 0x80, `z` 0xA0 (147 to 99). The same inline for
+  both, or both inlines' forms in one block, moved other slots.
+- The crash's sound: `id = m->m_58 ? 5 : 6; if (m->m_58 || kind == 1)
+  ...`. The original tests `m_58` twice (`beqz` with the 6 in its slot,
+  then a `bnez` with the 5): the second test is the `||`'s (to 88).
+- The dead `andi $v0, $v0, 0x3` after the skid's `rand()`: two identical
+  arms, `if (func_800B6318() & 3) { call; } else { call; }` (to 81; a
+  workaround, commented).
+- The smoke: `b->m_53C` and `m->m_34` in locals before the tests (the
+  original loads both before `m_14B`'s), the `m_14B && m_538 != -1` case
+  first so `func_80020868` is laid out last, and `|x|` as `(x ^ s) - s`
+  (`sra`, `xor`, `subu`; `__builtin_abs` branches) (to 54).
+- The engine: `g = m->m_E4;` read before `s`'s test, `g -= s;` after (to
+  48); the first turn's translation zeroed as `t[0] = t[1] = t[2] = 0`
+  (to 39).
+- The loop body inside `if ((b->m_00 >> 6) & 1)` (`srl`, `andi`, `beqz`;
+  `!b->m_f.m_in` gave `andi 0x40`, a `continue` on the test an `xori`).
+Left: the revs' drop (`dr`) and the position swap `$s4`/`$s5`, the
+engine's `s` and `g` are in `$s3`/`$s4` where the original has `$s1`/`$s3`
+(declaration order changes nothing), the spill slots of `&mat->t` and
+`&m->m_138` (0xBC, 0xC0) are swapped, the first turn's zeros are stored
+two insns late, and the second block keeps `&d` in `$s0` where the
+original rebuilds it. A `Pool35 *` local for `D_800C5E10` changes nothing
+yet (kept: the original loads it once into `$t0`).

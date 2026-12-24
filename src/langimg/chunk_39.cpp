@@ -1345,9 +1345,17 @@ void func_80061284(Obj39 *o) {
     o->m_538 = -1;
 }
 
-#ifdef NON_MATCHING
-// Registers and order: the original adds the clut last and keeps the frame's width in $t7
-/* Frame f's texture coordinates (and clut row) set on the prims. */
+// The division by hand: the original has the two scales' loads between its div and the
+// mfhi, and mfhi before mflo, which a C division (one insn to GCC, its moves together)
+// can't give: each step is a volatile asm (docs/matching_techniques.md, "Divides and
+// multiplies by hand").
+#define DIV39(a, b) __asm__ volatile("div\t$0,%0,%1" : : "r"(a), "r"(b))
+#define MFLO39(x) __asm__ volatile("mflo %0" : "=r"(x))
+#define MFHI39(x) __asm__ volatile("mfhi %0" : "=r"(x))
+
+/* Frame f's texture coordinates (and clut row) set on the prims. The coordinates are read
+ * first and added after: with the add in each read, the m_06 or m_08 giv is the one left
+ * out of the combined pointer, and the adds go in another order. */
 void func_8006139C(Anim39 *a, int f) {
     int n = a->m_03;
 
@@ -1360,19 +1368,31 @@ void func_8006139C(Anim39 *a, int f) {
         if (a->m_04) {
             clut = ((f >> 2) << 6) | (f & 3);
         }
-        do {
-            uv = ((f / a->m_00 * a->m_02) << 8) | (f % a->m_00 * a->m_01);
-        } while (0);
+        {
+            int q, r, w, h;
+
+            DIV39(f, a->m_00);
+            w = a->m_01;
+            h = a->m_02;
+            MFHI39(r);
+            MFLO39(q);
+            uv = (r * w) | ((q * h) << 8);
+        }
         u = a->m_0C;
         p = a->m_08;
         for (; n != 0; n--) {
             Prim39 *q = *p++;
-            int u0 = u->m_02 + uv;
-            int u1 = u->m_04 + uv;
-            int u3 = u->m_08 + uv;
-            int u2 = u->m_06 + uv;
-            int c = u->m_00 + clut;
+            int u0 = u->m_02;
+            int u1 = u->m_04;
+            int u2 = u->m_06;
+            int u3 = u->m_08;
+            int c = u->m_00;
 
+            u0 += uv;
+            u1 += uv;
+            u2 += uv;
+            u3 += uv;
+            c += clut;
             q->m_0E = c;
             q->m_0C = u0;
             q->m_10 = u1;
@@ -1382,6 +1402,3 @@ void func_8006139C(Anim39 *a, int f) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_39", func_8006139C);
-#endif
