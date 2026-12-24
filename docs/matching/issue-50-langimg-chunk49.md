@@ -381,3 +381,22 @@ it.
   index in `$a3`) and the entry's row index (`$t1`). Reading the section
   pointer, the index or the table base in another order changes nothing.
 
+## Group 4, wave 4p
+
+- `func_80073E54` from 41 off to 3, registers only. The section's
+  temporaries: the original adds the table's base to the scaled index's
+  register (`sll $a2, $v0, 2; addu $a2, $a2, $v0; sll $a2, $a2, 2; addu
+  $a2, $a2, $v1`), where `&t->m_28[l->m_40]` adds the index to the base's
+  (`addu $t1, $t1, $v0`) and moves five registers after it. Written as an
+  int sum with the scaled index first, `(Sec49 *)(l->m_40 * 20 +
+  (int)t->m_28)`, it's the original's; the other order of the same sum
+  (`(int)t->m_28 + l->m_40 * 20`) and the pointer sum `l->m_40 *
+  sizeof(Sec49) + (char *)t->m_28` give the old 41. Left: the loop's
+  direction computes `&d` at each of its three calls, where ours uses `pd`
+  (the hoisted second set of `pd`, which gives it `$s0`, makes CSE use it
+  there). Without the second set `pd` takes `$s3` (30 off); set after the
+  direction it isn't hoisted (one `addiu` too many, 1 aligned); set in
+  the `for`'s step, 21; the difference's calls through an inline taking
+  `&d`, 63 aligned.
+- `func_80075058` (25 aligned): a block-local `Vec49 *w = q;` before the
+  curve test, `now` read through it, is merged with `q` as before.

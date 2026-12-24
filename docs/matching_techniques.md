@@ -2117,6 +2117,20 @@ two saved registers back in order from it).
   needs the pointers again after the calls (chunk_23's `func_80040E98`,
   the menu's keys cleared after a frame: thirteen addresses in the
   original's order and stack slots).
+- **The base added to the index's register: an int sum.** When the
+  original scales an index into a struct array in one register and adds
+  the table's base to it (`sll $a2, $v0, 2; addu $a2, $a2, $v0; sll $a2,
+  $a2, 2; addu $a2, $a2, $v1`), where `&t->m_28[i]` adds the scaled index
+  to the base's register (`addu $t1, $t1, $v0`), write the sum as ints
+  with the index first: `(Sec49 *)(i * 20 + (int)t->m_28)`. The other
+  order and the `char *` sum give GCC's usual form. chunk_49's
+  `func_80073E54`, 41 off to 3: the one register moved five others.
+- **A narrow parameter's argument from an `int` local.** When the
+  original passes a step of -1 or 1 to a callee taking an `s8` with a
+  `sll`/`sra` by 24 at the call (the constants built as `lui $v1, 0xFF00`
+  in the branches), the local is an `int`; an `s8` local is known to be
+  extended and goes as it is (chunk_48's `func_800716A0`, 33 to 24
+  aligned, with the original's length).
 - **A spill's store shows where the variable is set.** GCC stores a
   spilled pseudo to its stack slot right after the instruction that sets
   it. chunk_09's `func_8002385C` spills the gears' pointer after the

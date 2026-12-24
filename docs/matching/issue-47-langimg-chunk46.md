@@ -214,3 +214,17 @@ globals.
   after `func_8006E144`. The original has the engine speed in `$a1` and
   `c148` in `$a0`, the other way round from ours, and the registers
   differ from there on.
+
+## Group 4, wave 4p
+
+- `func_8006E474` from 81 aligned to 66 (by position 237 to 231). The
+  original copies the curved engine speed (`$a1`) into `$a2` once the
+  second curve is done and compares through the copy (`base < e`, `e <
+  base + 0x51`, `e - base`, `e > 0` and the pitch's product), the
+  `< 0x1000` test still on `$a1`: a second variable `e = rpm;` after the
+  second curve gives that. `t0 = 0;` after the first curve (the
+  original's delay slot) is 80. Tried: the game's mode in a local read
+  before the second curve, which the original's early `lw $a3,
+  D_800CB5D0` suggests, puts the lo/hi branches in the original's
+  registers but swaps the mode and `lin` (75 aligned, the read after the
+  curve 74); the curves written out, no change.
