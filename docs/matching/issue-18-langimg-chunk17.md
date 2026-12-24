@@ -341,3 +341,15 @@ members.
   pointers, the copy as an inline's parameter) the shape comes close,
   but `v` and `a` swap (`$s3`/`$s2`): `a` has 10 references over 169
   instructions against `v`'s 16 over 382. 153 to 193 aligned, not kept.
+
+### Second batch
+
+`func_8003442C`: the copy of the animation pointer. In an inline taking
+both the outer `a` and `(Anim17 *)&v->m_40` (as the copy) and reading
+the kind and the pointer to member's index through the copy, GCSE's copy
+propagation removes the copy again (193 aligned, the frame 8 bytes
+larger). With the copy's references gone `a` would have fewer than `v`
+(9 over 169, `floor_log2(n) * n / live` 0.16 against `v`'s 0.17) and
+the two would take the original's `$s3`/`$s2`, so the copy is what sets
+the registers here. A `swap` sweep's best (112) moves `D_800CBCA0.m_14 =
+&r1` after the `func_8007F000` call that reads it: dropped.

@@ -241,3 +241,13 @@ for `func_80097E4C`.
   instead. The apply written out as a comma expression in
   `func_800998D0`'s argument keeps `c` and `&d`, but makes `&rc` a
   pseudo (256 aligned), so it isn't kept.
+
+### Second batch
+
+`func_80035904`: the pivot as an inline `Turn18(MATRIX *r, Vec18 *c,
+Vec18 *d, Vec18 *t)` (the apply, the add of `t`, the difference into
+`d` and its copy into `t`, `rc` its own local) keeps `c` in a saved
+register as the original, but the inline's `r` stays a pseudo where `d`
+and `t` don't (the opposite of the original), and the frame shrinks by 8
+(327 aligned). Not kept. Sweeps (`ret`, `dowhile`, `swap`) on the
+current source find nothing.
