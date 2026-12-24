@@ -245,6 +245,30 @@ set twice in the function and stays (one `addiu` too many); set at the
 loop's top it's hoisted, but CSE puts it in place of every `&d` in the
 loop. chunk_49's `func_80073E54`, 3 off to matching.
 
+**Hoisted stack addresses set in the wrong order: a pointer local where
+the later one is first used.** The flag's hoisted addresses are set in
+the preheader in the order of their first sets in the loop. When the
+original sets `sp + 0x20` before `sp + 0x30` and ours the other way
+round, because the first block using both passes `&c` to the first call
+and `&b` only to the second, declare `Vec42 *pb = &b;` at the top of that
+block and pass `pb` to its calls: the pointer's set comes first, and set
+once in the block it is hoisted into the same register as the other
+`&b`s. The same pointer, set just before a call (`pe = &e; f(&w, k, &b);
+g(pe, &w, 0x1000);`) and inside an `if` so it stays in the loop, puts the
+address's `addiu` before the call, where the delay slot takes it.
+chunk_42's `func_800663AC` (5 aligned to 3).
+
+**An inline's temporary written out to share a hoisted address.** An
+inline's local is a constant address substituted into each use, so it
+never joins the caller's hoisted register for the same slot. When the
+original reads such a temporary's address from a hoisted register (a
+spill, `lw $a0, 0xD8($sp)`), write the inline's two calls in place with
+the temporary in a block of its own: `{ Vec42 e; f(&e, a, b); g(&d, &e,
+2); }`. Used twice, `&e` is a pseudo merged with the hoisted one, and the
+closed block lets a later local take its slot, as the original's frame
+does (chunk_42's `func_800663AC`, 8 aligned to 6). A stack address used
+once is still built in place (loop.c substitutes a single use back).
+
 **A copy of a value in each loop's preheader: read the field in the loop.**
 When the original copies a value it already holds into another register
 before a loop (`addu $t2, $a0, $zero`, the copy used in the loop, the

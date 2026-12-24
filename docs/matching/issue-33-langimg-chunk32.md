@@ -367,3 +367,14 @@ sets again and `c` is a store-flag (13). A redundant `i = m != 0` in the
 after CSE). `int *ids` set in every arm puts `&m_C4` in `$a1` as the
 original, but the flag is still a store-flag (13 aligned, 288 by
 position).
+
+## Group 3ab
+
+`func_8005215C` (12 aligned, unchanged), #697's test-in-a-variable lead:
+`c = 0; if (m) { int t = D_800D49A4 == 1; if (t) c = 1; }` (or `c =
+t`) is a store-flag again (18 aligned). `if (D_800D49A4 == 1) c = i;`
+under `if (m)` (or `c = m != 0`, `i | 1`, `-(-i)`) keeps the original's
+`bne`, but the arm is a copy that falls through where the original's 1
+is in a `j`'s slot, and `c` takes `$s3` for the original's `$s4` (14
+aligned); `c = i; if (c && D_800D49A4 != 1) c = 0;`: 11 aligned, 15 by
+position.
