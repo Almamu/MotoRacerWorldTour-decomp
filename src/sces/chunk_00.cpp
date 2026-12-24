@@ -1,6 +1,7 @@
 #include "common.h"
 #include "sces/boot.h"
 #include "sces/movie.h"
+#include "gte.h"
 
 #ifdef NON_MATCHING
 /* Stops feeding the decoder: no more MDEC or CD callbacks. */
@@ -418,7 +419,93 @@ void func_80134424(int *key) {
     }
 }
 
-INCLUDE_ASM("asm/sces/nonmatchings/chunk_00", func_80134444);
+/* A 24-bit pixel's channels, offset by d (the dither), into IR1-IR3: one
+ * mtc2 per channel, so each channel's live range is the same length and
+ * the three take $v1, $a0, $a1 in order (with one GTE_SET_IR the first
+ * loaded lives longest and comes last) */
+#define DITHER_IR(d) \
+    r += (d); \
+    g += (d); \
+    bl += (d); \
+    r <<= 4; \
+    g <<= 4; \
+    bl <<= 4; \
+    GTE_MTC2(r, 9); \
+    GTE_MTC2(g, 10); \
+    GTE_MTC2(bl, 11);
+#define DITHER_LOAD(o) \
+    r = p[o]; \
+    g = p[(o) + 1]; \
+    bl = p[(o) + 2];
+/* One row of 4-pixel groups, each pixel's channels loaded before the
+ * previous pixel's colour is read back */
+#define DITHER_ROW(a, b, cc, d) \
+    n = w; \
+    do { \
+        DITHER_LOAD(0); \
+        DITHER_IR(a); \
+        DITHER_LOAD(3); \
+        GTE_MFC2(c, 29); \
+        q[0] = c; \
+        DITHER_IR(b); \
+        DITHER_LOAD(6); \
+        GTE_MFC2(c, 29); \
+        q[1] = c; \
+        DITHER_IR(cc); \
+        DITHER_LOAD(9); \
+        GTE_MFC2(c, 29); \
+        q[2] = c; \
+        DITHER_IR(d); \
+        n--; \
+        p += 12; \
+        GTE_MFC2(c, 29); \
+        q[3] = c; \
+        q += 4; \
+    } while (n);
+
+/* Turns the MDEC's 24-bit output at out (w by h pixels) into 15-bit in
+ * place, 4 rows at a time: copied to the scratchpad, then each pixel
+ * through the GTE's IR-to-ORGB conversion with a 4x4 ordered dither. */
+void func_80134444(CPair *buf, u_long *out, int w, int h) {
+    u16 *q = (u16 *)out;
+    u_long *s = (u_long *)q;
+    u_long *sp;
+    u8 *p;
+    int n;
+    int k;
+    int c;
+    int r;
+    int g;
+    int bl;
+    u_long w0;
+    u_long w1;
+    u_long w2;
+    u_long w3;
+
+    h = (h + 3) >> 2;
+    w = (w + 3) >> 2;
+    do {
+        p = (u8 *)0x1F800200;
+        sp = (u_long *)0x1F800200;
+        k = w * 3;
+        do {
+            w0 = s[0];
+            w1 = s[1];
+            w2 = s[2];
+            w3 = s[3];
+            sp[0] = w0;
+            sp[1] = w1;
+            sp[2] = w2;
+            sp[3] = w3;
+            s += 4;
+            sp += 4;
+        } while (--k);
+        DITHER_ROW(-4, 0, -3, 1);
+        DITHER_ROW(2, -2, 3, -1);
+        DITHER_ROW(-3, 1, -4, 0);
+        DITHER_ROW(3, -1, 2, -2);
+    } while (--h);
+}
 
 #ifdef NON_MATCHING
 /* Equivalent as far as read; the original assigns the registers and
