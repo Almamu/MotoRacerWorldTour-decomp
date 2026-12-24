@@ -2483,6 +2483,15 @@ then the stores: the first store by the field's name, the others through
 `func_80099B60` called through its `void` alias
 (`func_80099B60_void`, as the chunk's bike-matrix function already did).
 
+**An inline's pointer argument written in the call.** chunk_05's
+`func_8001B974` set a point's address into a local and passed it,
+`q = &s->m_pts[k]; d = PlaneOf(&n, q);`: GCC copied `q` into another
+register for the inline's parameter (an `addu $a1, $t0` before the
+call). With the address written in the call, `PlaneOf(&n,
+&s->m_pts[k])`, the sum is built in the register the inline uses, as the
+original's `addu $a1, $s2, $a1`. Six calls written so took the function
+from 21 opcode runs out of place to 11.
+
 ### Struct copies
 
 A struct whose members are all shorts and bytes is 2-aligned, and GCC
