@@ -383,21 +383,28 @@ int func_80097944(u32 lo, u32 hi, u32 d) {
 }
 
 #ifdef NON_MATCHING
-// Registers: the original copies the shift, not the dividend, into $v0
+// Registers (16 off, 25 before the magnitude went in its own unsigned
+// variable): the original keeps the dividend in $a0 and copies the shift
+// into $v0, and computes the high word (the second argument) before the
+// low one, which goes in the call's delay slot; GCC copies the dividend to
+// $v0 and computes the low word first. A temporary for the high word or
+// for 32 - s changes nothing.
 /* (a << s) / b through a 64-bit division. */
 int func_80097A68(int a, int s, int b) {
     int nb = b >> 31;
     int na;
     int r;
+    u32 u;
 
     if (nb) {
         b = -b;
     }
     na = a >> 31;
+    u = a;
     if (na) {
-        a = -a;
+        u = -a;
     }
-    r = func_80097944(a << s, (u32)a >> (32 - s), b);
+    r = func_80097944(u << s, u >> (32 - s), b);
     if (na != nb) {
         r = -r;
     }
