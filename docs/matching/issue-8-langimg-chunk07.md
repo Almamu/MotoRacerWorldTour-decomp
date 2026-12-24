@@ -217,3 +217,16 @@ Declaring the variables in other orders, loading the camera after `i =
 100;` and the Z scale through inlines (both operand orders, the lens or
 the `m_14` in a local, the lens passed to an inline doing the whole set)
 were all 15 to 21 aligned.
+
+## Wave 9, group 1m: `func_8001FEE4` (still 24)
+
+- The rotation's address (`cam + 0x60`, `$v0` in the original) is
+  `$a1` here, though nothing else in the block holds `$v0` over its two
+  instructions (the `.lreg` shows only `cam`, `ps` and the count live
+  there). Passing it through an inline (`Rot07(&cam->m_view)` or
+  `Rot07(cam)`) changes nothing.
+- The count (`$t3` for `$t4`): it ranks above the lines' pointer (3000
+  against 2642: 8 refs over 80 insns, 7 over 53). Loading it just before
+  the loop is 25; the loop's step orders 24.
+- The table, the length and `len - 5` want the reverse of their order
+  here (the table last, `$s2`); `ot` has 4 references to `len - 5`'s 3.

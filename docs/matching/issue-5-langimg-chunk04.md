@@ -194,3 +194,18 @@ loop shapes compiled side by side. The `while (k && ...)` form with
   after `out->vy`'s store (so `m_z` takes `$a0` and `z << 5` `$v1`).
   Every order of the three `out` stores and the sums in temporaries are
   13 to 40.
+
+## Wave 9, group 1m: `func_8001ACE4` (still 28 off, 23 aligned)
+
+The original is 37 instructions for our 35: two of them are hazard `nop`s
+the assembler put in, after `lw $a2, 0($a2)` (`*a`, loaded last, straight
+before `ctc2 $a2, $8`) and after `mfc2 $a0, $27` (the `xor` right after
+it). So in the original nothing was scheduled between the loads and the
+light matrix's `ctc2`s, nor between the `mfc2`s and the sign test; the
+stores of `d` come after the result (`sw` in the return's delay slot).
+With `-fno-schedule-insns` the tail is the original's (the `mfc2`s, the
+`nop`, `xor`, `srl`, the two stores), which points at the scheduler, but
+chunk_04's other functions need it. The four loads come out as `b->vz`,
+`*a`, `a->vz`, `*b`; the original's are `a->vz`, `*b`, `b->vz`, `*a`. In
+locals in all 24 orders, through single `GTE_CTC2`/`GTE_MFC2`s, with the
+zero as a literal: 20 to 27 aligned.
