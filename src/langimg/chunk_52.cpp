@@ -106,6 +106,10 @@ struct Disp52 {
     int m_17C;
 };
 extern u8 *D_800C8C6C, *D_800C8C70; // the primitive buffer's start and end this frame
+// The same two read as arrays: GCC then builds each one's high half in a register of its own
+// and loads through %lo (lui, lui, lw, lw) where a plain global is loaded as one lw macro
+extern u8 *D_800C8C6Ca[] asm("D_800C8C6C");
+extern u8 *D_800C8C70a[] asm("D_800C8C70");
 int func_8007968C(Disp52 *d);
 // The ordering table: its entries, and the range drawn to
 struct Ot52 {
@@ -293,8 +297,9 @@ void func_80079648(void *o, Cb52 cb, int arg) {
     ExitCriticalSection();
 }
 
-#ifdef NON_MATCHING
-// The primitives' size: the original loads the buffer's end (D_800C8C70) before its start, its lui in the branch's delay slot; GCC loads the start first and leaves a nop (32 off, all of it after that point).
+/* The frame shown: waits for the drawing and the vertical blank, puts the environments of the
+ * buffer shown, calls the hook, keeps the primitives' peak size and draws the ordering table;
+ * the buffers swapped. */
 int func_8007968C(Disp52 *d) {
     int ok;
     int n;
@@ -321,7 +326,7 @@ int func_8007968C(Disp52 *d) {
         ok = d->m_174(d->m_178);
     }
     if (ok && o) {
-        int t = D_800C8C70 - D_800C8C6C;
+        int t = D_800C8C70a[0] - D_800C8C6Ca[0];
         VtE52 *v;
 
         if (d->m_170 < t) {
@@ -333,9 +338,6 @@ int func_8007968C(Disp52 *d) {
     D_800B8868[0] ^= 1;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_8007968C);
-#endif
 
 void func_80079848(Gfx52 *g) {
     int i;
