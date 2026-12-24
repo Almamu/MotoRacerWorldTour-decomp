@@ -433,5 +433,5 @@ the `sll` is placed first, and the reload is then ready together with
 the table's `addiu` and `lui`. At equal priority the load always wins
 the tie, so it comes out after the `lui`. The original's order (`lw`,
 `lui`, `addiu`, `sll`) needs the `lui` to have a higher priority than
-the reload in that block, which none of the forms of `T[kind]` tried
-here gives.
+the reload in that block, which none of the earlier forms of `T[kind]`
+give.
