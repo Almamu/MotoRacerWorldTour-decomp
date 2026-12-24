@@ -78,7 +78,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `func_800A6650` | matches | an overlay run |
 | `func_800A6788`, `func_800A67E8`, `func_800A6818` | match | small wrappers around `func_800A22B0`, `func_800A2290` and `func_800151F0` |
 | `func_800A6850` | matches | a value scaled one of two ways by a flag |
-| `func_800A68BC` | parked | cheat-code sequences: registers |
+| `func_800A68BC` | matches | cheat-code sequences (Group 5, wave 4j) |
 | `func_800A6A4C`, `func_800A6A98`, `func_800A6BD8`, `func_800A6D54`, `func_800A6FA0`, `func_800A7034` | hand-written | |
 
 ## Second pass
@@ -144,3 +144,11 @@ slot; GCC fills it from the `else` (`skip = 0`) and drops the jump. A
 original. That change moved the digits' reverse copy, whose store came after
 the pointer's decrement; as `for (p--; *p; p--) *d++ = *p;` (the decrement
 after the store, not `*d++ = *p--`) it's the original's again.
+
+## Group 5, wave 4j
+
+`func_800A68BC` (the cheat-code sequences) matched, from 94 of 100 off:
+the entries indexed (`s[i].m_00`, not `s->m_00` with `s++` in the loop),
+so the loop pass keeps a pointer to each field as the original (13 off);
+`r = -1` declared before `best = 0` (11); and the advanced step `s[i].m_00
++ 1` in `c`, not `p` (the original gives it the register `c` had, 0).

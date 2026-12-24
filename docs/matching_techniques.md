@@ -1065,7 +1065,11 @@ inside. chunk_48's `func_800731EC` went from 71 off to 40 with it.
   there was one pointer; indexed each time (`(&b[i])->m_80`, `return
   &b[i];`) the loop pass reduced both as the original. A field read twice
   gave the second register its copy (`start %= p->m_30; n = p->m_30;`,
-  the original's `addu $t0, $v1, $zero`).
+  the original's `addu $t0, $v1, $zero`). chunk_74's `func_800A68BC` is
+  the same: four `addiu $tN, $a1, 4/8/12/16` before the loop and five
+  `addiu ..., 0x20` at its end are the fields' pointers of `s[i].m_xx`;
+  written `for (...; i++, s++)` with `s->m_xx` it was 94 of 100 off,
+  with `s[i].m_xx` 13 (and 0 after two register fixes).
 - **The element and the next one's address.** chunk_64's `func_800913C0`
   keeps the element and its successor (computed early, in a delay slot):
   `Chan64 *c = p++;` at the top of the loop. Stepping `c++` at the bottom
