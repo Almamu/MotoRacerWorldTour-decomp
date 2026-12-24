@@ -749,8 +749,8 @@ struct Lbl57 {
     struct {
         int mask : 6;
         int timer : 16;
-        u32 c1 : 5; // its colours, timed and not
-        u32 c2 : 5;
+        int c1 : 5; // its colours, timed and not
+        int c2 : 5;
     } m_1C;
 };
 struct LblList57 {
@@ -770,13 +770,15 @@ struct Add57 {
 extern Scr57 *D_800CBD3C;
 extern int D_800CBD40;
 extern Add57 *D_800CAE80;
-extern int D_800C8A04[];
+extern int D_800C8A04;
 extern int D_800D6128;
 extern int D_800CBD58_far[] __asm__("D_800CBD58_far");
 extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
 
-#ifdef NON_MATCHING
-// The original's code; left: the colour table's address loaded before the timer's test (GCC loads it in the branch), a parent's index and alignment read in the other order, and $v0/$v1 swapped in the colour and timer tests (31 off).
+/* Labels first to last of the list drawn: placed by their parents and
+ * alignment (unless stored), their frame and colour (timed, then not) set.
+ * The colour table is declared small (one la), both parents' indices are
+ * one variable, and the colour indices are masked int fields. */
 void func_800842E8(LblList57 *l, int first, int last, int stored) {
     Scr57 *sc = D_800CBD3C;
     int mask = D_800CAE80->m_04;
@@ -798,13 +800,13 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
         }
         if (o->m_0C.fl || !stored) {
             Lbl57 *q;
-            int a, w, px, py, ax, ay;
+            int a, w, p, ax, ay;
 
             x = o->m_0C.bx;
             y = o->m_10;
-            px = o->m_14.px;
+            p = o->m_14.px;
             ax = o->m_18.ax;
-            if (px != -1 && (q = l->m_04[px]) != 0) {
+            if (p != -1 && (q = l->m_04[p]) != 0) {
                 a = q->m_00;
                 w = q->m_04;
             } else {
@@ -818,9 +820,9 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
                 x += w;
             }
             x += a;
+            p = o->m_14.py;
             ay = o->m_18.ay;
-            py = o->m_14.py;
-            if (py != -1 && (q = l->m_04[py]) != 0) {
+            if (p != -1 && (q = l->m_04[p]) != 0) {
                 a = q->m_02;
                 w = q->m_06;
             } else {
@@ -844,7 +846,7 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             int k = o->m_18.frame * D_800CBD40;
 
             if (o->m_18.ind) {
-                f = *(char **)((char *)fr + k * 4);
+                f = *(char **)((char *)fr + (k << 2));
             } else {
                 f = (char *)fr + k;
             }
@@ -853,21 +855,23 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             continue;
         }
         {
-            int *tab = D_800C8A04;
-            u32 c;
+            int *tab = &D_800C8A04;
+            u32 c, rgb;
 
             if (o->m_1C.timer > 0) {
                 o->m_1C.timer -= D_800D6128;
                 if (o->m_1C.timer > 0) {
-                    c = o->m_1C.c1;
-                    goto have;
+                    goto c1;
                 }
             }
-            c = o->m_1C.c2;
+            c = o->m_1C.c2 & 0x1F;
+            goto have;
+        c1:
+            c = o->m_1C.c1 & 0x1F;
         have:
-            c = tab[c] & 0xFFFFFF;
-            if (c != D_800C89D8) {
-                D_800C89D8 = c;
+            rgb = tab[c] & 0xFFFFFF;
+            if (rgb != D_800C89D8) {
+                D_800C89D8 = rgb;
                 func_80080F8C();
             }
         }
@@ -885,9 +889,6 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_800842E8);
-#endif
 
 /* The six settings stored; whether the first four are all set. The first
  * two stores are volatile: the scheduler (it runs backwards) otherwise

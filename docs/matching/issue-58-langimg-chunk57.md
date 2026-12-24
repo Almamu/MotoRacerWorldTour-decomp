@@ -66,7 +66,7 @@ with it).
 | `func_80083D40`, `func_80083E14` | match | a message shown |
 | `func_80083E78` | parked | a player's message drawn, its value and five stars: the saved registers (151 off) |
 | `func_800841BC`, `func_8008422C` | match | a node's values |
-| `func_800842E8` | parked | a screen's labels drawn: scheduling |
+| `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `func_800846FC` | matches | the globals cleared |
 | `func_80084720` | parked | the progress gauge: 189 off |
@@ -244,3 +244,27 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   store both through volatile lvalues (`*(volatile int *)&D_800CBD30 = a;
   ((volatile int *)w)[1] = b;`), which keeps the scheduler from moving the
   first after the others. Only one of them volatile is 6 off.
+- `func_800842E8` matches (31 off before), from five changes, each found
+  by a small sweep over the last one:
+  - the colour table declared small (`extern int D_800C8A04;`, read
+    through `&D_800C8A04`). The original builds its address with one `la`
+    in place; as an array GCC split it and hoisted the `lui` into a saved
+    register (31 to 88 alone, as the branch layout was still wrong).
+  - the timer's two outcomes laid out as the original's: the untimed
+    colour falls through and jumps to `have:`, the timed one sits after it
+    behind a `goto c1` (88 to 11).
+  - the colour looked up into a new variable (`rgb = tab[c] & 0xFFFFFF`),
+    not into `c` again (8).
+  - the frames' table indexed as `(char *)fr + (k << 2)` (7).
+  - the colour fields as `int c1 : 5`, read masked (`& 0x1F`). GCC then
+    extracts c1 with `sll`/`srl` like the original, where a `u32` field
+    gives `srl`/`andi` (5).
+  - one variable `p` for both parents' indices, the second read before
+    `ay` (0). With `py` its own variable it took `$v0`, not the
+    original's `$v1`, in either order.
+- A second sweep of chunks 57-74's parked functions declared each array
+  they address (`addiu %lo(T)`) small (`T[2]` of ints, `[8]` of bytes),
+  the trick from chunk_49 and chunk_46. Nothing matched; the best results
+  were `func_8009A0B0` (51 to 48, `D_800C9290`), `func_80085284` (212 to
+  209, `D_800C8B58`) and `func_800A4614` (826 to 820, `D_800B7BFC`).
+  None of these was committed.

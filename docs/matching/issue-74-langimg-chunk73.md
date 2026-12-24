@@ -120,3 +120,14 @@ original shares more tails (`m_00 = x; goto tail`).
   it.
 - Both divide with checks; `--div-no-checks` is gone from the chunk's
   flags (no matched function of it divides).
+
+## Group 5, wave 4i
+
+- `func_800A3A44` (48 off): the original keeps only the high halves of
+  `D_800D6068`, `D_800D6058` and `D_800D6098` in its registers (`sw $a0,
+  %lo(D_800D6068)($s4)`); ours keeps their full addresses there, which
+  shifts every temporary after them by one register. Declared as
+  scalars, these globals are 238 to 260 off. Sized arrays (`[4]`, `[16]`)
+  change nothing. The card name `D_800D6060` declared small comes out
+  37 off, but only because it changes the register numbering; the
+  original splits it, so this isn't it.
