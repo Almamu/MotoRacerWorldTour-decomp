@@ -616,13 +616,13 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", func_8008F368);
  * it: once with the environment map's UVs and the lit colours, then with its
  * own texture over it.
  *
- * NON_MATCHING: the frame is the original's and the saved registers too,
- * 851 instructions where the original has 849, 268 differ aligned. Left:
- * the scratchpad's stores at the top come out in another order (the
- * original keeps them in source order, the globals' loads moved up), the
- * model's scale is computed in $a1 and copied to $t1 there, and the
- * channel loop's temporaries take other registers (Mul63's loads among
- * them). */
+ * NON_MATCHING: the frame is the original's, 851 instructions where the
+ * original has 849, 243 differ aligned. Left: m and the face loop's
+ * 0x07000000 swap $s4/$s5, the scratchpad's stores at the top come out in
+ * another order (the original keeps them in source order, the globals'
+ * loads moved up), the model's scale is computed in $a1 and copied to $t1
+ * there, and Mul63's three loads are in another order (m[1], m[3], m[0] in
+ * the original). */
 /* The scratchpad's words in the loops, read and written through a pointer
  * argument. As *(int *)0x1F8003DC the address is forced into a register when
  * the RTL is made, and -fmove-all-movables hoists it; through a variable
@@ -775,14 +775,9 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     continue;
                 }
                 cm = (int *)c->m_10;
-                // A workaround: m's references weighed one loop deeper (a
-                // do-while(0)), so m outranks the face loop's 0x07000000 and
-                // takes $s4 as the original's (the natural source not found)
-                do {
-                    GTE_CTC2(m->t[0], 13);
-                    GTE_CTC2(m->t[1], 14);
-                    GTE_CTC2(m->t[2], 15);
-                } while (0);
+                GTE_CTC2(m->t[0], 13);
+                GTE_CTC2(m->t[1], 14);
+                GTE_CTC2(m->t[2], 15);
                 Mul63(cm);
                 Tr63((Vec63 *)&cm[5]);
                 GTE_CTC2(Lw63((int *)0x1F8003DC), 16);
@@ -791,17 +786,16 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 GTE_CTC2(0, 19);
                 GTE_CTC2(0, 20);
                 {
-                    u16 *h = (u16 *)cm;
                     int x, y, z;
                     int u, v;
 
-                    GTE_MTC2(h[0], 9);
-                    GTE_MTC2(h[3], 10);
-                    GTE_MTC2(h[6], 11);
+                    GTE_MTC2(((u16 *)cm)[0], 9);
+                    GTE_MTC2(((u16 *)cm)[3], 10);
+                    GTE_MTC2(((u16 *)cm)[6], 11);
                     GTE_LCIR_W();
-                    x = (short)h[1];
-                    y = (short)h[4];
-                    z = (short)h[7];
+                    x = (short)((u16 *)cm)[1];
+                    y = (short)((u16 *)cm)[4];
+                    z = (short)((u16 *)cm)[7];
                     GTE_MFC2(u, 9);
                     GTE_MFC2(v, 10);
                     GTE_MTC2(x, 9);
@@ -810,9 +804,9 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     Sh63((short *)0x1F8003D0, u);
                     Sh63((short *)0x1F8003D6, v);
                     GTE_LCIR_N();
-                    x = (short)h[2];
-                    y = (short)h[5];
-                    z = (short)h[8];
+                    x = (short)((u16 *)cm)[2];
+                    y = (short)((u16 *)cm)[5];
+                    z = (short)((u16 *)cm)[8];
                     GTE_MFC2(u, 9);
                     GTE_MFC2(v, 10);
                     GTE_MTC2(x, 9);

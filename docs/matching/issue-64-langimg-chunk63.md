@@ -65,7 +65,7 @@ loop constants; the other six match either way).
 | Function | State | Notes |
 |---|---|---|
 | `func_8008F368` | parked | the shadow; size and frame right, 244 aligned |
-| `func_8008FD74` | parked | the lit draw; frame right, 851 of 849, 268 aligned |
+| `func_8008FD74` | parked | the lit draw; frame right, 851 of 849, 243 aligned |
 | `func_80090AB8` | matches | the channels' values saved |
 | `func_80090B80` | matches | the channels' values put back |
 | `func_80090C2C` | matches | a channel's box |
@@ -118,8 +118,8 @@ drawing functions, written from scratch").
 
 ## Group 5s: `func_8008FD74` to the original's frame
 
-498 to 268 aligned, the frame and the saved registers now the original's
-(851 instructions of 849). In the order it mattered:
+498 to 243 aligned (268 in #633, 243 in the next pass), the frame now the
+original's (851 instructions of 849). In the order it mattered:
 
 - **The scratchpad's words through an inlined pointer argument.** The
   original has no register for 0x1F800000 in the loops: `lui $t8; lw $t8,
@@ -147,15 +147,22 @@ drawing functions, written from scratch").
   before the three `lwc2`s; `i1 >>= 16` reused `i1`'s register. `int o0 =
   i0 & 0xFFFF; ...; int i3 = i1 >> 16;` first moved the face loop's
   registers up one, as the original's (508 to 413).
-- **`m` one loop deeper.** The face loop's 0x07000000 (8 references) came
-  before `m` (14) and took `$s4`, reload then spilling it; a `do { }
-  while (0)` around the channel loop's three `ctc2`s of `m->t` gives `m`
-  17 and `$s4`, the constant `$s5` (a workaround, commented).
+- **`m` one loop deeper (not kept).** The face loop's 0x07000000 (8
+  references) comes before `m` (14) and takes `$s4`, `m` `$s5`, the
+  original's swapped. A `do { } while (0)` around the channel loop's three
+  `ctc2`s of `m->t` gives `m` 17 references and `$s4`, but costs 11
+  elsewhere (the `do`'s notes change the schedule around it), so it's out.
+- **The channel's matrix read through `cm`, not a copy.** `u16 *h = (u16
+  *)cm;` for the colour matrix's halves cost an `addu $v0, $t3, $zero` and
+  put `cm` in `$t3`; `((u16 *)cm)[k]` directly gives the original's `$t0`
+  (268 to 243 with the `do` above dropped).
 
-Left: the scratchpad's stores at the top come out in another order (the
-original keeps them in source order with the globals' loads moved up;
-`volatile` keeps the order but loses the CSE of `D_800CBCA4`), the scale is
-computed in `$a1` and copied to `$t1` there (`func_8008F368` has the same
-copy), and the channel loop's temporaries take other registers (`Mul63`'s
-loads among them). `func_8008F368` doesn't want the `i == ng - 1` change:
-its `last` is computed in `$t8` and stored at once (244 to 274 with it).
+Left: `m` and 0x07000000 swapped, the scratchpad's stores at the top in
+another order (the original keeps them in source order with the globals'
+loads moved up; `volatile`, plain or through the inlined accessors, keeps
+the order but loses the CSE of `D_800CBCA4` and the folded addresses, 862
+instructions), `Mul63`'s loads in another order, the scale computed in
+`$a1` and copied to `$t1` there (`func_8008F368` has the same copy; `scale
+= 0x1000; scale <<= sh;` and a temporary don't give it). `func_8008F368`
+doesn't want the `i == ng - 1` change: its `last` is computed in `$t8` and
+stored at once (244 to 274 with it).
