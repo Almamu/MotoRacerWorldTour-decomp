@@ -3772,6 +3772,14 @@ two (or two merged into one).
   `$s2` and `$s3` across a call; two `GTE_CFC2`s, or one statement with
   its outputs in order, swapped them. `GTE_GET_ZSF(a, b)` reads both in
   one statement with `b`'s output listed first, which gave the original's.
+- **Three values moved one statement each.** chunk_52's `func_80079DC0`
+  reads MAC1-3 and sets them as the translation: with `GTE_GET_MAC(x, y,
+  z); GTE_SET_TRANS(x, y, z);` (three outputs born in one insn, three
+  inputs dying in one) local alloc gave them `$a1`, `$a0`, `$v1`, with any
+  order of the outputs; three `GTE_MFC2`s and three `GTE_CTC2`s gave the
+  original's `$v1`, `$a0`, `$v0` (10 to 6 off). `GTE_SET_TRANS` stays
+  right where the original's moves can't be told apart from one
+  statement's, so try both.
 - **GTE loads and stores from memory.** `lwc2` and `swc2` with an offset
   from a pointer are `GTE_LWC2(r, off, p)` and `GTE_SWC2(r, off, p)` (the
   store clobbers memory), and depth cueing is `GTE_DPCL()` with its two

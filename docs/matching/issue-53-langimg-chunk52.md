@@ -245,3 +245,15 @@ the camera into `$s0`.
   the colour word; stored after it, GCC doesn't reload the end), and the
   registers. Stored through `*D_800C8C70a` or a cast pointer, the store
   doesn't move. The same second-packet shape in the else branch costs one.
+
+## Wave 4, group 4k
+
+- `func_80079DC0` from 16 to 6 off. The angle kept in the screen
+  position's variable (`ofx >>= 16; sxy = (short)sxy; sxy = ((sxy - ofx)
+  << 2) & 0xFFF;`, `t` gone) puts it in `$a1` with the screen position, as
+  in the original (16 to 10). MAC1-3 read and set one register at a time
+  (`GTE_MFC2(x, 25)` ... `GTE_CTC2(z, 7)`) gives their `$v1`, `$a0`, `$v0`
+  (10 to 6); one `GTE_GET_MAC` with its outputs in any order doesn't.
+  Left: the last `MULSHIFT`'s second temporary (`$v1` in the original,
+  ours `$a3`); the row scaled through locals or `l->m_40` in one doesn't
+  change it.
