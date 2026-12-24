@@ -580,7 +580,7 @@ void func_8004FE88(Run36 *r);
 void func_800A0248(List36 *l);
 void func_80048CF4(Own36 *o, char *name, int *v, int a);
 void func_800449A8(void *l);
-void func_80044A14(void *l, int key, void *a, int f, int b, int c, int x, int y, int z);
+int func_80044A14(void *l, int key, void *a, int f, int b, int c, int x, int y, int z);
 int func_800B6318(void);
 void func_800A6788(int a, int b);
 void func_8006B914(void *a);
@@ -648,7 +648,7 @@ static inline int OfKind36(Run36 *r, int kind) {
 // The kinds of tracks with the second set of tunes
 #define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
-// The original's frame, one instruction more (1148); 397 differ (91 aligned), mostly registers.
+// The original's frame, one instruction more (1148); 387 differ (72 aligned), mostly registers.
 // Left: the HUD's bike count (InRace36, a pointer loop on o->m_378 read in the call) runs on a
 // copy of the run's pointer ($a3 to $a1) in the original; the tune's tables a, c
 // and e are indexed through their addresses kept in $s0, $s3 and $s2 (b and d straight off $sp);
@@ -785,7 +785,10 @@ void func_8005A59C(Own36 *o) {
         func_800A6788(music, 1);
         o->m_498->m_b = 0;
         o->m_498->m_d = 0;
-        o->m_498->m_c = 0;
+        // In a do (the sweep's; 91 to 86 aligned with the next one)
+        do {
+            o->m_498->m_c = 0;
+        } while (0);
         if (o->m_310[0]) {
             func_8006B914(o->m_310[0]);
         }
@@ -873,8 +876,11 @@ void func_8005A59C(Own36 *o) {
                 Bike36 *b = &r->m_2E8[k];
 
                 if (((b->m_00 >> 6) & 1) && (u32)(((int)(b->m_00 << 26) >> 27) - 1) < 2) {
+                    // The call before the store to a, in a do (the sweep's; 78 to 72 aligned)
+                    do {
+                        func_8005B8D0(o, b, k, i);
+                    } while (0);
                     a[i] = i;
-                    func_8005B8D0(o, b, k, i);
                     r = o->m_378;
                 }
             }

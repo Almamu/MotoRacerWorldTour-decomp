@@ -195,3 +195,16 @@ the sum's operands in the original's order (30 to 28 aligned), but it
 isn't kept. What's left there is the next call's argument being set
 early (`addu $a0, $s2` in the rounding branch's delay slot) and the
 halving done in place in `$s0`.
+
+## Wave 10 (group 3n)
+
+The greedy sweep (aligned): `func_80069C28` 69 to 66 aligned with a `do`
+around `st[2 + i]++`. Its swap of the `D_800D11C0[i] = 0` and
+`D_800D11A8[i] = 0` stores (64) was dropped: the original stores them
+in the C's order.
+
+`func_800692EC` (30 aligned): the clamp of `-v` through a temporary
+(`int c = n < -0x1000 ? ... : n; v = c;`) gives the original's copy into
+`$s0` in the `st == 2` test's delay slot and its instruction count up
+to the sum (32 aligned with the sum's operands swapped), but not the
+halving in place, and it is worse overall, so it isn't kept.

@@ -576,9 +576,11 @@ void func_8005BEC4(Own37 *o) {
     func_80082A8C(D_800C89F4, o);
 }
 
-#ifdef NON_MATCHING
-// The -1 stored at 0x44: the original loads it again; GCC keeps the one k was compared with in a saved register ($s4)
+// v holds the -1 stored at 0x44 and the other arm's j (the permuter's): a -1 written there, or
+// through a local set only once, is CSE'd with the one k is compared with and kept in a saved
+// register; the original loads it again.
 int func_8005BFEC(Own37 *o, Bike37 *e) {
+    int v;
     int k = e->m_43;
 
     if (k != -1) {
@@ -594,20 +596,19 @@ int func_8005BFEC(Own37 *o, Bike37 *e) {
             if (p) {
                 p->m_4A = 0x11;
                 p->m_40 = 8;
+                v = -1;
                 p->m_42 = 0;
-                p->m_44 = -1;
+                p->m_44 = v;
                 p->m_04 = 0;
                 p->m_3C = 0x110;
             }
         } else if (t == 3) {
-            func_8005C128(o, j, k);
+            v = j;
+            func_8005C128(o, v, k);
         }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_37", func_8005BFEC);
-#endif
 
 void func_8005C0E4(Own37 *o) {
     int i;
@@ -855,7 +856,7 @@ int func_8005C648(Own37 *o) {
 }
 
 #ifdef NON_MATCHING
-// The race display's layout, written in full: the original keeps the first loop's counter in a saved register shared with the second loop ($s2) and loads D_800CC088 before the first store; here the first counter is a temporary and the text's height is reloaded in another order (165 off).
+// The race display's layout, written in full: the original keeps the first loop's counter in a saved register shared with the second loop ($s2) and loads D_800CC088 before the first store; here the first counter is a temporary and the text's height is reloaded in another order (132 off, 61 aligned).
 void func_8005CA00(Own37 *o) {
     int i, j, s;
     Txt37 *t = func_800891E8(func_80078FC4(&D_800CBC94, o->m_18)->m_30, o->m_C4[0]);
@@ -888,8 +889,13 @@ void func_8005CA00(Own37 *o) {
             } else {
                 o->m_3AC = 0x54;
             }
-            o->m_3C4.pad = t->m_34 >> 1;
-            o->m_3C4.y = t->m_34 >> 2;
+            // These two in dos, the sweep's (73 to 61 aligned with the next three)
+            do {
+                o->m_3C4.pad = t->m_34 >> 1;
+            } while (0);
+            do {
+                o->m_3C4.y = t->m_34 >> 2;
+            } while (0);
             o->m_3BC.pad = 4;
             o->m_3BC.y = t->m_34 >> 1;
             o->m_3BC.z = 0;
@@ -901,8 +907,8 @@ void func_8005CA00(Own37 *o) {
             o->m_3C4.y = 8;
             o->m_3C4.pad = ((t->m_34 * 3) << 12 >> 14) - 8;
             o->m_3BC.pad = 2;
-            o->m_3BC.y = t->m_34 >> 1;
             o->m_3B4 = 0x800000;
+            o->m_3BC.y = t->m_34 >> 1;
             o->m_3B0 = (g[4] - g[0]) >> 1;
             do {
                 o->m_3BC.z = 0;
@@ -926,7 +932,9 @@ void func_8005CA00(Own37 *o) {
     do {
         o->m_3CC.x = -func_800803C4(D_800CBD58[o->m_3DC], s);
     } while (0);
-    o->m_3CC.y = o->m_3D4.y = o->m_3C4.y + o->m_3C4.pad + 2;
+    do {
+        o->m_3CC.y = o->m_3D4.y = o->m_3C4.y + o->m_3C4.pad + 2;
+    } while (0);
     o->m_3D4.pad = o->m_3C4.y;
     o->m_3CC.pad = -(*(u8 *)D_800CBD58[o->m_3DE] * 2);
     for (j = 2; j >= 0; j--) {
@@ -945,7 +953,9 @@ void func_8005CA00(Own37 *o) {
         } else {
             id = 0x33;
         }
-        o->m_3B8[j].m_34 = func_8005C424(o, id);
+        do {
+            o->m_3B8[j].m_34 = func_8005C424(o, id);
+        } while (0);
     }
 }
 #else

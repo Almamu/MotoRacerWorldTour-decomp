@@ -1623,6 +1623,15 @@ pointer bumped by 0x40 is set up before the loop's counter. chunk_31's
   field's store is the function's last statement: stored earlier, GCC
   shares one register between them. chunk_45's `func_8006C094` (22 off to
   0, with the other stores in the original's order too).
+- **A constant shared with a test, across calls: a local set twice.**
+  When a value is tested against a constant (`if (k != -1)`) and the same
+  constant is stored after some calls, CSE reuses the test's register
+  for the store, and that register then lives in a saved register across
+  the calls; the original loads the constant again at the store. A local
+  set only once to it is CSE'd the same way; a local that another arm
+  (or the return) sets too isn't: `v = -1; ... p->m_44 = v;` with `v = j;
+  func(o, v, k);` in the `else`. chunk_37's `func_8005BFEC` (54 off to
+  0, the permuter's).
 - **A shift into a new variable.** When the original's `sra` writes
   another register than its source (`sra $v0, $v1, 8`), the shifted value
   is a variable of its own: chunk_07's `func_80020AE4` matched (17 off)
