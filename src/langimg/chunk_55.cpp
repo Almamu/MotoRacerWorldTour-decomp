@@ -93,6 +93,9 @@ extern u32 *D_800CBDC0;  // the ordering table
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     } while (0)
+// x's value hidden from GCC (an empty asm that reads and writes it): what it was copied from is
+// no longer an equivalent, so the copy stays a register of its own (func_800803C4's string)
+#define OPAQUE55(x) __asm__("" : "+r"(x))
 extern short D_800CBCD8;
 extern short D_800CBCDA;
 extern short D_800CBCDC;
@@ -622,14 +625,13 @@ void func_80080040(Font55 *f, u8 *s, int x, int y, short *r) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_80080040);
 #endif
 
-#ifdef NON_MATCHING
-// 61 off, all shifted by the first instruction: the original copies s to $a2 at the start
-// (w in $a1) and has first and the spacing in $a3 and $t0 where ours has them the other way. The
-// loop isn't one to GCC in the original (no constant hoisted, the test at the bottom): a goto
-// gives that shape; the two tests as two returns and the glyphs' address in a local taken before
-// the spacing give the start's.
-/* A string's width: glyphs, spaces, a skipped code, icons. */
-int func_800803C4(Font55 *f, u8 *s) {
+/* A string's width: glyphs, spaces, a skipped code, icons. The string goes through OPAQUE55 first:
+ * the original copies it out of $a1 at the entry and tests and walks the copy, the width in $a1.
+ * A plain copy is coalesced with the parameter (or CSE has the tests read the parameter), and the
+ * width then skips $a1, which the parameter prefers. The loop isn't one to GCC in the original
+ * (no constant hoisted, the test at the bottom): a goto gives that shape. */
+int func_800803C4(Font55 *f, u8 *str) {
+    u8 *s = str;
     int w;
     int c;
     int first;
@@ -638,6 +640,7 @@ int func_800803C4(Font55 *f, u8 *s) {
     int space;
     Glyph55 *gl;
 
+    OPAQUE55(s);
     if (!s) {
         return 0;
     }
@@ -654,12 +657,17 @@ int func_800803C4(Font55 *f, u8 *s) {
         sp = D_800C89E0;
     }
     space += sp;
-    /* a loop GCC doesn't see as one: a goto */
     goto next;
 loop:
     if (c >= first && c <= last) {
         w += sp;
-        w += gl[c - first].m_02;
+        /* the glyph's offset scaled apart (gl[k] adds the index first), and the add in a
+         * do { } while (0): first and the spacing then take $a3 and $t0 */
+        do {
+            int o = (c - first) * 4;
+
+            w += ((Glyph55 *)((u8 *)gl + o))->m_02;
+        } while (0);
     } else if (c == ' ') {
         w += space;
     } else if (c == 1) {
@@ -676,9 +684,6 @@ next:
     }
     return w;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_800803C4);
-#endif
 
 /* A character's place in the font's symbols. */
 int func_800804B8(s8 c) {
@@ -810,12 +815,13 @@ static inline void SetCol55(u32 *p) {
 }
 
 #ifdef NON_MATCHING
-// 16 off: the colour through an inline with the codes as K55's (each a register, 0x64000000
+// 13 off: the colour through an inline with the codes as K55's (each a register, 0x64000000
 // hoisted out of the loop), the ordering table's entry through an inline (`len > z`: with
 // `z < len`, or a macro, GCC compared with slti; the last one through a local). The flags read
 // again for the 0x300 test (`(flags = D_800C89D0) & 0x300`) give the original's copy of them
 // into $a3, the half width through d and h declared before flags its registers (27 off before).
-// Left: the cell width's load in $a2, and the last entry's 1 and link in other registers.
+// The cell width read through the glyph pointer the loop uses (one `g` for the function) gives
+// its load's $a2 (16 to 13). Left: the last entry's 1 and link in other registers.
 /* A text in the font's fixed width ('W''s), each glyph centred in its cell, aligned by
  * D_800C89D0's flags; the n-th character is the one being edited: *a's choice put in the text
  * (*a set from it first unless *b is -1 or n), blinking when flag 0x8000 is set. *b = n. */
@@ -829,9 +835,11 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
     short cx;
     short i;
     int c;
+    Glyph55 *g;
 
     pal = (D_800C89E4 != -1 ? D_800C89E4 : f->m_14) << 16;
-    wd = f->m_18['W' - f->m_02].m_02;
+    g = &f->m_18['W' - f->m_02];
+    wd = g->m_02;
     s = t;
 
     if (!D_800C89D0) {
@@ -883,7 +891,8 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
         case ' ':
             if (f->m_02 <= ' ') {
                 u32 *p = D_800C8C70;
-                Glyph55 *g = &f->m_18[c - f->m_02];
+
+                g = &f->m_18[c - f->m_02];
 
                 p[0] = 0x04000000;
                 SetCol55(p);
@@ -903,7 +912,6 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
             u8 k = c - f->m_02;
 
             if (k < f->m_01) {
-                Glyph55 *g;
                 u32 *p;
 
                 if (f->m_08) {

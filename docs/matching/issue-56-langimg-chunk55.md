@@ -212,3 +212,24 @@ Two of the functions with nine saved registers, both parked:
   equivalence's register), so it isn't the original either. With a real
   `while` loop `first` and the spacing take the original's `$a3` and
   `$t0`, but the loop's constants are hoisted.
+
+## Group 4, wave 4l
+
+- `func_800803C4` matches (from 61 off). The string copied and passed
+  through an empty asm that reads and writes it (`u8 *s = str;
+  OPAQUE55(s);`, `__asm__("" : "+r"(x))`) gives the original's copy out
+  of `$a1` at the entry, the width in `$a1` (9 off); the glyph's width
+  added in a `do { } while (0)` puts `first` and the spacing in `$a3` and
+  `$t0` (1), and the offset scaled in a local and added to a byte pointer
+  (`int o = (c - first) * 4; ... (u8 *)gl + o`) the last `addu`'s
+  operands in the original's order.
+- `func_800806D4` from 16 to 13 off. The cell width read through the
+  loop's glyph pointer, one `g` for the whole function (`g =
+  &f->m_18['W' - f->m_02]; wd = g->m_02;`, the loop's two block-local
+  `g`s gone), gives its load's `$a2` and the `addu`'s operand order.
+  Left: the last ordering table entry's 1 and length (the original's
+  `$a0` and `$v1`, ours the other way in every form of the clamp tried:
+  statement orders, a local for the length, `do { } while (0)`s), and the
+  link registers that follow. A permuter run found only a `1` set on one
+  path.
+
