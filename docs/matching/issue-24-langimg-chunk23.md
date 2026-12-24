@@ -5,8 +5,8 @@ A C++ class of named objects with a small state machine, its vtable at
 stage: its tables, its sounds, its numbers from the race's settings.
 One file, `src/langimg/chunk_23.cpp`, 0x8003F6B8-0x8004184C.
 
-55 functions: 53 match, 1 is parked, 1 is still asm (the constructor
-matched during chunk_45, #46).
+55 functions: 53 match, 2 are parked (the constructor matched during
+chunk_45, #46).
 
 ## The settings
 
@@ -32,7 +32,7 @@ return 0 or 1, or nothing.
 |---|---|---|
 | `func_8003F6B8` | matches | a scene's items' object lists |
 | `func_8003F740` | matches | eight script handlers set by name |
-| `func_80040E98` | asm | 621 instructions |
+| `func_80040E98` | parked | the menu's frame by mode: one instruction out of place from the start |
 | `func_8003FC28` | matches | a sound from one of two tables |
 | `func_8003FC94` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
 | `func_8003FCF8` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
@@ -135,3 +135,25 @@ and a `goto` to the return; the length again as `d->m_len` in the call
 the source and length in locals (27); a 15-minute permuter run (the
 length read as `d->m_len` in the test and the call, 23 off but a lower
 score).
+
+`func_80040E98` (621 instructions, untouched before) is written and
+parked: the menu's frame by the scene's mode (mode 0: a key's record
+started, the cue's time run down, the handlers of kind 12 set; mode 4:
+the menu entered; mode 6: the keys read, back or a choice, then all
+fourteen cleared), then the scene's flag 0x40 from the state, a sound
+for the names' first entry and the object's peer flagged. 576 off, but
+nearly all of it is one instruction out of place from the start: the
+original loads the scene's mode in the delay slot of the `m_64` load,
+before the store to `m_04` (into `$a1`), where GCC loads it after the
+store (into `$a0`) in every order of the statements tried; with
+`-fno-gcse` that part comes out right (and the rest further off). What
+the original's shape needed: the cases in the order 0, 4, 6; the keys as
+C++ references (`int &k34 = k->m_34;`, thirteen spilled pointers in the
+original's stack order); the scene's reset as an inline whose four flag
+clears go through `Bit23(n)` (four `and`s); a second pointer to the
+names (`names = v`, the one tested, kept on the stack); the flag 0x40 from
+a local set to 1 when the state is 1 or 3; `D_800CABB8` small (added to
+the chunk's `--small-externs`, `%gp_rel` in the original). `Named` got
+the list at 0xA8, the records at 0xB0 and `m_130`, `m_140` became
+signed (`lb`), `NamedOwner` its vtable and fields to 0x494, `Scene` its
+`m_04`.

@@ -40,11 +40,21 @@ struct Named {
     void *m_9C;
     void *m_A0;
     int m_A4;
-    u8 m_A8[0x8C];
+    u8 m_A8[4]; // a list (chunk_25's)
+    int m_AC;
+    struct Rec23 {
+        int m_00; // a name
+        int m_04;
+        int m_08;
+        int m_0C; // a sound, or -1
+        int m_10; // flags
+    } m_B0[4];    // what a key starts, by m_130
+    u8 m_100[0x30];
+    int m_130;
     struct Named *m_134;
     NamedOwner *m_138;
     int m_13C;
-    u8 m_140;
+    signed char m_140;
     u8 m_141;
     u8 m_142[6];
     int m_148;
@@ -81,8 +91,19 @@ struct NamedEntry {
 
 // What m_138 points at
 struct NamedOwner {
-    u8 m_00[0x37C];
+    u8 m_00[0x68];
+    VtEntry *m_vtable;
+    u8 m_6C[0x288];
+    int m_2F4;
+    u8 m_2F8[0xC];
+    int m_304;
+    u8 m_308[0x54];
+    int m_35C;
+    u8 m_360[0x18];
+    int *m_378;
     short *m_37C;
+    u8 m_380[0x114];
+    int m_494;
 };
 
 // What m_A0 points at: two arrays
@@ -127,7 +148,9 @@ struct View23 {
 };
 // A scene: its items
 struct Scene {
-    u8 m_00[0x74];
+    u8 m_00[4];
+    int m_04;
+    u8 m_08[0x6C];
     Handlers23 m_74; // its script's handlers
     u8 m_90[0x9E0];
     int m_count; // 0xA70
@@ -879,4 +902,314 @@ int func_80040E50(Named *o) {
     return 1;
 }
 
+// The keys a scene's menu reads (14 words at its m_A9C + 8)
+struct Keys23 {
+    int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30, m_34;
+};
+// What func_80044C54 gives
+struct Cue23 {
+    u8 m_00[8];
+    int m_08; // time left
+    int m_0C;
+    int m_10; // flags
+};
+extern "C" {
+void func_80044DFC(Named *o);
+void func_8003BF0C(void *s);
+void func_8006F7D4(void);
+void func_8006F7A0(void);
+Cue23 *func_80044C54(void *l);
+int func_80044B88(void *l);
+int func_80044BF8(void *l);
+void func_8003CD30(void *s);
+void func_8003CC78(void *s, int name, int a);
+void *func_8003CBA0(void *s, const char *name, int a);
+int func_800A6818(void);
+void func_800A6788(int a, int b);
+void func_800A67E8(int a);
+void func_80048CFC(NamedOwner *w);
+void func_80051A84(int a, NamedOwner *w);
+void func_8005C0E4(NamedOwner *w);
+Named *func_80078FE8(int *list, int s);
+int strncmp(const char *a, const char *b, unsigned int n);
+extern int D_800CABB8;
+extern int D_800D5EC4;
+extern int D_800D5F60;
+extern int D_800D6128;
+extern char D_800C4FE0[];
+extern char D_800C4FE8[];
+int func_80040E98(Named *o);
+}
+
+static inline int Bit23(int n) {
+    return 1 << n;
+}
+
+// The scene back to mode 0 and its flags 0 to 3 off
+static inline void Reset23(void *p) {
+    Scene *t = (Scene *)p;
+
+    t->m_A90 = 0;
+    t->m_A84 = 0;
+    t->m_A94 = t->m_A94 & ~Bit23(0) & ~Bit23(1) & ~Bit23(2) & ~Bit23(3);
+}
+
+#ifdef NON_MATCHING
+// 576 of 621 off, nearly all of it one instruction out of place from the start: the original loads the scene's mode
+// into the m_64 load's delay slot before the store to m_04 (into $a1), GCC after the store (into $a0); with -fno-gcse
+// that part is right but the rest is further off. The keys as references (spilled pointers, as the original), the
+// four flag clears through Bit23 (four ands, not one) and the second pointer to the names (on the stack) are the
+// original's.
+/* The menu's frame: by the scene's mode, the key's record started (mode 0) or the keys read
+ * (mode 6: back, a choice, the options), then the scene's flag 0x40 from the state. */
+int func_80040E98(Named *o) {
+    Keys23 *k;
+    char **v;
+    char **names;
+    int mode;
+    int reset;
+    int done;
+    int quit;
+    int on;
+    int one;
+
+    func_80044DFC(o);
+    k = (Keys23 *)(((Scene *)o->m_A0)->m_A9C + 8);
+    func_8003BF0C(o->m_A0);
+    {
+        Scene *a = (Scene *)o->m_A0;
+
+        a->m_04 = o->m_64;
+        mode = a->m_A90;
+    }
+    o->m_15C = 1;
+    reset = 0;
+    if (((Scene *)o->m_A0)->m_A90 == 1 || ((Scene *)o->m_A0)->m_A90 == 4) {
+        v = ((Scene *)o->m_A0)->m_A84;
+    } else {
+        v = ((Scene *)o->m_A0)->m_A80;
+    }
+    names = v;
+    done = 0;
+    on = 1;
+    one = 1;
+    switch (mode) {
+    case 0: {
+        void *l;
+
+        if (o->m_13C == 1) {
+            func_8006F7D4();
+        }
+        if (o->m_13C == 3) {
+            Cue23 *c = func_80044C54(o->m_A8);
+
+            if (c && (c->m_10 & ~0xFFF) == 0x4000) {
+                func_8006F7D4();
+            }
+        }
+        l = o->m_A8;
+        if ((u32)(o->m_13C - 2) < 2) {
+            VCALL1(o, 23, 1);
+        }
+        func_80044BF8(l);
+        if (o->m_130 != -1) {
+            Named::Rec23 *r = &o->m_B0[o->m_130];
+
+            func_8003CD30(o->m_A0);
+            func_8003CC78(o->m_A0, r->m_00, 0);
+            reset = 1;
+            Reset23(o->m_A0);
+            r->m_08 = r->m_04;
+            if (r->m_10 & 0xC00) {
+                func_8006F7D4();
+            }
+            if (r->m_10 & 3) {
+                if (r->m_0C == -1) {
+                    func_800A67E8(0);
+                } else {
+                    func_800A6788(r->m_0C, 1);
+                }
+            }
+            o->m_130 = -1;
+            o->m_13C = 3;
+        } else if (o->m_13C == 3) {
+            Cue23 *c = func_80044C54(l);
+
+            if (c && !o->m_138->m_35C) {
+                int f = c->m_10;
+                int end = 0;
+
+                if ((f & 0xC0) && c->m_08 >= 0) {
+                    c->m_08 -= D_800D6128;
+                    end = c->m_08 < 0;
+                }
+                if ((f & 0x30) && func_800A6818()) {
+                    end = 1;
+                }
+                if (end && !func_80044B88(l)) {
+                    func_8003CBA0(o->m_A0, D_800C4FE0, 0);
+                }
+            }
+        }
+        if (o->m_168 == 0) {
+            int i;
+
+            for (i = 0; i < o->m_16C; i++) {
+                func_8003EC90(o->m_A0, 12, i, (int)func_8003FF70);
+            }
+            o->m_16C = 0;
+            o->m_168 = -1;
+        } else if (o->m_168 != -1) {
+            o->m_168--;
+        }
+        break;
+    }
+    case 4:
+        func_800AFC0C(o->m_60, o);
+        func_8003E3AC((Scene *)o->m_A0);
+        ((Scene *)o->m_A0)->m_A90 = 3;
+        if (o->m_160) {
+            o->m_168 = 10;
+        }
+        o->m_16C = o->m_164;
+        break;
+    case 6: {
+        int &k34 = k->m_34;
+        int &k00 = k->m_00;
+        int &k30 = k->m_30;
+        int &k04 = k->m_04;
+        int &k08 = k->m_08;
+        int &k0C = k->m_0C;
+        int &k10 = k->m_10;
+        int &k14 = k->m_14;
+        int &k18 = k->m_18;
+        int &k1C = k->m_1C;
+        int &k20 = k->m_20;
+        int &k24 = k->m_24;
+        int &k28 = k->m_28;
+        int &k2C = k->m_2C;
+
+        quit = 0;
+        D_800CABB8 = k24;
+        if (o->m_13C == 3) {
+            reset = 1;
+            o->m_AC = -1;
+            if (func_80044B88(o->m_A8)) {
+                Reset23(o->m_A0);
+            } else {
+                done = 1;
+            }
+        } else if (o->m_13C == 2) {
+            done = 1;
+            on = 0;
+        } else if (k2C) {
+            func_8003CC78(o->m_A0, o->m_A4, 0);
+        } else if (!k34) {
+            if (k00) {
+                o->m_138->m_304 = 0;
+                done = 1;
+                o->m_138->m_2F4 = one;
+            } else if (k08) {
+                D_800D5F60++;
+                o->m_138->m_304 = 0;
+                done = 1;
+                o->m_138->m_2F4 = one;
+            } else if (k18) {
+                o->m_138->m_304 = one;
+                o->m_138->m_2F4 = one;
+                done = 1;
+                o->m_A4 = (int)((Scene *)o->m_A0)->m_A80;
+            } else if (!k04) {
+                if (k0C || o->m_140) {
+                    done = 1;
+                    o->m_140 = 0;
+                    o->m_170 = 10;
+                    o->m_160 = 0;
+                } else if (k30) {
+                    D_800D49EC = 4;
+                    quit = 1;
+                } else if (k10) {
+                    quit = 1;
+                } else if (k14) {
+                    D_800D5EC4 = 0;
+                    if (*o->m_138->m_378 & 0xA8) {
+                        D_800D49EC = 6;
+                    }
+                    quit = 1;
+                }
+            }
+        }
+        if (k1C) {
+            quit = 1;
+        }
+        if (quit) {
+            func_8003B734(o->m_A0, 1, 0);
+            func_80048CFC(o->m_138);
+        } else {
+            if (o->m_138->m_2F4) {
+                func_80051A84(o->m_138->m_494, o->m_138);
+            }
+            if (done) {
+                if (on) {
+                    func_8006F7A0();
+                }
+                VCALL1(o->m_138, 22, 1);
+                Reset23(o->m_A0);
+                VCALL1(o, 22, 0);
+                VCALL1(o, 23, 0);
+                if (one) {
+                    VCALL1(o->m_138, 24, 1);
+                    VCALL1(o, 24, 0);
+                }
+                o->m_15C = 0;
+            }
+        }
+        ((Scene *)o->m_A0)->m_A90 = 0;
+        ((Scene *)o->m_A0)->m_A84 = 0;
+        func_8003CD30(o->m_A0);
+        o->m_13C = 0;
+        func_8003EC90(o->m_A0, 0, 0, 0);
+        func_8003EC90(o->m_A0, 0, 1, 0);
+        k34 = 0;
+        k00 = 0;
+        k30 = 0;
+        k04 = 0;
+        k08 = 0;
+        k0C = 0;
+        k10 = 0;
+        k14 = 0;
+        k18 = 0;
+        k1C = 0;
+        k20 = 0;
+        k24 = 0;
+        k28 = 0;
+        k2C = 0;
+        break;
+    }
+    }
+    {
+        int b = 0;
+
+        if (o->m_13C == 1 || o->m_13C == 3) {
+            b = 1;
+        }
+        ((Scene *)o->m_A0)->m_A94 = (((Scene *)o->m_A0)->m_A94 & ~0x40) | (b << 6);
+    }
+    if (o->m_13C == 3) {
+        Cue23 *c = func_80044C54(o->m_A8);
+
+        if (c && (c->m_10 & ~0xFFF) == 0x1000) {
+            ((Scene *)o->m_A0)->m_A94 &= ~0x40;
+        }
+    }
+    if (reset && names && !strncmp(*v, D_800C4FE8, 13)) {
+        func_8005C0E4(o->m_138);
+    }
+    if (o->m_state != -1) {
+        func_80078FE8(D_800CBC94, o->m_state)->m_14[0] |= 1;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_23", func_80040E98);
+#endif

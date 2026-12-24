@@ -1265,6 +1265,16 @@ to 0).
 
 ### Pointers and locals
 
+- **Field addresses spilled to the stack: C++ references.** When the
+  original computes a dozen addresses of one struct's fields at the top
+  of a block (`addiu $t0, $s0, 0x34; sw $t0, 0x14($sp)` ...), tests the
+  fields through the struct's register and stores to them at the end
+  through the spilled addresses, the source declared references:
+  `int &k34 = k->m_34;` and so on, in the stores' order. GCC keeps each
+  reference as a pointer, folds the reads into the struct's offsets and
+  needs the pointers again after the calls (chunk_23's `func_80040E98`,
+  the menu's keys cleared after a frame: thirteen addresses in the
+  original's order and stack slots).
 - **A spill's store shows where the variable is set.** GCC stores a
   spilled pseudo to its stack slot right after the instruction that sets
   it. chunk_09's `func_8002385C` spills the gears' pointer after the
@@ -1867,6 +1877,12 @@ words through `$t2`-`$t5`.
   them with one `ori`: read into an `int` (`lh`), `f &= ~1; f &= ~2;`
   kept the two `and`s. As bitfields GCC merged the clears into one
   `andi`; in a `short` local the last clear went through `sll`/`sra`.
+  When the original clears them in one expression (one `lw`, four `and`s
+  with `-2`, `-3`, `-5`, `-9`, one `sw`), the masks come from an inline:
+  `f & ~Bit(0) & ~Bit(1) & ~Bit(2) & ~Bit(3)` with `static inline int
+  Bit(int n) { return 1 << n; }` keeps the four `and`s, where `f & ~1 &
+  ~2 & ~4 & ~8` folds to one mask (chunk_23's `func_80040E98`, its
+  scene's reset written three times).
 - **Narrow parameters are extended by the callee.** A `char` or `short`
   parameter gets an `sll`/`sra` (or `andi`) at the start of the function;
   if the original has none, the parameter is an `int`, even when only its
