@@ -50,14 +50,14 @@ globals.
   - `func_8002D3C0`: GCC loads the channel's value once, before the
     state's test, for both the 0xFE0 test and the rate after it; the
     original loads it after the test and again for the rate (76 off).
-- **Still asm.** `func_8002B91C` (1390 instructions), not tried.
+- **`func_8002B91C`** (1390 instructions): written and parked in wave 7, below.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
 | `func_8002B800` | matches | a point checked against the ground |
-| `func_8002B91C` | asm | 1390 instructions |
+| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1385 of 1390 instructions, registers: the bike in `$s3` for `$s4`) |
 | `func_8002CED4` | matches | a vector's height eased |
 | `func_8002D1EC` | matches | a vector's height eased towards a plane |
 | `func_8002D3C0` | matches | the channel at 0x534's states (wave 4) |
@@ -79,3 +79,40 @@ From 76 off to matching:
   test, as the original (76 to 2).
 - **The flag as a test:** `on = (b->m_5CC->m_00 & 0x200) != 0;`, not
   `((u32)m_00 >> 9) & 1`, which shifted in place (2 to 0).
+
+## Wave 7, group 1e: `func_8002B91C` written (parked)
+
+The bike's wheels on the ground (1390 instructions, untouched before;
+called from chunk_38 with the front and back contacts' points and
+normals). Each normal pointing up is taken, with its point's height
+(0x24C, 0x250). On a bike (kinds 1 and 2) moving or on the ground with
+the front down, the slope across the bike makes a wheelie or stoppie
+(0x424, cut by the ramp flag 0x40D from `func_80063A04`) that tilts the
+front point, which `func_8002B800` puts back on the ground. Kind 3 (the
+quad?) finds a step too high for a wheel (0x114 front, 0x118 back, by the
+speed `st`) and bounces the velocity off it, and holds a wheel at a wall
+(0x52E, 0x52F). Then both wheels are kept within the suspension's travel
+(`m_B4` to `m_C8` of the motor; pushing one up moves the other unless the
+bike is rising), the middle (`m_5D0`) set between them, a fall flagged
+when a wheel lands with 0x52C/0x52D set, the pitch (0x154), the ground's
+normal under the higher wheel (0x3B8) and the lean's limit (0x3B0).
+
+Written from m2c and the asm, it came to 1384 instructions and 27 runs:
+
+- **No pointer locals.** The original's pointer registers and spill
+  slots (`&b->m_254` in `$s7` and at 0x120, `&b->m_260` at 0x110 and
+  0x124, `&b->m_240` at 0x11C, `&b->m_234` set in several delay slots)
+  are global CSE's: plain `&b->m_254` everywhere gives the same copies.
+  Named pointers were worse.
+- **0x52C as a halfword** (`*(u16 *)b->m_52C`, the two fall flags tested
+  at once); the flags are `s8`, as `m_2DE`.
+- **The pitch's negation after the division**, and the lean's clamp
+  through a local.
+
+Left (1385 of 1390, 22 runs): the bike's pointer is in `$s3` where the
+original has `$s4` (`&nf` the other way round), so most instructions
+differ by a register; the spill slot of `&b->m_260` is after the two
+step flags' (0x118 for 0x110); `|s|` is copied once more in the
+original (`$a3`) in the wheelie's ramp; and `f118 = d > 0x1000` gives
+`xori` where the original has `sltiu` (`!`, `== 0` and `>=` forms
+the same).

@@ -1950,6 +1950,14 @@ a test jump threading removed: `if (a && b) x = 1; else if (a || b) x = 1;
 else x = 0;` gives it (the `b` test on the `a` path is threaded to the
 store, its load stays). chunk_14's `func_8002D870`.
 
+**Field addresses in saved registers and spill slots can be global
+CSE's.** chunk_13's `func_8002B91C` keeps `&b->m_254` in `$s7` and a
+copy at 0x120, `&b->m_260` at 0x110 and 0x124, and sets `&b->m_234`'s
+register in several delay slots (where GCSE inserted it on each path).
+With GCSE on (the chunk's default), plain `&b->m_254` at every use gives
+exactly those copies; named pointer locals were further off. Try the plain
+expressions before inventing variables for such registers.
+
 **A null pointer set first.** `return i < 0 ? 0 : &r->m_entries[i];`
 compiles to the address, a `j` over the null's `addu $v0, $zero, $zero`;
 the original's `bltz` with the null in its delay slot and no jump is `e =
