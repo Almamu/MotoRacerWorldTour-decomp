@@ -111,7 +111,7 @@ static inline Prim60 *Take60(List60 *l) {
 /* An entry's n faces made into packets, one list of each kind (flat or
  * shaded, three or four points), each node from its kind's pool; the lists
  * kept for this frame's parity, with whether a pool ran out.
- * Parked, 99 off, registers only, in the four cases' bodies: the flags
+ * Parked, 97 off (90 aligned), registers only, in the four cases' bodies: the flags
  * word takes a register after the packet's values where the original has
  * $v1 for it, which moves the rest. GCC's first scheduling pass reads the
  * flag bits before the packet's stores, so the last value read for them
@@ -120,7 +120,8 @@ static inline Prim60 *Take60(List60 *l) {
  * original's reloads through $t9 are theirs, not an array's), each case's
  * values declared in its own block, the faces as a pointer parameter, the
  * packet's address taken before the pool's test, and the fail flag set in
- * each case before the jump out (more references: it takes $s3). */
+ * each case before the jump out (more references: it takes $s3), and the
+ * four-point mask in a variable of its own (computed into k it took $a1). */
 void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
     Prim60 *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
     Prim60 *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
@@ -136,7 +137,8 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
     }
     do {
         u32 fl = f->m_00;
-        int k = (fl & 0xC) == 0xC;
+        u32 q = fl & 0xC;
+        int k = q == 0xC;
         Uv60 *uv;
 
         if (fl & 0x10) {

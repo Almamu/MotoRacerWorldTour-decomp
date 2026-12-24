@@ -280,3 +280,10 @@ and `free` declarations went (`psyq.h` has them).
 
 - `func_80085888` (9 off): the three image words read into locals before
   their stores (10 aligned), or through a `Cfg58 *` (12): no better.
+- `func_80086424` (45 aligned): `regprio.py --local` has the fraction's
+  division result (local, `$a1`) and `r` (global, `$a1` too) sharing a
+  register; in the original both are `$a2`, so something else holds `$a1`
+  across `r`'s life there. The first difference's loads put before the
+  division in the source (as `d0 = x - y; f = ...; d0 *= (short)f;` or
+  `int x0 = c->m_48.x;` first) change nothing: the first scheduling pass
+  puts them back.
