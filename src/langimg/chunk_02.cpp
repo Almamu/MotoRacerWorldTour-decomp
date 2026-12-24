@@ -7,10 +7,18 @@
 
 extern "C" {
 
-#ifdef NON_MATCHING
-/* Equivalent; the original keeps all its constants (1, the packets' tags
- * and codes) in saved registers through the loop, which loop-local
- * variables only partly bring about */
+// The ordering table entry z, or the last one: z in a variable set again
+static inline int OT_Z02(int z) {
+    if (z >= D_800CBDC4->len) {
+        z = D_800CBDC4->len - 1;
+    }
+    return z;
+}
+
+/* The links through ADD_PRIM_E, the sprite's entry clamped in an inline
+ * with z in a variable (OT_Z02), the quads' colours before their corners,
+ * the mode packet through a pointer of its own
+ * (docs/matching/issue-3-langimg-chunk02.md). */
 /* Draws a list of 2D items at (x, y), aligned by align (0x10 centred,
  * 0x20 right; 0x100 middle, 0x200 bottom), at the ordering table's
  * entry 1. */
@@ -53,13 +61,13 @@ void func_80015798(UiList *l, int x, int y, int align) {
             p[3] = XY(x1, y0);
             p[4] = XY(x0, y1);
             p[5] = XY(x1, y1);
-            ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
+            ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
             D_800C8C70 += 0x18;
             if (abe) {
                 p = (u_long *)D_800C8C70;
                 p[0] = 0x01000000;
                 p[1] = 0xE1000200 | (((it->semi - 1) & 3) << 5);
-                ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
+                ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
                 D_800C8C70 += 8;
             }
             break;
@@ -74,20 +82,20 @@ void func_80015798(UiList *l, int x, int y, int align) {
 
             p[0] = 0x08000000;
             p[1] = ((abe | 0x38) << 24) | it->color;
-            p[2] = XY(x0, y0);
             p[3] = it->color1;
-            p[4] = XY(x1, y0);
             p[5] = it->color2;
-            p[6] = XY(x0, y1);
             p[7] = it->color3;
+            p[2] = XY(x0, y0);
+            p[4] = XY(x1, y0);
+            p[6] = XY(x0, y1);
             p[8] = XY(x1, y1);
-            ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
+            ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
             D_800C8C70 += 0x24;
             if (abe) {
                 p = (u_long *)D_800C8C70;
                 p[0] = 0x01000000;
                 p[1] = 0xE1000200 | (((it->semi - 1) & 3) << 5);
-                ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
+                ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
                 D_800C8C70 += 8;
             }
             break;
@@ -104,28 +112,28 @@ void func_80015798(UiList *l, int x, int y, int align) {
 
             p[0] = 0x04000000;
             p[1] = color | (abe ? 0x66000000 : 0x64000000);
-            p[2] = XY(x0, y0);
             p[3] = *(u16 *)t | (t->clut << 16);
             p[4] = XY(w, h);
-            ADD_PRIM(D_800CBDC0 + OT_Z(1), D_800C8C70);
+            p[2] = XY(x0, y0);
+            ADD_PRIM_E(D_800CBDC0 + OT_Z02(1), D_800C8C70);
             D_800C8C70 += 0x14;
             t->tpage &= ~0x60;
             if (abe) {
                 t->tpage |= ((it->semi - 1) & 3) << 5;
             }
-            p = (u_long *)D_800C8C70;
-            p[0] = 0x01000000;
-            p[1] = 0xE1000200 | (t->tpage & 0x1FF);
-            ADD_PRIM(D_800CBDC0 + OT_Z(1), D_800C8C70);
+            {
+                u_long *q = (u_long *)D_800C8C70;
+
+                q[0] = 0x01000000;
+                q[1] = 0xE1000200 | (t->tpage & 0x1FF);
+            }
+            ADD_PRIM_E(D_800CBDC0 + OT_Z02(1), D_800C8C70);
             D_800C8C70 += 8;
             break;
         }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_02", func_80015798);
-#endif
 
 extern u8 D_800B8868;
 /* A table declared as its first entry and indexed by bytes: the index's

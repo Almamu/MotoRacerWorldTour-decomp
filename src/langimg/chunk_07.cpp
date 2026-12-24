@@ -97,7 +97,8 @@ extern short D_800CA968[256]; // random 4.12 fractions
 }
 
 #ifdef NON_MATCHING
-/* A first draft (263 off, 2 instructions short): registers. The original
+/* A first draft (259 off, 206 aligned, 1 instruction short; both links
+ * as ADD_PRIM_E, 212 aligned with ADD_PRIM): registers. The original
  * spills the camera position, the depth limit, the last sprite and the
  * count and reloads them through $t7, $s1 and $s4 (reload's spill
  * registers, which also take the zeros of the translation and DQB), as
@@ -256,10 +257,10 @@ void func_8001F7E4(Particles *ps) {
             }
         }
         GTE_MFC2(z, 7);
-        ADD_PRIM(ot + (z < lim ? z : len - 6), p);
+        ADD_PRIM_E(ot + (z < lim ? z : len - 6), p);
         p = q;
         if (dbl) {
-            ADD_PRIM(ot + (z < lim ? z : len - 6), p);
+            ADD_PRIM_E(ot + (z < lim ? z : len - 6), p);
             p = q + 10;
         }
         n++;
