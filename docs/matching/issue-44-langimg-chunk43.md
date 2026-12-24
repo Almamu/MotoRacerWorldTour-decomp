@@ -136,3 +136,17 @@ in the original.
 
 The greedy pass kept, parked: `func_80068900` (91 to 63: `done = 1`
 after `k = 0`).
+
+### Wave 8 (group 3l), second batch
+
+`func_80068900`: 91 to 6 off. The aligned sweep's split (`bits &=
+0x3F;` apart, 33 to 17 aligned), then by hand: the first test inverted
+with its `done = 1` in the `else` (the original lays it out last, after
+the third branch's `j`), the third branch's `done = 1` before `k = 0` (in
+the other order cross-jumping merged it with the first's), the bit tests
+as `== 0` (`!(...)` gives `xori`), bit 0 tested by the `while` itself
+rather than in the `if`, and `own != m->m_54` in the loop's test (`bne`'s
+operands). Left: the next model's mask is loaded with `$a1`/`$a0` for the
+table and its index where the original has `$a0`/`$a2`: the index or the
+row in locals, the mask split or not, didn't move them; the permuter's
+only zero was a `n->m_210++; n->m_210--;` pair.

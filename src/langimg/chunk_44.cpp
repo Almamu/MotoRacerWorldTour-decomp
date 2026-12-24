@@ -602,7 +602,9 @@ void func_80069C28(int *st, int i, Ply44 *p) {
     }
     if (st[2 + i] < 5 && st[i] == 75) {
         D_800D11A8[i] = lvl - st[2 + i] * 2;
-        D_800D11C0[i] = 5;
+        do {
+            D_800D11C0[i] = 5;
+        } while (0);
         st[2 + i]++;
         any = 1;
     }

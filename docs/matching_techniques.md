@@ -40,7 +40,7 @@ executables `OK` counts.
 | `tools/try_func.py NAME [FILE] [-D NON_MATCHING] [-v] [--gcc V] [--cflags F]` | Compiles one source with the Makefile's own command for its chunk and compares one function with its `.s`, word by word (relocated fields masked). `--cflags` go last, so `-O1` wins over the Makefile's `-O2`. No linking, so it works while the chunk doesn't match. Its last line counts the differing instructions and the "opcode runs out of place": 0 runs out of place means only registers or immediates differ. |
 | `tools/diff_func.py NAME` | The same comparison on the linked build against the original. Only meaningful once everything before the function has its original size. |
 | `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command (with `mulshift.h` included first: `MULSHIFT` is declared to the permuter with `PERM_PRETEND`, workflow.md step 5). |
-| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `func_80030644` from 231 to 68 and chunk_17's `func_80033720` from 101 to 46, one `do { } while (0)` doing most of each; group 3l's on chunks 30-44, chunk_31's `func_8005044C` from 58 to 25 (two `do`s; three edits by hand then matched it, and the `do`s were no longer needed) and chunk_44's `func_8006B134` from 23 to 4 (a `do` around the last bump). Rerun it after each hand edit: what it finds changes with the code around it. Score the sweep by an aligned count (difflib over the two instruction lists) as well as by position: group 2j's pass so ranked took chunk_16's `func_80031500` from 446 to 268 aligned, chunk_18's `func_80036964` from 374 to 259 and chunk_29's `func_8004BA04` from 104 to 58, several of them more off by position (an instruction more or less shifts the rest). Ranked by position it kept, for chunk_17's `func_8003442C`, variants that were worse aligned. Its best swaps also moved a store across a call reading it (twice) and a call writing a local above the copy reading it: check each against the original's order. Run `ret` as well: it took chunk_18's `func_80036964` from 259 to 217 aligned (`func_80099DA0` called through a `void` alias). A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. Calls that take the same local's address aren't caught either: chunk_35's best swap (`func_80057D14`, 152 to 105) called `func_8009923C(&w)` before the `func_800998D0(&w, ...)` that sets `w`, the original's calls in the other order, so it was dropped. |
+| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `func_80030644` from 231 to 68 and chunk_17's `func_80033720` from 101 to 46, one `do { } while (0)` doing most of each; group 3l's on chunks 30-44, chunk_31's `func_8005044C` from 58 to 25 (two `do`s; three edits by hand then matched it, and the `do`s were no longer needed) and chunk_44's `func_8006B134` from 23 to 4 (a `do` around the last bump). Rerun it after each hand edit: what it finds changes with the code around it. Score the sweep by an aligned count (difflib over the two instruction lists) as well as by position: group 2j's pass so ranked took chunk_16's `func_80031500` from 446 to 268 aligned, chunk_18's `func_80036964` from 374 to 259 and chunk_29's `func_8004BA04` from 104 to 58, several of them more off by position (an instruction more or less shifts the rest). Ranked by position it kept, for chunk_17's `func_8003442C`, variants that were worse aligned. Group 3l's aligned pass on chunks 30-44 took chunk_43's `func_80068900` from 33 to 17 aligned with one split (`bits &= 0x3F;` on a line of its own; still 63 by position), and hand edits then took it to 6. Its best swaps also moved a store across a call reading it (twice) and a call writing a local above the copy reading it: check each against the original's order. Run `ret` as well: it took chunk_18's `func_80036964` from 259 to 217 aligned (`func_80099DA0` called through a `void` alias). A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. Calls that take the same local's address aren't caught either: chunk_35's best swap (`func_80057D14`, 152 to 105) called `func_8009923C(&w)` before the `func_800998D0(&w, ...)` that sets `w`, the original's calls in the other order, so it was dropped. |
 | `tools/regprio.py NAME [FILE] [-D NON_MATCHING] [--local] [--keep DIR]` | Which pseudo got which register, and why: global alloc's order with each pseudo's weighted references, live length, priority and variable name (`--local`: also each block's local pseudos). For two registers swapped ("Register allocation" below). |
 | `m2c` | A first draft from the `.s` file. |
 | `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). The compiler runs in the repository's root, so the dumps land there whatever the current directory; add `-dumpbase /some/dir/f` to the flags to write them as `/some/dir/f.loop` instead. |
@@ -848,7 +848,17 @@ both paths need is a hint that its statement came before the branch.
   first.
 - **`andi`/`bnez` or `xori`/`andi`.** `if (!(f & 1)) { ... }` can come
   out as `xori f, 1; andi 1; beqz`; chunk_21's `func_8003CD88` tests
-  `andi f, 1; bnez`, which `if (f & 1) return;` gave.
+  `andi f, 1; bnez`, which `if (f & 1) return;` gave. Inside an `&&`
+  chain, `((bits >> k) & 1) == 0` gives `andi`/`bnez` where `!((bits >>
+  k) & 1)` gives `xori`/`andi`/`beqz` (chunk_43's `func_80068900`, every
+  bit test of its mask; 15 to 8 off).
+- **A flag set before the other assignment, so the tails don't merge.**
+  The same function sets `done = 1` in three branches; with `k = 0; done
+  = 1;` in one of them, cross-jumping merged its `done = 1` with another
+  branch's and the original's `j` disappeared. `done = 1; k = 0;` keeps
+  them apart. The branch whose only statement is `done = 1` is laid out
+  last in the original (a `bnez` forward to it): `if (x >= 2) { ... }
+  else { done = 1; }` rather than `if (x < 2) done = 1; else ...`.
 - **A one-bit flag as `andi`/`sltiu`.** `ok = (f & 8) == 0;` comes out
   as fold's single-bit form (`srl 3; xori 1; andi 1`), `< 1` as `slti`;
   with the mask in the variable first (`ok = f & 8; ok = !ok;`) the test
@@ -2372,6 +2382,20 @@ register in several delay slots (where GCSE inserted it on each path).
 With GCSE on (the chunk's default), plain `&b->m_254` at every use gives
 exactly those copies; named pointer locals were further off. Try the plain
 expressions before inventing variables for such registers.
+
+**A spill slot of its own for a field's address: a pointer local.**
+chunk_35's `func_80057D14` spills five stack addresses across its calls,
+one of them the matrix's translation (`&m.t`, 0x6C). Passed as
+`(Vec35 *)m.t` at each use, GCC kept it as the matrix's address plus
+0x14 (four slots, a frame 8 bytes short, 152 off); `Vec35 *tr = (Vec35
+*)m.t;` declared in the loop and passed at both uses gave the fifth slot
+(11 off).
+
+**A row pointer against `-fmove-all-movables`.** chunk_31's
+`func_8004FE88` clears `r->m_1A8[i][j]` (two fields) in an inner loop;
+with the chunk's flag the invariants `r + 0x1A8` and `r + 0x1AC` went
+into saved registers. `Pair31 *p = r->m_1A8[i];` and `p[j].m_00 = ...`
+made them a pointer of the outer loop (26 to 3 off).
 
 **A null pointer set first.** `return i < 0 ? 0 : &r->m_entries[i];`
 compiles to the address, a `j` over the null's `addu $v0, $zero, $zero`;

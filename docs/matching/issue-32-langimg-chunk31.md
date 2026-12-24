@@ -235,3 +235,20 @@ The greedy pass also kept (parked, still not matching):
 sums, 285 to 263, length still differs), `func_8004FE88` (78 to 76),
 `func_8004FFE4` (150 to 109: a `do` around the run's slot store, `lap`
 split, two declarations swapped).
+
+### Wave 8 (group 3l), second batch
+
+`func_8004FE88`: 78 to 3 off. The pairs at 0x1A8 cleared through a row
+pointer (`Pair31 *p = r->m_1A8[i]; p[j].m_00 = -1; p[j].m_04 = 0;`):
+written `r->m_1A8[i][j]`, `-fmove-all-movables` put `r + 0x1A8` and `r +
+0x1AC` in saved registers (7 more instructions). The counters' `do`s
+from the first sweep dropped, and `m_1DF4` set before `m_1E0C`, the
+original's last store. Left: the original's outer pointer is `r` itself
+(`r + i * 0x40`, with 0x1A8 and 0x1AC added for the inner loop); ours
+starts at `r + 0x1A8`. Tried: the row as `(char *)r + i * 0x40 + 0x1A8`,
+a byte pointer bumped by 0x40 (which gets the giv right but puts its
+setup first and swaps `$t5`/`$t6`, 9 off), the pair through a pointer per
+iteration, a flat index (3-43).
+
+The aligned sweep kept: `func_8004F908` (a `do` around the found flag
+and the result's x; 100 to 84 aligned).

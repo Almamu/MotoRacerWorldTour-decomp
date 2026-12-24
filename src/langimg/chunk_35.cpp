@@ -578,7 +578,9 @@ static inline void Axis35(MATRIX *m, Vec35 *tr, Vec35 *u, Vec35 *w, Vec35 *out) 
 }
 
 #ifdef NON_MATCHING
-// The original keeps five stack addresses in spill slots (the matrix, its translation 0x6C, both unit vectors and the last axis) and recomputes the working vector's; ours keeps the translation as the matrix plus 0x14, one spill slot less (frame 0xE0 against 0xE8), which shifts every slot after (152 off; the stack locals and the calls are the original's, D_800CBC94 through a small alias for its la).
+// 11 off: the matrix's translation through a pointer local (tr) gets the original's fifth
+// spill slot (152 off without: GCC kept it as the matrix plus 0x14). Left: the matrix's, the
+// first unit vector's and tr's slots come in another order (tr at 0xA8, the original's 0xB0).
 void func_80057D14(Own35 *o, int all) {
     int n = 1;
     int i;
@@ -591,6 +593,7 @@ void func_80057D14(Own35 *o, int all) {
         Vec35 pos, a, b, c;
         MATRIX m;
         Vec35 w, u, t;
+        Vec35 *tr = (Vec35 *)m.t;
 
         if (!ob) {
             continue;
@@ -599,9 +602,9 @@ void func_80057D14(Own35 *o, int all) {
         VecCopyL35(&pos, &ob->m_F8);
         VecCopyL35(&a, &ob->m_EC);
         SetVec35(&u, 0, 0, 0x1000);
-        Axis35(&m, (Vec35 *)m.t, &u, &w, &b);
+        Axis35(&m, tr, &u, &w, &b);
         SetVec35(&t, 0, 0x1000, 0);
-        Axis35(&m, (Vec35 *)m.t, &t, &w, &c);
+        Axis35(&m, tr, &t, &w, &c);
         func_8006F968(i, &pos, &a, &b, &c);
         func_8006DFD8(i, ob);
         if (all) {
@@ -760,6 +763,7 @@ void func_800583BC(Own35 *o);
  * diff), most of it registers and the frame: the original's frame is 0x10 bigger, the second
  * block's vector at 0xA0 where GCC reuses the first block's at 0x70 (the SVECTOR at 0x68 is
  * reused in both); the bike's pointer is in $s6 and the two vectors in $s4 and $s7. */
+void func_800997A4__ret(Vec35 *d, Vec35 *s) __asm__("func_800997A4");
 void func_800583BC(Own35 *o) {
     int i;
     Bike35 *b;
@@ -822,7 +826,7 @@ void func_800583BC(Own35 *o) {
         func_80098768(mat, &c, &c);
         rev = m->m_110;
         dr = rev - m->m_114;
-        func_800997A4(&d, &m->m_138);
+        func_800997A4__ret(&d, &m->m_138);
         VecCopyL35(&c, &d);
         pos = &m->m_9C;
         vel = &m->m_A8;
@@ -842,7 +846,9 @@ void func_800583BC(Own35 *o) {
                 if (dr < -0x1000 && !kind) {
                     int s = D_800C68BC;
 
-                    func_800B6318();
+                    do {
+                        func_800B6318();
+                    } while (0);
                     func_8001F13C(&D_800CC698, s, pos, vel, &c, rev);
                 }
                 break;
@@ -911,7 +917,7 @@ void func_800583BC(Own35 *o) {
             case 1:
             case 2:
             case 6:
-                func_800997A4(&k, &m->m_138);
+                func_800997A4__ret(&k, &m->m_138);
                 VecCopyL35(&h, &k);
                 if (g > 0x2000) {
                     func_8001F13C(&D_800CC698, 4, pos, vel, &h, s);

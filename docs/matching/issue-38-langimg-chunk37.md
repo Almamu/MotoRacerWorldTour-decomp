@@ -189,3 +189,8 @@ source gives that is still open.
 The greedy pass kept, parked: `func_8005CA00` (165 to 114 in seven
 rounds: four `do`s around constant stores, swaps of the view fields'
 independent stores, `m_3BC.y` set before the `m_3C4` fields).
+
+### Wave 8 (group 3l), second batch
+
+The aligned sweep kept: `func_8005CA00` (a `do` around `o->m_3AC =
+0x49`, 95 to 86 aligned).

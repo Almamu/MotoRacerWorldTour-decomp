@@ -170,3 +170,8 @@ off without any one).
 The greedy pass kept, parked: `func_800692EC` (82 to 58: `v = a; v /=
 4;` and a `do` around the bike's store), `func_80069C28` (145 to 123: a
 `do` around `st[i]++`, two independent stores swapped).
+
+### Wave 8 (group 3l), second batch
+
+The aligned sweep kept: `func_80069C28` (a `do` around `D_800D11C0[i] =
+5`, 83 to 80 aligned).
