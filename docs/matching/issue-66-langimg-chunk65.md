@@ -31,7 +31,8 @@ One file, `src/langimg/chunk_65.cpp`, 0x80093150-0x800950B0.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, no small
-globals.
+globals; `-fmove-all-movables` since group 5r (`func_800948EC`'s -1; the
+other functions are the same with it or without).
 
 ## Notes
 
@@ -109,7 +110,7 @@ globals.
 | `func_80094590` | parked | an edge's middle vertex projected: registers (wave 2) |
 | `func_80094670` | matches | a vertex projected (wave 2) |
 | `func_800946D0` | parked | a quadrangle's packet: registers (wave 2) |
-| `func_800948EC` | parked | the course drawn through the renderer (group 5q: 46 aligned) |
+| `func_800948EC` | parked | the course drawn through the renderer (group 5r: 42 aligned) |
 | `func_80094E80` | matches | an edge drawn as a quadrangle (wave 3) |
 | `func_80094F30` | matches | a polygon's edges drawn |
 | `func_80094FD4` | matches | a vector normalised to 22 bits (wave 3) |
@@ -351,3 +352,15 @@ may stand for however the original got at it.
   and 4233); the -1 the part id is compared with is a `$t2` reload in the
   original; the face loop's preheader fills a delay slot with `&v[0]`
   where the original has `j = 0`.
+
+## Group 5r: `func_800948EC`'s -1 is a loop constant
+
+The original compares the object's part with -1 through `addiu $t2,
+$zero, -0x1`, `$t2` a reload register: a constant hoisted out of the
+objects' loop whose pseudo got no register, rebuilt at its use. With
+`-fmove-all-movables` for the chunk it comes out so (46 to 42 aligned);
+no other function of the chunk changes. The `$s5`/`$s6` swap of the face
+pointer and the four-point flag stays: the flag declared at the
+function's top, the third point's index read before the first point's
+copy (45), and `tools/sweep.py` swap and dowhile (nothing better) didn't
+move it.
