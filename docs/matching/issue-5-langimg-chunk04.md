@@ -43,7 +43,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001A4F0` | parked | the range's sprite: registers (30 off, from 80, wave 4) |
 | `func_8001A62C`, `func_8001A63C` | match | a pair's constructor and destructor |
 | `func_8001A664`, `func_8001A6AC` | match | a position in a grid, in a set of grids |
-| `func_8001A7F4` | parked | the first of n grids: one branch target, not threaded (1 off) |
+| `func_8001A7F4` | matched | the first of n grids |
 | `func_8001A86C` | parked | the grids' search (a grid, its neighbours, theirs): the original spills `g` and two constants, a first draft |
 | `func_8001ABBC` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (48 off) |
 | `func_8001ACE4` | parked | a plane test through the GTE: scheduling, registers |
@@ -158,3 +158,14 @@ each round):
 `func_8001AFF4` went from 66 to 36 off the same way: the two zeroed light
 words and the GTE read each in a `do { } while (0)`, and the normal's
 first word shifted as its own statement.
+
+## Wave 5, group 1c: `func_8001A7F4` matches
+
+The loop written as a `do { } while (--k)` under `if (k)`, the call and the
+`break` in its body, and `if (!k) i = -1;` after it. The loop's own test of
+`k` is then the `if`'s, which jumps straight to `i = -1`, and the test after
+the loop stays on the call's exit, because `k` is decremented at the
+bottom, past the call's exit, rather than tested at the top. Found by a few
+loop shapes compiled side by side. The `while (k && ...)` form with
+`-fno-rerun-cse-after-loop` also matches, but that flag breaks
+`func_8001983C`, `func_80019FBC` and `func_8001AD9C`.

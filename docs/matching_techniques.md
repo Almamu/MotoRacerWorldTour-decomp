@@ -766,6 +766,14 @@ at each position.
   loops) and no loop tests its node on entry. `if (all) { n = all; do {
   ... } while ((n = n->m_next)); ... }` gave it; `for` loops tested the
   node again before each.
+- **A count tested after a search loop: `if (k) do { ... } while
+  (--k);`.** When the original's loop test of the count jumps straight to
+  the not-found result (`i = -1`) and the call's exit (a `break`) still
+  tests the count after the loop, write the loop as a `do`/`while` with
+  the decrement in its test under one `if`. As `while (k && !f(...)) {
+  ...; k--; }`, CSE after the loop pass knows `k` nonzero on the call's
+  exit and drops the test there, or (through a flag) the loop's test can't
+  be threaded past it (chunk_04's `func_8001A7F4`, 1 off to matching).
 - **A loop GCC doesn't rotate: `while (1)` with the bound tested
   first.** When the original keeps a search loop's bound test at the top
   (`bltz` before the body, a `j` back to it at the bottom) and indexes the
@@ -2058,6 +2066,16 @@ words through `$t2`-`$t5`.
 ## Register allocation
 
 What's left once the instructions are right is usually register choice.
+
+**Spill slots tell how a value was spilled.** A pseudo global alloc gave
+no register gets the next word of the frame; one reload takes out of a
+hard register it needs (`Spilling reg 18` in a `--cflags=-dg` dump) can
+get an 8-aligned one, leaving a gap. So when the original's spilled values sit in
+consecutive words (0x34, 0x38, 0x3C) and yours leave gaps (0x38, 0x40,
+0x44, a frame 8 bytes larger), the original had them on the stack from
+global alloc on, and yours got registers first: the register pressure
+differs before reload, not in it (chunk_06's `func_8001EAF4`, still
+parked for this).
 
 ### Saved register order
 
