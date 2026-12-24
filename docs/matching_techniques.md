@@ -5727,7 +5727,12 @@ two (or two merged into one).
   halves with GCC's registers: `lo = a + b; hi = c + d; hi += lo < a;`.
   `SQR64(lo, hi, x)` in `src/langimg/chunk_68.cpp` gives that shape with
   the halves as `u32`s; adding `long long`s orders the carry
-  differently. Still about 18 instructions off in registers (four parked).
+  differently. When the original keeps each square in a register pair
+  (`$t0`/`$t1`), a `long long` output (`"=r"(p)`, `mflo %0; mfhi %D0`)
+  gives the pair. Read the halves through a union (`struct { u32 lo, hi;
+  }` over the `long long`): `(u32)(p >> 32)` costs a `srl $x, $y, 0` and
+  a zero. In chunk_68's `func_80099454` the pairs then came out right,
+  but the sums didn't reuse them (21 off, from 14). Still about 18 instructions off in registers (four parked).
   To permute such a function, prepend the macro in `compile.sh` and leave
   the call in `base.c`: pycparser sees a call to an undeclared function.
   For a chunk's whole set of `asm` macros at once (`include/gte.h`,
