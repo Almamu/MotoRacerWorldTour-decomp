@@ -116,15 +116,9 @@ void func_8007D638(Face54 *f, SVECTOR *v, int n);
 void func_8007E18C(Face54 *f, SVECTOR *v, int n);
 }
 
-#ifdef NON_MATCHING
 /* A model's flat triangles (POLY_F3), each drawn twice as func_8007E18C's, a
  * face seen from behind kept when two-sided and its colour halved (plus 0x10
- * in the code byte: semi-transparent) with flag 0x80. Parked, 39 off, all
- * registers (0 out of place, the two empty delay slots included): the
- * original copies the second packet's pointer early (for its swc2s and the
- * second link) and the first's late; here the first's copy is early, which
- * moves the vertex pointers, the flags and both copies one register over.
- * Moving either copy's statement doesn't change it. */
+ * in the code byte: semi-transparent) with flag 0x80. */
 void func_8007D638(Face54 *f, SVECTOR *v, int n) {
     u32 *p0 = (u32 *)D_800C8C70;
     int used = (u8 *)p0 - D_800C8C6C + 15;
@@ -133,12 +127,12 @@ void func_8007D638(Face54 *f, SVECTOR *v, int n) {
         u32 *p = p0;
         int mask = 0x7FC7E000;
         Face54 *g = f;
-        u32 i = g->m_00;
+        u32 i;
         Tex54b *t = D_800CBCA4;
         int len = D_800CBDC4->m_04;
         u32 *ot = D_800CBDC0;
-        SVECTOR *a = v + (i & 0xFFFF);
-        SVECTOR *b = v + (i >> 16);
+        SVECTOR *a = v + (g->m_00 & 0xFFFF);
+        SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + g->m_04;
         u16 clut = t->m_02;
         u16 tp = t->m_06 + 0x20;
@@ -227,14 +221,7 @@ void func_8007D638(Face54 *f, SVECTOR *v, int n) {
         D_800C8C70 = (u8 *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54c", func_8007D638);
-#endif
 
-#ifdef NON_MATCHING
-// First draft, 131 off: the shape is the original's but GCC keeps v in $t9 (the original $s0) and
-// hoists 0xC0000000 into a saved register (the original rebuilds it and the other tags in $s6, len
-// - 5's spill register), which moves every register over.
 /* A model's flat quads (POLY_F4), each drawn twice as func_8007D638's
  * triangles: culled when both halves face away unless two-sided, the colour
  * then halved (semi-transparent) with flag 0x80. */
@@ -273,19 +260,19 @@ void func_8007D8B4(Face4_54 *f, SVECTOR *v, int n) {
             g = f + 1;
             e = c;
             GTE_RTPT_N();
-            r = p + 10;
             {
                 u16 pa = a->pad;
                 u16 pb = b->pad;
                 u16 pc = e->pad;
                 u16 pd = d->pad;
 
-                r2 = r;
-                *(u16 *)&p[7] = pd;
                 q = p;
+                r = p + 10;
+                r2 = r;
                 *(u16 *)&p[3] = pa;
                 *(u16 *)&p[5] = pb;
                 *(u16 *)&p[9] = pc;
+                *(u16 *)&p[7] = pd;
             }
             i = g->m_00;
             j = g->m_04;
@@ -334,13 +321,15 @@ void func_8007D8B4(Face4_54 *f, SVECTOR *v, int n) {
             {
                 int oz;
 
+                int bz;
+
                 p[0] = 0x9000000;
-                z = (int)((k << 19) & 0xC0000000) >> 25;
+                bz = (int)((k << 19) & 0xC0000000) >> 25;
                 p[1] = 0x2E808080;
                 *(u16 *)((u8 *)p + 0xE) = clut;
                 *(u16 *)((u8 *)p + 0x16) = tp;
                 GTE_MFC2(oz, 7);
-                z += oz;
+                z = bz + oz;
             }
             {
                 int y = z;
@@ -364,16 +353,7 @@ void func_8007D8B4(Face4_54 *f, SVECTOR *v, int n) {
         D_800C8C70 = (u8 *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54c", func_8007D8B4);
-#endif
 
-#ifdef NON_MATCHING
-// Registers only (9 off): the original keeps the second packet's copy (r2) apart from r to the end
-// (p = r2 for the second link, then p = r + 7 from r); here CSE knows p, r and r2 equal there, so
-// the second link's p is r's register and the end adds to p. The do { } while (0)s moved q, r and
-// r2 to the original's registers (33 off before). No statement order or copy placement changes the
-// end (sweep, permuter).
 /* A model's shaded triangles (POLY_G3), each drawn twice as func_8007D638's
  * flat ones, the three colours through the face's pointer (all three halved
  * for a two-sided face seen from behind with flag 0x80). */
@@ -385,12 +365,12 @@ void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n) {
         u32 *p = p0;
         int mask = 0x7FC7E000;
         FaceG54 *g = f;
-        u32 i = g->m_00;
+        u32 i;
         Tex54b *t = D_800CBCA4;
         int len = D_800CBDC4->m_04;
         u32 *ot = D_800CBDC0;
-        SVECTOR *a = v + (i & 0xFFFF);
-        SVECTOR *b = v + (i >> 16);
+        SVECTOR *a = v + (g->m_00 & 0xFFFF);
+        SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + g->m_04;
         u16 clut = t->m_02;
         u16 tp = t->m_06 + 0x20;
@@ -419,9 +399,7 @@ void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n) {
                 *(u16 *)&p[5] = pb;
                 *(u16 *)&p[7] = pc;
             }
-            do {
-                i = g->m_00;
-            } while (0);
+            i = g->m_00;
             r2 = r;
             a = v + (i & 0xFFFF);
             b = v + (i >> 16);
@@ -453,9 +431,7 @@ void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n) {
                 }
             }
             GTE_STSXY3(r2, 8, 16, 24);
-            do {
-                GTE_STSXY3(q, 8, 16, 24);
-            } while (0);
+            GTE_STSXY3(q, 8, 16, 24);
             GTE_AVSZ3_N();
             {
                 int oz;
@@ -490,9 +466,6 @@ void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n) {
         D_800C8C70 = (u8 *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54c", func_8007DBB8);
-#endif
 
 /* A model's shaded quads (POLY_G4), each drawn twice as func_8007D8B4's flat
  * ones, the four colours through the face's pointer. */
@@ -739,10 +712,6 @@ void func_8007E18C(Face54 *f, SVECTOR *v, int n) {
     }
 }
 
-#ifdef NON_MATCHING
-// First draft, 169 off: the shape is the original's; registers and the spills differ (the original
-// spills the texture page, the CLUT, len - 5 and the first nclip's result, keeping three copies of
-// the second packet's pointer as func_8007DBB8's).
 /* A model's flat textured quads (POLY_FT4), each drawn twice as func_8007E18C
  * draws its triangles: culled when both halves face away (unless two-sided). */
 void func_8007E408(Face4_54 *f, SVECTOR *v, int n) {
@@ -762,8 +731,8 @@ void func_8007E408(Face4_54 *f, SVECTOR *v, int n) {
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + (g->m_04 & 0xFFFF);
         SVECTOR *d = v + (g->m_04 >> 16);
-        u16 clut = t->m_02;
         u16 tp = t->m_06 + 0x20;
+        u16 clut = t->m_02;
 
         for (; n != 0; n--) {
             int fl, z, m, s;
@@ -874,9 +843,6 @@ void func_8007E408(Face4_54 *f, SVECTOR *v, int n) {
         D_800C8C70 = (u8 *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54c", func_8007E408);
-#endif
 
 /* A model's shaded textured triangles (POLY_GT3), each drawn twice as
  * func_8007E18C draws its flat ones: under it the overlay's semi-transparent

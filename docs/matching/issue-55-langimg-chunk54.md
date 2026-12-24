@@ -178,3 +178,31 @@ written from one of them:
 
 The copies are the lead for all five (and `func_8007D638`): whatever makes the
 original keep `r2` apart from `r` to the end is likely the same in each.
+
+## Fourth wave, second PR: `-fno-gcse`, chunk_54c
+
+The end the first PR left (the original steps to the next packet from `r`
+after `p = r2`) is egcs's global CSE: with `-fno-gcse` GCC keeps `r2` apart
+from `r` as the original does. `func_8007D130` and `func_8007D434` change with
+the flag, so **the chunk is cut at `func_8007D638` into chunk_54c**
+(`-fmove-all-movables -fno-gcse`; `config/langimg.yaml`, the Makefile), which
+holds `func_8007D638` to `func_8007ED28`. All six double-drawn loops match:
+
+- `func_8007E9E4` and `func_8007DE6C`: with the flag alone.
+- `func_8007E408`: 169 off to 4 with the flag; the CLUT read after the page
+  (`u16 tp = ...; u16 clut = ...;`), a statement swap, gave the rest. Its
+  three copies of the second packet's pointer (`r`, `r2` for the second link,
+  `r3` for the `swc2`s) are all needed.
+- `func_8007D8B4`: 131 off to 34 with the flag; `q = p; r = p + 10; r2 = r;`
+  inside the pads' block (in that order, as `func_8007E408`'s), the depth's
+  bias in a local of its own (`z = bz + oz`, as `func_8007D638`) and the pads
+  stored in packet order gave the rest.
+- `func_8007D638` and `func_8007DBB8`: 4 off with the flag (the pads in `$v0`,
+  `$v1`, `$a0` where the original skips `$v1`); the face's first word read
+  twice in the set-up (`v + (g->m_00 & 0xFFFF)`, `v + (g->m_00 >> 16)`, as
+  `func_8007E18C`) instead of through `i` frees `$v1` for `i` in the loop.
+  `func_8007DBB8`'s two `do { } while (0)`s from the first PR aren't needed
+  with the flag.
+
+Still asm in chunk_54c: `func_8007ED28` (the GTE colour loop chunk_53's
+`func_8007C780` calls).
