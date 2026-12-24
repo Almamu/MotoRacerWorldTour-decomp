@@ -61,7 +61,7 @@ small globals.
 | `func_80064340` | matches | the constructor |
 | `func_800643BC` | matches | the destructor |
 | `func_800643E4` | matches | the orientation matrix and the forward vector |
-| `func_80064608` | asm | 294 instructions |
+| `func_80064608` | matches (wave 4) | the model's reset: motion state, floor state, lane |
 | `func_80064AA0` | matches | a bike's values from its motor and the race |
 | `func_80065044` | parked | a speed from a table, capped: the cell's address the other way round (2 off) |
 | `func_800650F8` | matches | a slope between two points |
@@ -134,3 +134,28 @@ small globals.
   in registers to its stack home as ordinary insns, so the last store fills
   the `jr`'s delay slot; a varargs function's prologue saves all four
   argument registers, `$a0` too, with a `nop` in the slot.
+
+## Wave 4 (group 3d)
+
+`func_80064608` (the model's reset) matches. It holds chunk_42's
+`func_800672F0` store run (with more fields: two identity matrices, the
+vectors at 0x2E4-0x328 zeroed last field first, 0x404 set to
+0xCDCDCDCD), then the state at 0x220 put on the floor, the lane from the
+race's kind (`m_3EC->m_14`) and the bike's index, and `m_58` from the
+game mode. Written in the asm's store order it was 13 off; what fixed it:
+- the identity's off-diagonal shorts as separate statements in the
+  asm's order (`m[0][2]`, `m[0][1]`, ...): chained `a = b = 0` stores
+  the right one first, which got rows 1 and 2 backwards;
+- the matrix's translation cleared again through the same `Mat41 *`
+  (`m->t.x = m->t.y = m->t.z = 0`, so through `$v0`, not `$s0`);
+- `(unsigned)` range test from `m_450 == 1 || m_450 == 2` (a `case 1:
+  case 2:` gave two compares);
+- `o->m_400 = -1;` stored last before the first matrix, after 0x294 to
+  0x3FC, instead of where the asm has it: the scheduler moves it back up
+  among the stores through `$s0`, and with its constant's pseudo now
+  living across the matrix pointer's birth it gets `$v1` and is hoisted
+  above the stores through 0x318's address as in the original (13 to 2
+  off). The `if (o) { } else { }` barrier of `func_800672F0` made it far
+  worse here (284 off);
+- `func_8001B350` declared returning `int` (chunk_04's definition does):
+  0x220's reload after the call went to `$v1` (2 to 0).
