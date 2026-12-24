@@ -1798,6 +1798,12 @@ compiled with the chunks' own cc1plus flags:
   Outside loops it matters too: chunk_71's `func_8009F82C` links its one
   packet with `ADD_PRIM_E` (with `ADD_PRIM` the link's two temporaries
   took `$a0` and `$v1`, the original's `$a1` and `$a0`).
+  chunk_58's `func_80086A78` (15 off to matching) needed it at two of its
+  six links, the draw mode packet's and the map quad's, with the first
+  bump written `D_800C8C70 += 8;` rather than `D_800C8C70 = (u8 *)(p +
+  1);`: the original then keeps a copy of the packet pointer for the link
+  and bumps another copy. When a parked function has several `ADD_PRIM`s,
+  try each one as `ADD_PRIM_E` on its own and in pairs.
 - **An `asm` operand is one reference, however often the `asm` uses it.**
   One `asm` loading three vertices (`lwc2` twice from each of three
   pointers) counts each pointer once; six `asm`s, one per `lwc2`, count

@@ -547,8 +547,10 @@ struct Dm58 {
     u_long m_code;
 };
 
-#ifdef NON_MATCHING
-// The original's code and registers except at two links: after the draw mode packet and the map's quad it keeps a copy of the packet pointer in $a3 and computes the next pointer from another copy ($v1), where GCC links and bumps the one register (15 off).
+/* The draw mode packet and the map's quad are linked with ADD_PRIM_E (a
+ * statement expression, not a do { } while (0)), the first followed by
+ * D_800C8C70 += 8: the original keeps a copy of the packet pointer for the
+ * link and bumps another. */
 void func_80086A78(Map58 *m) {
     Run58 *r = D_800C5E14->m_378;
 
@@ -595,8 +597,8 @@ void func_80086A78(Map58 *m) {
 
                 p->m_tag = 0x1000000;
                 p->m_code = (m->m_24->m_06 & 0x1FF) | 0xE1000200;
-                ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
-                D_800C8C70 = (u8 *)(p + 1);
+                ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
+                D_800C8C70 += 8;
             }
         }
         if (m->m_28) {
@@ -622,14 +624,11 @@ void func_80086A78(Map58 *m) {
             p[0x25] = m->m_28->m_01 + 0x40;
             *(u16 *)(p + 0x16) = m->m_28->m_06;
             *(u16 *)(p + 0x0E) = m->m_28->m_02;
-            ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
+            ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
             D_800C8C70 += 0x28;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80086A78);
-#endif
 
 Buf58 *func_80086E68(Buf58 *b) {
     b->m_00 = 0;

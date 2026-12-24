@@ -280,28 +280,19 @@ void func_8008B7F8(View61 *v) {
     GTE_SET_ZSF(zsf3, zsf4);
 }
 
-#ifdef NON_MATCHING
-// The second tests' branches: the original branches to 1 on the last test, ours to 0
 /* Whether v is in front of both planes, or of either. */
 int func_8008B998(Plane61 *o, Vec61 *v) {
     if (o->m_76 == 0) {
-        if (func_80099B88(&o->m_2C, v) + o->m_38 >= 0 &&
-            func_80099B88(&o->m_3C, v) + o->m_48 >= 0) {
-            return 1;
+        if (func_80099B88(&o->m_2C, v) + o->m_38 < 0 || func_80099B88(&o->m_3C, v) + o->m_48 < 0) {
+            return 0;
         }
     } else {
-        if (func_80099B88(&o->m_2C, v) + o->m_38 >= 0) {
-            return 1;
-        }
-        if (func_80099B88(&o->m_3C, v) + o->m_48 >= 0) {
-            return 1;
+        if (func_80099B88(&o->m_2C, v) + o->m_38 < 0 && func_80099B88(&o->m_3C, v) + o->m_48 < 0) {
+            return 0;
         }
     }
-    return 0;
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008B998);
-#endif
 
 static inline void SetVec61(Vec61 *v, int x, int y, int z) {
     v->x = x;

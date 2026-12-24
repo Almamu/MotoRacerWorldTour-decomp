@@ -637,8 +637,9 @@ void func_8009243C(Play64 *p, Track64 *t, int a, int b) {
 
 /* A track played to a time: the pose between its two keys, blended in
  * from where it started over the first 100; at its end, its last key. */
-#ifdef NON_MATCHING
-// The keys' addresses: the original computes k << 5 before (k + 1) << 5 and adds the base last
+/* The keys are indexed where they're used (no pointer to the first): a
+ * pointer made the first address base + offset, the original's is offset +
+ * base as the second's. */
 int func_80092480(Play64 *p, unsigned int now) {
     Pose64 *pose = &p->m_10;
     unsigned int t = now - p->m_04;
@@ -647,15 +648,13 @@ int func_80092480(Play64 *p, unsigned int now) {
     if (t < p->m_08->m_08) {
         int j = k + 1;
         Key64 *keys = p->m_08->m_10;
-        Key64 *a = &keys[k];
-        Key64 *b = &keys[j];
-        unsigned int f = ((t - a->m_1C) << 12) / (b->m_1C - a->m_1C);
+        unsigned int f = ((t - keys[k].m_1C) << 12) / (keys[j].m_1C - keys[k].m_1C);
 
         if (t < 100) {
-            func_80091FB4(pose, f, (Pose64 *)a, (Pose64 *)b);
+            func_80091FB4(pose, f, (Pose64 *)&keys[k], (Pose64 *)&keys[j]);
             func_80091FB4(pose, (t << 12) / 100, &p->m_2C, pose);
         } else {
-            func_80091FB4(pose, f, (Pose64 *)a, (Pose64 *)b);
+            func_80091FB4(pose, f, (Pose64 *)&keys[k], (Pose64 *)&keys[j]);
         }
     } else {
         func_80091544(pose, &p->m_08->m_10[p->m_08->m_04 - 1]);
@@ -664,9 +663,6 @@ int func_80092480(Play64 *p, unsigned int now) {
     p->m_0C = k;
     return p->m_00;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80092480);
-#endif
 
 static inline void func_800925A8_cpy(Vec64 *d, Vec64 *s) {
     long x = s->m_00;
