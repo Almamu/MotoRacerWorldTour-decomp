@@ -44,7 +44,7 @@ struct DrawState {
 struct VtEntry {
     short m_delta;
     short m_index;
-    void (*m_func)(void *self, int v);
+    int (*m_func)(void *self, int v); // int: void gives the call the vtable's register
 };
 // The virtual function at vtable + 0x70 (entry 14)
 #define DRAW_SET(g, v) \
@@ -810,12 +810,9 @@ void func_80018954(MATRIX *view, Cobjet *o, long *sxy) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", func_80018954);
 #endif
 
-#ifdef NON_MATCHING
-/* The shape is the original's (the box as the GPU packets idiom, the second
- * packet's pointer stored before its tag); left: registers throughout, the
- * second link using the stored pointer where the original reads the global
- * again, and the draw state's call with its two registers swapped (51 off,
- * with func_800806D4 returning its int) */
+/* The box's two links through ADD_PRIM_E, the second packet's pointer in a
+ * variable of its own and its tag stored through q, the virtual call
+ * returning int (docs/matching/issue-4-langimg-chunk03.md). */
 /* Draws a prim's text at (x, y) if on screen, by its kind (plain, shadowed,
  * boxed, blinking) or typed out; page is its colour, halved. */
 void func_80018AEC(int *prim, int page, int x, int y) {
@@ -902,6 +899,7 @@ void func_80018AEC(int *prim, int page, int x, int y) {
                                 int xy1 = x1 | (y0 << 16);
                                 int y1 = y + h - 2;
                                 u_long *q;
+                                u_long *p2;
 
                                 code = 0x40FFFFFF;
                                 p = (u_long *)D_800C8C70;
@@ -909,18 +907,18 @@ void func_80018AEC(int *prim, int page, int x, int y) {
                                 p[1] = code;
                                 p[2] = xy0;
                                 p[3] = xy1;
-                                ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
-                                p = (u_long *)D_800C8C70;
-                                q = p + 4;
+                                ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
+                                p2 = (u_long *)D_800C8C70;
+                                q = p2 + 4;
                                 D_800C8C70 = (u8 *)q;
-                                p[4] = 0x06000000;
+                                q[0] = 0x06000000;
                                 q[6] = 0x55555555;
                                 q[1] = 0x4CFFFFFF;
                                 q[2] = xy0;
                                 q[3] = (x0 & 0xFFFF) | (y1 << 16);
                                 q[4] = x1 | (y1 << 16);
                                 q[5] = xy1;
-                                ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
+                                ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
                             }
                             D_800C8C70 += 0x1C;
                             break;
@@ -974,12 +972,9 @@ void func_80018AEC(int *prim, int page, int x, int y) {
     }
     DRAW_SET(D_800C886C, saved);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", func_80018AEC);
-#endif
 
 #ifdef NON_MATCHING
-/* 87 off (164 before wave 4's sweeps): the original stores D_800C885C and D_800C885D before
+/* 79 off, 60 aligned (164 before wave 4's sweeps): the original stores D_800C885C and D_800C885D before
  * halving the colour, its branches are laid out otherwise, and the packets' registers differ.
  * The flipped corners are (x - 1) - w in the asm; written in one expression GCC folds it to
  * x - (w + 1) (154 off), so it takes two statements. */

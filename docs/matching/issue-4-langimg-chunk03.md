@@ -82,7 +82,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `func_80018814` | matches | a wait: `i = 10; while (i--);` |
 | `func_8001889C`, `func_800188CC` | match | a rotation; the alignment table (split addresses) |
 | `func_80018954` | parked | a position on screen; stack addresses (111 off, the body as an inline function) |
-| `func_80018AEC` | parked | the text drawer: registers, a reload |
+| `func_80018AEC` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
 | `func_80019114` | parked | a prim's 2D item: scheduling of two global stores, branch layout and the packet's registers (87 off, wave 4) |
 | `func_800194E4` | matches | a 2D object's draw: the page tested twice, the prim read again |
 | `func_80019578` | matches | a sequence started |
@@ -147,3 +147,21 @@ swap, do-while and split sweeps find nothing better from there.
 
 Either or both of the frame's two links as `ADD_PRIM_E` (the statement
 expression) was worse: 73 to 78 aligned.
+
+## Group 1o: `func_80018AEC` matches (51 off to 0)
+
+- **The reload of the free pointer for the second link**: with the second
+  packet's tag stored through `q` (`q[0] = 0x06000000;`, not `p[4]`) the
+  link reads `D_800C8C70` again, as the original (48 off).
+- **The box's links through `ADD_PRIM_E`** (no `do { } while (0)`, so no
+  loop weight on the packet pointers): 36.
+- **The second packet's pointer in a variable of its own** (`p2 =
+  (u_long *)D_800C8C70; q = p2 + 4;`): `p` was one pseudo for both
+  packets, long-lived and in `$t3`; split, the first takes the original's
+  `$a1` and `h` its `$a2` (8 off).
+- **The drawing state's virtual call returning `int`** (`VtEntry`'s
+  `m_func`): the table in `$v1` and the function in `$v0` at both calls,
+  which matches. With a real C++ class (the vtable pointer after the
+  fields at 0x68, `Set` as its 13th virtual) the registers were the same
+  as through the macro. The macro is shared: `func_80019114` goes from
+  87 to 79 off (68 to 60 aligned) with it.
