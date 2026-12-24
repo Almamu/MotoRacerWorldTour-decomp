@@ -35,7 +35,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_8002659C` | matches | the bike's reset |
 | `func_80026648` | matches | once `func_80099D48` was declared to return its vector, as it does |
 | `func_80026720`, `func_800269C4`, `func_800269F0` | match | the motor's functions in the current gear |
-| `func_8002675C` | parked | the torque at an engine speed, scaled by the clutch and the bike's state: registers, one copy (127 off) |
+| `func_8002675C` | parked | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's temporary (10 off) |
 | `func_80026BCC` | parked | the engine speed's step: two registers (3 off, wave 4) |
 | `func_8002726C` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
 | `func_80026A1C` | matches | the clutch's engagement: its unsigned copy taken in the first test (wave 4) |
@@ -194,3 +194,20 @@ the steering (call and clamp to m_118) is an inline called at the end
 of both arms, its two copies merged by cross-jumping from the `jal` on.
 The 0x28E read into a local stored back to 0x28C (one `lh`), and the
 clamp as `r = ...` in three arms.
+
+## Wave 8, group 1k: `func_8002675C`, 127 to 10 off
+
+The one instruction short was the clamp's copy: the original clamps the
+ratio into a temporary (`$a0`) and copies it back into the division's
+register (`addu $v1, $a0`), and the minimum after it reads `$v1`. With
+the clamp in a variable of its own (`k`) GCC wrote the arms straight into
+`k` and had nothing to copy. Clamping into `r` itself, `r = r < 0 ? 0 :
+r <= 0x1000 ? r : 0x1000;`, gives the copy and the original's registers
+from there on: 154 instructions, 10 off (9 aligned), the clutch at 0x2F0
+now in `$a3` and the shift constants in `$t0` as the original's. Written
+`r > 0x1000 ? 0x1000 : r` it's the same; as an if/else or with a second
+variable assigned back it is one or two instructions short again.
+
+Left: the clamp itself. GCC puts the division's result in `$v0` and the
+arms in `$v1`; the original's result is in `$v1` and the arms in `$a0`.
+An inline returning the clamp gave the same 10.
