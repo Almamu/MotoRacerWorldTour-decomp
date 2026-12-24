@@ -878,6 +878,12 @@ parameter. Reading `tr->m_2C` in each loop's statement gave the
 original's two copies, and with them every register of the function
 after the loops (chunk_48's `func_80071ED8`, 491 off to 129).
 
+**An index where the original's pointer starts after the loop's test.**
+When the original sets up a table's pointer after the loop's entry
+test (in the preheader), the loop pass made it from an indexed read:
+write `tab[k][i]` in the loop, not `p = &tab[k][0]` before it and `*p++`
+inside. chunk_48's `func_800731EC` went from 71 off to 40 with it.
+
 ### Loops
 
 - **A counter decremented at the top of the body.** When the original
