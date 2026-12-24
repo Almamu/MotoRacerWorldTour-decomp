@@ -48,7 +48,7 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 | `func_8001DFD8` | matches | the planes' normals as the GTE's light matrix |
 | `func_8001E110`, `func_8001E118`, `func_8001E1C8` | match | visibility of spheres in the light matrix's frame |
 | `func_8001E240` | matches | the racer's outline as six triangles, scaled, passed on; a wait of 18 first |
-| `func_8001E458` | parked | the racer's ground triangles walked, each half handed to `func_8001EAF4`: registers (24 off) |
+| `func_8001E458` | parked | the racer's ground triangles walked, each half handed to `func_8001EAF4`: registers (20 off, wave 8) |
 | `func_8001EAF4` | parked | a triangle half's rows walked through a run-length table: the frame right now, 59 off and 4 opcode runs out of place (wave 8) |
 | `func_8001F090`, `func_8001F0CC` | match | the static racer's last and first user |
 | `func_8001F10C` | matches | the particles reset |
@@ -212,3 +212,19 @@ reload register and a few temporaries differ from there. An inline
 function for the walk gives both copies but puts the hit case before the
 caller's test (the return label's at its end). The permuter (an hour,
 -j4) found nothing that held.
+
+## Wave 8, group 1j: `func_8001E458` (24 off to 20)
+
+- **The far half's cut in its own local** (`int d = zmax - z;` for the
+  two steps and `h -= d;`, `z` set to `zmax` after): the original keeps
+  the cut in `$a2` and `z` in `$t0`. 24 to 20.
+- The permuter's do-while works as well around the whole `if (h <
+  -0x1000)` as around its statement (same 20), but not around the cut
+  before it, and dropping it is 47.
+
+Left: in the second half, the original computes the cut (`subu $t0`)
+before the height's test, and fills the test's delay slot from its body;
+here the cut goes into the delay slot, and that body's MULSHIFT takes
+other registers (the shift in `$t4` for `$t5`). The cut in its own local
+there (22), the body through an inline (47), and the cut in a do-while
+(47) didn't do it; the permuter (30 minutes) found nothing.
