@@ -320,47 +320,60 @@ int func_8009923C(Vector3 *v) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_8009923C);
 #endif
 
-#ifdef NON_MATCHING
-// The 64-bit sum's halves: registers (the products are the game's asm macro)
 /* The length: the square root of the 64-bit square. */
 int func_8009931C(Vector3 *v) {
-    u32 l0, h0, l1, h1, l2, h2;
-    u32 sl, sh, tl, th;
+    u32 l, h, l2, h2, h3, s;
+    u32 tl, th;
+    int r;
 
-    SQR64(l0, h0, v->vx);
-    SQR64(l1, h1, v->vy);
-    sl = l0 + l1;
-    sh = h0 + h1;
-    sh += sl < l0;
-    SQR64(l2, h2, v->vz);
-    tl = sl + l2;
-    th = sh + h2;
-    th += tl < sl;
+    SQR64(l, h, v->vx);
+    SQR64(l2, h2, v->vy);
+    s = l + l2;
+    h += h2;
+    h2 = h;
+    l = s < l;
+    h2 += l;
+    SQR64(l, h3, v->vz);
+    tl = s + l;
+    do {
+        h2 += h3;
+    } while (0);
+    s = tl < s;
+    th = h2 + s;
     if (th) {
-        return func_80097B7C(tl, th);
+        r = func_80097B7C(tl, th);
+    } else {
+        r = func_80097AC8(tl);
     }
-    return func_80097AC8(tl);
+    return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_8009931C);
-#endif
 
 #ifdef NON_MATCHING
-// 16 off (10 when aligned): the original keeps the sum and copies it into the result (addu $a1, $v1, $zero) before the carry, which GCC folds away; the first sum's registers.
+// 9 off (from 16): the low words' registers. Written as func_8009931C
+// (the high sum into h, copied to h2, here in a do { } while (0)), with
+// the third square's high word in h and its low word in a variable of its
+// own. The original keeps the first low word in $v1 and the second in $a1
+// (here $a1 and $a2), and copies the low sum into the result before the
+// carry (the copy's there, but after the high sum).
 /* The squared length, or 0xFFFFFFFF past 32 bits. */
 u32 func_800993C8(Vector3 *v) {
-    u32 l0, h0, l1, h1, l2, h2;
-    u32 sl, sh, tl, th, r;
+    u32 l, h, l2, h2, l3, c, s, tl, th;
+    u32 r;
 
-    SQR64(l0, h0, v->vx);
-    SQR64(l1, h1, v->vy);
-    sl = l1 + l0;
-    sh = h1 + h0;
-    sh += sl < l0;
-    SQR64(l2, h2, v->vz);
-    tl = sl + l2;
-    th = sh + h2;
-    th += tl < l2;
+    SQR64(l, h, v->vx);
+    SQR64(l2, h2, v->vy);
+    s = l + l2;
+    do {
+        h += h2;
+        h2 = h;
+    } while (0);
+    l = s < l;
+    h2 += l;
+    SQR64(l3, h, v->vz);
+    tl = s + l3;
+    h2 += h;
+    c = tl < s;
+    th = h2 + c;
     r = tl;
     if (th) {
         r = -1;
@@ -373,28 +386,31 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800993C8);
 
 #ifdef NON_MATCHING
 /* The squared length shifted right by n, or 0xFFFFFFFF past 32 bits. */
-// Registers (16 off, from 23): local alloc's order. The original keeps the
+// Registers (15 off, from 23): local alloc's order. The original keeps the
 // first square's words in $t0/$t1 and the third's in the same registers,
-// the second's in $v0/$v1 and the high sums in $v1; here the first and
-// second squares' low words are swapped and the first's high word is in
-// $a3. Of every choice of reused variables, the third square in l1/h2 with
-// the high sums kept in h1 is closest.
+// the second's in $v0/$v1 and the high sums in $v1. Of every choice of
+// reused variables and do { } while (0) tried (tools/regprio.py, a script
+// over 576 of them), this is closest: the high words summed into h and
+// copied to h2 (as func_8009931C), the third square's low word in l2.
 u32 func_80099454(Vector3 *v, int n) {
-    u32 l0, h0, l1, h1, h2;
-    u32 sl, tl;
+    u32 l, h, l2, h2, h3, s;
+    u32 tl, th;
 
-    SQR64(l0, h0, v->vx);
-    SQR64(l1, h1, v->vy);
-    sl = l0 + l1;
-    h1 += h0;
-    h1 += sl < l0;
-    SQR64(l1, h2, v->vz);
-    tl = sl + l1;
-    h1 += h2;
-    h1 += tl < sl;
-    tl = (tl >> n) | (h1 << (32 - n));
-    h1 >>= n;
-    if (h1) {
+    SQR64(l, h, v->vx);
+    SQR64(l2, h2, v->vy);
+    s = l + l2;
+    h += h2;
+    h2 = h;
+    l = s < l;
+    h2 += l;
+    SQR64(l2, h3, v->vz);
+    tl = s + l2;
+    h2 += h3;
+    s = tl < s;
+    th = h2 + s;
+    tl = (tl >> n) | (th << (32 - n));
+    th >>= n;
+    if (th) {
         tl = -1;
     }
     return tl;

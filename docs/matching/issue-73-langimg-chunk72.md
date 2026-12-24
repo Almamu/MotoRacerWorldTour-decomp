@@ -196,3 +196,11 @@ macro.
   (58 off). The same happens with a result variable and an if/else, or
   `goto`. The original keeps that jump, so the test it jumps to isn't
   one cse could fold.
+- `func_800A1110` and `func_800A1170` match. Both load the file count
+  through `D_800C9EEC` split (`lui $v0`, then `lw $a0, %lo(...)($v0)`),
+  which GCC does for an array, not for the `int *` it was declared as:
+  with `extern int *D_800C9EEC[];` read as `*D_800C9EEC[0]`,
+  `func_800A1170` matched as it was written, and `func_800A1110` with the
+  copy in an else arm (`if (!(m < x)) v = x; else v = m;`, the form that
+  was 24 off before). chunk_36b reads the same global (`func_8005A148`,
+  `func_8005A59C`).

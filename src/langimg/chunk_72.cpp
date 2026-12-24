@@ -95,7 +95,7 @@ extern int D_800D6070[];
 extern volatile int D_800D60A0[]; // the events counted, by kind
 extern volatile int D_800D60C8[];
 extern int D_800C9D60[];
-extern int *D_800C9EEC;
+extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw %lo)
 extern char D_800BC88C[];
 extern char D_800D4958[];
 // A block's header: its CRC, its size
@@ -275,8 +275,6 @@ int func_800A2AA0(void);
 int func_800A2AB0(void);
 }
 
-#ifdef NON_MATCHING
-/* The clamp's value and the count's pointer in other registers (14 off) */
 /* The file to start at: the one asked for, within the directory. */
 int func_800A1110(Card72 *c) {
     c->m_1694 = 0;
@@ -284,11 +282,12 @@ int func_800A1110(Card72 *c) {
         int v = 0;
 
         if (D_800C9D60[0] >= 0) {
-            int m = *D_800C9EEC - 1;
+            int m = *D_800C9EEC[0] - 1;
 
-            v = m;
             if (!(m < D_800C9D60[0])) {
                 v = D_800C9D60[0];
+            } else {
+                v = m;
             }
         }
         c->m_1694 = v;
@@ -296,12 +295,7 @@ int func_800A1110(Card72 *c) {
     c->m_16C8 = 0;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_72", func_800A1110);
-#endif
 
-#ifdef NON_MATCHING
-/* The original keeps the card in $a1 (copied at the start), and schedules around it (32 off) */
 /* On to the next file; past the last, every flag set. */
 int func_800A1170(Card72 *c) {
     int r = 0;
@@ -310,7 +304,7 @@ int func_800A1170(Card72 *c) {
         if (c->m_162C) {
             int n = c->m_1694;
 
-            if (n >= *D_800C9EEC - 1) {
+            if (n >= *D_800C9EEC[0] - 1) {
                 c->m_84[0] = 1;
                 c->m_84[1] = 1;
                 c->m_84[2] = 1;
@@ -333,9 +327,6 @@ int func_800A1170(Card72 *c) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_72", func_800A1170);
-#endif
 
 void func_800A1228(Card72 *c) {
     int i;
