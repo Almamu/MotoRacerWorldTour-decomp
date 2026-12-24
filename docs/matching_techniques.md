@@ -619,6 +619,17 @@ at each position.
   only later finds `r` is 0, but the natural spelling isn't found yet
   (an `else`, nesting, `switch`, ternaries and `goto` all give the
   store-flag).
+- **A redundant test kept: the first condition in a local.** chunk_39's
+  `func_80060980` tests `m_14D` twice in a row (`bnez $v1`, then at the
+  target `beqz $v1` with a 0 in its delay slot and `!m_14E` as a
+  value): `if (!d->m_14D) ... else if (d->m_14D && !d->m_14E)` came out
+  as plain jumps, threaded; `int free = !d->m_14D; if (free) ... else if
+  (d->m_14D && !d->m_14E)` keeps both (the permuter's; 84 off to 34).
+- **A dead block kept by a flag set to 0.** An `if (show && ...)` whose
+  `show = 0` is the only set still compiles its block (GCC 2.91 doesn't
+  propagate the constant into the jump); the original keeps the 0 in a
+  saved register, ours rematerialises it into `$t1` until the register
+  pressure matches (chunk_39's `func_80060980`).
 - **An equivalent condition, not the obvious one.** When the branches of
   a compound test come out in the wrong order and no order of its
   clauses or nesting of `if`s gives the original's, write the same truth

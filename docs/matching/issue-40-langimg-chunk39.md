@@ -134,3 +134,33 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
   locals in either order, the `|`'s operands swapped, `while (n--)`
   and an unsigned count all give 44 or more. No flag gets under 42
   (`-fno-rerun-cse-after-loop`).
+
+## Wave 5 (group 3f)
+
+`func_80060980` (a bike's animation each frame: its pose, a crash's
+and a trick's clips, the trick's name, the pose's next step) is written
+and parked, 564 instructions. The bike (`Obj39`) gained its fields
+(0x28 the pad entry, 0x2C the race, 0x360 the clip playing, 0x3E0 the
+clips); `m_187` to `m_18A` are bytes of their own now. What it took,
+from 550 off:
+
+- `&o->m_328` as a pointer local set first (the original spills it to
+  the stack) and `&o->m_360` as one set where the original computes it
+  (in the trick's branch, before its test, and before the name's
+  block): with both, the saved registers come in the original's order
+  (541 to 195);
+- the name's block guarded by a flag that is never set (`show = 0`;
+  the original keeps the dead block and its 0 in `$s2`);
+- the `-1` for "no clip" in a local set at the top of the `else`, not
+  at the function's top (its `addiu` in the original's delay slot);
+- the clip's half-time test written `now - start > len >> 1` (195 to
+  101), the end `start + len - q` and `start + q` in locals, the halved
+  sound id in an `int` passed on (no `andi 0xFFFF`) (101 to 84);
+- the "model held" test as `int free = !d->m_14D; if (free) ... else if
+  (d->m_14D && !d->m_14E)`: the original keeps the second, redundant
+  test of the same register and its `&&` as a value (the permuter's;
+  84 to 34);
+- the text's coordinates read into locals before the call (34 to 17,
+  the permuter's for the first).
+- the dead vector copy (`v = d->m_11C`, never read) kept, at the top of
+  the frame (declared first).

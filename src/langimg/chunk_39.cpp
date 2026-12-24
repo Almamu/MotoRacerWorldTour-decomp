@@ -64,12 +64,21 @@ struct VtEntry39 {
     void (*m_func)(void *self, int a);
 };
 #define VCALL39(o, i, a) (o)->m_68[i].m_func((char *)(o) + (o)->m_68[i].m_delta, a)
+// A lap's counter (the race's 0x43C)
+struct Lap39 {
+    u8 m_00[0x15C];
+    int m_15C;
+};
 struct Own39 {
-    u8 m_00[0x68];
+    u8 m_00[0x18];
+    int m_18;
+    u8 m_1C[0x4C];
     VtEntry39 *m_68;
     u8 m_6C[0x4C];
     Sub39 *m_B8;
-    u8 m_BC[0x234];
+    u8 m_BC[8];
+    int m_C4;
+    u8 m_C8[0x228];
     Ent39 *m_2F0;
     u8 m_2F4[0x10];
     int m_304;
@@ -79,7 +88,9 @@ struct Own39 {
     int m_3EC;
     u8 m_3F0[4];
     int m_3F4;
-    u8 m_3F8[0x6C];
+    u8 m_3F8[0x44];
+    Lap39 *m_43C[2];
+    u8 m_444[0x20];
     int *m_464;
     u8 m_468[0x30];
     Sel39b *m_498;
@@ -92,6 +103,52 @@ struct Vec39 {
 struct Def39 {
     u8 m_00[8];
     Vec39 m_08;
+    u8 m_14[0x45];
+    s8 m_59;
+    u8 m_5A[0x1A];
+    short m_74;
+    u8 m_76[0xA6];
+    Vec39 m_11C;
+    u8 m_128[0x25];
+    s8 m_14D;
+    s8 m_14E;
+    u8 m_14F[9];
+    s8 m_158;
+};
+// A clip: its length and its sound
+struct Clip39 {
+    u8 m_00[8];
+    u32 m_08;
+    u8 m_0C;
+};
+// A clip playing (func_8009243C)
+struct Play39 {
+    int m_00;
+    u32 m_04; // when it started
+    Clip39 *m_08;
+    u8 m_0C[4];
+};
+// A trick's name and sounds, 12 bytes
+struct Trick39 {
+    char *m_00;
+    u16 m_04;
+    short m_06;
+    u8 m_08[4];
+};
+// The trick's text (func_8006AA30)
+struct Text39 {
+    u8 m_00[4];
+    int m_04;
+    u8 m_08[0x34];
+    int m_3C;
+    u8 m_40[0xA];
+    short m_4A;
+};
+// A font's metrics (func_800891E8)
+struct Font39 {
+    u8 m_00[0x24];
+    int m_24;
+    int m_28;
 };
 struct Ctl39 {
     u8 m_00[4];
@@ -117,33 +174,56 @@ struct Lnk39 {
 };
 // A bike, 0x568 bytes (chunk_31's Bike31)
 struct Obj39 {
-    u8 m_00[0x30];
+    union {
+        u8 m_00[0x28];
+        u32 m_00w; // bits 1-5: its kind
+        struct {
+            u32 b0 : 1;
+            int kind : 5;
+        } m_00f;
+    };
+    Ent39 *m_28;
+    struct Own39 *m_2C;
     Def39 *m_30;
-    u8 m_34[0x20];
+    u8 m_34[0xF];
+    s8 m_43;
+    u8 m_44[0x10];
     u8 m_54[0x74];
     u8 m_C8[0xBC];
     u8 m_184;
-    u8 m_185;
+    s8 m_185;
     u8 m_186;
-    u8 m_187[4];
-    u8 m_18B[0x191];
+    s8 m_187;
+    s8 m_188;
+    s8 m_189;
+    s8 m_18A;
+    u8 m_18B[0x55];
+    Vec39 m_1E0;
+    u8 m_1EC[0x10C];
+    int m_2F8;
+    s8 m_2FC;
+    u8 m_2FD[0x1F];
     void *m_31C;
     u8 m_320[4];
     u8 m_324;
     u8 m_325;
-    u8 m_326;
-    u8 m_327;
+    s8 m_326;
+    s8 m_327;
     Lnk39 m_328; // 0x38 bytes
-    int m_360;
-    u8 m_364[0x6D];
-    u8 m_3D1;
+    Play39 m_360;
+    u8 m_370[0x54];
+    u8 *m_3C4;
+    u8 m_3C8[9];
+    s8 m_3D1;
     short m_3D2;
-    int m_3D4;
-    int m_3D8;
+    u32 m_3D4;
+    u32 m_3D8;
     u8 m_3DC;
-    u8 m_3DD;
-    u8 m_3DE[6];
-    int m_3E4;
+    s8 m_3DD;
+    s8 m_3DE;
+    u8 m_3DF;
+    void **m_3E0;
+    Text39 *m_3E4;
     u8 m_3E8[4];
     int m_3EC;
     u8 m_3F0[4];
@@ -249,6 +329,37 @@ void func_80060658(void);
 void func_80060660(void);
 int func_8006095C(int *a, int *b);
 void func_80061250(Obj39 *o);
+extern u32 D_800D60FC; // the frame's time
+extern Own39 *D_800C5E14;
+extern void *D_800C8A00;
+extern void *D_800CB478;
+extern int D_800C7570;
+extern int D_800C75D0[];
+extern s8 D_800C75F4[];
+extern s8 D_800C75F6;
+extern s8 D_800C75F7;
+extern Trick39 D_800C72C0[];
+extern char D_800C7638[];
+extern char D_800CBC94[];
+void func_80060980(Obj39 *o, u8 *p);
+void func_8008E1F8(Lnk39 *l, u8 *t, int n, int *ids);
+void func_8008E354(Lnk39 *l, u8 *t, int n, int *ids);
+void func_8008E46C(Lnk39 *l, u8 *t, int n, int *ids);
+void func_80022CCC(int *p, int v);
+void func_80026450(Def39 *d, void *v);
+void func_800673CC(Def39 *d);
+void func_8009243C(Play39 *p, void *t, u32 now, u8 *x);
+int func_80092480(Play39 *p, u32 now);
+void func_80083D40(void *h, int i, int k);
+void func_80083E14(void *h, int i, int a, int t, int v);
+int func_8006CA84(int id, int a);
+void *func_80078FC4(char *t, int a);
+Font39 *func_800891E8(void *f, int i);
+Text39 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
+int sprintf(char *d, const char *f, ...);
+void func_80022454(int *p, Obj39 *o, u8 *a);
+void func_80022A68(int *p, Obj39 *o, u8 *a);
+void func_80021154(int *p, Obj39 *o, u8 *a, int f);
 }
 
 void func_8005F464(Ent39 *e) {
@@ -897,7 +1008,287 @@ int func_8006095C(int *a, int *b) {
     return r;
 }
 
+// A vector copied, all three loads first
+static inline void VecCopy39(Vec39 *d, Vec39 *s) {
+    int x = s->x;
+    int y = s->y;
+    int z = s->z;
+
+    d->x = x;
+    d->y = y;
+    d->z = z;
+}
+
+// The model held (0x14D) and not let go (0x14E)
+static inline int Held39(Def39 *d) {
+    return d->m_14D && !d->m_14E;
+}
+
+#ifdef NON_MATCHING
+/* A bike's animation each frame: its pose, a crash's and a trick's clips, the trick's name
+ * shown (never: show stays 0, but the original keeps the block), then the pose's next step.
+ * 17 off, all scheduling: the clip table's address and index swap $a1/$v1, the race's load
+ * comes after the font's name, the spilled &m_328 is reloaded after D_800C75D0's lui, and
+ * the trick's entry is computed after the clip's length (in the branch's delay slot). */
+void func_80060980(Obj39 *o, u8 *p) {
+    Ent39 *e = o->m_28;
+    u32 now = D_800D60FC;
+    int show;
+    int none;
+    int still;
+    Vec39 v;
+    char buf[0x80];
+    Lnk39 *l = &o->m_328;
+    Play39 *pl;
+
+    func_8008E1F8(l, p + 0xE0, 0x18, &D_800C7570);
+    o->m_3DC = 0;
+    if (now - o->m_530 < 250) {
+        if (o->m_534) {
+            func_80022CCC(&o->m_3EC, 0x320);
+        } else {
+            func_80022CCC(&o->m_3EC, -0x320);
+        }
+    } else {
+        func_80022CCC(&o->m_3EC, 0);
+    }
+    show = 0;
+    still = o->m_30->m_158;
+    if (!still) {
+        o->m_186++;
+    }
+    if (o->m_185) {
+        o->m_3C4 = p + 0x1C;
+    }
+    if (o->m_187 > 0) {
+        Def39 *d = o->m_30;
+
+        o->m_187 = 0;
+        v = d->m_11C;
+        if (d->m_59) {
+            func_80026450(d, 0);
+        } else {
+            func_800673CC(d);
+        }
+        o->m_3F4 = 0;
+    } else {
+        none = -1;
+        if ((u8)(o->m_187 + 4) < 4) {
+            if (!o->m_189) {
+                Def39 *d;
+
+                VecCopy39(&o->m_1E0, &o->m_30->m_11C);
+                if ((u8)(o->m_187 + 2) < 2) {
+                    o->m_187 = 2;
+                    if (still & 1) {
+                        if (o->m_1E0.y & 1) {
+                            o->m_2FC = 0;
+                        } else {
+                            o->m_2FC = 1;
+                        }
+                        func_8009243C(&o->m_360, o->m_3E0[D_800C75F4[o->m_2FC]], now, o->m_3C4);
+                    } else {
+                        o->m_2FC = 2;
+                        func_8009243C(&o->m_360, o->m_3E0[D_800C75F6], now, o->m_3C4);
+                    }
+                    o->m_2F8 = 0;
+                } else if (o->m_187 == -3) {
+                    o->m_187 = 2;
+                    o->m_2FC = 3;
+                    func_8009243C(&o->m_360, o->m_3E0[D_800C75F7], now, o->m_3C4);
+                    o->m_2F8 = 0;
+                } else if (o->m_187 == -4) {
+                    o->m_187 = 2;
+                    if (o->m_30->m_74 <= 0) {
+                        o->m_2FC = 5;
+                    } else {
+                        o->m_2FC = 4;
+                    }
+                    func_8009243C(&o->m_360, o->m_3E0[D_800C75F4[o->m_2FC]], now, o->m_3C4);
+                    o->m_2F8 = 0;
+                }
+                d = o->m_30;
+                o->m_187 = 0;
+                if (d->m_59) {
+                    func_80026450(d, 0);
+                } else {
+                    func_800673CC(d);
+                }
+                o->m_3F4 = 0;
+                if (!o->m_360.m_00) {
+                    o->m_187 = 0;
+                }
+            } else {
+                o->m_187 = 0;
+            }
+        } else {
+            int k = o->m_327;
+
+            if (k != none) {
+                pl = &o->m_360;
+                if (!o->m_360.m_00) {
+                    func_8009243C(pl, o->m_3E0[k], now, o->m_3C4);
+                }
+                o->m_327 = none;
+            } else if (e) {
+                if (o->m_326) {
+                    e->m_0D = k;
+                } else {
+                    if (e->m_0D != k) {
+                        if (e->m_0D < o->m_3DE - 26) {
+                            o->m_3DD = e->m_0D + 26;
+                            if (!still && !o->m_3D8) {
+                                if (o->m_43 != k && D_800C8A00) {
+                                    func_80083D40(D_800C8A00, o->m_43, o->m_3DD - 26);
+                                }
+                                o->m_3D8 = D_800D60FC;
+                            }
+                        }
+                        e->m_0D = -1;
+                    }
+                    if (still) {
+                        o->m_3D8 = 0;
+                        o->m_3D4 = now;
+                    } else if (o->m_3D8 && o->m_3D4 + 100 < now) {
+                        func_8009243C(&o->m_360, o->m_3E0[o->m_3DD], now, o->m_3C4);
+                        o->m_326 = 1;
+                        o->m_3D1 = 0;
+                        D_800C5E14->m_43C[o->m_43]->m_15C = 1;
+                    }
+                }
+            }
+        }
+    }
+    pl = &o->m_360;
+    if (show && o->m_3DE > 26 && o->m_3DD >= 26) {
+        Trick39 *t = &D_800C72C0[o->m_3DD];
+
+        if (t->m_00) {
+            int id;
+            Font39 *f;
+            Text39 *x;
+
+            if (o->m_3E4) {
+                o->m_3E4->m_04 = 1;
+            }
+            id = D_800C5E14->m_C4;
+            f = func_800891E8((u8 *)func_80078FC4(D_800CBC94, D_800C5E14->m_18) + 0x30, id);
+            sprintf(buf, D_800C7638, t->m_00, t->m_04);
+            {
+                int fx = f->m_28;
+                int fy = f->m_24 - 10;
+
+                x = func_8006AA30(D_800CB478, id, buf, fx, fy, -1, 0);
+            }
+            if (x) {
+                x->m_04 = 1000;
+                x->m_3C = 0x210;
+                x->m_4A = 0x13;
+                o->m_3E4 = x;
+            }
+            show = 0;
+        }
+    }
+    if (o->m_360.m_00) {
+        int done;
+
+        func_80092480(pl, now);
+        o->m_3C4 = o->m_370;
+        func_8008E46C(l, o->m_3C4, 1, D_800C75D0);
+        o->m_3DC = pl->m_08->m_0C;
+        done = !o->m_360.m_00;
+        if (o->m_326) {
+            Trick39 *t = &D_800C72C0[o->m_3DD];
+            u32 start = pl->m_04;
+            u32 len = pl->m_08->m_08;
+
+            if (!still) {
+                if (now - start > len >> 1 && !o->m_3D1) {
+                    func_8006CA84(t->m_06, 0x7F);
+                    o->m_3D1 = 1;
+                }
+                if (done) {
+                    o->m_3D2 = t->m_04;
+                    if (o->m_43 != -1 && D_800C8A00) {
+                        func_80083E14(D_800C8A00, o->m_43, 3, 2000, o->m_3D2);
+                    }
+                }
+            } else {
+                u32 q = len >> 2;
+                u32 a = start + q;
+                u32 end = start + len - q;
+
+                if (a < now && now < end) {
+                    done = 1;
+                    o->m_360.m_00 = 0;
+                    o->m_187 = -1;
+                }
+                if (o->m_326 == 1 && now >= end) {
+                    int h = t->m_04 >> 1;
+
+                    o->m_3D2 = h;
+                    if (o->m_43 != -1 && D_800C8A00) {
+                        func_80083E14(D_800C8A00, o->m_43, 4, 2000, h);
+                    }
+                    o->m_326++;
+                }
+            }
+        }
+        if (done) {
+            o->m_3D8 = 0;
+            o->m_3D4 = now;
+            o->m_326 = 0;
+            o->m_3D1 = 0;
+        }
+    } else if ((int)(o->m_00w << 26) >> 27 == 1) {
+        if (o->m_3F4 || !o->m_3C4) {
+            if (o->m_189) {
+                o->m_3C4 = p + 0x1C;
+            } else {
+                int k = o->m_2C->m_3EC;
+
+                if ((u32)(k - 5) < 2) {
+                    func_80022454(&o->m_3EC, o, p);
+                } else {
+                    func_80021154(&o->m_3EC, o, p, k != 1);
+                }
+                if (!o->m_187) {
+                    o->m_3DC = 0xF;
+                }
+            }
+        }
+    } else {
+        Def39 *d = o->m_30;
+        int free = !d->m_14D;
+
+        if (free) {
+            int k = o->m_2C->m_3EC;
+
+            if ((u32)(k - 5) < 2) {
+                func_80022A68(&o->m_3EC, o, p);
+            } else {
+                func_80021154(&o->m_3EC, o, p, k == 2);
+                if (!o->m_187) {
+                    o->m_3DC = 0xF;
+                }
+            }
+        } else if (Held39(d)) {
+            o->m_3C4 = p + 0x1C;
+        }
+    }
+    if (still) {
+        o->m_186 = 0;
+    }
+    if (o->m_3F4) {
+        func_8008E46C(l, o->m_3C4, 0x18, &D_800C7570);
+    } else {
+        func_8008E354(l, o->m_3C4, 0x18, &D_800C7570);
+        o->m_3F4 = 1;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_39", func_80060980);
+#endif
 
 void func_80061250(Obj39 *o) {
     func_80061284(o);
@@ -932,10 +1323,10 @@ void func_80061284(Obj39 *o) {
     }
     func_80022BA8(&o->m_3EC);
     o->m_3F4 = 0;
-    o->m_187[0] = 0;
-    o->m_187[1] = 0;
-    o->m_187[2] = 0;
-    o->m_187[3] = 0;
+    o->m_187 = 0;
+    o->m_188 = 0;
+    o->m_189 = 0;
+    o->m_18A = 0;
     l = &o->m_328;
     Chan39Of(l)->m_36 &= ~0x1000;
     c = Chan39Of(l);
@@ -943,7 +1334,7 @@ void func_80061284(Obj39 *o) {
         c->m_0C = c->m_04 ? c->m_04->m_10 : 0;
     }
     l->m_34 = 0;
-    o->m_360 = 0;
+    o->m_360.m_00 = 0;
     o->m_3D8 = 0;
     o->m_3D4 = 0;
     o->m_326 = 0;
