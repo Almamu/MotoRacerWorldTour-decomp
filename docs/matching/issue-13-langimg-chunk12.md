@@ -228,3 +228,13 @@ delay slot and gives the damping `$a3`; here the copy is `$a1` and the
 damping `$t0`), and the sign extension of `kind` (`sll`/`sra` into `$t1`,
 read by the outer `if` and the `== 2` test), which GCC folds into a test of
 the byte itself. A signed copy `sk` in those two tests: 29 aligned.
+
+## Group 1p: `func_8002AF8C` (still 58 off, 23 aligned, rotated off)
+
+With the reload of `kind` after the push (`kind = b->m_58;` after the
+`+=`; before it CSE drops it), 42 aligned: GCC then loads the first
+`kind` and `m` of the second half into `$t1`/`$a1` and copies them into
+`$a2`/`$t0`, where the original loads them straight into `$t0`/`$a3`.
+On top of that, a signed copy `sk` in the outer `if` and the `== 2` test
+(57), in all three tests (44), as an `s8` (54), `kind` as an `int` (52)
+and `m` loaded before `kind` (42) were no better.

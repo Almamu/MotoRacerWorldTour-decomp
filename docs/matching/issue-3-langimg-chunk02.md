@@ -50,7 +50,7 @@ texture's block until `func_80015CF4` resolves it to the address of its
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80015798` | parked | draws a list: GPU packets, linked in by a hand-written `addPrim` |
+| `func_80015798` | matches | draws a list: GPU packets, linked in by a hand-written `addPrim` (group 1p) |
 | `func_80015CF4` | matches | loop-local constants (`two`, `magic`, `one`) |
 | `func_80015E04` | matched | the first table declared as a scalar and indexed by bytes; the second's address taken first (group 1i) |
 
@@ -67,6 +67,27 @@ texture's block until `func_80015CF4` resolves it to the address of its
   An explicit decision tree comparing with `one` got closer (299) and was
   not kept. The item's fields are read into locals before the first store,
   as the original does.
+- **Group 1p: matches** (163 aligned to 0).
+  - All six links as `ADD_PRIM_E` (125 aligned; any one or two back to
+    `ADD_PRIM` is worse).
+  - The loop dump (`--cflags=-dL`) showed all ten constants hoisted, `1`
+    and `2` included: what differed was global alloc
+    (`tools/regprio.py`). Reload took two spill registers (`$s3`, `$s4`)
+    where the original takes one, so two of the hoisted constants lost
+    their registers. The second came from the sprite's clamp: `OT_Z(1)`
+    as a macro folds the constant into both arms (`ot + 4` or `ot + (len
+    - 1) * 4`). The original sets `z = 1`, sets it again to `len - 1`
+    when out of range, then shifts it (`addiu $a0, $zero, 1; slt; bnez;
+    sll $a0, $a0, 2` in the delay slot). An inline taking `z` with an
+    `if (z >= len) z = len - 1;` (`OT_Z02`) gives that, at both links:
+    58 aligned. The `?:` form of the inline was 116, chunk_55's `len > z
+    ? z : len - 1` 105.
+  - The gradient quad's colours (`p[3]`, `p[5]`, `p[7]`) before its
+    corners: 28.
+  - The sprite's mode packet through a pointer of its own (`u_long *q =
+    (u_long *)D_800C8C70;` in a block, not `p` reassigned): 10.
+  - The sprite's words in the order `p[3]` (uv and clut), `p[4]` (size),
+    `p[2]` (position): 0.
 
 ## chunk_02a: names and objects
 

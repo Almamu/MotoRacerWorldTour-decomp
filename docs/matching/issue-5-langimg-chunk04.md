@@ -338,3 +338,11 @@ did the rest:
 - **One `h` for both loops**, at function scope: the second loop's grid
   then shares the first's `$s1`, and the other saved registers fall in
   the original's order (0).
+
+## Group 1p: `func_8001B350` and the chunk's flag
+
+Built with `--cflags=-fno-move-all-movables` (appended after the chunk's
+`-fmove-all-movables`, so it wins) the function comes out word for word
+the same (207 off, 85 aligned; only the `j` targets into the other
+functions move). The flag isn't what puts `-1` in a saved register, so a
+cut without it (the #428 method) wouldn't help this function.

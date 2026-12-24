@@ -230,3 +230,10 @@ were all 15 to 21 aligned.
   the loop is 25; the loop's step orders 24.
 - The table, the length and `len - 5` want the reverse of their order
   here (the table last, `$s2`); `ot` has 4 references to `len - 5`'s 3.
+
+## Group 1p: `func_8001F7E4` (263 to 259 off, 212 to 206 aligned)
+
+- Both links as `ADD_PRIM_E` (no `do { } while (0)` around the clamp's
+  operands): 206 aligned. Either one alone is worse (216). The
+  registers (the particles in `$fp`, the OT, the length and the packet
+  in `$t9`, `$t8`, `$t1`) and the hoisted `len - 6` are still open.

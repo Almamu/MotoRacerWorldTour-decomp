@@ -212,6 +212,23 @@ stays in the loop and the delay slot filler takes it. chunk_49b's
 after the calls and the direction read in the test at each use rather than
 kept in a local; found with the permuter).
 
+**Hoisted constants that lose their registers: count reload's spill
+registers.** When the original keeps some hoisted constants in saved
+registers and rematerialises others (`addiu $s3, $zero, 2` in the loop,
+`$s3` reused for unrelated values), check the loop dump first
+(`tools/try_func.py NAME --cflags=-dL` writes `gccdump.loop` in the
+repo root; delete it after): if loop.c moved them all, the difference is
+which ones global alloc or reload gave up. A register taken by reload as
+a spill register (it shows up loaded with several unrelated values)
+kicks out the pseudos global alloc put there. chunk_02's `func_80015798`
+had two spill registers where the original has one. The second came from
+an ordering table clamp written as a macro, `OT_Z(1)` = `(1 < len ? 1 :
+len - 1)`, which folds the constant into both arms. The original's `z =
+1; if (z >= len) z = len - 1;` (an inline taking `z`) keeps `z` in a
+register set twice, shifted once after the join. With it the constants
+fell into the original's registers (121 to 58 aligned; the function then
+matched with statement order).
+
 **A pointer hoisted into another's register: a second local, set once.**
 When the original keeps a stack object's address in a saved register for
 the calls before a loop and in the loop, but computes it afresh (`addiu

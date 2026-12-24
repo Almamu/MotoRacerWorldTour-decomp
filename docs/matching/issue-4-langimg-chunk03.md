@@ -205,3 +205,14 @@ expression) was worse: 73 to 78 aligned.
 - **The `do { } while (0)` around `D_800C8860 = page` dropped**: it had
   helped the old layout and now cost the last 2 (page in `$v0` instead of
   `$a2`).
+
+## Group 1p: `func_80018954` (still 45 aligned, rotated off)
+
+- The whole body at function level with three inline helpers
+  (`IdentTrans03(&m, &pos)`, `Sub03(d, m.t, view->t)`, `Proj03(&rot,
+  sxy)`): 59 aligned. The top is the original's, but `&rot` (the first
+  call's argument) is CSE'd into the projection's and kept in `$s1`
+  across both calls, where the original recomputes `addiu $v0, $sp,
+  0x20` after the `ctc2`s of the Z scale factors. A pointer `rp = &rot`
+  for all three uses (56), `rot.t - 5` for the projection's (59), and the
+  two calls in an inline of their own (59) changed nothing.
