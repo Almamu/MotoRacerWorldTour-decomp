@@ -70,7 +70,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8002D700` | matches | a value shown with its sign |
-| `func_8002D870` | parked | the bike's landing and grip on the ground: two registers (49 of 822 off, wave 6) |
+| `func_8002D870` | parked | the bike's landing and grip on the ground: registers (43 of 822 off, wave 4 group 1f) |
 | `func_8002E548` | matches | the vector at 0x2A0 cut and measured |
 | `func_8002E684` | matches | the value at 0x328 computed |
 | `func_8002E7E4` | matches | the value at 0x328 set |
@@ -140,3 +140,17 @@ of the wheels' travel after it; and the two arguments passed through to
 `func_8002D3C0` take `$s4`/`$s5` the other way round (they tie in global
 alloc's priority: a change of the insn count before the call can flip
 it). The permuter (about 2000 iterations) found nothing.
+
+## Wave 4, group 1f: `func_8002D870`, 49 to 43 off
+
+- **The second argument copied into a local** (`int c2 = a2;`, passed to
+  `func_8002D3C0` for `a2`): the two arguments' saved registers (`$s4`,
+  `$s5`) come out as the original's. Copying the first as well, or only
+  the first, doesn't.
+- Left: `Sum2`'s destination `&n` is its parameter, so it is computed
+  before the call and kept in `$s0`; the original computes it after the
+  call, in `$v0`. With the sum in a block of the caller instead, and an
+  unused `Vector3` before it to push it to 0x40, the function comes to 33
+  off (the rest is the motor's registers after it), but the block puts the
+  sum at 0x30 without the dummy. Returning the sum by value, a separate
+  inline for the call only and a dummy in a sibling block were all worse.

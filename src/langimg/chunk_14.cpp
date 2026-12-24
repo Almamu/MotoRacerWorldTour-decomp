@@ -131,15 +131,17 @@ void func_8002D700(Bike *b, int v) {
 }
 
 #ifdef NON_MATCHING
-/* The bike's state on the ground stepped (49 of 822 instructions differ,
+/* The bike's state on the ground stepped (43 of 822 instructions differ,
  * docs/matching/issue-15-langimg-chunk14.md): its landing measured (the
  * fall's slope at 0x50C, the shake at 0x5E), whether it crashes (0x187 of
  * its owner: -1 or -2), the lean at 0x42A from the landing's slope, then
  * func_8002D3C0, and on the ground the suspension's grip handed to
  * func_8002CED4 (on both wheels) or func_8002D1EC (on one). Left: the
  * second ground normal's address in $s0 (the inline's parameter, live
- * across its call), which moves the wheels' registers after it, and the
- * two arguments' saved registers swapped ($s4/$s5). Sum2 is an inline only
+ * across its call; the original computes it after), which moves the
+ * wheels' registers after it. The second argument is copied into a local
+ * for func_8002D3C0 (the two arguments' saved registers come out as the
+ * original's). Sum2 is an inline only
  * for the stack: its local is at 0x40, past the call's temporary at 0x30,
  * as the original's. */
 static inline void Sum2(Vector3 *d, Vector3 *a, Vector3 *c) {
@@ -159,6 +161,7 @@ void func_8002D870(Bike *b, int a1, int a2) {
     Vector3 n;
     Motion *m, *m2;
     Motor *mo;
+    int c2 = a2;
 
     if (!b->m_58) {
         int s;
@@ -345,7 +348,7 @@ void func_8002D870(Bike *b, int a1, int a2) {
         }
     }
 done:
-    func_8002D3C0(b, a1, a2);
+    func_8002D3C0(b, a1, c2);
     m2 = b->m_5D0;
     if (m2->m_14 && m2->m_18) {
         if (b->m_58) {
