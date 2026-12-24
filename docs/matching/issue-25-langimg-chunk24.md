@@ -97,7 +97,7 @@ globals.
 | `func_8004185C` | matches | the results screen |
 | `func_80041E10` | matches | the screen for the scene's definition |
 | `func_80041F24` | matches | the race's summary: place, time, best lap |
-| `func_800424E0` | parked | the bikes' lines: the loop's constants |
+| `func_800424E0` | matches | the bikes' lines |
 | `func_80042944` | matches | the slots' names |
 | `func_80042A30` | matches | the bikes' lines by place (Group 2e, wave 4) |
 | `func_80042CF4` | matches | a definition set up |
@@ -144,3 +144,23 @@ chunk calls it.
   `$s3`, and the on flag and the bike in their saved registers. The
   permuter found the temporary; setting it to 0 after `t` fixed the last
   five.
+
+## Group 2j
+
+`func_800424E0` matches (166 off by position, 60 aligned, before). Three
+changes, none of them about the loop's constants the old note blamed:
+
+- The kind's two tests through a cast, `(short)b->m_00f.m_kind == 1`.
+  Compared as the `int m_kind : 5` field, GCC's fold turns the test into
+  a mask (`andi 0x3E`, compared with 2); the original extracts the field
+  (`sll 26`, `sra 27`). The field declared `short` or `char` doesn't
+  change it; the cast does (60 to 53 aligned).
+- The state's `switch` as an `if`/`else` chain in the original's test
+  order (3, 2, 1, 4; the inner one 0, 1, 2, else): GCC made a binary
+  tree of the switch (53 to 16).
+- The time's two sources as one test with a ternary on the same flag:
+  `if (w->m_304 || b->m_00b[1] == 3) { t = w->m_304 ? r->m_194[k] :
+  b->m_04; ... }`. The original tests `m_304`, then the state, then jumps
+  to the saved time's load or the bike's; jump threading turns the second
+  `m_304` test into those jumps. With a `goto` into the state-3 branch
+  the blocks came out in another order (16 to 0).
