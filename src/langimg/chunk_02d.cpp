@@ -126,9 +126,15 @@ void func_80016A8C(CobjetModel *o, MATRIX *m) {
 }
 
 #ifdef NON_MATCHING
-/* Registers (94 off, 22 aligned; 42 off, 40 aligned before group 1x's greedy sweep): the matrix and the camera in each other's saved
- * registers. The page tested twice and the prim read again give the
- * original's copy of the prim in $a2 (as func_800194E4) */
+/* Registers only (22 off, 17 aligned; 94 off, 22 aligned after group 1x's
+ * greedy sweep, 42 and 40 before it). The page tested twice and the prim
+ * read again give the original's copy of the prim in $a2 (as
+ * func_800194E4). The Z scale's 1.5 half in a variable of its own (as
+ * chunk_52b's matched ZSF) puts the lens in $v0, as the original; the
+ * translation's three reads inside the ZSF's do-while load all three
+ * before their shifts, with no nop. Left: the difference's two vectors
+ * (the original reuses m's and c's registers for them, the first word
+ * read before), and tx in $a3 where the original has $a0. */
 /* Projects the point at the matrix's position and, if the triangle
  * around it faces the camera, draws the object's prim there. */
 void func_80016C3C(CobjetModel *o, MATRIX *m) {
@@ -165,14 +171,19 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
     }
     func_8009887C(d, rot.t);
     l = D_800C8864->m_lens;
-    zsf3 = (l->m_1C << 16) / ((l->m_14 << 15) + (l->m_14 << 14));
-    zsf4 = (l->m_1C << 16) / (l->m_14 << 16);
+    {
+        int num = l->m_1C << 16;
+        int h = l->m_14 << 14;
+
+        zsf3 = num / ((l->m_14 << 15) + h);
+        zsf4 = num / (l->m_14 << 16);
+    }
     do {
         GTE_SET_ZSF(zsf3, zsf4);
+        tx = rot.t[0] >> 2;
+        tz = rot.t[2] >> 2;
+        ty = rot.t[1] >> 2;
     } while (0);
-    tx = rot.t[0] >> 2;
-    tz = rot.t[2] >> 2;
-    ty = rot.t[1] >> 2;
     GTE_SET_ROT(rp);
     GTE_SET_TRANS(tx, ty, tz);
     prim = o->m_prim;

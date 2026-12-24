@@ -313,3 +313,12 @@ stores or loads with no call between them).
   `m_shift[1]`).
 - `func_8001C4A0` (84 to 83 with three `do`s) not taken; `func_8001C8C0`,
   `func_8001B974`: nothing better.
+
+## Group 1y: hand edits on the swept source
+
+- `func_8001EAF4` (21 aligned, 284 by position): the sweep's `do` around
+  `run = *p++` makes it one instruction longer; without it it is 49 by
+  position, 36 aligned (kept: aligned is the ranking). Computing the row
+  (`s->m_z / 4096`) before the columns, as the original does into `$a1`,
+  gives that order but the row in `$v0` and two instructions short
+  (24-47 aligned).

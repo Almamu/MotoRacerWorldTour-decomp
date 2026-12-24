@@ -417,3 +417,20 @@ stores or loads with no call between them).
   `lens->m_14 * 0x1800` is 20 by count but a different sequence
   (`sll 1; addu; sll 11`); written as two locals, or the sum in either
   order, 22-29. The rest is global alloc (count/pointer, OT/len).
+
+## Group 1y: hand edits on the swept source
+
+- `func_8001FCC8` (10 aligned, unchanged). Two allocation problems left,
+  both understood. The counter (`i`, 7 weighted refs over 86 insns, 1628)
+  goes just above `cx`/`cy` (5 over 62-63, 1613 and 1587); the original
+  has `cz`, `cy`, `cx`, `i` in `$t5`-`$t8`, so `i` needs 89 insns of life
+  or `cx`-`cz` one more reference each. Reading the camera's position just
+  before the loop gives all three registers (7 aligned) but moves the
+  loads after the `GTE_SET_TRANS_0` ctc2s (17 by position); the counter
+  set before the camera, an up-counting loop (not reversed), copies of the
+  position and a `do` around the subtractions don't. The lens in `$a1`
+  (the original's `$v0`): the sum's operands swapped (`(m_14 << 11) +
+  (m_14 << 12)`) give the original's shift order but not the lens's
+  register; `m_14 * 0x1800`, the 1.5 half as a variable (which fixes
+  chunk_02d's `func_80016C3C`), `k` or `m_14` read first and a `do`
+  around the ZSF don't (11-27).

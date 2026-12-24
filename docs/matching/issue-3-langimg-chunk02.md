@@ -372,3 +372,20 @@ stores or loads with no call between them).
 - `func_80016C3C`: 40 to 22 aligned (42 to 94 by position): `do { }
   while (0)` around `a = m->t` and `GTE_SET_ZSF`, `y = a[1]; y -= b[1];`
   split, and `tz` read before `ty`.
+
+## Group 1y: hand edits on the swept source
+
+- `func_80016C3C`: 22 to 17 aligned, 94 to 22 by position (126
+  instructions again). The sweep's `do` around `GTE_SET_ZSF` added the
+  extra one: the translation's first read was shifted straight after its
+  load (a nop), where the original loads all three, then shifts. With the
+  three reads inside that `do` (after the ctc2s), the loads come first.
+  Writing the 1.5 half of the Z scale as a variable of its own, as
+  chunk_52b's matched `func_8007A198` does (`h = l->m_14 << 14;
+  zsf3 = num / ((l->m_14 << 15) + h)`), gives the lens the original's
+  `$v0` and its shifts their order. Dropping the sweep's other `do`
+  (`a = m->t`) or its `y` split costs 9-10. Left: the difference's two
+  vectors (the original reads `a[0]` through `m` and then reuses `m`'s and
+  `c`'s saved registers for the pointers) and `tx` in `$a3` (the original's
+  `$a0`); `tx`'s order among the three, a `do` of its own or the
+  translation passed inline don't move it.

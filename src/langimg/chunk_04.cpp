@@ -898,11 +898,13 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001AFF4);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers (15 off, 11 aligned; 123 before the greedy sweeps of wave 4): the original's shape (the
- * loop entered at its test, the first try's height placed before the loop body; the eight ctc2s as
- * one statement). Left: the zeroed lights in another order (bk1 is zeroed first here, which gives
- * the five their registers), the light colour's words ($v1, $a0, $a1 in the original) and the
- * result's last two sums ($v0 kept busy past out->vy's store in the original). */
+/* Registers (10 off, 6 aligned; 15 and 11 before group 1y, 123 before the greedy sweeps of wave
+ * 4): the original's shape (the loop entered at its test, the first try's height placed before the
+ * loop body; the eight ctc2s as one statement). The floor's height in a variable of its own gives
+ * out->vy's sum the original's $v0. Left: the zeroed lights in another order (bk1 is zeroed second
+ * here: zeroed last, as the original, its live range shrinks below l0's and the two swap $t2 and
+ * $t3) and the light colour's words ($v1, $a0, $a1 in the original; c4 has the shortest life and
+ * takes $v1 in local alloc whatever their order). */
 /* A position put back on the floor (func_8001AFF4's slopes): when it's
  * under the slope of the half it's in, it's moved out along that slope's
  * normal (both halves tried when the cell has two); when it's above on the
@@ -981,7 +983,10 @@ first:
     }
 done:
     out->vx = (x << 5) + g->m_x;
-    out->vy = (g->m_y >> 8) + (y << 5);
+    {
+        int gy = g->m_y >> 8;
+        out->vy = (y << 5) + gy;
+    }
     out->vz = (z << 5) + g->m_z;
     if (n) {
         x = a[0];

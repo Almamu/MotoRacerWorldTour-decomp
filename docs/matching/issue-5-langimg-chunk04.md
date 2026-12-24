@@ -473,3 +473,33 @@ stores or loads with no call between them).
 - `func_8001AFF4`: 29 to 23 aligned (36 to 30): `a = b` in a `do`.
 - `func_8001B15C`: 16 to 15 by position (11 aligned): `l0 = 0` before
   `bk1 = 0`.
+
+## Group 1y: hand edits on the swept source
+
+- `func_8001B15C`: 11 to 6 aligned, 15 to 10 by position. The floor's
+  height in a variable of its own (`int gy = g->m_y >> 8; out->vy =
+  (y << 5) + gy;`) gives the sum the original's `$v0` and fixes the last
+  store's registers. The zeroes in the original's order (l0, l1, l2, bk0,
+  bk1) swap l0 and bk1 (`$t2`/`$t3`): bk1 zeroed last has 20 insns of life
+  to l0's 23, and the two tie at 23 only as now; moving bk1's read in the
+  else branch doesn't lengthen it. Chained assignments, the light words'
+  six orders and an inline `GTE_SET_LIGHT_BK` don't give c3 `$v1` (c4 has
+  the shortest life and takes it in local alloc). Both sweep `do`s are
+  needed (77 and 18 aligned without them).
+- `func_8001ACE4` (13 aligned): the original's loads for `GTE_SET_LIGHT`
+  end with `*(int *)a` into `a`'s own register and a nop, the sign of a
+  reload: the two word loads are folded into the asm and loaded by reload
+  in ours too, but `*(int *)b` is a pseudo (`$v1`) there. The 48 orders
+  of the four as variables, with and without the `do`, loading `b`'s word
+  before `GTE_SET_BK` or `GTE_SET_V0`, and the scheduling flags don't
+  reproduce it (16 aligned at best). With `-fno-schedule-insns` the end
+  takes the original's shape (the stores after the xor), so the stores'
+  order is sched1's.
+- `func_8001AFF4` (23 aligned): `func_8001B15C`'s one-asm
+  `GTE_SET_LIGHT_BK` form gives the original's order (all eight words,
+  then the eight ctc2s) but runs out of registers (`$s0` saved for the
+  IR's 0, the normal's pointer copied): 94 instructions, 45 aligned at
+  best, with any zeroing order or the `do`s dropped.
+- `func_8001ABBC` (35 aligned): `GTE_SET_BK` first, as the original,
+  gives its first ten instructions but 40 aligned (the plane words in
+  other registers).
