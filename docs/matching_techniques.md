@@ -393,6 +393,16 @@ the chunk's other functions. An unconditional `j` does the same: chunk_61's
 the racer `D_800CA7D8`; as `char D_800CA7D8[]` the slot took its `lui`, as
 `extern int` (`&D_800CA7D8`) it keeps the original's `nop`.
 
+A split address's high half is a value to CSE like any other: across a
+call in one extended block it can end in a saved register. chunk_46's
+`func_8006E144` passes the voices' bank `D_800D11D0` to four calls; GCC
+kept the first one's `lui` in `$s1` for the later ones, which pushed every
+saved register one along (the original builds the address again for each
+call, or once in the block where two calls share it). A second name for
+the same address for the later calls (`extern u8 D_800D11D0b[]
+asm("D_800D11D0");`) is a different `symbol_ref`, so CSE doesn't share
+the high half, and the saved registers come out as the original's.
+
 The other way round, a chunk built with `-mno-split-addresses` because a
 function or two needed one global unsplit can turn out to be split
 addresses throughout: chunk_06 was unsplit for its static racer's `la`

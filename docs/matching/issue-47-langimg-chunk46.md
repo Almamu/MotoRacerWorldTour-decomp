@@ -40,7 +40,7 @@ globals.
 | `func_8006D844` | matches | a voice's update: distance, tremolo, its envelope's states |
 | `func_8006DF68` to `func_8006E02C` | match | the manager's wrappers |
 | `func_8006E054` to `func_8006E0FC` | match | the sound's constructor, resets and voice stop |
-| `func_8006E144` | parked | the engine's sound from the bike's gear and speed: registers |
+| `func_8006E144` | parked | the engine's sound from the bike's gear and speed: registers (29 off) |
 | `func_8006E328` to `func_8006E3C8` | match | the second kind's constructor, reset and destructor |
 | `func_8006E474` | parked | the second kind's update: engine pitch and volume, rumble, skid (237 off, registers) |
 | `func_8006E9DC` to `func_8006EA88` | match | the first kind's constructor, reset and destructor |
@@ -162,3 +162,15 @@ globals.
   definition right after the prologue (GCC just before its test) and
   reads `d->m_36` into `$v1`, `v->m_20` into `$a0` (ours the reverse;
   the two statements the other way round cost 10 more).
+- `func_8006E144` from 100 to 29 off. The bank's address for the calls
+  after the stop through a second name (`extern u8 D_800D11D0b[]
+  asm("D_800D11D0");`): written plainly, CSE kept the first call's high
+  half in `$s1` for the later ones, and every saved register moved one
+  along; with it they're the original's (90 off). The gear set in each
+  arm of the table's choice (`if (D_800CB5D0 != 5) { g = n; t = ...`):
+  set once before the test, the scheduler puts its sign extension first,
+  which frees `$v0` for the 5 and gives the constants and the table other
+  registers, and the per-arm shifts of the original go (29 off, every
+  instruction there). Left: the call's result copied out of `$v0` for the
+  arms (the original shifts it there once and sign-extends it in the first
+  test's delay slot) and the registers that follow from it.
