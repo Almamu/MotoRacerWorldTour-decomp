@@ -1023,12 +1023,10 @@ static inline int Held39(Def39 *d) {
     return d->m_14D && !d->m_14E;
 }
 
-#ifdef NON_MATCHING
 /* A bike's animation each frame: its pose, a crash's and a trick's clips, the trick's name
  * shown (never: show stays 0, but the original keeps the block), then the pose's next step.
- * 5 off, scheduling: the trick's entry is computed after the clip's length (in the branch's
- * delay slot). The clip table, the font's name and D_800C75D0 through small aliases, one la
- * each as the original's (17 to 5). */
+ * The clip table, the font's name and D_800C75D0 through small aliases, one la each as the
+ * original's. */
 void func_80060980(Obj39 *o, u8 *p) {
     Ent39 *e = o->m_28;
     u32 now = D_800D60FC;
@@ -1203,9 +1201,10 @@ void func_80060980(Obj39 *o, u8 *p) {
             Trick39 *t = &D_800C72C0[o->m_3DD];
             u32 start = pl->m_04;
             u32 len = pl->m_08->m_08;
+            u32 el = now - start; // before the still test: the branch's delay slot
 
             if (!still) {
-                if (now - start > len >> 1 && !o->m_3D1) {
+                if (el > len >> 1 && !o->m_3D1) {
                     func_8006CA84(t->m_06, 0x7F);
                     o->m_3D1 = 1;
                 }
@@ -1288,9 +1287,6 @@ void func_80060980(Obj39 *o, u8 *p) {
         o->m_3F4 = 1;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_39", func_80060980);
-#endif
 
 void func_80061250(Obj39 *o) {
     func_80061284(o);

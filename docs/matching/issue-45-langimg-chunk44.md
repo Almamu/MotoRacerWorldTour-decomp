@@ -179,3 +179,19 @@ The aligned sweep kept: `func_80069C28` (a `do` around `D_800D11C0[i] =
 ### Wave 8 (group 3l), third batch
 
 The safe sweep kept: `func_800692EC` (33 to 32 aligned, a split).
+
+## Wave 9 (group 3m)
+
+`func_80069C28` (73 aligned to 69): the original reads the two shake flags
+through `&p->m_190` (`addiu $a2, $s6, 0x190`, then `lb $v0, 0xC3($a2)`).
+That inner struct is now named `Shk44`, and the C reads it through a
+pointer, `Shk44 *q = &p->m_190;`. `--fields` reported these as 0xC2/0xC3
+against 0x252/0x253: same members, different bases. Also tried: the
+second counters through their own base (`int *st2 = st + 2;`): 68 aligned,
+but 181 by position and 204 instructions built, so it was dropped.
+
+`func_800692EC`: `v = func_80063428(b) + (v = v * 0xB33 / 4096);` puts
+the sum's operands in the original's order (30 to 28 aligned), but it
+isn't kept. What's left there is the next call's argument being set
+early (`addu $a0, $s2` in the rounding branch's delay slot) and the
+halving done in place in `$s0`.

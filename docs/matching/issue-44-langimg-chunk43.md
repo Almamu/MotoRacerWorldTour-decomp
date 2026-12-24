@@ -155,3 +155,15 @@ only zero was a `n->m_210++; n->m_210--;` pair.
 
 The safe sweep kept: `func_800678C8` (291 to 173 aligned: a `do` around
 `func_80098768(&r, &s, &o)` and others), `func_80068B60` (235 to 190).
+
+## Wave 9 (group 3m)
+
+`tools/try_func.py --fields` on `func_80068B60` (167 aligned to 162):
+- The original loads the three angles at 0x298-0x2A0 whole (`lw`), where
+  GCC narrowed the direct copies into the `SVECTOR`s (`lhu`). Reading them
+  into `int` locals first keeps the `lw`.
+- In the no-floor branch, the normal's y and z are stored through
+  `&m->m_328` (`sw $fp, 0x4($v0)`) and its x directly.
+
+The other differences it lists (`lb`/`lbu` at 0x4, the `lw` counts at 0x4
+and 0x8) are from different bases, not wrong members.

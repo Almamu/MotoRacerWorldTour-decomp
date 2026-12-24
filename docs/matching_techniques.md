@@ -663,6 +663,16 @@ both paths need is a hint that its statement came before the branch.
   `func_8001EAF4` (67 to 59 off; reusing `run`, an `s8`, gave `lb` and
   other registers).
 
+**One arm's value computed before the test that splits them.** When a
+branch's delay slot holds an instruction from one arm (chunk_39's
+`func_80060980`: `bnez $fp` with `subu $v1, $s4, $a1`, the arm's
+`now - start`), and GCC instead fills it with something from before the
+branch (the trick entry's `addu`), the original computed that value
+before the test: `u32 el = now - start;` with the arm's other locals, then
+`if (!still) { if (el > len >> 1 ...`. As the instruction just before the
+branch, it is the one the delay-slot pass takes. Unused on the other
+arm, it costs nothing there. 5 off to 0.
+
 ### Result variables
 
 - **The found path through the common return.** chunk_38's
