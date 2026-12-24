@@ -1527,6 +1527,15 @@ then `((Pair31 *)(row + 0x1A8))[j]`. `r->m_1A8[i]` or `(char *)r + i *
 pointer bumped by 0x40 is set up before the loop's counter. chunk_31's
 `func_8004FE88`, 3 off to 0.
 
+**A field reloaded at a loop's top.** A wrap loop on a `short` field
+(`while (b->m_72 > sp && n < 100) b->m_72 -= t;`) can carry the stored
+value across the back edge in a register (`addu $v1, $v0` after the
+`sh`), where the original reloads it with `lhu` each time round. Written
+through a pointer to the field (`short *a = &b->m_72; while (*a > sp &&
+n < 100) *a -= t;`) the reload comes back. chunk_17's `func_80033720`
+(34 to 20 off); the pointer's own register and a folded constant are
+left, so it's a step, not the original's form.
+
 ### Temporaries and folding
 
 - **A call's result in a statement of its own.** `int t =
@@ -3415,6 +3424,14 @@ change helped on its own: declaring the table small made it worse (31 to
 88 off) until the branches were laid out like the original's (11). Keep a
 variant that fixes the part it's aimed at even when the count goes up,
 and sweep the next part on top of it.
+
+**A constant in a saved register across a call.** chunk_29's
+`func_8004B4B0` sets `$s0` to 1 in the delay slot of a call, and only the
+next switch's compare with 1 (`beq $a1, $s0`) uses it. A local set to 1
+before the call and read once after it (`one = 1; ... case 0: n1 =
+one;`) gives that: the switch's compare reuses the register that holds
+the equal value. The local has to be read: with no use the 1 is made
+again at the compare (212 to 61 off).
 
 ### Saved register order
 

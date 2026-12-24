@@ -151,7 +151,7 @@ void func_8002F4E4(Bike *b) {
     } else if (!b->m_58) {
         if (b->m_5D0->m_14 != b->m_5D0->m_18 && (b->m_14A || b->m_14F) && b->m_29C > 0x2000) {
             t = -0x800;
-        } else if (b->m_2DF && !(s8)b->m_4D8) {
+        } else if (b->m_2DF && !*(s8 *)&b->m_4D8) {
             t = -0x599 - b->m_3B0 * 2 / 3;
         } else if (b->m_14A && b->m_118 / 2 < b->m_29C) {
             t = -0x3D7;
@@ -513,6 +513,10 @@ void func_80030458(Bike *b) {
 // and last clamps written lower bound first (the original negates the bound straight into the
 // result's register) and the half bound read again: 63 off (20 aligned). Left: the motor's copy
 // for the 0xD8 read, the second clamp's form, the 0xA94 store's place.
+// Group 2l: the second clamp written lower bound first like the others, the 0xA94 store back
+// before the motor's read, and the roll's -m_3FC negated after its load (so it's loaded
+// before m_100): 20 to 15 aligned (246 by position: the motor's copy, the one instruction
+// missing, shifts the rest).
 void func_80030644(Bike *b, Rider15 *r, int draw) {
     Motion *m = b->m_5D0;
     Motor *mo;
@@ -555,7 +559,17 @@ void func_80030644(Bike *b, Rider15 *r, int draw) {
         mo = b->m_motor;
     }
     g = m->m_20 - mo->m_B8;
-    g = g < -mo->m_B8 ? -mo->m_B8 : mo->m_B8 < g ? mo->m_B8 : g;
+    {
+        int c = -mo->m_B8;
+
+        if (g >= c) {
+            c = mo->m_B8;
+            if (g <= c) {
+                c = g;
+            }
+        }
+        g = c;
+    }
     if ((u8)b->m_58) {
         int h = b->m_motor->m_B8 / 2;
 
@@ -569,12 +583,13 @@ void func_80030644(Bike *b, Rider15 *r, int draw) {
         SVECTOR s;
 
         SetSV15(&s, a, 0, 0);
-        mo = b->m_motor;
         r->m_330->m_A94 = s;
+        mo = b->m_motor;
     }
     {
-        int t = -b->m_3FC;
+        int t = b->m_3FC;
 
+        t = -t;
         a = -mo->m_100;
         if (t >= a) {
             a = mo->m_100;

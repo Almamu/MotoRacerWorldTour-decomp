@@ -275,11 +275,17 @@ void func_8004D300(Game29 *g, int i);
 #ifdef NON_MATCHING
 // The race's seats from the mode, written in full: the original keeps the constant 1 in a saved register across the second call (for the player count's switch), which shifts everything after it by one instruction; the cases and loops are laid out as the original's. The seats' table declared 8 bytes long (-G8 small data, the index added before its address): 150 to 144 off.
 // Group 2i: the seats' store in the loop in a do { } while (0): 144 to 100.
+// Group 2l: the 1 set before func_80050E88 as a local (one) that the first switch's case 0
+// stores, so the compare with 1 takes its register (the original's $s0), and the three
+// loops' counts all taken first (k1, k3, k2, the original's order): 212 to 61 off (60 to 52
+// aligned). Left: the registers of the counts and i, and the loops' address arithmetic.
 extern u8 D_800D5F50s[8] __asm__("D_800D5F50");
 int func_8004B4B0(void) {
     int n1, n2, n3;
-    int i, k, m;
+    int i, m;
+    int one;
 
+    one = 1;
     func_800A0CBC(&D_800D4898);
     D_800CB2CC = func_80050E88(D_800D5F38);
     n1 = 0;
@@ -288,7 +294,7 @@ int func_8004B4B0(void) {
     n2 = 0;
     switch (D_800D5F3C) {
     case 0:
-        n1 = 1;
+        n1 = one;
         break;
     case 1:
         n1 = 2;
@@ -361,14 +367,18 @@ int func_8004B4B0(void) {
     }
     D_800D5F48 = n3;
     i = 0;
-    for (k = n1 - 1; k >= 0; k--) {
-        D_800D5E48[i++].m_04 = 1;
-    }
-    for (k = n2 - 1; k >= 0; k--) {
-        D_800D5E48[i++].m_04 = 3;
-    }
-    for (k = n3 - 1; k >= 0; k--) {
-        D_800D5E48[i++].m_04 = 2;
+    {
+        int k1 = n1 - 1, k3 = n3 - 1, k2 = n2 - 1;
+
+        for (; k1 >= 0; k1--) {
+            D_800D5E48[i++].m_04 = 1;
+        }
+        for (; k2 >= 0; k2--) {
+            D_800D5E48[i++].m_04 = 3;
+        }
+        for (; k3 >= 0; k3--) {
+            D_800D5E48[i++].m_04 = 2;
+        }
     }
     for (; i < 5; i++) {
         D_800D5E48[i].m_04 = 0;

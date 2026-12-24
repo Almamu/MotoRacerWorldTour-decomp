@@ -279,3 +279,23 @@ The short angle's loop, looked at again with `-dj -ds -dL` dumps:
   but GCC then rotates the loop the other way (29 aligned); `asm
   volatile("")` without operands, block-scoped locals in the test and an
   `asm` before the loop don't change anything.
+
+## Group 2l, wave 4
+
+`tools/try_func.py --fields` on both parked functions: `func_80033720`
+the same; `func_8003442C`'s differences are the matrix's scaling read
+through a pointer to `out` (offsets 2 to 0x10 from `$s0`), not wrong
+members.
+
+- `func_80033720`: 34/21 -> 20/20. The short angle's first loop written
+  like the second (`while (*a > sp && n < 100)`) through `short *a =
+  &b->m_72;`, and `sp = 0x3243;` without its `do { } while (0)`: the
+  original reloads the angle with `lhu` at the loop's top, where through
+  the field GCC carried the stored value in a register across the back
+  edge (the second loop, through the field, carries it as the original
+  does). Left: the pointer itself (the original addresses `0x72($s0)` and
+  keeps 2 pi in `$v1`; through the pointer GCC folds 2 pi into an
+  `addiu`), and `Scale17`'s factor (the original copies `k` for the
+  second and third products and loads the shift once; the shift as a
+  parameter, a copy of `k` in the inline or the first product reading
+  the field don't change it).

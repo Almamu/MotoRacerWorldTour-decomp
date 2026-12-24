@@ -233,3 +233,23 @@ into the result's register; the clamp forms that matched
   `b->m_motor->m_B8 / 2` (the original reloads `m_B8` there: found by
   comparing the loads' offsets of the two builds). The second clamp
   doesn't take that form (28 aligned).
+
+## Group 2l, wave 4
+
+`tools/try_func.py --fields` on both parked functions: no wrong
+members. `func_8002F4E4` reads `m_4D8` with `lb` where ours had `lbu`
+(`!(s8)b->m_4D8` tests the zero-extended byte; `!*(s8 *)&b->m_4D8` reads
+it signed: 120 -> 119 aligned), and keeps `m_14E` in `$s0` (as `lhu`)
+for the first spring's product where the original reloads it after the
+inner `MULSHIFT`.
+
+- `func_80030644`: 63/20 -> 246/15 (position / aligned). The second clamp
+  (`m_B8`) written lower bound first like the other two, `c = -lim; if (g
+  >= c) { c = lim; if (g <= c) c = g; } g = c;`, now takes the original's
+  shape (it didn't before because the 0xA94 store sat after the motor's
+  read, which sweep had kept: back in source order, the store first). The
+  roll's `t = b->m_3FC; t = -t;` (negated after its load) puts the
+  `m_3FC` load before `m_100`'s in the join, as the original, filling the
+  load delay. What's left is the motor's copy (`addu $a1, $a2` before
+  the `m_D8` read, the open problem): the one missing instruction shifts
+  everything after it, hence the position count.
