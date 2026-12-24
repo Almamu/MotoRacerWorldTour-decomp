@@ -1016,8 +1016,6 @@ int func_80080F30(void *font, void *t, int x, int y) {
     return r;
 }
 
-#ifdef NON_MATCHING
-// The colour's three shifted copies: the original ors (f << 8) | 0x66000000 into f << 16, GCC (f << 16) | 0x66000000 first (5 off; the switch on f &= 3 kept in f's register as the original). With the constant put in c first (`c = 0x66000000; c = (f << 16) | ((f << 8) | c) | f;`) every instruction is the original's, but f and c swap registers with the temporaries (23 off)
 /* The colour from the mode's flags. */
 void func_80080F8C(void) {
     u8 f = D_800C89D4;
@@ -1026,8 +1024,19 @@ void func_80080F8C(void) {
     if (f & 8) {
         c &= (f & 4) ? 0x2FFFFFF : 0xFFFFFF;
     } else if (f & 4) {
-        f = D_800C89D5;
-        c = (f << 16) | ((f << 8) | 0x66000000) | f;
+        // The second byte in a local of this block and the constant in k, set two loops deep
+        // (a workaround: see docs/matching_techniques.md, "Local alloc's sort of three"):
+        // with f global and k plain, the block has three quantities and local alloc's
+        // hand sort can't put k between f << 8 and f << 16; g makes it four (qsort), and
+        // the loop depth weighs k's set three times, so k ranks second and takes $v1.
+        u8 g = D_800C89D5;
+        int k;
+        do {
+            do {
+                k = 0x66000000;
+            } while (0);
+        } while (0);
+        c = (g << 16) | ((g << 8) | k) | g;
     } else {
         f &= 3;
         switch (f) {
@@ -1047,9 +1056,6 @@ void func_80080F8C(void) {
     }
     D_800C89DC = c;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_80080F8C);
-#endif
 
 Map55 *func_8008106C(Map55 *m) {
     m->m_00 = 0;
