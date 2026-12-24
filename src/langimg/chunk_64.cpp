@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "mulshift.h"
 #include "gte.h"
+#include "langimg/ui.h"
 
 /* Animation tables and their channels (docs/matching/issue-65-langimg-chunk64.md). */
 
@@ -866,4 +867,303 @@ void func_80092918(Spr64 *o, MATRIX *m) {
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80092AD4);
 
+#ifdef NON_MATCHING
+// Registers, and a giv: the vertex count takes $a2 (the clip call's argument) where the
+// original keeps it in $t1 and copies it, and the packet stores go through pk + 0x24 where
+// the original's go through pk + 0x1A (161 of 312 off aligned). The first point's address and
+// the plane's first word share y, an int that's also the first loop's second word: with them
+// so, both are reloaded into $s7 as the original's (it wasn't hand-written: GCC's prologue and
+// epilogue, nops in the load delay slots).
+// A clipped vertex, 20 bytes: the view-space point (the screen position at 0 once projected)
+struct Clip64 {
+    int m_00, m_04, m_08;
+    int m_0C; // the colour
+    union {
+        int w;
+        struct {
+            u16 uv;
+            short d; // the distance to the plane clipped against
+        } h;
+    } m_10;
+};
+// A face of a model, as chunk_65 passes it
+struct Face64 {
+    int m_00, m_04;
+    int m_08; // the colour, or with Gouraud shading the colours' address
+    u16 m_0C; // the texture coordinates of the first point
+    u16 m_0E; // the clut
+    u16 m_10;
+    u16 m_12; // the texture page
+    u16 m_14, m_16;
+    u32 m_18; // flags: textured (1), Gouraud shaded (4), the points less one at 27
+};
+// The packets: a 3-byte link and a length, then words
+struct GT3_64 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0;
+    u16 uv0, clut;
+    int c1, xy1;
+    u16 uv1, tpage;
+    int c2, xy2;
+    u16 uv2, pad;
+};
+struct FT3_64 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0;
+    u16 uv0, clut;
+    int xy1;
+    u16 uv1, tpage;
+    int xy2;
+    u16 uv2, pad;
+};
+struct G3_64 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0, c1, xy1, c2, xy2;
+};
+struct F3_64 {
+    u8 m_00[3];
+    u8 len;
+    int c0, xy0, xy1, xy2;
+};
+
+extern "C" {
+int func_80092AD4(Clip64 *a, Clip64 *b, int n);
+void func_80092C70(void *o, Face64 *f);
+}
+
+// The colour matrix times IR, nothing added (mvmva 1, 2, 3, 3, 0), without the nops
+#define GTE_MVMVA_CIR_B() __asm__ volatile(".word 0x4A4DE012")
+
+/* A face drawn: its points transformed, clipped against the four planes in the scratchpad
+   at 0x1F800010 (dropped if all are out), projected and drawn as a fan of triangles. */
+void func_80092C70(void *o, Face64 *f) {
+    Clip64 a[9];
+    Clip64 b[9];
+    Clip64 *v, *w, *t;
+    int **pts = (int **)0x1F800000;
+    int *p;
+    u32 fl;
+    int n, k, gour, x, y, cnt, i, d;
+    int *pl;
+    int xy;
+    u8 *pk;
+    int abr, tp, cl;
+    u_long *ot0;
+    u8 *r;
+
+    fl = f->m_18;
+    y = (int)*pts;
+    n = ((fl >> 27) & 3) + 1;
+    k = n;
+    v = a;
+    GTE_LWC2(0, 0, y);
+    GTE_LWC2(1, 4, y);
+    do {
+        GTE_MVMVA_LV0TR();
+        k--;
+        pts++;
+        if (k) {
+            int *q = *pts;
+            x = q[0];
+            y = q[1];
+        }
+        GTE_SWC2(9, 0, v);
+        GTE_SWC2(10, 4, v);
+        GTE_SWC2(11, 8, v);
+        GTE_MTC2(x, 0);
+        GTE_MTC2(y, 1);
+        v++;
+    } while (k);
+
+    a[0].m_10.h.uv = f->m_0C;
+    a[1].m_10.h.uv = f->m_10;
+    a[2].m_10.h.uv = f->m_14;
+    a[3].m_10.h.uv = f->m_16;
+    gour = fl & 4;
+    if (gour) {
+        int *c = (int *)f->m_08;
+        int c0 = c[0];
+        int c1 = c[1];
+        a[0].m_0C = c0 & 0xF7FFFFFF;
+        a[1].m_0C = c1 & 0xF7FFFFFF;
+        c0 = c[2];
+        c1 = c[3];
+        a[2].m_0C = c0 & 0xF7FFFFFF;
+        a[3].m_0C = c1 & 0xF7FFFFFF;
+    } else {
+        int c = f->m_08 & 0xF7FFFFFF;
+        a[0].m_0C = c;
+        a[1].m_0C = c;
+        a[2].m_0C = c;
+        a[3].m_0C = c;
+    }
+
+    v = a;
+    w = b;
+    i = 4;
+    pl = (int *)0x1F800010;
+    do {
+        int b;
+        y = pl[0];
+        b = pl[1];
+        GTE_CTC2(y, 16);
+        GTE_CTC2(b, 17);
+        k = n;
+        cnt = 0;
+        t = v;
+        do {
+            GTE_LWC2(9, 0, t);
+            GTE_LWC2(10, 4, t);
+            GTE_LWC2(11, 8, t);
+            k--;
+            t++;
+            GTE_MVMVA_CIR_B();
+            GTE_MFC2(d, 25);
+            t[-1].m_10.h.d = d;
+            if (d < 0) {
+                cnt++;
+            }
+        } while (k);
+        if (!cnt) {
+            return;
+        }
+        if (cnt != n) {
+            n = func_80092AD4(v, w, n);
+            if (!n) {
+                return;
+            }
+            t = v;
+            v = w;
+            w = t;
+        }
+        pl += 2;
+    } while (--i);
+
+    w = v;
+    i = n;
+    xy = (u16)v->m_00 + (v->m_04 << 16);
+    do {
+        GTE_MTC2(xy, 0);
+        GTE_LWC2(1, 8, w);
+        GTE_RTPS();
+        i--;
+        xy = (u16)w[1].m_00 + (w[1].m_04 << 16);
+        GTE_SWC2(14, 0, w);
+        w++;
+    } while (i);
+
+    w = v;
+    v++;
+    n -= 2;
+    abr = (int)(fl << 19) >> 30;
+    pk = D_800C8C70;
+    tp = f->m_12;
+    cl = f->m_0E;
+    ot0 = D_800CBDC0;
+    if (fl & 1) {
+        if (gour) {
+            do {
+                GT3_64 *q = (GT3_64 *)pk;
+                int e0, e1, e2;
+                q->len = 9;
+                e0 = w->m_0C;
+                e1 = v[0].m_0C;
+                e2 = v[1].m_0C;
+                q->c0 = e0;
+                q->c1 = e1;
+                q->c2 = e2;
+                e0 = w->m_00;
+                e1 = v[0].m_00;
+                e2 = v[1].m_00;
+                q->xy0 = e0;
+                q->xy1 = e1;
+                q->xy2 = e2;
+                e0 = w->m_10.w;
+                e1 = v[0].m_10.w;
+                e2 = v[1].m_10.w;
+                q->tpage = tp;
+                q->uv0 = e0;
+                q->uv1 = e1;
+                q->uv2 = e2;
+                q->clut = cl;
+                r = pk;
+                pk += sizeof(GT3_64);
+                ADD_PRIM(&ot0[abr + 0x8BE], r);
+                v++;
+            } while (--n);
+        } else {
+            do {
+                FT3_64 *q = (FT3_64 *)pk;
+                int e0, e1, e2;
+                q->len = 7;
+                q->c0 = w->m_0C;
+                e0 = w->m_00;
+                e1 = v[0].m_00;
+                e2 = v[1].m_00;
+                q->xy0 = e0;
+                q->xy1 = e1;
+                q->xy2 = e2;
+                e0 = w->m_10.w;
+                e1 = v[0].m_10.w;
+                e2 = v[1].m_10.w;
+                q->tpage = tp;
+                q->uv0 = e0;
+                q->uv1 = e1;
+                q->uv2 = e2;
+                q->clut = cl;
+                r = pk;
+                pk += sizeof(FT3_64);
+                ADD_PRIM(&ot0[abr + 0x8BE], r);
+                v++;
+            } while (--n);
+        }
+    } else {
+        if (gour) {
+            do {
+                G3_64 *q = (G3_64 *)pk;
+                int e0, e1, e2;
+                q->len = 6;
+                e0 = w->m_0C;
+                e1 = v[0].m_0C;
+                e2 = v[1].m_0C;
+                q->c0 = e0;
+                q->c1 = e1;
+                q->c2 = e2;
+                e0 = w->m_00;
+                e1 = v[0].m_00;
+                e2 = v[1].m_00;
+                q->xy0 = e0;
+                q->xy1 = e1;
+                q->xy2 = e2;
+                r = pk;
+                pk += sizeof(G3_64);
+                ADD_PRIM(&ot0[abr + 0x8BE], r);
+                v++;
+            } while (--n);
+        } else {
+            do {
+                F3_64 *q = (F3_64 *)pk;
+                int e0, e1, e2;
+                q->len = 4;
+                q->c0 = v[0].m_0C;
+                e0 = w->m_00;
+                e1 = v[0].m_00;
+                e2 = v[1].m_00;
+                q->xy0 = e0;
+                q->xy1 = e1;
+                q->xy2 = e2;
+                r = pk;
+                pk += sizeof(F3_64);
+                ADD_PRIM(&ot0[abr + 0x8BE], r);
+                v++;
+            } while (--n);
+        }
+    }
+    D_800C8C70 = pk;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80092C70);
+#endif
