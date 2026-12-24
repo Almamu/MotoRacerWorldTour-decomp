@@ -19,7 +19,7 @@ ring's first), a racer and its slot, a camera's state.
 | `func_8001B778` | matches | the entries sorted by kind (as chunk_04's `func_8001B6B4`, counts on the stack) |
 | `func_8001B84C` | matches | the race state's frame |
 | `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 10 opcode runs out of place, 717 instructions for 715, 19 off aligned (wave 8, group 1k) |
-| `func_8001C4A0` | parked | a position along the track: 220 off, the saved registers rotated |
+| `func_8001C4A0` | parked | a position along the track: registers (114 aligned, group 1r) |
 | `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 48 off, from 95, wave 4) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
 | `func_8001CC14` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
@@ -248,3 +248,26 @@ was 22 off, most of it in three places.
   The test and the `m_next` read through `ns`, `ns` set in both arms,
   and the section through a pointer taken before the test all left it
   at 43.
+
+## Group 1r: `func_8001C4A0` (131 to 114 aligned, 18 to 11 runs)
+
+Untouched since the third pass. Both searches jump into their loops at
+the point test (`j .L8001C554`, the step back to the previous or next
+point laid out first), so the test is the loop's condition: `while (tab
+= t->m_sections, p = *pt, !In05(t, tab, s, p, to)) { ...step... }`, the
+test an inline returning 0 or `to < b` (as chunk_41's `func_80063A68`
+calls in its `while`): 18 runs to 11, 116 aligned. Before it, the test
+as an `if (to >= a) { ... } else in = 0;` (the computing arm laid out
+first, as the original's) was 14 runs; a `goto` into a `do`/`while` or
+a statement expression for the condition gave the layout less well (the
+latter makes `!in` a value, `sltiu`). Also kept: the divisor in a
+block-local before the quotient (the original subtracts `b - a` first),
+the wrap after the loop on `ns` and reading `t->m_sections` again.
+
+Left (4 instructions short): the entry's `s = *sec` is cross-jumped into
+the forward wrap's own `s = *sec` before the same jump (the original
+keeps both), the loops' `ns` and `q` copies (`addu $t0, $a2`, `addu $t4,
+$a3`) are folded, and the saved registers: `ns`, the track and `np` are
+`$s4`, `$s0`, `$s1` here, `$s0`, `$s1`, `$s2` in the original (`ns`
+priority 1613 to the track's 2233: it would need about twice its
+references).
