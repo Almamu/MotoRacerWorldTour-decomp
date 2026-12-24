@@ -146,3 +146,17 @@ locals, the structure matches (no runs) but every register from there to
 the branch's end moves one along (103 off); with `lo` alone, 27 off.
 Declaration orders didn't change that; the permuter found nothing in
 2000 iterations.
+
+### `func_800283D0` matches (group 1g)
+
+Both of the motor's ends in locals (`int hi = mo->m_154; int lo =
+mo->m_158;`) plus the speed's ratio in the function's `t` rather than the
+block's `r`: `r` (9 references over 14 insns) came before `lo` in global
+alloc and took `$a1`; `t`, used across the whole function, is a long,
+low-priority value, so `lo` takes `$a1`, the ratio `$a0` and `hi` `$t0`,
+and the registers that moved one along with the two locals come back.
+With `r` kept, no declaration order helped (above); with `t`, every
+position of `hi`'s declaration matches. Found by a sweep over which
+existing variable holds the ratio and which holds `hi`
+(docs/matching_techniques.md, "One variable doing two jobs is one long,
+low-priority value").

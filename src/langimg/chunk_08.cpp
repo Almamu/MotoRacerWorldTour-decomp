@@ -284,11 +284,13 @@ static inline void Place08(PoseObj *o, PoseInput *in, Vector3 *a, SVECTOR *s1, S
  * states, m_50) or the bumps (m_38, m_44) blend the crouch; the joint's
  * angles and position follow the lean and the steering; the rider looks
  * back (m_10E, m_142) when the bike stays slow for a while.
- * Parked: 34 of 1216 instructions differ, all registers: the m_50
- * clamp's two values one register up ($a0/$v1 for $v1/$v0), the m_F4 sum
- * (dy) in $t1 from the start where the original adds it into $t1 from
- * $a2, the joint's x/y clamps' $a1/$a2 swapped, and D_800D6100/o->m_30
- * loaded into $v0/$v1 swapped near the end. */
+ * Parked: 22 of 1216 instructions differ: the m_50 clamp's two values
+ * one register up ($a0/$v1 for $v1/$v0), the m_F4 sum (dy) in $t1 from
+ * the start where the original adds it into $t1 from $a2, the m_5C
+ * clamp's -0x555 in a delay slot (its block of its own comes and goes
+ * with the registers around it), and D_800D6100/o->m_30 loaded into
+ * $v0/$v1 swapped near the end. The do { } while (0) around the joint's
+ * x limit (the permuter's) gives its x/y clamps the original's $a1/$a2. */
 void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     PoseInput *in = o->m_30;
     Vector3 pos;
@@ -629,7 +631,9 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
             pz = p->m_12A;
         }
         if (px < p->m_12C) {
-            px = p->m_12C;
+            do {
+                px = p->m_12C;
+            } while (0);
         }
         if (!flag && py < p->m_12E) {
             py = p->m_12E;
