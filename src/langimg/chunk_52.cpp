@@ -380,6 +380,13 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is set) as two
  * packets at the ordering table's end. */
 #ifdef NON_MATCHING
+// 101 off, 91 aligned, 122 instructions as the original since group 4aa (103 off, 86 aligned,
+// 124 built): the three `do`s dropped (each packet's p[0] then p[1], as the original stores
+// them; the last `+= 8` in a block of its own made the two tails cross-jump, two more insns).
+// Leads: the first branch's end stored after its colour word (`p += 2; p[1] = ...;
+// D_800C8C70a[0] = (u8 *)p;`) gives that order, but the link then takes a copy of p where the
+// original reloads the end; through the plain D_800C8C70 it reloads, with a $at store. Left:
+// the registers throughout (x, y and buf one along).
 // 103 off, 86 aligned since group 4z's greedy sweep (`buf` read first, two `do`s), from 94.
 // 104 off (127 before the array aliases, which give each global's high half a register, the
 // ordering table's entry through OtAt52, each colour word with its y part first and the first
@@ -394,9 +401,7 @@ void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
 
     if (!g->m_15C) {
         p = (u_long *)D_800C8C70a[0];
-        do {
-            p[0] = 0x01000000;
-        } while (0);
+        p[0] = 0x01000000;
         p[1] = 0xE3000000 | (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
         ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
         p = (u_long *)D_800C8C70a[0];
@@ -404,15 +409,11 @@ void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
         D_800C8C70a[0] = (u8 *)(p += 2);
         p[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
         ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
-        do {
-            D_800C8C70a[0] += 8;
-        } while (0);
+        D_800C8C70a[0] += 8;
     } else {
         p = (u_long *)D_800C8C70a[0];
+        p[0] = 0x01000000;
         p[1] = 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
-        do {
-            p[0] = 0x01000000;
-        } while (0);
         ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
         p = (u_long *)(D_800C8C70a[0] += 8);
         p[0] = 0x01000000;

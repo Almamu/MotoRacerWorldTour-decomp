@@ -709,6 +709,9 @@ static inline void CamAt56(Cam56 *c, Vec56 *p) {
 /* A camera at p with a quad of four textured squares in grey n: nine
  * vertices, the texture's corners split in two each way. */
 #ifdef NON_MATCHING
+// 63 off, 51 aligned, 276 instructions as the original since group 4aa (112 off, 53 aligned,
+// 281 built): the loop body's two `do`s dropped, so the loop's increments fill the load delays
+// as in the original. Left: the stack layout (below) and the loop's registers a step along.
 // 112 off, 53 aligned since group 4z's greedy sweep (two `do`s, two swaps), from 74.
 // 99 off, 42 aligned since group 4z's greedy sweep (four `do`s), from 55.
 // 107 off: the right shape. The original puts the returned quad's temporary at 0x20 and the colour at 0x40; ours has the colour first (0x20) and the temporary at 0x28, which moves every copy's offsets. A named Quad56 temporary adds copies; the colour in an inner block or an inline doesn't move it. Also the grid loop reads t->m_01 before the first shift where ours reads it later.
@@ -744,18 +747,14 @@ int func_80081A78(Cam56 *c, Vec56 *p, int n) {
             y = t->m_01 + ((j * h) >> 8);
             c->m_5C[k].m_12 = t->m_06 + 0x40;
             c->m_5C[k].m_0E = t->m_02;
-            do {
-                c->m_5C[k].m_0C = x;
-            } while (0);
+            c->m_5C[k].m_0C = x;
             c->m_5C[k].m_0D = y;
             c->m_5C[k].m_10 = x + wp - 1;
             c->m_5C[k].m_11 = y;
             c->m_5C[k].m_14 = x + wp - 1;
             c->m_5C[k].m_15 = y + hp - 1;
             c->m_5C[k].m_16 = x;
-            do {
-                c->m_5C[k].m_17 = y + hp - 1;
-            } while (0);
+            c->m_5C[k].m_17 = y + hp - 1;
         }
     }
     return 1;
@@ -858,6 +857,11 @@ static inline void Mul56(Mat56 *r, Mat56 *m) {
 #define GTE_RTIR56() __asm__ volatile("nop\n\tnop\n\t.word 0x4A49E012")
 
 #ifdef NON_MATCHING
+// 55 off, 51 aligned, 290 instructions as the original since group 4aa (99 off, 42 aligned, 293
+// built): the `do`s around the first subtraction's call and around sz dropped. The first kept
+// the call's argument loads behind the struct copy `*r = q` (the original has them scheduled
+// above it), the second split the z sums from their stores (three nops). Left: the vectors'
+// addresses take $s2/$s1/$s0 where the original has $s0/$s2/$s1, the mask's lui scheduled late.
 // 60 off, registers only: the matrix's address in $s2 where the original has $s0 (set late, after
 // the camera's stores), and the box's two vectors' in $s1 and $s0 (the original's $s2 and $s1).
 /* The camera turned to m's heading and placed at its point, when a racer
@@ -920,9 +924,7 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
         {
             Vec56 a, b;
 
-            do {
-                func_80099898(&a, hi, lo);
-            } while (0);
+            func_80099898(&a, hi, lo);
             func_80099DCC(&pos, &a, 5);
             func_800998D0(&b, hi, lo);
             func_80099DCC(&a, &b, 5);
@@ -980,9 +982,7 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
         c->m_58[2].x = sx;
         c->m_58[5].x = sx;
         c->m_58[8].x = sx;
-        do {
-            sz = z0 + z1 + z2;
-        } while (0);
+        sz = z0 + z1 + z2;
         v = mz - sz;
         sz += mz;
         c->m_58[0].z = sz;

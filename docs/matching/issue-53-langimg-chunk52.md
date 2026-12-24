@@ -431,3 +431,18 @@ the camera into `$s0`.
   colour word (ours computes first); the cast form of #679
   (`*(u_long **)D_800C8C70a`), the plain global, and casts for the
   ordering table's two globals all changed nothing.
+
+## Group 4aa (hand edits on the swept source)
+
+- `func_800798FC` to 101 off, 91 aligned, 122 instructions as the
+  original (103 off, 86 aligned, 124 built): the three `do`s dropped.
+  Each packet's `p[0]` is stored before its `p[1]`, as the original,
+  and the last `+= 8` in a block of its own let cross-jumping merge
+  the two branches' tails, which the original doesn't do (two
+  instructions more). On the end stored after the colour word: with
+  `p += 2; p[1] = ...; D_800C8C70a[0] = (u8 *)p;` the stores come in
+  the original's order, but CSE has the link take a copy of `p` where
+  the original reloads the end (stored through the plain `D_800C8C70`
+  it reloads, but through a `$at` store; a `volatile` store, 99/92).
+  Left: the registers throughout (the parameters' copies and `buf` one
+  along).
