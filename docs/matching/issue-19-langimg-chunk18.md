@@ -189,3 +189,10 @@ Swaps that moved a store or a read across a call it feeds were dropped
   A swap of `func_80099DA0(&t, ...)` after the `VecCopyL18(&c, &t)` that
   reads it was offered and dropped.
 - `func_80035518`: no variant better (18/18).
+
+### Second batch
+
+- `func_80036964`: 399/259 -> 365/217, the four `func_80099DA0` calls
+  through a `void` alias (`func_80099DA0_void`, `tools/sweep.py ret`):
+  chunk_68 defines it returning its output, and this caller doesn't use
+  it.

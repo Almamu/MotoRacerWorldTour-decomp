@@ -811,6 +811,7 @@ static inline void Aim18(Shape18 *o, Vec18 *pos, Vec18 *e, Vec18 *a, SVECTOR *u,
 #define ABS18(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
 // One frame of the shape's flight: moved by its speed, turned, and landed
+void func_80099DA0_void(Vec18 *d, Vec18 *s, int k) __asm__("func_80099DA0");
 void func_80036964(Shape18 *o) {
     Vec18 *sp = &o->m_D4;
     Vec18 *sp2 = sp;
@@ -861,14 +862,14 @@ void func_80036964(Shape18 *o) {
             Vec18 t, v, w;
 
             VecFromS18(&v, &r->m_10->m_18);
-            func_80099DA0(&t, &v, k);
+            func_80099DA0_void(&t, &v, k);
             VecCopyL18(&a, &t);
             VecFromS18(&w, &r->m_10->m_10);
-            func_80099DA0(&t, &w, k);
+            func_80099DA0_void(&t, &w, k);
             VecCopyL18(&b, &t);
-            func_80099DA0(&t, o->m_154->m_328.m_08->m_1BC, k);
+            func_80099DA0_void(&t, o->m_154->m_328.m_08->m_1BC, k);
             VecCopyL18(&c, &t);
-            func_80099DA0(&t, o->m_154->m_328.m_08->m_13C, k);
+            func_80099DA0_void(&t, o->m_154->m_328.m_08->m_13C, k);
             VecCopyL18(&d, &t);
             MATRIX m;
             pm = &m;

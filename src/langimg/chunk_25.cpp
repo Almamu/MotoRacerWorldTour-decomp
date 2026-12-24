@@ -423,7 +423,9 @@ void func_8004316C(Named25 *o, Run25 *r) {
                     char *p = func_800A5F90(&D_800D4798, n);
 
                     *p = ' ';
-                    strcpy(p + 1, (char *)t);
+                    do {
+                        strcpy(p + 1, (char *)t);
+                    } while (0);
                     func_800401FC(o, d, e, &D_800D4798);
                 } else {
                     e->m_04f.m_flags &= ~2;
@@ -524,7 +526,9 @@ void func_8004316C(Named25 *o, Run25 *r) {
                     }
                 } else {
                     func_800401FC(o, d, e4[i], D_800C5054);
-                    e4[i]->m_04f.m_flags |= 2;
+                    do {
+                        e4[i]->m_04f.m_flags |= 2;
+                    } while (0);
                 }
                 e3[i]->m_04f.m_flags |= 2;
                 e2[i]->m_04f.m_flags |= 2;
@@ -546,7 +550,9 @@ void func_8004316C(Named25 *o, Run25 *r) {
         e = func_80017E10(d->m_38, D_800C5298, -1);
         BIKENAME25(o, d, e, b1);
         sa = &((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[a];
-        func_80040344(o, d, D_800C52A4, sa->m_01);
+        do {
+            func_80040344(o, d, D_800C52A4, sa->m_01);
+        } while (0);
         func_80040344(o, d, D_800C52B0, ((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[c].m_01);
         e = func_80017E10(d->m_38, D_800C52BC, -1);
         if (o->m_158) {

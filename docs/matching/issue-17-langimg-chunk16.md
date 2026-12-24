@@ -189,3 +189,8 @@ Swaps that moved a store or a read across a call it feeds were dropped
   `m = b->m_motor` before the `CLAMP16` and `dot >>= 5` in a `do { }
   while (0)`.
 - `func_80032A14`: 39/36 -> 37/31, `lo = 0` in a `do { } while (0)`.
+
+### Second batch
+
+- `func_80031500`: 1045/268 -> 1045/264, `func_800997A4` (which returns
+  its output) called through a `void` alias (`tools/sweep.py ret`).

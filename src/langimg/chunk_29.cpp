@@ -499,6 +499,7 @@ static inline void Colour29(int c) {
 
 /* The course's records shown: the five best times with their names, and
  * the best lap's unless the course has none; or, with a, nothing. */
+int func_800A17EC_int(int a, char *name) __asm__("func_800A17EC");
 void func_8004BA04(int a) {
     if (D_800D5FCC && !a) {
         char *name = func_8004B96C(D_800D5F38);
@@ -512,7 +513,7 @@ void func_8004BA04(int a) {
             font = D_800CC030.m_4C;
         }
         VCALL29(d, 0x40);
-        func_800A17EC(0, name);
+        func_800A17EC_int(0, name);
         VCALL29(d, 0x28);
         if (D_800D5F40 == 4) {
             b = &D_800D5394[D_800D5F38];
@@ -576,7 +577,7 @@ void func_8004BA04(int a) {
         VCALL29(d, 0x38);
         VCALL29(d, 0x40);
     } else {
-        func_800A17EC(1, 0);
+        func_800A17EC_int(1, 0);
     }
 }
 #else
