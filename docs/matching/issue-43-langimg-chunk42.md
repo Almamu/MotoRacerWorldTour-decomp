@@ -384,3 +384,11 @@ substituted back (1 off). Not it: `pb->x` for the copy's first word only
 loop body's top (`b` and `c`: 1 off; `d` there as well loses its shared
 slot, 885).
 
+
+## Group 3ad (#706 sweep)
+
+`func_80065954` (177 aligned) hoists the same stack addresses as the
+original (0x10, 0x30, 0x20, 0x60, 0x50, spilled), but the constant
+0x1388000 takes the first spill slot (0x74) where the original's takes
+the last (0x84), so every spill slot is one off. No rebuilt address of
+#706's kind and no GTE macro.

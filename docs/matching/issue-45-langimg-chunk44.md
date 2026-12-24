@@ -288,3 +288,10 @@ the division's copy of `a` (33 aligned). Also tried: `n = -(a / 4)`
 ## Group 3y
 
 A greedy sweep (aligned) on `func_800692EC` (30): nothing better.
+
+## Group 3ad (#704 sweep)
+
+`func_800692EC` (30 aligned) is the only function of chunks 30-44 with
+GTE macros, and its only one is `GTE_LZC` (one input, one output), so
+#704's split of a multi-operand macro has nothing to split; the
+differences are the temporaries of the distance's scaling.
