@@ -54,6 +54,13 @@ struct Rng49 {
     int m_00;
     int m_04; // the seed
 };
+// Where a racer is on the track (at its model's 0x1B4)
+struct Lnk49p {
+    u8 m_00[0x40];
+    int m_40; // its section
+    int m_44; // its point
+    u8 m_48[0xC];
+};
 struct Pos49 {
     u8 m_00[0x59];
     s8 m_59;
@@ -61,10 +68,8 @@ struct Pos49 {
     int m_64[3]; // its position
     u8 m_70[0x9C];
     int m_10C; // its lap's length
-    u8 m_110[0xE4];
-    int m_1F4; // its section
-    int m_1F8; // its point
-    u8 m_1FC[0xC];
+    u8 m_110[0xA4];
+    Lnk49p m_1B4; // where it is on the track
     int m_208;
     u8 m_20C[0x284];
     int m_490;
@@ -524,27 +529,34 @@ int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_80073C2C);
 #endif
 
-// The distance from m to a point ahead along its section, by row k
-static inline int Ahead49(Trk49 *t, Pos49 *m, int k) {
-    Sec49 *sec = &t->m_28[m->m_1F4];
-    Pnt49 *pt = &sec->m_04[m->m_1F8];
-    Vec49 v, d;
+// The point l is at on its section into v, and its direction (scaled by row k's byte) into d,
+// added to v
+static inline void Dir49(Trk49 *t, Lnk49p *l, Vec49 *v, Vec49 *d, int k) {
+    Sec49 *sec = &t->m_28[l->m_40];
+    int j = l->m_44;
+    {
+        int x = sec->m_04[j].x;
+        int y = sec->m_04[j].y;
+        int z = sec->m_04[j].z;
 
-    v.x = pt->x;
-    v.y = pt->y;
-    v.z = pt->z;
-    d.x = D_800BF3A0[(pt->m_10 - 0x400) & 0xFFF][1];
-    d.y = 0;
-    d.z = D_800BF3A0[(sec->m_04[m->m_1F8].m_10 - 0x400) & 0xFFF][0];
-    func_8009964C(&d, sec->m_08[k][m->m_1F8].m_07 << 9);
-    func_80099D48(&d, 12);
-    func_800997D0(&v, &d);
-    func_800998D0(&d, &v, (Vec49 *)m->m_64);
-    return func_8009923C(&d);
+        v->x = x;
+        v->y = y;
+        v->z = z;
+    }
+    d->x = D_800BF3A0[(sec->m_04[j].m_10 - 0x400) & 0xFFF][1];
+    d->y = 0;
+    d->z = D_800BF3A0[(sec->m_04[j].m_10 - 0x400) & 0xFFF][0];
+    func_8009964C(d, sec->m_08[k][j].m_07 << 9);
+    func_80099D48(d, 12);
+    func_800997D0(v, d);
 }
 
 #ifdef NON_MATCHING
-// A first draft, the original's calls and tests in order (207 off). The original keeps nine values in saved registers (the pool, the entry, the position's link at 0x1B4 as a pointer, &v, &d, &m_64, the sine table, the count, the length) and leaves the track in its argument slot (0x80); it reads the point through the section each time, and uses the same vector at 0x38 for the direction (stored at fixed offsets, its address rebuilt for the scaling calls) and the difference (its address kept in $s0). Ours keeps the track and the position in saved registers instead.
+// 41 off, registers only. The original keeps &d in $s0 for the difference's two calls but
+// computes it at each of the direction's: pd set again at the loop's top (hoisted, with the
+// chunk's -fmove-all-movables) and after the first direction. Its priority then takes $s0 before
+// the count's and &v's (set only before the loop, it ranked below both). The section's
+// temporaries in Dir49 are in other registers.
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
     int best;
     Ent49 *e;
@@ -552,11 +564,25 @@ void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
     if (p->m_2C && (e = func_800741D8(p, &best, w, t)) && !e->m_78 && !(e->m_80 & 4) &&
         func_80073C2C(p, e->m_38, e->m_38, t, 0x1E000, 0, e, -1, -1)) {
         Pos49 *m = w->m_30;
-        int len = Ahead49(t, m, e->m_04);
+        Lnk49p *l = &m->m_1B4;
+        int *pos = m->m_64;
+        Vec49 v, d;
+        Vec49 *pd;
+        int len;
         int i;
 
+        Dir49(t, l, &v, &d, e->m_04);
+        pd = &d;
+        func_800998D0(pd, &v, (Vec49 *)pos);
+        len = func_8009923C(pd);
         for (i = 0; i < p->m_38; i++) {
-            if (i != e->m_04 && Ahead49(t, m, p->m_3C + i) < len) {
+            pd = &d;
+            if (i == e->m_04) {
+                continue;
+            }
+            Dir49(t, l, &v, &d, p->m_3C + i);
+            func_800998D0(pd, &v, (Vec49 *)pos);
+            if (func_8009923C(pd) < len) {
                 break;
             }
         }
