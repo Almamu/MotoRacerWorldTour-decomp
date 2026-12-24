@@ -208,3 +208,12 @@ in the C's order.
 `$s0` in the `st == 2` test's delay slot and its instruction count up
 to the sum (32 aligned with the sum's operands swapped), but not the
 halving in place, and it is worse overall, so it isn't kept.
+
+## Wave 11 (group 3o)
+
+`func_800692EC` (30 aligned): 35 combinations of the sum (in one
+expression, through a temporary for the getter's value, `v = (g + v) /
+2`), the clamp (as now, through a temporary, as `if`s) and the quarter
+(`v = a; v /= 4;` or `v = a / 4`): none under 28 aligned (the known
+`v = func_80063428(b) + (v = v * 0xB33 / 4096)`, 58 by position), the
+clamp through a temporary 32-34, `v = a / 4` 52.

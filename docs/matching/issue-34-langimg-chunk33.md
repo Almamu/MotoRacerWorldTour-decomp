@@ -84,7 +84,7 @@ globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`;
 | `func_800536F4` | matches | two of the screen's fields passed on, unless 0x358 is set |
 | `func_80053738` | matches | the element after a bike's current one marked |
 | `func_800537FC` | matches | a string and numbers drawn |
-| `func_800539DC` | parked | four images: the loop's registers |
+| `func_800539DC` | parked | four images: scheduling only (8 aligned) |
 | `func_80053BF8` | matches | the zones' entries flagged |
 | `func_80053D4C` | matches | the entries flagged by position |
 | `func_80053E44` | matches | the course's lists unflagged |
@@ -211,3 +211,32 @@ a `goto` loop. The original indexes the table from `n` in each pass
 `$s4`); GCC strength-reduces both reads (`-dL`: "giv ... reduced"). The
 `goto` loop isn't reduced but loses the hoisting and the branch's shape
 (97 off). None kept.
+
+## Wave 11 (group 3o)
+
+`func_800539DC`: 46 to 8 aligned (89 to 11 off), scheduling only now.
+- The table row through one pointer bumped between its words (`int *e =
+  D_800C677C[n]; int tx = *e++ - 0x20; int ty = *e + 0x20;`): GCC no
+  longer strength-reduces the two reads, so the row's address is
+  rebuilt from `n` each pass (`sll $v0, $s0, 3` in the back branch's
+  delay slot) off one hoisted base, and the frame and saved registers
+  are the original's. `e[0]`/`e[1]` is still reduced (47 aligned), and
+  `-fno-strength-reduce` with `e[0]`/`e[1]` gets 34.
+- The flag read into an `int` (`int on = o->m_00a; if (!on)`): the
+  original sign-extends the 1-bit field (`negu`) before testing it;
+  `!o->m_00a`, `== 0` and `(int)` casts fold it to the `andi`.
+- The speed's step stored and then added in two statements
+  (`D_800C6778[i] = (v & 0x1E00) >> 10; D_800C6770[i] += D_800C6778[i];`)
+  in place of the chained assignment in a `do { } while (0)` (30 to 13
+  aligned): GCC adds the stored value without reloading it, as the
+  original.
+- No `do` around the brightness's store, `p = &D_800C679C + n` in one
+  expression, the screen's load before `n`, and the brightness's store
+  before the colour's (the greedy sweep's swap, 12 to 8).
+
+Left: the table's base is built in `$v0` and copied to `$s4` where the
+original builds it in `$s4`, and the colour's store, the screen's load
+and `&D_800C679C` come in a different order. Not it: every order of the
+six statements from the mode's store to `p` (359 variants), the base in
+a local (`int (*tab)[2]` or `int *` with `n * 2`) set at four places
+(9-18), `-fno-move-all-movables`, `-fno-strength-reduce`.
