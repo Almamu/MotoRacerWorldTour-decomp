@@ -72,11 +72,11 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 | `func_80059B54` | matches | a slot set and passed on |
 | `func_80059BE8` | matches | whether a bike is racing |
 | `func_80059CD4` (chunk_36b) | matches | the checks between frames: a search (-fno-gcse) |
-| `func_80059ECC` (chunk_36b) | matches | the bikes of kind 1 given 25 |
-| `func_80059FAC` (chunk_36b) | matches | a definition started by the game mode |
-| `func_8005A148` (chunk_36b) | parked | the race's message by mode: an address's order (52 off) |
-| `func_8005A594` (chunk_36b) | matches | returns 1 |
-| `func_8005A59C` (chunk_36b) | parked (group 3j) | the race (re)started: 412 of 1147 off, the original's frame |
+| `func_80059ECC` (chunk_36c) | matches | the bikes of kind 1 given 25 |
+| `func_80059FAC` (chunk_36c) | matches | a definition started by the game mode |
+| `func_8005A148` (chunk_36c) | matches (group 3m) | the race's message by mode (GCSE on) |
+| `func_8005A594` (chunk_36c) | matches | returns 1 |
+| `func_8005A59C` (chunk_36c) | parked (group 3j) | the race (re)started: 408 of 1147 off (98 aligned), the original's frame |
 
 ## Large functions
 
@@ -219,3 +219,37 @@ that cause doesn't show here. Writing the run read again into `r` in the
 test (`(r = o->m_378)->m_00`), the call on `o->m_378` with `r` read
 apart, or `r` assigned in the call's argument didn't give the copy
 (139-141 aligned, from 139).
+
+## Wave 9 (group 3m)
+
+`func_8005A148` matches, cut into chunk_36c. With `-fgcse` (the
+flags chunk_36 has) it was 9 off aligned, against 12 with chunk_36b's
+`-fno-gcse`. Three changes then matched it:
+
+- The 0xA8 branch's `func_80040178(o->m_B8, h, D_800C6990, buf)`, after
+  `if (run->m_00 == 0x20) ... else ...`, written at the end of each arm.
+  Once after the join, it is in one block with the next call,
+  `func_80042FC0(o->m_B8, D_800C690C, 2, 0)`, and the first scheduling
+  pass puts that call's `o->m_B8` load (which depends on the call before
+  it) after the name and the 2. So the branch didn't end like the other
+  two and wasn't cross-jumped onto their shared `li $a2, 2`. With the
+  call in each arm, the last call starts a block, and cross-jumping
+  merges the two copies back into the original's one (`.L8005A4CC`).
+- `r = 1` after the first vtable call (the original sets `$a1` to 0
+  before loading the vtable).
+- The second vtable entry read before `o->m_380 = 0` (the store goes
+  between the entry's load and the call's), and the `do` around the
+  store dropped.
+
+Compiling chunk_36b with and without `-fno-gcse`, the matched functions'
+`.s` files restored from git: only `func_80059CD4` needs the flag
+(0 against 80 off with GCSE); `func_80059ECC`, `func_80059FAC` and
+`func_8005A594` match either way, and the parked `func_8005A59C` is
+closer with GCSE (98 aligned, from 112). So chunk_36b is now
+`func_80059CD4` alone and chunk_36c (no extra flags) goes on from
+`func_80059ECC`, with the chunk's .rodata (`func_8005A59C`'s).
+
+Tried for `func_8005A148` first: the vtable through `o->m_vtable` read
+once, `r = 1` before either call or after both, the `o->m_B8` of the
+last call or the name through a local, `-fno-schedule-insns2`,
+`-fno-expensive-optimizations` (2-65 aligned).

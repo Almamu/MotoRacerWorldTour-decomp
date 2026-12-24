@@ -227,7 +227,10 @@ search of a list reads the list's address again after the search's join
 (`lw $v0, 0x1E3C($t0)`), where GCSE keeps it in a register from before the
 loop. With the search written as the original's rotated loop, it matched
 with the flag alone; the functions after it match either way, and
-`func_800593CC` before it only without. And chunk_22 at its last
+`func_800593CC` before it only without. Then `func_8005A148` matched
+only with GCSE on, so chunk_36b ends after `func_80059CD4` and chunk_36c
+(chunk_36's flags) goes on from `func_80059ECC`, the .rodata (the parked
+`func_8005A59C`'s) with it. And chunk_22 at its last
 function, `func_8003F314`, into chunk_22b (`-fmove-all-movables
 -fno-gcse`): after a lookup the original loads the records' table again
 in the found branch and after it, where GCSE moved the load above the
@@ -1102,6 +1105,21 @@ test (in the preheader), the loop pass made it from an indexed read:
 write `tab[k][i]` in the loop, not `p = &tab[k][0]` before it and `*p++`
 inside. chunk_48's `func_800731EC` went from 71 off to 40 with it.
 
+**The same call in each arm, not once after the join.** When an arm's
+last call loads its first argument after the call before it and the
+original reads it first (`lw $a0, 0xB8($s2)` before the name's `addiu
+$a1`), the first scheduling pass may be putting it after the constant
+arguments: in one block with the call before it, the load depends on that
+call (memory) where the constants only have anti-dependences. If the
+original's arms end in one call (a join label just before it), the
+other branch's call written in each arm puts the next call in a block of
+its own; jump2's cross-jumping later merges the two copies back, so the
+code has it once. chunk_36c's `func_8005A148`: the 0xA8 branch's
+`func_80040178(..., D_800C6990, buf)` after the `if (run->m_00 == 0x20)`
+written in both arms, with `r = 1` after the first vtable call and
+`o->m_380 = 0` between the second's entry and its call (52 off to 0,
+with GCSE on: chunk_36 cut again for it).
+
 ### Loops
 
 - **A counter decremented at the top of the body.** When the original
@@ -1469,6 +1487,16 @@ But count before keeping a shape that only matches locally: there the
 pointer loop lacks the original's copy of the run's pointer before it, and
 every later register shifts (802 off); with the counter, one instruction
 more, the rest lines up (412 off).
+
+**A row's offset added inside the loop.** When the original's loop
+pointer is the struct at the row (`r + i * 0x40`, set up as `addu $t2,
+$a0, $zero` among the other loop pointers) and the field's offsets are
+added in the inner loop's setup (`addiu $a1, $t2, 0x1A8`), compute the
+row in the body and index from it: `char *row = (char *)r + i * 0x40;`
+then `((Pair31 *)(row + 0x1A8))[j]`. `r->m_1A8[i]` or `(char *)r + i *
+0x40 + 0x1A8` folds the offset into the giv (`r + 0x1A8`), and a byte
+pointer bumped by 0x40 is set up before the loop's counter. chunk_31's
+`func_8004FE88`, 3 off to 0.
 
 ### Temporaries and folding
 

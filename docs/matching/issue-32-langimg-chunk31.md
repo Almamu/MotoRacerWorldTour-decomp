@@ -80,7 +80,7 @@ globals.
 | `func_8004F83C` | matches | a position moved, and pushed back along the normal when it hit |
 | `func_8004F908` | parked (wave 4) | v kept on the floor by five probes: registers and order (about 37 off) |
 | `func_8004FE38`, `func_8004FE58` | match | wrappers |
-| `func_8004FE88` | parked | the race's reset: the loops' pointers and counter |
+| `func_8004FE88` | matches (group 3m) | the race's reset |
 | `func_8004FFAC`, `func_8004FFC8` | match | `qsort` comparators, without the low 3 bits |
 | `func_8004FFE4` | parked | the race's order: registers and spill slots (150 off) |
 | `func_8005044C` | matches | a position along a segment (`MULSHIFT`) |
@@ -252,3 +252,16 @@ iteration, a flat index (3-43).
 
 The aligned sweep kept: `func_8004F908` (a `do` around the found flag
 and the result's x; 100 to 84 aligned).
+
+## Wave 9 (group 3m)
+
+`func_8004FE88` matches (3 off to 0): the row computed in the body,
+`char *row = (char *)r + i * 0x40;`, and the pairs indexed from it,
+`((Pair31 *)(row + 0x1A8))[j].m_00 = -1;`. The loop pass then makes `r
++ i * 0x40` the giv (set up as `addu $t2, $a0, $zero`, among the other
+loop pointers) and adds 0x1A8 and 0x1AC in the inner loop's setup, as
+the original. Also tried: the row as a `Run31 *` (`q->m_1A8[0][j]`:
+the offsets folded into outer givs again, 78 off), the byte pointer
+bumped at the loop's end or in a `do` (10-11), the pairs through two
+`int` pointers stepped by 2 (47-57), a flat `Pair31` index from `r`.
+The `row` with `*(int *)(row + 0x1A8 + j * 8)` matches too.

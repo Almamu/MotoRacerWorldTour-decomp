@@ -547,10 +547,6 @@ void func_8004FE58(void *a, short *v) {
     func_80097E4C(a, v[0], v[1], v[2]);
 }
 
-#ifdef NON_MATCHING
-// 3 off: the original's outer pointer for the pairs at 0x1A8 is the race itself (r + i * 0x40,
-// the 0x1A8 and 0x1AC added for the inner loop); ours starts it at r + 0x1A8. The row through
-// a pointer local keeps r + 0x1A8 out of a saved register (-fmove-all-movables hoisted it).
 /* The race's tables reset. */
 void func_8004FE88(Run31 *r) {
     int i;
@@ -570,11 +566,12 @@ void func_8004FE88(Run31 *r) {
             }
         }
         {
-            Pair31 *p = r->m_1A8[i];
+            // The loop's pointer is the race at the row (r + i * 0x40), 0x1A8 added for the pairs.
+            char *row = (char *)r + i * 0x40;
 
             for (j = 0; j < 8; j++) {
-                p[j].m_00 = -1;
-                p[j].m_04 = 0;
+                ((Pair31 *)(row + 0x1A8))[j].m_00 = -1;
+                ((Pair31 *)(row + 0x1A8))[j].m_04 = 0;
             }
         }
     }
@@ -588,9 +585,6 @@ void func_8004FE88(Run31 *r) {
     r->m_1DF4 = -1;
     r->m_1E0C = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_8004FE88);
-#endif
 
 /* qsort's comparisons: the words without their low bits */
 int func_8004FFAC(int *a, int *b) {
