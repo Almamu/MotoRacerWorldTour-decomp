@@ -274,6 +274,7 @@ void func_8004D300(Game29 *g, int i);
 
 #ifdef NON_MATCHING
 // The race's seats from the mode, written in full: the original keeps the constant 1 in a saved register across the second call (for the player count's switch), which shifts everything after it by one instruction; the cases and loops are laid out as the original's. The seats' table declared 8 bytes long (-G8 small data, the index added before its address): 150 to 144 off.
+// Group 2i: the seats' store in the loop in a do { } while (0): 144 to 100.
 extern u8 D_800D5F50s[8] __asm__("D_800D5F50");
 int func_8004B4B0(void) {
     int n1, n2, n3;
@@ -379,7 +380,9 @@ int func_8004B4B0(void) {
     }
     i = 0;
     do {
-        D_800D5E48[i].m_00 = ((u8(*)[4])D_800D5F50s)[i][0] + m * D_800D5F34;
+        do {
+            D_800D5E48[i].m_00 = ((u8(*)[4])D_800D5F50s)[i][0] + m * D_800D5F34;
+        } while (0);
         i++;
     } while (i < n1);
     D_800CB2C0 = 0;

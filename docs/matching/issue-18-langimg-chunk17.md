@@ -210,3 +210,10 @@ where `if (m->m_2E8) k = (c < 3) == 0;` gave `xori` (`u8 t = c < 3; k =
 t == 0;` matched too). The light's pick is an `if`/`else` of two calls,
 not one call with `?:` in its argument (that one set the argument
 first and overrode it).
+
+## Group 2i, wave 4
+
+`func_80033720` from 101 to 46 off: `sp = 0x3243` in a `do { } while (0)`
+(54 of it) and `cur` read after `lo`, found by a greedy
+`tools/sweep.py` pass. Still parked: the short angle's loop and the
+factor's copy.

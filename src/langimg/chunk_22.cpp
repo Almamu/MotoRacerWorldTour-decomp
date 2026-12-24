@@ -800,6 +800,7 @@ void func_8003E5B0(Game22 *g) {
 
 #ifdef NON_MATCHING
 // The shape is the original's (the id's two calls merged, the element's state read through it each time); the second packet word's store in a do { } while (0) (tools/sweep.py dowhile) gave the next packets' registers; the draw mode's word in a local before the call put every instruction in place, and the first link as a statement expression (ADD_PRIM22E) gave two of its registers (21 off); left: the first loop's counter and flag zeroed in the other order, and the links' registers (the original's asm outputs come after the pointer and the mode in local alloc's order).
+// Group 2i: p's assignment before SetDM22 in a do { } while (0): 21 to 19.
 void func_8003E6FC(Game22 *g) {
     int mode = g->m_A90;
 
@@ -930,7 +931,9 @@ void func_8003E6FC(Game22 *g) {
                 {
                     u32 mode = 0xE1000240;
 
-                    p = (u32 *)D_800C8C70;
+                    do {
+                        p = (u32 *)D_800C8C70;
+                    } while (0);
                     SetDM22(p + 6, mode);
                 }
                 p += 6;

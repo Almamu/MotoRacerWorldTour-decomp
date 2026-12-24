@@ -40,7 +40,7 @@ executables `OK` counts.
 | `tools/try_func.py NAME [FILE] [-D NON_MATCHING] [-v] [--gcc V] [--cflags F]` | Compiles one source with the Makefile's own command for its chunk and compares one function with its `.s`, word by word (relocated fields masked). `--cflags` go last, so `-O1` wins over the Makefile's `-O2`. No linking, so it works while the chunk doesn't match. Its last line counts the differing instructions and the "opcode runs out of place": 0 runs out of place means only registers or immediates differ. |
 | `tools/diff_func.py NAME` | The same comparison on the linked build against the original. Only meaningful once everything before the function has its original size. |
 | `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command (with `mulshift.h` included first: `MULSHIFT` is declared to the permuter with `PERM_PRETEND`, workflow.md step 5). |
-| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25. A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. |
+| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `func_80030644` from 231 to 68 and chunk_17's `func_80033720` from 101 to 46, one `do { } while (0)` doing most of each. A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. |
 | `tools/regprio.py NAME [FILE] [-D NON_MATCHING] [--local] [--keep DIR]` | Which pseudo got which register, and why: global alloc's order with each pseudo's weighted references, live length, priority and variable name (`--local`: also each block's local pseudos). For two registers swapped ("Register allocation" below). |
 | `m2c` | A first draft from the `.s` file. |
 | `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). The compiler runs in the repository's root, so the dumps land there whatever the current directory; add `-dumpbase /some/dir/f` to the flags to write them as `/some/dir/f.loop` instead. |
@@ -4186,7 +4186,25 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   (`PRE: ... copying expression ... to reg N`), but its copy propagation
   pass then folds it back (`COPY-PROP: Replacing reg N`). Inline
   functions taking the pointer, a second local, a function-scope local
-  set in every arm and the CSE path flags don't keep it.
+  set in every arm and the CSE path flags don't keep it. What the dumps
+  show (group 2i): with `-fno-gcse` there is no copy at all (the reads
+  reload `b->m_motor`), so it is PRE's. The pass that folds it is the
+  last copy propagation, which `gcse_main` runs after its PRE pass
+  (`CPROP ... pass 2` in `-dG`); it replaces the copy's register in a
+  use only when the copy reaches the start of the use's block on every
+  path and the source register (`m`) isn't set in that block before the
+  use. A dead `m = 0;` just before `hi = b->m_motor->m_13C;` blocks it,
+  and the copy then survives GCSE; but CSE's second pass makes the copy
+  the canonical register when it lives longer than `m` (cse.c's
+  `make_regs_eqv` rule) and moves every later use onto it. With `m`
+  function-scope (set in every arm, so it lives longer) and the dead
+  store, arm 2 has the original's shape, `addu` of the motor in the
+  `m_16C` test's delay slot and the 0x13C read through the copy (other
+  registers, 49 off). So the original's source sets the motor's register
+  (or the copy's) between the copy and the use in some way flow later
+  deletes as dead; no natural form of that has been found, and arm 1
+  reads 0x120 through `m` after the copied 0x13C read in the same block,
+  which rules out a dead store there.
 - **A constant argument after an address** (chunk_45: `func_8006C7CC`,
   `func_8006C8EC`): the original sets a call's third argument (a table's
   address) before its second (the table's count); GCC sets them in
