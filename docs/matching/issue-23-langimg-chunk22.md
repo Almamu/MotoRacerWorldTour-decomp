@@ -121,3 +121,10 @@ globals.
 | `func_8003EC90` | matches | a handler stored by kind |
 | `func_8003F0F8` | matches | a handler read by kind |
 | `func_8003F314` | parked | the records' five values by name: the records' table loaded a slot early after the first lookup (194 off from that shift) |
+
+## Group 2, wave 4
+
+`func_8003E6FC` from 35 to 23 off: the second packet's `XY22` word stored
+in a `do { } while (0)` (`tools/sweep.py dowhile`) gave the packets after
+it the original's registers. Left: the first loop's counter and flag
+zeroed in the other order and a few of the packets' registers.

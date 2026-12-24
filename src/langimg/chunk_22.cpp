@@ -831,7 +831,7 @@ void func_8003E5B0(Game22 *g) {
 }
 
 #ifdef NON_MATCHING
-// The shape is the original's (the id's two calls merged, the element's state read through it each time); left: the first loop's counter and flag zeroed in the other order, and the packets' registers (35 off).
+// The shape is the original's (the id's two calls merged, the element's state read through it each time); the second packet word's store in a do { } while (0) (tools/sweep.py dowhile) gave the next packets' registers; left: the first loop's counter and flag zeroed in the other order, and some of the packets' registers (23 off, from 35).
 void func_8003E6FC(Game22 *g) {
     int mode = g->m_A90;
 
@@ -955,7 +955,9 @@ void func_8003E6FC(Game22 *g) {
                 q[2] = XY22(0, g->m_D4 - 7);
                 q[3] = XY22(0x200, g->m_D4 - 7);
                 q[4] = XY22(0, g->m_D4 + 7);
-                q[5] = XY22(0x200, g->m_D4 + 7);
+                do {
+                    q[5] = XY22(0x200, g->m_D4 + 7);
+                } while (0);
                 ADD_PRIM22(D_800CBDC0 + 1, D_800C8C70);
                 p = (u32 *)D_800C8C70;
                 SetDM22(p + 6, 0xE1000240);
