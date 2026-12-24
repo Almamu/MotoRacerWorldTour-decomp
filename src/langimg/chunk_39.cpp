@@ -9,6 +9,13 @@ struct Rec39 {
     int m_04; // when pressed
     int m_08; // when released, -1 while held
 };
+// A button sequence being entered: how far, and when its last key came
+struct Combo39 {
+    int m_00; // keys entered so far
+    int m_04; // when the last was taken, -1 when none
+    int m_08; // the last key's press
+    int m_0C; // and its release
+};
 // An entry, 0x330 bytes
 struct Ent39 {
     u16 m_00; // flags
@@ -22,20 +29,21 @@ struct Ent39 {
     u8 m_0A;
     u8 m_0B;
     u8 m_0C;
-    u8 m_0D;
+    s8 m_0D; // the sequence finished this frame, -1 when none
     s8 m_0E;
-    u8 m_0F;
+    s8 m_0F;        // the last frame's m_0E
     Rec39 m_10[32]; // a ring
     int m_190;      // its newest
     int m_194;      // how many
-    u8 m_198[4];
+    int m_198;      // a bit per sequence: its last key taken from the record before the newest
     int m_19C;
     u8 m_1A0[4];
     u16 m_1A4; // bits set this frame
     u16 m_1A6;
     u16 m_1A8;
     u16 m_1AA; // the last frame's
-    u8 m_1AC[0x184];
+    Combo39 m_1AC[24];
+    u8 m_32C[4];
 };
 struct Sub39 {
     u8 m_00[0x130];
@@ -210,7 +218,8 @@ void func_800608A8(int *st, Own39 *o, int *i);
 void func_8004C430(Own39 *o, int i);
 void func_8005F380(Ent39 *e);
 void func_80060668(int *st, Own39 *o, int *i);
-extern int D_800D6104; // the time
+extern int D_800D6104;      // the time
+extern u16 D_800C6FD8[][9]; // the button sequences, 0-terminated
 void func_80073E54(int a, Obj39 *b, int c);
 void func_80033D4C(void *a, Obj39 *b);
 void func_80022BA8(int *p);
@@ -319,7 +328,141 @@ void func_8005F514(Ent39 *e, int key, int st) {
     }
 }
 
+#ifdef NON_MATCHING
+// 11 off, registers: the table's high half goes through $t8 (a reload register) before $t1, the
+// previous key and the ring's address swap $a3 and $t2, and the delay slot of `if (j < 0)` is
+// filled from its target. The table is read through a local so that its address stays in $t1
+// across the call, as the original's, and m_0D is set before best so that CSE doesn't share the -1.
+/* The button sequences followed: each takes its next key from the ring when it was pressed in
+ * time after the last, and is dropped when another key came in between or it waited too long. A
+ * finished one, while 0x0E has just been let go, is the frame's (0x0D), and every sequence starts
+ * again. */
+void func_8005F638(Ent39 *e) {
+    int best;
+    int most;
+    int i;
+    int now;
+
+    e->m_0D = -1;
+    best = -1;
+    most = 0;
+    now = D_800D6104;
+    for (i = 23; i >= 0; i--) {
+        u32 n = e->m_1AC[i].m_00;
+        int key;
+        u16 *tab;
+        int miss;
+
+        if (n >= 9) {
+            continue;
+        }
+        {
+            int o = n * 2 + i * 18;
+            tab = &D_800C6FD8[0][0];
+            key = *(u16 *)(o + (char *)tab);
+        }
+        miss = 1;
+        if (!key) {
+            if (!n) {
+                continue;
+            }
+            if (e->m_0F && !e->m_0E && (!best || most < (int)n)) {
+                best = i;
+                most = n;
+            }
+        } else {
+            Rec39 *r = func_8005F4A4(e, key);
+            int ok = 0;
+
+            if (r && (r->m_08 < 0 || r->m_08 >= now - 2)) {
+                ok = 1;
+            }
+            if (ok) {
+                int t = r->m_04;
+
+                if (e->m_1AC[i].m_04 >= t) {
+                    ok = 0;
+                }
+                if (t < now - 6) {
+                    ok = 0;
+                }
+                if (e->m_1AC[i].m_08 != -1 && t < e->m_1AC[i].m_08 - 1) {
+                    ok = 0;
+                }
+                if (!n && !e->m_0E) {
+                    ok = 0;
+                }
+                if (ok) {
+                    e->m_1AC[i].m_00 = ++n;
+                    e->m_1AC[i].m_04 = now;
+                    e->m_1AC[i].m_08 = r->m_04;
+                    miss = 0;
+                    e->m_1AC[i].m_0C = r->m_08;
+                }
+            }
+        }
+        if (miss && e->m_194 && n) {
+            int m = n - 1;
+            int o = m * 2 + i * 18;
+            int prev = *(u16 *)((char *)tab + o);
+            int k = e->m_190;
+            int drop = 0;
+
+            if (e->m_10[k].m_00 != prev) {
+                drop = e->m_10[k].m_04 > e->m_1AC[i].m_08;
+            }
+            if (drop) {
+                if (e->m_194 >= 2) {
+                    int f = e->m_198;
+                    int j = k - 1;
+
+                    if (j < 0) {
+                        j = 31;
+                    }
+                    if (e->m_10[j].m_00 == prev && !((f >> i) & 1) &&
+                        e->m_10[k].m_04 >= e->m_10[j].m_04 &&
+                        (e->m_10[k].m_08 == -1 || e->m_10[j].m_08 == -1 ||
+                         e->m_10[k].m_08 < e->m_10[j].m_08)) {
+                        drop = 0;
+                        e->m_198 = f | (1 << i);
+                    }
+                }
+                if (drop) {
+                    e->m_1AC[i].m_00 = 0;
+                    e->m_1AC[i].m_04 = -1;
+                    e->m_198 &= ~(1 << i);
+                }
+            }
+        }
+        if (e->m_1AC[i].m_00 && e->m_1AC[i].m_04 < now - 14) {
+            e->m_1AC[i].m_00 = 0;
+            e->m_1AC[i].m_04 = -1;
+            e->m_198 &= ~(1 << i);
+        }
+    }
+    if (best >= 0) {
+        int j;
+        int k;
+
+        e->m_0D = best;
+        for (j = 0; j < 24; j++) {
+            e->m_1AC[j].m_00 = 0;
+            e->m_1AC[j].m_04 = now;
+            e->m_1AC[j].m_08 = -1;
+            e->m_1AC[j].m_0C = -1;
+        }
+        e->m_198 = 0;
+        for (k = 0; k < 32; k++) {
+            if (e->m_10[k].m_08 == -1) {
+                e->m_10[k].m_08 = now;
+            }
+        }
+    }
+    e->m_0F = e->m_0E;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_39", func_8005F638);
+#endif
 
 /* Unless pressed (0x0E), the held records closed now; else each changed button passed on. */
 void func_8005FAB8(Ent39 *e, Pad39 *p) {
