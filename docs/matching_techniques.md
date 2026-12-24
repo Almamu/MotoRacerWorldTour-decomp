@@ -2371,6 +2371,16 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 ## Calls and declarations
 
+- **Arguments set in the other order: the first one a variable.** GCC
+  computes call arguments into their registers in order, so the first
+  argument's register is set while the values the second still needs are
+  live, and those can't stay in that register. When the original computes
+  the second argument first and the first one last (in the call's delay
+  slot), with the variable it comes from still in that register, the first
+  argument was a variable updated in place before the call. chunk_67's
+  `func_80097A68` passes `(a << s, a >> (32 - s), b)`: written so, GCC
+  copied `a` out of `$a0` (16 off); `hi = (u32)a >> (32 - s); a <<= s;
+  r = func_80097944(a, hi, b);` matches.
 - **Check each argument at a call against the original.** A register
   that differs at a call can be a wrong argument, not an allocation
   problem: it changes how often a variable is used, so its priority, so
