@@ -744,10 +744,11 @@ int func_800188CC(int *item) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the original recomputes &rot for each use where GCC keeps it
- * in a saved register; the body as an inline function (docs/
- * matching_techniques.md, "Stack addresses kept or recomputed") took it from
- * 118 to 111 off */
+/* Equivalent (94 off, 45 aligned); the original takes &m into $a1 before
+ * the identity's stores and reads pos through a pointer; the body as an
+ * inline function (docs/matching_techniques.md, "Stack addresses kept or
+ * recomputed") took it from 118 to 111 off, the chunk's --div-no-checks
+ * and the rotation through $a2/$a3 to 94 */
 /* Where an object's position is on screen, seen through view. */
 static inline void ScreenPos03(MATRIX *view, Cobjet *o, long *sxy) {
     Vector3 pos;
@@ -792,7 +793,7 @@ static inline void ScreenPos03(MATRIX *view, Cobjet *o, long *sxy) {
     tx = rot.t[0] >> 2;
     ty = rot.t[1] >> 2;
     tz = rot.t[2] >> 2;
-    GTE_SET_ROT(&rot);
+    GTE_SET_ROT_A23(&rot);
     GTE_SET_TRANS(tx, ty, tz);
     xy = 0;
     GTE_MTC2(xy, 0);

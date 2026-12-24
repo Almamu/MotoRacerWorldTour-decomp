@@ -28,6 +28,15 @@
                      : \
                      : "r"(m) \
                      : "$3", "$4")
+// The same through $a2 and $a3 (chunk_03's func_80018954)
+#define GTE_SET_ROT_A23(m) \
+    __asm__ volatile("lw $6, 0(%0)\n\tlw $7, 4(%0)\n\t" \
+                     "ctc2 $6, $0\n\tctc2 $7, $1\n\t" \
+                     "lw $6, 8(%0)\n\tlw $7, 12(%0)\n\tctc2 $6, $2\n\t" \
+                     "lw $6, 16(%0)\n\tctc2 $7, $3\n\tctc2 $6, $4" \
+                     : \
+                     : "r"(m) \
+                     : "$6", "$7")
 // The rotation and translation, from a matrix's 8 words (through $v0
 // and $v1)
 #define GTE_SET_RT_V(m) \
