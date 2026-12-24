@@ -355,3 +355,17 @@ tie. A global index (`done = n->m_210;`) stops it, but sched1 then
 loads it before `c->m_28` (16 aligned). Locals for the index, the row
 pointer, `n->m_1F4` or `n->m_1F8`, a `u8` for the byte and pointer
 arithmetic for the row: all 6.
+
+## Group 3ad (#706 sweep)
+
+`func_80068B60` (162 aligned) is the reverse of #706: the original hoists
+more stack addresses into the loop's preheader (`q.t` at 0x6C, `f.t` at
+0x3C, `q`/`x` at 0x58, `r` at 0x78, spilled to 0xF0-0x100), while ours
+rebuilds `q.t` at each of its three uses. `Vec43 *qt = (Vec43 *)q.t;` in
+`Turn43`, or the product-and-translation as an inline taking the three
+matrices by pointer (`Comp43(&r, &t, &q)`), compile to the same
+instructions as before (frame addresses passed to an inline are
+substituted, and CSE folds the pointer back). The frame's slots differ
+throughout (the original's `f` at 0x28, its first block's `v` alone at
+0x18), so that comes first. `func_800678C8` (31) and `func_80068900` (6)
+have no stack-address differences.

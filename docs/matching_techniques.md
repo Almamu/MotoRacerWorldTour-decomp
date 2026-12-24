@@ -286,6 +286,12 @@ first `if`, it is hoisted too, but its set moves to the preheader's front
 (and the object, now in the outer block, may stop sharing a slot); set
 after that `if` (maybe never executed), a user variable used in other
 blocks is not moved and keeps a register of its own. chunk_42's `func_800663AC`, 3 off to matching.
+The same pointer outside a loop (chunk_30's `func_8004D734`, no
+`-fmove-all-movables`) also stays in a saved register when a call sits
+between set and use. The reverse, an address the original hoists that
+ours rebuilds at each use, isn't given by a pointer local or an inline's
+pointer parameter set to it: both compile the same as `&x` (chunk_43's
+`func_80068B60`).
 
 **A copy of a value in each loop's preheader: read the field in the loop.**
 When the original copies a value it already holds into another register

@@ -179,3 +179,18 @@ tried (only `a, d, b` was better than before, 39 aligned).
   call's result (0x3C550), so it was dropped, and without it the rest of
   that path is worse (282).
 - `func_8004E99C` (111): nothing better.
+
+## Group 3ad (#706 and #704 sweeps)
+
+`func_8004D734` is the one function of chunks 30-44 whose original passes
+a saved register where ours rebuilds the stack address (16 such places,
+aligned): there the original holds each call's destination in a saved
+register set before an earlier call, and ours the source. In the `kind`
+arms (`func_800996D4(&a, 0x4650, &t)` ... `func_800998D0__ret(&at, &pos,
+&b)`), `Vec30 *pat = &at;` at the arm's top, passed for `&at`, gives the
+original's `addiu $s2, $sp, 0x80` before the first call there (#706's
+pointer set before the previous call), but the arms' other registers swap
+and the frame is still 0x168, so the whole is worse (270 to 281 aligned):
+not kept. The lead stands for when the frame matches. No GTE macro in the
+chunk (#704 doesn't apply). `func_8004E99C`'s differences of this kind
+are the frame's slots, not a rebuilt address.
