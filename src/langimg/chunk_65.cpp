@@ -246,10 +246,6 @@ static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
     func_800997D0(o->t, a->t);
 }
 
-#ifdef NON_MATCHING
-// Registers (5 off): the model's pointer and the planes' loop constant 1 swap
-// $t3 and $t4. The face loop's do { } while (0) puts the list's address (mdl +
-// 0x10) in $s4 and the view in $s5, as the original's (without it, swapped).
 /* The rear-view mirror drawn: the GTE's projection offset and distance set for
  * its view, the draw offset moved, the sprite's matrix, the camera's rotation
  * turned and its y row flipped (scaled by the zoom), its model's points
@@ -357,6 +353,7 @@ void func_80093150(Mir65 *o, int i, int half) {
             int *d;
             int j;
             Face65 *f;
+            Mdl65 *m2;
 
             GTE_LWC2(0, 0, p);
             GTE_LWC2(1, 4, p);
@@ -390,9 +387,15 @@ void func_80093150(Mir65 *o, int i, int half) {
             }
             GTE_LIGHT_FROM_RT();
             f = ms->m_1C;
+            j = 0;
+            // The faces through a copy of the model's pointer, the loop in a
+            // do { } while (0): global alloc's order then gives the list's
+            // address and the view, the model and the planes' constant 1, the
+            // original's registers (a workaround).
+            m2 = mdl;
             do {
-                for (j = 0; j < 25; j++) {
-                    int c = mdl->m_10[j];
+                for (; j < 25; j++) {
+                    int c = m2->m_10[j];
                     int t;
 
                     if (!c) {
@@ -457,9 +460,6 @@ void func_80093150(Mir65 *o, int i, int half) {
         D_800C8C70 += 0x10;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80093150);
-#endif
 
 /* The n faces of three points drawn: each point's vertex put in the
  * scratchpad, and the face drawn unless all three are clipped by one plane.

@@ -97,7 +97,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80093150` | parked | the rear-view mirror drawn: two registers (group 5, wave 5) |
+| `func_80093150` | matches | the rear-view mirror drawn (group 5, wave 5) |
 | `func_800937F8` | matches | faces of three points |
 | `func_800938D0` | matches | faces of four points |
 | `func_800939CC` | parked | a view's planes: addresses and registers |
@@ -287,4 +287,15 @@ may stand for however the original got at it.
   (values spilled to the stack and reloaded through `$t1`/`$t2`), like
   chunk_62's `func_8008E70C` and chunk_63's `func_8008F368` (through
   `$s7`/`$t9` and `$t5`/`$t8`).
+
+## Group 5, wave 6
+
+- `func_80093150` matches, from 5 off. The model's pointer has a copy for
+  the face loop, set before the `do { } while (0)` (`j = 0; m2 = mdl; do {
+  for (; j < 25; j++) { c = m2->m_10[j]; ...`). The `-dl` dump showed the
+  model's pointer at 4 weighted references (the list's address computed
+  inside the `do`), one more than the planes' constant 1, so it took `$t3`
+  first. With the copy it has 3, and the copy's hoisted address is still
+  the list's (`addu $v0, $s4, $v0`; through a `u16 *lst` the operands come
+  out swapped).
 
