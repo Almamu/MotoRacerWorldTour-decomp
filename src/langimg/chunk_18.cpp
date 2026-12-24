@@ -25,12 +25,32 @@ struct Pt18 {
 struct Shape18 {
     Pt18 *m_00;
     s8 m_04; // how many points
-    u8 m_05[0x13];
+    u8 m_05[0xB];
+    SVECTOR m_10;
     Vec18 m_18;
     u8 m_24[0x20];
     Vec18 m_44;
     u8 m_50[0x10];
     MATRIX m_60;
+    MATRIX m_80;
+    u8 m_A0[0x28];
+    Vec18 m_C8;
+    Vec18 m_D4; // its speed
+    int m_E0;
+    int m_E4;
+    Vec18 m_E8;
+    MATRIX m_F4;
+    MATRIX m_114;
+    Sound18 m_134;
+    u8 m_138[0x10];
+    Vec18 m_148; // the ground's normal
+    struct Bike18 *m_154;
+    Sound18 *m_158;
+    Vec18 m_15C;
+    s8 *m_168;
+    s8 m_16C;
+    u8 m_16D, m_16E, m_16F;
+    u8 m_170, m_171, m_172, m_173;
 };
 struct Ref18 {
     u8 m_00[0x10];
@@ -47,9 +67,40 @@ struct Chan18 {
 struct Anim18 {
     u8 m_00[0x100];
     Chan18 m_100;
+    u8 m_138[4];
+    Vec18 *m_13C;
+    u8 m_140[0x7C];
+    Vec18 *m_1BC;
+};
+struct Lim18 {
+    u8 m_00[0x1C];
+    s16 m_1C;
+};
+// Three signed 10-bit values in a word
+struct Pack18 {
+    int x : 10;
+    int y : 10;
+    int z : 10;
+};
+struct Bits18 {
+    u8 m_00[8];
+    Pack18 m_08;
+    Pack18 m_0C;
+};
+struct Pose18 {
+    u8 m_00[0x10];
+    SVECTOR m_10;
+    SVECTOR m_18;
+};
+struct Rig18 {
+    u8 m_00[4];
+    Bits18 *m_04;
+    u8 m_08[8];
+    Pose18 *m_10;
 };
 struct Slot18 {
-    u8 m_00[8];
+    u8 m_00[4];
+    Lim18 *m_04;
     Anim18 *m_08;
     u8 m_0C[0x28];
     u8 m_34;
@@ -61,8 +112,12 @@ struct Body18 {
 struct Bike18 {
     u8 m_00[0x30];
     Body18 *m_30;
-    u8 m_34[0x2F4];
+    u8 m_34[0x155];
+    s8 m_189;
+    u8 m_18A[0x19E];
     Slot18 m_328;
+    u8 m_360[0x10];
+    Rig18 m_370;
 };
 
 struct Own18 {
@@ -144,110 +199,117 @@ static inline int Abs18(int x) {
 }
 
 static inline int Max18(int m, int v) {
-    return Abs18(v) > Abs18(m) ? v : m;
+    int av = Abs18(v);
+    int am = Abs18(m);
+
+    return av > am ? v : m;
 }
 
 #ifdef NON_MATCHING
-// 43 off: saved registers rotated. The point is in $s5 where the original
-// has $s3, the try counter in $s4 ($s5) and the hit flag in $s3 ($s4); the
-// max-abs helper's result in $a1 ($a0); the matrix's translation is reached
-// from o + 0x74 (the original from o + 0x60, its offset 0x14). The loop
-// shapes and stack slots are the original's.
+// 18 off, registers only: in the max-abs helper the result (the old
+// maximum) is in $a1 and the new value in $a0, the original the other way
+// round. Its forms tried: ?:, if/else, a result local, the arguments
+// swapped, a pointer, the abs values in locals in both orders (this one
+// fixed the others), the comparison turned round. The matrix is reached
+// through a pointer (its translation at 0x14), the outer loop is a
+// do-while (with the goto form the saved registers rotated) and the hit
+// flag is set after its call.
 void func_80035518(Shape18 *o) {
-    long *t = o->m_60.t;
+    MATRIX *m = &o->m_60;
     Vec18 pos, acc, a, b, c, d;
     int moved, iter;
     Pt18 *p;
     int i;
 
     {
-        int x = t[0];
-        int y = t[1];
-        int z = t[2];
+        int x = m->t[0];
+        int y = m->t[1];
+        int z = m->t[2];
 
         iter = 0;
         pos.x = x;
         pos.y = y;
         pos.z = z;
     }
-    goto body;
-top:
-    if (iter >= 3) {
-        goto out;
-    }
-body:
-    p = o->m_00;
-    moved = 0;
-    acc.x = 0;
-    acc.y = 0;
-    acc.z = 0;
-    for (i = 0; i < o->m_04; i++, p++) {
-        int k, hit;
+    do {
+        p = o->m_00;
+        moved = 0;
+        acc.x = 0;
+        acc.y = 0;
+        acc.z = 0;
+        for (i = 0; i < o->m_04; i++, p++) {
+            int k, hit;
 
-        k = 0;
-        do {
-            int r;
+            k = 0;
+            do {
+                int r;
 
-            hit = 0;
-            {
-                int x = p->m_10.x;
-                int y = p->m_10.y;
-                int z = p->m_10.z;
+                hit = 0;
+                {
+                    int x = p->m_10.x;
+                    int y = p->m_10.y;
+                    int z = p->m_10.z;
 
-                a.x = x;
-                a.y = y;
-                a.z = z;
-                b.x = x;
-                b.y = y;
-                b.z = z;
-            }
-            r = func_8001B350(&p->m_34, &a);
-            if (r == -1) {
-                int h = func_8001AFF4(p->m_34.m_00, &a, &p->m_48);
-
-                func_80099D48(&p->m_48, 12);
-                if (a.y < h) {
-                    hit = 2;
-                    a.y = h;
+                    a.x = x;
+                    a.y = y;
+                    a.z = z;
+                    b.x = x;
+                    b.y = y;
+                    b.z = z;
                 }
-            } else {
-                hit = 1;
-                func_80096E28((char *)p->m_34.m_00 + (r * 4 + 0x1C), &p->m_48, 14);
-            }
-            func_800998D0(&c, &b, &a);
-            k++;
-        } while (0x19000 < func_8009923C(&c) && k < 50);
-        if (hit) {
-            int l;
+                r = func_8001B350(&p->m_34, &a);
+                if (r == -1) {
+                    int h = func_8001AFF4(p->m_34.m_00, &a, &p->m_48);
 
-            func_80099DCC(&c, &p->m_48, 2);
-            VecCopyL18(&p->m_1C, &c);
-            func_800998D0(&c, &b, &a);
-            l = func_80099B88(&c, &p->m_1C) - 10;
-            d = p->m_1C;
-            func_8009964C(&d, l + (l >> 3));
-            func_80099D48(&d, 12);
-            func_80099834(&c, &d);
-            func_800997D0(&a, &c);
-            p->m_00 = 1;
-            func_80099834(&a, &b);
-            acc.x = Max18(acc.x, a.x);
-            acc.y = Max18(acc.y, a.y);
-            acc.z = Max18(acc.z, a.z);
-            moved++;
+                    func_80099D48(&p->m_48, 12);
+                    if (a.y < h) {
+                        hit = 2;
+                        a.y = h;
+                    }
+                } else {
+                    func_80096E28((char *)p->m_34.m_00 + (r * 4 + 0x1C), &p->m_48, 14);
+                    hit = 1;
+                }
+                func_800998D0(&c, &b, &a);
+                k++;
+            } while (0x19000 < func_8009923C(&c) && k < 50);
+            if (hit) {
+                int l;
+
+                func_80099DCC(&c, &p->m_48, 2);
+                VecCopyL18(&p->m_1C, &c);
+                func_800998D0(&c, &b, &a);
+                l = func_80099B88(&c, &p->m_1C) - 10;
+                d = p->m_1C;
+                func_8009964C(&d, l + (l >> 3));
+                func_80099D48(&d, 12);
+                func_80099834(&c, &d);
+                func_800997D0(&a, &c);
+                p->m_00 = 1;
+                func_80099834(&a, &b);
+                acc.x = Max18(acc.x, a.x);
+                acc.y = Max18(acc.y, a.y);
+                acc.z = Max18(acc.z, a.z);
+                moved++;
+            }
         }
+        iter++;
+        p = o->m_00;
+        for (i = 0; i < o->m_04; i++, p++) {
+            func_800997D0(&p->m_10, &acc);
+        }
+        func_800997D0(&pos, &acc);
+    } while (moved && iter < 3);
+    {
+        Vec18 *s = &pos;
+        int x = s->x;
+        int y = s->y;
+        int z = s->z;
+
+        m->t[0] = x;
+        m->t[1] = y;
+        m->t[2] = z;
     }
-    iter++;
-    p = o->m_00;
-    for (i = 0; i < o->m_04; i++, p++) {
-        func_800997D0(&p->m_10, &acc);
-    }
-    func_800997D0(&pos, &acc);
-    if (moved) {
-        goto top;
-    }
-out:
-    VecCopyL18((Vec18 *)t, &pos);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80035518);
@@ -298,7 +360,270 @@ void func_80036850(Own18 *o) {
     o->m_16F[4] = 0;
 }
 
+#ifdef NON_MATCHING
+// 588 off (the same length, 605 to the original's 609 instructions):
+// registers rotated almost everywhere ($s5 holds the shape where the
+// original has $s6) and two spill slots fewer. The frame is the original's:
+// the first step is an inline function, so its frame is one 32-byte slot
+// the turn's product reuses; the bike's four vectors' scratch vectors (0x80
+// to 0xB0) are freed for Aim18's frame while the aim matrix, after them at
+// 0xB0, stays. Only declaring the matrix in the scratch vectors' block and
+// using it through a pointer after it gave that (pm: not the original's
+// form). The original also keeps a second copy of &o->m_D4 on the stack
+// (0xDC, for the else branch), sp+0x30 from the turn to the first vector
+// sum, and the abs tests are the branchless macro.
+extern "C" {
+extern s8 D_800C75FC[];
+extern s8 D_800C7601[];
+Vec18 *func_80099718(Vec18 *out, Vec18 *v, int k);
+Vec18 *func_8009975C(Vec18 *out, Vec18 *v, int k);
+Vec18 *func_80099898(Vec18 *out, Vec18 *a, Vec18 *b);
+MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
+void func_8009887C(long *in, long *out);
+Vec18 *func_80099DA0(Vec18 *d, Vec18 *s, int k);
+void func_80036964(Shape18 *o);
+}
+
+static inline void VecFromS18(Vec18 *d, SVECTOR *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->x = x;
+    d->y = y;
+    d->z = z;
+}
+
+static inline void Apply18(Vec18 *out, MATRIX *m, Vec18 *v) {
+    func_80098768(m, v, out);
+    func_800997D0(out, (Vec18 *)m->t);
+}
+
+static inline void Rot18(MATRIX *m, SVECTOR *v) {
+    func_80097E4C(m, v->vx, v->vy, v->vz);
+}
+
+static inline void ZeroT18(MATRIX *m) {
+    m->t[0] = 0;
+    m->t[1] = 0;
+    m->t[2] = 0;
+}
+
+static inline void Fall18(Vec18 *pe, Vec18 *sp) {
+    Vec18 a, b;
+
+    func_80099718(&b, sp, 0xCC);
+    func_80099DCC(&a, &b, 12);
+    func_800997D0(pe, &a);
+}
+
+static inline void Aim18(Shape18 *o, Vec18 *pos, Vec18 *e, Vec18 *a, SVECTOR *u, Vec18 *b, Vec18 *c,
+                         Vec18 *d, Rig18 *r, MATRIX *m, Vec18 *pe) {
+    SVECTOR w;
+    Vec18 f, g;
+
+    {
+        Pack18 p = r->m_04->m_08;
+
+        u->vx = p.x * 4;
+        u->vy = p.y * 4;
+        u->vz = p.z * 4;
+    }
+    {
+        Pack18 p = r->m_04->m_0C;
+
+        w.vx = p.x * 4;
+        w.vy = p.y * 4;
+        w.vz = p.z * 4;
+    }
+    Rot18(m, u);
+    ZeroT18(m);
+    func_80099898(&f, b, d);
+    VecCopyL18(e, &f);
+    f = *e;
+    func_80099898(&g, a, c);
+    VecCopyL18(e, &g);
+    Apply18(&g, m, e);
+    func_800997D0(&g, &f);
+    VecCopyL18((Vec18 *)o->m_114.t, pe);
+    Apply18(pos, &o->m_114, &g);
+}
+
+#define ABS18(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
+
+// One frame of the shape's flight: moved by its speed, turned, and landed
+void func_80036964(Shape18 *o) {
+    Vec18 *sp = &o->m_D4;
+    Vec18 *sp2 = sp;
+    int hit;
+
+    o->m_171 = 0;
+    o->m_172 = o->m_173;
+    VecCopyL18(&o->m_C8, sp);
+    o->m_E0 = o->m_E4;
+    if (o->m_154->m_189 < -2) {
+        o->m_D4.x = 0;
+        o->m_D4.z = 0;
+    }
+    o->m_D4.y -= 0x7F8;
+    Fall18(&o->m_E8, sp);
+    {
+        MATRIX n, m;
+
+        func_800372E8(&m, &o->m_10);
+        ZeroT18(&m);
+        o->m_114 = m;
+        func_80098674(&o->m_80, &o->m_114, &n);
+        func_8009887C(o->m_114.t, n.t);
+        func_800997D0((Vec18 *)n.t, (Vec18 *)o->m_80.t);
+        o->m_114 = n;
+    }
+    {
+        int k = 0xC00;
+
+        o->m_10.vx = o->m_10.vx * k >> 12;
+        o->m_10.vz = o->m_10.vz * k >> 12;
+    }
+    Vec18 pos;
+    {
+        Vec18 e;
+        Vec18 a;
+        SVECTOR u;
+        MATRIX *pm;
+        Vec18 c, b, d;
+        Bike18 *bk = o->m_154;
+        int k = 12 - bk->m_328.m_04->m_1C;
+        Rig18 *r = &bk->m_370;
+        if (1) {
+            Vec18 t, v, w;
+
+            VecFromS18(&v, &r->m_10->m_18);
+            func_80099DA0(&t, &v, k);
+            VecCopyL18(&a, &t);
+            VecFromS18(&w, &r->m_10->m_10);
+            func_80099DA0(&t, &w, k);
+            VecCopyL18(&b, &t);
+            func_80099DA0(&t, o->m_154->m_328.m_08->m_1BC, k);
+            VecCopyL18(&c, &t);
+            func_80099DA0(&t, o->m_154->m_328.m_08->m_13C, k);
+            VecCopyL18(&d, &t);
+            MATRIX m;
+            pm = &m;
+        }
+        hit = 0;
+        Aim18(o, &pos, &e, &a, &u, &b, &c, &d, r, pm, &o->m_E8);
+    }
+    Vec18 last = pos;
+    VecCopyL18(&o->m_15C, &pos);
+    {
+        int r = func_8001B350(&o->m_134, &pos);
+
+        if (r == -1) {
+            int h = func_8001AFF4(o->m_134.m_00, &pos, &o->m_148) + 0x333;
+
+            func_80099D48(&o->m_148, 12);
+            if (pos.y < h) {
+                pos.y = h;
+                hit = 2;
+            }
+        } else {
+            hit = 1;
+            func_80096E28((char *)o->m_134.m_00 + (r * 4 + 0x1C), &o->m_148, 14);
+        }
+    }
+    if (hit) {
+        Vec18 d, n, e;
+        int l;
+
+        d = last;
+        func_80099834(&d, &pos);
+        l = func_80099B88(&d, &o->m_148) - 10;
+        n = o->m_148;
+        func_8009964C(&n, l >> 2);
+        func_80099D48(&n, 14);
+        func_80099834(&d, &n);
+        if (hit == 1) {
+            func_80099834(&d, &n);
+        }
+        func_800997D0(&pos, &d);
+        func_800998D0(&e, &pos, &last);
+        func_800997D0(&o->m_E8, &e);
+        l = func_80099B88(sp, &o->m_148);
+        n = o->m_148;
+        func_8009964C(&n, l >> 2);
+        func_80099D48(&n, 14);
+        if ((u8)(o->m_16C - 4) < 2) {
+            int u;
+
+            e.x = o->m_D4.x;
+            e.y = 0;
+            e.z = o->m_D4.z;
+            u = (u32)func_8009923C(&e) >> 12;
+            if (u >= 2) {
+                if (hit != 2) {
+                    goto turn;
+                }
+                o->m_10.vy += (u << 12) / 360;
+            }
+            if (hit == 2) {
+                func_80099D48(&n, 1);
+            }
+        turn:
+            func_80099834(sp, &n);
+            {
+                Vec18 a, b;
+
+                func_80099718(&a, sp, 0xF33);
+                func_8009975C(&b, &a, 0x1000);
+                VecCopyL18(sp, &b);
+            }
+            if (hit == 1 && o->m_168 && ABS18(o->m_D4.x) > 3000 && ABS18(o->m_D4.z) > 3000 &&
+                *o->m_168 != -1 && o->m_154->m_189 == -2) {
+                o->m_16D = hit;
+                o->m_168 = D_800C7601 + o->m_16C * 10;
+            }
+            if (o->m_168 && ABS18(o->m_D4.x) < 1000 && ABS18(o->m_D4.z) < 1000 && *o->m_168 != -1) {
+                o->m_16D = 1;
+            }
+        } else {
+            func_80099834(sp2, &n);
+            func_80099DCC(&e, &n, 1);
+            func_80099834(sp2, &e);
+            func_8009964C(sp2, 0xDAC);
+            func_80099D48(sp2, 12);
+        }
+        if (o->m_154->m_189 >= 0) {
+            int c = o->m_16C;
+
+            if (!(c == 2 && hit == 1) && !((u8)(o->m_16C - 4) < 2 && hit == 1)) {
+                if (hit == 2) {
+                    o->m_168 = D_800C75FC + c * 10;
+                } else {
+                    o->m_168 = D_800C7601 + c * 10;
+                }
+                o->m_154->m_189 = -1;
+            }
+        }
+        if (!o->m_172) {
+            o->m_171 = 1;
+            o->m_170++;
+        }
+        if (o->m_173 < 0xFF) {
+            o->m_173++;
+        }
+    } else {
+        o->m_173 = 0;
+        o->m_D4.x *= 0xFD2;
+        o->m_D4.z *= 0xFD2;
+        o->m_D4.x >>= 12;
+        o->m_D4.z >>= 12;
+    }
+    o->m_E4 = func_8009923C(sp);
+    VecCopyL18((Vec18 *)o->m_114.t, &o->m_E8);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80036964);
+#endif
 
 void func_800372E8(void *a, SVECTOR *v) {
     func_80097E4C(a, v->vx, v->vy, v->vz);

@@ -61,11 +61,11 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80035518` | parked | a shape out of the ground: registers (43 off) |
+| `func_80035518` | parked | a shape out of the ground: two registers of the max-abs helper (18 off) |
 | `func_80035904` | asm | 914 instructions |
 | `func_8003674C` | matches | a shape's points placed |
 | `func_80036850` | matches | a bike's channel and sound |
-| `func_80036964` | asm | 609 instructions |
+| `func_80036964` | parked | the shape's flight frame: registers and spills (588 off, the frame laid out as the original's) |
 | `func_800372E8` | matches | a short vector passed on |
 | `func_80037318` | matches | a menu cursor |
 
@@ -76,3 +76,34 @@ with an empty `case -1: break;` besides cases 0, 1 and 2. With it, GCC's
 compare tree tests 0 first, then below 0, then 1 and 2, and lays the
 bodies out in case order, mode 0's first, as the original. A `goto`
 version of the same tree matched too; the empty case is the plainer.
+
+## Group 2b, wave 4
+
+- **`func_80035518`, 43 to 18 off.** The matrix through a pointer,
+  `MATRIX *m = &o->m_60;` (its translation then at `0x14($t0)`, as the
+  original; the copy back written out on `m->t`), and the outer loop as a
+  `do { ... } while (moved && iter < 3);`: the decomp-permuter's find was
+  the `goto` body wrapped in `do { } while (0)`, which rotated the point,
+  the try counter and the hit flag into the original's registers; the
+  plain do-while gives the same. `hit = 1;` after its call, and `Max18`
+  with the two abs values in locals (`av`, then `am`) fixed all but its
+  own two registers: the result (the old maximum) in `$a1` and the new
+  value in `$a0`, the other way round. `?:`, `if`/`else`, a result local,
+  swapped arguments, a pointer and turned comparisons don't change that.
+- **`func_80036964` parked, 588 off** (the shape's flight frame: its
+  speed falls and drags, it turns, it is moved to the bike's aim and put on
+  the ground, then bounces off it). The same length and the original's
+  frame, but its registers rotated (the shape in `$s5`, the original
+  `$s6`) and two spill slots fewer. What gave the frame (see
+  matching_techniques.md, "An inline function's frame is one slot"): the
+  first step as an inline function (its 32-byte frame is reused whole by
+  the turn's product matrix), the turn in a block, the bike's vectors
+  copied with `VecCopyL18` (int loads, not a struct copy), and the aim as
+  an inline (`Aim18`) whose frame (a short vector and two vectors) lands
+  in the freed scratch vectors at 0x80. The aim matrix sits at 0xB0, past
+  the scratch vectors, and stays while they are freed: only declaring it
+  in their block and using it through a pointer after the block gave that
+  (not the original's form; nothing plainer found). Also: `0xC00` in a
+  local (`k`), so GCC multiplies (a constant is folded to `x * 3 >> 2`);
+  the packed 10-bit triples read as a `Pack18` bit-field word, once each;
+  the speed tests are the branchless `abs` macro.
