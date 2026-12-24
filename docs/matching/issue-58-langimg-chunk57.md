@@ -549,3 +549,25 @@ each kept swap checked to keep the meaning):
   an array element `G_a[0]`, one at a time and all together): no change
   in `func_8008388C` (already done) or `func_80084E1C`; `func_80083618`'s
   `D_800C8C70` 23 to 25.
+
+## Group 5z
+
+- `func_8008388C` from 64 off by position (111 built) to 33 (110, the
+  original's length), still 23 aligned: in the c arm the 0x18 and 0x1C
+  stores go through an inline `Set57(short *p, int a, int b)` given the
+  row (one pointer for both, the second store's a copy of it as the
+  original's `addu $a2, $a1`), after the 0x08, 0x10 and 0x04 stores, and
+  the c arm's `do { } while (0)` goes. Swept: `Set57` for each pair of
+  the c arm's stores (0x04/0x1C, 0x04/0x18, 0x18/0x1C), given the row or
+  the pair's first field, with the other stores in every order (144);
+  a three-store inline (0x04, 0x18, 0x1C) in each order, with direct
+  `p[k] = a` stores or a nested one-store inline (108 built: the copies
+  are tied away). Left: the original's 0x04 and 0x18 through one copy of
+  the row (`$a1`), ours 0x04 through a copy of the 0x10 store's pointer.
+  The else arm: `Set57` (0x18, 0x1C) one instruction short (22 aligned),
+  a `Pair57` for 0x04 and 0x1C or the plain stores in all 24 orders no
+  better than the do-block (23).
+- #701's pattern (a call's result in a variable of its own): no change
+  in `func_80083380` (the result of `func_800A5CD0` or each
+  `func_800A6000` in its own variable; the second's 3 to 31 off) or
+  `func_80084E1C` (`func_80085284`'s result copied into `list`).

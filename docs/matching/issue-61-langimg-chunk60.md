@@ -360,3 +360,18 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   a block-local copy (no change), the mask in place
   (`m = (fl << 30) & 0xC0000000; m >>= 9;`, 60 aligned: the mask's shifts
   then in its own register, `$a2`, the pointer in `$v0` as the original's).
+
+## Group 5y
+
+- `func_8008A91C` (50 aligned) unchanged; tried for case 3's `c0`
+  (local alloc's `$v1` where the original has it global):
+  - `c0` declared at function scope, used in case 3 only: no change.
+  - `c0` shared with case 2: 99 aligned; with the flat cases: 78 to 138.
+  - A dead `c0 = 0;` before it, a `?:`, or reusing `q` or `k` for it:
+    50 to 60.
+  - `c0` set before the `full` branch, with the loads in both arms: 87.
+  - The mask built step by step into `m`: 60 (`c` then in `$v0` as the
+    original's, `m` in `$t0`).
+  - `do { } while (0)` around case 3's `c0`: 29 aligned, but 146 by
+    position and one instruction longer (the block split moves the mask
+    after the loads).

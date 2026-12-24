@@ -250,6 +250,12 @@ static inline void Put57(short *d, int v) {
     *d = v;
 }
 
+// A row's second position (0x18 and 0x1C) set through its own pointer
+static inline void Set57(short *p, int a, int b) {
+    Put57(p + 12, a);
+    Put57(p + 14, b);
+}
+
 /* Text i placed in box w: after texture k (or none, -1), by the flags'
  * alignment. */
 void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags) {
@@ -474,6 +480,13 @@ void func_8008386C(Txt57 *t, int i) {
 // The stores go through an inline taking an int (so the box's words load with lw, not a narrowed lhu); left: the row's address (h + 2i) copied into more registers in the original and the loads' order, 61 off (73 before a greedy swap sweep: tw cleared after th, three stores in another order).
 // The rows as byte offsets ((u8 *)h + (i << 1) + field, as in func_800831BC) give the original's h + 2i operand order (37 to 32 aligned). The original stores in field order m_08, m_04, m_10, m_18, m_1C (c) and m_08, m_04, m_18, m_1C (not c), but written so the registers move: the original copies w to $t0 after i * 4 dies, ours keeps w out of $t0/$t1 (61 aligned).
 // D_800CBD5C read as an array element and *d + 3 in a local of its own: the top matches (32 to 23 aligned); left, the stores' order and the row pointer's copies in the two arms.
+// The c arm's 0x18 and 0x1C stores through Set57 (the row passed in, one
+// pointer for both) and 0x04 before it: the c arm is the original's
+// length with no do-block (64 to 33 off, still 23 aligned). Left: the
+// original stores 0x04 and 0x18 through one copy of the row and 0x1C
+// through a copy of that; ours 0x04 through a copy of the 0x10 store's.
+// The else arm: Set57 there is one instruction short, a Pair57 (0x04 and
+// 0x1C) or the plain stores in any order no better.
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     u8 *f = D_800CC030[29];
     u8 *d = D_800CBD5Ca[0];
@@ -498,11 +511,8 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     if (c) {
         Put57((short *)((u8 *)h + (i << 1) + 0x08), w->m_24 - y - 10);
         Put57((short *)((u8 *)h + (i << 1) + 0x10), w->m_28 - (tw >> 1));
-        do {
-            Put57((short *)((u8 *)h + (i << 1) + 0x04), w->m_0C + 1);
-        } while (0);
-        Put57((short *)((u8 *)h + (i << 1) + 0x1C), w->m_20 + 32);
-        Put57((short *)((u8 *)h + (i << 1) + 0x18), w->m_28 - (fh * 5 >> 1));
+        Put57((short *)((u8 *)h + (i << 1) + 0x04), w->m_0C + 1);
+        Set57((short *)((u8 *)h + (i << 1) + 0x00), w->m_28 - (fh * 5 >> 1), w->m_20 + 32);
     } else {
         int a = flags & 0x300;
 
