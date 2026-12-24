@@ -42,7 +42,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80021154` | parked | the rider's animation: 1216 instructions, 11 out of place, registers (group 1f) |
+| `func_80021154` | parked | the rider's animation: 1216 instructions, 5 out of place, temporaries' registers (group 1f) |
 | `func_80022454` | parked | the rider's pose from the input: 383 of 389 instructions, 40 opcode runs out of place |
 | `func_80022A68` | matches | the pose held or blended (wave 4) |
 | `func_80022BA8` | matches | the pose's reset |
@@ -202,3 +202,15 @@ gives `an2` the uses that win it `$fp`: the function comes to 1216
 instructions, 11 out of place and 399 differing (853 before). The idea came
 from the permuter (the two copies under a dummy `if`). Left: `in` and `lim`
 in `$s3`/`$s4` swapped, the copy of the m_60 sum, the m_5C clamp.
+
+### `func_80021154`: the saved registers
+
+- **The `m_F4` clamp as an `if` chain on `lim`** (`if (x < -lim) y =
+  -lim; else if (x <= lim) y = x; else y = lim;`): `lim` used in both
+  tests (not through the result variable) gets `$s3` and `in` `$s4`, as
+  the original; every saved register now matches (11 runs to 7).
+- **A result variable apart from its input** for the m_104 clamp (`y7 =
+  x7 < 0 ? ...`), and the m_50 quarter step through a variable (`x2 =
+  p->m_50; if (x2) p->m_50 = x2 + -x2 / 4;`), which shares `x2` with the
+  m_60 sum and gives that sum the original's copy (`addu $a0, $v0`).
+  5 runs out of place, 483 instructions differing, all temporaries.
