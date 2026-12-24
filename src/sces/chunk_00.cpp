@@ -3,7 +3,6 @@
 #include "sces/movie.h"
 #include "gte.h"
 
-#ifdef NON_MATCHING
 /* Stops feeding the decoder: no more MDEC or CD callbacks. */
 static inline void StopCallbacks(void) {
     DecDCToutCallback(0);
@@ -20,13 +19,15 @@ static inline void FadeOut(void) {
     }
 }
 
-/* Equivalent, and its instructions match; only .rodata differs: the
- * original emits "Retry \n" after the DPS check's two strings, i.e. the
- * retry code was expanded after that check and placed before it. That's
- * the layout expand_end_loop's rotation gives a for (;;) loop with the
- * retry code at its end (break after the check, retry: label before the
- * code), but as a real loop the loop's references weigh double and id
- * takes a saved register (65 aligned). */
+/* The retry message: the original's .rodata has it after the DPS check's
+ * two strings, though the retry code comes before the check (GCC 2.91
+ * writes a literal out when it expands it). A for (;;) loop with the retry
+ * code at its end gives that order by loop rotation but weighs the loop's
+ * references double (id takes a saved register), so this is a workaround:
+ * the retry code reads it through this name, and a block-scope static of
+ * that assembler name, declared after the check, is written out there. */
+extern const char retryMsg[];
+
 /* Plays movie id of the table movies (CINE\<name>.DPS). Returns 1 when the
  * pad cut it short or the stream says so, 0 when it ran to its end and -1
  * when it couldn't be played. It starts over when a frame doesn't come.
@@ -57,7 +58,7 @@ retry:
     param[0] = 0x80;
     CdControlB(0x0E, param, 0);
     CdControlB(0x09, 0, 0);
-    printf("Retry \n");
+    printf(retryMsg);
 start:
     D_8014D34C = 0x4D0000;
     SsSetSerialVol(0, 0x9A, 0x9A);
@@ -80,6 +81,10 @@ start:
         printf("ID %04x Type %04x\n", hdr->id, hdr->type);
         free(D_8014D228);
         return -1;
+    }
+    {
+        /* the retry message's place in .rodata (retryMsg above) */
+        static const char m[] asm("retryMsg") = "Retry \n";
     }
     CdIntToPos(CdPosToInt(&file.pos) + 5, &file.pos);
     VSync(0);
@@ -190,9 +195,6 @@ start:
     free(D_8014D228);
     return skipped;
 }
-#else
-INCLUDE_ASM("asm/sces/nonmatchings/chunk_00", func_80133334);
-#endif
 
 /* The screen for movies: 24-bit display, two w x h buffers one above the
  * other, both cleared. */
@@ -512,12 +514,16 @@ void func_80134444(CPair *buf, u_long *out, int w, int h) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the control flow and frame match, one instruction more. Left: buf and image swap
- * saved registers (and i with them: image's priority falls between i's and
- * buf's in the original), the 16-bit path's rect stores are scheduled in
- * another order, and the multiply's operands come swapped. The column loop
- * is a goto loop: as a C loop, the loop pass strength-reduces x + i * 16 and
- * the table index, which the original doesn't. */
+/* Equivalent; 2 instructions off: the bnez after bcmp takes i = 0 into its
+ * delay slot, where the original takes DecDCTReset's argument (sched2 puts
+ * i = 0 first in that block; no position of it changes that). The column
+ * loop is a goto loop: as a C loop, the loop pass hoists (mode + 2) * 4 and
+ * strength-reduces x + i * 16, which the original doesn't. But the
+ * original's saved registers (i, buf, image in $s3-$s5) are those of
+ * references weighted as a loop's: the do { } while (0) around the body
+ * gives that weight (loop notes, nothing for the loop pass to move). The
+ * column's start and the table index are written as integer and shift
+ * arithmetic for the original's operand order. */
 /* Decodes a BS picture with the MDEC into VRAM at x, y, using buf (base,
  * size) as scratch: 16 pixels wide strips; an "MCOL" picture is a table of
  * separately coded strips. In 16-bit mode near-black pixels become 0
@@ -549,46 +555,48 @@ int func_80134948(CPair *buf, void *image_, int mode, int x, int y) {
 
         cols = *(u16 *)(image + 4) >> 4;
         i = 0;
-        col = cols * 4 + image + 0xC;
+        col = (u8 *)(cols * 4 + (u32)image + 0xC);
         DecDCTReset(0);
         func_801365F8();
         if (cols != 0) {
         next:
-            sz = DecDCTBufSize((u_long *)col) * 4;
-            nw = (mode + 2) * (*(u16 *)(image + 6) * 4);
-            o = (u_long *)(buf->m_00 + sz + 4);
-            if (sz + nw * 4 < buf->m_04) {
-                func_80136644((u_long *)col, (u_long *)buf->m_00);
-                DecDCTin((u_long *)buf->m_00, mode);
-                rect.w = 16;
-                rect.y = y;
-                rect.x = x + i * 16;
-                rect.h = *(u16 *)(image + 6);
-                DecDCTout(o, nw);
-                DecDCToutSync(0);
-                if (mode) {
-                    func_80134444(buf, o, 16, *(u16 *)(image + 6));
-                } else {
-                    p = (short *)o;
-                    n = nw * 2;
-                    for (k = 0; k < n; k++) {
-                        c = *p;
-                        r = c & 0x1F;
-                        g = c & 0x3E0;
-                        b = c & 0x7C00;
-                        if (r < 3 || g < 0x41 || b < 0x801) {
-                            *p = 0;
+            do { /* a loop's weights for the register allocator (above) */
+                sz = DecDCTBufSize((u_long *)col) * 4;
+                nw = (mode + 2) * (*(u16 *)(image + 6) << 2);
+                o = (u_long *)(buf->m_00 + sz + 4);
+                if (sz + nw * 4 < buf->m_04) {
+                    func_80136644((u_long *)col, (u_long *)buf->m_00);
+                    DecDCTin((u_long *)buf->m_00, mode);
+                    rect.w = 16;
+                    rect.y = y;
+                    rect.x = x + i * 16;
+                    rect.h = *(u16 *)(image + 6);
+                    DecDCTout(o, nw);
+                    DecDCToutSync(0);
+                    if (mode) {
+                        func_80134444(buf, o, 16, *(u16 *)(image + 6));
+                    } else {
+                        p = (short *)o;
+                        n = nw * 2;
+                        for (k = 0; k < n; k++) {
+                            c = *p;
+                            r = c & 0x1F;
+                            g = c & 0x3E0;
+                            b = c & 0x7C00;
+                            if (r < 3 || g < 0x41 || b < 0x801) {
+                                *p = 0;
+                            }
+                            p++;
                         }
-                        p++;
                     }
+                    LoadImage(&rect, o);
+                    ok = 1;
+                } else {
+                    printf("MDEC Tmp Buffer size is more lower ");
                 }
-                LoadImage(&rect, o);
-                ok = 1;
-            } else {
-                printf("MDEC Tmp Buffer size is more lower ");
-            }
-            j = i + 1;
-            col += (((u32 *)data)[j] >> 2) << 2;
+                j = i + 1;
+            } while (0);
+            col += (*(u32 *)(data + (j << 2)) >> 2) << 2;
             i = j;
             if (i < cols) {
                 goto next;
@@ -603,8 +611,8 @@ int func_80134948(CPair *buf, void *image_, int mode, int x, int y) {
             func_801365F8();
             func_80136644((u_long *)data, (u_long *)buf->m_00);
             DecDCTin((u_long *)buf->m_00, 0);
-            rect.y = y;
             rect.w = 16;
+            rect.y = y;
             rect.h = *(u16 *)(image + 6);
             for (rect.x = x; rect.x < x + *(u16 *)(image + 4); rect.x += 16) {
                 DecDCTout(out, words);

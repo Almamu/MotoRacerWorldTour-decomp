@@ -130,11 +130,14 @@ the stack arguments' order (57 aligned to 8). Swapping the stores of
 `func_8013ED84` and `func_8013FA3C` declared as returning `int` (they do)
 fixed two loads that take `$v1` after those calls.
 
-It's still parked: a clean build fails on `.rodata`, where the original
-has `"Retry \n"` after the DPS check's strings. A `for (;;)` loop with
-the retry code at its end gives that order and the same layout (loop
-rotation; matching_techniques.md, Open problems), but its references are
-then weighted as a loop's and `id` takes a saved register.
+The last difference was `.rodata`, where the original has `"Retry \n"`
+after the DPS check's strings (GCC 2.91 writes a literal out when it
+expands it, and the retry code comes first). A `for (;;)` loop with the
+retry code at its end would give that order by rotation, but weighs the
+references as a loop's. It matches with a workaround: the retry code
+prints `retryMsg`, declared `extern` before the function, and a block
+after the check declares `static const char m[] asm("retryMsg") =
+"Retry \n";`, which GCC writes out there (matching_techniques.md, Data).
 
 ### func_80134948
 
@@ -149,6 +152,14 @@ then weighted as a loop's and `id` takes a saved register.
   computed before the test; the next index through a temporary
   (`j = i + 1; ... i = j;`), as the original's copy shows.
 
-Left: `buf` and `image` swap `$s4` and `$s5` (image's priority has to
-fall between `i`'s and `buf`'s), the 16-bit path's `rect` stores are
-scheduled in another order and the multiply's operands are swapped.
+Group 2q: the swapped saved registers are a loop's weights. As a `do`
+loop, `regprio.py` gives `i`, `buf` and `image` the original's `$s3`-`$s5`
+(their references count double), but the loop pass then hoists
+`(mode + 2) * 4`. A `do { } while (0)` around the `goto` loop's body gives
+the weights alone. Then: the 16-bit path's `rect` stores as `w`, `y`, `h`
+(one instruction fewer), `nw = (mode + 2) * (h << 2)`, the table index
+`*(u32 *)(data + (j << 2))` and the first column `(u8 *)(cols * 4 +
+(u32)image + 0xC)` for the operand orders: 32 to 2 aligned. Left: the
+branch after `bcmp` takes `i = 0` into its delay slot where the original
+takes `DecDCTReset`'s argument (sched2 puts `i = 0` first in that block
+wherever it is written, before or after `cols`, `col`, in the call).
