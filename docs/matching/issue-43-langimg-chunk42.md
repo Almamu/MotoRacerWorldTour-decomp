@@ -232,3 +232,20 @@ Left: the arc cosine table's address has its high half in `$s4` (the
 original keeps both halves in `$s2`, so its `addiu` can't fill the `nop`
 it does here), and the hoisted `sp + 0x20` and `sp + 0x30` are set in
 the other order before the loop.
+
+## Wave 13 (group 3q)
+
+`func_800663AC`, why the arc cosine table's high half is shared: it is
+GCSE's PRE (`-dG`: "PRE: end of bb 31, insn 2699, copying expression
+125 to reg 720"). The `high` of `D_800B8884` is computed in the
+`m_34C` block (insn 922, the block's two reads share its `lo_sum`) and
+again in `Pitch42`'s read after the join (insn 1115). The high half is
+needed on both paths out of `if (m->m_34C)`, so PRE puts one `high`
+before the branch (the `lui` in the `beqz`'s delay slot) and deletes
+both: `$s4` lives to `Pitch42`. The original has the same `lui` in that
+delay slot, but `Pitch42`'s read keeps its own `lui $t1`/`addiu $t1`.
+The original's two reads therefore aren't the same expression to PRE.
+One reads the table under another name, or some path from the branch
+skips `Pitch42`'s read. Not tried yet: a second symbol for the table at
+the same address (a workaround), and `Pitch42`'s read under a condition
+the original's code would allow.

@@ -282,3 +282,17 @@ chunk_31's `func_8004FE88` fix (the row as `char *row = (char *)r + i *
 0x40`, the pairs off `row + 0x1A8`) doesn't carry over: with `n`
 constant, `row + j * 8 + 0x1A8` and `((Pair *)(row + 0x1A8))[j]` give 6-12
 aligned, and the row from `j * 8` first, 12.
+
+## Wave 13 (group 3q)
+
+`func_800583BC` (147 aligned): checked against the matrix-idiom sweep. It
+already stores its up vector through `SetVec35(&a, 0, 0x1000, 0)` (`sw
+$t0, 0x4($v1)` with `$v1 = sp + 0x18`, as the original). Its frame is
+otherwise the original's except one slot. The second turn block's `z`
+is at 0xA0, where GCC reuses the first block's at 0x70; nothing in the
+second block reads 0x70. So the first block's `z` (or a 12-byte
+temporary at 0x70) is still allocated when the second block's `r` (0x80)
+and `z` are, while the first block's `r` (0x48) is free again for `h` and
+`k`. The `e`, `r`, `z` declaration order in either block doesn't change it.
+That suggests `r` is an inline's local (a temp slot freed
+after the call) with `e`/`z` the caller's, or that `z` is a temporary (not tried).
