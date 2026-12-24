@@ -368,7 +368,10 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                 t.vy = 0;
                 s0 = func_80099C20(&b->m_260, &b->m_330, 26);
                 if (func_80099C20(&h, &t, 26) < 0 && s0 > 0) {
-                    f118 = !(b->m_250 - b->m_240.vy <= 0x1000);
+                    f118 = 0;
+                    if (b->m_250 - b->m_240.vy > 0x1000) {
+                        f118 = 1;
+                    }
                 }
             } else {
                 int g = b->m_250 - b->m_240.vy;

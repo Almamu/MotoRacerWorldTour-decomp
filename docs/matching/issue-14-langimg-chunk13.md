@@ -57,7 +57,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8002B800` | matches | a point checked against the ground |
-| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1388 of 1390 instructions, 10 opcode runs, 92 off aligned: `|s|`'s copy, a few blocks' registers) |
+| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1388 of 1390 instructions, 9 opcode runs, 78 off aligned: `|s|`'s copy, a few blocks' registers) |
 | `func_8002CED4` | matches | a vector's height eased |
 | `func_8002D1EC` | matches | a vector's height eased towards a plane |
 | `func_8002D3C0` | matches | the channel at 0x534's states (wave 4) |
@@ -161,3 +161,21 @@ Left: `|s|`'s copy into `$a3` (`if (|s| > lim) { a = |s|; ...` gives a
 different 100), the rebound's `/ 3` and vector copy in other registers,
 `VecCopyL(&b->m_5D0->m_04, &m)` loading the pointer second, and the
 suspension's tail (0x10A8 on) in other scratch registers.
+
+## Group 1r: `func_8002B91C` (81 to 78 aligned)
+
+Measured at 81 aligned (10 runs) before this pass. The back step's flag
+`f118 = d > 0x1000` (`slti`, then `xori`) is the original's `slti`,
+`sltiu` written as a store-flag, `f118 = 0; if (d > 0x1000) f118 = 1;`
+(as chunk_02d's `vis`): 78 aligned, 9 runs; setting it to 1 and clearing
+it, or `!` of a flag in a local, give the same. `f118 = d <= 0x1000;
+f118 = !f118;` is worse (153).
+
+The `|s|` copy into `$a3` is still open: the original tests `|s| > lim`
+on `$a0`, copies it in the `beqz`'s delay slot, and uses the copy for the
+kind-1 arm's compare and the other arm's `a - lim` but `$a0` for the
+kind-1 arm's own `a - lim`. `abs()`, the assignment in the test, a copy
+of `a` in the block (for all three uses or only the compare) all leave
+it at 78; the kind-1 product in two statements (`s = a - lim; s = s *
+(lim + 0x4CC) / 1228;`) gives the original's 1390 instructions but other
+registers (87).
