@@ -408,8 +408,12 @@ void func_8009CEAC(Game69 *o, int s);
 // the first sprintf, and of each section after it: GCSE's PRE then computes
 // s + 0x3C at the end of the first test's block, after the count's load (its
 // expression numbered after the format's), so b's spill store follows the
-// load and takes the test's delay slot. The dead stores at the end are a
-// workaround (see there).
+// load and takes the test's delay slot. Items 6 and 7 are copied through i
+// (i = 6; ...; i++;) and k is stepped after the last section too: those
+// dead sets (flow deletes them) are still there when GCSE runs, and its
+// expression table has 125 buckets rather than 123, which numbers PRE's
+// registers so s + 0x3C's and s + 0x5C's spill slots come out in the
+// original's order.
 void func_8009B17C(Scr69 *s, Game69 *o) {
     View69 *v = o->m_A80;
 
@@ -422,8 +426,11 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         for (i = 0; i < s->m_04->m_174; i++) {
             s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_48;
         }
-        s->m_04->m_187.c[6] = *(u8 *)s->m_5C[6]->m_48;
-        s->m_04->m_187.c[7] = *(u8 *)s->m_5C[7]->m_48;
+        i = 6;
+        s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_48;
+        i++;
+        s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_48;
+        i++;
         func_8006976C(&s->m_04->m_174, s->m_04->m_170, s->m_04);
         func_800237E8(s->m_04, buf);
         a = (Text69 **)s->m_1C;
@@ -467,6 +474,7 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
             sprintf((*(Text69 **)((u8 *)b + k4))->m_0C, D_800C92C8,
                     *((u8 *)s->m_04->m_194 + o2 + 0x71));
         }
+        k++;
         func_80023E48(s->m_04, s->m_B8, 16, 2000);
         best = 0;
         found = 0;
@@ -497,16 +505,6 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         s->m_217C = 0;
         sprintf(s->m_94->m_0C, D_800C92C8, func_800A6850(best));
         s->m_18 = 0;
-        // Workaround: four dead stores (flow deletes them) that only make
-        // the function 4 insns longer when GCSE runs, so its expression
-        // table has 125 buckets, not 123. PRE numbers its registers in
-        // bucket order, and with 123 s + 0x5C's bucket wraps ahead of
-        // b's (s + 0x3C) and the two spill slots come out swapped. The
-        // original was longer at that point in some way not found yet.
-        row = 0;
-        row = 1;
-        row = 2;
-        row = 3;
     }
 }
 
