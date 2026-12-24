@@ -217,3 +217,8 @@ Both GTE functions are C around single GTE instructions.
   loads all three into `$t1`-`$t3` in operand order); and
   `ApplyRotMatrixLV` declared returning its `Vector3 *` (0, found by
   `tools/sweep.py ret`).
+- `func_80096290` (65 off) still folds `size - (size - x)`: the inner
+  `size` as `*&size`, `((int *)&size)[0]`, through a pointer, a copy in a
+  local, or both subtractions in inline helpers all give the folded code.
+  The original's `lw $a3` / `addu $v1, $a3, $zero` is two pseudos for the
+  one read, so combine had something it couldn't fold through.

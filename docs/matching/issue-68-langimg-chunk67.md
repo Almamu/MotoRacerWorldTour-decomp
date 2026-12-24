@@ -261,3 +261,12 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
   second argument, so the magnitude can't stay in `$a0` and is copied out
   at the top. The magnitude is `a` itself, negated in place (no `u32`
   copy).
+- `func_80098BD8` (46 off): reading the quaternion in x, y, z, w order,
+  the products straight from `q->`, or all the products before the
+  stores: 46 to 58. A 6,000-iteration permuter run found only a 925 score
+  (from 1420) by declaring it `int` with no return value and computing `wy`
+  after `xx`; not taken.
+- `func_80098F94` (63 off): the limit computed after the first load, the
+  component through a second variable, the abs written out or as a
+  ternary: 61 to 63. Built, ours is 82 instructions to the original's 85
+  (its copies of each loaded component and the `nop` after each `j`).
