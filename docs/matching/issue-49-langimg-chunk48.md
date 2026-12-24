@@ -88,7 +88,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_80072D80` | matches | an object's values and the time |
 | `func_80072DA0` | matches | a group set up |
 | `func_80072ED4` | matches | a group each frame |
-| `func_800731EC` | parked | a group's objects spawned: registers (9 off) |
+| `func_800731EC` | matches | a group's objects spawned |
 
 ## Group B, more $fp functions
 
@@ -212,3 +212,18 @@ left. What helped:
   delays' table should be in a local set before the loop, and the
   offsets' table in a local set in the loop after the object's store
   (40 to 20).
+
+## Group 4, wave 4
+
+`func_800731EC` (a group's objects spawned) matches. The last 9 off:
+- **The delays' table indexed as an array** (`delay[kk]`, not by bytes):
+  the add's operands come in the original's order (9 off to 8).
+- **The kind's section read three times, no local.** The call's fourth
+  argument, the delays' index and the offsets' index each read the kinds'
+  table themselves (`KIND48(k, i)`, the row's and column's byte offsets
+  added together before the table's address, as chunk_48 indexes its
+  tables). CSE merges the three reads into one load, but the loop pass
+  meets them in another order than with a local, and the kinds' and the
+  buffer's pointers come out in the original's saved registers. A permuter
+  run found the idea (the expression written in place of `kk` in the call);
+  the byte form came from a sweep of the ways to write it.

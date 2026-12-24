@@ -1090,8 +1090,9 @@ void func_80072ED4(Group48 *g, int c) {
     }
 }
 
-#ifdef NON_MATCHING
-// Registers only: the kinds' and the buffer's pointers swapped, and one add's operands (9 off).
+// A kind's i-th section (the kinds' table by bytes, its row and column added first)
+#define KIND48(k, i) (*(int *)((u8 *)&D_800C849C + (((k) << 4) + ((i) << 2))))
+
 int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
     int r = 0;
 
@@ -1127,13 +1128,12 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
                 v = abs(g->m_04) % span + g->m_3C;
                 for (i = 0; i < n; i++) {
                     Obj48 *o = func_8007345C(g, g);
-                    int kk = (*(int (*)[][4]) & D_800C849C)[k][i];
                     u8 *ofs;
 
                     buf[i] = o;
                     ofs = (u8 *)&D_800C8484;
-                    func_800728E0(o, (Src48 *)g, k, kk, t, *(int *)((u8 *)delay + (kk << 2)), i,
-                                  buf, v + *(int *)(ofs + (kk << 2)), g->m_28, c);
+                    func_800728E0(o, (Src48 *)g, k, KIND48(k, i), t, delay[KIND48(k, i)], i, buf,
+                                  v + *(int *)(ofs + (KIND48(k, i) << 2)), g->m_28, c);
                 }
                 g->m_28++;
                 r = 1;
@@ -1142,6 +1142,3 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_800731EC);
-#endif

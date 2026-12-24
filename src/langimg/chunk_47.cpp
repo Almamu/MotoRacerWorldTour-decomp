@@ -1071,11 +1071,12 @@ int func_80070E20(Owner47 *o, int key) {
  * end the point before pt, lo a point not to pass (then -1). */
 #ifdef NON_MATCHING
 // Written in the original's block order with gotos, the first walk back as a loop (its -1 kept
-// in a saved register by -fmove-all-movables), the others' -1 kept in pt. Registers only:
-// pt, done and the list rotated among $s5 to $s7 (56 off).
+// in a saved register by -fmove-all-movables), the others' -1 in a variable of its own (m) that
+// shares pt's register. Registers only: pt and lo swapped between $s3 and $s7 (19 off).
 int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem47 *end, int hi,
                   int lo) {
     int r = -1;
+    int m;
     int done = 0;
     int i, j, d;
     Elem47 *cur, *prev;
@@ -1186,7 +1187,7 @@ b_found:
     if (r != -1) {
         goto out;
     }
-    pt = -1;
+    m = -1;
 c_top:
     if (i >= l->m_08) {
         goto out;
@@ -1214,7 +1215,7 @@ c_next:
     if (done) {
         goto fail;
     }
-    if (r != pt) {
+    if (r != m) {
         goto out;
     }
     goto c_top;
@@ -1235,7 +1236,7 @@ ahead:
     if (r != -1) {
         goto out;
     }
-    pt = -1;
+    m = -1;
 d_top:
     if (i >= l->m_08) {
         goto out;
@@ -1263,7 +1264,7 @@ d_next:
     if (done) {
         goto fail;
     }
-    if (r != pt) {
+    if (r != m) {
         goto out;
     }
     goto d_top;
@@ -1278,7 +1279,7 @@ back:
         goto out;
     }
     i = pt - 1;
-    pt = -1;
+    m = -1;
 e_top:
     if (i < 0) {
         goto out;
@@ -1298,7 +1299,7 @@ e_top:
     *dist = d;
 e_next:
     i--;
-    if (r == pt) {
+    if (r == m) {
         goto e_top;
     }
 out:
