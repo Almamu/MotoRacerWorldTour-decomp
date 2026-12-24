@@ -1012,11 +1012,11 @@ void func_80052720(void) {
 /* Each bike's detail level for each player's view (by its distance, 4 when unseen), then
  * the bikes drawn for each view at the level the two views agree on. Compiled, not
  * hand-written (docs/matching/issue-33-langimg-chunk32.md, wave 14): the `sub` is
- * MULSHIFT's, the $t1 saved around each call GCC's caller-save. 193 aligned: the
- * registers. The original gives the two hoisted constants (0x55555556, 0x1DFFF) and the 1
- * saved registers, keeps the race in $t1 (caller-saved), the view and the counts spilled
- * (0x7C-0x88), and steps pointers to the view and flag words; GCC gives the race and the
- * count saved registers and the constants $t0/$fp. */
+ * MULSHIFT's, the $t1 saved around each call GCC's caller-save. 190 aligned: the
+ * registers. The pointers stepped to the views' slots and keys take enough of the race's
+ * references that it's caller-saved in $t1, as the original's; but the count j still gets
+ * $s4 where the original spills it (0x7C), so i, the 1 and the two hoisted constants
+ * (0x55555556, 0x1DFFF) are a register off, and the view's pointer has its own slot. */
 void func_80052868(Own32 *o, Sys32 *s) {
     int lv[2][5];
     Vec32 w;
@@ -1026,8 +1026,10 @@ void func_80052868(Own32 *o, Sys32 *s) {
     int j;
     int n = o->m_488[0].b0 + o->m_488[1].b0;
 
-    for (j = 0; j < 2; j++) {
-        if (o->m_488[j].b0 && o->m_43Cp[j]) {
+    Pl32 **pv = o->m_43Cp;
+
+    for (j = 0; j < 2; j++, pv++) {
+        if (o->m_488[j].b0 && *pv) {
             int i;
             Bike32 *b = o->m_378->m_2E8;
 
@@ -1049,7 +1051,7 @@ void func_80052868(Own32 *o, Sys32 *s) {
                                 t = b->m_2B8;
                                 w = t;
                             }
-                            func_800998D0(&d, &w, &o->m_43Cp[j]->m_F8);
+                            func_800998D0(&d, &w, &(*pv)->m_F8);
                             ax = d.x;
                             ay = d.y;
                             az = d.z;
@@ -1111,14 +1113,16 @@ void func_80052868(Own32 *o, Sys32 *s) {
             if ((b->m_00 >> 6) & 1) {
                 void *prev = 0;
 
-                for (j = 0; j < 2; j++) {
+                int *pk = o->m_BC;
+
+                for (j = 0; j < 2; j++, pk++) {
                     if (o->m_488[j].b0) {
                         void *mdl;
 
-                        if (key != o->m_BC[j]) {
+                        if (key != *pk) {
                             VtEntry32 *e;
 
-                            key = o->m_BC[j];
+                            key = *pk;
                             e = &s->m_68[14];
                             obj =
                                 ((Ob32 * (*)(void *, int)) e->m_func)((char *)s + e->m_delta, key);
