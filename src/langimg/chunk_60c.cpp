@@ -172,7 +172,9 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             u0 = uv->m_00;
             u1 = uv->m_04;
             u2 = uv->m_08;
-            pk[1] = c0;
+            do {
+                pk[1] = c0;
+            } while (0);
             ((u8 *)pk)[3] = 7;
             pk[3] = u0;
             pk[5] = u1;
@@ -222,8 +224,10 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             u1 = uv->m_04;
             u2 = uv->m_08;
             u3 = uv->m_0A;
+            do {
+                ((u8 *)pk)[3] = 9;
+            } while (0);
             pk[1] = c0;
-            ((u8 *)pk)[3] = 9;
             pk[3] = u0;
             pk[5] = u1;
             ((u16 *)pk)[18] = u2;
@@ -269,13 +273,13 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             if (full) {
                 c = (u32 *)f->m_08;
             }
-            c0 = c[0];
             c1 = c[1];
+            c0 = c[0];
             c2 = c[2];
             u0 = uv->m_00;
             u1 = uv->m_04;
-            u2 = uv->m_08;
             ((u8 *)pk)[3] = 9;
+            u2 = uv->m_08;
             pk[3] = u0;
             pk[6] = u1;
             ((u16 *)pk)[18] = u2;
@@ -284,7 +288,9 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             pk[7] = c2;
             m = (int)((fl << 30) & 0xC0000000) >> 9;
             if (fl & 0x100) {
-                m |= 0x10;
+                do {
+                    m |= 0x10;
+                } while (0);
             }
             if (fl & 0x80) {
                 m |= 0x20;
@@ -323,7 +329,9 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             if (full) {
                 c = (u32 *)f->m_08;
             }
-            c0 = c[0];
+            do {
+                c0 = c[0];
+            } while (0);
             c1 = c[1];
             c2 = c[2];
             c3 = c[3];

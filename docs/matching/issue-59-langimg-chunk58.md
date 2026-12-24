@@ -76,10 +76,10 @@ constants; the matched functions build the same with it).
 | `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (212 off) |
 | `func_80085888` | parked | a settings block filled: the stores' order (9 off, group 5, wave 4) |
 | `func_80085900` | matched | the start's lights |
-| `func_80085C28` | parked | the start lights drawn: the packet pointer reloaded |
+| `func_80085C28` | parked | the start lights drawn: the packet pointer reloaded (119 aligned) |
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
-| `func_80086424` | parked | the camera's interpolation: registers |
+| `func_80086424` | parked | the camera's interpolation: registers (40 aligned) |
 | `func_800865B4` | parked | a model drawn flat in a box, with two lines of text (103 off, 84 aligned) |
 | `func_800869E4` | matches | globals reset |
 | `func_80086A38` | matches | a buffer's word |
@@ -307,3 +307,11 @@ and `free` declarations went (`psyq.h` has them).
   mask in its own variable (#653's fix) changes nothing here.
 - `func_80085284` from 94 aligned to 92 (greedy: two `mfc2`s swapped, a
   marker's `x` after its kind, its `y` in a `do { } while (0)`).
+
+## Group 5v, third batch
+
+- `func_80085C28` 151 to 119 aligned: `func_80077BE4` declared returning
+  `int`, as chunk_51 defines it (the sweep's `ret` mode found it), plus
+  `r.w--` and the area's bump each moved one statement and three stores in
+  `do { } while (0)`.
+- `func_80086424` 45 to 40: `d0`'s product in a `do { } while (0)`.

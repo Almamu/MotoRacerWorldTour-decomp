@@ -69,7 +69,7 @@ with it).
 | `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `func_800846FC` | matches | the globals cleared |
-| `func_80084720` | parked | the progress gauge: 202 off, 94 aligned |
+| `func_80084720` | parked | the progress gauge: 180 off, 78 aligned |
 | `func_80084B1C` | matches | the dashboard |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
 | `func_80084E1C` | parked | the map's edge markers: 257 off (164 aligned), registers |
@@ -445,3 +445,9 @@ each kept swap checked to keep the meaning):
 - `func_8008388C` from 50 aligned to 37 (greedy: `th = 0;` after `tw`,
   two `Put57`s in `do { } while (0)`, and the bottom's store after the
   left's in both placements). `func_80083618`: nothing better (23).
+
+## Group 5v, third batch (greedy `tools/sweep.py` passes, each swap read)
+
+- `func_80084720` 94 to 78 aligned: the mark's colour word and first
+  corner stored after their neighbours, the second arm's colour word in a
+  `do { } while (0)`. `func_800831BC`: nothing better (10).

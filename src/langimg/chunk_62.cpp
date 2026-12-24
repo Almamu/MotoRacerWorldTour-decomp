@@ -590,8 +590,8 @@ void func_8008D880(Bone62 *o, int k) {
         }
         m22 = 0x1000 - (xx + yy) * 2;
         m11 = 0x1000 - (xx + zz) * 2;
-        m00 = 0x1000 - (yy + zz) * 2;
         m01 = (xy - wz) * 2;
+        m00 = 0x1000 - (yy + zz) * 2;
         m10 = (xy + wz) * 2;
         m02 = xz + wy;
         m02 *= 2;
@@ -1167,23 +1167,26 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     int cnt;
     int len;
 
-    GTE_CFC2(zsf3, 29);
     GTE_CFC2(zsf4, 30);
-    GTE_CTC2(0, 27);
+    do {
+        GTE_CFC2(zsf3, 29);
+    } while (0);
     GTE_CTC2(0, 28);
+    GTE_CTC2(0, 27);
     if (!m) {
         m = &D_800C8864->m_40;
     }
     GTE_SET_LIGHT_M(m);
-    GTE_CTC2(m->t[0], 13);
     GTE_CTC2(m->t[1], 14);
+    GTE_CTC2(m->t[0], 13);
     GTE_CTC2(m->t[2], 15);
     model = a->m_04;
     nch = (s8)a->m_00;
     order = model->m_24;
     sh = model->m_1C;
     chans = a->m_08;
-    scale = 0x1000 << sh;
+    scale = 0x1000;
+    scale <<= sh;
     bias = -a->m_24;
     pts = (u8 *)model->m_14;
     proj = (u8 *)model->m_0C;
@@ -1191,15 +1194,17 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     l = D_800C8864->m_13C;
     w = (scale >> 8) * l->m_14;
     d = l->m_1C << 16;
-    k = d / (w * 3);
+    do {
+        k = d / (w * 3);
+    } while (0);
     s = &sub;
     bias -= 16;
     k2 = d / (w * 4);
     GTE_CTC2(k, 29);
     GTE_CTC2(k2, 30);
     GTE_SET_RT_V((MATRIX *)chans[*order].m_10);
-    GTE_MTC2(0, 0);
     GTE_MTC2(0, 1);
+    GTE_MTC2(0, 0);
     GTE_RTPS();
     GTE_MFC2(sz, 19);
     GTE_MTC2(sz, 17);
@@ -1209,7 +1214,8 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     otz += bias;
     z0 = otz < -0xBF ? -0xBF : (otz > 0x7FA ? 0x7FA : otz);
     r = MULSHIFT(size, scale, 24);
-    k = 0x100000 / (r * 2);
+    k = 0x100000;
+    k /= (r * 2);
     k2 = 0x7FFF000 / (sz + r);
     if (k < k2) {
         k2 = k;
@@ -1301,9 +1307,11 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                         continue;
                     }
                     GTE_NCLIP();
-                    p[1] = colw | 0x24000000;
-                    q = p;
+                    do {
+                        p[1] = colw | 0x24000000;
+                    } while (0);
                     GTE_MFC2(ms, 24);
+                    q = p;
                     if (ms <= 0) {
                         continue;
                     }
@@ -1315,11 +1323,11 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                     p[3] = f->m_0C + col;
                     p[5] = f->m_10;
                     ((u16 *)p)[14] = f->m_14;
-                    GTE_MFC2(z, 7);
                     b = (ff << 19) & 0xC0000000;
+                    GTE_MFC2(z, 7);
                     b >>= 27;
-                    z += b;
                     GTE_CFC2(flag, 31);
+                    z += b;
                     if (!(flag & 0x12)) {
                         z -= sub.m_10;
                         if (!(z & 0x200)) {
@@ -1347,9 +1355,9 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                     GTE_LWC2(1, 4, pts + i3);
                     GTE_RTPS();
                     p[0] = 0x09000000;
+                    GTE_SWC2(14, 24, q);
                     p[3] = f->m_0C + col;
                     p[5] = f->m_10;
-                    GTE_SWC2(14, 24, q);
                     if (ff & 0x200000) {
                         GTE_SWC2(14, 0, proj + i3);
                         GTE_SWC2(19, 4, proj + i3);
@@ -1415,7 +1423,9 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                             x0 = v[0].m_00;
                             z0_ = v[0].m_04;
                             x1 = v[1].m_00;
-                            z1 = v[1].m_04;
+                            do {
+                                z1 = v[1].m_04;
+                            } while (0);
                             GTE_SWC2(12, 0, q);
                             GTE_SWC2(17, 4, q);
                             GTE_SWC2(13, 8, q);
@@ -1449,8 +1459,8 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
         for (; nf != 0; nf--, f++) {
             u32 w0 = f->m_00;
             u32 w1 = f->m_04;
-            u8 *va = proj + (w0 & 0xFFFF);
             u8 *vb = proj + (w0 >> 16);
+            u8 *va = proj + (w0 & 0xFFFF);
             u8 *vc = proj + (w1 & 0xFFFF);
             u32 i3 = w1 >> 16;
             int ms, z, b;
@@ -1473,7 +1483,9 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                 GTE_SWC2(12, 8, q);
                 GTE_SWC2(13, 16, q);
                 GTE_SWC2(14, 24, q);
-                p[0] = 0x07000000;
+                do {
+                    p[0] = 0x07000000;
+                } while (0);
                 GTE_AVSZ3();
                 p[3] = f->m_0C + col;
                 p[5] = f->m_10;
@@ -1503,7 +1515,9 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                 vd = proj + i3;
                 GTE_LWC2(14, 0, vd);
                 GTE_NCLIP_W();
-                p[1] = colw | 0x2C000000;
+                do {
+                    p[1] = colw | 0x2C000000;
+                } while (0);
                 if (ms <= 0) {
                     GTE_MFC2(ms, 24);
                     if (ms >= 0) {
@@ -1511,7 +1525,9 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                     }
                 }
                 GTE_LWC2(16, 4, vd);
-                p[0] = 0x09000000;
+                do {
+                    p[0] = 0x09000000;
+                } while (0);
                 p[3] = f->m_0C + col;
                 p[5] = f->m_10;
                 GTE_SWC2(14, 24, q);
