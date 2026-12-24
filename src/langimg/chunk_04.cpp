@@ -577,8 +577,9 @@ int func_8001A7F4(Grid *g, Vector3 *v, int n, int a) {
     return i;
 }
 
-#ifdef NON_MATCHING
-/* A first draft, right in effect: the original runs out of saved registers and spills g and two constants around the calls (0x98 frame, here 0x88) */
+/* One exit (the early returns as gotos to the last return r), the
+ * neighbours' tests as if/else and one h for both loops
+ * (docs/matching/issue-5-langimg-chunk04.md). */
 /* The index of the grid holding v, from base: g, one of its neighbours,
  * or one of theirs not tried yet; -1 if none. */
 int func_8001A86C(Grid *base, Vector3 *v, int n_unused, Grid *g) {
@@ -587,20 +588,24 @@ int func_8001A86C(Grid *base, Vector3 *v, int n_unused, Grid *g) {
     int r = -1;
     int n = 0;
     int i, j, k;
+    Grid *h;
 
     if (!g) {
-        return r;
+        goto done;
     }
     if (func_8001A664(g, &p)) {
-        return g - base;
+        r = g - base;
+        goto done;
     }
     for (i = 0; i < 4; i++) {
-        Grid *h;
-
         if (r != -1) {
-            return r;
+            goto done;
         }
-        h = g->m_nb[i] == -0x7FFF ? 0 : g + g->m_nb[i];
+        if (g->m_nb[i] == -0x7FFF) {
+            h = 0;
+        } else {
+            h = g + g->m_nb[i];
+        }
         if (h && func_8001A664(h, &p)) {
             r = h - base;
         }
@@ -615,12 +620,14 @@ int func_8001A86C(Grid *base, Vector3 *v, int n_unused, Grid *g) {
         }
     }
     for (i = 0; i < 4; i++) {
-        Grid *h;
-
         if (r != -1) {
-            return r;
+            goto done;
         }
-        h = g->m_nb[i] == -0x7FFF ? 0 : g + g->m_nb[i];
+        if (g->m_nb[i] == -0x7FFF) {
+            h = 0;
+        } else {
+            h = g + g->m_nb[i];
+        }
         if (!h) {
             continue;
         }
@@ -631,7 +638,11 @@ int func_8001A86C(Grid *base, Vector3 *v, int n_unused, Grid *g) {
             if (r != -1) {
                 break;
             }
-            q = h->m_nb[j] == -0x7FFF ? 0 : h + h->m_nb[j];
+            if (h->m_nb[j] == -0x7FFF) {
+                q = 0;
+            } else {
+                q = h + h->m_nb[j];
+            }
             if (!q) {
                 continue;
             }
@@ -651,11 +662,9 @@ int func_8001A86C(Grid *base, Vector3 *v, int n_unused, Grid *g) {
             }
         }
     }
+done:
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001A86C);
-#endif
 
 #ifdef NON_MATCHING
 /* Registers and scheduling (48 off): the original's same instructions, but its table loads interleaved with the address arithmetic and other registers throughout (one variable for both plane words, s and the fourth plane's word in $t2/$t0 as there). The fourth plane's three moves are one asm statement, which saves a nop in the branch's delay slot */

@@ -2471,7 +2471,13 @@ two saved registers back in order from it).
 - **One result, one exit.** When the original keeps a function's result
   in a saved register across calls and returns it from one place, write
   it with one `int r` and nested `if`s, not early returns (chunk_34's
-  `func_80056CD4`).
+  `func_80056CD4`). Where nesting is awkward, `goto done;` to a last
+  `done: return r;` does the same: chunk_04's `func_8001A86C` (a search
+  through three loops) had `return r;` where `r` was still -1, and GCC
+  returned the constant there and laid out the exits its own way; with
+  the gotos every exit went through the original's `addu $v0, $s7,
+  $zero` (191 to 59 off, then to a match). Keep as a `return` an exit
+  the original leaves with the copy in its branch's delay slot.
 - **Arguments passed through.** A result in `$t0`-`$t3` where GCC puts
   it in `$a0` can mean the function has parameters it hands on unchanged
   to a call, so `$a0`-`$a3` stay live until then: chunk_55's
