@@ -437,9 +437,12 @@ char *func_8004B96C(int k) {
 // The calls, strings and stack slots are the original's. The drawing state's methods return
 // an int (declared void, the function pointer and the vtable swapped registers), and the text's
 // y is i * 10 + 0x5B, strength-reduced by GCC (a y of its own was set up before the loop's
-// constants). Left (10 aligned, 261 by position): the records' table address in the bne's
-// delay slot, two instructions shorter than the original's first arm; the -1 of the time's
-// test and the last two formats' high halves in $v0/$a1 where the original has $t0.
+// constants). The two records' tables as one `la` each (declared small through asm labels, cast
+// back): split, the first arm's `lui` went into the bne's delay slot (261 to 6 off). The chunk is
+// built with -fmove-all-movables: the -1 of the time's test and the last two formats' high halves
+// are hoisted constants the original rebuilds in a reload register ($t0). Left (7 off): i and the
+// names' pointer swap $s2/$s3. tools/regprio.py: 9 references over 82 insns against 8 over 70; i
+// is born before the seven hoisted constants that sched1 puts ahead of the givs' inits.
 // The 2D drawing state (chunk_03's DrawState): its vtable at 0x68
 struct VtE29 {
     short m_delta;
@@ -482,6 +485,8 @@ extern "C" {
 extern Draw29 *D_800C886C;
 extern Fonts29 D_800CC030;
 extern Best29 D_800D5394[], D_800D53E0[];
+extern int D_800D5394s asm("D_800D5394");
+extern int D_800D53E0s asm("D_800D53E0");
 extern int D_800D5F40;
 extern int D_800C89D0;
 extern u8 D_800C89D4, D_800C89D5;
@@ -521,9 +526,9 @@ void func_8004BA04(int a) {
         func_800A17EC(0, name);
         VCALL29(d, 0x28);
         if (D_800D5F40 == 4) {
-            b = &D_800D5394[D_800D5F38];
+            b = &((Best29 *)&D_800D5394s)[D_800D5F38];
         } else {
-            b = &D_800D53E0[D_800D5F38];
+            b = &((Best29 *)&D_800D53E0s)[D_800D5F38];
         }
         D_800C89D0 = 0;
         if (D_800C89D4 != 8 || D_800C89D5) {

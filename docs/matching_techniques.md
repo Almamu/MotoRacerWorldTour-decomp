@@ -155,6 +155,11 @@ So does chunk_17: `func_80034D60`'s points loop stores a constant 1 from
 pseudo that gets no saved register (all nine are taken) and is reloaded
 at its use; without the flag it's loaded into `$v0` there, and every
 `$t` register after it is one off (87 off to matching).
+So does chunk_29: `func_8004BA04` compares each record's time with -1
+through `addiu $t0, $zero, -0x1` and builds two formats' `%hi` in `$t0`
+inside its loop. With the flag all three are hoisted and reloaded into
+`$t0`, as the original (6 off to 7: the hoisted constants then lengthen the
+loop counter's life, and it swaps saved registers with a pointer).
 So does chunk_61: `func_8008C884` keeps its packet codes (0x04000000,
 0x66000000, 0x64000000, 0x01000000) and a draw mode mask in saved
 registers through its tile loops.
@@ -452,7 +457,14 @@ declare that global small (`extern int x;`, used through `&x` and a cast)
 in place of the flag. chunk_25's `func_80044CC4` and `func_800450C0`
 matched that way (`D_800C55E8`, chunk_74's `D_800D60E8`), and chunk_23's
 `func_800406E0` went from 20 to 13 off (`D_800D497C`, a `Seven` copied
-through `*(Seven *)&D_800D497C`). The same for a table of function
+through `*(Seven *)&D_800D497C`).
+chunk_29's `func_8004BA04` picks a records table in an `if`/`else`, each
+arm `&D_800D5394[D_800D5F38]` (`Best29 D_800D5394[]`). Split, the first
+arm's `lui` went into the `bne`'s delay slot and the arms came out two
+instructions shorter. With both tables declared small through asm labels
+(`extern int D_800D5394s asm("D_800D5394");`, used as `&((Best29
+*)&D_800D5394s)[D_800D5F38]`) it went from 261 off by position to 6. One
+table alone gave 256. The same for a table of function
 pointers whose address the loop pass hoists: chunk_53's code loops keep
 it in a saved register built as `lui $s5` / `addiu $s5, $s5` (one `la`);
 as an array GCC split it with the high half in `$v0`. `extern int
