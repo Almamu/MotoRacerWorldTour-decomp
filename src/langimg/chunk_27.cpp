@@ -596,6 +596,10 @@ int func_80046F2C(Obj27 *o, int *a) {
             sprintf(name, D_800C5A68, Lang27());
         }
         o->m_A8 = (void *)func_800A5530(name, out, 15, syms.m_e, 10, 0, 0);
+        // An empty macro's remnant (a check compiled out?): it keeps the next
+        // load after this store, as the original's (the permuter's find)
+        do {
+        } while (0);
     }
     D_800C8C0C = *(int *)o->m_9C;
     func_800A1B54();
