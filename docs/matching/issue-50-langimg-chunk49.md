@@ -448,3 +448,22 @@ it.
   both (48), `SetTrans49(&m, q)` (54); a block-local copy of `q` for
   `now` (no change); `q` set once before the `if` (57), or first in its
   branch, or inside the call (no change).
+
+## Group 4t, wave 4
+
+- `func_80073C2C` (73 off, 33 aligned), not moved. `lo - m` set into
+  `a` and the entry's position subtracted from it after (`int a = lo -
+  m; a -= e->m_38;`, a user variable set twice, which loop.c doesn't
+  move) keeps it in the loop, in the original's delay slot and
+  registers (`subu $a3, $s3, $a2`, `m` in `$a2`). With both wraps
+  written out in place on `a` and `b` (no inline), every instruction of
+  the first loop is the original's but two: the original copies `len`
+  into `$t2` before the first loop and into `$t0` before the second
+  (`addu $t2, $a0, $zero`), and keeps the entries' count in `$s1` (one
+  more saved register, `$s7`); ours has neither copy, so the count stays
+  in `$a2` and the frame's saves shift (47 aligned). With `Wrap49` kept
+  for both it's 51-57 aligned (the inline's result copied back and
+  forth); an inline taking `len` alone and halving it inside is 67. Lead:
+  find what makes the two `len` copies (an invariant copy loop.c hoists
+  into each loop's preheader, perhaps an inline parameter that's
+  modified).

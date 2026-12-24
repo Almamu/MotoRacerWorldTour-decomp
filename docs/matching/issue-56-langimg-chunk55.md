@@ -338,3 +338,21 @@ Two of the functions with nine saved registers, both parked:
   in global alloc's first pass (a register already used, `flags`'s, before
   the free `$t8`/`$t9`), the loop's local registers, code 1's colour and
   the `0xE1000200` constants.
+- `func_80080040` (70 aligned), the register order worked out but not
+  reached: the original's `$t4`-`$t9` and `$s0` say global alloc took the
+  colour, first glyph, spacing and `y << 16` (`$t4`-`$t7`), then the
+  space's width (`$s0`, already used by the flags and numbered before
+  `$t8`), then the palette (`$t8`) and `x0` (`$t9`). Ours ranks the
+  space's width (661) above the first glyph (650) and far above `y << 16`
+  (259), the palette (275) and `x0` (548). A `do { } while (0)` around the
+  loop's body (and one around its test, to keep the string above `x`)
+  gives the first four the original's registers (the loop's references
+  weighted), but the space's width gains nothing, stays under the
+  palette, and the `do` moves the space and code 1 branches ahead of the
+  glyph's (67 aligned, out of place). Setting the palette earlier, to
+  lengthen it, moves its branch (76-83). The loop as a `while` is 197.
+- `func_80080F8C` (4 aligned): seven ways of writing the colour (locals
+  for `f << 16` and `(f << 8) | 0x66000000`, `|=` chains, the constant in
+  `c` first, `f` copied to an int) give either the current 5 off or the
+  comment's 23 (the constant in `c`: right instructions, `f` and `c` in
+  `$a0`/`$a1`).

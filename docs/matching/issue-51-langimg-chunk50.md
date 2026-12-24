@@ -291,3 +291,11 @@ the whole function (177 to 208 aligned).
     `$t` registers busy at the third product in the original (the copy's
     pointer `$t1`, its x `$t2`, `c` `$t4`, the first two constants `$t6`
     and `$t7`).
+  Note (`-dl`): in the position half each MULSHIFT's asm has its shift
+  as `(const_int 16)`, its second input as the memory `v->x` and its
+  result set straight into `p.x` in memory, so reload supplies all three
+  registers (the `$s5` of the original's `mfhi $s5` and `lw $s5, 8($s1)`
+  is a reload register, as are the `$t6`/`$t7`/`$s5` loads of 0x10 in the
+  turn half). They follow reload's order of spill registers, which counts
+  uses across the whole function: that's how the turn half moves the
+  position half's registers.
