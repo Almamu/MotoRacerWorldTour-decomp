@@ -111,6 +111,7 @@ int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first);
 int func_80081330(void *t, int a, int b);
 void func_80080678(void);
 int func_80080F30(void *font, void *t, int x, int y);
+int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b);
 int func_800803C4(Font55 *f, u8 *s);
 int func_800804B8(s8 c);
 int func_80080598(s8 c);
@@ -749,7 +750,197 @@ void func_80080678(void) {
     }
 }
 
+extern u8 D_800C89D9;
+extern u8 D_800C89DA;
+// The ordering table's
+struct Ot55 {
+    u32 *m_00;
+    int m_04; // its length
+};
+extern Ot55 *D_800CBDC4;
+// The ordering table entry z, or the last one (compared as len > z, z in a register)
+static inline int OT_Z55(int z) {
+    return D_800CBDC4->m_04 > z ? z : D_800CBDC4->m_04 - 1;
+}
+
+// A constant fold can't move to the outside of an expression: an inline call. Written plainly,
+// (b << 16) | ((g << 8) | 0x64000000) | r has the code ored into b << 16 first.
+static inline u32 K55(u32 k) {
+    return k;
+}
+
+// A sprite's colour and code from the mode's flags: D_800C89D8's three bytes, or D_800C89D5's
+// grey (by the flags' low bits, one or two of its channels); 0x66 the semi-transparent code
+static inline void SetCol55(u32 *p) {
+    u8 m = D_800C89D4;
+
+    if (m & 8) {
+        if (m & 4) {
+            p[1] = (D_800C89DA << 16) | ((D_800C89D9 << 8) | K55(0x66000000)) | *(u8 *)&D_800C89D8;
+        } else {
+            p[1] = (D_800C89DA << 16) | ((D_800C89D9 << 8) | K55(0x64000000)) | *(u8 *)&D_800C89D8;
+        }
+    } else if (m & 4) {
+        p[1] = (D_800C89D5 << 16) | ((D_800C89D5 << 8) | K55(0x66000000)) | D_800C89D5;
+    } else {
+        switch (m & 3) {
+        case 0:
+            p[1] = (D_800C89D5 << 16) | ((D_800C89D5 << 8) | K55(0x64000000)) | D_800C89D5;
+            break;
+        case 1:
+            p[1] = (D_800C89D5 << 8) | (D_800C89D5 | K55(0x64000000));
+            break;
+        case 2:
+            p[1] = (D_800C89D5 << 8) | K55(0x64000000);
+            break;
+        case 3:
+            p[1] = (D_800C89D5 << 16) | K55(0x64000000);
+            break;
+        }
+    }
+}
+
+#ifdef NON_MATCHING
+// 65 off, the loop's code the original's: the colour through an inline with the codes as K55's
+// (each a register; 0x64000000 hoisted out of the loop), the ordering table's entry through an
+// inline (`len > z`: with `z < len`, or a macro, GCC compared with slti). Left: the start (the
+// flags' copy in $a3, the half width's temporary) and the end's registers.
+/* A text in the font's fixed width ('W''s), each glyph centred in its cell, aligned by
+ * D_800C89D0's flags; the n-th character is the one being edited: *a's choice put in the text
+ * (*a set from it first unless *b is -1 or n), blinking when flag 0x8000 is set. *b = n. */
+int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
+    int grey;
+    short cy;
+    int wd;
+    int pal;
+    u8 prev = 0;
+    u8 *s;
+    short cx;
+    short i;
+    int c;
+
+    pal = (D_800C89E4 != -1 ? D_800C89E4 : f->m_14) << 16;
+    wd = f->m_18['W' - f->m_02].m_02;
+    s = t;
+
+    if (!D_800C89D0) {
+        cx = x;
+        cy = y;
+    } else {
+        short w = strlen((char *)s) * wd;
+        int flags;
+        int h;
+
+        cx = x;
+        cy = y;
+        flags = D_800C89D0;
+        h = f->m_00;
+        if (flags & 0x30) {
+            cx -= (flags & 0x10) ? w >> 1 : w;
+        }
+        if (flags & 0x300) {
+            int d = h;
+
+            if (flags & 0x100) {
+                d >>= 1;
+            }
+            cy -= d;
+        }
+    }
+    i = 0;
+    grey = D_800C89D5;
+    while ((c = *s++) != 0) {
+        if (i == n) {
+            if (*b != -1 && *b != n) {
+                *a = func_800804B8(c);
+            }
+            c = (u8)func_80080598(*a);
+            s[-1] = c;
+            if (D_800C89D0 & 0x8000) {
+                D_800C89D5 = D_800C89EC + 0x40;
+            }
+        }
+        switch (c) {
+        case '\t':
+        case '\n':
+            break;
+        case ' ':
+            if (f->m_02 <= ' ') {
+                u32 *p = D_800C8C70;
+                Glyph55 *g = &f->m_18[c - f->m_02];
+
+                p[0] = 0x04000000;
+                SetCol55(p);
+                p[3] = *(u16 *)g | pal;
+                p[4] = g->m_02 | f->m_00 << 16;
+                p[2] = ((cx - (g->m_02 >> 1)) & 0xFFFF) | cy << 16;
+                ADD_PRIM55(D_800CBDC0 + OT_Z55(1), D_800C8C70);
+                i++;
+                D_800C8C70 += 5;
+                cx += f->m_04 + wd;
+            } else {
+                i++;
+                cx += f->m_06;
+            }
+            break;
+        default: {
+            u8 k = c - f->m_02;
+
+            if (k < f->m_01) {
+                Glyph55 *g;
+                u32 *p;
+
+                if (f->m_08) {
+                    if (f->m_07) {
+                        int base = ((f->m_01 * f->m_01) & ~3) + 4;
+
+                        if (prev) {
+                            u8 *kt = (u8 *)f->m_18;
+
+                            cx += (s8)kt[prev - f->m_02 + f->m_01 * k];
+                        }
+                        g = (Glyph55 *)((u8 *)&f->m_18[k] + base);
+                    } else {
+                        if (prev) {
+                            cx += func_8007F2C8((Tab55 *)f, prev, c);
+                        }
+                        g = &f->m_18[k] + f->m_08;
+                    }
+                } else {
+                    g = &f->m_18[k];
+                }
+                p = D_800C8C70;
+                p[0] = 0x04000000;
+                SetCol55(p);
+                p[3] = *(u16 *)g | pal;
+                p[4] = g->m_02 | f->m_00 << 16;
+                p[2] = ((cx - (g->m_02 >> 1)) & 0xFFFF) | cy << 16;
+                ADD_PRIM55(D_800CBDC0 + OT_Z55(1), D_800C8C70);
+                i++;
+                D_800C8C70 += 5;
+                cx += f->m_04 + wd;
+            }
+            prev = c;
+        }
+        }
+        D_800C89D5 = grey;
+    }
+    f->m_16 &= ~0x60;
+    f->m_16 |= (D_800C89D4 & 3) << 5;
+    {
+        u32 *p = D_800C8C70;
+
+        p[0] = 0x01000000;
+        p[1] = (f->m_16 & 0x1FF) | 0xE1000200;
+        ADD_PRIM55(D_800CBDC0 + OT_Z55(1), D_800C8C70);
+        D_800C8C70 += 2;
+    }
+    *b = n;
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_800806D4);
+#endif
 
 // The compare tree (0x1000 first, then below 0x1001, then 0) comes with the switch on an unsigned value and a third empty case, which keeps GCC from dropping the empty case 0x1000; the four arguments are passed through to func_8007F948
 int func_80080F30(void *font, void *t, int x, int y) {
