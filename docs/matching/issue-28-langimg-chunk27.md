@@ -288,3 +288,23 @@ Swaps that moved a store or a read across a call it feeds were dropped
 - `func_80046F2C`: the one better variant moved the `D_800C8C0C` store
   after `func_800A1B54()`; the original stores it before: dropped.
 - `func_80048494`: no variant better (8/9).
+
+## Group 2l, wave 4
+
+- `func_80046F2C` (25 aligned): `Lang27`'s pointer is in `$a2` with the
+  result, where the original has it in `$a1` (the format's register,
+  free until the `sprintf`). Two `sprintf`s per arm give the original's
+  registers but not its shared tail (14 aligned, one instruction longer).
+  None of these change it:
+  - the value in a local;
+  - reading `D_800BC888` again;
+  - a result local;
+  - the test inverted;
+  - a macro.
+
+  `tools/sweep.py greedy`'s only find moves `D_800C8C0C`'s store across
+  `func_800A1B54()`, so it is not kept.
+- `func_80048494` (6 aligned): the tables read through pointers, through a
+  byte offset or through the global again change nothing. A permuter run's
+  best (`v = D_800C57ECs[r];` reused for the argument) is worse by
+  `try_func.py` (10 aligned).

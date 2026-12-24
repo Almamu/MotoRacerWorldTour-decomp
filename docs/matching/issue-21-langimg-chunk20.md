@@ -148,3 +148,19 @@ Swaps that moved a store or a read across a call it feeds were dropped
   `func_8003FC28` call and `p->m_0A = cur` after the second `f = 0`. A
   swap moving `cur = p->m_0A` above `func_80038168` (which may change it)
   was dropped.
+
+## Group 2l, wave 4
+
+`func_800394D8` (`--fields`: `m_0A` read with `lh` 9 times here, 4 `lh`
+and 3 `lhu` in the original). The original keeps the current index in
+`$s0` through the search loop and never reads `m_0A` inside it. It stores
+the decremented value without extending it (`addiu $v0, $s0, -1; sh;
+addu $s0, $v0`) and extends at each use (`sll 16; bgez` for the test,
+`sll 16; sra 14` for the index). In the 0 case it computes `m_08 - 1`
+from an `lhu`. A `short cur` local in the loop (`p->m_0A = --cur;`,
+`p->m_0C[cur]`) takes the right shape but extends at each assignment (63
+aligned, against 62). A `u16` local with `(short)` casts at the uses
+zero-extends with `andi` (85). An `int` local with the casts is 86. So the
+value lives in a 16-bit register GCC doesn't promote. That looks like
+CSE's equivalence of the stored `m_0A`, carried across the loop in a way
+not found yet.

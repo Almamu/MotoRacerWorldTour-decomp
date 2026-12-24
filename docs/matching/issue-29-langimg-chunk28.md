@@ -211,3 +211,10 @@ short), 21 when aligned.
 
 With those, the `do { } while (0)` and the label's local were no longer
 needed and are gone.
+
+## Group 2l, wave 4
+
+`func_8004ADB0` (4 aligned): the state table's address computed into a
+pointer local between the stores (around, inside or after the `do { }`s)
+is worse (18 aligned). The scheduling of the index's shift and the table's
+address among the stores is still open.

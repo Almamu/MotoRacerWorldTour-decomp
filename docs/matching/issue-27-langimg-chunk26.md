@@ -203,3 +203,18 @@ inline, `l` reassigned for the call; reading `o->m_280` again for the
 function's load (`char *t = (char *)o->m_280; t += ...;
 o->m_280->m_vtable[2].m_func(t)`) put the object in `$a0` but copied the
 vtable (108 off). A permuter run (2200 iterations, base 25) found nothing.
+
+## Group 2l, wave 4
+
+`func_800452BC` (4 off): `VCALL(o->m_280, 2)` adds the delta to the object
+with the object in `$a1`, where the original has it in `$a0`, the call's
+argument. None of these change it:
+
+- a local for the object or for the entry;
+- the operands swapped;
+- an inline taking the object;
+- the delta as a `short` local.
+
+The sweep's two `do { } while (0)`s around the call and `made = 0` are
+needed: without either, 18 to 57 aligned. A 14,000-iteration permuter run
+found nothing.
