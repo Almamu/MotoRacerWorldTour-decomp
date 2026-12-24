@@ -316,3 +316,10 @@ table's end in a local, `&ot[...]` and the entry read before the store
   colour's `do { } while (0)` isn't needed any more. Left: the codes'
   pointer (`p = o->m_10`), which the original sets in the first call's
   delay slot.
+
+## Wave 4, group 4 (tries, nothing kept)
+
+- `func_8007C780` (4 off): `p = o->m_10` before the GTE read, after `d`,
+  or after the first call (then `o` is kept in `$s0`: 18 off) doesn't put
+  its `addiu` in the first call's delay slot; a permuter run (8400
+  iterations) found nothing better.

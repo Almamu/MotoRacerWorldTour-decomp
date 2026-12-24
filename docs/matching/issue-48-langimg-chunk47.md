@@ -166,3 +166,15 @@ between `$s3` and `$s7`. Global alloc's dump (`--cflags=-dlg`) gives `pt`
 long before `lo`; in the original `lo` must come first. The goto walks
 written as loops (to weight `lo`'s references inside them), a copy of
 `pt`, and a permuter run (10,000 iterations) didn't change the order.
+
+## Wave 4, group 4 (tries, nothing kept)
+
+- `func_80070E40` (19 off): `pt` must lose `$s3` to `end` (the stack
+  argument at 0x78, `regprio.py`'s pseudo 86, not `lo`: the name column is
+  off by one there). `end` has 3 references over 68 insns (441) against
+  `pt`'s 13 over 174 (2241). A `do { } while (0)` around the `f` test gives
+  `end` 5 (1471) and changes nothing; two or more, or a statement
+  expression around the calls, raise `step`, `p` and `cur` too and are
+  worse (59 to 121 off); `pt` reused for the walks' -1 is the old 56 off;
+  a copy of `end` in the block coalesces. A permuter run (8000 iterations)
+  found nothing.

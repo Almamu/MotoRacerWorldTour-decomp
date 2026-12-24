@@ -161,3 +161,16 @@ the sums `c + r`, which the original computes after all three products
 (`lh` of `c`). Writing the sums as ints (`int x = c->x; x += r.x;`), or
 the products into `short` locals, takes more saved registers and changes
 the whole function (177 to 208 aligned).
+
+## Wave 4, group 4 (tries, nothing kept)
+
+- `func_80075588`'s turn half comes out in the original's shape with the
+  turn copy read through a pointer local (`SVec50 *pt = &t;`, `x -= pt->x`
+  and the add back as ints through `pt`: the original's `lh` of `t.x` kept
+  in `$t2` and `lhu` plus sign extension for `t.y`, `t.z`), the products
+  cast to `short` into int locals and the sums as ints in a block. But the
+  first half's `$t` registers then shift by one and `$s5` is no longer
+  saved (the original's `c`, `&o->m_7C`, is in `$t4`, which local alloc
+  had kept from the copies; ours gets `$t3`), so it's worse overall (74
+  aligned differences to 112). Worth combining with whatever gives `c`
+  `$t4` again.
