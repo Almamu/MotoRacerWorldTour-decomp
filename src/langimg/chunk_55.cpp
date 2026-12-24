@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 
 // A map: keys, values, how many
 struct Map55 {
@@ -93,9 +94,6 @@ extern u32 *D_800CBDC0;  // the ordering table
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     } while (0)
-// x's value hidden from GCC (an empty asm that reads and writes it): what it was copied from is
-// no longer an equivalent, so the copy stays a register of its own (func_800803C4's string)
-#define OPAQUE55(x) __asm__("" : "+r"(x))
 extern short D_800CBCD8;
 extern short D_800CBCDA;
 extern short D_800CBCDC;
@@ -625,7 +623,7 @@ void func_80080040(Font55 *f, u8 *s, int x, int y, short *r) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_80080040);
 #endif
 
-/* A string's width: glyphs, spaces, a skipped code, icons. The string goes through OPAQUE55 first:
+/* A string's width: glyphs, spaces, a skipped code, icons. The string goes through OPAQUE first:
  * the original copies it out of $a1 at the entry and tests and walks the copy, the width in $a1.
  * A plain copy is coalesced with the parameter (or CSE has the tests read the parameter), and the
  * width then skips $a1, which the parameter prefers. The loop isn't one to GCC in the original
@@ -640,7 +638,7 @@ int func_800803C4(Font55 *f, u8 *str) {
     int space;
     Glyph55 *gl;
 
-    OPAQUE55(s);
+    OPAQUE(s);
     if (!s) {
         return 0;
     }

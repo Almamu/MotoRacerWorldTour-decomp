@@ -217,7 +217,7 @@ Two of the functions with nine saved registers, both parked:
 
 - `func_800803C4` matches (from 61 off). The string copied and passed
   through an empty asm that reads and writes it (`u8 *s = str;
-  OPAQUE55(s);`, `__asm__("" : "+r"(x))`) gives the original's copy out
+  OPAQUE(s);`, `__asm__("" : "+r"(x))`) gives the original's copy out
   of `$a1` at the entry, the width in `$a1` (9 off); the glyph's width
   added in a `do { } while (0)` puts `first` and the spacing in `$a3` and
   `$t0` (1), and the offset scaled in a local and added to a byte pointer
