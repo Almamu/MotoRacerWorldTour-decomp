@@ -173,16 +173,6 @@ static inline void VecZero08(Vector3 *v) {
     v->vx = v->vy = v->vz = 0;
 }
 
-static inline void VecCopy08(Vector3 *d, Vector3 *s) {
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
-
-    d->vx = x;
-    d->vy = y;
-    d->vz = z;
-}
-
 // An animation (0x1C bytes), as func_80021154 indexes them
 struct Anim08 {
     u8 m_00[0x1C];
@@ -753,15 +743,15 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
 }
 
 #ifdef NON_MATCHING
-/* 12 off (11 aligned), the right length: abs() (MIPS's abssi2, one insn,
- * so the /24's constant is scheduled above it), the angles' translation
- * read whole before it's stored (VecCopy08), the animations' two
- * addresses taken before the steering (r1, r2), st * 12 in a local, the
- * clamp's arms on a copy (t), the joint's position read before the
- * offsets are added, and the pointers pa and pd. Left: the original
- * passes &m to func_80022CD4 straight and keeps &m in $s5 only from the
- * second func_80098768 on, computes &a again for each call where pa keeps
- * it in $s0, and copies st into $a3 for the angles' z. */
+/* 8 off, registers only (the angles' three stores): abs() (MIPS's
+ * abssi2, one insn, so the /24's constant is scheduled above it), the
+ * translation read whole before it's stored (VecLoad08), the animations'
+ * two addresses taken before the steering (r1, r2), st * 12 in a local,
+ * the clamp's arms on a copy (t), the joint's position read before the
+ * offsets are added, the pointer pd, and the calls through two inlines
+ * (Mat08, Xform08), which keep &m and &a out of saved registers as the
+ * original. Left: the angles' pointer, x, y and z's copy in $v1, $a2,
+ * $a3 and $v0, where the original has $v0, $v1, $a2 and $a3. */
 extern "C" {
 void func_80022454(Pose *p, PoseObj *o, PoseAnims *an);
 void func_800916B0(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
@@ -770,6 +760,18 @@ Vector3 *func_8009975C(Vector3 *out, Vector3 *v, int k);
 void func_800980F4(MATRIX *m);
 int func_8006BBC4(AnimChan *c, int dt);
 extern int D_800D6100; // the frame's time
+}
+
+// A point turned by a matrix and moved by its translation (as Look08)
+static inline void Xform08(MATRIX *m, Vector3 *v, Vector3 *r) {
+    func_80098768(m, &v->vx, &r->vx);
+    func_800997D0(&r->vx, m->t);
+}
+
+// The matrix of three angles, through an inline: the matrix's address goes
+// to func_80022CD4 straight, not kept for the later uses of &m
+static inline void Mat08(MATRIX *m, SVECTOR *s) {
+    func_80022CD4(m, s);
 }
 
 /* The rider's pose from the input: the lean (m_70, 0x149's flag) blends
@@ -801,7 +803,6 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
     int x, y, zz;
     u8 *r1;
     u8 *r2;
-    long *pa;
 
     k = abs(in->m_110);
     speed = k;
@@ -828,15 +829,13 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
         w = 0;
     }
     st = in->m_74;
-    SVecSet08(&ang, in->m_70, in->m_72, st);
-    func_80022CD4(&m, &ang);
+    SVecSet08(&ang, in->m_70, in->m_72, (short)st);
+    Mat08(&m, &ang);
     VecZero08((Vector3 *)m.t);
-    VecCopy08((Vector3 *)m.t, &in->m_64);
-    pa = &a.vx;
+    VecLoad08((Vector3 *)m.t, &in->m_64);
     m2 = m;
     func_800980F4(&m2);
-    func_80098768(&m2, &p->m_18.vx, pa);
-    func_800997D0(&a.vx, &m2.t[0]);
+    Xform08(&m2, &p->m_18, &a);
     func_800997A4(&b, &a);
     func_800998D0(&c, &b, &p->m_24);
     {
@@ -844,8 +843,7 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
         func_800997A4(&e, &b);
         func_8009975C(pd, &e, p->m_132);
         VecZero(&z);
-        func_80098768(&m, &z.vx, &e.vx);
-        func_800997D0(&e.vx, &m.t[0]);
+        Xform08(&m, &z, &e);
         VecCopy(&p->m_18, &e);
         VecCopy(&p->m_24, &b);
     }

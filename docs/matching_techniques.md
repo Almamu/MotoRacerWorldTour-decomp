@@ -3441,6 +3441,20 @@ short; `r = r < 0 ? 0 : r <= 0x1000 ? r : 0x1000;` (the same variable on
 both sides) keeps the copy, and the registers after it fell into place
 (127 to 10 off).
 
+**A local's address passed through an inline isn't kept.** A call's
+`&local` argument is computed into a pseudo, and CSE makes every later
+`&local` in the block a copy of it, so across calls it sits in a saved
+register. The original sometimes has `addiu $a0, $sp, N` at each call
+instead. Passing the address through an inline function does that: the
+same calls in `static inline void Xform08(MATRIX *m, Vector3 *v, Vector3
+*r) { func_80098768(m, &v->vx, &r->vx); func_800997D0(&r->vx, m->t); }`
+load `&a` into the argument registers each time, and a one-call inline
+(`Mat08(&m, &ang)` for `func_80022CD4(&m, &ang)`) leaves the later `&m`
+to a pseudo of its own, set where the original sets it (chunk_08's
+`func_80022454`, 12 to 8 off, and the instruction count right). A
+pointer variable for the address (`pm = &m`) doesn't help: CSE merges
+it with the first `&m`.
+
 **A saved register skipped because a block's local took it.** Global
 alloc never gives a pseudo a hard register that local alloc used in a
 block where the pseudo is live (the `.greg`'s `;; N conflicts:` line ends
