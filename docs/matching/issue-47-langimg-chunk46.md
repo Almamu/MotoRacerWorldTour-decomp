@@ -249,3 +249,7 @@ globals.
   argument register shifts. The speed read after the mode with `vol`
   kept is the same 13.
 
+
+## Group 4z (greedy sweeps, aligned ranking)
+
+- `func_8006E474` (66 aligned) and `func_8006E144` (13): nothing better.

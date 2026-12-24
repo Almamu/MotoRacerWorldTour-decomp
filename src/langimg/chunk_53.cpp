@@ -765,6 +765,7 @@ void func_8007BFB0(Obj53 *o) {
 #define SCRATCH_MAT53 ((MATRIX *)0x1F8003E0)
 
 #ifdef NON_MATCHING
+// 30 off, 20 aligned since group 4z: two `do`s (the one around `d.x` keeps e and the camera in $s0/$s1 and their translations' pointers in temporaries, as the original) and the scaled branch reading through `sm` (41 before).
 // 44 off (41 aligned; 70 before). The rotation is set through $v0/$v1 from the scratchpad's
 // address built twice ($t2, $t1), each `lw` an asm of its own with the address as a constant
 // operand: reload loads the constant for each and reuses its register for the next (one asm
@@ -780,7 +781,9 @@ void func_8007C1B8(MATRIX *e, int scale) {
     Vec53 d;
     int x, y, z;
 
-    func_80098674(&c->m_view, e, sm);
+    do {
+        func_80098674(&c->m_view, e, sm);
+    } while (0);
     {
         Vec53 *pa = (Vec53 *)e->t;
         Vec53 *pb = (Vec53 *)c->m_view.t;
@@ -790,15 +793,17 @@ void func_8007C1B8(MATRIX *e, int scale) {
         int az = pa->z;
         int by = pb->y;
 
-        d.x = ax - bx;
+        do {
+            d.x = ax - bx;
+        } while (0);
         d.y = ay - by;
         d.z = az - pb->z;
     }
     func_8009887C((long *)&d, SCRATCH_MAT53->t);
     if (scale == 0x80000) {
-        x = SCRATCH_MAT53->t[0] >> 5;
-        y = SCRATCH_MAT53->t[1] >> 5;
-        z = SCRATCH_MAT53->t[2] >> 5;
+        x = sm->t[0] >> 5;
+        y = sm->t[1] >> 5;
+        z = sm->t[2] >> 5;
     } else {
         x = MULSHIFT(sm->t[0], scale, 24);
         y = MULSHIFT(sm->t[1], scale, 24);

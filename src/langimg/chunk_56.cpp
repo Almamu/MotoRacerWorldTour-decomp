@@ -709,6 +709,8 @@ static inline void CamAt56(Cam56 *c, Vec56 *p) {
 /* A camera at p with a quad of four textured squares in grey n: nine
  * vertices, the texture's corners split in two each way. */
 #ifdef NON_MATCHING
+// 112 off, 53 aligned since group 4z's greedy sweep (two `do`s, two swaps), from 74.
+// 99 off, 42 aligned since group 4z's greedy sweep (four `do`s), from 55.
 // 107 off: the right shape. The original puts the returned quad's temporary at 0x20 and the colour at 0x40; ours has the colour first (0x20) and the temporary at 0x28, which moves every copy's offsets. A named Quad56 temporary adds copies; the colour in an inner block or an inline doesn't move it. Also the grid loop reads t->m_01 before the first shift where ours reads it later.
 int func_80081A78(Cam56 *c, Vec56 *p, int n) {
     u8 col[4];
@@ -733,23 +735,27 @@ int func_80081A78(Cam56 *c, Vec56 *p, int n) {
     t = D_800CC0C4[0];
     k = 0;
     w = ((t->m_0A - t->m_00 + 1) << 8) / 2;
-    wp = w >> 8;
     h = ((t->m_0B - t->m_01 + 1) << 8) / 2;
+    wp = w >> 8;
     hp = h >> 8;
     for (j = 0; j < 2; j++) {
         for (i = 0; i < 2; i++, k++) {
-            c->m_5C[k].m_12 = t->m_06 + 0x40;
             x = t->m_00 + ((i * w) >> 8);
             y = t->m_01 + ((j * h) >> 8);
+            c->m_5C[k].m_12 = t->m_06 + 0x40;
             c->m_5C[k].m_0E = t->m_02;
-            c->m_5C[k].m_0C = x;
+            do {
+                c->m_5C[k].m_0C = x;
+            } while (0);
             c->m_5C[k].m_0D = y;
             c->m_5C[k].m_10 = x + wp - 1;
             c->m_5C[k].m_11 = y;
             c->m_5C[k].m_14 = x + wp - 1;
             c->m_5C[k].m_15 = y + hp - 1;
             c->m_5C[k].m_16 = x;
-            c->m_5C[k].m_17 = y + hp - 1;
+            do {
+                c->m_5C[k].m_17 = y + hp - 1;
+            } while (0);
         }
     }
     return 1;
@@ -902,7 +908,9 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
         c->m_00.m[2][0] = -sn;
         c->m_00.m[0][2] = sn;
         cs = (cs * l) >> 12;
-        c->m_00.m[0][0] = cs;
+        do {
+            c->m_00.m[0][0] = cs;
+        } while (0);
         c->m_00.m[2][2] = cs;
         c->m_00.t[0] = m->t[0];
         c->m_00.t[1] = m->t[1] & 0xFFFF0000;
@@ -912,14 +920,18 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
         {
             Vec56 a, b;
 
-            func_80099898(&a, hi, lo);
+            do {
+                func_80099898(&a, hi, lo);
+            } while (0);
             func_80099DCC(&pos, &a, 5);
             func_800998D0(&b, hi, lo);
             func_80099DCC(&a, &b, 5);
             GTE_SET_ROT_V(&r);
             GTE_LWC2(9, 0, &pos.vx);
             GTE_LWC2(10, 0, &pos.vy);
-            GTE_LWC2(11, 0, &pos.vz);
+            do {
+                GTE_LWC2(11, 0, &pos.vz);
+            } while (0);
             GTE_RTIR56();
             GTE_GET_MAC13(mx, mz);
             GTE_LWC2(9, 0, &a.vx);
@@ -968,7 +980,9 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
         c->m_58[2].x = sx;
         c->m_58[5].x = sx;
         c->m_58[8].x = sx;
-        sz = z0 + z1 + z2;
+        do {
+            sz = z0 + z1 + z2;
+        } while (0);
         v = mz - sz;
         sz += mz;
         c->m_58[0].z = sz;

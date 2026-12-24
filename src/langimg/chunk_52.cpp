@@ -380,20 +380,23 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is set) as two
  * packets at the ordering table's end. */
 #ifdef NON_MATCHING
+// 103 off, 86 aligned since group 4z's greedy sweep (`buf` read first, two `do`s), from 94.
 // 104 off (127 before the array aliases, which give each global's high half a register, the
 // ordering table's entry through OtAt52, each colour word with its y part first and the first
 // branch's second packet's end stored between its words, which gives the original's reload of
 // it for the link). Left: the original's store of the end comes after the colour word (GCC keeps
 // it before; stored after it, the end isn't reloaded), and the registers throughout.
 void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
+    int buf = D_800B8868[0];
     int x1 = x + w - 1;
     int y1 = y + h - 1;
-    int buf = D_800B8868[0];
     u_long *p;
 
     if (!g->m_15C) {
         p = (u_long *)D_800C8C70a[0];
-        p[0] = 0x01000000;
+        do {
+            p[0] = 0x01000000;
+        } while (0);
         p[1] = 0xE3000000 | (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
         ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
         p = (u_long *)D_800C8C70a[0];
@@ -401,11 +404,15 @@ void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
         D_800C8C70a[0] = (u8 *)(p += 2);
         p[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
         ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
-        D_800C8C70a[0] += 8;
+        do {
+            D_800C8C70a[0] += 8;
+        } while (0);
     } else {
         p = (u_long *)D_800C8C70a[0];
-        p[0] = 0x01000000;
         p[1] = 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
+        do {
+            p[0] = 0x01000000;
+        } while (0);
         ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
         p = (u_long *)(D_800C8C70a[0] += 8);
         p[0] = 0x01000000;

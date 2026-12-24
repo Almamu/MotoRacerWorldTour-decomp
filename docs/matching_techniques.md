@@ -4321,6 +4321,17 @@ distances (so x's distance becomes a global pseudo and stops losing
 `$v0` to the block-long constant 30), it matched (2 off and a `do`, to
 0).
 
+The same skip can hold a pseudo off a register even when it outranks the
+one that prefers it: chunk_55's `func_800806D4` has its last entry's
+index `z` prefer `$v1` (the shift `z << 2` is a block-local temporary,
+local-allocated first to `$v1`), so the length, which the original keeps
+in `$v1`, took `$a0` whatever its priority. Shifting the pseudo itself
+(`z <<= 2;`, the address as `(u8 *)ot + z`) leaves no temporary to
+prefer; then the order of the two is priority (ties: the one declared
+first). There the length needed two empty `__asm__("" : "+r"(len))` to
+reach z's priority (12 to 7 aligned; a workaround, no natural reference
+found). Check `;; N preferences:` before chasing priorities.
+
 **A product that should share its first operand's register: make that
 operand block-local.** Local alloc ties an insn's output to a dying
 input that is itself block-local, trying the first operand, then (for a
