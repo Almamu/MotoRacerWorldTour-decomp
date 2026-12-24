@@ -673,7 +673,11 @@ void func_80069FB8(Snd44 *o, Pos44 *x) {
 }
 
 #ifdef NON_MATCHING
-// Registers only (6 off): the original takes the leading-zero count in $v1 and 30 in $v0, GCC the other way round; GTE_LZC as separate mtc2 and mfc2 statements gets 30 into $v0 but moves other registers (20 off)
+// Registers only (5 off): the original takes the leading-zero count in $v1 and 30 in $v0, GCC
+// the other way round; GTE_LZC as separate mtc2 and mfc2 statements gets 30 into $v0 but moves
+// other registers (20 off). y's distance taken before its test (the permuter's) took it from 6 to
+// 5. Not it: the count in sx itself, 30 in a local, an unsigned count, block-scoped
+// counts, a register variable in $v1 (37 off), the distance before the first test too (15).
 /* A move from the position to (x, y) set up over d frames from frame t: both ends shifted left
  * as far as the larger distance's leading zeros allow (GTE_LZC). */
 void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
@@ -682,6 +686,7 @@ void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
     int ox = o->m_10;
     int oy = o->m_14;
     int lz;
+    int dy;
     int s;
 
     o->m_28 = D_800D60EC + t;
@@ -690,8 +695,9 @@ void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
         GTE_LZC(lz, x - ox);
         sx = 30 - lz;
     }
+    dy = y - oy;
     if (y != oy) {
-        GTE_LZC(lz, y - oy);
+        GTE_LZC(lz, dy);
         sy = 30 - lz;
     }
     s = sy;

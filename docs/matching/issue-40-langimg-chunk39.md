@@ -120,3 +120,17 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
   the loop, into `$t1`; and the previous key's address adds the table
   last the other way round (`addu $v1, $t1, $v1`). Six spellings of the
   table's address and eight of the second lookup changed neither.
+
+## Wave 4 (group 3)
+
+- `func_8005F638` (3 off): no `-fno-*` flag helps (a sweep of 24; the
+  nearest is `-fno-force-mem`, 7). `-mno-split-addresses` gets the
+  `lui` into the loop as the original's but 142 off elsewhere. Not it
+  either: the table pointer declared at function scope, cast from the
+  array, either operand order of the two adds.
+- `func_8006139C` (44 off): the original loads the frame's width
+  (`$t7`) and both scales before the division's results. Locals for
+  them, at the top or before the `if`, the quotient and remainder in
+  locals in either order, the `|`'s operands swapped, `while (n--)`
+  and an unsigned count all give 44 or more. No flag gets under 42
+  (`-fno-rerun-cse-after-loop`).

@@ -133,3 +133,17 @@ changes nothing.
   inline function and `do { } while (0)` around the store didn't give it.
   The same two statements anywhere in `func_80062FB4` change nothing
   there (5 off).
+
+## Wave 4 (group 3)
+
+`func_80062FB4` (5 off) is still parked. The original has 10000 in
+`$v1` and the first vector's address in `$v0`, both before the stores
+(the left column of `tools/try_func.py` is ours). GCC puts 10000 in `$v0`
+and computes the address after the stores. Not it: 10000 stored in
+either order, through a local, a copy or `do { } while (0)`; the
+second store moved after any of the next five statements; `o++; o--;`
+before any of the first five; the vector's address in a pointer taken
+before the stores; identical branches around either store. No flag
+helps either. The permuter ran 4000 iterations without getting
+closer.
+

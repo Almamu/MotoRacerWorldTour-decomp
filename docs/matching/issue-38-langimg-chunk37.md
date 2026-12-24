@@ -153,3 +153,17 @@ global (`D_800CB3C0`).
   test at the top of the body, as the original. With `while (i < n)` and
   `if (done) break;` at the end GCC copies the count's test before the loop
   (75 off).
+
+## Wave 4 (group 3)
+
+`func_8005BFEC` (54 off) is still parked. No `-fno-*` flag keeps the
+compare's -1 out of the store to 0x44 (`-fno-gcse`,
+`-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`,
+`-fno-rerun-cse-after-loop` change nothing), and neither do a local of
+any 32-bit or smaller type, `~0`, a `do { } while (0)` or identical
+branches around the store, or an early return. The store's -1 taken
+from a `long long` local set at the top of the `if` (the permuter's)
+stops the sharing, so no saved register for it, and brings it to 27 off,
+with one more instruction: the -1's upper half, which nothing uses. So
+the original's -1 is a constant CSE didn't tie to the compare's. Which
+source gives that is still open.
