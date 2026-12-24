@@ -649,12 +649,13 @@ void func_8006BB9C(AnimChan *c, int a) {
 }
 
 #ifdef NON_MATCHING
-// 25 off (81 before): the target read again before the last test (`tgt = o->m_18;`) gives the
-// original's copy of it into $t2, the step's MULSHIFT and division as two statements its copy of
-// the product into $a0, and the clamp into a local (`v = cur < -0x1000 ? ...; o->m_00 = v; cur =
-// v;`) its $v1. Left: the last test reads the two the other way round (the original compares
-// cur < tgt with $t0 and the rest with $t2, ours the reverse), and the original adds cur + step
-// after the join where GCC folds cur + (tgt - cur) to tgt.
+// 29 off, 3 aligned (81 before): the target read again into t2 for the last test, but its first
+// comparison and the step (the original's $t0, t2 its copy in $t2), the step's MULSHIFT and
+// division as two statements (its copy of the product into $a0), and the clamp into a local
+// (`v = cur < -0x1000 ? ...; o->m_00 = v; cur = v;`, its $v1). The last test as a ?: keeps the
+// step's subtraction and the add apart (written with ||, GCC folds cur + (tgt - cur) to tgt).
+// Left: from the first half's second test the original falls into the second half's (the || form)
+// where this jumps to the join.
 /* The value eased towards its target for dt; the new value. */
 int func_8006BBC4(Ease45 *o, int dt) {
     int cur = o->m_00;
@@ -687,8 +688,9 @@ int func_8006BBC4(Ease45 *o, int dt) {
                     step = -1;
                 }
             }
-            tgt = o->m_18;
-            if ((cur < tgt && tgt < cur + step) || (tgt < cur && cur + step < tgt)) {
+            int t2 = o->m_18;
+
+            if (cur < tgt ? t2 < cur + step : t2 < cur && cur + step < t2) {
                 step = tgt - cur;
             }
             {

@@ -41,7 +41,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | `func_8006B9F8` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
 | `func_8006BABC` | matches | the bank's first user |
 | `func_8006BB48` to `func_8006BB9C` | match | flags; an animation channel's constructor |
-| `func_8006BBC4` | parked | a value eased towards its target: `MULSHIFT`, registers (25 off) |
+| `func_8006BBC4` | parked | a value eased towards its target: the last test's layout (29 off, 3 aligned) |
 | `func_8006BD78` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
 | `func_8006C094` | matches | the settings set from a description |
 | `func_8006C110` to `func_8006C7A0` | match | the settings written to and read from the stream, a parity, the channel set |
@@ -156,3 +156,21 @@ both.
   late, is worse (35), as is the subtraction kept from folding that way
   (42). A greedy sweep found nothing.
 
+
+## Group 4, wave 4n
+
+- `func_8006BBC4` from 13 to 3 aligned (25 to 29 off by position, two
+  instructions longer). The target read again into a variable of its own
+  (`int t2 = o->m_18;`) used in all but the last test's first comparison
+  and the step (`step = tgt - cur`): every comparison and the step then
+  read the original's registers (`$t0` for the first and the step, `$t2`
+  for the rest), and so do the zero step's tests (10 aligned). Written
+  with `||` (`(cur < tgt && t2 < cur + step) || (t2 < cur && ...)`), GCC
+  folds the step's block into the sum (`v = tgt`) where the original
+  subtracts and then adds; as a `?:` (`cur < tgt ? t2 < cur + step : t2 <
+  cur && cur + step < t2`) the two stay apart (3 aligned). Left: from
+  the first half's second test the original falls into the second half's
+  tests (the `||` form) where the `?:` jumps to the join. `if`/`else if`
+  arms, `step = tgt; step -= cur;`, the sum in a `do { } while (0)`, `cur
+  += step`, the `||` inside a `?:`, and `-fno-*` switches for cse, gcse
+  and jump threading don't keep the `||` form from folding.
