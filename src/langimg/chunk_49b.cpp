@@ -621,12 +621,12 @@ void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub) {
 }
 
 #ifdef NON_MATCHING
-// Registers (180 off, 201 without chunk_49b's -fno-rerun-cse-after-loop; the instructions all
-// but two the original's): the original keeps
-// &o->m_44 in $s2 through both branches and the end, a copy of it in $s1 for the eased
-// position's copy, and the result in $s3 (four saved registers); GCC keeps one pointer and the
-// result in $s2. With &o->m_44 in a pointer variable the frame and saved registers come out the
-// original's but the object and the pointer swap registers (174 off).
+// Registers (82 off, 25 aligned; 201 without chunk_49b's -fno-rerun-cse-after-loop): &o->m_44
+// in a pointer local set in both branches, read for the copies but the matrix's translation (the
+// original's $s2; the object then keeps $s0). Left: the original copies the pointer into $s1
+// before the eased position's call (in the curve test's delay slot) and reads the new position
+// through the copy; here the pointer is read directly, the result's 1 takes that delay slot, and
+// the early return doesn't set $v0 from the result.
 struct Mat49 {
     short m[3][3];
     short pad;
@@ -665,6 +665,7 @@ static inline void SetTrans49(Mat49 *m, Vec49 *v) {
  * D_800C8740 given its matrix, or its angles and position. 1 if it moved. */
 int func_80075058(Obj49k *o) {
     int r = 0;
+    Vec49 *q;
     Mat49 m;
     Vec49 was, now;
     Vec49 p0, p1;
@@ -699,7 +700,8 @@ int func_80075058(Obj49k *o) {
             }
             if (o->m_base.m_14 <= 0 || alone) {
                 o->m_94f.m_pos = 1;
-                VecCopyL49(&o->m_44, &p1);
+                q = &o->m_44;
+                VecCopyL49(q, &p1);
                 o->m_98f.m_ang = 1;
                 o->m_74 = a1;
                 r = 1;
@@ -707,7 +709,8 @@ int func_80075058(Obj49k *o) {
                 if ((u32)o->m_base.m_10 > 0x10000) {
                     o->m_base.m_10 = 0x10000;
                 }
-                VecCopyL49(&was, &o->m_44);
+                q = &o->m_44;
+                VecCopyL49(&was, q);
                 r = 1;
                 {
                     int curve = k->m_1Cf.m_lo == 1;
@@ -718,7 +721,7 @@ int func_80075058(Obj49k *o) {
                         func_80075588(o, &p1, &a1);
                     }
                 }
-                VecCopyL49(&now, &o->m_44);
+                VecCopyL49(&now, q);
                 if (o->m_94) {
                     func_80075468(o, &m, &was, &now);
                 }
@@ -732,7 +735,7 @@ int func_80075058(Obj49k *o) {
                 SetTrans49(&m, &o->m_44);
                 *D_800C8740->m_34 = m;
             } else if (D_800C8740->m_34) {
-                VecCopyL49(&pos, &o->m_44);
+                VecCopyL49(&pos, q);
                 ang = o->m_74;
                 func_800168A8(D_800C8740, &ang);
                 if (D_800C8740->m_04 & 0x8000) {

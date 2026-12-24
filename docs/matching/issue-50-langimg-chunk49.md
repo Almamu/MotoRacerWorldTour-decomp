@@ -69,7 +69,7 @@ globals.
 | `func_8007356C` | matches | the entries ahead passed on, with their heading |
 | `func_800736BC` | matches | the entries near a racer: its box and reach tested, pushed away |
 | `func_80073AA0` | matches | a kind's range along the track |
-| `func_80073E54` | asm | 225 instructions |
+| `func_80073E54` | parked | the entry nearest ahead flagged if no other row is nearer: registers (41 off) |
 | `func_80073C2C` | parked | whether a stretch of track is free: an invariant hoisted |
 | `func_800741D8` | parked | the entry nearest ahead: registers |
 | `func_80074270` | matches | the group's entries close ahead of a racer, sorted by distance |
@@ -86,7 +86,7 @@ globals.
 | `func_80074D20`, `func_80074D28` | match | empty |
 | `func_80074D30`, `func_80074D78` | match | a constructor and a destructor |
 | `func_80074DA0` | parked | an object along keys: registers |
-| `func_80075058` | asm | 250 instructions |
+| `func_80075058` | parked | the object moved along its keys: registers (82 off) |
 
 ## Third pass
 
@@ -344,3 +344,40 @@ it.
   both branches' delay slots). With the field read as `w << 28 >> 28`
   too, CSE reuses the top's shift (62 off). Also tried before: `*= -1`,
   `-(...)`, a struct copy of the flags, a `goto` for the two tests.
+
+## Group 4, wave 4o
+
+- `func_80075058` (chunk_49b) from 180 off (57 aligned) to 82 (25
+  aligned). `&o->m_44` goes through a pointer local `q` that is
+  assigned in each branch, where the original computes `$s2` (`q =
+  &o->m_44;` before the position's copy in the jump branch and before
+  `was` in the eased one). The copies read through it: `was`, `now`, and
+  the end's `pos`. The matrix's translation still reads `&o->m_44`. The
+  object then keeps the original's `$s0` and the pointer `$s2`. At the
+  top and used everywhere (the earlier try), the pointer took the object's
+  register. Reading the matrix's translation through `q` too gives 59
+  aligned, and leaving `now` on `&o->m_44` gives 31. Left: the original
+  copies the pointer into `$s1` in the curve test's delay slot (before
+  the calls) and reads `now` through that copy, its first word through
+  `o + 0x44`. Here the pointer is read directly and the result's 1 takes
+  that slot. A second pointer local assigned from `q` (before or after
+  the `was` copy, or chained `w = q = &o->m_44`) is merged with `q`.
+  `-fno-gcse` doesn't change it, so the copy isn't GCSE's.
+- `func_80073E54` from 207 off (128 aligned, 227 instructions for 225) to
+  41 (225), registers only. The racer's track position is a struct at its
+  0x1B4 (`Lnk49p`, the section and point at +0x40 and +0x44, as the
+  original reads them through `m + 0x1B4`), passed by pointer. The
+  point's index is read into a local once, and the point is copied into
+  ints before the stores. The direction part is an inline (`Dir49`). The
+  difference's two calls are in the caller, through `Vec49 *pd = &d`,
+  which the original keeps in `$s0`. Set after the first direction,
+  `pd` leaves that direction's `&d` computed at each call, as the
+  original does. Set again at the loop's top, the set is hoisted. With
+  only the one set, `pd` has a long life, ranks below the count and `&v`,
+  and takes `$s3`. With the two sets its life is short and it takes `$s0`
+  (66 to 41 off). The track then stays in its argument slot (0x80), as
+  in the original: ten values want saved registers. Left: the section's
+  temporaries in `Dir49` (the original's section in `$a2`, the point's
+  index in `$a3`) and the entry's row index (`$t1`). Reading the section
+  pointer, the index or the table base in another order changes nothing.
+

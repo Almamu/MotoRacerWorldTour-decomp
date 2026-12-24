@@ -2771,6 +2771,21 @@ call). With the address written in the call, `PlaneOf(&n,
 original's `addu $a1, $s2, $a1`. Six calls written so took the function
 from 21 opcode runs out of place to 11.
 
+**A stack address's pointer set twice for a short life.** CSE puts a
+pointer local's offsets in a register (`pd->x`, `pd + 0x14` CSE'd) but
+folds a stack address (`&d`, `d.t`) into each use. So the place where
+`pd = &d` is set decides which uses go through the register: the uses
+before it are computed again each time, and the ones after it read the
+register. chunk_49's `func_80073E54` keeps `&d` in `$s0` for the two
+calls after a direction but computes it at the direction's own calls.
+`pd = &d` right after the first direction gives that split. A second
+`pd = &d` at the loop's top is hoisted (`-fmove-all-movables`). It also
+gives `pd` two short lives instead of one long one, so its priority
+beats the loop counter's for the first saved register (66 off to 41).
+chunk_48's `func_80071ED8` is the same mix in a matrix product: `MATRIX
+*pr = &r;` passed to the product, with `&m` written at each call, gives
+the original's `&r` in a register and `&m` computed at each call.
+
 ### Struct copies
 
 A struct whose members are all shorts and bytes is 2-aligned, and GCC
