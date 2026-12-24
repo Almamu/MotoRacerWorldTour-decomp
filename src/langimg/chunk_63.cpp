@@ -311,13 +311,14 @@ static inline void Tr63(Vec63 *v) {
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.
  *
- * NON_MATCHING: the size and the frame are the original's, 53 of 643
+ * NON_MATCHING: the size and the frame are the original's, 38 of 643
  * instructions differ aligned. Left: the scale's copy and the first product
  * in swapped registers ($t0/$t2: global alloc takes scale first), the
  * scratchpad's base at the top in $t0 for $a1 (and sh, a->m_00 in swapped
- * registers), the divisions' locals ($v0/$v1/$a0 in the original: k is a
- * variable set again later, so it isn't tied), and the depth's sum at the
- * end of the face loop (the original keeps z in $a3). */
+ * registers), the first quotient's register (k isn't tied to w * 3, as it's
+ * set again later; a fresh local moves the global registers), the packet
+ * table's 0x100 stored before D_800C8C70's load, and the depth's last two
+ * sums ($v0/$v1 in the original, its second add not tied to z). */
 void func_8008F368(Anim63 *a, MATRIX *m) {
     Pt63 *pts;
     int zsf3, zsf4;
@@ -379,14 +380,16 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     scale = sc;
     w = (scale >> 8) * l->m_14;
     d = l->m_1C << 16;
+    // Both quotients before their ctc2s, the second in w (set again, as
+    // the original's: k stays the first's register)
     k = d / (w * 3);
     do {
         s = &sub;
     } while (0);
     bias -= 12;
+    w = d / (w * 4);
     GTE_CTC2(k, 29);
-    k2 = d / (w * 4);
-    GTE_CTC2(k2, 30);
+    GTE_CTC2(w, 30);
     GTE_SET_RT_V(m);
     GTE_MTC2(0, 0);
     GTE_MTC2(0, 1);
@@ -399,8 +402,11 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     z0 = otz + bias;
     z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
     r = MULSHIFT(size, scale, 24);
-    k = 0x100000;
-    k /= (r * 2);
+    {
+        int c = 0x100000; // its own register ($a0), not k's
+
+        k = c / (r * 2);
+    }
     k2 = 0x7FFF000 / (sz + r);
     if (k < k2) {
         k2 = k;
@@ -629,22 +635,14 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                 }
                 {
                     int fl = f->m_18;
-                    int z;
-                    int b;
+                    int z, y;
 
+                    // One expression for the two tables (each sum tied
+                    // to z's $a3), then y set again (not tied)
                     GTE_MFC2(z, 7);
-                    {
-                        int t0 = (fl >> 14) & 7;
-                        int t5 = (fl >> 22) & 7;
-
-                        b = (fl << 19) & 0xC0000000;
-                        b >>= 27;
-                        z += tab[t0];
-                        z += tab5[t5];
-                    }
-                    z += b;
-                    z -= sub.m_10;
-                    ADD_PRIM63(ot + (z & 0x1FF), p);
+                    y = z + tab[(fl >> 14) & 7] + tab5[(fl >> 22) & 7];
+                    y = y + ((int)((fl << 19) & 0xC0000000) >> 27) - sub.m_10;
+                    ADD_PRIM63(ot + (y & 0x1FF), p);
                 }
                 p = (u_long *)((u8 *)p + size_);
                 cnt++;
@@ -674,7 +672,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", func_8008F368);
  * own texture over it.
  *
  * NON_MATCHING: the frame is the original's, 851 instructions where the
- * original has 849, 105 differ aligned. Left: m and the face loop's
+ * original has 849, 103 differ aligned. Left: m and the face loop's
  * 0x07000000 swap $s4/$s5, the scratchpad's stores at the top come out
  * in another order (the original keeps them in source order, the globals'
  * loads moved up), and func_8008F368's scale, divisions and depth sum. */
@@ -791,8 +789,11 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     z0 = otz + bias;
     z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
     r = MULSHIFT(size, scale, 24);
-    k = 0x100000;
-    k /= (r * 2);
+    {
+        int c = 0x100000; // its own register ($a0), not k's
+
+        k = c / (r * 2);
+    }
     k2 = 0x7FFF000 / (sz + r);
     if (k < k2) {
         k2 = k;

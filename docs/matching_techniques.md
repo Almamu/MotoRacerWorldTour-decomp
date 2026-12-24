@@ -4934,6 +4934,23 @@ original: 32 to 26 aligned).
   groups' two rows (`x = (short)cm[6] >> 7; Tab63(..., x); x = (short)
   cm[8] >> 7;`): 105 to 71 aligned. As separate locals (`tx`, `tz`, or the
   expression as the inline's argument) each tied to its operand.
+- **A sum split where the original's registers change: one expression,
+  then the variable set again.** Where a chain of adds keeps its first
+  values in one register and then moves on (`addu $a3, $a3, $a1; addu
+  $a3, $a3, $a2; addu $v0, $a3, $a0; subu $v1, $v0, $v1`), the first
+  part is one expression into a new variable (each temporary dies into
+  the next and is tied to it, all in the mfc2'd `z`'s `$a3`) and the
+  rest is that variable set again (`y = z + tab[i] + tab5[j]; y = y + b
+  - m10;`: the second set isn't tied). chunk_63's `func_8008F368`, 53
+  to 44 aligned; `z += ...` statements put the whole chain in `z`'s
+  quantity (a short life, the first register), and one expression for
+  all of it ties every add into `$a3`.
+- **A constant dividend in a register of its own: a block local.**
+  `k = 0x100000; k /= r * 2;` loads the constant into `k`'s (global)
+  register; `{ int c = 0x100000; k = c / (r * 2); }` gives it a local
+  register of its own (`lui $a0`), as the original's, where `k =
+  0x100000 / (r * 2)` schedules the `lui` after the divisor's `sll`
+  (chunk_63's two drawing functions, 2 each).
 - **An `lhu` into a reload register: a `u16` asm operand.** #716's
   reload-loaded asm input (combine folds a load used once into the asm's
   operand) only works for a plain `mem`: chunk_63's `func_8008FD74`
