@@ -12,17 +12,34 @@ struct Vec35 {
 struct Body35 {
     u8 m_00[8];
     Vec35 m_08;
-    u8 m_14[0x45];
+    u8 m_14[0x20];
+    MATRIX *m_34; // its matrix
+    u8 m_38[0x20];
+    s8 m_58;
     s8 m_59;
     u8 m_5A[0xA];
     Vec35 m_64; // its position
     u8 m_70[8];
     Vec35 m_78; // last frame's
-    u8 m_84[0x88];
+    u8 m_84[0x18];
+    Vec35 m_9C;
+    Vec35 m_A8;
+    u8 m_B4[0x30];
+    int m_E4;
+    u8 m_E8[0x24];
     int m_10C; // the lap's length
-    u8 m_110[0xC];
+    int m_110; // the engine's revs
+    int m_114; // last frame's
+    u8 m_118[4];
     Vec35 m_11C; // its velocity
-    u8 m_128[0x8C];
+    u8 m_128[0x10];
+    Vec35 m_138;
+    u8 m_144[6];
+    s8 m_14A;
+    s8 m_14B;
+    u8 m_14C[0xC];
+    s8 m_158;
+    u8 m_159[0x5B];
     struct Bike35 *m_1B4;
     u8 m_1B8[0x373];
     u8 m_52B;
@@ -68,7 +85,10 @@ struct Bike35 {
     short m_3D2;
     u8 m_3D4[9];
     s8 m_3DD;
-    u8 m_3DE[0x18A];
+    u8 m_3DE[0x15A];
+    int m_538; // its smoke
+    int m_53C;
+    u8 m_540[0x28];
 };
 // A bike's times (32 bytes)
 struct Times35 {
@@ -710,7 +730,209 @@ void func_80058364(void *x, Bike35 *a, Bike35 *b, int d) {
     }
 }
 
+extern "C" {
+struct Snd35;
+extern Snd35 D_800CC698; // the sound effects
+extern int D_800C68BC;   // the skid's sound
+extern int D_800C68DC[]; // the engine's sound by the bike's kind
+struct Pool35 {
+    int m_00; // on
+};
+extern Pool35 *D_800C5E10; // the particles
+void func_8001F13C(Snd35 *s, int id, Vec35 *pos, Vec35 *vel, Vec35 *dir, int pitch);
+int func_80063A30(Body35 *m);
+void func_8005C5D8(MATRIX *m, SVECTOR *a);
+Vec35 *func_800997A4(Vec35 *d, Vec35 *s);
+int func_800B6318(void); // rand
+int func_80020868(Pool35 *p, MATRIX *m, Vec35 *pos, int c);
+int func_80020998(Pool35 *p, int h, MATRIX *m, Vec35 *pos, int c);
+void func_800583BC(Own35 *o);
+}
+
+#ifdef NON_MATCHING
+/* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by the race's kind),
+ * the smoke behind, and the engine by its revs. Far off (about 195 instructions in an aligned
+ * diff), most of it registers and the frame: the original's frame is 0x10 bigger, the second
+ * block's vector at 0xA0 where GCC reuses the first block's at 0x70 (the SVECTOR at 0x68 is
+ * reused in both); the bike's pointer is in $s6 and the two vectors in $s4 and $s7. */
+void func_800583BC(Own35 *o) {
+    int i;
+    Bike35 *b;
+
+    for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
+        Body35 *m;
+        MATRIX *mat;
+        int kind;
+        int f;
+        int rev;
+        int dr;
+        Vec35 *pos;
+        Vec35 *vel;
+        Vec35 a; // 0x18
+        Vec35 c; // 0x28
+        Vec35 d; // 0x38
+
+        if (!b->m_f.m_in) {
+            continue;
+        }
+        m = b->m_30;
+        mat = m->m_34;
+        kind = func_80063A30(m) & 7;
+        if (b->m_188) {
+            int id;
+
+            SetVec35(&a, 0, 0x1000, 0);
+            if (m->m_58) {
+                id = 5;
+            } else if (kind == 1) {
+                id = 6;
+            } else {
+                goto skip;
+            }
+            func_8001F13C(&D_800CC698, id, &m->m_64, &m->m_64, &a, 0x1000);
+        }
+    skip:
+        if (b->m_189) {
+            continue;
+        }
+        f = m->m_158;
+        SetVec35(&c, 0, 0, 0x1800);
+        func_80098768(mat, &c, &a);
+        func_800997D0(&a, (Vec35 *)mat->t);
+        {
+            MATRIX r;  // 0x48
+            SVECTOR e; // 0x68
+            Vec35 z;   // 0x70
+
+            e.vx = 0x155;
+            e.vy = 0;
+            e.vz = 0;
+            func_8005C5D8(&r, &e);
+            r.t[2] = r.t[1] = r.t[0] = 0;
+            SetVec35(&z, 0, 0, -0x1000);
+            func_80098768(&r, &z, &d);
+            func_800997D0(&d, (Vec35 *)r.t);
+        }
+        VecCopyL35(&c, &d);
+        func_80098768(mat, &c, &c);
+        rev = m->m_110;
+        dr = rev - m->m_114;
+        func_800997A4(&d, &m->m_138);
+        VecCopyL35(&c, &d);
+        pos = &m->m_9C;
+        vel = &m->m_A8;
+        if (m->m_14A && (f & 2)) {
+            switch (o->m_378->m_10->m_52C) {
+            case 1:
+            case 2:
+            case 6:
+                if (dr < -0x800) {
+                    func_8001F13C(&D_800CC698, 4, pos, vel, &c, rev + 0x333);
+                }
+                break;
+            case 3:
+            case 4:
+            case 7:
+            case 8:
+                if (dr < -0x1000 && !kind) {
+                    int s = D_800C68BC;
+
+                    func_800B6318();
+                    func_8001F13C(&D_800CC698, s, pos, vel, &c, rev);
+                }
+                break;
+            }
+        }
+        if (D_800C5E10->m_00) {
+            if (!m->m_14A) {
+                b->m_538 = -1;
+            } else if (!(f & 2) || !(dr < -0x333)) {
+                b->m_538 = -1;
+            } else if (!m->m_14B || b->m_538 == -1) {
+                b->m_538 = func_80020868(D_800C5E10, m->m_34, pos, b->m_53C);
+            } else if (__builtin_abs(pos->y - vel->y) >= 0x334) {
+                b->m_538 = -1;
+            } else {
+                b->m_538 = func_80020998(D_800C5E10, b->m_538, m->m_34, pos, b->m_53C);
+            }
+        }
+        if (f & 2) {
+            int s;
+            int g;
+            int v;
+            Vec35 h; // 0x48
+            Vec35 k; // 0x58
+
+            s = m->m_110;
+            if (s < 0) {
+                s = 0;
+            }
+            g = m->m_E4 - s;
+            v = g < 0 ? 0 : g;
+            if (m->m_58) {
+                if (v < s) {
+                    v = s;
+                }
+            } else {
+                v >>= 2;
+            }
+            v >>= 4;
+            if (!(u8)m->m_58 && !kind) {
+                v >>= 9;
+            }
+            if (v <= 0) {
+                continue;
+            }
+            SetVec35(&h, 0, 0, 0x1800);
+            func_80098768(mat, &h, &d);
+            func_800997D0(&d, (Vec35 *)mat->t);
+            {
+                MATRIX r;  // 0x80
+                SVECTOR e; // 0x68
+                Vec35 z;   // 0xA0
+
+                e.vx = 0x155;
+                e.vy = 0;
+                e.vz = 0;
+                func_8005C5D8(&r, &e);
+                r.t[2] = r.t[1] = r.t[0] = 0;
+                SetVec35(&z, 0, 0, -0x1000);
+                func_80098768(&r, &z, &k);
+                func_800997D0(&k, (Vec35 *)r.t);
+            }
+            VecCopyL35(&h, &k);
+            func_80098768(mat, &h, &h);
+            switch (o->m_378->m_10->m_52C) {
+            case 1:
+            case 2:
+            case 6:
+                func_800997A4(&k, &m->m_138);
+                VecCopyL35(&h, &k);
+                if (g > 0x2000) {
+                    func_8001F13C(&D_800CC698, 4, pos, vel, &h, s);
+                }
+                func_8001F13C(&D_800CC698, 9, pos, vel, &h, s);
+                break;
+            case 3:
+            case 4:
+            case 7:
+            case 8: {
+                int id = D_800C68DC[kind];
+
+                if (id < 0) {
+                    continue;
+                }
+                s = (func_800B6318() & 0xFFF) + 0x800;
+                func_8001F13C(&D_800CC698, id, pos, vel, &h, s);
+                break;
+            }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_800583BC);
+#endif
 
 extern "C" {
 extern int D_800D6124;
