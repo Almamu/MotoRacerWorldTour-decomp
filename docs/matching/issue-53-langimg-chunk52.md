@@ -307,3 +307,22 @@ the camera into `$s0`.
   worse (22 to 85 off): the byte `v = k` (or an `int` copy of `k`) moved
   before or after `GTE_SET_ROT_VA`, the colour block opened before it, the
   last row's constant stores after `ScaleRow52`, `k` unsigned.
+
+## Group 4, wave 4q
+
+- `func_800798FC` (104 off, 94 aligned): the two branches end
+  differently in the original. The buffered one stores the second
+  packet's end after its colour word and reloads it for the link (`lw
+  $t6`); the other stores it after the colour word too but links the
+  register it stored, copied (`addu $t6, $a1, $zero`), and steps that by
+  8. The second branch written in the first's form (`p = D; p[2] = ...;
+  D = (p += 2); p[1] = ...;`) is 105 off, 94 aligned, and it reloads;
+  stored after the colour word (`p += 2; p[1] = ...; D = p;`) it takes
+  the original's order without the copy, 109 off but 106 aligned (the
+  registers before it move). The registers from the start (`x` and `y`
+  copied into `$t2`/`$t1`, the buffer's byte in `$a1`) are unexplained.
+- `func_8007A198` (chunk_52b, 332 instructions) is still unwritten: it
+  copies two tables into the scratchpad, sets the GTE's light and
+  projection from the camera and draws each part's quads with `rtpt`,
+  `rtps` and `avsz4` in a three-deep loop, spilling through `$s6` (its
+  stack slots at 0x48 to 0x68 reloaded at each use).
