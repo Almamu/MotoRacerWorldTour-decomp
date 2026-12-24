@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/spadstack.h"
+#include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -50,6 +51,10 @@ struct Bike32 {
     union {
         u32 m_00;    // flags: bits 1-5, its kind
         u8 m_00b[4]; // 1: its state
+        struct {
+            u32 m_b0 : 1;
+            int m_kind : 5;
+        } m_f;
     };
     u8 m_04[0x2C];
     Body32 *m_30;
@@ -58,7 +63,20 @@ struct Bike32 {
     s8 m_42;
     s8 m_43;
     s8 m_44;
-    u8 m_45[0x4FB];
+    u8 m_45[0x144];
+    s8 m_189;
+    u8 m_18A[0x12E];
+    Vec32 m_2B8;
+    u8 m_2C4[0x58];
+    int m_31C;
+    s8 m_320;
+    u8 m_321[4];
+    s8 m_325;
+    u8 m_326[0x38];
+    short m_35E;
+    u8 m_360[0x68];
+    int m_3C8[2];
+    u8 m_3D0[0x170];
     int m_540;
     int m_544;
     Vec32 m_548;
@@ -218,6 +236,23 @@ struct Flags32 {
     u32 b9 : 1;
     u32 rest : 22;
 };
+// A player's view (the race's 0x43C)
+struct Pl32 {
+    u8 m_00[0xF8];
+    Vec32 m_F8;
+};
+struct Trk32 {
+    u8 m_00[0x184];
+};
+struct Cfg32 {
+    u8 m_00[0x38];
+    int m_38;
+};
+// What the vtable's call returns (func_80052868)
+struct Ob32 {
+    u8 m_00[0x9C];
+    void *m_9C;
+};
 // The race (chunk_38's Own38)
 struct Own32 {
     union {
@@ -248,14 +283,19 @@ struct Own32 {
     Run32 *m_378;
     u8 m_37C[6];
     short m_382;
-    u8 m_384[0x34];
+    u8 m_384[0x10];
+    int m_394;
+    u8 m_398[0x20];
     Cam32 *m_3B8;
     u8 m_3BC[0x24];
     void *m_3E0;
-    u8 m_3E4[0x58];
+    u8 m_3E4[0x4C];
+    int m_430[2];
+    u8 m_438[4];
     union {
         Ent32 *m_43C;
         int m_43Ca[2];
+        Pl32 *m_43Cp[2];
     };
     u8 m_444[0x2C];
     s8 m_470[0x14];
@@ -264,6 +304,9 @@ struct Own32 {
     int m_490;
     Seq32 *m_494;
     Two32 *m_498;
+    Trk32 m_49C[2];
+    u8 m_7A4[0x4CC];
+    Cfg32 *m_C70;
 };
 
 extern Own32 *D_800C5E14;
@@ -311,6 +354,10 @@ void *func_800891E8(void *a, int b);
 void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
 void func_80052868(Own32 *o, Sys32 *s);
+extern int D_800CA948;
+int func_8001DF10(Trk32 *t, Vec32 *v, int lo, int hi, int *depth);
+void func_8003442C(int a, Bike32 *b, void *m);
+void func_800618BC(Own32 *o, int i, Bike32 *b, void *m, void *prev, int l, int z);
 void func_800A7034(void *f, ...);
 void func_800544A8(Own32 *o);
 void func_8004F828(int a, int b);
@@ -961,7 +1008,156 @@ void func_80052720(void) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Each bike's detail level for each player's view (by its distance, 4 when unseen), then
+ * the bikes drawn for each view at the level the two views agree on. Compiled, not
+ * hand-written (docs/matching/issue-33-langimg-chunk32.md, wave 14): the `sub` is
+ * MULSHIFT's, the $t1 saved around each call GCC's caller-save. 193 aligned: the
+ * registers. The original gives the two hoisted constants (0x55555556, 0x1DFFF) and the 1
+ * saved registers, keeps the race in $t1 (caller-saved), the view and the counts spilled
+ * (0x7C-0x88), and steps pointers to the view and flag words; GCC gives the race and the
+ * count saved registers and the constants $t0/$fp. */
+void func_80052868(Own32 *o, Sys32 *s) {
+    int lv[2][5];
+    Vec32 w;
+    Vec32 t;
+    Vec32 d;
+    int depth;
+    int j;
+    int n = o->m_488[0].b0 + o->m_488[1].b0;
+
+    for (j = 0; j < 2; j++) {
+        if (o->m_488[j].b0 && o->m_43Cp[j]) {
+            int i;
+            Bike32 *b = o->m_378->m_2E8;
+
+            for (i = 0; i < 5; i++, b++) {
+                if ((b->m_00 >> 6) & 1) {
+                    int l = 4;
+                    int old;
+
+                    if (i != 1 || o->m_378->m_00 != 2 || b->m_00b[1] != 3) {
+                        int hit = func_8001DF10(&o->m_49C[j], &b->m_30->m_64, 0x3000,
+                                                o->m_C70->m_38, &depth);
+
+                        if (hit || b->m_189) {
+                            int ax, ay, az, mx, m2, dist;
+
+                            if (hit) {
+                                w = b->m_30->m_64;
+                            } else {
+                                t = b->m_2B8;
+                                w = t;
+                            }
+                            func_800998D0(&d, &w, &o->m_43Cp[j]->m_F8);
+                            ax = d.x;
+                            ay = d.y;
+                            az = d.z;
+                            if (ax < 0) {
+                                ax = -ax;
+                            }
+                            if (ay < 0) {
+                                ay = -ay;
+                            }
+                            if (az < 0) {
+                                az = -az;
+                            }
+                            mx = ax;
+                            if (mx < ay) {
+                                mx = ay;
+                            }
+                            m2 = mx * 2;
+                            if (mx < az) {
+                                m2 = az * 2;
+                            }
+                            dist = MULSHIFT((m2 + ax + ay + az) / 3, D_800CA948 * 16, 12);
+                            if (dist < 0xC000) {
+                                l = 2;
+                                if (n == 1) {
+                                    l = 3;
+                                }
+                            } else if (dist < 0xF000) {
+                                l = 2;
+                            } else {
+                                l = dist < 0x1E000;
+                            }
+                            if ((o->m_378->m_1E08 == 4 && b->m_f.m_kind == 1) || b->m_189 ||
+                                (n == 1 && !D_800D5F40)) {
+                                l = 3;
+                            }
+                        }
+                    }
+                    old = b->m_3C8[j];
+                    if (l >= old) {
+                        b->m_3C8[j] = l;
+                        lv[j][i] = l;
+                    } else {
+                        b->m_3C8[j] = l;
+                        lv[j][i] = old;
+                    }
+                }
+            }
+        }
+    }
+    {
+        int key = -1;
+        Ob32 *obj = 0;
+        int i;
+        Bike32 *b;
+
+        o->m_394 = 0;
+        b = o->m_378->m_2E8;
+        for (i = 0; i < 5; i++, b++) {
+            if ((b->m_00 >> 6) & 1) {
+                void *prev = 0;
+
+                for (j = 0; j < 2; j++) {
+                    if (o->m_488[j].b0) {
+                        void *mdl;
+
+                        if (key != o->m_BC[j]) {
+                            VtEntry32 *e;
+
+                            key = o->m_BC[j];
+                            e = &s->m_68[14];
+                            obj =
+                                ((Ob32 * (*)(void *, int)) e->m_func)((char *)s + e->m_delta, key);
+                        }
+                        mdl = obj->m_9C;
+                        if (mdl) {
+                            int z;
+
+                            func_8004F828((int)o, o->m_43Ca[j]);
+                            if (j != 0 && (u32)(lv[j - 1][i] - 2) >= 2) {
+                                prev = 0;
+                            }
+                            z = b->m_325 == 0;
+                            if (b->m_43 == j) {
+                                if ((u32)(o->m_430[j] - 8) < 2) {
+                                    goto next;
+                                }
+                                if (b->m_320) {
+                                    func_8003442C(b->m_31C, b, mdl);
+                                    func_800618BC(o, i, b, mdl, prev, 3, 0);
+                                    goto next;
+                                }
+                            }
+                            if (lv[j][i] != 4) {
+                                func_800618BC(o, i, b, mdl, prev, lv[j][i], z);
+                            }
+                        next:
+                            prev = mdl;
+                            o->m_394 += b->m_35E;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052868);
+#endif
 
 // The text's mode and colours. The font is read into a local between the colour's
 // stores, through an unsized alias: GCC then loads it after the second store, as the original.

@@ -128,7 +128,7 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80052120` | matches | the current step, or 0 |
 | `func_8005215C` | asm | 369 instructions (a stack switch) |
 | `func_80052720` | matched (wave 4) | four binary digits drawn |
-| `func_80052868` | asm | 402 instructions: compiled, not hand-written (wave 14), not written yet |
+| `func_80052868` | parked (wave 15) | the bikes' detail levels by view (compiled, not hand-written): 193 aligned, registers |
 | `func_80052EB0` | matches | a frame's display (wave 3) |
 | `func_80053048` | matches | the text for the run's mode 3 |
 | `func_80053198` | matches | a player's sprite |
@@ -279,5 +279,31 @@ its home slot, and has GCC's load-delay `nop`s and delay-slot fills. The
 at `-O2`): all nine saved registers are taken, so reload keeps the object
 pointer in `$t1` and stores it to 0xC0 before each call (in the `jal`'s
 slot) and reloads it after; `$t2`/`$t3` are reload registers for spilled
-pseudos (`lw $t3, 0xB8($sp)`). Not written yet (402 instructions, two
-nested 2-by-5 loops over the bikes).
+pseudos (`lw $t3, 0xB8($sp)`). The splitter's "handwritten instruction"
+is the `sub` of `include/mulshift.h`'s `MULSHIFT` (the distance times
+`D_800CA948 * 16`, shifted by 12).
+
+## Wave 15 (group 3r)
+
+`func_80052868` written and parked: 193 aligned (400 of 402
+instructions). Each bike's detail level for each of the two views: 4 when
+`func_8001DF10` doesn't see it (and the bike isn't `m_189`), else by its
+distance to the view's `m_F8` (the max-weighted sum of the three
+components over 3, through `MULSHIFT`), 3 for some cases; the level kept in
+the bike's `m_3C8[j]` and the larger of the old and new in a `[2][5]`
+table. Then each seen bike drawn for each view (`func_800618BC`) at that
+level, the previous view's model passed unless its level was 2 or 3. New
+fields: the race's `m_394`, `m_430[2]`, `m_49C[2]` (0x184 each) and
+`m_C70`; the bike's `m_189`, `m_2B8`, `m_31C`, `m_320`, `m_325`, `m_35E`,
+`m_3C8[2]` and its kind as a signed bitfield.
+- The bit-6 tests as `if ((b->m_00 >> 6) & 1) { ... }` (a `continue`
+  gives an `xori`), and the view read twice from the race, not into a local
+  (`Pl32 *pl` took `$fp`: 233 aligned; 193 without).
+- Left: the register allocation. The original's nine saved registers are
+  `l`, three bike pointers, the table's offset, `i`, the two hoisted
+  constants (`0x55555556` for the `/ 3`, `0x1DFFF`) and the 1; the race is
+  in `$t1`, caller-saved around each call; `j`, the count of views, the
+  view, its track's offset and four stepped pointers (to `m_43C[j]`,
+  `m_488[j]`, the table's row) are in stack slots (0x7C-0xB8). GCC gives
+  the race and `j` saved registers and the constants `$t0`/`$fp`, so the
+  outer loop indexes where the original steps pointers.
