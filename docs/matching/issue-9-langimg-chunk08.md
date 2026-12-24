@@ -368,3 +368,13 @@ block, so it isn't one of the block's locals: local alloc gives the
 pointer, x and y `$v0`, `$v1` and `$a2` by their priorities, and global
 alloc puts `zz` in `$a3` after them. `k`, `v` and `x` reused the same
 way were 5, 6 and 2 off; `zz = st` without the `short` is 101 off.
+
+## Group 1r: `func_800235F8` (still 45 off, 37 aligned)
+
+Two locals for the shift, one for the first `MULSHIFT` and one set after
+`b = a` for the other three (the volatile asm keeps CSE from merging
+them): the original's two loads of 12 come out (`$t1` in the clamp's
+delay slot, `$t0` in the second test's), but each `MULSHIFT`'s result is
+then copied into its variable (`addu $a2, $t1` for `a`, and for the
+second product), 65 instructions for 62 (39 aligned). One local set twice
+is the parked 45.
