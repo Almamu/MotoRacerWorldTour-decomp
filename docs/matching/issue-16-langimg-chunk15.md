@@ -253,3 +253,13 @@ inner `MULSHIFT`.
   load delay. What's left is the motor's copy (`addu $a1, $a2` before
   the `m_D8` read, the open problem): the one missing instruction shifts
   everything after it, hence the position count.
+
+## Group 2n, wave 4
+
+`func_80030644` (15 aligned): the motor's copy for the `m_D8` read. The
+copy is in the first clamp branch's delay slot, so it comes before the
+clamp. Inlines whose parameters copy the motor were tried: the lean's
+`(a - m->m_D8) >> 9` with the motor first or second, and with the clamp
+as an inline argument or not. They give the same code (15) or worse (19,
+`f - m_B4` passed straight in). Parameter copies don't survive CSE here
+either.

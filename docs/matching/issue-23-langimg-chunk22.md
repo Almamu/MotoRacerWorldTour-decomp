@@ -210,3 +210,11 @@ registers but zeroes it too early (16 aligned, 36 by position).
   the link macros' forms (statement expression or not, `ot` named or
   not, the store to D_800C8C70 before or after) don't change them.
   A 3,900-iteration permuter run on the new form found nothing (base 130).
+
+## Group 2n, wave 4
+
+`func_8003E6FC` (17 aligned). In the original the packet pointer is a
+copy (`addu $v0, $t3`) of the first link's operand, which is in `$t3`.
+Here it is in `$a1`. Setting `p = (u32 *)D_800C8C70` before the first
+link (with the link given `p` or the global, in a `do { }` or not) drops
+the copy and the `$t3` altogether (29 aligned).

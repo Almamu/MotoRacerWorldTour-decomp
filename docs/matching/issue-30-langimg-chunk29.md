@@ -303,3 +303,34 @@ Swaps that moved a store or a read across a call it feeds were dropped
   now declared 8 bytes long once (no `__asm__` aliases). The volatile read
   of D_800D5F34 stays (a workaround: the original reloads it in each pass;
   the plain read is hoisted, 57 off).
+
+## Group 2n, wave 4
+
+- `func_8004BA04`: 267/51 -> 261/10 (position / aligned).
+  - The text's y is `i * 10 + 0x5B` at both calls, not a variable of
+    its own stepped by 10. GCC strength-reduces it, and its start then
+    comes after the loop's hoisted constants (`$fp`, `$s7`), as in the
+    original (52 to 48).
+  - The drawing state's vtable entries (`VtE29`, `VtE29a`) return `int`.
+    Declared `void`, each of the ten calls had the function pointer and
+    the table in each other's registers (48 to 10).
+  - The `func_800A17EC` alias returning `int` is no longer needed.
+  - Left: the records' table's `lui` goes into the `bne`'s delay slot
+    (the original leaves a `nop` there and reads `D_800D5F38` first; it
+    is two instructions longer). And the `-1` of the time's test and the
+    last two formats' `%hi`s are in `$v0`/`$a1` where the original has
+    `$t0`. None of these change it: indexing through `+`, a ternary, a
+    `switch`, the index in a local in each arm, the table chosen into a
+    pointer before one index, one `sprintf` with a ternary or a format
+    local (12 aligned, 3 instructions short). A greedy sweep found
+    nothing.
+- `func_8004B4B0` (side task: the volatile read of `D_800D5F34`): no
+  natural form found, so the volatile stays.
+  - The loop written with `goto` and two pointers stepped by hand keeps
+    the load in the loop (loop.c doesn't see a loop, so it hoists
+    nothing), but `$v0` and `$v1` swap in the body (9 off). The `goto`
+    is no less a workaround than the volatile.
+  - Seats and `D_800D5F34` as one struct (the same base, so the store
+    may alias the read): the load stays in the loop, but GCC folds its
+    address into the hoisted base (`lw 0xEC($t0)`, 13 aligned).
+  - Other orders of the product, temporaries, and `n1 > j` give 9 too.

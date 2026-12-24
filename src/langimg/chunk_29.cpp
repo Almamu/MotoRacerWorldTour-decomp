@@ -434,22 +434,22 @@ char *func_8004B96C(int k) {
 }
 
 #ifdef NON_MATCHING
-// The calls, strings and stack slots are the original's. Left: the loop's registers. The
-// original steps two pointers (the time at 4 and the name at 8, in $s4 and $s3) and keeps y in
-// $s0; GCC keeps one pointer and an offset for the other, spilling its base, and gives y and
-// the display other registers (257 off, most of it the three instructions that shifts). Two
-// explicit pointers give the original's pointer registers but not the rest (276 off); a
-// record pointer and a 15-minute permuter run did no better.
+// The calls, strings and stack slots are the original's. The drawing state's methods return
+// an int (declared void, the function pointer and the vtable swapped registers), and the text's
+// y is i * 10 + 0x5B, strength-reduced by GCC (a y of its own was set up before the loop's
+// constants). Left (10 aligned, 261 by position): the records' table address in the bne's
+// delay slot, two instructions shorter than the original's first arm; the -1 of the time's
+// test and the last two formats' high halves in $v0/$a1 where the original has $t0.
 // The 2D drawing state (chunk_03's DrawState): its vtable at 0x68
 struct VtE29 {
     short m_delta;
     short m_index;
-    void (*m_func)(void *self);
+    int (*m_func)(void *self);
 };
 struct VtE29a {
     short m_delta;
     short m_index;
-    void (*m_func)(void *self, int v);
+    int (*m_func)(void *self, int v);
 };
 struct Draw29 {
     u8 m_00[0x68];
@@ -505,21 +505,20 @@ static inline void Colour29(int c) {
 
 /* The course's records shown: the five best times with their names, and
  * the best lap's unless the course has none; or, with a, nothing. */
-int func_800A17EC_int(int a, char *name) __asm__("func_800A17EC");
 void func_8004BA04(int a) {
     if (D_800D5FCC && !a) {
         char *name = func_8004B96C(D_800D5F38);
         void *font = D_800CC030.m_C4;
         Draw29 *d = D_800C886C;
         Best29 *b;
-        int i, y;
+        int i;
         char buf[0x38];
 
         if (!font) {
             font = D_800CC030.m_4C;
         }
         VCALL29(d, 0x40);
-        func_800A17EC_int(0, name);
+        func_800A17EC(0, name);
         VCALL29(d, 0x28);
         if (D_800D5F40 == 4) {
             b = &D_800D5394[D_800D5F38];
@@ -533,12 +532,12 @@ void func_8004BA04(int a) {
             func_80080F8C();
         }
         VCALL29A(D_800C886C, 0x70, 0);
-        for (i = 0, y = 0x5B; i < 5; i++, y += 10) {
+        for (i = 0; i < 5; i++) {
             int t;
 
             Colour29(0xFFFF);
             do {
-                func_80080F30(font, b->m_04[i].m_name, 0x1E, y);
+                func_80080F30(font, b->m_04[i].m_name, 0x1E, i * 10 + 0x5B);
             } while (0);
             Colour29(0xFFFFFF);
             t = b->m_04[i].m_time;
@@ -559,7 +558,7 @@ void func_8004BA04(int a) {
             } else {
                 sprintf(buf, D_800C647C);
             }
-            func_80080F30(font, buf, 0x46, y);
+            func_80080F30(font, buf, 0x46, i * 10 + 0x5B);
         }
         if (D_800D5F38 != 13 && D_800D5F38 != 11 && D_800D5F38 != 12) {
             Colour29(0xFFFF);
@@ -583,7 +582,7 @@ void func_8004BA04(int a) {
         VCALL29(d, 0x38);
         VCALL29(d, 0x40);
     } else {
-        func_800A17EC_int(1, 0);
+        func_800A17EC(1, 0);
     }
 }
 #else

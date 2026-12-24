@@ -153,3 +153,15 @@ a saved register and folds 0x15B1 into each load. Results:
 In the third form the other loads go through `D + 0x15B1` held in a
 register and loaded at 0. CSE takes the larger constant as the common
 part.
+
+## Group 2n, wave 4
+
+`func_8004316C`: 499/115 -> 497/113. Each slot is read as the first slot
+of the state taken 8 bytes on per index (`CARDS25(i)->m_15B0[0].m_01`,
+with `CARDS25(i)` `(Card25 *)&D_800D4898s[i]`), and the `sa` and `sl`
+pointers are `Card25 *` taken the same way. GCC then folds 0x15B1 into
+each load off the indexed base, as the original does (`--fields`: `lb
+0x15B1` 7/7, from 0/7). The same through `(u8 *)&D_800D4898 + i * 8` is
+worse (132 aligned). What's left is spread over 82 hunks. One `sb 0x0`
+is missing, and the frame's slots for the spilled pointers are in
+another order.
