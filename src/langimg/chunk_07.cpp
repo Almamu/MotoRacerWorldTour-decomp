@@ -272,8 +272,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers only (27 off): the Z scale's two shifts, the loop counter, the
- * camera's position and the ordering table in other registers */
+/* Registers only (17 off): the Z scale's two shifts, the loop counter and
+ * the camera's position in other registers. The vectors are read as
+ * func_8001FEE4 reads them, and the ordering table's entry is a local. */
 /* The particles drawn as lines (LINE_F2, white) from their position to
  * their last one, through the camera; the count drawn in m_4B0E. */
 void func_8001FCC8(Particles *ps) {
@@ -320,18 +321,19 @@ void func_8001FCC8(Particles *ps) {
             continue;
         }
         {
-            int ay = e->m_pos.vy - cy;
             int ax = e->m_pos.vx - cx;
-            int bx = e->m_prev.vx - cx;
+            int ay = e->m_pos.vy - cy;
             int az = e->m_pos.vz - cz;
-            int by = e->m_prev.vy;
-            by -= cy;
+            int bx = e->m_prev.vx - cx;
+            int by = e->m_prev.vy - cy;
             int bz = e->m_prev.vz - cz;
             int xy;
 
-            ax >>= 5;
-            ay >>= 5;
-            az >>= 5;
+            do {
+                ax >>= 5;
+                ay >>= 5;
+                az >>= 5;
+            } while (0);
             bx >>= 5;
             by >>= 5;
             bz >>= 5;
@@ -357,7 +359,11 @@ void func_8001FCC8(Particles *ps) {
         if (z >= len - 5) {
             z = len - 6;
         }
-        ADD_PRIM(ot + z, p);
+        {
+            u_long *o = ot + z;
+
+            ADD_PRIM(o, p);
+        }
         p += 4;
         n++;
     }
