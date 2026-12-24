@@ -415,3 +415,17 @@ move it.
 - `func_800946D0` from 106 aligned to 96 (greedy `tools/sweep.py`: the
   GT4's colour code stored after the second colour, the FT4's last UV in
   a `do { } while (0)`). `func_800939CC`: nothing better (80).
+
+## Group 5ab: workarounds in matched functions (none removed)
+
+- `func_80093DA0`'s `DELAY_SLOT_BARRIER` before `k = 0;`: `k = 0;` after
+  the `save` read, after the decrement, or first without the barrier all
+  let the scheduler move it into the prologue's stores (7 off). The other
+  barriers (`func_80093FFC`, `func_80094368`, `func_800944B8`,
+  `func_80094590`, `func_80094670`), the two `CLOBBER_REG`s and the `$t9`
+  register variables stand for code GCC's passes don't produce: an empty
+  `jr` delay slot, an argument moved again into the register it's already
+  in, and a register shared across calls. The wave 1 notes take these
+  functions for hand-written. Not tried further. `func_80093150`'s `do { }
+  while (0)` around the face loop: not tried (16 off without, by the wave 8
+  notes).

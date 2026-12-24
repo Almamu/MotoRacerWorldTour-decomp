@@ -743,6 +743,12 @@ at each position.
   chunk_27's `func_800481E0` stores to `D_800D5FCC` after five stores
   through the object: declared `int`, GCC moved it above them; declared
   `int D_800D5FCC[2]` (with its neighbour `D_800D5FD0`), it stayed.
+  This replaces `volatile` stores used to hold the order: chunk_57's
+  `func_800846AC` stored its first word through `*(volatile int *)` and
+  the second through a volatile `w`. With `extern int D_800CBD30[1];`
+  (small, so still `$gp`) and `D_800CBD30[0] = a;` it matches without
+  them. The same one-element declaration replaced chunk_58's `asm` alias
+  `D_800C8BACa` (group 5ab).
 - **Words read into locals before the packet's stores.** chunk_51's
   `func_80077BE4` loads a texture's UV word, then its CLUT, before storing
   the packet's size and position: `u16 uv = *(u16 *)&t->u0; u16 c =
@@ -4817,7 +4823,8 @@ field or array element of a global stays ordered with them. chunk_58's
 `Set58 *c`; the original's `lh` stays between the same stores, as an
 array element's does: an alias `extern short D_800C8BACa[1]
 asm("D_800C8BAC");` read as `[0]` (declared small, so still `%gp_rel`)
-matched it. The sign: a global's load where the stores around it would
+matched it. Since group 5ab the only declaration is `extern short
+D_800C8BAC[1];` (the other reader indexes it from there), with no alias. The sign: a global's load where the stores around it would
 pin it, while ours drifts (or a store drifts above it). chunk_57's `func_8008388C` the same
 (`D_800CBD5C`, a pointer, loaded before the HUD's first store in the
 original: 32 to 26 aligned).

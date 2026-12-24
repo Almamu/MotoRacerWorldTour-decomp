@@ -134,8 +134,8 @@ struct Game57 {
 
 extern Time57 D_800D6124; // the clock
 extern u32 D_800D60FC;
-extern int D_800D6100; // the frame's length
-extern int D_800CBD30;
+extern int D_800D6100;    // the frame's length
+extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
 extern Game57 *D_800C5E14;
 extern int D_800D49A4;
 extern int
@@ -730,12 +730,11 @@ int func_80083E78(Hud57 *h, int i) {
         for (k = 0; k < 5; k++) {
             if (n >= k) {
                 D_800C885C = 0;
+                D_800C885D = 0x80;
             } else {
                 D_800C885C = 4;
-            }
-            do {
                 D_800C885D = 0x80;
-            } while (0);
+            }
             func_80077BE4((int)img, 0, x, y);
             x += step;
         }
@@ -937,15 +936,15 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
 }
 
 /* The six settings stored; whether the first four are all set. The first
- * two stores are volatile: the scheduler (it runs backwards) otherwise
- * finds the gp global's store free of the arguments' loads and moves it
+ * store is to an array element: as a scalar's, the scheduler (it runs
+ * backwards) took it for one no store through w can reach and moved it
  * after the others, where the original stores it first. */
 int func_800846AC(int a, int b, int c, int d, int e, int f) {
     int r;
-    int *w = &D_800CBD30;
+    int *w = D_800CBD30;
 
-    *(volatile int *)&D_800CBD30 = a;
-    ((volatile int *)w)[1] = b;
+    D_800CBD30[0] = a;
+    w[1] = b;
     w[2] = c;
     w[3] = d;
     w[4] = e;
@@ -958,9 +957,9 @@ int func_800846AC(int a, int b, int c, int d, int e, int f) {
 }
 
 void func_800846FC(void) {
-    int *w = &D_800CBD30;
+    int *w = D_800CBD30;
 
-    D_800CBD30 = 0;
+    D_800CBD30[0] = 0;
     w[1] = 0;
     w[2] = -1;
     w[3] = 0;
@@ -1142,7 +1141,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80084720);
 /* The dashboard at x, y for the racer shown (w[1]): its scale, the engine
  * speed, the gear and its warnings, then whether it's lit. */
 void func_80084B1C(int x, int y) {
-    int *w = &D_800CBD30;
+    int *w = D_800CBD30;
     Racer57 *s = (Racer57 *)w[1];
 
     if (s && (int)(s->m_00 << 26) >> 27 == 1 &&

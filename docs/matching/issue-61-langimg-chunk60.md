@@ -375,3 +375,14 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   - `do { } while (0)` around case 3's `c0`: 29 aligned, but 146 by
     position and one instruction longer (the block split moves the mask
     after the loads).
+
+## Group 5ab: workarounds in matched functions (none removed)
+
+- `func_800898C4`'s `register int r asm("$3")` (the `$v1` of the far
+  `D_800C8C70`'s load): `return D_800C8C70_far != 0;`, `r = ... != 0`,
+  `int r = 0; if (b->m_10) {...}` all load into `$v0` (3 off); `if (D) return
+  1;` changes the shape (13 off).
+- `func_8008A250`'s dead `k = 0;`: `u < s ? s : u` (23 off), `if (s > u) u
+  = s;` (8), the maximum in `k` (22), stored in each arm (20), a copy `int m = s;` (8),
+  a statement expression with `_a`/`_b` copies (6 to 8). The original's copy
+  `addu $a0, $a2` after the `mflo` only comes with the copy kept live.
