@@ -51,7 +51,7 @@ the first field, and a second pointer to `h` did not change it.
 | Function | State | Notes |
 |---|---|---|
 | `func_8001F7E4` | parked | the particles drawn as sprites: a first draft, registers (263 off, wave 3) |
-| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers only (27 off, group 1i: the count set first, the rotation in a `do { } while (0)`) |
+| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers only (17 off, wave 8: the vectors read in order, the ordering-table entry a local) |
 | `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (24 off, group 1i: the Z scale's sum in an inline) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
 | `func_800203A8` | matches | a node's ends and its slot's box (wave 2) |
@@ -197,3 +197,12 @@ the one with both shifts and the negation separate matches.
   the two shifts in the original's registers. Other operand orders of the
   inline were 31 again. Left: the matrix address, the vertices' ends and
   the loop's registers; 20 more minutes of the permuter found nothing.
+
+## Wave 8, group 1j: `func_8001FCC8` (27 to 17)
+
+The vectors read as `func_8001FEE4` reads them (in field order, the
+`a` shifts in a `do { } while (0)`): 24. Then the permuter's find, the
+ordering table's entry in a local (`u_long *o = ot + z; ADD_PRIM(o,
+p);`): 17. Left: the Z scale's two shifts swapped, the loop counter
+(`$t7` for `$t8`) and the camera's position in other registers.
+`func_8001FEE4` took neither (24, 25 with the local).

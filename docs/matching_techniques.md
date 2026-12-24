@@ -623,6 +623,15 @@ the source; moved there from after the `if`, the function matched (every
 register too). An instruction in a conditional branch's delay slot that
 both paths need is a hint that its statement came before the branch.
 
+- **A value read before the stores it would otherwise follow.** A load
+  the original makes before a run of stores (`lbu $v0, 0($a2)` ahead of
+  `sw`/`sb` into a local struct) stays after them when the C reads it
+  last (`c.m_run = *p;` after `c.m_p = p;`): the stores might alias the
+  load, so the scheduler can't lift it. Read it into a local first
+  (`nx = *(u8 *)p; ...stores...; c.m_run = nx;`). chunk_06's
+  `func_8001EAF4` (67 to 59 off; reusing `run`, an `s8`, gave `lb` and
+  other registers).
+
 ### Result variables
 
 - **The found path through the common return.** chunk_38's
@@ -1727,6 +1736,22 @@ more, the rest lines up (412 off).
   with the 4 in the offset; `a[i + 1]` computes `i + 1` first
   (`func_8006C4A0`).
 
+- **A large constant subtracted through a local.** `d -= 0x6487E` is
+  folded to `d + -0x6487E` (`lui 0xFFF9; ori 0xB782; addu`); the
+  original's `lui 6; ori 0x487E; subu` came from `int k = 0x6487E; d -=
+  k;` in that branch (`d += 0x6487E` in the other branch stays a
+  literal, and reorg shares the `lui` in the branch's delay slot). The
+  constant in one local for both branches was hoisted above the test.
+  chunk_09's `func_80024D0C`.
+- **Divided in place.** `x0 /= 4096;` keeps the quotient in the
+  variable's register (`sra $a2, $v0, 12` with `$a2` the dividend's);
+  `c0 = x0 / 4096` gave a new register and a copy. chunk_06's
+  `func_8001EAF4`.
+- **`-a + b` for the loads' order.** `b->m_3A0 - b->m_39C` as an
+  argument loads `m_3A0` first; the original loads `m_39C` first, which
+  `-b->m_39C + b->m_3A0` gives (same `subu`). chunk_09's
+  `func_80024D0C`.
+
 ### Pointers and locals
 
 - **Field addresses spilled to the stack: C++ references.** When the
@@ -2372,6 +2397,33 @@ the shifts on the whole word, `(e->m_flags << 26 >> 27) == 1` (chunk_05's
 (`static inline int Kind40(Bk40 *b) { return b->m_bits.m_kind; }`,
 compared as `Kind40(b) == 1`) does the same: GCC 2.91 inlines in RTL,
 after fold-const's mask test (chunk_40's `func_800618BC`).
+
+**An addressable local's slot, and where the spills go.** GCC 2.91
+rounds a BLKmode local (a struct or array) up to 8 bytes, and the
+pseudos reload puts on the stack go after the locals. chunk_06's
+`func_8001EAF4` had a 0x14-byte cursor struct at 0x20 whose last field,
+an `int` passed by address, made it 0x18: the three spilled values went
+to 0x38, 0x40 and 0x44 and the frame was 8 bytes too big. The index as
+its own `int` after the struct (`Cursor06 c; int idx; ... int *pidx =
+&idx;`) is a 4-byte slot at 0x30, and the spills took the original's
+0x34, 0x38 and 0x3C. When a frame is 4 or 8 bytes off and every stack
+offset after one point is off, check the locals' sizes before the
+register allocation.
+
+**A pointer argument of an asm macro in a local.** chunk_07's
+`func_8001FCC8` went from 24 to 17 off with the ordering table's entry
+in a block-local (`u_long *o = ot + z; ADD_PRIM(o, p);`) rather than
+`ADD_PRIM(ot + z, p)` (a permuter find); `func_8001FEE4`, its twin,
+didn't take it.
+
+**Inlines with pointer and int parameters for vector copies.** chunk_09's
+`func_80024D0C` went from 146 off to 6 with a matrix's z column read
+through `MatColZ09(Vector3 *v, MATRIX *m)` (the three reads into locals,
+then the stores: the first store by the field's name, the others through
+`v`) and an `SVECTOR` set through `SVecSet09(v, int x, int y, int z)`
+(`lh`, not `lhu`, for the angles copied); the last 6 were
+`func_80099B60` called through its `void` alias
+(`func_80099B60_void`, as the chunk's bike-matrix function already did).
 
 ### Struct copies
 

@@ -552,16 +552,14 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001E458);
 #endif
 
 #ifdef NON_MATCHING
-/* A first draft (355 instructions of 359; 12 opcode runs out of place):
- * the frame is 8 bytes larger. The original keeps r->m_30, the second
- * half-slope and the width on the stack at 0x34, 0x38 and 0x3C (s2 and s3
- * being the reload registers for MULSHIFT's shift), where GCC gives the
- * slope and the width s2 and s3 first and spills them to 8-aligned slots, so
- * every stack offset after 0x34 differs. Otherwise registers and a few
- * copies: the original copies the first column twice (into the walk's
- * count and its start, as an inline function's argument would be) and the
- * walk's result once, and negates it again on each side of its sign test.
- * The walk is written with gotos in the original's block order. */
+/* 59 of 359 instructions differ, the frame and shape right but for the
+ * walk's start (docs/matching/issue-7-langimg-chunk06.md). The walk's
+ * cell index is its own int after the cursor (so r->m_30, the second
+ * half-slope and the width take 0x34 to 0x3C), the columns are divided in
+ * place and the row inside the index. Left: the original copies the first
+ * column into the walk's count before its start (`addu $a3, $a2`), and
+ * computes the row first, into $a1; registers follow from there. The walk
+ * is written with gotos in the original's block order. */
 /* A triangle half's rows walked (func_8001E458): each row's span of
  * columns, xa to xb widened by half a slope each way and clipped to the
  * racer's width, looked up in the row's run-length table (runs of cells,
@@ -599,12 +597,12 @@ struct Cursor06 {
     u16 m_base;
     s8 *m_runs;
     s8 *m_p;
-    int m_idx;
 };
 
 void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
     u8 buf[0x20];
     Cursor06 c;
+    int idx;
     int xa, xb;
     int ha, hb;
     int w;
@@ -656,18 +654,16 @@ void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
                     x1 += 0x1000;
                     if (x1 >= 0) {
                         Row06 **rp;
-                        int row, c0, c1;
                         int n;
                         Cell06 *cell;
 
                         if (x1 >= w) {
                             x1 = w;
                         }
-                        row = s->m_z / 4096;
-                        c0 = x0 / 4096;
-                        c1 = x1 / 4096;
-                        rp = &((Row06 **)r->m_1C)[row];
-                        n = c1 - c0;
+                        x0 /= 4096;
+                        x1 /= 4096;
+                        rp = &((Row06 **)r->m_1C)[s->m_z / 4096];
+                        n = x1 - x0;
                         if (*rp != 0) {
                             int skip;
                             int filled = 0;
@@ -676,15 +672,19 @@ void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
                             int left = 0;
                             int i = 1;
                             int nr;
-                            int *pidx = &c.m_idx;
+                            int *pidx = &idx;
                             s8 *p;
                             int run;
+                            int start;
+                            int k;
+                            u8 nx;
 
-                            skip = c0;
+                            skip = x0;
+                            start = skip;
                             c.m_n = (*rp)->m_n;
                             c.m_base = (*rp)->m_base;
                             c.m_runs = (*rp)->m_runs;
-                            c.m_idx = 0;
+                            idx = 0;
                             p = c.m_runs;
                             nr = c.m_n;
                             run = *p++;
@@ -700,7 +700,7 @@ void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
                             }
                         gap:
                             *pidx = c.m_base + filled;
-                            off = c0 - seen - run;
+                            off = start - seen - run;
                             left = *p - 1;
                             goto done;
                         pos:
@@ -727,12 +727,14 @@ void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
                                 goto gap;
                             }
                         done:
+                            nx = *(u8 *)p;
+                            k = off;
                             c.m_p = p;
                             c.m_i = i;
                             c.m_left = left;
-                            c.m_run = *p;
-                            if (off >= 0) {
-                                cell = &cells[c.m_idx];
+                            c.m_run = nx;
+                            if (k >= 0) {
+                                cell = &cells[idx];
                                 goto sel;
                             }
                             goto chk;
@@ -744,21 +746,21 @@ void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
                             *pidx = c.m_base + filled + skip;
                             goto done;
                         chk:
-                            if (c.m_idx != -1) {
-                                cell = &cells[c.m_idx];
+                            if (idx != -1) {
+                                cell = &cells[idx];
                             } else {
                                 cell = 0;
                             }
                         sel:
-                            if (off >= 0) {
-                                if (n >= -off) {
-                                    goto ok;
+                            if (k >= 0) {
+                                if (n < -off) {
+                                    n = 0;
                                 }
+                                goto ok;
                             } else {
-                                int g = -off;
-
-                                if (n >= g) {
-                                    n -= g;
+                                k = -off;
+                                if (n >= k) {
+                                    n -= k;
                                     goto ok;
                                 }
                             }

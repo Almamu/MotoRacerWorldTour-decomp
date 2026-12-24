@@ -715,11 +715,30 @@ void func_80024C90(Bike *b) {
     FrameCopy(&b->m_580, b->m_230);
 }
 
-#ifdef NON_MATCHING
-/* A first draft (146 off; 181 before the second abs() was the builtin): right in shape, but registers differ throughout (the bike in $s1, the original's in $s2) and the matrix's column is read through a pointer there */
+// A matrix's z column, read into locals first
+static inline void MatColZ09(Vector3 *v, MATRIX *m) {
+    int x = m->m[0][2];
+    int y = m->m[1][2];
+    int z = m->m[2][2];
+
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
+
+static inline void SVecSet09(SVECTOR *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
+
 /* The bike's angles from its 4.12 radians; its heading from its matrix,
  * or (on the ground, under way, not turning too far) turned towards its
- * yaw; its side and up from the heading. */
+ * yaw; its side and up from the heading. The matrix columns and the angles
+ * through inlines taking pointers and ints, abs() for both absolute values,
+ * the turn's subtraction through a local constant (subu), the yaw's
+ * difference as -a + b (the loads' order), and func_80099B60 called as
+ * void. */
 void func_80024D0C(Bike *b) {
     int d, ad;
 
@@ -728,10 +747,12 @@ void func_80024D0C(Bike *b) {
     b->m_rz = (b->m_39C << 12) / 0x6488;
     if (!b->m_58 && !b->m_F8) {
         d = b->m_394 - b->m_398;
-        ad = IABS(d);
+        ad = abs(d);
         if (ad > 0x3243F) {
             if (d > 0) {
-                d -= 0x6487E;
+                int k = 0x6487E;
+
+                d -= k;
             } else if (d < 0) {
                 d += 0x6487E;
             } else {
@@ -741,9 +762,7 @@ void func_80024D0C(Bike *b) {
         }
     same:
         if (b->m_F0 > 500 || b->m_14F || b->m_29C < 0x1000 || ad >= 0x3334 || b->m_2E0) {
-            b->m_330.vx = b->m_mat.m[0][2];
-            b->m_330.vy = b->m_mat.m[1][2];
-            b->m_330.vz = b->m_mat.m[2][2];
+            MatColZ09(&b->m_330, &b->m_mat);
             func_80099D74(&b->m_330, 14);
         } else {
             int dx = b->m_3B0 - b->m_3B4;
@@ -756,7 +775,7 @@ void func_80024D0C(Bike *b) {
             } else {
                 r = 0x4CC;
             }
-            func_80022DE4(&b->m_330, 26, r, 12, d, 16, b->m_3A0 - b->m_39C, 12);
+            func_80022DE4(&b->m_330, 26, r, 12, d, 16, -b->m_39C + b->m_3A0, 12);
         }
         VecCopy(&b->m_33C, &b->m_330);
         if (ad > 0x200) {
@@ -769,23 +788,13 @@ void func_80024D0C(Bike *b) {
             Vector3 t;
         } p;
 
-        p.r.vx = b->m_rx;
-        p.r.vy = b->m_ry;
-        p.r.vz = -b->m_rz;
+        SVecSet09(&p.r, b->m_rx, b->m_ry, -b->m_rz);
         func_80097F68(&m, &p.r);
-        p.t.vx = 0;
-        p.t.vy = 0;
-        p.t.vz = 0;
-        m.t[0] = 0;
-        m.t[1] = 0;
-        m.t[2] = 0;
-        b->m_330.vx = b->m_mat.m[0][2];
-        b->m_330.vy = b->m_mat.m[1][2];
-        b->m_330.vz = b->m_mat.m[2][2];
+        VecZero(&p.t);
+        SetTrans(&m, &p.t);
+        MatColZ09(&b->m_330, &b->m_mat);
         func_80099D74(&b->m_330, 14);
-        b->m_33C.vx = m.m[0][2];
-        b->m_33C.vy = m.m[1][2];
-        b->m_33C.vz = m.m[2][2];
+        MatColZ09(&b->m_33C, &m);
         func_80099D74(&b->m_33C, 14);
     }
     if ((u8)(b->m_58 - 1) >= 2) {
@@ -793,7 +802,7 @@ void func_80024D0C(Bike *b) {
 
         func_80022D20(&u, &b->m_33C);
         func_800997A4(&w, &u);
-        func_80099B60(&u, &w, &b->m_33C, 26);
+        func_80099B60_void(&u, &w, &b->m_33C, 26);
         VecCopy(&b->m_348, &u);
         func_800990E8(&b->m_348, 26);
     }
@@ -801,9 +810,6 @@ void func_80024D0C(Bike *b) {
     b->m_398 = b->m_394 + (b->m_F8 << 4);
     b->m_3A0 = b->m_39C;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_09", func_80024D0C);
-#endif
 
 /* The bike's heading on the ground as an angle (2pi = 0x6488 << 4); kept
  * when it has turned by more than 64 since, the difference wrapped. */
