@@ -741,7 +741,10 @@ out:
 }
 
 #ifdef NON_MATCHING
-/* The layout matches up to the binary search; registers and the search's scheduling differ (74 off) */
+/* Registers (40 off, from 74): the step and the result swapped in $s3 and $s5;
+ * in the binary search the hash is in $t0 in the original (in $a3 here), the
+ * last entry's address is multiplied before the first test, and each probe's
+ * hash is loaded into $v0 and copied into x in the loop's delay slot. */
 /* The block with this name (any case), by its hash. */
 Blk72 *func_800A1EFC(Pack72 *h, char *name) {
     char buf[0x200];
@@ -765,15 +768,17 @@ Blk72 *func_800A1EFC(Pack72 *h, char *name) {
                 u32 lo = 0;
                 u32 mid;
                 u32 x;
+                Blk72 *p;
 
                 if (hash < ((Blk72 *)e)->m_hash) {
-                    return r;
+                    goto out;
                 }
                 if (((Blk72 *)(e + hi * step))->m_hash < hash) {
-                    return r;
+                    goto out;
                 }
                 mid = hi >> 1;
-                x = ((Blk72 *)(e + mid * step))->m_hash;
+                p = (Blk72 *)(e + mid * step);
+                x = p->m_hash;
                 while (hash != x) {
                     if (x < hash) {
                         lo = mid + 1;
@@ -781,23 +786,28 @@ Blk72 *func_800A1EFC(Pack72 *h, char *name) {
                         hi = mid - 1;
                     }
                     if (hi < lo) {
-                        return r;
+                        goto out;
                     }
                     mid = lo + ((hi - lo) >> 1);
-                    x = ((Blk72 *)(e + mid * step))->m_hash;
+                    p = (Blk72 *)(e + mid * step);
+                    x = p->m_hash;
                 }
-                r = (Blk72 *)(e + mid * step);
+                r = p;
             } else {
                 while (hash != ((Blk72 *)e)->m_hash) {
                     if (!--n) {
-                        return r;
+                        goto out;
                     }
-                    e += step;
+                    // (in do { } while (0), a sweep's find: 51 off to 40)
+                    do {
+                        e += step;
+                    } while (0);
                 }
                 r = (Blk72 *)e;
             }
         }
     }
+out:
     return r;
 }
 #else

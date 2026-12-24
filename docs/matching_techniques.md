@@ -658,7 +658,10 @@ both paths need is a hint that its statement came before the branch.
 - **Nested `if`s, not an early return.** chunk_20's `func_8003B038`
   returns its result's register on both early exits (`addu $v0, $s3`):
   `if (a) { if (b) { ... } } return r;` gave it; `if (!a) return r;`
-  returned a constant 0.
+  returned a constant 0. Early exits as `goto out;` to the one `return r;` work as
+  well: chunk_72's `func_800A1EFC` (a binary and a linear search, five
+  exits) went from 57 off to 51 with them, each `return r;` having been a
+  `j` with a 0 in its slot.
 - **Assign the result last.** `r = 1` before the stores made GCC reuse
   `r`'s register for the `1` of `1 << voice`; the original loads `1`
   twice. With `r = 1;` after the stores it matches (`func_80011924`).

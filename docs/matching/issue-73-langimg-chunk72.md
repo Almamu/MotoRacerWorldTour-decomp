@@ -45,7 +45,7 @@ macro.
 | `func_800A1B54` | matches | the sounds' data by id (the data pointer declared small) |
 | `func_800A1BD0` to `func_800A1C74` | match | the CD's start, a file searched for twice |
 | `func_800A1CF8` | matches | the CD reader |
-| `func_800A1EFC` | parked | a block by its name's hash (74 off) |
+| `func_800A1EFC` | parked | a block by its name's hash: registers (40 off) |
 | `func_800A207C` | matches | a file's header, its entries' positions |
 | `func_800A2148`, `func_800A2234` | match | a block read with a CRC check; a block by name |
 | `func_800A2290` to `func_800A2304` | match | wrappers, a fast fill |
@@ -218,3 +218,15 @@ macro.
   `func_800A2AC0`, `func_800A2DA8`), and the committed shape gets no closer
   with them (23), so nothing was committed. `range` left uninitialized:
   64 to 66.
+- `func_800A1EFC` (a block by its name's hash) from 74 off to 40: the
+  probed entry through a pointer `p` (`p = (Blk72 *)(e + mid * step); x =
+  p->m_hash;`, then `r = p;` when found, the original's `addu $s3, $v1`:
+  57), the five early `return r;`s as `goto out;` to one `return r;` at
+  the end (they returned a constant 0: 51), and the linear walk's `e +=
+  step;` in `do { } while (0)` (a `tools/sweep.py dowhile` find: 40). Left,
+  registers: the step and the result in each other's saved registers
+  (`$s5` and `$s3`), and the binary search's hash in `$t0` in the
+  original, with each probe's hash loaded into `$v0` and copied into `x`
+  in the loop's delay slot (a temporary for the load, the loop as
+  `do { } while`, or the last entry's address computed before the first
+  test: 40 to 58).
