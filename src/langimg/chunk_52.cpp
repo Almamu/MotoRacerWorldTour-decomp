@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "gte.h"
 #include "mulshift.h"
+#include "match.h"
 #include "langimg/mesh.h"
 
 /* The display: its environments, the vsync and drawsync callbacks (docs/matching/issue-53-langimg-chunk52.md) */
@@ -579,13 +580,14 @@ static inline void ScaleRow52(Mat52 *m, Lens52 *l) {
     m->t.y = MULSHIFT(m->t.y, l->m_40, 12);
 }
 
-#ifdef NON_MATCHING
-// Registers only (6 off): the last row's scale in $v1 (ours $a3). The numerator read into a
-// local before the first shifted denominator, and the screen position sign-extended in a
-// statement of its own, gave the rest (38 off before); the angle kept in the screen position's
-// variable (`ofx >>= 16; sxy = ((sxy - ofx) << 2) & 0xFFF;`) its $a1 (16 to 10), and MAC1-3 read
-// and set one register at a time (GTE_MFC2 and GTE_CTC2, not GTE_GET_MAC and GTE_SET_TRANS)
-// their $v1, $a0, $v0 (10 to 6).
+// The numerator read into a local before the first shifted denominator, and the screen position
+// sign-extended in a statement of its own, gave most registers (38 off before); the angle kept in
+// the screen position's variable (`ofx >>= 16; sxy = ((sxy - ofx) << 2) & 0xFFF;`) its $a1, and
+// MAC1-3 read and set one register at a time (GTE_MFC2 and GTE_CTC2, not GTE_GET_MAC and
+// GTE_SET_TRANS) their $v1, $a0, $v0. The OPAQUE(k) before GTE_SET_ROT_VA is an insn of its own
+// between the last MULSHIFT and the rotation: local alloc widens a value's life by its neighbours
+// (room for sched2), and without it the MULSHIFT's unused temporary reached GTE_SET_ROT_VA's
+// clobbers ($v1, $a0) and took $a3 for the original's $v1.
 /* A sprite in 3D: the model's quad drawn facing the camera at m's position, turned by where it
  * lands on the screen, as bright as m faces the camera (nothing when it faces away). */
 void func_80079DC0(Mdl52 *o, Mat52 *m) {
@@ -681,6 +683,7 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
         r.m[2][1] = 0;
         r.m[2][2] = 0x1000;
         ScaleRow52(&r, l);
+        OPAQUE(k);
         GTE_SET_ROT_VA(&r);
         {
             u8 *pc = col;
@@ -696,6 +699,3 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
     }
     GTE_SET_ZSF(za, zb);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_80079DC0);
-#endif

@@ -3324,6 +3324,20 @@ one-insn life, so its priority beats a quotient used once or twice
 further down, and it takes the register the quotient wants
 (`func_80087900`'s last 2 off).
 
+**An insn between two neighbours: local alloc's widened lives.** Under
+`INSN_SCHEDULING` local alloc first tries each block-local value with its
+life stretched over the insns next to it (so that sched2 has room), and
+gives it a register none of them use. A value with one reference (an
+asm's unused output, a remainder) goes last, so it takes what its
+neighbours leave: chunk_52's `func_80079DC0` has its last `MULSHIFT`
+right before `GTE_SET_ROT_VA`, whose `$v1`/`$a0` clobbers then reached the
+`MULSHIFT`'s unused temporary, which took `$a3` for the original's `$v1`
+(found by clobbering one register at a time: with `$4` alone it took
+`$v1`). `OPAQUE(k)` (match.h) on a value live there, between the two, is
+one more insn that emits nothing and isn't a scheduling barrier, and the
+temporary took `$v1` (6 off to a match). An `__asm__ volatile("")` there
+moves the register too, but stops sched2 moving insns across it.
+
 **A product apart from its operand needs both arms to mention it.** In
 `func_80087900` the original shifts the pitch into `$v1` and multiplies
 into `$a0` in both arms of an if/else, so they're two variables (`p`
@@ -4041,7 +4055,7 @@ two (or two merged into one).
 |---|---|---|
 | `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `func_800A0584`) is the same loop and matched the same way. |
 | `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `func_80094368` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `func_800944B8`, `func_80093DA0`: the first statements stay after the prologue's stores; `func_80093FFC`: the last stores before the epilogue's loads. |
-| `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `func_800803C4`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"). |
+| `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `func_800803C4`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. |
 
 ### The GTE and other inline assembly
