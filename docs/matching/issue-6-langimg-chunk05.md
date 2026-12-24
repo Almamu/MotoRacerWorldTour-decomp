@@ -19,7 +19,7 @@ ring's first), a racer and its slot, a camera's state.
 | `func_8001B778` | matches | the entries sorted by kind (as chunk_04's `func_8001B6B4`, counts on the stack) |
 | `func_8001B84C` | matches | the race state's frame |
 | `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 10 opcode runs out of place, 717 instructions for 715, 19 off aligned (wave 8, group 1k) |
-| `func_8001C4A0` | parked | a position along the track: registers (114 aligned, group 1r) |
+| `func_8001C4A0` | parked | a position along the track: registers (84 aligned, group 1s) |
 | `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 48 off, from 95, wave 4) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
 | `func_8001CC14` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
@@ -297,3 +297,21 @@ read, and the loop as a `for` with the read in its init: all 114, the
 same code. Both reads are the same RTL by the time jump2 cross-jumps
 (same hard registers), so a difference has to survive reload: a value of
 another type or a second pointer (`func_80017E64`), not a spelling.
+
+Then 114 to 84 aligned: the wrap into the next section after the search
+(`np = t->m_sections[ns].m_next; ns = 0;`) in a `do { } while (0)`. The
+loop weighting raises `np` (8 references over 65, 3692) and `ns` (1935)
+past the track (2222 to `ns`'s old 1613), so the track gets the
+original's `$s1`. `np` and `ns` are now swapped (`$s0`/`$s2` for the
+original's `$s2`/`$s0`). The same around the whole wrap was 99, around
+its test 84 (one more instruction); `ns = s` or `ns = 0` alone in a `do`,
+and the later wrap (`s = ns; p = np + 1; ...`) in a `do` in any of four
+places: 84 to 112. `tools/sweep.py dowhile` and `swap` from there found
+nothing better.
+
+Also left: `s << 2` is kept in a register (`$t2`, set to 0 with `s` in
+the wrap) and reused for the later `tab[s]`, where the original computes
+`s * 20` again each time (`sll`, `addu`, `sll`). With `-fno-gcse` that
+goes (135 aligned, other code worse), so it is probably gcse's
+redundancy elimination; `-fno-cse-follow-jumps` gives the original's
+264 instructions (87 aligned).
