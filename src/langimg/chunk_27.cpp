@@ -794,8 +794,6 @@ void func_80048DD0(Obj27 *o, int f) {
 }
 
 /* Each racer given its tile's slot: the players', the race's, then the others'. */
-#ifdef NON_MATCHING
-// The original keeps the players' count on the stack and the tile's call in other registers (75 off with -fmove-all-movables)
 int func_80048EC4(Obj27 *o) {
     Peer27 *p = func_80078FC4(D_800CBC94, o->m_state);
     int r = VCALL1(o, 20, 1);
@@ -804,30 +802,27 @@ int func_80048EC4(Obj27 *o) {
         int n = 1;
         int i;
         Tile27 *t;
-        void **q;
-        Elem27 *e;
-        int *k;
 
         if (o->m_378->m_00 & 0xA8) {
             n = 2;
         }
         i = n - 1;
-        q = &o->m_43C[i];
-        e = &o->m_49C[i];
-        k = &o->m_BC[i];
         do {
-            t = (Tile27 *)VCALL1(p, 14, *k--);
-            func_8001D1C4(e, t->m_A0);
+            t = (Tile27 *)VCALL1(p, 14, o->m_BC[i]);
+            func_8001D1C4(&o->m_49C[i], t->m_A0);
             t->m_F0 = o->m_450;
             t->m_F4 = o->m_454;
+            t->m_9C = o->m_43C[i];
             i--;
-            e--;
-            t->m_9C = *q--;
         } while (i >= 0);
         func_8001D1C4(&D_800CA7D8, func_800891E8(&p->m_30, o->m_BC[0])->m_A0);
         for (i = 2; i >= 0; i--) {
             if (i < n || i == 2) {
-                t = (Tile27 *)VCALL1(p, 14, i == 2 ? 2 : o->m_C4[i]);
+                if (i == 2) {
+                    t = (Tile27 *)VCALL1(p, 14, 2);
+                } else {
+                    t = (Tile27 *)VCALL1(p, 14, o->m_C4[i]);
+                }
                 func_8001D1C4(&o->m_7A4[i], t->m_A0);
                 t->m_9C = o->m_444[i];
             }
@@ -835,9 +830,6 @@ int func_80048EC4(Obj27 *o) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", func_80048EC4);
-#endif
 
 int func_800490C8(Obj27 *o) {
     int v = VCALL(o, 21);

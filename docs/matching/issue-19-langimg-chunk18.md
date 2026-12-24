@@ -62,7 +62,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_80035518` | parked | a shape out of the ground: two registers of the max-abs helper (18 off) |
-| `func_80035904` | asm | 914 instructions |
+| `func_80035904` | parked | the shape against the ground: by the points touching, turned about them (563 off, Group 2e, wave 4) |
 | `func_8003674C` | matches | a shape's points placed |
 | `func_80036850` | matches | a bike's channel and sound |
 | `func_80036964` | parked | the shape's flight frame: registers and spills (588 off, the frame laid out as the original's) |
@@ -110,3 +110,63 @@ version of the same tree matched too; the empty case is the plainer.
 
 A flag sweep: `func_80036964` is 539 off with `-fno-rerun-cse-after-loop`
 (588 without); `func_80035518` is far off with it or `-fno-gcse`.
+
+## Group 2e, wave 4
+
+`func_80035904` (914 instructions, never written before) is written and
+parked at 563 off (47 opcode runs out of place, from 876). It is one
+frame of the shape's flight against the ground: the points that touch
+(`m_00` set) are gathered, the speed copied (dropped by 200 below 100),
+and then by how many touch:
+
+- 0: the shape turned by its spin (`m_08`) about its centre
+  (`func_800372E8`'s matrix with its translation set so that it turns about
+  a point, multiplied into the matrix at 0x60).
+- 2: if the two normals' sum points along the speed, both points are let
+  go; else, if the two contacts are on either side of the speed (or flag
+  `m_C1`), the spin is kicked by a turn about the line between them and the
+  shape turned about the first; otherwise the point further along the speed
+  is let go and it falls through to 1.
+- 1: the spin kicked by a turn about the contact (the angle from the
+  speed along the lever, over the point's radius at 0x28, at most 0x1000),
+  then turned about it.
+- more: the speed's part along the mean normal taken out, the rest scaled
+  down; if still over 1000, the shape turned about the contacts' centre.
+
+Last, the position moved by the speed times the frame's time
+(`D_800D6100 << 12 / 33`), gravity, the rest flag (`m_07`) when it moved
+less than 1000, the touch-count change flag (`m_C3`), and the spin and
+speed damped while touching or slow. `Shape18` gained `m_06`-`m_08`,
+`m_38`, `m_50` and `m_C1`-`m_C3`; `Pt18` gained `m_28` (the radius) and
+`m_30` (its flags).
+
+What placed it:
+
+- The frame (0x180) and every slot: the pivot's two blocks (`{ Vec18 d,
+  rc; } { MATRIX n; }`) as a macro, so `n` takes `d`'s slot as in the
+  original (an inline's sub-blocks don't share slots, the case 0 code
+  doesn't: it is written out flat). The spin's matrix in cases 1 and 2
+  comes from an inline that writes through a pointer (`SpinM18(&r, o)`:
+  its own matrix, then one copy), returning it by value added a second
+  copy. The angles from `func_800984A0` returned by value from an inline
+  into a local (`SVECTOR d = Angles18(m)`: the local at 0x120, the inline's
+  at 0x128). The turn matrix is the same local as the spin's (one slot,
+  `Kick18` writing into it).
+- `dt = D_800D6100;` then `dt = (dt << 12) / 33;` loads it straight into
+  `$fp`. `k = 2500;` before the call keeps the original's `mult` by a
+  register (as a constant GCC folded `* 2500 / 25` into shifts).
+- The `m_C1` tests as `if (n >= 3) ... else if (n == 1) ... else if (n ==
+  2)`, the two `n == 2` tests cross-jumped into the `n == 1` one; `(m_30 &
+  1) == 0` for `andi`/`bnez`.
+- `func_800998D0(&d, c, ApplyR18(&rc, &r, c))` (an inline returning `out`
+  around an inline around `func_80098768`) and dropping the `MATRIX *m =
+  &o->m_60` pointer in the tail (the permuter's find) put the shape in
+  `$s4` and halved the count (876 to 563).
+
+What's left: which addresses are kept in saved registers (the original's
+`&d`, `c` and `r.t`; here `&r` and `&rc`; in cases 1 and 2 the original
+keeps the turn matrix's address), the spin's sum (the old x and y loaded
+before the angles' copy), and the struct copies' `$t2`-`$t5` (here
+`$t1`-`$t4`). A pointer to the turn matrix (`MATRIX *pm = &r`, the
+permuter's idea) gives the original's structure there (38 runs) but moves
+every register after it.
