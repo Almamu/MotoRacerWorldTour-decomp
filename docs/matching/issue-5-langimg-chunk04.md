@@ -412,3 +412,32 @@ priority 1273) is global alloc's last and is spilled, so `n`, `best` and
 the rest are a register along. The original has `t` in `$s6`, above `n`
 (1985 here) and the two side vectors' addresses (1613, 1449), which it
 spills.
+
+## Group 1v: `func_8001B350` (73 to 7 aligned)
+
+The original's copy at the cell test (`t->m_08 = *v` when the position
+is in the cell) stores through the loop's hoisted `&t->m_08` (`$s3`, the
+first word through `8($s6)` as CSE folds it), so that copy is inside the
+loop. As a statement after the `while` it is outside, and it computed
+the address again with `t` spilled. In the loop's condition, `while (k =
+-1, func_8001AF3C(...), !func_8001ABBC(...) || (VecCopyL04(&t->m_08, v),
+0))`, the test rotated to the loop's bottom keeps the copy in the loop:
+29 aligned, with `t` in `$s6`. Each found branch copies and leaves (`goto
+out`) itself; cross-jumping merges their stores with the exit copy's, as
+in the original. A `for (;;)` with the test and copy at the top isn't
+rotated (82); the test and copy at the bottom with a `goto` to them
+leaves no loop notes (111).
+
+Then: the neighbour's test as an `if (nb == -0x7FFF) next = 0; else next
+= cur + nb;` (the ternary was the branch the other way round, 27 to 24);
+`n = 10;` after the `memset` (the original's `li` is in its delay slot);
+and `k = -1;` set in each of the lookup's two branches, not once before
+them. That gives `k` the reference that puts it (6614 before) above the
+hoisted address `d` (6829), into `$s2` as the original (24 to 7).
+
+Left (15 off, 7 aligned): the prologue. The original saves all ten
+registers before copying `t` and `v` and setting `memset`'s arguments;
+here the copies and arguments are scheduled among the saves. An empty
+`asm` at the start can't help (the parameters are copied before it, 4
+aligned with the parameters copied into locals after it). The `sweep.py`
+swaps and do-whiles found nothing.
