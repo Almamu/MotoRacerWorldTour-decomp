@@ -117,3 +117,21 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   `$a0`/`$a1`/`$a2`). The clamp into a temporary gives the copy but one
   more instruction elsewhere (144 off). A 15-minute permuter run found
   only a copy of the state for its second test (90 off).
+
+## Wave 4 (group 3)
+
+- `func_8006A028`: 6 to 5 off with y's distance taken into a local
+  before its test (the permuter's). The leading-zero count is still in
+  `$v0` where the original has `$v1`. Not it: the count written into
+  `sx`, 30 in a local, `-lz + 30`, the asm split in two, a register
+  variable in `$v1` (37 off).
+- `func_8006B134` (36 off): the original builds the mode packet from
+  the pointer it already has in a register (`addu $v0, $t1, $zero`,
+  stores at 0x24 and 0x28, then the global stored back and the second
+  `ADD_PRIM` through that register), so the C is
+  `p = (u32 *)(D_800C8C70 + 0x24); p[0] = ...; p[1] = ...;
+  D_800C8C70 = (char *)p; ADD_PRIM44(D_800CBDC0 + 1, p);`. With that the
+  function has the original's length (128 to 127 built), but its
+  registers differ more (44 off), so it isn't applied. What's left is
+  register allocation: the packet pointer and the two colour constants
+  (`$a2`, `$a3`, `$t0`) and `ADD_PRIM`'s `$a1`.

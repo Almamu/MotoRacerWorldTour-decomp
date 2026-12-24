@@ -137,3 +137,15 @@ added them the other way round.
   at 0x800B76E8 with it), as chunk_54 was into chunk_54c.
   `func_80059ECC`, `func_80059FAC` and `func_8005A594` match with it too;
   `func_8005A148` goes from 49 to 52 off.
+
+## Wave 4 (group 3)
+
+`func_8005A148` (chunk_36b) goes from 52 to 49 off without chunk_36b's
+`-fno-gcse`: GCSE then keeps `D_800C690C`'s `%hi` in `$s3` for both of
+its uses (the original's `lui $s3`). What's left is the 0xA8 branch's
+last call. The original loads `o->m_B8` first and puts the name's `%lo`
+in the jump's delay slot, joining the shared tail before
+`addiu $a2, $zero, 2`. GCC adds the `%lo` first and fills the slot from
+the tail. Arguments read into locals didn't change it, and a
+`do { } while (0)` around the call gave 47. If this one matches, it
+wants a cut (a chunk_36c with GCSE on).
