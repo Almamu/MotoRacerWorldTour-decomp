@@ -258,7 +258,10 @@ void func_8006D420(Mgr46 *m, int k) {
 /* A voice set up from its bank's next definition, its values spread at
  * random. */
 #ifdef NON_MATCHING
-// Registers: the definition and the running value swap $s0 and $s1
+// 14 off (56 before): each random value in a variable of its own (one `x` for the four outranks
+// the definition for $s0) and the last two fields read before the other stores give the
+// original's registers. Left: the original loads the definition first, before the stores
+// (GCC just before its test), and reads d->m_36 into $v1 and v->m_20 into $a0 (ours the reverse).
 void func_8006D4B0(Voice46 *v) {
     Def46 *d = v->m_04;
 
@@ -269,7 +272,6 @@ void func_8006D4B0(Voice46 *v) {
     v->m_14 = D_800D6124.m_t;
     if (d) {
         u16 *p;
-        int x;
 
         d = v->m_00->m_04[v->m_0C++];
         if (v->m_0C == v->m_00->m_00) {
@@ -286,34 +288,46 @@ void func_8006D4B0(Voice46 *v) {
             p += func_800B6318() % d->m_0C;
         }
         v->m_0E = *p;
-        x = d->m_30;
-        if (d->m_32) {
-            x += func_800B6318() % d->m_32;
+        {
+            int x = d->m_30;
+
+            if (d->m_32) {
+                x += func_800B6318() % d->m_32;
+            }
+            v->m_20 = x;
         }
-        v->m_20 = x;
-        x = d->m_10;
-        if (d->m_14) {
-            x += func_800B6318() % d->m_14;
+        {
+            int x = d->m_10;
+
+            if (d->m_14) {
+                x += func_800B6318() % d->m_14;
+            }
+            v->m_18 = x;
         }
-        v->m_18 = x;
-        x = d->m_18;
-        if (d->m_1C) {
-            x += func_800B6318() % d->m_1C;
+        {
+            int x = d->m_18;
+
+            if (d->m_1C) {
+                x += func_800B6318() % d->m_1C;
+            }
+            v->m_1C = x;
         }
-        v->m_1C = x;
-        x = d->m_0D;
-        if (d->m_0E) {
-            x += func_800B6318() % d->m_0E;
+        {
+            int x = d->m_0D;
+
+            if (d->m_0E) {
+                x += func_800B6318() % d->m_0E;
+            }
+            v->m_29 = x;
         }
-        v->m_29 = x;
     }
+    v->m_24 = d->m_36;
+    v->m_22 = v->m_20;
     v->m_04 = d;
     v->m_26 = 0x40;
     v->m_2C = 0;
     v->m_30 = 0;
     VecZero46(&v->m_34);
-    v->m_24 = d->m_36;
-    v->m_22 = v->m_20;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006D4B0);

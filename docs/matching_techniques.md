@@ -3185,6 +3185,15 @@ second read written before the y alignment's read, matched (5 off to 0).
 Reading `py` first on its own wasn't enough. When the original gives two
 values with disjoint lives the same register, try one variable for both.
 
+**One variable split in blocks to lose a register.** The other way round:
+one variable reused for several values sums their references into one
+pseudo, which can outrank a value that should come first. chunk_46's
+`func_8006D4B0` computes four random values one after the other in `x`
+(16 references over 28 insns, priority above the definition's 22 over
+72), and `x` took `$s0`; each in a block of its own (`{ int x = d->m_30;
+... v->m_20 = x; }`) gives four short pseudos below the definition, which
+gets `$s0`, all four sharing `$s1` (56 to 27 off).
+
 **A bit-field's extraction: `srl`/`andi` or `sll`/`srl`.** GCC 2.91 reads
 an unsigned field below the top bits as a shift right and an `andi`
 (`(x >> 22) & 0x1F`). The original's `sll 5`, `srl 27` comes from a
