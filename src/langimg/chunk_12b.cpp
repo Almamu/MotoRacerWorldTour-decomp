@@ -64,19 +64,18 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-#ifdef NON_MATCHING
 /* The bike's drag on the ground: the rolling resistance and the slip's
  * (0x308), and the grip's (0x300) by the motor's kind, from the ends at
  * 0x104/0x10C of the motor (the grip ramp at 0x29A for kind 2); a wheelie
  * held too long on kind 1 or 2 makes the owner fall (-4). Built with
  * -fno-gcse: with GCSE the motor's flags are kept in a register across the
  * second test, where the original loads them again. 0x14A read into a
- * variable before the two pointers are set (the original's load order).
- * Left (32 off, registers only): the two pointers' saved registers
- * swapped, and the motor pointer in kind 1 ($a1 in the original). */
+ * variable before the two pointers are set (the original's load order),
+ * the pointers declared without initializers and set after it, and a
+ * motor pointer of its own in each branch (one shared pointer is one
+ * pseudo, in one register everywhere). */
 void func_8002993C(Bike *b) {
     int f;
-    Motor *mo;
 
     if (!b->m_5CC->m_10) {
         return;
@@ -116,12 +115,15 @@ void func_8002993C(Bike *b) {
     f = 0;
     if (b->m_58 == 1) {
         int a = b->m_14A;
-        Vector3 *h = &b->m_330;
-        Vector3 *v = &b->m_2A0;
+        Vector3 *v;
+        Vector3 *h;
         int dot;
 
+        h = &b->m_330;
+        v = &b->m_2A0;
         if (a || (b->m_149 && !b->m_4D9)) {
             int x, k;
+            Motor *mo;
 
             b->m_4DC = 0;
             x = func_8002E684(b, 0);
@@ -145,8 +147,8 @@ void func_8002993C(Bike *b) {
             }
         } else if (b->m_4D9) {
             int c, w;
+            Motor *mo = b->m_motor;
 
-            mo = b->m_motor;
             f = MULSHIFT(b->m_32C, mo->m_10C, 12) / 4096;
             c = abs(b->m_440);
             if (c > 0x1000) {
@@ -203,8 +205,9 @@ void func_8002993C(Bike *b) {
                     b->m_29A = 0;
                     f = MULSHIFT(b->m_32C, b->m_motor->m_104, 12) / 4096;
                 } else {
-                    mo = b->m_motor;
-                    f = MULSHIFT(b->m_32C, mo->m_104 - (mo->m_104 - mo->m_10C) * b->m_29A / 300,
+                    Motor *m3 = b->m_motor;
+
+                    f = MULSHIFT(b->m_32C, m3->m_104 - (m3->m_104 - m3->m_10C) * b->m_29A / 300,
                                  12) /
                         4096;
                 }
@@ -231,6 +234,3 @@ done:
         b->m_300.vx = b->m_300.vx * b->m_488 / 4096;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_12b", func_8002993C);
-#endif
