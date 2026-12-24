@@ -377,3 +377,21 @@ read between the second and fourth moves 48 (from 43). In the original
 `p1` and `p2` are in `$v1`/`$a2` and the three `sra`s in `$v0`, `$a3`,
 `$t0`, which is not local alloc's order for this block whichever way
 the moves are split.
+
+## Group 1t: `func_8001B15C` and `func_8001B350` (unchanged)
+
+- `func_8001B15C` (11 aligned): the original zeroes the lights in
+  declaration order (`l0`, `l1`, `l2`, `bk0`, `bk1` into `$t2`, `$t1`,
+  `$t0`, `$t8`, `$t3`); written in that order, `l0` and `bk1` swap
+  registers (16 aligned), as one chained assignment either way 14 and
+  16, after `tries = 1` 17. The light colour's three locals in the other
+  five orders: 11 to 13.
+- `func_8001B350` (85 aligned): the original computes the slopes'
+  address (`d`, `sp+0x30`) inside the outer loop, at the call
+  (`addiu $a2, $sp, 0x30` in its delay slot) and before the inner loop
+  (`$t0`); here it is hoisted out of the outer loop and spilled (0x50),
+  which costs `t` its saved register (`$s6` in the original, the argument
+  slot 0x80 here). The loop's test through an inline function taking
+  `d` (so the call's address is recomputed): the call's address is, but
+  the inner loop's base is still hoisted (83; 85 with `&c` in a pointer
+  local). The outer loop as a `goto` loop (no loop notes): 134.
