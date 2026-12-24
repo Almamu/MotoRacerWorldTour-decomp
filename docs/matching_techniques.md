@@ -762,7 +762,16 @@ arm, it costs nothing there. 5 off to 0.
   0x1000` with `t` a copy of `u`). Where the outer test doesn't mention
   the target, the outer `?:` writes it straight and only the inner arms
   go through a temporary.
-
+- **A `?:` whose test is negated.** chunk_55's `func_8007F5E8` adds a
+  glyph's spacing, `D_800C89E0` unless it is -1, then the font's. The
+  original's branch has the `D_800C89E0` arm's add in its delay slot and
+  goes straight to the join; the `f->m_04` arm follows with no jump.
+  `x != -1 ? x : f->m_04`, or `x == -1 ? f->m_04 : x`, leave the slot a
+  `nop` and end the first arm in a jump over the other;
+  `!(x != -1) ? f->m_04 : x` (a permuter find) gave the original's (3 off
+  to a match). The negation changes the jumps GCC emits for the test, and
+  with them what reorg can fill: when a branch's slot is empty and its
+  arms are a load and an add, try the test negated with the arms swapped.
 - **A condition tested again inside its own `||`.** chunk_24's
   `func_800424E0` tests a flag, then a state, and jumps to one of two
   loads that both feed the same code. `if (w->m_304) { t = ...; goto
@@ -3378,6 +3387,15 @@ remainder (`divmodsi4` sets both) is a pseudo with one reference and a
 one-insn life, so its priority beats a quotient used once or twice
 further down, and it takes the register the quotient wants
 (`func_80087900`'s last 2 off).
+
+**An `OPAQUE` at every place.** When a value takes the wrong register
+and no rewrite moves it, insert `__asm__("" : "+r"(v));` after each
+statement in turn, for each of the function's variables, and compile each
+(a script around `tools/try_func.py`). Most placements change nothing or
+add a move; the one that helps shows which value is in the way: chunk_55's
+`func_8007F5E8` went from 37 to 3 aligned with `OPAQUE(s)` at the entry
+(the string no longer an equivalent of `$a1`, so the previous character,
+which wanted `$a1` for a call, took the original's `$t0`).
 
 **An insn between two neighbours: local alloc's widened lives.** Under
 `INSN_SCHEDULING` local alloc first tries each block-local value with its

@@ -217,8 +217,10 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F33C);
 
 /* A text's size, every line: its widest line's width in the top half and its
  * height in the bottom, and the first line's width. */
-#ifdef NON_MATCHING
-// In the original's shape (the glyphs' base hoisted through the kerning table's pointer, the space's glyph indexed from the font); left: the previous character in $a1 where the original keeps it in $t0 (as func_8007F33C's), which moves the constants and the spacing into the next registers (88 off).
+// The string through OPAQUE (it isn't kept in $a1 then, so the previous character goes to $t0,
+// not $a1), and the glyph's spacing as `!(D_800C89E0 != -1) ? f->m_04 : D_800C89E0`: with `!=`
+// and the arms the other way round (or `==`), the branch's slot stays empty and the arm after
+// it ends in a jump; this way reorg fills the slot from the other arm, as the original does.
 int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
     u8 prev = 0;
     u16 w = 0;
@@ -226,6 +228,7 @@ int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
     u16 max = 0;
     int c;
 
+    OPAQUE(s);
     if (first) {
         *first = 0;
     }
@@ -285,7 +288,7 @@ int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
                     }
                     g = &f->m_18[i];
                 }
-                w += g->m_02 + (D_800C89E0 != -1 ? D_800C89E0 : f->m_04);
+                w += g->m_02 + (!(D_800C89E0 != -1) ? f->m_04 : D_800C89E0);
             }
             prev = c;
         }
@@ -301,9 +304,6 @@ int func_8007F5E8(Font55 *f, u8 *s, u32 *size, short *first) {
     *size = max << 16 | h;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F5E8);
-#endif
 
 #ifdef NON_MATCHING
 // In the original's shape (the OT's base read before the spacing and `ot + 1` taken in each

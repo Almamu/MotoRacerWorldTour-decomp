@@ -40,7 +40,7 @@ globals.
 | `func_8006D844` | matches | a voice's update: distance, tremolo, its envelope's states |
 | `func_8006DF68` to `func_8006E02C` | match | the manager's wrappers |
 | `func_8006E054` to `func_8006E0FC` | match | the sound's constructor, resets and voice stop |
-| `func_8006E144` | parked | the engine's sound from the bike's gear and speed: registers (29 off) |
+| `func_8006E144` | parked | the engine's sound from the bike's gear and speed: registers (14 off) |
 | `func_8006E328` to `func_8006E3C8` | match | the second kind's constructor, reset and destructor |
 | `func_8006E474` | parked | the second kind's update: engine pitch and volume, rumble, skid (237 off, registers) |
 | `func_8006E9DC` to `func_8006EA88` | match | the first kind's constructor, reset and destructor |
@@ -194,3 +194,16 @@ globals.
   `$a1`, `$a2`). Kept in the second batch (29 to 22 off, 23 to 16
   aligned).
 
+
+## Group 4, wave 4m
+
+- `func_8006E144` from 22 to 14 off (13 aligned), two permuter finds:
+  the mode read into `vol` (`vol = D_800CB5D0; if (vol != 5) ... if (vol
+  == 1)`; `vol`, set again for the volume, is one variable for both)
+  puts the gear's sign extension in the first test's delay slot, as the
+  original; and the `-1` in a local (`int none;` declared before `g`,
+  `none = -1;` before the voice's tests) keeps it in `$s0` for the second
+  test, where GCC loaded it again. Left: the mode in `$s1` (the
+  original's `$a0`), and the speed and the table in `$a0`/`$a1` (the
+  original's `$a1`/`$v1`); a separate `mode` local, at any place among
+  the declarations, is 18 off.

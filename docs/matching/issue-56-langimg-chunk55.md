@@ -61,7 +61,7 @@ globals from `D_800C89D0` on.
 | `func_8007F2AC` | matches | a sprite's two fields |
 | `func_8007F2C8` | matches | a pair's value |
 | `func_8007F33C` | parked | a string's width with its kerning: 92 off |
-| `func_8007F5E8` | parked | a text's size, every line: the previous character's register (88 off) |
+| `func_8007F5E8` | matches | a text's size, every line (wave 4m: the string through `OPAQUE`, the spacing's test negated) |
 | `func_8007F948` | parked | a text drawn with kerning, aligned: saved registers (351 off) |
 | `func_80080040` | parked | a text drawn, a sprite each glyph: the frame and the loop's registers (209 off) |
 | `func_800803C4` | parked | a string's width: see above |
@@ -233,3 +233,25 @@ Two of the functions with nine saved registers, both parked:
   link registers that follow. A permuter run found only a `1` set on one
   path.
 
+
+## Group 4, wave 4m
+
+- `func_8007F5E8` matches (from 88 off, 37 aligned). `OPAQUE(s);` at the
+  entry (match.h): the string is then no longer an equivalent of `$a1`,
+  so the previous character, which wanted `$a1` for the kerning call, gets
+  the original's `$t0` and the constants and the spacing follow (to 43
+  off, 3 aligned; found by inserting `OPAQUE(v)` after each statement for
+  each variable). The last 3: the glyph's spacing written
+  `!(D_800C89E0 != -1) ? f->m_04 : D_800C89E0` (a permuter find). With
+  `D_800C89E0 != -1 ? D_800C89E0 : f->m_04`, or `== -1` with the arms the
+  other way round, the branch's slot stays a `nop` and the `f->m_04` arm
+  ends in a jump over the other; negated, reorg fills the branch's slot
+  with the other arm's add and drops the jump, as the original.
+- `func_8007F33C` with the same two changes: 30 to 19 aligned (prev still
+  in `$a2`, the original's `$a3`).
+- `func_800806D4` (13 off): `z = 1; if (!(D_800CBDC4->m_04 > z)) z =
+  D_800CBDC4->m_04 - 1;` gives the original's shape for the last entry
+  (the `1` and the result one register, its shift in the branch's slot)
+  but 14 off: `z` (5 references) gets `$v1` before the length (3) in
+  global alloc, the original the other way; no placement of `OPAQUE` in
+  the tail, local for the length, or order of the two moved it.
