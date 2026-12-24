@@ -229,3 +229,11 @@ small globals.
   got none: the original's 0xFFFF01 must have been one insn until reload.
   `w = 0xFFFFFF01;` before the `if` (the original's delay slot looks like
   it) is 9 aligned.
+
+## Group 4, wave 4q
+
+- `func_80081A78` (107 off): the returned quad's temporary at 0x20 with
+  the colour at 0x40 suggests the temporary reuses a freed slot of 0x20
+  bytes (a MATRIX-sized temporary allocated before the colour, in
+  `CamAt56` or before it); nothing in the current source makes one. Not
+  tried further.
