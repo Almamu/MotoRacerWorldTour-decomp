@@ -253,3 +253,9 @@ globals.
 ## Group 4z (greedy sweeps, aligned ranking)
 
 - `func_8006E474` (66 aligned) and `func_8006E144` (13): nothing better.
+
+## Group 3ae (workarounds reviewed, none removed)
+
+- `func_8006D6C8`'s volatile mask pointer: `a.m_00 = 1; a.m_00 |= 8; a.m_00 |= 0x80;`,
+  through a plain `u16 *` or an `Attr46 *`: the first two stores are deleted (26 off). Kept.
+- `func_8006EB54`'s `do { smp = -1; } while (0)`: plain or as the initialiser, 9 off. Kept.

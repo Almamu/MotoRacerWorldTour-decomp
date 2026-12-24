@@ -253,3 +253,9 @@ two `$v1`. None of these change it (17 to 20 aligned):
   `sll` output is `$a1` in the original and `$v0` here, before the
   pointer is born, so whatever takes `$v0` from the pointer starts at
   the first link or earlier.
+
+## Group 3ae (workarounds reviewed, none removed)
+
+- `func_8003D9CC`'s empty `do { } while (0)`: without it the table's `lui` is scheduled above
+  the `lw` (2 off) whether `i` is a local or `*p` is indexed directly; a pointer to the table
+  (`int *t = D_800C4D98; t[*p - 1] = 0;`) is 7 off. Kept.
