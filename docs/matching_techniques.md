@@ -2725,6 +2725,13 @@ to 2 off, one register at a time:
 3. When the right registers come with the wrong shape, keep the change
    and look for what else moved (step 1 again), rather than dropping it.
 
+Where a `do { } while (0)` goes matters as much as having one: it weighs
+only the statements inside it. A script that wraps every run of
+consecutive statements in one, two and three nested `do`s and compiles
+each is quick (`func_80087900`: 4 statements, 30 variants, from 26 off
+to 2 with both `do`s around the last three, 20 to 37 with the second
+division left out).
+
 Local alloc counts things the source doesn't show: a division's unused
 remainder (`divmodsi4` sets both) is a pseudo with one reference and a
 one-insn life, so its priority beats a quotient used once or twice

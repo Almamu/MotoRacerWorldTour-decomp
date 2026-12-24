@@ -339,18 +339,14 @@ void func_8008788C(Snd59 *s, int f) {
 /* The voices' two rates from their pitch and one of two scales. */
 #ifdef NON_MATCHING
 // 2 off (from 10), the second quotient's register: $a1 where the original
-// has $a0. Local alloc gives the division's unused remainder (1 reference,
-// live 1 insn) $a0 before the quotient (2 references over 6); written any
-// other way the rest moves. Each odd-looking piece is one register
-// (tools/regprio.py): the two do { } while (0) around the divisions weigh
-// the constant 0x8000000 above the index and its x4 ($t0, $t2, $t1); nv
-// used for the kind's flags and for k * 4 (one variable doing two jobs)
-// puts the product in $a0; the pitch p apart from the product k gives the
-// pitch $v1, and k = p; k *= b; in the then-arm keeps GCC's jump pass from
-// turning the if/else into k = p * a; if (...) k = p * b; (it does when
-// both arms are k = p * x;).
+// has $a0. Local alloc gives the division's unused remainder (4 weighted
+// references over 1 insn) $a0 before the quotient (8 over 6). The two
+// do { } while (0) around the divisions weigh the constant 0x8000000 above
+// the index and its x4 ($t0, $t2, $t1); the pitch p apart from the product
+// k gives the pitch $v1, and k = p; k *= b; in the then-arm keeps GCC's
+// jump pass from turning the if/else into k = p * a; if (...) k = p * b;
+// (it does when both arms are k = p * x;).
 void func_80087900(Set59 *s, int a, int b) {
-    int nv;
     int i;
 
     if (s->m_00 && s->m_04 > 0) {
@@ -362,23 +358,19 @@ void func_80087900(Set59 *s, int a, int b) {
                 int p = v->m_08 >> 8;
                 int k;
 
-                nv = v->m_04->m_06;
-                do {
-                    if (nv & 2) {
-                        k = p;
-                        k *= b;
-                    } else {
-                        k = p * a;
-                    }
-                } while (0);
+                if (v->m_04->m_06 & 2) {
+                    k = p;
+                    k *= b;
+                } else {
+                    k = p * a;
+                }
                 do {
                     do {
-                        nv = k * 4;
                         v->m_0C = 0x8000000 / (k * 3);
+                        k *= 4;
+                        s->m_00[i]->m_0E = 0x8000000 / k;
                     } while (0);
                 } while (0);
-                k = nv;
-                s->m_00[i]->m_0E = 0x8000000 / k;
             }
         } while (++i < s->m_04);
     }

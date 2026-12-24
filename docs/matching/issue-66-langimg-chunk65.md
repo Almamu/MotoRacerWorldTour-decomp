@@ -299,3 +299,16 @@ may stand for however the original got at it.
   the list's (`addu $v0, $s4, $v0`; through a `u16 *lst` the operands come
   out swapped).
 
+
+## Wave 4h
+
+- `func_80094590` (19 off): reading `a`'s depth before the rest (`z =
+  a->m_04s[0];` first, then `z = (z + b->m_04s[0]) >> 1;` after `y`) gives
+  the original's instruction order exactly (0 runs out of place) and the
+  x half's registers, but 29 registers differ, so it isn't committed. In
+  the original the pitch `y` is computed in `$a2`, so the copy of `m` out
+  of `$a2` comes before it; here sched1 moves that copy down to the first
+  `mtc2` and `y` takes `$a3`, which moves the constant `0xFEFEFE` and the
+  colours. The depth then goes to global alloc (`$t3` or `$t2`) where the
+  original has `$t0`. A permuter run from that base only found copies of
+  `m` (22 off).

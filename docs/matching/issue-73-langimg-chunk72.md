@@ -185,3 +185,14 @@ macro.
   the original's shape come back, but the argument isn't copied to `$a2`
   (the original needs `$a0` for the count's pointer) and every register
   after moves (24 off), so it stays parked as it was.
+
+## Wave 4h
+
+- `func_800A2380` (23 off): with `if (punct == 0) return ...; punct +=
+  0x1F; return D_800BC8C8[ch - punct];` the two endings come out in the
+  original's order and `punct + 0x1F` is its own `addiu`, but cse then
+  follows the digits' jump (`punct` is known to be 0 there) straight to
+  the range's ending, which drops the digits' `range = 0` and its jump
+  (58 off). The same happens with a result variable and an if/else, or
+  `goto`. The original keeps that jump, so the test it jumps to isn't
+  one cse could fold.

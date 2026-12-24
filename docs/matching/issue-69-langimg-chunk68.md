@@ -154,3 +154,18 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   `l1, h2` and the high sums accumulated in `h1`. Splitting the `asm` into
   one for the `mult` and one each for `mflo`/`mfhi` puts the sums in the
   original's order (low first) but moves the rest (25 off).
+
+## Wave 4h
+
+- `func_8009923C`: 21 to 17 off. The original's registers follow five
+  values reused as in `func_80099454` (`a`, `b`, `c`, `d`, `e`: the
+  first square's words, the second's, the first low sum), but the third
+  square's low word has to be a variable of its own (`f`): reusing `a`
+  for it is 21. What's left is local alloc taking the high sums `d` first
+  (8 references over 10 insns) and giving them `$v0`, which the original
+  gives the first low word. Neither splitting `d` into a variable per sum
+  nor swapping the operands of any of the six additions (all 64 orders)
+  changes a register: local alloc ties each sum's result to its dying
+  operand either way. `n` is `u32` (the original's `srl`). A `long long`
+  sum of `(long long)` products isn't it (GCC's own `mult` has no `nop`s,
+  54 off).

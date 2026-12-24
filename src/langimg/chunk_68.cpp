@@ -280,30 +280,41 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800990E8);
 #endif
 
 #ifdef NON_MATCHING
-// The 64-bit sum's halves: registers (the products are the game's asm macro)
+// 17 off (from 21): registers. Each variable here is one register of the
+// original's (the first and third squares' low words $v0, their high words
+// and the high sum $a3, the second's low word and the low sum $a2, its high
+// word and the partial high sums $v1, the first low sum and second carry
+// $a1), with the third square's low word in a variable of its own. Local
+// alloc takes the partial high sums d first (8 references over 10 insns)
+// and gives them $v0, where the original has the first low word there;
+// splitting d, or swapping any sum's operands, changes nothing. The
+// original also copies the high word into $v1 for the lzc (t).
 /* The length: a 32-bit square root, the square shifted down to fit. */
 int func_8009923C(Vector3 *v) {
-    int n = 0;
+    u32 n = 0;
     int z;
-    u32 l0, h0, l1, h1, l2, h2;
-    u32 sl, sh, tl, th;
+    u32 a, b, c, d, e, f;
 
-    SQR64(l0, h0, v->vx);
-    SQR64(l1, h1, v->vy);
-    sl = l0 + l1;
-    sh = h0 + h1;
-    sh += sl < l0;
-    SQR64(l2, h2, v->vz);
-    tl = sl + l2;
-    th = sh + h2;
-    th += tl < sl;
-    if (th) {
-        GTE_LZC(z, th);
+    SQR64(a, b, v->vx);
+    SQR64(c, d, v->vy);
+    e = a + c;
+    d = b + d;
+    a = e < a;
+    d += a;
+    SQR64(f, b, v->vz);
+    c = e + f;
+    d += b;
+    e = c < e;
+    b = d + e;
+    if (b) {
+        u32 t = b;
+
+        GTE_LZC(z, t);
         n = (33 - z) & ~1;
-        tl = (tl >> n) | (th << (32 - n));
+        c = (c >> n) | (b << (32 - n));
         n >>= 1;
     }
-    return func_80097AC8(tl) << n;
+    return func_80097AC8(c) << n;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_8009923C);

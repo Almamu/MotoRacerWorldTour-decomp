@@ -112,3 +112,19 @@ globals.
   multiply before the branch. Left: the second quotient takes `$a1`
   because the division's unused remainder gets `$a0` first in local
   alloc (1 reference over 1 insn against the quotient's 2 over 6).
+
+## Wave 4h
+
+- `func_80087900`: the C committed in wave 4g measured 26 off, not 2 (its
+  two `do { } while (0)` were around the divisions only, with `k = nv;`
+  outside). With both `do`s around all of the last three statements it's
+  the 2 off described there, and so is a plainer form without `nv`:
+  `v->m_0C = 0x8000000 / (k * 3); k *= 4; s->m_00[i]->m_0E = 0x8000000 /
+  k;` inside the two `do`s. A script trying every span and depth of `do`
+  (1 to 3) over those statements found it; spans that leave the second
+  division out are 20 to 37 off. Still left: the second quotient's `$a1`.
+  The remainder (4 over 1 insn, 80000) is still allocated before the
+  quotient (8 over 6, 40000); the quotient's store in a deeper `do` of
+  its own raises it to 9 but moves the constant (8 off), and with the
+  quotient in `k` the shape changes (28). A permuter run (5000
+  iterations) found nothing better.
