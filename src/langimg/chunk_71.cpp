@@ -870,15 +870,13 @@ void func_800A0248(Group71 *g) {
 
 /* A value put in the group's table of five in its order, the entries after
  * it moved down one; 0 if it doesn't go in. */
-#ifdef NON_MATCHING
-// 2 off (from 72; 14 aligned): the original sets r in the delay slot of the
-// copy loop's guard, GCC before it (r = 1 anywhere before the loop, r++,
-// r = i < 5: no change). The search loops written with gotos (a while or a
-// for is rotated, the counter's increment duplicated): the ascending one
-// keeps the value read by the -1 test in x and jumps back to its compare,
-// the descending one a do-while; the chunk's -fno-cse-follow-jumps makes it
-// read its first entry again (CSE following the jump into the else reuses
-// the -1 test's load).
+// The search loops are written with gotos (a while or a for is rotated, the
+// counter's increment duplicated): the ascending one keeps the value read by
+// the -1 test in x and jumps back to its compare, the descending one a
+// do-while; the chunk's -fno-cse-follow-jumps makes it read its first entry
+// again. The copy loop has its own `if (i < 4)`: with only the for's guard,
+// j = 4 is set before the guard's branch and takes its delay slot, where the
+// original has r = 1.
 int func_800A029C(Group71 *g, u32 a, char *name, int d, int e) {
     int r = 0;
 
@@ -918,13 +916,15 @@ int func_800A029C(Group71 *g, u32 a, char *name, int d, int e) {
     end:
         if (i < 5) {
             r = 1;
-            for (j = 4; i < j; j--) {
-                E71 *q = &g->m_e[j];
+            if (i < 4) {
+                for (j = 4; i < j; j--) {
+                    E71 *q = &g->m_e[j];
 
-                q->m_00 = q[-1].m_00;
-                *(int *)q->m_name = *(int *)q[-1].m_name;
-                q->m_08 = q[-1].m_08;
-                q->m_0A = q[-1].m_0A;
+                    q->m_00 = q[-1].m_00;
+                    *(int *)q->m_name = *(int *)q[-1].m_name;
+                    q->m_08 = q[-1].m_08;
+                    q->m_0A = q[-1].m_0A;
+                }
             }
             g->m_e[i].m_0A = d;
             g->m_e[i].m_00 = a;
@@ -935,9 +935,6 @@ int func_800A029C(Group71 *g, u32 a, char *name, int d, int e) {
 out:
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_71", func_800A029C);
-#endif
 
 /* The last entry set, if it's empty or the value goes the group's way. */
 int func_800A0420(Group71 *g, u32 a, char *name, int d, int e) {

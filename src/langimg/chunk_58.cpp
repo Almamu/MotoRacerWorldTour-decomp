@@ -418,12 +418,13 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085888);
 
 /* The start's lights stepped at time now: their lamps lit one by one, then the
  * go; their size grows and shrinks. */
-#ifdef NON_MATCHING
-// Registers only (7 off, from 65): the step's length loaded into $v1 with
-// the table's address in $a0 (the other way round in the original), and case
-// 10's 0x1000 in a register of its own. The sizes as an else-if chain, each
-// arm storing both (from 12: one else storing a size and the 50 either put
-// the 50 in $v0 or had its store cross-jumped with the first arm's).
+// The sizes as an else-if chain, each arm storing both (one else storing a
+// size and the 50 either put the 50 in $v0 or had its store cross-jumped
+// with the first arm's). The step's length read through a pointer to it
+// (indexing the table put its address in $a0 and the length in $v1, the
+// other way round). Cases 0 and 10 each store the size (cross-jumping merges
+// the two), case 10's 0x1000 put in v first: with one shared tail (a goto)
+// v is global and the 0x1000 gets a register of its own.
 extern "C" void func_80085900(Set58 *c, int now) {
     Own58 *o = D_800C5E14;
     Bike58 *b = 0;
@@ -450,7 +451,11 @@ extern "C" void func_80085900(Set58 *c, int now) {
         if (++c->m_24 >= 12) {
             c->m_24 = 11;
         }
-        c->m_30 = (&D_800C8BAC)[c->m_24];
+        {
+            short *q = &D_800C8BAC + c->m_24;
+
+            c->m_30 = *q;
+        }
     }
     t = ((now - c->m_2C) << 12) / c->m_30;
     c->m_28 = t;
@@ -484,7 +489,9 @@ extern "C" void func_80085900(Set58 *c, int now) {
         c->m_18[4] = 0;
         c->m_18[5] = 0;
         v = c->m_28;
-        goto size;
+        c->m_08 = (u32)(v * 75) >> 11;
+        c->m_0A = (u32)(v * 25) >> 11;
+        break;
     case 2:
         c->m_18[0] = 1;
         c->m_1E[0] = c->m_28 * 255 >> 12;
@@ -523,8 +530,8 @@ extern "C" void func_80085900(Set58 *c, int now) {
         }
         break;
     case 10:
-        v = 0x1000 - c->m_28;
-    size:
+        v = 0x1000;
+        v -= c->m_28;
         c->m_08 = (u32)(v * 75) >> 11;
         c->m_0A = (u32)(v * 25) >> 11;
         break;
@@ -534,9 +541,6 @@ extern "C" void func_80085900(Set58 *c, int now) {
     c->m_04 = c->m_00 - c->m_08 / 2;
     c->m_06 = c->m_02 - c->m_0A / 2;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085900);
-#endif
 
 extern s8 D_800B8868;    // the buffer drawn into
 extern u8 D_800C885C;    // the image's mode

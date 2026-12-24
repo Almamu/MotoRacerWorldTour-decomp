@@ -824,20 +824,17 @@ void func_8008B000(struct Grp60 *o);
 void func_8008A250(Win60 *o);
 }
 
-#ifdef NON_MATCHING
 /* A view drawn: the GTE's far colour and depth cueing cleared around its
  * parts (chunk_61's func_8008B7F8 last), then its sizes brought up to date,
  * and the size its far plane needs from the largest of them and the race's
- * two distances. Parked, 4 off (registers): the last maximum. The original
- * divides into $v0 and copies the first maximum to $a0 for the test
- * (`addu $a0, $a2, $zero`, `slt $v1, $v0, $a0`); with the quotient set
- * before the copy (`t = ...; k = s;`) the copy stays, but the quotient
- * takes $a1 and the copy $v0. Set the other way round (8 off) the copy is
- * propagated. A copy in a local, ternaries and an inline max all give the
- * same; testing the quotient against the copy (`if (t < k) t = k;`) gives
- * 20. The zeros for the GTE are
- * constant operands: the reload register, set after the argument's copy as
- * the original's (with a register variable set to 0 it came first). */
+ * two distances. The last maximum is taken in the quotient's variable (u)
+ * against a copy of the first (k = s), and the copy kept with a dead
+ * k = 0 at the end: k then lives past the end of the CSE block, longer
+ * than s, so its register is the one the test and the move use (without
+ * it the copy is propagated away, 20 off; the maximum in k: 4 off, the
+ * quotient in $a1). The zeros for the GTE are constant operands: the
+ * reload register, set after the argument's copy as the original's (with
+ * a register variable set to 0 it came first). */
 void func_8008A250(Win60 *o) {
     int d;
     int a, b, c;
@@ -889,16 +886,17 @@ void func_8008A250(Win60 *o) {
     if (s < t) {
         s = t;
     }
-    t = D_800C886C->m_158 * 281 / D_800C8D2C;
-    k = s;
-    if (k < t) {
-        k = t;
+    {
+        int u = D_800C886C->m_158 * 281 / D_800C8D2C;
+
+        k = s;
+        if (u < k) {
+            u = k;
+        }
+        o->m_5C = u;
+        k = 0;
     }
-    o->m_5C = k;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60", func_8008A250);
-#endif
 
 /* A chain of nodes added, unlinked. */
 void func_8008A4E4(List60 *l, Node60 *n) {

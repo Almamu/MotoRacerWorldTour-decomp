@@ -29,7 +29,7 @@ also `-fno-rerun-cse-after-loop` (Group 5, wave 6).
 | `func_80089930` to `func_80089C7C` | match | the pools and ids: constructors, destructors, allocation, reset |
 | `func_80089CF4` | matches | a reference to an id (group 5, wave 4) |
 | `func_80089E24` to `func_8008A220` | match | an id released, the pool of 0x68-byte items, the holder |
-| `func_8008A250` | parked | a view drawn and its sizes: the last maximum (4 off, group 5, wave 4) |
+| `func_8008A250` | matched | a view drawn and its sizes |
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
 | `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
 | `func_8008A91C` | parked | an entry's faces made into packets: registers in the cases (99 off, group 5, wave 4) |
@@ -272,3 +272,15 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   and the copy goes (20 off); reusing `s` for the quotient with the copy
   in `k` keeps the copy but adds two more (12 to 24). Ternaries give 4 to
   15.
+
+## Group 5n
+
+- `func_8008A250` matches, from 4 off. The last maximum is the
+  quotient's own variable against a copy of the first maximum (`int u =
+  ... / D_800C8D2C; k = s; if (u < k) u = k; o->m_5C = u;`), with a dead
+  `k = 0;` after the store. Without it the copy is propagated (20 off):
+  per the load-then-copy rules in matching_techniques.md, the copy's
+  register is kept for the uses only when it lives past the end of the
+  CSE block and longer than its source; the dead store (deleted by flow,
+  after CSE) makes it. `u` must be a new variable: reusing `t`, which is
+  live earlier, shuffles every register before it (15 off).
