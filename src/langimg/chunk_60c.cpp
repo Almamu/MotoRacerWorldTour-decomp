@@ -111,23 +111,23 @@ static inline Prim60 *Take60(List60 *l) {
 /* An entry's n faces made into packets, one list of each kind (flat or
  * shaded, three or four points), each node from its kind's pool; the lists
  * kept for this frame's parity, with whether a pool ran out.
- * Parked, 97 off (90 aligned), registers only, in the four cases' bodies: the flags
- * word takes a register after the packet's values where the original has
- * $v1 for it, which moves the rest. GCC's first scheduling pass reads the
- * flag bits before the packet's stores, so the last value read for them
- * can't have $v0. What it took to get here: the lists' heads and tails as
- * eight scalars, initialized where they're declared (spilled: the
- * original's reloads through $t9 are theirs, not an array's), each case's
- * values declared in its own block, the faces as a pointer parameter, the
- * packet's address taken before the pool's test, and the fail flag set in
- * each case before the jump out (more references: it takes $s3), and the
- * four-point mask in a variable of its own (computed into k it took $a1).
- * Now 49 aligned (the shaded quad's mask after its first colour). Its
- * c0 = c[0] in a do { } while (0) is the one instruction too many (a nop:
- * the mask is then scheduled after the colours' loads, not before them as in
- * the original); written plainly the count is right (400, 85 by position) and
- * that case's order is the original's, but the registers move (70 aligned):
- * the original computes each case's mask first, in $v1. */
+ * Parked, 50 off (50 aligned), registers only, in the two shaded cases:
+ * there the original keeps c[0] in $a0 and the mask in $v1, ours has
+ * c[0] in $v1 (a block-local pseudo, given its register before the mask,
+ * which is global, is). A do { } while (0) around case 3's c0 = c[0]
+ * gives that case the original's registers (c0 then global) but
+ * schedules the mask after the loads, an instruction too many; sharing
+ * c0 between the two cases or declaring it at the top makes it worse.
+ * What it took to get here: the lists' heads and tails as eight scalars,
+ * initialized where they're declared (spilled: the original's reloads
+ * through $t9 are theirs, not an array's), each case's values declared in
+ * its own block, the faces as a pointer parameter, the packet's address
+ * taken before the pool's test, the fail flag set in each case before the
+ * jump out (more references: it takes $s3), and in each case the mask
+ * computed right after the first colour (or the colours' pointer), as the
+ * original orders it; in the flat cases the colour loaded in the if/else
+ * and the code or-ed in after (c0 |= code << 24: the or then has the
+ * load's register, $a2), and the packet's stores in their plain order. */
 void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
     Prim60 *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
     Prim60 *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
@@ -171,21 +171,20 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             code = (fl & 0x40) ? 0x26 : 0x24;
             w = f->m_04;
             if (full) {
-                c0 = f->m_08 | (code << 24);
+                c0 = f->m_08;
             } else {
-                c0 = uv->m_0C | (code << 24);
+                c0 = uv->m_0C;
             }
+            c0 |= code << 24;
+            m = (int)((fl << 30) & 0xC0000000) >> 9;
             u0 = uv->m_00;
             u1 = uv->m_04;
             u2 = uv->m_08;
-            do {
-                pk[1] = c0;
-            } while (0);
+            pk[1] = c0;
             ((u8 *)pk)[3] = 7;
             pk[3] = u0;
             pk[5] = u1;
             ((u16 *)pk)[14] = u2;
-            m = (int)((fl << 30) & 0xC0000000) >> 9;
             if (fl & 0x100) {
                 m |= 0x10;
             }
@@ -222,23 +221,22 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             code = (fl & 0x40) ? 0x2E : 0x2C;
             w = f->m_04;
             if (full) {
-                c0 = f->m_08 | (code << 24);
+                c0 = f->m_08;
             } else {
-                c0 = uv->m_0C | (code << 24);
+                c0 = uv->m_0C;
             }
+            c0 |= code << 24;
+            m = (int)((fl << 30) & 0xC0000000) >> 9;
             u0 = uv->m_00;
             u1 = uv->m_04;
             u2 = uv->m_08;
             u3 = uv->m_0A;
-            do {
-                ((u8 *)pk)[3] = 9;
-            } while (0);
             pk[1] = c0;
+            ((u8 *)pk)[3] = 9;
             pk[3] = u0;
             pk[5] = u1;
             ((u16 *)pk)[18] = u2;
             ((u16 *)pk)[14] = u3;
-            m = (int)((fl << 30) & 0xC0000000) >> 9;
             if (fl & 0x100) {
                 m |= 0x10;
             }
@@ -279,24 +277,22 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             if (full) {
                 c = (u32 *)f->m_08;
             }
-            c1 = c[1];
+            m = (int)((fl << 30) & 0xC0000000) >> 9;
             c0 = c[0];
+            c1 = c[1];
             c2 = c[2];
             u0 = uv->m_00;
             u1 = uv->m_04;
-            ((u8 *)pk)[3] = 9;
             u2 = uv->m_08;
+            ((u8 *)pk)[3] = 9;
             pk[3] = u0;
             pk[6] = u1;
             ((u16 *)pk)[18] = u2;
             pk[1] = c0 | (code << 24);
             pk[4] = c1;
             pk[7] = c2;
-            m = (int)((fl << 30) & 0xC0000000) >> 9;
             if (fl & 0x100) {
-                do {
-                    m |= 0x10;
-                } while (0);
+                m |= 0x10;
             }
             if (fl & 0x80) {
                 m |= 0x20;
@@ -335,9 +331,7 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             if (full) {
                 c = (u32 *)f->m_08;
             }
-            do {
-                c0 = c[0];
-            } while (0);
+            c0 = c[0];
             m = (int)((fl << 30) & 0xC0000000) >> 9;
             c1 = c[1];
             c2 = c[2];

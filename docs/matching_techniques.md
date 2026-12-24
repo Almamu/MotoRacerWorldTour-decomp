@@ -4505,6 +4505,26 @@ the loop; the original has a different register there (`$a1`, the loop's
 is `$t0`). A block-local `MATRIX *t = c->m_10;` is a pseudo of its own
 (local alloc gives it `$a1`): 16 to 9.
 
+**An or after an if/else that loads.** chunk_60c's `func_8008A91C` loads a
+colour in one of two arms and ors a shifted code into it; the original's
+`or $a2, $a2, $v0` has the load's register. `c0 = f->m_08 | (code << 24);`
+in each arm (or `code <<= 24;` first, see above) gave the `or` the
+shift's register; the load alone in each arm and `c0 |= code << 24;` after
+the join keeps `c0` one pseudo, set by the loads and then or-ed in place
+(with the mask then computed right after it, as the original orders it:
+181 to 64 by position, and to 50 with the same in the other flat case).
+
+**Block-local values take their registers first.** Local alloc runs before
+global alloc, so a value whose whole life is one basic block gets the
+first free register before any pseudo that crosses a branch is
+considered. When the original's register for such a value is one a
+global pseudo has (`func_8008A91C`'s shaded cases: `c0 = c[0]` in `$a0`,
+the mask, used after two `if`s, in `$v1`, ours with `c0` in `$v1`), the
+original's value was global: a `do { } while (0)` around it (which splits
+the block) gives exactly the original's registers, though there it also
+changes the schedule. `tools/regprio.py --local` lists each block's local
+pseudos with the registers they got.
+
 ### Saved register order
 
 - **A result set inside the loop.** A result stored once after a search
