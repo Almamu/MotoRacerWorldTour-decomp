@@ -1214,6 +1214,20 @@ the use, with no fourth saved register.
   `== 1`, `< 2`, `== 0`, `== 2`: cases 1 and 2 written apart, with the same
   code, merged by cross-jumping after the tests. `case 1: case 2:` became a
   range test (`bltz`, `slti 3`).
+  Written apart they also keep what CSE knew at the test: a label two
+  jumps reach ends CSE's path, so `case 0: case 2: p[n].a = 1;`
+  recomputes `&p[n]` where the original stores through the pointer it
+  read the switch value with. chunk_73's `func_800A4614` (412 to 109
+  aligned with the next two): the arms written twice where the original
+  reuses the pointer, `case 1: case 3:` kept where it recomputes it.
+- **Many states that end alike: count each state's instructions.** In a
+  big switch whose tails the original shares, the number of instructions
+  from each jump-table label to the next (ours against the original's)
+  shows which states are too long, before any register diff makes sense.
+  In `func_800A4614` they were states 3 and 5 (the arms above), 8 to 12
+  (`m = f(); if (!m)` reloads the field where `if ((m = f()) == 0)` tests
+  `$v0`, and then the states cross-jump from the call on) and 13 (a
+  global read twice: volatile, as another chunk declared it).
 - **A fall-through written out.** chunk_19's `func_8003907C`: `case 1:
   stop = 1;` falling into `case 2:`'s clamp gives the right code but the
   wrong registers in the loop around it (20 off). Case 1 with its own copy
