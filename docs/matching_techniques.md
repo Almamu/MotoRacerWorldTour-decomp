@@ -4089,6 +4089,19 @@ sched1's choice: chunk_65's `func_80094590` matched with the sum declared
 where the original loads the first operand, halved after the statements
 in between (18 to 0 aligned, with a barrier for a parameter's copy).
 
+**A quotient in its divisor's register: the dividend and the result one
+variable, set twice.** Local alloc ties a `div`'s quotient to its first
+input that dies, the dividend. When the original's quotient is in the
+divisor's register and the shifted quotient after it isn't tied to it
+either (`div $zero, $a0, $v1; mflo $v1; ... sll $a0, $v1, 5`), make the
+dividend and the final value one variable set twice in the block (two
+deaths, so global, and neither tie can be made with it): chunk_04's
+`func_8001AFF4` ended `return (g->m_y >> 8) - (((m << 12) / a[1]) << 5);`
+with the quotient in `$a0`; `int h = m << 12; h = (h / a[1]) << 5;
+return (g->m_y >> 8) - h;` ties the quotient to the divisor and leaves
+`q << 5` to take `$a0` (2 off to a match). Reusing a variable that's live
+earlier does the same but moves that variable's register too.
+
 **A pointer past a struct's start can be strength reduction's.** When the
 original keeps `f + 8` in a saved register alongside `f` (spilled), and
 sets it after the loop's hoisted invariants (`addiu $fp, $sp, 0x24` ...
