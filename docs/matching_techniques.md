@@ -3634,6 +3634,25 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 What's left once the instructions are right is usually register choice.
 
+**A loop counter's start set before the loop.** When a counter outranks
+a pointer that the original allocates first, and the original sets the
+counter's start well before the loop (in an earlier call's delay slot),
+write the loop as `for (; i >= 0; i--)` with `i = 2;` there. The longer
+live range lowers the counter's priority below the pointer's. In
+chunk_37's `func_8005CA00` (one counter for both loops, `o`'s 83 refs
+over 418 against `i`'s 20 over 64), `i` and `o` were swapped with `i`
+set at the loop. Set before the `m_3CC.x` call they match (95 to 48
+aligned). Set earlier still, before `o->m_3DC = 2;`, the constant 2 was
+shared with those stores.
+
+**Delay-slot loads of a value moved after a call.** When a value
+computed in a call's delay slot (`subu $s5, $s3, $v0`, set before the
+call) has a priority just under another's, computing it after the call
+shortens its live range enough to swap them back, at the cost of the
+schedule around the call. chunk_35's `func_800583BC` (`dr` and `b`) is
+33 to 10 aligned with this and the `Xform35` inline (see "A stack
+address rebuilt at each call").
+
 **Spill slots tell how a value was spilled.** A pseudo global alloc gave
 no register gets the next word of the frame; one reload takes out of a
 hard register it needs (`Spilling reg 18` in a `--cflags=-dg` dump) can
