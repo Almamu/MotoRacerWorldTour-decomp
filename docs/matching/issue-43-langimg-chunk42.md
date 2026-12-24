@@ -249,3 +249,22 @@ One reads the table under another name, or some path from the branch
 skips `Pitch42`'s read. Not tried yet: a second symbol for the table at
 the same address (a workaround), and `Pitch42`'s read under a condition
 the original's code would allow.
+
+## Wave 14 (group 3r)
+
+`func_800663AC` (56 aligned, unchanged). The `lui $s2` in the original's
+`beqz` slot needn't be PRE's: reorg fills that slot from the `m_34C`
+block's first insn (`$s2` is dead on the other path), so the original's
+`high` can be the block's own. Tried:
+- A second symbol for `Pitch42`'s table (`D_800B8884_p`, compiled only):
+  `Pitch42`'s read keeps its own `lui`/`addiu` as the original, but the
+  block's `high` is then set twice (`lui $s4` in the slot and `lui $s2`
+  in the block) and the count stays 56. Not kept.
+- `Pitch42`'s read as `(&D_800B8884[0x800])[i]`: a different `high`
+  (its own `lui`, 45 aligned), but the 0x800 folds into the `%lo` where
+  the original adds it before the shift (913 instructions). The block's
+  reads in that form, or through a `short *` local, are worse (57-58).
+No `if` around the read fits: the original has no branch between the
+lean's sum and the table read. Also seen: the original keeps `&d` (`sp +
+0x40`) in `$s0` for `Pitch42`'s two calls where GCC rebuilds it (the one
+instruction short before the 0x1000 store).

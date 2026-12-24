@@ -1271,6 +1271,15 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
 
 ### Loops
 
+- **Which field's address loop.c leaves out of a combined pointer.**
+  Reading five neighbouring `u16`s of a stepped struct pointer, loop.c
+  makes one pointer serve three of the four offsets and gives the fourth
+  its own: with each value's add in its read (`int u0 = u->m_02 + uv;`)
+  the fourth read was left out, whichever field it was, and the adds were
+  then scheduled in another order. chunk_39's `func_8006139C` matched with
+  the five reads into locals first, in the struct's order, and the adds
+  after (`u0 += uv; ... c += clut;`): the original's `m_06` pointer for
+  `m_02`-`m_06` and its own one for `m_08`.
 - **A loop the loop pass never saw.** When the original recomputes
   `x + i * 16` and `&table[i]` from the counter on every pass, with
   nothing hoisted, although loop.c would strength-reduce them, the loop
@@ -2052,6 +2061,13 @@ two saved registers back in order from it).
   if (o->m_page) page = o->m_page ? o->m_page : prim[1];` and the calls
   taking `o->m_prim` again, not `prim` (found by the permuter; each half
   alone doesn't). The same brought `func_80016C3C` from 94 to 42.
+- **A test repeated after its own branch: a ternary, then an `||`.**
+  When the original tests a flag (`beqz` with one value in its slot) and
+  right after tests it again (`bnez` with the other value), the value was
+  picked by a ternary and the flag tested again in the condition that
+  follows: chunk_35's `func_800583BC`, `id = m->m_58 ? 5 : 6; if (m->m_58
+  || kind == 1) call(id);` (an `if`/`else if`/`goto` chain tests it once;
+  99 to 88 aligned).
 - **An inline is inlined only after its definition.** Used before it's
   defined, GCC calls it (`VecZero`, `func_8001B84C`): define inlines at
   the top of the file.
@@ -4552,6 +4568,14 @@ two (or two merged into one).
   caller before the next one and pass its address in
   (`Place49(em, ref, &v)`): a bare address is still recomputed at each call
   inside, and the slots come out in declaration order (218 off to 4).
+- **An inline's local keeps its slot; a block's doesn't.** When a later
+  block's locals skip a slot an earlier block had (chunk_35's
+  `func_800583BC`: the second turn's `r` at 0x80 and `z` at 0xA0, 0x70
+  never reused), the earlier block's local there is an inline's: the
+  first turn calls `Rot35r(&r, &e, &d)` with `r` and `e` the block's
+  (freed after it) and `z` the inline's (0x70, still taken). The second
+  turn's `Rot35(&e, &k)` has `r` and `z` the inline's, so they go after
+  0x70 (147 to 99 aligned, the frame the original's).
 - **An inline that reads its values itself.** chunk_29's
   `func_8004CEFC` (a view turned by two angles, then an eye placed and
   aimed) matched with chunk_17's recipe: the turn in an inline taking the
@@ -4849,7 +4873,9 @@ two (or two merged into one).
   `div`), which a C variable (`int base = 10;`) kept in a register and a C
   constant turned into a multiply. chunk_67's `func_80097944` and
   `func_80097B7C`, chunk_74's `func_800A5CD0`, `func_800A5F90` and
-  `func_800A6000` matched this way (from 75, 16, 24 and 16 off); maspsx
+  `func_800A6000` matched this way (from 75, 16, 24 and 16 off), and
+  chunk_39's `func_8006139C` (two loads between the `div` and its `mfhi`,
+  then the `mflo`: the loads written in C between the `asm`s); maspsx
   adds the `nop`s before a `mult\t` after an `mflo` itself. A multiply with
   its `nop`s written before the moves (`multu; nop; nop; mflo; mfhi`) is
   one statement (chunk_68's `SQR64`, chunk_67's `MULTU67_LH`).

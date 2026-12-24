@@ -765,11 +765,40 @@ void func_800583BC(Own35 *o);
 
 #ifdef NON_MATCHING
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by the race's kind),
- * the smoke behind, and the engine by its revs. Far off (about 195 instructions in an aligned
- * diff), most of it registers and the frame: the original's frame is 0x10 bigger, the second
- * block's vector at 0xA0 where GCC reuses the first block's at 0x70 (the SVECTOR at 0x68 is
- * reused in both); the bike's pointer is in $s6 and the two vectors in $s4 and $s7. */
+ * the smoke behind, and the engine by its revs. 39 off in an aligned diff, the frame now the
+ * original's: registers (the revs' drop in $s5 and the position in $s4, the engine's s and g in
+ * $s1 and $s3), the two spill slots at 0xBC and 0xC0 swapped, the first turn's zeros stored
+ * later, and the second block's `d` address kept in $s0. */
 void func_800997A4__ret(Vec35 *d, Vec35 *s) __asm__("func_800997A4");
+// d: (0, 0, -0x1000) turned by e into r, plus r's translation (zeroed). The two turns take
+// their slots from two forms: the first block's r and e at 0x48 and 0x68 with z (0x70) the
+// inline's, which stays allocated, so the second block's r and z go to 0x80 and 0xA0.
+static inline void Rot35r(MATRIX *r, SVECTOR *e, Vec35 *d) {
+    Vec35 z;
+
+    func_8005C5D8(r, e);
+    r->t[0] = r->t[1] = r->t[2] = 0;
+    SetVec35(&z, 0, 0, -0x1000);
+    func_80098768(r, &z, d);
+    func_800997D0(d, (Vec35 *)r->t);
+}
+// The same with r the inline's own (the second block's form)
+static inline void Rot35(SVECTOR *e, Vec35 *d) {
+    MATRIX r;
+    Vec35 z;
+
+    func_8005C5D8(&r, e);
+    r.t[2] = r.t[1] = r.t[0] = 0;
+    SetVec35(&z, 0, 0, -0x1000);
+    func_80098768(&r, &z, d);
+    func_800997D0(d, (Vec35 *)r.t);
+}
+// |x| as the original's sra, xor, subu (__builtin_abs branches)
+static inline int Abs35(int x) {
+    int s = x >> 31;
+
+    return (x ^ s) - s;
+}
 void func_800583BC(Own35 *o) {
     int i;
     Bike35 *b;
@@ -787,162 +816,162 @@ void func_800583BC(Own35 *o) {
         Vec35 c; // 0x28
         Vec35 d; // 0x38
 
-        if (!b->m_f.m_in) {
-            continue;
-        }
-        m = b->m_30;
-        mat = m->m_34;
-        kind = func_80063A30(m) & 7;
-        if (b->m_188) {
-            int id;
+        if ((b->m_00 >> 6) & 1) {
+            m = b->m_30;
+            mat = m->m_34;
+            kind = func_80063A30(m) & 7;
+            if (b->m_188) {
+                int id;
 
-            SetVec35(&a, 0, 0x1000, 0);
-            if (m->m_58) {
-                id = 5;
-            } else if (kind == 1) {
-                id = 6;
-            } else {
-                goto skip;
-            }
-            func_8001F13C(&D_800CC698, id, &m->m_64, &m->m_64, &a, 0x1000);
-        }
-    skip:
-        if (b->m_189) {
-            continue;
-        }
-        f = m->m_158;
-        SetVec35(&c, 0, 0, 0x1800);
-        func_80098768(mat, &c, &a);
-        func_800997D0(&a, (Vec35 *)mat->t);
-        {
-            MATRIX r;  // 0x48
-            SVECTOR e; // 0x68
-            Vec35 z;   // 0x70
-
-            e.vx = 0x155;
-            e.vy = 0;
-            e.vz = 0;
-            func_8005C5D8(&r, &e);
-            r.t[2] = r.t[1] = r.t[0] = 0;
-            SetVec35(&z, 0, 0, -0x1000);
-            func_80098768(&r, &z, &d);
-            func_800997D0(&d, (Vec35 *)r.t);
-        }
-        VecCopyL35(&c, &d);
-        func_80098768(mat, &c, &c);
-        rev = m->m_110;
-        dr = rev - m->m_114;
-        func_800997A4__ret(&d, &m->m_138);
-        VecCopyL35(&c, &d);
-        pos = &m->m_9C;
-        vel = &m->m_A8;
-        if (m->m_14A && (f & 2)) {
-            switch (o->m_378->m_10->m_52C) {
-            case 1:
-            case 2:
-            case 6:
-                if (dr < -0x800) {
-                    func_8001F13C(&D_800CC698, 4, pos, vel, &c, rev + 0x333);
+                SetVec35(&a, 0, 0x1000, 0);
+                // m_58 tested twice: the original's second test (bnez) after the 5
+                id = m->m_58 ? 5 : 6;
+                if (m->m_58 || kind == 1) {
+                    func_8001F13C(&D_800CC698, id, &m->m_64, &m->m_64, &a, 0x1000);
                 }
-                break;
-            case 3:
-            case 4:
-            case 7:
-            case 8:
-                if (dr < -0x1000 && !kind) {
-                    int s = D_800C68BC;
-
-                    do {
-                        func_800B6318();
-                    } while (0);
-                    func_8001F13C(&D_800CC698, s, pos, vel, &c, rev);
-                }
-                break;
             }
-        }
-        if (D_800C5E10->m_00) {
-            if (!m->m_14A) {
-                b->m_538 = -1;
-            } else if (!(f & 2) || !(dr < -0x333)) {
-                b->m_538 = -1;
-            } else if (!m->m_14B || b->m_538 == -1) {
-                b->m_538 = func_80020868(D_800C5E10, m->m_34, pos, b->m_53C);
-            } else if (__builtin_abs(pos->y - vel->y) >= 0x334) {
-                b->m_538 = -1;
-            } else {
-                b->m_538 = func_80020998(D_800C5E10, b->m_538, m->m_34, pos, b->m_53C);
-            }
-        }
-        if (f & 2) {
-            int s;
-            int g;
-            int v;
-            Vec35 h; // 0x48
-            Vec35 k; // 0x58
-
-            s = m->m_110;
-            if (s < 0) {
-                s = 0;
-            }
-            g = m->m_E4 - s;
-            v = g < 0 ? 0 : g;
-            if (m->m_58) {
-                if (v < s) {
-                    v = s;
-                }
-            } else {
-                v >>= 2;
-            }
-            v >>= 4;
-            if (!(u8)m->m_58 && !kind) {
-                v >>= 9;
-            }
-            if (v <= 0) {
+            if (b->m_189) {
                 continue;
             }
-            SetVec35(&h, 0, 0, 0x1800);
-            func_80098768(mat, &h, &d);
-            func_800997D0(&d, (Vec35 *)mat->t);
+            f = m->m_158;
+            SetVec35(&c, 0, 0, 0x1800);
+            func_80098768(mat, &c, &a);
+            func_800997D0(&a, (Vec35 *)mat->t);
             {
-                MATRIX r;  // 0x80
-                SVECTOR e; // 0x68
-                Vec35 z;   // 0xA0
+                MATRIX r;
+                SVECTOR e;
 
                 e.vx = 0x155;
                 e.vy = 0;
                 e.vz = 0;
-                func_8005C5D8(&r, &e);
-                r.t[2] = r.t[1] = r.t[0] = 0;
-                SetVec35(&z, 0, 0, -0x1000);
-                func_80098768(&r, &z, &k);
-                func_800997D0(&k, (Vec35 *)r.t);
+                Rot35r(&r, &e, &d);
             }
-            VecCopyL35(&h, &k);
-            func_80098768(mat, &h, &h);
-            switch (o->m_378->m_10->m_52C) {
-            case 1:
-            case 2:
-            case 6:
-                func_800997A4__ret(&k, &m->m_138);
-                VecCopyL35(&h, &k);
-                if (g > 0x2000) {
-                    func_8001F13C(&D_800CC698, 4, pos, vel, &h, s);
-                }
-                func_8001F13C(&D_800CC698, 9, pos, vel, &h, s);
-                break;
-            case 3:
-            case 4:
-            case 7:
-            case 8: {
-                int id = D_800C68DC[kind];
+            VecCopyL35(&c, &d);
+            func_80098768(mat, &c, &c);
+            rev = m->m_110;
+            dr = rev - m->m_114;
+            func_800997A4__ret(&d, &m->m_138);
+            VecCopyL35(&c, &d);
+            pos = &m->m_9C;
+            vel = &m->m_A8;
+            if (m->m_14A && (f & 2)) {
+                switch (o->m_378->m_10->m_52C) {
+                case 1:
+                case 2:
+                case 6:
+                    if (dr < -0x800) {
+                        func_8001F13C(&D_800CC698, 4, pos, vel, &c, rev + 0x333);
+                    }
+                    break;
+                case 3:
+                case 4:
+                case 7:
+                case 8:
+                    if (dr < -0x1000 && !kind) {
+                        int s = D_800C68BC;
 
-                if (id < 0) {
+                        // The original's dead `andi $v0, $v0, 0x3` after the call: two
+                        // identical arms that jump2 cross-jumps (a workaround; the source's
+                        // arms presumably differed).
+                        if (func_800B6318() & 3) {
+                            func_8001F13C(&D_800CC698, s, pos, vel, &c, rev);
+                        } else {
+                            func_8001F13C(&D_800CC698, s, pos, vel, &c, rev);
+                        }
+                    }
+                    break;
+                }
+            }
+            {
+                Pool35 *pl = D_800C5E10;
+
+                if (pl->m_00) {
+                    if (!m->m_14A) {
+                        b->m_538 = -1;
+                    } else if (!(f & 2) || !(dr < -0x333)) {
+                        b->m_538 = -1;
+                    } else {
+                        int c = b->m_53C;
+                        MATRIX *mm = m->m_34;
+
+                        if (m->m_14B && b->m_538 != -1) {
+                            if (Abs35(pos->y - vel->y) >= 0x334) {
+                                b->m_538 = -1;
+                            } else {
+                                b->m_538 = func_80020998(pl, b->m_538, mm, pos, c);
+                            }
+                        } else {
+                            b->m_538 = func_80020868(pl, mm, pos, c);
+                        }
+                    }
+                }
+            }
+            if (f & 2) {
+                int s;
+                int g;
+                int v;
+                Vec35 h; // 0x48
+                Vec35 k; // 0x58
+
+                s = m->m_110;
+                g = m->m_E4;
+                if (s < 0) {
+                    s = 0;
+                }
+                g -= s;
+                v = g < 0 ? 0 : g;
+                if (m->m_58) {
+                    if (v < s) {
+                        v = s;
+                    }
+                } else {
+                    v >>= 2;
+                }
+                v >>= 4;
+                if (!(u8)m->m_58 && !kind) {
+                    v >>= 9;
+                }
+                if (v <= 0) {
                     continue;
                 }
-                s = (func_800B6318() & 0xFFF) + 0x800;
-                func_8001F13C(&D_800CC698, id, pos, vel, &h, s);
-                break;
-            }
+                SetVec35(&h, 0, 0, 0x1800);
+                func_80098768(mat, &h, &d);
+                func_800997D0(&d, (Vec35 *)mat->t);
+                {
+                    SVECTOR e;
+
+                    e.vx = 0x155;
+                    e.vy = 0;
+                    e.vz = 0;
+                    Rot35(&e, &k);
+                }
+                VecCopyL35(&h, &k);
+                func_80098768(mat, &h, &h);
+                switch (o->m_378->m_10->m_52C) {
+                case 1:
+                case 2:
+                case 6:
+                    func_800997A4__ret(&k, &m->m_138);
+                    VecCopyL35(&h, &k);
+                    if (g > 0x2000) {
+                        func_8001F13C(&D_800CC698, 4, pos, vel, &h, s);
+                    }
+                    func_8001F13C(&D_800CC698, 9, pos, vel, &h, s);
+                    break;
+                case 3:
+                case 4:
+                case 7:
+                case 8: {
+                    int id = D_800C68DC[kind];
+
+                    if (id < 0) {
+                        continue;
+                    }
+                    s = (func_800B6318() & 0xFFF) + 0x800;
+                    func_8001F13C(&D_800CC698, id, pos, vel, &h, s);
+                    break;
+                }
+                }
             }
         }
     }

@@ -128,7 +128,7 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80052120` | matches | the current step, or 0 |
 | `func_8005215C` | asm | 369 instructions (a stack switch) |
 | `func_80052720` | matched (wave 4) | four binary digits drawn |
-| `func_80052868` | asm | 402 instructions (hand-written) |
+| `func_80052868` | asm | 402 instructions: compiled, not hand-written (wave 14), not written yet |
 | `func_80052EB0` | matches | a frame's display (wave 3) |
 | `func_80053048` | matches | the text for the run's mode 3 |
 | `func_80053198` | matches | a player's sprite |
@@ -269,3 +269,15 @@ store-flag, which is already in `.jump` (292 off, 18 aligned). The
 original's `j` after `c = 1` (its delay slot holds the 1) shows an
 `if`/`else` whose `else` ends up empty or merged, with the hoisted
 0x200 at the join.
+
+## Wave 14 (group 3r)
+
+`func_80052868`, marked hand-written by the splitter: compiled. The
+prologue stores `$ra`, `$fp`, `$s7`-`$s0` in GCC's order, stores `$a1` to
+its home slot, and has GCC's load-delay `nop`s and delay-slot fills. The
+`$t1` "saved around every call" is GCC's caller-save (`-fcaller-saves`, on
+at `-O2`): all nine saved registers are taken, so reload keeps the object
+pointer in `$t1` and stores it to 0xC0 before each call (in the `jal`'s
+slot) and reloads it after; `$t2`/`$t3` are reload registers for spilled
+pseudos (`lw $t3, 0xB8($sp)`). Not written yet (402 instructions, two
+nested 2-by-5 loops over the bikes).
