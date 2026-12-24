@@ -184,7 +184,10 @@ with sizes, so this isn't the compiler's doing.
 Under split addresses a global declared with a size of 8 bytes or less
 (`extern int D_800CB480;`) is still one `la`, which stays out of delay
 slots; declared as an array of unknown size it's split and scheduled.
-chunk_45 has both (`func_8006BA80`, `func_8006C77C`). chunk_33 passes
+chunk_45 has both (`func_8006BA80`, `func_8006C77C`). A call whose
+delay slot is a `nop` after an address argument built with `lui`/`addiu`
+is the sign (chunk_35's `func_80057B18`: `extern int D_800CAE90;` passed
+as `&D_800CAE90`). chunk_33 passes
 chunk_06's racer (`D_800CA7D8`) as one `la`: declared `extern int` and
 passed as `(Racer *)&D_800CA7D8`, as a `Racer` it was split
 (`func_80053E44`, `func_80053D4C`). chunk_72 reads most
@@ -1427,6 +1430,12 @@ start), it reads the member again where the C reads a local
 (`o->m_378->m_00` for the tests, `o->m_378->m_2E8` for the loop): CSE
 gives the tests the register it loaded, the loop keeps its own
 (chunk_34's `func_80056874`, 5 off with one local `q`).
+
+A loop over a 2-D table whose element address is rebuilt each pass (row,
+then column, then the table's offset: `sll`, `addu`, `addu`, `addiu
+0x1A8`) with both fields stored through it, where GCC strength-reduces the
+index into a counter and stores at `0x1A8`/`0x1AC` from it, clears the
+element through an inline taking its address (chunk_35's `PairClear35`).
 
 ### Struct copies
 

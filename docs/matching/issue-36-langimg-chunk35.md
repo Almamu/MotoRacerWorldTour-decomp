@@ -20,7 +20,7 @@ More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
 
 One file, `src/langimg/chunk_35.cpp`, 0x800574EC-0x800593CC.
 
-12 functions: 6 match, 4 are parked, 2 are still asm.
+12 functions: 7 match, 4 are parked, 1 is still asm.
 
 ## The settings
 
@@ -66,11 +66,11 @@ globals `D_800C68BC` and `D_800CB3C4`.
 |---|---|---|
 | `func_800574EC` | parked | the race restarted: registers |
 | `func_80057814` | parked | a gate passed, the gap shown: registers |
-| `func_80057B18` | parked | the bikes reset: a constant |
+| `func_80057B18` | matches | the bikes reset |
 | `func_80057CF4` | matches | a call passed through |
 | `func_80057D14` | parked | a bike's axes from its matrix: a spill |
 | `func_80057FC4` | matches | a squared distance (wave 3) |
-| `func_80058070` | parked | the collisions: a constant |
+| `func_80058070` | parked | the collisions: registers (3 off) |
 | `func_80058364` | matches | two bikes' models, in order |
 | `func_800583BC` | asm | 398 instructions |
 | `func_800589B0` | matches | the race's frame of the bikes |
@@ -128,3 +128,20 @@ born and dies in the block and local-alloc gives it `$t1`, as the
 original, which frees `$v0` for the third test. Found by a script of
 eight variants of the sums (an inline helper for the clamp and square was
 much worse, 42 off).
+
+## Fourth wave, group 3
+
+- **`func_80057B18`** (the bikes reset) matches. The gate times are cleared
+  through an inline taking each one's address (`PairClear35`), so the
+  address is built once per pass (the row, then the column, then 0x1A8) and
+  the -1 isn't hoisted; the two tables are declared as `int`s (small
+  objects, as in chunk_38), so their addresses are one `la` each, left out
+  of the calls' delay slots as in the original; and the bikes' loop steps
+  `b++, i++` in that order (38 off before).
+- The tables' new declarations also take `func_800574EC` from 155 to 143
+  off.
+- **`func_80058070`** (the collisions) is 3 off, from 33: the target bike
+  is read by index (`o->m_378->m_2E8[k].m_30`, its fields at 0x2E8 plus
+  their offsets) where a pointer added 0x2E8 first. Left: its model in
+  `$a2` where the original has `$a3`; argument temporaries, the outer `k`
+  and statement order didn't change it.
