@@ -107,3 +107,6 @@ version of the same tree matched too; the empty case is the plainer.
   local (`k`), so GCC multiplies (a constant is folded to `x * 3 >> 2`);
   the packed 10-bit triples read as a `Pack18` bit-field word, once each;
   the speed tests are the branchless `abs` macro.
+
+A flag sweep: `func_80036964` is 539 off with `-fno-rerun-cse-after-loop`
+(588 without); `func_80035518` is far off with it or `-fno-gcse`.

@@ -594,46 +594,32 @@ static inline int Base29(Sc29 *o) {
     return o->m_28[o->m_38] * 281 / 256 * 2;
 }
 
+// A kind's third weight times 31 (an inline of its own: the original reads it
+// through a copy of the column's address)
+static inline int W18_29(Sc29 *o, int k) {
+    return o->m_18[k] * 31;
+}
+
 // Its length: the kind's weighted sum (doubled past the first kind), plus the start
 static inline int Len29(Sc29 *o) {
     int k = o->m_38;
+    int t = (o->m_08[k] * 15 + W18_29(o, k)) * 4 + o->m_10[k] * 72 + o->m_20[k] * 146;
     int b = Base29(o);
-    int t = (o->m_08[k] * 15 + o->m_18[k] * 31) * 4 + o->m_10[k] * 72 + o->m_20[k] * 146;
 
-    if (k) {
-        t *= 2;
-    }
-    return t + b;
+    return (k ? t * 2 : t) + b;
 }
 
-#ifdef NON_MATCHING
-// The same sums as func_8004C02C, the same differences
 /* x placed on the scale, in steps of y. */
 int func_8004BF30(Sc29 *o, int x, int y, int z) {
     int b = Base29(o);
 
-    return (x - b) / z * y / ((Len29(o) - b) / z + 1);
+    x -= b;
+    return x / z * y / ((Len29(o) - b) / z + 1);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_29", func_8004BF30);
-#endif
 
-#ifdef NON_MATCHING
-// Registers: the original copies the column's pointer through several registers (inlines passing it on, likely) and computes its offset first
 int func_8004C02C(Sc29 *o) {
-    int k = o->m_38;
-    int w = o->m_28[k] * 281;
-    int t = (o->m_18[k] * 31 + o->m_08[k] * 15) * 4 + o->m_10[k] * 72 + o->m_20[k] * 146;
-    int b = w / 256 * 2;
-
-    if (k) {
-        return t * 2 + b;
-    }
-    return t + b;
+    return Len29(o);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_29", func_8004C02C);
-#endif
 
 int func_8004C0E4(void) {
     return 1;
