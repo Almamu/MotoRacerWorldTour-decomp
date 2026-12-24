@@ -611,9 +611,9 @@ void func_80040034(Named *o, int a) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Registers: the room's length, which the original loads into $v0 and copies to $a2 for the strncpy the two branches share; GCC loads it into $a2 (4 off). The buffer through a small alias, for its one la. */
-/* An entry's text from a format and its arguments, cut to its room. */
+/* An entry's text from a format and its arguments, cut to its room. The buffer through a
+ * small alias, for its one la; the empty room's test as an if/else around the first strncpy
+ * (its length then tested in $v0 and copied to $a2 for the call the branches share). */
 int func_8004009C(Named *o, int h, int ent, int fmt, char *ap) {
     NamedEntry *e = (NamedEntry *)ent;
 
@@ -629,12 +629,11 @@ int func_8004009C(Named *o, int h, int ent, int fmt, char *ap) {
         buf[d->m_len] = 0;
         func_800A6168(buf, (const char *)fmt, ap);
         if (d->m_len < strlen(buf)) {
-            int len = d->m_len;
-
-            if (!len) {
+            if (d->m_len != 0) {
+                strncpy(d->m_text, D_800C4F78, d->m_len + 1);
+            } else {
                 return ent;
             }
-            strncpy(d->m_text, D_800C4F78, len + 1);
         } else {
             strncpy(d->m_text, buf, d->m_len + 1);
         }
@@ -642,9 +641,6 @@ int func_8004009C(Named *o, int h, int ent, int fmt, char *ap) {
     }
     return ent;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_23", func_8004009C);
-#endif
 
 NamedEntry *func_80040178(Named *o, Holder *h, const char *name, int x, ...) {
     char *ap = (char *)&x + sizeof(x);
