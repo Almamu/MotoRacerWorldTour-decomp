@@ -322,3 +322,12 @@ stores or loads with no call between them).
   (`s->m_z / 4096`) before the columns, as the original does into `$a1`,
   gives that order but the row in `$v0` and two instructions short
   (24-47 aligned).
+
+## Group 1ae: `func_8001EAF4` (still 21 aligned)
+
+The columns' division and count in #722's forms (one variable set twice):
+`n = x1 / 4096; ... n -= x0;` 30 aligned (either order of the two
+divisions; 53 with `n = x1; n /= 4096;`), `x1 /= 4096` first 25, `x1 -=
+x0; n = x1;` 21 (the same code), `x1 = x1 / 4096 - x0` 183.
+`func_8001F13C`'s divisions all have the quotient in the dividend's
+register, as ours; #722 doesn't apply.
