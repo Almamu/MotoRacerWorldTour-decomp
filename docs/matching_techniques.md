@@ -672,6 +672,14 @@ both paths need is a hint that its statement came before the branch.
 
 ### Branches
 
+- **An early return written as an `else`.** chunk_23's `func_8004009C`
+  tests a length, returns if it is 0 and passes it plus 1 to `strncpy`,
+  in a branch whose call the other branch shares (cross-jumped). The
+  original tests the length in `$v0` and copies it to `$a2` before
+  jumping into the shared call. `if (!len) return ent; strncpy(...,
+  len + 1)` gives the length `$a2` directly (4 off); `if (d->m_len != 0)
+  { strncpy(..., d->m_len + 1); } else { return ent; }` matched: the
+  call's read becomes a copy of the tested register.
 - **A test of several values as a macro, not an inline function.**
   chunk_36b's `func_8005A59C` branches straight on `k == 1 || k == 2 || k
   == 4 || k == 5 || k == 6` (`sltiu` on `k - 1` for the first two, then
