@@ -765,7 +765,12 @@ void func_8007BFB0(Obj53 *o) {
 #define SCRATCH_MAT53 ((MATRIX *)0x1F8003E0)
 
 #ifdef NON_MATCHING
-// 30 off, 20 aligned since group 4z: two `do`s (the one around `d.x` keeps e and the camera in $s0/$s1 and their translations' pointers in temporaries, as the original) and the scaled branch reading through `sm` (41 before).
+// 22 off, 20 aligned since group 4ab, no `do`s: `long *` pointers to the two translations, the
+// x loads folded into e+20 and the camera+0x74 as the original, the loads in the order a
+// sweep of the statements found. Left: e and the camera swapped in $s0/$s1 (local alloc
+// takes the camera first: e lives from the prologue, 28 insns to its 11), the camera's
+// pointer in a temporary, and the tail's two scratchpad bases.
+// 30 off, 20 aligned in group 4z: two `do`s and the scaled branch reading through `sm` (41 before).
 // 44 off (41 aligned; 70 before). The rotation is set through $v0/$v1 from the scratchpad's
 // address built twice ($t2, $t1), each `lw` an asm of its own with the address as a constant
 // operand: reload loads the constant for each and reuses its register for the next (one asm
@@ -781,23 +786,20 @@ void func_8007C1B8(MATRIX *e, int scale) {
     Vec53 d;
     int x, y, z;
 
-    do {
-        func_80098674(&c->m_view, e, sm);
-    } while (0);
+    func_80098674(&c->m_view, e, sm);
     {
-        Vec53 *pa = (Vec53 *)e->t;
-        Vec53 *pb = (Vec53 *)c->m_view.t;
-        int ax = pa->x;
-        int bx = pb->x;
-        int ay = pa->y;
-        int az = pa->z;
-        int by = pb->y;
-
-        do {
-            d.x = ax - bx;
-        } while (0);
+        long *pa = e->t;
+        long *pb = c->m_view.t;
+        int ax, bx, ay, by, az, bz;
+        ax = pa[0];
+        by = pb[1];
+        ay = pa[1];
+        az = pa[2];
+        bx = pb[0];
+        d.x = ax - bx;
+        bz = pb[2];
         d.y = ay - by;
-        d.z = az - pb->z;
+        d.z = az - bz;
     }
     func_8009887C((long *)&d, SCRATCH_MAT53->t);
     if (scale == 0x80000) {

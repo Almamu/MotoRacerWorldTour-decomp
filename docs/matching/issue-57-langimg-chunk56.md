@@ -303,3 +303,20 @@ small globals.
   loop's increments fill the load delays again. Left: the stack layout
   (the colour at 0x20 before the returned quad's temporary, the
   original's the other way) and the loop's registers.
+
+## Group 4ab
+
+- `func_80081FE0` (51 aligned): nothing committed. The three addresses
+  (`&r` at 0x28, `&a` at 0x48, `&b` at 0x58) are local to one block in
+  ours, and local alloc takes them by priority: `&b` (3 refs over 7
+  insns) `$s0`, `&a` `$s1`, `&r` (4 over 42) `$s2`. The original's `&r`
+  takes `$s0` the insn after `cs` (global, `$s0`) dies, then `&b`
+  `$s1` and `&a` `$s2`: global alloc's order and first-free choice
+  (`$s1` free once `sn` dies), so in the original the three are global
+  (live across a block boundary inside the vector code) while ours are
+  local. Not tried yet: a natural boundary there that doesn't cost the
+  schedule (the `do` around the first subtraction's call gives one, but
+  holds the call's argument loads behind the struct copy). Pointer
+  locals for `&r`, `&a` or `&b` (as #577), alone or in the GTE block,
+  change nothing (CSE folds them); dropping the two remaining `do`s,
+  51 to 55; empty `do`s between statements vanish.

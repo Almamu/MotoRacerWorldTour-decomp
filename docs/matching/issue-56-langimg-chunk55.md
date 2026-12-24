@@ -496,3 +496,18 @@ Two of the functions with nine saved registers, both parked:
 - `func_8007F948` (117): the `do`s one at a time, none better. Its
   difference is which values are spilled (the original keeps two zeroed
   counters in `$s6` and `$fp`, ours on the stack at 0x30 and 0x4C).
+
+## Group 4ab
+
+- `func_80080040` (57 aligned): nothing committed. The original's
+  registers give global alloc's order for the loop's values: `col`
+  `$t4`, `first` `$t5`, `sp` `$t6`, `ys` `$t7`, `space` `$s0`, `pal`
+  `$t8`, `x0` `$t9` (this port's order after `$t7` is `$s0`, then
+  `$t8`, `$t9`: ours gives `x0` `$s0` with `$t8` free). Without the
+  `do` around `space += sp` (59 aligned) ours takes `col`, `sp`,
+  `space`, `first`, `x0`, `pal`, `ys`. The loop is a `goto` one, so its
+  references aren't weighted; by the priority formula `first` needs a
+  fifth reference, `ys` a fourth, and `x0` must fall below `pal`, which
+  its two sets and two uses don't allow at its live length. So the
+  original's live lengths differ (where `first`, `ys` and `x0` are set),
+  not only the references.

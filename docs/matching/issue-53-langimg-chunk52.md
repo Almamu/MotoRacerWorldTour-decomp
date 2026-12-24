@@ -446,3 +446,18 @@ the camera into `$s0`.
   it reloads, but through a `$at` store; a `volatile` store, 99/92).
   Left: the registers throughout (the parameters' copies and `buf` one
   along).
+
+## Group 4ab
+
+- `func_800798FC` (91 aligned): nothing committed. The end read again
+  through a `volatile` alias for the link (`u8 *q = ((u8 *volatile
+  *)D_800C8C70a)[0];`, with the store after the colour word) reloads it,
+  and with `D_800C8C70a[0] = q + 8` the tail is the original's, but the
+  reload then stays right after the store where the original loads the
+  table's two words first (85 aligned, 123 built). `do`s around any of
+  the second packet's statements, alone or two at a time, change
+  nothing. The registers one along come from `p`: declared outside or
+  in each branch, it lives across the ADD_PRIM macro's `do` blocks and
+  is global with the highest priority (12 refs), so it takes `$a1`. In
+  the original, the first packet's pointer is `$t0`, after `buf`, the
+  0x01000000 constant and the `%hi` register.
