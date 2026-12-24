@@ -67,7 +67,7 @@ with it).
 | `func_80083E78` | parked | a player's message drawn, its value and five stars: the saved registers (151 off) |
 | `func_800841BC`, `func_8008422C` | match | a node's values |
 | `func_800842E8` | parked | a screen's labels drawn: scheduling |
-| `func_800846AC` | parked | six globals set: the gp store's place (4 off, group 5, wave 4) |
+| `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `func_800846FC` | matches | the globals cleared |
 | `func_80084720` | parked | the progress gauge: 189 off |
 | `func_80084B1C` | parked | the dashboard: registers (99 off) |
@@ -240,3 +240,7 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   `[0]` it's still 151 off (the function's shape is what differs). No
   parked function in the range declares as an array a global the original
   loads with one register.
+- `func_800846AC` matches: the gp global's store and the first table
+  store both through volatile lvalues (`*(volatile int *)&D_800CBD30 = a;
+  ((volatile int *)w)[1] = b;`), which keeps the scheduler from moving the
+  first after the others. Only one of them volatile is 6 off.
