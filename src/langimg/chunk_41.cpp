@@ -308,7 +308,7 @@ static inline void VecCopyL41(Vec41 *d, Vec41 *s) {
     d->z = z;
 }
 
-// A turn about y alone, from r's heading made unit length
+// A turn about y alone, from r's heading made unit length (stored by columns)
 static inline void Yaw41(Mat41 *m, Mat41 *r) {
     int a = r->m[0][2];
     int b = r->m[2][2];
@@ -320,13 +320,13 @@ static inline void Yaw41(Mat41 *m, Mat41 *r) {
     a = a * l >> 12;
     b = b * l >> 12;
     m->m[0][0] = b;
-    m->m[0][1] = 0;
-    m->m[0][2] = a;
     m->m[1][0] = 0;
-    m->m[1][1] = 0x1000;
-    m->m[1][2] = 0;
     m->m[2][0] = -a;
+    m->m[0][1] = 0;
+    m->m[1][1] = 0x1000;
     m->m[2][1] = 0;
+    m->m[0][2] = a;
+    m->m[1][2] = 0;
     m->m[2][2] = b;
     m->t.z = 0;
     m->t.y = 0;
@@ -359,9 +359,17 @@ static inline void Push41(St41 *s, Kind41 *c, Vec41 *p) {
     VecCopyL41(&s->m_08, p);
 }
 
-/* The cells under the object and at 0x147A to either side, pushed into its states. */
-#ifdef NON_MATCHING
-// Registers only (48 off): the original keeps o in $s4, &m in $s3, &v in $s0 (born only at func_80099898: its first two uses rebuild sp+0x70) and the second and third cells in $s5 and $s1; ours gives o $s5, &m $s4 and &v its own register from the first turn.
+// A vector turned by m, and moved: one call each, so their address arguments are rebuilt
+// at each call (func_800634BC)
+static inline void Mul41(Mat41 *m, Vec41 *w, Vec41 *v) {
+    func_80098768(m, w, v);
+}
+static inline void Add41(Vec41 *v, Vec41 *t) {
+    func_800997D0(v, t);
+}
+/* The cells under the object and at 0x147A to either side, pushed into its states. The two
+ * turns' calls are one-call inlines, so &v is built for each (its register born only at
+ * func_80099898), with &m.t taken between the first two calls and &out before the turn. */
 void func_800634BC(Obj41 *o, Grid41 *g) {
     Vec41 p;
     Mat41 m;
@@ -372,6 +380,8 @@ void func_800634BC(Obj41 *o, Grid41 *g) {
     Vec41 w2;
     Kind41 *c;
     Vec41 *pos;
+    Vec41 *mt;
+    Vec41 *po;
 
     o->m_61 = 0;
     p = *(Vec41 *)o->m_64;
@@ -383,26 +393,25 @@ void func_800634BC(Obj41 *o, Grid41 *g) {
     r.t.y = 0;
     r.t.x = 0;
     Yaw41(&m, &r);
+    po = &out;
     SetV41(&w, 0, 0, 0x147A);
-    func_80098768(&m, &w, &v);
-    func_800997D0(&v, &m.t);
-    func_80099898(&out, pos, &v);
+    Mul41(&m, &w, &v);
+    mt = &m.t;
+    Add41(&v, mt);
+    func_80099898(po, pos, &v);
     VecCopyL41(&p, &out);
     c = Cell41At(g, &p);
     Push41(o->m_224, c, &p);
     Push41(o->m_22C, c, &p);
     SetV41(&w2, 0, 0, 0x147A);
-    func_80098768(&m, &w2, &v);
-    func_800997D0(&v, &m.t);
+    Mul41(&m, &w2, &v);
+    Add41(&v, mt);
     func_800998D0(&out, pos, &v);
     VecCopyL41(&p, &out);
     c = Cell41At(g, &p);
     Push41(o->m_228, c, &p);
     Push41(o->m_230, c, &p);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_800634BC);
-#endif
 
 static inline void StCopy41(St41 *d, St41 *s) {
     d->m_00 = s->m_00;
