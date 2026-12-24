@@ -851,6 +851,21 @@ by one struct. In separate `if`s they share a slot. When the original
 copies the same struct to two places (chunk_47's `func_80070E40`: a
 position at 0x18 and 0x28), the calls are in one expression.
 
+**A conditional expression where an `if` keeps values in registers.**
+chunk_48's `func_80071ED8` reads a time, adds `now` unless it's -1, and
+stores it. Then it reads the object's kind again for the next table
+lookup. Written `if (t != -1) t = now + t; o->m_48 = t;`, GCC kept the
+kind from before the store. As `o->m_48 = t != -1 ? now + t : t;` it
+reloads the kind as the original does. When the original reloads a
+field after a join, try the conditional form.
+
+**A field read in each loop rather than through a local.** Two loops that
+wrap a distance by the track's length came out with the length in one
+register and its copies missing, whether through a local or an inline's
+parameter. Reading `tr->m_2C` in each loop's statement gave the
+original's two copies, and with them every register of the function
+after the loops (chunk_48's `func_80071ED8`, 491 off to 129).
+
 ### Loops
 
 - **A counter decremented at the top of the body.** When the original

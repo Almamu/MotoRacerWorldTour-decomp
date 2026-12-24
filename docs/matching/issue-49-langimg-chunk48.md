@@ -82,7 +82,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_80071994` | matches | a point found along the sections |
 | `func_80071BCC` | matches | the planes through two sections (wave 5) |
 | `func_80071E1C` | parked | an object reset: registers |
-| `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (530 off) |
+| `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (90 off) |
 | `func_800728E0` | matches | an object placed from its kind's tables |
 | `func_80072A3C` | parked | an object's run timed: registers |
 | `func_80072D00` | matches | an object's four entries' flags cleared |
@@ -174,3 +174,23 @@ globals `D_800C8454` and `D_800C8458`.
     m_38 read in the bikes loop comes from the object each time (the loop
     pass hoists it); `pos = o->m_38; pos += ...` makes the call read
     `m_38` again.
+
+## Seventh wave, group 4, second pass
+
+`func_80071ED8` went from 530 off to 90. Only registers are left, in the
+rotations at the end. What helped:
+- **The wrap loops written out, reading the length each time.** Both
+  loops read `tr->m_2C` themselves (`while (half < dd) dd -= tr->m_2C;`)
+  rather than taking it from a local or an inline's parameter. That gives
+  the two copies of the length the original has. Most of the function's
+  registers fell into place with it (491 off to 129).
+- **The points loop's time as a conditional expression.**
+  `o->m_48 = t != -1 ? now + t : t;` makes the original's reload of the
+  kind and the table row after the store. The `if` that adds `now` to `t`
+  kept them in registers.
+- **A table's address in a local set before the test.** `tab =
+  &D_800C872C;` before `if (o->m_78 == 0)` loads the address first, as
+  the original does.
+- The sine's index written into both reads, and in the rotations the
+  sine read before the cosine for the second matrix (the permuter's
+  finds).

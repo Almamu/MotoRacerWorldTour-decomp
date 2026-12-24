@@ -1071,14 +1071,13 @@ int func_80070E20(Owner47 *o, int key) {
  * end the point before pt, lo a point not to pass (then -1). */
 #ifdef NON_MATCHING
 // Written in the original's block order with gotos, the first walk back as a loop (its -1 kept
-// in a saved register by -fmove-all-movables). Left: the arguments in other saved registers
-// (end and pt swap with done and the list), and the other walks' -1 loaded at each test, as
-// loops their identical bodies came out merged (243 off).
+// in a saved register by -fmove-all-movables), the others' -1 kept in pt. Registers only:
+// pt, done and the list rotated among $s5 to $s7 (56 off).
 int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem47 *end, int hi,
                   int lo) {
     int r = -1;
     int done = 0;
-    int i, d;
+    int i, j, d;
     Elem47 *cur, *prev;
 
     if (pt == -1) {
@@ -1107,31 +1106,33 @@ int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem4
         goto first;
     }
     /* Back, from behind: the first point p is ahead of */
+    j = pt - 1;
     if (done) {
         goto fail;
     }
-    i = pt - 1;
     if (r != -1) {
         goto out;
     }
     for (;;) {
-        if (i < 0) {
+        if (j < 0) {
             goto out;
         }
-        if (i == lo) {
+        if (j == lo) {
             done = 1;
         } else {
+            int e;
+
             prev = cur;
-            cur = func_80070D98(l, i);
-            *dist = d = func_80070CCC((Ang47 *)cur, p);
-            if (d >= 0 && (!f || func_80071BCC(*p, cur, prev))) {
-                r = i;
+            cur = func_80070D98(l, j);
+            *dist = e = func_80070CCC((Ang47 *)cur, p);
+            if (e >= 0 && (!f || func_80071BCC(*p, cur, prev))) {
+                r = j;
             }
         }
+        j--;
         if (done) {
             goto fail;
         }
-        i--;
         if (r != -1) {
             goto out;
         }
@@ -1140,7 +1141,9 @@ int func_80070E40(List47 *l, int pt, Pos47 *p, int *dist, int step, int f, Elem4
 fwd:
     d = *dist;
     if (pt == l->m_08 - 1) {
-        goto none;
+    none:
+        r = -1;
+        goto out;
     }
     i = pt + 1;
     if (done) {
@@ -1169,9 +1172,7 @@ b_next:
     }
 b_end:
     if (d < 0) {
-    none:
-        r = -1;
-        goto out;
+        goto none;
     }
 b_found:
     if (i == l->m_08 - 1) {
@@ -1182,10 +1183,10 @@ b_found:
     if (done) {
         goto fail;
     }
-    pt = -1;
-    if (r != pt) {
+    if (r != -1) {
         goto out;
     }
+    pt = -1;
 c_top:
     if (i >= l->m_08) {
         goto out;
@@ -1209,10 +1210,10 @@ c_top:
     }
     *dist = d;
 c_next:
+    i++;
     if (done) {
         goto fail;
     }
-    i++;
     if (r != pt) {
         goto out;
     }
@@ -1227,14 +1228,14 @@ ahead:
         r = pt;
         goto out;
     }
+    i = pt + 1;
     if (done) {
         goto fail;
     }
-    i = pt + 1;
-    pt = -1;
-    if (r != pt) {
+    if (r != -1) {
         goto out;
     }
+    pt = -1;
 d_top:
     if (i >= l->m_08) {
         goto out;
@@ -1258,10 +1259,10 @@ d_top:
     }
     *dist = d;
 d_next:
+    i++;
     if (done) {
         goto fail;
     }
-    i++;
     if (r != pt) {
         goto out;
     }
