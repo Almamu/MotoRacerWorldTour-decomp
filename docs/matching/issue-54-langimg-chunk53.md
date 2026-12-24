@@ -383,3 +383,18 @@ table's end in a local, `&ot[...]` and the entry read before the store
   keeps the constant address, as the original). A `do` around the first
   call: 22 to 20.
 - `func_8007C780` (2 aligned): nothing.
+
+## Group 4aa (hand edits on the swept source)
+
+- `func_8007C1B8` (20 aligned): no change committed. Leads: without the
+  `do` around the first call, and with the translation's x read first
+  (`int ax = e->t[0]; int bx = c->m_view.t[0];`, then the two pointers),
+  the first 17 instructions (prologue and call) match exactly and the
+  camera's pointer is moved on in `$s1` as the original (35 aligned,
+  the rest's shape off). e and the camera are then local pseudos (the
+  call doesn't end the block), so a pointer shares a parameter's
+  register only when local alloc can tie it to the parameter's death;
+  sched1 puts `pa = e + 20` before the x read, so e lives on and `pa`
+  takes `$a3`. With e reassigned (`e = (MATRIX *)e->t`) the x read stays
+  first, but the camera then outranks e (e lives 20 insns, the camera
+  8) and the two swap `$s0`/`$s1`.

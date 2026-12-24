@@ -327,3 +327,15 @@ the whole function (177 to 208 aligned).
   order (each `.z` after the next vector's `.x`/`.y`), `r = s3;` before
   the copy into `m_44` (it only reads `s3`), three `do`s and `x`/`y`
   split.
+
+## Group 4aa (hand edits on the swept source)
+
+- `func_80075588` (47 aligned, 211 built for 219): no change. Each of
+  the five `do`s dropped is worse (47 to 53-75 aligned), and the turn
+  written plainly in shorts (`a->x -= t.x; ... r.x = MULSHIFT(k, a->x,
+  16); u.x = c->x + r.x; ... a->x += t.x;`) is 89-145. The original
+  (read from the asm): the turn's x through the copy's slot (`lh`), y
+  and z through a pointer to the copy as `lhu` + `sll`/`sra`, the
+  differences stored and sign-extended again as the products' inputs,
+  each product sign-extended before its store (it's read back as the
+  short for `u`), and the sums back from `lh` of a again.

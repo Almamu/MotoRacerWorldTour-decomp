@@ -526,6 +526,12 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_55", func_8007F948);
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
 #ifdef NON_MATCHING
+// 60 off, 57 aligned, 225 instructions as the original since group 4aa: the glyph width's `do`
+// dropped (it made a block of its own, so the hy reload couldn't fill the load delay: one nop
+// more and every later instruction one along), the size stored x0 first, the icon's bottom read
+// before its top. Left: x0, space, ys and first take a rotation of $t5/$t7/$t9/$s0 (global
+// alloc's order: space's `do` gives it more weight than the original's), the image block's
+// stores and the 0xE1000200 constants scheduled after the halfwords.
 // 141 off, 54 aligned since group 4z's greedy sweep (seven `do`s, a split, two swaps), from 70.
 // Written in full; the loop as a goto (not one to GCC in the original: nothing hoisted, the test
 // at the bottom). The string copied to a local past the font's test (the parameter then stays in
@@ -606,9 +612,7 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
             p[1] = col;
             p[2] = (x & 0xFFFF) | ys;
             p[3] = (g & 0xFFFF) | pal;
-            do {
-                w = (g >> 16) & 0xFF;
-            } while (0);
+            w = (g >> 16) & 0xFF;
             p[4] = w | hy;
             ADD_PRIM55(ot, p);
             p += 5;
@@ -628,8 +632,8 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
                 int w, mh;
                 int r0 = m->m_04;
                 int l0 = m->m_00;
-                int t0 = m->m_01;
                 int b0 = m->m_09;
+                int t0 = m->m_01;
 
                 p[1] = 0x64808080;
                 p[3] = *(u16 *)m | m->m_02 << 16;
@@ -666,10 +670,10 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         x0 = x;
     }
     if (r) {
+        r[0] = x0;
         r[1] = y;
         r[2] = x - x0;
         r[3] = h;
-        r[0] = x0;
     }
 }
 #else

@@ -4395,6 +4395,22 @@ That `do` was later replaced by plain C (below): when the register a
 global pseudo should get is one a conflicting pseudo prefers, take it
 out of global alloc instead.
 
+**A sweep's `do` is also a block boundary.** The loop's labels end the
+basic block, and neither scheduler moves an insn across one, so a `do`
+that won a register can cost the schedule: a load the original
+hoisted above it stays below, a load delay goes unfilled (one `nop`
+more and every later instruction one along by position), and two arms
+that end alike may cross-jump. When the build is a few instructions
+longer than the original, or the aligned diff shows the same insns in
+another order around a `do`'s statement, drop the `do`s one at a time
+(`tools/sweep.py edits` with one variant per `do`) and take the
+position count: group 4aa's `func_80080040` (226 built to the
+original's 225, 141 off to 64), `func_80081FE0` (293 to 290: the next
+call's argument loads stayed below a struct copy), `func_80081A78`
+(281 to 276: a loop's increments left their load delays) and
+`func_800798FC` (124 to 122: the tails merged). The aligned count can
+rise a little as the registers the `do`s bought go.
+
 **Preferences and global alloc's first pass: move the pseudo to local
 alloc.** Global alloc's first pass for a pseudo skips the registers that
 pseudos conflicting with it prefer (a preference comes from an insn

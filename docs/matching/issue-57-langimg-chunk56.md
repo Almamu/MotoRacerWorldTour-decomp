@@ -287,3 +287,19 @@ small globals.
 - `func_80081A78` from 74 to 53 aligned (112 off): `wp` after `h`, the
   `m_12` store after `x` and `y`, two `do`s.
 - `func_800826BC` (5), `func_80082BEC` (7), `func_80082FA8` (4): nothing.
+
+## Group 4aa (hand edits on the swept source)
+
+- `func_80081FE0` to 55 off, 51 aligned (99 off, 42 aligned, 293 built
+  for the original's 290): the `do`s around `func_80099898` and `sz`
+  dropped. The first kept the next call's argument loads (`&a`, `hi`,
+  `lo`) below the struct copy `*r = q` of the inline before it, where the
+  original's sched1 put them above; the second split the z sums from
+  their stores (three nops). The aligned count rose by nine, but the
+  shape is now the original's; what's left is the three vectors'
+  addresses in a rotation of `$s0`/`$s1`/`$s2` and the mask's `lui`.
+- `func_80081A78` to 63 off, 51 aligned (112 off, 53 aligned, 281
+  built for 276): both `do`s in the grid loop's body dropped, so the
+  loop's increments fill the load delays again. Left: the stack layout
+  (the colour at 0x20 before the returned quad's temporary, the
+  original's the other way) and the loop's registers.

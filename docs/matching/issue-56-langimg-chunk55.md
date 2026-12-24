@@ -468,3 +468,31 @@ Two of the functions with nine saved registers, both parked:
   pseudo) and takes `$v1`. One asm (16667) isn't enough; no natural extra
   reference found. Left: the last link's three local temporaries
   (`$a0`/`$v1`/`$a1` where the original has `$a2`/`$a1`/`$v1`).
+
+## Group 4aa (hand edits on the swept source)
+
+- `func_80080040` to 60 off, 57 aligned (141 off, 54 aligned, 226
+  built for 225): the `do` around the glyph's width dropped. In a block
+  of its own it kept the spilled height's reload (`lw $s7`) after the
+  width's `andi`, one nop more, and every later instruction read as
+  wrong by position. The size stored `r[0]` first and the icon's bottom
+  byte read before its top took 3 more. Left: x0, the space's width, ys
+  and first in a rotation of `$t5`/`$t7`/`$t9`/`$s0` (global alloc's
+  order: the original allocates first, the space and x0 later; the `do`
+  around `space += sp` gives the space more weight), the image block's
+  `p[3]` store and the 0xE1000200 constants scheduled after the
+  halfwords (as `p[1]` before `p[0]`, or the word in a local: no better).
+- `func_800806D4` (7 aligned): no change. The last link's temporaries:
+  local alloc has the block's six quantities qsorted (no sort-of-three
+  issue), with `_l`/`_p` first after the sum (20000 each) and the end's
+  copy (`D_800C8C70` read for `+= 2`, 3333) last. The original's
+  `$a2`/`$a1`/`$v1` needs the copy placed first and `$a0` busy at the
+  asm, and `z` (`$a0`) is a global pseudo, so the widened lives can't
+  see it. The macro's `p` given as the block's `p`, as a local `q`, the
+  sum through `ot`, and `D_800C8C70 = p + 2`: all worse. For the len
+  workaround: `z = len; z--`, `--len`, `len + -1`, a reread of
+  `D_800CBDC4->m_04`, `do`s around the arm or its test, and the shift
+  as a temporary all give 14 (the asms' 7 references are needed).
+- `func_8007F948` (117): the `do`s one at a time, none better. Its
+  difference is which values are spilled (the original keeps two zeroed
+  counters in `$s6` and `$fp`, ours on the stack at 0x30 and 0x4C).
