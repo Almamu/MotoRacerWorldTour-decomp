@@ -103,3 +103,12 @@ Two of the functions with nine saved registers, both parked:
   height's word spilled and reloaded through `$s7`), the string copied to
   `$s1` only past the font's test, and the loop's values in other
   temporaries (209 off).
+
+## Fifth wave, group 4
+
+- `func_80080F8C` (5 off): with the constant put in `c` first (`c =
+  0x66000000; c = (f << 16) | ((f << 8) | c) | f;`) every instruction is the
+  original's, in its order: in one expression GCC ors the constant into
+  `f << 16` first. But `f` and `c` then take `$a0` and `$a1` where the
+  original has `$a1` and `$v1` (23 off), with `int` or `unsigned` types and
+  any declaration order. Left parked at 5 with a note.

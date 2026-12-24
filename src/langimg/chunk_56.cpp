@@ -1157,9 +1157,10 @@ void func_80082F1C(Grid56 *g, int row, int v, int max) {
 }
 
 #ifdef NON_MATCHING
-// 5 off: the dashes' colour word is stored through b (b + 0xBB, the original through q, the
+// 4 off: the dashes' colour word is stored through b (b + 0xBB, the original through q, the
 // pointer's register, before it moves on) and built in $v1 (the original $a3). The
-// do { } while (0) gave the time and the pointer the original's registers (21 off before).
+// do { } while (0) gave the time and the pointer the original's registers (21 off before); the
+// word through c and its store in a do { } while (0) its place (5 before).
 /* The lap's time, coloured by how fast; dashes past 9999998. */
 void func_80082FA8(Grid56 *g, Run56 *run) {
     char *b = (char *)g;
@@ -1185,7 +1186,10 @@ void func_80082FA8(Grid56 *g, Run56 *run) {
             b[0xBB] = 0;
         }
     } else {
-        ((Packed56 *)q)->v = 0xC0C0C001;
+        c = 0xC0C0C001;
+        do {
+            ((Packed56 *)q)->v = c;
+        } while (0);
         q = b + 0xBF;
         do {
             q[4] = '-';

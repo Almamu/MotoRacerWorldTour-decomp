@@ -569,7 +569,7 @@ int func_80080F30(void *font, void *t, int x, int y) {
 }
 
 #ifdef NON_MATCHING
-// The colour's three shifted copies: the original ors (f << 8) | 0x66000000 into f << 16, GCC (f << 16) | 0x66000000 first (5 off; the switch on f &= 3 kept in f's register as the original)
+// The colour's three shifted copies: the original ors (f << 8) | 0x66000000 into f << 16, GCC (f << 16) | 0x66000000 first (5 off; the switch on f &= 3 kept in f's register as the original). With the constant put in c first (`c = 0x66000000; c = (f << 16) | ((f << 8) | c) | f;`) every instruction is the original's, but f and c swap registers with the temporaries (23 off)
 /* The colour from the mode's flags. */
 void func_80080F8C(void) {
     u8 f = D_800C89D4;

@@ -117,6 +117,7 @@ segments:
       - [0x5DAAC, cpp, chunk_47] # 8006F29C
       - [0x5FC3C, cpp, chunk_48] # 8007142C
       - [0x61C6C, cpp, chunk_49] # 8007345C
+      - [0x62D20, cpp, chunk_49b] # 80074510: the objects and links, -fno-rerun-cse-after-loop
       - [0x63C50, cpp, chunk_50] # 80075440
       - [0x65BF8, cpp, chunk_51] # 800773E8
       - [0x67AEC, cpp, chunk_52] # 800792DC
