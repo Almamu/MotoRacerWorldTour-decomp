@@ -128,3 +128,11 @@ globals.
   index gives the original's separate `(k + poly) + 4`; all of them share
   `poly + k` with `ca` (144 built). With `ca` assigned first, all the
   instructions are in place but four registers differ (4 off).
+
+## Fourth wave, group 4
+
+- **`func_80076BD8` matches.** The UV byte's address is `k + poly`, then
+  `+ 4`, in a pointer of its own: `cb = &((u8 *)k)[(int)poly]; cb += 4;`.
+  Written from `poly` (`poly->m_00 + k; cb += 4`) the add has its operands
+  the other way round (`addu $v1, $t3, $a2`, 2 off); every one-expression
+  form folds into `poly + k` shared with `ca` or `poly + (k + 4)` (3 off).

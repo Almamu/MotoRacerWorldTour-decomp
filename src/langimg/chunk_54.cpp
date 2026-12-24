@@ -348,6 +348,7 @@ struct FaceGQ54 {
     u16 m_16;
     u32 m_18;
 };
+void func_8007DE6C(FaceGQ54 *f, SVECTOR *v, int n);
 void func_8007E9E4(FaceGQ54 *f, SVECTOR *v, int n);
 // A quad face (0x1C bytes): its four vertices' indices in pairs
 struct Face4_54 {
@@ -745,7 +746,147 @@ void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54", func_8007DBB8);
 #endif
 
+#ifdef NON_MATCHING
+// First draft, 74 off: func_8007DBB8's end (p = r + 9 from r after p = r2) and the registers it
+// moves, the second packet's pointer computed after the vertices' pads (the original's before).
+/* A model's shaded quads (POLY_G4), each drawn twice as func_8007D8B4's flat
+ * ones, the four colours through the face's pointer. */
+void func_8007DE6C(FaceGQ54 *f, SVECTOR *v, int n) {
+    u32 *p0 = (u32 *)D_800C8C70;
+    int used = (u8 *)p0 - D_800C8C6C + 17;
+
+    if (used + n * 8 < D_800C8C78) {
+        u32 *p = p0;
+        int mask = 0x7FC7E000;
+        FaceGQ54 *g = f;
+        u32 i;
+        u32 j;
+        Tex54b *t = D_800CBCA4;
+        int len = D_800CBDC4->m_04;
+        u32 *ot = D_800CBDC0;
+        SVECTOR *a = v + (g->m_00 & 0xFFFF);
+        SVECTOR *b = v + (g->m_00 >> 16);
+        SVECTOR *c = v + (g->m_04 & 0xFFFF);
+        SVECTOR *d = v + (g->m_04 >> 16);
+        u16 clut = t->m_02;
+        u16 tp = t->m_06 + 0x20;
+
+        for (; n != 0; n--) {
+            int fl, z, m, s;
+            int k;
+            u32 *col;
+            u32 c0, c1, c2, c3;
+            u32 *q;
+            u32 *r;
+            u32 *r2;
+            SVECTOR *e;
+
+            GTE_LDV3(a, b, d);
+            f = g;
+            g = f + 1;
+            e = c;
+            GTE_RTPT_N();
+            r = p + 10;
+            {
+                u16 pa = a->pad;
+                u16 pb = b->pad;
+                u16 pc = e->pad;
+                u16 pd = d->pad;
+
+                r2 = r;
+                *(u16 *)&p[3] = pa;
+                *(u16 *)&p[5] = pb;
+                *(u16 *)&p[9] = pc;
+                *(u16 *)&p[7] = pd;
+            }
+            i = g->m_00;
+            j = g->m_04;
+            a = v + (i & 0xFFFF);
+            b = v + (i >> 16);
+            c = v + (j & 0xFFFF);
+            d = v + (j >> 16);
+            q = p;
+            GTE_CFC2(fl, 31);
+            if (fl & mask) {
+                continue;
+            }
+            GTE_NCLIP();
+            k = f->m_18;
+            p[10] = 0x8000000;
+            GTE_MFC2(s, 24);
+            GTE_STSXY3(r2, 8, 16, 24);
+            GTE_STSXY3(q, 8, 16, 24);
+            GTE_LWC2(0, 0, e);
+            GTE_LWC2(1, 4, e);
+            GTE_RTPS();
+            col = f->m_08;
+            c0 = col[0];
+            c1 = col[1];
+            c2 = col[2];
+            c3 = col[3];
+            GTE_CFC2(m, 31);
+            if (m & mask) {
+                continue;
+            }
+            GTE_SWC2(14, 32, r2);
+            GTE_SWC2(14, 32, q);
+            if (s < 0) {
+                GTE_NCLIP();
+                GTE_MFC2(m, 24);
+                if (m >= -12) {
+                    if ((k >> 30) & 1) {
+                        if (k & 0x80) {
+                            c0 = (c0 >> 1) + 0x1C000000;
+                            c1 >>= 1;
+                            c2 >>= 1;
+                            c3 >>= 1;
+                        }
+                    } else {
+                        continue;
+                    }
+                }
+            }
+            GTE_AVSZ4();
+            {
+                int oz;
+
+                z = (int)((k << 19) & 0xC0000000) >> 25;
+                r2[1] = c0;
+                r2[3] = c1;
+                r2[5] = c3;
+                r2[7] = c2;
+                p[0] = 0x9000000;
+                p[1] = 0x2E808080;
+                *(u16 *)((u8 *)p + 0xE) = clut;
+                *(u16 *)((u8 *)p + 0x16) = tp;
+                GTE_MFC2(oz, 7);
+                z += oz;
+            }
+            {
+                int y = z;
+
+                if (z >= len - 5) {
+                    y = len - 6;
+                }
+                ADD_PRIM54(ot + y, p);
+            }
+            p = r2;
+            {
+                int y = z;
+
+                if (z >= len - 5) {
+                    y = len - 6;
+                }
+                ADD_PRIM54(ot + y, p);
+            }
+            p = r + 9;
+        }
+        D_800C8C70 = (u8 *)p;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54", func_8007DE6C);
+#endif
 
 /* A model's flat textured triangles (POLY_FT3), each drawn twice: the face's
  * own packet (culled when it faces away, unless two-sided) and under it a

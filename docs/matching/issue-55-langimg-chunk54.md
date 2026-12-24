@@ -142,3 +142,39 @@ globals `D_800C88FC` and `D_800CBCA4`.
   `func_8007E744`, `func_8007E9E4` (the other double-drawn loops; the quads have
   the mask split around a copy, which chunk_53's `LUI53`/`ORI53` give) and
   `func_8007ED28`.
+
+## Fourth wave, group 4: the other double-drawn loops
+
+All of the chunk's remaining loops are `func_8007E18C`'s and `func_8007D638`'s
+pattern (the overlay's semi-transparent `POLY_FT3`/`POLY_FT4` at `p`, the
+face's own packet after it, both linked at the same clamped depth), each
+written from one of them:
+
+- **`func_8007E744` matches** (shaded textured triangles, `POLY_GT3`, the three
+  colours through the face's pointer, read before the flags' test). As
+  `func_8007E18C` but for the order of the hoisted constants: the
+  `0x7000000`/`0x26808080` stores before the bias's `& 0xC0000000` (the flag
+  hoists them in the order the loop uses them; 6 off the other way).
+- **`func_8007DBB8` is parked, 9 off in registers** (shaded triangles,
+  `POLY_G3`, three colours halved for a two-sided face from behind with flag
+  0x80). Two `do { } while (0)`s (around `i = g->m_00;` and the first packet's
+  `GTE_STSXY3`) put the packets' copies in the original's registers (33 to 9).
+  What's left is the end: the original links the second packet through
+  `p = r2` (a copy of `r`) and then steps from `r` (`addiu $a3, $t1, 0x1C`);
+  GCC knows `p`, `r` and `r2` equal there and steps from `p` (`addiu $a3, $a3,
+  0x1C`), with `r2`'s copy turned into `r`'s. No placement of the copies, no
+  `p += 7`/`r2 + 7`, no identity inline, and linking `q` instead of `p` changes
+  it (sweep `edits`); a permuter run found nothing.
+- **`func_8007E9E4` is parked, 16 off in registers** (`POLY_GT4`, four colours):
+  the same end (`p = r + 13` from `r`), and the three copies one register over.
+- **`func_8007D8B4` (`POLY_F4`), `func_8007DE6C` (`POLY_G4`) and `func_8007E408`
+  (`POLY_FT4`) are parked as first drafts** (131, 74 and 169 off): the
+  instructions are the original's but the registers aren't. The original
+  spills more (`len - 5`, the CLUT, the page, the first nclip's result) and
+  rebuilds the tags in the spill register (`lui $s6` before each use); it keeps
+  three copies of the second packet's pointer in `func_8007E408`. A permuter
+  run on `func_8007E408` (545 to 120) only added a copy of `p` for the first
+  link.
+
+The copies are the lead for all five (and `func_8007D638`): whatever makes the
+original keep `r2` apart from `r` to the end is likely the same in each.
