@@ -672,7 +672,14 @@ void func_8006E0FC(Snd46 *s) {
 }
 
 #ifdef NON_MATCHING
-// Registers ($s1-$s4 in another order) and the table's choice
+// 29 off (100 before): the voices' bank passed through a second name for its address after the
+// stop (D_800D11D0b: CSE kept the first call's high half in $s1 for the later ones, which pushed
+// the saved registers one along), and the gear set in each arm of the table's choice (one
+// assignment before the test is scheduled first, which gives its constants and the table other
+// registers and drops the original's per-arm shifts). Left: the call's result copied out of $v0
+// for the arms (the original shifts it there once, the gear's sign extension in the first test's
+// delay slot), and the registers that follows.
+extern u8 D_800D11D0b[] asm("D_800D11D0");
 /* The engine's sound: by the gear, its volume from the speed. */
 void func_8006E144(Snd46 *s, Bike46 *b) {
     Ride46 *r = b->m_30;
@@ -690,16 +697,17 @@ void func_8006E144(Snd46 *s, Bike46 *b) {
         int n = func_80063A30(r);
 
         s->m_08 = n;
-        g = n;
-    }
-    sp = r->m_110;
-    if (D_800CB5D0 != 5) {
-        t = D_800C8350;
-        if (D_800CB5D0 == 1) {
-            t = D_800C8340;
+        sp = r->m_110;
+        if (D_800CB5D0 != 5) {
+            g = n;
+            t = D_800C8350;
+            if (D_800CB5D0 == 1) {
+                t = D_800C8340;
+            }
+        } else {
+            g = n;
+            t = D_800C8330;
         }
-    } else {
-        t = D_800C8330;
     }
     k = t[g];
     sp = (sp ^ (sp >> 31)) - (sp >> 31);
@@ -717,12 +725,12 @@ void func_8006E144(Snd46 *s, Bike46 *b) {
             StopVoice46(&s->m_04);
         }
         if (s->m_04 == -1) {
-            int n = func_80014A98(D_800D11D0, k, 0);
+            int n = func_80014A98(D_800D11D0b, k, 0);
 
             s->m_04 = n;
-            func_80014B18(D_800D11D0, n);
+            func_80014B18(D_800D11D0b, n);
         }
-        func_80014368(D_800D11D0, s->m_04, vol);
+        func_80014368(D_800D11D0b, s->m_04, vol);
     } else {
         StopVoice46(&s->m_04);
     }
