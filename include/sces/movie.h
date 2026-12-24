@@ -78,7 +78,7 @@ extern int D_8014D0F4;
 extern int D_8014D0D0;    /* frames shown */
 extern CdlLOC D_8014D25C; /* where the movie's frames start */
 extern Choice D_8014D0F8; /* the pad, read during a movie */
-void func_8013ED84(void);
+int func_8013ED84(void);  /* returns the pad bits (the movie loop ignores them) */
 
 void strKickCD(CdlLOC *loc, int mode);
 void strSync(DECENV *dec, int mode);

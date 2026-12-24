@@ -20,9 +20,13 @@ static inline void FadeOut(void) {
     }
 }
 
-/* Equivalent; the original assigns the saved registers of skipped, the
- * volume's address and the decoder's address the other way round, and
- * computes strSetDefDecEnv's stack arguments in another order */
+/* Equivalent, and its instructions match; only .rodata differs: the
+ * original emits "Retry \n" after the DPS check's two strings, i.e. the
+ * retry code was expanded after that check and placed before it. That's
+ * the layout expand_end_loop's rotation gives a for (;;) loop with the
+ * retry code at its end (break after the check, retry: label before the
+ * code), but as a real loop the loop's references weigh double and id
+ * takes a saved register (65 aligned). */
 /* Plays movie id of the table movies (CINE\<name>.DPS). Returns 1 when the
  * pad cut it short or the stream says so, 0 when it ran to its end and -1
  * when it couldn't be played. It starts over when a frame doesn't come.
@@ -39,8 +43,8 @@ int func_80133334(int id, void *movies, int unused, int keepScreen) {
 
     D_8014D0F0 = 0;
     D_8014D0F4 = 0;
-    D_8014D350 = (MovieEntry *)movies;
     D_8014D358 = id;
+    D_8014D350 = (MovieEntry *)movies;
     D_8014D228 = (u_long *)func_8014A454(0x10000);
     if (D_8014D228 == 0) {
         printf("No Memory to play movie %s \n", D_8014D350[id].name);
@@ -164,8 +168,8 @@ start:
                     do {
                         CdReady(0, 0);
                         CdGetSector(D_8014D228, 0x200);
-                    } while (((u_short *)D_8014D228)[8] != 0x4E45 ||
-                             ((u_short *)D_8014D228)[9] != 0x44);
+                        hdr = (DPSHEADER *)D_8014D228;
+                    } while (hdr->width != 0x4E45 || hdr->height != 0x44);
                 }
                 printf("Out cine sound\n");
                 SsSetMVol(0, 0);
