@@ -89,6 +89,7 @@ segments:
       - [0x27CE8, cpp, chunk_20] # 800394D8
       - [0x29E10, cpp, chunk_21] # 8003B600
       - [0x2BE1C, cpp, chunk_22] # 8003D60C
+      - [0x2DB24, cpp, chunk_22b] # 8003F314: the scene's records, -fmove-all-movables -fno-gcse
       - [0x2DEC8, cpp, chunk_23] # 8003F6B8
       - [0x3005C, cpp, chunk_24] # 8004184C
       - [0x3197C, cpp, chunk_25] # 8004316C
