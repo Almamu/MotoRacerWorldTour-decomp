@@ -1356,6 +1356,10 @@ explicit pointer loop, `b = &r->m_2E8[4]; do { ... } while (b-- !=
 r->m_2E8);`. Written with a counter (`for (i = 4; i >= 0; i--)`, or `do
 ... while (i--)`), even in an inline function with a counter of its own,
 GCC keeps the counter and its `bgez` (chunk_36b's `func_8005A59C`).
+But count before keeping a shape that only matches locally: there the
+pointer loop lacks the original's copy of the run's pointer before it, and
+every later register shifts (802 off); with the counter, one instruction
+more, the rest lines up (412 off).
 
 ### Temporaries and folding
 
@@ -1878,6 +1882,20 @@ GCC keeps the counter and its `bgez` (chunk_36b's `func_8005A59C`).
   plain `SVECTOR` declared there takes. In a plain block of new slots
   only some are freed at its end (`{ V a, b; } { V n, m; }` puts `m` at
   0x30, past `b`), so a frame reused whole is a sign of an inline.
+  chunk_42's `func_800663AC` has three: a branch's pitch (`Pitch42`,
+  two vectors) whose slot a quaternion and a vector at 0x40 and 0x48 then
+  take, and an unused half step (`Half42`) whose vector the two matrices
+  at 0x50 and 0x70 reuse above a vector kept from before them.
+- **A constant stored through the loop's hoisted address.** In a loop
+  whose locals' addresses are hoisted (and spilled), a vector set to `{0,
+  0x1000, 0}` whose 0x1000 goes through the address (`lw $t4, 0xCC($sp)`,
+  `sw $t1, 0x4($t4)`) and the zeros off `$sp` is set through an inline
+  taking its address (`VecSet42(&up, 0, 0x1000, 0)`); field by field all
+  three go off `$sp` and the address isn't hoisted (chunk_42's
+  `func_800663AC`, with the next item 816 off to 294).
+- **A shifted quotient as an index: `addiu 0xFFF; sra 13` then `addiu
+  0x800`** is `T[(x / 4096 >> 1) + 0x800]`; written `T[(x / 4096 +
+  0x1000) >> 1]` GCC keeps both shifts and the add (chunk_42's `Pitch42`).
 - **An inline's struct result: write it through a pointer.** An inline
   returning a `MATRIX` by value (`r = SpinM(o);`) copies twice, its own
   local into the return slot and that into `r`; the original's one copy

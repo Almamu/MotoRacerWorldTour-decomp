@@ -76,7 +76,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 | `func_80059FAC` (chunk_36b) | matches | a definition started by the game mode |
 | `func_8005A148` (chunk_36b) | parked | the race's message by mode: an address's order (52 off) |
 | `func_8005A594` (chunk_36b) | matches | returns 1 |
-| `func_8005A59C` (chunk_36b) | asm | 1154 instructions |
+| `func_8005A59C` (chunk_36b) | parked (group 3j) | the race (re)started: 412 of 1147 off, the original's frame |
 
 ## Large functions
 
@@ -185,3 +185,20 @@ loop; the tables a, c and e are indexed through addresses kept in `$s0`,
 `$s3` and `$s2` (b and d straight off `$sp`); the struct copies take
 `$t2`-`$t5` where GCC takes `$t1`-`$t4`; and the marks' loop
 (`func_8005148C`).
+
+## Wave 6 (group 3j)
+
+`func_8005A59C`: 802 to 412 off. The HUD's bike count (`InRace36`) is
+written with a counter again (`for (i = 4; i >= 0; i--)`): its own loop
+keeps the counter and `bgez` (one instruction more, 1148 built), but the
+rest of the function's registers line up. The pointer loop matches the
+loop itself but not the copy of the run's pointer before it (`lw $a3`,
+then `addu $a1, $a3, $zero`), and without that copy every later pseudo's
+register shifts. Tried for the copy, none giving it: the call with
+`o->m_378` (the load is repeated after the loop), the `m_00 & 0x102` test
+inside an inline (a 0/1 value), the run read through an inline returning
+it, `q = r`, `r = ...` in the call's argument, one function-level `r`, a
+copy of `r` or of `r->m_2E8` in the inline, the base read through `o` in
+the loop's test; the permuter (20 minutes) neither. The `-G8` small-table
+trick doesn't apply to the tune tables: they're 12- and 20-byte copies to
+the stack.

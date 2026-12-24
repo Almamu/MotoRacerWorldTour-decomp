@@ -44,7 +44,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 |---|---|---|
 | `func_800653F4` | parked (wave 5) | each linked bike's target speed and speed: one `s = 0` short (36 off) |
 | `func_80065954` | parked (group 3i) | the AI bikes steered along their lanes: 654 of 662 built, the original's frame |
-| `func_800663AC` | asm | 912 instructions |
+| `func_800663AC` | parked (group 3j) | the bikes' direction, velocity and matrix: 294 of 912 off, the original's frame |
 | `func_800671EC` | matches | eight vectors cleared |
 | `func_80067230` | matches | the velocity and position set |
 | `func_800672F0` | matched (wave 4) | the motion reset |
@@ -125,3 +125,52 @@ Left (654 of 662 built, all calls in order, the frame right): the repeated
 steps (mode 2's and the stop's search) are laid out differently, the
 original recomputing each section's address, and the registers that
 follow.
+
+## Wave 6 (group 3j)
+
+`func_800663AC` (until now asm) is written and parked, 294 of 912 off
+(913 built, the original's frame): each bike of the run from this one, its
+direction (`m_2E4`) turned towards the track's (on the ground: the wheels'
+floor in modes 1 and 2, else the floor's normal at `m_328`; in the air:
+the pitch of its last move and a turn by its heading), its velocity from
+its speed (with the slide at `m_308` eased off), and its matrix at
+`m_2A4` rebuilt from the direction and the lean at `m_2A0`. The model's
+struct gained the fields (the wheels' points at 0x234, the matrix, the
+normal, the last eight velocities at `m_388`); `m_28C` is now `m_288.y`.
+
+What mattered, all for the frame and the loop's hoisted addresses (the
+original spills seven of them, 0xC4 to 0xE0):
+
+- Every vector but the first three is block-local, and the blocks' slots
+  are reused: the ground branch's seven, the slide's six (to 0xB0), the
+  air branch's quaternion and vector at 0x40 and 0x48, and the two
+  matrices at 0x50 and 0x70. Eight vectors in the slide's block gave a
+  0x130 frame; six give 0x110.
+- The air branch's pitch is an inline (`Pitch42`), whose frame is freed at
+  the end of its statement, so the quaternion takes its slot; so is the
+  unused half step before the matrix (`Half42`), so the matrices sit
+  above the vector kept from before them.
+- `up = {0, 0x1000, 0}` through an inline taking its address
+  (`VecSet42`): the original stores the 0x1000 through the hoisted
+  address (`sw $t1, 0x4($t4)`), the zeros off `$sp`.
+- The pitch's table index as `(dot / 4096 >> 1) + 0x800` (`addiu 0xFFF;
+  sra 13; addiu 0x800`); written `(dot / 4096 + 0x1000) >> 1` it isn't
+  folded.
+
+Each of these moved the count by hundreds: one hoisted address more or
+less shuffles the spills and every saved register. Left: GCC shares the
+arc cosine table's high half between the ground and air reads (the
+original has its own `lui`/`addiu` in the air read, and the first two
+reads' halves in one register); the dead clamp of `-m_2A0` to ±650 (the
+original keeps two `slti` of it, here three instructions more); the order
+of the lean's sine and cosine loads. The permuter (20 minutes) found
+nothing.
+
+For `func_80065954`, the "next point" step as an inline taking the
+section's address (`Step42(&secs[s], &pt, &s)`) recomputes the section's
+address at each step as the original does, the point counted in one
+register (657 built), but more registers move (583 off against 577), so
+it isn't kept. An inline returning the point (`pt = Step42(&secs[s], pt,
+&s)`) gave 567 off and 658 built, with a copy of the point after each
+step. Declaring the divisor after the pointers (its spill slot is after
+theirs in the original) gave 572.
