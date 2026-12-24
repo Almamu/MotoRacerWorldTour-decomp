@@ -286,3 +286,21 @@ instruction missing shifts every later one by position.
 - `func_80098BD8` from 46 off to 37 aligned (40 by position): a greedy
   `tools/sweep.py` pass, three swaps of independent products and stores
   and a `do { } while (0)` around `m[1][2]`'s.
+- `func_80098F94`, the load-then-copy (group 5; still 10 off
+  aligned, the source unchanged). What the dumps show is in
+  matching_techniques.md's "A loaded value used through a copy". The
+  second and third components' shape (`lw $v1, 4($s1)`, the previous
+  result's `sw`, `addu $a1, $v1`, everything after from `$a1`) comes from
+  loading the next component before storing the previous one into a
+  variable of its own and copying it into the working one (`q = v->y;
+  v->x = r; t = q;`), the store keeping combine from merging the load
+  into the copy, with `t` living past the end of the function's last CSE
+  block (a dead `t = 0;` at the end) so that CSE's second pass keeps the
+  copy's register for the uses. The first component's copy has no store
+  before it, and nothing natural found keeps combine (or CSE's own
+  adjacent-copy rewrite) off it: an empty volatile asm between the load
+  and the copy gives the copy (17 off by position) but moves the limit's
+  computation ahead of the load; group 4's opaque `asm("" : "+r"(x))`
+  ties the two into one register. With the copies but not the first, 12
+  off aligned, so the parked C stays as it was. A 15-minute permuter run
+  from that form found nothing.
