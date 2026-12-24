@@ -154,3 +154,17 @@ it). The permuter (about 2000 iterations) found nothing.
   off (the rest is the motor's registers after it), but the block puts the
   sum at 0x30 without the dummy. Returning the sum by value, a separate
   inline for the call only and a dummy in a sibling block were all worse.
+
+## Wave 4, group 1g: `func_8002D870`, 43 to 33 off
+
+- The sum in a block of its own with the unused `Vector3` before it (the
+  33-off version above) is now the parked code: the call and the copy
+  match the original, and the inline `Sum2` is gone. An inline whose
+  destination is `Vector3 *const`, or a reference, or the destination
+  last, or the whole bike as the parameter still computes `&n` before the
+  call.
+- Left: the motor's registers after it (`$a3` for `$t0`, the first
+  fraction in `$t0` for `$a1`). Moving `v = &b->m_2A0;`, the two `0x1000
+  -` lines' order, `h`'s expression and `m2` for the second `m_5D0` read
+  don't fix it.
+

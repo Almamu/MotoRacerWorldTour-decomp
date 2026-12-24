@@ -214,3 +214,31 @@ in `$s3`/`$s4` swapped, the copy of the m_60 sum, the m_5C clamp.
   p->m_50; if (x2) p->m_50 = x2 + -x2 / 4;`), which shares `x2` with the
   m_60 sum and gives that sum the original's copy (`addu $a0, $v0`).
   5 runs out of place, 483 instructions differing, all temporaries.
+
+### `func_80021154`: 483 to 34 off
+
+- **One variable for `m_50`'s reads in the jump states.** The original
+  reads `p->m_50` into `$a0` everywhere in the jump's states; `x2 =
+  p->m_50;` before each test (the m_64 == 1 limit, the m_64 == 2 clamp,
+  the landing's quarter steps, with `p->m_50 = x2 + -x2 / 4; x2 =
+  p->m_50;` reading it back) gives `$a0` throughout. The m_84 setup's
+  0x555 through `x2` as well (`x2 = 0x555; p->m_84.m_0C = x2;`) puts it
+  in `$a0` and 0x5C2 in `$v0`, as the original.
+- **The m_50 sum: `x2 = p->m_50; if (in->m_59) p->m_50 = x2 + (0x1000 -
+  in->m_534); else ...`** (docs/matching_techniques.md, "A sum in both
+  arms, its load hoisted"): the `lb` of m_59 first, the load hoisted into
+  `$a0` and the sum in the branch's delay slot.
+- **The m_5C clamp: `if (x10 < -0x555) y10 = -0x555; else { y10 = x10; if
+  (x10 > 0x555) y10 = 0x555; }`**, the lower bound's block of its own
+  (techniques, "A clamp's copy in the middle arm"). 1216 instructions now,
+  as the original.
+- The steering's difference in `x10` (the clamp's variable) rather than
+  `d`: `$v1` as the original. That changes the m_5C clamp's layout back;
+  no form of the clamp found brings it back with
+  `x10` there, so this version keeps the registers (34 off) over the
+  clamp's layout (41 off with `d`).
+- Left: the m_50 clamp's two values one register up, `dy`'s sum (the
+  original adds into `$t1` from `$a2`: a second variable, but `k`, `y3`
+  or a fresh one each move something else), the joint's x/y clamps'
+  `$a1`/`$a2` swapped, and two loads near the end swapped.
+

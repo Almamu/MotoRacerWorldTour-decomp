@@ -659,6 +659,16 @@ at each position.
   a `beqz` and the arms the other way round. With a constant bound, the
   middle test as `x <= 0x1000` gives the original's `slti x, 0x1001`
   (`func_80026BCC`).
+- **A clamp's copy in the middle arm.** chunk_08's `func_80021154`
+  clamps `m_5C` to ±0x555 with the lower bound's block after the rest
+  (`bnez` past it, the `slti` of the upper test in its delay slot, the
+  upper bound and the copy in the next two). `if (x < lo) y = lo; else {
+  y = x; if (x > hi) y = hi; }` gives that; a ternary, the `if`/`else if`
+  chain or `y = x;` before both tests put `lo` in the first delay slot
+  instead (472 instructions off, a shape change and every register after
+  it, to 41). The layout depends on the registers around it: renaming an
+  unrelated variable after it brought the old layout back, so try the
+  forms again after each register change.
 - **A constant bound in a saved register.** chunk_10's `func_80026BCC`
   keeps a clamp's upper bound 0x1000 in `$s3` across two calls, because
   its test is `slt $s3, x`: GCC can't put the constant back into that
@@ -1352,6 +1362,16 @@ to 0).
   is reassociated to `f() - 0x400 - angle`; the original adds first and
   subtracts after the call, which `-(angle + 0x400) + f()` gives
   (`func_8001280C`).
+- **A sum in both arms, its load hoisted.** chunk_08's `func_80021154`
+  loads `p->m_50` before the `m_59` test (into the register the rest of
+  the function's `m_50` reads use) and adds 0x1000 in each arm (reorg
+  moves the identical first insn into the branch's delay slot).
+  `x2 = p->m_50 + 0x1000;` before the `if` is one sum, and `x2 = p->m_50;
+  p->m_50 = x2 + 0x1000 - in->m_534;` in each arm is reassociated to
+  `x2 - (m_534 - 0x1000)`. `x2 = p->m_50; if (in->m_59) p->m_50 = x2 +
+  (0x1000 - in->m_534); else ...` matches: GCC hoists the two arms' loads
+  into one before the branch, and the parenthesised constant minus the
+  field becomes the original's add then subtract.
 - **A constant that cancels: in a local.** `n = f() - 16; ... g - 16 - n`
   is folded to `g - (n + 16)`, and CSE, which knows `n` is `r - 16`, makes
   that `g - r`: the call's result `r` then lives on in a saved register.
