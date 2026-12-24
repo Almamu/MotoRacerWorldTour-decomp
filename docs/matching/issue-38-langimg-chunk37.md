@@ -234,3 +234,16 @@ swaps (28). Left: `D_800CC088`'s load after the first store's constant,
 the first branch's text height and 4 in each other's registers, and the
 middle branch's `m_3BC.x`/`z` stored on their own where the original
 jumps to the shared tail.
+
+Group 3t: `func_8005CA00` to 27 aligned, 231 insns as the original (was
+231 with a different shape). The four title ids' arms each make their
+own call (`o->m_3B8[i].m_34 = func_8005C424(o, 0x36);` and so on), which
+jump2 cross-jumps into one `jal` with each arm setting `$a0`/`$a1`, as
+the original (an `id` per arm with one call after it is 32, a ternary
+argument 41). The middle branch's inner `else` stores `m_3BC.z` then
+`.x` like every other arm, so `x` is cross-jumped into the shared tail;
+`z` isn't, because sched1 moves its `sh $zero` above `m_3B0`'s store
+(no dependency) while the original keeps it last and jumps to it (with
+`x` first, 22 aligned but nothing shared; `z` before `m_3B0`, a `do`
+around either: 36-37). The `do` around `m_3AC = 0x49` is no longer
+needed (same count without it).

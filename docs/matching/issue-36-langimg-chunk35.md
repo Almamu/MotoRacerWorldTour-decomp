@@ -367,3 +367,34 @@ Left: that schedule, and the kind's reload (`lw $t1, 0xB4($sp)`) after
 the table's `lui` instead of before (index forms `kind[D_800C68DC]`,
 `*(D_800C68DC + kind)`, an unsigned index: no change). The skid's two
 identical arms are still the workaround.
+
+## Group 3t's pass
+
+- `func_800583BC` (10 to 1 aligned). `dr = rev - m->m_114;` back before
+  `func_800997A4` (its `subu` in the call's delay slot, as the original):
+  the seven insns' schedule is right, but `dr`'s priority (3 * 8 / 73)
+  falls below `b`'s (4 * 29 / 327) and they swap `$s5`/`$s6` (17 aligned).
+  A `do { } while (0)` around the first skid arm's `if (dr < -0x800)`
+  weighs that use as a loop's, `dr` passes `b` and takes `$s5`: 1 aligned,
+  a workaround (commented). A `do` around `dr`'s set instead is 278 off.
+  Left: the kind's reload after the engine table's `lui` (2 insns
+  swapped). The `.greg` shows the table's `high`/`lo_sum` emitted before
+  the reload in every form tried (a pointer to the table, an inline taking
+  the index, the index computed in a statement of its own, `*(T + kind)`,
+  `(char *)T + (kind << 2)`, `kind` unsigned or `u8`, the id's test
+  folded into the `if`).
+- `func_80057814` (28): the `.greg` says why `other` skips `$a2`/`$a3`:
+  it conflicts with `b` (prefers `$a1`/`$a2`), `who` (`$a2`) and `g * 8`
+  (pseudo 93, `$a1`/`$a3`: its `sll $a1, $a3, 3` reads the parameter's
+  `$a3`), all of lower priority. `g * 8` lives from the entry to both
+  `q`s (the original reuses `$a1` there too), so its preference can't be
+  dropped by shortening it. `who`/`other` set in another order, `w !=
+  other` and `t != (u32)other` in the else arm (CSE canonicalises the
+  -1): no change. In the else arm ours compares with `who` (`$a2`), the
+  original with `other`: CSE picks the class head by the longer life, so
+  in the original `other` likely outlives `who`.
+- `func_800574EC` (2 aligned): `PairClear35` (moved above `Restart35`)
+  for the second loop gives the original's index-first `addu` and
+  `addiu` (a local pointer or a direct `m_1A8[n][j]` adds the base first),
+  but the loop's `slti` lands after the stores so the delay slot is
+  filled from the loop's top (5 aligned): not kept.
