@@ -1008,6 +1008,9 @@ static inline int Next46(Smp46 *l, s8 *ix) {
 }
 
 #ifdef NON_MATCHING
+// 16 off: the sample table's address goes into $v0 before the bike's index is read (the
+// original reads the index first, the table into $a0), and the registers of the comparison
+// after it follow. The do { } while (0) puts the sample's load in the original's registers.
 /* The first kind's sound: the engine's (from the base's), a landing's, the engine's samples by
  * gear and speed, the skid's and the idle's. */
 void func_8006EB54(SndA46 *s, Bike46 *b) {
@@ -1020,10 +1023,11 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
 
     func_8006E144(s, b);
     r = b->m_30;
-    air = r->m_158;
     {
         s8 g1 = r->m_12D;
         s8 g0 = r->m_12C;
+
+        air = r->m_158;
 
         c149 = r->m_149;
         rpm = r->m_132;

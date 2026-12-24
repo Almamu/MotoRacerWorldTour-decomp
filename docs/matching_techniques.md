@@ -904,6 +904,11 @@ at each position.
   (`lin = 0xB33;`) or an inline's parameter (`Rand46(500)` returning
   `rand() % n`). CSE propagates the constant afterwards, but a `mult` or
   `div` already expanded stays (chunk_46's `func_8006E474`).
+- **A load the original never uses.** A `lw` whose register is
+  overwritten before any use (chunk_46's `func_8006EB54` reads the bike's
+  speed and drops it) survives when its value fed something removed only
+  after life analysis: `sp = r->m_110; if (sp < 0) sp = 0;` with `sp` never
+  used again kept the load where a plain unused read was deleted.
 - **A constant compared with a variable.** A `switch`'s case values are
   literals and stay in the loop; compared with a loop-local constant
   (`kind == two`) the `2` is hoisted with the others (`func_8001865C`).
