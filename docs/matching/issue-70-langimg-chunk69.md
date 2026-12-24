@@ -61,7 +61,7 @@ global.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8009B17C` | parked | the run's results printed: registers |
+| `func_8009B17C` | parked | the run's results printed: a spill store's place (4 off) |
 | `func_8009B5E8` | matches | the settings screen filled |
 | `func_8009B838` | matches | the name copied to the drawing |
 | `func_8009B8BC` | matches | a call when there's a screen |
@@ -256,3 +256,27 @@ Counted aligned.
   call's `&c[0]` passed as `c`, through a matrix pointer local, `!= 0`:
   no change. The first call in `do { } while (0)` empties the slot, but
   the second call then loses its delay slot (125 aligned).
+
+## Group 2z, wave 4
+
+- `func_8009B17C` from 29 to 4 aligned.
+  - The row index as one function-scope variable (`row = *s->m_5C[k]->m_48;
+    o2 = row * 2 + i * 12;`, the same `row` in the two sections after the
+    loop): referenced in three blocks, it is global alloc's, so local
+    alloc can no longer tie its load to the shift and o2 (`.lreg`: the
+    load, the `sll` and o2 shared one quantity, `$s0`). Global alloc gives
+    it `$t0`, as the original. 29 to 15; only in the loop 29, only after it
+    21.
+  - The sections after the loop index a and b through a `k * 4` of their
+    own (`*(Text69 **)((u8 *)a + k4)`): `a[k]` is `(plus (mult k 4) a)`,
+    printed index first; with two registers GCC keeps the written order,
+    the original's `addu $v1, $t2, $s0`. 15 to 11. The same for
+    `s->m_5C[k]` is 73.
+  - The third column's array as a pointer set at the body's top (`Text69
+    **c = (Text69 **)s->m_7C;`): loop moves it out after the first test,
+    and the giv starts from `s + 0x7C` as the original. 11 to 4. Set before
+    the loop it's 12.
+  Left: b's spill store (`sw $t2, 0x2C($sp)`) is in the first test's delay
+  slot in the original, before the test here (and the test's `addu $a3`
+  takes the slot). `b = a + 8`, b set in the for's init, before either
+  call, before `k = 0`, in the body (also or only): 4 to 8.

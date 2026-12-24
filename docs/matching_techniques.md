@@ -4718,6 +4718,21 @@ original: 32 to 26 aligned).
   way, but its pointer went from `$v1` to `$t0` and the asm's outputs
   took `$v1` (2 to 52 aligned). `tools/regprio.py` lists such a pseudo
   in global alloc's order although it lives in one block.
+- **A load tied to its use: a variable used in several blocks.** Local
+  alloc ties a pseudo that dies in an insn to the insn's result (one
+  quantity, one register): chunk_69's `func_8009B17C` loaded a row index
+  straight into o2's saved register (`lw $s0`, `sll $s0, $s0, 1`) where
+  the original loads into `$t0` (`lw $t0`, `sll $s0, $t0, 1`). The same
+  variable reused for the row in two more blocks (`row = ...; o2 = row *
+  2 + i * 12;` in the loop and in the two sections after it, declared at
+  function scope) is global alloc's, local alloc can't tie it, and
+  global alloc gives it the first free call-clobbered register. 29 to 15
+  aligned.
+- **An index's operand order: `k * 4` as a variable.** `a[k]` through a
+  pointer is `(plus (mult k 4) a)` and prints as `addu $x, k4, a`, index
+  first. Where the original has the base first (`addu $v1, $t2, $s0`), a
+  `k4 = k * 4` of its own and `*(T **)((u8 *)a + k4)` give two registers
+  in the written order (chunk_69's `func_8009B17C`).
 - **One `mtc2` per `asm`.** With the three channels in one
   `GTE_SET_IR(r, g, b)`, all three die at the same instruction, so the
   one loaded first lives longest and comes last in global alloc's order.
