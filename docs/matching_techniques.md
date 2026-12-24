@@ -896,12 +896,15 @@ PRE's registers are numbered late, in its expression hash table's bucket
 order (the order of the `PRE: redundant insn` lines in `-dG`), so the
 pseudo's stack slot can move relative to other spilled values. The table
 has about half as many buckets as the function has insns when GCSE runs,
-so `s + 0x3C` and `s + 0x5C` can swap places when the count changes: in
-`func_8009B17C` four dead stores at the end (`row = 0; row = 1; ...`,
-distinct, since CSE merges identical ones; flow deletes them) took the
-table from 123 buckets to 125 and the slots to the original's. That is a
-workaround (it only resizes the table); look for the original's extra
-insns first.
+so `s + 0x3C` and `s + 0x5C` can swap places when the count changes
+(`max_cuid / 2`, made odd: `Expression hash table (N buckets` in `-dG`).
+In `func_8009B17C` the original's extra insns were dead sets of counters
+that CSE folds and flow deletes: items 6 and 7 copied through `i` (`i =
+6; ... c[i] ...; i++; ... i++;`) and a `k++` after the last section, 4
+insns, 123 buckets to 125, the slots as the original's. When only the
+table's size is off, count the insns missing (each 2 is a bucket) and
+look for source like this: index variables stepped past their last use,
+constants written through a variable.
 
 **A loop's last update before its test, when every register is off.**
 chunk_62's `func_8008DFA0` (a square root by pairs of bits) was 45 of 45

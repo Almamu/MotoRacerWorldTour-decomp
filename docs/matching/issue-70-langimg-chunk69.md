@@ -61,7 +61,7 @@ global.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8009B17C` | matched (workaround) | the run's results printed (four dead stores set GCSE's table size) |
+| `func_8009B17C` | matched | the run's results printed |
 | `func_8009B5E8` | matches | the settings screen filled |
 | `func_8009B838` | matches | the name copied to the drawing |
 | `func_8009B8BC` | matches | a call when there's a screen |
@@ -319,3 +319,16 @@ Counted aligned.
   point in some way not found. Tried and not it: the locals initialised
   at their declarations, `a` as a block local too, a `default:` in the
   switch, the last call's result in a local, the maximum through a copy.
+
+## Group 2ab, wave 4
+
+- `func_8009B17C`'s dead stores are gone. The table's size is
+  `max_cuid / 2`, made odd (244 insns: 123 buckets; 248 to 255: 125 or
+  127; 256: 129, also wrong), so the original had 4 to 11 more insns when
+  GCSE ran. They come from source that later passes delete: items 6 and 7
+  of the first copy go through i (`i = 6; ... c[i] ...; i++; ... i++;`,
+  CSE folds the indexes to constants and leaves three dead sets of i), and
+  k is stepped after the last section as after the others (one more): 4
+  insns, 125 buckets, matched. The same through k (`k = 6; ...`, the
+  `k = 0` moved to the second loop) is 262 off (k's live range changes).
+  A stray `k++` or `i = 0` alone is under the 4 needed.
