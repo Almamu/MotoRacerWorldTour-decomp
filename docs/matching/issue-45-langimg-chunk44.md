@@ -135,3 +135,21 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   registers differ more (44 off), so it isn't applied. What's left is
   register allocation: the packet pointer and the two colour constants
   (`$a2`, `$a3`, `$t0`) and `ADD_PRIM`'s `$a1`.
+
+## Wave 6 (group 3h)
+
+- `func_8006A028`: 5 to 2 off with the first count's subtraction in
+  `do { } while (0)` (`sx = 30 - lz;` alone: the `GTE_LZC` in it, or
+  the whole branch, stays at 5). `tools/regprio.py` showed why it
+  helps: the count (one pseudo for both branches) had 4 references over
+  6 against the shift's 8 over 13, so the shift was allocated first, took
+  `$a3`, and global alloc gave the count `$a3` too (they don't conflict).
+  The loop level gives the count 5 weighted references and the priority
+  over the shift: it takes `$v1`, as the original, and the shift still
+  gets `$a3`. Left: x's distance in `$v1` where the original has `$v0`.
+  Local alloc won't give it the same register as the 30 that follows,
+  though in the lreg dump the 30 is set after the asm that reads the
+  distance; with the `do` the 30 (weighted 4 refs) takes `$v0` first.
+  Not it with the `do`: the asm as separate `mtc2` and `mfc2`
+  statements, a memory clobber on it, 30 in a local, x's distance in a
+  local or before its test (18-25).

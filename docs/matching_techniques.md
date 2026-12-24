@@ -2750,6 +2750,25 @@ it's 16. A small script that compiled every combination of which
 variables are reused found it; when the original reuses a register for
 a second value, try reusing each variable that is dead by then.
 
+**A product's last step into a fresh register.** A multiply by a
+constant expands into shifts and adds; local alloc ties each step's
+result to its dying source, so the last shift stays in the register it
+started in. chunk_38's `func_8005E3A4` has `len * 1000` end in `$v0` (the
+call's result, free again) before the `div`, the quotient in `$v1`;
+every one-expression form (`v = f() * 1000 / dt`, the product in a
+local, `v = v * 1000 / dt`) kept the shift in `$v1`. Three statements on
+one variable, `v = f(); v *= 1000; v /= dt;`, matched.
+
+**A `do { } while (0)` to win a register in global alloc.** Two global
+pseudos that don't conflict can end in one register: global alloc takes
+them in priority order, and the second may pick the first one's. In
+chunk_44's `func_8006A028` the leading-zero count (4 references over 6)
+came after the shift (8 over 13, `tools/regprio.py`) and took its
+`$a3`; the original has the count in `$v1`. `do { } while (0)` around
+one of the count's uses (`sx = 30 - lz;`) weights its references up a
+loop level, puts it ahead of the shift and gives it `$v1` (5 to 2 off).
+Wrapping the other branch's use instead made it worse: try each use.
+
 ### Saved register order
 
 A local set on one path only is live, uninitialised, on the others, from
