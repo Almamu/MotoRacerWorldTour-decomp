@@ -189,12 +189,6 @@ void func_8003E6FC(Game22 *g);
     })
 #define XY22(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
-// A draw mode packet: its tag and the mode word
-static inline void SetDM22(u32 *p, u32 mode) {
-    p[0] = 0x01000000;
-    p[1] = mode;
-}
-
 int func_8003D60C(Game22 *g) {
     if (g) {
         View22 *v;
@@ -801,6 +795,11 @@ void func_8003E5B0(Game22 *g) {
 #ifdef NON_MATCHING
 // The shape is the original's (the id's two calls merged, the element's state read through it each time); the second packet word's store in a do { } while (0) (tools/sweep.py dowhile) gave the next packets' registers; the draw mode's word in a local before the call put every instruction in place, and the first link as a statement expression (ADD_PRIM22E) gave two of its registers (21 off); left: the first loop's counter and flag zeroed in the other order, and the links' registers (the original's asm outputs come after the pointer and the mode in local alloc's order).
 // Group 2i: p's assignment before SetDM22 in a do { } while (0): 21 to 19.
+// Group 2m: the second scan's flag a variable of its own (found2): the first loop's flag and
+// counter are zeroed in the original's order; and the draw mode packet (an inline before)
+// written out (p[6] = tag, p += 6, p[1] = mode),
+// the pointer kept in one register as the original: 17 off, no opcode out of place. Left:
+// the links' registers and the draw mode packet's pointer ($a1 where the original has $v0).
 void func_8003E6FC(Game22 *g) {
     int mode = g->m_A90;
 
@@ -838,7 +837,7 @@ void func_8003E6FC(Game22 *g) {
         if (font) {
             View22 *v;
             void *t;
-            int found, i;
+            int found, i, found2;
 
             if (mode == 1 || mode == 4) {
                 v = g->m_A84;
@@ -877,7 +876,7 @@ void func_8003E6FC(Game22 *g) {
                     func_80080F30(font, t, g->m_D0 + 5, g->m_D4);
                 }
             }
-            found = 0;
+            found2 = 0;
             if (g->m_A90 == 5) {
                 for (i = 0; i < 3; i++) {
                     Obj22 *o = func_8003B038(v, i, 0);
@@ -894,14 +893,14 @@ void func_8003E6FC(Game22 *g) {
 
                                 w = (e->m_28->m_04 & 1) ? e->m_28->m_10 : e->m_28->m_58;
                                 if ((e->m_28->m_04 & 2) && (*w & 0x400000) && e->m_50 > 0) {
-                                    found = 1;
+                                    found2 = 1;
                                 }
                             }
                         }
                     }
                 }
             }
-            if ((g->m_A8C != 1 || found) && !(g->m_A94 & 0x200)) {
+            if ((g->m_A8C != 1 || found2) && !(g->m_A94 & 0x200)) {
                 if (g->m_B4) {
                     func_80077BE4(g->m_B4, 0x120, g->m_CC, g->m_D4);
                 }
@@ -934,9 +933,10 @@ void func_8003E6FC(Game22 *g) {
                     do {
                         p = (u32 *)D_800C8C70;
                     } while (0);
-                    SetDM22(p + 6, mode);
+                    p[6] = 0x01000000;
+                    p += 6;
+                    p[1] = mode;
                 }
-                p += 6;
                 ot = D_800CBDC0 + 1;
                 D_800C8C70 = (u8 *)p;
                 ADD_PRIM22(ot, D_800C8C70);

@@ -196,3 +196,16 @@ way round. Swapping the two in the source, `for (i = 0, found = 0; ...)`,
 `found = i = 0`, either declared first, or `found != 0` changes nothing.
 `found = 0;` moved above the image's block gives the original's
 registers but zeroes it too early (16 aligned, 36 by position).
+
+## Group 2m, wave 4
+
+- `func_8003E6FC`: 19/17 -> 17/17, no opcode run out of place. The second
+  scan (the elements' state) sets a flag of its own (`found2`): with one
+  `found` for both scans, the first loop's flag and counter were zeroed in
+  the other order (the delay slot took the flag). The draw mode packet,
+  `SetDM22(p + 6, mode)` then `p += 6`, written out as `p[6] = tag; p +=
+  6; p[1] = mode;`: the original keeps the pointer in one register and
+  steps it in place. Left: that pointer and the links' registers (`$a1`
+  for `$v0`, the ordering table's pointer in `$v0` for `$v1`); a sweep and
+  the link macros' forms (statement expression or not, `ot` named or
+  not, the store to D_800C8C70 before or after) don't change them.
