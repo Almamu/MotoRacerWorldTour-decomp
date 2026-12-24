@@ -412,7 +412,6 @@ extern "C" {
 extern int D_800CB44C;
 extern short D_800B8884[];    // angles by cosine
 extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
-extern short D_800BF3A2[][2];
 void func_80098E9C(Vec43 *v);
 MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product, returns out
 void func_8009887C(Vec43 *v, Vec43 *out);
@@ -422,9 +421,52 @@ void func_80063250(Model43 *m);
 void func_80063398(Model43 *m);
 }
 
+// r turned about y (the 0x1000 stored through r)
+static inline void RotY43(MATRIX *r, int l) {
+    int c = D_800BF3A0[l & 0xFFF][1];
+    int s = D_800BF3A0[l & 0xFFF][0];
+
+    r->t[2] = 0;
+    r->t[1] = 0;
+    r->t[0] = 0;
+    r->m[1][1] = 0x1000;
+    r->m[1][0] = 0;
+    r->m[0][1] = 0;
+    r->m[2][1] = 0;
+    r->m[1][2] = 0;
+    r->m[0][2] = s;
+    r->m[2][2] = c;
+    r->m[0][0] = c;
+    r->m[2][0] = -s;
+}
+
+static inline void MulT43(MATRIX *r, MATRIX *a, MATRIX *out) {
+    func_80098674(r, a, out);
+    func_8009887C((Vec43 *)&a->t, (Vec43 *)&out->t);
+    func_800997D0((Vec43 *)&out->t, (Vec43 *)&r->t);
+}
+
+static inline void TCopy43(MATRIX *d, Vec43 *s) {
+    int x = s->x;
+    int y = s->y;
+    int z = s->z;
+
+    d->t[0] = x;
+    d->t[1] = y;
+    d->t[2] = z;
+}
+
+static inline void SetV43(Vec43 *v, int x, int y, int z) {
+    v->x = x;
+    v->y = y;
+    v->z = z;
+}
+
 #ifdef NON_MATCHING
 /* Each bike of the run from this one: its lean from its turn, its drawn matrix and position, its
- * parts' angles, and whether it's slower than its section allows. */
+ * parts' angles, and whether it's slower than its section allows. 34 aligned (473 of the 476
+ * instructions): the last block loads m_210 and m_46C after the row's pointer (the original loads
+ * them first and keeps m_468 in two registers, $a1 then $a2), so three instructions fewer. */
 void func_800678C8(Model43 *m, Tab43 *c) {
     Owner43 *own = m->m_54;
 
@@ -433,12 +475,14 @@ void func_800678C8(Model43 *m, Tab43 *c) {
             int a = m->m_2A0;
             int v;
 
-            if (a > 0x80) {
-                v = 1;
-            } else if (a < -0x80) {
-                v = -1;
+            if (a <= 0x80) {
+                if (a < -0x80) {
+                    v = -1;
+                } else {
+                    v = 0;
+                }
             } else {
-                v = 0;
+                v = 1;
             }
             m->m_14C = v;
         } else {
@@ -475,24 +519,9 @@ void func_800678C8(Model43 *m, Tab43 *c) {
                 }
                 if (m->m_3F0 != 2 && l) {
                     MATRIX r, out;
-                    int c = D_800BF3A2[l & 0xFFF][0];
-                    int s = D_800BF3A0[l & 0xFFF][0];
 
-                    r.m[0][0] = c;
-                    r.m[0][1] = 0;
-                    r.m[0][2] = s;
-                    r.m[1][0] = 0;
-                    r.m[1][1] = 0x1000;
-                    r.m[1][2] = 0;
-                    r.m[2][0] = -s;
-                    r.m[2][1] = 0;
-                    r.m[2][2] = c;
-                    r.t[2] = 0;
-                    r.t[1] = 0;
-                    r.t[0] = 0;
-                    func_80098674(&r, &m->m_2A4, &out);
-                    func_8009887C((Vec43 *)&m->m_2A4.t, (Vec43 *)&out.t);
-                    func_800997D0((Vec43 *)&out.t, (Vec43 *)&r.t);
+                    RotY43(&r, l);
+                    MulT43(&r, &m->m_2A4, &out);
                     m->m_2C4 = out;
                 } else {
                     m->m_2C4 = m->m_2A4;
@@ -531,7 +560,7 @@ void func_800678C8(Model43 *m, Tab43 *c) {
             if (!m->m_14D) {
                 p.y -= m->m_420;
             }
-            VecCopyL43((Vec43 *)m->m_34->t, &p);
+            TCopy43(m->m_34, &p);
             if (m->m_35C) {
                 MATRIX r = m->m_2A4;
                 Vec43 q = p;
@@ -540,9 +569,19 @@ void func_800678C8(Model43 *m, Tab43 *c) {
                 r.t[2] = 0;
                 r.t[1] = 0;
                 r.t[0] = 0;
-                s.x = 0;
-                s.y = (8 - m->m_35C) * 50;
-                s.z = 0;
+                // Workaround: the original's dead `slti $v0, $v0, 0x9` after the subu is a test
+                // whose two arms jump2 cross-jumped; the same multiply in both arms gives it.
+                {
+                    int n = m->m_35C;
+                    int d = 8 - n;
+
+                    if (n < 9) {
+                        d *= 50;
+                    } else {
+                        d *= 50;
+                    }
+                    SetV43(&s, 0, d, 0);
+                }
                 do {
                     func_80098768(&r, &s, &o);
                 } while (0);
@@ -550,52 +589,52 @@ void func_800678C8(Model43 *m, Tab43 *c) {
                     func_800997D0(&o, (Vec43 *)r.t);
                 } while (0);
                 func_800997D0(&q, &o);
-                VecCopyL43((Vec43 *)m->m_34->t, &q);
+                TCopy43(m->m_34, &q);
             }
-        }
-        {
-            SVECTOR a;
+            {
+                SVECTOR a;
 
-            a.vx = (m->m_D4 << 12) / 0x6488;
-            a.vy = 0;
-            a.vz = 0;
-            m->m_54->m_330->m_C14 = a;
-        }
-        {
-            SVECTOR a;
+                a.vx = (m->m_D4 << 12) / 0x6488;
+                a.vy = 0;
+                a.vz = 0;
+                m->m_54->m_330->m_C14 = a;
+            }
+            {
+                SVECTOR a;
 
-            a.vx = (m->m_D4 << 12) / 0x6488;
-            a.vy = 0;
-            a.vz = 0;
-            m->m_54->m_330->m_B94 = a;
-        }
-        {
-            Vec43 a;
+                a.vx = (m->m_D4 << 12) / 0x6488;
+                a.vy = 0;
+                a.vz = 0;
+                m->m_54->m_330->m_B94 = a;
+            }
+            {
+                Vec43 a;
 
-            a.x = 0;
-            a.y = 0;
-            a.z = m->m_3F4;
-            VecCopy43(&m->m_54->m_330->m_B28, &a);
-        }
-        {
-            SVECTOR a;
+                SetV43(&a, 0, 0, m->m_3F4);
+                VecCopyL43(&m->m_54->m_330->m_B28, &a);
+            }
+            {
+                SVECTOR a;
+                int x = m->m_3F8;
 
-            a.vx = m->m_3F8;
-            a.vy = 0;
-            a.vz = 0;
-            do {
-                m->m_54->m_330->m_A94 = a;
-            } while (0);
+                a.vx = x;
+                a.vy = 0;
+                a.vz = 0;
+                do {
+                    m->m_54->m_330->m_A94 = a;
+                } while (0);
+            }
         }
         m->m_14A = 0;
         {
             Row43 **rows0 = c->m_28[m->m_1F4].m_08;
             int b = m->m_468;
+            int k = m->m_46C;
             int v = rows0[m->m_210][m->m_1F8].m_0E << 11;
             int r0, r1;
 
             if (b < v) {
-                v = (m->m_46C * ((v - b) >> 2) >> 10) + b;
+                v = (k * ((v - b) >> 2) >> 10) + b;
             }
             r0 = v;
             if (m->m_3F0 == 7) {
@@ -604,7 +643,7 @@ void func_800678C8(Model43 *m, Tab43 *c) {
             v = c->m_28[m->m_1FC].m_08[m->m_210][m->m_200].m_0E;
             v <<= 11;
             if (b < v) {
-                v = (m->m_46C * ((v - b) >> 2) >> 10) + b;
+                v = (k * ((v - b) >> 2) >> 10) + b;
             }
             r1 = v;
             if (m->m_3F0 == 7) {

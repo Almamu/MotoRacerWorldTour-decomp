@@ -72,7 +72,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `func_800673DC` | matches | five values cleared |
 | `func_8006741C` | matches | the velocity set from a direction |
 | `func_80067650` | matches | a model copied from another |
-| `func_800678C8` | parked (wave 5) | each linked bike's lean, drawn matrix and parts: saved registers (far off) |
+| `func_800678C8` | parked (wave 5) | each linked bike's lean, drawn matrix and parts: 34 aligned, the last block's loads |
 | `func_80068038` | matches | the value at 0x33C |
 | `func_800681A4` | matches | the bikes' chase states and flags |
 | `func_80068900` | parked | the linked models: constants |
@@ -209,3 +209,31 @@ hoisted into `$fp` (`own` moves to `$s7`, the sine table gets no
 register), and the count goes up (196). The sine table's pseudo, used
 once, loses to the 0x1000 on live length (priority 48 each, `own`'s 93),
 where the original gives it `$s7` above `own`. Not kept.
+
+## Wave 13 (group 3q)
+
+`func_800678C8`: 149 to 34 aligned (473 of 476 instructions built).
+- The cosine read as `D_800BF3A0[i][1]` (the original's `D_800BF3A2` is
+  the sine table plus 2): the sine table's pseudo then has 4 references
+  and gets `$s7` over `own` and the 0x1000, with `RotY43(&r, l)` (the
+  table read inside, the stores in the original's order) and
+  `MulT43(&r, &m->m_2A4, &out)`. `&r` is then set before the table in the
+  prologue, as in the original.
+- `m->m_14C` as `if (a <= 0x80) { ... } else { v = 1; }` (the original
+  lays the 1 out last).
+- `Vec43 p`'s block widened over the four parts' blocks: their
+  temporaries go to 0x20 as in the original.
+- The last block's `m_46C` in a local `k`: that gave `$t3` to the
+  constant 7, and every struct copy's reload registers moved from
+  `$t3`-`$t6` to the original's `$t4`-`$t7` (168 to 47 aligned).
+- The position written into `m_34->t` through `TCopy43` (the stores at
+  0x14-0x1C off the matrix, no `addiu`), and `B28`'s vector through
+  `SetV43` and `VecCopyL43`.
+- The dead `slti $v0, $v0, 0x9`: `if (n < 9) { d *= 50; } else { d *=
+  50; }` (a workaround, commented; jump2 cross-jumps the two arms).
+Left: the last block loads `m_210` and `m_46C` after the row's pointer
+where the original loads `m_210`, `m_468` and `m_46C` first and copies
+`m_468` from `$a1` to `$a2` in the first test's delay slot (three
+instructions). A `j` for `m_210`, `Lim43` as an inline taking `b` and
+`k`, and the whole block as an inline taking `m_468` and `m_46C` didn't
+move them.
