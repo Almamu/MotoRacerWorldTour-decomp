@@ -207,3 +207,15 @@ the stack.
 
 The greedy pass kept, parked: chunk_36b's `func_8005A148` (52 to 50: the
 vtable call at 22 after `r = 1`, a `do` around `o->m_380 = 0`).
+
+### Wave 8 (group 3l), third batch
+
+`func_8005A59C`'s copy of the run's pointer (`lw $a3, 0x378($s4)`, then
+`addu $a1, $a3, $zero`), checked against group 4's account of entry
+copies (a parameter loses its register's preference when a block-local
+value takes that register while it's live): this isn't a parameter, and
+nothing else uses `$a3` between the load and the end of the count, so
+that cause doesn't show here. Writing the run read again into `r` in the
+test (`(r = o->m_378)->m_00`), the call on `o->m_378` with `r` read
+apart, or `r` assigned in the call's argument didn't give the copy
+(139-141 aligned, from 139).

@@ -174,3 +174,8 @@ it isn't kept. An inline returning the point (`pt = Step42(&secs[s], pt,
 &s)`) gave 567 off and 658 built, with a copy of the point after each
 step. Declaring the divisor after the pointers (its spill slot is after
 theirs in the original) gave 572.
+
+### Wave 8 (group 3l), third batch
+
+The safe sweep kept: `func_80065954` (287 to 225 aligned: a `do` around
+`p164 = &m->m_164`, a split, `func_800997D0` returning `int`).

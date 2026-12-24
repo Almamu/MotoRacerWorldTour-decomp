@@ -175,3 +175,7 @@ The greedy pass kept, parked: `func_800692EC` (82 to 58: `v = a; v /=
 
 The aligned sweep kept: `func_80069C28` (a `do` around `D_800D11C0[i] =
 5`, 83 to 80 aligned).
+
+### Wave 8 (group 3l), third batch
+
+The safe sweep kept: `func_800692EC` (33 to 32 aligned, a split).

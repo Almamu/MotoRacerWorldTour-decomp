@@ -425,6 +425,7 @@ void func_80065954(Model42 *m, Game42 *g);
 // the stop's search, and the registers that follow.
 /* Each AI bike of the run from this one steered along its lane of the track: towards the
  * points ahead, its speed from their records, kept off the track's sides, then moved. */
+int func_800997D0__ret(Vec42 *v, Vec42 *a) __asm__("func_800997D0");
 void func_80065954(Model42 *m, Game42 *g) {
     Vec42 a, b, c, d, e, f;
     int big = 0x1388000;
@@ -497,12 +498,14 @@ void func_80065954(Model42 *m, Game42 *g) {
                 sn = s;
                 pn = pt;
                 NEXT42(secs, sn, pn);
-                VecCopyL42(&b, &secs[s].m_04[pt].m_00);
+                do {
+                    VecCopyL42(&b, &secs[s].m_04[pt].m_00);
+                } while (0);
                 VecCopyL42(&c, &t->m_28[sn].m_04[pn].m_00);
                 func_80099834(pc, pb);
                 func_8009964C(pc, frac);
                 func_80099D48(pc, 12);
-                func_800997D0(pb, pc);
+                func_800997D0__ret(pb, pc);
                 if (!m->m_14D) {
                     int dot;
                     int h;
@@ -517,20 +520,24 @@ void func_80065954(Model42 *m, Game42 *g) {
                     func_80099834(pd, &a);
                     func_8009964C(pd, frac);
                     func_80099D48(pd, 12);
-                    func_800997D0(pd, &a);
+                    func_800997D0__ret(pd, &a);
                     e.x = m->m_1D0;
                     e.y = 0;
                     e.z = -m->m_1C8;
                     func_800998D0(pf, &m->m_64, pd);
                     dot = func_80099B88(&e, pf);
-                    h = t->m_28[s].m_08[lane][pt].m_07 << 9;
+                    h = t->m_28[s].m_08[lane][pt].m_07;
+                    h <<= 9;
                     h += ((t->m_28[sn].m_08[lane][pn].m_07 << 9) - h) * frac >> 12;
                     if (m->m_3F0 == 7) {
-                        h = (h + m->m_348 * 7) >> 3;
+                        h = (h + m->m_348 * 7);
+                        h >>= 3;
                     } else if (m->m_3F0 == 2) {
-                        h = (h + m->m_348 * 3) >> 2;
+                        h = (h + m->m_348 * 3);
+                        h >>= 2;
                     } else {
-                        h = (h + m->m_348) >> 1;
+                        h = (h + m->m_348);
+                        h >>= 1;
                     }
                     m->m_348 = h;
                     p = &t->m_28[m->m_1F4].m_04[m->m_1F8];
@@ -549,19 +556,21 @@ void func_80065954(Model42 *m, Game42 *g) {
                     }
                     func_8009964C(pe, m->m_170);
                     func_80099D48(pe, 12);
-                    func_800997D0(&b, pe);
-                    p164 = &m->m_164;
+                    func_800997D0__ret(&b, pe);
+                    do {
+                        p164 = &m->m_164;
+                    } while (0);
                     p174 = &m->m_174;
                     if (func_8009923C(p164) < func_8009923C(p174)) {
-                        func_800997D0(p164, p174);
+                        func_800997D0__ret(p164, p174);
                         k = 1;
                     } else {
                         func_8009964C(p164, 7);
-                        func_800997D0(p164, p174);
+                        func_800997D0__ret(p164, p174);
                         k = 3;
                     }
                     func_80099D48(p164, k);
-                    func_800997D0(&b, p164);
+                    func_800997D0__ret(&b, p164);
                 } else {
                     m->m_348 = 0;
                     VecZero42(&m->m_164);
@@ -572,13 +581,13 @@ void func_80065954(Model42 *m, Game42 *g) {
             func_8009975C(&a, pb, 0x1000);
             func_80099718(pc, &m->m_19C, m->m_454);
             func_8009975C(pb, pc, 0x1000);
-            func_800997D0(&a, pb);
+            func_800997D0__ret(&a, pb);
             DECAY42(m->m_19C.x, m->m_1A8.x);
             DECAY42(m->m_19C.y, m->m_1A8.y);
             DECAY42(m->m_19C.z, m->m_1A8.z);
             VecCopyL42(&m->m_26C, &m->m_78);
             VecCopyL42(&m->m_78, &m->m_64);
-            func_800997D0(&m->m_64, &a);
+            func_800997D0__ret(&m->m_64, &a);
         }
         m = m->m_1B4.m_00->m_30;
     } while (KIND42(m->m_54->m_00) == 2 && own != m->m_54);

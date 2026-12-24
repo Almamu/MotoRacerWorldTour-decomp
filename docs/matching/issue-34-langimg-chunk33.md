@@ -91,7 +91,7 @@ globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`;
 | `func_80053F54` | matches | a player's view drawn: the camera, the course's items and sounds, the bike |
 | `func_800542A4` | matches | the boxes reset and updated |
 | `func_800544A0`, `func_800547F4` | match | empty |
-| `func_800544A8` | parked | the blocks updated and passed on: registers |
+| `func_800544A8` | matches | the blocks updated and passed on |
 | `func_800546D4` | matches | a string by index |
 | `func_80054744` | matches | a call on one of two objects |
 | `func_800547FC` | parked | an image drawn scaled: registers |
@@ -190,3 +190,14 @@ order.
 
 The aligned sweep kept: `func_800539DC` (a `do` around the colour index's
 sum and the flag stores swapped, 80 to 57 aligned).
+
+### Wave 8 (group 3l), third batch
+
+`func_800544A8` matches (61 off). After the second batch's 30 aligned:
+the second walk with a bike pointer and a count of its own (21), `c`
+bumped before `f` and the second loop's `j = 0` before its pointers (16),
+the vtable entry cast to a function returning `int` (8; its result is
+unused, and as declared, returning a pointer, the table took `$v0`), the
+count set to 0 at the top and the flag 1 after it (4: the prologue sets
+them before copying `o`), and the permuter's last step: the first loop
+out of its `do { } while (0)`, which the other changes made unneeded.

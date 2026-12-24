@@ -225,3 +225,7 @@ in a local, `v = v * 1000 / dt` after the call, `v = ...; v /= dt;`)
 leaves the shift in `$v1`, its own source. Found by trying the forms
 one after another; the `-dl` dump only showed that local alloc tied the
 shift's result to its source in the other forms.
+
+### Wave 8 (group 3l), third batch
+
+The safe sweep kept: `func_8005D15C` (309 to 286 aligned).

@@ -150,3 +150,8 @@ operands). Left: the next model's mask is loaded with `$a1`/`$a0` for the
 table and its index where the original has `$a0`/`$a2`: the index or the
 row in locals, the mask split or not, didn't move them; the permuter's
 only zero was a `n->m_210++; n->m_210--;` pair.
+
+### Wave 8 (group 3l), third batch
+
+The safe sweep kept: `func_800678C8` (291 to 173 aligned: a `do` around
+`func_80098768(&r, &s, &o)` and others), `func_80068B60` (235 to 190).

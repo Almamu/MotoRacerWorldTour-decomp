@@ -542,8 +542,12 @@ void func_800678C8(Model43 *m, Tab43 *c) {
                 s.x = 0;
                 s.y = (8 - m->m_35C) * 50;
                 s.z = 0;
-                func_80098768(&r, &s, &o);
-                func_800997D0(&o, (Vec43 *)r.t);
+                do {
+                    func_80098768(&r, &s, &o);
+                } while (0);
+                do {
+                    func_800997D0(&o, (Vec43 *)r.t);
+                } while (0);
                 func_800997D0(&q, &o);
                 VecCopyL43((Vec43 *)m->m_34->t, &q);
             }
@@ -578,7 +582,9 @@ void func_800678C8(Model43 *m, Tab43 *c) {
             a.vx = m->m_3F8;
             a.vy = 0;
             a.vz = 0;
-            m->m_54->m_330->m_A94 = a;
+            do {
+                m->m_54->m_330->m_A94 = a;
+            } while (0);
         }
         m->m_14A = 0;
         {
@@ -594,7 +600,8 @@ void func_800678C8(Model43 *m, Tab43 *c) {
             if (m->m_3F0 == 7) {
                 r0 <<= 1;
             }
-            v = c->m_28[m->m_1FC].m_08[m->m_210][m->m_200].m_0E << 11;
+            v = c->m_28[m->m_1FC].m_08[m->m_210][m->m_200].m_0E;
+            v <<= 11;
             if (b < v) {
                 v = (m->m_46C * ((v - b) >> 2) >> 10) + b;
             }
@@ -1029,12 +1036,16 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             if (m->m_36C) {
                 m->m_36C = 0;
             }
-            h = o->m_C64;
+            do {
+                h = o->m_C64;
+            } while (0);
             p = h->m_00[h->m_20[m->m_220->m_00->m_04 & 7] & 7];
             if (!p) {
                 d = 0;
             } else {
-                d = (p[((m->m_64.x >> 9) & 0x3F) + ((m->m_64.z >> 3) & 0xFC0)] - 0x80) << 2;
+                do {
+                    d = (p[((m->m_64.x >> 9) & 0x3F) + ((m->m_64.z >> 3) & 0xFC0)] - 0x80) << 2;
+                } while (0);
             }
             m->m_64.y += d;
         }
@@ -1078,7 +1089,9 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             w.y = 0;
             w.z = 0xCF5;
             func_80098768(&f, &w, &x);
-            func_800997D0(&x, (Vec43 *)f.t);
+            do {
+                func_800997D0(&x, (Vec43 *)f.t);
+            } while (0);
             func_800998D0(&w, &m->m_64, &x);
             VecCopy43(&m->m_234, &w);
             func_80099898(&w, &m->m_64, &x);
