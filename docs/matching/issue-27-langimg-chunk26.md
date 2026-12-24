@@ -58,7 +58,7 @@ globals `D_800CAE60`, `D_800CAE74`, `D_800CAE80`, `D_800CAE84` and
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800452BC` | asm | 506 instructions |
+| `func_800452BC` | parked | the message scheduler: two counters' registers swapped (13 off) |
 | `func_80045A7C` | matches | a frame of the named objects |
 | `func_80045F78` | matches | an object added to the list |
 | `func_800460E4` | matches | the first of a kind and sub-kind |
@@ -140,3 +140,35 @@ What made it match:
   compares the field with a saved register holding 0.
 - The object pointer from a node, `n ? n->m_obj : 0`, written in place:
   through an inline function it went through another register.
+
+## Group 2b, wave 4
+
+`func_800452BC` (the message scheduler: eight 0x50-byte messages at the
+object's start, `Msg26`, run pass by pass until a pass has none left,
+then the values' lists at 0x280 told how many were made or let go)
+written and parked at 13 off, registers only: the pass counter and the
+made count in each other's saved registers (`$s5`, `$s6`). How it came
+from 442 off:
+
+- the jump table has nine entries, 0 to 8: an empty `case 0: break;`;
+- each search of the lists (for the object, for the kind) is written in
+  place with `k = j; break;`, its count read in the loop condition
+  (`j < a->m_18`, which GCC hoists into a copy: the original's `addu $a2,
+  $v1`), and the test of the found index inside the same `if (o->m_280)`:
+  the original jumps from the null test straight past it. With the
+  object loaded into a local before the loop and used after it, its
+  register is a caller-saved one only when the local is that block's (at
+  the case's level it was live, uninitialised, through every call, and
+  took `$s7`);
+- the lists' two calls with the `int` call macro (`VCALL`), the others
+  the `void` ones, as the original's registers for the vtable entry show;
+- the all-done check is `for (all = 1, i = 0; all; i++) { if (i >= 8)
+  break; ... }`: the index test on top and the flag at the bottom, as the
+  original (`i < 8 && all` rotated both to the bottom);
+- the pass counter is the loop counter of the lists' pass too (the
+  original reuses `$s6`, so after it the check runs with 5).
+
+Left: `pass` and `made`. Declaration orders, a `for` for the passes, the
+counters' resets in either order and the comparisons turned round don't
+swap them; the decomp-permuter got nearer only by reusing `made` as a
+temporary in a search.
