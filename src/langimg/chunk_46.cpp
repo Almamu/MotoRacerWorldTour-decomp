@@ -257,19 +257,16 @@ void func_8006D420(Mgr46 *m, int k) {
 
 /* A voice set up from its bank's next definition, its values spread at
  * random. */
-#ifdef NON_MATCHING
-// 14 off (56 before): each random value in a variable of its own (one `x` for the four outranks
-// the definition for $s0) and the last two fields read before the other stores give the
-// original's registers. Left: the original loads the definition first, before the stores
-// (GCC just before its test), and reads d->m_36 into $v1 and v->m_20 into $a0 (ours the reverse).
 void func_8006D4B0(Voice46 *v) {
     Def46 *d = v->m_04;
+    int t;
 
     v->m_10 = -1;
     v->m_2A = 1;
+    t = D_800D6124.m_t;
     v->m_28 = 0;
     v->m_20 = 0x1000;
-    v->m_14 = D_800D6124.m_t;
+    v->m_14 = t;
     if (d) {
         u16 *p;
 
@@ -323,15 +320,12 @@ void func_8006D4B0(Voice46 *v) {
     }
     v->m_24 = d->m_36;
     v->m_22 = v->m_20;
-    v->m_04 = d;
     v->m_26 = 0x40;
+    v->m_04 = d;
     v->m_2C = 0;
     v->m_30 = 0;
     VecZero46(&v->m_34);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006D4B0);
-#endif
 
 /* The voice's volume, pitch and envelope set from its definition. */
 void func_8006D6C8(Voice46 *v) {

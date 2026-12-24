@@ -508,6 +508,17 @@ at each position.
   both back up. chunk_41's `func_80064608` matched with `o->m_400 = -1;`
   moved past ten stores to just before the identity matrix's (13 to 2
   off); every earlier place gave 13. Try this before the barrier above.
+- **A global read into a local between stores puts its load above them.**
+  chunk_46's `func_8006D4B0` opens with four constant stores and a store
+  of a global's bit-field; the original loads the field (and the
+  parameter's pointer before it) above the last two constant stores, GCC
+  after them all. `t = D_800D6124.m_t;` read between the second and third
+  stores and stored after the fourth (`v->m_14 = t;`) gave the original's
+  prologue (14 to 4 off). The last 4, the tail's two loads in each other's
+  registers, went with two of the function's last stores swapped
+  (`v->m_26 = 0x40;` before `v->m_04 = d;`): trying every order of the
+  last seven statements (839 of them, a few minutes) found it, where no
+  rewrite of the two loads had.
 - **A stack argument loaded before a store: the stores swapped.** GCC
   won't move the load of an argument passed on the stack above a store
   through a pointer, but it reorders two stores to different fields of
@@ -3254,8 +3265,26 @@ parameter's register in the original while the parameter is live, and
 get that value computed there (statement order, a local, the right
 block). When that register instead holds a value live across the
 function (chunk_55's `func_800803C4` keeps its width in the string's
-`$a1`), the width has to prefer `$a1` or the string mustn't; no source
-for either has been found (issue-56's write-up lists what was tried).
+`$a1`), the width has to prefer `$a1` or the string mustn't. No plain
+source does it (issue-56's write-up lists what was tried); an empty asm
+that reads and writes a copy of the parameter does: `u8 *s = str;
+__asm__("" : "+r"(s));` (chunk_55's `OPAQUE55`). The copy can't be
+coalesced with the parameter, and CSE no longer sees the two as equal, so
+the tests and the loop read the copy; the parameter dies at the entry,
+and the width, which no longer skips `$a1`, takes it (61 to 9 off; it
+matched with the next entry's two changes).
+
+**An index scaled apart to put the base first.** `gl[k]` is `(plus (mult
+k 4) gl)` to GCC (the complex operand first), and after the shift is
+split off the `addu` has the index first; the original's `addu $v0,
+$t2, $v0` has the pointer first. The offset scaled in a local and added
+to a byte pointer (`int o = (c - first) * 4; w += ((Glyph55 *)((u8 *)gl
++ o))->m_02;`) gives two plain registers, the pointer first (chunk_55's
+`func_800803C4`'s last instruction). The other way round, `f->m_18[k]`
+through a struct's array member adds the struct first; a pointer to
+the element in a variable (`g = &f->m_18[k]; wd = g->m_02;`) adds the
+index first (`func_800806D4`, where one `g` for the function, the loop's
+glyph pointer too, also gave the load the original's `$a2`).
 
 **A global read again into the same variable gives a copy.** chunk_55's
 `func_800806D4` loads `D_800C89D0` into `$a0` for its first tests and
@@ -3961,6 +3990,7 @@ two (or two merged into one).
 |---|---|---|
 | `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `func_800A0584`) is the same loop and matched the same way. |
 | `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `func_80094368` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `func_800944B8`, `func_80093DA0`: the first statements stay after the prologue's stores; `func_80093FFC`: the last stores before the epilogue's loads. |
+| `OPAQUE55(x)` (chunk_55's own) | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `func_800803C4`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. |
 
 ### The GTE and other inline assembly
