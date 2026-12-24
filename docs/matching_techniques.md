@@ -288,6 +288,14 @@ it in a saved register built as `lui $s5` / `addiu $s5, $s5` (one `la`);
 as an array GCC split it with the high half in `$v0`. `extern int
 D_800C8908;` and `((DrawF53 *)&D_800C8908)[n & 0x3F]` matched
 `func_8007BFB0` (and fixed the table in the parked `func_8007C780`).
+The sign of it can be a delay slot: with split addresses the filler puts a
+`lui` from the branch target in a `bnez` slot, which one `la` can't fill.
+**Case:** chunk_48's `func_80071BCC` sets two planes' normals to two
+statics' addresses after their guards (`if (!g) g = 1;`, a local static
+with an empty constructor); split, the second guard's slot took
+`lui %hi(D_800CB850)`. `extern int D_800CB850, D_800CB860;` (`(Vec48
+*)&D_800CB850`) matched it, where `-mno-split-addresses` broke three of
+the chunk's other functions.
 
 The other way round, a chunk built with `-mno-split-addresses` because a
 function or two needed one global unsplit can turn out to be split
