@@ -284,3 +284,10 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   CSE block and longer than its source; the dead store (deleted by flow,
   after CSE) makes it. `u` must be a new variable: reusing `t`, which is
   live earlier, shuffles every register before it (15 off).
+
+## Group 5p, wave 4
+
+- `func_8008A91C` (92 aligned): the mode word `m` computed before the
+  texture words' loads, in every case or the first only: no change
+  (the first scheduling pass orders them anyway); before the code's
+  test: 277.
