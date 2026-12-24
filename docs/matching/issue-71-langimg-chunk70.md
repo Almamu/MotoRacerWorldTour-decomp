@@ -56,7 +56,7 @@ globals (`D_800C935C`, `D_800C9360`, `D_800C9C04`, `D_800CBE98`).
 | `func_8009E724` | matches | empty |
 | `func_8009E72C` | matches | the selected entry's four digits |
 | `func_8009E930` | matches | the digits' caller |
-| `func_8009E954` | parked | the page's setup: rectangles and two rows of cells (registers) |
+| `func_8009E954` | parked | the page's setup: rectangles and two rows of cells (registers, 11 off) |
 | `func_8009EAD0` | matches | a flag set when a choice is 0 |
 | `func_8009EAEC` | matches | the memory card task (group C large functions) |
 
@@ -105,3 +105,13 @@ first and the index added after (`e = p->m_14; e += ...;`).
 - Tried and failed: wave 3 went back to `func_8009D410` (19 off: each
   `memset`'s size in the call's delay slot) and got it no closer. It is left
   for a fresh idea.
+- `func_8009E954` from 73 off to 11 (registers only), by a greedy run of
+  `tools/sweep.py` (the best swap, `do { } while (0)` wrap or split, applied
+  and swept again): the image's read in a `do { } while (0)` (73 to 17:
+  the page takes `$s0` and the cell index `$s1`, as the original's) and the
+  second y's read in another (17 to 11: `d` and its field in `$a2` and
+  `$a3`). The loop over the cells is left: its pointers and the row index
+  take `$a2`, `$a1` and `$a0` where the original has `$v1`, `$a0` and `$a1`.
+  An index local, the sum the other way, a pointer to the row, the two
+  stores swapped or read into locals first and a `do { } while (0)` around
+  either store all gave 11 or more; a permuter run from 11 found nothing.

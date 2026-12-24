@@ -2286,6 +2286,24 @@ two (or two merged into one).
   pointer only read before them). One variable for both put it in a saved
   register on both paths; one declared in each branch left the freeing
   path's in `$a1`.
+  chunk_60's `func_8008A91C` is the same with a `switch`: its four cases
+  each fill a packet, and their values declared once for the whole loop
+  were long-lived pseudos that spilled; declared in each case's block they
+  took the original's temporaries (312 off to 111).
+- **Stack loads through one odd register are spills.** In a function with
+  every saved register in use, `lw $t9, 0x10($sp)` before each use of a
+  local (and `$t9` again for constants, `addiu $t9, $zero, 7`) is reload
+  at work: `$t9` is the register it took, the values are pseudos with no
+  register, and the stack words zeroed at the top are their spill slots.
+  `func_8008A91C`'s four list heads and tails looked like two arrays at
+  `0($sp)` and `0x10($sp)`; they are eight scalars (`Prim60 *h0 = 0, ...`).
+  Hoisted constants that get no register are reloaded the same way.
+- **A flag set on every path before its `goto`.** The same function leaves
+  its loop when a pool is empty, from any of four cases, and sets a flag.
+  With `fail = 1;` once at the label the flag had three references and
+  lost its saved register to the count; set in each case before the
+  `goto` (the four `addiu $s3, $zero, 1` merged into one by
+  cross-jumping), it has six and takes `$s3`, as the original.
 - **Stack addresses kept or recomputed: inline functions.** GCC 2.91.66
   expands a call's arguments into pseudos, and CSE merges a local's
   address (`sp+0x58`) used by two calls into one pseudo, kept in a saved
