@@ -3427,6 +3427,14 @@ one-insn life, so its priority beats a quotient used once or twice
 further down, and it takes the register the quotient wants
 (`func_80087900`'s last 2 off).
 
+The same count works the other way for a constant stored several times:
+grouped, its stores make a short life and a high priority; spread among
+other stores, the same references over a longer life rank it below a
+value it was taking the register from. chunk_48's `func_80071E1C` sets an
+identity matrix: with the three `0x1000`s first the constant took `$v1`
+from 0xCDCDCDCD; set row by row (the diagonal, then that row's zeros) it
+ranked below and both got the original's registers (16 off to matching).
+
 **An `OPAQUE` at every place.** When a value takes the wrong register
 and no rewrite moves it, insert `__asm__("" : "+r"(v));` after each
 statement in turn, for each of the function's variables, and compile each
