@@ -75,7 +75,7 @@ constants; the matched functions build the same with it).
 | `func_80085258` | matches | five entries' flags set (the table declared small) |
 | `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (212 off) |
 | `func_80085888` | parked | a settings block filled: the stores' order (9 off, group 5, wave 4) |
-| `func_80085900` | parked | the start's lights: registers (7 off) |
+| `func_80085900` | matched | the start's lights |
 | `func_80085C28` | parked | the start lights drawn: the packet pointer reloaded |
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
@@ -225,3 +225,16 @@ and `free` declarations went (`psyq.h` has them).
   length loaded through it in each other's registers (`$a0`/`$v1`;
   `*(&D_800C8BAC + i)`, an index local, a pointer local and casts don't
   move them) and case 10's 0x1000.
+
+## Group 5n
+
+- `func_80085900` matches, from 7 off. The step's length read through a
+  pointer to it (`short *q = &D_800C8BAC + c->m_24; c->m_30 = *q;`):
+  indexing the table puts its address in `$a0` and the length in `$v1`,
+  the original's the other way round. Case 10's `0x1000` shares the
+  result's register in the original (`addiu $a0, $zero, 0x1000`, `subu
+  $a0, $a0, $v1`): cases 0 and 10 each store the sizes themselves (no
+  shared tail through a `goto`; cross-jumping merges the two tails again)
+  so that `v` is local to its block, and case 10 sets `v = 0x1000; v -=
+  c->m_28;`. With the `goto`, `v` is a global pseudo and local alloc gives
+  the constant a register of its own (2 off with the split alone).

@@ -56,7 +56,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | `func_8009FAB0` to `func_8009FDE8` | match | the sprites' frames |
 | `func_8009FE70` | matches | the game set up once (wave 3) |
 | `func_8009FFCC` to `func_800A0248` | match | the data file's name, names, entries, groups |
-| `func_800A029C` | parked | a name added to a group: `r = 1`'s delay slot (2 off) |
+| `func_800A029C` | matched | a name added to a group |
 | `func_800A0420` to `func_800A0558` | match | an entry offered a value, the data file looked for, a backward copy |
 | `func_800A0584` | matches | the LZ unpacker (group 5, wave 2) |
 | `func_800A0680` | matches | `\MR3.DAT` read |
@@ -217,3 +217,11 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   entry again (`lw $v0, 0($t0)`); 5 off aligned. Left: `r = 1` before the
   copy loop's guard, the original's in the guard branch's delay slot (no
   placement of `r = 1`, `r++` or `r = i < 5` moves it).
+
+## Group 5n
+
+- `func_800A029C` matches, from 2 off: the copy loop gets an `if (i < 4)`
+  of its own around the `for`. With only the `for`'s guard, `j = 4` is
+  set in the guard's block, just before its branch, and reorg fills the
+  branch's delay slot with it (the nearest insn it can move); in the
+  original `j = 4` is in the loop's preheader, so the slot gets `r = 1`.

@@ -710,6 +710,15 @@ before the test: `u32 el = now - start;` with the arm's other locals, then
 branch, it is the one the delay-slot pass takes. Unused on the other
 arm, it costs nothing there. 5 off to 0.
 
+**The other way round: a loop's init taking a delay slot.** The slot
+filler takes the nearest insn before the branch it can move. A `for`'s
+guard is computed in the block that sets the counter, so `j = 4;` sits
+just before the guard's branch and wins the slot over an earlier
+`r = 1;`. chunk_71's `func_800A029C` had `r = 1` in the slot in the
+original and `j = 4` after the branch: an `if (i < 4)` of its own
+around the `for (j = 4; i < j; j--)` puts `j = 4` in the preheader
+(the `for`'s own guard folds into the `if`). 2 off to 0.
+
 ### Result variables
 
 - **The found path through the common return.** chunk_38's
@@ -4687,6 +4696,13 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   reading the memory again in each arm (to make GCSE's PRE copy), an
   assignment as the loop's condition, `unsigned` or the CSE and GCSE
   flags. The pointer copy below may be the same problem.
+
+  **Solved case** (chunk_60's `func_8008A250`, a maximum taken against a
+  copy, `addu $a0, $a2, $zero` after a division): `k = s; if (u < k) u =
+  k; o->m_5C = u; k = 0;`. The dead `k = 0;` (removed by flow, after CSE)
+  makes the copy live past the end of the CSE block and longer than `s`
+  (rule 2 below), and the division between is enough for rules 1 and 3.
+  The maximum must be taken in the quotient's variable, a new one (`u`).
 
   What the dumps show (group 5, `-ds -dG -dt -dc` on `func_80098F94`):
   three passes each remove a source-level copy `A = mem; B = A;`, and the
