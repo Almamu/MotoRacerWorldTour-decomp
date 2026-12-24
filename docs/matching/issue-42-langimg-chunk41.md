@@ -54,7 +54,7 @@ small globals.
 | `func_800634BC` | asm | 227 instructions |
 | `func_80063848` | matches | the states copied |
 | `func_80063A04`, `func_80063A30`, `func_80063A5C` | match | a state's kind, a value |
-| `func_80063A68` | parked | the bikes ahead and behind passed to `func_80063C60`: the outer loop's shape and registers (far off) |
+| `func_80063A68` | parked | the bikes ahead and behind passed to `func_80063C60`: registers (23 off) |
 | `func_80063C60` | parked (wave 5) | another bike's push and the speed limit behind it: one move scheduled early (3 off) |
 | `func_800642D0` | matches | a counter up to 16, two bits shifted in |
 | `func_80064310` | matches | a vector's three shorts passed on |
@@ -205,3 +205,25 @@ or cast to `void`, the first one through a temporary, an inline wrapper
 for either call, `do { } while (0)` around one or both, `&u` for `pu`,
 `-fno-move-all-movables`, other scheduling flags, the permuter (1400
 iterations).
+
+## Wave 10 (group 3n)
+
+`func_80063A68`, 85 to 23 off (38 to 24 aligned), registers only now:
+- each inner loop is a `while` whose condition loads the next bike and
+  calls `func_8001D018` (`while (p = b->m_30, d = func_8001D018(t, at,
+  &p->m_1B4), d <= t->m_38)`), the other two exits tests in the body. GCC
+  lays a `while` out with its test after the body, as the original's
+  are; the `for (;;)` had it first;
+- `func_80063C60`'s register arguments read into locals before the call,
+  so they're loaded before the stack arguments are stored, as in the
+  original, and `d` keeps `$t0`;
+- `&o->m_1B4` in a local (`at`) for both calls, the permuter's;
+- `self != o->m_54` in the loop's test, for `beq $s6, $v1`.
+
+The 2 in `$s7` and the jump into the outer loop's test come without a
+`two` local here (chunk_42's `func_800653F4` needs one). Left: `o` in `$s1`
+and `t` in `$s2` (the original's are the other way round; `o`'s priority
+is higher, 14286 to 11636), and `at` set two tests before the original's
+(in the delay slot of the jump into the first loop). Not it: `at`
+declared in the inner block (one instruction more), `*at` for the
+tests and the second loop's start, the body as an inline function.

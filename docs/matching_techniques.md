@@ -558,6 +558,15 @@ at each position.
   argument where it's stored, GCC earlier. The word after it read into a
   local before the argument's store (`e = src[9]; o->m_154 = i; o->m_140
   = e;`) gave the original's order (the permuter's find).
+- **Register arguments loaded before the stack ones are stored: locals.**
+  GCC stores a call's stack arguments first and loads its register
+  arguments after (the loads can't move above the stores). When the
+  original reads the register arguments' fields first (`lw $a3,
+  0x10C($s0)` before `sw $s4, 0x10($sp)`), read them into locals before
+  the call (`int *pos = p->m_64; u8 *vel = p->m_11C; int sp = p->m_10C;
+  func(o, pos, vel, sp, k, p, d);`). With the stack stores last, a stack
+  argument also keeps its own register (`d` in `$t0`, not reusing `$a2`).
+  chunk_41's `func_80063A68`.
 - **A load before a store tells the source's order.** GCC never moves a
   load from a pointer above a store to a global (they may alias), so a
   field the original reads before a store was read first in the source:
@@ -1252,6 +1261,16 @@ with GCSE on: chunk_36 cut again for it).
   gave that layout, a `for` didn't. A `continue` in it skips the `b++`,
   as in the original's `func_8005E2A8`, whose "no time" path counts on
   without moving to the next bike.
+- **A loop whose test does the work: `while (a, b, cond)`.** When the
+  original jumps into a loop at a block that loads the next element and
+  calls something before its test, and the test branches back to the
+  body (the other exits being tests at the body's top), the work is in
+  the `while`'s condition: GCC puts a `while`'s test after the body and
+  enters with a jump. chunk_41's `func_80063A68` walks the bikes ahead
+  with `while (p = b->m_30, d = func_8001D018(t, at, &p->m_1B4), d <=
+  t->m_38) { if (d < -0x1FFF) break; ... }`; written as `for (;;)` with
+  the test at the top, the loads came first and the branches the other
+  way (85 off to 23, with the call's arguments in locals).
 - **A field stored before the pointer is copied.** chunk_45's
   `func_8006CFD0` links free nodes into a list in a loop: `nd->m_next =
   prev; nd->m_0C = 0; prev = nd;` matched; with the clear after `prev =

@@ -443,7 +443,12 @@ int func_80063A5C(Obj41 *o) {
 }
 
 #ifdef NON_MATCHING
-// The outer loop's shape (the original enters it with a jump into the body, 2 kept in $s7) and the registers: 85 off with -fmove-all-movables
+// Registers only (23 off): the original keeps o in $s2 and t in $s1, GCC the other way round
+// (o's priority is higher), and &o->m_1B4 two tests early (the original's is in the delay slot
+// of the jump into the first loop). Each
+// inner loop is a while whose condition makes the next bike's distance (laid out after the
+// body, as the original's), and func_80063C60's register arguments are read before its stack
+// ones are stored (locals).
 /* Each bike of mode 2 in turn: the others within range ahead and behind passed to func_80063C60. */
 void func_80063A68(Obj41 *o, Game41 *g) {
     Bk41 *self = o->m_54;
@@ -468,32 +473,41 @@ void func_80063A68(Obj41 *o, Game41 *g) {
     do {
         if (!o->m_14D) {
             Trk41 *t = g->m_3EC;
+            Bk41 **at = &o->m_1B4;
 
             if (t->m_34 && o->m_1B4) {
                 Bk41 *b = o->m_1B8;
+                Obj41 *p;
+                int d;
 
-                for (;;) {
-                    Obj41 *p = b->m_30;
-                    int d = func_8001D018(t, &o->m_1B4, &p->m_1B4);
-
-                    if (t->m_38 < d || d < -0x1FFF) {
+                while (p = b->m_30, d = func_8001D018(t, at, &p->m_1B4), d <= t->m_38) {
+                    if (d < -0x1FFF) {
                         break;
                     }
-                    func_80063C60(o, p->m_64, p->m_11C, p->m_10C, k, p, d);
+                    {
+                        int *pos = p->m_64;
+                        u8 *vel = p->m_11C;
+                        int sp = p->m_10C;
+
+                        func_80063C60(o, pos, vel, sp, k, p, d);
+                    }
                     b = p->m_1B8;
                     if (b == o->m_54) {
                         break;
                     }
                 }
                 b = o->m_1B4;
-                for (;;) {
-                    Obj41 *p = b->m_30;
-                    int d = func_8001D018(t, &o->m_1B4, &p->m_1B4);
-
-                    if (t->m_38 < d || d <= 0) {
+                while (p = b->m_30, d = func_8001D018(t, at, &p->m_1B4), d <= t->m_38) {
+                    if (d <= 0) {
                         break;
                     }
-                    func_80063C60(o, p->m_64, p->m_11C, p->m_10C, k, p, d);
+                    {
+                        int *pos = p->m_64;
+                        u8 *vel = p->m_11C;
+                        int sp = p->m_10C;
+
+                        func_80063C60(o, pos, vel, sp, k, p, d);
+                    }
                     b = p->m_1B4;
                     if (b == o->m_54) {
                         break;
@@ -502,7 +516,7 @@ void func_80063A68(Obj41 *o, Game41 *g) {
             }
         }
         o = o->m_1B4->m_30;
-    } while (((o->m_54->m_00 << 26) >> 27) == 2 && o->m_54 != self);
+    } while (((o->m_54->m_00 << 26) >> 27) == 2 && self != o->m_54);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
