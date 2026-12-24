@@ -7,7 +7,7 @@ of 0x4C0 bytes) and its wrappers, and the voices: started from a bank of
 definitions with random spreads, their attributes set, stopped. One
 file, `src/langimg/chunk_46.cpp`, 0x8006D388-0x8006F29C.
 
-30 functions: 23 match, 4 are parked, 3 are still asm.
+30 functions: 24 match, 5 are parked, 1 is still asm.
 
 ## The settings
 
@@ -37,12 +37,12 @@ globals.
 | `func_8006D6C8` | parked | a voice's attributes: the original stores the mask three times (1, 9, 0x89) |
 | `func_8006D748` | parked | a voice started: the mode without a branch |
 | `func_8006D7E4` | matches | a voice stopped |
-| `func_8006D844` | asm | 457 instructions |
+| `func_8006D844` | matches | a voice's update: distance, tremolo, its envelope's states |
 | `func_8006DF68` to `func_8006E02C` | match | the manager's wrappers |
 | `func_8006E054` to `func_8006E0FC` | match | the sound's constructor, resets and voice stop |
 | `func_8006E144` | parked | the engine's sound from the bike's gear and speed: registers |
 | `func_8006E328` to `func_8006E3C8` | match | the second kind's constructor, reset and destructor |
-| `func_8006E474` | asm | 346 instructions |
+| `func_8006E474` | parked | the second kind's update: engine pitch and volume, rumble, skid (237 off, registers) |
 | `func_8006E9DC` to `func_8006EA88` | match | the first kind's constructor, reset and destructor |
 | `func_8006EB54` | asm | 419 instructions |
 | `func_8006F1E0`, `func_8006F21C`, `func_8006F270` | match | the entry's constructor, destructor and reset |
@@ -70,3 +70,36 @@ globals.
   only the last store. With `|=` through the volatile pointer, it reads
   the mask back. With the definition read where it's used, its load
   comes after the mask's stores (14 off).
+
+## Sixth wave, group 4
+
+- **`func_8006D844`** (a voice's update: the listener set, the voice
+  stopped beyond its definition's range, a tremolo from the sine table,
+  then its envelope by state: wait, start, attack, sustain, release, stop,
+  repeat) matches, written from the asm. What mattered:
+  - **An empty case far out of range against a jump table.** The original
+    tests its ten states with a balanced tree (`== 5`, `< 6`, `== 2`, ...);
+    GCC made a jump table of the nine cases (0, 2 to 9). `case 0xFF:
+    break;` makes the range too wide for a table, and as its code is the
+    default's it isn't tested at all: the tree comes out as the original's.
+  - The sound world's listener set through an inline taking the world's
+    address (`Listen46((World46 *)D_800D11D0, pos)`), so the stores go
+    through the base (`addiu $v0, $t0, %lo(D_800D11D0)`, `0x1CD4($v0)`,
+    `0x1CD8($v0)`); written in place, GCC folded each offset into the
+    symbol. The voice's start time read into a local before those stores
+    (the original loads it first). `func_8001456C` takes two arguments
+    (m2c's third was a leftover `$a2`). The elapsed time is unsigned, which
+    gives every `sltu` and `divu`; the one signed division casts it.
+  - The two distances' declarations swapped (`dist` before `near`) put
+    their zeroing before the first load (the swap sweep's find).
+- `func_8006E474` (the second kind's update: the engine's pitch and volume
+  from the engine speed against the gear's, a rumble toggled at random
+  times, the skid's sound by the wheel's slip) written, 367 off to 237.
+  Constants the original multiplies or divides by from a register: the
+  0xB33 of the curve in a local set just before (`lin = 0xB33;` passed to
+  an inline, `x < k ? x * k : x * x`; a literal gave shifts), the random
+  ranges through an inline taking the divisor (`Rand46(500)`; a literal
+  gave the multiply by the inverse). Left: registers from the second
+  curve on (the original reads the game's mode before it and copies the
+  engine speed for the comparisons; a mode local and a copy make it worse
+  by count); a permuter run found little.
