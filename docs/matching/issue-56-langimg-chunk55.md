@@ -278,3 +278,34 @@ Two of the functions with nine saved registers, both parked:
   tests (before `w = 0`, or before the `goto`), or the second test on
   the parameter, all give that same code: the copy is coalesced with
   the parameter.
+
+## Group 4, wave 5
+
+- `func_80080040` from 209 off (157 aligned) to 90 (74), the original's
+  0x48 frame now, its last glyph and height's word spilled through `$s7`.
+  Each change checked against the dumps:
+  - the string copied into a local after the font's test (`s = str;`):
+    the parameter's pseudo then stays in `$a1` and the copy is the
+    original's `addu $s1, $a1, $zero` past the `beqz` (157 to 147);
+  - the height's correction through a local (`int d = (flags & 0x100) ?
+    h >> 1 : h; y -= d;`): one `subu` after the arms, as the original's
+    (137);
+  - the icon's four corner bytes read into locals before `p[3]`, and
+    `x += w + 1` (`w` keeps its `+ 1`; the original's `addiu $v0, $s2, 1;
+    addu $s2, $v0, $a2`): four values live at once take `$t0`, so the
+    packet moves to `$t1`, the table to `$t3` and the colour to `$t4`, as
+    in the original (137 to 83);
+  - the spacing set from the font first and overridden after the palette
+    (`sp = f->m_04; ... if (D_800C89E0 != -1) sp = D_800C89E0;`): with the
+    loop's values' priorities as the original's, the last glyph and the
+    height's word are left without registers (83 to 78);
+  - the glyph table's address set after the height's word (it then takes
+    `$fp` and the height's word is spilled, 77), the glyph's word an
+    `int` (`sra`, not `srl`) and the end's mode bits or'd first (74).
+- Left: the two spill slots swapped (the declaration order changes
+  nothing), `x0` and the space's width swap `$t9` and `$s0`, the spacing's
+  two loads (the original loads `D_800C89E0` into `$a1` early and the
+  font's into `$a0`, copied to `$t6` in the delay slot; with both in
+  locals it's 83 to 88), code 1's colour built in `$t4` with `s += 3` in
+  the jump's delay slot, and the `0xE1000200` constants loaded before the
+  halfwords.
