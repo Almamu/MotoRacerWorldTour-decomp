@@ -979,9 +979,10 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", func_80018AEC);
 #endif
 
 #ifdef NON_MATCHING
-/* 83 off (164 before wave 4's sweeps): the original stores D_800C885C and D_800C885D before
- * halving the colour, and its branches are laid out otherwise. The flipped corners are written
- * x - (1 - w): with x - 1 - w, as the draft had them, it is 154 off. */
+/* 87 off (164 before wave 4's sweeps): the original stores D_800C885C and D_800C885D before
+ * halving the colour, its branches are laid out otherwise, and the packets' registers differ.
+ * The flipped corners are (x - 1) - w in the asm; written in one expression GCC folds it to
+ * x - (w + 1) (154 off), so it takes two statements. */
 /* Draws a prim's 2D item at (x, y) if on screen: a texture (with a white
  * frame for kind 6), or a list of items; page is its colour, halved. */
 void func_80019114(int *prim, int page, int x, int y) {
@@ -1021,10 +1022,12 @@ void func_80019114(int *prim, int page, int x, int y) {
                     switch (align & 0xF0) {
                     case 0x10:
                         w /= 2;
-                        x0 = x - (1 - w);
+                        x0 = x - 1;
+                        x0 -= w;
                         break;
                     case 0x20:
-                        x0 = x - (1 - w);
+                        x0 = x - 1;
+                        x0 -= w;
                         w = 0;
                         break;
                     case 0:
@@ -1034,10 +1037,12 @@ void func_80019114(int *prim, int page, int x, int y) {
                     switch (align & 0xF00) {
                     case 0x100:
                         h /= 2;
-                        y0 = y - (1 - h);
+                        y0 = y - 1;
+                        y0 -= h;
                         break;
                     case 0x200:
-                        y0 = y - (1 - h);
+                        y0 = y - 1;
+                        y0 -= h;
                         h = 0;
                         break;
                     case 0:
