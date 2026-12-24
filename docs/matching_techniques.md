@@ -768,6 +768,12 @@ around the `for (j = 4; i < j; j--)` puts `j = 4` in the preheader
 
 ### Branches
 
+- **A clamp's layout: `x < lo ? lo : x > hi ? hi : x`.** When the
+  original tests the lower bound, then the upper with the bound set in
+  the `beqz`'s delay slot and the value copied in the `j`'s (`slti; beqz
+  L, addiu $a3, hi; j L, addu $a3, x`), write the clamp in this order
+  with `>` (not `x <= hi ? x : hi`). chunk_15's `func_8002F4E4`, three
+  clamps (119 to 107 aligned).
 - **A clamp whose kept arm is its own test's operand.** `r <= 0x1000 ?
   r : 0x1000` matches expand's "A op B ? A : C" case: it stores `r` into
   the result first, then tests and jumps over the other arm (the copy in
@@ -2048,9 +2054,40 @@ two saved registers back in order from it).
   argument loads `m_3A0` first; the original loads `m_39C` first, which
   `-b->m_39C + b->m_3A0` gives (same `subu`). chunk_09's
   `func_80024D0C`.
+- **`short` locals for `lh` and `lhu` + `sll 16`/`sra`.** When a run of
+  halfword fields is scaled in place and the original loads some with
+  `lh` and others with `lhu` followed by a sign extension (`sll 16; sra
+  14` for a times 4), read each into a `short` local and store it back
+  computed (`short x = p->m[0][1]; p->m[0][1] = x << 2;`). The local is
+  an HImode register: where combine can fold the extension into the
+  load it is `lh`, elsewhere it stays `lhu` and the extension joins the
+  shift. `p->m[0][1] <<= 2;` gives `lhu`/`sll`/`sh` throughout. chunk_17's
+  `func_8003442C`, the nine elements of a matrix (226 to 195 by
+  position).
+- **A constant kept with its base: sum it in a local.** `x = g->m_04 + 2
+  + i * g->m_08;` is reassociated by fold into `(m_04 + i * m_08) + 2`,
+  the `addiu` on the product. The original adds the constant to `m_04`
+  first (`lw; addiu; mflo; addu`): `{ int b = g->m_04 + 2; x = i *
+  g->m_08 + b; }` keeps it there. chunk_27's `func_8004911C` (with the
+  five stores in the original's order, 81 to 67 aligned).
 
 ### Pointers and locals
 
+- **A loop counter of its own, to move a pseudo out of a saved
+  register.** chunk_27's `func_8004911C` keeps `&o->m_BC` in `$fp` across
+  two loops and spills three locals to make room; with one `i` for both
+  loops our `bc` got a lower register and the locals stayed in saved
+  ones. Counting the second loop with a new variable (`n`) left the first
+  loop's `i` live across the later loops' calls (as the original's `$s0`
+  is), which changed the global allocation enough to give `bc` `$fp` and
+  the original's frame and spills (116 to 81 aligned).
+- **A field read through its pointer chain again, so it is loaded
+  again.** When GCC reuses an earlier load of `m->f` (a hoisted `lhu`,
+  sign-extended at each use) where the original reads it again, read it
+  as `b->m_motor->f` at that use: the extra pointer load isn't merged
+  with `m`'s across the stores in between, and the field is loaded again
+  with `lh`. chunk_16's `func_80031500`, the clamp's bound (252 to 244
+  aligned).
 - **Field addresses spilled to the stack: C++ references.** When the
   original computes a dozen addresses of one struct's fields at the top
   of a block (`addiu $t0, $s0, 0x34; sw $t0, 0x14($sp)` ...), tests the

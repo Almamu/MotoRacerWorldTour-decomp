@@ -346,3 +346,29 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
   - the five ids stored in the original's order, `m_CC`, `m_D4`, `m_C4`,
     `m_DC`, `m_BC`, without the `do { }`s (122), with or without the
     constant added to `m_04` first.
+
+## Group 2o, wave 4
+
+`func_8004911C`: 116 -> 56 aligned (354 -> 317 by position).
+- `int *bc = o->m_BC;` read in both loops *and* the tiles' loop counted
+  by a variable of its own (`n`): the ids' loop's `i` then lives on
+  across the later loops' calls, `bc` gets `$fp` and `p`, `r` and `s`
+  are spilled as in the original (the 0x68 frame). With `bc` alone it
+  was 116, with separate counters but `i` in the tiles' loop 134.
+- Each id's base summed with its constant in a local first, `{ int b =
+  g->m_04 + 2; o->m_D4[i] = i * g->m_08 + b; }`, the five stored in the
+  original's order (`m_CC` (no constant), `m_D4`, `m_C4`, `m_DC`,
+  `m_BC`): fold reassociates `m_04 + 2 + i * m_08` into `(m_04 + i *
+  m_08) + 2`, the local keeps the original's `addiu` on `m_04`. 67.
+- The fog: the stage's index read from `func_80078FC4` first, then the
+  table (`int k = ...->m_30.m_28; int fog = ...->m_51C[k];`), 61; and
+  `fog <<= 13; fog /= 360;` shifts in place, 56.
+- Left: in the ids' loop the original reads the grid through a copy of
+  `g` (`$a1`), so `g` itself (fewer references) is allocated after the
+  four division constants (`$s7`); ours keeps `g` in `$s1`. `Grid27 *h
+  = g;` is propagated; the loop as an inline taking `&p->m_30` makes the
+  copy but gives the loop its own counter (112); `p->m_30.m_04` in the
+  loop folds to `p + 0x34` (113).
+- `func_80048494` (6): the tables' reads in other orders (`c` first,
+  `D_800D5F68 = D_800C57F8s[r]` direct, pointer locals) are 14 to 18;
+  `r <<= 2` gives `r` `$a0` and `v` `$v1` (15).

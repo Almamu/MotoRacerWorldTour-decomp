@@ -275,3 +275,19 @@ either.
   - The first spring's `m_14E` read through `b->m_motor`, or `w` taken
     from `b->m_motor`, so that it is read again as in the original, is
     worse (170 aligned). So is `w`'s division in one statement (141).
+
+## Group 2o, wave 4
+
+- `func_8002F4E4`: 119 -> 107 aligned. The three clamps (the pitch's
+  difference, the asked pitch within 0x999 and within 0x1000) written as
+  `x < -X ? -X : x > X ? X : x`: the original tests the lower bound,
+  then sets the upper bound in the second test's delay slot and copies
+  the value in the jump's, which is this form's layout. With `<=` (the
+  old form) or as `if`/`else if` chains it is 107 to 182.
+- Without any of the three `do { } while (0)`s it is worse (111 to 145).
+- Left: GCC keeps `m_14E` from `w`'s read (`lhu` into `$s0`); the
+  original reads it again (`lh`) after the first spring's inner
+  `MULSHIFT`, and reads `b->m_motor` again in the second spring. A
+  `MULSHIFT` with a `"memory"` clobber on the inner product gives
+  exactly those reads, but the registers are renamed through the whole
+  function (159 aligned), so it isn't kept.

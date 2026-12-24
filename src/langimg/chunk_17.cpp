@@ -708,7 +708,14 @@ void func_8003425C(View17 *v, Rider17 *r, Cam17 *c) {
  * turned by the view's angles, seen from e, its colour by the race, and
  * drawn by the kind's pointer to member at half size. */
 #ifdef NON_MATCHING
-// Written in full, the pointer-to-member call through the kind's table (D_800C8D34[1] set to &Anim17::Draw) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off).
+// Written in full, the pointer-to-member call through the kind's table (D_800C8D34[1] set to &Anim17::Draw) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned).
+// A matrix element times 4, read into a short first
+#define SHL2_17(f) \
+    { \
+        short x_ = (f); \
+\
+        (f) = x_ << 2; \
+    }
 void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
     if (v->m_00) {
         Anim17 *a = (Anim17 *)&v->m_40;
@@ -733,17 +740,19 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         d.vx = r1.t[0] - m6.t[0];
         d.vz = r1.t[2] - m6.t[2];
         func_8009887C(&d.vx, out.t);
-        do {
-            out.m[0][0] <<= 2;
-        } while (0);
-        out.m[0][1] <<= 2;
-        out.m[0][2] <<= 2;
-        out.m[1][0] <<= 2;
-        out.m[1][1] <<= 2;
-        out.m[1][2] <<= 2;
-        out.m[2][0] <<= 2;
-        out.m[2][1] <<= 2;
-        out.m[2][2] <<= 2;
+        {
+            MATRIX *po = &out;
+
+            SHL2_17(po->m[0][0]);
+            SHL2_17(po->m[0][1]);
+            SHL2_17(po->m[0][2]);
+            SHL2_17(po->m[1][0]);
+            SHL2_17(po->m[1][1]);
+            SHL2_17(po->m[1][2]);
+            SHL2_17(po->m[2][0]);
+            SHL2_17(po->m[2][1]);
+            SHL2_17(po->m[2][2]);
+        }
         func_800995C4(out.t, 0x4000);
         func_80033D4C_one(&id);
         func_800910EC(a, &id);
