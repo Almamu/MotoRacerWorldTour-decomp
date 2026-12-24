@@ -174,3 +174,19 @@ the whole function (177 to 208 aligned).
   had kept from the copies; ours gets `$t3`), so it's worse overall (74
   aligned differences to 112). Worth combining with whatever gives `c`
   `$t4` again.
+
+## Group 4, wave 4o (tries, nothing kept)
+
+- `func_80075588` (71 aligned): the turn copy read through `SVec50 *pt =
+  &t;` (copied before or after reading `a`; the add back through `t`,
+  through `pt`, or as ints) is 105 to 131 aligned. The first half's
+  registers move, as wave 4 found.
+- `func_8007702C` (170 aligned, a first draft), notes for whoever takes
+  it. The original loads `0x20004`, `0x40`, `0x20000`, `0x18000000` and
+  `0xFFFF` through `$t8`. `0x20004` is stored at entry to 0x18 and
+  reloaded from there, and the index and primitive pointers live at
+  0x10 and 0x14. That is what hoisted pseudos left without a register
+  look like (chunk_42's `func_800653F4`), so the loop needs more than
+  nine values live across it. The polygons are walked through six
+  pointers (`a`, `a + 4`, `a + 0xA`, and the same for `b`), and the
+  inner loop through four more set from `k * 4` (`+ 8` for the colours).

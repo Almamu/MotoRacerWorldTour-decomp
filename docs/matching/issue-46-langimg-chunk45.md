@@ -174,3 +174,12 @@ both.
   arms, `step = tgt; step -= cur;`, the sum in a `do { } while (0)`, `cur
   += step`, the `||` inside a `?:`, and `-fno-*` switches for cse, gcse
   and jump threading don't keep the `||` form from folding.
+
+## Group 4, wave 4o (tries, nothing kept)
+
+- `func_8006BBC4` (3 aligned): with the `||` form of the last test,
+  sixteen ways of writing the step (`tgt - cur`, `-(cur - tgt)`, `step =
+  tgt; step -= cur;`, `(tgt - cur) * 1`) and the sum (`cur + step`,
+  `step + cur`, `cur += step`, `v = cur; v += step;`) all fold to the
+  target (10 aligned, 108 instructions for 109). CSE follows the
+  fallthrough into the sum's block and folds `cur + (tgt - cur)` there.
