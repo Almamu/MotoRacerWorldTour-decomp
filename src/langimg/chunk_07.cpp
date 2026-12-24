@@ -296,8 +296,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers only (16 off): the Z scale's two shifts, the loop counter and
- * the camera's position in other registers. The vectors are read as
+/* Registers only (14 off): the Z scale's two shifts, the loop counter and
+ * the camera's position in other registers (the flag, read into a variable
+ * of its own, is in the original's $v0). The vectors are read as
  * func_8001FEE4 reads them, and the ordering table's entry is a local. The
  * counter's priority is just above cx's and cy's (its live range 86 insns,
  * it would need 89 to go after them). */
@@ -374,9 +375,13 @@ void func_8001FCC8(Particles *ps) {
         GTE_RTPT();
         p[0] = tag;
         p[1] = code;
-        GTE_CFC2(z, 31);
-        if (z) {
-            continue;
+        {
+            int flag;
+
+            GTE_CFC2(flag, 31);
+            if (flag) {
+                continue;
+            }
         }
         GTE_AVSZ3();
         GTE_SWC2(12, 8, q);
