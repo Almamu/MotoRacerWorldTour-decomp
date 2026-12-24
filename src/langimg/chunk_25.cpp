@@ -353,9 +353,11 @@ static inline Bike25 *Bike25At(Run25 *r, int i) {
     }
 
 // The cards' state declared 8 bytes long, as -G8 small data: GCC adds the slot's index
-// before the table's address, as the original (934 off to 540); left: the original
-// keeps the base without 0x15B0 and folds 0x15B1 into each load
+// before the table's address, as the original (934 off to 540). A slot is read as the first
+// slot of the state 8 bytes on per index (CARDS25(i)->m_15B0[0]): the original keeps
+// the base without 0x15B0 and folds 0x15B1 into each load (115 to 113 aligned)
 extern Slot25 D_800D4898s[1] __asm__("D_800D4898");
+#define CARDS25(i) ((Card25 *)&D_800D4898s[i])
 /* The results' screens filled in, each by its definition's name: the
  * player's best lap and place, the places and times of a race, a duel's,
  * a bike's best lap, team and place, the run's best lap and course. */
@@ -542,29 +544,29 @@ void func_8004316C(Named25 *o, Run25 *r) {
         Bike25 *b0 = Bike25At(r, a);
         Bike25 *b1 = Bike25At(r, c);
         Entry25 *e;
-        Slot25 *sa;
+        Card25 *sa;
         EntryData25 *t;
 
         e = func_80017E10(d->m_38, D_800C528C, -1);
         BIKENAME25(o, d, e, b0);
         e = func_80017E10(d->m_38, D_800C5298, -1);
         BIKENAME25(o, d, e, b1);
-        sa = &((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[a];
+        sa = CARDS25(a);
         do {
-            func_80040344(o, d, D_800C52A4, sa->m_01);
+            func_80040344(o, d, D_800C52A4, sa->m_15B0[0].m_01);
         } while (0);
-        func_80040344(o, d, D_800C52B0, ((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[c].m_01);
+        func_80040344(o, d, D_800C52B0, CARDS25(c)->m_15B0[0].m_01);
         e = func_80017E10(d->m_38, D_800C52BC, -1);
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, e, o->m_144[sa->m_01]);
+            func_8003A760(d, e, o->m_144[sa->m_15B0[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
         e = func_80017E10(d->m_38, D_800C52CC, -1);
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, e, o->m_144[((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[c].m_01]);
+            func_8003A760(d, e, o->m_144[CARDS25(c)->m_15B0[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
@@ -589,7 +591,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
             int mn, sec, cs;
             Entry25 *e = func_80017E10(d->m_38, D_800C51DC, -1);
             Entry25 *e5;
-            Slot25 *sl;
+            Card25 *sl;
 
             e->m_04f.m_flags &= ~2;
             if (!D_800D5F6C) {
@@ -612,12 +614,12 @@ void func_8004316C(Named25 *o, Run25 *r) {
                     }
                 }
             }
-            sl = &((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[i];
-            func_80040344(o, d, D_800C5328, sl->m_01);
+            sl = CARDS25(i);
+            func_80040344(o, d, D_800C5328, sl->m_15B0[0].m_01);
             e = func_80017E10(d->m_38, D_800C52BC, -1);
             if (o->m_158) {
                 e->m_04 |= 2;
-                func_8003A760(d, e, o->m_144[sl->m_01]);
+                func_8003A760(d, e, o->m_144[sl->m_15B0[0].m_01]);
             } else {
                 e->m_04 &= ~2;
             }
@@ -709,7 +711,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
 
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, e, o->m_144[((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[i].m_01]);
+            func_8003A760(d, e, o->m_144[CARDS25(i)->m_15B0[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }

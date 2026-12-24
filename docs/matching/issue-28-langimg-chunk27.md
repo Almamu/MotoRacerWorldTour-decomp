@@ -316,3 +316,16 @@ Swaps that moved a store or a read across a call it feeds were dropped
 the same code; as a `?:` the blocks are laid out differently (37 to 41).
 `Move27` written out after the first constructor, with or without the
 `do { }` around it, is worse (33 to 129).
+
+## Group 2n, wave 4
+
+`func_80048494` (6 aligned). Two ideas, neither kept:
+- The scaled index shifted in place (`r <<= 2;`, then the tables read at
+  a byte offset) does shift in `r`'s own register, as the original. But
+  `r` then has more references than `v` and global alloc gives it `$a0`
+  first: `r` and `v` swap, 15 aligned. `r *= 4`, pointer locals in either
+  order, the shift inside the `do { }`, no `do { }` and an `unsigned r`
+  all give 15 or 16.
+- The clamp written on a copy (`r = v; if (r >= 0) { if (r >= 3) r = 2;
+  } else r = 0;`) is one pseudo, and its branches come out inverted (12).
+  As a ternary, an `if`/`else if` chain or an inline it is 15 to 16.

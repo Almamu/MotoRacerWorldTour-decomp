@@ -1226,6 +1226,13 @@ with GCSE on: chunk_36 cut again for it).
   after it. Written as `k = strlen(s) - 1; for (...; i++, k--)` it's one
   instruction, and the loop's registers shift (chunk_17's
   `func_80033E4C`, 183 off to 66).
+- **A second induction variable, or one derived from the counter.**
+  When the original sets up a value stepped with the counter (`y` by 10
+  in `$s0`) *after* the loop's hoisted constants, it was derived from the
+  counter (`i * 10 + 0x5B` at each use) and strength-reduced by loop.c,
+  which puts the new register's start after the hoisted insns. A
+  variable of its own (`for (i = 0, y = 0x5B; ...; i++, y += 10)`) is
+  set before them (chunk_29's `func_8004BA04`, 52 to 48 aligned).
 - **One element pointer stepped, not an index from the base.** chunk_31's
   `func_8004FFE4` reads a dozen fields of each of five bikes. Written as
   `&r->m_2E8[i]` each time, GCC's loop pass made a pointer for every field
@@ -3229,7 +3236,10 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   chunk_33's `func_800544A8` calls a vtable entry declared returning a
   pointer, result unused, and loads the table into `$v1` and the
   function into `$v0` only when cast to one returning `int` (16 to 8
-  off; `void` changed nothing).
+  off; `void` changed nothing). chunk_29's `func_8004BA04` calls ten
+  methods of the drawing state, results unused: with the vtable entries
+  declared returning `int` instead of `void`, each loads the table into
+  `$v1` and the function into `$v0` as the original (48 to 10 aligned).
 - **`$v1` where you have `$v0`, before any call: the callee returns
   something.** chunk_70's `func_8009DDA8`, `func_8009E0E8` and
   `func_8009DF90` (and chunk_71's `func_8009F180`) loaded a pointer into
