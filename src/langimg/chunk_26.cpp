@@ -190,8 +190,9 @@ extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, D_800D5EC
 }
 
 #ifdef NON_MATCHING
-// 4 off, registers only: the module's object's vtable call (after the made
-// count is checked) takes $a1 and $a0 the other way round. The pass counter
+// 3 off, registers only: the module's object's vtable call (after the made
+// count is checked) has the object in $a1 and the delta in $a0, the other way
+// round (the delta added first gives the original's addu). The pass counter
 // and the made count were in each other's saved registers ($s5/$s6): global
 // alloc's priorities (tools/regprio.py) put the pass first; three of the made
 // count's uses in do { } while (0)s weigh its references as a loop's and give
@@ -397,7 +398,10 @@ int func_800452BC(Owner26 *o) {
                             }
                             do {
                                 if (made == o->m_298) {
-                                    VCALL(o->m_280, 2);
+                                    Lists26 *q = o->m_280;
+
+                                    q->m_vtable[2].m_func(
+                                        (char *)(q->m_vtable[2].m_delta + (int)q));
                                 }
                             } while (0);
                             do {

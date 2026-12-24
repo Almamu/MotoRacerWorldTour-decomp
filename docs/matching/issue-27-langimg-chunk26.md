@@ -244,3 +244,20 @@ original. The later `VCALL(o->m_280, 4)` has the same register order in
 both builds, so the original's source differs at this one call. Tried
 with no change: the object in a local, the vtable entry or the delta in a
 local, and the call in a `do { } while (0)`. `VCALLV` was 6 off.
+
+## Group 2s, wave 4
+
+`func_800452BC`: 4 to 3 off. The call as
+`q->m_vtable[2].m_func((char *)(q->m_vtable[2].m_delta + (int)q))`, the
+delta first, gives the original's `addu $a0, $a0, $a1` (the object
+added first was `addu $a0, $a1, $a0`). Left: the object in `$a1`, the
+delta in `$a0`. By `tools/regprio.py --local` the delta (8 refs over 3)
+is allocated before the object (12 over 10) and takes `$a0`. In the
+original the object takes `$a0`, as if the sum were a pseudo of its own
+tied to it (the move into `$a0` not combined into the add), which would
+add the sum's references to the object's. Every other call to this
+object in the function has the delta in `$a0`, as ours. No change from:
+a real C++ class with two virtual functions (`struct LV26 { int
+m_00[4]; virtual int f1(); virtual int f2(); }`: its vptr at 0x10 and
+`f2` at entry 2 compile to the same code as `VCALL`), the sum in a local
+(`self`), the vtable in a local with `self +=` the delta.

@@ -285,3 +285,15 @@ pointer local before or after `pv` (7, 11), `p` declared before `vars`
 (104), and an explicit `memset(&p, 0, 8)` plus two stores instead of the
 initializer, through either `memset` (7, 13) or with `pv` set between
 them (11).
+
+## Group 2s, wave 4
+
+`func_80049C14` (7 aligned). The pair's initializer is a `memset(&p, 0,
+8)` and two stores; in the combine dump its three argument moves (and
+`&p`, `sp + 0x280`) come right before the call, after the variables'
+stores and `&vars`, as in the original. sched1 then moves the four to
+the top of the block, where the original keeps them just before the
+spilled `b`'s reload (between the `a`-based stores and the `b`-based
+ones). `&p` then lives the whole block and loses `$s0` to `&vars`. A
+pointer to `p` (`Pair28 *pp = &p;`) in an inner block before the call
+gives the same code (CSE); `pv` declared after `p` is worse (11).
