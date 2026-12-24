@@ -810,11 +810,12 @@ static inline void SetCol55(u32 *p) {
 }
 
 #ifdef NON_MATCHING
-// 27 off: the colour through an inline with the codes as K55's (each a register, 0x64000000
+// 16 off: the colour through an inline with the codes as K55's (each a register, 0x64000000
 // hoisted out of the loop), the ordering table's entry through an inline (`len > z`: with
-// `z < len`, or a macro, GCC compared with slti; the last one through a local). Left: the
-// original copies the flags into $a3 for the 0x300 test and keeps the half width in $v1, the
-// cell width's load in $a2, and the last entry's 1 and link in other registers.
+// `z < len`, or a macro, GCC compared with slti; the last one through a local). The flags read
+// again for the 0x300 test (`(flags = D_800C89D0) & 0x300`) give the original's copy of them
+// into $a3, the half width through d and h declared before flags its registers (27 off before).
+// Left: the cell width's load in $a2, and the last entry's 1 and link in other registers.
 /* A text in the font's fixed width ('W''s), each glyph centred in its cell, aligned by
  * D_800C89D0's flags; the n-th character is the one being edited: *a's choice put in the text
  * (*a set from it first unless *b is -1 or n), blinking when flag 0x8000 is set. *b = n. */
@@ -838,17 +839,22 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
         cy = y;
     } else {
         short w = strlen((char *)s) * wd;
-        int flags;
         int h;
+        int flags;
 
         cx = x;
         cy = y;
         flags = D_800C89D0;
         h = f->m_00;
         if (flags & 0x30) {
-            cx -= (flags & 0x10) ? w >> 1 : w;
+            int d = w;
+
+            if (flags & 0x10) {
+                d = w >> 1;
+            }
+            cx -= d;
         }
-        if (flags & 0x300) {
+        if ((flags = D_800C89D0) & 0x300) {
             int d = h;
 
             if (flags & 0x100) {
