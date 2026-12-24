@@ -866,7 +866,9 @@ static inline void SetRect56(short *r, int x, int y, int w, int h) {
 }
 
 #ifdef NON_MATCHING
-// Registers: the values' loads and the rectangle's stores (24 off)
+// Registers (5 off): the first rectangle's width in $v0 and its y in $a0 (the original's $a0
+// and $a1). The second's width and the third's x read into locals first gave the loads' order
+// (24 off before).
 void func_800826BC(u8 *o, Race56 *r) {
     short *d;
     int v;
@@ -877,16 +879,20 @@ void func_800826BC(u8 *o, Race56 *r) {
         d = D_800CBD48;
         if (!(r->m_378->m_00 & 0xA8)) {
             e = func_800891E8(o + 0x30, r->m_CC);
-            v = e->m_24 - 1;
-            SetRect56(d, e->m_18, e->m_1C, v, v);
+            SetRect56(d, e->m_18, e->m_1C, e->m_24 - 1, e->m_24 - 1);
         } else {
             e = func_800891E8(o + 0x30, r->m_C4);
             f = func_800891E8(o + 0x30, r->m_BC);
             if (D_800D49A4 == 1) {
+                int w = e->m_20;
+
                 v = f->m_00 + f->m_08;
-                SetRect56(d, v, v, e->m_20, f->m_24);
+                SetRect56(d, v, v, w, f->m_24);
             } else {
-                SetRect56(d, f->m_18, f->m_1C, f->m_04 + f->m_0C, f->m_04 + f->m_0C);
+                int x = f->m_18;
+
+                v = f->m_04 + f->m_0C;
+                SetRect56(d, x, f->m_1C, v, v);
             }
         }
     }
@@ -1151,7 +1157,9 @@ void func_80082F1C(Grid56 *g, int row, int v, int max) {
 }
 
 #ifdef NON_MATCHING
-// Registers: the time and the colour's pointer swap $s0 and $s1, and the dashes' colour is stored through the pointer
+// 5 off: the dashes' colour word is stored through b (b + 0xBB, the original through q, the
+// pointer's register, before it moves on) and built in $v1 (the original $a3). The
+// do { } while (0) gave the time and the pointer the original's registers (21 off before).
 /* The lap's time, coloured by how fast; dashes past 9999998. */
 void func_80082FA8(Grid56 *g, Run56 *run) {
     char *b = (char *)g;
@@ -1179,7 +1187,9 @@ void func_80082FA8(Grid56 *g, Run56 *run) {
     } else {
         ((Packed56 *)q)->v = 0xC0C0C001;
         q = b + 0xBF;
-        q[4] = '-';
+        do {
+            q[4] = '-';
+        } while (0);
         q[5] = '-';
         q[6] = '-';
         q[7] = 0;
