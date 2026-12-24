@@ -1009,7 +1009,13 @@ static inline void VecCopyL04(Vector3 *d, Vector3 *s) {
  * the position is put on that side. Returns the side, or -1. When no grid
  * is found that way, the set's grid holding it. */
 #ifdef NON_MATCHING
-// The blocks are in the original's order (the cell test at the loop's bottom, the no-neighbour side last); left: register pressure. The chunk's -fmove-all-movables hoists -1 into a saved register here, which pushes the walk itself onto the stack where the original keeps it in $s6 and spills the two side vectors' addresses instead (207 off).
+/* The blocks are in the original's order (the cell test at the loop's
+ * bottom, the no-neighbour side last). The sides' loop is a do-while: as
+ * a for, its entry test kept the slopes' address (sp+0x30) hoisted out of
+ * the outer loop and spilled. Left (200 off, 73 aligned): registers. The
+ * walk (t, 14 references over the whole function) is global alloc's last
+ * and spilled, where the original keeps it in $s6 and spills the two side
+ * vectors' addresses instead. */
 int func_8001B350(Walk04 *t, Vector3 *v) {
     Hist04 last;
     union {
@@ -1041,7 +1047,7 @@ int func_8001B350(Walk04 *t, Vector3 *v) {
         int m = 0;
 
         i = *(short *)&cur->m_28 < 0 ? 2 : 3;
-        for (; i != -1; i--) {
+        do {
             if (d[i] < m) {
                 int nb = cur->m_nb[i];
 
@@ -1049,7 +1055,7 @@ int func_8001B350(Walk04 *t, Vector3 *v) {
                 next = nb == -0x7FFF ? 0 : cur + nb;
                 m = d[i];
             }
-        }
+        } while (--i != -1);
         if (next) {
             if (next == last.m_00) {
                 if (d[k] < best) {

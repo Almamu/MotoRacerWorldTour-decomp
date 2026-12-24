@@ -3034,6 +3034,17 @@ declared in a block around the two calls that use it, after them, it
 matched. Where spilled values come in the wrong order, move the
 declaration down into a block.
 
+**An inner loop's stack base kept in the outer loop: a do-while.** When
+the original builds a stack array's address (`addiu $t0, $sp, 0x30`) in
+the outer loop, just before an inner loop over it with no entry test,
+and ours hoists it out of the outer loop into a saved register, check
+the inner loop's shape: chunk_04's `func_8001B350` counts `i` down from 2
+or 3 to -1 as a `for`, whose entry test (`beq $a1, $s2`, the -1 CSE'd
+into `k`'s register) the original doesn't have. As a `do { } while (--i
+!= -1);` the address is set in the outer loop's body as in the original
+(85 to 73 aligned, the original's length): passing the array through an
+inline or a pointer local had not moved it.
+
 **A row pointer against `-fmove-all-movables`.** chunk_31's
 `func_8004FE88` clears `r->m_1A8[i][j]` (two fields) in an inner loop;
 with the chunk's flag the invariants `r + 0x1A8` and `r + 0x1AC` went
