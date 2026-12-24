@@ -533,8 +533,11 @@ void func_800A1248(void *c);
 // The loads, stores and calls are the original's. Left: GCC schedules the state's load from
 // D_800D48A8 (and the index's load from the block) first, above the zero stores, where the
 // original loads the five fields in their stores' order and the state after the store to
-// D_800D5F3C, as if that load could alias the stores (38 off). Reads in place, through the
-// block's address, a volatile load and a 15-minute permuter run didn't change it.
+// D_800D5F3C, as if that load could alias the stores. Reads in place, through the
+// block's address, a volatile load and a 15-minute permuter run didn't change it. Three stores
+// in do { } while (0) (tools/sweep.py dowhile, run three times) gave the five loads' registers
+// and the call's arguments (13 off, from 38); left: the table's address, which the original
+// builds among the stores.
 /* The race's settings taken from the cards' block, then the card set up
  * by the state. */
 int func_8004ADB0(void) {
@@ -547,10 +550,14 @@ int func_8004ADB0(void) {
 
     D_800D5F6C = 0;
     D_800D5F60 = 0;
-    D_800D5F30 = a;
+    do {
+        D_800D5F30 = a;
+    } while (0);
     D_800D5F50 = b;
     D_800D5F54_la = c;
-    D_800D5F58 = d;
+    do {
+        D_800D5F58 = d;
+    } while (0);
     D_800D5F3C = k;
     D_800D5F4C = 0;
     D_800D5F40 = D_800D48A8[k];
@@ -559,7 +566,9 @@ int func_8004ADB0(void) {
     } else if (D_800D5F40 == 8) {
         int n = *(int *)((u8 *)t + 0x78);
 
-        func_800A0DC4(&D_800D4898_la, n, D_800D48D8[n * 5]);
+        do {
+            func_800A0DC4(&D_800D4898_la, n, D_800D48D8[n * 5]);
+        } while (0);
     } else if (k == 1) {
         func_800A1228(&D_800D4898_la);
         func_800A1248(&D_800D4898_la);

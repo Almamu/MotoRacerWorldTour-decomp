@@ -136,3 +136,12 @@ or `t->m_0C[k]`, the stores as fields of one-word structs (which fixed
 chunk_26's reload, see there), a `volatile` load, 2.95.2,
 `-fno-schedule-insns` (26 off, so it is the first scheduling pass) and
 a 15-minute permuter run.
+
+## Group 2, wave 4
+
+`func_8004ADB0` from 38 to 13 off: three statements wrapped in
+`do { } while (0)` (`tools/sweep.py dowhile`, run again on each result:
+the call in the kind 8 branch, then the stores to `D_800D5F58` and
+`D_800D5F30`) gave the five fields' loads and the call's arguments the
+original's registers. Left: the `D_800D48A8` table's address, which the
+original builds among the stores and GCC after them.
