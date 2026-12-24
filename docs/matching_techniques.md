@@ -886,8 +886,16 @@ guard's block (`PRE: end of bb N, insn M, copying expression ...` in
 `-dG`), after the load. The insertions go in expression order, and the
 one declared after the body's first call came after the format string's
 `lui`, which sched1 then left after the load: 216 to 7 off by position.
-PRE's registers are numbered late (in its hash table's order), so the
-pseudo's stack slot can move relative to other spilled values.
+PRE's registers are numbered late, in its expression hash table's bucket
+order (the order of the `PRE: redundant insn` lines in `-dG`), so the
+pseudo's stack slot can move relative to other spilled values. The table
+has about half as many buckets as the function has insns when GCSE runs,
+so `s + 0x3C` and `s + 0x5C` can swap places when the count changes: in
+`func_8009B17C` four dead stores at the end (`row = 0; row = 1; ...`,
+distinct, since CSE merges identical ones; flow deletes them) took the
+table from 123 buckets to 125 and the slots to the original's. That is a
+workaround (it only resizes the table); look for the original's extra
+insns first.
 
 **A loop's last update before its test, when every register is off.**
 chunk_62's `func_8008DFA0` (a square root by pairs of bits) was 45 of 45
