@@ -2081,6 +2081,17 @@ two saved registers back in order from it).
 
 ### Pointers and locals
 
+- **A pointer's copy in a loop: take the address in the loop's body.**
+  When the original reads a struct through a copy of a pointer it holds
+  in a saved register (`addu $a1, $s7, $zero` before the loop, then
+  `lw 0x8($a1)` in it), declare the pointer inside the loop from the
+  expression it came from: `for (...) { Grid27 *h = &p->m_30; ... h->m_04
+  ...}`. loop.c hoists the invariant `p + 0x30` into a new register and
+  CSE's pass after the loop makes it a copy of the outer `g` computed from
+  the same expression. `Grid27 *h = g;` is propagated away, and
+  `p->m_30.m_04` folds into one offset. With the loop's references off
+  `g`, `g` also drops in the allocation order. chunk_27's
+  `func_8004911C` (56 to 19 aligned).
 - **A loop counter of its own, to move a pseudo out of a saved
   register.** chunk_27's `func_8004911C` keeps `&o->m_BC` in `$fp` across
   two loops and spills three locals to make room; with one `i` for both

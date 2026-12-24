@@ -372,3 +372,20 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
 - `func_80048494` (6): the tables' reads in other orders (`c` first,
   `D_800D5F68 = D_800C57F8s[r]` direct, pointer locals) are 14 to 18;
   `r <<= 2` gives `r` `$a0` and `v` `$v1` (15).
+
+### Second batch
+
+`func_8004911C`: 56 -> 19 aligned (317 -> 183 by position). The ids'
+loop declares the grid in its body, `Grid27 *h = &p->m_30;`, and reads
+it through `h`. `p + 0x30` is then an invariant of the loop; loop.c
+hoists it into a new register in the preheader, and CSE's second pass,
+which finds `g` holding the same value there, turns it into a copy
+(`addu $a1, $s7, $zero`), the original's. `g`, with the loop's
+references gone, is allocated after the division constants (`$s7`) and
+every register through the tiles' loop is the original's. Left: the
+first light's `func_8001D760` block, where `run` and `c` are in each
+other's registers (`$a3`/`$t0`). `tools/regprio.py --local` gives them
+the same priority (5 references over 20 against 7 over 28); declaring
+`c` first, reading either through `o` again, the call as an inline
+taking both, or `c`'s fields in locals change nothing (or are worse, 51).
+
