@@ -345,3 +345,19 @@ Swaps that moved a store or a read across a call it feeds were dropped
   gives the same code: the `lui` still fills the `bne`'s delay slot.
   The original's first instruction there sets `$v0`, which the branch
   reads, so reorg can't move it and leaves a `nop`.
+
+## Group 2r
+
+- `func_8004BA04`: 261 off by position (10 aligned) to 7 (7 aligned). The
+  two records tables are declared small through asm labels, so each
+  address is one `la`. That kept the `lui` out of the `bne`'s delay slot,
+  and the arms then came out as the original's (6 off). The chunk is now
+  built with `-fmove-all-movables`, and every other function still
+  matches. With it the -1 and the two formats' `%hi` come out in `$t0`, a
+  reload register, as the original. Left: `i` and the names' pointer swap
+  `$s2`/`$s3`. sched1 puts the seven hoisted constants between `i = 0`
+  and the givs' inits, so `i` lives 82 insns against the pointer's 70
+  (9 and 8 references). No change from: `do`/`while` forms of the loop,
+  `i = 0` set apart from the `for`, `if (i < 1)`, the name or the time
+  through byte offsets, or `do { } while (0)`s around the counter's
+  other uses. With `i = 0` before `VCALL29A` it was worse (231).
