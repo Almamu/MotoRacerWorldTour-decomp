@@ -2,6 +2,7 @@
 #include "langimg/ui.h"
 #include "gte.h"
 #include "match.h"
+#include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-66-langimg-chunk65.md). */
@@ -131,7 +132,334 @@ void func_80094F30(Vtx65 *v, int n);
 void func_80094FD4(Vec65 *v);
 }
 
+// The rotation, from a matrix's first 5 words, through $v0 and $v1
+#define GTE_SET_ROT_V(m) \
+    __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
+                     "ctc2 $2, $0\n\tctc2 $3, $1\n\t" \
+                     "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t" \
+                     "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4" \
+                     : \
+                     : "r"(m) \
+                     : "$2", "$3")
+// The rotation and translation made the light matrix and background colour,
+// the rotation set to the identity and the translation cleared
+#define GTE_LIGHT_FROM_RT() \
+    __asm__ volatile( \
+        "cfc2 $5, $0\n\tcfc2 $4, $1\n\tcfc2 $7, $2\n\tcfc2 $2, $3\n\tcfc2 $3, $4\n\t" \
+        "ctc2 $5, $8\n\tctc2 $4, $9\n\tctc2 $7, $10\n\tctc2 $2, $11\n\tctc2 $3, $12\n\t" \
+        "cfc2 $5, $5\n\tcfc2 $4, $6\n\tcfc2 $7, $7\n\t" \
+        "ctc2 $5, $13\n\tctc2 $4, $14\n\tctc2 $7, $15\n\t" \
+        "addiu $5, $0, 0x1000\n\taddu $4, $0, $0\n\t" \
+        "ctc2 $5, $0\n\tctc2 $4, $1\n\tctc2 $5, $2\n\tctc2 $4, $3\n\tctc2 $5, $4\n\t" \
+        "ctc2 $4, $5\n\tctc2 $4, $6\n\tctc2 $4, $7" \
+        : \
+        : \
+        : "$2", "$3", "$4", "$5", "$7")
+#define GTE_RTPS_N() __asm__ volatile(".word 0x4A180001")
+
+extern "C" {
+struct Ofs65 {
+    short x, y;
+};
+// A bike's entry in the race (0x568 bytes)
+struct Ent65 {
+    u8 m_00[0x320];
+    s8 m_320;
+    u8 m_321[0x568 - 0x321];
+};
+struct St65 {
+    u8 m_00[0x534];
+    int m_534; // the screen's colour
+};
+struct Hold65 {
+    u8 m_00[0x10];
+    St65 *m_10;
+    u8 m_14[0x2E8 - 0x14];
+    Ent65 m_2E8[1];
+};
+struct Game65 {
+    u8 m_00[0x378];
+    Hold65 *m_378;
+    u8 m_37C[0x470 - 0x37C];
+    s8 m_470[8]; // each player's bike
+};
+// A mesh: its points and faces
+struct Mesh65 {
+    short m_00;
+    short m_02;
+    short m_04; // the points
+    u8 m_06[0x12];
+    Pt65 *m_18;
+    Face65 *m_1C;
+};
+struct Mdl65 {
+    int m_00;
+    Mesh65 *m_04;
+    u8 m_08[8];
+    u16 m_10[25]; // the face lists: the count << 6 | the kind
+};
+struct Lod65 {
+    u8 m_00[0x38];
+    short *m_38; // the models by level of detail
+    s8 m_3C;
+    s8 m_3D;
+};
+struct Zoom65 {
+    u8 m_00[0x40];
+    int m_40;
+};
+struct Cam65 {
+    MATRIX m_00;
+    u8 m_20[0x11C];
+    Zoom65 *m_13C;
+};
+// The rear-view mirror: its model, the sprite's matrix, its view planes
+struct Mir65 {
+    Lod65 *m_00;
+    u8 m_04[0x14];
+    int m_18;
+    u8 m_1C[0xC];
+    Plane65 m_28[2][5];
+    int m_A0[2];
+    int m_A8;
+};
+struct Mdls65 {
+    Mdl65 **m_00;
+};
+extern Game65 *D_800C5E14;
+extern Cam65 *D_800C8864;
+extern Mdls65 *D_800C8C68;
+extern u8 D_800B8868;
+void SetDrawOffset(void *p, u_short *ofs);
+void func_80092918(Mir65 *o, MATRIX *m);
+void func_80079AE4(MATRIX *m, int scale);
+MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
+void func_8009887C(long *in, long *out);
+long *func_800997D0(long *v, long *a);
+void func_80093150(Mir65 *o, int i, int half);
+}
+
+// a * b with b's translation turned by a added to a's (CompMatrix's steps)
+static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
+    func_80098674(a, b, o);
+    func_8009887C(b->t, o->t);
+    func_800997D0(o->t, a->t);
+}
+
+#ifdef NON_MATCHING
+// Registers (5 off): the model's pointer and the planes' loop constant 1 swap
+// $t3 and $t4. The face loop's do { } while (0) puts the list's address (mdl +
+// 0x10) in $s4 and the view in $s5, as the original's (without it, swapped).
+/* The rear-view mirror drawn: the GTE's projection offset and distance set for
+ * its view, the draw offset moved, the sprite's matrix, the camera's rotation
+ * turned and its y row flipped (scaled by the zoom), its model's points
+ * projected into the scratchpad with their clip flags, its planes copied there,
+ * the light matrix set from the rotation and the faces drawn by kind; then
+ * everything put back and the mirror's frame (a tile, half height if half). */
+void func_80093150(Mir65 *o, int i, int half) {
+    Ofs65 b;
+    Ofs65 a;
+    MATRIX mat;
+
+    if (o->m_00) {
+        int h, ofx, ofy;
+        Ent65 *e;
+        int n;
+        Mdl65 *mdl;
+        Mesh65 *ms;
+        Pt65 *pts;
+
+        o->m_A8 = i;
+        GTE_CFC2(h, 26);
+        GTE_CTC2(o->m_A0[i], 26);
+        GTE_CFC2(ofx, 24);
+        GTE_CFC2(ofy, 25);
+        GTE_CTC2(0x8000, 24);
+        GTE_CTC2(0x8000, 25);
+        a.x = 0;
+        a.y = D_800B8868 << 8;
+        b = a;
+        SetDrawOffset(D_800C8C70, (u_short *)&b);
+        ADD_PRIM_E(D_800CBDC0 + 0x8BB, D_800C8C70);
+        D_800C8C70 += 0xC;
+        func_80092918(o, &mat);
+        func_80079AE4(&mat, o->m_18);
+        {
+            Game65 *g = D_800C5E14;
+            Hold65 *hd;
+
+            n = g->m_470[i];
+            hd = g->m_378;
+            e = 0;
+            if (n >= 0) {
+                e = &hd->m_2E8[n];
+            }
+        }
+        if (e->m_320) {
+            MATRIX m;
+            MATRIX *pm = &m;
+
+            m.m[0][0] = 0x1000;
+            m.m[1][0] = 0;
+            m.m[0][1] = 0;
+            m.m[2][0] = 0;
+            m.m[0][2] = 0;
+            {
+                MATRIX t;
+                int c = D_800BF3A0[80][1];
+                Cam65 *cam = D_800C8864;
+                int s = D_800BF3A0[80][0];
+
+                m.m[2][2] = c;
+                m.m[1][1] = c;
+                m.m[1][2] = -s;
+                m.m[2][1] = s;
+                Comp65(pm, &cam->m_00, &t);
+            }
+            {
+                MATRIX r;
+
+                func_80098674(pm, &D_800C8864->m_00, &r);
+                {
+                    Zoom65 *z = D_800C8864->m_13C;
+
+                    if (z) {
+                        r.m[1][0] = MULSHIFT((int)r.m[1][0], z->m_40, 12);
+                        r.m[1][1] = MULSHIFT((int)r.m[1][1], z->m_40, 12);
+                        r.m[1][2] = MULSHIFT((int)r.m[1][2], z->m_40, 12);
+                        r.t[1] = MULSHIFT(r.t[1], z->m_40, 12);
+                    }
+                }
+                r.m[1][0] = -r.m[1][0];
+                r.m[1][1] = -r.m[1][1];
+                r.m[1][2] = -r.m[1][2];
+                GTE_SET_ROT_V(&r);
+            }
+        }
+        {
+            Lod65 *l = o->m_00;
+            int v;
+
+            n = l->m_3C;
+            v = 0;
+            if (n <= 0) {
+                v = n - 1;
+            }
+            l->m_3D = v;
+            mdl = D_800C8C68->m_00[l->m_38[v]];
+        }
+        ms = mdl->m_04;
+        pts = ms->m_18;
+        if (ms->m_00) {
+            int k = ms->m_04;
+            Pt65 *p = pts;
+            u8 *clip;
+            int *d;
+            int j;
+            Face65 *f;
+
+            GTE_LWC2(0, 0, p);
+            GTE_LWC2(1, 4, p);
+            p++;
+            clip = (u8 *)0x1F80002F;
+            do {
+                int xy, z, fl;
+
+                GTE_RTPS_N();
+                xy = *(int *)&p->m_00[0];
+                z = (u16)p->m_00[2];
+                p++;
+                clip++;
+                k--;
+                GTE_CFC2(fl, 31);
+                GTE_MTC2(xy, 0);
+                GTE_MTC2(z, 1);
+                *clip = (fl >> 13) & 0x3F;
+            } while (k);
+            d = (int *)0x1F800010;
+            {
+                int q;
+
+                for (q = 0; q < 5; q++) {
+                    if (q != 1) {
+                        d[0] = ((o->m_28[0][q].x >> 14) & 0xFFFF) + ((o->m_28[0][q].y >> 14) << 16);
+                        d[1] = o->m_28[0][q].z >> 14;
+                        d += 2;
+                    }
+                }
+            }
+            GTE_LIGHT_FROM_RT();
+            f = ms->m_1C;
+            do {
+                for (j = 0; j < 25; j++) {
+                    int c = mdl->m_10[j];
+                    int t;
+
+                    if (!c) {
+                        break;
+                    }
+                    t = c & 0x3F;
+                    c >>= 6;
+                    switch (t - 5) {
+                    case 0:
+                    case 2:
+                    case 8:
+                    case 9:
+                        func_800937F8(o, pts, f, c);
+                        break;
+                    case 4:
+                    case 6:
+                    case 10:
+                    case 11:
+                        func_800938D0(o, pts, f, c);
+                        break;
+                    }
+                    f += c;
+                }
+            } while (0);
+        }
+        b.x += ofx >> 16;
+        b.y += ofy >> 16;
+        SetDrawOffset(D_800C8C70, (u_short *)&b);
+        ADD_PRIM_E(D_800CBDC0 + 0x8BF, D_800C8C70);
+        D_800C8C70 += 0xC;
+        GTE_CTC2(ofx, 24);
+        GTE_CTC2(ofy, 25);
+        GTE_CTC2(h, 26);
+    }
+    {
+        u8 *p = D_800C8C70;
+        UiScreen *s;
+        int h;
+
+        *(int *)(p + 4) = D_800C5E14->m_378->m_10->m_534;
+        s = D_800C8D90;
+        {
+            int t = s->x1;
+            ((short *)p)[6] = t;
+        }
+        h = s->y1;
+        ((short *)p)[7] = h;
+        {
+            int t = s->x;
+            ((short *)p)[4] = t;
+        }
+        {
+            int t = s->y;
+            ((short *)p)[5] = t;
+        }
+        if (half) {
+            ((short *)p)[7] = (short)h / 2;
+        }
+        *(int *)p = 0x3000000;
+        p[7] = 0x60;
+        ADD_PRIM_E(D_800CBDC0 + 0x8BF, D_800C8C70);
+        D_800C8C70 += 0x10;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80093150);
+#endif
 
 /* The n faces of three points drawn: each point's vertex put in the
  * scratchpad, and the face drawn unless all three are clipped by one plane.

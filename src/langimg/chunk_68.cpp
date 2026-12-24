@@ -1045,9 +1045,11 @@ void func_80018954(MATRIX *view, void *o, short *sxy);
 #define XY68(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
 #ifdef NON_MATCHING
-// Registers in the ticks' loops (81 off): the original reads the packet pointer
-// again for the last line's link (lw $t9, D_800C8C70) after storing it, GCC keeps
-// it, and one temporary fewer moves the loops' constants and the curve's links.
+// Registers in the ticks' loops (73 off): the ADD_PRIMs' two outputs and the
+// lines' temporaries come out one register off. The last line's tag is stored
+// through a pointer variable (a plain `*t`, not marked as in a struct): stored as
+// r[2], GCC's alias heuristic took it as unable to touch D_800C8C70 and reused the
+// pointer for the last link where the original reads the global again.
 /* A graph of the three points of the lap: the curve through them, eased, in a frame with ticks. */
 extern "C" void func_8009AA2C(Menu68c *m) {
     Grf68 *s = m->m_A80->m_60;
@@ -1137,7 +1139,11 @@ extern "C" void func_8009AA2C(Menu68c *m) {
         r = q;
         q += 2;
         D_800C8C70 = (u8 *)q;
-        r[2] = 0x03000000;
+        {
+            u32 *t = r + 2;
+
+            *t = 0x03000000;
+        }
         q[1] = 0x4000FF00;
         q[2] = XY68(x0 - 2, i);
         q[3] = XY68(x0 + 2, i);
@@ -1164,7 +1170,11 @@ extern "C" void func_8009AA2C(Menu68c *m) {
         r = q;
         q += 2;
         D_800C8C70 = (u8 *)q;
-        r[2] = 0x03000000;
+        {
+            u32 *t = r + 2;
+
+            *t = 0x03000000;
+        }
         q[1] = 0x4000FF00;
         q[2] = XY68(i, y0 - 2);
         q[3] = XY68(i, y0 + 2);
