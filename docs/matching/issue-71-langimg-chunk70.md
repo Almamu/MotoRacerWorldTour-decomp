@@ -126,3 +126,11 @@ first and the index added after (`e = p->m_14; e += ...;`).
   function or `do { } while (0)` per entry: 230 and more.
 - `func_8009E954` (11 off): a 25-minute permuter run found nothing. No
   `-fno-*` flag helps the chunk's parked functions.
+
+## Wave 4h
+
+- `func_8009E954` (11 off): tools/sweep.py (do-while, swap, split) and a
+  permuter run (4700 iterations) found nothing better. The loop is one
+  block for local alloc: the second lookup's halfword (26667) is
+  allocated fourth and takes `$a0` where the original has `$v1`, and the
+  index chain (`r * 8 + i`, its x4 and the address) follows into `$a1`.

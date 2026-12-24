@@ -271,7 +271,8 @@ extern int D_800D489C_s asm("D_800D489C"); // the same, declared small (one la)
 extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EE8, D_800C9EEC, D_800C9EF0, D_800C9EF4,
     D_800C9EF8, D_800C9EFC;
 extern int D_800C8D8C, D_800C6710;
-extern Lvl71 *D_800C6710_ asm("D_800C6710"); // also read here as a pointer
+extern Lvl71 *D_800C6710_ asm("D_800C6710");   // also read here as a pointer
+extern Lvl71 *D_800C6710a[] asm("D_800C6710"); // and as an array (loaded split)
 Cell71 *func_800A09C0(Card71 *c);
 extern int *D_800C9EF0_ asm("D_800C9EF0"); // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
@@ -1109,8 +1110,6 @@ void func_800A0884(u8 *p) {
 }
 
 /* The name in the current cell, or 0 (when racing, or past the 11th row). */
-#ifdef NON_MATCHING
-// The tests and both lookups as the original; the card is kept in $a3 where the original has $a2, so the copy of the local {2, 1, 0} uses $t0-$t2 rather than $a3-$t1 (35 off).
 Cell71 *func_800A09C0(Card71 *c) {
     Cell71 *r;
     int k;
@@ -1130,14 +1129,12 @@ Cell71 *func_800A09C0(Card71 *c) {
         r = &c->m_36C[k][c->m_16B8 + c->m_169C * 8];
     } else {
         int t[3] = {2, 1, 0};
+        int j = t[D_800C6710a[0]->m_04[k].m_18 - 1];
 
-        r = &c->m_15C[c->m_16B8 + c->m_169C * 8 + t[D_800C6710_->m_04[k].m_18 - 1] * 16];
+        r = &c->m_15C[c->m_16B8 + c->m_169C * 8 + j * 16];
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_71", func_800A09C0);
-#endif
 
 /* The settings' defaults: words of the block from 0 to 0x150 (past Three71's own fields), the three blocks of five reset between them. */
 void func_800A0AE8(Three71 *t) {

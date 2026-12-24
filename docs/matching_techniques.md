@@ -352,7 +352,11 @@ small (a scalar; chunk_71). Worth checking first when a parked function's
 registers are off around a global's load: chunk_72's `D_800C9EEC`
 (`lui $v0`, `lw $a0, %lo(D_800C9EEC)($v0)`) was still `extern int *`;
 as `extern int *D_800C9EEC[]` read as `*D_800C9EEC[0]`, `func_800A1170`
-(32 off) and `func_800A1110` (14 off) matched.
+(32 off) and `func_800A1110` (14 off) matched. chunk_71's
+`func_800A09C0` the same (`D_800C6710`, read as a pointer elsewhere in
+the chunk, got an array alias of its own), with a local table's lookup
+then taken into a variable before it's used in the address (`int j =
+t[...];`, the permuter's find; 35 off to matching).
 
 chunk_40's `func_800618BC` has both kinds in four instructions: the clut
 loaded with `lui $v0` / `lw $v1, %lo(D_800CC2A8)($v0)` (`extern int
@@ -2796,6 +2800,14 @@ consecutive statements in one, two and three nested `do`s and compiles
 each is quick (`func_80087900`: 4 statements, 30 variants, from 26 off
 to 2 with both `do`s around the last three, 20 to 37 with the second
 division left out).
+
+When a pseudo skips a free register for a later one, read its
+`;; N preferences:` lines in the `.greg` (regprio's `--keep DIR`): global
+alloc's first pass leaves out registers that a conflicting pseudo prefers
+(a copy's source or target), and in that pass never takes a register not
+used yet, so it falls to one already used (a parameter's). chunk_66's
+`func_8009674C` puts its first `n` in `$a0` that way, with `$v1` free but
+preferred by `h` and `bytes`.
 
 Local alloc counts things the source doesn't show: a division's unused
 remainder (`divmodsi4` sets both) is a pseudo with one reference and a

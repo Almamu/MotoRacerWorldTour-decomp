@@ -260,3 +260,15 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   in (a fresh block-local one, or one of the function's earlier ones).
   In an if/else (`if (!(u < s)) k = u; else k = s;`) the copy survives,
   in the arms (6 off). A permuter run (6,000 iterations) found nothing.
+
+## Wave 4h
+
+- `func_8008A250` (4 off): tools/regprio.py shows it isn't the
+  remainder this time (local, priority 0): the result `k` (the copy,
+  4 references over 5 insns) is allocated before the quotient (3 over 5)
+  and takes `$v0`. The original's result is the quotient's register, with
+  a copy of `s` compared and moved in. Written so (`if (t < s) t = s;`,
+  or a copy `k = s;` before or after the division), cse propagates `s`
+  and the copy goes (20 off); reusing `s` for the quotient with the copy
+  in `k` keeps the copy but adds two more (12 to 24). Ternaries give 4 to
+  15.

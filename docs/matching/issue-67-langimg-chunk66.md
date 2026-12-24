@@ -185,3 +185,14 @@ Both GTE functions are C around single GTE instructions.
   them short but changes nothing else; statement swaps, the rounding
   inside the condition, a new variable for it and `-fno-schedule-insns`
   were all no better.
+
+## Wave 4h
+
+- `func_8009674C` (13 off): the `.greg` dump says why the first block's
+  `n` takes `$a0` where the original has `$v1`: `$v1` is free, but `h` and
+  `bytes` (both conflicting with `n`) prefer it, and global alloc's first
+  pass skips registers another conflicting pseudo prefers (and never takes
+  a register for the first time in that pass; `$a0`, a parameter's, is
+  already used). Splitting `n` in two (one per block) or writing the
+  minimum as an if, an if/else or `n = bytes >> 2; if (n >= left) n =
+  left;` changes nothing (12 to 14).
