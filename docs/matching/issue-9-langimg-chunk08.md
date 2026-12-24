@@ -42,7 +42,8 @@ into locals inside the macro made others worse. The macro is `volatile`
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80021154`, `func_80022454` | asm | the rider's animation (1216 and 389 instructions) |
+| `func_80021154` | asm | the rider's animation (1216 instructions) |
+| `func_80022454` | parked | the rider's pose from the input: 383 of 389 instructions, 40 opcode runs out of place |
 | `func_80022A68` | matches | the pose held or blended (wave 4) |
 | `func_80022BA8` | matches | the pose's reset |
 | `func_80022CCC`, `func_80022CD4`, `func_80022D04` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
@@ -107,3 +108,31 @@ From 52 off to matching in three steps:
 - **The last store, `o->m_3C4 = &o->m_3A8;`, in a `do { } while (0)`**
   (`tools/sweep.py dowhile`): it then comes before the epilogue's loads and
   goes into the first branch's jump delay slot, as the original.
+
+## Wave 5, group 1c: `func_80022454` written (parked)
+
+The rider's pose from the input (never tried before): the lean and the
+speed blend the channel at 0x68, the input's angles make a matrix that
+turns m_18 and m_24, the steering (m_74) follows m_5C, which picks the
+left or right animation for `func_800916B0`, the joint's 10-bit angles at
+m_3A8 are set (bitfields: the `sll 22; sra 22` read and the masked stores
+are a signed bitfield's), its position moved and clamped to
+m_126..m_130, and the channel at 0xD8 blends m_134 in. `Pose`,
+`PoseInput`, `PoseAnims` and `AnimChan` have the fields it reads now.
+383 of 389 instructions, 40 opcode runs out of place. What helped:
+
+- The speed's absolute value computed in a temporary and copied
+  (`k = in->m_110; if (k < 0) k = -k; speed = k; k /= 24;`): the original
+  spills `speed` once, after the negation.
+- The spilled locals declared in the order of their slots (0xC8 the
+  lean, 0xCC the speed, 0xD0 the blend).
+- The angles set through an inline function's pointer and arguments
+  (`SVecSet08(&ang, x, y, z)`): the original copies the third into `$a3`
+  and stores through `$v0 = &ang`.
+- The first `func_800997D0` adds the copy's translation (`m2.t`, 0x5C),
+  the second the matrix's own (`m.t`, 0x3C).
+
+Left: the original keeps `&m2`, `&b`, `&d`, `&e`, `&m` and the two
+`Pose` vectors in saved registers but computes `&a` again at each of its
+three calls (here `&a` gets one too), and the order of the steering's
+`m_5C * 3 / 4 + st * 12 / 4`, its clamp and the angle stores.

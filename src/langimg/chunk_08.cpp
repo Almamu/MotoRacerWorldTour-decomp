@@ -23,7 +23,12 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
 extern "C" {
 // An animation channel (0x1C bytes)
 struct AnimChan {
-    u8 m_00[0x1C];
+    int m_00; // the value
+    int m_04; // the target
+    int m_08;
+    int m_0C;
+    int m_10;
+    u8 m_14[8];
 };
 
 // A rider's pose state
@@ -46,7 +51,12 @@ struct Pose {
     int m_110;
     u8 m_114[4];
     u16 m_118;
-    u8 m_11A[0x22];
+    u8 m_11A[4];
+    short m_11E, m_120, m_122, m_124; // 0x11E: the lean's turns and shifts
+    short m_126, m_128, m_12A;        // 0x126: the joint's position's bounds
+    short m_12C, m_12E, m_130;
+    u16 m_132; // 0x132: the bounce's scale
+    u8 m_134[8];
     u16 m_13C, m_13E; // 0x13C: the limits to hold at
     u16 m_140;        // 0x140: how long
     u8 m_142;
@@ -54,12 +64,17 @@ struct Pose {
 
 // What the pose follows
 struct PoseInput {
-    u8 m_00[0x70];
-    short m_70;
-    u8 m_72[2];
+    u8 m_00[0x59];
+    s8 m_59;
+    u8 m_5A[0xA];
+    Vector3 m_64;
+    short m_70; // 0x70: three angles, the lean first
+    short m_72;
     short m_74;
     u8 m_76[0x9A];
-    int m_110;
+    int m_110; // 0x110: the speed
+    u8 m_114[0x35];
+    s8 m_149; // 0x149: in the air
 };
 
 // The animated object
@@ -78,6 +93,8 @@ struct PoseAnims {
     u8 m_54[0x38];
     u8 m_8C[0x38];
     u8 m_C4[0x38];
+    u8 m_FC[0x38];
+    u8 m_134[0x1C];
 };
 
 void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a);
@@ -103,7 +120,194 @@ Vector3 *func_800994F0(Vector3 *v, int a, int shift); // v * a >> shift
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_80021154);
 
+#ifdef NON_MATCHING
+/* A first draft (383 instructions of 389, 40 opcode runs out of place).
+ * The calls and their arguments are the original's; what differs is
+ * mostly which addresses stay in saved registers (the original computes
+ * &a again for each call, keeps &m2 and &d) and scheduling around the
+ * steering's m_5C, its clamp and the joint's angles. */
+// What an animation channel's m_04 points at, for func_80022454: a joint's
+// angles, 10 bits each
+struct Joint08 {
+    u8 m_00[0xC];
+    int m_0C : 10; // its x
+    int m_0C_hi : 22;
+    u8 m_10[0x18];
+    unsigned m_28_lo : 10;
+    unsigned m_28_y : 10; // 0x28, bits 10 to 19
+    unsigned m_28_z : 10; // bits 20 to 29
+    unsigned m_28_hi : 2;
+};
+
+// What its m_10 points at: a position
+struct JointPos08 {
+    u8 m_00[0x18];
+    short m_18, m_1A, m_1C;
+};
+
+static inline void SVecSet08(SVECTOR *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+}
+
+static inline void VecZero08(Vector3 *v) {
+    v->vx = v->vy = v->vz = 0;
+}
+
+extern "C" {
+void func_80022454(Pose *p, PoseObj *o, PoseAnims *an);
+void func_800916B0(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
+Vector3 *func_800997A4(Vector3 *a, Vector3 *b);
+Vector3 *func_8009975C(Vector3 *out, Vector3 *v, int k);
+void func_800980F4(MATRIX *m);
+int func_8006BBC4(AnimChan *c, int dt);
+extern int D_800D6100; // the frame's time
+}
+
+/* The rider's pose from the input: the lean (m_70, 0x149's flag) blends
+ * the channel at 0x68; the input's angles make a matrix that turns m_18
+ * and m_24 (their difference scaled by m_132 kept in d); the steering
+ * (m_74) follows m_5C, which picks the left or right animation; the joint's
+ * angles at m_3A8 are set from the input and its position moved by d,
+ * clamped to m_126..m_130; the channel at 0xD8 then blends m_134 in. */
+void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
+    PoseInput *in = o->m_30;
+    SVECTOR ang;
+    MATRIX m;
+    MATRIX m2;
+    Vector3 a;
+    Vector3 b;
+    Vector3 c;
+    Vector3 d;
+    Vector3 e;
+    Vector3 z;
+    int lean;
+    int speed;
+    int w;
+    int k;
+    int st;
+    int dt;
+    int v;
+    void *anim;
+    JointPos08 *q;
+    int x, y, zz;
+
+    k = in->m_110;
+    if (k < 0) {
+        k = -k;
+    }
+    speed = k;
+    k /= 24;
+    lean = in->m_70;
+    if (k > 0x1000) {
+        k = 0x1000;
+    }
+    if (in->m_149) {
+        p->m_68.m_04 = k;
+        p->m_68.m_08 = 0x3D7;
+        p->m_68.m_0C = 0x333;
+    } else {
+        p->m_68.m_04 = 0;
+        p->m_68.m_08 = 0x666;
+        p->m_68.m_0C = 0x800;
+    }
+    func_8006BBC4(&p->m_68, D_800D6100);
+    w = p->m_68.m_00;
+    if (w > 0x1000) {
+        w = 0x1000;
+    }
+    if (w < 0) {
+        w = 0;
+    }
+    st = in->m_74;
+    SVecSet08(&ang, in->m_70, in->m_72, st);
+    func_80022CD4(&m, &ang);
+    VecZero08((Vector3 *)m.t);
+    VecCopy((Vector3 *)m.t, &in->m_64);
+    m2 = m;
+    func_800980F4(&m2);
+    func_80098768(&m2, &p->m_18.vx, &a.vx);
+    func_800997D0(&a.vx, &m2.t[0]);
+    func_800997A4(&b, &a);
+    func_800998D0(&c, &b, &p->m_24);
+    func_800997A4(&e, &b);
+    func_8009975C(&d, &e, p->m_132);
+    VecZero(&z);
+    func_80098768(&m, &z.vx, &e.vx);
+    func_800997D0(&e.vx, &m.t[0]);
+    VecCopy(&p->m_18, &e);
+    VecCopy(&p->m_24, &b);
+    dt = D_800D6100;
+    if (in->m_59) {
+        p->m_5C = p->m_5C * 3 / 4 + st * 12 / 4;
+        p->m_5C -= (st - p->m_58) * 6;
+    }
+    p->m_58 = st;
+    v = p->m_5C;
+    if (v < -0x1000) {
+        v = -0x1000;
+    } else if (v > 0x1000) {
+        v = 0x1000;
+    }
+    anim = an->m_54;
+    if (v < 0) {
+        anim = an->m_8C;
+    }
+    if (v < 0) {
+        v = -v;
+    }
+    func_800916B0(&o->m_3A8, v, w, anim, an->m_1C, an->m_1C + 0x1C, anim);
+    o->m_3C4 = &o->m_3A8;
+    ((Joint08 *)o->m_3A8.m_04)->m_28_z = st / 12;
+    ((Joint08 *)o->m_3A8.m_04)->m_28_y = st / 10;
+    q = (JointPos08 *)o->m_3A8.m_10;
+    x = q->m_18 + d.vx;
+    y = q->m_1A + d.vy;
+    zz = q->m_1C + d.vz;
+    if (lean > 0) {
+        ((Joint08 *)o->m_3A8.m_04)->m_0C -= lean * p->m_120 >> 14;
+    } else {
+        ((Joint08 *)o->m_3A8.m_04)->m_0C -= lean * p->m_11E >> 14;
+        y -= lean * p->m_122 >> 10;
+        zz -= lean * p->m_124 >> 10;
+    }
+    if (p->m_126 < x) {
+        x = p->m_126;
+    }
+    if (p->m_128 < y) {
+        y = p->m_128;
+    }
+    if (p->m_12A < zz) {
+        zz = p->m_12A;
+    }
+    if (x < p->m_12C) {
+        x = p->m_12C;
+    }
+    if (y < p->m_12E) {
+        y = p->m_12E;
+    }
+    if (zz < p->m_130) {
+        zz = p->m_130;
+    }
+    ((JointPos08 *)o->m_3A8.m_10)->m_18 = x;
+    ((JointPos08 *)o->m_3A8.m_10)->m_1A = y;
+    ((JointPos08 *)o->m_3A8.m_10)->m_1C = zz;
+    if (speed < 0x1000 && !in->m_149) {
+        p->m_D8.m_04 = 0;
+        p->m_D8.m_08 = 0x4CC;
+        p->m_30 += D_800D6100;
+    } else {
+        p->m_D8.m_04 = 0x1000;
+        p->m_D8.m_08 = 0x266;
+        p->m_30 = 0;
+    }
+    func_8006BBC4(&p->m_D8, dt);
+    func_80091FB4(&o->m_3A8, p->m_D8.m_00, an->m_134, &o->m_3A8);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_80022454);
+#endif
 
 /* Holds a pose while the input stays small, for m_140; or blends
  * towards the side the input leans to. */
