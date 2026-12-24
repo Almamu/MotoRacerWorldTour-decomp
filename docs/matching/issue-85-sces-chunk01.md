@@ -92,7 +92,7 @@ are computed in another order. A local `DECENV *dec` made it much worse;
 | `FindEntry` | 01 | parked, 30 off | matches | `found` set inside both search loops; `hash != p->hash` |
 | `func_80134444` | 00 | asm ("hand-written") | matches | C with one `mtc2` per channel |
 | `func_80133334` | 00 | parked, 57 aligned | parked, instructions match | `hdr` reused for the END sector; two callees return `int`; `.rodata` order left |
-| `func_80134948` | 00 | parked, 128 aligned | parked, 32 aligned | a `goto` column loop, one `return`, byte sizes |
+| `func_80134948` | 00 | parked, 128 aligned | matches (Group 2q: 2 aligned, Group 2r) | a `goto` column loop, one `return`, byte sizes |
 
 ### FindEntry
 
@@ -163,3 +163,7 @@ the weights alone. Then: the 16-bit path's `rect` stores as `w`, `y`, `h`
 branch after `bcmp` takes `i = 0` into its delay slot where the original
 takes `DecDCTReset`'s argument (sched2 puts `i = 0` first in that block
 wherever it is written, before or after `cols`, `col`, in the call).
+
+Group 2r: matches. "Wherever it is written" missed one place: after
+`DecDCTReset(0);`. sched2 still moves `i = 0` (a saved register) above
+the call, but behind the call's argument, which then fills the delay slot.

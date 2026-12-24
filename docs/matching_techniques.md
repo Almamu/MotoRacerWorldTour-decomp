@@ -662,6 +662,13 @@ at each position.
 - **A counter set after the first call.** chunk_68's `func_80099F2C`
   sets its loop counter in the delay slot of its second call: `i = 0;`
   written after the first call, not at its declaration.
+  The same when the counter is set before the call but its block's first
+  instruction should be the call's argument: the boot executable's
+  `func_80134948` has `addu $a0, $zero, $zero` (`DecDCTReset(0)`) in the
+  delay slot of the branch after `bcmp` and `i = 0` after the next load.
+  Written before the call, `i = 0` came first in the block (the delay
+  slot); written after `DecDCTReset(0);`, sched2 still moves it above the
+  call (a saved register), but after the argument (2 off to matching).
 - **A load repeated in each branch.** chunk_33's `func_800537FC` picks
   x from one of two fields and loads y (the same field either way) right
   after: `y = scr->m_20;` written in both branches matched; once after
@@ -5446,6 +5453,3 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   constants in saved registers through its loop; as loop-local variables
   five are hoisted, but not the switch's `1` or the two sprite codes a
   ternary chooses between.
-- `func_80134948` (boot executable): 2 off, `i = 0` in the delay slot
-  of the branch after `bcmp`, where the original has `DecDCTReset`'s
-  argument (sched2 puts `i = 0` first in its block wherever it's written).
