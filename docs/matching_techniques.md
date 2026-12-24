@@ -1797,6 +1797,29 @@ then column, then the table's offset: `sll`, `addu`, `addu`, `addiu
 index into a counter and stores at `0x1A8`/`0x1AC` from it, clears the
 element through an inline taking its address (chunk_35's `PairClear35`).
 
+**Stack slots of block locals, temporaries and inlines (C++).** In the
+C++ chunks a block's local struct is freed at the block's end, and a later
+block's local or a by-value argument's temporary takes its slot again. An
+inlined function's frame is placed as one block, its locals at their
+offsets in it (a `Vector3` 0x10 in, past the outgoing-argument words).
+chunk_14's `func_8002D870` keeps a second sum at 0x40 and the by-value
+argument's temporary at 0x30, where the first sum was: as a block local
+the second sum took 0x30 and the temporary 0x40; as an inline's local it
+lands at 0x40. (Its pointer parameter is then a pseudo live across the
+inline's call, which can cost a saved register.)
+
+**A divisor that's a ternary is two divisions.** `x / (d > 0 ? 0x898 :
+0xC80)` is folded into two divisions by constants (two reciprocal
+multiplications); `dv = 0xC80; if (d > 0) dv = 0x898; x / dv` is one
+`div` (chunk_14's `func_8002D870`). A divisor in its own variable before
+the division also has GCC compute it before the dividend.
+
+**A load nothing uses before a jump.** `lw` of a field on a path that then
+jumps to a store of a constant (`if (m->m_14) { lw 0x18; j store_1 }`) is
+a test jump threading removed: `if (a && b) x = 1; else if (a || b) x = 1;
+else x = 0;` gives it (the `b` test on the `a` path is threaded to the
+store, its load stays). chunk_14's `func_8002D870`.
+
 ### Struct copies
 
 A struct whose members are all shorts and bytes is 2-aligned, and GCC
