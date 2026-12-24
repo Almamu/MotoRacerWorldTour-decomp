@@ -303,3 +303,7 @@ product to `u` (the first operand, dying there), the constant gets `$v0`,
 and the copy into `u` gives `v` the preference that keeps `m_554`'s
 pseudos off `$a1`. `m_39C[i]` first in the first multiply gives its
 `mult $v1, $v0`.
+
+## Group 3y
+
+A greedy sweep (aligned) on `func_800539DC` (6): nothing better.

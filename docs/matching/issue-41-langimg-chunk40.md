@@ -276,3 +276,13 @@ listed with priority `7f000001`). Its pseudo then never overlaps the
 `addiu` above the 10000's stores while they use `$v0`. The original's
 10000 in `$v1` needs the address born before those stores in sched1's
 order, which no statement order gives here.
+
+## Group 3y
+
+`func_800618BC` (4 off, the clut's value and 0x9E in each other's
+registers): the clut read through a cast (`*(int *)D_800CC2A8`, #679's
+form), through a temporary above the 0x9E store, or the two stores
+swapped: still 4. Through a scalar alias of the clut, or the sprite's
+stores through `D_800CBCA0_40`'s fields (#664's form): 5-9 aligned.
+
+Greedy sweeps on `func_80062098` (9) and `func_80062FB4` (4): nothing better.

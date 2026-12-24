@@ -384,7 +384,7 @@ void func_800997D0(Vec42 *v, Vec42 *a);
 void func_80099834(Vec42 *v, Vec42 *a);
 void func_800998D0(Vec42 *out, Vec42 *a, Vec42 *b);
 int func_80099B88(Vec42 *a, Vec42 *b);
-void func_80099D48(Vec42 *v, int s);
+Vec42 *func_80099D48(Vec42 *v, int s); // v >> s
 void func_80065954(Model42 *m, Game42 *g);
 }
 
@@ -423,8 +423,8 @@ void func_80065954(Model42 *m, Game42 *g);
 int func_800997D0__ret(Vec42 *v, Vec42 *a) __asm__("func_800997D0");
 void func_80065954(Model42 *m, Game42 *g) {
     Vec42 a, b, c, d, e, f;
-    int big = 0x1388000;
     Owner42 *own = m->m_54;
+    int big = 0x1388000;
     Vec42 *pd = &d;
     Vec42 *pa = &a, *pc = &c, *pb = &b, *pf = &f, *pe = &e;
 
@@ -435,8 +435,8 @@ void func_80065954(Model42 *m, Game42 *g) {
             VecCopyL42(&m->m_2F0, &m->m_2E4);
             if (m->m_278 > 0) {
                 int p2 = m->m_200;
-                int frac = m->m_1DC;
                 int lane = m->m_210;
+                int frac = m->m_1DC;
                 int pt = p2;
                 int s;
                 Sec42 *secs;
@@ -478,8 +478,8 @@ void func_80065954(Model42 *m, Game42 *g) {
                 VecCopyL42(&b, &t->m_28[s].m_04[pt].m_00);
                 VecCopyL42(pa, &t->m_28[m->m_1F4].m_04[m->m_1F8].m_00);
                 func_800998D0(pd, pa, &b);
-                func_8009923C(pd);
                 secs = t->m_28;
+                func_8009923C(pd);
                 NEXT42(secs, s, pt);
                 if (m->m_3F0 == 2) {
                     NEXT42(secs, s, pt);
@@ -959,8 +959,8 @@ void func_800663AC(Model42 *m, Game42 *g) {
                         }
                     }
                     i = (-m->m_2A0 * 3 / 4) & 0xFFF;
-                    sn = D_800BF3A0[i][0];
                     cs = D_800BF3A2[i][0];
+                    sn = D_800BF3A0[i][0];
                     RotZ42(&r, sn, cs);
                     MulT42(&m->m_2A4, &r, &out);
                     m->m_2A4 = out;

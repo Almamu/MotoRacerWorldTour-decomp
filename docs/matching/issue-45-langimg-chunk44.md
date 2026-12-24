@@ -284,3 +284,7 @@ local alloc take it. Reusing `a` for the clamp (`a = n < ... : n;
 v = a;`) gives `st` and the speed the original's registers but loses
 the division's copy of `a` (33 aligned). Also tried: `n = -(a / 4)`
 (65), a `do` around `n = -v` or around the clamp (58).
+
+## Group 3y
+
+A greedy sweep (aligned) on `func_800692EC` (30): nothing better.

@@ -169,3 +169,13 @@ aligned); with `Vec30 *pb = &b;` passed at `&b`'s two uses, `&a` and
 `&b` are made once in `$s1` and `$s2`, the time in `$s0` and `&d` at
 each use, as the original's. Every order of the three declarations was
 tried (only `a, d, b` was better than before, 39 aligned).
+
+## Group 3y (greedy sweeps, aligned)
+
+- `func_8004D734`: 273 to 270 aligned with `func_8009975C` declared
+  `void` (no call in the chunk uses its result). The sweep's path to 234
+  starts with a swap that copies `r` to `m_110` before the
+  `func_80099898` that sets it; the original stores `m_110` from the
+  call's result (0x3C550), so it was dropped, and without it the rest of
+  that path is worse (282).
+- `func_8004E99C` (111): nothing better.

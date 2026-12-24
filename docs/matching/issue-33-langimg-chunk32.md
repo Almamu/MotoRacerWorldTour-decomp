@@ -326,3 +326,15 @@ pointers too (the original has `m_43C`, `m_BC`, `m_488` in `$s7`,
 down: a stepped `int *pk = o->m_BC;` for the key's two reads gives 190
 (kept), stepped `m_488`, `m_430` or `m_43Ca` pointers on top 190-195.
 A `Pl32 *pl` for the view, with or without `pv`: 211-231.
+
+## Group 3y (greedy sweeps, aligned)
+
+- `func_80052868`: 190 to 180 aligned with three `do { } while (0)`s
+  (the distance's `MULSHIFT`, `o->m_394 = 0`, the second
+  `func_8004F828`). The sweep's best swap (175) moved `ax = d.x` above
+  the `func_800998D0(&d, ...)` that sets `d`, so it was dropped.
+- `func_8005215C` (14 off), #683's lead: the two-player flag written as
+  `c = 0; if (m && D_800D49A4 == 1) c = 1;` (or nested ifs, `c = i - i`)
+  gets the original's branch but loses the store-flag index (18 aligned,
+  292 by position); `c = i` in the if, `c = m & 0`, or `m ? ... : m`: 14
+  aligned, 303 by position. Kept as is.

@@ -283,3 +283,5 @@ effect: `func_800460E4`'s table argument as `&D_800CABC0[0]`, cast, or
 its result through a local (the original sets the call's second
 argument before the first). A new greedy pass found only the
 `func_8004C38C`-as-`int` change again (dropped: the function is `void`).
+
+Group 3y: the greedy pass (aligned) on `func_8005A59C` found the same `int` alias again (70 to 68), not kept.

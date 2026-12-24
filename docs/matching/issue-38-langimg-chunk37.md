@@ -258,3 +258,9 @@ the `x` store are cross-jumped into the shared tail, but `z` still lands
 above `m_3B0`'s store (27, in the middle branch alone or in every arm).
 The sched1 dump shows why: `z`'s store has priority 3 and `m_3B0`'s 4
 (see "Reading the scheduler's decisions" in docs/matching_techniques.md).
+
+## Group 3y
+
+A greedy sweep (aligned) on `func_8005CA00`: 27 to 22, but only by a swap that splits the two
+branches' shared tail (the original cross-jumps them, `j .L8005CC30`; 4 more
+instructions, 119 by position), so not kept.

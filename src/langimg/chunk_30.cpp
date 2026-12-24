@@ -186,7 +186,7 @@ Vec30 *func_800998D0(Vec30 *out, Vec30 *a, Vec30 *b);
 void func_80098354(MATRIX *m, MATRIX *s);
 void func_8004FE58(MATRIX *m, short *a);
 void func_80099898(Vec30 *out, Vec30 *a, Vec30 *b);
-Vec30 *func_8009975C(Vec30 *d, Vec30 *s, int k);
+void func_8009975C(Vec30 *d, Vec30 *s, int k);
 Vec30 *func_800996D4(Vec30 *d, int k, Vec30 *s);
 void func_80098E9C(Vec30 *v);
 void func_8009964C(Vec30 *v, int a);

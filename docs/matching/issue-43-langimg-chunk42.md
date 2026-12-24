@@ -288,3 +288,13 @@ for the block's two lookups), and it builds the table again in `$t1` for
 for the table (`extern short D_800B8884b[] asm("D_800B8884");`) in
 `Pitch42` or in the block keeps a separate `%hi` but still hoists it
 above the test (54). `-fno-gcse`: 383 aligned.
+
+## Group 3y (greedy sweeps, aligned)
+
+- `func_80065954`: 181 to 177 aligned with three swaps (`big` set after
+  `own`, `frac` read after `lane`, `func_8009923C(pd)` after `secs =
+  t->m_28`; the call only normalizes `pd`).
+- `func_800663AC`: 51 to 45 aligned. `func_80099D48` declared as what it
+  is, returning its vector (`Vec42 *`, as chunk_11 has it; the other
+  functions' calls ignore it and still match), and the cosine read before
+  the sine at the turn by `m_2A0`.
