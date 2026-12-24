@@ -91,7 +91,7 @@ globals.
 | `func_80039BD8` | matches | every group's items passed to `func_80038B24` |
 | `func_80039CE4` | matches | an entry's pointer by name |
 | `func_80039D4C` | matches | a value turned into 4096ths of a turn |
-| `func_80039E74` | asm | 620 instructions |
+| `func_80039E74` | matches | the scene's rules for an event (Group 2d, wave 4) |
 | `func_8003A760` | matches | an entry's value set from a block |
 | `func_8003A80C` | matches | the same, the entry by name |
 | `func_8003A86C` | matches | an object by name |
@@ -105,3 +105,30 @@ globals.
 | `func_8003B47C` | matches | empty |
 | `func_8003B484` | matches | the scene set up |
 | `func_8003B51C` | matches | a saved list copied back |
+
+## Group 2d, wave 4
+
+`func_80039E74` (571 instructions, four jump tables) matches: the scene's
+rules for an event. Each of the 0x54-byte records at the scene's 0x3C
+(`Def20`, now laid out whole: a name, a condition, a kind, the event, a
+target from 0 to 13, a name or number, an expression) whose event is
+`a` and whose condition holds sets an entry's flags or picture, an
+object's bits 16-19 and 20-21, a variable, a value, or starts a sequence.
+What its shape needed:
+
+- The flags of the targets 6 to 9 read before their switch, and their
+  `& 0x40` too (`u32 f = e->m_04; u32 g = f & 0x40;`, the original's
+  `andi` in the first case test's delay slot), passed to the picture's
+  inline `PicOf20`; that inline's result is uninitialised when no flag is
+  set, so each of the four is live through the whole loop (`$s7`, `$fp`
+  and two stack slots, as in the original). Tested inside the inline it
+  was 4 instructions short.
+- Target 0's kinds 9, 10 and 11 as three cases each with its call (three
+  table entries, cross-jumped to one call); target 1's as one.
+- Target 4's switch with an empty `case 0:` (its table starts at 0, not
+  at 2).
+- The variables' search as an inline taking the name (its copy of
+  `d->m_30` takes the record's register).
+- The word after the last table (`D_800B73C4`, a zero in `.rodata`, as
+  chunk_21's `D_800B73DC`): without it the file's `.rodata` is 4 bytes
+  short and every later address moves.
