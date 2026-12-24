@@ -258,3 +258,17 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 - `func_8004BA04`: 271/58 -> 267/53, `func_800A17EC` (defined `void` in
   chunk_72) called as returning an `int` through an alias.
+
+## Group 2l, wave 4
+
+`tools/try_func.py --fields`: the same counts for both parked functions.
+
+- `func_8004B4B0`: 212/60 -> 61/52. The constant 1 the original keeps in
+  `$s0` across `func_80050E88` is a local set before the call (`one = 1;`)
+  and stored by the first switch's case 0 (`n1 = one;`): the switch's
+  compare with 1 then takes that register (and the shift of everything
+  after it is gone). With `one` unused the 1 is made again. The three
+  loops' counts are all taken before the first loop (`int k1 = n1 - 1, k3
+  = n3 - 1, k2 = n2 - 1;`, the original's order), 60 to 52 aligned;
+  decrementing `n1`..`n3` in place, in any order, or `while (n-- > 0)`
+  loops are worse (71 to 78).

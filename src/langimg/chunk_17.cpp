@@ -399,6 +399,11 @@ static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
 
 // Group 2i: sp = 0x3243 in a do { } while (0) and cur read after lo (tools/sweep.py,
 // greedy): 101 to 46 off, the short angle's loop and the factor's copy left.
+// Group 2l: the short angle's first loop written like the second (test, then count) and
+// through a pointer to m_72, the do { } dropped: the original reloads the angle with lhu at
+// the loop's top where through the field GCC kept it in a register; 34 to 20 off (20
+// aligned). Left: the loop's pointer (the original's address is 0x72($s0), its 2 pi in
+// $v1) and the factor k's copy for the second and third products.
 // The bike's state for the frame: its position and speeds from the frame's motion, its
 // gear and engine speed, its angles wrapped to +-pi, and its model's matrix.
 void func_80033720(Cycle17 *b) {
@@ -499,19 +504,15 @@ void func_80033720(Cycle17 *b) {
     }
     b->m_72 = (((b->m_394 >> 4) + b->m_F8) << 12) / 25736;
     n = 0;
-    do {
-        sp = 0x3243;
-    } while (0);
+    sp = 0x3243;
     if (b->m_72 > sp) {
         int t = sp * 2;
+        short *a = &b->m_72;
 
-        do {
-            if (n >= 100) {
-                break;
-            }
-            b->m_72 -= t;
+        while (*a > sp && n < 100) {
+            *a -= t;
             n++;
-        } while (b->m_72 > sp);
+        }
     }
     if (b->m_72 < -sp) {
         int t = sp * 2;
