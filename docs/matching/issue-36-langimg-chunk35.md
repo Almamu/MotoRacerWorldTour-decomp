@@ -72,7 +72,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | `func_80057FC4` | matches | a squared distance (wave 3) |
 | `func_80058070` | matches | the collisions (a fourth argument to func_80062828) |
 | `func_80058364` | matches | two bikes' models, in order |
-| `func_800583BC` | parked (wave 4) | the bikes' sounds and smoke: 39 aligned (wave 14), registers and two spill slots |
+| `func_800583BC` | parked (wave 4) | the bikes' sounds and smoke: 33 aligned (wave 15), registers |
 | `func_800589B0` | matches | the race's frame of the bikes |
 | `func_80058FCC` | matches | the camera's bike's model |
 | `func_800591D4` | parked | the places: registers |
@@ -330,3 +330,17 @@ engine's `s` and `g` are in `$s3`/`$s4` where the original has `$s1`/`$s3`
 two insns late, and the second block keeps `&d` in `$s0` where the
 original rebuilds it. A `Pool35 *` local for `D_800C5E10` changes nothing
 yet (kept: the original loads it once into `$t0`).
+
+## Wave 15 (group 3r)
+
+`func_800583BC`: 39 to 33 aligned.
+- The spill slots: `&m->m_138` in a local `ang` declared after `pos` and
+  `vel` and set just before its first call gets 0xBC and `&mat->t` 0xC0,
+  as the original (to 35). Set at the top of the loop, or declared first,
+  it gets the right slot but its register moves (38-46).
+- The second turn's zeros as `r.t[0] = r.t[1] = r.t[2] = 0` (to 33). The
+  first turn keeps the same form (`Rot35r`).
+Left, all registers: `dr` and `pos` in `$s4`/`$s5` swapped; the engine's
+`s` and `g` in `$s3`/`$s4` where the original has `$s1`/`$s3` (it loads
+`m_E4` into `$v0` and subtracts on both sides of `s`'s clamp); the second
+block's `&d` kept in `$s0`; the kind's reload two insns later.

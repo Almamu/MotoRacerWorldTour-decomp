@@ -765,10 +765,10 @@ void func_800583BC(Own35 *o);
 
 #ifdef NON_MATCHING
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by the race's kind),
- * the smoke behind, and the engine by its revs. 39 off in an aligned diff, the frame now the
- * original's: registers (the revs' drop in $s5 and the position in $s4, the engine's s and g in
- * $s1 and $s3), the two spill slots at 0xBC and 0xC0 swapped, the first turn's zeros stored
- * later, and the second block's `d` address kept in $s0. */
+ * the smoke behind, and the engine by its revs. 33 off in an aligned diff, the frame and spill
+ * slots now the original's: registers (the revs' drop in $s5 and the position in $s4, the
+ * engine's s and g in $s1 and $s3), the second block's `d` address kept in $s0 (the
+ * original rebuilds it), and the kind's reload for the engine's table read two insns early. */
 void func_800997A4__ret(Vec35 *d, Vec35 *s) __asm__("func_800997A4");
 // d: (0, 0, -0x1000) turned by e into r, plus r's translation (zeroed). The two turns take
 // their slots from two forms: the first block's r and e at 0x48 and 0x68 with z (0x70) the
@@ -788,7 +788,7 @@ static inline void Rot35(SVECTOR *e, Vec35 *d) {
     Vec35 z;
 
     func_8005C5D8(&r, e);
-    r.t[2] = r.t[1] = r.t[0] = 0;
+    r.t[0] = r.t[1] = r.t[2] = 0;
     SetVec35(&z, 0, 0, -0x1000);
     func_80098768(&r, &z, d);
     func_800997D0(d, (Vec35 *)r.t);
@@ -812,6 +812,7 @@ void func_800583BC(Own35 *o) {
         int dr;
         Vec35 *pos;
         Vec35 *vel;
+        Vec35 *ang;
         Vec35 a; // 0x18
         Vec35 c; // 0x28
         Vec35 d; // 0x38
@@ -850,7 +851,10 @@ void func_800583BC(Own35 *o) {
             func_80098768(mat, &c, &c);
             rev = m->m_110;
             dr = rev - m->m_114;
-            func_800997A4__ret(&d, &m->m_138);
+            // The address in a local declared after `pos` and `vel`, set here: its spill slot
+            // (0xBC) then comes before `mat->t`'s (0xC0), as the original's.
+            ang = &m->m_138;
+            func_800997A4__ret(&d, ang);
             VecCopyL35(&c, &d);
             pos = &m->m_9C;
             vel = &m->m_A8;
@@ -951,7 +955,7 @@ void func_800583BC(Own35 *o) {
                 case 1:
                 case 2:
                 case 6:
-                    func_800997A4__ret(&k, &m->m_138);
+                    func_800997A4__ret(&k, ang);
                     VecCopyL35(&h, &k);
                     if (g > 0x2000) {
                         func_8001F13C(&D_800CC698, 4, pos, vel, &h, s);
