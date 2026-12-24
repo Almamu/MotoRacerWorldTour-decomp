@@ -2100,6 +2100,16 @@ two saved registers back in order from it).
   follows: chunk_35's `func_800583BC`, `id = m->m_58 ? 5 : 6; if (m->m_58
   || kind == 1) call(id);` (an `if`/`else if`/`goto` chain tests it once;
   99 to 88 aligned).
+- **A stack address rebuilt at each call: pass it through an inline.**
+  When the original builds `addiu $a2, $sp, 0x38` for one call and
+  `addiu $a0, $sp, 0x38` again for the next where ours keeps `&d` in a
+  saved register (local alloc's pseudo, which takes a register the others
+  then miss), the two calls were one inline taking the address
+  (`Xform35(mat, &h, &d)` for `func_80098768(m, in, out);
+  func_800997D0(out, m->t);`): the inlined parameter is the address
+  itself, built at each use. A `Vec35 *pd = &d;` local gets a register or
+  a stack slot instead. chunk_35's `func_800583BC` (33 to 17 aligned with
+  the next fix in the same block).
 - **An inline is inlined only after its definition.** Used before it's
   defined, GCC calls it (`VecZero`, `func_8001B84C`): define inlines at
   the top of the file.
