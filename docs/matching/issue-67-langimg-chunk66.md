@@ -40,7 +40,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `func_80095F84` | matches | a view's projection set (third pass) |
 | `func_800960D0` | matches | the sub-object made and called (group 5, wave 3) |
 | `func_800961A0` to `func_80096240` | match | a virtual call, a rate, a lookup by id |
-| `func_80096290` | parked | a pack loaded: GCC folds `size - (size - x)` (65 off) |
+| `func_80096290` | parked | a pack loaded: registers and the scheduler's order at the top (15 aligned) |
 | `func_800963BC` | matches | the pack freed |
 | `func_800963E8` | matches | the disc's sector 16 kept, the path reset (third pass) |
 | `func_80096508` to `func_8009662C` | match | the CD's shell, sectors read, retried |
@@ -222,3 +222,22 @@ Both GTE functions are C around single GTE instructions.
   local, or both subtractions in inline helpers all give the folded code.
   The original's `lw $a3` / `addu $v1, $a3, $zero` is two pseudos for the
   one read, so combine had something it couldn't fold through.
+
+## Group 5o, wave 4
+
+- `func_80096290` from 27 off aligned to 15: the `size - (size - x)`
+  no longer folds. The inner size is updated in place and the outer one
+  is a copy made before it: `int t = size; int r = t; ... t -= k; r -= t;
+  size = r;`. Combine can't substitute `r`'s copy into the last
+  subtraction across `t`'s update, so both `subu`s stay (and the copy,
+  the original's `addu $v1, $a3, $zero`). Then the image's two pointers
+  through one offset variable (`y = x + 8; a = h + y; y = x + 16; b = h +
+  y;`, the original's `$t0` twice; 23 to 17), `h[1]` in a local added to
+  `m += 16` (the original's `addiu $v0, $v0, 0x10`), and the PLAL fix-up
+  as `p[2] = (int)D_800CBE84 + p[2]` (the `addu` operands' order). Left:
+  the stores of the count and the entries' pointer in the other order,
+  `size`'s load first, and so the count, the entries' pointer, `h[1]` and
+  the copy in other registers. Tried: the entries' pointer not in a local
+  or through `D_800CBE80`, `h[1]` or `size` read earlier, the copy made
+  later, a dead store after the last use of each (#558), `(char *)(e +
+  n)` for the data's start, `-fno-schedule-insns` (19).

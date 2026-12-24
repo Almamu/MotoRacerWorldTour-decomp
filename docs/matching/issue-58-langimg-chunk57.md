@@ -70,7 +70,7 @@ with it).
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `func_800846FC` | matches | the globals cleared |
 | `func_80084720` | parked | the progress gauge: 189 off |
-| `func_80084B1C` | parked | the dashboard: registers (99 off) |
+| `func_80084B1C` | matches | the dashboard |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
 | `func_80084E1C` | parked | the map's edge markers: 259 off, registers |
 
@@ -309,3 +309,18 @@ each kept swap checked to keep the meaning):
   or after `fh`, `width += 0` after the max: 10 to 11. `do { } while
   (0)` around the width's two uses in the placement (to raise its
   weight): 16 to 20.
+
+## Group 5o, wave 4
+
+- `func_80084B1C` matches, from 28 off aligned. Three changes: the racer,
+  its race flag and its physics (`r`, `a`, `b`) read before the position's
+  call `func_80019FB0`, not after (the original loads them into the slots
+  before that `jal`, so x and y die there and `a` and `b` reuse their
+  saved registers: 25 aligned, registers only); the else arm's gear read
+  into an `int` of its own before the store to the short (stored straight
+  it was `lbu` and two shifts; through the if arm's `g` it raised `g`'s
+  priority above `warn` and swapped `$s2`/`$s3`: 15); and the warning flag
+  as `warn = 1; if ((t & 7) < 3) warn = 0;`. The `sltiu` after the `slti`
+  is that branchless if; every expression form (`!(a < b)`, `== 0`, `^ 1`,
+  `?:`) combines into `slti` + `xori`. Both `do { } while (0)`s of the
+  earlier sweeps were no longer needed.
