@@ -44,7 +44,7 @@ globals.
 | `func_8006E328` to `func_8006E3C8` | match | the second kind's constructor, reset and destructor |
 | `func_8006E474` | parked | the second kind's update: engine pitch and volume, rumble, skid (237 off, registers) |
 | `func_8006E9DC` to `func_8006EA88` | match | the first kind's constructor, reset and destructor |
-| `func_8006EB54` | parked | the first kind's update: landing, engine samples by gear, skid, idle (16 off) |
+| `func_8006EB54` | matches | the first kind's update: landing, engine samples by gear, skid, idle |
 | `func_8006F1E0`, `func_8006F21C`, `func_8006F270` | match | the entry's constructor, destructor and reset |
 
 ## Second wave, group 3
@@ -125,3 +125,14 @@ globals.
   as `D_800C81B0[k] + bk`, from `[0][0]`, through a cast, or with the
   global read in the index, and the sample read with `i++` in or out of
   the index: none moves it, and `tools/sweep.py ret` finds nothing.
+
+## Wave 5, group 4
+
+- `func_8006EB54` matches. The sets' table is declared `extern u8
+  D_800C81B0[8];` and indexed through a cast (`&((Set46(*)[2])D_800C81B0)[k][bk]`):
+  at 8 bytes GCC takes it for `-G8` small data, its address is a valid
+  memory address and isn't loaded ahead of the bike's index (16 off to 3).
+  Then the sample read without the `do { } while (0)` (shape right, the
+  sample and the sound table's address in each other's saved registers, 9
+  off) and `smp = -1;` in one instead: one more reference for `smp`, which
+  then takes `$s1` before the address.

@@ -985,7 +985,9 @@ struct Set46 {
 };
 extern "C" {
 extern int D_800D5F34;
-extern Set46 D_800C81B0[][2];
+// The sets by mode and bike (Set46 [4][2]), declared 8 bytes long: GCC takes it for -G8 small
+// data and so loads its address after the bike's index, as the original does
+extern u8 D_800C81B0[8];
 int func_80014C70(u8 *w, int i);
 void func_8006EB54(SndA46 *s, Bike46 *b);
 }
@@ -1007,10 +1009,6 @@ static inline int Next46(Smp46 *l, s8 *ix) {
     return r;
 }
 
-#ifdef NON_MATCHING
-// 16 off: the sample table's address goes into $v0 before the bike's index is read (the
-// original reads the index first, the table into $a0), and the registers of the comparison
-// after it follow. The do { } while (0) puts the sample's load in the original's registers.
 /* The first kind's sound: the engine's (from the base's), a landing's, the engine's samples by
  * gear and speed, the skid's and the idle's. */
 void func_8006EB54(SndA46 *s, Bike46 *b) {
@@ -1078,7 +1076,7 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
     idle = 0;
     run = 0;
     skid = 0;
-    set = &D_800C81B0[k][bk];
+    set = &((Set46(*)[2])D_800C81B0)[k][bk];
     if ((rpm < r->m_12E + 0x98 && !c149) || b->m_189) {
         idle = 1;
     } else if ((u32)(D_800D6124.m_t - s->m_34) >= 0x33 && !air) {
@@ -1102,7 +1100,10 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
             Smp46 *l;
             s8 *ix;
 
-            smp = -1;
+            // in a do { } while (0): smp then outranks the sound table's address for $s1
+            do {
+                smp = -1;
+            } while (0);
             if (!s->m_29) {
                 l = &set->m_18;
                 ix = &s->m_38[3];
@@ -1119,9 +1120,7 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
             if (l->m_04) {
                 int i = *ix;
 
-                do {
-                    smp = l->m_00[i];
-                } while (0);
+                smp = l->m_00[i];
                 i++;
                 if (i == l->m_04) {
                     i = 0;
@@ -1196,9 +1195,6 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
     s->m_29 = air;
     s->m_2C = q.vy;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006EB54);
-#endif
 
 void func_8006F1E0(Ent46 *e) {
     func_8006E9DC(&e->m_00);
