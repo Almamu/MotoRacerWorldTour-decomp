@@ -327,8 +327,6 @@ void func_800746B0(Obj49 *o, int dflt, int dir, int e, int sub) {
 /* The current link set n links in from the start (or, going backwards, from
  * the end of the first run of links), then stepped while the time *t covers
  * each link's time. */
-#ifdef NON_MATCHING
-// Registers and the loops' layout: the original walks the backward count and the result in one register, copies n for the forward walk, and lays the time loop's test at its top (62 off).
 void func_800747A8(Obj49 *o, int dir, int *t, int n) {
     if (dir) {
         o->m_0Cf.m_a = dir;
@@ -336,9 +334,9 @@ void func_800747A8(Obj49 *o, int dir, int *t, int n) {
     if (o->m_0Cf.m_a >= 0) {
         Lnk49 *p = (Lnk49 *)o->m_20;
 
-        if (p && n > 0) {
-            int k = n;
+        int k = n;
 
+        if (p && k > 0) {
             do {
                 p = p->m_00;
             } while (--k);
@@ -357,15 +355,17 @@ void func_800747A8(Obj49 *o, int dir, int *t, int n) {
         }
         c++;
         if (c > 0) {
-            int k = c - (n + 1);
+            int m = n + 1;
+            int k = c - m;
+            Lnk49 *r;
 
-            p = h;
-            if (p && k > 0) {
+            r = h;
+            if (r && k > 0) {
                 do {
-                    p = p->m_00;
+                    r = r->m_00;
                 } while (--k);
             }
-            o->m_28 = p;
+            o->m_28 = r;
         }
     }
     if (t) {
@@ -389,9 +389,6 @@ void func_800747A8(Obj49 *o, int dir, int *t, int n) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49b", func_800747A8);
-#endif
 
 #ifdef NON_MATCHING
 // 49 off: the mode's tests (the original's tree: == 2, < 3, == 3, which a `case 1: break;`
