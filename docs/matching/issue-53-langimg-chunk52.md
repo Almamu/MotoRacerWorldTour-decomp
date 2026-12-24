@@ -58,7 +58,7 @@ globals.
 | `func_800798FC` | parked | the drawing area: addresses |
 | `func_80079AE4` | parked | the GTE's matrix: the first call's arguments scheduled in another order (5 off) |
 | `func_80079C50` | asm | a GTE primitive (93 instructions) |
-| `func_80079DC0` | asm | 247 instructions |
+| `func_80079DC0` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
 | `func_8007A198` | asm | 332 instructions |
 | `func_8007A6C4`, `func_8007A884`, `func_8007AA74`, `func_8007AC90`, `func_8007AED0`, `func_8007B164` | asm | 113 to 166 instructions |
 
@@ -275,3 +275,17 @@ the camera into `$s0`.
 - `func_800798FC` (104 off): a permuter run found only the ordering
   table's base read once for both links of a branch (no better counted).
 
+
+## Group 4, wave 4m
+
+- `func_80079DC0` matches (from 6 off): `OPAQUE(k);` (match.h) between
+  `ScaleRow52` and `GTE_SET_ROT_VA`. The brightness is live there and
+  used after, so the asm stays; it is one more insn between the last
+  `MULSHIFT` and the rotation's address and asm, so the temporary's
+  widened life no longer reaches `GTE_SET_ROT_VA`'s `$v1`/`$a0`
+  clobbers, and it takes `$v1`. It emits nothing and isn't a barrier for
+  the scheduler (not volatile): an empty `__asm__ volatile("")` in the
+  same place gave the register too but kept sched2 from moving the
+  rotation's `addiu` above the translation's store (2 off). Found by
+  testing which of the asm's clobbers mattered: with only `$4` clobbered
+  the temporary took `$v1`.
