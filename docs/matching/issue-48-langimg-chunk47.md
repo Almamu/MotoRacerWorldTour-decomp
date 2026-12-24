@@ -215,3 +215,13 @@ written as loops (to weight `lo`'s references inside them), a copy of
   Lead: the unused `$s5` and the `&t` computed at each use could both
   come from a pseudo for `&t` that got `$s5` and was then replaced by its
   constant address.
+
+## Group 4, wave 4o, third batch (tries, nothing kept)
+
+- `func_80070314` (68 aligned): the history's two copies written out as
+  ints in place of `VecCopyL` lose the destination pointers the original
+  stores through (`$s1`, `$s2`): 86 aligned, 58 with `pf`. One `t` at the
+  top for the three uses is 88 aligned (109 with `pf`). Passing
+  `(Vec47 *)&t.vx` to the copies gives the same code. `&t` stays a
+  pseudo in `$s3` whichever way: the original computes it at each of its
+  three uses.

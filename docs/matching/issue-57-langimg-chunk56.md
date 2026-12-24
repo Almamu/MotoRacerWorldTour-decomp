@@ -205,3 +205,14 @@ small globals.
   hoisted and left without a register (chunk_17's `func_80034D60`). But
   with the literals only one of them, the -1, loses here: `fp` takes the
   other.
+
+## Group 4, wave 4o, third batch (tries, nothing kept)
+
+- `func_80081FE0` (55 aligned): the matrix's `addiu $s0, $sp, 0x28` comes
+  late in the original, after the cosine's last store, so `&r` gets `$s0`
+  after the cosine. The mask's `lui $v1, 0xFFFF` comes early, among the
+  rotation's stores. Ours has the two the other way round (sched1), so
+  `&r` is set while the cosine is live and takes `$s2`. These change
+  nothing: a pointer to `r` set after the translation's stores, the mask
+  written `& ~0xFFFF`, and the `r` declarations moved. `>> 16 << 16` is
+  worse (62 aligned), as is a `do { } while (0)` after the stores (63).

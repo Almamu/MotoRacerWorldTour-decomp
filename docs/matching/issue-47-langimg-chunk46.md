@@ -207,3 +207,10 @@ globals.
   original's `$a0`), and the speed and the table in `$a0`/`$a1` (the
   original's `$a1`/`$v1`); a separate `mode` local, at any place among
   the declarations, is 18 off.
+
+## Group 4, wave 4o (notes)
+
+- `func_8006E474` (81 aligned): the first difference is at the reads
+  after `func_8006E144`. The original has the engine speed in `$a1` and
+  `c148` in `$a0`, the other way round from ours, and the registers
+  differ from there on.

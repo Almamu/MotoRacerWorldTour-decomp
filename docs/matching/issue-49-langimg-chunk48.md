@@ -294,3 +294,15 @@ so the scheduler or register allocation moves it, not the source.
   m`, `pr` in the turns too, all sixteen mixes of `&r`/`pr` and `&m`/`pm`
   in the two calls, and the calls written out without the inline (651
   instructions).
+
+## Group 4, wave 4o, third batch (tries, nothing kept)
+
+- `func_80071ED8` (26 aligned): `m.t` through a pointer local set after
+  the first `func_8009887C`, as the original's `$s2` (`long *mt = m.t;`),
+  only goes through without `MulRot48`. Both versions tried compile to
+  651 instructions (200 aligned) with an 8-byte larger frame, and the
+  object moves to `$fp`: the calls written out, or `MulRot48` split so
+  the caller sets `mt`, with `&o->m_14` in a local or not. The
+  translation part through a small inline taking `mt` gives the same.
+  The product's inline keeps something that matters to the whole
+  function's allocation.
