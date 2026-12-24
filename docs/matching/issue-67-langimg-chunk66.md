@@ -241,3 +241,16 @@ Both GTE functions are C around single GTE instructions.
   or through `D_800CBE80`, `h[1]` or `size` read earlier, the copy made
   later, a dead store after the last use of each (#558), `(char *)(e +
   n)` for the data's start, `-fno-schedule-insns` (19).
+
+## Group 5p, wave 4
+
+- `func_80096290` (15 aligned), looked at again. `h[1]` is `*(h + 1)`,
+  which GCC 2 marks as in a struct, so it can't alias the scalar globals
+  and the scheduler is free to move it; `h[0]` is not, and stays after
+  the stores before it. The entries' pointer computed before the count's
+  read (`e = (Ent66 *)(h + 2); D_800CBE80 = e;` first): 14 aligned, not
+  kept for one. One pointer for the entries and the data (`p = h + 2;
+  D_800CBE80 = p; p += m; D_800CBE84 = p;`, the original's `$v1` for
+  both) gives the count `$a1` as the original but 18 to 21 aligned, with
+  `h[1]` read between the stores (as the original's order suggests) no
+  better.

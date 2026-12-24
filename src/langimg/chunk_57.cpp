@@ -394,9 +394,11 @@ void func_8008350C(Txt57 *t, int i) {
 // just past it with the pointer stepped in place: see "GPU packets" in the
 // techniques); the box's top and bottom computed once gives x and y the
 // original's saved registers ("Saved register order"); the width an int
-// read and copied, sign-extended where it's packed. Left: the text call's
-// arguments in another order, the width's sum from its copy, and the draw
-// mode's pointer computed apart (one instruction more): 25 off aligned.
+// read and copied, sign-extended where it's packed; the bottom computed
+// before the packet's pointer is read (r[3]'s load before the stores).
+// Left: the text call's arguments in another order, the width's sum from
+// its copy, r[3]'s load one slot late, and the draw mode's pointer computed
+// apart (one instruction more): 23 off aligned.
 void func_80083618(Label57 *l, int i) {
     if (l->m_58[i] >= 0) {
         int x = l->m_10[i];
@@ -434,12 +436,13 @@ void func_80083618(Label57 *l, int i) {
         if (r[0] < left) {
             left = r[0];
         }
-        p = (u32 *)D_800C8C70;
-        p[0] = 0x05000000;
-        p[1] = 0x2A808080;
         {
             int top = y;
             int bot = y + r[3] + 6;
+
+            p = (u32 *)D_800C8C70;
+            p[0] = 0x05000000;
+            p[1] = 0x2A808080;
 
             p[2] = XY57(left, top);
             p[3] = XY57(left + (short)w, top);

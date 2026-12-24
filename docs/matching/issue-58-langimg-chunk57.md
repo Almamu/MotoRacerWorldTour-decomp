@@ -56,7 +56,7 @@ with it).
 | `func_800831BC` | parked | a text placed in its box: registers |
 | `func_80083380` | parked | a time written: one register (3 off) |
 | `func_8008350C` | matches | a value slid |
-| `func_80083618` | parked | a label and its box: the text call's arguments (25 off aligned) |
+| `func_80083618` | parked | a label and its box: the text call's arguments (23 off aligned) |
 | `func_8008386C` | matches | a text cleared |
 | `func_8008388C` | parked | a message placed: registers |
 | `func_80083A44` | matches | a player's HUD cleared |
@@ -354,3 +354,31 @@ each kept swap checked to keep the meaning):
   order, and the draw mode's pointer `p + 6` in a register of its own
   (one instruction more). Writing the mode's two words around `p += 6`, or
   `p += 6; SetDM57(p, ...)`, is worse (33).
+
+## Group 5p, wave 4
+
+- `func_80083618` from 25 off aligned to 23: the box's bottom (`y + r[3]
+  + 6`) computed before the packet's pointer is read and its first two
+  words stored. `r` is a stack array whose address went to the text call,
+  so a store through `p` may change it, and its load can't move above the
+  stores; the original loads `r[3]` before them. Left: the load one slot
+  late still (after the pointer's `lui`/`lw`, the original's comes
+  first), the sum from the copy, the call's arguments. Tried and not
+  kept: the draw mode written as `p[6] = ...; p += 6; p[1] = ...` (the
+  original's shape exactly, `sw` to 0x18 then `addiu` 0x18) with the tail
+  in a pointer of its own (28 off where the kept one is 39, but 27
+  aligned: the tail's pointer, `ot` and the asm's outputs then come out
+  in `$a1`/`$v0`/`$a0` where the original has `$v0`/`$v1`/`$a1`); the
+  width's compare written five other ways; `v` declared before `w`; the
+  text call's arguments through locals (no change at all).
+- `func_8008388C` (50 aligned), looked at: the original's `w` (the box,
+  `$a3` on entry) is copied to `$t0`, the register of `i * 4`, after that
+  product's last use, so its pseudo starts there, not at the entry; ours
+  is live from the entry and takes `$t1`, which moves `fh`, `tw`, `th`
+  and `d` up one register. A local copy (`Box57 *w = w0;` set later) is
+  propagated away by CSE (no change).
+- `func_80083E78` (48 aligned), looked at: the original computes `i * 4`
+  once into `$fp` and copies it to `$s3` in the first test's delay slot,
+  the copy used only for the second read of `h->m_7C[i]` (then `$s3`
+  becomes `f`). Ours spills `i * 4` instead. No flag gives the copy
+  (`-fno-gcse` 88, `-fno-rerun-cse-after-loop` 46, others unchanged).
