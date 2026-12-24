@@ -251,3 +251,15 @@ small globals.
   size read into a local, the width as `short`/`u16`, its loads in other
   orders, `+ -1`: the width keeps `$v0` (local alloc ties it to the load
   of `m_24`, which dies there; the original gives the width `$a0`).
+
+## Group 4v (tries, nothing kept)
+
+- `func_80082BEC` (7 off): the original saves `$s0`-`$s7` but not `$fp`,
+  which ours gives the hoisted 0xFFFF01 when the colours are literals, so
+  in the original both colours lost their registers to reload (`$t1`).
+  No change: `w` as `u32`, `-fno-rerun-loop-opt`, `-fcaller-saves`,
+  `-fexpensive-optimizations`. Worse: one colour a literal and the other
+  through `w`, or a `w` declared in each arm (both 18 aligned, two
+  instructions long), `w = 0xFFFF01; if (sel != i) w |= 0xFF000000;`
+  (10), `-fno-schedule-insns` (15), `-fno-strength-reduce` (30).
+
