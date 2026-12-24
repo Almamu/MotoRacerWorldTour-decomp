@@ -4525,6 +4525,16 @@ the block) gives exactly the original's registers, though there it also
 changes the schedule. `tools/regprio.py --local` lists each block's local
 pseudos with the registers they got.
 
+**An index bumped in a variable of its own.** chunk_59's `func_80087468`
+ended its strip loop with `bs += tab[++i] >> 2;`, and loop.c made
+`&tab[i]` a giv stepped by 4 and the mask's row (`(u8 *)mk + i * 2 + 0x34`
+inside the loop) another, both spilled: four instructions too many. The
+original computes `i + 1` into a register, indexes with it and copies it
+back to `i`: `int ni = i + 1; bs += tab[ni] >> 2; i = ni;` gives that
+(the index's uses are then of `ni`, not a giv of `i`), and `(u8 *)mk +
+(i * 2 + 0x34)` keeps the row's offset one value added to `mk` (198 off
+to 2, then operand order to 0).
+
 ### Saved register order
 
 - **A result set inside the loop.** A result stored once after a search

@@ -55,7 +55,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80087468` | parked | a movie frame decoded and loaded: 198 off (52 aligned), registers |
+| `func_80087468` | matched | a movie frame decoded and loaded |
 | `func_8008784C`, `func_8008788C` | match | a sound's constructor and destructor |
 | `func_80087900` | parked | the voices' rates: registers |
 | `func_800879D4`, `func_80087A14` | match | a grid's constructor and destructor |
@@ -170,3 +170,21 @@ globals.
 - `func_80087EB0`: the greedy pass's best (111 aligned) swaps two
   `va_arg` reads, which reads x and y the wrong way round, so it isn't
   kept (172).
+
+## Group 5x
+
+- `func_80087468` matched (198 off, 52 aligned, 253 of 249 before). The
+  four instructions too many were two givs loop.c made in the strip loop
+  and spilled: `tab[++i]` became a pointer `&tab[i]` stepped by 4
+  (`lw`/`addiu`/`sw` of a stack slot each strip, and its setup), and the
+  mask's row `(u8 *)mk + i * 2` one stepped by 2. The original indexes
+  both afresh (`addiu $a0, $s6, 1; sll $v0, $a0, 2; ...; addu $s6, $a0,
+  $zero`): the next index in a variable of its own (`int ni = i + 1;
+  bs += tab[ni] >> 2; i = ni;`) gives that and frees the registers
+  (13 aligned, 248 built), and `(u8 *)mk + (i * 2 + 0x34)` (the
+  original's `sll`, `addiu 0x34`, `addu` with `mk`) the rest of the
+  count (2). Then operand order: the table read as a byte offset
+  (`*(u_long *)((u8 *)tab + (ni << 2))`, `tab` first) and the strips'
+  start from `h->m_08` (`(u8 *)h->m_08 + n * 4 + 4`, `n * 4` first). The
+  greedy pass's two `do { } while (0)`s were then in the way: `i = 0;`
+  after the two calls, and `DecDCTout` plain.

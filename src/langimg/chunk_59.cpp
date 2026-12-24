@@ -207,22 +207,20 @@ u16 func_800A63E4(u16 x);
 int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk);
 }
 
-#ifdef NON_MATCHING
-// Structure and calls are the original's; registers differ (198 off): the original spills the frame table's address, the strip count and mode + 2 (0x18-0x20) and keeps the pixel pointer in $s0 for both the mask and the colour-key loops, where GCC keeps the table's address in $s0 and spills the mask.
+/* A movie frame decoded and loaded: by strips (a bitstream each, with the
+ * mask or colour key applied), or in one piece. */
 int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
     int r = 0;
     u_long *tab = h->m_08;
 
     if (!bcmp(tab, D_800C8C60, 4)) {
         int n = h->m_04 >> 4;
-        u_long *bs = (u_long *)((u8 *)h + n * 4 + 0xC);
+        u_long *bs = (u_long *)((u8 *)h->m_08 + n * 4 + 4);
         int i;
 
         func_800AA524(0);
-        do {
-            i = 0;
-        } while (0);
         func_800A6A4C();
+        i = 0;
         if (n) {
             int m2 = mode + 2;
 
@@ -248,7 +246,7 @@ int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
                         func_80086F64(d, out, 16, h->m_06);
                     } else if (q = (u16 *)out, mk) {
                         int w = h->m_04 >> 4;
-                        u16 *src = (u16 *)((u8 *)mk + i * 2 + 0x34) + (h->m_06 - 2) * w + 13;
+                        u16 *src = (u16 *)((u8 *)mk + (i * 2 + 0x34)) + (h->m_06 - 2) * w + 13;
                         int j;
 
                         for (j = 0; j < words / 8; j++) {
@@ -280,7 +278,14 @@ int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
                     func_800AC0B0(&rc, out);
                     r = 1;
                 }
-                bs += tab[++i] >> 2;
+                /* The next index in a variable of its own: tab[++i] made
+                 * &tab[i] a giv stepped by 4 (and the mask's row one stepped
+                 * by 2), both spilled; the original indexes them afresh. */
+                {
+                    int ni = i + 1;
+                    bs += *(u_long *)((u8 *)tab + (ni << 2)) >> 2;
+                    i = ni;
+                }
             } while (i < n);
         }
         return r;
@@ -300,9 +305,7 @@ int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
             rc.y = y;
             rc.h = h->m_06;
             for (rc.x = x; rc.x < x + h->m_04; rc.x += 16) {
-                do {
-                    DecDCTout(out, words);
-                } while (0);
+                DecDCTout(out, words);
                 func_800AA600(0);
                 func_800AC0B0(&rc, out);
                 DrawSync(0);
@@ -312,9 +315,6 @@ int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
         return r;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_59", func_80087468);
-#endif
 
 Snd59 *func_8008784C(Snd59 *s) {
     s->m_00.m_a = 1;
