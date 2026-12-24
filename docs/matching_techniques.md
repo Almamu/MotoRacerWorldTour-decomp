@@ -1988,6 +1988,14 @@ and `px = &x;` written there (each used for one or two of the calls)
 took it from 17 off to 3. Written `&u` at each call, GCC's CSE picks the
 place.
 
+An address an inline function's caller keeps, taken inside the inline
+after its first call: chunk_31's `func_8005114C` uses a matrix's
+translation address after a turn (`func_80098768`, then
+`func_800997D0(w, &r->t)`), and the original takes it after the first
+call. Set before the inline, the pointer's `addiu` went into the call's
+delay slot; passed to the inline by address and set there (`*tr =
+&r->t;` between the calls), it matched.
+
 A global table's address loaded whole into a loop's register (`lui $fp,
 %hi(D_800C66ED); addiu $fp, $fp, %lo(D_800C66ED)`, the high part in the
 same register) is a pseudo that got no register and was rematerialised
