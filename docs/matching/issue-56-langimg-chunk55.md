@@ -382,3 +382,27 @@ Two of the functions with nine saved registers, both parked:
   loop counter's start is: 14 aligned whatever the place. `z`'s live
   length stays 6 (`tools/regprio.py`), as if the constant set is placed
   at its use whatever the source.
+
+## Group 4w (tries, nothing kept)
+
+- `func_80080F8C` (4 aligned). The original's grey block is `A | (B |
+  K)` (`f << 16` in `$a0`, `f << 8` and `B | K` in `$v0`, the constant
+  in `$v1`, loaded first), so at local alloc `$v1` was held by the
+  constant, live across `f << 16`'s birth, which then took `$a0` and
+  pushed `f` to `$a1`. Tried:
+  - all 120 `|` trees of the four terms, with the constant written or
+    put in `c` first (240 variants): 3 aligned at best (`A | K` or `B |
+    K` built first, never `B | K` after `A`);
+  - two statements through `c` (`c = (f << 8) | 0x66000000; c = (f <<
+    16) | c | f;` and 71 more): 2-4 aligned, the partial sum stays in
+    `c`'s `$v1` where the original's goes to a local `$v0`;
+  - the constant in a block-local (`int k = 0x66000000;`, set before or
+    after the byte's read, on the same line as the sum, through a comma):
+    42 off, 7 aligned. The `or`s are then the original's and `f`/`c` are
+    in `$a1`/`$v1`, but `k` takes `$a0` and `f << 16` `$v1`. The `-dl`
+    dump gives `k` (a user variable set once to a constant, so with a
+    `REG_EQUIV` note) a live length of 8 where its insns span 4, as if
+    doubled, so local alloc ranks it last. A second set of `k` (`k = 0;`
+    first: deleted as dead) or `k` shared with the other branch's mask (a
+    global pseudo then, 17 aligned) doesn't help. Lead: a way to have
+    the constant in a pseudo without a `REG_EQUIV` note.

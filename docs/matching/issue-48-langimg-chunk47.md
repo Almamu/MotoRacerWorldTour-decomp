@@ -272,3 +272,16 @@ written as loops (to weight `lo`'s references inside them), a copy of
   `do { } while (0)` around the `f` test raises `end` to 1471, still
   below `pt`'s 2241, which its 13 references over 174 insns fix.
 
+
+## Group 4w (tries, nothing kept)
+
+- `func_80070E40` (17 aligned): nested `do { } while (0)`s around the
+  `f` test, to weight `end`'s references by loop depth: one level gives
+  `end` 5 references (1471), two 7 (2059), still under `pt`'s 2241, and
+  every pseudo used in the test (`ok`, `step`, `p`, `cur`, `dist`) gains
+  too: 19, 68, 71 and 121 off for one to four levels. `pt`'s 12 uses and
+  its copy from `$a1` are all in the original, so its 13 references are
+  right; what's left is a longer life for `pt` (over 265 insns for 13
+  references to drop under 1471) that doesn't overlap `m`'s walks, or
+  `prev` overlapping `pt` (then `prev` holds `$s3` first) with `l`
+  allocated before `pt`.
