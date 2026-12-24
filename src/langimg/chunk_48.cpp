@@ -405,7 +405,97 @@ int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vec48 *x, int *pr, int
     return found;
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_80071BCC);
+// A plane: its normal and its distance (chunk_66's Plane66)
+struct Plane48 {
+    Vec48 *m_n;
+    int m_d;
+};
+extern "C" {
+void func_80070C10(void *a, Vec48 *f, Vec48 *b);
+Vec48 *func_800998D0(Vec48 *d, Vec48 *a, Vec48 *b); // a - b
+void func_80098E9C(Vec48 *v);                       // normalized
+Vec48 *func_80099CB0(Vec48 *d, Vec48 *a, Vec48 *b); // a x b
+void func_80099DA0(Vec48 *d, Vec48 *s, int k); // s << k (as void: the copy after it in $v0, $v1)
+Plane48 *func_80096E7C(Plane48 *p);
+void func_80096E8C(Plane48 *p, Vec48 *n, Vec48 *v);
+int func_80096F8C(Plane48 *p, Vec48 *v);
+// Two local statics' guards and the statics, the planes' normals (their constructors empty,
+// so only the guards are set). The normals are declared small, so their addresses are one la
+// each (with split addresses the second guard's delay slot takes the lui)
+extern int D_800C8454, D_800C8458;
+extern int D_800CB850, D_800CB860;
+int func_80071BCC(Vec48 p, void *a, void *b);
+}
+
+static inline Vec48 *SetVec48(Vec48 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
+    return v;
+}
+
+static inline void CopyVec48(Vec48 *d, Vec48 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+/* Whether p lies between two sections a and b: in front of a's start and behind b's, and
+ * inside the planes through their front and back points, upright along the sections. */
+int func_80071BCC(Vec48 p, void *a, void *b) {
+    Vec48 f1, b1, f2, b2;
+    Vec48 d1, d2, n1, n2;
+    int r = 0;
+
+    if (func_80070CCC(a, &p) >= 0 && func_80070CCC(b, &p) < 0) {
+        func_80070C10(a, &f1, &b1);
+        func_80070C10(b, &f2, &b2);
+        {
+            Vec48 t;
+            Vec48 c;
+            Vec48 u;
+            Vec48 u2;
+
+            func_800998D0(&t, &f2, &f1);
+            CopyVec48(&d1, &t);
+            func_800998D0(&t, &b2, &b1);
+            CopyVec48(&d2, &t);
+            func_80098E9C(&d1);
+            func_80098E9C(&d2);
+            func_80099CB0(&c, &d1, SetVec48(&u, 0, 0x1000, 0));
+            func_80099DA0(&t, &c, 2);
+            CopyVec48(&n1, &t);
+            func_80099CB0(&c, &d2, SetVec48(&u2, 0, 0x1000, 0));
+            func_80099DA0(&t, &c, 2);
+            CopyVec48(&n2, &t);
+        }
+        {
+            Plane48 p1;
+            Plane48 p2;
+
+            func_80096E7C(&p1);
+            func_80096E7C(&p2);
+            if (!D_800C8454) {
+                D_800C8454 = 1;
+            }
+            if (!D_800C8458) {
+                D_800C8458 = 1;
+            }
+            p1.m_n = (Vec48 *)&D_800CB850;
+            func_80096E8C(&p1, &n1, &f1);
+            if (func_80096F8C(&p1, &p) <= 0) {
+                p2.m_n = (Vec48 *)&D_800CB860;
+                func_80096E8C(&p2, &n2, &b1);
+                r = func_80096F8C(&p2, &p) >= 0;
+            }
+        }
+    }
+    return r;
+}
 
 static inline void ZeroVec48(Vec48 *v) {
     v->vx = v->vy = v->vz = 0;

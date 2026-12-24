@@ -80,7 +80,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_80071464` | asm | 143 instructions |
 | `func_800716A0` | parked | the nearest point in the sections ahead or behind: registers |
 | `func_80071994` | matches | a point found along the sections |
-| `func_80071BCC` | asm | 148 instructions |
+| `func_80071BCC` | matches | the planes through two sections (wave 5) |
 | `func_80071E1C` | parked | an object reset: registers |
 | `func_80071ED8` | asm | 654 instructions |
 | `func_800728E0` | matches | an object placed from its kind's tables |
@@ -110,3 +110,29 @@ globals `D_800C8454` and `D_800C8458`.
   that then takes `func_80070E40`'s result (`int k = *pt; if (e) { k =
   f(e, k, ...);`); the section behind is read once through a local
   (`short *n = e->m_58.m_04; cs = *n; if (n)`), before its test.
+
+## Fifth wave, group 4
+
+- **`func_80071BCC`** (whether a point lies between two sections: in
+  front of the first and behind the second, then inside the planes through
+  their front and back points, upright along them) matches. Its argument is
+  a `Vec48` by value (`a0` to `a2` stored to the argument slots). Some
+  points about the C:
+  - The temporaries (the difference, the cross product and the two upright
+    vectors) are in a block of their own, so the planes reuse their stack
+    slots, as in the original.
+  - Copies go through an inline that reads all three words first (a struct
+    assignment copies through `$t0` to `$t2`).
+  - The upright vectors are set by an inline that returns its pointer. As
+    the call's argument, that gives the original's `$v0` base for `vy`.
+  - The tests are nested, so the result stays in `$s5`. With early returns
+    GCC returned a constant 0.
+  - `func_80099DA0` is declared `void`, which puts the copy after it in
+    `$v0`, `$v1`.
+  - `D_800C8454` and `D_800C8458` are two local statics' guards (their
+    constructors are empty, so only the guards are set). The statics
+    themselves, `D_800CB850` and `D_800CB860`, are the planes' normals.
+    They are declared as small `int`s so that each address is one `la`.
+    Split, the second guard's `bnez` delay slot took the `lui`.
+    `-mno-split-addresses` does that too, but it breaks `func_800728E0`
+    and worsens `func_80072A3C` and `func_800731EC`.
