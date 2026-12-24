@@ -397,3 +397,18 @@ the camera into `$s0`.
   = &r` set before `func_8001E110`'s call also gives the original's
   registers, but sched then puts its `addiu` in that call's delay slot
   (the original's nop; 14 aligned, everything after one off).
+
+## Group 4, wave 6
+
+- **`func_8007A198` matches** (chunk_52b's only function, so the chunk is
+  done), with one workaround: the light matrix set by two asm statements
+  (`SET_LIGHT_V2`, the same instructions as gte.h's `GTE_SET_LIGHT_M`).
+  The last 10 instructions were the view matrix and `r` in each other's
+  saved registers. The regprio dumps show why: both are block-local with
+  3 uses, and sched1 puts `r`'s set after the call's first two argument
+  moves, so its life is 22 insns to the view's 24 and local alloc gives
+  it `$s1`. The original gives that to the view, so the view must have
+  more uses there. No ordering of the C changes the lives (wave 5's
+  tries), and a fourth use in C (`view->t[0]`) moves a load onto `$s1`.
+  An asm split in two reads the view twice and gives it the fourth use
+  without changing any instruction.

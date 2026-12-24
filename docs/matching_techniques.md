@@ -2181,6 +2181,16 @@ two saved registers back in order from it).
   parameter's own pseudo, with no call before the copy, is given `$a1`
   and its entry move is deleted. chunk_55's `func_80080040` (157 to 147
   aligned).
+- **Two block-local pointers' registers swapped: count their uses.** Local
+  alloc orders a block's pseudos by uses over life (`regprio.py --local`
+  lists both), and sched1, which runs before it, decides the lives: an
+  argument's pointer set just before its move, the first argument's set
+  first. With equal uses the shorter life wins. When the source is
+  otherwise right, one more use of the other pseudo flips them; for a
+  pointer only read by an asm, splitting the asm in two (the same
+  instructions, the operand in each) is that use. chunk_52b's
+  `func_8007A198`'s light matrix (a workaround, commented: 10 off to
+  matching).
 - **How a subtraction is associated.** `x - 10 - y` folds to
   `x - (y + 10)`; `x - (10 + y)` gives the original's `addiu -10`, `subu`
   (`func_8006B3B0`).

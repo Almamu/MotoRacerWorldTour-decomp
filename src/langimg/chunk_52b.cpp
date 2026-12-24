@@ -49,6 +49,23 @@ void func_8001E1C8(int *r, u8 *s, int n, u8 *out, int stride);
 // rtps and mvmva (the light matrix times IR) without their nops
 #define RTPS_B() __asm__ volatile(".word 0x4A180001")
 #define MVMVA_LIR_B() __asm__ volatile(".word 0x4A4BE012")
+// The light matrix, through $v0 and $v1, in two statements (workaround). As one asm (gte.h's
+// GTE_SET_LIGHT_M) the view and r are block-local pseudos of 3 uses each, and sched1 puts r's set
+// after the call's first two argument moves, so r lives two insns shorter and local alloc gives it
+// $s1, the view's in the original (the regprio dumps; no order of the C changes it). Two asm
+// statements give the view a fourth use, as the original's priorities need.
+#define SET_LIGHT_V2(m) \
+    do { \
+        __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\tctc2 $2, $8\n\tctc2 $3, $9" \
+                         : \
+                         : "r"(m) \
+                         : "$2", "$3"); \
+        __asm__ volatile("lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $10\n\t" \
+                         "lw $2, 16(%0)\n\tctc2 $3, $11\n\tctc2 $2, $12" \
+                         : \
+                         : "r"(m) \
+                         : "$2", "$3"); \
+    } while (0)
 // The rotation matrix, through $v0 and $v1
 #define SET_ROT_V(m) \
     __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
@@ -60,12 +77,8 @@ void func_8001E1C8(int *r, u8 *s, int n, u8 *out, int stride);
                      : "$2", "$3")
 
 // Compiled C, not hand-written: one spill register ($s6) is GCC 2.x reload's, and the store to
-// D_800C8C70 after the restores is sched2's. 10 off (try_func.py says 14: it also counts the
-// four GTE words, which are the same): the view matrix and r swap $s1 and $s2. Both are local
-// to the block with 3 uses, and sched1 puts r's set after the first two argument moves, so r's
-// life is shorter and local alloc takes it first; a fourth use of view (b[0] read as
-// view->t[0]) gives the original's registers but loads b[0] through $s1.
-#ifdef NON_MATCHING
+// D_800C8C70 after the restores is sched2's. The light matrix set in two asm statements
+// (SET_LIGHT_V2, a workaround: see there).
 /* A mesh's copies drawn: its parts' points and quads copied to the scratchpad, the groups
  * the camera sees found, and each seen part's quad (POLY_FT4) drawn at each of its positions,
  * moved there with the GTE's translation. */
@@ -162,7 +175,7 @@ void func_8007A198(int *model, MATRIX *m) {
         t[2] = z;
     }
     func_8009887C(t, rp->t);
-    GTE_SET_LIGHT_M(view);
+    SET_LIGHT_V2(view);
     SET_ROT_V(rp);
     {
         int last;
@@ -305,9 +318,6 @@ void func_8007A198(int *model, MATRIX *m) {
         D_800C8C70 = (u8 *)p;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52b", func_8007A198);
-#endif
 
 /* n flat triangles (POLY_F3) drawn, when the buffer has room: each projected, dropped when
  * the GTE flags an error or when it faces away (unless its bit 30 says otherwise; bit 7 then
