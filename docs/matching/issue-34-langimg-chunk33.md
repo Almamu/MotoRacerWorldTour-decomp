@@ -94,7 +94,7 @@ globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`;
 | `func_800544A8` | matches | the blocks updated and passed on |
 | `func_800546D4` | matches | a string by index |
 | `func_80054744` | matches | a call on one of two objects |
-| `func_800547FC` | parked | an image drawn scaled: registers |
+| `func_800547FC` | matches (group 3v) | an image drawn scaled |
 | `func_800549EC` | matches | the race's frame |
 | `func_800550C0` | matches | the race's counts |
 | `func_80055188` | matches | the race's reset |
@@ -276,3 +276,30 @@ before the loop (the three stores to `D_800C885C`, `D_800C885D` and
 stores the same way whatever their order (they are to distinct globals).
 The difference is `D_800C885D`'s store: the original's comes last, so
 0x80 holds `$v0` and `&D_800C679C` takes `$a0`.
+
+## Group 3v
+
+`func_800547FC` matches (6 aligned to 0). The speed's sum and both
+multiplies in one block, with the sum in a block-local `u` started from
+`v + q`:
+
+```c
+{
+    int d = o->m_3A4[i] - lo - q;
+    int u = v + q;
+
+    u += (o->m_39C[i] * d) >> 12;
+    w = (u * sc >> 12) + 0x666;
+}
+```
+
+Why it works, from the `.lreg`/`.greg` dumps: with `w = (v * sc >> 12)`
+the constant (`sc`, moved next to its use by `update_equiv_regs`) is
+block-local and dies in the `mult`, so local alloc ties the product to it
+(the first operand `v` is global and can't be tied) and gives both `$a1`;
+`v` then can't have `$a1`. The original has `v`, the product and the
+shift all in `$a1`. With `u` local to the block, local alloc ties the
+product to `u` (the first operand, dying there), the constant gets `$v0`,
+and the copy into `u` gives `v` the preference that keeps `m_554`'s
+pseudos off `$a1`. `m_39C[i]` first in the first multiply gives its
+`mult $v1, $v0`.
