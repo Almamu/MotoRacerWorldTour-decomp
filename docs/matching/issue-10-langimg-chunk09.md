@@ -108,7 +108,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | `func_80024584` | matches | placing the bike: the matrix copy with a variable per word (wave 4) |
 | `func_80024824` | matches | the bike reset: two stores before the speed's (wave 4) |
 | `func_80024C60`, `func_80024C90` | match | a motion cleared; the frames copied from their sources |
-| `func_80024D0C` | parked | the bike's angles and heading: a first draft, registers throughout (146 off; the second absolute value with `abs()`, wave 4) |
+| `func_80024D0C` | matches | the bike's angles and heading: inlines for the matrix columns and the angles (wave 8) |
 | `func_80025074` | matches | the heading: the wrap's limit in a local, the shift after the `MULSHIFT` its own statement (wave 4) |
 | `func_80025174` | matches | the frame's flags (lean, tricks), forces cleared, the frame's steps |
 | `func_800253FC` | matches | the frame's end: the motions rotated |
@@ -184,3 +184,22 @@ k / 10`), which makes the original's `li` and `mult` (as a literal GCC
 multiplies with shifts and adds), and the two state tests nested (`if (st
 != 6) { if (st != 5) ...`), which keeps the original's two `beq`; with
 `&&`, or `else if`s, GCC made one unsigned range test of them.
+
+## Wave 8, group 1j: `func_80024D0C` matches
+
+From 146 off:
+- **The matrix's z column through an inline** taking `Vector3 *` and
+  `MATRIX *` and reading the three values into locals first
+  (`MatColZ09`), for the heading and the local matrix's column: the
+  original reads through a pointer to `b->m_mat` and stores the first
+  field by its name. The angles through `SVecSet09(v, int, int, int)`
+  (`lh`, not `lhu`). Together, the bike in `$s2`: 146 to 66 by an aligned
+  count.
+- **`abs()` for the first absolute value too**: the difference in `$t0`
+  and its absolute value copied to `$s3`, as the original.
+- **The turn's subtraction through a local** (`int k = 0x6487E; d -= k;`):
+  `subu` with the constant in a register; the literal became `addu` of
+  `-0x6487E`. 8 off.
+- **`-b->m_39C + b->m_3A0`** for the argument, loading `m_39C` first.
+- **`func_80099B60` called through its `void` alias**, as
+  `func_8002434C` above does (a `tools/sweep.py ret` find): 0.

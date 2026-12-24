@@ -180,3 +180,22 @@ counts the shift):
   where the original reuses it for the sound's pitch;
 - `rand() & 3` in the skid's case, computed by the original and not
   used (GCC drops the `andi`).
+
+## Wave 7 (group 3k)
+
+`func_80057D14`: 167 to 152 off. `D_800CBC94` (the font) passed through
+a small alias (`extern int D_800CBC94_s asm("D_800CBC94");`): the
+original's `la` with the call's delay slot left to the next statement.
+The spill slot for the matrix's translation is still missing (frame 0xE0
+against 0xE8): `&m.t[0]`, `&m.t`, `(char *)&m + 0x14` and the calls
+written out of the inline all keep it as the matrix plus 0x14.
+
+## Wave 8 (group 3l)
+
+The greedy pass kept, parked: `func_800574EC` (143 to 109: the camera's
+`m_20` set after its position copy, a `do` around the time's
+`func_800A5DBC`), `func_80057814` (63 to 53: a `do` around `gp->m_01 =
+other`). Dropped: `func_80057D14`'s best (152 to 105) swapped
+`func_800998D0(&w, ...)` after `d = func_8009923C(&w)`, which the
+original calls the other way round; `func_800583BC`'s (324 to 305) swaps
+calls that read and write the same vectors.

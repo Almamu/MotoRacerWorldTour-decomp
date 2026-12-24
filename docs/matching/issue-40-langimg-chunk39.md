@@ -75,7 +75,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 | `func_80060668` | matches | the pause button (a `do { } while (0)`) |
 | `func_800608A8` | matches | a pad's state reset and passed on |
 | `func_8006095C` | matches | a comparator |
-| `func_80060980` | asm | 564 instructions |
+| `func_80060980` | parked | a bike's animation each frame: scheduling (5 off) |
 | `func_80061250` | matches | a bike's reset, then three of its fields |
 | `func_80061284` | matches | a bike's reset |
 | `func_8006139C` | parked | a sprite's frame on its primitives: registers |
@@ -176,3 +176,29 @@ hoisted out of the loop and rematerialized through `$t8`. The previous
 key's address, the table added last (`addu $v1, $v1, $t1`), came from
 `*(u16 *)(o + (int)tab)`; as `o + (char *)tab` (the first read's form,
 which matches) or `(char *)tab + o` GCC put the table first.
+
+`func_80060980`: 17 to 5 off. Its three table addresses through small
+aliases (`D_800C75F4`, the clip table, at both of its reads; the font
+`D_800CBC94`; `D_800C75D0`): each is one `la` in the original, which
+keeps the `lui` and `addiu` together (the font's `jal` keeps its `nop`
+delay slot). With the clip table's alias at only one of its two reads,
+GCC built the other differently (447 off). Left: the trick's entry
+(`&D_800C72C0[o->m_3DD]`) is added after the clip's length is loaded,
+where the original adds it before; the declarations' order doesn't move
+it (the permuter found nothing in 4000 iterations).
+
+## Wave 8 (group 3l)
+
+`func_8006139C`: 44 to 39 off (greedy: a `do` around the frame's uv,
+the corners' `u2` and `u3` read in the other order). Left: the original
+issues the division with the frame size in `$t7` and loads the two
+cell sizes between the `div` and its `mfhi`/`mflo`; ours reads them
+after. The sizes and quotient in locals (in any order, before or after
+the division), or the uv computed inside the loop for
+`-fmove-all-movables` to hoist: 44-54.
+
+`func_80060980` (5 off): the trick table read through an `int` alias
+(`&((Trick39 *)&D_800C72C0_s)[o->m_3DD]`, at one or both reads, as an
+`la`) leaves the add where it was and swaps the table and the index's
+registers (10 off); as `base + i`, `i + base`, byte offsets or the
+index in a local, the same.

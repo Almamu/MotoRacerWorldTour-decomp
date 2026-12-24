@@ -533,7 +533,8 @@ void func_80035904(Shape18 *o) {
 
                 func_80099908(&f, &e, &a);
                 func_80098E9C(&f);
-                k = func_80099B88(&f, &vel) * 0x66 >> 12 << 12;
+                k = func_80099B88(&f, &vel) * 0x66 >> 12;
+                k <<= 12;
                 k = (k / ((pts[0]->m_28 + pts[1]->m_28) >> 1) << 12) / 12868;
                 func_80098968(&q, &e, 0x1000 - (k & 0xFFF));
                 {
@@ -621,7 +622,9 @@ void func_80035904(Shape18 *o) {
             for (i = 0; i < n; i++) {
                 func_800997D0(&c, &pts[i]->m_10);
             }
-            func_80099690(&c, n);
+            do {
+                func_80099690(&c, n);
+            } while (0);
             {
                 MATRIX r;
 
@@ -821,12 +824,16 @@ void func_80036964(Shape18 *o) {
         o->m_D4.x = 0;
         o->m_D4.z = 0;
     }
-    o->m_D4.y -= 0x7F8;
+    do {
+        o->m_D4.y -= 0x7F8;
+    } while (0);
     Fall18(&o->m_E8, sp);
     {
         MATRIX n, m;
 
-        func_800372E8(&m, &o->m_10);
+        do {
+            func_800372E8(&m, &o->m_10);
+        } while (0);
         ZeroT18(&m);
         o->m_114 = m;
         func_80098674(&o->m_80, &o->m_114, &n);
@@ -884,7 +891,9 @@ void func_80036964(Shape18 *o) {
             }
         } else {
             hit = 1;
-            func_80096E28((char *)o->m_134.m_00 + (r * 4 + 0x1C), &o->m_148, 14);
+            do {
+                func_80096E28((char *)o->m_134.m_00 + (r * 4 + 0x1C), &o->m_148, 14);
+            } while (0);
         }
     }
     if (hit) {

@@ -256,6 +256,7 @@ struct Set35 {
     int m_58; // the players' mode
 };
 extern int D_800CBC94[];
+extern int D_800CBC94_s asm("D_800CBC94");
 Set35 *func_80078FC4(int *list, int s);
 Vec35 *func_80098768(MATRIX *m, Vec35 *v, Vec35 *out);
 Vec35 *func_800997D0(Vec35 *v, Vec35 *a);
@@ -380,8 +381,8 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
         Restart35(o, c, t, 1);
         c->m_22 = o->m_378->m_1E40.m_E4[0].m_00;
         c->m_327 = -1;
-        c->m_20 = o->m_378->m_1E40.m_E4[0].m_02;
         VecCopyL35(&c->m_30->m_64, &b->m_30->m_64);
+        c->m_20 = o->m_378->m_1E40.m_E4[0].m_02;
         VecCopyL35(&c->m_30->m_78, &c->m_30->m_64);
         func_800634BC(c->m_30, o->m_C6C);
         func_80051AB0(o->m_494, 0, 0, 5000, 0, 0);
@@ -397,7 +398,9 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
             if (tm > 0 && tm != -1) {
                 char buf[16];
 
-                func_800A5DBC(buf, tm, 0);
+                do {
+                    func_800A5DBC(buf, tm, 0);
+                } while (0);
                 func_80054744(o, buf, 12000, b->m_43, lap, 0xFFFF, -1);
             }
         }
@@ -469,7 +472,9 @@ void func_80057814(Own35 *o, int k, Bike35 *b, int g, int f) {
                     }
                     other = k;
                     gp->m_04 = q->m_00;
-                    gp->m_01 = other;
+                    do {
+                        gp->m_01 = other;
+                    } while (0);
                     {
                         int p3 = o->m_378->m_40[gp->m_01];
 
@@ -573,12 +578,12 @@ static inline void Axis35(MATRIX *m, Vec35 *tr, Vec35 *u, Vec35 *w, Vec35 *out) 
 }
 
 #ifdef NON_MATCHING
-// The original keeps five stack addresses in spill slots (the matrix, its translation 0x6C, both unit vectors and the last axis) and recomputes the working vector's; ours keeps the translation as the matrix plus 0x14, one spill slot less (frame 0xE0 against 0xE8), which shifts every slot after (167 off; the stack locals and the calls are the original's).
+// The original keeps five stack addresses in spill slots (the matrix, its translation 0x6C, both unit vectors and the last axis) and recomputes the working vector's; ours keeps the translation as the matrix plus 0x14, one spill slot less (frame 0xE0 against 0xE8), which shifts every slot after (152 off; the stack locals and the calls are the original's, D_800CBC94 through a small alias for its la).
 void func_80057D14(Own35 *o, int all) {
     int n = 1;
     int i;
 
-    if ((u32)(func_80078FC4(D_800CBC94, o->m_18)->m_58 - 2) < 2) {
+    if ((u32)(func_80078FC4(&D_800CBC94_s, o->m_18)->m_58 - 2) < 2) {
         n = 2;
     }
     for (i = 0; i < n; i++) {

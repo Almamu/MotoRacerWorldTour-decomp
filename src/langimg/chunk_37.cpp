@@ -861,7 +861,9 @@ void func_8005CA00(Own37 *o) {
     Txt37 *t = func_800891E8(func_80078FC4(&D_800CBC94, o->m_18)->m_30, o->m_C4[0]);
     u8 *g = D_800CC088;
 
-    o->m_3B0 = 0x800000;
+    do {
+        o->m_3B0 = 0x800000;
+    } while (0);
     if (D_800D5F40 == 4 || D_800D5F40 == 2 || !D_800D5F40) {
         o->m_3B4 = 0x30;
     } else {
@@ -872,12 +874,12 @@ void func_8005CA00(Own37 *o) {
     }
     if (o->m_378->m_00 == 2) {
         o->m_3C4.pad = t->m_34 >> 1;
-        o->m_3BC.pad = 4;
         o->m_3C4.y = t->m_34 >> 2;
+        o->m_3BC.pad = 4;
+        o->m_3BC.y = t->m_34 >> 1;
         o->m_3C4.x = 0;
         o->m_3BC.z = 0;
         o->m_3BC.x = 0;
-        o->m_3BC.y = t->m_34 >> 1;
         o->m_3C4.z = (o->m_3C4.pad << 13) / 3 >> 12;
     } else if (o->m_378->m_00 & 0xA8) {
         if (D_800D49A4 == 1) {
@@ -887,20 +889,24 @@ void func_8005CA00(Own37 *o) {
                 o->m_3AC = 0x54;
             }
             o->m_3C4.pad = t->m_34 >> 1;
-            o->m_3BC.pad = 4;
             o->m_3C4.y = t->m_34 >> 2;
+            o->m_3BC.pad = 4;
             o->m_3BC.y = t->m_34 >> 1;
             o->m_3BC.z = 0;
             o->m_3BC.x = t->m_30 >> 1;
         } else {
-            o->m_3AC = 0x54;
+            do {
+                o->m_3AC = 0x54;
+            } while (0);
             o->m_3C4.y = 8;
-            o->m_3BC.pad = 2;
             o->m_3C4.pad = ((t->m_34 * 3) << 12 >> 14) - 8;
-            o->m_3B4 = 0x800000;
+            o->m_3BC.pad = 2;
             o->m_3BC.y = t->m_34 >> 1;
+            o->m_3B4 = 0x800000;
             o->m_3B0 = (g[4] - g[0]) >> 1;
-            o->m_3BC.z = 0;
+            do {
+                o->m_3BC.z = 0;
+            } while (0);
             o->m_3BC.x = t->m_30 >> 1;
         }
     } else {
@@ -915,7 +921,9 @@ void func_8005CA00(Own37 *o) {
     o->m_3DC = 2;
     o->m_3DE = 2;
     s = func_8005C424(o, 0x37);
-    o->m_3CC.x = -func_800803C4(D_800CBD58[o->m_3DC], s);
+    do {
+        o->m_3CC.x = -func_800803C4(D_800CBD58[o->m_3DC], s);
+    } while (0);
     o->m_3CC.y = o->m_3D4.y = o->m_3C4.y + o->m_3C4.pad + 2;
     o->m_3D4.pad = o->m_3C4.y;
     o->m_3CC.pad = -(*(u8 *)D_800CBD58[o->m_3DE] * 2);

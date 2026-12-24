@@ -162,3 +162,30 @@ and the fall into `blez` on the old one. The equivalent
 `(o < 0 || n < 0) && (n > 0 || o > 0)` is 2 off; written the other way
 round inside the second group, 3. Found with a `tools/sweep.py edits`
 spec of fourteen equivalent conditions.
+
+## Group 2i, wave 4
+
+A greedy `tools/sweep.py` pass (keep the best variant, sweep again):
+`func_80030644` from 231 to 68 off (`SetSV15(&s, 0, 0, a)` in a
+`do { } while (0)`, the 0xA94 store after the motor's read, `e`'s shift
+split off) and `func_8002FBA4` from 172 to 143 (three stores in
+`do { } while (0)`s). Both still parked.
+
+
+## Group 2j, greedy sweep by aligned count
+
+`tools/sweep.py` run greedily (dowhile, swap, split; keep the best, sweep
+again) with each variant scored by its *aligned* difference (difflib over
+the two instruction lists, branch offsets ignored) instead of by position:
+a variant one instruction longer reads as hundreds off by position while
+it is closer. Counts are position / aligned, before -> after.
+Swaps that moved a store or a read across a call it feeds were dropped
+(checked against the original's order).
+
+- `func_8002F4E4`: 413/236 -> 416/134. Four statements in `do { } while
+  (0)` (`f = g * (t + 0x1000) / 4096 << 12`, `f += x`, `kd += 100`, the
+  clamp of `c`) and two splits (`w = m->m_14E * 1000; w /= b->m_298;`,
+  `f = -(...); f <<= 12;`).
+- `func_8002FBA4`: 143/106 -> 100/48, one split: `h = b->m_498; h /= 2;`.
+- `func_80030644`: a swap and a `do { } while (0)` took it from 54 to 51
+  aligned but 68 to 227 by position (one instruction more); not kept.

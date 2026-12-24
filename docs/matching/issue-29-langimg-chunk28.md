@@ -55,7 +55,7 @@ small globals.
 | `func_80049A24`, `func_80049AE8` | match | the static objects destroyed and constructed |
 | `func_80049B9C` | matches | a name formatted with a suffix |
 | `func_80049C14` | asm | 728 instructions |
-| `func_8004A774` | parked | the free memory shown: the first loads' order (65 off) |
+| `func_8004A774` | matches | the free memory shown |
 | `func_8004AACC` | matches | a buffer freed |
 | `func_8004AB0C` | matches | the static pair stopped, a virtual call |
 | `func_8004AB7C` | matches | a save's settings copied out |
@@ -177,3 +177,37 @@ index's `sll` and the table's `lui`/`addiu`, which the original schedules
 among the stores and GCC after them; the table's read moved to each
 position among the stores, as a pointer or a value local, didn't change
 it.
+
+## Group 2i, wave 4
+
+`func_8004A774` from 65 to 16 off. The screen's table `D_800C5FF4`
+through an 8-byte alias (`extern u8 D_800C5FF4s[8]`, indexed through a
+cast to `Scr28 *`): as -G8 small data the index is scaled before the
+table's address, and the start matched (the "first loads' order" was
+this). The printing call in a `do { } while (0)` (`tools/sweep.py
+dowhile`) fixed the instruction the rest was shifted by, and its first
+argument read into a local after `t` (the permuter's find) the label's
+address order. Left: `t` in `$v1` where the original has `$v0`
+(`D_800C8DC8` is loaded before `t` is added here, after it there) and
+the vtable call's registers at the end. A position count hides this
+kind of progress: with the alias alone it read 166 (one instruction
+short), 21 when aligned.
+
+## Group 2j
+
+`func_8004A774` matches. Two changes took the last 16:
+
+- The vtable function declared returning an `int` (`int (*m_64)(void *o,
+  int n)`, its result unused), as `func_8004AB0C`'s: the call then takes
+  `$v0` for the function and the object stays in `$a2` (16 to 10).
+- The scaled width in a statement of its own: `int t =
+  func_8004C02C(e); t = t * 281 / 256;`. Written as one expression the
+  multiplication's last `addu` went to `$v1` and `t` kept it, so
+  `D_800C8DC8` could take `$v0` and the second scheduling pass loaded it
+  early. With the call's result its own value, `t` ends in `$v0` as the
+  original's, and `D_800C8DC8` loads after it is added (10 to 0). The
+  dumps showed the first scheduling pass already had the original's
+  order (`-dS`): the difference was the registers, not the order.
+
+With those, the `do { } while (0)` and the label's local were no longer
+needed and are gone.

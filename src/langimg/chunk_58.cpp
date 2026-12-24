@@ -419,23 +419,35 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085888);
 /* The start's lights stepped at time now: their lamps lit one by one, then the
  * go; their size grows and shrinks. */
 #ifdef NON_MATCHING
-// Written in full, the switch's jump table and bodies as the original's; the size's store in the first branch merged by GCC into the second's tail (0x80 and 50 in other registers there), the bike's and the run's loads in another order and the clamp laid out the other way round, which shifts the rest (65 off).
+// Registers only (12 off, from 65): the else's size in $v1 and its 50 in $v0
+// (the original has them the other way round; stored m_00 first, the 50's
+// store is cross-jumped with the first branch's), the step's length loaded
+// into $v1 with the table's address in $a0, and case 10's 0x1000 in a
+// register of its own.
 extern "C" void func_80085900(Set58 *c, int now) {
     Own58 *o = D_800C5E14;
     Bike58 *b = 0;
     int k = o->m_470[0];
+    Run58 *r = o->m_378;
     int t, v;
     int a, n;
 
     if (k >= 0) {
-        b = &o->m_378->m_2E8[k];
+        b = &r->m_2E8[k];
     }
     if (D_800C886C->m_58 == 2) {
         c->m_00 = 0x80;
         c->m_02 = 0x80;
     } else {
-        c->m_00 = b->m_320 ? 0x80 : 0x100;
+        int sz;
+
+        if (!b->m_320) {
+            sz = 0x100;
+        } else {
+            sz = 0x80;
+        }
         c->m_02 = 50;
+        c->m_00 = sz;
     }
     if (c->m_28 == 0x1000) {
         c->m_2C = now;
@@ -446,12 +458,19 @@ extern "C" void func_80085900(Set58 *c, int now) {
     }
     t = ((now - c->m_2C) << 12) / c->m_30;
     c->m_28 = t;
-    if (t < 0) {
-        t = 0;
-    } else if (t > 0x1000) {
-        t = 0x1000;
+    {
+        int lim;
+
+        if (t >= 0) {
+            lim = 0x1000;
+            if (t <= 0x1000) {
+                lim = t;
+            }
+        } else {
+            lim = 0;
+        }
+        c->m_28 = lim;
     }
-    c->m_28 = t;
     a = -1;
     n = -1;
     switch (c->m_24) {
@@ -495,10 +514,13 @@ extern "C" void func_80085900(Set58 *c, int now) {
         }
         break;
     case 8:
-        c->m_18[3] = c->m_18[4] = c->m_18[5] = 2;
-        v = c->m_28 * 255 >> 12;
-        c->m_1E[2] = c->m_1E[1] = c->m_1E[0] = ~v;
-        c->m_1E[5] = c->m_1E[4] = c->m_1E[3] = v;
+        c->m_18[5] = c->m_18[4] = c->m_18[3] = 2;
+        {
+            int l = c->m_28 * 255 >> 12;
+
+            c->m_1E[0] = c->m_1E[1] = c->m_1E[2] = ~l;
+            c->m_1E[3] = c->m_1E[4] = c->m_1E[5] = l;
+        }
         if (!c->m_28) {
             a = 0x43;
             n = 0x28;

@@ -150,3 +150,30 @@ one at 0x1F800300). Notes:
 *)((u8 *)D_800C6804 + (r << 2))`: indexed, GCC built the object's
 address (`o->m_310[i]`) before the table entry's and every register
 from there was one up (23 of 44 off).
+
+## Wave 7 (group 3k)
+
+`func_800547FC`: 32 to 6 off, every opcode in place. `D_800CC28C` is
+read through an array (`extern Img33 *D_800CC28C[]`, `[0]`): the
+original builds its `%hi` in another register than the loaded pointer
+(`lui $v0`, `lw $a3, %lo(D_800CC28C)($v0)`), which only GCC's split of
+an array gives. Then the sums built in place (`v += q; v += ... >> 12`),
+`0xB33` copied into `w` before the multiply, the x through a local (`int
+y = s->m_1C - 1; x = y - (...)`) and `D_800C885D` stored before
+`D_800C885C` (the permuter's, 110 to 40 in its score). Left: the speed's
+multiply by 0xB33 swaps `$v0` and `$v1` (6 off).
+
+## Wave 8 (group 3l)
+
+`func_800547FC` (6 off): the multiply `(diff * o->m_39C[i])` is `mult
+$v1, $v0` in the original (the field first) and its product and `0xB33`
+swap registers. Written `o->m_39C[i] * diff` the multiply's operands
+match but the loads before it move and the quarter and the screen swap
+`$t0`/`$t1` (20 off); with the product into a local first, or the two
+factors in locals in either order, 6 again; `w = (v * sc >> 12) + 0x666`
+without the copy into `w`, 29-31. The permuter (5000 iterations from the
+6-off base) found nothing.
+
+The greedy pass kept, parked: `func_800539DC` (93 to 88: `p =
+&D_800C679C; p += n;`, a `do` around `D_800C885D = 0x80`, the two flag
+stores swapped).

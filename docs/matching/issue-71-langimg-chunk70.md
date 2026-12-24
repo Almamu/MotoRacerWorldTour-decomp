@@ -134,3 +134,8 @@ first and the index added after (`e = p->m_14; e += ...;`).
   block for local alloc: the second lookup's halfword (26667) is
   allocated fourth and takes `$a0` where the original has `$v1`, and the
   index chain (`r * 8 + i`, its x4 and the address) follows into `$a1`.
+
+## Group 5, wave 6
+
+- `func_8009D410` (19 off): a 15,000-iteration permuter run (-j4) found
+  nothing better.

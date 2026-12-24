@@ -210,3 +210,29 @@ where `if (m->m_2E8) k = (c < 3) == 0;` gave `xori` (`u8 t = c < 3; k =
 t == 0;` matched too). The light's pick is an `if`/`else` of two calls,
 not one call with `?:` in its argument (that one set the argument
 first and overrode it).
+
+## Group 2i, wave 4
+
+`func_80033720` from 101 to 46 off: `sp = 0x3243` in a `do { } while (0)`
+(54 of it) and `cur` read after `lo`, found by a greedy
+`tools/sweep.py` pass. Still parked: the short angle's loop and the
+factor's copy.
+
+
+## Group 2j, greedy sweep by aligned count
+
+`tools/sweep.py` run greedily (dowhile, swap, split; keep the best, sweep
+again) with each variant scored by its *aligned* difference (difflib over
+the two instruction lists, branch offsets ignored) instead of by position:
+a variant one instruction longer reads as hundreds off by position while
+it is closer. Counts are position / aligned, before -> after.
+Swaps that moved a store or a read across a call it feeds were dropped
+(checked against the original's order).
+
+- `func_8003442C`: 225/140 -> 226/138: `d.vx`/`d.vy` in the other order,
+  `out.m[0][0] <<= 2` and `D_800C8D34[1] = &Anim17::Draw` in `do { }
+  while (0)`s. The sweep's best swap put `D_800CBCA0.m_14 = &r1` after
+  `func_8007F000(&D_800CBCA0)` (5 fewer aligned), but the original stores
+  it before the call: dropped. Moving that store among the three before
+  the call changes nothing.
+- `func_80033720`: no variant better (46/37).

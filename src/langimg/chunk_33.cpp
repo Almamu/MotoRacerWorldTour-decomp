@@ -254,7 +254,7 @@ struct Img33 {
     u8 m_01[3];
     u8 m_04;
 };
-extern Img33 *D_800CC28C;
+extern Img33 *D_800CC28C[];
 int func_80077EE0(Img33 *img, int a, int x, int y, int s, int w, int c);
 void func_80081F28(void *p, Vector3 *v);
 void func_8005114C(Bike33 *b, void *m, int n);
@@ -445,14 +445,17 @@ void func_800539DC(Race33 *o, int i) {
             if (D_800C6770[i] >= 0x10) {
                 D_800C6770[i] = 0;
             }
-            D_800C885C = 0;
             D_800C8860 = 0xFFFFFF;
-            D_800C885D = 0x80;
+            D_800C885C = 0;
+            do {
+                D_800C885D = 0x80;
+            } while (0);
             scr = D_800C8D90;
             x = scr->m_1C;
             y = scr->m_20;
             n = D_800C6770[i] >> 2;
-            p = &D_800C679C + n;
+            p = &D_800C679C;
+            p += n;
             do {
                 int tx = D_800C677C[n][0] - 0x20;
                 int ty = D_800C677C[n][1] + 0x20;
@@ -791,9 +794,10 @@ void func_800547F4(void) {
 }
 
 #ifdef NON_MATCHING
-// Registers only (32 off, every opcode in place with the multiply's operands the permuter's way
-// round): the original loads the count into $a2 and the value into $a1, ours $a1 and $a3, and
-// the rest follows
+// Registers only (6 off, every opcode in place): the speed's multiply by 0xB33 swaps $v0 and $v1.
+// The image pointer through an array alias (the original's lui into another register), the sums
+// built in place (v += q, sc copied into w, the x through a local), D_800C885D stored first
+// (32 to 6).
 void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
     int k;
     Run33 *r;
@@ -840,13 +844,18 @@ void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
         o->m_39C[i] = 0x1000;
     }
     lo = v - 0x1000;
-    v = v + q + (((o->m_3A4[i] - lo - q) * o->m_39C[i]) >> 12);
-    w = (v * sc >> 12) + 0x666;
-    D_800C885C = 0;
+    v += q;
+    v += ((o->m_3A4[i] - lo - q) * o->m_39C[i]) >> 12;
+    w = sc;
+    w = (v * w >> 12) + 0x666;
     D_800C885D = 0x80;
-    img = D_800CC28C;
-    x = s->m_1C - 1;
-    x -= img->m_04 - img->m_00;
+    img = D_800CC28C[0];
+    D_800C885C = 0;
+    {
+        int y = s->m_1C - 1;
+
+        x = y - (img->m_04 - img->m_00);
+    }
     if (!i && a) {
         x = s->m_18;
     }

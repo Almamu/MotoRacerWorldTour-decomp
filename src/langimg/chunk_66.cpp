@@ -187,7 +187,7 @@ void *func_800B5730(void *p, int size);
 int func_80096290(char *name);
 char *func_800A6344(char *s);
 int func_800A60AC(char *a, char *b);
-void ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
+Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
 
 void func_80096ACC(Bits66 *b, int n, u32 v);
 int func_8009662C(int pos, u32 *buf, int n);
@@ -433,31 +433,38 @@ int func_800950B0(VPos66 *a, VPos66 *b, VPos66 *c) {
     return x < 1;
 }
 
-#ifdef NON_MATCHING
-/* The camera loaded after the course here, and the translation's three words loaded in another order (43 off) */
 /* A track point moved into the camera's frame (the GTE's translation), and what
- * it indexes. */
+ * it indexes. ApplyRotMatrixLV returns its output (PsyQ's VECTOR *): declared
+ * void, the rotated words were loaded into $v0 and $v1. The translation goes in
+ * with three ctc2s, its words read into fresh locals in the order y, z, x. */
 Rec66 *func_800952E0(int i, Rec66 *recs) {
-    Camera *c = D_800C8864;
-    Pt66 *p = &D_800C5E14->m_C70->m_pts[i];
     Vector3 v;
     int x;
     int y;
     int z;
+    Pt66 *p;
+    Camera *c = D_800C8864;
 
     y = -c->m_pos.vy >> 5;
-    x = ((p->m_x << 12) - c->m_pos.vx) >> 5;
-    z = ((p->m_z << 12) - c->m_pos.vz) >> 5;
-    v.vx = x;
+    p = &D_800C5E14->m_C70->m_pts[i];
+    x = p->m_x << 12;
+    z = p->m_z << 12;
+    x -= c->m_pos.vx;
+    z -= c->m_pos.vz;
     v.vy = y;
-    v.vz = z;
+    v.vx = x >> 5;
+    v.vz = z >> 5;
     ApplyRotMatrixLV(&v, &v);
-    GTE_SET_TRANS(v.vx, v.vy, v.vz);
+    {
+        int ty = v.vy;
+        int tz = v.vz;
+        int tx = v.vx;
+        GTE_CTC2(tx, 5);
+        GTE_CTC2(ty, 6);
+        GTE_CTC2(tz, 7);
+    }
     return &recs[p->m_idx];
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_800952E0);
-#endif
 
 /* The models drawn through chunk_65's renderer: its state set up in the
  * scratchpad from the screen (4 subdivisions, 5 for some views of the run),

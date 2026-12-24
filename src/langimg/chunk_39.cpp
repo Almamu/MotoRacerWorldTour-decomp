@@ -336,12 +336,15 @@ extern void *D_800C8A00;
 extern void *D_800CB478;
 extern int D_800C7570;
 extern int D_800C75D0[];
+extern int D_800C75D0_s asm("D_800C75D0");
 extern s8 D_800C75F4[];
+extern int D_800C75F4_s asm("D_800C75F4");
 extern s8 D_800C75F6;
 extern s8 D_800C75F7;
 extern Trick39 D_800C72C0[];
 extern char D_800C7638[];
 extern char D_800CBC94[];
+extern int D_800CBC94_s asm("D_800CBC94");
 void func_80060980(Obj39 *o, u8 *p);
 void func_8008E1F8(Lnk39 *l, u8 *t, int n, int *ids);
 void func_8008E354(Lnk39 *l, u8 *t, int n, int *ids);
@@ -1023,9 +1026,9 @@ static inline int Held39(Def39 *d) {
 #ifdef NON_MATCHING
 /* A bike's animation each frame: its pose, a crash's and a trick's clips, the trick's name
  * shown (never: show stays 0, but the original keeps the block), then the pose's next step.
- * 17 off, all scheduling: the clip table's address and index swap $a1/$v1, the race's load
- * comes after the font's name, the spilled &m_328 is reloaded after D_800C75D0's lui, and
- * the trick's entry is computed after the clip's length (in the branch's delay slot). */
+ * 5 off, scheduling: the trick's entry is computed after the clip's length (in the branch's
+ * delay slot). The clip table, the font's name and D_800C75D0 through small aliases, one la
+ * each as the original's (17 to 5). */
 void func_80060980(Obj39 *o, u8 *p) {
     Ent39 *e = o->m_28;
     u32 now = D_800D60FC;
@@ -1082,7 +1085,8 @@ void func_80060980(Obj39 *o, u8 *p) {
                         } else {
                             o->m_2FC = 1;
                         }
-                        func_8009243C(&o->m_360, o->m_3E0[D_800C75F4[o->m_2FC]], now, o->m_3C4);
+                        func_8009243C(&o->m_360, o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_2FC]], now,
+                                      o->m_3C4);
                     } else {
                         o->m_2FC = 2;
                         func_8009243C(&o->m_360, o->m_3E0[D_800C75F6], now, o->m_3C4);
@@ -1100,7 +1104,8 @@ void func_80060980(Obj39 *o, u8 *p) {
                     } else {
                         o->m_2FC = 4;
                     }
-                    func_8009243C(&o->m_360, o->m_3E0[D_800C75F4[o->m_2FC]], now, o->m_3C4);
+                    func_8009243C(&o->m_360, o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_2FC]], now,
+                                  o->m_3C4);
                     o->m_2F8 = 0;
                 }
                 d = o->m_30;
@@ -1168,7 +1173,8 @@ void func_80060980(Obj39 *o, u8 *p) {
                 o->m_3E4->m_04 = 1;
             }
             id = D_800C5E14->m_C4;
-            f = func_800891E8((u8 *)func_80078FC4(D_800CBC94, D_800C5E14->m_18) + 0x30, id);
+            f = func_800891E8((u8 *)func_80078FC4((char *)&D_800CBC94_s, D_800C5E14->m_18) + 0x30,
+                              id);
             sprintf(buf, D_800C7638, t->m_00, t->m_04);
             {
                 int fx = f->m_28;
@@ -1190,7 +1196,7 @@ void func_80060980(Obj39 *o, u8 *p) {
 
         func_80092480(pl, now);
         o->m_3C4 = o->m_370;
-        func_8008E46C(l, o->m_3C4, 1, D_800C75D0);
+        func_8008E46C(l, o->m_3C4, 1, &D_800C75D0_s);
         o->m_3DC = pl->m_08->m_0C;
         done = !o->m_360.m_00;
         if (o->m_326) {
@@ -1358,15 +1364,17 @@ void func_8006139C(Anim39 *a, int f) {
         if (a->m_04) {
             clut = ((f >> 2) << 6) | (f & 3);
         }
-        uv = ((f / a->m_00 * a->m_02) << 8) | (f % a->m_00 * a->m_01);
+        do {
+            uv = ((f / a->m_00 * a->m_02) << 8) | (f % a->m_00 * a->m_01);
+        } while (0);
         u = a->m_0C;
         p = a->m_08;
         for (; n != 0; n--) {
             Prim39 *q = *p++;
             int u0 = u->m_02 + uv;
             int u1 = u->m_04 + uv;
-            int u2 = u->m_06 + uv;
             int u3 = u->m_08 + uv;
+            int u2 = u->m_06 + uv;
             int c = u->m_00 + clut;
 
             q->m_0E = c;

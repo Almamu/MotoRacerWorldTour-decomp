@@ -49,7 +49,7 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 | `func_8001E110`, `func_8001E118`, `func_8001E1C8` | match | visibility of spheres in the light matrix's frame |
 | `func_8001E240` | matches | the racer's outline as six triangles, scaled, passed on; a wait of 18 first |
 | `func_8001E458` | parked | the racer's ground triangles walked, each half handed to `func_8001EAF4`: registers (24 off) |
-| `func_8001EAF4` | parked | a triangle half's rows walked through a run-length table: the frame 8 bytes larger (355 of 359 instructions, 12 opcode runs out of place) |
+| `func_8001EAF4` | parked | a triangle half's rows walked through a run-length table: the frame right now, 59 off and 4 opcode runs out of place (wave 8) |
 | `func_8001F090`, `func_8001F0CC` | match | the static racer's last and first user |
 | `func_8001F10C` | matches | the particles reset |
 | `func_8001F13C` | parked | particles of a kind along a segment: hoisting and spills (253 off) |
@@ -182,3 +182,33 @@ walk's count and again into its start, the walk's result copied before
 its sign test, and its negation done on each side (an inline function's
 argument and return value would give those). Making the three spilled
 values `volatile` locals or declaring them in other orders didn't help.
+
+## Wave 8, group 1j: `func_8001EAF4` (307 off to 59)
+
+- **The frame.** The cursor struct was 0x14 bytes ending with the cell
+  index, an `int` passed by address; GCC 2.91 rounds a struct local to 8
+  bytes, so the stack values after it (`r->m_30`, the second half-slope,
+  the width) went to 0x38, 0x40 and 0x44. With the index its own `int`
+  after the cursor, they take 0x34, 0x38 and 0x3C, the frame 0x68: 307 to
+  289 off. Putting the three values themselves in a struct got the slots
+  but freed their registers, and the rest shifted.
+- **The columns divided in place** (`x0 /= 4096; x1 /= 4096;`, the
+  quotient in the dividend's register), and the walk's start a copy of
+  `skip` (`start = skip;`, used for the gap's offset).
+- **The walk's result copied for its tests** (`k = off;`, both sign tests
+  on `k`, the negations of `off` on each side) with the first side's `n =
+  0` its own (`if (n < -off) n = 0; goto ok;`): without that, cross-jumping
+  shared the two sides' tails.
+- **The row inside the index**, `rp = &rows[s->m_z / 4096]`: 284 to 67.
+  A `row` variable first gave the original's order but another register
+  for it, and everything after shifted (equal by an aligned count).
+- **The next run read before the cursor's stores** (`nx = *(u8 *)p;`):
+  the stores might alias it, so read last it stays after them. 67 to 59.
+
+Left (59, 4 runs): the original computes the row first (into `$a1`,
+before the columns) and copies the first column into the walk's count
+before the walk (`addu $a3, $a2`), so `p` gets `$a2`; the width's
+reload register and a few temporaries differ from there. An inline
+function for the walk gives both copies but puts the hit case before the
+caller's test (the return label's at its end). The permuter (an hour,
+-j4) found nothing that held.

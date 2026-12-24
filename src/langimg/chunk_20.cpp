@@ -293,8 +293,8 @@ void func_800394D8(Item20 *p, Scene20 *s) {
         }
     }
     if (!done) {
-        func_8003FC28(s, 7, p->m_0C[p->m_0A]->m_43);
         f = 0;
+        func_8003FC28(s, 7, p->m_0C[p->m_0A]->m_43);
         func_800394D8_find(s->m_5C, p->m_0C[start]->m_08, &f);
         if (f && f->m_04) {
             f->m_04(s, 1, p->m_0C[start]);
@@ -306,8 +306,8 @@ void func_800394D8(Item20 *p, Scene20 *s) {
         }
         p->m_0A = start;
         func_80037E70(p->m_0C[start], (Scene20 *)x, p, -1);
-        p->m_0A = cur;
         f = 0;
+        p->m_0A = cur;
         func_800394D8_find(s->m_5C, p->m_0C[cur]->m_08, &f);
         if (f && f->m_04) {
             f->m_04(s, 0, p->m_0C[p->m_0A]);

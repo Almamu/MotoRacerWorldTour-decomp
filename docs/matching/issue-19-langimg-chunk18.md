@@ -170,3 +170,22 @@ before the angles' copy), and the struct copies' `$t2`-`$t5` (here
 `$t1`-`$t4`). A pointer to the turn matrix (`MATRIX *pm = &r`, the
 permuter's idea) gives the original's structure there (38 runs) but moves
 every register after it.
+
+
+## Group 2j, greedy sweep by aligned count
+
+`tools/sweep.py` run greedily (dowhile, swap, split; keep the best, sweep
+again) with each variant scored by its *aligned* difference (difflib over
+the two instruction lists, branch offsets ignored) instead of by position:
+a variant one instruction longer reads as hundreds off by position while
+it is closer. Counts are position / aligned, before -> after.
+Swaps that moved a store or a read across a call it feeds were dropped
+(checked against the original's order).
+
+- `func_80035904`: 563/173 -> 563/167: `k = ... >> 12; k <<= 12;` and
+  `func_80099690(&c, n)` in a `do { } while (0)`.
+- `func_80036964`: 588/374 -> 399/259: `func_800372E8(&m, &o->m_10)`, the
+  `func_80096E28` call and `o->m_D4.y -= 0x7F8` in `do { } while (0)`s.
+  A swap of `func_80099DA0(&t, ...)` after the `VecCopyL18(&c, &t)` that
+  reads it was offered and dropped.
+- `func_80035518`: no variant better (18/18).

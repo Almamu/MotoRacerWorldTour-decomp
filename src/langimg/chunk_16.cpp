@@ -109,7 +109,9 @@ void func_80031500(Bike *b) {
     w = b->m_2A0;
     b->m_488 = 0;
     if (dot < 0x20000) {
-        dot >>= 5;
+        do {
+            dot >>= 5;
+        } while (0);
         func_800995C4(&w, CLAMP16(dot, 0, 0x1000));
     }
     {
@@ -204,8 +206,8 @@ void func_80031500(Bike *b) {
             }
             u = &b->m_45C;
             func_800996D4(&p80, 10 - b->m_518, u);
-            func_8009975C(&p70, &p80, 11 - b->m_518);
             func_8009975C(&p90, &b->m_51C, 11 - b->m_518);
+            func_8009975C(&p70, &p80, 11 - b->m_518);
             func_80099898(&p50, &p70, &p90);
             VecCopyL(u, &p50);
             func_800990E8(u, 26);
@@ -407,8 +409,8 @@ void func_80031500(Bike *b) {
         p60.vy = 0;
         p60.vz = -b->m_45C.vx;
         k = func_80099C20(&w, &p60, 26) >> 14;
-        rr = CLAMP16(r, 0x333, 0xF33);
         m = b->m_motor;
+        rr = CLAMP16(r, 0x333, 0xF33);
         z = m->m_144 * (0x1000 - rr) / 4096 + 0x1000;
         k = MULSHIFT(k, z, 12);
         k = CLAMP16(k, -0x1000, 0x1000);
@@ -518,7 +520,9 @@ int func_80032A14(Bike *b) {
     int t = r;
     int lo, hi, f;
 
-    lo = 0;
+    do {
+        lo = 0;
+    } while (0);
     hi = 0x1000;
     if (b->m_58 == 2) {
         Motor *m = b->m_motor;
