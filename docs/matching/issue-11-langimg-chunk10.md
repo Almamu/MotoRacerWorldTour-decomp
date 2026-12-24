@@ -35,7 +35,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_8002659C` | matches | the bike's reset |
 | `func_80026648` | matches | once `func_80099D48` was declared to return its vector, as it does |
 | `func_80026720`, `func_800269C4`, `func_800269F0` | match | the motor's functions in the current gear |
-| `func_8002675C` | parked | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's 0 arm (6 off, group 1l) |
+| `func_8002675C` | matches | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's copy kept with `OPAQUE` (group 1l) |
 | `func_80026BCC` | parked | the engine speed's step: two registers (3 off, wave 4) |
 | `func_8002726C` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
 | `func_80026A1C` | matches | the clutch's engagement: its unsigned copy taken in the first test (wave 4) |
@@ -235,3 +235,16 @@ mention `r`). With `r` in the outer test (`r < 0 ? 0 : s <= 0x1000 ? r
 : 0x1000`) all three arms are in `$a0` as the original, but the copy
 back into `r` goes (GCSE propagates it into the min's arm and CSE then
 the slt), one instruction short (127).
+
+## Group 1l, second pass: `func_8002675C` matches
+
+The outer test on `r` and the inner one on the copy, `r = r < 0 ? 0 : s
+<= 0x1000 ? r : 0x1000;`, put all three arms into one temporary (`$a0`)
+as the original, and the copy back into `r` is the one GCSE then removes
+(127 off, one instruction short): with `r = T` available in the
+minimum's arm, it replaces `r` there by `T`, and CSE does the same for
+the `slt` once `T` lives longer than `r`. `OPAQUE(r)` (match.h's empty
+asm) after the clamp makes `r` a new value neither pass can see through,
+and the function matches. Nothing in plain C kept the copy: the clamp
+in an inline's return value, as an if/else into a second variable
+copied back, and the minimum through an inline were all 127.
