@@ -250,3 +250,22 @@ clamp through a temporary 32-34, `v = a / 4` 52.
   local to their blocks are allocated by local alloc, which doesn't look
   at preferences, and get `$v1`. Neither change alone matches (the
   shared variable: 13 aligned; counts per block: 26).
+
+## Group 3v
+
+`func_800692EC` (30 aligned, unchanged). Read off the original's
+registers: the quarter is `a / 4` with its operand copied into `$v0`
+(expand_divmod's temporary, the copy in both arms of the sign test) and
+the result in `$s0`. The clamp's result is a separate pseudo (`$v1`),
+copied into `v` in the `st == 2` test's delay slot, and `-v` sits in
+`$a0` (a's register). `v = a / 4;` with the clamp into a block-local `c`
+(`int n = -v; int c = n < -0x1000 ? ... : n; v = c;`) gives the
+division's copy, the clamp's branches and the copy into `$s0` as the
+original. But `n` and `c` both prefer `$v1`/`$a1` (`.greg`), so `n`
+(allocated first) takes `$v1` and `c` `$a1`, and everything after is one
+register up: the speed in `$a2`, the state in `$a3`, and the hoisted
+constants' reloads from `$t0` (58 aligned, 277 instructions: the
+known `nop` for the next call's argument). Declaring `c` first gives `c`
+`$a1` (its `$v1` is pruned for `n`). Neither `a = -v` for `n`, nor the
+clamp as `if`s or split ternaries, nor a `do` around `v = c` gave
+better than 25-34 aligned, and none of them under 276 instructions.

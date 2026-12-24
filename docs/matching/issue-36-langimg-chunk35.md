@@ -424,3 +424,14 @@ identical arms are still the workaround.
   before the stores. Spelling the address `j + row`, `&j[row]`, by
   bytes either way round, or through a local `Run35 *`: the same (5). Casts
   that put `j * 8` first change the loop (200 instructions).
+
+## Group 3v
+
+`func_800583BC` (1 aligned): in sched2, the case block's reload (`lw $t1,
+0xB4($sp)`) only feeds the `sll`. Scheduling backward from the `addu`,
+the `sll` is placed first, and the reload is then ready together with
+the table's `addiu` and `lui`. At equal priority the load always wins
+the tie, so it comes out after the `lui`. The original's order (`lw`,
+`lui`, `addiu`, `sll`) needs the `lui` to have a higher priority than
+the reload in that block, which none of the forms of `T[kind]` tried
+here gives.
