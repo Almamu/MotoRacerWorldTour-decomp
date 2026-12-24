@@ -326,3 +326,50 @@ the camera into `$s0`.
   projection from the camera and draws each part's quads with `rtpt`,
   `rtps` and `avsz4` in a three-deep loop, spilling through `$s6` (its
   stack slots at 0x48 to 0x68 reloaded at each use).
+
+## Group 4, wave 4r
+
+- **`func_8007A198` is compiled C** (chunk_52b, 332 instructions; written
+  and parked, 28 off). The verdict: everything spilled goes through one
+  register, `$s6` (saved, and used for nothing else), each stack slot
+  reloaded at its use and written back (`lw $s6, 0x50($sp); addiu $s6,
+  $s6, -5; sw $s6, 0x64($sp)`): GCC 2.x reload with one spill register,
+  its slots in pseudo order. The draft compiled the same way (`$s5` its
+  spill register at first), and the store to `D_800C8C70` after the
+  saved-register restores is GCC's too: sched2 runs after the epilogue
+  is in place and moved the store there in the draft as well.
+- What it does: it copies the mesh's parts (four points, 32 bytes each)
+  and their quads' colours and UVs (16 bytes each) to the scratchpad, asks
+  `func_8001E1C8` which groups of copies the camera sees (a byte each,
+  after the quads), sets the projection from the camera's lens as
+  `func_80079DC0` does, the light matrix from the view and the rotation
+  from view times the model's matrix, then for each seen group and each
+  part draws the part's quad (`POLY_FT4`) at each of its run of
+  positions: the position less the camera's, `>> 5`, turned by the light
+  matrix (`mvmva` without nops) into the GTE's translation; points 0, 1
+  and 3 with `rtpt`, point 2 with `rtps`, linked at `avsz4`'s depth.
+- Three findings took it from 326 off to 28:
+  - **Each copy loop on its own pointer.** One `d` for both scratchpad
+    loops and the visibility bytes made `d` a register for the whole
+    function (226 to 103 aligned when changed). The original's slot
+    0x48 gets the first loop's end, then the second's (stored in the
+    first call's delay slot), and the loops step registers of their own:
+    `e` for the first loop, `f = d` for the second, `d = e` and `d = f`
+    after them.
+  - **The position's offset in three steps.** `x = pp->vx; ... x -= cx;
+    ... x >>= 5;` (the three loads, then the three subtractions, then
+    the shifts) for the first position and the next ones in the loop:
+    the more references give `x`, `y` and `z` the priority to take
+    `$t1`, `$t0` and `$a3` before the loop's pointers (101 to 36 off,
+    then 28).
+  - **Locals for the values copied** (eight words, then four, then the
+    quad's five), as the original loads them all before storing.
+- Left: the camera's translation is read through `long *b =
+  c->m_view.t;`. In the original `b` is in `c`'s `$s0`, stepped in place
+  after `b[0]` was read as `0x74($s0)` (combine folding the first use).
+  Here `b` is a local of its own (`$v0`). Reusing `c` for it (`c = (Camera
+  *)c->m_view.t;`) steps `$s0` in place but before the first read (30
+  off); a function-level pointer reused for it (`s`) gives the folded
+  read but its own register. The view matrix and `r` also swap `$s1`
+  and `$s2` (local-alloc ties: `rp` lives two insns shorter); the order
+  of their declarations and assignments changes nothing.
