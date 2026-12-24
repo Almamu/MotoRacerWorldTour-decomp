@@ -79,7 +79,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
 | `func_8008D27C` | matches | a vector's squares summed (GTE `sqr`) |
 | `func_8008D2B0` | matches | a vector's length |
 | `func_8008D2DC` | matches | the two-bone solver (Group 4 pass) |
-| `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (71 off, 64 aligned) |
+| `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (55 off, 52 aligned) |
 | `func_8008DFA0` | matches | a square root (Group 5, wave 4j) |
 | `func_8008E054` | matches | a node eased towards a point |
 | `func_8008E0C4` | matches | the channels from a table (Group 5, wave 4j, continued) |
@@ -319,3 +319,16 @@ GTE_MFC2(e, 11)`) give that order and the four-opcode shape; before, `m00
 high and low halves take `$v0`/`$v1` the other way round (the declaration
 order, `b = b | (a << 16)` in the low half's variable, and the results'
 variables swapped back for the last column are all worse).
+
+## Group 5v
+
+`func_8008D880` from 64 aligned to 52 (71 to 55 off). The quaternion's
+matrix entries: the diagonal first (`m22`, `m11`, `m00`, 54), then the
+off-diagonal ones with `m01`, `m10`, `m20`, `m21` as one expression each
+(`m01 = (xy - wz) * 2;`) and `m02`, `m12` split (`m02 = xz + wy; m02 *=
+2;`), 52 (a sweep of the 720 orders of the six and the forms of each).
+That put the rotation's matrix pointer in `$t0`, the original's. Left:
+the original computes `m00` first, then `m01`, `m10`, `m11`, with `xy`
+in `$a3` and `xx`/`yy`/`zz` in `$t3`/`$t4`/`$a0`; ours does the
+diagonal first. The source order the original's schedule suggests (the
+draft's) is 64.

@@ -69,7 +69,7 @@ with it).
 | `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `func_800846FC` | matches | the globals cleared |
-| `func_80084720` | parked | the progress gauge: 189 off |
+| `func_80084720` | parked | the progress gauge: 202 off, 94 aligned |
 | `func_80084B1C` | matches | the dashboard |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
 | `func_80084E1C` | parked | the map's edge markers: 259 off, registers |
@@ -404,3 +404,23 @@ each kept swap checked to keep the meaning):
   giv per field (five pointers). `int *q = &r->m_10;` and the four reads
   through it: no change (CSE folds `q` back into the addresses, so loop
   sees the same address givs); `q` through an empty `asm` is worse.
+
+## Group 5v
+
+- `func_80084720` from 156 aligned to 94. The lap's two positions read
+  into locals before the test (`at = r->m_10; int at2 = r->m_14;`, then
+  `bit = 1 << -at; at = at2;` in the branch), as the original loads both
+  there: 146. The second read as `f->m_2E8[i].m_14` instead of through
+  `r`: 94 (the rest of the loop's saved registers line up), though it
+  makes an index giv (`i * 0x568` stepped in `$t4`) where the original
+  steps a pointer. The `-dL` dump shows why the original's `+0x10`
+  pointer also serves 0x38 and 0x43 and ours doesn't: each field's
+  address giv has `add (plus (plus f 744) off)`, and `express_from`
+  can't relate two of those nested forms, so no address giv combines with
+  another (only `r` itself with `m_00`). Not found: a form whose adds
+  nest so that 0x38 and 0x43 are `m_10`'s plus a constant. A `Pos57 *q
+  = (Pos57 *)&r->m_10;` (fields at 0, 4, 0x28, 0x33) or `u8 *q` is folded
+  back by CSE (146) or, through `int *` with byte offsets, isn't a giv at
+  all (171); every mix of `r`, `q` and `f->m_2E8[i]` for the five reads
+  is 94 at best; reading all five into locals in any order (120 orders)
+  is 138 at best.

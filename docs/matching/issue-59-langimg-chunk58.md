@@ -287,3 +287,12 @@ and `free` declarations went (`psyq.h` has them).
   division in the source (as `d0 = x - y; f = ...; d0 *= (short)f;` or
   `int x0 = c->m_48.x;` first) change nothing: the first scheduling pass
   puts them back.
+
+## Group 5v
+
+- `func_80086424` (45 aligned): with sched1 deciding the order, none of
+  these moves it: the fraction stored first, last or between the pairs,
+  the products through `c->m_58` (CSE gives the same insns), `r`
+  unsigned, the duration read again for the division, the fraction in a
+  block-local `short`. The fraction's division in a `do { } while (0)`
+  is 43 aligned but 86 by position.

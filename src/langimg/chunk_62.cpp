@@ -438,8 +438,9 @@ void func_8008D2DC(Bone62 *o, int k) {
 }
 
 #ifdef NON_MATCHING
-// Registers (71 off, 64 aligned): the matrix part's temporaries (the
-// original keeps m[0][2] in $s0, cz's), and in the rotation the high halves
+// Registers (55 off, 52 aligned): the matrix part's temporaries (the
+// original keeps m[0][2] in $s0, cz's, and computes m[0][0] first), and in
+// the rotation the high halves
 // and the low ones swap $v0 and $v1. The rotation's columns are loaded
 // high, z, low into three variables reused for each column and for the
 // mfc2s (the original's $v1, $a0, $v0 for both).
@@ -587,12 +588,11 @@ void func_8008D880(Bone62 *o, int k) {
             yz = (cy * cz) >> 12;
             wx = (dot * cx) >> 12;
         }
-        m00 = 0x1000 - (yy + zz) * 2;
-        m01 = xy - wz;
-        m01 *= 2;
-        m10 = (xy + wz) * 2;
-        m11 = 0x1000 - (xx + zz) * 2;
         m22 = 0x1000 - (xx + yy) * 2;
+        m11 = 0x1000 - (xx + zz) * 2;
+        m00 = 0x1000 - (yy + zz) * 2;
+        m01 = (xy - wz) * 2;
+        m10 = (xy + wz) * 2;
         m02 = xz + wy;
         m02 *= 2;
         m20 = (xz - wy) * 2;
