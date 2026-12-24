@@ -182,6 +182,10 @@ extern SoundSlot *D_800C9EE4;
 #define VCALL(o, i) ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
 #define VCALL1(o, i, a) \
     (((int (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
+// The same, for a method whose result isn't used (declared void: its function pointer and vtable take the other
+// registers, func_80040E98)
+#define VCALL1V(o, i, a) \
+    (((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
 extern VtEntry D_800C4EA8[]; // the vtable
 extern char D_800C4EA0[];    // the default name
@@ -954,12 +958,6 @@ static inline void Reset23(void *p) {
     t->m_A94 = t->m_A94 & ~Bit23(0) & ~Bit23(1) & ~Bit23(2) & ~Bit23(3);
 }
 
-#ifdef NON_MATCHING
-// 576 of 621 off, nearly all of it one instruction out of place from the start: the original loads the scene's mode
-// into the m_64 load's delay slot before the store to m_04 (into $a1), GCC after the store (into $a0); with -fno-gcse
-// that part is right but the rest is further off. The keys as references (spilled pointers, as the original), the
-// four flag clears through Bit23 (four ands, not one) and the second pointer to the names (on the stack) are the
-// original's.
 /* The menu's frame: by the scene's mode, the key's record started (mode 0) or the keys read
  * (mode 6: back, a choice, the options), then the scene's flag 0x40 from the state. */
 int func_80040E98(Named *o) {
@@ -982,12 +980,18 @@ int func_80040E98(Named *o) {
         a->m_04 = o->m_64;
         mode = a->m_A90;
     }
-    o->m_15C = 1;
-    reset = 0;
-    if (((Scene *)o->m_A0)->m_A90 == 1 || ((Scene *)o->m_A0)->m_A90 == 4) {
-        v = ((Scene *)o->m_A0)->m_A84;
-    } else {
-        v = ((Scene *)o->m_A0)->m_A80;
+    {
+        // read before the store to m_15C, which ends its value's life for global CSE (read after it, the pointer is
+        // kept from here to the end and every register after it changes)
+        Scene *b = (Scene *)o->m_A0;
+
+        o->m_15C = 1;
+        reset = 0;
+        if (b->m_A90 == 1 || b->m_A90 == 4) {
+            v = b->m_A84;
+        } else {
+            v = b->m_A80;
+        }
     }
     names = v;
     done = 0;
@@ -1009,7 +1013,7 @@ int func_80040E98(Named *o) {
         }
         l = o->m_A8;
         if ((u32)(o->m_13C - 2) < 2) {
-            VCALL1(o, 23, 1);
+            VCALL1V(o, 23, 1);
         }
         func_80044BF8(l);
         if (o->m_130 != -1) {
@@ -1126,8 +1130,8 @@ int func_80040E98(Named *o) {
                     o->m_170 = 10;
                     o->m_160 = 0;
                 } else if (k30) {
-                    D_800D49EC = 4;
                     quit = 1;
+                    D_800D49EC = 4;
                 } else if (k10) {
                     quit = 1;
                 } else if (k14) {
@@ -1153,13 +1157,13 @@ int func_80040E98(Named *o) {
                 if (on) {
                     func_8006F7A0();
                 }
-                VCALL1(o->m_138, 22, 1);
+                VCALL1V(o->m_138, 22, 1);
                 Reset23(o->m_A0);
-                VCALL1(o, 22, 0);
-                VCALL1(o, 23, 0);
+                VCALL1V(o, 22, 0);
+                VCALL1V(o, 23, 0);
                 if (one) {
-                    VCALL1(o->m_138, 24, 1);
-                    VCALL1(o, 24, 0);
+                    VCALL1V(o->m_138, 24, 1);
+                    VCALL1V(o, 24, 0);
                 }
                 o->m_15C = 0;
             }
@@ -1189,11 +1193,12 @@ int func_80040E98(Named *o) {
     }
     {
         int b = 0;
+        Scene *s = (Scene *)o->m_A0;
 
         if (o->m_13C == 1 || o->m_13C == 3) {
             b = 1;
         }
-        ((Scene *)o->m_A0)->m_A94 = (((Scene *)o->m_A0)->m_A94 & ~0x40) | (b << 6);
+        s->m_A94 = (s->m_A94 & ~0x40) | (b << 6);
     }
     if (o->m_13C == 3) {
         Cue23 *c = func_80044C54(o->m_A8);
@@ -1206,10 +1211,7 @@ int func_80040E98(Named *o) {
         func_8005C0E4(o->m_138);
     }
     if (o->m_state != -1) {
-        func_80078FE8(D_800CBC94, o->m_state)->m_14[0] |= 1;
+        *(u32 *)func_80078FE8(D_800CBC94, o->m_state)->m_14 |= 1;
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_23", func_80040E98);
-#endif

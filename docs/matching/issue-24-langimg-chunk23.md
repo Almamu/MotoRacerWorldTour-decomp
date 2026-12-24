@@ -32,7 +32,7 @@ return 0 or 1, or nothing.
 |---|---|---|
 | `func_8003F6B8` | matches | a scene's items' object lists |
 | `func_8003F740` | matches | eight script handlers set by name |
-| `func_80040E98` | parked | the menu's frame by mode: one instruction out of place from the start |
+| `func_80040E98` | matches | the menu's frame by mode: the scene's pointer read before a store, the void method calls (Group 2d, wave 4) |
 | `func_8003FC28` | matches | a sound from one of two tables |
 | `func_8003FC94` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
 | `func_8003FCF8` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
@@ -157,3 +157,23 @@ the chunk's `--small-externs`, `%gp_rel` in the original). `Named` got
 the list at 0xA8, the records at 0xB0 and `m_130`, `m_140` became
 signed (`lb`), `NamedOwner` its vtable and fields to 0x494, `Scene` its
 `m_04`.
+
+### Group 2d, wave 4
+
+`func_80040E98` matches, from 576 off. The instruction out of place at
+the start wasn't the scheduler's: global CSE's PRE kept the scene's
+pointer, loaded for the mode's tests after the store to `m_15C`, in a
+register from the start to the flag 0x40 at the end (the switch's
+default path has no store in between), which moved every register
+after it. Read into a local before that store (`Scene *b = o->m_A0;
+o->m_15C = 1; if (b->m_A90 == 1 || ...)`), its value dies at the store
+for GCSE (a store kills every load in 2.91.66's gcse), the end reloads
+it and it was 234 off. Then two shapes: mode 6's `k30` branch as
+`quit = 1; D_800D49EC = 4;` (in the other order its tail is
+cross-jumped with the `k14` branch's `D_800D49EC = 6; quit = 1;`), and
+the flag 0x40's scene pointer a local read before the state's test (16
+off, only the four virtual calls' registers). The virtual calls whose
+result isn't used are through a `void` function pointer (`VCALL1V`):
+returning `int`, the function pointer takes `$v0` and the vtable `$v1`,
+the original's other way round. The record's flag at the end is a word
+(`lw`/`ori`/`sw`: `*(u32 *)p->m_14 |= 1`).

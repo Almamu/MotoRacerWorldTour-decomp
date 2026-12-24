@@ -63,7 +63,7 @@ global (`D_800C4D78`).
 | `func_80033720` | parked | the bike's state for the frame: the short angle's first loop, a factor's copy (101 of 383 off, wave 3) |
 | `func_80033D1C`, `func_80034A08` | match | a vector's shorts passed on |
 | `func_80033D4C` | matches | the view reset |
-| `func_80033E4C` | parked | the view each frame: the digits' loop and a flag's `sltiu` (183 off, 205 of 209 instructions built) |
+| `func_80033E4C` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
 | `func_80034190` | matches | a vector halved, clamped and smoothed |
 | `func_8003425C` | matches | a camera from the view (inline helpers, see below) |
 | `func_8003442C` | parked | the rider drawn through its kind's pointer to member: saved registers (225 off) |
@@ -196,3 +196,17 @@ A sweep of the parked functions with `--cflags=-fno-gcse` and
 vector's pointers, the clamp loop's order); the others here are further
 off with either. If it is brought to a match, the chunk can be cut after
 it (its neighbours are parked or match without the flag).
+
+## Group 2d, wave 4
+
+`func_80033E4C` matches, from 183 off. Its digits' loop decrements the
+digit's index at the top of the body (`for (; i < 3; i++) { k--; ... }`
+from `k = strlen(str)`), not in the `for`'s step from `strlen(str) - 1`:
+the original's `addu $s0, $v0, $zero; addiu $s0, $s0, -1` before the
+loop and the dead `addiu $s0, $s0, 1` after it are loop.c's giv start
+and final value for the decrement moved into the delay slot (66 off with
+that). The blink is `k = m->m_2E8 && !(c < 3);`: `slti` then `sltiu`,
+where `if (m->m_2E8) k = (c < 3) == 0;` gave `xori` (`u8 t = c < 3; k =
+t == 0;` matched too). The light's pick is an `if`/`else` of two calls,
+not one call with `?:` in its argument (that one set the argument
+first and overrode it).
