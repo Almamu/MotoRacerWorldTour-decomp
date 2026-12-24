@@ -343,3 +343,19 @@ in `$s3` as in the original, and `q0` a register (`$t2`). But `x` and
 aligned, 314 built. `flag` for both 171 (310 built), `ws`/`flag` 175 (7
 runs), `flag`/`sz` 195. A form whose variables rank below `q0` (1404)
 would be the next step.
+
+## Group 1t: `func_8001FCC8` and `func_8001FEE4` (unchanged)
+
+- `func_8001FCC8` (15 aligned): the camera's position read after
+  `GTE_SET_TRANS_0()` gives the counter and `cx`/`cy` the original's
+  `$t8`, `$t7` and `$t6` (shorter lives put `cx` and `cy` above the
+  counter), but the three loads then come after the `ctc2`s (9
+  aligned, 2 runs out of place); the original loads them before the
+  table's `-= 50`, as here. Read after `ot -= 50` it is unchanged (15).
+  `for (; i; ...)`, `i--, e++`, `i > 0`: 15; `i-- != 0` 32; `i = 100` in
+  the `for` or just before the loop 22. `tools/sweep.py split` found
+  nothing.
+- `func_8001FEE4` (24 aligned): the table read first, between the code
+  and the depth limit, or last: 24 each. In the original the table is
+  `$s2` (after the depth limit's `len - 5`, `$s0`) and the depth limit
+  `$t9`, so the table ranks below the hoisted `len - 5` there.

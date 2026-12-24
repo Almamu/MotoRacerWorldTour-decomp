@@ -232,3 +232,6 @@ shorter-lived one first (the `2`, loaded after `m_58`), and it gets
 loaded before it (sched2 then moved the load of `2` into the `lb`'s
 delay). `2 == b->m_58`, `b->m_58 - 2 == 0`, a `(u8)` cast, a comma, and
 a `switch` with one case all give the same.
+With the barrier, the halving's other spellings were worse: `h = r + q;
+h /= 2;` 58, `(q + r) / 2` 27, the two subtractions folded into the
+sum 6 (821 built) or 41.
