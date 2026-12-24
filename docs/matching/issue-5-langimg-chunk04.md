@@ -49,7 +49,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001ACE4` | parked | a plane test through the GTE: scheduling, registers |
 | `func_8001AD78`, `func_8001AD9C`, `func_8001AE40` | match | a ratio, an interpolation, a plane crossing |
 | `func_8001AF3C`, `func_8001AFB0` | match | positions to cells and back |
-| `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers (4 off, 3 aligned, group 1ac) |
+| `func_8001AFF4` | matched (group 1ad) | the floor's height under a position, by the slope of the cell's half (GTE) |
 | `func_8001B15C` | match | a position put back on the floor along the slope's normal (GTE; group 1ab: the light matrix as five `GTE_CTC2`s) |
 | `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors; 73 aligned, group 1u) |
 | `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
@@ -560,3 +560,19 @@ stores or loads with no call between them).
   dividend; the original's is the divisor's `$v1`). The quotient or
   divisor in variables, `m <<= 12` first (that ties it to the divisor,
   but in `$v0`, 10 aligned) or `d` reused for it are no better.
+
+## Group 1ad: `func_8001AFF4` matched (3 aligned to 0)
+
+- The zeroes back in the original's order (`l2` before `bk0`) make `l2`'s
+  life one insn longer (prio 2000), under `b`'s 2105. `b`'s priority came
+  down instead: `a = b;` without its `do` (one reference fewer: 5 refs,
+  1754), declared before `a` and with `l1`'s half read as `g->m_30[0]`
+  (each needed: either back gives 4 off). `l2` then gets `$t1` and `b`
+  `$t2` with the zeroes in order (2 off).
+- The quotient: the original's `$v1` is the divisor's, and `q << 5` is in
+  `$a0`, not tied to `q`. Both ties fail when the dividend and the shifted
+  quotient are one variable set twice in the block (two deaths, so global
+  and not tied): `int h = m << 12; h = (h / a[1]) << 5;`. The quotient is
+  then tied to the divisor (`$v1`), `g->m_y`'s `$v0` comes before it, and
+  `q << 5` falls to `$a0`. Reusing `d` for it is the same but moves `d`'s
+  earlier `mfc2` into `$a0`; `m` reused, 4 off.

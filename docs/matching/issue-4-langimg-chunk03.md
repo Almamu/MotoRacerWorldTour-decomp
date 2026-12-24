@@ -264,3 +264,16 @@ The shape first, then the registers, by `func_80016C3C`'s recipe:
   of the identity's block, where the original interleaves them. The
   identity first, after the translation's stores, the copy in a `do` or
   an inline, or the address in a block's pointer local are worse.
+
+## Group 1ad: `func_80018954` (still 9 aligned)
+
+- Without the `do`, `&m` in a pointer local (set before `pos`'s copy,
+  after it, or declared first and set after) and passed to both the
+  identity and `Mul03`, or the identity before the copy: 103 insns, 14-17
+  aligned (`&m` still hoisted to the top, then copied into `$a1`).
+- A `register MATRIX *mp asm("$5")` there (only to see the schedule) is
+  ignored by this GCC: `&m` is in `$v0`, also hoisted, though the `sxy`
+  copy then lands among the identity's stores as in the original. The
+  original's `addiu $a1, $sp, 0x40` comes after `o`'s loads from `$a1`, as
+  if `&m` were the hard register already in sched1 (an anti-dependency on
+  `o`); no source form found for that.

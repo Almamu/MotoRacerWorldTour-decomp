@@ -816,19 +816,12 @@ void func_8001AFB0(Grid *g, SVECTOR *c, Vector3 *v) {
     v->vz = (c->vz << 5) + g->m_z;
 }
 
-#ifdef NON_MATCHING
-/* Registers (4 off, 3 aligned; 23 aligned before group 1ac). func_8001B15C's form (the slope's
- * three words read first, then all eight as single ctc2s, the arms' zeroing without its dos) and
- * the IR as single mtc2s, the 0 a variable set between dx and dz (so it's in $a1, as the original,
- * not a reload's $s0); bk0 zeroed before l2 gives b and l2 the original's $t2 and $t1. Left: those
- * two zeroes in each other's order, and the quotient in $a0 (tied to the dividend; the original's
- * $v1 is the divisor's) */
 /* The floor's height under a position (24.8), from the slope of the half
  * of the cell it's in (the other half's when a second slope is set and the
  * position is past its line), and that slope's normal in n when given. */
 int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
-    short *a = g->m_14;
     short *b = g->m_30;
+    short *a = g->m_14;
     int w = g->m_2C;
     int l0;
     int l1;
@@ -844,8 +837,8 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
     if (w & 0x8000) {
         l0 = 0;
         l1 = 0;
-        bk0 = 0;
         l2 = 0;
+        bk0 = 0;
         bk1 = 0;
     } else {
         int s;
@@ -854,7 +847,7 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
         s = *(int *)D_800BF3A0[w & 0xFFF];
         bk1 = b[3];
         l0 = (u32)s >> 16;
-        l1 = (s & 0xFFFF) | (b[0] << 16);
+        l1 = (s & 0xFFFF) | (g->m_30[0] << 16);
         l2 = (u16)b[1] | (b[2] << 16);
     }
     {
@@ -882,9 +875,7 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
         GTE_GET_MAC13(d, m);
     } while (0);
     if (d > 0) {
-        do {
-            a = b;
-        } while (0);
+        a = b;
         GTE_MFC2(m, 26);
     }
     if (n) {
@@ -897,11 +888,10 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
         n->vx = x;
         n->vz = z;
     }
-    return (g->m_y >> 8) - (((m << 12) / a[1]) << 5);
+    int h = m << 12;
+    h = (h / a[1]) << 5;
+    return (g->m_y >> 8) - h;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001AFF4);
-#endif
 
 /* A position put back on the floor (func_8001AFF4's slopes): when it's
  * under the slope of the half it's in, it's moved out along that slope's
