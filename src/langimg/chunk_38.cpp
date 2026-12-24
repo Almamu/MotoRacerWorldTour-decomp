@@ -948,8 +948,6 @@ static inline int Bump38At(Own38 *o, Coll38 *c, Vec38 *p) {
     return h;
 }
 
-#ifdef NON_MATCHING
-// Registers only: 1000 times the distance is left in $v1 where the original has $v0 (2 off).
 /* A bike's step: the replay's bike set from the recording, a player's
  * bike through its physics, its wheels kept on the track. */
 int func_8005E3A4(Own38 *o, Bike38 *b) {
@@ -986,7 +984,9 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
                         VecCopyL38(&m->m_64, &pos);
                         *(Mat38 *)m->m_34 = mt;
                         func_800998D0_38(&d, &m->m_64, &m->m_78);
-                        v = func_8009923C(&d) * 1000 / dt;
+                        v = func_8009923C(&d);
+                        v *= 1000;
+                        v /= dt;
                         if (m->m_110 < v) {
                             m->m_14A = 0;
                             m->m_149 = 1;
@@ -1143,9 +1143,6 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
     func_800642D0(b->m_30);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_38", func_8005E3A4);
-#endif
 
 int func_8005EE48(void *o, Bike38 *b) {
     Body38 *m = b->m_30;

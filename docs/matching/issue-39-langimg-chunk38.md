@@ -87,7 +87,7 @@ global (`D_800CB3C8`).
 | `func_8005E0D8` | matches | a bike of kind 1 passed on with the time |
 | `func_8005E1D0` | matches | a value read for a bike of kind 1 |
 | `func_8005E2A8` | matches | a bike of kind 1 passed to `func_8006C694` |
-| `func_8005E3A4` | asm | 681 instructions |
+| `func_8005E3A4` | matched (wave 6) | a bike's step: the replay's or the physics' |
 | `func_8005EE48` | matches | the bike's contact points against two shapes |
 | `func_8005F0D4` | matches | the players' picks copied to the globals |
 | `func_8005F358` | matches | a bike's controls cleared, returned |
@@ -214,3 +214,14 @@ Not it for the last two: the product in a local, `* 125` then `<< 3` or
 (0)`), an inline for the speed, `func_8009923C` as `long` or `u32`, the
 permuter (1300 iterations).
 
+## Wave 6 (group 3h)
+
+`func_8005E3A4` matches. The speed written as three statements on one
+variable, `v = func_8009923C(&d); v *= 1000; v /= dt;`: the product's
+last shift then goes to `$v0` (the call's result register, free once the
+multiply's last `addu` has read it) and the quotient to `$v1`, as the
+original. Every one-expression form (`v = len * 1000 / dt`, the product
+in a local, `v = v * 1000 / dt` after the call, `v = ...; v /= dt;`)
+leaves the shift in `$v1`, its own source. Found by trying the forms
+one after another; the `-dl` dump only showed that local alloc tied the
+shift's result to its source in the other forms.

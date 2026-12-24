@@ -673,11 +673,14 @@ void func_80069FB8(Snd44 *o, Pos44 *x) {
 }
 
 #ifdef NON_MATCHING
-// Registers only (5 off): the original takes the leading-zero count in $v1 and 30 in $v0, GCC
-// the other way round; GTE_LZC as separate mtc2 and mfc2 statements gets 30 into $v0 but moves
-// other registers (20 off). y's distance taken before its test (the permuter's) took it from 6 to
-// 5. Not it: the count in sx itself, 30 in a local, an unsigned count, block-scoped
-// counts, a register variable in $v1 (37 off), the distance before the first test too (15).
+// Registers only (2 off): x's distance goes to $v1 where the original has $v0. The count's
+// subtraction in do { } while (0) (from 5 off) gives the count more weight in global alloc
+// (tools/regprio.py: 5 refs, ahead of the shift's 8 over 13), so it takes $v1 before the shift
+// takes $a3; but local alloc still won't give x's distance and the 30 one register, though their
+// lives don't overlap in the lreg dump. y's distance taken before its test (the permuter's).
+// Not it: the count in sx itself, 30 in a local, an unsigned count, block-scoped counts, a
+// register variable in $v1 (37 off), x's distance before its test (15-25), GTE_LZC as separate
+// mtc2 and mfc2 statements, the count's asm with a memory clobber (all 2 with the do).
 /* A move from the position to (x, y) set up over d frames from frame t: both ends shifted left
  * as far as the larger distance's leading zeros allow (GTE_LZC). */
 void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
@@ -693,7 +696,9 @@ void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
     o->m_2C = o->m_28 + d;
     if (x != ox) {
         GTE_LZC(lz, x - ox);
-        sx = 30 - lz;
+        do {
+            sx = 30 - lz;
+        } while (0);
     }
     dy = y - oy;
     if (y != oy) {
