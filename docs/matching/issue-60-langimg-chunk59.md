@@ -98,3 +98,17 @@ globals.
   the list's start, and the loop tests `r->m_addr != k`. A permuter run
   found the order of the three reads (2 off); the comparison's operand
   order fixed the last two.
+
+## Wave 4g: register priorities from the dumps
+
+- `func_80087900`: 10 to 2 off, read off `tools/regprio.py`'s priorities
+  one register at a time (the steps are in docs/matching_techniques.md,
+  "Register allocation"). Two nested `do { } while (0)` around the
+  divisions put the constant 0x8000000 above the index; a permuter run
+  found `nv` doing two jobs (the kind's flags, then `k * 4`, read back
+  into `k` before the second division), which put the product in `$a0`;
+  the pitch in its own variable, multiplied as `k = p; k *= b;` in one arm
+  and `k = p * a;` in the other, gave it `$v1` without GCC moving a
+  multiply before the branch. Left: the second quotient takes `$a1`
+  because the division's unused remainder gets `$a0` first in local
+  alloc (1 reference over 1 insn against the quotient's 2 over 6).

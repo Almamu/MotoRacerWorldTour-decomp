@@ -362,22 +362,28 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800993C8);
 
 #ifdef NON_MATCHING
 /* The squared length shifted right by n, or 0xFFFFFFFF past 32 bits. */
+// Registers (16 off, from 23): local alloc's order. The original keeps the
+// first square's words in $t0/$t1 and the third's in the same registers,
+// the second's in $v0/$v1 and the high sums in $v1; here the first and
+// second squares' low words are swapped and the first's high word is in
+// $a3. Of every choice of reused variables, the third square in l1/h2 with
+// the high sums kept in h1 is closest.
 u32 func_80099454(Vector3 *v, int n) {
-    u32 l0, h0, l1, h1, l2, h2;
-    u32 sl, sh, tl, th;
+    u32 l0, h0, l1, h1, h2;
+    u32 sl, tl;
 
     SQR64(l0, h0, v->vx);
     SQR64(l1, h1, v->vy);
     sl = l0 + l1;
-    sh = h0 + h1;
-    sh += sl < l0;
-    SQR64(l2, h2, v->vz);
-    tl = sl + l2;
-    th = sh + h2;
-    th += tl < sl;
-    tl = (tl >> n) | (th << (32 - n));
-    th >>= n;
-    if (th) {
+    h1 += h0;
+    h1 += sl < l0;
+    SQR64(l1, h2, v->vz);
+    tl = sl + l1;
+    h1 += h2;
+    h1 += tl < sl;
+    tl = (tl >> n) | (h1 << (32 - n));
+    h1 >>= n;
+    if (h1) {
         tl = -1;
     }
     return tl;

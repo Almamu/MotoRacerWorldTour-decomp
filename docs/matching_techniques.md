@@ -2709,6 +2709,47 @@ order with each pseudo's references, live length, priority and register
 (`--local`: also each block's local pseudos, which local alloc places
 first with the same formula).
 
+The workflow that took chunk_59's `func_80087900` from 10
+to 2 off, one register at a time:
+
+1. Find the two pseudos that are swapped: match the differing instructions
+   to the pseudos (`--keep` and grep the `.lreg` for the insn that sets
+   it) and see which way the order has to change.
+2. Work out how many weighted references (or how much shorter a live
+   range) would reorder them, then look for a source change that adds
+   exactly that to one side: a `do { } while (0)` around the statements
+   that use one value and not the other (two nested ones when one isn't
+   enough: there the constant 0x8000000 had to go from 9 references to
+   17 to pass the loop index), a variable split in two, or one variable
+   doing two jobs.
+3. When the right registers come with the wrong shape, keep the change
+   and look for what else moved (step 1 again), rather than dropping it.
+
+Local alloc counts things the source doesn't show: a division's unused
+remainder (`divmodsi4` sets both) is a pseudo with one reference and a
+one-insn life, so its priority beats a quotient used once or twice
+further down, and it takes the register the quotient wants
+(`func_80087900`'s last 2 off).
+
+**A product apart from its operand needs both arms to mention it.** In
+`func_80087900` the original shifts the pitch into `$v1` and multiplies
+into `$a0` in both arms of an if/else, so they're two variables (`p`
+and `k`). With `k = p * b;` and `k = p * a;` as the arms, GCC's jump pass
+turns it into `k = p * a; if (...) k = p * b;` (the multiply moves before
+the branch). Written `k *= b;` the arms mention `k` and stay put, but
+then `k = p` makes them one register. `k = p; k *= b;` in one arm and
+`k = p * a;` in the other gives both the original's registers and shape.
+
+**Variables reused for a second product.** chunk_68's `func_80099454`
+sums three squares, each a `mult` in an `asm` writing a low and a high
+word. With six product variables (one pair per square) it was 23 off;
+the original reuses registers for the third square's words, and with the
+second square's low word and high word taken again (`SQR64(l1, h2, ...)`,
+the high sums kept in `h1`: `h1 += h0; h1 += sl < l0; ... h1 += h2;`)
+it's 16. A small script that compiled every combination of which
+variables are reused found it; when the original reuses a register for
+a second value, try reusing each variable that is dead by then.
+
 ### Saved register order
 
 A local set on one path only is live, uninitialised, on the others, from

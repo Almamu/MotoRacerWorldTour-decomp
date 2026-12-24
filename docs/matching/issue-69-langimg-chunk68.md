@@ -143,3 +143,14 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   were no better. A local copy of the global for the link, a `volatile`
   read and a permuter run (6,500 iterations) didn't help either.
 
+
+## Wave 4g: register priorities from the dumps
+
+- `func_80099454`: 23 to 16 off. It's all local alloc (one block): the
+  original reuses registers for the third square (its low word where the
+  first square's was, its high word where the first's high was) and keeps
+  the high sums in the second square's register. A script that compiled
+  each choice of reused variables found the best: the third square into
+  `l1, h2` and the high sums accumulated in `h1`. Splitting the `asm` into
+  one for the `mult` and one each for `mflo`/`mfhi` puts the sums in the
+  original's order (low first) but moves the rest (25 off).
