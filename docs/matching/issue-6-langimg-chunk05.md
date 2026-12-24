@@ -271,3 +271,19 @@ $a3`) are folded, and the saved registers: `ns`, the track and `np` are
 `$s4`, `$s0`, `$s1` here, `$s0`, `$s1`, `$s2` in the original (`ns`
 priority 1613 to the track's 2233: it would need about twice its
 references).
+
+## Group 1r: `func_8001C8C0` and `func_8001B974` (unchanged)
+
+- `func_8001C8C0` (30 aligned): the original indexes the sections with
+  the index first (`addu $t3, $s7, $a0`), and the section count through
+  the copy of `sec`. The int sum with the index first for `a`, for `b`,
+  for the count and its `m_next` too, and a `tab` local for all of them
+  all compile the same as the parked C, so GCC canonicalises them. The
+  copy of `sec * 4` kept for `b` (with `$t1 = 0` on the wrap) is still
+  there.
+- `func_8001B974` (13 aligned, 717 instructions for 715): what is left
+  is the track's pointer, spilled to 0x70. The original keeps it in
+  `$t2` from the rival's `t->m_74 = e` store through the call's argument
+  and the `t->m_84 = -1` after the label, so there it is a pseudo of its
+  own, not a reload. A copy is folded back into `t` by CSE (wave 8), as
+  long as `t` lives longer than the copy.

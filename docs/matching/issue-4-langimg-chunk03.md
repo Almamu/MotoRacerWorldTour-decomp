@@ -216,3 +216,15 @@ expression) was worse: 73 to 78 aligned.
   0x20` after the `ctc2`s of the Z scale factors. A pointer `rp = &rot`
   for all three uses (56), `rot.t - 5` for the projection's (59), and the
   two calls in an inline of their own (59) changed nothing.
+
+## Group 1r: `func_80018954` (still 45 aligned)
+
+Inside the whole-body inline (`ScreenPos03`), the identity and the
+position copy through a nested inline taking `&m` and `&pos`
+(`IdentTrans03`): the 0x1000s now go through `&m` as the original's
+(`sh 0x10($a1)`, `sh 0x8($a1)`, then `0x40($sp)`). The address comes
+through `$v0` and a copy to `$a1`, though, and the position is still
+read at its stack offsets (48 aligned, 9 runs). A pointer local for the
+position (in a block, or at the inline's top) and one for the matrix
+change nothing, because CSE folds them. The subtraction through
+`Sub03(d, m.t, view->t)` is 45.
