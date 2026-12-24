@@ -1108,8 +1108,6 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80084720);
 
 /* The dashboard at x, y for the racer shown (w[1]): its scale, the engine
  * speed, the gear and its warnings, then whether it's lit. */
-#ifdef NON_MATCHING
-// The dashboard declared small, so its address is built at each of the five calls and the frame is 0x28 as the original's; left: the arguments and the race in other saved registers, and the warning flags' compares (sltiu in the original, xori here): 67 off, 28 aligned (from 99 and 34, a greedy tools/sweep.py pass: two do { } while (0)s and two swaps of stores to different globals).
 void func_80084B1C(int x, int y) {
     int *w = &D_800CBD30;
     Racer57 *s = (Racer57 *)w[1];
@@ -1123,22 +1121,21 @@ void func_80084B1C(int x, int y) {
 
         k = (D_800C886C->m_0C << 12) / 320;
         func_80019FA4((int *)&D_800CBCE0, k, k * ((Gauge57 *)w[3])->m_E0 >> 12);
-        func_80019FB0((int *)&D_800CBCE0, x - 0x56, y - 0x2C);
         r = (Racer57 *)w[1];
         a = (int)(r->m_00 << 26) >> 27 == 1;
         b = r->m_30;
-        do {
-            func_80019FBC((int *)&D_800CBCE0, b->m_130);
-        } while (0);
+        func_80019FB0((int *)&D_800CBCE0, x - 0x56, y - 0x2C);
+        func_80019FBC((int *)&D_800CBCE0, b->m_130);
         if (a) {
             int t = w[5];
             int warn = 0;
             int up;
 
             if (b->m_2E8) {
-                do {
-                    warn = ((t & 7) < 3) == 0;
-                } while (0);
+                warn = 1;
+                if ((t & 7) < 3) {
+                    warn = 0;
+                }
             }
             f = 0;
             if (b->m_2E8) {
@@ -1157,7 +1154,11 @@ void func_80084B1C(int x, int y) {
             Put57(&D_800CBD24, b->m_2E4);
             D_800CBD28 = warn;
         } else {
-            D_800CBD26 = b->m_12C;
+            /* read into an int first: stored straight to the short, the
+             * s8 is loaded unsigned and sign-extended by shifts */
+            int gear = b->m_12C;
+
+            D_800CBD26 = gear;
             D_800CBD29 = 0;
         }
         if (D_800C5E14->m_378->m_10->m_52C != 5) {
@@ -1170,9 +1171,6 @@ void func_80084B1C(int x, int y) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80084B1C);
-#endif
 
 void func_80084D58(void) {
     if (D_800D6124.m_t & 0x100) {

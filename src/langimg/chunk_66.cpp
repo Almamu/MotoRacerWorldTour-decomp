@@ -1023,7 +1023,9 @@ Ent66 *func_80096240(int id) {
 }
 
 #ifdef NON_MATCHING
-/* GCC folds the size's size - (size - x) to x, which the original computes; the rest follows (65 off) */
+/* Registers and the scheduler's order at the top: the entry count, the
+ * entries' pointer and the image's offset in other registers (15 off
+ * aligned) */
 /* A pack loaded: its entries, an image sent to VRAM, the rest freed; the
  * PLAL entries' pointers made absolute. */
 int func_80096290(char *name) {
@@ -1032,23 +1034,47 @@ int func_80096290(char *name) {
     int n;
     int x;
     int i;
+    Ent66 *e;
+    char *a;
+    int y;
+    char *b;
+    int m;
 
     D_800C8D94 = h;
     n = h[0];
     D_800CBE88 = n;
-    D_800CBE80 = (Ent66 *)(h + 2);
-    D_800CBE84 = (char *)(h + 2) + n * 12;
-    x = h[1] + n * 12;
-    size -= size - (h[1] + (n * 12 + 16));
+    e = (Ent66 *)(h + 2);
+    D_800CBE80 = e;
+    m = n * 12;
+    D_800CBE84 = (char *)e + m;
+    /* The size cut to the image's end: size - (size - (x + 16)), which the
+     * original computes. Written as one expression it folds to x + 16; with
+     * the inner size updated in place (t) and the outer a copy (r) made
+     * before, combine can't substitute the copy across t's update. */
+    {
+        int t = size;
+        int r = t;
+        int k = h[1];
+        x = k + m;
+        y = x + 8;
+        a = (char *)h + y;
+        y = x + 16;
+        b = (char *)h + y;
+        m += 16;
+        k += m;
+        t -= k;
+        r -= t;
+        size = r;
+    }
     DrawSync(0);
-    func_800AC0B0((char *)h + x + 8, (char *)h + x + 16);
+    func_800AC0B0(a, b);
     DrawSync(0);
     D_800C8D94 = func_800B5730(D_800C8D94, size);
     for (i = 0; i < D_800CBE88; i++) {
         if (D_800CBE80[i].m_04 == 0x4C41504C) {
             int *p = (int *)(D_800CBE84 + D_800CBE80[i].m_00);
 
-            p[2] += (int)D_800CBE84;
+            p[2] = (int)D_800CBE84 + p[2];
         }
     }
     return 1;

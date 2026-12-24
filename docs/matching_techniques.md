@@ -819,6 +819,10 @@ around the `for (j = 4; i < j; j--)` puts `j = 4` in the preheader
   `k = m->m_2E8 && !(c < 3);` (`slti` then `sltiu $s0, $v0, 1`); as
   `k = 0; if (m->m_2E8) k = (c < 3) == 0;` combine folds the test into
   `xori`. Worth a try whenever one `xori`/`sltiu` differs on a flag.
+  The flag set and cleared by a branchless `if` does it as well, in a
+  test of its own: chunk_57's `func_80084B1C` has `if (b->m_2E8) { warn
+  = 1; if ((t & 7) < 3) warn = 0; }` (`slti`, `sltiu $s3, $v0, 1`), and
+  every expression form (`!(a < b)`, `== 0`, `^ 1`, `?:`) gave `xori`.
 - **`if (x == k) c = 1;` as a store-flag.** GCC's first jump pass turns
   `c = 0; ... if (x == 1) c = 1;` into `xori`/`sltiu` whenever it finds
   `c`'s constant set by scanning back from the test (`reg_set_last`),
@@ -1642,6 +1646,14 @@ bigger frame), read the row through one pointer bumped in between:
 
 ### Temporaries and folding
 
+- **`a - (a - b)` kept: update the inner `a` in place, copy the outer
+  first.** Combine folds `size - (size - y)` to `y` however the inner
+  `size` is spelled (a temporary, a copy, a pointer read, an inline). The
+  original's `addu $v1, $a3, $zero`, `subu $a3, $a3, $a2`, `subu $v1, $v1,
+  $a3` is a copy taken before the inner variable is changed: `int t =
+  size; int r = t; t -= y; r -= t; size = r;`. Combine can't move the copy
+  of `t` into the last subtraction across `t`'s own update, so nothing
+  folds (chunk_66's `func_80096290`, 27 to 23 off aligned from this alone).
 - **A call's result in a statement of its own.** `int t =
   func_8004C02C(e) * 281 / 256;` put the multiplication's last `addu` in
   `$v1`, and `t` kept it; the original's is in `$v0` (the call's result
