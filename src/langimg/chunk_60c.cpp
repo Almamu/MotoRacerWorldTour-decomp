@@ -501,4 +501,46 @@ void func_8008B000(Grp60 *o) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60c", func_8008B168);
+#define GTE_RTPS_B60() __asm__ volatile(".word 0x4A180001")
+extern "C" void func_8008B168(int *pts, short *idx, int n);
+
+/* A strip's points projected into the scratchpad: for each index, the point's
+ * screen position and depth, 8 bytes apart from 0x1F800000. The loop is entered
+ * at its projection (the goto): each pass stores the last point's results and
+ * loads the next one while the GTE works, as the original does. */
+void func_8008B168(int *pts, short *idx, int n) {
+    int *q;
+    int *p;
+    int i, x, y;
+
+    n -= 2;
+    i = *idx++;
+    p = &pts[i * 2];
+    GTE_LWC2(0, 0, p);
+    GTE_LWC2(1, 4, p);
+    i = *idx++;
+    q = (int *)0x1F7FFFF8;
+    goto start;
+    do {
+        GTE_SWC2(14, 0, q);
+        GTE_SWC2(19, 0, q + 1);
+        GTE_MTC2(x, 0);
+        GTE_MTC2(y, 1);
+    start:
+        p = &pts[i * 2];
+        GTE_RTPS_B60();
+        i = *idx++;
+        n--;
+        x = p[0];
+        y = *(u16 *)&p[1];
+        q += 2;
+    } while (n != -1);
+    GTE_MTC2(x, 0);
+    GTE_MTC2(y, 1);
+    GTE_SWC2(14, 0, q);
+    GTE_SWC2(19, 0, q + 1);
+    q += 2;
+    GTE_RTPS_B60();
+    GTE_SWC2(14, 0, q);
+    GTE_SWC2(19, 0, q + 1);
+}

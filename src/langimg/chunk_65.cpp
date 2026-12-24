@@ -1062,7 +1062,294 @@ void func_800946D0(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800946D0);
 #endif
 
+#ifdef NON_MATCHING
+// 46 of 357 off aligned (55 by position): the original's instructions, its sixteen
+// spilled values in the original's slots (in declaration order: the face loop's count
+// before its two pointers), but the face pointer past the header (fw) and the
+// four-point flag swap $s5 and $s6 (the flag's priority 7500 to fw's 4233), the -1
+// the object's part is compared with is the original's reload into $t2 here a $v0
+// constant, and the start of the face loop's delay slot has &v[0] where the original
+// has j = 0. Not hand-written: GCC's prologue, $t1/$t2 reload registers for the spills.
+extern "C" {
+// A part of the course (16 bytes): its faces and the track point its points follow
+struct Part65 {
+    short m_00; // the first face
+    short m_02; // the track point
+    u8 m_04;    // how many faces
+    u8 m_05;
+    short m_06; // the first point index
+    u8 m_08[8];
+};
+struct Obj65 {
+    u8 m_00[0xA];
+    short m_0A; // its part, or -1
+};
+// The course's faces and textures
+struct Set65 {
+    u8 m_00[0x16];
+    u8 m_16; // 1: each face has a colour word at 8
+    u8 m_17;
+    u8 *m_18; // the faces (8 or 12 bytes)
+    u8 *m_1C; // the textures
+};
+struct Grp65 {
+    u8 m_00[0x18];
+    Pt65 *m_18; // the points
+    u8 m_1C[0xC];
+    Set65 *m_28;
+};
+struct Course65 {
+    u8 m_00[0x20];
+    int m_20; // how many objects
+    u8 m_24[0xC];
+    Obj65 **m_30;
+    u8 m_34[0x1C];
+    Part65 *m_50;
+    u8 m_54[4];
+    short *m_58; // the faces' point indices
+    u8 m_5C[4];
+    Grp65 *m_60;
+};
+// A face's texture: its coordinates (the clut and the page in the top halves), its colours
+struct Tex65 {
+    int m_00, m_04, m_08;
+    int m_0C[4];
+};
+// A face (8 bytes, 12 with its colour word)
+struct FaceC65 {
+    u16 m_00; // flags: 0xC four points, 0x10 shaded, 0x40 semi-transparent, 0x100 two-sided
+    u16 m_02; // its texture's offset
+    u32 m_04; // its points, a byte each
+    int m_08;
+};
+struct GameC65 {
+    u8 m_00[0xC70];
+    Course65 *m_C70;
+};
+extern int D_800CA934;
+Pt65 *func_800952E0(int i, Pt65 *recs);
+int func_800950B0(Vtx65 *a, Vtx65 *b, Vtx65 *c);
+void func_800948EC(void);
+}
+
+#define GTE_NCLIP_N() __asm__ volatile("nop\n\tnop\n\t.word 0x4B400006")
+
+/* The course drawn through the renderer: each object's part, its points from the
+ * track point it follows (func_800952E0, again only when that changes), each face's
+ * points projected, culled (all out, or facing away unless two-sided), bounded
+ * (func_80094368), given its texture and colours and drawn, subdivided. */
+void func_800948EC(void) {
+    register Rnd65 *g_rnd65 asm("$25");
+    Vtx65 v[5];
+    GameC65 *gm = (GameC65 *)D_800C5E14;
+    int za, zb;
+    int s;
+    int last;
+    Pt65 *recs;
+    u8 *faces;
+    u8 *texs;
+    Pt65 *pts;
+    int wide;
+    int step;
+    Obj65 **list;
+    int cnt;
+
+    if (!gm) {
+        return;
+    }
+    GTE_CFC2(za, 29);
+    GTE_CFC2(zb, 30);
+    s = D_800CA934 >> 12;
+    {
+        int a = 0x8000000 / (s * 3 << 12);
+        int b = 0x8000000 / (s << 14);
+        GTE_CTC2(a, 29);
+        GTE_CTC2(b, 30);
+    }
+    {
+        Course65 *c = gm->m_C70;
+        Grp65 *gr = c->m_60;
+        Set65 *st = gr->m_28;
+
+        last = -1;
+        step = 8;
+        wide = st->m_16 == 1;
+        recs = gr->m_18;
+        faces = st->m_18;
+        texs = st->m_1C;
+        if (wide) {
+            step = 12;
+        }
+        cnt = c->m_20;
+        list = c->m_30;
+    }
+    for (; cnt; cnt--) {
+        Obj65 *o = *list++;
+        Part65 *pa;
+        int nf;
+        u8 *f;
+        short *idx;
+        int j;
+        u8 *fw;
+
+        if (!o) {
+            continue;
+        }
+        if (o->m_0A == -1) {
+            continue;
+        }
+        pa = &gm->m_C70->m_50[o->m_0A];
+        f = faces + pa->m_00 * step;
+        idx = &gm->m_C70->m_58[pa->m_06];
+        nf = pa->m_04;
+        if (pa->m_02 != last) {
+            last = pa->m_02;
+            pts = func_800952E0(last, recs);
+        }
+        if (!nf) {
+            continue;
+        }
+        fw = f + 8;
+        j = 0;
+        do {
+            int k = ((int *)fw)[-1];
+            Pt65 *p0 = &pts[idx[k & 0xFF]];
+            Pt65 *p1 = &pts[idx[(k >> 8) & 0xFF]];
+            Pt65 *p2 = &pts[idx[(k >> 16) & 0xFF]];
+            Pt65 *p3;
+            int all, any;
+            u32 fl;
+            int quad, one;
+
+            *(int *)&v[0].m_00 = *(int *)&p0->m_00[0];
+            v[0].m_04s[0] = p0->m_00[2];
+            p3 = &pts[idx[(k >> 24) & 0xFF]];
+            func_80094670((VtxP65 *)&v[0], p1);
+            func_80094670((VtxP65 *)&v[1], p2);
+            func_80094670((VtxP65 *)&v[2], p3);
+            all = (s8)(v[0].m_10b[1] & v[1].m_10b[1] & v[2].m_10b[1]);
+            any = (s8)(v[0].m_10b[1] | v[1].m_10b[1] | v[2].m_10b[1]);
+            fl = ((FaceC65 *)f)->m_00;
+            quad = (fl & 0xC) == 0xC;
+            one = ((fl >> 8) ^ 1) & 1;
+            if (quad) {
+                func_80094670((VtxP65 *)&v[3], p3);
+                all = (s8)(all & v[3].m_10b[1]);
+                any = (s8)(any | v[3].m_10b[1]);
+            }
+            GTE_NCLIP();
+            if (all) {
+                goto next;
+            }
+            if (one) {
+                if (quad) {
+                    if (!any) {
+                        int sxy = v[0].m_0C;
+                        int m;
+
+                        GTE_MFC2(m, 24);
+                        if (m < 0) {
+                            GTE_MTC2(sxy, 13);
+                            GTE_NCLIP_N();
+                            GTE_MFC2(m, 24);
+                            if (m <= 0) {
+                                goto next;
+                            }
+                        }
+                    } else if (!func_800950B0(&v[0], &v[1], &v[3]) &&
+                               !func_800950B0(&v[2], &v[3], &v[1])) {
+                        goto next;
+                    }
+                } else {
+                    if (!any) {
+                        int m;
+
+                        GTE_MFC2(m, 24);
+                        if (m < 0) {
+                            goto next;
+                        }
+                    } else if (!func_800950B0(&v[0], &v[1], &v[2])) {
+                        goto next;
+                    }
+                }
+            }
+            if (quad) {
+                if (!func_80094368(&v[0], &v[1], &v[2], &v[3])) {
+                    goto next;
+                }
+            } else {
+                if (!func_80094368(&v[0], &v[1], &v[2], &v[2])) {
+                    goto next;
+                }
+            }
+            {
+                Tex65 *t;
+                int sh = fl & 0x10;
+                u32 a, b, c;
+
+                g_rnd65->m_1B = fl & 0x40;
+                g_rnd65->m_1A = sh;
+                g_rnd65->m_18 = (int)(fl << 30) >> 25;
+                t = (Tex65 *)(texs + ((u16 *)fw)[-3]);
+                if (sh) {
+                    int *cs = t->m_0C;
+                    if (wide) {
+                        cs = *(int **)fw;
+                    }
+                    int c0 = cs[0];
+                    int c1 = cs[1];
+                    int c2 = cs[2];
+                    int c3 = cs[3];
+                    v[0].m_08 = c0;
+                    v[1].m_08 = c1;
+                    v[2].m_08 = c2;
+                    v[3].m_08 = c3;
+                } else {
+                    int col;
+                    if (wide) {
+                        col = *(int *)fw;
+                    } else {
+                        col = t->m_0C[0];
+                    }
+                    v[0].m_08 = col;
+                    v[1].m_08 = col;
+                    v[2].m_08 = col;
+                    v[3].m_08 = col;
+                }
+                a = t->m_00;
+                b = t->m_04;
+                c = t->m_08;
+                g_rnd65->m_14 = a >> 16;
+                g_rnd65->m_16 = b >> 16;
+                v[0].m_10b[0] = a;
+                v[0].m_10b[2] = a >> 8;
+                v[1].m_10b[0] = b;
+                v[1].m_10b[2] = b >> 8;
+                v[2].m_10b[0] = c;
+                v[2].m_10b[2] = c >> 8;
+                if (quad) {
+                    v[3].m_10b[0] = c >> 16;
+                    v[3].m_10b[2] = c >> 24;
+                    func_80093FFC(&v[0], &v[1], &v[2], &v[3]);
+                    func_80094F30(&v[0], 4);
+                } else {
+                    func_80093DA0(&v[0], &v[1], &v[2]);
+                    func_80094F30(&v[0], 3);
+                }
+            }
+        next:
+            j++;
+            fw += step;
+            f += step;
+        } while (j < nf);
+    }
+    D_800C8C70 = g_rnd65->m_0C;
+    GTE_CTC2(za, 29);
+    GTE_CTC2(zb, 30);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800948EC);
+#endif
 
 /* An edge drawn as a quadrangle: a and b, each moved a pixel up and down on
  * the screen (the screen position's y) and 0xA00 deeper. */

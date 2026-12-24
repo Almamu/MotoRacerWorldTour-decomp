@@ -109,7 +109,7 @@ globals.
 | `func_80094590` | parked | an edge's middle vertex projected: registers (wave 2) |
 | `func_80094670` | matches | a vertex projected (wave 2) |
 | `func_800946D0` | parked | a quadrangle's packet: registers (wave 2) |
-| `func_800948EC` | asm | 358 instructions, GTE |
+| `func_800948EC` | parked | the course drawn through the renderer (group 5q: 46 aligned) |
 | `func_80094E80` | matches | an edge drawn as a quadrangle (wave 3) |
 | `func_80094F30` | matches | a polygon's edges drawn |
 | `func_80094FD4` | matches | a vector normalised to 22 bits (wave 3) |
@@ -325,5 +325,29 @@ may stand for however the original got at it.
   epilogue, `$t9` the renderer's state as in the chunk's other drawing
   functions, and sixteen values that live across its calls spilled to the
   stack (0x78-0xB4) and reloaded through `$t1` and `$t2`, reload's
-  registers. It never uses `$t3`-`$t8`. Still asm: matching it means
-  reproducing which values global alloc spills.
+  registers. It never uses `$t3`-`$t8`.
+- Written and parked at 46 of 357 off aligned (55 by position): each
+  object's part (16 bytes in the course's table at 0x50: its first face,
+  the track point its points follow, how many faces, its first point
+  index), its points from `func_800952E0` (called again only when the
+  track point changes), and per face (8 or 12 bytes) its three or four
+  points copied and projected through `func_80094670`, dropped when all
+  are clipped, culled by `nclip` or `func_800950B0` unless two-sided
+  (flag 0x100), bounded by `func_80094368`, then its texture words and
+  colours set and drawn subdivided (`func_80093DA0`/`func_80093FFC`,
+  `func_80094F30`).
+- **Spill slots follow declaration order.** The sixteen values the
+  original spills sit at 0x78-0xB4 in the order they're declared: with
+  the face loop's count declared after its pointers they came out
+  shifted; declared first, every slot is the original's.
+- What else took it there: the gouraud colours loaded into four locals
+  before their stores (the stores to the stack array could alias the
+  colour pointer), the face's index word and texture offset read through
+  the pointer past the header (`fw[-1]`, `fw[-3]`) and only the flags
+  through the face pointer (the original's `$s5` and the spilled 0xAC),
+  the texture words `u32` (`srl`), the last point's address computed
+  after the first point's copy.
+- Left: the four-point flag and `fw` swap `$s5`/`$s6` (priorities 7500
+  and 4233); the -1 the part id is compared with is a `$t2` reload in the
+  original; the face loop's preheader fills a delay slot with `&v[0]`
+  where the original has `j = 0`.
