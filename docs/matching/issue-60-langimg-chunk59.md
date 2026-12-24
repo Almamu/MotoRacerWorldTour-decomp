@@ -141,3 +141,15 @@ globals.
   (`addu $a0, $t0`; `need1 = need2;` folds to 0), and the second update
   loop's count in `$v1` (no chunk flag helps: `-fno-rerun-cse-after-loop`
   gives 17 off aligned, 141 instructions).
+
+## Group 5n
+
+- `func_80088D04` (16 off aligned): the original's first flag starts as
+  a copy of the second (`addu $t0, $zero, $zero` at the entry, `addu
+  $a0, $t0, $zero` for `need1 = 0`); `need1 = need2;` there is folded
+  to `need1 = 0` (CSE knows `need2` is 0), no change. `t0`'s only other
+  uses are the second search's own sets.
+- `func_80087900` (2 off): the second quotient into `k` (`k =
+  0x8000000 / k;`, with or without the `* 4` folded in or a `do { }
+  while (0)` around its store): 29 to 34 aligned. A 20-minute permuter
+  run found nothing.

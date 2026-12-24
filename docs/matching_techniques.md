@@ -4756,6 +4756,14 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   (rule 2 below), and the division between is enough for rules 1 and 3.
   The maximum must be taken in the quotient's variable, a new one (`u`).
 
+  **Solved shape: the copy in a loop's delay slot** (chunk_72's
+  `func_800A1EFC`, `lw $v0`, `bne $t0, $v0` back to the top with `addu
+  $a0, $v0` in its slot, the loop's next compare on `$a0`): read into a
+  variable of its own, copy, then test the read value, `y = p->m_hash; x
+  = y; if (hash == y) break;`. `y` is used after the copy, so it doesn't
+  die there (combine leaves it) and is the later-used register (CSE keeps
+  it for the test). 34 to 20 off aligned with the rest of that loop.
+
   What the dumps show (group 5, `-ds -dG -dt -dc` on `func_80098F94`):
   three passes each remove a source-level copy `A = mem; B = A;`, and the
   original's copy has survived all three.
