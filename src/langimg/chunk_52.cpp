@@ -418,9 +418,14 @@ void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_800798FC);
 #endif
 
-#ifdef NON_MATCHING
-// Scheduling only: the first call's arguments in another order (5 off). The camera read in a
-// do { } while (0) gives it one more reference and so $s0 ahead of the translation (9 off before).
+// The camera times m (its translation through the camera first) as an inline taking the camera,
+// with `s = &t` after it: the parameter's copy to $a0 goes in the first call's delay slot.
+static inline void Comp52(Mat52 *c, Mat52 *m, Mat52 *s) {
+    func_80098768(c, &m->t, &s->t);
+    func_800997D0(&s->t, &c->t);
+    func_800985A8(m, s);
+}
+
 /* The GTE's matrix: the camera's, or m's through it; the translation scaled (1.0 is 0x100000). */
 void func_80079AE4(Mat52 *m, int scale) {
     Mat52 t;
@@ -430,15 +435,8 @@ void func_80079AE4(Mat52 *m, int scale) {
     int z;
 
     if (m) {
-        Mat52 *c;
-
-        do {
-            c = D_800C8868;
-        } while (0);
+        Comp52(D_800C8868, m, &t);
         s = &t;
-        func_80098768(c, &m->t, &s->t);
-        func_800997D0(&s->t, &c->t);
-        func_800985A8(m, s);
     } else {
         s = D_800C8868;
         GTE_SET_ROT_V(s);
@@ -454,9 +452,6 @@ void func_80079AE4(Mat52 *m, int scale) {
     }
     GTE_SET_TRANS(x, y, z);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_80079AE4);
-#endif
 
 /* A textured quad (POLY_FT4) drawn with the given colour code: its points projected, the
  * quad dropped when the GTE flags an error, linked at its average depth (biased by the

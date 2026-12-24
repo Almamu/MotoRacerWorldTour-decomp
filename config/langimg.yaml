@@ -119,6 +119,8 @@ segments:
       - [0x55BDC, cpp, chunk_43] # 800673CC
       - [0x57AFC, cpp, chunk_44] # 800692EC
       - [0x59BC0, cpp, chunk_45] # 8006B3B0
+      - [0x5A3D4, cpp, chunk_45b] # 8006BBC4: -fno-gcse
+      - [0x5A588, cpp, chunk_45c] # 8006BD78
       - [0x5BB98, cpp, chunk_46] # 8006D388
       - [0x5DAAC, cpp, chunk_47] # 8006F29C
       - [0x5FC3C, cpp, chunk_48] # 8007142C

@@ -70,7 +70,7 @@ globals.
 | `func_800736BC` | matches | the entries near a racer: its box and reach tested, pushed away |
 | `func_80073AA0` | matches | a kind's range along the track |
 | `func_80073E54` | matched | the entry nearest ahead flagged if no other row is nearer |
-| `func_80073C2C` | parked | whether a stretch of track is free: an invariant hoisted |
+| `func_80073C2C` | matches | whether a stretch of track is free (group 4u) |
 | `func_800741D8` | parked | the entry nearest ahead: registers |
 | `func_80074270` | matches | the group's entries close ahead of a racer, sorted by distance |
 | `func_80074510` | matches | a base's fields set |
@@ -467,3 +467,17 @@ it.
   find what makes the two `len` copies (an invariant copy loop.c hoists
   into each loop's preheader, perhaps an inline parameter that's
   modified).
+
+## Group 4u
+
+- **`func_80073C2C` matches** (33 aligned to 0), from wave 4g's lead.
+  With both wraps written out on variables set twice (`int a = lo - m; a
+  -= e->m_38;`, `b = hi + m; b -= e->m_38;`, and `a = lo - pos -
+  0x32000;` in the second loop) and the lap's length read as `t->m_2C`
+  at each of its uses in the loops, loop.c hoists those reads into each
+  loop's preheader and CSE makes them copies of the first read: the
+  original's `addu $t2, $a0, $zero` and `addu $t0, $a0, $zero`, and the
+  entries' count in `$s1`. `half` is `t->m_2C >> 1` read once at the
+  top. `Wrap49` is gone: an inline taking `t` and reading `t->m_2C` is 84
+  to 90 aligned (its result copied back), and reading the length in
+  memory in the first loop only, or the second, gives 26 or 27.
