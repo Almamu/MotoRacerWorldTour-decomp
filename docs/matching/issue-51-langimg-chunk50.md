@@ -307,3 +307,13 @@ the whole function (177 to 208 aligned).
   (`SSub50(a, &t)`, `SAdd50(a, &t)`) reproduces wave 4u's 134 aligned;
   no global is read in the turn half, so #664's struct-field alias has
   nothing to apply to.
+
+## Group 4x
+
+- `func_80075BEC` (363 aligned, unchanged): all nine turn sums computed
+  into ints before any store (each partial sum read back as `(s16)`)
+  gives the same code. The difference starts at the struct copies:
+  `pb`'s words go through `$a0`/`$v1`/`$t0` in the original (ours
+  `$t7`/`$s7`/`$t8`) and `sa`'s `lwl`/`lwr` temporaries through
+  `$s1`/`$s2`, saved registers, so in the original those pseudos live
+  across a call (a copy's value reused later?).
