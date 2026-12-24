@@ -70,13 +70,17 @@ struct Def46 {
     int m_14;
     int m_18;
     int m_1C;
-    u8 m_20[0xE];
-    u16 m_2E; // flags
+    int m_20;   // the attack's time
+    int m_24;   // the release's time
+    int m_28;   // the tremolo's period
+    short m_2C; // and depth
+    u16 m_2E;   // flags
     short m_30;
     short m_32;
     u8 m_34[2];
-    u16 m_36;
-    u8 m_38[4];
+    short m_36; // the volume
+    u16 m_38;
+    short m_3A;
     short m_3C;
     short m_3E;
 };
@@ -121,7 +125,7 @@ struct Voice46 {
     u8 m_28;
     s8 m_29;
     s8 m_2A;
-    u8 m_2B;
+    s8 m_2B; // it played last time
     int m_2C;
     int m_30;
     Vec46 m_34;
@@ -368,7 +372,239 @@ void func_8006D7E4(Voice46 *v) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006D844);
+extern "C" {
+struct Racer46 {
+    u8 m_00[0x318];
+    u8 *m_318; // its model (its position at 0x64)
+    u8 m_31C[0x24C];
+};
+struct Game46 {
+    u8 m_00[0x378];
+    Racer46 *m_378;
+};
+extern Game46 *D_800C5E14;
+extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+void func_800998D0(Vec46 *d, Vec46 *a, Vec46 *b);
+int func_8009923C(Vec46 *v);
+int func_800A6FA0(int a, int b, int c);
+int func_8001456C(u8 *w, int v);
+void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who);
+}
+
+// The sound world's listener
+struct World46 {
+    u8 m_00[0x1CD4];
+    Vec46 *m_1CD4;
+    int m_1CD8;
+};
+static inline void Listen46(World46 *w, Vec46 *p) {
+    w->m_1CD4 = p;
+    w->m_1CD8 = 0;
+}
+
+static inline void VecCopyL46(Vec46 *d, Vec46 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+/* A voice's update: stopped when too far, its tremolo and envelope stepped by its state. */
+void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
+    Def46 *d = v->m_04;
+
+    if (d) {
+        int dist = 0;
+        int near = 0;
+        int now;
+        u32 el;
+        int vol;
+        Vec46 u;
+        int start;
+
+        v->m_26 = d->m_38;
+        start = v->m_14;
+        Listen46((World46 *)D_800D11D0, pos);
+        now = D_800D6124.m_t;
+        el = now - start;
+        if (d->m_2E & 6) {
+            Vec46 t;
+
+            func_800998D0(&t, pos, (Vec46 *)(who + 0xF8));
+            VecCopyL46(&u, &t);
+            dist = func_8009923C(&u);
+            if ((d->m_3E << 12) < dist) {
+                on = 0;
+            }
+        }
+        if (on && !v->m_2B) {
+            func_8006D4B0(v);
+        }
+        if (d->m_2E & 0x800) {
+            func_800998D0(&u, (Vec46 *)(D_800C5E14->m_378[D_800C7F90].m_318 + 0x64), pos);
+            near = func_8009923C(&u);
+        }
+        if (!on) {
+            func_8006D7E4(v);
+        } else {
+            if ((d->m_2E & 1) && v->m_28 == 5 && v->m_2A) {
+                func_8006D748(v);
+            }
+            vol = d->m_36;
+            if (d->m_2E & 0x100) {
+                int per = d->m_28;
+                int ph = 0;
+
+                if (per) {
+                    if (per < 0) {
+                        per = -per;
+                        ph = 0x800;
+                    }
+                    vol +=
+                        (d->m_2C * D_800BF3A0[(ph + func_800A6FA0(el, 0x1000, per)) & 0xFFF][0]) >>
+                        12;
+                }
+            }
+            // The empty case far out (dropped, its code the default's) keeps GCC from a jump
+            // table: the original tests the states with a tree
+            switch (v->m_28) {
+            case 0xFF:
+                break;
+            case 0:
+                if (v->m_18 < el) {
+                    v->m_28 = 2;
+                }
+                break;
+            case 2:
+                if (d->m_2E & 0x800) {
+                    int lim = d->m_3A << 12;
+
+                    if (lim < v->m_30 && lim >= near) {
+                        v->m_28 = 3;
+                    }
+                } else {
+                    v->m_28 = 3;
+                }
+                break;
+            case 3:
+                v->m_14 = now;
+                if (d->m_2E & 0x10) {
+                    vol = 0;
+                    v->m_28 = 4;
+                } else {
+                    v->m_28 = 5;
+                }
+                if (d->m_2E & 8) {
+                    v->m_26 = func_800B6318() % 128 - 0x40;
+                }
+                if (on) {
+                    func_8006D748(v);
+                }
+                break;
+            case 4: {
+                int t = el * vol / d->m_20;
+
+                if (vol < t) {
+                    t = vol;
+                }
+                vol = t;
+                if (d->m_2E & 0x40) {
+                    v->m_22 = v->m_20 + el * d->m_32 / d->m_20;
+                }
+                if ((u32)d->m_20 < el) {
+                    v->m_14 = now;
+                    v->m_28 = 5;
+                }
+                break;
+            }
+            case 5:
+                if (!(d->m_2E & 0x80)) {
+                    if (d->m_2E & 0x400) {
+                        if (!func_8001456C(D_800D11D0, v->m_10)) {
+                            v->m_28 = 7;
+                            v->m_14 = now;
+                        }
+                    } else if (v->m_1C < el) {
+                        v->m_28 = (d->m_2E & 0x20) ? 6 : 7;
+                        v->m_14 = now;
+                    }
+                }
+                if (d->m_2E & 0x1000) {
+                    int dd, pm, vv;
+
+                    func_800998D0(&u, &v->m_34, pos);
+                    dd = func_8009923C(&u);
+                    if (dd > 0) {
+                        if (dd < 0x2800) {
+                            pm = dd * 0xE66 / 0x2800 + 0x666;
+                        } else {
+                            pm = 0x14CC;
+                        }
+                    } else {
+                        pm = 0x666;
+                    }
+                    vv = 0;
+                    if (dd >= 0x19A) {
+                        if (dd < 0x999) {
+                            vv = (dd - 0x199) * 127 / 2048;
+                        } else {
+                            vv = 0x7F;
+                        }
+                    }
+                    vol = vv;
+                    v->m_22 = (v->m_20 * pm) >> 12;
+                }
+                if (d->m_2E & 0x200) {
+                    v->m_22 = v->m_20 + d->m_32 * D_800BF3A0[((el << 12) / d->m_18) & 0xFFF][0];
+                }
+                break;
+            case 6: {
+                int a = 0;
+
+                if ((u32)d->m_24 < el) {
+                    v->m_14 = now;
+                    v->m_28 = 7;
+                } else {
+                    if (d->m_2E & 0x40) {
+                        v->m_22 = v->m_20 + (d->m_24 - el) * d->m_32 / d->m_24;
+                    }
+                    a = (d->m_24 - (int)el) * vol / d->m_24;
+                }
+                vol = a;
+                break;
+            }
+            case 7:
+                v->m_14 = now;
+                v->m_28 = (d->m_2E & 0x2000) ? 8 : 9;
+                func_8006D7E4(v);
+                break;
+            case 8:
+                if (el < v->m_18) {
+                    v->m_28 = 9;
+                }
+                break;
+            case 9:
+                if (--v->m_29 > 0) {
+                    v->m_28 = 3;
+                } else {
+                    func_8006D4B0(v);
+                }
+                break;
+            }
+            v->m_24 = vol;
+            func_8006D6C8(v);
+        }
+        v->m_2C = dist;
+        v->m_30 = near;
+        v->m_2B = on;
+        if (pos) {
+            VecCopyL46(&v->m_34, pos);
+        }
+    }
+}
 
 void func_8006DF68(void) {
     func_8006D18C(D_800C7F28, D_800D11D0);
@@ -527,6 +763,9 @@ static inline int Rand46(int n) {
 }
 
 #ifdef NON_MATCHING
+// Every call and test in order, registers differ (237 off): the original reads the game's mode
+// before the second curve and copies the curved engine speed into another register for the
+// comparisons, and its values take other saved registers from there.
 /* The second kind's sound: the engine's (from the base's), its pitch and volume from the
  * engine's speed against the gear's, a rumble toggled at random, and the skid's by the
  * wheel's slip. */
@@ -561,8 +800,8 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
         slip = 0;
     }
     lin = 0xB33;
-    rpm = Curve46(rpm, lin);
     t0 = 0;
+    rpm = Curve46(rpm, lin);
     if (sp < 0x28 && c14A) {
         t0 = c148 != 0;
     }

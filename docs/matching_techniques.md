@@ -721,6 +721,12 @@ at each position.
   bodies after the tests in case order. A `switch` on 0, 1 and 2 tested 1
   first; an `if` for 0 around a two-case `switch` put mode 0's body last.
   `case -1: break;` added to the full `switch` gave the original's tree.
+- **An empty case far out of range: a tree instead of a jump table.**
+  chunk_46's `func_8006D844` tests its states 0 and 2 to 9 with GCC's
+  balanced tree where the same `switch` gave a jump table. An extra
+  `case 0xFF: break;` makes the range more than ten times the count, so
+  GCC uses the tree, and the case itself is never tested (its code is the
+  default's): the tree came out as the original's and the function matched.
 - **Empty cases at the end of a switch.** chunk_56's `func_800816F8`
   has a jump table for 1 to 8 whose last two entries go to the end, and
   each case loads the same pointer itself. Without `case 7: break; case 8:
@@ -890,6 +896,14 @@ at each position.
 - **A `goto` loop isn't a loop to the loop pass.** It hoists nothing out
   of one. Constants the original keeps in registers across such a loop are
   locals set before the label (`func_80017FB4`, `func_80018048`).
+- **A multiply or divide by a constant done in a register.** When the
+  original multiplies by a constant with `mult` (`addiu $a2, $zero, 0xB33;
+  mult $a1, $a2`) or divides with `div` by a register holding 500, where
+  GCC would use shifts or the inverse's multiply, the constant reached the
+  operation as a variable at expansion: a local set before
+  (`lin = 0xB33;`) or an inline's parameter (`Rand46(500)` returning
+  `rand() % n`). CSE propagates the constant afterwards, but a `mult` or
+  `div` already expanded stays (chunk_46's `func_8006E474`).
 - **A constant compared with a variable.** A `switch`'s case values are
   literals and stay in the loop; compared with a loop-local constant
   (`kind == two`) the `2` is hoisted with the others (`func_8001865C`).
