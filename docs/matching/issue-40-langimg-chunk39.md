@@ -64,7 +64,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 | `func_8005F464`, `func_8005F480` | match | the frame's bits reset and set |
 | `func_8005F4A4` | matches | the ring searched from the newest (a `do { } while (0)`) |
 | `func_8005F514` | matches | a key's record pushed on the ring, or closed |
-| `func_8005F638` | parked | the button sequences followed: the table's `%hi` (3 off) |
+| `func_8005F638` | matches (group 3k) | the button sequences followed: the table declared small |
 | `func_8005FAB8` | matches | the ring's held records closed, or the changed buttons passed on |
 | `func_8005FB98`, `func_8005FC40` | match | left and right |
 | `func_8005FCE8` | matches | the frame's input |
@@ -164,3 +164,15 @@ from 550 off:
   the permuter's for the first).
 - the dead vector copy (`v = d->m_11C`, never read) kept, at the top of
   the frame (declared first).
+
+## Wave 7 (group 3k)
+
+`func_8005F638` matches (3 off to 0). The button table `D_800C6FD8`
+(`u16 [24][9]`) is read through a small alias, `extern int D_800C6FD8_s
+asm("D_800C6FD8");` used as `(u16 *)&D_800C6FD8_s`: GCC then emits one
+`la` for it, which `-fmove-all-movables` leaves in the loop as the
+original's `lui $t1` / `addiu $t1, $t1`, where the array's `%hi` was
+hoisted out of the loop and rematerialized through `$t8`. The previous
+key's address, the table added last (`addu $v1, $v1, $t1`), came from
+`*(u16 *)(o + (int)tab)`; as `o + (char *)tab` (the first read's form,
+which matches) or `(char *)tab + o` GCC put the table first.
