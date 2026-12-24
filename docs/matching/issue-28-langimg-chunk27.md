@@ -470,3 +470,12 @@ through a pointer and the second read directly 18.
   address are `$v1`, the table's `lui` `$a1`. `r *= 4;` in place of `k`
   (16), the address in a pointer stepped by `k` (13, 3 runs), `k` added
   to a pointer to the second table set before (6): none better.
+
+## Group 2v, wave 4
+
+- `func_80048494` (6 aligned). The clamp's `v` reused for the scaled
+  index (`v = r << 2;`, the tables read at that byte offset) is 7: the
+  shift then goes from `$v1` into `$a0` (`v`'s register) and the addresses
+  move up one register. `r <<= 2` with `r`'s clamp else-arm as `v & 0`, or
+  `v = r;` after the store (both to give `v` more references than `r`):
+  15, as `r <<= 2` alone.

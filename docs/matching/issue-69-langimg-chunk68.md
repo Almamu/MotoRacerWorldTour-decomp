@@ -274,3 +274,13 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   chunk_67's `MULTU67`), 16 to 20. Plain `long long` C (`(long long)v->vx
   * v->vx + ...`) gives `mult` with `mfhi` first and no `nop`s (28
   aligned), so the original isn't GCC's multiply.
+
+## Group 2v, wave 4
+
+- `func_8009AA2C` (2 off). The copy made global by reusing the
+  function-scope `r` (the frame's) in both loops: with `p += 2` (one `p`)
+  or `p = r + 2`, 48 aligned (`p` dies twice and goes to global alloc,
+  `$a3`); with the first packet's pointer apart from the line's (`p0 =
+  D_800C8C70; ... r = p0; p = r + 2;`), every instruction the original's
+  (`addiu` from the copy) but `p0` in `$a1`, `r` in `$t1` and `p` in `$a2`
+  (88). The same split with block-local `r`: 14 aligned.

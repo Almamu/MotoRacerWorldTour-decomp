@@ -240,3 +240,16 @@ two `$v1`. None of these change it (17 to 20 aligned):
   8` or `p += 2`) is the same 17; writing it through the global
   (`((u32 *)D_800C8C70)[6] = 0x01000000; D_800C8C70 += 0x18;
   ((u32 *)D_800C8C70)[1] = mode;`), 18 to 23.
+
+## Group 2v, wave 4
+
+- `func_8003E6FC` (17 aligned). `ot = D_800CBDC0 + 1;` moved so it lives
+  longer than the packet pointer and ranks below it in local alloc: at the
+  end of the draw mode's block it is the same 17; before the block, at its
+  start or after `p`'s read, 32 (the `D_800CBDC0` load moves up); between
+  `p += 6` and `p[1] = mode`, 21. The second link given `p` instead of the
+  global (20), `D_800C8C70 = (u8 *)(p + 2)` for the step, or the store to
+  `D_800C8C70` before `ot`'s set (17): none better. The first link's
+  `sll` output is `$a1` in the original and `$v0` here, before the
+  pointer is born, so whatever takes `$v0` from the pointer starts at
+  the first link or earlier.
