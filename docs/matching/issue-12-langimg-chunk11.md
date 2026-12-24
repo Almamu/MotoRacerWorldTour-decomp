@@ -16,7 +16,7 @@ checks, no small globals (`langimg.chunk_11_*`).
 | Function | State | Notes |
 |---|---|---|
 | `func_80027614` | matches | the automatic gearbox (wave 4) |
-| `func_80027A90` | parked | the time to 100 km/h (60 mph) and over a distance, shown as text: a double store GCC drops (23 off) |
+| `func_80027A90` | matched | the time to 100 km/h (60 mph) and over a distance, shown as text (wave 4, group 1b) |
 | `func_800283D0` | asm | 927 instructions |
 | `func_80027EE0` | matches | the ground and clutch flags from the motion, and `m_2E4` raised and lowered (316 instructions) |
 | `func_80029248` | parked | the engine's force: the first test's layout, and a flag GCC sets with `sltu` |
@@ -88,3 +88,21 @@ upshift[(b->m_gear - 1) + b->m_shift]`. The index has to be grouped as
 code, and the sum written shift first leaves one register swapped. Found
 by a `tools/sweep.py edits` spec trying both sums against eight index
 forms.
+
+## Wave 4, group 1b: `func_80027A90` matches
+
+Three things, from 23 off:
+- The value stored to 0x5AC and 0x5A8 is a local `t`, passed on to
+  `func_800A5DBC`: the original keeps it in `$a1` across the inlined
+  `memcpy` where `b->m_5A8` read again was a load.
+- The first store to 0x5AC (`b->m_5AC += b->m_298`) is dead and GCC's flow
+  pass drops it; the original keeps it. The second store through a
+  `volatile int *` keeps both (the first store volatile instead moves the
+  whole function, 218 off).
+- The number buffer is `signed char` (`lb`), read through `n`.
+
+With those it was 20 off, all at the two `memcpy`s: the original loads the
+text's address as `lui $v0, %hi` and `addiu $t5, $v0, %lo`, a split
+address. chunk_11 is now built without `-mno-split-addresses`
+(`langimg.chunk_11_CFLAGS :=`); its other functions are unchanged by it and
+`func_80027A90` matches.

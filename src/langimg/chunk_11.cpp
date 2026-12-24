@@ -146,8 +146,8 @@ void func_80027614(Bike *b) {
 
 /* The speed and distance timers: the time to 100 km/h (or 60 mph) and the
  * time over the distance at 0x18FFFF, each shown once. */
-#ifdef NON_MATCHING
-// The original keeps both stores to 0x5AC (the frame's time added, then the excess taken off), where GCC drops the first as dead, and it takes the number buffer's address after the text's copy (23 off).
+// The second store to 0x5AC through a volatile: the original keeps both (the frame's time
+// added, then the excess taken off), where GCC's flow pass drops the first as dead.
 void func_80027A90(Bike *b) {
     int v, top, km;
 
@@ -178,27 +178,29 @@ void func_80027A90(Bike *b) {
         } else if (!b->m_5B0) {
             int over = v - top;
             int rate = (v - b->m_5A4) * 1000 / b->m_298;
+            int t;
 
             b->m_5B0 = 1;
             b->m_5AC += b->m_298;
-            b->m_5AC -= over * 1000 / rate;
-            b->m_5A8 = b->m_5AC;
+            t = b->m_5AC - over * 1000 / rate;
+            *(volatile int *)&b->m_5AC = t;
+            b->m_5A8 = t;
             if (D_800C5E14 && !D_800C5E14->m_304) {
                 char buf[0x20];
-                char num[0x10];
+                signed char num[0x10];
 
                 if (km) {
                     memcpy(buf, D_800C4D18, 10);
                 } else {
                     memcpy(buf, D_800C4D24, 10);
                 }
-                if (func_800A5DBC(num, b->m_5A8, 4)) {
-                    char *n = num;
+                if (func_800A5DBC((char *)num, t, 4)) {
+                    signed char *n = num;
 
-                    if ((num[0] == '0' || num[0] == ' ') && num[1] == '0') {
+                    if ((n[0] == '0' || n[0] == ' ') && n[1] == '0') {
                         n = &num[3];
                     }
-                    strcpy(&buf[9], n);
+                    strcpy(&buf[9], (char *)n);
                     if (D_800C5E14 && b->m_54->m_43 != -1) {
                         func_80054744(D_800C5E14, buf, 4000, b->m_54->m_43, 1, 0xFFFF00, -1);
                     }
@@ -237,9 +239,6 @@ void func_80027A90(Bike *b) {
     }
     b->m_5A4 = v;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_11", func_80027A90);
-#endif
 
 /* The frame's ground and clutch flags from the motion, and m_2E4 (a
  * temperature-like value, 0x333 to 0x1000) raised by the engine near its

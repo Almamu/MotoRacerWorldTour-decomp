@@ -550,20 +550,26 @@ int func_8001A6AC(GridSet *gs, Vector3 *v, int a, int exact) {
 }
 
 #ifdef NON_MATCHING
-/* The prologue's order (7 off): the original sets i first. The test of n
- * after the loop through a flag (r = !n, the permuter's find) keeps it on
- * the call's exit, as the original; tested directly, the CSE run after the
- * loop pass drops it there */
+/* One off: the loop's test of k jumps to the test after the loop where the
+ * original, threaded, jumps past it to i = -1. That test through a flag
+ * (r = !k, the permuter's find) keeps it on the call's exit, as the
+ * original; tested directly (if (!k)) the jump is threaded but the CSE run
+ * after the loop pass drops the test on the call's exit (1 off, a run out of
+ * place). The arguments copied to locals declared after i put the prologue
+ * in the original's order (from 7 off). */
 /* The first of n grids a position is in, or -1. */
 int func_8001A7F4(Grid *g, Vector3 *v, int n, int a) {
     int i = 0;
+    Grid *p = g;
+    Vector3 *w = v;
+    int k = n;
     int r;
 
-    while (n && (r = func_8001A664(g, v), g++, !r)) {
+    while (k && (r = func_8001A664(p, w), p++, !r)) {
         i++;
-        n--;
+        k--;
     }
-    r = !n;
+    r = !k;
     if (r) {
         i = -1;
     }

@@ -94,8 +94,8 @@ settings
 | `src/langimg` chunk_23 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=D_800CABB7` |
 | `src/langimg` chunk_45 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (eleven) |
 | `src/langimg` chunk_66 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` (five) |
-| `src/langimg` chunk_06, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
-| `src/langimg` chunk_07 to chunk_12 (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_06, chunk_11, chunk_13, chunk_14, chunk_15, chunk_16, chunk_17, chunk_18, chunk_19, chunk_20, chunk_21, chunk_22, chunk_24, chunk_25, chunk_26, chunk_27, chunk_28, chunk_29, chunk_30, chunk_31, chunk_32, chunk_33, chunk_34, chunk_35, chunk_36, chunk_37, chunk_38, chunk_39, chunk_40, chunk_41, chunk_42, chunk_43, chunk_44, chunk_46, chunk_47, chunk_48, chunk_49, chunk_50, chunk_51, chunk_52, chunk_52b, chunk_53, chunk_54, chunk_54c, chunk_55, chunk_56, chunk_57, chunk_58, chunk_59, chunk_60, chunk_61, chunk_62, chunk_63, chunk_64, chunk_65, chunk_67, chunk_68, chunk_69, chunk_70, chunk_71, chunk_72, chunk_73, chunk_74 (2.91.66 code) | GCC 2.91.66 | 8 | (split addresses) | `--expand-div --div-no-checks --small-externs=...` |
+| `src/langimg` chunk_07 to chunk_10, chunk_12 (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `src/langimg` chunk_02b (2.91.66 code) | GCC 2.91.66 | 8 | `-mno-split-addresses` | `--expand-div --div-no-checks --small-externs=...` |
 | `SCES_030.37` (`src/sces`) | GCC 2.91.66 | 0 | `-fsigned-char` | `--expand-div` |
 
@@ -176,7 +176,12 @@ delay slot. The game's code has the address as one `la` macro, expanded by
 the assembler, which never goes in a delay slot. **Case:** `func_800121C0`
 (`if (mode == 0) p = A; else p = B;`) had `lui` in the `bnez` delay slot;
 with `-mno-split-addresses` the slot is a `nop` as in the original. The
-flag changes no matched function of the game. The boot executable stops
+flag changes no matched function of the game. chunk_11 is the exception in
+chunk_07 to chunk_12: `func_80027A90` loads an address as `lui $v0, %hi;
+addiu $t5, $v0, %lo` (two registers, so split), and the chunk is now built
+without the flag. A `la` in a parked function's diff where the original has
+the two halves in different registers is worth a `--cflags=-msplit-addresses`
+try. The boot executable stops
 matching with it, so it keeps GCC's default.
 
 ### Small globals (`$gp`)
@@ -885,6 +890,13 @@ to 0).
   field's store is the function's last statement: stored earlier, GCC
   shares one register between them. chunk_45's `func_8006C094` (22 off to
   0, with the other stores in the original's order too).
+- **An earlier loop's index for a new value.** chunk_05's `func_8001CC14`
+  keeps the gap search's previous index in `$a2`; a `prev` of its own took
+  `$a1` (3 off). Reusing the sort loop's `i`, dead by then (`i = last; for
+  (j = 0; j < n; j++) { ... &list[i] ...; i = j; }`), matched: one pseudo
+  for both lives changes the order global allocation picks it in. Try each
+  dead local of the same type in turn when a short-lived value is one
+  argument register off.
 - **One variable for two values in turn.** When the original keeps a
   call's result where it was computed and puts the next sum in another
   temporary, the source may reuse one variable for two values one after the
@@ -1457,6 +1469,10 @@ to 0).
   steps (1, 9, 0x89), each stored. Write the steps as stores of
   constants through a `volatile` pointer (`*mask = 1; *mask = 1 | 8;
   ...`). `|=` would read the mask back (wave 3).
+  A struct field too: chunk_11's `func_80027A90` stores 0x5AC twice
+  (`b->m_5AC += b->m_298;` then the excess off); GCC drops the first.
+  The second through a volatile (`*(volatile int *)&b->m_5AC = t;`) keeps
+  both; the first volatile instead reorders the whole function.
 - **A second pointer for a loop over one value.** chunk_50's
   `func_80076504` steps `*a` down in a loop and tests it after. Through
   a copy of the pointer for the loop (`short *p = a;`), GCC keeps the

@@ -22,7 +22,7 @@ ring's first), a racer and its slot, a camera's state.
 | `func_8001C4A0` | parked | a position along the track: 220 off, the saved registers rotated |
 | `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 48 off, from 95, wave 4) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
-| `func_8001CC14` | parked | the ring by distance and its biggest gap: one register (3 off, wave 4) |
+| `func_8001CC14` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
 | `func_8001CF34` | matches | places by distance |
 | `func_8001D018` | matches | the difference along the track, within half a lap |
 | `func_8001D07C`, `func_8001D108`, `func_8001D180`, `func_8001D1C4` | match | a camera's and a racer's setup, a destructor, a racer's slot |
@@ -121,3 +121,11 @@ Left: the gap search's previous index in `$a1` where the original has `$a2`.
 `func_8001C8C0` went from 95 to 48 off with greedy `tools/sweep.py` runs:
 the second section's pointer is taken after the first lane's width is read,
 and the first rotation call is in a `do { } while (0)`.
+
+## Wave 4, group 1b: `func_8001CC14` matches
+
+The last three were the gap search's previous index, in `$a1` where the
+original has `$a2`. Sweeps, the permuter (3,000 iterations) and moving or
+retyping `prev` changed nothing; reusing the sort loop's `i` for it (`i =
+last; ... &list[i] ...; i = j;`) matched. Reusing `k` (the first loop's
+counter) matches too; `last` or `n` don't, since they're still live.

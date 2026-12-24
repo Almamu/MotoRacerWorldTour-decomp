@@ -86,6 +86,8 @@ langimg.chunk_09_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_10_GCC  := 2.91.66-psx
 langimg.chunk_10_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_11_GCC  := 2.91.66-psx
+# chunk_11 with split addresses: func_80027A90 has a lui %hi into $v0 and its addiu %lo apart.
+langimg.chunk_11_CFLAGS :=
 langimg.chunk_11_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_12_GCC  := 2.91.66-psx
 langimg.chunk_12_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=

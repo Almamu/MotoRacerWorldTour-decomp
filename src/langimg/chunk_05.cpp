@@ -306,12 +306,6 @@ void func_8001CBA0(RaceSort *t, RaceEntry *e) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Two registers (3 off, from 111): the gap search's previous index in $a1
- * where the original has $a2. What took it there: both distances through
- * abs(), the tail's two returns, the found entry's flags read into locals
- * before the tests, its m_30 read again for the last store, and the sort's
- * test written q->m_dist > p->m_dist */
 /* Links the racing entries into a ring by distance; returns the one
  * behind the biggest gap. */
 RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
@@ -358,7 +352,6 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
     if (n >= 2) {
         int gap;
         int best;
-        int prev;
         int now;
 
         RaceEntryX *xl = list[last]->m_30;
@@ -370,15 +363,15 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
         x0->m_pos.m_next = list[1];
         gap = abs(func_8001D018((Track *)t, &list[last]->m_30->m_pos, &list[0]->m_30->m_pos));
         best = 0;
-        prev = last;
+        i = last;
         for (j = 0; j < n; j++) {
-            int d = abs(func_8001D018((Track *)t, &list[prev]->m_30->m_pos, &list[j]->m_30->m_pos));
+            int d = abs(func_8001D018((Track *)t, &list[i]->m_30->m_pos, &list[j]->m_30->m_pos));
 
             if (gap < d) {
                 gap = d;
                 best = j;
             }
-            prev = j;
+            i = j;
         }
         now = D_800D60FC;
         for (j = 0; j < n; j++) {
@@ -403,9 +396,6 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001CC14);
-#endif
 
 /* Sorts each kind's entries, furthest first, and gives them their places. */
 void func_8001CF34(RaceSort *t) {
