@@ -494,6 +494,17 @@ at each position.
   as `f`. With the plain global in the call GCC scheduled the load first;
   read into the local from the plain global, the `lui` stayed with the
   load.
+- **Reads before a local's stores.** A local struct whose address is
+  taken (a `MATRIX` filled by an inline function, then handed to the GTE)
+  may alias any pointer as far as GCC 2.91 knows, so a read through a
+  parameter can't be scheduled above the stores into it. When the
+  original reads some fields before the local's stores and others after,
+  the source reads them in that order: chunk_58's `func_800865B4` reads
+  the centre's products and the screen's origin before `Ident58(&m)`, the
+  box's place after it (255 to 117 off). Asm statements are volatile and
+  nothing moves past them either: the translation the original computes
+  before setting the rotation is computed before `GTE_SET_ROT_VA` in the
+  source, not inside `GTE_SET_TRANS`'s arguments.
 
 ### Result variables
 
