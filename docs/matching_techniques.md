@@ -899,6 +899,11 @@ to 0).
   field's store is the function's last statement: stored earlier, GCC
   shares one register between them. chunk_45's `func_8006C094` (22 off to
   0, with the other stores in the original's order too).
+- **A shift into a new variable.** When the original's `sra` writes
+  another register than its source (`sra $v0, $v1, 8`), the shifted value
+  is a variable of its own: chunk_07's `func_80020AE4` matched (17 off)
+  with `sx = x >> 8; sy = y >> 8;` (and `int ny = -sy;` for a `negu` into
+  a new register), where `x >>= 8` kept each in place.
 - **An earlier loop's index for a new value.** chunk_05's `func_8001CC14`
   keeps the gap search's previous index in `$a2`; a `prev` of its own took
   `$a1` (3 off). Reusing the sort loop's `i`, dead by then (`i = last; for
