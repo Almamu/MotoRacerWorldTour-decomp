@@ -132,6 +132,9 @@ at its use; without the flag it's loaded into `$v0` there, and every
 So does chunk_53: its drawing loops compute the depth limit (`len - 5`,
 written in the loop's test) in the preheader, after the branch on the
 count, which only the flag's hoisting gives (`func_8007BB24`).
+So does chunk_39: `func_8005F638`'s loop over the button sequences keeps
+five strength-reduced addresses and its counters in saved and `$t`
+registers, which only the flag gives (285 off without it, 3 with).
 
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
@@ -951,6 +954,14 @@ to 0).
   load wasn't shared. The inline's result went through one more register
   in the original: `d = n >= 2 ? CameraLod(&pos) : 0; lod = d;` (found by
   the permuter).
+- **A byte store of -1 before the `int` -1: CSE doesn't share it.** CSE
+  finds a constant for a `QImode` store in a wider register that holds
+  it, but not the other way round. chunk_39's `func_8005F638` starts
+  `best = -1; ... e->m_0D = -1;` (an `s8`), and GCC stored the byte from
+  `best`'s register; the original loads its own -1 for the `sb`. With the
+  store first, `e->m_0D = -1; best = -1;`, the byte's -1 is a register
+  of its own, and the scheduler still puts `best`'s load first (from 57
+  aligned instructions off to 15).
 - **A field read twice, `lh` and `lhu`, by GCSE.** After a clamp
   (`if (f > 0x1000) f = 0x1000;`), the original loads the field twice
   before the clamp's branch, `lh` for the test and `lhu` for a copy that
@@ -1697,7 +1708,12 @@ words through `$t2`-`$t5`.
   third argument, which explained registers the original kept free
   (`func_8005DF6C` passes its own `$a1` and `$a2` on). chunk_32's
   `func_80053198` keeps its second argument in `$a3` from the start: it
-  is the fourth argument of chunk_56's `func_8008280C`.
+  is the fourth argument of chunk_56's `func_8008280C`. chunk_35's
+  `func_80058070` had the other bike's model in `$a3` where GCC put it in
+  `$a2` (3 off): chunk_40's `func_80062828` saves `$a3` on entry and reads
+  a model through it, so the call passes the model itself as a fourth
+  argument after its two vectors. A register that holds a value the call
+  doesn't seem to need is worth checking against the callee's `.s`.
 - **No return statement.** A function called for its result whose
   original leaves in `$v0` what its own callee returned, with no copy:
   its source had no `return` (GCC 2.9x accepts that in a non-void

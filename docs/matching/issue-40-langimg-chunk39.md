@@ -64,7 +64,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
 | `func_8005F464`, `func_8005F480` | match | the frame's bits reset and set |
 | `func_8005F4A4` | matches | the ring searched from the newest (a `do { } while (0)`) |
 | `func_8005F514` | matches | a key's record pushed on the ring, or closed |
-| `func_8005F638` | asm | 288 instructions |
+| `func_8005F638` | parked | the button sequences followed: the table's `%hi` (3 off) |
 | `func_8005FAB8` | matches | the ring's held records closed, or the changed buttons passed on |
 | `func_8005FB98`, `func_8005FC40` | match | left and right |
 | `func_8005FCE8` | matches | the frame's input |
@@ -87,3 +87,36 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
   its address is computed again for each of the two calls (#289's
   finding), and the channel at 0x100 reached through an inline accessor
   (`Chan39Of`), as chunk_18's `func_80036850`.
+
+## Group 3, wave 4
+
+- The chunk is built with `-fmove-all-movables` (the Makefile): every
+  matched function still matches.
+- `func_8005F638` (the button sequences followed) is written and parked,
+  3 off. `Ent39`'s 0x1AC is now 24 `Combo39` (keys entered, when the
+  last was taken, that key's press and release), 0x198 an `int` of a bit
+  per sequence, and `D_800C6FD8` the sequences (`u16 [][9]`,
+  0-terminated). Each sequence takes its next key from the ring when it
+  was pressed after the last one and within 6 frames of now; a key that
+  doesn't follow drops it unless it was the record before the newest one,
+  once (the bit); a sequence waiting 14 frames is dropped. A finished one
+  while 0x0E is let go is the frame's (0x0D) and resets them all.
+  What it took:
+  - the table read through a local `u16 *tab` set in the loop, with the
+    offset in a local first (`o = n * 2 + i * 18; key = *(u16 *)(o +
+    (char *)tab)`): the original keeps the address in `$t1` across the
+    call to the next lookup (saved around it), which only a local gives;
+    the second lookup's `n - 1` through a local too, as the original
+    doesn't fold it into the load's offset;
+  - `e->m_0D = -1;` before `best = -1;` (the techniques, CSE);
+  - the loops at the end with their own counters, as temporaries;
+  - the flags shifted into a local before the test, `s = f >> i; if (...
+    && !(s & 1) ...)` (the permuter's), which put the previous key and the
+    ring's address in the original's `$t2` and `$a3` and left the delay
+    slot after `if (j < 0)` empty as in the original (11 off to 3).
+  Left: `-fmove-all-movables` hoists the table's `%hi` out of the loop
+  (`gccdump.lreg`: a pseudo with a `REG_EQUIV`, which gets no register
+  and is rematerialized through `$t8`), where the original's `lui` is in
+  the loop, into `$t1`; and the previous key's address adds the table
+  last the other way round (`addu $v1, $t1, $v1`). Six spellings of the
+  table's address and eight of the second lookup changed neither.

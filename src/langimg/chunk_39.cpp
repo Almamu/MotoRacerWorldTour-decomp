@@ -329,10 +329,11 @@ void func_8005F514(Ent39 *e, int key, int st) {
 }
 
 #ifdef NON_MATCHING
-// 11 off, registers: the table's high half goes through $t8 (a reload register) before $t1, the
-// previous key and the ring's address swap $a3 and $t2, and the delay slot of `if (j < 0)` is
-// filled from its target. The table is read through a local so that its address stays in $t1
-// across the call, as the original's, and m_0D is set before best so that CSE doesn't share the -1.
+// 3 off: -fmove-all-movables hoists the table's %hi out of the loop, where it gets no register and
+// is rematerialized through $t8 (the original's lui is in the loop, into $t1), and the previous key's
+// address adds the table last the other way round. The table is read through a local so that its
+// address stays in $t1 across the call, as the original's; m_0D is set before best so that CSE
+// doesn't share the -1; the flags shifted into a local (the permuter's) for $a3 and $t2.
 /* The button sequences followed: each takes its next key from the ring when it was pressed in
  * time after the last, and is dropped when another key came in between or it waited too long. A
  * finished one, while 0x0E has just been let go, is the frame's (0x0D), and every sequence starts
@@ -404,7 +405,7 @@ void func_8005F638(Ent39 *e) {
         if (miss && e->m_194 && n) {
             int m = n - 1;
             int o = m * 2 + i * 18;
-            int prev = *(u16 *)((char *)tab + o);
+            int prev = *(u16 *)(o + (char *)tab);
             int k = e->m_190;
             int drop = 0;
 
@@ -415,12 +416,13 @@ void func_8005F638(Ent39 *e) {
                 if (e->m_194 >= 2) {
                     int f = e->m_198;
                     int j = k - 1;
+                    int s;
 
                     if (j < 0) {
                         j = 31;
                     }
-                    if (e->m_10[j].m_00 == prev && !((f >> i) & 1) &&
-                        e->m_10[k].m_04 >= e->m_10[j].m_04 &&
+                    s = f >> i;
+                    if (e->m_10[j].m_00 == prev && !(s & 1) && e->m_10[k].m_04 >= e->m_10[j].m_04 &&
                         (e->m_10[k].m_08 == -1 || e->m_10[j].m_08 == -1 ||
                          e->m_10[k].m_08 < e->m_10[j].m_08)) {
                         drop = 0;

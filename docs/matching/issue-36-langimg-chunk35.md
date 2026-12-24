@@ -70,7 +70,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | `func_80057CF4` | matches | a call passed through |
 | `func_80057D14` | parked | a bike's axes from its matrix: a spill |
 | `func_80057FC4` | matches | a squared distance (wave 3) |
-| `func_80058070` | parked | the collisions: registers (3 off) |
+| `func_80058070` | matches | the collisions (a fourth argument to func_80062828) |
 | `func_80058364` | matches | two bikes' models, in order |
 | `func_800583BC` | asm | 398 instructions |
 | `func_800589B0` | matches | the race's frame of the bikes |
@@ -145,3 +145,11 @@ much worse, 42 off).
   their offsets) where a pointer added 0x2E8 first. Left: its model in
   `$a2` where the original has `$a3`; argument temporaries, the outer `k`
   and statement order didn't change it.
+
+## Group 3, wave 4
+
+- **`func_80058070`** (the collisions) matches: chunk_40's `func_80062828`
+  takes the other bike's model as a fourth argument (it saves `$a3` on
+  entry and reads 0x10C, 0x59 and 0x64 through it), so the call is
+  `func_80062828(b, &m->m_64, &m->m_11C, m)` and the model is in `$a3` as
+  in the original. No change to the function itself.
