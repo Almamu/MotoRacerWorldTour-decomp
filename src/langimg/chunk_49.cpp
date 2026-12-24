@@ -348,6 +348,9 @@ static inline void Place49(Mat49 *m, u8 *ref, Vec49 *v) {
 }
 
 #ifdef NON_MATCHING
+// Registers (4 off): the entry's position's y and z loaded into $v0 and $v1, the original's $a1
+// and $v0. The vector rotated by the entry's matrix goes through an inline taking its address
+// (so it's recomputed at each call, as the original's), the clamp is a ternary.
 // Each entry in use near w: within its box, w is pushed away; ahead within reach, w's 0x490 set to 8.
 void func_800736BC(Pool49 *p, Who49 *w) {
     int lim = 0x19000;

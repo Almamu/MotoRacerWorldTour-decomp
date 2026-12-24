@@ -9,7 +9,7 @@ its strings emptied, the riders' count, the laps, each row's number,
 times and markers. One file, `src/langimg/chunk_56.cpp`,
 0x80081270-0x800831BC.
 
-34 functions: 29 match, 4 are parked, 1 is still asm.
+34 functions: 29 match, 5 are parked.
 
 ## The settings
 
@@ -63,7 +63,7 @@ small globals.
 | `func_80081A78` | parked | a camera with four textured quads: a temporary's stack slot (108 off) |
 | `func_80081EC8` | matches | two arrays freed |
 | `func_80081F28` | matches | the camera at a position, unturned |
-| `func_80081FE0` | asm | 291 instructions |
+| `func_80081FE0` | parked | the camera turned to a heading, its grid sized to a box through it (60 off, registers) |
 | `func_80082468` | matches | the vertices moved by the camera, each set on the ground |
 | `func_8008259C` | matches | two virtual calls on `D_800CBDC4` around a draw call |
 | `func_8008264C` | matches | four values from a table |
@@ -131,3 +131,22 @@ small globals.
 - `func_800826BC` (5 off): the first rectangle's width (`m_24 - 1`) as a local,
   any order of the locals, stays 5; the width in the shared `v` merges the
   three branches' stores (50 off).
+
+## Sixth wave, group 4
+
+- `func_80081FE0` (when a racer stands on the camera's spot: the camera
+  turned to the heading `m` gives, placed at its point, and its nine
+  vertices spread over the box `lo`..`hi` seen through the camera's rotation,
+  with the GTE's `rtir` and the absolute values of each axis's part) written,
+  282 off to 60. The point copied through an inline taking the matrix
+  (`TransOf56(&pos, m)`: through `(Vec56 *)m->t` GCC keeps `m + 0x14` in a
+  saved register), the matrix product and its translation in an inline
+  (`Mul56(&r, m)`, the product's own matrix recomputed at each call as the
+  original's), the square root's two inputs declared before being read, and
+  the depth's address in a pointer local in the loop. The GTE part is single
+  moves (`GTE_LWC2`, `GTE_MTC2(0, n)`, `GTE_GET_MAC13`) and it matches. Left:
+  the matrix's address in `$s2` where the original sets `$s0` late (after the
+  camera's stores), and the box's vectors' in `$s1` and `$s0` (`$s2` and
+  `$s1`); the matrix's address in a pointer local, the product and the halving
+  in inlines, the rotation set through an inline, don't move it, and a
+  permuter run (7000 iterations) only found 3 fewer.

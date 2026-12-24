@@ -849,6 +849,11 @@ static inline void Push47(Hist47 *h, Vec47 *v) {
 #define GTE_GPL47() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
 
 #ifdef NON_MATCHING
+// A first draft, every call and test in order (210 off). The original keeps the frames' position
+// and angle pointers (0xB0, 0xC8, 0xD4) in saved registers through the loop, as these locals do,
+// but reads their first word through the object (0xC8($s3)) as an inline's parameter folded by
+// CSE would be; written that way (the loop a while), GCC keeps the history's addresses instead.
+// It also reads the angle history's words with lw where ours has lhu.
 /* The replay player, each tick: frames read up to the time reached, the
  * position and angle interpolated between the last two. */
 int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang) {

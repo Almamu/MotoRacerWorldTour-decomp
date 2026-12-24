@@ -851,6 +851,8 @@ static inline void Mul56(Mat56 *r, Mat56 *m) {
 #define GTE_RTIR56() __asm__ volatile("nop\n\tnop\n\t.word 0x4A49E012")
 
 #ifdef NON_MATCHING
+// 60 off, registers only: the matrix's address in $s2 where the original has $s0 (set late, after
+// the camera's stores), and the box's two vectors' in $s1 and $s0 (the original's $s2 and $s1).
 /* The camera turned to m's heading and placed at its point, when a racer
  * stands on it: its grid set to the box lo..hi seen through it. */
 void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
@@ -868,8 +870,12 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
     TransOf56(&pos, m);
     for (i = 0; i < n; i++) {
         seen |= c->m_6C[i];
-        c->m_6C[i] =
-            func_8001DF10(D_800C5E14->m_49C[i], &pos, 0x3000, D_800C5E14->m_C70->m_38, &depth);
+        {
+            int *pd = &depth;
+
+            c->m_6C[i] =
+                func_8001DF10(D_800C5E14->m_49C[i], &pos, 0x3000, D_800C5E14->m_C70->m_38, pd);
+        }
         if (c->m_6C[i]) {
             hit = 1;
         }
