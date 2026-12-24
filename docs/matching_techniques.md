@@ -1050,6 +1050,24 @@ inside. chunk_48's `func_800731EC` went from 71 off to 40 with it.
   (`lin = 0xB33;`) or an inline's parameter (`Rand46(500)` returning
   `rand() % n`). CSE propagates the constant afterwards, but a `mult` or
   `div` already expanded stays (chunk_46's `func_8006E474`).
+- **A constant fold can't reassociate: an inline call returning it.**
+  `(b << 16) | ((g << 8) | 0x64000000) | r` is folded at the tree level
+  into one that ors the constant into `b << 16` first; the original ors
+  it into `g << 8` (`or $v1, $v1, $s6` after `sll $v1, $v1, 8`). A local
+  set to the constant fixes the order but, set in several places of a
+  loop, it's no longer hoisted (the original keeps 0x64000000 in `$s6`);
+  `static inline u32 K55(u32 k) { return k; }` called in its place fixes
+  both: fold sees a call, and after inlining it's a constant's pseudo,
+  set once, which the loop pass hoists. chunk_55's `func_800806D4` (a
+  sprite's colour written in eight places), from 388 off to 66 with the
+  next one.
+- **`len > z` and `z < len` compile differently.** The ordering table's
+  `z < len ? z : len - 1` with `z` 1 became `slti $v0, $len, 2; beqz`;
+  the original sets 1 in a register and compares it (`addiu $v1, $zero,
+  1; slt $v0, $v1, $a0; bnez`), its `* 4` in each arm. Written `len > z`
+  in an inline taking `z`, it matched everywhere (chunk_55's
+  `func_800806D4`: 319 off to 66). As a macro (fold sees the constant)
+  or with `z < len`, it didn't.
 - **A load the original never uses.** A `lw` whose register is
   overwritten before any use (chunk_46's `func_8006EB54` reads the bike's
   speed and drops it) survives when its value fed something removed only
