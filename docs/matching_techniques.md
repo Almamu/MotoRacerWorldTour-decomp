@@ -975,6 +975,14 @@ to 0).
   1 its loop compares with before zeroing the count; `one = 1;` written
   there and compared with (`== one`) matched, a literal 1 was loaded after
   (the permuter).
+- **`li` then `slt` for a signed `>` with a constant: the constant in a
+  local.** `x > 0x3243` gives `slti x, 0x3244` and the branch inverted;
+  the original's `addiu $v0, $zero, 0x3243; slt $v0, $v0, x; beqz` comes
+  from `lim = 0x3243; if (x > lim)`, set just before the test (set at the
+  top, the `li` is scheduled early into another register). chunk_09's
+  `func_80025074`, which with the shift after its `MULSHIFT` written as its
+  own statement (`a = MULSHIFT(...); a <<= 4;`, the permuter's find) then
+  matched.
 - **`do { } while (0)` around statements.** Twice the permuter's whole
   fix: around `i = 0` before a loop (`func_80017FB4`, its order against
   the loads) and around a loop's body (`func_8001865C`, its registers: the

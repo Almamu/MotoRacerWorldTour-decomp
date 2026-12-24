@@ -751,7 +751,8 @@ void func_80020AB0(NodePool *p) {
 }
 
 #ifdef NON_MATCHING
-/* Registers, and the loop's pointers based at other fields (25 off, the radius scaled in place) */
+/* Registers only (18 off; 25 before the second shift went in a do-while, tools/sweep.py): the end-of-list
+ * marker and the loop pointer in $t1/$t0 for $t0/$a3, the visibility flag in $a3 for $a0 */
 /* Which slots the camera sees: a sphere 1.5 times the slot's size, in
  * front of the camera and within the racer's distance. */
 void func_80020AE4(NodePool *p, u8 *seen) {
@@ -780,7 +781,9 @@ void func_80020AE4(NodePool *p, u8 *seen) {
             radius += radius >> 1;
             radius >>= 8;
             x >>= 8;
-            y >>= 8;
+            do {
+                y >>= 8;
+            } while (0);
             z >>= 8;
             GTE_SET_IR(x, y, z);
             GTE_MVMVA_LIR();

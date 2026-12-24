@@ -808,20 +808,21 @@ void func_80024D0C(Bike *b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_09", func_80024D0C);
 #endif
 
-#ifdef NON_MATCHING
-/* Registers, and the original compares with 0x3243 in a register (47 off) */
 /* The bike's heading on the ground as an angle (2pi = 0x6488 << 4); kept
  * when it has turned by more than 64 since, the difference wrapped. */
 void func_80025074(Bike *b) {
     Vector3 v = b->m_330;
     int a, d;
+    int lim;
 
     v.vy = 0;
     func_800990E8(&v, 26);
     func_80099D48(&v, 14);
-    a = MULSHIFT(ratan2(v.vx, v.vz), 0x6488, 12) << 4;
+    a = MULSHIFT(ratan2(v.vx, v.vz), 0x6488, 12);
+    a <<= 4;
     d = (a - b->m_394) >> 4;
-    if (IABS(d) > 0x3243) {
+    lim = 0x3243; // in a local: the original compares with it in a register (slt, not slti)
+    if (IABS(d) > lim) {
         if (d > 0) {
             d -= 0x6486;
         } else if (d < 0) {
@@ -833,9 +834,6 @@ void func_80025074(Bike *b) {
         b->m_398 = a;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_09", func_80025074);
-#endif
 
 /* The bike's frame: in a mode, the lean (m_418) stepped by the motion's
  * flags 4 and 8 once per press, at low speed; for kind 3 bikes, m_41C set
