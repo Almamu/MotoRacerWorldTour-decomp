@@ -128,7 +128,7 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80052120` | matches | the current step, or 0 |
 | `func_8005215C` | asm | 369 instructions (a stack switch) |
 | `func_80052720` | matched (wave 4) | four binary digits drawn |
-| `func_80052868` | parked (wave 15) | the bikes' detail levels by view (compiled, not hand-written): 193 aligned, registers |
+| `func_80052868` | parked (wave 15) | the bikes' detail levels by view (compiled, not hand-written): 190 aligned (wave 16), registers |
 | `func_80052EB0` | matches | a frame's display (wave 3) |
 | `func_80053048` | matches | the text for the run's mode 3 |
 | `func_80053198` | matches | a player's sprite |
@@ -307,3 +307,22 @@ fields: the race's `m_394`, `m_430[2]`, `m_49C[2]` (0x184 each) and
   `m_488[j]`, the table's row) are in stack slots (0x7C-0xB8). GCC gives
   the race and `j` saved registers and the constants `$t0`/`$fp`, so the
   outer loop indexes where the original steps pointers.
+
+## Wave 16 (group 3s)
+
+`func_80052868`: 193 to 190 aligned. Stepping a pointer for the
+view's slot in the first loop (`Pl32 **pv = o->m_43Cp; for (...; j++,
+pv++) if (o->m_488[j].b0 && *pv)`, with `(*pv)->m_F8` for the
+distance) puts the race in `$t1`, caller-saved around each call, as the
+original's (194 aligned alone): it takes away enough of `o`'s weighted
+references (42 over 494, priority 4251) that `j` (4664) and the inner
+loop's pointers and constants outrank it. Left after that: `j` still in
+`$s4` where the original spills it (0x7C), so `i`, the 1 and the two
+constants are one register off (the 1 in `$t2` for the original's
+`$fp`), and `pv` is a user variable with its own slot (0x94) where the
+original's is a loop giv (0xB4). The second loop probably steps its
+pointers too (the original has `m_43C`, `m_BC`, `m_488` in `$s7`,
+`$s5`, `$s4` and `m_430` at 0xA0), which would take `j`'s references
+down: a stepped `int *pk = o->m_BC;` for the key's two reads gives 190
+(kept), stepped `m_488`, `m_430` or `m_43Ca` pointers on top 190-195.
+A `Pl32 *pl` for the view, with or without `pv`: 211-231.

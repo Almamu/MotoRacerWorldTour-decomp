@@ -72,7 +72,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 | `func_80057FC4` | matches | a squared distance (wave 3) |
 | `func_80058070` | matches | the collisions (a fourth argument to func_80062828) |
 | `func_80058364` | matches | two bikes' models, in order |
-| `func_800583BC` | parked (wave 4) | the bikes' sounds and smoke: 33 aligned (wave 15), registers |
+| `func_800583BC` | parked (wave 4) | the bikes' sounds and smoke: 10 aligned (wave 16), scheduling |
 | `func_800589B0` | matches | the race's frame of the bikes |
 | `func_80058FCC` | matches | the camera's bike's model |
 | `func_800591D4` | parked | the places: registers |
@@ -344,3 +344,26 @@ Left, all registers: `dr` and `pos` in `$s4`/`$s5` swapped; the engine's
 `s` and `g` in `$s3`/`$s4` where the original has `$s1`/`$s3` (it loads
 `m_E4` into `$v0` and subtracts on both sides of `s`'s clamp); the second
 block's `&d` kept in `$s0`; the kind's reload two insns later.
+
+## Wave 16 (group 3s)
+
+`func_800583BC`: 33 to 10 aligned, every register now the original's.
+- The engine: `m_E4` into its own local before `s`'s clamp and `g = top -
+  s;` after: the subtraction on both sides of the branch (one in the
+  delay slot), as the original (33 to 36 alone: `g` moved to `$s6`).
+- The second block's `&d`: the transform as an inline, `Xform35(mat, &h,
+  &d)` (`func_80098768(m, in, out); func_800997D0(out, m->t);`). The
+  inline's `out` is the argument itself, so `&d` is built for each call
+  instead of a pseudo that local alloc put in `$s0`; `&h` then gets `$s0`
+  and `s`/`g` `$s1`/`$s3` (to 17). A `Vec35 *pd = &d;` local instead
+  gets a register or a stack slot of its own (24-36). The same inline for
+  the first block's transform (`&c` to `a`) is worse (24).
+- `dr = rev - m->m_114;` after `func_800997A4` (to 10): `dr`'s priority
+  (8 refs over 73 insns before) then passes `b`'s and it takes `$s5`.
+  The original computes it before the call (its `subu` is in the call's
+  delay slot), so seven insns there are scheduled differently; a load of
+  `m_114` into `dr` before the call and the subtraction after is 20.
+Left: that schedule, and the kind's reload (`lw $t1, 0xB4($sp)`) after
+the table's `lui` instead of before (index forms `kind[D_800C68DC]`,
+`*(D_800C68DC + kind)`, an unsigned index: no change). The skid's two
+identical arms are still the workaround.

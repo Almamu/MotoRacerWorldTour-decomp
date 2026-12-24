@@ -765,10 +765,10 @@ void func_800583BC(Own35 *o);
 
 #ifdef NON_MATCHING
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by the race's kind),
- * the smoke behind, and the engine by its revs. 33 off in an aligned diff, the frame and spill
- * slots now the original's: registers (the revs' drop in $s5 and the position in $s4, the
- * engine's s and g in $s1 and $s3), the second block's `d` address kept in $s0 (the
- * original rebuilds it), and the kind's reload for the engine's table read two insns early. */
+ * the smoke behind, and the engine by its revs. 10 off in an aligned diff, every register the
+ * original's: the revs' drop computed after func_800997A4 where the original computes it before
+ * (seven insns scheduled differently), and the kind's reload for the engine's table read
+ * after the table's lui where the original has it before. */
 void func_800997A4__ret(Vec35 *d, Vec35 *s) __asm__("func_800997A4");
 // d: (0, 0, -0x1000) turned by e into r, plus r's translation (zeroed). The two turns take
 // their slots from two forms: the first block's r and e at 0x48 and 0x68 with z (0x70) the
@@ -798,6 +798,12 @@ static inline int Abs35(int x) {
     int s = x >> 31;
 
     return (x ^ s) - s;
+}
+// A vector turned by m and moved by its translation. Through the inline the out address is
+// the argument itself, rebuilt at each call (addiu $a2/$a0, $sp, 0x38), not one register.
+static inline void Xform35(MATRIX *m, Vec35 *in, Vec35 *out) {
+    func_80098768(m, in, out);
+    func_800997D0(out, (Vec35 *)m->t);
 }
 void func_800583BC(Own35 *o) {
     int i;
@@ -850,11 +856,14 @@ void func_800583BC(Own35 *o) {
             VecCopyL35(&c, &d);
             func_80098768(mat, &c, &c);
             rev = m->m_110;
-            dr = rev - m->m_114;
             // The address in a local declared after `pos` and `vel`, set here: its spill slot
             // (0xBC) then comes before `mat->t`'s (0xC0), as the original's.
             ang = &m->m_138;
             func_800997A4__ret(&d, ang);
+            // After the call, dr's live range is short enough to take $s5 before b; the
+            // original computes it before the call (its subu in the call's delay slot), so
+            // seven insns here are scheduled differently.
+            dr = rev - m->m_114;
             VecCopyL35(&c, &d);
             pos = &m->m_9C;
             vel = &m->m_A8;
@@ -916,13 +925,16 @@ void func_800583BC(Own35 *o) {
                 int v;
                 Vec35 h; // 0x48
                 Vec35 k; // 0x58
+                int top;
 
+                // m_E4 read before s's clamp into its own value: the subtraction on both
+                // sides of the branch (one in the delay slot), g in $s3
                 s = m->m_110;
-                g = m->m_E4;
+                top = m->m_E4;
                 if (s < 0) {
                     s = 0;
                 }
-                g -= s;
+                g = top - s;
                 v = g < 0 ? 0 : g;
                 if (m->m_58) {
                     if (v < s) {
@@ -939,8 +951,7 @@ void func_800583BC(Own35 *o) {
                     continue;
                 }
                 SetVec35(&h, 0, 0, 0x1800);
-                func_80098768(mat, &h, &d);
-                func_800997D0(&d, (Vec35 *)mat->t);
+                Xform35(mat, &h, &d);
                 {
                     SVECTOR e;
 
