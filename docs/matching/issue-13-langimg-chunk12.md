@@ -308,3 +308,15 @@ stores or loads with no call between them).
 
 - `func_8002AF8C` (chunk_12c): 23 to 20 aligned (58 to 167 by
   position): `r = s * c` in a `do`.
+
+## Group 1y: hand edits on the swept source
+
+- `func_8002AF8C` (20 aligned, 167 by position): the original tests the
+  sign-extended kind (`sll`/`sra` into `$t1`, kept for the `== 2` test
+  inside) and reloads `b->m_58` after the first push's store; ours tests
+  the byte itself (`do_jump` drops a widening cast's extension).
+  `(s8)kind` in an int of its own for the first two tests gives the kept
+  copy (153 by position, 27 aligned), and with `kind = b->m_58` again
+  after the store 106 by position (288 instructions, as the original) but
+  54 aligned: the shifted value is then CSE'd into the `== 3` tests,
+  which the original recomputes. Not kept.

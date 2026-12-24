@@ -3978,6 +3978,20 @@ three loop values with two references each (height's word, glyph table,
 last glyph) are ordered only by live length, so setting the last glyph
 first and the height's word last gave the original's slots.
 
+**A `do { } while (0)` that adds an instruction: look at what it holds
+back.** The greedy sweeps rank by aligned count, so a `do` that costs an
+instruction can win there and wreck the positional count. chunk_02d's
+`func_80016C3C` went 40 to 22 aligned and 42 to 94 by position with a `do`
+around `GTE_SET_ZSF`: the translation's three reads after it were loaded
+and shifted one by one (`lw; nop; sra`) where the original loads all
+three first. Moving the three reads into the same `do` (after the ctc2s)
+gave the original's order, 126 instructions again and 22 by position (group
+1y). The same function's lens took `$v0` only with the Z scale's 1.5 half
+in a variable of its own (`int h = l->m_14 << 14; zsf3 = num / ((l->m_14 <<
+15) + h);`, as chunk_52b's matched `func_8007A198`). chunk_04's
+`func_8001B15C` got a sum's `$v0` the same way: `int gy = g->m_y >> 8;
+out->vy = (y << 5) + gy;` (11 to 6 aligned).
+
 **Reading global alloc's order.** When two saved registers come out
 swapped, `--cflags=-dg` lists the pseudos in the order global alloc takes
 them (`;; N regs to allocate: ...`, highest priority first) and where each
