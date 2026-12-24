@@ -2151,6 +2151,17 @@ two saved registers back in order from it).
   when the original stores the loaded register (`lb $v1; bne $v1, $t8;
   sh $v1`), read it into a local first: `int c = a->m_18; if (c == 0x40)
   p->m_12 = c;` (chunk_50's `func_8007702C`).
+- **The first word through the base, the others through a pointer: an
+  inline's parameter.** When the original keeps `&o->m_C4` in a saved
+  register but reads its first word as `0xC8($s3)` (the object) and the
+  next as `4($s4)`, the address was an inline's parameter set from `o +
+  0xC8` in the same block: CSE folds the offset-0 access into the
+  object's and leaves the others on the parameter, and the loop hoists
+  the parameter into the saved register. Pass the address itself to the
+  inline (`Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04)`), not a pointer local
+  set before the loop, whose accesses all go through the pointer
+  (chunk_47's `func_8007057C`, 123 aligned to matching with the rest of
+  its write-up).
 - **A spill's store shows where the variable is set.** GCC stores a
   spilled pseudo to its stack slot right after the instruction that sets
   it. chunk_09's `func_8002385C` spills the gears' pointer after the

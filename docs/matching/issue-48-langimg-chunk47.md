@@ -57,7 +57,7 @@ functions don't change with it).
 | `func_8006FC70` to `func_8006FF44` | match | the recorder's constructor, destructor, sound calls, copy and reset |
 | `func_8006FF78`, `func_80070140` | match | a replay frame written and read back |
 | `func_80070314` | parked | the recorder each tick: the original saves `$s5`, unused |
-| `func_8007057C` | parked | the replay player: frames read to the time reached, position and angle interpolated (210 off) |
+| `func_8007057C` | matches | the replay player: frames read to the time reached, position and angle interpolated (group 4p) |
 | `func_80070A40`, `func_80070B2C` | match | a history pushed, by sums or by differences |
 | `func_80070C10`, `func_80070CCC`, `func_80070D54` | match | points along an angle, a distance along it, its sine and cosine |
 | `func_80070D98` to `func_80070E20` | match | a list's elements, a key searched for |
@@ -225,3 +225,31 @@ written as loops (to weight `lo`'s references inside them), a copy of
   `(Vec47 *)&t.vx` to the copies gives the same code. `&t` stays a
   pseudo in `$s3` whichever way: the original computes it at each of its
   three uses.
+
+## Group 4, wave 4p
+
+- **`func_8007057C` matches** (123 aligned before), no workarounds. In
+  order of what each took off (aligned):
+  - the frames' fields passed to the inlines as their own addresses
+    (`Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04)`, `Push47(&o->m_34,
+    &o->m_C4.m_04)`, ...) instead of pointer locals set before the loop,
+    which are now set after it: the loop hoists the inlines' parameters
+    into `$s6`, `$s4` and `$s5`, and CSE, which saw each parameter set
+    from `o + 0xC8` in the same block, reads the first word through the
+    object (`lw $v1, 0xC8($s3)`) and the others through the pointer, the
+    original's mix;
+  - the angle's three steps as inlines taking the angle's address as well
+    (`PushA47(&o->m_70, &o->m_C4.m_10)`, `GetA47(&o->m_C4.m_10,
+    &o->m_70)`, `Shl47(&o->m_C4.m_10)`), the history's words and the
+    angle's read into `int`s first (the original's `lw` and `lh`; the
+    fields assigned directly narrow to `lhu`; 116 to 110);
+  - the interpolation's six words read into locals before the three
+    `MULSHIFT`s (110 to 33);
+  - the frame's time sums stored in the order `m_DC`, `m_E0`, `m_E4`,
+    `m_E8` (33 to 26);
+  - the loop a `while` (the old `goto` form's preheader got scheduled
+    into the load delay of `o->m_EC += dt`; 26 to 5);
+  - `func_800995C4` declared as returning its vector (`Vec47 *`), as
+    chunk_10 and chunk_68 have it: `$v0` set by the call moves the
+    shift's temporaries (the `ret` sweep's find; 5 to 0).
+
