@@ -305,7 +305,11 @@ void func_8001CBA0(RaceSort *t, RaceEntry *e) {
 }
 
 #ifdef NON_MATCHING
-/* Registers and scheduling (111 off) in the ring and the gap search */
+/* Two registers (3 off, from 111): the gap search's previous index in $a1
+ * where the original has $a2. What took it there: both distances through
+ * abs(), the tail's two returns, the found entry's flags read into locals
+ * before the tests, its m_30 read again for the last store, and the sort's
+ * test written q->m_dist > p->m_dist */
 /* Links the racing entries into a ring by distance; returns the one
  * behind the biggest gap. */
 RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
@@ -334,7 +338,7 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
             RacePos *q = p;
 
             p = &list[i + 1]->m_30->m_pos;
-            if (p->m_dist < q->m_dist) {
+            if (q->m_dist > p->m_dist) {
                 RaceEntry *tmp = list[i];
 
                 list[i] = list[i + 1];
@@ -362,18 +366,12 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
         xl->m_pos.m_prev = list[n - 2];
         x0->m_pos.m_prev = list[last];
         x0->m_pos.m_next = list[1];
-        gap = func_8001D018((Track *)t, &list[last]->m_30->m_pos, &list[0]->m_30->m_pos);
-        if (gap < 0) {
-            gap = -gap;
-        }
+        gap = abs(func_8001D018((Track *)t, &list[last]->m_30->m_pos, &list[0]->m_30->m_pos));
         best = 0;
         prev = last;
         for (j = 0; j < n; j++) {
-            int d = func_8001D018((Track *)t, &list[prev]->m_30->m_pos, &list[j]->m_30->m_pos);
+            int d = abs(func_8001D018((Track *)t, &list[prev]->m_30->m_pos, &list[j]->m_30->m_pos));
 
-            if (d < 0) {
-                d = -d;
-            }
             if (gap < d) {
                 gap = d;
                 best = j;
@@ -384,24 +382,24 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
         for (j = 0; j < n; j++) {
             RaceEntryX *x = list[j]->m_30;
 
-            if (x->m_pos.m_last && x->m_pos.m_last == x->m_pos.m_next &&
-                now - list[j]->m_530 > 10000) {
+            int a = x->m_pos.m_last;
+            int b = x->m_pos.m_next;
+
+            if (a && a == b && now - list[j]->m_530 > 10000) {
                 list[j]->m_530 = now;
                 list[j]->m_534 = 0;
             }
-            x = list[j]->m_30;
-            x->m_pos.m_last = x->m_pos.m_prev;
+            list[j]->m_30->m_pos.m_last = list[j]->m_30->m_pos.m_prev;
         }
-        r = list[best];
-    } else {
-        r = 0;
-        if (n) {
-            list[0]->m_30->m_pos.m_next = 0;
-            list[0]->m_30->m_pos.m_prev = 0;
-            r = 0;
-        }
+        return list[best];
     }
-    return r;
+    if (n) {
+        RaceEntryX *x = list[0]->m_30;
+
+        x->m_pos.m_next = 0;
+        x->m_pos.m_prev = 0;
+    }
+    return 0;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001CC14);

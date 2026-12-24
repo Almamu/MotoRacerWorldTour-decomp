@@ -43,7 +43,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001A4F0` | parked | the range's sprite: registers |
 | `func_8001A62C`, `func_8001A63C` | match | a pair's constructor and destructor |
 | `func_8001A664`, `func_8001A6AC` | match | a position in a grid, in a set of grids |
-| `func_8001A7F4` | parked | the first of n grids: scheduling (7 off) |
+| `func_8001A7F4` | parked | the first of n grids: the prologue's order (7 off) |
 | `func_8001A86C` | parked | the grids' search (a grid, its neighbours, theirs): the original spills `g` and two constants, a first draft |
 | `func_8001ABBC` | parked | whether a cell is inside a grid's four sides (GTE): registers and scheduling (48 off) |
 | `func_8001ACE4` | parked | a plane test through the GTE: scheduling, registers |
@@ -122,3 +122,12 @@ the slope's height there in MAC2/MAC3.
   constant 0 (the second IR), which is why it copies `v` to `$t8`.
 
 The permuter wasn't available in this pass (see the PR).
+
+## Wave 4, group 1: `func_8001A7F4`
+
+The test of `n` after the loop is now kept on the call's exit, as the
+original has it, with the test through a flag: `r = !n; if (r) i = -1;`
+(the permuter's find). Tested directly, GCC drops it on that path: with
+`-fno-rerun-cse-after-loop` it stays, so it is the CSE pass after the loop
+pass that knows `n` is nonzero there. Still 7 off, all in the prologue: the
+original sets `i` (`$s2`) before copying the arguments.

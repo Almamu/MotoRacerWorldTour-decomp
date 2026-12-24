@@ -545,8 +545,10 @@ int func_8001A6AC(GridSet *gs, Vector3 *v, int a, int exact) {
 }
 
 #ifdef NON_MATCHING
-/* Scheduling (7 off): the original sets i first and tests n again after
- * the loop */
+/* The prologue's order (7 off): the original sets i first. The test of n
+ * after the loop through a flag (r = !n, the permuter's find) keeps it on
+ * the call's exit, as the original; tested directly, the CSE run after the
+ * loop pass drops it there */
 /* The first of n grids a position is in, or -1. */
 int func_8001A7F4(Grid *g, Vector3 *v, int n, int a) {
     int i = 0;
@@ -556,7 +558,8 @@ int func_8001A7F4(Grid *g, Vector3 *v, int n, int a) {
         i++;
         n--;
     }
-    if (!n) {
+    r = !n;
+    if (r) {
         i = -1;
     }
     return i;
