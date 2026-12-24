@@ -16,7 +16,7 @@ Also:
 
 One file, `src/langimg/chunk_58.cpp`, 0x80085258-0x80087468.
 
-19 functions: 11 match, 5 are parked, 3 are still asm.
+19 functions: 14 match, 5 are parked.
 
 ## The settings
 
@@ -90,7 +90,7 @@ constants; the matched functions build the same with it).
 | `func_80086EC0` | matches | a buffer's memory freed if it's its own |
 | `func_80086F14` | matches | a buffer given memory |
 | `func_80086F20` | matches | a buffer's memory allocated |
-| `func_80086F64` | asm | 322 instructions |
+| `func_80086F64` | matches | a movie strip's pixels made 15-bit in place, dithered through the GTE (Group 5p, wave 4) |
 
 ## Group C large functions, continued
 
@@ -249,3 +249,29 @@ and `free` declarations went (`psyq.h` has them).
   fraction as a `short` (51), through `r` (`r = (r << 12) / n; f = r;`,
   45 but in `$t5`), or `(short)f` in a local (43 by position, worse
   aligned) don't give it.
+
+## Group 5p, wave 4
+
+- `func_80086F64` matches (322 instructions, never written before). It
+  turns a decoded movie strip's 24-bit pixels into 15-bit ones in place:
+  for each four rows, the rows' bytes copied to the scratchpad
+  (`0x1F800200`, four words at a time), then each row's pixels, four at a
+  time, with a 4x4 ordered dither (`-4 0 -3 1`, `2 -2 3 -1`, `-3 1 -4 0`,
+  `3 -1 2 -2`) added to each byte, shifted up 4, moved to IR1-IR3 and the
+  colour read back from ORGB. The next pixel's three bytes are read
+  between the `mtc2`s and the `mfc2` (the GTE's delay). What it took: the
+  copy's four words read into locals before the stores (as `c[i] =
+  t[i];` the loads and stores interleave); the copy's count and the rows'
+  count separate variables (the original's `$t5` and `$t1`); the dither
+  as `r += d; ... r <<= 4;` in place; one `GTE_MTC2` per IR (with the
+  three in one `asm`, red came out in `$a1`, blue in `$v1`; 124 off); the
+  ORGB read as a statement-expression with its own temporary (`$v0`); and
+  the row's count stepped before the last pixel's `mfc2` (`k--` written
+  there, `} while (k);`).
+- `func_80086424` (45 aligned), looked at again: the fraction kept in
+  `r` throughout (no `f`) makes the shape match (100 instructions, as the
+  original; ours has an extra `nop`) but puts `r` in `$t5`, since it then
+  lives across all the products as a global (the original's `$a2` is free
+  of the products' registers until `m_58`'s store); 45 aligned either way.
+  The `m_58` store moved first or after `d3` changes nothing (the first
+  scheduling pass places it).

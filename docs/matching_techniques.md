@@ -4436,6 +4436,17 @@ two (or two merged into one).
 - **Single moves** (`GTE_CTC2`, `GTE_MTC2`, `GTE_MFC2`, `GTE_CFC2`): one
   instruction per `asm` statement, with registers GCC chooses, as the
   original's are.
+- **One `mtc2` per `asm` orders the values' registers.** chunk_58's
+  `func_80086F64` sets IR1-IR3 from a pixel's red, green and blue and reads
+  ORGB back; with the three moves in one `asm` (three inputs) all three
+  values die at it, red (loaded first) lives longest and global alloc gives
+  it the last of the three registers (`$a1`, the original's `$v1`). As
+  three `GTE_MTC2`s red dies at the first, the three live as long, and the
+  tie goes to the first declared: 124 off to matching. The same function's
+  copy to the scratchpad loads the four words into locals before storing
+  them (both are `u32 *`, so the stores can't pass a later load), and a
+  loop's count stepped before the last `mfc2` is `k--` written there,
+  with `} while (k);` (it was 20 off as `while (--k)`).
 - **The drawing loops are C, with a copy for the `swc2`s.** chunk_53's
   and chunk_54's model loops (24 functions marked hand-written) project
   faces with `lwc2`, `rtpt`, `nclip`, `avsz3` and `swc2` and no `nop`s
