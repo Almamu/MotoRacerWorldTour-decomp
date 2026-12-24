@@ -424,20 +424,22 @@ void func_800736BC(Pool49 *p, Who49 *w) {
 #define TAB49(t, i) (*(int *)((u8 *)&(t) + ((i) << 2)))
 
 #ifdef NON_MATCHING
-// Registers: the section, its first point and the point's next in other registers than the
-// original's, and the count's address built in another order (49 off to 33). The count is read
-// once as the original does with its table declared const; the sections' pointer is stepped.
+// The count's address built in another order and the first section's table address loaded
+// before the section (12 off). The count is read once as the original does with its table
+// declared const; the sections' pointer is stepped. The first point is read into j, the walk's
+// variable, as the original's registers show (33 off to 12).
 void func_80073AA0(void *g, int k, int *lo, int *hi) {
     int *ids;
     int s;
     int base;
     int i;
+    int j;
 
     *lo = 0x7FFFFFFF;
     ids = (int *)((u8 *)&D_800C849C + (k << 4));
     s = ids[0];
-    i = TAB49(D_800C84EC, s);
-    base = TAB49(D_800C860C, s * 11 + i);
+    j = TAB49(D_800C84EC, s);
+    base = TAB49(D_800C860C, s * 11 + j);
     *hi = 0x80000000;
     if (*hi < base) {
         *hi = base;
@@ -446,7 +448,7 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
         *lo = base;
     }
     for (i = 1; i < D_800C845C[k]; i++) {
-        int j, nx, w;
+        int nx, w;
 
         s = *++ids;
         j = TAB49(D_800C84EC, s);
@@ -461,7 +463,7 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
             }
             j = nx;
             nx = *(int *)((u8 *)&D_800C8504 + ((j << 2) + (s * 11 << 2)));
-        } while (nx != j);
+        } while (j != nx);
         w += 0x19000;
         if (*hi < w) {
             *hi = w;

@@ -2897,6 +2897,24 @@ compiled with the chunks' own cc1plus flags:
   all five is one value across the block, allocated after the short ones,
   and every register from there on was one off; a block-local `int sc`
   per use matched.
+- **Local alloc uses the same priority.** Two values that live within one
+  basic block are local alloc's, not global's, and it orders them by the
+  same `floor_log2(refs) * refs / length` (the `-dl` dump's "in block N"
+  pseudos). chunk_52's `func_80079AE4` had the camera (3 references over
+  8 insns) behind the translation's address (3 over 4), which took `$s0`;
+  the camera read in a `do { } while (0)` counts its set twice (4 over 9)
+  and takes `$s0` (9 off to 5).
+- **A variable the original reuses shows in the registers.** chunk_49's
+  `func_80073AA0` read a first table entry into the loop counter `i`
+  (`$t2` in ours); the original has it in `$t0`, the inner walk's point
+  `j`. Declared at the function's level and used for both, `j` took the
+  other values' registers with it (33 off to 12). When a value sits in a
+  register another variable uses later, try that variable.
+- **Where the `- 1` goes in a pointer sum.** `ot + m * 4 - 1` is
+  `(ot + m * 4) - 1`, and GCC reuses `ot + m * 4` from an earlier
+  statement; `ot + (m * 4 - 1)` steps the count back and adds it again,
+  as chunk_53's `func_8007C780` does (34 off to 4: the count and the
+  pointer had swapped registers).
 - **An array's address as its own instruction, in a test's delay slot.**
   When the original forms `m + 0x6C` with an `addiu` (in the delay slot of
   the last test before the block) and adds the index to it, where GCC folds
