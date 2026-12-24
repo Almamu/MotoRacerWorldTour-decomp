@@ -348,7 +348,11 @@ global loaded with `lui $v1` and `lw $v0, %lo(x)($v1)` is GCC's split (an
 array; chunk_36's `func_80059960` also loads a field between the two
 halves, which only the split gives); with one register, `lui $a0` and `lw $a0, %lo(x)($a0)`, it's the
 assembler's expansion of an `lw x` GCC emitted for a global it thought
-small (a scalar; chunk_71).
+small (a scalar; chunk_71). Worth checking first when a parked function's
+registers are off around a global's load: chunk_72's `D_800C9EEC`
+(`lui $v0`, `lw $a0, %lo(D_800C9EEC)($v0)`) was still `extern int *`;
+as `extern int *D_800C9EEC[]` read as `*D_800C9EEC[0]`, `func_800A1170`
+(32 off) and `func_800A1110` (14 off) matched.
 
 chunk_40's `func_800618BC` has both kinds in four instructions: the clut
 loaded with `lui $v0` / `lw $v1, %lo(D_800CC2A8)($v0)` (`extern int

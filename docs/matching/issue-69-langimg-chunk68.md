@@ -169,3 +169,18 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   operand either way. `n` is `u32` (the original's `srl`). A `long long`
   sum of `(long long)` products isn't it (GCC's own `mult` has no `nop`s,
   54 off).
+- `func_8009931C` matches, from 18 off. The high words are summed into
+  the first's variable and copied to the second's (`h += h2; h2 = h;`,
+  which gives the original's `addu $v0, $a2, $v0`; `h2 = h + h2` or
+  `h2 += h` come out with the operands the other way), the first carry
+  reuses `l`, the third square's low word reuses `l` and its high word
+  is a variable of its own, its addition to the high sum is in a
+  `do { } while (0)` (tools/sweep.py dowhile), and the two calls are an
+  if/else into a result (with two `return`s the branch is the other way).
+- `func_800993C8`: 16 to 9 off with the same high sum (here in a
+  `do { } while (0)`), the third square's high word in `h` and its low
+  word in a variable of its own; a script compiled 576 such choices of
+  variables and `do`s (and 216 more for the carries and the low sum's
+  variable), none better. The same search took `func_80099454` from 16
+  to 15 (the same high sum, the third square's low word in `l2`) and
+  found nothing for `func_8009923C`.
