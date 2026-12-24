@@ -332,3 +332,10 @@ Counted aligned.
   insns, 125 buckets, matched. The same through k (`k = 6; ...`, the
   `k = 0` moved to the second loop) is 262 off (k's live range changes).
   A stray `k++` or `i = 0` alone is under the 4 needed.
+
+## Group 2ac, wave 4
+
+- `func_8009C9A4`, `func_8009CB04`: the dead `h = 0;` stays. Without `h`
+  (`Rec69 *q = &o->m_A9C->m_08;`), CSE still rewrites `q->m_00`'s address
+  as the header's 8 and keeps the header in a saved register (14 and
+  about 70 off).

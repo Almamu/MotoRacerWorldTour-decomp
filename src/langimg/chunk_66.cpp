@@ -350,7 +350,7 @@ struct Vec66 {
  * scaled by the state's 0x24. */
 int func_800950B0(VPos66 *a, VPos66 *b, VPos66 *c) {
     register Rnd66 *g asm("$25");
-    register int t asm("$11");
+    int t;
     Vec66 e1;
     Vec66 e2;
     Vec66 n;

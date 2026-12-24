@@ -225,3 +225,8 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   set in the guard's block, just before its branch, and reorg fills the
   branch's delay slot with it (the nearest insn it can move); in the
   original `j = 4` is in the loop's preheader, so the slot gets `r = 1`.
+
+## Group 2ac, wave 4
+
+- `func_800A029C`: the ascending search's `goto up` loop stays; as a
+  `for (;;)` with the two tests as `break`s, about 75 off.

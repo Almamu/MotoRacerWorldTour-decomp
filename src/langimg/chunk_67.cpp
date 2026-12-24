@@ -564,8 +564,8 @@ Mat67 *func_80097D08(Mat67 *m, Vec67 *a, Vec67 *b) {
 /* The rotation matrix from three angles (4096 a turn), its products of sines
  * and cosines through the GTE's gpf and op and the multiplier. */
 void func_80097E4C(Mat67 *m, int ax, int ay, int az) {
-    register int r4 asm("$12");
-    register int r5 asm("$13");
+    int r4;
+    int r5;
     SinCos67 *t = D_800BF3A0;
     SinCos67 *e;
     int sx, cx, sy, cy, sz, cz;
@@ -628,8 +628,8 @@ void func_80097E4C(Mat67 *m, int ax, int ay, int az) {
 /* The rotation matrix from a vector of three angles, the products in the
  * other order of axes from func_80097E4C's. */
 void func_80097F68(Mat67 *m, SVec67 *r) {
-    register int r4 asm("$12");
-    register int r5 asm("$13");
+    int r4;
+    int r5;
     SinCos67 *t = D_800BF3A0;
     SinCos67 *e;
     int sx, cx, sy, cy, sz, cz;
@@ -972,10 +972,8 @@ Mat67 *func_800985A8(Mat67 *n, Mat67 *out) {
                      : "$3", "$6")
 
 /* m times n (m set as the GTE's rotation matrix): MulRotM67's steps, written
- * out. The matrix goes through $v1 and $a2 (GTE_SET_ROT_R picked $a3), and
- * the last store's base is a copy of out taken before the last two reads
- * (from the permuter): through MulRotM67, two of n's words swapped $t0 and
- * $t1, and the copy in the inline breaks func_800985A8. */
+ * out. The matrix goes through $v1 and $a2 (GTE_SET_ROT_R picked $a3);
+ * through MulRotM67, two of n's words swap $t0 and $t1. */
 Mat67 *func_80098674(Mat67 *m, Mat67 *n, Mat67 *out) {
     int *s = (int *)n;
     int *d = (int *)out;
