@@ -231,6 +231,19 @@ after one that changed size differs in its absolute jumps). The functions
 still in INCLUDE_ASM come out the same, and with `-D NON_MATCHING` the
 parked ones are compared too.
 
+GCSE's PRE can also keep a load alive across a whole function: a pointer
+read from a struct after the last store of a block, on a path with no
+store to the end, is copied to a register there and reused at the end
+instead of reloaded, and every register after it moves. Read it into a
+local before that store and its value dies at the store (2.91.66's GCSE
+kills every memory load at any store). **Case:** chunk_23's
+`func_80040E98`, the scene's pointer read for the mode's tests before
+`o->m_15C = 1` (576 off to 234 with that alone; the original reloads the
+pointer at the end, `lw $a1, 0xA0($s1)`). When the first difference is
+an instruction out of place near the start of a long function and
+`-fno-gcse` fixes it, look in `-dG`'s dump for `PRE: ... copying
+expression` lines: they name the load that's being kept.
+
 `-fno-rerun-cse-after-loop` (the second CSE pass off) is the same kind of
 flag. **Case:** chunk_49's `func_80074AC8` from 105 off to 31 with no change
 to its C, `func_80074924` and `func_80075058` closer. To find where to cut,
@@ -2087,6 +2100,10 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `func_8009975C` declared `void` (the vector copied after it took `$v0`
   first, 4 off to 0), chunk_41's `func_80064608` with `func_8001B350`
   declared `int` (a field's reload after it in `$v1`, 2 to 0).
+  Virtual calls too: chunk_23's `func_80040E98` calls four methods whose
+  result it drops through a `void` function pointer (`VCALL1V`); through
+  an `int` one the function pointer took `$v0` and the vtable `$v1`, the
+  original the other way round (16 off to 0).
 - **Arguments passed through.** A function that seems to take nothing may
   pass its own argument on: `func_80012F40` calls `func_80013348` with
   `$a0` untouched, so it takes the handle and passes it. Written without
