@@ -234,3 +234,20 @@ Left: `func_800997A4`'s `$a1` in its delay slot, and the copy from `w`
 with its three loads first (the original stores `x` before loading `y`
 and `z`; field by field, `VecSet40`, two halves: all the same code).
 
+## Wave 6 (group 3h)
+
+- `func_800618BC` (4 off): `tools/regprio.py --local` gives the 0x9E,
+  the table's `%hi` and the clut value one priority (2 references over
+  4); the 0x9E takes `$v1` and the clut `$a0` whichever is written
+  first. Not it: the clut in a local before the stores or before the
+  colour, 0x9E in a local, the stores through `D_800CBCA0_40`'s fields
+  or an `int *`, either store in `do { } while (0)`.
+- `func_80062098` (12 off): `&y` in a pointer set before
+  `func_800997A4`'s `do` (for its `addiu` in the call's delay slot),
+  `p->m_278` copied as a struct or x first: 57 to 96 off.
+- `func_80062FB4` (5 off): the original's 10000 is in `$v1` because the
+  first vector's address (`$v0`) is live across its stores; ours sets
+  the address after them (sched1 puts it next to its use, so a pointer
+  set at the top doesn't help), and sched2 can't move it above while
+  `$v0` holds 10000. Not it: 10000 in a local, the two stores apart,
+  other statement orders (14-18 off), the permuter.

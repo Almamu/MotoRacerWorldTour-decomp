@@ -193,3 +193,15 @@ or 0x18C, the minimum at 0x198, and the speed limit behind it at
 Left: the first dot product's result is copied into `$s1` right after
 the call; the original copies it in the next call's delay slot, after
 that call's arguments.
+
+## Wave 6 (group 3h)
+
+`func_80063C60` (3 off) unchanged. The miss is in the second dot
+product's call: the original sets `$a0`/`$a1` first and copies the first
+product to `$s1` in the delay slot; ours copies it right after the first
+call, so the last argument takes the slot. The copy is already right
+after the call in the sched1 dump. Not it: the second product assigned
+or cast to `void`, the first one through a temporary, an inline wrapper
+for either call, `do { } while (0)` around one or both, `&u` for `pu`,
+`-fno-move-all-movables`, other scheduling flags, the permuter (1400
+iterations).

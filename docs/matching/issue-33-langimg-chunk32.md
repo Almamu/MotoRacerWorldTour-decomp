@@ -225,3 +225,13 @@ register CSE later finds is 0>` the branch comes back, so the
 original's 0 wasn't visible to jump, but no natural spelling found so
 far (an `else`, nesting, `switch`, ternaries, `goto`, address taken)
 does it.
+
+## Wave 6 (group 3h)
+
+`func_8005215C` from 20 to 17 off: the index of the second block is the
+original's store-flag (`sltu $s0, $zero, $v0` in the branch's delay
+slot) once written `i = m != 0;` from the flags in a local, the
+two-player flag as `c = m ? D_800D49A4 == 1 : 0;` (or `c = 0` in both
+arms around its `if`). Written as an `if` under the flags' own `if`, or
+`c = m && ...`, the jump pass makes both of them store-flags (295 off).
+The flag is still a store-flag where the original branches.
