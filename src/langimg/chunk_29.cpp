@@ -1226,26 +1226,27 @@ static inline Bk29 *Bike29At(Rc29 *r, int k) {
     return b;
 }
 
-// The matrix turned by half a turn about y (through func_8004FE58), its
-// translation added to t
-static inline void Turn29(MATRIX *m, long *t) {
-    MATRIX out;
-    MATRIX r;
+// A rotation about y (its angle in a local of its own, so the call's
+// argument is computed straight into $a1)
+static inline void Rot29(MATRIX *r, int y) {
     SVECTOR a;
 
     a.vx = 0;
-    a.vy = 0x800;
+    a.vy = y;
     a.vz = 0;
-    func_8004FE58(&r, &a.vx);
-    r.t[0] = r.t[1] = r.t[2] = 0;
-    func_80098674(m, &r, &out);
-    func_8009887C(r.t, out.t);
-    func_800997D0((Vec29 *)out.t, (Vec29 *)t);
-    *m = out;
+    func_8004FE58(r, &a.vx);
 }
 
-#ifdef NON_MATCHING
-// Written in the original's shape (frame, slots and calls): the product and the half turn in an inline function so their addresses are recomputed, &w and the view's translation kept as the original's. Left: the product's address (sp+0x30) is merged with w's, which shares the slot, so GCC builds it in $s1 early and addresses the angle through it (33 off).
+// The matrix turned by half a turn about y into out (through
+// func_8004FE58, r the turn), its translation added to t
+static inline void Turn29(MATRIX *m, long *t, MATRIX *out, MATRIX *r) {
+    Rot29(r, 0x800);
+    r->t[0] = r->t[1] = r->t[2] = 0;
+    func_80098674(m, r, out);
+    func_8009887C(r->t, out->t);
+    func_800997D0((Vec29 *)out->t, (Vec29 *)t);
+}
+
 void func_8004D300(Game29 *g, int i) {
     int k = g->m_470[i];
     Body29 *m = 0;
@@ -1278,7 +1279,13 @@ void func_8004D300(Game29 *g, int i) {
         p->m_00.m[0][2] = sn;
         p->m_00.m[0][0] = cs;
         p->m_00.m[2][2] = cs;
-        Turn29(&p->m_00, p->m_00.t);
+        {
+            MATRIX out;
+            MATRIX r;
+
+            Turn29(&p->m_00, p->m_00.t, &out, &r);
+            p->m_00 = out;
+        }
         VecCopyL29(&p->m_F8, (Vec29 *)((u8 *)m + 0x64));
         p->m_00.t[0] = p->m_00.t[1] = p->m_00.t[2] = 0;
         {
@@ -1292,6 +1299,3 @@ void func_8004D300(Game29 *g, int i) {
         func_800980F4(&p->m_00);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_29", func_8004D300);
-#endif

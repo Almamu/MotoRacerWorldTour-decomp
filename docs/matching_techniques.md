@@ -1225,9 +1225,10 @@ to 0).
   are freed at the end of an `if` statement (its body's locals are free
   for the statements after it) or of a block at the function's top level,
   but a plain block nested in another keeps its slots until that parent
-  ends: wrapping it in another pair of braces changes nothing, and an
-  inline function's locals are never shared (each inlined call gets new
-  slots, so a helper with its own matrix grows the frame). To keep one
+  ends: wrapping it in another pair of braces changes nothing. An inline
+  function's locals are freed the same way, with the block the call is
+  in: called inside a long-lived block, each inlined call takes new slots
+  and a helper with its own matrix grows the frame. To keep one
   local alive under later ones, as chunk_17's `func_80034D60` keeps its
   aim matrix at 0x10 while three later matrices reuse 0x40, nest the
   earlier blocks in a block that runs to the end and pass the later
