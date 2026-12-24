@@ -2,7 +2,7 @@
 #include "psyq.h"
 #include "gte.h"
 
-/* The game's code built with GCC 2.91.66, -G8, split addresses
+/* The game's code built with GCC 2.91.66, -G8, split addresses, -fmove-all-movables
  * (docs/matching/issue-63-langimg-chunk62.md). */
 
 extern "C" {
@@ -198,7 +198,11 @@ int func_8008D2B0(int x, int y, int z) {
 struct Bone62 {
     u8 m_00[8];
     struct Bone62 *m_08; // the next
-    u8 m_0C[0x2A];
+    u8 m_0C[4];
+    MATRIX *m_10; // its matrix
+    u8 m_14[8];
+    Vec62 m_1C;
+    u8 m_28[0xE];
     u16 m_36; // flags: 0x100 stretched
     u8 m_38[0x1C];
     Vec62 m_54; // its position
@@ -362,7 +366,223 @@ void func_8008D2DC(Bone62 *o, int k) {
     c->m_54.vz = rz;
 }
 
+#ifdef NON_MATCHING
+// Registers (116 off): the matrix part's temporaries (the original keeps
+// m[0][2] in $s0, cz's), the sine table's address (the original's in $s4,
+// set before the divisions) and the order of the normalisations' arguments.
+extern "C" {
+extern u16 D_800B8884[];   // the arc cosines, by cosine
+extern short D_800BF3A0[]; // sines and cosines by angle (4.12), in pairs
+Vec62 *func_80099D48(Vec62 *v, int k);
+void func_8008D880(Bone62 *o, int k);
+}
+
+// The GTE's square with the result shifted, without the nops before it
+#define GTE_SQR1() __asm__ volatile(".word 0x4AA80428")
+// The rotation matrix times vector n (0 to 2)
+#define GTE_MVMVA_RV0() __asm__ volatile("nop\n\tnop\n\t.word 0x4A486012")
+#define GTE_MVMVA_RV1() __asm__ volatile(".word 0x4A48E012")
+#define GTE_MVMVA_RV2() __asm__ volatile(".word 0x4A496012")
+// Vectors 1 and 2 (gte.h's GTE_SET_V0)
+#define GTE_SET_V1(xy, z) __asm__ volatile("mtc2 %0, $2\n\tmtc2 %1, $3" : : "r"(xy), "r"(z))
+#define GTE_SET_V2(xy, z) __asm__ volatile("mtc2 %0, $4\n\tmtc2 %1, $5" : : "r"(xy), "r"(z))
+
+// A vector scaled to 1 << 15 by its length
+#define NORM62(x, y, z) \
+    do { \
+        d_ = func_8008DFA0(func_8008D27C(x, y, z)); \
+        x <<= 15; \
+        y <<= 15; \
+        z <<= 15; \
+        if (d_) { \
+            x /= d_; \
+            y /= d_; \
+            z /= d_; \
+        } \
+    } while (0)
+
+/* The bone and the next one turned (each matrix rotated by the turn from its
+ * direction to the wanted one), the next one's position moved with it. */
+void func_8008D880(Bone62 *o, int k) {
+    Bone62 *c = o->m_08;
+    int px, py, pz;
+    int bx, by, bz;
+    int i;
+    Bone62 *g;
+    int s;
+    int ax, ay, az;
+    int vx, vy, vz;
+    int dot;
+    int h;
+    int sn;
+    int d_;
+    int len;
+    int xx, yy, zz, xy, xz, yz, wx, wy, wz;
+    int m00, m01, m02, m10, m11, m12, m20, m21, m22;
+    MATRIX *m;
+
+    g = c->m_08;
+    px = c->m_54.vx;
+    py = c->m_54.vy;
+    pz = c->m_54.vz;
+    bx = c->m_1C.vx;
+    s = 12 - k;
+    by = c->m_1C.vy;
+    bz = c->m_1C.vz;
+    bx <<= s;
+    by <<= s;
+    bz <<= s;
+    for (i = 0; i < 2; i++) {
+        if (i == 0) {
+            vx = o->m_1C.vx;
+            vy = o->m_1C.vy;
+            vz = o->m_1C.vz;
+            vx <<= s;
+            vy <<= s;
+            vz <<= s;
+            ax = bx - vx;
+            ay = by - vy;
+            az = bz - vz;
+            NORM62(ax, ay, az);
+            vx = o->m_60.vx;
+            vy = o->m_60.vy;
+            vz = o->m_60.vz;
+            NORM62(vx, vy, vz);
+        } else {
+            vx = g->m_54.vx;
+            vy = g->m_54.vy;
+            vz = g->m_54.vz;
+            vx <<= s;
+            vy <<= s;
+            vz <<= s;
+            vx -= px;
+            vy -= py;
+            vz -= pz;
+            NORM62(vx, vy, vz);
+            ax = g->m_1C.vx;
+            ay = g->m_1C.vy;
+            az = g->m_1C.vz;
+            ax <<= s;
+            ay <<= s;
+            az <<= s;
+            ax -= bx;
+            ay -= by;
+            az -= bz;
+            NORM62(ax, ay, az);
+        }
+        dot = ax * vx + ay * vy + az * vz;
+        dot >>= 12;
+        if (dot > 0x3FFFF) {
+            dot = 0x3FFFF;
+        } else if (dot < -0x40000) {
+            dot = -0x40000;
+        }
+        {
+            int cx = ay * vz - az * vy;
+            int cy = az * vx - ax * vz;
+            int cz = ax * vy - ay * vx;
+
+            h = (D_800B8884[(dot + 0x40000) >> 7] * 2) & 0x3FFC; // half the angle, in bytes
+            dot = *(short *)((u8 *)D_800BF3A0 + h + 2);          // the cosine
+            len = func_8008D2B0(cx, cy, cz) >> 12;
+            if (len) {
+                cx /= len;
+                cy /= len;
+                cz /= len;
+            }
+            sn = *(short *)((u8 *)D_800BF3A0 + h);
+            cx *= sn;
+            cy *= sn;
+            cz *= sn;
+            cx >>= 12;
+            cy >>= 12;
+            cz >>= 12;
+            GTE_MTC2(cx, 9);
+            GTE_MTC2(cy, 10);
+            GTE_MTC2(cz, 11);
+            xy = (cx * cy) >> 12;
+            GTE_SQR1();
+            wz = (dot * cz) >> 12;
+            GTE_MFC2(xx, 9);
+            GTE_MFC2(yy, 10);
+            GTE_MFC2(zz, 11);
+            xz = (cx * cz) >> 12;
+            wy = (dot * cy) >> 12;
+            yz = (cy * cz) >> 12;
+            wx = (dot * cx) >> 12;
+        }
+        m00 = 0x1000 - (yy + zz) * 2;
+        m01 = (xy - wz) * 2;
+        m10 = (xy + wz) * 2;
+        m11 = 0x1000 - (xx + zz) * 2;
+        m22 = 0x1000 - (xx + yy) * 2;
+        m02 = (xz + wy) * 2;
+        m20 = (xz - wy) * 2;
+        m12 = (yz - wx) * 2;
+        m21 = (yz + wx) * 2;
+        if (i == 0) {
+            m = o->m_10;
+        } else {
+            m = c->m_10;
+        }
+        GTE_CTC2((m00 & 0xFFFF) | (m01 << 16), 0);
+        GTE_CTC2((m02 & 0xFFFF) | (m10 << 16), 1);
+        GTE_CTC2((m11 & 0xFFFF) | (m12 << 16), 2);
+        GTE_CTC2((m20 & 0xFFFF) | (m21 << 16), 3);
+        GTE_CTC2(m22, 4);
+        m00 = m->m[2][0]; // a dead variable reused (the permuter's find)
+        GTE_SET_V0((u16)m->m[0][0] | (m->m[1][0] << 16), m00);
+        GTE_MVMVA_RV0();
+        GTE_SET_V1((u16)m->m[0][1] | (m->m[1][1] << 16), (int)m->m[2][1]);
+        {
+            int a, b, e;
+
+            GTE_MFC2(a, 9);
+            GTE_MFC2(b, 10);
+            GTE_MFC2(e, 11);
+            m->m[0][0] = a;
+            m->m[1][0] = b;
+            m->m[2][0] = e;
+        }
+        GTE_MVMVA_RV1();
+        GTE_SET_V2((u16)m->m[0][2] | (m->m[1][2] << 16), (int)m->m[2][2]);
+        {
+            int a, b, e;
+
+            GTE_MFC2(a, 9);
+            GTE_MFC2(b, 10);
+            GTE_MFC2(e, 11);
+            m->m[0][1] = a;
+            m->m[1][1] = b;
+            m->m[2][1] = e;
+        }
+        GTE_MVMVA_RV2();
+        {
+            int a, b, e;
+
+            GTE_MFC2(a, 9);
+            GTE_MFC2(b, 10);
+            GTE_MFC2(e, 11);
+            m->m[0][2] = a;
+            m->m[1][2] = b;
+            m->m[2][2] = e;
+        }
+    }
+    func_80099D48(&c->m_1C, s);
+    px -= bx;
+    py -= by;
+    pz -= bz;
+    px >>= s;
+    py >>= s;
+    pz >>= s;
+    m = c->m_10;
+    m->t[0] += px;
+    m->t[1] += py;
+    m->t[2] += pz;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", func_8008D880);
+#endif
 
 // The square root, rounded
 #ifdef NON_MATCHING

@@ -68,7 +68,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 | `func_8009A0B0` | parked | the players' HUD: registers (88 off) |
 | `func_8009A524`, `func_8009A61C`, `func_8009A740` to `func_8009A93C` | match | the menu's slots, callbacks and counters |
 | `func_8009A9A4` | matches | a cubic ease |
-| `func_8009AA2C` | asm | a graph drawn with hand-linked primitives (468 instructions) |
+| `func_8009AA2C` | parked | a lap's graph: the eased curve through its three points, the frame and the ticks (81 off, registers) |
 
 ## Group 5, wave 4
 
@@ -98,3 +98,33 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   comes out longer. Built from the halves it is 63 instructions for 43.
   Through an `"=x"` asm output (the product left in `hi`/`lo`), GCC moves
   it out itself, `mfhi` first and in other registers.
+
+## Group 5, wave 7
+
+- `func_8009AA2C` written and parked, 81 off of 468 (the sibling of
+  chunk_69's `func_8009B9B4`). What it took:
+  - `w = c[2] - c[0] - 20;` rather than `x1 - x0` (the original subtracts
+    the corners); the spilled locals declared in the order of their stack
+    slots (`sx, sy, x0, x1, w, y0, y1, h`).
+  - The points read twice in full (`s->m_04->m_194->m_C4[i][n - 1].m_02`,
+    then `.m_00`), no pointer local: with one the loop pass makes the row
+    offset `0xC4 + 20 * i`, the original's is `20 * i` with the
+    `0xC4` in the loads.
+  - One variable for the loop counter and both ticks' loops (the original's
+    `$s4` throughout): 224 to 141.
+  - Each section its own packet pointer (the curve's in the loop, the
+    frame's, the ticks'), and the curve's two words in temporaries before
+    the pointer is read: the original reads the buffer before the stores.
+  - The ticks' draw mode as in matching_techniques.md's "a draw mode just
+    past a primitive", the link reading the global; then `r = q; q += 2;
+    D_800C8C70 = (u8 *)q; r[2] = 0x03000000;` for the line after it: the
+    original's copy of the old pointer for the line's tag.
+  - The curve's and the frame's links as `ADD_PRIM_E` (a sweep of all 256
+    `ADD_PRIM`/`ADD_PRIM_E` combinations: 122 to 108).
+- Left: the original reads `D_800C8C70` again for the ticks' last link
+  (`lw $t9`), after the line's four stores through the new pointer; GCC
+  knows it is still the pointer it stored and links a copy, one temporary
+  fewer, which moves the loops' constants by one register. `D_800C8C70 +=
+  8` and a read back, the stores through the global, the tag through the
+  new pointer, a `"memory"` clobber on the link: all worse. A permuter run
+  (several thousand iterations) found nothing real.

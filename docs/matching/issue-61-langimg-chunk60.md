@@ -244,3 +244,9 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   inlines (alone and together): still 14 or worse. The copy is PRE's, so
   only a source in which the test's load isn't also the address's
   operand would avoid it, and none of these does.
+
+## Group 5, wave 7
+
+- `func_8008A91C` (99 off): the per-function flag sweep (#428's method:
+  about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
+  gives no drop worth a cut; most flags make it worse.

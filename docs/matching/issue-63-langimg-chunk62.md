@@ -27,7 +27,7 @@ One file, `src/langimg/chunk_62.cpp`, 0x8008D168-0x8008F368.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, no small
-globals.
+globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
 
 ## Notes
 
@@ -79,7 +79,7 @@ globals.
 | `func_8008D27C` | matches | a vector's squares summed (GTE `sqr`) |
 | `func_8008D2B0` | matches | a vector's length |
 | `func_8008D2DC` | matches | the two-bone solver (Group 4 pass) |
-| `func_8008D880` | asm | 457 instructions (GTE) |
+| `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (116 off) |
 | `func_8008DFA0` | parked | a square root: registers |
 | `func_8008E054` | matches | a node eased towards a point |
 | `func_8008E0C4` | parked | the channels from a table: the counts' loads |
@@ -142,3 +142,49 @@ products with the joint's old position. What it took:
 positions through the GTE) is still asm: it reloads its eleven spilled
 values through `$t8` and `$t9`, and its loop counter lives on the stack.
 
+
+## Group 5, wave 7
+
+`func_8008D880` written and parked at 116 off of 456, the same length and
+shape as the original's. For each of the two bones it normalises the
+current and the wanted direction (`func_8008D27C`, `func_8008DFA0`, a
+local macro `NORM62`), takes the arc cosine of their dot product from the
+table at `D_800B8884` and the cross product's length (`func_8008D2B0`),
+builds the half-angle quaternion, squares it with the GTE's `sqr` (sf=1,
+no `nop`s before it), loads the rotation matrix from it and rotates the
+bone's matrix by it column by column (`mvmva` with `nop`s only before the
+first). What it took:
+
+- The chunk built with `-fmove-all-movables` (every other function of it
+  compiles the same): the original hoists the bound `0x3FFFF` (kept in a
+  stack slot), the tables' addresses and `-0x40000` out of the loop, and,
+  with no register left for them, reloads them at their uses through
+  `$t8` and `$t9`. Without it GCC loads them in the loop and has `$t7` to
+  spare, so it reloads every spilled value through `$t7` and `$t8` (252
+  to 130).
+- The spilled locals in their slots' order: the next bone, the position,
+  the base (shifted), the counter. The next bone's child read first (`g =
+  c->m_08;`, 292 to 252).
+- The normalisations' divisor one function-level variable (`d_`), 128 to
+  116.
+- Each vector's steps as statements, the loaded vector shifted in place
+  and the temporary reused (`vx = o->m_1C.vx; ... vx <<= s; ... ax = bx
+  - vx;`), as `func_8008D2DC`'s.
+- The sine and cosine read by byte offset (`h = (t * 2) & 0x3FFC;
+  *(short *)((u8 *)D_800BF3A0 + h + 2)`): the original adds the offset to
+  `D_800BF3A2` and `D_800BF3A0` separately. As `[h][1]` GCC shares one
+  base, as `[h * 2 + 1]` it shifts again.
+- The dot product summed into its variable, then `dot >>= 12`; the
+  cosine read into the same variable.
+- Each column's two words in one `asm` (`GTE_SET_V1`, `GTE_SET_V2`, like
+  gte.h's `GTE_SET_V0`), the third as `(int)`: as a `short` GCC loads it
+  with `lhu`, and as two `asm`s the third load waits for the first move.
+
+- The first column's third word read into `m00`, dead by then (a
+  permuter's find, 329 to 292 before the flag; still 93 better with it).
+
+Left: the matrix part's temporaries (the original keeps `m[0][2]` in
+`$s0`, the cross product's z, dead by then); the sine table's address,
+which the original sets in `$s4` before the divisions by the length and
+GCC after them; and the order of each normalisation's arguments (the
+original moves the first into `$a0` before computing the third).

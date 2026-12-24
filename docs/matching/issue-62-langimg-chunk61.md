@@ -220,3 +220,10 @@ original's `$s4` and `$s5`.
   `$s0`; through the inline both loads take temporaries, and the turn's
   and lean's registers move the same way. The permuter suggested the
   lean's (19 to 8); the other two were tried by hand from there.
+
+## Group 5, wave 7
+
+- `func_8008C884` (276 off): the per-function flag sweep (#428's method:
+  about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
+  gives no drop worth a cut (the best, `-fno-omit-frame-pointer`, 260); most
+  flags make it worse.
