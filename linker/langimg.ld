@@ -29,6 +29,8 @@ SECTIONS
         build/langimg/src/langimg/chunk_02.o(.text);
         build/langimg/src/langimg/chunk_02a.o(.text);
         build/langimg/src/langimg/chunk_02b.o(.text);
+        build/langimg/src/langimg/chunk_02c.o(.text);
+        build/langimg/src/langimg/chunk_02d.o(.text);
         build/langimg/src/langimg/chunk_03.o(.text);
         build/langimg/src/langimg/chunk_04.o(.text);
         build/langimg/src/langimg/chunk_05.o(.text);
@@ -131,6 +133,8 @@ SECTIONS
         build/langimg/src/langimg/chunk_02.o(.rodata);
         build/langimg/src/langimg/chunk_02a.o(.rodata);
         build/langimg/src/langimg/chunk_02b.o(.rodata);
+        build/langimg/src/langimg/chunk_02c.o(.rodata);
+        build/langimg/src/langimg/chunk_02d.o(.rodata);
         build/langimg/src/langimg/chunk_03.o(.rodata);
         build/langimg/src/langimg/chunk_04.o(.rodata);
         build/langimg/src/langimg/chunk_05.o(.rodata);
@@ -232,6 +236,8 @@ SECTIONS
         build/langimg/src/langimg/chunk_02.o(.data);
         build/langimg/src/langimg/chunk_02a.o(.data);
         build/langimg/src/langimg/chunk_02b.o(.data);
+        build/langimg/src/langimg/chunk_02c.o(.data);
+        build/langimg/src/langimg/chunk_02d.o(.data);
         build/langimg/src/langimg/chunk_03.o(.data);
         build/langimg/src/langimg/chunk_04.o(.data);
         build/langimg/src/langimg/chunk_05.o(.data);
@@ -340,6 +346,8 @@ SECTIONS
         build/langimg/src/langimg/chunk_02.o(.bss);
         build/langimg/src/langimg/chunk_02a.o(.bss);
         build/langimg/src/langimg/chunk_02b.o(.bss);
+        build/langimg/src/langimg/chunk_02c.o(.bss);
+        build/langimg/src/langimg/chunk_02d.o(.bss);
         build/langimg/src/langimg/chunk_03.o(.bss);
         build/langimg/src/langimg/chunk_04.o(.bss);
         build/langimg/src/langimg/chunk_05.o(.bss);

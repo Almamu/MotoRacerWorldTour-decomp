@@ -9,7 +9,9 @@ cut in three:
 |---|---|---|---|
 | `src/langimg/chunk_02.cpp` | the 2D item lists (quads, sprites) | 0x80015798-0x80015EAC | GCC 2.91.66, `-G8`, split addresses, no small externs (`langimg.chunk_02_*`) |
 | `src/langimg/chunk_02a.cpp` | C++: `CName`, `CNamed`, `Cobjet`'s constructor, destructor, `Init` | 0x80015EAC-0x80016144 | the game's (2.95.2, `-G8`) |
-| `src/langimg/chunk_02b.cpp` | the objects' helpers, the scene tree's draw | 0x80016144-0x800177E8 | GCC 2.91.66, `-G8`, divisions without checks, `--small-externs` (`langimg.chunk_02b_*`) |
+| `src/langimg/chunk_02b.cpp` | the objects' helpers | 0x80016144-0x800168A8 | GCC 2.91.66, `-G8`, divisions without checks, `--small-externs` (`langimg.chunk_02b_*`) |
+| `src/langimg/chunk_02c.cpp` | the angle cache's write (cut in group 1i) | 0x800168A8-0x80016914 | as chunk_02b, with split addresses |
+| `src/langimg/chunk_02d.cpp` | the rest of chunk_02b, the scene tree's draw (cut in group 1i) | 0x80016914-0x800177E8 | as chunk_02b |
 
 3 + 9 + 22 functions: 27 match, 7 are parked.
 
@@ -83,7 +85,7 @@ twice, and GCC drops the first pair.
 | `func_800167B8` | matched | the original moves `o` to `$a2`: an `if` with two identical arms (group 1h) |
 | `func_800167F8` | matches | locals declared `b`, then `a`, for their stack slots |
 | `func_8001687C`, `func_80016914` | match | the angle cache |
-| `func_800168A8` | parked | the cache's address as `la` + `addu` |
+| `func_800168A8` | matched | in chunk_02c, with split addresses; the angle table as a scalar alias (group 1i) |
 | `func_80016998` ... `func_800169B0` | match | empty |
 | `func_800169B8`, `func_80016A38` | match | |
 | `func_80016A8C` | matches | draw at a level of detail |
@@ -229,3 +231,24 @@ pseudo and global alloc gives it `$a2` (the locals took `$v0`, `$a0`,
 instructions (12 off, the `lui` scheduled before the index's load), but
 the chunk's `func_80016144` stops matching with split addresses, so the
 chunk stays unsplit.
+
+## Group 1i: chunk_02b cut, `func_800168A8` matches
+
+Compiled both ways (the chunk's object with and without
+`-msplit-addresses`, disassembled and compared function by function),
+only `func_8001687C` and `func_80016914` change with split addresses, on
+either side of `func_800168A8` (`func_80016144` doesn't, the earlier note
+was wrong). So the chunk is cut as chunk_12 was: chunk_02b keeps
+0x80016144-0x800168A8, chunk_02c holds `func_800168A8` alone with split
+addresses, chunk_02d goes on from `func_80016914` as chunk_02b is built
+(the parked `func_80016C3C` and `func_80016E34` move there; neither gets
+closer with split addresses).
+
+In chunk_02c, from 12 off: the permuter (score 135 to 60) put the second
+table's pointer before the copy (`p = &D_800CA750[i]; D_800CA780[i] = *v;
+*p = o;`), which left the copy's `lui` scheduled above the index's `lw`
+(2 off). The angle table as a scalar, `extern SVECTOR D_800CA780s
+asm("D_800CA780");` written `(&D_800CA780s)[i] = *v`, puts it after, as
+the original (an 8-byte object's address is one `la`: matching
+techniques, "Why the scalar declaration works").
+
