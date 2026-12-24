@@ -15,7 +15,7 @@ Also two destructors of classes on `Cobjet`, and a word stored.
 
 One file, `src/langimg/chunk_27.cpp`, 0x80046F2C-0x8004970C.
 
-18 functions: 14 match, 3 are parked, 1 is still asm.
+18 functions: 14 match, 4 are parked.
 
 ## The settings
 
@@ -51,7 +51,7 @@ global (`D_800C5868`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80046F2C` | asm | 1136 instructions |
+| `func_80046F2C` | parked | the menus set up: a module's symbols, its load, the sounds' and the stage's tables |
 | `func_800480EC` | matches | another object's tile given data |
 | `func_8004818C`, `func_800490C8` | match | a check through the vtable |
 | `func_800481E0` | matches | the race's cleanup |
@@ -167,3 +167,53 @@ got the operands of the `addu` the other way round); and the second loop's
 virtual call is two calls in an `if`/`else` (`i == 2` or not), so each
 branch loads the vtable and the shared call is cross-jumped, which also put
 the object in `$s7` and the peer in `$s4` as in the original.
+
+## Group 2f, wave 4
+
+`func_80046F2C` written and parked (116 of 1136 off, every instruction in
+place but 8 short runs). It builds ten objects (four with their vtable at
+0x34, six on `Cobjet`, two of whose constructors are inlined) only to put
+their vtables in a table of `{ char name[0x20]; int value; }` for the
+menus' module (chunk_74's `func_800A5530`), deletes them through their
+virtual destructors, loads `data\final\Menu_%d.Sdf` (or `EndM_`) by
+the language's number, and fills the sounds' and the stage's tables.
+
+- **A table of named entries built in a temporary and copied.** Each
+  entry is `memset` whole, its name copied from the data with `lwl`/`lwr`
+  and the rest of the name `memset` (GCC's code for `char[0x20] =
+  "literal"`), then the value stored; the table is built at 0x188 and
+  block-copied to 0x20. The names are data symbols, so each entry is
+  written out (`SYM27`: `memset`, `memcpy`, `memset`), in a block-local
+  `Syms27 t` assigned to the function's `syms`.
+- **The inlined constructors return `this`.** `new` and a constructor in
+  an inline returning its argument give the original's two pseudos: the
+  pointer in a saved register for the constructor's stores and a spilled
+  copy, which the delete tests.
+- **A callee's argument count.** `func_800A4264` takes three arguments
+  (chunk_73); declared with four, the fourth's value went through `$t0`
+  into `$a3`. With three, `$a3` is just a free register for the store's
+  value.
+- **The global re-read instead of a local.** The texture's coordinates
+  are stored through `D_800C9CEC` read at each statement: GCC keeps the
+  first load and copies it (`addu $a0, $a1, $zero`) where the original
+  does; through a local `Snd27 *s` it took other registers (497 to 118).
+- **Function-level arrays declared mid-function.** A local array takes a
+  freed temporary's slot only when it's declared after the temporary is
+  freed, and keeps it to the end if declared at the function's level: the
+  pointers' table (`void *out[15]`) and a 3-word table are declared where
+  they're first used, the module's name buffer in a block, so the second
+  3-word table lands 16 bytes after the first (0x1C8, 0x1D8), as the
+  original's.
+- **Tables indexed through pointer locals.** `int *pt = (int *)&t;` keeps
+  the table's address in a register (`addiu $a0, $sp, 0x1C8` then
+  `addu`), where `t[k]` folds it into the load's offset; in the loop,
+  `m = ... - 1` in its own statement keeps the `- 1` out of the base
+  (`&u - 4` otherwise).
+- **Still off:** `$s5`/`$s6` swapped for two of the objects; the last
+  object's spill stored after the table's first `memset` arguments; the
+  language test's pointer in `$a2` (the original's `$a1`); the module's
+  result stored after the next load; the sound tables' four walking
+  pointers set through a temporary (`lui $v0; addiu $t3, $v0`) where the
+  original's go straight into theirs (`lui $t3; addiu $t3, $t3`); the
+  final block copy's source and destination registers swapped. A permuter
+  run (base 815) found nothing in its first 1600 iterations.

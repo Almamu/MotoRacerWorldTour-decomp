@@ -2191,6 +2191,15 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   in its source the global was a field of a struct. A one-field struct
   view of the address for the test (`extern Word26 D_800D5F0C_s
   asm("D_800D5F0C");`) gives the reload; an array view doesn't.
+- **The same rule the other way: a global pointer read at each statement
+  isn't reloaded.** chunk_27's `func_80046F2C` stores four fields through
+  `D_800C9CEC` with the global named in each statement: GCC loads it once
+  and copies the register where it needs it free (`addu $a0, $a1, $zero`
+  before a store and before the call's `$a1` argument), as the original
+  does. Through a local `Snd27 *s = D_800C9CEC;` the copies went and every
+  register after them moved (497 to 118 off). The same function's loop
+  stores into arrays through the global, and there it is reloaded at each
+  statement, as an array element may be the global.
 
 - **A flag tested with `sll` and `bgez`: a signed 1-bit field compared
   with 0.** chunk_26's `func_80045A7C` tests bits 1 to 4 of a flags word
