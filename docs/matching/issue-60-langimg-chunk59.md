@@ -55,7 +55,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80087468` | parked | a movie frame decoded and loaded: 198 off, registers |
+| `func_80087468` | parked | a movie frame decoded and loaded: 198 off (52 aligned), registers |
 | `func_8008784C`, `func_8008788C` | match | a sound's constructor and destructor |
 | `func_80087900` | parked | the voices' rates: registers |
 | `func_800879D4`, `func_80087A14` | match | a grid's constructor and destructor |
@@ -160,3 +160,13 @@ globals.
   `need2 = need1 = 0;`) at the top with `if (all) need1 = 1;`, `int
   need1 = need2;`, `need1 = need2; need2 = 0;` in the `!all` arm: none
   gives the copy (17 to 59 aligned).
+
+## Group 5v
+
+- `func_80087468` from 70 aligned to 52, a greedy `tools/sweep.py` pass
+  (the slice loop's `i = 0;` and the `DecDCTout` call in `do { } while
+  (0)`, the words' count read after the next statement, the rectangle's
+  `y` after its neighbour).
+- `func_80087EB0`: the greedy pass's best (111 aligned) swaps two
+  `va_arg` reads, which reads x and y the wrong way round, so it isn't
+  kept (172).

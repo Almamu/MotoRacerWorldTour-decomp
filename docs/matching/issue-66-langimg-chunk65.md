@@ -109,7 +109,7 @@ other functions are the same with it or without).
 | `func_800944B8` | matches | an edge split (wave 2) |
 | `func_80094590` | matches | an edge's middle vertex projected (group 5v) |
 | `func_80094670` | matches | a vertex projected (wave 2) |
-| `func_800946D0` | parked | a quadrangle's packet: registers (wave 2) |
+| `func_800946D0` | parked | a quadrangle's packet: registers (132 off, 96 aligned) |
 | `func_800948EC` | matched | the course drawn through the renderer (group 5u) |
 | `func_80094E80` | matches | an edge drawn as a quadrangle (wave 3) |
 | `func_80094F30` | matches | a polygon's edges drawn |
@@ -409,3 +409,9 @@ move it.
   first, as in `func_800944B8` just above (the wave 8 barrier took `m` as
   an input; it isn't needed). It's a workaround: without it the copy sinks
   to `m`'s first use and the pitch can't take `$a2` (18 off).
+
+## Group 5v, second batch
+
+- `func_800946D0` from 106 aligned to 96 (greedy `tools/sweep.py`: the
+  GT4's colour code stored after the second colour, the FT4's last UV in
+  a `do { } while (0)`). `func_800939CC`: nothing better (80).

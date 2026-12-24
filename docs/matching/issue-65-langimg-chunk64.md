@@ -60,7 +60,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_800913C0` | matches | channels refreshed |
 | `func_80091414`, `func_800914AC` | match | an entry by id, or the default |
 | `func_80091544` | matches | a table copied into another |
-| `func_800916B0` | parked | four poses blended into one (group 5q: 369 aligned, registers and spills) |
+| `func_800916B0` | parked | four poses blended into one (271 aligned, registers and spills) |
 | `func_80091FB4` | matches | two poses blended (second wave: the default as two entries) |
 | `func_800923F0` | matches | the last key at or before a time |
 | `func_8009243C` | matches | a track started (Group 4 pass) |
@@ -72,7 +72,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_800928FC` | matches | a vector's words to shorts |
 | `func_80092918` | matches | a sprite's matrix from the camera (Group 4 pass) |
 | `func_80092AD4` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
-| `func_80092C70` | parked | a face transformed, clipped against four planes, projected and drawn as a fan (group 5q: 161 aligned) |
+| `func_80092C70` | parked | a face transformed, clipped against four planes, projected and drawn as a fan (139 off, 122 aligned) |
 
 ## Second pass
 
@@ -277,3 +277,14 @@ inline doing all six loads first (`VecSub64`).
   positions' destination and `r`'s id list); ours gives the index `$t6`
   (priority 3714 to `t`'s 2007: `t` is live through both loops) and `t`
   `$fp`, and spills `w`.
+
+## Group 5v
+
+- `func_80092C70` from 161 aligned to 122 (greedy `tools/sweep.py`: the
+  first `lwc2`, a packet's length and a colour's read in `do { } while
+  (0)`, the count's reset after the vertex pointer, the Gouraud packet's
+  length and its third colour each stored after the next read).
+- `func_800916B0` from 369 aligned to 271 (greedy: seven `do { } while
+  (0)`, the blend's entry pointers stepped after their index pointers, a
+  colour's `y` read after its `z`, the destination's entries after the
+  first source's).

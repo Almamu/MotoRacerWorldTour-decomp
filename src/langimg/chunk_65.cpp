@@ -1034,8 +1034,8 @@ void func_800946D0(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
         p[6] = uv1;
         ((u16 *)p)[18] = uv2;
         ((u16 *)p)[24] = uv3;
-        p[1] = a->m_08 | (code << 24);
         p[4] = b->m_08;
+        p[1] = a->m_08 | (code << 24);
         p[7] = d->m_08;
         p[10] = c->m_08;
         q = g_rnd65->m_0C;
@@ -1052,7 +1052,9 @@ void func_800946D0(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
         p[3] = uv0;
         p[5] = uv1;
         ((u16 *)p)[14] = uv2;
-        ((u16 *)p)[18] = uv3;
+        do {
+            ((u16 *)p)[18] = uv3;
+        } while (0);
         p[1] = a->m_08 | (code << 24);
         q = g_rnd65->m_0C;
         ADD_PRIM(g_rnd65->m_08 + z, q);

@@ -80,7 +80,7 @@ constants; the matched functions build the same with it).
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
 | `func_80086424` | parked | the camera's interpolation: registers |
-| `func_800865B4` | parked | a model drawn flat in a box, with two lines of text (110 off, Group 5 wave 5) |
+| `func_800865B4` | parked | a model drawn flat in a box, with two lines of text (103 off, 84 aligned) |
 | `func_800869E4` | matches | globals reset |
 | `func_80086A38` | matches | a buffer's word |
 | `func_80086A50` | matches | a point and two values set |
@@ -296,3 +296,14 @@ and `free` declarations went (`psyq.h` has them).
   unsigned, the duration read again for the division, the fraction in a
   block-local `short`. The fraction's division in a `do { } while (0)`
   is 43 aligned but 86 by position.
+
+## Group 5v, second batch
+
+- `func_800865B4` from 97 aligned to 84: each arm's depth (`z`) a
+  variable of its own (the original has `$v0` in one, `$v1` in the
+  other; 93), then a greedy `tools/sweep.py` pass (the screen's `by` read
+  after the mesh, the closing draw mode's two words in `do { } while
+  (0)`, its mode stored after the link). The faces' flag test with the
+  mask in its own variable (#653's fix) changes nothing here.
+- `func_80085284` from 94 aligned to 92 (greedy: two `mfc2`s swapped, a
+  marker's `x` after its kind, its `y` in a `do { } while (0)`).

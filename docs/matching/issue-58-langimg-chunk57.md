@@ -58,13 +58,13 @@ with it).
 | `func_8008350C` | matches | a value slid |
 | `func_80083618` | parked | a label and its box: the text call's arguments (23 off aligned) |
 | `func_8008386C` | matches | a text cleared |
-| `func_8008388C` | parked | a message placed: registers |
+| `func_8008388C` | parked | a message placed: registers (55 off, 37 aligned) |
 | `func_80083A44` | matches | a player's HUD cleared |
 | `func_80083AB8` | matches | how far through the lap |
 | `func_80083B08` | matches | a message's slide stepped |
 | `func_80083D18` | matches | a timer set |
 | `func_80083D40`, `func_80083E14` | match | a message shown |
-| `func_80083E78` | parked | a player's message drawn, its value and five stars: the saved registers (151 off) |
+| `func_80083E78` | parked | a player's message drawn, its value and five stars: the saved registers (144 off, 30 aligned) |
 | `func_800841BC`, `func_8008422C` | match | a node's values |
 | `func_800842E8` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `func_800846AC` | matches | six globals set (two volatile stores, group 5, wave 4i) |
@@ -72,7 +72,7 @@ with it).
 | `func_80084720` | parked | the progress gauge: 202 off, 94 aligned |
 | `func_80084B1C` | matches | the dashboard |
 | `func_80084D58` | matches | a text drawn while bit 8 of the clock is set |
-| `func_80084E1C` | parked | the map's edge markers: 259 off, registers |
+| `func_80084E1C` | parked | the map's edge markers: 257 off (164 aligned), registers |
 
 ## Group C, continued
 
@@ -424,3 +424,24 @@ each kept swap checked to keep the meaning):
   all (171); every mix of `r`, `q` and `f->m_2E8[i]` for the five reads
   is 94 at best; reading all five into locals in any order (120 orders)
   is 138 at best.
+
+## Group 5v, second batch
+
+- `func_80084E1C`: `--fields` showed the original with twice the links
+  (`lwl`/`swl 0x2` 4 and 8 against 2 and 4) and two `sw 0x14`: it links
+  each marker's two packets in each arm of the triangle's `if` (the tails
+  aren't cross-jumped), and stores the draw mode's tag before stepping the
+  pointer (`SetDM57(q + 5, ...); q += 5;`). Written that way the fields
+  are the same and it's 272 instructions (the original's 271), 165 to 164
+  aligned. Left: the original keeps `a`, `me` and `s` in saved registers
+  (`$fp`, `$s6`, `$s7`) and reaches the markers through three pointers off
+  `D_800CBD68`, `+8` and `+0xC` (`D_800CBD70`, `D_800CBD74`); indexing
+  `D_800CBD68[k]` instead of `m++` gives symbol-based pointers but more of
+  them (204 aligned).
+- `func_80083E78` from 48 aligned to 30, a greedy `tools/sweep.py` pass:
+  the image's height added in its own statement (`y = y + 3; y +=
+  *D_800CBD5C;`), the stars' row read after their count, and their
+  `D_800C885D = 0x80;` in a `do { } while (0)`.
+- `func_8008388C` from 50 aligned to 37 (greedy: `th = 0;` after `tw`,
+  two `Put57`s in `do { } while (0)`, and the bottom's store after the
+  left's in both placements). `func_80083618`: nothing better (23).

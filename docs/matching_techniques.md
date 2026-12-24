@@ -5647,6 +5647,12 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
 
 ## Pitfalls
 
+- **A greedy sweep's swap of two `va_arg`s.** `tools/sweep.py`'s swap
+  checks only that neither statement names what the other assigns, so
+  `x = va_arg(ap, int); y = va_arg(ap, int);` swapped passes and reads
+  the arguments the other way round (chunk_59's `func_80087EB0` came out
+  61 aligned better that way). Read each kept swap; calls with side
+  effects (`va_arg`, `p++` in both) never commute.
 - **A macro whose header isn't included.** `MULSHIFT` without
   `mulshift.h` compiles as a call to an undeclared function, with a
   warning `tools/try_func.py` doesn't show: chunk_07's first draft of

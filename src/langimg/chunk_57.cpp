@@ -484,8 +484,8 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     u8 *t;
     int fh, tw, th, y;
 
-    th = 0;
     tw = 0;
+    th = 0;
     h->m_84[i] = (int)D_800CC030[k];
     h->m_00[i] = 1;
     h->m_02[i] = c;
@@ -499,9 +499,11 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
     if (c) {
         Put57(&h->m_08[i], w->m_24 - y - 10);
         Put57(&h->m_10[i], w->m_28 - (tw >> 1));
-        Put57(&h->m_04[i], w->m_0C + 1);
-        Put57(&h->m_18[i], w->m_28 - (fh * 5 >> 1));
+        do {
+            Put57(&h->m_04[i], w->m_0C + 1);
+        } while (0);
         Put57(&h->m_1C[i], w->m_20 + 32);
+        Put57(&h->m_18[i], w->m_28 - (fh * 5 >> 1));
     } else {
         int a = flags & 0x300;
 
@@ -512,9 +514,11 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c) {
         } else if (a == 0x100) {
             Put57(&h->m_0C[i], w->m_2C - (y >> 1));
         }
-        Put57(&h->m_18[i], w->m_1C - fh * 5);
         Put57(&h->m_04[i], w->m_00 - tw);
-        Put57(&h->m_08[i], w->m_18);
+        Put57(&h->m_18[i], w->m_1C - fh * 5);
+        do {
+            Put57(&h->m_08[i], w->m_18);
+        } while (0);
         Put57(&h->m_1C[i], w->m_20);
     }
 }
@@ -675,7 +679,9 @@ int func_80083E78(Hud57 *h, int i) {
             int f = 1;
             int v;
 
-            y = y + 3 + *D_800CBD5C;
+            y = y + 3;
+
+            y += *D_800CBD5C;
             v = h->m_14[i];
             if ((u32)(h->m_7C[i] - 3) >= 2 || (D_800C5E14->m_04 & 2)) {
                 char buf[16];
@@ -707,8 +713,8 @@ int func_80083E78(Hud57 *h, int i) {
             func_80077BE4(h->m_84[i], 0, x, y);
         }
         x = h->m_18[i];
-        y = h->m_1C[i];
         n = h->m_24[i] * 5 >> 12;
+        y = h->m_1C[i];
         img = D_800CC0A4;
         step = img[4] - img[0] + 3;
         for (k = 0; k < 5; k++) {
@@ -717,7 +723,9 @@ int func_80083E78(Hud57 *h, int i) {
             } else {
                 D_800C885C = 4;
             }
-            D_800C885D = 0x80;
+            do {
+                D_800C885D = 0x80;
+            } while (0);
             func_80077BE4((int)img, 0, x, y);
             x += step;
         }
@@ -1228,7 +1236,7 @@ extern int D_800C8B58[]; // the distances' shifts
 extern "C" Mark57 *func_80085284(Mark57 *m, int a, Phys57 **bodies, int s);
 
 #ifdef NON_MATCHING
-// Written in full in the original's order (its loop constants hoisted by -fmove-all-movables); registers differ (259 off): the original addresses the markers' fields from three bases off D_800CBD68 (its +8 and +0xC as their own symbols) and keeps the list in $a1 until the call; GCC derives the bases from one pointer, keeps D_800CBD68's address in a saved register and spills the arguments when the markers are indexed.
+// Written in full in the original's order (its loop constants hoisted by -fmove-all-movables); registers differ (257 off, 164 aligned). Each marker's two packets are linked in each arm (the original repeats the links), the draw mode's tag stored before the pointer's step: the original addresses the markers' fields from three bases off D_800CBD68 (its +8 and +0xC as their own symbols) and keeps the list in $a1 until the call; GCC derives the bases from one pointer, keeps D_800CBD68's address in a saved register and spills the arguments when the markers are indexed.
 extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
     u32 fl = D_800D49F0;
     int edge = (fl >> 1) & 1;
@@ -1313,6 +1321,12 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
                     q[2] = XY57(x2, y - 4);
                     q[3] = XY57(x2, y + 4);
                     q[4] = XY57(x, y);
+                    q = (u32 *)D_800C8C70;
+                    ADD_PRIM57(D_800CBDC0 + 1, q);
+                    SetDM57(q + 5, 0xE1000200);
+                    q += 5;
+                    D_800C8C70 = (u8 *)q;
+                    ADD_PRIM57(D_800CBDC0 + 1, q);
                 } else {
                     x = list->x;
                     y = list->y;
@@ -1322,13 +1336,13 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
                     q[0] = 0x4000000;
                     q[3] = XY57(x + 4, y);
                     q[4] = XY57(x, y + 6);
+                    q = (u32 *)D_800C8C70;
+                    ADD_PRIM57(D_800CBDC0 + 1, q);
+                    SetDM57(q + 5, 0xE1000200);
+                    q += 5;
+                    D_800C8C70 = (u8 *)q;
+                    ADD_PRIM57(D_800CBDC0 + 1, q);
                 }
-                q = (u32 *)D_800C8C70;
-                ADD_PRIM57(D_800CBDC0 + 1, q);
-                q += 5;
-                SetDM57(q, 0xE1000200);
-                D_800C8C70 = (u8 *)q;
-                ADD_PRIM57(D_800CBDC0 + 1, q);
                 D_800C8C70 = (u8 *)(q + 2);
             }
         }
