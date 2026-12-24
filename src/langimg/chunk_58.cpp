@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/ui.h"
+#include "gte.h"
 
 // Four shorts (2-byte aligned: copied with lwl/lwr)
 struct SVec58 {
@@ -512,7 +513,189 @@ void func_80086424(Cam58 *c) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80086424);
 #endif
 
+// A model's faces (0x1C bytes): their points' indices, colour and flags
+struct Face58 {
+    u32 m_00; // points 0 and 1
+    u32 m_04; // points 2 and 3
+    u32 m_08; // the colour
+    u8 m_0C[0xC];
+    u32 m_18; // bits 27-28: 2 for a triangle; bit 4: semi-transparent
+};
+struct Mesh58 {
+    short m_00; // the faces
+    short m_02;
+    short m_04; // the points
+    u8 m_06[0x12];
+    SVECTOR *m_18;
+    Face58 *m_1C;
+};
+struct Model58 {
+    u8 m_00[4];
+    Mesh58 *m_04;
+};
+// A flat model shown on the screen, and its two lines of text (0x5C bytes,
+// chunk_32's Cam32)
+struct Pic58 {
+    Model58 *m_00;
+    short m_04, m_06; // the model's centre
+    short m_08, m_0A; // its size
+    short m_0C, m_0E; // where it goes
+    short m_10, m_12; // and its size there
+    short m_14, m_16; // the first line's place
+    short m_18, m_1A; // the second's
+    u8 m_1C[0x10];
+    int m_2C;          // added to the second's x
+    char *m_30, *m_34; // the lines
+    void *m_38, *m_3C; // their fonts
+    u8 m_40[0x1A];
+    short m_5A;
+};
+struct Scr58 {
+    u8 m_00[0x18];
+    int m_18; // the screen's origin
+    int m_1C;
+    int m_20;
+};
+extern int D_800C89D0;
+extern u8 D_800C89D4, D_800C89D5;
+extern int D_800C89D8;
+extern "C" {
+void func_80080F8C(void);
+void func_80080040(void *font, char *text, int x, int y, int f);
+}
+
+static inline void Ident58(MATRIX *m) {
+    m->m[0][0] = 0x1000;
+    m->m[0][1] = 0;
+    m->m[0][2] = 0;
+    m->m[1][0] = 0;
+    m->m[1][1] = 0x1000;
+    m->m[1][2] = 0;
+    m->m[2][0] = 0;
+    m->m[2][1] = 0;
+    m->m[2][2] = 0x1000;
+    m->t[0] = 0;
+    m->t[1] = 0;
+    m->t[2] = 0;
+}
+
+#define GTE_RTV0TR58() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
+
+#ifdef NON_MATCHING
+/* A model drawn flat, scaled to its box on the screen: its points turned
+ * into the scratchpad, its faces into flat triangles and quads, then its
+ * two lines of text. Parked, 110 off, registers: in the faces' loop the
+ * ordering table should take $s0 and its length $t7 (GCC gives the length
+ * $s0 and the table $t2, and the scratchpad's base $t6 for $t0), and
+ * before it the second scale and its product other registers. The products
+ * and the screen's origin are read before the matrix is filled (GCC can't
+ * move the reads of o past its stores), the translation computed before
+ * the rotation's moves. */
+extern "C" void func_800865B4(Pic58 *o) {
+    int sx = (o->m_10 << 12) / o->m_08;
+    int sy = (o->m_12 << 12) / o->m_0A;
+    int ox = sx * o->m_04;
+    int oy = sy * o->m_06;
+    int bx = ((Scr58 *)D_800C8D90)->m_18;
+    int by = ((Scr58 *)D_800C8D90)->m_20;
+    Mesh58 *s = o->m_00->m_04;
+    MATRIX m;
+    int x, y, tx, ty;
+
+    Ident58(&m);
+    m.m[2][2] = 0;
+    x = o->m_0C + bx;
+    y = o->m_0E + by;
+    do {
+        m.m[0][0] = sx;
+    } while (0);
+    tx = x - (ox >> 12);
+    m.m[1][1] = sy;
+    ty = y - (oy >> 12);
+    GTE_SET_ROT_VA(&m);
+    GTE_SET_TRANS(tx, ty, 0);
+    {
+        SVECTOR *v = s->m_18;
+        u32 *d = (u32 *)0x1F800000;
+        int n = s->m_04;
+
+        do {
+            int mx, my;
+
+            GTE_LWC2(0, 0, v);
+            GTE_LWC2(1, 4, v);
+            GTE_RTV0TR58();
+            GTE_MFC2(mx, 25);
+            GTE_MFC2(my, 26);
+            v++;
+            *d++ = (my << 16) + (mx & 0xFFFF);
+        } while (--n);
+    }
+    {
+        u32 *sp = (u32 *)0x1F800000;
+        u_long *ot = D_800CBDC0;
+        u_long *p = (u_long *)D_800C8C70;
+        Face58 *f = s->m_1C;
+        int n = s->m_00;
+        int len = D_800CBDC4->len;
+
+        do {
+            u32 fl = f->m_18;
+            u32 a = f->m_00;
+            u32 b = f->m_04;
+            int t = (fl >> 3) & 2;
+            int z;
+
+            if ((fl & 0x18000000) == 0x10000000) {
+                p[0] = 0x4000000;
+                p[1] = f->m_08;
+                ((u8 *)p)[7] = t | 0x20;
+                p[2] = sp[a & 0xFFFF];
+                p[3] = sp[a >> 16];
+                p[4] = sp[b & 0xFFFF];
+                z = 0 < len - 5 ? 0 : len - 6;
+                ADD_PRIM(ot + z, p);
+                p += 5;
+            } else {
+                p[0] = 0x5000000;
+                p[1] = f->m_08;
+                ((u8 *)p)[7] = t | 0x28;
+                p[2] = sp[a & 0xFFFF];
+                p[3] = sp[a >> 16];
+                p[5] = sp[b & 0xFFFF];
+                p[4] = sp[b >> 16];
+                z = 0 < len - 5 ? 0 : len - 6;
+                ADD_PRIM(ot + z, p);
+                p += 6;
+            }
+            f++;
+        } while (--n);
+        p[0] = 0x1000000;
+        p[1] = 0xE1000200;
+        ADD_PRIM(ot, p);
+        p += 2;
+        D_800C8C70 = (u8 *)p;
+    }
+    x = o->m_14 + ((Scr58 *)D_800C8D90)->m_18;
+    y = o->m_16 + ((Scr58 *)D_800C8D90)->m_20;
+    if (D_800C89D4 != 8 || D_800C89D5 != 0) {
+        D_800C89D4 = 8;
+        D_800C89D5 = 0;
+        func_80080F8C();
+    }
+    if (D_800C89D8 != 0x808080) {
+        D_800C89D8 = 0x808080;
+        func_80080F8C();
+    }
+    D_800C89D0 = 16;
+    func_80080040(o->m_38, o->m_30, x, y, 0);
+    D_800C89D0 = 0;
+    func_80080040(o->m_3C, o->m_34, o->m_18 + ((Scr58 *)D_800C8D90)->m_18 + o->m_2C,
+                  o->m_1A + ((Scr58 *)D_800C8D90)->m_20, 0);
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_800865B4);
+#endif
 
 void func_800869E4(void) {
     int *w = &D_800CBD30;

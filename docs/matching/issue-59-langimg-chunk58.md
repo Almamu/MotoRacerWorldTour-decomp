@@ -80,7 +80,7 @@ constants; the matched functions build the same with it).
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
 | `func_80086424` | parked | the camera's interpolation: registers |
-| `func_800865B4` | asm | 269 instructions |
+| `func_800865B4` | parked | a model drawn flat in a box, with two lines of text (110 off, Group 5 wave 5) |
 | `func_800869E4` | matches | globals reset |
 | `func_80086A38` | matches | a buffer's word |
 | `func_80086A50` | matches | a point and two values set |
@@ -149,3 +149,29 @@ and `free` declarations went (`psyq.h` has them).
   images' base in `$a3`. The three images copied as one 12-byte struct,
   in each of the 720 orders of the rest, gave 10 at best; the sweep's
   `do { } while (0)` wraps 10.
+
+## Group 5, wave 5
+
+- `func_800865B4` is written and parked, 110 off (from 255 for the first
+  draft). chunk_32 calls it for each of the three pictures shown with the
+  results (chunk_32's `Cam32`, here `Pic58`): it sets the GTE's rotation to
+  a scale (an identity matrix with its third diagonal cleared and the
+  first two the box's size over the model's, in 4096ths) and its
+  translation to the box's place less the scaled centre, turns the model's
+  points (`rtv0tr`) into the scratchpad as screen words, makes each face
+  a flat triangle or quad (code 0x20 or 0x28, the semi-transparency bit
+  from the face's flags; a quad's last two points swapped) linked at the
+  ordering table's first entry (or one before the end, for a short table),
+  then a draw mode, and draws the two lines of text in the first font size
+  and grey. What took it from 255: the reads of `o` and of the screen's
+  origin that the original does before filling the matrix written before
+  `Ident58` (the matrix is a local whose address is taken, so GCC can't
+  move reads through `o` past its stores), and the translation computed
+  before `GTE_SET_ROT_VA` (asm statements are volatile: nothing moves past
+  them). Left: registers. In the faces' loop the original has the ordering
+  table in `$s0` and its length in `$t7` (all ten `$t` registers hold the
+  loop's invariants, `-fmove-all-movables`, so two of them spill to saved
+  registers); GCC gives the length `$s0`. Reading the table and the length
+  where they're used, other forms of the entry's test and other
+  declaration orders are no better. The translation's `ctc2 $s5, $7` (0 in
+  a saved register) comes out the same.
