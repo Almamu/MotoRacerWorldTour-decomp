@@ -53,7 +53,7 @@ globals.
 | `func_800A44F8` | matches | a slot's state |
 | `func_800A45B4` | matches | a slot made idle |
 | `func_800A4608` | matches | a global stored |
-| `func_800A4614` | parked | the slots' state machine (registers and shared tails) |
+| `func_800A4614` | parked | the slots' state machine (four instructions: two base reloads) |
 
 ## Group C, continued
 
@@ -87,6 +87,33 @@ status stored and tested in one expression (`if ((... .m_08 = f()) !=
 different: `n` and `r` swap `$s2` and `$s1` (and the base's two copies
 `$s5`/`$s3`), and ours is about 60 instructions longer, where the
 original shares more tails (`m_00 = x; goto tail`).
+
+Wave 4 (412 to 109 aligned, most of what's left the `j` targets after the
+four extra instructions; every register now the original's). Measured state
+by state (instructions from each jump-table label to the next, ours against
+the original's), the 60 were in five states:
+
+- **States 3 and 5: the same arm written twice.** The original keeps the
+  slot pointer it read `m_08` through for `case 0`'s stores and recomputes
+  it for `case 1`. `case 0: case 2:` gives the arm a label with two jumps
+  to it, where CSE stops following, so every store recomputed the pointer;
+  written as two identical arms (`case 0: ... break; case 2: ... break;`),
+  each is reached by one jump, keeps the pointer, and cross-jumping merges
+  the two afterwards. Where the original recomputes (state 3's `case 1:
+  case 3:`), the shared label stays.
+- **States 8 to 12: the status tested as it's stored.** `m_04 = f(...); if
+  (!m_04)` reloads the field; `if ((m_04 = f(...)) == 0)` tests `$v0`, and
+  states 8 and 12, 10 and 11 then cross-jump from the call on.
+- **State 13: `D_800D60C8` is volatile** (as chunk_72c declares it), read
+  again for each of the two tests; and its inner switch has `case 2: case
+  3:` before `case 0:`, so the range test falls into it.
+
+Left (4 instructions): state 6's `r = m_04` after `if (m_04 == 0xE) m_00 =
+0x12;` reloads the slots' base where the original reuses the register it
+tested with, and state 17's `m_04 = 0; m_00 = 1;` reloads it too where the
+original stores `m_00` through a copy of the tested pointer (`addu $v0,
+$a0, $zero` in the test's delay slot) to jump into state 0's tail. A local
+pointer for the arm, the case, the test or the read (8 forms) didn't do it.
 
 ## Group 5
 

@@ -542,8 +542,11 @@ extern "C" const char D_800B7C10[16] __attribute__((section(".rodata"))) = "Form
 extern "C" const char D_800B7C20[16] __attribute__((section(".rodata"))) = "Format Error\n";
 extern "C" const char D_800B7C30[20] __attribute__((section(".rodata"))) = "ERROR:[%d,%d](%d)\n";
 
-// Registers: n and r swap $s2/$s1 and the base copies $s5/$s3; ours keeps
-// about 60 more instructions (tails the original shares)
+// Four instructions long, all registers right: state 6's read of m_04 after
+// the 0x12 store reloads the slots' base (the original reuses the one it
+// tested with), and state 17's m_04 = 0; m_00 = 1 reloads it too (the
+// original stores m_00 through a copy of the tested pointer, into the tail
+// state 0 jumps to)
 /* A memory card slot's state machine stepped: the request it's running
  * moved on a step; returns the slot's result (the card's status when idle). */
 int func_800A4614(int n, int *out) {
@@ -681,23 +684,25 @@ int func_800A4614(int n, int *out) {
         break;
     case 9:
         if ((D_800D6098[0][n].m_04 = func_800A2AC0(n, D_800D6098[0][n].m_0C, D_800D6098[0][n].m_14,
-                                              D_800D6098[0][n].m_18, 0)) == 0) {
+                                                   D_800D6098[0][n].m_18, 0)) == 0) {
             *out = 0;
             D_800D6098[0][n].m_00 = 8;
         }
         r = D_800D6098[0][n].m_04;
         break;
     case 10:
-        if ((D_800D6098[0][n].m_04 = func_800A32A0(n, (char *)D_800D6098[0][n].m_10, (char *)D_800D6098[0][n].m_0C,
-                          (u8 *)D_800D6098[0][n].m_14, D_800D6098[0][n].m_18, 0)) == 0) {
+        if ((D_800D6098[0][n].m_04 =
+                 func_800A32A0(n, (char *)D_800D6098[0][n].m_10, (char *)D_800D6098[0][n].m_0C,
+                               (u8 *)D_800D6098[0][n].m_14, D_800D6098[0][n].m_18, 0)) == 0) {
             *out = 0;
             D_800D6098[0][n].m_00 = 0xC;
         }
         r = D_800D6098[0][n].m_04;
         break;
     case 11:
-        if ((D_800D6098[0][n].m_04 = func_800A32A0(n, (char *)D_800D6098[0][n].m_10, (char *)D_800D6098[0][n].m_0C,
-                          (u8 *)D_800D6098[0][n].m_14, D_800D6098[0][n].m_18, 0x20)) == 0) {
+        if ((D_800D6098[0][n].m_04 =
+                 func_800A32A0(n, (char *)D_800D6098[0][n].m_10, (char *)D_800D6098[0][n].m_0C,
+                               (u8 *)D_800D6098[0][n].m_14, D_800D6098[0][n].m_18, 0x20)) == 0) {
             *out = 0;
             D_800D6098[0][n].m_00 = 0xC;
         }
