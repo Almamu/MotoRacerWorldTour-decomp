@@ -42,7 +42,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80021154` | asm | the rider's animation (1216 instructions) |
+| `func_80021154` | parked | the rider's animation: 1209 of 1216 instructions, registers mostly (group 1f) |
 | `func_80022454` | parked | the rider's pose from the input: 383 of 389 instructions, 40 opcode runs out of place |
 | `func_80022A68` | matches | the pose held or blended (wave 4) |
 | `func_80022BA8` | matches | the pose's reset |
@@ -149,3 +149,45 @@ Splitting the outer product's divisor into a local (`d = 0x80000000u /
 MULSHIFT(a << 12, 0x1AC, s)`) puts `y << 12` after it, as the original
 has it, but doesn't remove the copies. Declaration orders and `b = a =
 ...` changed nothing.
+
+## Wave 4, group 1f: `func_80021154` written (parked)
+
+The last asm function of the chunk: the rider's animation while riding
+(the lean's channel at 0xA0 from the steering, the turning blend, the
+jump states in m_64/m_50 or the bumps in m_38/m_44, the joint's angles and
+position, the look back in m_10E/m_142). `PoseInput` (the bike) has its
+fields to 0x554 now, `PoseObj` m_01 and m_44, and `Joint08` the 10-bit
+field at bits 20 to 29 of 0xC. 1209 of 1216 instructions, about 47 out of
+place (first draft: 1164 differing, 102 runs). What it took:
+
+- **Split addresses for the chunk.** The sine table's address comes as
+  `lui %hi` and `addiu %lo` apart, so chunk_08 is built without
+  `-mno-split-addresses`, as chunk_11. Every matched function of the chunk
+  still matches (209 to 133 in the op-level count).
+- **Two inline helpers taking the caller's locals by address.** The
+  matrices' code (`Place08`, `Look08`) recomputes every local's address
+  (`addiu $a0, $sp, 0x80`) but keeps `&in->m_64` and `&m2` in saved
+  registers: the locals are declared in the caller's blocks (so the two
+  blocks share the frame from 0x40, as the original's) and passed in;
+  the two kept pointers are the inline's own locals. Copies that load all
+  three fields before storing (`VecLoad08`) and zeroing field by field in
+  `Look08` (the chained `vx = vy = vz = 0` stores the other way).
+- **One call per branch** for the closing `func_80091FB4`: the original
+  sets `$a0` in each arm (cross-jumped calls).
+- **A fresh variable for each clamp and temporary.** One `x` reused through
+  the function was one long-lived pseudo in `$t0`; ten separate ones took
+  the original's `$a0`/`$v1` (1021 to 853 differing).
+- **`x = 0x800; x -= c ? a : b;`**: `0x800 - (c ? a : b)` is folded into
+  both arms, and a ternary in its own statement merges the two identical
+  arms (the original keeps both `sll`s).
+- Smaller: the m_50 sum in one variable before the branch (`x = p->m_50 +
+  0x1000; if (...) p->m_50 = x - in->m_534; else ...`), `o->m_30` in a
+  block pointer before the m_58 test, `abs(speed)` once, the jump state's
+  copy kept (`st0 = st`), the RotY's zeros before its sine and cosines.
+
+Left: the original spills the steering (0xDC) and keeps `&an[2]` in `$fp`;
+here it is the other way, which costs the reloads around the steering's
+tests. `in` and `lim` are in `$s3`/`$s4` swapped. Declaration order
+doesn't change either (a sweep moving each declaration). The m_5C clamp
+puts its `-0x555` in a delay slot (ternaries, if chains and inline clamps
+all the same).
