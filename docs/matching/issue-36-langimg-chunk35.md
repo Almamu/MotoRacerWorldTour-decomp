@@ -254,3 +254,10 @@ Not it: the pair through a pointer (`&...[n][j]`, `row + j`, from a
 `Run35 *` local; 12-18 aligned), a flat index (`[0][n * 8 + j]`, 18),
 `int *` with `j * 2`, the two stores swapped, `PairClear35` (the shape
 right but the loop laid out one instruction longer, 5).
+
+`func_80057814` (53 off, 28 aligned) tried: the place's `+ '1'` added
+where it's read (`int p = r->m_40[other] + '1';`, 25 aligned but 87 by
+position and one instruction more), the call's argument read in place,
+the hook in a local, `other = -1` at its declaration (28-29). `other`
+still takes `$t1` though nothing allocated before it holds `$a3`
+(`tools/regprio.py`); the greedy sweep finds nothing on either.
