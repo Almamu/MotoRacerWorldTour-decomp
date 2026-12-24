@@ -167,6 +167,12 @@ and three stack vectors' addresses in saved registers and reloads -1,
 0x400 and 1 through `$t0` at their uses, hoisted pseudos left without a
 register (333 off without the flag, 61 with; no other function of the
 chunk changes).
+So does chunk_62: `func_8008D880` reloads a bound (0x3FFFF, from a stack
+slot), -0x40000 and its tables' addresses through `$t8` and `$t9` inside
+its loop, hoisted by the flag and left without a register; without it
+GCC loads them in place and has `$t7` free, which it then takes for every
+reload (252 off to 130). A spilled value or a constant reloaded through
+the reload registers inside a loop is the sign.
 
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
@@ -2965,6 +2971,13 @@ two (or two merged into one).
   through `$t4` and `$t5` and keep a `mult` apart from its `mflo` across
   GTE moves: two `register` locals in `$12` and `$13`, and the multiply and
   `mflo` as `asm`s of their own, give both exactly.
+- **A column's two moves in one `asm`.** chunk_62's `func_8008D880`
+  rotates a matrix column by column, each column's two words loaded
+  before both `mtc2`s (`lh`, `lh`, `lhu`, `sll`, `or`, `mtc2 $0`, `mtc2
+  $1`): `GTE_SET_V0(xy, z)` and the like for vectors 1 and 2. As two
+  `GTE_MTC2`s the third load waits for the first move (the `asm`s are
+  volatile). The third word passed as a `short` is loaded with `lhu`;
+  `(int)m->m[2][0]` gives the original's `lh`.
 - **Two reads in one `asm` for two registers.** Two `mfc2`/`cfc2`s in a
   row whose results are both live get one register each only as one `asm`
   with two outputs (chunk_66's `GTE_GET_FLAG_MAC1`, as `GTE_GET_ZSF`).
@@ -3204,6 +3217,24 @@ chunk_57's `func_80083618`, whose packets come out as the original's
 (the function is parked for its text measuring). When another primitive
 follows the draw mode (chunk_70's `func_8009E3C0`), GCC still gives the
 stepped pointer its own register; that part isn't solved.
+
+chunk_68's `func_8009AA2C` has a line after its draw mode whose tag goes
+through the old pointer (`addu $a2, $v1, $zero; addiu $v1, $a2, 8; sw
+$v1, D_800C8C70; sw $t4, 8($a2)`, the other words through `$v1`). That
+copy comes from stepping the pointer with the old one kept in a second
+local:
+
+```c
+r = q;
+q += 2;
+D_800C8C70 = (u8 *)q;
+r[2] = 0x03000000;   /* the line's tag */
+q[1] = ...;
+```
+
+(`D_800C8C70 += 8` and a read back makes the copy the other way round,
+the stepped pointer the copy.) The original then reads the global again
+for the line's link; GCC doesn't (parked, 81 off).
 
 ### Hand-written assembly
 

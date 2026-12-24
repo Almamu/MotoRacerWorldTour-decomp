@@ -966,4 +966,212 @@ int func_8009A9A4(int a, int b, int c, int d, int e) {
     return (v * t + 0x800) / 4096 + d;
 }
 
+// The curve's three points, per lap: a lap's position on the track (y, x)
+struct Pt68 {
+    u16 m_00;
+    u16 m_02;
+};
+struct Laps68c {
+    u8 m_00[0xC4];
+    Pt68 m_C4[3][5];
+};
+struct Sub68c {
+    u8 m_00[0x194];
+    Laps68c *m_194;
+};
+struct Rec68 {
+    u8 m_00[0x34];
+    int m_34;
+    u8 m_38[0x1C];
+    int m_54;
+    u8 m_58[0x198 - 0x58];
+};
+struct Grf68 {
+    Rec68 *m_00;
+    Sub68c *m_04;
+    u8 m_08[0xC];
+    int m_14;
+    u8 m_18[0x90];
+    int m_A8;
+    int m_AC;
+    int m_B0;
+    int m_B4;
+    u8 m_B8[0x2160 - 0xB8];
+    Tab68 *m_2160;
+    void *m_2164;
+    void *m_2168;
+    Txt68 *m_216C;
+    Txt68 *m_2170;
+    Txt68 *m_2174;
+};
+struct Hold68c {
+    u8 m_00[0x60];
+    Grf68 *m_60;
+};
+struct Menu68c {
+    u8 m_00[0xA80];
+    Hold68c *m_A80;
+};
+struct Cam68 {
+    u8 m_00[0x60];
+    MATRIX m_60;
+};
+extern "C" {
+extern Cam68 *D_800C8864;
+extern u8 *D_800C8C70;            // the next free GPU packet
+extern unsigned long *D_800CBDC0; // the ordering table
+extern int D_800D5F34;
+extern int D_800D5F50;
+extern char D_800C92C8[];
+void func_80018954(MATRIX *view, void *o, short *sxy);
+}
+
+// Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
+#define ADD_PRIM68(ot, p) \
+    do { \
+        unsigned long _l, _p; \
+        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
+                         : "=&r"(_l), "=&r"(_p) \
+                         : "r"(ot), "r"(p)); \
+    } while (0)
+// The same as a statement expression (ui.h's ADD_PRIM_E)
+#define ADD_PRIM68_E(ot, p) \
+    ({ \
+        unsigned long _l, _p; \
+        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
+                         : "=&r"(_l), "=&r"(_p) \
+                         : "r"(ot), "r"(p)); \
+    })
+#define XY68(x, y) (((x) & 0xFFFF) | ((y) << 16))
+
+#ifdef NON_MATCHING
+// Registers in the ticks' loops (81 off): the original reads the packet pointer
+// again for the last line's link (lw $t9, D_800C8C70) after storing it, GCC keeps
+// it, and one temporary fewer moves the loops' constants and the curve's links.
+/* A graph of the three points of the lap: the curve through them, eased, in a frame with ticks. */
+extern "C" void func_8009AA2C(Menu68c *m) {
+    Grf68 *s = m->m_A80->m_60;
+    short c[4];
+    int buf[256];
+    int sx, sy, x0, x1, w, y0, y1, h;
+    int lx, ly, x, y, i, j, k;
+    u32 *q;
+    u32 *r;
+
+    func_80018954(&D_800C8864->m_60, s->m_2164, &c[0]);
+    func_80018954(&D_800C8864->m_60, s->m_2168, &c[2]);
+    x0 = c[0] + 10;
+    lx = x0;
+    y0 = c[1] - 10;
+    ly = y0;
+    x1 = c[2] - 10;
+    w = c[2] - c[0] - 20;
+    y1 = c[3] + 10;
+    h = y0 - y1;
+    if (!w || !h) {
+        return;
+    }
+    k = D_800D5F50 + D_800D5F34 * 8 + s->m_14 * 16;
+    sprintf(s->m_216C->m_0C, D_800C92C8,
+            s->m_04->m_194->m_C4[1][*s->m_2160->m_48 - 1].m_00 * s->m_00[k].m_54 / 4096);
+    sprintf(s->m_2170->m_0C, D_800C92C8,
+            s->m_04->m_194->m_C4[1][*s->m_2160->m_48 - 1].m_02 * s->m_00[k].m_34 / 4096);
+    sprintf(s->m_2174->m_0C, D_800C92C8, s->m_00[k].m_34);
+    sx = (s->m_A8 - s->m_B0) / w;
+    sy = (s->m_AC - s->m_B4) / h;
+    for (i = 0; i < 3; i++) {
+        x = (s->m_04->m_194->m_C4[i][*s->m_2160->m_48 - 1].m_02 - s->m_B0) / sx + x0;
+        y = y0 - (s->m_04->m_194->m_C4[i][*s->m_2160->m_48 - 1].m_00 - s->m_B4) / sy;
+        if (i != 0) {
+            if (i == 1) {
+                for (j = lx; j <= x; j++) {
+                    buf[j - lx] = func_8009A9A4(j, lx, x, ly, y);
+                }
+            } else {
+                for (j = lx; j <= x; j++) {
+                    buf[j - lx] = func_8009A9A4(j, x, lx, y, ly);
+                }
+            }
+            for (j = lx; j < x; j++) {
+                u32 a = XY68(j, buf[j - lx]);
+                u32 b = XY68(j + 1, buf[j - lx + 1]);
+                u32 *e = (u32 *)D_800C8C70;
+
+                e[0] = 0x03000000;
+                e[1] = 0x4000FFFF;
+                e[2] = a;
+                e[3] = b;
+                ADD_PRIM68_E(D_800CBDC0 + 1, D_800C8C70);
+                D_800C8C70 += 0x10;
+            }
+        }
+        lx = x;
+        ly = y;
+    }
+    r = (u32 *)D_800C8C70;
+    r[0] = 0x05000000;
+    r[5] = 0x55555555;
+    r[1] = 0x4800FF00;
+    r[2] = XY68(x0, y1);
+    r[3] = XY68(x0, y0);
+    r[4] = XY68(x1, y0);
+    ADD_PRIM68_E(D_800CBDC0 + 1, D_800C8C70);
+    D_800C8C70 += 0x18;
+    for (i = y0; y1 < i; i -= h / 5) {
+        q = (u32 *)D_800C8C70;
+        q[0] = 0x03000000;
+        q[1] = 0x4200FF00;
+        q[2] = XY68(x0 - 2, i);
+        q[3] = XY68(x1, i);
+        ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
+        q = (u32 *)D_800C8C70;
+        q[4] = 0x01000000;
+        q += 4;
+        q[1] = 0xE1000200;
+        {
+            unsigned long *ot = D_800CBDC0 + 1;
+
+            D_800C8C70 = (u8 *)q;
+            ADD_PRIM68(ot, D_800C8C70);
+        }
+        r = q;
+        q += 2;
+        D_800C8C70 = (u8 *)q;
+        r[2] = 0x03000000;
+        q[1] = 0x4000FF00;
+        q[2] = XY68(x0 - 2, i);
+        q[3] = XY68(x0 + 2, i);
+        ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
+        D_800C8C70 += 0x10;
+    }
+    for (i = x0; i < x1; i += w / 5) {
+        q = (u32 *)D_800C8C70;
+        q[0] = 0x03000000;
+        q[1] = 0x4200FF00;
+        q[2] = XY68(i, y0 - 2);
+        q[3] = XY68(i, y1);
+        ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
+        q = (u32 *)D_800C8C70;
+        q[4] = 0x01000000;
+        q += 4;
+        q[1] = 0xE1000200;
+        {
+            unsigned long *ot = D_800CBDC0 + 1;
+
+            D_800C8C70 = (u8 *)q;
+            ADD_PRIM68(ot, D_800C8C70);
+        }
+        r = q;
+        q += 2;
+        D_800C8C70 = (u8 *)q;
+        r[2] = 0x03000000;
+        q[1] = 0x4000FF00;
+        q[2] = XY68(i, y0 - 2);
+        q[3] = XY68(i, y0 + 2);
+        ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
+        D_800C8C70 += 0x10;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_8009AA2C);
+#endif

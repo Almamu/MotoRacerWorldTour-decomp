@@ -210,3 +210,9 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   volatile `w`, `(&D_800CBD30)[i]`: 20 off and more.
 - `func_8008388C`: 73 to 61 off with a greedy `tools/sweep.py swap` run
   (`tw` cleared after `th`, three of the stores in another order).
+
+## Group 5, wave 7
+
+- `func_80084720` (189 off): the per-function flag sweep (#428's method:
+  about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
+  gives no drop worth a cut; most flags make it worse.

@@ -175,3 +175,9 @@ and `free` declarations went (`psyq.h` has them).
   where they're used, other forms of the entry's test and other
   declaration orders are no better. The translation's `ctc2 $s5, $7` (0 in
   a saved register) comes out the same.
+
+## Group 5, wave 7
+
+- `func_800865B4` (110 off): the per-function flag sweep (#428's method:
+  about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
+  gives no drop worth a cut; most flags make it worse.
