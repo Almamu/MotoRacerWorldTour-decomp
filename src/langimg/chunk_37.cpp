@@ -503,8 +503,6 @@ void func_8005BB44(Own37 *o, Bike37 *b, int n, int k) {
     func_8005BB44_cpy(&s->m_78, &s->m_64);
 }
 
-#ifdef NON_MATCHING
-// The loop's test: GCC copies it before the loop (i known to be 0) and keeps fewer constants in saved registers; the original tests at the top each time
 void func_8005BC94(Own37 *o, Bike37 *b) {
     short i;
     int done;
@@ -514,7 +512,7 @@ void func_8005BC94(Own37 *o, Bike37 *b) {
         done = 0;
         b->m_20 = -1;
         i = 0;
-        while (i < o->m_378->m_1F4A) {
+        while (!done && i < o->m_378->m_1F4A) {
             b->m_22 = 1;
             e = func_80070D98(func_8007142C(o->m_378->m_1E40, i), b->m_22 - 1);
             if (func_80071464(o->m_378->m_1E40, &i, &b->m_22, &b->m_30->m_64, b->m_1C, 1,
@@ -526,15 +524,9 @@ void func_8005BC94(Own37 *o, Bike37 *b) {
                 b->m_45 = func_8007142C(o->m_378->m_1E40, i)->m_02 == -1;
             }
             i++;
-            if (done) {
-                break;
-            }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_37", func_8005BC94);
-#endif
 
 void func_8005BDE4(Own37 *o) {
     Run37 *r = o->m_378;

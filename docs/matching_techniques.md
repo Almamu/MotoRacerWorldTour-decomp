@@ -828,6 +828,13 @@ at each position.
   original's later loops have `negu` and `sll` of `pi`: past the first
   loop's labels CSE no longer knows it (chunk_17's `func_80033720`).
 
+A loop whose test of a count comes at the top of the body every pass,
+with a flag tested at the bottom (`beqz $s2, top`) and nothing tested
+before the loop, is `while (!done && i < n)`: GCC rotates the loop on the
+flag, known 0 on entry. With `while (i < n)` and `if (done) break;` it
+copies the count's test before the loop (chunk_37's `func_8005BC94`, 75 off
+to 0).
+
 ### Temporaries and folding
 
 - **Where the constant offset goes in an address.** `lhu $v0, 0xD8($a0)`

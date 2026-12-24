@@ -25,7 +25,7 @@ delay loops on a counter's first use, a vector's three shorts passed to
 
 One file, `src/langimg/chunk_37.cpp`, 0x8005B788-0x8005D15C.
 
-21 functions: 16 match, 4 are parked, 1 is still asm.
+21 functions: 17 match, 3 are parked, 1 is still asm.
 
 ## The settings
 
@@ -89,7 +89,7 @@ global (`D_800CB3C0`).
 | `func_8005B788` | matches | the bikes counted by kind, the table written |
 | `func_8005B8D0` | matches | a bike reset |
 | `func_8005BB44` | matches | a bike's body placed |
-| `func_8005BC94` | parked | an entry of the run's list looked up: the loop's test |
+| `func_8005BC94` | matches | an entry of the run's list looked up |
 | `func_8005BDE4` | matches | a call by a bike's state |
 | `func_8005BEC4` | matches | a bike flagged or unflagged |
 | `func_8005BFEC` | parked | a call by a bike's state: the -1's register |
@@ -147,3 +147,9 @@ global (`D_800CB3C0`).
   3 words through `$a0`-`$a2`. A struct assignment is GCC's block move (4
   and 4 through `$t2`-`$t5`); the same locals reused across the blocks, or
   the translation through `&d->t`, put other registers or an address in.
+- **`func_8005BC94`** matches with the found flag in the loop's test,
+  `while (!done && i < o->m_378->m_1F4A)`: GCC rotates the loop on `done`
+  (known 0 on entry, so not tested before the loop) and keeps the count's
+  test at the top of the body, as the original. With `while (i < n)` and
+  `if (done) break;` at the end GCC copies the count's test before the loop
+  (75 off).
