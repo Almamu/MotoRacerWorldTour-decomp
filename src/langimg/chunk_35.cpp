@@ -80,7 +80,7 @@ struct Bike35 {
     s8 m_18A;
     u8 m_18B[0x19B];
     s8 m_326;
-    u8 m_327;
+    s8 m_327;
     u8 m_328[0xAA];
     short m_3D2;
     u8 m_3D4[9];
@@ -351,18 +351,24 @@ static inline void Restart35(Own35 *o, Bike35 *b, Track35 *t, int n) {
     b->m_40 = 0;
     b->m_04 = 0;
     for (j = 0; j < 8; j++) {
-        o->m_378->m_54[n].m_t[j] = -1;
+        u32 *tt = o->m_378->m_54[n].m_t;
+
+        tt[j] = -1;
     }
     for (j = 0; j < 8; j++) {
-        o->m_378->m_1A8[n][j].m_00 = -1;
-        o->m_378->m_1A8[n][j].m_04 = 0;
+        struct Run35::Pair35 *row = o->m_378->m_1A8[n];
+
+        row[j].m_00 = -1;
+        row[j].m_04 = 0;
     }
 }
 
 #define IABS35(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
 #ifdef NON_MATCHING
-// The race's track pointer and the second argument in swapped saved registers, the second bike's 0 set later and the first bike's fields stored in another order (143 off, most of it shifted by one instruction; 155 before the tables were declared as small objects).
+// 4 off (2 aligned): in the restart's second loop the original adds the race's pointer to the
+// row's offset (j * 8) and then the row's base (0x1E8 / 0x1A8); GCC adds the base first. The
+// -1 test kept in an if of its own (GCC folds tm > 0 && tm != -1 to the first test).
 void func_800574EC(Own35 *o, int k, Bike35 *b) {
     Track35 *t = &o->m_378->m_1E40;
 
@@ -379,14 +385,10 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
         c->m_3C = 0;
         c->m_3E = 0;
         Restart35(o, c, t, 1);
-        do {
-            c->m_22 = o->m_378->m_1E40.m_E4[0].m_00;
-        } while (0);
-        c->m_327 = -1;
-        do {
-            VecCopyL35(&c->m_30->m_64, &b->m_30->m_64);
-        } while (0);
+        c->m_22 = o->m_378->m_1E40.m_E4[0].m_00;
         c->m_20 = o->m_378->m_1E40.m_E4[0].m_02;
+        c->m_327 = -1;
+        VecCopyL35(&c->m_30->m_64, &b->m_30->m_64);
         VecCopyL35(&c->m_30->m_78, &c->m_30->m_64);
         func_800634BC(c->m_30, o->m_C6C);
         func_80051AB0(o->m_494, 0, 0, 5000, 0, 0);
@@ -399,13 +401,13 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
         if (lap == 1) {
             int tm = o->m_378->m_54[k].m_t[0];
 
-            if (tm > 0 && tm != -1) {
-                char buf[16];
+            if (tm > 0) {
+                if (tm != -1) {
+                    char buf[16];
 
-                do {
                     func_800A5DBC(buf, tm, 0);
-                } while (0);
-                func_80054744(o, buf, 12000, b->m_43, lap, 0xFFFF, -1);
+                    func_80054744(o, buf, 12000, b->m_43, lap, 0xFFFF, -1);
+                }
             }
         }
     }
