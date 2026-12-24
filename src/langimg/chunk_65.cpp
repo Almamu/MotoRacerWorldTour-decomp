@@ -1063,13 +1063,14 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800946D0);
 #endif
 
 #ifdef NON_MATCHING
-// 46 of 357 off aligned (55 by position): the original's instructions, its sixteen
+// 42 of 357 off aligned (51 by position): the original's instructions, its sixteen
 // spilled values in the original's slots (in declaration order: the face loop's count
 // before its two pointers), but the face pointer past the header (fw) and the
-// four-point flag swap $s5 and $s6 (the flag's priority 7500 to fw's 4233), the -1
-// the object's part is compared with is the original's reload into $t2 here a $v0
-// constant, and the start of the face loop's delay slot has &v[0] where the original
-// has j = 0. Not hand-written: GCC's prologue, $t1/$t2 reload registers for the spills.
+// four-point flag swap $s5 and $s6 (the flag's priority 7500 to fw's 4211), and the
+// start of the face loop's delay slot has &v[0] where the original has j = 0. The -1
+// the object's part is compared with is the original's (a constant hoisted out of the
+// loop, spilled and reloaded into $t2) with the chunk's -fmove-all-movables. Not
+// hand-written: GCC's prologue, $t1/$t2 reload registers for the spills.
 extern "C" {
 // A part of the course (16 bytes): its faces and the track point its points follow
 struct Part65 {

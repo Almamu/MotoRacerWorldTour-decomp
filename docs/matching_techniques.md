@@ -5124,7 +5124,10 @@ GTE functions to the original's size and frame, in the order it mattered:
   With the flag the face loop's other constants (0x09000000, 0xC0000000,
   the depths' table) went into saved registers as the original's, and
   `func_8008F368` went from 349 to 245 aligned; the chunk's six other
-  functions still match with it.
+  functions still match with it. chunk_65's `func_800948EC` compares
+  with -1 through `addiu $t2, $zero, -0x1` (`$t2` a reload register):
+  the same flag gave it (46 to 42 aligned), where a local `int none =
+  -1;` was the workaround that did the same.
 - **Spilled locals' slots tell the declaration order.** A long function
   spills many locals (here ten, at 0x28 to 0x4C, each read through
   `$t5`/`$t8`/`$t9`); declared in the order of their slots (the points,
