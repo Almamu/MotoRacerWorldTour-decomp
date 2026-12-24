@@ -251,3 +251,16 @@ and `z`; field by field, `VecSet40`, two halves: all the same code).
   set at the top doesn't help), and sched2 can't move it above while
   `$v0` holds 10000. Not it: 10000 in a local, the two stores apart,
   other statement orders (14-18 off), the permuter.
+
+## Wave 10 (group 3n)
+
+Tried, none kept:
+- `func_800618BC` (4 off): the clut's load and the 0x9E stored in each
+  order, with the colour's store moved before or after them, through
+  locals, or the 0x9E stored twice: the same 4, or worse. In the local
+  allocation dump the two are pseudos of equal priority; the scheduler
+  puts the clut's load first either way.
+- `func_80062098` (12 off): the position copied with `x` stored first and
+  `y`, `z` through a pointer to it (the original's stores), `&y` or `&x`
+  in a pointer local before `func_800997A4`, the `do` around that call
+  dropped: 12-57, never better. A permuter run found nothing natural.
