@@ -531,7 +531,13 @@ at each position.
   model's fields) matched with `m->m_35E = 25;` written so (from 7 off
   with a `do { } while (0)` around the next store, whose loop notes end
   the block too but also change local-alloc's priorities); the permuter
-  found it.
+  found it. The same after an `if`/`else` that sets a global: chunk_03's
+  `func_80019114` stores `D_800C885C` (8 or a computed value) and then
+  `D_800C885D = 0x80`, both before the halving of a stack word; written
+  once after the `if`, GCC scheduled the halving's first `lbu` above both
+  stores. `D_800C885D = 0x80;` in both arms gave the original's order,
+  `0x80` loaded before the two stores (12 off to 2). Its `if` had to be
+  an `if` too: `!c ? 8 : e` lays the arms out the other way round.
 - **A constant's store written later to get it hoisted.** The original
   sets a constant in `$v1` above an earlier run of stores through an
   address register (`$v0`), GCC only after that register dies (in `$v0`

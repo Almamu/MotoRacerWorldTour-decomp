@@ -974,11 +974,9 @@ void func_80018AEC(int *prim, int page, int x, int y) {
     DRAW_SET(D_800C886C, saved);
 }
 
-#ifdef NON_MATCHING
-/* 79 off, 60 aligned (164 before wave 4's sweeps): the original stores D_800C885C and D_800C885D before
- * halving the colour, its branches are laid out otherwise, and the packets' registers differ.
- * The flipped corners are (x - 1) - w in the asm; written in one expression GCC folds it to
- * x - (w + 1) (154 off), so it takes two statements. */
+/* The box's two links through ADD_PRIM_E as func_80018AEC's, the flipped
+ * corners' x - 1 in a temporary of each case, and D_800C885D stored in both
+ * branches (docs/matching/issue-4-langimg-chunk03.md). */
 /* Draws a prim's 2D item at (x, y) if on screen: a texture (with a white
  * frame for kind 6), or a list of items; page is its colour, halved. */
 void func_80019114(int *prim, int page, int x, int y) {
@@ -991,16 +989,19 @@ void func_80019114(int *prim, int page, int x, int y) {
         DRAW_SET(D_800C886C, (prim[0] << 24) >> 27);
     }
     if (x >= D_800C8D90->x && y >= D_800C8D90->y && x < D_800C8D90->x1 && y < D_800C8D90->y1) {
-        D_800C885C = !(prim[0] & 0x380000) ? 8 : (((prim[0] << 10) >> 29) - 1) | 0xC;
-        D_800C885D = 0x80;
+        if (!(prim[0] & 0x380000)) {
+            D_800C885C = 8;
+            D_800C885D = 0x80;
+        } else {
+            D_800C885C = (((prim[0] << 10) >> 29) - 1) | 0xC;
+            D_800C885D = 0x80;
+        }
         c = (u8 *)&page;
         c[0] >>= 1;
         c[1] >>= 1;
         c[2] >>= 1;
         c[3] >>= 1;
-        do {
-            D_800C8860 = page;
-        } while (0);
+        D_800C8860 = page;
         align = func_800188CC(prim);
         if (!(prim[0] & 7)) {
             UiTexture *t = (UiTexture *)prim[2];
@@ -1014,16 +1015,17 @@ void func_80019114(int *prim, int page, int x, int y) {
                     int h = t->v2 - t->v0 + 1;
                     u_long *p;
                     int code;
+                    int xh, xf, yh, yf;
 
                     switch (align & 0xF0) {
                     case 0x10:
                         w /= 2;
-                        x0 = x - 1;
-                        x0 -= w;
+                        xh = x - 1;
+                        x0 = xh - w;
                         break;
                     case 0x20:
-                        x0 = x - 1;
-                        x0 -= w;
+                        xf = x - 1;
+                        x0 = xf - w;
                         w = 0;
                         break;
                     case 0:
@@ -1033,34 +1035,45 @@ void func_80019114(int *prim, int page, int x, int y) {
                     switch (align & 0xF00) {
                     case 0x100:
                         h /= 2;
-                        y0 = y - 1;
-                        y0 -= h;
+                        yh = y - 1;
+                        y0 = yh - h;
                         break;
                     case 0x200:
-                        y0 = y - 1;
-                        y0 -= h;
+                        yf = y - 1;
+                        y0 = yf - h;
                         h = 0;
                         break;
                     case 0:
                         y0 = y - 1;
                         break;
                     }
-                    code = 0x40FFFFFF;
-                    p = (u_long *)D_800C8C70;
-                    p[0] = 0x03000000;
-                    p[1] = code;
-                    p[2] = XY(x0, y0);
-                    p[3] = XY(x + w, y0);
-                    ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
-                    p = (u_long *)(D_800C8C70 += 0x10);
-                    p[0] = 0x06000000;
-                    p[1] = 0x4CFFFFFF;
-                    p[2] = XY(x0, y0);
-                    p[3] = XY(x0, y + h);
-                    p[4] = XY(x + w, y + h);
-                    p[5] = XY(x + w, y0);
-                    ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
-                    p[6] = 0x55555555;
+                    {
+                        int xy0 = XY(x0, y0);
+                        int x1 = (x + w) & 0xFFFF;
+                        int xy1 = x1 | (y0 << 16);
+                        int y1 = y + h;
+                        u_long *q;
+                        u_long *p2;
+
+                        code = 0x40FFFFFF;
+                        p = (u_long *)D_800C8C70;
+                        p[0] = 0x03000000;
+                        p[1] = code;
+                        p[2] = xy0;
+                        p[3] = xy1;
+                        ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
+                        p2 = (u_long *)D_800C8C70;
+                        q = p2 + 4;
+                        D_800C8C70 = (u8 *)q;
+                        q[0] = 0x06000000;
+                        q[6] = 0x55555555;
+                        q[1] = 0x4CFFFFFF;
+                        q[2] = xy0;
+                        q[3] = (x0 & 0xFFFF) | (y1 << 16);
+                        q[4] = x1 | (y1 << 16);
+                        q[5] = xy1;
+                        ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
+                    }
                     D_800C8C70 += 0x1C;
                 }
             }
@@ -1070,9 +1083,6 @@ void func_80019114(int *prim, int page, int x, int y) {
     }
     DRAW_SET(D_800C886C, saved);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", func_80019114);
-#endif
 
 /* Draws a 2D object's prim at its position. */
 void func_800194E4(Obj2D *o) {

@@ -83,7 +83,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `func_8001889C`, `func_800188CC` | match | a rotation; the alignment table (split addresses) |
 | `func_80018954` | parked | a position on screen; stack addresses (94 off, 45 aligned) |
 | `func_80018AEC` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
-| `func_80019114` | parked | a prim's 2D item: scheduling of two global stores, branch layout and the packet's registers (87 off, wave 4) |
+| `func_80019114` | matches | a prim's 2D item: a texture with a white frame, or a list |
 | `func_800194E4` | matches | a 2D object's draw: the page tested twice, the prim read again |
 | `func_80019578` | matches | a sequence started |
 
@@ -183,3 +183,25 @@ expression) was worse: 73 to 78 aligned.
   `&rot` is then kept in a saved register (54 aligned); with the rest in an
   inline of its own the frame is laid out otherwise (65). Pointer locals
   in a block of the inline body changed nothing (48).
+
+## Group 1p: `func_80019114` matches (79 off, 60 aligned, to 0)
+
+- **`func_80018AEC`'s packet edits**: both links through `ADD_PRIM_E`, the
+  second packet's pointer of its own (`p2`, `q = p2 + 4`), the tag stored
+  through `q`, the corners' words in locals (`xy0`, `x1`, `xy1`, `y1`)
+  computed before the first packet: 26 off, 19 aligned.
+- **`x - 1` in a temporary of each case** (`xh = x - 1; x0 = xh - w;` in
+  the half case, `xf` in the full one, the same for `y`): the original
+  computes it into `$v1` in one case and `$v0` in the other, so two
+  pseudos. One temporary for both cases: 15 aligned; in each case: 11.
+- **The `if`, not the ternary**: `if (!(prim[0] & 0x380000)) { D_800C885C =
+  8; ... } else { ... }` lays the branches out as the original (the `8` on
+  the fall-through, in the delay slot of the jump); `!c ? 8 : e` and the
+  other ternary forms keep GCC's order. 5 aligned.
+- **`D_800C885D = 0x80` in both branches**: written once after the `if`,
+  GCC moves the halving's first load above the two stores; in both
+  branches, cross-jumping merges them into the join and the stores come
+  first, with `0x80` loaded before them: 2 off.
+- **The `do { } while (0)` around `D_800C8860 = page` dropped**: it had
+  helped the old layout and now cost the last 2 (page in `$v0` instead of
+  `$a2`).
