@@ -399,3 +399,21 @@ to `$a1`.
 The lens read inside the rotation's `do { } while (0)`, `m_14` in a
 block-local (before or after `k`), and the two shifts as block-locals
 with `<< 12` first: all 13 aligned; with `<< 11` first 18.
+
+## Group 1x: greedy sweeps (aligned ranking)
+
+`tools/sweep.py greedy NAME --keep DIR` on every parked function, each
+kept rewrite read against the original (all swaps here are of adjacent
+stores or loads with no call between them).
+
+- `func_8001F7E4`: 172 to 105 aligned (266 to 269 by position): `do`s
+  around `lens = cam->m_lens`, `len = D_800CBDC4->len`, `last = e->m_28`,
+  `p[7] = uv2` and `lim = len - 5`; swaps: `spr` before `last = 0`, `fr`
+  before `fg`, the sprite's `h` before `w`, the packet's stores
+  reordered. The original loads `len` after the OT and packet pointers;
+  moving the read there (with or without its `do`) is 117-165 aligned.
+- `func_8001FCC8`: 14 to 12 (13 to 10 aligned): `cy` read before `cx`.
+- `func_8001FEE4` (22): nothing better. Its Z scale's shifts as
+  `lens->m_14 * 0x1800` is 20 by count but a different sequence
+  (`sll 1; addu; sll 11`); written as two locals, or the sum in either
+  order, 22-29. The rest is global alloc (count/pointer, OT/len).

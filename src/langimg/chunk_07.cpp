@@ -97,7 +97,7 @@ extern short D_800CA968[256]; // random 4.12 fractions
 }
 
 #ifdef NON_MATCHING
-/* Registers (172 aligned, 14 opcode runs out of place, 1 instruction
+/* Registers (105 aligned, 172 before group 1x's greedy sweep; 16 opcode runs out of place, 1 instruction
  * short). The particles have the original's $fp, cz is spilled and len
  * and the OT have $t8/$t9 as there; left: q0 is spilled (the original's
  * $t3, with the corners of the second sprite stored through it), so the
@@ -148,10 +148,14 @@ void func_8001F7E4(Particles *ps) {
     e = ps->m_items;
     cam = D_800C8864;
     GTE_SET_ROT_VA(&cam->m_view);
-    lens = cam->m_lens;
+    do {
+        lens = cam->m_lens;
+    } while (0);
     k = lens->m_1C << 16;
     GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
-    len = D_800CBDC4->len;
+    do {
+        len = D_800CBDC4->len;
+    } while (0);
     cx = cam->m_pos.vx;
     ot = D_800CBDC0;
     p = (u_long *)D_800C8C70;
@@ -163,8 +167,8 @@ void func_8001F7E4(Particles *ps) {
     GTE_CTC2(0, 7);
     GTE_CTC2(0, 28);
     n = 0;
-    last = 0;
     spr = D_800CC030;
+    last = 0;
     for (; i != 0; i--, e++) {
         ParticleDef *d;
         int dbl;
@@ -196,17 +200,21 @@ void func_8001F7E4(Particles *ps) {
         if (last != e->m_28) {
             u8 *s = spr[e->m_28];
 
-            last = e->m_28;
+            do {
+                last = e->m_28;
+            } while (0);
             uv0 = ((int *)s)[0];
             tp = ((int *)s)[1];
             uv2 = ((u16 *)s)[4];
             uv3 = ((u16 *)s)[5];
             tp |= d->m_04 << 21;
         }
-        p[0] = 0x9000000;
         p[3] = uv0;
         p[5] = tp;
-        p[7] = uv2;
+        p[0] = 0x9000000;
+        do {
+            p[7] = uv2;
+        } while (0);
         p[9] = uv3;
         if (dbl) {
             q[0] = 0x9000000;
@@ -224,8 +232,8 @@ void func_8001F7E4(Particles *ps) {
         GTE_LWC2(6, 0x34, d);
         {
             int fb = (c >> 12) & 0xFF0;
-            int fg = (c >> 4) & 0xFF0;
             int fr = (c << 4) & 0xFF0;
+            int fg = (c >> 4) & 0xFF0;
 
             GTE_CTC2(fr, 21);
             GTE_CTC2(fg, 22);
@@ -234,15 +242,17 @@ void func_8001F7E4(Particles *ps) {
         GTE_MTC2((u16)e->m_alpha, 8);
         GTE_DPCS();
         GTE_SWC2(22, 4, p0);
-        lim = len - 5;
+        do {
+            lim = len - 5;
+        } while (0);
         if (dbl) {
             GTE_SWC2(22, 4, q0);
         }
         age = e->m_alpha;
         if (age < d->m_mid) {
             c = MULSHIFT(e->m_a.m_step[0], age, e->m_a.m_shift[0]);
-            w = scale * (d->m_a[0] + c) >> 15;
             h = d->m_b[0] + MULSHIFT(e->m_b.m_step[0], age, e->m_b.m_shift[0]);
+            w = scale * (d->m_a[0] + c) >> 15;
         } else {
             age -= d->m_mid;
             c = MULSHIFT(e->m_a.m_step[1], age, e->m_a.m_shift[1]);
@@ -273,10 +283,10 @@ void func_8001F7E4(Particles *ps) {
             p[8] = cc;
             p[6] = dd;
             if (dbl) {
-                q[2] = a;
                 q[4] = b;
                 q[8] = cc;
                 q[6] = dd;
+                q[2] = a;
             }
         }
         GTE_MFC2(z, 7);
@@ -296,7 +306,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers only (14 off): the Z scale's two shifts, the loop counter and
+/* Registers only (12 off, 10 aligned): the Z scale's two shifts, the loop counter and
  * the camera's position in other registers (the flag, read into a variable
  * of its own, is in the original's $v0). The vectors are read as
  * func_8001FEE4 reads them, and the ordering table's entry is a local. The
@@ -332,8 +342,8 @@ void func_8001FCC8(Particles *ps) {
     ot = D_800CBDC0;
     p = (u_long *)D_800C8C70;
     len = D_800CBDC4->len;
-    cx = cam->m_pos.vx;
     cy = cam->m_pos.vy;
+    cx = cam->m_pos.vx;
     cz = cam->m_pos.vz;
     ot -= 50;
     GTE_SET_TRANS_0();

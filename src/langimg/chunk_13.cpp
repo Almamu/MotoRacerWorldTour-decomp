@@ -27,13 +27,14 @@ int func_8002B800(Bike *b, Ground13 *g, Vector3 *p, Vector3 *n, int y, int f);
 int func_8002D1EC(Bike *b, Vector3 *v, Vector3 n);
 void func_8002D3C0(Bike *b, int a, int c);
 void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1);
-Vector3 *func_80099D48(Vector3 *v, int shift);         // v >> shift
-Vector3 *func_80099D74(Vector3 *v, int shift);         // v << shift
-void func_80098F94(Vector3 *v, int shift);             // normalized
-Vector3 *func_8009975C(Vector3 *d, Vector3 *s, int k); // d = s / k
+Vector3 *func_80099D48(Vector3 *v, int shift); // v >> shift
+Vector3 *func_80099D74(Vector3 *v, int shift); // v << shift
+void func_80098F94(Vector3 *v, int shift);     // normalized
+void func_8009975C(Vector3 *d, Vector3 *s,
+                   int k); // d = s / k (returns d; void as this file saw it)
 Vector3 *func_800996D4(Vector3 *d, int k, Vector3 *s); // d = k * s
-Vector3 *func_800997A4(Vector3 *d, Vector3 *s);        // d = -s
-int func_8009923C(Vector3 *v);                         // its length
+void func_800997A4(Vector3 *d, Vector3 *s); // d = -s (returns d; void as this file saw it)
+int func_8009923C(Vector3 *v);              // its length
 int func_80063A04(Bike *b);
 int func_8002E684(Bike *b, Motion *m);
 void func_8002E548(Bike *b);
@@ -79,6 +80,9 @@ int func_8002B800(Bike *b, Ground13 *g, Vector3 *p, Vector3 *n, int y, int f) {
 }
 
 #ifdef NON_MATCHING
+/* 961 of 1390 instructions differ, 42 aligned (1189 off, 78 aligned before
+ * group 1x's greedy sweep: the two vector helpers called as void, a do and
+ * a split). */
 /* The bike's wheels on the ground (from chunk_38): the front and back
  * contacts' points (pf, pb) and normals (nf, nb), each taken when its
  * normal points up. On a bike (not kind 3) moving or on the ground with
@@ -482,7 +486,9 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                     int mid = b->m_5D0->m_04.vy;
                     int o = b->m_240.vy;
 
-                    b->m_240.vy = mid - (b->m_234.vy - mid);
+                    do {
+                        b->m_240.vy = mid - (b->m_234.vy - mid);
+                    } while (0);
                     if (o < b->m_240.vy) {
                         b->m_240.vy = o;
                     } else {
@@ -505,7 +511,9 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
             Motor *mo = b->m_motor;
             int y = b->m_250;
             int g = b->m_240.vy;
-            int top = mo->m_C4 + y - mo->m_B8;
+            int top = mo->m_C4;
+            top += y;
+            top -= mo->m_B8;
 
             if (top >= g) {
                 b->m_240.vy = top;

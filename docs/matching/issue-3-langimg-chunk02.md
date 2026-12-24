@@ -122,7 +122,7 @@ still dropped. chunk_02a is done.
 | `func_80016998` ... `func_800169B0` | match | empty |
 | `func_800169B8`, `func_80016A38` | match | |
 | `func_80016A8C` | matches | draw at a level of detail |
-| `func_80016C3C` | parked | a point projected with the GTE; registers (42 off) |
+| `func_80016C3C` | parked | a point projected with the GTE; registers (94 off, 22 aligned) |
 | `func_80016E34` | matches | the scene tree's draw (group 1q) |
 | `func_80017574`, `func_80017730` | match | |
 
@@ -361,3 +361,14 @@ A `tools/sweep.py dowhile` run: the best is `zsf4`'s division in a `do {
 } while (0)` (39 aligned, 4 runs), and around `a = m->t` or `b =
 c->m_view.t` (to weigh `m` above the camera in local alloc) it is 39 too.
 Under `-fno-expensive-optimizations` it is 37 (the group's flag sweep).
+
+
+## Group 1x: greedy sweeps (aligned ranking)
+
+`tools/sweep.py greedy NAME --keep DIR` on every parked function, each
+kept rewrite read against the original (all swaps here are of adjacent
+stores or loads with no call between them).
+
+- `func_80016C3C`: 40 to 22 aligned (42 to 94 by position): `do { }
+  while (0)` around `a = m->t` and `GTE_SET_ZSF`, `y = a[1]; y -= b[1];`
+  split, and `tz` read before `ty`.

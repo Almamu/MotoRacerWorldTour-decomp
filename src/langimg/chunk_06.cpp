@@ -551,7 +551,7 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
 }
 
 #ifdef NON_MATCHING
-/* 59 of 359 instructions differ, the frame and shape right but for the
+/* 284 of 359 instructions differ, 21 aligned (59 off, 45 aligned before group 1x's greedy sweep), the frame and shape right but for the
  * walk's start (docs/matching/issue-7-langimg-chunk06.md). The walk's
  * cell index is its own int after the cursor (so r->m_30, the second
  * half-slope and the width take 0x34 to 0x3C), the columns are divided in
@@ -614,8 +614,8 @@ void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
     xb = *pxb;
     la = (Cell06 **)r->m_28;
     lb = (Cell06 **)r->m_2C;
-    cells = *(Cell06 **)(*(u8 **)((u8 *)D_800C5E14 + 0xC70) + 0x24);
     w = r->m_20 << 12;
+    cells = *(Cell06 **)(*(u8 **)((u8 *)D_800C5E14 + 0xC70) + 0x24);
     c.m_runs = (s8 *)buf;
     m30 = r->m_30;
     if (ha <= -0x2000 || ha >= 0x2000) {
@@ -667,8 +667,8 @@ void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
                             int skip;
                             int filled = 0;
                             int off = -0x100;
-                            int seen = 0;
                             int left = 0;
+                            int seen = 0;
                             int i = 1;
                             int nr;
                             int *pidx = &idx;
@@ -686,7 +686,9 @@ void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
                             idx = 0;
                             p = c.m_runs;
                             nr = c.m_n;
-                            run = *p++;
+                            do {
+                                run = *p++;
+                            } while (0);
                             if (run >= 0) {
                                 goto pos;
                             }
@@ -955,12 +957,14 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 /* Particles of a kind along a segment: a step apart, as many a step as
  * the strength gives, spread around it and moving at a velocity. */
 #ifdef NON_MATCHING
-// 253 off, the shape is right: the sum's address (sp+0x70) is hoisted into $s7 where the original keeps the constant 16 there and the distance in $fp (ours spills it); the original hoists &pos into a spill slot (0x90) and keeps the kind's offset at 0x80; the first difference's loads are interleaved with its stores where the original loads all six first.
+// 324 off, 100 aligned (137 before group 1x's greedy sweep), the shape is right: the sum's address (sp+0x70) is hoisted into $s7 where the original keeps the constant 16 there and the distance in $fp (ours spills it); the original hoists &pos into a spill slot (0x90) and keeps the kind's offset at 0x80; the first difference's loads are interleaved with its stores where the original loads all six first.
+// func_80099574 as this function's original saw it: returning nothing
+void func_80099574_v(Vector3 *v, int drag) __asm__("func_80099574");
 void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
                    int strength) {
     Vector3 pos, dir, v, o, w, ow;
-    int step, len, n, s;
     u32 t;
+    int step, len, n, s;
 
     VecSub06(&dir, to, from);
     step = D_800C4994[kind].m_step;
@@ -968,12 +972,14 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
     if (len) {
         func_80098E9C(&dir);
     }
-    func_80099574(&dir, step);
+    func_80099574_v(&dir, step);
     VecCopyP06(&pos, from);
     {
         int sg = strength >> 31;
 
-        s = (strength ^ sg) - sg;
+        s = (strength ^ sg);
+
+        s -= sg;
     }
     if (s >= 0x1000) {
         s = 0x1000;
@@ -989,10 +995,10 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             Particle *p;
             ParticleDef *d = &D_800C4994[kind];
 
-            Spread06(&o, d->m_spread);
             k = ps->m_4B04;
-            p = &ps->m_items[k];
+            Spread06(&o, d->m_spread);
             dt = (D_800D6100 << 12) / 1000;
+            p = &ps->m_items[k];
             {
                 Vector3 q;
 
@@ -1005,8 +1011,8 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
                 Vector3 q;
 
                 func_80099898(&q, &ow, &pos);
-                p->m_def = d;
                 p->m_28 = d->m_02;
+                p->m_def = d;
                 VecCopyP06(&p->m_pos, &q);
                 VecCopyP06(&p->m_vel, &v);
                 p->m_life = d->m_life[0] + (Rand06() * (d->m_life[1] - d->m_life[0]) >> 12);
@@ -1019,7 +1025,9 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
                 int m = d->m_mid ? d->m_mid : 1;
                 int a;
 
-                a = d->m_a[1] - d->m_a[0];
+                do {
+                    a = d->m_a[1] - d->m_a[0];
+                } while (0);
                 p->m_a.m_shift[0] = 16;
                 p->m_a.m_step[0] = a;
                 p->m_a.m_step[0] = (a << 16) / m;
@@ -1029,8 +1037,8 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
                 p->m_b.m_step[0] = (a << 16) / m;
                 m = 0x1000 - (d->m_mid != 0x1000 ? d->m_mid : 1);
                 a = d->m_a[2] - d->m_a[1];
-                p->m_a.m_shift[1] = 16;
                 p->m_a.m_step[1] = a;
+                p->m_a.m_shift[1] = 16;
                 p->m_a.m_step[1] = (a << 16) / m;
                 a = d->m_b[2] - d->m_b[1];
                 p->m_b.m_shift[1] = 16;

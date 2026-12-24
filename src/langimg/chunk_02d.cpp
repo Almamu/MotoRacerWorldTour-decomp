@@ -126,7 +126,7 @@ void func_80016A8C(CobjetModel *o, MATRIX *m) {
 }
 
 #ifdef NON_MATCHING
-/* Registers (42 off): the matrix and the camera in each other's saved
+/* Registers (94 off, 22 aligned; 42 off, 40 aligned before group 1x's greedy sweep): the matrix and the camera in each other's saved
  * registers. The page tested twice and the prim read again give the
  * original's copy of the prim in $a2 (as func_800194E4) */
 /* Projects the point at the matrix's position and, if the triangle
@@ -149,11 +149,14 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
     register int r asm("$9");
 
     func_80098674(&c->m_view, m, rp);
-    a = m->t;
+    do {
+        a = m->t;
+    } while (0);
     b = c->m_view.t;
     {
         long x = a[0] - b[0];
-        long y = a[1] - b[1];
+        long y = a[1];
+        y -= b[1];
         long z = a[2] - b[2];
 
         d[0] = x;
@@ -164,10 +167,12 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
     l = D_800C8864->m_lens;
     zsf3 = (l->m_1C << 16) / ((l->m_14 << 15) + (l->m_14 << 14));
     zsf4 = (l->m_1C << 16) / (l->m_14 << 16);
-    GTE_SET_ZSF(zsf3, zsf4);
+    do {
+        GTE_SET_ZSF(zsf3, zsf4);
+    } while (0);
     tx = rot.t[0] >> 2;
-    ty = rot.t[1] >> 2;
     tz = rot.t[2] >> 2;
+    ty = rot.t[1] >> 2;
     GTE_SET_ROT(rp);
     GTE_SET_TRANS(tx, ty, tz);
     prim = o->m_prim;
