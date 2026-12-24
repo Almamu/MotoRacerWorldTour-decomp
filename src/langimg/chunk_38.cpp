@@ -60,25 +60,47 @@ struct Coll38 {
     u8 *m_00;
 };
 // A bike's body
+// Three angles and a pad
+struct SVec38 {
+    short x, y, z, pad;
+};
 struct Body38 {
     u8 m_00[0x34];
     void *m_34; // its model's matrix
     u8 m_38[0x1C];
     struct Bike38 *m_54;
     u8 m_58[9];
-    s8 m_61;
-    u8 m_62[0xB6];
+    s8 m_61; // put back on the track
+    u8 m_62[2];
+    Vec38 m_64;  // its position
+    SVec38 m_70; // its angles
+    Vec38 m_78;  // its last position
+    u8 m_84[0x88];
+    int m_10C; // its speed
+    int m_110;
+    u8 m_114[4];
     int m_118; // its top speed
-    u8 m_11C[0x108];
+    u8 m_11C[0x2D];
+    u8 m_149; // faster than the last frame
+    u8 m_14A;
+    u8 m_14B[0xD5];
+    Coll38 *m_220; // where its body is
     Coll38 *m_224;
     Coll38 *m_228;
-    u8 m_22C[8];
+    Coll38 *m_22C; // where its wheels are
+    Coll38 *m_230;
     Vec38 m_234; // its front contact point
     Vec38 m_240; // its back one
-    u8 m_24C[0x1AA];
+    int m_24C;   // the front one's height
+    int m_250;   // the back one's
+    u8 m_254[0x1A2];
     s8 m_3F6;
-    u8 m_3F7[0x1A9];
+    u8 m_3F7[0x131];
+    s8 m_528; // on a slope
+    u8 m_529[0x77];
     Slot38 *m_5A0;
+    u8 m_5A4[0x28];
+    int m_5CC;
 };
 struct Stat38 {
     u8 m_00[0x100];
@@ -96,7 +118,9 @@ struct Bike38 {
     Ctl38 *m_28;
     Stat38 *m_2C;
     Body38 *m_30;
-    u8 m_34[0x154];
+    u8 m_34[0xC];
+    s8 m_40; // its lap
+    u8 m_41[0x147];
     s8 m_188;
     u8 m_189[0x3DF];
 };
@@ -149,9 +173,12 @@ struct Run38 {
     Rec38 m_1DF8;
     int m_1E04;
     int m_1E08;
-    u8 m_1E0C[0x18];
+    int m_1E0C; // the replay's flags
+    u8 m_1E10[0x14];
     s8 m_1E24[2]; // the racers' bikes
-    u8 m_1E26[0x13];
+    u8 m_1E26[5];
+    s8 m_1E2B; // the bike the camera follows
+    u8 m_1E2C[0xD];
     s8 m_1E39;
     u8 m_1E3A[2];
     void *m_1E3C;
@@ -234,6 +261,15 @@ struct Own38 {
     s8 m_470[2];
     u8 m_472[0x12];
     void *m_484;
+    u8 m_488[0x7DC];
+    struct Bump38 *m_C64; // the track's bumps
+    u8 m_C68[4];
+    int m_C6C;
+};
+// The track's bump maps by surface
+struct Bump38 {
+    u8 *m_00[8];
+    u8 m_20[8]; // each surface's map
 };
 
 extern int D_800CAE80;
@@ -853,7 +889,263 @@ void func_8005E2A8(Own38 *o) {
     }
 }
 
+extern "C" {
+int func_8006FD98(int *t);
+int func_8006FD78(int *t);
+int func_8007057C(int *t, int dt, Vec38 *pos, SVec38 *rot);
+void func_80070314(int *t, int dt, Vec38 pos, SVec38 rot);
+void func_80097F68(Mat38 *m, SVec38 *r);
+void func_800998D0_38(Vec38 *d, Vec38 *a, Vec38 *b) asm("func_800998D0");
+int func_8009923C(Vec38 *v);
+void func_80051884(Bike38 *b);
+void func_80025174(Body38 *m);
+void func_800283D0(Body38 *m, int a, int b);
+void func_800254F0(Body38 *m);
+void func_8002A394(Body38 *m, int a, int b);
+void func_8002ABE8(Body38 *m);
+void func_800295D4(Body38 *m);
+void func_8002AF8C(Body38 *m);
+void func_8002993C(Body38 *m);
+void func_8002E7EC(Body38 *m);
+void func_8002A260(Body38 *m);
+void func_80026364(Body38 *m);
+void func_8002EBC0(Body38 *m);
+void func_8002A3F0(Body38 *m);
+void func_8002A7A0(Body38 *m, int a, int b);
+void func_8002F328(Body38 *m);
+void func_800634BC(Body38 *m, int a);
+int func_8001AFF4(u8 *g, Vec38 *v, Vec38 *n);
+void func_8001B15C(u8 *g, Vec38 *v, Vec38 *out, Vec38 *n);
+void func_8002B91C(Body38 *m, Vec38 *a, Vec38 *na, Vec38 *b, Vec38 *nb);
+void func_8002F4E4(Body38 *m);
+void func_8002FF34(Body38 *m);
+void func_8002FF3C(Body38 *m);
+void func_8002D870(Body38 *m, int a, int b);
+void func_8003031C(Body38 *m);
+void func_80030458(Body38 *m);
+void func_80027614(Body38 *m);
+void func_80030644(Body38 *m, Bike38 *b, int a);
+void func_800253FC(Body38 *m);
+void func_800642D0(Body38 *m);
+int func_8005E3A4(Own38 *o, Bike38 *b);
+}
+
+// The bump under a point, from the surface's map
+static inline int Bump38At(Own38 *o, Coll38 *c, Vec38 *p) {
+    int s = ((s8 *)c->m_00)[4];
+    u8 *map = o->m_C64->m_00[o->m_C64->m_20[s & 7] & 7];
+
+    int h;
+
+    if (!map) {
+        h = 0;
+    } else {
+        int x = (p->x >> 9) & 0x3F;
+        int z = (p->z >> 3) & 0xFC0;
+
+        h = (map[z + x] - 0x80) * 4;
+    }
+    return h;
+}
+
+#ifdef NON_MATCHING
+// Registers only: 1000 times the distance is left in $v1 where the original has $v0 (2 off).
+/* A bike's step: the replay's bike set from the recording, a player's
+ * bike through its physics, its wheels kept on the track. */
+int func_8005E3A4(Own38 *o, Bike38 *b) {
+    int one = 1;
+    int kind = (int)(b->m_00 << 26) >> 27;
+
+    if (kind == 3) {
+        Run38 *r;
+
+        o->m_378->m_1E0C &= ~4;
+        r = o->m_378;
+        if (b == Bike38At(r, r->m_1E2B) && (r->m_00 & 0x102) && r->m_1E08 == kind) {
+            if (func_8006FD98(&D_800CAE90)) {
+                r = o->m_378;
+                if (r->m_00 != 2 || Bike38At(r, r->m_1E24[0])->m_40 >= 0) {
+                    Vec38 pos;
+                    SVec38 rot;
+                    Mat38 mt;
+                    Vec38 d;
+                    int dt = D_800D6100;
+
+                    if (func_8007057C(&D_800CAE90, dt, &pos, &rot)) {
+                        Body38 *m;
+                        int v;
+
+                        rot.z = -rot.z;
+                        m = b->m_30;
+                        func_80097F68(&mt, &rot);
+                        VecCopyL38((Vec38 *)mt.t, &pos);
+                        m->m_70 = rot;
+                        m->m_70.x = rot.x;
+                        m->m_70.y = rot.y;
+                        m->m_70.z = -rot.z;
+                        VecCopyL38(&m->m_64, &pos);
+                        *(Mat38 *)m->m_34 = mt;
+                        func_800998D0_38(&d, &m->m_64, &m->m_78);
+                        v = func_8009923C(&d) * 1000 / dt;
+                        if (m->m_110 < v) {
+                            m->m_14A = 0;
+                            m->m_149 = 1;
+                        } else {
+                            m->m_14A = 1;
+                            m->m_149 = 0;
+                        }
+                        m->m_110 = v;
+                        m->m_10C = v;
+                        VecCopyL38(&m->m_78, &m->m_64);
+                        o->m_378->m_1E0C |= 4;
+                    }
+                }
+            } else {
+                func_8005108C(b, 3);
+            }
+        }
+    } else if (kind == one) {
+        Body38 *m;
+
+        if (o->m_378->m_10->m_52C == 5) {
+            func_80051884(b);
+        }
+        m = b->m_30;
+        if (m) {
+            Ctl38 *c;
+            int k7;
+            int i, hit;
+            Vec38 front, back, nf, nb, at;
+            Vec38 *n;
+
+            func_8005DE2C(o, (int *)m->m_5CC, b);
+            func_80025174(m);
+            c = b->m_28;
+            func_800283D0(m, -c->m_05, c->m_09);
+            func_800254F0(m);
+            func_8002A394(m, c->m_04, c->m_08);
+            func_8002ABE8(m);
+            func_800295D4(m);
+            func_8002AF8C(m);
+            func_8002993C(m);
+            func_8002E7EC(m);
+            func_8002A260(m);
+            func_80026364(m);
+            func_8002EBC0(m);
+            func_8002A3F0(m);
+            k7 = c->m_07;
+            func_8002A7A0(m, k7, c->m_0A);
+            func_8002F328(m);
+            front = m->m_234;
+            func_80099D48(&front, 5);
+            back = m->m_240;
+            func_80099D48(&back, 5);
+            hit = func_8005EE48(o, b);
+            if (m->m_61 && hit) {
+                func_800634BC(m, ((Own38 *)D_800C5E14)->m_C6C);
+            }
+            i = func_8001B350(m->m_22C, &front);
+            if (i != -1) {
+                if (m->m_61 && i >= 0) {
+                    func_800634BC(m, ((Own38 *)D_800C5E14)->m_C6C);
+                    VecCopyL38(&front, &m->m_234);
+                    func_80099D48(&front, 5);
+                    func_8001B350(m->m_22C, &front);
+                } else {
+                    VecCopyL38(&front, &m->m_234);
+                    front.y = m->m_24C;
+                    func_80099D48(&front, 5);
+                    if (front.y < 0) {
+                        front.y = 0;
+                    }
+                    nf.x = 0;
+                    nf.y = 0x4000000;
+                    nf.z = 0;
+                }
+            }
+            n = &nf;
+            if (m->m_528) {
+                front.y = func_8001AFF4(m->m_22C->m_00, &front, n);
+            } else {
+                func_8001B15C(m->m_22C->m_00, &front, &front, n);
+            }
+            front.y += Bump38At(o, m->m_22C, &front);
+            i = func_8001B350(m->m_230, &back);
+            if (i != -1) {
+                if (m->m_61 && i >= 0) {
+                    func_800634BC(m, ((Own38 *)D_800C5E14)->m_C6C);
+                    VecCopyL38(&front, &m->m_234);
+                    func_80099D48(&front, 5);
+                    VecCopyL38(&back, &m->m_240);
+                    func_80099D48(&back, 5);
+                    func_8001B350(m->m_22C, &front);
+                    func_8001B350(m->m_230, &back);
+                } else {
+                    VecCopyL38(&back, &m->m_240);
+                    back.y = m->m_250;
+                    func_80099D48(&back, 5);
+                    if (back.y < 0) {
+                        back.y = 0;
+                    }
+                    nb.x = 0;
+                    nb.y = 0x4000000;
+                    nb.z = 0;
+                }
+            }
+            n = &nb;
+            if (m->m_528) {
+                back.y = func_8001AFF4(m->m_230->m_00, &back, n);
+            } else {
+                func_8001B15C(m->m_230->m_00, &back, &back, n);
+            }
+            back.y += Bump38At(o, m->m_230, &back);
+            at = m->m_64;
+            i = func_8001B350(m->m_220, &at);
+            if (m->m_61 && i >= 0) {
+                func_800634BC(m, ((Own38 *)D_800C5E14)->m_C6C);
+                VecCopyL38(&front, &m->m_234);
+                func_80099D48(&front, 5);
+                VecCopyL38(&back, &m->m_240);
+                func_80099D48(&back, 5);
+                func_8001B350(m->m_22C, &front);
+                func_8001B350(m->m_230, &back);
+                VecCopyL38(&at, &m->m_64);
+                func_8001B350(m->m_220, &at);
+            }
+            m->m_61 = 0;
+            func_8002B91C(m, &front, &nf, &back, &nb);
+            func_8002F4E4(m);
+            func_8002FF34(m);
+            func_8002FF3C(m);
+            func_8002D870(m, k7, c->m_0A);
+            func_8003031C(m);
+            func_80030458(m);
+            func_80027614(m);
+            func_80030644(m, b, 1);
+            func_800253FC(m);
+            o->m_378->m_1E0C &= ~1;
+            {
+                Run38 *r = o->m_378;
+
+                if (r->m_1E08 == 3 || ((unsigned int)(r->m_1E08 - 5) < 4 && m->m_110 > 0)) {
+                    if ((r->m_00 & 0x100) || (r->m_00 == 2 && b->m_40 >= 0)) {
+                        if (!func_8006FD78(&D_800CB0A0)) {
+                            func_80070314(&D_800CB0A0, D_800D6100, m->m_64, m->m_70);
+                            o->m_378->m_1E0C |= 1;
+                        } else {
+                            o->m_378->m_1E0C |= 2;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    func_800642D0(b->m_30);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_38", func_8005E3A4);
+#endif
 
 int func_8005EE48(void *o, Bike38 *b) {
     Body38 *m = b->m_30;
