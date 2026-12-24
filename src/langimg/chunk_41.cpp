@@ -550,14 +550,13 @@ static inline void VecCopy41(Vec41 *d, Vec41 *s) {
     d->z = s->z;
 }
 
-#ifdef NON_MATCHING
 /* Another bike close by (at pos, heading dir, at speed a, d along the track): this one's push
  * away from it and its speed limit behind it. */
 void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, int d) {
     Vec41 dn, w, u, d2, v, r, t, e, n, side, f, h, x, g;
     Vec41 *pos = (Vec41 *)pos_p;
     Vec41 *dir = (Vec41 *)dir_p;
-    int sa, sp, len, s1, flag, lim, hi, lo;
+    int dot, sa, sp, len, s1, flag, lim, hi, lo;
     Vec41 *dst;
     Vec41 *pw;
     Vec41 *pu;
@@ -585,13 +584,13 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     v.y = 0;
     func_800998D0(&r, (Vec41 *)o->m_64, pos);
     func_800998D0(&t, &v, &u);
-    s1 = func_80099B88(&r, &t);
+    dot = func_80099B88(&r, &t);
     func_80099B88(pu, &w);
     len = func_8009923C(&r);
     flag = 0;
-    if (s1 > 0x400) {
+    if (dot > 0x400) {
         flag = 1;
-    } else if (s1 > 0 && len < 0x5000) {
+    } else if (dot > 0 && len < 0x5000) {
         flag = 1;
     } else if (func_80099B88(&r, &u) < 0 && len < 0x3000) {
         flag = 1;
@@ -715,9 +714,6 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063C60);
-#endif
 
 void func_800642D0(Obj41 *o) {
     if (++o->m_15C > 16) {

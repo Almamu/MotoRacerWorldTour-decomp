@@ -351,3 +351,19 @@ takes `$a1`. But its set is then ahead of the hoisted 0x100 in the
 block, where the original's (a loop giv's start, like ours) comes
 after it, so the two are swapped (11 aligned, 14 by position). Only a value
 inserted by loop after the 0x100 sits where the original's does.
+
+## Group 3z
+
+`func_8005215C` (12 aligned, unchanged). The flag gets the original's
+branch (`j` with the 1 in its slot) when the chain's three arms each set
+both `i` and `c` to constants (`if (!m) { i = 0; c = 0; } else if
+(D_800D49A4 == 1) { i = 1; c = 1; } else { i = 1; c = 0; }`): an arm of
+two sets isn't the jump pass's store-flag pattern. But `i` is then
+branches too (14 aligned). With `i = m != 0` in the arms instead, `i`'s
+`sltu` goes into the `bne`'s slot (18); with `i = m != 0` before the
+chain (the original's `sltu` in the `beqz`'s slot) the arms are single
+sets again and `c` is a store-flag (13). A redundant `i = m != 0` in the
+1's arm doesn't keep the branch (CSE deletes it before the jump pass
+after CSE). `int *ids` set in every arm puts `&m_C4` in `$a1` as the
+original, but the flag is still a store-flag (13 aligned, 288 by
+position).

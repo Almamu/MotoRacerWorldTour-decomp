@@ -55,7 +55,7 @@ small globals.
 | `func_80063848` | matches | the states copied |
 | `func_80063A04`, `func_80063A30`, `func_80063A5C` | match | a state's kind, a value |
 | `func_80063A68` | parked | the bikes ahead and behind passed to `func_80063C60`: registers (23 off) |
-| `func_80063C60` | parked (wave 5) | another bike's push and the speed limit behind it: one move scheduled early (3 off) |
+| `func_80063C60` | matches (group 3z) | another bike's push and the speed limit behind it |
 | `func_800642D0` | matches | a counter up to 16, two bits shifted in |
 | `func_80064310` | matches | a vector's three shorts passed on |
 | `func_80064340` | matches | the constructor |
@@ -278,3 +278,15 @@ times 0: 3. Kept in a block-local `q` copied to `s1` after the second
 call, the copy goes to the delay slot but through `$s0` and an extra
 move (2 aligned, 413 instructions); `pw = &w` set first: 4 aligned.
 A greedy sweep on `func_80063A68` (24 aligned): nothing better.
+
+## Group 3z
+
+**`func_80063C60` matches** (3 off to 0). The first dot product
+(`func_80099B88(&r, &t)`, used only by the first two tests that set
+`flag`) is its own variable (`dot`), not `s1`, which is assigned again
+by the `func_80097AC8` call further down. With one variable for both,
+GCC copied the result into `$s1` right after the call; as a variable of
+its own the copy goes in the next call's delay slot, after that call's
+arguments, as in the original. A block-local temporary copied into `s1`
+after the second call had it in the slot too, but in `$s0`, with an
+extra move into `$s1` (2 aligned, 413 instructions).
