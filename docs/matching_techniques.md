@@ -262,6 +262,18 @@ after one that changed size differs in its absolute jumps). The functions
 still in INCLUDE_ASM come out the same, and with `-D NON_MATCHING` the
 parked ones are compared too.
 
+CSE's path following (`-fno-cse-follow-jumps -fno-cse-skip-blocks`, both:
+either alone changes nothing) is the same kind of switch. **Case:**
+chunk_72's `func_800A2380` (a character's glyph) sets one of two locals in
+each arm of an `else if` chain, then tests one of them; with path
+following on, cse knows the tested local is 0 after the digits' arm and
+sends its jump straight to that ending, dropping the arm's own `range =
+0` and its jump. With the pair it matched (Group 5, wave 7, from 23 off),
+the endings written as one result variable set in `if (punct != 0) ...
+else ...` and returned. Only three of the chunk's 59 functions changed
+with the flags, none of them its neighbours, so it is a one-function
+chunk, chunk_72b.
+
 GCSE's PRE can also keep a load alive across a whole function: a pointer
 read from a struct after the last store of a block, on a path with no
 store to the end, is copied to a register there and reused at the end
@@ -682,6 +694,17 @@ both paths need is a hint that its statement came before the branch.
 
 ### Branches
 
+- **A condition tested again inside its own `||`.** chunk_24's
+  `func_800424E0` tests a flag, then a state, and jumps to one of two
+  loads that both feed the same code. `if (w->m_304) { t = ...; goto
+  time; } if (state == 3) { t = ...; time: ... }` lays the blocks out
+  differently; `if (w->m_304 || state == 3) { t = w->m_304 ? a : b; ...
+  }` matched, jump threading turning the second test of `m_304` into the
+  original's jumps.
+- **A switch the original tests in a line.** A `switch` of four cases
+  compiles to a binary tree of tests (2 first, then `< 3`, ...). When the
+  original tests the values one by one (3, 2, 1, 4), write an `if`/`else`
+  chain in that order (chunk_24's `func_800424E0`, 53 to 16 aligned).
 - **An early return written as an `else`.** chunk_23's `func_8004009C`
   tests a length, returns if it is 0 and passes it plus 1 to `strncpy`,
   in a branch whose call the other branch shares (cross-jumped). The
@@ -1460,6 +1483,13 @@ more, the rest lines up (412 off).
   z; }`): the argument is computed whole before the inline scales it.
   chunk_52's `func_800798FC`. A `(int)(a + b - 1U)` does the same, but
   says nothing.
+- **`x - (y + c)` kept whole: a narrowing cast.** fold rewrites `ch -
+  (punct + 0x1F)` as `ch - 0x1F - punct` before the RTL is made; the
+  original adds first (`addiu $v0, $a1, 0x1F; subu $v0, $a3, $v0`). `ch -
+  (short)(punct + 0x1F)` keeps the sum (a `(u16)` too; no extension comes
+  out, `punct` only ever being set to small constants); `(u32)` or
+  `(int)` casts don't, and a temporary or `punct += 0x1F` gives the sum
+  `punct`'s register. chunk_72b's `func_800A2380`.
 - **A constant minus a ternary is folded into both arms.** `x = 0x800 - (c
   ? a : b);` compiles as `c ? 0x800 - a : 0x800 - b`, the constant loaded
   in each arm; the original's `addiu $a0, $zero, 0x800` before the branch
@@ -2493,6 +2523,15 @@ then the stores: the first store by the field's name, the others through
 `func_80099B60` called through its `void` alias
 (`func_80099B60_void`, as the chunk's bike-matrix function already did).
 
+**An inline's pointer argument written in the call.** chunk_05's
+`func_8001B974` set a point's address into a local and passed it,
+`q = &s->m_pts[k]; d = PlaneOf(&n, q);`: GCC copied `q` into another
+register for the inline's parameter (an `addu $a1, $t0` before the
+call). With the address written in the call, `PlaneOf(&n,
+&s->m_pts[k])`, the sum is built in the register the inline uses, as the
+original's `addu $a1, $s2, $a1`. Six calls written so took the function
+from 21 opcode runs out of place to 11.
+
 ### Struct copies
 
 A struct whose members are all shorts and bytes is 2-aligned, and GCC
@@ -2641,6 +2680,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 ### Types
 
+- **A signed bitfield compared through a cast.** `b->m_kind == 1` on an
+  `int m_kind : 5` (at bit 1) is folded into a masked compare (`andi
+  0x3E` with 2); the original extracts the field (`sll 26`, `sra 27`)
+  and compares with 1. `(short)b->m_kind == 1` keeps the extraction
+  (chunk_24's `func_800424E0`; `(int)` is stripped and doesn't).
 - **A bitfield read back with a cast.** chunk_31's `func_800505BC` sets
   a 5-bit mode and then a flag from it, in one word stored once: a local
   bitfield struct, read, set and stored (`f = *(Bits31 *)&b->m_00;

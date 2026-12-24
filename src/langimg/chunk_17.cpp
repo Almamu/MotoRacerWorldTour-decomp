@@ -454,11 +454,12 @@ void func_80033720(Cycle17 *b) {
         }
     }
     {
-        int lo = b->m_5A0->m_26;
+        Motor17 *m = b->m_5A0;
+        int x = b->m_2BC;
         int cur = b->m_12E;
-        int hi = cur + 0x1000;
+        int lo = m->m_26;
 
-        s = cur + ((b->m_2BC - lo) << 12) / (hi - lo);
+        s = cur + ((x - lo) << 12) / (cur + (0x1000 - lo));
         if (s == cur) {
             s += func_800B6318() * 122 >> 15;
         }
