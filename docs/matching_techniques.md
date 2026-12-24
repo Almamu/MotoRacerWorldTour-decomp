@@ -3450,6 +3450,16 @@ one more insn that emits nothing and isn't a scheduling barrier, and the
 temporary took `$v1` (6 off to a match). An `__asm__ volatile("")` there
 moves the register too, but stops sched2 moving insns across it.
 
+**A copy GCSE propagates away.** `r = T;` where `T` is a temporary (a
+`?:`'s result) and `r` is read again in a later block: GCSE's copy
+propagation replaces `r` there by `T`, and then CSE the reads in `r`'s
+own block, so the copy goes and the function is one instruction short.
+The original keeps it (`addu $v1, $a0` after the arms). No plain C
+kept it in chunk_10's `func_8002675C` (an inline's return value, an
+if/else into a variable copied back, the minimum through an inline);
+`OPAQUE(r)` (match.h) right after the assignment does, and matched it.
+`-fno-gcse` keeps it too but changes the rest of the chunk.
+
 **A product apart from its operand needs both arms to mention it.** In
 `func_80087900` the original shifts the pitch into `$v1` and multiplies
 into `$a0` in both arms of an if/else, so they're two variables (`p`

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/race.h"
 #include "langimg/motor.h"
 #include "langimg/bike.h"
@@ -515,13 +516,12 @@ int func_80026720(Bike *b) {
     return func_8002357C(b->m_motor, func_8002675C(b, b->m_2BC), b->m_gear);
 }
 
-#ifdef NON_MATCHING
-/* 6 off (2 aligned): the clamp tests a copy of the ratio (s) and keeps
- * it in its middle arm (r <= 0x1000 ? s : 0x1000), so the A op B ? A : C
- * shortcut that stores the kept value before the test doesn't apply and
- * the arms are the original's (from 10). Left: the clamp's 0 is written
- * into r ($v1) and the other two arms into a temporary copied after; the
- * original has all three in the temporary ($a0). */
+/* The clamp (docs/matching/issue-11-langimg-chunk10.md): its outer test
+ * on r and its inner one on a copy (s), so all three arms go into one
+ * temporary and the kept value isn't stored before the test (GCC's
+ * "A op B ? A : C" shortcut); OPAQUE(r) keeps the temporary's copy back
+ * into r, which GCSE would otherwise propagate into the minimum (one
+ * instruction short); the square read from the field twice. */
 /* The motor's torque at engine speed x, scaled: by the clutch (m_2F0,
  * 4.12; above 1 it eases off towards 1 with the speed), by 1.2 for some
  * motors when m_554 is negative, by 1.05 unless m_3F6, by m_428 (squared
@@ -539,7 +539,8 @@ int func_8002675C(Bike *b, int x) {
             int s = r;
             int m;
 
-            r = s < 0 ? 0 : r <= 0x1000 ? s : 0x1000;
+            r = r < 0 ? 0 : s <= 0x1000 ? r : 0x1000;
+            OPAQUE(r); // keeps the copy back from the clamp's temporary
             m = r < x ? r : x;
 
             f = MULSHIFT(c - 0x1000, 0x1000 - m, 12) + 0x1000;
@@ -572,9 +573,6 @@ int func_8002675C(Bike *b, int x) {
     }
     return t;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_8002675C);
-#endif
 
 int func_800269C4(Bike *b, int x) {
     return func_800236F0(b->m_motor, x, b->m_gear);
