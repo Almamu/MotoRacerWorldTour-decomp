@@ -174,6 +174,8 @@ struct Cam56 {
     u8 m_46[0x12];
     SVec56 *m_58;
     Quad56 *m_5C;
+    u8 m_60[0xC];
+    int m_6C[2]; // what each racer stands on
 };
 // A texture's place: its corners and its palette and page
 struct Tex56 {
@@ -800,7 +802,192 @@ void func_80081F28(Cam56 *c, Vec56 *p) {
     }
 }
 
+extern "C" {
+// The game: its racers and the course
+struct Ref56 {
+    u8 m_00[0x38];
+    int m_38;
+};
+struct Game56 {
+    u8 m_00[0x378];
+    u32 *m_378; // the race's flags first
+    u8 m_37C[0x120];
+    u8 m_49C[2][0x184]; // the racers
+    u8 m_7A4[0x4CC];
+    Ref56 *m_C70;
+};
+extern Game56 *D_800C5E14;
+int func_8001DF10(void *r, Vec56 *v, int lo, int hi, int *depth);
+int func_80097AC8(int x);
+void func_80098090(Mat56 *d, Mat56 *s);
+Mat56 *func_80098674(Mat56 *a, Mat56 *b, Mat56 *out);
+int *func_8009887C(int *in, int *out);
+int *func_800997D0(int *v, int *w);
+Vec56 *func_80099898(Vec56 *d, Vec56 *a, Vec56 *b);
+Vec56 *func_800998D0(Vec56 *d, Vec56 *a, Vec56 *b);
+Vec56 *func_80099DCC(Vec56 *d, Vec56 *s, int k);
+void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi);
+}
+// A matrix's translation copied out
+static inline void TransOf56(Vec56 *d, Mat56 *m) {
+    int x = m->t[0];
+    int y = m->t[1];
+    int z = m->t[2];
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+// r times m, with m's translation through it added to r's
+static inline void Mul56(Mat56 *r, Mat56 *m) {
+    Mat56 q;
+
+    func_80098674(r, m, &q);
+    func_8009887C(m->t, q.t);
+    func_800997D0(q.t, r->t);
+    *r = q;
+}
+// The rotation times IR (mvmva 1, 0, 3, 3, 0)
+#define GTE_RTIR56() __asm__ volatile("nop\n\tnop\n\t.word 0x4A49E012")
+
+#ifdef NON_MATCHING
+// 60 off, registers only: the matrix's address in $s2 where the original has $s0 (set late, after
+// the camera's stores), and the box's two vectors' in $s1 and $s0 (the original's $s2 and $s1).
+/* The camera turned to m's heading and placed at its point, when a racer
+ * stands on it: its grid set to the box lo..hi seen through it. */
+void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
+    int seen = 0;
+    int hit = 0;
+    int n = 1;
+    int i;
+    Vec56 pos;
+    Mat56 r;
+    int depth;
+
+    if (*D_800C5E14->m_378 & 0xA8) {
+        n = 2;
+    }
+    TransOf56(&pos, m);
+    for (i = 0; i < n; i++) {
+        seen |= c->m_6C[i];
+        {
+            int *pd = &depth;
+
+            c->m_6C[i] =
+                func_8001DF10(D_800C5E14->m_49C[i], &pos, 0x3000, D_800C5E14->m_C70->m_38, pd);
+        }
+        if (c->m_6C[i]) {
+            hit = 1;
+        }
+    }
+    if (hit) {
+        int cs, sn;
+        int l;
+
+        sn = m->m[0][2];
+        cs = m->m[2][2];
+        l = func_80097AC8(sn * sn + cs * cs);
+        int x0, x1, x2, z0, z1, z2, mx, mz, sx, sz, v;
+
+        if (l) {
+            l = 0x1000000 / l;
+        }
+        c->m_00.m[1][0] = 0;
+        c->m_00.m[0][1] = 0;
+        c->m_00.m[1][1] = 0x1000;
+        c->m_00.m[2][1] = 0;
+        c->m_00.m[1][2] = 0;
+        sn = (sn * l) >> 12;
+        c->m_00.m[2][0] = -sn;
+        c->m_00.m[0][2] = sn;
+        cs = (cs * l) >> 12;
+        c->m_00.m[0][0] = cs;
+        c->m_00.m[2][2] = cs;
+        c->m_00.t[0] = m->t[0];
+        c->m_00.t[1] = m->t[1] & 0xFFFF0000;
+        c->m_00.t[2] = m->t[2];
+        func_80098090(&r, &c->m_00);
+        Mul56(&r, m);
+        {
+            Vec56 a, b;
+
+            func_80099898(&a, hi, lo);
+            func_80099DCC(&pos, &a, 5);
+            func_800998D0(&b, hi, lo);
+            func_80099DCC(&a, &b, 5);
+            GTE_SET_ROT_V(&r);
+            GTE_LWC2(9, 0, &pos.vx);
+            GTE_LWC2(10, 0, &pos.vy);
+            GTE_LWC2(11, 0, &pos.vz);
+            GTE_RTIR56();
+            GTE_GET_MAC13(mx, mz);
+            GTE_LWC2(9, 0, &a.vx);
+            GTE_MTC2(0, 10);
+            GTE_MTC2(0, 11);
+            GTE_RTIR56();
+            GTE_GET_MAC13(x0, z0);
+            GTE_MTC2(0, 9);
+            GTE_LWC2(10, 0, &a.vy);
+            GTE_MTC2(0, 11);
+            GTE_RTIR56();
+            GTE_GET_MAC13(x1, z1);
+            GTE_MTC2(0, 9);
+            GTE_MTC2(0, 10);
+            GTE_LWC2(11, 0, &a.vz);
+            GTE_RTIR56();
+            GTE_GET_MAC13(x2, z2);
+        }
+        if (x0 < 0) {
+            x0 = -x0;
+        }
+        if (x1 < 0) {
+            x1 = -x1;
+        }
+        if (x2 < 0) {
+            x2 = -x2;
+        }
+        if (z0 < 0) {
+            z0 = -z0;
+        }
+        if (z1 < 0) {
+            z1 = -z1;
+        }
+        if (z2 < 0) {
+            z2 = -z2;
+        }
+        sx = x0 + x1 + x2;
+        v = mx - sx;
+        c->m_58[0].x = v;
+        c->m_58[3].x = v;
+        c->m_58[6].x = v;
+        c->m_58[1].x = mx;
+        c->m_58[4].x = mx;
+        c->m_58[7].x = mx;
+        sx += mx;
+        c->m_58[2].x = sx;
+        c->m_58[5].x = sx;
+        c->m_58[8].x = sx;
+        sz = z0 + z1 + z2;
+        v = mz - sz;
+        sz += mz;
+        c->m_58[0].z = sz;
+        c->m_58[1].z = sz;
+        c->m_58[2].z = sz;
+        c->m_58[3].z = mz;
+        c->m_58[4].z = mz;
+        c->m_58[5].z = mz;
+        c->m_58[6].z = v;
+        c->m_58[7].z = v;
+        c->m_58[8].z = v;
+        if (!seen) {
+            c->m_20.m_00 = 0;
+        }
+        func_80082468(c);
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_56", func_80081FE0);
+#endif
 
 /* The vertices moved by the camera, each set on the ground beneath it. */
 void func_80082468(Cam56 *c) {

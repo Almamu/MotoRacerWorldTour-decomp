@@ -7,7 +7,7 @@ written to the stream and read back. Around it: five sound entries
 construction, sines and cosines from the 4096-entry table, and small list
 helpers. One file, `src/langimg/chunk_47.cpp`, 0x8006F29C-0x8007142C.
 
-39 functions: 35 match, 1 is parked, 3 are still asm.
+39 functions: 35 match, 2 are parked, 2 are still asm.
 
 ## The settings
 
@@ -56,7 +56,7 @@ globals.
 | `func_8006FC70` to `func_8006FF44` | match | the recorder's constructor, destructor, sound calls, copy and reset |
 | `func_8006FF78`, `func_80070140` | match | a replay frame written and read back |
 | `func_80070314` | parked | the recorder each tick: the original saves `$s5`, unused |
-| `func_8007057C` | asm | 306 instructions |
+| `func_8007057C` | parked | the replay player: frames read to the time reached, position and angle interpolated (210 off) |
 | `func_80070A40`, `func_80070B2C` | match | a history pushed, by sums or by differences |
 | `func_80070C10`, `func_80070CCC`, `func_80070D54` | match | points along an angle, a distance along it, its sine and cosine |
 | `func_80070D98` to `func_80070E20` | match | a list's elements, a key searched for |
@@ -84,3 +84,21 @@ bump's volume. There the original masks the byte at 0x5C again
 
 With one local doing both jobs, GCC dropped the mask (4 off). The
 permuter found the re-read.
+
+## Sixth wave, group 4
+
+- `func_8007057C` (the replay player, the recorder `func_80070314`'s
+  counterpart: frames read until the time reached, each pushed through the
+  histories, then the position interpolated with `MULSHIFT` and the angle
+  with the GTE's `gpl`, the difference wrapped to +-0x800 first) written
+  from the asm, 300 off to 210 with every call and test in order. The
+  frames are `Frame47`s at 0xAC (the last) and 0xC4 (the newest); the
+  position history push is `func_80070A40`'s body inline, the angle's a
+  call. Left: the original keeps the frames' position and angle pointers
+  (0xB0, 0xC8, 0xD4) in saved registers through the loop but reads their
+  first word through the object (`lw 0xC8($s3)`), as when an inline's
+  pointer parameter is folded by CSE and then hoisted by the loop pass.
+  Written that way (a `while`) GCC hoists the position history's addresses
+  instead, and with the pointers as locals (a goto loop, closer) the first
+  words go through the pointers too. The angle history's words are read with
+  `lw` where ours has `lhu`. No `-O2` pass switch changes the `while` form.

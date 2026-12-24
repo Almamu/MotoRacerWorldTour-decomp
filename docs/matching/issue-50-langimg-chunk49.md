@@ -13,7 +13,7 @@ destructor, and globals saved from the game's timers.
 
 One file, `src/langimg/chunk_49.cpp`, 0x8007345C-0x80075440.
 
-26 functions: 14 match, 8 are parked, 4 are still asm.
+26 functions: 14 match, 9 are parked, 3 are still asm.
 
 ## The settings
 
@@ -67,7 +67,7 @@ globals.
 | `func_8007345C` | parked | a free entry at random: the original walks two pointers and resets both |
 | `func_8007351C` | matches | how many entries are free |
 | `func_8007356C` | matches | the entries ahead passed on, with their heading |
-| `func_800736BC` | asm | 249 instructions |
+| `func_800736BC` | parked | the entries near a racer: its box and reach tested, pushed away (4 off, registers) |
 | `func_80073AA0` | parked | a kind's range along the track: registers |
 | `func_80073E54` | asm | 225 instructions |
 | `func_80073C2C` | parked | whether a stretch of track is free: an invariant hoisted |
@@ -216,3 +216,22 @@ again), with `-fmove-all-movables -fno-rerun-cse-after-loop`.
   hoisted in front). A `case 1: break;` gives the original's tree of mode
   tests (== 2, < 3, == 3) but two more copies of the direction (76 off).
 - `func_80075058` is at 180 off (201 before), registers as before.
+
+## Sixth wave, group 4
+
+- `func_800736BC` (each entry in use near the racer: the racer's point taken
+  into the entry's frame by the inverse of its matrix; inside the entry's box
+  the racer is pushed away along the entry's heading, and within reach ahead
+  its 0x490 set to 8) written from m2c's draft, 218 off to 4. What mattered:
+  the original keeps `&mat` (the matrix copy) and 0x88888889 (`* 25 / 30`) in
+  saved registers but recomputes the next vector's address at its two calls:
+  that vector goes into an inline helper by address (`Place49(em, ref, &v)`),
+  declared in the caller before the pushed direction so their slots are 0x60
+  and 0x70 (a local of the inline goes after every caller local; a block-local
+  shares the inline's slot). The matrix's third column is read through
+  `em = &e->m_mat`, the pointer passed to the inline, and the reach clamped
+  with a ternary (`c < -lo ? -lo : c > 0x19000 ? 0x19000 : c`; an `if` chain
+  loses the 0x19000 hoisted into `$fp`). Left: the entry's position's y and z
+  in `$v0` and `$v1` where the original has `$a1` and `$v0`; field copies,
+  a struct copy, temporaries, inline copies, the sweeps (swap, do-while) and a
+  permuter run (6000 iterations) don't move it.

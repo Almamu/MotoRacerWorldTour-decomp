@@ -1,6 +1,7 @@
 #include "common.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include "gte.h"
 
 /* Lists, a table of entries, and their counts (docs/matching/issue-48-langimg-chunk47.md) */
 
@@ -37,6 +38,12 @@ struct Hist47 {
     Vec47 m_24;
     Vec47 m_30;
 };
+// A replay frame: a value, a position and an angle
+struct Frame47 {
+    int m_00;
+    Vec47 m_04;
+    SVECTOR m_10;
+};
 // A replay's recorder: its bit stream, and the positions' and angles'
 // histories
 struct Obj47 {
@@ -46,7 +53,8 @@ struct Obj47 {
     int m_30;      // ticks to the next frame
     Hist47 m_34;
     Hist47 m_70;
-    u8 m_AC[0x30];
+    Frame47 m_AC; // the last frame read
+    Frame47 m_C4; // the frame read
     int m_DC;
     int m_E0;
     int m_E4;
@@ -208,12 +216,6 @@ void func_8006F21C(Ent47 *e);
 void func_80099898(Vec47 *d, Vec47 *a, Vec47 *b);
 void func_800998D0(Vec47 *d, Vec47 *a, Vec47 *b);
 void func_80070A40(Hist47 *h, Vec47 *v);
-// A replay frame: a value, a position and an angle
-struct Frame47 {
-    int m_00;
-    Vec47 m_04;
-    SVECTOR m_10;
-};
 // The bit stream at an object's 0x08: a bit written or read, then a value
 // in one of the widths listed (the list ends 0x20, -1)
 void func_80096ACC(void *s, int n, int bit);
@@ -224,6 +226,7 @@ void func_8006FF78(Obj47 *o, Frame47 *f);
 void func_80070140(Obj47 *o, Frame47 *f);
 void func_800995C4(Vec47 *v, int k);
 void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang);
+int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang);
 void func_80070B2C(Hist47 *h, Vec47 *v);
 void func_8006FB74(void);
 void func_80013CFC(World47 *w);
@@ -822,7 +825,149 @@ void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", func_80070314);
 #endif
 
+// The last frame read made the one before
+static inline void Prev47(Obj47 *o, Vec47 *pv, Vec47 *cv) {
+    o->m_AC.m_00 = o->m_C4.m_00;
+    VecCopyL(pv, cv);
+    o->m_AC.m_10 = o->m_C4.m_10;
+}
+
+// func_80070A40 (a history pushed, the sums from the newest change)
+static inline void Push47(Hist47 *h, Vec47 *v) {
+    Vec47 t;
+
+    VecCopyL(&h->m_24, &h->m_30);
+    VecCopyL(&h->m_0C, &h->m_18);
+    VecCopyL(&h->m_00, v);
+    func_80099898(&t, &h->m_00, &h->m_0C);
+    VecCopyL(&h->m_18, &t);
+    func_80099898(&t, &h->m_18, &h->m_24);
+    VecCopyL(&h->m_30, &t);
+}
+
+// IR plus IR0 times the vector in MAC (gpl 1)
+#define GTE_GPL47() __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")
+
+#ifdef NON_MATCHING
+// A first draft, every call and test in order (210 off). The original keeps the frames' position
+// and angle pointers (0xB0, 0xC8, 0xD4) in saved registers through the loop, as these locals do,
+// but reads their first word through the object (0xC8($s3)) as an inline's parameter folded by
+// CSE would be; written that way (the loop a while), GCC keeps the history's addresses instead.
+// It also reads the angle history's words with lw where ours has lhu.
+/* The replay player, each tick: frames read up to the time reached, the
+ * position and angle interpolated between the last two. */
+int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang) {
+    int r = 0;
+    Vec47 *pv, *cv;
+    SVECTOR *ca;
+
+    if (func_80096884(o->m_08) && !func_8006FD78(o)) {
+        o->m_EC += dt;
+        pv = &o->m_AC.m_04;
+        cv = &o->m_C4.m_04;
+        ca = &o->m_C4.m_10;
+        goto next;
+        {
+            int d, e;
+
+        loop:
+            Prev47(o, pv, cv);
+            func_80070140(o, &o->m_C4);
+            Push47(&o->m_34, cv);
+            {
+                Vec47 t;
+
+                t.vx = ca->vx;
+                t.vy = ca->vy;
+                t.vz = ca->vz;
+                func_80070A40(&o->m_70, &t);
+            }
+            VecCopyL(cv, &o->m_34.m_30);
+            {
+                SVECTOR sv;
+
+                sv.vx = o->m_70.m_30.vx;
+                sv.vy = o->m_70.m_30.vy;
+                sv.vz = o->m_70.m_30.vz;
+                o->m_C4.m_10 = sv;
+            }
+            func_800995C4(cv, 0x51EB8);
+            ca->vx <<= 4;
+            ca->vy <<= 4;
+            ca->vz <<= 4;
+            if (o->m_04 == 1) {
+                Prev47(o, pv, cv);
+            }
+            d = o->m_E0;
+            e = o->m_C4.m_00 + d;
+            o->m_E4 = o->m_E8;
+            o->m_DC = d;
+            o->m_E0 = e;
+            o->m_E8 += e;
+        next:
+            if (o->m_E8 < o->m_EC && !func_8006FD78(o)) {
+                goto loop;
+            }
+        }
+        {
+            int k = ((o->m_EC - o->m_E4) << 12) / (o->m_E8 - o->m_E4);
+            int x, y, z;
+            int px, py, pz;
+            SVECTOR *pa;
+
+            pos->vx = pv->vx + MULSHIFT(cv->vx - pv->vx, k, 12);
+            pos->vy = pv->vy + MULSHIFT(cv->vy - pv->vy, k, 12);
+            pos->vz = pv->vz + MULSHIFT(cv->vz - pv->vz, k, 12);
+            x = ca->vx;
+            y = ca->vy;
+            z = ca->vz;
+            pa = &o->m_AC.m_10;
+            px = pa->vx;
+            py = pa->vy;
+            pz = pa->vz;
+            GTE_MTC2(px, 25);
+            GTE_MTC2(py, 26);
+            GTE_MTC2(pz, 27);
+            GTE_MTC2(k, 8);
+            x -= px;
+            y -= py;
+            z -= pz;
+            while (x > 0x800) {
+                x -= 0x1000;
+            }
+            while (y > 0x800) {
+                y -= 0x1000;
+            }
+            while (z > 0x800) {
+                z -= 0x1000;
+            }
+            while (x < -0x800) {
+                x += 0x1000;
+            }
+            while (y < -0x800) {
+                y += 0x1000;
+            }
+            while (z < -0x800) {
+                z += 0x1000;
+            }
+            GTE_MTC2(x, 9);
+            GTE_MTC2(y, 10);
+            GTE_MTC2(z, 11);
+            GTE_GPL47();
+            GTE_MFC2(x, 9);
+            GTE_MFC2(y, 10);
+            GTE_MFC2(z, 11);
+            r = 1;
+            ang->vx = x;
+            ang->vy = y;
+            ang->vz = z;
+        }
+    }
+    return r;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", func_8007057C);
+#endif
 
 void func_80070A40(Hist47 *h, Vec47 *v) {
     Vec47 t;

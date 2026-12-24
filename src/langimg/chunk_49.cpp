@@ -3,12 +3,21 @@
 /* A pool of entries and its owner (docs/matching/issue-50-langimg-chunk49.md) */
 
 extern "C" {
+// A rotation and a translation (GTE MATRIX)
+struct Mat49 {
+    short m[3][3];
+    short pad;
+    int t[3];
+};
 // An entry, 0xCC bytes
 struct Ent49 {
     int m_00;
-    int m_04;         // its kind
-    u8 m_08[0xC];     // its position
-    short m_14[0x10]; // its matrix
+    int m_04;     // its kind
+    u8 m_08[0xC]; // its position
+    union {
+        short m_14[0x10]; // its matrix
+        Mat49 m_mat;
+    };
     int m_34;
     int m_38; // where it is along the track
     u8 m_3C[4];
@@ -17,9 +26,15 @@ struct Ent49 {
     int m_78;
     u8 m_7C[4];
     int m_80; // bit 0: in use
-    u8 m_84[0x18];
-    int m_9C; // its speed
-    u8 m_A0[0x2C];
+    void *m_84;
+    u8 m_88[0xC];
+    int m_94; // its box: the largest x
+    int m_98;
+    int m_9C; // its speed; the largest z
+    int m_A0; // the smallest x
+    int m_A4;
+    int m_A8; // the smallest z
+    u8 m_AC[0x20];
 };
 struct Who49;
 struct Pool49 {
@@ -40,7 +55,9 @@ struct Rng49 {
     int m_04; // the seed
 };
 struct Pos49 {
-    u8 m_00[0x64];
+    u8 m_00[0x59];
+    s8 m_59;
+    u8 m_5A[0xA];
     int m_64[3]; // its position
     u8 m_70[0x9C];
     int m_10C; // its lap's length
@@ -49,6 +66,8 @@ struct Pos49 {
     int m_1F8; // its point
     u8 m_1FC[0xC];
     int m_208;
+    u8 m_20C[0x284];
+    int m_490;
 };
 struct Who49 {
     u8 m_00[0x30];
@@ -225,6 +244,17 @@ void func_800758F4(Obj49k *o);
 void func_80075A1C(Obj49k *o);
 void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub);
 }
+struct Ref49 {
+    int m_00;
+    u8 *m_04;
+};
+extern "C" {
+Ref49 *func_80017948(void *o);
+void func_800980F4(Mat49 *m);
+void func_80098768(Mat49 *m, Vec49 *v, Vec49 *out);
+void func_80062828(Who49 *w, Vec49 *at, Vec49 *push, int f);
+void func_800736BC(Pool49 *p, Who49 *w);
+}
 void CobjetLinkDtor49(Node49 *l, int f) asm("_._10CobjetLink");
 
 /* A free entry picked at random (the C library's rand), the next free one from there. */
@@ -300,7 +330,102 @@ void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t) {
     }
 }
 
+static inline void Copy49(Vec49 *d, Vec49 *s) {
+    d->x = s->x;
+    d->y = s->y;
+    d->z = s->z;
+}
+static inline void Copy49b(Vec49 *d, Ent49 *e) {
+    d->x = e->m_mat.t[0];
+    d->y = e->m_mat.t[1];
+    d->z = e->m_mat.t[2];
+}
+
+// Where ref's point is, by m
+static inline void Place49(Mat49 *m, u8 *ref, Vec49 *v) {
+    func_80098768(m, (Vec49 *)(ref + 8), v);
+    func_800997D0(v, (Vec49 *)m->t);
+}
+
+#ifdef NON_MATCHING
+// Registers (4 off): the entry's position's y and z loaded into $v0 and $v1, the original's $a1
+// and $v0. The vector rotated by the entry's matrix goes through an inline taking its address
+// (so it's recomputed at each call, as the original's), the clamp is a ternary.
+// Each entry in use near w: within its box, w is pushed away; ahead within reach, w's 0x490 set to 8.
+void func_800736BC(Pool49 *p, Who49 *w) {
+    int lim = 0x19000;
+    int i;
+
+    for (i = 0; i < p->m_30; i++) {
+        Ent49 *e = &p->m_34[i];
+
+        if (e->m_80 & 1) {
+            u8 *ref = func_80017948(e->m_84)->m_04;
+            Vec49 pos, d1, d2;
+            Mat49 mat;
+            Vec49 v, dir;
+            Mat49 *em;
+            Pos49 *m;
+            int dist;
+
+            pos.x = e->m_mat.t[0];
+            pos.y = e->m_mat.t[1];
+            pos.z = e->m_mat.t[2];
+            m = w->m_30;
+            func_800998D0(&d1, (Vec49 *)m->m_64, &pos);
+            func_800998D0(&d2, (Vec49 *)m->m_64, &pos);
+            dist = func_8009923C(&d2);
+            if (dist < lim) {
+                mat = e->m_mat;
+                func_800980F4(&mat);
+                func_80098768(&mat, (Vec49 *)m->m_64, &d2);
+                func_800997D0(&d2, (Vec49 *)mat.t);
+                em = &e->m_mat;
+                Place49(em, ref, &v);
+                if (!m->m_59) {
+                    int hi = 0x400;
+                    int lo = 0x400;
+                    int ahead, c, lim2;
+
+                    switch (e->m_78) {
+                    case 3:
+                        hi = 0x3000;
+                        lo = -0x1000;
+                        break;
+                    case 6:
+                        hi = -0x1000;
+                        lo = 0x3000;
+                        break;
+                    }
+                    ahead = m->m_10C - e->m_34;
+                    c = ahead * 25 / 30 - e->m_A8;
+                    lim2 = c < -e->m_A8 ? -e->m_A8 : c > 0x19000 ? 0x19000 : c;
+                    if (ahead > 0 && d2.z >= -lim2 && d2.z <= e->m_9C && d2.x <= e->m_94 + lo &&
+                        d2.x >= e->m_A0 - hi) {
+                        m->m_490 = 8;
+                    }
+                }
+                if (d2.x <= e->m_94 && d2.x >= e->m_A0 && d2.z <= e->m_9C && d2.z >= e->m_A8) {
+                    dir.x = em->m[0][2];
+                    dir.y = em->m[1][2];
+                    dir.z = em->m[2][2];
+                    func_8009964C(&dir, e->m_34);
+                    func_80099D48(&dir, 12);
+                    func_800A6FA0(d1.x, 0x1000, dist);
+                    func_800A6FA0(d1.y, 0x1000, dist);
+                    func_800A6FA0(d1.z, 0x1000, dist);
+                    func_800997D0(&dir, &d1);
+                    if (!w->m_189) {
+                        func_80062828(w, &pos, &dir, 0);
+                    }
+                }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_800736BC);
+#endif
 
 #define TAB49(t, i) (*(int *)((u8 *)&(t) + ((i) << 2)))
 

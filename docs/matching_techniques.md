@@ -2489,6 +2489,15 @@ two (or two merged into one).
   `func_8005114C` came from 118 to 87 off with the cross product's and
   the side vector's addresses in pointer locals (199 off with the two calls
   in an inline helper taking `&x, &v`).
+- **Where an inline's local goes in the frame.** An inline function's
+  locals are given their stack slots when it is expanded, after every local
+  of the caller's function body, and a caller's block-local declared after
+  the call can share the inline's slot (its block ends there). So when the
+  original's recomputed vector sits between two caller locals (chunk_49's
+  `func_800736BC`: 0x60, the pushed direction at 0x70), declare it in the
+  caller before the next one and pass its address in
+  (`Place49(em, ref, &v)`): a bare address is still recomputed at each call
+  inside, and the slots come out in declaration order (218 off to 4).
 - **An inline that reads its values itself.** chunk_29's
   `func_8004CEFC` (a view turned by two angles, then an eye placed and
   aimed) matched with chunk_17's recipe: the turn in an inline taking the
