@@ -43,7 +43,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 | Function | State | Notes |
 |---|---|---|
 | `func_80021154` | matched | the rider's animation: 1216 instructions (groups 1f to 1h) |
-| `func_80022454` | parked | the rider's pose from the input: 8 off, registers only (group 1l) |
+| `func_80022454` | matches | the rider's pose from the input: the angles' z in `zz`, reused later (group 1l) |
 | `func_80022A68` | matches | the pose held or blended (wave 4) |
 | `func_80022BA8` | matches | the pose's reset |
 | `func_80022CCC`, `func_80022CD4`, `func_80022D04` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
@@ -360,3 +360,11 @@ Tried: the parameters in every order and of every type (`int`, `short`,
 (the registers right, but `st` loaded again after the stores), `st` as
 a `short`, the copy in a block's local, and a five-parameter inline that
 sets the angles and makes the matrix.
+
+**It matches** with the angles' z in a variable the function uses again
+later: `zz = (short)st; SVecSet08(&ang, in->m_70, in->m_72, zz);`, `zz`
+being the joint's z further down. `zz` is then live in more than one
+block, so it isn't one of the block's locals: local alloc gives the
+pointer, x and y `$v0`, `$v1` and `$a2` by their priorities, and global
+alloc puts `zz` in `$a3` after them. `k`, `v` and `x` reused the same
+way were 5, 6 and 2 off; `zz = st` without the `short` is 101 off.

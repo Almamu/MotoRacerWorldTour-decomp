@@ -3416,6 +3416,17 @@ second read written before the y alignment's read, matched (5 off to 0).
 Reading `py` first on its own wasn't enough. When the original gives two
 values with disjoint lives the same register, try one variable for both.
 
+**A variable reused to leave a block's locals.** Local alloc places
+the pseudos that live in one block first, by priority; a variable live
+in more than one block waits for global alloc, which runs after and
+takes what's left. When a short copy in the original comes out in the
+last free register (`$a3`) and yours gets the first (`$v0`, a 2-insn
+life ranks first), put it in a variable the function uses again later.
+chunk_08's `func_80022454` stores `st` as its angles' z: `zz = (short)st;
+SVecSet08(&ang, in->m_70, in->m_72, zz);`, with `zz` the joint's z
+further down, matched (8 to 0 off); the pointer, x and y then take
+`$v0`, `$v1` and `$a2` as the original's.
+
 **One variable split in blocks to lose a register.** The other way round:
 one variable reused for several values sums their references into one
 pseudo, which can outrank a value that should come first. chunk_46's

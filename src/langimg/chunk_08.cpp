@@ -742,16 +742,15 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 8 off, registers only (the angles' three stores): abs() (MIPS's
- * abssi2, one insn, so the /24's constant is scheduled above it), the
+/* What it took (docs/matching/issue-9-langimg-chunk08.md): abs() (MIPS's
+ * abssi2 is one insn, so the /24's constant is scheduled above it), the
  * translation read whole before it's stored (VecLoad08), the animations'
  * two addresses taken before the steering (r1, r2), st * 12 in a local,
  * the clamp's arms on a copy (t), the joint's position read before the
- * offsets are added, the pointer pd, and the calls through two inlines
- * (Mat08, Xform08), which keep &m and &a out of saved registers as the
- * original. Left: the angles' pointer, x, y and z's copy in $v1, $a2,
- * $a3 and $v0, where the original has $v0, $v1, $a2 and $a3. */
+ * offsets are added, the pointer pd, the calls through two inlines (Mat08,
+ * Xform08) so &m and &a aren't kept in saved registers, and the angles' z
+ * in zz (a short), which the joint's z reuses later: a pseudo live across
+ * blocks, so global alloc places it after the block's locals. */
 extern "C" {
 void func_80022454(Pose *p, PoseObj *o, PoseAnims *an);
 void func_800916B0(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
@@ -829,7 +828,8 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
         w = 0;
     }
     st = in->m_74;
-    SVecSet08(&ang, in->m_70, in->m_72, (short)st);
+    zz = (short)st;
+    SVecSet08(&ang, in->m_70, in->m_72, zz);
     Mat08(&m, &ang);
     VecZero08((Vector3 *)m.t);
     VecLoad08((Vector3 *)m.t, &in->m_64);
@@ -922,9 +922,6 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
     func_8006BBC4(&p->m_D8, dt);
     func_80091FB4(&o->m_3A8, p->m_D8.m_00, an->m_134, &o->m_3A8);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_80022454);
-#endif
 
 /* Holds a pose while the input stays small, for m_140; or blends
  * towards the side the input leans to. */
