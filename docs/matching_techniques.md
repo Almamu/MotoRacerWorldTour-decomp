@@ -1235,6 +1235,15 @@ with GCSE on: chunk_36 cut again for it).
 
 ### Loops
 
+- **A loop the loop pass never saw.** When the original recomputes
+  `x + i * 16` and `&table[i]` from the counter on every pass, with
+  nothing hoisted, although loop.c would strength-reduce them, the loop
+  was written with a label and a `goto` (`if (n) { next: ...; if (++i <
+  n) goto next; }`): without the loop notes loop.c skips it, and its
+  references aren't weighted by loop depth either, which moves the saved
+  registers too. The boot executable's `func_80134948` (BS pictures):
+  128 aligned to 91 with that alone (32 now); its inner `for` loop stays
+  a loop, strength-reduced like the original's.
 - **A counter decremented at the top of the body.** When the original
   starts a loop's counter in two steps (`addu $s0, $v0, $zero; addiu $s0,
   $s0, -1`) and adds 1 back after the loop where nothing reads it, the
@@ -3825,6 +3834,30 @@ again at the compare (212 to 61 off).
 
 ### Saved register order
 
+- **A result set inside the loop.** A result stored once after a search
+  loop (`while (p->hash != hash) {...} found = p;`) has few references;
+  set inside it (`for (;;) { if (hash == p->hash) { found = p; break; }
+  ... }`) the store counts at the loop's depth and the variable moves up
+  global alloc's order. The boot executable's `FindEntry` matched with
+  both of its searches written that way (the found entry and the
+  archive's pointer, and the entry pointer and the count, had been
+  swapped).
+- **One `mtc2` per `asm`.** With the three channels in one
+  `GTE_SET_IR(r, g, b)`, all three die at the same instruction, so the
+  one loaded first lives longest and comes last in global alloc's order.
+  Three `GTE_MTC2`s, each channel dying one instruction after the last,
+  give them equal live lengths, and the tie goes by declaration order
+  (`$v1`, `$a0`, `$a1`: the boot executable's `func_80134444`, which
+  `config/sces/handwritten.txt` had as hand-written; it's C with GTE
+  moves).
+- **A callee's ignored result.** A call declared `void` leaves `$v0`
+  free right after it; declared `int` (its value unused), local alloc
+  keeps `$v0` busy for the next instruction, so a value loaded just after
+  the call takes `$v1`. The boot executable's movie loop needed both
+  `func_8013ED84` and `func_8013FA3C` declared `int` (each does return a
+  value). `tools/sweep.py ret` made no variants for this function; an
+  `asm`-labelled `int` alias of each callee found it.
+
 A local set on one path only is live, uninitialised, on the others, from
 the function's start: across every call on them, so it takes a saved
 register where the original's is a caller-saved one. chunk_26's
@@ -5065,6 +5098,15 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   constants in saved registers through its loop; as loop-local variables
   five are hoisted, but not the switch's `1` or the two sprite codes a
   ternary chooses between.
-- `FindEntry`, the movie loop (`func_80133334`), `func_80134948` (boot
-  executable): registers only, or registers and the order of stack
-  arguments ([issue-85-sces-chunk01.md](matching/issue-85-sces-chunk01.md)).
+- **A string emitted out of place** (the boot executable's movie loop,
+  `func_80133334`): its instructions match, but the original's `.rodata`
+  has `"Retry \n"` after the DPS check's two strings, though the retry
+  code sits before the check. GCC 2.91 writes a string literal out when
+  it expands it, so the retry code was expanded after the check.
+  `expand_end_loop`'s rotation gives that layout: in `for (;;) { start;
+  check; break; retry: R }` it moves the code from the loop's start to
+  the exit test to after `R`. As a real loop, though, the check's
+  references weigh double and `id` takes a saved register (65 aligned).
+  An inline function doesn't help (its strings go first).
+- `func_80134948` (boot executable): `buf` and `image` swap saved
+  registers ([issue-85-sces-chunk01.md](matching/issue-85-sces-chunk01.md)).

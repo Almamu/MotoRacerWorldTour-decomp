@@ -84,3 +84,71 @@ Left: the saved registers of `skipped`, the volume's address and the
 decoder's address are rotated, and `strSetDefDecEnv`'s stack arguments
 are computed in another order. A local `DECENV *dec` made it much worse;
 `/ 2` vs `>> 1` and reordering the arguments' terms didn't help.
+
+## Second pass (group 2p)
+
+| Function | Chunk | Was | Now | What did it |
+|---|---|---|---|---|
+| `FindEntry` | 01 | parked, 30 off | matches | `found` set inside both search loops; `hash != p->hash` |
+| `func_80134444` | 00 | asm ("hand-written") | matches | C with one `mtc2` per channel |
+| `func_80133334` | 00 | parked, 57 aligned | parked, instructions match | `hdr` reused for the END sector; two callees return `int`; `.rodata` order left |
+| `func_80134948` | 00 | parked, 128 aligned | parked, 32 aligned | a `goto` column loop, one `return`, byte sizes |
+
+### FindEntry
+
+The two swaps were priorities: `e` below `count`, `found` below `arc`.
+Each search written as `for (;;) { if (hash == x->hash) { found = x;
+break; } ... }`, with `found` set in the loop rather than after it,
+raises both `found` and the pointer (their references count at the loop's
+depth), and the comparisons read `hash` first as the original's operands
+are.
+
+### func_80134444: not hand-written
+
+`config/sces/handwritten.txt` listed it, from its `mtc2`/`mfc2`s, but it
+is GCC's: four rows of 24-bit pixels copied to the scratchpad (four words
+at a time, loads first), then each pixel's channels plus a 4x4 ordered
+dither, `<< 4`, into IR1-IR3 and back as ORGB, 15-bit, in place. The
+next pixel's channels are loaded before the previous colour is read back
+(the `asm`s keep GCC from scheduling that itself). What it took:
+
+- `r += d; g += d; b += d; r <<= 4; ...` as statements (as `asm` operands
+  `(r + d) << 4` interleaves the adds and shifts);
+- one `GTE_MTC2` per channel: with `GTE_SET_IR(r, g, b)` the channel
+  loaded first lives longest and gets `$a1`, not `$v1`;
+- the copy loop's own counter, `s += 4` before `sp += 4`, and the row
+  loop's `n--` and `p += 12` before its last `mfc2`.
+
+### func_80133334: everything but one string
+
+The `END` sector check reads the sector through `hdr`
+(`hdr = (DPSHEADER *)D_8014D228; } while (hdr->width != 0x4E45 || ...)`,
+the words being a stream header's width and height): the pointer then
+takes `hdr`'s saved register, which fixed the rotated saved registers and
+the stack arguments' order (57 aligned to 8). Swapping the stores of
+`D_8014D358` and `D_8014D350` (sweep.py `swap`) fixed the prologue, and
+`func_8013ED84` and `func_8013FA3C` declared as returning `int` (they do)
+fixed two loads that take `$v1` after those calls.
+
+It's still parked: a clean build fails on `.rodata`, where the original
+has `"Retry \n"` after the DPS check's strings. A `for (;;)` loop with
+the retry code at its end gives that order and the same layout (loop
+rotation; matching_techniques.md, Open problems), but its references are
+then weighted as a loop's and `id` takes a saved register.
+
+### func_80134948
+
+- The column loop as a `goto` loop: the original recomputes `x + i * 16`
+  and `&offsets[i]` each pass, and a C loop strength-reduces them.
+- One `return ok;` at the end, `ok` set on each path (the original keeps
+  `ok` in `$s6` on both paths).
+- Each path's own size, word count and output pointer, and the size in
+  bytes (`DecDCTBufSize(col) * 4`): `sz * 4 + nw * 4` otherwise folds to
+  `(sz + nw) * 4`.
+- The transparency loop's limit in a variable and the three masks
+  computed before the test; the next index through a temporary
+  (`j = i + 1; ... i = j;`), as the original's copy shows.
+
+Left: `buf` and `image` swap `$s4` and `$s5` (image's priority has to
+fall between `i`'s and `buf`'s), the 16-bit path's `rect` stores are
+scheduled in another order and the multiply's operands are swapped.
