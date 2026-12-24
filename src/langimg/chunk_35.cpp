@@ -279,7 +279,7 @@ void func_800627C0(Bike35 *b, int i);
 void func_800736BC(Group35 *g, Bike35 *b);
 int func_800627D8(Bike35 *b);
 int func_800627E4(Bike35 *b);
-void func_80062828(Bike35 *b, Vec35 *p, Vec35 *v);
+void func_80062828(Bike35 *b, Vec35 *p, Vec35 *v, Body35 *m);
 void func_80068900(Body35 *m, Cam35 *c);
 void func_80063A68(Body35 *m, Own35 *o);
 void func_8007356C(Group35 *g, Body35 *m, Cam35 *c);
@@ -635,10 +635,8 @@ int func_80057FC4(Vec35 *a, Vec35 *b) {
     return r + t + dz;
 }
 
-#ifdef NON_MATCHING
-// Registers only (3 off): the target bike's model goes to $a3 in the original, $a2 here. With
-// -fmove-all-movables (the chunk's flag) it went from 119 to 33 off, and to 3 with the target bike
-// read by index (its fields at 0x2E8 plus their offsets) instead of through a pointer.
+/* The bikes' collisions, pair by pair. func_80062828 takes the other bike's model itself as a
+ * fourth argument, after its two vectors. */
 void func_80058070(Own35 *o) {
     int i, k;
     Bike35 *b, *a;
@@ -690,15 +688,12 @@ void func_80058070(Own35 *o) {
                 Body35 *m = o->m_378->m_2E8[k].m_30;
 
                 if (!b->m_189 && !o->m_378->m_2E8[k].m_189) {
-                    func_80062828(b, &m->m_64, &m->m_11C);
+                    func_80062828(b, &m->m_64, &m->m_11C, m);
                 }
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_80058070);
-#endif
 
 void func_80058364(void *x, Bike35 *a, Bike35 *b, int d) {
     if (d <= 0x31000) {
