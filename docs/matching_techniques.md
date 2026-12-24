@@ -5664,6 +5664,29 @@ as done).
   `tools/maspsx_plus.py --jtbl-align=2` in the chunk's maspsx flags aligns
   the tables to 4, where the original's fall (`func_800A3614`). A chunk
   split at the file's start wouldn't need it.
+  That's right only for a table that happens to fall 4 bytes past one of
+  the object's 8-byte boundaries; `--jtbl-bias=4` aligns every table to 8
+  counted from 4 bytes before the object's `.rodata` (an `.align 2` and a
+  `.space` of 0 or 4 measured from a label at its start), as the original
+  file's `.align 3` did. chunk_73 uses it now: `func_800A4614`'s three
+  tables, each 4 bytes off one way or the other with `--jtbl-align=2`.
+- **A base pointer kept across field stores: read it through a cast.** An
+  array element (`D_800D6098[0]`, a global array of struct pointers) is a
+  `MEM_IN_STRUCT_P` load to GCC 2.91, so any store to a field through a
+  varying address may alias it and it's loaded again after each. Read
+  through a cast (`(*(Card73 **)D_800D6098)[n]`), the same load is a
+  scalar at a fixed address, which such a store can't change, so the base
+  stays in its register. Same address, same symbol: CSE shares the `%hi`
+  and the loads with the array form (an `__asm__` alias of the symbol gets
+  a `lui` of its own). chunk_73's `func_800A4614`, from 4 instructions long
+  to matching in two states.
+- **`const` arrays in C++ copied into literals.** A `const char x[] =
+  "..."` defined before the function that reads it is folded: the function
+  reads a `$LC` copy of the string, and the array is emitted besides, so
+  `.rodata` has the string twice. Define it after its use, or write the
+  literal in the call (an 8-byte string goes to `.sdata` as a literal:
+  define the array and read it through an unsized `__asm__` alias, as
+  chunk_73's `D_800B7BFC_r`).
 
 ## NON_MATCHING
 

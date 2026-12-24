@@ -535,18 +535,18 @@ extern int D_800D60BC[];
 extern int D_800D60C0[];
 extern char *D_800D6070[];
 extern "C" const char D_800B7BE8[];
-extern "C" const char D_800B7BFC[]; // "%d %d\n", in .rodata (defined after its use, see D_800B7BD4)
-#ifdef NON_MATCHING
-extern "C" const char D_800B7C04[12] __attribute__((section(".rodata"))) = "Format pOK\n";
-extern "C" const char D_800B7C10[16] __attribute__((section(".rodata"))) = "Format No card\n";
-extern "C" const char D_800B7C20[16] __attribute__((section(".rodata"))) = "Format Error\n";
-extern "C" const char D_800B7C30[20] __attribute__((section(".rodata"))) = "ERROR:[%d,%d](%d)\n";
+extern "C" const char D_800B7BFC[8] __attribute__((section(".rodata"))) = "%d %d\n";
+// "%d %d\n" in .rodata (a literal this short goes to .sdata), defined before
+// func_800A4614's literals and read through an unsized alias: as the 8-byte
+// array above, GCC would read it through $gp
+extern "C" const char D_800B7BFC_r[] __asm__("D_800B7BFC");
 
-// Four instructions long, all registers right: state 6's read of m_04 after
-// the 0x12 store reloads the slots' base (the original reuses the one it
-// tested with), and state 17's m_04 = 0; m_00 = 1 reloads it too (the
-// original stores m_00 through a copy of the tested pointer, into the tail
-// state 0 jumps to)
+// (*(Card73 **)D_800D6098)[n] in states 6 and 17: read through a cast
+// pointer, not as the array's element, the base is a scalar to GCC 2.91's
+// alias rules (not MEM_IN_STRUCT_P), so the field stores after the test
+// don't make it load the base again, as the original's don't. Case 9 is
+// written before case 8 and state 15's cases in their code's order (2/3, 0,
+// 1/5): the original's blocks are in that order
 /* A memory card slot's state machine stepped: the request it's running
  * moved on a step; returns the slot's result (the card's status when idle). */
 int func_800A4614(int n, int *out) {
@@ -665,19 +665,13 @@ int func_800A4614(int n, int *out) {
             *out = 0;
             D_800D6098[0][n].m_00 = 7;
         }
-        if (D_800D6098[0][n].m_04 == 0xE) {
-            D_800D6098[0][n].m_00 = 0x12;
+        if ((*(Card73 **)D_800D6098)[n].m_04 == 0xE) {
+            (*(Card73 **)D_800D6098)[n].m_00 = 0x12;
         }
-        r = D_800D6098[0][n].m_04;
+        r = (*(Card73 **)D_800D6098)[n].m_04;
         break;
     case 7:
         if ((D_800D6098[0][n].m_04 = func_800A3A44(n, out, 1)) == 0x12) {
-            D_800D6098[0][n].m_00 = 0x12;
-        }
-        r = D_800D6098[0][n].m_04;
-        break;
-    case 8:
-        if ((D_800D6098[0][n].m_04 = func_800A2AC0(n, 0, (int)out, 0, 1)) != 0) {
             D_800D6098[0][n].m_00 = 0x12;
         }
         r = D_800D6098[0][n].m_04;
@@ -687,6 +681,12 @@ int func_800A4614(int n, int *out) {
                                                    D_800D6098[0][n].m_18, 0)) == 0) {
             *out = 0;
             D_800D6098[0][n].m_00 = 8;
+        }
+        r = D_800D6098[0][n].m_04;
+        break;
+    case 8:
+        if ((D_800D6098[0][n].m_04 = func_800A2AC0(n, 0, (int)out, 0, 1)) != 0) {
+            D_800D6098[0][n].m_00 = 0x12;
         }
         r = D_800D6098[0][n].m_04;
         break;
@@ -719,28 +719,28 @@ int func_800A4614(int n, int *out) {
         func_800A26A0();
         func_800A2A40();
         D_800D6098[0][n].m_08 = format(D_800D6098[0][n].m_1C);
-        func_800A5DA4(D_800B7BFC, D_800D60C8[0], D_800D6098[0][n].m_08);
+        func_800A5DA4(D_800B7BFC_r, D_800D60C8[0], D_800D6098[0][n].m_08);
         if (D_800D60C8[0] != 0x24 && D_800D60C8[0] != 0x48 && !D_800D60C0[0]) {
             memset(&D_800D6098[0][n].m_3C[16], 0, 0x2000);
             D_800D6098[0][n].m_08 = 1;
             D_800D6098[0][n].m_04 = 4;
             D_800D6098[0][n].m_00 = 0x12;
         } else {
-            func_800A5DA4(D_800B7C04);
+            func_800A5DA4("Format pOK\n");
             D_800D6098[0][n].m_08 = D_800D60C0[0];
             switch (D_800D6098[0][n].m_08) {
             case 2:
             case 3:
                 D_800D6098[0][n].m_04 = 2;
                 D_800D6098[0][n].m_00 = 0x12;
-                func_800A5DA4(D_800B7C10);
+                func_800A5DA4("Format No card\n");
                 break;
             case 0:
                 func_800A2A40();
                 if (!_card_read(D_800BC89C[n], 0, (u8 *)&D_800D6098[0][n].m_3C[16])) {
                     D_800D6098[0][n].m_04 = 4;
                     D_800D6098[0][n].m_00 = 0x12;
-                    func_800A5DA4(D_800B7C20);
+                    func_800A5DA4("Format Error\n");
                 } else {
                     D_800D6098[0][n].m_04 = 0;
                     D_800D6098[0][n].m_00 = 0xF;
@@ -756,6 +756,11 @@ int func_800A4614(int n, int *out) {
     case 15:
         func_800A2AB0();
         switch (D_800D6098[0][n].m_08) {
+        case 2:
+        case 3:
+            D_800D6098[0][n].m_04 = 2;
+            D_800D6098[0][n].m_00 = 0x12;
+            break;
         case 0:
             D_800D6098[0][n].m_04 = 1;
             D_800D6098[0][n].m_00 = 0x12;
@@ -763,11 +768,6 @@ int func_800A4614(int n, int *out) {
         case 1:
         case 5:
             D_800D6098[0][n].m_04 = 0x10;
-            D_800D6098[0][n].m_00 = 0x12;
-            break;
-        case 2:
-        case 3:
-            D_800D6098[0][n].m_04 = 2;
             D_800D6098[0][n].m_00 = 0x12;
             break;
         }
@@ -786,9 +786,9 @@ int func_800A4614(int n, int *out) {
         break;
     case 17:
         if ((D_800D6098[0][n].m_08 = func_800A2AA0()) != -1) {
-            if (D_800D6098[0][n].m_08) {
-                D_800D6098[0][n].m_04 = 0;
-                D_800D6098[0][n].m_00 = 1;
+            if ((*(Card73 **)D_800D6098)[n].m_08) {
+                (*(Card73 **)D_800D6098)[n].m_04 = 0;
+                (*(Card73 **)D_800D6098)[n].m_00 = 1;
             } else {
                 D_800D6098[0][n].m_04 = 1;
                 D_800D6098[0][n].m_00 = 0x12;
@@ -814,7 +814,7 @@ int func_800A4614(int n, int *out) {
                 break;
             case 1:
                 r = 4;
-                func_800A5DA4(D_800B7C30, D_800D6070[0], _card_chan(), D_800BC930[0]);
+                func_800A5DA4("ERROR:[%d,%d](%d)\n", D_800D6070[0], _card_chan(), D_800BC930[0]);
                 D_800BC930[0] = 0;
                 break;
             case 2:
@@ -836,7 +836,3 @@ int func_800A4614(int n, int *out) {
     }
     return r;
 }
-extern "C" const char D_800B7BFC[8] __attribute__((section(".rodata"))) = "%d %d\n";
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_73", func_800A4614);
-#endif
