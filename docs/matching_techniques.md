@@ -1570,6 +1570,12 @@ to 0).
   across cases (0x18) while the scalars declared after it get new
   slots is an inline's frame. Here an inline returns a pointer to its
   own `char` buffer, and the caller uses it in the statements after.
+- **A frame too big by a block's matrices: an inline.** chunk_43's
+  `func_80068B60` builds a turned matrix from three angles (three
+  `MATRIX` and three `SVECTOR` locals) in the middle of a loop body; as
+  a block of the body its locals took new slots past the freed ones
+  (frame 0x140), as an inline taking the result matrix (`Turn43(m,
+  &f)`) they're one slot of the inline's frame, as the original's 0x130.
 - **One term of a sum through an inline.** When the original copies an
   address from register to register between loads of the same array row
   (`addu $v1, $a3, $zero`, then `lh ..($v1)`), one of the loads is in a
