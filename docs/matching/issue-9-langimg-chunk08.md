@@ -272,3 +272,15 @@ Four changes, each tried against the 22-off version in a scratch copy:
   scheduled one slot early; `do { st5 = 0; } while (0)` keeps it in the
   branch's delay slot as the original (matched). `st5 = flag ? 0 : ...`
   and the if/else forms changed the layout.
+
+## Wave 8, group 1j: `func_800235F8` (still 45 off)
+
+The original's shape, read off its delay slots: the first multiply's 12
+loaded before the clamp's join (its own literal), the other three's
+after `b = a` (a local set before the second test: `s = 12;`), and the
+last multiply's left operand (`y << 12`) shifted after the division. A
+literal 12 first and `s = 12` after `b = a` is 56; the division into a
+local first (`k = 0x80000000u / MULSHIFT(...)`) moves `y << 12` after
+it but adds copies of the products (aligned, 31 instructions differ
+against 39 now). The permuter's best reuses `b` for the shift inside the
+macro's operands (`MULSHIFT(b, k, b = s)`), which isn't kept.

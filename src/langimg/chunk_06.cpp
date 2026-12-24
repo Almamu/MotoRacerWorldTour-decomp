@@ -356,12 +356,11 @@ void func_8001E240(Racer *r, int a, int b, int c, int *d, int *e, int *f) {
 }
 
 #ifdef NON_MATCHING
-/* Registers (24 off): the second half's cut computed after its test here
- * (one delay slot), two MULSHIFTs' shift constants and the span's
- * spilled address in $t4 where the original has $t5, and the far half's
- * cut in $t0 where it has $a2. zmax declared before the vertices, the
- * cut's z0 - zmax in its own local and the one do-while (a macro's,
- * likely) came from the permuter. */
+/* Registers (20 off): the second half's cut computed after its test here
+ * (one delay slot), and the registers of that half's MULSHIFTs (the shift
+ * constants in $t4 and $t5 swapped). zmax declared before the vertices, the
+ * cut's z0 - zmax in its own local and a do-while (a macro's, likely)
+ * came from the permuter; the far half's cut is its own local (d) too. */
 /* The racer's ground triangles walked: each one's vertices turned so the
  * first is the farthest (z), cut at the racer's last row, its two halves
  * handed to func_8001EAF4 with their edges' slopes (16.12, x per z); what
@@ -460,12 +459,11 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
                     xb = x1;
                     if (zmax < z) {
                         z = zmax - z;
-                        if (h < -0x1000) {
-                            // A macro's do-while, likely: it moves the registers around
-                            do {
+                        do {
+                            if (h < -0x1000) {
                                 xa = x0 + MULSHIFT(sa, zmax - z0, 12);
-                            } while (0);
-                        }
+                            }
+                        } while (0);
                         xb = x1 + MULSHIFT(sb, z, 12);
                         h -= z;
                         z = zmax;
@@ -492,12 +490,13 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
                 z = z0;
                 xa = x0;
                 if (zmax < z) {
-                    z = zmax - z;
+                    int d = zmax - z;
+
                     if (h < -0x800) {
-                        xa += MULSHIFT(sa, z, 12);
-                        xb += MULSHIFT(sb, z, 12);
+                        xa += MULSHIFT(sa, d, 12);
+                        xb += MULSHIFT(sb, d, 12);
                     }
-                    h -= z;
+                    h -= d;
                     z = zmax;
                 }
                 if (z2 < 0) {

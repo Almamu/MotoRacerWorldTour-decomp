@@ -168,3 +168,14 @@ it). The permuter (about 2000 iterations) found nothing.
   -` lines' order, `h`'s expression and `m2` for the second `m_5D0` read
   don't fix it.
 
+
+## Wave 8, group 1j: `func_8002D870` (still 33 off)
+
+The landing's two fractions, read with the bike's travel first (`f =
+b->m_5D0->m_1C; t = ...; f = ((f - mo->m_BC) << 12) / t;`, the same for
+`r`): every opcode in place (0 runs), but the motor and the travel's
+pointer in each other's registers (`$a3`/`$a2` for `$t0`/`$a3`), 55 to
+57 off. The permuter on that (an hour) only found noise (`r = 2` for the
+`m_58 == 2` constant, a read through an inline, 32 off). The original
+loads the motor first and keeps both fractions in place (`subu $v1, $v1,
+$a0`, `div $a1, $v1` into `$a1`).
