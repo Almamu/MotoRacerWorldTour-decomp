@@ -284,10 +284,11 @@ static inline void Place08(PoseObj *o, PoseInput *in, Vector3 *a, SVECTOR *s1, S
  * states, m_50) or the bumps (m_38, m_44) blend the crouch; the joint's
  * angles and position follow the lean and the steering; the rider looks
  * back (m_10E, m_142) when the bike stays slow for a while.
- * Parked: 1216 instructions, 5 out of place, the rest temporaries'
- * registers: the m_50 sum's load and the m_59 test the other way round,
- * and the m_5C clamp puts its -0x555 in a delay slot instead of a block of
- * its own. */
+ * Parked: 34 of 1216 instructions differ, all registers: the m_50
+ * clamp's two values one register up ($a0/$v1 for $v1/$v0), the m_F4 sum
+ * (dy) in $t1 from the start where the original adds it into $t1 from
+ * $a2, the joint's x/y clamps' $a1/$a2 swapped, and D_800D6100/o->m_30
+ * loaded into $v0/$v1 swapped near the end. */
 void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     PoseInput *in = o->m_30;
     Vector3 pos;
@@ -393,7 +394,8 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
                 if (p->m_60 >= 0) {
                     p->m_64 = 2;
                 }
-                if (p->m_50 < -0xFFF) {
+                x2 = p->m_50;
+                if (x2 < -0xFFF) {
                     p->m_64 = 2;
                     p->m_50 = -0x1000;
                 }
@@ -403,17 +405,20 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
                 if (p->m_64 == 2) {
                     func_8006BB9C(&p->m_84, p->m_50);
                     p->m_84.m_04 = 0;
-                    p->m_84.m_0C = 0x555;
+                    x2 = 0x555;
+                    p->m_84.m_0C = x2;
                     p->m_84.m_08 = 0x5C2;
                     if (!in->m_158) {
                         p->m_84.m_08 = 0x666;
                     }
                 }
             } else if (p->m_64 == 2) {
-                if (p->m_50 < -0xFFF) {
+                x2 = p->m_50;
+                if (x2 < -0xFFF) {
                     p->m_50 = -0x1000;
+                    x2 = p->m_50;
                 }
-                if (p->m_50 >= -0xF) {
+                if (x2 >= -0xF) {
                     p->m_50 = 0;
                     p->m_64 = 3;
                 }
@@ -427,18 +432,20 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
         } else {
             p->m_64 = 0;
             p->m_60 = pos.vy;
-            if (p->m_50) {
-                p->m_50 += -p->m_50 / 4;
+            x2 = p->m_50;
+            if (x2) {
+                p->m_50 = x2 + -x2 / 4;
+                x2 = p->m_50;
             }
-            if (p->m_50 >= -0xF) {
+            if (x2 >= -0xF) {
                 p->m_50 = 0;
             }
         }
-        x3 = p->m_50 + 0x1000;
+        x2 = p->m_50;
         if (in->m_59) {
-            p->m_50 = x3 - in->m_534;
+            p->m_50 = x2 + (0x1000 - in->m_534);
         } else {
-            p->m_50 = x3 - in->m_440;
+            p->m_50 = x2 + (0x1000 - in->m_440);
         }
         x3b = p->m_50;
         y3 = -0x1000;
@@ -583,20 +590,26 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     } else {
         p->m_5C = p->m_5C * 31 / 32 + st5 / 32;
     }
-    d = steer - p->m_58;
+    x10 = steer - p->m_58;
     if (flag) {
-        d *= 2;
-        p->m_5C -= d;
-    } else if (abs(d) >= 3) {
-        if (d * steer > 0) {
-            d *= 2;
-            p->m_5C -= d;
+        x10 *= 2;
+        p->m_5C -= x10;
+    } else if (abs(x10) >= 3) {
+        if (x10 * steer > 0) {
+            x10 *= 2;
+            p->m_5C -= x10;
         } else {
-            p->m_5C -= d;
+            p->m_5C -= x10;
         }
     }
     x10 = p->m_5C;
-    y10 = x10 < -0x555 ? -0x555 : x10 > 0x555 ? 0x555 : x10;
+    if (x10 < -0x555)
+        y10 = -0x555;
+    else {
+        y10 = x10;
+        if (x10 > 0x555)
+            y10 = 0x555;
+    }
     p->m_5C = y10;
     ((Joint08 *)o->m_3A8.m_04)->m_0C_z += -y10 >> 2;
     p->m_58 = steer;

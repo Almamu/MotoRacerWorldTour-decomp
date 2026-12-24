@@ -131,32 +131,26 @@ void func_8002D700(Bike *b, int v) {
 }
 
 #ifdef NON_MATCHING
-/* The bike's state on the ground stepped (43 of 822 instructions differ,
- * docs/matching/issue-15-langimg-chunk14.md): its landing measured (the
- * fall's slope at 0x50C, the shake at 0x5E), whether it crashes (0x187 of
- * its owner: -1 or -2), the lean at 0x42A from the landing's slope, then
- * func_8002D3C0, and on the ground the suspension's grip handed to
- * func_8002CED4 (on both wheels) or func_8002D1EC (on one). Left: the
- * second ground normal's address in $s0 (the inline's parameter, live
- * across its call; the original computes it after), which moves the
- * wheels' registers after it. The second argument is copied into a local
- * for func_8002D3C0 (the two arguments' saved registers come out as the
- * original's). Sum2 is an inline only
- * for the stack: its local is at 0x40, past the call's temporary at 0x30,
- * as the original's. */
-static inline void Sum2(Vector3 *d, Vector3 *a, Vector3 *c) {
-    Vector3 s;
-
-    func_80099898(&s, a, c);
-    VecCopyL(d, &s);
-}
-
 static inline void SVecZero(SVECTOR *v) {
     v->vx = 0;
     v->vy = 0;
     v->vz = 0;
 }
 
+/* The bike's state on the ground stepped (33 of 822 instructions differ,
+ * docs/matching/issue-15-langimg-chunk14.md): its landing measured (the
+ * fall's slope at 0x50C, the shake at 0x5E), whether it crashes (0x187 of
+ * its owner: -1 or -2), the lean at 0x42A from the landing's slope, then
+ * func_8002D3C0, and on the ground the suspension's grip handed to
+ * func_8002CED4 (on both wheels) or func_8002D1EC (on one). Left: the
+ * wheels' fractions (f, r) after the second normal, in other registers
+ * (the motor in $a3 for $t0, the first fraction in $t0 for $a1). The
+ * second argument is copied into a local for func_8002D3C0 (the two
+ * arguments' saved registers come out as the original's). The second
+ * normal's sum is in a block of its own, so its address is taken after the
+ * call (an inline's parameter would be computed before it and kept in
+ * $s0), with an unused vector before it so that it lands at 0x40, past
+ * the 0x30 the argument copy for func_8002D1EC takes again. */
 void func_8002D870(Bike *b, int a1, int a2) {
     Vector3 n;
     Motion *m, *m2;
@@ -355,7 +349,12 @@ done:
             Vector3 *v;
             int h, f, g, r, t;
 
-            Sum2(&n, &b->m_254, &b->m_260);
+            {
+                Vector3 unused, s;
+
+                func_80099898(&s, &b->m_254, &b->m_260);
+                VecCopyL(&n, &s);
+            }
             func_80098F94(&n, 12);
             mo = b->m_motor;
             t = mo->m_AC - mo->m_C0 - mo->m_BC;
