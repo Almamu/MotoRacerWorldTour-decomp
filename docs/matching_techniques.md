@@ -2955,6 +2955,27 @@ one of the count's uses (`sx = 30 - lz;`) weights its references up a
 loop level, puts it ahead of the shift and gives it `$v1` (5 to 2 off).
 Wrapping the other branch's use instead made it worse: try each use.
 
+**One variable for two values read in turn.** chunk_57's `func_800842E8`
+reads a label's two parent indices, x's then y's, each tested against -1
+and used as an index. With `px` and `py` as two variables, `py` took
+`$v0`; the original has both in `$v1`. One variable `p` for both, the
+second read written before the y alignment's read, matched (5 off to 0).
+Reading `py` first on its own wasn't enough. When the original gives two
+values with disjoint lives the same register, try one variable for both.
+
+**A bit-field's extraction: `srl`/`andi` or `sll`/`srl`.** GCC 2.91 reads
+an unsigned field below the top bits as a shift right and an `andi`
+(`(x >> 22) & 0x1F`). The original's `sll 5`, `srl 27` comes from a
+signed field read masked: `int c1 : 5;` read as `o->m_1C.c1 & 0x1F`
+(the same `func_800842E8`; its top field `c2`, read the same way, stays
+one `srl 27`).
+
+**A parked function's sweeps can stack.** In the same function no single
+change helped on its own: declaring the table small made it worse (31 to
+88 off) until the branches were laid out like the original's (11). Keep a
+variant that fixes the part it's aimed at even when the count goes up,
+and sweep the next part on top of it.
+
 ### Saved register order
 
 A local set on one path only is live, uninitialised, on the others, from
