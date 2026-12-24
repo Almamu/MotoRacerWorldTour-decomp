@@ -427,8 +427,22 @@ static inline void Apply61(Cam61 *c, MATRIX *r) {
     c->m_00 = t;
 }
 
-#ifdef NON_MATCHING
-// With the chunk's -fno-expensive-optimizations, 19 off, registers only, all in case 2: the span's two loads in $a1/$v1 (GCC loads the first into the span's $s0), the squares' first in $v0, the angle's add with its operands swapped, and the lean in $v0 for $a3.
+// For func_8008BCB0: the lean d of the way through the zone's turn, the turn's
+// span, and the turn at a sine along it. As inlines GCC gives the original's
+// registers; written in place, 19 off.
+static inline int Lean61(Plane61 *o, int d, int span) {
+    return (o->m_74 - o->m_72) * d / span;
+}
+
+static inline int Span61(Plane61 *o) {
+    return o->m_6A - o->m_6C;
+}
+
+static inline int Step61(Plane61 *o, int span, int s) {
+    return o->m_6C + (span * (s + 0x1000) >> 13);
+}
+
+// The camera along its path (Group 5, wave 6; docs/matching/issue-62-langimg-chunk61.md)
 void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) {
     Vec61 old = *VEC61(D_800CBE48);
     int f;
@@ -539,13 +553,12 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
         d.y += 0x1000;
         func_80099834(&d, &c->m_F8);
         func_80098E9C(&d);
-        span = o->m_6A - o->m_6C;
+        span = Span61(o);
         len = func_80097AC8(d.x * d.x + d.z * d.z);
         if (len) {
-            int ang, y, k;
+            int ang, y;
 
-            k = span * (D_800BF3A0[(D_800CBDD0 * o->m_64) & 0xFFF][0] + 0x1000) >> 13;
-            ang = k + o->m_6C;
+            ang = Step61(o, span, D_800BF3A0[(D_800CBDD0 * o->m_64) & 0xFFF][0]);
             o->m_68 = ang & 0xFFF;
             RotY61(&c->m_00, ang & 0xFFF);
             RotX61(&r, len, d.y);
@@ -553,7 +566,7 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
             if (!span) {
                 y = o->m_74;
             } else {
-                y = (o->m_74 - o->m_72) * (ang - o->m_6C) / span + o->m_72;
+                y = Lean61(o, ang - o->m_6C, span) + o->m_72;
             }
             RotZ61(&r, y);
             Apply61(c, &r);
@@ -572,6 +585,3 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
         b->m_325 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_61", func_8008BCB0);
-#endif
