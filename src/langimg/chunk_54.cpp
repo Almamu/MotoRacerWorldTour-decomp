@@ -323,6 +323,20 @@ extern int D_800C88FC;
 extern u32 *D_800CBDC0;
 extern Ot54 *D_800CBDC4;
 extern Tex54b *D_800CBCA4;
+// A shaded triangle face (0x1C bytes): Face54 with its three colours through a pointer
+struct FaceG54 {
+    u32 m_00;
+    u16 m_04;
+    u16 m_06;
+    u32 *m_08;
+    int m_0C;
+    int m_10;
+    u16 m_14;
+    u16 m_16;
+    u32 m_18;
+};
+void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n);
+void func_8007E744(FaceG54 *f, SVECTOR *v, int n);
 void func_8007D638(Face54 *f, SVECTOR *v, int n);
 void func_8007E18C(Face54 *f, SVECTOR *v, int n);
 }
@@ -559,7 +573,121 @@ void func_8007E18C(Face54 *f, SVECTOR *v, int n) {
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54", func_8007E408);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54", func_8007E744);
+/* A model's shaded textured triangles (POLY_GT3), each drawn twice as
+ * func_8007E18C draws its flat ones: under it the overlay's semi-transparent
+ * POLY_FT3. */
+void func_8007E744(FaceG54 *f, SVECTOR *v, int n) {
+    u32 *p0 = (u32 *)D_800C8C70;
+    int used = (u8 *)p0 - D_800C8C6C + 17;
+
+    if (used + n * 7 < D_800C8C78) {
+        u32 *p = p0;
+        int mask = 0x7FC7E000;
+        FaceG54 *g = f;
+        u32 i;
+        Tex54b *t = D_800CBCA4;
+        int len = D_800CBDC4->m_04;
+        u32 *ot = D_800CBDC0;
+        SVECTOR *a = v + (g->m_00 & 0xFFFF);
+        SVECTOR *b = v + (g->m_00 >> 16);
+        SVECTOR *c = v + g->m_04;
+        u16 clut = t->m_02;
+        u16 tp = t->m_06 + 0x20;
+
+        for (; n != 0; n--) {
+            int fl, z, s;
+            u32 k;
+            u32 *col;
+            u32 c0, c1, c2;
+            u32 *q;
+            u32 *r;
+
+            GTE_LDV3(a, b, c);
+            f = g;
+            g = f + 1;
+            GTE_RTPT_N();
+            {
+                u16 pa = a->pad;
+                u16 pb = b->pad;
+                u16 pc = c->pad;
+
+                q = p;
+                *(u16 *)&p[3] = pa;
+                *(u16 *)&p[5] = pb;
+                *(u16 *)&p[7] = pc;
+            }
+            i = g->m_00;
+            r = p + 8;
+            k = f->m_18;
+            a = v + (i & 0xFFFF);
+            b = v + (i >> 16);
+            c = v + g->m_04;
+            col = f->m_08;
+            c0 = col[0];
+            c1 = col[1];
+            c2 = col[2];
+            GTE_CFC2(fl, 31);
+            if (fl & mask) {
+                continue;
+            }
+            GTE_NCLIP();
+            r[0] = 0x9000000;
+            r[1] = c0;
+            r[4] = c1;
+            r[7] = c2;
+            if (!((k >> 30) & 1)) {
+                GTE_MFC2(s, 24);
+                if (s < 0) {
+                    continue;
+                }
+            }
+            GTE_SWC2(12, 8, r);
+            GTE_SWC2(13, 20, r);
+            GTE_SWC2(14, 32, r);
+            GTE_STSXY3(q, 8, 16, 24);
+            GTE_AVSZ3_N();
+            {
+                int oz;
+
+                p[0] = 0x7000000;
+                p[1] = 0x26808080;
+                z = (int)((k << 19) & 0xC0000000) >> 25;
+                *(u16 *)((u8 *)p + 0xE) = clut;
+                *(u16 *)((u8 *)p + 0x16) = tp;
+                {
+                    int uv0 = D_800C88FC + f->m_0C;
+                    int uv1 = f->m_10;
+                    u16 uv2 = f->m_14;
+
+                    r[3] = uv0;
+                    r[6] = uv1;
+                    *(u16 *)&r[9] = uv2;
+                }
+                GTE_MFC2(oz, 7);
+                z += oz;
+            }
+            {
+                int y = z;
+
+                if (z >= len - 5) {
+                    y = len - 6;
+                }
+                ADD_PRIM54(ot + y, p);
+            }
+            p = r;
+            {
+                int y = z;
+
+                if (z >= len - 5) {
+                    y = len - 6;
+                }
+                ADD_PRIM54(ot + y, p);
+            }
+            p += 10;
+        }
+        D_800C8C70 = (u8 *)p;
+    }
+}
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_54", func_8007E9E4);
 
