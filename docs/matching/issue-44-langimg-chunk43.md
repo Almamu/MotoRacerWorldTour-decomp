@@ -327,6 +327,16 @@ the bike pointer moves (16 aligned). Also 6: the row through
 `Ent43 *e`, `*(Row43 **)((char *)... + n->m_210 * 4)`, the row's index
 added first (`(n->m_1F8 + rows[...])->m_0F`), a local for `n->m_1F4`.
 
+## Group 3y
+
+- `func_80068900` (6 off), #683's lead (untie `n->m_210` from its shift):
+  the row read in steps (`Row43 **rs = c->m_28[...].m_08;`, or the row
+  `Row43 *r = ...[n->m_210];` first), the index in a local (`int j =
+  n->m_210;`), the index scaled by hand through a byte pointer (`* 4` or
+  `<< 2`), and `c` through a local copy: all 6, the same registers.
+- Greedy sweeps (aligned) on `func_800678C8` (31) and `func_80068B60`
+  (162): nothing better.
+
 ## Group 3x
 
 `func_80068900` (6 aligned, unchanged). Its row block has well over

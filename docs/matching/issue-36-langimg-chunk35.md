@@ -435,3 +435,12 @@ the tie, so it comes out after the `lui`. The original's order (`lw`,
 `lui`, `addiu`, `sll`) needs the `lui` to have a higher priority than
 the reload in that block, which none of the earlier forms of `T[kind]`
 give.
+
+## Group 3y
+
+`func_800583BC` (2 off, the kind's reload after the table's `lui`): the
+table read as a struct's array field, through a cast to `int (*)[9]`,
+through its address cast, by a byte offset, or with the index `(u32)`:
+all 2.
+
+Greedy sweeps on `func_800574EC` (2) and `func_80057814` (28): nothing better.

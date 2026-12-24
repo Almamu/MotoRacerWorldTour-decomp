@@ -268,3 +268,13 @@ pointer set at four places (29-52), `&v` through a pointer from
   two-call inline, or `mt` set in one, was 30.
 - `Yaw41`'s nine stores by columns (`m[0][0]`, `m[1][0]`, `m[2][0]`,
   `m[0][1]`, ...): the original's store order (7 to 0).
+
+## Group 3y
+
+`func_80063C60` (3 off, `s1`'s copy of the first `func_80099B88` set
+before the second's arguments where the original has it in that call's
+delay slot): the second call's result cast to `void`, or added to `s1`
+times 0: 3. Kept in a block-local `q` copied to `s1` after the second
+call, the copy goes to the delay slot but through `$s0` and an extra
+move (2 aligned, 413 instructions); `pw = &w` set first: 4 aligned.
+A greedy sweep on `func_80063A68` (24 aligned): nothing better.

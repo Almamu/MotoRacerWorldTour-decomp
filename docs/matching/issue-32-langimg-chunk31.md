@@ -282,3 +282,8 @@ aligned and isn't kept. `int lap = k->m_40 + 1;` in one statement,
 or the lap read after the call, with it: 128-135. The `a` list
 indexed the same way (`a[na++]`) changes nothing (85); the original
 does step a pointer for it (`$s4`).
+
+## Group 3y
+
+Greedy sweeps (aligned) on `func_8004F908` (68) and `func_8004FFE4`
+(85): nothing better.

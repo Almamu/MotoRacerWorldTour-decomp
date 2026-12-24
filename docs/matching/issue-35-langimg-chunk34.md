@@ -127,3 +127,9 @@ twice (three fields cleared, then `m_d` set) where GCC here merges them.
 ### Wave 8 (group 3l), third batch
 
 The safe sweep kept: `func_800557C4` (258 to 236 aligned).
+
+## Group 3y (greedy sweep, aligned)
+
+`func_800557C4`: 220 to 215 aligned, a `do { } while (0)` around the
+lap's `D_800CB190` store and the entry's `m_04 = 3000` after its
+`m_10` clears.

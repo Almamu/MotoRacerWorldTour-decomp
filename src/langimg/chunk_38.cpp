@@ -461,8 +461,8 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
         }
     }
     run = o->m_378;
-    run->m_1E39 = 0;
     o->m_378->m_1E3C = 0;
+    run->m_1E39 = 0;
     run = o->m_378;
     if (!(run->m_00 & 0xA8)) {
         if (run->m_00 & 0x103) {

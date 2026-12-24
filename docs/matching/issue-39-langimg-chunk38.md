@@ -229,3 +229,8 @@ shift's result to its source in the other forms.
 ### Wave 8 (group 3l), third batch
 
 The safe sweep kept: `func_8005D15C` (309 to 286 aligned).
+
+## Group 3y (greedy sweep, aligned)
+
+`func_8005D15C`: 243 to 242 aligned, `m_1E39 = 0` after the
+`m_1E3C` clear.

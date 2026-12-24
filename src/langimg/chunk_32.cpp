@@ -1012,11 +1012,12 @@ void func_80052720(void) {
 /* Each bike's detail level for each player's view (by its distance, 4 when unseen), then
  * the bikes drawn for each view at the level the two views agree on. Compiled, not
  * hand-written (docs/matching/issue-33-langimg-chunk32.md, wave 14): the `sub` is
- * MULSHIFT's, the $t1 saved around each call GCC's caller-save. 190 aligned: the
- * registers. The pointers stepped to the views' slots and keys take enough of the race's
- * references that it's caller-saved in $t1, as the original's; but the count j still gets
- * $s4 where the original spills it (0x7C), so i, the 1 and the two hoisted constants
- * (0x55555556, 0x1DFFF) are a register off, and the view's pointer has its own slot. */
+ * MULSHIFT's, the $t1 saved around each call GCC's caller-save. 180 aligned (190 without
+ * the three do-whiles, a greedy sweep's): the registers. The pointers stepped to the
+ * views' slots and keys take enough of the race's references that it's caller-saved in
+ * $t1, as the original's; but the count j still gets $s4 where the original spills it
+ * (0x7C), so i, the 1 and the two hoisted constants (0x55555556, 0x1DFFF) are a
+ * register off, and the view's pointer has its own slot. */
 void func_80052868(Own32 *o, Sys32 *s) {
     int lv[2][5];
     Vec32 w;
@@ -1072,7 +1073,9 @@ void func_80052868(Own32 *o, Sys32 *s) {
                             if (mx < az) {
                                 m2 = az * 2;
                             }
-                            dist = MULSHIFT((m2 + ax + ay + az) / 3, D_800CA948 * 16, 12);
+                            do {
+                                dist = MULSHIFT((m2 + ax + ay + az) / 3, D_800CA948 * 16, 12);
+                            } while (0);
                             if (dist < 0xC000) {
                                 l = 2;
                                 if (n == 1) {
@@ -1107,7 +1110,9 @@ void func_80052868(Own32 *o, Sys32 *s) {
         int i;
         Bike32 *b;
 
-        o->m_394 = 0;
+        do {
+            o->m_394 = 0;
+        } while (0);
         b = o->m_378->m_2E8;
         for (i = 0; i < 5; i++, b++) {
             if ((b->m_00 >> 6) & 1) {
@@ -1131,7 +1136,9 @@ void func_80052868(Own32 *o, Sys32 *s) {
                         if (mdl) {
                             int z;
 
-                            func_8004F828((int)o, o->m_43Ca[j]);
+                            do {
+                                func_8004F828((int)o, o->m_43Ca[j]);
+                            } while (0);
                             if (j != 0 && (u32)(lv[j - 1][i] - 2) >= 2) {
                                 prev = 0;
                             }
