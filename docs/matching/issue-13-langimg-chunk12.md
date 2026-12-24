@@ -166,3 +166,14 @@ From 32 off (registers only) in two steps:
   was one pseudo, in `$a3` in every branch; the original has `$a1` in
   kind 1's first branch, `$t0` in the second, `$a0` in the other kinds',
   `$v0` in the ramp's blend. Block-local pointers in each (27 to 0).
+
+## Wave 9, group 1m: `func_8002A7A0` (still 12)
+
+`tools/regprio.py` shows why the input's magnitude (`a`, abs) and the
+angle (`c`) are swapped: `a` (9 refs, live 25) outranks `c` (3 refs, live
+15) for `$v1`, and even where `c` ranks first (`c += g; b->m_3B0 = c;`,
+6250 against 6087) a local of the division's block (the `a >> 31` or the
+quotient) already holds `$v1` there, which global alloc then avoids for
+`c`. Tried: the sum into `c`, the angle read straight from `b->m_3B0`, `a`
+at the function's top reused in the other branch or for the tail's `d`,
+`abs` of a copy (12 to 22).

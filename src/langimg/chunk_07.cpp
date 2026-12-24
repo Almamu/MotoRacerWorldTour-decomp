@@ -272,9 +272,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers only (17 off): the Z scale's two shifts, the loop counter and
+/* Registers only (16 off): the Z scale's two shifts, the loop counter and
  * the camera's position in other registers. The vectors are read as
- * func_8001FEE4 reads them, and the ordering table's entry is a local. */
+ * func_8001FEE4 reads them, and the ordering table's entry is a local. The
+ * counter's priority is just above cx's and cy's (its live range 86 insns,
+ * it would need 89 to go after them). */
 /* The particles drawn as lines (LINE_F2, white) from their position to
  * their last one, through the camera; the count drawn in m_4B0E. */
 void func_8001FCC8(Particles *ps) {
@@ -313,7 +315,7 @@ void func_8001FCC8(Particles *ps) {
     n = 0;
     tag = 0x3000000;
     e = ps->m_items;
-    for (; i != 0; i--, e++) {
+    for (; i != 0; e++, i--) {
         u_long *q = p;
         int z;
 

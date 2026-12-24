@@ -36,7 +36,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_80026648` | matches | once `func_80099D48` was declared to return its vector, as it does |
 | `func_80026720`, `func_800269C4`, `func_800269F0` | match | the motor's functions in the current gear |
 | `func_8002675C` | matches | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's copy kept with `OPAQUE` (group 1l) |
-| `func_80026BCC` | parked | the engine speed's step: two registers (3 off, wave 4) |
+| `func_80026BCC` | matches | the engine speed's step (wave 9: the ratio's byte offset in `d`) |
 | `func_8002726C` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
 | `func_80026A1C` | matches | the clutch's engagement: its unsigned copy taken in the first test (wave 4) |
 | `func_80026FA0` | matched | the clutch's states (group 1h) |
@@ -248,3 +248,14 @@ asm) after the clamp makes `r` a new value neither pass can see through,
 and the function matches. Nothing in plain C kept the copy: the clamp
 in an inline's return value, as an if/else into a second variable
 copied back, and the minimum through an inline were all 127.
+
+## Wave 9, group 1m: `func_80026BCC` matches
+
+The last 3 off were the ratios' address (`rp`) and the gear's `<< 2` in
+each other's registers: the offset, local to its block, took `$v0` in local
+alloc before global alloc placed `rp`. Putting the byte offset in a
+variable that lives into a later block makes it a global pseudo too, and
+then `rp` comes first: `d = b->m_gear << 2; r = *(int *)((u8 *)rp + d);`
+with `d`, the clamp's result further down, matches. The same with the gear
+itself (`d = b->m_gear; r = rp[d];`) or with `a`, `e` or `lo` was still 3,
+and the offset in `a` or `e` 2.

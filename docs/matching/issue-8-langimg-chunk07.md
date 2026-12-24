@@ -51,7 +51,7 @@ the first field, and a second pointer to `h` did not change it.
 | Function | State | Notes |
 |---|---|---|
 | `func_8001F7E4` | parked | the particles drawn as sprites: a first draft, registers (263 off, wave 3) |
-| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers only (17 off, wave 8: the vectors read in order, the ordering-table entry a local) |
+| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers only (16 off, wave 9: the vectors read in order, the ordering-table entry a local) |
 | `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (24 off, group 1i: the Z scale's sum in an inline) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
 | `func_800203A8` | matches | a node's ends and its slot's box (wave 2) |
@@ -206,3 +206,14 @@ ordering table's entry in a local (`u_long *o = ot + z; ADD_PRIM(o,
 p);`): 17. Left: the Z scale's two shifts swapped, the loop counter
 (`$t7` for `$t8`) and the camera's position in other registers.
 `func_8001FEE4` took neither (24, 25 with the local).
+
+## Wave 9, group 1m: `func_8001FCC8` (17 to 16)
+
+`for (; i != 0; e++, i--)`, the pointer's step first, puts the loop's two
+steps in the original's order. The counter (`$t6` for `$t8`) is still
+allocated before `cy` and `cx`: priority 1628 (7 refs, live 86) against
+1613 and 1587, so it would need a live range of 89 to go after them.
+Declaring the variables in other orders, loading the camera after `i =
+100;` and the Z scale through inlines (both operand orders, the lens or
+the `m_14` in a local, the lens passed to an inline doing the whole set)
+were all 15 to 21 aligned.
