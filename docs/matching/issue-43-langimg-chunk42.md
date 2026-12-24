@@ -268,3 +268,23 @@ No `if` around the read fits: the original has no branch between the
 lean's sum and the table read. Also seen: the original keeps `&d` (`sp +
 0x40`) in `$s0` for `Pitch42`'s two calls where GCC rebuilds it (the one
 instruction short before the 0x1000 store).
+
+## Group 3t
+
+`func_800663AC`: 56 to 51 aligned (914 instructions for the original's
+912; before, two differences cancelled out to 912):
+- `Pitch42`'s `&d` through a pointer local (`Vec42 *pd = &d;`) for both
+  calls: the original keeps it in `$s0` (`addiu $s0, $sp, 0x40`) where
+  ours rebuilt it at each call (56 to 54);
+- the lean's average in a local stored twice, then copied to `r` (`v =
+  (m->m_298 * 3 + r) >> 2; m->m_298 = v; m->m_374 = v; r = v;`), the
+  original's `addu $s0, $v0` after the `sra` (54 to 51; `r = v` first,
+  or a chained assignment, 54).
+Left: the arc cosine table. GCC sets its `%hi` before the `m_34C` test
+(in `$s4`, that branch's delay slot) and shares it with `Pitch42`'s
+lookup after the join. The original's `%hi` goes in `$s2` (both halves,
+for the block's two lookups), and it builds the table again in `$t1` for
+`Pitch42`, so the next block's two tables use `$t2`/`$t3`. A second name
+for the table (`extern short D_800B8884b[] asm("D_800B8884");`) in
+`Pitch42` or in the block keeps a separate `%hi` but still hoists it
+above the test (54). `-fno-gcse`: 383 aligned.

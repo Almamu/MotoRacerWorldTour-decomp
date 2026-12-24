@@ -618,14 +618,16 @@ static inline void VecSet42(Vec42 *v, int x, int y, int z) {
 }
 
 // The bike's pitch: the angle of its last move from the vertical
+// &d through a pointer: the original keeps it in $s0 for both calls
 static inline int Pitch42(Model42 *m) {
     Vec42 d, e;
+    Vec42 *pd = &d;
 
-    func_800998D0(&d, &m->m_64, &m->m_78);
+    func_800998D0(pd, &m->m_64, &m->m_78);
     if (d.y < 0) {
         d.y >>= 1;
     }
-    func_80098E9C(&d);
+    func_80098E9C(pd);
     VecSet42(&e, 0, 0x1000, 0);
     return D_800B8884[((d.x * e.x + d.y * e.y) / 4096 >> 1) + 0x800];
 }
@@ -659,9 +661,11 @@ static inline void MulT42(MATRIX *a, MATRIX *r, MATRIX *out) {
     func_800997D0((Vec42 *)out->t, (Vec42 *)a->t);
 }
 
-// The original's frame and length; 221 differ (56 aligned). Left: the arc cosine table's
-// address built with its high half in $s4 (the original has both halves in $s2, so its addiu
-// can't move up into a nop), and the loop's first two hoisted addresses set in the other order.
+// The original's frame; 51 aligned (914 insns for 912). Left: the arc cosine table's high half
+// set before the m_34C test in $s4 and shared with Pitch42's lookup (the original has both
+// halves in $s2 for the block's two lookups and builds the table again in $t1 for Pitch42's,
+// which moves the next block's tables to $t2/$t3), and the loop's first two hoisted addresses
+// set in the other order.
 /* Each bike of the run from this one: its direction turned towards the track's (its wheels'
  * floor when in the air), its velocity from its speed, and its matrix rebuilt from the direction
  * and its lean. */
@@ -790,9 +794,12 @@ void func_800663AC(Model42 *m, Game42 *g) {
                     func_80098E9C(&c);
                     r = Pitch42(m) - 0x400;
                     if (m->m_37C) {
-                        r = (m->m_298 * 3 + r) >> 2;
-                        m->m_298 = r;
-                        m->m_374 = r;
+                        // stored from v, then copied to r (the original's addu $s0, $v0)
+                        int v = (m->m_298 * 3 + r) >> 2;
+
+                        m->m_298 = v;
+                        m->m_374 = v;
+                        r = v;
                     }
                     if (m->m_380) {
                         int v = (m->m_29C * 7 + m->m_378) / 8;
