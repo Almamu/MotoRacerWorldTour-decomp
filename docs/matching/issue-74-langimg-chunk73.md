@@ -131,3 +131,12 @@ original shares more tails (`m_00 = x; goto tail`).
   change nothing. The card name `D_800D6060` declared small comes out
   37 off, but only because it changes the register numbering; the
   original splits it, so this isn't it.
+
+## Group 5, wave 8
+
+- `func_800A3A44` from 48 off to 45: `D_800D6068[0] =
+  D_800D6098[0][n].m_46C4;` in `do { } while (0)` (a greedy
+  `tools/sweep.py` pass; nothing else). The copy it misses (the count
+  loaded into `$a0`, stored, compared through a copy in `$v0`) is the one
+  chunk_67's and chunk_68's normalisers miss: see "Open problems" in the
+  techniques.

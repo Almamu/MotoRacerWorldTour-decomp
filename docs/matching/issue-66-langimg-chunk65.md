@@ -312,3 +312,9 @@ may stand for however the original got at it.
   colours. The depth then goes to global alloc (`$t3` or `$t2`) where the
   original has `$t0`. A permuter run from that base only found copies of
   `m` (22 off).
+
+## Group 5, wave 8
+
+- `func_800939CC` from 114 off (90 aligned) to 102 (80), a greedy
+  `tools/sweep.py` pass: `w->m_28[i][1].x = 0;` in `do { } while (0)` and
+  two stores to different fields swapped.

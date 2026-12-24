@@ -139,3 +139,10 @@ first and the index added after (`e = p->m_14; e += ...;`).
 
 - `func_8009D410` (19 off): a 15,000-iteration permuter run (-j4) found
   nothing better.
+
+## Group 5, wave 8
+
+- `func_8009E3C0` from 145 off aligned to 121 (160 to 155 by position), a
+  greedy `tools/sweep.py` pass: two `ot = D_800CBDC0 + 1;` split (`ot =
+  D_800CBDC0; ot += 1;`), the third in `do { } while (0)`, and a draw
+  mode's word in one.
