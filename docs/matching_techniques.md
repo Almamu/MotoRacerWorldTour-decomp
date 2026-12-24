@@ -3113,6 +3113,26 @@ second call, so the second `memset` keeps its size in the delay slot).
 written `d[i] = e`, matches; the same pointer at function scope is far
 off (67 aligned), and the global indexed directly is 3 off.
 
+**A local array's element as a giv: its address in a pointer set at the
+loop body's top.** When the original strength-reduces `buf[k]` (a stack
+array) to a pointer of its own (`addiu $a0, $sp, 0x10` in the preheader,
+then a saved register stepped by 4) but GCC keeps `k * 4` and adds the
+frame address at the use, read the loop dump (`-dL`): the frame address
+is set right before the use, a movable "not desirable" (life 1, savings
+1), so the address isn't invariant and buf[k] is no giv. `int *bp =
+buf;` as the body's first statement, with `bp[k]` at the use, makes that
+address live across the body: loop moves it out and reduces the giv
+(chunk_69's `func_8009B17C`, 52 to 29 aligned with the counter fix
+below). The pointer set before the loop is worse: it is then a variable
+of its own in a saved register.
+
+**A later loop's counter in an earlier variable.** When the original's
+counter for a later loop sits in the register of a variable the earlier
+code used for something else (an index that's dead by then), write the
+loop with that variable. It also changes the earlier variable's
+priority, which can give the other saved registers their order
+(`func_8009B17C`'s `for (k = 1999; k >= 0; k--)`).
+
 **A spill slot of its own for a field's address: a pointer local.**
 chunk_35's `func_80057D14` spills five stack addresses across its calls,
 one of them the matrix's translation (`&m.t`, 0x6C). Passed as
