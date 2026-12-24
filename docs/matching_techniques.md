@@ -4923,6 +4923,26 @@ original: 32 to 26 aligned).
   call's argument) it took `$a3`, and the count `$a2`. When a value's
   register flips between two that are both free, look for who used it
   first elsewhere in the function.
+- **The opposite: a shift's result in a new register, not its operand's.**
+  Where the original computes `sll $v0, $a0, 16; sra $a0, $v0, 23` (the
+  result back in the operand's register, the intermediate elsewhere) or
+  `sra $v0, $v1, 23` from a load that then dies, local alloc didn't tie
+  the result to the dying operand: the result is a variable set more than
+  once. chunk_63's `func_8008F368` reuses the channel's flags for both
+  translations (`int fl = c->m_36; ... GTE_CFC2(fl, 3); fl = (fl << 16)
+  >> 23; Tab63(t, fl); GTE_CFC2(fl, 4); fl >>= 7;`) and one `x` for the
+  groups' two rows (`x = (short)cm[6] >> 7; Tab63(..., x); x = (short)
+  cm[8] >> 7;`): 105 to 71 aligned. As separate locals (`tx`, `tz`, or the
+  expression as the inline's argument) each tied to its operand.
+- **An `lhu` into a reload register: a `u16` asm operand.** #716's
+  reload-loaded asm input (combine folds a load used once into the asm's
+  operand) only works for a plain `mem`: chunk_63's `func_8008FD74`
+  passes two halfwords to `ctc2` (`lui $t9; lhu $t9, 0x3E8($t9); ctc2
+  $t9, $13`), and through an inline returning `int` the operand is a
+  `zero_extend`, which isn't a general operand, so it stays a pseudo
+  (`$v1`). With the inline returning `u16` the operand is the `HImode`
+  `mem` and reload loads it with `lhu` into the spill register, as the
+  original's (112 to 106 aligned).
 - **A load tied to its use: a variable used in several blocks.** Local
   alloc ties a pseudo that dies in an insn to the insn's result (one
   quantity, one register): chunk_69's `func_8009B17C` loaded a row index

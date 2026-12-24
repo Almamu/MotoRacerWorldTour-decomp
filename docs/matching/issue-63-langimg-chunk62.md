@@ -364,3 +364,16 @@ draft's) is 64.
   channel table's `lb`/`sll`/`addu` reloaded through `$s5`/`$s7` spill
   slots (0x30/0x34) where the original reads `order` once, and the
   `0x50` spill the original makes.
+
+## Group 4ae
+
+- `func_8008E70C` 268 to 256 aligned (790 built for 791), still parked:
+  the model's own faces' packet loads as block locals (`{ int e0 =
+  f->m_0C; int e1 = f->m_10; u16 e2 = f->m_14; e0 += col; ... }`, #716),
+  the quad's second `mfc2` in its own `ms2`, and `z0 = otz + bias;` with
+  the clamp on `z0`. The same blocks in the channels' face loop are worse
+  (268 to 284). What's left is global alloc's: `a` (live through the
+  whole function, priority 286) and the channel count go to the stack
+  where the original keeps them in `$s7` and `$s4`, so `$s7` is free and
+  reload takes saved registers (`$s5`, `$s7`) for its spills where the
+  original's are `$t9`/`$s7`; the points pointer is in `$s4` for `$s5`.

@@ -1140,10 +1140,11 @@ static inline void Tr62(Vec62 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: a first version, 795 instructions where the original has 791,
- * the frame 8 bytes smaller, 367 differ aligned: the original spills the
- * channel pointer (0x50) and reads it back for its part, and schedules the
- * loads at the top otherwise. */
+ * NON_MATCHING: 790 instructions where the original has 791, 256 differ
+ * aligned: a and the channel count are spilled where the original keeps
+ * them in $s7 and $s4 (so reload's spills take saved registers), the
+ * original spills the channel pointer (0x50) and reads it back for its part,
+ * and schedules the loads at the top otherwise. */
 void func_8008E70C(Anim62 *a, MATRIX *m) {
     int zsf3, zsf4;
     Chan62 *chans;
@@ -1208,8 +1209,8 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     GTE_MTC2(sz, 18);
     GTE_AVSZ3_W();
     GTE_MFC2(otz, 7);
-    otz += bias;
-    z0 = otz < -0xBF ? -0xBF : (otz > 0x7FA ? 0x7FA : otz);
+    z0 = otz + bias;
+    z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
     r = MULSHIFT(size, scale, 24);
     k = 0x100000;
     k /= (r * 2);
@@ -1484,9 +1485,16 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                     p[0] = 0x07000000;
                 } while (0);
                 GTE_AVSZ3();
-                p[3] = f->m_0C + col;
-                p[5] = f->m_10;
-                ((u16 *)p)[14] = f->m_14;
+                {
+                    int e0 = f->m_0C;
+                    int e1 = f->m_10;
+                    u16 e2 = f->m_14;
+
+                    e0 += col;
+                    p[3] = e0;
+                    p[5] = e1;
+                    ((u16 *)p)[14] = e2;
+                }
                 b = f->m_18;
                 GTE_MFC2(z, 7);
                 b = (b << 19) & 0xC0000000;
@@ -1516,8 +1524,10 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                     p[1] = colw | 0x2C000000;
                 } while (0);
                 if (ms <= 0) {
-                    GTE_MFC2(ms, 24);
-                    if (ms >= 0) {
+                    int ms2;
+
+                    GTE_MFC2(ms2, 24);
+                    if (ms2 >= 0) {
                         continue;
                     }
                 }
@@ -1525,8 +1535,14 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                 do {
                     p[0] = 0x09000000;
                 } while (0);
-                p[3] = f->m_0C + col;
-                p[5] = f->m_10;
+                {
+                    int e0 = f->m_0C;
+                    int e1 = f->m_10;
+
+                    e0 += col;
+                    p[3] = e0;
+                    p[5] = e1;
+                }
                 GTE_SWC2(14, 24, q);
                 GTE_AVSZ4();
                 {
