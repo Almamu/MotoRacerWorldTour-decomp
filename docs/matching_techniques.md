@@ -678,6 +678,13 @@ at each position.
 - **A bit tested against 1.** `if ((flags >> 30 & 1) != 1)` is `sra`,
   `andi`, `beqz`; `if (!((flags >> 30) & 1))` came out as `srl`, `xori`,
   `andi`, `bnez` (chunk_52b's mesh drawers, the face drawn from behind).
+- **A flag set in one arm kept as a branch.** `f = 0; ... if (x) f = 1;`
+  can come out as `sltu f, $zero, x` (the jump pass makes a store-flag
+  of a then-arm that only stores a constant into a register known to be
+  0) where the original branches over `addiu f, $zero, 1`. Two
+  statements that leave `f` the same (`f--; f += 2;`) keep the branch;
+  `f++`, `f |= 1` or the constant stored twice don't. chunk_11's
+  `func_80029248` (139 off with the `sltu`, matched with the rest).
 - **A clamp's arm order.** `if (x < lo) r = lo; else if (x <= hi) r = x;
   else r = hi;` compiles to the original's two `bnez`s with `lo` and `hi`
   in their delay slots and `x` falling through (chunk_10's

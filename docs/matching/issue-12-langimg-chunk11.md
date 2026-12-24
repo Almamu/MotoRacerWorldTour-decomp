@@ -19,7 +19,7 @@ checks, no small globals (`langimg.chunk_11_*`).
 | `func_80027A90` | matched | the time to 100 km/h (60 mph) and over a distance, shown as text (wave 4, group 1b) |
 | `func_800283D0` | parked | the bike's engine and drive for a frame: 27 off, 3 opcode runs (the kind-0 drag's motor fields loaded late, registers) |
 | `func_80027EE0` | matches | the ground and clutch flags from the motion, and `m_2E4` raised and lowered (316 instructions) |
-| `func_80029248` | parked | the engine's force: the first test's layout, and a flag GCC sets with `sltu` |
+| `func_80029248` | matched | the engine's force (group 1h) |
 | `func_800295D4` | matches | the drag: the speed squared times the motor's drag (120 instructions) |
 
 - **Read the divisor off the magic number.** `func_80027EE0` divides by
@@ -160,3 +160,20 @@ position of `hi`'s declaration matches. Found by a sweep over which
 existing variable holds the ratio and which holds `hi`
 (docs/matching_techniques.md, "One variable doing two jobs is one long,
 low-priority value").
+
+## Group 1h: `func_80029248` matches (202 of 227 off before)
+
+- The first test inverted, with the m_18 test in the `then` arm
+  (`if (!b->m_14A && b->m_149) { if (b->m_5CC->m_18) f = 1; } else f =
+  1;`): the original lays the m_18 test out first, its `f = 1` jumping
+  over the other one. Written that way GCC's jump pass turns the inner
+  `if (x) f = 1;` (with `f` 0 from the start) into `f = (x != 0)`, an
+  `sltu`; a then-arm of one constant store is what it looks for. `f++`,
+  `f |= 1`, `f = 1; f = 1;`, `f++; f = 1;`, a `goto` or a `do { } while
+  (0)` around it all still gave the `sltu`; `f--; f += 2;` (or `f += 2;
+  f--;`) keeps the branch (202 to 139).
+- `v = MULSHIFT(v - lo, k, 12); v += lo;` (the original copies the
+  product before adding `lo`; 139 to 34), with the quotient `k` computed
+  before `lo` is read (7 to matched), and the force's last product in a
+  variable of its own (`g`) rather than back in `f`, which lives in a
+  saved register (34 to 7).
