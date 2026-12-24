@@ -508,6 +508,17 @@ at each position.
   both back up. chunk_41's `func_80064608` matched with `o->m_400 = -1;`
   moved past ten stores to just before the identity matrix's (13 to 2
   off); every earlier place gave 13. Try this before the barrier above.
+- **A global read into a local between stores puts its load above them.**
+  chunk_46's `func_8006D4B0` opens with four constant stores and a store
+  of a global's bit-field; the original loads the field (and the
+  parameter's pointer before it) above the last two constant stores, GCC
+  after them all. `t = D_800D6124.m_t;` read between the second and third
+  stores and stored after the fourth (`v->m_14 = t;`) gave the original's
+  prologue (14 to 4 off). The last 4, the tail's two loads in each other's
+  registers, went with two of the function's last stores swapped
+  (`v->m_26 = 0x40;` before `v->m_04 = d;`): trying every order of the
+  last seven statements (839 of them, a few minutes) found it, where no
+  rewrite of the two loads had.
 - **A stack argument loaded before a store: the stores swapped.** GCC
   won't move the load of an argument passed on the stack above a store
   through a pointer, but it reorders two stores to different fields of

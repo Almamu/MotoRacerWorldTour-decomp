@@ -174,3 +174,23 @@ globals.
   instruction there). Left: the call's result copied out of `$v0` for the
   arms (the original shifts it there once and sign-extends it in the first
   test's delay slot) and the registers that follow from it.
+
+## Group 4, wave 4l
+
+- `func_8006D4B0` matches (from 14 off). The time's bit-field read into a
+  local between the second and third constant stores and stored after the
+  fourth (`t = D_800D6124.m_t; v->m_28 = 0; v->m_20 = 0x1000; v->m_14 =
+  t;`) puts its load and the definition's above the stores, as in the
+  original (4 off). The tail's two loads then took each other's registers
+  until `v->m_26 = 0x40;` was written before `v->m_04 = d;` (found by
+  trying every order of the last seven statements).
+- `func_8006E144` (29 off): the table's entry read in each arm with the
+  gear set once before the test (`g = n; if (D_800CB5D0 != 5) { t =
+  D_800C8350; if (D_800CB5D0 == 1) t = D_800C8340; k = t[g]; } else k =
+  D_800C8330[g];`) gives the original's per-arm shifts and the table in
+  `$v1` (22 off counted), but the sign extension is scheduled before the
+  5's constant rather than in the test's delay slot, and the mode, the
+  speed and the gear are in `$a2`, `$a0`, `$a3` (the original's `$a0`,
+  `$a1`, `$a2`). Not kept: the count is lower but the registers that
+  were right before move.
+
