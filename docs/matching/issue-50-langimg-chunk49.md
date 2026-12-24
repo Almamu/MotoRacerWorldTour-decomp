@@ -79,7 +79,7 @@ globals.
 | `func_80074650`, `func_80074688` | match | timers saved |
 | `func_800746A8` | matches | returns 0 |
 | `func_800746B0` | matches | a time, a direction and a link set |
-| `func_800747A8` | parked | the current link set and stepped by time: registers |
+| `func_800747A8` | matches | the current link set and stepped by time |
 | `func_80074924` | parked | a link `n` steps along: the mode's tests and the loads' order |
 | `_._10CobjetLink` | matches | `CobjetLink`'s destructor |
 | `func_80074AC8` | parked | an object stepped along its links: registers |
@@ -265,3 +265,16 @@ again), with `-fmove-all-movables -fno-rerun-cse-after-loop`.
 Left: the section, its first point and the next point in other `$t`
 registers, and the count's address built table first (the original shifts
 the index first, which the `const` array's indexing doesn't give).
+
+`func_800747A8` (chunk_49b) matches, from 62 off:
+- **The forward walk's counter declared before the test** (`int k = n;
+  if (p && k > 0) do ... while (--k);`): the copy of `n` is made before
+  the branch, in its delay slot, as the original has.
+- **The backward walk's result in a variable of its own.** After the
+  count, `int m = n + 1; int k = c - m; Lnk49 *r; r = h;` and the walk on
+  `r`: the count's subtraction comes out as the original's `n + 1` first
+  (written `c - (n + 1)`, fold makes it `c - 1 - n`), and `r`, set after
+  the count's last use, takes the count's register (`$v1`), which leaves
+  the two delay slots the original has unfilled. Walking the first
+  walk's pointer again (the old C) or an inline's parameter kept it in
+  `$a0`.

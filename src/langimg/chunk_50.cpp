@@ -72,9 +72,13 @@ struct Seg50 {
 };
 
 static inline void Halve50(SVec50 *v) {
-    v->x >>= 1;
-    v->y >>= 1;
-    v->z >>= 1;
+    int x = v->x;
+    int y = v->y;
+    int z = v->z;
+
+    v->x = x >> 1;
+    v->y = y >> 1;
+    v->z = z >> 1;
 }
 
 struct Mat50 {
@@ -357,8 +361,8 @@ void func_800758F4(Trk50 *o) {
     func_80099D48(&o->m_68, 1);
 }
 
-#ifdef NON_MATCHING
-// The short vectors' copies (lwl/lwr): the original's go through $t4/$t5, GCC's through $t0/$t1, and the differences' loads come out in another order (104 off, the structure the same).
+/* Half the differences between the segment's ends' neighbours, kept at 0x84 and 0x8C (the
+ * differences in ints, read into them first, so the halves are read as signed). */
 void func_80075A1C(Seg50 *o) {
     Node50 *p = o->m_28;
     Node50 *q = o->m_2C;
@@ -370,20 +374,32 @@ void func_80075A1C(Seg50 *o) {
     b = *p->m_18;
     c = *q->m_18;
     d = *qn->m_18;
-    t.x = c.x - a.x;
-    t.y = c.y - a.y;
-    t.z = c.z - a.z;
-    o->m_84 = t;
-    t.x = d.x - b.x;
-    t.y = d.y - b.y;
-    t.z = d.z - b.z;
-    o->m_8C = t;
+    {
+        int x1 = c.x;
+        int y1 = c.y;
+        int z1 = c.z;
+        int x2 = d.x;
+        int y2 = d.y;
+        int z2 = d.z;
+
+        x1 -= a.x;
+        y1 -= a.y;
+        z1 -= a.z;
+        x2 -= b.x;
+        y2 -= b.y;
+        z2 -= b.z;
+        t.x = x1;
+        t.y = y1;
+        t.z = z1;
+        o->m_84 = t;
+        t.x = x2;
+        t.y = y2;
+        t.z = z2;
+        o->m_8C = t;
+    }
     Halve50(&o->m_84);
     Halve50(&o->m_8C);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80075A1C);
-#endif
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80075BEC);
 

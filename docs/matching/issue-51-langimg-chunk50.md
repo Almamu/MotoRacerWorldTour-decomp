@@ -45,7 +45,7 @@ globals.
 | `func_80075468` | matches | a look-at matrix |
 | `func_80075588` | asm | 220 instructions |
 | `func_800758F4` | matches | two directions along the track |
-| `func_80075A1C` | parked | half the ends' differences: copy registers |
+| `func_80075A1C` | matches | half the ends' differences |
 | `func_80075BEC` | asm | 490 instructions |
 | `func_80076390` | matches | a source copied in, a virtual call |
 | `func_80076420` | matches | the last position kept |
@@ -136,3 +136,17 @@ globals.
   Written from `poly` (`poly->m_00 + k; cb += 4`) the add has its operands
   the other way round (`addu $v1, $t3, $a2`, 2 off); every one-expression
   form folds into `poly + k` shared with `ca` or `poly + (k + 4)` (3 off).
+
+## Group 4, wave 4
+
+`func_80075A1C` (half the differences between a segment's ends'
+neighbours) matches, from 104 off. The original's loads of the copies are
+`lh` (and `lhu` with `sll`/`sra`), signed, and all six of the far ends'
+coordinates come first: the differences are ints, each read into its
+variable first and the near end subtracted after (`int x1 = c.x; ... x1
+-= a.x;`). Written `t.x = c.x - a.x`, GCC does the subtraction in
+16 bits from `lhu` loads; with the differences in ints but written in one
+statement each, the loads come in another order (78 off). The copies'
+registers (`$t4`/`$t5`) follow: `$t0` to `$t3` hold the far ends.
+`Halve50` reads the three coordinates into ints before it stores any
+(the original's three loads, then three stores).

@@ -1167,6 +1167,14 @@ only for a read-only object read directly (`extern const int T[];` and
 (chunk_49's `func_80073AA0`, 49 off to 39 with this alone). The same
 reasoning would let a const table's load be scheduled across a store.
 
+**Signed loads of shorts mean int arithmetic.** When the original reads a
+short struct's fields with `lh` (or `lhu` then `sll`/`sra` 16) to
+subtract them and store the result back into a short, the difference was
+an int: `t.x = c.x - a.x` is done in 16 bits from `lhu` loads. Read
+into an int variable first and the other value subtracted after (`int x1
+= c.x; ... x1 -= a.x;`), the loads are signed and come in the variables'
+order (chunk_50's `func_80075A1C`, 104 off to matching).
+
 **One table read written three times, no local.** chunk_48's
 `func_800731EC` passes a kind's section (`kk`, read from a table by the
 loop's index) to a call and indexes two more tables with it. With `kk`
@@ -2634,6 +2642,16 @@ When the original has the second value in the same register, try a
 variable of its own: the two don't conflict, so global alloc can still
 give them one register, and the first one's priority drops (chunk_47's
 `func_80070E40`, `m = -1` in place of `pt = -1`: 56 off to 19).
+
+The same goes for a pointer walked twice: when the original's second
+walk is in the register of a value that dies just before it (a count),
+its pointer is a new variable set after that value's last use (`r = h;`
+after `k = c - m;`), not the first walk's pointer set again or an
+inline's parameter. Set after the count dies, it can take the count's
+register; the copy then can't go into the branch's delay slot before it,
+and the original's `nop`s come back (chunk_49b's `func_800747A8`, 46 off
+to matching with the count's `n + 1` in a variable, so fold doesn't turn
+`c - (n + 1)` into `c - 1 - n`).
 
 Which value lives across calls in `$s0`, `$s1`, ... is global-alloc's
 priority order (gcc 2.x `global.c`): the values are sorted by
