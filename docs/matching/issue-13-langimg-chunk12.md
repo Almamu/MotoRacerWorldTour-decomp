@@ -213,3 +213,18 @@ choices), was 29 to 55 aligned. With `sk` in the outer `if` and the
 register across the blocks, where the original redoes the shift. `m`'s
 copies (`addu $t1, $a3` at the top) differ as well. Not tried: `kind`
 as an `int`, and `m` not reassigned in the middle.
+
+## Group 1o: `func_8002AF8C` (197 to 58 off, 42 to 23 aligned)
+
+Without the reload of `kind` in the `m_10` branch (`kind = b->m_58;` after
+the push; `m = b->m_5CC;` stays) it drops to 58 off: the rest of the
+function then lines up. The original does reload it there (`lbu $t0` after
+the store), so something else in that branch is different. `kind` as an
+`int` (52 aligned) or as `(u8)` in an `int`/`unsigned` (42), the first
+reload moved into the `m_14` block (40), and the later code through a
+second `Motion *` instead of reassigning `m` (41) were all worse. Left: the
+first wheel's block (the original copies `m` into `$t1` in the branch's
+delay slot and gives the damping `$a3`; here the copy is `$a1` and the
+damping `$t0`), and the sign extension of `kind` (`sll`/`sra` into `$t1`,
+read by the outer `if` and the `== 2` test), which GCC folds into a test of
+the byte itself. A signed copy `sk` in those two tests: 29 aligned.

@@ -736,6 +736,17 @@ original and `j = 4` after the branch: an `if (i < 4)` of its own
 around the `for (j = 4; i < j; j--)` puts `j = 4` in the preheader
 (the `for`'s own guard folds into the `if`). 2 off to 0.
 
+**A global's load and its offset as two statements, between stores.**
+When the original loads a global pointer early, between two stores, and
+keeps it in a saved register to the end (one register more saved than
+yours), write the load and the step as their own statements where the
+original has them. chunk_04's `func_8001A2A0` read the ordering table as
+`ot = D_800CBDC0;` after `p[0] = ...;` and `ot++;` after `p[1] = ...;`:
+it took `$s1`, the prologue gained the original's `$s3` and everything
+after it lined up (140 to 106 off, and to a match with a few more edits).
+`ot = D_800CBDC0 + 1;` as one statement, anywhere, had its load sink to
+the use, with no fourth saved register.
+
 ### Result variables
 
 - **The found path through the common return.** chunk_38's

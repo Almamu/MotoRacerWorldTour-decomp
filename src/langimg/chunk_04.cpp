@@ -412,10 +412,9 @@ void func_80019FF8(Range *r, int wide) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; the original saves one more register ($s3) and schedules
- * the multiplications otherwise (140 off, 52 aligned; the split, swaps and
- * do-while from greedy sweeps) */
+/* The ordering table read after the tag's store and stepped to its entry
+ * after the colour's (which keeps it in $s1, saved, as the original), the
+ * colour word in a local (docs/matching/issue-5-langimg-chunk04.md). */
 /* Draws the range's needle: a quad turned by the value m_3A. */
 void func_8001A2A0(Range *r) {
     int i = r->m_3A;
@@ -431,27 +430,26 @@ void func_8001A2A0(Range *r) {
     int y1 = ay * len;
     int y2 = by * r->m_def.m_10;
     int x3 = bx * tail;
+    u_long *p = (u_long *)D_800C8C70;
     int x4 = ax * r->m_def.m_12;
     int y3 = ay * tail;
     int y4 = by * r->m_def.m_12;
     int cx = r->m_3C + 0x20;
     int cy = r->m_3E + 0x14;
-    u_long *p = (u_long *)D_800C8C70;
+    u_long *ot;
+    u_long c = r->m_def.m_1C;
 
     p[0] = 0x05000000;
-    p[1] = r->m_def.m_1C | 0x28000000;
+    ot = D_800CBDC0;
+    p[1] = c | 0x28000000;
+    ot++;
     p[2] = XY(cx + ((x1 - x2 + 0x8000) >> 16), cy + ((y1 + y2 + 0x8000) >> 16));
     p[3] = XY(cx + ((x1 + x2 + 0x8000) >> 16), cy + ((y1 - y2 + 0x8000) >> 16));
-    do {
-        p[4] = XY(cx - ((x3 + x4 + 0x8000) >> 16), cy - ((y3 - y4 + 0x8000) >> 16));
-    } while (0);
+    p[4] = XY(cx - ((x3 + x4 + 0x8000) >> 16), cy - ((y3 - y4 + 0x8000) >> 16));
     p[5] = XY(cx - ((x3 - x4 + 0x8000) >> 16), cy - ((y3 + y4 + 0x8000) >> 16));
+    ADD_PRIM_E(ot, p);
     D_800C8C70 = (u8 *)(p + 6);
-    ADD_PRIM(D_800CBDC0 + 1, p);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001A2A0);
-#endif
 
 /* The links through ADD_PRIM_E (a do-while's loop weight gave the ordering
  * table the texture's register), the draw mode's two halves in locals
