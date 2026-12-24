@@ -230,7 +230,7 @@ void func_800746B0(Obj49 *o, int dflt, int dir, int e, int sub);
 Vec49 *func_8009964C(Vec49 *v, int k); // v * k, returns v
 void func_80099D48(Vec49 *v, int s);
 Vec49 *func_800997D0(Vec49 *v, Vec49 *a);
-Vec49 *func_800998D0(Vec49 *out, Vec49 *a, Vec49 *b);
+void func_800998D0(Vec49 *out, Vec49 *a, Vec49 *b); // returns nothing: as Vector3 * the registers around func_800736BC's calls differ
 int func_8009923C(Vec49 *v);
 extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t);
@@ -347,10 +347,6 @@ static inline void Place49(Mat49 *m, u8 *ref, Vec49 *v) {
     func_800997D0(v, (Vec49 *)m->t);
 }
 
-#ifdef NON_MATCHING
-// Registers (4 off): the entry's position's y and z loaded into $v0 and $v1, the original's $a1
-// and $v0. The vector rotated by the entry's matrix goes through an inline taking its address
-// (so it's recomputed at each call, as the original's), the clamp is a ternary.
 // Each entry in use near w: within its box, w is pushed away; ahead within reach, w's 0x490 set to 8.
 void func_800736BC(Pool49 *p, Who49 *w) {
     int lim = 0x19000;
@@ -423,9 +419,6 @@ void func_800736BC(Pool49 *p, Who49 *w) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49", func_800736BC);
-#endif
 
 #define TAB49(t, i) (*(int *)((u8 *)&(t) + ((i) << 2)))
 

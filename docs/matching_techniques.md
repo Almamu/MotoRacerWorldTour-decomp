@@ -2079,6 +2079,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   although it returns its destination: with a pointer return the copy
   after the call gets other registers. The original's header declared it
   so; keep such a declaration where the caller needs it, with a comment.
+  It shows before the call too: chunk_49's `func_800736BC` stores three
+  words to the stack just before calling `func_800998D0` (`a - b`); with
+  the vector's pointer returned, the last two took `$v0` and `$v1` where
+  the original has `$a1` and `$v0`, and declared `void` it matched (4 off,
+  two permuter runs and every source change missed it).
   And the other way: chunk_26's `func_80046C40` needs `func_8003CBA0`
   declared returning `int`, though nothing reads it: the constant stored
   after the call then goes in `$v1`, as in the original, `$v0` holding the
