@@ -949,8 +949,7 @@ static inline void Fog30(Own30 *o, int i, int far, int fog) {
     func_8001D23C(&o->m_49C[i], far, fog, 0x800, 0);
 }
 
-#ifdef NON_MATCHING
-// The switch and its calls are the original's; left: the speed's three vectors. The original puts the last one lowest in the frame (0x18) and recomputes its address, reusing far's and fog's registers for the time and the first vector; declared last here it is kept in a saved register, and declared first the cases' delay slots fill differently (58 off).
+/* Each camera by its mode: the fog set and the mode's own update, then the speed's vectors. */
 void func_8004F0C4(Own30 *o, int i) {
     Cam30 *c = o->m_43C[i];
     int mode = o->m_430[i];
@@ -1028,13 +1027,14 @@ void func_8004F0C4(Own30 *o, int i) {
             break;
         }
         {
-            Vec30 a, b, d;
+            Vec30 d, b, a; // d lowest in the frame, as the original's
             int t = D_800D6130;
             int len;
+            Vec30 *pb = &b; // b's address made once, as a's; d's at each use
 
             func_800998D0(&a, &c->m_F8, &c->m_E0);
-            func_80099718(&b, &a, t >> 6);
-            func_80099DCC(&d, &b, 6);
+            func_80099718(pb, &a, t >> 6);
+            func_80099DCC(&d, pb, 6);
             len = func_8009931C(&d);
             if (o->m_438[i] || mode != o->m_430[i] || len > 0xC8000) {
                 VecCopyL30(&c->m_E0, &c->m_F8);
@@ -1047,6 +1047,3 @@ void func_8004F0C4(Own30 *o, int i) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004F0C4);
-#endif

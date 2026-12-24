@@ -13,7 +13,7 @@ run's 0x1E24, when that bike is of kind 1 in the race:
   both built inline from the sine table `D_800BF3A0`, then
   `func_8001D23C` twice with the path's value at 0x6E (at least 100)
   (`func_8004EE10`);
-- each camera by its mode at 0x430 (`func_8004F0C4`, parked): the
+- each camera by its mode at 0x430 (`func_8004F0C4`): the
   camera at 0x488 bit 0 live or not by `func_8004C9D0`, the fog from the
   setting's table (in 1/360ths) set before each mode's function, the mode
   5 function tried until it gives a mode, then the camera's speed at 0xEC
@@ -59,7 +59,7 @@ globals.
 | `func_8004D734` | asm | 1185 instructions |
 | `func_8004E99C` | parked | the camera that follows a bike from behind: the frame (179 off, 111 aligned) |
 | `func_8004EE10` | matches | a camera along the path |
-| `func_8004F0C4` | parked | each camera by its mode: the speed's vectors |
+| `func_8004F0C4` | matches | each camera by its mode |
 
 ## Group B large-functions pass
 
@@ -159,3 +159,13 @@ The greedy sweep (aligned): `func_8004E99C` 116 to 111 aligned with a
 273 to 234 aligned, but its best swap put `VecCopyL30(p110, &r)` before
 the `func_80099898(&r, ...)` that sets `r`; without that swap the rest
 was worse than nothing (282-284), so none of it was kept.
+
+## Wave 11 (group 3o)
+
+`func_8004F0C4` matches (58 off, 42 aligned, to 0). The speed's three
+vectors declared `Vec30 d, b, a;` put `d` lowest in the frame (0x18), as
+the original's, but then `&b` took `$s0` and the time `$s1` (161
+aligned); with `Vec30 *pb = &b;` passed at `&b`'s two uses, `&a` and
+`&b` are made once in `$s1` and `$s2`, the time in `$s0` and `&d` at
+each use, as the original's. Every order of the three declarations was
+tried (only `a, d, b` was better than before, 39 aligned).

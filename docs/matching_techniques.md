@@ -1643,6 +1643,20 @@ bigger frame), read the row through one pointer bumped in between:
 `int *e = tab[n]; int x = *e++ - 0x20; int y = *e + 0x20;`. `e[0]` and
 `e[1]` (or `tab[n][0]`, `tab[n][1]`) are still reduced. chunk_33's
 `func_800539DC`, 46 to 13 aligned with that and two other edits.
+The same when an inline's row index becomes a constant: chunk_35's
+`Restart35` clears `o->m_378->m_54[n].m_t[j]` with `n` 1 or 0, and GCC
+strength-reduced `j * 4` with the row's offset folded into the counter
+(`addiu $a0, $zero, 0x20`, then `+ 4`); the original reloads `m_378` and
+indexes from `j` in each pass (`sll $v0, $a1, 2`). A row pointer read
+in the loop's body (`u32 *tt = o->m_378->m_54[n].m_t; tt[j] = -1;`) gives
+that (`func_800574EC`, 55 to 2 aligned with the edits below).
+
+**A test another one implies: an `if` of its own.** `if (tm > 0 && tm !=
+-1)` loses its second test (GCC folds it away; `tm > 0` already rules
+out -1). The original keeps it (`blez`, then `addiu $s3, $zero, -1; beq
+$a1, $s3`, with the -1 reused for a later argument): `if (tm > 0) { if
+(tm != -1) { ... } }` does (chunk_35's `func_800574EC`, which also got
+two saved registers back in order from it).
 
 ### Temporaries and folding
 
@@ -2657,6 +2671,14 @@ a local vector's address in a saved register for one call (`addiu $s0,
 $sp, 0x60` before an earlier call, `addu $a0, $s0, $zero` later), a
 pointer local to it does it: `Vector3 *pf = &f; ...; func_8009975C(pf, &g,
 0x1000);` (chunk_10's `func_80025614`, 435 off and 4 runs to 23 and none).
+Which of a block's vectors are kept and which rebuilt at each use
+(`addiu $a0, $sp, 0x18` at every call) can need both the declaration
+order and a pointer: chunk_30's `func_8004F0C4` keeps `&a` and `&b` in
+`$s1`/`$s2` and rebuilds `&d`, lowest in the frame. `Vec30 d, b, a;`
+gave the frame (d at 0x18) but put `&b` in `$s0` and the time in `$s1`
+(161 aligned); with `Vec30 *pb = &b;` as well, passed at `&b`'s two
+uses, it matched (42 aligned to 0; pointers for both `&a` and `&b` match
+too, one for `&a` alone stays at 161).
 
 **A flag read into a variable to load it first.** `if (b->m_14A || ...)`
 right after the block's pointers are set (`Vector3 *h = &b->m_330`) had

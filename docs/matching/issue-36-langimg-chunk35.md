@@ -64,7 +64,7 @@ globals `D_800C68BC` and `D_800CB3C4`.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800574EC` | parked | the race restarted: registers |
+| `func_800574EC` | parked | the race restarted: one add order (4 off) |
 | `func_80057814` | parked | a gate passed, the gap shown: registers |
 | `func_80057B18` | matches | the bikes reset |
 | `func_80057CF4` | matches | a call passed through |
@@ -228,3 +228,36 @@ and the first vector's addresses.
 The safe sweep (`do`s, splits and return types only, aligned) kept:
 `func_800574EC` (82 to 67 aligned: `do`s around the bike's position copy
 and `c->m_22`).
+
+## Wave 11 (group 3o)
+
+`func_800574EC`: 119 to 4 off (55 to 2 aligned).
+- The restart's (`Restart35`) loops through a row pointer read in each
+  pass (`u32 *tt = o->m_378->m_54[n].m_t; tt[j] = -1;` and `struct
+  Run35::Pair35 *row = o->m_378->m_1A8[n]; row[j].m_00 = -1; ...`): with
+  the row inlined as a constant (`n` is 1 or 0) GCC had strength-reduced
+  `j * 4` and `j * 8` with the row's offset folded into the counters; the
+  original indexes from `j` in each pass (`sll $v0, $a1, 2`).
+- The second bike's start fields in order with no `do`s (`m_22`, `m_20`,
+  `m_327`, then the position copy), and `m_327` as `s8` (the original
+  stores -1 from `addiu $v0, $zero, -1`).
+- The lap time's `-1` test in an `if` of its own inside `if (tm > 0)`:
+  with `&&` GCC drops it, the original keeps it (`beq $a1, $s3`, the -1
+  in `$s3` and passed again as the last argument). That also put the
+  track pointer and `k` back in `$s4`/`$s3`.
+- No `do` around `func_800A5DBC(buf, tm, 0)`: the next call's arguments
+  then come in the original's order.
+
+Left: the second loop's address is `(m_378 + 0x1E8) + j * 8`, the
+original's `(j * 8 + m_378) + 0x1E8` (and 0x1A8 in the second restart).
+Not it: the pair through a pointer (`&...[n][j]`, `row + j`, from a
+`Run35 *` local; 12-18 aligned), a flat index (`[0][n * 8 + j]`, 18),
+`int *` with `j * 2`, the two stores swapped, `PairClear35` (the shape
+right but the loop laid out one instruction longer, 5).
+
+`func_80057814` (53 off, 28 aligned) tried: the place's `+ '1'` added
+where it's read (`int p = r->m_40[other] + '1';`, 25 aligned but 87 by
+position and one instruction more), the call's argument read in place,
+the hook in a local, `other = -1` at its declaration (28-29). `other`
+still takes `$t1` though nothing allocated before it holds `$a3`
+(`tools/regprio.py`); the greedy sweep finds nothing on either.
