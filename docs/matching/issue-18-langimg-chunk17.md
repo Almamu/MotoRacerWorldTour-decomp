@@ -63,7 +63,7 @@ global (`D_800C4D78`).
 | `func_80033720` | parked | the bike's state for the frame: the short angle's first loop, a factor's copy (101 of 383 off, wave 3) |
 | `func_80033D1C`, `func_80034A08` | match | a vector's shorts passed on |
 | `func_80033D4C` | matches | the view reset |
-| `func_80033E4C` | matches | the view each frame (Group 2, wave 5: the digit's index decremented at the loop's start, the blink as `&&`) |
+| `func_80033E4C` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
 | `func_80034190` | matches | a vector halved, clamped and smoothed |
 | `func_8003425C` | matches | a camera from the view (inline helpers, see below) |
 | `func_8003442C` | parked | the rider drawn through its kind's pointer to member: saved registers (225 off) |
@@ -197,7 +197,7 @@ vector's pointers, the clamp loop's order); the others here are further
 off with either. If it is brought to a match, the chunk can be cut after
 it (its neighbours are parked or match without the flag).
 
-## Group 2, wave 5
+## Group 2d, wave 4
 
 `func_80033E4C` matches, from 183 off. Its digits' loop decrements the
 digit's index at the top of the body (`for (; i < 3; i++) { k--; ... }`

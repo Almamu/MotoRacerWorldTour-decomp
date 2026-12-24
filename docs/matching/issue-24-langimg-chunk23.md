@@ -32,7 +32,7 @@ return 0 or 1, or nothing.
 |---|---|---|
 | `func_8003F6B8` | matches | a scene's items' object lists |
 | `func_8003F740` | matches | eight script handlers set by name |
-| `func_80040E98` | matches | the menu's frame by mode: the scene's pointer read before a store, the void method calls (Group 2, wave 4) |
+| `func_80040E98` | matches | the menu's frame by mode: the scene's pointer read before a store, the void method calls (Group 2d, wave 4) |
 | `func_8003FC28` | matches | a sound from one of two tables |
 | `func_8003FC94` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
 | `func_8003FCF8` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
@@ -158,7 +158,7 @@ the list at 0xA8, the records at 0xB0 and `m_130`, `m_140` became
 signed (`lb`), `NamedOwner` its vtable and fields to 0x494, `Scene` its
 `m_04`.
 
-### Group 2, wave 4
+### Group 2d, wave 4
 
 `func_80040E98` matches, from 576 off. The instruction out of place at
 the start wasn't the scheduler's: global CSE's PRE kept the scene's
