@@ -327,12 +327,14 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                     b->m_2A0.vx = -b->m_2A0.vx / 2;
                     b->m_2A0.vz = -b->m_2A0.vz / 2;
                 } else {
+                    Vector3 *pt = &t; /* its own register ($s3): the bike's pointer then skips it */
+
                     h = b->m_254;
                     func_800995C4(&h, dd);
                     func_800996D4(&j, 3, &h);
                     func_8009975C(&i, &j, 2);
-                    func_800998D0(&t, &b->m_2A0, &i);
-                    VecCopyL(&b->m_2A0, &t);
+                    func_800998D0(pt, &b->m_2A0, &i);
+                    VecCopyL(&b->m_2A0, pt);
                 }
             }
             func_8002E548(b);

@@ -3302,6 +3302,30 @@ signed field read masked: `int c1 : 5;` read as `o->m_1C.c1 & 0x1F`
 (the same `func_800842E8`; its top field `c2`, read the same way, stays
 one `srl 27`).
 
+**A saved register skipped because a block's local took it.** Global
+alloc never gives a pseudo a hard register that local alloc used in a
+block where the pseudo is live (the `.greg`'s `;; N conflicts:` line ends
+with those hard registers' numbers: 16 to 23 are `$s0` to `$s7`). So when
+a long-lived pointer comes out one saved register low (`$s3` for `$s4`),
+look in the original for a block that keeps one more address in a saved
+register across its calls than yours. chunk_13's `func_8002B91C` passes
+`&t` straight (`addiu $a0, $sp, 0xA8`) where the original holds it in
+`$s3` from before the block's second call; `Vector3 *pt = &t;` declared
+at the block's top and used for the call and the copy after it makes it
+a local pseudo there, and the bike's pointer moved to `$s4` with most of
+the function's registers after it (482 to 183 off aligned). The same
+`pt` assigned just before the call it was needed at, rather than at its
+declaration, did nothing.
+
+**CSE makes a hoisted address a copy only when it knows the value.** A
+loop's invariant `&p->m_n2` hoisted before the loop is `p + 0x2C` again
+unless CSE, in the block it lands in, knows a register already holds
+it; then it's a copy of that register (`addu $s0, $s6`). After an
+earlier loop that block starts past a label and knows nothing, so the
+variable that holds it has to be set again there: chunk_05's
+`func_8001B974` writes `n2 = &p->m_n2;` (already its value) just before
+the second walk.
+
 **A parked function's sweeps can stack.** In the same function no single
 change helped on its own: declaring the table small made it worse (31 to
 88 off) until the branches were laid out like the original's (11). Keep a

@@ -57,7 +57,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8002B800` | matches | a point checked against the ground |
-| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1385 of 1390 instructions, registers: the bike in `$s3` for `$s4`) |
+| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1386 of 1390 instructions, 183 off aligned: `|s|`'s copy, spill slots, registers in the middle) |
 | `func_8002CED4` | matches | a vector's height eased |
 | `func_8002D1EC` | matches | a vector's height eased towards a plane |
 | `func_8002D3C0` | matches | the channel at 0x534's states (wave 4) |
@@ -116,3 +116,22 @@ step flags' (0x118 for 0x110); `|s|` is copied once more in the
 original (`$a3`) in the wheelie's ramp; and `f118 = d > 0x1000` gives
 `xori` where the original has `sltiu` (`!`, `== 0` and `>=` forms
 the same).
+
+## Wave 8, group 1k: the bike in `$s4`
+
+The bike's pointer took `$s3` because nothing local held `$s3` where the
+bike is live: global alloc skips only the hard registers local alloc has
+used (`;; 80 conflicts: ... 16 17 18` in the `.greg`, `$s0` to `$s2`). In
+the original, the wall's rebound (`dd > 0`'s else) keeps four addresses in
+`$s0` to `$s3` across its calls, `&t` the fourth (set before
+`func_800996D4`, passed to `func_800998D0`), where GCC passes `sp + 0xA8`
+straight. `Vector3 *pt = &t;` declared at the block's top, used for the
+call and the copy after it, is a local pseudo in `$s3`; the bike then
+conflicts with `$s3` and gets `$s4`, `&b->m_2A0` `$s5`, and most of the
+function follows: 482 to 183 off aligned (1386 instructions for 1390).
+Set just before `func_800996D4` instead (not at the declaration) it did
+nothing (475).
+
+Left: `|s|` copied into `$a3` in the wheelie (a declaration of `a` in the
+block and reordering the declarations didn't do it), the step flags'
+spill slots (0x118 for 0x110), and register runs in the middle.

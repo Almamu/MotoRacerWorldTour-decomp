@@ -120,11 +120,13 @@ void func_8001B84C(RaceSort *t, RaceWorld *w) {
  * walks name the planes by the entry's fields (&p->m_n1), which the loop
  * hoists and CSE turns into copies of the outer pointers; every plane,
  * the search's included, is made by PlaneOf with the point's address
- * written in the call. Left (11 opcode runs, 717 instructions for 715):
- * the second walk's copy of the second plane's pointer (the original
- * copies n2's register, GCC computes p + 0x2C again), the track's pointer
- * reloaded from the stack later than the original reloads it, and the
- * rival's test passing it from memory where the original copies $t2. */
+ * written in the call. n2 is set again (&p->m_n2) just before the second
+ * walk's test: the walk's hoisted &p->m_n2 is then a copy of n2's register,
+ * as the original's, not p + 0x2C again. Left (10 opcode runs, 717
+ * instructions for 715, 19 off aligned): the track's pointer reloaded from
+ * the stack later than the original reloads it (three places), and the
+ * rival's test passing it from memory where the original copies $t2 (and
+ * t->m_84 = -1 without a reload, across a label: a pseudo of its own). */
 // The plane through a track point, across its heading: its normal and distance
 // An entry by its index, or none: as RaceGetEntry, with the null set first
 static inline RaceEntry *EntryAt(Race *r, int i) {
@@ -166,7 +168,7 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
             Vector3 *n2;
 
             p->m_s1 = p->m_d1 + func_80099B88(n1, pos);
-            n2 = &x->m_pos.m_n2;
+            n2 = &p->m_n2;
             while (p->m_s1 < 0) {
                 VecCopyL(&p->m_n2, &p->m_n1);
                 p->m_d2 = p->m_d1;
@@ -182,6 +184,7 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                 p->m_d1 = PlaneOf(&p->m_n1, &s1->m_pts[p->m_pt1]);
                 p->m_s1 = p->m_d1 + func_80099B88(&p->m_n1, pos);
             }
+            n2 = &p->m_n2;
             p->m_s2 = -(p->m_d2 + func_80099B88(n2, pos));
             while (p->m_s2 <= 0) {
                 Vector3 *m1 = &p->m_n1;
@@ -189,8 +192,8 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
 
                 VecCopyL(m1, &p->m_n2);
                 p->m_d1 = p->m_d2;
-                p->m_pt1 = p->m_pt2;
                 p->m_sec1 = p->m_sec2;
+                p->m_pt1 = p->m_pt2;
                 p->m_pt2++;
                 if (p->m_sec1 == 1 && (e->m_flags << 26 >> 27) == 1) {
                     int lim = -1;
