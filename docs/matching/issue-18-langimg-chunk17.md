@@ -249,3 +249,33 @@ Swaps that moved a store or a read across a call it feeds were dropped
   `for (;;)`, a `goto` loop and `n = 0` in a `do { } while (0)` didn't
   keep it), the constant `0x3243` scheduled before the angle's
   division's `mfhi` in the original, and the factor's copy.
+
+## Group 2k
+
+`func_80033720`: 35/22 -> 34/21 aligned, the matrix's translation read
+from `&b->m_64` (the original loads `0x64($s0)`, not through `pos`).
+The short angle's loop, looked at again with `-dj -ds -dL` dumps:
+
+- Its parked `do { if (n >= 100) break; ... } while (b->m_72 > sp);`
+  starts with an exit test, so jump.c's `duplicate_loop_exit_test` copies
+  the `n` test in front of the loop (`NOTE_INSN_LOOP_VTOP`) and the copy
+  folds away (`n` is 0). The original's layout (the `n` test at the top,
+  entered by falling through, the `m_72` test at the bottom jumping back
+  to it) is what `while (b->m_72 > sp) { if (n >= 100) break; ... }` and
+  `while (b->m_72 > sp && n < 100)` (inside the `if` or not) give: the
+  shape is then right, 24 aligned.
+- But those forms carry `m_72` in a register around the loop where the
+  original reloads it (`lhu`) at the top of the body: the duplicated exit
+  test loads `m_72` into a pseudo in both copies, the store in the body
+  is forwarded into the bottom copy, and CSE's `cse_around_loop` then
+  replaces the body's load with that pseudo (seen in `.cse`, not `.loop`;
+  `-fno-gcse` keeps it). Casts on the read or the write (`(short)`,
+  `unsigned short *`), `t` as `short`, `sp * 2` in place, the store
+  through a pointer and `-fno-move-all-movables` don't change it. The
+  int angle's loop above (`m_394`) carries its value in the original too,
+  so the two loops were written differently.
+- An `asm` with operands at the top of the do loop (`__asm__("" :
+  "+r"(n))`) stops the duplication (jump.c refuses asm in an exit test)
+  but GCC then rotates the loop the other way (29 aligned); `asm
+  volatile("")` without operands, block-scoped locals in the test and an
+  `asm` before the loop don't change anything.

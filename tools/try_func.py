@@ -9,6 +9,8 @@ without building or linking anything else.
   tools/try_func.py NAME --gcc 2.91.66     another compiler (tools/gcc-VERSION-psx)
   tools/try_func.py NAME --cflags='-fX'    extra compiler flags
   tools/try_func.py NAME --aligned         also count the differences with the two aligned
+  tools/try_func.py NAME --fields          also list the field offsets read or written a
+                                           different number of times
 
 NAME is the function as its .s file is named (asm/<target>/nonmatchings/
 <chunk>/NAME.s), so this is for functions not matched yet. The source is
@@ -212,6 +214,26 @@ def aligned(have, want):
     return max(len(a), len(b)) - common
 
 
+def fields(have, want):
+    """{(opcode, offset): (built, original)} for the loads and stores off a
+    register other than $sp, without a relocation, whose counts differ: a
+    field the C reads where the original reads another (a wrong member), or
+    a value kept in a register where the original reads it again."""
+    from collections import Counter
+
+    def count(words):
+        c = Counter()
+        for w, r in words:
+            i = rabbitizer.Instruction(w)
+            if r or not (i.doesLoad() or i.doesStore()) or (w >> 21) & 31 == 29:
+                continue
+            c[(i.getOpcodeName(), (w & 0xFFFF) - ((w & 0x8000) << 1))] += 1
+        return c
+
+    a, b = count(have), count([w[:2] for w in want])
+    return {k: (a[k], b[k]) for k in sorted(set(a) | set(b), key=lambda k: (k[1], k[0])) if a[k] != b[k]}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name")
@@ -222,6 +244,8 @@ def main():
     ap.add_argument("--cflags", default="", help="extra compiler flags")
     ap.add_argument("--aligned", action="store_true",
                     help="also print the differences counted with the two aligned")
+    ap.add_argument("--fields", action="store_true",
+                    help="also list the field offsets accessed a different number of times")
     args = ap.parse_args()
 
     asm, target, chunk = find_asm(args.name)
@@ -251,6 +275,10 @@ def main():
         if args.v or not ok:
             print(f"{4 * i:5X} {'  ' if ok else '! '}{dis(h) if h else '':<40} "
                   f"{want[i][2] if w else ''}")
+    if args.fields:
+        f = fields(have, want)
+        print("fields (built/original): " + (", ".join(
+            f"{op} {off:#x} {x}/{y}" for (op, off), (x, y) in f.items()) or "the same"))
     diffs, shape = score(have, want)
     print(f"{args.name}: {diffs} of {len(want)} instructions differ "
           f"({len(have)} built), {shape} opcode run(s) out of place"

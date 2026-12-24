@@ -509,8 +509,10 @@ void func_80030458(Bike *b) {
 #ifdef NON_MATCHING
 // Far off (231 of 283, mostly shifted): the clamps keep the bounds and results in other registers, the original copies the motor pointer between two of them, and the vector copy into 0xB28 reloads its x from the stack. The rider's model (0x330) gets the body's offset at 0xB28 and four parts' angles (0x94, 0xA94, 0xB94, 0xC14).
 // Group 2i: the 0xA94 store after the motor's read and the shift split off (tools/sweep.py,
-// greedy): 231 to 68 off; group 2k: the do { } while (0) that sweep also kept dropped, 61 off
-// (33 aligned). Left: each clamp negates its bound into a scratch register and copies it.
+// greedy): 231 to 68 off; group 2k: the do { } while (0) that sweep also kept dropped, the first
+// and last clamps written lower bound first (the original negates the bound straight into the
+// result's register) and the half bound read again: 63 off (20 aligned). Left: the motor's copy
+// for the 0xD8 read, the second clamp's form, the 0xA94 store's place.
 void func_80030644(Bike *b, Rider15 *r, int draw) {
     Motion *m = b->m_5D0;
     Motor *mo;
@@ -529,7 +531,13 @@ void func_80030644(Bike *b, Rider15 *r, int draw) {
     }
     mo = b->m_motor;
     f -= mo->m_B4;
-    a = f < -mo->m_B4 ? -mo->m_B4 : mo->m_B4 < f ? mo->m_B4 : f;
+    a = -mo->m_B4;
+    if (f >= a) {
+        a = mo->m_B4;
+        if (f <= a) {
+            a = f;
+        }
+    }
     e = (a - mo->m_D8);
     e >>= 9;
     if (draw) {
@@ -549,7 +557,7 @@ void func_80030644(Bike *b, Rider15 *r, int draw) {
     g = m->m_20 - mo->m_B8;
     g = g < -mo->m_B8 ? -mo->m_B8 : mo->m_B8 < g ? mo->m_B8 : g;
     if ((u8)b->m_58) {
-        int h = mo->m_B8 / 2;
+        int h = b->m_motor->m_B8 / 2;
 
         if (h < g) {
             g = h;
@@ -564,8 +572,17 @@ void func_80030644(Bike *b, Rider15 *r, int draw) {
         mo = b->m_motor;
         r->m_330->m_A94 = s;
     }
-    a = -b->m_3FC;
-    a = a < -mo->m_100 ? -mo->m_100 : mo->m_100 < a ? mo->m_100 : a;
+    {
+        int t = -b->m_3FC;
+
+        a = -mo->m_100;
+        if (t >= a) {
+            a = mo->m_100;
+            if (t <= a) {
+                a = t;
+            }
+        }
+    }
     a = ANG15(a);
     if (draw) {
         SVECTOR s;

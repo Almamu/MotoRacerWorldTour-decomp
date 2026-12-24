@@ -525,7 +525,7 @@ void func_80033720(Cycle17 *b) {
     SetSV17(rp, b->m_70, b->m_72, -b->m_74);
     func_80097F68(&b->m_26C, rp);
     *b->m_34 = b->m_26C;
-    SetT17(b->m_34, pos);
+    SetT17(b->m_34, &b->m_64);
     func_80063398(b);
 }
 #else

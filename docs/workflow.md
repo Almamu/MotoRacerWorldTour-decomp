@@ -52,6 +52,13 @@ instructions that differ once the two lists are aligned (difflib, branch
 offsets ignored as well as relocations), which shows progress the
 position count hides.
 
+`--fields` lists the field offsets (loads and stores off a register other
+than `$sp`) the build and the original access a different number of
+times: a member the C reads where the original reads another, or a value
+the C keeps in a register where the original reads it again. Run it
+before the sweeps: a sweep can only make up for a wrong field
+(matching_techniques.md, `tools/sweep.py`).
+
 If the shape is wrong in ways that look structural (a loop compiled
 differently, registers wrong throughout), **check the compiler before
 anything else**:
