@@ -27,7 +27,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80025614` | parked | the bike on its contacts: the landing, the speed along the ground, the wheels' points (16 off, registers only) |
+| `func_80025614` | matches | the bike on its contacts: the landing, the speed along the ground, the wheels' points |
 | `func_80026164` | matches | a turn's start: its side and size, at least 400 |
 | `func_80026364` | parked | a first draft: registers and layout (59 off) |
 | `func_80026450` | matches | an `SVECTOR` copied unaligned (`lwl`/`lwr`) into the owner |
@@ -164,3 +164,12 @@ Left (16 off): the registers of two vector copies (`d = e`'s words in
 in the shared tail of the four wheel cases). Other copy inlines (other
 load or store orders, a temporary struct, a `Motion` pointer local) didn't
 change them.
+
+## Wave 7, group 1e: `func_80025614` matches
+
+The permuter's first find (score 100 to 80) was `func_800998D0` declared
+`void`; `tools/sweep.py ret` then found `func_8009975C` the same (16 off
+to 4), and the last vector copy (`d = e`'s registers) went with
+`func_800998D0` called as `void` (an asm-labelled alias,
+`func_800998D0_void`, as chunk_12b's). Both return their destination
+(chunk_68); this file's original saw them returning nothing.

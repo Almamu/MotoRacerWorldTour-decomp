@@ -49,7 +49,10 @@ int func_8009923C(Vector3 *v);                         // its length
 Vector3 *func_80099D74(Vector3 *v, int shift);         // v << shift
 Vector3 *func_80099690(Vector3 *v, int k);             // v / k
 Vector3 *func_800996D4(Vector3 *d, int k, Vector3 *s); // d = k * s
-Vector3 *func_8009975C(Vector3 *d, Vector3 *s, int k); // d = s / k
+// d = s / k (returns d; declared void as this file saw it)
+void func_8009975C(Vector3 *d, Vector3 *s, int k);
+// func_800998D0 (a - b) as this file's original saw it: returning nothing
+void func_800998D0_void(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("func_800998D0");
 }
 
 static inline void SVecZero(SVECTOR *v) {
@@ -77,7 +80,6 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
     d->vz = s->vz;
 }
 
-#ifdef NON_MATCHING
 /* The bike on the ground (chunk_38's contacts): n0/n1 the normals and p0/p1
  * the points of the front and back contacts (each there if front/back),
  * k the bounce. With both, the one nearer the wheel's place in time is
@@ -120,12 +122,12 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
         VecCopyL(&a, &b->m_3C4);
         VecCopyL(&v, &p0);
         func_80099D48(&a, 5);
-        func_800998D0(&d, &v, &a);
+        func_800998D0_void(&d, &v, &a);
         l0 = func_80097A68(func_8009923C(&d), 12, speed);
         VecCopyL(&a, &b->m_3D0);
         VecCopyL(&v, &p1);
         func_80099D48(&a, 5);
-        func_800998D0(&e, &v, &a);
+        func_800998D0_void(&e, &v, &a);
         VecCopyL(&d, &e);
         if (func_80097A68(func_8009923C(&d), 12, speed) < l0) {
             front = 0;
@@ -184,7 +186,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
         func_800995C4(&d, s + dn);
     }
     if (func_8002E684(b, 0) < 0) {
-        func_800998D0(&f, &a, &d);
+        func_800998D0_void(&f, &a, &d);
         VecCopyL(&v, &f);
         func_800995C4(&v, b->m_29C);
     } else if (dn < -0xFEB) {
@@ -195,7 +197,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
         VecCopyL(&v, &f);
         func_80099690(&v, 3);
     } else {
-        func_800998D0(&f, &a, &d);
+        func_800998D0_void(&f, &a, &d);
         VecCopyL(&v, &f);
         if (func_8009923C(&v) > 0x1000) {
             func_80098F94(&v, 12);
@@ -247,7 +249,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
     }
     func_80099D48(&f, 5);
     if (speed) {
-        func_800998D0(&i, &h, &f);
+        func_800998D0_void(&i, &h, &f);
         push = b->m_290 - func_80097A68(func_8009923C(&i), 12, speed);
     }
     if (front) {
@@ -262,7 +264,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
     func_800995C4(&f, b->m_motor->m_14C);
     if (push <= 0) {
         if (front) {
-            func_800998D0(&g, &b->m_234, &f);
+            func_800998D0_void(&g, &b->m_234, &f);
             VecCopyL(&b->m_240, &g);
             func_80099898(&h, &b->m_234, &b->m_240);
             func_8009975C(&g, &h, 2);
@@ -280,7 +282,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
         func_800995C4(&g, push);
         if (front) {
             func_800997D0((long *)&b->m_234, (long *)&g);
-            func_800998D0(&h, &b->m_234, &f);
+            func_800998D0_void(&h, &b->m_234, &f);
             VecCopyL(&b->m_240, &h);
             func_80099898(&j, &b->m_234, &b->m_240);
             func_8009975C(&h, &j, 2);
@@ -315,9 +317,6 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_80025614);
-#endif
 
 /* A turn starts: the heading kept, and with a turn, its side (towards dir,
  * or across the bike's m_2A0) and size (at least 400) in m_F2, for 1000. */
@@ -510,7 +509,7 @@ void func_80026648(Bike *b, Placed *p) {
     v = b->m_330;
     func_80099D48(&v, 9);
     func_800995C4(&v, b->m_motor->m_14E);
-    func_800998D0(&w, &p->m_pos, &v);
+    func_800998D0_void(&w, &p->m_pos, &v);
     VecCopy(&b->m_240, &w);
     func_80099898(&w, &p->m_pos, &v);
     VecCopy(&b->m_234, &w);

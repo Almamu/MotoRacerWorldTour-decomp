@@ -34,7 +34,39 @@ Vector3 *func_800998D0(Vector3 *dst, Vector3 *a, Vector3 *b); /* a - b */
 int func_8009931C(Vector3 *v);
 void func_80054744(Game *g, char *s, int t, int i, int a, int c, int d);
 char *strcpy(char *d, const char *s);
+void func_800283D0(Bike *b, int x, int y);
+void func_80026FA0(Bike *b);
+void func_80026BCC(Bike *b);
+void func_80026A1C(Bike *b);
+int func_800271BC(Bike *b);
+void func_800271D0(Bike *b);
+int func_80026720(Bike *b);
+void func_8002726C(Bike *b, short *ratio);
+void func_8002309C(Vector3 *v, Vector3 n);
+Vector3 *func_80099D74(Vector3 *v, int shift);        // v << shift
+void func_80098F94(Vector3 *v, int shift);            // normalized
+int func_80099C20(Vector3 *a, Vector3 *b, int shift); // a dot product
+long *func_800997D0(long *v, long *w);                // v += w
 int sprintf(char *s, const char *f, ...);
+}
+
+#define IABS(x) ((x) < 0 ? -(x) : (x))
+
+/* Copies a vector, read first */
+static inline void VecCopyL(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+static inline void VecSet(Vector3 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
 }
 
 /* The automatic gearbox: the engine speed asked for from the motion (clamped
@@ -361,7 +393,335 @@ void func_80027EE0(Bike *b) {
     }
 }
 
+#ifdef NON_MATCHING
+/* The bike's engine and drive for a frame (kind 3 elsewhere): the timers
+ * stepped, the wheelie flag (0x2E2) and its ramp (0x3F8, scaling the
+ * throttle's rise), the throttle (0x428) towards its target (x the
+ * stick's -127..127 when y is set), the engine speed raised while on the
+ * ground, the gearbox (func_80026BCC); then on the ground or in a jump, the
+ * speed asked for (0xE4, clamped) and the engine's drag added to 0x308 by
+ * the motor's kind, or with the throttle open the drive force into 0x2F4
+ * and a drag by the speed; last 0x28C eased towards the gear ratio. */
+void func_800283D0(Bike *b, int x, int y) {
+    short ratio;
+    int k;
+    int t;
+    int up;
+    int f;
+
+    if (D_800D5FD4 & 0x10) {
+        func_80027A90(b);
+    }
+    if (b->m_58 == 3) {
+        func_80029248(b, x, y);
+        return;
+    }
+    b->m_2D0 += b->m_298;
+    b->m_2D4 += b->m_298;
+    func_80026FA0(b);
+    if (b->m_149 && !b->m_2DC && !b->m_28E) {
+        b->m_2BE = b->m_2BC;
+    }
+    ratio = 0x1000;
+    b->m_2B8 = b->m_118;
+    if (b->m_5CC->m_00 & 1 && b->m_14A) {
+        if (!(b->m_5C8->m_00 & 1) && b->m_2DD && !b->m_28E) {
+            b->m_2E2 = 1;
+        }
+    } else {
+        b->m_2E2 = 0;
+    }
+    k = 0x8000;
+    if (!y) {
+        if (b->m_2E2 || b->m_2DF) {
+            if (b->m_58 == 2) {
+                b->m_3F8 = 300;
+            } else {
+                b->m_3F8 += b->m_298 * 6;
+            }
+            if (b->m_3F8 > 300) {
+                b->m_3F8 = 300;
+            }
+        } else if (b->m_149) {
+            if (b->m_58 == 1 && b->m_4D9) {
+                b->m_3F8 = 300;
+            } else if (b->m_58 == 2) {
+                b->m_3F8 += b->m_298 * 16;
+            } else {
+                b->m_3F8 += b->m_298;
+            }
+            if (b->m_3F8 > 300) {
+                b->m_3F8 = 300;
+            }
+        } else {
+            b->m_3F8 -= b->m_298;
+            if (b->m_3F8 < 0) {
+                b->m_3F8 = 0;
+            }
+        }
+        if (b->m_3F8 <= 300) {
+            k = b->m_3F8 * 0x8000 / 300;
+        }
+    }
+    t = 0;
+    if (b->m_149 || b->m_2E2) {
+        t = 0x1000;
+        if (y) {
+            t = (x << 12) / 127;
+        }
+        b->m_2F0 = 0x1000;
+        if (b->m_2DF && b->m_2E4 < 0xCCC) {
+            int g = 0x2000;
+
+            if (D_800C5E14->m_378->m_10->m_state == 7) {
+                g = 0xB000;
+            }
+            b->m_2F0 = g;
+            if (b->m_28E < 0x1000 && b->m_58 != 2 && g > 0x1000) {
+                b->m_2F0 = ((g - 0x1000) >> 1) + 0x1000;
+            }
+            t = 0x1000;
+        }
+    }
+    if (b->m_428 < t) {
+        if (b->m_2E2) {
+            b->m_428 = t;
+        } else {
+            b->m_428 += b->m_290 * k / 4096;
+            if (b->m_428 > t) {
+                b->m_428 = t;
+            }
+        }
+    } else if (b->m_428 > t) {
+        b->m_428 -= b->m_290 * 4;
+        if (b->m_428 < t) {
+            b->m_428 = t;
+        }
+    }
+    up = 0;
+    if (b->m_149 && b->m_28E < 0x1000 && (b->m_58 == 0 || b->m_58 == 2)) {
+        int w = 0x800;
+
+        if (y) {
+            w = b->m_motor->m_26 + (0x800 - b->m_motor->m_26) * x / 127;
+        }
+        if (b->m_2BC < w) {
+            up = 1;
+            b->m_2BC += (w - b->m_2BC) / 16;
+            b->m_2BE = b->m_2BC;
+        }
+    }
+    if (!up && (!b->m_28E || b->m_28C < 0x1000 || (b->m_28E < 0x1000 && !b->m_149))) {
+        func_80026BCC(b);
+        if (b->m_2BE > b->m_2BC) {
+            b->m_2BE = b->m_2BC;
+        }
+        if (b->m_2E2) {
+            b->m_148 = 1;
+        }
+    }
+    func_80026A1C(b);
+    if (b->m_14A || b->m_40C) {
+        int s = func_8002E684(b, 0);
+
+        b->m_E4 = s;
+        b->m_E4 = b->m_E4 < -b->m_118 ? -b->m_118 : b->m_E4 > b->m_118 ? b->m_118 : b->m_E4;
+        b->m_28C = 0x1000;
+        if (b->m_5CC->m_10) {
+            int kind = b->m_58;
+
+            if (kind) {
+                if (b->m_5CC->m_14) {
+                    if (b->m_40C) {
+                        f = b->m_motor->m_154;
+                        if (f < b->m_motor->m_158) {
+                            f = b->m_motor->m_158;
+                        }
+                    } else {
+                        int r = b->m_29C / (b->m_118 / 4096);
+
+                        if (r > 0x1000) {
+                            r = 0x1000;
+                        }
+                        if (kind == 1) {
+                            r = MULSHIFT(r, r, 12);
+                        }
+                        f = MULSHIFT(b->m_motor->m_154 - b->m_motor->m_158, r, 12);
+                        f += b->m_motor->m_158;
+                        if (kind == 1 && b->m_42C < 400) {
+                            f = f * b->m_42C / 400;
+                        }
+                    }
+                } else {
+                    f = b->m_motor->m_158;
+                }
+            } else {
+                int sp = b->m_29C;
+                Motor *mo = b->m_motor;
+                int lo = mo->m_158;
+                int r, s4, g;
+
+                if (sp <= 0x1F000) {
+                    r = 0;
+                } else {
+                    r = (sp - 0x1E000) / (b->m_118 / 4096 - 30);
+                }
+                r = r < 0 ? 0 : r > 0x1000 ? 0x1000 : r;
+                f = MULSHIFT(mo->m_154 - lo, r, 12);
+                f += lo;
+                if (b->m_14F & 2) {
+                    f = MULSHIFT(f, 0x4CC, 12);
+                }
+                if (b->m_42C > 400) {
+                    s4 = 0x1000;
+                } else {
+                    s4 = MULSHIFT(0x333, (b->m_42C << 12) / 400, 12) + 0x1000;
+                }
+                if (b->m_58) {
+                    Vector3 n;
+                    Vector3 w;
+
+                    n = b->m_2A0;
+                    func_80099D48(&n, 5);
+                    func_80098F94(&n, 12);
+                    VecCopyL(&w, &b->m_45C);
+                    func_80099D48(&w, 14);
+                    w.vy = 0;
+                    func_80098F94(&w, 12);
+                    g = func_80099C20(&w, &n, 12);
+                    g = g >= 0 ? g : -g;
+                    g = MULSHIFT(g, b->m_motor->m_140, 12);
+                } else {
+                    int v;
+
+                    g = b->m_3AC >> 4;
+                    g = MULSHIFT(g, mo->m_140, 12);
+                    r = sp * 2 / (b->m_118 / 4096);
+                    r = r < 0 ? 0 : r > 0x1000 ? 0x1000 : r;
+                    g = g * r / 4096;
+                    v = g >= 0 ? g : -g;
+                    g = 0x1000 - v;
+                }
+                if (g > 0x1000) {
+                    g = 0x1000;
+                }
+                if (g < 0) {
+                    g = 0;
+                }
+                s4 = MULSHIFT(s4, g, 12);
+                f = MULSHIFT(f, s4, 12);
+            }
+            if (y && x) {
+                int m = ((x << 12) / -127 - 0x800) * 2;
+
+                if (m < 0) {
+                    m = 0;
+                }
+                f = MULSHIFT(f, m, 12);
+            }
+            b->m_300.vz += f;
+        }
+    } else {
+        int flag = 0;
+
+        if (b->m_428 > 0) {
+            int s;
+
+            if (func_800271BC(b)) {
+                func_800271D0(b);
+            }
+            s = func_800269F0(b, 0x1000);
+            b->m_2B8 = s;
+            if (b->m_118 < s) {
+                b->m_2B8 = b->m_118;
+            }
+            b->m_2C0 = func_80026720(b);
+            if (b->m_2E8) {
+                b->m_149 = 0;
+                b->m_148 = 0;
+            }
+            func_8002726C(b, &ratio);
+            if ((u32)b->m_EC < 4000) {
+                if ((u32)b->m_EC < 2000) {
+                    b->m_2C0 = b->m_2C0 / 2;
+                } else {
+                    b->m_2C0 -= b->m_2C0 / 2 * ((u32)b->m_EC - 2000) / 2000;
+                }
+            } else if (b->m_58 == 1 && b->m_4D9) {
+                b->m_2C0 = (IABS(b->m_440) + 0x1000) * b->m_2C0 / 4096;
+            }
+            if (b->m_5CC->m_10) {
+                Vector3 n;
+                Vector3 u;
+
+                n = b->m_330;
+                u = b->m_260;
+                if (b->m_40F) {
+                    Vector3 z;
+
+                    VecSet(&z, 0, 0x1000, 0);
+                    VecCopyL(&u, &z);
+                }
+                func_80099D74(&u, 14);
+                func_8002309C(&n, u);
+                func_80023140(&n, b->m_2C0, 26);
+                func_800997D0((long *)&b->m_2F4, (long *)&n);
+            }
+        }
+        int d = 0;
+
+        if (!b->m_428 || y || flag) {
+            if (b->m_5CC->m_10) {
+                int m = 1000;
+                int c = 200;
+
+                if (b->m_58 == 2) {
+                    m = 300;
+                    c = 50;
+                } else if (b->m_58) {
+                    m = 600;
+                    c = 100;
+                }
+                d = m * b->m_29C / b->m_118 + c;
+            }
+        }
+        if (y) {
+            d = d * (127 - x * 3 / 2) / 127;
+            if (d < 0) {
+                d = 0;
+            }
+        }
+        b->m_300.vz = d;
+    }
+    if (!b->m_5CC->m_10) {
+        b->m_2B8 = b->m_118;
+    }
+    {
+        volatile int unused; // the frame's last 8 bytes
+        short r = ratio;
+        short c = b->m_28C;
+        int d = MULSHIFT(0x800, r - c, 12);
+        int lo = 0;
+        int hi = 0x1000;
+
+        if (IABS(d) < 0xCC) {
+            if (c < r) {
+                d = 0xCC;
+                hi = r;
+            } else if (r < c) {
+                d = -0xCC;
+                lo = r;
+            } else {
+                d = 0;
+            }
+        }
+        b->m_28C += d;
+        b->m_28C = b->m_28C < lo ? lo : b->m_28C > hi ? hi : b->m_28C;
+    }
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_11", func_800283D0);
+#endif
 
 static inline void VecCopy(Vector3 *d, Vector3 *s) {
     d->vx = s->vx;
