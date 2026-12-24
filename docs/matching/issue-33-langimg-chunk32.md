@@ -258,3 +258,14 @@ no separate `addu $s4, $zero, $zero`. A zero of its own (`int c = 0;`,
 always becomes the store-flag again (18 aligned): the jump pass after
 CSE finds the 0 (`reg_set_last` looks back to the last label, so only a
 label between the 0 and the `D_800D49A4` test would stop it).
+
+## Wave 11 (group 3o)
+
+`func_8005215C` (14 off): a named label between the 0 and the test
+(`c = 0; ... keep: if (D_800D49A4 == 1) c = 1;`, three placements) is
+no help: the first jump pass deletes the unused label
+(`NOTE_INSN_DELETED_LABEL` in `-dj`'s dump) before it makes the
+store-flag, which is already in `.jump` (292 off, 18 aligned). The
+original's `j` after `c = 1` (its delay slot holds the 1) shows an
+`if`/`else` whose `else` ends up empty or merged, with the hoisted
+0x200 at the join.

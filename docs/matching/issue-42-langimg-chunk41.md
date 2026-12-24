@@ -227,3 +227,15 @@ is higher, 14286 to 11636), and `at` set two tests before the original's
 (in the delay slot of the jump into the first loop). Not it: `at`
 declared in the inner block (one instruction more), `*at` for the
 tests and the second loop's start, the body as an inline function.
+
+## Wave 11 (group 3o)
+
+`func_80063A68` (23 off): without the `at` local (`&o->m_1B4` in both
+calls), or with it set after `b = o->m_1B8`, loop.c hoists the address
+into the delay slot of the jump into the first loop, as the original's;
+but then `$a0 = t` is no longer copied into the delay slots before the
+loop and after its body (77 off by position, 23 aligned, one more
+instruction). With `b = *at` for the second loop, `o`'s weighted refs go
+from 30 to 28, still above `t` (allocno priority is `floor_log2(refs) *
+refs / live`: `o` needs fewer than 16 refs, or `t` 32, to swap them). The
+greedy sweep finds nothing on either.

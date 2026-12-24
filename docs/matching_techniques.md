@@ -1623,6 +1623,16 @@ n < 100) *a -= t;`) the reload comes back. chunk_17's `func_80033720`
 (34 to 20 off); the pointer's own register and a folded constant are
 left, so it's a step, not the original's form.
 
+**A table row indexed afresh each pass: one pointer bumped between its
+words.** When the original rebuilds a row's address from the counter in
+each pass (`sll $v0, $s0, 3` in the back branch's delay slot, then
+`addu` a hoisted base and `lw` at 0 and 4) where GCC strength-reduces
+the two reads into two walking pointers (an extra saved register and a
+bigger frame), read the row through one pointer bumped in between:
+`int *e = tab[n]; int x = *e++ - 0x20; int y = *e + 0x20;`. `e[0]` and
+`e[1]` (or `tab[n][0]`, `tab[n][1]`) are still reduced. chunk_33's
+`func_800539DC`, 46 to 13 aligned with that and two other edits.
+
 ### Temporaries and folding
 
 - **A call's result in a statement of its own.** `int t =
@@ -2913,7 +2923,10 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   bne 1` is the field's value read into a local first (`int kind =
   b->m_kind; if (kind == 1)`; a `switch` gives the same). A bit tested as
   `srl 6; andi 1` instead of `andi 0x40` is `(w >> 6) & 1` on the word
-  (chunk_25's `func_8004316C`).
+  (chunk_25's `func_8004316C`). The same for a signed 1-bit field tested
+  for zero: `int on = o->m_00a; if (!on)` keeps the original's `andi 1;
+  negu; beqz`, where `!o->m_00a` is only the `andi` (chunk_33's
+  `func_800539DC`).
 - **A flag tested with `sll` and `bgez`: a signed 1-bit field compared
   with 0.** chunk_26's `func_80045A7C` tests bits 1 to 4 of a flags word
   by shifting each to the sign (`sll 29; bgez`). With `int m_b2 : 1`

@@ -405,13 +405,17 @@ void func_800537FC(Race33 *o, int a, Lap33 *l) {
 }
 
 #ifdef NON_MATCHING
-// The drawing loop: the original recomputes the table entry's address from the count each time (n * 8), ours walks more pointers (one more saved register, a bigger frame)
+// 11 off (8 aligned), scheduling only: the table's base is built in $v0 and copied to $s4 (the
+// original builds it in $s4), and the stores to the text's mode and colour, the screen's load
+// and &D_800C679C come in another order. The table row read through one pointer bumped between
+// its two words keeps GCC from strength-reducing them (the original indexes it from n each pass).
 void func_800539DC(Race33 *o, int i) {
     int k;
     Bike33 *b;
     Run33 *r;
+    int on = o->m_00a; // the flag read into an int: the original sign-extends it (negu)
 
-    if (!o->m_00a) {
+    if (!on) {
         return;
     }
     if (!D_800C679C) {
@@ -441,26 +445,23 @@ void func_800539DC(Race33 *o, int i) {
             int *p;
             int x;
             int y;
-            do {
-                D_800C6770[i] += D_800C6778[i] = (v & 0x1E00) >> 10;
-            } while (0);
+            D_800C6778[i] = (v & 0x1E00) >> 10;
+            D_800C6770[i] += D_800C6778[i];
             if (D_800C6770[i] >= 0x10) {
                 D_800C6770[i] = 0;
             }
             D_800C885C = 0;
+            D_800C885D = 0x80;
             D_800C8860 = 0xFFFFFF;
-            do {
-                D_800C885D = 0x80;
-            } while (0);
             scr = D_800C8D90;
+            n = D_800C6770[i] >> 2;
+            p = &D_800C679C + n;
             x = scr->m_1C;
             y = scr->m_20;
-            n = D_800C6770[i] >> 2;
-            p = &D_800C679C;
-            p += n;
             do {
-                int tx = D_800C677C[n][0] - 0x20;
-                int ty = D_800C677C[n][1] + 0x20;
+                int *e = D_800C677C[n];
+                int tx = *e++ - 0x20;
+                int ty = *e + 0x20;
                 func_80077BE4(*p--, 0, x + tx, y + ty);
             } while (--n >= 0);
         } else {
