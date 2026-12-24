@@ -13,7 +13,7 @@ What's here:
 
 One file, `src/langimg/chunk_28.cpp`, 0x8004970C-0x8004B4B0.
 
-19 functions: 16 match, 3 are still asm.
+19 functions: 16 match, 2 are parked, 1 is still asm.
 
 ## The settings
 
@@ -55,7 +55,7 @@ small globals.
 | `func_80049A24`, `func_80049AE8` | match | the static objects destroyed and constructed |
 | `func_80049B9C` | matches | a name formatted with a suffix |
 | `func_80049C14` | asm | 728 instructions |
-| `func_8004A774` | asm | 214 instructions |
+| `func_8004A774` | parked | the free memory shown: the first loads' order (65 off) |
 | `func_8004AACC` | matches | a buffer freed |
 | `func_8004AB0C` | matches | the static pair stopped, a virtual call |
 | `func_8004AB7C` | matches | a save's settings copied out |
@@ -145,3 +145,24 @@ the call in the kind 8 branch, then the stores to `D_800D5F58` and
 `D_800D5F30`) gave the five fields' loads and the call's arguments the
 original's registers. Left: the `D_800D48A8` table's address, which the
 original builds among the stores and GCC after them.
+
+## Group 2c, wave 4
+
+`func_8004A774` from 71 to 65 off: the printed value's `D_800C8DC4 - 16
+- n` had been folded to `D_800C8DC4 - r` (`n` is the call's result `r`
+less 16), keeping `r` in a saved register. With the margin in a local
+(`int m = 16;`, used for both `n`s and the printed value) GCC subtracts
+16 and `n` as the original; the scaled width read into a local before
+the call makes the global load after it, as the original. Left: the
+index of `D_800C5FF4` loaded first (the original loads the object's
+fields first; the statements' orders, the index or the call's argument
+in locals don't move it), which puts the rest one instruction late, and
+the scaled width's register (`$v1`, the original `$v0`, in every form
+of the product tried).
+
+`func_8004ADB0` (13 off) again: the original computes the state table's
+address between the stores (`sll` after the store to `D_800D5F30`, the
+`la` after `D_800D5F50`'s). Each of its three `do { } while (0)`s removed
+(16 to 38 off), the table's address in a pointer set after either of the
+first stores or before them (21, 22), or read through a pointer set at
+the start (22): all further off.
