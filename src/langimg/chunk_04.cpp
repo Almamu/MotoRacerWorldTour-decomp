@@ -870,7 +870,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001AFF4);
 #endif
 
 #ifdef NON_MATCHING
-/* Registers (25 off, 123 before the greedy sweeps of wave 4): the original's shape (the loop entered at its test, the first try's height placed before the loop body; the eight ctc2s as one statement with the slope's last two loaded as int), but out is copied to $t8 because $a2 holds a slope value here, and every register after that differs. The plainer for (;;) loop with the height computed inside it places that block after the loop */
+/* Registers (16 off, 11 aligned; 123 before the greedy sweeps of wave 4): the original's shape (the
+ * loop entered at its test, the first try's height placed before the loop body; the eight ctc2s as
+ * one statement). Left: the zeroed lights in another order (bk1 is zeroed first here, which gives
+ * the five their registers), the light colour's words ($v1, $a0, $a1 in the original) and the
+ * result's last two sums ($v0 kept busy past out->vy's store in the original). */
 /* A position put back on the floor (func_8001AFF4's slopes): when it's
  * under the slope of the half it's in, it's moved out along that slope's
  * normal (both halves tried when the cell has two); when it's above on the
@@ -894,11 +898,11 @@ void func_8001B15C(Grid *g, Vector3 *v, Vector3 *out, Vector3 *n) {
     int m;
 
     if (w & 0x8000) {
+        bk1 = 0;
         l0 = 0;
         l1 = 0;
         l2 = 0;
         bk0 = 0;
-        bk1 = 0;
         tries = 1;
     } else {
         int s;
@@ -911,7 +915,13 @@ void func_8001B15C(Grid *g, Vector3 *v, Vector3 *out, Vector3 *n) {
         l1 = (s & 0xFFFF) | (b[0] << 16);
         l2 = (u16)b[1] | (b[2] << 16);
     }
-    GTE_SET_LIGHT_BK(l0, l1, l2, (u16)a[0] | (a[1] << 16), (int)a[2], bk0, bk1, (int)a[3]);
+    {
+        int c7 = a[3];
+        int c4 = a[2];
+        int c3 = (u16)a[0] | (a[1] << 16);
+
+        GTE_SET_LIGHT_BK(l0, l1, l2, c3, c4, bk0, bk1, c7);
+    }
     y = 0;
     do {
         i = tries;
@@ -943,15 +953,16 @@ first:
     }
 done:
     out->vx = (x << 5) + g->m_x;
-    out->vy = (y << 5) + (g->m_y >> 8);
+    out->vy = (g->m_y >> 8) + (y << 5);
     out->vz = (z << 5) + g->m_z;
     if (n) {
         x = a[0];
         x <<= 12;
         y = a[1];
         y <<= 12;
+        z = a[2];
+        z <<= 12;
         n->vx = x;
-        z = a[2] << 12;
         do {
             n->vy = y;
         } while (0);

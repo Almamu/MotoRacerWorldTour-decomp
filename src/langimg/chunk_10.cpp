@@ -641,10 +641,8 @@ void func_80026A1C(Bike *b) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Three off, registers: the ratios' address and the gear in each other's ($v0/$v1). The address
- * m + 0x6C is its own instruction (not folded into the load) only when taken in the test, after
- * m_28C's (rp = m->m_ratio, c > 0): from 9 off */
+/* The address m + 0x6C is its own instruction (not folded into the load) only when taken in the
+ * test, after m_28C's (rp = m->m_ratio, c > 0). */
 /* The engine speed's step: the torque (func_8002675C) over the engine's
  * inertia (more through the clutch and the gear), less a drag when free
  * in the air, by the clutch's slip (m_290); capped on the ground while the
@@ -665,7 +663,12 @@ void func_80026BCC(Bike *b) {
         in += MULSHIFT(MULSHIFT(m->m_44, (m->m_08 << 12) / m->m_ratio[b->m_gear], 12), c, 12);
     }
     if (b->m_5CC->m_18 && b->m_28C > 0 && (rp = m->m_ratio, c > 0)) {
-        int r = rp[b->m_gear];
+        int r;
+
+        /* the byte offset in d, which lives on to the clamp below: a pseudo for
+         * global alloc, so rp gets $v0 and the offset $v1 as the original */
+        d = b->m_gear << 2;
+        r = *(int *)((u8 *)rp + d);
         int q;
         int d2;
 
@@ -716,9 +719,6 @@ void func_80026BCC(Bike *b) {
         b->m_2BC = b->m_2BC < lo ? lo : hi < b->m_2BC ? hi : x;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_10", func_80026BCC);
-#endif
 
 /* The steering asked for, clamped to the top speed (0x118). */
 static inline void Steer10(Bike *b) {

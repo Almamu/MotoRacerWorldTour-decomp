@@ -3531,6 +3531,21 @@ chunk_08's `func_80022454` stores `st` as its angles' z: `zz = (short)st;
 SVecSet08(&ang, in->m_70, in->m_72, zz);`, with `zz` the joint's z
 further down, matched (8 to 0 off); the pointer, x and y then take
 `$v0`, `$v1` and `$a2` as the original's.
+The same works the other way, to let a global pseudo have a register a
+block's local takes first: chunk_10's `func_80026BCC` reads `rp[b->m_gear]`
+with `rp` set in the `if`'s test (so global), and the gear's `<< 2`, local,
+took `$v0` before `rp` could. `d = b->m_gear << 2; r = *(int *)((u8 *)rp +
+d);`, with `d` the clamp's result further down, makes the offset global
+too, and `rp` gets `$v0` (3 to 0 off). The index itself in `d` (`rp[d]`)
+wasn't enough: the `<< 2` was still a local of its own.
+
+**Zeroing moves' order picks registers.** Several variables set to 0 in
+one arm of an `if` and computed in the other are global pseudos of nearly
+equal priority; the arm's order changes their live ranges by an insn or
+two. chunk_04's `func_8001B15C` gives five light words the original's
+registers only with `bk1 = 0;` written first (23 to 18 aligned), though
+the moves then come out in that order (5 instructions off for 10 fixed).
+`tools/regprio.py` shows the margins.
 
 **One variable split in blocks to lose a register.** The other way round:
 one variable reused for several values sums their references into one

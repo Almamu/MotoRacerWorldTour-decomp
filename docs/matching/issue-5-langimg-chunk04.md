@@ -50,7 +50,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001AD78`, `func_8001AD9C`, `func_8001AE40` | match | a ratio, an interpolation, a plane crossing |
 | `func_8001AF3C`, `func_8001AFB0` | match | positions to cells and back |
 | `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers (36 off, from 66, wave 4) |
-| `func_8001B15C` | parked | a position put back on the floor along the slope's normal (GTE): registers (25 off, from 123, wave 4) |
+| `func_8001B15C` | parked | a position put back on the floor along the slope's normal (GTE): registers (11 off aligned, from 123, wave 9) |
 | `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors) |
 | `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
 
@@ -169,3 +169,28 @@ bottom, past the call's exit, rather than tested at the top. Found by a few
 loop shapes compiled side by side. The `while (k && ...)` form with
 `-fno-rerun-cse-after-loop` also matches, but that flag breaks
 `func_8001983C`, `func_80019FBC` and `func_8001AD9C`.
+
+## Wave 9, group 1m: `func_8001B15C` (23 aligned to 11)
+
+- **The zeroed lights' order.** `bk1 = 0;` first in the `w & 0x8000`
+  arm gives `l0` and `bk1` the original's `$t2`/`$t3` (their priorities
+  are within a few insns of live range of each other); the five zeroing
+  moves then come out in another order than the original's (l0, l1, l2,
+  bk0, bk1), but every register in the set-up is right (23 to 18). The
+  other arm's statement order (bk1 before or after the table read, 24
+  orders with the zeroes as the original's) didn't move them: 23 at best.
+- **The light colour's three words as locals**, read `a[3]`, `a[2]` then
+  the packed `a[0] | a[1] << 16` (18 to 16). Still the original's `$v1`,
+  `$a0`, `$a1` for the packed word, `a[2]` and `a[3]` aren't reached.
+- **`out->vy = (g->m_y >> 8) + (y << 5);`** (16 to 14): the two operands
+  take the original's `$v0`/`$v1`, though the sum then goes to `$v1`.
+- **The normal's three words shifted in place, in order** (`x = a[0]; x
+  <<= 12; y = ...; z = a[2]; z <<= 12;`, then the stores, `n->vy`'s in the
+  sweep's `do { } while (0)`): the loads and shifts in the original's
+  order (14 to 11). Shifting into new values (`x = a[0] << 12`) or storing
+  `x << 12` puts the whole function in other registers (48 or more).
+- Left: the zero moves' order, the colour's registers and `out`'s last
+  two sums: in the original `$v0` is still busy when `g->m_z` is loaded
+  after `out->vy`'s store (so `m_z` takes `$a0` and `z << 5` `$v1`).
+  Every order of the three `out` stores and the sums in temporaries are
+  13 to 40.

@@ -228,3 +228,18 @@ here the cut goes into the delay slot, and that body's MULSHIFT takes
 other registers (the shift in `$t4` for `$t5`). The cut in its own local
 there (22), the body through an inline (47), and the cut in a do-while
 (47) didn't do it; the permuter (30 minutes) found nothing.
+
+## Wave 9, group 1m: `func_8001E458` (still 20)
+
+- **The near half's `zmax - z0` in a local before its test** (`do { int
+  d0 = zmax - z0; if (h < -0x1000) xa = x0 + MULSHIFT(sa, d0, 12); }
+  while (0);`) puts the cut before the test and the subtraction in its
+  delay slot, as the original: no runs out of place. But `z0` and `z2`
+  then swap `$s2`/`$s3` throughout (30 aligned): `z0`'s live range drops
+  from 163 to 161 against `z2`'s 162 (39 references each). Writing the
+  tests and cuts with `z0`/`z2` instead of `z` (CSE folds them back), the
+  rotation's copies in other orders, the colour reads before `z2`'s and
+  the later uses of `z0` moved were all 29 or more; `d0` in `ret` the
+  same. Kept in the write-up only, as a lead: something that adds two
+  insns of `z0`'s life, or a reference to `z2`, would make it 0 runs and
+  probably the original's registers.
