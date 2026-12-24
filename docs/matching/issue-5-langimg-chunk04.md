@@ -49,7 +49,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001ACE4` | parked | a plane test through the GTE: scheduling, registers |
 | `func_8001AD78`, `func_8001AD9C`, `func_8001AE40` | match | a ratio, an interpolation, a plane crossing |
 | `func_8001AF3C`, `func_8001AFB0` | match | positions to cells and back |
-| `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers (36 off, 29 aligned, group 1s) |
+| `func_8001AFF4` | parked | the floor's height under a position, by the slope of the cell's half (GTE): registers (4 off, 3 aligned, group 1ac) |
 | `func_8001B15C` | match | a position put back on the floor along the slope's normal (GTE; group 1ab: the light matrix as five `GTE_CTC2`s) |
 | `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors; 73 aligned, group 1u) |
 | `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
@@ -540,3 +540,23 @@ stores or loads with no call between them).
   plane's three moves or `GTE_GET_MAC`, in all 15 combinations, is at best
   34 aligned (`GTE_GET_MAC` alone, not kept); `func_8001ACE4`'s four
   macros split in all combinations are 15 aligned at best (13 now).
+
+## Group 1ac: `func_8001AFF4` (23 to 3 aligned)
+
+- `func_8001B15C`'s form (the slope's three words read into `c4`, `c7`,
+  `c3` first, all eight as `GTE_CTC2`s, the zeroing without its `do`s)
+  was 19 aligned with `GTE_SET_IR(dx, 0, dz)`'s 0 a reload's `$s0`. As
+  three `GTE_MTC2`s with the 0 a variable `dy` set to 0 between `dx` and
+  `dz` it is 10 aligned: the 0 is a pseudo of its own, born where the
+  original's `addu $a1, $zero, $zero` is, and local alloc gives it `$a1`
+  (set after `dz`, it's `$v0` and 14; before `dx`, 40; `GTE_MTC2(0, 10)`
+  is the reload again). A constant in `GTE_SET_IR` or a `dy` passed to it
+  is folded back.
+- Then `bk0 = 0;` before `l2 = 0;` in the zeroing arm (a swap sweep)
+  shortens `l2`'s life so that it's allocated before `b`: `b` and `l2`
+  get the original's `$t2` and `$t1` (3 aligned), but those two zeroes
+  are now in each other's order.
+- Left besides: the quotient in `$a0` (local alloc ties it to the
+  dividend; the original's is the divisor's `$v1`). The quotient or
+  divisor in variables, `m <<= 12` first (that ties it to the divisor,
+  but in `$v0`, 10 aligned) or `d` reused for it are no better.

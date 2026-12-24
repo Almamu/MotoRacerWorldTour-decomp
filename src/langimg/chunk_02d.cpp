@@ -148,7 +148,6 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
     int flag;
     int opz;
     int sxy;
-    register int r asm("$9");
 
     func_80098674(&c->m_view, m, rp);
     {
@@ -191,25 +190,19 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
     if (o->m_54) {
         page = o->m_54 ? o->m_54 : prim[1];
     }
-    r = 0xFF00FF00;
-    GTE_MTC2(r, 0);
-    r = 0;
-    GTE_MTC2(r, 1);
-    r = 0x1000000;
-    GTE_MTC2(r, 2);
-    r = 0;
-    GTE_MTC2(r, 3);
-    r = 0x100;
-    GTE_MTC2(r, 4);
-    r = 0;
-    GTE_MTC2(r, 5);
+    GTE_MTC2(0xFF00FF00, 0);
+    GTE_MTC2(0, 1);
+    GTE_MTC2(0x1000000, 2);
+    GTE_MTC2(0, 3);
+    GTE_MTC2(0x100, 4);
+    GTE_MTC2(0, 5);
     GTE_RTPT();
     GTE_CFC2(flag, 31);
     GTE_NCLIP();
     GTE_MFC2(opz, 24);
     if (opz > 0) {
-        GTE_MTC2(r, 0);
-        GTE_MTC2(r, 1);
+        GTE_MTC2(0, 0);
+        GTE_MTC2(0, 1);
         GTE_RTPS();
         GTE_MFC2(sxy, 14);
         if ((o->m_prim[0] & 7) == 1) {
