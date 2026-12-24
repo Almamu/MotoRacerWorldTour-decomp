@@ -4282,6 +4282,17 @@ the first got `$v0`.
   loops shifted (73 off aligned). One pointer per packet, declared in the
   loop body (`u32 *q, *p, *r;`: the line, the draw mode on, the copy),
   makes them block locals and gives the original's registers (2 off).
+- **A block local that dies twice is global alloc's.** Local alloc only
+  takes a pseudo that is used in one block and dies once (local-alloc.c
+  gives a quantity only to `REG_N_DEATHS == 1`; the `.lreg` dump says
+  "dies in 2 places"); any other goes to global alloc, which runs after
+  local alloc and takes what the locals left. A variable whose value is
+  handed on through a copy and then set again (`r = p; p = r + 2;` with
+  `r` the CSE head, so `p` dies at the copy) dies twice even in one
+  block: chunk_68's `func_8009AA2C` got the original's instructions that
+  way, but its pointer went from `$v1` to `$t0` and the asm's outputs
+  took `$v1` (2 to 52 aligned). `tools/regprio.py` lists such a pseudo
+  in global alloc's order although it lives in one block.
 - **One `mtc2` per `asm`.** With the three channels in one
   `GTE_SET_IR(r, g, b)`, all three die at the same instruction, so the
   one loaded first lives longest and comes last in global alloc's order.
@@ -5650,6 +5661,11 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   scope with a later use, or with a dead `r = 0;` after the loop, makes
   it the head and gives the original's `addiu`, but `r` is then global
   and takes other registers; a block-local `r` can't outlive the block.
+  Group 2u: a dead `r = 0;` after each loop, `r` declared just outside
+  it, keeps `r` local (flow deletes the store) and the head, but `p`
+  then dies twice and is global alloc's ("A block local that dies twice
+  is global alloc's", above); with the line's pointer a variable of its
+  own, local alloc ties `r` to `p` and the copy goes.
 - **A pointer copied right after its load** (chunk_16's `func_80032A14`
   and `func_80031500`): the original loads the motor (`lw $a0,
   0x5A0($s0)`), copies it (`addu $a2, $a0`) and reads one field through
