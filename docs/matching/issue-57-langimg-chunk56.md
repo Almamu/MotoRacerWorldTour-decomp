@@ -156,3 +156,11 @@ small globals.
 - `func_80082FA8` (4 off): the dashes' pointer as its own variable, the
   word stored without the `do { } while (0)`, the constant written in the
   store, `q += 4`: none better (`q += 4` the same, the rest worse).
+
+## Wave 4, group 4 (tries, nothing kept)
+
+- `func_80082FA8` (4 off): the dashes' word stays stored through `b +
+  0xBB` with the value in `$v1` whatever the form: its own variable, the
+  `q` reset inside the `do`, `q += 4`, a `Packed56 *` local (in the block or
+  at the top, set in both branches), a dead `b = 0;` before the store. The
+  permuter's only wins read an uninitialised pointer.
