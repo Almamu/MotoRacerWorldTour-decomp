@@ -261,7 +261,8 @@ struct Slot31 {
 // Both named for their fifth entry (the bikes are walked from the last)
 extern Slot31 D_800D5E69;
 extern int D_800D5F68;
-int func_8004F908(void *o, Vec31 *v, int c, Vec31 *n);
+struct Wk31;
+int func_8004F908(void *o, Vec31 *v, struct Wk31 *c, Vec31 *n);
 Vec31 *func_80099834(Vec31 *v, Vec31 *a);
 int func_80099B88(Vec31 *a, Vec31 *b);
 Vec31 *func_800996D4(Vec31 *d, int k, Vec31 *s);
@@ -374,7 +375,7 @@ int func_8004F83C(void *o, Vec31 *v, int c) {
     int r;
 
     d = *v;
-    r = func_8004F908(o, &d, c, pn);
+    r = func_8004F908(o, &d, (Wk31 *)c, pn);
     if (r & 2) {
         func_80099834(&d, v);
         pa = &a;
@@ -387,7 +388,138 @@ int func_8004F83C(void *o, Vec31 *v, int c) {
     return r;
 }
 
+// A walker on the floor's grids (chunk_04's Walk04): its cell, and where it is
+struct Wk31 {
+    char *m_00;
+    int m_04;
+    Vec31 m_08;
+    Vec31 m_14; // the cell's side plane hit
+
+    Wk31() asm("func_8001A62C");
+    // _._4Wk31, func_8001A63C (undefined_syms_manual.txt): with an asm label GCC 2.91 drops the
+    // destructor's calls from an array's cleanup loop
+    ~Wk31();
+};
+// A point, with an empty constructor
+struct P31 {
+    Vec31 v;
+
+    P31() {
+    }
+};
+extern "C" {
+// The five probes' offsets, in 256ths: x, y and z by 3 bytes
+extern signed char D_800C66EC[], D_800C66ED[], D_800C66EE[];
+extern signed char D_800C66FC[];
+extern int D_800D5F38;
+int func_8001B350(Wk31 *w, Vec31 *v);
+int func_8001AFF4(char *g, Vec31 *v, int a);
+void func_80096E28(void *e, Vec31 *out, int shift);
+int func_8009931C(Vec31 *v);
+}
+
+static inline void WkCopy31(Wk31 *d, Wk31 *s) {
+    d->m_00 = s->m_00;
+    d->m_04 = s->m_04;
+    VecCopyL31(&d->m_08, &s->m_08);
+    VecCopyL31(&d->m_14, &s->m_14);
+}
+
+#ifdef NON_MATCHING
+/* v kept on the floor: five probes around it walked to their cells; bit 0 when the centre one
+ * is under the floor (v raised to it), bit 1 when a side one hit a wall (v moved to the nearest,
+ * n its plane). About 37 instructions off, registers and order only: the original puts the
+ * tables' addresses in their registers whole (lui/addiu into $fp), D_800D5F38's index in $v0,
+ * and orders the second loop's loads otherwise. What got it there: the walkers' array a class
+ * with its constructor and destructor (the loops are GCC's), the copies field by field (a block
+ * move takes $t7-$t9 as spill registers, the original reloads everything through $t6), the
+ * constant 1 tested (a pseudo that reload rematerialises), separate counters for the loops,
+ * min and found declared in the second's block, the tables through three pointers. */
+int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
+    int hit[5];
+    P31 pos[5];
+    Wk31 w[5];
+    Vec31 best;
+    Vec31 d;
+    Vec31 t;
+    int on;
+    int r;
+    int i;
+    int y;
+    int one;
+    signed char *px;
+    signed char *py;
+    signed char *pz;
+    int j;
+
+    px = D_800C66EC;
+    py = D_800C66ED;
+    pz = D_800C66EE;
+    r = 0;
+    one = 1;
+    on = D_800C66FC[D_800D5F38];
+    for (i = 0; i < 5; i++) {
+        int k;
+
+        VecCopyL31(&pos[i].v, v);
+        pos[i].v.x += px[i * 3] << 8;
+        pos[i].v.y += py[i * 3] << 8;
+        pos[i].v.z += pz[i * 3] << 8;
+        WkCopy31(&w[i], c);
+        k = func_8001B350(&w[i], &pos[i].v);
+        hit[i] = k >= 0;
+        if (k >= 0) {
+            func_80096E28(w[i].m_00 + (k * 4 + 0x1C), &w[i].m_14, 12);
+        }
+    }
+    if (one) {
+        int h;
+
+        y = pos[0].v.y;
+        h = func_8001AFF4(w[0].m_00, &w[0].m_08, 0);
+        if (y < h) {
+            r = 1;
+            v->y += h - y;
+        }
+    }
+
+    if (on) {
+        u32 min;
+        int found;
+
+        min = -1;
+        found = 0;
+        for (j = 1; j < 5; j++) {
+            if (hit[j]) {
+                u32 l;
+                signed char oz = pz[j * 3];
+
+                found = 1;
+                d.x = w[j].m_08.x - (px[j * 3] << 8);
+                d.y = v->y;
+                d.z = w[j].m_08.z - (oz << 8);
+                func_800998D0(&t, &d, &c->m_08);
+                l = func_8009931C(&t);
+                if (l < min) {
+                    min = l;
+                    VecCopyL31(&best, &d);
+                    if (n) {
+                        VecCopyL31(n, &w[j].m_14);
+                    }
+                }
+            }
+        }
+        if (found) {
+            r |= 2;
+            v->x = best.x;
+            v->z = best.z;
+        }
+    }
+    return r;
+}
+#else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_8004F908);
+#endif
 
 void func_8004FE38(void *a, u8 *b, int c) {
     func_8004F83C(a, (Vec31 *)(b + 0xF8), c);

@@ -10,3 +10,7 @@ D_800CBD58_far = 0x800CBD58;
 _._4A51c = 0x80078A34;
 __throw = 0x800A63D4;
 terminate__Fv = 0x800A63DC;
+
+/* chunk_31's walker class (Wk31, chunk_04's Walk04): its destructor as GCC names
+ * it, for the array of five in func_8004F908. */
+_._4Wk31 = 0x8001A63C;
