@@ -68,7 +68,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 | `func_8009A0B0` | parked | the players' HUD: registers (88 off) |
 | `func_8009A524`, `func_8009A61C`, `func_8009A740` to `func_8009A93C` | match | the menu's slots, callbacks and counters |
 | `func_8009A9A4` | matches | a cubic ease |
-| `func_8009AA2C` | parked | a lap's graph: the eased curve through its three points, the frame and the ticks (81 off, registers) |
+| `func_8009AA2C` | parked | a lap's graph: the eased curve through its three points, the frame and the ticks (73 off, registers) |
 
 ## Group 5, wave 4
 
@@ -128,3 +128,18 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   8` and a read back, the stores through the global, the tag through the
   new pointer, a `"memory"` clobber on the link: all worse. A permuter run
   (several thousand iterations) found nothing real.
+
+## Group 5, wave 8
+
+- `func_8009AA2C` from 81 to 73 off, still parked. The ticks' last link
+  now reads `D_800C8C70` again, as the original: the line's tag is stored
+  through a pointer variable (`u32 *t = r + 2; *t = 0x03000000;`). As
+  `r[2]` the store is marked as in a struct, and GCC 2's alias heuristic
+  takes such a store as unable to change a scalar global
+  (matching_techniques.md, "Types"). The opcodes all match now.
+- Left: registers. The links' two outputs come out `$a0`/`$v1` where the
+  original has `$a1`/`$a0`, and the lines' temporaries are one register
+  off. All 63 mixes of `ADD_PRIM68` and `ADD_PRIM68_E` in the ticks' loops
+  were no better. A local copy of the global for the link, a `volatile`
+  read and a permuter run (6,500 iterations) didn't help either.
+

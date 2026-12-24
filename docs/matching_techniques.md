@@ -1639,6 +1639,15 @@ to 0).
   a block of the body its locals took new slots past the freed ones
   (frame 0x140), as an inline taking the result matrix (`Turn43(m,
   &f)`) they're one slot of the inline's frame, as the original's 0x130.
+- **Frame addresses computed at each use: calls through an inline taking
+  pointers.** When the original passes `&r` and `r.t` as fresh `addiu ..,
+  $sp, ..` at each call but keeps another local's address in a saved
+  register, the calls are an inline's. chunk_65's `func_80093150` makes a
+  matrix product and turns the translation (`func_80098674(a, b, o);
+  func_8009887C(b->t, o->t); func_800997D0(o->t, a->t);`, CompMatrix's
+  steps): written out, GCC put `&r`, `r.t` and `&m` each in a saved
+  register; as `Comp65(pm, &cam->m_00, &t)`, with `MATRIX *pm = &m` passed
+  in and used again for the next product, only `pm` is (357 to 46 off).
 - **One term of a sum through an inline.** When the original copies an
   address from register to register between loads of the same array row
   (`addu $v1, $a3, $zero`, then `lh ..($v1)`), one of the loads is in a
@@ -2112,6 +2121,18 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   in its source the global was a field of a struct. A one-field struct
   view of the address for the test (`extern Word26 D_800D5F0C_s
   asm("D_800D5F0C");`) gives the reload; an array view doesn't.
+- **The other way round: a global kept across stores it should be read
+  again after.** A store through `p[2]` (a pointer and an index, or `*(p +
+  2)`) is marked as in a struct too, so GCC keeps a global it read before
+  it (`/s` on the `mem` in an `-ds` dump); `p[0]` folds to `*p`, a plain
+  scalar store, which makes it read the global again. chunk_68's
+  `func_8009AA2C` stores a packet's tag as `r[2]` after setting
+  `D_800C8C70`, and the original reads `D_800C8C70` again for the link:
+  through a pointer variable (`u32 *t = r + 2; *t = 0x03000000;`) the
+  store is a plain one and GCC reloads it too (81 to 73 off). An `ADD_PRIM`
+  of the global passes it as a `mem` operand, so even a local copy taken
+  just before (`p = D_800C8C70; ADD_PRIM(ot, p);`) doesn't change this:
+  it's the store that decides.
 
 - **A flag tested with `sll` and `bgez`: a signed 1-bit field compared
   with 0.** chunk_26's `func_80045A7C` tests bits 1 to 4 of a flags word
@@ -2432,6 +2453,19 @@ consecutive words (0x34, 0x38, 0x3C) and yours leave gaps (0x38, 0x40,
 global alloc on, and yours got registers first: the register pressure
 differs before reload, not in it (chunk_06's `func_8001EAF4`, still
 parked for this).
+
+**Reading global alloc's order.** When two saved registers come out
+swapped, `--cflags=-dg` lists the pseudos in the order global alloc takes
+them (`;; N regs to allocate: ...`, highest priority first) and where each
+went (`Register dispositions`); `--cflags=-dl` gives each pseudo's weighted
+references and live length (`Register 80 used 14 times across 426
+insns`). The priority is about `floor_log2(refs) * refs / length`, the
+references weighted by loop depth, so you can work out which pseudo has
+to gain or lose a reference. In chunk_65's `func_80093150` the view (14
+refs over 426 insns) came just before the face list's address (3 refs
+over 35) and took `$s4`; the original's has the list first. A
+`do { } while (0)` around the face loop (one more loop level for the
+list's references) gave the list `$s4` and the view `$s5` (16 to 5 off).
 
 ### Saved register order
 
