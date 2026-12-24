@@ -571,3 +571,19 @@ each kept swap checked to keep the meaning):
   in `func_80083380` (the result of `func_800A5CD0` or each
   `func_800A6000` in its own variable; the second's 3 to 31 off) or
   `func_80084E1C` (`func_80085284`'s result copied into `list`).
+
+## Group 5aa
+
+- `func_8008388C` (23 aligned): #707's nested inlines tried, all worse.
+  An outer inline storing 0x04 (and 0x10) and then calling `Set57` with
+  the same row (31 aligned, 107 built); `T3(row, a, b, c)` storing 0x04
+  and 0x18 directly and 0x1C through a one-store inline, or calling a
+  two-store inline (32, 109 built); the values computed in the inline's
+  body from `w`, `tw`, `fh` instead of passed in (37, 108 built); the row
+  in a named local (32 to 36, 107 built); 0x04 through a one-store
+  inline taking the row (33). The original computes each value after the
+  previous store (an inline's arguments are all computed before its
+  body), so the stores look like separate statements in the order 0x08,
+  0x04, 0x10, 0x18, 0x1C; written so, the registers move everywhere (42).
+- `func_80083380` (3): the `-0xFF` in a local of its own, as `~0xFE`, or
+  as a `UInt57` copied whole: no change (the copy is 27 aligned).
