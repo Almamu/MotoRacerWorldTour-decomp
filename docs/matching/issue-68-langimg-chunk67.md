@@ -79,7 +79,7 @@ globals.
 | `func_80098D1C` | matches | a random number |
 | `func_80098DD4`, `func_80098E38` | match | minima and maxima |
 | `func_80098E9C` | matches | a normalisation to 4096 |
-| `func_80098F94` | parked | a scaling to `1 << s`: registers |
+| `func_80098F94` | parked | a scaling to `1 << s`: three copies (10 off aligned) |
 
 ## Second pass
 
@@ -270,3 +270,19 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
   component through a second variable, the abs written out or as a
   ternary: 61 to 63. Built, ours is 82 instructions to the original's 85
   (its copies of each loaded component and the `nop` after each `j`).
+
+## Group 5, wave 7
+
+Counted aligned (difflib over the two instruction lists), as an
+instruction missing shifts every later one by position.
+
+- `func_80098F94` from 33 off aligned to 10 (61 by position): each
+  component's result stored once after its `if`/`else` (`r`) and the abs
+  in a local (`a = ABS67(t); if (a < lim)`); the rest is the copy of each
+  loaded component the original makes (`lw $a0`, then `addu $a1, $a0`,
+  the abs from `$a1`), which nothing here gives: a second variable, an
+  inline taking the value, or reading it twice all compile to one
+  register. chunk_68's `func_800990E8` is the same code.
+- `func_80098BD8` from 46 off to 37 aligned (40 by position): a greedy
+  `tools/sweep.py` pass, three swaps of independent products and stores
+  and a `do { } while (0)` around `m[1][2]`'s.

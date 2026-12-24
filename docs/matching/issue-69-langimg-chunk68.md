@@ -56,7 +56,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800990E8` | parked | the normaliser: registers around `ABS` and the helper |
+| `func_800990E8` | parked | the normaliser: three copies (10 off aligned) |
 | `func_8009923C`, `func_8009931C` | parked | the length (32-bit root with the GTE's count; 64-bit root) |
 | `func_800993C8`, `func_80099454` | parked | the squared length, plain or shifted: the halves' registers |
 | `func_800994F0` to `func_800998D0` | match | scale (by an integer or in fixed point), divide, negate, add, subtract (15 functions) |
@@ -184,3 +184,11 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   variable), none better. The same search took `func_80099454` from 16
   to 15 (the same high sum, the third square's low word in `l2`) and
   found nothing for `func_8009923C`.
+
+## Group 5, wave 7
+
+- `func_800990E8` from 31 off aligned to 10, written as chunk_67's
+  `func_80098F94` (the same code): each value stored once after its
+  `if`/`else`, the abs in a local; `ScaleDiv`, the inline it went through,
+  is gone. Left: the original's copy of each loaded value (`addu $a1,
+  $a0, $zero`), three instructions this has fewer.

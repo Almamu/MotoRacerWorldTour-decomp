@@ -307,22 +307,28 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_800831BC);
 /* A time written into text i: a colour code, minutes, seconds and
  * hundredths (and a symbol when under a minute). */
 #ifdef NON_MATCHING
-// Registers: the original keeps the time in $a0 and the minutes in $a1, and stores the colour code through $t0
+// Registers only (3 off, from 72): the original stores the colour code -0xFF
+// through $t0, where GCC takes $v0.
 void func_80083380(Txt57 *t, int i, int v, int c) {
     char *p = t->m_18[i];
     int col;
     int m;
     int sec;
     int cs;
+    int a;
 
     t->m_00[i] = 0;
-    if (v < 0) {
-        v = -v;
+    // A copy of the time: it takes $a0 (the call's argument) before the test.
+    a = v;
+    if (a < 0) {
+        a = -a;
         col = 0xFF;
     } else {
         col = 0xFF00;
     }
-    if (func_800A5CD0(v, &m, &sec, &cs)) {
+    if (func_800A5CD0(a, &m, &sec, &cs)) {
+        int mins;
+
         if (m >= 60) {
             m = 59;
         }
@@ -333,10 +339,13 @@ void func_80083380(Txt57 *t, int i, int v, int c) {
             *p++ = ' ';
             *p++ = ' ';
         }
+        // The minutes read before the colour's store (the original's lw
+        // ahead of the swl), into $a1 for the call.
+        mins = m;
         ((UInt57 *)p)->v = (col << 8) | 1;
         p += 4;
-        if (m > 0) {
-            p = func_800A6000(p, m, 1, '0');
+        if (mins > 0) {
+            p = func_800A6000(p, mins, 1, '0');
             *p++ = ' ';
             *p++ = ':';
             *p++ = ' ';

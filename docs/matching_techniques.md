@@ -614,6 +614,12 @@ at each position.
   nothing moves past them either: the translation the original computes
   before setting the rotation is computed before `GTE_SET_ROT_VA` in the
   source, not inside `GTE_SET_TRANS`'s arguments.
+  The other way round, a local whose address was passed to a call (`m`
+  in `func_800A5CD0(v, &m, &sec, &cs)`) is read again after each store
+  through a pointer: when the original's load of it comes before such a
+  store, read it into a local there (`mins = m;`) and use the local after.
+  chunk_57's `func_80083380` (from 12 aligned to 3; the local also took
+  the call's argument register, `$a1`, as the original's).
 
 **A store the scheduler won't leave first: two volatile stores.** chunk_57's
 `func_800846AC` stores its six arguments into a table, the first through

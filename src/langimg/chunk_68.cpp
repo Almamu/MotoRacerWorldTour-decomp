@@ -239,19 +239,14 @@ void func_8009A888(Menu68 *m);
 // The game's abs, as a macro: sra, xor, subu where GCC's builtin branches
 #define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
-// A value shifted left by sh and divided by n, through func_80097A68
-// when the shift would overflow
-static inline int ScaleDiv(int x, int sh, int n, int lim) {
-    if (ABS(x) < lim) {
-        return (x << sh) / n;
-    }
-    return func_80097A68(x, sh, n);
-}
-
 #ifdef NON_MATCHING
-// Registers: the original copies each value before its abs, and computes
-// the limit after the first load
-/* The vector scaled to a length of 1 << sh. */
+// 10 off aligned (from 31), as chunk_67's func_80098F94 (the same code):
+// the original loads each value into one register and copies it into
+// another ($a1) before its abs; the copy is missing here. Each value stored
+// once after its if/else (r), the abs in a local (a): the original's order.
+/* The vector scaled to a length of 1 << sh, each component shifted left by
+ * sh and divided by the length (through func_80097A68 when the shift would
+ * overflow). */
 void func_800990E8(Vector3 *v, int sh) {
     int n = func_8009931C(v);
     int lim;
@@ -268,11 +263,33 @@ void func_800990E8(Vector3 *v, int sh) {
         v->vz = vz;
     }
     if (n) {
-        x = v->vx;
+        int r, a;
+
         lim = 1 << (30 - sh);
-        v->vx = ScaleDiv(x, sh, n, lim);
-        v->vy = ScaleDiv(v->vy, sh, n, lim);
-        v->vz = ScaleDiv(v->vz, sh, n, lim);
+        x = v->vx;
+        a = ABS(x);
+        if (a < lim) {
+            r = (x << sh) / n;
+        } else {
+            r = func_80097A68(x, sh, n);
+        }
+        v->vx = r;
+        x = v->vy;
+        a = ABS(x);
+        if (a < lim) {
+            r = (x << sh) / n;
+        } else {
+            r = func_80097A68(x, sh, n);
+        }
+        v->vy = r;
+        x = v->vz;
+        a = ABS(x);
+        if (a < lim) {
+            r = (x << sh) / n;
+        } else {
+            r = func_80097A68(x, sh, n);
+        }
+        v->vz = r;
     }
 }
 #else
