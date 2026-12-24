@@ -1858,6 +1858,9 @@ to 0).
   after the locals: an aggregate rounds to 8 bytes and moves the frame,
   a plain `int` stays in a register or goes away (chunk_06's
   `func_8001DA44`, wave 2).
+  chunk_11's `func_800283D0` needed 8 more bytes of frame (0x80 for
+  0x78) with every local in its place: `int unused[2]` or `short[4]`
+  changed nothing, a `Vector3` added 16, a `volatile int` the 8.
 - **An unused aggregate still takes its stack slot.** GCC 2.91 gives
   every local struct or array its slot whether it's used or not, so
   frame bytes the code never touches can come from a declared, unused
@@ -1964,6 +1967,28 @@ right after the block's pointers are set (`Vector3 *h = &b->m_330`) had
 GCC set a pointer before the flag's load, with a `nop` after it; `int a =
 b->m_14A;` declared before the pointers loads it first (chunk_12b's
 `func_8002993C`, 2 opcode runs to none).
+
+**An absolute value whose branch tests the call's result.** `g =
+func(...); g = g < 0 ? -g : g;` (or `if (g < 0) g = -g;`) has the
+branch test `g` after its copy from `$v0`, a `nop` in the delay slot;
+the original's `bgez $v0` with the copy `addu $a0, $v0, $zero` in its
+delay slot and `negu $a0, $a0` after is `g = g >= 0 ? g : -g;` (chunk_11's
+`func_800283D0`: the size right and no opcode runs out of place, 438 off
+to 152). The same form for `v = g >= 0 ? g : -g` later in the function.
+
+**A constant vector through an inline setter.** `z.vx = 0; z.vy = 0x1000;
+z.vz = 0;` then a copy of `z` had GCC know all three words; the
+original reloads the first (`sw $zero, 0x48($sp)`, then `lw $v1,
+0x48($sp)`) and knows the other two, which `VecSet(&z, 0, 0x1000, 0)`
+(stores through the pointer parameter) gives (chunk_11's
+`func_800283D0`, 5 runs to 2). An initializer (`Vector3 z = {0, 0x1000,
+0}`) copies it from the data instead.
+
+**A clamp of a field just stored reads it back.** `b->m_E4 = s; b->m_E4 =
+b->m_E4 < -m ? -m : b->m_E4 > m ? m : b->m_E4;` gave the original's
+branches (the value in the register it was stored from); clamping `s`
+itself into the store compiled to other tests (chunk_11's
+`func_800283D0`, 23 runs to 20).
 
 **A bitfield compared with a constant is a mask test.** `e->m_kind5 == 1`
 on a signed 5-bit field becomes `andi 0x3E` and a compare with 2; where
@@ -2336,6 +2361,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `func_8009975C` declared `void` (the vector copied after it took `$v0`
   first, 4 off to 0), chunk_41's `func_80064608` with `func_8001B350`
   declared `int` (a field's reload after it in `$v1`, 2 to 0).
+  chunk_10's `func_80025614` (724 instructions) needed both
+  `func_8009975C` and `func_800998D0` `void`: 16 off, registers only, to
+  4 to 0, the copies after each call taking `$v0` first. The permuter
+  found the first; on a function with many vector calls, run `ret`
+  before the permuter.
   Virtual calls too: chunk_23's `func_80040E98` calls four methods whose
   result it drops through a `void` function pointer (`VCALL1V`); through
   an `int` one the function pointer took `$v0` and the vtable `$v1`, the

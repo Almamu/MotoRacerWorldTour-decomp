@@ -17,7 +17,7 @@ checks, no small globals (`langimg.chunk_11_*`).
 |---|---|---|
 | `func_80027614` | matches | the automatic gearbox (wave 4) |
 | `func_80027A90` | matched | the time to 100 km/h (60 mph) and over a distance, shown as text (wave 4, group 1b) |
-| `func_800283D0` | asm | 927 instructions |
+| `func_800283D0` | parked | the bike's engine and drive for a frame: 27 off, 3 opcode runs (the kind-0 drag's motor fields loaded late, registers) |
 | `func_80027EE0` | matches | the ground and clutch flags from the motion, and `m_2E4` raised and lowered (316 instructions) |
 | `func_80029248` | parked | the engine's force: the first test's layout, and a flag GCC sets with `sltu` |
 | `func_800295D4` | matches | the drag: the speed squared times the motor's drag (120 instructions) |
@@ -106,3 +106,43 @@ text's address as `lui $v0, %hi` and `addiu $t5, $v0, %lo`, a split
 address. chunk_11 is now built without `-mno-split-addresses`
 (`langimg.chunk_11_CFLAGS :=`); its other functions are unchanged by it and
 `func_80027A90` matches.
+
+## Wave 7, group 1e: `func_800283D0` written (parked)
+
+The bike's engine and drive for a frame (926 instructions, untouched
+before; called from chunk_38 with the stick and an analog flag; kind 3
+goes to `func_80029248`). The timers stepped, the wheelie flag (0x2E2)
+and its ramp (0x3F8, which scales how fast the throttle opens), the
+throttle (0x428) towards its target (the stick's when analog), the engine
+speed raised on the ground, the gearbox (`func_80026BCC`); then, on the
+ground or in a jump, the speed asked for (0xE4, clamped to the top speed)
+and the engine's drag added to 0x308 by the motor's kind (kind 0 from the
+speed, the jump's length and the slope across the bike), or, with the
+throttle open, the drive force into 0x2F4 and a drag by the speed; last
+0x28C eased towards the gearbox's ratio. Written from m2c, it came to 225
+off and 24 runs at the right size, then:
+
+- **The clamp of 0xE4 reads it back** after storing the speed (23 runs
+  to 20).
+- **`int kind = b->m_58`** (an `s8` local had GCC copy it, filling a delay
+  slot the original fills with the next block's `lui`).
+- **The kind-0 block's motor loads**: `lo` read first, the speed limit's
+  test `<=` first (`r = 0` in the branch's delay slot).
+- **One variable through the slope's factor** (`g = b->m_3AC >> 4; g =
+  MULSHIFT(g, ...)`, the asm's output then copied into it as the
+  original's) and the products split (`f = MULSHIFT(...); f += lo;`).
+- **`g >= 0 ? g : -g`** for both absolute values: the original tests the
+  call's result in `$v0` with the copy in the delay slot (size right, no
+  runs out of place).
+- **`VecSet(&z, 0, 0x1000, 0)`** for the up vector the flag 0x40F picks,
+  copied with `VecCopyL` (the original reloads the first word only).
+- **A `volatile int` for the frame's last 8 bytes** (0x80).
+- **The drive's drag in its own variable** (`d`), not `f`: the original
+  has it in `$a1`.
+
+Left (27 off, 3 runs): in kind 0's branch the original loads both of the
+motor's ends (0x154, 0x158) before the speed's test; read into two
+locals, the structure matches (no runs) but every register from there to
+the branch's end moves one along (103 off); with `lo` alone, 27 off.
+Declaration orders didn't change that; the permuter found nothing in
+2000 iterations.

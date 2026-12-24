@@ -70,7 +70,9 @@ struct Motor {
     u8 m_124[0x16];
     short m_13A; // the engine pitch's low end
     short m_13C; // and its high end
-    u8 m_13E[0xA];
+    u8 m_13E[0x2];
+    int m_140;
+    u8 m_144[0x4];
     short m_148;
     short m_14A;
     short m_14C;
