@@ -53,10 +53,6 @@ Cobjet::~Cobjet() {
     }
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; the original sets the matrix row by row (the diagonal, the
- * translation, then the rest) and stores m_38 and m_3C twice, where GCC
- * drops the first pair */
 static inline void ClearVector(Vector3 *v) {
     v->vx = 0;
     v->vy = 0;
@@ -69,10 +65,10 @@ static inline void Identity(MATRIX *m) {
     m->m[0][1] = m->m[0][2] = 0;
     m->m[1][1] = 0x1000;
     m->t[1] = 0;
-    m->m[1][2] = m->m[1][0] = 0;
+    m->m[1][0] = m->m[1][2] = 0;
     m->m[2][2] = 0x1000;
     m->t[2] = 0;
-    m->m[2][1] = m->m[2][0] = 0;
+    m->m[2][0] = m->m[2][1] = 0;
 }
 
 static inline void ClearParts(Cobjet *o) {
@@ -80,11 +76,17 @@ static inline void ClearParts(Cobjet *o) {
     o->m_3C = 0;
 }
 
+/* The object reset: position, its own identity matrix (row by row: the
+ * diagonal, the translation, then the other two, the later first), its
+ * parts and links cleared, colour 0x808080. */
 void Cobjet::Init() {
     ClearVector(&m_pos);
     m_matp = 0;
     Identity(&m_mat);
-    ClearParts(this);
+    // the original stores m_38 and m_3C twice; as plain stores flow's dead
+    // store elimination drops this first pair (nothing reads them between)
+    *(short *volatile *)&m_38 = 0;
+    *(volatile s8 *)&m_3C = 0;
     m_3D = -1;
     m_3F = -1;
     m_3E = -1;
@@ -97,6 +99,3 @@ void Cobjet::Init() {
     m_color = 0x808080;
     m_40 = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_02a", Init__6Cobjet);
-#endif

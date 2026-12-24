@@ -3493,6 +3493,14 @@ at the entry, as with the asm, and the two functions (with
 that's only tested and then walked, as `func_800803C4`'s, is still
 coalesced with the parameter.
 
+**A store made twice.** When the original stores the same field twice
+with no read between (chunk_02a's `Cobjet::Init`: `m_38` and `m_3C`
+cleared before and after the flags), flow's life analysis deletes the
+first store as dead. A `volatile` lvalue for the first pair keeps it
+(`*(short *volatile *)&m_38 = 0;`; note the `volatile` after the `*`
+for a pointer member). Taking a pointer to the field doesn't, because
+CSE folds the offset-0 store back onto `this`.
+
 **A reference that tips two equal priorities.** Two variables with the
 same reference count and lives a few insns apart get their saved
 registers in the order of the shorter life; when the original has them
