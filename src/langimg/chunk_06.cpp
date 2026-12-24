@@ -556,7 +556,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001E458);
  * the frame is 8 bytes larger. The original keeps r->m_30, the second
  * half-slope and the width on the stack at 0x34, 0x38 and 0x3C (s2 and s3
  * being the reload registers for MULSHIFT's shift), where GCC gives the
- * slope and the width s2 and s3 first and spills them to 8-byte slots, so
+ * slope and the width s2 and s3 first and spills them to 8-aligned slots, so
  * every stack offset after 0x34 differs. Otherwise registers and a few
  * copies: the original copies the first column twice (into the walk's
  * count and its start, as an inline function's argument would be) and the

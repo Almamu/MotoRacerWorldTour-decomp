@@ -1994,9 +1994,9 @@ words through `$t2`-`$t5`.
 What's left once the instructions are right is usually register choice.
 
 **Spill slots tell how a value was spilled.** A pseudo global alloc gave
-no register gets a 4-byte stack slot; one reload takes out of a hard
-register it needs (`Spilling reg 18` in a `--cflags=-dg` dump) gets an
-8-byte, 8-aligned one. So when the original's spilled values sit in
+no register gets the next word of the frame; one reload takes out of a
+hard register it needs (`Spilling reg 18` in a `--cflags=-dg` dump) can
+get an 8-aligned one, leaving a gap. So when the original's spilled values sit in
 consecutive words (0x34, 0x38, 0x3C) and yours leave gaps (0x38, 0x40,
 0x44, a frame 8 bytes larger), the original had them on the stack from
 global alloc on, and yours got registers first: the register pressure

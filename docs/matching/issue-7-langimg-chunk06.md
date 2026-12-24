@@ -175,8 +175,8 @@ Left: the frame. The original keeps `r->m_30`, the second half-slope and
 the width at 0x34, 0x38 and 0x3C (4-byte slots, so none of them got a hard
 register in global alloc), with `$s2`/`$s3` the reload registers for
 `MULSHIFT`'s shift. Here global alloc gives the slope and the width `$s2`
-and `$s3`, and reload, needing them, spills both to 8-byte slots
-(0x38/0x40, 0x44), so every stack offset after 0x34 is off by 4 or 8.
+and `$s3`, and reload, needing them, spills them to slots with gaps
+(0x38, 0x40, 0x44), so every stack offset after 0x34 is off by 4 or 8.
 Then a few copies the original has: the first column copied into the
 walk's count and again into its start, the walk's result copied before
 its sign test, and its negation done on each side (an inline function's
