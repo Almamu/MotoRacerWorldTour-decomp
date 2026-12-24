@@ -888,22 +888,27 @@ Vtx65 *func_800944B8(Vtx65 *a, Vtx65 *b) {
     return 0;
 }
 
-#ifdef NON_MATCHING
 /* The vertex halfway between a and b: its position projected (the screen
  * position at 0x0C, the depth at 6), its colours averaged, and its flags at
- * 0x11 and 0x13 set from the GTE's (2 when any of their bits is set). */
+ * 0x11 and 0x13 set from the GTE's (2 when any of their bits is set). The
+ * barrier at the top (DELAY_SLOT_BARRIER, as in func_800944B8) keeps the copy
+ * of m out of $a2 first: sched1 otherwise moves it down to m's first use and
+ * the pitch y can't take $a2. The depth's sum in a variable of its own,
+ * halved after the pitch, keeps it one local ($t0) loaded fifth. */
 void func_80094590(Vtx65 *a, Vtx65 *b, Vtx65 *m) {
-    int x, y, z;
+    int x, y;
     u32 c, c2, w, w2;
     u32 f, g;
     int d;
 
+    DELAY_SLOT_BARRIER();
     x = (a->m_00s[0] + b->m_00s[0]) >> 1;
     y = (a->m_00s[1] + b->m_00s[1]) >> 1;
+    int z = a->m_04s[0] + b->m_04s[0];
     y <<= 16;
     x &= 0xFFFF;
     y += x;
-    z = (a->m_04s[0] + b->m_04s[0]) >> 1;
+    z >>= 1;
     GTE_MTC2(y, 0);
     GTE_MTC2(z, 1);
     GTE_RTPS();
@@ -932,9 +937,6 @@ void func_80094590(Vtx65 *a, Vtx65 *b, Vtx65 *m) {
     }
     DELAY_SLOT_BARRIER();
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_80094590);
-#endif
 
 /* A vertex projected from its own position (V0 from its first two words): the
  * screen position at 0x0C, the depth at 6, the flags at 0x11 and 0x13 from the

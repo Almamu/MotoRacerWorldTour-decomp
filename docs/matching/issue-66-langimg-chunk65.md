@@ -107,7 +107,7 @@ other functions are the same with it or without).
 | `func_80093FFC` | matches | a quadrangle subdivided (wave 2) |
 | `func_80094368` | matches | a face's bounds tested (group 5, wave 2) |
 | `func_800944B8` | matches | an edge split (wave 2) |
-| `func_80094590` | parked | an edge's middle vertex projected: registers (wave 2) |
+| `func_80094590` | matches | an edge's middle vertex projected (group 5v) |
 | `func_80094670` | matches | a vertex projected (wave 2) |
 | `func_800946D0` | parked | a quadrangle's packet: registers (wave 2) |
 | `func_800948EC` | matched | the course drawn through the renderer (group 5u) |
@@ -395,3 +395,17 @@ move it.
   variable for `a`'s depth (or `z += ...; z >>= 1;`) is local but sched1
   then moves the load next to its use (15 to 18). Not committed (the
   barrier is a workaround and it doesn't match).
+
+## Group 5v
+
+- `func_80094590` matches, from 18 off aligned. The depth's sum in a
+  variable of its own, declared after `y`'s and halved after the pitch
+  (`int z = a->m_04s[0] + b->m_04s[0]; y <<= 16; x &= 0xFFFF; y += x; z
+  >>= 1;`): one lifetime, so local alloc gives it `$t0`, and sched1 loads
+  `a`'s depth fifth as the original does (`z = a->m_04s[0];` first and `z
+  = (z + ...) >> 1` later is two lifetimes and goes global; `z += ...; z
+  >>= 1;` is local but its load moves up). With that, a plain
+  `DELAY_SLOT_BARRIER()` at the top keeps the copy of `m` out of `$a2`
+  first, as in `func_800944B8` just above (the wave 8 barrier took `m` as
+  an input; it isn't needed). It's a workaround: without it the copy sinks
+  to `m`'s first use and the pitch can't take `$a2` (18 off).

@@ -998,7 +998,10 @@ extern "C" void func_800826BC(View57 *v, Game57 *g);
     })
 
 #ifdef NON_MATCHING
-// Written in full; 189 off. The original keeps the racers' fields through three
+// Written in full; 202 off (94 aligned, from 156). The lap's two positions read
+// into locals before the test (the original loads both there), the second
+// through f->m_2E8[i] (an index giv of its own; through r it's 146 aligned).
+// The original keeps the racers' fields through three
 // pointers (+0, +0x10 with +0x38 and +0x43 off it, +0x14), keeps the 1 of the lap's bit
 // in a saved register and loads the colour table's address and -1 in the loop (all
 // saved registers taken: x1 - x0 too, and x0's low half spilled to the stack); GCC
@@ -1051,9 +1054,10 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
                     col = 0xFF0000;
                 }
                 at = r->m_10;
+                int at2 = f->m_2E8[i].m_14;
                 if (at < 0) {
-                    bit = 1 << -r->m_10;
-                    at = r->m_14;
+                    bit = 1 << -at;
+                    at = at2;
                     if (at < 0) {
                         continue;
                     }

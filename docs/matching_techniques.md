@@ -1390,6 +1390,15 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   the five reads into locals first, in the struct's order, and the adds
   after (`u0 += uv; ... c += clut;`): the original's `m_06` pointer for
   `m_02`-`m_06` and its own one for `m_08`.
+- **Why a field's address giv doesn't combine: read the `-dL` dump.**
+  `tools/try_func.py NAME --cflags=-dL` writes `gccdump.loop` with each
+  giv's `mult` and `add`. loop.c's `express_from` combines a giv into
+  another only when it can write one's `add` as the other's plus a
+  constant; for fields of a struct pointer `r = &f->a[i]` the adds come
+  out nested (`(plus (plus f 744) 56)`), and two such forms don't relate,
+  so each field gets a pointer of its own ("giv at 250 combined with giv
+  at 254" lists the ones that did). chunk_57's `func_80084720` is the case
+  (open: the original's three pointers, one serving three fields).
 - **A loop the loop pass never saw.** When the original recomputes
   `x + i * 16` and `&table[i]` from the counter on every pass, with
   nothing hoisted, although loop.c would strength-reduce them, the loop
@@ -3821,6 +3830,17 @@ its priority over a pointer's and swapped their saved registers. The
 original computes the mask into `$v0`: `u32 q = fl & 0xC; quad = q ==
 0xC;` gives that (chunk_65's `func_800948EC`, 29 to 4 aligned). Look for
 it when a boolean's register is used as a scratch for its own operands.
+
+**A value set twice goes global; one set, then changed in place, stays
+local.** Local alloc only takes a pseudo with one death in its block.
+`z = a->z; ... z = (z + b->z) >> 1;` kills `z` at the add and sets it
+again (two deaths, so global alloc, after the locals took the low
+registers); `z += b->z; z >>= 1;` changes it in place (one death, local),
+and so does a fresh variable for the sum: `int z = a->z + b->z; ... z >>=
+1;`. Which of those two keeps the loads where the original has them is
+sched1's choice: chunk_65's `func_80094590` matched with the sum declared
+where the original loads the first operand, halved after the statements
+in between (18 to 0 aligned, with a barrier for a parameter's copy).
 
 **A pointer past a struct's start can be strength reduction's.** When the
 original keeps `f + 8` in a saved register alongside `f` (spilled), and
