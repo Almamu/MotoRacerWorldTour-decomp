@@ -419,11 +419,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085888);
 /* The start's lights stepped at time now: their lamps lit one by one, then the
  * go; their size grows and shrinks. */
 #ifdef NON_MATCHING
-// Registers only (12 off, from 65): the else's size in $v1 and its 50 in $v0
-// (the original has them the other way round; stored m_00 first, the 50's
-// store is cross-jumped with the first branch's), the step's length loaded
-// into $v1 with the table's address in $a0, and case 10's 0x1000 in a
-// register of its own.
+// Registers only (7 off, from 65): the step's length loaded into $v1 with
+// the table's address in $a0 (the other way round in the original), and case
+// 10's 0x1000 in a register of its own. The sizes as an else-if chain, each
+// arm storing both (from 12: one else storing a size and the 50 either put
+// the 50 in $v0 or had its store cross-jumped with the first arm's).
 extern "C" void func_80085900(Set58 *c, int now) {
     Own58 *o = D_800C5E14;
     Bike58 *b = 0;
@@ -438,16 +438,12 @@ extern "C" void func_80085900(Set58 *c, int now) {
     if (D_800C886C->m_58 == 2) {
         c->m_00 = 0x80;
         c->m_02 = 0x80;
-    } else {
-        int sz;
-
-        if (!b->m_320) {
-            sz = 0x100;
-        } else {
-            sz = 0x80;
-        }
+    } else if (!b->m_320) {
+        c->m_00 = 0x100;
         c->m_02 = 50;
-        c->m_00 = sz;
+    } else {
+        c->m_00 = 0x80;
+        c->m_02 = 50;
     }
     if (c->m_28 == 0x1000) {
         c->m_2C = now;

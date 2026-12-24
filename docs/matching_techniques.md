@@ -4506,6 +4506,37 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   reading the memory again in each arm (to make GCSE's PRE copy), an
   assignment as the loop's condition, `unsigned` or the CSE and GCSE
   flags. The pointer copy below may be the same problem.
+
+  What the dumps show (group 5, `-ds -dG -dt -dc` on `func_80098F94`):
+  three passes each remove a source-level copy `A = mem; B = A;`, and the
+  original's copy has survived all three.
+  1. CSE's first pass rewrites a copy whose source was set by the insn
+     just before it into a load of the copy's register itself (`t = mem;
+     q = t;`), so a copy straight after the load never survives; something
+     must come between (the limit's `1 << (30 - s)` is enough).
+  2. CSE (both passes) then makes one of the two the class's head, and
+     every later use goes through the head. The copy's destination `B`
+     wins only if it lives past the end of the CSE block (`;; Processing
+     block from N to M` in the dump) and longer than `A`; being born
+     before the block isn't enough. Otherwise the uses go back to `A` and
+     the copy is dead.
+  3. Combine merges `A = mem` into `B = A` whenever `A` dies there, even
+     with other insns between, unless a store (or a call) comes between
+     them. So the original's copies with nothing but arithmetic between
+     the load and the copy are not explained yet.
+  In `func_80098F94` the second and third components' copies follow
+  the previous component's store, and the C that gives exactly their
+  shape (`lw $v1, 4($s1)`, `sw $v0, 0($s1)`, `addu $a1, $v1`, all later
+  uses from `$a1`) loads the next component before storing the previous
+  one: `q = v->y; v->x = r; t = q;`, with a separate load variable for
+  each component (a reused `q` lives until the last copy and wins rule 2)
+  and `t` living past the last component (a dead `t = 0;` at the end:
+  dead stores survive until flow, after CSE). The first component's copy
+  has no store before it, and nothing natural found gets it past
+  combine; an empty `asm volatile("")` between the load and the copy does
+  (and moves the limit's computation ahead of the load), the opaque
+  `asm("" : "+r"(x))` of parameter copies doesn't (the two share one
+  register).
 - **A pointer copied right after its load** (chunk_16's `func_80032A14`
   and `func_80031500`): the original loads the motor (`lw $a0,
   0x5A0($s0)`), copies it (`addu $a2, $a0`) and reads one field through
