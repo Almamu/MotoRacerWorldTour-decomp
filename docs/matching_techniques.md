@@ -5274,6 +5274,20 @@ GTE functions to the original's size and frame, in the order it mattered:
   (`func_8008FD74` grew 100 instructions and spilled its arguments). If
   the pointer has many references it gets a register after all
   (`func_8008FD74`'s, with 17, takes `$s7`; still open).
+- **A copy right before the first use: the value in a variable of its
+  own, assigned to the long-lived one there.** `addu $t2, $a0, $zero`
+  just before `sra $v0, $t2, 8`, `$a0` holding `0x1000 << sh` since the
+  top: `sc = 0x1000 << sh;` early and `scale = sc;` at the first use.
+  `scale` lives past later branches, so CSE makes it the first register
+  of the two and keeps the copy (and `$a0` dies there, free for the next
+  value); written as one assignment there's no copy
+  (`func_8008F368`/`func_8008FD74`).
+- **`goto` the inner loop's test, not `continue`, when the original fills
+  a branch's delay slot with the inner loop's count = 0.** `bnez $v0,
+  .L...; addu $t6, $zero, $zero` at the top of the outer loop: `nf = 0`
+  is live into the branch whose early exits jump into the face loop's
+  test with `nf` still 0 (their targets are just inside it). With
+  `continue` the `nf = 0` is dead on every path and goes.
 - **Two tables 5 bytes apart are two pointers.** The original hoists both
   0x1F8003D0 and 0x1F8003D5 for `tab[(f >> 14) & 7] + tab5[(f >> 22) &
   7]`; `tab[((f >> 22) & 7) + 5]` folds the 5 into the load's offset and

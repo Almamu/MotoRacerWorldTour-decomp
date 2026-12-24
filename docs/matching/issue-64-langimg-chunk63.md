@@ -166,3 +166,31 @@ instructions), `Mul63`'s loads in another order, the scale computed in
 = 0x1000; scale <<= sh;` and a temporary don't give it). `func_8008F368`
 doesn't want the `i == ng - 1` change: its `last` is computed in `$t8` and
 stored at once (244 to 274 with it).
+
+## Group 5t: the scale's copy and the skipped channels
+
+`func_8008F368` 244 aligned (unchanged in count, two of its shapes now the
+original's), `func_8008FD74` 243 to 241.
+
+- **The scale's copy.** Both originals compute `0x1000 << sh` at the top
+  (`$a0`/`$a1`) and copy it (`addu $t2, $a0` / `addu $t1, $a1`) right
+  before its first use, `w = (scale >> 8) * l->m_14`. `sc = 0x1000 << sh;`
+  at the top and `scale = sc;` there gives the copy: `scale` lives on past
+  the depth clamp's branches (`r = MULSHIFT(size, scale, 24)`), so CSE
+  makes it the class's first register and keeps the copy, and combine
+  doesn't fold the shift into it. (`scale = 0x1000; scale <<= sh;` and a
+  temporary in the same statement don't.) Only the register of the copy
+  is left in `func_8008F368` (`$t1` for `$t2`).
+- **`goto` the face loop, not `continue`.** The original fills the outer
+  loop's `bnez` (to the groups' branch) with `addu $t2/$t6, $zero, $zero`:
+  `nf = 0` at the top of the body is live into the channels' branch,
+  whose skipped channels (`fl & 0x30`, the mask) jump to the face loop's
+  test (`.L8008FB18`/`.L80090778`, just inside it) instead of the outer
+  loop's. As `continue` the `nf = 0` is dead there and GCC drops it.
+- Tried, no better: `i == ng - 1` in `func_8008F368` (272: the copy at
+  the loop's entry comes, but `col` keeps `$fp` and the order is spilled,
+  where the original spills `col` at 0x48 and keeps the order in `$fp`;
+  moving `order = model->m_24` later doesn't change that), the `nf = 0`
+  of the skipped groups as the else's default (265), `Mul63`'s loads
+  reordered (its three loads are already the original's m[1], m[3],
+  m[0] once scheduled; reordered in C 277).

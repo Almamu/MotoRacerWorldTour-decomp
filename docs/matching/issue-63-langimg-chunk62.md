@@ -290,3 +290,17 @@ count (8) is on the stack, and reload spills the two constants' `$s5` and
 face loop's `cnt++` put the count in `$t8` and the channel pointer in `$t9`
 (356); one around the loop's `nch--` gave 335 but the count still doesn't
 reach `$s4`; neither kept, the natural shape not found.
+
+## Group 5t: chunk_63's shapes tried here
+
+- The original copies the scale (`addu $t2, $a1, $zero` before `sra $v0,
+  $t2, 8`) as chunk_63's two do; `sc = 0x1000 << sh;` at the top and
+  `scale = sc;` there gives the copy (367 to 370 aligned).
+- The original computes the first channel's address for `GTE_SET_RT_V`
+  at the top (`lb $a3, 0($t9)`, `sll`, `addu $a3, $a3, $s7` among the
+  model's loads). With that too (`c0 = &chans[*order];` after `chans`,
+  `GTE_SET_RT_V((MATRIX *)c0->m_10)`) the function is 791 instructions,
+  the original's count, but 375 aligned: reload still spills through `$s5`
+  and `$s6` where the original uses `$s7` and `$t9` (the frame stays 8
+  bytes short). Neither kept; both are worth combining with whatever fixes
+  the spill registers.
