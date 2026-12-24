@@ -29,7 +29,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 |---|---|---|
 | `func_80025614` | matches | the bike on its contacts: the landing, the speed along the ground, the wheels' points |
 | `func_80026164` | matches | a turn's start: its side and size, at least 400 |
-| `func_80026364` | parked | a first draft: registers and layout (59 off) |
+| `func_80026364` | matched | the timers and the impulse at m_F2 (group 1h) |
 | `func_80026450` | matches | an `SVECTOR` copied unaligned (`lwl`/`lwr`) into the owner |
 | `func_800264B0` | matches | values decaying towards their floors |
 | `func_8002659C` | matches | the bike's reset |
@@ -39,7 +39,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_80026BCC` | parked | the engine speed's step: two registers (3 off, wave 4) |
 | `func_8002726C` | matches | the drive cut by the clutch and the limit, and the engine speed asked for (group 1) |
 | `func_80026A1C` | matches | the clutch's engagement: its unsigned copy taken in the first test (wave 4) |
-| `func_80026FA0` | parked | a first draft: the gearbox's states in another order (56 off) |
+| `func_80026FA0` | matched | the clutch's states (group 1h) |
 | `func_80027098` | matches | up a gear |
 | `func_800270FC` | matches | down a gear: the gear below in its own variable (`int g = cur - 1`) |
 | `func_800271BC`, `func_800271D0` | match | in neutral; engaging |
@@ -173,3 +173,24 @@ to 4), and the last vector copy (`d = e`'s registers) went with
 `func_800998D0` called as `void` (an asm-labelled alias,
 `func_800998D0_void`, as chunk_12b's). Both return their destination
 (chunk_68); this file's original saw them returning nothing.
+
+## Group 1h: `func_80026364` and `func_80026FA0` match
+
+`func_80026364` (59 of 59 off): the original reads m_F0 and m_F2 twice,
+`lh` for the tests and `lhu` for the values kept (`sll 16` and a `blez`
+where one is tested later). With `f0` and `f2` as `unsigned short`
+locals (and `(short)f0 > 0` for the late test) GCC does the same; as
+`short` the two loads were one `lh` (51 off). Each arm of the inner
+clamps with its own `b->m_394 += d;` gives the original's layout (the
+`else` arms merged by cross-jumping, the `then` arms jumping to the
+shared add); one `+=` after the `if`/`else` kept another order.
+
+`func_80026FA0` (56 off): the block order (state 1, states 3-4 falling
+into the steering's call, then the call to `func_800271E0`, state 2
+last) comes from a `goto other;` in the last `else`, with state 2 after
+the `return`. The call's arguments are set in each predecessor (`$a1` 0
+in a delay slot on state 1's path, `$a0`/`$a1` at the top of 3-4's):
+the steering (call and clamp to m_118) is an inline called at the end
+of both arms, its two copies merged by cross-jumping from the `jal` on.
+The 0x28E read into a local stored back to 0x28C (one `lh`), and the
+clamp as `r = ...` in three arms.

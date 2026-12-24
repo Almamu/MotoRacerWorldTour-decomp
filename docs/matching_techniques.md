@@ -678,6 +678,18 @@ at each position.
 - **A bit tested against 1.** `if ((flags >> 30 & 1) != 1)` is `sra`,
   `andi`, `beqz`; `if (!((flags >> 30) & 1))` came out as `srl`, `xori`,
   `andi`, `bnez` (chunk_52b's mesh drawers, the face drawn from behind).
+- **A call's arguments set in each predecessor.** When the original sets
+  a call's argument registers in the blocks that jump to it (one in a
+  delay slot, one at the top of the other block) and the `jal` itself is
+  the join, the call was written twice, once at the end of each arm, and
+  cross-jumping merged the copies from the `jal` on. An inline called
+  from both arms does it: chunk_10's `func_80026FA0` (56 off before).
+- **A short field read with `lh` and `lhu`.** A `short` field tested and
+  also kept in a local for a truncating store later is read twice in the
+  original, `lh` for the test and `lhu` for the local, which is tested
+  later as `sll 16` and `blez`. An `unsigned short` local (tested as
+  `(short)f0 > 0`) gives that; a `short` local shares the test's `lh`.
+  chunk_10's `func_80026364`.
 - **A flag set in one arm kept as a branch.** `f = 0; ... if (x) f = 1;`
   can come out as `sltu f, $zero, x` (the jump pass makes a store-flag
   of a then-arm that only stores a constant into a register known to be
