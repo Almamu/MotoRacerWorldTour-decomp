@@ -254,3 +254,24 @@ Both GTE functions are C around single GTE instructions.
   both) gives the count `$a1` as the original but 18 to 21 aligned, with
   `h[1]` read between the stores (as the original's order suggests) no
   better.
+
+## Group 2t, wave 4
+
+- `func_8009593C` (86 off aligned), looked at again: what the original's
+  tails show. Every leaf of the width's tree ends with a `j` to one shared
+  `sh $v0, 0x14($sp)` (`rc.w`), its last instruction in the delay slot:
+  the `+ 1` of the branches that have one, the `sra` of each arm of the
+  size's inline. The `+ 1`s are not cross-jumped into one block although
+  they are identical (`addiu $v0, $v0, 1`), so the shared store is the
+  source's: each leaf sets a local and `rc.w` is stored once after the
+  tree. The leaf that sets the width first (a right neighbour and a size)
+  stores `rc.w` itself, reads it back as a short and stores `rc.x` in the
+  delay slot of a `j` past the shared store; the fail block is `j` past it
+  with `sw $zero, 0x38($s0)` in the slot. In the no-neighbour leaf the x
+  is an `int` in `$a0` (`lw` of `m_74`, not `lhu`), set from either arm
+  and used in `m_10 - m_78 - x`. Written that way (`int x, w;`, `rc.x =
+  x = ...; w = ...;` per leaf, `rc.w = w;` after the tree, the size-first
+  leaf through `goto y`), the jumps and delay slots of the x half come out
+  as the original's, but the loads are `lw` (int `x`, `w`) and the
+  aligned count is worse: 125; `short x, w` 145 (281 by position, from
+  334); the y half written the same way 134 to 230. Not kept.
