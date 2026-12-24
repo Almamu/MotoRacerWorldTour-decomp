@@ -269,3 +269,18 @@ known `nop` for the next call's argument). Declaring `c` first gives `c`
 `$a1` (its `$v1` is pruned for `n`). Neither `a = -v` for `n`, nor the
 clamp as `if`s or split ternaries, nor a `do` around `v = c` gave
 better than 25-34 aligned, and none of them under 276 instructions.
+
+## Group 3w
+
+`func_800692EC` (30 aligned, unchanged). Where Group 3v's shared
+`$v1`/`$a1` preference of `n` and `c` comes from (`.greg`: both list
+3 and 5, the division copy's are 2 3 5): global alloc's
+`expand_preferences` gives the register an insn sets the preferences
+of a register that dies in it, when the two don't conflict. So `n`
+inherits `v`'s through `n = -v` (`v` dies there) and `c` through
+`v = c`. Neither `n` nor `c` lives in a single block (the ternary
+spans three), so declaring one inside a block (#661) doesn't make
+local alloc take it. Reusing `a` for the clamp (`a = n < ... : n;
+v = a;`) gives `st` and the speed the original's registers but loses
+the division's copy of `a` (33 aligned). Also tried: `n = -(a / 4)`
+(65), a `do` around `n = -v` or around the clamp (58).
