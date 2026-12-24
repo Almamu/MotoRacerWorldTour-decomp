@@ -265,3 +265,20 @@ the offsets folded into outer givs again, 78 off), the byte pointer
 bumped at the loop's end or in a `do` (10-11), the pairs through two
 `int` pointers stepped by 2 (47-57), a flat `Pair31` index from `r`.
 The `row` with `*(int *)(row + 0x1A8 + j * 8)` matches too.
+
+## Wave 12 (group 3p)
+
+`func_8004FFE4` (85 aligned): the original's spill slots say how the
+second list is written. The slots go up in pseudo order: `nb` at 0x58,
+the flags at 0x5C/0x60, then the loop's givs (`r + 0x2E8` at 0x64, `r +
+0x40` at 0x68 and 0x6C), and the list's pointer last at 0x70. That
+pointer is numbered after the givs, so it is a giv too, not a
+variable: `b[nb++] = (k->m_04 << 3) | i;` (no `pb`) gives exactly that
+layout, where `*pb++` puts `pb` first at 0x64. With it, the reload registers
+are `$t3`/`$t4` for the original's `$t2`/`$t3`, and the saved registers
+are in another order (the original's `i`, `k + 0xC`, `lap`, `pa` in
+`$s1`-`$s4`; ours has `lap` first and `i` fourth), so it counts 126
+aligned and isn't kept. `int lap = k->m_40 + 1;` in one statement,
+or the lap read after the call, with it: 128-135. The `a` list
+indexed the same way (`a[na++]`) changes nothing (85); the original
+does step a pointer for it (`$s4`).

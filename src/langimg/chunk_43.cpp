@@ -461,10 +461,9 @@ void func_800678C8(Model43 *m, Tab43 *c) {
             m->m_29C = a;
             if (!m->m_14D) {
                 int l = m->m_424;
+                int k = 0;
 
                 if (!(m->m_494 & 0x100)) {
-                    int k = 0;
-
                     if (d < -0x18) {
                         k = -0x2AA;
                     } else if (d > 0x18) {
@@ -476,19 +475,21 @@ void func_800678C8(Model43 *m, Tab43 *c) {
                 }
                 if (m->m_3F0 != 2 && l) {
                     MATRIX r, out;
+                    int c = D_800BF3A2[l & 0xFFF][0];
+                    int s = D_800BF3A0[l & 0xFFF][0];
 
-                    r.m[0][0] = D_800BF3A2[l & 0xFFF][0];
+                    r.m[0][0] = c;
                     r.m[0][1] = 0;
-                    r.m[0][2] = D_800BF3A0[l & 0xFFF][0];
+                    r.m[0][2] = s;
                     r.m[1][0] = 0;
                     r.m[1][1] = 0x1000;
                     r.m[1][2] = 0;
-                    r.m[2][0] = -D_800BF3A0[l & 0xFFF][0];
+                    r.m[2][0] = -s;
                     r.m[2][1] = 0;
-                    r.m[2][2] = D_800BF3A2[l & 0xFFF][0];
-                    r.t[0] = 0;
-                    r.t[1] = 0;
+                    r.m[2][2] = c;
                     r.t[2] = 0;
+                    r.t[1] = 0;
+                    r.t[0] = 0;
                     func_80098674(&r, &m->m_2A4, &out);
                     func_8009887C((Vec43 *)&m->m_2A4.t, (Vec43 *)&out.t);
                     func_800997D0((Vec43 *)&out.t, (Vec43 *)&r.t);

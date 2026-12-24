@@ -278,3 +278,7 @@ race, then the row's offset). What GCC gives for each form:
   the offset folds into the reduced `j * 8 + 0x1E8` (18-20 aligned).
 The combine dump shows the row's `m_378 + 0x1E8` is never reassociated
 past `j * 8`, so the order has to come from the expression itself.
+chunk_31's `func_8004FE88` fix (the row as `char *row = (char *)r + i *
+0x40`, the pairs off `row + 0x1A8`) doesn't carry over: with `n`
+constant, `row + j * 8 + 0x1A8` and `((Pair *)(row + 0x1A8))[j]` give 6-12
+aligned, and the row from `j * 8` first, 12.
