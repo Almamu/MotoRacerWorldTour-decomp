@@ -289,3 +289,12 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 - `func_8009A0B0` from 44 to 43 aligned: a greedy `tools/sweep.py` pass,
   the colour call in `do { } while (0)`.
+- `func_8009923C` from 17 to 11 (aligned and by position): greedy, the
+  second carry `e = c < e` in `do { } while (0)`. Left: the first low word
+  and the first low sum swapped (`$a1`/`$v0`, the original's `$v0`/`$a1`;
+  local alloc ranks the sum first, 8 references to the word's 3) and the
+  high word's copy for the lzc. The third square's low word in `a`
+  (making it longer-lived) is worse (15), as are `d += b`, the carry
+  added in place, or the lzc straight from `b` (all 11).
+- `func_80099454` from 18 to 16 aligned: greedy, `th = h2 + s` in `do { }
+  while (0)`.

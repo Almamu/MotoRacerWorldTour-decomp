@@ -297,7 +297,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800990E8);
 #endif
 
 #ifdef NON_MATCHING
-// 17 off (from 21): registers. Each variable here is one register of the
+// 11 off (from 21; 17 before e = c < e went in do { } while (0), a greedy
+// sweep): registers. Each variable here is one register of the
 // original's (the first and third squares' low words $v0, their high words
 // and the high sum $a3, the second's low word and the low sum $a2, its high
 // word and the partial high sums $v1, the first low sum and second carry
@@ -321,7 +322,9 @@ int func_8009923C(Vector3 *v) {
     SQR64(f, b, v->vz);
     c = e + f;
     d += b;
-    e = c < e;
+    do {
+        e = c < e;
+    } while (0);
     b = d + e;
     if (b) {
         u32 t = b;
@@ -403,7 +406,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800993C8);
 
 #ifdef NON_MATCHING
 /* The squared length shifted right by n, or 0xFFFFFFFF past 32 bits. */
-// Registers (15 off, from 23): local alloc's order. The original keeps the
+// Registers (16 aligned, from 23; th = h2 + s in do { } while (0), a greedy
+// sweep): local alloc's order. The original keeps the
 // first square's words in $t0/$t1 and the third's in the same registers,
 // the second's in $v0/$v1 and the high sums in $v1. Of every choice of
 // reused variables and do { } while (0) tried (tools/regprio.py, a script
@@ -424,7 +428,9 @@ u32 func_80099454(Vector3 *v, int n) {
     tl = s + l2;
     h2 += h3;
     s = tl < s;
-    th = h2 + s;
+    do {
+        th = h2 + s;
+    } while (0);
     tl = (tl >> n) | (th << (32 - n));
     th >>= n;
     if (th) {
