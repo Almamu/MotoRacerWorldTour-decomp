@@ -62,7 +62,7 @@ globals from `D_800C89D0` on.
 | `func_8007F2C8` | matches | a pair's value |
 | `func_8007F33C` | parked | a string's width with its kerning: 92 off |
 | `func_8007F5E8` | parked | a text's size, every line: the previous character's register (88 off) |
-| `func_8007F948` | asm | 446 instructions |
+| `func_8007F948` | parked | a text drawn with kerning, aligned: saved registers (351 off) |
 | `func_80080040` | parked | a text drawn, a sprite each glyph: the frame and the loop's registers (209 off) |
 | `func_800803C4` | parked | a string's width: see above |
 | `func_800804B8`, `func_80080598` | match | characters to the font's symbols and back |
@@ -112,3 +112,25 @@ Two of the functions with nine saved registers, both parked:
   `f << 16` first. But `f` and `c` then take `$a0` and `$a1` where the
   original has `$a1` and `$v1` (23 off), with `int` or `unsigned` types and
   any declaration order. Left parked at 5 with a note.
+
+## Seventh wave, group 4
+
+- `func_8007F948` (a text drawn with kerning: aligned first by
+  `func_8007F5E8`'s measure and D_800C89D0's flags, each line again by
+  `func_8007F33C`'s width at a newline, a sprite per glyph and a space's
+  glyph when the font has one; its box to D_800CBCD8..D_800CBCDE and
+  returned) written from m2c's draft and parked at 351 off, the
+  instructions in the original's order but for the saved registers. What
+  shaped it: the cases in the order `'\n'`, `'\t'`, `' '`, default (the
+  original falls from its last test into the newline's code); the two
+  switches on `flags & 0xF` cast to `u32` (tests of 1, 0 and 2 with no
+  `slti`, 41 fewer differing); the spacing chosen with an `if`/`else` (a
+  ternary laid the blocks out the other way round); the kerning table as
+  a local (`s8 *kt = (s8 *)f->m_18;`, its address then hoisted out of the
+  loop, as the original's stack slot 0x54); `prev` a `u8` (no `andi`
+  before `func_8007F2C8`); the ordering table read into `ot` before the
+  spacing and `ot + 1` written at each `ADD_PRIM55`, so its `+ 1` is
+  computed once before the loop as in the original. Left: the original
+  puts that `ot + 1` on the stack (slot 0x58, three more loads) and gives
+  the line's width `$fp`; here the reverse, and the position, the string,
+  `y` and the colour come out in other saved registers.

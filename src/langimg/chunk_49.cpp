@@ -230,7 +230,8 @@ void func_800746B0(Obj49 *o, int dflt, int dir, int e, int sub);
 Vec49 *func_8009964C(Vec49 *v, int k); // v * k, returns v
 void func_80099D48(Vec49 *v, int s);
 Vec49 *func_800997D0(Vec49 *v, Vec49 *a);
-void func_800998D0(Vec49 *out, Vec49 *a, Vec49 *b); // returns nothing: as Vector3 * the registers around func_800736BC's calls differ
+// a - b into out; declared returning nothing (as returning out, func_800736BC's registers differ)
+void func_800998D0(Vec49 *out, Vec49 *a, Vec49 *b);
 int func_8009923C(Vec49 *v);
 extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t);
