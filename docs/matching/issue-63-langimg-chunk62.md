@@ -79,7 +79,7 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
 | `func_8008D27C` | matches | a vector's squares summed (GTE `sqr`) |
 | `func_8008D2B0` | matches | a vector's length |
 | `func_8008D2DC` | matches | the two-bone solver (Group 4 pass) |
-| `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (73 off) |
+| `func_8008D880` | parked | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE): registers (71 off, 64 aligned) |
 | `func_8008DFA0` | matches | a square root (Group 5, wave 4j) |
 | `func_8008E054` | matches | a node eased towards a point |
 | `func_8008E0C4` | matches | the channels from a table (Group 5, wave 4j, continued) |
@@ -304,3 +304,18 @@ reach `$s4`; neither kept, the natural shape not found.
   and `$s6` where the original uses `$s7` and `$t9` (the frame stays 8
   bytes short). Neither kept; both are worth combining with whatever fixes
   the spill registers.
+
+## Group 5t: `func_8008D880`'s rotation
+
+73 to 71 off (71 to 64 aligned). The three columns rotated through the
+matrix (`mvmva` with each column as a vector) load, for each, the high
+half (`lh 0x6`), z (`lh 0xC`) and then the low half (`lhu 0x0`), into
+`$v1`, `$a0`, `$v0`, and the `mfc2`s of the previous column come back in
+the same three registers. Three variables reused for every column (`a`
+the high half, `e` z, `b` the low half, `GTE_SET_V1(b | (a << 16), e)`),
+and the results into them again (`GTE_MFC2(b, 9); GTE_MFC2(a, 10);
+GTE_MFC2(e, 11)`) give that order and the four-opcode shape; before, `m00
+= m->m[2][0]` and the inline expressions loaded z first. Left there: the
+high and low halves take `$v0`/`$v1` the other way round (the declaration
+order, `b = b | (a << 16)` in the low half's variable, and the results'
+variables swapped back for the last column are all worse).
