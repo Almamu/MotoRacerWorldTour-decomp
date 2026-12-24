@@ -513,17 +513,14 @@ void func_80134444(CPair *buf, u_long *out, int w, int h) {
     } while (--h);
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; 2 instructions off: the bnez after bcmp takes i = 0 into its
- * delay slot, where the original takes DecDCTReset's argument (sched2 puts
- * i = 0 first in that block; no position of it changes that). The column
- * loop is a goto loop: as a C loop, the loop pass hoists (mode + 2) * 4 and
- * strength-reduces x + i * 16, which the original doesn't. But the
- * original's saved registers (i, buf, image in $s3-$s5) are those of
- * references weighted as a loop's: the do { } while (0) around the body
- * gives that weight (loop notes, nothing for the loop pass to move). The
- * column's start and the table index are written as integer and shift
- * arithmetic for the original's operand order. */
+/* The column loop is a goto loop: as a C loop, the loop pass hoists
+ * (mode + 2) * 4 and strength-reduces x + i * 16, which the original doesn't.
+ * But the original's saved registers (i, buf, image in $s3-$s5) are those of
+ * references weighted as a loop's: the do { } while (0) around the body gives
+ * that weight (loop notes, nothing for the loop pass to move). The column's
+ * start and the table index are written as integer and shift arithmetic for
+ * the original's operand order; i = 0 after DecDCTReset(0) leaves the call's
+ * argument first for the delay slot after bcmp. */
 /* Decodes a BS picture with the MDEC into VRAM at x, y, using buf (base,
  * size) as scratch: 16 pixels wide strips; an "MCOL" picture is a table of
  * separately coded strips. In 16-bit mode near-black pixels become 0
@@ -554,9 +551,9 @@ int func_80134948(CPair *buf, void *image_, int mode, int x, int y) {
         int b;
 
         cols = *(u16 *)(image + 4) >> 4;
-        i = 0;
         col = (u8 *)(cols * 4 + (u32)image + 0xC);
         DecDCTReset(0);
+        i = 0;
         func_801365F8();
         if (cols != 0) {
         next:
@@ -627,9 +624,6 @@ int func_80134948(CPair *buf, void *image_, int mode, int x, int y) {
     }
     return ok;
 }
-#else
-INCLUDE_ASM("asm/sces/nonmatchings/chunk_00", func_80134948);
-#endif
 
 void CPair::Set(int a, int b) {
     m_00 = a;

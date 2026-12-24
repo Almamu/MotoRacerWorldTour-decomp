@@ -272,3 +272,16 @@ slot is then reused by the 51 variables' pointers, the pair and the
   before the second block's pointer is reloaded; `&p` and `&vars` swap
   `$s0` and `$s2`.
 
+
+Group 2r (`func_80049C14`, still 7 aligned): `tools/regprio.py` shows why
+the saved registers swap. `&p` (3 references) lives 133 insns, from the
+top of the variables' block where sched1 puts the `memset`'s arguments,
+so its priority (226) is below `pv`'s (909, 22 insns) and `pv` takes
+`$s0`. In the original `&p` is set just before the second block's pointer
+is reloaded, a life of about 25 insns, which would put it above `pv`. So
+it is the scheduling alone. Tried with no change or worse: `pv` after `p`
+or set just before the call (9 to 11), no `pv` (9), `&p` through a
+pointer local before or after `pv` (7, 11), `p` declared before `vars`
+(104), and an explicit `memset(&p, 0, 8)` plus two stores instead of the
+initializer, through either `memset` (7, 13) or with `pv` set between
+them (11).

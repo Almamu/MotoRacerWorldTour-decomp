@@ -237,3 +237,10 @@ pointer local, through the vtable entry's address in a local, with the
 delta in an `int` local first, or with the delta added before the pointer
 all compile the same (the pointer in `$a1`, the delta in `$a0`).
 
+
+Group 2r (`func_800452BC`, still 4 off): `VCALL(o->m_280, 2)` puts the
+object in `$a1` and the delta in `$a0`, the other way round from the
+original. The later `VCALL(o->m_280, 4)` has the same register order in
+both builds, so the original's source differs at this one call. Tried
+with no change: the object in a local, the vtable entry or the delta in a
+local, and the call in a `do { } while (0)`. `VCALLV` was 6 off.
