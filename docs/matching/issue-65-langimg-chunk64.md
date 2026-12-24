@@ -18,7 +18,7 @@ shorts passed to `func_80097E4C`.
 
 One file, `src/langimg/chunk_64.cpp`, 0x800910EC-0x80093150.
 
-19 functions: 13 match, 1 is parked, 5 are still asm.
+19 functions: 17 match, 1 is hand-written, 1 is parked.
 
 ## The settings
 
@@ -72,7 +72,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 | `func_800928FC` | matches | a vector's words to shorts |
 | `func_80092918` | matches | a sprite's matrix from the camera (Group 4 pass) |
 | `func_80092AD4` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
-| `func_80092C70` | parked | a face transformed, clipped against four planes, projected and drawn as a fan (134 off, 118 aligned) |
+| `func_80092C70` | matches | a face transformed, clipped against four planes, projected and drawn as a fan (Group 4ad) |
 
 ## Second pass
 
@@ -324,3 +324,23 @@ inline doing all six loads first (`VecSub64`).
 - Dropping the sweep's `do { } while (0)`s one at a time
   (`func_80092C70`'s three, `func_800916B0`'s six) makes each worse: they
   stay.
+
+## Group 4ad
+
+- `func_80092C70` matches, from 118 aligned. Starting from #709's lead
+  (`r = pk;` between the loads and the texture stores, the stores `uv0,
+  uv1, uv2, tpage, clut`, fields through `((GT3_64 *)pk)->`), the
+  registers came from local alloc: each group of three loads in fresh
+  block locals (`{ int e0 = w->m_0C; int e1 = ...; int e2 = ...; }`, each
+  dying once) and the copy a local of the loop body (`u8 *rr`), so they
+  take `$v0`, `$v1`, `$a0` and `$a1` before global alloc gives the givs
+  and the count theirs (94 aligned). Then `ADD_PRIM_E` (the statement
+  expression: the `do { } while (0)` weighted `rr`'s uses, 85), the face's
+  last two colours in a block of their own (`c2`, `c3`; the mask moved
+  from `$a0` to the original's `$a2`) and the Gouraud flat packet's loads
+  grouped like the others (25), the textured flat packet's `do { } while
+  (0)` dropped (21), the entry's index set at the top of each body so its
+  `addiu` is hoisted before the length's constant (19), a swap pointer of
+  its own after the clip call (17), the clip loop's own counter `j`
+  (10), and the first point's address read in each `lwc2` (`*pts`), which
+  reload loads once into `$s7` (0).
