@@ -40,7 +40,7 @@ executables `OK` counts.
 | `tools/try_func.py NAME [FILE] [-D NON_MATCHING] [-v] [--gcc V] [--cflags F]` | Compiles one source with the Makefile's own command for its chunk and compares one function with its `.s`, word by word (relocated fields masked). `--cflags` go last, so `-O1` wins over the Makefile's `-O2`. No linking, so it works while the chunk doesn't match. Its last line counts the differing instructions and the "opcode runs out of place": 0 runs out of place means only registers or immediates differ. |
 | `tools/diff_func.py NAME` | The same comparison on the linked build against the original. Only meaningful once everything before the function has its original size. |
 | `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command (with `mulshift.h` included first: `MULSHIFT` is declared to the permuter with `PERM_PRETEND`, workflow.md step 5). |
-| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split (`split`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25. A swap only moves code: check it means the same. |
+| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25. A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. |
 | `m2c` | A first draft from the `.s` file. |
 | `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). Run it from a scratch directory. |
 
@@ -931,6 +931,12 @@ to 0).
   w->m_30->m_208;` put the distance in `$a0` and copied the argument to
   `$t4`. A sweep splitting each `x = a op b;` of a parked function into
   `x = a; x op= b;` in turn is cheap.
+- **`x - 1 - w` folds to `x - (w + 1)`.** GCC adds the two subtrahends
+  first (`addiu $v1, $a2, 1; subu $t2, $s3, $v1`). An original that
+  subtracts in source order (`addiu $v1, $s3, -1; subu $t2, $v1, $a2`) is
+  `x0 = x - 1; x0 -= w;`: chunk_03's `func_80019114` went from 154 to 87 off
+  with it. Don't take `x - (1 - w)` for it because it scores better: that
+  ends in an `addu` and means something else.
 - **Each step its own statement, for a long function's registers.**
   chunk_62's `func_8008D2DC` (a two-bone solver, 361 instructions, eight
   values spilled) keeps every coordinate in one saved register from load

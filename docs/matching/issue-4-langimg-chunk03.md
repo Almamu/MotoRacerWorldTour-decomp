@@ -83,7 +83,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `func_8001889C`, `func_800188CC` | match | a rotation; the alignment table (split addresses) |
 | `func_80018954` | parked | a position on screen; stack addresses (111 off, the body as an inline function) |
 | `func_80018AEC` | parked | the text drawer: registers, a reload |
-| `func_80019114` | parked | a prim's 2D item: scheduling of two global stores and branch layout (83 off, wave 4) |
+| `func_80019114` | parked | a prim's 2D item: scheduling of two global stores, branch layout and the packet's registers (87 off, wave 4) |
 | `func_800194E4` | matches | a 2D object's draw: the page tested twice, the prim read again |
 | `func_80019578` | matches | a sequence started |
 
@@ -131,3 +131,14 @@ draft had `x - 1 - w`. That last one changes the meaning, but written
 `x - 1 - w` the function goes back to 154 off. Most likely the original
 computes `x + w - 1`, so the draft had the sign wrong. Check it against the
 asm before matching the rest.
+
+Checked against the asm (wave 4, group 1b): the draft was right and
+`x - (1 - w)` was wrong. Each flipped corner is `addiu $v1, $s3, -1` then
+`subu $t2, $v1, $a2`, `(x - 1) - w`, with `w` the width before any halving
+or zeroing; `x - (1 - w)` would end in an `addu`. Written `x - 1 - w`, GCC
+folds it to `x - (w + 1)` (an `addiu` of `w`, then `subu` from `x`), which
+is where the 154 came from. Two statements, `x0 = x - 1; x0 -= w;`, keep the
+original's order: 87 off with the right meaning. What's left is the
+register allocation of the two packets (the original has `x0` in `$t2`,
+`y0` in `$t1`, `x + w` in `$a3`) and the order of their stores; greedy
+swap, do-while and split sweeps find nothing better from there.

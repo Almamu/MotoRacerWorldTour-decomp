@@ -5,7 +5,8 @@ does).
 
   tools/sweep.py swap NAME [FILE]       swap each two adjacent one-line statements
   tools/sweep.py dowhile NAME [FILE]    wrap each one-line statement in do { } while (0)
-  tools/sweep.py split NAME [FILE]      x = a OP b;  ->  x = a; x OP= b;
+  tools/sweep.py split NAME [FILE]      x = a OP b;  ->  x = a; x OP= b;  (at the operator
+                                        C applies last: x = y - 1 - w;  ->  x = y - 1; x -= w;)
   tools/sweep.py ret NAME [FILE]        call each callee as returning int if it's declared
                                         void, void if not (an asm-labelled alias)
   tools/sweep.py edits NAME [FILE] --spec SPEC.py
@@ -20,9 +21,11 @@ fewer instructions differing than the file as it is are listed, best
 first (--all: every one that compiles). --keep DIR writes the best to
 DIR/<file name>, to compare with tools/try_func.py NAME DIR/<file name>.
 
-A swap or split only moves code: check that the result means the same
-before keeping it. Statements in a swap that write what the other reads
-(textually) aren't tried.
+A swap only moves code: check that the result means the same before
+keeping it. Its dependency check is textual only: statements in a swap
+that name what the other assigns aren't tried, but two that touch the same
+memory through different names (a pointer and a global, two pointers, a
+call's side effects) are, so a swap can change what the function does.
 """
 import argparse
 import os
@@ -95,14 +98,58 @@ def dowhiles(text, start, end):
 
 
 SPLIT_RE = re.compile(r"^(\s+)((?:(?:unsigned|signed|int|short|long|char|u8|s8|u16|s16|u32|s32)\s+)*)"
-                      r"(\w+) = ([^;=?]+?) (\+|-|\*|&|\||\^|<<|>>) ([^;=?]+);$", re.M)
+                      r"(\w+) = ([^;=?]+);$", re.M)
+
+# Binary operators split on, by C precedence (higher binds tighter).
+PREC = {"*": 5, "/": 5, "%": 5, "+": 4, "-": 4, "<<": 3, ">>": 3, "&": 2, "^": 1, "|": 0}
+
+
+def split_point(expr):
+    """(a, op, b) with expr == (a) op (b) as C parses it: the last binary
+    operator of the lowest precedence outside parentheses, since these all
+    group left to right (x - 1 - w is (x - 1) - w, so x = x0 - 1; x -= w,
+    never x = x0; x -= 1 - w). None for an expression with a comparison or
+    logical operator, or nothing to split."""
+    depth, best, i, prev = 0, None, 0, ""
+    while i < len(expr):
+        c = expr[i]
+        two = expr[i:i + 2]
+        if c in "([":
+            depth += 1
+        elif c in ")]":
+            depth -= 1
+        elif two in ("&&", "||", "<=", ">=", "!=", "==") or (c in "<>!" and two not in ("<<", ">>")):
+            return None
+        elif two in ("->", "++", "--"):
+            i += 2
+            prev = "x"
+            continue
+        elif depth == 0 and (two in ("<<", ">>") or c in PREC):
+            op = two if two in ("<<", ">>") else c
+            binary = prev and (prev.isalnum() or prev in "_)]")
+            if binary and (best is None or PREC[op] <= PREC[best[1]]):
+                best = (i, op)
+            i += len(op)
+            prev = ""
+            continue
+        if not c.isspace():
+            prev = c
+        i += 1
+    if best is None:
+        return None
+    a, b = expr[:best[0]].strip(), expr[best[0] + len(best[1]):].strip()
+    return (a, best[1], b) if a and b else None
 
 
 def splits(text, start, end):
     for m in SPLIT_RE.finditer(text, start, end):
-        ind, ty, x, a, op, b = m.groups()
-        if a.count("(") != a.count(")"):
+        ind, ty, x, expr = m.groups()
+        if expr.count("(") != expr.count(")"):
             continue
+        parts = split_point(expr)
+        if not parts:
+            continue
+        a, op, b = parts
         new = f"{ind}{ty}{x} = {a};\n{ind}{x} {op}= {b};"
         yield f"split {m.group(0).strip()[:60]}", text[:m.start()] + new + text[m.end():]
 
