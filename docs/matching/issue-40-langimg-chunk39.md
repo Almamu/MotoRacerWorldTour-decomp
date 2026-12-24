@@ -186,3 +186,19 @@ GCC built the other differently (447 off). Left: the trick's entry
 (`&D_800C72C0[o->m_3DD]`) is added after the clip's length is loaded,
 where the original adds it before; the declarations' order doesn't move
 it (the permuter found nothing in 4000 iterations).
+
+## Wave 8 (group 3l)
+
+`func_8006139C`: 44 to 39 off (greedy: a `do` around the frame's uv,
+the corners' `u2` and `u3` read in the other order). Left: the original
+issues the division with the frame size in `$t7` and loads the two
+cell sizes between the `div` and its `mfhi`/`mflo`; ours reads them
+after. The sizes and quotient in locals (in any order, before or after
+the division), or the uv computed inside the loop for
+`-fmove-all-movables` to hoist: 44-54.
+
+`func_80060980` (5 off): the trick table read through an `int` alias
+(`&((Trick39 *)&D_800C72C0_s)[o->m_3DD]`, at one or both reads, as an
+`la`) leaves the add where it was and swaps the table and the index's
+registers (10 off); as `base + i`, `i + base`, byte offsets or the
+index in a local, the same.

@@ -269,14 +269,15 @@ extern u8 *D_800C8C70;  // the next free GPU packet
 extern u32 *D_800CBDC0; // the ordering table
 void func_8009574C(int h, RECT44 *r);
 void func_8006B134(Grp44 *g);
-// ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
-#define ADD_PRIM44(ot, p) \
-    do { \
+// ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
+// bytes), as a statement expression (func_8006B134's link registers need it)
+#define ADD_PRIM44_E(ot, p) \
+    ({ \
         u32 _l, _p; \
         __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
-    } while (0)
+    })
 }
 
 extern "C" {
@@ -397,7 +398,8 @@ void func_800692EC(Bk44 *b) {
                     if (b->m_434 - b->m_278 < 0) {
                         a = -a;
                     }
-                    v = a / 4;
+                    v = a;
+                    v /= 4;
                     {
                         int n = -v;
                         v = n < -0x1000 ? -0x1000 : n > 0x1000 ? 0x1000 : n;
@@ -419,7 +421,9 @@ void func_800692EC(Bk44 *b) {
                     t.x = 0;
                     pt->y = 0;
                     pt->z = (w << 12) / 25736;
-                    b->m_54->m_330->m_94 = t;
+                    do {
+                        b->m_54->m_330->m_94 = t;
+                    } while (0);
                 }
             } else {
                 s5 = 40;
@@ -597,8 +601,8 @@ void func_80069C28(int *st, int i, Ply44 *p) {
         D_800D11A8[i] = lvl;
     }
     if (st[2 + i] < 5 && st[i] == 75) {
-        D_800D11C0[i] = 5;
         D_800D11A8[i] = lvl - st[2 + i] * 2;
+        D_800D11C0[i] = 5;
         st[2 + i]++;
         any = 1;
     }
@@ -610,7 +614,9 @@ void func_80069C28(int *st, int i, Ply44 *p) {
             D_800D11C0[i] = 0;
         }
         D_800D11A8[i] = p->m_190.m_C2 ? 0x40 : 0x10;
-        st[i]++;
+        do {
+            st[i]++;
+        } while (0);
         any = 1;
         if (--D_800D11C0[i] <= 0) {
             D_800D11C0[i] = 0;
@@ -1213,8 +1219,6 @@ void func_8006B128(Two44 *p, int a) {
 /* A group's frame: its player's view looked up once, each of its entries drawn with it (an
  * entry of kind 2 only when its sound's mask is on), then a dark box over the view's area
  * (gouraud, semi-transparent) and its mode. */
-#ifdef NON_MATCHING
-// The packets: the original loads the gouraud colour 0x808080 before the code word 0x3A808080, its ADD_PRIM's registers differ ($a1 for the link where ui.h's macro gets $a0), and it builds the mode packet at the old pointer plus 0x24 before storing the pointer back (36 off; the list walk and the box's corners match).
 void func_8006B134(Grp44 *g) {
     RefN44 *e = g->m_18;
 
@@ -1223,6 +1227,8 @@ void func_8006B134(Grp44 *g) {
         int h = ((int (*)(void *, int))v->m_func)((char *)D_800C886C + v->m_delta, g->m_04);
         RECT44 r;
         u32 *p;
+        u32 grey;
+        u32 *q;
 
         if (!g->m_10) {
             g->m_10 = h;
@@ -1241,27 +1247,31 @@ void func_8006B134(Grp44 *g) {
         r.h += r.y;
         r.w = g->m_1C->m_0C + g->m_1C->m_10;
         p = (u32 *)D_800C8C70;
+        grey = 0x808080; // in a variable: loaded before the code word
         p[0] = 0x08000000;
         p[1] = 0x3A808080;
         p[3] = 0;
-        p[5] = 0x808080;
+        p[5] = grey;
         p[7] = 0;
         p[2] = (u16)r.x | (r.y << 16);
         p[4] = (u16)r.w | (r.y << 16);
         p[6] = (u16)r.x | (r.h << 16);
         p[8] = (u16)r.w | (r.h << 16);
-        ADD_PRIM44(D_800CBDC0 + 1, D_800C8C70);
-        D_800C8C70 += 0x24;
-        p = (u32 *)D_800C8C70;
-        p[0] = 0x01000000;
-        p[1] = 0xE1000240;
-        ADD_PRIM44(D_800CBDC0 + 1, D_800C8C70);
-        D_800C8C70 += 8;
+        ADD_PRIM44_E(D_800CBDC0 + 1, D_800C8C70);
+        // The mode packet through a pointer of its own, copied from the reloaded global
+        q = (u32 *)D_800C8C70;
+        q[9] = 0x01000000;
+        q += 9;
+        q[1] = 0xE1000240;
+        D_800C8C70 = (u8 *)q;
+        ADD_PRIM44_E(D_800CBDC0 + 1, q);
+        // In a do { } while (0): the pointer then takes $v0 (19 off without)
+        do {
+            q += 2;
+        } while (0);
+        D_800C8C70 = (u8 *)q;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_8006B134);
-#endif
 
 void func_8006B330(void *x, Ref44 *r, int a) {
     VCALL1(r->m_00, 2, a);

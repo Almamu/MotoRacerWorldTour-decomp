@@ -381,8 +381,8 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
         Restart35(o, c, t, 1);
         c->m_22 = o->m_378->m_1E40.m_E4[0].m_00;
         c->m_327 = -1;
-        c->m_20 = o->m_378->m_1E40.m_E4[0].m_02;
         VecCopyL35(&c->m_30->m_64, &b->m_30->m_64);
+        c->m_20 = o->m_378->m_1E40.m_E4[0].m_02;
         VecCopyL35(&c->m_30->m_78, &c->m_30->m_64);
         func_800634BC(c->m_30, o->m_C6C);
         func_80051AB0(o->m_494, 0, 0, 5000, 0, 0);
@@ -398,7 +398,9 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
             if (tm > 0 && tm != -1) {
                 char buf[16];
 
-                func_800A5DBC(buf, tm, 0);
+                do {
+                    func_800A5DBC(buf, tm, 0);
+                } while (0);
                 func_80054744(o, buf, 12000, b->m_43, lap, 0xFFFF, -1);
             }
         }
@@ -470,7 +472,9 @@ void func_80057814(Own35 *o, int k, Bike35 *b, int g, int f) {
                     }
                     other = k;
                     gp->m_04 = q->m_00;
-                    gp->m_01 = other;
+                    do {
+                        gp->m_01 = other;
+                    } while (0);
                     {
                         int p3 = o->m_378->m_40[gp->m_01];
 

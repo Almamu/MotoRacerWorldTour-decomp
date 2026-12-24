@@ -1364,15 +1364,17 @@ void func_8006139C(Anim39 *a, int f) {
         if (a->m_04) {
             clut = ((f >> 2) << 6) | (f & 3);
         }
-        uv = ((f / a->m_00 * a->m_02) << 8) | (f % a->m_00 * a->m_01);
+        do {
+            uv = ((f / a->m_00 * a->m_02) << 8) | (f % a->m_00 * a->m_01);
+        } while (0);
         u = a->m_0C;
         p = a->m_08;
         for (; n != 0; n--) {
             Prim39 *q = *p++;
             int u0 = u->m_02 + uv;
             int u1 = u->m_04 + uv;
-            int u2 = u->m_06 + uv;
             int u3 = u->m_08 + uv;
+            int u2 = u->m_06 + uv;
             int c = u->m_00 + clut;
 
             q->m_0E = c;

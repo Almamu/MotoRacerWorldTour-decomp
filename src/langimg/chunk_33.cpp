@@ -445,14 +445,17 @@ void func_800539DC(Race33 *o, int i) {
             if (D_800C6770[i] >= 0x10) {
                 D_800C6770[i] = 0;
             }
-            D_800C885C = 0;
             D_800C8860 = 0xFFFFFF;
-            D_800C885D = 0x80;
+            D_800C885C = 0;
+            do {
+                D_800C885D = 0x80;
+            } while (0);
             scr = D_800C8D90;
             x = scr->m_1C;
             y = scr->m_20;
             n = D_800C6770[i] >> 2;
-            p = &D_800C679C + n;
+            p = &D_800C679C;
+            p += n;
             do {
                 int tx = D_800C677C[n][0] - 0x20;
                 int ty = D_800C677C[n][1] + 0x20;
