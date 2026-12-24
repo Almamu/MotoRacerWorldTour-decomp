@@ -576,3 +576,17 @@ stores or loads with no call between them).
   then tied to the divisor (`$v1`), `g->m_y`'s `$v0` comes before it, and
   `q << 5` falls to `$a0`. Reusing `d` for it is the same but moves `d`'s
   earlier `mfc2` into `$a0`; `m` reused, 4 off.
+
+## Group 1ae: `func_8001ACE4` (still 13 aligned), the newest leads
+
+- **Constants in the moves (#717)**: `zero` as a literal 0 in
+  `GTE_SET_BK`, in `GTE_SET_LIGHT`, or both: 14, 14 and 18 aligned.
+- **Block-local loads (#716)**: the light matrix's four loads as block
+  locals in the original's load order (`a->vz`, `*b`, `b->vz`, `*a`) or
+  source order, with or without the `do`: 19 aligned (20 with the 0 a
+  literal). The original loads all four ahead of the one asm with the
+  last load right before it (its `nop`) and computes the `xor` before
+  `d`'s stores (the `mfc2` delay's `nop`); ours schedules both away.
+- `func_8001ABBC` and `func_8001B350`: no lead from #704 (tried in 1ab),
+  #706, #716, #717 or #722 applies (no division, no constant GTE input;
+  `func_8001B350`'s 7 left are the prologue's saves).

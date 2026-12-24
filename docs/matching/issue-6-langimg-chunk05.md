@@ -325,3 +325,15 @@ the `m_next` read through `ns`: all the same code. `ns = sec` in an
 before the `m_next` read 55, `b` taken before `a` 47. Flags:
 `-fno-gcse` 80, `-fno-expensive-optimizations` 41,
 `-fno-cse-follow-jumps` and `-fno-strength-reduce` unchanged.
+
+## Group 1ae: `func_8001C8C0` and `func_8001B974` (unchanged)
+
+- `func_8001C8C0` (30 aligned): the width as one variable set twice
+  (#722's form, `w = w1 << 9; w = ((w - (w0 << 9)) * frac >> 12) + (w0 <<
+  9);`) 42; the widths shifted in place 80; shifted at their loads 31; the
+  sum moved up to the loads 30 (the same code).
+- `func_8001B974` (13 aligned): the track's pointer as a local copy
+  (`RaceSort *tt = t;`) for the rival's block, its call argument alone, or
+  the call and `m_84 = -1`: the same code, CSE folds the copy back as
+  before. No division with its quotient in the divisor's register here
+  or in `func_8001C4A0`, so #722 doesn't apply.

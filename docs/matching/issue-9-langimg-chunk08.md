@@ -402,3 +402,13 @@ and takes `$a2`, the original's `b` register, and the second product is
 moved into `$v1` by reload (its early-clobber output). The two branches
 each computing `y` (to have cross-jumping share the product) aren't
 merged: 74 built.
+
+## Group 1ae: `func_800235F8` (still 45 off, 37 aligned)
+
+The last line in #722's forms, the reciprocal's operand one variable set
+again (`a = MULSHIFT(a << 12, 0x1AC, s); a = 0x80000000u / a; y <<= 12;`)
+36 aligned but 57 off; `int h = a << 12; h = MULSHIFT(h, ...); h =
+0x80000000u / h;` or the quotient in a block local before `y <<= 12` 37
+(47 off); with group 1v's block-local first shift and `t = 12`, 37 to 45.
+The original's quotient is in its dividend's register, so the #722 tie
+isn't what's missing; the registers of `a` and `b` are.
