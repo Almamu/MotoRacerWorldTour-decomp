@@ -364,15 +364,6 @@ int func_800B6318(void);
 void func_80033720(Cycle17 *b);
 }
 
-#ifdef NON_MATCHING
-// The bike's state for the frame (chunk_09's func_800253FC ends with it): its position and
-// speeds from the frame's motion, its engine speed (from the motor's range, or a little noise when
-// it doesn't move), its pitch, roll and heading in angle units wrapped to +-pi, and its model's
-// matrix.
-// Parked, 101 of 383 off: the short angle's first loop (GCC drops the count's first test, the
-// count known 0, and folds 2 pi into the subtraction; the original tests it and subtracts a
-// register), the factor k's copy for the second and third products (the original's $v1 then $t5),
-// the engine speed's loads and the last position copy's x through the bike (0x64($s0)).
 static inline void SetT17(MATRIX *m, Vec17 *s) {
     int x = s->vx;
     int y = s->vy;
@@ -389,15 +380,10 @@ static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
     v->vz = z;
 }
 
-// Group 2i: sp = 0x3243 in a do { } while (0) and cur read after lo (tools/sweep.py,
-// greedy): 101 to 46 off, the short angle's loop and the factor's copy left.
-// Group 2l: the short angle's first loop written like the second (test, then count) and
-// through a pointer to m_72, the do { } dropped: the original reloads the angle with lhu at
-// the loop's top where through the field GCC kept it in a register; 34 to 20 off (20
-// aligned). Then (wave 4b) the factor's three products written out, reading b->m_470 in
-// each, where an inline taking it as k swapped the copy's registers: 4 off. Left: the loop's
-// pointer (the original's address is 0x72($s0), its 2 pi in $v1; through the field the
-// angle isn't reloaded).
+// 2 pi is subtracted as sp * 2 in the first loop's body: the loop's own block doesn't know
+// sp, so the product is hoisted, then folded to 0x6486 in a register (subu), and the angle
+// is reloaded at the loop's top. The factor's three products are written out, reading
+// b->m_470 in each (an inline taking it as k swapped the copy's registers).
 // The bike's state for the frame: its position and speeds from the frame's motion, its
 // gear and engine speed, its angles wrapped to +-pi, and its model's matrix.
 void func_80033720(Cycle17 *b) {
@@ -502,11 +488,8 @@ void func_80033720(Cycle17 *b) {
     n = 0;
     sp = 0x3243;
     if (b->m_72 > sp) {
-        int t = sp * 2;
-        short *a = &b->m_72;
-
-        while (*a > sp && n < 100) {
-            *a -= t;
+        while (b->m_72 > sp && n < 100) {
+            b->m_72 -= sp * 2;
             n++;
         }
     }
@@ -525,9 +508,6 @@ void func_80033720(Cycle17 *b) {
     SetT17(b->m_34, &b->m_64);
     func_80063398(b);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_17", func_80033720);
-#endif
 
 void func_80033D1C(void *a, SVECTOR *v) {
     func_80097E4C(a, v->vx, v->vy, v->vz);

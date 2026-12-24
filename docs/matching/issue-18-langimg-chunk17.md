@@ -308,3 +308,14 @@ members.
   register, as GCC does with the inline gone. Left: the 2 pi loop's
   pointer (4 instructions). Through the field, every loop form keeps the
   angle in a register again (6 to 18 aligned).
+
+## Group 2m, wave 4
+
+- `func_80033720` matches. The first loop subtracts `sp * 2` in its body
+  (`b->m_72 -= sp * 2;`, through the field, no pointer and no `t`): the
+  loop's top is a join, so the body's block doesn't know `sp` is
+  0x3243; loop.c hoists the product, and the CSE pass after the loop
+  folds it to 0x6486 in the preheader, where `sp` is known, leaving the
+  `subu` with a register. With the subtraction in its own register the
+  angle is also reloaded at the loop's top, as the original does. With
+  `t = sp * 2` set before the loop, CSE folds 2 pi into an `addiu`.
