@@ -186,3 +186,13 @@ pointer and the mode, which here come later in local alloc's order).
 
 `func_8003E6FC` from 21 to 19: `p`'s assignment before `SetDM22` in a
 `do { } while (0)` (`tools/sweep.py dowhile`).
+
+## Group 2l, wave 4
+
+`func_8003E6FC` (17 aligned): the first loop's flag and counter are zeroed
+in the other order. The original zeroes `found` at the join after the
+image's block and `i` in the `blez`'s delay slot; GCC does it the other
+way round. Swapping the two in the source, `for (i = 0, found = 0; ...)`,
+`found = i = 0`, either declared first, or `found != 0` changes nothing.
+`found = 0;` moved above the image's block gives the original's
+registers but zeroes it too early (16 aligned, 36 by position).

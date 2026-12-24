@@ -194,3 +194,19 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 - `func_80031500`: 1045/268 -> 1045/264, `func_800997A4` (which returns
   its output) called through a `void` alias (`tools/sweep.py ret`).
+
+## Group 2l, wave 4
+
+`tools/try_func.py --fields`: `func_80032A14` the same; `func_80031500`
+differs in `m_110`'s signedness (`lhu` once where the original reads it
+with `lh` twice) and in the `m_45C` copy through `u` (stores at 0 from the
+pointer, the original's at 0x45C from the bike): address forms, not
+wrong members.
+
+- `func_80032A14`, the second `m_4B8.m_08` chain: the original branches on
+  `m_58 != 0` to the other cases, the 0x266 store falling through (`bnez`,
+  the `m_04` store in its delay slot). Writing the 0 case first (as an
+  `if`/`else if` chain, nested, a switch or a ternary) doesn't give that
+  layout: GCC then puts 0x266 into the `beqz`'s delay slot and moves the
+  store above it (26 aligned in every form, 36 to 44 for the switch and
+  the ternary).

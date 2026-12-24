@@ -135,3 +135,21 @@ the alias, a cast through `Card25`, an inline returning the slot).
 statements in `do { } while (0)`s (the name's `strcpy(p + 1, ...)`, the
 flag `|= 2` on `e4[i]` and the `func_80040344` call), a greedy
 `tools/sweep.py` pass ranked by aligned count.
+
+## Group 2l, wave 4
+
+`func_8004316C` (`--fields`: `lb 0x1` 8 here, 1 in the original; `lb
+0x15B1` 0 here, 7 in the original). The original keeps `&D_800D4898` in
+a saved register and folds 0x15B1 into each load. Results:
+
+| Form | Loads at 0x15B1 | Aligned |
+|---|---|---|
+| Current source | 0 | 115 |
+| `D_800D4898.m_15B0[a].m_01` through `Card25` | 2 | 136 |
+| The same, with the `sa`/`sl` pointers written out too | 2 | 138 |
+| A function-scope `Card25 *cards = &D_800D4898;` | 1 | 163 |
+| `D_800D4898s[a + 0x2B6]` | 0 | 138 |
+
+In the third form the other loads go through `D + 0x15B1` held in a
+register and loaded at 0. CSE takes the larger constant as the common
+part.
