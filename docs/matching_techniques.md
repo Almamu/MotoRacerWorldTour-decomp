@@ -3657,6 +3657,40 @@ from being hoisted (the original builds it at each call). 71 to 56
 aligned. chunk_43's `func_800678C8` has the same store (`sh $t6,
 0x8($s3)`).
 
+**A table's second column read through the first table.** When two
+hoisted constants tie for the last saved register (priority 48 each in
+`tools/regprio.py`), one more reference decides it. chunk_43's
+`func_800678C8` reads the cosine at `D_800BF3A2` (splat's name for
+`D_800BF3A0 + 2`) and the sine at `D_800BF3A0`; with the cosine as
+`D_800BF3A0[i][1]` the sine table's pseudo has 4 references, beats
+`own` (93) and the inline's 0x1000 and gets `$s7` as in the original
+(the cosine is still its own `lui`/`addiu` of the symbol plus 2, which
+links to the same bytes). Its matrix through `RotY43(&r, l)`, reading
+the table inside the inline after `&r` is taken, set `&r` before the
+table's address in the prologue as the original does.
+
+**Reload registers shifted by one: give the lowest a use.** GCC's reload
+takes the call-clobbered registers with the fewest references from
+allocated pseudos first. When every struct copy and rematerialised
+constant uses `$t3`-`$t6` where the original has `$t4`-`$t7`, some pseudo
+in the original was allocated `$t3`: in `func_800678C8` the last block's
+constant 7 (`addiu $t3, $zero, 0x7`), which got it once the block's
+`m_46C` was read into a local `k` used by both of its limits (168 to 47
+aligned).
+
+**A later block's temporaries at another's slot: widen the block.** When
+the original puts a later block's locals over an earlier block's (the
+`SVECTOR`s of `func_800678C8` at 0x20, the turn matrix's slot, where GCC
+reused the position's at 0x10), the earlier local's block still encloses
+them: `Vec43 p`'s block closed after the four parts' blocks, not before.
+
+**A dead compare: a test whose two arms cross-jumped.** A `slti` whose
+result nothing reads (`func_800678C8`'s `slti $v0, $v0, 0x9` after
+`8 - m_35C`) is what jump2 leaves when it merges two identical arms after
+reload. Written as `if (n < 9) { d *= 50; } else { d *= 50; }` it is
+there (a workaround; the original's arms were presumably different in
+the source and became the same).
+
 **A global read again into the same variable gives a copy.** chunk_55's
 `func_800806D4` loads `D_800C89D0` into `$a0` for its first tests and
 copies it to `$a3` for a later one, the tests after that reading `$a0`
