@@ -742,7 +742,7 @@ at each position.
   moved past ten stores to just before the identity matrix's (13 to 2
   off); every earlier place gave 13. Try this before the barrier above.
 - **A global read into a local between stores puts its load above them.**
-  chunk_46's `func_8006D4B0` opens with four constant stores and a store
+  chunk_46's `SceneSoundVoiceSetup` opens with four constant stores and a store
   of a global's bit-field; the original loads the field (and the
   parameter's pointer before it) above the last two constant stores, GCC
   after them all. `t = gTimerNow.m_t;` read between the second and third
@@ -1452,7 +1452,7 @@ the use, with no fourth saved register.
   first; an `if` for 0 around a two-case `switch` put mode 0's body last.
   `case -1: break;` added to the full `switch` gave the original's tree.
 - **An empty case far out of range: a tree instead of a jump table.**
-  chunk_46's `func_8006D844` tests its states 0 and 2 to 9 with GCC's
+  chunk_46's `SceneSoundVoiceUpdate` tests its states 0 and 2 to 9 with GCC's
   balanced tree where the same `switch` gave a jump table. An extra
   `case 0xFF: break;` makes the range more than ten times the count, so
   GCC uses the tree, and the case itself is never tested (its code is the
@@ -1710,7 +1710,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   expression (`while (({ ...; !in; })))`) the flag is made a value
   (`sltiu`) before it's tested.
 - **A field stored before the pointer is copied.** chunk_45's
-  `func_8006CFD0` links free nodes into a list in a loop: `nd->m_next =
+  `SceneSoundSetStart` links free nodes into a list in a loop: `nd->m_next =
   prev; nd->m_0C = 0; prev = nd;` matched; with the clear after `prev =
   nd;` the loop pass made a pointer of its own for the field, stepped
   with the node's, which the original doesn't have (44 off).
@@ -3263,7 +3263,7 @@ as its own statement each tie a different pair (chunk_63's
   changed nothing in any of chunks 38-52's parked functions (wave 3).
 - **Stores GCC deletes, through a volatile pointer.** When the original
   stores a value to the same stack slot several times, GCC 2.95 keeps
-  only the last store. chunk_46's `func_8006D6C8` builds a mask in three
+  only the last store. chunk_46's `SceneSoundVoiceApply` builds a mask in three
   steps (1, 9, 0x89), each stored. Write the steps as stores of
   constants through a `volatile` pointer (`*mask = 1; *mask = 1 | 8;
   ...`). `|=` would read the mask back (wave 3).
@@ -3785,7 +3785,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   ...; w |= 0x40000000;` (GCC 2.x keeps the dead first store). The same
   two writes as bitfields became one constant store.
 - **`sltiu` for a "not": an inline returning `x == 0`.** chunk_46's
-  `func_8006D748` computes `(!(f & 4) << 11) | 0x56` without a branch
+  `SceneSoundVoiceStart` computes `(!(f & 4) << 11) | 0x56` without a branch
   (`andi`, `sltiu 1`, `sll 11`, `ori`); GCC branched between 0x56 and
   0x856 for every spelling in place, and an inline `Not46(int x) { return
   x == 0; }` gave the `sltiu`.
@@ -4927,7 +4927,7 @@ the moves then come out in that order (5 instructions off for 10 fixed).
 **One variable split in blocks to lose a register.** The other way round:
 one variable reused for several values sums their references into one
 pseudo, which can outrank a value that should come first. chunk_46's
-`func_8006D4B0` computes four random values one after the other in `x`
+`SceneSoundVoiceSetup` computes four random values one after the other in `x`
 (16 references over 28 insns, priority above the definition's 22 over
 72), and `x` took `$s0`; each in a block of its own (`{ int x = d->m_30;
 ... v->m_20 = x; }`) gives four short pseudos below the definition, which

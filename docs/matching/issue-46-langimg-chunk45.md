@@ -51,9 +51,9 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | `SfxLoadMenu` | matches | a bank loaded |
 | `SfxUnloadMenu` | matches | |
 | `SfxFindBank`, `SfxLoadRace` | matches | a sound's settings looked up; a scene's sounds and music |
-| `SfxUnloadRace` to `func_8006CF8C` | match | sounds started, one at random; the lists' contexts and nodes |
-| `func_8006CFD0` | parked | an entry's nodes given to an empty list: a second pointer for a halfword (44 off) |
-| `func_8006D0BC` to `func_8006D314` | match | the banks' lists |
+| `SfxUnloadRace` to `SceneSoundSetStop` | match | sounds started, one at random; the lists' contexts and nodes |
+| `SceneSoundSetStart` | parked | an entry's nodes given to an empty list: a second pointer for a halfword (44 off) |
+| `SceneSoundSetFreeFor` to `SceneSoundsStart` | match | the banks' lists |
 
 - **An address as one `la`.** `gHudTexts` declared as an `int` (8 bytes
   or less, so possibly small) comes out as one `la`, with a `nop` in the
@@ -125,7 +125,7 @@ both.
 
 ## Second wave, group 3
 
-- **`func_8006CFD0`** (an entry's nodes taken from the free ones into the
+- **`SceneSoundSetStart`** (an entry's nodes taken from the free ones into the
   first empty list; parked at 44 off) matches. The node's halfword at
   0x0C is cleared before `prev = nd;` (after it, GCC made a second
   pointer for the halfword, stepped with the node's), and the node

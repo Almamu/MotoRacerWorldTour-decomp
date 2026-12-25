@@ -139,7 +139,7 @@ void func_8005C648(CModuleMr3 *o);
 void func_80051060(struct RaceEntry *b, CModuleMr3 *o);
 void func_800550C0(CModuleMr3 *o);
 void func_80086A50(void *a, int b, int c);
-void func_8006DF68(void);
+void SceneSoundResolve(void);
 int func_8005D15C(CModuleMr3 *o, Arg38 *c);
 extern int D_800CB3C8;
 extern int D_800CB3D0;
@@ -458,7 +458,7 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     }
     gRace = 0;
     ((void (*)(CModuleMr3 *))func_8005F0D4)(o);
-    func_8006DF68();
+    SceneSoundResolve();
     return r;
 }
 #else

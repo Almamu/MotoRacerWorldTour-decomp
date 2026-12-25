@@ -645,7 +645,7 @@ glabel func_8005D15C
     /* 4C2C0 8005DAB0 145E20AC */  sw         $zero, %lo(gRace)($at)
     /* 4C2C4 8005DAB4 357C010C */  jal        func_8005F0D4
     /* 4C2C8 8005DAB8 21204002 */   addu      $a0, $s2, $zero
-    /* 4C2CC 8005DABC DAB7010C */  jal        func_8006DF68
+    /* 4C2CC 8005DABC DAB7010C */  jal        SceneSoundResolve
     /* 4C2D0 8005DAC0 00000000 */   nop
     /* 4C2D4 8005DAC4 2110E002 */  addu       $v0, $s7, $zero
     /* 4C2D8 8005DAC8 4000BF8F */  lw         $ra, 0x40($sp)
