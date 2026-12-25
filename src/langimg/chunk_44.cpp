@@ -2,6 +2,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/motor.h"
+#include "langimg/display.h"
 
 /* (docs/matching/issue-45-langimg-chunk44.md) */
 
@@ -205,14 +206,6 @@ extern u8 D_800C89D4, D_800C89D5;
 void func_80080F8C(void);
 void func_80080040(int font, char *s, int x, int y, short *h);
 int func_8006A2D4(SndA44 *o, int a, short *h);
-// The game's system object: the camera's player at 0x64, a vtable at 0x68
-struct Sys44 {
-    u8 m_00[0x64];
-    int m_64;
-    VtEntry *m_68;
-};
-extern Sys44 *gDisplay;
-extern void *gScreen;
 void func_80079AE4(void *m, int scale);
 void func_8006AE54(Cnt44 *c, int id);
 extern int D_800D11A8[];
@@ -271,8 +264,6 @@ struct Grp44 {
 struct RECT44 {
     short x, y, w, h;
 };
-extern u8 *gPacketNext; // the next free GPU packet
-extern u32 *gOt;        // the ordering table
 void func_8009574C(int h, RECT44 *r);
 void func_8006B134(Grp44 *g);
 // ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
@@ -1117,7 +1108,7 @@ void func_8006AD60(Cnt44 *c, int force) {
 /* The list's sounds of a player shown: the GTE's matrix set once, each drawn (its virtual
  * function 3) with that player's view, or gScreen for the camera's own. */
 void func_8006AE54(Cnt44 *c, int id) {
-    int cam = gDisplay->m_64;
+    int cam = gDisplay->m_screens.m_cur;
     int set = 0;
 
     if (c->m_items) {
@@ -1135,7 +1126,7 @@ void func_8006AE54(Cnt44 *c, int id) {
                     set = 1;
                 }
                 if (cam != id) {
-                    VtEntry *e = &gDisplay->m_68[14];
+                    DisplayVtEntry *e = &gDisplay->m_vt[14];
 
                     v = ((void *(*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, id);
                 } else {
@@ -1221,7 +1212,7 @@ void func_8006B134(Grp44 *g) {
     RefN44 *e = g->m_18;
 
     if (e) {
-        VtEntry *v = &gDisplay->m_68[14];
+        DisplayVtEntry *v = &gDisplay->m_vt[14];
         int h = ((int (*)(void *, int))v->m_func)((char *)gDisplay + v->m_delta, g->m_04);
         RECT44 r;
         u32 *p;

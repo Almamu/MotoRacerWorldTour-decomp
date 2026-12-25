@@ -1,5 +1,7 @@
 #include "common.h"
 #include "mulshift.h"
+#include "langimg/display.h"
+#include "langimg/screen.h"
 
 // The HUD's two players: their messages, timers and names
 struct Hud57 {
@@ -77,23 +79,6 @@ struct Time57 {
     u32 m_f : 2;
 };
 
-struct Win57 {
-    u8 m_00[0x18];
-    int m_18; // the origin
-    u8 m_1C[4];
-    int m_20;
-    int m_24; // its height
-    int m_28;
-    u8 m_2C[8];
-    int m_34;
-};
-
-struct Disp57 {
-    u8 m_00[0xC];
-    int m_0C; // its width
-    u8 m_10[0x20];
-    u8 m_30[4];
-};
 // The bike the dashboard shows (chunk_09's Bike)
 struct Phys57 {
     u8 m_00[0x12C];
@@ -148,8 +133,6 @@ extern int D_800C89D8;
 extern int D_800CC078[];
 extern char D_800D4798;
 extern char D_800C8B50[];
-extern Disp57 *gDisplay;
-extern Win57 *gScreen;
 extern u8 *D_800CC030[]; // the textures, by id
 extern u8 *D_800CBD5C;
 // As an array element (func_8008388C): its load then stays before the
@@ -224,8 +207,6 @@ extern u8 D_800C885C;  // the image's mode
 extern u8 D_800C885D;  // its alpha
 extern int D_800C8860; // its colour
 extern u8 D_800C89D4, D_800C89D5;
-extern u8 *gPacketNext; // the next free GPU packet
-extern u32 *gOt;        // the ordering table
 extern "C" void func_80077BE4(int img, int a, int x, int y);
 extern "C" void func_80083618(Label57 *l, int i);
 
@@ -410,7 +391,7 @@ void func_80083618(Label57 *l, int i) {
         int left;
         int v;
         u32 *p;
-        u32 *ot;
+        u_long *ot;
 
         if (l->m_5C[i]) {
             D_800C885C = 4;
@@ -1221,7 +1202,7 @@ void func_80084D58(void) {
             func_80080F8C();
         }
         sprintf(&D_800D4798, D_800C8B50);
-        if (func_80089354(gDisplay->m_30, h)) {
+        if (func_80089354(&gDisplay->m_screens, h)) {
             int x = gScreen->m_28;
             int y = gScreen->m_34;
 

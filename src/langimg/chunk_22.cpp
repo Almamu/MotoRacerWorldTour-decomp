@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/frame.h"
 
 // A view: how many pairs (bits 28-29), a callback
 struct View22 {
@@ -162,8 +163,6 @@ extern int D_800C89D0;
 extern u8 D_800C89D4, D_800C89D5;
 extern u8 D_800C885C, D_800C885D;
 extern void *D_800C8C0C;
-extern u8 *gPacketNext; // the next free GPU packet
-extern u32 *gOt;        // the ordering table
 void func_80077BE4(void *img, int a, int x, int y);
 void *func_80086A38(void *b, int id);
 void func_80080F30(void *font, void *t, int x, int y);

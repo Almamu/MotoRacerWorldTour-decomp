@@ -1,5 +1,6 @@
 #include "common.h"
 #include "match.h"
+#include "langimg/frame.h"
 
 // A map: keys, values, how many
 struct Map55 {
@@ -83,8 +84,6 @@ extern int D_800C89EC;
 extern int D_800C89F0;
 extern int D_800CBC98;
 extern short D_800C89E4; // the palette, or -1 for the font's
-extern u32 *gPacketNext; // the next free GPU packet
-extern u32 *gOt;         // the ordering table
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
 #define ADD_PRIM55(ot, p) \
@@ -325,7 +324,8 @@ int func_8007F948(void *font, void *t, int x, int y) {
     int lw;
     short first;
     u32 size;
-    u32 *p, *ot;
+    u32 *p;
+    u_long *ot;
     int c;
 
     prev = 0;
@@ -376,7 +376,7 @@ int func_8007F948(void *font, void *t, int x, int y) {
         }
     }
     do {
-        p = gPacketNext;
+        p = (u32 *)gPacketNext;
     } while (0);
     x0 = cx;
     lh = f->m_00 + (s8)f->m_05;
@@ -510,10 +510,10 @@ int func_8007F948(void *font, void *t, int x, int y) {
     p[0] = 0x01000000;
     p[1] = (mode & 3) << 5 | 0xE1000200;
     ADD_PRIM55(gOt + 1, p);
-    gPacketNext = p;
+    gPacketNext = (u8 *)p;
     D_800CBCD8 = x0;
     D_800CBCDA = y0;
-    gPacketNext = p + 2;
+    gPacketNext = (u8 *)(p + 2);
     D_800CBCDC = w;
     D_800CBCDE = h;
     return w | h << 16;
@@ -561,7 +561,7 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         int flags = D_800C89D0;
         Glyph55 *gl;
         int hy, col, first, last, sp, pal, ys, space;
-        u32 *ot;
+        u_long *ot;
         u32 *p;
         int c;
         int e;
@@ -601,7 +601,7 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         } while (0);
         ot = gOt;
         ot += 1;
-        p = gPacketNext;
+        p = (u32 *)gPacketNext;
         goto next;
     loop: {
         if (c >= first && c <= last) {
@@ -665,7 +665,7 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         } while (0);
         ADD_PRIM55(ot, p);
         p += 2;
-        gPacketNext = p;
+        gPacketNext = (u8 *)p;
     } else {
         x0 = x;
     }
@@ -821,12 +821,6 @@ void func_80080678(void) {
 
 extern u8 D_800C89D9;
 extern u8 D_800C89DA;
-// The ordering table's
-struct Ot55 {
-    u32 *m_00;
-    int m_len; // its length
-};
-extern Ot55 *gOtBuffer;
 // The ordering table entry z, or the last one (compared as len > z, z in a register)
 static inline int OT_Z55(int z) {
     return gOtBuffer->m_len > z ? z : gOtBuffer->m_len - 1;
@@ -948,7 +942,7 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
             break;
         case ' ':
             if (f->m_02 <= ' ') {
-                u32 *p = gPacketNext;
+                u32 *p = (u32 *)gPacketNext;
 
                 g = &f->m_18[c - f->m_02];
 
@@ -959,7 +953,7 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
                 p[2] = ((cx - (g->m_02 >> 1)) & 0xFFFF) | cy << 16;
                 ADD_PRIM55(gOt + OT_Z55(1), gPacketNext);
                 i++;
-                gPacketNext += 5;
+                gPacketNext += 5 * 4;
                 cx += f->m_04 + wd;
             } else {
                 i++;
@@ -991,7 +985,7 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
                 } else {
                     g = &f->m_18[k];
                 }
-                p = gPacketNext;
+                p = (u32 *)gPacketNext;
                 p[0] = 0x04000000;
                 SetCol55(p);
                 p[3] = *(u16 *)g | pal;
@@ -999,7 +993,7 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
                 p[2] = ((cx - (g->m_02 >> 1)) & 0xFFFF) | cy << 16;
                 ADD_PRIM55(gOt + OT_Z55(1), gPacketNext);
                 i++;
-                gPacketNext += 5;
+                gPacketNext += 5 * 4;
                 cx += f->m_04 + wd;
             }
             prev = c;
@@ -1010,7 +1004,7 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
     f->m_16 &= ~0x60;
     f->m_16 |= (D_800C89D4 & 3) << 5;
     {
-        u32 *p = gPacketNext;
+        u32 *p = (u32 *)gPacketNext;
         int len;
         int z;
 
@@ -1026,8 +1020,8 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
             z = len - 1;
         }
         z <<= 2; // shifted in place: z has no preference for the shift's register
-        ADD_PRIM55((u32 *)((u8 *)gOt + z), gPacketNext);
-        gPacketNext += 2;
+        ADD_PRIM55((u_long *)((u8 *)gOt + z), gPacketNext);
+        gPacketNext += 2 * 4;
     }
     *b = n;
     return 1;
