@@ -20,7 +20,7 @@ Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
 void func_80022D44(Vector3 *v, int shift, int a, int b);
 int abs(int x);
 int sprintf(char *s, const char *f, ...);
-void func_8006ABD4(void *c, int id);
+void HudListRemoveId(void *c, int id);
 // A line of text shown for a while (chunk_44's)
 struct Text14 {
     u8 m_00[4];
@@ -32,14 +32,14 @@ struct Text14 {
     u8 m_48[2];
     short m_4A;
 };
-Text14 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
+Text14 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 // Its settings
 struct Opts14 {
     u8 m_00[0x110];
     int m_110;
 };
 extern Opts14 *gGameStatePtr;
-extern void *D_800CB478;
+extern void *gHud;
 extern int gGameMode;
 extern char D_800D4798; // the sign, then the text
 extern char D_800C4D4C[];
@@ -112,8 +112,8 @@ void func_8002D700(CobjetMotoHumain *b, int v) {
         if (n >= 6) {
             Text14 *t;
 
-            func_8006ABD4(D_800CB478, k + 1);
-            t = func_8006AA30(D_800CB478, gRace->m_C4[k], &D_800D4798, 0x800000, 0x38, col, k + 1);
+            HudListRemoveId(gHud, k + 1);
+            t = HudListAddText(gHud, gRace->m_C4[k], &D_800D4798, 0x800000, 0x38, col, k + 1);
             if (t) {
                 t->m_4A = 18;
                 t->m_3C = 16;

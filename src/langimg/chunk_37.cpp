@@ -102,7 +102,7 @@ struct Cam37 {
 // at its m_3B8, one per entry, until their copies merge
 #define ENTRIES37(r) ((Bike37 *)(r)->m_entries)
 #define CAMS37(o) ((Cam37 *)(o)->m_3B8)
-// What func_8006AA30 returns
+// What HudListAddText returns
 struct Spr37 {
     u8 m_00[4];
     int m_04;
@@ -159,7 +159,7 @@ void func_8005CA00(CModuleMr3 *o);
 extern Snd37 D_800CAE90;
 extern Snd37 D_800CB0A0;
 extern void *D_800C89F4;
-extern void *D_800CB478;
+extern void *gHud;
 extern int D_800C8C0C;
 extern int D_800C9EFC;
 extern int D_800D5F34;
@@ -170,8 +170,8 @@ int func_80086A38(int b, int i);
 int func_8006FD78(Snd37 *s);
 Snd37 *func_8006FDAC(Snd37 *s, Snd37 *src);
 void func_80082A8C(void *g, CModuleMr3 *o);
-void func_8006ABD4(void *c, int id);
-Spr37 *func_8006AA30(void *c, int a, int b, int d, int e, int f, int g);
+void HudListRemoveId(void *c, int id);
+Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
 void func_800863CC(Cam37 *c, SVec37 *v, int a);
 void func_8005C128(CModuleMr3 *o, u32 i, int k);
 void func_8005108C(Bike37 *b, int a);
@@ -493,8 +493,8 @@ int func_8005BFEC(CModuleMr3 *o, Bike37 *e) {
             int a = func_8005C424(o, 6);
             Spr37 *p;
 
-            func_8006ABD4(D_800CB478, k + 3);
-            p = func_8006AA30(D_800CB478, o->m_C4[k], a, 0x800000, 0x50, 0xFFFFFF, k + 3);
+            HudListRemoveId(gHud, k + 3);
+            p = HudListAddText(gHud, o->m_C4[k], a, 0x800000, 0x50, 0xFFFFFF, k + 3);
             if (p) {
                 p->m_4A = 0x11;
                 p->m_40 = 8;

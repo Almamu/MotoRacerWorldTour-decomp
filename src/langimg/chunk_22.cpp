@@ -650,7 +650,7 @@ void SceneSetButtonImage(Scene *g) {
 // written out (p[6] = tag, p += 6, p[1] = mode),
 // the pointer kept in one register as the original: 17 off, no opcode out of place. Left:
 // the links' registers and the draw mode packet's pointer ($a1 where the original has $v0).
-// Group 3ai: matched with the mode packet written as chunk_44's func_8006B134 (matched) writes it.
+// Group 3ai: matched with the mode packet written as chunk_44's HudFeedDraw (matched) writes it.
 void SceneDrawButtons(Scene *g) {
     int mode = g->m_state;
 
@@ -780,7 +780,7 @@ void SceneDrawButtons(Scene *g) {
                     q[5] = XY22(0x200, g->m_D4 + 7);
                 } while (0);
                 ADD_PRIM22E(gOt + 1, gPacketNext);
-                // The mode packet as chunk_44's func_8006B134 writes it: the pointer copied from the
+                // The mode packet as chunk_44's HudFeedDraw writes it: the pointer copied from the
                 // reloaded global, the add through it, its step in a do { } while (0)
                 p = (u32 *)gPacketNext;
                 p[6] = 0x01000000;

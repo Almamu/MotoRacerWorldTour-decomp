@@ -637,19 +637,19 @@ glabel func_8005A59C
     /* 496D4 8005AEC4 00000000 */  nop
     /* 496D8 8005AEC8 03008010 */  beqz       $a0, .L8005AED8
     /* 496DC 8005AECC 00000000 */   nop
-    /* 496E0 8005AED0 45AE010C */  jal        func_8006B914
+    /* 496E0 8005AED0 45AE010C */  jal        HudFeedClear
     /* 496E4 8005AED4 00000000 */   nop
   .L8005AED8:
     /* 496E8 8005AED8 1403848E */  lw         $a0, 0x314($s4)
     /* 496EC 8005AEDC 00000000 */  nop
     /* 496F0 8005AEE0 03008010 */  beqz       $a0, .L8005AEF0
     /* 496F4 8005AEE4 00000000 */   nop
-    /* 496F8 8005AEE8 45AE010C */  jal        func_8006B914
+    /* 496F8 8005AEE8 45AE010C */  jal        HudFeedClear
     /* 496FC 8005AEEC 00000000 */   nop
   .L8005AEF0:
-    /* 49700 8005AEF0 0D80043C */  lui        $a0, %hi(D_800CB478)
-    /* 49704 8005AEF4 78B4848C */  lw         $a0, %lo(D_800CB478)($a0)
-    /* 49708 8005AEF8 58AB010C */  jal        func_8006AD60
+    /* 49700 8005AEF0 0D80043C */  lui        $a0, %hi(gHud)
+    /* 49704 8005AEF4 78B4848C */  lw         $a0, %lo(gHud)($a0)
+    /* 49708 8005AEF8 58AB010C */  jal        HudListUpdate
     /* 4970C 8005AEFC 01000524 */   addiu     $a1, $zero, 0x1
     /* 49710 8005AF00 0D80023C */  lui        $v0, %hi(D_800D5F6C)
     /* 49714 8005AF04 6C5F428C */  lw         $v0, %lo(D_800D5F6C)($v0)
@@ -659,12 +659,12 @@ glabel func_8005A59C
     /* 49724 8005AF14 0C80063C */  lui        $a2, %hi(D_800C6AA8)
     /* 49728 8005AF18 A86AC624 */  addiu      $a2, $a2, %lo(D_800C6AA8)
     /* 4972C 8005AF1C 21380000 */  addu       $a3, $zero, $zero
-    /* 49730 8005AF20 0D80043C */  lui        $a0, %hi(D_800CB478)
-    /* 49734 8005AF24 78B4848C */  lw         $a0, %lo(D_800CB478)($a0)
+    /* 49730 8005AF20 0D80043C */  lui        $a0, %hi(gHud)
+    /* 49734 8005AF24 78B4848C */  lw         $a0, %lo(gHud)($a0)
     /* 49738 8005AF28 FFFF0234 */  ori        $v0, $zero, 0xFFFF
     /* 4973C 8005AF2C 1000A0AF */  sw         $zero, 0x10($sp)
     /* 49740 8005AF30 1400A2AF */  sw         $v0, 0x14($sp)
-    /* 49744 8005AF34 8CAA010C */  jal        func_8006AA30
+    /* 49744 8005AF34 8CAA010C */  jal        HudListAddText
     /* 49748 8005AF38 1800A0AF */   sw        $zero, 0x18($sp)
     /* 4974C 8005AF3C 21184000 */  addu       $v1, $v0, $zero
     /* 49750 8005AF40 06006010 */  beqz       $v1, .L8005AF5C

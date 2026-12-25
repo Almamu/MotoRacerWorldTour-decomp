@@ -94,7 +94,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   `$a2`, so the copy uses `$t0`-`$t2` rather than `$a3`-`$t1`.
 - `func_8009FE70` written and parked (21 off): the game's state set up
   once (the cards' counter object built with `__builtin_new` and its
-  constructor `func_8006A8FC`, the tracks' laps copied to `D_800C9EF0`,
+  constructor `HudListInit`, the tracks' laps copied to `D_800C9EF0`,
   `ModuleRunnerPost` started). The original computes `gDisplayTable`'s address
   again for its second call; GCC keeps it in `$s0`.
 

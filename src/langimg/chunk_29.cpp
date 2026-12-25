@@ -1085,15 +1085,15 @@ void func_8004CEFC(Game29 *g, int i) {
     func_80078458(p, &v);
 }
 
-// What func_8006AA30 returns
+// What HudListAddText returns
 struct Txt29 {
     u8 m_00[0x3C];
     int m_3C;
 };
 extern "C" {
-extern void *D_800CB478;
+extern void *gHud;
 extern char D_800C66D8[];
-Txt29 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
+Txt29 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 void func_8004D068(Game29 *g, int i);
 }
 
@@ -1188,7 +1188,7 @@ void func_8004D068(Game29 *g, int i) {
             }
         }
     } else {
-        Txt29 *b = func_8006AA30(D_800CB478, g->m_C4[i], D_800C66D8, 0x800000, 0x800000, 0xFFFF, 0);
+        Txt29 *b = HudListAddText(gHud, g->m_C4[i], D_800C66D8, 0x800000, 0x800000, 0xFFFF, 0);
 
         if (b) {
             b->m_3C = 0x110;

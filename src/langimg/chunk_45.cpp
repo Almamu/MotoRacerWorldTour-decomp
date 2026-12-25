@@ -2,6 +2,7 @@
 #include "langimg/cobjet.h"
 #include "mulshift.h"
 #include "langimg/timer.h"
+#include "langimg/hud.h"
 
 /* (docs/matching/issue-46-langimg-chunk45.md) */
 
@@ -13,29 +14,6 @@ struct AnimChan {
     int m_10;
     int m_14, m_18;
 };
-
-// An object with two flags at 0x48
-struct Flagged {
-    u8 m_00[0x48];
-    int m_48;
-    int m_4C;
-};
-
-// A GCC 2 vtable entry
-struct VtEntry {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
-
-#define VCALL(o, i) ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
-// The same calls with the result ignored, through a function returning void
-#define VCALLV(o, i) \
-    (((void (*)(void *))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta))
-#define VCALLV1(o, i, a) \
-    (((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
-#define VCALL1(o, i, a) \
-    (((int (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
 // A value eased towards a target
 struct Ease45 {
@@ -167,60 +145,6 @@ struct Banks45 {
     short *m_988;
 };
 
-// An object with a vtable at 0x0C
-struct Virt45 {
-    int m_00;
-    int m_04; // a start
-    int m_08; // a length
-    VtEntry *m_vtable;
-    int m_10;
-    int m_14;
-    u8 m_18[0x10];
-    int m_28;
-    int m_2C;
-    u8 m_30[8];
-    int m_38, m_3C, m_40, m_44;
-    short m_48; // its index in the bank
-    short m_4A;
-    int m_4C;
-};
-
-// A slot of 0x24 bytes
-struct Slot45 {
-    Virt45 *m_00;
-    int m_04; // its state: 0 free, 1 to 3
-    int m_08;
-    short m_0C, m_0E, m_10, m_12;
-    int m_14; // its number
-    int m_18;
-    Slot45 *m_prev; // 0x1C
-    Slot45 *m_next; // 0x20
-};
-
-// A set of slots
-struct Slots45 {
-    int m_count;
-    int m_04;
-    int m_08; // the next slot's number
-    int m_0C;
-    Virt45 *m_10;
-    Slot45 *m_slots; // 0x14
-    Slot45 *m_first; // 0x18
-    Slot45 *m_last;  // 0x1C
-};
-
-// An object of 0x50 bytes with a vtable at 0x0C
-struct Obj50 {
-    u8 m_00[0xC];
-    VtEntry *m_vtable;
-    u8 m_10[0x40];
-};
-
-// A unit of 0x4C bytes
-struct Unit4C {
-    u8 m_00[0x4C];
-};
-
 // A sound's settings (12 bytes)
 // A sound bank's names and ids
 struct SndName {
@@ -241,12 +165,9 @@ struct Music45 {
     s8 m_01, m_02, m_03, m_04;
 };
 
-extern int D_800CB5C8;
-extern int D_800CB480;
 int func_8006C140(Table45 *t);
 void func_80014B74(int *a, int id);
 void func_800966DC(void *p);
-void func_8006A494(int *a, int b);
 void func_8006D4B0(Node45 *n);
 void func_8006D7E4(Node45 *n);
 int func_8009674C(void *p, int a, int b, int c, int d, int e);
@@ -257,14 +178,12 @@ void func_8006C82C(void);
 void func_8006CB38(int id);
 Table45 *func_8006BDDC(Table45 *o);
 void func_8006D2E0(Bank45 *b, int a, int i);
-void func_8006BA80(void);
 void func_8006CE24(Head45 *h);
 void func_8006CE68(Head45 *h);
 void func_8006CF48(Bank45 *b);
 void func_8006CF8C(Bank45 *b);
 void func_8006D1EC(Bank45 *b);
 void func_8006D230(Bank45 *b);
-int func_8006B9B0(Slots45 *s);
 int func_8006BE7C(Table45 *o, int a, int b, int c, int d, int e);
 extern char D_800C7F30[];
 extern SndName D_800C7DD8[]; // 13 names
@@ -276,7 +195,6 @@ int func_80096884(void *p);
 void func_8009682C(void *p);
 void __builtin_delete(void *p);
 int func_8006CFD0(Bank45 *b, Ctx45 *s, Entry45 *e);
-void func_8006B854(Slots45 *o, Slot45 *s);
 
 void func_8006C644(Table45 *t, Src45 *s);
 void func_8006C7CC(void);
@@ -287,7 +205,6 @@ void func_8006CDA0(Head45 *h);
 void func_8006BE10(Table45 *o, int flags);
 int func_8006C5D8(Vector3 v);
 int func_8006D274(Banks45 *o, Ctx45 *s, int i);
-void func_8006B500(Slots45 *o, Slot45 *s, int a);
 extern int D_800C7764;
 // A word of flags
 struct Flags45 {
@@ -305,18 +222,11 @@ void func_8006BF4C(Table45 *t);
 int func_8006D314(Banks45 *o, Ctx45 *s);
 int func_8006BFEC(Table45 *t, u32 b, u32 c);
 int func_8006C094(Table45 *t, int a, Info45 *d);
-extern int D_800CB490;
-extern Unit4C D_800CB498[];
 extern SndDef D_800C7E94[];
-void func_8006A460(int *a);
-void func_8006A7D8(Unit4C *u);
 
 void func_8006BECC(Table45 *t);
-int func_8006B9F8(Obj50 *o, int n);
-void func_8006BABC(void);
 SndDef *func_8006C85C(int a, int b, int c);
 void func_8006CD00(Shared45 *s, Bank45 *b);
-void func_8006B914(Slots45 *s);
 void func_8006D420(Banks45 *b, int id);
 int func_80014A98(int *a, int id, int b);
 void func_80014368(int *a, int h, int b);
@@ -326,11 +236,8 @@ short func_80013E64(int *a, int id);
 int func_8006CA84(int id, int a);
 int func_8006C694(Table45 *t, Src45 *s);
 int func_800B6318(void);
-void func_8006B330(Slots45 *o, Slot45 *s, int a);
-void func_8006B3B0(Slots45 *o, Slot45 *s, int a);
 
 int func_8006CB68(int vol, int a, int b, int c, int d, int e);
-void func_8006B570(Slots45 *o);
 extern char D_800C7F48[];
 extern SndName D_800C79F8[]; // 94 names
 extern int D_800D13D8;
@@ -344,7 +251,6 @@ int sprintf(char *s, const char *f, ...);
 void func_8006FAF8(int a, int b);
 void func_8005F380(Info45 *d);
 int func_8006C330(Table45 *t);
-void func_8006A028(Virt45 *v, int a, int b, int c, int d);
 
 int func_8006C4A0(Table45 *t, Info45 *d, u16 *out);
 void func_8006C8EC(int a, int b, int c);
@@ -352,12 +258,9 @@ int func_80096B74(void *p, int n);
 int func_800968B0(void *p);
 void func_80096ACC(void *p, int n, int v);
 int func_800968D4(void *p);
-extern Virt45 *D_800CB484;
 extern int D_800CC030[];
-int func_8006A5D0(int *a, int b, int c);
 short func_800803C4(int a, int b);
 
-int func_8006B658(Slots45 *o, int a, int b, int c, int d, int e, int f, int g);
 int func_8006BBC4(Ease45 *o, int dt);
 extern u8 D_800C7F2D;
 extern Banks45 *D_800C7F28;
@@ -368,9 +271,6 @@ void func_800146EC(int *a);
 void func_80015438(int a);
 void func_80013F38(int *a, int b);
 
-int func_8006BB48(Flagged *o);
-int func_8006BB5C(Flagged *o);
-int func_8006BB68(void);
 AnimChan *func_8006BB70(AnimChan *c);
 void func_8006BB9C(AnimChan *c, int a);
 Packed45 *func_8006BFC0(Table45 *t);
@@ -386,60 +286,60 @@ int func_8006CE18(Head45 *h);
 void func_8006CEAC(Head45 *h);
 }
 
-/* A slot's object past its end: the slot finished, the ones after it moved up. */
-void func_8006B3B0(Slots45 *o, Slot45 *s, int x) {
-    Virt45 *v;
-    Slot45 *p;
+/* A shown text past its time: it slides down and out, the ones after it move up into its place. */
+void HudFeedSlotShown(HudFeed *o, HudFeedSlot *s, int x) {
+    HudText *v;
+    HudFeedSlot *p;
 
-    VCALLV1(s->m_00, 2, x);
-    v = s->m_00;
-    if (v->m_08 + v->m_04 < x) {
-        s->m_04 = 3;
-        func_8006A028(v, v->m_10, v->m_14 + 30, 0, 150);
+    HUD_VCALLV1(s->m_item, 2, x);
+    v = s->m_item;
+    if (v->m_added + v->m_life < x) {
+        s->m_state = 3;
+        HudItemMoveTo(v, v->m_x, v->m_y + 30, 0, 150);
         for (p = s->m_next; p; p = p->m_next) {
-            if ((u32)(p->m_04 - 1) < 2) {
-                Virt45 *w = p->m_00;
+            if ((u32)(p->m_state - 1) < 2) {
+                HudText *w = p->m_item;
 
-                p->m_08 = p->m_08 - (10 + s->m_10);
-                func_8006A028(p->m_00, p->m_08, w->m_14, 0, 90);
+                p->m_x = p->m_x - (10 + s->m_10);
+                HudItemMoveTo(p->m_item, p->m_x, w->m_y, 0, 90);
             }
         }
         if (s == o->m_last && s == o->m_first) {
-            o->m_0C = 0;
+            o->m_nextX = 0;
         } else {
-            o->m_0C = o->m_0C - (10 + s->m_10);
+            o->m_nextX = o->m_nextX - (10 + s->m_10);
         }
     }
 }
 
-void func_8006B500(Slots45 *o, Slot45 *s, int a) {
-    VCALLV1(s->m_00, 2, a);
-    if (s->m_00->m_2C == s->m_00->m_28) {
-        func_8006B854(o, s);
+void HudFeedSlotOut(HudFeed *o, HudFeedSlot *s, int a) {
+    HUD_VCALLV1(s->m_item, 2, a);
+    if (s->m_item->m_moveEnd == s->m_item->m_moveStart) {
+        HudFeedRemove(o, s);
     }
 }
 
 /* Each slot updated by its state. */
-void func_8006B570(Slots45 *o) {
+void HudFeedUpdate(HudFeed *o) {
     int n = o->m_count;
-    Slot45 *p;
+    HudFeedSlot *p;
     int x;
 
     if (n > 0) {
         p = o->m_slots;
         x = gTimerRunTime;
         do {
-            switch (p->m_04) {
+            switch (p->m_state) {
             case 0: // free
                 break;
             case 1:
-                func_8006B330(o, p, x);
+                HudFeedSlotIn(o, p, x);
                 break;
             case 2:
-                func_8006B3B0(o, p, x);
+                HudFeedSlotShown(o, p, x);
                 break;
             case 3:
-                func_8006B500(o, p, x);
+                HudFeedSlotOut(o, p, x);
                 break;
             }
             p++;
@@ -447,14 +347,14 @@ void func_8006B570(Slots45 *o) {
     }
 }
 
-/* A slot added at the end of the list, with an object from the bank; its
- * number, or -1. */
-int func_8006B658(Slots45 *o, int a, int b, int c, int d, int e, int f, int g) {
+/* A text added at the end of the feed (its string kept in gHudTexts), sliding in from the
+ * screen's right edge over d frames; its number, or -1. */
+int HudFeedAdd(HudFeed *o, char *a, int b, int c, int d, int e, int f, int g) {
     int r = -1;
-    int i = func_8006B9B0(o);
-    Slot45 *s;
-    Slot45 *p;
-    Virt45 *v;
+    int i = HudFeedFirstFree(o);
+    HudFeedSlot *s;
+    HudFeedSlot *p;
+    HudText *v;
     int len;
     int x;
     int k;
@@ -462,27 +362,27 @@ int func_8006B658(Slots45 *o, int a, int b, int c, int d, int e, int f, int g) {
     if (i != -1) {
         s = &o->m_slots[i];
         len = 0x200;
-        x = o->m_0C;
-        if (o->m_10) {
-            len = o->m_10->m_08;
+        x = o->m_nextX;
+        if (o->m_view) {
+            len = o->m_view->w;
         }
-        k = func_8006A5D0(&D_800CB480, a, -1);
+        k = HudTextPoolAdd((HudTextPool *)&gHudTextsSmall, a, -1);
         if (k != -1) {
-            v = &D_800CB484[k];
-            v->m_10 = len;
-            v->m_14 = 0;
-            v->m_38 = d;
-            v->m_04 = r;
-            v->m_48 = k;
-            v->m_4A = c;
-            v->m_3C = e;
-            v->m_44 = g;
-            s->m_00 = v;
-            r = o->m_08++;
-            s->m_14 = r;
-            s->m_08 = x;
-            s->m_04 = 1;
-            s->m_18 = b;
+            v = &gHudTextItems[k];
+            v->m_x = len;
+            v->m_y = 0;
+            v->m_colour = d;
+            v->m_life = r;
+            v->m_slot = k;
+            v->m_font = c;
+            v->m_align = e;
+            v->m_mask = g;
+            s->m_item = v;
+            r = o->m_serial++;
+            s->m_number = r;
+            s->m_x = x;
+            s->m_state = 1;
+            s->m_life = b;
             s->m_12 = 0;
             s->m_10 = 0;
             s->m_0E = 0;
@@ -500,11 +400,11 @@ int func_8006B658(Slots45 *o, int a, int b, int c, int d, int e, int f, int g) {
             if (f < 0) {
                 f = 0;
             }
-            func_8006A028(s->m_00, x, s->m_00->m_14, 0, (short)f);
-            p->m_10 = func_800803C4(D_800CC030[p->m_00->m_4A], p->m_00->m_4C);
-            o->m_0C = 0;
+            HudItemMoveTo(s->m_item, x, s->m_item->m_y, 0, (short)f);
+            p->m_10 = func_800803C4(D_800CC030[p->m_item->m_font], p->m_item->m_text);
+            o->m_nextX = 0;
             if (p) {
-                o->m_0C = p->m_08 + p->m_10 + 10;
+                o->m_nextX = p->m_x + p->m_10 + 10;
             }
         }
     }
@@ -512,10 +412,10 @@ int func_8006B658(Slots45 *o, int a, int b, int c, int d, int e, int f, int g) {
 }
 
 /* A slot released and taken out of the list. */
-void func_8006B854(Slots45 *o, Slot45 *s) {
-    if (s->m_04) {
-        s->m_04 = 0;
-        VCALLV(s->m_00, 5);
+void HudFeedRemove(HudFeed *o, HudFeedSlot *s) {
+    if (s->m_state) {
+        s->m_state = 0;
+        HUD_VCALLV(s->m_item, 5);
         if (s->m_prev) {
             s->m_prev->m_next = s->m_next;
         }
@@ -532,39 +432,39 @@ void func_8006B854(Slots45 *o, Slot45 *s) {
 }
 
 /* Every slot released. */
-void func_8006B914(Slots45 *s) {
+void HudFeedClear(HudFeed *s) {
     int i;
     int n = s->m_count;
-    Slot45 *p;
+    HudFeedSlot *p;
 
     if (n > 0) {
         p = s->m_slots;
         i = 0;
         do {
-            if (p->m_00) {
-                VCALLV(p->m_00, 5);
+            if (p->m_item) {
+                HUD_VCALLV(p->m_item, 5);
             }
-            p->m_04 = 0;
+            p->m_state = 0;
             i++;
             p++;
         } while (i < n);
     }
     s->m_first = 0;
     s->m_last = 0;
-    s->m_0C = 0;
+    s->m_nextX = 0;
 }
 
 /* The first free slot, or -1. */
-int func_8006B9B0(Slots45 *s) {
+int HudFeedFirstFree(HudFeed *s) {
     int i;
     int n = s->m_count;
-    Slot45 *p;
+    HudFeedSlot *p;
 
     if (n > 0) {
         p = s->m_slots;
         i = 0;
         do {
-            if (!p->m_04) {
+            if (!p->m_state) {
                 return i;
             }
             i++;
@@ -574,15 +474,15 @@ int func_8006B9B0(Slots45 *s) {
     return -1;
 }
 
-/* The first of n objects whose virtual function 6 returns 0, or -1. */
-int func_8006B9F8(Obj50 *o, int n) {
+/* The first of n texts not in use (their virtual function 6), or -1. */
+int HudTextFirstUnused(HudText *o, int n) {
     int r = -1;
     int i = 0;
     int k = n;
-    Obj50 *p = o;
+    HudText *p = o;
 
     if (k > 0) {
-        while (VCALL(p, 6)) {
+        while (HUD_VCALL(p, 6)) {
             i++;
             p++;
             if (--k == 0) {
@@ -595,39 +495,36 @@ done:
     return r;
 }
 
-/* The last user gone, the bank released. */
-void func_8006BA80(void) {
-    if (--D_800CB5C8 == 0) {
-        func_8006A494(&D_800CB480, 2);
+/* The last user gone, gHudTexts released. */
+void HudStaticFini(void) {
+    if (--gHudUsers == 0) {
+        HudTextPoolDelete((HudTextPool *)&gHudTextsSmall, 2);
     }
 }
 
-// D_800CB498 declared small: its address is one la
-extern int D_800CB498_la __asm__("D_800CB498");
-
-void func_8006BABC(void) {
+void HudStaticInit(void) {
     int i;
-    Unit4C *u;
+    HudSprite *u;
 
-    if (++D_800CB5C8 == 1) {
-        func_8006A460(&D_800CB480);
+    if (++gHudUsers == 1) {
+        HudTextPoolInit((HudTextPool *)&gHudTextsSmall);
     }
-    if (++D_800CB490 == 1) {
-        for (u = (Unit4C *)&D_800CB498_la, i = 3; i != -1; i--, u++) {
-            func_8006A7D8(u);
+    if (++gHudSpriteUsers == 1) {
+        for (u = (HudSprite *)&gHudSpritesSmall, i = 3; i != -1; i--, u++) {
+            HudSpriteInit(u);
         }
     }
 }
 
-int func_8006BB48(Flagged *o) {
-    return o->m_48 != -1;
+int HudSpriteIsUsed(HudSprite *o) {
+    return o->m_image != -1;
 }
 
-int func_8006BB5C(Flagged *o) {
-    return o->m_4C != 0;
+int HudTextIsUsed(HudText *o) {
+    return o->m_text != 0;
 }
 
-int func_8006BB68(void) {
+int HudItemIsUsed(void) {
     return 1;
 }
 

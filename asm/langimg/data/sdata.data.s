@@ -5636,70 +5636,70 @@ dlabel D_800C7684
     /* B5EA8 800C7698 1C740680 */ .word func_8006741C
 enddlabel D_800C7684
 
-nonmatching D_800C769C
+nonmatching gHudSpriteVtable
 
-dlabel D_800C769C
+dlabel gHudSpriteVtable
     /* B5EAC 800C769C 00000000 */ .word 0x00000000
     /* B5EB0 800C76A0 00000000 */ .word 0x00000000
     /* B5EB4 800C76A4 00000000 */ .word 0x00000000
-    /* B5EB8 800C76A8 14A80680 */ .word func_8006A814
+    /* B5EB8 800C76A8 14A80680 */ .word HudSpriteReset
     /* B5EBC 800C76AC 00000000 */ .word 0x00000000
-    /* B5EC0 800C76B0 D8A00680 */ .word func_8006A0D8
+    /* B5EC0 800C76B0 D8A00680 */ .word HudItemUpdate
     /* B5EC4 800C76B4 00000000 */ .word 0x00000000
-    /* B5EC8 800C76B8 48A80680 */ .word func_8006A848
+    /* B5EC8 800C76B8 48A80680 */ .word HudSpriteDraw
     /* B5ECC 800C76BC 00000000 */ .word 0x00000000
-    /* B5ED0 800C76C0 D0A00680 */ .word func_8006A0D0
+    /* B5ED0 800C76C0 D0A00680 */ .word HudItemAdded
     /* B5ED4 800C76C4 00000000 */ .word 0x00000000
-    /* B5ED8 800C76C8 24A20680 */ .word func_8006A224
+    /* B5ED8 800C76C8 24A20680 */ .word HudItemRelease
     /* B5EDC 800C76CC 00000000 */ .word 0x00000000
-    /* B5EE0 800C76D0 48BB0680 */ .word func_8006BB48
+    /* B5EE0 800C76D0 48BB0680 */ .word HudSpriteIsUsed
     /* B5EE4 800C76D4 00000000 */ .word 0x00000000
-    /* B5EE8 800C76D8 B89F0680 */ .word func_80069FB8
-enddlabel D_800C769C
+    /* B5EE8 800C76D8 B89F0680 */ .word HudItemPlace
+enddlabel gHudSpriteVtable
 
-nonmatching D_800C76DC
+nonmatching gHudTextVtable
 
-dlabel D_800C76DC
+dlabel gHudTextVtable
     /* B5EEC 800C76DC 00000000 */ .word 0x00000000
     /* B5EF0 800C76E0 00000000 */ .word 0x00000000
     /* B5EF4 800C76E4 00000000 */ .word 0x00000000
-    /* B5EF8 800C76E8 94A20680 */ .word func_8006A294
+    /* B5EF8 800C76E8 94A20680 */ .word HudTextReset
     /* B5EFC 800C76EC 00000000 */ .word 0x00000000
-    /* B5F00 800C76F0 D8A00680 */ .word func_8006A0D8
+    /* B5F00 800C76F0 D8A00680 */ .word HudItemUpdate
     /* B5F04 800C76F4 00000000 */ .word 0x00000000
-    /* B5F08 800C76F8 E4A30680 */ .word func_8006A3E4
+    /* B5F08 800C76F8 E4A30680 */ .word HudTextDraw
     /* B5F0C 800C76FC 00000000 */ .word 0x00000000
-    /* B5F10 800C7700 D0A00680 */ .word func_8006A0D0
+    /* B5F10 800C7700 D0A00680 */ .word HudItemAdded
     /* B5F14 800C7704 00000000 */ .word 0x00000000
-    /* B5F18 800C7708 20A40680 */ .word func_8006A420
+    /* B5F18 800C7708 20A40680 */ .word HudTextRelease
     /* B5F1C 800C770C 00000000 */ .word 0x00000000
-    /* B5F20 800C7710 5CBB0680 */ .word func_8006BB5C
+    /* B5F20 800C7710 5CBB0680 */ .word HudTextIsUsed
     /* B5F24 800C7714 00000000 */ .word 0x00000000
-    /* B5F28 800C7718 B89F0680 */ .word func_80069FB8
+    /* B5F28 800C7718 B89F0680 */ .word HudItemPlace
     /* B5F2C 800C771C 00000000 */ .word 0x00000000
-    /* B5F30 800C7720 D4A20680 */ .word func_8006A2D4
-enddlabel D_800C76DC
+    /* B5F30 800C7720 D4A20680 */ .word HudTextDrawAt
+enddlabel gHudTextVtable
 
-nonmatching D_800C7724
+nonmatching gHudItemVtable
 
-dlabel D_800C7724
+dlabel gHudItemVtable
     /* B5F34 800C7724 00000000 */ .word 0x00000000
     /* B5F38 800C7728 00000000 */ .word 0x00000000
     /* B5F3C 800C772C 00000000 */ .word 0x00000000
-    /* B5F40 800C7730 849F0680 */ .word func_80069F84
+    /* B5F40 800C7730 849F0680 */ .word HudItemReset
     /* B5F44 800C7734 00000000 */ .word 0x00000000
-    /* B5F48 800C7738 D8A00680 */ .word func_8006A0D8
+    /* B5F48 800C7738 D8A00680 */ .word HudItemUpdate
     /* B5F4C 800C773C 00000000 */ .word 0x00000000
-    /* B5F50 800C7740 B4A10680 */ .word func_8006A1B4
+    /* B5F50 800C7740 B4A10680 */ .word HudItemDraw
     /* B5F54 800C7744 00000000 */ .word 0x00000000
-    /* B5F58 800C7748 D0A00680 */ .word func_8006A0D0
+    /* B5F58 800C7748 D0A00680 */ .word HudItemAdded
     /* B5F5C 800C774C 00000000 */ .word 0x00000000
-    /* B5F60 800C7750 24A20680 */ .word func_8006A224
+    /* B5F60 800C7750 24A20680 */ .word HudItemRelease
     /* B5F64 800C7754 00000000 */ .word 0x00000000
-    /* B5F68 800C7758 68BB0680 */ .word func_8006BB68
+    /* B5F68 800C7758 68BB0680 */ .word HudItemIsUsed
     /* B5F6C 800C775C 00000000 */ .word 0x00000000
-    /* B5F70 800C7760 B89F0680 */ .word func_80069FB8
-enddlabel D_800C7724
+    /* B5F70 800C7760 B89F0680 */ .word HudItemPlace
+enddlabel gHudItemVtable
 
 nonmatching D_800C7764
 

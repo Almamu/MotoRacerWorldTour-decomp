@@ -315,7 +315,9 @@ start-up and loading screens) and `race.h` (chunks 04-05's track: its gates, gat
 the race's places on it, `RacePos`) and `gamestate.h` (chunks 71-72's game state,
 `gGameState`: the settings and progress the menus edit, the player's bike setups, the
 tracks' records, the race's seats, mode, points and ranks) and `frustum.h` (chunks 05-06's view frustum: its
-planes on a camera's lens, culling and ground cells, and `gFrustum`). A caller
+planes on a camera's lens, culling and ground cells, and `gFrustum`) and `hud.h` (chunks
+44-45's HUD: its items, texts and sprites, placed on a screen and moved, the
+list of those shown, `gHud`, and the players' feeds of texts). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -342,6 +344,7 @@ header (the older chunks still have many, each with its comment):
 | chunk_48 | `gTimerGameTimeBox` | `gTimerGameTime` read as a struct's field, so `func_80072A3C`'s load stays above the object's stores |
 | `bike.h` | `MotoHumainInit`, `MotoHumainDelete`, `gMotoHumainVtable` | `CobjetMotoHumain`'s constructor, destructor and vtable, written as plain functions on a struct, under their mangled names (`__16CobjetMotoHumain`, `_._16CobjetMotoHumain`, `_vt.16CobjetMotoHumain`) |
 | chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |
+| `hud.h` | `gHudTextsSmall`, `gHudSpritesSmall` | `gHudTexts` and `gHudSprites` declared small (an `int`), so each address is one `la` (chunks 44, 45) |
 | `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61) |
 | `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72) |
 | `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |

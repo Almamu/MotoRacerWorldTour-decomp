@@ -226,7 +226,7 @@ struct Own36 {
 
 extern Game36 *gRace;
 extern int D_800C8A70[];
-extern void *D_800CB478;
+extern void *gHud;
 extern int D_800D5F6C;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
@@ -260,7 +260,7 @@ int ChampAtLastStage(int a);
 int func_8005A148(Own36 *o);
 
 int sprintf(char *buf, const char *fmt, ...);
-int func_8006A994(void *c, int a, Slot36 *s, short b);
+int HudListAdd(void *c, int a, Slot36 *s, short b);
 void func_800557C4(Own36 *o);
 void *SceneFindPage(void *s, const char *name);
 void *func_80040178(Sub36 *o, void *h, const char *name, ...);
@@ -270,7 +270,7 @@ void func_8004FFE4(Run36 *r, int a);
 void func_80041E10(Sub36 *o, Run36 *r);
 Step36 *func_80052120(void *s);
 int func_80051EA4(void *s, Own36 *o);
-void func_8006ABD4(void *c, int id);
+void HudListRemoveId(void *c, int id);
 
 Sec36 *func_8007142C(void *track, int i);
 int func_80071994(void *track, int deep, Sec36 **pe, int *pi, Vec36 *x, int *pr, int *pflag);
@@ -340,8 +340,8 @@ int func_80059CD4(Own36 *o) {
             if ((u32)(st->m_00 - 2) < 3) {
                 st->m_04 = -1;
             } else if (st->m_00 == 10) {
-                func_8006ABD4(D_800CB478, 3);
-                func_8006ABD4(D_800CB478, 4);
+                HudListRemoveId(gHud, 3);
+                HudListRemoveId(gHud, 4);
             }
         }
         r = func_80051EA4(o->m_494, o);

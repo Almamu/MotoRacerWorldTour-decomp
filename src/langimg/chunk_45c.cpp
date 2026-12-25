@@ -14,29 +14,6 @@ struct AnimChan {
     int m_14, m_18;
 };
 
-// An object with two flags at 0x48
-struct Flagged {
-    u8 m_00[0x48];
-    int m_48;
-    int m_4C;
-};
-
-// A GCC 2 vtable entry
-struct VtEntry {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
-
-#define VCALL(o, i) ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
-// The same calls with the result ignored, through a function returning void
-#define VCALLV(o, i) \
-    (((void (*)(void *))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta))
-#define VCALLV1(o, i, a) \
-    (((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
-#define VCALL1(o, i, a) \
-    (((int (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
-
 // A value eased towards a target
 struct Ease45 {
     int m_00; // the value, within -0x1000..0x1000
@@ -167,60 +144,6 @@ struct Banks45 {
     short *m_988;
 };
 
-// An object with a vtable at 0x0C
-struct Virt45 {
-    int m_00;
-    int m_04; // a start
-    int m_08; // a length
-    VtEntry *m_vtable;
-    int m_10;
-    int m_14;
-    u8 m_18[0x10];
-    int m_28;
-    int m_2C;
-    u8 m_30[8];
-    int m_38, m_3C, m_40, m_44;
-    short m_48; // its index in the bank
-    short m_4A;
-    int m_4C;
-};
-
-// A slot of 0x24 bytes
-struct Slot45 {
-    Virt45 *m_00;
-    int m_04; // its state: 0 free, 1 to 3
-    int m_08;
-    short m_0C, m_0E, m_10, m_12;
-    int m_14; // its number
-    int m_18;
-    Slot45 *m_prev; // 0x1C
-    Slot45 *m_next; // 0x20
-};
-
-// A set of slots
-struct Slots45 {
-    int m_count;
-    int m_04;
-    int m_08; // the next slot's number
-    int m_0C;
-    Virt45 *m_10;
-    Slot45 *m_slots; // 0x14
-    Slot45 *m_first; // 0x18
-    Slot45 *m_last;  // 0x1C
-};
-
-// An object of 0x50 bytes with a vtable at 0x0C
-struct Obj50 {
-    u8 m_00[0xC];
-    VtEntry *m_vtable;
-    u8 m_10[0x40];
-};
-
-// A unit of 0x4C bytes
-struct Unit4C {
-    u8 m_00[0x4C];
-};
-
 // A sound's settings (12 bytes)
 // A sound bank's names and ids
 struct SndName {
@@ -241,12 +164,9 @@ struct Music45 {
     s8 m_01, m_02, m_03, m_04;
 };
 
-extern int D_800CB5C8;
-extern int D_800CB480;
 int func_8006C140(Table45 *t);
 void func_80014B74(int *a, int id);
 void func_800966DC(void *p);
-void func_8006A494(int *a, int b);
 void func_8006D4B0(Node45 *n);
 void func_8006D7E4(Node45 *n);
 int func_8009674C(void *p, int a, int b, int c, int d, int e);
@@ -257,14 +177,12 @@ void func_8006C82C(void);
 void func_8006CB38(int id);
 Table45 *func_8006BDDC(Table45 *o);
 void func_8006D2E0(Bank45 *b, int a, int i);
-void func_8006BA80(void);
 void func_8006CE24(Head45 *h);
 void func_8006CE68(Head45 *h);
 void func_8006CF48(Bank45 *b);
 void func_8006CF8C(Bank45 *b);
 void func_8006D1EC(Bank45 *b);
 void func_8006D230(Bank45 *b);
-int func_8006B9B0(Slots45 *s);
 int func_8006BE7C(Table45 *o, int a, int b, int c, int d, int e);
 extern char D_800C7F30[];
 extern SndName D_800C7DD8[]; // 13 names
@@ -276,7 +194,6 @@ int func_80096884(void *p);
 void func_8009682C(void *p);
 void __builtin_delete(void *p);
 int func_8006CFD0(Bank45 *b, Ctx45 *s, Entry45 *e);
-void func_8006B854(Slots45 *o, Slot45 *s);
 
 void func_8006C644(Table45 *t, Src45 *s);
 void func_8006C7CC(void);
@@ -287,7 +204,6 @@ void func_8006CDA0(Head45 *h);
 void func_8006BE10(Table45 *o, int flags);
 int func_8006C5D8(Vector3 v);
 int func_8006D274(Banks45 *o, Ctx45 *s, int i);
-void func_8006B500(Slots45 *o, Slot45 *s, int a);
 extern int D_800C7764;
 // A word of flags
 struct Flags45 {
@@ -305,18 +221,11 @@ void func_8006BF4C(Table45 *t);
 int func_8006D314(Banks45 *o, Ctx45 *s);
 int func_8006BFEC(Table45 *t, u32 b, u32 c);
 int func_8006C094(Table45 *t, int a, Info45 *d);
-extern int D_800CB490;
-extern Unit4C D_800CB498[];
 extern SndDef D_800C7E94[];
-void func_8006A460(int *a);
-void func_8006A7D8(Unit4C *u);
 
 void func_8006BECC(Table45 *t);
-int func_8006B9F8(Obj50 *o, int n);
-void func_8006BABC(void);
 SndDef *func_8006C85C(int a, int b, int c);
 void func_8006CD00(Shared45 *s, Bank45 *b);
-void func_8006B914(Slots45 *s);
 void func_8006D420(Banks45 *b, int id);
 int func_80014A98(int *a, int id, int b);
 void func_80014368(int *a, int h, int b);
@@ -326,11 +235,8 @@ short func_80013E64(int *a, int id);
 int func_8006CA84(int id, int a);
 int func_8006C694(Table45 *t, Src45 *s);
 int func_800B6318(void);
-void func_8006B330(Slots45 *o, Slot45 *s, int a);
-void func_8006B3B0(Slots45 *o, Slot45 *s, int a);
 
 int func_8006CB68(int vol, int a, int b, int c, int d, int e);
-void func_8006B570(Slots45 *o);
 extern char D_800C7F48[];
 extern SndName D_800C79F8[]; // 94 names
 extern int D_800D13D8;
@@ -344,7 +250,6 @@ int sprintf(char *s, const char *f, ...);
 void func_8006FAF8(int a, int b);
 void func_8005F380(Info45 *d);
 int func_8006C330(Table45 *t);
-void func_8006A028(Virt45 *v, int a, int b, int c, int d);
 
 int func_8006C4A0(Table45 *t, Info45 *d, u16 *out);
 void func_8006C8EC(int a, int b, int c);
@@ -352,12 +257,9 @@ int func_80096B74(void *p, int n);
 int func_800968B0(void *p);
 void func_80096ACC(void *p, int n, int v);
 int func_800968D4(void *p);
-extern Virt45 *D_800CB484;
 extern int D_800CC030[];
-int func_8006A5D0(int *a, int b, int c);
 short func_800803C4(int a, int b);
 
-int func_8006B658(Slots45 *o, int a, int b, int c, int d, int e, int f, int g);
 int func_8006BBC4(Ease45 *o, int dt);
 extern u8 D_800C7F2D;
 extern Banks45 *D_800C7F28;
@@ -368,9 +270,6 @@ void func_800146EC(int *a);
 void func_80015438(int a);
 void func_80013F38(int *a, int b);
 
-int func_8006BB48(Flagged *o);
-int func_8006BB5C(Flagged *o);
-int func_8006BB68(void);
 AnimChan *func_8006BB70(AnimChan *c);
 void func_8006BB9C(AnimChan *c, int a);
 Packed45 *func_8006BFC0(Table45 *t);

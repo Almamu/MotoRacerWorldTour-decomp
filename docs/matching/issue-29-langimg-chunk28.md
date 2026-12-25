@@ -5,7 +5,7 @@ What's here:
   constructed the first time and destroyed the last time (each with its
   own counter, as GCC's static initialization does).
 - **The game object's teardown.** Two arrays of pointers freed, five
-  values saved to globals, two others freed through `func_8006B018`.
+  values saved to globals, two others freed through `HudFeedDelete`.
 - **A save.** Its settings copied out to globals, with a 0x28-byte and
   a 0x14-byte block.
 - **Small helpers.** A name formatted with `sprintf`, the state set from

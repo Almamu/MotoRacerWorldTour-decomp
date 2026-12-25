@@ -20,7 +20,7 @@ kind from 0 to 10, a count, a bike and a body. One set, the current one
 returned, ended (kinds 3 and 4 give the bike the step's body, kind 5 sets
 the race's 0x382), the next startable one started (`func_80051AE0`), and
 the current one tested for its end by kind (a time, two calls to
-`func_8006AC5C`, a node of the race's list at 0x6C, ...).
+`HudListHasId`, a node of the race's list at 0x6C, ...).
 
 Then the display: a player's sprite (chunk_56's `func_8008280C`) and its
 parts (`func_80053250`: the cameras whose value at 0x5A is the player's,

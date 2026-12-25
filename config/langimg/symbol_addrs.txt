@@ -929,6 +929,77 @@ gMenuDataRefs = 0x800CBE98;
 gMenuData = 0x800CBEA0;
 gSndPreviewVolume = 0x800CBF18;
 
+// The HUD's texts and sprites (chunks 44-45, include/langimg/hud.h): items
+// placed on a screen and moved over frames, texts (their strings in
+// gHudTexts' buffer) and sprites, the list of those shown (gHud), and the
+// players' feeds of texts that slide in and out. Plain names: no class is
+// known. HudStaticInit and HudStaticFini are in the static constructors' and
+// destructors' lists
+HudItemInit = 0x80069F50; // type:func
+HudItemReset = 0x80069F84; // type:func
+HudItemPlace = 0x80069FB8; // type:func
+HudItemMoveTo = 0x8006A028; // type:func
+HudItemAdded = 0x8006A0D0; // type:func
+HudItemUpdate = 0x8006A0D8; // type:func
+HudItemDraw = 0x8006A1B4; // type:func
+HudItemRelease = 0x8006A224; // type:func
+HudTextInit = 0x8006A258; // type:func
+HudTextReset = 0x8006A294; // type:func
+HudTextDrawAt = 0x8006A2D4; // type:func
+HudTextDraw = 0x8006A3E4; // type:func
+HudTextRelease = 0x8006A420; // type:func
+HudTextPoolInit = 0x8006A460; // type:func
+HudTextPoolDelete = 0x8006A494; // type:func
+HudTextPoolFree = 0x8006A4D8; // type:func
+HudTextPoolAlloc = 0x8006A534; // type:func
+HudTextPoolAdd = 0x8006A5D0; // type:func
+HudTextPoolRemove = 0x8006A6B0; // type:func
+HudSpriteInit = 0x8006A7D8; // type:func
+HudSpriteReset = 0x8006A814; // type:func
+HudSpriteDraw = 0x8006A848; // type:func
+HudListInit = 0x8006A8FC; // type:func
+HudListAlloc = 0x8006A914; // type:func
+HudListAdd = 0x8006A994; // type:func
+HudListAddText = 0x8006AA30; // type:func
+HudListRemove = 0x8006AB3C; // type:func
+HudListRemoveId = 0x8006ABD4; // type:func
+HudListHasId = 0x8006AC5C; // type:func
+HudListClear = 0x8006ACB0; // type:func
+HudListFirstFree = 0x8006AD00; // type:func
+HudListUpdate = 0x8006AD60; // type:func
+HudListDraw = 0x8006AE54; // type:func
+HudFeedSlotInit = 0x8006AF80; // type:func
+HudFeedSlotDraw = 0x8006AFA4; // type:func
+HudFeedInit = 0x8006AFEC; // type:func
+HudFeedDelete = 0x8006B018; // type:func
+HudFeedFree = 0x8006B05C; // type:func
+HudFeedAlloc = 0x8006B098; // type:func
+HudFeedSetScreen = 0x8006B128; // type:func
+HudFeedDraw = 0x8006B134; // type:func
+HudFeedSlotIn = 0x8006B330; // type:func
+HudFeedSlotShown = 0x8006B3B0; // type:func
+HudFeedSlotOut = 0x8006B500; // type:func
+HudFeedUpdate = 0x8006B570; // type:func
+HudFeedAdd = 0x8006B658; // type:func
+HudFeedRemove = 0x8006B854; // type:func
+HudFeedClear = 0x8006B914; // type:func
+HudFeedFirstFree = 0x8006B9B0; // type:func
+HudTextFirstUnused = 0x8006B9F8; // type:func
+HudStaticFini = 0x8006BA80; // type:func
+HudStaticInit = 0x8006BABC; // type:func
+HudSpriteIsUsed = 0x8006BB48; // type:func
+HudTextIsUsed = 0x8006BB5C; // type:func
+HudItemIsUsed = 0x8006BB68; // type:func
+gHudSpriteVtable = 0x800C769C;
+gHudTextVtable = 0x800C76DC;
+gHudItemVtable = 0x800C7724;
+gHud = 0x800CB478;
+gHudTexts = 0x800CB480;
+gHudTextItems = 0x800CB484;
+gHudSpriteUsers = 0x800CB490;
+gHudSprites = 0x800CB498;
+gHudUsers = 0x800CB5C8;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

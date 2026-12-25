@@ -125,7 +125,7 @@ struct Slot36 {
 };
 
 extern int D_800C8A70[];
-extern void *D_800CB478;
+extern void *gHud;
 extern int D_800D5F6C;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
@@ -159,7 +159,7 @@ int ChampAtLastStage(int a);
 int func_8005A148(CModuleMr3 *o);
 
 int sprintf(char *buf, const char *fmt, ...);
-int func_8006A994(void *c, int a, Slot36 *s, short b);
+int HudListAdd(void *c, int a, Slot36 *s, short b);
 void func_800557C4(CModuleMr3 *o);
 void *SceneFindPage(void *s, const char *name);
 void *func_80040178(CModuleGameMenu *o, void *h, const char *name, ...);
@@ -169,7 +169,7 @@ void func_8004FFE4(Race *r, int a);
 void func_80041E10(CModuleGameMenu *o, Race *r);
 Step36 *func_80052120(void *s);
 int func_80051EA4(void *s, CModuleMr3 *o);
-void func_8006ABD4(void *c, int id);
+void HudListRemoveId(void *c, int id);
 
 Sec36 *func_8007142C(void *track, int i);
 int func_80071994(void *track, int deep, Sec36 **pe, int *pi, Vec36 *x, int *pr, int *pflag);
@@ -461,9 +461,9 @@ void func_800449A8(void *l);
 int func_80044A14(void *l, int key, void *a, int f, int b, int c, int x, int y, int z);
 int func_800B6318(void);
 void func_800A6788(int a, int b);
-void func_8006B914(void *a);
-void func_8006AD60(void *a, int b);
-Txt36 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
+void HudFeedClear(void *a);
+void HudListUpdate(void *a, int b);
+Txt36 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 void func_8006BF4C(void *a);
 void func_8006BECC(void *a);
 void func_8005F380(Ctl36 *c);
@@ -664,14 +664,14 @@ void func_8005A59C(CModuleMr3 *o) {
             ((Flags36 *)o->m_498)->m_c = 0;
         } while (0);
         if (o->m_310[0]) {
-            func_8006B914(o->m_310[0]);
+            HudFeedClear(o->m_310[0]);
         }
         if (o->m_310[1]) {
-            func_8006B914(o->m_310[1]);
+            HudFeedClear(o->m_310[1]);
         }
-        func_8006AD60(D_800CB478, 1);
+        HudListUpdate(gHud, 1);
         if (D_800D5F6C) {
-            Txt36 *t = func_8006AA30(D_800CB478, 0, D_800C6AA8, 0, 0, 0xFFFF, 0);
+            Txt36 *t = HudListAddText(gHud, 0, D_800C6AA8, 0, 0, 0xFFFF, 0);
 
             if (t) {
                 t->m_4A = 0x12;

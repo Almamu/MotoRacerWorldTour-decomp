@@ -657,7 +657,7 @@ extern char D_800C5E30[];
 extern int D_800C71BC;
 void func_80069A28(void *p);
 void func_800815B0(void *p);
-void func_8006A7D8(Mr3Part *p);
+void HudSpriteInit(Mr3Part *p);
 void *func_8006BDDC(void *p);
 void func_8005F358(void *p);
 void *memset(void *p, int c, unsigned int n);
@@ -705,7 +705,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
 
         i = 1;
         do {
-            func_8006A7D8(e);
+            HudSpriteInit(e);
             e++;
         } while (--i != -1);
     }
