@@ -25,7 +25,7 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 | `func_8002A394` | matches | one of two setups by the motor's flags, then a third call |
 | `func_8002A3F0` | matches | the speed's vector scaled and passed to the motions |
 | `func_8002A7A0` | matches | the lean from the steering, wrapped within the motor's limit: the step's product and quotient in `g`, added as it is stored (group 1t) |
-| `func_8002AF8C` | parked | the springs: registers (159 off, 6 aligned, 287 built, group 1af) |
+| `func_8002AF8C` | matches | the springs: the bike's kind read again before each test, gcse's partial redundancy keeping one load (group 1ag) |
 | `func_8002B40C` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
 | `func_8002ABE8` | matches | the slope's pull (group 1n) |
 | `func_8002AF3C` | matches | the motions' limits from the motor |
@@ -338,3 +338,23 @@ A third run (20 min, 380 to 310) found `kind == 2` without the `(s8)`
 again (5 aligned, but 285 built: the original's sign extension goes) and
 the rear wheel's stiffness term in a variable of its own (9 aligned);
 neither kept.
+
+## Group 1ag: chunk_12c's `func_8002AF8C` matched
+
+The missing instruction was the original's second `lbu` of the kind
+(0x58), after the damping's `+= r / 4096` and only on that path: gcse's
+partial redundancy elimination (on at `-O2` in this file) reloading a
+memory read where a store killed it and reusing the earlier load on the
+other paths. So the C reads `b->m_58` again just before the kind 3 push
+(`kind = b->m_58; m = b->m_5CC;`, both re-read: the `lw 0x5CC` is in the
+same path), and the damping's own kind 3 test reads `(s8)b->m_58`
+itself: the original's length (288), 72 off by position, 19 aligned.
+
+The permuter from there (`-j1`, two runs of six and four minutes, 800 to
+425, then 425 to 205): `kind` an `int` (8 off, 4 aligned: the
+original's registers but for a sign-extending first load), then the
+first tests (`(u32)(kind - 1) < 2`, the front wheel's `!kind`) on
+`b->m_58` itself, with `kind` set only after the front wheel. That
+sign-extended the first test; written `(u8)(b->m_58 - 1) < 2` (kind 1
+or 2) it matches: the load is the zero-extended one gcse shares with the
+later reads.

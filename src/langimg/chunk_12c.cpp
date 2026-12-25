@@ -372,11 +372,6 @@ void func_8002AF3C(Bike *b) {
     b->m_5CC->m_20 = b->m_motor->m_A8;
 }
 
-#ifdef NON_MATCHING
-/* Registers (159 off, 6 aligned, one insn short; 167 off, 20 aligned before group 1af's permuter
- * finds, the motion re-read before the kind 3 push and the rear wheel, not at the ends of the
- * damping and the push): the motion's copy and the damping in each other's, kind's sign
- * extension not kept for the tests */
 /* The springs: each wheel's (front with the motion's 0x14 and 0x1C, rear with
  * 0x18 and 0x20) stiffness and damping, raised by the motor's tuning entry,
  * two thirds of it for a slow bike whose owner's value at 0x4FA is under
@@ -385,11 +380,11 @@ void func_8002AF3C(Bike *b) {
  * their heading. */
 void func_8002AF8C(Bike *b) {
     int half = 0;
-    u8 kind = b->m_58;
+    int kind;
     Motion *m;
     int s;
 
-    if ((u32)(kind - 1) < 2 && b->m_29C <= 0x1000) {
+    if ((u8)(b->m_58 - 1) < 2 && b->m_29C <= 0x1000) {
         half = b->m_54->m_4FA < 0x1000;
     }
     m = b->m_5CC;
@@ -398,7 +393,7 @@ void func_8002AF8C(Bike *b) {
         int k = mo->m_E0;
         int d = mo->m_E8;
 
-        if (mo->m_16C && !kind) {
+        if (mo->m_16C && !b->m_58) {
             if (mo->m_185[mo->m_170].m_01[0] == 1) {
                 k += 1000;
                 d += 100;
@@ -438,7 +433,7 @@ void func_8002AF8C(Bike *b) {
                             c = 0xCCC;
                         }
                     }
-                    if ((s8)kind == 3) {
+                    if ((s8)b->m_58 == 3) {
                         c = 0x1000;
                     }
                     do {
@@ -448,6 +443,7 @@ void func_8002AF8C(Bike *b) {
                 b->m_2F4.vy += r / 4096;
             }
         }
+        kind = b->m_58;
         m = b->m_5CC;
         if ((s8)kind == 3 && !m->m_10 && b->m_14A && s > 0) {
             Vector3 h, w;
@@ -482,9 +478,6 @@ void func_8002AF8C(Bike *b) {
             k * (mo->m_A8 - m->m_20) / 0x20000 + (-d * (m->m_20 - b->m_5C8->m_20) / b->m_290 >> 5);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_12c", func_8002AF8C);
-#endif
 
 /* A wheel's suspension travel (the front's with front set, else the
  * rear's) from the wheel's height: its speed limited both ways (for some

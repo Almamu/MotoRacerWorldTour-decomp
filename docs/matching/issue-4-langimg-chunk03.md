@@ -287,3 +287,13 @@ the block-local `Vector3 *p = &pos;`): 27 to 22 off, 9 to 4 aligned,
 `pos`'s copy and reads in the original's registers. Its other change in
 the same candidate (`tz = 2; tz = rot.t[2] >> tz;`) does nothing alone or
 with it, dropped.
+
+## Group 1ag: `func_80018954` (still 4 aligned)
+
+35 minutes of the permuter (`-j1`) from #730's base (function-level `p =
+&pos;` after the identity's `do`): base score 190, nothing lower. By hand:
+the identity without its `do` 103 built (6 aligned), `pos`'s copy after
+the identity 103 built (20 aligned), `sxy` through a local first no
+change. What's left is the prologue's schedule: the original puts `ra`'s
+save before `s1`'s and the `sxy` copy and `pos`'s first load in among the
+identity's stores.
