@@ -4332,7 +4332,11 @@ three first. Moving the three reads into the same `do` (after the ctc2s)
 gave the original's order, 126 instructions again and 22 by position (group
 1y). The same function's lens took `$v0` only with the Z scale's 1.5 half
 in a variable of its own (`int h = l->m_14 << 14; zsf3 = num / ((l->m_14 <<
-15) + h);`, as chunk_52b's matched `func_8007A198`). chunk_04's
+15) + h);`, as chunk_52b's matched `func_8007A198`). A `* 0x1800` that
+GCC builds as `(x * 3) << 11` where the original has `sll 12`, `sll 11`,
+`addu` is the same pattern: `int h = p->m_14 << 11; a = num / ((p->m_14 <<
+12) + h);` (chunk_58's `func_80085284`, from chunk_52's `func_800798FC`;
+written as one sum of two shifts or products GCC folds it back). chunk_04's
 `func_8001B15C` got a sum's `$v0` the same way: `int gy = g->m_y >> 8;
 out->vy = (y << 5) + gy;` (11 to 6 aligned). chunk_07's `func_8001F7E4`
 was one instruction long (269 by position) with a `do` around `len =

@@ -235,3 +235,24 @@ original's `$s4` and `$s5`.
   packets' tag words, the grid's last bump), the tile packet's size and
   the grid's last corner stored after their links, the tile pointer
   stepped before the draw mode's bump, and `y2` split.
+
+## Group 5af: siblings
+
+- `func_8008C884` (145 aligned): its fixed kind draws chunk_51's
+  `func_80077BE4` (a sprite, then its texture page's draw mode) 15 times
+  per tile, so that matched function is the sibling. Written in its shape
+  (`p[1] = 0x66000000 | (b2 << 16) | (b1 << 8) | b0`; the image's two
+  halves into `u16 uv`, `u16 c` and `p[4]`, `p[2]`, `p[3]` stored in that
+  order before the link; the link through a block-local `z = 1` clamp;
+  the page's mode through `u16 *pg = &t->m_06` and the draw mode through
+  its own `q`), the sprite loop's body is the original's instruction for
+  instruction but for registers (255 to 228 off by position), but 156
+  aligned: the hoisted constants, the tile pointer and `oy` take other
+  registers (the original: `$s7` 0x04000000, `$s6`/`$s5` the two codes,
+  `$fp` 0x01000000, `$s3` 0xE1000200, `$s2` the tile pointer, `oy` in
+  `$t6`; ours puts `oy` in `$s5`). A 35-minute `-j1` permuter run on that
+  version (15,600 iterations, base score 4240, best 3660) found only
+  noise (a dead `if (z)` around the draw mode, `py` written out twice;
+  the third quad's tag without its `do { } while (0)`: 157). Not
+  committed; `-fno-expensive-optimizations` (chunk_61's flag) changes
+  neither version.
