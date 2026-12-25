@@ -583,7 +583,7 @@ void MenuStandHandle(Scene *o) {
     if (sc->m_21E0) {
         if (sc->m_21D8) {
             Scr69 *s2 = (Scr69 *)v->m_data;
-            Rec69 *q = (Rec69 *)(o->m_A9C + 8);
+            Rec69 *q = (Rec69 *)(o->m_varBuf + 8);
 
             s2->m_04->m_config.m_setups[1] = s2->m_04->m_config.m_setups[0];
             q->m_44 = (u8)s2->m_04->m_config.m_setups[1].m_09;
@@ -610,7 +610,7 @@ void MenuStandHandle(Scene *o) {
  * player, its name the saved one; then the view's items hidden. */
 void MenuStandOpen(Scene *o) {
     ScenePage *v = o->m_page;
-    Rec69 *q = (Rec69 *)(o->m_A9C + 8);
+    Rec69 *q = (Rec69 *)(o->m_varBuf + 8);
     Scr69 *s = (Scr69 *)v->m_data;
     Tab69 t = D_800C9330;
 
@@ -646,7 +646,7 @@ void MenuStandClose(Scene *o, int f) {
     } else {
         v = o->m_page;
     }
-    q = (Rec69 *)(o->m_A9C + 8);
+    q = (Rec69 *)(o->m_varBuf + 8);
     sc = (Scr69 *)v->m_data;
     StandShowPits(v, 0);
     if (!f) {
@@ -693,11 +693,11 @@ void MenuActionClear(Scene *o, int s) {
 // forgets that q is h + 8. Otherwise it rewrites q->m_00's address as
 // h->m_08, and h is kept in a saved register of its own.
 void MenuSrChampPreOpen(Scene *o) {
-    u8 *h = o->m_A9C;
+    u8 *h = o->m_varBuf;
     Rec69 *q = (Rec69 *)(h + 8);
     ScenePage *v = o->m_page;
     Scr69 *sc = (Scr69 *)v->m_data;
-    GameSettings *p = (GameSettings *)o->m_A98;
+    GameSettings *p = (GameSettings *)o->m_shared;
 
     SceneSaveState(o);
     h = 0;
@@ -725,9 +725,9 @@ void MenuSrChampPreOpen(Scene *o) {
 // The record's address in one saved register through h cleared after the
 // first call, as MenuSrChampPreOpen; the pad read before the screen.
 void MenuSrSinglePreOpen(Scene *o) {
-    u8 *h = o->m_A9C;
+    u8 *h = o->m_varBuf;
     Rec69 *q = (Rec69 *)(h + 8);
-    GameSettings *p = (GameSettings *)o->m_A98;
+    GameSettings *p = (GameSettings *)o->m_shared;
     Scr69 *sc = (Scr69 *)o->m_page->m_data;
 
     SceneSaveState(o);
@@ -795,7 +795,7 @@ void MenuLectureClose(Scene *o) {
         v = o->m_page;
     }
     sc = (CardTask *)v->m_data;
-    p = (GameSettings *)o->m_A98;
+    p = (GameSettings *)o->m_shared;
     if (sc->m_done) {
         Display *g;
 
@@ -817,7 +817,7 @@ void MenuLectureClose(Scene *o) {
 }
 
 void MenuActionClearChamp(Scene *o, int s) {
-    GameSettings *p = (GameSettings *)o->m_A98;
+    GameSettings *p = (GameSettings *)o->m_shared;
     u32 i;
 
     if (s == 2) {
@@ -845,7 +845,7 @@ void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c) {
     } else {
         v = o->m_page;
     }
-    p = (GameSettings *)o->m_A98;
+    p = (GameSettings *)o->m_shared;
     k = KeySeqFeed(it->m_08, (KeySeq *)&gCheatSeqs, gCheatSeqCount, -1);
     if (k != -1) {
         switch (k) {

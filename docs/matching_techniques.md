@@ -1992,7 +1992,7 @@ whole address in one saved register for two uses (`lui $s5; addiu $s5`
 after a join, then `addu $v0, $v0, $s5` twice), where the full-size array
 gave a `lui` in each branch's delay slot and an `addiu` at each use:
 chunk_22's `SceneKeyPress` and `SceneKeyBack` matched with `extern int
-D_800C4D98s[2] __asm__("D_800C4D98");` (37 and 97 off before). In a
+gSceneKeyTakenArr[2] __asm__("gSceneKeyTaken");` (37 and 97 off before). In a
 struct table read at a large offset (chunk_25's `func_8004316C`, the slots
 at 0x15B0 of an 8-byte-declared alias) it gives the index-first order but
 GCC still folds 0x15B0 into the base (934 off to 540).

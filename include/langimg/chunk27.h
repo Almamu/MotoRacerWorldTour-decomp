@@ -18,7 +18,7 @@ struct VtEntry27 {
     int (*m_func)(void *self);
 };
 
-// What the scene's m_A98 and m_A9C point at (scene.h)
+// What the scene's m_shared and m_varBuf point at (scene.h)
 struct Stage27b {
     u8 m_00[0xFC];
     int m_FC;

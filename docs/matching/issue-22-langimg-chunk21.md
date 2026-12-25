@@ -17,7 +17,7 @@ One file, `src/langimg/chunk_21.cpp`, 0x8003B600-0x8003D60C.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800C4D88`, `D_800C4D98` and `D_800C4D9C`, and
+globals `D_800C4D88`, `gSceneKeyTaken` and `D_800C4D9C`, and
 `-fmove-all-movables` (`SceneDraw` keeps `&depth` and `~0x10` in
 saved registers over its loop; the other functions don't change).
 

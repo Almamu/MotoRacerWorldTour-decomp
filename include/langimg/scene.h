@@ -225,16 +225,19 @@ struct Scene {
     int m_state; // 0xA90: 0 shown, 1 closing, 2 opening, 3 opened, 4, 5 typing, 6 left, 7 timed out
     int m_flags; // 0xA94: 1 going back, 2, 4 leave, 8 timed out, 0x10 freed, 0x100
                  // the page change asked for, 0x200 no back button
-    int *m_A98;  // the game's state (m_AAC words, m_A9C's after m_AB0 + 2 words)
-    u8 *m_A9C;   // the buffer it's in
+    // The script's variables (SceneSetState): a buffer of two words, the menu's own
+    // (m_localWords of them, at m_varBuf + 8), then the shared ones, copied from
+    // m_sharedSrc (the menus' GameSettings) and saved back to it by SceneSaveState
+    int *m_shared; // 0xA98: in m_varBuf, after m_localWords + 2 words
+    u8 *m_varBuf;  // 0xA9C
     u8 m_AA0[4];
-    int *m_AA4;         // a copy of it, as the page opened
-    int *m_AA8;         // where it's copied from and back to
-    unsigned int m_AAC; // its size in words
-    unsigned int m_AB0;
-    int m_startCount;     // 0xAB4
-    SceneStart *m_starts; // 0xAB8
-    SceneKeys *m_keys;    // 0xABC: the players'
+    int *m_varSaved;            // 0xAA4: m_varBuf's copy as the page opened (back restores it)
+    int *m_sharedSrc;           // 0xAA8
+    unsigned int m_sharedWords; // 0xAAC
+    unsigned int m_localWords;  // 0xAB0
+    int m_startCount;           // 0xAB4
+    SceneStart *m_starts;       // 0xAB8
+    SceneKeys *m_keys;          // 0xABC: the players'
 };
 
 // chunk_20: a page's rules, widgets and lists

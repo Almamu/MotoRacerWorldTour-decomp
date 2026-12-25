@@ -816,19 +816,19 @@ dlabel D_800C4D88
 enddlabel D_800C4D88
 
 .align 2
-nonmatching D_800C4D8C
+nonmatching gCamMotionName
 
-dlabel D_800C4D8C
+dlabel gCamMotionName
     /* B359C 800C4D8C */ .asciz "CamMotion"
     /* 43616D4D6F74696F6E000000 */
 .align 2
-enddlabel D_800C4D8C
+enddlabel gCamMotionName
 
-nonmatching D_800C4D98
+nonmatching gSceneKeyTaken
 
-dlabel D_800C4D98
+dlabel gSceneKeyTaken
     /* B35A8 800C4D98 00000000 */ .word 0x00000000
-enddlabel D_800C4D98
+enddlabel gSceneKeyTaken
 
 nonmatching D_800C4D9C
 
@@ -837,22 +837,22 @@ dlabel D_800C4D9C
 enddlabel D_800C4D9C
 
 .align 2
-nonmatching D_800C4DA0
+nonmatching gLightMotionName
 
-dlabel D_800C4DA0
+dlabel gLightMotionName
     /* B35B0 800C4DA0 */ .asciz "LightMotion"
     /* 4C696768744D6F74696F6E00 */
 .align 2
-enddlabel D_800C4DA0
+enddlabel gLightMotionName
 
 .align 2
-nonmatching D_800C4DAC
+nonmatching gHookCloseFormat
 
-dlabel D_800C4DAC
+dlabel gHookCloseFormat
     /* B35BC 800C4DAC */ .asciz "%sCLOSE"
     /* 2573434C4F534500 */
 .align 2
-enddlabel D_800C4DAC
+enddlabel gHookCloseFormat
 
 nonmatching D_800C4DB4
 
@@ -870,67 +870,67 @@ dlabel D_800C4DB8
 enddlabel D_800C4DB8
 
 .align 2
-nonmatching D_800C4DC0
+nonmatching gHookPreOpenFormat
 
-dlabel D_800C4DC0
+dlabel gHookPreOpenFormat
     /* B35D0 800C4DC0 */ .asciz "%sPREOPEN"
     /* 25735052454F50454E000000 */
 .align 2
-enddlabel D_800C4DC0
+enddlabel gHookPreOpenFormat
 
 .align 2
-nonmatching D_800C4DCC
+nonmatching gHookOpenFormat
 
-dlabel D_800C4DCC
+dlabel gHookOpenFormat
     /* B35DC 800C4DCC */ .asciz "%sOPEN"
     /* 25734F50454E0000 */
 .align 2
-enddlabel D_800C4DCC
+enddlabel gHookOpenFormat
 
 .align 2
-nonmatching D_800C4DD4
+nonmatching gHookStartFormat
 
-dlabel D_800C4DD4
+dlabel gHookStartFormat
     /* B35E4 800C4DD4 */ .asciz "%sSTART"
     /* 2573535441525400 */
 .align 2
-enddlabel D_800C4DD4
+enddlabel gHookStartFormat
 
 .align 2
-nonmatching D_800C4DDC
+nonmatching gEndMenuName
 
-dlabel D_800C4DDC
+dlabel gEndMenuName
     /* B35EC 800C4DDC */ .asciz "EndMenu"
     /* 456E644D656E7500 */
 .align 2
-enddlabel D_800C4DDC
+enddlabel gEndMenuName
 
 .align 2
-nonmatching D_800C4DE4
+nonmatching gGoBackName
 
-dlabel D_800C4DE4
+dlabel gGoBackName
     /* B35F4 800C4DE4 */ .asciz "GoBack"
     /* 476F4261636B0000 */
 .align 2
-enddlabel D_800C4DE4
+enddlabel gGoBackName
 
 .align 2
-nonmatching D_800C4DEC
+nonmatching gCurALSelectName
 
-dlabel D_800C4DEC
+dlabel gCurALSelectName
     /* B35FC 800C4DEC */ .asciz "_CurALSelect"
     /* 5F437572414C53656C65637400000000 */
 .align 2
-enddlabel D_800C4DEC
+enddlabel gCurALSelectName
 
 .align 2
-nonmatching D_800C4DFC
+nonmatching gCurALUnSelectName
 
-dlabel D_800C4DFC
+dlabel gCurALUnSelectName
     /* B360C 800C4DFC */ .asciz "_CurALUnSelect"
     /* 5F437572414C556E53656C6563740000 */
 .align 2
-enddlabel D_800C4DFC
+enddlabel gCurALUnSelectName
 
 .align 2
 nonmatching D_800C4E0C
@@ -951,112 +951,112 @@ dlabel D_800C4E14
 enddlabel D_800C4E14
 
 .align 2
-nonmatching D_800C4E20
+nonmatching gPageListName
 
-dlabel D_800C4E20
+dlabel gPageListName
     /* B3630 800C4E20 */ .asciz "PAGELIST"
     /* 504147454C49535400000000 */
 .align 2
-enddlabel D_800C4E20
+enddlabel gPageListName
 
 .align 2
-nonmatching D_800C4E2C
+nonmatching gCallbackHandleFormat
 
-dlabel D_800C4E2C
+dlabel gCallbackHandleFormat
     /* B363C 800C4E2C */ .asciz "%sHANDLE"
     /* 257348414E444C4500000000 */
 .align 2
-enddlabel D_800C4E2C
+enddlabel gCallbackHandleFormat
 
 .align 2
-nonmatching D_800C4E38
+nonmatching gCallbackDrawFormat
 
-dlabel D_800C4E38
+dlabel gCallbackDrawFormat
     /* B3648 800C4E38 */ .asciz "%sDRAW"
     /* 2573445241570000 */
 .align 2
-enddlabel D_800C4E38
+enddlabel gCallbackDrawFormat
 
 .align 2
-nonmatching D_800C4E40
+nonmatching gCallbackEndDrawFormat
 
-dlabel D_800C4E40
+dlabel gCallbackEndDrawFormat
     /* B3650 800C4E40 */ .asciz "%sENDDRAW"
     /* 2573454E4444524157000000 */
 .align 2
-enddlabel D_800C4E40
+enddlabel gCallbackEndDrawFormat
 
 .align 2
-nonmatching D_800C4E4C
+nonmatching gCallbackDispFormat
 
-dlabel D_800C4E4C
+dlabel gCallbackDispFormat
     /* B365C 800C4E4C */ .asciz "%sDISP"
     /* 2573444953500000 */
 .align 2
-enddlabel D_800C4E4C
+enddlabel gCallbackDispFormat
 
 .align 2
-nonmatching D_800C4E54
+nonmatching gScriptPageDLIntName
 
-dlabel D_800C4E54
+dlabel gScriptPageDLIntName
     /* B3664 800C4E54 */ .asciz "PageDLInt"
     /* 50616765444C496E74000000 */
 .align 2
-enddlabel D_800C4E54
+enddlabel gScriptPageDLIntName
 
 .align 2
-nonmatching D_800C4E60
+nonmatching gScriptIfName
 
-dlabel D_800C4E60
+dlabel gScriptIfName
     /* B3670 800C4E60 */ .asciz "if"
     /* 69660000 */
 .align 2
-enddlabel D_800C4E60
+enddlabel gScriptIfName
 
 .align 2
-nonmatching D_800C4E64
+nonmatching gScriptChangePageName
 
-dlabel D_800C4E64
+dlabel gScriptChangePageName
     /* B3674 800C4E64 */ .asciz "ChangePage"
     /* 4368616E6765506167650000 */
 .align 2
-enddlabel D_800C4E64
+enddlabel gScriptChangePageName
 
 .align 2
-nonmatching D_800C4E70
+nonmatching gScriptCondChangePageName
 
-dlabel D_800C4E70
+dlabel gScriptCondChangePageName
     /* B3680 800C4E70 */ .asciz "CondChangePage"
     /* 436F6E644368616E6765506167650000 */
 .align 2
-enddlabel D_800C4E70
+enddlabel gScriptCondChangePageName
 
 .align 2
-nonmatching D_800C4E80
+nonmatching gScriptGoBackPageName
 
-dlabel D_800C4E80
+dlabel gScriptGoBackPageName
     /* B3690 800C4E80 */ .asciz "GoBackPage"
     /* 476F4261636B506167650000 */
 .align 2
-enddlabel D_800C4E80
+enddlabel gScriptGoBackPageName
 
 .align 2
-nonmatching D_800C4E8C
+nonmatching gScriptPlaySndName
 
-dlabel D_800C4E8C
+dlabel gScriptPlaySndName
     /* B369C 800C4E8C */ .asciz "PlaySnd"
     /* 506C6179536E6400 */
 .align 2
-enddlabel D_800C4E8C
+enddlabel gScriptPlaySndName
 
 .align 2
-nonmatching D_800C4E94
+nonmatching gScriptCondPlaySndName
 
-dlabel D_800C4E94
+dlabel gScriptCondPlaySndName
     /* B36A4 800C4E94 */ .asciz "CondPlaySnd"
     /* 436F6E64506C6179536E6400 */
 .align 2
-enddlabel D_800C4E94
+enddlabel gScriptCondPlaySndName
 
 .align 2
 nonmatching D_800C4EA0

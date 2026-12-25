@@ -781,7 +781,7 @@ void SceneInit(Scene *s, SceneKeys *keys, SceneBindings *b, int *src, unsigned i
                int reuse) {
     s->m_keys = keys;
     s->m_bindings = b;
-    s->m_AA8 = src;
+    s->m_sharedSrc = src;
     SceneSetState(s, src, size, 0, reuse, 0);
     s->m_38 = FrustumInit((Frustum *)__builtin_new(0x184));
     FrustumSetup(s->m_38, 0, 0, s->m_fog, s->m_fog, 0, 0x50, 0, 0, 0, 0);

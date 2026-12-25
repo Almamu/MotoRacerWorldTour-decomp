@@ -908,7 +908,7 @@ int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
 /* The race's display set from the settings, then the name shown. */
 void func_80046C40(CModuleMenu *o) {
     if (!D_800C9D3D) {
-        Sel26 *e = &((Hud26 *)o->m_A4->m_A9C)->m_08;
+        Sel26 *e = &((Hud26 *)o->m_A4->m_varBuf)->m_08;
         Names26 a = D_800C58D8;
         Names3 b = D_800C5924;
         Names3 c = D_800C5954; // copied, never read
