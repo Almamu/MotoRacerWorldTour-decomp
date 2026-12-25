@@ -3,7 +3,7 @@
 
 #include "common.h"
 #include "langimg/cobjet.h"
-#include "langimg/race.h"
+#include "langimg/mr3.h"
 #include "langimg/motor.h"
 
 /* The human player's bike, CobjetMotoHumain (chunks 09-16; its name from the
@@ -292,27 +292,6 @@ struct CobjetMotoHumain {
     MotoState *m_nextState;
 };
 
-// The race's state, as far as it's read here
-struct RaceState {
-    u8 m_00[0x52C];
-    int m_state; // 0x52C
-};
-struct RaceHolder {
-    int m_00;
-    u8 m_04[0xC];
-    RaceState *m_10;
-};
-struct Game {
-    u8 m_00[0xC4];
-    int m_C4[8];
-    u8 m_E4[0x220];
-    int m_304;
-    u8 m_308[0x44];
-    int m_34C;
-    u8 m_350[0x28];
-    RaceHolder *m_378;
-};
-extern Game *gRace;
 extern int D_800D5FD4;
 // CobjetMotoHumain's vtable, constructor and destructor, written as plain
 // functions on a struct under their mangled names (docs/decomp.md, "Headers")

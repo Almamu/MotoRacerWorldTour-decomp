@@ -174,13 +174,13 @@ void func_8002A7A0(CobjetMotoHumain *b, int steer, int f) {
         b->m_43D = 0;
         if (!D_800D5F30) {
             b->m_43D = 1;
-        } else if (gRace->m_378->m_10->m_state == 6) {
+        } else if (gRace->m_race->m_10->m_state == 6) {
             b->m_43D = 1;
         }
     } else {
         if (b->m_411) {
             if (f) {
-                if (gRace->m_378->m_10->m_state == 6) {
+                if (gRace->m_race->m_10->m_state == 6) {
                     int a = abs(steer);
                     int g, c;
 
@@ -227,7 +227,7 @@ void func_8002A7A0(CobjetMotoHumain *b, int steer, int f) {
         } else if (!b->m_43D) {
             b->m_pitchRate -= b->m_pitchRate / 8;
         }
-        if (gRace->m_378->m_10->m_state == 6 && !b->m_43D) {
+        if (gRace->m_race->m_10->m_state == 6 && !b->m_43D) {
             b->m_43D = 1;
         }
     }
@@ -339,7 +339,7 @@ void MotoGroundForce(CobjetMotoHumain *b) {
     }
     flat = 0;
     s = -n.vy;
-    if (gRace->m_378->m_10->m_state == 6 && b->m_149) {
+    if (gRace->m_race->m_10->m_state == 6 && b->m_149) {
         s += 0x1000;
         s <<= 2;
         s = Clamp1(s) - 0x1000;

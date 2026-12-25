@@ -98,6 +98,12 @@ struct CModuleMr3 : CModuleKeep {
     struct Cam27 *m_C70;
     Mr3Part m_C74[2];
 };
+
+// The race's module while one of its vtable's entries 3, 4 and 5 runs
+// (chunk_38's func_8005D15C, chunk_32's func_8005215C, its draw, and chunk_33's
+// func_800549EC, its frame): each sets it to gModuleAdding first and clears it
+// at the end
+extern CModuleMr3 *gRace;
 }
 
 #endif

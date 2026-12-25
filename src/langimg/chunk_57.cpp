@@ -1,6 +1,7 @@
 #include "common.h"
 #include "mulshift.h"
 #include "langimg/display.h"
+#include "langimg/mr3.h"
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
@@ -77,7 +78,7 @@ struct Msg57 {
 };
 
 // The bike the dashboard shows (bike.h's CobjetMotoHumain: this chunk's gRace,
-// a Game57, conflicts with bike.h's, so it keeps its own view)
+// a CModuleMr3, conflicts with bike.h's, so it keeps its own view)
 struct Phys57 {
     u8 m_00[0x12C];
     s8 m_12C; // its gear
@@ -99,24 +100,8 @@ struct Gauge57 {
     u8 m_00[0xE0];
     int m_E0;
 };
-struct Hold57 {
-    u8 m_00[0x52C];
-    int m_52C;
-};
-struct Run57 {
-    u32 m_00;
-    u8 m_04[0xC];
-    Hold57 *m_10;
-};
-struct Game57 {
-    u32 m_00;
-    u32 m_04; // 2: the race's times shown
-    u8 m_08[0x370];
-    Run57 *m_378;
-};
 
 extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
-extern Game57 *gRace;
 extern int D_800D49A4;
 extern int
     D_800CBCE0; // the dashboard (0x50 bytes), declared small: its address is one `la` at each use
@@ -178,7 +163,7 @@ void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c);
 void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags);
 short func_800803C4(int a, char *b);
 int func_80083E78(Hud57 *h, int i);
-char *func_8005C424(Game57 *g, int i);
+char *func_8005C424(CModuleMr3 *g, int i);
 char *strcpy(char *d, const char *s);
 }
 extern u8 *D_800CC0A4[]; // the stars' image (an array: its address loaded split)
@@ -786,13 +771,8 @@ struct Scr57 {
     u8 m_00[0x30];
     int m_30, m_34; // its size
 };
-struct Add57 {
-    u8 m_00[4];
-    int m_04;
-};
 extern Scr57 *D_800CBD3C;
 extern int D_800CBD40;
-extern Add57 *gModuleAdding;
 extern int D_800C8A04;
 extern int D_800CBD58_far[] __asm__("D_800CBD58_far");
 extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
@@ -979,7 +959,7 @@ extern short D_800CBD4A;
 extern short D_800CBD4C; // and y
 extern short D_800CBD4E;
 extern u32 D_800C8A60[]; // the racers' colours
-extern "C" void func_800826BC(View57 *v, Game57 *g);
+extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
 #define ADD_PRIM57_E(ot, p) \
     ({ \
         u32 _l, _p; \
@@ -1001,7 +981,7 @@ extern "C" void func_800826BC(View57 *v, Game57 *g);
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
  * with both ends the same, func_800826BC instead. */
-extern "C" void func_80084720(Game57 *g, View57 *v) {
+extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
     int x0 = D_800CBD48;
     int x1 = D_800CBD4A;
     int y0 = D_800CBD4C;
@@ -1031,7 +1011,7 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
             ADD_PRIM57_E(gOt + 1, gPacketNext);
             gPacketNext += 0x10;
         }
-        f = (Field57 *)g->m_378;
+        f = (Field57 *)g->m_race;
         for (i = 4; i >= 0; i--) {
             Rider57 *r = &f->m_2E8[i];
 
@@ -1122,7 +1102,7 @@ void func_80084B1C(int x, int y) {
     Racer57 *s = (Racer57 *)w[1];
 
     if (s && (int)(s->m_00 << 26) >> 27 == 1 &&
-        (!s->m_320 || gRace->m_378->m_10->m_52C == 1 || gRace->m_378->m_10->m_52C == 2)) {
+        (!s->m_320 || gRace->m_race->m_10->m_state == 1 || gRace->m_race->m_10->m_state == 2)) {
         int k, a, f, on;
         Racer57 *r;
         Phys57 *b;
@@ -1170,10 +1150,10 @@ void func_80084B1C(int x, int y) {
             D_800CBD26 = gear;
             D_800CBD29 = 0;
         }
-        if (gRace->m_378->m_10->m_52C != 5) {
+        if (gRace->m_race->m_10->m_state != 5) {
             on = 0;
-            if (gRace->m_378->m_10->m_52C != 6 &&
-                (!(gRace->m_378->m_00 & 0xA8) || D_800D49A4 == 1)) {
+            if (gRace->m_race->m_10->m_state != 6 &&
+                (!(gRace->m_race->m_00 & 0xA8) || D_800D49A4 == 1)) {
                 on = 1;
             }
             func_80019FF8((int *)&D_800CBCE0, on);

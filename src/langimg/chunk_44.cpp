@@ -98,11 +98,6 @@ struct Pos44 {
     int m_30, m_34;
 };
 
-struct Flags44 {
-    int m_00;
-    int m_04;
-};
-
 extern VtEntry D_800C7724[], D_800C76DC[], D_800C769C[];
 extern int D_800CB480;
 extern int D_800D11C0[];
@@ -134,7 +129,6 @@ void func_8006B018(Arr44 *p, int flags);
 void func_8006B05C(Arr44 *p);
 void func_8006B128(Two44 *p, int a);
 extern int D_800D11B0[], D_800D11B8[], D_800D11C8[];
-extern Flags44 *gModuleAdding;
 void func_800B031C(int a, int b);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);

@@ -356,7 +356,7 @@ void MotoSetMotor(CobjetMotoHumain *b) {
     b->m_topSpeed = m->m_topSpeed;
     if (D_800D5FD4 & 4) {
         b->m_topSpeed = m->m_topSpeed + 0xE000;
-        if (gRace && gRace->m_378->m_10->m_state == 7) {
+        if (gRace && gRace->m_race->m_10->m_state == 7) {
             b->m_topSpeed = m->m_topSpeed + 0x1E000;
         }
     }
@@ -956,7 +956,7 @@ void MotoGravity(CobjetMotoHumain *b) {
     }
     d = -b->m_motor->m_A0 * b->m_motor->m_mass / 4096;
     if (b->m_58) {
-        int st = gRace->m_378->m_10->m_state;
+        int st = gRace->m_race->m_10->m_state;
 
         /* two tests, not one range test */
         if (st != 6) {

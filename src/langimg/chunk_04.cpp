@@ -43,8 +43,6 @@ struct Range {
     s8 m_49;
 };
 
-// What gRace points at: 4 flags at 0xE4, one per object type
-extern u8 *gRace;
 extern u8 D_800C885C;  // the text's mode
 extern u8 D_800C885D;  // its brightness
 extern int D_800C8860; // its colour
@@ -142,7 +140,7 @@ int SeqStep(Seq *s) {
     if ((e = s->m_entries)) {
         seen = 0;
         if (gRace) {
-            seen = (int *)(gRace + 0xE4);
+            seen = (int *)gRace->m_E4; // 4 flags, one per object type
         }
         for (; e; e = e->m_next) {
             Cobjet *o = 0;
@@ -1116,7 +1114,7 @@ out:
 
     lookup:
         g = 0;
-        gs = *(GridSet **)(gRace + 0xC6C);
+        gs = *(GridSet **)gRace->m_C6C;
         r = func_8001A6AC(gs, v, (int)t->m_00, 0);
         if (r != -1) {
             g = gs->m_grids + r;
