@@ -45,22 +45,6 @@ struct AnimChan {
     u8 m_10[0xC];
 };
 
-// What owns the bike (its m_54)
-struct BikeOwner {
-    u8 m_pad0[0x43];
-    s8 m_43; // its index in the race
-    u8 m_pad44[0x143];
-    s8 m_187;
-    u8 m_188;
-    s8 m_189;
-    u8 m_pad18A[0x17A];
-    SVECTOR m_304;
-    u8 m_pad30C[0x1EE];
-    short m_4FA;
-    u8 m_pad4FC[0x68];
-    int m_564;
-};
-
 // CobjetMotoHumain (0x5D4 bytes); its base class is func_80062E40's (not named)
 struct CobjetMotoHumain {
     u8 m_pad0[0x34];
@@ -69,8 +53,8 @@ struct CobjetMotoHumain {
     s8 m_43; // its index in the race
     u8 m_pad44[0xC];
     void *m_vtable;
-    BikeOwner *m_54;
-    s8 m_58; // the motor's kind
+    RaceEntry *m_54; // its race entry
+    s8 m_58;         // the motor's kind
     s8 m_59;
     u8 m_5A;
     u8 m_5B;

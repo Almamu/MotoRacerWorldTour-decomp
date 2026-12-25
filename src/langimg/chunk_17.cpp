@@ -203,7 +203,7 @@ static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-// What owns the bike (chunk_09's BikeOwner)
+// What owns the bike (race.h's RaceEntry)
 struct Owner17 {
     u8 m_00[0x187];
     s8 m_187;
