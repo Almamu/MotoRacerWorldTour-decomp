@@ -39,7 +39,7 @@ functions don't change with it).
   (`ReplayPathReset`).
 - **The bit stream.** Frames are written with a presence bit per part and
   values through a varargs writer that takes the bit widths to try
-  (`func_80096CA8(s, v, 4, 7, 10, 0x20, -1)`); reading back matched with
+  (`BitStreamWriteVar(s, v, 4, 7, 10, 0x20, -1)`); reading back matched with
   `o->m_08` named at every call.
 - **`void` callees.** chunk_68's vector functions return their
   destination, but the history functions matched with them declared

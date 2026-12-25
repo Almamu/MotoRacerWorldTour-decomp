@@ -13,7 +13,7 @@ glabel ReplayPathRecord
     /* 5EB48 80070338 5800B2AF */  sw         $s2, 0x58($sp)
     /* 5EB4C 8007033C 5400B1AF */  sw         $s1, 0x54($sp)
     /* 5EB50 80070340 7800A6AF */  sw         $a2, 0x78($sp)
-    /* 5EB54 80070344 215A020C */  jal        func_80096884
+    /* 5EB54 80070344 215A020C */  jal        BitStreamHasBuffer
     /* 5EB58 80070348 7C00A7AF */   sw        $a3, 0x7C($sp)
     /* 5EB5C 8007034C 82004010 */  beqz       $v0, .L80070558
     /* 5EB60 80070350 00000000 */   nop

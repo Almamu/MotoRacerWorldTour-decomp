@@ -1,7 +1,7 @@
 #ifndef LANGIMG_REPLAY_H
 #define LANGIMG_REPLAY_H
 
-// The race's recorders (chunks 45c, 47), each on a bit stream (chunk_66's,
+// The race's recorders (chunks 45c, 47), each on a bit stream (bitstream.h,
 // at their 0x42C and 0x08): ReplayInput, a bike's controls frame by frame
 // (each field after a bit saying it's the last frame's) with up to 256 events
 // and a check that the bike is where it was (the parity of its position's
@@ -13,6 +13,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vector.h"
+#include "langimg/bitstream.h"
 
 struct CobjetMotoHumain;
 
@@ -62,7 +63,7 @@ struct ReplayInput {
     u32 m_count;                // the events' count
     ReplayInputFrame m_cur;     // 0x414
     ReplayInputFrame m_prev;    // 0x420, what the next frame is read against
-    u8 m_stream[0x28];          // the bit stream
+    BitStream m_stream;         // 0x42C
     int m_size;                 // its size
 };
 
@@ -85,10 +86,10 @@ struct ReplayPathFrame {
 // The path's recorder (0x118 bytes): its bit stream, and the positions' and
 // angles' histories
 struct ReplayPath {
-    int m_written;     // frames written
-    int m_read;        // frames read
-    u8 m_stream[0x28]; // the bit stream
-    int m_ticks;       // ticks to the next frame
+    int m_written;      // frames written
+    int m_read;         // frames read
+    BitStream m_stream; // 0x08
+    int m_ticks;        // ticks to the next frame
     ReplayHist m_posHist;
     ReplayHist m_angHist;
     ReplayPathFrame m_last;  // the last frame read

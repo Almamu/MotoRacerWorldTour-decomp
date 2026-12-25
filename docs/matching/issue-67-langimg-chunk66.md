@@ -11,14 +11,14 @@ object of settings with a "placed" flag; planes stored as a normal and a
 
 ## The settings
 
-GCC 2.91.66 (`func_800968B0`'s registers came out right only with it),
+GCC 2.91.66 (`BitStreamAtEnd`'s registers came out right only with it),
 `-G8`, split addresses (`func_80096E28` builds the sine table's address
 with `lui`/`addiu`), divisions without checks, five small globals
 (`langimg.chunk_66_*`).
 
 ## The types
 
-- `Bits66`: the stream. The words (`m_words`) or the blocks (`m_blks`),
+- `Bits66` (now bitstream.h's `BitStream`): the stream. The words (`m_words`) or the blocks (`m_blks`),
   the position in each, how many words and halves are left, the size, a
   mode (2 when written), whether the words are its own to free, and the
   bit in the current word.
@@ -44,18 +44,18 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `func_800963BC` | matches | the pack freed |
 | `func_800963E8` | matches | the disc's sector 16 kept, the path reset (third pass) |
 | `func_80096508` to `func_8009662C` | match | the CD's shell, sectors read, retried |
-| `func_800966DC`, `func_80096724` | match | the stream emptied, back to its start |
-| `func_8009674C` | matches | the stream over a buffer (Group 5, wave 4i) |
-| `func_8009682C` to `func_80096C14` | match | the stream freed, its words and bits, its copy |
-| `func_80096CA8` | matches | a value written with the first width it fits (group 5, wave 3) |
-| `func_80096D84` to `func_8009707C` | match | a varargs read, planes |
+| `BitStreamClear`, `BitStreamRewind` | match | the stream emptied, back to its start |
+| `BitStreamAlloc` | matches | the stream over a buffer (Group 5, wave 4i) |
+| `BitStreamFree` to `BitStreamCopy` | match | the stream freed, its words and bits, its copy |
+| `BitStreamWriteVar` | matches | a value written with the first width it fits (group 5, wave 3) |
+| `BitStreamReadVar` to `func_8009707C` | match | a varargs read, planes |
 
 - **A varargs list read with PsyQ's `va_arg`, the named argument
-  copied.** `func_80096D84` keeps the width in a register and the named
+  copied.** `BitStreamReadVar` keeps the width in a register and the named
   argument in its stack slot: `int w = n;` and `w = va_arg(ap, int);`.
   Reassigning `n` itself kept it in memory; a pointer walked by hand
   loaded before adding.
-- **`n = 32 - n` in place.** `func_80096B74` and `func_80096ACC` compute
+- **`n = 32 - n` in place.** `BitStreamRead` and `BitStreamWrite` compute
   the shift into the parameter's own register: `n = 32 - n; return (int)(v
   << n) >> n;`.
 - **A product in each local.** `func_80096EC8`'s three `MULSHIFT`s matched
@@ -148,7 +148,7 @@ Both GTE functions are C around single GTE instructions.
   made inside the test of one `if` (`if (o->m_98 || (o->m_98 =
   OtBufferInit(...))) { r = ...; }`), so the failure shares the one return
   of `r` (kept in `$s3`, as in the original) instead of returning 0 early.
-- `func_80096CA8` (a value written with the first width of a list it fits)
+- `BitStreamWriteVar` (a value written with the first width of a list it fits)
   matches, from 38 off. The range's two ends are locals (`lo = -lim; hi =
   lim - 1;`), which put `lim` and `-lim` in the original's registers, and the
   next width is read in the loop's test (`while ((w = va_arg(ap, int)) !=
@@ -164,20 +164,20 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5, wave 4
 
-- Tried and failed: wave 3 went back to `func_8009674C` (the stream over a
+- Tried and failed: wave 3 went back to `BitStreamAlloc` (the stream over a
   buffer, 13 off, registers) and got it no closer. It is left for a fresh
   idea rather than another round of the same shapes.
 
 ## Group 5, wave 5
 
-- `func_8009674C` (13 off): the original loads the sixth argument into
+- `BitStreamAlloc` (13 off): the original loads the sixth argument into
   `$v0` and the fifth into `$v1`, GCC the other way round. A local for the
   rounded size, the rounding in the test, the minimum as an `if` either way
   round, the roundings' order: 13 or worse (40 with the local).
 
 ## Wave 4g: register priorities from the dumps
 
-- `func_8009674C` (13 off): `tools/regprio.py --local` shows why the byte
+- `BitStreamAlloc` (13 off): `tools/regprio.py --local` shows why the byte
   count gets `$v1`: its stack load comes first in sched1's order, so it's
   live across block 0's local `size >> 2` (in `$v0`, allocated before any
   global) and can't take `$v0`; in the original the load comes after that
@@ -188,7 +188,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Wave 4h
 
-- `func_8009674C` (13 off): the `.greg` dump says why the first block's
+- `BitStreamAlloc` (13 off): the `.greg` dump says why the first block's
   `n` takes `$a0` where the original has `$v1`: `$v1` is free, but `h` and
   `bytes` (both conflicting with `n`) prefer it, and global alloc's first
   pass skips registers another conflicting pseudo prefers (and never takes
@@ -199,7 +199,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5, wave 4i
 
-- `func_8009674C` matches: the rounded byte count in a variable of its
+- `BitStreamAlloc` matches: the rounded byte count in a variable of its
   own (`u32 by = (bytes >> 4) << 4;`, where the parameter was reassigned)
   together with a block-local `m` for the first block's minimum (where the
   two blocks shared `n`). Both are the preferences wave 4h's `.greg` read
