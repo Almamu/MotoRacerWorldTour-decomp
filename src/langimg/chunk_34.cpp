@@ -2,6 +2,7 @@
 #include "langimg/seq.h"
 #include "langimg/display.h"
 #include "langimg/timer.h"
+#include "langimg/gamestate.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-35-langimg-chunk34.md). */
@@ -251,18 +252,14 @@ int func_80056B68(Own34 *o, int k);
 
 extern int D_800CAE90, D_800CAF80, D_800CB0A0, D_800CB190, D_800CB194[8];
 extern int *D_800C9EF4;
-extern int D_800D4898, D_800D4914, D_800D4948, D_800D4950, D_800D4954, D_800D495C, D_800D49E8;
+extern int D_800D4914, D_800D4948, D_800D4950, D_800D4954, D_800D495C, D_800D49E8;
 extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5],
     D_800D5FC8;
 extern int *D_800D5EC8[];
 extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[];
 void func_80048CF4(Own34 *o, char *name, int *v, int a);
-int func_800A029C(Rec34 *r, int t, int a, short b, int c);
 void func_80050F5C(Run34 *r);
 int func_8005102C(Run34 *r, int a);
-void func_800A0124(Pos34 *p);
-int func_800A1558(void);
-int func_800A1420(int *p);
 void func_800A6788(int a, int b);
 void func_80051AB0(void *s, int i, int kind, int a, int b, int c);
 void func_80051AE0(void *s, Own34 *o, int i);
@@ -474,7 +471,9 @@ void func_800557C4(Own34 *o) {
                     } else {
                         t = b->m_0C;
                     }
-                    if (t > 0 && func_800A029C(o->m_378->m_1E3C, t, b->m_4C, b->m_08, b->m_43) &&
+                    if (t > 0 &&
+                        RecordTableInsert((RecordTable *)o->m_378->m_1E3C, t, (char *)b->m_4C,
+                                          b->m_08, b->m_43) &&
                         o->m_378->m_1E39) {
                         o->m_378->m_1E39 = 1;
                     }
@@ -523,12 +522,12 @@ void func_800557C4(Own34 *o) {
         if (rec) {
             PosCopy34(&o->m_378->m_1DF8, &rec->m_40);
         } else {
-            func_800A0124(&o->m_378->m_1DF8);
+            RecordClear((Record *)&o->m_378->m_1DF8);
         }
         o->m_378->m_1E04 = o->m_378->m_1DF4;
         if (D_800D5F40 == 8 && D_800D5FC8 == -1 && func_8005102C(o->m_378, 0) < 3 &&
-            func_800A1558()) {
-            int s = func_800A1420(&D_800D4898);
+            ChampCurrentAtLastRace()) {
+            int s = GameStateFinalStage((GameState *)&gGameStateSmall);
 
             if (D_800D5F30 == 2) {
                 if (D_800D4914 == 0) {

@@ -3,6 +3,7 @@
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/memcard.h"
+#include "langimg/gamestate.h"
 
 /* A menu page's object and its callbacks (docs/matching/issue-71-langimg-chunk70.md) */
 
@@ -208,7 +209,6 @@ extern int D_800C89E8;
 extern int D_800C89D0;
 extern char D_800C94DC[];
 extern char D_800C9BFC[];
-extern void *D_800BC884;
 extern int D_800C9C04;
 extern char D_800C9750[], D_800C98F4[], D_800C9A6C[];
 extern Entry70 D_800CBEA0[15];
@@ -267,7 +267,6 @@ Item70 *func_8003B038(Hold70 *h, int a, int b);
 int func_800AE9CC(void);
 void func_800394D8(Item70 *x, Menu70 *m);
 void func_8003B600(Menu70 *m, void *p, int n, int a, int b, int c);
-void func_800A0884(void *p);
 extern char D_800C94D0[];
 extern char D_800C94D8[];
 void func_8009D0E4(Menu70 *m);
@@ -605,7 +604,7 @@ void func_8009DDA8(Menu70 *m) {
 
     CardInit();
     CardSetGameOnly(1);
-    func_8009E01C(o, D_800C9BFC, 0, D_800BC884, 0x15AC);
+    func_8009E01C(o, D_800C9BFC, 0, gGameStatePtr, 0x15AC);
     func_8009E0E8(o);
 }
 
@@ -624,14 +623,14 @@ void func_8009DE0C(Menu70 *m) {
     m->m_A94 &= ~0x200;
     d = m->m_A98;
     if (o->m_14) {
-        memcpy(D_800BC884, func_8009E0A0(o), 0x15AC);
+        memcpy(gGameStatePtr, func_8009E0A0(o), 0x15AC);
         func_8003B600(m, &func_8009E0A0(o)->m_04, 0x154, -1, 1, 1);
         m->m_150 = 0x84;
         g = gDisplay;
         g->m_x = func_8009E0A0(o)->m_100;
         g->m_y = func_8009E0A0(o)->m_104;
         DisplayApplySettings(g);
-        func_800A0884(d->m_E0);
+        SoundSettingsApply((SoundSettings *)d->m_E0);
     }
     d->m_134 = 3;
     func_8009E0AC(o);

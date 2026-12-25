@@ -2,6 +2,7 @@
 #include "langimg/display.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/gamestate.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
@@ -41,7 +42,7 @@ struct Ctl38 {
         int m_0C;
     } m_1AC[24];
 };
-// 11 bytes copied from what func_800A09C0 returns
+// 11 bytes copied from what GameStateCurrentName returns
 struct Name38 {
     s8 m_00[11];
 };
@@ -293,7 +294,6 @@ int func_8005D15C(Own38 *o, Arg38 *c);
 extern int D_800CB3C8;
 extern int D_800CB3D0;
 extern int D_800D5F40;
-extern int D_800D4898;
 extern int D_800CB410;
 extern int D_800C7764;
 extern int D_800D5FD8;
@@ -305,7 +305,6 @@ void func_800643E4(Body38 *s);
 void MotoPlace(Body38 *s);
 void MotoReset(Body38 *s);
 void MotoSetMotor(Body38 *s);
-Name38 *func_800A09C0(int *a);
 void MotorApplySetup(u8 *a, int b, Slot38 *c);
 void MotoSetFrameTime(Body38 *s, short t);
 int func_8006C094(void *m, int a, Ctl38 *c);
@@ -352,7 +351,6 @@ struct Opts38 {
     u8 m_130[0x1574];
     int m_16A4; // two players
 };
-extern Opts38 *D_800BC884;
 extern Pick38 *D_800C6FB8; // the picks by index (indexed by bytes)
 extern Set38 D_800C71C4, D_800C725C;
 extern Rider38 D_800C7200, D_800C7298;
@@ -662,7 +660,7 @@ int func_8005DC10(Own38 *o, Body38 *s, int kind, int k) {
             slot = 0;
         }
         s->m_5A0 = &o->m_388[slot];
-        n = func_800A09C0(&D_800D4898);
+        n = (Name38 *)GameStateCurrentName((GameState *)&gGameStateSmall);
         if (n) {
             s->m_5A0->m_187 = *n;
             s->m_5A0->m_170 = 1;
@@ -1193,35 +1191,35 @@ static inline Pick38 *Pick38At(int i) {
 }
 
 void func_8005F0D4(void) {
-    D_800D11B8 = D_800BC884->m_128;
-    if (D_800BC884->m_118 != -1) {
+    D_800D11B8 = ((Opts38 *)gGameStatePtr)->m_128;
+    if (((Opts38 *)gGameStatePtr)->m_118 != -1) {
         Set38 *d = &D_800C71C4;
 
-        *d = Pick38At(D_800BC884->m_118)->m_08;
+        *d = Pick38At(((Opts38 *)gGameStatePtr)->m_118)->m_08;
     }
-    if (D_800BC884->m_120 != -1) {
+    if (((Opts38 *)gGameStatePtr)->m_120 != -1) {
         Rider38 *d = &D_800C7200;
 
-        *d = Pick38At(D_800BC884->m_120)->m_44;
+        *d = Pick38At(((Opts38 *)gGameStatePtr)->m_120)->m_44;
     }
-    if (D_800BC884->m_16A4) {
-        D_800D11BC = D_800BC884->m_12C;
-        if (D_800BC884->m_11C != -1) {
+    if (((Opts38 *)gGameStatePtr)->m_16A4) {
+        D_800D11BC = ((Opts38 *)gGameStatePtr)->m_12C;
+        if (((Opts38 *)gGameStatePtr)->m_11C != -1) {
             Set38 *d = &D_800C725C;
 
-            *d = Pick38At(D_800BC884->m_11C)->m_08;
+            *d = Pick38At(((Opts38 *)gGameStatePtr)->m_11C)->m_08;
         }
-        if (D_800BC884->m_124 != -1) {
+        if (((Opts38 *)gGameStatePtr)->m_124 != -1) {
             Rider38 *d = &D_800C7298;
 
-            *d = Pick38At(D_800BC884->m_124)->m_44;
+            *d = Pick38At(((Opts38 *)gGameStatePtr)->m_124)->m_44;
         }
         func_800AFB98(2);
     } else {
-        if (D_800BC884->m_11C != -1) {
+        if (((Opts38 *)gGameStatePtr)->m_11C != -1) {
             memset(&D_800C725C, 0, sizeof(Set38));
         }
-        if (D_800BC884->m_124 != -1) {
+        if (((Opts38 *)gGameStatePtr)->m_124 != -1) {
             memset(&D_800C7298, 0, sizeof(Rider38));
         }
         func_800AFB98(1);

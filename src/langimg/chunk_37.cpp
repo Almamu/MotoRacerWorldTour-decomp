@@ -2,6 +2,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
+#include "langimg/gamestate.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-38-langimg-chunk37.md). */
@@ -221,15 +222,7 @@ extern int D_800D5E70;
 extern int D_800C6AC8;
 extern int D_800D5F10;
 extern int D_800D5F6C;
-extern int D_800D4898;
 extern int D_800CBD50;
-struct Sel37 {
-    u8 m_00[4];
-    int m_04;
-};
-Sel37 *func_800A1504(void);
-void func_800A1268(void *p);
-void func_800A021C(void *p);
 void func_80048CF4(Own37 *o, void *a, void *b, int c);
 Pic37 *func_8008280C(int l, int a, int b, int c);
 void func_8008422C(Pic37 *p);
@@ -768,13 +761,13 @@ int func_8005C648(Own37 *o) {
     if (o->m_378->m_00 & 0xA8) {
         o->m_498->m_hi = 7;
     }
-    func_800A021C(&D_800D5E70);
+    RecordTableClear((RecordTable *)&D_800D5E70);
     func_80048CF4(o, &D_800C6AC8, &D_800D5F10, -1);
     if (D_800D5F6C == 2) {
         o->m_304 = 1;
     } else {
-        if (D_800D5F40 != 8 || !func_800A1504()->m_04) {
-            func_800A1268(&D_800D4898);
+        if (D_800D5F40 != 8 || !ChampProgressCurrent()->m_race) {
+            func_800A1268((GameState *)&gGameStateSmall);
         }
         func_8005B788(o);
         r0 = 1;

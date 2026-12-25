@@ -175,9 +175,9 @@ glabel func_8005A59C
     /* 48FFC 8005A7EC 08000224 */  addiu      $v0, $zero, 0x8
     /* 49000 8005A7F0 1D006214 */  bne        $v1, $v0, .L8005A868
     /* 49004 8005A7F4 00000000 */   nop
-    /* 49008 8005A7F8 4185020C */  jal        func_800A1504
+    /* 49008 8005A7F8 4185020C */  jal        ChampProgressCurrent
     /* 4900C 8005A7FC 00000000 */   nop
-    /* 49010 8005A800 3385020C */  jal        func_800A14CC
+    /* 49010 8005A800 3385020C */  jal        ChampionshipCurrent
     /* 49014 8005A804 21884000 */   addu      $s1, $v0, $zero
     /* 49018 8005A808 21208002 */  addu       $a0, $s4, $zero
     /* 4901C 8005A80C 21280002 */  addu       $a1, $s0, $zero
@@ -187,7 +187,7 @@ glabel func_8005A59C
     /* 4902C 8005A81C 3D23010C */  jal        func_80048CF4
     /* 49030 8005A820 21804000 */   addu      $s0, $v0, $zero
     /* 49034 8005A824 21200002 */  addu       $a0, $s0, $zero
-    /* 49038 8005A828 4A85020C */  jal        func_800A1528
+    /* 49038 8005A828 4A85020C */  jal        ChampAtLastRace
     /* 4903C 8005A82C 21282002 */   addu      $a1, $s1, $zero
     /* 49040 8005A830 21208002 */  addu       $a0, $s4, $zero
     /* 49044 8005A834 21284002 */  addu       $a1, $s2, $zero
@@ -195,7 +195,7 @@ glabel func_8005A59C
     /* 4904C 8005A83C 1C5FC624 */  addiu      $a2, $a2, %lo(D_800D5F1C)
     /* 49050 8005A840 3D23010C */  jal        func_80048CF4
     /* 49054 8005A844 21384000 */   addu      $a3, $v0, $zero
-    /* 49058 8005A848 6385020C */  jal        func_800A158C
+    /* 49058 8005A848 6385020C */  jal        ChampAtLastStage
     /* 4905C 8005A84C 21202002 */   addu      $a0, $s1, $zero
     /* 49060 8005A850 21208002 */  addu       $a0, $s4, $zero
     /* 49064 8005A854 21286002 */  addu       $a1, $s3, $zero

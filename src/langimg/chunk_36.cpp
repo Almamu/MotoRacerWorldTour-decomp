@@ -216,10 +216,10 @@ extern int D_800D49E8;
 extern int D_800D5F2C;
 extern int *D_800C9EEC;
 int func_8005102C(Run36 *r, int a);
-int func_800A14CC(void);
-int func_800A1504(void);
-int func_800A1528(int a, int b);
-int func_800A158C(int a);
+int ChampionshipCurrent(void);
+int ChampProgressCurrent(void);
+int ChampAtLastRace(int a, int b);
+int ChampAtLastStage(int a);
 int func_8005A148(Own36 *o);
 
 int sprintf(char *buf, const char *fmt, ...);

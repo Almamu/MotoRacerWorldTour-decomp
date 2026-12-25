@@ -644,6 +644,50 @@ RaceEntryControls = 0x8005DE2C; // type:func
 RaceEntryStep = 0x8005E3A4; // type:func
 _vt.16CobjetMotoHumain = 0x800C4D60;
 
+// The game state (chunks 71-72, include/langimg/gamestate.h): gGameState
+// (0x1744 bytes), its settings and championships' progress (the 0x154 bytes
+// the menus edit), the tracks' records (the best five and one more), the
+// race's seats ranked by their points. Its fields' own D_ symbols are kept.
+// Plain names: no class is known.
+RecordInit = 0x800A00F0; // type:func
+RecordClear = 0x800A0124; // type:func
+RecordTableInit = 0x800A0148; // type:func
+RecordTableClearBest = 0x800A01BC; // type:func
+RecordTableClearOne = 0x800A01FC; // type:func
+RecordTableClear = 0x800A021C; // type:func
+RecordTableInsert = 0x800A029C; // type:func
+RecordTableSetOne = 0x800A0420; // type:func
+ChampProgressInit = 0x800A080C; // type:func
+ChampProgressClear = 0x800A0834; // type:func
+SeatInit = 0x800A084C; // type:func
+SeatClear = 0x800A0874; // type:func
+SoundSettingsApply = 0x800A0884; // type:func
+GameStateCurrentName = 0x800A09C0; // type:func
+GameSettingsDefaults = 0x800A0AE8; // type:func
+GameSettingsInit = 0x800A0C58; // type:func
+GameStateReset = 0x800A0CC4; // type:func
+GameStateRaceDone = 0x800A0D48; // type:func
+GameStateChampChoose = 0x800A0DC4; // type:func
+GameStateChampRaceDone = 0x800A0E58; // type:func
+GameStateClearPoints = 0x800A1228; // type:func
+RankCompare = 0x800A1284; // type:func
+GameStateClearRanks = 0x800A12A0; // type:func
+GameStateRank = 0x800A12C4; // type:func
+GameStateRankOf = 0x800A138C; // type:func
+GameStateSetFlagPtrs = 0x800A13C0; // type:func
+GameStateFinalStage = 0x800A1420; // type:func
+ChampionshipGet = 0x800A14B8; // type:func
+ChampionshipCurrent = 0x800A14CC; // type:func
+ChampProgressGet = 0x800A14E8; // type:func
+ChampProgressCurrent = 0x800A1504; // type:func
+ChampAtLastRace = 0x800A1528; // type:func
+ChampCurrentAtLastRace = 0x800A1558; // type:func
+ChampAtLastStage = 0x800A158C; // type:func
+GameStateInit = 0x800A15A0; // type:func
+gGameStatePtr = 0x800BC884;
+gChampionships = 0x800C9EE8;
+gGameState = 0x800D4898;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

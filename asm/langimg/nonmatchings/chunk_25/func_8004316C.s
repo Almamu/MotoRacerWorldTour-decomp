@@ -695,8 +695,8 @@ glabel func_8004316C
   .L80043BA8:
     /* 323B8 80043BA8 21286002 */  addu       $a1, $s3, $zero
     /* 323BC 80043BAC C0101200 */  sll        $v0, $s2, 3
-    /* 323C0 80043BB0 0D80113C */  lui        $s1, %hi(D_800D4898)
-    /* 323C4 80043BB4 98483126 */  addiu      $s1, $s1, %lo(D_800D4898)
+    /* 323C0 80043BB0 0D80113C */  lui        $s1, %hi(gGameState)
+    /* 323C4 80043BB4 98483126 */  addiu      $s1, $s1, %lo(gGameState)
     /* 323C8 80043BB8 21805100 */  addu       $s0, $v0, $s1
     /* 323CC 80043BBC 0C80063C */  lui        $a2, %hi(D_800C52A4)
     /* 323D0 80043BC0 B1150782 */  lb         $a3, 0x15B1($s0)
@@ -946,8 +946,8 @@ glabel func_8004316C
   .L80043F60:
     /* 32770 80043F60 21286002 */  addu       $a1, $s3, $zero
     /* 32774 80043F64 C0181000 */  sll        $v1, $s0, 3
-    /* 32778 80043F68 0D80023C */  lui        $v0, %hi(D_800D4898)
-    /* 3277C 80043F6C 98484224 */  addiu      $v0, $v0, %lo(D_800D4898)
+    /* 32778 80043F68 0D80023C */  lui        $v0, %hi(gGameState)
+    /* 3277C 80043F6C 98484224 */  addiu      $v0, $v0, %lo(gGameState)
     /* 32780 80043F70 21886200 */  addu       $s1, $v1, $v0
     /* 32784 80043F74 0C80063C */  lui        $a2, %hi(D_800C5328)
     /* 32788 80043F78 B1152782 */  lb         $a3, 0x15B1($s1)
@@ -1373,8 +1373,8 @@ glabel func_8004316C
     /* 32DB0 800445A0 21404000 */   addu      $t0, $v0, $zero
     /* 32DB4 800445A4 21206002 */  addu       $a0, $s3, $zero
     /* 32DB8 800445A8 C0181000 */  sll        $v1, $s0, 3
-    /* 32DBC 800445AC 0D80053C */  lui        $a1, %hi(D_800D4898)
-    /* 32DC0 800445B0 9848A524 */  addiu      $a1, $a1, %lo(D_800D4898)
+    /* 32DBC 800445AC 0D80053C */  lui        $a1, %hi(gGameState)
+    /* 32DC0 800445B0 9848A524 */  addiu      $a1, $a1, %lo(gGameState)
     /* 32DC4 800445B4 0400028D */  lw         $v0, 0x4($t0)
     /* 32DC8 800445B8 21186500 */  addu       $v1, $v1, $a1
     /* 32DCC 800445BC 02004234 */  ori        $v0, $v0, 0x2

@@ -4,92 +4,24 @@
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
 #include "langimg/loading.h"
+#include "langimg/gamestate.h"
 
-/* The memory cards (docs/matching/issue-73-langimg-chunk72.md) */
+/* The game state's functions (gamestate.h), the start-up and the loading
+ * screens, the CD reader (docs/matching/issue-73-langimg-chunk72.md) */
 
 extern "C" {
 
-// A file's entry (24 bytes)
-struct File72 {
-    u8 m_00[0x10];
-    int m_10;
-    u8 m_14[4];
-};
-
-// A directory: its files
-struct Dir72 {
-    File72 *m_files;
-};
-
-// A position in a directory (20 bytes)
-struct Pos72 {
-    int m_file;
-    int m_04;
-    u8 m_08[0xC];
-};
-
-// An object of 0x4C bytes the cards set up
-struct Obj4C {
-    u8 m_00[0x4C];
-};
-
-// Two of them
-struct Pair98 {
-    Obj4C m_a, m_b;
-};
-
-// A card slot (8 bytes)
-struct Slot72 {
-    u8 m_00[2];
-    s8 m_02; // a card in it
-    u8 m_03[5];
-};
-
-// The cards' state (D_800D4898)
-struct Card72 {
-    u8 m_00[4];
-    u8 m_04[0x3C];
-    Pos72 m_pos[3]; // 0x40
-    int m_cur;      // 0x7C
-    u8 m_80[4];
-    int m_84[11]; // flags
-    u8 m_B0[0xA4C];
-    Pair98 m_AFC[18];
-    u8 m_15AC[4];
-    Slot72 m_15B0[5];
-    Obj4C m_15D8;
-    u8 m_1624[4];
-    int m_1628; // flags
-    int m_162C;
-    void *m_1630[11];
-    u8 m_165C[0x38];
-    int m_1694; // the file to start at
-    u8 m_1698[0x10];
-    int m_16A8; // the state
-    u8 m_16AC[0x1C];
-    int m_16C8;
-    u8 m_16CC[0x20];
-    int m_16EC;
-    u8 m_16F0[0x10];
-    int m_1700[5];
-    int m_1714[5];
-    int m_1728[2];
-};
-
 extern int D_800C9F34;
-extern Dir72 *D_800C9EE8[]; // not one of the small globals
-extern int D_800D4914[];    // not one of the small globals
-extern Pos72 D_800D48D8[];
-extern Card72 D_800D4898;
-extern int D_800D4898_s asm("D_800D4898"); // the same, declared small (one `la` at its use)
+extern int D_800D4914[];           // not one of the small globals
+extern ChampProgress D_800D48D8[]; // gGameState's m_settings.m_champ
 void func_80015210(void);
 void func_800152E4(void);
 void func_80014CB8(void);
 int _card_chan(void);
 extern int D_800C9D60[];
 extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw %lo)
-extern char D_800BC88C[];
-extern char D_800D4958[];
+extern int D_800BC88C[];  // where m_flagPtrs[0] and [3] point
+extern int D_800D4958[];  // gGameState's m_settings.m_flags[4]
 
 int TestEvent(int ev);
 int CdInit(void);
@@ -108,18 +40,8 @@ extern char *
 
 void func_800A1B54(void);
 extern int D_800D4790[];
-void func_800A0C58(void *p);
-void func_800A0148(Obj4C *o);
-void func_800A084C(Slot72 *s);
 void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
 
-int func_800A1420(Card72 *c);
-void func_800A15A0(void);
-int func_800A1170(Card72 *c);
-void func_800A12C4(Card72 *c);
-
-int func_800A1110(Card72 *c);
-void func_800A13C0(Card72 *c);
 int DisableEvent(int ev);
 int CloseEvent(int ev);
 int printf(const char *fmt, ...);
@@ -151,7 +73,6 @@ void *func_800B5730(void *p, int size);
 
 void *__builtin_new(unsigned int n);
 void func_8009793C(void);
-void func_800A0CC4(Card72 *c);
 void func_800AEBF0(int a, int b);
 void func_800AFB8C(int a);
 void func_800B0258(int a);
@@ -161,20 +82,6 @@ int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, i
 extern s8 D_800C9D3C;
 extern char gModuleRunner[];
 
-void func_800A1228(Card72 *c);
-void func_800A1248(Card72 *c);
-void func_800A1268(Card72 *c);
-int func_800A1284(int *a, int *b);
-void func_800A12A0(Card72 *c);
-int func_800A138C(Card72 *c, int x);
-Dir72 *func_800A14B8(int i);
-Dir72 *func_800A14CC(void);
-Pos72 *func_800A14E8(int i);
-Pos72 *func_800A1504(void);
-int func_800A1528(Dir72 *d, Pos72 *p);
-int func_800A1558(void);
-int func_800A158C(int *p);
-void func_800A164C(int *p);
 void func_800A1B4C(void);
 void func_800A2290(void);
 void func_800A22B0(void);
@@ -184,7 +91,7 @@ void func_800A22F8(int a);
 }
 
 /* The file to start at: the one asked for, within the directory. */
-int func_800A1110(Card72 *c) {
+int func_800A1110(GameState *c) {
     c->m_1694 = 0;
     if (D_800C9D60[0] != -1) {
         int v = 0;
@@ -205,26 +112,26 @@ int func_800A1110(Card72 *c) {
 }
 
 /* On to the next file; past the last, every flag set. */
-int func_800A1170(Card72 *c) {
+int func_800A1170(GameState *c) {
     int r = 0;
 
-    if (c->m_16A8 == 4) {
+    if (c->m_mode == 4) {
         if (c->m_162C) {
             int n = c->m_1694;
 
             if (n >= *D_800C9EEC[0] - 1) {
-                c->m_84[0] = 1;
-                c->m_84[1] = 1;
-                c->m_84[2] = 1;
-                c->m_84[3] = 1;
-                c->m_84[4] = 1;
-                c->m_84[5] = 1;
-                c->m_84[6] = 1;
-                c->m_84[7] = 1;
-                c->m_84[8] = 1;
-                c->m_84[9] = 1;
-                c->m_84[10] = 1;
-                c->m_1628 |= 4;
+                c->m_settings.m_tracks[0] = 1;
+                c->m_settings.m_tracks[1] = 1;
+                c->m_settings.m_tracks[2] = 1;
+                c->m_settings.m_tracks[3] = 1;
+                c->m_settings.m_tracks[4] = 1;
+                c->m_settings.m_tracks[5] = 1;
+                c->m_settings.m_tracks[6] = 1;
+                c->m_settings.m_tracks[7] = 1;
+                c->m_settings.m_tracks[8] = 1;
+                c->m_settings.m_tracks[9] = 1;
+                c->m_settings.m_tracks[10] = 1;
+                c->m_raceFlags |= 4;
             } else {
                 c->m_1694 = n + 1;
                 r = 1;
@@ -236,15 +143,15 @@ int func_800A1170(Card72 *c) {
     return r;
 }
 
-void func_800A1228(Card72 *c) {
+void GameStateClearPoints(GameState *c) {
     int i;
 
     for (i = 4; i >= 0; i--) {
-        c->m_1714[i] = 0;
+        c->m_points[i] = 0;
     }
 }
 
-void func_800A1248(Card72 *c) {
+void func_800A1248(GameState *c) {
     int i;
 
     for (i = 1; i >= 0; i--) {
@@ -252,7 +159,7 @@ void func_800A1248(Card72 *c) {
     }
 }
 
-void func_800A1268(Card72 *c) {
+void func_800A1268(GameState *c) {
     int i;
 
     for (i = 4; i >= 0; i--) {
@@ -261,43 +168,43 @@ void func_800A1268(Card72 *c) {
 }
 
 /* A sort's comparison, ignoring the low 4 bits. */
-int func_800A1284(int *a, int *b) {
+int RankCompare(int *a, int *b) {
     int x = *a & ~15;
     int y = *b & ~15;
 
     return y - x;
 }
 
-void func_800A12A0(Card72 *c) {
+void GameStateClearRanks(GameState *c) {
     int i;
 
     for (i = 4; i >= 0; i--) {
-        c->m_1700[i] = -1;
+        c->m_ranks[i] = -1;
     }
 }
 
 /* The slots with a card, by their counts. */
-void func_800A12C4(Card72 *c) {
+void GameStateRank(GameState *c) {
     int n = 0;
     int i;
 
-    func_800A12A0(c);
+    GameStateClearRanks(c);
     for (i = 4; i >= 0; i--) {
-        if (c->m_15B0[i].m_02) {
-            c->m_1700[n++] = i | (c->m_1714[i] << 8);
+        if (c->m_seats[i].m_02) {
+            c->m_ranks[n++] = i | (c->m_points[i] << 8);
         }
     }
     if (n >= 2) {
-        qsort(c->m_1700, n, 4, func_800A1284);
+        qsort(c->m_ranks, n, 4, RankCompare);
     }
     for (i = n - 1; i >= 0; i--) {
-        c->m_1700[i] &= 0xF;
+        c->m_ranks[i] &= 0xF;
     }
 }
 
-int func_800A138C(Card72 *c, int x) {
+int GameStateRankOf(GameState *c, int x) {
     int i = 4;
-    int *p = &c->m_1700[4];
+    int *p = &c->m_ranks[4];
 
     do {
         if (*p-- == x) {
@@ -307,93 +214,93 @@ int func_800A138C(Card72 *c, int x) {
     return -1;
 }
 
-void func_800A13C0(Card72 *c) {
-    c->m_1630[0] = D_800BC88C;
-    c->m_1630[1] = (u8 *)c + 0xCC;
-    c->m_1630[2] = (u8 *)c + 0xC4;
-    c->m_1630[3] = D_800BC88C;
-    c->m_1630[4] = (u8 *)c + 0xD0;
-    c->m_1630[5] = (u8 *)c + 0xB8;
-    c->m_1630[6] = (u8 *)c + 0xBC;
-    c->m_1630[7] = (u8 *)c + 0xB0;
-    c->m_1630[8] = (u8 *)c + 0xC8;
-    c->m_1630[9] = D_800D4958;
-    c->m_1630[10] = D_800D4958 - 12;
+void GameStateSetFlagPtrs(GameState *c) {
+    c->m_flagPtrs[0] = D_800BC88C;
+    c->m_flagPtrs[1] = &c->m_settings.m_flags[7];
+    c->m_flagPtrs[2] = &c->m_settings.m_flags[5];
+    c->m_flagPtrs[3] = D_800BC88C;
+    c->m_flagPtrs[4] = &c->m_settings.m_flags[8];
+    c->m_flagPtrs[5] = &c->m_settings.m_flags[2];
+    c->m_flagPtrs[6] = &c->m_settings.m_flags[3];
+    c->m_flagPtrs[7] = &c->m_settings.m_flags[0];
+    c->m_flagPtrs[8] = &c->m_settings.m_flags[6];
+    c->m_flagPtrs[9] = D_800D4958;
+    c->m_flagPtrs[10] = D_800D4958 - 3;
 }
 
 /* The current file's number, at the directory's last file. */
-int func_800A1420(Card72 *c) {
+int GameStateFinalStage(GameState *c) {
     int r = -1;
 
-    if (c->m_16A8 == 8) {
-        Dir72 *d = func_800A14CC();
-        Pos72 *p = func_800A1504();
+    if (c->m_mode == 8) {
+        Championship *d = ChampionshipCurrent();
+        ChampProgress *p = ChampProgressCurrent();
 
-        if (p->m_04 >= d->m_files[p->m_file].m_10 - 1) {
-            r = c->m_cur * 3 + p->m_file;
+        if (p->m_race >= d->m_stages[p->m_stage].m_races - 1) {
+            r = c->m_settings.m_curChamp * 3 + p->m_stage;
         }
     }
     return r;
 }
 
-Dir72 *func_800A14B8(int i) {
-    return &D_800C9EE8[0][i];
+Championship *ChampionshipGet(int i) {
+    return &gChampionships[0][i];
 }
 
-Dir72 *func_800A14CC(void) {
-    return &D_800C9EE8[0][D_800D4914[0]];
+Championship *ChampionshipCurrent(void) {
+    return &gChampionships[0][D_800D4914[0]];
 }
 
-Pos72 *func_800A14E8(int i) {
+ChampProgress *ChampProgressGet(int i) {
     return &D_800D48D8[i];
 }
 
-Pos72 *func_800A1504(void) {
-    return &D_800D4898.m_pos[D_800D4898.m_cur];
+ChampProgress *ChampProgressCurrent(void) {
+    return &gGameState.m_settings.m_champ[gGameState.m_settings.m_curChamp];
 }
 
 /* At the directory's last file. */
-int func_800A1528(Dir72 *d, Pos72 *p) {
-    return p->m_04 >= d->m_files[p->m_file].m_10 - 1;
+int ChampAtLastRace(Championship *d, ChampProgress *p) {
+    return p->m_race >= d->m_stages[p->m_stage].m_races - 1;
 }
 
-int func_800A1558(void) {
-    Pos72 *p = func_800A1504();
+int ChampCurrentAtLastRace(void) {
+    ChampProgress *p = ChampProgressCurrent();
 
-    return func_800A1528(func_800A14CC(), p);
+    return ChampAtLastRace(ChampionshipCurrent(), p);
 }
 
-int func_800A158C(int *p) {
-    return *p >= 2;
+int ChampAtLastStage(ChampProgress *p) {
+    return p->m_stage >= 2;
 }
 
-/* The cards' objects set up, by their first user. */
-void func_800A15A0(void) {
+/* The state set up, by its first user: the settings, the records, the seats. */
+void GameStateInit(void) {
     int i;
     int j;
-    Pair98 *p;
-    Slot72 *s;
+    TrackRecords *p;
+    Seat *s;
 
     if (++D_800D4790[0] == 1) {
-        Card72 *c = &D_800D4898;
+        GameState *c = &gGameState;
 
-        func_800A0C58(c->m_04);
-        p = c->m_AFC;
+        GameSettingsInit(&c->m_settings);
+        p = c->m_records;
         for (i = 17; i != -1; i--) {
-            func_800A0148(&p->m_a);
-            func_800A0148(&p->m_b);
+            RecordTableInit(&p->m_a);
+            RecordTableInit(&p->m_b);
             p++;
         }
-        s = c->m_15B0;
+        s = c->m_seats;
         for (j = 4; j != -1; j--) {
-            func_800A084C(s);
+            SeatInit(s);
             s++;
         }
-        func_800A0148(&c->m_15D8);
+        RecordTableInit(&c->m_15D8);
     }
 }
 
-void func_800A164C(int *p) {
+void func_800A164C(u32 *p) {
     *p = 0;
 }
 
@@ -476,16 +383,16 @@ void ShowPicture(int x, char *name) {
     func_80086E7C(&b, 2);
 }
 
-/* The game started: the cards, the GTE, the sound, the loading spinner, the
+/* The game started: its state, the GTE, the sound, the loading spinner, the
  * display and its primitives' layout. */
-// The cards' state's address is one `la` (D_800D4898_s, declared small), which
-// can't go into func_800A0CC4's delay slot: the 1 kept in $s0 goes there.
+// The state's address is one `la` (gGameStateSmall, declared small), which
+// can't go into GameStateReset's delay slot: the 1 kept in $s0 goes there.
 int GameInit(void) {
     DisplayHolder *g;
     int on = 1;
 
     func_8009793C();
-    func_800A0CC4((Card72 *)&D_800D4898_s);
+    GameStateReset((GameState *)&gGameStateSmall);
     ResetCallback();
     InitGeom();
     func_800AEBF0(0, 2);

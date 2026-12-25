@@ -7,6 +7,7 @@
 #include "langimg/chunk27.h"
 #include "langimg/memcard.h"
 #include "langimg/sdf.h"
+#include "langimg/gamestate.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
@@ -122,7 +123,6 @@ void func_8009D2E0(void);
 void func_8003B484(void *a, int b, int c, int *d, int e, int f);
 void func_8003B51C(void *a, int *b, int c, int d);
 void func_8003F740(void *s);
-void func_800A0884(void *p);
 void func_800AFB98(int n);
 void func_800A6788(int a, int b);
 void *__builtin_vec_new(unsigned int n);
@@ -360,7 +360,7 @@ int func_80046F2C(CModuleMenu *o, int *a) {
     o->m_A4->m_160[6] = -1;
     o->m_A4->m_160[7] = -1;
     o->m_A4->m_160[8] = -1;
-    func_800A0884(&D_800D497C);
+    SoundSettingsApply((SoundSettings *)&D_800D497C);
     gCardSlotsPtr = __builtin_new(0x46CC);
     func_800AFB98(2);
     if (dbg) {
@@ -798,13 +798,13 @@ static inline int func_80048CFC_is8(void) {
 void func_80048CFC(CModuleMr3 *o) {
     if (D_800D5F6C == 0) {
         if (o->m_race->m_1E3C) {
-            func_800A0248(o->m_race->m_1E3C);
+            func_800A0248((RecordTable *)o->m_race->m_1E3C);
         }
         if (func_80048CFC_is8() && D_800D5FC8 == -1) {
             func_80050850(o->m_race, 0);
-            func_800A12C4(&D_800D4898);
+            GameStateRank((GameState *)&gGameStateSmall);
         }
-        if (func_800A0D48(&D_800D4898)) {
+        if (GameStateRaceDone((GameState *)&gGameStateSmall)) {
             func_8004B900(o, o->m_B8);
         } else {
             func_8004B844(o, o->m_B8);

@@ -79,7 +79,7 @@ small globals.
   chunk_25's `ModuleRunnerPost` items, its repeated constants in saved
   registers.
 - `func_8004ADB0` (the cards' settings copied out) is still asm: through a
-  struct for `D_800D4898` GCC keeps one base for every field and the
+  struct for `gGameState` GCC keeps one base for every field and the
   calls, where the original loads the fields from one base and each
   table's address afresh (the size rule above suggests declaring its
   parts as separate small objects; not tried).
@@ -103,7 +103,7 @@ declared `extern int D_800C5E2C_far;`, gave the original's code (6 off to
 
 `func_8004AFBC` (the race's settings by game mode, 316 instructions) matched
 with the same symbol for its last store, plus:
-- small `__asm__` aliases for `D_800D4898`, `D_800D489C` and `D_800D48B0`,
+- small `__asm__` aliases for `gGameState`, `D_800D489C` and `D_800D48B0`,
   whose addresses the original builds with one `la` each;
 - the modes' branches each storing their own pair, so GCC merges their
   tails as the original's;

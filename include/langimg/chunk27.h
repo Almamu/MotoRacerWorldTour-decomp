@@ -60,7 +60,6 @@ extern u8 D_800C5CC8[]; // vtables
 extern int D_800D5F6C;
 extern int D_800D5F40;
 extern int D_800D5FC8;
-extern int D_800D4898;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
 int func_80044DB8(CModuleKeep *o);
@@ -71,10 +70,7 @@ void func_8003B734(void *a, int b, int c);
 extern int gModuleRunnerS __asm__("gModuleRunner");
 void func_800816B4(void *p, int f);
 void func_8006BE10(void *p, int f);
-void func_800A0248(void *p);
 void func_80050850(Race *r, int a);
-void func_800A12C4(int *a);
-int func_800A0D48(int *a);
 int func_8004B900(CModuleMr3 *o, int a);
 int func_8004B844(CModuleMr3 *o, int a);
 int func_80044F9C(CModuleKeep *o, int a, int b, ...);

@@ -5,93 +5,18 @@
 #include "langimg/archive.h"
 #include "langimg/memcard.h"
 #include "langimg/loading.h"
+#include "langimg/gamestate.h"
 
 /* The memory cards, from CardSwOnIoe on: chunk_72 is cut on both sides of
  * CharToSjis (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */
 
 extern "C" {
 
-// A file's entry (24 bytes)
-struct File72 {
-    u8 m_00[0x10];
-    int m_10;
-    u8 m_14[4];
-};
-
-// A directory: its files
-struct Dir72 {
-    File72 *m_files;
-};
-
-// A position in a directory (20 bytes)
-struct Pos72 {
-    int m_file;
-    int m_04;
-    u8 m_08[0xC];
-};
-
-// An object of 0x4C bytes the cards set up
-struct Obj4C {
-    u8 m_00[0x4C];
-};
-
-// Two of them
-struct Pair98 {
-    Obj4C m_a, m_b;
-};
-
-// A card slot (8 bytes)
-struct Slot72 {
-    u8 m_00[2];
-    s8 m_02; // a card in it
-    u8 m_03[5];
-};
-
-// The cards' state (D_800D4898)
-struct Card72 {
-    u8 m_00[4];
-    u8 m_04[0x3C];
-    Pos72 m_pos[3]; // 0x40
-    int m_cur;      // 0x7C
-    u8 m_80[4];
-    int m_84[11]; // flags
-    u8 m_B0[0xA4C];
-    Pair98 m_AFC[18];
-    u8 m_15AC[4];
-    Slot72 m_15B0[5];
-    Obj4C m_15D8;
-    u8 m_1624[4];
-    int m_1628; // flags
-    int m_162C;
-    void *m_1630[11];
-    u8 m_165C[0x38];
-    int m_1694; // the file to start at
-    u8 m_1698[0x10];
-    int m_16A8; // the state
-    u8 m_16AC[0x1C];
-    int m_16C8;
-    u8 m_16CC[0x20];
-    int m_16EC;
-    u8 m_16F0[0x10];
-    int m_1700[5];
-    int m_1714[5];
-    int m_1728[2];
-};
-
 extern int D_800C9F34;
-extern Dir72 *D_800C9EE8[]; // not one of the small globals
-extern int D_800D4914[];    // not one of the small globals
-extern Pos72 D_800D48D8[];
-extern Card72 D_800D4898;
-extern int D_800D4898_s asm("D_800D4898"); // the same, declared small (one `la` at its use)
 void func_80015210(void);
 void func_800152E4(void);
 void func_80014CB8(void);
 int _card_chan(void);
-extern int D_800C9D60[];
-extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw %lo)
-extern char D_800BC88C[];
-extern char D_800D4958[];
 
 int TestEvent(int ev);
 int CdInit(void);
@@ -109,19 +34,7 @@ extern char *
     D_800CBE84; // declared small: maspsx loads it with its own lui at each use (not one of this file's small globals)
 
 void func_800A1B54(void);
-extern int D_800D4790[];
-void func_800A0C58(void *p);
-void func_800A0148(Obj4C *o);
-void func_800A084C(Slot72 *s);
-void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
 
-int func_800A1420(Card72 *c);
-void func_800A15A0(void);
-int func_800A1170(Card72 *c);
-void func_800A12C4(Card72 *c);
-
-int func_800A1110(Card72 *c);
-void func_800A13C0(Card72 *c);
 int DisableEvent(int ev);
 int CloseEvent(int ev);
 int printf(const char *fmt, ...);
@@ -153,7 +66,6 @@ void *func_800B5730(void *p, int size);
 
 void *__builtin_new(unsigned int n);
 void func_8009793C(void);
-void func_800A0CC4(Card72 *c);
 void func_800AEBF0(int a, int b);
 void func_800AFB8C(int a);
 void func_800B0258(int a);
@@ -163,20 +75,6 @@ int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, i
 extern s8 D_800C9D3C;
 extern char gModuleRunner[];
 
-void func_800A1228(Card72 *c);
-void func_800A1248(Card72 *c);
-void func_800A1268(Card72 *c);
-int func_800A1284(int *a, int *b);
-void func_800A12A0(Card72 *c);
-int func_800A138C(Card72 *c, int x);
-Dir72 *func_800A14B8(int i);
-Dir72 *func_800A14CC(void);
-Pos72 *func_800A14E8(int i);
-Pos72 *func_800A1504(void);
-int func_800A1528(Dir72 *d, Pos72 *p);
-int func_800A1558(void);
-int func_800A158C(int *p);
-void func_800A164C(int *p);
 void func_800A1B4C(void);
 void func_800A2290(void);
 void func_800A22B0(void);

@@ -541,7 +541,7 @@ struct Opts58 {
     u8 m_00[0x16A0];
     int m_16A0;
 };
-extern Opts58 *D_800BC884;
+extern Opts58 *gGameStatePtr;
 extern "C" {
 void func_8009574C(Screen *s, RECT *r);
 int func_80077BE4(int img, int a, int x, int y); // returns int (chunk_51)
@@ -673,7 +673,7 @@ void func_80085C28(Set58 *o) {
         p[4] = 0x05000000;
         p += 4;
         gPacketNext = (u8 *)p;
-        p[1] = D_800C8BC4[D_800BC884->m_16A0] | 0x28000000;
+        p[1] = D_800C8BC4[gGameStatePtr->m_16A0] | 0x28000000;
         p[2] = (u16)o->m_04 | (o->m_06 << 16);
         p[3] = ((o->m_04 + o->m_08) & 0xFFFF) | (o->m_06 << 16);
         p[4] = (u16)o->m_04 | ((o->m_06 + o->m_0A) << 16);
