@@ -177,7 +177,7 @@ void func_8002F4E4(CobjetMotoHumain *b) {
         kd = m->m_EC;
         x = (m->m_A8 - b->m_nextState->m_backTravel) >> 5;
         if (m->m_16C && !b->m_58) {
-            int e = m->m_185[m->m_setup].m_01[0];
+            int e = m->m_config.m_setups[m->m_setup].m_suspension;
 
             if (e == 1) {
                 ka += 1000;
@@ -211,7 +211,7 @@ void func_8002F4E4(CobjetMotoHumain *b) {
         kd = m->m_E8;
         x = (m->m_A4 - b->m_nextState->m_frontTravel) >> 5;
         if (m->m_16C && !b->m_58) {
-            int e = m->m_185[m->m_setup].m_01[0];
+            int e = m->m_config.m_setups[m->m_setup].m_suspension;
 
             if (e == 1) {
                 ka += 1000;

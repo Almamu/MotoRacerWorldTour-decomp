@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/display.h"
+#include "langimg/motor.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
 #include "langimg/gamestate.h"
@@ -42,19 +43,9 @@ struct Ctl38 {
         int m_0C;
     } m_1AC[24];
 };
-// 11 bytes copied from what GameStateCurrentName returns
+// An 11-byte name ("n_curmotoX", copied as a block)
 struct Name38 {
     s8 m_00[11];
-};
-// An element of the race's array at 0x388, 0x198 bytes
-struct Slot38 {
-    u8 m_00[0x28];
-    int m_28;
-    u8 m_2C[0x144];
-    int m_170;
-    u8 m_174[0x13];
-    Name38 m_187;
-    u8 m_192[6];
 };
 // A set of collision shapes (its entries' table at 0)
 struct Coll38 {
@@ -96,7 +87,7 @@ struct Body38 {
     u8 m_3F7[0x131];
     s8 m_528; // on a slope
     u8 m_529[0x77];
-    Slot38 *m_5A0;
+    Motor *m_5A0;
     u8 m_5A4[0x28];
     int m_5CC;
 };
@@ -234,7 +225,7 @@ struct Own38 {
     u8 m_348[0x30];
     Run38 *m_378;
     u8 m_37C[0xC];
-    Slot38 *m_388;
+    Motor *m_388; // the motors
     u8 m_38C[0x60];
     void *m_3EC;
     u8 m_3F0[0x5C];
@@ -305,7 +296,6 @@ void func_800643E4(Body38 *s);
 void MotoPlace(Body38 *s);
 void MotoReset(Body38 *s);
 void MotoSetMotor(Body38 *s);
-void MotorApplySetup(u8 *a, int b, Slot38 *c);
 void MotoSetFrameTime(Body38 *s, short t);
 int func_8006C094(void *m, int a, Ctl38 *c);
 void func_8006C644(void *m, Body38 *s);
@@ -527,7 +517,7 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
         run = o->m_378;
     }
     {
-        Slot38 *slot = Bike38At(run, run->m_1E24[0])->m_30->m_5A0;
+        Motor *motor = Bike38At(run, run->m_1E24[0])->m_30->m_5A0;
         Bike38 *b = run->m_2E8;
 
         n = 0;
@@ -535,7 +525,7 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
             if ((b->m_00 & 0x7E) == 0x44) {
                 func_80064AA0(b->m_30, o, b, n);
                 n++;
-                b->m_30->m_118 = slot->m_28;
+                b->m_30->m_118 = motor->m_topSpeed;
             }
         }
     }
@@ -646,7 +636,7 @@ void func_8005DB70(Own38 *o, int k) {
 
 int func_8005DC10(Own38 *o, Body38 *s, int kind, int k) {
     int r = 0;
-    Name38 *n;
+    MotorSetup *n; // the player's setup (GameStateCurrentName's 11 bytes)
 
     if (kind == 2) {
         r = 1;
@@ -660,11 +650,11 @@ int func_8005DC10(Own38 *o, Body38 *s, int kind, int k) {
             slot = 0;
         }
         s->m_5A0 = &o->m_388[slot];
-        n = (Name38 *)GameStateCurrentName((GameState *)&gGameStateSmall);
+        n = (MotorSetup *)GameStateCurrentName((GameState *)&gGameStateSmall);
         if (n) {
-            s->m_5A0->m_187 = *n;
-            s->m_5A0->m_170 = 1;
-            MotorApplySetup(s->m_5A0->m_174, s->m_5A0->m_170, s->m_5A0);
+            s->m_5A0->m_config.m_setups[1] = *n;
+            s->m_5A0->m_setup = 1;
+            MotorApplySetup(&s->m_5A0->m_config, s->m_5A0->m_setup, s->m_5A0);
         }
         MotoReset(s);
         MotoSetMotor(s);

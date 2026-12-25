@@ -258,7 +258,7 @@ void func_80031500(CobjetMotoHumain *b) {
         g = (0x1000 - k) / 2;
         m = b->m_motor;
         if (m->m_16C && b->m_58 == 2) {
-            int n = m->m_185[m->m_setup].m_00;
+            int n = m->m_config.m_setups[m->m_setup].m_09;
 
             if (n == 1) {
                 g = g * 0x1333 / 4096;
@@ -523,7 +523,7 @@ int func_80032A14(CobjetMotoHumain *b) {
 
         lo = m->m_13A;
         if (m->m_16C) {
-            int k = m->m_185[m->m_setup].m_00;
+            int k = m->m_config.m_setups[m->m_setup].m_09;
 
             if (k == 1) {
                 lo += 0x199;
@@ -537,7 +537,7 @@ int func_80032A14(CobjetMotoHumain *b) {
 
         lo = m->m_13A;
         if (m->m_16C) {
-            int k = m->m_185[m->m_setup].m_00;
+            int k = m->m_config.m_setups[m->m_setup].m_09;
 
             if (k == 1) {
                 lo += 0xA3;
@@ -730,7 +730,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", func_80032A14);
 void func_80033280(CobjetMotoHumain *b) {
     if (!b->m_58 && b->m_motor->m_16C && b->m_speed > 0x3000) {
         int t = b->m_504 += b->m_frameMs;
-        int k = b->m_motor->m_185[b->m_motor->m_setup].m_00;
+        int k = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_09;
 
         if (k == 0) {
             if (t <= 59999) {

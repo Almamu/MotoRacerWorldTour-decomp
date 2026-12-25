@@ -4,6 +4,39 @@
 #include "common.h"
 
 extern "C" {
+// Two scales of the motor's values, in 4096ths
+struct MotorScale {
+    u16 a, b;
+};
+// The parts' table: how many choices each part has, and per choice the factors of the gears'
+// ratios (a fraction: [0] / [1]) and the scales of the engine's power curve
+struct MotorParts {
+    int m_choices[8];          // per part: the gearbox's per gear, the final drive, the wheel
+    u8 m_gearbox[6][6][2];     // 0x20: per gear, per gearbox choice
+    u8 m_finalDrive[4][2];     // 0x68: per final drive choice
+    u8 m_wheel[42][2];         // 0x70: per wheel choice
+    MotorScale m_atIdle[5];    // 0xC4: per engine choice: m_power0's scale, m_idle's
+    MotorScale m_atPeak[5];    // 0xD8: m_peakPower's, m_peakRpm's
+    MotorScale m_atRedline[5]; // 0xEC: m_powerRedline's
+};
+// A setup: each part's choice in the parts' table (11 bytes, copied as a block)
+struct MotorSetup {
+    u8 m_gearbox[6]; // per gear
+    u8 m_finalDrive;
+    u8 m_wheel;
+    u8 m_engine;
+    u8 m_09;         // 0-2: more grip (chunk_16), and less once worn (func_80033280)
+    u8 m_suspension; // 0-2: the springs' stiffness and damping raised (chunk_15)
+};
+// What MotorApplySetup builds a motor from (the motor's tail, at 0x174)
+struct MotorConfig {
+    int m_gearCount; // how many gears the setups have
+    int m_04;
+    MotorSetup m_setups[2]; // 0x08: the default, and the player's
+    u8 m_1E[2];
+    MotorParts *m_parts; // 0x20
+};
+
 // A bike's motor (0x198 bytes): its power curve, gears, mass and setup.
 // Road speeds are m/s in 4.12 (positions are in 1/32); an engine speed ("rpm")
 // is a fraction of the redline in 4.12, 0x1000 at m_redline. MotorInit derives
@@ -99,12 +132,8 @@ struct Motor {
     short m_168;
     u8 m_16A[2];
     int m_16C;
-    int m_setup; // which setup of the two at 0x17C: 0 the default, 1 the player's
-    u8 m_174[0x11];
-    struct {
-        u8 m_00;
-        u8 m_01[10];
-    } m_185[1]; // 11 bytes each
+    int m_setup;          // which of m_config's two setups: 0 the default, 1 the player's
+    MotorConfig m_config; // 0x174
 };
 
 // The derived constants (the curve's lines, inertias, ...), then MotorSetUpshifts
@@ -123,6 +152,9 @@ void MotorSetUpshifts(Motor *m);
 // The speed after each of n steps of dt ms from a standstill, full throttle
 // and shifting up at m_upshift; returns the last
 int MotorSimAccel(Motor *m, int *out, int dt, int n);
+// The gears' ratios, the gear count and the power curve from setup i's parts, then MotorInit
+// (c is m's m_config)
+void MotorApplySetup(MotorConfig *c, int i, Motor *m);
 }
 
 #endif

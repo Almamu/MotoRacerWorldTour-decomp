@@ -390,10 +390,10 @@ void MotoSprings(CobjetMotoHumain *b) {
         int d = mo->m_E8;
 
         if (mo->m_16C && !b->m_58) {
-            if (mo->m_185[mo->m_setup].m_01[0] == 1) {
+            if (mo->m_config.m_setups[mo->m_setup].m_suspension == 1) {
                 k += 1000;
                 d += 100;
-            } else if (mo->m_185[mo->m_setup].m_01[0] == 2) {
+            } else if (mo->m_config.m_setups[mo->m_setup].m_suspension == 2) {
                 k += 2000;
                 d += 200;
             }
@@ -423,9 +423,9 @@ void MotoSprings(CobjetMotoHumain *b) {
                     if (mo->m_16C) {
                         if ((s8)kind == 2 && D_800D5F40 == 4) {
                             c = 0xCCC;
-                        } else if (!mo->m_185[mo->m_setup].m_01[0]) {
+                        } else if (!mo->m_config.m_setups[mo->m_setup].m_suspension) {
                             c = 0x1333;
-                        } else if (mo->m_185[mo->m_setup].m_01[0] == 2) {
+                        } else if (mo->m_config.m_setups[mo->m_setup].m_suspension == 2) {
                             c = 0xCCC;
                         }
                     }
@@ -459,10 +459,10 @@ void MotoSprings(CobjetMotoHumain *b) {
         int d = mo->m_EC;
 
         if (mo->m_16C && !b->m_58) {
-            if (mo->m_185[mo->m_setup].m_01[0] == 1) {
+            if (mo->m_config.m_setups[mo->m_setup].m_suspension == 1) {
                 k += 1000;
                 d += 100;
-            } else if (mo->m_185[mo->m_setup].m_01[0] == 2) {
+            } else if (mo->m_config.m_setups[mo->m_setup].m_suspension == 2) {
                 k += 2000;
                 d += 200;
             }
