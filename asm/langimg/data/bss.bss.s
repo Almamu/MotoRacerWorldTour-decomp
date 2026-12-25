@@ -669,29 +669,29 @@ nonmatching D_800CBCDE, 0x2
 dlabel D_800CBCDE
     /* 800CBCDE */ .space 0x02
 
-nonmatching D_800CBCE0, 0x44
+nonmatching gDashboard, 0x44
 
-dlabel D_800CBCE0
+dlabel gDashboard
     /* 800CBCE0 */ .space 0x44
 
-nonmatching D_800CBD24, 0x2
+nonmatching gDashboardBar, 0x2
 
-dlabel D_800CBD24
+dlabel gDashboardBar
     /* 800CBD24 */ .space 0x02
 
-nonmatching D_800CBD26, 0x2
+nonmatching gDashboardGear, 0x2
 
-dlabel D_800CBD26
+dlabel gDashboardGear
     /* 800CBD26 */ .space 0x02
 
-nonmatching D_800CBD28, 0x1
+nonmatching gDashboardWarn, 0x1
 
-dlabel D_800CBD28
+dlabel gDashboardWarn
     /* 800CBD28 */ .space 0x01
 
-nonmatching D_800CBD29, 0x7
+nonmatching gDashboardShift, 0x7
 
-dlabel D_800CBD29
+dlabel gDashboardShift
     /* 800CBD29 */ .space 0x07
 
 nonmatching D_800CBD30, 0x4

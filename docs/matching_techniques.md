@@ -1040,7 +1040,7 @@ around the `for (j = 4; i < j; j--)` puts `j = 4` in the preheader
 When the original loads a global pointer early, between two stores, and
 keeps it in a saved register to the end (one register more saved than
 yours), write the load and the step as their own statements where the
-original has them. chunk_04's `func_8001A2A0` read the ordering table as
+original has them. chunk_04's `DashboardDrawNeedle` read the ordering table as
 `ot = gOt;` after `p[0] = ...;` and `ot++;` after `p[1] = ...;`:
 it took `$s1`, the prologue gained the original's `$s3` and everything
 after it lined up (140 to 106 off, and to a match with a few more edits).
@@ -3552,7 +3552,7 @@ compiles) found it.
 
 A struct whose members are all shorts and bytes is 2-aligned, and GCC
 copies it with `lwl`/`lwr` pairs; the original's `lw`/`sw` copy means an
-`int` member that aligns it (`RangeDef`, `func_80019F0C`).
+`int` member that aligns it (`RangeDef`, `DashboardInit`).
 
 A block copy into a global whose destination address the original takes
 first (its `lui` in the test's delay slot, the destination in the lower
@@ -5342,7 +5342,7 @@ compiled with the chunks' own cc1plus flags:
   local (`grey = 0x808080`), which makes GCC load it before the code word
   as the original does. One pointer for both packets gave the first one
   the second's register.
-  chunk_04's `func_8001A4F0` (30 off to matching) took all three links as
+  chunk_04's `DashboardDrawSprite` (30 off to matching) took all three links as
   `ADD_PRIM_E`: with the `do`s the ordering table outweighed the texture
   pointer (15 references against 8) and took its `$t1`. Its draw mode
   word then needed its two halves in locals (`tp = t->tpage & 0x1FF; m =

@@ -1324,6 +1324,24 @@ CollFaceHeight = 0x8001AFF4; // type:func
 CollFacePushOut = 0x8001B15C; // type:func
 CollPosMove = 0x8001B350; // type:func
 
+// The race's dashboard (chunk_04, include/langimg/dashboard.h; filled in by
+// chunks 57-58): the rev counter's needle, the gear, a bar and two lights,
+// drawn as sprites. Its fields from 0x44 have symbols of their own, as chunk_57
+// reaches them. Plain names: no class is known
+DashboardInit = 0x80019F0C; // type:func
+DashboardSetScale = 0x80019FA4; // type:func
+DashboardSetPosition = 0x80019FB0; // type:func
+DashboardSetRevs = 0x80019FBC; // type:func
+DashboardDraw = 0x80019FF8; // type:func
+DashboardDrawNeedle = 0x8001A2A0; // type:func
+DashboardDrawSprite = 0x8001A4F0; // type:func
+gDashboardDef = 0x800C8A7C;
+gDashboard = 0x800CBCE0;
+gDashboardBar = 0x800CBD24;
+gDashboardGear = 0x800CBD26;
+gDashboardWarn = 0x800CBD28;
+gDashboardShift = 0x800CBD29;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

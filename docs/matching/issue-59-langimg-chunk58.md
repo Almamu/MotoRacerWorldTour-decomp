@@ -12,7 +12,7 @@ Also:
 - a 0x34-byte settings block cleared and filled from the game's settings;
 - a point and two values set;
 - five entries' flags set;
-- globals reset, then `func_80019F0C` (chunk_04's range setup) called.
+- globals reset, then `DashboardInit` (chunk_04's range setup) called.
 
 One file, `src/langimg/chunk_58.cpp`, 0x80085258-0x80087468.
 
