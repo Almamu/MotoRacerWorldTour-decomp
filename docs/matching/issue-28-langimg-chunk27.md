@@ -503,3 +503,13 @@ differently, and chunk_27 is cut at `func_8004911C` into chunk_27b
 build the same either way, so the cut could lie anywhere in that range; it
 sits at the function that needs it. The chunk's types moved to
 `include/langimg/chunk27.h`, shared by both files.
+
+## Group 1al
+
+`func_80046F2C` (25 aligned) and chunk_28's `func_80049C14` (7) are
+partial twins by opcodes (0.48, runs of 60, 57, 49 and 47): the class
+table, each entry a `memset`, the name's byte copy and the vtable. Both
+builds get every shared run right; the remaining differences of each are
+in code the other doesn't have (here the last object's spill, the
+language test's `$a1`, the names loop; there the variables' block), so
+the twin has nothing to lend. Nothing changed.

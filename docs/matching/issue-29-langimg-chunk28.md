@@ -315,3 +315,9 @@ back), a fresh local or one of the fields' variables (`b = D_800D48A8s[k]`,
 as the original's `$v1` holding `b` then the state suggests), and every
 subset of the four stores in `do { } while (0)`: 1024 variants (`-j1`),
 none better.
+
+## Group 1al
+
+`func_80049C14` (7 aligned) and chunk_27's `func_80046F2C` (25) share the
+class table's code (runs of 60, 57, 49, 47 opcodes; issue-28's Group 1al):
+both builds already right there, nothing to lend either way.

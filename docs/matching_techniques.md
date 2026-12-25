@@ -6678,6 +6678,21 @@ from `FEE4`, the table entry's local from `FCC8`, the lens's `do` and
 `h` from `FEE4`), both matched (group 1ak). A fix that helps one twin and
 not the other points at a place where their sources differ.
 
+A partial twin counts too, across chunks. Rank every pair of parked
+functions by their longest common opcode run, then, for each run, count
+each side's wrong instructions inside it: a run that one build gets all
+right and the other all wrong is C to copy. chunk_17's `func_8003442C`
+(117 aligned) shared a 37-opcode run with chunk_40's `func_800618BC` (4
+aligned) where 618BC's build was right: its subtraction (`VecSub40`, both
+vectors through pointers, all six reads first) fixed the run, and reading
+the rest of that stretch of the original with the run as a key (the values
+stored twice from one register, `&out` held in `$s0`) took it to 42 (group
+1al). Most long runs aren't worth it: when both builds already get the
+run right (chunk_27's `func_80046F2C` and chunk_28's `func_80049C14`, the
+same class-table idiom), or the far side is off only by registers chosen
+globally (chunk_55's `func_8007F948`, chunk_50's `func_80075BEC`), the twin
+has nothing to lend.
+
 ### Asm loads from a constant address: grouping them picks the registers
 
 With each `lw` from the scratchpad an asm of its own taking the address as
