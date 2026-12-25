@@ -438,3 +438,5 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   permuter run from the new form: 3 or worse.
 - `func_800993C8` with the same merges (448 choices, the copy before or
   after the carry, unpinned): 7 aligned at best, no copy; the pin stays.
+- `func_8009AA2C` (2 off): a 22-minute `-j1` permuter run from the
+  committed form found nothing better than the base.

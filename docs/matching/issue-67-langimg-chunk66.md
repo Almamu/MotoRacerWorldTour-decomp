@@ -299,3 +299,11 @@ Workarounds in matched functions:
   a global register, not a workaround.
 - `func_800953A4`: the `lui $25, 0x1F80` asm stays. As `g = (Rnd66
   *)0x1F800000;` the screen's pointer is still loaded before the prologue.
+
+## Group 2ad, wave 4
+
+- `func_80096290` (13 aligned): a 24-minute `-j1` permuter run. Its best
+  (450 from 600) reads the count before the buffer's store (`n = h[0];`
+  before `D_800C8D94 = h;`, the original's `lw $a1, 0($s0)` after the
+  `sw`, but scheduled): 19 by position (from 21), still 13 aligned, with
+  or without the store's `do { } while (0)`. Not kept.
