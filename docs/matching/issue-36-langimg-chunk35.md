@@ -472,3 +472,20 @@ Greedy sweeps on `func_800574EC` (2) and `func_80057814` (28): nothing better.
   the -1 a literal or a local (216 variants). Also chunk_31's matched
   `func_8004FE88` form (the race at the row as bytes, `0x1A8` added for
   the pairs) and six byte-offset spellings: 6 to 19 aligned. None better.
+
+## Group 3ak (long permuter runs, `-j4`, 90 min)
+
+Weights favouring natural rewrites, `--keep-prob 0.7` (see chunk_40's
+write-up).
+
+- `func_800583BC` (1 aligned, unchanged): 71k iterations, base score 60,
+  best 10, invalid: it puts `g = kind;` under `case 7:` (before `case 8:`'s
+  label, so case 8 reads a stale `g`) and indexes the table with `g`,
+  plus a dead `if` and a temp for `pos`. That puts the kind's reload
+  before the table's `lui` as the original (the order is right, 2 aligned
+  with the copy alone), but in `g`'s `$s3` rather than `$t1`. The copy
+  inside the case block (`g = kind;` or a fresh local before the lookup)
+  is the base's 1; the shared case moved first in the switch is 28.
+- `func_800574EC` (2 aligned, unchanged): 107k iterations, nothing beat
+  the base (score 140).
+

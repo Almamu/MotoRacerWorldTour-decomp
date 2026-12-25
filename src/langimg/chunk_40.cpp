@@ -1183,12 +1183,11 @@ void func_80062EEC(Obj40 *o, int f) {
     CobjetDtor40((Cobjet *)o, f);
 }
 
-#ifdef NON_MATCHING
-// The first stores: the original sets the constant 10000 in $v0 and the first vector's address after
 /* Everything moving reset. */
 void func_80062FB4(Obj40 *o) {
-    o->m_EC = o->m_E8 = 10000;
+    o->m_E8 = 10000;
     o->m_108 = 0;
+    o->m_EC = 10000;
     o->m_F0 = 0;
     VecZero40(&o->m_78);
     VecZero40(&o->m_9C);
@@ -1215,9 +1214,6 @@ void func_80062FB4(Obj40 *o) {
     func_800630D8(o);
     func_8001D07C(o->m_1B4);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", func_80062FB4);
-#endif
 
 void func_800630D8(Obj40 *o) {
     o->m_F2 = 0;
