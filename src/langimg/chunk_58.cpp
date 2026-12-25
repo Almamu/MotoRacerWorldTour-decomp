@@ -179,10 +179,11 @@ void func_80085258(void) {
 }
 
 #ifdef NON_MATCHING
-// Registers (212 off of 385, two instructions longer): the original keeps the
-// address of the vector on the stack and the kind's mask (-16) in $t2, saved
-// around the calls, and the other masks and pointers in other saved
-// registers; ours spill the second matrix's address instead.
+// Registers (149 off of 385, the original's length, 73 aligned): the
+// original keeps &r in $s5 and the kind's mask (-16) in $t2, saved around
+// the calls (caller-saves); ours gives the mask $fp and spills &r. The lens
+// factors are chunk_52's func_800798FC's (h in its own variable), &r2 a
+// pointer in the body's block (a permuter find, Group 5ae).
 // A marker on the map's edge (chunk_57's Mark57): its kind, where it is, its
 // distance and the next in the list
 struct Mark58 {
@@ -298,8 +299,13 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     GTE_CTC2(0, 6);
     GTE_CTC2(0, 7);
     p = c->m_13C;
-    a = (p->m_1C << 16) / (p->m_14 * 0x1800);
-    e = (p->m_1C << 16) / (p->m_14 * 0x2000);
+    {
+        int num = p->m_1C << 16;
+        int h = p->m_14 << 11;
+
+        a = num / ((p->m_14 << 12) + h);
+        e = num / (p->m_14 << 13);
+    }
     GTE_CTC2(a, 29);
     GTE_CTC2(e, 30);
     r = c->m_40;
@@ -314,6 +320,8 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     y1 = ((Scr58b *)D_800C8D90)->m_24;
     do {
         if (b->m_34) {
+            MATRIX *pr2 = &r2;
+
             VecCopyT58(&v, b->m_34);
             func_80099834(&v, &c->m_F8);
             func_80099D48(&v, 5);
@@ -349,7 +357,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
                 GTE_CFC2(flag, 31);
                 if (flag < 0) {
                     if (flag & 0x40000) {
-                        GTE_SET_ROT_V58(&r2);
+                        GTE_SET_ROT_V58(pr2);
                         GTE_RTPS();
                         GTE_MFC2(sxy, 14);
                     }
@@ -359,8 +367,8 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
                 x = (short)sxy;
                 y = sxy >> 16;
                 if (x < x0 + 15) {
-                    m->kind = 1;
                     m->x = x0 + 15;
+                    m->kind = 1;
                 } else if (x > x1 - 15) {
                     m->x = x1 - 15;
                     m->kind = 2;
