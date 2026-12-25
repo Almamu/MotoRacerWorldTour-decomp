@@ -364,7 +364,7 @@ the registers here. A `swap` sweep's best (112) moves `D_800CBCA0.m_14 =
 
 `func_8003442C` from 117 to 42 aligned (84 by position), still parked.
 A search of parked pairs across all of langimg put it next to chunk_40's
-`func_800618BC` (4 aligned): a 37-opcode run in common (the eye's matrix
+`BikeDraw` (4 aligned): a 37-opcode run in common (the eye's matrix
 copied, `func_80098674`, `d` as r1.t - m6.t, `func_8009887C`), every
 instruction of it right in 618BC's build and wrong in ours. Taken from
 618BC:

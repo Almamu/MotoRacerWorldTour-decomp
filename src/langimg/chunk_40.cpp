@@ -238,7 +238,7 @@ extern Cobjet *CobjetCtor40(Cobjet *o) asm("__6Cobjet");
 extern void CobjetDtor40(Cobjet *o, int f) asm("_._6Cobjet");
 
 extern "C" {
-// What func_800615C4 is given: the model at 8
+// What AnimSolveChains is given: the model at 8
 struct Holder40 {
     u8 m_00[8];
     void *m_08;
@@ -246,7 +246,7 @@ struct Holder40 {
 extern int D_800CB420;
 void IkSolveTwoBones(void *n, int k);
 void IkTurnTwoBones(void *n, int k);
-void func_800615C4(void *x, struct Holder40 *o, int f);
+void AnimSolveChains(void *x, struct Holder40 *o, int f);
 void func_8001A63C(void *p, int f);
 void func_8001D07C(void *p);
 void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
@@ -391,8 +391,9 @@ void func_80061540(Cobjet *o, int n, int *parts) {
 #define MVEC40(m, off) ((Vec40 *)((u8 *)(m) + (off)))
 
 /* The wheels' and parts' positions for the flags (1, 2, 4, 8) kept for the
- * next frame, then the parts' nodes updated. */
-void func_800615C4(void *x, Holder40 *o, int f) {
+ * next frame, then the parts' two-bone chains (the channels at 0x580, 0x680,
+ * 0x200 and 0x300) solved and turned. */
+void AnimSolveChains(void *x, Holder40 *o, int f) {
     int f1 = f & 1;
     int f2, f4, f8;
 
@@ -451,18 +452,18 @@ void func_800615C4(void *x, Holder40 *o, int f) {
 struct Anim40d {
     short m_00;
     short m_02; // the pass being drawn
-    void *m_04;
+    void *m_model;
     u8 m_08[0x1F];
-    u8 m_27;
-    int m_28;                         // its colour
-    void (Anim40d::*m_2C)(MATRIX *m); // how it is drawn
-    s8 m_34;                          // drawn twice
+    u8 m_clutAdd;
+    int m_color;                        // its colour
+    void (Anim40d::*m_draw)(MATRIX *m); // how it is drawn
+    s8 m_34;                            // drawn twice
 
     void Draw(MATRIX *m) __asm__("AnimDrawKind1Lit");
     void DrawShadow(MATRIX *m) __asm__("AnimDrawKind1");
 };
 typedef void (Anim40d::*Draw40)(MATRIX *m);
-// The bike's model object as func_800618BC sees it
+// The bike's model object as BikeDraw sees it
 struct Obj40d {
     u8 m_00[0x34];
     MATRIX *m_34;
@@ -471,7 +472,7 @@ struct Obj40d {
     u8 m_47;
     int m_48; // its colour
 };
-// A player (0x568 bytes) as func_800618BC sees it
+// A player (0x568 bytes) as BikeDraw sees it
 struct Bk40 {
     union {
         struct {
@@ -537,7 +538,7 @@ void AnimPoseMatrices(Anim40d *a, MATRIX *m);
 void AnimPositions(Anim40d *a);
 void func_8007F000(Spr40 *s);
 long *func_800995C4_40(long *v, int len) asm("func_800995C4");
-void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw);
+void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw);
 }
 
 static inline int Kind40(Bk40 *b) {
@@ -611,7 +612,7 @@ static inline Anim40 *Anims40(Anim40 (*a)[2], int s) {
 // Registers only: D_800CC2A8's value and 0x9E swap $v1 and $a0 (4 off).
 /* A bike drawn: its animation through its pointer to member (twice with a
  * shadow), or its model alone. */
-void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw) {
+void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw) {
     int on = 1;
     Anim40d *a = &b->m_328;
     int f, n, kind, lod;
@@ -665,19 +666,19 @@ void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, i
 
             AnimSetModel(a, p->m_3E4->m_290[lod][sel]);
             func_80061484(Anims40(p->m_3E4->m_298, sel), n, f);
-            a->m_27 = f;
+            a->m_clutAdd = f;
             IdentMat40(&r1);
             AnimPoseMatrices(a, &r1);
             if (!noAnim) {
                 AnimPositions(a);
                 if (b->m_3DC) {
-                    func_800615C4(p, (Holder40 *)a, b->m_3DC);
+                    AnimSolveChains(p, (Holder40 *)a, b->m_3DC);
                 }
             }
             if (draw) {
                 Spr40 *spr;
 
-                a->m_28 = Colour40(p, b);
+                a->m_color = Colour40(p, b);
                 D_800CBCA0 = 0x9E;
                 D_800CBCA4 = D_800CC2A8[0];
                 spr = (Spr40 *)&D_800CBCA0;
@@ -689,7 +690,7 @@ void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, i
                     a->m_02 = 1;
                     {
                         MATRIX *po = &out;
-                        (a->*a->m_2C)(po);
+                        (a->*a->m_draw)(po);
                     }
                     {
                         MATRIX *po = &out;
@@ -711,13 +712,13 @@ void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, i
                             func_8007F000(spr);
                         }
                         a->m_02 = 2;
-                        (a->*a->m_2C)(po);
+                        (a->*a->m_draw)(po);
                     }
                 } else {
                     a->m_02 = 0;
                     {
                         MATRIX *po = &out;
-                        (a->*a->m_2C)(po);
+                        (a->*a->m_draw)(po);
                     }
                 }
             }
@@ -738,7 +739,7 @@ void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, i
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", func_800618BC);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", BikeDraw);
 #endif
 
 // A short vector widened, all three loads first

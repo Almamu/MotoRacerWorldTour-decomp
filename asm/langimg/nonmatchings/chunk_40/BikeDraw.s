@@ -1,6 +1,6 @@
-nonmatching func_800618BC, 0x7DC
+nonmatching BikeDraw, 0x7DC
 
-glabel func_800618BC
+glabel BikeDraw
     /* 500CC 800618BC 40FFBD27 */  addiu      $sp, $sp, -0xC0
     /* 500D0 800618C0 A400B3AF */  sw         $s3, 0xA4($sp)
     /* 500D4 800618C4 01001324 */  addiu      $s3, $zero, 0x1
@@ -235,7 +235,7 @@ glabel func_800618BC
     /* 50444 80061C34 00000000 */  nop
     /* 50448 80061C38 0300C010 */  beqz       $a2, .L80061C48
     /* 5044C 80061C3C 2120A002 */   addu      $a0, $s5, $zero
-    /* 50450 80061C40 7185010C */  jal        func_800615C4
+    /* 50450 80061C40 7185010C */  jal        AnimSolveChains
     /* 50454 80061C44 21282002 */   addu      $a1, $s1, $zero
   .L80061C48:
     /* 50458 80061C48 D800AA8F */  lw         $t2, 0xD8($sp)
@@ -536,4 +536,4 @@ glabel func_800618BC
     /* 5089C 8006208C 9800B08F */  lw         $s0, 0x98($sp)
     /* 508A0 80062090 0800E003 */  jr         $ra
     /* 508A4 80062094 C000BD27 */   addiu     $sp, $sp, 0xC0
-endlabel func_800618BC
+endlabel BikeDraw

@@ -598,7 +598,7 @@ too: the buffer's end and start (`lui $v1`, `lui $a0`, `lw $a2, %lo`,
 aliases declared beside the scalars (`extern u8 *D_800C8C70a[]
 asm("D_800C8C70");`, read as `[0]`), 32 off to matching.
 
-chunk_40's `func_800618BC` has both kinds in four instructions: the clut
+chunk_40's `BikeDraw` has both kinds in four instructions: the clut
 loaded with `lui $v0` / `lw $v1, %lo(D_800CC2A8)($v0)` (`extern int
 D_800CC2A8[]`, read as `[0]`) and then the sprite's address kept in
 `$s4` as one `la` (`(Spr40 *)&D_800CBCA0` through cobjet.h's `extern
@@ -3472,7 +3472,7 @@ the shifts on the whole word, `(e->m_flags << 26 >> 27) == 1` (chunk_05's
 `func_8001B974`). An inline function returning the field
 (`static inline int Kind40(Bk40 *b) { return b->m_bits.m_kind; }`,
 compared as `Kind40(b) == 1`) does the same: GCC 2.91 inlines in RTL,
-after fold-const's mask test (chunk_40's `func_800618BC`).
+after fold-const's mask test (chunk_40's `BikeDraw`).
 
 **An addressable local's slot, and where the spills go.** GCC 2.91
 rounds a BLKmode local (a struct or array) up to 8 bytes, and the
@@ -4114,7 +4114,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the index's `blez` and puts `this` in the `jalr`'s delay slot, pass a
   pointer local (`MATRIX *po = &out; (a->*a->m_2C)(po);`): with `&out`
   written in the call GCC loads it last, in the delay slot (chunk_40's
-  `func_800618BC`).
+  `BikeDraw`).
 - **A lookup's result on the stack.** When a found pointer lives in a
   stack slot across the search, an inline taking its address (`Fn21 *h =
   0; FindFn21(t, name, &h);`, the inline storing `*out` and breaking)
@@ -4181,7 +4181,7 @@ neighbours", below): model each quantity's life one insn longer at
 both ends in sched1's order (the `.lreg` chain) before suspecting the
 sort. That explained chunk_43's `func_80068900` (a load tied to its
 shift outranks `c->m_28` and takes the `$a0` next to it) and chunk_40's
-`func_800618BC` (group 3x).
+`BikeDraw` (group 3x).
 
 **A flag computed into itself has more references: its subexpression in a
 variable of its own.** `quad = (fl & 0xC) == 0xC;` expands with the mask
@@ -5782,7 +5782,7 @@ two (or two merged into one).
   reads the first at its offset and the others through the pointer
   (`addiu $v1, $sp, 0x44` then `lw 0x4($v1)`). Pointer locals in a block
   of the caller (`Vec40 *mt = (Vec40 *)r1.t, *et = (Vec40 *)m6.t;
-  VecSub40(&d, mt, et);`) give that mix (chunk_40's `func_800618BC`; the
+  VecSub40(&d, mt, et);`) give that mix (chunk_40's `BikeDraw`; the
   same locals at function scope were hoisted too early).
   The other way round, stores at offsets from a saved register holding a
   struct's address (`sw 0x14($s0)`..`0x1C($s0)` for a matrix's
@@ -6521,7 +6521,7 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
   that way: a block holding an asm-labelled extern declaration (no code)
   and the call,
   `#define PMCALL40(a, m) { extern int perm40a __asm__("perm40a"); ((a)->*(a)->m_2C)(m); }`
-  (chunk_40's `func_800618BC`, same code as without the macro). An asm
+  (chunk_40's `BikeDraw`, same code as without the macro). An asm
   statement in the function (chunk_55's empty asms on `len`) goes in a
   macro as is.
 - **A greedy sweep's swap of two `va_arg`s.** `tools/sweep.py`'s swap
@@ -6714,7 +6714,7 @@ A partial twin counts too, across chunks. Rank every pair of parked
 functions by their longest common opcode run, then, for each run, count
 each side's wrong instructions inside it: a run that one build gets all
 right and the other all wrong is C to copy. chunk_17's `func_8003442C`
-(117 aligned) shared a 37-opcode run with chunk_40's `func_800618BC` (4
+(117 aligned) shared a 37-opcode run with chunk_40's `BikeDraw` (4
 aligned) where 618BC's build was right: its subtraction (`VecSub40`, both
 vectors through pointers, all six reads first) fixed the run, and reading
 the rest of that stretch of the original with the run as a key (the values

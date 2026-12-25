@@ -54,7 +54,7 @@ globals.
 - **A bug kept.** `func_800627E4` looks for the first waiting bit but
   tests bit 0 each time round, so it returns 0 or -1 (and GCC moves the
   test out of the loop). The game's own code.
-- **`func_800615C4` (fifth pass)** matched as written: each flag's three
+- **`AnimSolveChains` (fifth pass)** matched as written: each flag's three
   vectors copied with `VecCopyL40` at byte offsets of the model (re-read
   for each copy), then the two node functions per flag.
 
@@ -75,8 +75,8 @@ globals.
 |---|---|---|
 | `func_80061484` | matches | two animations' frames |
 | `func_800614C0`, `func_80061510`, `func_80061540` | match | a bike's object's parts set from a list |
-| `func_800615C4` | matches | the parts' positions kept, their nodes updated |
-| `func_800618BC` | asm | 503 instructions |
+| `AnimSolveChains` | matches | the parts' positions kept, their nodes updated |
+| `BikeDraw` | asm | 503 instructions |
 | `func_80062098` | parked | a bike's crash steps: registers |
 | `func_800623DC` | matches | a bike reset |
 | `func_80062440` | parked | the bike back on the track: temporaries |
@@ -171,7 +171,7 @@ draft (298 off):
 
 ## Wave 5 (group 3g)
 
-`func_800618BC` (a bike drawn: its animation through the pointer to
+`BikeDraw` (a bike drawn: its animation through the pointer to
 member at the animation's 0x2C, twice when the race has shadows, or its
 model alone) written for the first time and parked, 4 off: registers
 only, D_800CC2A8's value and 0x9E (the sprite's two header words) swap
@@ -236,7 +236,7 @@ and `z`; field by field, `VecSet40`, two halves: all the same code).
 
 ## Wave 6 (group 3h)
 
-- `func_800618BC` (4 off): `tools/regprio.py --local` gives the 0x9E,
+- `BikeDraw` (4 off): `tools/regprio.py --local` gives the 0x9E,
   the table's `%hi` and the clut value one priority (2 references over
   4); the 0x9E takes `$v1` and the clut `$a0` whichever is written
   first. Not it: the clut in a local before the stores or before the
@@ -255,7 +255,7 @@ and `z`; field by field, `VecSet40`, two halves: all the same code).
 ## Wave 10 (group 3n)
 
 Tried, none kept:
-- `func_800618BC` (4 off): the clut's load and the 0x9E stored in each
+- `BikeDraw` (4 off): the clut's load and the 0x9E stored in each
   order, with the colour's store moved before or after them, through
   locals, or the 0x9E stored twice: the same 4, or worse. In the local
   allocation dump the two are pseudos of equal priority; the scheduler
@@ -279,7 +279,7 @@ order, which no statement order gives here.
 
 ## Group 3y
 
-`func_800618BC` (4 off, the clut's value and 0x9E in each other's
+`BikeDraw` (4 off, the clut's value and 0x9E in each other's
 registers): the clut read through a cast (`*(int *)D_800CC2A8`, #679's
 form), through a temporary above the 0x9E store, or the two stores
 swapped: still 4. Through a scalar alias of the clut, or the sprite's
@@ -289,7 +289,7 @@ Greedy sweeps on `func_80062098` (9) and `func_80062FB4` (4): nothing better.
 
 ## Group 3x
 
-`func_800618BC` (4 aligned, unchanged). The block with the 0x9E and
+`BikeDraw` (4 aligned, unchanged). The block with the 0x9E and
 `D_800CC2A8[0]` has four local quantities (the `%hi`, the value, the
 0x9E and `m_304`), so it is qsorted, not the sort of three. With local
 alloc's widened lives it works out: the `%hi` and the 0x9E (2/2) come
@@ -306,7 +306,7 @@ the two stores don't depend on each other.
 
 ## Group 3ag (permuter)
 
-`func_800618BC` (4 aligned): `permuter_setup.py` can't parse its
+`BikeDraw` (4 aligned): `permuter_setup.py` can't parse its
 pointer-to-member calls and the `&Anim40d::Draw` select, so the base came
 from a scratch copy with them in macros. The setup keeps a macro as a
 call (and compile.sh defines it again) only if its body has an asm in
@@ -318,7 +318,7 @@ nothing beat the base (score 40).
 
 ## Group 3ah
 
-- `func_800618BC` (4 aligned, unchanged): the draw block's colour, `0x9E`
+- `BikeDraw` (4 aligned, unchanged): the draw block's colour, `0x9E`
   and `D_800CC2A8[0]` each inline, in a fresh local or in a variable dead
   there (`kind`, `on`, `mode`, `sel`, `x`, `f`, `draw`), both orders of
   the two sets: 1179 variants (`-j1`), none better. The only other
