@@ -239,13 +239,12 @@ void func_8009A888(Menu68 *m);
 // The game's abs, as a macro: sra, xor, subu where GCC's builtin branches
 #define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
-#ifdef NON_MATCHING
-// 4 off aligned (from 10), as chunk_67's func_80098F94 (the same code): the
-// original loads each value into one register and copies it into another
-// ($a1) before its abs, taken in the load's register. Each value stored once
-// after its if/else (r); the next value read before the previous store into
-// a variable of its own and copied into x, the abs back into that variable
-// for vx (a) and vy (b). Left: vz's copy.
+// As chunk_67's func_80098F94 (the same code). The original loads each value
+// into one register and copies it into another ($a1) before its abs, taken in
+// the load's register: the next value read before the previous store into a
+// variable of its own, copied into x and its abs back into that variable (a,
+// b, c). The halving into the function's r, b and a keeps vz's copy, and the
+// call's result through a (r = a = ...) keeps vx's.
 /* The vector scaled to a length of 1 << sh, each component shifted left by
  * sh and divided by the length (through func_80097A68 when the shift would
  * overflow). */
@@ -253,20 +252,18 @@ void func_800990E8(Vector3 *v, int sh) {
     int n = func_8009931C(v);
     int lim;
     int x;
-    if (n < 0) {
-        int vx, vy, vz;
+    int r, a, b, c;
 
+    if (n < 0) {
         n = (u32)n >> 1;
-        vx = v->vx >> 1;
-        vy = v->vy >> 1;
-        vz = v->vz >> 1;
-        v->vx = vx;
-        v->vy = vy;
-        v->vz = vz;
+        r = v->vx >> 1;
+        b = v->vy >> 1;
+        a = v->vz >> 1;
+        v->vx = r;
+        v->vy = b;
+        v->vz = a;
     }
     if (n) {
-        int r, a, b, c;
-
         lim = 1 << (30 - sh);
         a = v->vx;
         x = a;
@@ -274,7 +271,7 @@ void func_800990E8(Vector3 *v, int sh) {
         if (a < lim) {
             r = (x << sh) / n;
         } else {
-            r = func_80097A68(x, sh, n);
+            r = a = func_80097A68(x, sh, n);
         }
         b = v->vy;
         v->vx = r;
@@ -283,23 +280,20 @@ void func_800990E8(Vector3 *v, int sh) {
         if (b < lim) {
             r = (x << sh) / n;
         } else {
-            r = func_80097A68(x, sh, n);
+            r = a = func_80097A68(x, sh, n);
         }
         c = v->vz;
         v->vy = r;
         x = c;
-        a = ABS(x);
-        if (a < lim) {
+        c = ABS(x);
+        if (c < lim) {
             r = (x << sh) / n;
         } else {
-            r = func_80097A68(x, sh, n);
+            r = a = func_80097A68(x, sh, n);
         }
         v->vz = r;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800990E8);
-#endif
 
 // The high word's copy for the lzc (`addu $v1, $a3, $zero` in the beqz's
 // delay slot) is a register variable in $v1, reused for 33 - z: as a pseudo

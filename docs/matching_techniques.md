@@ -4612,6 +4612,21 @@ words in one variable and the second low word and the result in
 another, exactly the original's register groups (`$t0`, `$v0`), which
 the pairwise sweeps couldn't reach from the old grouping.
 
+**A load's copy kept by setting its variable again later.** chunk_68's
+`func_800990E8` (and chunk_67's `func_80098F94`) loads each of three
+components into a variable, copies it (`a = v->vx; x = a; a = ABS(x);`)
+and the original keeps every copy; GCC kept two of the three, and which
+two depended on which variables were set elsewhere. The first block's
+copy stayed only while its variable `a` was also set in the third block;
+setting it there through the abs cost the third block's own copy. What
+kept all three: the earlier blocks' variables reused for the halving
+before them (`r = v->vx >> 1; b = ...; a = ...;`), each block's abs back
+into its own load's variable, and the call's result in each else
+through `a` (`r = a = func_80097A68(...)`, from a `-j1` permuter run). So
+when a copy disappears, try giving the load's variable another set (or
+a longer life) in a later block, in a statement that is otherwise
+neutral.
+
 **Split every value, weight, then merge: a two-stage sweep for local
 alloc.** When a block's registers are all that differ (the `SQR64` sums
 of chunk_68), first give every value a variable of its own and sweep the
