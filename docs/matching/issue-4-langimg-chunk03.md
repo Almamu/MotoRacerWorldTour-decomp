@@ -304,3 +304,12 @@ identity's stores.
 `func_80018954` is the same (4 aligned) and `SeqStart` (matched)
 changes; `-fno-gcse`, `-fno-strength-reduce` and `-msplit-addresses`
 don't change `func_80018954` either. The flag stays.
+
+## Group 1am: `func_80018954` on a long permuter run (unchanged, 4 aligned)
+
+90 minutes at `-j4`, 92k iterations, from the parked C (base 190): no
+score below the base. The difference stays the scheduling of the
+prologue: the original stores `$ra` before `$s1` and copies `sxy` into
+`$s1` after `p` and `pos.vx` are loaded (between the identity's diagonal
+and its zeros); ours copies it right after `sw $s1`, and its `pos.vx`
+load waits for all of the identity's stores.

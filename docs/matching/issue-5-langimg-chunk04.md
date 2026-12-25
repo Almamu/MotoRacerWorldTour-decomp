@@ -637,3 +637,30 @@ as is the copy alone in one. Not kept.
 are the same, and `SeqStep` and `func_8001A86C` (matched) change.
 `-fno-gcse` and `-fno-strength-reduce` make `func_8001B350` worse (84,
 43); `-msplit-addresses` changes nothing. The flag stays.
+
+## Group 1am: `func_8001B350` and `func_8001ACE4` on long permuter runs (unchanged)
+
+`func_8001B350`: 90 minutes at `-j4`, 73k iterations (base 725, best 630):
+the second `u.init` store in a `do { } while (0)`, or an empty one after
+the first; 7 aligned as now (215 off by position). The original saves
+every register before the parameter copies; ours puts the copies of `t`
+and `v` in among the saves.
+
+`func_8001ACE4`: 90 minutes at `-j4` with `--keep-prob 0.8`, 100k
+iterations (base 635). Below the base only invalid finds: `da` read
+before `GTE_GET_MAC13` sets it, `d[0]` storing the shifted result, the
+`mvmva` moved after the reads. Two valid leads, by try_func:
+
+- `u32 x = da ^ db; x = x >> 31; r = x;` (from the find at 245): the
+  tail in the original's order (`mfc2`, `mfc2`, nop, `xor`, `srl`, the
+  stores), 20 off, 12 aligned, 2 runs out of place (from 4); not kept,
+  as the aligned count is one up: the `mfc2`s write `$a0`/`$a2` where the
+  original has `$v1`/`$a0`. `GTE_GET_MAC13(d[0], d[1])` and the xor of
+  `d[0] ^ d[1]` also gives that order, with two copies more (13 aligned).
+- `b->vz` in a local set before `GTE_SET_BK` (555): 16 aligned.
+
+The other half is the operands' loads: GCC puts the two halfword loads
+first (`a->vz`, `b->vz`) and then the words, in any of the 48 orders of
+the four in locals (with or without the `do`, 10-12 aligned); the
+original loads `a->vz`, `*b`, `b->vz` and then `*a`, with a nop before
+the `ctc2`s.

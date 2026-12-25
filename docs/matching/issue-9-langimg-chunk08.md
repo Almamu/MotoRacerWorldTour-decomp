@@ -420,3 +420,15 @@ langimg's `-mno-split-addresses`). `func_800235F8` with
 `-mno-split-addresses`, `-fmove-all-movables`, `-fno-gcse` and the other
 flags tried for chunk_05 and chunk_07: 37 aligned in each, as now
 (`func_80021154`, matched, needs the split).
+
+## Group 1am: `func_800235F8` (37 to 34 aligned)
+
+75 minutes at `-j4`, 92k iterations (base 950). The finds under 600 all
+change what the code computes (`b` set to the shift, the 0x1AC in `b`
+before `b` is read); the second gave the idea kept: the 0x1AC in a local
+set right before y's multiply (`c = 0x1AC; y += MULSHIFT(b, k, s);` and
+`MULSHIFT(a << 12, c, s)`), 43 off and 34 aligned (from 45 and 37). The
+same local set at its declaration 38, after y's multiply 37, in a block
+of its own 37. A second shift local for the last three multiplies (set
+before or after `b = a`, or after the first multiply) 39-40; the first
+multiply's 12 a constant 38-39.
