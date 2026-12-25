@@ -375,3 +375,19 @@ Workarounds in matched functions:
   function's `r`, `b` and `a`, shifted before the stores (`r = v->x >> 1;`
   ...; shifted at the stores, 4), z's abs back into `c`, and each call's
   result through `a` (`r = a = func_80097A68(t, s, len);`).
+
+## Group 2af, wave 4
+
+- `func_80098BD8` (30 aligned, unchanged). What the original's registers
+  show: each pair's second sum is computed in place in its dying product
+  (`xy + wz` into `xy`'s `$t1`, `xx + zz` into `zz`'s, `xz - wy` into
+  `xz`'s, `xx + yy` into `xx`'s, `yz + wx` into `yz`'s), and `0x1000` is
+  loaded once into `$t2`, the last `0x1000 - ...` written into it. A
+  sweep of 1152 variants in the original's order (stores m01, m10, m00,
+  m02, m11, m20, m22, m12, m21): each of those five sums in place or not,
+  `0x1000` a literal, a variable, or a variable updated for m22, `wx` at
+  three places, `yz` before or after the zeroes, each pair's first sum
+  through a temporary or not. None reached 30: in this order the products
+  come out scheduled in another order altogether. A 35-minute `-j1`
+  permuter run from the parked C (18,800 iterations, 2880 to 1160) found
+  `w` reused for `xy - wz`, which is 38 aligned.
