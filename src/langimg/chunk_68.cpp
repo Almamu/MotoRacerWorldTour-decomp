@@ -240,10 +240,12 @@ void func_8009A888(Menu68 *m);
 #define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
 #ifdef NON_MATCHING
-// 10 off aligned (from 31), as chunk_67's func_80098F94 (the same code):
-// the original loads each value into one register and copies it into
-// another ($a1) before its abs; the copy is missing here. Each value stored
-// once after its if/else (r), the abs in a local (a): the original's order.
+// 4 off aligned (from 10), as chunk_67's func_80098F94 (the same code): the
+// original loads each value into one register and copies it into another
+// ($a1) before its abs, taken in the load's register. Each value stored once
+// after its if/else (r); the next value read before the previous store into
+// a variable of its own and copied into x, the abs back into that variable
+// for vx (a) and vy (b). Left: vz's copy.
 /* The vector scaled to a length of 1 << sh, each component shifted left by
  * sh and divided by the length (through func_80097A68 when the shift would
  * overflow). */
@@ -263,26 +265,29 @@ void func_800990E8(Vector3 *v, int sh) {
         v->vz = vz;
     }
     if (n) {
-        int r, a;
+        int r, a, b, c;
 
         lim = 1 << (30 - sh);
-        x = v->vx;
+        a = v->vx;
+        x = a;
         a = ABS(x);
         if (a < lim) {
             r = (x << sh) / n;
         } else {
             r = func_80097A68(x, sh, n);
         }
+        b = v->vy;
         v->vx = r;
-        x = v->vy;
-        a = ABS(x);
-        if (a < lim) {
+        x = b;
+        b = ABS(x);
+        if (b < lim) {
             r = (x << sh) / n;
         } else {
             r = func_80097A68(x, sh, n);
         }
+        c = v->vz;
         v->vy = r;
-        x = v->vz;
+        x = c;
         a = ABS(x);
         if (a < lim) {
             r = (x << sh) / n;

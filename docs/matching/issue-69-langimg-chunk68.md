@@ -56,7 +56,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800990E8` | parked | the normaliser: three copies (10 off aligned) |
+| `func_800990E8` | parked | the normaliser: one copy (4 off aligned) |
 | `func_8009923C`, `func_8009931C` | match | the length (32-bit root with the GTE's count; 64-bit root) |
 | `func_800993C8`, `func_80099454` | parked | the squared length, plain or shifted: the halves' registers |
 | `func_800994F0` to `func_800998D0` | match | scale (by an integer or in fixed point), divide, negate, add, subtract (15 functions) |
@@ -398,3 +398,24 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 - `func_80099454` (14): the components read into locals before the
   squares, 26.
 - `func_800990E8` (10): as chunk_67's `func_80098F94` below, unchanged.
+
+## Group 2ad, wave 4
+
+- `func_800990E8` from 10 to 4 aligned, as chunk_67's `func_80098F94`
+  (the same code; see that write-up): each value read into a variable of
+  its own and copied into `x`, the abs back into it, `a` for `vx`, `b` for
+  `vy`, `c` read and `a` for the abs for `vz`. Left: `vz`'s copy.
+- `func_800993C8` (4 aligned with the `$a1` pin). Without the pin the
+  committed form is 10; a permuter run (`-j1`, about 15 minutes) found the
+  doc's earlier "carry before the copy" (`c = tl < s;` before `r = tl;`)
+  and nothing better. Natural forms that keep the copy: the result passed
+  through an inline (`static inline u32 Clamp68(u32 lo, u32 hi) { if (hi)
+  lo = -1; return lo; }`, `return Clamp68(tl, th);`) or, the same thing
+  written out, `tl = s + l3; h2 += h; c = tl < s; th = h2 + c; r = tl; if
+  (th) r = -1;`: 8 aligned (the carry's compare between the sum and the
+  copy keeps combine off it). A 30-minute permuter run on the inline form
+  got to 7 only with a junk temporary (`t = l; s = t + l2; ... t = h2; th =
+  t + c;`, which puts the copy before the high sum as the original). The
+  first two low words' registers (`$a1`/`$a2` for the original's
+  `$v1`/`$a1`) stay, pinned or not; 45 variable reuses with the inline,
+  none better. The pinned form stays.

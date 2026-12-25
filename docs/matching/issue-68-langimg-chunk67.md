@@ -79,7 +79,7 @@ globals.
 | `func_80098D1C` | matches | a random number |
 | `func_80098DD4`, `func_80098E38` | match | minima and maxima |
 | `func_80098E9C` | matches | a normalisation to 4096 |
-| `func_80098F94` | parked | a scaling to `1 << s`: three copies (10 off aligned) |
+| `func_80098F94` | parked | a scaling to `1 << s`: one copy (4 off aligned) |
 
 ## Second pass
 
@@ -347,3 +347,23 @@ Workarounds in matched functions:
   (`a = v->x; t = a; a = ABS67(a);`, the original's abs result in the
   load's `$a0`) or `t` declared `register`: 10 each, combine still merges
   the load into the copy.
+
+## Group 2ad, wave 4
+
+- `func_80098F94` from 10 off aligned to 4 (61 to 25 by position). A
+  permuter run (`-j1`) on the committed form found the next component read
+  into a variable of its own before the previous store (`a = v->y; v->x =
+  r; t = a;`), known from group 5, but it gave the copies of y and z with
+  x's still missing. What gave each copy and the original's registers was a
+  sweep of which variable each component is read into and which takes its
+  abs (243 choices, `tools/sweep.py edits`): x read into `a`, copied into
+  `t` and its abs back into `a` (`a = v->x; t = a; a = ABS67(t);`, the
+  original's `lw $a0`, `addu $a1, $a0`, abs into `$a0`); y the same in `b`
+  (`b = v->y; v->x = r; t = b; b = ABS67(t);`, its own variable: in `a`
+  its load and abs take `$a0` where the original has `$v1`); z read into
+  `c`, its abs into `a`. Left: z's copy. Reading z into `a` (or `b`)
+  keeps z's copy but loses x's (or y's registers); z in its own variable
+  for both, 23 aligned. A greedy `tools/sweep.py` pass from there: nothing.
+  A 30-minute permuter run from the new form: its best (2 aligned) adds a
+  copy of z's abs (`a = ABS67(t); b = a; if (b < lim)`), which gives z's
+  registers but not its copy; not committed (a junk temporary).
