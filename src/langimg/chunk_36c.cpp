@@ -6,6 +6,7 @@
 #include "langimg/seq.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
+#include "langimg/race.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -34,50 +35,6 @@ struct Body36 {
     u8 m_00[0x34];
     Pose36 *m_34;
 };
-// A bike, 0x568 bytes (chunk_38's Bike38)
-struct Bike36 {
-    union {
-        u32 m_00;    // flags: bit 6, in the race; bits 1-5, its kind
-        u8 m_00b[4]; // 1: its state
-        struct {
-            unsigned m_b0 : 1;
-            int m_kind : 5;
-            unsigned m_in : 1;
-            unsigned m_back : 1; // going the wrong way
-        } m_f;
-    };
-    int m_04; // its time
-    u8 m_08[4];
-    short m_0C; // its points
-    short m_0E;
-    int m_10;
-    u8 m_14[8];
-    int m_1C;
-    short m_20; // its section
-    short m_22; // its point
-    short m_24; // last frame's
-    short m_26;
-    u8 m_28[8];
-    Body36 *m_30;
-    u8 m_34[8];
-    short m_3C; // its distance from the start line
-    short m_3E;
-    u8 m_40;
-    s8 m_41; // its place
-    u8 m_42;
-    s8 m_43;
-    u8 m_44;
-    s8 m_45;
-    u8 m_46[0x143];
-    s8 m_189;
-    u8 m_18A[0x19D];
-    u8 m_327;
-    u8 m_328[0x38];
-    int m_360;
-    u8 m_364[0x204];
-};
-// The race's entries as Bike36s (race.h's RaceEntry, until its copies merge)
-#define ENTRIES36(r) ((Bike36 *)(r)->m_entries)
 // A section of the track (chunk_48's Ent48)
 struct Sec36 {
     short m_00;
@@ -174,8 +131,8 @@ void HudListRemoveId(void *c, int id);
 Sec36 *func_8007142C(void *track, int i);
 int func_80071994(void *track, int deep, Sec36 **pe, int *pi, Vec36 *x, int *pr, int *pflag);
 int func_80070E20(Sec36 *a, Sec36 *b);
-int func_800593CC(CModuleMr3 *o, int x, Bike36 *b);
-void func_80059960(CModuleMr3 *o, int x, Bike36 *b, void *l);
+int func_800593CC(CModuleMr3 *o, int x, RaceEntry *b);
+void func_80059960(CModuleMr3 *o, int x, RaceEntry *b, void *l);
 void func_80059B54(CModuleMr3 *o, int i, int s, int a);
 int func_80059BE8(CModuleMr3 *o);
 int func_80059CD4(CModuleMr3 *o);
@@ -186,12 +143,12 @@ int func_8005A594(void);
 
 int func_80059ECC(CModuleMr3 *o) {
     int i;
-    Bike36 *b = ENTRIES36(o->m_race);
+    RaceEntry *b = o->m_race->m_entries;
 
     for (i = 0; i < 5; b++, i++) {
-        if (((b->m_00 >> 6) & 1) && b->m_00b[1] == 1 && (int)(b->m_00 << 26) >> 27 == 1 &&
-            gRace->m_race->m_10->m_state != 6 && gRace->m_race->m_10->m_state != 5 &&
-            o->m_race->m_1DF4 < -4000 && !b->m_360) {
+        if ((((u32)b->m_flags >> 6) & 1) && b->m_flagBytes[1] == 1 &&
+            (int)(b->m_flags << 26) >> 27 == 1 && gRace->m_race->m_10->m_state != 6 &&
+            gRace->m_race->m_10->m_state != 5 && o->m_race->m_1DF4 < -4000 && !b->m_360) {
             b->m_327 = 25;
         }
     }
@@ -235,18 +192,18 @@ int func_80059FAC(CModuleMr3 *o) {
 }
 
 // The run's bike k, or 0
-static inline Bike36 *Bike36At(Race *r, int k) {
-    Bike36 *b = 0;
+static inline RaceEntry *Bike36At(Race *r, int k) {
+    RaceEntry *b = 0;
 
     if (k >= 0) {
-        b = &ENTRIES36(r)[k];
+        b = &r->m_entries[k];
     }
     return b;
 }
 
 int func_8005A148(CModuleMr3 *o) {
     int r = 0;
-    Bike36 *b = Bike36At(o->m_race, o->m_race->m_1E24[0]);
+    RaceEntry *b = Bike36At(o->m_race, o->m_race->m_1E24[0]);
 
     if (!func_80059CD4(o)) {
         if (!D_800D5F6C) {
@@ -295,7 +252,7 @@ int func_8005A148(CModuleMr3 *o) {
                     char buf[32];
                     void *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
                     Race *run;
-                    Bike36 *p, *q;
+                    RaceEntry *p, *q;
 
                     sprintf(buf, D_800C691C, D_800D5FC0);
                     func_80040178(o->m_B8, h, D_800C6920, buf);
@@ -470,8 +427,8 @@ void func_8005F380(Ctl36 *c);
 void func_8004C1BC(CModuleMr3 *o, int a, int b);
 void func_8004C38C(CModuleMr3 *o);
 void func_8005BEC4(CModuleMr3 *o);
-void func_8005B8D0(CModuleMr3 *o, Bike36 *b, int n, int k);
-void func_8005148C(Bike36 *b, void *e);
+void func_8005B8D0(CModuleMr3 *o, RaceEntry *b, int n, int k);
+void func_8005148C(RaceEntry *b, void *e);
 void func_80082904(void *g, CModuleMr3 *o);
 void func_8008386C(void *t, int i);
 void func_80083A44(void *t, int i);
@@ -495,26 +452,26 @@ void func_8005A59C(CModuleMr3 *o);
 // How many bikes of a kind are in the race
 static inline int InRace36(Race *r) {
     int n = 0;
-    Bike36 *b;
+    RaceEntry *b;
 
-    b = &ENTRIES36(r)[4];
+    b = &r->m_entries[4];
     do {
-        if ((b->m_00 >> 6) & 1) {
+        if (((u32)b->m_flags >> 6) & 1) {
             n++;
         }
-    } while (b-- != ENTRIES36(r));
+    } while (b-- != r->m_entries);
     return n;
 }
 static inline int OfKind36(Race *r, int kind) {
     int n = 0;
-    Bike36 *b;
+    RaceEntry *b;
 
-    b = &ENTRIES36(r)[4];
+    b = &r->m_entries[4];
     do {
-        if (((b->m_00 >> 6) & 1) && (int)(b->m_00 << 26) >> 27 == kind) {
+        if ((((u32)b->m_flags >> 6) & 1) && (int)(b->m_flags << 26) >> 27 == kind) {
             n++;
         }
-    } while (b-- != ENTRIES36(r));
+    } while (b-- != r->m_entries);
     return n;
 }
 
@@ -747,9 +704,10 @@ void func_8005A59C(CModuleMr3 *o) {
             r = o->m_race;
             for (; i < n; i++) {
                 int k = D_800D5F70[i];
-                Bike36 *b = &ENTRIES36(r)[k];
+                RaceEntry *b = &r->m_entries[k];
 
-                if (((b->m_00 >> 6) & 1) && (u32)(((int)(b->m_00 << 26) >> 27) - 1) < 2) {
+                if ((((u32)b->m_flags >> 6) & 1) &&
+                    (u32)(((int)(b->m_flags << 26) >> 27) - 1) < 2) {
                     // The call before the store to a, in a do (the sweep's; 78 to 72 aligned)
                     do {
                         func_8005B8D0(o, b, k, i);
@@ -769,7 +727,7 @@ void func_8005A59C(CModuleMr3 *o) {
             Race *r = o->m_race;
 
             for (i = 4; i >= 0; i--) {
-                D_800D5E68[i].m_02 = (ENTRIES36(r)[i].m_00 >> 6) & 1;
+                D_800D5E68[i].m_02 = ((u32)r->m_entries[i].m_flags >> 6) & 1;
             }
             if (!o->m_304) {
                 for (i = 4; i >= 0; i--) {
@@ -779,10 +737,10 @@ void func_8005A59C(CModuleMr3 *o) {
         }
         if (o->m_AC) {
             int n = 0;
-            Bike36 *b = ENTRIES36(o->m_race);
+            RaceEntry *b = o->m_race->m_entries;
 
             for (i = 0; i < 5; i++, b++) {
-                if ((b->m_00 & 0x7E) == 0x42) {
+                if ((b->m_flags & 0x7E) == 0x42) {
                     func_8005148C(b, ((Marks36 *)o->m_AC)->m_04[n++]);
                 }
             }
@@ -831,9 +789,9 @@ void func_8005A59C(CModuleMr3 *o) {
             Race *r = o->m_race;
 
             for (i = 0; i < 5; i++) {
-                if ((ENTRIES36(r)[i].m_00 >> 6) & 1) {
-                    ENTRIES36(r)[i].m_0C = 0;
-                    ENTRIES36(r)[i].m_0E = 0;
+                if (((u32)r->m_entries[i].m_flags >> 6) & 1) {
+                    r->m_entries[i].m_0C = 0;
+                    r->m_entries[i].m_0E = 0;
                 }
             }
         }
