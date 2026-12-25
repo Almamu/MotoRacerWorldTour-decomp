@@ -29,7 +29,7 @@ void *memcpy(void *d, const void *s, unsigned int n);
 extern char D_800C4D30[];
 extern int D_800D4798_la __asm__(
     "D_800D4798"); // the text shown, declared small: its address built at each use
-void func_80054744(Game *g, char *s, int t, int i, int a, int c, int d);
+void func_80054744(CModuleMr3 *g, char *s, int t, int i, int a, int c, int d);
 char *strcpy(char *d, const char *s);
 void MotoDriveStep(CobjetMotoHumain *b, int x, int y);
 void MotoGearboxStep(CobjetMotoHumain *b);
@@ -299,7 +299,7 @@ void func_80027EE0(CobjetMotoHumain *b) {
         b->m_2DF = 0;
     }
     if (b->m_58 != 3) {
-        int st = gRace->m_378->m_10->m_state;
+        int st = gRace->m_race->m_10->m_state;
 
         if (st != 6) {
             if (b->m_2DF) {
@@ -466,7 +466,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
         if (b->m_2DF && b->m_2E4 < 0xCCC) {
             int g = 0x2000;
 
-            if (gRace->m_378->m_10->m_state == 7) {
+            if (gRace->m_race->m_10->m_state == 7) {
                 g = 0xB000;
             }
             b->m_2F0 = g;

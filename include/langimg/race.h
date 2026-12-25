@@ -91,7 +91,7 @@ struct RaceSettings {
     int m_4FC[4];
     int m_50C[4];
     int m_51C[4];
-    u8 m_52C[4];
+    int m_state; // 0x52C
     int m_530;
 };
 struct Race {

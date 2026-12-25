@@ -155,7 +155,7 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
     r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
     VecSet(&t, 0, 0, -r->m_138 << 12);
     w = s = r->m_164 * 4096;
-    if (gRace && !(gRace->m_378->m_00 & 0xA8) && D_800D5F38 != 0x10 && D_800D5F38 != 8) {
+    if (gRace && !(gRace->m_race->m_00 & 0xA8) && D_800D5F38 != 0x10 && D_800D5F38 != 8) {
         w = s + (s >> 1);
     }
     c.vy = d.vy = b.vy = a.vy = 0;

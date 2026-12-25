@@ -86,7 +86,7 @@ static inline int DeadZone14(int x) {
 }
 
 void func_8002D700(CobjetMotoHumain *b, int v) {
-    Game *g = gRace;
+    CModuleMr3 *g = gRace;
     int k = b->m_43;
 
     if (!g->m_304 && D_800D5F40 != 2 && D_800D5F40 && g && k != -1) {
@@ -306,7 +306,7 @@ void func_8002D870(CobjetMotoHumain *b, int a1, int a2) {
                     on = 0;
                 }
             }
-            if (gRace->m_378->m_10->m_state == 5 &&
+            if (gRace->m_race->m_10->m_state == 5 &&
                 (b->m_frontWheel.vy < 0x3333 || b->m_rearWheel.vy < 0x3333) && b->m_430 > 180) {
                 on = 1;
                 k = VecDotShift(&b->m_velocity, &b->m_330, 26) > 0 ? -1 : -2;
@@ -753,7 +753,7 @@ void func_8002F328(CobjetMotoHumain *b) {
             f = -0x64000;
         }
         if (!b->m_14F && b->m_speed > 0x1000 && b->m_2DF && o < b->m_motor->m_48 &&
-            gRace->m_378->m_10->m_state != 7) {
+            gRace->m_race->m_10->m_state != 7) {
             f += b->m_motor->m_48;
         }
         h = b->m_motor->m_14A / 2;
