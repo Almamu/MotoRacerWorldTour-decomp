@@ -94,7 +94,7 @@ shown. Two things it needed:
 - `SceneOpenPage` declared returning `int`: the `1` stored after it goes
   in `$v1`, as `$v0` holds the (unused) result.
 - The test of the mode written as the original lays it out, `if (m != -1
-  && m != 1 && m != 4) x = 1; else x = 0;`, and `D_800D5EC0` shifted as
+  && m != 1 && m != 4) x = 1; else x = 0;`, and `gGameRaceFlags` shifted as
   unsigned (`srl`).
 
 ## Group 2, wave 2

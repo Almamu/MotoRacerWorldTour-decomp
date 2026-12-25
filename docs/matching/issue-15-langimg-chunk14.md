@@ -5,7 +5,7 @@ on):
 - a value shown as text with its sign (`+` in 0xFF00, `-` in 0xFF, in
   `D_800D4798`), from `SpeedInUnits`'s result, through chunk_44's
   `func_8006AA30` for the bike's index at 0x43, unless the game's value at
-  0x304 is set or the mode `D_800D5F40` is 0 or 2 (`func_8002D700`);
+  0x304 is set or the mode `gGameMode` is 0 or 2 (`func_8002D700`);
 - the vector at 0x2A0 cut to 0 within 1310 on each axis, its length
   (`VecLength`, in 1/32) to 0x29C, limited to the value at 0x118 when
   the motion at 0x5C8 or 0x5CC has its value at 0x10 set; at 0 the value

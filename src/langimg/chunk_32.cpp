@@ -308,9 +308,9 @@ extern char D_800D4798;
 extern int D_800D49A4;
 extern u32 D_800D49F0;
 extern int D_800D5F30;
-extern int D_800D5F38;
-extern int D_800D5F40;
-extern int D_800D5FD4;
+extern int gGameTrack;
+extern int gGameMode;
+extern int gGameCheats;
 extern int D_800D5FD8;
 
 extern Own32 *gModuleAdding;
@@ -466,7 +466,7 @@ int func_80051618(Bike32 *b, Own32 *o) {
                     if (b->m_540 < b->m_55C->m_00 - 1) {
                         b->m_554 = pt[1].m_0C;
                     }
-                    if (D_800D5F38 == 11 && b->m_540 == 3 && b->m_44 == 1 && gRace &&
+                    if (gGameTrack == 11 && b->m_540 == 3 && b->m_44 == 1 && gRace &&
                         (gRace->m_378->m_00 & 0xA8)) {
                         b->m_554s[1] = 0;
                     }
@@ -921,7 +921,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_8005215C);
  * the next byte's index is a variable of its own; the call's coordinates are read into locals
  * first. */
 void func_80052720(void) {
-    if (D_800D5FD4 & 0x400) {
+    if (gGameCheats & 0x400) {
         int c = ++D_800C676C;
         int m;
         int i;
@@ -1048,7 +1048,7 @@ void func_80052868(Own32 *o, Display *s) {
                                 l = dist < 0x1E000;
                             }
                             if ((o->m_378->m_1E08 == 4 && b->m_f.m_kind == 1) || b->m_189 ||
-                                (n == 1 && !D_800D5F40)) {
+                                (n == 1 && !gGameMode)) {
                                 l = 3;
                             }
                         }
@@ -1143,7 +1143,7 @@ void func_80052EB0(Own32 *o) {
         D_800C89D5 = 0;
         func_80080F8C();
     }
-    if (D_800D5F40 == 4 || D_800D5F40 == 0 || o->m_378->m_00 == 4) {
+    if (gGameMode == 4 || gGameMode == 0 || o->m_378->m_00 == 4) {
         func_80053048(o);
     }
     if (o->m_304) {
@@ -1188,7 +1188,7 @@ void func_80053048(Own32 *o) {
             }
             y = 0x10;
             x = gScreen->m_20;
-            if (D_800D5F40 == 4) {
+            if (gGameMode == 4) {
                 x += 0x1C;
             }
             if ((r->m_00 & 0xA8) && !D_800D49A4) {
@@ -1306,10 +1306,10 @@ void func_80053250(Own32 *o, int i) {
     if (D_800C89FC) {
         func_80083618(D_800C89FC, i);
     }
-    if (D_800D5F40 == 0 && (o->m_378->m_1E08 == 3 || o->m_378->m_1E08 == 4)) {
+    if (gGameMode == 0 && (o->m_378->m_1E08 == 3 || o->m_378->m_1E08 == 4)) {
         func_80082FA8(D_800C89F4, o->m_378);
         func_800537FC(o, i, b);
-    } else if (D_800D5F40 == 2 && o->m_378->m_1E08 == 3) {
+    } else if (gGameMode == 2 && o->m_378->m_1E08 == 3) {
         func_80053738(o, i);
     }
     if (o->m_378->m_00 == 8 && (m = D_800D49A4) == 1) {

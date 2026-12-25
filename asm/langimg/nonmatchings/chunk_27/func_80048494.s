@@ -174,8 +174,8 @@ glabel func_80048494
     /* 36F28 80048718 00000000 */   nop
     /* 36F2C 8004871C F421010C */  jal        func_800487D0
     /* 36F30 80048720 21200002 */   addu      $a0, $s0, $zero
-    /* 36F34 80048724 0D80033C */  lui        $v1, %hi(D_800D49E8)
-    /* 36F38 80048728 E849638C */  lw         $v1, %lo(D_800D49E8)($v1)
+    /* 36F34 80048724 0D80033C */  lui        $v1, %hi(gGameFlagIndex)
+    /* 36F38 80048728 E849638C */  lw         $v1, %lo(gGameFlagIndex)($v1)
     /* 36F3C 8004872C 0D80013C */  lui        $at, %hi(D_800D5FC8)
     /* 36F40 80048730 C85F23AC */  sw         $v1, %lo(D_800D5FC8)($at)
   .L80048734:

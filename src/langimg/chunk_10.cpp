@@ -522,7 +522,7 @@ int MotoDriveForce(CobjetMotoHumain *b) {
 /* The motor's torque at engine speed x, scaled: by the clutch (m_2F0,
  * 4.12; above 1 it eases off towards 1 with the speed), by 1.2 for some
  * motors when m_554 is negative, by 1.05 unless m_3F6, by m_428 (squared
- * for the first motor kind), by 1/8 when m_2E8, and when D_800D5FD4's bit
+ * for the first motor kind), by 1/8 when m_2E8, and when gGameCheats's bit
  * 2 is set by the engine speed (0.75 of the range and up: 3). */
 int MotoEngineTorque(CobjetMotoHumain *b, int x) {
     int t = MotorTorque(b->m_motor, x);
@@ -563,7 +563,7 @@ int MotoEngineTorque(CobjetMotoHumain *b, int x) {
     if (b->m_2E8) {
         t /= 8;
     }
-    if (D_800D5FD4 & 4) {
+    if (gGameCheats & 4) {
         t = MULSHIFT(t, x < 0xC00 ? x * 4 : 0x3000, 12);
     }
     return t;
@@ -896,7 +896,7 @@ void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
             }
         }
     }
-    if (!(D_800D5FD4 & 4)) {
+    if (!(gGameCheats & 4)) {
         int cur = b->m_drive;
         int lim = b->m_tractionLimit;
 

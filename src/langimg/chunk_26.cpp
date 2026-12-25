@@ -70,9 +70,9 @@ void *__builtin_new(unsigned int n);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);
 extern Config26 D_800CC030;
-extern int D_800D489C;
+extern int gGameSettings;
 extern s8 D_800C9D3D;
-extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, D_800D5EC0;
+extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, gGameRaceFlags;
 }
 
 #ifdef NON_MATCHING
@@ -852,7 +852,7 @@ void func_80046A74(CModuleMenu *o) {
     o->m_A4->m_images[9] = (void *)D_800CC030.m_E8[8];
     o->m_A4->m_font = (void *)D_800CC030.m_C4;
     o->m_A4->m_BC = D_800CC030.m_C8;
-    o->m_A4->m_C0 = &D_800D489C;
+    o->m_A4->m_C0 = &gGameSettings;
     o->m_A4->m_C8 = 50;
     o->m_A4->m_CC = 240;
     o->m_A4->m_D0 = 400;
@@ -862,7 +862,7 @@ void func_80046A74(CModuleMenu *o) {
 void func_80046B78(CModuleMenu *o) {
     if (D_800C9D3D ||
         (D_800D5FD0 && (D_800D48A8 == 8 || D_800D48A8 == 4) && !D_800D5F3C && D_800D5EF8 == 1 &&
-         (!(D_800D5F0C == -1 || D_800D5F0C == 0 || D_800D5F0C == 3) || (D_800D5EC0 & 0xD)))) {
+         (!(D_800D5F0C == -1 || D_800D5F0C == 0 || D_800D5F0C == 3) || (gGameRaceFlags & 0xD)))) {
         o->m_B4 = 0;
     } else {
         o->m_B4 = 1;
@@ -899,7 +899,7 @@ struct Word26 {
     int m_00;
 };
 extern Word26 D_800D5F0C_s asm("D_800D5F0C");
-extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, D_800D4914;
+extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, gGameCurChamp;
 void func_800A6788(int a, int b);
 // scene.h's SceneOpenPage declared int: $v1 for the 1 after it
 int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
@@ -920,7 +920,7 @@ void func_80046C40(CModuleMenu *o) {
             e->m_24 = 0;
             k = -1;
             if (D_800D5F20 && D_800D5F08 < 3) {
-                k = D_800D4914;
+                k = gGameCurChamp;
             }
             e->m_04 = D_800D5F10;
             e->m_08 = D_800D5F0C;
@@ -934,7 +934,7 @@ void func_80046C40(CModuleMenu *o) {
             if (k == 2 && D_800D5F20 && D_800D5F08 < 3) {
                 o->m_B8 = 1;
             }
-            if (((u32)D_800D5EC0 >> 2) & 1) {
+            if (((u32)gGameRaceFlags >> 2) & 1) {
                 func_800A6788(16, 0);
                 SceneOpenPageI(o->m_A4, D_800C5930, 0);
                 o->m_B8 = 1;

@@ -313,7 +313,7 @@ saves, directory and slot) and `timer.h` (chunk_74's frame timer, `gTimer`,
 and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders) and `loading.h` (chunk_72's
 start-up and loading screens) and `race.h` (chunks 04-05's track: its gates, gate lists and racing lines, and
 the race's places on it, `RacePos`) and `gamestate.h` (chunks 71-72's game state,
-`gGameState`: the settings and progress the menus edit, the names table, the
+`gGameState`: the settings and progress the menus edit, the player's bike setups, the
 tracks' records, the race's seats, mode, points and ranks) and `frustum.h` (chunks 05-06's view frustum: its
 planes on a camera's lens, culling and ground cells, and `gFrustum`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
@@ -345,6 +345,7 @@ header (the older chunks still have many, each with its comment):
 | `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61) |
 | `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72) |
 | `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |
+| chunks 28, 71; chunk_71; chunk_29 | `gGameSettingsSmall`; `gGameSoundSmall`; `gGameRecordsSmall` | the game state's fields `gGameSettings`, `gGameSound` and `gGameRecords` declared small (an `int`), so each address is one `la` |
 | chunk_25 | `gGameStateBySeat` | `gGameState` as an array of one 8-byte `Seat` (-G8 small data), so `func_8004316C`'s seats are read 8 bytes on per index (parked) |
 | chunk_74 | `gSpeedUnitsArr` | `gSpeedUnits` read as an array (its address's high half built apart) by `SpeedInUnits` |
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |

@@ -249,11 +249,11 @@ struct Bump38 {
 
 extern int gModuleAdding;
 extern int gRace;
-extern int D_800D5F6C, D_800D5F38, D_800D5F44, D_800D5EC0, D_800D5EC4;
+extern int D_800D5F6C, gGameTrack, D_800D5F44, gGameRaceFlags, D_800D5EC4;
 extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;
 extern int D_800CAE90, D_800CB0A0; // tables, each addressed as one la
 extern int D_800D5E70[];
-extern u8 D_800D5394[][0x98], D_800D53E0[][0x98];
+extern u8 gGameRecords[][0x98], D_800D53E0[][0x98];
 extern int D_800D4974[];
 extern Name38 D_800C6AD4; // "n_curmotoX"
 int func_8004AB7C(struct Cfg38 *r);
@@ -284,7 +284,7 @@ void func_8006DF68(void);
 int func_8005D15C(Own38 *o, Arg38 *c);
 extern int D_800CB3C8;
 extern int D_800CB3D0;
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800CB410;
 extern int D_800C7764;
 extern int D_800D5FD8;
@@ -397,10 +397,10 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
             o->m_304 = r;
         }
         c->m_04 = o->m_2FC->m_E8;
-        c->m_0C = func_80050E88(D_800D5F38);
+        c->m_0C = func_80050E88(gGameTrack);
         c->m_08 = D_800D5F44;
     }
-    D_800D5EC0 = 0;
+    gGameRaceFlags = 0;
     D_800D5EC4 = 0;
     D_800C873C = o->m_70;
     D_800C4938 = (int)o->m_74;
@@ -437,10 +437,10 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
         if (run->m_00 & 0x103) {
             run->m_1E3C = D_800D5E70;
         } else {
-            if (D_800D5F40 == 4) {
-                run->m_1E3C = D_800D5394[D_800D5F38];
+            if (gGameMode == 4) {
+                run->m_1E3C = gGameRecords[gGameTrack];
             } else {
-                run->m_1E3C = D_800D53E0[D_800D5F38];
+                run->m_1E3C = D_800D53E0[gGameTrack];
             }
             o->m_378->m_1E39 = 2;
         }
@@ -498,8 +498,8 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
         if (b) {
             Body38 *m = b->m_30;
 
-            if ((u32)(run->m_10->m_52C - 1) < 3 && D_800D5F38 != 16 && D_800D5F38 != 17 &&
-                D_800D5F40 != 4) {
+            if ((u32)(run->m_10->m_52C - 1) < 3 && gGameTrack != 16 && gGameTrack != 17 &&
+                gGameMode != 4) {
                 m->m_3F6 = D_800D4974[i] == 0;
             } else {
                 m->m_3F6 = 1;
@@ -636,7 +636,7 @@ void func_8005DB70(Own38 *o, int k) {
 
 int func_8005DC10(Own38 *o, Body38 *s, int kind, int k) {
     int r = 0;
-    MotorSetup *n; // the player's setup (GameStateCurrentName's 11 bytes)
+    MotorSetup *n; // the player's setup (GameStateCurrentSetup's)
 
     if (kind == 2) {
         r = 1;
@@ -646,11 +646,11 @@ int func_8005DC10(Own38 *o, Body38 *s, int kind, int k) {
         int slot = k;
 
         if (o->m_378->m_00 == 8 || o->m_378->m_00 == 4 || o->m_378->m_00 == 0x20 ||
-            o->m_378->m_00 == 0x10 || D_800D5F40 == 1 || D_800D5F40 == 3) {
+            o->m_378->m_00 == 0x10 || gGameMode == 1 || gGameMode == 3) {
             slot = 0;
         }
         s->m_5A0 = &o->m_388[slot];
-        n = (MotorSetup *)GameStateCurrentName((GameState *)&gGameStateSmall);
+        n = GameStateCurrentSetup((GameState *)&gGameStateSmall);
         if (n) {
             s->m_5A0->m_config.m_setups[1] = *n;
             s->m_5A0->m_setup = 1;

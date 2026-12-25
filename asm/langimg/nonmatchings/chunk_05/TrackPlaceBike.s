@@ -173,8 +173,8 @@ glabel TrackPlaceBike
     /* A414 8001BC04 C3160200 */  sra        $v0, $v0, 27
     /* A418 8001BC08 20004314 */  bne        $v0, $v1, .L8001BC8C
     /* A41C 8001BC0C 02000A24 */   addiu     $t2, $zero, 0x2
-    /* A420 8001BC10 0D80043C */  lui        $a0, %hi(D_800D5F38)
-    /* A424 8001BC14 385F848C */  lw         $a0, %lo(D_800D5F38)($a0)
+    /* A420 8001BC10 0D80043C */  lui        $a0, %hi(gGameTrack)
+    /* A424 8001BC14 385F848C */  lw         $a0, %lo(gGameTrack)($a0)
     /* A428 8001BC18 00000000 */  nop
     /* A42C 8001BC1C 03008A10 */  beq        $a0, $t2, .L8001BC2C
     /* A430 8001BC20 FFFF0324 */   addiu     $v1, $zero, -0x1

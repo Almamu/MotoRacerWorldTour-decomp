@@ -138,8 +138,8 @@ glabel func_800574EC
     /* 45F04 800576F4 B846010C */  jal        func_80051AE0
     /* 45F08 800576F8 21300000 */   addu      $a2, $zero, $zero
   .L800576FC:
-    /* 45F0C 800576FC 0D80023C */  lui        $v0, %hi(D_800D5FD4)
-    /* 45F10 80057700 D45F428C */  lw         $v0, %lo(D_800D5FD4)($v0)
+    /* 45F0C 800576FC 0D80023C */  lui        $v0, %hi(gGameCheats)
+    /* 45F10 80057700 D45F428C */  lw         $v0, %lo(gGameCheats)($v0)
     /* 45F14 80057704 00000000 */  nop
     /* 45F18 80057708 10004230 */  andi       $v0, $v0, 0x10
     /* 45F1C 8005770C 1A004010 */  beqz       $v0, .L80057778

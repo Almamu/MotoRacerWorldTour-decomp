@@ -70,7 +70,7 @@ return 0 or 1, or nothing.
   `break` when found, and it is called with `&s->m_74` at each call: with
   the table's address in a local passed to the eight calls, GCC kept one
   copy where the original has two (311 instructions built, against 314).
-- `func_800406E0` goes from 20 to 13 off with `D_800D497C` declared small
+- `func_800406E0` goes from 20 to 13 off with `gGameSound` declared small
   (`extern int`, copied through a cast) so its address is one `la`, as the
   original's, and to 5 with `func_80044D0C` declared with its second
   argument (chunk_25 defines it with two; the original passes `a` on in

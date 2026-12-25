@@ -175,7 +175,7 @@ struct Model43 {
 };
 
 extern int D_800CB448;
-extern int D_800D5FD4;
+extern int gGameCheats;
 void func_800643E4(Model43 *m);
 void func_80016268(Model43 *m, SVECTOR *r, Vector3 *v);
 void func_80063848(Model43 *d, Model43 *s);
@@ -626,7 +626,7 @@ void func_80068038(Model43 *m, int len) {
     } else {
         m->m_33C = ((-(top * 2) / 3 << 12) / len * m->m_278 >> 12) + top;
     }
-    if (D_800D5FD4 & 1) {
+    if (gGameCheats & 1) {
         m->m_33C /= 3;
     }
 }

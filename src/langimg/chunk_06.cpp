@@ -39,7 +39,7 @@ extern u16 D_800C4D14;           // the next of them
 void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel, int strength);
 void func_8001F67C(Particles *p);
 
-extern int D_800D5F38;
+extern int gGameTrack;
 int func_8009707C(FrustumPlane *plane, Vector3 *v);
 void FrustumScanSpan(Frustum *r, int *xa, int sa, int *xb, int sb, struct Span06 *s);
 void func_80096E7C(FrustumPlane *p); // its constructor
@@ -155,7 +155,7 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
     r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
     VecSet(&t, 0, 0, -r->m_138 << 12);
     w = s = r->m_164 * 4096;
-    if (gRace && !(gRace->m_race->m_00 & 0xA8) && D_800D5F38 != 0x10 && D_800D5F38 != 8) {
+    if (gRace && !(gRace->m_race->m_00 & 0xA8) && gGameTrack != 0x10 && gGameTrack != 8) {
         w = s + (s >> 1);
     }
     c.vy = d.vy = b.vy = a.vy = 0;

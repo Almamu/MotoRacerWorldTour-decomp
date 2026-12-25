@@ -115,14 +115,14 @@ extern int D_800CBE90;
 extern int D_800CBE94;
 extern int D_800D5F30;
 extern int D_800D5F34;
-extern int D_800D5F38;
+extern int gGameTrack;
 extern int D_800D5F3C;
-extern int D_800D5F40; // the state
+extern int gGameMode; // the mode (8 a championship)
 extern int D_800D5F44;
 extern int D_800D5F4C;
 extern int D_800D5F50;
 extern int D_800D5F58;
-extern int D_800D5E48; // a Blk28, declared small
+extern int gGameSeats; // a Blk28, declared small
 extern int D_800D5F70; // a Blk28b, declared small
 extern int D_800D48B8;
 // The race's settings (func_8004AFBC)
@@ -161,8 +161,8 @@ struct Cars28 {
     u8 m_00[4];
     Car28 *m_04;
 };
-extern Tab28 D_800D489C;
-extern int D_800D489C_la __asm__("D_800D489C"); // declared small: its address one la
+extern Tab28 gGameSettings;
+extern int gGameSettingsSmall __asm__("gGameSettings"); // declared small: its address one la
 extern int D_800D48B0[];
 extern int D_800D48B0_la __asm__("D_800D48B0"); // declared small: its address one la
 extern int D_800D5FC8;
@@ -499,10 +499,10 @@ int func_80049C14(Ld28 *l) {
     u8 *a = l->m_04->m_00;
     u8 *b = l->m_04->m_04;
 
-    func_80096290(func_800499DC_3(D_800D5F38, D_800D5F40, D_800D5F3C));
+    func_80096290(func_800499DC_3(gGameTrack, gGameMode, D_800D5F3C));
     func_800200E4();
     func_8005C608();
-    func_80049B9C(D_800D5F38, D_800D5F40, D_800D5F3C);
+    func_80049B9C(gGameTrack, gGameMode, D_800D5F3C);
     {
         Ob50 *o11; // first: its pseudo before o1's (above)
         Ob34 *o1 = (Ob34 *)func_800774E4(__builtin_new(0x4C));
@@ -625,7 +625,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_28", func_80049C14);
  * int. */
 extern u8 D_800C5FF4s[8] __asm__("D_800C5FF4");
 int func_8004A774(Mem28 *o) {
-    Scr28 *e = &((Scr28 *)D_800C5FF4s)[D_800D5F38];
+    Scr28 *e = &((Scr28 *)D_800C5FF4s)[gGameTrack];
     Game28 *g = *o->m_04;
     int n, s;
     int m = 16;
@@ -680,16 +680,16 @@ int func_8004AB7C(Save28 *s) {
 
     if (s) {
         D_800D5F44 = s->m_12C;
-        D_800D5F38 = s->m_E0;
+        gGameTrack = s->m_E0;
         D_800D5F34 = s->m_11C;
-        D_800D5F40 = s->m_E4;
+        gGameMode = s->m_E4;
         D_800D5F3C = s->m_EC;
         r = 1;
         D_800D5F30 = s->m_120;
         D_800D5F4C = s->m_124;
         D_800D5F50 = s->m_04.m_00;
         D_800D5F58 = s->m_04.m_01;
-        *(Blk28 *)&D_800D5E48 = s->m_04;
+        *(Blk28 *)&gGameSeats = s->m_04;
         *(Blk28b *)&D_800D5F70 = s->m_2C;
     }
     return r;
@@ -697,11 +697,11 @@ int func_8004AB7C(Save28 *s) {
 
 /* A demo set up for k: the settings reset, then three of chunk_25's items. */
 int func_8004AC78(int k) {
-    D_800D5F38 = k;
+    gGameTrack = k;
     D_800D5F6C = 2;
     D_800D5F44 = 1;
     D_800D5F34 = 0;
-    D_800D5F40 = 7;
+    gGameMode = 7;
     D_800D5F3C = 0;
     D_800D5F30 = 0;
     D_800D5F4C = 0;
@@ -715,8 +715,8 @@ int func_8004AC78(int k) {
 }
 
 extern int D_800D5F60;
-extern int D_800D48A8[]; // the state by player (Tab28's 0x0C)
-extern int D_800D48D8[]; // the cards' slots, 20 bytes each (chunk_72's Pos72)
+extern int D_800D48A8[];  // the state by player (Tab28's 0x0C)
+extern int gGameChamps[]; // the championships' progress, 20 bytes each
 extern "C" {}
 
 #ifdef NON_MATCHING
@@ -734,7 +734,7 @@ extern int D_800D48A8s[2] __asm__("D_800D48A8");
 /* The race's settings taken from the cards' block, then the card set up
  * by the state. */
 int func_8004ADB0(void) {
-    Tab28 *t = (Tab28 *)&D_800D489C_la;
+    Tab28 *t = (Tab28 *)&gGameSettingsSmall;
     int a = *(int *)((u8 *)t + 4);
     int b = *(int *)((u8 *)t + 0xD0);
     int c = *(int *)((u8 *)t + 0xD4);
@@ -757,14 +757,14 @@ int func_8004ADB0(void) {
     } while (0);
     D_800D5F3C = k;
     D_800D5F4C = 0;
-    D_800D5F40 = D_800D48A8s[k];
-    if (D_800D5F40 == 4) {
+    gGameMode = D_800D48A8s[k];
+    if (gGameMode == 4) {
         func_800A1110((GameState *)&gGameStateSmall);
-    } else if (D_800D5F40 == 8) {
+    } else if (gGameMode == 8) {
         int n = *(int *)((u8 *)t + 0x78);
 
         do {
-            GameStateChampChoose((GameState *)&gGameStateSmall, n, D_800D48D8[n * 5]);
+            GameStateChampChoose((GameState *)&gGameStateSmall, n, gGameChamps[n * 5]);
         } while (0);
     } else if (k == 1) {
         GameStateClearPoints((GameState *)&gGameStateSmall);
@@ -797,84 +797,84 @@ void func_8004AF0C(int k, int f) {
     case 8:
     case 9:
     case 10:
-        D_800D5F40 = 7;
+        gGameMode = 7;
         break;
     case 11:
     case 12:
         if (f) {
             D_800D48BC = k;
         }
-        D_800D5F40 = 2;
+        gGameMode = 2;
         break;
     case 13:
-        D_800D5F40 = 0;
+        gGameMode = 0;
         break;
     case 14:
     case 15:
         if (f) {
             D_800D48C0 = k;
         }
-        D_800D5F40 = 1;
+        gGameMode = 1;
         break;
     case 16:
     case 17:
         if (f) {
             D_800D48B8 = k;
         }
-        D_800D5F40 = 3;
+        gGameMode = 3;
         break;
     }
 }
 
 int func_8004AFBC(void) {
-    Tab28 *t = (Tab28 *)&D_800D489C_la;
+    Tab28 *t = (Tab28 *)&gGameSettingsSmall;
     int ok = 1;
 
-    if (D_800D5F40 == 8) {
+    if (gGameMode == 8) {
         Lst28 *l = (Lst28 *)ChampionshipCurrent();
         Sel28 *c = (Sel28 *)ChampProgressCurrent();
         Ent28 *e = &l->m_00[c->m_00];
 
         if (D_800D5FC8 == -1) {
-            D_800D5F38 = e->m_0C[c->m_04];
+            gGameTrack = e->m_0C[c->m_04];
             D_800D5F34 = l->m_00[c->m_00].m_14;
             D_800D5F50 = D_800D5F58;
             D_800D5F4C = e->m_00[D_800D5F30][c->m_04];
         } else {
             switch (D_800D5FC8) {
             case 2:
-                D_800D5F38 = 16;
+                gGameTrack = 16;
                 break;
             case 5:
-                D_800D5F38 = 13;
+                gGameTrack = 13;
                 break;
             case 6:
-                D_800D5F38 = 14;
+                gGameTrack = 14;
                 break;
             case 7:
-                D_800D5F38 = 11;
+                gGameTrack = 11;
                 break;
             case 8:
-                D_800D5F38 = 17;
+                gGameTrack = 17;
                 break;
             case 9:
-                D_800D5F38 = 15;
+                gGameTrack = 15;
                 break;
             case 10:
-                D_800D5F38 = 12;
+                gGameTrack = 12;
                 break;
             }
-            func_8004AF0C(D_800D5F38, 0);
+            func_8004AF0C(gGameTrack, 0);
             D_800D5F50 = 0;
             D_800D5F58 = 0;
             D_800D5F34 = 0;
             D_800D5F4C = 0;
         }
-        D_800D5F44 = D_800C6710->m_04[D_800D5F38].m_14;
-    } else if (D_800D5F40 == 4) {
+        D_800D5F44 = D_800C6710->m_04[gGameTrack].m_14;
+    } else if (gGameMode == 4) {
         Car28 *k = &D_800C9EEC->m_04[D_800D5F2C];
 
-        D_800D5F38 = k->m_04;
+        gGameTrack = k->m_04;
         D_800D5F34 = k->m_00;
         D_800D5F58 = D_800D5F50 = k->m_0C;
         D_800D5F44 = k->m_10;
@@ -888,31 +888,31 @@ int func_8004AFBC(void) {
         if (D_800D5F3C == ok) {
             func_8004AF0C(t->m_18, 1);
         }
-        if (!D_800D5F40) {
-            D_800D5F38 = 13;
+        if (!gGameMode) {
+            gGameTrack = 13;
             D_800D5F50 = 0;
-        } else if (D_800D5F40 == 2) {
+        } else if (gGameMode == 2) {
             D_800D5F50 = 0;
-            D_800D5F38 = t->m_20;
-        } else if (D_800D5F40 == ok) {
+            gGameTrack = t->m_20;
+        } else if (gGameMode == ok) {
             D_800D5F50 = 0;
-            D_800D5F38 = t->m_24;
-        } else if (D_800D5F40 == 3) {
+            gGameTrack = t->m_24;
+        } else if (gGameMode == 3) {
             D_800D5F50 = 0;
-            D_800D5F38 = t->m_1C;
+            gGameTrack = t->m_1C;
         } else {
-            D_800D5F38 = *(int *)((u8 *)&D_800D48B0_la + (D_800D5F3C << 2));
+            gGameTrack = *(int *)((u8 *)&D_800D48B0_la + (D_800D5F3C << 2));
         }
         i = 0;
-        if (D_800D5F38 == 0 || D_800D5F38 == 2 || D_800D5F38 == 3 || D_800D5F38 == 4 ||
-            D_800D5F38 == 5 || D_800D5F38 == 11 || D_800D5F38 == 12 || D_800D5F38 == 13) {
+        if (gGameTrack == 0 || gGameTrack == 2 || gGameTrack == 3 || gGameTrack == 4 ||
+            gGameTrack == 5 || gGameTrack == 11 || gGameTrack == 12 || gGameTrack == 13) {
             i = 1;
         }
         D_800D5F34 = t->m_28[D_800D5F3C][i];
-        if (D_800D5F40 == 9) {
+        if (gGameMode == 9) {
             D_800D5F44 = 1;
         } else {
-            D_800D5F44 = D_800C6710->m_04[D_800D5F38].m_14;
+            D_800D5F44 = D_800C6710->m_04[gGameTrack].m_14;
         }
         n = 1;
         p = &D_800D5F5C_la;
@@ -935,7 +935,7 @@ int func_8004AFBC(void) {
         }
         D_800D5F44 = r;
     }
-    if ((u32)(D_800D5F38 - 11) < 7 && D_800D5F34 == 1) {
+    if ((u32)(gGameTrack - 11) < 7 && D_800D5F34 == 1) {
         D_800D5F34 = 0;
     }
     if (ok) {

@@ -17,8 +17,8 @@ glabel func_8004BA04
     /* 3A248 8004BA38 6800B0AF */   sw        $s0, 0x68($sp)
     /* 3A24C 8004BA3C 1A018014 */  bnez       $a0, .L8004BEA8
     /* 3A250 8004BA40 01000424 */   addiu     $a0, $zero, 0x1
-    /* 3A254 8004BA44 0D80043C */  lui        $a0, %hi(D_800D5F38)
-    /* 3A258 8004BA48 385F848C */  lw         $a0, %lo(D_800D5F38)($a0)
+    /* 3A254 8004BA44 0D80043C */  lui        $a0, %hi(gGameTrack)
+    /* 3A258 8004BA48 385F848C */  lw         $a0, %lo(gGameTrack)($a0)
     /* 3A25C 8004BA4C 5B2E010C */  jal        func_8004B96C
     /* 3A260 8004BA50 00000000 */   nop
     /* 3A264 8004BA54 0D80033C */  lui        $v1, %hi(D_800CC030)
@@ -47,20 +47,20 @@ glabel func_8004BA04
     /* 3A2BC 8004BAAC 00000000 */  nop
     /* 3A2C0 8004BAB0 09F84000 */  jalr       $v0
     /* 3A2C4 8004BAB4 21202402 */   addu      $a0, $s1, $a0
-    /* 3A2C8 8004BAB8 0D80033C */  lui        $v1, %hi(D_800D5F40)
-    /* 3A2CC 8004BABC 405F638C */  lw         $v1, %lo(D_800D5F40)($v1)
+    /* 3A2C8 8004BAB8 0D80033C */  lui        $v1, %hi(gGameMode)
+    /* 3A2CC 8004BABC 405F638C */  lw         $v1, %lo(gGameMode)($v1)
     /* 3A2D0 8004BAC0 04000224 */  addiu      $v0, $zero, 0x4
     /* 3A2D4 8004BAC4 07006214 */  bne        $v1, $v0, .L8004BAE4
     /* 3A2D8 8004BAC8 00000000 */   nop
-    /* 3A2DC 8004BACC 0D80023C */  lui        $v0, %hi(D_800D5F38)
-    /* 3A2E0 8004BAD0 385F428C */  lw         $v0, %lo(D_800D5F38)($v0)
-    /* 3A2E4 8004BAD4 0D80043C */  lui        $a0, %hi(D_800D5394)
-    /* 3A2E8 8004BAD8 94538424 */  addiu      $a0, $a0, %lo(D_800D5394)
+    /* 3A2DC 8004BACC 0D80023C */  lui        $v0, %hi(gGameTrack)
+    /* 3A2E0 8004BAD0 385F428C */  lw         $v0, %lo(gGameTrack)($v0)
+    /* 3A2E4 8004BAD4 0D80043C */  lui        $a0, %hi(gGameRecords)
+    /* 3A2E8 8004BAD8 94538424 */  addiu      $a0, $a0, %lo(gGameRecords)
     /* 3A2EC 8004BADC BE2E0108 */  j          .L8004BAF8
     /* 3A2F0 8004BAE0 80180200 */   sll       $v1, $v0, 2
   .L8004BAE4:
-    /* 3A2F4 8004BAE4 0D80023C */  lui        $v0, %hi(D_800D5F38)
-    /* 3A2F8 8004BAE8 385F428C */  lw         $v0, %lo(D_800D5F38)($v0)
+    /* 3A2F4 8004BAE4 0D80023C */  lui        $v0, %hi(gGameTrack)
+    /* 3A2F8 8004BAE8 385F428C */  lw         $v0, %lo(gGameTrack)($v0)
     /* 3A2FC 8004BAEC 0D80043C */  lui        $a0, %hi(D_800D53E0)
     /* 3A300 8004BAF0 E0538424 */  addiu      $a0, $a0, %lo(D_800D53E0)
     /* 3A304 8004BAF4 80180200 */  sll        $v1, $v0, 2
@@ -136,8 +136,8 @@ glabel func_8004BA04
     /* 3A404 8004BBF4 FFFF0824 */  addiu      $t0, $zero, -0x1
     /* 3A408 8004BBF8 2500C810 */  beq        $a2, $t0, .L8004BC90
     /* 3A40C 8004BBFC 00000000 */   nop
-    /* 3A410 8004BC00 0D80023C */  lui        $v0, %hi(D_800D5F38)
-    /* 3A414 8004BC04 385F428C */  lw         $v0, %lo(D_800D5F38)($v0)
+    /* 3A410 8004BC00 0D80023C */  lui        $v0, %hi(gGameTrack)
+    /* 3A414 8004BC04 385F428C */  lw         $v0, %lo(gGameTrack)($v0)
     /* 3A418 8004BC08 00000000 */  nop
     /* 3A41C 8004BC0C 0F005710 */  beq        $v0, $s7, .L8004BC4C
     /* 3A420 8004BC10 2120C000 */   addu      $a0, $a2, $zero
@@ -175,8 +175,8 @@ glabel func_8004BA04
     /* 3A498 8004BC88 312F0108 */  j          .L8004BCC4
     /* 3A49C 8004BC8C 2120A002 */   addu      $a0, $s5, $zero
   .L8004BC90:
-    /* 3A4A0 8004BC90 0D80023C */  lui        $v0, %hi(D_800D5F38)
-    /* 3A4A4 8004BC94 385F428C */  lw         $v0, %lo(D_800D5F38)($v0)
+    /* 3A4A0 8004BC90 0D80023C */  lui        $v0, %hi(gGameTrack)
+    /* 3A4A4 8004BC94 385F428C */  lw         $v0, %lo(gGameTrack)($v0)
     /* 3A4A8 8004BC98 00000000 */  nop
     /* 3A4AC 8004BC9C 04005710 */  beq        $v0, $s7, .L8004BCB0
     /* 3A4B0 8004BCA0 1800A427 */   addiu     $a0, $sp, 0x18
@@ -202,8 +202,8 @@ glabel func_8004BA04
     /* 3A4F0 8004BCE0 0500422A */  slti       $v0, $s2, 0x5
     /* 3A4F4 8004BCE4 AAFF4014 */  bnez       $v0, .L8004BB90
     /* 3A4F8 8004BCE8 0C007326 */   addiu     $s3, $s3, 0xC
-    /* 3A4FC 8004BCEC 0D80033C */  lui        $v1, %hi(D_800D5F38)
-    /* 3A500 8004BCF0 385F638C */  lw         $v1, %lo(D_800D5F38)($v1)
+    /* 3A4FC 8004BCEC 0D80033C */  lui        $v1, %hi(gGameTrack)
+    /* 3A500 8004BCF0 385F638C */  lw         $v1, %lo(gGameTrack)($v1)
     /* 3A504 8004BCF4 0D000224 */  addiu      $v0, $zero, 0xD
     /* 3A508 8004BCF8 37006210 */  beq        $v1, $v0, .L8004BDD8
     /* 3A50C 8004BCFC 0B000224 */   addiu     $v0, $zero, 0xB

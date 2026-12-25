@@ -303,7 +303,7 @@ extern char D_800C718C[]; // "PauseTwoPlayers"
 extern char D_800C719C[]; // "PauseWithRestart"
 extern char D_800C71B0[]; // "PauseRetire"
 extern int D_800D5FC8;
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800CB410;
 void func_8005663C(Own39 *o);
 void func_80042FC0(Sub39 *m, char *name, int a, int b);
@@ -932,7 +932,7 @@ void func_80060668(int *st, Own39 *o, int *i) {
                         func_80040034(o->m_B8, 2);
                     } else {
                         func_80040034(o->m_B8, 1);
-                        if (D_800D5FC8 != none || (D_800D5F40 != 8 && D_800D5F40 != 4)) {
+                        if (D_800D5FC8 != none || (gGameMode != 8 && gGameMode != 4)) {
                             func_80042FC0(o->m_B8, D_800C719C, 3, 0);
                         } else {
                             func_80042FC0(o->m_B8, D_800C71B0, 3, 0);

@@ -114,8 +114,8 @@ small globals.
 ## Group B follow-up, continued
 
 - `func_8004B4B0` written and parked (150 off, most of it a shift): the
-  race's five seats (`D_800D5E48`, 8 bytes each: a colour byte and a kind,
-  1 a player, 3 the computer's, 2 a ghost) filled by the mode `D_800D5F40`
+  race's five seats (`gGameSeats`, 8 bytes each: a colour byte and a kind,
+  1 a player, 3 the computer's, 2 a ghost) filled by the mode `gGameMode`
   (a jump table) and the player count `D_800D5F3C` (a `switch`), the
   colours from `D_800D5F50` plus 1 or 8 times `D_800D5F34`, then three
   `ModuleRunnerPost` calls. The counters are initialised after the calls.
@@ -251,7 +251,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 - `func_8004BA04`: 257/104 -> 271/58, the `func_80080F30(font,
   b->m_04[i].m_name, 0x1E, y)` call in a `do { } while (0)`.
-- `func_8004B4B0`: 100/79 -> 212/65: the `D_800D5E48[i].m_00` store in a
+- `func_8004B4B0`: 100/79 -> 212/65: the `gGameSeats[i].m_00` store in a
   `do { } while (0)` and `n1 = 1` after `D_800CB2C8 = 1`.
 
 ### Second batch
@@ -282,7 +282,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   - `m = 8;` is set before the test, with `m = 1` on its true branch: the
     original sets 8 in the delay slot.
   - The kinds' four loops store through the seats declared 8 bytes long
-    (`extern Seat29 D_800D5E48s[1] __asm__("D_800D5E48")`, as the
+    (`extern Seat29 D_800D5E48s[1] __asm__("gGameSeats")`, as the
     colours' table already was), so GCC shifts the index before it adds
     the table's address, as the original does (15 aligned).
   - The colours' loop: the original loads `D_800D5F34` again in every
@@ -316,7 +316,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
     the table in each other's registers (48 to 10).
   - The `ShowPicture` alias returning `int` is no longer needed.
   - Left: the records' table's `lui` goes into the `bne`'s delay slot
-    (the original leaves a `nop` there and reads `D_800D5F38` first; it
+    (the original leaves a `nop` there and reads `gGameTrack` first; it
     is two instructions longer). And the `-1` of the time's test and the
     last two formats' `%hi`s are in `$v0`/`$a1` where the original has
     `$t0`. None of these change it: indexing through `+`, a ternary, a
@@ -341,7 +341,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 ## Group 2o, wave 4
 
 - `func_8004BA04` (10): the record table's address with the index first
-  (`D_800D5F38 + D_800D5394`, or as a byte offset either way round)
+  (`gGameTrack + gGameRecords`, or as a byte offset either way round)
   gives the same code: the `lui` still fills the `bne`'s delay slot.
   The original's first instruction there sets `$v0`, which the branch
   reads, so reorg can't move it and leaves a `nop`.

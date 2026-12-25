@@ -12,8 +12,8 @@
 extern "C" {
 
 extern int D_800C9F34;
-extern int D_800D4914[];           // not one of the small globals
-extern ChampProgress D_800D48D8[]; // gGameState's m_settings.m_champ
+extern int gGameCurChamp[];         // not one of the small globals
+extern ChampProgress gGameChamps[]; // gGameState's m_settings.m_champ
 void func_80015210(void);
 void func_800152E4(void);
 void func_80014CB8(void);
@@ -248,11 +248,11 @@ Championship *ChampionshipGet(int i) {
 }
 
 Championship *ChampionshipCurrent(void) {
-    return &gChampionships[0][D_800D4914[0]];
+    return &gChampionships[0][gGameCurChamp[0]];
 }
 
 ChampProgress *ChampProgressGet(int i) {
-    return &D_800D48D8[i];
+    return &gGameChamps[i];
 }
 
 ChampProgress *ChampProgressCurrent(void) {

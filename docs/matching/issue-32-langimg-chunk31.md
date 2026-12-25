@@ -195,7 +195,7 @@ try_func's count, which the one-instruction shifts inflate):
   slots after the first loop's);
 - the table through three pointer locals, one per column, and the
   third's byte loaded before `found = 1` (the permuter's), 63 to 37.
-Left: the preheader's order (`D_800D5F38`'s index in `$v0`, the `y`
+Left: the preheader's order (`gGameTrack`'s index in `$v0`, the `y`
 column's address through a temporary), and the second loop's body
 order. Flags (`-fno-gcse`, `-fno-rerun-loop-opt`, ...) and GCC 2.95.2
 are further off.

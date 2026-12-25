@@ -266,8 +266,8 @@ static inline void Apply30(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
 #ifdef NON_MATCHING
 extern "C" {
 extern Own30 *gRace; // the race
-extern int D_800D5F38;
-extern int D_800D5F40;
+extern int gGameTrack;
+extern int gGameMode;
 extern int D_800D49A4;
 extern int D_800CB2F0;
 int func_8006BBC4(Cam30::AnimChan30 *c, int dt);
@@ -454,17 +454,17 @@ void func_8004D734(Own30 *o, int i) {
                 c->m_15C = 0;
                 func_8006BB9C(&c->m_160, 0);
                 o->m_438[i] = 1;
-                if (!bk->m_44 && D_800D5F38 == 3 && (o->m_378->m_00 & 0xA8) && !D_800D49A4) {
+                if (!bk->m_44 && gGameTrack == 3 && (o->m_378->m_00 & 0xA8) && !D_800D49A4) {
                     c->m_104.vy += 0x1333;
                 }
-                if (D_800D5F40 == 8) {
-                    if (D_800D5F38 == 10) {
+                if (gGameMode == 8) {
+                    if (gGameTrack == 10) {
                         c->m_104.vy += 0x1666;
                     } else {
                         c->m_104.vy += 0x999;
                     }
                 }
-                if (D_800D5F40 == 2) {
+                if (gGameMode == 2) {
                     c->m_104.vy += 0x1999;
                 }
             }

@@ -24,7 +24,7 @@ void MotoMove(CobjetMotoHumain *b);
 void func_8002A7A0(CobjetMotoHumain *b, int steer, int f);
 void MotoSprings(CobjetMotoHumain *b);
 void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800D5F30;
 void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *m);
 void func_8002A394(CobjetMotoHumain *b);
@@ -421,7 +421,7 @@ void MotoSprings(CobjetMotoHumain *b) {
                     int c = 0x1000;
 
                     if (mo->m_16C) {
-                        if ((s8)kind == 2 && D_800D5F40 == 4) {
+                        if ((s8)kind == 2 && gGameMode == 4) {
                             c = 0xCCC;
                         } else if (!mo->m_config.m_setups[mo->m_setup].m_suspension) {
                             c = 0x1333;

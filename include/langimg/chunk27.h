@@ -59,7 +59,7 @@ struct Obj27b {
 
 extern u8 D_800C5CC8[]; // vtables
 extern int D_800D5F6C;
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800D5FC8;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
@@ -114,7 +114,7 @@ void func_80048A04(Obj27b *o, int f);
 void func_80048CF4(int a, int b, int *p, int v);
 void func_80048CFC(CModuleMr3 *o);
 int func_800490C8(CModuleMr3 *o);
-extern int D_800D5F64, D_800D5F68, D_800D49EC, D_800D49E8;
+extern int D_800D5F64, D_800D5F68, D_800D49EC, gGameFlagIndex;
 extern int D_800D496C, D_800D4970, D_800D5F50, D_800D5F54;
 extern int D_800C57EC[], D_800C57F8[];
 extern int D_800CB2C0;

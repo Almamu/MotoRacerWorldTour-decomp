@@ -212,7 +212,7 @@ struct Own34 {
 
 extern int D_800D5F6C;
 extern int D_800D5F68;
-extern int D_800D5F40;
+extern int gGameMode;
 void func_80057B18(Own34 *o);
 void func_8005108C(Bike34 *b, int a);
 extern int D_800D5FC0; // a count per racer
@@ -252,10 +252,10 @@ int func_80056B68(Own34 *o, int k);
 
 extern int D_800CAE90, D_800CAF80, D_800CB0A0, D_800CB190, D_800CB194[8];
 extern int *D_800C9EF4;
-extern int D_800D4914, D_800D4948, D_800D4950, D_800D4954, D_800D495C, D_800D49E8;
+extern int gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D495C, gGameFlagIndex;
 extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5],
     D_800D5FC8;
-extern int *D_800D5EC8[];
+extern int *gGameFlagPtrs[];
 extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[];
 void func_80048CF4(Own34 *o, char *name, int *v, int a);
 void func_80050F5C(Run34 *r);
@@ -400,7 +400,7 @@ void func_80055650(Own34 *o, Bike34 *b, int k) {
 }
 
 #ifdef NON_MATCHING
-// Shape right (28 opcode runs out of place; most of the rest is registers): the original saves $s7 too, walks D_800D5F84 with its own pointer, tests D_800D5F40 with xori, and stores an entry's flags twice (three fields, then m_d) where this merges them; -fmove-all-movables (now the chunk's flag) put the loop's constants in saved registers (890 to 793 off).
+// Shape right (28 opcode runs out of place; most of the rest is registers): the original saves $s7 too, walks D_800D5F84 with its own pointer, tests gGameMode with xori, and stores an entry's flags twice (three fields, then m_d) where this merges them; -fmove-all-movables (now the chunk's flag) put the loop's constants in saved registers (890 to 793 off).
 int func_80051AE0__ret(void *s, Own34 *o, int i) __asm__("func_80051AE0");
 int func_8006BFEC__ret(void *c, int a, int b) __asm__("func_8006BFEC");
 void func_800557C4(Own34 *o) {
@@ -480,7 +480,7 @@ void func_800557C4(Own34 *o) {
                 }
             }
         }
-        if (!(D_800D5F40 ^ 8) && D_800D5FC8 == -1) {
+        if (!(gGameMode ^ 8) && D_800D5FC8 == -1) {
             Bike34 *b = o->m_378->m_2E8;
 
             for (i = 0; i < 5; i++, b++) {
@@ -525,22 +525,22 @@ void func_800557C4(Own34 *o) {
             RecordClear((Record *)&o->m_378->m_1DF8);
         }
         o->m_378->m_1E04 = o->m_378->m_1DF4;
-        if (D_800D5F40 == 8 && D_800D5FC8 == -1 && func_8005102C(o->m_378, 0) < 3 &&
+        if (gGameMode == 8 && D_800D5FC8 == -1 && func_8005102C(o->m_378, 0) < 3 &&
             ChampCurrentAtLastRace()) {
             int s = GameStateFinalStage((GameState *)&gGameStateSmall);
 
             if (D_800D5F30 == 2) {
-                if (D_800D4914 == 0) {
+                if (gGameCurChamp == 0) {
                     if (s == D_800D5F30 && D_800D495C && D_800D4954) {
                         s = 9;
                     }
-                } else if (D_800D4914 == 1 && s == 5 && D_800D4950 && D_800D4948) {
+                } else if (gGameCurChamp == 1 && s == 5 && D_800D4950 && D_800D4948) {
                     s = 10;
                 }
             }
-            if (s != -1 && *D_800D5EC8[s] == 0) {
+            if (s != -1 && *gGameFlagPtrs[s] == 0) {
                 func_80048CF4(o, D_800C6848, &D_800D5F0C, s);
-                D_800D49E8 = s;
+                gGameFlagIndex = s;
             }
         }
     }
@@ -747,7 +747,7 @@ int func_80056874(Own34 *o) {
 
             if (o->m_378->m_00 == 16 || o->m_378->m_00 == 32) {
                 m = 3;
-            } else if (o->m_378->m_00 == 4 || D_800D5F40 == 4) {
+            } else if (o->m_378->m_00 == 4 || gGameMode == 4) {
                 m = 4;
             }
             if (m) {
@@ -840,7 +840,7 @@ int func_80056CD4(Own34 *o, int k, Bike34 *b) {
                 {
                     int v = e[D_800D5F30];
 
-                    if (!k && D_800D5F40 == 4) {
+                    if (!k && gGameMode == 4) {
                         o->m_378->m_1DF0 += v * 1000;
                     }
                 }

@@ -77,7 +77,7 @@ int func_800AE9CC(void);
 int func_80081318(int a, int b);
 void func_80080F30(int a, char *b, int c, int d);
 extern int D_800D5F0C;
-extern int D_800D5FD4;
+extern int gGameCheats;
 extern int D_800C89E8;
 extern int D_800C89D0;
 extern char D_800C94DC[];
@@ -159,7 +159,7 @@ void MenuStartHandle(Scene *m) {
 }
 
 void MenuStartDraw(void) {
-    if (D_800D5FD4 & 2) {
+    if (gGameCheats & 2) {
         char *s = D_800C94DC;
         int h = func_80081318(D_800C89E8, 1);
 

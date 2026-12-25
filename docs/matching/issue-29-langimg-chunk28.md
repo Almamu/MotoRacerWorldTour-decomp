@@ -103,7 +103,7 @@ declared `extern int D_800C5E2C_far;`, gave the original's code (6 off to
 
 `func_8004AFBC` (the race's settings by game mode, 316 instructions) matched
 with the same symbol for its last store, plus:
-- small `__asm__` aliases for `gGameState`, `D_800D489C` and `D_800D48B0`,
+- small `__asm__` aliases for `gGameState`, `gGameSettings` and `D_800D48B0`,
   whose addresses the original builds with one `la` each;
 - the modes' branches each storing their own pair, so GCC merges their
   tails as the original's;
@@ -222,7 +222,7 @@ address among the stores is still open.
 ## Group 2m, wave 4
 
 `func_8004ADB0` (4 aligned): D_800D48A8 is the block's 0x0C (Tab28 at
-D_800D489C). Read through the block (`((int *)((u8 *)t + 0xC))[k]`, or
+gGameSettings). Read through the block (`((int *)((u8 *)t + 0xC))[k]`, or
 with the offset added after the index), CSE folds the table's address
 into the block's, two instructions shorter (15 aligned). A pointer to the
 slot set before or after each store inside the `do { }`s, as the
@@ -310,7 +310,7 @@ stores. Our count says it is worse (14 aligned), not better. So is
 ## Group 3ah (assignment sweep)
 
 `func_8004ADB0` (4 aligned, unchanged): the four middle fields each in its
-local or read at its store, the state in no local (`D_800D5F40` read
+local or read at its store, the state in no local (`gGameMode` read
 back), a fresh local or one of the fields' variables (`b = D_800D48A8s[k]`,
 as the original's `$v1` holding `b` then the state suggests), and every
 subset of the four stores in `do { } while (0)`: 1024 variants (`-j1`),

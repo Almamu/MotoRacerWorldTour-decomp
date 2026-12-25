@@ -2,8 +2,8 @@ nonmatching func_8004ADB0, 0x12C
 
 glabel func_8004ADB0
     /* 395C0 8004ADB0 E8FFBD27 */  addiu      $sp, $sp, -0x18
-    /* 395C4 8004ADB4 0D80073C */  lui        $a3, %hi(D_800D489C)
-    /* 395C8 8004ADB8 9C48E724 */  addiu      $a3, $a3, %lo(D_800D489C)
+    /* 395C4 8004ADB4 0D80073C */  lui        $a3, %hi(gGameSettings)
+    /* 395C8 8004ADB8 9C48E724 */  addiu      $a3, $a3, %lo(gGameSettings)
     /* 395CC 8004ADBC 1000BFAF */  sw         $ra, 0x10($sp)
     /* 395D0 8004ADC0 0400E28C */  lw         $v0, 0x4($a3)
     /* 395D4 8004ADC4 D000E38C */  lw         $v1, 0xD0($a3)
@@ -32,8 +32,8 @@ glabel func_8004ADB0
     /* 39630 8004AE20 04000224 */  addiu      $v0, $zero, 0x4
     /* 39634 8004AE24 0D80013C */  lui        $at, %hi(D_800D5F4C)
     /* 39638 8004AE28 4C5F20AC */  sw         $zero, %lo(D_800D5F4C)($at)
-    /* 3963C 8004AE2C 0D80013C */  lui        $at, %hi(D_800D5F40)
-    /* 39640 8004AE30 405F23AC */  sw         $v1, %lo(D_800D5F40)($at)
+    /* 3963C 8004AE2C 0D80013C */  lui        $at, %hi(gGameMode)
+    /* 39640 8004AE30 405F23AC */  sw         $v1, %lo(gGameMode)($at)
     /* 39644 8004AE34 07006214 */  bne        $v1, $v0, .L8004AE54
     /* 39648 8004AE38 08000224 */   addiu     $v0, $zero, 0x8
     /* 3964C 8004AE3C 0D80043C */  lui        $a0, %hi(gGameState)
@@ -46,8 +46,8 @@ glabel func_8004ADB0
     /* 39664 8004AE54 0F006214 */  bne        $v1, $v0, .L8004AE94
     /* 39668 8004AE58 01000224 */   addiu     $v0, $zero, 0x1
     /* 3966C 8004AE5C 7800E58C */  lw         $a1, 0x78($a3)
-    /* 39670 8004AE60 0D80033C */  lui        $v1, %hi(D_800D48D8)
-    /* 39674 8004AE64 D8486324 */  addiu      $v1, $v1, %lo(D_800D48D8)
+    /* 39670 8004AE60 0D80033C */  lui        $v1, %hi(gGameChamps)
+    /* 39674 8004AE64 D8486324 */  addiu      $v1, $v1, %lo(gGameChamps)
     /* 39678 8004AE68 80100500 */  sll        $v0, $a1, 2
     /* 3967C 8004AE6C 21104500 */  addu       $v0, $v0, $a1
     /* 39680 8004AE70 80100200 */  sll        $v0, $v0, 2

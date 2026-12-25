@@ -688,6 +688,21 @@ GameStateInit = 0x800A15A0; // type:func
 gGameStatePtr = 0x800BC884;
 gChampionships = 0x800C9EE8;
 gGameState = 0x800D4898;
+gGameSettings = 0x800D489C;
+gGameChamps = 0x800D48D8;
+gGameCurChamp = 0x800D4914;
+gGameSound = 0x800D497C;
+gGameFlagIndex = 0x800D49E8;
+gGameSetups = 0x800D49F4;
+gGameTrackSetups = 0x800D4C04;
+gGameRecords = 0x800D5394;
+gGameSeats = 0x800D5E48;
+gGameRaceFlags = 0x800D5EC0;
+gGameFlagPtrs = 0x800D5EC8;
+gGameTrack = 0x800D5F38;
+gGameMode = 0x800D5F40;
+gGamePoints = 0x800D5FAC;
+gGameCheats = 0x800D5FD4;
 
 // The menus' scene (chunks 18-23, include/langimg/scene.h and menu.h): the
 // widgets' controls, focus and values; a page's rules, lists and groups; the

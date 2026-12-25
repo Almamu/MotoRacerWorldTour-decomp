@@ -40,7 +40,7 @@ struct Opts14 {
 };
 extern Opts14 *gGameStatePtr;
 extern void *D_800CB478;
-extern int D_800D5F40;
+extern int gGameMode;
 extern char D_800D4798; // the sign, then the text
 extern char D_800C4D4C[];
 extern char D_800C4D54[];
@@ -89,7 +89,7 @@ void func_8002D700(CobjetMotoHumain *b, int v) {
     CModuleMr3 *g = gRace;
     int k = b->m_43;
 
-    if (!g->m_304 && D_800D5F40 != 2 && D_800D5F40 && g && k != -1) {
+    if (!g->m_304 && gGameMode != 2 && gGameMode && g && k != -1) {
         char sign = '+';
         int col = 0xFF00;
         int n;
@@ -365,7 +365,7 @@ done:
             if (b->m_58 == two) {
                 g = 0x1000;
                 if (mo->m_16C) {
-                    if (D_800D5F40 == 4) {
+                    if (gGameMode == 4) {
                         g = 0x4CC;
                     } else {
                         int e = mo->m_config.m_setups[mo->m_setup].m_suspension;
