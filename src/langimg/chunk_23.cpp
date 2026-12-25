@@ -115,9 +115,9 @@ extern int D_800C8D8C;
 extern char D_800C4FC8[], D_800C4FD4[];
 int func_80040A24(CModuleGameMenu *o, int *a);
 int func_800406E0(CModuleGameMenu *o, int a);
-int func_80044D0C(
-    CModuleGameMenu *o,
-    int a); // int here: declared void (as chunk_25 defines it), func_800406E0's first loads took other registers
+// module.h's func_80044D0C declared int: with void, func_800406E0's first loads took other
+// registers
+int func_80044D0Ci(CModuleGameMenu *o, int a) asm("func_80044D0C");
 void *__builtin_vec_new(unsigned int n);
 void func_800405A0(CModuleGameMenu *o);
 void func_80040B04(CModuleGameMenu *o);
@@ -157,11 +157,9 @@ int func_8004009C(CModuleGameMenu *o, int a, int b, int c, char *ap);
 void func_80040E18(CModuleGameMenu *o);
 extern int D_800D49EC;
 int func_800406A4(CModuleGameMenu *o);
-void func_80044D70(CModuleGameMenu *o);
 void *func_80078244(void *p);
 void *__builtin_new(unsigned int n);
 int func_80040E50(CModuleGameMenu *o);
-int func_80044DB8(CModuleGameMenu *o);
 }
 
 void func_8003F6B8(Scene *s) {
@@ -577,7 +575,7 @@ int func_800406E0(CModuleGameMenu *o, int a) {
     int r;
     int *t;
 
-    func_80044D0C(o, a);
+    func_80044D0Ci(o, a);
     r = VCALL1(o, 25, a);
     func_80040B04(o);
     func_800405A0(o);
@@ -730,7 +728,6 @@ struct Cue23 {
     int m_10; // flags
 };
 extern "C" {
-void func_80044DFC(CModuleGameMenu *o);
 void func_8006F7D4(void);
 void func_8006F7A0(void);
 Cue23 *func_80044C54(void *l);

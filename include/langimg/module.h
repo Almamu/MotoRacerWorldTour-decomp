@@ -2,6 +2,7 @@
 #define LANGIMG_MODULE_H
 
 #include "common.h"
+#include "stdarg.h"
 
 // The modules (chunks 23-27): CModule, their base (chunk_23), and the game's
 // modules on it (CModuleGameMenu, CModuleMenu, CModuleMr3). The names are
@@ -163,6 +164,18 @@ void CModuleSetVisible(CModule *o, int on) __asm__("SetVisible__7CModulei");
 
 CModuleKeep *CModuleKeepInit(CModuleKeep *o);
 void CModuleKeepDelete(CModuleKeep *o, int flags);
+// Its vtable's entries 2 to 7 and 21 (chunk_25): each but 2 and 3 first puts
+// its five globals back (the models' among them)
+void func_80044D70(CModuleKeep *k);        // 2: they're cleared, then func_8003FD2C
+void func_80044D0C(CModuleKeep *k, int a); // 3: they're cleared, then func_8003FD4C
+int func_80044DB8(CModuleKeep *k);         // 4
+int func_80044DFC(CModuleKeep *k);         // 5: m_04 counted
+void func_80044E94(CModuleKeep *k);        // 6
+void func_80044ED8(CModuleKeep *k);        // 7: then func_8003FD54
+int func_80044F34(CModuleKeep *k);         // 21: 1
+// The layout of its display set (display.h's DisplaySetLayout)
+int func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap);
+int func_80044F9C(CModuleKeep *k, int force, int mode, ...);
 
 // The modules' constructors, destructors and vtables, under their mangled
 // names

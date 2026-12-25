@@ -99,7 +99,6 @@ extern char D_800C59BC[], D_800C59C8[], D_800C59D4[], D_800C59E4[], D_800C59F0[]
 extern char D_800C59F8[], D_800C5A0C[], D_800C5A20[], D_800C5A30[], D_800C5A40[];
 extern char D_800C5A50[], D_800C5A68[];
 extern VtEntry27 D_800C87B4[], D_800C5CB8[];
-void func_80044D0C(CModuleKeep *o, int *a);
 void func_80046B78(CModuleMenu *o);
 void func_80046870(CModuleMenu *o, int f);
 void func_80046C40(CModuleMenu *o);
@@ -182,7 +181,7 @@ int func_80046F2C(CModuleMenu *o, int *a) {
     Cob27 *c0, *c1, *c2, *c3, *c4, *c5;
 
     gDisplay = DisplayTableGetDisplay(&gDisplayTable, *a);
-    func_80044D0C(o, a);
+    func_80044D0C(o, (int)a);
     func_80046B78(o);
     dbg = D_800D49EC != 0;
     if (o->m_B4) {

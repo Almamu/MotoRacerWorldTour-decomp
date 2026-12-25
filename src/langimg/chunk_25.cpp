@@ -63,15 +63,6 @@ int func_80044BF8(List25 *l);
 Elem25 *func_80044C54(List25 *l);
 Elem25 *func_80044C80(List25 *l, int key);
 int func_80044CBC(void);
-void func_80044D0C(CModuleKeep *k, int a);
-void func_80044D70(CModuleKeep *k);
-int func_80044DB8(CModuleKeep *k);
-int func_80044DFC(CModuleKeep *k);
-void func_80044E94(CModuleKeep *k);
-void func_80044ED8(CModuleKeep *k);
-int func_80044F34(void);
-void func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap);
-void func_80044F9C(CModuleKeep *k, int force, int mode, ...);
 }
 
 // The five globals set from the object's copies
@@ -816,19 +807,19 @@ void func_80044ED8(CModuleKeep *k) {
     func_8003FD54(k);
 }
 
-int func_80044F34(void) {
+int func_80044F34(CModuleKeep *k) {
     return 1;
 }
 
-void func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap) {
-    DisplaySetLayout(DisplayTableGetDisplay(&gDisplayTable, k->m_display), force, mode, ap);
+int func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap) {
+    return DisplaySetLayout(DisplayTableGetDisplay(&gDisplayTable, k->m_display), force, mode, ap);
 }
 
-void func_80044F9C(CModuleKeep *k, int force, int mode, ...) {
+int func_80044F9C(CModuleKeep *k, int force, int mode, ...) {
     va_list ap;
 
     va_start(ap, mode);
-    func_80044F3C(k, force, mode, ap);
+    return func_80044F3C(k, force, mode, ap);
 }
 
 void CModuleKeepDelete(CModuleKeep *k, int flags) {
