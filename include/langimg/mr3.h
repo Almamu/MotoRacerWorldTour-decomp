@@ -50,9 +50,10 @@ struct CModuleMr3 : CModuleKeep {
     u8 m_300[4];
     int m_304;
     void *m_308;
-    u8 m_30C[4];
+    int m_30C;
     void *m_310[2];
-    u8 m_318[0x30];
+    u8 m_318[0x2C];
+    int m_344;
     int m_348;
     int m_34C;
     u8 m_350[4];
@@ -64,7 +65,9 @@ struct CModuleMr3 : CModuleKeep {
     short *m_37C;
     short m_380;
     short m_382;
-    int m_384, m_388, m_38C, m_390, m_394, m_398;
+    int m_384;
+    struct Motor *m_388; // the motors (motor.h), by slot
+    int m_38C, m_390, m_394, m_398;
     u8 m_39C[0x10];
     int m_3AC;
     int m_3B0, m_3B4;
@@ -104,7 +107,7 @@ struct CModuleMr3 : CModuleKeep {
     u8 m_C30[0x2C]; // chunk_56's object
     int m_C5C;
     void *m_C60;
-    u8 m_C64[4];
+    void *m_C64; // the track's bumps (chunk_38)
     int m_C68;
     void *m_C6C; // chunk_04's grids
     struct Cam27 *m_C70;
