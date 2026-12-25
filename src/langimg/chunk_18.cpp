@@ -175,7 +175,7 @@ struct Item18 {
 };
 Page18 *func_8003AA90(void *s, void *name);
 Ent18 *func_8003B3C4(void *s, Row18 *r);
-int func_80019578(void *s, void *a, int back, int c);
+int SeqStart(void *s, void *a, int back, int c);
 void func_80037318(Menu18 *o, void *s, int dir, Item18 *it);
 
 void func_8003674C(Shape18 *o);
@@ -1061,7 +1061,7 @@ void func_80037318(Menu18 *o, void *s, int dir, Item18 *it) {
                     f = !e->m_28;
                 }
                 if (e) {
-                    func_80019578(e->m_30, e->m_2C, f, -1);
+                    SeqStart(e->m_30, e->m_2C, f, -1);
                 }
             }
         }

@@ -1129,7 +1129,7 @@ void func_800194E4(Obj2D *o) {
 /* Starts a sequence: its objects' flags and m_3F set, and their linked
  * entries restarted, forwards or (back) backwards. Returns whether it has
  * entries. */
-int func_80019578(Seq *s, int a, int back, int c) {
+int SeqStart(Seq *s, int a, int back, int c) {
     SeqEntry *e;
 
     s->m_state = 1;

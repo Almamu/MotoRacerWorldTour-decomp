@@ -580,7 +580,7 @@ void func_800A6788(int a, int b);
 void func_8006B914(void *a);
 void func_8006AD60(void *a, int b);
 Txt36 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
-void func_80019B2C(Seq36 *s, int id);
+void SeqResetLinks(Seq36 *s, int id);
 void func_800A5908(int *a);
 void func_8006BF4C(void *a);
 void func_8006BECC(void *a);
@@ -804,7 +804,7 @@ void func_8005A59C(Own36 *o) {
             Seq36 *s;
 
             for (s = o->m_6C->m_04; s; s = s->m_0C) {
-                func_80019B2C(s, -1);
+                SeqResetLinks(s, -1);
             }
         }
         o->m_B8->m_154 = -1;

@@ -254,8 +254,8 @@ void func_8006F968(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
 void func_8006DFD8(int i, Obj35 *o);
 void func_8006F88C(int i, Bike35 *b, int d);
 void func_80057D14(Own35 *o, int all);
-void func_80019DC0(void *set, int mode);
-int func_80019578(Seq35 *s, int a, int back, int c);
+void SeqSetReset(void *set, int mode);
+int SeqStart(Seq35 *s, int a, int back, int c);
 void func_8006FF44(void *a);
 void func_8006FF0C(void *a);
 void func_8006F7A0(void *a);
@@ -538,11 +538,11 @@ int func_80057B18(Own35 *o) {
             }
         }
     }
-    func_80019DC0(o->m_6C, 5);
-    func_80019DC0(o->m_6C, 6);
-    func_80019DC0(o->m_6C, 7);
+    SeqSetReset(o->m_6C, 5);
+    SeqSetReset(o->m_6C, 6);
+    SeqSetReset(o->m_6C, 7);
     if (o->m_498->m_04[9]) {
-        func_80019578(o->m_498->m_04[9], 1, 0, -1);
+        SeqStart(o->m_498->m_04[9], 1, 0, -1);
     }
     o->m_378->m_1E3A = 1;
     o->m_498->m_17 = 1;

@@ -19,7 +19,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 
 ## Second pass
 
-- `func_8001983C`: chunk_04 built with `-fmove-all-movables`, the constants written as literals again, and the seen table indexed by bytes (`(char *)seen + (t << 2)`).
+- `SeqStep`: chunk_04 built with `-fmove-all-movables`, the constants written as literals again, and the seen table indexed by bytes (`(char *)seen + (t << 2)`).
 - `func_8001B350` (new, parked): a position walked through the grids,
   ten steps at most: the cell tested, else the nearest side crossed into
   its neighbour (never back to the last two), or the position put on a
@@ -33,10 +33,10 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8001983C` | matches | a sequence's frame; registers only (6 off) |
-| `func_80019A98`, `func_80019B2C`, `func_80019BC4` | match | flags, links and direction of a sequence's entries |
-| `func_80019C78`, `func_80019D0C`, `func_80019D60`, `func_80019DC0` | match | find by name, start, reset |
-| `func_80019E30` | matches | the set's frame; the state read into a local |
+| `SeqStep` | matches | a sequence's frame; registers only (6 off) |
+| `SeqFlagObjects`, `SeqResetLinks`, `SeqTurnLinks` | match | flags, links and direction of a sequence's entries |
+| `SeqSetFind`, `SeqSetStart`, `SeqSetStartNamed`, `SeqSetReset` | match | find by name, start, reset |
+| `SeqSetStep` | matches | the set's frame; the state read into a local |
 | `func_80019F0C`, `func_80019FA4`, `func_80019FB0`, `func_80019FBC` | match | a range set up from its definition, moved |
 | `func_80019FF8` | matches | the range's draw (`sprintf`); the font read through a pointer (the permuter's finding) |
 | `func_8001A2A0` | match | the needle: a quad turned by the value |
@@ -57,10 +57,10 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 - **Bitfields read into a local.** `if (s->m_state)` on a signed 2-bit
   field compiles to `andi 3`; the original extracts the field (`sll 30`,
   and `sll 28; sra 30` for the next one) and tests that, which
-  `int st = s->m_state; if (st)` gives (`func_80019E30`,
-  `func_8001983C`). chunk_03's `func_80017B88` wrote the shifts by hand
+  `int st = s->m_state; if (st)` gives (`SeqSetStep`,
+  `SeqStep`). chunk_03's `func_80017B88` wrote the shifts by hand
   for the same thing.
-- **Where the loop pass puts constants.** In `func_80019BC4` the shifted
+- **Where the loop pass puts constants.** In `SeqTurnLinks` the shifted
   direction is hoisted after `0xFFF000` and `-1` and before `-0xF01`: in
   the order the loop's statements first use them. Declared as a local in
   the innermost block, after the id test, it lands where the original has
@@ -168,7 +168,7 @@ the loop stays on the call's exit, because `k` is decremented at the
 bottom, past the call's exit, rather than tested at the top. Found by a few
 loop shapes compiled side by side. The `while (k && ...)` form with
 `-fno-rerun-cse-after-loop` also matches, but that flag breaks
-`func_8001983C`, `func_80019FBC` and `func_8001AD9C`.
+`SeqStep`, `func_80019FBC` and `func_8001AD9C`.
 
 ## Wave 9, group 1m: `func_8001B15C` (23 aligned to 11)
 
@@ -214,8 +214,8 @@ zero as a literal: 20 to 27 aligned.
 
 - **Which functions the flag changes** (#428's method, the chunk's object
   built both ways and compared function by function): nearly all of the
-  matched ones (`func_8001983C` to `func_80019F0C` but `func_80019A98`
-  and `func_80019DC0`, `func_80019FBC`, `func_80019FF8`, `func_8001A6AC`,
+  matched ones (`SeqStep` to `func_80019F0C` but `SeqFlagObjects`
+  and `SeqSetReset`, `func_80019FBC`, `func_80019FF8`, `func_8001A6AC`,
   `func_8001A7F4`, `func_8001AD9C` to `func_8001AFB0`). Unchanged next to
   `func_8001ACE4`: `func_8001AD78` only, so a cut would be chunk_04b
   with `func_8001ACE4` and `func_8001AD78` and the flag, chunk_04c from
@@ -634,6 +634,6 @@ as is the copy alone in one. Not kept.
 
 `-fmove-all-movables` checked against today's C: without it the parked
 `func_8001ABBC` (35 aligned), `func_8001ACE4` (11) and `func_8001B350` (7)
-are the same, and `func_8001983C` and `func_8001A86C` (matched) change.
+are the same, and `SeqStep` and `func_8001A86C` (matched) change.
 `-fno-gcse` and `-fno-strength-reduce` make `func_8001B350` worse (84,
 43); `-msplit-addresses` changes nothing. The flag stays.

@@ -222,9 +222,9 @@ int sprintf(char *s, const char *f, ...);
 extern char D_800C4D7C[];
 extern char D_800C4D80[];
 Elem19 *func_8003B3C4(View19 *v, const char *name);
-int func_80019D0C(void *set, Seq19 *s, int a, int back, int c);
-int func_8001983C(Seq19 *s);
-void func_80019B2C(Seq19 *s, int id);
+int SeqSetStart(void *set, Seq19 *s, int a, int back, int c);
+int SeqStep(Seq19 *s);
+void SeqResetLinks(Seq19 *s, int id);
 int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b);
 void func_80037E70(Menu19 *n, Ctx19 *x, Ref19 *r, int a);
 int func_8003899C(Tab19 *t, int flag);
@@ -559,7 +559,7 @@ void func_80037E70(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
                             func_8003B3C4((View19 *)x, (const char *)(pg->m_28 + first->m_2C * 32));
 
                         if (e) {
-                            func_80019D0C(x->m_50, e->m_30, *(int *)e->m_2C, e->m_28, -1);
+                            SeqSetStart(x->m_50, e->m_30, *(int *)e->m_2C, e->m_28, -1);
                         }
                     }
                 }
@@ -748,10 +748,10 @@ void func_80038504(Bar19 *e, Game19 *g) {
         if (r) {
             Seq19 *q = r->m_30;
 
-            func_80019D0C(v->m_50, r->m_30, 1, r->m_28,
-                          q->m_14 * (*e->m_48 - e->m_4C) / (e->m_50 + 1 - e->m_4C));
-            func_8001983C(q);
-            func_80019B2C(q, -1);
+            SeqSetStart(v->m_50, r->m_30, 1, r->m_28,
+                        q->m_14 * (*e->m_48 - e->m_4C) / (e->m_50 + 1 - e->m_4C));
+            SeqStep(q);
+            SeqResetLinks(q, -1);
         }
     }
 }

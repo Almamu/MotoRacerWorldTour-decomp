@@ -328,7 +328,7 @@ void func_80018954(void *cam, Node71 *o, short *out);
 void func_8009F82C(Menu71 *m);
 Res71 *func_8003AA90(Snd71 *n, char *name);
 Res71 *func_8003B3C4(Snd71 *n, Item32 *a);
-void func_80019578(int a, int b, int c, int d);
+void SeqStart(int a, int b, int c, int d);
 
 void func_8009F5A8(void);
 void func_8009FC00(Menu71 *m);
@@ -679,10 +679,10 @@ void func_8009FC00(Menu71 *m) {
     }
     if (k) {
         y = func_8003B3C4(n, &r->m_28[k - 1]);
-        func_80019578(y->m_30, 1, 0, -1);
+        SeqStart(y->m_30, 1, 0, -1);
     } else {
         y = func_8003B3C4(n, r->m_28);
-        func_80019578(y->m_30, 1, 1, -1);
+        SeqStart(y->m_30, 1, 1, -1);
     }
 }
 

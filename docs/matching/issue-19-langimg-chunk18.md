@@ -13,7 +13,7 @@
   (`func_800372E8`);
 - a menu cursor moved by a direction: its entry and a second counter
   stepped, wrapped or stopped by the mode at 0x2F, then the new entry's
-  sequence started through `func_80019578` (`func_80037318`).
+  sequence started through `SeqStart` (`func_80037318`).
 
 One file, `src/langimg/chunk_18.cpp`, 0x80035518-0x8003762C.
 

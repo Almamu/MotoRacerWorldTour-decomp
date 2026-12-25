@@ -431,6 +431,21 @@ gCardHwResult = 0x800D60C0;
 gCardHwCounts = 0x800D60C8;
 gCardPrefix = 0x800D60D8;
 
+// The sequences (chunks 03-04, include/langimg/seq.h): a named list of a
+// scene's objects and their linked entries, started forwards or backwards and
+// stepped each frame, and the set of them a scene keeps. Plain names: no class
+// is known (Seq builds on CName).
+SeqStart = 0x80019578; // type:func
+SeqStep = 0x8001983C; // type:func
+SeqFlagObjects = 0x80019A98; // type:func
+SeqResetLinks = 0x80019B2C; // type:func
+SeqTurnLinks = 0x80019BC4; // type:func
+SeqSetFind = 0x80019C78; // type:func
+SeqSetStart = 0x80019D0C; // type:func
+SeqSetStartNamed = 0x80019D60; // type:func
+SeqSetReset = 0x80019DC0; // type:func
+SeqSetStep = 0x80019E30; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

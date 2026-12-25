@@ -651,7 +651,7 @@ void func_8003BF0C(Scene21 *s) {
                 const s8 *name;
                 Elem21 *el;
 
-                func_80019B2C(func_80019C78(&NEXT21(s)->m_50, NEXT21(s)->m_00), -1);
+                SeqResetLinks(SeqSetFind(&NEXT21(s)->m_50, NEXT21(s)->m_00), -1);
                 char n[0x40];
                 Hook21 *h;
 
@@ -674,9 +674,9 @@ void func_8003BF0C(Scene21 *s) {
                 }
                 s->m_A94 &= ~0x20;
                 if (el && stricmp(el->m_30->Get(), D_800C4DB8)) {
-                    func_80019D0C(&NEXT21(s)->m_50, el->m_30, el->m_2C, el->m_28, -1);
+                    SeqSetStart(&NEXT21(s)->m_50, el->m_30, el->m_2C, el->m_28, -1);
                     started = 1;
-                    func_8001983C(el->m_30);
+                    SeqStep(el->m_30);
                     s->m_A94 |= 0x20;
                 }
                 if ((u32)(NEXT21(s)->m_zone - 2) < 2 && el) {
@@ -724,10 +724,10 @@ void func_8003BF0C(Scene21 *s) {
                 func_8003AC94(s->m_A80);
             }
             if (s->m_A84 && NEXT21(s)->m_04) {
-                Seq *q = func_80019C78(&s->m_64, NEXT21(s)->m_04);
+                Seq *q = SeqSetFind(&s->m_64, NEXT21(s)->m_04);
 
-                func_80019BC4(q, 1, -1);
-                func_80019A98(q, 0x180000, 0);
+                SeqTurnLinks(q, 1, -1);
+                SeqFlagObjects(q, 0x180000, 0);
             }
             func_8001687C();
             {
@@ -740,7 +740,7 @@ void func_8003BF0C(Scene21 *s) {
                 }
             }
             if (CUR21(s)->m_04) {
-                func_80019D60(&s->m_64, CUR21(s)->m_04, 0, 0, -1);
+                SeqSetStartNamed(&s->m_64, CUR21(s)->m_04, 0, 0, -1);
             }
             el = 0;
             if (!(s->m_A94 & 4)) {
@@ -764,9 +764,9 @@ void func_8003BF0C(Scene21 *s) {
                 }
                 s->m_A94 &= ~0x20;
                 if (el && stricmp(el->m_30->Get(), D_800C4DB8)) {
-                    func_80019D0C(&CUR21(s)->m_50, el->m_30, el->m_2C, el->m_28, -1);
+                    SeqSetStart(&CUR21(s)->m_50, el->m_30, el->m_2C, el->m_28, -1);
                     opened = 1;
-                    func_8001983C(el->m_30);
+                    SeqStep(el->m_30);
                     s->m_A94 |= 0x20;
                 }
             }
@@ -818,8 +818,7 @@ void func_8003BF0C(Scene21 *s) {
                 s->m_A90 = 0;
             }
             func_8003BD5C(s, CUR21(s)->m_zone, CUR21(s)->m_34);
-            func_80019D0C(&CUR21(s)->m_50, func_80019C78(&CUR21(s)->m_50, CUR21(s)->m_00), 1, 0,
-                          -1);
+            SeqSetStart(&CUR21(s)->m_50, SeqSetFind(&CUR21(s)->m_50, CUR21(s)->m_00), 1, 0, -1);
             if ((s->m_A94 & 1) == 0) {
                 func_8003CD38(s);
                 memcpy(s->m_AA4, s->m_A9C, (s->m_AAC + s->m_AB0 + 2) * 4);
@@ -859,9 +858,9 @@ void func_8003BF0C(Scene21 *s) {
         it = CUR21(s);
     }
     if (it) {
-        func_80019E30(&it->m_50);
+        SeqSetStep(&it->m_50);
     }
-    func_80019E30(&s->m_64);
+    SeqSetStep(&s->m_64);
 }
 
 Item21 *func_8003CB24(Scene21 *s, const char *name) {

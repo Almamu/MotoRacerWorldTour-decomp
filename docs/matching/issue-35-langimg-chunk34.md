@@ -13,7 +13,7 @@ the run's bikes (`Bike34`, 0x568 bytes):
   `D_800D5FC0` for the winners in some modes, then chunk_37's
   `func_8005BFEC` when two or more bikes are in the race (`func_80055650`);
 - the race's steps (`Cur34`, its index in the word's top 5 bits): the next
-  one started through `func_80019D0C`, with chunk_24's `func_80042FF0` for
+  one started through `SeqSetStart`, with chunk_24's `func_80042FF0` for
   the steps 2 and 7, recursively until one starts or the index runs out
   (`func_8005663C`); the step checked each frame (`func_800567CC`);
 - the race's clock (`D_800D6100` added to the run's 0x1DF4, the start's
