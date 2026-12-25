@@ -306,3 +306,12 @@ gives the same code (CSE); `pv` declared after `p` is worse (11).
 tested, always true), which pulls `%hi(D_800D48A8)` up among the
 stores. Our count says it is worse (14 aligned), not better. So is
 `int *e = &D_800D48A8s[k];` among the loads at the top (13).
+
+## Group 3ah (assignment sweep)
+
+`func_8004ADB0` (4 aligned, unchanged): the four middle fields each in its
+local or read at its store, the state in no local (`D_800D5F40` read
+back), a fresh local or one of the fields' variables (`b = D_800D48A8s[k]`,
+as the original's `$v1` holding `b` then the state suggests), and every
+subset of the four stores in `do { } while (0)`: 1024 variants (`-j1`),
+none better.

@@ -374,3 +374,12 @@ have no stack-address differences.
 
 `func_80068900` (6 aligned): 30 min (`-j1`), 17.3k iterations, nothing
 beat the base (score 30).
+
+## Group 3ah (assignment sweeps)
+
+`func_80068900` (6 aligned, unchanged): the next model's mask read with
+its values (the segment index, the rows, `n`'s index, the column, the
+row) each inline, in a fresh local or (the ints) in `d` or `done`, two
+orders of the sets, and the mask in `bits`, `d` or `done`: 66 and then
+972 variants (`-j1`), none better. The matched reads of the same table
+(chunk_42's at line 834, this chunk's at 1223) are written as ours.
