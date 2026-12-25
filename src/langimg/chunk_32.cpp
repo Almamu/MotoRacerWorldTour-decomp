@@ -876,8 +876,8 @@ void func_80052720(void) {
             func_80080F8C();
         }
         {
-            int x = gScreen->m_18 + 0x1E;
-            int y = gScreen->m_24;
+            int x = gScreen->m_left + 0x1E;
+            int y = gScreen->m_bottom;
 
             func_80080040(D_800CC07C_a[0], &D_800D4798, x, y, 0);
         }
@@ -1068,7 +1068,7 @@ void func_80052EB0(CModuleMr3 *o) {
         D_800C8860 = 0xFFFFFF;
         f = D_800CC084_a[0];
         D_800C885D = 0x80;
-        func_80077BE4(f, 0x20, g->m_1C, g->m_20);
+        func_80077BE4(f, 0x20, g->m_right, g->m_top);
     }
     t = -(o->m_00 & 1);
     if (t && (u32)(o->m_race->m_1DF4 + 5499) < 7000 && D_800CB374) {
@@ -1102,16 +1102,16 @@ void func_80053048(CModuleMr3 *o) {
                 r = o->m_race;
             }
             y = 0x10;
-            x = gScreen->m_20;
+            x = gScreen->m_top;
             if (gGameMode == 4) {
                 x += 0x1C;
             }
             if ((r->m_00 & 0xA8) && !D_800D49A4) {
-                x = gScreen->m_2C;
+                x = gScreen->m_cy;
                 y = 0x110;
             }
             D_800C89D0 = y;
-            w = gScreen->m_28;
+            w = gScreen->m_cx;
             {
                 // The font read through a pointer: as the plain global GCC loads it before
                 // D_800C89F4, the original after (the permuter's find).

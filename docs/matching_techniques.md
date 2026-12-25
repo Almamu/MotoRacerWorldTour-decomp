@@ -3607,7 +3607,7 @@ whole; the literals themselves would be the chunk's own data, which the
 build doesn't place yet. Two functions stay parked on it.
 
 An `int` field stored into a `short` can be loaded with `lhu`: GCC
-narrows the load (chunk_66's `func_8009574C`). An `lhu` doesn't by itself
+narrows the load (chunk_66's `ScreenGetRect`). An `lhu` doesn't by itself
 mean a `short` field.
 
 A local array initialised by a loop counting down to -1 (`addiu $v1,
@@ -5679,7 +5679,7 @@ two (or two merged into one).
   = 0x1000;` gives the original's `j` over the second constant, both in one
   register, and one store after the join (cross-jumped); `s->k = f ? 0x1555
   : 0x1000;` or a local gave a preset constant overwritten in the branch's
-  delay slot (chunk_66's `func_800960D0`).
+  delay slot (chunk_66's `ScreenAllocOt`).
 - **A call's result stored after other stores.** When the original loads a
   later call's stack argument into a register other than `$v0` while `$v0`
   still holds an earlier call's result, the result's store comes after the

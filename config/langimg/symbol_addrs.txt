@@ -815,11 +815,34 @@ gScriptGoBackPageName = 0x800C4E80;
 gScriptPlaySndName = 0x800C4E8C;
 gScriptCondPlaySndName = 0x800C4E94;
 
-// A screen's set-up and deletion (chunks 59, 60 and 66, include/langimg/screen.h and camera.h)
+// A screen's set-up and deletion (chunks 59, 60 and 66, include/langimg/screen.h and camera.h):
+// its rectangle laid out against its neighbours or by its position and size,
+// its margins, its depth, its lens and its ordering tables
 ScreenDelete = 0x800893C8; // type:func
 LensSetup = 0x800893E8; // type:func
 ScreenInit = 0x80095684; // type:func
+ScreenGetRect = 0x8009574C; // type:func
+ScreenSetArea = 0x80095794; // type:func
+ScreenSetLeft = 0x800957C0; // type:func
+ScreenSetRight = 0x800957D4; // type:func
+ScreenSetAbove = 0x800957E8; // type:func
+ScreenSetBelow = 0x800957FC; // type:func
+ScreenSetPrev = 0x80095810; // type:func
+ScreenSetWidth = 0x80095820; // type:func
+ScreenSetHeight = 0x80095830; // type:func
+ScreenSetX = 0x80095840; // type:func
+ScreenSetY = 0x80095850; // type:func
+ScreenSetMarginLeft = 0x80095860; // type:func
+ScreenSetMarginRight = 0x80095870; // type:func
+ScreenSetMarginTop = 0x80095880; // type:func
+ScreenSetMarginBottom = 0x80095890; // type:func
+ScreenRectMin = 0x800958A0; // type:func
+ScreenPlaceDepth = 0x800958E0; // type:func
+ScreenPlace = 0x8009593C; // type:func
+ScreenUpdateLens = 0x80095F84; // type:func
+ScreenAllocOt = 0x800960D0; // type:func
 ScreenFreeOt = 0x800961A0; // type:func
+ScreenSetDepth = 0x800961EC; // type:func
 
 // The menus' pages (chunks 69-71, include/langimg/menupages.h): the code the
 // menus' scene binds by name, named Menu<page><event> after its binding (e.g.

@@ -1,6 +1,6 @@
-nonmatching func_8009593C, 0x648
+nonmatching ScreenPlace, 0x648
 
-glabel func_8009593C
+glabel ScreenPlace
     /* 8414C 8009593C D8FFBD27 */  addiu      $sp, $sp, -0x28
     /* 84150 80095940 1C00B1AF */  sw         $s1, 0x1C($sp)
     /* 84154 80095944 21880000 */  addu       $s1, $zero, $zero
@@ -353,7 +353,7 @@ glabel func_8009593C
     /* 84640 80095E30 00000000 */  nop
     /* 84644 80095E34 30004010 */  beqz       $v0, .L80095EF8
     /* 84648 80095E38 02000224 */   addiu     $v0, $zero, 0x2
-    /* 8464C 80095E3C 2856020C */  jal        func_800958A0
+    /* 8464C 80095E3C 2856020C */  jal        ScreenRectMin
     /* 84650 80095E40 1000A427 */   addiu     $a0, $sp, 0x10
     /* 84654 80095E44 01001124 */  addiu      $s1, $zero, 0x1
     /* 84658 80095E48 1000A587 */  lh         $a1, 0x10($sp)
@@ -438,4 +438,4 @@ glabel func_8009593C
     /* 84788 80095F78 1800B08F */  lw         $s0, 0x18($sp)
     /* 8478C 80095F7C 0800E003 */  jr         $ra
     /* 84790 80095F80 2800BD27 */   addiu     $sp, $sp, 0x28
-endlabel func_8009593C
+endlabel ScreenPlace

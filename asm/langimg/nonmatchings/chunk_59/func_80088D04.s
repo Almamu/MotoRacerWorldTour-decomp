@@ -62,7 +62,7 @@ glabel func_80088D04
     /* 775E8 80088DD8 00000000 */  nop
     /* 775EC 80088DDC 05004010 */  beqz       $v0, .L80088DF4
     /* 775F0 80088DE0 00000000 */   nop
-    /* 775F4 80088DE4 4F56020C */  jal        func_8009593C
+    /* 775F4 80088DE4 4F56020C */  jal        ScreenPlace
     /* 775F8 80088DE8 00000000 */   nop
     /* 775FC 80088DEC 24A8A202 */  and        $s5, $s5, $v0
     /* 77600 80088DF0 0000638E */  lw         $v1, 0x0($s3)
@@ -127,7 +127,7 @@ glabel func_80088D04
     /* 776CC 80088EBC 00000000 */  nop
     /* 776D0 80088EC0 0B004010 */  beqz       $v0, .L80088EF0
     /* 776D4 80088EC4 00000000 */   nop
-    /* 776D8 80088EC8 3856020C */  jal        func_800958E0
+    /* 776D8 80088EC8 3856020C */  jal        ScreenPlaceDepth
     /* 776DC 80088ECC 21800000 */   addu      $s0, $zero, $zero
     /* 776E0 80088ED0 05004010 */  beqz       $v0, .L80088EE8
     /* 776E4 80088ED4 00000000 */   nop

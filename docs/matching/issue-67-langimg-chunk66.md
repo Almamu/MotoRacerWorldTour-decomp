@@ -34,11 +34,11 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | Function | State | Notes |
 |---|---|---|
 | `RndFaceIsFront`, `WorldDraw` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
-| `func_8009593C` | parked | the layout against the neighbours: branch tails (334 off) |
+| `ScreenPlace` | parked | the layout against the neighbours: branch tails (334 off) |
 | `WorldSetAnchor` | matches | a track point into the camera's frame (Group 5, wave 6) |
-| `func_800955C4` to `func_800958E0` | match | a lookup by name, the constructor, setters, the placement |
-| `func_80095F84` | matches | a view's projection set (third pass) |
-| `func_800960D0` | matches | the sub-object made and called (group 5, wave 3) |
+| `func_800955C4` to `ScreenPlaceDepth` | match | a lookup by name, the constructor, setters, the placement |
+| `ScreenUpdateLens` | matches | a view's projection set (third pass) |
+| `ScreenAllocOt` | matches | the sub-object made and called (group 5, wave 3) |
 | `ScreenFreeOt` to `func_80096240` | match | a virtual call, a rate, a lookup by id |
 | `func_80096290` | parked | a pack loaded: the scheduler's order at the top (3 aligned) |
 | `func_800963BC` | matches | the pack freed |
@@ -65,7 +65,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
   the word's sign, `p->m_d` reads it with `sll`/`sra` by 1, and storing
   both makes one masked store (`func_80096EC8`).
 - **An `int` stored into a `short` is loaded as a halfword.**
-  `func_8009574C` reads the rectangle's `int`s with `lhu`; the fields are
+  `ScreenGetRect` reads the rectangle's `int`s with `lhu`; the fields are
   `int`s (the constructor stores whole words to them), GCC narrows the
   load.
 - **A callee's return.** `func_800955C4`'s registers after
@@ -76,7 +76,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 ## Third pass
 
-- `func_80095F84` matches: the view's projection (at 0xA0) given the
+- `ScreenUpdateLens` matches: the view's projection (at 0xA0) given the
   view's two sizes, then chunk_65's projection maths through an inline
   function (`Proj66Set`, the body of `LensUpdate`), the result passed
   to the owner at 0x9C. The two sizes are read into locals before either
@@ -96,13 +96,13 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 ## Group C large functions
 
-- `func_8009593C` (an object laid out against its neighbours at 0x54 to
+- `ScreenPlace` (an object laid out against its neighbours at 0x54 to
   0x60, or by its sizes, then its edges and centre) is written and parked,
   334 off. Its branches are the original's: a size above 1.0 (16.16) is
   absolute, else a fraction of the whole read inside that branch (an
   inline function taking the whole by pointer, so the `lw` stays in the
   branch, and returning an `int`, so the shift stays `sra`); the result is
-  set before the clamp's call (`r = 1; func_800958A0(&rc);`), which keeps
+  set before the clamp's call (`r = 1; ScreenRectMin(&rc);`), which keeps
   it in `$s1` as the original. What differs is the tails: GCC merges the
   branches' final `+ 1` into one block where the original repeats it in
   each branch's delay slot, which shifts the rest. Obj66's 0x18 to 0x34
@@ -139,7 +139,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5, wave 3
 
-- `func_800960D0` (the scale set, then the object at 0x98 made if needed and
+- `ScreenAllocOt` (the scale set, then the object at 0x98 made if needed and
   given n and x) matches, from 42 off. The scale is stored in both branches
   of the `if` (`s->m_44 = 0x1555;` / `= 0x1000;`): cross-jumping merges the
   two stores into one, and the constant is set in `$v0` on each path, with
@@ -257,7 +257,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 2t, wave 4
 
-- `func_8009593C` (86 off aligned), looked at again: what the original's
+- `ScreenPlace` (86 off aligned), looked at again: what the original's
   tails show. Every leaf of the width's tree ends with a `j` to one shared
   `sh $v0, 0x14($sp)` (`rc.w`), its last instruction in the delay slot:
   the `+ 1` of the branches that have one, the `sra` of each arm of the
@@ -278,14 +278,14 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 2x, wave 4
 
-- `func_8009593C` from 86 to 80 aligned: a greedy `tools/sweep.py` pass,
+- `ScreenPlace` from 86 to 80 aligned: a greedy `tools/sweep.py` pass,
   `o->m_20`'s and `o->m_FA`'s stores in `do { } while (0)`.
 - `func_80096290` from 15 to 13 aligned (18 to 21 by position): greedy,
   `D_800C8D94 = h` in `do { } while (0)`.
 
 ## Group 2ab, wave 4
 
-- `func_8009593C` (80): `Size66` as a `?:` or an if/else into a local is
+- `ScreenPlace` (80): `Size66` as a `?:` or an if/else into a local is
   still 80, and as a macro it is 95.
 
 ## Group 2ac, wave 4
@@ -372,7 +372,7 @@ Workarounds in matched functions:
   store). Committed for the honest base, although it counts one more.
 - Sibling ranking (C-side Jaccard and opcode ratio, against every matched
   function of both executables and every parked one): the best whole
-  scores are `func_8009593C` 0.51 C-side against `ScreenInit` (same
+  scores are `ScreenPlace` 0.51 C-side against `ScreenInit` (same
   chunk, but 0.26 by opcodes), `QuatMatrix` 0.41 by opcodes against
   chunk_67's `QuatRotate` (a quaternion rotating a vector, written as
   whole expressions), `MenuBdVitesseDraw` 0.43 against parked

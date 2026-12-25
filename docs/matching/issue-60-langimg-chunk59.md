@@ -238,5 +238,5 @@ globals.
 ## Group 5af: siblings
 
 - `ScreenListSetLayout` (172 aligned): no sibling. Its setters
-  (`func_80095860` and the rest) are only called here; chunk_66 defines
+  (`ScreenSetMarginLeft` and the rest) are only called here; chunk_66 defines
   them.
