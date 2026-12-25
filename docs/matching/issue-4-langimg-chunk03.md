@@ -81,7 +81,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `func_8001865C` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
 | `func_80018814` | matches | a wait: `i = 10; while (i--);` |
 | `func_8001889C`, `func_800188CC` | match | a rotation; the alignment table (split addresses) |
-| `func_80018954` | parked | a position on screen; scheduling (27 off, 9 aligned, group 1ac) |
+| `func_80018954` | parked | a position on screen; scheduling (22 off, 4 aligned, group 1af) |
 | `func_80018AEC` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
 | `func_80019114` | matches | a prim's 2D item: a texture with a white frame, or a list |
 | `func_800194E4` | matches | a 2D object's draw: the page tested twice, the prim read again |
@@ -277,3 +277,13 @@ The shape first, then the registers, by `func_80016C3C`'s recipe:
   original's `addiu $a1, $sp, 0x40` comes after `o`'s loads from `$a1`, as
   if `&m` were the hard register already in sched1 (an anti-dependency on
   `o`); no source form found for that.
+
+## Group 1af: `func_80018954` (9 to 4 aligned, the permuter)
+
+The permuter (`-j1`, score 355 to 190 in ten minutes) put `pos`'s pointer
+in a function-level local set after the identity's `do`, `p = &pos;`
+before the block that reads `pos.vx` and `p->vy`/`p->vz` (in place of
+the block-local `Vector3 *p = &pos;`): 27 to 22 off, 9 to 4 aligned,
+`pos`'s copy and reads in the original's registers. Its other change in
+the same candidate (`tz = 2; tz = rot.t[2] >> tz;`) does nothing alone or
+with it, dropped.

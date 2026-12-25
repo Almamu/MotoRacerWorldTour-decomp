@@ -744,9 +744,10 @@ int func_800188CC(int *item) {
 }
 
 #ifdef NON_MATCHING
-/* Scheduling (27 off, 9 aligned; 94 off, 40 aligned before group 1ac). The body in the function
+/* Scheduling (22 off, 4 aligned; 94 off, 40 aligned before group 1ac). The body in the function
  * itself, the pos and difference reads with the first word through the struct and the others
- * through a pointer (as func_80016C3C), the calls through inlines so their stack addresses are
+ * through a pointer (as func_80016C3C; pos's pointer a function-level local set after the do,
+ * the permuter's find in group 1af), the calls through inlines so their stack addresses are
  * recomputed, the ZSF as single ctc2s and the vertex's 0s as constants (no register pins: the
  * struct copy then takes the original's $t1-$t3) give the original's instructions. The identity
  * through an inline taking &m puts that address in $a1 only with the do around it; without it
@@ -781,14 +782,15 @@ void func_80018954(MATRIX *view, Cobjet *o, long *sxy) {
     int zsf3, zsf4;
     int tx, ty, tz;
     int r;
+    Vector3 *p;
 
     pos = o->m_pos;
     do {
         Ident03(&m);
     } while (0);
+    p = &pos;
     {
         long x = pos.vx;
-        Vector3 *p = &pos;
         long y = p->vy;
         long w = p->vz;
 
