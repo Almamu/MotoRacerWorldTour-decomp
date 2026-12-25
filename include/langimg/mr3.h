@@ -25,6 +25,45 @@ struct Mr3Part {
     u8 m_00[0x4C];
 };
 
+// A box on the screen with a model drawn in it and two lines of text under it (0x5C bytes),
+// one per entry at the module's m_3B8: chunk_37 sets them up, chunk_58 moves them
+// (func_800863CC, func_80086424) and draws them (func_800865B4), chunk_32 draws those shown
+struct Mr3Pic {
+    void *m_00;        // its model (chunk_58's Model58)
+    short m_04, m_06;  // the model's centre
+    short m_08, m_0A;  // its size
+    SVECTOR m_0C;      // where it goes: x, y, then its size there (drawn while both are > 0)
+    SVECTOR m_14;      // the lines' places: the first's x and y, then the second's
+    SVECTOR m_1C;      // m_14 moves from here
+    SVECTOR m_24;      // to here
+    int m_2C;          // added to the second line's x
+    char *m_30, *m_34; // the lines
+    void *m_38, *m_3C; // their fonts
+    SVECTOR m_40;      // m_0C moves from here
+    SVECTOR m_48;      // to here
+    int m_50;          // when it started moving (gTimerRunTime)
+    int m_54;          // how long it takes
+    short m_58;        // how far along, in 4096ths
+    short m_5A;        // whose it is (the module's m_C4, chunks 32 and 37)
+};
+// The race's steps (at the module's m_498): a word of flags, the step it's at, and the
+// sequences (seq.h) the steps start (chunks 32-39)
+struct Seq;
+struct Mr3Step {
+    unsigned m_lo : 21;
+    unsigned m_15 : 2; // bits 21-22
+    unsigned m_17 : 2;
+    unsigned m_19 : 2;
+    int m_idx : 5; // the step, -1 for none (bits 27-31)
+    Seq *m_seqs[11];
+};
+
+// Put at `at`, moved to `to` in `ms`, moved along, drawn (chunk_58)
+void func_80086350(Mr3Pic *p, SVECTOR *at);
+void func_800863CC(Mr3Pic *p, SVECTOR *to, int ms);
+void func_80086424(Mr3Pic *p);
+void func_800865B4(Mr3Pic *p);
+
 struct CModuleMr3 : CModuleKeep {
     int *m_84;
     u8 m_88[0x14];
@@ -73,7 +112,7 @@ struct CModuleMr3 : CModuleKeep {
     u8 m_39C[0x10];
     int m_3AC;
     int m_3B0, m_3B4;
-    void *m_3B8; // an array, by entry (chunk_32's Cam32)
+    Mr3Pic *m_3B8; // an array, by entry
     SVECTOR m_3BC, m_3C4, m_3CC, m_3D4;
     short m_3DC, m_3DE; // the two fonts' indices (chunk_37)
     int m_3E0;
@@ -105,7 +144,7 @@ struct CModuleMr3 : CModuleKeep {
     u32 m_488[2]; // the players' flags (chunk_32's bit-fields)
     int m_490;
     int m_494;
-    void *m_498;
+    Mr3Step *m_498;
     Frustum m_49C[2];
     Frustum m_7A4[3];
     u8 m_C30[0x2C]; // chunk_56's object

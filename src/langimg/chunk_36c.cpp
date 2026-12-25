@@ -299,14 +299,6 @@ int func_8005A594(void) {
 
 #ifdef NON_MATCHING
 extern "C" {
-// The race's first word of flags (at its m_498)
-struct Flags36 {
-    unsigned m_a : 21;
-    unsigned m_b : 2;
-    unsigned m_c : 2;
-    unsigned m_d : 2;
-    unsigned m_top : 5;
-};
 struct Marks36 {
     u8 m_00[4];
     u8 (*m_04)[8];
@@ -614,11 +606,11 @@ void func_8005A59C(CModuleMr3 *o) {
             }
         }
         func_800A6788(music, 1);
-        ((Flags36 *)o->m_498)->m_b = 0;
-        ((Flags36 *)o->m_498)->m_d = 0;
+        o->m_498->m_15 = 0;
+        o->m_498->m_19 = 0;
         // In a do (the sweep's; 91 to 86 aligned with the next one)
         do {
-            ((Flags36 *)o->m_498)->m_c = 0;
+            o->m_498->m_17 = 0;
         } while (0);
         if (o->m_310[0]) {
             HudFeedClear(o->m_310[0]);
@@ -679,13 +671,13 @@ void func_8005A59C(CModuleMr3 *o) {
         }
         if (o->m_304) {
             o->m_race->m_1E08 = 1;
-            ((Flags36 *)o->m_498)->m_top = 1;
+            o->m_498->m_idx = 1;
         } else if (o->m_race->m_1E08 != 1) {
             o->m_race->m_1E08 = 1;
             if (!o->m_2F8) {
-                ((Flags36 *)o->m_498)->m_top = 0;
+                o->m_498->m_idx = 0;
             } else {
-                ((Flags36 *)o->m_498)->m_top = 7;
+                o->m_498->m_idx = 7;
             }
         }
         o->m_race->m_1DF4 = -6000;
@@ -764,7 +756,7 @@ void func_8005A59C(CModuleMr3 *o) {
         D_800C67A0 = 0;
         D_800C679C = 0;
         memset(D_800CBD48, 0, 8);
-        ((Flags36 *)o->m_498)->m_a = 0x1FFFFF;
+        o->m_498->m_lo = 0x1FFFFF;
         for (i = 2; i >= 0; i--) {
             func_8005C3FC(o, i);
         }
