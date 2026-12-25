@@ -629,3 +629,11 @@ What's left is scheduling (the two load-delay `nop`s), not registers.
 entry's copy (`u.init.m_04 = t->m_00; last = u.init;`) in a `do { }
 while (0)`, is 216 built by try_func (215 off by position, 7 aligned),
 as is the copy alone in one. Not kept.
+
+## Group 1aj: the chunk's flag again (unchanged)
+
+`-fmove-all-movables` checked against today's C: without it the parked
+`func_8001ABBC` (35 aligned), `func_8001ACE4` (11) and `func_8001B350` (7)
+are the same, and `func_8001983C` and `func_8001A86C` (matched) change.
+`-fno-gcse` and `-fno-strength-reduce` make `func_8001B350` worse (84,
+43); `-msplit-addresses` changes nothing. The flag stays.

@@ -4624,6 +4624,13 @@ right after the store before it, one gave every register. Cross the
 assignments with the few placements of a load the original shows early;
 then sweep the remaining statements' placements alone, with the
 assignment fixed (3 to 2 there).
+Where it doesn't reach: chunk_07's `func_8001FCC8` (1153 variants),
+`func_8001FEE4` (756), chunk_05's `func_8001C8C0` (201) and
+`func_8001B974` (300) found nothing (group 1aj). What's left in them is
+global alloc's order among values live through the whole loop (the
+camera's position and the counter) or a spill, and no assignment of the
+short-lived values around them moves that. Use it when the registers
+that differ belong to values that could share a variable.
 
 **A load's copy kept by setting its variable again later.** chunk_68's
 `func_800990E8` (and chunk_67's `func_80098F94`) loads each of three
@@ -6421,6 +6428,15 @@ the flag (`tools/try_func.py NAME -D NON_MATCHING --cflags=...`, a
 matched function's `.s` restored from git for the test) and look at the
 addresses: in `lib/sound` they fall in ranges, the shape of several
 files (issue-1-langimg-sound.md, "The flags, function by function").
+
+A quicker check for the matched side, without restoring any `.s`:
+compile the chunk with the flag by the Makefile's command (try_func's
+`compile_cmd` with `cflags`) and compare each function's words with the
+build's object for the chunk (`object_words` and `same` from
+try_func.py, so relocated jumps don't count). Group 1aj re-checked
+chunk_03 to chunk_08 and chunk_13 this way (#735's idea, a flag picked
+on older C): each chunk's `-fmove-all-movables` still changes one to
+three matched functions when dropped and helps none of the parked ones.
 
 ## Open problems
 
