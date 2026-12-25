@@ -1402,7 +1402,7 @@ the use, with no fourth saved register.
   The store written in each branch stayed in each branch.
 
 - **The order of a switch's cases is the order of their code.**
-  chunk_74's `func_800A658C` tests its cases as 1, 0, 2, 3 whatever the
+  chunk_74's `DxrRelocate` tests its cases as 1, 0, 2, 3 whatever the
   source order, but lays the bodies out in source order: `case 0` first
   there.
 - **A loop's next value through a temporary.** The same function loads
@@ -4091,7 +4091,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **And the other way: `void` where the callee returns something.**
   chunk_68's vector functions return their destination, but chunk_47's
   callers matched with them declared `void`.
-- **A virtual call's arguments and result.** chunk_74's `func_800A6650`
+- **A virtual call's arguments and result.** chunk_74's `DxrRun`
   makes two calls through the vtable: one passes only `this` (cast to a
   one-argument function) and both are declared returning `int`; with
   `void`, `$v0` and `$v1` swap.
@@ -5457,7 +5457,7 @@ two (or two merged into one).
     `func_8008A518`).
   - *A counter split.* A short loop's counter shared with a long one's
     takes a saved register; one of its own stays in `$a2` (chunk_74's
-    `func_800A5530`). In the same function, indexing (`imp[i]`) where the
+    `SdfLoad`). In the same function, indexing (`imp[i]`) where the
     source had stepped a pointer let strength reduction make the
     original's pointer, with its register.
   - *Spill slots by declaration order.* When values are spilled (`$t1`

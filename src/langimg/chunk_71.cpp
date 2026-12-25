@@ -7,6 +7,7 @@
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
 #include "langimg/memcard.h"
+#include "langimg/sdf.h"
 
 /* The memory card menus (docs/matching/issue-72-langimg-chunk71.md) */
 
@@ -229,8 +230,8 @@ void func_800A1228(Card71 *c);
 int *func_800A14B8(int a);
 Pos71 *func_800A14E8(int a);
 void *__builtin_vec_new(unsigned int n);
-extern char *D_800C9F00;
-extern char D_800C9F04[];
+extern char *gDbFileName;
+extern char gDbFileNameFormat[];
 struct Sig71 {
     int m_00; // 0x12345670
     u8 m_04;
@@ -249,7 +250,7 @@ int func_800A138C(Card71 *c, int x);
 int func_800A1528(int *d, Pos71 *p);
 int func_800A158C(Pos71 *p);
 extern int D_800D5F10[];
-char *func_8009FFCC(void);
+char *DbFileName(void);
 void func_8009FAB0(Menu71 *m);
 struct Seven71 {
     int m_00[7];
@@ -278,11 +279,10 @@ void func_8006A534(void *t, int n, short m);
 void func_800A13C0(void *c);
 int func_80045168(void *a, int b, int c, int d, ...);
 int func_8009FE70(void);
-int func_800A5530(char *name, void **t, int n, int a, int b, int c, int d);
 
 void func_8009FB58(Menu71 *m);
 void func_8009F760(Menu71 *m, int b);
-int func_800A048C(void);
+int DbLoad(void);
 // A frame counter in the low 30 bits
 struct Clock71 {
     int m_t : 30;
@@ -724,7 +724,7 @@ int func_8009FE70(void) {
     D_800CB478 = func_8006A8FC(__builtin_new(0xC));
     func_8006A914(D_800CB478, 0x40);
     func_8006A534(D_800CB480, 0x10, 0x400);
-    r = func_800A048C();
+    r = DbLoad();
     func_800A13C0(&D_800D4898);
     if (r) {
         if (D_800C6710_->m_00 == 0x12) {
@@ -744,22 +744,22 @@ int func_8009FE70(void) {
 }
 
 /* A data file's name (Data\DB_D_n.sdf), made by its first user. */
-char *func_8009FFCC(void) {
-    if (!D_800C9F00) {
+char *DbFileName(void) {
+    if (!gDbFileName) {
         int v;
 
-        D_800C9F00 = (char *)__builtin_vec_new(16);
-        strncpy(D_800C9F00, D_800C9F04, 16);
-        D_800C9F00[15] = 0;
-        D_800C9F00[8] = 'D';
+        gDbFileName = (char *)__builtin_vec_new(16);
+        strncpy(gDbFileName, gDbFileNameFormat, 16);
+        gDbFileName[15] = 0;
+        gDbFileName[8] = 'D';
         if (D_800BC888 && D_800BC888->m_00 == 0x12345670) {
             v = D_800BC888->m_04;
         } else {
             v = D_800C9D40;
         }
-        D_800C9F00[10] = v + '0';
+        gDbFileName[10] = v + '0';
     }
-    return D_800C9F00;
+    return gDbFileName;
 }
 
 char *func_800A006C(char *p) {
@@ -923,7 +923,8 @@ int func_800A0420(Group71 *g, u32 a, char *name, int d, int e) {
     return r;
 }
 
-int func_800A048C(void) {
+/* The data file (Data\DB_D_n.sdf, DbFileName) loaded, its 11 roots to these globals. */
+int DbLoad(void) {
     void *t[11];
     void **p = t;
 
@@ -938,8 +939,8 @@ int func_800A048C(void) {
     t[8] = &D_800C8D8C;
     t[9] = &D_800C6710;
     t[10] = &D_800C9EDC;
-    func_8009FFCC();
-    return func_800A5530(D_800C9F00, p, 11, 0, 0, 0, 0) != 0;
+    DbFileName();
+    return SdfLoad(gDbFileName, p, 11, 0, 0, 0, 0) != 0;
 }
 
 /* n bytes copied backwards. */

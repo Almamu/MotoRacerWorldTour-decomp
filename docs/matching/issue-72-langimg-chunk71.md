@@ -55,7 +55,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | `func_8009F82C` | matches | a line drawn between two picked points (group 5, wave 2) |
 | `func_8009FAB0` to `func_8009FDE8` | match | the sprites' frames |
 | `func_8009FE70` | matches | the game set up once (wave 3) |
-| `func_8009FFCC` to `func_800A0248` | match | the data file's name, names, entries, groups |
+| `DbFileName` to `func_800A0248` | match | the data file's name, names, entries, groups |
 | `func_800A029C` | matched | a name added to a group |
 | `func_800A0420` to `MemCopyBack` | match | an entry offered a value, the data file looked for, a backward copy |
 | `LzssDecompress` | matches | the LZ unpacker (group 5, wave 2) |
@@ -72,7 +72,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 - **Callees returning `int`.** The sprite draws (`func_80087468`) and the
   key bindings' registers after the calls came right with `int`
   returns, as the techniques say to try first.
-- **A stack array's address kept.** `func_800A048C` passes a local table
+- **A stack array's address kept.** `DbLoad` passes a local table
   of eleven pointers through a saved register, `void **p = t;`: here the
   original does keep it (the open problem's opposite).
 - **Four arrays, not two.** The sprite's frame tables were first two

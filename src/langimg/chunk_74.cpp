@@ -6,6 +6,7 @@
 #include "langimg/keyseq.h"
 #include "langimg/timer.h"
 #include "langimg/archive.h"
+#include "langimg/sdf.h"
 
 // Divisions with HI and LO driven by hand: the divide in one asm statement,
 // each result moved out in its own, so GCC schedules other work between them
@@ -37,8 +38,6 @@ void func_800A2290(int *p, int a, int b);
 void func_800A54F0(void);
 void func_800A6788(int a, int b);
 void *memset(void *d, int c, int n);
-void func_800A658C(u8 *base, u32 *r);
-void func_800A6650(char *name);
 void func_800156DC(void);
 void func_8006C77C(void);
 void func_800AEC38(void);
@@ -47,21 +46,8 @@ void FlushCache(void);
 void func_800AEBF0(int a, int b);
 void func_80015684(int a);
 void func_8006C750(void);
-int func_800A54F8(u8 *base, int *offs, int n);
-// A name the module's imports are looked up by, and its value
-struct Sym74 {
-    char m_name[0x20];
-    int m_20;
-};
-// Where a module's export goes: its address and its size
-struct Exp74 {
-    u8 **m_ptr;
-    int *m_size;
-};
-extern char D_800C9F38[]; // the modules' magic
 int bcmp(const void *a, const void *b, int n);
 void *func_800B5730(void *p, int size);
-int func_800A5530(char *name, u8 ***out, int n, Sym74 *syms, int nsyms, Exp74 *exps);
 void func_800A63D4(void);
 void func_800A63DC(void);
 void func_800A67E8(int a);
@@ -72,7 +58,7 @@ void func_800A54F0(void) {
 }
 
 /* Relocates: each offset's word gets the base added. */
-int func_800A54F8(u8 *base, int *offs, int n) {
+int SdfRelocate(u8 *base, int *offs, int n) {
     int i;
 
     for (i = 0; i < n; i++) {
@@ -84,7 +70,7 @@ int func_800A54F8(u8 *base, int *offs, int n) {
 /* A module loaded and linked: its exports given out, its relocations done,
  * its imports looked up by name, and its entry points given out; 0 when any
  * of it fails. */
-int func_800A5530(char *name, u8 ***out, int n, Sym74 *syms, int nsyms, Exp74 *exps) {
+int SdfLoad(char *name, void **out, int n, SdfClass *syms, int nsyms, SdfExport *exps, int unused) {
     int ok = 0;
     u8 *base = 0;
     int *p;
@@ -97,7 +83,7 @@ int func_800A5530(char *name, u8 ***out, int n, Sym74 *syms, int nsyms, Exp74 *e
     int *ents;
 
     buf = (int *)LoadFile(name, 0, 0);
-    if (buf && !bcmp(buf, D_800C9F38, 4)) {
+    if (buf && !bcmp(buf, gSdfMagic, 4)) {
         int e;
 
         base = (u8 *)(buf + 2);
@@ -122,7 +108,7 @@ int func_800A5530(char *name, u8 ***out, int n, Sym74 *syms, int nsyms, Exp74 *e
         }
     }
     if (ok) {
-        func_800A54F8(base, rel, nrel);
+        SdfRelocate(base, rel, nrel);
         for (i = 0; i < nimp; i++) {
             int found = 0;
             int k = *(int *)(base + imp[i]);
@@ -131,7 +117,7 @@ int func_800A5530(char *name, u8 ***out, int n, Sym74 *syms, int nsyms, Exp74 *e
             for (j = 0; j < nsyms; j++) {
                 if (!strcmp(strs + k * 32, syms[j].m_name)) {
                     found = 1;
-                    *(int *)(base + imp[i]) = syms[j].m_20;
+                    *(int *)(base + imp[i]) = syms[j].m_vtable;
                     break;
                 }
             }
@@ -143,9 +129,9 @@ int func_800A5530(char *name, u8 ***out, int n, Sym74 *syms, int nsyms, Exp74 *e
         if (ok) {
             for (i = 0; i < n; i++) {
                 if (ents[i] != -1) {
-                    *out[i] = base + ents[i];
+                    *(u8 **)out[i] = base + ents[i];
                 } else {
-                    *out[i] = 0;
+                    *(u8 **)out[i] = 0;
                 }
             }
             ok = (int)func_800B5730(buf, size + 8);
@@ -706,7 +692,7 @@ u32 Crc32(const void *src, int n, u32 crc) {
  * lo16, a jump's target), -1 at the end. */
 /* Relocates code: each entry an offset and its type (a word, a hi16, a
  * lo16, a jump's target), -1 at the end. */
-void func_800A658C(u8 *base, u32 *r) {
+void DxrRelocate(u8 *base, u32 *r) {
     u32 e = *r;
     u32 t;
 
@@ -737,7 +723,7 @@ void func_800A658C(u8 *base, u32 *r) {
 }
 
 /* Loads an overlay, relocates it and runs it, then resets the system. */
-void func_800A6650(char *name) {
+void DxrRun(char *name) {
     u32 *ov;
     u8 *code;
     Display *g;
@@ -746,7 +732,7 @@ void func_800A6650(char *name) {
     ov = (u32 *)LoadFile(name, 0, 0);
     code = (u8 *)(ov + 2);
     g = gDisplayArr[0];
-    func_800A658C(code, (u32 *)(code + (ov[0] >> 2 << 2)));
+    DxrRelocate(code, (u32 *)(code + (ov[0] >> 2 << 2)));
     func_800156DC();
     func_8006C77C();
     func_800AEC38();

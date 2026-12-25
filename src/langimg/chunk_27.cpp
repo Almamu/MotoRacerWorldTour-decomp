@@ -6,6 +6,7 @@
 
 #include "langimg/chunk27.h"
 #include "langimg/memcard.h"
+#include "langimg/sdf.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
@@ -25,13 +26,8 @@ struct Cob27 {
     int m_54;
     int m_58;
 };
-// chunk_74's module symbol: a name and a value
-struct Sym27 {
-    char m_name[0x20];
-    int m_20;
-};
 struct Syms27 {
-    Sym27 m_e[10];
+    SdfClass m_e[10];
 };
 // A record with an 11-byte name at 0x17C
 struct Name27 {
@@ -120,7 +116,6 @@ void *memcpy(void *d, const void *s, unsigned int n);
 int sprintf(char *b, const char *fmt, ...);
 void func_8006C7CC(void);
 void *func_80078244(void *p);
-int func_800A5530(char *name, void **out, int n, Sym27 *syms, int nsyms, int a, int b);
 void func_800A1B54(void);
 void func_80086E68(void *b);
 void func_80086F20(void *b, int n);
@@ -143,12 +138,12 @@ int func_80046F2C(Obj27 *o, int *a);
                                                          3); \
     }
 
-// A module symbol initialised: its name from the data, the rest cleared
+// An SDF class initialised: its name from the data, the rest cleared
 #define SYM27(e, n, len, v) \
-    memset(&(e), 0, sizeof(Sym27)); \
+    memset(&(e), 0, sizeof(SdfClass)); \
     memcpy((e).m_name, n, len); \
     Clear27((e).m_name + (len), 0, 0x20 - (len)); \
-    (e).m_20 = (int)(v)
+    (e).m_vtable = (int)(v)
 
 // The classes' constructors, inlined
 static inline Anim27 *Move27(Anim27 *p) {
@@ -257,7 +252,7 @@ int func_80046F2C(Obj27 *o, int *a) {
         } else {
             sprintf(name, D_800C5A68, Lang27());
         }
-        o->m_A8 = (void *)func_800A5530(name, out, 15, syms.m_e, 10, 0, 0);
+        o->m_A8 = (void *)SdfLoad(name, out, 15, syms.m_e, 10, 0, 0);
         // An empty macro's remnant (a check compiled out?): it keeps the next
         // load after this store, as the original's (the permuter's find)
         do {
@@ -496,7 +491,7 @@ void func_800481E0(Obj27 *o) {
     D_800CBE94 = o->m_80;
     if (o->m_B8) {
         printf(D_800C5BB8);
-        func_800A6650(D_800C5BC8);
+        DxrRun(D_800C5BC8);
         func_8004BA04(1);
         o->m_B8 = 0;
     }

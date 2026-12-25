@@ -256,7 +256,6 @@ void func_8008107C(int a, int b);
 void func_8004BA04(int a);
 void func_8009D3B8(void);
 int func_800963BC(void);
-void func_800A6650(char *name);
 int func_80048EC4(Obj27 *o);
 void func_8001D1C4(Elem27 *e, void *slot);
 extern Elem27 D_800CA7D8;

@@ -11481,20 +11481,20 @@ dlabel D_800C9EFC
     /* B870C 800C9EFC 00000000 */ .word 0x00000000
 enddlabel D_800C9EFC
 
-nonmatching D_800C9F00
+nonmatching gDbFileName
 
-dlabel D_800C9F00
+dlabel gDbFileName
     /* B8710 800C9F00 00000000 */ .word 0x00000000
-enddlabel D_800C9F00
+enddlabel gDbFileName
 
 .align 2
-nonmatching D_800C9F04
+nonmatching gDbFileNameFormat
 
-dlabel D_800C9F04
+dlabel gDbFileNameFormat
     /* B8714 800C9F04 */ .asciz "Data\\DB_X_X.sdf"
     /* 446174615C44425F585F582E73646600 */
 .align 2
-enddlabel D_800C9F04
+enddlabel gDbFileNameFormat
 
 nonmatching D_800C9F14
 
@@ -11530,13 +11530,13 @@ dlabel D_800C9F34
 enddlabel D_800C9F34
 
 .align 2
-nonmatching D_800C9F38
+nonmatching gSdfMagic
 
-dlabel D_800C9F38
+dlabel gSdfMagic
     /* B8748 800C9F38 */ .asciz "SDF0"
     /* 5344463000000000 */
 .align 2
-enddlabel D_800C9F38
+enddlabel gSdfMagic
 
 nonmatching __new_handler
 

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/display.h"
+#include "langimg/sdf.h"
 
 // A 0x74-byte object, built and torn down in pairs
 struct Snd28 {
@@ -467,7 +468,6 @@ void *func_80076468(void *o);
 void *func_800180F4(void *o);
 void *func_80024064(void *o);
 void *func_80018130(void *o);
-int func_800A5530(char *name, void **vars, int nv, Clss28 *cls, int nc, Pair28 *p, int f);
 void func_800A1B54(void);
 int func_80049C14(Ld28 *l);
 void *__builtin_new(unsigned int n);
@@ -613,7 +613,8 @@ int func_80049C14(Ld28 *l) {
             r.h = 0x200;
             ClearImage(&r, 0, 0, 0);
         }
-        if ((l->m_00 = func_800A5530(&D_800CB1C0, pv, 0x33, &cls, 0xB, &p, 1)) != 0) {
+        if ((l->m_00 = SdfLoad(&D_800CB1C0, pv, 0x33, (SdfClass *)&cls, 0xB, (SdfExport *)&p, 1)) !=
+            0) {
             ok = 1;
         }
     }
