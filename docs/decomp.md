@@ -266,9 +266,9 @@ A **symbol** rename (lines of `OLD NEW [ADDRESS]` in a `--map`) changes
 its line in `config/<target>/symbol_addrs.txt`, or adds one in address
 order in the section whose heading has the `--section` text (without it,
 the section of the nearest symbol below, which is often the wrong one).
-It replaces the word in the target's sources and headers, in `docs/`, in
-`asm/` and `linker/` (what splat regenerates), and in the Makefile, and
-moves a function's `.s` file. The Makefile matters: each chunk's
+It replaces the word in the target's sources and headers, in
+`handwritten.txt`, in `docs/`, in `asm/` and `linker/` (what splat
+regenerates), and in the Makefile, and moves a function's `.s` file. The Makefile matters: each chunk's
 `--small-externs` list names the globals it reaches through `$gp`, and a
 renamed global missing from its list is reached with `lui` instead, which
 changes the size of the code (#767 was 0x18 bytes off). Then `make`: with

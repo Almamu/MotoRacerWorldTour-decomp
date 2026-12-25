@@ -16,7 +16,7 @@ starts a comment). For each symbol it:
   section of the symbol nearest below it;
 - replaces the word OLD (and OLD_far, a second linker name: docs/decomp.md)
   in the target's sources and headers (src/, include/, lib/; INCLUDE_ASM
-  lines included), in the Makefile (the `--small-externs` lists: a small
+  lines included), in config/<target>/handwritten.txt, in the Makefile (the `--small-externs` lists: a small
   global missing from its chunk's list is reached with lui, not $gp, and the
   build is off by bytes), in asm/<target>/ and linker/<target>* (what the
   next split regenerates, so the build links without one), and in docs/;
@@ -85,6 +85,7 @@ def target_files(target):
         yield from (p for p in d.rglob("*") if p.suffix in (".c", ".cpp", ".h") and p.is_file())
     yield from (p for p in (ROOT / "include").glob("*.h"))
     yield ROOT / "Makefile"
+    yield ROOT / "config" / target / "handwritten.txt"
     yield from (p for p in (ROOT / "asm" / target).rglob("*.s"))
     yield from (p for p in (ROOT / "linker").glob(f"{target}*") if p.is_file())
     yield from (p for p in (ROOT / "linker" / target).glob("*") if p.is_file())
