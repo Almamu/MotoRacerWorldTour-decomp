@@ -300,7 +300,7 @@ and the globals every drawing chunk shares) and `screen.h` (`Screen`, a view
 drawn to, with its lens) and `display.h` (chunks 51-52's display: its
 environments, packets, list of screens, flip and callbacks, and the holder
 that makes it, kept in `gDisplayTable`), `script.h` (chunk_67's script evaluator and the expressions it runs), `module.h` (the modules of chunks
-23-27: `CModule`, their base, chunk_25's `CModuleKeep` on it, the game menu's and the menu's modules, `CModuleGameMenu` and `CModuleMenu`, and chunks 25-26's runner, `gModuleRunner`), `mr3.h` (`CModuleMr3`, the race's module, which `race.h`'s sorting takes) and `vecmath.h`
+23-27: `CModule`, their base, chunk_25's `CModuleKeep` on it, the game menu's and the menu's modules, `CModuleGameMenu` and `CModuleMenu`, and chunks 25-26's runner, `gModuleRunner`), `mr3.h` (`CModuleMr3`, the race's module, which `race.h`'s sorting takes), `scene.h` (the scene the modules show: `Scene`, its items and its script's handlers, as chunks 23-27 use them) and `vecmath.h`
 (chunks 67-68's math library: division and square roots, matrices,
 quaternions, random numbers and the vectors' operators on `Vector3`,
 `MATRIX` and `SVECTOR`; a matrix's translation is passed as

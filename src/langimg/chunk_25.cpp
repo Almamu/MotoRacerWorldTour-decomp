@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/mr3.h"
+#include "langimg/scene.h"
 #include "stdarg.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
@@ -110,20 +111,6 @@ struct Entry25 {
     int m_0C; // its colour
     EntryData25 *m_10;
 };
-// A definition: its name, its object list
-struct Def25 {
-    char *m_00;
-    u8 m_04[0x34];
-    CobjetList *m_38;
-};
-// A scene (chunk_23's Scene)
-struct Scene {
-    u8 m_00[0xA80];
-    Def25 *m_A80;
-    Def25 *m_A84;
-    u8 m_A88[8];
-    int m_A90;
-};
 // A bike (0x568 bytes)
 struct Bike25 {
     union {
@@ -214,14 +201,14 @@ char *strcpy(char *d, const char *s);
 int sprintf(char *buf, const char *fmt, ...);
 void qsort(void *b, int n, int size, int (*cmp)(const void *, const void *));
 int func_80043150(const void *a, const void *b);
-Def25 *func_8003CBA0(Scene *s, const char *name, int dec);
-Entry25 *func_800401FC(CModuleGameMenu *o, Def25 *d, Entry25 *e, const char *s, ...);
-Entry25 *func_80040178(CModuleGameMenu *o, Def25 *d, const char *name, ...);
-Entry25 *func_80040234(CModuleGameMenu *o, Def25 *d, Entry25 *e, int x);
-Entry25 *func_80040344(CModuleGameMenu *o, Def25 *d, const char *name, int k);
-void func_8004041C(CModuleGameMenu *o, Def25 *d, const char *name);
-void func_8004047C(CModuleGameMenu *o, Def25 *d, const char *name);
-void func_8003A760(Def25 *d, Entry25 *e, int id);
+SceneItem *func_8003CBA0(Scene *s, const char *name, int dec);
+Entry25 *func_800401FC(CModuleGameMenu *o, SceneItem *d, Entry25 *e, const char *s, ...);
+Entry25 *func_80040178(CModuleGameMenu *o, SceneItem *d, const char *name, ...);
+Entry25 *func_80040234(CModuleGameMenu *o, SceneItem *d, Entry25 *e, int x);
+Entry25 *func_80040344(CModuleGameMenu *o, SceneItem *d, const char *name, int k);
+void func_8004041C(CModuleGameMenu *o, SceneItem *d, const char *name);
+void func_8004047C(CModuleGameMenu *o, SceneItem *d, const char *name);
+void func_8003A760(SceneItem *d, Entry25 *e, int id);
 s8 *func_8005C424(CModuleMr3 *w, int x);
 void func_8004316C(CModuleGameMenu *o, Run25 *r);
 }
@@ -266,7 +253,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
     u32 list[5];
     int done[5];
     Scene *s = o->m_A0;
-    Def25 *d;
+    SceneItem *d;
 
     if (s->m_A90 == 1 || s->m_A90 == 4) {
         d = s->m_A84;
@@ -284,7 +271,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
     if (!o->m_141) {
         return;
     }
-    if (!strcmp(d->m_00, D_800C51CC)) {
+    if (!strcmp(d->m_name, D_800C51CC)) {
         int mn, sec, cs;
         Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C51DC, -1);
         int f;
@@ -342,7 +329,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
         } else {
             e->m_04f.m_flags &= ~2;
         }
-    } else if (!strcmp(d->m_00, D_800C5220)) {
+    } else if (!strcmp(d->m_name, D_800C5220)) {
         int i, n, laps, last, mn, sec, cs;
         u32 first, sum;
 
@@ -432,7 +419,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
                 e2[i]->m_04f.m_flags |= 2;
             }
         }
-    } else if (!strcmp(d->m_00, D_800C527C)) {
+    } else if (!strcmp(d->m_name, D_800C527C)) {
         int mn, sec, cs;
         Duel25 *p = (Duel25 *)o->m_148;
         int a = p->m_00;
@@ -479,7 +466,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
         } else {
             func_800401FC(o, d, e, D_800C530C, sec, cs);
         }
-    } else if (!strcmp(d->m_00, D_800C5318)) {
+    } else if (!strcmp(d->m_name, D_800C5318)) {
         int i = o->m_148;
         Bike25 *b = Bike25At(r, i);
 
@@ -548,7 +535,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
         } else {
             o->m_150 = 0;
         }
-    } else if (!strcmp(d->m_00, D_800C5364)) {
+    } else if (!strcmp(d->m_name, D_800C5364)) {
         Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C51DC, -1);
 
         if (~r->m_1DF8 && D_800D5F38 != 13) {
@@ -597,7 +584,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
         strcpy(&D_800D4798, r->m_10->m_574);
         strupr(&D_800D4798);
         func_80040178(o, d, D_800C53A8, &D_800D4798);
-    } else if (!strcmp(d->m_00, D_800C53B4)) {
+    } else if (!strcmp(d->m_name, D_800C53B4)) {
         int i = o->m_148;
         Bike25 *b = Bike25At(r, i);
         Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C52BC, -1);
@@ -635,7 +622,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
             func_80040178(o, d, D_800C5328, D_800C9EE4[b->m_50].m_00);
         }
         func_80040178(o, d, D_800C5298, b->m_48);
-    } else if (!strcmp(d->m_00, D_800C53C4)) {
+    } else if (!strcmp(d->m_name, D_800C53C4)) {
         int i;
 
         func_80040178(o, d, D_800C5264, r->m_10->m_574);

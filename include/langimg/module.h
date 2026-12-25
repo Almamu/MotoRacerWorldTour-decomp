@@ -82,8 +82,7 @@ struct CModuleKeep : CModule {
 };
 
 // The scene a module shows (chunks 19-23's, made from a file: its items,
-// views and scripts). It has no header yet: each chunk declares the fields
-// it uses
+// views and scripts: scene.h)
 struct Scene;
 // The race's module (mr3.h)
 struct CModuleMr3;
