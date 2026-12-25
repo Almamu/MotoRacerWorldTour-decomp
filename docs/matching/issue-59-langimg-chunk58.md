@@ -16,7 +16,7 @@ Also:
 
 One file, `src/langimg/chunk_58.cpp`, 0x80085258-0x80087468.
 
-19 functions: 14 match, 5 are parked.
+19 functions: 15 match, 4 are parked.
 
 ## The settings
 
@@ -37,7 +37,9 @@ constants; the matched functions build the same with it).
   eight differences times the fraction before storing any result; with an
   inline storing as it goes, GCC kept each store in place (a store
   through a `short *` may change what the next load reads). Written as
-  eight locals first, the shape is right; the registers aren't. Parked.
+  eight locals first, the shape is right; the registers aren't. Matched
+  in Group 5ad with five locals: the last three products written in their
+  stores (the original multiplies them after the first stores).
 - **A gp global's neighbours.** `func_800869E4` stores to `D_800CBD30`
   (a gp global) and to words 8 and 16 bytes after it through its address,
   built with `lui`/`addiu`. With the address in a pointer local (`int *w
@@ -79,7 +81,7 @@ constants; the matched functions build the same with it).
 | `func_80085C28` | parked | the start lights drawn: the packet pointer reloaded (119 aligned) |
 | `func_80086350` | matches | the camera set at a point |
 | `func_800863CC` | matches | the camera moved to a point over a time |
-| `func_80086424` | parked | the camera's interpolation: registers (40 aligned) |
+| `func_80086424` | matched | the camera's interpolation (Group 5ad) |
 | `func_800865B4` | parked | a model drawn flat in a box, with two lines of text (103 off, 84 aligned) |
 | `func_800869E4` | matches | globals reset |
 | `func_80086A38` | matches | a buffer's word |
@@ -337,3 +339,14 @@ and `free` declarations went (`psyq.h` has them).
   here and `D_800C8BAC + c->m_24` in `func_80085900`. Declared with its
   12 entries it isn't small (24 bytes over `-G8`) and GCC builds the
   address with `lui` (13 off).
+
+## Group 5ad: the permuter at -j1
+
+- `func_80086424` matched, from 40 aligned (66 by position). A 35-minute
+  run (20,000 iterations, base score 3870 to 1385) wrote the last
+  product, `d7`, in its store; written plainly (no `do { } while (0)`
+  around `d0`'s product) that is 31 aligned, `d6` in its store as well
+  13, and `d5` too all 100 instructions. The original computes five
+  products into locals before the stores, and the second pair's last
+  three in the stores, where the scheduler starts each multiply after the
+  stores before it.

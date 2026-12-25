@@ -458,6 +458,12 @@ into another register. **Case:** chunk_42's `func_800653F4` (34 off, 2
 aligned, to matching; a `do` around the hand reload had got it from 5).
 When the original's reload sits oddly early or late in a block that ends
 at a join, try the field read in place.
+The same goes for products: when the original starts some multiplies only
+after the first stores, those products were written in the stores, not
+in locals before them. **Case:** chunk_58's `func_80086424` (eight
+interpolated shorts) matched with the first five products in locals and
+the last three in their stores (Group 5ad, from a permuter hint that
+inlined one).
 
 `-fno-rerun-cse-after-loop` (the second CSE pass off) is the same kind of
 flag. **Case:** chunk_49's `func_80074AC8` from 105 off to 31 with no change
