@@ -228,7 +228,7 @@ glabel func_80030644
     /* 1F198 80030988 00000000 */  nop
     /* 1F19C 8003098C 0C006010 */  beqz       $v1, .L800309C0
     /* 1F1A0 80030990 21200002 */   addu      $a0, $s0, $zero
-    /* 1F1A4 80030994 A1B9000C */  jal        func_8002E684
+    /* 1F1A4 80030994 A1B9000C */  jal        MotoForwardSpeed
     /* 1F1A8 80030998 21280000 */   addu      $a1, $zero, $zero
     /* 1F1AC 8003099C A005068E */  lw         $a2, 0x5A0($s0)
     /* 1F1B0 800309A0 00000000 */  nop

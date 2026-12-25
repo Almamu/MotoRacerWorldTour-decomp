@@ -50,14 +50,14 @@ globals.
   - `func_8002D3C0`: GCC loads the channel's value once, before the
     state's test, for both the 0xFE0 test and the rate after it; the
     original loads it after the test and again for the rate (76 off).
-- **`func_8002B91C`** (1390 instructions): written and parked in wave 7, below.
+- **`MotoGroundContacts`** (1390 instructions): written and parked in wave 7, below.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
 | `func_8002B800` | matches | a point checked against the ground |
-| `func_8002B91C` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1390 of 1390 instructions, 8 opcode runs, 42 off aligned: `|s|`'s copy, a few blocks' registers) |
+| `MotoGroundContacts` | parked | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (1390 of 1390 instructions, 8 opcode runs, 42 off aligned: `|s|`'s copy, a few blocks' registers) |
 | `func_8002CED4` | matches | a vector's height eased |
 | `func_8002D1EC` | matches | a vector's height eased towards a plane |
 | `func_8002D3C0` | matches | the channel at 0x534's states (wave 4) |
@@ -80,7 +80,7 @@ From 76 off to matching:
 - **The flag as a test:** `on = (b->m_5CC->m_00 & 0x200) != 0;`, not
   `((u32)m_00 >> 9) & 1`, which shifted in place (2 to 0).
 
-## Wave 7, group 1e: `func_8002B91C` written (parked)
+## Wave 7, group 1e: `MotoGroundContacts` written (parked)
 
 The bike's wheels on the ground (1390 instructions, untouched before;
 called from chunk_38 with the front and back contacts' points and
@@ -162,7 +162,7 @@ different 100), the rebound's `/ 3` and vector copy in other registers,
 `VecCopyL(&b->m_5D0->m_04, &m)` loading the pointer second, and the
 suspension's tail (0x10A8 on) in other scratch registers.
 
-## Group 1r: `func_8002B91C` (81 to 78 aligned)
+## Group 1r: `MotoGroundContacts` (81 to 78 aligned)
 
 Measured at 81 aligned (10 runs) before this pass. The back step's flag
 `f118 = d > 0x1000` (`slti`, then `xori`) is the original's `slti`,
@@ -187,7 +187,7 @@ registers (87).
 kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
-- `func_8002B91C`: 78 to 42 aligned (1189 to 961 by position):
+- `MotoGroundContacts`: 78 to 42 aligned (1189 to 961 by position):
   `VecDivTo` and `VecNegTo` declared `void` (no call in this file
   uses what they return; chunk_10 declares the first so too), 13 of it;
   `int top = mo->m_C4; top += y; top -= mo->m_B8;`; and `b->m_240.vy =
@@ -195,6 +195,6 @@ stores or loads with no call between them).
 
 ## Group 1aj: flags (unchanged)
 
-`func_8002B91C` (42 aligned) with `-mno-split-addresses`,
+`MotoGroundContacts` (42 aligned) with `-mno-split-addresses`,
 `-fmove-all-movables` or `-msplit-addresses`: the same; `-fno-gcse` 269.
 The chunk's default flags stay.

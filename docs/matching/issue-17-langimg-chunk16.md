@@ -9,9 +9,9 @@ on):
   otherwise 0. Only for the motor kind 0 with the motor's value at 0x16C
   set and the speed above 0x3000 (`func_80033280`);
 - the bike placed at a position and angles, then reset: chunk_09's
-  `MotoPlace`, chunk_14's `func_8002E548`, the gear to 0, the gearbox
+  `MotoPlace`, chunk_14's `MotoUpdateSpeed`, the gear to 0, the gearbox
   to 2, the engine speed from the motor's lowest (0x26), then
-  `func_800630D8` (`func_800333F8`);
+  `func_800630D8` (`MotoPlaceAt`);
 - whether the speed is above the gear's upshift point, never for the
   motor kind 3 (`func_800334B0`);
 - the bike set from another: its position, its angles from the other's
@@ -36,7 +36,7 @@ globals.
   speed before the upshift point: `return b->m_29C >
   b->m_motor->m_upshift[b->m_gear];`. With the upshift point on the left
   the loads and the registers came out the other way.
-- **A field read before the stores, unsigned.** `func_800333F8` reads the
+- **A field read before the stores, unsigned.** `MotoPlaceAt` reads the
   motor's lowest engine speed (`lhu`) before its run of stores and stores
   it last: `u16 e = b->m_motor->m_26;` first; read in place GCC loaded it
   after the stores, and a `short` gave `lh`.
@@ -72,7 +72,7 @@ globals.
 | `func_80031500` | parked | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC: registers, 35 runs |
 | `func_80032A14` | parked | the engine sound's range and the wheelie flags: the motor's copy (PRE's, folded back), 39 off |
 | `func_80033280` | matches | the value at 0x500 from the distance |
-| `func_800333F8` | matches | the bike placed and reset |
+| `MotoPlaceAt` | matches | the bike placed and reset |
 | `func_800334B0` | matches | whether it's past the upshift point |
 | `func_800334E8` | matches | the bike set from another |
 
@@ -83,7 +83,7 @@ globals.
 as `func_80032A14` does (the speed ratio clamped, the ratio kept in a
 second variable), turns the velocity toward the heading, sets 0x488 and
 0x484, the force from the motor's values at 0x120-0x126 and
-`func_80030D70`, handles the slide at 0x4DA (eleven steps through
+`MotoWobble`, handles the slide at 0x4DA (eleven steps through
 0x51C) and the turn at 0xF0/0xF2, blends 0x470, then the velocity with
 0x45C by the motor's 0x128-0x134, and sets 0x3AC, 0x39C, 0x440, 0xF8,
 0x394 and 0xCC. The motor's fields at 0x110 (a `short`), 0x124-0x138 and

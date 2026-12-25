@@ -342,7 +342,7 @@ void func_8006B134(void *g);
 void func_80084D58(void);
 void func_80052720_o(Own32 *o) __asm__("func_80052720");
 int SeqSetStart(List32 *l, Node32 *n, int a, int b, int c);
-void func_800333F8(Body32 *a, Vector3 *b, Tag32 *c);
+void MotoPlaceAt(Body32 *a, Vector3 *b, Tag32 *c);
 void func_800334E8(Body32 *a, Body32 *b, Own32 *o);
 void func_800536F4(Own32 *o, int i, Spr32 *s);
 void func_80053738(Own32 *o, int i);
@@ -482,7 +482,7 @@ void func_80051884(Bike32 *b) {
 
     if (s && s->m_529 && s->m_52A && !func_80051578(b)) {
         if (s->m_530 >= 0x899 || (s->m_530 >= 0x1F5 && !s->m_10C)) {
-            func_800333F8(s, &b->m_548, &b->m_554);
+            MotoPlaceAt(s, &b->m_548, &b->m_554);
             if (!b->m_540) {
                 s->m_52A = 0;
             }

@@ -10,24 +10,24 @@
  * (docs/matching/issue-13-langimg-chunk12.md). */
 
 extern "C" {
-void func_800297B4(CobjetMotoHumain *b, CobjetMotoHumain *o, int again);
-void func_8002993C(CobjetMotoHumain *b);
+void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again);
+void MotoGroundDrag(CobjetMotoHumain *b);
 void func_8002A260(void);
-int func_8002E684(CobjetMotoHumain *b, MotoState *m);
+int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 int abs(int x);
 void func_8002A268(CobjetMotoHumain *b, Vector3 *v);
 void MotoMove(CobjetMotoHumain *b);
 void func_8002A7A0(CobjetMotoHumain *b, int steer, int f);
-void func_8002AF8C(CobjetMotoHumain *b);
-void func_8002B40C(CobjetMotoHumain *b, int front);
+void MotoSprings(CobjetMotoHumain *b);
+void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
 extern int D_800D5F40;
 extern int D_800D5F30;
-void func_80026648(CobjetMotoHumain *b, MotoState *m);
+void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *m);
 void func_8002A394(CobjetMotoHumain *b);
-void func_8002AF3C(CobjetMotoHumain *b);
-void func_8002ABE8(CobjetMotoHumain *b);
-void func_80031078(CobjetMotoHumain *b);
-void func_80031138(CobjetMotoHumain *b);
+void MotoResetSuspension(CobjetMotoHumain *b);
+void MotoGroundForce(CobjetMotoHumain *b);
+void MotoSteerAnalog(CobjetMotoHumain *b);
+void MotoSteerDigital(CobjetMotoHumain *b);
 void func_80031500(CobjetMotoHumain *b);
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, MotoMove's last
@@ -56,13 +56,14 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-/* Slows the bike when it runs into the back of another: o ahead, within
- * its width; checked the other way round too, once. */
-void func_800297B4(CobjetMotoHumain *b, CobjetMotoHumain *o, int again) {
+/* The slipstream: b behind o (ahead along o's heading, within its width)
+ * builds up m_43E, which lowers the air's drag (MotoAirDrag); checked the
+ * other way round too, once. */
+void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again) {
     Vector3 d, h, p;
     int s, t;
 
-    if (b->m_52B || b->m_54->m_189 || b->m_58 || b->m_29C <= 0x1000) {
+    if (b->m_52B || b->m_54->m_189 || b->m_58 || b->m_speed <= 0x1000) {
         return;
     }
     VecSubTo(&d, &o->m_pos, &b->m_pos);
@@ -72,7 +73,7 @@ void func_800297B4(CobjetMotoHumain *b, CobjetMotoHumain *o, int again) {
     s = VecDotShift(&h, &d, 12);
     if (s < 0) {
         if (o->m_59 && again) {
-            func_800297B4(o, b, 0);
+            MotoSlipstream(o, b, 0);
         }
         return;
     }

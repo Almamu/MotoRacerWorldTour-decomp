@@ -9,11 +9,11 @@ on):
 - the vector at 0x2A0 cut to 0 within 1310 on each axis, its length
   (`VecLength`, in 1/32) to 0x29C, limited to the value at 0x118 when
   the motion at 0x5C8 or 0x5CC has its value at 0x10 set; at 0 the value
-  at 0x328 is cleared, 0x324 set and the vector zeroed (`func_8002E548`);
-- the value at 0x328 set (`func_8002E7E4`), or computed from the dot
+  at 0x328 is cleared, 0x324 set and the vector zeroed (`MotoUpdateSpeed`);
+- the value at 0x328 set (`MotoSetForwardSpeed`), or computed from the dot
   product of the vector at 0x2A0 with the one at 0x33C (adjusted by the
   vector at 0x260 or 0x254 by the motion's flags), limited to the value at
-  0x29C, with 0x324 set (`func_8002E684`);
+  0x29C, with 0x324 set (`MotoForwardSpeed`);
 - the vector at 0x354 from 0x330, then `func_80022D44` for the motor
   kinds 1 and 2 (`func_8002E7EC`); two vectors out from 0x330 through a
   cross product for those kinds, or copied from 0x33C and 0x348
@@ -37,7 +37,7 @@ globals.
 
 ## Notes
 
-- **A nested `?:` for a dead zone.** `func_8002E548` cuts each axis with
+- **A nested `?:` for a dead zone.** `MotoUpdateSpeed` cuts each axis with
   two compares and the value or 0 in the delay slots: `return x < -1310 ?
   x : x < 1311 ? 0 : x;` in an inline function. Written as a range test,
   GCC folded it into one `sltiu`; as `if`s, it kept the value in the
@@ -46,7 +46,7 @@ globals.
   `D_800D4798` and prints the number after it; splat's `D_800D4799` is the
   same buffer plus 1: `sprintf(&D_800D4798 + 1, ...)` gave the original's
   scheduling, the separate symbol didn't.
-- **An assignment and its result in one statement.** `func_8002E684`
+- **An assignment and its result in one statement.** `MotoForwardSpeed`
   stores the shifted dot product to 0x328 before setting 0x324: `b->m_328
   = d = f() >> 5; b->m_324 = 1;`.
 - **Pointers to the stack vectors.** `func_8002E85C` passes two local
@@ -62,7 +62,7 @@ globals.
   - `func_8002E984`: registers only. The original keeps the dot product
     in `$v1` and the first branch's result in the same register; GCC
     puts the dot product in `$a2` (20 off).
-- **Still asm.** `func_8002D870` (822 instructions) and `func_8002EBC0`
+- **Still asm.** `func_8002D870` (822 instructions) and `MotoVelocityStep`
   (475), not tried.
 
 ## The functions
@@ -71,13 +71,13 @@ globals.
 |---|---|---|
 | `func_8002D700` | matches | a value shown with its sign |
 | `func_8002D870` | matches | the bike's landing and grip on the ground (group 1u) |
-| `func_8002E548` | matches | the vector at 0x2A0 cut and measured |
-| `func_8002E684` | matches | the value at 0x328 computed |
-| `func_8002E7E4` | matches | the value at 0x328 set |
+| `MotoUpdateSpeed` | matches | the vector at 0x2A0 cut and measured |
+| `MotoForwardSpeed` | matches | the value at 0x328 computed |
+| `MotoSetForwardSpeed` | matches | the value at 0x328 set |
 | `func_8002E7EC` | matches | the vector at 0x354 from the heading |
 | `func_8002E85C` | matches | two vectors from the heading |
 | `func_8002E984` | matches | a value brought towards 0 (wave 2) |
-| `func_8002EBC0` | matches | the velocity stepped: force, drag, grip (wave 6) |
+| `MotoVelocityStep` | matches | the velocity stepped: force, drag, grip (wave 6) |
 | `func_8002F328` | matches | the x at 0x30C reduced |
 
 ## Wave 2, group 2: `func_8002E984`
@@ -88,9 +88,9 @@ branches. Written as `t = ...; *p = t;` GCC kept the dot product and the
 result in other registers. Three of the four were found by two runs;
 with only those three the fourth branch was 9 off.
 
-## Wave 6, group 1d: `func_8002EBC0` matches, `func_8002D870` parked
+## Wave 6, group 1d: `MotoVelocityStep` matches, `func_8002D870` parked
 
-`func_8002EBC0` (475 instructions, the velocity at 0x2A0 stepped) matches
+`MotoVelocityStep` (475 instructions, the velocity at 0x2A0 stepped) matches
 as first written but for four things:
 - **A call's result in a local before a struct copy.** `dc = dot(v, &c);
   pc = c; scale(&pc, dc)`: written with the call as the argument, GCC

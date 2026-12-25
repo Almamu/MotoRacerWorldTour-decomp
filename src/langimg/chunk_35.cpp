@@ -292,7 +292,7 @@ void func_80068B60(Body35 *m, void *a, Own35 *o);
 void func_800663AC(Body35 *m, Own35 *o);
 void func_800692EC(Body35 *m);
 void func_800678C8(Body35 *m, Cam35 *c);
-void func_800297B4(Model35 *a, Model35 *b, int f);
+void MotoSlipstream(Model35 *a, Model35 *b, int f);
 
 int func_80057B18(Own35 *o);
 void func_80057CF4(void *a);
@@ -721,7 +721,7 @@ void func_80058364(void *x, Bike35 *a, Bike35 *b, int d) {
             b = t;
             p = (Model35 *)a->m_30;
         }
-        func_800297B4(p, (Model35 *)b->m_30, 1);
+        MotoSlipstream(p, (Model35 *)b->m_30, 1);
     }
 }
 

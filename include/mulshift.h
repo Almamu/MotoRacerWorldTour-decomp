@@ -6,7 +6,7 @@
 // right by s (and `sub`, not `subu`). Volatile, as the original's: GCC
 // then loads a constant shift again for each use (MotorSpeedToRpm). The tab
 // after `mult` lets maspsx see it and put in the nops a preceding mfhi or
-// mflo needs (chunk_15's func_80031138).
+// mflo needs (chunk_15's MotoSteerDigital).
 #define MULSHIFT(a, b, s) \
     ({ \
         int r_, t_; \
