@@ -525,12 +525,22 @@ void func_800938D0(void *o, Pt65 *v, Face65 *f, int n) {
     }
 }
 
-#ifdef NON_MATCHING
-// The planes' addresses (the original computes each from the view and i) and registers (102 off, 80 aligned; from 114 and 90 with a do { } while (0) and a swap, a tools/sweep.py find). The projection's body is func_80093C80's written out: as an inline function GCC called it.
+// A plane's normal set (chunk_06's VecSet): each call's address computed
+// from the view and i on its own, as the original does
+static inline void SetPl65(Plane65 *p, int x, int y, int z) {
+    p->x = x;
+    p->y = y;
+    p->z = z;
+}
+
+/* A view's five planes from a projection of its own. The projection's body
+ * is func_80093C80's written out: as an inline function GCC called it. The
+ * angle is read back from the projection, as chunk_06's func_8001DA44 does
+ * (from a register, GCC folds the / 2 into ratan2's * 2). */
 void func_800939CC(View65 *w, int i, Vtx65 *v, int d) {
     Proj65 q;
     Proj65 *p = &q;
-    int a, t, r, k, c;
+    int a, t, k, c, j;
 
     p->m_00 = 200;
     p->m_04 = 150;
@@ -555,34 +565,19 @@ void func_800939CC(View65 *w, int i, Vtx65 *v, int d) {
     p->m_40 = a;
     t = (p->m_08 << 12) / (D_800BA884[(p->m_10 / 2) & 0xFFF] * 2);
     p->m_3C = t;
-    r = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
-    w->m_A0[i] = p->m_3C;
+    p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
     k = (p->m_30 / 2) & 0xFFF;
     c = (D_800BA884[k] << 8) / D_800BA884[(p->m_34 / 2) & 0xFFF];
-    w->m_28[i][0].y = 0;
-    w->m_28[i][0].x = -D_800BF3A0[k][1] << 14;
-    w->m_28[i][0].z = -D_800BF3A0[k][0] << 14;
-    do {
-        w->m_28[i][1].x = 0;
-    } while (0);
-    w->m_28[i][1].y = 0;
-    w->m_28[i][1].z = 0xFC000000;
-    w->m_28[i][2].y = 0;
-    w->m_28[i][2].x = D_800BF3A0[k][1] << 14;
-    w->m_28[i][2].z = -D_800BF3A0[k][0] << 14;
-    w->m_28[i][3].x = 0;
-    w->m_28[i][3].y = -D_800BF3A0[r & 0xFFF][1] << 14;
-    w->m_28[i][3].z = -D_800BF3A0[r & 0xFFF][0] << 14;
-    w->m_28[i][4].x = 0;
-    w->m_28[i][4].y = D_800BF3A0[r & 0xFFF][1] << 14;
-    w->m_28[i][4].z = -D_800BF3A0[r & 0xFFF][0] << 14;
-    p->m_38 = r;
+    w->m_A0[i] = p->m_3C;
+    SetPl65(&w->m_28[i][0], -D_800BF3A0[k][1] << 14, 0, -D_800BF3A0[k][0] << 14);
+    SetPl65(&w->m_28[i][1], 0, 0, 0xFC000000);
+    SetPl65(&w->m_28[i][2], D_800BF3A0[k][1] << 14, 0, -D_800BF3A0[k][0] << 14);
+    j = (p->m_38 / 2) & 0xFFF;
+    SetPl65(&w->m_28[i][3], 0, -D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
+    SetPl65(&w->m_28[i][4], 0, D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
     p->m_4C = (p->m_40 * p->m_40) >> 16;
     p->m_48 = c;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800939CC);
-#endif
 
 void func_80093C80(Proj65 *p) {
     int a = p->m_20 * p->m_44 / p->m_24;

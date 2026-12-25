@@ -640,3 +640,18 @@ each kept swap checked to keep the meaning):
   just before the store) or written `(-1 << 8) | 1` is the same 3: GCC
   propagates it into the store. A variable `-1` shifted at the store is
   5 aligned.
+
+## Group 5ae
+
+- `func_80083618` (16 aligned), one more idea round by hand: the width's
+  maximum with its sum in a local (before or after the copy), split
+  (`n = m * 2; n += v;`), stored after the copy, or read as `w` first
+  (with or without the dead store): 16 to 36; the box's bottom split,
+  read first, or its height in a local before or after `left`: 16 to 38.
+  No new base, so no permuter run.
+- `func_8008388C` (23 aligned): the products-in-stores and split ideas
+  (`fh * 5` in a local in either arm, the 0x18 store's value split, `y`
+  split), the else arm in field order (plain, or 0x18 and 0x1C through
+  `Set57`: 22 aligned but one instruction short), and nested inlines for
+  the row's copies (`Put57` of 0x04 then `Set57`, or a row pointer
+  local): 22 to 44. Not committed.
