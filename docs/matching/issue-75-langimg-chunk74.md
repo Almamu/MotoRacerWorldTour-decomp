@@ -34,16 +34,16 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
   `short` (the permuter).
 - **Callees' return types again.** `func_800A6788` matched once
   `func_800A22B0` (which passes on its callee's result) was declared
-  `int`; `func_800A6650`'s two virtual calls are declared returning `int`,
+  `int`; `DxrRun`'s two virtual calls are declared returning `int`,
   one taking only `this`.
 - **Masks that store twice.** The timer object's word at 0x3C is a 30-bit
   time and a 2-bit flag. Its constructor clears the time and sets the
   flag with two masked writes, each stored; as bitfields, GCC made one
   store. The order (`m_38` between the two) came from the permuter.
-- **Relocations.** `func_800A54F8` adds a base to the words at a list of
-  offsets; `func_800A658C` handles four kinds (a word, a `%hi`, a `%lo`, a
+- **Relocations.** `SdfRelocate` adds a base to the words at a list of
+  offsets; `DxrRelocate` handles four kinds (a word, a `%hi`, a `%lo`, a
   jump's target), its cases laid out in source order and the next entry
-  read through a temporary. The overlay loader `func_800A6650` loads a
+  read through a temporary. The overlay loader `DxrRun` loads a
   file, relocates its code, flushes the cache and calls it.
 - **Divisions by 10 with `div`.** The `itoa`s divide with a `div`
   instruction where GCC would multiply: the divisor was a variable
@@ -55,8 +55,8 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | Function | State | Notes |
 |---|---|---|
 | `func_800A54F0` | matches | empty |
-| `func_800A54F8` | matches | words relocated by a base |
-| `func_800A5530` | matches | a module loaded and linked: its exports, relocations, imports by name, entry points |
+| `SdfRelocate` | matches | words relocated by a base |
+| `SdfLoad` | matches | a module loaded and linked: its exports, relocations, imports by name, entry points |
 | `TimerInit`, `TimerDelete` | match | the timer object's constructor and deleting destructor |
 | `ClockUpdate` | matches | a counter advanced by `m_150 * 64 / 1000` of the game object, and returned |
 | `TimerReset`, `TimerStart` | match | the timer's reset and start |
@@ -74,8 +74,8 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `Swap16` | matches | a halfword's bytes swapped |
 | `CrcTableToScratchpad` | matches | the CRC table copied to the scratchpad |
 | `CrcTableReset`, `Crc32` | match | the CRC table set, CRC-32 |
-| `func_800A658C` | matches | code relocation |
-| `func_800A6650` | matches | an overlay run |
+| `DxrRelocate` | matches | code relocation |
+| `DxrRun` | matches | an overlay run |
 | `func_800A6788`, `func_800A67E8`, `func_800A6818` | match | small wrappers around `func_800A22B0`, `func_800A2290` and `func_800151F0` |
 | `SpeedInUnits` | matches | a value scaled one of two ways by a flag |
 | `KeySeqFeed` | matches | cheat-code sequences (Group 5, wave 4j) |
@@ -97,9 +97,9 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 
 ## The `$fp` pass
 
-`func_800A5530` matches: a module loaded (`LoadFile`), its magic
+`SdfLoad` matches: a module loaded (`LoadFile`), its magic
 checked, its exports given out (address and size), its relocations done
-(`func_800A54F8`), its imports looked up by name in the caller's table
+(`SdfRelocate`), its imports looked up by name in the caller's table
 (0x24 bytes each, the value at 0x20), its entry points given out (or 0
 for -1) and the file shrunk to its code (`func_800B5730`). What it took:
 the first loops' counter apart from the others' (it's in `$a2`, not a

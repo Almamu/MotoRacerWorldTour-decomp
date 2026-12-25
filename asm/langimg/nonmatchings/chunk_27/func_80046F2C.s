@@ -624,7 +624,7 @@ glabel func_80046F2C
     /* 3609C 8004788C 0A000224 */  addiu      $v0, $zero, 0xA
     /* 360A0 80047890 1000A2AF */  sw         $v0, 0x10($sp)
     /* 360A4 80047894 1400A0AF */  sw         $zero, 0x14($sp)
-    /* 360A8 80047898 4C95020C */  jal        func_800A5530
+    /* 360A8 80047898 4C95020C */  jal        SdfLoad
     /* 360AC 8004789C 1800A0AF */   sw        $zero, 0x18($sp)
     /* 360B0 800478A0 A80082AE */  sw         $v0, 0xA8($s4)
     /* 360B4 800478A4 9C00828E */  lw         $v0, 0x9C($s4)

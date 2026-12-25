@@ -476,6 +476,21 @@ gTimerRawMs = 0x800D612C;
 gTimerFrameRate = 0x800D6130;
 gTimerPaused = 0x800D613C;
 
+// The SDF and DXR loaders (chunk_74, include/langimg/sdf.h;
+// docs/formats/sdf.md, dxr.md): an SDF0 file's pointers relocated, its
+// objects' vtables set from the caller's classes by name, its exports and
+// roots given out; a DXR code module relocated and run. chunk_71's DbLoad
+// loads Data\DB_D_<n>.sdf (the name built by DbFileName) with 11 roots.
+DbFileName = 0x8009FFCC; // type:func
+DbLoad = 0x800A048C; // type:func
+SdfRelocate = 0x800A54F8; // type:func
+SdfLoad = 0x800A5530; // type:func
+DxrRelocate = 0x800A658C; // type:func
+DxrRun = 0x800A6650; // type:func
+gDbFileName = 0x800C9F00;
+gDbFileNameFormat = 0x800C9F04;
+gSdfMagic = 0x800C9F38;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

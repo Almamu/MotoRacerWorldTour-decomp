@@ -174,7 +174,7 @@ the object in `$s7` and the peer in `$s4` as in the original.
 place but 6 short runs). It builds ten objects (four with their vtable at
 0x34, six on `Cobjet`, two of whose constructors are inlined) only to put
 their vtables in a table of `{ char name[0x20]; int value; }` for the
-menus' module (chunk_74's `func_800A5530`), deletes them through their
+menus' module (chunk_74's `SdfLoad`), deletes them through their
 virtual destructors, loads `data\final\Menu_%d.Sdf` (or `EndM_`) by
 the language's number, and fills the sounds' and the stage's tables.
 
