@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/mr3.h"
 #include "langimg/scene.h"
+#include "langimg/menupages.h"
 #include "langimg/module.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
@@ -105,7 +106,6 @@ struct Config {
 };
 extern Config D_800CC030;
 extern int D_800D489C;
-extern int D_800C9360;
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern char D_800CAB78[]; // a text buffer of 64
 extern char D_800CAB78_la __asm__("D_800CAB78");
@@ -121,7 +121,6 @@ int func_80044D0Ci(CModuleGameMenu *o, int a) asm("func_80044D0C");
 void *__builtin_vec_new(unsigned int n);
 void func_800405A0(CModuleGameMenu *o);
 void func_80040B04(CModuleGameMenu *o);
-void func_8009D350(void);
 int func_800955C4(int a, const char *name);
 void func_8007F2AC(int a, int b, int c);
 int func_8008106C(void *p);
@@ -132,7 +131,6 @@ extern int D_800C54B8[]; // unsized, so its address is split as the original
 extern char D_800C4FB8[];
 extern char D_800C4F70[];
 void func_800AFC0C(int a, CModuleGameMenu *o);
-void func_8009D3E4(void);
 extern int D_800C89E8;
 void func_8008107C(int a, int b);
 unsigned int strlen(const char *s);
@@ -621,9 +619,9 @@ int func_800406E0(CModuleGameMenu *o, int a) {
 int func_80040A24(CModuleGameMenu *o, int *a) {
     DisplayTableGetDisplay(&gDisplayTable, *a);
     o->m_A0->m_screen = 9;
-    func_8009D350();
+    OptionBindingsInit();
     o->m_14C = D_800D489C;
-    SceneInit(o->m_A0, (SceneKeys *)o->m_60, (SceneBindings *)D_800C9360, &o->m_14C, 4, 1);
+    SceneInit(o->m_A0, (SceneKeys *)o->m_60, gOptionBindings, &o->m_14C, 4, 1);
     SceneBegin(o->m_A0, &o->m_14C, 4, 1);
     SceneBindScript(o->m_A0);
     D_800C873C = o->m_70;
@@ -694,7 +692,7 @@ void func_80040D1C(CModuleGameMenu *o) {
 
 void func_80040DB8(CModuleGameMenu *o) {
     func_800AFC0C(o->m_60, o);
-    func_8009D3E4();
+    OptionBindingsFree();
     func_80040E18(o);
     if (D_800C89E8) {
         func_8008107C(D_800C89E8, 3);

@@ -23,7 +23,7 @@ dlabel D_800B716C
     /* A59B0 800B71A0 E4690880 */ .word func_800869E4
     /* A59B4 800B71A4 8CC70880 */ .word func_8008C78C
     /* A59B8 800B71A8 24280980 */ .word PoseInitDefaults
-    /* A59BC 800B71AC 10D40980 */ .word func_8009D410
+    /* A59BC 800B71AC 10D40980 */ .word MenuDataStaticInit
     /* A59C0 800B71B0 A0150A80 */ .word GameStateInit
     /* A59C4 800B71B4 685D0A80 */ .word TimerAcquire
     /* A59C8 800B71B8 90F00180 */ .word FrustumStaticFini

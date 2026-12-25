@@ -994,19 +994,19 @@ nonmatching D_800CBE94, 0x4
 dlabel D_800CBE94
     /* 800CBE94 */ .space 0x04
 
-nonmatching D_800CBE98, 0x8
+nonmatching gMenuDataRefs, 0x8
 
-dlabel D_800CBE98
+dlabel gMenuDataRefs
     /* 800CBE98 */ .space 0x08
 
-nonmatching D_800CBEA0, 0x78
+nonmatching gMenuData, 0x78
 
-dlabel D_800CBEA0
+dlabel gMenuData
     /* 800CBEA0 */ .space 0x78
 
-nonmatching D_800CBF18, 0x8
+nonmatching gSndPreviewVolume, 0x8
 
-dlabel D_800CBF18
+dlabel gSndPreviewVolume
     /* 800CBF18 */ .space 0x08
 
 nonmatching D_800CBF20, 0x110

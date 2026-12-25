@@ -8,7 +8,7 @@ sound settings applied, groups of named entries, an LZ unpacker and the
 open of `\MR3.DAT`. One file, `src/langimg/chunk_71.cpp`,
 0x8009F180-0x800A1110.
 
-57 functions: 55 match, 2 are parked (after group 5, wave 3), none is still asm (`func_8009F180`
+57 functions: 55 match, 2 are parked (after group 5, wave 3), none is still asm (`MenuSaveOpen`
 matched during chunk_70, #71, once `CardInit` was declared `int`).
 
 ## The settings
@@ -48,12 +48,12 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8009F180` | matches | a menu's sound started (with `CardInit` returning `int`) |
-| `func_8009F1F8` | matches | a menu's sound stopped (group 5, wave 2) |
-| `func_8009F258` to `func_8009F734` | match | the sound options' keys, the menu music, saving the options |
-| `func_8009F760` | matches | seven words saved or restored (wave 3) |
-| `func_8009F82C` | matches | a line drawn between two picked points (group 5, wave 2) |
-| `func_8009FAB0` to `func_8009FDE8` | match | the sprites' frames |
+| `MenuSaveOpen` | matches | a menu's sound started (with `CardInit` returning `int`) |
+| `MenuSaveClose` | matches | a menu's sound stopped (group 5, wave 2) |
+| `MenuSaveHandle` to `MenuOptionHandle` | match | the sound options' keys, the menu music, saving the options |
+| `MenuOptionClose` | matches | seven words saved or restored (wave 3) |
+| `MenuWorldEndDraw` | matches | a line drawn between two picked points (group 5, wave 2) |
+| `MenuWorldDisp` to `MenuTrafficOpen` | match | the sprites' frames |
 | `func_8009FE70` | matches | the game set up once (wave 3) |
 | `DbFileName` to `func_800A0248` | match | the data file's name, names, entries, groups |
 | `RecordTableInsert` | matched | a name added to a group |
@@ -80,7 +80,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   before the index, where the original adds 0x48 to the address: they're
   four arrays of 18.
 - **Items, not bytes.** `&r->m_28[k - 1]` over 32-byte items matched
-  where `r->m_28 + k * 32 - 32` didn't (`func_8009FC00`).
+  where `r->m_28 + k * 32 - 32` didn't (`MenuWorldOpen`).
 - **A variable reused.** The LZ unpacker keeps its copy's length in the
   same variable as the packed word it came from.
 
@@ -126,7 +126,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group C, more functions
 
-- `func_8009F82C` (a line between two points picked on the camera's
+- `MenuWorldEndDraw` (a line between two points picked on the camera's
   view, packed as a LINE primitive): 7 off. The two points are one
   `Pt71 pt[2]` so they sit at 0x10 and 0x14 (two locals are 8-aligned),
   with their pointers declared in late blocks; `(x - 2) & 0xFFFF` gives
@@ -149,15 +149,15 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   `STORE_UNALIGNED` (`include/match.h`), as the boot executable's
   `LzssDecompress`, the same loop; through the packed `U32P` struct GCC
   scheduled the count's decrement before the `swl`/`swr`.
-- `func_8009F82C` (a line between two picked points) matches with the link
+- `MenuWorldEndDraw` (a line between two picked points) matches with the link
   as `ADD_PRIM_E`, the statement-expression form: `ADD_PRIM`'s `do { } while
   (0)` counts as a loop and weighs its operands more, which gave the link's
   temporaries `$a0` and `$v1` (the original's are `$a1` and `$a0`).
-- `func_8009F1F8` (a menu's sound stopped) matches with the sprite read into
+- `MenuSaveClose` (a menu's sound stopped) matches with the sprite read into
   a local before the flag's store (`Spr71 *p = s->m_60; m->m_A94 &= ~0x200;
-  func_8009E0AC(p);`): the menu is then live while the argument is loaded, so
+  CardTaskFree(p);`): the menu is then live while the argument is loaded, so
   GCC copies it to `$a1` and the sound takes `$a0`, as in the original.
-- `func_8009F760` (seven words saved or restored) is one instruction off, from
+- `MenuOptionClose` (seven words saved or restored) is one instruction off, from
   49. The block's address is one `la` in each branch through a small alias of
   `D_800D497C` (`D_800D497C_s`, an `asm` label), which also keeps the branch's
   delay slot empty, as the original's. Left: the original passes
@@ -170,7 +170,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group 5, wave 3
 
-- `func_8009F760` (seven words saved or restored) matches. The address passed
+- `MenuOptionClose` (seven words saved or restored) matches. The address passed
   to `SoundSettingsApply` is a pointer set to `D_800D489C` in both branches (`q =
   (u8 *)&D_800D489C_s;` at the end of each) and `q + 0xE0` passed. The two
   sets are the branches' same last instruction, so cross-jumping merges them

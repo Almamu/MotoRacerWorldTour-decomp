@@ -71,15 +71,22 @@ typedef struct SoundSettings {
 // The settings and the progress the menus edit (0x154 bytes, at the state's 4;
 // GameSettingsDefaults has their defaults)
 typedef struct GameSettings {
-    int m_00[15];
+    int m_00[2];
+    int m_08; // which of m_14 and m_28 the MOTOS pages show
+    int m_0C[2];
+    int m_14[5];    // 0x14: by m_08
+    int m_28[2][2]; // 0x28: by m_08
+    int m_38;
     ChampProgress m_champ[3]; // 0x3C
     int m_curChamp;           // 0x78: the championship being run
     int m_thirdChamp;         // 0x7C: set when the first two have all their stages placed
     int m_tracks[11];         // 0x80: a flag per track, set by a championship's race on it
     int m_flags[9];           // 0xAC: the flags m_flagPtrs points to
-    int m_D0[4];
-    SoundSettings m_sound; // 0xE0
-    int m_FC[5];
+    int m_D0[4];              // [0] and [1]: read by the MOTOS pages (a y each)
+    SoundSettings m_sound;    // 0xE0
+    int m_screenX;            // 0xFC: the screen's position (Display's m_x, -10 to 20)
+    int m_screenY;            // 0x100: (m_y, 0 to 40)
+    int m_104[3];
     int m_byTrack; // 0x110: GameStateCurrentName picks from m_trackNames, not by the laps
     int m_114[14];
     int m_flagIndex; // 0x14C: the flag set by a championship's race (m_flagPtrs' index), or -1

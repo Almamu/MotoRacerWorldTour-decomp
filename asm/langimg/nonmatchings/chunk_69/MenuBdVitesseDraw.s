@@ -1,6 +1,6 @@
-nonmatching func_8009B9B4, 0x404
+nonmatching MenuBdVitesseDraw, 0x404
 
-glabel func_8009B9B4
+glabel MenuBdVitesseDraw
     /* 8A1C4 8009B9B4 D0FFBD27 */  addiu      $sp, $sp, -0x30
     /* 8A1C8 8009B9B8 0D80053C */  lui        $a1, %hi(D_800C92CC)
     /* 8A1CC 8009B9BC 2C00BFAF */  sw         $ra, 0x2C($sp)
@@ -271,4 +271,4 @@ glabel func_8009B9B4
     /* 8A5BC 8009BDAC 1800B08F */  lw         $s0, 0x18($sp)
     /* 8A5C0 8009BDB0 0800E003 */  jr         $ra
     /* 8A5C4 8009BDB4 3000BD27 */   addiu     $sp, $sp, 0x30
-endlabel func_8009B9B4
+endlabel MenuBdVitesseDraw

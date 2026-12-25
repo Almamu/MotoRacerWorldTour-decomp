@@ -757,7 +757,7 @@ glabel func_80046F2C
     /* 3629C 80047A8C CC8D848C */  lw         $a0, %lo(D_800C8DCC)($a0)
     /* 362A0 80047A90 E267020C */  jal        func_80099F88
     /* 362A4 80047A94 00000000 */   nop
-    /* 362A8 80047A98 0D80023C */  lui        $v0, %hi(D_800CBEA0)
+    /* 362A8 80047A98 0D80023C */  lui        $v0, %hi(gMenuData)
     /* 362AC 80047A9C 0D80053C */  lui        $a1, %hi(D_800C9C08)
     /* 362B0 80047AA0 089CA58C */  lw         $a1, %lo(D_800C9C08)($a1)
     /* 362B4 80047AA4 0D80063C */  lui        $a2, %hi(D_800C9C0C)
@@ -772,7 +772,7 @@ glabel func_80046F2C
     /* 362D8 80047AC8 CC8D088D */  lw         $t0, %lo(D_800C8DCC)($t0)
     /* 362DC 80047ACC 0D80033C */  lui        $v1, %hi(D_800C92C4)
     /* 362E0 80047AD0 C492638C */  lw         $v1, %lo(D_800C92C4)($v1)
-    /* 362E4 80047AD4 A0BE4224 */  addiu      $v0, $v0, %lo(D_800CBEA0)
+    /* 362E4 80047AD4 A0BE4224 */  addiu      $v0, $v0, %lo(gMenuData)
     /* 362E8 80047AD8 040045AC */  sw         $a1, 0x4($v0)
     /* 362EC 80047ADC 0C0046AC */  sw         $a2, 0xC($v0)
     /* 362F0 80047AE0 140044AC */  sw         $a0, 0x14($v0)
@@ -789,15 +789,15 @@ glabel func_80046F2C
     /* 3631C 80047B0C 6C0044AC */  sw         $a0, 0x6C($v0)
     /* 36320 80047B10 740044AC */  sw         $a0, 0x74($v0)
   .L80047B14:
-    /* 36324 80047B14 B874020C */  jal        func_8009D2E0
+    /* 36324 80047B14 B874020C */  jal        MenuBindingsInit
     /* 36328 80047B18 01001624 */   addiu     $s6, $zero, 0x1
     /* 3632C 80047B1C 0D80073C */  lui        $a3, %hi(D_800D489C)
     /* 36330 80047B20 9C48E724 */  addiu      $a3, $a3, %lo(D_800D489C)
     /* 36334 80047B24 54010224 */  addiu      $v0, $zero, 0x154
     /* 36338 80047B28 A400848E */  lw         $a0, 0xA4($s4)
     /* 3633C 80047B2C 6000858E */  lw         $a1, 0x60($s4)
-    /* 36340 80047B30 0D80063C */  lui        $a2, %hi(D_800C935C)
-    /* 36344 80047B34 5C93C68C */  lw         $a2, %lo(D_800C935C)($a2)
+    /* 36340 80047B30 0D80063C */  lui        $a2, %hi(gMenuBindings)
+    /* 36344 80047B34 5C93C68C */  lw         $a2, %lo(gMenuBindings)($a2)
     /* 36348 80047B38 1000A2AF */  sw         $v0, 0x10($sp)
     /* 3634C 80047B3C 21ED000C */  jal        SceneInit
     /* 36350 80047B40 1400B6AF */   sw        $s6, 0x14($sp)

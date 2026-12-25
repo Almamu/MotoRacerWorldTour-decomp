@@ -103,7 +103,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 ## Group 5, wave 7
 
 - `func_8009AA2C` written and parked, 81 off of 468 (the sibling of
-  chunk_69's `func_8009B9B4`). What it took:
+  chunk_69's `MenuBdVitesseDraw`). What it took:
   - `w = c[2] - c[0] - 20;` rather than `x1 - x0` (the original subtracts
     the corners); the spilled locals declared in the order of their stack
     slots (`sx, sy, x0, x1, w, y0, y1, h`).

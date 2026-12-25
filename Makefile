@@ -133,7 +133,7 @@ langimg.chunk_72c_CFLAGS := -fmove-all-movables
 langimg.chunk_72c_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34
 langimg.chunk_71_GCC  := 2.91.66-psx
 langimg.chunk_71_CFLAGS := -fno-cse-follow-jumps
-langimg.chunk_71_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C9CE0,D_800C9CE4,D_800C9CE8,D_800C9CE9,gDbFileName,D_800CBF18,D_800CBF20
+langimg.chunk_71_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
 langimg.chunk_60_GCC  := 2.91.66-psx
 langimg.chunk_60_CFLAGS := -fmove-all-movables
 langimg.chunk_60_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
@@ -154,7 +154,7 @@ langimg.chunk_68_CFLAGS := -fmove-all-movables
 langimg.chunk_68_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_70_GCC  := 2.91.66-psx
 langimg.chunk_70_CFLAGS :=
-langimg.chunk_70_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C935C,D_800C9360,D_800C9C04,D_800CBE98
+langimg.chunk_70_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs
 langimg.chunk_74_GCC  := 2.91.66-psx
 langimg.chunk_74_CFLAGS := -fmove-all-movables
 langimg.chunk_74_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=

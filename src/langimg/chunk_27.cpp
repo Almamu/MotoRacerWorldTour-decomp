@@ -77,11 +77,10 @@ struct Big27 {
 };
 extern void *D_800CC030[];
 extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: one la each
-extern Pair27b D_800CBEA0[];
+extern Pair27b gMenuData[];
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
 extern void *D_800C9F30;
 extern int D_800C8C0C;
-extern int D_800C935C;
 extern int D_800D489C;
 extern int D_800D497C;
 extern int D_800D5F38;
@@ -118,7 +117,6 @@ void func_800A1B54(void);
 void func_80086E68(void *b);
 void func_80086F20(void *b, int n);
 void func_80099F88(void *p);
-void func_8009D2E0(void);
 void func_800AFB98(int n);
 void func_800A6788(int a, int b);
 void *__builtin_vec_new(unsigned int n);
@@ -286,24 +284,24 @@ int func_80046F2C(CModuleMenu *o, int *a) {
             func_80086F20(D_800C9CEC->m_120, 0x2400);
         }
         func_80099F88(D_800C8DCC);
-        D_800CBEA0[0].m_04 = D_800C9C08;
-        D_800CBEA0[1].m_04 = D_800C9C0C;
-        D_800CBEA0[2].m_04 = D_800C9CEC;
-        D_800CBEA0[3].m_04 = D_800C9BF8;
-        D_800CBEA0[4].m_04 = D_800C9C18;
-        D_800CBEA0[5].m_04 = D_800C8DCC;
-        D_800CBEA0[6].m_04 = D_800C92C4;
-        D_800CBEA0[7].m_04 = D_800C92C4;
-        D_800CBEA0[8].m_04 = D_800C92C4;
-        D_800CBEA0[9].m_04 = D_800C9BF8;
-        D_800CBEA0[10].m_04 = D_800C9CEC;
-        D_800CBEA0[11].m_04 = D_800C9CEC;
-        D_800CBEA0[12].m_04 = D_800C9CEC;
-        D_800CBEA0[13].m_04 = D_800C9CEC;
-        D_800CBEA0[14].m_04 = D_800C9CEC;
+        gMenuData[0].m_04 = D_800C9C08;
+        gMenuData[1].m_04 = D_800C9C0C;
+        gMenuData[2].m_04 = D_800C9CEC;
+        gMenuData[3].m_04 = D_800C9BF8;
+        gMenuData[4].m_04 = D_800C9C18;
+        gMenuData[5].m_04 = D_800C8DCC;
+        gMenuData[6].m_04 = D_800C92C4;
+        gMenuData[7].m_04 = D_800C92C4;
+        gMenuData[8].m_04 = D_800C92C4;
+        gMenuData[9].m_04 = D_800C9BF8;
+        gMenuData[10].m_04 = D_800C9CEC;
+        gMenuData[11].m_04 = D_800C9CEC;
+        gMenuData[12].m_04 = D_800C9CEC;
+        gMenuData[13].m_04 = D_800C9CEC;
+        gMenuData[14].m_04 = D_800C9CEC;
     }
-    func_8009D2E0();
-    SceneInit(o->m_A4, o->m_60, D_800C935C, &D_800D489C, 0x154, 1);
+    MenuBindingsInit();
+    SceneInit(o->m_A4, o->m_60, gMenuBindings, &D_800D489C, 0x154, 1);
     Sub27 *q = &((Mod27 *)o->m_A4->m_A9C)->m_08;
     Words27 t = D_800C5BA0;
     {
@@ -475,7 +473,7 @@ void func_800481E0(CModuleMenu *o) {
     if (!o->m_B8) {
         func_8004BA04(o->m_B4 == 0);
     }
-    func_8009D3B8();
+    MenuBindingsFree();
     VCALLD(gDisplay, 13);
     func_800963BC();
     D_800C873C = o->m_70;
