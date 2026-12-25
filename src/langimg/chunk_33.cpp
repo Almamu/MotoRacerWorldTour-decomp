@@ -405,10 +405,9 @@ void func_800537FC(Race33 *o, int a, Lap33 *l) {
     func_80083E78(D_800C8A00, a, l);
 }
 
-#ifdef NON_MATCHING
-// 9 off (6 aligned), scheduling only: the stores to the text's brightness and colour, the
-// screen's load and &D_800C679C come in another order (&D_800C679C then takes $v0 for $a0). The table row read through one pointer bumped between
-// its two words keeps GCC from strength-reducing them (the original indexes it from n each pass).
+// The table row read through one pointer bumped between its two words keeps GCC from
+// strength-reducing them (the original indexes it from n each pass). The images' address in a
+// local of its own puts its lui before the text's stores, as the original (the permuter's).
 void func_800539DC(Race33 *o, int i) {
     int k;
     Bike33 *b;
@@ -442,6 +441,7 @@ void func_800539DC(Race33 *o, int i) {
         if (v >= 0x400) {
             Scr33 *scr;
             int n;
+            int *imgs;
             int *p;
             int x;
             int y;
@@ -455,7 +455,8 @@ void func_800539DC(Race33 *o, int i) {
             D_800C8860 = 0xFFFFFF;
             scr = D_800C8D90;
             n = D_800C6770[i] >> 2;
-            p = &D_800C679C + n;
+            imgs = &D_800C679C;
+            p = imgs + n;
             x = scr->m_1C;
             y = scr->m_20;
             do {
@@ -470,9 +471,6 @@ void func_800539DC(Race33 *o, int i) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_33", func_800539DC);
-#endif
 
 void func_80053BF8(Race33 *o, Zone33 **z, int n) {
     Ent33 *last = 0;

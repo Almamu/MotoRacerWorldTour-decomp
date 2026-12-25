@@ -297,3 +297,12 @@ spilled `b`'s reload (between the `a`-based stores and the `b`-based
 ones). `&p` then lives the whole block and loses `$s0` to `&vars`. A
 pointer to `p` (`Pair28 *pp = &p;`) in an inner block before the call
 gives the same code (CSE); `pv` declared after `p` is worse (11).
+
+## Group 3ag (permuter)
+
+`func_8004ADB0` (4 aligned): 30 min (`-j1`), 14k iterations, base score
+685, best 330. Every candidate under the base adds a dead
+`if (D_800D48A8s) { } else { D_800D5F54_la = c; }` (the table's address
+tested, always true), which pulls `%hi(D_800D48A8)` up among the
+stores. Our count says it is worse (14 aligned), not better. So is
+`int *e = &D_800D48A8s[k];` among the loads at the top (13).
