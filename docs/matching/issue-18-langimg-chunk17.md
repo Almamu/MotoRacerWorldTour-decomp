@@ -93,8 +93,8 @@ global (`D_800C4D78`).
   "Stack addresses kept or recomputed: inline functions".
 
 `func_8003442C` calls through a pointer to member: the kind's entry of
-`D_800C8D34` (a `void (Anim17::*)(MATRIX *)` table whose entry 1 is set
-to `&Anim17::Draw`, `func_8008FD74` named with `__asm__`) copied to the
+`gAnimDrawByKind` (a `void (Anim17::*)(MATRIX *)` table whose entry 1 is set
+to `&Anim17::Draw`, `AnimDrawKind1Lit` named with `__asm__`) copied to the
 animation at the view's 0x40 and called on it; GCC 2.91.66 gives the
 original's test of the index, vtable entry and `this` adjustment. Left:
 the saved registers (the animation's pointer copied for the call), the
@@ -230,7 +230,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
 - `func_8003442C`: 225/140 -> 226/138: `d.vx`/`d.vy` in the other order,
-  `out.m[0][0] <<= 2` and `D_800C8D34[1] = &Anim17::Draw` in `do { }
+  `out.m[0][0] <<= 2` and `gAnimDrawByKind[1] = &Anim17::Draw` in `do { }
   while (0)`s. The sweep's best swap put `D_800CBCA0.m_14 = &r1` after
   `func_8007F000(&D_800CBCA0)` (5 fewer aligned), but the original stores
   it before the call: dropped. Moving that store among the three before

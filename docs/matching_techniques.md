@@ -147,7 +147,7 @@ from 104 to 16), chunk_37 (its new `func_8005CDA4` keeps a loop's 4 in
 `$s7` with it, from 214 off to 134), chunk_55 (its string-width loop
 `func_8007F33C` keeps -1, -4, 0xFFFF and a base in saved registers: 169
 off to 92), and chunk_60 (`func_8008A518`'s constant 1 in `$a2`, 3 off to matching).
-chunk_64 takes it too: `func_80091FB4`'s bitfield store masks stay in the
+chunk_64 takes it too: `PoseBlend`'s bitfield store masks stay in the
 loop without it (262 off; 9 with), and nothing else in the chunk changes. chunk_33 too: `func_800549EC` keeps
 the 0x42 its loop compares bikes' kinds with in a saved register.
 So does chunk_17: `func_80034D60`'s points loop stores a constant 1 from
@@ -176,7 +176,7 @@ and three stack vectors' addresses in saved registers and reloads -1,
 0x400 and 1 through `$t0` at their uses, hoisted pseudos left without a
 register (333 off without the flag, 61 with; no other function of the
 chunk changes).
-So does chunk_62: `func_8008D880` reloads a bound (0x3FFFF, from a stack
+So does chunk_62: `IkTurnTwoBones` reloads a bound (0x3FFFF, from a stack
 slot), -0x40000 and its tables' addresses through `$t8` and `$t9` inside
 its loop, hoisted by the flag and left without a register; without it
 GCC loads them in place and has `$t7` free, which it then takes for every
@@ -243,7 +243,7 @@ registers (`$t5`/`$t8`) were reloaded in the other order: read the
 order with their registers, and find the order that gives the original's
 rotation. Then move the *set* of the value that must come first above
 the other's in sched1's order: a `do { } while (0)` between them is a
-barrier sched1 doesn't cross. chunk_63's `func_8008F368`: `pts =
+barrier sched1 doesn't cross. chunk_63's `AnimDrawKind1`: `pts =
 model->m_14;` written after the `do { last = ng; } while (0);` but
 above `last -= 1;` gave `pts` `$t5` and `last` `$t8`, as the original's;
 a sweep of the block's statement orders from there went 14 to 13.
@@ -788,7 +788,7 @@ at each position.
   lists. A store through a pointer to a local (`s = &sub`) and a plain
   global's load never depend on each other (a stack base and a global
   can't alias, and a field through a pointer can't alias a plain global
-  either). chunk_63's `func_8008F368` loads `D_800C8C70` above the packet
+  either). chunk_63's `AnimDrawKind1` loads `D_800C8C70` above the packet
   table's `0x100` and `0x80` stores; in a block-local `t` it sinks below
   the first. Loaded into a variable set twice (`e`, the ordering table's
   entry after the call) it ties with the stores at priority 1 and keeps
@@ -852,8 +852,8 @@ at each position.
 - **Copies through pointers: an inline function.** When the original
   computes both structs' addresses into registers and copies through them
   (`addiu $v1, $s0, 0x98; lw $a0, 0x98($s0); lw $a1, 4($v1)`), the copy
-  was an inline function taking pointers; chunk_64's `func_800925A8` and
-  `func_80092824` matched so, the copy loading into locals before
+  was an inline function taking pointers; chunk_64's `AnimListUpdate` and
+  `PoseInitDefaults` matched so, the copy loading into locals before
   storing.
 - **Two loads, then two stores.** chunk_21's `func_8003BD5C` copies
   pairs of words loading both before storing either; field by field, GCC
@@ -1000,7 +1000,7 @@ look for source like this: index variables stepped past their last use,
 constants written through a variable.
 
 **A loop's last update before its test, when every register is off.**
-chunk_62's `func_8008DFA0` (a square root by pairs of bits) was 45 of 45
+chunk_62's `SqrtRound` (a square root by pairs of bits) was 45 of 45
 off, parked as "registers": GCC copied the argument to `$t0` and gave the
 other values the registers after it. The original's `v <<= 2` sits in
 the delay slot of the `if (rem >= t)` branch, so it was before the test in
@@ -1307,7 +1307,7 @@ the use, with no fourth saved register.
   as `if (a) flag = 1; else if (b) flag = 1; else if (c) flag = 1;` the
   addresses are rebuilt as in the original.
 - **A value computed before the test, for the delay slot.** chunk_62's
-  `func_8008D2DC` tests `sum < d || (sum - 50 < d && flag)`, with `sum -
+  `IkSolveTwoBones` tests `sum < d || (sum - 50 < d && flag)`, with `sum -
   50` (into `$a0`) in the first branch's delay slot. Written inside the
   condition, GCC computes it after the branch and fills the slot from the
   taken side instead (one instruction more); computed into a local before
@@ -1356,7 +1356,7 @@ the use, with no fourth saved register.
   with the mask in the variable first (`ok = f & 8; ok = !ok;`) the test
   is `andi 8; sltiu 1`, the original's in chunk_16's `func_80031500`.
 - **Two identical returns kept apart.** GCC merges two `return &X;`;
-  chunk_64's `func_80091414` has the default's address built twice, which
+  chunk_64's `PoseGetPosition` has the default's address built twice, which
   `return found ? &t[i] : &X;` at the end gave.
 - **The block laid out first is the `if`'s.** chunk_26's `func_80046B78`
   sets a flag to 0 or 1 after a chain of tests; the original has the 0
@@ -1726,7 +1726,7 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   `addiu ..., 0x20` at its end are the fields' pointers of `s[i].m_xx`;
   written `for (...; i++, s++)` with `s->m_xx` it was 94 of 100 off,
   with `s[i].m_xx` 13 (and 0 after two register fixes).
-- **The element and the next one's address.** chunk_64's `func_800913C0`
+- **The element and the next one's address.** chunk_64's `AnimLinkParents`
   keeps the element and its successor (computed early, in a delay slot):
   `Chan64 *c = p++;` at the top of the loop. Stepping `c++` at the bottom
   gave pointers to the fields instead.
@@ -2105,7 +2105,7 @@ later branch (`p[0] = 0x09000000`), declared in the block that uses it
 block (`(s8 *)(sp + 0x3D0)`, `sp` itself a constant) rather than from the
 literal, the indexed adds also keep the pointer as their first operand
 (`addu $v1, $t6, $v1`); from the literal they swap. **Case:** chunk_63's
-`func_8008F368` (Group 4ah).
+`AnimDrawKind1` (Group 4ah).
 
 **A sum's last steps in a variable set twice.** For a depth index built
 as `z + a + b + c - d` then masked, where the original keeps the first
@@ -2113,7 +2113,7 @@ adds in the mfc2'd `z`'s register, the subtraction in a register of its
 own and the mask back in the first one: `z += a; z += b; y = z + c; y =
 (y - d) & 0x1FF;`. One expression, `z +=` throughout or the subtraction
 as its own statement each tie a different pair (chunk_63's
-`func_8008F368`, 120 combinations swept, Group 4ah).
+`AnimDrawKind1`, 120 combinations swept, Group 4ah).
 
 ### Temporaries and folding
 
@@ -2326,7 +2326,7 @@ as its own statement each tie a different pair (chunk_63's
   with it. Don't take `x - (1 - w)` for it because it scores better: that
   ends in an `addu` and means something else.
 - **Each step its own statement, for a long function's registers.**
-  chunk_62's `func_8008D2DC` (a two-bone solver, 361 instructions, eight
+  chunk_62's `IkSolveTwoBones` (a two-bone solver, 361 instructions, eight
   values spilled) keeps every coordinate in one saved register from load
   to store: `dx = c->m_54.vx; dx <<= s; dx -= bx;`, `rx *= h; rx >>= 12;
   rx += px;`, `dx >>= s;` before its store. Each expression written whole
@@ -2553,7 +2553,7 @@ as its own statement each tie a different pair (chunk_63's
   stays in a register for the stores through it, where `&o->a[i].f`
   written out folds the field's offset into each store (`sh $v1,
   0x14($a0)`, then `addiu $a0, $a0, 0x14` for the rest). chunk_62's
-  `func_8008E0C4` matched with two (the permuter found the first). Its
+  `AnimSetPose` matched with two (the permuter found the first). Its
   struct copy also needed the source read through a pointer, all three
   fields into locals before the stores: the original then reads the first
   field from the stack and the other two from the registers just stored.
@@ -2873,7 +2873,7 @@ as its own statement each tie a different pair (chunk_63's
 - **Declaration order sets stack slots.** GCC 2.91.66 gives locals stack
   slots in their declaration order, so two locals swapped in the frame are
   declared the other way round: `func_800167F8`'s `b`, then `a`.
-  The same for spilled registers: chunk_62's `func_8008D2DC` spills
+  The same for spilled registers: chunk_62's `IkSolveTwoBones` spills
   eight locals through `$t2`, at 0x10 to 0x2C in the order they're
   declared (the base's three coordinates, the child, the offset's three,
   then the height); with the height declared before the offset it took
@@ -2885,7 +2885,7 @@ as its own statement each tie a different pair (chunk_63's
   address is taken is first a pseudo (`ADDRESSOF`); its stack slot is only
   given once the address is known to escape, after every other local has
   one, whatever the declaration order or block. chunk_64's
-  `func_80091FB4` has a zeroed `Pack64` (4 bytes) and an `Ent64` (8 bytes,
+  `PoseBlend` has a zeroed `Pack64` (4 bytes) and an `Ent64` (8 bytes,
   aligned 2, so `BLKmode` and given its slot at its declaration) as
   defaults; the original has the `Pack64` at 0 and the `Ent64` at 8,
   GCC gave the `Ent64` 0 and the `Pack64` 8. Declaring the `Pack64` as
@@ -3030,9 +3030,9 @@ as its own statement each tie a different pair (chunk_63's
 - **`new[]` and `delete` in C++ chunks.** An empty loop counting down to
   -1 after `__builtin_vec_new` is GCC's loop over the elements for an
   empty constructor: give the class one (`Buf63() {}`, chunk_63's
-  `func_80090AB8`). A test for 0 before `__builtin_delete` is in the
+  `AnimUseScratchMatrices`). A test for 0 before `__builtin_delete` is in the
   source for a struct without a destructor: `if (s) { delete s; }`
-  (`func_80090B80`).
+  (`AnimRestoreMatrices`).
 - **A post-increment tested as a byte.** An `lbu`, the `+ 1` stored, and
   the old value masked with `andi 0xFF` before its compare is a
   post-increment tested unsigned: `(u8)b->m_40++ < 7` (chunk_34's
@@ -3211,7 +3211,7 @@ as its own statement each tie a different pair (chunk_63's
   before adding them, write the loads as locals and the sums as `+=`
   statements before the call; summed inside the argument list, GCC loaded
   the pointer first and the angles into other registers (chunk_64's
-  `func_800910EC`, from 6 off to 0).
+  `AnimPoseMatrices`, from 6 off to 0).
 - **Unused locals.** A frame bigger than its variables need means the
   original had locals the optimiser dropped: `int unused[6];` gives
   `func_8001184C`'s 0x30-byte frame.
@@ -4107,7 +4107,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   written as one (`(a->*a->m_2C)(&m)`, the member declared `void
   (Anim17::*m_2C)(MATRIX *)`) it comes out in that shape. A member
   function can be named for its symbol with `__asm__` (`void Draw(MATRIX
-  *m) __asm__("func_8008FD74");`), and `tab[1] = &Anim17::Draw;` gives the
+  *m) __asm__("AnimDrawKind1Lit");`), and `tab[1] = &Anim17::Draw;` gives the
   original's three stores (0, -1, the address). chunk_17's
   `func_8003442C`.
   When the original sets the argument (`addiu $a1, $sp, 0x10`) before
@@ -4215,7 +4215,7 @@ with the quotient in `$a0`; `int h = m << 12; h = (h / a[1]) << 5;
 return (g->m_y >> 8) - h;` ties the quotient to the divisor and leaves
 `q << 5` to take `$a0` (2 off to a match). Reusing a variable that's live
 earlier does the same but moves that variable's register too.
-chunk_63's `func_8008F368` (group 4ag, 36 to 34 aligned): its first
+chunk_63's `AnimDrawKind1` (group 4ag, 36 to 34 aligned): its first
 quotient `d / (w * 3)`, in a dead `sh` (the scale's shift, read in the
 first block) rather than in `k`, which is set again later, moves the
 scale's copy to the original's `$t2`; `k`, `sc`, a fresh local and the
@@ -4229,12 +4229,12 @@ register that a busier value then skips (`$t0` taken first, the
 parameter `m` in `$t1` around it), look for a later value in the same
 register and make them one variable: its references in a loop count
 (loop depth) and lift the pair over the others. chunk_63's
-`func_8008F368` (group 4ai, 25 to 17 aligned with the next): the model's
+`AnimDrawKind1` (group 4ai, 25 to 17 aligned with the next): the model's
 `size` (one `MULSHIFT` in, one out, before the face loop) and the face
 loop's packet size (`0x20` or `0x28`, the pointer's step), both `$t0`
 in the original; in two variables `size` came 50th and took `$t3`. One
 variable took `$t0` and moved `m` to `$t1`, as the original's, and with
-it every global register that had been one off. `func_8008FD74` the
+it every global register that had been one off. `AnimDrawKind1Lit` the
 same (103 to 98).
 
 **Two quotients of one dividend: the dividend in a block-local
@@ -4248,7 +4248,7 @@ references (the load, the shift, both `div`s, the `ctc2`) outrank the
 first quotient's (tied to `w * 3`), so it takes `$v1` before that one
 does; in a variable that's global (set elsewhere too, like `sh` or `k`)
 there is no tie and the second quotient goes elsewhere. chunk_63's
-`func_8008F368` (21 to 17 aligned; `d` or a fresh `q1` for the first
+`AnimDrawKind1` (21 to 17 aligned; `d` or a fresh `q1` for the first
 quotient the same).
 
 **Equal priorities go to the lower pseudo: declare in the original's
@@ -4256,7 +4256,7 @@ order.** Global alloc sorts by priority, then by pseudo number, and a
 named variable's pseudo is made at its declaration. Two values loaded
 the same way (references and lengths equal) take registers in the order
 they're declared, whatever their statements' order. chunk_63's
-`func_8008F368` loads a point's four words for the next `mtc2`s as `lw x0;
+`AnimDrawKind1` loads a point's four words for the next `mtc2`s as `lw x0;
 lh z0; lw x1; lh z1` with `x1` in `$t0` and `z0` in `$t1`: the loads in
 that order with `int x0, z0_, x1, z1;` gave `z0` the `$t0`; `int x0, x1,
 z0_, z1;` gives the original's (38 to 36 aligned).
@@ -5028,7 +5028,7 @@ ties the `or`'s result to the shift's register. When the original's `or`
 has the low half's register as its destination and first operand (`or
 $v0, $v0, $v1` with the low half loaded into `$v0`), shift the variable
 in place first: `a <<= 16; GTE_SET_V0(b | a, e);` is `(ior b a)`, and the
-result shares `b`'s register (chunk_62's `func_8008D880`, with the
+result shares `b`'s register (chunk_62's `IkTurnTwoBones`, with the
 `mfc2`s' variables then swapped to match: 9 to 0).
 
 **A value first set where it's declared is live from there.** chunk_57's
@@ -5050,7 +5050,7 @@ table's address before `f * 4`; the original computes `f << 2` first.
 gives `h + 2i` with `h` as the first operand where the original has it
 (`func_8008388C`, 37 to 32 aligned).
 
-**A fresh pointer for a last use.** `func_8008D880` reused its loop's
+**A fresh pointer for a last use.** `IkTurnTwoBones` reused its loop's
 matrix pointer `m` for one last `m = c->m_10; m->t[0] += px; ...` after
 the loop; the original has a different register there (`$a1`, the loop's
 is `$t0`). A block-local `MATRIX *t = c->m_10;` is a pseudo of its own
@@ -5106,7 +5106,7 @@ When the permuter wins with a fresh copy of a block-local value, what the
 copy changes is often only that the value now lives in a pseudo set in two
 places: global, not local, so it leaves local alloc's ranking and the
 other locals move. The original's reason is usually one variable for two
-things. chunk_63's `func_8008F368` (group 4al): `k2 = sh; sc = 0x1000 <<
+things. chunk_63's `AnimDrawKind1` (group 4al): `k2 = sh; sc = 0x1000 <<
 k2;` (13 to 10 aligned) is the model's shift kept in the variable that
 later holds the clamped quotient (`sh = 0x7FFF000 / (sz + r); if (k < sh)
 sh = k;`), the same 10 with no copy: the scratchpad's base then takes the
@@ -5183,7 +5183,7 @@ original's `$a1`.
   result back in the operand's register, the intermediate elsewhere) or
   `sra $v0, $v1, 23` from a load that then dies, local alloc didn't tie
   the result to the dying operand: the result is a variable set more than
-  once. chunk_63's `func_8008F368` reuses the channel's flags for both
+  once. chunk_63's `AnimDrawKind1` reuses the channel's flags for both
   translations (`int fl = c->m_36; ... GTE_CFC2(fl, 3); fl = (fl << 16)
   >> 23; Tab63(t, fl); GTE_CFC2(fl, 4); fl >>= 7;`) and one `x` for the
   groups' two rows (`x = (short)cm[6] >> 7; Tab63(..., x); x = (short)
@@ -5196,7 +5196,7 @@ original's `$a1`.
   part is one expression into a new variable (each temporary dies into
   the next and is tied to it, all in the mfc2'd `z`'s `$a3`) and the
   rest is that variable set again (`y = z + tab[i] + tab5[j]; y = y + b
-  - m10;`: the second set isn't tied). chunk_63's `func_8008F368`, 53
+  - m10;`: the second set isn't tied). chunk_63's `AnimDrawKind1`, 53
   to 44 aligned; `z += ...` statements put the whole chain in `z`'s
   quantity (a short life, the first register), and one expression for
   all of it ties every add into `$a3`.
@@ -5208,7 +5208,7 @@ original's `$a1`.
   (chunk_63's two drawing functions, 2 each).
 - **An `lhu` into a reload register: a `u16` asm operand.** #716's
   reload-loaded asm input (combine folds a load used once into the asm's
-  operand) only works for a plain `mem`: chunk_63's `func_8008FD74`
+  operand) only works for a plain `mem`: chunk_63's `AnimDrawKind1Lit`
   passes two halfwords to `ctc2` (`lui $t9; lhu $t9, 0x3E8($t9); ctc2
   $t9, $13`), and through an inline returning `int` the operand is a
   `zero_extend`, which isn't a general operand, so it stays a pseudo
@@ -5448,7 +5448,7 @@ two (or two merged into one).
     is hoisted by loop.c, in the order they appear, as the original's
     set-ups before the loop. Declared with an initialiser before the loop
     they get the registers but set up in the wrong order; plain `&out`
-    expressions aren't hoisted at all (chunk_64's `func_80092684`). One
+    expressions aren't hoisted at all (chunk_64's `AnimListDraw`). One
     such pointer can also swap two scratch vectors' registers into the
     original's (chunk_61's `func_8008BA50`).
   - *A loop invariant set inside an `if`.* `frame - 2` kept in `$fp` came
@@ -5561,7 +5561,7 @@ two (or two merged into one).
   an `int` that is tested and divided by (`e = (short)h; b = e ? x / e :
   0;`), gives the original's. Read after the difference that uses the
   same field, or CSE reuses that load.
-- **A call in both branches.** chunk_64's `func_8009243C` passes either
+- **A call in both branches.** chunk_64's `TrackStart` passes either
   its argument or a field to one call; the original copies both
   candidates into registers before the stores ahead of it (the
   argument already in `$a1`). `if (b) f(p, b); else f(p, t->m_10);`
@@ -6001,7 +6001,7 @@ two (or two merged into one).
   asm("$9")` set before each move, which a variable of its own set to 0
   can't replace: it lands in `$a2`, 8 aligned).
 - **Short GTE functions are often C.** splat marks any function with a
-  `mtc2`/`mfc2` hand-written. chunk_62's `func_8008D27C` (three `mtc2`s,
+  `mtc2`/`mfc2` hand-written. chunk_62's `SquaredLength3` (three `mtc2`s,
   `sqr`, three `mfc2`s and two adds) matched with `GTE_MTC2`,
   `GTE_SQR0()` and `GTE_MFC2`, the first add written between the second
   and third `mfc2` (`a += b;`) where the original has it. One that ends
@@ -6032,7 +6032,7 @@ two (or two merged into one).
   through `$t4` and `$t5` and keep a `mult` apart from its `mflo` across
   GTE moves: two `register` locals in `$12` and `$13`, and the multiply and
   `mflo` as `asm`s of their own, give both exactly.
-- **A column's two moves in one `asm`.** chunk_62's `func_8008D880`
+- **A column's two moves in one `asm`.** chunk_62's `IkTurnTwoBones`
   rotates a matrix column by column, each column's two words loaded
   before both `mtc2`s (`lh`, `lh`, `lhu`, `sll`, `or`, `mtc2 $0`, `mtc2
   $1`): `GTE_SET_V0(xy, z)` and the like for vectors 1 and 2. As two
@@ -6165,7 +6165,7 @@ two (or two merged into one).
   The same holds for a branch's registers: chunk_20's `func_8003AB24`
   compares with `bne $s4, $v0` (the found item first), which `p ==
   &s->m_4C[g].m_08[j]` gave; the other order swapped them.
-- **Add into the locals, then store.** chunk_62's `func_8008D168` adds
+- **Add into the locals, then store.** chunk_62's `AnimTreePositions` adds
   an offset to a vector into a local: with the three loads first, `x +=
   b->vx; y += b->vy; z += b->vz; t.vx = x; ...` matched, `t.vx = x +
   b->vx` took other registers. chunk_44's `func_80069FB8` the same with
@@ -6317,7 +6317,7 @@ asm with the address as its operand keeps it in one register (chunk_53's
 isn't the original's yet).
 
 **The big drawing functions, written from scratch (chunk_63's
-`func_8008F368`, `func_8008FD74`).** What got two 640- and 850-instruction
+`AnimDrawKind1`, `AnimDrawKind1Lit`).** What got two 640- and 850-instruction
 GTE functions to the original's size and frame, in the order it mattered:
 
 - **A constant in a reload register inside a loop means
@@ -6326,7 +6326,7 @@ GTE functions to the original's size and frame, in the order it mattered:
   constant whose pseudo got no register, rebuilt by reload at its use.
   With the flag the face loop's other constants (0x09000000, 0xC0000000,
   the depths' table) went into saved registers as the original's, and
-  `func_8008F368` went from 349 to 245 aligned; the chunk's six other
+  `AnimDrawKind1` went from 349 to 245 aligned; the chunk's six other
   functions still match with it. chunk_65's `func_800948EC` compares
   with -1 through `addiu $t2, $zero, -0x1` (`$t2` a reload register):
   the same flag gave it (46 to 42 aligned), where a local `int none =
@@ -6344,9 +6344,9 @@ GTE functions to the original's size and frame, in the order it mattered:
   register and is rebuilt per use (the same as chunk_53's code tables
   above). As `*(int *)0x1F8003F0` in the loop, the whole address is a
   loop constant and `-fmove-all-movables` hoists it into a saved register
-  (`func_8008FD74` grew 100 instructions and spilled its arguments). If
+  (`AnimDrawKind1Lit` grew 100 instructions and spilled its arguments). If
   the pointer has many references it gets a register after all
-  (`func_8008FD74`'s, with 17, takes `$s7`; still open).
+  (`AnimDrawKind1Lit`'s, with 17, takes `$s7`; still open).
 - **A copy right before the first use: the value in a variable of its
   own, assigned to the long-lived one there.** `addu $t2, $a0, $zero`
   just before `sra $v0, $t2, 8`, `$a0` holding `0x1000 << sh` since the
@@ -6354,7 +6354,7 @@ GTE functions to the original's size and frame, in the order it mattered:
   `scale` lives past later branches, so CSE makes it the first register
   of the two and keeps the copy (and `$a0` dies there, free for the next
   value); written as one assignment there's no copy
-  (`func_8008F368`/`func_8008FD74`).
+  (`AnimDrawKind1`/`AnimDrawKind1Lit`).
 - **`goto` the inner loop's test, not `continue`, when the original fills
   a branch's delay slot with the inner loop's count = 0.** `bnez $v0,
   .L...; addu $t6, $zero, $zero` at the top of the outer loop: `nf = 0`
@@ -6368,7 +6368,7 @@ GTE functions to the original's size and frame, in the order it mattered:
 - **A `do { } while (0)` macro with an `if`/`else`, in a loop, can lose
   an arm to the end of the function.** chunk_60c's `SPLIT60` (a value
   split into 15-bit halves, an `if`/`else` on its sign) compiled in place
-  in its function, but in `func_8008F368`'s loop the jump pass moved one
+  in its function, but in `AnimDrawKind1`'s loop the jump pass moved one
   arm of each of the three to after the function's epilogue (a `j` there
   and back). As a statement expression (`({ ... })`) both arms stay in
   place, as the original's.
@@ -6380,7 +6380,7 @@ GTE functions to the original's size and frame, in the order it mattered:
   keeps the address a constant (the inliner substitutes the constant for
   the argument, no register, nothing to hoist): `lui $t8; lw $t8,
   0x3DC($t8)` per read and `sw` through `$at` per store, as chunk_63's
-  `Tab63` stores had been all along (`func_8008FD74`, 498 to 413 with the
+  `Tab63` stores had been all along (`AnimDrawKind1Lit`, 498 to 413 with the
   next).
 - **A loop invariant copied to a stack slot at the loop's entry is the
   loop pass's, not a variable.** `sw $s5, 0x50($sp)` after the loop's
@@ -6389,7 +6389,7 @@ GTE functions to the original's size and frame, in the order it mattered:
   subtraction as a copy of the value CSE already had. A `last` variable
   set at the top computed it once into its own slot instead; `{ int t =
   ng - 1; i = a->m_00 + t; }` with `i == ng - 1` in the loop gave the
-  original's frame (`func_8008FD74`, 385 to 268).
+  original's frame (`AnimDrawKind1Lit`, 385 to 268).
 - **Loads before stores: the values in locals first.** The original
   loads three or four shorts from the scratchpad, then stores them into
   the packet; through `p[6] = *(short *)(a + 6)` each store waits for its

@@ -17,6 +17,53 @@ _vt.6Cobjet = 0x800C4978; // size:0x10
 // Sizes splat gets wrong
 func_8004AF0C = 0x8004AF0C; // type:func size:0xB0 (switch cases end in jr $ra)
 
+// The animated models: their channels, poses, tracks, bounds and drawing
+// (chunks 62-64). Plain names: the draw functions are methods (called through
+// the pointer-to-member table gAnimDrawByKind) of a class whose name isn't
+// known yet, so they get their mangled names once it is.
+AnimTreePositions = 0x8008D168; // type:func
+SquaredLength3 = 0x8008D27C; // type:func
+Length3 = 0x8008D2B0; // type:func
+IkSolveTwoBones = 0x8008D2DC; // type:func
+IkTurnTwoBones = 0x8008D880; // type:func
+SqrtRound = 0x8008DFA0; // type:func
+ChanEaseOffset = 0x8008E054; // type:func
+AnimSetPose = 0x8008E0C4; // type:func
+AnimSetPoseListed = 0x8008E1F8; // type:func
+AnimSetAnglesListed = 0x8008E354; // type:func
+AnimEasePoseListed = 0x8008E46C; // type:func
+AnimSetModel = 0x8008E658; // type:func
+AnimDrawKind0 = 0x8008E70C; // type:func
+AnimDrawKind1 = 0x8008F368; // type:func
+AnimDrawKind1Lit = 0x8008FD74; // type:func
+AnimUseScratchMatrices = 0x80090AB8; // type:func
+AnimRestoreMatrices = 0x80090B80; // type:func
+AnimPartBounds = 0x80090C2C; // type:func
+AnimTreeBounds = 0x80090D74; // type:func
+AnimSubtreeBounds = 0x80090E58; // type:func
+AnimChannelBounds = 0x80090F94; // type:func
+AnimPoseMatrices = 0x800910EC; // type:func
+AnimPositions = 0x800912AC; // type:func
+AnimLinkParents = 0x800913C0; // type:func
+PoseGetPosition = 0x80091414; // type:func
+PoseGetAngles = 0x800914AC; // type:func
+PoseCopy = 0x80091544; // type:func
+PoseBlend4 = 0x800916B0; // type:func
+PoseBlend = 0x80091FB4; // type:func
+TrackFindKey = 0x800923F0; // type:func
+TrackStart = 0x8009243C; // type:func
+TrackPlay = 0x80092480; // type:func
+AnimListUpdate = 0x800925A8; // type:func
+AnimListDraw = 0x80092684; // type:func
+PoseInitDefaults = 0x80092824; // type:func
+RotMatrixFromAngles = 0x800928CC; // type:func
+PosFromVec = 0x800928FC; // type:func
+gAnimDrawByKind = 0x800C8D34;
+gPoseDefaultPositionRefs = 0x800CBE58;
+gPoseDefaultAnglesRefs = 0x800CBE5C;
+gPoseDefaultPosition = 0x800CBE60;
+gPoseDefaultAngles = 0x800CBE68;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

@@ -949,24 +949,24 @@ nonmatching D_800CBE50, 0x8
 dlabel D_800CBE50
     /* 800CBE50 */ .space 0x08
 
-nonmatching D_800CBE58, 0x4
+nonmatching gPoseDefaultPositionRefs, 0x4
 
-dlabel D_800CBE58
+dlabel gPoseDefaultPositionRefs
     /* 800CBE58 */ .space 0x04
 
-nonmatching D_800CBE5C, 0x4
+nonmatching gPoseDefaultAnglesRefs, 0x4
 
-dlabel D_800CBE5C
+dlabel gPoseDefaultAnglesRefs
     /* 800CBE5C */ .space 0x04
 
-nonmatching D_800CBE60, 0x8
+nonmatching gPoseDefaultPosition, 0x8
 
-dlabel D_800CBE60
+dlabel gPoseDefaultPosition
     /* 800CBE60 */ .space 0x08
 
-nonmatching D_800CBE68, 0x18
+nonmatching gPoseDefaultAngles, 0x18
 
-dlabel D_800CBE68
+dlabel gPoseDefaultAngles
     /* 800CBE68 */ .space 0x18
 
 nonmatching D_800CBE80, 0x4

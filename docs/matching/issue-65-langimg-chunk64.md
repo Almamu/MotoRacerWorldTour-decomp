@@ -1,7 +1,7 @@
 # The game's chunk_64: animation tables and tracks (#65)
 
 Animation tables (`Tab64`) with two kinds of entries by id, each with a
-default (`D_800CBE60`, three shorts; `D_800CBE68`, three 10-bit
+default (`gPoseDefaultPosition`, three shorts; `gPoseDefaultAngles`, three 10-bit
 coordinates packed in a word), set up the first time they're needed.
 
 Tracks (`Track64`, keys of a 0x1C-byte pose and a time) and what plays
@@ -23,60 +23,60 @@ One file, `src/langimg/chunk_64.cpp`, 0x800910EC-0x80093150.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
+globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAngles`.
 
 ## Notes
 
-- **Two default returns kept apart.** `func_80091414` and `func_800914AC`
-  return the default from two places. With two `return &D_800CBE60;`
-  GCC merged them; `return found ? &t->m_10[i] : &D_800CBE60;` at the
+- **Two default returns kept apart.** `PoseGetPosition` and `PoseGetAngles`
+  return the default from two places. With two `return &gPoseDefaultPosition;`
+  GCC merged them; `return found ? &t->m_10[i] : &gPoseDefaultPosition;` at the
   end kept the second one. The table's count is read from the field each
   time (no local), which gave the original's copy of it before the loop.
-- **A "next" pointer.** `func_800913C0` walks its channels with the
+- **A "next" pointer.** `AnimLinkParents` walks its channels with the
   element and the next one's address: `Chan64 *c = p++;` at the top of
   the loop matched; `c++` at the bottom gave two derived pointers.
-- **Loads first, through locals.** `func_800928FC` copies three halves of
+- **Loads first, through locals.** `PosFromVec` copies three halves of
   a vector's words, loading all three before storing:
   `short x = s->m_00; ...` and then the stores.
-- **Inline functions with pointer parameters.** `func_800925A8` copies a
-  position through pointers held in registers, and `func_80092824` zeroes
+- **Inline functions with pointer parameters.** `AnimListUpdate` copies a
+  position through pointers held in registers, and `PoseInitDefaults` zeroes
   two stack vectors through a pointer and packs one into a word. Each
   matched written as small inline functions taking pointers
   (`func_800925A8_cpy(&o->m_10, &o->m_98)`), the copy loading into locals
   first.
-- **An index in a variable.** `func_80092480` computes the next key's
+- **An index in a variable.** `TrackPlay` computes the next key's
   offset as `(k + 1) << 5`; `&keys[k + 1]` folded into `a + 0x20`, and an
   `int j = k + 1;` declared before the first key's address kept it. Its
   registers still differ; parked.
-- **Parked.** `func_8009243C` moves its track to `$v1` and its fourth
+- **Parked.** `TrackStart` moves its track to `$v1` and its fourth
   argument to `$a1` first; none of the ways of choosing the default did.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800910EC` | matches | the channels posed under a root matrix |
-| `func_800912AC` | matches | each channel's position |
-| `func_800913C0` | matches | channels refreshed |
-| `func_80091414`, `func_800914AC` | match | an entry by id, or the default |
-| `func_80091544` | matches | a table copied into another |
-| `func_800916B0` | parked | four poses blended into one (271 aligned, registers and spills) |
-| `func_80091FB4` | matches | two poses blended (second wave: the default as two entries) |
-| `func_800923F0` | matches | the last key at or before a time |
-| `func_8009243C` | matches | a track started (Group 4 pass) |
-| `func_80092480` | matches | a track played to a time |
-| `func_800925A8` | matches | a list of objects updated |
-| `func_80092684` | matches | each object's matrix from the eye's, then its call |
-| `func_80092824` | matches | the defaults set up |
-| `func_800928CC` | matches | a vector's shorts passed on |
-| `func_800928FC` | matches | a vector's words to shorts |
+| `AnimPoseMatrices` | matches | the channels posed under a root matrix |
+| `AnimPositions` | matches | each channel's position |
+| `AnimLinkParents` | matches | channels refreshed |
+| `PoseGetPosition`, `PoseGetAngles` | match | an entry by id, or the default |
+| `PoseCopy` | matches | a table copied into another |
+| `PoseBlend4` | parked | four poses blended into one (271 aligned, registers and spills) |
+| `PoseBlend` | matches | two poses blended (second wave: the default as two entries) |
+| `TrackFindKey` | matches | the last key at or before a time |
+| `TrackStart` | matches | a track started (Group 4 pass) |
+| `TrackPlay` | matches | a track played to a time |
+| `AnimListUpdate` | matches | a list of objects updated |
+| `AnimListDraw` | matches | each object's matrix from the eye's, then its call |
+| `PoseInitDefaults` | matches | the defaults set up |
+| `RotMatrixFromAngles` | matches | a vector's shorts passed on |
+| `PosFromVec` | matches | a vector's words to shorts |
 | `func_80092918` | matches | a sprite's matrix from the camera (Group 4 pass) |
 | `func_80092AD4` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
 | `func_80092C70` | matches | a face transformed, clipped against four planes, projected and drawn as a fan (Group 4ad) |
 
 ## Second pass
 
-- `func_800912AC`: each channel's position, through its owner's matrix
+- `AnimPositions`: each channel's position, through its owner's matrix
   (with an offset for flag 0x40) or copied from what it follows. The
   offset is added the chunk_62 way (the three loads, then the adds, then
   the stores), and the loop steps the channel before the count
@@ -84,14 +84,14 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 
 ## Group C follow-up
 
-- `func_80091544`: a table's entries copied into another's (all at once
-  when a count is -1, else one by one by id through `func_80091414` and
-  `func_800914AC`), the rest set to the defaults (`func_8008D0FC`,
+- `PoseCopy`: a table's entries copied into another's (all at once
+  when a count is -1, else one by one by id through `PoseGetPosition` and
+  `PoseGetAngles`), the rest set to the defaults (`func_8008D0FC`,
   `func_8008D148`). The 8-byte entries are copied with the table's base
   read into a local and indexed (`Ent64 *o = d->m_10; ... o[i].m_00 =
   x;`), the three values loaded first; through `&d->m_10[i]` the address
   came out before the loads.
-- `func_800910EC` written and parked (81 off): the channels posed in the
+- `AnimPoseMatrices` written and parked (81 off): the channels posed in the
   model's order under a root matrix. GCC hoists the scratch matrix's
   address out of the loop into a saved register where the original
   computes it at each use, and the order list and the root are in swapped
@@ -100,7 +100,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 
 ## Inline helpers and small symbols
 
-- `func_800910EC` (the channels posed under a root matrix): 82 off to 6.
+- `AnimPoseMatrices` (the channels posed under a root matrix): 82 off to 6.
   The rotation's call goes through an inline function (`Rot64(&t, c)`), so
   the scratch matrix's address is computed for the call and for `out` as
   the original's instead of being hoisted into a saved register (#289's
@@ -112,7 +112,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 
 ## Group C: more functions
 
-- `func_800910EC` (the channels posed under a root matrix) matches, from 6
+- `AnimPoseMatrices` (the channels posed under a root matrix) matches, from 6
   off. Inside its rotation helper `Rot64` the original loads the first
   angle, the part pointer and the other two angles, then adds the part's
   offsets: written as four loads into locals followed by three `+=`, it
@@ -121,7 +121,7 @@ globals `D_800CBE58`, `D_800CBE5C` and `D_800CBE68`.
 
 ## The `$fp` pass
 
-`func_80092684` matches: each object with a model gets its matrix from the
+`AnimListDraw` matches: each object with a model gets its matrix from the
 eye's (an identity's translation, through `func_80098674` and
 `func_8009887C`), then its animation and its call through the pointer to
 member at 0x2C (`(o->*o->m_2C)(0)`, GCC 2's virtual or not test). Nine
@@ -156,12 +156,12 @@ inline doing all six loads first (`VecSub64`).
 ## Group 4: the pose blend, `-fmove-all-movables`
 
 - **The chunk takes `-fmove-all-movables` now** (the Makefile's
-  `langimg.chunk_64_CFLAGS`). `func_80091FB4` keeps the bitfield masks
+  `langimg.chunk_64_CFLAGS`). `PoseBlend` keeps the bitfield masks
   of its stores (`-0x400`, `0xFFF003FF`, `0xC00FFFFF`) and its constants
   in registers across the loop only with it (262 off without, 9 with);
   every matched function of the chunk still matches, and the other parked
   ones are as far off either way.
-- `func_80091FB4` (parked, 9 off) blends two poses into a third by `t`:
+- `PoseBlend` (parked, 9 off) blends two poses into a third by `t`:
   the channel count is the smallest of the three (the first two compared
   as bytes shifted left by 24), each channel's entry taken from the
   table directly or by its id (`m_03`, as chunk_62's), a zero entry
@@ -178,11 +178,11 @@ inline doing all six loads first (`VecSub64`).
   entries' stack slots are swapped; they come out right only with
   another form of those loads (`int w = sa->m_04; int x = ...; int bx =
   ...; int dx = bx - x;`), which rotates three registers instead.
-- `func_8009243C` matches: the call to `func_80091544` written in both
+- `TrackStart` matches: the call to `PoseCopy` written in both
   branches (`if (b) f(..., b); else f(..., t->m_10);`). With the argument
   chosen first, as an `if` or a ternary, GCC didn't copy the track to
   `$v1` and the pose to `$a1` ahead of the stores.
-- `func_80092480` (still parked, 12 off): the keys' offsets computed as
+- `TrackPlay` (still parked, 12 off): the keys' offsets computed as
   `k << 5` and `(k + 1) << 5` in locals give the original's order of the
   shifts (no more runs out of place), but the base is still added first
   and the registers are one off.
@@ -190,7 +190,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Second wave
 
-- `func_80091FB4` matches. Its two defaults' stack slots were swapped
+- `PoseBlend` matches. Its two defaults' stack slots were swapped
   because the angles' one (`Pack64 z`, 4 bytes) is a pseudo until its
   address is seen to escape (GCC's `ADDRESSOF`), so it gets its slot after
   every other local, the positions' `Ent64` (8 bytes but aligned 2,
@@ -201,7 +201,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Group 5, wave 4
 
-- `func_80092480` (a track played to a time) matches, from 12 off. A
+- `TrackPlay` (a track played to a time) matches, from 12 off. A
   permuter run took it to 1 by dropping the second key's pointer
   (`keys[j].m_1C`, `(Pose64 *)&keys[j]` at each use). Dropping the first
   key's pointer too (`keys[k].m_1C`, `&keys[k]`) fixed the last one: with
@@ -246,16 +246,16 @@ inline doing all six loads first (`VecSub64`).
   `pk + 0x1A` (the texture page); the ordering table entry is `abr * 4 +
   0x22F8` where the original adds 0x8BE first (`&ot0[abr + 0x8BE]` in the
   loop, hoisted; `abr += 0x8BE` before the branches is worse, 167).
-- `func_800916B0` (578 instructions) is compiled too: GCC's prologue, the
+- `PoseBlend4` (578 instructions) is compiled too: GCC's prologue, the
   `sub`s splat flags are `MULSHIFT`'s (`ori 0x20; sub; mfhi; sllv; mflo;
   srlv; or`), arguments spilled to the stack under register pressure. It
   blends four poses bilinearly (weights `a1`, `a2` and `0x1000` minus
-  each), `func_80091FB4`'s shape with four sources.
+  each), `PoseBlend`'s shape with four sources.
 
 ## Group 5q: the four-pose blend
 
-- `func_800916B0` written and parked (369 of 577 off aligned, 579
-  built). It's `func_80091FB4` with four sources, `(d, t, w, p, q, r, s)`:
+- `PoseBlend4` written and parked (369 of 577 off aligned, 579
+  built). It's `PoseBlend` with four sources, `(d, t, w, p, q, r, s)`:
   the channel count the smaller of `d`'s and `q`'s (as bytes shifted left
   by 24) and `r`'s; for each channel its four entries chosen as there;
   the angles (10-bit signed fields, not shifted, no wrapping) through
@@ -284,7 +284,7 @@ inline doing all six loads first (`VecSub64`).
   first `lwc2`, a packet's length and a colour's read in `do { } while
   (0)`, the count's reset after the vertex pointer, the Gouraud packet's
   length and its third colour each stored after the next read).
-- `func_800916B0` from 369 aligned to 271 (greedy: seven `do { } while
+- `PoseBlend4` from 369 aligned to 271 (greedy: seven `do { } while
   (0)`, the blend's entry pointers stepped after their index pointers, a
   colour's `y` read after its `z`, the destination's entries after the
   first source's).
@@ -322,7 +322,7 @@ inline doing all six loads first (`VecSub64`).
   `$t0`, count `$t1`, `pk + 0xE` `$t2`, `v + 0x24` `$t3`, the entry
   `$t4`, clut `$t5`, tpage `$t6`, length `$t7`.
 - Dropping the sweep's `do { } while (0)`s one at a time
-  (`func_80092C70`'s three, `func_800916B0`'s six) makes each worse: they
+  (`func_80092C70`'s three, `PoseBlend4`'s six) makes each worse: they
   stay.
 
 ## Group 4ad

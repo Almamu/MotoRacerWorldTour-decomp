@@ -486,8 +486,8 @@ each kept swap checked to keep the meaning):
   giv isn't replaceable (used after the colour's branch) and doesn't
   combine. Not committed.
 - Greedy `tools/sweep.py` passes (3 rounds each) on the big parked
-  functions of chunks 58 to 64 found nothing better: `func_8008F368`
-  (163 aligned), `func_8008FD74` (177; its only finds by position swap
+  functions of chunks 58 to 64 found nothing better: `AnimDrawKind1`
+  (163 aligned), `AnimDrawKind1Lit` (177; its only finds by position swap
   `GTE_AVSZ3_W()` after the `mfc2` of OTZ, which changes what it reads:
   rejected), `func_80092C70` (122), `func_8008C884` (145),
   `func_80085C28` (119).

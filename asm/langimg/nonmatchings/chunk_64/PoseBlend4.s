@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_800916B0, 0x904
+nonmatching PoseBlend4, 0x904
 
-glabel func_800916B0
+glabel PoseBlend4
     /* 7FEC0 800916B0 98FFBD27 */  addiu      $sp, $sp, -0x68
     /* 7FEC4 800916B4 2170A000 */  addu       $t6, $a1, $zero
     /* 7FEC8 800916B8 00100324 */  addiu      $v1, $zero, 0x1000
@@ -602,4 +602,4 @@ glabel func_800916B0
     /* 807B8 80091FA8 4000B08F */  lw         $s0, 0x40($sp)
     /* 807BC 80091FAC 0800E003 */  jr         $ra
     /* 807C0 80091FB0 6800BD27 */   addiu     $sp, $sp, 0x68
-endlabel func_800916B0
+endlabel PoseBlend4

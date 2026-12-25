@@ -16,21 +16,21 @@ struct Face62 {
     u32 m_00;
     u32 m_04;
     u32 m_08;
-    int m_0C; // the first UV and the CLUT
-    int m_10; // the second UV and the page
-    u32 m_14; // the third UV (and the fourth's, a quad's)
-    int m_18; // flags: 0x40000-0x200000 the points to keep, 11-12 a bias
+    int m_uv0Clut; // the first UV and the CLUT
+    int m_uv1Page; // the second UV and the page
+    u32 m_uv23;    // the third UV (and the fourth's, a quad's)
+    int m_flags;   // flags: 0x40000-0x200000 the points to keep, 11-12 a bias
 };
 // A model's part
 struct Part62 {
     u8 m_00[0x14];
-    u16 m_14; // how many faces
+    u16 m_faceCount; // how many faces
     u8 m_16[2];
     u16 m_18; // how many points: in threes (low byte), then one at a time
     u8 m_1A[4];
     short m_1E; // the first
-    Face62 *m_20;
-    u32 m_24;
+    Face62 *m_faces;
+    u32 m_matrix;
 };
 // A point (8 bytes)
 struct Pt62 {
@@ -38,55 +38,55 @@ struct Pt62 {
 };
 // A model: its parts
 struct Model62 {
-    short m_00; // how many parts
+    short m_partCount; // how many parts
     u8 m_02[8];
-    short m_0A;
-    Pt62 *m_0C; // its points, projected
+    short m_kind;
+    Pt62 *m_projected; // its points, projected
     u8 m_10[4];
-    Pt62 *m_14; // its points
+    Pt62 *m_points; // its points
     u8 m_18[4];
-    short m_1C; // its points' shift
+    short m_shift; // its points' shift
     short m_1E;
-    int m_20; // its size
-    s8 *m_24; // the channels, in drawing order
-    Part62 **m_28;
+    int m_size;  // its size
+    s8 *m_order; // the channels, in drawing order
+    Part62 **m_parts;
     u8 m_2C[0x14];
-    u16 m_40; // how many faces of its own
+    u16 m_faceCount; // how many faces of its own
     u8 m_42[0xA];
-    Face62 *m_4C;
+    Face62 *m_faces;
 };
 // A channel (0x80 bytes, chunk_64's Chan64)
 struct Chan62 {
     u8 m_00[0x10];
-    int m_10;
-    SVECTOR m_14;
+    int m_mat;
+    SVECTOR m_angles;
     u8 m_1C[0xC];
-    Vec62 m_28;
+    Vec62 m_offset;
     u8 m_34[2];
-    u16 m_36; // flags
+    u16 m_flags; // flags
     u8 m_38[4];
-    Part62 *m_3C;
+    Part62 *m_part;
     short m_40[3];
     u8 m_46[2];
-    Vec62 m_48;
+    Vec62 m_offsetVel;
     u8 m_54[0x2C];
 };
 // An animation's channels (chunk_64's Anim64)
 struct Anim62 {
-    u8 m_00; // how many channels
+    u8 m_count; // how many channels
     u8 m_01;
-    u16 m_02; // the channels' mask
-    Model62 *m_04;
-    Chan62 *m_08;
-    int m_0C;
+    u16 m_mask; // the channels' mask
+    Model62 *m_model;
+    Chan62 *m_chans;
+    int m_mats;
     u8 m_10[0x14];
-    short m_24; // the depth's bias
+    short m_depthBias; // the depth's bias
     u8 m_26;
-    s8 m_27;  // added to the CLUTs' high bytes
-    u32 m_28; // the colour
-    int m_2C[2];
+    s8 m_clutAdd; // added to the CLUTs' high bytes
+    u32 m_color;  // the colour
+    int m_draw[2];
     u8 m_34[2];
-    short m_36; // how many faces were drawn
+    short m_drawn; // how many faces were drawn
 };
 // Three coordinates packed in 10 bits each (chunk_64's Pack64, signed)
 struct Pack62 {
@@ -96,46 +96,46 @@ struct Pack62 {
     unsigned m_w : 2;
 };
 struct Ent62 {
-    short m_00, m_02, m_04, m_06;
+    short m_x, m_y, m_z, m_06;
 };
 // Two tables by id (chunk_64's Tab64)
 struct Tab62 {
-    u8 m_00;
-    s8 m_01;
-    s8 m_02;
-    s8 m_03; // indexed directly
-    Pack62 *m_04;
-    s8 *m_08; // the 4-byte entries' ids
-    s8 *m_0C; // the 8-byte entries' ids
-    Ent62 *m_10;
-    s8 *m_14; // a flag byte per channel (4: eased)
+    u8 m_count;
+    s8 m_posCount;
+    s8 m_angleCount;
+    s8 m_direct; // indexed directly
+    Pack62 *m_angles;
+    s8 *m_angleIds; // the 4-byte entries' ids
+    s8 *m_posIds;   // the 8-byte entries' ids
+    Ent62 *m_positions;
+    s8 *m_flags; // a flag byte per channel (4: eased)
 };
 struct Owner62 {
     u8 m_00[0x10];
-    MATRIX *m_10;
+    MATRIX *m_mat;
 };
 // A node of a tree: its child and its sibling
 struct Node62 {
-    struct Node62 *m_00;
-    Owner62 *m_04;
-    struct Node62 *m_08;
+    struct Node62 *m_child;
+    Owner62 *m_parent;
+    struct Node62 *m_next;
     u8 m_0C[4];
-    MATRIX *m_10;
+    MATRIX *m_mat;
     u8 m_14[8];
-    Vec62 m_1C;
-    Vec62 m_28;
+    Vec62 m_pos;
+    Vec62 m_offset;
     u8 m_34[2];
-    short m_36; // flags
+    short m_flags; // flags
     u8 m_38[4];
-    Vec62 *m_3C;
+    Vec62 *m_part;
     u8 m_40[8];
-    Vec62 m_48;
+    Vec62 m_offsetVel;
 };
 struct Pair62 {
     int m_00, m_04;
 };
 
-extern Pair62 D_800C8D34[];
+extern Pair62 gAnimDrawByKind[];
 // The camera (cobjet.h's Camera)
 struct Lens62 {
     u8 m_00[0x14];
@@ -147,7 +147,7 @@ struct Cam62 {
     u8 m_00[0x40];
     MATRIX m_40;
     u8 m_60[0xDC];
-    Lens62 *m_13C;
+    Lens62 *m_lens;
 };
 struct Otl62 {
     u8 m_00[4];
@@ -166,26 +166,26 @@ struct Ot62 {
     int m_0C;
     int m_10; // its nearest depth
 };
-void func_8008E70C(Anim62 *a, MATRIX *m);
+void AnimDrawKind0(Anim62 *a, MATRIX *m);
 
 int func_8009923C(Vec62 *v);
 void func_80098768(MATRIX *m, Vec62 *v, Vec62 *out);
 Vec62 *func_800997D0(Vec62 *v, Vec62 *a);
-void func_800913C0(Anim62 *a);
-Ent62 *func_80091414(Tab62 *t, int id);
-Pack62 *func_800914AC(Tab62 *t, int id);
+void AnimLinkParents(Anim62 *a);
+Ent62 *PoseGetPosition(Tab62 *t, int id);
+Pack62 *PoseGetAngles(Tab62 *t, int id);
 
-void func_8008D168(Node62 *n);
-void func_8008D2DC(struct Bone62 *o, int k);
-int func_8008D2B0(int x, int y, int z);
-int func_8008D27C(int x, int y, int z);
-u32 func_8008DFA0(u32 x);
-void func_8008E054(Node62 *o, int x, int y, int z);
-void func_8008E0C4(Anim62 *o, Tab62 *t);
-void func_8008E658(Anim62 *o, Model62 *m);
-void func_8008E1F8(Anim62 *o, Tab62 *t, int on, int *ids);
-void func_8008E354(Anim62 *o, Tab62 *t, int on, int *ids);
-void func_8008E46C(Anim62 *o, Tab62 *t, int on, int *ids);
+void AnimTreePositions(Node62 *n);
+void IkSolveTwoBones(struct Bone62 *o, int k);
+int Length3(int x, int y, int z);
+int SquaredLength3(int x, int y, int z);
+u32 SqrtRound(u32 x);
+void ChanEaseOffset(Node62 *o, int x, int y, int z);
+void AnimSetPose(Anim62 *o, Tab62 *t);
+void AnimSetModel(Anim62 *o, Model62 *m);
+void AnimSetPoseListed(Anim62 *o, Tab62 *t, int on, int *ids);
+void AnimSetAnglesListed(Anim62 *o, Tab62 *t, int on, int *ids);
+void AnimEasePoseListed(Anim62 *o, Tab62 *t, int on, int *ids);
 }
 
 // All three read first
@@ -199,17 +199,17 @@ static inline void VecCopyL62(Vec62 *d, Vec62 *s) {
     d->vz = z;
 }
 
-void func_8008D168(Node62 *n) {
-    short f = n->m_36;
+void AnimTreePositions(Node62 *n) {
+    short f = n->m_flags;
 
     if (!(f & 0x10)) {
         if (f & 0x20) {
-            Vec62 *v = n->m_3C;
+            Vec62 *v = n->m_part;
             Vec62 t;
             MATRIX *m;
 
             if (f & 0x40) {
-                Vec62 *b = &n->m_28;
+                Vec62 *b = &n->m_offset;
                 int x = v->vx;
                 int y = v->vy;
                 int z = v->vz;
@@ -222,23 +222,23 @@ void func_8008D168(Node62 *n) {
                 t.vz = z;
                 v = &t;
             }
-            m = n->m_04->m_10;
-            func_80098768(m, v, &n->m_1C);
-            func_800997D0(&n->m_1C, (Vec62 *)m->t);
+            m = n->m_parent->m_mat;
+            func_80098768(m, v, &n->m_pos);
+            func_800997D0(&n->m_pos, (Vec62 *)m->t);
         } else {
-            VecCopyL62(&n->m_1C, (Vec62 *)n->m_10->t);
+            VecCopyL62(&n->m_pos, (Vec62 *)n->m_mat->t);
         }
     }
-    if (n->m_00) {
-        func_8008D168(n->m_00);
+    if (n->m_child) {
+        AnimTreePositions(n->m_child);
     }
-    if (n->m_08) {
-        func_8008D168(n->m_08);
+    if (n->m_next) {
+        AnimTreePositions(n->m_next);
     }
 }
 
 // x * x + y * y + z * z, through the GTE's sqr
-int func_8008D27C(int x, int y, int z) {
+int SquaredLength3(int x, int y, int z) {
     int a, b, c;
 
     GTE_MTC2(x, 9);
@@ -258,34 +258,34 @@ static inline void SetVec62(Vec62 *v, int x, int y, int z) {
     v->vz = z;
 }
 
-int func_8008D2B0(int x, int y, int z) {
+int Length3(int x, int y, int z) {
     Vec62 v;
 
     SetVec62(&v, x, y, z);
     return func_8009923C(&v);
 }
 
-// A bone of a chain solved by func_8008D2DC (a channel, chunk_40's)
+// A bone of a chain solved by IkSolveTwoBones (a channel, chunk_40's)
 struct Bone62 {
     u8 m_00[8];
-    struct Bone62 *m_08; // the next
+    struct Bone62 *m_next; // the next
     u8 m_0C[4];
-    MATRIX *m_10; // its matrix
+    MATRIX *m_mat; // its matrix
     u8 m_14[8];
-    Vec62 m_1C;
+    Vec62 m_pos;
     u8 m_28[0xE];
-    u16 m_36; // flags: 0x100 stretched
+    u16 m_flags; // flags: 0x100 stretched
     u8 m_38[0x1C];
-    Vec62 m_54; // its position
-    Vec62 m_60; // towards the next
+    Vec62 m_ikPos; // its position
+    Vec62 m_ikDir; // towards the next
     u8 m_6C[4];
-    int m_70; // its length
+    int m_length; // its length
 };
 
 /* A chain of two bones bent so the third's end stays put: the middle joint
  * placed from the lengths (the bones stretched out when the end is too far),
  * the positions in 1 << (12 - k) units. */
-void func_8008D2DC(Bone62 *o, int k) {
+void IkSolveTwoBones(Bone62 *o, int k) {
     int s;
     int bx, by, bz;
     Bone62 *c;
@@ -299,27 +299,27 @@ void func_8008D2DC(Bone62 *o, int k) {
     int lim; // computed before the first test, for the delay slot
     int len;
 
-    bx = o->m_54.vx;
-    by = o->m_54.vy;
-    bz = o->m_54.vz;
+    bx = o->m_ikPos.vx;
+    by = o->m_ikPos.vy;
+    bz = o->m_ikPos.vz;
     s = 12 - k;
     bx <<= s;
     by <<= s;
     bz <<= s;
-    c = o->m_08;
-    dx = c->m_08->m_54.vx;
-    dy = c->m_08->m_54.vy;
-    dz = c->m_08->m_54.vz;
+    c = o->m_next;
+    dx = c->m_next->m_ikPos.vx;
+    dy = c->m_next->m_ikPos.vy;
+    dz = c->m_next->m_ikPos.vz;
     dx <<= s;
     dy <<= s;
     dz <<= s;
     dx -= bx;
     dy -= by;
     dz -= bz;
-    l0 = o->m_70;
-    l1 = c->m_70;
-    d2 = func_8008D27C(dx, dy, dz);
-    d = func_8008DFA0(d2);
+    l0 = o->m_length;
+    l1 = c->m_length;
+    d2 = SquaredLength3(dx, dy, dz);
+    d = SqrtRound(d2);
     dx <<= 12;
     dy <<= 12;
     dz <<= 12;
@@ -330,22 +330,22 @@ void func_8008D2DC(Bone62 *o, int k) {
     }
     sum = l0 + l1;
     lim = sum - 50;
-    if (sum < d || (lim < d && (o->m_36 & 0x100))) {
+    if (sum < d || (lim < d && (o->m_flags & 0x100))) {
         rx = dx * l0;
         ry = dy * l0;
         rz = dz * l0;
         dx *= sum;
-        o->m_36 |= 0x100;
+        o->m_flags |= 0x100;
         dy *= sum;
         rx >>= 12;
-        o->m_60.vx = rx;
+        o->m_ikDir.vx = rx;
         rx += bx;
         ry >>= 12;
-        o->m_60.vy = ry;
+        o->m_ikDir.vy = ry;
         ry += by;
         dz *= sum;
         rz >>= 12;
-        o->m_60.vz = rz;
+        o->m_ikDir.vz = rz;
         rz += bz;
         dx >>= 12;
         dx += bx;
@@ -354,22 +354,22 @@ void func_8008D2DC(Bone62 *o, int k) {
         dz >>= 12;
         dz += bz;
         dx >>= s;
-        c->m_54.vx = rx;
-        c->m_54.vy = ry;
-        c->m_54.vz = rz;
-        c->m_08->m_54.vx = dx;
+        c->m_ikPos.vx = rx;
+        c->m_ikPos.vy = ry;
+        c->m_ikPos.vz = rz;
+        c->m_next->m_ikPos.vx = dx;
         dy >>= s;
-        c->m_08->m_54.vy = dy;
+        c->m_next->m_ikPos.vy = dy;
         dz >>= s;
-        c->m_08->m_54.vz = dz;
+        c->m_next->m_ikPos.vz = dz;
         return;
     }
     ll = l0 * l0;
     a = (ll - l1 * l1 + d2) / (d * 2);
-    o->m_36 &= ~0x100;
-    rx = c->m_54.vx;
-    ry = c->m_54.vy;
-    rz = c->m_54.vz;
+    o->m_flags &= ~0x100;
+    rx = c->m_ikPos.vx;
+    ry = c->m_ikPos.vy;
+    rz = c->m_ikPos.vz;
     rx <<= s;
     rx -= bx;
     ry <<= s;
@@ -382,9 +382,9 @@ void func_8008D2DC(Bone62 *o, int k) {
     if (a > 0) {
         int e = ll - a * a;
         if (e < 0) {
-            h = func_8008DFA0(-e);
+            h = SqrtRound(-e);
         } else {
-            h = -func_8008DFA0(e);
+            h = -SqrtRound(e);
         }
         px = dx * a;
         pz = dz * a;
@@ -402,7 +402,7 @@ void func_8008D2DC(Bone62 *o, int k) {
             rz = cx * dy - cy * dx;
         }
     }
-    len = func_8008D2B0(rx, ry, rz) >> 12;
+    len = Length3(rx, ry, rz) >> 12;
     if (len != 0) {
         rx /= len;
         ry /= len;
@@ -426,22 +426,22 @@ void func_8008D2DC(Bone62 *o, int k) {
         ry >>= 12;
         rz >>= 12;
     }
-    o->m_60.vx = rx;
+    o->m_ikDir.vx = rx;
     rx += bx;
-    o->m_60.vy = ry;
+    o->m_ikDir.vy = ry;
     ry += by;
-    o->m_60.vz = rz;
+    o->m_ikDir.vz = rz;
     rz += bz;
-    c->m_54.vx = rx;
-    c->m_54.vy = ry;
-    c->m_54.vz = rz;
+    c->m_ikPos.vx = rx;
+    c->m_ikPos.vy = ry;
+    c->m_ikPos.vz = rz;
 }
 
 extern "C" {
 extern u16 D_800B8884[];   // the arc cosines, by cosine
 extern short D_800BF3A0[]; // sines and cosines by angle (4.12), in pairs
 Vec62 *func_80099D48(Vec62 *v, int k);
-void func_8008D880(Bone62 *o, int k);
+void IkTurnTwoBones(Bone62 *o, int k);
 }
 
 // The GTE's square with the result shifted, without the nops before it
@@ -458,7 +458,7 @@ void func_8008D880(Bone62 *o, int k);
 // the loop notes move the arguments' moves, 116 to 101)
 #define NORM62(x, y, z) \
     { \
-        d_ = func_8008DFA0(func_8008D27C(x, y, z)); \
+        d_ = SqrtRound(SquaredLength3(x, y, z)); \
         x <<= 15; \
         y <<= 15; \
         z <<= 15; \
@@ -471,8 +471,8 @@ void func_8008D880(Bone62 *o, int k);
 
 /* The bone and the next one turned (each matrix rotated by the turn from its
  * direction to the wanted one), the next one's position moved with it. */
-void func_8008D880(Bone62 *o, int k) {
-    Bone62 *c = o->m_08;
+void IkTurnTwoBones(Bone62 *o, int k) {
+    Bone62 *c = o->m_next;
     int px, py, pz;
     int bx, by, bz;
     int i;
@@ -490,22 +490,22 @@ void func_8008D880(Bone62 *o, int k) {
     int m00, m01, m02, m10, m11, m12, m20, m21, m22;
     MATRIX *m;
 
-    g = c->m_08;
-    px = c->m_54.vx;
-    py = c->m_54.vy;
-    pz = c->m_54.vz;
-    bx = c->m_1C.vx;
+    g = c->m_next;
+    px = c->m_ikPos.vx;
+    py = c->m_ikPos.vy;
+    pz = c->m_ikPos.vz;
+    bx = c->m_pos.vx;
     s = 12 - k;
-    by = c->m_1C.vy;
-    bz = c->m_1C.vz;
+    by = c->m_pos.vy;
+    bz = c->m_pos.vz;
     bx <<= s;
     by <<= s;
     bz <<= s;
     for (i = 0; i < 2; i++) {
         if (i == 0) {
-            vx = o->m_1C.vx;
-            vy = o->m_1C.vy;
-            vz = o->m_1C.vz;
+            vx = o->m_pos.vx;
+            vy = o->m_pos.vy;
+            vz = o->m_pos.vz;
             vx <<= s;
             vy <<= s;
             vz <<= s;
@@ -513,14 +513,14 @@ void func_8008D880(Bone62 *o, int k) {
             ay = by - vy;
             az = bz - vz;
             NORM62(ax, ay, az);
-            vx = o->m_60.vx;
-            vy = o->m_60.vy;
-            vz = o->m_60.vz;
+            vx = o->m_ikDir.vx;
+            vy = o->m_ikDir.vy;
+            vz = o->m_ikDir.vz;
             NORM62(vx, vy, vz);
         } else {
-            vx = g->m_54.vx;
-            vy = g->m_54.vy;
-            vz = g->m_54.vz;
+            vx = g->m_ikPos.vx;
+            vy = g->m_ikPos.vy;
+            vz = g->m_ikPos.vz;
             vx <<= s;
             vy <<= s;
             vz <<= s;
@@ -528,9 +528,9 @@ void func_8008D880(Bone62 *o, int k) {
             vy -= py;
             vz -= pz;
             NORM62(vx, vy, vz);
-            ax = g->m_1C.vx;
-            ay = g->m_1C.vy;
-            az = g->m_1C.vz;
+            ax = g->m_pos.vx;
+            ay = g->m_pos.vy;
+            az = g->m_pos.vz;
             ax <<= s;
             ay <<= s;
             az <<= s;
@@ -554,7 +554,7 @@ void func_8008D880(Bone62 *o, int k) {
             h = (D_800B8884[(dot + 0x40000) >> 7] * 2) & 0x3FFC; // half the angle, in bytes
             tab = (u8 *)D_800BF3A0;                              // the sines' (the permuter's find)
             dot = *(short *)((u8 *)D_800BF3A0 + h + 2);          // the cosine
-            len = func_8008D2B0(cx, cy, cz) >> 12;
+            len = Length3(cx, cy, cz) >> 12;
             if (len) {
                 cx /= len;
                 cy /= len;
@@ -591,9 +591,9 @@ void func_8008D880(Bone62 *o, int k) {
         m21 = (yz + wx) * 2;
         m22 = 0x1000 - (xx + yy) * 2;
         if (i == 0) {
-            m = o->m_10;
+            m = o->m_mat;
         } else {
-            m = c->m_10;
+            m = c->m_mat;
         }
         GTE_CTC2((m00 & 0xFFFF) | (m01 << 16), 0);
         GTE_CTC2((m02 & 0xFFFF) | (m10 << 16), 1);
@@ -645,7 +645,7 @@ void func_8008D880(Bone62 *o, int k) {
             m->m[2][2] = e;
         }
     }
-    func_80099D48(&c->m_1C, s);
+    func_80099D48(&c->m_pos, s);
     px -= bx;
     py -= by;
     pz -= bz;
@@ -653,7 +653,7 @@ void func_8008D880(Bone62 *o, int k) {
     py >>= s;
     pz >>= s;
     {
-        MATRIX *t = c->m_10;
+        MATRIX *t = c->m_mat;
 
         t->t[0] += px;
         t->t[1] += py;
@@ -663,7 +663,7 @@ void func_8008D880(Bone62 *o, int k) {
 
 // The square root, rounded (v <<= 2 before the test: after it, GCC moved the
 // argument to $t0 and was 45 off)
-u32 func_8008DFA0(u32 x) {
+u32 SqrtRound(u32 x) {
     u32 r, rem, v;
     int n;
 
@@ -700,13 +700,13 @@ u32 func_8008DFA0(u32 x) {
     return r;
 }
 
-void func_8008E054(Node62 *o, int x, int y, int z) {
-    int vx = o->m_48.vx;
-    int vy = o->m_48.vy;
-    int vz = o->m_48.vz;
-    int px = o->m_28.vx;
-    int py = o->m_28.vy;
-    int pz = o->m_28.vz;
+void ChanEaseOffset(Node62 *o, int x, int y, int z) {
+    int vx = o->m_offsetVel.vx;
+    int vy = o->m_offsetVel.vy;
+    int vz = o->m_offsetVel.vz;
+    int px = o->m_offset.vx;
+    int py = o->m_offset.vy;
+    int pz = o->m_offset.vz;
 
     x -= px;
     y -= py;
@@ -723,16 +723,16 @@ void func_8008E054(Node62 *o, int x, int y, int z) {
     px += vx;
     py += vy;
     pz += vz;
-    o->m_48.vx = vx;
-    o->m_48.vy = vy;
-    o->m_48.vz = vz;
-    o->m_28.vx = px;
-    o->m_28.vy = py;
-    o->m_28.vz = pz;
+    o->m_offsetVel.vx = vx;
+    o->m_offsetVel.vy = vy;
+    o->m_offsetVel.vz = vz;
+    o->m_offset.vx = px;
+    o->m_offset.vy = py;
+    o->m_offset.vz = pz;
 }
 
 // Identity inlines: a channel's field through one keeps its address in a
-// register for the stores (func_8008E0C4)
+// register for the stores (AnimSetPose)
 static inline SVECTOR *Ang62(SVECTOR *p) {
     return p;
 }
@@ -742,15 +742,15 @@ static inline Vec62 *Pos62(Vec62 *p) {
 
 // (the angles' and the position's addresses through Ang62 and Pos62, and
 // the position read whole before its stores in the order y, z, x)
-void func_8008E0C4(Anim62 *o, Tab62 *t) {
-    int a = o->m_00 << 24;
-    int b = t->m_00 << 24;
+void AnimSetPose(Anim62 *o, Tab62 *t) {
+    int a = o->m_count << 24;
+    int b = t->m_count << 24;
     int n = (a < b ? a : b) >> 24;
     int i;
 
     for (i = 0; i < n; i++) {
-        Pack62 *p = func_800914AC(t, i);
-        SVECTOR *d = Ang62(&o->m_08[i].m_14);
+        Pack62 *p = PoseGetAngles(t, i);
+        SVECTOR *d = Ang62(&o->m_chans[i].m_angles);
         Pack62 q;
         int x, y, z;
 
@@ -761,15 +761,15 @@ void func_8008E0C4(Anim62 *o, Tab62 *t) {
         d->vx = x << 2;
         d->vy = y << 2;
         d->vz = z << 2;
-        if (o->m_08[i].m_36 & 0x40) {
-            Ent62 *e = func_80091414(t, i);
+        if (o->m_chans[i].m_flags & 0x40) {
+            Ent62 *e = PoseGetPosition(t, i);
             Vec62 v;
 
             Vec62 *dv, *sv;
             long vx, vy, vz;
 
-            SetVec62(&v, e->m_00, e->m_02, e->m_04);
-            dv = Pos62(&o->m_08[i].m_28);
+            SetVec62(&v, e->m_x, e->m_y, e->m_z);
+            dv = Pos62(&o->m_chans[i].m_offset);
             sv = &v;
             vx = sv->vx;
             vy = sv->vy;
@@ -781,7 +781,7 @@ void func_8008E0C4(Anim62 *o, Tab62 *t) {
     }
 }
 
-void func_8008E1F8(Anim62 *o, Tab62 *t, int on, int *ids) {
+void AnimSetPoseListed(Anim62 *o, Tab62 *t, int on, int *ids) {
     if (on) {
         Ent62 dent;
         Pack62 def;
@@ -793,20 +793,20 @@ void func_8008E1F8(Anim62 *o, Tab62 *t, int on, int *ids) {
         s8 *eidx;
         s8 direct;
 
-        dent.m_00 = 0;
-        dent.m_02 = 0;
-        dent.m_04 = 0;
+        dent.m_x = 0;
+        dent.m_y = 0;
+        dent.m_z = 0;
         def.m_x = 0;
         def.m_y = 0;
         def.m_z = 0;
         i = 0;
-        src = t->m_04;
-        esrc = t->m_10;
-        idx = t->m_08;
-        eidx = t->m_0C;
-        direct = t->m_03;
-        n = (s8)o->m_00;
-        c = o->m_08;
+        src = t->m_angles;
+        esrc = t->m_positions;
+        idx = t->m_angleIds;
+        eidx = t->m_posIds;
+        direct = t->m_direct;
+        n = (s8)o->m_count;
+        c = o->m_chans;
         next = *ids++;
         do {
             Pack62 *p;
@@ -838,17 +838,17 @@ void func_8008E1F8(Anim62 *o, Tab62 *t, int on, int *ids) {
                 y = q.m_y;
                 z = q.m_z;
                 x = q.m_x;
-                c->m_14.vx = x << 2;
-                c->m_14.vy = y << 2;
-                c->m_14.vz = z << 2;
-                if (c->m_36 & 0x40) {
-                    int x = e->m_00;
-                    int y = e->m_02;
-                    int z = e->m_04;
+                c->m_angles.vx = x << 2;
+                c->m_angles.vy = y << 2;
+                c->m_angles.vz = z << 2;
+                if (c->m_flags & 0x40) {
+                    int x = e->m_x;
+                    int y = e->m_y;
+                    int z = e->m_z;
 
-                    c->m_28.vx = x;
-                    c->m_28.vy = y;
-                    c->m_28.vz = z;
+                    c->m_offset.vx = x;
+                    c->m_offset.vy = y;
+                    c->m_offset.vz = z;
                 }
                 next = *ids++;
             }
@@ -858,7 +858,7 @@ void func_8008E1F8(Anim62 *o, Tab62 *t, int on, int *ids) {
     }
 }
 
-void func_8008E354(Anim62 *o, Tab62 *t, int on, int *ids) {
+void AnimSetAnglesListed(Anim62 *o, Tab62 *t, int on, int *ids) {
     if (on) {
         Pack62 def;
         int i, next, n;
@@ -872,11 +872,11 @@ void func_8008E354(Anim62 *o, Tab62 *t, int on, int *ids) {
         def.m_z = 0;
         i = 0;
         next = *ids++;
-        c = o->m_08;
-        src = t->m_04;
-        idx = t->m_08;
-        direct = t->m_03;
-        n = (s8)o->m_00;
+        c = o->m_chans;
+        src = t->m_angles;
+        idx = t->m_angleIds;
+        direct = t->m_direct;
+        n = (s8)o->m_count;
         do {
             Pack62 *p;
 
@@ -896,16 +896,16 @@ void func_8008E354(Anim62 *o, Tab62 *t, int on, int *ids) {
                 y = q.m_y;
                 z = q.m_z;
                 x = q.m_x;
-                c->m_14.vx = x << 2;
-                c->m_14.vy = y << 2;
-                c->m_14.vz = z << 2;
-                if (c->m_36 & 0x40) {
+                c->m_angles.vx = x << 2;
+                c->m_angles.vy = y << 2;
+                c->m_angles.vz = z << 2;
+                if (c->m_flags & 0x40) {
                     c->m_40[0] = 0;
                     c->m_40[1] = 0;
                     c->m_40[2] = 0;
-                    c->m_48.vx = 0;
-                    c->m_48.vy = 0;
-                    c->m_48.vz = 0;
+                    c->m_offsetVel.vx = 0;
+                    c->m_offsetVel.vy = 0;
+                    c->m_offsetVel.vz = 0;
                 }
                 next = *ids++;
             }
@@ -917,15 +917,15 @@ void func_8008E354(Anim62 *o, Tab62 *t, int on, int *ids) {
 
 // An entry zeroed: its first value at its offset, the others through its address
 static inline void ZeroEnt62(Ent62 *e) {
-    e->m_00 = 0;
-    e->m_02 = 0;
-    e->m_04 = 0;
+    e->m_x = 0;
+    e->m_y = 0;
+    e->m_z = 0;
 }
 
 /* The channels listed set from the tables: their angles, and their
  * positions eased towards the 8-byte entries where both the channel's flag
  * 0x40 and the table's flag 4 are set. */
-void func_8008E46C(Anim62 *o, Tab62 *t, int on, int *ids) {
+void AnimEasePoseListed(Anim62 *o, Tab62 *t, int on, int *ids) {
     if (on) {
         Ent62 dent;
         Pack62 def;
@@ -938,20 +938,20 @@ void func_8008E46C(Anim62 *o, Tab62 *t, int on, int *ids) {
         s8 *eidx;
         s8 direct;
 
-        c = o->m_08;
+        c = o->m_chans;
         ZeroEnt62(&dent);
         def.m_x = 0;
         def.m_y = 0;
         def.m_z = 0;
         i = 0;
         next = *ids++;
-        src = t->m_04;
-        esrc = t->m_10;
-        fl = t->m_14;
-        idx = t->m_08;
-        eidx = t->m_0C;
-        direct = t->m_03;
-        n = (s8)o->m_00;
+        src = t->m_angles;
+        esrc = t->m_positions;
+        fl = t->m_flags;
+        idx = t->m_angleIds;
+        eidx = t->m_posIds;
+        direct = t->m_direct;
+        n = (s8)o->m_count;
         do {
             Pack62 *p;
             Ent62 *e;
@@ -980,16 +980,16 @@ void func_8008E46C(Anim62 *o, Tab62 *t, int on, int *ids) {
 
                 int k = *fl;
 
-                if ((c->m_36 & 0x40) && (k & 4)) {
-                    func_8008E054((Node62 *)c, e->m_00, e->m_02, e->m_04);
+                if ((c->m_flags & 0x40) && (k & 4)) {
+                    ChanEaseOffset((Node62 *)c, e->m_x, e->m_y, e->m_z);
                 }
                 q = *p;
                 y = q.m_y;
                 z = q.m_z;
                 x = q.m_x;
-                c->m_14.vx = x << 2;
-                c->m_14.vy = y << 2;
-                c->m_14.vz = z << 2;
+                c->m_angles.vx = x << 2;
+                c->m_angles.vy = y << 2;
+                c->m_angles.vz = z << 2;
                 next = *ids++;
             }
             fl++;
@@ -999,31 +999,31 @@ void func_8008E46C(Anim62 *o, Tab62 *t, int on, int *ids) {
     }
 }
 
-void func_8008E658(Anim62 *o, Model62 *m) {
-    int n = m->m_00;
-    Part62 **pp = m->m_28;
-    int a = o->m_0C;
-    Chan62 *c = o->m_08;
+void AnimSetModel(Anim62 *o, Model62 *m) {
+    int n = m->m_partCount;
+    Part62 **pp = m->m_parts;
+    int a = o->m_mats;
+    Chan62 *c = o->m_chans;
 
-    o->m_04 = m;
+    o->m_model = m;
     if (n) {
         do {
             Part62 *p = *pp;
-            u32 w = p->m_24;
+            u32 w = p->m_matrix;
 
-            c->m_3C = p;
+            c->m_part = p;
             if ((w >> 16) == 0x1F80) {
-                c->m_10 = w;
+                c->m_mat = w;
             } else if (w) {
-                c->m_10 = a;
+                c->m_mat = a;
                 a += 0x20;
             }
             c++;
             pp++;
         } while (--n);
     }
-    func_800913C0(o);
-    *(Pair62 *)o->m_2C = D_800C8D34[o->m_04->m_0A];
+    AnimLinkParents(o);
+    *(Pair62 *)o->m_draw = gAnimDrawByKind[o->m_model->m_kind];
 }
 
 #ifdef NON_MATCHING
@@ -1131,8 +1131,10 @@ static inline void Tr62(Vec62 *v) {
     GTE_CTC2(z, 7);
 }
 
-/* The animation drawn without lighting (chunk_63's func_8008F368 and
- * func_8008FD74 are its shadow and its lit form): the Z scale factors from
+/* gAnimDrawByKind[0]: a kind 0 model drawn in its flat colour (chunk_63's
+ * AnimDrawKind1 and AnimDrawKind1Lit draw kind 1, flat and lit; chunk_40
+ * calls AnimDrawKind1 DrawShadow, picked when its m_304 is set, but nothing
+ * in the drawing itself says shadow): the Z scale factors from
  * the model's size and depth, an ordering table of its own linked into the
  * main one, then each channel's faces projected three points at a time with
  * the light matrix times the channel's matrix (the points its other faces
@@ -1145,7 +1147,7 @@ static inline void Tr62(Vec62 *v) {
  * them in $s7 and $s4 (so reload's spills take saved registers), the
  * original spills the channel pointer (0x50) and reads it back for its part,
  * and schedules the loads at the top otherwise. */
-void func_8008E70C(Anim62 *a, MATRIX *m) {
+void AnimDrawKind0(Anim62 *a, MATRIX *m) {
     int zsf3, zsf4;
     Chan62 *chans;
     s8 *order;
@@ -1164,7 +1166,7 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     u_long *p;
     int cnt;
     int len;
-    int c; // the division's constant, then the packet table (as func_8008F368)
+    int c; // the division's constant, then the packet table (as AnimDrawKind1)
 
     GTE_CFC2(zsf4, 30);
     do {
@@ -1179,20 +1181,20 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     GTE_CTC2(m->t[1], 14);
     GTE_CTC2(m->t[0], 13);
     GTE_CTC2(m->t[2], 15);
-    model = a->m_04;
-    nch = (s8)a->m_00;
-    order = model->m_24;
-    sh = model->m_1C;
-    chans = a->m_08;
+    model = a->m_model;
+    nch = (s8)a->m_count;
+    order = model->m_order;
+    sh = model->m_shift;
+    chans = a->m_chans;
     scale = 0x1000;
     scale <<= sh;
-    bias = -a->m_24;
-    pts = (u8 *)model->m_14;
-    proj = (u8 *)model->m_0C;
-    size = MULSHIFT(model->m_20, 0x1199, 12);
-    l = D_800C8864->m_13C;
+    bias = -a->m_depthBias;
+    pts = (u8 *)model->m_points;
+    proj = (u8 *)model->m_projected;
+    size = MULSHIFT(model->m_size, 0x1199, 12);
+    l = D_800C8864->m_lens;
     w = (scale >> 8) * l->m_14;
-    // The lens product, its quotients and the packet table as func_8008F368's
+    // The lens product, its quotients and the packet table as AnimDrawKind1's
     ln = l->m_1C << 16;
     d = ln / (w * 3);
     bias -= 16;
@@ -1200,7 +1202,7 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     GTE_CTC2(d, 29);
     GTE_CTC2(ln, 30);
     s = &sub;
-    GTE_SET_RT_V((MATRIX *)chans[*order].m_10);
+    GTE_SET_RT_V((MATRIX *)chans[*order].m_mat);
     GTE_MTC2(0, 1);
     GTE_MTC2(0, 0);
     GTE_RTPS();
@@ -1239,15 +1241,15 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     p = (u_long *)D_800C8C70;
     s->m_10 = near - 0x80;
     s->m_04 = s->m_00;
-    col = a->m_27 << 24;
+    col = a->m_clutAdd << 24;
     len = D_800CBDC4->m_04;
     ot = sub.m_04;
-    colw = a->m_28;
+    colw = a->m_color;
     cnt = 0;
     if (nch) {
         do {
             Chan62 *c = &chans[*order++];
-            u16 fl = c->m_36;
+            u16 fl = c->m_flags;
             int nf;
             Face62 *f;
             u32 w0, w1;
@@ -1255,13 +1257,13 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
             if (fl & 0x30) {
                 continue;
             }
-            if ((fl & a->m_02) != a->m_02) {
+            if ((fl & a->m_mask) != a->m_mask) {
                 continue;
             }
-            Mul62((int *)c->m_10);
-            Tr62((Vec62 *)&((int *)c->m_10)[5]);
-            f = c->m_3C->m_20;
-            nf = c->m_3C->m_14;
+            Mul62((int *)c->m_mat);
+            Tr62((Vec62 *)&((int *)c->m_mat)[5]);
+            f = c->m_part->m_faces;
+            nf = c->m_part->m_faceCount;
             w0 = f->m_00;
             w1 = f->m_04;
             for (; nf != 0; nf--, f++) {
@@ -1281,7 +1283,7 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                 GTE_LWC2(5, 4, pts + i2);
                 i3 = w1 >> 16;
                 GTE_RTPT();
-                ff = f->m_18;
+                ff = f->m_flags;
                 w0 = f[1].m_00;
                 w1 = f[1].m_04;
                 if (ff & 0x40000) {
@@ -1315,9 +1317,9 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                     GTE_SWC2(14, 24, q);
                     p[0] = 0x07000000;
                     GTE_AVSZ3();
-                    p[3] = f->m_0C + col;
-                    p[5] = f->m_10;
-                    ((u16 *)p)[14] = f->m_14;
+                    p[3] = f->m_uv0Clut + col;
+                    p[5] = f->m_uv1Page;
+                    ((u16 *)p)[14] = f->m_uv23;
                     b = (ff << 19) & 0xC0000000;
                     GTE_MFC2(z, 7);
                     b >>= 27;
@@ -1351,8 +1353,8 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                     GTE_RTPS();
                     p[0] = 0x09000000;
                     GTE_SWC2(14, 24, q);
-                    p[3] = f->m_0C + col;
-                    p[5] = f->m_10;
+                    p[3] = f->m_uv0Clut + col;
+                    p[5] = f->m_uv1Page;
                     if (ff & 0x200000) {
                         GTE_SWC2(14, 0, proj + i3);
                         GTE_SWC2(19, 4, proj + i3);
@@ -1367,7 +1369,7 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                     }
                     GTE_AVSZ4();
                     {
-                        u32 uv = f->m_14;
+                        u32 uv = f->m_uv23;
 
                         ((u16 *)p)[18] = uv;
                         ((u16 *)p)[14] = uv >> 16;
@@ -1391,13 +1393,13 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                 cnt++;
             }
             {
-                int n = c->m_3C->m_18;
+                int n = c->m_part->m_18;
 
                 if (n) {
                     int n3 = n & 0xFF;
                     int n1 = n >> 8;
-                    Pt62 *v = (Pt62 *)pts + c->m_3C->m_1E;
-                    u8 *q = proj + c->m_3C->m_1E * 8;
+                    Pt62 *v = (Pt62 *)pts + c->m_part->m_1E;
+                    u8 *q = proj + c->m_part->m_1E * 8;
                     int x0 = v->m_00;
                     int z0_ = v->m_04;
 
@@ -1447,9 +1449,9 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
         } while (--nch);
     }
     {
-        Model62 *mo = a->m_04;
-        int nf = mo->m_40;
-        Face62 *f = mo->m_4C;
+        Model62 *mo = a->m_model;
+        int nf = mo->m_faceCount;
+        Face62 *f = mo->m_faces;
 
         for (; nf != 0; nf--, f++) {
             u32 w0 = f->m_00;
@@ -1483,16 +1485,16 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                 } while (0);
                 GTE_AVSZ3();
                 {
-                    int e0 = f->m_0C;
-                    int e1 = f->m_10;
-                    u16 e2 = f->m_14;
+                    int e0 = f->m_uv0Clut;
+                    int e1 = f->m_uv1Page;
+                    u16 e2 = f->m_uv23;
 
                     e0 += col;
                     p[3] = e0;
                     p[5] = e1;
                     ((u16 *)p)[14] = e2;
                 }
-                b = f->m_18;
+                b = f->m_flags;
                 GTE_MFC2(z, 7);
                 b = (b << 19) & 0xC0000000;
                 b >>= 27;
@@ -1533,8 +1535,8 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                     p[0] = 0x09000000;
                 } while (0);
                 {
-                    int e0 = f->m_0C;
-                    int e1 = f->m_10;
+                    int e0 = f->m_uv0Clut;
+                    int e1 = f->m_uv1Page;
 
                     e0 += col;
                     p[3] = e0;
@@ -1543,12 +1545,12 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
                 GTE_SWC2(14, 24, q);
                 GTE_AVSZ4();
                 {
-                    u32 uv = f->m_14;
+                    u32 uv = f->m_uv23;
 
                     ((u16 *)p)[18] = uv;
                     ((u16 *)p)[14] = uv >> 16;
                 }
-                b = f->m_18;
+                b = f->m_flags;
                 GTE_MFC2(z, 7);
                 b = (b << 19) & 0xC0000000;
                 b >>= 27;
@@ -1566,10 +1568,10 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
         }
     }
     D_800C8C70 = (u8 *)p;
-    a->m_36 = cnt;
+    a->m_drawn = cnt;
     GTE_CTC2(zsf3, 29);
     GTE_CTC2(zsf4, 30);
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", func_8008E70C);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_62", AnimDrawKind0);
 #endif
