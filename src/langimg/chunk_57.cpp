@@ -1,5 +1,6 @@
 #include "common.h"
 #include "mulshift.h"
+#include "langimg/bike.h"
 #include "langimg/display.h"
 #include "langimg/mr3.h"
 #include "langimg/screen.h"
@@ -77,22 +78,11 @@ struct Msg57 {
     u8 m_06[6];
 };
 
-// The bike the dashboard shows (bike.h's CobjetMotoHumain: this chunk's gRace,
-// a CModuleMr3, conflicts with bike.h's, so it keeps its own view)
-struct Phys57 {
-    u8 m_00[0x12C];
-    s8 m_12C; // its gear
-    u8 m_12D[3];
-    short m_130; // its engine speed
-    u8 m_132[0x1B2];
-    int m_2E4;
-    int m_2E8;
-};
 // A racer (chunk_36's Bike36): its kind in bits 1-5
 struct Racer57 {
     u32 m_00;
     u8 m_04[0x2C];
-    Phys57 *m_30;
+    CobjetMotoHumain *m_30;
     u8 m_34[0x2EC];
     s8 m_320;
 };
@@ -156,7 +146,7 @@ void func_80019FA4(int *d, int a, int b);
 void func_80019FB0(int *d, int x, int y);
 void func_80019FBC(int *d, int v);
 void func_80019FF8(int *d, int on);
-int func_800334B0(Phys57 *b);
+int func_800334B0(CobjetMotoHumain *b);
 void func_80083380(Txt57 *t, int i, int v, int c);
 void func_8008350C(Txt57 *t, int i);
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c);
@@ -930,7 +920,7 @@ struct Rider57 {
     int m_10; // where it is along the track; < 0: -(the lap's bit)
     int m_14; // then this
     u8 m_18[0x18];
-    Phys57 *m_30;
+    CobjetMotoHumain *m_30;
     u8 m_34[4];
     int m_38; // which side of the gauge its mark points to
     u8 m_3C[7];
@@ -1105,7 +1095,7 @@ void func_80084B1C(int x, int y) {
         (!s->m_320 || gRace->m_race->m_10->m_state == 1 || gRace->m_race->m_10->m_state == 2)) {
         int k, a, f, on;
         Racer57 *r;
-        Phys57 *b;
+        CobjetMotoHumain *b;
         int g;
 
         k = (gDisplay->m_0C << 12) / 320;
@@ -1198,7 +1188,7 @@ struct Mark57 {
 extern u32 D_800D49F0; // which markers are shown
 extern Mark57 D_800CBD68[5];
 extern int D_800C8B58[]; // the distances' shifts
-extern "C" Mark57 *func_80085284(Mark57 *m, int a, Phys57 **bodies, int s);
+extern "C" Mark57 *func_80085284(Mark57 *m, int a, CobjetMotoHumain **bodies, int s);
 
 #ifdef NON_MATCHING
 // Written in full in the original's order (its loop constants hoisted by -fmove-all-movables); registers differ (257 off, 164 aligned). Each marker's two packets are linked in each arm (the original repeats the links), the draw mode's tag stored before the pointer's step: the original addresses the markers' fields from three bases off D_800CBD68 (its +8 and +0xC as their own symbols) and keeps the list in $a1 until the call; GCC derives the bases from one pointer, keeps D_800CBD68's address in a saved register and spills the arguments when the markers are indexed.
@@ -1216,8 +1206,8 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
     }
     list = 0;
     if (show) {
-        Phys57 *bodies[6];
-        Phys57 **bp = bodies;
+        CobjetMotoHumain *bodies[6];
+        CobjetMotoHumain **bp = bodies;
         int n = 0;
         int i;
         int k;
