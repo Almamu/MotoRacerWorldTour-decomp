@@ -106,7 +106,7 @@ position's copy and the matrix's scaling read through pointers (225 off).
 `func_80033720` (383 instructions, untouched before) is written and
 parked, 101 off with 5 opcode runs out of place. It's the bike's
 (chunk_09's `Bike`) state for the frame, called last by chunk_09's
-`func_800253FC`: position and speeds copied from the frame's motion and
+`MotoFrameEnd`: position and speeds copied from the frame's motion and
 scaled down by `VecShr`, the engine speed scaled by the race's
 factor at 0x470 (three `MULSHIFT`s), two flags from the motion, the gear
 shown, the engine speed between the motor's lowest and its top (or the

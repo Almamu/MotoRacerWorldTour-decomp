@@ -209,7 +209,7 @@ void func_8006AE54(Cnt44 *c, int id);
 extern int D_800D11A8[];
 extern int D_800B8788[][8];
 void func_80069B24(void);
-// A bike as the pad's vibration reads it (bike.h's Bike)
+// A bike as the pad's vibration reads it (bike.h's CobjetMotoHumain)
 struct Bike44 {
     u8 m_00[0x5B];
     s8 m_5B; // landed

@@ -53,7 +53,7 @@ global (`D_800CB3C8`).
   - `func_8005DC10` (the calls for a bike's kind): the race's mode in
     `$a0` where the original has it in `$v1` (7 off). The slot's 11-byte
     name copies as a struct of `s8`.
-  - `func_8005DE2C` (a bike's controls read into flags): its `switch` is
+  - `RaceEntryControls` (a bike's controls read into flags): its `switch` is
     a jump table for 0 to 4 (`case 0: case 2: break;` gave it); the
     original then loads the run's word at 0x1E08 before the last call
     and doesn't use it. GCC drops that load; read through a `volatile`
@@ -63,7 +63,7 @@ global (`D_800CB3C8`).
     its two halves through the records' addresses, the result in `$v1`;
     an inline function copying the four fields takes the source's
     address after the first word.
-- **Still asm.** `func_8005D15C` and `func_8005E3A4` (614 and 681
+- **Still asm.** `func_8005D15C` and `RaceEntryStep` (614 and 681
   instructions); `func_8005EE48` matched later (see the follow-up below).
 - **`func_8005F0D4` (fifth pass).** The picks' table is indexed by bytes
   (the index shifted before the table's `lui`), and each struct copy goes
@@ -81,13 +81,13 @@ global (`D_800CB3C8`).
 | `func_8005DB70` | matches | a bike set up |
 | `func_8005DC10` | parked | the calls for a bike's kind: registers |
 | `func_8005DD70` | matches | a bike's calls by kind |
-| `func_8005DE2C` | matched (wave 4) | a bike's controls into flags |
+| `RaceEntryControls` | matched (wave 4) | a bike's controls into flags |
 | `func_8005DF6C` | matches | the bikes passed to `func_8006C094` |
 | `func_8005E000` | matches | a configuration copied |
 | `func_8005E0D8` | matches | a bike of kind 1 passed on with the time |
 | `func_8005E1D0` | matches | a value read for a bike of kind 1 |
 | `func_8005E2A8` | matches | a bike of kind 1 passed to `func_8006C694` |
-| `func_8005E3A4` | matched (wave 6) | a bike's step: the replay's or the physics' |
+| `RaceEntryStep` | matched (wave 6) | a bike's step: the replay's or the physics' |
 | `func_8005EE48` | matches | the bike's contact points against two shapes |
 | `func_8005F0D4` | matches | the players' picks copied to the globals |
 | `func_8005F358` | matches | a bike's controls cleared, returned |
@@ -95,7 +95,7 @@ global (`D_800CB3C8`).
 
 ## Second pass
 
-- `func_8005DE2C` came from 83 to 39 off with its parameters copied into locals; still parked.
+- `RaceEntryControls` came from 83 to 39 off with its parameters copied into locals; still parked.
 
 ## Group B follow-up
 
@@ -173,7 +173,7 @@ global (`D_800CB3C8`).
 
 ## Wave 4 (group 3)
 
-`func_8005DE2C` matches, in four steps (39 off before):
+`RaceEntryControls` matches, in four steps (39 off before):
 
 - the original's dead load, `lw $v0, 0x1E08($v1)` after the first call,
   is a volatile read, `*(volatile int *)&o->m_378->m_1E08;`: GCC drops
@@ -189,7 +189,7 @@ global (`D_800CB3C8`).
 
 ## Wave 5 (group 3g)
 
-`func_8005E3A4` (a bike's step: the replay's bike placed from the
+`RaceEntryStep` (a bike's step: the replay's bike placed from the
 recording, with its speed from the distance moved; a player's bike run
 through its physics calls, its wheels and body put back on the track,
 each wheel's height raised by the surface's bump map, and the replay
@@ -216,7 +216,7 @@ permuter (1300 iterations).
 
 ## Wave 6 (group 3h)
 
-`func_8005E3A4` matches. The speed written as three statements on one
+`RaceEntryStep` matches. The speed written as three statements on one
 variable, `v = VecLength(&d); v *= 1000; v /= dt;`: the product's
 last shift then goes to `$v0` (the call's result register, free once the
 multiply's last `addu` has read it) and the quotient to `$v1`, as the

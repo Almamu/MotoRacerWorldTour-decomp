@@ -171,7 +171,7 @@ struct Mob31 {
 void func_8005044C(Trk31 *t, Mob31 *o, Seg31 *s, int d);
 Def31 *func_800508B4(void *a, const char *name, int kind);
 Def31 *func_80064340(void *p);
-Def31 *func_80024064(void *p);
+Def31 *MotoHumainInit(void *p) __asm__("__16CobjetMotoHumain"); // bike.h's, on this chunk's type
 void func_80016144(Def31 *o, Vector3 *v, SVec31 *r, int a);
 void func_80016268(Def31 *o, SVec31 *r, Vector3 *v);
 void *func_8001A62C(void *p);
@@ -886,7 +886,7 @@ Def31 *func_800508B4(void *a, const char *name, int kind) {
         break;
     case 1:
     case 3:
-        o = func_80024064(operator new(0x5D4));
+        o = MotoHumainInit(operator new(0x5D4));
         break;
     }
     if (o) {

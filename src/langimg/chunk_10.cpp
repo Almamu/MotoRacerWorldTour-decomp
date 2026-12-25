@@ -21,31 +21,31 @@ struct Placed {
     Vector3 m_pos;
 };
 
-int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0, Vector3 p1,
-                  int k);
-void func_80026364(Bike *b);
-void func_80026450(Bike *b, SVECTOR *v);
-void func_800264B0(Bike *b);
-void func_8002659C(Bike *b);
-void func_80026648(Bike *b, Placed *p);
-int func_80026720(Bike *b);
-int func_8002675C(Bike *b, int x);
-int func_800269C4(Bike *b, int x);
-int func_800269F0(Bike *b, int x);
-void func_80026A1C(Bike *b);
-void func_80026FA0(Bike *b);
-void func_8002726C(Bike *b, short *ratio);
-void func_80026BCC(Bike *b);
-int func_80027098(Bike *b);
-int func_800270FC(Bike *b);
-int func_800271BC(Bike *b);
-void func_800271D0(Bike *b);
-void func_800271E0(Bike *b);
-int func_8002E684(Bike *b, int a);
-void func_80026164(Bike *b, Vector3 *dir, int turn);
+int func_80025614(CobjetMotoHumain *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
+                  Vector3 p1, int k);
+void func_80026364(CobjetMotoHumain *b);
+void func_80026450(CobjetMotoHumain *b, SVECTOR *v);
+void func_800264B0(CobjetMotoHumain *b);
+void func_8002659C(CobjetMotoHumain *b);
+void func_80026648(CobjetMotoHumain *b, Placed *p);
+int func_80026720(CobjetMotoHumain *b);
+int func_8002675C(CobjetMotoHumain *b, int x);
+int func_800269C4(CobjetMotoHumain *b, int x);
+int func_800269F0(CobjetMotoHumain *b, int x);
+void func_80026A1C(CobjetMotoHumain *b);
+void func_80026FA0(CobjetMotoHumain *b);
+void func_8002726C(CobjetMotoHumain *b, short *ratio);
+void func_80026BCC(CobjetMotoHumain *b);
+int func_80027098(CobjetMotoHumain *b);
+int func_800270FC(CobjetMotoHumain *b);
+int func_800271BC(CobjetMotoHumain *b);
+void func_800271D0(CobjetMotoHumain *b);
+void func_800271E0(CobjetMotoHumain *b);
+int func_8002E684(CobjetMotoHumain *b, int a);
+void func_80026164(CobjetMotoHumain *b, Vector3 *dir, int turn);
 int func_80022FA4(Vector3 *a, Vector3 *b, int s);
-void func_8002E548(Bike *b);
-void func_800630D8(Bike *b);
+void func_8002E548(CobjetMotoHumain *b);
+void func_800630D8(CobjetMotoHumain *b);
 // d = s / k (returns d; declared void as this file saw it)
 // VecSubTo (a - b) as this file's original saw it: returning nothing
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
@@ -84,8 +84,8 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
  * clamped (to 0x2000 and the top speed, less on a long jump), the wheels'
  * points pushed out of the ground, their middle into m_5D0, the turn
  * stepped (func_80026164), and 0x5C the landing's strength. */
-int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0, Vector3 p1,
-                  int k) {
+int func_80025614(CobjetMotoHumain *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
+                  Vector3 p1, int k) {
     Vector3 n;
     Vector3 a;
     Vector3 v;
@@ -109,7 +109,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
     VecShr(&n0, 14);
     VecShr(&n1, 14);
     hd = &b->m_330;
-    vel = &b->m_2A0;
+    vel = &b->m_velocity;
     behind = (u32)VecDotShift(hd, vel, 26) >> 31;
     speed = b->m_29C;
     if (speed && front && back) {
@@ -147,7 +147,8 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
             if (b->m_2E0 || (t && b->m_118 / 2 < speed)) {
                 goto fall;
             }
-            if (b->m_58 == 1 && b->m_5CC->m_10 && -VecDotShift(vel, &n, 17) > b->m_118 / 3) {
+            if (b->m_58 == 1 && b->m_state->m_onGround &&
+                -VecDotShift(vel, &n, 17) > b->m_118 / 3) {
                 b->m_54->m_187 = -1;
             }
         } else if (b->m_2E0 || (dn < -0x999 && b->m_118 / 3 < speed) ||
@@ -161,7 +162,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
         int sp = b->m_29C;
         int s, t, lim;
 
-        if (!b->m_5CC->m_10) {
+        if (!b->m_state->m_onGround) {
             k = 0x199;
         } else if (b->m_58 == 2) {
             k = 0x51;
@@ -202,7 +203,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
     }
     l = VecLength(&v);
     o = l;
-    if (b->m_5CC->m_10) {
+    if (b->m_state->m_onGround) {
         int lim;
 
         if (!b->m_58) {
@@ -233,7 +234,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
         VecMulFix(&v, l);
     }
     b->m_29C = l;
-    VecCopyL(&b->m_2A0, &v);
+    VecCopyL(&b->m_velocity, &v);
     VecShl(vel, 5);
     push = 0;
     if (front) {
@@ -246,7 +247,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
     VecShr(&f, 5);
     if (speed) {
         VecSubToV(&i, &h, &f);
-        push = b->m_290 - MathShlDiv(VecLength(&i), 12, speed);
+        push = b->m_dt - MathShlDiv(VecLength(&i), 12, speed);
     }
     if (front) {
         VecCopyL(&b->m_234, &p0);
@@ -264,13 +265,13 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
             VecCopyL(&b->m_240, &g);
             VecAddToV(&h, &b->m_234, &b->m_240);
             VecDivToV(&g, &h, 2);
-            VecCopyL(&b->m_5D0->m_04, &g);
+            VecCopyL(&b->m_nextState->m_pos, &g);
         } else if (back) {
             VecAddToV(&g, &b->m_240, &f);
             VecCopyL(&b->m_234, &g);
             VecAddToV(&h, &b->m_234, &b->m_240);
             VecDivToV(&g, &h, 2);
-            VecCopyL(&b->m_5D0->m_04, &g);
+            VecCopyL(&b->m_nextState->m_pos, &g);
         }
     } else {
         VecCopyL(&g, &v);
@@ -282,14 +283,14 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
             VecCopyL(&b->m_240, &h);
             VecAddToV(&j, &b->m_234, &b->m_240);
             VecDivToV(&h, &j, 2);
-            VecCopyL(&b->m_5D0->m_04, &h);
+            VecCopyL(&b->m_nextState->m_pos, &h);
         } else if (back) {
             VecAdd(&b->m_240, &g);
             VecAddToV(&h, &b->m_240, &f);
             VecCopyL(&b->m_234, &h);
             VecAddToV(&i, &b->m_234, &b->m_240);
             VecDivToV(&h, &i, 2);
-            VecCopyL(&b->m_5D0->m_04, &h);
+            VecCopyL(&b->m_nextState->m_pos, &h);
         }
     }
     if (b->m_F8) {
@@ -299,7 +300,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
     }
     func_80026164(b, &n, (front && !behind) || (back && behind));
     b->m_EC = 0;
-    func_80026648(b, (Placed *)b->m_5D0);
+    func_80026648(b, (Placed *)b->m_nextState);
     VecCopyL(&b->m_3DC, &b->m_234);
     VecCopyL(&b->m_3E8, &b->m_240);
     b->m_5B = 1;
@@ -316,11 +317,11 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
 
 /* A turn starts: the heading kept, and with a turn, its side (towards dir,
  * or across the bike's m_2A0) and size (at least 400) in m_F2, for 1000. */
-void func_80026164(Bike *b, Vector3 *dir, int turn) {
+void func_80026164(CobjetMotoHumain *b, Vector3 *dir, int turn) {
     Vector3 v;
 
     if (b->m_58 == 1) {
-        v = b->m_2A0;
+        v = b->m_velocity;
         VecSetLength(&v, 26);
         VecCopy(&b->m_360, &v);
     }
@@ -339,8 +340,8 @@ void func_80026164(Bike *b, Vector3 *dir, int turn) {
             VecCopy(&v, dir);
         } else {
             v.vy = 0;
-            v.vx = -b->m_2A0.vz;
-            v.vz = b->m_2A0.vx;
+            v.vx = -b->m_velocity.vz;
+            v.vz = b->m_velocity.vx;
             VecSetLength64(&v, 12);
         }
         s = VecDotShift(&b->m_330, &v, 26);
@@ -351,7 +352,7 @@ void func_80026164(Bike *b, Vector3 *dir, int turn) {
                 s = -400;
             }
         }
-        if (dir && func_80022FA4(&b->m_330, &b->m_2A0, 26) > 0) {
+        if (dir && func_80022FA4(&b->m_330, &b->m_velocity, 26) > 0) {
             s = -s;
         }
         if (IABS(b->m_F2) < IABS(s)) {
@@ -370,16 +371,16 @@ void func_80026164(Bike *b, Vector3 *dir, int turn) {
 /* Steps the timers at 0xEC and 0xF0 and spends the impulse left in m_F2
  * (by the rate at 0x290 per frame) into m_394 and m_3AC. f0 and f2 are
  * unsigned: the original reads the fields again with lhu for them. */
-void func_80026364(Bike *b) {
+void func_80026364(CobjetMotoHumain *b) {
     int d = 0;
     unsigned short f0 = b->m_F0;
 
-    b->m_EC += b->m_298;
+    b->m_EC += b->m_frameMs;
     if (b->m_F0 > 0) {
         unsigned short f2 = b->m_F2;
 
         if (b->m_F2) {
-            int r = (b->m_290 << 13) / 4096;
+            int r = (b->m_dt << 13) / 4096;
 
             if (b->m_F2 > 0) {
                 if (r < b->m_F2) {
@@ -405,7 +406,7 @@ void func_80026364(Bike *b) {
             }
         }
         if ((short)f0 > 0) {
-            b->m_F0 = f0 - b->m_298;
+            b->m_F0 = f0 - b->m_frameMs;
             if (b->m_F0 <= 0) {
                 b->m_F0 = 0;
             }
@@ -414,7 +415,7 @@ void func_80026364(Bike *b) {
     b->m_3AC += d;
 }
 
-void func_80026450(Bike *b, SVECTOR *v) {
+void func_80026450(CobjetMotoHumain *b, SVECTOR *v) {
     b->m_54->m_188 = 1;
     b->m_3F5 = 1;
     b->m_2E0 = 0;
@@ -426,7 +427,7 @@ void func_80026450(Bike *b, SVECTOR *v) {
     b->m_43E = 0;
 }
 
-void func_800264B0(Bike *b) {
+void func_800264B0(CobjetMotoHumain *b) {
     int v, w;
 
     if (b->m_2E4 >= 0x334) {
@@ -466,9 +467,9 @@ void func_800264B0(Bike *b) {
     b->m_43E = 0;
 }
 
-void func_8002659C(Bike *b) {
+void func_8002659C(CobjetMotoHumain *b) {
     b->m_E8 = 0;
-    func_80024584(b);
+    MotoPlace(b);
     func_8002E548(b);
     b->m_2BC = b->m_motor->m_idle;
     b->m_gear = 0;
@@ -495,7 +496,7 @@ void func_8002659C(Bike *b) {
 
 /* The bike's two ends: its position less and plus its heading, scaled to
  * the motor's length. */
-void func_80026648(Bike *b, Placed *p) {
+void func_80026648(CobjetMotoHumain *b, Placed *p) {
     Vector3 v, w;
 
     v = b->m_330;
@@ -507,7 +508,7 @@ void func_80026648(Bike *b, Placed *p) {
     VecCopy(&b->m_234, &w);
 }
 
-int func_80026720(Bike *b) {
+int func_80026720(CobjetMotoHumain *b) {
     return MotorWheelForce(b->m_motor, func_8002675C(b, b->m_2BC), b->m_gear);
 }
 
@@ -523,7 +524,7 @@ int func_80026720(Bike *b) {
  * motors when m_554 is negative, by 1.05 unless m_3F6, by m_428 (squared
  * for the first motor kind), by 1/8 when m_2E8, and when D_800D5FD4's bit
  * 2 is set by the engine speed (0.75 of the range and up: 3). */
-int func_8002675C(Bike *b, int x) {
+int func_8002675C(CobjetMotoHumain *b, int x) {
     int t = MotorTorque(b->m_motor, x);
     int c = b->m_2F0;
 
@@ -543,7 +544,7 @@ int func_8002675C(Bike *b, int x) {
         }
         t = MULSHIFT(t, f, 12);
     }
-    if (b->m_58 && b->m_5CC->m_10 && b->m_554 < 0) {
+    if (b->m_58 && b->m_state->m_onGround && b->m_554 < 0) {
         t = t * 120 / 100;
     }
     if (!b->m_3F6) {
@@ -568,11 +569,11 @@ int func_8002675C(Bike *b, int x) {
     return t;
 }
 
-int func_800269C4(Bike *b, int x) {
+int func_800269C4(CobjetMotoHumain *b, int x) {
     return MotorSpeedToRpm(b->m_motor, x, b->m_gear);
 }
 
-int func_800269F0(Bike *b, int x) {
+int func_800269F0(CobjetMotoHumain *b, int x) {
     return MotorRpmToSpeed(b->m_motor, x, b->m_gear);
 }
 
@@ -582,13 +583,13 @@ int func_800269F0(Bike *b, int x) {
 /* The clutch's engagement (m_28E, 4.12): rising towards the engine's
  * speed, held at 0.2 on the ground at a standstill, or set from the
  * engine speed's ratio to m_2BE when shifting; clamped to 0 to 1. */
-void func_80026A1C(Bike *b) {
+void func_80026A1C(CobjetMotoHumain *b) {
     int e = func_800269C4(b, b->m_E4);
     u16 u;
 
     if (b->m_28C != 0x1000 && (u = b->m_28E, b->m_28E < 0x1000)) {
         if (b->m_2BC < e) {
-            int v = u + b->m_290 * 5;
+            int v = u + b->m_dt * 5;
 
             b->m_28E = v;
             if ((short)v >= 0) {
@@ -602,7 +603,7 @@ void func_80026A1C(Bike *b) {
             return;
         }
         if (b->m_149 && b->m_28E < 0x333) {
-            b->m_28E = u + b->m_290;
+            b->m_28E = u + b->m_dt;
             if (b->m_28E > 0x333) {
                 b->m_28E = 0x333;
             }
@@ -643,7 +644,7 @@ void func_80026A1C(Bike *b) {
  * in the air, by the clutch's slip (m_290); capped on the ground while the
  * wheel turns slower, then added to m_2BC by at most 1 a frame, caught up
  * with the wheel's when engaged, and kept in the motor's range. */
-void func_80026BCC(Bike *b) {
+void func_80026BCC(CobjetMotoHumain *b) {
     Motor *m = b->m_motor;
     int c = b->m_28E;
     int in = m->m_30;
@@ -657,7 +658,7 @@ void func_80026BCC(Bike *b) {
     if (c > 0) {
         in += MULSHIFT(MULSHIFT(m->m_44, (m->m_08 << 12) / m->m_ratio[b->m_gear], 12), c, 12);
     }
-    if (b->m_5CC->m_18 && b->m_28C > 0 && (rp = m->m_ratio, c > 0)) {
+    if (b->m_state->m_backDown && b->m_28C > 0 && (rp = m->m_ratio, c > 0)) {
         int r;
 
         /* the byte offset in d, which lives on to the clamp below: a pseudo for
@@ -680,18 +681,18 @@ void func_80026BCC(Bike *b) {
 
         a -= drag;
     }
-    in = a * b->m_290;
+    in = a * b->m_dt;
     e = func_800269C4(b, func_8002E684(b, 0));
     if (b->m_149 && e < b->m_2BE && b->m_motor->m_idle < b->m_2BE) {
-        int q = MULSHIFT(in, 0x1000000 / b->m_290, 12);
+        int q = MULSHIFT(in, 0x1000000 / b->m_dt, 12);
 
         if (b->m_28E < 0x1000) {
             if (q > 0x3C000) {
-                in = b->m_290 * 60;
+                in = b->m_dt * 60;
             }
         } else if (b->m_28C < 0x1000) {
             if (q > 0xA000) {
-                in = b->m_290 * 10;
+                in = b->m_dt * 10;
             }
         }
     }
@@ -716,7 +717,7 @@ void func_80026BCC(Bike *b) {
 }
 
 /* The steering asked for, clamped to the top speed (0x118). */
-static inline void Steer10(Bike *b) {
+static inline void Steer10(CobjetMotoHumain *b) {
     int v = func_8002E684(b, 0);
     int max = b->m_118;
     int r;
@@ -737,7 +738,7 @@ static inline void Steer10(Bike *b) {
  * (the shift dropped). The steering is an inline called from both
  * branches: the original has the call's arguments set in each, merged
  * from the jal on. */
-void func_80026FA0(Bike *b) {
+void func_80026FA0(CobjetMotoHumain *b) {
     int st = b->m_clutch;
     int e;
 
@@ -773,7 +774,7 @@ other:
 }
 
 /* Up a gear, if there's one. */
-int func_80027098(Bike *b) {
+int func_80027098(CobjetMotoHumain *b) {
     if (b->m_gear + b->m_shift < b->m_motor->m_gears - 1) {
         if ((u32)(b->m_clutch - 3) >= 2) {
             b->m_clutch = 3;
@@ -788,7 +789,7 @@ int func_80027098(Bike *b) {
 
 /* Down a gear, unless that would over-rev the engine; into neutral from
  * first. */
-int func_800270FC(Bike *b) {
+int func_800270FC(CobjetMotoHumain *b) {
     int cur = b->m_gear + b->m_shift;
 
     if (cur > 0) {
@@ -814,18 +815,18 @@ int func_800270FC(Bike *b) {
     return 0;
 }
 
-int func_800271BC(Bike *b) {
+int func_800271BC(CobjetMotoHumain *b) {
     return b->m_clutch == 2;
 }
 
-void func_800271D0(Bike *b) {
+void func_800271D0(CobjetMotoHumain *b) {
     b->m_clutch = 1;
     b->m_2D0 = 0;
 }
 
 /* The engine speed from the speed asked for, clamped to the motor's range;
  * m_2BE follows it down. */
-void func_800271E0(Bike *b) {
+void func_800271E0(CobjetMotoHumain *b) {
     b->m_2BC = func_800269C4(b, b->m_E4);
     if (b->m_2BC < b->m_motor->m_idle) {
         b->m_2BC = b->m_motor->m_idle;
@@ -856,7 +857,7 @@ static inline int Clamp10(int x, int l) {
  * held under it; when it dropped, the ratio kept (4.12, in *ratio) and the
  * engine speed asked for (m_E4) raised by what was cut, else set from the
  * wheel (func_8002E684), clamped to the top engine speed either way. */
-void func_8002726C(Bike *b, short *ratio) {
+void func_8002726C(CobjetMotoHumain *b, short *ratio) {
     int prev = b->m_2C0;
 
     b->m_2E3 = 0;
@@ -871,7 +872,7 @@ void func_8002726C(Bike *b, short *ratio) {
             f = f * 2 + 0x1000;
         } else {
             if (f > 0xC00) {
-                int t = b->m_2EC += b->m_298;
+                int t = b->m_2EC += b->m_frameMs;
 
                 if (t > 4000) {
                     f = 0xC00;
@@ -930,7 +931,7 @@ void func_8002726C(Bike *b, short *ratio) {
             int e;
             int x;
 
-            b->m_E4 += MULSHIFT((prev - b->m_2C0) * b->m_290, 0x1000000 / b->m_motor->m_44, 12);
+            b->m_E4 += MULSHIFT((prev - b->m_2C0) * b->m_dt, 0x1000000 / b->m_motor->m_44, 12);
             e = func_800269F0(b, 0x1000);
             x = b->m_E4;
             if (e < x) {

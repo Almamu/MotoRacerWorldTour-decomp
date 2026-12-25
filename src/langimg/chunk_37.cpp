@@ -262,7 +262,7 @@ void func_800863CC(Cam37 *c, SVec37 *v, int a);
 void func_8005C128(Own37 *o, u32 i, int k);
 void func_8005108C(Bike37 *b, int a);
 void func_80051094(Bike37 *b);
-void func_80024824(Body37 *s);
+void MotoReset(Body37 *s);
 void func_80064608(Body37 *s, Own37 *o);
 void func_8005DD70(Own37 *o, int n);
 void func_800634BC(Body37 *s, Grid37 *g);
@@ -441,7 +441,7 @@ void func_8005B8D0(Own37 *o, Bike37 *b, int n, int k) {
     s = b->m_30;
     func_8005BB44(o, b, n, k);
     if ((int)(b->m_00 << 26) >> 27 == 1) {
-        func_80024824(s);
+        MotoReset(s);
     } else if ((int)(b->m_00 << 26) >> 27 == 2) {
         func_80064608(s, o);
     }

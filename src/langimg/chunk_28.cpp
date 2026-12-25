@@ -465,7 +465,7 @@ void func_80074534(void *o);
 void *func_800765B4(void *o);
 void *func_80076468(void *o);
 void *func_800180F4(void *o);
-void *func_80024064(void *o);
+void *MotoHumainInit(void *o) __asm__("__16CobjetMotoHumain"); // bike.h's, untyped
 void *func_80018130(void *o);
 void func_800A1B54(void);
 int func_80049C14(Ld28 *l);
@@ -540,7 +540,7 @@ int func_80049C14(Ld28 *l) {
             o6 = p;
         }
         o7 = (Ob50 *)func_800180F4(__builtin_new(0x60));
-        o8 = (Ob50 *)func_80024064(__builtin_new(0x5D4));
+        o8 = (Ob50 *)MotoHumainInit(__builtin_new(0x5D4));
         {
             Ob50 *p = (Ob50 *)__builtin_new(0x5C);
 

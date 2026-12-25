@@ -774,16 +774,16 @@ dlabel D_800C4D54
 .align 2
 enddlabel D_800C4D54
 
-nonmatching D_800C4D60
+nonmatching _vt.16CobjetMotoHumain
 
-dlabel D_800C4D60
+dlabel _vt.16CobjetMotoHumain
     /* B3570 800C4D60 00000000 */ .word 0x00000000
     /* B3574 800C4D64 00000000 */ .word 0x00000000
     /* B3578 800C4D68 00000000 */ .word 0x00000000
-    /* B357C 800C4D6C A4420280 */ .word func_800242A4
+    /* B357C 800C4D6C A4420280 */ .word _._16CobjetMotoHumain
     /* B3580 800C4D70 00000000 */ .word 0x00000000
     /* B3584 800C4D74 7C340680 */ .word func_8006347C
-enddlabel D_800C4D60
+enddlabel _vt.16CobjetMotoHumain
 
 nonmatching D_800C4D78
 

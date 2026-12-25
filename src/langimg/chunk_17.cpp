@@ -215,13 +215,13 @@ struct Motor17 {
     u8 m_28[0xEA];
     short m_112;
 };
-// A frame's motion (chunk_09's Motion)
+// A frame's motion (chunk_09's MotoState)
 struct Motion17 {
     int m_00;
     Vector3 m_04;
     int m_10, m_14, m_18;
 };
-// The bike, as chunk_09 has it (include/langimg/bike.h's Bike)
+// The bike, as chunk_09 has it (include/langimg/bike.h's CobjetMotoHumain)
 struct Cycle17 {
     u8 m_00[0x34];
     MATRIX *m_34;

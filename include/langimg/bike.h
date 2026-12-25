@@ -5,19 +5,27 @@
 #include "langimg/race.h"
 #include "langimg/motor.h"
 
-/* The bike (chunk_09 on); generated field by field from what the code
- * reads, so the padding has no meaning. */
+/* The human player's bike, CobjetMotoHumain (chunks 09-16; its name from the
+ * game's class table, chunk_28), generated field by field from what the code
+ * reads, so the padding has no meaning. Each frame RaceEntryStep (chunk_38)
+ * puts the pad's buttons in its state (RaceEntryControls), then steps its
+ * physics: the engine and drive, gravity, steering, drag, springs and
+ * forces into its velocity, MotoMove (the next state's position from it),
+ * the ground's contacts and the gearbox; MotoFrameEnd makes the next state
+ * the current one. Positions and velocities are in 1/32 units, speeds m/s in
+ * 4.12. */
 
 extern "C" {
-// A body's motion (0x24 bytes)
-struct Motion {
+// The bike's state in a frame (0x24 bytes): the bike keeps the last, this
+// frame's and the next (built by the physics)
+struct MotoState {
     union {
-        int m_00;
+        int m_00; // the buttons: 1 throttle, 2 brake, 4/8 steer, 0x10/0x20 shift up/down
         u8 m_bytes[4];
     };
-    Vector3 m_04;
-    int m_10, m_14, m_18;
-    int m_1C, m_20;
+    Vector3 m_pos;
+    int m_onGround, m_frontDown, m_backDown; // a wheel down, the front, the back
+    int m_frontTravel, m_backTravel;         // the suspension's travel
 };
 
 // A position and its frame (0x20 bytes)
@@ -52,8 +60,8 @@ struct BikeOwner {
     int m_564;
 };
 
-// A bike (0x5D4 bytes); its base class is func_80062E40's
-struct Bike {
+// CobjetMotoHumain (0x5D4 bytes); its base class is func_80062E40's (not named)
+struct CobjetMotoHumain {
     u8 m_pad0[0x34];
     MATRIX *m_34; // its model's matrix
     u8 m_pad38[0xB];
@@ -77,7 +85,7 @@ struct Bike {
     short m_ry;
     short m_rz; // its angles
     u8 m_pad76[0x2];
-    Vector3 m_78;
+    Vector3 m_lastPos;
     u8 m_pad84[0x18];
     Vector3 m_9C;
     u8 m_padA8[0xC];
@@ -132,12 +140,12 @@ struct Bike {
     MATRIX m_mat; // its rotation and position
     short m_28C;
     short m_28E;
-    int m_290;
-    int m_294;
-    short m_298;
+    int m_dt;        // the frame's length in s (4.12)
+    int m_dt2;       // and twice it
+    short m_frameMs; // in ms
     short m_29A;
-    int m_29C; // its speed
-    Vector3 m_2A0;
+    int m_29C;          // its speed
+    Vector3 m_velocity; // (1/32 units; m_11C is it in units)
     Vector3 m_2AC;
     int m_2B8;
     short m_2BC; // the engine speed
@@ -291,9 +299,9 @@ struct Bike {
     int m_5BC;
     int m_5C0;
     int m_5C4;
-    Motion *m_5C8; // the last three frames' motion
-    Motion *m_5CC;
-    Motion *m_5D0;
+    MotoState *m_lastState; // the last frame's state, this one's and the next
+    MotoState *m_state;
+    MotoState *m_nextState;
 };
 
 // The race's state, as far as it's read here
@@ -318,23 +326,25 @@ struct Game {
 };
 extern Game *gRace;
 extern int D_800D5FD4;
-extern u8 D_800C4D60[]; // the bike's vtable
+// CobjetMotoHumain's vtable, constructor and destructor, written as plain
+// functions on a struct under their mangled names (docs/decomp.md, "Headers")
+extern u8 gMotoHumainVtable[] __asm__("_vt.16CobjetMotoHumain");
 
-Bike *func_80024064(Bike *b);
-void func_80024168(Bike *b);
-void func_800242A4(Bike *b, int flags);
-void func_80024584(Bike *b);
-void func_80024C60(Bike *b, Motion *m);
-void func_80024C90(Bike *b);
-void func_80025074(Bike *b);
-void func_800253FC(Bike *b);
-void func_800254F0(Bike *b);
-void func_80062E40(Bike *b);
-void func_80062EEC(Bike *b, int flags);
+CobjetMotoHumain *MotoHumainInit(CobjetMotoHumain *b) __asm__("__16CobjetMotoHumain");
+void MotoSetMotor(CobjetMotoHumain *b);
+void MotoHumainDelete(CobjetMotoHumain *b, int flags) __asm__("_._16CobjetMotoHumain");
+void MotoPlace(CobjetMotoHumain *b);
+void MotoStateClear(CobjetMotoHumain *b, MotoState *m);
+void func_80024C90(CobjetMotoHumain *b);
+void MotoYawFromHeading(CobjetMotoHumain *b);
+void MotoFrameEnd(CobjetMotoHumain *b);
+void MotoGravity(CobjetMotoHumain *b);
+void func_80062E40(CobjetMotoHumain *b);
+void func_80062EEC(CobjetMotoHumain *b, int flags);
 AnimChan *func_8006BB70(AnimChan *c); // its constructor
 Frame *func_8001A62C(Frame *f);
 void func_8001A63C(Frame *f, int flags);
-void func_80033720(Bike *b);
+void func_80033720(CobjetMotoHumain *b);
 }
 
 #endif

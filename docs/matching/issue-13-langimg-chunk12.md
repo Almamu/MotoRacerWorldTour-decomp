@@ -23,7 +23,7 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 | `func_8002A260` | matches | empty |
 | `func_8002A268` | matches | a push sideways, scaled by `m_3AC` |
 | `func_8002A394` | matches | one of two setups by the motor's flags, then a third call |
-| `func_8002A3F0` | matches | the speed's vector scaled and passed to the motions |
+| `MotoMove` | matches | the speed's vector scaled and passed to the motions |
 | `func_8002A7A0` | matches | the lean from the steering, wrapped within the motor's limit: the step's product and quotient in `g`, added as it is stored (group 1t) |
 | `func_8002AF8C` | matches | the springs: the bike's kind read again before each test, gcse's partial redundancy keeping one load (group 1ag) |
 | `func_8002B40C` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
@@ -33,7 +33,7 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 The bike's header gained its position (0x64), its velocity (0x11C) and
 the fields these read; `m_59` is signed (`lb`).
 
-Fourth pass: `func_8002A3F0` and `func_8002A7A0` written and parked. For
+Fourth pass: `MotoMove` and `func_8002A7A0` written and parked. For
 `func_8002A7A0` the shapes that mattered were the builtin `abs` (a copy,
 then `negu`), the target picked with `g = 0; if (steer > 0) ... else if
 (steer < 0) ...` (a ternary became `sra`/`andi`), the clamp into a
@@ -42,7 +42,7 @@ temporary laid out with its `else` first, and the two wrap loops written as
 header gained the bike's 0x3A4, 0x40D, 0x411 and 0x43D and the motor's
 `short` at 0x14C and `int` at 0x15C.
 
-Fifth pass: `func_8002A3F0` matches, found by the permuter: it calls
+Fifth pass: `MotoMove` matches, found by the permuter: it calls
 chunk_68's `VecSubTo` (a - b) through a declaration returning nothing.
 The definition returns its first argument, and declared so (as in
 `cobjet.h`) the last copy's registers came out swapped. The call goes
@@ -126,7 +126,7 @@ owner fall (`m_187 = -4`). Written from m2c, it came to 216 off, then:
   register from the first test to the second, which the original loads
   again (with `xori`/`andi` for `~m_20 & 1`). 290 to 130 off, and the
   function's size right. Of chunk_12's other functions only
-  `func_8002A3F0` changes with the flag (compiled both ways and compared),
+  `MotoMove` changes with the flag (compiled both ways and compared),
   so the chunk is cut on both sides of the function: chunk_12b with the
   flag, chunk_12c from `func_8002A260` on without it.
 - **The ramp's two arms with a `goto` to the shared tail**: `if (flag) +=;

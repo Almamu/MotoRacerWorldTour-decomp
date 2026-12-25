@@ -9,22 +9,22 @@
  * (docs/matching/issue-17-langimg-chunk16.md). */
 
 extern "C" {
-void func_8002E548(Bike *b);
-void func_800630D8(Bike *b);
-void func_80063848(Bike *b, Bike *s);
+void func_8002E548(CobjetMotoHumain *b);
+void func_800630D8(CobjetMotoHumain *b);
+void func_80063848(CobjetMotoHumain *b, CobjetMotoHumain *s);
 
 int func_8006BBC4(AnimChan *c, int dt);
 int abs(int x);
-int func_80032A14(Bike *b);
-int func_80030D70(Bike *b);
-void func_80031500(Bike *b);
+int func_80032A14(CobjetMotoHumain *b);
+int func_80030D70(CobjetMotoHumain *b);
+void func_80031500(CobjetMotoHumain *b);
 Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
 void func_80022D44(Vector3 *v, int shift, int a, int b);
 void func_80023140(Vector3 *v, int len, int shift);
-void func_80033280(Bike *b);
-void func_800333F8(Bike *b, Vector3 *p, SVECTOR *r);
-int func_800334B0(Bike *b);
-void func_800334E8(Bike *b, Bike *s);
+void func_80033280(CobjetMotoHumain *b);
+void func_800333F8(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r);
+int func_800334B0(CobjetMotoHumain *b);
+void func_800334E8(CobjetMotoHumain *b, CobjetMotoHumain *s);
 }
 
 static inline void VecCopyL(Vector3 *d, Vector3 *s) {
@@ -85,7 +85,7 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
  * and the motor's tables. */
 void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
-void func_80031500(Bike *b) {
+void func_80031500(CobjetMotoHumain *b) {
     int t = b->m_29C / (b->m_118 / 4096);
     int r = t < 0 ? 0 : (t > 0x1000 ? 0x1000 : t);
     int snd;
@@ -99,8 +99,8 @@ void func_80031500(Bike *b) {
     h = b->m_330;
     d = h;
     VecShr(&d, 14);
-    dot = VecDotShift(&b->m_2A0, &d, 17);
-    w = b->m_2A0;
+    dot = VecDotShift(&b->m_velocity, &d, 17);
+    w = b->m_velocity;
     b->m_488 = 0;
     if (dot < 0x20000) {
         do {
@@ -144,15 +144,15 @@ void func_80031500(Bike *b) {
     if ((m->m_20 & 1) && b->m_48C != 0 && b->m_48C != 3) {
         q = q * 0x4CC / 4096;
     } else {
-        if (b->m_5CC->m_10 == 0) {
-            b->m_484 += b->m_298;
+        if (b->m_state->m_onGround == 0) {
+            b->m_484 += b->m_frameMs;
             if (b->m_58 == 3) {
                 q = q * 0x1666 / 4096;
             } else {
                 q = q * 0x385 / 4096;
             }
-        } else if (b->m_5CC->m_14 != b->m_5CC->m_18) {
-            b->m_484 += b->m_298;
+        } else if (b->m_state->m_frontDown != b->m_state->m_backDown) {
+            b->m_484 += b->m_frameMs;
             if (b->m_484 > 300) {
                 q = q * 0x4CC / 4096;
             }
@@ -164,12 +164,12 @@ void func_80031500(Bike *b) {
     if (b->m_29C < 0x4000) {
         sc = b->m_29C / 4;
     }
-    f = q * b->m_298 / 1000;
+    f = q * b->m_frameMs / 1000;
     e = func_80030D70(b);
     a = 0;
     if (S8(b->m_2E3)) {
         a = 0x1000 - (b->m_2EC << 12) / 1000;
-        if (b->m_5CC->m_00 & 4) {
+        if (b->m_state->m_00 & 4) {
             a = -a;
         }
         a = MULSHIFT(a, b->m_motor->m_120, 12);
@@ -186,11 +186,11 @@ void func_80031500(Bike *b) {
 
     if (S8(b->m_4DA)) {
         if (b->m_29C >= 0x1000) {
-            v = b->m_2A0;
+            v = b->m_velocity;
             func_80023140(&v, 0x4000000, 17);
             if (b->m_518 == 0) {
                 b->m_46C = -b->m_46C;
-                func_80022D20_void(&p50, &b->m_2A0);
+                func_80022D20_void(&p50, &b->m_velocity);
                 if (VecDotShift(&p50, &h, 26) > 0) {
                     VecNegToV(&p60, &p50);
                     VecCopyL(&p50, &p60);
@@ -250,7 +250,7 @@ void func_80031500(Bike *b) {
     if (b->m_58 == 1) {
         ok = 0;
     }
-    if (ok && b->m_5CC->m_10) {
+    if (ok && b->m_state->m_onGround) {
         int k = VecDotShift(&w, u, 26) >> 14;
         int g;
 
@@ -318,7 +318,7 @@ void func_80031500(Bike *b) {
         int o = b->m_470;
 
         if (o != 0x1000) {
-            if (b->m_5CC->m_10 == 0 && b->m_58 == 1) {
+            if (b->m_state->m_onGround == 0 && b->m_58 == 1) {
                 int dd = (0x1000 - o) / 16;
 
                 if (dd < 64) {
@@ -327,11 +327,11 @@ void func_80031500(Bike *b) {
                 if (o + dd > 0x1000) {
                     dd = 0x1000 - o;
                 }
-                VecMulFix(&b->m_2A0, 0x1000 - dd);
+                VecMulFix(&b->m_velocity, 0x1000 - dd);
                 func_8002E548(b);
                 b->m_470 += dd;
             } else {
-                VecMulFix(&b->m_2A0, b->m_470);
+                VecMulFix(&b->m_velocity, b->m_470);
                 func_8002E548(b);
                 b->m_470 = 0x1000;
             }
@@ -375,7 +375,7 @@ void func_80031500(Bike *b) {
     p50 = b->m_45C;
     VecMulFix(&p50, 0x1000 - sc);
     VecAdd(&w, &p50);
-    if (b->m_5CC->m_10) {
+    if (b->m_state->m_onGround) {
         int k;
 
         p60.vx = v.vz;
@@ -389,7 +389,7 @@ void func_80031500(Bike *b) {
         }
         b->m_3AC += k;
         if (b->m_58 == 1 && !b->m_4D9) {
-            int x = MULSHIFT(k, b->m_29C, 16) * 1000 / b->m_298;
+            int x = MULSHIFT(k, b->m_29C, 16) * 1000 / b->m_frameMs;
 
             if (abs(x) > m->m_4C) {
                 b->m_4D9 = 1;
@@ -429,7 +429,7 @@ void func_80031500(Bike *b) {
         }
         y = CLAMP16(y, -b->m_motor->m_110, b->m_motor->m_110);
         if (m->m_20 & 1) {
-            func_8006BBC4(&b->m_49C, b->m_298);
+            func_8006BBC4(&b->m_49C, b->m_frameMs);
             b->m_39C = y;
             if (b->m_49C.m_00) {
                 b->m_39C = y + b->m_49C.m_00 * b->m_498 / 4096;
@@ -508,7 +508,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", func_80031500);
 /* The engine sound channel's range from the speed and the motor, its
  * target set by the bike's state; the wheelie and slide flags at 0x4D8 and
  * 0x4D9, the flag 0x4DA when one ends. */
-int func_80032A14(Bike *b) {
+int func_80032A14(CobjetMotoHumain *b) {
     int s = b->m_29C / (b->m_118 / 4096);
     int r = s < 0 ? 0 : (s > 0x1000 ? 0x1000 : s);
     int t = r;
@@ -593,7 +593,7 @@ int func_80032A14(Bike *b) {
         }
     }
     if ((b->m_motor->m_20 & 4) && r > 0x1000) {
-        b->m_47C -= b->m_298;
+        b->m_47C -= b->m_frameMs;
         if (b->m_47C <= 0) {
             b->m_47C = (b->m_pos.vx + b->m_pos.vz) % 1000;
             if (!b->m_478 && (b->m_pos.vy & 1)) {
@@ -612,8 +612,8 @@ int func_80032A14(Bike *b) {
             Vector3 w;
 
             w.vy = 0;
-            w.vx = b->m_2A0.vz;
-            w.vz = -b->m_2A0.vx;
+            w.vx = b->m_velocity.vz;
+            w.vz = -b->m_velocity.vx;
             VecSetLength64(&w, 17);
             if (abs(VecDotShift(&b->m_330, &w, 17) >> 14) < 0x100) {
                 b->m_4D9 = 0;
@@ -642,16 +642,16 @@ int func_80032A14(Bike *b) {
             b->m_4D8 = 0;
         }
         if (S8(b->m_4D8)) {
-            b->m_4D4 += b->m_298;
+            b->m_4D4 += b->m_frameMs;
             if (b->m_4D4 >= 0x1C3) {
                 b->m_4D8 = 0;
                 b->m_4DA = 1;
             }
         }
     } else if (b->m_58 != 1) {
-        Motion *mo = b->m_5CC;
+        MotoState *mo = b->m_state;
 
-        if (mo->m_10) {
+        if (mo->m_onGround) {
             if (b->m_29C > 0x400 && b->m_2DF && abs(b->m_39C) >= 0x334) {
                 b->m_4D8 = 1;
             } else if (!(mo->m_00 & 0x80) || !b->m_149) {
@@ -668,7 +668,7 @@ int func_80032A14(Bike *b) {
         if (b->m_480 >= 0x97) {
             f = 1;
         }
-        b->m_480 += b->m_298;
+        b->m_480 += b->m_frameMs;
     } else {
         b->m_480 = 0;
     }
@@ -720,16 +720,16 @@ int func_80032A14(Bike *b) {
         b->m_4B8.m_04 = hi;
     }
     b->m_4B8.m_0C = 0x800;
-    func_8006BBC4(&b->m_4B8, b->m_298);
+    func_8006BBC4(&b->m_4B8, b->m_frameMs);
     return b->m_4B8.m_00;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", func_80032A14);
 #endif
 
-void func_80033280(Bike *b) {
+void func_80033280(CobjetMotoHumain *b) {
     if (!b->m_58 && b->m_motor->m_16C && b->m_29C > 0x3000) {
-        int t = b->m_504 += b->m_298;
+        int t = b->m_504 += b->m_frameMs;
         int k = b->m_motor->m_185[b->m_motor->m_setup].m_00;
 
         if (k == 0) {
@@ -752,12 +752,12 @@ void func_80033280(Bike *b) {
     }
 }
 
-void func_800333F8(Bike *b, Vector3 *p, SVECTOR *r) {
+void func_800333F8(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r) {
     u16 e;
 
     VecCopyL(&b->m_pos, p);
     *(SVECTOR *)&b->m_rx = *r;
-    func_80024584(b);
+    MotoPlace(b);
     func_8002E548(b);
     e = b->m_motor->m_idle;
     b->m_gear = 0;
@@ -773,14 +773,14 @@ void func_800333F8(Bike *b, Vector3 *p, SVECTOR *r) {
     b->m_2F0 = 0x1000;
 }
 
-int func_800334B0(Bike *b) {
+int func_800334B0(CobjetMotoHumain *b) {
     if (b->m_58 == 3) {
         return 0;
     }
     return b->m_29C > b->m_motor->m_upshift[b->m_gear];
 }
 
-void func_800334E8(Bike *b, Bike *s) {
+void func_800334E8(CobjetMotoHumain *b, CobjetMotoHumain *s) {
     SVECTOR r, a;
 
     VecCopyL(&b->m_pos, &s->m_pos);
@@ -788,10 +788,10 @@ void func_800334E8(Bike *b, Bike *s) {
     r = a;
     *(SVECTOR *)&b->m_rx = r;
     LinkCopy(&b->m_1B4, &s->m_1B4);
-    func_80024584(b);
-    VecCopyL(&b->m_78, &s->m_78);
-    VecShl(&b->m_78, 5);
-    VecCopyL(&b->m_5C8->m_04, &b->m_78);
+    MotoPlace(b);
+    VecCopyL(&b->m_lastPos, &s->m_lastPos);
+    VecShl(&b->m_lastPos, 5);
+    VecCopyL(&b->m_lastState->m_pos, &b->m_lastPos);
     func_80063848(b, s);
     b->m_61 = 1;
 }

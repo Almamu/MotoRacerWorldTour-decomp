@@ -36,7 +36,7 @@ that, chunk_08's `MotorWheelForce` matched as well, written as nested
 ## The bike
 
 The bike (0x5D4 bytes) is a C++ object: its constructor calls a base
-constructor (`func_80062E40`), stores its vtable (`D_800C4D60`) at 0x50,
+constructor (`func_80062E40`), stores its vtable (`_vt.16CobjetMotoHumain`) at 0x50,
 constructs five animation channels and two frames, and allocates three
 `Motion`s with `new`; the destructor deletes them and passes its flags to
 the base destructor (`func_80062EEC`). As in chunk_03 these are plain
@@ -61,20 +61,20 @@ chunk_08.
 
 ## Fifth pass
 
-- `func_80024824` (the bike reset: about 150 fields cleared or set, its
+- `MotoReset` (the bike reset: about 150 fields cleared or set, its
   vectors zeroed, its four channels reset through `func_8006BB9C`, its
-  three motions through `func_80024C60`) is written and parked, 18 off.
+  three motions through `MotoStateClear`) is written and parked, 18 off.
   Its fields are now named in `include/langimg/bike.h`. What's left is
   scheduling: the original stores the speed (50) and its fractions 0xCC
-  and 0x199 (as chunk_15's `func_80030C98` computes them) after the
+  and 0x199 (as chunk_15's `MotoSetFrameTime` computes them) after the
   vector at 0x3E8 is zeroed, in source order; GCC loads the constants
   earlier and interleaves the stores. The fractions written as the
-  computation (or through an inline copy of `func_80030C98`) gave the
+  computation (or through an inline copy of `MotoSetFrameTime`) gave the
   same code.
 
 ## Inline-helpers pass
 
-`func_8002434C` from 151 to 2 off:
+`MotoMatrixFromAngles` from 151 to 2 off:
 - the matrix from the three angles as an inline function (`BikeMatrix09`),
   its matrices and angle vectors its locals, so their addresses are
   computed anew for each call; `m`'s translation, kept in `$s1` by the
@@ -101,20 +101,20 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | `MotorSetUpshifts` | matches | the upshift points: the gears' pointer set after the loop's first test (wave 3) |
 | `func_80023A30` | matches | a run's measures |
 | `MotorSimAccel` | matches | the speed over time through the gears |
-| `func_80024064` | matches | the constructor; it matched once `func_8006BB70`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
-| `func_80024168` | matches | the top engine speed and the gearing from the motor |
-| `func_800242A4` | matches | the destructor |
-| `func_8002434C` | matches | the bike's matrix from its angles (wave 2: `VecRotate` returns its output) |
-| `func_80024584` | matches | placing the bike: the matrix copy with a variable per word (wave 4) |
-| `func_80024824` | matches | the bike reset: two stores before the speed's (wave 4) |
-| `func_80024C60`, `func_80024C90` | match | a motion cleared; the frames copied from their sources |
-| `func_80024D0C` | matches | the bike's angles and heading: inlines for the matrix columns and the angles (wave 8) |
-| `func_80025074` | matches | the heading: the wrap's limit in a local, the shift after the `MULSHIFT` its own statement (wave 4) |
-| `func_80025174` | matches | the frame's flags (lean, tricks), forces cleared, the frame's steps |
-| `func_800253FC` | matches | the frame's end: the motions rotated |
-| `func_800254F0` | matched | -196 in a local for the `mult`; the two state tests nested (group 1i) |
+| `__16CobjetMotoHumain` | matches | the constructor; it matched once `func_8006BB70`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
+| `MotoSetMotor` | matches | the top engine speed and the gearing from the motor |
+| `_._16CobjetMotoHumain` | matches | the destructor |
+| `MotoMatrixFromAngles` | matches | the bike's matrix from its angles (wave 2: `VecRotate` returns its output) |
+| `MotoPlace` | matches | placing the bike: the matrix copy with a variable per word (wave 4) |
+| `MotoReset` | matches | the bike reset: two stores before the speed's (wave 4) |
+| `MotoStateClear`, `func_80024C90` | match | a motion cleared; the frames copied from their sources |
+| `MotoUpdateAngles` | matches | the bike's angles and heading: inlines for the matrix columns and the angles (wave 8) |
+| `MotoYawFromHeading` | matches | the heading: the wrap's limit in a local, the shift after the `MULSHIFT` its own statement (wave 4) |
+| `MotoFrameStart` | matches | the frame's flags (lean, tricks), forces cleared, the frame's steps |
+| `MotoFrameEnd` | matches | the frame's end: the motions rotated |
+| `MotoGravity` | matched | -196 in a local for the `mult`; the two state tests nested (group 1i) |
 
-- **The motor read again.** `func_80024168` matched once every use read
+- **The motor read again.** `MotoSetMotor` matched once every use read
   `b->m_motor` again rather than a local: GCC keeps the reloads where the
   stores in between might alias.
 - **A struct copy through an inline.** `func_80024C90` copies two frames;
@@ -124,7 +124,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 - **`delete` on a POD.** `if (p) { delete p; p = 0; }` gives the
   original's single test and `__builtin_delete` call.
 
-## Wave 2, group 2: `func_8002434C`
+## Wave 2, group 2: `MotoMatrixFromAngles`
 
 Matches, from 2 off: `VecRotate` (`MATRIX *` times a vector) returns
 its output, as chunk_67 defines it, and declared so in `cobjet.h` the
@@ -152,14 +152,14 @@ puts the store after the branch, as the original. See
 docs/matching_techniques.md, "A spill's store shows where the variable
 is set".
 
-## Wave 4, group 1: `func_80024584`
+## Wave 4, group 1: `MotoPlace`
 
 From 26 off to matching with no change to the function: the `MatCopy`
 inline, which reused three variables for the matrix's eight words, now has
 one per word, as chunk_43's `MatCopy43`. With the reused ones GCC gave the
 source and destination pointers and the words each other's registers.
 
-## Wave 4, group 1: `func_80025074`
+## Wave 4, group 1: `MotoYawFromHeading`
 
 From 47 off to matching:
 - **The wrap's limit in a local, set just before the test** (`lim =
@@ -171,13 +171,13 @@ From 47 off to matching:
   the registers of the vector copy and the multiply then come out as the
   original's.
 
-## Wave 4, group 1: `func_80024824`
+## Wave 4, group 1: `MotoReset`
 
 From 18 off to matching with two `tools/sweep.py swap` steps: `b->m_250 = 0;`
 and `b->m_24C = 0;` moved before `SetSpeed09(b, 50);`. With them after
 it, GCC loads the speed's constants early and interleaves the stores.
 
-## Group 1i: `func_800254F0` matches
+## Group 1i: `MotoGravity` matches
 
 From 68 off: the -196 in a local of its block (`int k = -196; ... m_148 *
 k / 10`), which makes the original's `li` and `mult` (as a literal GCC
@@ -185,7 +185,7 @@ multiplies with shifts and adds), and the two state tests nested (`if (st
 != 6) { if (st != 5) ...`), which keeps the original's two `beq`; with
 `&&`, or `else if`s, GCC made one unsigned range test of them.
 
-## Wave 8, group 1j: `func_80024D0C` matches
+## Wave 8, group 1j: `MotoUpdateAngles` matches
 
 From 146 off:
 - **The matrix's z column through an inline** taking `Vector3 *` and
@@ -202,4 +202,4 @@ From 146 off:
   `-0x6487E`. 8 off.
 - **`-b->m_39C + b->m_3A0`** for the argument, loading `m_39C` first.
 - **`VecCrossShiftCall` called through its `void` alias**, as
-  `func_8002434C` above does (a `tools/sweep.py ret` find): 0.
+  `MotoMatrixFromAngles` above does (a `tools/sweep.py ret` find): 0.

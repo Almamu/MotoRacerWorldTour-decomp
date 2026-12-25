@@ -302,12 +302,12 @@ extern int D_800C8DBC;
 void func_8008788C(int *a, int b);
 void func_8008784C(int *a);
 void func_800643E4(Body38 *s);
-void func_80024584(Body38 *s);
-void func_80024824(Body38 *s);
-void func_80024168(Body38 *s);
+void MotoPlace(Body38 *s);
+void MotoReset(Body38 *s);
+void MotoSetMotor(Body38 *s);
 Name38 *func_800A09C0(int *a);
 void MotorApplySetup(u8 *a, int b, Slot38 *c);
-void func_80030C98(Body38 *s, short t);
+void MotoSetFrameTime(Body38 *s, short t);
 int func_8006C094(void *m, int a, Ctl38 *c);
 void func_8006C644(void *m, Body38 *s);
 int func_8006C064(void *m, short t);
@@ -322,7 +322,7 @@ void func_8005DB30(void);
 void func_8005DB70(Own38 *o, int k);
 int func_8005DC10(Own38 *o, Body38 *s, int kind, int k);
 int func_8005DD70(Own38 *o, int k);
-void func_8005DE2C(Own38 *o, int *f, Bike38 *b);
+void RaceEntryControls(Own38 *o, int *f, Bike38 *b);
 int func_8005DF6C(Own38 *o, int f, Ctl38 *c);
 int func_8005E000(Own38 *o, Cfg38 *c);
 int func_8005E0D8(Own38 *o);
@@ -668,9 +668,9 @@ int func_8005DC10(Own38 *o, Body38 *s, int kind, int k) {
             s->m_5A0->m_170 = 1;
             MotorApplySetup(s->m_5A0->m_174, s->m_5A0->m_170, s->m_5A0);
         }
-        func_80024824(s);
-        func_80024168(s);
-        func_80024584(s);
+        MotoReset(s);
+        MotoSetMotor(s);
+        MotoPlace(s);
         r = 1;
     }
     return r;
@@ -694,7 +694,7 @@ int func_8005DD70(Own38 *o, int k) {
             func_800643E4(s);
         } else if (kind == 1) {
             ok = 1;
-            func_80024584(s);
+            MotoPlace(s);
         }
     }
     return ok;
@@ -705,7 +705,7 @@ int func_8005DD70(Own38 *o, int k) {
  * the run's word at 0x1E08 after the first call and drops it (a volatile read, in a do-while(0)
  * for its place); the flags are written through the parameter itself but for the 2 of modes 3
  * and 4, and the parameters are copied into locals in the order b, o, f (all the permuter's). */
-void func_8005DE2C(Own38 *o_p, int *f_p, Bike38 *b_p) {
+void RaceEntryControls(Own38 *o_p, int *f_p, Bike38 *b_p) {
     Bike38 *b = b_p;
     Own38 *o = o_p;
     int *f = f_p;
@@ -740,7 +740,7 @@ void func_8005DE2C(Own38 *o_p, int *f_p, Bike38 *b_p) {
     do {
         *(volatile int *)&o->m_378->m_1E08;
     } while (0);
-    func_80030C98(b->m_30, gTimerFrameMs);
+    MotoSetFrameTime(b->m_30, gTimerFrameMs);
 }
 
 int func_8005DF6C(Own38 *o, int f, Ctl38 *c) {
@@ -887,9 +887,9 @@ void func_80070314(int *t, int dt, Vector3 pos, SVECTOR rot);
 // Codegen: declared void (vecmath.h's returns d), as its caller matches
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void func_80051884(Bike38 *b);
-void func_80025174(Body38 *m);
+void MotoFrameStart(Body38 *m);
 void func_800283D0(Body38 *m, int a, int b);
-void func_800254F0(Body38 *m);
+void MotoGravity(Body38 *m);
 void func_8002A394(Body38 *m, int a, int b);
 void func_8002ABE8(Body38 *m);
 void func_800295D4(Body38 *m);
@@ -899,7 +899,7 @@ void func_8002E7EC(Body38 *m);
 void func_8002A260(Body38 *m);
 void func_80026364(Body38 *m);
 void func_8002EBC0(Body38 *m);
-void func_8002A3F0(Body38 *m);
+void MotoMove(Body38 *m);
 void func_8002A7A0(Body38 *m, int a, int b);
 void func_8002F328(Body38 *m);
 void func_800634BC(Body38 *m, int a);
@@ -914,9 +914,9 @@ void func_8003031C(Body38 *m);
 void func_80030458(Body38 *m);
 void func_80027614(Body38 *m);
 void func_80030644(Body38 *m, Bike38 *b, int a);
-void func_800253FC(Body38 *m);
+void MotoFrameEnd(Body38 *m);
 void func_800642D0(Body38 *m);
-int func_8005E3A4(Own38 *o, Bike38 *b);
+int RaceEntryStep(Own38 *o, Bike38 *b);
 }
 
 // The bump under a point, from the surface's map
@@ -939,7 +939,7 @@ static inline int Bump38At(Own38 *o, Coll38 *c, Vector3 *p) {
 
 /* A bike's step: the replay's bike set from the recording, a player's
  * bike through its physics, its wheels kept on the track. */
-int func_8005E3A4(Own38 *o, Bike38 *b) {
+int RaceEntryStep(Own38 *o, Bike38 *b) {
     int one = 1;
     int kind = (int)(b->m_00 << 26) >> 27;
 
@@ -1007,11 +1007,11 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
             Vector3 front, back, nf, nb, at;
             Vector3 *n;
 
-            func_8005DE2C(o, (int *)m->m_5CC, b);
-            func_80025174(m);
+            RaceEntryControls(o, (int *)m->m_5CC, b);
+            MotoFrameStart(m);
             c = b->m_28;
             func_800283D0(m, -c->m_05, c->m_09);
-            func_800254F0(m);
+            MotoGravity(m);
             func_8002A394(m, c->m_04, c->m_08);
             func_8002ABE8(m);
             func_800295D4(m);
@@ -1021,7 +1021,7 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
             func_8002A260(m);
             func_80026364(m);
             func_8002EBC0(m);
-            func_8002A3F0(m);
+            MotoMove(m);
             k7 = c->m_07;
             func_8002A7A0(m, k7, c->m_0A);
             func_8002F328(m);
@@ -1111,7 +1111,7 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
             func_80030458(m);
             func_80027614(m);
             func_80030644(m, b, 1);
-            func_800253FC(m);
+            MotoFrameEnd(m);
             o->m_378->m_1E0C &= ~1;
             {
                 Run38 *r = o->m_378;

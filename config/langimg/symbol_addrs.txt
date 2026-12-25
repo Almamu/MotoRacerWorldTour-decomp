@@ -588,6 +588,26 @@ TrackRankGroups = 0x8001CF34; // type:func
 TrackGap = 0x8001D018; // type:func
 RacePosInit = 0x8001D07C; // type:func
 
+// The human player's bike, CobjetMotoHumain (bike.h): its name from the
+// game's class table (chunk_28 builds it, entry 7)
+__16CobjetMotoHumain = 0x80024064; // type:func
+MotoSetMotor = 0x80024168; // type:func
+_._16CobjetMotoHumain = 0x800242A4; // type:func
+MotoMatrixFromAngles = 0x8002434C; // type:func
+MotoPlace = 0x80024584; // type:func
+MotoReset = 0x80024824; // type:func
+MotoStateClear = 0x80024C60; // type:func
+MotoUpdateAngles = 0x80024D0C; // type:func
+MotoYawFromHeading = 0x80025074; // type:func
+MotoFrameStart = 0x80025174; // type:func
+MotoFrameEnd = 0x800253FC; // type:func
+MotoGravity = 0x800254F0; // type:func
+MotoMove = 0x8002A3F0; // type:func
+MotoSetFrameTime = 0x80030C98; // type:func
+RaceEntryControls = 0x8005DE2C; // type:func
+RaceEntryStep = 0x8005E3A4; // type:func
+_vt.16CobjetMotoHumain = 0x800C4D60;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

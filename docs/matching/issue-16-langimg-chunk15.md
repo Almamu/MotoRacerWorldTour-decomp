@@ -45,7 +45,7 @@ globals.
   `"mult\t%2, %3"` in `include/mulshift.h` it matched, and every other
   function using the macro still does (and none of the 50 parked ones in
   those files matches now either).
-- **Read the stored field back.** `func_80030C98` stores a short, then
+- **Read the stored field back.** `MotoSetFrameTime` stores a short, then
   computes from it: `b->m_298 = v; b->m_290 = (b->m_298 << 12) / 1000;`
   gave the original's copy of the value; computing from `v` didn't.
 - **An empty case shapes the switch.** `func_80030458` tests a kind for 4
@@ -110,7 +110,7 @@ globals.
 | `func_80030458` | matches | the flags from the kind of ground |
 | `func_80030644` | parked | the rider's model posed: far off (registers) |
 | `func_80030AB0` | matches | the bike placed |
-| `func_80030C98` | matches | the speed's fractions |
+| `MotoSetFrameTime` | matches | the speed's fractions |
 | `func_80030CF0` | matches | whether the flag at 0x14F is set |
 | `func_80030CFC` | matches | the vector at 0x45C and the values after it reset |
 | `func_80030D70` | matches | a value from the channel at 0x4E0 |

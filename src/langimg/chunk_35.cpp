@@ -982,7 +982,7 @@ extern "C" {
 extern s8 D_800C5E09;
 void TrackUpdate(Cam35 *c, Own35 *o);
 void func_80062440(Bike35 *b);
-void func_8005E3A4(Own35 *o, Bike35 *b);
+void RaceEntryStep(Own35 *o, Bike35 *b);
 int func_800593CC(Own35 *o, int i, Bike35 *b);
 int func_80063A5C(Body35 *b);
 int func_80056B68(Own35 *o, int i);
@@ -1034,7 +1034,7 @@ int func_800589B0(Own35 *o) {
         for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
             if (((b->m_00 >> 6) & 1) && !b->m_189) {
                 SPAD_STACK(0x1F8003F8);
-                func_8005E3A4(o, b);
+                RaceEntryStep(o, b);
                 SPAD_STACK_END();
             }
         }

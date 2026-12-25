@@ -7,7 +7,7 @@
  * (docs/matching/issue-44-langimg-chunk43.md). */
 
 extern "C" {
-// A bike (chunk_09's Bike): its kind in bits 1-5
+// A bike (chunk_09's CobjetMotoHumain): its kind in bits 1-5
 struct Model43;
 struct Parts43;
 struct St43;

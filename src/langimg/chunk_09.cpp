@@ -11,22 +11,22 @@
 
 extern "C" {
 int ratan2(long y, long x);
-void func_8002434C(Bike *b);
-void func_80025174(Bike *b);
-void func_80024D0C(Bike *b);
+void MotoMatrixFromAngles(CobjetMotoHumain *b);
+void MotoFrameStart(CobjetMotoHumain *b);
+void MotoUpdateAngles(CobjetMotoHumain *b);
 void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs, int c, int cs);
-void func_80030CFC(Bike *b);
-void func_80062FB4(Bike *b);
-void func_8002E7E4(Bike *b, int v);
+void func_80030CFC(CobjetMotoHumain *b);
+void func_80062FB4(CobjetMotoHumain *b);
+void func_8002E7E4(CobjetMotoHumain *b, int v);
 void func_8006BB9C(AnimChan *c, int v);
-void func_80024824(Bike *b);
-void func_80026648(Bike *b, Motion *m);
-void func_8002AF3C(Bike *b);
-void func_80027EE0(Bike *b);
-void func_80024D0C(Bike *b);
-void func_80033280(Bike *b);
+void MotoReset(CobjetMotoHumain *b);
+void func_80026648(CobjetMotoHumain *b, MotoState *m);
+void func_8002AF3C(CobjetMotoHumain *b);
+void func_80027EE0(CobjetMotoHumain *b);
+void MotoUpdateAngles(CobjetMotoHumain *b);
+void func_80033280(CobjetMotoHumain *b);
 void func_80033D1C(MATRIX *m, SVECTOR *rot); // a rotation matrix
-// The same, declared void where func_8002434C calls it (as its caller saw it)
+// The same, declared void where MotoMatrixFromAngles calls it (as its caller saw it)
 void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
 void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
                         int shift) __asm__("VecCrossShiftCall");
@@ -70,11 +70,11 @@ static inline void VecZero(Vector3 *v) {
     v->vz = 0;
 }
 
-// chunk_15's func_80030C98: the speed and its fractions
-static inline void SetSpeed09(Bike *b, short v) {
-    b->m_298 = v;
-    b->m_290 = (b->m_298 << 12) / 1000;
-    b->m_294 = (b->m_298 << 13) / 1000;
+// chunk_15's MotoSetFrameTime: the speed and its fractions
+static inline void SetSpeed09(CobjetMotoHumain *b, short v) {
+    b->m_frameMs = v;
+    b->m_dt = (b->m_frameMs << 12) / 1000;
+    b->m_dt2 = (b->m_frameMs << 13) / 1000;
 }
 
 static inline void SetVec(Vector3 *v, int x, int y, int z) {
@@ -329,9 +329,9 @@ int MotorSimAccel(Motor *m, int *out, int dt, int n) {
     return v;
 }
 
-Bike *func_80024064(Bike *b) {
+CobjetMotoHumain *MotoHumainInit(CobjetMotoHumain *b) {
     func_80062E40(b);
-    b->m_vtable = D_800C4D60;
+    b->m_vtable = gMotoHumainVtable;
     func_8006BB70(&b->m_378);
     func_8006BB70(&b->m_49C);
     func_8006BB70(&b->m_4B8);
@@ -342,13 +342,13 @@ Bike *func_80024064(Bike *b) {
     b->m_59 = 1;
     b->m_5A = 0;
     b->m_394 = 0;
-    b->m_5C8 = new Motion;
-    b->m_5CC = new Motion;
-    b->m_5D0 = new Motion;
+    b->m_lastState = new MotoState;
+    b->m_state = new MotoState;
+    b->m_nextState = new MotoState;
     b->m_motor = 0;
-    func_80024C60(b, b->m_5C8);
-    func_80024C60(b, b->m_5CC);
-    func_80024C60(b, b->m_5D0);
+    MotoStateClear(b, b->m_lastState);
+    MotoStateClear(b, b->m_state);
+    MotoStateClear(b, b->m_nextState);
     b->m_3F6 = 1;
     b->m_F0 = 0;
     b->m_118 = 0xA000;
@@ -366,7 +366,7 @@ Bike *func_80024064(Bike *b) {
 
 /* The bike's top engine speed (higher in a mode, higher again in race
  * state 7) and gearing from its motor. */
-void func_80024168(Bike *b) {
+void MotoSetMotor(CobjetMotoHumain *b) {
     Motor *m = b->m_motor;
 
     b->m_118 = m->m_topSpeed;
@@ -388,19 +388,19 @@ void func_80024168(Bike *b) {
     b->m_2BC = b->m_2BE = b->m_motor->m_idle;
 }
 
-void func_800242A4(Bike *b, int flags) {
-    b->m_vtable = D_800C4D60;
-    if (b->m_5C8) {
-        delete b->m_5C8;
-        b->m_5C8 = 0;
+void MotoHumainDelete(CobjetMotoHumain *b, int flags) {
+    b->m_vtable = gMotoHumainVtable;
+    if (b->m_lastState) {
+        delete b->m_lastState;
+        b->m_lastState = 0;
     }
-    if (b->m_5CC) {
-        delete b->m_5CC;
-        b->m_5CC = 0;
+    if (b->m_state) {
+        delete b->m_state;
+        b->m_state = 0;
     }
-    if (b->m_5D0) {
-        delete b->m_5D0;
-        b->m_5D0 = 0;
+    if (b->m_nextState) {
+        delete b->m_nextState;
+        b->m_nextState = 0;
     }
     func_8001A63C(&b->m_580, 2);
     func_8001A63C(&b->m_560, 2);
@@ -461,7 +461,7 @@ static inline void RotZ09(MATRIX *m, SVECTOR *r, int ang) {
 
 // The bike's matrix from its three angles: an inline function's locals, so
 // their addresses are computed anew for each call as in the original
-static inline void BikeMatrix09(Bike *b) {
+static inline void BikeMatrix09(CobjetMotoHumain *b) {
     MATRIX a, m, my;
     SVECTOR ry;
     MATRIX mx;
@@ -481,7 +481,7 @@ static inline void BikeMatrix09(Bike *b) {
     b->m_mat = a;
 }
 
-void func_8002434C(Bike *b) {
+void MotoMatrixFromAngles(CobjetMotoHumain *b) {
     BikeMatrix09(b);
     {
         Vector3 w, u;
@@ -503,21 +503,21 @@ void func_8002434C(Bike *b) {
 /* The bike placed at its position: its motions there (in 1/32), still;
  * its matrix, ends and contact points; its angles as 4.12 radians; its
  * model's matrix. */
-void func_80024584(Bike *b) {
+void MotoPlace(CobjetMotoHumain *b) {
     int x, y, z;
 
     b->m_F8 = 0;
-    VecZero(&b->m_2A0);
-    VecCopy(&b->m_2AC, &b->m_2A0);
+    VecZero(&b->m_velocity);
+    VecCopy(&b->m_2AC, &b->m_velocity);
     b->m_5A4 = 0;
     b->m_2E4 = 0x333;
-    VecCopy(&b->m_78, &b->m_pos);
-    VecCopy(&b->m_5CC->m_04, &b->m_pos);
-    VecShl(&b->m_5CC->m_04, 5);
-    VecCopy(&b->m_5C8->m_04, &b->m_5CC->m_04);
-    func_8002434C(b);
+    VecCopy(&b->m_lastPos, &b->m_pos);
+    VecCopy(&b->m_state->m_pos, &b->m_pos);
+    VecShl(&b->m_state->m_pos, 5);
+    VecCopy(&b->m_lastState->m_pos, &b->m_state->m_pos);
+    MotoMatrixFromAngles(b);
     func_80030CFC(b);
-    func_80026648(b, b->m_5CC);
+    func_80026648(b, b->m_state);
     VecCopy(&b->m_3C4, &b->m_234);
     VecCopy(&b->m_3D0, &b->m_240);
     b->m_250 = b->m_240.vy;
@@ -544,7 +544,7 @@ void func_80024584(Bike *b) {
 
 // m_250 and m_24C cleared before the speed is set (tools/sweep.py swap): with
 // them after it, GCC loads the speed's constants early and interleaves the stores.
-void func_80024824(Bike *b) {
+void MotoReset(CobjetMotoHumain *b) {
     func_80062FB4(b);
     b->m_3FC = 0;
     b->m_440 = 0;
@@ -596,7 +596,7 @@ void func_80024824(Bike *b) {
     VecZero(&b->m_300);
     VecZero(&b->m_30C);
     VecZero(&b->m_318);
-    VecZero(&b->m_2A0);
+    VecZero(&b->m_velocity);
     VecZero(&b->m_2AC);
     func_8002E7E4(b, 0);
     b->m_324 = 0;
@@ -690,22 +690,22 @@ void func_80024824(Bike *b) {
     b->m_5B4 = 0;
     b->m_5C4 = 0;
     b->m_5A4 = 0;
-    func_80024C60(b, b->m_5C8);
-    func_80024C60(b, b->m_5CC);
-    func_80024C60(b, b->m_5D0);
+    MotoStateClear(b, b->m_lastState);
+    MotoStateClear(b, b->m_state);
+    MotoStateClear(b, b->m_nextState);
 }
 
-void func_80024C60(Bike *b, Motion *m) {
+void MotoStateClear(CobjetMotoHumain *b, MotoState *m) {
     m->m_00 = 0;
-    VecZero(&m->m_04);
-    m->m_10 = 1;
-    m->m_14 = 1;
-    m->m_18 = 1;
-    m->m_20 = 0;
-    m->m_1C = 0;
+    VecZero(&m->m_pos);
+    m->m_onGround = 1;
+    m->m_frontDown = 1;
+    m->m_backDown = 1;
+    m->m_backTravel = 0;
+    m->m_frontTravel = 0;
 }
 
-void func_80024C90(Bike *b) {
+void func_80024C90(CobjetMotoHumain *b) {
     FrameCopy(&b->m_560, b->m_22C);
     FrameCopy(&b->m_580, b->m_230);
 }
@@ -734,7 +734,7 @@ static inline void SVecSet09(SVECTOR *v, int x, int y, int z) {
  * the turn's subtraction through a local constant (subu), the yaw's
  * difference as -a + b (the loads' order), and VecCrossShiftCall called as
  * void. */
-void func_80024D0C(Bike *b) {
+void MotoUpdateAngles(CobjetMotoHumain *b) {
     int d, ad;
 
     b->m_rx = (b->m_3B0 << 12) / 0x6488;
@@ -774,7 +774,7 @@ void func_80024D0C(Bike *b) {
         }
         VecCopy(&b->m_33C, &b->m_330);
         if (ad > 0x200) {
-            func_80025074(b);
+            MotoYawFromHeading(b);
         }
     } else {
         MATRIX m;
@@ -808,7 +808,7 @@ void func_80024D0C(Bike *b) {
 
 /* The bike's heading on the ground as an angle (2pi = 0x6488 << 4); kept
  * when it has turned by more than 64 since, the difference wrapped. */
-void func_80025074(Bike *b) {
+void MotoYawFromHeading(CobjetMotoHumain *b) {
     Vector3 v = b->m_330;
     int a, d;
     int lim;
@@ -837,13 +837,13 @@ void func_80025074(Bike *b) {
  * flags 4 and 8 once per press, at low speed; for kind 3 bikes, m_41C set
  * to +-0x2AA by flags 0x20 and 0x10 once per press; the forces cleared,
  * the frame's steps run, m_14C set from flags 4 and 8. */
-void func_80025174(Bike *b) {
+void MotoFrameStart(CobjetMotoHumain *b) {
     int f;
 
     if (!(D_800D5FD4 & 8)) {
         b->m_418 = 0;
     }
-    if (b->m_29C < 0x1000 && ((f = b->m_5CC->m_00) & 0xA3) == 0xA2) {
+    if (b->m_29C < 0x1000 && ((f = b->m_state->m_00) & 0xA3) == 0xA2) {
         if (D_800D5FD4 & 8) {
             if (f & 4) {
                 if (!b->m_412) {
@@ -881,7 +881,7 @@ void func_80025174(Bike *b) {
     } else {
         b->m_412 = 0;
         if (b->m_58 == 3) {
-            int g = b->m_5CC->m_00;
+            int g = b->m_state->m_00;
 
             if (g & 0x20) {
                 if (!b->m_414) {
@@ -911,7 +911,7 @@ void func_80025174(Bike *b) {
     VecZero(&b->m_30C);
     VecZero(&b->m_318);
     func_80027EE0(b);
-    func_80024D0C(b);
+    MotoUpdateAngles(b);
     func_80033280(b);
     {
         u8 v = b->m_5F;
@@ -924,7 +924,7 @@ void func_80025174(Bike *b) {
         b->m_60 = v;
     }
     {
-        int h = b->m_5CC->m_00;
+        int h = b->m_state->m_00;
 
         b->m_14C = 0;
         b->m_3F7 = 0;
@@ -942,29 +942,29 @@ void func_80025174(Bike *b) {
 
 /* The frame's end: the motions shifted along, the oldest cleared for the
  * next frame and started from the last. */
-void func_800253FC(Bike *b) {
-    Motion *t;
+void MotoFrameEnd(CobjetMotoHumain *b) {
+    MotoState *t;
 
-    if (b->m_5D0->m_04.vy < -0x20000) {
-        b->m_5D0->m_04.vy = -0x20000;
+    if (b->m_nextState->m_pos.vy < -0x20000) {
+        b->m_nextState->m_pos.vy = -0x20000;
     }
-    t = b->m_5C8;
-    b->m_5C8 = b->m_5CC;
-    b->m_5CC = b->m_5D0;
-    b->m_5D0 = t;
-    func_80024C60(b, t);
-    VecCopy(&b->m_5D0->m_04, &b->m_5CC->m_04);
-    b->m_5D0->m_1C = b->m_5CC->m_1C;
-    b->m_5D0->m_20 = b->m_5CC->m_20;
+    t = b->m_lastState;
+    b->m_lastState = b->m_state;
+    b->m_state = b->m_nextState;
+    b->m_nextState = t;
+    MotoStateClear(b, t);
+    VecCopy(&b->m_nextState->m_pos, &b->m_state->m_pos);
+    b->m_nextState->m_frontTravel = b->m_state->m_frontTravel;
+    b->m_nextState->m_backTravel = b->m_state->m_backTravel;
     VecCopy(&b->m_3DC, &b->m_234);
     VecCopy(&b->m_3E8, &b->m_240);
     func_80033720(b);
 }
 
-void func_800254F0(Bike *b) {
+void MotoGravity(CobjetMotoHumain *b) {
     int d;
 
-    if (b->m_5CC->m_10) {
+    if (b->m_state->m_onGround) {
         int k = -196; /* a mult by a register, not shifts */
 
         b->m_2F4.vy += b->m_motor->m_mass * k / 10;
