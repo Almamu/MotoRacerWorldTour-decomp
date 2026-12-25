@@ -311,9 +311,9 @@ static inline void Tr63(Vec63 *v) {
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.
  *
- * NON_MATCHING: the size and the frame are the original's, 14 of 643
- * instructions differ aligned, all in the top block: a->m_00 in $v0 for
- * $a0, pts and last - 1 in each other's reload registers ($t8/$t5) and the
+ * NON_MATCHING: the size and the frame are the original's, 13 of 643
+ * instructions differ aligned, all in the top block: a->m_00 in $v1 for
+ * $a0, sh and the scratchpad's base in each other's registers and the
  * block's loads and stores in another order, and s's address set after the
  * ctc2s (bias -= 12 is then between them, as the original's; with both
  * before, the lens product and bias move one register). */
@@ -359,18 +359,19 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     chans = a->m_08;
     order = model->m_24;
     g = model->m_70;
-    // sh first, the scratchpad's base after ng: the base then takes $a1 and
-    // sh $a2, as the original's
-    sh = model->m_1C;
+    // pts loaded above last - 1 (the do { } while (0) keeps them apart):
+    // reload hands its spill registers out in rotation, insn by insn, so
+    // pts takes $t5 and last $t8, as the original's
     ng = model->m_6C;
+    pts = model->m_14;
+    spad = (u8 *)0x1F800000;
+    *(int *)(spad + 0x3F0) = a->m_28 | 0x24000000;
     do {
         last = ng;
     } while (0);
+    sh = model->m_1C;
     last -= 1;
-    spad = (u8 *)0x1F800000;
     i = a->m_00 + last;
-    pts = model->m_14;
-    *(int *)(spad + 0x3F0) = a->m_28 | 0x24000000;
     // The scale computed here and copied into its own variable where it's
     // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
     // scale lives past the depth clamp's branches.
