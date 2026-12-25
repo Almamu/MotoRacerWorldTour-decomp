@@ -67,7 +67,7 @@ globals.
 | `func_80088D04` | parked | the tiles brought up to date: registers (16 off aligned) |
 | `func_80088F34` | matches | each live tile's object told |
 | `func_80088FD4` | matches | the primitives linked |
-| `func_80089190`, `func_800891C8`, `func_800891E8` | match | a tile at a row and column, or at an index |
+| `ScreenListGetAt`, `func_800891C8`, `ScreenListGet` | match | a tile at a row and column, or at an index |
 
 ## Group C: more `$fp` functions
 
@@ -204,7 +204,7 @@ globals.
   clear and the update loops' count register, `$v1` in the original, left)
   but `need1` is then undefined on that path, so it isn't kept.
 - #701's pattern: no change in `ScreenListSetLayout` (`func_80088D04`'s or
-  `func_800891E8`'s result in its own variable) or `func_80088D04` (each
+  `ScreenListGet`'s result in its own variable) or `func_80088D04` (each
   update's result in its own variable before the `&=`).
 
 ## Group 5aa

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/anim.h"
 #include "langimg/display.h"
+#include "langimg/screen.h"
 
 /* Entries of 0x330 bytes and their flags (docs/matching/issue-40-langimg-chunk39.md) */
 
@@ -132,12 +133,6 @@ struct Text39 {
     int m_3C;
     u8 m_40[0xA];
     short m_4A;
-};
-// A font's metrics (func_800891E8)
-struct Font39 {
-    u8 m_00[0x24];
-    int m_24;
-    int m_28;
 };
 struct Ctl39 {
     u8 m_00[4];
@@ -339,7 +334,6 @@ void func_800673CC(Def39 *d);
 void func_80083D40(void *h, int i, int k);
 void func_80083E14(void *h, int i, int a, int t, int v);
 int func_8006CA84(int id, int a);
-Font39 *func_800891E8(void *f, int i);
 Text39 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
 int sprintf(char *d, const char *f, ...);
 void func_80022454(int *p, Obj39 *o, u8 *a);
@@ -1147,14 +1141,14 @@ void func_80060980(Obj39 *o, u8 *p) {
 
         if (t->m_00) {
             int id;
-            Font39 *f;
+            Screen *f;
             Text39 *x;
 
             if (o->m_3E4) {
                 o->m_3E4->m_04 = 1;
             }
             id = gRace->m_C4;
-            f = func_800891E8(&DisplayTableGetDisplay(&gDisplayTable, gRace->m_18)->m_screens, id);
+            f = ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, gRace->m_18)->m_screens, id);
             sprintf(buf, D_800C7638, t->m_00, t->m_04);
             {
                 int fx = f->m_28;

@@ -16,7 +16,7 @@ bytes each):
 
 The race's three cameras (chunk_58's `Cam58`, 0x5C bytes): each reset
 from the race's position at 0x3BC, or set from the value at 0x30 of what
-`func_800891E8` returns (and a scale by the camera's index, from a
+`ScreenListGet` returns (and a scale by the camera's index, from a
 table), and its value at 0x5A cleared.
 
 Also a value by index (an 18-case `switch`, then `func_8005C424`), two
@@ -94,7 +94,7 @@ global (`D_800CB3C0`).
 | `func_8005BEC4` | matches | a bike flagged or unflagged |
 | `func_8005BFEC` | matched (group 3n) | a call by a bike's state |
 | `func_8005C0E4` | matches | the three cameras reset |
-| `func_8005C128` | matches | a camera set from `func_800891E8`'s value |
+| `func_8005C128` | matches | a camera set from `ScreenListGet`'s value |
 | `func_8005C304` | matches | a camera reset |
 | `func_8005C3FC` | matches | a camera's value at 0x5A cleared |
 | `func_8005C424` | matches | a value by index, or 0 |

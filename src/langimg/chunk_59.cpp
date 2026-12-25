@@ -154,9 +154,9 @@ Grid59 *func_800879D4(Grid59 *g);
 void func_80087A14(Grid59 *g, int f);
 int func_80088A08(Grid59 *g, int w, int h);
 int func_80088F34(Grid59 *g);
-Tile59 *func_80089190(Grid59 *g, int y, int x);
+Tile59 *ScreenListGetAt(Grid59 *g, int y, int x);
 Tile59 *func_800891C8(Grid59 *g, int i);
-Tile59 *func_800891E8(Grid59 *g, int i);
+Tile59 *ScreenListGet(Grid59 *g, int i);
 int func_80087A58(Grid59 *g, int a, int b, int c, int n, int w, int h, int k, int fl, va_list ap);
 int func_800960D0(Tile59 *t, int a, int n, int x);
 int func_800961EC(Tile59 *t, int a);
@@ -483,13 +483,13 @@ int func_80087A58(Grid59 *g, int a, int b, int c, int n, int w, int h, int k, in
                         x = va_arg(ap, int);
                     }
                     for (y = 0; y < g->m_0C; y++) {
-                        func_800960D0(func_80089190(g, y, i), g->m_2C, v, x);
+                        func_800960D0(ScreenListGetAt(g, y, i), g->m_2C, v, x);
                     }
                 }
                 if (fl & 2) {
                     x = va_arg(ap, int);
                     for (y = 0; y < g->m_0C; y++) {
-                        func_800961EC(func_80089190(g, y, i), x);
+                        func_800961EC(ScreenListGetAt(g, y, i), x);
                     }
                 }
             }
@@ -517,7 +517,7 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
         w = (g->m_10 << 5) >> 12;
         h = (g->m_14 << 5) >> 12;
         for (i = 0; i < g->m_00; i++) {
-            t = func_800891E8(g, i);
+            t = ScreenListGet(g, i);
             t->m_9C = 0;
             t->m_44 = 1;
             t->m_48 = 0;
@@ -532,7 +532,7 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
             t->m_4C = 0x110;
         }
         for (i = 0; i < g->m_04; i++) {
-            t = func_800891E8(g, i);
+            t = ScreenListGet(g, i);
             if ((unsigned)(i - 2) < 8) {
                 func_80095860(t, 0);
                 func_80095870(t, 0);
@@ -564,7 +564,7 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
             for (row = 0; row < 2; row++) {
                 rowfirst = 0;
                 for (i = 0; i < g->m_08; i++) {
-                    t = func_800891E8(g, g->m_04 + i + g->m_08 * row);
+                    t = ScreenListGet(g, g->m_04 + i + g->m_08 * row);
                     if (i == 0) {
                         rowfirst = t;
                         if (row == 0) {
@@ -624,7 +624,7 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
             rowfirst = 0;
             for (row = 0; row < 2; row++) {
                 for (i = 0; i < g->m_08; i++) {
-                    t = func_800891E8(g, g->m_04 + i + g->m_08 * row);
+                    t = ScreenListGet(g, g->m_04 + i + g->m_08 * row);
                     if (row == 0 && i == 0) {
                         first = t;
                     }
@@ -706,7 +706,7 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
             prev = 0;
             rowfirst = 0;
             for (i = 0; i < g->m_08; i++) {
-                t = func_800891E8(g, g->m_04 + m * g->m_08 + i);
+                t = ScreenListGet(g, g->m_04 + m * g->m_08 + i);
                 if (i == 0) {
                     rowfirst = t;
                 }
@@ -746,7 +746,7 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
         case 2:
             prev = 0;
             for (i = 0; i < g->m_00; i++) {
-                t = func_800891E8(g, i);
+                t = ScreenListGet(g, i);
                 t->m_48 = 1;
                 func_800957C0(t, 0, 0);
                 func_800957E8(t, 0, 0);
@@ -996,14 +996,14 @@ int func_80088FD4(Grid59 *g) {
     return 1;
 }
 
-Tile59 *func_80089190(Grid59 *g, int y, int x) {
-    return func_800891E8(g, g->m_04 + y * g->m_08 + x);
+Tile59 *ScreenListGetAt(Grid59 *g, int y, int x) {
+    return ScreenListGet(g, g->m_04 + y * g->m_08 + x);
 }
 
 Tile59 *func_800891C8(Grid59 *g, int i) {
-    return func_800891E8(g, i);
+    return ScreenListGet(g, i);
 }
 
-Tile59 *func_800891E8(Grid59 *g, int i) {
+Tile59 *ScreenListGet(Grid59 *g, int i) {
     return g->m_18[i];
 }

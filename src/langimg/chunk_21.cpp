@@ -3,6 +3,7 @@
 #include "langimg/seq.h"
 #include "psyq.h"
 #include "langimg/display.h"
+#include "langimg/screen.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 
@@ -60,18 +61,6 @@ struct Model21 {
 struct Ref21 {
     u8 m_00[4];
     Model21 *m_04;
-};
-// The view's matrix and its position
-struct View21 {
-    MATRIX m_00;
-    MATRIX m_20;
-    u8 m_40[0xB8];
-    Vector3 m_F8;
-};
-struct Cam21 {
-    u8 m_00[0x9C];
-    View21 *m_9C;
-    u8 m_A0[4];
 };
 // The scene's current item, seen as a stage
 struct Stage21 {
@@ -242,9 +231,9 @@ extern int D_800C4988;
 extern int D_800D6128;
 void func_8001D1C4(void *r, void *a);
 void func_8001D23C(void *r, int a, int b, int c, int d);
-void func_80095F84(Cam21 *c);
-void func_8007857C(View21 *v);
-void func_800788D8(View21 *v);
+void func_80095F84(Screen *c);
+void func_8007857C(Camera *v);
+void func_800788D8(Camera *v);
 void func_8001DA44(void *r, MATRIX *m);
 void func_800194E4(Cobjet *o);
 int func_8001DF10(void *r, Vector3 *p, int radius, int fog, int *depth);
@@ -332,8 +321,8 @@ void func_8003B850(Scene21 *s, int state) {
     }
     ot = DisplayTableGetDisplay(&gDisplayTable, state);
     if (ot) {
-        Cam21 *cam = (Cam21 *)VCALL21(gDisplay, 14, s->m_08);
-        View21 *v = cam->m_9C;
+        Screen *cam = (Screen *)VCALL21(gDisplay, 14, s->m_08);
+        Camera *v = cam->m_camera;
         Stage21 *it;
 
         if (s->m_A90 == 1 || s->m_A90 == 4) {
@@ -348,7 +337,7 @@ void func_8003B850(Scene21 *s, int state) {
             Vector3 *fp;
             int d;
 
-            func_8001D1C4(s->m_38, cam->m_A0);
+            func_8001D1C4(s->m_38, &cam->m_lens);
             q = p;
             func_8001D23C(s->m_38, s->m_0C << 12, p->m_54 * 326 / 4096, 0x800, 0);
             func_80095F84(cam);
@@ -366,7 +355,7 @@ void func_8003B850(Scene21 *s, int state) {
                     t.vy = y;
                     t.vz = z;
                 }
-                fp = &v->m_F8;
+                fp = &v->m_pos;
                 VecCopyL21(fp, &t);
             } else {
                 SVECTOR r;
@@ -375,7 +364,7 @@ void func_8003B850(Scene21 *s, int state) {
                 func_800167F8(q, &r);
                 MatRotationV(&v->m_00, &r);
                 t = (q)->m_pos;
-                fp = &v->m_F8;
+                fp = &v->m_pos;
                 VecCopyL21(fp, &t);
             }
             func_8007857C(v);
@@ -383,7 +372,7 @@ void func_8003B850(Scene21 *s, int state) {
             {
                 MATRIX m = v->m_20;
 
-                VecCopyL21((Vector3 *)m.t, &v->m_F8);
+                VecCopyL21((Vector3 *)m.t, &v->m_pos);
                 func_8001DA44(s->m_38, &m);
             }
             if (it->m_68) {

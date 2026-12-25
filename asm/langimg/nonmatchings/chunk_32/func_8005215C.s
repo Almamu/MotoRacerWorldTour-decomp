@@ -49,7 +49,7 @@ glabel func_8005215C
     /* 40A14 80052204 0D80043C */  lui        $a0, %hi(gDisplay)
     /* 40A18 80052208 6C88848C */  lw         $a0, %lo(gDisplay)($a0)
     /* 40A1C 8005220C FCFF3126 */  addiu      $s1, $s1, -0x4
-    /* 40A20 80052210 7A24020C */  jal        func_800891E8
+    /* 40A20 80052210 7A24020C */  jal        ScreenListGet
     /* 40A24 80052214 30008424 */   addiu     $a0, $a0, 0x30
     /* 40A28 80052218 21280002 */  addu       $a1, $s0, $zero
     /* 40A2C 8005221C 21306002 */  addu       $a2, $s3, $zero
@@ -95,7 +95,7 @@ glabel func_8005215C
     /* 40ABC 800522AC 0D80043C */  lui        $a0, %hi(gDisplay)
     /* 40AC0 800522B0 6C88848C */  lw         $a0, %lo(gDisplay)($a0)
     /* 40AC4 800522B4 FCFF3126 */  addiu      $s1, $s1, -0x4
-    /* 40AC8 800522B8 7A24020C */  jal        func_800891E8
+    /* 40AC8 800522B8 7A24020C */  jal        ScreenListGet
     /* 40ACC 800522BC 30008424 */   addiu     $a0, $a0, 0x30
     /* 40AD0 800522C0 21280002 */  addu       $a1, $s0, $zero
     /* 40AD4 800522C4 1E000624 */  addiu      $a2, $zero, 0x1E

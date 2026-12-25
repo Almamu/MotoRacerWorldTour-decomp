@@ -7,6 +7,7 @@
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
 #include "langimg/camera.h"
+#include "langimg/screen.h"
 #include "langimg/vecmath.h"
 
 /* The display: its environments, the vsync and drawsync callbacks (docs/matching/issue-53-langimg-chunk52.md) */
@@ -20,15 +21,6 @@ extern int gVSyncHookArg[];    // and its argument
 void func_80088FD4(void *o);
 void func_800A22D8(void);
 int func_800794B4(void);
-// An entry: a rectangle, and whether it's used
-struct Ent52 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    u8 m_10[0x38];
-    int m_48;
-};
 // The display read as an array (see gPacketNextArr)
 extern Display *gDisplayArr[] asm("gDisplay");
 // The same two read as arrays: GCC then builds each one's high half in a register of its own
@@ -41,7 +33,6 @@ extern u_long *gOtArr[] asm("gOt");
 extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
 void *malloc(int n);
 int func_80088F34(u8 *p);
-Ent52 *func_800891E8(void *l, int i);
 int func_800AC110(RECT *r, int x, int y);
 // A matrix and its translation
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The do { } while (0)
@@ -242,14 +233,14 @@ void DisplayDrawAreas(Display *g) {
     int i;
 
     for (i = 0; i < g->m_screens.m_n; i++) {
-        Ent52 *e = func_800891E8(&g->m_screens, i);
+        Screen *e = ScreenListGet(&g->m_screens, i);
 
         if (e->m_48) {
             Display *y = gDisplayArr[0];
 
             y->m_vt[14].m_func((char *)y + y->m_vt[14].m_delta, i);
             {
-                int a0 = e->m_00, a1 = e->m_04, a2 = e->m_08, a3 = e->m_0C;
+                int a0 = e->x, a1 = e->y, a2 = e->w, a3 = e->h;
 
                 DisplayDrawArea(g, a0, a1, a2, a3);
             }

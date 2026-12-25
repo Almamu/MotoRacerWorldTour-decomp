@@ -6,6 +6,7 @@
 
 #include "langimg/display.h"
 #include "langimg/module.h"
+#include "langimg/screen.h"
 
 extern "C" {
 // A GCC 2 vtable entry
@@ -16,15 +17,6 @@ struct VtEntry27 {
 };
 
 struct Stage27;
-
-// A tile (chunk_66's object): a racer's slot at 0xA0
-struct Tile27 {
-    u8 m_00[0x9C];
-    void *m_9C;
-    u8 m_A0[0x50];
-    int m_F0;
-    int m_F4;
-};
 
 // The race's settings (what its m_10 points at)
 struct Hold27 {
@@ -268,7 +260,6 @@ int func_800963BC(void);
 void func_800A6650(char *name);
 int func_80048EC4(Obj27 *o);
 void func_8001D1C4(Elem27 *e, void *slot);
-Tile27 *func_800891E8(void *g, int i);
 extern Elem27 D_800CA7D8;
 int func_800480EC(Obj27 *o);
 int func_8004818C(Obj27 *o);
@@ -298,7 +289,7 @@ void func_8006B098(void *o, int n);
 void func_8006B128(void *o, int a);
 void func_8001D760(Elem27 *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i,
                    int j);
-void BackdropSetView(void *v, int i, Tile27 *t, int a);
+void BackdropSetView(void *v, int i, Screen *t, int a);
 void func_8008264C(void);
 void func_80069A88(void *p);
 void func_80069B24(void);
