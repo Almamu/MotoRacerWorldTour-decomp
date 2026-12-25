@@ -6339,6 +6339,15 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
 
 ## Pitfalls
 
+- **The permuter's parser and C++ it can't read.** `tools/permuter_setup.py`
+  keeps a macro whose body has an asm in it as a call and has compile.sh
+  define it again. In a scratch copy, a pointer-to-member call can be hidden
+  that way: a block holding an asm-labelled extern declaration (no code)
+  and the call,
+  `#define PMCALL40(a, m) { extern int perm40a __asm__("perm40a"); ((a)->*(a)->m_2C)(m); }`
+  (chunk_40's `func_800618BC`, same code as without the macro). An asm
+  statement in the function (chunk_55's empty asms on `len`) goes in a
+  macro as is.
 - **A greedy sweep's swap of two `va_arg`s.** `tools/sweep.py`'s swap
   checks only that neither statement names what the other assigns, so
   `x = va_arg(ap, int); y = va_arg(ap, int);` swapped passes and reads

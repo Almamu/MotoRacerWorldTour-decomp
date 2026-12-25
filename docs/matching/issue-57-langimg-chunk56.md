@@ -331,3 +331,13 @@ small globals.
   uninitialized pointer). Set at the top instead, it is still 4 aligned.
   The 25 adds a dead `if (b || q)` around `c = 0xC0C0C001`, also 4 by
   our count: the word stays in `$v1` (the original's `$a3`).
+- `func_80082BEC` (7 aligned): 30 min, 16k iterations, nothing beat the
+  base (score 40).
+- `func_80082FA8`, a sweep of which variable holds each value (the
+  combined colour word direct or in `c`, `t` or a new `w`; the dashes'
+  word in `c`, `t` or `w`; the dashes' pointer `q` or a new `s`; 24
+  variants): none better than 4. With a new pointer for the dashes,
+  everything shifts (28-30).
+- `func_800826BC`: the first rectangle's y and width through `v`, a
+  new local or both, `e->m_24` read once into a local, and the block
+  forms: 5 at best, 8-13 otherwise.

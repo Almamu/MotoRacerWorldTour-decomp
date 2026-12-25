@@ -479,3 +479,11 @@ through a pointer and the second read directly 18.
   move up one register. `r <<= 2` with `r`'s clamp else-arm as `v & 0`, or
   `v = r;` after the store (both to give `v` more references than `r`):
   15, as `r <<= 2` alone.
+
+## Group 3ag (permuter)
+
+`func_80048494` (6 aligned): 30 min (`-j1`), 16.6k iterations, base score
+90, best 70: in case 7, `D_800C57ECs[r]` loaded into the outer `v`
+before the block, then passed as `c`. By our count that is worse (10
+aligned), and so is the same thing written without the block (10). `c`
+declared before `b` is 14.

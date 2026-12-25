@@ -369,3 +369,8 @@ substituted, and CSE folds the pointer back). The frame's slots differ
 throughout (the original's `f` at 0x28, its first block's `v` alone at
 0x18), so that comes first. `func_800678C8` (31) and `func_80068900` (6)
 have no stack-address differences.
+
+## Group 3ag (permuter)
+
+`func_80068900` (6 aligned): 30 min (`-j1`), 17.3k iterations, nothing
+beat the base (score 30).
