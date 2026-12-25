@@ -425,5 +425,8 @@ parked. The method: the regprio dumps (`tools/regprio.py --local
   the `0x100` store.
 - `func_8008FD74`: `size` the loop's packet size as well (103 to 98);
   the lens product's forms in `d` (108, 109) were worse.
+- A 35-minute permuter run at `-j1` on the result (score 2345 to 1375)
+  only moved the `0x3F0` store into the scale's `do { } while (0)`,
+  33 aligned in the real build.
 - chunk_62's `func_8008E70C` has no packet-size variable (its loop steps
   `p` by constants), so neither change ports; not retried.
