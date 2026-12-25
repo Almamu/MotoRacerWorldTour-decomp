@@ -150,28 +150,28 @@ extern char D_800C92B0[];
 extern char D_800C92C0[];
 extern Layout68 *D_800C9290[];
 
-Vector3 *func_8009964C(Vector3 *v, int k);
-Vector3 *func_80099690(Vector3 *v, int k);
-Vector3 *func_800996D4(Vector3 *d, int k, Vector3 *s);
-Vector3 *func_80099718(Vector3 *d, Vector3 *s, int k);
-Vector3 *func_8009975C(Vector3 *d, Vector3 *s, int k);
-Vector3 *func_800997A4(Vector3 *d, Vector3 *s);
-Vector3 *func_800997D0(Vector3 *v, Vector3 *a);
-Vector3 *func_80099808(Vector3 *v, int k);
-Vector3 *func_80099834(Vector3 *v, Vector3 *a);
-Vector3 *func_8009986C(Vector3 *v, int k);
-Vector3 *func_80099898(Vector3 *d, Vector3 *a, Vector3 *b);
-Vector3 *func_800998D0(Vector3 *d, Vector3 *a, Vector3 *b);
-Vector3 *func_80099B60(Vector3 *d, Vector3 *a, Vector3 *b, int sh);
-Vector3 *func_80099D48(Vector3 *v, int k);
-Vector3 *func_80099D74(Vector3 *v, int k);
-Vector3 *func_80099DA0(Vector3 *d, Vector3 *s, int k);
-Vector3 *func_80099DCC(Vector3 *d, Vector3 *s, int k);
-int func_80099DF8(Vector3 *a, Vector3 *b);
-int func_80099E3C(Vector3 *a, Vector3 *b);
-SVECTOR *func_80099E84(SVECTOR *v, SVECTOR *a);
-SVECTOR *func_80099EBC(SVECTOR *d, SVECTOR *a, SVECTOR *b);
-SVECTOR *func_80099EF4(SVECTOR *d, SVECTOR *a, SVECTOR *b);
+Vector3 *VecMul(Vector3 *v, int k);
+Vector3 *VecDiv(Vector3 *v, int k);
+Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s);
+Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k);
+Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k);
+Vector3 *VecNegTo(Vector3 *d, Vector3 *s);
+Vector3 *VecAdd(Vector3 *v, Vector3 *a);
+Vector3 *VecAddScalar(Vector3 *v, int k);
+Vector3 *VecSub(Vector3 *v, Vector3 *a);
+Vector3 *VecSubScalar(Vector3 *v, int k);
+Vector3 *VecAddTo(Vector3 *d, Vector3 *a, Vector3 *b);
+Vector3 *VecSubTo(Vector3 *d, Vector3 *a, Vector3 *b);
+Vector3 *VecCrossShiftCall(Vector3 *d, Vector3 *a, Vector3 *b, int sh);
+Vector3 *VecShr(Vector3 *v, int k);
+Vector3 *VecShl(Vector3 *v, int k);
+Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k);
+Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k);
+int VecEqual(Vector3 *a, Vector3 *b);
+int VecNotEqual(Vector3 *a, Vector3 *b);
+SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
+SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
+SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 void func_8009A740(Menu68 *m, int a, Key68 *k);
 void func_8009A84C(Menu68 *m);
 void func_800A712C(void);
@@ -183,30 +183,30 @@ void func_80045A7C(int *a, int i);
 extern int D_800CBC94[];
 extern int D_800CABC0;
 
-Vector3 *func_80099574(Vector3 *v, int k);
-Vector3 *func_800994F0(Vector3 *v, int k, int sh);
-Vector3 *func_800995C4(Vector3 *v, int k);
-int func_80099C20(Vector3 *a, Vector3 *b, int sh);
-int func_80099B88(Vector3 *a, Vector3 *b);
-Vector3 *func_80099CB0(Vector3 *d, Vector3 *a, Vector3 *b);
-u32 func_800993C8(Vector3 *v);
-u32 func_80099454(Vector3 *v, int sh);
+Vector3 *VecMulFix32(Vector3 *v, int k);
+Vector3 *VecMulShift(Vector3 *v, int k, int sh);
+Vector3 *VecMulFix(Vector3 *v, int k);
+int VecDotShift(Vector3 *a, Vector3 *b, int sh);
+int VecDotFix(Vector3 *a, Vector3 *b);
+Vector3 *VecCross(Vector3 *d, Vector3 *a, Vector3 *b);
+u32 VecLengthSq(Vector3 *v);
+u32 VecLengthSqShr(Vector3 *v, int sh);
 void func_8009A93C(Menu68 *m, int b);
 int func_8009A9A4(int a, int b, int c, int d, int e);
 void func_80099F2C(void);
 typedef void (*Cb68)(int *v, int a, Key68b *k);
 void func_8003EC6C(Menu68 *m, int a, Cb68 cb);
 Opt68 *func_800AE8A8(void);
-int func_80097A68(int x, int sh, int n);
+int MathShlDiv(int x, int sh, int n);
 extern int D_800CC030[];
-Vector3 *func_80099A38(Vector3 *d, Vector3 *a, Vector3 *b, int sh);
-Vector3 *func_80099908(Vector3 *d, Vector3 *a, Vector3 *b);
+Vector3 *VecCrossShift(Vector3 *d, Vector3 *a, Vector3 *b, int sh);
+Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b);
 void func_80099F88(int *d);
-void func_800990E8(Vector3 *v, int sh);
-int func_8009931C(Vector3 *v);
-int func_8009923C(Vector3 *v);
-int func_80097AC8(u32 x);
-int func_80097B7C(u32 lo, u32 hi);
+void VecSetLength64(Vector3 *v, int sh);
+int VecLength64(Vector3 *v);
+int VecLength(Vector3 *v);
+int MathSqrt(u32 x);
+int MathSqrt64(u32 lo, u32 hi);
 void func_8009A524(int *v, int a, Key68b *k);
 void func_8009A61C(Menu68 *m);
 void func_8009A764(Menu68 *m, int b);
@@ -235,17 +235,17 @@ void func_8009A888(Menu68 *m);
 // The game's abs, as a macro: sra, xor, subu where GCC's builtin branches
 #define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
-// As chunk_67's func_80098F94 (the same code). The original loads each value
+// As chunk_67's VecSetLength (the same code). The original loads each value
 // into one register and copies it into another ($a1) before its abs, taken in
 // the load's register: the next value read before the previous store into a
 // variable of its own, copied into x and its abs back into that variable (a,
 // b, c). The halving into the function's r, b and a keeps vz's copy, and the
 // call's result through a (r = a = ...) keeps vx's.
 /* The vector scaled to a length of 1 << sh, each component shifted left by
- * sh and divided by the length (through func_80097A68 when the shift would
+ * sh and divided by the length (through MathShlDiv when the shift would
  * overflow). */
-void func_800990E8(Vector3 *v, int sh) {
-    int n = func_8009931C(v);
+void VecSetLength64(Vector3 *v, int sh) {
+    int n = VecLength64(v);
     int lim;
     int x;
     int r, a, b, c;
@@ -267,7 +267,7 @@ void func_800990E8(Vector3 *v, int sh) {
         if (a < lim) {
             r = (x << sh) / n;
         } else {
-            r = a = func_80097A68(x, sh, n);
+            r = a = MathShlDiv(x, sh, n);
         }
         b = v->vy;
         v->vx = r;
@@ -276,7 +276,7 @@ void func_800990E8(Vector3 *v, int sh) {
         if (b < lim) {
             r = (x << sh) / n;
         } else {
-            r = a = func_80097A68(x, sh, n);
+            r = a = MathShlDiv(x, sh, n);
         }
         c = v->vz;
         v->vy = r;
@@ -285,7 +285,7 @@ void func_800990E8(Vector3 *v, int sh) {
         if (c < lim) {
             r = (x << sh) / n;
         } else {
-            r = a = func_80097A68(x, sh, n);
+            r = a = MathShlDiv(x, sh, n);
         }
         v->vz = r;
     }
@@ -301,7 +301,7 @@ void func_800990E8(Vector3 *v, int sh) {
 // three do { } while (0) give local alloc the original's order (a sweep of
 // all 256 subsets); without any of them it's 12 to 16 off.
 /* The length: a 32-bit square root, the square shifted down to fit. */
-int func_8009923C(Vector3 *v) {
+int VecLength(Vector3 *v) {
     u32 n = 0;
     int z;
     u32 l0, h1, s0, k0, hs, b, c;
@@ -332,11 +332,11 @@ int func_8009923C(Vector3 *v) {
         c = (c >> n) | (b << (32 - n));
         n >>= 1;
     }
-    return func_80097AC8(c) << n;
+    return MathSqrt(c) << n;
 }
 
 /* The length: the square root of the 64-bit square. */
-int func_8009931C(Vector3 *v) {
+int VecLength64(Vector3 *v) {
     u32 l, h, l2, h2, h3, s;
     u32 tl, th;
     int r;
@@ -356,24 +356,24 @@ int func_8009931C(Vector3 *v) {
     s = tl < s;
     th = h2 + s;
     if (th) {
-        r = func_80097B7C(tl, th);
+        r = MathSqrt64(tl, th);
     } else {
-        r = func_80097AC8(tl);
+        r = MathSqrt(tl);
     }
     return r;
 }
 
 #ifdef NON_MATCHING
 // 4 off (from 8 aligned): the first two low words' registers. Written as
-// func_8009931C (the high sum into h, copied to h2, here in a do { } while
+// VecLength64 (the high sum into h, copied to h2, here in a do { } while
 // (0)), with the third square's high word in h and its low word in a
 // variable of its own. The result is a register variable in $a1 (as
-// func_8009923C's lzc copy, a workaround) copied right after the low sum,
+// VecLength's lzc copy, a workaround) copied right after the low sum,
 // with the high sum after it in do { } while (0): the copy before the
 // carry, as the original. Left: the original keeps the first low word in
 // $v1 and the second in $a1 (here $a1 and $a2).
 /* The squared length, or 0xFFFFFFFF past 32 bits. */
-u32 func_800993C8(Vector3 *v) {
+u32 VecLengthSq(Vector3 *v) {
     u32 l, h, l2, h2, l3, c, s, tl, th;
     register u32 r asm("$5");
 
@@ -400,14 +400,14 @@ u32 func_800993C8(Vector3 *v) {
     return r;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800993C8);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", VecLengthSq);
 #endif
 
 // The variables merged as the original's registers: l the first and third
 // low words, r the second and the result, s the first low sum and the second
 // carry; the third's high word added in do { } while (0).
 /* The squared length shifted right by n, or 0xFFFFFFFF past 32 bits. */
-u32 func_80099454(Vector3 *v, int n) {
+u32 VecLengthSqShr(Vector3 *v, int n) {
     u32 l, h0, r, h1, s, hs, k, c;
 
     SQR64(l, h0, v->vx);
@@ -431,35 +431,35 @@ u32 func_80099454(Vector3 *v, int n) {
     return r;
 }
 
-Vector3 *func_800994F0(Vector3 *v, int k, int sh) {
+Vector3 *VecMulShift(Vector3 *v, int k, int sh) {
     v->vx = MULSHIFT(v->vx, k, sh);
     v->vy = MULSHIFT(v->vy, k, sh);
     v->vz = MULSHIFT(v->vz, k, sh);
     return v;
 }
 
-Vector3 *func_80099574(Vector3 *v, int k) {
+Vector3 *VecMulFix32(Vector3 *v, int k) {
     v->vx = (v->vx * k) >> 12;
     v->vy = (v->vy * k) >> 12;
     v->vz = (v->vz * k) >> 12;
     return v;
 }
 
-Vector3 *func_800995C4(Vector3 *v, int k) {
+Vector3 *VecMulFix(Vector3 *v, int k) {
     v->vx = MULSHIFT(v->vx, k, 12);
     v->vy = MULSHIFT(v->vy, k, 12);
     v->vz = MULSHIFT(v->vz, k, 12);
     return v;
 }
 
-Vector3 *func_8009964C(Vector3 *v, int k) {
+Vector3 *VecMul(Vector3 *v, int k) {
     v->vx *= k;
     v->vy *= k;
     v->vz *= k;
     return v;
 }
 
-Vector3 *func_80099690(Vector3 *v, int k) {
+Vector3 *VecDiv(Vector3 *v, int k) {
     int x = v->vx / k;
     int y = v->vy / k;
     int z = v->vz / k;
@@ -470,28 +470,28 @@ Vector3 *func_80099690(Vector3 *v, int k) {
     return v;
 }
 
-Vector3 *func_800996D4(Vector3 *d, int k, Vector3 *s) {
+Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s) {
     d->vx = k * s->vx;
     d->vy = k * s->vy;
     d->vz = k * s->vz;
     return d;
 }
 
-Vector3 *func_80099718(Vector3 *d, Vector3 *s, int k) {
+Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k) {
     d->vx = k * s->vx;
     d->vy = k * s->vy;
     d->vz = k * s->vz;
     return d;
 }
 
-Vector3 *func_8009975C(Vector3 *d, Vector3 *s, int k) {
+Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k) {
     d->vx = s->vx / k;
     d->vy = s->vy / k;
     d->vz = s->vz / k;
     return d;
 }
 
-Vector3 *func_800997A4(Vector3 *d, Vector3 *s) {
+Vector3 *VecNegTo(Vector3 *d, Vector3 *s) {
     long x = s->vx;
     long y = s->vy;
     long z = s->vz;
@@ -505,7 +505,7 @@ Vector3 *func_800997A4(Vector3 *d, Vector3 *s) {
     return d;
 }
 
-Vector3 *func_800997D0(Vector3 *v, Vector3 *a) {
+Vector3 *VecAdd(Vector3 *v, Vector3 *a) {
     long x = v->vx;
     long y = v->vy;
     long z = v->vz;
@@ -519,7 +519,7 @@ Vector3 *func_800997D0(Vector3 *v, Vector3 *a) {
     return v;
 }
 
-Vector3 *func_80099808(Vector3 *v, int k) {
+Vector3 *VecAddScalar(Vector3 *v, int k) {
     int x = v->vx + k;
     int y = v->vy + k;
     int z = v->vz + k;
@@ -530,7 +530,7 @@ Vector3 *func_80099808(Vector3 *v, int k) {
     return v;
 }
 
-Vector3 *func_80099834(Vector3 *v, Vector3 *a) {
+Vector3 *VecSub(Vector3 *v, Vector3 *a) {
     long x = v->vx;
     long y = v->vy;
     long z = v->vz;
@@ -544,7 +544,7 @@ Vector3 *func_80099834(Vector3 *v, Vector3 *a) {
     return v;
 }
 
-Vector3 *func_8009986C(Vector3 *v, int k) {
+Vector3 *VecSubScalar(Vector3 *v, int k) {
     int x = v->vx - k;
     int y = v->vy - k;
     int z = v->vz - k;
@@ -555,7 +555,7 @@ Vector3 *func_8009986C(Vector3 *v, int k) {
     return v;
 }
 
-Vector3 *func_80099898(Vector3 *d, Vector3 *a, Vector3 *b) {
+Vector3 *VecAddTo(Vector3 *d, Vector3 *a, Vector3 *b) {
     long x = a->vx;
     long y = a->vy;
     long z = a->vz;
@@ -569,7 +569,7 @@ Vector3 *func_80099898(Vector3 *d, Vector3 *a, Vector3 *b) {
     return d;
 }
 
-Vector3 *func_800998D0(Vector3 *d, Vector3 *a, Vector3 *b) {
+Vector3 *VecSubTo(Vector3 *d, Vector3 *a, Vector3 *b) {
     long x = a->vx;
     long y = a->vy;
     long z = a->vz;
@@ -584,7 +584,7 @@ Vector3 *func_800998D0(Vector3 *d, Vector3 *a, Vector3 *b) {
 }
 
 /* The cross product (4.12). */
-Vector3 *func_80099908(Vector3 *d, Vector3 *a, Vector3 *b) {
+Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b) {
     d->vx = MULSHIFT(a->vy, b->vz, 12) - MULSHIFT(a->vz, b->vy, 12);
     d->vy = MULSHIFT(a->vz, b->vx, 12) - MULSHIFT(a->vx, b->vz, 12);
     d->vz = MULSHIFT(a->vx, b->vy, 12) - MULSHIFT(a->vy, b->vx, 12);
@@ -592,20 +592,20 @@ Vector3 *func_80099908(Vector3 *d, Vector3 *a, Vector3 *b) {
 }
 
 /* The cross product, with sh bits of fraction. */
-Vector3 *func_80099A38(Vector3 *d, Vector3 *a, Vector3 *b, int sh) {
+Vector3 *VecCrossShift(Vector3 *d, Vector3 *a, Vector3 *b, int sh) {
     d->vx = MULSHIFT(a->vy, b->vz, sh) - MULSHIFT(a->vz, b->vy, sh);
     d->vy = MULSHIFT(a->vz, b->vx, sh) - MULSHIFT(a->vx, b->vz, sh);
     d->vz = MULSHIFT(a->vx, b->vy, sh) - MULSHIFT(a->vy, b->vx, sh);
     return d;
 }
 
-Vector3 *func_80099B60(Vector3 *d, Vector3 *a, Vector3 *b, int sh) {
-    func_80099A38(d, a, b, sh);
+Vector3 *VecCrossShiftCall(Vector3 *d, Vector3 *a, Vector3 *b, int sh) {
+    VecCrossShift(d, a, b, sh);
     return d;
 }
 
 /* The dot product (4.12). */
-int func_80099B88(Vector3 *a, Vector3 *b) {
+int VecDotFix(Vector3 *a, Vector3 *b) {
     int r = MULSHIFT(a->vx, b->vx, 12) + MULSHIFT(a->vy, b->vy, 12);
 
     r += MULSHIFT(a->vz, b->vz, 12);
@@ -613,19 +613,19 @@ int func_80099B88(Vector3 *a, Vector3 *b) {
 }
 
 /* The dot product, with sh bits of fraction. */
-int func_80099C20(Vector3 *a, Vector3 *b, int sh) {
+int VecDotShift(Vector3 *a, Vector3 *b, int sh) {
     return MULSHIFT(a->vx, b->vx, sh) + MULSHIFT(a->vy, b->vy, sh) + MULSHIFT(a->vz, b->vz, sh);
 }
 
 /* The cross product. */
-Vector3 *func_80099CB0(Vector3 *d, Vector3 *a, Vector3 *b) {
+Vector3 *VecCross(Vector3 *d, Vector3 *a, Vector3 *b) {
     d->vx = a->vy * b->vz - a->vz * b->vy;
     d->vy = a->vz * b->vx - a->vx * b->vz;
     d->vz = a->vx * b->vy - a->vy * b->vx;
     return d;
 }
 
-Vector3 *func_80099D48(Vector3 *v, int k) {
+Vector3 *VecShr(Vector3 *v, int k) {
     int x = v->vx >> k;
     int y = v->vy >> k;
     int z = v->vz >> k;
@@ -636,7 +636,7 @@ Vector3 *func_80099D48(Vector3 *v, int k) {
     return v;
 }
 
-Vector3 *func_80099D74(Vector3 *v, int k) {
+Vector3 *VecShl(Vector3 *v, int k) {
     int x = v->vx << k;
     int y = v->vy << k;
     int z = v->vz << k;
@@ -647,7 +647,7 @@ Vector3 *func_80099D74(Vector3 *v, int k) {
     return v;
 }
 
-Vector3 *func_80099DA0(Vector3 *d, Vector3 *s, int k) {
+Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k) {
     long x = s->vx;
     long y = s->vy;
     long z = s->vz;
@@ -661,7 +661,7 @@ Vector3 *func_80099DA0(Vector3 *d, Vector3 *s, int k) {
     return d;
 }
 
-Vector3 *func_80099DCC(Vector3 *d, Vector3 *s, int k) {
+Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k) {
     long x = s->vx;
     long y = s->vy;
     long z = s->vz;
@@ -675,15 +675,15 @@ Vector3 *func_80099DCC(Vector3 *d, Vector3 *s, int k) {
     return d;
 }
 
-int func_80099DF8(Vector3 *a, Vector3 *b) {
+int VecEqual(Vector3 *a, Vector3 *b) {
     return a->vx == b->vx && a->vy == b->vy && a->vz == b->vz;
 }
 
-int func_80099E3C(Vector3 *a, Vector3 *b) {
+int VecNotEqual(Vector3 *a, Vector3 *b) {
     return a->vx != b->vx || a->vy != b->vy || a->vz != b->vz;
 }
 
-SVECTOR *func_80099E84(SVECTOR *v, SVECTOR *a) {
+SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a) {
     int x = v->vx;
     int y = v->vy;
     int z = v->vz;
@@ -697,7 +697,7 @@ SVECTOR *func_80099E84(SVECTOR *v, SVECTOR *a) {
     return v;
 }
 
-SVECTOR *func_80099EBC(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
+SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
     int x = a->vx;
     int y = a->vy;
     int z = a->vz;
@@ -711,7 +711,7 @@ SVECTOR *func_80099EBC(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
     return d;
 }
 
-SVECTOR *func_80099EF4(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
+SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
     int x = a->vx;
     int y = a->vy;
     int z = a->vz;

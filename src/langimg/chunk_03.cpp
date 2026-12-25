@@ -691,9 +691,9 @@ void func_8001887C(Cobjet *o, int flags) {
     CobjetDtor(o, flags);
 }
 
-/* A rotation matrix from three angles (func_80097E4C). */
+/* A rotation matrix from three angles (MatRotation). */
 void func_8001889C(MATRIX *m, SVECTOR *r) {
-    func_80097E4C(m, r->vx, r->vy, r->vz);
+    MatRotation(m, r->vx, r->vy, r->vz);
 }
 
 /* An item's alignment flags (func_80015798's), from its bits 11-14. */
@@ -752,11 +752,11 @@ static inline void Ident03(MATRIX *p) {
 }
 
 static inline void Mul03(MATRIX *a, MATRIX *b, MATRIX *c) {
-    func_80098674(a, b, c);
+    MatMul(a, b, c);
 }
 
 static inline void Tr03(long *a, long *b) {
-    func_8009887C(a, b);
+    VecRotateGte(a, b);
 }
 
 /* Where an object's position is on screen, seen through view. */

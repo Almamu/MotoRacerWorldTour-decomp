@@ -213,8 +213,8 @@ void func_80096C14(void *d, void *s);
 void func_800153FC(int v);
 void func_80012120(void *c, int v);
 void func_8006F21C(Ent47 *e);
-void func_80099898(Vec47 *d, Vec47 *a, Vec47 *b);
-void func_800998D0(Vec47 *d, Vec47 *a, Vec47 *b);
+void VecAddTo(Vec47 *d, Vec47 *a, Vec47 *b);
+void VecSubTo(Vec47 *d, Vec47 *a, Vec47 *b);
 void func_80070A40(Hist47 *h, Vec47 *v);
 // The bit stream at an object's 0x08: a bit written or read, then a value
 // in one of the widths listed (the list ends 0x20, -1)
@@ -224,7 +224,7 @@ int func_80096B74(void *s, int n);
 int func_80096D84(void *s, ...);
 void func_8006FF78(Obj47 *o, Frame47 *f);
 void func_80070140(Obj47 *o, Frame47 *f);
-Vec47 *func_800995C4(Vec47 *v, int k); // v * k (4.12), v back
+Vec47 *VecMulFix(Vec47 *v, int k); // v * k (4.12), v back
 void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang);
 int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang);
 void func_80070B2C(Hist47 *h, Vec47 *v);
@@ -795,7 +795,7 @@ void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang) {
     if (o->m_30 == 0) {
         p = pos;
         a = ang;
-        func_800995C4(&p, 0x32);
+        VecMulFix(&p, 0x32);
         a.vx >>= 4;
         a.vy >>= 4;
         a.vz >>= 4;
@@ -805,9 +805,9 @@ void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang) {
         {
             Vec47 t;
 
-            func_800998D0(&t, &o->m_34.m_30, &o->m_34.m_24);
+            VecSubTo(&t, &o->m_34.m_30, &o->m_34.m_24);
             VecCopyL(&o->m_34.m_18, &t);
-            func_800998D0(&t, &o->m_34.m_18, &o->m_34.m_0C);
+            VecSubTo(&t, &o->m_34.m_18, &o->m_34.m_0C);
             VecCopyL(&o->m_34.m_00, &t);
         }
         {
@@ -856,9 +856,9 @@ static inline void Push47(Hist47 *h, Vec47 *v) {
     VecCopyL(&h->m_24, &h->m_30);
     VecCopyL(&h->m_0C, &h->m_18);
     VecCopyL(&h->m_00, v);
-    func_80099898(&t, &h->m_00, &h->m_0C);
+    VecAddTo(&t, &h->m_00, &h->m_0C);
     VecCopyL(&h->m_18, &t);
-    func_80099898(&t, &h->m_18, &h->m_24);
+    VecAddTo(&t, &h->m_18, &h->m_24);
     VecCopyL(&h->m_30, &t);
 }
 
@@ -922,7 +922,7 @@ int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang) {
             PushA47(&o->m_70, &o->m_C4.m_10);
             VecCopyL(&o->m_C4.m_04, &o->m_34.m_30);
             GetA47(&o->m_C4.m_10, &o->m_70);
-            func_800995C4(&o->m_C4.m_04, 0x51EB8);
+            VecMulFix(&o->m_C4.m_04, 0x51EB8);
             Shl47(&o->m_C4.m_10);
             if (o->m_04 == 1) {
                 Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04);
@@ -1009,9 +1009,9 @@ void func_80070A40(Hist47 *h, Vec47 *v) {
     VecCopyL(&h->m_24, &h->m_30);
     VecCopyL(&h->m_0C, &h->m_18);
     VecCopyL(&h->m_00, v);
-    func_80099898(&t, &h->m_00, &h->m_0C);
+    VecAddTo(&t, &h->m_00, &h->m_0C);
     VecCopyL(&h->m_18, &t);
-    func_80099898(&t, &h->m_18, &h->m_24);
+    VecAddTo(&t, &h->m_18, &h->m_24);
     VecCopyL(&h->m_30, &t);
 }
 
@@ -1021,9 +1021,9 @@ void func_80070B2C(Hist47 *h, Vec47 *v) {
     VecCopyL(&h->m_24, &h->m_30);
     VecCopyL(&h->m_0C, &h->m_18);
     VecCopyL(&h->m_30, v);
-    func_800998D0(&t, &h->m_30, &h->m_24);
+    VecSubTo(&t, &h->m_30, &h->m_24);
     VecCopyL(&h->m_18, &t);
-    func_800998D0(&t, &h->m_18, &h->m_0C);
+    VecSubTo(&t, &h->m_18, &h->m_0C);
     VecCopyL(&h->m_00, &t);
 }
 

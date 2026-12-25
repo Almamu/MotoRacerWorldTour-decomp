@@ -43,11 +43,11 @@ header gained the bike's 0x3A4, 0x40D, 0x411 and 0x43D and the motor's
 `short` at 0x14C and `int` at 0x15C.
 
 Fifth pass: `func_8002A3F0` matches, found by the permuter: it calls
-chunk_68's `func_800998D0` (a - b) through a declaration returning nothing.
+chunk_68's `VecSubTo` (a - b) through a declaration returning nothing.
 The definition returns its first argument, and declared so (as in
 `cobjet.h`) the last copy's registers came out swapped. The call goes
 through `func_800998D0_void`, a `void` declaration of the same symbol
-(`__asm__("func_800998D0")`), so the header and the definition stay as
+(`__asm__("VecSubTo")`), so the header and the definition stay as
 they are. The same for `func_80022D20`, which only this file calls,
 declared `void` here: `func_8002A268` went from 31 off to 24.
 
@@ -86,12 +86,12 @@ instructions are missing.
 
 ## Wave 3, group 1
 
-`func_800997A4` (chunk_68's `d = -s`, returning `d`) is declared now:
+`VecNegTo` (chunk_68's `d = -s`, returning `d`) is declared now:
 `func_8002AF8C` called it undeclared. Its count is unchanged (197 off).
 
 ## Wave 4, group 1: `func_800297B4`
 
-Matches with the second dot product taken as `t = abs(func_80099C20(...))`.
+Matches with the second dot product taken as `t = abs(VecDotShift(...))`.
 Written `if (t < 0) t = -t;`, GCC copied the call's result out of `$v0`
 before negating it, which moved every instruction after it by one; the
 builtin negates it in place, as the original.

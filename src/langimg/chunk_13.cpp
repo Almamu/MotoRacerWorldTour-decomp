@@ -15,26 +15,26 @@ struct Ground13 {
 int func_8001B350(Ground13 *g, Vector3 *v);
 int func_8001AFF4(void *g, Vector3 *v, Vector3 *n);
 void func_8001B15C(void *g, Vector3 *v, Vector3 *out, Vector3 *n);
-int func_80099C20(Vector3 *a, Vector3 *b, int shift); // a dot product
-int func_8009931C(Vector3 *v);
-int func_80097A68(int a, int shift, int b);
+int VecDotShift(Vector3 *a, Vector3 *b, int shift); // a dot product
+int VecLength64(Vector3 *v);
+int MathShlDiv(int a, int shift, int b);
 void func_80023140(Vector3 *v, int len, int shift);
 int func_8006BBC4(AnimChan *c, int dt);
-Vector3 *func_800995C4(Vector3 *v, int len);
+Vector3 *VecMulFix(Vector3 *v, int len);
 
 int func_8002CED4(Bike *b, Vector3 *v, Vector3 n, int k, int f);
 int func_8002B800(Bike *b, Ground13 *g, Vector3 *p, Vector3 *n, int y, int f);
 int func_8002D1EC(Bike *b, Vector3 *v, Vector3 n);
 void func_8002D3C0(Bike *b, int a, int c);
 void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1);
-Vector3 *func_80099D48(Vector3 *v, int shift); // v >> shift
-Vector3 *func_80099D74(Vector3 *v, int shift); // v << shift
-void func_80098F94(Vector3 *v, int shift);     // normalized
-void func_8009975C(Vector3 *d, Vector3 *s,
-                   int k); // d = s / k (returns d; void as this file saw it)
-Vector3 *func_800996D4(Vector3 *d, int k, Vector3 *s); // d = k * s
-void func_800997A4(Vector3 *d, Vector3 *s); // d = -s (returns d; void as this file saw it)
-int func_8009923C(Vector3 *v);              // its length
+Vector3 *VecShr(Vector3 *v, int shift);   // v >> shift
+Vector3 *VecShl(Vector3 *v, int shift);   // v << shift
+void VecSetLength(Vector3 *v, int shift); // normalized
+void VecDivTo(Vector3 *d, Vector3 *s,
+              int k); // d = s / k (returns d; void as this file saw it)
+Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s); // d = k * s
+void VecNegTo(Vector3 *d, Vector3 *s);             // d = -s (returns d; void as this file saw it)
+int VecLength(Vector3 *v);                         // its length
 int func_80063A04(Bike *b);
 int func_8002E684(Bike *b, Motion *m);
 void func_8002E548(Bike *b);
@@ -118,13 +118,13 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
     int moved;
 
     nf = *n0;
-    func_80099D48(&nf, 14);
+    VecShr(&nf, 14);
     nb = *n1;
-    func_80099D48(&nb, 14);
+    VecShr(&nb, 14);
     pf = *p0;
-    func_80099D74(&pf, 5);
+    VecShl(&pf, 5);
     pb = *p1;
-    func_80099D74(&pb, 5);
+    VecShl(&pb, 5);
     o254 = b->m_254;
     o260 = b->m_260;
     old24C = b->m_24C;
@@ -150,13 +150,13 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
         Vector3 *pi;
         Vector3 *pm;
 
-        func_800998D0(&d, &b->m_234, &b->m_3C4);
-        func_80099D48(&d, 5);
+        VecSubTo(&d, &b->m_234, &b->m_3C4);
+        VecShr(&d, 5);
         e.vx = d.vz;
         e.vy = 0;
         e.vz = -d.vx;
-        func_80098F94(&e, 12);
-        s = func_80099C20(&e, &b->m_254, 12);
+        VecSetLength(&e, 12);
+        s = VecDotShift(&e, &b->m_254, 12);
         lim = 0x555;
         if (b->m_58 == 1) {
             lim = 0x666;
@@ -183,10 +183,10 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
             }
             VecCopyL(&h, &b->m_254);
             h.vy = 0;
-            func_80098F94(&h, 12);
-            func_800998D0(&t, &b->m_234, &b->m_3C4);
+            VecSetLength(&h, 12);
+            VecSubTo(&t, &b->m_234, &b->m_3C4);
             VecCopyL(&d, &t);
-            dt = func_80099C20(&d, &h, 12);
+            dt = VecDotShift(&d, &h, 12);
             if (dt > 0) {
                 if (b->m_58 == 1) {
                     s = s * 2 / 3;
@@ -223,18 +223,18 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
             b->m_424 = s;
             pi = &i;
             pt = &t;
-            func_800996D4(pi, (dt >= 0 ? dt : -dt) * (s >= 0 ? s : -s) / 4096, &h);
-            func_8009975C(pt, pi, 0x1000);
-            func_80099898(pi, &b->m_234, pt);
+            VecMulToK(pi, (dt >= 0 ? dt : -dt) * (s >= 0 ? s : -s) / 4096, &h);
+            VecDivTo(pt, pi, 0x1000);
+            VecAddTo(pi, &b->m_234, pt);
             VecCopyL(&b->m_234, &i);
             j = b->m_234;
-            func_80099D48(&j, 5);
+            VecShr(&j, 5);
             if (func_8002B800(b, (Ground13 *)b->m_22C, &j, &k, b->m_24C, 1)) {
                 VecCopyL(&nf, &k);
-                func_80099D48(&nf, 14);
+                VecShr(&nf, 14);
                 VecCopyL(&b->m_254, &nf);
                 VecCopyL(&pf, &j);
-                func_80099D74(&pf, 5);
+                VecShl(&pf, 5);
                 b->m_24C = pf.vy;
                 if (b->m_58 != 1) {
                     b->m_234.vy = pf.vy;
@@ -242,8 +242,8 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
             }
             y = b->m_5D0->m_04.vy;
             pm = &m;
-            func_80099898(&l, &b->m_240, &b->m_234);
-            func_8009975C(pm, &l, 2);
+            VecAddTo(&l, &b->m_240, &b->m_234);
+            VecDivTo(pm, &l, 2);
             VecCopyL(&b->m_5D0->m_04, &m);
             if (b->m_58 == 1) {
                 b->m_5D0->m_04.vy = y;
@@ -321,17 +321,17 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                     VecCopyL(&b->m_234, &b->m_3C4);
                     VecCopyL(&b->m_3DC, &b->m_234);
                     b->m_5D0->m_04.vy += st;
-                    func_800998D0(pt, &b->m_234, &b->m_5D0->m_04);
-                    func_800998D0(ph, &b->m_5D0->m_04, pt);
+                    VecSubTo(pt, &b->m_234, &b->m_5D0->m_04);
+                    VecSubTo(ph, &b->m_5D0->m_04, pt);
                     VecCopyL(&b->m_240, &h);
                     b->m_30C.vx += st / 3;
-                    func_800997A4(&t, &b->m_2A0);
-                    func_8009975C(&h, &t, 2);
+                    VecNegTo(&t, &b->m_2A0);
+                    VecDivTo(&h, &t, 2);
                     VecCopyL(&b->m_2A0, &h);
                     if (func_8002E684(b, 0) < 0x4000) {
-                        func_800996D4(&h, -4, &b->m_330);
+                        VecMulToK(&h, -4, &b->m_330);
                         VecCopyL(&b->m_2A0, &h);
-                        func_80099D48(&b->m_2A0, 9);
+                        VecShr(&b->m_2A0, 9);
                     }
                 } else {
                     int dd;
@@ -339,7 +339,7 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                     if (old24C < b->m_24C) {
                         b->m_24C = old24C;
                     }
-                    if (fast || (dd = func_80099C20(&b->m_254, &b->m_2A0, 12)) > 0) {
+                    if (fast || (dd = VecDotShift(&b->m_254, &b->m_2A0, 12)) > 0) {
                         b->m_2A0.vx = -b->m_2A0.vx / 2;
                         b->m_2A0.vz = -b->m_2A0.vz / 2;
                     } else {
@@ -350,12 +350,12 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                         Vector3 *pi;
 
                         h = b->m_254;
-                        func_800995C4(&h, dd);
+                        VecMulFix(&h, dd);
                         pt = &t;
                         pi = &i;
-                        func_800996D4(&j, 3, &h);
-                        func_8009975C(pi, &j, 2);
-                        func_800998D0(pt, &b->m_2A0, pi);
+                        VecMulToK(&j, 3, &h);
+                        VecDivTo(pi, &j, 2);
+                        VecSubTo(pt, &b->m_2A0, pi);
                         VecCopyL(&b->m_2A0, &t);
                     }
                 }
@@ -370,8 +370,8 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                 h.vy = 0;
                 t = b->m_2A0;
                 t.vy = 0;
-                s0 = func_80099C20(&b->m_260, &b->m_330, 26);
-                if (func_80099C20(&h, &t, 26) < 0 && s0 > 0) {
+                s0 = VecDotShift(&b->m_260, &b->m_330, 26);
+                if (VecDotShift(&h, &t, 26) < 0 && s0 > 0) {
                     f118 = 0;
                     if (b->m_250 - b->m_240.vy > 0x1000) {
                         f118 = 1;
@@ -388,7 +388,7 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
             if (f118 && !f114) {
                 int dd;
 
-                if (fast || (dd = func_80099C20(&b->m_260, &b->m_2A0, 12)) > 0) {
+                if (fast || (dd = VecDotShift(&b->m_260, &b->m_2A0, 12)) > 0) {
                     h.vx = -b->m_2A0.vx / 2;
                     h.vy = b->m_2A0.vy;
                     h.vz = -b->m_2A0.vz / 2;
@@ -397,12 +397,12 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                     Vector3 *pj;
 
                     t = b->m_260;
-                    func_800995C4(&t, dd);
+                    VecMulFix(&t, dd);
                     pi = &i;
                     pj = &j;
-                    func_800996D4(&k, 3, &t);
-                    func_8009975C(pj, &k, 2);
-                    func_800998D0(pi, &b->m_2A0, pj);
+                    VecMulToK(&k, 3, &t);
+                    VecDivTo(pj, &k, 2);
+                    VecSubTo(pi, &b->m_2A0, pj);
                     VecCopyL(&h, &i);
                 }
                 if (b->m_5D0->m_14) {
@@ -418,7 +418,7 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                 }
             }
             if (b->m_254.vy < 0x400) {
-                int s0 = func_80099C20(&b->m_254, &b->m_330, 26);
+                int s0 = VecDotShift(&b->m_254, &b->m_330, 26);
                 int sp = func_8002E684(b, 0);
 
                 if (s0 > 0 && (sp > 0 || b->m_52C[2])) {
@@ -432,7 +432,7 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                 b->m_52C[2] = 0;
             }
             if (b->m_260.vy < 0x400) {
-                if (func_80099C20(&b->m_260, &b->m_330, 26) < 0) {
+                if (VecDotShift(&b->m_260, &b->m_330, 26) < 0) {
                     int sp = func_8002E684(b, 0);
 
                     if (b->m_5CC->m_10 && sp < 0x1000 && sp >= -0x1FFF) {
@@ -448,12 +448,12 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                 b->m_24C = old24C;
                 VecCopyL(&b->m_254, &o254);
                 if (func_8002E684(b, 0) > 0 && b->m_234.vy < b->m_240.vy) {
-                    func_800998D0(&h, &b->m_3C4, &b->m_234);
+                    VecSubTo(&h, &b->m_3C4, &b->m_234);
                     h.vy = 0;
-                    if (func_80099C20(&b->m_254, &h, 17) > 0) {
-                        func_800997D0((long *)&b->m_234, (long *)&h);
-                        func_800997D0((long *)&b->m_5CC->m_04, (long *)&h);
-                        func_800997D0((long *)&b->m_240, (long *)&h);
+                    if (VecDotShift(&b->m_254, &h, 17) > 0) {
+                        VecAdd((long *)&b->m_234, (long *)&h);
+                        VecAdd((long *)&b->m_5CC->m_04, (long *)&h);
+                        VecAdd((long *)&b->m_240, (long *)&h);
                     }
                 }
             }
@@ -461,12 +461,12 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                 b->m_250 = old250;
                 VecCopyL(&b->m_260, &o260);
                 if (b->m_240.vy < b->m_234.vy) {
-                    func_800998D0(&h, &b->m_3D0, &b->m_240);
+                    VecSubTo(&h, &b->m_3D0, &b->m_240);
                     h.vy = 0;
-                    if (func_80099C20(&b->m_260, &h, 17) > 0) {
-                        func_800997D0((long *)&b->m_234, (long *)&h);
-                        func_800997D0((long *)&b->m_5CC->m_04, (long *)&h);
-                        func_800997D0((long *)&b->m_240, (long *)&h);
+                    if (VecDotShift(&b->m_260, &h, 17) > 0) {
+                        VecAdd((long *)&b->m_234, (long *)&h);
+                        VecAdd((long *)&b->m_5CC->m_04, (long *)&h);
+                        VecAdd((long *)&b->m_240, (long *)&h);
                     }
                 }
             }
@@ -594,10 +594,10 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
         {
             int len;
 
-            func_800998D0(&h, &b->m_234, &b->m_240);
+            VecSubTo(&h, &b->m_234, &b->m_240);
             h.vy = b->m_24C - b->m_250;
-            func_80099D48(&h, 5);
-            len = func_8009923C(&h);
+            VecShr(&h, 5);
+            len = VecLength(&h);
             if (len > 0 && (b->m_5D0->m_18 || b->m_5D0->m_14)) {
                 b->m_154 = -(((b->m_24C - b->m_250) >> 5 << 12) / len);
             } else {
@@ -612,9 +612,9 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
         if (b->m_58 && moved) {
             int a;
 
-            func_800998D0(&i, &b->m_234, &b->m_240);
+            VecSubTo(&i, &b->m_234, &b->m_240);
             VecCopyL(&t, &i);
-            func_80098F94(&t, 17);
+            VecSetLength(&t, 17);
             t.vy >>= 5;
             a = -t.vy;
             {
@@ -631,17 +631,17 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_13", func_8002B91C);
 
 int func_8002CED4(Bike *b, Vector3 *v, Vector3 n, int k, int f) {
     int r;
-    int dot = func_80099C20(v, &n, 12);
+    int dot = VecDotShift(v, &n, 12);
 
     r = 0;
     if (dot < 0) {
-        int len = func_8009931C(v);
+        int len = VecLength64(v);
         int h = 0;
         int y, d;
         int lim, kind, div;
 
         if (n.vy) {
-            h = -func_80097A68(MULSHIFT(v->vx, n.vx, 12) + MULSHIFT(v->vz, n.vz, 12), 12, n.vy);
+            h = -MathShlDiv(MULSHIFT(v->vx, n.vx, 12) + MULSHIFT(v->vz, n.vz, 12), 12, n.vy);
         }
         y = v->vy;
         d = h - y;
@@ -701,7 +701,7 @@ int func_8002CED4(Bike *b, Vector3 *v, Vector3 n, int k, int f) {
 
                 r = 1;
                 v->vy = y + d;
-                l = func_8009931C(v);
+                l = VecLength64(v);
                 big = l ? (f || l > len + 0x2000) : 0;
                 if (big) {
                     func_80023140(v, len, 24);
@@ -716,7 +716,7 @@ int func_8002CED4(Bike *b, Vector3 *v, Vector3 n, int k, int f) {
                         {
                             int vy = v->vy;
 
-                            func_800995C4(v, t);
+                            VecMulFix(v, t);
                             v->vy = vy;
                         }
                     }
@@ -731,11 +731,11 @@ int func_8002D1EC(Bike *b, Vector3 *v, Vector3 n) {
     int r = 0;
     int len, d;
 
-    if (func_80099C20(v, &n, 17)) {
-        len = func_8009931C(v);
+    if (VecDotShift(v, &n, 17)) {
+        len = VecLength64(v);
         d = 0;
         if (n.vy) {
-            d = -func_80097A68(MULSHIFT(v->vx, n.vx, 12) + MULSHIFT(v->vz, n.vz, 12), 12, n.vy);
+            d = -MathShlDiv(MULSHIFT(v->vx, n.vx, 12) + MULSHIFT(v->vz, n.vz, 12), 12, n.vy);
         }
         d -= v->vy;
         if (b->m_14F) {
@@ -757,7 +757,7 @@ int func_8002D1EC(Bike *b, Vector3 *v, Vector3 n) {
         }
         if (d) {
             v->vy += d;
-            if (func_8009931C(v) > 0x20000) {
+            if (VecLength64(v) > 0x20000) {
                 func_80023140(v, len, 25);
             }
             r = 1;

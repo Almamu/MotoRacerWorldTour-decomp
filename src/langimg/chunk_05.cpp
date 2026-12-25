@@ -31,13 +31,13 @@ extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir);
 void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt,
                    int lane);
-Vector3 *func_80099834(Vector3 *v, Vector3 *w); // v -= w
-Vector3 *func_8009964C(Vector3 *v, int k);      // v * k
-Vector3 *func_80099D48(Vector3 *v, int shift);  // v >> shift
-void func_80098E9C(Vector3 *v);
-int func_80099B88(Vector3 *n, Vector3 *v); // a dot product
+Vector3 *VecSub(Vector3 *v, Vector3 *w); // v -= w
+Vector3 *VecMul(Vector3 *v, int k);      // v * k
+Vector3 *VecShr(Vector3 *v, int shift);  // v >> shift
+void VecNormalize(Vector3 *v);
+int VecDotFix(Vector3 *n, Vector3 *v); // a dot product
 int func_8001B76C(RaceSort *t);
-int func_8009923C(Vector3 *v);
+int VecLength(Vector3 *v);
 extern int D_800D5F38;
 int abs(int x);
 }
@@ -142,7 +142,7 @@ static inline int PlaneOf(Vector3 *n, TrackPoint *q) {
     n->vx = gSinCosTable[q->m_angle & 0xFFF][1];
     n->vy = 0;
     n->vz = gSinCosTable[q->m_angle & 0xFFF][0];
-    return -func_80099B88(n, &q->m_pos);
+    return -VecDotFix(n, &q->m_pos);
 }
 
 void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
@@ -167,7 +167,7 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
             TrackSection *s2 = &t->m_28[p->m_sec2];
             Vector3 *n2;
 
-            p->m_s1 = p->m_d1 + func_80099B88(n1, pos);
+            p->m_s1 = p->m_d1 + VecDotFix(n1, pos);
             n2 = &p->m_n2;
             while (p->m_s1 < 0) {
                 VecCopyL(&p->m_n2, &p->m_n1);
@@ -182,10 +182,10 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                     p->m_pt1 = s1->m_count - 1;
                 }
                 p->m_d1 = PlaneOf(&p->m_n1, &s1->m_pts[p->m_pt1]);
-                p->m_s1 = p->m_d1 + func_80099B88(&p->m_n1, pos);
+                p->m_s1 = p->m_d1 + VecDotFix(&p->m_n1, pos);
             }
             n2 = &p->m_n2;
-            p->m_s2 = -(p->m_d2 + func_80099B88(n2, pos));
+            p->m_s2 = -(p->m_d2 + VecDotFix(n2, pos));
             while (p->m_s2 <= 0) {
                 Vector3 *m1 = &p->m_n1;
                 int k = -1;
@@ -233,8 +233,8 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                 s2 = &t->m_28[p->m_sec2];
                 s1 = &t->m_28[p->m_sec1];
                 p->m_d2 = PlaneOf(&p->m_n2, &s2->m_pts[p->m_pt2]);
-                p->m_s2 = -(p->m_d2 + func_80099B88(&p->m_n2, pos));
-                p->m_s1 = p->m_d1 + func_80099B88(m1, pos);
+                p->m_s2 = -(p->m_d2 + VecDotFix(&p->m_n2, pos));
+                p->m_s1 = p->m_d1 + VecDotFix(m1, pos);
             }
             {
                 int d;
@@ -309,12 +309,12 @@ void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
                     int dd;
 
                     dd = PlaneOf(&n, &t->m_28[si].m_pts[pi]);
-                    if (func_80099B88(&n, pos) + dd >= 0) {
+                    if (VecDotFix(&n, pos) + dd >= 0) {
                         Vector3 d;
                         int l;
 
-                        func_800998D0(&d, pos, &t->m_28[si].m_pts[pi].m_pos);
-                        l = func_8009923C(&d);
+                        VecSubTo(&d, pos, &t->m_28[si].m_pts[pi].m_pos);
+                        l = VecLength(&d);
                         if (l < best) {
                             bs = si;
                             bp = pi;
@@ -458,8 +458,8 @@ void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *
         }
     }
     func_8001C8C0(t, dir, s, p, lane, f, 0);
-    func_80099834(dir, &tmp);
-    func_80098E9C(dir);
+    VecSub(dir, &tmp);
+    VecNormalize(dir);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001C4A0);
@@ -506,11 +506,11 @@ void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, 
     w = ((w1 << 9) - (w0 << 9)) * frac;
     w >>= 12;
     w += w0 << 9;
-    func_80099834(&r2, &r1);
-    func_8009964C(&r2, frac);
-    func_80099D48(&r2, 12);
-    func_800997D0(&r2.vx, &r1.vx);
-    func_80098E9C(&r2);
+    VecSub(&r2, &r1);
+    VecMul(&r2, frac);
+    VecShr(&r2, 12);
+    VecAdd(&r2.vx, &r1.vx);
+    VecNormalize(&r2);
     r1.vx = r2.vz;
     r1.vz = -r2.vx;
     if (dir) {
@@ -518,17 +518,17 @@ void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, 
     }
     do {
         do {
-            func_8009964C(&r1, w);
+            VecMul(&r1, w);
         } while (0);
     } while (0);
-    func_80099D48(&r1, 12);
+    VecShr(&r1, 12);
     q = t->m_sections[sec].m_pts[pt].m_pos;
     VecCopyL(out, &t->m_sections[ns].m_pts[np].m_pos);
-    func_80099834(out, &q);
-    func_8009964C(out, frac);
-    func_80099D48(out, 12);
-    func_800997D0(&out->vx, &q.vx);
-    func_800997D0(&out->vx, &r1.vx);
+    VecSub(out, &q);
+    VecMul(out, frac);
+    VecShr(out, 12);
+    VecAdd(&out->vx, &q.vx);
+    VecAdd(&out->vx, &r1.vx);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001C8C0);

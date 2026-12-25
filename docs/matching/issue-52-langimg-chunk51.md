@@ -79,7 +79,7 @@ stack argument's load scheduled earlier, 26 off).
   normalised when it has an angle) is parked, 4 off. It has one exit
   through a result variable; both sources are read before they're tested;
   the copies go through short locals; the model's point table is read
-  before the indices. `func_80099718` returns `void`, which the permuter
+  before the indices. `VecMulTo` returns `void`, which the permuter
   found (18 to 8 off), and the second loop's last call passes `off` and
   steps it afterwards. Left: the first loop's copy loads x and y into
   `$v0`/`$v1` the other way round, and no declaration or store order fixes
@@ -116,18 +116,18 @@ stack argument's load scheduled earlier, 26 off).
 - **`func_8007759C` and `func_80077844`** (the mesh's points placed) match.
   The output pointer starts at the last entry (not one past it), is
   stepped down before the call, and the copy stores through `out[1]`:
-  `out--; func_80099EF4(&r, ...); out[1].vx = x; out[1].vy = y; out[1].vz
+  `out--; SVecSubTo(&r, ...); out[1].vx = x; out[1].vy = y; out[1].vz
   = z;`. With every store at an offset from `out` (8, 10, 12), the loop
   pass no longer keeps `out` itself for the `vx` store: it reduces `vy` and
   `vz` and stores `vx` at `vy - 2`, as the original does.
 - **`func_800776F0`** (a mesh with a source: each point moved by its
-  offset through `func_80099EBC` into the model's points, and the source
+  offset through `SVecAddTo` into the model's points, and the source
   point kept in the mesh's) matches, written new. Both sides of its copy
-  are read and written one past a stepped pointer: `func_80099EBC(&a,
+  are read and written one past a stepped pointer: `SVecAddTo(&a,
   ..., from--); out--;` then `from[1]` into `out[1]`. With `from->` and
   `out->` it was 27 off for the same field pointers.
-- **`func_8007792C`** matches with `func_80099EBC` called through a `void`
-  alias (`func_80099EBC_void`, `__asm__("func_80099EBC")`): the vector
+- **`func_8007792C`** matches with `SVecAddTo` called through a `void`
+  alias (`func_80099EBC_void`, `__asm__("SVecAddTo")`): the vector
   helper returns its destination, but this file was built against a
   `void` declaration, and with the pointer return the first loop's copy
   loaded x and y into `$v0`/`$v1` the other way round. Found by a sweep
@@ -164,7 +164,7 @@ stack argument's load scheduled earlier, 26 off).
   with the turned and negated position as translation and its second row
   scaled by the lens at 0x13C and negated, then a copy with the position,
   then the inverse with its second column scaled the other way) is new
-  and parked, 104 off (108 before `func_800997A4` was declared `void`,
+  and parked, 104 off (108 before `VecNegTo` was declared `void`,
   the return-type sweep's find), registers only: the original's matrix copies go
   through `$t1`-`$t4` and never `$t0` (GCC's block moves here take
   `$t0`-`$t3`, as `func_800788D8`'s do in the original), and the object
@@ -180,7 +180,7 @@ stack argument's load scheduled earlier, 26 off).
   for the original's `$t1`-`$t4`, the object and `&o->m_40` swapped): the
   store keeps `&o->m_40` live to the end, and its place decides the
   pseudo's priority. The permuter found it, from the base made with the
-  stand-in headers for `MULSHIFT`. `func_800997A4` stays declared `void`
+  stand-in headers for `MULSHIFT`. `VecNegTo` stays declared `void`
   (6 off without it).
 - **`func_800783A8`** (a motion set from a table; parked at 26 off since
   the first wave) matches with the table's word at 9 read into a local

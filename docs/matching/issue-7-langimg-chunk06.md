@@ -70,7 +70,7 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 - `func_8001F67C` (the particles' frame) matches, from 23 off. The new
   position is summed into the position's locals first (`x += vx; ...`,
   then the three stores), the speed's change computed into its own local
-  (`vy -= g >> 12;` then stored), and `func_80099574` declared returning
+  (`vy -= g >> 12;` then stored), and `VecMulFix32` declared returning
   its vector, as chunk_68 defines it: declared `void`, the alpha's
   computation after the call took `$v0` where the original has `$v1`.
 
@@ -121,13 +121,13 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
   before the cut's `z -= zmax`, and one statement in a `do { } while
   (0)` (most likely a macro's; it moves the slopes' registers). 214 to
   24 off. `tools/permuter_setup.py` includes `mulshift.h` now.
-- `func_8001DA44` went from 48 to 35 off with `func_8009887C` declared
+- `func_8001DA44` went from 48 to 35 off with `VecRotateGte` declared
   returning its output (`addu $v0, $a1`, chunk_67's definition): its
   loop now matches.
 
 ## Wave 2, group 3: `func_8001DA44`
 
-Matches (from 35 off). Two more things, after `func_8009887C`'s return
+Matches (from 35 off). Two more things, after `VecRotateGte`'s return
 type:
 - **The outline's fields in the original's order**, found by the
   permuter: `a`'s and `b`'s z (`r->m_15C / 2`) right after their x,
@@ -262,7 +262,7 @@ copies in other orders. Removing one reference to `z0` would do the same.
 
 ## Group 1n: `func_8001F13C` (still 137 aligned)
 
-The first sum (`func_80099898(&q, vel, &o); VecCopy06(&v, &q);`) moved
+The first sum (`VecAddTo(&q, vel, &o); VecCopy06(&v, &q);`) moved
 into an inline helper with `q` as its own local, so that the call would
 compute `q`'s address again (techniques, "Stack addresses kept or
 recomputed: inline functions"): 137 to 151 aligned.
@@ -304,7 +304,7 @@ stores or loads with no call between them).
 - `func_8001EAF4`: 45 to 21 aligned (59 to 284 by position): `run = *p++`
   in a `do`, `left` declared before `seen`, `w = r->m_20 << 12` above the
   cells pointer's load.
-- `func_8001F13C`: 137 to 100 aligned: `func_80099574` called through a
+- `func_8001F13C`: 137 to 100 aligned: `VecMulFix32` called through a
   `void` alias (`func_80099574_v`; as a `void` prototype for the whole file
   it changes the matched `func_8001F67C`), `s = (strength ^ sg); s -= sg;`,
   `a = d->m_a[1] - d->m_a[0]` in a `do`, and four swaps of adjacent

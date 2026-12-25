@@ -203,7 +203,7 @@ draft (227 off by position, 61 lines aligned):
 - `int one = 1;` declared before the kind and compared as `kind == one`:
   the constant goes in `$a0`, and the parameters are copied in the
   prologue in the original's order (`o` first) (28 lines to 14);
-- `func_800998D0` declared `void` for this chunk (sweep.py ret, 19 to 10
+- `VecSubTo` declared `void` for this chunk (sweep.py ret, 19 to 10
   instructions);
 - in the bump's inline, the two halves of the index in locals, `x` first
   (`(map[z + x] - 0x80) * 4`), the null map as `if (!map) h = 0; else`;
@@ -211,13 +211,13 @@ draft (227 off by position, 61 lines aligned):
   for the `& 7` (4 to 2).
 Not it for the last two: the product in a local, `* 125` then `<< 3` or
 `* 8`, `v /= dt` apart, the distance in a local (or in `do { } while
-(0)`), an inline for the speed, `func_8009923C` as `long` or `u32`, the
+(0)`), an inline for the speed, `VecLength` as `long` or `u32`, the
 permuter (1300 iterations).
 
 ## Wave 6 (group 3h)
 
 `func_8005E3A4` matches. The speed written as three statements on one
-variable, `v = func_8009923C(&d); v *= 1000; v /= dt;`: the product's
+variable, `v = VecLength(&d); v *= 1000; v /= dt;`: the product's
 last shift then goes to `$v0` (the call's result register, free once the
 multiply's last `addu` has read it) and the quotient to `$v1`, as the
 original. Every one-expression form (`v = len * 1000 / dt`, the product

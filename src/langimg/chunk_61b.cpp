@@ -134,8 +134,8 @@ extern "C" {
 void func_8008BA50(void *tex);
 void *func_8008C500(Tex61 *o, int a, int b, Rider61 *r, Track61 *t);
 int func_8008B998(Plane61 *o, Vec61 *v);
-Vec61 *func_800998D0(Vec61 *d, Vec61 *a, Vec61 *b);
-u32 func_8009923C(Vec61 *v);
+Vec61 *VecSubTo(Vec61 *d, Vec61 *a, Vec61 *b);
+u32 VecLength(Vec61 *v);
 Plane61 *func_8008C678(List61 *l, int a, Vec61 *v, int b);
 void func_8008CE34(Zone61 *z);
 void func_8008CF58(Zone61 *z);
@@ -199,8 +199,8 @@ Plane61 *func_8008C678(List61 *l, int a, Vec61 *v, int b) {
     for (p = l->m_04; p; p = p->m_54) {
         int m = 1 << b;
 
-        func_800998D0(&t, v, &p->m_0C);
-        d = func_8009923C(&t);
+        VecSubTo(&t, v, &p->m_0C);
+        d = VecLength(&t);
         if (!(p->m_5C & m) && func_8008B998(p, v) == 1 && d < best) {
             best = d;
             r = p;

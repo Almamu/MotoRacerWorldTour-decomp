@@ -5,8 +5,8 @@ bike at 0x54, its speed at 0x278 and velocity at 0x27C):
 - the eight vectors at 0x388 and the values at 0x3E8 and 0x3EC cleared
   (`func_800671EC`);
 - the velocity at 0x27C copied from a vector, passed with the value at
-  0x454 to `func_80099718`, then `func_8009975C` (with 0x1000) and
-  `func_80099898` with the vector at 0x78, the result copied to 0x64, 1 at
+  0x454 to `VecMulTo`, then `VecDivTo` (with 0x1000) and
+  `VecAddTo` with the vector at 0x78, the result copied to 0x64, 1 at
   0x308; then the bike's byte at 0x187 set to -3, or 25 at 0x35E
   (`func_80067230`);
 - the motion's values reset: 0x1000 at 0x440, the vectors at 0x27C, 0x30C,
@@ -25,7 +25,7 @@ globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
 ## Notes
 
 - **A callee's return type.** `func_80067230` matched once
-  `func_80099898` was declared `void` (as `include/langimg/cobjet.h` has
+  `VecAddTo` was declared `void` (as `include/langimg/cobjet.h` has
   it): declared returning a pointer, GCC scheduled the copy after the call
   differently (4 off, the permuter's find).
 - **Parked.** `func_800672F0`: registers only. The original computes the
@@ -94,7 +94,7 @@ is the player's (`mask`), towards the leader.
   set inside the loop aren't hoisted at all.
 - `1 << m->m_54->m_44` into a local before the `&`: in the test GCC
   folds it into a shift of the mask and an `andi 1`.
-- `func_8009975C` called through a `void` alias: the copy after it then
+- `VecDivTo` called through a `void` alias: the copy after it then
   loads into `$v0` first.
 - Left (36): the original sets `s` to 0 twice when the flags have no 8,
   once in the `bnez`'s delay slot and again on the fall-through, and
@@ -178,7 +178,7 @@ theirs in the original) gave 572.
 ### Wave 8 (group 3l), third batch
 
 The safe sweep kept: `func_80065954` (287 to 225 aligned: a `do` around
-`p164 = &m->m_164`, a split, `func_800997D0` returning `int`).
+`p164 = &m->m_164`, a split, `VecAdd` returning `int`).
 
 ## Wave 9 (group 3m)
 
@@ -292,9 +292,9 @@ above the test (54). `-fno-gcse`: 383 aligned.
 ## Group 3y (greedy sweeps, aligned)
 
 - `func_80065954`: 181 to 177 aligned with three swaps (`big` set after
-  `own`, `frac` read after `lane`, `func_8009923C(pd)` after `secs =
+  `own`, `frac` read after `lane`, `VecLength(pd)` after `secs =
   t->m_28`; the call only normalizes `pd`).
-- `func_800663AC`: 51 to 45 aligned. `func_80099D48` declared as what it
+- `func_800663AC`: 51 to 45 aligned. `VecShr` declared as what it
   is, returning its vector (`Vec42 *`, as chunk_11 has it; the other
   functions' calls ignore it and still match), and the cosine read before
   the sine at the turn by `m_2A0`.
@@ -335,7 +335,7 @@ for the table in either place (47).
   early) and the `lb` and `sll` in one register (29 to 8; `* 8` in the
   first statement, 11; the read then `(.. + v * 8) / 3`, 23).
 Left: the loop's two hoisted addresses set in the other order in the
-prologue, `func_800996D4`'s `sp + 0x20` before its `jal`, and four calls
+prologue, `VecMulToK`'s `sp + 0x20` before its `jal`, and four calls
 that take stack addresses from the hoisted registers in the original
 (`$s6`, `$fp`, `$s7`, the spill at 0xD8) where ours rebuilds them with
 `addiu`. `Half42` written out with `c` as its temporary: 26.
@@ -344,13 +344,13 @@ that take stack addresses from the hoisted registers in the original
 
 `func_800663AC`: 8 to 3 aligned (3 off, 912 instructions):
 - `Half42` (the unused half step) written out in a block of its own,
-  `{ Vec42 e; func_80099898(&e, ...); func_8009975C_v42(&d, &e, 2); }`:
+  `{ Vec42 e; VecAddTo(&e, ...); func_8009975C_v42(&d, &e, 2); }`:
   `e`'s address, used twice, is a pseudo the loop pass merges with the
   hoisted `sp + 0x50` (the spill at 0xD8, both uses now `lw $aN, 0xD8`),
   and with the block closed the rotation's `MATRIX r` takes `e`'s slot as
   the original (8 to 6; `Vec42 d, e;` in the outer block put `r` at 0x60
   and hoisted another address, 46);
-- `Vec42 *pe = &e;` set just before the second `func_800996D4(&w, k, &b)`
+- `Vec42 *pe = &e;` set just before the second `VecMulToK(&w, k, &b)`
   of the `m_308` block and passed to the next call: `e`'s register is set
   before the call, which fills the `jal`'s slot with it and builds `&b` in
   `$a2` first, as the original (6 to 5);
@@ -358,7 +358,7 @@ that take stack addresses from the hoisted registers in the original
   its two calls that take `b`: its set comes before `&c`'s, so the hoisted
   `sp + 0x20` (`$s6`) is set before `sp + 0x30` (`$fp`) in the prologue
   (5 to 3).
-Left: three calls (`func_8009975C(&b, &c, 0x400)`, `(&c, &d, 0x400)`,
+Left: three calls (`VecDivTo(&b, &c, 0x400)`, `(&c, &d, 0x400)`,
 `(&d, &e, 2)`) whose destination is used once and then read back at its
 stack offsets: the original passes the hoisted register, ours rebuilds it
 (loop.c puts a pseudo used once back into its use). A pointer local
@@ -374,8 +374,8 @@ three destinations is a pseudo set to `sp + N` and used once, in the
 move to `$a0`; loop.c's single-use substitution (not the movables) puts
 `(plus at N)` back into that move, so it never joins the hoisted
 register. A pointer local set before the call ahead of the one it is
-passed to (`Vec42 *pb = &b;` before `func_80099718(&c, ...)`, `pc` before
-`func_800998D0(&b, ...)`, `pd` before `func_80099898(&e, ...)`) has a
+passed to (`Vec42 *pb = &b;` before `VecMulTo(&c, ...)`, `pc` before
+`VecSubTo(&b, ...)`, `pd` before `VecAddTo(&e, ...)`) has a
 call between its set and its use, which may clobber the frame base
 (`$1` in the RTL), so it is left alone, hoisted and merged with the other
 uses' register. The same pointer set just before its own call is

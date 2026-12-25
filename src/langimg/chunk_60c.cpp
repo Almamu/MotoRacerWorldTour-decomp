@@ -414,8 +414,8 @@ struct Grp60 {
     u8 m_00[0x1C];
     Pt60 *m_1C;
 };
-Vec60 *func_800998D0(Vec60 *d, Vec60 *a, Vec60 *b);
-Vec60 *func_80099D48(Vec60 *v, int shift);
+Vec60 *VecSubTo(Vec60 *d, Vec60 *a, Vec60 *b);
+Vec60 *VecShr(Vec60 *v, int shift);
 void func_8008B000(Grp60 *o);
 }
 
@@ -489,9 +489,9 @@ void func_8008B000(Grp60 *o) {
     Vec60 t;
 
     for (s = o->m_1C; s != 0; s = s->m_04) {
-        func_800998D0(&t, &s->m_0C, (Vec60 *)&gCamera->m_pos);
+        VecSubTo(&t, &s->m_0C, (Vec60 *)&gCamera->m_pos);
         CopyVec60(&u, &t);
-        func_80099D48(&u, 5);
+        VecShr(&u, 5);
         Rot60(&u, &s->m_18);
     }
 }

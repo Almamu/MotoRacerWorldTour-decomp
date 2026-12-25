@@ -98,7 +98,7 @@ glabel func_8003442C
     /* 22DB4 800345A4 4400ABAF */  sw         $t3, 0x44($sp)
     /* 22DB8 800345A8 4800ACAF */  sw         $t4, 0x48($sp)
     /* 22DBC 800345AC 4C00ADAF */  sw         $t5, 0x4C($sp)
-    /* 22DC0 800345B0 DA5F020C */  jal        func_80097F68
+    /* 22DC0 800345B0 DA5F020C */  jal        MatRotationV
     /* 22DC4 800345B4 21200002 */   addu      $a0, $s0, $zero
     /* 22DC8 800345B8 3000828E */  lw         $v0, 0x30($s4)
     /* 22DCC 800345BC 6000A427 */  addiu      $a0, $sp, 0x60
@@ -130,7 +130,7 @@ glabel func_8003442C
     /* 22E34 80034624 7400ABAF */  sw         $t3, 0x74($sp)
     /* 22E38 80034628 7800ACAF */  sw         $t4, 0x78($sp)
     /* 22E3C 8003462C 7C00ADAF */  sw         $t5, 0x7C($sp)
-    /* 22E40 80034630 9D61020C */  jal        func_80098674
+    /* 22E40 80034630 9D61020C */  jal        MatMul
     /* 22E44 80034634 21300002 */   addu      $a2, $s0, $zero
     /* 22E48 80034638 8000A427 */  addiu      $a0, $sp, 0x80
     /* 22E4C 8003463C 2400B127 */  addiu      $s1, $sp, 0x24
@@ -148,7 +148,7 @@ glabel func_8003442C
     /* 22E7C 8003466C 8000A9AF */  sw         $t1, 0x80($sp)
     /* 22E80 80034670 8400A8AF */  sw         $t0, 0x84($sp)
     /* 22E84 80034674 2338E600 */  subu       $a3, $a3, $a2
-    /* 22E88 80034678 1F62020C */  jal        func_8009887C
+    /* 22E88 80034678 1F62020C */  jal        VecRotateGte
     /* 22E8C 8003467C 8800A7AF */   sw        $a3, 0x88($sp)
     /* 22E90 80034680 21202002 */  addu       $a0, $s1, $zero
     /* 22E94 80034684 00400524 */  addiu      $a1, $zero, 0x4000
@@ -181,7 +181,7 @@ glabel func_8003442C
     /* 22F00 800346F0 80180300 */  sll        $v1, $v1, 2
     /* 22F04 800346F4 0C0006A6 */  sh         $a2, 0xC($s0)
     /* 22F08 800346F8 0E0007A6 */  sh         $a3, 0xE($s0)
-    /* 22F0C 800346FC 7165020C */  jal        func_800995C4
+    /* 22F0C 800346FC 7165020C */  jal        VecMulFix
     /* 22F10 80034700 100003A6 */   sh        $v1, 0x10($s0)
     /* 22F14 80034704 21206002 */  addu       $a0, $s3, $zero
     /* 22F18 80034708 9000A327 */  addiu      $v1, $sp, 0x90

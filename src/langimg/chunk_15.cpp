@@ -8,14 +8,14 @@
  * (docs/matching/issue-16-langimg-chunk15.md). */
 
 extern "C" {
-int func_80099454(Vector3 *v, int sh);
-int func_8009931C(Vector3 *v);
+int VecLengthSqShr(Vector3 *v, int sh);
+int VecLength64(Vector3 *v);
 void func_80023140(Vector3 *v, int len, int shift);
-void func_800990E8(Vector3 *v, int sh);
-Vector3 *func_80099D74(Vector3 *v, int shift);
-Vector3 *func_80099D48(Vector3 *v, int shift);
-Vector3 *func_80099718(Vector3 *d, Vector3 *s, int k);
-Vector3 *func_8009975C(Vector3 *d, Vector3 *s, int k);
+void VecSetLength64(Vector3 *v, int sh);
+Vector3 *VecShl(Vector3 *v, int shift);
+Vector3 *VecShr(Vector3 *v, int shift);
+Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k);
+Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k);
 void func_8002E548(Bike *b);
 int func_8006BBC4(AnimChan *c, int dt);
 int func_80063A04(Bike *b);
@@ -426,17 +426,17 @@ void func_8003031C(Bike *b) {
         Vector3 d, e, f;
         int a;
 
-        func_800998D0(&d, &b->m_5D0->m_04, &b->m_5CC->m_04);
+        VecSubTo(&d, &b->m_5D0->m_04, &b->m_5CC->m_04);
         int l;
 
-        a = func_80099454(&d, 0x11);
-        l = func_80099454(&b->m_36C, 0x14) >> 3;
+        a = VecLengthSqShr(&d, 0x11);
+        l = VecLengthSqShr(&b->m_36C, 0x14) >> 3;
         if (l + 0x80 < a) {
-            l = func_8009931C(&b->m_36C);
+            l = VecLength64(&b->m_36C);
 
             e = d;
             func_80023140(&e, l >> 3, 0x11);
-            func_80099898(&f, &b->m_5CC->m_04, &e);
+            VecAddTo(&f, &b->m_5CC->m_04, &e);
             VecCopyL(&b->m_5D0->m_04, &f);
         }
     }
@@ -657,15 +657,15 @@ void func_80030AB0(Bike *b, Vector3 *p, int f) {
     int d;
 
     VecCopyL(&b->m_2A0, p);
-    func_80099D74(&b->m_2A0, 5);
+    VecShl(&b->m_2A0, 5);
     func_8002E548(b);
-    func_80099718(&v, p, b->m_290);
-    func_8009975C(&u, &v, 0x1000);
-    func_80099D74(&u, 5);
-    func_80099898(&v, &b->m_5C8->m_04, &u);
+    VecMulTo(&v, p, b->m_290);
+    VecDivTo(&u, &v, 0x1000);
+    VecShl(&u, 5);
+    VecAddTo(&v, &b->m_5C8->m_04, &u);
     VecCopyL(&b->m_5CC->m_04, &v);
     VecCopyL(&b->m_pos, &b->m_5CC->m_04);
-    func_80099D48(&b->m_pos, 5);
+    VecShr(&b->m_pos, 5);
     SetTrans(b->m_34, &b->m_pos);
     func_80026164(b, 0, 1);
     old -= Speed15(b);
@@ -699,7 +699,7 @@ int func_80030CF0(Bike *b) {
 void func_80030CFC(Bike *b) {
     VecCopyL(&b->m_45C, &b->m_330);
     b->m_45C.vy = 0;
-    func_800990E8(&b->m_45C, 0x1A);
+    VecSetLength64(&b->m_45C, 0x1A);
     b->m_468 = 0;
     b->m_46C = 0;
     b->m_470 = 0x1000;

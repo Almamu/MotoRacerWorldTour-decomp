@@ -158,16 +158,16 @@ struct Path30 {
 };
 
 void func_80034190(SVECTOR *a, SVECTOR *b, short *c);
-void func_80097F68(MATRIX *m, SVECTOR *r);
-MATRIX *func_80098178(MATRIX *d, MATRIX *s);
-void func_80098768(MATRIX *m, Vec30 *v, Vec30 *out);
-Vec30 *func_800997D0(Vec30 *v, Vec30 *a);
+void MatRotationV(MATRIX *m, SVECTOR *r);
+MATRIX *MatInverse(MATRIX *d, MATRIX *s);
+void VecRotate(MATRIX *m, Vec30 *v, Vec30 *out);
+Vec30 *VecAdd(Vec30 *v, Vec30 *a);
 
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 extern int D_800CA7D8;          // a racer object, addressed as one la
 extern int D_800CA934;
-MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product
-void func_8009887C(long *in, long *out);
+MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out); // a product
+void VecRotateGte(long *in, long *out);
 void func_8001D23C(void *r, int a, int b, int c, int d);
 
 extern int D_800CBC94[1];
@@ -182,19 +182,19 @@ void func_8004D300(Own30 *o, int i);
 void func_8004D734(Own30 *o, int i);
 void func_8004E99C(Own30 *o, int i);
 void func_8003425C(void *v, Bike30 *b, Cam30 *c);
-Vec30 *func_800998D0(Vec30 *out, Vec30 *a, Vec30 *b);
-void func_80098354(MATRIX *m, MATRIX *s);
+Vec30 *VecSubTo(Vec30 *out, Vec30 *a, Vec30 *b);
+void MatRotationY(MATRIX *m, MATRIX *s);
 void func_8004FE58(MATRIX *m, short *a);
-void func_80099898(Vec30 *out, Vec30 *a, Vec30 *b);
-void func_8009975C(Vec30 *d, Vec30 *s, int k);
-Vec30 *func_800996D4(Vec30 *d, int k, Vec30 *s);
-void func_80098E9C(Vec30 *v);
-void func_8009964C(Vec30 *v, int a);
-void func_80099D48(Vec30 *v, int k);
+void VecAddTo(Vec30 *out, Vec30 *a, Vec30 *b);
+void VecDivTo(Vec30 *d, Vec30 *s, int k);
+Vec30 *VecMulToK(Vec30 *d, int k, Vec30 *s);
+void VecNormalize(Vec30 *v);
+void VecMul(Vec30 *v, int a);
+void VecShr(Vec30 *v, int k);
 void func_80078458(Cam30 *c, Vec30 *at);
-Vec30 *func_80099718(Vec30 *d, Vec30 *s, int k);
-Vec30 *func_80099DCC(Vec30 *d, Vec30 *s, int k);
-int func_8009931C(Vec30 *v);
+Vec30 *VecMulTo(Vec30 *d, Vec30 *s, int k);
+Vec30 *VecShrTo(Vec30 *d, Vec30 *s, int k);
+int VecLength64(Vec30 *v);
 
 void func_8004D560(Own30 *o, int i);
 void func_8004EE10(Own30 *o, int i);
@@ -231,7 +231,7 @@ static inline void SetVec30(Vec30 *v, int x, int y, int z) {
 static inline void func_8004D560_set(Cam30 *c, MATRIX *r) {
     MATRIX t;
 
-    func_80098178(&t, r);
+    MatInverse(&t, r);
     c->m_00 = t;
     c->m_00.t[0] = c->m_00.t[1] = c->m_00.t[2] = 0;
 }
@@ -241,9 +241,9 @@ static inline void func_8004D560_offset(MATRIX *m, Vec30 *t, Vec30 *pos) {
     Vec30 res, w;
 
     SetVec30(&w, 0, 0x1000, 0);
-    func_80098768(m, &w, &res);
-    func_800997D0(&res, t);
-    func_800997D0(pos, &res);
+    VecRotate(m, &w, &res);
+    VecAdd(&res, t);
+    VecAdd(pos, &res);
 }
 
 void func_8004D560(Own30 *o, int i) {
@@ -262,13 +262,13 @@ void func_8004D560(Own30 *o, int i) {
 
         a = m->m_70;
         func_80034190(&a, &d, m->m_15A);
-        func_80097F68(&r, &a);
+        MatRotationV(&r, &a);
         func_8004D560_set(c, &r);
         VecCopyL30(&c->m_F8, &m->m_64);
         {
             MATRIX t;
 
-            func_80097F68(&t, &d);
+            MatRotationV(&t, &d);
             t.t[0] = t.t[1] = t.t[2] = 0;
             func_8004D560_offset(&t, (Vec30 *)t.t, &c->m_F8);
         }
@@ -289,8 +289,8 @@ static inline void SetSv30(SVECTOR *v, int x, int y, int z) {
 
 // v turned by m and moved by t
 static inline void Apply30(MATRIX *m, Vec30 *v, Vec30 *t, Vec30 *out) {
-    func_80098768(m, v, out);
-    func_800997D0(out, t);
+    VecRotate(m, v, out);
+    VecAdd(out, t);
 }
 
 #ifdef NON_MATCHING
@@ -304,7 +304,7 @@ extern int D_800CB2F0;
 int func_8006BBC4(Cam30::AnimChan30 *c, int dt);
 void func_8006BB9C(Cam30::AnimChan30 *c, int v);
 int func_8004FE38(void *a, Cam30 *c, void *p);
-void func_80098F94(Vec30 *v, int shift);
+void VecSetLength(Vec30 *v, int shift);
 }
 
 // v kept between lo and hi
@@ -313,14 +313,14 @@ void func_80098F94(Vec30 *v, int shift);
 // All its calls in the original's order, 1161 of 1178 instructions; the frame 0x168 (the
 // original's 0x170). Left: the original also spills the race flag (0x13C) and &c->m_104 (0x140),
 // keeps c in $s5 and m in $s2, and holds the vectors' addresses of each scale-then-divide pair
-// in saved registers (&tmp in $s1 before func_800996D4, &out in $s0), as if through an inline's
+// in saved registers (&tmp in $s1 before VecMulToK, &out in $s0), as if through an inline's
 // pointer arguments; plain inlines with a local temporary or by-value returns don't give that.
 
 /* The camera that rides on the bike: its height eased by the bike's speed and
  * slope, the eye behind and above the bike's heading, turned about the bike
  * by the camera's angle, and kept out of the scenery. */
-void func_800998D0__ret(Vec30 *out, Vec30 *a, Vec30 *b) __asm__("func_800998D0");
-void func_80099DCC__ret(Vec30 *d, Vec30 *s, int k) __asm__("func_80099DCC");
+void func_800998D0__ret(Vec30 *out, Vec30 *a, Vec30 *b) __asm__("VecSubTo");
+void func_80099DCC__ret(Vec30 *d, Vec30 *s, int k) __asm__("VecShrTo");
 void func_8004D734(Own30 *o, int i) {
     Body30 *m = 0;
     Bike30 *b = Bike30At(o->m_378, o->m_378->m_1E24[o->m_470[i]]);
@@ -348,7 +348,7 @@ void func_8004D734(Own30 *o, int i) {
             int k;
             int d;
 
-            func_80098354(&mat, m->m_34);
+            MatRotationY(&mat, m->m_34);
             turning = m->m_158;
             kind = m->m_58;
             speed = m->m_10C;
@@ -435,7 +435,7 @@ void func_8004D734(Own30 *o, int i) {
                     MATRIX t;
                     Vec30 s;
 
-                    func_80098354(&t, m->m_34);
+                    MatRotationY(&t, m->m_34);
                     t.t[0] = 0;
                     t.t[1] = 0;
                     t.t[2] = 0;
@@ -444,7 +444,7 @@ void func_8004D734(Own30 *o, int i) {
 
                         SetVec30(&w, 0x3000, 0, 0);
                         Apply30(&t, &w, MatTrans30(&t), &res);
-                        func_80099898(&s, &res, &m->m_64);
+                        VecAddTo(&s, &res, &m->m_64);
                     }
                     VecCopyL30(&pos, &s);
                     VecCopyL30(&pos, &m->m_64);
@@ -456,7 +456,7 @@ void func_8004D734(Own30 *o, int i) {
                     do {
                         VecCopyL30(&t, MatTrans30(m->m_34));
                     } while (0);
-                    func_80099898(&d, &bk->m_30C, &t);
+                    VecAddTo(&d, &bk->m_30C, &t);
                     func_80099DCC__ret(&e, &d, 1);
                     VecCopyL30(&pos, &e);
                 }
@@ -472,10 +472,10 @@ void func_8004D734(Own30 *o, int i) {
                 SetVec30(&a, 0, 0, 0xC00);
                 Apply30(&mat, &a, MatTrans30(&mat), &b);
                 SetVec30(&h, 0, c->m_190, 0);
-                func_80099898(&r, &b, &h);
+                VecAddTo(&r, &b, &h);
                 VecCopyL30(p110, &r);
                 do {
-                    func_800996D4(&b, 10, &dir);
+                    VecMulToK(&b, 10, &dir);
                 } while (0);
                 func_800998D0__ret(&r, &pos, &b);
                 VecCopyL30(p104, &r);
@@ -549,10 +549,10 @@ void func_8004D734(Own30 *o, int i) {
                 c->m_158 = CLAMP30(c->m_158, 0, 0x1000);
                 d = c->m_158 - c->m_148.vz;
                 fw = mb->m_11C;
-                func_800996D4(&t, 8, &dir);
-                func_800997D0(&fw, &t);
+                VecMulToK(&t, 8, &dir);
+                VecAdd(&fw, &t);
                 fw.vy = 0;
-                func_80098E9C(&fw);
+                VecNormalize(&fw);
                 {
                     int a;
                     int q;
@@ -583,8 +583,8 @@ void func_8004D734(Own30 *o, int i) {
                     {
                         Vec30 u;
 
-                        func_800996D4(&u, a + v, &fw);
-                        func_8009975C(&t, &u, 0x1000);
+                        VecMulToK(&u, a + v, &fw);
+                        VecDivTo(&t, &u, 0x1000);
                     }
                 }
                 if (f) {
@@ -598,11 +598,11 @@ void func_8004D734(Own30 *o, int i) {
                     int w = (m->m_F0 << 12) / 1000;
                     Vec30 p2, p1, p4, p3;
 
-                    func_800996D4(&p1, w, p110);
-                    func_8009975C(&p2, &p1, 0x1000);
-                    func_800996D4(&p3, 0x1000 - w, &t);
-                    func_8009975C(&p4, &p3, 0x1000);
-                    func_80099898(&at, &p2, &p4);
+                    VecMulToK(&p1, w, p110);
+                    VecDivTo(&p2, &p1, 0x1000);
+                    VecMulToK(&p3, 0x1000 - w, &t);
+                    VecDivTo(&p4, &p3, 0x1000);
+                    VecAddTo(&at, &p2, &p4);
                     VecCopyL30(p110, &at);
                 } else {
                     VecCopyL30(p110, &t);
@@ -630,27 +630,27 @@ void func_8004D734(Own30 *o, int i) {
                 if (t.vy < -16000) {
                     t.vy = t.vy * 63 / 64;
                 }
-                func_80098F94(&t, 12);
+                VecSetLength(&t, 12);
                 if (kind) {
                     Vec30 a, b;
 
-                    func_800996D4(&a, 0x4650, &t);
-                    func_8009975C(&b, &a, 0x1000);
+                    VecMulToK(&a, 0x4650, &t);
+                    VecDivTo(&b, &a, 0x1000);
                     func_800998D0__ret(&at, &pos, &b);
                     VecCopyL30(p104, &at);
                 } else {
                     Vec30 a, b;
 
-                    func_800996D4(&a, 0x88B8, &t);
-                    func_8009975C(&b, &a, 0x1000);
+                    VecMulToK(&a, 0x88B8, &t);
+                    VecDivTo(&b, &a, 0x1000);
                     func_800998D0__ret(&at, &pos, &b);
                     VecCopyL30(p104, &at);
                 }
                 {
                     Vec30 a;
 
-                    func_800996D4(&a, d, &t);
-                    func_8009975C(&at, &a, 0x1000);
+                    VecMulToK(&a, d, &t);
+                    VecDivTo(&at, &a, 0x1000);
                     VecCopyL30(&t, &at);
                 }
                 func_800998D0__ret(&at, &pos, &t);
@@ -658,10 +658,10 @@ void func_8004D734(Own30 *o, int i) {
                 VecCopyL30(pF8, &at);
                 c->m_F8.vy += 0x333;
                 if (bk->m_189) {
-                    func_8009975C(&at, &prev, 2);
+                    VecDivTo(&at, &prev, 2);
                     VecCopyL30(p110, &at);
                 }
-                func_80099898(&at, &pos, p110);
+                VecAddTo(&at, &pos, p110);
                 c->m_F8.vy += c->m_190;
                 if (c->m_144 || c->m_160.m_00) {
                     Vec30 dv;
@@ -677,7 +677,7 @@ void func_8004D734(Own30 *o, int i) {
                     func_8004FE58(&rm, &ang.vx);
                     rm.t[0] = rm.t[1] = rm.t[2] = 0;
                     Apply30(&rm, &dv, MatTrans30(&rm), &o1);
-                    func_80099898(&eye, &pos, &o1);
+                    VecAddTo(&eye, &pos, &o1);
                     func_800998D0__ret(&o1, &pos, &at);
                     do {
                         Apply30(&rm, &o1, MatTrans30(&rm), &o2);
@@ -699,7 +699,7 @@ void func_8004D734(Own30 *o, int i) {
                     } else {
                         Vec30 e;
 
-                        func_800997D0(p104, p128);
+                        VecAdd(p104, p128);
                         e = c->m_F8;
                         if (func_8004FE38(&D_800CB2F0, c, bk->m_30->m_220)) {
                             Vec30 dd, r, q, p;
@@ -708,18 +708,18 @@ void func_8004D734(Own30 *o, int i) {
                             dd.vx = CLAMP30(dd.vx, -0x800, 0x800);
                             dd.vy = CLAMP30(dd.vy, -0x800, 0x800);
                             dd.vz = CLAMP30(dd.vz, -0x800, 0x800);
-                            func_800996D4(&p, 15, p128);
-                            func_80099898(&q, &p, &dd);
-                            func_8009975C(&r, &q, 16);
+                            VecMulToK(&p, 15, p128);
+                            VecAddTo(&q, &p, &dd);
+                            VecDivTo(&r, &q, 16);
                             VecCopyL30(p128, &r);
                         } else {
                             Vec30 r, p;
 
-                            func_800996D4(&p, 15, p128);
-                            func_8009975C(&r, &p, 16);
+                            VecMulToK(&p, 15, p128);
+                            VecDivTo(&r, &p, 16);
                             VecCopyL30(p128, &r);
                         }
-                        func_800997D0(p104, p128);
+                        VecAdd(p104, p128);
                     }
                 }
                 func_80078458(c, &at);
@@ -749,21 +749,21 @@ static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
     SetSv30(&s1, 0, p->m_144, 0);
     func_8004FE58(&r1, &s1.vx);
     r1.t[0] = r1.t[1] = r1.t[2] = 0;
-    func_80098674(in, &r1, o1);
-    func_8009887C(r1.t, o1->t);
-    func_800997D0(MatTrans30(o1), MatTrans30(in));
+    MatMul(in, &r1, o1);
+    VecRotateGte(r1.t, o1->t);
+    VecAdd(MatTrans30(o1), MatTrans30(in));
     SetSv30(&s2, p->m_140, 0, 0);
     func_8004FE58(&r2, &s2.vx);
     r2.t[0] = r2.t[1] = r2.t[2] = 0;
-    func_80098674(o1, &r2, out);
-    func_8009887C(r2.t, out->t);
-    func_800997D0(MatTrans30(out), MatTrans30(o1));
+    MatMul(o1, &r2, out);
+    VecRotateGte(r2.t, out->t);
+    VecAdd(MatTrans30(out), MatTrans30(o1));
 }
 
 /* The camera that follows a bike from behind: the bike's matrix turned by
  * the camera's two angles, the eye from its offset, eased towards it and
  * kept at its distance, then aimed above the bike. */
-int func_80099D48__ret(Vec30 *v, int k) __asm__("func_80099D48");
+int func_80099D48__ret(Vec30 *v, int k) __asm__("VecShr");
 void func_8004E99C(Own30 *o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
@@ -781,7 +781,7 @@ void func_8004E99C(Own30 *o, int i) {
         {
             MATRIX t;
 
-            func_80098354(&t, m->m_34);
+            MatRotationY(&t, m->m_34);
             r = t;
         }
         {
@@ -801,16 +801,16 @@ void func_8004E99C(Own30 *o, int i) {
                 Vec30 x, w, d, e;
 
                 Apply30(&out, &p->m_148, MatTrans30(&out), &w);
-                func_80099898(&x, &w, pos);
+                VecAddTo(&x, &w, pos);
                 VecCopyL30(&p->m_F8, &x);
-                func_800998D0(&e, &p->m_F8, old);
-                func_8009975C(&d, &e, p->m_188);
-                func_800996D4(&w, p->m_18C, &d);
-                func_80099898(&x, old, &w);
+                VecSubTo(&e, &p->m_F8, old);
+                VecDivTo(&d, &e, p->m_188);
+                VecMulToK(&w, p->m_18C, &d);
+                VecAddTo(&x, old, &w);
                 VecCopyL30(&p->m_F8, &x);
-                func_800998D0(&x, &p->m_F8, pos);
-                func_80098E9C(&x);
-                func_8009964C(&x, -p->m_148.vz);
+                VecSubTo(&x, &p->m_F8, pos);
+                VecNormalize(&x);
+                VecMul(&x, -p->m_148.vz);
                 func_80099D48__ret(&x, 12);
                 p->m_F8.vx = pos->vx + x.vx;
                 p->m_F8.vz = pos->vz + x.vz;
@@ -819,7 +819,7 @@ void func_8004E99C(Own30 *o, int i) {
                 MATRIX t2;
                 Vec30 c, up, h, f;
 
-                func_80098354(&t2, &r);
+                MatRotationY(&t2, &r);
                 do {
                     SetVec30(&up, 0, 0, 0x2000);
                 } while (0);
@@ -829,17 +829,17 @@ void func_8004E99C(Own30 *o, int i) {
                     a = c;
                 } while (0);
                 SetVec30(&h, 0, p->m_190, 0);
-                func_80099898(&up, pos, &h);
+                VecAddTo(&up, pos, &h);
                 do {
-                    func_80099898(&c, &up, &a);
+                    VecAddTo(&c, &up, &a);
                 } while (0);
                 {
                     Vec30 l = c;
 
-                    func_800998D0(&f, &l, &p->m_11C);
-                    func_800996D4(&h, 2, &f);
-                    func_8009975C(&up, &h, 3);
-                    func_80099898(&c, &p->m_11C, &up);
+                    VecSubTo(&f, &l, &p->m_11C);
+                    VecMulToK(&h, 2, &f);
+                    VecDivTo(&up, &h, 3);
+                    VecAddTo(&c, &p->m_11C, &up);
                     l = c;
                     VecCopyL30(&p->m_11C, &c);
                     func_80078458(p, &l);
@@ -894,8 +894,8 @@ static inline void SetAng30(SVECTOR *a, int y) {
 }
 
 static inline void Move30(Cam30 *c, MATRIX *out, MATRIX *r) {
-    func_8009887C(c->m_00.t, out->t);
-    func_800997D0((Vec30 *)out->t, (Vec30 *)r->t);
+    VecRotateGte(c->m_00.t, out->t);
+    VecAdd((Vec30 *)out->t, (Vec30 *)r->t);
 }
 
 void func_8004EE10(Own30 *o, int i) {
@@ -930,7 +930,7 @@ void func_8004EE10(Own30 *o, int i) {
                 y = (p->m_74 - p->m_72) * (u.a.vy - lo) / span + p->m_72;
             }
             RotZ30(&r, y);
-            func_80098674(&r, &c->m_00, &out);
+            MatMul(&r, &c->m_00, &out);
             Move30(c, &out, &r);
             c->m_00 = out;
             f = p->m_6E;
@@ -1032,10 +1032,10 @@ void func_8004F0C4(Own30 *o, int i) {
             int len;
             Vec30 *pb = &b; // b's address made once, as a's; d's at each use
 
-            func_800998D0(&a, &c->m_F8, &c->m_E0);
-            func_80099718(pb, &a, t >> 6);
-            func_80099DCC(&d, pb, 6);
-            len = func_8009931C(&d);
+            VecSubTo(&a, &c->m_F8, &c->m_E0);
+            VecMulTo(pb, &a, t >> 6);
+            VecShrTo(&d, pb, 6);
+            len = VecLength64(&d);
             if (o->m_438[i] || mode != o->m_430[i] || len > 0xC8000) {
                 VecCopyL30(&c->m_E0, &c->m_F8);
                 if (o->m_438[i] > 0) {

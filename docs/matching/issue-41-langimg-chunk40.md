@@ -115,7 +115,7 @@ changes nothing.
 
 ## Second wave, group 3
 
-- **`func_80063398`** matches: `func_80099DCC` (a vector shifted right,
+- **`func_80063398`** matches: `VecShrTo` (a vector shifted right,
   which returns its destination) called through a `void` alias,
   `func_80099DCC_void`. With the pointer return the last copy's `$v0` and
   `$v1` were swapped. The return-type sweep found it.
@@ -165,7 +165,7 @@ draft (298 off):
 - `f`'s address in a pointer taken after the first dot product, used
   for the next call only (`$s1` set before the call, in its delay slot;
   15 to 4);
-- `func_8009975C` declared `void` for the chunk (the copy after the
+- `VecDivTo` declared `void` for the chunk (the copy after the
   second call to it took `$v0` first; 4 to 0). The chunk's other callers
   still match.
 
@@ -207,7 +207,7 @@ animation". From the first draft (476 off):
   `(Spr40 *)&D_800CBCA0`, the cobjet.h `int`, gives the unsplit `la`
   (`lui`/`addiu` on `$s4` together) where the struct declaration split it
   (21 to 13);
-- `func_800995C4` declared returning `long *` (13 to 6; nothing in
+- `VecMulFix` declared returning `long *` (13 to 6; nothing in
   this file uses it), and `do { r = p->m_378; } while (0)` (sweep.py
   dowhile; the flag's `on = 0` otherwise filled the `lb`'s load delay,
   6 to 4).
@@ -217,20 +217,20 @@ the colour stored after them, the permuter (1000 iterations, with the pointer-to
 calls written as plain calls).
 
 `func_80062098` (parked, 109 off) to 28, all scheduling now:
-- `func_800997D0`'s call in `do { } while (0)` (sweep.py dowhile, 109 to
+- `VecAdd`'s call in `do { } while (0)` (sweep.py dowhile, 109 to
   79): the bike went to `$s4` and the step's index to `$s5`, as the
   original;
 - the translation copied into the matrix through an inline taking the
   matrix (`SetTrans40(mt, &p->m_278)`, stores at 0x14-0x1C from `mt` in
   `$s0`) where `VecCopyL40(&mt->t, ...)` shared a pointer to `t` with
   the call's argument (79 to 39);
-- `func_800997A4`'s call in `do { } while (0)` too (`&w` and `&x` take
+- `VecNegTo`'s call in `do { } while (0)` too (`&w` and `&x` take
   the original's `$s1` and `$s0`; 39 to 28).
 - the timeline's address in a local taken before the first
-  `func_80099DA0` (`g = p->m_360b;`, then passed to `TrackStart` and
+  `VecShlTo` (`g = p->m_360b;`, then passed to `TrackStart` and
   `TrackPlay`; the permuter's): it goes to `$s0` before the call as
   the original, and the call's arguments move with it (28 to 12).
-Left: `func_800997A4`'s `$a1` in its delay slot, and the copy from `w`
+Left: `VecNegTo`'s `$a1` in its delay slot, and the copy from `w`
 with its three loads first (the original stores `x` before loading `y`
 and `z`; field by field, `VecSet40`, two halves: all the same code).
 
@@ -243,7 +243,7 @@ and `z`; field by field, `VecSet40`, two halves: all the same code).
   colour, 0x9E in a local, the stores through `D_800CBCA0_40`'s fields
   or an `int *`, either store in `do { } while (0)`.
 - `func_80062098` (12 off): `&y` in a pointer set before
-  `func_800997A4`'s `do` (for its `addiu` in the call's delay slot),
+  `VecNegTo`'s `do` (for its `addiu` in the call's delay slot),
   `p->m_278` copied as a struct or x first: 57 to 96 off.
 - `func_80062FB4` (5 off): the original's 10000 is in `$v1` because the
   first vector's address (`$v0`) is live across its stores; ours sets
@@ -262,7 +262,7 @@ Tried, none kept:
   puts the clut's load first either way.
 - `func_80062098` (12 off): the position copied with `x` stored first and
   `y`, `z` through a pointer to it (the original's stores), `&y` or `&x`
-  in a pointer local before `func_800997A4`, the `do` around that call
+  in a pointer local before `VecNegTo`, the `do` around that call
   dropped: 12-57, never better. A permuter run found nothing natural.
 
 ## Group 3v

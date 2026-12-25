@@ -25,7 +25,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   (`include/mulshift.h`). The 4.12 dot product matched with the sum built
   as `r = x + y; r += z;`; the variable-shift one as one expression.
 - **The cross product's caller passes its arguments on.**
-  `func_80099B60` only calls `func_80099A38` and returns its first
+  `VecCrossShiftCall` only calls `VecCrossShift` and returns its first
   argument; the other three go through in `$a1` to `$a3` untouched.
 - **The game's start.** `func_80099F2C` calls four setups, opens a card
   file, then loops forever on the main loop's step with a counter. The
@@ -40,7 +40,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   instructions off, so they're parked.
 - **`abs` as a macro and an inline helper.** The normaliser tests each
   field with `sra`/`xor`/`subu` (the `ABS` macro) and stores once after
-  both paths (division or `func_80097A68`): an inline helper,
+  both paths (division or `MathShlDiv`): an inline helper,
   `ScaleDiv`. The registers are still off (parked).
 - **The players' HUD.** `func_8009A0B0` prints each player's label, calls
   `func_800B031C` with a value times `0xFF01` while a counter runs down,
@@ -56,14 +56,14 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800990E8` | matches | the normaliser |
-| `func_8009923C`, `func_8009931C` | match | the length (32-bit root with the GTE's count; 64-bit root) |
-| `func_800993C8` | parked | the squared length: the first low words' registers (4 aligned with a pin) |
-| `func_80099454` | matches | the squared length, shifted |
-| `func_800994F0` to `func_800998D0` | match | scale (by an integer or in fixed point), divide, negate, add, subtract (15 functions) |
-| `func_80099908`, `func_80099A38`, `func_80099B60` | match | the cross product, 4.12 or with a shift, and its wrapper |
-| `func_80099B88`, `func_80099C20`, `func_80099CB0` | match | the dot products and the integer cross product |
-| `func_80099D48` to `func_80099EF4` | match | shifts, equality, `SVECTOR` sums |
+| `VecSetLength64` | matches | the normaliser |
+| `VecLength`, `VecLength64` | match | the length (32-bit root with the GTE's count; 64-bit root) |
+| `VecLengthSq` | parked | the squared length: the first low words' registers (4 aligned with a pin) |
+| `VecLengthSqShr` | matches | the squared length, shifted |
+| `VecMulShift` to `VecSubTo` | match | scale (by an integer or in fixed point), divide, negate, add, subtract (15 functions) |
+| `VecCrossFix`, `VecCrossShift`, `VecCrossShiftCall` | match | the cross product, 4.12 or with a shift, and its wrapper |
+| `VecDotFix`, `VecDotShift`, `VecCross` | match | the dot products and the integer cross product |
+| `VecShr` to `SVecSubTo` | match | shifts, equality, `SVECTOR` sums |
 | `func_80099F2C` | matches | the game's start |
 | `func_80099F88` | matches | the settings, copied out of `D_800CC030` |
 | `func_8009A0B0` | parked | the players' HUD: registers (88 off) |
@@ -85,7 +85,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 5, wave 6
 
-- `func_800993C8` (the squared length, or 0xFFFFFFFF): 18 off to 16 (10
+- `VecLengthSq` (the squared length, or 0xFFFFFFFF): 18 off to 16 (10
   when aligned). The result is a variable of its own (`r = tl;`, then -1
   if the high word is set), as the original's `addu $a1, $v1, $zero` and
   `addiu $a1, $zero, -1` show. The second carry is written against `l2`
@@ -95,7 +95,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   two, so it is one instruction short. `r = tl` before the carry,
   `r = tl = ...`, the sum into `r` directly, and a `?:` return don't keep
   the copy. A permuter run found nothing that keeps it.
-- `func_8009931C` with the three products summed as a 64-bit `long long`
+- `VecLength64` with the three products summed as a 64-bit `long long`
   comes out longer. Built from the halves it is 63 instructions for 43.
   Through an `"=x"` asm output (the product left in `hi`/`lo`), GCC moves
   it out itself, `mfhi` first and in other registers.
@@ -147,7 +147,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Wave 4g: register priorities from the dumps
 
-- `func_80099454`: 23 to 16 off. It's all local alloc (one block): the
+- `VecLengthSqShr`: 23 to 16 off. It's all local alloc (one block): the
   original reuses registers for the third square (its low word where the
   first square's was, its high word where the first's high was) and keeps
   the high sums in the second square's register. A script that compiled
@@ -158,8 +158,8 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Wave 4h
 
-- `func_8009923C`: 21 to 17 off. The original's registers follow five
-  values reused as in `func_80099454` (`a`, `b`, `c`, `d`, `e`: the
+- `VecLength`: 21 to 17 off. The original's registers follow five
+  values reused as in `VecLengthSqShr` (`a`, `b`, `c`, `d`, `e`: the
   first square's words, the second's, the first low sum), but the third
   square's low word has to be a variable of its own (`f`): reusing `a`
   for it is 21. What's left is local alloc taking the high sums `d` first
@@ -170,7 +170,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   operand either way. `n` is `u32` (the original's `srl`). A `long long`
   sum of `(long long)` products isn't it (GCC's own `mult` has no `nop`s,
   54 off).
-- `func_8009931C` matches, from 18 off. The high words are summed into
+- `VecLength64` matches, from 18 off. The high words are summed into
   the first's variable and copied to the second's (`h += h2; h2 = h;`,
   which gives the original's `addu $v0, $a2, $v0`; `h2 = h + h2` or
   `h2 += h` come out with the operands the other way), the first carry
@@ -178,31 +178,31 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   is a variable of its own, its addition to the high sum is in a
   `do { } while (0)` (tools/sweep.py dowhile), and the two calls are an
   if/else into a result (with two `return`s the branch is the other way).
-- `func_800993C8`: 16 to 9 off with the same high sum (here in a
+- `VecLengthSq`: 16 to 9 off with the same high sum (here in a
   `do { } while (0)`), the third square's high word in `h` and its low
   word in a variable of its own; a script compiled 576 such choices of
   variables and `do`s (and 216 more for the carries and the low sum's
-  variable), none better. The same search took `func_80099454` from 16
+  variable), none better. The same search took `VecLengthSqShr` from 16
   to 15 (the same high sum, the third square's low word in `l2`) and
-  found nothing for `func_8009923C`.
+  found nothing for `VecLength`.
 
 ## Group 5, wave 7
 
-- `func_800990E8` from 31 off aligned to 10, written as chunk_67's
-  `func_80098F94` (the same code): each value stored once after its
+- `VecSetLength64` from 31 off aligned to 10, written as chunk_67's
+  `VecSetLength` (the same code): each value stored once after its
   `if`/`else`, the abs in a local; `ScaleDiv`, the inline it went through,
   is gone. Left: the original's copy of each loaded value (`addu $a1,
   $a0, $zero`), three instructions this has fewer.
 
 ## Group 5n
 
-- `func_8009923C` (17 off): the original copies the high word for the
+- `VecLength` (17 off): the original copies the high word for the
   lzc (`beqz $a3` with `addu $v1, $a3` in its slot, `mtc2 $v1`), the rest
   of the function on `$a3`. `t = b;` before the `if`, `if ((t = b) !=
   0)`, `t = b = d + e`, a dead `t = 0;` or `t = n;` at the end of the
   `if`, the lzc in a `do { } while (0)` or through an inline function
   taking the value: no copy (17 off each).
-- `func_800993C8` (8 off aligned): `r = s + l3; tl = r;` (the low sum into
+- `VecLengthSq` (8 off aligned): `r = s + l3; tl = r;` (the low sum into
   the result first, which a permuter run suggested inside a wrapping
   `do { } while (0)`): 10 aligned. The permuter's best (75 from 270)
   reads `h2` into `tl`, which changes the result.
@@ -225,7 +225,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   `addiu`, but `r` is then global and takes other registers (27 to 84
   aligned). `p = r + 2`, a new variable for the stepped pointer, the tag
   stored after the line's words: no better.
-- `func_800993C8` (8 aligned), looked at again. Every variable reuse of
+- `VecLengthSq` (8 aligned), looked at again. Every variable reuse of
   the original's registers (the second low word, the first carry and the
   result in one variable, `$a1`; the first low word, the third and their
   sum in another, `$v1`) keeps the result's copy only with the second
@@ -238,7 +238,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   better.
 - `func_8009AA2C` (2 off): `tools/sweep.py` dowhile, swap and split from
   the new form, none better.
-- `func_8009923C` (17 off): the 1EFC shape for its copy (the high sum
+- `VecLength` (17 off): the 1EFC shape for its copy (the high sum
   read into `t`, copied into `b`, `t` tested and given to the lzc; or
   `t = b = d + e`): 17 to 19 aligned.
 
@@ -265,11 +265,11 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   the global (`r = (u32 *)gPacketNext; p = r + 2;`), `p = r + 2` in place
   of `p += 2`, the step as `gPacketNext += 8` with `p` read back (127
   off).
-- The four squared lengths (`func_8009923C` 17, `func_8009931C`
-  matching, `func_800993C8` 8, `func_80099454` 18 aligned) with other
-  forms of `SQR64`, `func_8009931C` checked against its old `.s`: the
-  `asm` not `volatile` keeps `func_8009931C` matching and takes
-  `func_80099454` to 14, but `func_8009923C` to 19 (`func_800993C8`
+- The four squared lengths (`VecLength` 17, `VecLength64`
+  matching, `VecLengthSq` 8, `VecLengthSqShr` 18 aligned) with other
+  forms of `SQR64`, `VecLength64` checked against its old `.s`: the
+  `asm` not `volatile` keeps `VecLength64` matching and takes
+  `VecLengthSqShr` to 14, but `VecLength` to 19 (`VecLengthSq`
   stays at 8); the outputs swapped (`"=r"(hi), "=r"(lo)`) changes nothing;
   the `mult` in an `asm` of its own and the moves in one or two more (as
   chunk_67's `MULTU67`), 16 to 20. Plain `long long` C (`(long long)v->vx
@@ -290,19 +290,19 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 - `func_8009A0B0` from 44 to 43 aligned: a greedy `tools/sweep.py` pass,
   the colour call in `do { } while (0)`.
-- `func_8009923C` from 17 to 11 (aligned and by position): greedy, the
+- `VecLength` from 17 to 11 (aligned and by position): greedy, the
   second carry `e = c < e` in `do { } while (0)`. Left: the first low word
   and the first low sum swapped (`$a1`/`$v0`, the original's `$v0`/`$a1`;
   local alloc ranks the sum first, 8 references to the word's 3) and the
   high word's copy for the lzc. The third square's low word in `a`
   (making it longer-lived) is worse (15), as are `d += b`, the carry
   added in place, or the lzc straight from `b` (all 11).
-- `func_80099454` from 18 to 16 aligned: greedy, `th = h2 + s` in `do { }
+- `VecLengthSqShr` from 18 to 16 aligned: greedy, `th = h2 + s` in `do { }
   while (0)`.
 
 ## Group 2y, wave 4
 
-- `func_8009923C` from 11 to 2 (aligned and by position). Method: write
+- `VecLength` from 11 to 2 (aligned and by position). Method: write
   every value into a variable of its own (13), sweep every subset of the
   sums and carries in `do { } while (0)` (256, times a few operand
   orders: 8 off with `hs = h1 + h0`), then sweep every merge of two
@@ -318,12 +318,12 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   the `if`, through an inline function, the asm split as gte_ldlzc and
   gte_stlzc). `OPAQUE(t)` keeps the copy but in `$v0`, the lzc in `$a1`
   (4 off), and after the asm the copy goes again.
-- `func_80099454` from 16 to 14 aligned by the same method (1024 subsets
+- `VecLengthSqShr` from 16 to 14 aligned by the same method (1024 subsets
   and orders, then 64 merges of the best 16): the third square's words in
   the first's variables, `hs += h0` (its high word) in `do { } while (0)`.
   Left: the original's first square in `$t0`/`$t1` with its loads in
   `$t2`, here `$a3`/`$v0` and `$t0`.
-- `func_800993C8` (8 aligned) by the same method: nothing better. The
+- `VecLengthSq` (8 aligned) by the same method: nothing better. The
   merges that put the result in the second low word's variable (as the
   original's `$a1`) lose the result's copy (6 aligned, 12 by position).
 - `func_8009A0B0` (43): the original's `h` and then `t->m_F4`'s pointer
@@ -335,7 +335,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2z, wave 4
 
-- `func_8009923C` matches, from 2 off. The high word's copy for the lzc
+- `VecLength` matches, from 2 off. The high word's copy for the lzc
   (`addu $v1, $a3, $zero` in the beqz's delay slot, `mtc2 $v1`) is a
   register variable, `register u32 t asm("$3") = b;`, reused for `33 -
   z` (the original's `addiu $v1, $zero, 0x21`): CSE can't fold a copy
@@ -343,12 +343,12 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   the class's head and the later `b << (32 - n)` reads `$v1` too (7 off);
   `t = 33 - z` ends its value at the asm. A workaround in that it names
   the register, but no pseudo keeps the copy (Group 2y above).
-- `func_80099454` (14 aligned): the same trick for the first square
+- `VecLengthSqShr` (14 aligned): the same trick for the first square
   (`register` `l0`/`h0` in `$t0`/`$t1`, the loads through `$t2`) gives
   every register of the first square but sets the high sum before the
   low one and reuses `$t0` for the carry (7 aligned at best over 32
   variable and order choices); not committed.
-- `func_800990E8` / chunk_67's `func_80098F94` (10): a register variable
+- `VecSetLength64` / chunk_67's `VecSetLength` (10): a register variable
   in `$a1` for the copied value collides with the call's second argument
   (26 aligned); the loads through a `volatile` cast keep the second
   component's copy (combine won't merge a volatile load) but not the
@@ -356,8 +356,8 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2ab, wave 4
 
-- `func_800993C8` from 8 to 4 aligned: the result a register variable in
-  `$a1` (`register u32 r asm("$5")`, as `func_8009923C`'s lzc copy),
+- `VecLengthSq` from 8 to 4 aligned: the result a register variable in
+  `$a1` (`register u32 r asm("$5")`, as `VecLength`'s lzc copy),
   copied right after the low sum (`tl = s + l3; r = tl;`) with the high
   sum after it in `do { } while (0)`, so the copy comes before the carry
   as in the original. Without the register variable the same order is 15
@@ -365,7 +365,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   the original's `$v1`/`$a1`. The first carry into `l2`, `c` or `tl`, the
   first sum's operands swapped, and `l` as a register variable in `$v1`
   are all 4 or worse.
-- `func_80099454` (14): the square as an `asm` with a `long long` output
+- `VecLengthSqShr` (14): the square as an `asm` with a `long long` output
   (`"=r"(p)`, `mflo %0; mfhi %D0`) puts each square in a register pair
   (`$t0`/`$t1`, `$v0`/`$v1`) as the original does. Read through `>> 32`
   the high word costs a `srl $x, $y, 0` and a zero (31 aligned). Through a
@@ -378,7 +378,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   64-bit sums (`s.ll = p0.ll + p1.ll`, GCC's `adddi3`) 21 to 25. Using the
   pair for only some of the squares, with the committed `u32` sums: 18 or
   worse. The committed form stays at 14.
-- `func_800990E8` (10): no copy before the abs from `ABS(v->vx)` on the
+- `VecSetLength64` (10): no copy before the abs from `ABS(v->vx)` on the
   field (CSE merges the loads), the load in a block local copied into
   `x`, or the abs as an inline function: 10 each.
 - `func_8009A0B0` (43): `t->m_F4[i]` through a pointer (`f4 = &t->m_F4[i]`
@@ -387,26 +387,26 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2ac, wave 4
 
-- `func_8009923C`: the `register u32 t asm("$3")` copy for the lzc stays
+- `VecLength`: the `register u32 t asm("$3")` copy for the lzc stays
   (as `u32 t = b;` CSE folds the copy: 2 off, the `addu $v1, $a3, $zero`
   in the `beqz`'s slot), and so do the three `do { } while (0)`: the
   sums as `hs = b + h1 + (s0 < l0); ... b = hs + b + (c < s0);` are 22 off.
-- `func_800993C8` (4, with the `register u32 r asm("$5")` pin): without
+- `VecLengthSq` (4, with the `register u32 r asm("$5")` pin): without
   the pin, 10 aligned (combine merges the copy `r = tl` into the sum).
   Written with the variables reused as the original's registers suggest
   (the third square into the first's `l`/`h`, `h2 = h + h2`), 20; the
   three squares as `unsigned long long` sums, 50.
-- `func_80099454` (14): the components read into locals before the
+- `VecLengthSqShr` (14): the components read into locals before the
   squares, 26.
-- `func_800990E8` (10): as chunk_67's `func_80098F94` below, unchanged.
+- `VecSetLength64` (10): as chunk_67's `VecSetLength` below, unchanged.
 
 ## Group 2ad, wave 4
 
-- `func_800990E8` from 10 to 4 aligned, as chunk_67's `func_80098F94`
+- `VecSetLength64` from 10 to 4 aligned, as chunk_67's `VecSetLength`
   (the same code; see that write-up): each value read into a variable of
   its own and copied into `x`, the abs back into it, `a` for `vx`, `b` for
   `vy`, `c` read and `a` for the abs for `vz`. Left: `vz`'s copy.
-- `func_800993C8` (4 aligned with the `$a1` pin). Without the pin the
+- `VecLengthSq` (4 aligned with the `$a1` pin). Without the pin the
   committed form is 10; a permuter run (`-j1`, about 15 minutes) found the
   doc's earlier "carry before the copy" (`c = tl < s;` before `r = tl;`)
   and nothing better. Natural forms that keep the copy: the result passed
@@ -423,7 +423,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2ad, wave 4 (second PR)
 
-- `func_80099454` from 14 off aligned to 3. A `-j1` permuter run on the
+- `VecLengthSqShr` from 14 off aligned to 3. A `-j1` permuter run on the
   committed form suggested the first square's low word in another
   variable (its candidates changed the result, but the idea held). Sweeps
   over which variable takes each value (`tools/sweep.py edits`, generated
@@ -437,14 +437,14 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   `$t0`/`$v0`); declaration orders, operand orders and the third low word
   in `r` (95 more), a greedy `tools/sweep.py` pass and a 20-minute `-j1`
   permuter run from the new form: 3 or worse.
-- `func_800993C8` with the same merges (448 choices, the copy before or
+- `VecLengthSq` with the same merges (448 choices, the copy before or
   after the carry, unpinned): 7 aligned at best, no copy; the pin stays.
 - `func_8009AA2C` (2 off): a 22-minute `-j1` permuter run from the
   committed form found nothing better than the base.
 
 ## Group 2ae, wave 4
 
-- `func_80099454` matches, from 3 off aligned. A spec over every
+- `VecLengthSqShr` matches, from 3 off aligned. A spec over every
   liveness-valid assignment of the low words, sums and carries to
   variables (the high words kept as they were; 1057 variants, `-j1`)
   found it: `l` the first and third low words, `r` the second low word
@@ -455,7 +455,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 ## Group 2ae, wave 4 (second PR)
 
-- `func_800993C8` (4 aligned with the `$a1` pin). The same
+- `VecLengthSq` (4 aligned with the `$a1` pin). The same
   every-assignment spec without the pin: copy before the second carry
   (2299 variants, four statement orders) 8 at best, no copy; the carry
   before the copy (`c = tl < s; r = tl;`, six orders with or without the
@@ -472,8 +472,8 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   first carry and the result) needs the copy before the carry, and then
   CSE folds the copy (`do { } while (0)` around any one of the four
   statements: 9 to 13). The pinned form stays.
-- `func_800990E8` matches, from 4 off aligned (and chunk_67's
-  `func_80098F94`, the same code). First, sweeps of the halving's
+- `VecSetLength64` matches, from 4 off aligned (and chunk_67's
+  `VecSetLength`, the same code). First, sweeps of the halving's
   variables: with the halving (`n < 0`) into the function's `r`, `b` and
   `a` (`r = v->vx >> 1; b = v->vy >> 1; a = v->vz >> 1;`, then the
   stores) and vz's abs back into its load's `c` (as vx's and vy's), vz's
@@ -482,7 +482,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   halvings), `lim` computed between vx's load and copy, or any
   declaration order (720): still 2. Then a `-j1` permuter run (about 20
   minutes, stopped once it matched) from that form: the call's result
-  through `a` (`a = func_80097A68(x, sh, n); r = a;`, written `r = a =
+  through `a` (`a = MathShlDiv(x, sh, n); r = a;`, written `r = a =
   ...`, in each
   else). `a` set in vz's block (as the old form's vz abs did) is what kept
   vx's copy: the abs into `a` there costs vz's copy, the call's result
@@ -515,7 +515,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   `-fno-gcse` 12, `-fno-force-mem` 18, the rest unchanged or worse). No
   other matched function draws a tick this way (chunk_69's frames, the
   closest, store no draw mode between the lines).
-- `func_800993C8` (4 aligned with the `$a1` pin). Unpinned, each value in
+- `VecLengthSq` (4 aligned with the `$a1` pin). Unpinned, each value in
   the original's register group's variable or a fresh one (the sums,
   both carries, the third square's words, the result: 256), crossed with
   the third component's load as a statement of its own at six places (or

@@ -268,9 +268,9 @@ glabel func_8001C4A0
     /* B088 8001C878 3072000C */  jal        func_8001C8C0
     /* B08C 8001C87C 1800A0AF */   sw        $zero, 0x18($sp)
     /* B090 8001C880 2120E002 */  addu       $a0, $s7, $zero
-    /* B094 8001C884 0D66020C */  jal        func_80099834
+    /* B094 8001C884 0D66020C */  jal        VecSub
     /* B098 8001C888 2000A527 */   addiu     $a1, $sp, 0x20
-    /* B09C 8001C88C A763020C */  jal        func_80098E9C
+    /* B09C 8001C88C A763020C */  jal        VecNormalize
     /* B0A0 8001C890 2120E002 */   addu      $a0, $s7, $zero
     /* B0A4 8001C894 5000BF8F */  lw         $ra, 0x50($sp)
     /* B0A8 8001C898 4C00B78F */  lw         $s7, 0x4C($sp)

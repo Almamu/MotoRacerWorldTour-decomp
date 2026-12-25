@@ -64,7 +64,7 @@ glabel func_800678C8
     /* 561B0 800679A0 8402028E */  lw         $v0, 0x284($s0)
     /* 561B4 800679A4 1000A427 */  addiu      $a0, $sp, 0x10
     /* 561B8 800679A8 21186200 */  addu       $v1, $v1, $v0
-    /* 561BC 800679AC A763020C */  jal        func_80098E9C
+    /* 561BC 800679AC A763020C */  jal        VecNormalize
     /* 561C0 800679B0 1800A3AF */   sw        $v1, 0x18($sp)
     /* 561C4 800679B4 0C800C3C */  lui        $t4, %hi(gAcosTable)
     /* 561C8 800679B8 84888C25 */  addiu      $t4, $t4, %lo(gAcosTable)
@@ -141,13 +141,13 @@ glabel func_800678C8
     /* 562CC 80067ABC 23380700 */  negu       $a3, $a3
     /* 562D0 80067AC0 3000A8A7 */  sh         $t0, 0x30($sp)
     /* 562D4 80067AC4 2000A8A7 */  sh         $t0, 0x20($sp)
-    /* 562D8 80067AC8 9D61020C */  jal        func_80098674
+    /* 562D8 80067AC8 9D61020C */  jal        MatMul
     /* 562DC 80067ACC 2C00A7A7 */   sh        $a3, 0x2C($sp)
     /* 562E0 80067AD0 B8020426 */  addiu      $a0, $s0, 0x2B8
-    /* 562E4 80067AD4 1F62020C */  jal        func_8009887C
+    /* 562E4 80067AD4 1F62020C */  jal        VecRotateGte
     /* 562E8 80067AD8 5400A527 */   addiu     $a1, $sp, 0x54
     /* 562EC 80067ADC 5400A427 */  addiu      $a0, $sp, 0x54
-    /* 562F0 80067AE0 F465020C */  jal        func_800997D0
+    /* 562F0 80067AE0 F465020C */  jal        VecAdd
     /* 562F4 80067AE4 3400A527 */   addiu     $a1, $sp, 0x34
     /* 562F8 80067AE8 4000AF8F */  lw         $t7, 0x40($sp)
     /* 562FC 80067AEC 4400AC8F */  lw         $t4, 0x44($sp)
@@ -311,13 +311,13 @@ glabel func_800678C8
     /* 56558 80067D48 5000A627 */  addiu      $a2, $sp, 0x50
     /* 5655C 80067D4C 6000A0AF */  sw         $zero, 0x60($sp)
     /* 56560 80067D50 6400A3AF */  sw         $v1, 0x64($sp)
-    /* 56564 80067D54 DA61020C */  jal        func_80098768
+    /* 56564 80067D54 DA61020C */  jal        VecRotate
     /* 56568 80067D58 6800A0AF */   sw        $zero, 0x68($sp)
     /* 5656C 80067D5C 5000A427 */  addiu      $a0, $sp, 0x50
-    /* 56570 80067D60 F465020C */  jal        func_800997D0
+    /* 56570 80067D60 F465020C */  jal        VecAdd
     /* 56574 80067D64 3400A527 */   addiu     $a1, $sp, 0x34
     /* 56578 80067D68 4000A427 */  addiu      $a0, $sp, 0x40
-    /* 5657C 80067D6C F465020C */  jal        func_800997D0
+    /* 5657C 80067D6C F465020C */  jal        VecAdd
     /* 56580 80067D70 5000A527 */   addiu     $a1, $sp, 0x50
     /* 56584 80067D74 3400038E */  lw         $v1, 0x34($s0)
     /* 56588 80067D78 4000A28F */  lw         $v0, 0x40($sp)

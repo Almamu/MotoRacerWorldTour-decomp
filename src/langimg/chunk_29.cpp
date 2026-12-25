@@ -262,14 +262,14 @@ int func_8004B4B0(void);
 }
 
 extern "C" {
-int func_80097AC8(int x); // a square root
+int MathSqrt(int x); // a square root
 void func_8004FE58(void *a, short *v);
-void func_80099898(Vec29 *out, Vec29 *a, Vec29 *b);
-MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product
-long *func_8009887C(long *in, long *out);
-Vec29 *func_80098768(MATRIX *m, Vec29 *v, Vec29 *out);
-Vec29 *func_800997D0(Vec29 *v, Vec29 *a); // v += a
-void func_800980F4(MATRIX *m);
+void VecAddTo(Vec29 *out, Vec29 *a, Vec29 *b);
+MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out); // a product
+long *VecRotateGte(long *in, long *out);
+Vec29 *VecRotate(MATRIX *m, Vec29 *v, Vec29 *out);
+Vec29 *VecAdd(Vec29 *v, Vec29 *a); // v += a
+void MatInvert(MATRIX *m);
 void func_8004D300(Game29 *g, int i);
 }
 
@@ -1056,8 +1056,8 @@ static inline void View29(Ply29 *p, MATRIX *a, MATRIX *out) {
     SetSv29(&rb, p->m_140, 0, 0);
     func_8004FE58(&b, &rb.vx);
     b.t[0] = b.t[1] = b.t[2] = 0;
-    func_80098674(a, &b, out);
-    func_8009887C(b.t, out->t);
+    MatMul(a, &b, out);
+    VecRotateGte(b.t, out->t);
 }
 
 // A matrix's translation as a vector
@@ -1069,9 +1069,9 @@ static inline Vec29 *MatTrans29(MATRIX *m) {
 static inline void Eye29(MATRIX *m, Vec29 *off, Vec29 *t, Vec29 *v, Vec29 *e) {
     Vec29 w;
 
-    func_80098768(m, off, &w);
-    func_800997D0(&w, t);
-    func_80099898(e, v, &w);
+    VecRotate(m, off, &w);
+    VecAdd(&w, t);
+    VecAddTo(e, v, &w);
 }
 
 /* The player's view turned by the camera's two angles, its eye placed
@@ -1090,7 +1090,7 @@ void func_8004CEFC(Game29 *g, int i) {
         MATRIX a;
 
         View29(p, &a, &out);
-        func_800997D0(MatTrans29(&out), MatTrans29(&a));
+        VecAdd(MatTrans29(&out), MatTrans29(&a));
     }
     {
         Vec29 e;
@@ -1112,7 +1112,7 @@ extern void *D_800CB478;
 extern char D_800C66D8[];
 Txt29 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
 void func_8004D068(Game29 *g, int i);
-void func_80098354(MATRIX *m, MATRIX *s);
+void MatRotationY(MATRIX *m, MATRIX *s);
 }
 
 // The bodies the players follow
@@ -1131,21 +1131,21 @@ static inline void Turn2_29(Ply29 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
     SetSv29(&s1, 0, p->m_144, 0);
     func_8004FE58(&r1, &s1.vx);
     r1.t[0] = r1.t[1] = r1.t[2] = 0;
-    func_80098674(in, &r1, o1);
-    func_8009887C(r1.t, o1->t);
-    func_800997D0(MatTrans29(o1), MatTrans29(in));
+    MatMul(in, &r1, o1);
+    VecRotateGte(r1.t, o1->t);
+    VecAdd(MatTrans29(o1), MatTrans29(in));
     SetSv29(&s2, p->m_140, 0, 0);
     func_8004FE58(&r2, &s2.vx);
     r2.t[0] = r2.t[1] = r2.t[2] = 0;
-    func_80098674(o1, &r2, out);
-    func_8009887C(r2.t, out->t);
-    func_800997D0(MatTrans29(out), MatTrans29(o1));
+    MatMul(o1, &r2, out);
+    VecRotateGte(r2.t, out->t);
+    VecAdd(MatTrans29(out), MatTrans29(o1));
 }
 
 // v turned by m and moved by t
 static inline void Apply29(MATRIX *m, Vec29 *v, Vec29 *t, Vec29 *out) {
-    func_80098768(m, v, out);
-    func_800997D0(out, t);
+    VecRotate(m, v, out);
+    VecAdd(out, t);
 }
 
 /* The player's view from the body they follow: its matrix turned by the
@@ -1166,7 +1166,7 @@ void func_8004D068(Game29 *g, int i) {
         {
             MATRIX m;
 
-            func_80098354(&m, (*pb)->m_34);
+            MatRotationY(&m, (*pb)->m_34);
             r = m;
         }
         p = g->m_43C[i];
@@ -1196,10 +1196,10 @@ void func_8004D068(Game29 *g, int i) {
                     SetVec29(&y, a, b, c);
                 }
                 Apply29(&o2, (Vec29 *)p->m_148, MatTrans29(&o2), &w);
-                func_80099898(px, &w, &y);
+                VecAddTo(px, &w, &y);
                 VecCopyL29(&p->m_F8, &x);
                 SetVec29(&h, 0, p->m_190, 0);
-                func_80099898(&w, &y, &h);
+                VecAddTo(&w, &y, &h);
                 VecCopyL29(&x, &w);
                 VecCopyL29(&p->m_11C, &w);
                 func_80078458(p, px);
@@ -1240,9 +1240,9 @@ static inline void Rot29(MATRIX *r, int y) {
 static inline void Turn29(MATRIX *m, long *t, MATRIX *out, MATRIX *r) {
     Rot29(r, 0x800);
     r->t[0] = r->t[1] = r->t[2] = 0;
-    func_80098674(m, r, out);
-    func_8009887C(r->t, out->t);
-    func_800997D0((Vec29 *)out->t, (Vec29 *)t);
+    MatMul(m, r, out);
+    VecRotateGte(r->t, out->t);
+    VecAdd((Vec29 *)out->t, (Vec29 *)t);
 }
 
 void func_8004D300(Game29 *g, int i) {
@@ -1261,7 +1261,7 @@ void func_8004D300(Game29 *g, int i) {
         sn = mm->m[0][2];
         cs = mm->m[2][2];
         Ply29 *p = g->m_43C[i];
-        int l = func_80097AC8(sn * sn + cs * cs);
+        int l = MathSqrt(sn * sn + cs * cs);
 
         if (l) {
             l = 0x1000000 / l;
@@ -1290,10 +1290,10 @@ void func_8004D300(Game29 *g, int i) {
             Vec29 w, v;
 
             SetVec29(&v, 0, 0x2000, 0);
-            func_80098768(&p->m_00, &v, &w);
-            func_800997D0(&w, (Vec29 *)p->m_00.t);
-            func_800997D0(&p->m_F8, &w);
+            VecRotate(&p->m_00, &v, &w);
+            VecAdd(&w, (Vec29 *)p->m_00.t);
+            VecAdd(&p->m_F8, &w);
         }
-        func_800980F4(&p->m_00);
+        MatInvert(&p->m_00);
     }
 }

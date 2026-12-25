@@ -16,7 +16,7 @@ and a tree of nodes (`Node62`, a child at 0 and a sibling at 8):
   tables (`AnimSetPose`, `AnimSetAnglesListed`, and `AnimSetPoseListed` and
   `AnimEasePoseListed`);
 - through the GTE: the sum of a vector's squares (`SquaredLength3`, `sqr`),
-  a vector's length (`Length3`, through `func_8009923C`), an
+  a vector's length (`Length3`, through `VecLength`), an
   integer square root (`SqrtRound`, from the GTE's leading-zero
   count).
 

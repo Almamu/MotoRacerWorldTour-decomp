@@ -126,7 +126,7 @@ globals `D_800C8454` and `D_800C8458`.
     the call's argument, that gives the original's `$v0` base for `vy`.
   - The tests are nested, so the result stays in `$s5`. With early returns
     GCC returned a constant 0.
-  - `func_80099DA0` is declared `void`, which puts the copy after it in
+  - `VecShlTo` is declared `void`, which puts the copy after it in
     `$v0`, `$v1`.
   - `D_800C8454` and `D_800C8458` are two local statics' guards (their
     constructors are empty, so only the guards are set). The statics
@@ -165,8 +165,8 @@ globals `D_800C8454` and `D_800C8458`.
     the original has. One copy is still missing.
   - **The rotations as inlines.** A Y and a Z rotation build a `MATRIX`
     (one row's 0x1000 stored through the pointer), and an inline applies
-    it: `func_80098674`, `func_8009887C` on the rotation's translation,
-    `func_800997D0`, then a struct copy. With the matrix's address in a
+    it: `MatMul`, `VecRotateGte` on the rotation's translation,
+    `VecAdd`, then a struct copy. With the matrix's address in a
     pointer for the second call (the permuter's find), `$fp` is used, and
     the object lands in `$s6` as in the original.
   - Smaller points: `(u32)` on the point kind's `& 7` gives the `lb`; the
@@ -286,7 +286,7 @@ so the scheduler or register allocation moves it, not the source.
   computed again at each call (`addiu $a2, $sp, 0xA0`), as it does, and
   the right count. The old `pm = &m` kept `&m` in a saved register. Left:
   the original keeps `m.t` in `$s2` (made after the first
-  `func_8009887C`) and computes `r.t` at each use; ours keeps `r.t`
+  `VecRotateGte`) and computes `r.t` at each use; ours keeps `r.t`
   (`pr`'s +0x14) and computes `m.t` again. CSE keeps a pointer local's
   offset in a register but folds a stack address's. These didn't move
   it: `long *mt = m->t` in `MulRot48`, a `Vec48 *` for the second call's
@@ -298,7 +298,7 @@ so the scheduler or register allocation moves it, not the source.
 ## Group 4, wave 4o, third batch (tries, nothing kept)
 
 - `func_80071ED8` (26 aligned): `m.t` through a pointer local set after
-  the first `func_8009887C`, as the original's `$s2` (`long *mt = m.t;`),
+  the first `VecRotateGte`, as the original's `$s2` (`long *mt = m.t;`),
   only goes through without `MulRot48`. Both versions tried compile to
   651 instructions (200 aligned) with an 8-byte larger frame, and the
   object moves to `$fp`: the calls written out, or `MulRot48` split so
@@ -330,7 +330,7 @@ so the scheduler or register allocation moves it, not the source.
   off for 120 but 25 aligned.
 - `func_80071ED8` (26 aligned): the original computes `r.t` at each use
   and sets `m.t`'s register after the first product's
-  `func_8009887C(r.t, m.t)` (that call takes both fresh). `m.t` passed to
+  `VecRotateGte(r.t, m.t)` (that call takes both fresh). `m.t` passed to
   the inline (24 aligned, 36 off), the translation calls through an
   inline of their own or locals for `m->t` and `o->t` in the inline (27
   aligned), and the product written out at its two uses (200) don't

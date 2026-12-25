@@ -9,17 +9,17 @@
 /* Animation tables and their channels (docs/matching/issue-65-langimg-chunk64.md). */
 
 extern "C" {
-void func_80097E4C(void *a, int x, int y, int z);
-void func_80098768(MATRIX *m, Vector3 *v, Vector3 *out);
-Vector3 *func_800997D0(Vector3 *v, Vector3 *a);
+void MatRotation(void *a, int x, int y, int z);
+void VecRotate(MATRIX *m, Vector3 *v, Vector3 *out);
+Vector3 *VecAdd(Vector3 *v, Vector3 *a);
 void func_8008D0CC(PosePosition *d, PosePosition *s, int n);
 void func_8008D0FC(PosePosition *d, int n);
 void func_8008D120(PoseAngles *d, PoseAngles *s, int n);
 void func_8008D148(PoseAngles *d, int n);
-MATRIX *func_800985A8(MATRIX *a, MATRIX *b);
-Vector3 *func_800995C4(Vector3 *v, int len);
-MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product
-void func_8009887C(long *in, long *out);
+MATRIX *MatMulGte(MATRIX *a, MATRIX *b);
+Vector3 *VecMulFix(Vector3 *v, int len);
+MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out); // a product
+void VecRotateGte(long *in, long *out);
 }
 
 /* The channels posed in the model's order under a root matrix: each one's
@@ -35,7 +35,7 @@ static inline void Rot64(MATRIX *t, AnimChannel *c) {
     ax += p->m_angles[0];
     ay += p->m_angles[1];
     az += p->m_angles[2];
-    func_80097E4C(t, ax, ay, az);
+    MatRotation(t, ax, ay, az);
 }
 
 void AnimPoseMatrices(Anim *a, MATRIX *root) {
@@ -59,9 +59,9 @@ void AnimPoseMatrices(Anim *a, MATRIX *root) {
             mp->t[1] = y;
             mp->t[2] = z;
         }
-        func_80098768(root, (Vector3 *)mp->t, (Vector3 *)mp->t);
-        func_800997D0((Vector3 *)mp->t, (Vector3 *)root->t);
-        func_800985A8(mp, mp);
+        VecRotate(root, (Vector3 *)mp->t, (Vector3 *)mp->t);
+        VecAdd((Vector3 *)mp->t, (Vector3 *)root->t);
+        MatMulGte(mp, mp);
         do {
             AnimChannel *c = &ch[*order++];
             short f = c->m_flags;
@@ -96,9 +96,9 @@ void AnimPoseMatrices(Anim *a, MATRIX *root) {
                 out->t[1] = y;
                 out->t[2] = z;
                 dst = (MATRIX *)c->m_mat;
-                func_80098768(pm, (Vector3 *)out->t, (Vector3 *)dst->t);
-                func_800997D0((Vector3 *)dst->t, (Vector3 *)pm->t);
-                func_800985A8(out, dst);
+                VecRotate(pm, (Vector3 *)out->t, (Vector3 *)dst->t);
+                VecAdd((Vector3 *)dst->t, (Vector3 *)pm->t);
+                MatMulGte(out, dst);
             }
         } while (--n);
     }
@@ -146,8 +146,8 @@ void AnimPositions(Anim *a) {
                 t.vz = z;
             }
             m = (MATRIX *)c->m_parent->m_mat;
-            func_80098768(m, v, &c->m_pos);
-            func_800997D0(&c->m_pos, (Vector3 *)m->t);
+            VecRotate(m, v, &c->m_pos);
+            VecAdd(&c->m_pos, (Vector3 *)m->t);
         } else {
             VecCopyL64(&c->m_pos, (Vector3 *)c->m_mat->t);
         }
@@ -803,12 +803,12 @@ void AnimListDraw(AnimList *l, Camera *e) {
             Vector3 *mt;
 
             IdentMat64(&m);
-            func_800995C4((Vector3 *)e->m_view.t, o->m_model->m_1E);
+            VecMulFix((Vector3 *)e->m_view.t, o->m_model->m_1E);
             po = &out;
-            func_80098674(&e->m_view, &m, po);
+            MatMul(&e->m_view, &m, po);
             mt = (Vector3 *)m.t;
             VecSub64(&d, mt, (Vector3 *)e->m_view.t);
-            func_8009887C(&d.vx, out.t);
+            VecRotateGte(&d.vx, out.t);
             AnimPoseMatrices((Anim *)o, po);
             (o->*o->m_draw)(0);
         }
@@ -850,7 +850,7 @@ void PoseInitDefaults(void) {
 }
 
 void RotMatrixFromAngles(MATRIX *a, SVECTOR *v) {
-    func_80097E4C(a, v->vx, v->vy, v->vz);
+    MatRotation(a, v->vx, v->vy, v->vz);
 }
 
 void PosFromVec(PosePosition *d, Vector3 *s) {
@@ -899,7 +899,7 @@ void BackdropMatrix(Backdrop *o, MATRIX *m) {
     v.vx = x * o->m_24 / o->m_04;
     v.vy = y * o->m_24 / o->m_08;
     v.vz = z * o->m_24 / o->m_04;
-    func_800997D0(&v, &c);
+    VecAdd(&v, &c);
     {
         int tx = v.vx;
         int ty = v.vy;

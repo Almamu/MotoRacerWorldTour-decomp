@@ -152,7 +152,7 @@ void func_8007A198(int *model, MATRIX *m) {
     }
     view = &c->m_view;
     rp = &r;
-    func_80098674(view, m, rp);
+    MatMul(view, m, rp);
     {
         long *a = m->t;
         long *b;
@@ -172,7 +172,7 @@ void func_8007A198(int *model, MATRIX *m) {
         t[1] = y;
         t[2] = z;
     }
-    func_8009887C(t, rp->t);
+    VecRotateGte(t, rp->t);
     SET_LIGHT_V2(view);
     SET_ROT_V(rp);
     {

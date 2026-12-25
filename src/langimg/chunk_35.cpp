@@ -258,10 +258,10 @@ struct Set35 {
 extern int D_800CBC94[];
 extern int D_800CBC94_s asm("D_800CBC94");
 Set35 *func_80078FC4(int *list, int s);
-Vec35 *func_80098768(MATRIX *m, Vec35 *v, Vec35 *out);
-Vec35 *func_800997D0(Vec35 *v, Vec35 *a);
-Vec35 *func_800998D0(Vec35 *d, Vec35 *a, Vec35 *b);
-int func_8009923C(Vec35 *v);
+Vec35 *VecRotate(MATRIX *m, Vec35 *v, Vec35 *out);
+Vec35 *VecAdd(Vec35 *v, Vec35 *a);
+Vec35 *VecSubTo(Vec35 *d, Vec35 *a, Vec35 *b);
+int VecLength(Vec35 *v);
 void func_8006F968(int i, Vec35 *pos, Vec35 *a, Vec35 *b, Vec35 *c);
 void func_8006DFD8(int i, Obj35 *o);
 void func_8006F88C(int i, Bike35 *b, int d);
@@ -578,8 +578,8 @@ static inline void SetVec35(Vec35 *v, int x, int y, int z) {
 
 // A unit vector turned by the matrix and moved by its translation
 static inline void Axis35(MATRIX *m, Vec35 *tr, Vec35 *u, Vec35 *w, Vec35 *out) {
-    func_80098768(m, u, w);
-    func_800997D0(w, tr);
+    VecRotate(m, u, w);
+    VecAdd(w, tr);
     VecCopyL35(out, w);
 }
 
@@ -624,8 +624,8 @@ void func_80057D14(Own35 *o, int all) {
                 if ((p->m_00 >> 6) & 1) {
                     int d;
 
-                    func_800998D0(&w, &p->m_30->m_64, &pos);
-                    d = func_8009923C(&w);
+                    VecSubTo(&w, &p->m_30->m_64, &pos);
+                    d = VecLength(&w);
                     if (n == 1 || (n == 2 && i == j)) {
                         func_8006F88C(j, p, d);
                     }
@@ -756,7 +756,7 @@ extern Pool35 *D_800C5E10; // the particles
 void func_8001F13C(Snd35 *s, int id, Vec35 *pos, Vec35 *vel, Vec35 *dir, int pitch);
 int func_80063A30(Body35 *m);
 void func_8005C5D8(MATRIX *m, SVECTOR *a);
-Vec35 *func_800997A4(Vec35 *d, Vec35 *s);
+Vec35 *VecNegTo(Vec35 *d, Vec35 *s);
 int func_800B6318(void); // rand
 int func_80020868(Pool35 *p, MATRIX *m, Vec35 *pos, int c);
 int func_80020998(Pool35 *p, int h, MATRIX *m, Vec35 *pos, int c);
@@ -769,7 +769,7 @@ void func_800583BC(Own35 *o);
  * kind's reload for the engine's table read sits after the table's lui where the original has it
  * before (the address is expanded before the index whatever the source's form: a pointer, an
  * inline, the index computed first, `*(T + kind)`). */
-void func_800997A4__ret(Vec35 *d, Vec35 *s) __asm__("func_800997A4");
+void func_800997A4__ret(Vec35 *d, Vec35 *s) __asm__("VecNegTo");
 // d: (0, 0, -0x1000) turned by e into r, plus r's translation (zeroed). The two turns take
 // their slots from two forms: the first block's r and e at 0x48 and 0x68 with z (0x70) the
 // inline's, which stays allocated, so the second block's r and z go to 0x80 and 0xA0.
@@ -779,8 +779,8 @@ static inline void Rot35r(MATRIX *r, SVECTOR *e, Vec35 *d) {
     func_8005C5D8(r, e);
     r->t[0] = r->t[1] = r->t[2] = 0;
     SetVec35(&z, 0, 0, -0x1000);
-    func_80098768(r, &z, d);
-    func_800997D0(d, (Vec35 *)r->t);
+    VecRotate(r, &z, d);
+    VecAdd(d, (Vec35 *)r->t);
 }
 // The same with r the inline's own (the second block's form)
 static inline void Rot35(SVECTOR *e, Vec35 *d) {
@@ -790,8 +790,8 @@ static inline void Rot35(SVECTOR *e, Vec35 *d) {
     func_8005C5D8(&r, e);
     r.t[0] = r.t[1] = r.t[2] = 0;
     SetVec35(&z, 0, 0, -0x1000);
-    func_80098768(&r, &z, d);
-    func_800997D0(d, (Vec35 *)r.t);
+    VecRotate(&r, &z, d);
+    VecAdd(d, (Vec35 *)r.t);
 }
 // |x| as the original's sra, xor, subu (__builtin_abs branches)
 static inline int Abs35(int x) {
@@ -802,8 +802,8 @@ static inline int Abs35(int x) {
 // A vector turned by m and moved by its translation. Through the inline the out address is
 // the argument itself, rebuilt at each call (addiu $a2/$a0, $sp, 0x38), not one register.
 static inline void Xform35(MATRIX *m, Vec35 *in, Vec35 *out) {
-    func_80098768(m, in, out);
-    func_800997D0(out, (Vec35 *)m->t);
+    VecRotate(m, in, out);
+    VecAdd(out, (Vec35 *)m->t);
 }
 void func_800583BC(Own35 *o) {
     int i;
@@ -842,8 +842,8 @@ void func_800583BC(Own35 *o) {
             }
             f = m->m_158;
             SetVec35(&c, 0, 0, 0x1800);
-            func_80098768(mat, &c, &a);
-            func_800997D0(&a, (Vec35 *)mat->t);
+            VecRotate(mat, &c, &a);
+            VecAdd(&a, (Vec35 *)mat->t);
             {
                 MATRIX r;
                 SVECTOR e;
@@ -854,7 +854,7 @@ void func_800583BC(Own35 *o) {
                 Rot35r(&r, &e, &d);
             }
             VecCopyL35(&c, &d);
-            func_80098768(mat, &c, &c);
+            VecRotate(mat, &c, &c);
             rev = m->m_110;
             // The address in a local declared after `pos` and `vel`, set here: its spill slot
             // (0xBC) then comes before `mat->t`'s (0xC0), as the original's.
@@ -964,7 +964,7 @@ void func_800583BC(Own35 *o) {
                     Rot35(&e, &k);
                 }
                 VecCopyL35(&h, &k);
-                func_80098768(mat, &h, &h);
+                VecRotate(mat, &h, &h);
                 switch (o->m_378->m_10->m_52C) {
                 case 1:
                 case 2:

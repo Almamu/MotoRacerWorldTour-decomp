@@ -1,6 +1,6 @@
-nonmatching func_80098BD8, 0x10C
+nonmatching QuatMatrix, 0x10C
 
-glabel func_80098BD8
+glabel QuatMatrix
     /* 873E8 80098BD8 02008684 */  lh         $a2, 0x2($a0)
     /* 873EC 80098BDC 00000000 */  nop
     /* 873F0 80098BE0 1800C600 */  mult       $a2, $a2
@@ -68,4 +68,4 @@ glabel func_80098BD8
     /* 874E8 80098CD8 0A00A2A4 */  sh         $v0, 0xA($a1)
     /* 874EC 80098CDC 0800E003 */  jr         $ra
     /* 874F0 80098CE0 0E00A6A4 */   sh        $a2, 0xE($a1)
-endlabel func_80098BD8
+endlabel QuatMatrix

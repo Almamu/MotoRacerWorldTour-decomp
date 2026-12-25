@@ -160,26 +160,26 @@ extern "C" {
 int ratan2(long y, long x);
 void func_8008BA50(void *tex);
 void *func_8008C500(Tex61 *o, int a, int b, Rider61 *r, Track61 *t);
-Vec61 *func_8009964C(Vec61 *v, int k);
-Vec61 *func_80099718(Vec61 *d, Vec61 *s, int k);
-Vec61 *func_80099834(Vec61 *v, Vec61 *a);
-Vec61 *func_80099908(Vec61 *d, Vec61 *a, Vec61 *b);
-void func_80098F94(Vec61 *v, int shift);
-Vec61 *func_80099D48(Vec61 *v, int shift);
-void func_80098E9C(Vec61 *v);
-int func_80097AC8(int x);
-void func_800980F4(MATRIX *m);
-MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
-void func_8009887C(long *in, long *out);
+Vec61 *VecMul(Vec61 *v, int k);
+Vec61 *VecMulTo(Vec61 *d, Vec61 *s, int k);
+Vec61 *VecSub(Vec61 *v, Vec61 *a);
+Vec61 *VecCrossFix(Vec61 *d, Vec61 *a, Vec61 *b);
+void VecSetLength(Vec61 *v, int shift);
+Vec61 *VecShr(Vec61 *v, int shift);
+void VecNormalize(Vec61 *v);
+int MathSqrt(int x);
+void MatInvert(MATRIX *m);
+MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
+void VecRotateGte(long *in, long *out);
 void func_8001D23C(void *r, int a, int b, int c, int d);
 void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g);
-int func_80099B88(Vec61 *a, Vec61 *b);
+int VecDotFix(Vec61 *a, Vec61 *b);
 int func_8008B998(Plane61 *o, Vec61 *v);
-Vec61 *func_800998D0(Vec61 *d, Vec61 *a, Vec61 *b);
-Vec61 *func_80099898(Vec61 *d, Vec61 *a, Vec61 *b);
-Vec61 *func_80099DA0(Vec61 *d, Vec61 *s, int k);
-Vec61 *func_80099690(Vec61 *v, int k);
-u32 func_8009923C(Vec61 *v);
+Vec61 *VecSubTo(Vec61 *d, Vec61 *a, Vec61 *b);
+Vec61 *VecAddTo(Vec61 *d, Vec61 *a, Vec61 *b);
+Vec61 *VecShlTo(Vec61 *d, Vec61 *s, int k);
+Vec61 *VecDiv(Vec61 *v, int k);
+u32 VecLength(Vec61 *v);
 Plane61 *func_8008C678(List61 *l, int a, Vec61 *v, int b);
 void func_8008CE34(Zone61 *z);
 void func_8008CF58(Zone61 *z);
@@ -284,11 +284,11 @@ void func_8008B7F8(View61 *v) {
 /* Whether v is in front of both planes, or of either. */
 int func_8008B998(Plane61 *o, Vec61 *v) {
     if (o->m_76 == 0) {
-        if (func_80099B88(&o->m_2C, v) + o->m_38 < 0 || func_80099B88(&o->m_3C, v) + o->m_48 < 0) {
+        if (VecDotFix(&o->m_2C, v) + o->m_38 < 0 || VecDotFix(&o->m_3C, v) + o->m_48 < 0) {
             return 0;
         }
     } else {
-        if (func_80099B88(&o->m_2C, v) + o->m_38 < 0 && func_80099B88(&o->m_3C, v) + o->m_48 < 0) {
+        if (VecDotFix(&o->m_2C, v) + o->m_38 < 0 && VecDotFix(&o->m_3C, v) + o->m_48 < 0) {
             return 0;
         }
     }
@@ -338,21 +338,21 @@ void func_8008BA50(void *p) {
         Vec61 *pb = &b;
 
         o->m_58 |= 0x20;
-        func_80099718(&a, VEC61(D_800CBDF8), n);
-        func_80099DA0(&c, VEC61(D_800CBE48), 1);
-        func_80099898(pb, &a, &c);
-        func_80099DA0(&d, &o->m_0C, 1);
-        func_800998D0(&r, pb, &d);
+        VecMulTo(&a, VEC61(D_800CBDF8), n);
+        VecShlTo(&c, VEC61(D_800CBE48), 1);
+        VecAddTo(pb, &a, &c);
+        VecShlTo(&d, &o->m_0C, 1);
+        VecSubTo(&r, pb, &d);
         VecCopyL61(VEC61(D_800CBE08), &r);
-        func_80099690(VEC61(D_800CBE08), n3 >> 8);
-        func_80099718(&a, &o->m_0C, 3);
-        func_80099718(&e, VEC61(D_800CBDF8), o->m_62);
-        func_80099DA0(&c, &e, 1);
-        func_800998D0(pb, &a, &c);
-        func_80099718(&f, VEC61(D_800CBE48), 3);
-        func_800998D0(&r, pb, &f);
+        VecDiv(VEC61(D_800CBE08), n3 >> 8);
+        VecMulTo(&a, &o->m_0C, 3);
+        VecMulTo(&e, VEC61(D_800CBDF8), o->m_62);
+        VecShlTo(&c, &e, 1);
+        VecSubTo(pb, &a, &c);
+        VecMulTo(&f, VEC61(D_800CBE48), 3);
+        VecSubTo(&r, pb, &f);
         VecCopyL61(VEC61(D_800CBE18), &r);
-        func_80099690(VEC61(D_800CBE18), n2);
+        VecDiv(VEC61(D_800CBE18), n2);
         VecCopyL61(VEC61(D_800CBE28), VEC61(D_800CBDF8));
         VecCopyL61(VEC61(D_800CBE38), VEC61(D_800CBE48));
     } else {
@@ -421,9 +421,9 @@ static inline void RotZ61(MATRIX *m, int a) {
 static inline void Apply61(Cam61 *c, MATRIX *r) {
     MATRIX t;
 
-    func_80098674(r, &c->m_00, &t);
-    func_8009887C(c->m_00.t, t.t);
-    func_800997D0((Vec61 *)t.t, (Vec61 *)r->t);
+    MatMul(r, &c->m_00, &t);
+    VecRotateGte(c->m_00.t, t.t);
+    VecAdd((Vec61 *)t.t, (Vec61 *)r->t);
     c->m_00 = t;
 }
 
@@ -456,12 +456,12 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
             a.x = D_800CBE08;
             a.y = D_800CBE0C;
             a.z = D_800CBE10;
-            func_8009964C(&a, n2 * D_800CBDD0 >> 8);
-            func_80099718(&t, VEC61(D_800CBE18), n2);
-            func_800997D0(&a, &t);
-            func_80099718(&t, VEC61(D_800CBE28), D_800CBDD0);
-            func_800997D0(&a, &t);
-            func_800997D0(&a, VEC61(D_800CBE38));
+            VecMul(&a, n2 * D_800CBDD0 >> 8);
+            VecMulTo(&t, VEC61(D_800CBE18), n2);
+            VecAdd(&a, &t);
+            VecMulTo(&t, VEC61(D_800CBE28), D_800CBDD0);
+            VecAdd(&a, &t);
+            VecAdd(&a, VEC61(D_800CBE38));
             D_800CBE48 = a.x;
             D_800CBE4C = a.y;
             D_800CBE50 = a.z;
@@ -473,7 +473,7 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
     D_800CBDF8 = D_800CBE48;
     D_800CBDFC = D_800CBE4C;
     D_800CBE00 = D_800CBE50;
-    func_80099834(VEC61(D_800CBDF8), VEC61(D_800CBDD8));
+    VecSub(VEC61(D_800CBDF8), VEC61(D_800CBDD8));
     D_800CBDD8 = D_800CBE48;
     D_800CBDDC = D_800CBE4C;
     D_800CBDE0 = D_800CBE50;
@@ -481,8 +481,8 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
         Vec61 d = *v;
         int ang;
 
-        func_80099834(&d, VEC61(D_800CBE48));
-        ang = ratan2(0x5000, func_8009923C(&d));
+        VecSub(&d, VEC61(D_800CBE48));
+        ang = ratan2(0x5000, VecLength(&d));
         if (o->m_58 & 1) {
             if (D_800CBDD0 < o->m_62) {
                 ang = (ang * D_800CBDD0 + D_800CBDCA * (o->m_62 - D_800CBDD0)) / o->m_62;
@@ -517,22 +517,22 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
         Vec61 x, up, one;
 
         d.y += 0x1000;
-        func_80099834(&d, &c->m_F8);
+        VecSub(&d, &c->m_F8);
         SetVec61(&up, 0, 0x1000, 0);
-        func_80099908(&x, &up, &d);
-        func_80099908(&up, &d, &x);
-        func_80098F94(&x, 13);
-        func_80098F94(&up, 13);
-        func_80098F94(&d, 13);
+        VecCrossFix(&x, &up, &d);
+        VecCrossFix(&up, &d, &x);
+        VecSetLength(&x, 13);
+        VecSetLength(&up, 13);
+        VecSetLength(&d, 13);
         SetVec61(&one, 1, 1, 1);
-        func_800997D0(&x, &one);
+        VecAdd(&x, &one);
         SetVec61(&one, 1, 1, 1);
-        func_800997D0(&up, &one);
+        VecAdd(&up, &one);
         SetVec61(&one, 1, 1, 1);
-        func_800997D0(&d, &one);
-        func_80099D48(&x, 1);
-        func_80099D48(&up, 1);
-        func_80099D48(&d, 1);
+        VecAdd(&d, &one);
+        VecShr(&x, 1);
+        VecShr(&up, 1);
+        VecShr(&d, 1);
         c->m_00.m[0][0] = x.x;
         c->m_00.m[1][0] = x.y;
         c->m_00.m[2][0] = x.z;
@@ -542,7 +542,7 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
         c->m_00.m[0][2] = d.x;
         c->m_00.m[1][2] = d.y;
         c->m_00.m[2][2] = d.z;
-        func_800980F4(&c->m_00);
+        MatInvert(&c->m_00);
         break;
     }
     case 2: {
@@ -551,10 +551,10 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
         int span, len;
 
         d.y += 0x1000;
-        func_80099834(&d, &c->m_F8);
-        func_80098E9C(&d);
+        VecSub(&d, &c->m_F8);
+        VecNormalize(&d);
         span = Span61(o);
-        len = func_80097AC8(d.x * d.x + d.z * d.z);
+        len = MathSqrt(d.x * d.x + d.z * d.z);
         if (len) {
             int ang, y;
 

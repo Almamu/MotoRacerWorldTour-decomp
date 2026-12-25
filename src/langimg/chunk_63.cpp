@@ -23,10 +23,10 @@ extern int D_800CBCC0;
 extern u16 D_800CBCCC;
 extern u16 D_800CBCD0;
 void ClearOTagR(u_long *ot, int n);
-void func_80098DD4(Vector3 *lo, Vector3 *v);
-void func_80098E38(Vector3 *hi, Vector3 *v);
-void func_80099DA0(Vector3 *out, Vector3 *v, int shift);
-Vector3 *func_800997D0(Vector3 *v, Vector3 *a);
+void VecMin(Vector3 *lo, Vector3 *v);
+void VecMax(Vector3 *hi, Vector3 *v);
+void VecShlTo(Vector3 *out, Vector3 *v, int shift);
+Vector3 *VecAdd(Vector3 *v, Vector3 *a);
 }
 
 static inline void VecCopyL63(Vector3 *d, Vector3 *s) {
@@ -1078,8 +1078,8 @@ void AnimPartBounds(Anim *a, AnimChannel *n, AnimBox *b) {
             v.vx = e[i].vx << sh;
             v.vy = e[i].vy << sh;
             v.vz = e[i].vz << sh;
-            func_80098DD4(&b->m_min, pv);
-            func_80098E38(hi, pv);
+            VecMin(&b->m_min, pv);
+            VecMax(hi, pv);
         }
     } else {
         ZeroVec63(&b->m_min);
@@ -1094,11 +1094,11 @@ void AnimTreeBounds(Anim *a, AnimChannel *n, AnimBox *out) {
     int sh = 12 - a->m_model->m_shift;
 
     AnimPartBounds(a, n, pb);
-    func_80099DA0(&t, &n->m_pos, sh);
-    func_800997D0(&pb->m_min, &t);
-    func_800997D0(&pb->m_max, &t);
-    func_80098DD4(&out->m_min, &pb->m_min);
-    func_80098E38(&out->m_max, &pb->m_max);
+    VecShlTo(&t, &n->m_pos, sh);
+    VecAdd(&pb->m_min, &t);
+    VecAdd(&pb->m_max, &t);
+    VecMin(&out->m_min, &pb->m_min);
+    VecMax(&out->m_max, &pb->m_max);
     if (n->m_child) {
         AnimTreeBounds(a, n->m_child, out);
     }
@@ -1147,9 +1147,9 @@ void AnimChannelBounds(Anim *a, int i, Vector3 *lo, Vector3 *hi, int pose) {
         Vector3 t;
         Vector3 *pt = &t;
 
-        func_80099DA0(pt, &a->m_chans[i].m_pos, sh);
-        func_800997D0(&pb->m_min, pt);
-        func_800997D0(&pb->m_max, pt);
+        VecShlTo(pt, &a->m_chans[i].m_pos, sh);
+        VecAdd(&pb->m_min, pt);
+        VecAdd(&pb->m_max, pt);
     }
     VecCopyL63(lo, &pb->m_min);
     VecCopyL63(hi, &b.m_max);

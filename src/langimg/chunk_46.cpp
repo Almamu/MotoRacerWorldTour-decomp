@@ -394,8 +394,8 @@ struct Game46 {
 };
 extern Game46 *gRace;
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_800998D0(Vec46 *d, Vec46 *a, Vec46 *b);
-int func_8009923C(Vec46 *v);
+void VecSubTo(Vec46 *d, Vec46 *a, Vec46 *b);
+int VecLength(Vec46 *v);
 int func_800A6FA0(int a, int b, int c);
 int func_8001456C(u8 *w, int v);
 void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who);
@@ -443,9 +443,9 @@ void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
         if (d->m_2E & 6) {
             Vec46 t;
 
-            func_800998D0(&t, pos, (Vec46 *)(who + 0xF8));
+            VecSubTo(&t, pos, (Vec46 *)(who + 0xF8));
             VecCopyL46(&u, &t);
-            dist = func_8009923C(&u);
+            dist = VecLength(&u);
             if ((d->m_3E << 12) < dist) {
                 on = 0;
             }
@@ -454,8 +454,8 @@ void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
             func_8006D4B0(v);
         }
         if (d->m_2E & 0x800) {
-            func_800998D0(&u, (Vec46 *)(gRace->m_378[D_800C7F90].m_318 + 0x64), pos);
-            near = func_8009923C(&u);
+            VecSubTo(&u, (Vec46 *)(gRace->m_378[D_800C7F90].m_318 + 0x64), pos);
+            near = VecLength(&u);
         }
         if (!on) {
             func_8006D7E4(v);
@@ -545,8 +545,8 @@ void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
                 if (d->m_2E & 0x1000) {
                     int dd, pm, vv;
 
-                    func_800998D0(&u, &v->m_34, pos);
-                    dd = func_8009923C(&u);
+                    VecSubTo(&u, &v->m_34, pos);
+                    dd = VecLength(&u);
                     if (dd > 0) {
                         if (dd < 0x2800) {
                             pm = dd * 0xE66 / 0x2800 + 0x666;

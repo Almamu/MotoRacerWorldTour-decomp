@@ -1,7 +1,7 @@
 # The game's chunk_18: shapes, a bike's sound and a menu cursor (#19)
 
 - a shape's points placed through its matrix at 0x60: each point's
-  position at 4 transformed (`func_80098768`) and moved by the matrix's
+  position at 4 transformed (`VecRotate`) and moved by the matrix's
   translation into 0x10, then the shape's own at 0x18 into 0x44
   (`func_8003674C`);
 - a race object's bike (at 0x154): bit 12 of a channel's flags cleared,
@@ -9,7 +9,7 @@
   cleared, then, with a sound at 0x158, chunk_04's `func_8001B350` and
   `func_8001AFF4` with the bike's model's position, the result written
   to the position's y; five bytes from 0x16F cleared (`func_80036850`);
-- `func_80097E4C` called with a short vector's three values
+- `MatRotation` called with a short vector's three values
   (`func_800372E8`);
 - a menu cursor moved by a direction: its entry and a second counter
   stepped, wrapped or stopped by the mode at 0x2F, then the new entry's
@@ -158,8 +158,8 @@ What placed it:
 - The `m_C1` tests as `if (n >= 3) ... else if (n == 1) ... else if (n ==
   2)`, the two `n == 2` tests cross-jumped into the `n == 1` one; `(m_30 &
   1) == 0` for `andi`/`bnez`.
-- `func_800998D0(&d, c, ApplyR18(&rc, &r, c))` (an inline returning `out`
-  around an inline around `func_80098768`) and dropping the `MATRIX *m =
+- `VecSubTo(&d, c, ApplyR18(&rc, &r, c))` (an inline returning `out`
+  around an inline around `VecRotate`) and dropping the `MATRIX *m =
   &o->m_60` pointer in the tail (the permuter's find) put the shape in
   `$s4` and halved the count (876 to 563).
 
@@ -183,16 +183,16 @@ Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
 - `func_80035904`: 563/173 -> 563/167: `k = ... >> 12; k <<= 12;` and
-  `func_80099690(&c, n)` in a `do { } while (0)`.
+  `VecDiv(&c, n)` in a `do { } while (0)`.
 - `func_80036964`: 588/374 -> 399/259: `func_800372E8(&m, &o->m_10)`, the
   `func_80096E28` call and `o->m_D4.y -= 0x7F8` in `do { } while (0)`s.
-  A swap of `func_80099DA0(&t, ...)` after the `VecCopyL18(&c, &t)` that
+  A swap of `VecShlTo(&t, ...)` after the `VecCopyL18(&c, &t)` that
   reads it was offered and dropped.
 - `func_80035518`: no variant better (18/18).
 
 ### Second batch
 
-- `func_80036964`: 399/259 -> 365/217, the four `func_80099DA0` calls
+- `func_80036964`: 399/259 -> 365/217, the four `VecShlTo` calls
   through a `void` alias (`func_80099DA0_void`, `tools/sweep.py ret`):
   chunk_68 defines it returning its output, and this caller doesn't use
   it.
@@ -224,13 +224,13 @@ first (`int x = p.x, y = p.y, z = p.z;`) and then scaled (`u->vx = x *
 pairs) before it scales any. With each field read at its store, GCC
 extracts and scales them one by one. Both blocks now match
 instruction for instruction, including the copy of `y * 4` into `$a2`
-for `func_80097E4C`.
-- A greedy sweep (two rounds) found only `func_8009975C` declared `void`
+for `MatRotation`.
+- A greedy sweep (two rounds) found only `VecDivTo` declared `void`
   (154). Other functions in the chunk call it, so that isn't kept.
 
 ## Group 2o, wave 4
 
-- `func_80036964`: 156 -> 154 aligned, `func_8009975C` declared `void`.
+- `func_80036964`: 156 -> 154 aligned, `VecDivTo` declared `void`.
   Its only C caller in the chunk is this function (the declaration is
   inside its `NON_MATCHING` block; the other callers are still asm), so
   no alias is needed.
@@ -239,7 +239,7 @@ for `func_80097E4C`.
   addresses in the other cases), rematerializing `&r` and `&rc`. Our
   `ApplyR18` inline makes pseudos of its `out` and `m` parameters
   instead. The apply written out as a comma expression in
-  `func_800998D0`'s argument keeps `c` and `&d`, but makes `&rc` a
+  `VecSubTo`'s argument keeps `c` and `&d`, but makes `&rc` a
   pseudo (256 aligned), so it isn't kept.
 
 ### Second batch

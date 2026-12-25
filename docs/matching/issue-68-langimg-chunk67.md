@@ -23,15 +23,15 @@ globals.
 
 ## Notes
 
-- **Vectors read whole before they're written.** `func_80097D08` and
-  `func_80098224` copy vectors between locals with all three loads first;
+- **Vectors read whole before they're written.** `MatLookAt` and
+  `MatLookAlong` copy vectors between locals with all three loads first;
   struct assignment gave a block move. The `VecCopyL67` inline (chunk_47's
-  `VecCopyL`) matched. `func_80098224` also keeps a vector's address in a
+  `VecCopyL`) matched. `MatLookAlong` also keeps a vector's address in a
   pointer variable set before the call that fills it (`pu = &u;`), as
   the original keeps it in `$s0`.
-- **A callee returns its output.** `func_80098768` (a vector through a
+- **A callee returns its output.** `VecRotate` (a vector through a
   matrix) ends with `addu $v0, $a2`, so it returns its output vector.
-  Declared that way, `func_80098178` (an inverse) matched; the permuter
+  Declared that way, `MatInverse` (an inverse) matched; the permuter
   found it.
 - **A table indexed twice.** `func_80098968` reads the sine and cosine
   pair with the index expression written out twice. A local index, or a
@@ -47,8 +47,8 @@ globals.
   beforehand.
 - **The GTE functions stay asm.** Six functions drive the GTE with
   integer work between the operations and an operation's results read
-  while the next one's inputs load: `func_80097E4C`, `func_80097F68`,
-  `func_800985A8`, `func_80098674`, `func_80098768`, `func_8009887C`.
+  while the next one's inputs load: `MatRotation`, `MatRotationV`,
+  `MatMulGte`, `MatMul`, `VecRotate`, `VecRotateGte`.
   That could be hand-scheduled asm or C with GTE macros that omit the
   nops; I haven't settled which.
 
@@ -58,38 +58,38 @@ globals.
 |---|---|---|
 | `func_80097128` | matches | a script's expression evaluated on a value stack |
 | `func_8009793C` | matches | empty |
-| `func_80097944` | matches | a 64-bit by 32-bit division |
-| `func_80097A68` | matches | `(a << s) / b` through it (group 5, wave 6) |
-| `func_80097AC8` | matches | a square root (the GTE's leading zeros) |
-| `func_80097B7C` | matches | a 64-bit square root |
-| `func_80097D08` | matches | a look-at matrix from two points |
-| `func_80097E4C`, `func_80097F68` | match | GTE: a rotation from angles (group 5, wave 2) |
-| `func_80098090` | matches | a transpose |
-| `func_800980F4` | matches | an inverse in place |
-| `func_80098178` | matches | an inverse |
-| `func_80098224` | matches | a look-at matrix from a direction |
-| `func_80098354` | matches | a rotation about y from a direction |
-| `func_80098418`, `func_800984A0` | match | angles from a matrix |
-| `func_800985A8`, `func_80098768`, `func_8009887C` | match | GTE: a matrix product, a vector through a matrix (group 5, wave 2) |
-| `func_80098674` | matches | GTE: a matrix product (group 5, wave 3) |
+| `MathDiv64` | matches | a 64-bit by 32-bit division |
+| `MathShlDiv` | matches | `(a << s) / b` through it (group 5, wave 6) |
+| `MathSqrt` | matches | a square root (the GTE's leading zeros) |
+| `MathSqrt64` | matches | a 64-bit square root |
+| `MatLookAt` | matches | a look-at matrix from two points |
+| `MatRotation`, `MatRotationV` | match | GTE: a rotation from angles (group 5, wave 2) |
+| `MatTranspose` | matches | a transpose |
+| `MatInvert` | matches | an inverse in place |
+| `MatInverse` | matches | an inverse |
+| `MatLookAlong` | matches | a look-at matrix from a direction |
+| `MatRotationY` | matches | a rotation about y from a direction |
+| `MatAngles`, `func_800984A0` | match | angles from a matrix |
+| `MatMulGte`, `VecRotate`, `VecRotateGte` | match | GTE: a matrix product, a vector through a matrix (group 5, wave 2) |
+| `MatMul` | matches | GTE: a matrix product (group 5, wave 3) |
 | `func_80098968` | matches | a vector scaled by a sine |
-| `func_800989DC` | matches | a vector turned by a quaternion |
-| `func_80098BD8` | parked | a matrix from a quaternion: registers and the stores' order |
-| `func_80098CE4`, `func_80098D04` | match | the time, a seed set |
-| `func_80098D1C` | matches | a random number |
-| `func_80098DD4`, `func_80098E38` | match | minima and maxima |
-| `func_80098E9C` | matches | a normalisation to 4096 |
-| `func_80098F94` | matches | a scaling to `1 << s` |
+| `QuatRotate` | matches | a vector turned by a quaternion |
+| `QuatMatrix` | parked | a matrix from a quaternion: registers and the stores' order |
+| `func_80098CE4`, `RandSeed` | match | the time, a seed set |
+| `Rand` | matches | a random number |
+| `VecMin`, `VecMax` | match | minima and maxima |
+| `VecNormalize` | matches | a normalisation to 4096 |
+| `VecSetLength` | matches | a scaling to `1 << s` |
 
 ## Second pass
 
-- `func_800980F4`: the negated translation is three loads, three
+- `MatInvert`: the negated translation is three loads, three
   negations, three stores (`x = v.x; ...; x = -x; ...; m->t.x = x;`);
   negating in the loads' statements interleaved them.
 
 ## Group C, continued
 
-`func_800989DC` (a vector turned by a quaternion, in 4.12) matches with
+`QuatRotate` (a vector turned by a quaternion, in 4.12) matches with
 each output's two cross terms grouped as one difference:
 `(s * v->x + 2 * (q->x * d) + ((q->w * q->y >> 11) * v->z - ...)) >> 12`;
 added one by one, the products came out in other registers.
@@ -117,13 +117,13 @@ each return. What it took, from 507 off:
 
 ## Group 5
 
-- `func_80097AC8` (a square root, rounded, two bits a pass from the GTE's
+- `MathSqrt` (a square root, rounded, two bits a pass from the GTE's
   leading zeros) matches, with `GTE_LZC` from `include/gte.h` (the file now
   includes it). The value shifted up is a copy of the argument set after
   the early return for 0 and 1 (`if ((u32)x < 2) return x; v = x; r = 0;
   ...`); copied at its declaration, it and the pass count swapped `$a3` and
   `$t0`.
-- `func_80097944` (a 64-bit value, as `lo, hi`, divided by a 32-bit one,
+- `MathDiv64` (a 64-bit value, as `lo, hi`, divided by a 32-bit one,
   16 bits at a time, the divisor rounded up to its top half for the
   estimates) is written and parked. The control flow is the original's: a
   `while` shifting the value up while its top half is 0, then `while (n ||
@@ -135,12 +135,12 @@ each return. What it took, from 507 off:
   `$a0` and `$v0`. Without the 64-bit product the registers are the
   original's, so it is only that; the high word as an expression of its own
   gave a second multiply. A permuter run found nothing.
-- `func_80097B7C` (the same square root on 64 bits, with 64-bit adds and
+- `MathSqrt64` (the same square root on 64 bits, with 64-bit adds and
   compares written in 32-bit halves) is still asm.
 
 ## Group 5, second pass
 
-- **HI and LO by hand.** `func_80097944` matches, and `func_80097B7C` (the
+- **HI and LO by hand.** `MathDiv64` matches, and `MathSqrt64` (the
   64-bit square root) with it: their divides and multiplies are `asm`
   statements of their own (`DIVU67`, `MULTU67`), each result moved out by
   another (`MFLO67`, `MFHI67`), all `volatile`. That's what the original
@@ -149,9 +149,9 @@ each return. What it took, from 507 off:
   can't do with a C division (one insn, quotient and remainder moved out
   together) or a `long long` product (a register pair, with the parameters
   copied out of the argument registers for it and the high word read
-  through a 64-bit shift). The square's multiply in `func_80097B7C` is one
+  through a 64-bit shift). The square's multiply in `MathSqrt64` is one
   statement with its two `nop`s (`MULTU67_LH`, as chunk_68's `SQR64`).
-- `func_80097B7C` also wanted: the 64-bit compare as `rh != th ? rh >= th :
+- `MathSqrt64` also wanted: the 64-bit compare as `rh != th ? rh >= th :
   rl >= tl` (the `beq` on the high halves first), the square reusing the
   value's two variables (`xl`, `xh`, where the original's registers show
   it), the high half's difference in two steps (`xh = hi - xh; xh -= lo <
@@ -159,19 +159,19 @@ each return. What it took, from 507 off:
 
 ## Group 5, third pass
 
-- `func_80098354` matches: the scale `0x1000000 / ((ax + az + 2 * max) /
+- `MatRotationY` matches: the scale `0x1000000 / ((ax + az + 2 * max) /
   3)` goes into the variable that held the maximum (`mx = 0x1000000 / ...;`
   then `x * mx`, `z * mx`). With a variable of its own, every register from
   the components' loads on was one off (30 instructions). The permuter found
   it (a copy `mx = k;` for the last product); written plainly it's the
   variable reused.
-- `func_80098E9C` matches: each component's test and both divisions read
+- `VecNormalize` matches: each component's test and both divisions read
   the field again (`if (0x3FFFF >= ABS67(v->x)) r = (v->x << 12) / len; else
   r = v->x / l; v->x = r;`), the result stored once after the branches.
   Through a local `t = v->x`, GCC filled the first load's delay slot with
   the constant's `ori`, where the original loads it before; with the stores
   in the branches, the join's store came out twice.
-- `func_80098F94` (the same scaling to `1 << s`) didn't follow: the original
+- `VecSetLength` (the same scaling to `1 << s`) didn't follow: the original
   copies each loaded component to another register (`lw $a0; addu $a1, $a0,
   $zero`) and stores after a `j` with an empty slot. The same shapes, an
   inline helper taking the component and two variables for it gave 62 to
@@ -183,7 +183,7 @@ Four of the six GTE functions are C: GCC's code around `asm` statements of
 one GTE instruction each (`GTE_MTC2`, `GTE_MFC2`, `GTE_LWC2`, `GTE_SWC2`,
 and the operations as `.word`s without `nop`s, as chunk_60's).
 
-- `func_8009887C` and `func_80098768` (a vector through the rotation matrix,
+- `VecRotateGte` and `VecRotate` (a vector through the rotation matrix,
   and through a matrix set first) match through one inline, `MulRot67`: each
   component split into its top bits (`x >> 15`, the sign kept apart: `if (x <
   0) { x = -x; hx = -(x >> 15); x = -(x & 0x7FFF); } else { hx = x >> 15; x
@@ -193,7 +193,7 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
   two words at a time through two scratch operands of one `asm`
   (`GTE_SET_ROT_R`; GCC picks `$v0` and `$v1`, with the second operand listed
   first).
-- `func_800985A8` (the rotation matrix times n) matches through `MulRotM67`:
+- `MatMulGte` (the rotation matrix times n) matches through `MulRotM67`:
   n's columns go through IR, V0 and V1 in turn (`mvmva 1, 0, 3, 3, 0`, `1,
   0, 0, 3, 0`, `1, 0, 1, 3, 0`), each product's column packed back into rows
   while the next runs. What gave the registers: six variables reused the way
@@ -202,12 +202,12 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
   rows stored straight from their expressions (`d[0] = ...; d[3] = ...;`).
   GCC 2.91 doesn't split a variable's live ranges, so a variable reused is a
   register reused.
-- `func_80098674` (m times n) is parked, 18 off: the same two inlines, but the
+- `MatMul` (m times n) is parked, 18 off: the same two inlines, but the
   matrix's second scratch register is `$a3` where the original has `$a2`, and
   two of n's words swap `$t0` and `$t1`. The variables' declaration order
   (60 orders) changed nothing; the fixed registers `$v1`/`$a2` for the matrix
   left the swap (14 off).
-- `func_80097E4C` and `func_80097F68` (rotations from three angles, or from
+- `MatRotation` and `MatRotationV` (rotations from three angles, or from
   an `SVec67` of them) match, though they looked hand-written: the columns
   read back from the GTE go through two locals (`r4`, `r5`; register
   variables in `$t4`/`$t5` until group 2ac's wave 4, not needed), and each multiply is an `asm` of its
@@ -219,23 +219,23 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
 
 ## Group 5, wave 3
 
-- `func_80098674` (m times n) matches, from 18 off. Two changes: the matrix
+- `MatMul` (m times n) matches, from 18 off. Two changes: the matrix
   set through fixed `$v1` and `$a2` (`GTE_SET_ROT_VA2`, local to the chunk;
   `GTE_SET_ROT_R`'s scratch operands got `$v1` and `$a3`), which left 14 off,
   and the last `swc2`'s base a copy of the output pointer taken after the
   first two rows' stores (`e = d; ... GTE_SWC2(11, 16, e);`), which a
   15-minute permuter run found and which gave n's second and third words the
-  original's `$t0` and `$t1`. The copy in `MulRotM67` breaks `func_800985A8`,
-  so `func_80098674` has the inline's steps written out.
+  original's `$t0` and `$t1`. The copy in `MulRotM67` breaks `MatMulGte`,
+  so `MatMul` has the inline's steps written out.
 
 ## Group 5, wave 4
 
-- Tried and failed: wave 3 went back to `func_80097A68` (`(a << s) / b`,
+- Tried and failed: wave 3 went back to `MathShlDiv` (`(a << s) / b`,
   registers) and got it no closer. It is left for a fresh idea.
 
 ## Group 5, wave 5
 
-- `func_80097A68`: 25 to 16 off with the magnitude in its own `u32`
+- `MathShlDiv`: 25 to 16 off with the magnitude in its own `u32`
   (`u = a; if (na) u = -a;`, both words shifted from `u`): the shift is no
   longer copied to `$v1` and the negation is on one register. Left: the
   dividend is copied to `$v0` (the original keeps it in `$a0`), and GCC
@@ -243,7 +243,7 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
   first and puts the low one's `sllv` in the call's delay slot. A
   temporary for the high word, for `32 - s`, or both words, makes no
   difference; a permuter run found only rewrites that change the result.
-- `func_80098F94`: with each component's result stored after the
+- `VecSetLength`: with each component's result stored after the
   `if`/`else` (`v->x = r;`, the original's join: a `j` with a `nop` and
   one store) the shape is the original's, but no closer in count (63 off):
   the original copies the loaded component (`addu $a1, $a0, $zero`) and
@@ -254,19 +254,19 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
 
 ## Group 5, wave 6
 
-- `func_80097A68` matches, from 16 off. The high word is taken into a
+- `MathShlDiv` matches, from 16 off. The high word is taken into a
   variable first, then the magnitude is shifted in place and passed as it
-  is (`hi = (u32)a >> (32 - s); a <<= s; r = func_80097944(a, hi, b);`).
+  is (`hi = (u32)a >> (32 - s); a <<= s; r = MathDiv64(a, hi, b);`).
   With `a << s` written in the call, GCC sets `$a0` before computing the
   second argument, so the magnitude can't stay in `$a0` and is copied out
   at the top. The magnitude is `a` itself, negated in place (no `u32`
   copy).
-- `func_80098BD8` (46 off): reading the quaternion in x, y, z, w order,
+- `QuatMatrix` (46 off): reading the quaternion in x, y, z, w order,
   the products straight from `q->`, or all the products before the
   stores: 46 to 58. A 6,000-iteration permuter run found only a 925 score
   (from 1420) by declaring it `int` with no return value and computing `wy`
   after `xx`; not taken.
-- `func_80098F94` (63 off): the limit computed after the first load, the
+- `VecSetLength` (63 off): the limit computed after the first load, the
   component through a second variable, the abs written out or as a
   ternary: 61 to 63. Built, ours is 82 instructions to the original's 85
   (its copies of each loaded component and the `nop` after each `j`).
@@ -276,17 +276,17 @@ and the operations as `.word`s without `nop`s, as chunk_60's).
 Counted aligned (difflib over the two instruction lists), as an
 instruction missing shifts every later one by position.
 
-- `func_80098F94` from 33 off aligned to 10 (61 by position): each
+- `VecSetLength` from 33 off aligned to 10 (61 by position): each
   component's result stored once after its `if`/`else` (`r`) and the abs
   in a local (`a = ABS67(t); if (a < lim)`); the rest is the copy of each
   loaded component the original makes (`lw $a0`, then `addu $a1, $a0`,
   the abs from `$a1`), which nothing here gives: a second variable, an
   inline taking the value, or reading it twice all compile to one
-  register. chunk_68's `func_800990E8` is the same code.
-- `func_80098BD8` from 46 off to 37 aligned (40 by position): a greedy
+  register. chunk_68's `VecSetLength64` is the same code.
+- `QuatMatrix` from 46 off to 37 aligned (40 by position): a greedy
   `tools/sweep.py` pass, three swaps of independent products and stores
   and a `do { } while (0)` around `m[1][2]`'s.
-- `func_80098F94`, the load-then-copy (group 5; still 10 off
+- `VecSetLength`, the load-then-copy (group 5; still 10 off
   aligned, the source unchanged). What the dumps show is in
   matching_techniques.md's "A loaded value used through a copy". The
   second and third components' shape (`lw $v1, 4($s1)`, the previous
@@ -307,7 +307,7 @@ instruction missing shifts every later one by position.
 
 ## Group 5n
 
-- `func_80098F94`: the second and third components as the
+- `VecSetLength`: the second and third components as the
   techniques doc describes (`q2 = v->y; v->x = r; t = q2;`, a dead `t =
   0;` at the end) with the first read through `*(volatile int *)&v->x`:
   the volatile load keeps combine off it, but CSE's adjacent-copy rewrite
@@ -316,7 +316,7 @@ instruction missing shifts every later one by position.
 
 ## Group 5o, wave 4
 
-- `func_80098BD8` (37 aligned, unchanged): written in the original's
+- `QuatMatrix` (37 aligned, unchanged): written in the original's
   order (y, z, x, w loaded; products yy, zz, xy, wz, xz, wy, xx, yz, wx;
   stores m01, m10, m00, m02, m11, m20, m22, m12, m21, which is the order
   of the `subu`/`addu` pairs computed in place in the asm) it is 46
@@ -327,7 +327,7 @@ instruction missing shifts every later one by position.
 
 ## Group 2x, wave 4
 
-- `func_80098BD8` from 37 to 30 aligned (38 by position): a greedy
+- `QuatMatrix` from 37 to 30 aligned (38 by position): a greedy
   `tools/sweep.py` pass, `m[0][1]`'s store after `m[0][2]`'s and the
   `t.x`, `t.y` zeroes in `do { } while (0)`.
 
@@ -335,22 +335,22 @@ instruction missing shifts every later one by position.
 
 Workarounds in matched functions:
 
-- `func_80097E4C`, `func_80097F68`: the `register int r4 asm("$12")` and
+- `MatRotation`, `MatRotationV`: the `register int r4 asm("$12")` and
   `r5 asm("$13")` pins are gone; plain `int r4, r5;` match.
-- `func_80098674`: the copy of `out` for the last store's base (`e = d;`
+- `MatMul`: the copy of `out` for the last store's base (`e = d;`
   before the last two reads, from the permuter) is gone; `GTE_SWC2(11, 16,
   d)` matches. `GTE_SET_ROT_VA2` (the matrix through `$v1`/`$a2`) stays:
   `GTE_SET_ROT_R` takes `$a3`, and the five words as C loads and
   `GTE_CTC2`s are scheduled with `nop`s and other registers. As
   `GTE_SET_ROT_VA2(m); return MulRotM67(n, out);` 16 off.
-- `func_80098F94` (10 aligned): the abs taken in the load's own variable
+- `VecSetLength` (10 aligned): the abs taken in the load's own variable
   (`a = v->x; t = a; a = ABS67(a);`, the original's abs result in the
   load's `$a0`) or `t` declared `register`: 10 each, combine still merges
   the load into the copy.
 
 ## Group 2ad, wave 4
 
-- `func_80098F94` from 10 off aligned to 4 (61 to 25 by position). A
+- `VecSetLength` from 10 off aligned to 4 (61 to 25 by position). A
   permuter run (`-j1`) on the committed form found the next component read
   into a variable of its own before the previous store (`a = v->y; v->x =
   r; t = a;`), known from group 5, but it gave the copies of y and z with
@@ -370,15 +370,15 @@ Workarounds in matched functions:
 
 ## Group 2ae, wave 4
 
-- `func_80098F94` matches, from 4 off aligned, as chunk_68's
-  `func_800990E8` (the same code; see that write-up): the halving into the
+- `VecSetLength` matches, from 4 off aligned, as chunk_68's
+  `VecSetLength64` (the same code; see that write-up): the halving into the
   function's `r`, `b` and `a`, shifted before the stores (`r = v->x >> 1;`
   ...; shifted at the stores, 4), z's abs back into `c`, and each call's
-  result through `a` (`r = a = func_80097A68(t, s, len);`).
+  result through `a` (`r = a = MathShlDiv(t, s, len);`).
 
 ## Group 2af, wave 4
 
-- `func_80098BD8` (30 aligned, unchanged). What the original's registers
+- `QuatMatrix` (30 aligned, unchanged). What the original's registers
   show: each pair's second sum is computed in place in its dying product
   (`xy + wz` into `xy`'s `$t1`, `xx + zz` into `zz`'s, `xz - wy` into
   `xz`'s, `xx + yy` into `xx`'s, `yz + wx` into `yz`'s), and `0x1000` is

@@ -241,7 +241,7 @@ and `&m` (the first item above).
 The shape first, then the registers, by `func_80016C3C`'s recipe:
 
 - The body in the function itself (not an inline called from it), the
-  calls to `func_80098674` and `func_8009887C` through inline wrappers:
+  calls to `MatMul` and `VecRotateGte` through inline wrappers:
   their stack arguments are computed straight into `$a2`/`$a0`/`$a1` and
   `&rot` is recomputed for `GTE_SET_ROT_A23` (`addiu $v0, $sp, 0x20`), not
   kept in a saved register (with the calls direct, 101-105 insns).

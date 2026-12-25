@@ -11,7 +11,7 @@ Subclasses of chunk_49's `Obj49`:
 
 One that follows the track (`Trk50`):
 - a look-at matrix from one point to another, or along its last
-  direction (chunk_67's `func_80097D08`);
+  direction (chunk_67's `MatLookAt`);
 - its two directions along the track from four nodes, normalized.
 
 One file, `src/langimg/chunk_50.cpp`, 0x80075440-0x800773E8.
@@ -228,7 +228,7 @@ the whole function (177 to 208 aligned).
   2ttt`, `ttt - 2tt + t`, `ttt - tt`) and blends the two end positions
   with the directions at them (`m_5C`, `m_68`, from `func_800758F4`):
   each scaled with `MULSHIFT(.., h, 27)`, summed with three
-  `func_80099898` calls into `m_44`. Unless `m_94`'s low byte is set it
+  `VecAddTo` calls into `m_44`. Unless `m_94`'s low byte is set it
   does the same for the turn (shorts; `m_84` and `m_8C`, from
   `func_80075A1C`) into `m_74`, and marks the flags at 0x94 and 0x98 as
   `func_80075588` does. It also copies the neighbouring nodes' position
@@ -343,7 +343,7 @@ the whole function (177 to 208 aligned).
 ## Group 1al
 
 `func_80075588` (47 aligned) and `func_80075BEC` (290) share a 37-opcode
-run (three MULSHIFTs and the `func_80099898` sum: 5588's position, BEC's
+run (three MULSHIFTs and the `VecAddTo` sum: 5588's position, BEC's
 `d` and its first sum). 5588's build is right there; BEC's is wrong only
 by registers (its MULSHIFT temporaries in `$s1`/`$s2`). The twelve
 position MULSHIFTs in the original's order (a, b, c, d, x y z each: the

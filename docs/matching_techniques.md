@@ -40,7 +40,7 @@ executables `OK` counts.
 | `tools/try_func.py NAME [FILE] [-D NON_MATCHING] [-v] [--gcc V] [--cflags F]` | Compiles one source with the Makefile's own command for its chunk and compares one function with its `.s`, word by word (relocated fields masked). `--cflags` go last, so `-O1` wins over the Makefile's `-O2`. No linking, so it works while the chunk doesn't match. Its last line counts the differing instructions and the "opcode runs out of place": 0 runs out of place means only registers or immediates differ. `--aligned` adds the count with the two lists aligned (difflib, branch offsets ignored), which a build one instruction longer or shorter doesn't throw off. `--fields` lists the field offsets the two access a different number of times (chunk_15's `func_80030644` reloads `m_B8` where its C kept it; chunk_17's `func_80033720` reads `b->m_64` where its C went through a pointer to it). |
 | `tools/diff_func.py NAME` | The same comparison on the linked build against the original. Only meaningful once everything before the function has its original size. |
 | `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command (with `mulshift.h` included first: `MULSHIFT` is declared to the permuter with `PERM_PRETEND`, workflow.md step 5). |
-| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `func_80030644` from 231 to 68 and chunk_17's `func_80033720` from 101 to 46, one `do { } while (0)` doing most of each; group 3l's on chunks 30-44, chunk_31's `func_8005044C` from 58 to 25 (two `do`s; three edits by hand then matched it, and the `do`s were no longer needed) and chunk_44's `func_8006B134` from 23 to 4 (a `do` around the last bump). Rerun it after each hand edit: what it finds changes with the code around it, and drop the `do`s and splits it kept before when a hand edit fixes something real: chunk_15's `func_8002FBA4` had a wrong field in its parked C (`m_490` where the original divides `m_29C`); with that fixed, its three `do`s and a split from earlier sweeps were in the way (73 off with them, 3 without), and it matched. `tools/sweep.py greedy NAME --keep DIR` runs the greedy loop itself (dowhile, swap, split and ret in turn, keeping the best of each, until a round finds nothing); read each kept rewrite against the asm before keeping the result. Score the sweep by an aligned count (difflib over the two instruction lists) as well as by position: group 2j's pass so ranked took chunk_16's `func_80031500` from 446 to 268 aligned, chunk_18's `func_80036964` from 374 to 259 and chunk_29's `func_8004BA04` from 104 to 58, several of them more off by position (an instruction more or less shifts the rest). Ranked by position it kept, for chunk_17's `func_8003442C`, variants that were worse aligned. Group 3l's aligned pass on chunks 30-44 took chunk_43's `func_80068900` from 33 to 17 aligned with one split (`bits &= 0x3F;` on a line of its own; still 63 by position), and hand edits then took it to 6. Its best swaps also moved a store across a call reading it (twice) and a call writing a local above the copy reading it: check each against the original's order. Run `ret` as well: it took chunk_18's `func_80036964` from 259 to 217 aligned (`func_80099DA0` called through a `void` alias). A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. Calls that take the same local's address aren't caught either: chunk_35's best swap (`func_80057D14`, 152 to 105) called `func_8009923C(&w)` before the `func_800998D0(&w, ...)` that sets `w`, the original's calls in the other order, so it was dropped. Group 1x's pass on chunks 02-14 took chunk_07's `func_8001F7E4` from 172 to 105 aligned (five `do`s) and chunk_13's `func_8002B91C` from 78 to 42 (its two vector helpers declared `void`). A `ret` win is better as the file's prototype when no call in the file uses the result, but rebuild: chunk_06's `func_80099574` as `void` for the whole file changed the matched `func_8001F67C`, so its parked caller keeps an `__asm__` alias. |
+| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `func_80024824` from 18 off to matching with two swaps, chunk_04's `func_8001B15C` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `func_80030644` from 231 to 68 and chunk_17's `func_80033720` from 101 to 46, one `do { } while (0)` doing most of each; group 3l's on chunks 30-44, chunk_31's `func_8005044C` from 58 to 25 (two `do`s; three edits by hand then matched it, and the `do`s were no longer needed) and chunk_44's `func_8006B134` from 23 to 4 (a `do` around the last bump). Rerun it after each hand edit: what it finds changes with the code around it, and drop the `do`s and splits it kept before when a hand edit fixes something real: chunk_15's `func_8002FBA4` had a wrong field in its parked C (`m_490` where the original divides `m_29C`); with that fixed, its three `do`s and a split from earlier sweeps were in the way (73 off with them, 3 without), and it matched. `tools/sweep.py greedy NAME --keep DIR` runs the greedy loop itself (dowhile, swap, split and ret in turn, keeping the best of each, until a round finds nothing); read each kept rewrite against the asm before keeping the result. Score the sweep by an aligned count (difflib over the two instruction lists) as well as by position: group 2j's pass so ranked took chunk_16's `func_80031500` from 446 to 268 aligned, chunk_18's `func_80036964` from 374 to 259 and chunk_29's `func_8004BA04` from 104 to 58, several of them more off by position (an instruction more or less shifts the rest). Ranked by position it kept, for chunk_17's `func_8003442C`, variants that were worse aligned. Group 3l's aligned pass on chunks 30-44 took chunk_43's `func_80068900` from 33 to 17 aligned with one split (`bits &= 0x3F;` on a line of its own; still 63 by position), and hand edits then took it to 6. Its best swaps also moved a store across a call reading it (twice) and a call writing a local above the copy reading it: check each against the original's order. Run `ret` as well: it took chunk_18's `func_80036964` from 259 to 217 aligned (`VecShlTo` called through a `void` alias). A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. Calls that take the same local's address aren't caught either: chunk_35's best swap (`func_80057D14`, 152 to 105) called `VecLength(&w)` before the `VecSubTo(&w, ...)` that sets `w`, the original's calls in the other order, so it was dropped. Group 1x's pass on chunks 02-14 took chunk_07's `func_8001F7E4` from 172 to 105 aligned (five `do`s) and chunk_13's `func_8002B91C` from 78 to 42 (its two vector helpers declared `void`). A `ret` win is better as the file's prototype when no call in the file uses the result, but rebuild: chunk_06's `VecMulFix32` as `void` for the whole file changed the matched `func_8001F67C`, so its parked caller keeps an `__asm__` alias. |
 | `tools/regprio.py NAME [FILE] [-D NON_MATCHING] [--local] [--keep DIR]` | Which pseudo got which register, and why: global alloc's order with each pseudo's weighted references, live length, priority and variable name (`--local`: also each block's local pseudos). For two registers swapped ("Register allocation" below). |
 | `m2c` | A first draft from the `.s` file. |
 | `tools/try_func.py NAME --cflags=-dL` | GCC's own account of its loop pass, in `gccdump.loop` in the current directory (`-dL`; other letters dump other passes). Says which invariants it hoisted (`moved to`) or didn't (`not desirable`), and which addresses it strength-reduced (`giv ... reduced`) or not (`not worth while`). The compiler runs in the repository's root, so the dumps land there whatever the current directory; add `-dumpbase /some/dir/f` to the flags to write them as `/some/dir/f.loop` instead. |
@@ -894,7 +894,7 @@ at each position.
   multiplies the register); through a local, the two `lui`s swapped.
 - **A copy set after the early return.** chunk_67's square root copies its
   argument to shift it: `if ((u32)x < 2) return x; v = x; r = 0; ...`;
-  `u32 v = x;` at the declaration swapped two registers (`func_80097AC8`).
+  `u32 v = x;` at the declaration swapped two registers (`MathSqrt`).
 - **A difference in a local before a quotient.** chunk_12's
   `func_8002B40C` computes `s->m_1C - base` into a local, then `0x4000000
   / t`, then the two `MULSHIFT`s. Written inside the `MULSHIFT` call, the
@@ -1088,7 +1088,7 @@ the use, with no fourth saved register.
   `func_80063C60` copies a dot product out of `$v0` in the next call's
   delay slot, after that call's arguments. Assigned to `s1`, a variable
   set again by a later call, the copy came right after its own call (3
-  off); as its own variable (`dot = func_80099B88(&r, &t);`, used only
+  off); as its own variable (`dot = VecDotFix(&r, &t);`, used only
   by the two tests after) it goes in the slot as the original's. A
   temporary copied into `s1` after the next call had the slot too but
   took another register and an extra move. The same when the variable is
@@ -2278,12 +2278,12 @@ as its own statement each tie a different pair (chunk_63's
   temporary, the source may reuse one variable for two values one after the
   other (chunk_15's `func_8003031C`: `l = f() >> 3; if (l + 0x80 < a) { l =
   g(); ...`); with two variables the sum reused the first value's register.
-  chunk_67's `func_80098354` puts a scale into the variable that held the
+  chunk_67's `MatRotationY` puts a scale into the variable that held the
   maximum it was computed from (`mx = 0x1000000 / ((ax + az + mx * 2) /
   3);`): with a variable of its own, every register after it was one off
   (30 differ; the permuter's find).
 - **A field read again in each expression, the result stored once.**
-  chunk_67's `func_80098E9C` normalises each component with `if (0x3FFFF
+  chunk_67's `VecNormalize` normalises each component with `if (0x3FFFF
   >= ABS67(v->x)) r = (v->x << 12) / len; else r = v->x / l; v->x = r;`:
   through a local copy of the field GCC moved a constant's `ori` into the
   first load's delay (the original loads it before), and with a store in each branch the join's store came out twice.
@@ -2306,7 +2306,7 @@ as its own statement each tie a different pair (chunk_63's
   the second's, before any arithmetic. That's `x = a->vx; y = a->vy; z =
   a->vz; x -= b->vx; ...` and then the stores; `d->vx = a->vx - b->vx`
   interleaves the loads, and six locals take other registers. On
-  `SVECTOR`s the locals are `int`, not `short` (`func_80099EBC`).
+  `SVECTOR`s the locals are `int`, not `short` (`SVecAddTo`).
 - **Fresh locals for a value read back at the end.** chunk_64's
   `BackdropMatrix` reads a vector back after a call and stores it into a
   matrix's translation after setting the identity: three new block locals
@@ -2509,8 +2509,8 @@ as its own statement each tie a different pair (chunk_63's
   `addiu $a0, $sp, 0x38` again for the next where ours keeps `&d` in a
   saved register (local alloc's pseudo, which takes a register the others
   then miss), the two calls were one inline taking the address
-  (`Xform35(mat, &h, &d)` for `func_80098768(m, in, out);
-  func_800997D0(out, m->t);`): the inlined parameter is the address
+  (`Xform35(mat, &h, &d)` for `VecRotate(m, in, out);
+  VecAdd(out, m->t);`): the inlined parameter is the address
   itself, built at each use. A `Vec35 *pd = &d;` local gets a register or
   a stack slot instead. chunk_35's `func_800583BC` (33 to 17 aligned with
   the next fix in the same block).
@@ -3001,8 +3001,8 @@ as its own statement each tie a different pair (chunk_63's
   pointers.** When the original passes `&r` and `r.t` as fresh `addiu ..,
   $sp, ..` at each call but keeps another local's address in a saved
   register, the calls are an inline's. chunk_65's `BackdropDraw` makes a
-  matrix product and turns the translation (`func_80098674(a, b, o);
-  func_8009887C(b->t, o->t); func_800997D0(o->t, a->t);`, CompMatrix's
+  matrix product and turns the translation (`MatMul(a, b, o);
+  VecRotateGte(b->t, o->t); VecAdd(o->t, a->t);`, CompMatrix's
   steps): written out, GCC put `&r`, `r.t` and `&m` each in a saved
   register; as `Comp65(pm, &cam->m_00, &t)`, with `MATRIX *pm = &m` passed
   in and used again for the next product, only `pm` is (357 to 46 off).
@@ -3059,14 +3059,14 @@ as its own statement each tie a different pair (chunk_63's
   changes the code around it with the callee's declared return type:
   chunk_18's `func_80036850` matched only with `func_8001B350` declared
   `int` (it returns `$s2` in `$v0`), and chunk_42's `func_80067230` only
-  with `func_80099898` declared `void`, as `include/langimg/cobjet.h` has
+  with `VecAddTo` declared `void`, as `include/langimg/cobjet.h` has
   it, not returning a pointer (the permuter's find). Check the callee's
   last instructions before trusting either. The original's callers didn't
   always see the definition's type: chunk_12's `func_8002A3F0` matched only
-  calling `func_800998D0` (which returns its first argument) as `void`.
+  calling `VecSubTo` (which returns its first argument) as `void`.
   When the shared header or the definition can't change, declare a `void`
   alias of the same symbol for that file, `void func_800998D0_void(...)
-  __asm__("func_800998D0");`, and call that.
+  __asm__("VecSubTo");`, and call that.
   A function pointer counts the same: chunk_28's `func_8004A774` calls a
   vtable entry (`v->m_64(obj + v->m_60, n)`) whose result it ignores;
   declared `void (*m_64)(void *, int)` the function's pointer took `$a2`
@@ -3077,8 +3077,8 @@ as its own statement each tie a different pair (chunk_63's
   values loaded after its `printf` (`func_800A5DA4`) and chunk_73's
   `func_800A4384`, `func_800A442C` and `func_800A444C`, all `int`; declared
   `void` it was 16 off. The C-defined vector helpers count too:
-  chunk_68's `func_800997D0` (`v += a`) returns `v` and chunk_67's
-  `func_80098768` returns its output (`addu $v0, $a2, $zero`); chunk_41
+  chunk_68's `VecAdd` (`v += a`) returns `v` and chunk_67's
+  `VecRotate` returns its output (`addu $v0, $a2, $zero`); chunk_41
   had both `void`, and declared as they are `func_800643E4` and
   `func_800650F8` matched (a constant the original keeps in `$v1` was in
   `$v0`). The PsyQ library's own count too: `ApplyRotMatrixLV` returns its
@@ -3086,14 +3086,14 @@ as its own statement each tie a different pair (chunk_63's
   declared so (the words loaded after the call took `$v1` and `$a0`, not
   `$v0` and `$v1`). A sweep of a chunk's `void` prototypes against the C
   definitions' return types finds these. The asm-only helpers count as
-  well: chunk_67's `func_80098768` and `func_8009887C` end with `addu
+  well: chunk_67's `VecRotate` and `VecRotateGte` end with `addu
   $v0, $a2` and `addu $v0, $a1` (their output), and declared so in
   `cobjet.h`, chunk_09's `func_8002434C` matched (2 off: a constant built
   before the call in `$v0`) and chunk_06's `func_8001DA44` went from 48
   to 35 (wave 2). Read the callee's last instructions for an `addu $v0`.
   The other way round counts as much: chunk_40's `func_80063398` and
   chunk_51's `func_8007792C` matched only with chunk_68's vector helpers
-  (`func_80099DCC`, `func_80099EBC`, which return their destination)
+  (`VecShrTo`, `SVecAddTo`, which return their destination)
   called through `void` aliases. A script that flips each callee's return
   type in turn (an `__asm__`-labelled alias, non-`void` to `void` and
   `void` to `int`) for every parked function of a range is cheap and
@@ -3103,7 +3103,7 @@ as its own statement each tie a different pair (chunk_63's
 - **A call with no declaration.** cc1plus 2.91.66 only warns about a
   call to an undeclared function ("implicit declaration of function `int
   f(...)'") and compiles it as returning `int`, so parked C can carry one
-  unnoticed. chunk_29's `func_8004D068` called `func_80098354` that way;
+  unnoticed. chunk_29's `func_8004D068` called `MatRotationY` that way;
   declared `void`, as the other chunks have it, it matched (6 off to 0
   with the change below). Compile a chunk with `-D NON_MATCHING` and read
   the warnings.
@@ -3416,7 +3416,7 @@ the original's `bltz` with the null in its delay slot and no jump is `e =
 **A stack vector's address in a saved register.** Where the original keeps
 a local vector's address in a saved register for one call (`addiu $s0,
 $sp, 0x60` before an earlier call, `addu $a0, $s0, $zero` later), a
-pointer local to it does it: `Vector3 *pf = &f; ...; func_8009975C(pf, &g,
+pointer local to it does it: `Vector3 *pf = &f; ...; VecDivTo(pf, &g,
 0x1000);` (chunk_10's `func_80025614`, 435 off and 4 runs to 23 and none).
 Which of a block's vectors are kept and which rebuilt at each use
 (`addiu $a0, $sp, 0x18` at every call) can need both the declaration
@@ -3498,7 +3498,7 @@ through `MatColZ09(Vector3 *v, MATRIX *m)` (the three reads into locals,
 then the stores: the first store by the field's name, the others through
 `v`) and an `SVECTOR` set through `SVecSet09(v, int x, int y, int z)`
 (`lh`, not `lhu`, for the angles copied); the last 6 were
-`func_80099B60` called through its `void` alias
+`VecCrossShiftCall` called through its `void` alias
 (`func_80099B60_void`, as the chunk's bike-matrix function already did).
 
 **An inline's pointer argument written in the call.** chunk_05's
@@ -3668,8 +3668,8 @@ place.
 
 An address an inline function's caller keeps, taken inside the inline
 after its first call: chunk_31's `func_8005114C` uses a matrix's
-translation address after a turn (`func_80098768`, then
-`func_800997D0(w, &r->t)`), and the original takes it after the first
+translation address after a turn (`VecRotate`, then
+`VecAdd(w, &r->t)`), and the original takes it after the first
 call. Set before the inline, the pointer's `addiu` went into the call's
 delay slot; passed to the inline by address and set there (`*tr =
 &r->t;` between the calls), it matched.
@@ -3936,9 +3936,9 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the second argument first and the first one last (in the call's delay
   slot), with the variable it comes from still in that register, the first
   argument was a variable updated in place before the call. chunk_67's
-  `func_80097A68` passes `(a << s, a >> (32 - s), b)`: written so, GCC
+  `MathShlDiv` passes `(a << s, a >> (32 - s), b)`: written so, GCC
   copied `a` out of `$a0` (16 off); `hi = (u32)a >> (32 - s); a <<= s;
-  r = func_80097944(a, hi, b);` matches.
+  r = MathDiv64(a, hi, b);` matches.
 - **Check each argument at a call against the original.** A register
   that differs at a call can be a wrong argument, not an allocation
   problem: it changes how often a variable is used, so its priority, so
@@ -3987,12 +3987,12 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   had another declaration; call through a cast to that type
   (`SET_CD_VOLUME` in `lib/cdaudio`).
 - **A callee declared `void` that returns something.** `func_8001363C`
-  only matches with `func_80099DCC` (a vector shift) declared `void`,
+  only matches with `VecShrTo` (a vector shift) declared `void`,
   although it returns its destination: with a pointer return the copy
   after the call gets other registers. The original's header declared it
   so; keep such a declaration where the caller needs it, with a comment.
   It shows before the call too: chunk_49's `func_800736BC` stores three
-  words to the stack just before calling `func_800998D0` (`a - b`); with
+  words to the stack just before calling `VecSubTo` (`a - b`); with
   the vector's pointer returned, the last two took `$v0` and `$v1` where
   the original has `$a1` and `$v0`, and declared `void` it matched (4 off,
   a second permuter run found it after a first and every source change
@@ -4002,11 +4002,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   after the call then goes in `$v1`, as in the original, `$v0` holding the
   result.
   Both again in this range: chunk_40's `func_80062828` matched with
-  `func_8009975C` declared `void` (the vector copied after it took `$v0`
+  `VecDivTo` declared `void` (the vector copied after it took `$v0`
   first, 4 off to 0), chunk_41's `func_80064608` with `func_8001B350`
   declared `int` (a field's reload after it in `$v1`, 2 to 0).
   chunk_10's `func_80025614` (724 instructions) needed both
-  `func_8009975C` and `func_800998D0` `void`: 16 off, registers only, to
+  `VecDivTo` and `VecSubTo` `void`: 16 off, registers only, to
   4 to 0, the copies after each call taking `$v0` first. The permuter
   found the first; on a function with many vector calls, run `ret`
   before the permuter.
@@ -4123,7 +4123,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   original passes a local's address to one call through a temporary
   (`addiu $a0, $sp, 0x20` then `addu $a1, $a0`) and only takes it into a
   saved register at a later use, the call is in a one-line inline
-  (`static inline void Rot07(Vector3 *v) { func_8009887C(v, v); }`): the
+  (`static inline void Rot07(Vector3 *v) { VecRotateGte(v, v); }`): the
   inline's parameter is a new value, apart from the later uses. chunk_07's
   `func_800203A8` (15 off to 8).
 - **Copies of one source loaded twice.** When the original copies the
@@ -4536,8 +4536,8 @@ chunk_42's `func_800663AC` builds its turn matrix with `RotZ42(&r, sn,
 cs)` (only `m[2][2] = 0x1000` goes through the pointer) and its up vector with
 `VecSet42(&e, 0, 0x1000, 0)`. Written as `r.m[2][2] = 0x1000` or
 through a `MATRIX *pr = &r` local, GCC used the stack offset and hoisted
-other addresses instead. The same function's `func_8009887C(r.t, out.t);
-func_800997D0(out.t, ...)` pair as an inline taking `&out` stops `out.t`
+other addresses instead. The same function's `VecRotateGte(r.t, out.t);
+VecAdd(out.t, ...)` pair as an inline taking `&out` stops `out.t`
 from being hoisted (the original builds it at each call). 71 to 56
 aligned. chunk_43's `func_800678C8` has the same store (`sh $t6,
 0x8($s3)`).
@@ -4733,7 +4733,7 @@ the branch). Written `k *= b;` the arms mention `k` and stay put, but
 then `k = p` makes them one register. `k = p; k *= b;` in one arm and
 `k = p * a;` in the other gives both the original's registers and shape.
 
-**Variables reused for a second product.** chunk_68's `func_80099454`
+**Variables reused for a second product.** chunk_68's `VecLengthSqShr`
 sums three squares, each a `mult` in an `asm` writing a low and a high
 word. With six product variables (one pair per square) it was 23 off;
 the original reuses registers for the third square's words, and with the
@@ -4744,7 +4744,7 @@ variables are reused found it; when the original reuses a register for
 a second value, try reusing each variable that is dead by then.
 
 **Every valid assignment, not pairwise merges.** The greedy merges took
-`func_80099454` to 3 off and stalled there: the last two registers
+`VecLengthSqShr` to 3 off and stalled there: the last two registers
 needed two values to change variable at once. What matched it was a
 spec generated by a small script: the function written as a list of
 statements over values (each `SQR64`'s two words, each sum, each
@@ -4778,7 +4778,7 @@ found nothing there. The sweeps are cheap, though (a few minutes per
 thousand at `-j1`), so they are still worth a run before the permuter.
 
 **A load's copy kept by setting its variable again later.** chunk_68's
-`func_800990E8` (and chunk_67's `func_80098F94`) loads each of three
+`VecSetLength64` (and chunk_67's `VecSetLength`) loads each of three
 components into a variable, copies it (`a = v->vx; x = a; a = ABS(x);`)
 and the original keeps every copy; GCC kept two of the three, and which
 two depended on which variables were set elsewhere. The first block's
@@ -4787,7 +4787,7 @@ setting it there through the abs cost the third block's own copy. What
 kept all three: the earlier blocks' variables reused for the halving
 before them (`r = v->vx >> 1; b = ...; a = ...;`), each block's abs back
 into its own load's variable, and the call's result in each else
-through `a` (`r = a = func_80097A68(...)`, from a `-j1` permuter run). So
+through `a` (`r = a = MathShlDiv(...)`, from a `-j1` permuter run). So
 when a copy disappears, try giving the load's variable another set (or
 a longer life) in a later block, in a statement that is otherwise
 neutral.
@@ -4799,7 +4799,7 @@ subsets of its statements in `do { } while (0)` (`tools/sweep.py edits`
 with a spec that generates the 2^n variants, a few operand orders
 times). Then, from the best few, sweep every merge of two variables the
 original's registers put together (rename one into the other, where the
-first is dead before the second is set). `func_8009923C` went from 11 to
+first is dead before the second is set). `VecLength` went from 11 to
 2 off this way, though neither stage alone came near: the merges on the
 old code or the subsets on the merged code found nothing better. Write
 the original's register groups down first (which values share each
@@ -4945,7 +4945,7 @@ both sides) keeps the copy, and the registers after it fell into place
 register. The original sometimes has `addiu $a0, $sp, N` at each call
 instead. Passing the address through an inline function does that: the
 same calls in `static inline void Xform08(MATRIX *m, Vector3 *v, Vector3
-*r) { func_80098768(m, &v->vx, &r->vx); func_800997D0(&r->vx, m->t); }`
+*r) { VecRotate(m, &v->vx, &r->vx); VecAdd(&r->vx, m->t); }`
 load `&a` into the argument registers each time, and a one-call inline
 (`Mat08(&m, &ang)` for `func_80022CD4(&m, &ang)`) leaves the later `&m`
 to a pseudo of its own, set where the original sets it (chunk_08's
@@ -5516,7 +5516,7 @@ two (or two merged into one).
   relocations).
 - **A chained assignment.** `s = *p = (i << 16) + i;` keeps the value in
   the register the original uses; `s = ...; *p = s;` didn't (chunk_67's
-  `func_80098D1C`).
+  `Rand`).
 - **A constructor returns `this`.** chunk_41's constructor calls its base
   class's; it matched once the base's was declared returning the object
   (`Obj41 *func_80062E40(Obj41 *o);`), as C++ constructors do (the
@@ -5544,7 +5544,7 @@ two (or two merged into one).
   small globals), and `register int r asm("$3") = gPacketNext_far;` puts
   the destination in the original's register.
 - **A copy for an asm's input: a register variable.** chunk_68's
-  `func_8009923C` copies the high word into `$v1` for the GTE's lzc
+  `VecLength` copies the high word into `$v1` for the GTE's lzc
   (`beqz $a3` with `addu $v1, $a3, $zero` in its slot, `mtc2 $v1`), the
   rest of the function on `$a3`. As a pseudo the copy always goes (CSE
   folds it into the source however it's written; `OPAQUE` keeps it in
@@ -6008,7 +6008,7 @@ two (or two merged into one).
   with a `nop` in the `jr`'s delay slot GCC could have filled (chunk_65's
   `RndProjectVertex`) isn't.
 - **The maths library's GTE functions are C, too.** chunk_67's vector and
-  matrix products (`func_8009887C`, `func_80098768`, `func_800985A8`) are
+  matrix products (`VecRotateGte`, `VecRotate`, `MatMulGte`) are
   single moves and `.word` operations without `nop`s between C that GCC
   schedules; the original's registers came from reusing variables as its
   registers are reused (a word of the input, then its shifted half, then the
@@ -6016,7 +6016,7 @@ two (or two merged into one).
   variable in one register for its whole life). A fixed sequence with
   scratch registers the original changes between functions is one `asm` with
   scratch outputs (`"=&r"`) instead of named registers (`GTE_SET_ROT_R`).
-- **A copy of a pointer for one late use.** chunk_67's `func_80098674`
+- **A copy of a pointer for one late use.** chunk_67's `MatMul`
   had two of its words in swapped registers (`$t0`/`$t1`) until the last
   `swc2`'s base was a copy of the output pointer taken a few statements
   before (`e = d; ... GTE_SWC2(11, 16, e);`, from the permuter). The copy
@@ -6028,7 +6028,7 @@ two (or two merged into one).
   asm("$11")` local and one single-instruction macro per move (`t = e.x;
   GTE_CTC2(t, 0);`, `GTE_CFC2(t, 0); m[0] = t;`).
 - **Functions that look hand-written because of fixed registers.**
-  chunk_67's `func_80097E4C` and `func_80097F68` read every GTE result
+  chunk_67's `MatRotation` and `MatRotationV` read every GTE result
   through `$t4` and `$t5` and keep a `mult` apart from its `mflo` across
   GTE moves: two `register` locals in `$12` and `$13`, and the multiply and
   `mflo` as `asm`s of their own, give both exactly.
@@ -6101,7 +6101,7 @@ two (or two merged into one).
   (`$t0`/`$t1`), a `long long` output (`"=r"(p)`, `mflo %0; mfhi %D0`)
   gives the pair. Read the halves through a union (`struct { u32 lo, hi;
   }` over the `long long`): `(u32)(p >> 32)` costs a `srl $x, $y, 0` and
-  a zero. In chunk_68's `func_80099454` the pairs then came out right,
+  a zero. In chunk_68's `VecLengthSqShr` the pairs then came out right,
   but the sums didn't reuse them (21 off, from 14). Still about 18 instructions off in registers (four parked).
   To permute such a function, prepend the macro in `compile.sh` and leave
   the call in `base.c`: pycparser sees a call to an undeclared function.
@@ -6124,8 +6124,8 @@ two (or two merged into one).
   passed as `"r"(10)` is loaded into a register at each statement: that is
   the "reload" the originals showed (`addiu $t0, $zero, 10` before each
   `div`), which a C variable (`int base = 10;`) kept in a register and a C
-  constant turned into a multiply. chunk_67's `func_80097944` and
-  `func_80097B7C`, chunk_74's `func_800A5CD0`, `func_800A5F90` and
+  constant turned into a multiply. chunk_67's `MathDiv64` and
+  `MathSqrt64`, chunk_74's `func_800A5CD0`, `func_800A5F90` and
   `func_800A6000` matched this way (from 75, 16, 24 and 16 off), and
   chunk_39's `func_8006139C` (two loads between the `div` and its `mfhi`,
   then the `mflo`: the loads written in C between the `asm`s); maspsx
@@ -6151,9 +6151,9 @@ two (or two merged into one).
 - **A callee's return type.** A call to a function declared `void` and
   one declared to return something compile differently around the call,
   even when the result is unused: `$v0` is live afterwards in the second.
-  `func_80099D48` (a vector shifted right) and `func_8006BB70` (a
+  `VecShr` (a vector shifted right) and `func_8006BB70` (a
   constructor) return their first argument, and `func_80026648` and
-  `func_80024064` match only with that; `func_80099898` must stay `void`
+  `func_80024064` match only with that; `VecAddTo` must stay `void`
   for `func_80026648`. The permuter finds these by changing declarations.
 - **Divisors from the magic number.** A division by a constant is a
   multiply by `2^(32+s) / d`; compute `d` from the multiplier and the
@@ -6754,8 +6754,8 @@ the words at 8 and 12 in one asm.
   addresses kept or recomputed: inline functions" under Register
   allocation. Still parked: chunk_03's `func_80018954`
   (111); chunk_41's `func_800643E4`.
-- **A loaded value used through a copy** (chunk_67's `func_80098F94` and
-  chunk_68's `func_800990E8`, the same code, 4 off aligned; chunk_73's
+- **A loaded value used through a copy** (chunk_67's `VecSetLength` and
+  chunk_68's `VecSetLength64`, the same code, 4 off aligned; chunk_73's
   `func_800A3A44`; chunk_72's `func_800A1EFC`, now matching; chunk_68's
   `func_8009AA2C`, a pointer stepped from its copy, below): the original loads a value
   into one register and copies it into another right away (`lw $a0`, then
@@ -6771,11 +6771,11 @@ the words at 8 and 12 in one asm.
   component's copy (combine won't merge a volatile load into its copy)
   but not the first's, 10 to 11 aligned; a register variable in `$a1`
   (the copy's register) collides with the call's second argument. The
-  copy for an asm's input in `func_8009923C` was solved by a register
+  copy for an asm's input in `VecLength` was solved by a register
   variable (above).
 
   Group 2ad: which variable takes each load and its result decides it.
-  In `func_80098F94` each component read into a variable, copied into the
+  In `VecSetLength` each component read into a variable, copied into the
   working one and its abs back into the read variable (`a = v->x; t = a;
   a = ABS67(t);`, the original's `lw $a0`, `addu $a1, $a0`, the abs into
   `$a0`), the next component the same in another variable (`b = v->y; v->x
@@ -6799,7 +6799,7 @@ the words at 8 and 12 in one asm.
   die there (combine leaves it) and is the later-used register (CSE keeps
   it for the test). 34 to 20 off aligned with the rest of that loop.
 
-  What the dumps show (group 5, `-ds -dG -dt -dc` on `func_80098F94`):
+  What the dumps show (group 5, `-ds -dG -dt -dc` on `VecSetLength`):
   three passes each remove a source-level copy `A = mem; B = A;`, and the
   original's copy has survived all three.
   1. CSE's first pass rewrites a copy whose source was set by the insn
@@ -6816,7 +6816,7 @@ the words at 8 and 12 in one asm.
      with other insns between, unless a store (or a call) comes between
      them. So the original's copies with nothing but arithmetic between
      the load and the copy are not explained yet.
-  In `func_80098F94` the second and third components' copies follow
+  In `VecSetLength` the second and third components' copies follow
   the previous component's store, and the C that gives exactly their
   shape (`lw $v1, 4($s1)`, `sw $v0, 0($s1)`, `addu $a1, $v1`, all later
   uses from `$a1`) loads the next component before storing the previous

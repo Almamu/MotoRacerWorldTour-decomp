@@ -207,7 +207,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
   register (the original saves `$s5` and never uses it), the object moves
   to `$s5`, and that's 82 aligned, so it wasn't kept. `&t` (sp + 0x40) is
   a pseudo in ours (`$s3`). The original computes it at each of its three
-  uses. Two blocks for the two `func_800998D0` calls change nothing.
+  uses. Two blocks for the two `VecSubTo` calls change nothing.
   Moving `e`/`old` before the frame's copies compiles the same (the
   scheduler puts the loads back after the block move). The original loads
   `o->m_E8`, `m_E4` and `m_E0` (`old` in `$t4`) before the frame's stores,
@@ -249,7 +249,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
     `m_E8` (33 to 26);
   - the loop a `while` (the old `goto` form's preheader got scheduled
     into the load delay of `o->m_EC += dt`; 26 to 5);
-  - `func_800995C4` declared as returning its vector (`Vec47 *`), as
+  - `VecMulFix` declared as returning its vector (`Vec47 *`), as
     chunk_10 and chunk_68 have it: `$v0` set by the call moves the
     shift's temporaries (the `ret` sweep's find; 5 to 0).
 

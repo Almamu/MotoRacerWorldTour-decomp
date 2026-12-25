@@ -167,7 +167,7 @@ void func_800169A8(void);
 void func_800169B0(void);
 void func_800169B8(Cobjet *o, int v, int force);
 int func_80016A38(Cobjet *o);
-void func_80098418(MATRIX *m, SVECTOR *angles);
+void MatAngles(MATRIX *m, SVECTOR *angles);
 int func_800178DC(Cobjet *o, int n);
 void func_800177E8(CobjetList *l, int start, int n);
 int *func_80017948(Cobjet *o);
@@ -189,7 +189,7 @@ Cobjet *func_800180F4(Cobjet *o);
 Cobjet *func_80018130(Cobjet *o);
 void func_8001885C(Cobjet *o, int flags);
 void func_8001887C(Cobjet *o, int flags);
-void func_80097E4C(MATRIX *m, int x, int y, int z);
+void MatRotation(MATRIX *m, int x, int y, int z);
 int func_800188CC(int *item);
 void *__builtin_new(size_t n);
 void __builtin_delete(void *p);
@@ -209,22 +209,22 @@ extern int D_800C8900;
 extern ModelTable *gModels;
 extern int D_800CBCA0;
 extern int D_800CBCA4;
-Vector3 *func_800998D0(Vector3 *dst, Vector3 *a, Vector3 *b); /* a - b */
+Vector3 *VecSubTo(Vector3 *dst, Vector3 *a, Vector3 *b); /* a - b */
 void func_8007C354(int *model, MATRIX *m);
 int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden);
 extern int D_800C4944;      // the matrix stack's depth
 extern MATRIX D_800CA350[]; // the matrix stack
 extern int D_800C88FC;
-long *func_80098768(MATRIX *m, long *in, long *out);      /* returns out */
-void func_80099898(Vector3 *out, Vector3 *a, Vector3 *b); /* a + b (void: func_80026648) */
+long *VecRotate(MATRIX *m, long *in, long *out);     /* returns out */
+void VecAddTo(Vector3 *out, Vector3 *a, Vector3 *b); /* a + b (void: func_80026648) */
 void func_80079DC0(int *model, MATRIX *m);
 void func_8007A198(int *model, MATRIX *m);
 void func_80018AEC(int *prim, int page, int x, int y);
 void func_80019114(int *prim, int page, int x, int y);
-void func_8001889C(MATRIX *m, SVECTOR *rot);              // a rotation matrix
-MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product
-long *func_8009887C(long *in, long *out);                 /* returns out */
-long *func_800997D0(long *v, long *w);                    /* v += w; returns v */
+void func_8001889C(MATRIX *m, SVECTOR *rot);       // a rotation matrix
+MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out); // a product
+long *VecRotateGte(long *in, long *out);           /* returns out */
+long *VecAdd(long *v, long *w);                    /* v += w; returns v */
 }
 
 #endif

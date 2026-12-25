@@ -190,6 +190,71 @@ gVSyncHookArg = 0x800B8878;
 gDisplay = 0x800C886C;
 gDisplayBaseVtable = 0x800C8884;
 
+// The math library (chunks 67-68, include/langimg/vecmath.h): 64-bit
+// division and square roots, matrices (rotations, inverses, products through
+// the GTE), quaternions, random numbers, and the vectors' operators (Vector3,
+// fixed point 4.12 where "Fix", sh bits of fraction where "Shift"). Plain names.
+MathDiv64 = 0x80097944; // type:func
+MathShlDiv = 0x80097A68; // type:func
+MathSqrt = 0x80097AC8; // type:func
+MathSqrt64 = 0x80097B7C; // type:func
+MatLookAt = 0x80097D08; // type:func
+MatRotation = 0x80097E4C; // type:func
+MatRotationV = 0x80097F68; // type:func
+MatTranspose = 0x80098090; // type:func
+MatInvert = 0x800980F4; // type:func
+MatInverse = 0x80098178; // type:func
+MatLookAlong = 0x80098224; // type:func
+MatRotationY = 0x80098354; // type:func
+MatAngles = 0x80098418; // type:func
+MatMulGte = 0x800985A8; // type:func
+MatMul = 0x80098674; // type:func
+VecRotate = 0x80098768; // type:func
+VecRotateGte = 0x8009887C; // type:func
+QuatRotate = 0x800989DC; // type:func
+QuatMatrix = 0x80098BD8; // type:func
+RandSeed = 0x80098D04; // type:func
+Rand = 0x80098D1C; // type:func
+VecMin = 0x80098DD4; // type:func
+VecMax = 0x80098E38; // type:func
+VecNormalize = 0x80098E9C; // type:func
+VecSetLength = 0x80098F94; // type:func
+VecSetLength64 = 0x800990E8; // type:func
+VecLength = 0x8009923C; // type:func
+VecLength64 = 0x8009931C; // type:func
+VecLengthSq = 0x800993C8; // type:func
+VecLengthSqShr = 0x80099454; // type:func
+VecMulShift = 0x800994F0; // type:func
+VecMulFix32 = 0x80099574; // type:func
+VecMulFix = 0x800995C4; // type:func
+VecMul = 0x8009964C; // type:func
+VecDiv = 0x80099690; // type:func
+VecMulToK = 0x800996D4; // type:func
+VecMulTo = 0x80099718; // type:func
+VecDivTo = 0x8009975C; // type:func
+VecNegTo = 0x800997A4; // type:func
+VecAdd = 0x800997D0; // type:func
+VecAddScalar = 0x80099808; // type:func
+VecSub = 0x80099834; // type:func
+VecSubScalar = 0x8009986C; // type:func
+VecAddTo = 0x80099898; // type:func
+VecSubTo = 0x800998D0; // type:func
+VecCrossFix = 0x80099908; // type:func
+VecCrossShift = 0x80099A38; // type:func
+VecCrossShiftCall = 0x80099B60; // type:func
+VecDotFix = 0x80099B88; // type:func
+VecDotShift = 0x80099C20; // type:func
+VecCross = 0x80099CB0; // type:func
+VecShr = 0x80099D48; // type:func
+VecShl = 0x80099D74; // type:func
+VecShlTo = 0x80099DA0; // type:func
+VecShrTo = 0x80099DCC; // type:func
+VecEqual = 0x80099DF8; // type:func
+VecNotEqual = 0x80099E3C; // type:func
+SVecAdd = 0x80099E84; // type:func
+SVecAddTo = 0x80099EBC; // type:func
+SVecSubTo = 0x80099EF4; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

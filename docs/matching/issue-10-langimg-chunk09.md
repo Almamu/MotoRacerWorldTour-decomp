@@ -86,8 +86,8 @@ chunk_08.
   first call as the original does, `u` set through an inline (`SetVec09`);
 - the heading's three copies all loads first (`VecCopy`): the original
   reloads each copy's first word only;
-- `func_80099B60` and `func_80022D20` called through `void` declarations of
-  the same symbols (`__asm__("func_80099B60")`), as this caller saw them
+- `VecCrossShiftCall` and `func_80022D20` called through `void` declarations of
+  the same symbols (`__asm__("VecCrossShiftCall")`), as this caller saw them
   (the permuter found the first).
 
 Left: 0x4000000 built in `$v0` where the original uses `$v1`. The
@@ -104,7 +104,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | `func_80024064` | matches | the constructor; it matched once `func_8006BB70`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
 | `func_80024168` | matches | the top engine speed and the gearing from the motor |
 | `func_800242A4` | matches | the destructor |
-| `func_8002434C` | matches | the bike's matrix from its angles (wave 2: `func_80098768` returns its output) |
+| `func_8002434C` | matches | the bike's matrix from its angles (wave 2: `VecRotate` returns its output) |
 | `func_80024584` | matches | placing the bike: the matrix copy with a variable per word (wave 4) |
 | `func_80024824` | matches | the bike reset: two stores before the speed's (wave 4) |
 | `func_80024C60`, `func_80024C90` | match | a motion cleared; the frames copied from their sources |
@@ -126,10 +126,10 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 
 ## Wave 2, group 2: `func_8002434C`
 
-Matches, from 2 off: `func_80098768` (`MATRIX *` times a vector) returns
+Matches, from 2 off: `VecRotate` (`MATRIX *` times a vector) returns
 its output, as chunk_67 defines it, and declared so in `cobjet.h` the
 constant `0x4000000` built before the call goes into `$v1` as the
-original's. `cobjet.h` declares `func_8009887C` returning its output too
+original's. `cobjet.h` declares `VecRotateGte` returning its output too
 (the same `addu $v0, $a1`); every matched function still matches.
 
 ## Wave 2, group 4: `func_8002385C`
@@ -201,5 +201,5 @@ From 146 off:
   `subu` with the constant in a register; the literal became `addu` of
   `-0x6487E`. 8 off.
 - **`-b->m_39C + b->m_3A0`** for the argument, loading `m_39C` first.
-- **`func_80099B60` called through its `void` alias**, as
+- **`VecCrossShiftCall` called through its `void` alias**, as
   `func_8002434C` above does (a `tools/sweep.py ret` find): 0.

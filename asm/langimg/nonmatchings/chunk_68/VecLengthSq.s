@@ -1,6 +1,6 @@
-nonmatching func_800993C8, 0x8C
+nonmatching VecLengthSq, 0x8C
 
-glabel func_800993C8
+glabel VecLengthSq
     /* 87BD8 800993C8 0000888C */  lw         $t0, 0x0($a0)
     /* 87BDC 800993CC 00000000 */  nop
     /* 87BE0 800993D0 18000801 */  mult       $t0, $t0
@@ -37,4 +37,4 @@ glabel func_800993C8
   .L8009944C:
     /* 87C5C 8009944C 0800E003 */  jr         $ra
     /* 87C60 80099450 2110A000 */   addu      $v0, $a1, $zero
-endlabel func_800993C8
+endlabel VecLengthSq

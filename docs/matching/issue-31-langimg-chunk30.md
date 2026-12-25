@@ -64,7 +64,7 @@ globals.
 ## Group B large-functions pass
 
 - `func_8004EE10` (parked) went from 149 to 5 off with #289's finding: the
-  product's two calls (`func_8009887C`, `func_800997D0`), the turn about y
+  product's two calls (`VecRotateGte`, `VecAdd`), the turn about y
   (`RotY30`) and the one about z (`RotZ30`) through inline functions, which
   recompute the stack matrices' addresses as the original does, and the
   angle set through an inline function and read back from the stack. Left:
@@ -139,7 +139,7 @@ eased by `func_8006BBC4`), and keeps it out of the scenery
 
 Left: the original also spills the race flag and `&c->m_104`, keeps `c`
 in `$s5` and the body in `$s2`, and holds the addresses of each
-scale-then-divide pair's vectors (`func_800996D4` then `func_8009975C`) in
+scale-then-divide pair's vectors (`VecMulToK` then `VecDivTo`) in
 saved registers, `&tmp` in `$s1` before the first call and `&out` in
 `$s0`, as an inline function's pointer arguments would. An inline with a
 local temporary gave a new stack slot and plain addresses; inlines
@@ -149,7 +149,7 @@ returning the vector by value added copies.
 
 The safe sweep (`do`s, splits and return types only, aligned) kept:
 `func_8004E99C` (179 to 126 aligned: a `do` around the up vector's
-`SetVec30` and others, `func_80099D48` returning `int`), `func_8004D734`
+`SetVec30` and others, `VecShr` returning `int`), `func_8004D734`
 (469 to 319 aligned).
 
 ## Wave 10 (group 3n)
@@ -157,7 +157,7 @@ The safe sweep (`do`s, splits and return types only, aligned) kept:
 The greedy sweep (aligned): `func_8004E99C` 116 to 111 aligned with a
 `do` around `a = c` (the struct copy). On `func_8004D734` it went from
 273 to 234 aligned, but its best swap put `VecCopyL30(p110, &r)` before
-the `func_80099898(&r, ...)` that sets `r`; without that swap the rest
+the `VecAddTo(&r, ...)` that sets `r`; without that swap the rest
 was worse than nothing (282-284), so none of it was kept.
 
 ## Wave 11 (group 3o)
@@ -172,10 +172,10 @@ tried (only `a, d, b` was better than before, 39 aligned).
 
 ## Group 3y (greedy sweeps, aligned)
 
-- `func_8004D734`: 273 to 270 aligned with `func_8009975C` declared
+- `func_8004D734`: 273 to 270 aligned with `VecDivTo` declared
   `void` (no call in the chunk uses its result). The sweep's path to 234
   starts with a swap that copies `r` to `m_110` before the
-  `func_80099898` that sets it; the original stores `m_110` from the
+  `VecAddTo` that sets it; the original stores `m_110` from the
   call's result (0x3C550), so it was dropped, and without it the rest of
   that path is worse (282).
 - `func_8004E99C` (111): nothing better.
@@ -186,7 +186,7 @@ tried (only `a, d, b` was better than before, 39 aligned).
 a saved register where ours rebuilds the stack address (16 such places,
 aligned): there the original holds each call's destination in a saved
 register set before an earlier call, and ours the source. In the `kind`
-arms (`func_800996D4(&a, 0x4650, &t)` ... `func_800998D0__ret(&at, &pos,
+arms (`VecMulToK(&a, 0x4650, &t)` ... `func_800998D0__ret(&at, &pos,
 &b)`), `Vec30 *pat = &at;` at the arm's top, passed for `&at`, gives the
 original's `addiu $s2, $sp, 0x80` before the first call there (#706's
 pointer set before the previous call), but the arms' other registers swap

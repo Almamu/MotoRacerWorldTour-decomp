@@ -385,9 +385,9 @@ void func_800846FC(void);
 void func_80084720(Own32 *o, Display *s);
 void func_80085C28(int *a);
 void func_800865B4(Cam32 *c);
-u32 func_800993C8(Vec32 *v);
-Vec32 *func_800998D0(Vec32 *d, Vec32 *a, Vec32 *b);
-int func_80099B88(Vec32 *a, Vec32 *b);
+u32 VecLengthSq(Vec32 *v);
+Vec32 *VecSubTo(Vec32 *d, Vec32 *a, Vec32 *b);
+int VecDotFix(Vec32 *a, Vec32 *b);
 void func_800A6788(int a, int b);
 
 int func_800514F4(Bike32 *b, Own32 *o);
@@ -467,13 +467,13 @@ int func_80051618(Bike32 *b, Own32 *o) {
         Vec32 d1, d2;
         int ok;
 
-        func_800998D0(&d1, &next, &cur);
+        VecSubTo(&d1, &next, &cur);
         d1.y = 0;
-        func_800998D0(&d2, &pos, &next);
+        VecSubTo(&d2, &pos, &next);
         d2.y = 0;
-        ok = func_80099B88(&d2, &d1) > 0;
+        ok = VecDotFix(&d2, &d1) > 0;
         if (ok) {
-            if (func_800993C8(&d2) > 0x10000000) {
+            if (VecLengthSq(&d2) > 0x10000000) {
                 ok = 0;
             }
             if (ok) {
@@ -1034,7 +1034,7 @@ void func_80052868(Own32 *o, Display *s) {
                                 t = b->m_2B8;
                                 w = t;
                             }
-                            func_800998D0(&d, &w, &(*pv)->m_F8);
+                            VecSubTo(&d, &w, &(*pv)->m_F8);
                             ax = d.x;
                             ay = d.y;
                             az = d.z;

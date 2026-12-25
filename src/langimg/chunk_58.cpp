@@ -219,8 +219,8 @@ extern "C" {
 extern int D_800C8B58[]; // the distances' shifts
 extern int D_800C8B74[];
 extern int D_800C8B90[];
-Vec58 *func_80099834(Vec58 *v, Vec58 *a);
-Vec58 *func_80099D48(Vec58 *v, int k);
+Vec58 *VecSub(Vec58 *v, Vec58 *a);
+Vec58 *VecShr(Vec58 *v, int k);
 Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s);
 }
 
@@ -313,8 +313,8 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
             MATRIX *pr2 = &r2;
 
             VecCopyT58(&v, b->m_34);
-            func_80099834(&v, &c->m_F8);
-            func_80099D48(&v, 5);
+            VecSub(&v, &c->m_F8);
+            VecShr(&v, 5);
             dx = v.vx;
             dy = v.vy;
             dz = v.vz;
@@ -961,9 +961,9 @@ void func_80086A50(Pt58 *c, int a, int b) {
 }
 
 extern "C" {
-Vec58 *func_80099DCC(Vec58 *out, Vec58 *v, int shift);
-void func_80098768(MATRIX *m, Vec58 *v, Vec58 *out);
-Vec58 *func_800997D0(Vec58 *v, Vec58 *a);
+Vec58 *VecShrTo(Vec58 *out, Vec58 *v, int shift);
+void VecRotate(MATRIX *m, Vec58 *v, Vec58 *out);
+Vec58 *VecAdd(Vec58 *v, Vec58 *a);
 void func_80086A78(Map58 *m);
 }
 
@@ -992,9 +992,9 @@ void func_80086A78(Map58 *m) {
                     u32 col;
                     u_long *p;
 
-                    func_80099DCC(&v, &b->m_30->m_64, 12);
-                    func_80098768(&m->m_04, &v, &w);
-                    func_800997D0(&w, (Vec58 *)m->m_04.t);
+                    VecShrTo(&v, &b->m_30->m_64, 12);
+                    VecRotate(&m->m_04, &v, &w);
+                    VecAdd(&w, (Vec58 *)m->m_04.t);
                     col = 0xF04020;
                     if ((int)(b->m_00 << 26) >> 27 == 1) {
                         col = 0xFF40;

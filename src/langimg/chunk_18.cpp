@@ -139,19 +139,19 @@ struct Own18 {
     u8 m_16F[5];
 };
 
-void func_80098768(MATRIX *m, Vec18 *v, Vec18 *out);
-Vec18 *func_800997D0(Vec18 *v, Vec18 *a);
-void func_80097E4C(void *a, int x, int y, int z);
+void VecRotate(MATRIX *m, Vec18 *v, Vec18 *out);
+Vec18 *VecAdd(Vec18 *v, Vec18 *a);
+void MatRotation(void *a, int x, int y, int z);
 int func_8001B350(Sound18 *s, Vec18 *v);
 int func_8001AFF4(void *s, Vec18 *v, Vec18 *n);
 void func_80096E28(void *e, Vec18 *out, int shift);
-Vec18 *func_80099D48(Vec18 *v, int shift);
-Vec18 *func_800998D0(Vec18 *out, Vec18 *a, Vec18 *b);
-int func_8009923C(Vec18 *v);
-Vec18 *func_80099DCC(Vec18 *d, Vec18 *s, int k);
-int func_80099B88(Vec18 *a, Vec18 *b);
-Vec18 *func_8009964C(Vec18 *v, int k);
-Vec18 *func_80099834(Vec18 *v, Vec18 *a);
+Vec18 *VecShr(Vec18 *v, int shift);
+Vec18 *VecSubTo(Vec18 *out, Vec18 *a, Vec18 *b);
+int VecLength(Vec18 *v);
+Vec18 *VecShrTo(Vec18 *d, Vec18 *s, int k);
+int VecDotFix(Vec18 *a, Vec18 *b);
+Vec18 *VecMul(Vec18 *v, int k);
+Vec18 *VecSub(Vec18 *v, Vec18 *a);
 void func_80035518(Shape18 *o);
 
 // A menu's page: its entries
@@ -261,7 +261,7 @@ void func_80035518(Shape18 *o) {
                 if (r == -1) {
                     int h = func_8001AFF4(p->m_34.m_00, &a, &p->m_48);
 
-                    func_80099D48(&p->m_48, 12);
+                    VecShr(&p->m_48, 12);
                     if (a.y < h) {
                         hit = 2;
                         a.y = h;
@@ -270,23 +270,23 @@ void func_80035518(Shape18 *o) {
                     func_80096E28((char *)p->m_34.m_00 + (r * 4 + 0x1C), &p->m_48, 14);
                     hit = 1;
                 }
-                func_800998D0(&c, &b, &a);
+                VecSubTo(&c, &b, &a);
                 k++;
-            } while (0x19000 < func_8009923C(&c) && k < 50);
+            } while (0x19000 < VecLength(&c) && k < 50);
             if (hit) {
                 int l;
 
-                func_80099DCC(&c, &p->m_48, 2);
+                VecShrTo(&c, &p->m_48, 2);
                 VecCopyL18(&p->m_1C, &c);
-                func_800998D0(&c, &b, &a);
-                l = func_80099B88(&c, &p->m_1C) - 10;
+                VecSubTo(&c, &b, &a);
+                l = VecDotFix(&c, &p->m_1C) - 10;
                 d = p->m_1C;
-                func_8009964C(&d, l + (l >> 3));
-                func_80099D48(&d, 12);
-                func_80099834(&c, &d);
-                func_800997D0(&a, &c);
+                VecMul(&d, l + (l >> 3));
+                VecShr(&d, 12);
+                VecSub(&c, &d);
+                VecAdd(&a, &c);
                 p->m_00 = 1;
-                func_80099834(&a, &b);
+                VecSub(&a, &b);
                 acc.x = Abs18(a.x) > Abs18(acc.x) ? a.x : acc.x;
                 acc.y = Abs18(a.y) > Abs18(acc.y) ? a.y : acc.y;
                 acc.z = Abs18(a.z) > Abs18(acc.z) ? a.z : acc.z;
@@ -296,9 +296,9 @@ void func_80035518(Shape18 *o) {
         iter++;
         p = o->m_00;
         for (i = 0; i < o->m_04; i++, p++) {
-            func_800997D0(&p->m_10, &acc);
+            VecAdd(&p->m_10, &acc);
         }
-        func_800997D0(&pos, &acc);
+        VecAdd(&pos, &acc);
     } while (moved && iter < 3);
     {
         Vec18 *s = &pos;
@@ -330,14 +330,14 @@ extern int D_800D6100; // the frame's time
 struct Quat18 {
     s16 v[4];
 };
-MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
-void func_8009887C(long *in, long *out);
-Vec18 *func_80099718(Vec18 *out, Vec18 *v, int k);
-void func_80098E9C(Vec18 *v);
-Vec18 *func_80099690(Vec18 *v, int k);
-Vec18 *func_80099908(Vec18 *d, Vec18 *a, Vec18 *b);
+MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
+void VecRotateGte(long *in, long *out);
+Vec18 *VecMulTo(Vec18 *out, Vec18 *v, int k);
+void VecNormalize(Vec18 *v);
+Vec18 *VecDiv(Vec18 *v, int k);
+Vec18 *VecCrossFix(Vec18 *d, Vec18 *a, Vec18 *b);
 Quat18 *func_80098968(Quat18 *d, Vec18 *v, s16 a);
-void func_80098BD8(Quat18 *q, MATRIX *m);
+void QuatMatrix(Quat18 *q, MATRIX *m);
 SVECTOR *func_800984A0(MATRIX *m, SVECTOR *r);
 void func_80035904(Shape18 *o);
 }
@@ -355,12 +355,12 @@ static inline void SAdd18(SVECTOR *a, SVECTOR *b) {
 
 // out = m v, without and with its translation
 static inline Vec18 *Apply18v(Vec18 *out, MATRIX *m, Vec18 *v) {
-    func_80098768(m, v, out);
+    VecRotate(m, v, out);
     return out;
 }
 
 static inline Vec18 *ApplyR18(Vec18 *out, MATRIX *m, Vec18 *v) {
-    func_800997D0(Apply18v(out, m, v), (Vec18 *)m->t);
+    VecAdd(Apply18v(out, m, v), (Vec18 *)m->t);
     return out;
 }
 
@@ -370,15 +370,15 @@ static inline Vec18 *ApplyR18(Vec18 *out, MATRIX *m, Vec18 *v) {
     { \
         Vec18 d, rc; \
 \
-        func_800998D0(&d, c, ApplyR18(&rc, &r, c)); \
+        VecSubTo(&d, c, ApplyR18(&rc, &r, c)); \
         VecCopyL18((Vec18 *)r.t, &d); \
     } \
     { \
         MATRIX n; \
 \
-        func_80098674(&r, &o->m_60, &n); \
-        func_8009887C(o->m_60.t, n.t); \
-        func_800997D0((Vec18 *)n.t, (Vec18 *)r.t); \
+        MatMul(&r, &o->m_60, &n); \
+        VecRotateGte(o->m_60.t, n.t); \
+        VecAdd((Vec18 *)n.t, (Vec18 *)r.t); \
         o->m_60 = n; \
     }
 
@@ -401,7 +401,7 @@ static inline SVECTOR Angles18(MATRIX *m) {
 
 // The shape's spin given a turn by q
 static inline void Kick18(Shape18 *o, Quat18 *q, MATRIX *m) {
-    func_80098BD8(q, m);
+    QuatMatrix(q, m);
     o->m_08.vx *= 3;
     o->m_08.vy *= 3;
     o->m_08.vz *= 3;
@@ -479,21 +479,21 @@ void func_80035904(Shape18 *o) {
 
         func_800372E8(&r, &o->m_08);
         r.t[0] = r.t[1] = r.t[2] = 0;
-        func_800998D0(&d, &o->m_44, ApplyR18(&rc, &r, &o->m_44));
+        VecSubTo(&d, &o->m_44, ApplyR18(&rc, &r, &o->m_44));
         VecCopyL18((Vec18 *)r.t, &d);
-        func_80098674(&r, &o->m_60, &n);
-        func_8009887C(o->m_60.t, n.t);
-        func_800997D0((Vec18 *)n.t, (Vec18 *)r.t);
+        MatMul(&r, &o->m_60, &n);
+        VecRotateGte(o->m_60.t, n.t);
+        VecAdd((Vec18 *)n.t, (Vec18 *)r.t);
         o->m_60 = n;
     }
         sp = &o->m_50;
         break;
     case 2:
         VecCopyL18(&nrm, &pts[0]->m_1C);
-        func_800997D0(&nrm, &pts[1]->m_1C);
-        func_80098E9C(&nrm);
+        VecAdd(&nrm, &pts[1]->m_1C);
+        VecNormalize(&nrm);
         sp = &o->m_50;
-        if (func_80099B88(&nrm, sp) > 0) {
+        if (VecDotFix(&nrm, sp) > 0) {
             pts[0]->m_00 = 0;
             pts[1]->m_00 = 0;
             break;
@@ -502,24 +502,24 @@ void func_80035904(Shape18 *o) {
             Vec18 v, a, b, c0, c1, e;
 
             v = vel;
-            func_80098E9C(&v);
+            VecNormalize(&v);
             a = pts[0]->m_10;
-            func_80099834(&a, &o->m_44);
+            VecSub(&a, &o->m_44);
             b = pts[1]->m_10;
-            func_80099834(&b, &o->m_44);
-            func_80099908(&c0, &vel, &a);
-            func_80099908(&c1, &vel, &b);
+            VecSub(&b, &o->m_44);
+            VecCrossFix(&c0, &vel, &a);
+            VecCrossFix(&c1, &vel, &b);
             e = pts[0]->m_10;
-            func_80099834(&e, &pts[1]->m_10);
-            func_80098E9C(&e);
-            if (func_80099B88(&c0, &c1) < 0 || o->m_C1) {
+            VecSub(&e, &pts[1]->m_10);
+            VecNormalize(&e);
+            if (VecDotFix(&c0, &c1) < 0 || o->m_C1) {
                 Vec18 f;
                 Quat18 q;
                 int k;
 
-                func_80099908(&f, &e, &a);
-                func_80098E9C(&f);
-                k = func_80099B88(&f, &vel) * 0x66 >> 12;
+                VecCrossFix(&f, &e, &a);
+                VecNormalize(&f);
+                k = VecDotFix(&f, &vel) * 0x66 >> 12;
                 k <<= 12;
                 k = (k / ((pts[0]->m_28 + pts[1]->m_28) >> 1) << 12) / 12868;
                 func_80098968(&q, &e, 0x1000 - (k & 0xFFF));
@@ -534,7 +534,7 @@ void func_80035904(Shape18 *o) {
                 pts[1]->m_00 = 0;
                 break;
             }
-            if (func_80099B88(&vel, &e) > 0) {
+            if (VecDotFix(&vel, &e) > 0) {
                 pts[1]->m_00 = 0;
             } else {
                 pts[0]->m_00 = 0;
@@ -548,13 +548,13 @@ void func_80035904(Shape18 *o) {
 
         VecCopyL18(&nrm, &pts[0]->m_1C);
         c = o->m_44;
-        func_80099834(&c, &pts[0]->m_10);
-        func_80099908(&ax, &c, &vel);
-        func_80098E9C(&ax);
-        func_80099908(&t, &ax, &c);
-        func_80098E9C(&t);
+        VecSub(&c, &pts[0]->m_10);
+        VecCrossFix(&ax, &c, &vel);
+        VecNormalize(&ax);
+        VecCrossFix(&t, &ax, &c);
+        VecNormalize(&t);
         sp = &o->m_50;
-        k = func_80099B88(sp, &t) * 0x66 >> 12 << 12;
+        k = VecDotFix(sp, &t) * 0x66 >> 12 << 12;
         k = (k / pts[0]->m_28 << 12) / 12868;
         if (k > 0x1000) {
             k = 0x1000;
@@ -581,35 +581,35 @@ void func_80035904(Shape18 *o) {
         nrm.y = 0;
         nrm.z = 0;
         for (i = 0; i < n; i++) {
-            func_800997D0(&nrm, &pts[i]->m_1C);
+            VecAdd(&nrm, &pts[i]->m_1C);
         }
-        func_80099690(&nrm, n);
-        func_80098E9C(&nrm);
+        VecDiv(&nrm, n);
+        VecNormalize(&nrm);
         o->m_50.y -= 0x4C8;
         for (i = 0; i < n; i++) {
             pts[i]->m_00 = 0;
         }
         sp = &o->m_50;
-        func_80099718(&f, &nrm, func_80099B88(&nrm, sp));
-        func_80099D48(&f, 12);
-        func_80099834(sp, &f);
+        VecMulTo(&f, &nrm, VecDotFix(&nrm, sp));
+        VecShr(&f, 12);
+        VecSub(sp, &f);
         k = 2500;
-        k = (int)((u32)func_8009923C(&f) >> 12) * k / 25;
+        k = (int)((u32)VecLength(&f) >> 12) * k / 25;
         if (k > 2500) {
             k = 2500;
         }
-        func_8009964C(&f, k);
-        func_80099D48(&f, 12);
-        if ((u32)func_8009923C(&f) > 1000) {
-            func_80099834(sp, &f);
+        VecMul(&f, k);
+        VecShr(&f, 12);
+        if ((u32)VecLength(&f) > 1000) {
+            VecSub(sp, &f);
             c.x = 0;
             c.y = 0;
             c.z = 0;
             for (i = 0; i < n; i++) {
-                func_800997D0(&c, &pts[i]->m_10);
+                VecAdd(&c, &pts[i]->m_10);
             }
             do {
-                func_80099690(&c, n);
+                VecDiv(&c, n);
             } while (0);
             {
                 MATRIX r;
@@ -626,11 +626,11 @@ void func_80035904(Shape18 *o) {
         Vec18 pos, d, c, b, a;
 
         VecCopyL18(&pos, (Vec18 *)o->m_60.t);
-        func_80099718(&a, sp, 0x66);
-        func_80099DCC(&b, &a, 12);
-        func_80099718(&c, &b, dt);
-        func_80099DCC(&d, &c, 12);
-        func_800997D0(&pos, &d);
+        VecMulTo(&a, sp, 0x66);
+        VecShrTo(&b, &a, 12);
+        VecMulTo(&c, &b, dt);
+        VecShrTo(&d, &c, 12);
+        VecAdd(&pos, &d);
         if (n != 0 && o->m_06 != n) {
             o->m_C3 = 1;
         } else {
@@ -642,19 +642,19 @@ void func_80035904(Shape18 *o) {
         o->m_06 = n;
         o->m_50.y -= dt * 0x4C8 >> 12;
         VecCopyL18((Vec18 *)o->m_60.t, &pos);
-        func_800998D0(&d, &o->m_38, &pos);
-        if ((u32)func_8009923C(&d) < 1000) {
+        VecSubTo(&d, &o->m_38, &pos);
+        if ((u32)VecLength(&d) < 1000) {
             o->m_07 = 1;
         }
         VecCopyL18(&o->m_38, &pos);
-        if (o->m_C2 || (u32)func_8009923C(sp) < 1000) {
+        if (o->m_C2 || (u32)VecLength(sp) < 1000) {
             o->m_08.vx = o->m_08.vx * 0x36B >> 10;
             o->m_08.vy = o->m_08.vy * 0x36B >> 10;
             o->m_08.vz = o->m_08.vz * 0x36B >> 10;
             d = o->m_50;
-            func_8009964C(&d, 0x1F0);
-            func_80099D48(&d, 12);
-            func_80099834(sp, &d);
+            VecMul(&d, 0x1F0);
+            VecShr(&d, 12);
+            VecSub(sp, &d);
         }
     }
 }
@@ -669,12 +669,12 @@ void func_8003674C(Shape18 *o) {
     for (i = 0; i < o->m_04; i++) {
         Pt18 *p = &o->m_00[i];
 
-        func_80098768(&o->m_60, &p->m_04, &t);
-        func_800997D0(&t, (Vec18 *)o->m_60.t);
+        VecRotate(&o->m_60, &p->m_04, &t);
+        VecAdd(&t, (Vec18 *)o->m_60.t);
         VecCopyL18(&p->m_10, &t);
     }
-    func_80098768(&o->m_60, &o->m_18, &t);
-    func_800997D0(&t, (Vec18 *)o->m_60.t);
+    VecRotate(&o->m_60, &o->m_18, &t);
+    VecAdd(&t, (Vec18 *)o->m_60.t);
     VecCopyL18(&o->m_44, &t);
 }
 
@@ -719,16 +719,16 @@ void func_80036850(Own18 *o) {
 // sum, and the abs tests are the branchless macro.
 // Group 2n: the two packed vectors' fields read into locals first (x, y, z, then each times 4):
 // the original extracts all three before it scales them, 172 to 156 aligned.
-// Group 2o: func_8009975C declared void here (only this function's C calls it), 154.
+// Group 2o: VecDivTo declared void here (only this function's C calls it), 154.
 extern "C" {
 extern s8 D_800C75FC[];
 extern s8 D_800C7601[];
-Vec18 *func_80099718(Vec18 *out, Vec18 *v, int k);
-void func_8009975C(Vec18 *out, Vec18 *v, int k);
-Vec18 *func_80099898(Vec18 *out, Vec18 *a, Vec18 *b);
-MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
-void func_8009887C(long *in, long *out);
-Vec18 *func_80099DA0(Vec18 *d, Vec18 *s, int k);
+Vec18 *VecMulTo(Vec18 *out, Vec18 *v, int k);
+void VecDivTo(Vec18 *out, Vec18 *v, int k);
+Vec18 *VecAddTo(Vec18 *out, Vec18 *a, Vec18 *b);
+MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
+void VecRotateGte(long *in, long *out);
+Vec18 *VecShlTo(Vec18 *d, Vec18 *s, int k);
 void func_80036964(Shape18 *o);
 }
 
@@ -743,12 +743,12 @@ static inline void VecFromS18(Vec18 *d, SVECTOR *s) {
 }
 
 static inline void Apply18(Vec18 *out, MATRIX *m, Vec18 *v) {
-    func_80098768(m, v, out);
-    func_800997D0(out, (Vec18 *)m->t);
+    VecRotate(m, v, out);
+    VecAdd(out, (Vec18 *)m->t);
 }
 
 static inline void Rot18(MATRIX *m, SVECTOR *v) {
-    func_80097E4C(m, v->vx, v->vy, v->vz);
+    MatRotation(m, v->vx, v->vy, v->vz);
 }
 
 static inline void ZeroT18(MATRIX *m) {
@@ -760,9 +760,9 @@ static inline void ZeroT18(MATRIX *m) {
 static inline void Fall18(Vec18 *pe, Vec18 *sp) {
     Vec18 a, b;
 
-    func_80099718(&b, sp, 0xCC);
-    func_80099DCC(&a, &b, 12);
-    func_800997D0(pe, &a);
+    VecMulTo(&b, sp, 0xCC);
+    VecShrTo(&a, &b, 12);
+    VecAdd(pe, &a);
 }
 
 static inline void Aim18(Shape18 *o, Vec18 *pos, Vec18 *e, Vec18 *a, SVECTOR *u, Vec18 *b, Vec18 *c,
@@ -788,13 +788,13 @@ static inline void Aim18(Shape18 *o, Vec18 *pos, Vec18 *e, Vec18 *a, SVECTOR *u,
     }
     Rot18(m, u);
     ZeroT18(m);
-    func_80099898(&f, b, d);
+    VecAddTo(&f, b, d);
     VecCopyL18(e, &f);
     f = *e;
-    func_80099898(&g, a, c);
+    VecAddTo(&g, a, c);
     VecCopyL18(e, &g);
     Apply18(&g, m, e);
-    func_800997D0(&g, &f);
+    VecAdd(&g, &f);
     VecCopyL18((Vec18 *)o->m_114.t, pe);
     Apply18(pos, &o->m_114, &g);
 }
@@ -802,7 +802,7 @@ static inline void Aim18(Shape18 *o, Vec18 *pos, Vec18 *e, Vec18 *a, SVECTOR *u,
 #define ABS18(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
 // One frame of the shape's flight: moved by its speed, turned, and landed
-void func_80099DA0_void(Vec18 *d, Vec18 *s, int k) __asm__("func_80099DA0");
+void func_80099DA0_void(Vec18 *d, Vec18 *s, int k) __asm__("VecShlTo");
 void func_80036964(Shape18 *o) {
     Vec18 *sp = &o->m_D4;
     Vec18 *sp2 = sp;
@@ -828,9 +828,9 @@ void func_80036964(Shape18 *o) {
         } while (0);
         ZeroT18(&m);
         o->m_114 = m;
-        func_80098674(&o->m_80, &o->m_114, &n);
-        func_8009887C(o->m_114.t, n.t);
-        func_800997D0((Vec18 *)n.t, (Vec18 *)o->m_80.t);
+        MatMul(&o->m_80, &o->m_114, &n);
+        VecRotateGte(o->m_114.t, n.t);
+        VecAdd((Vec18 *)n.t, (Vec18 *)o->m_80.t);
         o->m_114 = n;
     }
     {
@@ -876,7 +876,7 @@ void func_80036964(Shape18 *o) {
         if (r == -1) {
             int h = func_8001AFF4(o->m_134.m_00, &pos, &o->m_148) + 0x333;
 
-            func_80099D48(&o->m_148, 12);
+            VecShr(&o->m_148, 12);
             if (pos.y < h) {
                 pos.y = h;
                 hit = 2;
@@ -893,29 +893,29 @@ void func_80036964(Shape18 *o) {
         int l;
 
         d = last;
-        func_80099834(&d, &pos);
-        l = func_80099B88(&d, &o->m_148) - 10;
+        VecSub(&d, &pos);
+        l = VecDotFix(&d, &o->m_148) - 10;
         n = o->m_148;
-        func_8009964C(&n, l >> 2);
-        func_80099D48(&n, 14);
-        func_80099834(&d, &n);
+        VecMul(&n, l >> 2);
+        VecShr(&n, 14);
+        VecSub(&d, &n);
         if (hit == 1) {
-            func_80099834(&d, &n);
+            VecSub(&d, &n);
         }
-        func_800997D0(&pos, &d);
-        func_800998D0(&e, &pos, &last);
-        func_800997D0(&o->m_E8, &e);
-        l = func_80099B88(sp, &o->m_148);
+        VecAdd(&pos, &d);
+        VecSubTo(&e, &pos, &last);
+        VecAdd(&o->m_E8, &e);
+        l = VecDotFix(sp, &o->m_148);
         n = o->m_148;
-        func_8009964C(&n, l >> 2);
-        func_80099D48(&n, 14);
+        VecMul(&n, l >> 2);
+        VecShr(&n, 14);
         if ((u8)(o->m_16C - 4) < 2) {
             int u;
 
             e.x = o->m_D4.x;
             e.y = 0;
             e.z = o->m_D4.z;
-            u = (u32)func_8009923C(&e) >> 12;
+            u = (u32)VecLength(&e) >> 12;
             if (u >= 2) {
                 if (hit != 2) {
                     goto turn;
@@ -923,15 +923,15 @@ void func_80036964(Shape18 *o) {
                 o->m_10.vy += (u << 12) / 360;
             }
             if (hit == 2) {
-                func_80099D48(&n, 1);
+                VecShr(&n, 1);
             }
         turn:
-            func_80099834(sp, &n);
+            VecSub(sp, &n);
             {
                 Vec18 a, b;
 
-                func_80099718(&a, sp, 0xF33);
-                func_8009975C(&b, &a, 0x1000);
+                VecMulTo(&a, sp, 0xF33);
+                VecDivTo(&b, &a, 0x1000);
                 VecCopyL18(sp, &b);
             }
             if (hit == 1 && o->m_168 && ABS18(o->m_D4.x) > 3000 && ABS18(o->m_D4.z) > 3000 &&
@@ -943,11 +943,11 @@ void func_80036964(Shape18 *o) {
                 o->m_16D = 1;
             }
         } else {
-            func_80099834(sp2, &n);
-            func_80099DCC(&e, &n, 1);
-            func_80099834(sp2, &e);
-            func_8009964C(sp2, 0xDAC);
-            func_80099D48(sp2, 12);
+            VecSub(sp2, &n);
+            VecShrTo(&e, &n, 1);
+            VecSub(sp2, &e);
+            VecMul(sp2, 0xDAC);
+            VecShr(sp2, 12);
         }
         if (o->m_154->m_189 >= 0) {
             int c = o->m_16C;
@@ -975,7 +975,7 @@ void func_80036964(Shape18 *o) {
         o->m_D4.x >>= 12;
         o->m_D4.z >>= 12;
     }
-    o->m_E4 = func_8009923C(sp);
+    o->m_E4 = VecLength(sp);
     VecCopyL18((Vec18 *)o->m_114.t, &o->m_E8);
 }
 #else
@@ -983,7 +983,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80036964);
 #endif
 
 void func_800372E8(void *a, SVECTOR *v) {
-    func_80097E4C(a, v->vx, v->vy, v->vz);
+    MatRotation(a, v->vx, v->vy, v->vz);
 }
 
 void func_80037318(Menu18 *o, void *s, int dir, Item18 *it) {

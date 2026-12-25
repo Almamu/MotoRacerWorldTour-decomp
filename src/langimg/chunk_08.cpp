@@ -133,13 +133,13 @@ Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
 void func_80022D44(Vector3 *v, int shift, int a, int b);
 void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs);
 int func_80022FA4(Vector3 *a, Vector3 *b, int s);
-Vector3 *func_80099B60(Vector3 *out, Vector3 *a, Vector3 *b, int shift); // a cross product
+Vector3 *VecCrossShiftCall(Vector3 *out, Vector3 *a, Vector3 *b, int shift); // a cross product
 void func_80023004(Vector3 *v, Vector3 n);
 void func_8002309C(Vector3 *v, Vector3 n);
 void func_80023140(Vector3 *v, int len, int shift);
-int func_80097A68(int a, int shift, int b);           // (a << shift) / b
-int func_8009931C(Vector3 *v);                        // its length
-Vector3 *func_800994F0(Vector3 *v, int a, int shift); // v * a >> shift
+int MathShlDiv(int a, int shift, int b);            // (a << shift) / b
+int VecLength64(Vector3 *v);                        // its length
+Vector3 *VecMulShift(Vector3 *v, int a, int shift); // v * a >> shift
 }
 
 // What an animation channel's m_04 points at, for func_80022454: a joint's
@@ -233,12 +233,12 @@ static inline void VecLoad08(Vector3 *d, Vector3 *s) {
 
 extern "C" {
 void PoseBlend4(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
-void func_800980F4(MATRIX *m);
+void MatInvert(MATRIX *m);
 int func_8006BBC4(AnimChan *c, int dt);
 extern int D_800D6100; // the frame's time
 void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag);
 void func_80051940(PoseObj *o, int x);
-int func_80098D1C(int i);
+int Rand(int i);
 }
 
 static inline void Look08(PoseInput *in, Vector3 *v, MATRIX *m, Vector3 *rr) {
@@ -246,8 +246,8 @@ static inline void Look08(PoseInput *in, Vector3 *v, MATRIX *m, Vector3 *rr) {
     RotY08(m, -in->m_72);
     VecZero(rr);
     VecZero((Vector3 *)m->t);
-    func_80098768(m, &v->vx, &rr->vx);
-    func_800997D0(&rr->vx, m->t);
+    VecRotate(m, &v->vx, &rr->vx);
+    VecAdd(&rr->vx, m->t);
     VecLoad08(v, rr);
 }
 
@@ -269,11 +269,11 @@ static inline void Place08(PoseObj *o, PoseInput *in, Vector3 *a, SVECTOR *s1, S
     pm = m2;
     VecZero08((Vector3 *)m2->t);
     VecLoad08((Vector3 *)m2->t, t);
-    func_800980F4(pm);
-    func_80098768(m1, &a->vx, &bb->vx);
-    func_800997D0(&bb->vx, m1->t);
-    func_80098768(pm, &bb->vx, &cc->vx);
-    func_800997D0(&cc->vx, m2->t);
+    MatInvert(pm);
+    VecRotate(m1, &a->vx, &bb->vx);
+    VecAdd(&bb->vx, m1->t);
+    VecRotate(pm, &bb->vx, &cc->vx);
+    VecAdd(&cc->vx, m2->t);
     func_80022D04(sv, cc);
     SVecCopy08((SVec08 *)&((JointPos08 *)o->m_3A8.m_10)->m_18, sv);
 }
@@ -481,7 +481,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
         int sp = in->m_110;
 
         if (sp >= 0x1000) {
-            r = func_80098D1C(1) * amp / 32767;
+            r = Rand(1) * amp / 32767;
             if (sp < n << 12) {
                 r = r * sp / n / 4096;
             }
@@ -754,17 +754,17 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
 extern "C" {
 void func_80022454(Pose *p, PoseObj *o, PoseAnims *an);
 void PoseBlend4(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
-Vector3 *func_800997A4(Vector3 *a, Vector3 *b);
-Vector3 *func_8009975C(Vector3 *out, Vector3 *v, int k);
-void func_800980F4(MATRIX *m);
+Vector3 *VecNegTo(Vector3 *a, Vector3 *b);
+Vector3 *VecDivTo(Vector3 *out, Vector3 *v, int k);
+void MatInvert(MATRIX *m);
 int func_8006BBC4(AnimChan *c, int dt);
 extern int D_800D6100; // the frame's time
 }
 
 // A point turned by a matrix and moved by its translation (as Look08)
 static inline void Xform08(MATRIX *m, Vector3 *v, Vector3 *r) {
-    func_80098768(m, &v->vx, &r->vx);
-    func_800997D0(&r->vx, m->t);
+    VecRotate(m, &v->vx, &r->vx);
+    VecAdd(&r->vx, m->t);
 }
 
 // The matrix of three angles, through an inline: the matrix's address goes
@@ -834,14 +834,14 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
     VecZero08((Vector3 *)m.t);
     VecLoad08((Vector3 *)m.t, &in->m_64);
     m2 = m;
-    func_800980F4(&m2);
+    MatInvert(&m2);
     Xform08(&m2, &p->m_18, &a);
-    func_800997A4(&b, &a);
-    func_800998D0(&c, &b, &p->m_24);
+    VecNegTo(&b, &a);
+    VecSubTo(&c, &b, &p->m_24);
     {
         Vector3 *pd = &d;
-        func_800997A4(&e, &b);
-        func_8009975C(pd, &e, p->m_132);
+        VecNegTo(&e, &b);
+        VecDivTo(pd, &e, p->m_132);
         VecZero(&z);
         Xform08(&m, &z, &e);
         VecCopy(&p->m_18, &e);
@@ -1001,7 +1001,7 @@ void func_80022CCC(void) {
 }
 
 void func_80022CD4(MATRIX *a, SVECTOR *v) {
-    func_80097E4C(a, v->vx, v->vy, v->vz);
+    MatRotation(a, v->vx, v->vy, v->vz);
 }
 
 void func_80022D04(SVECTOR *out, Vector3 *in) {
@@ -1032,8 +1032,8 @@ void func_80022D44(Vector3 *v, int shift, int a, int b) {
     func_80022D20(&t, v);
     one = 1 << shift;
     func_80023140(&t, one, shift);
-    func_800994F0(&t, a << (shift - b), shift);
-    func_800997D0(&v->vx, &t.vx);
+    VecMulShift(&t, a << (shift - b), shift);
+    VecAdd(&v->vx, &t.vx);
     func_80023140(v, one, shift);
 }
 
@@ -1077,16 +1077,16 @@ void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs) {
     if (b) {
         func_80022D20(&t, v);
         func_80023140(&t, 1 << shift, shift);
-        func_800994F0(&t, cb << (shift - bs), shift);
-        func_800997D0(&v->vx, &t.vx);
+        VecMulShift(&t, cb << (shift - bs), shift);
+        VecAdd(&v->vx, &t.vx);
         still = 0;
     }
     if (ca) {
         func_80022D20(&t, v);
-        func_80099B60(&u, &t, v, shift);
+        VecCrossShiftCall(&u, &t, v, shift);
         func_80023140(&u, 1 << shift, shift);
-        func_800994F0(&u, ca << (shift - as), shift);
-        func_800997D0(&v->vx, &u.vx);
+        VecMulShift(&u, ca << (shift - as), shift);
+        VecAdd(&v->vx, &u.vx);
         still = 0;
     }
     if (!still) {
@@ -1120,17 +1120,17 @@ void func_8002309C(Vector3 *v, Vector3 n) {
         int a = MULSHIFT(v->vx, n.vx, 26);
 
         y = a + MULSHIFT(v->vz, n.vz, 26);
-        y = -func_80097A68(y, 26, n.vy);
+        y = -MathShlDiv(y, 26, n.vy);
     }
     v->vy = y;
 }
 
 /* v scaled to the length len. */
 void func_80023140(Vector3 *v, int len, int shift) {
-    int l = func_8009931C(v);
+    int l = VecLength64(v);
 
     if (l) {
-        int f = func_80097A68(len, shift, l);
+        int f = MathShlDiv(len, shift, l);
 
         v->vx = MULSHIFT(v->vx, f, shift);
         v->vy = MULSHIFT(v->vy, f, shift);

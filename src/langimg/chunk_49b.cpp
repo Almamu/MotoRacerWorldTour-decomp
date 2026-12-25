@@ -206,16 +206,16 @@ void func_80074D20(void);
 void func_80074D28(void);
 Obj49 *func_80074D30(Obj49 *o);
 void func_80074D78(Obj49 *o, int f);
-int func_80098D1C(int i);
+int Rand(int i);
 Lnk49 *func_80074924(Obj49 *o);
 void func_800747A8(Obj49 *o, int dir, int *t, int n);
 int func_80074AC8(Obj49 *o);
 void func_800746B0(Obj49 *o, int dflt, int dir, int e, int sub);
-Vec49 *func_8009964C(Vec49 *v, int k); // v * k, returns v
-void func_80099D48(Vec49 *v, int s);
-Vec49 *func_800997D0(Vec49 *v, Vec49 *a);
-Vec49 *func_800998D0(Vec49 *out, Vec49 *a, Vec49 *b);
-int func_8009923C(Vec49 *v);
+Vec49 *VecMul(Vec49 *v, int k); // v * k, returns v
+void VecShr(Vec49 *v, int s);
+Vec49 *VecAdd(Vec49 *v, Vec49 *a);
+Vec49 *VecSubTo(Vec49 *out, Vec49 *a, Vec49 *b);
+int VecLength(Vec49 *v);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t);
 void func_80063C60(Pos49 *o, u8 *p, Vec49 *v, int a, int k, int b, int d);
@@ -223,7 +223,7 @@ void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t);
 int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 *skip, int skipv,
                   int kind);
 void func_80076504(short *a, short b);
-int func_80099E3C(Vec49 *a, Vec49 *b);
+int VecNotEqual(Vec49 *a, Vec49 *b);
 void func_800758F4(Obj49k *o);
 void func_80075A1C(Obj49k *o);
 void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub);
@@ -414,8 +414,8 @@ Lnk49 *func_80074924(Obj49 *o) {
         break;
     }
     case 3:
-        n = func_80098D1C(5) & 0xF;
-        o->m_0Cf.m_a = (func_80098D1C(5) & 2) - 1;
+        n = Rand(5) & 0xF;
+        o->m_0Cf.m_a = (Rand(5) & 2) - 1;
         break;
     }
     if (n) {
@@ -598,7 +598,7 @@ void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub) {
         VecCopyL49(&a, p->m_14);
         VecCopyL49(&b, k->m_14);
         f = 0;
-        if (e || func_80099E3C(&o->m_50, &b)) {
+        if (e || VecNotEqual(&o->m_50, &b)) {
             f = 1;
         }
         k->m_1Cf.m_a = f;

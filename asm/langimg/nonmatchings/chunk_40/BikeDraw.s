@@ -148,7 +148,7 @@ glabel BikeDraw
     /* 502F0 80061AE0 6400ABAF */  sw         $t3, 0x64($sp)
     /* 502F4 80061AE4 6800ACAF */  sw         $t4, 0x68($sp)
     /* 502F8 80061AE8 6C00ADAF */  sw         $t5, 0x6C($sp)
-    /* 502FC 80061AEC 9D61020C */  jal        func_80098674
+    /* 502FC 80061AEC 9D61020C */  jal        MatMul
     /* 50300 80061AF0 1000A627 */   addiu     $a2, $sp, 0x10
     /* 50304 80061AF4 7000A427 */  addiu      $a0, $sp, 0x70
     /* 50308 80061AF8 2400B027 */  addiu      $s0, $sp, 0x24
@@ -166,10 +166,10 @@ glabel BikeDraw
     /* 50338 80061B28 7000A9AF */  sw         $t1, 0x70($sp)
     /* 5033C 80061B2C 7400A8AF */  sw         $t0, 0x74($sp)
     /* 50340 80061B30 2338E600 */  subu       $a3, $a3, $a2
-    /* 50344 80061B34 1F62020C */  jal        func_8009887C
+    /* 50344 80061B34 1F62020C */  jal        VecRotateGte
     /* 50348 80061B38 7800A7AF */   sw        $a3, 0x78($sp)
     /* 5034C 80061B3C 21200002 */  addu       $a0, $s0, $zero
-    /* 50350 80061B40 7165020C */  jal        func_800995C4
+    /* 50350 80061B40 7165020C */  jal        VecMulFix
     /* 50354 80061B44 00010524 */   addiu     $a1, $zero, 0x100
     /* 50358 80061B48 0000438E */  lw         $v1, 0x0($s2)
     /* 5035C 80061B4C 01000224 */  addiu      $v0, $zero, 0x1
@@ -364,7 +364,7 @@ glabel BikeDraw
     /* 50624 80061E14 6400AAAF */  sw         $t2, 0x64($sp)
     /* 50628 80061E18 6800ABAF */  sw         $t3, 0x68($sp)
     /* 5062C 80061E1C 6C00ACAF */  sw         $t4, 0x6C($sp)
-    /* 50630 80061E20 9D61020C */  jal        func_80098674
+    /* 50630 80061E20 9D61020C */  jal        MatMul
     /* 50634 80061E24 2130C002 */   addu      $a2, $s6, $zero
     /* 50638 80061E28 7000A427 */  addiu      $a0, $sp, 0x70
     /* 5063C 80061E2C 2400B027 */  addiu      $s0, $sp, 0x24
@@ -382,10 +382,10 @@ glabel BikeDraw
     /* 5066C 80061E5C 7000A9AF */  sw         $t1, 0x70($sp)
     /* 50670 80061E60 7400A8AF */  sw         $t0, 0x74($sp)
     /* 50674 80061E64 2338E600 */  subu       $a3, $a3, $a2
-    /* 50678 80061E68 1F62020C */  jal        func_8009887C
+    /* 50678 80061E68 1F62020C */  jal        VecRotateGte
     /* 5067C 80061E6C 7800A7AF */   sw        $a3, 0x78($sp)
     /* 50680 80061E70 21200002 */  addu       $a0, $s0, $zero
-    /* 50684 80061E74 7165020C */  jal        func_800995C4
+    /* 50684 80061E74 7165020C */  jal        VecMulFix
     /* 50688 80061E78 00010524 */   addiu     $a1, $zero, 0x100
     /* 5068C 80061E7C 0403A38E */  lw         $v1, 0x304($s5)
     /* 50690 80061E80 00000000 */  nop

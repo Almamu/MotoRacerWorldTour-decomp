@@ -244,7 +244,7 @@ Display *func_80078FC4(void *a, int b);
 void func_8001D1C4(void *r, void *a);
 void func_8001D23C(void *r, int a, int b, int c, int d);
 void func_80095F84(Cam21 *c);
-void func_80097F68(MATRIX *m, SVECTOR *r);
+void MatRotationV(MATRIX *m, SVECTOR *r);
 void func_8007857C(View21 *v);
 void func_800788D8(View21 *v);
 void func_8001DA44(void *r, MATRIX *m);
@@ -375,7 +375,7 @@ void func_8003B850(Scene21 *s, int state) {
                 Vector3 t;
 
                 func_800167F8(q, &r);
-                func_80097F68(&v->m_00, &r);
+                MatRotationV(&v->m_00, &r);
                 t = (q)->m_pos;
                 fp = &v->m_F8;
                 VecCopyL21(fp, &t);

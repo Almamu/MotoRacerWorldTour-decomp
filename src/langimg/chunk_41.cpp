@@ -146,10 +146,10 @@ int func_80063A5C(Obj41 *o);
 void func_800643BC(Obj41 *o, int f);
 void func_80063848(Obj41 *d, Obj41 *s);
 void func_8006973C(Mat41 *m, SVec41 *a);
-Mat41 *func_80098674(Mat41 *a, Mat41 *b, Mat41 *out); // a product, returns out
-void func_8009887C(Vec41 *v, Vec41 *out);
-Vec41 *func_800997D0(Vec41 *v, Vec41 *a); // v += a, returns v
-Vec41 *func_80098768(Mat41 *m, Vec41 *v, Vec41 *out);
+Mat41 *MatMul(Mat41 *a, Mat41 *b, Mat41 *out); // a product, returns out
+void VecRotateGte(Vec41 *v, Vec41 *out);
+Vec41 *VecAdd(Vec41 *v, Vec41 *a); // v += a, returns v
+Vec41 *VecRotate(Mat41 *m, Vec41 *v, Vec41 *out);
 void func_800643E4(Obj41 *o);
 struct Mode41 {
     u8 m_00[0x3EC];
@@ -232,7 +232,7 @@ extern int D_800CB46C, D_800CB470, D_800CB474;
 extern int D_800D5F30;
 extern int D_800D5F4C;
 void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k);
-void func_80097E4C(void *a, int x, int y, int z);
+void MatRotation(void *a, int x, int y, int z);
 Obj41 *func_80062E40(Obj41 *o); // the base's constructor, returning this
 void func_800643E4(Obj41 *o);
 void func_8006348C(Obj41 *o, int *a, int *b);
@@ -246,15 +246,15 @@ struct Grid41 {
     Cel41 *m_04;
 };
 int func_8001A6AC(Grid41 *g, Vec41 *v, int a, int exact);
-int func_80097AC8(int x); // a square root
-void func_80099898(Vec41 *out, Vec41 *a, Vec41 *b);
+int MathSqrt(int x); // a square root
+void VecAddTo(Vec41 *out, Vec41 *a, Vec41 *b);
 void func_800634BC(Obj41 *o, Grid41 *g);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 extern int D_800CB448;
-void func_8009964C(Vec41 *v, int k);
-void func_80099D48(Vec41 *v, int shift);
-void func_800998D0(Vec41 *out, Vec41 *a, Vec41 *b);
-int func_8009923C(Vec41 *v);
+void VecMul(Vec41 *v, int k);
+void VecShr(Vec41 *v, int shift);
+void VecSubTo(Vec41 *out, Vec41 *a, Vec41 *b);
+int VecLength(Vec41 *v);
 void func_800650F8(Obj41 *o, int *out, Tab41 *t);
 void func_800642D0(Obj41 *o);
 Obj41 *func_80064340(Obj41 *o);
@@ -312,7 +312,7 @@ static inline void VecCopyL41(Vec41 *d, Vec41 *s) {
 static inline void Yaw41(Mat41 *m, Mat41 *r) {
     int a = r->m[0][2];
     int b = r->m[2][2];
-    int l = func_80097AC8(a * a + b * b);
+    int l = MathSqrt(a * a + b * b);
 
     if (l) {
         l = 0x1000000 / l;
@@ -362,14 +362,14 @@ static inline void Push41(St41 *s, Kind41 *c, Vec41 *p) {
 // A vector turned by m, and moved: one call each, so their address arguments are rebuilt
 // at each call (func_800634BC)
 static inline void Mul41(Mat41 *m, Vec41 *w, Vec41 *v) {
-    func_80098768(m, w, v);
+    VecRotate(m, w, v);
 }
 static inline void Add41(Vec41 *v, Vec41 *t) {
-    func_800997D0(v, t);
+    VecAdd(v, t);
 }
 /* The cells under the object and at 0x147A to either side, pushed into its states. The two
  * turns' calls are one-call inlines, so &v is built for each (its register born only at
- * func_80099898), with &m.t taken between the first two calls and &out before the turn. */
+ * VecAddTo), with &m.t taken between the first two calls and &out before the turn. */
 void func_800634BC(Obj41 *o, Grid41 *g) {
     Vec41 p;
     Mat41 m;
@@ -398,7 +398,7 @@ void func_800634BC(Obj41 *o, Grid41 *g) {
     Mul41(&m, &w, &v);
     mt = &m.t;
     Add41(&v, mt);
-    func_80099898(po, pos, &v);
+    VecAddTo(po, pos, &v);
     VecCopyL41(&p, &out);
     c = Cell41At(g, &p);
     Push41(o->m_224, c, &p);
@@ -406,7 +406,7 @@ void func_800634BC(Obj41 *o, Grid41 *g) {
     SetV41(&w2, 0, 0, 0x147A);
     Mul41(&m, &w2, &v);
     Add41(&v, mt);
-    func_800998D0(&out, pos, &v);
+    VecSubTo(&out, pos, &v);
     VecCopyL41(&p, &out);
     c = Cell41At(g, &p);
     Push41(o->m_228, c, &p);
@@ -533,14 +533,14 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
 
 extern "C" {
 extern Game41 *gRace;
-void func_80098E9C(Vec41 *v);
-Vec41 *func_80099718(Vec41 *d, Vec41 *s, int k);
-Vec41 *func_80099834(Vec41 *v, Vec41 *w); // v -= w
-int func_80099B88(Vec41 *a, Vec41 *b);    // a dot product
-Vec41 *func_800997A4(Vec41 *d, Vec41 *s); // d = -s
+void VecNormalize(Vec41 *v);
+Vec41 *VecMulTo(Vec41 *d, Vec41 *s, int k);
+Vec41 *VecSub(Vec41 *v, Vec41 *w);   // v -= w
+int VecDotFix(Vec41 *a, Vec41 *b);   // a dot product
+Vec41 *VecNegTo(Vec41 *d, Vec41 *s); // d = -s
 Vec41 *func_80022D20(Vec41 *out, Vec41 *in);
-void func_80099DCC(Vec41 *d, Vec41 *s, int k);
-Vec41 *func_800995C4(Vec41 *v, int a);
+void VecShrTo(Vec41 *d, Vec41 *s, int k);
+Vec41 *VecMulFix(Vec41 *v, int a);
 }
 
 // A vector copied field by field
@@ -567,12 +567,12 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     dn = *dir;
     sa = a;
     sp = o->m_10C;
-    func_80098E9C(&dn);
+    VecNormalize(&dn);
     w = *(Vec41 *)o->m_64;
     pu = &u;
-    func_80099718(&d2, &dn, 2);
-    func_80099898(&u, pos, &d2);
-    func_80099834(&w, &u);
+    VecMulTo(&d2, &dn, 2);
+    VecAddTo(&u, pos, &d2);
+    VecSub(&w, &u);
     w.y = 0;
     if (d < 0) {
         w.x = -w.x;
@@ -582,17 +582,17 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     u.y = 0;
     v = *dir;
     v.y = 0;
-    func_800998D0(&r, (Vec41 *)o->m_64, pos);
-    func_800998D0(&t, &v, &u);
-    dot = func_80099B88(&r, &t);
-    func_80099B88(pu, &w);
-    len = func_8009923C(&r);
+    VecSubTo(&r, (Vec41 *)o->m_64, pos);
+    VecSubTo(&t, &v, &u);
+    dot = VecDotFix(&r, &t);
+    VecDotFix(pu, &w);
+    len = VecLength(&r);
     flag = 0;
     if (dot > 0x400) {
         flag = 1;
     } else if (dot > 0 && len < 0x5000) {
         flag = 1;
-    } else if (func_80099B88(&r, &u) < 0 && len < 0x3000) {
+    } else if (VecDotFix(&r, &u) < 0 && len < 0x3000) {
         flag = 1;
     }
     VecCopyL41(&w, &r);
@@ -600,9 +600,9 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
         return;
     }
     e = u;
-    func_80099834(&e, &v);
-    if (func_80099B88(&e, &w) < 0) {
-        int l = func_8009923C(&e);
+    VecSub(&e, &v);
+    if (VecDotFix(&e, &w) < 0) {
+        int l = VecLength(&e);
 
         if (gRace->m_378->m_10->m_52C == 7) {
             lim = l;
@@ -620,14 +620,14 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     if (lim < 0x4000) {
         lim = 0x4000;
     }
-    func_800997A4(&n, &u);
-    func_80098E9C(&n);
+    VecNegTo(&n, &u);
+    VecNormalize(&n);
     func_80022D20(&side, &n);
     {
-        int p = (func_80099B88(&n, &w) << 12) / lim;
-        int q = (func_80099B88(&side, &w) << 12) / 0x3000;
+        int p = (VecDotFix(&n, &w) << 12) / lim;
+        int q = (VecDotFix(&side, &w) << 12) / 0x3000;
 
-        s1 = func_80097AC8(q * q + p * p);
+        s1 = MathSqrt(q * q + p * p);
     }
     if (s1 < 0xD55) {
         s1 = 0xD55;
@@ -646,36 +646,36 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     f = u;
     s1 *= 10000;
     s1 >>= 12;
-    func_80098E9C(&f);
-    func_8009964C(&f, func_80099B88(&f, &w));
-    func_80099D48(&f, 12);
-    func_80099834(&w, &f);
+    VecNormalize(&f);
+    VecMul(&f, VecDotFix(&f, &w));
+    VecShr(&f, 12);
+    VecSub(&w, &f);
     if (k < s1) {
         s1 = k;
     } else if (s1 < -k) {
         s1 = -k;
     }
     pw = &w;
-    func_80098E9C(pw);
-    func_8009964C(pw, s1);
-    func_80099D48(pw, 12);
+    VecNormalize(pw);
+    VecMul(pw, s1);
+    VecShr(pw, 12);
     w.y = 0;
     h.x = u.z;
     h.y = 0;
     h.z = -u.x;
-    if (func_80099B88(&h, pw) > 0) {
+    if (VecDotFix(&h, pw) > 0) {
         dst = &o->m_180;
     } else {
         dst = &o->m_18C;
     }
     if (other && a >= sp + 0x800) {
-        func_80099DCC(&h, pw, 2);
-        func_800997D0(&o->m_174, &h);
-        func_80099DCC(&h, pw, 2);
-        func_800997D0(dst, &h);
+        VecShrTo(&h, pw, 2);
+        VecAdd(&o->m_174, &h);
+        VecShrTo(&h, pw, 2);
+        VecAdd(dst, &h);
     } else {
-        func_800997D0(&o->m_174, pw);
-        func_800997D0(dst, pw);
+        VecAdd(&o->m_174, pw);
+        VecAdd(dst, pw);
     }
     hi = 0x2000;
     lo = 0x1000;
@@ -688,7 +688,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
         lo = 0x1800;
     }
     if (sp > 0x1000 && len < hi) {
-        int c = func_80099B88(&e, &w);
+        int c = VecDotFix(&e, &w);
 
         if (sa && c < 0) {
             Vec41 *q;
@@ -696,20 +696,20 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
             Vec41 *px;
 
             h = v;
-            func_80098E9C(&h);
-            l = func_8009923C(&u);
+            VecNormalize(&h);
+            l = VecLength(&u);
             q = &o->m_19C;
             VecCopyL41(q, &h);
-            func_8009964C(q, l >> 4);
-            func_80099D48(q, 8);
+            VecMul(q, l >> 4);
+            VecShr(q, 8);
             px = &x;
-            func_800997A4(&g, &u);
-            func_80099898(px, &g, q);
+            VecNegTo(&g, &u);
+            VecAddTo(px, &g, q);
             VecCopyL41(q, &x);
             if (lo < len) {
-                func_800995C4(q, ((hi - len) << 12) / (hi - lo));
+                VecMulFix(q, ((hi - len) << 12) / (hi - lo));
             }
-            func_80099DCC(px, q, 4);
+            VecShrTo(px, q, 4);
             VecCopy41(&o->m_1A8, &x);
         }
     }
@@ -724,7 +724,7 @@ void func_800642D0(Obj41 *o) {
 }
 
 void func_80064310(void *o, short *v) {
-    func_80097E4C(o, v[0], v[1], v[2]);
+    MatRotation(o, v[0], v[1], v[2]);
 }
 
 /* The constructor: the base's, the vtable, eight elements with empty constructors, its fields. */
@@ -814,13 +814,13 @@ static inline void Angles41(Obj41 *o) {
     o->m_2A0 = p[2];
     Rot41(&m3, &a, 0, o->m_29C, 0);
     Rot41(&m4, &b, -o->m_298, 0, 0);
-    func_80098674(&m3, &m4, &m2);
-    func_8009887C(&m4.t, &m2.t);
-    func_800997D0(MatTrans41(&m2), &m3.t);
+    MatMul(&m3, &m4, &m2);
+    VecRotateGte(&m4.t, &m2.t);
+    VecAdd(MatTrans41(&m2), &m3.t);
     Rot41(&m5, &c, 0, 0, -o->m_2A0);
-    func_80098674(&m2, &m5, &m1);
-    func_8009887C(&m5.t, &m1.t);
-    func_800997D0(&m1.t, MatTrans41(&m2));
+    MatMul(&m2, &m5, &m1);
+    VecRotateGte(&m5.t, &m1.t);
+    VecAdd(&m1.t, MatTrans41(&m2));
     o->m_2A4 = m1;
 }
 
@@ -834,8 +834,8 @@ void func_800643E4(Obj41 *o) {
         Vec41 *po = &out;
 
         SetVec41(&v, 0, 0, 0x1000);
-        func_80098768(m, &v, po);
-        func_800997D0(po, MatTrans41(&o->m_2A4));
+        VecRotate(m, &v, po);
+        VecAdd(po, MatTrans41(&o->m_2A4));
         VecCopyL41(&o->m_2FC, po);
         VecCopyL41(&o->m_2E4, &o->m_2FC);
         m->t.z = 0;
@@ -1152,9 +1152,9 @@ static inline void LanePt41(Row41 *r, int i, int k, Vec41 *out, Vec41 *d) {
     d->x = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][1];
     d->y = 0;
     d->z = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][0];
-    func_8009964C(d, r->m_08[k][i].m_07 << 9);
-    func_80099D48(d, 12);
-    func_800997D0(out, d);
+    VecMul(d, r->m_08[k][i].m_07 << 9);
+    VecShr(d, 12);
+    VecAdd(out, d);
 }
 
 /* Two sections' lane points and their height difference over the distance. */
@@ -1173,8 +1173,8 @@ void func_800650F8(Obj41 *o, int *out, Tab41 *t) {
         LanePt41(&t->m_28[o->m_1F4], i, o->m_210, &p, &d);
         LanePt41(&t->m_28[o->m_1FC], o->m_200, o->m_210, &q, &d);
         k = (h1 - h0) * ((h0 + h1) >> 1);
-        func_800998D0(&d, &q, &p);
-        k /= func_8009923C(&d);
+        VecSubTo(&d, &q, &p);
+        k /= VecLength(&d);
         *out = k;
         if (D_800CB448 < k) {
             *out = D_800CB448;
