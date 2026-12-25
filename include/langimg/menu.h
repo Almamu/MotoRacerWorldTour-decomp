@@ -60,7 +60,7 @@ struct Widget {
     Script *m_scripts;         // 0x30: run when it's pressed
     int m_scriptCount;
     int m_grey;     // 0x38: its colour when greyed out
-    s8 m_sounds[8]; // 0x3C: by the event (func_8003FC28's i), or -1 for the scene's
+    s8 m_sounds[8]; // 0x3C: by the event (ScenePlaySound's i), or -1 for the scene's
     u8 m_44[4];
 };
 // A widget's first word: its state, greyed out
@@ -133,42 +133,42 @@ struct WidgetGroup {
 };
 
 // chunk_18: the list selector stepped by dir
-void func_80037318(WidgetControl *c, ScenePage *p, int dir, Widget *w);
+void ControlListStep(WidgetControl *c, ScenePage *p, int dir, Widget *w);
 
 // chunk_19: the widgets' controls, values and focus
-void func_8003762C(Widget *w, ScenePage *p, WidgetList *l, int a);
-int func_8003781C(Widget *w, ScenePage *p, WidgetList *l, int a, int b);
-int func_80037C80(Widget *w);
-int func_80037CF8(Widget *w);
-int func_80037D58(Widget *w, int v);
-char *func_80037DC8(Widget *w, ScenePage *p);
-void func_80037E70(Widget *w, ScenePage *p, WidgetList *l, int a);
-void func_80038168(Widget *w, int k);
-void func_80038218(Widget *w);
-void func_8003828C(Widget *w);
-void func_80038300(WidgetText *w, Scene *s);
-void func_80038370(WidgetText *w, Scene *s);
-void func_800383D8(WidgetText *w, int i, Scene *s, ScenePage *p);
-void func_80038504(WidgetStepper *w, Scene *s);
-void func_800386B4(WidgetStepper *w, Scene *s, int mode);
-void func_80038828(WidgetStepper *w, Scene *s, int mode);
-int func_8003899C(WidgetList *l, int flag);
-void func_80038B24(WidgetList *l, Scene *s);
-void func_80038BBC(WidgetList *l, Scene *s);
-void func_80038CE4(WidgetList *l, Scene *s);
-void func_80038E0C(WidgetList *l, Scene *s);
-void func_80038F44(WidgetList *l, Scene *s);
-void func_8003907C(WidgetList *l, Scene *s);
+void WidgetControlsPress(Widget *w, ScenePage *p, WidgetList *l, int a);
+int WidgetControlsFocus(Widget *w, ScenePage *p, WidgetList *l, int a, int b);
+int WidgetSelected(Widget *w);
+int WidgetUnselected(Widget *w);
+int WidgetSetSelected(Widget *w, int v);
+char *WidgetSelectedName(Widget *w, ScenePage *p);
+void WidgetControlsLeave(Widget *w, ScenePage *p, WidgetList *l, int a);
+void WidgetSelectInit(Widget *w, int k);
+void WidgetLetterUp(Widget *w);
+void WidgetLetterDown(Widget *w);
+void WidgetTextNext(WidgetText *w, Scene *s);
+void WidgetTextPrev(WidgetText *w, Scene *s);
+void WidgetTextSelect(WidgetText *w, int i, Scene *s, ScenePage *p);
+void WidgetStepperShow(WidgetStepper *w, Scene *s);
+void WidgetStepperUp(WidgetStepper *w, Scene *s, int mode);
+void WidgetStepperDown(WidgetStepper *w, Scene *s, int mode);
+int WidgetListActive(WidgetList *l, int flag);
+void WidgetListShowSteppers(WidgetList *l, Scene *s);
+void WidgetListTextNext(WidgetList *l, Scene *s);
+void WidgetListTextPrev(WidgetList *l, Scene *s);
+void WidgetListLetterUp(WidgetList *l, Scene *s);
+void WidgetListLetterDown(WidgetList *l, Scene *s);
+void WidgetListFocusNext(WidgetList *l, Scene *s);
 
 // chunk_20
-void func_800394D8(WidgetList *l, Scene *s);
-void func_8003991C(WidgetList *l, ScenePage *p, int a, int b, int c, int d, int e);
-WidgetList *func_8003AB24(ScenePage *p, int g, int a, int b, int c, int d, int e);
-WidgetList *func_8003B038(ScenePage *p, int g, int a);
+void WidgetListFocusPrev(WidgetList *l, Scene *s);
+void WidgetListShow(WidgetList *l, ScenePage *p, int a, int b, int c, int d, int e);
+WidgetList *PageGroupShow(ScenePage *p, int g, int a, int b, int c, int d, int e);
+WidgetList *PageGroupList(ScenePage *p, int g, int a);
 
 // chunk_21: a widget pressed, and the back key
-void func_8003CDEC(Scene *s, WidgetList *l);
-void func_8003D334(Scene *s, WidgetList *l);
+void ScenePress(Scene *s, WidgetList *l);
+void SceneBackKey(Scene *s, WidgetList *l);
 }
 
 #endif

@@ -31,9 +31,9 @@ return 0 or 1, or nothing.
 | Function | State | Notes |
 |---|---|---|
 | `func_8003F6B8` | matches | a scene's items' object lists |
-| `func_8003F740` | matches | eight script handlers set by name |
+| `SceneBindScript` | matches | eight script handlers set by name |
 | `func_80040E98` | matches | the menu's frame by mode: the scene's pointer read before a store, the void method calls (Group 2d, wave 4) |
-| `func_8003FC28` | matches | a sound from one of two tables |
+| `ScenePlaySound` | matches | a sound from one of two tables |
 | `__7CModule` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
 | `_._7CModule` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
 | `func_8003FF70` | matches | a scene event: a name compared, two lists started |
@@ -63,7 +63,7 @@ return 0 or 1, or nothing.
 
 ## Near-misses and large functions pass
 
-- `func_8003F740` (314 instructions) matches, newly written: eight of the
+- `SceneBindScript` (314 instructions) matches, newly written: eight of the
   script's handlers (0x2C-byte entries at the scene's 0x74, now `Handlers23`)
   found by name and given their function and the scene, then four calls.
   The lookup is an inline function with its own result set to 0 and a
@@ -79,7 +79,7 @@ return 0 or 1, or nothing.
 
 ## Group 2, wave 2
 
-- `func_8003FC28` matches: -1 in a local set before the first test (`int
+- `ScenePlaySound` matches: -1 in a local set before the first test (`int
   none = -1;`, compared in both tests), and a `do { } while (0)` around
   the last test and its call, which gives the two values (-1 and the
   first table) the original's `$v1` and `$a3`. A workaround, from the
@@ -201,7 +201,7 @@ call's `lw`/`jal`/`addiu` with the other branch, as in the original.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_8003FC28`'s `do { } while (0)` around the last test: without it the table and the -1
+- `ScenePlaySound`'s `do { } while (0)` around the last test: without it the table and the -1
   swap `$v1`/`$a3` (6 off); a literal -1, `const int`, `none` declared first, swapped compares,
   one `if (a && b)` block, `if (s == -1) return;`, a pointer to the chosen entry: 6 to 20 off.
   Kept.

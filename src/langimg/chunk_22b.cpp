@@ -40,7 +40,7 @@ static inline void FindB22(SceneBindings *t, char *name, SceneNamed **out) {
 
 /* Each of the scene's pages given its data, bound by its name, and its four
  * frame callbacks, bound by %sHANDLE, %sDRAW, %sENDDRAW and %sDISP. */
-void func_8003F314(Scene *s) {
+void SceneBindPages(Scene *s) {
     int i;
 
     if (!s->m_bindings) {

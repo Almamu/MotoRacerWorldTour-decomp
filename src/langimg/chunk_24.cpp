@@ -231,7 +231,7 @@ void func_8004185C(CModuleGameMenu *o, Run24 *r) {
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
         res = (Result24 *)r->m_1E3C;
         if (res) {
-            ScenePage *d = func_8003CB24(o->m_A0, D_800C4FF8);
+            ScenePage *d = SceneFindPage(o->m_A0, D_800C4FF8);
             Entry24 *e;
             Entry24 *c = (Entry24 *)func_80017E10(d->m_objects, D_800C5004, -1);
             ResultLine24 *l;
@@ -261,7 +261,7 @@ void func_8004185C(CModuleGameMenu *o, Run24 *r) {
                     e->m_04f.m_flags &= ~2;
                 }
                 sprintf(buf, D_800C502C, i + 1);
-                func_8003A9F4(d, buf, on, 1);
+                PageWidgetTextSelect(d, buf, on, 1);
                 sprintf(buf, D_800C5034, i + 1);
                 e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
                 if (res->m_00) {
@@ -291,7 +291,7 @@ void func_8004185C(CModuleGameMenu *o, Run24 *r) {
                 e->m_04f.m_flags |= 2;
             }
             t->m_0C = (char *)l->m_name;
-            func_8003A9F4(d, D_800C5070, on, 1);
+            PageWidgetTextSelect(d, D_800C5070, on, 1);
             memcpy(buf, D_800C5078, 8);
             e = (Entry24 *)func_80017E10(d->m_objects, buf, strlen(buf));
             if (res->m_00 && D_800D5F40 != 2) {
@@ -639,8 +639,8 @@ void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
     ModuleVtEntry *v;
     int f;
 
-    func_8003CD30(o->m_A0);
-    d = func_8003CBA0(o->m_A0, name, 0);
+    SceneClearHistory(o->m_A0);
+    d = SceneOpenPage(o->m_A0, name, 0);
     if (!d) {
         return;
     }
@@ -662,8 +662,8 @@ void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
         a->m_04 |= 2;
     }
     if (!stricmp(d->m_name, D_800C51A0)) {
-        Obj24 *p = (Obj24 *)func_8003A86C(d, D_800C51B0);
-        Obj24 *q = (Obj24 *)func_8003A86C(d, D_800C51B8);
+        Obj24 *p = (Obj24 *)PageFindWidget(d, D_800C51B0);
+        Obj24 *q = (Obj24 *)PageFindWidget(d, D_800C51B8);
 
         if (p && q) {
             if (D_800D5F60 >= 3) {
@@ -732,8 +732,8 @@ void func_80042FF0(CModuleGameMenu *o, char *name, int x, int y, int e, int forc
     if (o->m_13C) {
         return;
     }
-    func_8003CD30(o->m_A0);
-    if (!func_8003CBA0(o->m_A0, name, 0)) {
+    SceneClearHistory(o->m_A0);
+    if (!SceneOpenPage(o->m_A0, name, 0)) {
         return;
     }
     s = o->m_A0;

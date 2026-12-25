@@ -20,7 +20,7 @@ globals (`D_800C935C`, `D_800C9360`, `D_800C9C04`, `D_800CBE98`).
   where ours used `$v0`, before any call. They matched once the callees
   were declared as returning what their asm returns: `CardInit`
   (1), `CardRequestCheck` (0 or 1), `func_8009D830` (0), and
-  `func_8003CC78` (its second argument). The first was found by the
+  `SceneSetPage` (its second argument). The first was found by the
   permuter. chunk_71's parked `func_8009F180` matches with the same
   declaration.
 - **A copy's result returned.** `func_8009E01C` returns `memcpy`'s
@@ -95,7 +95,7 @@ own register; that part isn't solved.
 
 ## Group C, prototypes
 
-`func_8009E72C` was 112 off because `func_80037C80` (chunk_19) was
+`func_8009E72C` was 112 off because `WidgetSelected` (chunk_19) was
 declared with two arguments; it takes one. Declared as defined, it was 7
 off, and the digits' table address matched once its base is assigned
 first and the index added after (`e = p->m_14; e += ...;`).

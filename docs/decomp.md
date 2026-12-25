@@ -330,7 +330,7 @@ header (the older chunks still have many, each with its comment):
 | `module.h` | `CModuleInit`, `CModuleDelete`, `CModuleSetName`, `gCModuleVtable` | `CModule`'s constructor, destructor, `SetName` and vtable, written as plain functions on a struct, under their mangled names (`__7CModule`, `_._7CModule`, `SetName__7CModulePCc`, `_vt.7CModule`) |
 | `module.h` | `CModuleSetActive`, `CModuleSetVisible`; `CModuleGameMenuInit`, `CModuleGameMenuDelete`, `gCModuleGameMenuVtable`, and the same for `CModuleMenu` and `CModuleMr3` | the same for `SetActive__7CModulei` and `SetVisible__7CModulei` (vtable entries 22 and 23), and for the modules' constructors, destructors and vtables (`__15CModuleGameMenu`, `_._15CModuleGameMenu`, `_vt.15CModuleGameMenu`; `__11CModuleMenu`...; `__10CModuleMr3`...) |
 | chunk_25 | `gCModuleKeepVtableS` | `gCModuleKeepVtable` declared small (an `int`): its address is one `la` where `CModuleKeepInit` stores it |
-| chunk_26 | `func_8003CBA0i` | scene.h's `func_8003CBA0` declared returning `int`: `$v1` for the 1 after it |
+| chunk_26 | `SceneOpenPageI` | scene.h's `SceneOpenPage` declared returning `int`: `$v1` for the 1 after it |
 | chunk_20, chunk_19 | `PAGE_WORD_2C` (scene.h) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
 | chunk_26, chunk27.h | `gModuleRunnerS` | module.h's `gModuleRunner` declared small (an `int`): its address is one `la`, which maspsx expands after the scheduler; the struct's `lui` fills a delay slot (`ModuleRunnerRelease`, `ModuleRunnerRunMessages`) |
 | chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr`, `gDisplayArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |

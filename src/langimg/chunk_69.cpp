@@ -290,8 +290,8 @@ static inline void SetDM69(u32 *p, u32 mode) {
 }
 
 extern "C" {
-void func_8003B7B0(Game69 *o);
-void func_8003CD30(Game69 *o);
+void SceneSaveState(Game69 *o);
+void SceneClearHistory(Game69 *o);
 Buf69 *func_80086E68(Buf69 *b);
 void func_80086E7C(Buf69 *b, int f);
 void func_80086F14(Buf69 *b, void *p, int n);
@@ -299,12 +299,12 @@ void func_80087468(Buf69 *b, int a, int c, int d, int e, int f);
 void func_8009B17C(Scr69 *s, Game69 *o);
 void func_8009D7BC(Scr69 *s);
 void func_8009E01C(Scr69 *s, int *a, int b, void *c, int d);
-void func_8003B600(Game69 *o, u8 *p, int n, int a, int b, int c);
+void SceneSetState(Game69 *o, u8 *p, int n, int a, int b, int c);
 void func_8004ADB0(void);
 void func_8004AFBC(void);
 int func_8006CA84(int id, int a); // returns a handle (chunk_71)
 void func_8009C3BC(View69 *v, int a);
-void *func_8003AB24(void *s, int g, int a, int b, int c, int d, int e);
+void *PageGroupShow(void *s, int g, int a, int b, int c, int d, int e);
 void func_8009D804(Scr69 *s);
 Save69 *func_8009E0A0(Scr69 *s);
 void func_800A6788(int a, int b);
@@ -317,8 +317,8 @@ int MotorSimAccel(void *m, int *out, int dt, int n);
 int func_80023A30(void *x, int *spd, int dt, int n, Stats69 *s);
 char *func_80086A38(int b, int i);
 void func_8009C694(Game69 *o);
-void func_8003E5B0(Game69 *o);
-Text69 *func_80039CE4(View69 *v, char *name);
+void SceneSetButtonImage(Game69 *o);
+Text69 *PageObjectText(View69 *v, char *name);
 int sprintf(char *buf, const char *fmt, ...);
 void func_8009C534(Game69 *o);
 void func_8009C9A4(Game69 *o);
@@ -730,7 +730,7 @@ void func_8009C3BC(View69 *v, int on) {
         s->m_21CC->m_04 |= 2;
         v->m_4C->m_14->m_08 = 0;
         v->m_4C->m_08->m_08 = 2;
-        func_8003AB24(v, 0, 3, 0, 1, -1, 0);
+        PageGroupShow(v, 0, 3, 0, 1, -1, 0);
     } else {
         s->m_21C0->m_28->m_04 &= ~2;
         s->m_21C4->m_28->m_04 &= ~2;
@@ -763,11 +763,11 @@ void func_8009C534(Game69 *o) {
             func_8009C3BC(v, 0);
             sc->m_21E0 = 0;
         }
-        func_8003E5B0(o);
+        SceneSetButtonImage(o);
     } else if (sc->m_21D4) {
         func_8009C3BC(v, 1);
         sc->m_21E0 = 1;
-        func_8003E5B0(o);
+        SceneSetButtonImage(o);
     }
     sc->m_21D4 = 0;
     sc->m_21D8 = 0;
@@ -867,7 +867,7 @@ void func_8009C9A4(Game69 *o) {
     Scr69 *sc = v->m_60;
     Pad69 *p = o->m_A98;
 
-    func_8003B7B0(o);
+    SceneSaveState(o);
     h = 0;
     if (p->m_150 != 5) {
         func_8004ADB0();
@@ -885,7 +885,7 @@ void func_8009C9A4(Game69 *o) {
         l = ChampionshipCurrent();
         ps = ChampProgressCurrent();
         e = l->m_stages + ps->m_stage;
-        sprintf(func_80039CE4(v, D_800C9348)->m_0C, D_800C9354, ps->m_race + 1, e->m_races);
+        sprintf(PageObjectText(v, D_800C9348)->m_0C, D_800C9354, ps->m_race + 1, e->m_races);
         q->m_10 = D_800D5F34 + q->m_0C;
     }
 }
@@ -898,7 +898,7 @@ void func_8009CB04(Game69 *o) {
     Pad69 *p = o->m_A98;
     Scr69 *sc = o->m_A80->m_60;
 
-    func_8003B7B0(o);
+    SceneSaveState(o);
     h = 0;
     if (p->m_150 != 5) {
         func_8004ADB0();
@@ -935,11 +935,11 @@ void func_8009CC38(Game69 *o) {
         }
         func_80086E7C(&b, 2);
     }
-    func_8003CD30(o);
+    SceneClearHistory(o);
 }
 
 void func_8009CCEC(Game69 *o) {
-    func_8003B7B0(o);
+    SceneSaveState(o);
     o->m_170 = -1;
     o->m_174 = 0;
     func_800A67E8(1);
@@ -968,7 +968,7 @@ void func_8009CD78(Game69 *o) {
         Display *g;
 
         memcpy(gGameStatePtr, func_8009E0A0(sc), 0x15AC);
-        func_8003B600(o, func_8009E0A0(sc)->m_04, 0x154, -1, 1, 1);
+        SceneSetState(o, func_8009E0A0(sc)->m_04, 0x154, -1, 1, 1);
         g = gDisplay;
         g->m_x = func_8009E0A0(sc)->m_100;
         g->m_y = func_8009E0A0(sc)->m_104;
@@ -979,7 +979,7 @@ void func_8009CD78(Game69 *o) {
     p->m_134 = 0;
     p->m_12C = 0;
     func_800A6788(11, 1);
-    func_8003CD30(o);
+    SceneClearHistory(o);
     o->m_A94 |= 0x40;
     func_8006CA84(12, 0x7F);
 }

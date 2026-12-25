@@ -40,7 +40,7 @@ void func_80080F8C(void);
     })
 #define XY22(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
-int func_8003D60C(Scene *g) {
+int SceneDisp(Scene *g) {
     if (g) {
         ScenePage *v;
 
@@ -57,7 +57,7 @@ int func_8003D60C(Scene *g) {
 }
 
 /* An entry of a named list, by number. */
-int func_8003D674(Scene *g, int *sp) {
+int ScriptPageDLInt(Scene *g, int *sp) {
     int r = 0;
     ScenePage *v;
     int i;
@@ -71,18 +71,18 @@ int func_8003D674(Scene *g, int *sp) {
     }
     i = sp[-1];
     sprintf(buf, D_800C4E14, sp[-2]);
-    it = func_8003AA90(v, buf);
+    it = PageFindList(v, buf);
     if (it) {
         r = ((int *)it->m_data)[i];
     }
     return r;
 }
 
-int func_8003D714(Scene *g, int *sp) {
+int ScriptIf(Scene *g, int *sp) {
     return sp[-3] ? sp[-2] : sp[-1];
 }
 
-int func_8003D73C(Scene *g, int *sp) {
+int ScriptChangePage(Scene *g, int *sp) {
     ScenePage *v;
     int f;
     int a;
@@ -101,17 +101,17 @@ int func_8003D73C(Scene *g, int *sp) {
         if (i == -1) {
             g->m_flags = f | 0x104;
         } else {
-            SceneList *it = func_8003AA90(v, D_800C4E20);
+            SceneList *it = PageFindList(v, D_800C4E20);
 
             if (it) {
-                func_8003CBA0(g, (char *)it->m_data + i * 32, 0);
+                SceneOpenPage(g, (char *)it->m_data + i * 32, 0);
             }
         }
     }
     return 0;
 }
 
-int func_8003D7F0(Scene *g, int *sp) {
+int ScriptCondChangePage(Scene *g, int *sp) {
     ScenePage *v;
     int f;
     int c;
@@ -134,28 +134,28 @@ int func_8003D7F0(Scene *g, int *sp) {
         if (i == -1) {
             g->m_flags |= 4;
         } else {
-            SceneList *it = func_8003AA90(v, D_800C4E20);
+            SceneList *it = PageFindList(v, D_800C4E20);
 
             if (it) {
-                func_8003CBA0(g, (char *)it->m_data + i * 32, 0);
+                SceneOpenPage(g, (char *)it->m_data + i * 32, 0);
             }
         }
     }
     return 0;
 }
 
-int func_8003D8B4(Scene *g, int *sp) {
+int ScriptGoBackPage(Scene *g, int *sp) {
     int f = g->m_flags;
     int r = sp[-1];
 
     if (!(f & 0x100) && r) {
         g->m_flags = f | 0x100;
-        func_8003CC9C(g, 1);
+        SceneBack(g, 1);
     }
     return r;
 }
 
-int func_8003D8FC(Scene *g, int *sp) {
+int ScriptEndMenu(Scene *g, int *sp) {
     int r = sp[-1];
     int f = g->m_flags;
 
@@ -165,27 +165,27 @@ int func_8003D8FC(Scene *g, int *sp) {
     return r;
 }
 
-int func_8003D924(Scene *g, int *sp) {
+int ScriptPlaySnd(Scene *g, int *sp) {
     int r = sp[-2];
 
     if (r) {
-        func_8003FC28(g, -1, g->m_sounds[sp[-1]]);
+        ScenePlaySound(g, -1, g->m_sounds[sp[-1]]);
     }
     return r;
 }
 
-int func_8003D970(Scene *g, int *sp) {
+int ScriptCondPlaySnd(Scene *g, int *sp) {
     int r = sp[-3];
 
     if (r) {
-        func_8003FC28(g, -1, g->m_sounds[sp[-2]]);
+        ScenePlaySound(g, -1, g->m_sounds[sp[-2]]);
     } else {
-        func_8003FC28(g, -1, g->m_sounds[sp[-1]]);
+        ScenePlaySound(g, -1, g->m_sounds[sp[-1]]);
     }
     return r;
 }
 
-void func_8003D9CC(Scene *g, int *sp, int *p) {
+void SceneKeyClear(Scene *g, int *sp, int *p) {
     int i = *p;
 
     // A permuter workaround: the load before the table's address
@@ -197,7 +197,7 @@ void func_8003D9CC(Scene *g, int *sp, int *p) {
 /* Once per player (D_800C4D98): with the key 0xFF in mode 5, the view's
  * three entries' letters stepped up; in mode 0, the entries whose number
  * is the key started. */
-void func_8003D9EC(int *p, int x, ScenePlayer *c) {
+void SceneKeyPress(int *p, int x, ScenePlayer *c) {
     ScenePlayer *cc = c;
     Scene *g = cc->m_scene;
     ScenePage *v;
@@ -224,13 +224,13 @@ void func_8003D9EC(int *p, int x, ScenePlayer *c) {
     }
     if (g->m_state == 5 && k == 0xFF) {
         for (; i < 3; i++) {
-            WidgetList *o = func_8003B038(v, i, cc->m_bit);
+            WidgetList *o = PageGroupList(v, i, cc->m_bit);
 
             if (o) {
                 if (!(o->m_key.m_players & cc->m_bit)) {
                     return;
                 }
-                func_80038BBC(o, g);
+                WidgetListTextNext(o, g);
             }
         }
     } else {
@@ -238,26 +238,26 @@ void func_8003D9EC(int *p, int x, ScenePlayer *c) {
             return;
         }
         for (i = 0; i < 3; i++) {
-            WidgetList *o = func_8003B038(v, i, cc->m_bit);
+            WidgetList *o = PageGroupList(v, i, cc->m_bit);
 
             if (o) {
                 if (!(o->m_key.m_players & cc->m_bit)) {
                     return;
                 }
                 if (k == o->m_key.m_key) {
-                    func_8003CDEC(g, o);
+                    ScenePress(g, o);
                 }
             }
         }
     }
-    func_8003E5B0(g);
+    SceneSetButtonImage(g);
     D_800C4D98s[cc->m_bit - 1] = 1;
 }
 
-/* As func_8003D9EC, unless the flag 0x200 is set: the letters stepped
- * down, or func_8003D334 for each entry and again for those whose number
+/* As SceneKeyPress, unless the flag 0x200 is set: the letters stepped
+ * down, or SceneBackKey for each entry and again for those whose number
  * (0xFE for 0xFF) is the key. */
-void func_8003DB9C(int *p, int x, ScenePlayer *c) {
+void SceneKeyBack(int *p, int x, ScenePlayer *c) {
     Scene *g = c->m_scene;
     ScenePage *v;
     int i;
@@ -286,13 +286,13 @@ void func_8003DB9C(int *p, int x, ScenePlayer *c) {
     }
     if (g->m_state == 5 && k == 0xFF) {
         for (; i < 3; i++) {
-            WidgetList *o = func_8003B038(v, i, c->m_bit);
+            WidgetList *o = PageGroupList(v, i, c->m_bit);
 
             if (o) {
                 if (!(o->m_key.m_players & c->m_bit)) {
                     return;
                 }
-                func_80038CE4(o, g);
+                WidgetListTextPrev(o, g);
             }
         }
     } else {
@@ -300,7 +300,7 @@ void func_8003DB9C(int *p, int x, ScenePlayer *c) {
             return;
         }
         for (i = 0; i < 3; i++) {
-            WidgetList *o = func_8003B038(v, i, c->m_bit);
+            WidgetList *o = PageGroupList(v, i, c->m_bit);
 
             if (o) {
                 int n;
@@ -308,22 +308,22 @@ void func_8003DB9C(int *p, int x, ScenePlayer *c) {
                 if (!(o->m_key.m_players & c->m_bit)) {
                     return;
                 }
-                func_8003D334(g, o);
+                SceneBackKey(g, o);
                 n = o->m_key.m_key;
                 if (n == 0xFE) {
                     n = 0xFF;
                 }
                 if (k == n) {
-                    func_8003D334(g, o);
+                    SceneBackKey(g, o);
                 }
             }
         }
     }
-    func_8003E5B0(g);
+    SceneSetButtonImage(g);
     D_800C4D98s[c->m_bit - 1] = 1;
 }
 
-void func_8003DD8C(int *p, int x, ScenePlayer *c) {
+void SceneKeyLeft(int *p, int x, ScenePlayer *c) {
     Scene *g = c->m_scene;
     ScenePage *v;
     int f;
@@ -349,7 +349,7 @@ void func_8003DD8C(int *p, int x, ScenePlayer *c) {
     if (g->m_state != 0) {
         return;
     }
-    o = func_8003B038(v, 0, c->m_bit);
+    o = PageGroupList(v, 0, c->m_bit);
     if (o) {
         int n;
 
@@ -361,13 +361,13 @@ void func_8003DD8C(int *p, int x, ScenePlayer *c) {
             n = 0xFF;
         }
         if (k == n) {
-            func_800394D8(o, g);
+            WidgetListFocusPrev(o, g);
         }
     }
-    func_8003E5B0(g);
+    SceneSetButtonImage(g);
 }
 
-void func_8003DE84(int *p, int x, ScenePlayer *c) {
+void SceneKeyRight(int *p, int x, ScenePlayer *c) {
     Scene *g = c->m_scene;
     ScenePage *v;
     int f;
@@ -393,7 +393,7 @@ void func_8003DE84(int *p, int x, ScenePlayer *c) {
     if (g->m_state != 0) {
         return;
     }
-    o = func_8003B038(v, 0, c->m_bit);
+    o = PageGroupList(v, 0, c->m_bit);
     if (o) {
         int n;
 
@@ -405,13 +405,13 @@ void func_8003DE84(int *p, int x, ScenePlayer *c) {
             n = 0xFF;
         }
         if (k == n) {
-            func_8003907C(o, g);
+            WidgetListFocusNext(o, g);
         }
     }
-    func_8003E5B0(g);
+    SceneSetButtonImage(g);
 }
 
-void func_8003DF7C(int *p, int x, ScenePlayer *c) {
+void SceneKeyUp(int *p, int x, ScenePlayer *c) {
     ScenePlayer *cc = c;
     Scene *g = cc->m_scene;
     ScenePage *v;
@@ -435,7 +435,7 @@ void func_8003DF7C(int *p, int x, ScenePlayer *c) {
     }
     mode = g->m_state;
     if (mode == 5) {
-        o = func_8003B038(v, 1, cc->m_bit);
+        o = PageGroupList(v, 1, cc->m_bit);
         if (o) {
             int go;
 
@@ -472,8 +472,8 @@ void func_8003DF7C(int *p, int x, ScenePlayer *c) {
                 break;
             }
             if (go) {
-                func_80038E0C(o, g);
-                func_8003E5B0(g);
+                WidgetListLetterUp(o, g);
+                SceneSetButtonImage(g);
             }
         }
     }
@@ -483,7 +483,7 @@ void func_8003DF7C(int *p, int x, ScenePlayer *c) {
     if (mode != 0) {
         return;
     }
-    o = func_8003B038(v, 1, cc->m_bit);
+    o = PageGroupList(v, 1, cc->m_bit);
     if (o) {
         int n;
 
@@ -495,13 +495,13 @@ void func_8003DF7C(int *p, int x, ScenePlayer *c) {
             n = 0xFF;
         }
         if (k == n) {
-            func_800394D8(o, g);
+            WidgetListFocusPrev(o, g);
         }
     }
-    func_8003E5B0(g);
+    SceneSetButtonImage(g);
 }
 
-void func_8003E194(int *p, int x, ScenePlayer *c) {
+void SceneKeyDown(int *p, int x, ScenePlayer *c) {
     ScenePlayer *cc = c;
     Scene *g = cc->m_scene;
     ScenePage *v;
@@ -525,7 +525,7 @@ void func_8003E194(int *p, int x, ScenePlayer *c) {
     }
     mode = g->m_state;
     if (mode == 5) {
-        o = func_8003B038(v, 1, cc->m_bit);
+        o = PageGroupList(v, 1, cc->m_bit);
         if (o) {
             int go;
 
@@ -562,8 +562,8 @@ void func_8003E194(int *p, int x, ScenePlayer *c) {
                 break;
             }
             if (go) {
-                func_80038F44(o, g);
-                func_8003E5B0(g);
+                WidgetListLetterDown(o, g);
+                SceneSetButtonImage(g);
             }
         }
     }
@@ -573,7 +573,7 @@ void func_8003E194(int *p, int x, ScenePlayer *c) {
     if (mode != 0) {
         return;
     }
-    o = func_8003B038(v, 1, cc->m_bit);
+    o = PageGroupList(v, 1, cc->m_bit);
     if (o) {
         int n;
 
@@ -585,40 +585,40 @@ void func_8003E194(int *p, int x, ScenePlayer *c) {
             n = 0xFF;
         }
         if (k == n) {
-            func_8003907C(o, g);
+            WidgetListFocusNext(o, g);
         }
     }
-    func_8003E5B0(g);
+    SceneSetButtonImage(g);
 }
 
-void func_8003E3AC(Scene *g) {
-    func_8003EC90(g, 0, 0, 0);
+void SceneKeysInit(Scene *g) {
+    SceneSetKey(g, 0, 0, 0);
     g->m_players[0].m_bit = 1;
     g->m_players[0].m_scene = g;
     g->m_keys[0].m_00 = (int)&g->m_players[0];
-    func_8003EC90(g, 1, 0, func_8003DF7C);
-    func_8003EC90(g, 2, 0, func_8003E194);
-    func_8003EC90(g, 4, 0, func_8003DD8C);
-    func_8003EC90(g, 3, 0, func_8003DE84);
-    func_8003EC90(g, 5, 0, func_8003D9EC);
-    func_8003EC90(g, 6, 0, func_8003DB9C);
-    func_8003EC90(g, 21, 0, (SceneKeyFn)func_8003D9CC);
-    func_8003EC90(g, 0, 1, 0);
+    SceneSetKey(g, 1, 0, SceneKeyUp);
+    SceneSetKey(g, 2, 0, SceneKeyDown);
+    SceneSetKey(g, 4, 0, SceneKeyLeft);
+    SceneSetKey(g, 3, 0, SceneKeyRight);
+    SceneSetKey(g, 5, 0, SceneKeyPress);
+    SceneSetKey(g, 6, 0, SceneKeyBack);
+    SceneSetKey(g, 21, 0, (SceneKeyFn)SceneKeyClear);
+    SceneSetKey(g, 0, 1, 0);
     g->m_players[1].m_bit = 2;
     g->m_players[1].m_scene = g;
     g->m_keys[1].m_00 = (int)&g->m_players[1];
-    func_8003EC90(g, 1, 1, func_8003DF7C);
-    func_8003EC90(g, 2, 1, func_8003E194);
-    func_8003EC90(g, 4, 1, func_8003DD8C);
-    func_8003EC90(g, 3, 1, func_8003DE84);
-    func_8003EC90(g, 5, 1, func_8003D9EC);
-    func_8003EC90(g, 6, 1, func_8003DB9C);
-    func_8003EC90(g, 21, 1, (SceneKeyFn)func_8003D9CC);
-    func_8003E5B0(g);
+    SceneSetKey(g, 1, 1, SceneKeyUp);
+    SceneSetKey(g, 2, 1, SceneKeyDown);
+    SceneSetKey(g, 4, 1, SceneKeyLeft);
+    SceneSetKey(g, 3, 1, SceneKeyRight);
+    SceneSetKey(g, 5, 1, SceneKeyPress);
+    SceneSetKey(g, 6, 1, SceneKeyBack);
+    SceneSetKey(g, 21, 1, (SceneKeyFn)SceneKeyClear);
+    SceneSetButtonImage(g);
 }
 
 /* The state from the view's pairs of entries. */
-void func_8003E5B0(Scene *g) {
+void SceneSetButtonImage(Scene *g) {
     ScenePage *v = g->m_page;
     int i;
     WidgetList *o;
@@ -628,12 +628,12 @@ void func_8003E5B0(Scene *g) {
     }
     g->m_image = 0;
     for (i = 0; i < v->m_views + 1; i++) {
-        o = func_8003B038(v, 1, i + 1);
-        if (o && o->m_wrap != -1 && func_8003899C(o, 1)) {
+        o = PageGroupList(v, 1, i + 1);
+        if (o && o->m_wrap != -1 && WidgetListActive(o, 1)) {
             g->m_image = 3;
         }
-        o = func_8003B038(v, 0, i + 1);
-        if (o && o->m_wrap != -1 && func_8003899C(o, 0)) {
+        o = PageGroupList(v, 0, i + 1);
+        if (o && o->m_wrap != -1 && WidgetListActive(o, 0)) {
             if (g->m_image == 3) {
                 g->m_image = 1;
             } else {
@@ -651,7 +651,7 @@ void func_8003E5B0(Scene *g) {
 // the pointer kept in one register as the original: 17 off, no opcode out of place. Left:
 // the links' registers and the draw mode packet's pointer ($a1 where the original has $v0).
 // Group 3ai: matched with the mode packet written as chunk_44's func_8006B134 (matched) writes it.
-void func_8003E6FC(Scene *g) {
+void SceneDrawButtons(Scene *g) {
     int mode = g->m_state;
 
     if ((mode == 0 || mode == 5) && (g->m_flags & 0x40)) {
@@ -712,7 +712,7 @@ void func_8003E6FC(Scene *g) {
             }
             found = 0;
             for (i = 0; i < (v->m_views + 1) * 3; i++) {
-                WidgetList *o = func_8003B038(v, i, 0);
+                WidgetList *o = PageGroupList(v, i, 0);
 
                 if (o && o->m_count && (o->m_widgets[o->m_focus]->m_flags & 0xF) == 1) {
                     found = 1;
@@ -730,7 +730,7 @@ void func_8003E6FC(Scene *g) {
             found2 = 0;
             if (g->m_state == 5) {
                 for (i = 0; i < 3; i++) {
-                    WidgetList *o = func_8003B038(v, i, 0);
+                    WidgetList *o = PageGroupList(v, i, 0);
 
                     if (o) {
                         int j;
@@ -801,7 +801,7 @@ void func_8003EC6C(Scene *g, int i, int v) {
     g->m_keys[i].m_04 = v;
 }
 
-void func_8003EC90(Scene *g, int i, int set, SceneKeyFn f) {
+void SceneSetKey(Scene *g, int i, int set, SceneKeyFn f) {
     switch (i) {
     case 0:
         g->m_keys[set].m_08 = (int)f;
@@ -885,7 +885,7 @@ void func_8003EC90(Scene *g, int i, int set, SceneKeyFn f) {
     }
 }
 
-int func_8003F0F8(Scene *g, int kind, int set) {
+int SceneGetKey(Scene *g, int kind, int set) {
     int r = 0;
 
     switch (kind) {

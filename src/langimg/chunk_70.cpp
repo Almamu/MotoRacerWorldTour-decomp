@@ -192,10 +192,10 @@ struct Menu70 {
 
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
-void func_8003EC90(Menu70 *m, int key, int b, void (*f)());
+void SceneSetKey(Menu70 *m, int key, int b, void (*f)());
 void func_8009CF14();
 void func_800A6788(int a, int b);
-void func_8003E5B0(int a);
+void SceneSetButtonImage(int a);
 void func_8009E0E8(Obj70 *o);
 void func_8009E360(Obj70 *o);
 int func_8009E72C(Menu70 *m, Hold70 *h);
@@ -225,11 +225,11 @@ int func_80081318(int a, int b);
 void func_80080F30(int a, char *b, int c, int d);
 void func_8009E3C0(Obj70 *o, int x, int y, int w);
 int func_8009D830(Obj70 *o);
-int func_80037C80(int a);
+int WidgetSelected(int a);
 extern char D_800C9C10[];
-void func_80037D58(int a, int y);
+void WidgetSetSelected(int a, int y);
 void func_8009E954(Menu70 *m);
-struct Hold70 *func_8003CC78(Menu70 *m, struct Hold70 *h, int c);
+struct Hold70 *SceneSetPage(Menu70 *m, struct Hold70 *h, int c);
 void *func_8009E01C(Obj70 *o, void *a, int b, void *c, int n);
 void func_8009E24C(Obj70 *o);
 void func_8009E1A0(Obj70 *o);
@@ -258,15 +258,15 @@ void func_8009E2FC(Obj70 *o);
 void func_8009E318(Obj70 *o, int i);
 void func_8009EAEC(Obj70 *o);
 int printf(const char *fmt, ...); // printf
-void func_8003CC9C(int m, int a);
+void SceneBack(int m, int a);
 extern char D_800C9C1C[], D_800C9C2C[], D_800C9C3C[], D_800C9C48[], D_800C9C54[], D_800C9C60[];
 extern char D_800C9C70[], D_800C9C84[], D_800C9C90[], D_800C9CA4[], D_800C9CB4[], D_800C9CC8[];
 void func_8009E724(void);
-Btn70 *func_8003A86C(Hold70 *h, char *name);
-Item70 *func_8003B038(Hold70 *h, int a, int b);
+Btn70 *PageFindWidget(Hold70 *h, char *name);
+Item70 *PageGroupList(Hold70 *h, int a, int b);
 int func_800AE9CC(void);
-void func_800394D8(Item70 *x, Menu70 *m);
-void func_8003B600(Menu70 *m, void *p, int n, int a, int b, int c);
+void WidgetListFocusPrev(Item70 *x, Menu70 *m);
+void SceneSetState(Menu70 *m, void *p, int n, int a, int b, int c);
 extern char D_800C94D0[];
 extern char D_800C94D8[];
 void func_8009D0E4(Menu70 *m);
@@ -284,14 +284,14 @@ void func_8009D0E4(Menu70 *m) {
     if (stricmp(h->m_00, D_800C94D0)) {
         return;
     }
-    b = func_8003A86C(h, D_800C94D8);
-    x = func_8003B038(h, 1, 0);
+    b = PageFindWidget(h, D_800C94D8);
+    x = PageGroupList(h, 1, 0);
     r = func_800AE9CC();
     if (r != 2) {
         b->m_bits.m_state = 0;
         b->m_bits.m_mode = 1;
         if (x->m_0A == 2) {
-            func_800394D8(x, m);
+            WidgetListFocusPrev(x, m);
         }
         b->m_28->m_54 = b->m_38;
     } else {
@@ -314,7 +314,7 @@ void func_8009D1F8(void) {
 }
 
 void func_8009D25C(Menu70 *m) {
-    func_8003EC90(m, 0x15, 0, func_8009CF14);
+    SceneSetKey(m, 0x15, 0, func_8009CF14);
 }
 
 void func_8009D288(void) {
@@ -511,7 +511,7 @@ void func_8009D9CC(Obj70 *o) {
         } else if (*o->m_4C == 2) {
             o->m_00 = 0;
             func_8009E24C(o);
-            func_8003CC9C(o->m_44, 1);
+            SceneBack(o->m_44, 1);
         }
         break;
     case 2:
@@ -526,7 +526,7 @@ void func_8009D9CC(Obj70 *o) {
             func_8009E24C(o);
             func_8009E318(o, 6);
         } else {
-            func_8003CC9C(o->m_44, 1);
+            SceneBack(o->m_44, 1);
             o->m_14 = 1;
             MENU70(o)->m_A94 &= ~0x200;
         }
@@ -581,7 +581,7 @@ void func_8009D9CC(Obj70 *o) {
                 func_8009E24C(o);
                 func_8009E318(o, 8);
             } else {
-                func_8003CC9C(o->m_44, 1);
+                SceneBack(o->m_44, 1);
             }
         } else {
             CardCancel(0);
@@ -624,7 +624,7 @@ void func_8009DE0C(Menu70 *m) {
     d = m->m_A98;
     if (o->m_14) {
         memcpy(gGameStatePtr, func_8009E0A0(o), 0x15AC);
-        func_8003B600(m, &func_8009E0A0(o)->m_04, 0x154, -1, 1, 1);
+        SceneSetState(m, &func_8009E0A0(o)->m_04, 0x154, -1, 1, 1);
         m->m_150 = 0x84;
         g = gDisplay;
         g->m_x = func_8009E0A0(o)->m_100;
@@ -655,7 +655,7 @@ void func_8009DF90(Menu70 *m) {
     if (o && m->m_A80 != o->m_58) {
         func_8009D830(o);
         if (!o->m_54 && !D_800C9C04) {
-            func_8003CC78(m, o->m_58, 0);
+            SceneSetPage(m, o->m_58, 0);
             D_800C9C04 = 1;
         }
     }
@@ -702,7 +702,7 @@ void func_8009E0E8(Obj70 *o) {
 
 void func_8009E164(Obj70 *o) {
     *o->m_30 &= 0xFFF0FFFF;
-    func_8003E5B0(o->m_44);
+    SceneSetButtonImage(o->m_44);
 }
 
 void func_8009E1A0(Obj70 *o) {
@@ -710,7 +710,7 @@ void func_8009E1A0(Obj70 *o) {
     o->m_2C->m_28->m_04 |= 2;
     o->m_28->m_00 = (o->m_28->m_00 & 0xFFF0FFFF) | 0x10000;
     o->m_2C->m_00 = (o->m_2C->m_00 & 0xFFF0FFFF) | 0x10000;
-    func_8003E5B0(o->m_44);
+    SceneSetButtonImage(o->m_44);
     *o->m_4C = 0;
 }
 
@@ -719,7 +719,7 @@ void func_8009E24C(Obj70 *o) {
     o->m_2C->m_28->m_04 &= ~2;
     o->m_28->m_00 &= 0xFFF0FFFF;
     o->m_2C->m_00 &= 0xFFF0FFFF;
-    func_8003E5B0(o->m_44);
+    SceneSetButtonImage(o->m_44);
 }
 
 void func_8009E2E0(Obj70 *o) {
@@ -862,7 +862,7 @@ int func_8009E72C(Menu70 *m, Hold70 *h) {
     p = (Page70 *)h->m_60;
     k = d->m_14[d->m_08];
     j = p->m_0C->m_28[k];
-    r = func_80037C80(p->m_2C);
+    r = WidgetSelected(p->m_2C);
     q->m_0C = r;
     q->m_10 = p->m_10->m_28[k];
     e = p->m_14;
@@ -924,7 +924,7 @@ void func_8009E954(Menu70 *m) {
     if (r < 0) {
         return;
     }
-    func_80037D58(p->m_2C, y);
+    WidgetSetSelected(p->m_2C, y);
     pic = p->m_30;
     do {
         img = pic->m_20;
@@ -987,7 +987,7 @@ void func_8009EAEC(Obj70 *o) {
         } else if (*o->m_4C == 2) {
             o->m_00 = 0;
             func_8009E24C(o);
-            func_8003CC9C(o->m_44, 1);
+            SceneBack(o->m_44, 1);
         }
         break;
     case 6:
@@ -1004,7 +1004,7 @@ void func_8009EAEC(Obj70 *o) {
         } else if (*o->m_4C == 2) {
             o->m_00 = 0;
             func_8009E24C(o);
-            func_8003CC9C(o->m_44, 1);
+            SceneBack(o->m_44, 1);
         }
         break;
     case 9:
@@ -1052,7 +1052,7 @@ void func_8009EAEC(Obj70 *o) {
             func_8009E24C(o);
             func_8009E318(o, 12);
         } else {
-            func_8003CC9C(o->m_44, 1);
+            SceneBack(o->m_44, 1);
             o->m_14 = 1;
             MENU70(o)->m_A94 &= ~0x200;
         }

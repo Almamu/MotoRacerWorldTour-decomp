@@ -261,7 +261,7 @@ int func_8005A148(Own36 *o);
 int sprintf(char *buf, const char *fmt, ...);
 int func_8006A994(void *c, int a, Slot36 *s, short b);
 void func_800557C4(Own36 *o);
-void *func_8003CB24(void *s, const char *name);
+void *SceneFindPage(void *s, const char *name);
 void *func_80040178(Sub36 *o, void *h, const char *name, ...);
 void func_80048CFC(Own36 *o);
 void func_80042FC0(Sub36 *o, const char *name, int idx, int x);
@@ -307,7 +307,7 @@ int func_80059FAC(Own36 *o) {
 
             if (o->m_378->m_00 & 0xA8) {
                 char buf[32];
-                void *h = func_8003CB24(o->m_B8->m_A0, D_800C690C);
+                void *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
 
                 sprintf(buf, D_800C691C, D_800D5FC0);
                 func_80040178(o->m_B8, h, D_800C6920, buf);
@@ -393,7 +393,7 @@ int func_8005A148(Own36 *o) {
             default:
                 if (o->m_378->m_00 & 0xA8) {
                     char buf[32];
-                    void *h = func_8003CB24(o->m_B8->m_A0, D_800C690C);
+                    void *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
                     Run36 *run;
                     Bike36 *p, *q;
 
@@ -694,15 +694,15 @@ void func_8005A59C(Own36 *o) {
         l = o->m_B8->m_A8;
         func_800449A8(l);
         if (!(o->m_378->m_00 & 0xA8) && !o->m_304) {
-            func_80044A14(l, 2, func_8003CB24(o->m_B8->m_A0, D_800C6A18), 0, 20000, 14, 0, 1, 1);
-            func_80044A14(l, 1, func_8003CB24(o->m_B8->m_A0, D_800C6A28), 0, 5000, -1, 1, 0, 1);
+            func_80044A14(l, 2, SceneFindPage(o->m_B8->m_A0, D_800C6A18), 0, 20000, 14, 0, 1, 1);
+            func_80044A14(l, 1, SceneFindPage(o->m_B8->m_A0, D_800C6A28), 0, 5000, -1, 1, 0, 1);
             if (InRace36(o->m_378) >= 2 || (o->m_378->m_00 & 0x102)) {
-                func_80044A14(l, 3, func_8003CB24(o->m_B8->m_A0, D_800C6A34), 0, 20000, 15, 0, 1,
+                func_80044A14(l, 3, SceneFindPage(o->m_B8->m_A0, D_800C6A34), 0, 20000, 15, 0, 1,
                               1);
             }
-            func_80044A14(l, 5, func_8003CB24(o->m_B8->m_A0, D_800C6A44), 0, -1, -1, 0, 0, 1);
+            func_80044A14(l, 5, SceneFindPage(o->m_B8->m_A0, D_800C6A44), 0, -1, -1, 0, 0, 1);
             if (D_800D5F40 == 8) {
-                func_80044A14(l, 4, func_8003CB24(o->m_B8->m_A0, D_800C6A50), 0, 20000, -1, 0, 0,
+                func_80044A14(l, 4, SceneFindPage(o->m_B8->m_A0, D_800C6A50), 0, 20000, -1, 0, 0,
                               1);
             }
         }

@@ -13,7 +13,7 @@
   (`func_800372E8`);
 - a menu cursor moved by a direction: its entry and a second counter
   stepped, wrapped or stopped by the mode at 0x2F, then the new entry's
-  sequence started through `SeqStart` (`func_80037318`).
+  sequence started through `SeqStart` (`ControlListStep`).
 
 One file, `src/langimg/chunk_18.cpp`, 0x80035518-0x8003762C.
 
@@ -35,12 +35,12 @@ globals.
   channel at 0x100 of an object through an inline function returning its
   address, called twice; written as a field path GCC folded 0x100 into the
   loads.
-- **A switch's range check.** `func_80037318` tests the mode for 0, then
+- **A switch's range check.** `ControlListStep` tests the mode for 0, then
   below 0 and below 3: a `switch` with `case 0:` and `case 1: case 2:`;
   `>= 0 && < 3` became one unsigned compare. Its last two tests (the mode
   after moving) are an `if` on the mode with a two-case `switch` inside
   for 1 and 2.
-- **`func_80037318`** was parked here: moving back, the original lays
+- **`ControlListStep`** was parked here: moving back, the original lays
   mode 0's body before modes 1 and 2 (a switch's bodies after its
   compares); here mode 0 was an `else` after them (15 off). As a full
   `switch`, GCC compared 1 first. Matched in wave 2 (below).
@@ -67,11 +67,11 @@ globals.
 | `func_80036850` | matches | a bike's channel and sound |
 | `func_80036964` | parked | the shape's flight frame: registers and spills (588 off, the frame laid out as the original's) |
 | `func_800372E8` | matches | a short vector passed on |
-| `func_80037318` | matches | a menu cursor |
+| `ControlListStep` | matches | a menu cursor |
 
 ## Group 2, wave 2
 
-`func_80037318` matches: the second wrap is a full `switch` on the mode
+`ControlListStep` matches: the second wrap is a full `switch` on the mode
 with an empty `case -1: break;` besides cases 0, 1 and 2. With it, GCC's
 compare tree tests 0 first, then below 0, then 1 and 2, and lays the
 bodies out in case order, mode 0's first, as the original. A `goto`

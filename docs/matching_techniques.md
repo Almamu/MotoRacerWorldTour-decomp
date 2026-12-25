@@ -134,7 +134,7 @@ they're used, the chunk was built with `-fmove-all-movables`: loop.c then
 hoists every invariant, not only the ones it judges worth a register. It
 is per chunk (the Makefile's `<chunk>_CFLAGS`), and with it chunk_03,
 chunk_04, chunk_05, chunk_09, chunk_19, chunk_20 and chunk_22 matched
-functions that had been parked for this (chunk_22's `func_8003E5B0` with no
+functions that had been parked for this (chunk_22's `SceneSetButtonImage` with no
 change to its C), every function already matched in those chunks still
 matching. Locals written to hold such constants as a workaround (`int one
 = 1;`) go back to literals. A sweep of a chunk's parked functions with and
@@ -364,7 +364,7 @@ with the flag alone; the functions after it match either way, and
 only with GCSE on, so chunk_36b ends after `func_80059CD4` and chunk_36c
 (chunk_36's flags) goes on from `func_80059ECC`, the .rodata (the parked
 `func_8005A59C`'s) with it. And chunk_22 at its last
-function, `func_8003F314`, into chunk_22b (`-fmove-all-movables
+function, `SceneBindPages`, into chunk_22b (`-fmove-all-movables
 -fno-gcse`): after a lookup the original loads the records' table again
 in the found branch and after it, where GCSE moved the load above the
 branch (into the found entry's load delay slot, one instruction early to
@@ -855,7 +855,7 @@ at each position.
   was an inline function taking pointers; chunk_64's `AnimListUpdate` and
   `PoseInitDefaults` matched so, the copy loading into locals before
   storing.
-- **Two loads, then two stores.** chunk_21's `func_8003BD5C` copies
+- **Two loads, then two stores.** chunk_21's `SceneSetLayer` copies
   pairs of words loading both before storing either; field by field, GCC
   interleaved them. Fresh locals in their own block, `{ int x = p->m_08;
   int y = p->m_0C; k->m_18 = x; k->m_1C = y; }`, matched; a two-word
@@ -1070,7 +1070,7 @@ the use, with no fourth saved register.
   saved register, zeroed in the delay slot of the branch into the body:
   `int r; if (!p) return 0; r = 0;` gave it. With `int r = 0;` GCC knew
   `r` was 0 on the later early exits and returned the constant.
-- **Nested `if`s, not an early return.** chunk_20's `func_8003B038`
+- **Nested `if`s, not an early return.** chunk_20's `PageGroupList`
   returns its result's register on both early exits (`addu $v0, $s3`):
   `if (a) { if (b) { ... } } return r;` gave it; `if (!a) return r;`
   returned a constant 0. Early exits as `goto out;` to the one `return r;` work as
@@ -1334,12 +1334,12 @@ the use, with no fourth saved register.
   slot, an empty `asm` between them stops it: `DELAY_SLOT_BARRIER()` in
   `include/match.h` (chunk_65's `RndFaceOnScreen`, `if (...) goto none;
   DELAY_SLOT_BARRIER(); return 1;`).
-- **The `else` placed last.** chunk_20's `func_8003B248` lays the call
+- **The `else` placed last.** chunk_20's `PageFindEvent` lays the call
   for kind 5 out after both searches: `if (kind != 5) { ... } else { r =
-  func_8003B3C4(s, name); }` gave it; `if (kind == 5)` first put the call
+  PageFindEventSeq(s, name); }` gave it; `if (kind == 5)` first put the call
   first.
 - **`andi`/`bnez` or `xori`/`andi`.** `if (!(f & 1)) { ... }` can come
-  out as `xori f, 1; andi 1; beqz`; chunk_21's `func_8003CD88` tests
+  out as `xori f, 1; andi 1; beqz`; chunk_21's `SceneBackOne` tests
   `andi f, 1; bnez`, which `if (f & 1) return;` gave. Inside an `&&`
   chain, `((bits >> k) & 1) == 0` gives `andi`/`bnez` where `!((bits >>
   k) & 1)` gives `xori`/`andi`/`beqz` (chunk_43's `func_80068900`, every
@@ -1427,7 +1427,7 @@ the use, with no fourth saved register.
   (`m = f(); if (!m)` reloads the field where `if ((m = f()) == 0)` tests
   `$v0`, and then the states cross-jump from the call on) and 13 (a
   global read twice: volatile, as another chunk declared it).
-- **A fall-through written out.** chunk_19's `func_8003907C`: `case 1:
+- **A fall-through written out.** chunk_19's `WidgetListFocusNext`: `case 1:
   stop = 1;` falling into `case 2:`'s clamp gives the right code but the
   wrong registers in the loop around it (20 off). Case 1 with its own copy
   of the statement and a `break` cross-jumps into the same block, and the
@@ -1447,7 +1447,7 @@ the use, with no fourth saved register.
   with only those two cases GCC compared twice, and an empty `case 3:
   break;` gave the tree.
 - **An empty negative case for a tree that tests 0 first.** chunk_18's
-  `func_80037318` tests a mode for 0, then below 0, then 1 and 2, the
+  `ControlListStep` tests a mode for 0, then below 0, then 1 and 2, the
   bodies after the tests in case order. A `switch` on 0, 1 and 2 tested 1
   first; an `if` for 0 around a two-case `switch` put mode 0's body last.
   `case -1: break;` added to the full `switch` gave the original's tree.
@@ -1883,7 +1883,7 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   (`func_80011960`, `func_80011A68`, `func_80012D38`, `func_80012E58`).
   Its type matters: the chain's terminator compared with a `u8` note
   field only matched as `u8 end` (`func_80012E58`). chunk_20's
-  `func_8003AC94` passes 1 and -1 to a call in a loop from saved
+  `PageGroupsInit` passes 1 and -1 to a call in a loop from saved
   registers: `int one = 1; int none = -1;` at the top of the body.
   chunk_38's `RaceEntryStep` compares its kind with 3 and then 1, the 1
   set in the first `bne`'s delay slot in `$a0`: `int one = 1;` declared
@@ -1991,7 +1991,7 @@ real type (`&((Set46(*)[2])D_800C81B0)[k][bk]`): chunk_46's
 whole address in one saved register for two uses (`lui $s5; addiu $s5`
 after a join, then `addu $v0, $v0, $s5` twice), where the full-size array
 gave a `lui` in each branch's delay slot and an `addiu` at each use:
-chunk_22's `func_8003D9EC` and `func_8003DB9C` matched with `extern int
+chunk_22's `SceneKeyPress` and `SceneKeyBack` matched with `extern int
 D_800C4D98s[2] __asm__("D_800C4D98");` (37 and 97 off before). In a
 struct table read at a large offset (chunk_25's `func_8004316C`, the slots
 at 0x15B0 of an 8-byte-declared alias) it gives the index-first order but
@@ -2448,7 +2448,7 @@ as its own statement each tie a different pair (chunk_63's
   vector copied to the stack, a store, a call taking the copy): without
   it, the copy's address was hoisted out of the loop and kept on the
   stack; an inline function in their place didn't help. chunk_23's
-  `func_8003FC28` has one around its last test and call (the -1 it
+  `ScenePlaySound` has one around its last test and call (the -1 it
   compares with and a table pointer take the original's `$v1` and
   `$a3`), and chunk_32's `func_80051EA4` one around the test inside a
   `goto` search loop (the node in `$a0`). A workaround; say
@@ -2488,7 +2488,7 @@ as its own statement each tie a different pair (chunk_63's
   vz;`), then stores the three, and changes the speed in its local before
   its store (`vy -= g >> 12; p->m_vel.vy = vy;`); written as
   `p->m_pos.vx += vx` the loads and stores interleaved.
-- **The table's address at each call.** chunk_23's `func_8003F740`
+- **The table's address at each call.** chunk_23's `SceneBindScript`
   inlines a lookup eight times; passed a local `t = &s->m_74`, GCC kept
   one copy of the address where the original keeps two (in `$s1` and
   `$s3`); written `&s->m_74` at each call, it matches.
@@ -2775,7 +2775,7 @@ as its own statement each tie a different pair (chunk_63's
   d->m_114` gave the same address with the operands of one `addu`
   swapped, and writing `d->m_114[i]` everywhere matched (found by the
   permuter).
-  chunk_20's `func_8003B248` too: a local `e = &s->m_40[i]` swapped the
+  chunk_20's `PageFindEvent` too: a local `e = &s->m_40[i]` swapped the
   operands of the element's `addu`; `s->m_40[i].m_04[0]` and the others
   written out matched.
 - **Take a pointer before the null check.** `OpenArchive`'s
@@ -2988,13 +2988,13 @@ as its own statement each tie a different pair (chunk_63's
   register, and every other register in the function moves. A block-local
   `char n[0x40]; sprintf(n, fmt, item);` passes a constant address that
   the loop recomputes (`addiu $a1, $sp, 0x28`) and still takes the freed
-  temporary's slot. chunk_21's `func_8003BF0C`: 79 to 7 off.
+  temporary's slot. chunk_21's `SceneFrame`: 79 to 7 off.
 - **Scalars and arrays take different stack slots (C++, GCC 2.91.66).**
   A block's array (`int v[4]`) takes a freed temporary's slot when it
   fits (the slot an inline's frame or a struct copy left behind). A
   scalar whose address is taken (`int a, b, c, d;`, `Hook21 *h;`) gets a
   new slot past everything so far, in declaration order. chunk_21's
-  `func_8003BF0C` passes the colour zone's four values by address: as
+  `SceneFrame` passes the colour zone's four values by address: as
   `int v[4]` they went to 0x18 over the light's freed copy; as four ints
   they went after the hook pointer, as the original's do (0x6C to 0x78),
   and the frame came out at the original's 0xC0. A buffer that's reused
@@ -3132,7 +3132,7 @@ as its own statement each tie a different pair (chunk_63's
   counts finds these. And when a library function's real prototype
   returns something the original's didn't (`memcpy`), a second declaration
   returning `void` with an asm label (`void memcpy20(...)
-  asm("memcpy");`) calls the same symbol (chunk_20's `func_8003B51C`).
+  asm("memcpy");`) calls the same symbol (chunk_20's `SceneBegin`).
 - **An index as a byte offset.** An `addu` whose operands come out the
   other way round (the array's address second) is an index scaled by hand:
   `*(int *)((char *)q + (n << 2))` (chunk_25's `ModuleRunnerPost`, chunk_04's
@@ -3160,7 +3160,7 @@ as its own statement each tie a different pair (chunk_63's
   registers can come back by reading the item through the macro each time
   (`CUR21(s)->m_08`, `s->m_A80`) instead of a local `c = s->m_A80`. CSE
   still loads it once, but its pseudo is allocated after the flags'
-  (chunk_21's `func_8003BF0C`).
+  (chunk_21's `SceneFrame`).
 - **Copy a parameter into a local.** Two saved registers swapped between an
   argument and a local can come back with `T *o = o_p;` at the top
   (chunk_35's `func_800591D4`, chunk_45's `func_8006B9F8`).
@@ -3952,7 +3952,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **Check each argument at a call against the original.** A register
   that differs at a call can be a wrong argument, not an allocation
   problem: it changes how often a variable is used, so its priority, so
-  which variables get the saved registers. chunk_19's `func_8003762C`
+  which variables get the saved registers. chunk_19's `WidgetControlsPress`
   (34 off) looked like a constant 1 that wouldn't stay in a saved
   register; the original's recursive call passes the group it steps into
   as the third argument (`$a2` built from the group's address, where GCC
@@ -3967,7 +3967,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   on the callee first.
   chunk_38's `func_8005E2A8` matched once `func_8006C694` was declared
   with chunk_45's `int` return, not `void`, and chunk_24's
-  `func_8004185C` once `func_8003A9F4` was declared with chunk_20's `int`
+  `func_8004185C` once `PageWidgetTextSelect` was declared with chunk_20's `int`
   (a register two instructions before the call; the permuter's find). The callee's own definition
   also gives its parameters: `func_8006C094` and `MotorApplySetup` take a
   third argument, which explained registers the original kept free
@@ -4007,7 +4007,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the original has `$a1` and `$v0`, and declared `void` it matched (4 off,
   a second permuter run found it after a first and every source change
   missed it).
-  And the other way: chunk_26's `func_80046C40` needs `func_8003CBA0`
+  And the other way: chunk_26's `func_80046C40` needs `SceneOpenPage`
   declared returning `int`, though nothing reads it: the constant stored
   after the call then goes in `$v1`, as in the original, `$v0` holding the
   result.
@@ -4092,7 +4092,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `func_8009DF90` (and chunk_71's `func_8009F180`) loaded a pointer into
   `$v1` and matched once a callee declared `void` was declared `int`:
   `CardInit` and `CardRequestCheck` end with a value in `$v0`,
-  `func_8009D830` returns 0, and `func_8003CC78` returns its second
+  `func_8009D830` returns 0, and `SceneSetPage` returns its second
   argument. Read the callee's last instructions; the permuter finds it too
   (it varies declarations' return types).
 - **A library call's result returned.** `func_8009E01C` keeps `$v0` free
@@ -4128,7 +4128,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **A lookup's result on the stack.** When a found pointer lives in a
   stack slot across the search, an inline taking its address (`Fn21 *h =
   0; FindFn21(t, name, &h);`, the inline storing `*out` and breaking)
-  puts it there; chunk_21's `func_8003CDEC`.
+  puts it there; chunk_21's `ScenePress`.
 - **A call wrapped in an inline for a temporary argument.** When the
   original passes a local's address to one call through a temporary
   (`addiu $a0, $sp, 0x20` then `addu $a1, $a0`) and only takes it into a
@@ -5264,7 +5264,7 @@ to the call after it; declared at the case's level it was `$s7`,
 declared in the `if` block that sets and uses it `$a1`.
 The other way round, when the original keeps a pointer that's set on one
 path only in a saved register or a stack slot though it's used right
-away, that's the uninitialised local: chunk_20's `func_80039E74` picks an
+away, that's the uninitialised local: chunk_20's `PageRunRules` picks an
 entry's picture through an inline whose local is set only when a flag
 is, and its four uses (four cases) are in `$s7`, `$fp` and two stack
 slots, each live from the function's start through the loop's calls.
@@ -5364,7 +5364,7 @@ compiled with the chunks' own cc1plus flags:
   around the declaration, or a copy into a local that GCC coalesces away
   (`int c = a;` with `a` dead after it).
 - **One variable doing two jobs is one long, low-priority value.** chunk_20's
-  `func_8003A9F4` used `v` both for the value passed to a call (0 or -1)
+  `PageWidgetTextSelect` used `v` both for the value passed to a call (0 or -1)
   and for the result (0, then 1): one value live through the whole
   function, which lost `$s0` to the object pointer. With the passed value
   in its own block-local variable and the result in another, the two are
@@ -5704,7 +5704,7 @@ two (or two merged into one).
   `func_80083B08`). The same for a table whose first two entries go to
   the end and whose range test is `sltiu 9` with no subtraction, though
   its lowest case is 2: an empty `case 0: break;` (chunk_20's
-  `func_80039E74`).
+  `PageRunRules`).
 - **A narrowed load and an inline.** A short set from an int field
   (`b.x = -o->m_298`) loads it with `lhu`; passed through an inline
   taking `int`s, it's the original's `lw` (chunk_41's `func_800643E4`).
@@ -5840,7 +5840,7 @@ two (or two merged into one).
 - **A parameter copied into a local.** When two saved registers are swapped
   between a parameter and a value computed from it, copy the parameter into
   a local first and use the copy (`Arg22 *cc = c; g = cc->m_04;`): chunk_22's
-  `func_8003DF7C` and `func_8003E194` matched (12 off each before). A sweep
+  `SceneKeyUp` and `SceneKeyDown` matched (12 off each before). A sweep
   over a chunk's parked functions trying each parameter copied is cheap and
   found that one; on others it only came closer.
 - **A value assigned to a second variable as well.** When the original
@@ -6172,7 +6172,7 @@ two (or two merged into one).
 - **Operands load in the order they're written.** `a > b` and `b < a`
   are the same test, but GCC loads `a` first in the one and `b` in the
   other (`func_800264B0`).
-  The same holds for a branch's registers: chunk_20's `func_8003AB24`
+  The same holds for a branch's registers: chunk_20's `PageGroupShow`
   compares with `bne $s4, $v0` (the found item first), which `p ==
   &s->m_4C[g].m_08[j]` gave; the other order swapped them.
 - **Add into the locals, then store.** chunk_62's `AnimTreePositions` adds
@@ -6631,7 +6631,7 @@ out.
 The packets the game appends to `gPacketNext` (a primitive, then a draw
 mode packet, each linked into the ordering table) are written the same
 way across chunks, so a parked function's tail can be copied from a
-matched one with the same packet. chunk_22's `func_8003E6FC` (17 aligned)
+matched one with the same packet. chunk_22's `SceneDrawButtons` (17 aligned)
 matched with chunk_44's `func_8006B134`'s mode packet: the pointer copied
 from the global, its tag, step and word, the global stored, the link
 through the pointer, the step in a `do { } while (0)`. Grep the packet's
@@ -6640,9 +6640,9 @@ constants (`0xE1000240`, `0x2A101010`) to find the siblings.
 ### Mirror functions: the other direction's matched twin
 
 Menus, cursors and histories often come in pairs (next and previous,
-record and play) written by the same hand. chunk_20's `func_800394D8`
+record and play) written by the same hand. chunk_20's `WidgetListFocusPrev`
 (the cursor stepped back, 62 aligned) matched at once with the shape of
-chunk_19's `func_8003907C` (stepped on), which was matched: locals, their
+chunk_19's `WidgetListFocusNext` (stepped on), which was matched: locals, their
 types, statement order and the inline for the view all carried over. A
 quick way to find candidates: compare the called functions, globals,
 field offsets and constants of a parked function's C with every matched
@@ -6661,9 +6661,9 @@ the target's from the `.s`, each matched function's from its built object
 ratio. `find_longest_match` gives the longest shared run, for a shared
 tail or block rather than a whole twin.
 
-How high a real twin scores: chunk_20's `func_800394D8` against chunk_19's
-`func_8003907C` (the mirror that matched it) is 0.95. The siblings that
-lent a part score low as wholes: chunk_22's `func_8003E6FC` against
+How high a real twin scores: chunk_20's `WidgetListFocusPrev` against chunk_19's
+`WidgetListFocusNext` (the mirror that matched it) is 0.95. The siblings that
+lent a part score low as wholes: chunk_22's `SceneDrawButtons` against
 chunk_44's packet tail is 0.32, chunk_53's `func_8007C1B8` against chunk_40's
 `VecSub` is 0.22. Group 3aj ranked every parked function of chunks 15 to 56
 (40 instructions or more) against every matched one of both executables,

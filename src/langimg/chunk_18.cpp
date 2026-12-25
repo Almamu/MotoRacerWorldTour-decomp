@@ -923,12 +923,12 @@ void func_800372E8(void *a, SVECTOR *v) {
     MatRotation(a, v->vx, v->vy, v->vz);
 }
 
-void func_80037318(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
+void ControlListStep(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
     int wrapped = 0;
     int back = 0;
 
     if (dir) {
-        SceneList *p = func_8003AA90(s, o->m_0C);
+        SceneList *p = PageFindList(s, o->m_0C);
 
         if (p) {
             if (o->m_own) {
@@ -1018,7 +1018,7 @@ void func_80037318(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
                 }
             }
             if (!wrapped) {
-                PageEvent *e = func_8003B3C4(s, (char *)p->m_data + o->m_index * 32);
+                PageEvent *e = PageFindEventSeq(s, (char *)p->m_data + o->m_index * 32);
                 int f;
 
                 if (!back) {
