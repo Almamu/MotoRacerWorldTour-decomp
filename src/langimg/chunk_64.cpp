@@ -3,235 +3,66 @@
 #include "mulshift.h"
 #include "gte.h"
 #include "langimg/ui.h"
+#include "langimg/anim.h"
 
 /* Animation tables and their channels (docs/matching/issue-65-langimg-chunk64.md). */
 
 extern "C" {
-struct Vector3;
-
-// Three shorts and a pad
-struct Ent64 {
-    short m_x, m_y, m_z, m_06;
-};
-
-// Three coordinates packed in 10 bits each
-struct Pack64 {
-    unsigned m_x : 10;
-    unsigned m_y : 10;
-    unsigned m_z : 10;
-    unsigned m_w : 2;
-};
-
-// Two tables by id, each with a default entry
-struct Tab64 {
-    s8 m_count;
-    s8 m_posCount;   // how many 8-byte entries (-1: indexed directly)
-    s8 m_angleCount; // how many 4-byte entries (-1: indexed directly)
-    u8 m_direct;
-    Pack64 *m_angles;
-    s8 *m_angleIds; // the 4-byte entries' ids
-    s8 *m_posIds;   // the 8-byte entries' ids
-    Ent64 *m_positions;
-};
-
-struct Src64 {
-    u8 m_00[0x10];
-    int m_mat;
-};
-
-struct Vec64 {
-    long m_00, m_04, m_08;
-};
-// A channel's matrix as AnimPositions reads it: its translation at 0x14
-struct Own64 {
-    u8 m_00[0x14];
-    Vec64 m_14;
-};
-// A channel (0x80 bytes)
-struct Chan64 {
-    u8 m_00[4];
-    Src64 *m_parent;
-    u8 m_08[4];
-    int m_parentMat;
-    Own64 *m_mat;
-    u8 m_angles[8];
-    Vec64 m_pos;    // its position
-    Vec64 m_offset; // an offset
-    u8 m_34[2];
-    u16 m_flags; // flags
-    u8 m_38[4];
-    Vec64 *m_part;
-    u8 m_40[0x40];
-};
-
-// A model: the order its channels are posed in at 0x24
-struct Model64 {
-    u8 m_00[0x24];
-    s8 *m_order;
-};
-struct Anim64 {
-    s8 m_count; // how many channels
-    u8 m_01[3];
-    Model64 *m_model;
-    Chan64 *m_chans;
-    u8 m_0C[4];
-    Vec64 m_pos;      // its position
-    SVECTOR m_angles; // its angles
-};
-// A channel's part: its position and its angles
-struct Part64 {
-    Vec64 m_pos;
-    short m_0C, m_0E, m_10;
-};
-
-// A pose (0x1C bytes): a Tab64 with the channels' flags at 0x14 (1 set, 4
-// its position too)
-struct Pose64 {
-    u8 m_count; // how many channels
-    s8 m_posCount;
-    s8 m_angleCount;
-    s8 m_direct; // indexed directly
-    Pack64 *m_angles;
-    s8 *m_angleIds;
-    s8 *m_posIds;
-    Ent64 *m_positions;
-    s8 *m_flags;
-    u8 m_18[4];
-};
-
-// A key (0x20 bytes): a pose and its time
-struct Key64 {
-    Pose64 m_pose;
-    unsigned int m_time;
-};
-
-// A track: its keys
-struct Track64 {
-    int m_00;
-    int m_keyCount;        // how many keys
-    unsigned int m_length; // how long
-    u8 m_0C[4];
-    Key64 *m_keys;
-};
-
-// What plays a track
-struct Play64 {
-    int m_on;    // on
-    int m_start; // when it started
-    Track64 *m_track;
-    int m_key;     // the current key
-    Pose64 m_pose; // the pose
-    Pose64 m_from; // the pose it started from
-};
-
-struct Kind64 {
-    u8 m_00[0x1E];
-    short m_1E; // its scale's shift
-};
-// An object of the list
-struct Obj64 {
-    u8 m_00[4];
-    Kind64 *m_model;
-    u8 m_08[8];
-    Vec64 m_pos;
-    SVECTOR m_angles;
-    u8 m_24[8];
-    void (Obj64::*m_draw)(int a); // how it is drawn
-    u8 m_34[4];
-    Track64 m_track;
-    Play64 m_player;
-    struct Obj64 *m_next;
-    Vec64 m_98;
-    SVECTOR m_A4;
-    int m_AC;
-    int m_active;
-};
-
-struct List64 {
-    Obj64 *m_first;
-};
-// What the objects are seen from (its matrix at 0x60)
-struct Eye64 {
-    u8 m_00[0x60];
-    MATRIX m_view;
-};
-
-extern Ent64 gPoseDefaultPosition;                           // the default 8-byte entry
-extern Pack64 gPoseDefaultAngles;                            // the default 4-byte entry
-extern int gPoseDefaultPositionRefs, gPoseDefaultAnglesRefs; // how many times each was set up
 void func_80097E4C(void *a, int x, int y, int z);
-void PoseCopy(void *d, void *s);
-void PoseBlend4(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pose64 *s);
-void PoseBlend(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b);
-int TrackPlay(Play64 *p, unsigned int now);
-void AnimSetPose(Obj64 *o, void *a);
-
-void func_80098768(MATRIX *m, Vec64 *v, Vec64 *out);
-Vec64 *func_800997D0(Vec64 *v, Vec64 *a);
-void AnimPositions(Anim64 *a);
-void AnimLinkParents(Anim64 *a);
-Ent64 *PoseGetPosition(Tab64 *t, int id);
-Pack64 *PoseGetAngles(Tab64 *t, int id);
-void func_8008D0CC(Ent64 *d, Ent64 *s, int n);
-void func_8008D0FC(Ent64 *d, int n);
-void func_8008D120(Pack64 *d, Pack64 *s, int n);
-void func_8008D148(Pack64 *d, int n);
-int TrackFindKey(Track64 *t, int i, unsigned int time);
-void TrackStart(Play64 *p, Track64 *t, int a, int b);
-void AnimListUpdate(List64 *l, int a);
-void PoseInitDefaults(void);
-void RotMatrixFromAngles(void *a, SVECTOR *v);
+void func_80098768(MATRIX *m, Vector3 *v, Vector3 *out);
+Vector3 *func_800997D0(Vector3 *v, Vector3 *a);
+void func_8008D0CC(PosePosition *d, PosePosition *s, int n);
+void func_8008D0FC(PosePosition *d, int n);
+void func_8008D120(PoseAngles *d, PoseAngles *s, int n);
+void func_8008D148(PoseAngles *d, int n);
 MATRIX *func_800985A8(MATRIX *a, MATRIX *b);
-void AnimPoseMatrices(Anim64 *a, MATRIX *root);
-void PosFromVec(Ent64 *d, Vec64 *s);
-Vec64 *func_800995C4(Vec64 *v, int len);
+Vector3 *func_800995C4(Vector3 *v, int len);
 MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product
 void func_8009887C(long *in, long *out);
-void AnimListDraw(List64 *l, Eye64 *e);
 }
 
 /* The channels posed in the model's order under a root matrix: each one's
  * matrix from its part (or its own at 0x10), placed by its parent's. */
 // A part's rotation: the four loads first, then the three sums (the scratch
 // matrix's address computed at each use, as the inline's)
-static inline void Rot64(MATRIX *t, Chan64 *c) {
-    int ax = *(short *)&c->m_angles[0];
-    Part64 *p = (Part64 *)c->m_part;
-    int ay = *(short *)&c->m_angles[2];
-    int az = *(short *)&c->m_angles[4];
+static inline void Rot64(MATRIX *t, AnimChannel *c) {
+    int ax = c->m_angles.vx;
+    AnimPart *p = (AnimPart *)c->m_part;
+    int ay = c->m_angles.vy;
+    int az = c->m_angles.vz;
 
-    ax += p->m_0C;
-    ay += p->m_0E;
-    az += p->m_10;
+    ax += p->m_angles[0];
+    ay += p->m_angles[1];
+    az += p->m_angles[2];
     func_80097E4C(t, ax, ay, az);
 }
 
-void AnimPoseMatrices(Anim64 *a, MATRIX *root) {
+void AnimPoseMatrices(Anim *a, MATRIX *root) {
     int n = a->m_count;
-    Chan64 *ch = a->m_chans;
+    AnimChannel *ch = a->m_chans;
     s8 *order = a->m_model->m_order;
 
     if (n > 0) {
         MATRIX m;
 
         MATRIX *mp = &m;
-        Vec64 *src = &a->m_pos;
+        Vector3 *src = &a->m_pos;
 
         RotMatrixFromAngles(mp, &a->m_angles);
         {
-            long x = src->m_00;
-            long y = src->m_04;
-            long z = src->m_08;
+            long x = src->vx;
+            long y = src->vy;
+            long z = src->vz;
 
             mp->t[0] = x;
             mp->t[1] = y;
             mp->t[2] = z;
         }
-        func_80098768(root, (Vec64 *)mp->t, (Vec64 *)mp->t);
-        func_800997D0((Vec64 *)mp->t, (Vec64 *)root->t);
+        func_80098768(root, (Vector3 *)mp->t, (Vector3 *)mp->t);
+        func_800997D0((Vector3 *)mp->t, (Vector3 *)root->t);
         func_800985A8(mp, mp);
         do {
-            Chan64 *c = &ch[*order++];
+            AnimChannel *c = &ch[*order++];
             short f = c->m_flags;
             MATRIX t;
 
@@ -239,7 +70,7 @@ void AnimPoseMatrices(Anim64 *a, MATRIX *root) {
                 MATRIX *pm = (MATRIX *)c->m_parentMat;
                 MATRIX *out;
                 MATRIX *dst;
-                Part64 *p;
+                AnimPart *p;
                 long z, y, x;
 
                 if (!pm) {
@@ -251,43 +82,43 @@ void AnimPoseMatrices(Anim64 *a, MATRIX *root) {
                     Rot64(&t, c);
                     out = &t;
                 }
-                p = (Part64 *)c->m_part;
-                x = p->m_pos.m_00;
-                y = p->m_pos.m_04;
-                z = p->m_pos.m_08;
+                p = (AnimPart *)c->m_part;
+                x = p->m_pos.vx;
+                y = p->m_pos.vy;
+                z = p->m_pos.vz;
                 if (f & 0x40) {
-                    x += c->m_offset.m_00;
-                    y += c->m_offset.m_04;
-                    z += c->m_offset.m_08;
+                    x += c->m_offset.vx;
+                    y += c->m_offset.vy;
+                    z += c->m_offset.vz;
                 }
                 out->t[0] = x;
                 out->t[1] = y;
                 out->t[2] = z;
                 dst = (MATRIX *)c->m_mat;
-                func_80098768(pm, (Vec64 *)out->t, (Vec64 *)dst->t);
-                func_800997D0((Vec64 *)dst->t, (Vec64 *)pm->t);
+                func_80098768(pm, (Vector3 *)out->t, (Vector3 *)dst->t);
+                func_800997D0((Vector3 *)dst->t, (Vector3 *)pm->t);
                 func_800985A8(out, dst);
             }
         } while (--n);
     }
 }
 
-static inline void VecCopyL64(Vec64 *d, Vec64 *s) {
-    long x = s->m_00;
-    long y = s->m_04;
-    long z = s->m_08;
+static inline void VecCopyL64(Vector3 *d, Vector3 *s) {
+    long x = s->vx;
+    long y = s->vy;
+    long z = s->vz;
 
-    d->m_00 = x;
-    d->m_04 = y;
-    d->m_08 = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 /* Each channel's position: its source turned by its owner's matrix (with the
  * offset at 0x28 when flag 0x40 is set) for flag 0x20, else its own
  * matrix's translation; none for flag 0x10. */
-void AnimPositions(Anim64 *a) {
+void AnimPositions(Anim *a) {
     int n = a->m_count;
-    Chan64 *c = a->m_chans;
+    AnimChannel *c = a->m_chans;
 
     for (; n; c++, n--) {
         short f = c->m_flags;
@@ -296,38 +127,38 @@ void AnimPositions(Anim64 *a) {
             continue;
         }
         if (f & 0x20) {
-            Vec64 t;
-            Vec64 *v = c->m_part;
+            Vector3 t;
+            Vector3 *v = &c->m_part->m_pos;
             MATRIX *m;
 
             if (f & 0x40) {
-                long x = v->m_00;
-                long y = v->m_04;
-                long z = v->m_08;
+                long x = v->vx;
+                long y = v->vy;
+                long z = v->vz;
 
                 v = &t;
-                x += c->m_offset.m_00;
-                y += c->m_offset.m_04;
-                z += c->m_offset.m_08;
-                t.m_00 = x;
-                t.m_04 = y;
-                t.m_08 = z;
+                x += c->m_offset.vx;
+                y += c->m_offset.vy;
+                z += c->m_offset.vz;
+                t.vx = x;
+                t.vy = y;
+                t.vz = z;
             }
             m = (MATRIX *)c->m_parent->m_mat;
             func_80098768(m, v, &c->m_pos);
-            func_800997D0(&c->m_pos, (Vec64 *)m->t);
+            func_800997D0(&c->m_pos, (Vector3 *)m->t);
         } else {
-            VecCopyL64(&c->m_pos, &c->m_mat->m_14);
+            VecCopyL64(&c->m_pos, (Vector3 *)c->m_mat->t);
         }
     }
 }
 
-void AnimLinkParents(Anim64 *a) {
+void AnimLinkParents(Anim *a) {
     int n = a->m_count;
-    Chan64 *p = a->m_chans;
+    AnimChannel *p = a->m_chans;
 
     while (n) {
-        Chan64 *c = p++;
+        AnimChannel *c = p++;
 
         if (!(c->m_flags & 0x1000)) {
             c->m_parentMat = c->m_parent ? c->m_parent->m_mat : 0;
@@ -337,7 +168,7 @@ void AnimLinkParents(Anim64 *a) {
 }
 
 /* An 8-byte entry by id, or the default. */
-Ent64 *PoseGetPosition(Tab64 *t, int id) {
+PosePosition *PoseGetPosition(Pose *t, int id) {
     int found = 0;
     int i;
 
@@ -357,7 +188,7 @@ Ent64 *PoseGetPosition(Tab64 *t, int id) {
 }
 
 /* A 4-byte entry by id, or the default. */
-Pack64 *PoseGetAngles(Tab64 *t, int id) {
+PoseAngles *PoseGetAngles(Pose *t, int id) {
     int found = 0;
     int i;
 
@@ -378,17 +209,18 @@ Pack64 *PoseGetAngles(Tab64 *t, int id) {
 
 /* A table's entries copied into another's (by id or directly), the rest
  * of its entries set to the defaults. */
+// The counts read signed (lb), as AnimSetPoseListed reads the animation's
 void PoseCopy(void *dp, void *sp) {
-    Tab64 *d = (Tab64 *)dp;
-    Tab64 *s = (Tab64 *)sp;
+    Pose *d = (Pose *)dp;
+    Pose *s = (Pose *)sp;
     int i;
 
     if (s->m_posCount == -1) {
-        func_8008D0CC(d->m_positions, s->m_positions, s->m_count);
+        func_8008D0CC(d->m_positions, s->m_positions, (s8)s->m_count);
     } else {
-        for (i = 0; i < s->m_count; i++) {
-            Ent64 *e = PoseGetPosition(s, i);
-            Ent64 *o = d->m_positions;
+        for (i = 0; i < (s8)s->m_count; i++) {
+            PosePosition *e = PoseGetPosition(s, i);
+            PosePosition *o = d->m_positions;
             int x = e->m_x;
             int y = e->m_y;
             int z = e->m_z;
@@ -399,26 +231,16 @@ void PoseCopy(void *dp, void *sp) {
         }
     }
     if (s->m_angleCount == -1) {
-        func_8008D120(d->m_angles, s->m_angles, s->m_count);
+        func_8008D120(d->m_angles, s->m_angles, (s8)s->m_count);
     } else {
-        for (i = 0; i < s->m_count; i++) {
+        for (i = 0; i < (s8)s->m_count; i++) {
             d->m_angles[i] = *PoseGetAngles(s, i);
         }
     }
-    if (d->m_count != s->m_count) {
-        func_8008D0FC(d->m_positions + s->m_count, d->m_count - s->m_count);
-        func_8008D148(d->m_angles + s->m_count, d->m_count - s->m_count);
+    if ((s8)d->m_count != (s8)s->m_count) {
+        func_8008D0FC(d->m_positions + (s8)s->m_count, (s8)d->m_count - (s8)s->m_count);
+        func_8008D148(d->m_angles + (s8)s->m_count, (s8)d->m_count - (s8)s->m_count);
     }
-}
-
-extern "C" {
-// Pack64 read signed
-struct PackS64 {
-    int m_x : 10;
-    int m_y : 10;
-    int m_z : 10;
-    unsigned m_w : 2;
-};
 }
 
 // The GTE's interpolation: MAC + IR0 * IR, into IR
@@ -435,15 +257,15 @@ struct PackS64 {
  * then the two by w (p weighs t * w, q (1 - t) * w, r (1 - t) * (1 - w), s
  * t * (1 - w)); angles through the GTE's interpolation, positions with
  * MULSHIFT. */
-void PoseBlend4(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pose64 *s) {
+void PoseBlend4(Pose *d, int t, int w, Pose *p, Pose *q, Pose *r, Pose *s) {
     int m, n, i, k, c;
     int da, db, dc, dd;
     int ut = 0x1000 - t;
     int uw = 0x1000 - w;
-    Pack64 *pd, *pa, *pb, *pc, *pe;
+    PoseAngles *pd, *pa, *pb, *pc, *pe;
     s8 *ia, *ib, *ic, *ie, *f;
-    Pack64 z[2]; // only the first used
-    Ent64 e;
+    PoseAngles z[2]; // only the first used
+    PosePosition e;
     int k2;
 
     m = q->m_count << 24;
@@ -480,7 +302,7 @@ void PoseBlend4(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pose64
     z[0].m_y = 0;
     z[0].m_z = 0;
     do {
-        Pack64 *sa, *sb, *sc, *se;
+        PoseAngles *sa, *sb, *sc, *se;
 
         if (da) {
             sa = pa++;
@@ -522,8 +344,8 @@ void PoseBlend4(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pose64
         if (k2 & 1) {
             int x, y, v, cx, cy, cz;
             {
-                PackS64 qb = *(PackS64 *)sb;
-                PackS64 qa = *(PackS64 *)sa;
+                PoseAngles qb = *(PoseAngles *)sb;
+                PoseAngles qa = *(PoseAngles *)sa;
 
                 x = qb.m_x;
                 do {
@@ -542,8 +364,8 @@ void PoseBlend4(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pose64
                 GTE_GPL();
             }
             {
-                PackS64 qc = *(PackS64 *)sc;
-                PackS64 qe = *(PackS64 *)se;
+                PoseAngles qc = *(PoseAngles *)sc;
+                PoseAngles qe = *(PoseAngles *)se;
 
                 cx = qc.m_x;
                 cz = qc.m_z;
@@ -582,11 +404,11 @@ void PoseBlend4(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pose64
         i++;
     } while (--c);
     {
-        Ent64 *ea = p->m_positions;
-        Ent64 *ed = d->m_positions;
-        Ent64 *eb = q->m_positions;
-        Ent64 *ec = r->m_positions;
-        Ent64 *ee = s->m_positions;
+        PosePosition *ea = p->m_positions;
+        PosePosition *ed = d->m_positions;
+        PosePosition *eb = q->m_positions;
+        PosePosition *ec = r->m_positions;
+        PosePosition *ee = s->m_positions;
         s8 *ja = p->m_posIds;
         s8 *jb = q->m_posIds;
         s8 *jc = r->m_posIds;
@@ -603,7 +425,7 @@ void PoseBlend4(Pose64 *d, int t, int w, Pose64 *p, Pose64 *q, Pose64 *r, Pose64
         e.m_y = 0;
         e.m_z = 0;
         do {
-            Ent64 *sa, *sb, *sc, *se;
+            PosePosition *sa, *sb, *sc, *se;
             int g;
 
             if (da) {
@@ -681,13 +503,13 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", PoseBlend4);
  * a register's size) its stack slot is given after the positions' default,
  * which the original has after it (docs/matching_techniques.md, "Except a
  * small local whose address is taken"). */
-void PoseBlend(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
+void PoseBlend(Pose *d, unsigned int t, Pose *a, Pose *b) {
     int m, n, i, k, c;
     int da, db;
-    Pack64 *pd, *pa, *pb;
+    PoseAngles *pd, *pa, *pb;
     s8 *ia, *ib, *f;
-    Pack64 z[2]; // only the first used
-    Ent64 e;
+    PoseAngles z[2]; // only the first used
+    PosePosition e;
     int k2;
 
     m = a->m_count << 24;
@@ -716,7 +538,7 @@ void PoseBlend(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
     ib = b->m_angleIds;
     f = d->m_flags;
     do {
-        Pack64 *sa, *sb;
+        PoseAngles *sa, *sb;
 
         if (da) {
             sa = pa++;
@@ -738,8 +560,8 @@ void PoseBlend(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
         }
         k2 = *f++;
         if (k2 & 1) {
-            PackS64 qb = *(PackS64 *)sb;
-            PackS64 qa = *(PackS64 *)sa;
+            PoseAngles qb = *(PoseAngles *)sb;
+            PoseAngles qa = *(PoseAngles *)sa;
             int x = qb.m_x << 2;
             int y = qb.m_y << 2;
             int w = qb.m_z << 2;
@@ -787,9 +609,9 @@ void PoseBlend(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
         i++;
     } while (--c);
     {
-        Ent64 *ed = d->m_positions;
-        Ent64 *ea = a->m_positions;
-        Ent64 *eb = b->m_positions;
+        PosePosition *ed = d->m_positions;
+        PosePosition *ea = a->m_positions;
+        PosePosition *eb = b->m_positions;
         s8 *ja = a->m_posIds;
         s8 *jb = b->m_posIds;
 
@@ -800,7 +622,7 @@ void PoseBlend(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
         e.m_y = 0;
         e.m_z = 0;
         do {
-            Ent64 *sa, *sb;
+            PosePosition *sa, *sb;
             int g;
 
             if (da) {
@@ -863,7 +685,7 @@ void PoseBlend(Pose64 *d, unsigned int t, Pose64 *a, Pose64 *b) {
 }
 
 /* The last key at or before a time, from key i on. */
-int TrackFindKey(Track64 *t, int i, unsigned int time) {
+int TrackFindKey(AnimTrack *t, int i, unsigned int time) {
     for (i++; i < t->m_keyCount && t->m_keys[i].m_time < time; i++) {
     }
     return i - 1;
@@ -872,7 +694,7 @@ int TrackFindKey(Track64 *t, int i, unsigned int time) {
 /* A track started: from the pose given, or the track's first. The call written
  * in both branches: with the argument chosen first (an if or a ternary) GCC
  * neither copies the track to $v1 nor the pose to $a1 ahead of the stores. */
-void TrackStart(Play64 *p, Track64 *t, int a, int b) {
+void TrackStart(AnimTrackPlayer *p, AnimTrack *t, int a, int b) {
     p->m_start = a;
     p->m_track = t;
     p->m_key = 0;
@@ -889,21 +711,21 @@ void TrackStart(Play64 *p, Track64 *t, int a, int b) {
 /* The keys are indexed where they're used (no pointer to the first): a
  * pointer made the first address base + offset, the original's is offset +
  * base as the second's. */
-int TrackPlay(Play64 *p, unsigned int now) {
-    Pose64 *pose = &p->m_pose;
+int TrackPlay(AnimTrackPlayer *p, unsigned int now) {
+    Pose *pose = &p->m_pose;
     unsigned int t = now - p->m_start;
     int k = TrackFindKey(p->m_track, p->m_key, t);
 
     if (t < p->m_track->m_length) {
         int j = k + 1;
-        Key64 *keys = p->m_track->m_keys;
+        PoseKey *keys = p->m_track->m_keys;
         unsigned int f = ((t - keys[k].m_time) << 12) / (keys[j].m_time - keys[k].m_time);
 
         if (t < 100) {
-            PoseBlend(pose, f, (Pose64 *)&keys[k], (Pose64 *)&keys[j]);
+            PoseBlend(pose, f, (Pose *)&keys[k], (Pose *)&keys[j]);
             PoseBlend(pose, (t << 12) / 100, &p->m_from, pose);
         } else {
-            PoseBlend(pose, f, (Pose64 *)&keys[k], (Pose64 *)&keys[j]);
+            PoseBlend(pose, f, (Pose *)&keys[k], (Pose *)&keys[j]);
         }
     } else {
         PoseCopy(pose, &p->m_track->m_keys[p->m_track->m_keyCount - 1]);
@@ -913,18 +735,18 @@ int TrackPlay(Play64 *p, unsigned int now) {
     return p->m_on;
 }
 
-static inline void func_800925A8_cpy(Vec64 *d, Vec64 *s) {
-    long x = s->m_00;
-    long y = s->m_04;
-    long z = s->m_08;
+static inline void func_800925A8_cpy(Vector3 *d, Vector3 *s) {
+    long x = s->vx;
+    long y = s->vy;
+    long z = s->vz;
 
-    d->m_00 = x;
-    d->m_04 = y;
-    d->m_08 = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
-void AnimListUpdate(List64 *l, int a) {
-    Obj64 *o;
+void AnimListUpdate(AnimList *l, int a) {
+    AnimObject *o;
 
     for (o = l->m_first; o; o = o->m_next) {
         if (o->m_active) {
@@ -953,49 +775,49 @@ static inline void IdentMat64(MATRIX *m) {
 /* Each object on: posed under the eye's matrix, then drawn through its
  * pointer to member. */
 // a - b, all six loads first
-static inline void VecSub64(Vec64 *d, Vec64 *a, Vec64 *b) {
-    long ax = a->m_00;
-    long ay = a->m_04;
-    long az = a->m_08;
-    long bx = b->m_00;
-    long by = b->m_04;
-    long bz = b->m_08;
+static inline void VecSub64(Vector3 *d, Vector3 *a, Vector3 *b) {
+    long ax = a->vx;
+    long ay = a->vy;
+    long az = a->vz;
+    long bx = b->vx;
+    long by = b->vy;
+    long bz = b->vz;
 
     ax -= bx;
     ay -= by;
     az -= bz;
-    d->m_00 = ax;
-    d->m_04 = ay;
-    d->m_08 = az;
+    d->vx = ax;
+    d->vy = ay;
+    d->vz = az;
 }
 
-void AnimListDraw(List64 *l, Eye64 *e) {
-    Obj64 *o;
+void AnimListDraw(AnimList *l, Camera *e) {
+    AnimObject *o;
 
     for (o = l->m_first; o; o = o->m_next) {
         if (o->m_active) {
             MATRIX out, m;
-            Vec64 d;
+            Vector3 d;
             MATRIX *po;
-            Vec64 *mt;
+            Vector3 *mt;
 
             IdentMat64(&m);
-            func_800995C4((Vec64 *)e->m_view.t, o->m_model->m_1E);
+            func_800995C4((Vector3 *)e->m_view.t, o->m_model->m_1E);
             po = &out;
             func_80098674(&e->m_view, &m, po);
-            mt = (Vec64 *)m.t;
-            VecSub64(&d, mt, (Vec64 *)e->m_view.t);
-            func_8009887C(&d.m_00, out.t);
-            AnimPoseMatrices((Anim64 *)o, po);
+            mt = (Vector3 *)m.t;
+            VecSub64(&d, mt, (Vector3 *)e->m_view.t);
+            func_8009887C(&d.vx, out.t);
+            AnimPoseMatrices((Anim *)o, po);
             (o->*o->m_draw)(0);
         }
     }
 }
 
-static inline void func_80092824_vzero(Vec64 *v) {
-    v->m_00 = 0;
-    v->m_04 = 0;
-    v->m_08 = 0;
+static inline void func_80092824_vzero(Vector3 *v) {
+    v->vx = 0;
+    v->vy = 0;
+    v->vz = 0;
 }
 
 static inline void func_80092824_szero(SVECTOR *v) {
@@ -1004,7 +826,7 @@ static inline void func_80092824_szero(SVECTOR *v) {
     v->vz = 0;
 }
 
-static inline void func_80092824_pack(Pack64 *p, SVECTOR *v) {
+static inline void func_80092824_pack(PoseAngles *p, SVECTOR *v) {
     p->m_x = v->vx >> 2;
     p->m_y = v->vy >> 2;
     p->m_z = v->vz >> 2;
@@ -1013,7 +835,7 @@ static inline void func_80092824_pack(Pack64 *p, SVECTOR *v) {
 /* The two defaults set up, the first time. */
 void PoseInitDefaults(void) {
     if (++gPoseDefaultPositionRefs == 1) {
-        Vec64 v;
+        Vector3 v;
 
         func_80092824_vzero(&v);
         PosFromVec(&gPoseDefaultPosition, &v);
@@ -1026,14 +848,14 @@ void PoseInitDefaults(void) {
     }
 }
 
-void RotMatrixFromAngles(void *a, SVECTOR *v) {
+void RotMatrixFromAngles(MATRIX *a, SVECTOR *v) {
     func_80097E4C(a, v->vx, v->vy, v->vz);
 }
 
-void PosFromVec(Ent64 *d, Vec64 *s) {
-    short x = s->m_00;
-    short y = s->m_04;
-    short z = s->m_08;
+void PosFromVec(PosePosition *d, Vector3 *s) {
+    short x = s->vx;
+    short y = s->vy;
+    short z = s->vz;
 
     d->m_x = x;
     d->m_y = y;
@@ -1041,11 +863,6 @@ void PosFromVec(Ent64 *d, Vec64 *s) {
 }
 
 extern "C" {
-// The camera, as BackdropMatrix reads it: its position at 0xF8
-struct Cam64 {
-    u8 m_00[0xF8];
-    Vec64 m_F8;
-};
 // The backdrop (chunk_65's Backdrop65), as its matrix reads it: its position
 // at 0xC (x, z, y); the camera's offset from it is scaled by 0x1C (x, z) and
 // 0x20 (y), and by 0x24 over 4 (x, z) and 8 (y)
@@ -1061,51 +878,50 @@ struct Backdrop64 {
     int m_20;
     int m_24;
 };
-extern Cam64 *gCamera;
 void BackdropMatrix(Backdrop64 *o, MATRIX *m);
 }
 
-static inline void ZeroVec64(Vec64 *v) {
-    v->m_00 = 0;
-    v->m_04 = 0;
-    v->m_08 = 0;
+static inline void ZeroVec64(Vector3 *v) {
+    v->vx = 0;
+    v->vy = 0;
+    v->vz = 0;
 }
 
-static inline void CopyVec64(Vec64 *d, Vec64 *s) {
-    int x = s->m_00;
-    int y = s->m_04;
-    int z = s->m_08;
+static inline void CopyVec64(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->m_00 = x;
-    d->m_04 = y;
-    d->m_08 = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 /* The backdrop's matrix: no rotation, its position seen from the camera scaled
  * by its factors, then moved back by the camera's position. */
 void BackdropMatrix(Backdrop64 *o, MATRIX *m) {
-    Vec64 c;
-    Vec64 v;
+    Vector3 c;
+    Vector3 v;
     int x, y, z;
 
     ZeroVec64(&c);
     if (gCamera) {
-        CopyVec64(&c, &gCamera->m_F8);
+        CopyVec64(&c, &gCamera->m_pos);
     }
-    x = c.m_00 - o->m_posX;
-    y = c.m_04 - o->m_posY;
-    z = c.m_08 - o->m_posZ;
+    x = c.vx - o->m_posX;
+    y = c.vy - o->m_posY;
+    z = c.vz - o->m_posZ;
     x = MULSHIFT(x, o->m_1C, 12);
     y = MULSHIFT(y, o->m_20, 12);
     z = MULSHIFT(z, o->m_1C, 12);
-    v.m_00 = x * o->m_24 / o->m_04;
-    v.m_04 = y * o->m_24 / o->m_08;
-    v.m_08 = z * o->m_24 / o->m_04;
+    v.vx = x * o->m_24 / o->m_04;
+    v.vy = y * o->m_24 / o->m_08;
+    v.vz = z * o->m_24 / o->m_04;
     func_800997D0(&v, &c);
     {
-        int tx = v.m_00;
-        int ty = v.m_04;
-        int tz = v.m_08;
+        int tx = v.vx;
+        int ty = v.vy;
+        int tz = v.vz;
 
         IdentMat64(m);
         m->t[0] = tx;

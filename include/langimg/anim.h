@@ -1,0 +1,273 @@
+#ifndef LANGIMG_ANIM_H
+#define LANGIMG_ANIM_H
+
+#include "common.h"
+#include "psyq.h"
+#include "langimg/vector.h"
+#include "langimg/camera.h"
+
+// The animated models (chunks 62-64): a model's parts, each posed by one of
+// the animation's channels; poses (each channel's angles and position, by
+// id), the tracks of keyed poses that play them, and the list of animated
+// objects the race updates and draws. No class name is known for any of it
+// (docs/decomp.md, "C++ names"), so the names are plain.
+
+// A textured face (0x1C bytes): its three or four points' offsets in the
+// scratchpad (the fourth 0xFFFF, negative, for a triangle), its UVs and flags
+struct AnimFace {
+    u32 m_00;
+    int m_04;
+    u32 m_08;
+    int m_uv0Clut; // the first UV and the CLUT
+    int m_uv1Page; // the second UV and the page
+    u32 m_uv23;    // the third UV (and the fourth's, a quad's)
+    u32 m_flags;   // flags: 0x40000-0x200000 the points to keep (bits 14-16 and
+                   // 22-24 index the depths' table), 11-12 a bias
+};
+
+// A model's part: where its channel puts it, and its points and faces
+struct AnimPart {
+    Vector3 m_pos;     // its position
+    short m_angles[3]; // its angles
+    u8 m_12[2];
+    u16 m_faceCount; // how many faces
+    u8 m_pointCount; // how many points
+    u8 m_17;
+    u16 m_18; // how many points: in threes (low byte), then one at a time
+    u8 m_1A;  // how many points, in threes
+    u8 m_1B;
+    short m_1C; // the first point
+    short m_1E; // the first point projected (8 bytes each, from 0x1F800000)
+    AnimFace *m_faces;
+    u32 m_matrix; // its matrix: in the scratchpad (0x1F80xxxx), or 0 for none
+};
+
+// The model's other faces, in groups: how many, a channel and a mask
+struct AnimFaceGroup {
+    short m_count;
+    s8 m_chan; // the channel
+    s8 m_mask; // the mask
+};
+
+// A model: its parts, points and faces
+struct AnimModel {
+    short m_partCount; // how many parts
+    u8 m_02[8];
+    short m_kind;         // how it's drawn (gAnimDrawByKind)
+    SVECTOR *m_projected; // its points, projected
+    u8 m_10[4];
+    SVECTOR *m_points; // its points
+    u8 m_18[4];
+    short m_shift; // its points' shift
+    short m_1E;
+    int m_size;  // its size
+    s8 *m_order; // the channels, in drawing order
+    AnimPart **m_parts;
+    u8 m_2C[0x14];
+    u16 m_faceCount; // how many faces of its own
+    u8 m_42[0xA];
+    AnimFace *m_faces; // the grouped faces
+    u8 m_50[0x1C];
+    int m_groupCount; // how many groups
+    AnimFaceGroup *m_groups;
+    u32 *m_normals; // the points' normals, 10 bits each
+};
+
+// A channel (0x80 bytes) and a node of the channels' tree: its child, its
+// parent and its sibling
+struct AnimChannel {
+    AnimChannel *m_child;
+    AnimChannel *m_parent;
+    AnimChannel *m_next;
+    MATRIX *m_parentMat; // its parent's matrix (unless flag 0x1000)
+    MATRIX *m_mat;
+    SVECTOR m_angles;
+    Vector3 m_pos;    // its position
+    Vector3 m_offset; // added to its part's position (flag 0x40)
+    u8 m_34[2];
+    u16 m_flags; // flags: 0x10 no position, 0x20 placed by its parent, 0x100 stretched
+    u8 m_38[4];
+    AnimPart *m_part;
+    short m_40[3];
+    u8 m_46[2];
+    Vector3 m_offsetVel; // the offset's motion
+    Vector3 m_ikPos;     // a chain's bone: its position
+    Vector3 m_ikDir;     // towards the next
+    u8 m_6C[4];
+    int m_length; // its length
+    u8 m_74[0xC];
+};
+
+struct Anim;
+// How an animation is drawn (gAnimDrawByKind): a pointer to member
+typedef void (Anim::*AnimDraw)(MATRIX *m);
+
+// An animation: its channels, posing a model
+struct Anim {
+    s8 m_count; // how many channels
+    u8 m_01;
+    u16 m_mask; // the channels' mask (chunk_40 sets the pass being drawn)
+    AnimModel *m_model;
+    AnimChannel *m_chans;
+    int m_mats;        // the channels' matrices (0x20 bytes each)
+    Vector3 m_pos;     // its position
+    SVECTOR m_angles;  // its angles
+    short m_depthBias; // the depth's bias
+    u8 m_26;
+    s8 m_clutAdd; // added to the CLUTs' high bytes
+    u32 m_color;  // the colour
+    AnimDraw m_draw;
+    s8 m_34; // drawn twice (chunk_40's BikeDraw)
+    u8 m_35;
+    short m_drawn; // how many faces were drawn
+
+    // The draw functions as the methods they are, for pointers to them
+    // (gAnimDrawByKind): named by their symbols until the class is known
+    void DrawKind0(MATRIX *m) __asm__("AnimDrawKind0");
+    void DrawKind1(MATRIX *m) __asm__("AnimDrawKind1");
+    void DrawKind1Lit(MATRIX *m) __asm__("AnimDrawKind1Lit");
+};
+
+// The model's own ordering table
+struct AnimOt {
+    u_long *m_00;
+    u_long *m_04;
+    int m_08;
+    int m_0C;
+    int m_10; // its nearest depth
+};
+
+// A box: its lowest and highest corners
+struct AnimBox {
+    Vector3 m_min;
+    Vector3 m_max;
+};
+
+// 32 bytes per channel, from AnimUseScratchMatrices's new[] (its empty
+// constructor is the original's: new[] then counts the elements)
+struct AnimScratchMatrix {
+    int m_00[8];
+    AnimScratchMatrix() {
+    }
+};
+// The channels' matrices, kept while they point to the scratch ones
+struct AnimSavedMatrices {
+    void **m_saved;
+    AnimScratchMatrix *m_scratch;
+};
+
+// A pose's position entry: three shorts and a pad
+struct PosePosition {
+    short m_x, m_y, m_z, m_06;
+};
+
+// A pose's angles entry: three angles packed in 10 bits each
+struct PoseAngles {
+    int m_x : 10;
+    int m_y : 10;
+    int m_z : 10;
+    unsigned m_w : 2;
+};
+
+// A pose (0x1C bytes): each channel's angles and position, by id or indexed
+// directly, with a default for a missing id
+struct Pose {
+    u8 m_count;      // how many channels (read signed in places: (s8))
+    s8 m_posCount;   // how many position entries (-1: indexed directly)
+    s8 m_angleCount; // how many angles entries (-1: indexed directly)
+    s8 m_direct;     // indexed directly
+    PoseAngles *m_angles;
+    s8 *m_angleIds; // the angles entries' ids
+    s8 *m_posIds;   // the position entries' ids
+    PosePosition *m_positions;
+    s8 *m_flags; // a flag byte per channel (1 set, 4 its position too, eased)
+    u8 m_18[4];
+};
+
+// A key (0x20 bytes): a pose and its time
+struct PoseKey {
+    Pose m_pose;
+    unsigned int m_time;
+};
+
+// A track: its keys
+struct AnimTrack {
+    int m_00;
+    int m_keyCount;        // how many keys
+    unsigned int m_length; // how long
+    u8 m_0C;               // a trick's sound (chunk_39)
+    u8 m_0D[3];
+    PoseKey *m_keys;
+};
+
+// What plays a track
+struct AnimTrackPlayer {
+    int m_on;    // on
+    int m_start; // when it started
+    AnimTrack *m_track;
+    int m_key;   // the current key
+    Pose m_pose; // the pose
+    Pose m_from; // the pose it started from
+};
+
+// An animated object of the race's list: an animation, its track and player
+struct AnimObject : Anim {
+    AnimTrack m_track;
+    AnimTrackPlayer m_player;
+    AnimObject *m_next;
+    Vector3 m_98;
+    SVECTOR m_A4;
+    int m_AC;
+    int m_active;
+};
+
+struct AnimList {
+    AnimObject *m_first;
+};
+
+extern "C" {
+extern AnimDraw gAnimDrawByKind[];                           // by the model's kind
+extern PosePosition gPoseDefaultPosition;                    // the default position entry
+extern PoseAngles gPoseDefaultAngles;                        // the default angles entry
+extern int gPoseDefaultPositionRefs, gPoseDefaultAnglesRefs; // how many times each was set up
+
+void AnimTreePositions(AnimChannel *n);
+int SquaredLength3(int x, int y, int z);
+int Length3(int x, int y, int z);
+void IkSolveTwoBones(AnimChannel *o, int k);
+void IkTurnTwoBones(AnimChannel *o, int k);
+u32 SqrtRound(u32 x);
+void ChanEaseOffset(AnimChannel *o, int x, int y, int z);
+void AnimSetPose(Anim *o, Pose *p);
+void AnimSetPoseListed(Anim *o, Pose *p, int on, int *ids);
+void AnimSetAnglesListed(Anim *o, Pose *p, int on, int *ids);
+void AnimEasePoseListed(Anim *o, Pose *p, int on, int *ids);
+void AnimSetModel(Anim *o, AnimModel *m);
+void AnimDrawKind0(Anim *a, MATRIX *m);
+void AnimDrawKind1(Anim *a, MATRIX *m);
+void AnimDrawKind1Lit(Anim *a, MATRIX *m);
+AnimSavedMatrices *AnimUseScratchMatrices(Anim *a);
+void AnimRestoreMatrices(Anim *a, AnimSavedMatrices *s);
+void AnimPartBounds(Anim *a, AnimChannel *n, AnimBox *b);
+void AnimTreeBounds(Anim *a, AnimChannel *n, AnimBox *b);
+void AnimSubtreeBounds(Anim *a, int i, Vector3 *lo, Vector3 *hi, int pose);
+void AnimChannelBounds(Anim *a, int i, Vector3 *lo, Vector3 *hi, int pose);
+void AnimPoseMatrices(Anim *a, MATRIX *root);
+void AnimPositions(Anim *a);
+void AnimLinkParents(Anim *a);
+PosePosition *PoseGetPosition(Pose *p, int id);
+PoseAngles *PoseGetAngles(Pose *p, int id);
+void PoseCopy(void *d, void *s);
+void PoseBlend4(Pose *d, int t, int w, Pose *p, Pose *q, Pose *r, Pose *s);
+void PoseBlend(Pose *d, unsigned int t, Pose *a, Pose *b);
+int TrackFindKey(AnimTrack *t, int i, unsigned int time);
+void TrackStart(AnimTrackPlayer *p, AnimTrack *t, int a, int b);
+int TrackPlay(AnimTrackPlayer *p, unsigned int now);
+void AnimListUpdate(AnimList *l, int now);
+void AnimListDraw(AnimList *l, Camera *c);
+void PoseInitDefaults(void);
+void RotMatrixFromAngles(MATRIX *m, SVECTOR *v);
+void PosFromVec(PosePosition *d, Vector3 *s);
+}
+
+#endif

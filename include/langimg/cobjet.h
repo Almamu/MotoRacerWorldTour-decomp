@@ -3,6 +3,8 @@
 
 #include "common.h"
 #include "psyq.h"
+#include "langimg/vector.h"
+#include "langimg/camera.h"
 
 // The vtables live in the disassembled data for now (docs/decomp.md, "Data
 // sections"); this keeps GCC from emitting them here.
@@ -50,10 +52,6 @@ struct CobjetTree {
     Cobjet *m_next;
 };
 
-struct Vector3 {
-    long vx, vy, vz;
-};
-
 class Cobjet : public CNamed {
 public:
     Vector3 m_pos;  // 0x08
@@ -85,31 +83,6 @@ public:
     int *m_prim; // 0x58: flags (& 7: its kind), then the page
     u8 m_5C[0xC];
     Vector3 m_68; // an offset for the child's child's position
-};
-
-// The camera's projection
-struct CameraLens {
-    u8 m_00[0x14];
-    int m_14;
-    int m_18;
-    int m_1C; // the screen distance?
-    u8 m_20[0x28];
-    int m_48; // LOD scale
-};
-
-// The camera
-struct Camera {
-    u8 m_00[0x20];
-    MATRIX m_20;
-    u8 m_40[0x20];
-    MATRIX m_view; // 0x60
-    u8 m_80[0x20];
-    MATRIX m_A0;
-    MATRIX m_C0;
-    u8 m_E0[0x18];
-    Vector3 m_pos; // 0xF8
-    u8 m_104[0x38];
-    CameraLens *m_lens; // 0x13C
 };
 
 struct ModelTable {
@@ -232,7 +205,6 @@ void func_80016434(Cobjet *o, SVECTOR *rot, Vector3 *pos);
 void func_80016600(Cobjet *o, SVECTOR *rot, Vector3 *pos);
 void func_80016A8C(CobjetModel *o, MATRIX *m);
 void func_80016C3C(CobjetModel *o, MATRIX *m);
-extern Camera *gCamera;
 extern int D_800C8900;
 extern ModelTable *gModels;
 extern int D_800CBCA0;
