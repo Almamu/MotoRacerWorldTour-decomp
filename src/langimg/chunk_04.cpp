@@ -26,10 +26,6 @@ void func_80080040(int font, char *s, int x, int y, int *h);
 extern u8 *D_800CC030[];        // the textures, by id
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 
-// bike.h's (on its Frame): a CollPos made with no face, and deleted
-CollPos *func_8001A62C(CollPos *p);
-void func_8001A63C(CollPos *p, int flags);
-
 struct Hist04 {
     CollFace *m_00;
     CollFace *m_04;
