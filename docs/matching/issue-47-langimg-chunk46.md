@@ -26,7 +26,7 @@ globals.
   field matched.
 - **A voice's setup.** `func_8006D4B0` takes the bank's next definition
   and spreads its values with `rand() % spread` (`func_800B6318`); the
-  time comes from `D_800D6124`'s 30-bit field (as in chunk_71).
+  time comes from `gTimerNow`'s 30-bit field (as in chunk_71).
 
 ## The functions
 
@@ -179,7 +179,7 @@ globals.
 
 - `func_8006D4B0` matches (from 14 off). The time's bit-field read into a
   local between the second and third constant stores and stored after the
-  fourth (`t = D_800D6124.m_t; v->m_28 = 0; v->m_20 = 0x1000; v->m_14 =
+  fourth (`t = gTimerNow.m_t; v->m_28 = 0; v->m_20 = 0x1000; v->m_14 =
   t;`) puts its load and the definition's above the stores, as in the
   original (4 off). The tail's two loads then took each other's registers
   until `v->m_26 = 0x40;` was written before `v->m_04 = d;` (found by

@@ -225,7 +225,7 @@ void func_8003B850(Scene21 *s, int state);
 extern char D_800C4D8C[];
 extern int D_800C4D88;
 extern int D_800C4988;
-extern int D_800D6128;
+extern int gTimerElapsed;
 void func_8001D1C4(void *r, void *a);
 void func_8001D23C(void *r, int a, int b, int c, int d);
 void func_80095F84(Screen *c);
@@ -440,7 +440,7 @@ void func_8003B850(Scene21 *s, int state) {
     func_8008C884(&s->m_D8);
     VCALL21(ot, 14, 0);
     func_8003E6FC(s);
-    D_800C4988 += D_800D6128;
+    D_800C4988 += gTimerElapsed;
 }
 
 /* The colour zone off (0), set from the table (1) or fading (2, 3). */
@@ -618,7 +618,7 @@ void func_8003BF0C(Scene21 *s) {
     }
     if (s->m_170 != -1) {
         if (s->m_04 == 0) {
-            s->m_174 += D_800D6128;
+            s->m_174 += gTimerElapsed;
         } else {
             s->m_174 = 0;
         }

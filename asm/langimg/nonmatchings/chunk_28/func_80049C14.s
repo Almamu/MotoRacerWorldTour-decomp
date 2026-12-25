@@ -692,8 +692,8 @@ glabel func_80049C14
     /* 38EB4 8004A6A4 56D8020C */  jal        memset
     /* 38EB8 8004A6A8 7802A2AF */   sw        $v0, 0x278($sp)
     /* 38EBC 8004A6AC 7C042326 */  addiu      $v1, $s1, 0x47C
-    /* 38EC0 8004A6B0 0D80023C */  lui        $v0, %hi(D_800D6124)
-    /* 38EC4 8004A6B4 2461428C */  lw         $v0, %lo(D_800D6124)($v0)
+    /* 38EC0 8004A6B0 0D80023C */  lui        $v0, %hi(gTimerNow)
+    /* 38EC4 8004A6B4 2461428C */  lw         $v0, %lo(gTimerNow)($v0)
     /* 38EC8 8004A6B8 80042426 */  addiu      $a0, $s1, 0x480
     /* 38ECC 8004A6BC 8002A3AF */  sw         $v1, 0x280($sp)
     /* 38ED0 8004A6C0 0040033C */  lui        $v1, (0x40000000 >> 16)

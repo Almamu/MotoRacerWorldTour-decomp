@@ -8497,11 +8497,11 @@ dlabel gCardPollFrames
     /* AB144 800BC934 00000000 */ .word 0x00000000
 enddlabel gCardPollFrames
 
-nonmatching D_800BC938
+nonmatching gClockMs
 
-dlabel D_800BC938
+dlabel gClockMs
     /* AB148 800BC938 00000000 */ .word 0x00000000
-enddlabel D_800BC938
+enddlabel gClockMs
 
 nonmatching gCaseFold
 

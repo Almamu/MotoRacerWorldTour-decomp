@@ -314,7 +314,7 @@ void func_80035518(Shape18 *o) {
 // macro (so d and n share a slot), the angles returned by value, and the
 // angle's divisor by hand (k * 2500 / 25 with k = 2500 first).
 extern "C" {
-extern int D_800D6100; // the frame's time
+extern int gTimerFrameMs; // the frame's time
 void func_80035904(Shape18 *o);
 }
 
@@ -398,7 +398,7 @@ void func_80035904(Shape18 *o) {
     Vector3 vel;
     Vector3 *sp;
     int n, i;
-    int dt = D_800D6100;
+    int dt = gTimerFrameMs;
     int vy;
 
     dt = (dt << 12) / 33;

@@ -105,7 +105,7 @@ struct Game48 {
     Run48 *m_378;
 };
 extern Game48 *gRace;
-extern int D_800D6100; // the frame's time
+extern int gTimerFrameMs; // the frame's time
 // What an object is set up from
 struct Src48 {
     u8 m_00[0x3C];
@@ -143,13 +143,13 @@ struct Group48 {
     int m_50;
 };
 
-extern int D_800D60FC;
+extern int gTimerGameTime;
 // The time read as a struct's field: func_80072A3C's load then may alias the object's stores and
 // stays above them, as the original's (read as a plain int, GCC schedules it after them).
 struct Time48 {
     int m_00;
 };
-extern Time48 D_800D60FC_s __asm__("D_800D60FC");
+extern Time48 D_800D60FC_s __asm__("gTimerGameTime");
 extern int D_800C872C; // tables, declared small (chunk_37's case)
 extern int D_800C84EC;
 extern int D_800C860C;
@@ -641,7 +641,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         return;
     }
     {
-        int now = D_800D60FC;
+        int now = gTimerGameTime;
         int i, pos, a, b, col;
         Vec4_48 p, d, e, q, s, x;
         MATRIX r, m;
@@ -658,7 +658,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             {
                 int nx = *(int *)((u8 *)&D_800C8504 + ((o->m_7C * 11 + o->m_78) << 2));
 
-                o->m_48 = D_800D60FC;
+                o->m_48 = gTimerGameTime;
                 o->m_78 = nx;
             }
         }
@@ -996,7 +996,7 @@ void func_80072D00(Obj48 *o) {
 void func_80072D80(Obj48 *o) {
     o->m_78 = 10;
     o->m_74 = 1000;
-    o->m_48 = D_800D60FC;
+    o->m_48 = gTimerGameTime;
 }
 
 static inline Bike48 *func_80072DA0_bike(Run48 *r, int k) {
@@ -1053,7 +1053,7 @@ void func_80072ED4(Group48 *g, int c) {
         int i, k, keep;
         Def48 *d;
 
-        g->m_00 = (D_800D6100 << 12) / 1000;
+        g->m_00 = (gTimerFrameMs << 12) / 1000;
         for (i = 0; i < g->m_30; i++) {
             g->m_34[i].m_80 |= 2;
         }

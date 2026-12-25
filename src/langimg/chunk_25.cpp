@@ -3,6 +3,10 @@
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/module.h"
+#include "langimg/timer.h"
+
+// gTimer declared small, so its address is one la
+extern "C" int gTimerSmall asm("gTimer");
 
 /* A list of six entries, a class keeping five globals, an array of eight
  * items (docs/matching/issue-26-langimg-chunk25.md) */
@@ -69,10 +73,6 @@ struct Items25 {
     int m_2B0;
     int m_2B4;
 };
-struct Time25 {
-    int m_t : 30;
-    u32 m_f : 2;
-};
 
 extern int D_800C873C;
 extern int D_800C4938;
@@ -81,16 +81,12 @@ extern int D_800CBE90;
 extern int D_800CBE94;
 // Declared small so its address is one la (module.h's is an unsized array)
 extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
-extern int D_800D60E8; // chunk_74's, declared small so its address is one la
-extern Time25 D_800D6124;
 void __builtin_delete(void *p);
 void func_8001687C(void);
 void func_80017730(int a);
 void func_800462A4(Items25 *o, int a);
 void func_8004642C(void *p, int a);
 void func_80046408(void *p);
-void func_800A594C(void *t);
-void func_800A59D4(void *t);
 
 void func_800449A8(List25 *l);
 int func_80044A14(List25 *l, int key, int a, int f, int b, int c, int x, int y, int z);
@@ -266,7 +262,6 @@ struct Snd25 {
     char *m_00;
     u8 m_04[8];
 };
-extern int D_800D6100, D_800D60FC;
 extern int D_800D5F6C, D_800D5F38, D_800D5F40;
 extern int D_800D5F70; // five ints, declared small
 extern Card25 D_800D4898;
@@ -351,8 +346,8 @@ void func_8004316C(Named25 *o, Run25 *r) {
     if (o->m_13C != 2 || !d || o->m_f.m_visible >= 0) {
         return;
     }
-    if (o->m_150 < 0 || (o->m_150 -= D_800D6100) < 0) {
-        o->m_154 = D_800D60FC;
+    if (o->m_150 < 0 || (o->m_150 -= gTimerFrameMs) < 0) {
+        o->m_154 = gTimerGameTime;
         func_8003CBA0(o->m_A0, D_800C4FE0, 0);
         return;
     }
@@ -967,13 +962,13 @@ void func_800450C0(Items25 *o, int a) {
     int t;
 
     if (a) {
-        func_800A594C(&D_800D60E8);
+        TimerStart((Timer *)&gTimerSmall);
     } else {
-        func_800A59D4(&D_800D60E8);
+        TimerUpdate((Timer *)&gTimerSmall);
     }
     t = o->m_2AC;
     o->m_2A8 = t;
-    o->m_2AC = D_800D6124.m_t;
+    o->m_2AC = gTimerNow.m_t;
     if (t == -1) {
         o->m_2A8 = o->m_2AC;
     }
@@ -1012,7 +1007,7 @@ Item25 *func_80045168(Item25 *p, int a, int b, int kind, ...) {
         t->m_0C = kind;
         t->m_04 = b;
         t->m_10 = a;
-        t->m_08 = D_800D6124.m_t;
+        t->m_08 = gTimerNow.m_t;
         switch (kind) {
         case 0:
             break;

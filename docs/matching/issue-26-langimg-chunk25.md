@@ -60,7 +60,7 @@ still matches with it).
   `-mno-split-addresses`, which the chunk can't take (it shortens the
   matched `func_80045168`), so the one symbol each needs as an `la` is
   declared small instead (`extern int gCModuleKeepVtable;` and `extern int
-  D_800D60E8;`, used through `&`), each used only in that function.
+  gTimer;`, used through `&`), each used only in that function.
 
 ## Group 2, wave 2
 

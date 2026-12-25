@@ -208,10 +208,10 @@ struct Own34 {
     Cur34 *m_498;
 };
 
-extern u32 D_800D612C; // the frame's time
+extern u32 gTimerRawMs; // the frame's time
 extern int D_800D5F6C;
 extern int D_800D5F68;
-extern int D_800D6100; // the frame's time
+extern int gTimerFrameMs; // the frame's time
 extern int D_800D5F40;
 void func_80057B18(Own34 *o);
 void func_8005108C(Bike34 *b, int a);
@@ -726,7 +726,7 @@ done:
 }
 
 int func_80056874(Own34 *o) {
-    int dt = D_800D6100;
+    int dt = gTimerFrameMs;
     int r;
 
     o->m_378->m_1DF4 += dt;
@@ -792,7 +792,7 @@ int func_80056B68(Own34 *o, int k) {
     Bike34 *b = Bike34At(o->m_378, k);
 
     if (b && b->m_00b[1] == 2) {
-        u32 dt = D_800D612C;
+        u32 dt = gTimerRawMs;
         u32 *p;
 
         AddTime34(&b->m_04, dt);

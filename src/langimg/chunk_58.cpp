@@ -144,7 +144,7 @@ extern int D_800CBD44;
 extern int D_800CBCE0;
 extern int D_800C8A7C;
 extern int D_800CBD68; // five Ent58s, declared small: its address is one `la`
-extern int D_800D60EC;
+extern int gTimerRunTime;
 
 extern "C" {
 void func_80019F0C(void *r, void *def);
@@ -710,7 +710,7 @@ void func_80086350(Cam58 *c, SVec58 *v) {
 void func_800863CC(Cam58 *c, SVec58 *v, int a) {
     c->m_40 = c->m_0C;
     c->m_48 = *v;
-    c->m_50 = D_800D60EC;
+    c->m_50 = gTimerRunTime;
     c->m_54 = a;
     c->m_58 = 0;
 }
@@ -719,7 +719,7 @@ void func_800863CC(Cam58 *c, SVec58 *v, int a) {
  * second pair's last three products are in their stores (the original's
  * multiplies there come after the first stores; a permuter hint). */
 void func_80086424(Cam58 *c) {
-    int t = D_800D60EC - c->m_50;
+    int t = gTimerRunTime - c->m_50;
     int n;
     int r = 0;
     int f;

@@ -100,7 +100,7 @@ m->m_3C;`.
 
 From 52 off to matching in three steps:
 - **The frame's time read into a local** for the hold's end (`int now =
-  D_800D60FC; p->m_14 = now + p->m_140;`): the original loads it before
+  gTimerGameTime; p->m_14 = now + p->m_140;`): the original loads it before
   the hold time (52 to 25).
 - **The lean's absolute value with `abs()`**, not the `IABS` macro: the
   builtin copies, then negates, as the original (25 to 3). The input's two
@@ -247,7 +247,7 @@ in `$s3`/`$s4` swapped, the copy of the m_60 sum, the m_5C clamp.
 The permuter (8000 iterations from the 34-off version) found a `do { }
 while (0)` around the joint's x limit (`if (px < p->m_12C) do { px =
 p->m_12C; } while (0);`): the joint's x and y clamps take the original's
-`$a1`/`$a2`. `p->m_30 += D_800D6100` or `p->m_110 + D_800D6100` (for the
+`$a1`/`$a2`. `p->m_30 += gTimerFrameMs` or `p->m_110 + gTimerFrameMs` (for the
 two loads swapped near the end) were worse.
 
 ### `func_80021154`: 22 off to matching (group 1h)
@@ -255,9 +255,9 @@ two loads swapped near the end) were worse.
 Four changes, each tried against the 22-off version in a scratch copy:
 
 - The two frame-time loads near the end: the original loads
-  `D_800D6100` first and adds it to the field (`addu $v0, $v0, $v1`,
-  field + time). `p->m_30 += D_800D6100` loads the field first; the
-  time read into a local first (`int t = D_800D6100; p->m_30 += t;`)
+  `gTimerFrameMs` first and adds it to the field (`addu $v0, $v0, $v1`,
+  field + time). `p->m_30 += gTimerFrameMs` loads the field first; the
+  time read into a local first (`int t = gTimerFrameMs; p->m_30 += t;`)
   loads it as the original. The same for `p->m_110` (22 to 18).
 - The m_50 clamp as one `?:` chain (`y3 = x3b < -0x1000 ? -0x1000 :
   x3b > 0 ? 0 : x3b;`): the two values one register down, as the
@@ -301,7 +301,7 @@ Each step below, measured on its own against the others kept:
   `*(Vector3 *)m.t = in->m_64` is a block move and much worse.
 - **The animations' two addresses taken before the steering's test**
   (`r1 = an->m_1C; r2 = an->m_1C + 0x1C;` right after `dt =
-  D_800D6100`): the original computes `an + 0x1C` and `an + 0x38` there,
+  gTimerFrameMs`): the original computes `an + 0x1C` and `an + 0x38` there,
   in `$t0`/`$t1`, before the branch (117 to 58 aligned).
 - **`st * 12` in a local first** (`{ int u = st * 12; p->m_5C =
   p->m_5C * 3 / 4 + u / 4; }`): the original computes `st * 12` before
@@ -321,7 +321,7 @@ Each step below, measured on its own against the others kept:
   117 aligned with the above, by the technique from chunk_13.
 - **`pa = &a.vx;` before `m2 = m`**, passed to the first
   `VecRotate` (the permuter's): 39 to 12.
-- `p->m_30 += D_800D6100` with the time in a local (`int t`): loaded
+- `p->m_30 += gTimerFrameMs` with the time in a local (`int t`): loaded
   first, as the original (10 to 9 aligned before `pa`).
 
 Left (12 off): the original passes `&m` to `func_80022CD4` with no

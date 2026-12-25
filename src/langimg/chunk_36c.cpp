@@ -2,6 +2,10 @@
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
+#include "langimg/timer.h"
+
+// gTimerNow read as the word it is (its time and flag together)
+extern "C" int gTimerNowWord asm("gTimerNow");
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -540,7 +544,6 @@ extern int D_800D5EFC;
 extern int D_800D5F04;
 extern int D_800D5F30;
 extern int D_800D5F38;
-extern int D_800D6124;
 extern int D_800CB3A0;
 extern Lvl36 *D_800C6710;
 extern Tab36_3 D_800C6A5C;
@@ -548,7 +551,6 @@ extern Tab36_3 D_800C6A68;
 extern Tab36_3 D_800C6A74;
 extern Tab36_5 D_800C6A80;
 extern Tab36_5 D_800C6A94;
-extern int D_800D60E8;
 extern int D_800D5F70[];
 extern Mark36 D_800D5E68[];
 extern int D_800CA7D8;
@@ -581,7 +583,6 @@ void func_8006B914(void *a);
 void func_8006AD60(void *a, int b);
 Txt36 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
 void SeqResetLinks(Seq36 *s, int id);
-void func_800A5908(int *a);
 void func_8006BF4C(void *a);
 void func_8006BECC(void *a);
 void func_8005F380(Ctl36 *c);
@@ -724,7 +725,7 @@ void func_8005A59C(Own36 *o) {
             }
         }
         if (o->m_304) {
-            int t = (D_800D6124 << 2) >> 11;
+            int t = (gTimerNowWord << 2) >> 11;
             int k3 = t % 3;
             int k1 = t & 1;
 
@@ -808,7 +809,7 @@ void func_8005A59C(Own36 *o) {
             }
         }
         o->m_B8->m_154 = -1;
-        func_800A5908(&D_800D60E8);
+        TimerReset(&gTimer);
         o->m_378->m_1DF0 = o->m_378->m_10->m_564[D_800D5F30] * 1000;
         if (o->m_378->m_00 & 0x54) {
             if (o->m_304) {

@@ -42,8 +42,8 @@ glabel func_80071ED8
     /* 60728 80071F18 01004230 */  andi       $v0, $v0, 0x1
     /* 6072C 80071F1C 64024014 */  bnez       $v0, .L800728B0
     /* 60730 80071F20 2198C000 */   addu      $s3, $a2, $zero
-    /* 60734 80071F24 0D80113C */  lui        $s1, %hi(D_800D60FC)
-    /* 60738 80071F28 FC60318E */  lw         $s1, %lo(D_800D60FC)($s1)
+    /* 60734 80071F24 0D80113C */  lui        $s1, %hi(gTimerGameTime)
+    /* 60738 80071F28 FC60318E */  lw         $s1, %lo(gTimerGameTime)($s1)
     /* 6073C 80071F2C 08006230 */  andi       $v0, $v1, 0x8
     /* 60740 80071F30 23004010 */  beqz       $v0, .L80071FC0
     /* 60744 80071F34 F7FF0224 */   addiu     $v0, $zero, -0x9
@@ -78,8 +78,8 @@ glabel func_80071ED8
     /* 607B0 80071FA0 0D80033C */  lui        $v1, %hi(D_800C8504)
     /* 607B4 80071FA4 04856324 */  addiu      $v1, $v1, %lo(D_800C8504)
     /* 607B8 80071FA8 21104300 */  addu       $v0, $v0, $v1
-    /* 607BC 80071FAC 0D80043C */  lui        $a0, %hi(D_800D60FC)
-    /* 607C0 80071FB0 FC60848C */  lw         $a0, %lo(D_800D60FC)($a0)
+    /* 607BC 80071FAC 0D80043C */  lui        $a0, %hi(gTimerGameTime)
+    /* 607C0 80071FB0 FC60848C */  lw         $a0, %lo(gTimerGameTime)($a0)
     /* 607C4 80071FB4 0000458C */  lw         $a1, 0x0($v0)
     /* 607C8 80071FB8 4800C4AE */  sw         $a0, 0x48($s6)
     /* 607CC 80071FBC 7800C5AE */  sw         $a1, 0x78($s6)

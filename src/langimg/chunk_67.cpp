@@ -15,7 +15,7 @@ struct Time67 {
     int m_t : 30;
     u32 m_f : 2;
 };
-extern Time67 D_800D6124;
+extern Time67 gTimerNow;
 #define ABS67(a) (((a) ^ ((a) >> 31)) - ((a) >> 31))
 #define MIN67(a, b) ((a) < (b) ? (a) : (b))
 #define MAX67(a, b) ((a) > (b) ? (a) : (b))
@@ -1071,7 +1071,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", QuatMatrix);
 #endif
 
 int RandTimeSeed(void) {
-    return D_800D6124.m_t + 0x12345678;
+    return gTimerNow.m_t + 0x12345678;
 }
 
 void RandSeed(int i, int v) {

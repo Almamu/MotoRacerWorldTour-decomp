@@ -57,13 +57,13 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `func_800A54F0` | matches | empty |
 | `func_800A54F8` | matches | words relocated by a base |
 | `func_800A5530` | matches | a module loaded and linked: its exports, relocations, imports by name, entry points |
-| `func_800A57E4`, `func_800A5888` | match | the timer object's constructor and deleting destructor |
-| `func_800A58B0` | matches | a counter advanced by `m_150 * 64 / 1000` of the game object, and returned |
-| `func_800A5908`, `func_800A594C` | match | the timer's reset and start |
-| `func_800A59D4` | matches | the timer each frame |
-| `func_800A5BB8`, `func_800A5CBC` | match | the frame's length, a pause flag |
+| `TimerInit`, `TimerDelete` | match | the timer object's constructor and deleting destructor |
+| `ClockUpdate` | matches | a counter advanced by `m_150 * 64 / 1000` of the game object, and returned |
+| `TimerReset`, `TimerStart` | match | the timer's reset and start |
+| `TimerUpdate` | matches | the timer each frame |
+| `TimerEndFrame`, `TimerTogglePause` | match | the frame's length, a pause flag |
 | `TimeSplit` | matches | milliseconds as minutes, seconds, hundredths |
-| `func_800A5D2C`, `func_800A5D68` | match | the global timer's reference count |
+| `TimerRelease`, `TimerAcquire` | match | the global timer's reference count |
 | `printf` | matches | an empty function taking `...` |
 | `TimeToStr`, `TimeToStrMinSec` | match | times as text |
 | `IntToStr`, `IntToStrPad` | match | `itoa`, plain and padded |
@@ -89,7 +89,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 
 ## Inline helpers and small symbols
 
-- `func_800A59D4` (the timer each frame) matches: the four frames' lengths
+- `TimerUpdate` (the timer each frame) matches: the four frames' lengths
   summed by index (`o->m_24 += q[i]`) instead of a walking pointer, which
   gave the original's two registers, and the frame's slot stored through
   its byte offset (`*(int *)((u8 *)q + (o->m_38 << 2))`), which adds the

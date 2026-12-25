@@ -193,12 +193,12 @@ struct Obj49k {
     };
 };
 extern int D_800CB870, D_800CB874, D_800CB878, D_800CB880, D_800CB884, D_800CB888;
-extern int D_800D60FC, D_800D6100, D_800D60EC, D_800D6128;
+extern int gTimerGameTime, gTimerFrameMs, gTimerRunTime, gTimerElapsed;
 struct Time49 {
     int m_t : 30;
     u32 m_f : 2;
 };
-extern Time49 D_800D6124;
+extern Time49 gTimerNow;
 extern int D_800C87B4, D_800C8744; // vtables
 // The track's tables by kind and section (indexed by bytes, as chunk_48's)
 // How many sections per kind (16 of them). Declared const, so the loop reads it once, and

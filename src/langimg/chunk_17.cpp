@@ -133,7 +133,7 @@ struct Game17 {
 extern Hud17 *D_800C89F4;
 extern Game17 *gRace;
 extern int D_800C4D78;
-extern int D_800D6100;
+extern int gTimerFrameMs;
 void func_8006139C(void *a, int f);
 int func_8006CA84(int id, int a);
 void func_80033E4C(View17 *v, Rider17 *r);
@@ -548,7 +548,7 @@ void func_80033E4C(View17 *v, Rider17 *r) {
                 }
             }
         }
-        v->m_128 += 40000 / D_800D6100;
+        v->m_128 += 40000 / gTimerFrameMs;
         if (v->m_128 > 0x1000) {
             v->m_128 = 0x1000;
         }
@@ -995,7 +995,7 @@ struct Shape17 {
 };
 extern "C" {
 extern s8 D_800C75F4[];
-extern int D_800D60FC;
+extern int gTimerGameTime;
 void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike, SVECTOR *rot);
 }
 
@@ -1179,7 +1179,7 @@ void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *
             if (bike->m_3DE) {
                 o->m_C4 = D_800C75F4[o->m_16C];
                 TrackStart((AnimTrackPlayer *)bike->m_360, (AnimTrack *)bike->m_3E0[o->m_C4],
-                           D_800D60FC, o->m_154->m_3C4);
+                           gTimerGameTime, o->m_154->m_3C4);
             }
             {
                 MATRIX m;

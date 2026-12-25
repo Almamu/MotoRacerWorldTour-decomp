@@ -191,7 +191,7 @@ struct Time26 {
     u32 m_f : 2;
 };
 extern "C" {
-extern Time26 D_800D6124;
+extern Time26 gTimerNow;
 CModule *func_80048A2C(void *p);
 CModule *func_800404D0(void *p);
 }
@@ -214,7 +214,7 @@ int func_800452BC(Owner26 *o) {
                 if (m->m_00 || m->m_10 != pass) {
                     continue;
                 }
-                if (m->m_04 != -1 && m->m_08 + m->m_04 < D_800D6124.m_t) {
+                if (m->m_04 != -1 && m->m_08 + m->m_04 < gTimerNow.m_t) {
                     continue;
                 }
                 switch (m->m_0C) {

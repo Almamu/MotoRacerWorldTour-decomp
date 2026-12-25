@@ -118,14 +118,14 @@ glabel func_80062098
     /* 50A60 80062250 21200002 */  addu       $a0, $s0, $zero
     /* 50A64 80062254 80101500 */  sll        $v0, $s5, 2
     /* 50A68 80062258 E003838E */  lw         $v1, 0x3E0($s4)
-    /* 50A6C 8006225C 0D80063C */  lui        $a2, %hi(D_800D60FC)
-    /* 50A70 80062260 FC60C68C */  lw         $a2, %lo(D_800D60FC)($a2)
+    /* 50A6C 8006225C 0D80063C */  lui        $a2, %hi(gTimerGameTime)
+    /* 50A70 80062260 FC60C68C */  lw         $a2, %lo(gTimerGameTime)($a2)
     /* 50A74 80062264 21104300 */  addu       $v0, $v0, $v1
     /* 50A78 80062268 0000458C */  lw         $a1, 0x0($v0)
     /* 50A7C 8006226C 0F49020C */  jal        TrackStart
     /* 50A80 80062270 21380000 */   addu      $a3, $zero, $zero
-    /* 50A84 80062274 0D80053C */  lui        $a1, %hi(D_800D60FC)
-    /* 50A88 80062278 FC60A58C */  lw         $a1, %lo(D_800D60FC)($a1)
+    /* 50A84 80062274 0D80053C */  lui        $a1, %hi(gTimerGameTime)
+    /* 50A88 80062278 FC60A58C */  lw         $a1, %lo(gTimerGameTime)($a1)
     /* 50A8C 8006227C 2049020C */  jal        TrackPlay
     /* 50A90 80062280 21200002 */   addu      $a0, $s0, $zero
     /* 50A94 80062284 C40391AE */  sw         $s1, 0x3C4($s4)
@@ -189,8 +189,8 @@ glabel func_80062098
   .L8006236C:
     /* 50B7C 8006236C 0C00A006 */  bltz       $s5, .L800623A0
     /* 50B80 80062370 80181500 */   sll       $v1, $s5, 2
-    /* 50B84 80062374 0D80063C */  lui        $a2, %hi(D_800D60FC)
-    /* 50B88 80062378 FC60C68C */  lw         $a2, %lo(D_800D60FC)($a2)
+    /* 50B84 80062374 0D80063C */  lui        $a2, %hi(gTimerGameTime)
+    /* 50B88 80062378 FC60C68C */  lw         $a2, %lo(gTimerGameTime)($a2)
     /* 50B8C 8006237C E003828E */  lw         $v0, 0x3E0($s4)
     /* 50B90 80062380 E402888E */  lw         $t0, 0x2E4($s4)
     /* 50B94 80062384 21186200 */  addu       $v1, $v1, $v0

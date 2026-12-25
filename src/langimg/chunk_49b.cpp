@@ -172,12 +172,12 @@ struct Obj49k {
     };
 };
 extern int D_800CB870, D_800CB874, D_800CB878, D_800CB880, D_800CB884, D_800CB888;
-extern int D_800D60FC, D_800D6100, D_800D60EC, D_800D6128;
+extern int gTimerGameTime, gTimerFrameMs, gTimerRunTime, gTimerElapsed;
 struct Time49 {
     int m_t : 30;
     u32 m_f : 2;
 };
-extern Time49 D_800D6124;
+extern Time49 gTimerNow;
 extern int D_800C87B4, D_800C8744; // vtables
 // The track's tables by kind and section (indexed by bytes, as chunk_48's)
 extern int D_800C845C; // how many sections per kind
@@ -276,14 +276,14 @@ void func_800745AC(Obj49 *o, int f) {
 }
 
 void func_80074650(void) {
-    D_800CB880 = D_800D6124.m_t;
-    D_800CB884 = D_800D60EC;
-    D_800CB874 = D_800CB870 = D_800D6128;
+    D_800CB880 = gTimerNow.m_t;
+    D_800CB884 = gTimerRunTime;
+    D_800CB874 = D_800CB870 = gTimerElapsed;
 }
 
 void func_80074688(void) {
-    D_800CB888 = D_800D60FC;
-    D_800CB878 = D_800D6100;
+    D_800CB888 = gTimerGameTime;
+    D_800CB878 = gTimerFrameMs;
 }
 
 int func_800746A8(void) {

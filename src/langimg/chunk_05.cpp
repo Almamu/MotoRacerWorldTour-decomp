@@ -610,7 +610,7 @@ RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
             }
             i = j;
         }
-        now = D_800D60FC;
+        now = gTimerGameTime;
         for (j = 0; j < n; j++) {
             RaceEntryX *x = list[j]->m_30;
 

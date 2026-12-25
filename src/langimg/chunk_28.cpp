@@ -452,7 +452,7 @@ extern char D_800C5F50[], D_800C5F5C[], D_800C5F68[], D_800C5F74[], D_800C5F84[]
 extern int D_800C87B4, D_800C64E8, D_800C64D8, D_800C64F8;
 extern int D_800C5E0C, D_800C5E10, D_800C7F28, D_800C9F30, D_800C89F4, D_800C89F8, D_800CBDB8,
     D_800CBD50, D_800C89FC, D_800C8A00, D_800C5F28, D_800CAB68;
-extern int D_800D6124;
+extern int gTimerNow;
 char *func_800499DC_3(int i, int x, int f) asm("func_800499DC");
 void *CobjetCtor28(void *o) asm("__6Cobjet");
 void CNameCtor28(void *o) asm("__5CName");
@@ -604,7 +604,7 @@ int func_80049C14(Ld28 *l) {
         void **pv = vars;
         Pair28 p = {a + 0x47C, a + 0x480};
 
-        if (!(D_800D6124 & 0x40000000)) {
+        if (!(gTimerNow & 0x40000000)) {
             RECT r;
 
             r.x = 0;

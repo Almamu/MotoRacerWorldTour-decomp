@@ -236,7 +236,7 @@ extern int D_800CB434, D_800CB43C;
 extern int D_800CB42C, D_800CB430, D_800CB438, D_800CB440, D_800CB444, D_800CB458, D_800CB45C,
     D_800CB460;
 void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c);
-extern int D_800D6100;
+extern int gTimerFrameMs;
 int func_8001D018(Tab43 *c, Link43 *a, Link43 *b);
 int abs(int x);
 void func_80068900(Model43 *m, Tab43 *c);
@@ -736,7 +736,7 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
                             if (m->m_438 > 0) {
                                 m->m_490 = 1;
                                 m->m_498 = lead;
-                                m->m_438 -= D_800D6100;
+                                m->m_438 -= gTimerFrameMs;
                             }
                         }
                     } else if (m->m_214 == c->m_7C + 1) {
@@ -825,7 +825,7 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
                 if (D_800CB440 < d && d < D_800CB444 && m->m_43C > 0) {
                     int lim;
 
-                    m->m_43C -= D_800D6100;
+                    m->m_43C -= gTimerFrameMs;
                     if (d > 0) {
                         lim = D_800CB444;
                     } else {
@@ -885,8 +885,8 @@ void func_80068900(Model43 *m, Tab43 *c) {
 
         d = m->m_410 = func_8001D018(c, &m->m_1B4, &c->m_74->m_30->m_1B4);
         m->m_14D = (D_800CB43C < d) | (d < D_800CB434);
-        m->m_454 = (D_800D6100 << 12) / 1000;
-        m->m_458 = D_800D6100;
+        m->m_454 = (gTimerFrameMs << 12) / 1000;
+        m->m_458 = gTimerFrameMs;
         if (!m->m_14D) {
             int k = m->m_210;
             Model43 *n = m->m_1B4.m_00->m_30;

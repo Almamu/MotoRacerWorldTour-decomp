@@ -229,7 +229,7 @@ void func_8001CBA0(RaceSort *t, RaceEntry *e);
 void func_8001B84C(RaceSort *t, RaceWorld *w);
 void func_8001B974(RaceSort *t, int i, RaceWorld *w, int a);
 RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w);
-extern int D_800D60FC; // the time
+extern int gTimerGameTime; // the time
 void func_8001CF34(RaceSort *t);
 extern int D_800CB42C;
 int func_8001D018(Track *t, RacePos *a, RacePos *b);

@@ -287,7 +287,7 @@ int func_800A048C(void);
 struct Clock71 {
     int m_t : 30;
 };
-extern Clock71 D_800D6124;
+extern Clock71 gTimerNow;
 extern int D_800C9CE4;
 extern int D_800D11D0[];
 void func_8006FA30(int a, int b);
@@ -481,7 +481,7 @@ void func_8009F580(int a, int b, Ev71 *c) {
 
 /* The menu's music: started, at the options' volume, or stopped. */
 void func_8009F5A8(void) {
-    int t = D_800D6124.m_t;
+    int t = gTimerNow.m_t;
 
     if (D_800C9CE8) {
         if ((u32)(t - D_800C9CE4) > 100) {

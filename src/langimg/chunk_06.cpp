@@ -37,7 +37,7 @@ struct Sphere {
     int m_radius;
 };
 
-extern int D_800D6100;           // the frame's time
+extern int gTimerFrameMs;        // the frame's time
 extern ParticleDef D_800C4994[]; // the particles' kinds
 extern short D_800CA968[256];    // random 4.12 fractions
 extern u16 D_800C4D14;           // the next of them
@@ -993,7 +993,7 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
 
             k = ps->m_4B04;
             Spread06(&o, d->m_spread);
-            dt = (D_800D6100 << 12) / 1000;
+            dt = (gTimerFrameMs << 12) / 1000;
             p = &ps->m_items[k];
             {
                 Vector3 q;
@@ -1059,7 +1059,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001F13C);
 void func_8001F67C(Particles *ps) {
     int i = 100;
     Particle *p = ps->m_items;
-    int dt = (D_800D6100 << 12) / 1000;
+    int dt = (gTimerFrameMs << 12) / 1000;
     int live = 0;
 
     do {

@@ -282,7 +282,7 @@ void func_800608A8(int *st, Own39 *o, int *i);
 void func_8004C430(Own39 *o, int i);
 void func_8005F380(Ent39 *e);
 void func_80060668(int *st, Own39 *o, int *i);
-extern int D_800D6104; // the time
+extern int gTimerFrames; // the time
 // The button sequences (u16 [][9], 0-terminated), declared small: one la each time
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void func_80073E54(int a, Obj39 *b, int c);
@@ -314,7 +314,7 @@ void func_80060658(void);
 void func_80060660(void);
 int func_8006095C(int *a, int *b);
 void func_80061250(Obj39 *o);
-extern u32 D_800D60FC; // the frame's time
+extern u32 gTimerGameTime; // the frame's time
 extern Own39 *gRace;
 extern void *D_800C8A00;
 extern void *D_800CB478;
@@ -408,12 +408,12 @@ void func_8005F514(Ent39 *e, int key, int st) {
                 e->m_194 = 32;
             }
             e->m_10[e->m_190].m_00 = key;
-            e->m_10[e->m_190].m_04 = D_800D6104;
+            e->m_10[e->m_190].m_04 = gTimerFrames;
             e->m_10[e->m_190].m_08 = -1;
         }
     } else if (st == 0) {
         if (held) {
-            r->m_08 = D_800D6104;
+            r->m_08 = gTimerFrames;
         }
     }
 }
@@ -435,7 +435,7 @@ void func_8005F638(Ent39 *e) {
     e->m_0D = -1;
     best = -1;
     most = 0;
-    now = D_800D6104;
+    now = gTimerFrames;
     for (i = 23; i >= 0; i--) {
         u32 n = e->m_1AC[i].m_00;
         int key;
@@ -560,7 +560,7 @@ void func_8005FAB8(Ent39 *e, Pad39 *p) {
 
         for (j = 0; j < 32; j++) {
             if (e->m_10[j].m_08 == -1) {
-                e->m_10[j].m_08 = D_800D6104;
+                e->m_10[j].m_08 = gTimerFrames;
             }
         }
     } else {
@@ -1004,7 +1004,7 @@ static inline int Held39(Def39 *d) {
  * original's. */
 void func_80060980(Obj39 *o, u8 *p) {
     Ent39 *e = o->m_28;
-    u32 now = D_800D60FC;
+    u32 now = gTimerGameTime;
     int show;
     int none;
     int still;
@@ -1117,7 +1117,7 @@ void func_80060980(Obj39 *o, u8 *p) {
                                 if (o->m_43 != k && D_800C8A00) {
                                     func_80083D40(D_800C8A00, o->m_43, o->m_3DD - 26);
                                 }
-                                o->m_3D8 = D_800D60FC;
+                                o->m_3D8 = gTimerGameTime;
                             }
                         }
                         e->m_0D = -1;

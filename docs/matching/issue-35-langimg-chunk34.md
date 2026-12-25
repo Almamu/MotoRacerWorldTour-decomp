@@ -16,7 +16,7 @@ the run's bikes (`Bike34`, 0x568 bytes):
   one started through `SeqSetStart`, with chunk_24's `func_80042FF0` for
   the steps 2 and 7, recursively until one starts or the index runs out
   (`func_8005663C`); the step checked each frame (`func_800567CC`);
-- the race's clock (`D_800D6100` added to the run's 0x1DF4, the start's
+- the race's clock (`gTimerFrameMs` added to the run's 0x1DF4, the start's
   step at -999, the time at 0x1DF0 counted down), and at its end the bikes
   of kind 1 in the race given 3 or 4 by the mode, with the places of the
   two bikes indexed at 0x1E24 and 0x1E25 (`func_80056874`, parked);

@@ -175,7 +175,7 @@ void func_8006A914(Cnt44 *c, int n);
 void func_8006B330(void *x, Ref44 *r, int a);
 void func_8006ABD4(Cnt44 *c, int id);
 void func_8006B098(Arr44 *p, int n);
-extern int D_800D60EC; // the frame
+extern int gTimerRunTime; // the frame
 extern u8 D_800C885C, D_800C885D;
 extern int D_800C8860;
 extern int D_800CC030[];
@@ -194,7 +194,7 @@ struct Texts44 {
 };
 int func_8006B9F8(SndA44 *o, int n);
 int func_8006A5D0(Texts44 *o, char *t, int len);
-extern int D_800D60EC;
+extern int gTimerRunTime;
 void func_8006AB3C(Cnt44 *c, int i);
 void func_8006AD60(Cnt44 *c, int force);
 extern SndA44 *D_800CB484; // D_800CB480's list (Texts44.m_04)
@@ -686,7 +686,7 @@ void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
     int dd;
     int s;
 
-    o->m_28 = D_800D60EC + t;
+    o->m_28 = gTimerRunTime + t;
     o->m_2C = o->m_28 + d;
     if (x != ox) {
         int lz;
@@ -958,7 +958,7 @@ int func_8006A994(Cnt44 *c, int a, Snd44 *s, short b) {
     if (c->m_08 != -1 && s) {
         r = c->m_08;
         c->m_items[r] = s;
-        s->m_08 = D_800D60EC;
+        s->m_08 = gTimerRunTime;
         s->m_02 = a;
         s->m_03 = b;
         VCALLV(s, 4);
@@ -1083,7 +1083,7 @@ done:
  * never), else its virtual function 2 called with the time. */
 void func_8006AD60(Cnt44 *c, int force) {
     if (c->m_items) {
-        int now = D_800D60EC;
+        int now = gTimerRunTime;
         int i = c->m_n - 1;
         Snd44 **p = &c->m_items[i];
 

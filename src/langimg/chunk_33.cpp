@@ -9,6 +9,10 @@
 #include "langimg/display.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
+#include "langimg/timer.h"
+
+// gTimer declared small, so its address is one la
+extern "C" int gTimerSmall asm("gTimer");
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -275,11 +279,8 @@ void func_80080F8C(void);
 void func_80080040(int font, char *s, int x, int y, short *h);
 char *func_8005C424(Race33 *o, int x);
 void func_80083E78(void *p, int a, Lap33 *l);
-extern int D_800D613C;
 extern int D_800D49F0;
-extern int D_800D60E8;
 int func_8005E1D0(Race33 *o);
-void func_800A5BB8(int *p, int a);
 void func_80074688(void);
 void func_8001DA10(Racer *r);
 void func_8005663C(Race33 *o);
@@ -872,7 +873,6 @@ extern void *gRace;
 extern int D_800CB478;
 extern int D_800CC698[];
 extern int D_800D5F40;
-extern int D_800D60FC;
 extern void *D_800C89FC;
 extern int D_800CB374;
 extern int D_800CB368;
@@ -989,7 +989,7 @@ int func_800549EC(Race33 *o) {
                 if (o->m_378->m_00 == 2) {
                     func_80051EA4(o->m_494, o);
                 }
-                AnimListUpdate((AnimList *)o->m_3E0, D_800D60FC);
+                AnimListUpdate((AnimList *)o->m_3E0, gTimerGameTime);
                 SPAD_STACK(0x1F8003F8);
                 func_80072ED4(o->m_3F4, o->m_3EC);
                 SPAD_STACK_END();
@@ -1122,7 +1122,7 @@ void func_800550C0(Race33 *o) {
 int func_80055188(Race33 *o) {
     int i;
 
-    o->m_35C = D_800D613C;
+    o->m_35C = gTimerPaused;
     o->m_378->m_1E3A = 0;
     o->m_300 = 0;
     o->m_380 = 1;
@@ -1132,7 +1132,7 @@ int func_80055188(Race33 *o) {
             o->m_300 = 1;
             a = func_8005E1D0(o);
         }
-        func_800A5BB8(&D_800D60E8, a);
+        TimerEndFrame((Timer *)&gTimerSmall, a);
         func_80074688();
     }
     if (o->m_358) {
