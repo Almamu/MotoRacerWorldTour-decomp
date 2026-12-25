@@ -2,6 +2,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/cobjet.h"
+#include "langimg/frame.h"
 
 /* The game's code built with GCC 2.91.66, mostly GTE code marked
  * hand-written (docs/matching/issue-54-langimg-chunk53.md). */
@@ -19,12 +20,6 @@ struct Data53 {
     int m_10;
     u8 m_14[0xC];
     int m_20;
-};
-// The ordering table's
-struct Ot53 {
-    int m_00;
-    int m_len;
-    int m_margin;
 };
 // A model's description
 struct Desc53 {
@@ -87,9 +82,6 @@ struct FaceQ53 {
 void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n);
 void func_8007B870(FaceQ53 *f, SVECTOR *v, int n);
 extern int D_800CA7D8;
-extern int *gPacketNext; // the next free GPU packet
-extern u32 *gOt;         // the ordering table
-extern Ot53 *gOtBuffer;
 typedef void (*Draw53)(int a, int b, int n, int c);
 extern int D_800C896C; // the drawing functions (func_8007C780's), declared small as D_800C8908
 typedef void (*DrawF53)(FaceF53 *f, SVECTOR *v, int n);
@@ -165,8 +157,6 @@ struct Face53 {
     u16 m_16;
     u32 m_18; // flags: bits 11-12 the depth's bias, in 32 entries (signed), 30 two-sided
 };
-extern u8 *gPacketStart; // the packet buffer
-extern int gPacketSize;  // its size
 extern int D_800C88FC;
 void func_8007BB24(Face53 *f, SVECTOR *v, int n);
 // A shaded face: its three colours through a pointer at 8
@@ -205,7 +195,7 @@ void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
         ORI53(mask, 0xE000);
         i = g->m_00;
         u32 j = g->m_04;
-        u32 *ot = gOt;
+        u_long *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *d = v + (j & 0xFFFF);
@@ -298,7 +288,7 @@ void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 11;
         }
-        gPacketNext = (int *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -313,7 +303,7 @@ void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
         FaceG53 *g = f;
         u32 i = g->m_00;
         int len = gOtBuffer->m_len;
-        u32 *ot = gOt;
+        u_long *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *c = v + g->m_04;
@@ -378,7 +368,7 @@ void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 10;
         }
-        gPacketNext = (int *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -401,7 +391,7 @@ void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
         i = g->m_00;
         u32 j = g->m_04;
         int len = gOtBuffer->m_len;
-        u32 *ot = gOt;
+        u_long *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *d = v + (j & 0xFFFF);
@@ -495,7 +485,7 @@ void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 13;
         }
-        gPacketNext = (int *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -514,7 +504,7 @@ void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
         Face53 *g = f;
         u32 i = g->m_00;
         int len = gOtBuffer->m_len;
-        u32 *ot = gOt;
+        u_long *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *c = v + g->m_04;
@@ -570,7 +560,7 @@ void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 8;
         }
-        gPacketNext = (int *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -594,7 +584,7 @@ void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
         i = g->m_00;
         u32 j = g->m_04;
         int len = gOtBuffer->m_len;
-        u32 *ot = gOt;
+        u_long *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *d = v + (j & 0xFFFF);
@@ -675,7 +665,7 @@ void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 10;
         }
-        gPacketNext = (int *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -875,7 +865,7 @@ void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
         ORI53(mask, 0xE000);
         i = g->m_00;
         u32 j = g->m_04;
-        u32 *ot = gOt;
+        u_long *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *d = v + (j & 0xFFFF);
@@ -958,7 +948,7 @@ void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 8;
         }
-        gPacketNext = (int *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -987,13 +977,13 @@ void func_8007C780(Obj53 *o) {
         sh++;
     }
     m = 4 << sh;
-    ot = gPacketNext;
+    ot = (int *)gPacketNext;
     *(int *)0x1F800000 = sh + 2;
-    gPacketNext = ot + m * 4;
+    gPacketNext = (u8 *)(ot + m * 4);
     *(int **)0x1F800004 = ot;
     ClearOTagR(ot, m * 4);
     {
-        u32 *e = gOt + (gOtBuffer->m_len + gOtBuffer->m_margin);
+        u32 *e = (u32 *)gOt + (gOtBuffer->m_len + gOtBuffer->m_margin);
 
         *ot = e[-6];
         e[-6] = (u32)(ot + (m * 4 - 1)) & 0xFFFFFF;
@@ -1135,7 +1125,7 @@ again:
         }
         p += 10;
     }
-    gPacketNext = (int *)p;
+    gPacketNext = (u8 *)p;
 }
 
 /* A model's flat textured triangles (POLY_FT3) seen from the camera's cell,
@@ -1235,7 +1225,7 @@ again:
         }
         p += 8;
     }
-    gPacketNext = (int *)p;
+    gPacketNext = (u8 *)p;
 }
 
 /* A model's shaded textured triangles (POLY_GT3) seen from the camera's cell,
@@ -1333,5 +1323,5 @@ again:
         }
         p += 10;
     }
-    gPacketNext = (int *)p;
+    gPacketNext = (u8 *)p;
 }
