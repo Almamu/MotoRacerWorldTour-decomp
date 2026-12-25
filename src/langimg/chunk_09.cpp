@@ -105,10 +105,10 @@ static inline void VecCopyF(Vector3 *d, Vector3 *s) {
     d->vz = s->vz;
 }
 
-static inline void FrameCopy(Frame *d, Frame *s) {
-    d->m_00 = s->m_00;
+static inline void FrameCopy(CollPos *d, CollPos *s) {
+    d->m_face = s->m_face;
     d->m_04 = s->m_04;
-    VecCopy(&d->m_08, &s->m_08);
+    VecCopy(&d->m_pos, &s->m_pos);
 }
 
 /* The engine speed (of the redline, 4.12) at a road speed x in a gear (0 when stopped). */
@@ -520,8 +520,8 @@ void MotoPlace(CobjetMotoHumain *b) {
     b->m_3A0 = z;
     b->m_398 = y;
     b->m_3B4 = x;
-    b->m_560.m_00 = 0;
-    b->m_580.m_00 = 0;
+    b->m_560.m_face = 0;
+    b->m_580.m_face = 0;
     MatCopy(b->m_34, &b->m_mat);
     SetTrans(b->m_34, &b->m_pos);
 }

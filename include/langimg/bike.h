@@ -5,6 +5,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/mr3.h"
 #include "langimg/motor.h"
+#include "langimg/collision.h"
 
 /* The human player's bike, CobjetMotoHumain (chunks 09-16; its name from the
  * game's class table, chunk_28), generated field by field from what the code
@@ -27,13 +28,6 @@ struct MotoState {
     Vector3 m_pos;
     int m_onGround, m_frontDown, m_backDown; // a wheel down, the front, the back
     int m_frontTravel, m_backTravel;         // the suspension's travel
-};
-
-// A position and its frame (0x20 bytes)
-struct Frame {
-    int m_00, m_04;
-    Vector3 m_08;
-    u8 m_14[0xC];
 };
 
 // An animation channel (0x1C bytes)
@@ -116,12 +110,12 @@ struct CobjetMotoHumain {
     int m_154;
     s8 m_158;
     u8 m_pad159[0x5B];
-    RacePos m_1B4; // its place on the track
-    Frame *m_220;  // where its body is (chunk_38)
-    Frame *m_224;
-    Frame *m_228;
-    Frame *m_22C; // where its wheels are
-    Frame *m_230;
+    RacePos m_1B4;  // its place on the track
+    CollPos *m_220; // where its body is (chunk_38)
+    CollPos *m_224;
+    CollPos *m_228;
+    CollPos *m_22C; // where its wheels are
+    CollPos *m_230;
     Vector3 m_frontWheel;
     Vector3 m_rearWheel;
     int m_frontGroundY;
@@ -278,8 +272,8 @@ struct CobjetMotoHumain {
     int m_554;
     int m_558;
     int m_55C; // the last m_554
-    Frame m_560;
-    Frame m_580;
+    CollPos m_560;
+    CollPos m_580;
     Motor *m_motor;
     int m_lastKmh;
     int m_time100;
@@ -311,9 +305,7 @@ void MotoFrameEnd(CobjetMotoHumain *b);
 void MotoGravity(CobjetMotoHumain *b);
 void func_80062E40(CobjetMotoHumain *b);
 void func_80062EEC(CobjetMotoHumain *b, int flags);
-AnimChan *func_8006BB70(AnimChan *c); // its constructor
-Frame *func_8001A62C(Frame *f);
-void func_8001A63C(Frame *f, int flags);
+AnimChan *func_8006BB70(AnimChan *c);
 void func_80033720(CobjetMotoHumain *b);
 }
 

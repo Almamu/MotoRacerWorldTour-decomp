@@ -39,9 +39,7 @@ struct CollSurface {
 };
 
 // Where a position is (0x20 bytes): its face, and the last position found
-// inside it. The bike keeps one for its body and each wheel: bike.h's Frame is
-// this layout, and its constructor and destructor (func_8001A62C,
-// func_8001A63C) are declared there on it
+// inside it. The bike keeps one for its body and each wheel (bike.h)
 struct CollPos {
     CollFace *m_face;
     int m_04;
@@ -77,6 +75,9 @@ void CollFacePushOut(CollFace *f, Vector3 *v, Vector3 *out, Vector3 *n);
 // The position walked to v from its face, through the neighbours (10 steps at
 // most): clamped onto a wall, whose edge it returns
 int CollPosMove(CollPos *p, Vector3 *v);
+// Its constructor (made with no face) and destructor (chunk_04)
+CollPos *func_8001A62C(CollPos *p);
+void func_8001A63C(CollPos *p, int flags);
 #ifdef __cplusplus
 }
 #endif

@@ -206,7 +206,6 @@ extern Set38 D_800C71C4, D_800C725C;
 extern Rider38 D_800C7200, D_800C7298;
 void func_800AFB98(int n);
 void func_8005F0D4(void);
-int CollPosMove(Frame *s, Vector3 *v);
 void func_80096E28(void *e, Vector3 *out, int shift);
 int MotoHitWall(CobjetMotoHumain *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k);
@@ -750,8 +749,6 @@ void MotoMove(CobjetMotoHumain *m);
 void func_8002A7A0(CobjetMotoHumain *m, int a, int b);
 void func_8002F328(CobjetMotoHumain *m);
 void func_800634BC(CobjetMotoHumain *m, int a);
-int CollFaceHeight(int g, Vector3 *v, Vector3 *n);
-void CollFacePushOut(int g, Vector3 *v, Vector3 *out, Vector3 *n);
 void MotoGroundContacts(CobjetMotoHumain *m, Vector3 *a, Vector3 *na, Vector3 *b, Vector3 *nb);
 void func_8002F4E4(CobjetMotoHumain *m);
 void func_8002FF34(CobjetMotoHumain *m);
@@ -767,8 +764,8 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b);
 }
 
 // The bump under a point, from the surface's map
-static inline int Bump38At(CModuleMr3 *o, Frame *c, Vector3 *p) {
-    int s = ((s8 *)c->m_00)[4];
+static inline int Bump38At(CModuleMr3 *o, CollPos *c, Vector3 *p) {
+    int s = ((s8 *)c->m_face)[4];
     u8 *map = ((Bump38 *)o->m_C64)->m_00[((Bump38 *)o->m_C64)->m_20[s & 7] & 7];
 
     int h;
@@ -901,9 +898,9 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             }
             n = &nf;
             if (m->m_528) {
-                front.vy = CollFaceHeight(m->m_22C->m_00, &front, n);
+                front.vy = CollFaceHeight(m->m_22C->m_face, &front, n);
             } else {
-                CollFacePushOut(m->m_22C->m_00, &front, &front, n);
+                CollFacePushOut(m->m_22C->m_face, &front, &front, n);
             }
             front.vy += Bump38At(o, m->m_22C, &front);
             i = CollPosMove(m->m_230, &back);
@@ -930,9 +927,9 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             }
             n = &nb;
             if (m->m_528) {
-                back.vy = CollFaceHeight(m->m_230->m_00, &back, n);
+                back.vy = CollFaceHeight(m->m_230->m_face, &back, n);
             } else {
-                CollFacePushOut(m->m_230->m_00, &back, &back, n);
+                CollFacePushOut(m->m_230->m_face, &back, &back, n);
             }
             back.vy += Bump38At(o, m->m_230, &back);
             at = m->m_pos;
@@ -1002,12 +999,12 @@ int func_8005EE48(void *o, RaceEntry *b) {
             VecCopyL38(&p0, pa);
             i = CollPosMove(m->m_224, &p0);
             if (i >= 0) {
-                func_80096E28((u8 *)m->m_224->m_00 + (i * 4 + 0x1C), &n0, 26);
+                func_80096E28((u8 *)m->m_224->m_face + (i * 4 + 0x1C), &n0, 26);
             }
             VecCopyL38(&p1, &c);
             j = CollPosMove(m->m_228, &p1);
             if (j >= 0) {
-                func_80096E28((u8 *)m->m_228->m_00 + (j * 4 + 0x1C), &n1, 26);
+                func_80096E28((u8 *)m->m_228->m_face + (j * 4 + 0x1C), &n1, 26);
             }
             if (i < 0 && j < 0) {
                 goto out;
