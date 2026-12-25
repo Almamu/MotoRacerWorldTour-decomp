@@ -222,7 +222,7 @@ int SfxPlay(int id, int a);
 int func_8005BFEC(Own34 *o, Bike34 *b, int k);
 extern int D_800D5F30;
 void *func_8007142C(Track34 *t, int i);
-void func_8006BFEC(void *c, int a, int b);
+void ReplayInputAddEvent(void *c, int a, int b);
 void func_80057814(Own34 *o, int k, Bike34 *b, int g, int f);
 void func_80056F64(Own34 *o, int k, Bike34 *b);
 int func_80056CD4(Own34 *o, int k, Bike34 *b);
@@ -250,7 +250,7 @@ int func_800567CC(Own34 *o);
 int func_80056874(Own34 *o);
 int func_80056B68(Own34 *o, int k);
 
-extern int D_800CAE90, D_800CAF80, D_800CB0A0, D_800CB190, D_800CB194[8];
+extern int gReplayPathPlayed, D_800CAF80, gReplayPathRecorded, D_800CB190, D_800CB194[8];
 extern int *D_800C9EF4;
 extern int gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D495C, gGameFlagIndex;
 extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5],
@@ -402,12 +402,12 @@ void func_80055650(Own34 *o, Bike34 *b, int k) {
 #ifdef NON_MATCHING
 // Shape right (28 opcode runs out of place; most of the rest is registers): the original saves $s7 too, walks D_800D5F84 with its own pointer, tests gGameMode with xori, and stores an entry's flags twice (three fields, then m_d) where this merges them; -fmove-all-movables (now the chunk's flag) put the loop's constants in saved registers (890 to 793 off).
 int func_80051AE0__ret(void *s, Own34 *o, int i) __asm__("func_80051AE0");
-int func_8006BFEC__ret(void *c, int a, int b) __asm__("func_8006BFEC");
+int func_8006BFEC__ret(void *c, int a, int b) __asm__("ReplayInputAddEvent");
 void func_800557C4(Own34 *o) {
     int ok;
     int i;
 
-    if ((o->m_378->m_00 & 0x100) && D_800CAE90) {
+    if ((o->m_378->m_00 & 0x100) && gReplayPathPlayed) {
         Bike34At(o->m_378, o->m_378->m_1E2B)->m_04 = D_800CAF80;
     }
     if (!(o->m_378->m_00 & 0x3D)) {
@@ -496,7 +496,7 @@ void func_800557C4(Own34 *o) {
         }
         o->m_378->m_1E10 = ok ? 2 : 1;
         func_80048CF4(o, D_800C6838, &D_800D5EF8, o->m_378->m_1E10);
-        if ((o->m_378->m_00 & 0x100) && D_800CB0A0) {
+        if ((o->m_378->m_00 & 0x100) && gReplayPathRecorded) {
             int k = o->m_378->m_1E24;
 
             if (o->m_378->m_2E8[k].m_00b[1] == 3) {
@@ -831,9 +831,9 @@ int func_80056CD4(Own34 *o, int k, Bike34 *b) {
                 b->m_26 < g->m_00) {
                 if (!o->m_304 && k == o->m_378->m_1E24) {
                     if (!b->m_42) {
-                        func_8006BFEC(o->m_308, 8, b->m_40 + 1);
+                        ReplayInputAddEvent(o->m_308, 8, b->m_40 + 1);
                     } else {
-                        func_8006BFEC(o->m_308, 7, b->m_42);
+                        ReplayInputAddEvent(o->m_308, 7, b->m_42);
                     }
                 }
                 e = t->m_C4[b->m_42];

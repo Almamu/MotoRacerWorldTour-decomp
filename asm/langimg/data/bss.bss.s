@@ -184,9 +184,9 @@ nonmatching gModuleRunnerUsers, 0x8
 dlabel gModuleRunnerUsers
     /* 800CAE88 */ .space 0x08
 
-nonmatching D_800CAE90, 0xF0
+nonmatching gReplayPathPlayed, 0xF0
 
-dlabel D_800CAE90
+dlabel gReplayPathPlayed
     /* 800CAE90 */ .space 0xF0
 
 nonmatching D_800CAF80, 0x28
@@ -224,9 +224,9 @@ nonmatching D_800CB088, 0x18
 dlabel D_800CB088
     /* 800CB088 */ .space 0x18
 
-nonmatching D_800CB0A0, 0xF0
+nonmatching gReplayPathRecorded, 0xF0
 
-dlabel D_800CB0A0
+dlabel gReplayPathRecorded
     /* 800CB0A0 */ .space 0xF0
 
 nonmatching D_800CB190, 0x4

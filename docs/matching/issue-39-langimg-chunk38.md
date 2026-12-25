@@ -11,7 +11,7 @@ The race of chunk_37 (`Own38`) and its run's five bikes (0x568 bytes):
   two of them dropped by the value at 4, then set by its state
   (parked);
 - the bikes of kind 1 in the race passed to chunk_45's table at 0x308
-  (`func_8006C094`, `func_8006C644`, `func_8006C4A0`, `func_8006C694`),
+  (`ReplayInputSetControls`, `ReplayInputSetParity`, `ReplayInputPlay`, `ReplayInputCheckParity`),
   by the race's flags and the frame's time;
 - a configuration's blocks copied into the run (parked).
 
@@ -27,9 +27,9 @@ global (`D_800CB3C8`).
 ## Notes
 
 - **The callees' real prototypes.** chunk_45 defines the table's
-  functions: `func_8006C694` returns an `int`, and with that
+  functions: `ReplayInputCheckParity` returns an `int`, and with that
   `func_8005E2A8` matched (declared `void`, one register differed);
-  `func_8006C094` takes three arguments, and `func_8005DF6C` passes its
+  `ReplayInputSetControls` takes three arguments, and `func_8005DF6C` passes its
   own second and third on (the original keeps `$a1` and `$a2` free in
   its loop). `MotorApplySetup` (hand-written asm) also takes a third, the
   element whose fields its first two are.
@@ -82,11 +82,11 @@ global (`D_800CB3C8`).
 | `func_8005DC10` | parked | the calls for a bike's kind: registers |
 | `func_8005DD70` | matches | a bike's calls by kind |
 | `RaceEntryControls` | matched (wave 4) | a bike's controls into flags |
-| `func_8005DF6C` | matches | the bikes passed to `func_8006C094` |
+| `func_8005DF6C` | matches | the bikes passed to `ReplayInputSetControls` |
 | `func_8005E000` | matches | a configuration copied |
 | `func_8005E0D8` | matches | a bike of kind 1 passed on with the time |
 | `func_8005E1D0` | matches | a value read for a bike of kind 1 |
-| `func_8005E2A8` | matches | a bike of kind 1 passed to `func_8006C694` |
+| `func_8005E2A8` | matches | a bike of kind 1 passed to `ReplayInputCheckParity` |
 | `RaceEntryStep` | matched (wave 6) | a bike's step: the replay's or the physics' |
 | `func_8005EE48` | matches | the bike's contact points against two shapes |
 | `func_8005F0D4` | matches | the players' picks copied to the globals |
@@ -121,8 +121,8 @@ global (`D_800CB3C8`).
   ghost's model, the run's list, the racers' names "n_curmotoX" with their
   number, the bikes' values through chunk_41's `func_80064AA0`, the HUD's
   colours) is written in full and parked: 609 instructions against 614,
-  529 off. The original rebuilds the tables' addresses (`D_800CAE90`,
-  `D_800CB0A0`) for each call where GCC keeps them in saved registers,
+  529 off. The original rebuilds the tables' addresses (`gReplayPathPlayed`,
+  `gReplayPathRecorded`) for each call where GCC keeps them in saved registers,
   keeps the cameras' copy loop in temporaries, and has the race and its
   argument in other saved registers. What came right:
   - the name copied as an 11-byte struct from `D_800C6AD4` (in `.data`),
@@ -138,9 +138,9 @@ global (`D_800CB3C8`).
 ## Small tables
 
 - `func_8005D15C` from 529 to 504 off, and now the original's size (614
-  instructions): the tables `D_800CAE90` and `D_800CB0A0` declared as
-  small objects (`extern int D_800CAE90, D_800CB0A0;`, passed as
-  `&D_800CAE90`), so each address is one `la` that GCC builds again for
+  instructions): the tables `gReplayPathPlayed` and `gReplayPathRecorded` declared as
+  small objects (`extern int gReplayPathPlayed, gReplayPathRecorded;`, passed as
+  `&gReplayPathPlayed`), so each address is one `la` that GCC builds again for
   each call instead of keeping it in a saved register. Left: the race and
   its argument in other saved registers from the start (`$s4`/`$s1`
   against `$s2`/`$s0`; copying the parameters into locals changed

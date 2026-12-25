@@ -5701,11 +5701,11 @@ dlabel gHudItemVtable
     /* B5F70 800C7760 B89F0680 */ .word HudItemPlace
 enddlabel gHudItemVtable
 
-nonmatching D_800C7764
+nonmatching gReplayDesyncs
 
-dlabel D_800C7764
+dlabel gReplayDesyncs
     /* B5F74 800C7764 00000000 */ .word 0x00000000
-enddlabel D_800C7764
+enddlabel gReplayDesyncs
 
 .align 2
 nonmatching D_800C7768

@@ -4,6 +4,7 @@
 #include "gte.h"
 #include "langimg/vecmath.h"
 #include "langimg/sfx.h"
+#include "langimg/replay.h"
 #include "cdaudio.h"
 
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
@@ -35,40 +36,6 @@ struct Owner47 {
 struct Node47 {
     Node47 *m_00;
     int m_04;
-};
-// Five positions, the newest last, and the differences between them
-struct Hist47 {
-    Vector3 m_00;
-    Vector3 m_0C;
-    Vector3 m_18;
-    Vector3 m_24;
-    Vector3 m_30;
-};
-// A replay frame: a value, a position and an angle
-struct Frame47 {
-    int m_00;
-    Vector3 m_04;
-    SVECTOR m_10;
-};
-// A replay's recorder: its bit stream, and the positions' and angles'
-// histories
-struct Obj47 {
-    int m_00;      // frames written
-    int m_04;      // frames read
-    u8 m_08[0x28]; // the bit stream
-    int m_30;      // ticks to the next frame
-    Hist47 m_34;
-    Hist47 m_70;
-    Frame47 m_AC; // the last frame read
-    Frame47 m_C4; // the frame read
-    int m_DC;
-    int m_E0;
-    int m_E4;
-    int m_E8;
-    int m_EC;
-    int m_F0;
-    int m_F4[8];
-    int m_114;
 };
 // The 124-byte entries at D_800CB5E0
 struct Ent47 {
@@ -159,7 +126,6 @@ void func_8006F7D4(void);
 void func_8006DF90(void);
 void func_8006F1E0(Ent47 *e);
 void func_8006F270(Ent47 *e);
-void func_8006FE64(Obj47 *o, int a);
 int func_80096884(void *c);
 void func_8009682C(void *c);
 void func_8009674C(void *c, int a, int b, int d, int e, int f);
@@ -168,31 +134,18 @@ void func_8006DFB4(void);
 void __builtin_delete(void *p);
 
 void func_8006F7D4(void);
-Obj47 *func_8006FC70(Obj47 *o);
-void func_8006FCAC(Obj47 *o, int flags);
-void func_8006FCF8(Obj47 *o);
-void func_8006FD40(Obj47 *o);
-void func_8006FF0C(Obj47 *o);
 int func_80070CCC(Ang47 *a, Pos47 *p);
 void func_80070D54(Ang47 *a, int *out);
-void func_8006FE64(Obj47 *o, int a);
-Obj47 *func_8006FDAC(Obj47 *o, Obj47 *src);
 void func_80070C10(Ang47 *a, Pos47 *f, Pos47 *b);
 void func_8006F88C(int i, u8 *x, int d);
 void func_80096C14(void *d, void *s);
 void func_8006F21C(Ent47 *e);
-void func_80070A40(Hist47 *h, Vector3 *v);
 // The bit stream at an object's 0x08: a bit written or read, then a value
 // in one of the widths listed (the list ends 0x20, -1)
 void func_80096ACC(void *s, int n, int bit);
 void func_80096CA8(void *s, int v, ...);
 int func_80096B74(void *s, int n);
 int func_80096D84(void *s, ...);
-void func_8006FF78(Obj47 *o, Frame47 *f);
-void func_80070140(Obj47 *o, Frame47 *f);
-void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang);
-int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang);
-void func_80070B2C(Hist47 *h, Vector3 *v);
 void func_8006E054(void *p);
 extern int D_800CB5DC;
 extern int D_800C83D8; // the entries' two vtables (built with la)
@@ -207,10 +160,7 @@ void func_8006EB54(Ent47 *e, Bk47 *b);
 void func_8006F7A0(void);
 void func_8006F824(int i);
 void func_8006F858(int i, void *x);
-int func_8006FD78(Obj47 *o);
-int func_8006FD98(int *q);
 void func_8006FE5C(int *p);
-void func_8006FF44(Obj47 *o);
 Elem47 *func_80070D98(List47 *l, int i);
 Elem47 *func_80070DB0(List47 *l);
 Elem47 *func_80070DD0(List47 *l);
@@ -581,56 +531,56 @@ void SfxStaticInit(void) {
     }
 }
 
-Obj47 *func_8006FC70(Obj47 *o) {
-    func_800966DC(o->m_08);
-    func_8006FE64(o, 1);
-    o->m_00 = 0;
+ReplayPath *ReplayPathInit(ReplayPath *o) {
+    func_800966DC(o->m_stream);
+    ReplayPathReset(o, 1);
+    o->m_written = 0;
     return o;
 }
 
-void func_8006FCAC(Obj47 *o, int flags) {
-    func_8006FD40(o);
-    func_8009682C(o->m_08);
+void ReplayPathDelete(ReplayPath *o, int flags) {
+    ReplayPathFree(o);
+    func_8009682C(o->m_stream);
     if (flags & 1) {
         __builtin_delete(o);
     }
 }
 
-void func_8006FCF8(Obj47 *o) {
-    void *c = o->m_08;
+void ReplayPathAlloc(ReplayPath *o) {
+    void *c = o->m_stream;
 
     if (!func_80096884(c)) {
         func_8009674C(c, 0x2800, 0, 0, 0, 0);
     }
 }
 
-void func_8006FD40(Obj47 *o) {
-    void *c = o->m_08;
+void ReplayPathFree(ReplayPath *o) {
+    void *c = o->m_stream;
 
     if (func_80096884(c)) {
         func_8009682C(c);
     }
 }
 
-int func_8006FD78(Obj47 *o) {
-    return func_80096900(o->m_08) < 0x1C;
+int ReplayPathHasRoom(ReplayPath *o) {
+    return func_80096900(o->m_stream) < 0x1C;
 }
 
-int func_8006FD98(int *q) {
+int ReplayPathHasFrames(int *q) {
     return q[1] < q[0] - 1;
 }
 
-Obj47 *func_8006FDAC(Obj47 *o, Obj47 *src) {
+ReplayPath *ReplayPathCopy(ReplayPath *o, ReplayPath *src) {
     int i;
 
-    if (func_80096884(o->m_08) && func_80096884(src->m_08)) {
-        func_80096C14(o->m_08, src->m_08);
-        o->m_00 = src->m_00;
+    if (func_80096884(o->m_stream) && func_80096884(src->m_stream)) {
+        func_80096C14(o->m_stream, src->m_stream);
+        o->m_written = src->m_written;
         o->m_F0 = src->m_F0;
         for (i = 0; i < 8; i++) {
             o->m_F4[i] = src->m_F4[i];
         }
-        func_8006FF44(o);
+        ReplayPathRewind(o);
     }
     return o;
 }
@@ -639,22 +589,22 @@ void func_8006FE5C(int *p) {
     *p = 0;
 }
 
-void func_8006FE64(Obj47 *o, int a) {
+void ReplayPathReset(ReplayPath *o, int a) {
     Vector3 z;
     int i;
 
-    o->m_30 = 0;
-    o->m_04 = 0;
+    o->m_ticks = 0;
+    o->m_read = 0;
     o->m_E4 = 0;
     o->m_E8 = 0;
     o->m_E0 = 0;
     o->m_EC = 0;
     VecZero(&z);
-    VecCopy(&o->m_34.m_30, &z);
-    VecCopyL(&o->m_34.m_18, &o->m_34.m_30);
+    VecCopy(&o->m_posHist.m_30, &z);
+    VecCopyL(&o->m_posHist.m_18, &o->m_posHist.m_30);
     VecZero(&z);
-    VecCopy(&o->m_70.m_30, &z);
-    VecCopyL(&o->m_70.m_18, &o->m_70.m_30);
+    VecCopy(&o->m_angHist.m_30, &z);
+    VecCopyL(&o->m_angHist.m_18, &o->m_angHist.m_30);
     if (a) {
         o->m_F0 = -1;
         for (i = 0; i < 8; i++) {
@@ -663,20 +613,20 @@ void func_8006FE64(Obj47 *o, int a) {
     }
 }
 
-void func_8006FF0C(Obj47 *o) {
-    func_8006FE64(o, 1);
-    o->m_00 = 0;
-    func_80096918(o->m_08, 2);
+void ReplayPathClear(ReplayPath *o) {
+    ReplayPathReset(o, 1);
+    o->m_written = 0;
+    func_80096918(o->m_stream, 2);
 }
 
-void func_8006FF44(Obj47 *o) {
-    func_8006FE64(o, 0);
-    func_80096918(o->m_08, 1);
+void ReplayPathRewind(ReplayPath *o) {
+    ReplayPathReset(o, 0);
+    func_80096918(o->m_stream, 1);
 }
 
 /* A frame written: each part a bit (present or not), then its values. */
-void func_8006FF78(Obj47 *o, Frame47 *f) {
-    void *s = o->m_08;
+void ReplayPathWriteFrame(ReplayPath *o, ReplayPathFrame *f) {
+    void *s = o->m_stream;
     int has;
 
     has = f->m_00 != 0;
@@ -694,23 +644,23 @@ void func_8006FF78(Obj47 *o, Frame47 *f) {
         func_80096CA8(s, f->m_10.vy, 3, 5, 7, 9, 0x20, -1);
         func_80096CA8(s, f->m_10.vz, 3, 5, 7, 9, 0x20, -1);
     }
-    o->m_00++;
+    o->m_written++;
 }
 
 /* A frame read back, its absent parts zero. */
-void func_80070140(Obj47 *o, Frame47 *f) {
-    if (func_80096B74(o->m_08, 1)) {
-        f->m_00 = func_80096D84(o->m_08, 4, 7, 0x20, -1);
+void ReplayPathReadFrame(ReplayPath *o, ReplayPathFrame *f) {
+    if (func_80096B74(o->m_stream, 1)) {
+        f->m_00 = func_80096D84(o->m_stream, 4, 7, 0x20, -1);
     } else {
         f->m_00 = 0;
     }
-    if (func_80096B74(o->m_08, 1)) {
-        f->m_04.vx = func_80096D84(o->m_08, 4, 7, 10, 0x20, -1);
-        f->m_04.vy = func_80096D84(o->m_08, 4, 7, 10, 0x20, -1);
-        f->m_04.vz = func_80096D84(o->m_08, 4, 7, 10, 0x20, -1);
-        f->m_10.vx = func_80096D84(o->m_08, 3, 5, 7, 9, 0x20, -1);
-        f->m_10.vy = func_80096D84(o->m_08, 3, 5, 7, 9, 0x20, -1);
-        f->m_10.vz = func_80096D84(o->m_08, 3, 5, 7, 9, 0x20, -1);
+    if (func_80096B74(o->m_stream, 1)) {
+        f->m_04.vx = func_80096D84(o->m_stream, 4, 7, 10, 0x20, -1);
+        f->m_04.vy = func_80096D84(o->m_stream, 4, 7, 10, 0x20, -1);
+        f->m_04.vz = func_80096D84(o->m_stream, 4, 7, 10, 0x20, -1);
+        f->m_10.vx = func_80096D84(o->m_stream, 3, 5, 7, 9, 0x20, -1);
+        f->m_10.vy = func_80096D84(o->m_stream, 3, 5, 7, 9, 0x20, -1);
+        f->m_10.vz = func_80096D84(o->m_stream, 3, 5, 7, 9, 0x20, -1);
     } else {
         {
             Vector3 v;
@@ -725,7 +675,7 @@ void func_80070140(Obj47 *o, Frame47 *f) {
             f->m_10 = sv;
         }
     }
-    o->m_04++;
+    o->m_read++;
 }
 
 /* The replay's recorder, each tick: every third, the position (scaled) and
@@ -735,34 +685,34 @@ void func_80070140(Obj47 *o, Frame47 *f) {
 // 147 off: the original saves $s5 (never used: its frame is 8 bytes larger) and the registers
 // follow; the block moves' temporaries start a register later ($t5). The angle's copy reads the
 // history's three words through an inline (lw from &o->m_70, the first folded) as the original.
-void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang) {
-    Frame47 f;
+void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
+    ReplayPathFrame f;
     Vector3 p;
     SVECTOR a;
     int e;
     int old;
 
-    if (!func_80096884(o->m_08) || func_8006FD78(o)) {
+    if (!func_80096884(o->m_stream) || ReplayPathHasRoom(o)) {
         return;
     }
     o->m_E8 += dt;
-    if (o->m_30 == 0) {
+    if (o->m_ticks == 0) {
         p = pos;
         a = ang;
         VecMulFix(&p, 0x32);
         a.vx >>= 4;
         a.vy >>= 4;
         a.vz >>= 4;
-        VecCopyL(&o->m_34.m_24, &o->m_34.m_30);
-        VecCopyL(&o->m_34.m_0C, &o->m_34.m_18);
-        VecCopyL(&o->m_34.m_30, &p);
+        VecCopyL(&o->m_posHist.m_24, &o->m_posHist.m_30);
+        VecCopyL(&o->m_posHist.m_0C, &o->m_posHist.m_18);
+        VecCopyL(&o->m_posHist.m_30, &p);
         {
             Vector3 t;
 
-            VecSubToV(&t, &o->m_34.m_30, &o->m_34.m_24);
-            VecCopyL(&o->m_34.m_18, &t);
-            VecSubToV(&t, &o->m_34.m_18, &o->m_34.m_0C);
-            VecCopyL(&o->m_34.m_00, &t);
+            VecSubToV(&t, &o->m_posHist.m_30, &o->m_posHist.m_24);
+            VecCopyL(&o->m_posHist.m_18, &t);
+            VecSubToV(&t, &o->m_posHist.m_18, &o->m_posHist.m_0C);
+            VecCopyL(&o->m_posHist.m_00, &t);
         }
         {
             Vector3 t;
@@ -770,13 +720,13 @@ void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang) {
             t.vy = a.vy;
             t.vx = a.vx;
             t.vz = a.vz;
-            func_80070B2C(&o->m_70, &t);
+            ReplayHistFromValue(&o->m_angHist, &t);
         }
-        VecCopyL(&f.m_04, &o->m_34.m_00);
+        VecCopyL(&f.m_04, &o->m_posHist.m_00);
         {
             SVECTOR sv;
 
-            SVecFromL47(&sv, &o->m_70.m_00);
+            SVecFromL47(&sv, &o->m_angHist.m_00);
             f.m_10 = sv;
         }
         do {
@@ -787,24 +737,24 @@ void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang) {
         f.m_00 = e - old;
         o->m_E4 = o->m_E8;
         o->m_DC = old;
-        func_8006FF78(o, &f);
-        o->m_30 = 3;
+        ReplayPathWriteFrame(o, &f);
+        o->m_ticks = 3;
     }
-    o->m_30--;
+    o->m_ticks--;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", func_80070314);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", ReplayPathRecord);
 #endif
 
 // The last frame read made the one before
-static inline void Prev47(Obj47 *o, Vector3 *pv, Vector3 *cv) {
-    o->m_AC.m_00 = o->m_C4.m_00;
+static inline void Prev47(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
+    o->m_last.m_00 = o->m_frame.m_00;
     VecCopyL(pv, cv);
-    o->m_AC.m_10 = o->m_C4.m_10;
+    o->m_last.m_10 = o->m_frame.m_10;
 }
 
-// func_80070A40 (a history pushed, the sums from the newest change)
-static inline void Push47(Hist47 *h, Vector3 *v) {
+// ReplayHistFromDiff (a history pushed, the sums from the newest change)
+static inline void Push47(ReplayHist *h, Vector3 *v) {
     Vector3 t;
 
     VecCopyL(&h->m_24, &h->m_30);
@@ -817,17 +767,17 @@ static inline void Push47(Hist47 *h, Vector3 *v) {
 }
 
 // The angle pushed through its history as a long vector
-static inline void PushA47(Hist47 *h, SVECTOR *a) {
+static inline void PushA47(ReplayHist *h, SVECTOR *a) {
     Vector3 t;
 
     t.vx = a->vx;
     t.vy = a->vy;
     t.vz = a->vz;
-    func_80070A40(h, &t);
+    ReplayHistFromDiff(h, &t);
 }
 
 // The angle history's newest as the angle
-static inline void GetA47(SVECTOR *a, Hist47 *h) {
+static inline void GetA47(SVECTOR *a, ReplayHist *h) {
     int x = h->m_30.vx;
     int y = h->m_30.vy;
     int z = h->m_30.vz;
@@ -860,37 +810,37 @@ static inline void Shl47(SVECTOR *a) {
 // words go through ints, which keeps the original's lw and lh.
 /* The replay player, each tick: frames read up to the time reached, the
  * position and angle interpolated between the last two. */
-int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang) {
+int ReplayPathPlay(ReplayPath *o, int dt, Vector3 *pos, SVECTOR *ang) {
     int r = 0;
     Vector3 *pv, *cv;
     SVECTOR *ca;
 
-    if (func_80096884(o->m_08) && !func_8006FD78(o)) {
+    if (func_80096884(o->m_stream) && !ReplayPathHasRoom(o)) {
         o->m_EC += dt;
-        while (o->m_E8 < o->m_EC && !func_8006FD78(o)) {
+        while (o->m_E8 < o->m_EC && !ReplayPathHasRoom(o)) {
             int d, e;
 
-            Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04);
-            func_80070140(o, &o->m_C4);
-            Push47(&o->m_34, &o->m_C4.m_04);
-            PushA47(&o->m_70, &o->m_C4.m_10);
-            VecCopyL(&o->m_C4.m_04, &o->m_34.m_30);
-            GetA47(&o->m_C4.m_10, &o->m_70);
-            VecMulFix(&o->m_C4.m_04, 0x51EB8);
-            Shl47(&o->m_C4.m_10);
-            if (o->m_04 == 1) {
-                Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04);
+            Prev47(o, &o->m_last.m_04, &o->m_frame.m_04);
+            ReplayPathReadFrame(o, &o->m_frame);
+            Push47(&o->m_posHist, &o->m_frame.m_04);
+            PushA47(&o->m_angHist, &o->m_frame.m_10);
+            VecCopyL(&o->m_frame.m_04, &o->m_posHist.m_30);
+            GetA47(&o->m_frame.m_10, &o->m_angHist);
+            VecMulFix(&o->m_frame.m_04, 0x51EB8);
+            Shl47(&o->m_frame.m_10);
+            if (o->m_read == 1) {
+                Prev47(o, &o->m_last.m_04, &o->m_frame.m_04);
             }
             d = o->m_E0;
-            e = o->m_C4.m_00 + d;
+            e = o->m_frame.m_00 + d;
             o->m_DC = d;
             o->m_E0 = e;
             o->m_E4 = o->m_E8;
             o->m_E8 += e;
         }
-        pv = &o->m_AC.m_04;
-        cv = &o->m_C4.m_04;
-        ca = &o->m_C4.m_10;
+        pv = &o->m_last.m_04;
+        cv = &o->m_frame.m_04;
+        ca = &o->m_frame.m_10;
         {
             int k = ((o->m_EC - o->m_E4) << 12) / (o->m_E8 - o->m_E4);
             int x, y, z;
@@ -912,7 +862,7 @@ int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang) {
             x = ca->vx;
             y = ca->vy;
             z = ca->vz;
-            pa = &o->m_AC.m_10;
+            pa = &o->m_last.m_10;
             px = pa->vx;
             py = pa->vy;
             pz = pa->vz;
@@ -957,7 +907,7 @@ int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang) {
     return r;
 }
 
-void func_80070A40(Hist47 *h, Vector3 *v) {
+void ReplayHistFromDiff(ReplayHist *h, Vector3 *v) {
     Vector3 t;
 
     VecCopyL(&h->m_24, &h->m_30);
@@ -969,7 +919,7 @@ void func_80070A40(Hist47 *h, Vector3 *v) {
     VecCopyL(&h->m_30, &t);
 }
 
-void func_80070B2C(Hist47 *h, Vector3 *v) {
+void ReplayHistFromValue(ReplayHist *h, Vector3 *v) {
     Vector3 t;
 
     VecCopyL(&h->m_24, &h->m_30);

@@ -118,7 +118,7 @@ the vtable, the member at 0x9C, then the member arrays' constructors as
 GCC's own loops (`n = count - 1; do { ctor(p); p++; } while (--n !=
 -1);`, a pair of bytes set to -1 for the 12-byte entries at 0x360,
 `FrustumInit` for the racers, `HudSpriteInit` for the two 0x4C-byte
-parts at 0xC74), then the fields, a `new` built by `func_8006BDDC` and a
+parts at 0xC74), then the fields, a `new` built by `ReplayInputInit` and a
 `new` of two 0x330-byte entries built one by one. `Obj27` got the
 fields it stores (the two words at 0x310 became an array).
 

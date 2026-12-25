@@ -472,9 +472,9 @@ struct Spr40 {
 extern "C" {
 extern Spr40 D_800CBCA0_40 asm("D_800CBCA0");
 extern MATRIX *D_800CBCB4; // its matrix, stored directly
-extern int D_800CAE90;
+extern int gReplayPathPlayed;
 extern int D_800CC2A8[]; // the clut, read as an array
-int func_8006FD98(int *t);
+int ReplayPathHasFrames(int *t);
 void func_8007F000(Spr40 *s);
 void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw);
 }
@@ -568,7 +568,7 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
         } while (0);
         on = 0;
         if (b == Player40(r, r->m_1E2B)) {
-            if (func_8006FD98(&D_800CAE90) || b->m_00b[1] == kind) {
+            if (ReplayPathHasFrames(&gReplayPathPlayed) || b->m_00b[1] == kind) {
                 r = p->m_378;
                 if ((r->m_00 & 0x100) || (r->m_00 == 2 && Player40(r, r->m_1E24)->m_40 >= 0)) {
                     on = 1;

@@ -397,7 +397,7 @@ extern int D_800C8DBC;
 extern int D_800CB3BC;
 extern int D_800CB3C4;
 extern int D_800CB410;
-extern int D_800CAE90;
+extern int gReplayPathPlayed;
 extern char D_800C69A4[];
 extern char D_800C69B0[];
 extern char D_800C69C0[];
@@ -464,8 +464,8 @@ void func_800A6788(int a, int b);
 void HudFeedClear(void *a);
 void HudListUpdate(void *a, int b);
 Txt36 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
-void func_8006BF4C(void *a);
-void func_8006BECC(void *a);
+void ReplayInputRewind(void *a);
+void ReplayInputClear(void *a);
 void func_8005F380(Ctl36 *c);
 void func_8004C1BC(CModuleMr3 *o, int a, int b);
 void func_8004C38C(CModuleMr3 *o);
@@ -553,7 +553,7 @@ void func_8005A59C(CModuleMr3 *o) {
         D_800CB3C4 = -1;
         D_800CB410 = 0;
         if (o->m_race->m_00 == 2) {
-            func_8006FE5C(&D_800CAE90);
+            func_8006FE5C(&gReplayPathPlayed);
         }
         func_8005BDE4(o);
         func_8004FE88(o->m_race);
@@ -692,9 +692,9 @@ void func_8005A59C(CModuleMr3 *o) {
         o->m_race->m_1DF0 = o->m_race->m_10->m_564[D_800D5F30] * 1000;
         if (o->m_race->m_00 & 0x54) {
             if (o->m_304) {
-                func_8006BF4C(o->m_308);
+                ReplayInputRewind(o->m_308);
             } else {
-                func_8006BECC(o->m_308);
+                ReplayInputClear(o->m_308);
             }
         }
         for (i = 1; i >= 0; i--) {
