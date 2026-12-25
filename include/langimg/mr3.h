@@ -20,7 +20,7 @@ struct Mr3Pair {
     u8 m_02[10];
 };
 
-// A 0x4C-byte member (chunk_44's func_8006A7D8 makes it)
+// A 0x4C-byte member (chunk_44's HudSpriteInit makes it)
 struct Mr3Part {
     u8 m_00[0x4C];
 };

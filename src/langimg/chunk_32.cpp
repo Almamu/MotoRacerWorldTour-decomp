@@ -215,7 +215,7 @@ extern int D_800CB368;
 extern int D_800CB374;
 extern int D_800CB3BC;
 extern int D_800CB410;
-extern void *D_800CB478;
+extern void *gHud;
 extern int D_800CBD50;
 extern int D_800CBD64;
 extern int D_800CC07C;
@@ -252,9 +252,9 @@ void func_80085258(void);
 void func_80084E1C(Race *r, int a, Bike32 *b, int s);
 void func_800547FC(CModuleMr3 *o, Display *s, int i, int a);
 void func_800539DC(CModuleMr3 *o, int i);
-void func_8006AE54(void *c, int id);
+void HudListDraw(void *c, int id);
 void func_80086A78(void *m);
-void func_8006B134(void *g);
+void HudFeedDraw(void *g);
 void func_80084D58(void);
 void func_80052720_o(CModuleMr3 *o) __asm__("func_80052720");
 int SeqSetStart(List32 *l, Node32 *n, int a, int b, int c);
@@ -265,7 +265,7 @@ void func_80053738(CModuleMr3 *o, int i);
 void func_800537FC(CModuleMr3 *o, int i, Bike32 *b);
 void func_8005C0E4(CModuleMr3 *o);
 void func_80067650(Body32 *a, Body32 *b, CModuleMr3 *o);
-int func_8006AC5C(void *c, int id);
+int HudListHasId(void *c, int id);
 void func_8006CA84(int a, int b);
 void func_8006F7D4(void);
 void func_80077BE4(int img, int a, int x, int y);
@@ -608,7 +608,7 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             done = p->m_04 < 0 && (u32)(o->m_race->m_1E08 - 5) < 4;
             break;
         case 10:
-            done = !func_8006AC5C(D_800CB478, 3) && !func_8006AC5C(D_800CB478, 4);
+            done = !HudListHasId(gHud, 3) && !HudListHasId(gHud, 4);
             break;
         case 9: {
             Node32 *n = ((List32 *)o->m_6C)->m_04;
@@ -796,7 +796,7 @@ int func_8005215C(CModuleMr3 *o) {
                         AnimListDraw((AnimList *)o->m_3E0, (Camera *)s);
                     }
                     if (fl.b8) {
-                        func_8006AE54(D_800CB478, o->m_BC[j]);
+                        HudListDraw(gHud, o->m_BC[j]);
                     }
                     if (!o->m_304 && fl.b9) {
                         func_80053250(o, j);
@@ -805,9 +805,9 @@ int func_8005215C(CModuleMr3 *o) {
                         }
                     }
                     if (fl.b8) {
-                        func_8006AE54(D_800CB478, o->m_C4[j]);
-                        func_8006AE54(D_800CB478, *d4);
-                        func_8006B134(*grp);
+                        HudListDraw(gHud, o->m_C4[j]);
+                        HudListDraw(gHud, *d4);
+                        HudFeedDraw(*grp);
                     }
                 }
             }
@@ -815,7 +815,7 @@ int func_8005215C(CModuleMr3 *o) {
     }
     i = *(int *)((char *)gDisplay + 0x34) - 1;
     do {
-        func_8006AE54(D_800CB478, i);
+        HudListDraw(gHud, i);
     } while (--i >= 0);
     func_80052EB0(o);
     if (o->m_35C) {

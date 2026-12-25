@@ -127,7 +127,7 @@ struct Trick39 {
     short m_06;
     u8 m_08[4];
 };
-// The trick's text (func_8006AA30)
+// The trick's text (HudListAddText)
 struct Text39 {
     u8 m_00[4];
     int m_04;
@@ -315,7 +315,7 @@ int func_8006095C(int *a, int *b);
 void func_80061250(Obj39 *o);
 extern Own39 *gRace;
 extern void *D_800C8A00;
-extern void *D_800CB478;
+extern void *gHud;
 extern int D_800C7570;
 extern int D_800C75D0[];
 extern int D_800C75D0_s asm("D_800C75D0");
@@ -332,7 +332,7 @@ void func_800673CC(Def39 *d);
 void func_80083D40(void *h, int i, int k);
 void func_80083E14(void *h, int i, int a, int t, int v);
 int func_8006CA84(int id, int a);
-Text39 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
+Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 int sprintf(char *d, const char *f, ...);
 void func_80022454(int *p, Obj39 *o, u8 *a);
 void func_80022A68(int *p, Obj39 *o, u8 *a);
@@ -1152,7 +1152,7 @@ void func_80060980(Obj39 *o, u8 *p) {
                 int fx = f->m_28;
                 int fy = f->m_24 - 10;
 
-                x = func_8006AA30(D_800CB478, id, buf, fx, fy, -1, 0);
+                x = HudListAddText(gHud, id, buf, fx, fy, -1, 0);
             }
             if (x) {
                 x->m_04 = 1000;

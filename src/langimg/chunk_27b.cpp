@@ -61,13 +61,13 @@ int func_8004911C(CModuleMr3 *o, int f) {
                 bc[i] = i * h->m_rowLen + b;
             }
         }
-        o->m_310[0] = func_8006AFEC(__builtin_new(0x20));
-        func_8006B098(o->m_310[0], 0x20);
-        func_8006B128(o->m_310[0], o->m_D4[0]);
+        o->m_310[0] = HudFeedInit(__builtin_new(0x20));
+        HudFeedAlloc(o->m_310[0], 0x20);
+        HudFeedSetScreen(o->m_310[0], o->m_D4[0]);
         if (o->m_race->m_00 & 0xA8) {
-            o->m_310[1] = func_8006AFEC(__builtin_new(0x20));
-            func_8006B098(o->m_310[1], 0x20);
-            func_8006B128(o->m_310[1], o->m_D4[1]);
+            o->m_310[1] = HudFeedInit(__builtin_new(0x20));
+            HudFeedAlloc(o->m_310[1], 0x20);
+            HudFeedSetScreen(o->m_310[1], o->m_D4[1]);
         }
         D_800C9D74 = !D_800D49A0;
         for (n = 0; n < g->m_rows; n++) {

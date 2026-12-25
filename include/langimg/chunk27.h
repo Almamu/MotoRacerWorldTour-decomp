@@ -122,9 +122,9 @@ int func_8004AC78(int a);
 void func_8004AEDC(void);
 int func_8004B480(void);
 int func_80048494(CModuleMenu *o);
-void *func_8006AFEC(void *p);
-void func_8006B098(void *o, int n);
-void func_8006B128(void *o, int a);
+void *HudFeedInit(void *p);
+void HudFeedAlloc(void *o, int n);
+void HudFeedSetScreen(void *o, int a);
 void FrustumSetup(Frustum *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i,
                   int j);
 void BackdropSetView(void *v, int i, Screen *t, int a);

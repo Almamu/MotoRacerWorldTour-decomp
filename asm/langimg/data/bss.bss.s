@@ -474,34 +474,34 @@ nonmatching D_800CB474, 0x4
 dlabel D_800CB474
     /* 800CB474 */ .space 0x04
 
-nonmatching D_800CB478, 0x8
+nonmatching gHud, 0x8
 
-dlabel D_800CB478
+dlabel gHud
     /* 800CB478 */ .space 0x08
 
-nonmatching D_800CB480, 0x4
+nonmatching gHudTexts, 0x4
 
-dlabel D_800CB480
+dlabel gHudTexts
     /* 800CB480 */ .space 0x04
 
-nonmatching D_800CB484, 0xC
+nonmatching gHudTextItems, 0xC
 
-dlabel D_800CB484
+dlabel gHudTextItems
     /* 800CB484 */ .space 0x0C
 
-nonmatching D_800CB490, 0x8
+nonmatching gHudSpriteUsers, 0x8
 
-dlabel D_800CB490
+dlabel gHudSpriteUsers
     /* 800CB490 */ .space 0x08
 
-nonmatching D_800CB498, 0x130
+nonmatching gHudSprites, 0x130
 
-dlabel D_800CB498
+dlabel gHudSprites
     /* 800CB498 */ .space 0x130
 
-nonmatching D_800CB5C8, 0x8
+nonmatching gHudUsers, 0x8
 
-dlabel D_800CB5C8
+dlabel gHudUsers
     /* 800CB5C8 */ .space 0x08
 
 nonmatching D_800CB5D0, 0x4

@@ -235,7 +235,7 @@ int func_8004ADB0(void);
 int func_8004AFBC(void);
 void func_8004B4B0(void);
 void func_8004BA04(int a);
-void func_8006B018(void *p, int f);
+void HudFeedDelete(void *p, int f);
 void func_8006CA50(void);
 void func_8006FC70(void *p);
 void func_8006FCAC(void *p, int f);
@@ -276,7 +276,7 @@ void func_8004970C(Game28 *g) {
     VSync(0);
     for (i = 1; i >= 0; i--) {
         if (g->m_310[i]) {
-            func_8006B018(g->m_310[i], 3);
+            HudFeedDelete(g->m_310[i], 3);
             g->m_310[i] = 0;
         }
     }

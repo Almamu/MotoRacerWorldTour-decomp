@@ -6,178 +6,35 @@
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
 #include "langimg/bike.h"
+#include "langimg/hud.h"
 
 /* (docs/matching/issue-45-langimg-chunk44.md) */
 
 extern "C" {
-// A GCC 2 vtable entry
-struct VtEntry {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
-#define VCALLV(o, i) (((void (*)(void *))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta))
-#define VCALL2(o, i, a, b) \
-    (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
-
-// A sound object (vtable D_800C7724)
-struct Snd44 {
-    u8 m_type;
-    u8 m_01, m_02;
-    s8 m_03; // its id
-    int m_04, m_08;
-    VtEntry *m_vt; // 0x0C
-    int m_10, m_14;
-    int m_18, m_1C, m_20, m_24; // the move's start and end, scaled
-    int m_28, m_2C;             // its first and last frames
-    int m_30;                   // the scale's shift
-    short m_34, m_36;
-    int m_38, m_3C;
-    short m_40, m_42;
-    int m_44;
-};
-
-// One subclass (vtable D_800C76DC)
-struct SndA44 {
-    Snd44 m_base;
-    short m_48, m_4A;
-    int m_4C;
-};
-
-// Another (vtable D_800C769C)
-struct SndB44 {
-    Snd44 m_base;
-    int m_48;
-};
-
-// Containers
-struct Three44 {
-    int m_00, m_04, m_08;
-};
-struct Nine44 {
-    int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20;
-};
-struct Four44 {
-    short m_00, m_02;
-    void *m_04;
-    void *m_08;
-    void *m_0C;
-};
-struct Arr44 {
-    int m_00, m_04, m_08, m_0C, m_10;
-    void *m_14;
-    int m_18, m_1C;
-};
-struct Two44 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[8];
-    int m_10;
-};
-struct Ref44 {
-    Snd44 *m_00;
-    int m_04;
-    u8 m_08[4];
-    u8 m_0C[0xC];
-    int m_18;
-};
-// A list of sounds
-struct Cnt44 {
-    Snd44 **m_items;
-    int m_n;
-    int m_08; // the first free one
-};
-
-// Scales for a sound's position
-struct Pos44 {
-    u8 m_00[0x18];
-    int m_18;
-    u8 m_1C[4];
-    int m_20;
-    u8 m_24[0xC];
-    int m_30, m_34;
-};
-
-extern VtEntry D_800C7724[], D_800C76DC[], D_800C769C[];
-extern int D_800CB480;
 extern int D_800D11C0[];
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
-void func_8006A6B0(struct Texts44 *o, int k);
-void func_8006AB3C(Cnt44 *c, int i);
 
 void func_8006973C(int a, short *v);
 void func_80069A88(int *p);
-Snd44 *func_80069F50(Snd44 *o);
-void func_80069F84(Snd44 *o);
-void func_8006A0D0(void);
-void func_8006A224(Snd44 *o);
-SndA44 *func_8006A258(SndA44 *o);
-void func_8006A294(SndA44 *o);
-void func_8006A3E4(Snd44 *o, int a);
-void func_8006A420(SndA44 *o);
-Four44 *func_8006A460(Four44 *t);
-void func_8006A494(Four44 *t, int flags);
-SndB44 *func_8006A7D8(SndB44 *o);
-void func_8006A814(SndB44 *o);
-Three44 *func_8006A8FC(Three44 *p);
-void func_8006ACB0(Cnt44 *c);
-Nine44 *func_8006AF80(Nine44 *p);
-void func_8006AFA4(Ref44 *r, int a);
-Arr44 *func_8006AFEC(Arr44 *p);
-void func_8006B018(Arr44 *p, int flags);
-void func_8006B05C(Arr44 *p);
-void func_8006B128(Two44 *p, int a);
 extern int D_800D11B0[], D_800D11B8[], D_800D11C8[];
 void func_800B031C(int a, int b);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);
-#define VCALL1(o, i, a) \
-    (((int (*)(void *, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a))
 
-int func_8006AC5C(Cnt44 *c, int id);
 void func_80069ACC(void);
-void func_8006A4D8(Four44 *t);
 int *func_80069A28(int *p);
-int func_8006AD00(Cnt44 *c);
-void func_80069FB8(Snd44 *o, Pos44 *x);
-void func_8006A028(Snd44 *o, int x, int y, int t, short d);
-void func_8006A0D8(Snd44 *o, int now);
-int func_8006A1B4(Snd44 *o, int a);
-void func_8006A914(Cnt44 *c, int n);
-void func_8006B330(void *x, Ref44 *r, int a);
-void func_8006ABD4(Cnt44 *c, int id);
-void func_8006B098(Arr44 *p, int n);
 extern u8 D_800C885C, D_800C885D;
 extern int D_800C8860;
 extern int D_800CC030[];
 int func_80077BE4(int a, int b, int c, int d);
 
-void func_8006A534(Four44 *t, int n, short m);
-int func_8006A994(Cnt44 *c, int a, Snd44 *s, short b);
-int func_8006A848(SndB44 *o, int a);
-// Texts for a list of sounds: the list and its count, a buffer, its size and its free space
-struct Texts44 {
-    short m_00;
-    short m_02;
-    SndA44 *m_04;
-    char *m_08;
-    char *m_0C;
-};
-int func_8006B9F8(SndA44 *o, int n);
-int func_8006A5D0(Texts44 *o, char *t, int len);
-void func_8006AB3C(Cnt44 *c, int i);
-void func_8006AD60(Cnt44 *c, int force);
-extern SndA44 *D_800CB484; // D_800CB480's list (Texts44.m_04)
-SndA44 *func_8006AA30(Cnt44 *c, int a, char *t, int x, int y, int col, short h);
 extern int D_800C89D0;
 extern int D_800C89D8;
 extern u8 D_800C89D4, D_800C89D5;
 void func_80080F8C(void);
 void func_80080040(int font, char *s, int x, int y, short *h);
-int func_8006A2D4(SndA44 *o, int a, short *h);
 void func_80079AE4(void *m, int scale);
-void func_8006AE54(Cnt44 *c, int id);
 extern int D_800D11A8[];
 extern int D_800B8788[][8];
 void func_80069B24(void);
@@ -202,35 +59,12 @@ struct Rumble44 {
     int m_08[2]; // a second count, set to 2 or 3
 };
 void func_80069C28(Rumble44 *st, int i, Ply44 *p);
-// An entry of a group's list (a Ref44 and its next)
-struct RefN44 {
-    Ref44 m_r;
-    u8 m_1C[4];
-    struct RefN44 *m_20;
-};
-struct Area44 {
-    u8 m_00[0xC];
-    short m_0C;
-    u8 m_0E[2];
-    short m_10;
-};
-// A group of entries for a player
-struct Grp44 {
-    u8 m_00[4];
-    int m_04; // the player
-    u8 m_08[8];
-    int m_10;
-    u8 m_14[4];
-    RefN44 *m_18;
-    Area44 *m_1C;
-};
 struct RECT44 {
     short x, y, w, h;
 };
 void func_8009574C(int h, RECT44 *r);
-void func_8006B134(Grp44 *g);
 // ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
-// bytes), as a statement expression (func_8006B134's link registers need it)
+// bytes), as a statement expression (HudFeedDraw's link registers need it)
 #define ADD_PRIM44_E(ot, p) \
     ({ \
         u32 _l, _p; \
@@ -596,27 +430,28 @@ void func_80069C28(Rumble44 *st, int i, Ply44 *p) {
     }
 }
 
-Snd44 *func_80069F50(Snd44 *o) {
-    o->m_vt = D_800C7724;
-    func_80069F84(o);
+HudItem *HudItemInit(HudItem *o) {
+    o->m_vt = gHudItemVtable;
+    HudItemReset(o);
     return o;
 }
 
-void func_80069F84(Snd44 *o) {
-    o->m_type = 1;
-    o->m_38 = 0xFFFF;
-    o->m_3C = 0;
+void HudItemReset(HudItem *o) {
+    o->m_kind = 1;
+    o->m_colour = 0xFFFF;
+    o->m_align = 0;
     o->m_40 = 8;
     o->m_42 = 0;
-    o->m_44 = -1;
-    o->m_28 = 0;
-    o->m_2C = 0;
+    o->m_mask = -1;
+    o->m_moveStart = 0;
+    o->m_moveEnd = 0;
 }
 
-/* The sound's position on the screen, scaled when it's far. */
-void func_80069FB8(Snd44 *o, Pos44 *x) {
-    int a = o->m_10;
-    int b = o->m_14;
+/* The item's place on the screen: its own in pixels, or a fraction of the screen's inner size,
+ * from its inner corner. */
+void HudItemPlace(HudItem *o, Screen *x) {
+    int a = o->m_x;
+    int b = o->m_y;
     int sa = x->m_30;
     int sb = x->m_34;
     int ob = x->m_20;
@@ -636,8 +471,8 @@ void func_80069FB8(Snd44 *o, Pos44 *x) {
 
         a += oa;
         c += ob;
-        o->m_34 = a;
-        o->m_36 = c;
+        o->m_sx = a;
+        o->m_sy = c;
     }
 }
 
@@ -645,16 +480,16 @@ void func_80069FB8(Snd44 *o, Pos44 *x) {
  * as far as the larger distance's leading zeros allow (GTE_LZC). One variable for both
  * distances (a global pseudo: x's distance and the 30 then share $v0) and a count of each
  * branch's own (local to its block, $v1). */
-void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
+void HudItemMoveTo(HudItem *o, int x, int y, int t, short d) {
     int sx = 0;
     int sy = 0;
-    int ox = o->m_10;
-    int oy = o->m_14;
+    int ox = o->m_x;
+    int oy = o->m_y;
     int dd;
     int s;
 
-    o->m_28 = gTimerRunTime + t;
-    o->m_2C = o->m_28 + d;
+    o->m_moveStart = gTimerRunTime + t;
+    o->m_moveEnd = o->m_moveStart + d;
     if (x != ox) {
         int lz;
 
@@ -673,287 +508,287 @@ void func_8006A028(Snd44 *o, int x, int y, int t, short d) {
     if (s < sx) {
         s = sx;
     }
-    o->m_18 = ox << s;
-    o->m_1C = oy << s;
-    o->m_20 = x << s;
-    o->m_24 = y << s;
-    o->m_30 = s;
+    o->m_fromX = ox << s;
+    o->m_fromY = oy << s;
+    o->m_toX = x << s;
+    o->m_toY = y << s;
+    o->m_moveShift = s;
 }
 
-void func_8006A0D0(void) {
+void HudItemAdded(void) {
 }
 
-/* The move set up by func_8006A028 at frame now: the position between its ends, or the end
+/* The move set up by HudItemMoveTo at frame now: the position between its ends, or the end
  * once it's past (the move then over). */
-void func_8006A0D8(Snd44 *o, int now) {
-    int last = o->m_2C;
-    int first = o->m_28;
-    int s = o->m_30;
-    int x0 = o->m_18;
-    int x1 = o->m_20;
-    int y0 = o->m_1C;
-    int y1 = o->m_24;
+void HudItemUpdate(HudItem *o, int now) {
+    int last = o->m_moveEnd;
+    int first = o->m_moveStart;
+    int s = o->m_moveShift;
+    int x0 = o->m_fromX;
+    int x1 = o->m_toX;
+    int y0 = o->m_fromY;
+    int y1 = o->m_toY;
     int f;
 
     if (first < last && now >= first) {
         if (last < now) {
-            o->m_10 = x1 >> s;
-            o->m_14 = y1 >> s;
-            o->m_28 = 0;
-            o->m_2C = 0;
+            o->m_x = x1 >> s;
+            o->m_y = y1 >> s;
+            o->m_moveStart = 0;
+            o->m_moveEnd = 0;
             return;
         }
         f = ((now - first) << 16) / (last - first);
-        o->m_10 = (x0 >> s) + MULSHIFT(x1 - x0, f, s + 16);
-        o->m_14 = (y0 >> s) + MULSHIFT(y1 - y0, f, s + 16);
+        o->m_x = (x0 >> s) + MULSHIFT(x1 - x0, f, s + 16);
+        o->m_y = (y0 >> s) + MULSHIFT(y1 - y0, f, s + 16);
     }
 }
 
 // A virtual function: its argument passed on to the vtable's entry 7 untouched
-int func_8006A1B4(Snd44 *o, int a) {
-    if (o->m_44 & gModuleAdding->m_04) {
-        o->m_38 &= 0xFFFFFF;
+int HudItemDraw(HudItem *o, int a) {
+    if (o->m_mask & gModuleAdding->m_04) {
+        o->m_colour &= 0xFFFFFF;
         ((void (*)(void *, int))o->m_vt[7].m_func)((char *)o + o->m_vt[7].m_delta, a);
         return 1;
     }
     return 0;
 }
 
-void func_8006A224(Snd44 *o) {
-    VCALLV(o, 1);
+void HudItemRelease(HudItem *o) {
+    HUD_VCALLV(o, 1);
 }
 
-SndA44 *func_8006A258(SndA44 *o) {
-    func_80069F50(&o->m_base);
-    o->m_base.m_vt = D_800C76DC;
-    func_8006A294(o);
+HudText *HudTextInit(HudText *o) {
+    HudItemInit(o);
+    o->m_vt = gHudTextVtable;
+    HudTextReset(o);
     return o;
 }
 
-void func_8006A294(SndA44 *o) {
-    func_80069F84(&o->m_base);
-    o->m_base.m_type = 1;
-    o->m_4A = 0x12;
-    o->m_4C = 0;
-    o->m_48 = -1;
+void HudTextReset(HudText *o) {
+    HudItemReset(o);
+    o->m_kind = 1;
+    o->m_font = 0x12;
+    o->m_text = 0;
+    o->m_slot = -1;
 }
 
-/* A text sound drawn: its colour and its mode set when they changed, then its text with the
+/* A text drawn: its colour and its mode set when they changed, then its text with the
  * font picked by the value at 0x4A; 0 without a font. */
-int func_8006A2D4(SndA44 *o, int a, short *h) {
+int HudTextDrawAt(HudText *o, int a, short *h) {
     int r = 0;
-    int font = D_800CC030[o->m_4A];
+    int font = D_800CC030[o->m_font];
 
     if (font) {
         r = 1;
-        if (func_8006A1B4(&o->m_base, a)) {
-            D_800C89D0 = o->m_base.m_3C;
-            if (o->m_base.m_38 != D_800C89D8) {
-                D_800C89D8 = o->m_base.m_38;
+        if (HudItemDraw(o, a)) {
+            D_800C89D0 = o->m_align;
+            if (o->m_colour != D_800C89D8) {
+                D_800C89D8 = o->m_colour;
                 func_80080F8C();
             }
-            if (D_800C89D4 != (u16)o->m_base.m_40 || D_800C89D5 != (u16)o->m_base.m_42) {
-                D_800C89D4 = o->m_base.m_40;
-                D_800C89D5 = o->m_base.m_42;
+            if (D_800C89D4 != (u16)o->m_40 || D_800C89D5 != (u16)o->m_42) {
+                D_800C89D4 = o->m_40;
+                D_800C89D5 = o->m_42;
                 func_80080F8C();
             }
-            func_80080040(font, (char *)o->m_4C, o->m_base.m_34, o->m_base.m_36, h);
+            func_80080040(font, (char *)o->m_text, o->m_sx, o->m_sy, h);
         }
     }
     return r;
 }
 
-void func_8006A3E4(Snd44 *o, int a) {
-    VCALL2(o, 8, a, 0);
+void HudTextDraw(HudItem *o, int a) {
+    HUD_VCALL2(o, 8, a, 0);
 }
 
-void func_8006A420(SndA44 *o) {
-    func_8006A6B0((Texts44 *)&D_800CB480, o->m_48);
-    o->m_4C = 0;
-    o->m_48 = -1;
+void HudTextRelease(HudText *o) {
+    HudTextPoolRemove((HudTextPool *)&gHudTextsSmall, o->m_slot);
+    o->m_text = 0;
+    o->m_slot = -1;
 }
 
-Four44 *func_8006A460(Four44 *t) {
-    t->m_04 = 0;
-    t->m_08 = 0;
-    t->m_0C = 0;
-    func_8006A4D8(t);
+HudTextPool *HudTextPoolInit(HudTextPool *t) {
+    t->m_items = 0;
+    t->m_buf = 0;
+    t->m_end = 0;
+    HudTextPoolFree(t);
     return t;
 }
 
-void func_8006A494(Four44 *t, int flags) {
-    func_8006A4D8(t);
+void HudTextPoolDelete(HudTextPool *t, int flags) {
+    HudTextPoolFree(t);
     if (flags & 1) {
         __builtin_delete(t);
     }
 }
 
-void func_8006A4D8(Four44 *t) {
-    t->m_00 = 0;
-    t->m_02 = 0;
-    if (t->m_04) {
-        __builtin_vec_delete(t->m_04);
-        t->m_04 = 0;
+void HudTextPoolFree(HudTextPool *t) {
+    t->m_count = 0;
+    t->m_size = 0;
+    if (t->m_items) {
+        __builtin_vec_delete(t->m_items);
+        t->m_items = 0;
     }
-    if (t->m_08) {
-        __builtin_vec_delete(t->m_08);
-        t->m_08 = 0;
+    if (t->m_buf) {
+        __builtin_vec_delete(t->m_buf);
+        t->m_buf = 0;
     }
-    t->m_0C = 0;
+    t->m_end = 0;
 }
 
-void func_8006A534(Four44 *t, int n, short m) {
-    SndA44 *a;
-    SndA44 *q;
+void HudTextPoolAlloc(HudTextPool *t, int n, short m) {
+    HudText *a;
+    HudText *q;
     int i;
     short k = n;
 
-    t->m_00 = n;
-    t->m_02 = m;
-    a = (SndA44 *)__builtin_vec_new(k * sizeof(SndA44));
+    t->m_count = n;
+    t->m_size = m;
+    a = (HudText *)__builtin_vec_new(k * sizeof(HudText));
     q = a;
     i = k - 1;
     if (i >= 0) {
         do {
-            func_8006A258(q);
+            HudTextInit(q);
             q++;
         } while (--i != -1);
     }
-    t->m_04 = a;
-    t->m_0C = t->m_08 = __builtin_vec_new(t->m_02);
+    t->m_items = a;
+    t->m_end = t->m_buf = (char *)__builtin_vec_new(t->m_size);
 }
 
-/* A text kept for the first sound whose virtual function 6 returns 0: copied into the buffer's
- * free space when it fits; the sound's index, or -1. */
-int func_8006A5D0(Texts44 *o, char *t, int len) {
+/* A text kept for the first text whose virtual function 6 returns 0: copied into the buffer's
+ * free space when it fits; the text's index, or -1. */
+int HudTextPoolAdd(HudTextPool *o, char *t, int len) {
     int r = -1;
 
-    if (t && o->m_08) {
-        r = func_8006B9F8(o->m_04, o->m_00);
+    if (t && o->m_buf) {
+        r = HudTextFirstUnused(o->m_items, o->m_count);
         if (len == -1) {
             len = strlen(t);
         }
-        if (r != -1 && len < (int)(o->m_08 + o->m_02 - o->m_0C)) {
-            ((SndA44 *)((r * 5 << 4) + (u8 *)o->m_04))->m_4C = (int)o->m_0C;
-            strcpy(o->m_0C, t);
-            o->m_0C += len + 1;
+        if (r != -1 && len < (int)(o->m_buf + o->m_size - o->m_end)) {
+            ((HudText *)((r * 5 << 4) + (u8 *)o->m_items))->m_text = (int)o->m_end;
+            strcpy(o->m_end, t);
+            o->m_end += len + 1;
         }
     }
     return r;
 }
 
-/* A sound's text taken out of the buffer: the texts after it moved down over it and their
- * sounds' pointers moved with them. */
-void func_8006A6B0(Texts44 *o, int k) {
-    if (k >= 0 && k < o->m_00) {
-        SndA44 *s = &o->m_04[k];
+/* A text's string taken out of the buffer: the strings after it moved down over it and their
+ * texts' pointers moved with them. */
+void HudTextPoolRemove(HudTextPool *o, int k) {
+    if (k >= 0 && k < o->m_count) {
+        HudText *s = &o->m_items[k];
         int n = 0;
 
-        if (s->m_4C) {
+        if (s->m_text) {
             int i;
-            SndA44 *e;
+            HudText *e;
             char *d, *f;
 
-            n = strlen((char *)s->m_4C) + 1;
-            for (i = 0, e = o->m_04; i < o->m_00; i++, e++) {
-                if (i != k && (u32)s->m_4C < (u32)e->m_4C) {
-                    e->m_4C -= n;
+            n = strlen((char *)s->m_text) + 1;
+            for (i = 0, e = o->m_items; i < o->m_count; i++, e++) {
+                if (i != k && (u32)s->m_text < (u32)e->m_text) {
+                    e->m_text -= n;
                 }
             }
-            for (d = (char *)s->m_4C, f = d + n; d < o->m_0C; d++, f++) {
+            for (d = (char *)s->m_text, f = d + n; d < o->m_end; d++, f++) {
                 *d = *f;
             }
         }
-        s->m_4C = 0;
-        s->m_48 = -1;
-        o->m_0C -= n;
+        s->m_text = 0;
+        s->m_slot = -1;
+        o->m_end -= n;
     }
 }
 
-SndB44 *func_8006A7D8(SndB44 *o) {
-    func_80069F50(&o->m_base);
-    o->m_base.m_vt = D_800C769C;
-    func_8006A814(o);
+HudSprite *HudSpriteInit(HudSprite *o) {
+    HudItemInit(o);
+    o->m_vt = gHudSpriteVtable;
+    HudSpriteReset(o);
     return o;
 }
 
-void func_8006A814(SndB44 *o) {
-    func_80069F84(&o->m_base);
-    o->m_base.m_type = 2;
-    o->m_48 = -1;
+void HudSpriteReset(HudSprite *o) {
+    HudItemReset(o);
+    o->m_kind = 2;
+    o->m_image = -1;
 }
 
-int func_8006A848(SndB44 *o, int a) {
+int HudSpriteDraw(HudSprite *o, int a) {
     int r = 0;
 
-    if (func_8006A1B4(&o->m_base, a)) {
-        D_800C885C = o->m_base.m_40;
-        D_800C885D = o->m_base.m_42;
-        D_800C8860 = o->m_base.m_38;
-        r = func_80077BE4(D_800CC030[o->m_48], o->m_base.m_3C, o->m_base.m_34, o->m_base.m_36);
+    if (HudItemDraw(o, a)) {
+        D_800C885C = o->m_40;
+        D_800C885D = o->m_42;
+        D_800C8860 = o->m_colour;
+        r = func_80077BE4(D_800CC030[o->m_image], o->m_align, o->m_sx, o->m_sy);
         if (!r) {
-            VCALLV(&o->m_base, 5);
+            HUD_VCALLV(o, 5);
         }
     }
     return r;
 }
 
-Three44 *func_8006A8FC(Three44 *p) {
-    p->m_00 = 0;
-    p->m_04 = 0;
-    p->m_08 = -1;
+HudList *HudListInit(HudList *p) {
+    p->m_items = 0;
+    p->m_count = 0;
+    p->m_free = -1;
     return p;
 }
 
-void func_8006A914(Cnt44 *c, int n) {
+void HudListAlloc(HudList *c, int n) {
     if (n > 0) {
         if (n > 16) {
             n = 16;
         }
-        c->m_items = (Snd44 **)__builtin_vec_new(n * 4);
-        c->m_n = n;
+        c->m_items = (HudItem **)__builtin_vec_new(n * 4);
+        c->m_count = n;
         memset(c->m_items, 0, n * 4);
-        func_8006ACB0(c);
-        c->m_08 = func_8006AD00(c);
+        HudListClear(c);
+        c->m_free = HudListFirstFree(c);
     }
 }
 
 /* s put in the first free place, with its kind and id; its index, or -1. */
-int func_8006A994(Cnt44 *c, int a, Snd44 *s, short b) {
+int HudListAdd(HudList *c, int a, HudItem *s, short b) {
     int r = -1;
 
-    if (c->m_08 != -1 && s) {
-        r = c->m_08;
+    if (c->m_free != -1 && s) {
+        r = c->m_free;
         c->m_items[r] = s;
-        s->m_08 = gTimerRunTime;
-        s->m_02 = a;
-        s->m_03 = b;
-        VCALLV(s, 4);
-        c->m_08 = func_8006AD00(c);
+        s->m_added = gTimerRunTime;
+        s->m_screen = a;
+        s->m_id = b;
+        HUD_VCALLV(s, 4);
+        c->m_free = HudListFirstFree(c);
     }
     return r;
 }
 
-/* A text shown as a sound: its text kept in D_800CB480's buffer, the sound added to the list,
+/* A text shown: its string kept in gHudTexts' buffer, the text added to the list,
  * given its position and colour; 0 when either is full. */
-SndA44 *func_8006AA30(Cnt44 *c, int a, char *t, int x, int y, int col, short h) {
-    SndA44 *s = 0;
+HudText *HudListAddText(HudList *c, int a, char *t, int x, int y, int col, short h) {
+    HudText *s = 0;
     int r = -1;
 
     if (t) {
-        int k = func_8006A5D0((Texts44 *)&D_800CB480, t, -1);
+        int k = HudTextPoolAdd((HudTextPool *)&gHudTextsSmall, t, -1);
 
         if (k != -1) {
-            s = (SndA44 *)((k * 5 << 4) + (u8 *)D_800CB484);
-            r = func_8006A994(c, a, &s->m_base, h);
+            s = (HudText *)((k * 5 << 4) + (u8 *)gHudTextItems);
+            r = HudListAdd(c, a, s, h);
             if (r != -1) {
-                s->m_base.m_10 = x;
-                s->m_base.m_14 = y;
-                s->m_base.m_38 = col;
-                s->m_base.m_04 = -1;
-                s->m_48 = k;
+                s->m_x = x;
+                s->m_y = y;
+                s->m_colour = col;
+                s->m_life = -1;
+                s->m_slot = k;
             } else {
-                func_8006A6B0((Texts44 *)&D_800CB480, k);
+                HudTextPoolRemove((HudTextPool *)&gHudTextsSmall, k);
             }
         }
     }
@@ -963,42 +798,42 @@ SndA44 *func_8006AA30(Cnt44 *c, int a, char *t, int x, int y, int col, short h) 
     return s;
 }
 
-/* The sound at i stopped and its place freed. */
-void func_8006AB3C(Cnt44 *c, int i) {
-    if (i >= 0 && i < c->m_n) {
-        Snd44 *s = c->m_items[i];
+/* The item at i released and its place freed. */
+void HudListRemove(HudList *c, int i) {
+    if (i >= 0 && i < c->m_count) {
+        HudItem *s = c->m_items[i];
 
         if (s) {
-            VCALLV(s, 5);
+            HUD_VCALLV(s, 5);
         }
         c->m_items[i] = 0;
-        c->m_08 = i;
+        c->m_free = i;
     }
 }
 
-/* The sounds with this id. */
-void func_8006ABD4(Cnt44 *c, int id) {
-    int i = c->m_n - 1;
-    Snd44 **p = &c->m_items[i];
+/* The items with this id removed. */
+void HudListRemoveId(HudList *c, int id) {
+    int i = c->m_count - 1;
+    HudItem **p = &c->m_items[i];
 
     if (i > 0) {
         do {
-            if (*p && (*p)->m_03 == id) {
-                func_8006AB3C(c, i);
+            if (*p && (*p)->m_id == id) {
+                HudListRemove(c, i);
             }
             p--;
         } while (--i >= 0);
     }
 }
 
-/* A sound with this id in the list. */
-int func_8006AC5C(Cnt44 *c, int id) {
-    int i = c->m_n - 1;
-    Snd44 **p = &c->m_items[i];
+/* An item with this id in the list. */
+int HudListHasId(HudList *c, int id) {
+    int i = c->m_count - 1;
+    HudItem **p = &c->m_items[i];
 
     if (i > 0) {
         do {
-            if (*p && (*p)->m_03 == id) {
+            if (*p && (*p)->m_id == id) {
                 return 1;
             }
             p--;
@@ -1009,24 +844,24 @@ int func_8006AC5C(Cnt44 *c, int id) {
 
 /* Every item, from the last; none when there's only one (i > 0 is tested
  * before a loop that runs down to 0). */
-void func_8006ACB0(Cnt44 *c) {
-    int i = c->m_n - 1;
+void HudListClear(HudList *c) {
+    int i = c->m_count - 1;
 
     if (i > 0) {
         do {
-            func_8006AB3C(c, i);
+            HudListRemove(c, i);
         } while (--i >= 0);
     }
 }
 
 /* The first free place in the list, or -1. */
-int func_8006AD00(Cnt44 *c) {
+int HudListFirstFree(HudList *c) {
     int r = -1;
 
     if (c->m_items) {
-        int n = c->m_n;
+        int n = c->m_count;
         int i = 0;
-        Snd44 **p = c->m_items;
+        HudItem **p = c->m_items;
 
         if (n > 0) {
             if (!*p++) {
@@ -1046,22 +881,22 @@ done:
     return r;
 }
 
-/* Each sound from the last: removed when forced, or when its time is up (-1 always, 0
+/* Each item from the last: removed when forced, or when its time is up (-1 always, 0
  * never), else its virtual function 2 called with the time. */
-void func_8006AD60(Cnt44 *c, int force) {
+void HudListUpdate(HudList *c, int force) {
     if (c->m_items) {
         int now = gTimerRunTime;
-        int i = c->m_n - 1;
-        Snd44 **p = &c->m_items[i];
+        int i = c->m_count - 1;
+        HudItem **p = &c->m_items[i];
 
         do {
-            Snd44 *o = *p;
+            HudItem *o = *p;
 
             if (o) {
-                int t = o->m_04;
+                int t = o->m_life;
 
-                if (force || (t != 0 && (t == -1 || o->m_08 + t < now))) {
-                    func_8006AB3C(c, i);
+                if (force || (t != 0 && (t == -1 || o->m_added + t < now))) {
+                    HudListRemove(c, i);
                 } else {
                     ((void (*)(void *, int))o->m_vt[2].m_func)((char *)o + o->m_vt[2].m_delta, now);
                 }
@@ -1071,20 +906,20 @@ void func_8006AD60(Cnt44 *c, int force) {
     }
 }
 
-/* The list's sounds of a player shown: the GTE's matrix set once, each drawn (its virtual
+/* The list's items of a screen drawn: the GTE's matrix set once, each drawn (its virtual
  * function 3) with that player's view, or gScreen for the camera's own. */
-void func_8006AE54(Cnt44 *c, int id) {
+void HudListDraw(HudList *c, int id) {
     int cam = gDisplay->m_screens.m_cur;
     int set = 0;
 
     if (c->m_items) {
-        Snd44 **p = c->m_items;
-        int n = c->m_n - 1;
+        HudItem **p = c->m_items;
+        int n = c->m_count - 1;
 
         do {
-            Snd44 *o = *p;
+            HudItem *o = *p;
 
-            if (o && o->m_vt[6].m_func((char *)o + o->m_vt[6].m_delta) && (s8)o->m_02 == id) {
+            if (o && o->m_vt[6].m_func((char *)o + o->m_vt[6].m_delta) && (s8)o->m_screen == id) {
                 void *v;
 
                 if (!set) {
@@ -1105,102 +940,102 @@ void func_8006AE54(Cnt44 *c, int id) {
     }
 }
 
-Nine44 *func_8006AF80(Nine44 *p) {
-    p->m_00 = 0;
-    p->m_04 = 0;
-    p->m_14 = -1;
-    p->m_1C = 0;
-    p->m_20 = 0;
-    p->m_18 = 0;
+HudFeedSlot *HudFeedSlotInit(HudFeedSlot *p) {
+    p->m_item = 0;
+    p->m_state = 0;
+    p->m_number = -1;
+    p->m_prev = 0;
+    p->m_next = 0;
+    p->m_life = 0;
     return p;
 }
 
-void func_8006AFA4(Ref44 *r, int a) {
-    VCALL2(r->m_00, 8, a, (int)r->m_0C);
+void HudFeedSlotDraw(HudFeedSlot *r, int a) {
+    HUD_VCALL2(r->m_item, 8, a, (int)&r->m_0C);
 }
 
-Arr44 *func_8006AFEC(Arr44 *p) {
-    p->m_04 = -1;
-    p->m_08 = 0;
-    p->m_14 = 0;
-    p->m_00 = 0;
-    p->m_18 = 0;
-    p->m_1C = 0;
-    p->m_10 = 0;
-    p->m_0C = 0;
+HudFeed *HudFeedInit(HudFeed *p) {
+    p->m_screen = -1;
+    p->m_serial = 0;
+    p->m_slots = 0;
+    p->m_count = 0;
+    p->m_first = 0;
+    p->m_last = 0;
+    p->m_view = 0;
+    p->m_nextX = 0;
     return p;
 }
 
-void func_8006B018(Arr44 *p, int flags) {
-    func_8006B05C(p);
+void HudFeedDelete(HudFeed *p, int flags) {
+    HudFeedFree(p);
     if (flags & 1) {
         __builtin_delete(p);
     }
 }
 
-void func_8006B05C(Arr44 *p) {
-    if (p->m_14) {
-        __builtin_vec_delete(p->m_14);
-        p->m_14 = 0;
+void HudFeedFree(HudFeed *p) {
+    if (p->m_slots) {
+        __builtin_vec_delete(p->m_slots);
+        p->m_slots = 0;
     }
 }
 
-void func_8006B098(Arr44 *p, int n) {
-    Nine44 *a;
-    Nine44 *q;
+void HudFeedAlloc(HudFeed *p, int n) {
+    HudFeedSlot *a;
+    HudFeedSlot *q;
     int i;
 
     if (n > 16) {
         n = 16;
     }
-    p->m_00 = n;
-    a = (Nine44 *)__builtin_vec_new(n * sizeof(Nine44));
+    p->m_count = n;
+    a = (HudFeedSlot *)__builtin_vec_new(n * sizeof(HudFeedSlot));
     q = a;
     i = n - 1;
     if (i >= 0) {
         do {
-            func_8006AF80(q);
+            HudFeedSlotInit(q);
             q++;
         } while (--i != -1);
     }
-    p->m_14 = a;
+    p->m_slots = a;
 }
 
-void func_8006B128(Two44 *p, int a) {
-    p->m_04 = a;
-    p->m_10 = 0;
+void HudFeedSetScreen(HudFeed *p, int a) {
+    p->m_screen = a;
+    p->m_view = 0;
 }
 
-/* A group's frame: its player's view looked up once, each of its entries drawn with it (an
- * entry of kind 2 only when its sound's mask is on), then a dark box over the view's area
+/* A feed drawn: its player's screen looked up once, each of its texts drawn on it (one shown
+ * only when its mask is on), then a dark box over the view's area
  * (gouraud, semi-transparent) and its mode. */
-void func_8006B134(Grp44 *g) {
-    RefN44 *e = g->m_18;
+void HudFeedDraw(HudFeed *g) {
+    HudFeedSlot *e = g->m_first;
 
     if (e) {
         DisplayVtEntry *v = &gDisplay->m_vt[14];
-        int h = ((int (*)(void *, int))v->m_func)((char *)gDisplay + v->m_delta, g->m_04);
+        int h = ((int (*)(void *, int))v->m_func)((char *)gDisplay + v->m_delta, g->m_screen);
         RECT44 r;
         u32 *p;
         u32 grey;
         u32 *q;
 
-        if (!g->m_10) {
-            g->m_10 = h;
+        if (!g->m_view) {
+            g->m_view = (Screen *)h;
         }
         do {
-            int k = e->m_r.m_04;
+            int k = e->m_state;
 
             if (k) {
-                if (k != 2 || (e->m_r.m_00->m_44 & gModuleAdding->m_04)) {
-                    func_8006AFA4(&e->m_r, h);
+                if (k != 2 || (e->m_item->m_mask & gModuleAdding->m_04)) {
+                    HudFeedSlotDraw(e, h);
                 }
             }
-            e = e->m_20;
+            e = e->m_next;
         } while (e);
         func_8009574C(h, &r);
         r.h += r.y;
-        r.w = g->m_1C->m_0C + g->m_1C->m_10;
+        r.w = g->m_last->m_0C + g->m_last->m_10;
         p = (u32 *)gPacketNext;
         grey = 0x808080; // in a variable: loaded before the code word
         p[0] = 0x08000000;
@@ -1228,11 +1063,11 @@ void func_8006B134(Grp44 *g) {
     }
 }
 
-void func_8006B330(void *x, Ref44 *r, int a) {
-    VCALL1(r->m_00, 2, a);
-    if (r->m_00->m_2C == r->m_00->m_28) {
-        r->m_00->m_08 = a;
-        r->m_00->m_04 = r->m_18;
-        r->m_04 = 2;
+void HudFeedSlotIn(HudFeed *x, HudFeedSlot *r, int a) {
+    HUD_VCALL1(r->m_item, 2, a);
+    if (r->m_item->m_moveEnd == r->m_item->m_moveStart) {
+        r->m_item->m_added = a;
+        r->m_item->m_life = r->m_life;
+        r->m_state = 2;
     }
 }

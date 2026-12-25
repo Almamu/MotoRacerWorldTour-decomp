@@ -5,7 +5,7 @@ chunk_23's kind, its vtable at 0x68) and its run's bikes:
 - the race's slots at 0xC74 (0x4C bytes each, objects with their own
   vtable at 0xC): one set from the race's values at 0x3B0 and 0x3B4,
   0xFFFFFF at 0x38, 16 at 0x3C, its fourth argument at 4 and a value from
-  `D_800C8A70` at 0x48, then passed to chunk_44's `func_8006A994`
+  `D_800C8A70` at 0x48, then passed to chunk_44's `HudListAdd`
   (`func_80059B54`);
 - a bike's slot started when its bit 7 is set and the dot product of its
   body's vector with its section's direction is negative, or else its

@@ -273,7 +273,7 @@ void func_8005663C(Race33 *o);
 extern void *D_800CAB68;
 int func_80034C0C(void *m, short *pos);
 void func_80084B1C(int a, int b);
-int func_8006B658(void *p, int a, int b, int c, int d, int e, int f, int g);
+int HudFeedAdd(void *p, int a, int b, int c, int d, int e, int f, int g);
 void func_8005CA00(Race33 *o);
 void func_8005E0D8(Race33 *o);
 void func_8005E2A8(Race33 *o);
@@ -745,7 +745,7 @@ char *func_800546D4(int i) {
 }
 
 static inline int func_80054744_draw(Race33 *o, u32 i, int a, int b, int img, int c, int d) {
-    return func_8006B658(o->m_310[i], a, b, img, c, 0, 300, d);
+    return HudFeedAdd(o->m_310[i], a, b, img, c, 0, 300, d);
 }
 int func_80054744(Race33 *o, int a, int b, u32 i, int k, int c, int d) {
     int r = -1;
@@ -851,15 +851,15 @@ struct Hud33 {
 extern int D_800D11B0;
 extern void *gModuleAdding;
 extern void *gRace;
-extern int D_800CB478;
+extern int gHud;
 extern int D_800CC698[];
 extern int gGameMode;
 extern void *D_800C89FC;
 extern int D_800CB374;
 extern int D_800CB368;
 int func_80044DFC(Race33 *o);
-void func_8006AD60(int a, int b);
-void func_8006B570(void *p);
+void HudListUpdate(int a, int b);
+void HudFeedUpdate(void *p);
 int func_80056874(Race33 *o);
 int func_8005A594(Race33 *o);
 int func_80059BE8(Race33 *o);
@@ -911,11 +911,11 @@ int func_800549EC(Race33 *o) {
     if (!o->m_348 && !o->m_35C) {
         o->m_380 = o->m_382 != 0;
         SPAD_STACK(0x1F800300);
-        func_8006AD60(D_800CB478, 0);
+        HudListUpdate(gHud, 0);
         SPAD_STACK_END();
-        func_8006B570(o->m_310[0]);
+        HudFeedUpdate(o->m_310[0]);
         if (o->m_310[1]) {
-            func_8006B570(o->m_310[1]);
+            HudFeedUpdate(o->m_310[1]);
         }
         if (o->m_358 || (o->m_498->m_00 & 0x6000000)) {
             if (o->m_378->m_1E08 != 1) {

@@ -99,14 +99,14 @@ extern Lvl71 *D_800C6710_ asm("D_800C6710");   // also read here as a pointer
 extern Lvl71 *D_800C6710a[] asm("D_800C6710"); // and as an array (loaded split)
 extern int *D_800C9EF0_ asm("D_800C9EF0");     // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
-extern void *D_800CB478;
-extern u8 D_800CB480[], gModuleRunner[];
+extern void *gHud;
+extern u8 gHudTexts[], gModuleRunner[];
 void *__builtin_new(unsigned int n);
 void func_8006C750(void);
 void func_8001687C(void);
-void *func_8006A8FC(void *p);
-void func_8006A914(void *c, int n);
-void func_8006A534(void *t, int n, short m);
+void *HudListInit(void *p);
+void HudListAlloc(void *c, int n);
+void HudTextPoolAlloc(void *t, int n, short m);
 int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 int func_8009FE70(void);
 
@@ -523,9 +523,9 @@ int func_8009FE70(void) {
     func_8006C750();
     func_8001687C();
     D_800C8DC0 = 0;
-    D_800CB478 = func_8006A8FC(__builtin_new(0xC));
-    func_8006A914(D_800CB478, 0x40);
-    func_8006A534(D_800CB480, 0x10, 0x400);
+    gHud = HudListInit(__builtin_new(0xC));
+    HudListAlloc(gHud, 0x40);
+    HudTextPoolAlloc(gHudTexts, 0x10, 0x400);
     r = DbLoad();
     GameStateSetFlagPtrs((GameState *)&gGameStateSmall);
     if (r) {

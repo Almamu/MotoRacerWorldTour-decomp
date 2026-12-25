@@ -9,6 +9,9 @@ stream; a value eased towards its target. One file,
 
 66 functions: 64 match, 2 are parked.
 
+The slots and their 0x50-byte objects turned out to be the HUD's feeds and
+their texts (include/langimg/hud.h: `HudFeed`, `HudFeedSlot`, `HudText`).
+
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, and eleven
@@ -29,7 +32,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
   the entries they share and a table of handles.
 - `Slots45`: slots of 0x24 bytes in a list (`m_first`, `m_last`), each
   with an object (`Virt45`) and a state: 0 free, 1 to 3 the states
-  `func_8006B570` dispatches on.
+  `HudFeedUpdate` dispatches on.
 - `Ease45`: a value, its target, a rate, and where the current ease
   started.
 
@@ -37,10 +40,10 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8006B3B0` to `func_8006B914`, `func_8006B9B0`, `func_8006BA80` | match | a slot finished, added, unlinked; virtual calls; the first free slot; the bank's last user |
-| `func_8006B9F8` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
-| `func_8006BABC` | matches | the bank's first user |
-| `func_8006BB48` to `func_8006BB9C` | match | flags; an animation channel's constructor |
+| `HudFeedSlotShown` to `HudFeedClear`, `HudFeedFirstFree`, `HudStaticFini` | match | a slot finished, added, unlinked; virtual calls; the first free slot; the bank's last user |
+| `HudTextFirstUnused` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
+| `HudStaticInit` | matches | the bank's first user |
+| `HudSpriteIsUsed` to `func_8006BB9C` | match | flags; an animation channel's constructor |
 | `func_8006BBC4` | matches | a value eased towards its target (chunk_45b, `-fno-gcse`; group 4u) |
 | `func_8006BD78` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
 | `func_8006C094` | matches | the settings set from a description |
@@ -52,9 +55,9 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | `func_8006CFD0` | parked | an entry's nodes given to an empty list: a second pointer for a halfword (44 off) |
 | `func_8006D0BC` to `func_8006D314` | match | the banks' lists |
 
-- **An address as one `la`.** `D_800CB480` declared as an `int` (8 bytes
+- **An address as one `la`.** `gHudTexts` declared as an `int` (8 bytes
   or less, so possibly small) comes out as one `la`, with a `nop` in the
-  branch's delay slot (`func_8006BA80`); `D_800D11D0` declared as an
+  branch's delay slot (`HudStaticFini`); `D_800D11D0` declared as an
   array of unknown size is split, its `addiu` in a call's delay slot
   (`func_8006C77C`). One file, both forms.
 - **Bitfields for a word's bits.** `D_800D5FD8 &= ~2` and the bitfield
@@ -64,8 +67,8 @@ mode (its `lui` before the call, `addiu` in the delay slot).
   shifts and masks written out were scheduled differently.
 - **A virtual call through a function returning `void`.** With the
   result ignored, the original's registers came from a cast to a `void`
-  function (`VCALLV`, `VCALLV1`: `func_8006B914`, `func_8006B500`).
-- **A switch with an empty `case 0`.** `func_8006B570` tests 1 first,
+  function (`VCALLV`, `VCALLV1`: `HudFeedClear`, `HudFeedSlotOut`).
+- **A switch with an empty `case 0`.** `HudFeedUpdate` tests 1 first,
   then below 2: the decision tree of a switch on 0 to 3 with `case 0:
   break;` (a free slot), not of one on 1 to 3.
 - **The callee's result returned.** `func_8006C110` increments a field in
@@ -76,7 +79,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
   (`func_8006C330`, `func_8006C140`). The same three bytes are compared
   as a word masked to 24 bits (`func_8006C140`).
 - **`x - (10 + y)`.** `x - 10 - y` folds to `x - (y + 10)`; the original's
-  `addiu -10` then `subu` came from `x - (10 + y)` (`func_8006B3B0`).
+  `addiu -10` then `subu` came from `x - (10 + y)` (`HudFeedSlotShown`).
 - **The entry after the cursor.** `(&t->m_items[c])[1]` folds the `+ 1`
   into the load's offset; `t->m_items[c + 1]` adds it first
   (`func_8006C4A0`).
@@ -92,16 +95,16 @@ the permuter wrote its zeros as one chained assignment,
 
 ## Second pass
 
-- `func_8006B9F8` matches: its arguments copied into locals and the call as a plain `while` test (`while (VCALL(p, 6)) {...}`).
+- `HudTextFirstUnused` matches: its arguments copied into locals and the call as a plain `while` test (`while (VCALL(p, 6)) {...}`).
 
 ## Group B near-misses
 
 Four functions matched with per-symbol aliases of the same global, declared
 through `__asm__("D_…")` so the chunk's other functions keep the original
 declaration:
-- **A small alias** (`extern int D_800CB498_la __asm__("D_800CB498");`,
+- **A small alias** (`extern int D_800CB498_la __asm__("gHudSprites");`,
   used as `(Unit4C *)&D_800CB498_la`) makes the address one `la`, which the
-  scheduler leaves in place and CSE doesn't share: `func_8006BABC` and
+  scheduler leaves in place and CSE doesn't share: `HudStaticInit` and
   `func_8006C7CC` (from 3 off), `func_8006C85C` (from 27: each field's
   address built from the symbol, the "loops from 0 over a global table"
   problem above) and `func_8006C8EC`'s music table.
@@ -196,6 +199,6 @@ both.
   tg)`), so the first target (`o->m_04`) keeps `$a0` and the second gets
   `$t0`, its copy `$t2`. Compiling chunk_45 with and without the flag
   (the objects compared function by function), it changes
-  `func_8006B854` before and `func_8006C140`/`func_8006C330` after, so
+  `HudFeedRemove` before and `func_8006C140`/`func_8006C330` after, so
   chunk_45b is this function alone and chunk_45c (chunk_45's flags) goes
   on from `func_8006BD78`.
