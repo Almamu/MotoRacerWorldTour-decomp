@@ -4,6 +4,7 @@
 #include "langimg/timer.h"
 #include "langimg/race.h"
 #include "langimg/plane.h"
+#include "langimg/mr3.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -82,18 +83,6 @@ struct Obj48 {
 };
 // A bike, 0x568 bytes (chunk_38's Bike38)
 struct Def48;
-// The run (chunk_38's Run38)
-struct Run48 {
-    u8 m_00[0x2E8];
-    RaceEntry m_2E8[5];
-    u8 m_1DF0[0x18];
-    int m_1E08; // the race's state
-};
-struct Game48 {
-    u8 m_00[0x378];
-    Run48 *m_378;
-};
-extern Game48 *gRace;
 // What an object is set up from
 struct Src48 {
     u8 m_00[0x3C];
@@ -174,7 +163,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c);
 int func_80074270(Group48 *g, RaceEntry *b, int c);
 void func_80072ED4(Group48 *g, int c);
 void func_80072D80(Obj48 *o);
-void func_80072DA0(Group48 *g, Run48 *r);
+void func_80072DA0(Group48 *g, Race *r);
 }
 
 Ent48 *func_8007142C(List48 *l, int i) {
@@ -977,16 +966,16 @@ void func_80072D80(Obj48 *o) {
     o->m_48 = gTimerGameTime;
 }
 
-static inline RaceEntry *func_80072DA0_bike(Run48 *r, int k) {
+static inline RaceEntry *func_80072DA0_bike(Race *r, int k) {
     RaceEntry *b = 0;
 
     if (k >= 0) {
-        b = &r->m_2E8[k];
+        b = &r->m_entries[k];
     }
     return b;
 }
 
-void func_80072DA0(Group48 *g, Run48 *r) {
+void func_80072DA0(Group48 *g, Race *r) {
     if (g->m_2C) {
         int n, i, k;
         RaceEntry *b, *first;
@@ -995,9 +984,9 @@ void func_80072DA0(Group48 *g, Run48 *r) {
         n = 0;
         g->m_00 = 0;
         g->m_08 = 1;
-        first = r->m_2E8;
+        first = r->m_entries;
         g->m_10 = 6;
-        b = &r->m_2E8[4];
+        b = &r->m_entries[4];
         do {
             // The flags' bit 6 read unsigned (srl): this chunk's original has them as a u32
             if (((u32)b->m_flags >> 6) & 1) {
@@ -1028,7 +1017,7 @@ void func_80072DA0(Group48 *g, Run48 *r) {
 /* A group each frame: its objects marked, one of its bikes picked at random
  * and objects spawned for it, the objects moved, those done reset. */
 void func_80072ED4(Group48 *g, int c) {
-    if (g->m_2C && gRace->m_378->m_1E08 != 2) {
+    if (g->m_2C && gRace->m_race->m_1E08 != 2) {
         int i, k, keep;
         Def48 *d;
 

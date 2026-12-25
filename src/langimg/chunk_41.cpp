@@ -2,6 +2,7 @@
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 #include "langimg/race.h"
+#include "langimg/mr3.h"
 
 void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 
@@ -32,8 +33,8 @@ struct St41 {
 };
 struct Obj41 {
     u8 m_00[0x50];
-    void *m_50;        // the vtable
-    struct Bk41 *m_54; // its bike
+    void *m_50;      // the vtable
+    RaceEntry *m_54; // its entry
     u8 m_58;
     s8 m_59;
     u8 m_5A;
@@ -68,8 +69,8 @@ struct Obj41 {
     int m_198;
     Vector3 m_19C;
     Vector3 m_1A8;
-    struct Bk41 *m_1B4; // the next bike on the track
-    struct Bk41 *m_1B8; // the one before
+    RaceEntry *m_1B4; // the next entry on the track
+    RaceEntry *m_1B8; // the one before
     u8 m_1BC[0x38];
     int m_1F4; // the section
     int m_1F8; // and the point
@@ -150,44 +151,23 @@ struct Mode41 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
 };
-// A bike (chunk_31's Bike31): its mode in bits 1-5, its object
-struct Bk41 {
-    int m_00;
-    u8 m_04[0x4];
-    short m_08;
-    u8 m_0A[0x22];
-    Mode41 *m_2C;
-    Obj41 *m_30;
-};
+// An entry's bike and its mode, as chunk_41 reads them (race.h's RaceEntry::m_bike is the
+// bike's base, RaceEntryX, and m_2C is untyped)
+#define BIKE41(e) ((Obj41 *)(e)->m_bike)
+#define MODE41(e) ((Mode41 *)(e)->m_2C)
 // A motor's values (0x34 bytes)
 struct Mot41 {
     int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30;
 };
-struct Rul41 {
-    u8 m_00[0x52C];
-    int m_52C;
-};
-struct Rc41 {
-    u8 m_00[0x10];
-    Rul41 *m_10;
-};
-struct Game41 {
-    u8 m_00[0x378];
-    Rc41 *m_378;
-    u8 m_37C[0x14];
-    Mot41 *m_390; // by bike
-    u8 m_394[0x58];
-    Track *m_3EC;
-};
 void func_80063C60(Obj41 *o, int *p, u8 *q, int a, int k, Obj41 *other, int d);
-void func_80063A68(Obj41 *o, Game41 *g);
+void func_80063A68(Obj41 *o, CModuleMr3 *g);
 extern int D_800CB44C;
 extern int D_800CB428, D_800CB430, D_800CB434, D_800CB438, D_800CB43C, D_800CB440, D_800CB444;
 extern int D_800CB450, D_800CB454, D_800CB458, D_800CB45C, D_800CB460, D_800CB464, D_800CB468;
 extern int D_800CB46C, D_800CB470, D_800CB474;
 extern int D_800D5F30;
 extern int D_800D5F4C;
-void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k);
+void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k);
 Obj41 *func_80062E40(Obj41 *o); // the base's constructor, returning this
 void func_800643E4(Obj41 *o);
 void func_8006348C(Obj41 *o, int *a, int *b);
@@ -408,11 +388,11 @@ int func_80063A5C(Obj41 *o) {
 // body, as the original's), and func_80063C60's register arguments are read before its stack
 // ones are stored (locals).
 /* Each bike of mode 2 in turn: the others within range ahead and behind passed to func_80063C60. */
-void func_80063A68(Obj41 *o, Game41 *g) {
-    Bk41 *self = o->m_54;
+void func_80063A68(Obj41 *o, CModuleMr3 *g) {
+    RaceEntry *self = o->m_54;
     int k;
 
-    switch (g->m_378->m_10->m_52C) {
+    switch (g->m_race->m_10->m_state) {
     case 1:
     case 4:
         k = 0x3000;
@@ -431,14 +411,14 @@ void func_80063A68(Obj41 *o, Game41 *g) {
     do {
         if (!o->m_14D) {
             Track *t = g->m_3EC;
-            Bk41 **at = &o->m_1B4;
+            RaceEntry **at = &o->m_1B4;
 
             if (t->m_enabled && o->m_1B4) {
-                Bk41 *b = o->m_1B8;
+                RaceEntry *b = o->m_1B8;
                 Obj41 *p;
                 int d;
 
-                while (p = b->m_30, d = TrackGap(t, (RacePos *)at, (RacePos *)&p->m_1B4),
+                while (p = BIKE41(b), d = TrackGap(t, (RacePos *)at, (RacePos *)&p->m_1B4),
                        d <= t->m_38) {
                     if (d < -0x1FFF) {
                         break;
@@ -456,7 +436,7 @@ void func_80063A68(Obj41 *o, Game41 *g) {
                     }
                 }
                 b = o->m_1B4;
-                while (p = b->m_30, d = TrackGap(t, (RacePos *)at, (RacePos *)&p->m_1B4),
+                while (p = BIKE41(b), d = TrackGap(t, (RacePos *)at, (RacePos *)&p->m_1B4),
                        d <= t->m_38) {
                     if (d <= 0) {
                         break;
@@ -475,15 +455,14 @@ void func_80063A68(Obj41 *o, Game41 *g) {
                 }
             }
         }
-        o = o->m_1B4->m_30;
-    } while (((o->m_54->m_00 << 26) >> 27) == 2 && self != o->m_54);
+        o = BIKE41(o->m_1B4);
+    } while (((o->m_54->m_flags << 26) >> 27) == 2 && self != o->m_54);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
 #endif
 
 extern "C" {
-extern Game41 *gRace;
 Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
 }
 
@@ -505,7 +484,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     Vector3 *pw;
     Vector3 *pu;
 
-    if (o->m_54->m_30->m_59) {
+    if (BIKE41(o->m_54)->m_59) {
         return;
     }
     dn = *dir;
@@ -548,7 +527,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     if (VecDotFix(&e, &w) < 0) {
         int l = VecLength(&e);
 
-        if (gRace->m_378->m_10->m_52C == 7) {
+        if (gRace->m_race->m_10->m_state == 7) {
             lim = l;
             lim <<= 3;
         } else {
@@ -624,7 +603,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     hi = 0x2000;
     lo = 0x1000;
     if (other && other->m_59) {
-        if (gRace->m_378->m_10->m_52C == 2) {
+        if (gRace->m_race->m_10->m_state == 2) {
             hi = 0x2800;
         } else {
             hi = 0x4000;
@@ -797,7 +776,7 @@ void func_80062FB4(Obj41 *o);
 void func_800671EC(Obj41 *o);
 int func_8001B350(St41 *s, Vector3 *v);
 int func_8001AFF4(Kind41 *k, Vector3 *v, int a);
-void func_80064608(Obj41 *o, Game41 *g);
+void func_80064608(Obj41 *o, CModuleMr3 *g);
 }
 
 static inline void VecZero41(Vector3 *v) {
@@ -830,7 +809,7 @@ static inline void Ident41(MATRIX *m) {
  * the floor, its lane from the race's kind and its index. The -1 for 0x400 is stored last before
  * the matrices (the original sets it in $v1 above the stores through 0x318's address), and
  * func_8001B350 returns an int (0x220's reload after it in $v1). */
-void func_80064608(Obj41 *o, Game41 *g) {
+void func_80064608(Obj41 *o, CModuleMr3 *g) {
     MATRIX *m;
 
     func_80062FB4(o);
@@ -962,7 +941,7 @@ void func_80064608(Obj41 *o, Game41 *g) {
     o->m_498 = 0;
     o->m_494 = 0;
     {
-        int k = o->m_54->m_2C->m_3EC;
+        int k = MODE41(o->m_54)->m_3EC;
 
         if (k > 0) {
             if (k < 5) {
@@ -974,11 +953,11 @@ void func_80064608(Obj41 *o, Game41 *g) {
     }
 }
 
-void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
+void func_80064AA0(Obj41 *o, CModuleMr3 *g, RaceEntry *b, int k) {
     int f, h, top;
     int v;
 
-    if (b->m_2C->m_3EC == 5) {
+    if (MODE41(b)->m_3EC == 5) {
         o->m_334 = 700;
     } else {
         o->m_334 = 350;
@@ -998,20 +977,20 @@ void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
         f = 0x199;
     }
     h = 0x2000 - f;
-    o->m_45C = MULSHIFT(g->m_390[k].m_0C, f, 12);
-    o->m_460 = g->m_390[k].m_10;
-    o->m_470 = MULSHIFT(g->m_390[k].m_14, f, 12);
-    o->m_46C = MULSHIFT(g->m_390[k].m_08, f, 12);
-    top = MULSHIFT(g->m_390[k].m_00, f, 12);
+    o->m_45C = MULSHIFT(((Mot41 *)g->m_390)[k].m_0C, f, 12);
+    o->m_460 = ((Mot41 *)g->m_390)[k].m_10;
+    o->m_470 = MULSHIFT(((Mot41 *)g->m_390)[k].m_14, f, 12);
+    o->m_46C = MULSHIFT(((Mot41 *)g->m_390)[k].m_08, f, 12);
+    top = MULSHIFT(((Mot41 *)g->m_390)[k].m_00, f, 12);
     o->m_464 = top;
-    o->m_468 = g->m_390[k].m_04;
-    o->m_474 = g->m_390[k].m_18;
-    o->m_478 = MULSHIFT(g->m_390[k].m_1C, h, 12);
-    o->m_47C = MULSHIFT(g->m_390[k].m_20, h, 12);
-    o->m_480 = MULSHIFT(g->m_390[k].m_24, f, 12);
-    o->m_484 = MULSHIFT(g->m_390[k].m_28, f, 12);
-    o->m_488 = MULSHIFT(g->m_390[k].m_2C, f, 12);
-    o->m_48C = g->m_390[k].m_30;
+    o->m_468 = ((Mot41 *)g->m_390)[k].m_04;
+    o->m_474 = ((Mot41 *)g->m_390)[k].m_18;
+    o->m_478 = MULSHIFT(((Mot41 *)g->m_390)[k].m_1C, h, 12);
+    o->m_47C = MULSHIFT(((Mot41 *)g->m_390)[k].m_20, h, 12);
+    o->m_480 = MULSHIFT(((Mot41 *)g->m_390)[k].m_24, f, 12);
+    o->m_484 = MULSHIFT(((Mot41 *)g->m_390)[k].m_28, f, 12);
+    o->m_488 = MULSHIFT(((Mot41 *)g->m_390)[k].m_2C, f, 12);
+    o->m_48C = ((Mot41 *)g->m_390)[k].m_30;
     o->m_118 = top;
     D_800CB450 = MULSHIFT(g->m_3EC->m_138, f, 12);
     D_800CB474 = MULSHIFT(g->m_3EC->m_13C, f, 12);
@@ -1029,7 +1008,7 @@ void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
     D_800CB444 = MULSHIFT(g->m_3EC->m_168, f, 12);
     D_800CB440 = MULSHIFT(g->m_3EC->m_16C, f, 12);
     D_800CB464 = MULSHIFT(g->m_3EC->m_170, f, 12);
-    switch (o->m_54->m_2C->m_3EC) {
+    switch (MODE41(o->m_54)->m_3EC) {
     case 1:
         D_800CB46C = 1500;
         D_800CB470 = 800;
@@ -1062,7 +1041,7 @@ void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
         break;
     }
     {
-        int r = g->m_378->m_10->m_52C;
+        int r = g->m_race->m_10->m_state;
 
         o->m_450 = k;
         o->m_3F0 = r;

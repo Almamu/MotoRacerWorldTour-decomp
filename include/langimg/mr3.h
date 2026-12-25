@@ -67,7 +67,9 @@ struct CModuleMr3 : CModuleKeep {
     short m_382;
     int m_384;
     struct Motor *m_388; // the motors (motor.h), by slot
-    int m_38C, m_390, m_394, m_398;
+    int m_38C;
+    void *m_390; // by bike, 0x34 bytes each (chunk_41's Mot41)
+    int m_394, m_398;
     u8 m_39C[0x10];
     int m_3AC;
     int m_3B0, m_3B4;
