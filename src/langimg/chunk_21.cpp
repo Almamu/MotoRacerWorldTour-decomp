@@ -3,6 +3,7 @@
 #include "langimg/seq.h"
 #include "psyq.h"
 #include "langimg/display.h"
+#include "langimg/vecmath.h"
 
 /* A scene (chunk_23's named object with its items): the items' history,
  * found by name, and its buffers (docs/matching/issue-22-langimg-chunk21.md).
@@ -244,7 +245,6 @@ Display *func_80078FC4(void *a, int b);
 void func_8001D1C4(void *r, void *a);
 void func_8001D23C(void *r, int a, int b, int c, int d);
 void func_80095F84(Cam21 *c);
-void MatRotationV(MATRIX *m, SVECTOR *r);
 void func_8007857C(View21 *v);
 void func_800788D8(View21 *v);
 void func_8001DA44(void *r, MATRIX *m);

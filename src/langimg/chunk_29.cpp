@@ -1,6 +1,12 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/display.h"
+#include "langimg/vecmath.h"
+
+void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
+
+// Codegen: these match only declared void (their results unused;
+// vecmath.h returns the vector)
 
 /* Classes on Cobjet and CName, their globals (docs/matching/issue-30-langimg-chunk29.md) */
 
@@ -54,16 +60,13 @@ void func_8004C14C(Named29 *o, int f);
 void func_8004C184(Named29 *o, int f);
 void func_8004C3FC(Tab29 *t, int i, int a, int b, int c);
 void func_8004C420(Tab29 *t, int i, int v);
-struct Vec29 {
-    long vx, vy, vz;
-};
 // A player's state
 struct Ply29 {
     MATRIX m_00; // its view
     u8 m_20[0xD8];
-    Vec29 m_F8; // where it looks from
+    Vector3 m_F8; // where it looks from
     u8 m_104[0x18];
-    Vec29 m_11C;
+    Vector3 m_11C;
     u8 m_128[0x18];
     int m_140;
     int m_144;
@@ -208,8 +211,8 @@ extern int *D_800CB2F4;
 void func_8003491C(int *a, Bk29 *b);
 extern int D_800D60EC;
 void *func_8008C500(void *a, Game29 *g, int b, Bk29 *k, void *e);
-void *func_8008C678(void *a, Game29 *g, Vec29 *v, int n);
-void func_8008BCB0(void *c, Ply29 *p, Body29 *m, Bk29 *b, Vec29 *v, Game29 *g);
+void *func_8008C678(void *a, Game29 *g, Vector3 *v, int n);
+void func_8008BCB0(void *c, Ply29 *p, Body29 *m, Bk29 *b, Vector3 *v, Game29 *g);
 int func_8004CB5C(Game29 *g, int i);
 void func_8004F0C4(Game29 *g, int i);
 void func_80078280(Ply29 *p);
@@ -221,8 +224,8 @@ char *func_8004B96C(int k);
 void func_8004C430(Game29 *g, int i);
 void func_8004CD5C(Game29 *g, int i);
 void func_8004CEFC(Game29 *g, int i);
-void func_800167B8(void *o, Vec29 *out);
-void func_80078458(Ply29 *p, Vec29 *at);
+void func_800167B8(void *o, Vector3 *out);
+void func_80078458(Ply29 *p, Vector3 *at);
 extern int D_800CB2F0;
 void func_8004FE38(void *a, Ply29 *p, int c);
 int func_8004B844(int a, int b);
@@ -262,14 +265,7 @@ int func_8004B4B0(void);
 }
 
 extern "C" {
-int MathSqrt(int x); // a square root
 void func_8004FE58(void *a, short *v);
-void VecAddTo(Vec29 *out, Vec29 *a, Vec29 *b);
-MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out); // a product
-long *VecRotateGte(long *in, long *out);
-Vec29 *VecRotate(MATRIX *m, Vec29 *v, Vec29 *out);
-Vec29 *VecAdd(Vec29 *v, Vec29 *a); // v += a
-void MatInvert(MATRIX *m);
 void func_8004D300(Game29 *g, int i);
 }
 
@@ -919,7 +915,7 @@ static inline void IdentMat29(MATRIX *m) {
     m->m[2][0] = m->m[2][1] = m->t[2] = 0;
 }
 
-static inline void ZeroVec29(Vec29 *v) {
+static inline void ZeroVec29(Vector3 *v) {
     v->vx = v->vy = v->vz = 0;
 }
 
@@ -938,21 +934,21 @@ int func_8004CB5C(Game29 *g, int i) {
         if (m) {
             Ply29 *p = g->m_43C[i];
             void *c;
-            Vec29 v;
+            Vector3 v;
 
             if (rc->m_1F4A) {
                 c = func_8008C500(g->m_458, g, D_800D60EC, b, rc->m_1E40);
             } else {
                 int n = 0;
 
-                v = *(Vec29 *)m->m_34->t;
+                v = *(Vector3 *)m->m_34->t;
                 if (b->m_360 && b->m_3DD >= 26) {
                     n = b->m_3DD - 25;
                 }
                 c = func_8008C678(g->m_458, g, &v, n);
             }
             if (c) {
-                v = *(Vec29 *)m->m_34->t;
+                v = *(Vector3 *)m->m_34->t;
                 func_8008BCB0(c, p, m, b, &v, g);
                 r = 1;
             }
@@ -970,7 +966,7 @@ int func_8004CB5C(Game29 *g, int i) {
     return r;
 }
 
-static inline void VecCopyL29(Vec29 *d, Vec29 *s) {
+static inline void VecCopyL29(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -985,7 +981,7 @@ void func_8004CD5C(Game29 *g, int i) {
     Ply29 *p = g->m_43C[i];
     MATRIX *m = c->m_34;
     Cur29 *a = 0;
-    Vec29 v;
+    Vector3 v;
 
     if (c->m_04 & 0x8000) {
         a = c;
@@ -1031,7 +1027,7 @@ void func_8004CD5C(Game29 *g, int i) {
 }
 
 // A vector set, the first and last stores at the stack's offsets
-static inline void SetVec29(Vec29 *v, int x, int y, int z) {
+static inline void SetVec29(Vector3 *v, int x, int y, int z) {
     v->vx = x;
     v->vy = y;
     v->vz = z;
@@ -1057,17 +1053,17 @@ static inline void View29(Ply29 *p, MATRIX *a, MATRIX *out) {
     func_8004FE58(&b, &rb.vx);
     b.t[0] = b.t[1] = b.t[2] = 0;
     MatMul(a, &b, out);
-    VecRotateGte(b.t, out->t);
+    VecRotateGte((Vector3 *)b.t, (Vector3 *)out->t);
 }
 
 // A matrix's translation as a vector
-static inline Vec29 *MatTrans29(MATRIX *m) {
-    return (Vec29 *)m->t;
+static inline Vector3 *MatTrans29(MATRIX *m) {
+    return (Vector3 *)m->t;
 }
 
 // The eye: the offset turned by m and moved by t, then aimed from v
-static inline void Eye29(MATRIX *m, Vec29 *off, Vec29 *t, Vec29 *v, Vec29 *e) {
-    Vec29 w;
+static inline void Eye29(MATRIX *m, Vector3 *off, Vector3 *t, Vector3 *v, Vector3 *e) {
+    Vector3 w;
 
     VecRotate(m, off, &w);
     VecAdd(&w, t);
@@ -1079,7 +1075,7 @@ static inline void Eye29(MATRIX *m, Vec29 *off, Vec29 *t, Vec29 *v, Vec29 *e) {
 void func_8004CEFC(Game29 *g, int i) {
     Ply29 *p = g->m_43C[i];
     Tab29 *t = (Tab29 *)g;
-    Vec29 v;
+    Vector3 v;
     MATRIX out;
 
     p->m_140 = t->m_400[i];
@@ -1093,10 +1089,10 @@ void func_8004CEFC(Game29 *g, int i) {
         VecAdd(MatTrans29(&out), MatTrans29(&a));
     }
     {
-        Vec29 e;
-        Vec29 *pe = &e;
+        Vector3 e;
+        Vector3 *pe = &e;
 
-        Eye29(&out, (Vec29 *)p->m_148, MatTrans29(&out), &v, pe);
+        Eye29(&out, (Vector3 *)p->m_148, MatTrans29(&out), &v, pe);
         VecCopyL29(&p->m_F8, &e);
     }
     func_80078458(p, &v);
@@ -1112,7 +1108,6 @@ extern void *D_800CB478;
 extern char D_800C66D8[];
 Txt29 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
 void func_8004D068(Game29 *g, int i);
-void MatRotationY(MATRIX *m, MATRIX *s);
 }
 
 // The bodies the players follow
@@ -1132,18 +1127,18 @@ static inline void Turn2_29(Ply29 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
     func_8004FE58(&r1, &s1.vx);
     r1.t[0] = r1.t[1] = r1.t[2] = 0;
     MatMul(in, &r1, o1);
-    VecRotateGte(r1.t, o1->t);
+    VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
     VecAdd(MatTrans29(o1), MatTrans29(in));
     SetSv29(&s2, p->m_140, 0, 0);
     func_8004FE58(&r2, &s2.vx);
     r2.t[0] = r2.t[1] = r2.t[2] = 0;
     MatMul(o1, &r2, out);
-    VecRotateGte(r2.t, out->t);
+    VecRotateGte((Vector3 *)r2.t, (Vector3 *)out->t);
     VecAdd(MatTrans29(out), MatTrans29(o1));
 }
 
 // v turned by m and moved by t
-static inline void Apply29(MATRIX *m, Vec29 *v, Vec29 *t, Vec29 *out) {
+static inline void Apply29(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
     VecRotate(m, v, out);
     VecAdd(out, t);
 }
@@ -1166,7 +1161,7 @@ void func_8004D068(Game29 *g, int i) {
         {
             MATRIX m;
 
-            MatRotationY(&m, (*pb)->m_34);
+            MatRotationYV(&m, (*pb)->m_34);
             r = m;
         }
         p = g->m_43C[i];
@@ -1182,8 +1177,8 @@ void func_8004D068(Game29 *g, int i) {
                 Turn2_29(p, &r, &o1, &o2);
             }
             {
-                Vec29 y, x, w, h;
-                Vec29 *px;
+                Vector3 y, x, w, h;
+                Vector3 *px;
 
                 {
                     MATRIX *mm = (*pb)->m_34;
@@ -1195,7 +1190,7 @@ void func_8004D068(Game29 *g, int i) {
                     SetVec29(&x, a, b, c);
                     SetVec29(&y, a, b, c);
                 }
-                Apply29(&o2, (Vec29 *)p->m_148, MatTrans29(&o2), &w);
+                Apply29(&o2, (Vector3 *)p->m_148, MatTrans29(&o2), &w);
                 VecAddTo(px, &w, &y);
                 VecCopyL29(&p->m_F8, &x);
                 SetVec29(&h, 0, p->m_190, 0);
@@ -1241,8 +1236,8 @@ static inline void Turn29(MATRIX *m, long *t, MATRIX *out, MATRIX *r) {
     Rot29(r, 0x800);
     r->t[0] = r->t[1] = r->t[2] = 0;
     MatMul(m, r, out);
-    VecRotateGte(r->t, out->t);
-    VecAdd((Vec29 *)out->t, (Vec29 *)t);
+    VecRotateGte((Vector3 *)r->t, (Vector3 *)out->t);
+    VecAdd((Vector3 *)out->t, (Vector3 *)t);
 }
 
 void func_8004D300(Game29 *g, int i) {
@@ -1284,14 +1279,14 @@ void func_8004D300(Game29 *g, int i) {
             Turn29(&p->m_00, p->m_00.t, &out, &r);
             p->m_00 = out;
         }
-        VecCopyL29(&p->m_F8, (Vec29 *)((u8 *)m + 0x64));
+        VecCopyL29(&p->m_F8, (Vector3 *)((u8 *)m + 0x64));
         p->m_00.t[0] = p->m_00.t[1] = p->m_00.t[2] = 0;
         {
-            Vec29 w, v;
+            Vector3 w, v;
 
             SetVec29(&v, 0, 0x2000, 0);
             VecRotate(&p->m_00, &v, &w);
-            VecAdd(&w, (Vec29 *)p->m_00.t);
+            VecAdd(&w, (Vector3 *)p->m_00.t);
             VecAdd(&p->m_F8, &w);
         }
         MatInvert(&p->m_00);
