@@ -357,3 +357,11 @@ from the lead: `filled` after `rp` (no change), `off` moved out with it
 (49 off), the row's pointer or index before the columns' divisions (the
 original divides `s->m_z` first; 358 or 357 built, 32-44 aligned). Not
 kept.
+
+## Group 1aj: the chunk's flag again (unchanged)
+
+`-fmove-all-movables` checked against today's C: without it
+`func_8001EAF4` is 64 aligned (21) and `func_8001F13C` 130 (100), and three
+matched functions change (`func_8001DA44`, `func_8001E458`,
+`func_8001F67C`). `-fno-gcse`, `-fno-strength-reduce` and
+`-msplit-addresses` are no better for either. The flag stays.

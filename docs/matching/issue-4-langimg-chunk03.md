@@ -297,3 +297,10 @@ the identity 103 built (20 aligned), `sxy` through a local first no
 change. What's left is the prologue's schedule: the original puts `ra`'s
 save before `s1`'s and the `sxy` copy and `pos`'s first load in among the
 identity's stores.
+
+## Group 1aj: the chunk's flag again (unchanged)
+
+`-fmove-all-movables` checked against today's C: without it
+`func_80018954` is the same (4 aligned) and `func_80019578` (matched)
+changes; `-fno-gcse`, `-fno-strength-reduce` and `-msplit-addresses`
+don't change `func_80018954` either. The flag stays.

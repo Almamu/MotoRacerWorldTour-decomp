@@ -412,3 +412,11 @@ again (`a = MULSHIFT(a << 12, 0x1AC, s); a = 0x80000000u / a; y <<= 12;`)
 (47 off); with group 1v's block-local first shift and `t = 12`, 37 to 45.
 The original's quotient is in its dividend's register, so the #722 tie
 isn't what's missing; the registers of `a` and `b` are.
+
+## Group 1aj: the chunk's flags again (unchanged)
+
+The chunk builds with split addresses (its `_CFLAGS` empty, against
+langimg's `-mno-split-addresses`). `func_800235F8` with
+`-mno-split-addresses`, `-fmove-all-movables`, `-fno-gcse` and the other
+flags tried for chunk_05 and chunk_07: 37 aligned in each, as now
+(`func_80021154`, matched, needs the split).

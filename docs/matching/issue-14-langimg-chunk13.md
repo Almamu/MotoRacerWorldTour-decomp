@@ -192,3 +192,9 @@ stores or loads with no call between them).
   uses what they return; chunk_10 declares the first so too), 13 of it;
   `int top = mo->m_C4; top += y; top -= mo->m_B8;`; and `b->m_240.vy =
   mid - (b->m_234.vy - mid)` in a `do` (most of the 228 by position).
+
+## Group 1aj: flags (unchanged)
+
+`func_8002B91C` (42 aligned) with `-mno-split-addresses`,
+`-fmove-all-movables` or `-msplit-addresses`: the same; `-fno-gcse` 269.
+The chunk's default flags stay.
