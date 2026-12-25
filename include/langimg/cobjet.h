@@ -86,6 +86,47 @@ public:
     Vector3 m_68; // an offset for the child's child's position
 };
 
+// What a text object draws (CobjetVFonts::m_text, Cobjet2dVFonts::m_text): a
+// model, a sprite or letters, and the letter typed in
+struct CobjetTextBits {
+    unsigned m_lo : 25;
+    unsigned m_page : 4; // the colour page
+    unsigned m_hi : 3;
+};
+struct CobjetText {
+    union {
+        int m_flags; // & 7: its kind (1 letters), 0x400000 typed into, 0x800000 being typed
+        CobjetTextBits m_bits;
+    };
+    u8 m_04[4];
+    union {
+        short m_model; // a draw item's index
+        int m_sprite;  // a sprite's texture
+    };
+    char *m_letters; // 0x0C
+    u8 m_which;      // 0x10: the letter typed
+    u8 m_11;
+    u8 m_letter; // 0x12
+    u8 m_13;
+};
+
+// A text in a menu scene (0x5C bytes, its flags' 0x40): its colour and what it draws
+class CobjetVFonts : public Cobjet {
+public:
+    int m_colour;       // 0x54
+    CobjetText *m_text; // 0x58
+};
+
+// A flat text (0x14 bytes, its flags' bit 0: a level's 2D menus): not a Cobjet past
+// its name and flags. Its vtable pointer is at 0x08, before its own fields (so it
+// comes from a base class of its own, not modelled here)
+class Cobjet2dVFonts : public CNamed {
+public:
+    void *m_vtable;     // 0x08
+    int m_colour;       // 0x0C
+    CobjetText *m_text; // 0x10
+};
+
 struct ModelTable {
     int **m_items;
 };
@@ -163,9 +204,11 @@ void func_8001687C(void);
 void func_800168A8(Cobjet *o, SVECTOR *v);
 int func_80016914(Cobjet *o, SVECTOR *out);
 void func_80016998(Cobjet *o, Vector3 *v);
-void func_800169A0(void);
-void func_800169A8(void);
-void func_800169B0(void);
+// What a rule (chunk_20) rotates an object by, in 4096ths of a turn, about x, y or
+// z: empty
+void func_800169A0(Cobjet *o, int angle);
+void func_800169A8(Cobjet *o, int angle);
+void func_800169B0(Cobjet *o, int angle);
 void func_800169B8(Cobjet *o, int v, int force);
 int func_80016A38(Cobjet *o);
 int func_800178DC(Cobjet *o, int n);

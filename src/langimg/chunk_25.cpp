@@ -191,14 +191,12 @@ char *strcpy(char *d, const char *s);
 int sprintf(char *buf, const char *fmt, ...);
 void qsort(void *b, int n, int size, int (*cmp)(const void *, const void *));
 int func_80043150(const void *a, const void *b);
-SceneItem *func_8003CBA0(Scene *s, const char *name, int dec);
-Entry25 *func_800401FC(CModuleGameMenu *o, SceneItem *d, Entry25 *e, const char *s, ...);
-Entry25 *func_80040178(CModuleGameMenu *o, SceneItem *d, const char *name, ...);
-Entry25 *func_80040234(CModuleGameMenu *o, SceneItem *d, Entry25 *e, int x);
-Entry25 *func_80040344(CModuleGameMenu *o, SceneItem *d, const char *name, int k);
-void func_8004041C(CModuleGameMenu *o, SceneItem *d, const char *name);
-void func_8004047C(CModuleGameMenu *o, SceneItem *d, const char *name);
-void func_8003A760(SceneItem *d, Entry25 *e, int id);
+Entry25 *func_800401FC(CModuleGameMenu *o, ScenePage *d, Entry25 *e, const char *s, ...);
+Entry25 *func_80040178(CModuleGameMenu *o, ScenePage *d, const char *name, ...);
+Entry25 *func_80040234(CModuleGameMenu *o, ScenePage *d, Entry25 *e, int x);
+Entry25 *func_80040344(CModuleGameMenu *o, ScenePage *d, const char *name, int k);
+void func_8004041C(CModuleGameMenu *o, ScenePage *d, const char *name);
+void func_8004047C(CModuleGameMenu *o, ScenePage *d, const char *name);
 s8 *func_8005C424(CModuleMr3 *w, int x);
 void func_8004316C(CModuleGameMenu *o, Run25 *r);
 }
@@ -243,12 +241,12 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
     u32 list[5];
     int done[5];
     Scene *s = o->m_A0;
-    SceneItem *d;
+    ScenePage *d;
 
-    if (s->m_A90 == 1 || s->m_A90 == 4) {
-        d = s->m_A84;
+    if (s->m_state == 1 || s->m_state == 4) {
+        d = s->m_prev;
     } else {
-        d = s->m_A80;
+        d = s->m_page;
     }
     if (o->m_13C != 2 || !d || o->m_f.m_visible >= 0) {
         return;
@@ -263,7 +261,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
     }
     if (!strcmp(d->m_name, D_800C51CC)) {
         int mn, sec, cs;
-        Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C51DC, -1);
+        Entry25 *e = (Entry25 *)func_80017E10(d->m_objects, D_800C51DC, -1);
         int f;
         Bike25 *b;
 
@@ -278,14 +276,14 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
                 e->m_04f.m_flags |= 2;
             }
         }
-        e = (Entry25 *)func_80017E10(d->m_38, D_800C5200, -1);
+        e = (Entry25 *)func_80017E10(d->m_objects, D_800C5200, -1);
         if (f) {
             e->m_04f.m_flags |= 2;
         } else {
             e->m_04f.m_flags &= ~2;
         }
         b = Bike25At(r, o->m_148);
-        e = (Entry25 *)func_80017E10(d->m_38, D_800C5210, -1);
+        e = (Entry25 *)func_80017E10(d->m_objects, D_800C5210, -1);
         if (b) {
             int n;
 
@@ -325,19 +323,19 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
 
         for (i = 0; i < 5; i++) {
             sprintf(buf, D_800C5138, i + 1);
-            e3[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
+            e3[i] = (Entry25 *)func_80017E10(d->m_objects, buf, -1);
             e3[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C5230, i + 1);
-            e2[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
+            e2[i] = (Entry25 *)func_80017E10(d->m_objects, buf, -1);
             e2[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C501C, i + 1);
-            e1[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
+            e1[i] = (Entry25 *)func_80017E10(d->m_objects, buf, -1);
             e1[i]->m_04f.m_flags &= ~2;
             if (i == 0) {
                 e1[0]->m_0C = 0xFFFF;
             }
             sprintf(buf, D_800C523C, i + 1);
-            e4[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
+            e4[i] = (Entry25 *)func_80017E10(d->m_objects, buf, -1);
             e4[i]->m_04f.m_flags &= ~2;
             if (i == 0) {
                 e4[0]->m_0C = 0xFFFF;
@@ -420,36 +418,36 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
         GameState *sa;
         EntryData25 *t;
 
-        e = (Entry25 *)func_80017E10(d->m_38, D_800C528C, -1);
+        e = (Entry25 *)func_80017E10(d->m_objects, D_800C528C, -1);
         BIKENAME25(o, d, e, b0);
-        e = (Entry25 *)func_80017E10(d->m_38, D_800C5298, -1);
+        e = (Entry25 *)func_80017E10(d->m_objects, D_800C5298, -1);
         BIKENAME25(o, d, e, b1);
         sa = CARDS25(a);
         do {
             func_80040344(o, d, D_800C52A4, sa->m_seats[0].m_01);
         } while (0);
         func_80040344(o, d, D_800C52B0, CARDS25(c)->m_seats[0].m_01);
-        e = (Entry25 *)func_80017E10(d->m_38, D_800C52BC, -1);
+        e = (Entry25 *)func_80017E10(d->m_objects, D_800C52BC, -1);
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, e, o->m_144[sa->m_seats[0].m_01]);
+            func_8003A760(d, (Cobjet *)e, o->m_144[sa->m_seats[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
-        e = (Entry25 *)func_80017E10(d->m_38, D_800C52CC, -1);
+        e = (Entry25 *)func_80017E10(d->m_objects, D_800C52CC, -1);
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, e, o->m_144[CARDS25(c)->m_seats[0].m_01]);
+            func_8003A760(d, (Cobjet *)e, o->m_144[CARDS25(c)->m_seats[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
-        t = ((Entry25 *)func_80017E10(d->m_38, D_800C52DC, -1))->m_10;
+        t = ((Entry25 *)func_80017E10(d->m_objects, D_800C52DC, -1))->m_10;
         t->m_0C[0] = p->m_02 + '1';
         t->m_0C[1] = 0;
-        t = ((Entry25 *)func_80017E10(d->m_38, D_800C52EC, -1))->m_10;
+        t = ((Entry25 *)func_80017E10(d->m_objects, D_800C52EC, -1))->m_10;
         t->m_0C[0] = p->m_03 + '1';
         t->m_0C[1] = 0;
-        e = (Entry25 *)func_80017E10(d->m_38, D_800C52FC, -1);
+        e = (Entry25 *)func_80017E10(d->m_objects, D_800C52FC, -1);
         TimeSplit(p->m_08 - p->m_04, &mn, &sec, &cs);
         if (mn > 0) {
             func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
@@ -462,7 +460,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
 
         if (b) {
             int mn, sec, cs;
-            Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C51DC, -1);
+            Entry25 *e = (Entry25 *)func_80017E10(d->m_objects, D_800C51DC, -1);
             Entry25 *e5;
             GameState *sl;
 
@@ -489,14 +487,14 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
             }
             sl = CARDS25(i);
             func_80040344(o, d, D_800C5328, sl->m_seats[0].m_01);
-            e = (Entry25 *)func_80017E10(d->m_38, D_800C52BC, -1);
+            e = (Entry25 *)func_80017E10(d->m_objects, D_800C52BC, -1);
             if (o->m_158) {
                 e->m_04 |= 2;
-                func_8003A760(d, e, o->m_144[sl->m_seats[0].m_01]);
+                func_8003A760(d, (Cobjet *)e, o->m_144[sl->m_seats[0].m_01]);
             } else {
                 e->m_04 &= ~2;
             }
-            e = (Entry25 *)func_80017E10(d->m_38, D_800C5298, -1);
+            e = (Entry25 *)func_80017E10(d->m_objects, D_800C5298, -1);
             BIKENAME25(o, d, e, b);
             if (r->m_40[i] != -1) {
                 func_80040178(o, d, D_800C5334, D_800C5114, r->m_40[i] + 1);
@@ -504,9 +502,9 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
             } else {
                 e->m_04f.m_flags &= ~2;
             }
-            e = (Entry25 *)func_80017E10(d->m_38, D_800C5340, -1);
+            e = (Entry25 *)func_80017E10(d->m_objects, D_800C5340, -1);
             e->m_04f.m_flags &= ~2;
-            e5 = (Entry25 *)func_80017E10(d->m_38, D_800C534C, -1);
+            e5 = (Entry25 *)func_80017E10(d->m_objects, D_800C534C, -1);
             e5->m_04f.m_flags &= ~2;
             if (b->m_50 != -1) {
                 if (D_800C9EE0[b->m_50].m_10 >= 2) {
@@ -526,7 +524,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
             o->m_150 = 0;
         }
     } else if (!strcmp(d->m_name, D_800C5364)) {
-        Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C51DC, -1);
+        Entry25 *e = (Entry25 *)func_80017E10(d->m_objects, D_800C51DC, -1);
 
         if (~r->m_1DF8 && D_800D5F38 != 13) {
             s8 *t = func_8005C424(o->m_138, 0x2E);
@@ -541,7 +539,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
         } else {
             e->m_04f.m_flags &= ~2;
         }
-        e = (Entry25 *)func_80017E10(d->m_38, D_800C5388, -1);
+        e = (Entry25 *)func_80017E10(d->m_objects, D_800C5388, -1);
         if (D_800D5F40 == 2 || D_800D5F40 == 0) {
             e->m_04f.m_flags &= ~2;
         } else {
@@ -577,14 +575,14 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
     } else if (!strcmp(d->m_name, D_800C53B4)) {
         int i = o->m_148;
         Bike25 *b = Bike25At(r, i);
-        Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C52BC, -1);
+        Entry25 *e = (Entry25 *)func_80017E10(d->m_objects, D_800C52BC, -1);
         int k;
         u32 best;
         char *buf6;
 
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, e, o->m_144[CARDS25(i)->m_seats[0].m_01]);
+            func_8003A760(d, (Cobjet *)e, o->m_144[CARDS25(i)->m_seats[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
@@ -618,13 +616,13 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
         func_80040178(o, d, D_800C5264, r->m_10->m_574);
         for (i = 0; i < 5; i++) {
             sprintf(buf, D_800C5010, i + 1);
-            e1[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
+            e1[i] = (Entry25 *)func_80017E10(d->m_objects, buf, -1);
             e1[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C53D4, i + 1);
-            e2[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
+            e2[i] = (Entry25 *)func_80017E10(d->m_objects, buf, -1);
             e2[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C501C, i + 1);
-            e3[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
+            e3[i] = (Entry25 *)func_80017E10(d->m_objects, buf, -1);
             e3[i]->m_04f.m_flags &= ~2;
         }
         for (i = 0; i < 5; i++) {

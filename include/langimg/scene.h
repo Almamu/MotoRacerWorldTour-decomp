@@ -3,78 +3,301 @@
 
 #include "common.h"
 #include "langimg/cobjet.h"
+#include "langimg/script.h"
+#include "langimg/seq.h"
 
 // The scene a module shows (CModuleGameMenu's m_A0, CModuleMenu's and
-// CModuleMr3's m_A4: module.h), made from a file by chunks 19-23: its items,
-// the one shown, and its script's handlers. These are the fields the modules
-// (chunks 23-27) use; chunks 19-22 still declare their own views of it
-// (chunk_21's Scene21 is the fullest), whose sub-objects aren't merged yet.
+// CModuleMr3's m_A4: module.h): the menus' "UI manager" (docs/formats/sdf.md,
+// "Menu pages and scripts"), root 0 of a menu scene and root 41 of a level
+// (its in-game menu). It holds pages, one shown at a time, each with its rules,
+// events, named lists and widget groups (menu.h); the script's variables and
+// functions; and the code bound to it by name (its bindings). Chunks 20-22 run
+// it, chunk_23 binds the script's functions, the modules (chunks 23-27) make and
+// draw it. No class is known, so the names are plain.
+
+struct Frustum; // frustum.h: what the scene culls its objects with (m_38)
+struct Widget;
+struct WidgetGroup;
+struct Scene;
 
 extern "C" {
-// An item of the scene (0x74 bytes): a view it shows, with its objects
-struct SceneItem {
+// A rule of a page (0x54 bytes, ScenePage::m_rules): what it does to the object
+// named m_object when the page reaches phase m_phase and m_cond holds
+struct PageRule {
+    char m_object[0x20]; // the object (or widget, kind 4) it applies to
+    Script *m_cond;      // 0x20: when, or none
+    int m_sub;           // 0x24: its sub-kind (3 hide, 4 show, 5 show if, 9-11 rotate, ...)
+    int m_phase;         // 0x28: 0 each frame, 1 the page change starts, 2-7 the pages
+                         // closed and opened, 8 a list's selection changed
+    int m_kind;          // 0x2C: 0 to 13 (tools/menu_script.py's ITEM_KINDS)
+    union {
+        s8 m_arg[0x20]; // a sequence's, list's, variable's or sprite's name, or a number
+        int m_argi;
+    };
+    Script *m_value; // 0x50
+};
+
+// An event of a page (0x34 bytes, ScenePage::m_events): a sequence it plays
+struct PageEvent {
+    int m_type;      // 1 opened going forward, 2 closed going forward, 3 and 4 going back,
+                     // 5 a list's selection
+    s8 m_name[0x20]; // the other page's (or the list entry's)
+    Script *m_cond;  // 0x24
+    int m_back;      // 0x28: played backwards
+    int m_cont;      // 0x2C: from where it is
+    Seq *m_seq;      // 0x30
+};
+
+// A named list (a page's, or the scene's): 32-byte names or words
+struct SceneList {
+    SceneList *m_next;
+    char m_name[0x20];
+    union {
+        u32 m_24; // bits 24-25: its entries are 32-byte strings
+        struct {
+            int m_count : 24; // how many entries
+            unsigned m_hi : 8;
+        } m_n;
+    };
+    void *m_data; // 0x28
+};
+
+// What the code binds by name (Scene::m_bindings, chunk_70's): a page's open,
+// close and start hooks; the widgets' actions; the pages' frame callbacks
+// (%sHANDLE, %sDRAW, %sENDDRAW, %sDISP) and their data
+struct SceneHook {
     char *m_name;
-    u8 m_04[0x2A];
-    u8 m_2E;
-    u8 m_2F[9];
-    CobjetList *m_38; // its objects
-    u8 m_3C[0x10];
-    void *m_4C;
-    u8 m_50[0x24];
+    void (*m_fn)(Scene *s, int back);
+};
+struct SceneAction {
+    char *m_name;
+    void (*m_fn)(Scene *s, int why, Widget *w); // why: 0 focused, 1 left, 2 pressed, 3 stepped
+};
+struct SceneNamed {
+    char *m_name;
+    void *m_value;
+};
+struct SceneBindings {
+    SceneHook *m_hooks;
+    int m_hookCount;
+    SceneAction *m_actions;
+    int m_actionCount;
+    SceneNamed *m_callbacks;
+    int m_callbackCount;
+    SceneNamed *m_data;
+    int m_dataCount;
 };
 
-// A script's handler by name (0x2C bytes): the function and its context
-struct SceneHandler {
-    char m_00[0x20];
-    void *m_20;
-    void *m_24;
-    u8 m_28[4];
-};
-struct SceneHandlers {
-    u8 m_00[8];
-    SceneHandler *m_08;
-    u8 m_0C[0xC];
-    int m_18; // how many
+// What a page's layer mode sets the scene's layer from (ScenePage::m_layerSet):
+// its scroll, and four colours (indices into Scene::m_148, or values)
+struct SceneLayerSet {
+    int m_00, m_04, m_08, m_0C;
+    int m_10, m_14, m_18, m_1C;
 };
 
+// A page (0x74 bytes, Scene::m_pages)
+struct ScenePage {
+    char *m_name;
+    char *m_seqName;      // 0x04: a sequence of the scene's, started when it opens, or none
+    s8 m_caller[0x20];    // 0x08: the name it was opened by (the widget's, or a list's entry)
+    int m_fog;            // 0x28: its fog's distance, or 0; below 0, its objects aren't culled
+    int m_ruleCount : 8;  // 0x2C
+    int m_eventCount : 8; // 0x2D
+    unsigned m_state : 8; // 0x2E: the scene's state while it's shown (5 a text typed in)
+    int m_flat : 2;       // its objects are flat (a level's 2D menu)
+    unsigned m_2C_26 : 2;
+    int m_views : 2; // the players' views but one: (m_views + 1) * 3 widget groups
+    unsigned m_2C_30 : 2;
+    unsigned m_30_0 : 4;   // 0x30: its caller's name taken from the widget's list
+    unsigned m_layer : 4;  // the layer's mode (Scene::m_layer)
+    unsigned m_noBack : 1; // no back button (Scene::m_flags' 0x200)
+    unsigned m_30_9 : 1;   // its title is the scene's m_20
+    unsigned m_title : 16; // its title's text id
+    unsigned m_30_26 : 6;
+    SceneLayerSet *m_layerSet;     // 0x34
+    CobjetList *m_objects;         // 0x38
+    PageRule *m_rules;             // 0x3C
+    PageEvent *m_events;           // 0x40
+    Scene *m_scene;                // 0x44
+    SceneList *m_lists;            // 0x48
+    WidgetGroup *m_groups;         // 0x4C: (m_views + 1) * 3
+    SeqSet m_seqs;                 // 0x50
+    void *m_data;                  // 0x60: bound by its name (SceneBindings::m_data)
+    void (*m_onHandle)(Scene *s);  // 0x64: each frame
+    void (*m_onDraw)(Scene *s);    // before its objects are drawn
+    void (*m_onEndDraw)(Scene *s); // after
+    void (*m_onDisp)(Scene *s);    // 0x70
+};
+
+// ScenePage's word at 0x2C as chunk_20 reads it, shifting it itself: there a test
+// of m_flat compiles to a mask, and the original shifts
+#define PAGE_WORD_2C(p) (((u32 *)&(p)->m_fog)[1])
+
+// chunk_61's layer (its Zone61, 0x70 bytes): its scroll, and four colours faded
+// from one set to another
+struct SceneLayer {
+    int m_00; // 0 off, 1 fixed, or fading
+    int m_04;
+    int m_08, m_0C;
+    u8 m_10[8];
+    int m_18, m_1C;
+    u8 m_20[0x34];
+    int m_54; // how long
+    union {
+        int m_58;       // how far, 16.16
+        short m_58h[2]; // [1]: its whole part
+    };
+    u8 m_5C[0x14];
+};
+
+// A player's context for its keys' handlers (Scene::m_players)
+struct ScenePlayer {
+    int m_bit; // 1 or 2 (a widget list's players are a mask of these)
+    Scene *m_scene;
+};
+// A key handler: the key, and the player's context
+typedef void (*SceneKeyFn)(int *key, int x, ScenePlayer *p);
+// A player's key handlers (0x98 bytes, Scene::m_keys): its context, then the
+// handlers by key, twice (from 0x08 and from 0x44)
+struct SceneKeys {
+    int m_00;
+    int m_04;
+    int m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30, m_34, m_38, m_3C, m_40,
+        m_44, m_48, m_4C, m_50, m_54, m_58, m_5C, m_60, m_64, m_68, m_6C, m_70, m_74, m_78, m_7C,
+        m_80, m_84, m_88, m_8C, m_90, m_94;
+};
+
+// Where the scene starts (Scene::m_starts): the first whose condition holds
+// gives the page shown and the history
+struct SceneStart {
+    int m_depth; // the history's, plus one
+    Script *m_cond;
+    ScenePage *m_page;
+    ScenePage **m_history;
+};
+
+// The scene (at least 0xAC0 bytes)
 struct Scene {
     u8 m_00[4];
-    int m_04;
-    int m_08; // its view's index
-    u8 m_0C[0x68];
-    SceneHandlers m_74; // its script's handlers
-    int m_90;           // the images (the stage sets them from the race's settings)
-    int m_94[9];
-    int m_B8, m_BC;
+    int m_04;             // 0 while the time limit runs
+    int m_screen;         // 0x08: the screen it's drawn to
+    int m_fog;            // 0x0C: the fog's distance
+    int m_10, m_14;       // timers
+    int m_18, m_1C, m_20; // text ids: the OK button's, the next one's, the back button's
+    u8 m_24[0x14];
+    Frustum *m_38;            // 0x38: its view frustum (made by func_8003B484)
+    ScenePlayer m_players[2]; // 0x3C
+    u8 m_4C[0x10];
+    SceneBindings *m_bindings; // 0x5C
+    CobjetList *m_overlay;     // 0x60: objects drawn over the page's
+    SeqSet m_seqs;             // 0x64
+    ScriptVars m_vars;         // 0x74: its script's variables and functions
+    void *m_images[10];        // 0x90: the buttons' images (m_image picks the OK one)
+    void *m_font;              // 0xB8
+    int m_BC;
     int *m_C0;
-    u8 m_C4[4];
-    int m_C8, m_CC, m_D0; // x's
-    int m_D4;             // y
-    u8 m_D8[4];
-    int m_DC;
-    u8 m_E0[0x4C];
-    int m_12C;
-    u8 m_130[2];
-    short m_132;
-    u8 m_134[0x14];
-    int *m_148;
-    int m_14C;
-    int m_150;
+    int m_C4;             // a band drawn under the buttons
+    int m_C8, m_CC, m_D0; // the buttons' x's
+    int m_D4;             // and y
+    SceneLayer m_layer;   // 0xD8
+    int *m_148;           // a table of colours (SceneLayerSet's indices)
+    int m_14C;            // its size
+    int m_light;          // 0x150: a light's index, or -1
     u8 m_154[8];
-    int *m_15C;
-    int *m_160;
-    u8 m_164[0x90C];
-    int m_count; // 0xA70: how many items
+    int *m_sounds;      // 0x15C: by a widget's sound (func_8003FC28)
+    int *m_eventSounds; // 0x160: by the event, for a widget's sound of -1
+    int m_pageSound;    // 0x164: the page opened's (from the widget pressed)
+    int m_backSound;    // 0x168: going back's
+    SceneList *m_lists; // 0x16C
+    int m_timeLimit;    // 0x170: or -1
+    int m_time;         // 0x174
+    int m_image;        // 0x178: which of m_images is the OK button's
+    u8 m_17C[0x8F4];
+    int m_pageCount; // 0xA70
     u8 m_A74[8];
-    SceneItem *m_items; // 0xA7C
-    SceneItem *m_A80;   // the one shown
-    SceneItem *m_A84;
-    u8 m_A88[8];
-    int m_A90; // its state
-    int m_A94; // flags
-    void *m_A98;
-    u8 *m_A9C;
+    ScenePage *m_pages;    // 0xA7C
+    ScenePage *m_page;     // 0xA80: the current one
+    ScenePage *m_prev;     // 0xA84: the one being left, while m_state is 1 or 4
+    ScenePage **m_history; // 0xA88
+    int m_depth;           // 0xA8C: how many pages in it
+    int m_state; // 0xA90: 0 shown, 1 closing, 2 opening, 3 opened, 4, 5 typing, 6 left, 7 timed out
+    int m_flags; // 0xA94: 1 going back, 2, 4 leave, 8 timed out, 0x10 freed, 0x100
+                 // the page change asked for, 0x200 no back button
+    int *m_A98;  // the game's state (m_AAC words, m_A9C's after m_AB0 + 2 words)
+    u8 *m_A9C;   // the buffer it's in
+    u8 m_AA0[4];
+    int *m_AA4;         // a copy of it, as the page opened
+    int *m_AA8;         // where it's copied from and back to
+    unsigned int m_AAC; // its size in words
+    unsigned int m_AB0;
+    int m_startCount;     // 0xAB4
+    SceneStart *m_starts; // 0xAB8
+    SceneKeys *m_keys;    // 0xABC: the players'
 };
+
+// chunk_20: a page's rules, widgets and lists
+void func_80039BD8(ScenePage *p, Scene *s);
+CobjetText *func_80039CE4(ScenePage *p, const char *name);
+void func_80039D4C(ScenePage *p, PageRule *r, Cobjet *o);
+void func_80039E74(ScenePage *p, int phase);
+void func_8003A760(ScenePage *p, Cobjet *o, int id);
+void func_8003A80C(ScenePage *p, const char *name, int id);
+Widget *func_8003A86C(ScenePage *p, const char *name);
+int func_8003A9F4(ScenePage *p, const char *name, int a, int b);
+SceneList *func_8003AA90(ScenePage *p, const char *name);
+void func_8003AC94(ScenePage *p);
+PageEvent *func_8003B248(ScenePage *p, int kind, const s8 *name);
+PageEvent *func_8003B3C4(ScenePage *p, const char *name);
+void func_8003B47C(Scene *s); // empty
+void func_8003B484(Scene *s, SceneKeys *keys, SceneBindings *b, int *src, unsigned int size,
+                   int reuse);
+void func_8003B51C(Scene *s, int *src, unsigned int size, int c);
+
+// chunk_21: the scene's frame, its pages and its history
+void func_8003B600(Scene *s, int *src, unsigned int size, unsigned int size2, int reuse, int copy);
+void func_8003B734(Scene *s, int a, int copy);
+void func_8003B7B0(Scene *s);
+SceneList *func_8003B7E0(Scene *s, const char *name);
+void func_8003B850(Scene *s, int display);
+void func_8003BD5C(Scene *s, int mode, SceneLayerSet *p);
+void func_8003BF0C(Scene *s);
+ScenePage *func_8003CB24(Scene *s, const char *name);
+ScenePage *func_8003CBA0(Scene *s, const char *name, int dec);
+ScenePage *func_8003CC78(Scene *s, ScenePage *p, int dec);
+void func_8003CC9C(Scene *s, int n);
+void func_8003CD30(Scene *s);
+void func_8003CD38(Scene *s);
+void func_8003CD88(Scene *s);
+
+// chunk_22: the script's functions, the keys' handlers, the buttons drawn
+int func_8003D60C(Scene *s);
+int func_8003D674(Scene *s, int *sp);
+int func_8003D714(Scene *s, int *sp);
+int func_8003D73C(Scene *s, int *sp);
+int func_8003D7F0(Scene *s, int *sp);
+int func_8003D8B4(Scene *s, int *sp);
+int func_8003D8FC(Scene *s, int *sp);
+int func_8003D924(Scene *s, int *sp);
+int func_8003D970(Scene *s, int *sp);
+void func_8003D9CC(Scene *s, int *sp, int *p);
+void func_8003D9EC(int *key, int x, ScenePlayer *p);
+void func_8003DB9C(int *key, int x, ScenePlayer *p);
+void func_8003DD8C(int *key, int x, ScenePlayer *p);
+void func_8003DE84(int *key, int x, ScenePlayer *p);
+void func_8003DF7C(int *key, int x, ScenePlayer *p);
+void func_8003E194(int *key, int x, ScenePlayer *p);
+void func_8003E3AC(Scene *s);
+void func_8003E5B0(Scene *s);
+void func_8003E6FC(Scene *s);
+void func_8003EC6C(Scene *s, int i, int v);
+void func_8003EC90(Scene *s, int key, int player, SceneKeyFn f);
+int func_8003F0F8(Scene *s, int key, int player);
+
+// chunk_22b, chunk_23
+void func_8003F314(Scene *s);
+void func_8003F6B8(Scene *s);
+void func_8003F740(Scene *s);
+void func_8003FC28(Scene *s, int i, int j);
 }
 
 #endif

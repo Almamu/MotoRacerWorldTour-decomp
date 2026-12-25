@@ -1,260 +1,37 @@
 #include "common.h"
 #include "langimg/strutil.h"
 #include "langimg/seq.h"
-
-// An entry of a list: its kind, its owner, the next, a name and values
-struct Item19 {
-    int m_00; // its kind: 3
-    int m_04; // whose
-    struct Item19 *m_08;
-    union {
-        char m_0C[0x20];
-        int m_0Ci[2];
-        struct {
-            int m_value;
-            short m_10h;
-            short m_page; // 0x12: a colour page
-        } m_col;
-        struct {
-            s8 m_lo;
-            s8 m_hi;
-            s8 m_0E;
-            s8 m_0F;
-            int m_row;
-            int m_wrap; // 0x14: 0 wraps round, 1 and 2 stop at the ends
-            void *m_18;
-        } m_num;
-    };
-    s8 m_2C;
-    s8 m_2D;
-    s8 m_2E;
-    s8 m_2F;
-    s8 m_30; // a cursor (kind 3)
-    s8 m_31; // the second value is used
-    s8 m_32;
-    u8 m_33;
-    void *m_34;
-};
-
-struct Char19 {
-    int m_00;
-    u8 m_04[8];
-    char *m_0C; // the letters
-    u8 m_10;    // which
-    u8 m_11;
-    u8 m_12; // a letter
-    u8 m_13;
-};
-
-struct Slot19 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[4];
-    int m_0C; // its colour, for kind 0x41
-    Char19 *m_10;
-    u8 m_14[0x24];
-    short *m_38; // its state (-1: off)
-    u8 m_3C[0x18];
-    int m_54; // its colour
-    Char19 *m_58;
-};
-
-// A menu: its kind, its flags, its slot, its list, a choice
-struct Menu19 {
-    short m_00;
-    u16 m_02;
-    u8 m_04[0x24];
-    Slot19 *m_28;
-    Item19 *m_2C;
-    u8 m_30[8];
-    int m_38; // its own colour
-    s8 m_3C;
-    s8 m_3D;
-    s8 m_3E;
-    s8 m_3F;
-    u8 m_40;
-    s8 m_41;
-    u8 m_42;
-    s8 m_43;
-    u8 m_44[8];
-    int m_4C; // how many
-    int m_50; // which
-    u8 m_54[4];
-    u8 m_58;
-};
-
-struct View19 {
-    char *m_00; // its name
-    u8 m_04[0x28];
-    u8 m_2C[2]; // the word's bits 24-25: its mode
-    s8 m_2E;
-    u8 m_2F;
-    u8 m_30[0x20];
-    u8 m_50[4]; // its sequences
-};
-
-// A named entry's handler: called with the scene, a reason and the entry
-struct Fn19 {
-    char *m_00;
-    void (*m_04)(void *g, int a, void *o);
-};
-struct Fns19 {
-    u8 m_00[8];
-    Fn19 *m_08;
-    int m_0C; // how many
-};
-// A slider: a value through a pointer, its step and its bounds
-struct Bar19 {
-    u8 m_00[0x28];
-    Slot19 *m_28;
-    u8 m_2C[0x10];
-    s8 m_3C;
-    u8 m_3D[0xB];
-    int *m_48;
-    int m_4C;        // the lowest
-    int m_50;        // the highest
-    int m_54;        // the step
-    s8 m_58[0x20];   // its sequence's suffix
-    char m_78[0x20]; // its name
-};
-// A named sequence entry (chunk_20's Elem20)
-struct Elem19 {
-    u8 m_00[0x28];
-    int m_28;
-    u8 m_2C[4];
-    Seq *m_30;
-};
-struct Game19 {
-    u8 m_00[0x5C];
-    struct Fns19 *m_5C;
-    u8 m_60[0xA20];
-    View19 *m_A80;
-    View19 *m_A84;
-    u8 m_A88[8];
-    int m_A90;
-};
-
-struct Own19 {
-    u8 m_00[0x28];
-    Slot19 *m_28;
-};
-
-struct Tab19 {
-    int m_00; // how its cursor moves: 0 wraps round, 1 and 2 stop at the end, -1 stays
-    u8 m_04[4];
-    short m_08; // how many
-    short m_0A; // which
-    Menu19 **m_0C;
-};
-
-struct Res19 {
-    u8 m_00[0x28];
-    u8 *m_28;
-};
-
-// A group of menus (36 bytes)
-struct Grp19 {
-    u8 m_00[0xA];
-    short m_0A; // which
-    struct Menu19 **m_0C;
-    u8 m_10[0x14];
-};
-struct Row19 {
-    int m_00; // its value
-    u8 m_04[4];
-    Grp19 *m_08;
-};
-// The menus' context: the text's owner, the menus by group
-struct Ctx19 {
-    u8 m_00[0x2C];
-    unsigned m_2C_lo : 24;
-    int m_mode : 2;
-    unsigned m_2C_hi : 6;
-    u8 m_30[8];
-    CobjetList *m_38; // its objects
-    u8 m_3C[8];
-    void *m_44; // its sounds
-    u8 m_48[4];
-    Row19 *m_4C;
-    u8 m_50[4]; // its sequences
-};
-
-// A letter's first word: its colour page in bits 25-28
-struct Page19 {
-    unsigned m_lo : 25;
-    unsigned m_page : 4;
-    unsigned m_hi : 3;
-};
-// A menu's first word, its bits 20-21
-struct Flags19 {
-    unsigned m_lo : 20;
-    int m_mode : 2;
-    unsigned m_hi : 10;
-};
-struct Ref19 {
-    u8 m_00[0xA];
-    short m_0A;
-};
+#include "langimg/menu.h"
 
 extern "C" {
 void func_800184A4(CobjetList *l, Cobjet *h);
-void func_80018224(CobjetList *l, Cobjet *h, Slot19 *s);
-void func_80037318(Item19 *it, Ctx19 *x, int dir, Menu19 *m);
-void func_8003762C(Menu19 *n, Ctx19 *x, Ref19 *r, int a);
-void func_8003FC28(void *o, int i, int j);
-Res19 *func_8003AA90(void *v, char *name);
-int ScriptEval(void *p);
-Ref19 *func_8003AB24(Ctx19 *x, int g, int a, int b, int c, int d, int e);
-void func_80039E74(Ctx19 *x, int a);
-void func_800383D8(Menu19 *m, int i, Game19 *g, Item19 *it);
+void func_80018224(CobjetList *l, Cobjet *h, Cobjet *s);
 int func_800804B8(s8 c);
-void func_80038BBC(Tab19 *t, Game19 *g);
-void func_80038CE4(Tab19 *t, Game19 *g);
-void func_80038E0C(Tab19 *t, void *g);
-void func_80038504(Bar19 *e, Game19 *g);
 int sprintf(char *s, const char *f, ...);
 extern char D_800C4D7C[];
 extern char D_800C4D80[];
-Elem19 *func_8003B3C4(View19 *v, const char *name);
-int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b);
-void func_80037E70(Menu19 *n, Ctx19 *x, Ref19 *r, int a);
-int func_8003899C(Tab19 *t, int flag);
-void func_800386B4(Bar19 *m, Game19 *g, int mode);
-void func_80038828(Bar19 *m, Game19 *g, int mode);
-void func_80038F44(Tab19 *t, void *g);
-void func_8003907C(Tab19 *t, Game19 *g);
-int func_80037C80(Menu19 *m);
-int func_80037CF8(Menu19 *m);
-int func_80037D58(Menu19 *m, int v);
-u8 *func_80037DC8(Menu19 *m, void *v);
-void func_80038168(Menu19 *m, int k);
-void func_80038218(Own19 *o);
-void func_8003828C(Own19 *o);
-void func_80038300(Menu19 *m, Game19 *a);
-void func_80038370(Menu19 *m, Game19 *a);
-void func_80038B24(Tab19 *t, void *a);
 }
 
 // A menu's items for the player: a kind 5 item steps into the group it names, passing the group itself on as the
 // reference (as func_8003781C does).
-void func_8003762C(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
-    Item19 *it;
+void func_8003762C(Widget *n, ScenePage *x, WidgetList *r, int a) {
+    WidgetControl *it;
 
-    for (it = n->m_2C; it; it = it->m_08) {
-        if (it->m_04 != 2) {
+    for (it = n->m_controls; it; it = it->m_next) {
+        if (it->m_trigger != 2) {
             continue;
         }
-        switch (it->m_00) {
+        switch (it->m_type) {
         case 1:
-            if (n->m_28->m_04 & 0x40) {
-                n->m_28->m_54 = it->m_0Ci[0];
+            if (n->m_object->m_04 & 0x40) {
+                ((CobjetVFonts *)n->m_object)->m_colour = it->m_0Ci[0];
             }
             break;
         case 2: {
-            Cobjet *h = func_80017E10(x->m_38, it->m_0C, strlen(it->m_0C));
+            Cobjet *h = func_80017E10(x->m_objects, it->m_0C, strlen(it->m_0C));
 
-            func_800184A4(x->m_38, h);
-            func_80018224(x->m_38, h, n->m_28);
+            func_800184A4(x->m_objects, h);
+            func_80018224(x->m_objects, h, n->m_object);
             func_80017A9C(h, -1);
             break;
         }
@@ -262,65 +39,65 @@ void func_8003762C(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
             func_80037318(it, x, a, n);
             break;
         case 5: {
-            Grp19 *g = x->m_4C[it->m_0Ci[1]].m_08;
+            WidgetList *g = x->m_groups[it->m_0Ci[1]].m_lists;
 
             if (g) {
-                Grp19 *e = &g[it->m_0Ci[0]];
+                WidgetList *e = &g[it->m_0Ci[0]];
 
-                func_8003762C(e->m_0C[r->m_0A], x, (Ref19 *)e, a);
+                func_8003762C(e->m_widgets[r->m_focus], x, e, a);
             }
             break;
         }
         default:
-            if (n->m_28->m_04 & 0x40) {
-                n->m_28->m_54 = 0xFF0000;
+            if (n->m_object->m_04 & 0x40) {
+                ((CobjetVFonts *)n->m_object)->m_colour = 0xFF0000;
             }
             break;
         }
     }
 }
 
-int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b) {
+int func_8003781C(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
     int found = 0;
-    Item19 *it = n->m_2C;
+    WidgetControl *it = n->m_controls;
 
     if (!b && a) {
-        func_8003FC28(x->m_44, 0, n->m_3C);
+        func_8003FC28(x->m_scene, 0, n->m_sounds[0]);
     }
-    for (; it; it = it->m_08) {
-        if (it->m_04 != 0) {
+    for (; it; it = it->m_next) {
+        if (it->m_trigger != 0) {
             continue;
         }
-        switch (it->m_00) {
+        switch (it->m_type) {
         case 1: {
             int nm;
             int xm;
             int c;
-            Slot19 *sl;
+            Cobjet *sl;
 
             if (b) {
                 found = 1;
                 break;
             }
-            nm = ((Flags19 *)n)->m_mode;
+            nm = ((WidgetWord *)n)->m_greyed;
             c = it->m_col.m_value;
             if (nm) {
-                c = n->m_38;
+                c = n->m_grey;
             }
-            xm = x->m_mode;
-            sl = n->m_28;
+            xm = x->m_flat;
+            sl = n->m_object;
             if (xm) {
                 if (!(sl->m_04 & 0x41)) {
                     break;
                 }
-                sl->m_0C = c;
-                ((Page19 *)sl->m_10)->m_page = it->m_col.m_page;
+                ((Cobjet2dVFonts *)sl)->m_colour = c;
+                ((Cobjet2dVFonts *)sl)->m_text->m_bits.m_page = it->m_col.m_page;
             } else {
                 if (!(sl->m_04 & 0x40)) {
                     break;
                 }
-                sl->m_54 = c;
-                ((Page19 *)n->m_28->m_58)->m_page = it->m_col.m_page;
+                ((CobjetVFonts *)sl)->m_colour = c;
+                ((CobjetVFonts *)n->m_object)->m_text->m_bits.m_page = it->m_col.m_page;
             }
             break;
         }
@@ -331,9 +108,9 @@ int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b) {
                 found = 1;
                 break;
             }
-            h = func_80017E10(x->m_38, it->m_0C, strlen(it->m_0C));
-            func_800184A4(x->m_38, h);
-            func_80018224(x->m_38, h, n->m_28);
+            h = func_80017E10(x->m_objects, it->m_0C, strlen(it->m_0C));
+            func_800184A4(x->m_objects, h);
+            func_80018224(x->m_objects, h, n->m_object);
             func_80017A9C(h, -1);
             break;
         }
@@ -344,7 +121,7 @@ int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b) {
             }
             func_80037318(it, x, a, n);
             if (a) {
-                func_8003FC28(x->m_44, 1, n->m_3D);
+                func_8003FC28(x->m_scene, 1, n->m_sounds[1]);
             }
             break;
         case 4:
@@ -353,14 +130,14 @@ int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b) {
                 break;
             }
             if (!a) {
-                if (it->m_num.m_18) {
+                if (it->m_num.m_script) {
                     func_8003AB24(x, it->m_num.m_row, 1, 0, 1, -1, 1);
-                    x->m_4C[it->m_num.m_row].m_00 = ScriptEval(it->m_num.m_18);
+                    x->m_groups[it->m_num.m_row].m_value = ScriptEval(it->m_num.m_script);
                     func_8003AB24(x, it->m_num.m_row, 0, 0, 1, -1, 1);
                 }
             } else {
-                int v = x->m_4C[it->m_num.m_row].m_00;
-                Ref19 *e;
+                int v = x->m_groups[it->m_num.m_row].m_value;
+                WidgetList *e;
 
                 if (it->m_num.m_lo == it->m_num.m_hi) {
                     v = it->m_num.m_lo;
@@ -392,10 +169,10 @@ int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b) {
                     }
                 }
                 e = func_8003AB24(x, it->m_num.m_row, 1, it->m_num.m_0F, 0, -1, 1);
-                x->m_4C[it->m_num.m_row].m_00 = v;
+                x->m_groups[it->m_num.m_row].m_value = v;
                 func_80039E74(x, 8);
-                func_8003AB24(x, it->m_num.m_row, 0, 0, !it->m_num.m_0E, e->m_0A, 1);
-                func_8003FC28(x->m_44, 5, n->m_41);
+                func_8003AB24(x, it->m_num.m_row, 0, 0, !it->m_num.m_0E, e->m_focus, 1);
+                func_8003FC28(x->m_scene, 5, n->m_sounds[5]);
             }
             break;
         case 5:
@@ -403,13 +180,13 @@ int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b) {
                 found = 1;
                 break;
             } else {
-                Grp19 *g = x->m_4C[it->m_num.m_row].m_08;
+                WidgetList *g = x->m_groups[it->m_num.m_row].m_lists;
 
                 if (g) {
-                    Grp19 *e = &g[it->m_col.m_value];
+                    WidgetList *e = &g[it->m_col.m_value];
 
-                    e->m_0A = r->m_0A;
-                    func_8003781C(e->m_0C[r->m_0A], x, (Ref19 *)e, a, 0);
+                    e->m_focus = r->m_focus;
+                    func_8003781C(e->m_widgets[r->m_focus], x, e, a, 0);
                 }
             }
             break;
@@ -418,16 +195,16 @@ int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b) {
     return found;
 }
 
-int func_80037C80(Menu19 *m) {
+int func_80037C80(Widget *m) {
     int r = 0;
-    Item19 *p;
+    WidgetControl *p;
 
-    for (p = m->m_2C; p; p = p->m_08) {
-        if (p->m_04 == 0 && p->m_00 == 3) {
+    for (p = m->m_controls; p; p = p->m_next) {
+        if (p->m_trigger == 0 && p->m_type == 3) {
             if (p->m_31) {
-                r = p->m_2E;
+                r = p->m_scroll;
             } else {
-                r = p->m_2C;
+                r = p->m_index;
             }
             break;
         }
@@ -435,29 +212,29 @@ int func_80037C80(Menu19 *m) {
     return r;
 }
 
-int func_80037CF8(Menu19 *m) {
+int func_80037CF8(Widget *m) {
     int r = 0;
-    Item19 *p;
+    WidgetControl *p;
 
-    for (p = m->m_2C; p; p = p->m_08) {
-        if (p->m_04 == 1 && p->m_00 == 3) {
-            r = p->m_2C;
+    for (p = m->m_controls; p; p = p->m_next) {
+        if (p->m_trigger == 1 && p->m_type == 3) {
+            r = p->m_index;
             break;
         }
     }
     return r;
 }
 
-int func_80037D58(Menu19 *m, int v) {
-    Item19 *p = m->m_2C;
+int func_80037D58(Widget *m, int v) {
+    WidgetControl *p = m->m_controls;
     int r = 0;
 
-    for (; p; p = p->m_08) {
-        if (p->m_04 == 0 && p->m_00 == 3) {
+    for (; p; p = p->m_next) {
+        if (p->m_trigger == 0 && p->m_type == 3) {
             if (p->m_31) {
-                p->m_2E = v;
+                p->m_scroll = v;
             } else {
-                p->m_2C = v;
+                p->m_index = v;
             }
             r = 1;
             break;
@@ -466,16 +243,16 @@ int func_80037D58(Menu19 *m, int v) {
     return r;
 }
 
-u8 *func_80037DC8(Menu19 *m, void *v) {
-    u8 *r = 0;
-    Item19 *p;
+char *func_80037DC8(Widget *m, ScenePage *v) {
+    char *r = 0;
+    WidgetControl *p;
 
-    for (p = m->m_2C; p; p = p->m_08) {
-        if (p->m_04 == 0 && p->m_00 == 3) {
-            Res19 *x = func_8003AA90(v, p->m_0C);
+    for (p = m->m_controls; p; p = p->m_next) {
+        if (p->m_trigger == 0 && p->m_type == 3) {
+            SceneList *x = func_8003AA90(v, p->m_0C);
 
             if (x) {
-                r = x->m_28 + p->m_2C * 32;
+                r = (char *)x->m_data + p->m_index * 32;
                 break;
             }
         }
@@ -483,85 +260,85 @@ u8 *func_80037DC8(Menu19 *m, void *v) {
     return r;
 }
 
-void func_80037E70(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
-    Item19 *it = n->m_2C;
+void func_80037E70(Widget *n, ScenePage *x, WidgetList *r, int a) {
+    WidgetControl *it = n->m_controls;
 
     if (it) {
-        Item19 *head = it;
-        Item19 *first = 0;
+        WidgetControl *head = it;
+        WidgetControl *first = 0;
 
-        for (; it; it = it->m_08) {
-            if (it->m_04 == 0 && it->m_00 == 3) {
+        for (; it; it = it->m_next) {
+            if (it->m_trigger == 0 && it->m_type == 3) {
                 first = it;
                 break;
             }
         }
-        for (it = head; it; it = it->m_08) {
-            if (it->m_04 != 1) {
+        for (it = head; it; it = it->m_next) {
+            if (it->m_trigger != 1) {
                 continue;
             }
-            switch (it->m_00) {
+            switch (it->m_type) {
             case 1: {
                 int nm;
                 int xm;
                 int c;
-                Slot19 *sl;
+                Cobjet *sl;
 
-                nm = ((Flags19 *)n)->m_mode;
+                nm = ((WidgetWord *)n)->m_greyed;
                 c = it->m_col.m_value;
                 if (nm) {
-                    c = n->m_38;
+                    c = n->m_grey;
                 }
-                xm = x->m_mode;
-                sl = n->m_28;
+                xm = x->m_flat;
+                sl = n->m_object;
                 if (xm) {
                     if (!(sl->m_04 & 0x41)) {
                         break;
                     }
-                    sl->m_0C = c;
-                    ((Page19 *)sl->m_10)->m_page = it->m_col.m_page;
+                    ((Cobjet2dVFonts *)sl)->m_colour = c;
+                    ((Cobjet2dVFonts *)sl)->m_text->m_bits.m_page = it->m_col.m_page;
                 } else {
                     if (!(sl->m_04 & 0x40)) {
                         break;
                     }
-                    sl->m_54 = c;
-                    ((Page19 *)n->m_28->m_58)->m_page = it->m_col.m_page;
+                    ((CobjetVFonts *)sl)->m_colour = c;
+                    ((CobjetVFonts *)n->m_object)->m_text->m_bits.m_page = it->m_col.m_page;
                 }
                 break;
             }
             case 2:
                 if (a) {
-                    Cobjet *h = func_80017E10(x->m_38, it->m_0C, strlen(it->m_0C));
+                    Cobjet *h = func_80017E10(x->m_objects, it->m_0C, strlen(it->m_0C));
 
-                    func_800184A4(x->m_38, h);
+                    func_800184A4(x->m_objects, h);
                 }
                 break;
             case 3:
                 if (!first) {
                     break;
                 }
-                if (it->m_30) {
+                if (it->m_own) {
                     func_80037318(it, x, a, n);
                 } else {
-                    Res19 *pg = func_8003AA90(x, it->m_0C);
+                    SceneList *pg = func_8003AA90(x, it->m_0C);
 
-                    if (pg && first->m_2C != -1) {
-                        Elem19 *e =
-                            func_8003B3C4((View19 *)x, (const char *)(pg->m_28 + first->m_2C * 32));
+                    if (pg && first->m_index != -1) {
+                        PageEvent *e = func_8003B3C4(
+                            x, (const char *)((char *)pg->m_data + first->m_index * 32));
 
                         if (e) {
-                            SeqSetStart((SeqSet *)x->m_50, e->m_30, *(int *)e->m_2C, e->m_28, -1);
+                            SeqSetStart(&x->m_seqs, e->m_seq, e->m_cont, e->m_back, -1);
                         }
                     }
                 }
                 break;
             case 5: {
-                Grp19 *g = x->m_4C[it->m_num.m_row].m_08;
+                WidgetList *g = x->m_groups[it->m_num.m_row].m_lists;
 
                 if (g) {
-                    Grp19 *e = &g[it->m_col.m_value];
+                    WidgetList *e = &g[it->m_col.m_value];
 
-                    func_80037E70(e->m_0C[r->m_0A], x, (Ref19 *)e, a);
+                    func_80037E70(e->m_widgets[r->m_focus], x, e, a);
                 }
                 break;
             }
@@ -570,22 +347,22 @@ void func_80037E70(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
     }
 }
 
-void func_80038168(Menu19 *m, int k) {
-    Item19 *p;
+void func_80038168(Widget *m, int k) {
+    WidgetControl *p;
 
-    for (p = m->m_2C; p; p = p->m_08) {
-        if (p->m_04 == k && p->m_00 == 3) {
-            if (!p->m_34) {
+    for (p = m->m_controls; p; p = p->m_next) {
+        if (p->m_trigger == k && p->m_type == 3) {
+            if (!p->m_init) {
                 return;
             }
             if (p->m_31) {
-                int v = ScriptEval(p->m_34);
+                int v = ScriptEval(p->m_init);
 
-                p->m_2E = v;
-                p->m_2C = v;
+                p->m_scroll = v;
+                p->m_index = v;
                 p->m_32 = 1;
             } else {
-                p->m_2C = ScriptEval(p->m_34);
+                p->m_index = ScriptEval(p->m_init);
             }
             return;
         }
@@ -593,109 +370,109 @@ void func_80038168(Menu19 *m, int k) {
 }
 
 /* The letter stepped up, from 'A' to 'g'. */
-void func_80038218(Own19 *o) {
-    Slot19 *s = o->m_28;
-    Char19 *c;
+void func_80038218(Widget *o) {
+    Cobjet *s = o->m_object;
+    CobjetText *c;
 
     if (s->m_04 & 1) {
-        c = s->m_10;
+        c = ((Cobjet2dVFonts *)s)->m_text;
     } else {
-        c = s->m_58;
+        c = ((CobjetVFonts *)s)->m_text;
     }
-    if ((c->m_00 & 0x40007) == 1) {
-        if (++c->m_12 >= 0x68) {
-            c->m_12 = 0x41;
+    if ((c->m_flags & 0x40007) == 1) {
+        if (++c->m_letter >= 0x68) {
+            c->m_letter = 0x41;
         }
     }
 }
 
 /* The letter stepped down. */
-void func_8003828C(Own19 *o) {
-    Slot19 *s = o->m_28;
-    Char19 *c;
+void func_8003828C(Widget *o) {
+    Cobjet *s = o->m_object;
+    CobjetText *c;
 
     if (s->m_04 & 1) {
-        c = s->m_10;
+        c = ((Cobjet2dVFonts *)s)->m_text;
     } else {
-        c = s->m_58;
+        c = ((CobjetVFonts *)s)->m_text;
     }
-    if ((c->m_00 & 0x40007) == 1) {
-        if (--c->m_12 < 0x41) {
-            c->m_12 = 0x67;
+    if ((c->m_flags & 0x40007) == 1) {
+        if (--c->m_letter < 0x41) {
+            c->m_letter = 0x67;
         }
     }
 }
 
-void func_80038300(Menu19 *m, Game19 *a) {
-    m->m_50++;
-    func_8003FC28(a, 2, m->m_3E);
+void func_80038300(WidgetText *m, Scene *a) {
+    m->m_which++;
+    func_8003FC28(a, 2, m->m_sounds[2]);
     {
-        int i = m->m_50;
+        int i = m->m_which;
 
-        if (i >= m->m_4C) {
+        if (i >= m->m_count) {
             i = -1;
         }
         func_800383D8(m, i, a, 0);
     }
 }
 
-void func_80038370(Menu19 *m, Game19 *a) {
-    if (--m->m_50 >= 0) {
-        func_800383D8(m, m->m_50, a, 0);
-        func_8003FC28(a, 3, m->m_3F);
+void func_80038370(WidgetText *m, Scene *a) {
+    if (--m->m_which >= 0) {
+        func_800383D8(m, m->m_which, a, 0);
+        func_8003FC28(a, 3, m->m_sounds[3]);
     } else {
-        m->m_50 = 0;
+        m->m_which = 0;
     }
 }
 
 /* Choice i of the menu shown (or none, for -1). */
-void func_800383D8(Menu19 *m, int i, Game19 *g, Item19 *it) {
-    Slot19 *s = m->m_28;
-    Char19 *c;
+void func_800383D8(WidgetText *m, int i, Scene *g, ScenePage *it) {
+    Cobjet *s = m->m_object;
+    CobjetText *c;
 
     if (s->m_04 & 1) {
-        c = s->m_10;
+        c = ((Cobjet2dVFonts *)s)->m_text;
     } else {
-        c = s->m_58;
+        c = ((CobjetVFonts *)s)->m_text;
     }
     if (i != -1) {
         if (!g) {
             return;
         }
-        if (g->m_A90 != 0 && g->m_A90 != 2 && g->m_A90 != 5) {
+        if (g->m_state != 0 && g->m_state != 2 && g->m_state != 5) {
             return;
         }
-        m->m_50 = i;
+        m->m_which = i;
         if (it) {
-            it->m_2E = 5;
+            it->m_state = 5;
         } else {
-            g->m_A80->m_2E = 5;
+            g->m_page->m_state = 5;
         }
-        c->m_00 |= 0x800000;
-        c->m_10 = i;
+        c->m_flags |= 0x800000;
+        c->m_which = i;
         c->m_13 = m->m_58;
-        c->m_12 = func_800804B8(c->m_0C[i]);
-    } else if (c->m_00 & 0x800000) {
+        c->m_letter = func_800804B8(c->m_letters[i]);
+    } else if (c->m_flags & 0x800000) {
         if (it) {
-            it->m_2E = 0;
+            it->m_state = 0;
         } else if (g) {
-            g->m_A80->m_2E = 0;
+            g->m_page->m_state = 0;
         }
-        c->m_00 &= ~0x800000;
-        c->m_10 = 0;
+        c->m_flags &= ~0x800000;
+        c->m_which = 0;
         c->m_11 = 0;
-        m->m_50 = -1;
+        m->m_which = -1;
     }
 }
 
 // The scene's current view
-static inline View19 *View19Of(Game19 *g) {
-    View19 *v;
+static inline ScenePage *View19Of(Scene *g) {
+    ScenePage *v;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
     return v;
 }
@@ -703,44 +480,44 @@ static inline View19 *View19Of(Game19 *g) {
 /* The slider's value written into its character's letters, and its
  * view's sequence (its name and the slider's suffix) started at the
  * value's place along it. */
-void func_80038504(Bar19 *e, Game19 *g) {
-    View19 *v;
+void func_80038504(WidgetStepper *e, Scene *g) {
+    ScenePage *v;
 
-    if (g->m_A90 == 1 || g->m_A90 == 4) {
-        v = g->m_A84;
+    if (g->m_state == 1 || g->m_state == 4) {
+        v = g->m_prev;
     } else {
-        v = g->m_A80;
+        v = g->m_page;
     }
-    if (g->m_A90) {
+    if (g->m_state) {
         return;
     }
-    if (e->m_28->m_04 & 0x40) {
-        Slot19 *s = e->m_28;
-        Char19 *c;
+    if (e->m_object->m_04 & 0x40) {
+        Cobjet *s = e->m_object;
+        CobjetText *c;
 
-        if ((int)(*(u32 *)v->m_2C << 6) >> 30) {
+        if ((int)(PAGE_WORD_2C(v) << 6) >> 30) {
             if (s->m_04 & 0x41) {
-                c = s->m_10;
+                c = ((Cobjet2dVFonts *)s)->m_text;
             }
         } else {
-            c = s->m_58;
+            c = ((CobjetVFonts *)s)->m_text;
         }
-        if (!(c->m_00 & 0x40000) && c->m_0C) {
-            sprintf(c->m_0C, D_800C4D7C, *e->m_48);
+        if (!(c->m_flags & 0x40000) && c->m_letters) {
+            sprintf(c->m_letters, D_800C4D7C, *e->m_var);
         }
     }
-    if (e->m_58[0]) {
+    if (e->m_seq[0]) {
         char buf[0x100];
-        Elem19 *r;
+        PageEvent *r;
 
         v = View19Of(g);
-        sprintf(buf, D_800C4D80, v->m_00, (char *)e->m_58);
+        sprintf(buf, D_800C4D80, v->m_name, (char *)e->m_seq);
         r = func_8003B3C4(v, buf);
         if (r) {
-            Seq *q = r->m_30;
+            Seq *q = r->m_seq;
 
-            SeqSetStart((SeqSet *)v->m_50, r->m_30, 1, r->m_28,
-                        q->m_14 * (*e->m_48 - e->m_4C) / (e->m_50 + 1 - e->m_4C));
+            SeqSetStart(&v->m_seqs, r->m_seq, 1, r->m_back,
+                        q->m_14 * (*e->m_var - e->m_min) / (e->m_max + 1 - e->m_min));
             SeqStep(q);
             SeqResetLinks(q, -1);
         }
@@ -748,12 +525,12 @@ void func_80038504(Bar19 *e, Game19 *g) {
 }
 
 // The handler named name, or none
-static inline void Find19(Fns19 *t, const char *name, Fn19 **f) {
+static inline void Find19(SceneBindings *t, const char *name, SceneAction **f) {
     int j;
 
-    for (j = 0; j < t->m_0C; j++) {
-        if (!stricmp(t->m_08[j].m_00, name)) {
-            *f = &t->m_08[j];
+    for (j = 0; j < t->m_actionCount; j++) {
+        if (!stricmp(t->m_actions[j].m_name, name)) {
+            *f = &t->m_actions[j];
             break;
         }
     }
@@ -762,18 +539,18 @@ static inline void Find19(Fns19 *t, const char *name, Fn19 **f) {
 /* The slider stepped up: past its highest, back to its lowest (mode 0),
  * stopped there (1, nothing else done) or held (2); then the sound and the
  * entry's handler called with 3. */
-void func_800386B4(Bar19 *m, Game19 *g, int mode) {
+void func_800386B4(WidgetStepper *m, Scene *g, int mode) {
     int stop = 0;
-    int *v = m->m_48;
+    int *v = m->m_var;
 
     if (v) {
-        int x = *v + m->m_54;
-        int hi = m->m_50;
+        int x = *v + m->m_step;
+        int hi = m->m_max;
 
         if (hi < x) {
             switch (mode) {
             case 0:
-                x = m->m_4C;
+                x = m->m_min;
                 break;
             case 1:
                 stop = 1;
@@ -784,31 +561,31 @@ void func_800386B4(Bar19 *m, Game19 *g, int mode) {
         }
         *v = x;
         if (!stop) {
-            Fn19 *f;
+            SceneAction *f;
 
-            func_8003FC28(g, 0, m->m_3C);
+            func_8003FC28(g, 0, m->m_sounds[0]);
             f = 0;
-            Find19(g->m_5C, m->m_78, &f);
-            if (f && f->m_04) {
-                f->m_04(g, 3, m);
+            Find19(g->m_bindings, m->m_fn, &f);
+            if (f && f->m_fn) {
+                f->m_fn(g, 3, m);
             }
         }
     }
 }
 
 /* The slider stepped down, as func_800386B4. */
-void func_80038828(Bar19 *m, Game19 *g, int mode) {
+void func_80038828(WidgetStepper *m, Scene *g, int mode) {
     int stop = 0;
-    int *v = m->m_48;
+    int *v = m->m_var;
 
     if (v) {
-        int x = *v - m->m_54;
-        int lo = m->m_4C;
+        int x = *v - m->m_step;
+        int lo = m->m_min;
 
         if (x < lo) {
             switch (mode) {
             case 0:
-                x = m->m_50;
+                x = m->m_max;
                 break;
             case 1:
                 stop = 1;
@@ -819,13 +596,13 @@ void func_80038828(Bar19 *m, Game19 *g, int mode) {
         }
         *v = x;
         if (!stop) {
-            Fn19 *f;
+            SceneAction *f;
 
-            func_8003FC28(g, 0, m->m_3C);
+            func_8003FC28(g, 0, m->m_sounds[0]);
             f = 0;
-            Find19(g->m_5C, m->m_78, &f);
-            if (f && f->m_04) {
-                f->m_04(g, 3, m);
+            Find19(g->m_bindings, m->m_fn, &f);
+            if (f && f->m_fn) {
+                f->m_fn(g, 3, m);
             }
         }
     }
@@ -834,29 +611,29 @@ void func_80038828(Bar19 *m, Game19 *g, int mode) {
 /* How many of the table's enabled entries are active: those
  * func_8003781C says are, of kind 4, or letter entries (kind 5, only with
  * flag) whose character has bit 22 and a value at 0x50. */
-int func_8003899C(Tab19 *t, int flag) {
+int func_8003899C(WidgetList *t, int flag) {
     int i;
     int n = 0;
 
-    for (i = 0; i < t->m_08; i++) {
-        Menu19 *e = t->m_0C[i];
+    for (i = 0; i < t->m_count; i++) {
+        Widget *e = t->m_widgets[i];
 
-        if (e->m_02 & 0xF && e->m_28->m_04 & 2) {
+        if (e->m_flags & 0xF && e->m_object->m_04 & 2) {
             int ok = 1;
-            Char19 *c;
+            CobjetText *c;
 
-            if (e->m_00 == 5) {
-                if (e->m_28->m_04 & 1) {
-                    c = e->m_28->m_10;
+            if (e->m_action == 5) {
+                if (e->m_object->m_04 & 1) {
+                    c = ((Cobjet2dVFonts *)e->m_object)->m_text;
                 } else {
-                    c = e->m_28->m_58;
+                    c = ((CobjetVFonts *)e->m_object)->m_text;
                 }
                 if (!flag) {
                     ok = 0;
                 }
             }
-            if (func_8003781C(e, 0, 0, 0, 1) || e->m_00 == 4 ||
-                (e->m_00 == 5 && c->m_00 & 0x400000 && e->m_50 != -1)) {
+            if (func_8003781C(e, 0, 0, 0, 1) || e->m_action == 4 ||
+                (e->m_action == 5 && c->m_flags & 0x400000 && ((WidgetText *)e)->m_which != -1)) {
                 if (ok) {
                     n++;
                 }
@@ -866,57 +643,59 @@ int func_8003899C(Tab19 *t, int flag) {
     return n;
 }
 
-void func_80038B24(Tab19 *t, void *a) {
+void func_80038B24(WidgetList *t, Scene *a) {
     int i;
 
-    for (i = 0; i < t->m_08; i++) {
-        Menu19 *e = t->m_0C[i];
+    for (i = 0; i < t->m_count; i++) {
+        Widget *e = t->m_widgets[i];
 
-        if (e->m_00 == 4) {
-            func_80038504((Bar19 *)e, (Game19 *)a);
+        if (e->m_action == 4) {
+            func_80038504((WidgetStepper *)e, a);
         }
     }
 }
 
-void func_80038BBC(Tab19 *t, Game19 *g) {
+void func_80038BBC(WidgetList *t, Scene *g) {
     int i;
 
-    for (i = 0; i < t->m_08; i++) {
-        Menu19 *e = t->m_0C[i];
+    for (i = 0; i < t->m_count; i++) {
+        Widget *e = t->m_widgets[i];
 
-        if (e->m_02 & 0xF && e->m_00 == 5) {
-            Slot19 *s = e->m_28;
-            Char19 *c;
+        if (e->m_flags & 0xF && e->m_action == 5) {
+            Cobjet *s = e->m_object;
+            CobjetText *c;
 
             if (s->m_04 & 1) {
-                c = s->m_10;
+                c = ((Cobjet2dVFonts *)s)->m_text;
             } else {
-                c = s->m_58;
+                c = ((CobjetVFonts *)s)->m_text;
             }
-            if (e->m_28->m_04 & 2 && c->m_00 & 0x400000 && e->m_50 != -1) {
-                func_80038300(e, g);
+            if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
+                ((WidgetText *)e)->m_which != -1) {
+                func_80038300((WidgetText *)e, g);
             }
         }
     }
 }
 
-void func_80038CE4(Tab19 *t, Game19 *g) {
+void func_80038CE4(WidgetList *t, Scene *g) {
     int i;
 
-    for (i = 0; i < t->m_08; i++) {
-        Menu19 *e = t->m_0C[i];
+    for (i = 0; i < t->m_count; i++) {
+        Widget *e = t->m_widgets[i];
 
-        if (e->m_02 & 0xF && e->m_00 == 5) {
-            Slot19 *s = e->m_28;
-            Char19 *c;
+        if (e->m_flags & 0xF && e->m_action == 5) {
+            Cobjet *s = e->m_object;
+            CobjetText *c;
 
             if (s->m_04 & 1) {
-                c = s->m_10;
+                c = ((Cobjet2dVFonts *)s)->m_text;
             } else {
-                c = s->m_58;
+                c = ((CobjetVFonts *)s)->m_text;
             }
-            if (e->m_28->m_04 & 2 && c->m_00 & 0x400000 && e->m_50 != -1) {
-                func_80038370(e, g);
+            if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
+                ((WidgetText *)e)->m_which != -1) {
+                func_80038370((WidgetText *)e, g);
             }
         }
     }
@@ -924,23 +703,24 @@ void func_80038CE4(Tab19 *t, Game19 *g) {
 
 /* The table's letter entries (kind 5, flagged): each one's letter stepped
  * up, then the sound func_8003FC28(g, -1, 8). */
-void func_80038E0C(Tab19 *t, void *g) {
+void func_80038E0C(WidgetList *t, Scene *g) {
     int i;
 
-    for (i = 0; i < t->m_08; i++) {
-        Menu19 *e = t->m_0C[i];
+    for (i = 0; i < t->m_count; i++) {
+        Widget *e = t->m_widgets[i];
 
-        if (e->m_02 & 0xF && e->m_00 == 5) {
-            Slot19 *s = e->m_28;
-            Char19 *c;
+        if (e->m_flags & 0xF && e->m_action == 5) {
+            Cobjet *s = e->m_object;
+            CobjetText *c;
 
             if (s->m_04 & 1) {
-                c = s->m_10;
+                c = ((Cobjet2dVFonts *)s)->m_text;
             } else {
-                c = s->m_58;
+                c = ((CobjetVFonts *)s)->m_text;
             }
-            if (e->m_28->m_04 & 2 && c->m_00 & 0x400000 && e->m_50 != -1) {
-                func_80038218((Own19 *)e);
+            if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
+                ((WidgetText *)e)->m_which != -1) {
+                func_80038218(e);
                 func_8003FC28(g, -1, 8);
             }
         }
@@ -948,23 +728,24 @@ void func_80038E0C(Tab19 *t, void *g) {
 }
 
 /* The same, stepped down. */
-void func_80038F44(Tab19 *t, void *g) {
+void func_80038F44(WidgetList *t, Scene *g) {
     int i;
 
-    for (i = 0; i < t->m_08; i++) {
-        Menu19 *e = t->m_0C[i];
+    for (i = 0; i < t->m_count; i++) {
+        Widget *e = t->m_widgets[i];
 
-        if (e->m_02 & 0xF && e->m_00 == 5) {
-            Slot19 *s = e->m_28;
-            Char19 *c;
+        if (e->m_flags & 0xF && e->m_action == 5) {
+            Cobjet *s = e->m_object;
+            CobjetText *c;
 
             if (s->m_04 & 1) {
-                c = s->m_10;
+                c = ((Cobjet2dVFonts *)s)->m_text;
             } else {
-                c = s->m_58;
+                c = ((CobjetVFonts *)s)->m_text;
             }
-            if (e->m_28->m_04 & 2 && c->m_00 & 0x400000 && e->m_50 != -1) {
-                func_8003828C((Own19 *)e);
+            if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
+                ((WidgetText *)e)->m_which != -1) {
+                func_8003828C(e);
                 func_8003FC28(g, -1, 8);
             }
         }
@@ -975,41 +756,41 @@ void func_80038F44(Tab19 *t, void *g) {
  * mode says at the end); then the old menu's handler called with 1 and it
  * drawn unchosen, the new one's with 0 and it drawn chosen. A slider then
  * chosen is stepped up. */
-void func_8003907C(Tab19 *t, Game19 *g) {
-    View19 *v = View19Of(g);
+void func_8003907C(WidgetList *t, Scene *g) {
+    ScenePage *v = View19Of(g);
     int stop = 0;
     int n = 0;
-    short old = t->m_0A;
-    Fn19 *f;
+    short old = t->m_focus;
+    SceneAction *f;
 
-    if (!t->m_08) {
+    if (!t->m_count) {
         return;
     }
     for (;;) {
-        if (t->m_00 != -1) {
-            t->m_0A++;
+        if (t->m_wrap != -1) {
+            t->m_focus++;
         }
-        if (t->m_0A > t->m_08 - 1) {
-            switch (t->m_00) {
+        if (t->m_focus > t->m_count - 1) {
+            switch (t->m_wrap) {
             case 0:
-                t->m_0A = 0;
+                t->m_focus = 0;
                 break;
             case 1:
                 stop = 1;
-                t->m_0A = t->m_08 - 1;
+                t->m_focus = t->m_count - 1;
                 break;
             case 2:
-                t->m_0A = t->m_08 - 1;
+                t->m_focus = t->m_count - 1;
                 break;
             }
         }
-        if (t->m_08 < n) {
+        if (t->m_count < n) {
             stop = 1;
         }
         if (stop) {
             break;
         }
-        Slot19 *sl = t->m_0C[t->m_0A]->m_28;
+        Cobjet *sl = t->m_widgets[t->m_focus]->m_object;
         int fl = sl->m_04;
         short st;
 
@@ -1019,40 +800,40 @@ void func_8003907C(Tab19 *t, Game19 *g) {
             st = *sl->m_38;
         }
         n++;
-        if (t->m_0C[t->m_0A]->m_02 & 0xF && (fl & 2 || st == -1)) {
+        if (t->m_widgets[t->m_focus]->m_flags & 0xF && (fl & 2 || st == -1)) {
             break;
         }
     }
     if (!stop) {
-        Menu19 **items;
+        Widget **items;
         short cur;
 
-        func_8003FC28(g, 7, t->m_0C[t->m_0A]->m_43);
+        func_8003FC28(g, 7, t->m_widgets[t->m_focus]->m_sounds[7]);
         f = 0;
-        Find19(g->m_5C, (char *)t->m_0C[old]->m_04 + 4, &f);
-        if (f && f->m_04) {
-            f->m_04(g, 1, t->m_0C[old]);
+        Find19(g->m_bindings, (char *)t->m_widgets[old]->m_04 + 4, &f);
+        if (f && f->m_fn) {
+            f->m_fn(g, 1, t->m_widgets[old]);
         }
-        if (old != t->m_0A) {
-            func_80038168(t->m_0C[old], 0);
+        if (old != t->m_focus) {
+            func_80038168(t->m_widgets[old], 0);
         }
-        cur = t->m_0A;
-        t->m_0A = old;
-        func_80037E70(t->m_0C[old], (Ctx19 *)v, (Ref19 *)t, 1);
-        t->m_0A = cur;
-        items = t->m_0C;
+        cur = t->m_focus;
+        t->m_focus = old;
+        func_80037E70(t->m_widgets[old], v, t, 1);
+        t->m_focus = cur;
+        items = t->m_widgets;
         f = 0;
-        Find19(g->m_5C, (char *)items[cur]->m_04 + 4, &f);
-        if (f && f->m_04) {
-            f->m_04(g, 0, t->m_0C[t->m_0A]);
+        Find19(g->m_bindings, (char *)items[cur]->m_04 + 4, &f);
+        if (f && f->m_fn) {
+            f->m_fn(g, 0, t->m_widgets[t->m_focus]);
         }
-        if (old != t->m_0A) {
-            func_80038168(t->m_0C[t->m_0A], 0);
+        if (old != t->m_focus) {
+            func_80038168(t->m_widgets[t->m_focus], 0);
         }
-        func_8003781C(t->m_0C[t->m_0A], (Ctx19 *)v, (Ref19 *)t, 1, 0);
+        func_8003781C(t->m_widgets[t->m_focus], v, t, 1, 0);
     }
-    if (t->m_0C[t->m_0A]->m_00 == 4) {
-        func_800386B4((Bar19 *)t->m_0C[t->m_0A], g, t->m_00);
+    if (t->m_widgets[t->m_focus]->m_action == 4) {
+        func_800386B4((WidgetStepper *)t->m_widgets[t->m_focus], g, t->m_wrap);
     }
 }
 
