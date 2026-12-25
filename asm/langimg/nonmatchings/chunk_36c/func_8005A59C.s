@@ -682,7 +682,7 @@ glabel func_8005A59C
     /* 4977C 8005AF6C 07000012 */  beqz       $s0, .L8005AF8C
     /* 49780 8005AF70 21200002 */   addu      $a0, $s0, $zero
   .L8005AF74:
-    /* 49784 8005AF74 CB66000C */  jal        func_80019B2C
+    /* 49784 8005AF74 CB66000C */  jal        SeqResetLinks
     /* 49788 8005AF78 FFFF0524 */   addiu     $a1, $zero, -0x1
     /* 4978C 8005AF7C 0C00108E */  lw         $s0, 0xC($s0)
     /* 49790 8005AF80 00000000 */  nop

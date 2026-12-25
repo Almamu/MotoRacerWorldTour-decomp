@@ -349,7 +349,7 @@ void func_80086A78(void *m);
 void func_8006B134(void *g);
 void func_80084D58(void);
 void func_80052720_o(Own32 *o) __asm__("func_80052720");
-int func_80019D0C(List32 *l, Node32 *n, int a, int b, int c);
+int SeqSetStart(List32 *l, Node32 *n, int a, int b, int c);
 void func_800333F8(Body32 *a, Vector3 *b, Tag32 *c);
 void func_800334E8(Body32 *a, Body32 *b, Own32 *o);
 void func_800536F4(Own32 *o, int i, Spr32 *s);
@@ -630,7 +630,7 @@ int func_80051AE0(Seq32 *s, Own32 *o, int i) {
                 break;
             }
             case 7:
-                r = func_80019D0C(o->m_6C, o->m_498->m_24, 1, 0, -1) != 0;
+                r = SeqSetStart(o->m_6C, o->m_498->m_24, 1, 0, -1) != 0;
                 break;
             case 6:
                 break;

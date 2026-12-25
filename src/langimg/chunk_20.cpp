@@ -38,7 +38,7 @@ struct Elem20 {
     void *m_24;
     int m_28;
     int m_2C;
-    CName *m_30; // also a sequence (func_80019578)
+    CName *m_30; // also a sequence (SeqStart)
 };
 // A named link of the list at 0x48 (chunk_21's Link21)
 struct Link20 {
@@ -432,7 +432,7 @@ void func_80039D4C(Scene20 *s, Def20 *d, int x) {
 }
 
 extern "C" {
-int func_80019578(void *s, int a, int back, int c);
+int SeqStart(void *s, int a, int back, int c);
 int func_80037C80(Obj20 *o);
 void func_80039E74(Scene20 *s, int a);
 }
@@ -552,7 +552,7 @@ void func_80039E74(Scene20 *s, int a) {
                     Elem20 *el = func_8003B3C4(s, (char *)d->m_30);
 
                     if (el) {
-                        func_80019578(el->m_30, el->m_2C, el->m_28, -1);
+                        SeqStart(el->m_30, el->m_2C, el->m_28, -1);
                     }
                 }
                 break;
@@ -562,7 +562,7 @@ void func_80039E74(Scene20 *s, int a) {
                     Elem20 *el = func_8003B3C4(s, (char *)l->m_28 + ScriptEval(d->m_50) * 32);
 
                     if (el) {
-                        func_80019578(el->m_30, el->m_2C, el->m_28, -1);
+                        SeqStart(el->m_30, el->m_2C, el->m_28, -1);
                     }
                 }
                 break;

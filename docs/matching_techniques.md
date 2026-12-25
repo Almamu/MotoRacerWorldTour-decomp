@@ -1843,7 +1843,7 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   constants in the order its statements first use them; a loop-local
   constant declared in the innermost block, where it's used, lands in
   the original's place (`int v = (dir & 0xF) << 8;` after the id test,
-  `func_80019BC4`).
+  `SeqTurnLinks`).
 - **A call in the loop's condition.** GCC copies a `while` loop's exit
   test before the loop, unless it contains a call: `while (n && (r =
   f(g, v), g++, !r))` keeps the original's test-at-the-top layout, the
@@ -3126,7 +3126,7 @@ as its own statement each tie a different pair (chunk_63's
 - **An index as a byte offset.** An `addu` whose operands come out the
   other way round (the array's address second) is an index scaled by hand:
   `*(int *)((char *)q + (n << 2))` (chunk_25's `func_80045168`, chunk_04's
-  `func_8001983C`). It can also order two addresses: chunk_33's `func_80054744`
+  `SeqStep`). It can also order two addresses: chunk_33's `func_80054744`
   passes an object from an array and a table's entry, and builds the
   table's first; indexed, GCC built the object's first and every register
   after it moved.
@@ -3870,10 +3870,10 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   copies it (chunk_49b's `func_80074924`, 9 off to 4).
 - **Bitfields as the original reads them.** A signed bitfield compared
   with -1 is a mask test (`(x & 0xFFF000) == 0xFFF000`), and one read as a
-  value is `sll`/`sra` (`SeqEntry`, `func_80019578`). Tested in place
+  value is `sll`/`sra` (`SeqEntry`, `SeqStart`). Tested in place
   (`if (s->m_state)`) GCC makes it an `andi`; read into a local first
   (`int st = s->m_state; if (st)`) it extracts with shifts and tests that,
-  as the original does (`func_80019E30`, `func_8001983C`;
+  as the original does (`SeqSetStep`, `SeqStep`;
   `func_80017B88` still has the shifts written by hand).
 - **Signed compares need signed types.** `slti` vs `sltiu`: the movie
   loop's frame counter is compared as `(int)D_8014D0D4 > 60`.

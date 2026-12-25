@@ -287,7 +287,7 @@ extern void *D_800CAB68;
 int func_80034C0C(void *m, short *pos);
 void func_80084B1C(int a, int b);
 int func_8006B658(void *p, int a, int b, int c, int d, int e, int f, int g);
-int func_80019578(Seq33 *s, int a, int back, int c);
+int SeqStart(Seq33 *s, int a, int back, int c);
 int func_8001DF10(Racer *r, Vector3 *v, int lo, int hi, int *depth);
 void func_8001E240(Racer *r, int a, int b, int c, int d, int e, int f);
 void func_8005CA00(Race33 *o);
@@ -901,7 +901,7 @@ void func_80086424(Cam33 *c);
 void func_80085888(int *p, int t);
 void func_80085900(int *p, int t);
 int func_800567CC(Race33 *o);
-int func_80019E30(Seqs33 *s);
+int SeqSetStep(Seqs33 *s);
 void func_8004316C(void *a, Run33 *r);
 void func_8004C7EC(Race33 *o);
 void func_8004F76C(Race33 *o);
@@ -1056,7 +1056,7 @@ int func_800549EC(Race33 *o) {
             func_800567CC(o);
         }
         SPAD_STACK(0x1F8003F8);
-        func_80019E30(o->m_6C);
+        SeqSetStep(o->m_6C);
         SPAD_STACK_END();
     }
     SPAD_STACK(0x1F8003F8);
@@ -1162,11 +1162,11 @@ int func_80055320(Race33 *o) {
     func_8005CA00(o);
     for (s = o->m_6C->m_04; s; s = s->m_0C) {
         if (((s->m_18 >> 6) & 0x3F) == 2) {
-            func_80019578(s, 1, 0, -1);
+            SeqStart(s, 1, 0, -1);
         }
     }
     if (o->m_498->m_2C) {
-        func_80019578(o->m_498->m_2C, 1, 1, -1);
+        SeqStart(o->m_498->m_2C, 1, 1, -1);
     }
     return 1;
 }

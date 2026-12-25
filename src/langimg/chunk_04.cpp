@@ -134,7 +134,7 @@ void func_8001B6B4(RaceSort *t, RaceWorld *w);
  * (func_80017B88), the state set while any is running, the object
  * types seen flagged in gRace; and when it has stopped, its objects
  * reset. Returns its state. */
-int func_8001983C(Seq *s) {
+int SeqStep(Seq *s) {
     SeqEntry *e;
     SeqEntry *f;
     int *seen;
@@ -183,7 +183,7 @@ int func_8001983C(Seq *s) {
     }
     if ((prev = s->m_prev) && !(st = s->m_state)) {
         if ((st = s->m_reset)) {
-            func_80019A98(s, 0x180000, 0);
+            SeqFlagObjects(s, 0x180000, 0);
         }
         for (f = s->m_entries; f; f = f->m_next) {
             Cobjet *o = 0;
@@ -203,7 +203,7 @@ int func_8001983C(Seq *s) {
 
 /* Sets and clears flags on the sequence's objects. Returns whether it has
  * entries. */
-int func_80019A98(Seq *s, int set, int clear) {
+int SeqFlagObjects(Seq *s, int set, int clear) {
     SeqEntry *e;
 
     if (s->m_objs && (e = s->m_entries)) {
@@ -226,7 +226,7 @@ int func_80019A98(Seq *s, int set, int clear) {
 }
 
 /* Clears m_2C on the sequence's linked entries with that id (-1: all). */
-void func_80019B2C(Seq *s, int id) {
+void SeqResetLinks(Seq *s, int id) {
     SeqEntry *e;
 
     if (s->m_links && (e = s->m_entries)) {
@@ -243,7 +243,7 @@ void func_80019B2C(Seq *s, int id) {
 }
 
 /* Sets the direction of the sequence's linked entries with that id. */
-void func_80019BC4(Seq *s, int dir, int id) {
+void SeqTurnLinks(Seq *s, int dir, int id) {
     SeqEntry *e;
 
     if (s->m_links && (e = s->m_entries)) {
@@ -262,7 +262,7 @@ void func_80019BC4(Seq *s, int dir, int id) {
 }
 
 /* The set's sequence of that name, or 0. */
-Seq *func_80019C78(SeqSet *set, const char *name) {
+Seq *SeqSetFind(SeqSet *set, const char *name) {
     Seq *s = set->m_first;
     Seq *r = 0;
 
@@ -278,45 +278,45 @@ Seq *func_80019C78(SeqSet *set, const char *name) {
     return r;
 }
 
-/* Starts a sequence (func_80019578) if it has entries; returns its count. */
-int func_80019D0C(SeqSet *set, Seq *s, int a, int back, int c) {
+/* Starts a sequence (SeqStart) if it has entries; returns its count. */
+int SeqSetStart(SeqSet *set, Seq *s, int a, int back, int c) {
     int r = 0;
 
     if (s) {
         r = s->m_count;
         if (r > 0) {
-            func_80019578(s, a, back, c);
+            SeqStart(s, a, back, c);
         }
     }
     return r;
 }
 
 /* Starts the set's sequence of that name. */
-int func_80019D60(SeqSet *set, const char *name, int a, int back, int c) {
-    return func_80019D0C(set, func_80019C78(set, name), a, back, c);
+int SeqSetStartNamed(SeqSet *set, const char *name, int a, int back, int c) {
+    return SeqSetStart(set, SeqSetFind(set, name), a, back, c);
 }
 
 /* Resets the flags of the set's sequences of a mode (0: all). */
-void func_80019DC0(SeqSet *set, int mode) {
+void SeqSetReset(SeqSet *set, int mode) {
     Seq *s;
 
     for (s = set->m_first; s; s = s->m_next) {
         if (!mode || s->m_mode == mode) {
-            func_80019A98(s, 0x180000, 0);
+            SeqFlagObjects(s, 0x180000, 0);
         }
     }
 }
 
 /* A frame of the set's sequences: the stopped ones' flags cleared, the
- * running ones stepped (func_8001983C). Returns their results, or'ed. */
-int func_80019E30(SeqSet *set) {
+ * running ones stepped (SeqStep). Returns their results, or'ed. */
+int SeqSetStep(SeqSet *set) {
     Seq *s;
 
     for (s = set->m_first; s; s = s->m_next) {
         int st = s->m_state;
 
         if (st) {
-            func_80019A98(s, 0, 0x200);
+            SeqFlagObjects(s, 0, 0x200);
         }
     }
     set->m_0C = set->m_08;
@@ -326,7 +326,7 @@ int func_80019E30(SeqSet *set) {
 
         s->m_prev = s->m_state;
         if ((st = s->m_state)) {
-            set->m_08 |= func_8001983C(s);
+            set->m_08 |= SeqStep(s);
         }
     }
     return set->m_08;

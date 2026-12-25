@@ -50,7 +50,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 
 ## Second pass
 
-- `func_80019578`: chunk_03 built with `-fmove-all-movables` (the constants -0xF01 and 2 hoisted, as the original's), and the linked entries' loop as the original has it: only the list's first entry tested, then the rest walked (its branch goes back to the `m_next` load).
+- `SeqStart`: chunk_03 built with `-fmove-all-movables` (the constants -0xF01 and 2 hoisted, as the original's), and the linked entries' loop as the original has it: only the list's first entry tested, then the rest walked (its branch goes back to the `m_next` load).
 
 ## Large functions pass
 
@@ -85,7 +85,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `func_80018AEC` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
 | `func_80019114` | matches | a prim's 2D item: a texture with a white frame, or a list |
 | `func_800194E4` | matches | a 2D object's draw: the page tested twice, the prim read again |
-| `func_80019578` | matches | a sequence started |
+| `SeqStart` | matches | a sequence started |
 
 - **Subclasses without names.** The three classes after `Cobjet` add only a
   destructor (their vtables, `D_800C4948`, `D_800C4958`, `D_800C4968`,
@@ -106,7 +106,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
   others with the same statements; GCC merged the two copies until the
   loop used a second pointer (`q`), as the original's `$t0`.
 - **Range tests.** `id >= 3 && id <= 5` became one unsigned compare in
-  `func_80019578`, as the original has (written `(u32)(id - 3) < 3`); in
+  `SeqStart`, as the original has (written `(u32)(id - 3) < 3`); in
   `func_80017B88` the original has two compares, which a `switch` with
   cases 3, 4, 5 gave.
 - **A constant compared with a variable stays hoisted.** `func_8001865C`
@@ -301,6 +301,6 @@ identity's stores.
 ## Group 1aj: the chunk's flag again (unchanged)
 
 `-fmove-all-movables` checked against today's C: without it
-`func_80018954` is the same (4 aligned) and `func_80019578` (matched)
+`func_80018954` is the same (4 aligned) and `SeqStart` (matched)
 changes; `-fno-gcse`, `-fno-strength-reduce` and `-msplit-addresses`
 don't change `func_80018954` either. The flag stays.

@@ -31,21 +31,25 @@ public:
 struct SeqSet {
     int m_00;
     Seq *m_first;
-    int m_08; // this frame's func_8001983C results, or'ed
+    int m_08; // this frame's SeqStep results, or'ed
     int m_0C; // last frame's
 };
 
 extern "C" {
-int func_80019578(Seq *s, int a, int back, int c);
-int func_80019A98(Seq *s, int set, int clear);
-void func_80019B2C(Seq *s, int id);
-void func_80019BC4(Seq *s, int dir, int id);
-Seq *func_80019C78(SeqSet *set, const char *name);
-int func_80019D0C(SeqSet *set, Seq *s, int a, int back, int c);
-int func_80019D60(SeqSet *set, const char *name, int a, int back, int c);
-void func_80019DC0(SeqSet *set, int mode);
-int func_80019E30(SeqSet *set);
-int func_8001983C(Seq *s);
+// Started: its objects' flags and m_3F set, its linked entries restarted,
+// forwards or (back) backwards; whether it has entries
+int SeqStart(Seq *s, int a, int back, int c);
+// A frame: each entry's linked object applied; its objects reset once it
+// stops. Its state
+int SeqStep(Seq *s);
+int SeqFlagObjects(Seq *s, int set, int clear); // on its objects' m_04
+void SeqResetLinks(Seq *s, int id);             // m_2C cleared, for id (-1: all)
+void SeqTurnLinks(Seq *s, int dir, int id);     // their direction set
+Seq *SeqSetFind(SeqSet *set, const char *name);
+int SeqSetStart(SeqSet *set, Seq *s, int a, int back, int c); // s's count
+int SeqSetStartNamed(SeqSet *set, const char *name, int a, int back, int c);
+void SeqSetReset(SeqSet *set, int mode); // the flags of those of mode (0: all)
+int SeqSetStep(SeqSet *set);             // a frame of the running ones
 }
 
 #endif

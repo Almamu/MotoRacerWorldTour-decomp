@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/seq.h"
 #include "langimg/display.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
@@ -120,11 +121,6 @@ struct Run34 {
     struct Track34 m_1E40;
 };
 // A sequence (chunk_04's Seq): its state's two bits at 0x18
-struct Seq34 {
-    u8 m_00[0x14];
-    int m_14;
-    int m_state : 2;
-};
 // The race's current step
 struct Cur34 {
     unsigned m_lo : 21;
@@ -132,7 +128,7 @@ struct Cur34 {
     unsigned m_17 : 2;
     unsigned m_19 : 2;
     int m_idx : 5; // -1: none
-    Seq34 *m_04[11];
+    Seq *m_04[11];
 };
 struct Obj34 {
     u8 m_00[0x11C];
@@ -243,7 +239,6 @@ void *func_8005C424(Own34 *o, int x);
 void func_80054744(Own34 *o, void *s, int t, int i, int a, int c, int d);
 void func_8004FFE4(Run34 *r, int a);
 void func_800574EC(Own34 *o, int k, Bike34 *b);
-int func_80019D0C(void *l, Seq34 *s, int a, int b, int c);
 void func_80042FF0(Named34 *o, char *name, int x, int y, int e, int force, int g);
 void func_80055650(Own34 *o, Bike34 *b, int k);
 
@@ -683,7 +678,7 @@ int func_8005663C(Own34 *o) {
         r = 1;
     }
     if (k < 8 && *o->m_460 != -1 && k != -1) {
-        if (r && func_80019D0C(o->m_6C, c->m_04[k], 1, 0, -1)) {
+        if (r && SeqSetStart((SeqSet *)o->m_6C, c->m_04[k], 1, 0, -1)) {
             if (o->m_304) {
                 int x = o->m_498->m_04[k]->m_14;
 
@@ -712,7 +707,7 @@ int func_800567CC(Own34 *o) {
         if (c->m_idx == -1) {
             func_800554E0(o);
         } else {
-            Seq34 *q = c->m_04[c->m_idx];
+            Seq *q = c->m_04[c->m_idx];
 
             if (q) {
                 int st = q->m_state;
@@ -738,7 +733,7 @@ int func_80056874(Own34 *o) {
     r = 0;
     if (!o->m_498->m_15 && o->m_378->m_1DF4 >= -999) {
         o->m_498->m_15 = 1;
-        func_80019D0C(o->m_6C, o->m_498->m_04[10], 1, 0, -1);
+        SeqSetStart((SeqSet *)o->m_6C, o->m_498->m_04[10], 1, 0, -1);
     }
     if (o->m_378->m_1DF4 >= 0) {
         r = 1;
