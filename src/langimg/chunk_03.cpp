@@ -18,17 +18,6 @@ extern "C" {
 extern int D_800CA778;
 void func_80018814(void);
 
-// A 2D object: Cobjet's flag 1 (its prim at 0x10, its screen position in
-// its flags)
-struct Obj2D {
-    int m_00;
-    u32 m_flags; // 0x04: bits 11-21 x, 22-31 y
-    int m_08;
-    int m_page; // 0x0C: or the prim's own
-    int *m_prim;
-};
-void func_800194E4(Obj2D *o);
-
 // Selects the display's screen i (its vtable's entry 14, DisplaySelectScreen)
 #define DISPLAY_SELECT(d, i) \
     do { \
@@ -588,7 +577,7 @@ void CobjetListSetFlags(CobjetList *l, int set, int clear, int from, int to) {
 }
 
 /* Resolves the texture blocks of the list's models and prims once ("BLKS"
- * blocks become addresses), and the 2D item lists' (func_80015CF4). */
+ * blocks become addresses), and the 2D item lists' (UiListResolve). */
 void CobjetListResolveTextures(CobjetList *l) {
     int i;
 
@@ -632,7 +621,7 @@ void CobjetListResolveTextures(CobjetList *l) {
                     prim[0] |= done;
                 }
             } else if ((prim[0] & 7) == two) {
-                func_80015CF4((UiList *)prim[2]);
+                UiListResolve((UiList *)prim[2]);
             }
         } while (0);
     }
@@ -667,8 +656,8 @@ void MatRotationSV(MATRIX *m, SVECTOR *r) {
     MatRotation(m, r->vx, r->vy, r->vz);
 }
 
-/* An item's alignment flags (func_80015798's), from its bits 11-14. */
-int func_800188CC(int *item) {
+/* An item's alignment flags (UiListDraw's), from its bits 11-14. */
+int CobjetTextAlign(int *item) {
     int r = 0;
 
     switch ((*(u32 *)item >> 11) & 0xF) {
@@ -809,7 +798,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", CobjetScreenPosition);
  * returning int (docs/matching/issue-4-langimg-chunk03.md). */
 /* Draws a prim's text at (x, y) if on screen, by its kind (plain, shadowed,
  * boxed, blinking) or typed out; page is its colour, halved. */
-void func_80018AEC(int *prim, int page, int x, int y) {
+void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
     int saved = gDisplay->m_screens.m_cur;
 
     if (D_800C89E8) {
@@ -836,7 +825,7 @@ void func_80018AEC(int *prim, int page, int x, int y) {
                     text = (void *)prim[3];
                 }
                 if (text && *(s8 *)text) {
-                    int align = func_800188CC(prim) | (((u32)prim[0] >> 15) & 7);
+                    int align = CobjetTextAlign(prim) | (((u32)prim[0] >> 15) & 7);
 
                     if (!(prim[0] & 0x400000)) {
                         int col;
@@ -966,12 +955,12 @@ void func_80018AEC(int *prim, int page, int x, int y) {
     DISPLAY_SELECT(gDisplay, saved);
 }
 
-/* The box's two links through ADD_PRIM_E as func_80018AEC's, the flipped
+/* The box's two links through ADD_PRIM_E as CobjetTextDrawLetters's, the flipped
  * corners' x - 1 in a temporary of each case, and D_800C885D stored in both
  * branches (docs/matching/issue-4-langimg-chunk03.md). */
 /* Draws a prim's 2D item at (x, y) if on screen: a texture (with a white
  * frame for kind 6), or a list of items; page is its colour, halved. */
-void func_80019114(int *prim, int page, int x, int y) {
+void CobjetTextDrawItem(int *prim, int page, int x, int y) {
     int saved;
     int align;
     u8 *c;
@@ -994,7 +983,7 @@ void func_80019114(int *prim, int page, int x, int y) {
         c[2] >>= 1;
         c[3] >>= 1;
         D_800C8860 = page;
-        align = func_800188CC(prim);
+        align = CobjetTextAlign(prim);
         if (!(prim[0] & 7)) {
             UiTexture *t = (UiTexture *)prim[2];
 
@@ -1070,15 +1059,16 @@ void func_80019114(int *prim, int page, int x, int y) {
                 }
             }
         } else {
-            func_80015798((UiList *)prim[2], x, y, align);
+            UiListDraw((UiList *)prim[2], x, y, align);
         }
     }
     DISPLAY_SELECT(gDisplay, saved);
 }
 
-/* Draws a 2D object's prim at its position. */
-void func_800194E4(Obj2D *o) {
-    int *prim = o->m_prim;
+/* Draws a flat text at its position (its flags' bits 11-21 x, 22-31 y), in
+ * its colour or its text's. */
+void Cobjet2dVFontsDraw(Cobjet2dVFonts *o) {
+    int *prim = (int *)o->m_text;
     u32 f;
     int page;
 
@@ -1086,13 +1076,13 @@ void func_800194E4(Obj2D *o) {
         /* the page tested twice and the prim read again: the original's
          * shape (found by the permuter) */
         page = prim[1];
-        if (o->m_page) {
-            page = o->m_page ? o->m_page : prim[1];
+        if (o->m_colour) {
+            page = o->m_colour ? o->m_colour : prim[1];
         }
-        if ((o->m_prim[0] & 7) == 1) {
-            func_80018AEC(o->m_prim, page, (f >> 11) & 0x7FF, f >> 22);
+        if ((((int *)o->m_text)[0] & 7) == 1) {
+            CobjetTextDrawLetters((int *)o->m_text, page, (f >> 11) & 0x7FF, f >> 22);
         } else {
-            func_80019114(o->m_prim, page, (f >> 11) & 0x7FF, f >> 22);
+            CobjetTextDrawItem((int *)o->m_text, page, (f >> 11) & 0x7FF, f >> 22);
         }
     }
 }

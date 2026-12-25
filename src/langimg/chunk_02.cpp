@@ -24,7 +24,7 @@ static inline int OT_Z02(int z) {
 /* Draws a list of 2D items at (x, y), aligned by align (0x10 centred,
  * 0x20 right; 0x100 middle, 0x200 bottom), at the ordering table's
  * entry 1. */
-void func_80015798(UiList *l, int x, int y, int align) {
+void UiListDraw(UiList *l, int x, int y, int align) {
     int i;
 
     x += gScreen->x;
@@ -144,7 +144,7 @@ extern u8 *D_800CC030[];
 
 /* Resolves the type-2 entries of a list once: an id whose block is a
  * "BLKS" becomes an address. */
-void func_80015CF4(UiList *l) {
+void UiListResolve(UiList *l) {
     int i;
 
     for (i = 0; i < l->count; i++) {

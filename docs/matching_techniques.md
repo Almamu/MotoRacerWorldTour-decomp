@@ -225,7 +225,7 @@ registers and rematerialises others (`addiu $s3, $zero, 2` in the loop,
 repo root; delete it after): if loop.c moved them all, the difference is
 which ones global alloc or reload gave up. A register taken by reload as
 a spill register (it shows up loaded with several unrelated values)
-kicks out the pseudos global alloc put there. chunk_02's `func_80015798`
+kicks out the pseudos global alloc put there. chunk_02's `UiListDraw`
 had two spill registers where the original has one. The second came from
 an ordering table clamp written as a macro, `OT_Z(1)` = `(1 < len ? 1 :
 len - 1)`, which folds the constant into both arms. The original's `z =
@@ -563,7 +563,7 @@ the file defined. chunk_03 is the same with `D_800C4988` and `D_800CA778`.
 `-G8` matters even where nothing is small: GCC then emits a global it
 might reach through `$gp` as one `lw` macro, so the loads look unsplit
 whatever the address mode, and only `-G8` with split addresses matched
-all of chunk_03 (`func_800188CC`'s jump table needs split addresses;
+all of chunk_03 (`CobjetTextAlign`'s jump table needs split addresses;
 `-G0` with split addresses broke the global loads). `--small-externs=gCobjetAngleLast,gCobjetMatrixDepth` (a per-chunk
 maspsx flag) makes only those small. Both GCC versions emit `.extern`
 with sizes, so this isn't the compiler's doing.
@@ -725,7 +725,7 @@ at each position.
   with a `do { } while (0)` around the next store, whose loop notes end
   the block too but also change local-alloc's priorities); the permuter
   found it. The same after an `if`/`else` that sets a global: chunk_03's
-  `func_80019114` stores `D_800C885C` (8 or a computed value) and then
+  `CobjetTextDrawItem` stores `D_800C885C` (8 or a computed value) and then
   `D_800C885D = 0x80`, both before the halving of a stack word; written
   once after the `if`, GCC scheduled the halving's first `lbu` above both
   stores. `D_800C885D = 0x80;` in both arms gave the original's order,
@@ -847,7 +847,7 @@ at each position.
 - **Read the fields first.** For the same reason, a function that loads
   all of a struct's fields before its first store through another pointer
   had them in locals: the 2D items' `x0`, `y0`, `x1`, `y1` before the
-  packet's stores (`func_80015798`).
+  packet's stores (`UiListDraw`).
 
 - **Copies through pointers: an inline function.** When the original
   computes both structs' addresses into registers and copies through them
@@ -2322,7 +2322,7 @@ as its own statement each tie a different pair (chunk_63's
 - **`x - 1 - w` folds to `x - (w + 1)`.** GCC adds the two subtrahends
   first (`addiu $v1, $a2, 1; subu $t2, $s3, $v1`). An original that
   subtracts in source order (`addiu $v1, $s3, -1; subu $t2, $v1, $a2`) is
-  `x0 = x - 1; x0 -= w;`: chunk_03's `func_80019114` went from 154 to 87 off
+  `x0 = x - 1; x0 -= w;`: chunk_03's `CobjetTextDrawItem` went from 154 to 87 off
   with it. Don't take `x - (1 - w)` for it because it scores better: that
   ends in an `addu` and means something else.
 - **Each step its own statement, for a long function's registers.**
@@ -2492,7 +2492,7 @@ as its own statement each tie a different pair (chunk_63's
   inlines a lookup eight times; passed a local `t = &s->m_74`, GCC kept
   one copy of the address where the original keeps two (in `$s1` and
   `$s3`); written `&s->m_74` at each call, it matches.
-- **A value tested twice, a field read again.** `func_800194E4` keeps the
+- **A value tested twice, a field read again.** `Cobjet2dVFontsDraw` keeps the
   prim in `$a0` and a copy in `$a2` for its second call: `page = prim[1];
   if (o->m_page) page = o->m_page ? o->m_page : prim[1];` and the calls
   taking `o->m_prim` again, not `prim` (found by the permuter; each half
@@ -4084,7 +4084,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   declared returning `int` instead of `void`, each loads the table into
   `$v1` and the function into `$v0` as the original (48 to 10 aligned).
   The same drawing state's call in chunk_03 (`DRAW_SET`, entry 14) was
-  the last 8 off of `func_80018AEC`, and took `func_80019114` from 68 to
+  the last 8 off of `CobjetTextDrawLetters`, and took `CobjetTextDrawItem` from 68 to
   60 aligned: when a vtable call has the table in `$v0` and the function
   in `$v1`, try the entry returning `int` first.
 - **`$v1` where you have `$v0`, before any call: the callee returns
@@ -6251,7 +6251,7 @@ two (or two merged into one).
 `lwl`, `sll`, `swl`, `swl` on the 24-bit links. PsyQ's `addPrim`
 (`P_TAG` bitfields) compiles to masks and merges with every compiler
 here, so the original's was hand-written: one `asm` statement with GCC's
-registers (`func_80015798`). The `P_TAG` forms tried again (24-bit
+registers (`UiListDraw`). The `P_TAG` forms tried again (24-bit
 bitfields, packed bitfields, a 3-byte struct copied) give `lw`/`and`/`or`
 or byte loads and stores, never the `lwl`/`swl` pair, so the `asm`
 statement stays.
@@ -6886,7 +6886,7 @@ the words at 8 and 12 in one asm.
   address) before its second (the table's count); GCC sets them in
   order. Not the parameters' types, a variadic declaration, or the
   tables' types and sizes.
-- **All constants hoisted** (`func_80015798`): the original keeps 8
+- **All constants hoisted** (`UiListDraw`): the original keeps 8
   constants in saved registers through its loop; as loop-local variables
   five are hoisted, but not the switch's `1` or the two sprite codes a
   ternary chooses between.

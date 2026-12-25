@@ -5,7 +5,10 @@
 // levels of detail, matrices, trees, sounds, animations and drawing, the
 // lists of them (plain functions on the object, CobjetList...), and the class
 // table's subclasses CobjetCameraMotion, CobjetLightMotion and CobjetInterface
-// (their constructors and destructors under their mangled names)
+// (their constructors and destructors under their mangled names); the texts
+// and 2D items they draw, and the lists of 2D items (include/langimg/ui.h)
+UiListDraw = 0x80015798; // type:func
+UiListResolve = 0x80015CF4; // type:func
 __5CName = 0x80015EAC; // type:func
 _._5CName = 0x80015EB8; // type:func
 Set__5CNamePCc = 0x80015F10; // type:func
@@ -62,7 +65,11 @@ CobjetListResolveTextures = 0x8001865C; // type:func
 _._18CobjetCameraMotion = 0x8001885C; // type:func
 _._17CobjetLightMotion = 0x8001887C; // type:func
 MatRotationSV = 0x8001889C; // type:func
+CobjetTextAlign = 0x800188CC; // type:func
 CobjetScreenPosition = 0x80018954; // type:func
+CobjetTextDrawLetters = 0x80018AEC; // type:func
+CobjetTextDrawItem = 0x80019114; // type:func
+Cobjet2dVFontsDraw = 0x800194E4; // type:func
 _._10CobjetLink = 0x80074A84; // type:func
 gCobjetAngleLast = 0x800C493C;
 gCobjetMatrixDepth = 0x800C4944;
