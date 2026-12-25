@@ -64,7 +64,7 @@ struct RaceEntry {
     };
     u32 m_04; // its time
     short m_08;
-    u8 m_0A[2];
+    short m_0A;
     short m_0C; // its points
     short m_0E; // points still to add to them (chunk_35)
     int m_10;   // its lap's progress (0x1000000 a lap)
@@ -92,20 +92,26 @@ struct RaceEntry {
     s8 m_188;
     s8 m_189;
     s8 m_18A;
-    u8 m_18B[0x179];
+    u8 m_18B[0x119];
+    MATRIX m_2A4; // chunk_40's BikeDraw draws with it
+    u8 m_2C4[0x40];
     SVECTOR m_304;
     u8 m_30C[0x14];
     s8 m_320;
     u8 m_321[5];
     s8 m_326;
     s8 m_327;
+    // 0x328-0x360: its drawn model, an Anim (anim.h): chunk_40's BikeDraw draws it, and
+    // chunk_43 writes its channels' angles (m_330, Anim::m_chans). Bytes here, as race.h
+    // can't include anim.h (chunks 07 and 08 declare its names their own way)
     u8 m_328[8];
-    void *m_330; // its drawn model's parts (chunk_43's Parts43)
+    void *m_330;
     u8 m_334[0x2C];
     int m_360;
     u8 m_364[0x6E];
     short m_3D2;
-    u8 m_3D4[9];
+    u8 m_3D4[8];
+    s8 m_3DC; // chunk_40 solves its chains when it's set
     s8 m_3DD;
     u8 m_3DE[0x11C];
     short m_4FA;
