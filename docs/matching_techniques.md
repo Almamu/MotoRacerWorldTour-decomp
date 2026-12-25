@@ -6343,7 +6343,7 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   allocation. Still parked: chunk_03's `func_80018954`
   (111); chunk_41's `func_800643E4`.
 - **A loaded value used through a copy** (chunk_67's `func_80098F94` and
-  chunk_68's `func_800990E8`, the same code, 10 off aligned; chunk_73's
+  chunk_68's `func_800990E8`, the same code, 4 off aligned; chunk_73's
   `func_800A3A44`; chunk_72's `func_800A1EFC`, now matching; chunk_68's
   `func_8009AA2C`, a pointer stepped from its copy, below): the original loads a value
   into one register and copies it into another right away (`lw $a0`, then
@@ -6361,6 +6361,16 @@ files (issue-1-langimg-sound.md, "The flags, function by function").
   (the copy's register) collides with the call's second argument. The
   copy for an asm's input in `func_8009923C` was solved by a register
   variable (above).
+
+  Group 2ad: which variable takes each load and its result decides it.
+  In `func_80098F94` each component read into a variable, copied into the
+  working one and its abs back into the read variable (`a = v->x; t = a;
+  a = ABS67(t);`, the original's `lw $a0`, `addu $a1, $a0`, the abs into
+  `$a0`), the next component the same in another variable (`b = v->y; v->x
+  = r; t = b; b = ABS67(t);`), keeps both copies and their registers (10
+  to 4 aligned). Reading a later component into an earlier one's variable
+  keeps the later copy and loses the earlier; found by a sweep over the
+  choices (`tools/sweep.py edits` with a generated spec), not by hand.
 
   **Solved case** (chunk_60's `func_8008A250`, a maximum taken against a
   copy, `addu $a0, $a2, $zero` after a division): `k = s; if (u < k) u =

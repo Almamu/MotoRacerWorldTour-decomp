@@ -1235,10 +1235,14 @@ void func_80098E9C(Vec67 *v) {
 }
 
 #ifdef NON_MATCHING
-// 10 off aligned (from 33): each component's value is loaded into one
-// register and copied into another ($a1, which it is used from) in the
-// original, the copy missing here; each value stored once after its if/else
-// (r) and the absolute value in a local (a) gave the original's order.
+// 4 off aligned (from 10; 25 by position, from 61): the original loads each
+// component into one register and copies it into another ($a1, which it is
+// used from), the absolute value taken in the load's register. Each value
+// stored once after its if/else (r); the next component read before the
+// previous one's store into a variable of its own and copied into t (the
+// store keeps combine off the copy), the abs back into that variable for x
+// (a) and y (b), z's into a. Left: z's copy (z read into a keeps it, but
+// x's is lost).
 /* v scaled to a length of 1 << s. */
 void func_80098F94(Vec67 *v, int s) {
     int len = func_8009923C(v);
@@ -1258,25 +1262,28 @@ void func_80098F94(Vec67 *v, int s) {
     }
     if (len) {
         int lim = 1 << (30 - s);
-        int t, r, a;
+        int t, r, a, b, c;
 
-        t = v->x;
+        a = v->x;
+        t = a;
         a = ABS67(t);
         if (a < lim) {
             r = (t << s) / len;
         } else {
             r = func_80097A68(t, s, len);
         }
+        b = v->y;
         v->x = r;
-        t = v->y;
-        a = ABS67(t);
-        if (a < lim) {
+        t = b;
+        b = ABS67(t);
+        if (b < lim) {
             r = (t << s) / len;
         } else {
             r = func_80097A68(t, s, len);
         }
+        c = v->z;
         v->y = r;
-        t = v->z;
+        t = c;
         a = ABS67(t);
         if (a < lim) {
             r = (t << s) / len;
