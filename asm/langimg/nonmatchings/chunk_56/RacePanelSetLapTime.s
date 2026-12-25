@@ -1,6 +1,6 @@
-nonmatching func_80082FA8, 0xD0
+nonmatching RacePanelSetLapTime, 0xD0
 
-glabel func_80082FA8
+glabel RacePanelSetLapTime
     /* 717B8 80082FA8 E0FFBD27 */  addiu      $sp, $sp, -0x20
     /* 717BC 80082FAC 21308000 */  addu       $a2, $a0, $zero
     /* 717C0 80082FB0 1000B0AF */  sw         $s0, 0x10($sp)
@@ -57,4 +57,4 @@ glabel func_80082FA8
     /* 7187C 8008306C 1000B08F */  lw         $s0, 0x10($sp)
     /* 71880 80083070 0800E003 */  jr         $ra
     /* 71884 80083074 2000BD27 */   addiu     $sp, $sp, 0x20
-endlabel func_80082FA8
+endlabel RacePanelSetLapTime

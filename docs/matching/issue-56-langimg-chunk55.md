@@ -428,7 +428,7 @@ Two of the functions with nine saved registers, both parked:
   (chunk_46's `BikeSoundUpdate`, chunk_47's `func_80070E40`, chunk_48's
   `func_800716A0` and `func_80071ED8`, chunk_49b's `func_80075058`,
   chunk_53's `func_8007C780`, this chunk's `func_800806D4`, chunk_56's
-  `func_800826BC`, `func_80082BEC` and `func_80082FA8`): none of them
+  `func_800826BC`, `RacePanelSetLapTimes` and `RacePanelSetLapTime`): none of them
   differs in a block with two or three local quantities. The differences
   are in global alloc (saved registers, or values spanning a branch), in
   scheduling (`func_8007C780`), or in blocks of four or more locals

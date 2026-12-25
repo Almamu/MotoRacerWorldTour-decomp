@@ -6,6 +6,7 @@
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
 #include "langimg/bike.h"
+#include "langimg/racepanel.h"
 
 // Codegen: func_80034D60 matches only with this declared void (its result
 // unused; vecmath.h's returns m)
@@ -111,16 +112,11 @@ struct View17 {
 struct Num17 {
     u8 m_00[0x10];
 };
-struct Hud17 {
-    u8 m_00[0x90];
-    char m_90[8];
-};
 struct Racer17 {
     u8 m_00[0x30];
     Bike17 *m_30;
     u8 m_34[0x534];
 };
-extern Hud17 *D_800C89F4;
 extern int D_800C4D78;
 void func_8006139C(void *a, int f);
 int SfxPlay(int id, int a);
@@ -389,7 +385,7 @@ void func_80033E4C(View17 *v, Rider17 *r) {
     int i = 0;
 
     if (v->m_00) {
-        s8 *str = (s8 *)D_800C89F4->m_90;
+        s8 *str = (s8 *)gRacePanel->m_speed;
         Bike17 *b = r->m_30;
         int k;
         Racer17 *me;

@@ -1,6 +1,6 @@
-nonmatching func_80082BEC, 0x1B8
+nonmatching RacePanelSetLapTimes, 0x1B8
 
-glabel func_80082BEC
+glabel RacePanelSetLapTimes
     /* 713FC 80082BEC B8FFBD27 */  addiu      $sp, $sp, -0x48
     /* 71400 80082BF0 0D80023C */  lui        $v0, %hi(gGameMode)
     /* 71404 80082BF4 405F428C */  lw         $v0, %lo(gGameMode)($v0)
@@ -123,4 +123,4 @@ glabel func_80082BEC
     /* 715A8 80082D98 2000B08F */  lw         $s0, 0x20($sp)
     /* 715AC 80082D9C 0800E003 */  jr         $ra
     /* 715B0 80082DA0 4800BD27 */   addiu     $sp, $sp, 0x48
-endlabel func_80082BEC
+endlabel RacePanelSetLapTimes

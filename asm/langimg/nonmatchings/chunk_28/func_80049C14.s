@@ -611,8 +611,8 @@ glabel func_80049C14
     /* 38D70 8004A560 F001A2AF */  sw         $v0, 0x1F0($sp)
     /* 38D74 8004A564 84002226 */  addiu      $v0, $s1, 0x84
     /* 38D78 8004A568 F401A3AF */  sw         $v1, 0x1F4($sp)
-    /* 38D7C 8004A56C 0D80033C */  lui        $v1, %hi(D_800C89F4)
-    /* 38D80 8004A570 F4896324 */  addiu      $v1, $v1, %lo(D_800C89F4)
+    /* 38D7C 8004A56C 0D80033C */  lui        $v1, %hi(gRacePanel)
+    /* 38D80 8004A570 F4896324 */  addiu      $v1, $v1, %lo(gRacePanel)
     /* 38D84 8004A574 F801A2AF */  sw         $v0, 0x1F8($sp)
     /* 38D88 8004A578 0D80023C */  lui        $v0, %hi(D_800C89F8)
     /* 38D8C 8004A57C F8894224 */  addiu      $v0, $v0, %lo(D_800C89F8)

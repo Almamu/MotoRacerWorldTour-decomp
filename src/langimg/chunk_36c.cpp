@@ -7,6 +7,7 @@
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
 #include "langimg/race.h"
+#include "langimg/racepanel.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -388,7 +389,6 @@ extern int D_800D5F70[];
 extern Mark36 D_800D5E68[];
 extern int D_800CA940;
 extern int D_800CA94C;
-extern void *D_800C89F4;
 extern void *D_800C89FC;
 extern void *D_800C8A00;
 extern int D_800C6770[2];
@@ -421,7 +421,6 @@ void func_8004C38C(CModuleMr3 *o);
 void func_8005BEC4(CModuleMr3 *o);
 void func_8005B8D0(CModuleMr3 *o, RaceEntry *b, int n, int k);
 void func_8005148C(RaceEntry *b, void *e);
-void func_80082904(void *g, CModuleMr3 *o);
 void func_8008386C(void *t, int i);
 void func_80083A44(void *t, int i);
 void *memset(void *d, int c, unsigned n);
@@ -741,7 +740,7 @@ void func_8005A59C(CModuleMr3 *o) {
         for (i = 1; i >= 0; i--) {
             FrustumSetView(&o->m_49C[i], o->m_49C[i].m_farMax, o->m_49C[i].m_baseHalfFov, 0x800, 0);
         }
-        func_80082904(D_800C89F4, o);
+        RacePanelSetup(gRacePanel, o);
         for (i = 1; i >= 0; i--) {
             D_800C6770[i] = -1;
             if (D_800C89FC) {

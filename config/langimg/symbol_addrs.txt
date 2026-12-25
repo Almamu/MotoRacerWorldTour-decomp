@@ -1392,6 +1392,25 @@ SkidMarksCull = 0x80020AE4; // type:func
 SkidMarksDrawSeen = 0x80020C48; // type:func
 gSkidMarks = 0x800C5E10;
 
+// The race panel (chunk_56, include/langimg/racepanel.h): the texts the race's
+// HUD shows, each player's lap, place, lap times and speed, and the race's lap
+// time, best lap, racers and laps (gRacePanel, an SDF variable). Plain names: no
+// class is known
+RacePanelSetUnits = 0x8008267C; // type:func
+RacePanelClear = 0x80082840; // type:func
+RacePanelSetup = 0x80082904; // type:func
+RacePanelSetRacers = 0x80082A8C; // type:func
+RacePanelSetBest = 0x80082B14; // type:func
+RacePanelSetTopSpeed = 0x80082B64; // type:func
+RacePanelSetLapTimes = 0x80082BEC; // type:func
+RacePanelSetPlace = 0x80082DA4; // type:func
+RacePanelSetSpeed = 0x80082DE4; // type:func
+RacePanelSetIcon = 0x80082E74; // type:func
+RacePanelSetLap = 0x80082F1C; // type:func
+RacePanelSetLapTime = 0x80082FA8; // type:func
+RacePanelUpdateRow = 0x80083078; // type:func
+gRacePanel = 0x800C89F4;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

@@ -3,6 +3,7 @@
 #include "langimg/display.h"
 #include "langimg/timer.h"
 #include "langimg/gamestate.h"
+#include "langimg/racepanel.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-35-langimg-chunk34.md). */
@@ -227,12 +228,10 @@ void func_80057814(Own34 *o, int k, Bike34 *b, int g, int f);
 void func_80056F64(Own34 *o, int k, Bike34 *b);
 int func_80056CD4(Own34 *o, int k, Bike34 *b);
 void func_80056F64(Own34 *o, int k, Bike34 *b);
-extern void *D_800C89F4;
 extern char D_800C687C[];
 extern char D_800C688C[];
 extern char D_800C689C[];
 int func_80050D7C(Run34 *r, int k);
-void func_80082B14(void *p, Own34 *o);
 void *func_80053198(Own34 *o, int i);
 Text34 *func_800841BC(void *n, int i, int force);
 void *func_8005C424(Own34 *o, int x);
@@ -886,7 +885,7 @@ void func_80056F64(Own34 *o, int k, Bike34 *b) {
             if (kind == 1 && func_80050D7C(o->m_378, k)) {
                 int idx;
 
-                func_80082B14(D_800C89F4, o);
+                RacePanelSetBest(gRacePanel, (CModuleMr3 *)(void *)o);
                 o->m_490 = kind;
                 idx = b->m_43;
                 if (!o->m_304 && idx != -1) {

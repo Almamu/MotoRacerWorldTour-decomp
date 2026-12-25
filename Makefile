@@ -169,7 +169,7 @@ langimg.chunk_25_CFLAGS := -fmove-all-movables
 langimg.chunk_25_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_56_GCC  := 2.91.66-psx
 langimg.chunk_56_CFLAGS := -fmove-all-movables
-langimg.chunk_56_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C89F4,D_800C89F8,D_800CBD48,D_800CBD58,D_800CBD5C,D_800CBD60,D_800CBD64
+langimg.chunk_56_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRacePanel,D_800C89F8,D_800CBD48,D_800CBD58,D_800CBD5C,D_800CBD60,D_800CBD64
 langimg.chunk_31_GCC  := 2.91.66-psx
 langimg.chunk_31_CFLAGS := -fmove-all-movables
 langimg.chunk_31_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=

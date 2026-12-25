@@ -119,9 +119,9 @@ glabel func_8005215C
     /* 40B18 80052308 0D9C020C */  jal        func_800A7034
     /* 40B1C 8005230C 21284002 */   addu      $a1, $s2, $zero
     /* 40B20 80052310 FFFF0524 */  addiu      $a1, $zero, -0x1
-    /* 40B24 80052314 0D80043C */  lui        $a0, %hi(D_800C89F4)
-    /* 40B28 80052318 F489848C */  lw         $a0, %lo(D_800C89F4)($a0)
-    /* 40B2C 8005231C 1E0C020C */  jal        func_80083078
+    /* 40B24 80052314 0D80043C */  lui        $a0, %hi(gRacePanel)
+    /* 40B28 80052318 F489848C */  lw         $a0, %lo(gRacePanel)($a0)
+    /* 40B2C 8005231C 1E0C020C */  jal        RacePanelUpdateRow
     /* 40B30 80052320 21304002 */   addu      $a2, $s2, $zero
     /* 40B34 80052324 70044826 */  addiu      $t0, $s2, 0x470
     /* 40B38 80052328 1800A8AF */  sw         $t0, 0x18($sp)
