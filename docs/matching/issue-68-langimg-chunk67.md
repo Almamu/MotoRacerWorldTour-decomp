@@ -14,7 +14,7 @@ The game's maths library.
 
 One file, `src/langimg/chunk_67.cpp`, 0x80097128-0x800990E8.
 
-30 functions: 27 match, 3 are parked, none is still asm (after group 5, wave 3).
+30 functions: 29 match, 1 is parked, none is still asm.
 
 ## The settings
 
@@ -79,7 +79,7 @@ globals.
 | `func_80098D1C` | matches | a random number |
 | `func_80098DD4`, `func_80098E38` | match | minima and maxima |
 | `func_80098E9C` | matches | a normalisation to 4096 |
-| `func_80098F94` | parked | a scaling to `1 << s`: one copy (4 off aligned) |
+| `func_80098F94` | matches | a scaling to `1 << s` |
 
 ## Second pass
 
@@ -367,3 +367,11 @@ Workarounds in matched functions:
   A 30-minute permuter run from the new form: its best (2 aligned) adds a
   copy of z's abs (`a = ABS67(t); b = a; if (b < lim)`), which gives z's
   registers but not its copy; not committed (a junk temporary).
+
+## Group 2ae, wave 4
+
+- `func_80098F94` matches, from 4 off aligned, as chunk_68's
+  `func_800990E8` (the same code; see that write-up): the halving into the
+  function's `r`, `b` and `a`, shifted before the stores (`r = v->x >> 1;`
+  ...; shifted at the stores, 4), z's abs back into `c`, and each call's
+  result through `a` (`r = a = func_80097A68(t, s, len);`).

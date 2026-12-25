@@ -7,7 +7,7 @@ then the main loop), and a two-player menu: its slots' callbacks, its
 settings copied out, and the players' HUD each frame. One file,
 `src/langimg/chunk_68.cpp`, 0x800990E8-0x8009B17C.
 
-47 functions: 43 match, 4 are parked.
+47 functions: 44 match, 3 are parked.
 
 ## The settings
 
@@ -56,7 +56,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800990E8` | parked | the normaliser: one copy (4 off aligned) |
+| `func_800990E8` | matches | the normaliser |
 | `func_8009923C`, `func_8009931C` | match | the length (32-bit root with the GTE's count; 64-bit root) |
 | `func_800993C8` | parked | the squared length: the first low words' registers (4 aligned with a pin) |
 | `func_80099454` | matches | the squared length, shifted |
@@ -452,3 +452,42 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   first carry, `c` the second low sum (matching_techniques.md, "Every
   valid assignment, not pairwise merges"). A 10-minute `-j1` permuter run
   on the 3-off form, stopped once the sweep matched, found nothing.
+
+## Group 2ae, wave 4 (second PR)
+
+- `func_800993C8` (4 aligned with the `$a1` pin). The same
+  every-assignment spec without the pin: copy before the second carry
+  (2299 variants, four statement orders) 8 at best, no copy; the carry
+  before the copy (`c = tl < s; r = tl;`, six orders with or without the
+  high sum's `do { } while (0)`, 2190) 7, every instruction and the
+  order the original's. A `-j1` permuter run on that (13 minutes)
+  suggested the second high word in a variable of its own (`SQR64(l2,
+  h2, v->vy); hs = h + h2;`, through a junk identity inline): 6, unpinned
+  and natural. Left: the first low word in `$a1` and the second in `$a2`
+  (the original's `$v1`/`$a1`), and the third in `$a1`. Every assignment
+  from there with `h2` free (3104 variants) and a 30-minute `-j1` permuter
+  run on the 6 form: nothing better (its "ties" read uninitialised
+  temporaries). The original's own grouping (`$v1` the first and third
+  low words, the sum and the second carry; `$a1` the second low word, the
+  first carry and the result) needs the copy before the carry, and then
+  CSE folds the copy (`do { } while (0)` around any one of the four
+  statements: 9 to 13). The pinned form stays.
+- `func_800990E8` matches, from 4 off aligned (and chunk_67's
+  `func_80098F94`, the same code). First, sweeps of the halving's
+  variables: with the halving (`n < 0`) into the function's `r`, `b` and
+  `a` (`r = v->vx >> 1; b = v->vy >> 1; a = v->vz >> 1;`, then the
+  stores) and vz's abs back into its load's `c` (as vx's and vy's), vz's
+  copy stays but vx's goes: 2 aligned (61 by position). vx's load and abs
+  in any of `a` to `d` with vz's anywhere (1280 choices over five
+  halvings), `lim` computed between vx's load and copy, or any
+  declaration order (720): still 2. Then a `-j1` permuter run (about 20
+  minutes, stopped once it matched) from that form: the call's result
+  through `a` (`a = func_80097A68(x, sh, n); r = a;`, written `r = a =
+  ...`, in each
+  else). `a` set in vz's block (as the old form's vz abs did) is what kept
+  vx's copy: the abs into `a` there costs vz's copy, the call's result
+  doesn't. In vz's else alone it matches too; it is in all three, as the
+  three blocks are written alike. Either change alone: 4 and 2. An earlier
+  30-minute run from the permuter's old junk candidate (`a = ABS(x); b =
+  a;`) gave only wrong-meaning code; declaration orders on the old form
+  (792): no better.

@@ -1234,43 +1234,37 @@ void func_80098E9C(Vec67 *v) {
     }
 }
 
-#ifdef NON_MATCHING
-// 4 off aligned (from 10; 25 by position, from 61): the original loads each
+// As chunk_68's func_800990E8 (the same code). The original loads each
 // component into one register and copies it into another ($a1, which it is
-// used from), the absolute value taken in the load's register. Each value
-// stored once after its if/else (r); the next component read before the
-// previous one's store into a variable of its own and copied into t (the
-// store keeps combine off the copy), the abs back into that variable for x
-// (a) and y (b), z's into a. Left: z's copy (z read into a keeps it, but
-// x's is lost).
+// used from), the abs taken in the load's register: the next component read
+// before the previous one's store into a variable of its own, copied into t
+// and its abs back into that variable (a, b, c). The halving into the
+// function's r, b and a keeps z's copy, and the call's result through a (r =
+// a = ...) keeps x's.
 /* v scaled to a length of 1 << s. */
 void func_80098F94(Vec67 *v, int s) {
     int len = func_8009923C(v);
+    int lim;
+    int t, r, a, b, c;
 
     if (len < 0) {
-        int x;
-        int y;
-        int z;
-
         len = (u32)len >> 1;
-        x = v->x;
-        y = v->y;
-        z = v->z;
-        v->x = x >> 1;
-        v->y = y >> 1;
-        v->z = z >> 1;
+        r = v->x >> 1;
+        b = v->y >> 1;
+        a = v->z >> 1;
+        v->x = r;
+        v->y = b;
+        v->z = a;
     }
     if (len) {
-        int lim = 1 << (30 - s);
-        int t, r, a, b, c;
-
+        lim = 1 << (30 - s);
         a = v->x;
         t = a;
         a = ABS67(t);
         if (a < lim) {
             r = (t << s) / len;
         } else {
-            r = func_80097A68(t, s, len);
+            r = a = func_80097A68(t, s, len);
         }
         b = v->y;
         v->x = r;
@@ -1279,20 +1273,17 @@ void func_80098F94(Vec67 *v, int s) {
         if (b < lim) {
             r = (t << s) / len;
         } else {
-            r = func_80097A68(t, s, len);
+            r = a = func_80097A68(t, s, len);
         }
         c = v->z;
         v->y = r;
         t = c;
-        a = ABS67(t);
-        if (a < lim) {
+        c = ABS67(t);
+        if (c < lim) {
             r = (t << s) / len;
         } else {
-            r = func_80097A68(t, s, len);
+            r = a = func_80097A68(t, s, len);
         }
         v->z = r;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80098F94);
-#endif
