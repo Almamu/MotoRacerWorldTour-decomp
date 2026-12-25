@@ -7,23 +7,19 @@
 #include "langimg/timer.h"
 #include "langimg/bike.h"
 #include "langimg/hud.h"
+#include "langimg/rumble.h"
 
 /* (docs/matching/issue-45-langimg-chunk44.md) */
 
 extern "C" {
-extern int D_800D11C0[];
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 
 void func_8006973C(int a, short *v);
-void func_80069A88(int *p);
-extern int D_800D11B0[], D_800D11B8[], D_800D11C8[];
 void func_800B031C(int a, int b);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);
 
-void func_80069ACC(void);
-int *func_80069A28(int *p);
 extern u8 D_800C885C, D_800C885D;
 extern int D_800C8860;
 extern int D_800CC030[];
@@ -35,9 +31,6 @@ extern u8 D_800C89D4, D_800C89D5;
 void func_80080F8C(void);
 void func_80080040(int font, char *s, int x, int y, short *h);
 void func_80079AE4(void *m, int scale);
-extern int D_800D11A8[];
-extern int D_800B8788[][8];
-void func_80069B24(void);
 struct Shk44 {
     u8 m_00[0xC2];
     s8 m_C2; // a strong shake
@@ -53,12 +46,6 @@ struct Ply44 {
     Shk44 m_190;
 };
 int func_80030CF0(CobjetMotoHumain *b);
-// Two counters per player for the pad's vibration
-struct Rumble44 {
-    int m_00[2]; // counts up to 75
-    int m_08[2]; // a second count, set to 2 or 3
-};
-void func_80069C28(Rumble44 *st, int i, Ply44 *p);
 // ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
 // bytes), as a statement expression (HudFeedDraw's link registers need it)
 #define ADD_PRIM44_E(ot, p) \
@@ -302,127 +289,138 @@ void MotorApplySetup(MotorConfig *s, int i, Motor *m) {
     MotorInit(m);
 }
 
-int *func_80069A28(int *p) {
+// rumble.h's gRumbleOn and gRumbleStep read as arrays: their addresses built apart, as the
+// original's (as words, the functions' registers change)
+extern "C" int gRumbleOnArr[] asm("gRumbleOn");
+extern "C" int gRumbleStepArr[] asm("gRumbleStep");
+
+Rumble *RumbleInit(Rumble *p) {
     int i;
 
-    D_800D11C8[0] = 0;
+    gRumbleStepArr[0] = 0;
     for (i = 0; i < 2; i++) {
-        D_800D11B8[i] = 1;
+        gRumbleEnabled[i] = 1;
     }
-    D_800D11B0[0] = 0;
-    func_80069A88(p);
+    gRumbleOnArr[0] = 0;
+    RumbleReset(p);
     return p;
 }
 
-void func_80069A88(int *p) {
+void RumbleReset(Rumble *p) {
     int i;
 
     for (i = 0; i < 2; i++) {
-        D_800D11C0[i] = 0;
-        p[i] = 0x4B;
-        p[i + 2] = 6;
+        gRumblePattern[i] = 0;
+        p->m_since[i] = 0x4B;
+        p->m_fade[i] = 6;
     }
 }
 
-void func_80069ACC(void) {
+void RumbleStop(Rumble *p) {
     int i;
 
-    D_800D11B0[0] = 0;
+    gRumbleOnArr[0] = 0;
     for (i = 0; i < 2; i++) {
-        D_800D11B8[i] = 0;
+        gRumbleEnabled[i] = 0;
         func_800B031C(i, 0);
     }
 }
 
-/* Each frame (a callback): each channel that's on gets its pattern's step from D_800B8788, or 0
+/* Each frame (a callback): each channel that's on gets its pattern's step from gRumblePatterns, or 0
  * while they're off; the step counts to 8. */
-void func_80069B24(void) {
+void RumbleVSync(void) {
     int i;
-    int on = D_800D11B0[0];
+    int on = gRumbleOnArr[0];
 
     for (i = 0; i < 2; i++) {
         if (on) {
-            if (D_800D11B8[i]) {
-                func_800B031C(i, D_800B8788[D_800D11C0[i]][D_800D11C8[0]] | (D_800D11A8[i] << 8));
+            if (gRumbleEnabled[i]) {
+                func_800B031C(i, gRumblePatterns[gRumblePattern[i]][gRumbleStepArr[0]] |
+                                     (gRumbleStrength[i] << 8));
             }
-        } else if (D_800D11B8[i]) {
+        } else if (gRumbleEnabled[i]) {
             func_800B031C(i, 0);
         }
     }
-    D_800D11C8[0] = (D_800D11C8[0] + 1) & 7;
+    gRumbleStepArr[0] = (gRumbleStepArr[0] + 1) & 7;
 }
 
-/* Player i's pad vibration picked each frame, while it's on: its pattern (D_800D11C0) and
- * strength (D_800D11A8) from the bike's speed, a jump, a landing and a crash; st holds two
- * counters per player (st->m_00[i] up to 75, st->m_08[i]). */
-void func_80069C28(Rumble44 *st, int i, Ply44 *p) {
+// The racer as the vibration reads it (a cast at each use: a local copy takes other registers)
+#define PLY44(e) ((Ply44 *)(e))
+
+/* Player i's pad vibration picked each frame, while it's on: its pattern (gRumblePattern) and
+ * strength (gRumbleStrength) from the bike's speed, a jump, a landing and a crash; st holds two
+ * counters per player (st->m_since[i] up to 75, st->m_fade[i]). */
+void RumbleUpdate(Rumble *st, int i, RaceEntry *e) {
     int lvl = 0xFF;
     int any;
     CobjetMotoHumain *b;
 
-    if (!D_800D11B8[i]) {
+    if (!gRumbleEnabled[i]) {
         return;
     }
     any = 0;
-    if (!p->m_189) {
-        st->m_00[i] = 75;
-        D_800D11C0[i] = 0;
-        D_800D11A8[i] = 0;
+    if (!PLY44(e)->m_189) {
+        st->m_since[i] = 75;
+        gRumblePattern[i] = 0;
+        gRumbleStrength[i] = 0;
     }
-    if (p->m_189 && st->m_00[i] == 75) {
+    if (PLY44(e)->m_189 && st->m_since[i] == 75) {
         any = 1;
         lvl = 0x6F;
-        D_800D11C0[i] = 5;
-        st->m_00[i] = 0;
+        gRumblePattern[i] = 5;
+        st->m_since[i] = 0;
     }
-    b = p->m_30;
+    b = PLY44(e)->m_30;
     if (func_80030CF0(b)) {
         if (b->m_10C > 0x5000) {
-            D_800D11C0[i] = b->m_10C / 81920 + 1;
-            D_800D11C0[i] = D_800D11C0[i] < 0 ? 0 : D_800D11C0[i] > 6 ? 6 : D_800D11C0[i];
+            gRumblePattern[i] = b->m_10C / 81920 + 1;
+            gRumblePattern[i] = gRumblePattern[i] < 0   ? 0
+                                : gRumblePattern[i] > 6 ? 6
+                                                        : gRumblePattern[i];
             any = 1;
         } else {
-            D_800D11C0[i] = 0;
+            gRumblePattern[i] = 0;
             any = 0;
         }
     }
-    if (b->m_5B && st->m_00[i] == 75) {
-        D_800D11C0[i] = 3;
+    if (b->m_5B && st->m_since[i] == 75) {
+        gRumblePattern[i] = 3;
         any = 1;
-        st->m_08[i] = 2;
-        D_800D11A8[i] = lvl;
+        st->m_fade[i] = 2;
+        gRumbleStrength[i] = lvl;
     }
-    if (st->m_08[i] < 5 && st->m_00[i] == 75) {
-        D_800D11C0[i] = 5;
-        D_800D11A8[i] = lvl - st->m_08[i] * 2;
-        st->m_08[i]++;
+    if (st->m_fade[i] < 5 && st->m_since[i] == 75) {
+        gRumblePattern[i] = 5;
+        gRumbleStrength[i] = lvl - st->m_fade[i] * 2;
+        st->m_fade[i]++;
         any = 1;
     }
-    if (st->m_00[i] < 75) {
-        Shk44 *q = &p->m_190;
+    if (st->m_since[i] < 75) {
+        Shk44 *q = &PLY44(e)->m_190;
 
         if (q->m_C3) {
-            D_800D11C0[i] = 6;
-            st->m_08[i] = 3;
-        } else if (st->m_08[i] <= 0) {
-            D_800D11C0[i] = 0;
+            gRumblePattern[i] = 6;
+            st->m_fade[i] = 3;
+        } else if (st->m_fade[i] <= 0) {
+            gRumblePattern[i] = 0;
         }
         if (q->m_C2) {
-            D_800D11A8[i] = 0x40;
+            gRumbleStrength[i] = 0x40;
         } else {
-            D_800D11A8[i] = 0x10;
+            gRumbleStrength[i] = 0x10;
         }
-        st->m_00[i]++;
+        st->m_since[i]++;
         any = 1;
-        if (--D_800D11C0[i] <= 0) {
-            D_800D11C0[i] = 0;
+        if (--gRumblePattern[i] <= 0) {
+            gRumblePattern[i] = 0;
         }
-        if (st->m_00[i] == 75) {
-            st->m_08[i] = 0;
+        if (st->m_since[i] == 75) {
+            st->m_fade[i] = 0;
         }
     }
     if (!any) {
-        D_800D11C0[i] = 0;
+        gRumblePattern[i] = 0;
     }
 }
 

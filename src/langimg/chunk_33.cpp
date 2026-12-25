@@ -12,6 +12,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/rumble.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -848,7 +849,6 @@ struct Hud33 {
     u8 m_00[0x170];
     int m_170; // a countdown
 };
-extern int D_800D11B0;
 extern void *gModuleAdding;
 extern void *gRace;
 extern int gHud;
@@ -897,9 +897,9 @@ int func_800549EC(Race33 *o) {
     int a, v;
 
     if (!o->m_304) {
-        D_800D11B0 = 1;
+        gRumbleOn = 1;
     } else {
-        D_800D11B0 = 0;
+        gRumbleOn = 0;
     }
     gRace = gModuleAdding;
     func_80044DFC(o);

@@ -4,6 +4,7 @@
 #include "langimg/strutil.h"
 #include "langimg/module.h"
 #include "langimg/timer.h"
+#include "langimg/rumble.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: more of
  * chunk_23's named objects (docs/matching/issue-25-langimg-chunk24.md). */
@@ -132,7 +133,6 @@ extern char D_800C5164[];
 extern char D_800C516C[];
 extern int gGameMode;
 extern int D_800D5F60;
-extern int D_800D11B0;
 extern char D_800C5188[];
 extern char D_800C5194[];
 extern char D_800C51A0[];
@@ -188,7 +188,7 @@ void func_8004185C(CModuleGameMenu *o, Race *r) {
     int f;
 
     SfxStopRace();
-    D_800D11B0 = 0;
+    gRumbleOn = 0;
     o->m_13C = 3;
     if (func_80044AFC(o->m_A8, 0)) {
         s = o->m_A0;
@@ -676,7 +676,7 @@ void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
     f &= ~8;
     s->m_flags = f;
     SfxStopRace();
-    D_800D11B0 = 0;
+    gRumbleOn = 0;
     v = &o->m_vtable[24];
     ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
     v = &o->m_vtable[22];

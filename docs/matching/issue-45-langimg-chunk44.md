@@ -48,7 +48,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 
 - `HudItemDraw` and `HudSpriteDraw` match: both are virtual functions that pass their second argument on untouched (`HudItemDraw(o, a)` calls the vtable's entry 7 with it), and the entry's function returns nothing.
 - `HudListFirstFree` matches: the list's first item tested before a `do` loop counting down (`if (!*p++) { r = 0; goto done; } do {...} while (*p++);`).
-- New: `func_80069B24` (the channels' pattern steps each frame), `HudTextDrawAt` (a text sound drawn), `HudTextPoolAdd` (a text kept in the buffer: the sound's address as `(r * 5 << 4) + base`), `HudTextPoolRemove` (a text taken out), `HudListAddText` (a text sound added: its five stores in the order x, y, colour, -1, index, found by trying all 120), `HudListUpdate` (expired sounds removed, a `do` loop) and `HudListDraw` (a player's sounds drawn) match.
+- New: `RumbleVSync` (the channels' pattern steps each frame), `HudTextDrawAt` (a text sound drawn), `HudTextPoolAdd` (a text kept in the buffer: the sound's address as `(r * 5 << 4) + base`), `HudTextPoolRemove` (a text taken out), `HudListAddText` (a text sound added: its five stores in the order x, y, colour, -1, index, found by trying all 120), `HudListUpdate` (expired sounds removed, a `do` loop) and `HudListDraw` (a player's sounds drawn) match.
 - `HudFeedDraw` (a group drawn with a box over its view) is written and parked, 36 off: the packets' constants and `ADD_PRIM`'s registers.
 
 ## Group 3
@@ -78,7 +78,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   (`m->m_40 = v; m->m_40 = MULSHIFT(m->m_40, sc, 12);`), and the last
   value an `int` stored to the short `m_26` and read back for the
   division (`m->m_26 = k; m->m_26 = (m->m_26 << 12) / m->m_34;`).
-- **`func_80069C28`** (a player's pad vibration picked each frame: the
+- **`RumbleUpdate`** (a player's pad vibration picked each frame: the
   pattern from the bike's speed, a landing, a crash's shake, with two
   counters per player) is written and parked, 145 off, a first draft with
   the original's tests and stores. The original keeps the player's index
@@ -172,12 +172,12 @@ in a local (`grey = 0x808080`) so it's loaded before the code word
 off without any one).
 
 The greedy pass kept, parked: `func_800692EC` (82 to 58: `v = a; v /=
-4;` and a `do` around the bike's store), `func_80069C28` (145 to 123: a
+4;` and a `do` around the bike's store), `RumbleUpdate` (145 to 123: a
 `do` around `st[i]++`, two independent stores swapped).
 
 ### Wave 8 (group 3l), second batch
 
-The aligned sweep kept: `func_80069C28` (a `do` around `D_800D11C0[i] =
+The aligned sweep kept: `RumbleUpdate` (a `do` around `gRumblePattern[i] =
 5`, 83 to 80 aligned).
 
 ### Wave 8 (group 3l), third batch
@@ -186,7 +186,7 @@ The safe sweep kept: `func_800692EC` (33 to 32 aligned, a split).
 
 ## Wave 9 (group 3m)
 
-`func_80069C28` (73 aligned to 69): the original reads the two shake flags
+`RumbleUpdate` (73 aligned to 69): the original reads the two shake flags
 through `&p->m_190` (`addiu $a2, $s6, 0x190`, then `lb $v0, 0xC3($a2)`).
 That inner struct is now named `Shk44`, and the C reads it through a
 pointer, `Shk44 *q = &p->m_190;`. `--fields` reported these as 0xC2/0xC3
@@ -202,9 +202,9 @@ halving done in place in `$s0`.
 
 ## Wave 10 (group 3n)
 
-The greedy sweep (aligned): `func_80069C28` 69 to 66 aligned with a `do`
-around `st[2 + i]++`. Its swap of the `D_800D11C0[i] = 0` and
-`D_800D11A8[i] = 0` stores (64) was dropped: the original stores them
+The greedy sweep (aligned): `RumbleUpdate` 69 to 66 aligned with a `do`
+around `st[2 + i]++`. Its swap of the `gRumblePattern[i] = 0` and
+`gRumbleStrength[i] = 0` stores (64) was dropped: the original stores them
 in the C's order.
 
 `func_800692EC` (30 aligned): the clamp of `-v` through a temporary
@@ -224,7 +224,7 @@ clamp through a temporary 32-34, `v = a / 4` 52.
 
 ## Wave 12 (group 3p)
 
-`func_80069C28` matches (125 off, 66 aligned, to 0):
+`RumbleUpdate` matches (125 off, 66 aligned, to 0):
 - The two counters per player as a struct of two arrays (`Rumble44`,
   `st->m_00[i]` and `st->m_08[i]`) in place of `int *st` with `st[i]` and
   `st[2 + i]`: the original adds the index to the base (`addu $v0, $s4,
@@ -233,10 +233,10 @@ clamp through a temporary 32-34, `v = a / 4` 52.
 - The strength's ternary as an `if`/`else` with a store in each arm
   (the original builds the address in both arms and stores once after
   the join), the landing's pulse in the original's order
-  (`D_800D11C0[i] = 5` first, then the strength from `st->m_08[i]`,
+  (`gRumblePattern[i] = 5` first, then the strength from `st->m_08[i]`,
   reloaded after that store), and the earlier sweeps' `do`s dropped: 49
   to 1.
-- `any = 1` after the jump's `D_800D11C0[i] = 3`: 0.
+- `any = 1` after the jump's `gRumblePattern[i] = 3`: 0.
 
 ## Wave 17 (group 3u)
 

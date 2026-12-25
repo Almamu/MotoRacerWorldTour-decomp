@@ -331,7 +331,8 @@ them, `sound.h`'s own declarations clashing with vecmath.h's) and `replay.h` (ch
 `ReplayPath`, each on `bitstream.h`'s `BitStream`, chunk_66's bit stream: values of a
 few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: `gSceneSounds`,
 its players' sets, the sounds playing and their voices) and `bikesound.h` (chunks
-46-47's bikes' sounds: `BikeSound` and its two kinds, `gBikeSounds`). A caller
+46-47's bikes' sounds: `BikeSound` and its two kinds, `gBikeSounds`) and `rumble.h`
+(chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `RumbleUpdate`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -365,6 +366,8 @@ header (the older chunks still have many, each with its comment):
 | chunk_45c | `gSfxMenuNamesSmall`, `gSfxBanksSmall`, `gSfxRaceNamesSmall`, `gSfxReverbsSmall` | sfx.h's tables declared small (an `int`), so each address is one `la` |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in the parked `BikeSoundUpdate`, so CSE doesn't keep its address's high half across the calls |
 | `bikesound.h` | `gBikeSoundsSmall`, `gBikeSoundAVtableSmall`, `gBikeSoundBVtableSmall` | `gBikeSounds` and the two kinds' vtables declared small (an `int`), so each address is one `la` (chunk_47) |
+| chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
+| chunk_38 | `gRumbleEnabled0`, `gRumbleEnabled1` | rumble.h's `gRumbleEnabled[0]` and `[1]` (`D_800D11BC`) as two words, for `func_8005F0D4`'s registers |
 | `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61) |
 | `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72) |
 | `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |

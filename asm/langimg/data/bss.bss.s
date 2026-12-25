@@ -1139,19 +1139,19 @@ nonmatching D_800CC698, 0x4B10
 dlabel D_800CC698
     /* 800CC698 */ .space 0x4B10
 
-nonmatching D_800D11A8, 0x8
+nonmatching gRumbleStrength, 0x8
 
-dlabel D_800D11A8
+dlabel gRumbleStrength
     /* 800D11A8 */ .space 0x08
 
-nonmatching D_800D11B0, 0x8
+nonmatching gRumbleOn, 0x8
 
-dlabel D_800D11B0
+dlabel gRumbleOn
     /* 800D11B0 */ .space 0x08
 
-nonmatching D_800D11B8, 0x4
+nonmatching gRumbleEnabled, 0x4
 
-dlabel D_800D11B8
+dlabel gRumbleEnabled
     /* 800D11B8 */ .space 0x04
 
 nonmatching D_800D11BC, 0x4
@@ -1159,14 +1159,14 @@ nonmatching D_800D11BC, 0x4
 dlabel D_800D11BC
     /* 800D11BC */ .space 0x04
 
-nonmatching D_800D11C0, 0x8
+nonmatching gRumblePattern, 0x8
 
-dlabel D_800D11C0
+dlabel gRumblePattern
     /* 800D11C0 */ .space 0x08
 
-nonmatching D_800D11C8, 0x8
+nonmatching gRumbleStep, 0x8
 
-dlabel D_800D11C8
+dlabel gRumbleStep
     /* 800D11C8 */ .space 0x08
 
 nonmatching gSndWorld, 0x208

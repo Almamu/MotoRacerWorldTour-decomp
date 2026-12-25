@@ -6,6 +6,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/mr3.h"
 #include "langimg/bike.h"
+#include "langimg/rumble.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
@@ -203,7 +204,6 @@ struct Opts38 {
 extern Pick38 *D_800C6FB8; // the picks by index (indexed by bytes)
 extern Set38 D_800C71C4, D_800C725C;
 extern Rider38 D_800C7200, D_800C7298;
-extern int D_800D11B8, D_800D11BC;
 void func_800AFB98(int n);
 void func_8005F0D4(void);
 int func_8001B350(Frame *s, Vector3 *v);
@@ -1035,13 +1035,18 @@ out:
     return r;
 }
 
+// rumble.h's gRumbleEnabled[0] and [1] as two words: written through the array, the
+// stores' addresses are built apart and func_8005F0D4's registers change
+extern "C" int gRumbleEnabled0 asm("gRumbleEnabled");
+extern "C" int gRumbleEnabled1 asm("D_800D11BC");
+
 // The pick of index i
 static inline Pick38 *Pick38At(int i) {
     return *(Pick38 **)((u8 *)&D_800C6FB8 + (i << 2));
 }
 
 void func_8005F0D4(void) {
-    D_800D11B8 = ((Opts38 *)gGameStatePtr)->m_128;
+    gRumbleEnabled0 = ((Opts38 *)gGameStatePtr)->m_128;
     if (((Opts38 *)gGameStatePtr)->m_118 != -1) {
         Set38 *d = &D_800C71C4;
 
@@ -1053,7 +1058,7 @@ void func_8005F0D4(void) {
         *d = Pick38At(((Opts38 *)gGameStatePtr)->m_120)->m_44;
     }
     if (((Opts38 *)gGameStatePtr)->m_16A4) {
-        D_800D11BC = ((Opts38 *)gGameStatePtr)->m_12C;
+        gRumbleEnabled1 = ((Opts38 *)gGameStatePtr)->m_12C;
         if (((Opts38 *)gGameStatePtr)->m_11C != -1) {
             Set38 *d = &D_800C725C;
 
