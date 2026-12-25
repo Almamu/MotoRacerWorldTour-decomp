@@ -622,3 +622,12 @@ each kept swap checked to keep the meaning):
   asm doesn't change the global); written plainly, the second `p =
   (u32 *)D_800C8C70;` goes. The rest of its change (a copy of `left`) is
   noise. 30 minutes, 20,000 iterations.
+
+## Group 5ad: the permuter at -j1
+
+- `func_80083618` from 22 aligned (30 by position) to 16 (23): a
+  35-minute run from the Group 5ac base (26,000 iterations, base score 835 to 745)
+  took the font's slot by address into a local first (`int *f =
+  &(&D_800CBD58)[l->m_00[i]];`, then `*f` as the text call's first
+  argument), which puts the call's arguments in the original's order.
+  Reading the font itself into a local instead is no change (22).

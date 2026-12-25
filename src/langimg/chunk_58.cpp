@@ -722,16 +722,15 @@ void func_800863CC(Cam58 *c, SVec58 *v, int a) {
     c->m_58 = 0;
 }
 
-#ifdef NON_MATCHING
-// Registers: the fraction in $a1 (the original's $a2) and everything after
-// one register over (45 off aligned)
-/* The camera moved along: both pairs interpolated by the time elapsed. */
+/* The camera moved along: both pairs interpolated by the time elapsed. The
+ * second pair's last three products are in their stores (the original's
+ * multiplies there come after the first stores; a permuter hint). */
 void func_80086424(Cam58 *c) {
     int t = D_800D60EC - c->m_50;
     int n;
     int r = 0;
     int f;
-    int d0, d1, d2, d3, d4, d5, d6, d7;
+    int d0, d1, d2, d3, d4;
 
     if (t >= 0) {
         n = c->m_54;
@@ -744,29 +743,21 @@ void func_80086424(Cam58 *c) {
         n = c->m_54;
     }
     f = (r << 12) / n;
-    do {
-        d0 = (c->m_48.x - c->m_40.x) * (short)f;
-    } while (0);
+    d0 = (c->m_48.x - c->m_40.x) * (short)f;
     d1 = (c->m_48.y - c->m_40.y) * (short)f;
     d2 = (c->m_48.z - c->m_40.z) * (short)f;
     d3 = (c->m_48.pad - c->m_40.pad) * (short)f;
     d4 = (c->m_24.x - c->m_1C.x) * (short)f;
-    d5 = (c->m_24.y - c->m_1C.y) * (short)f;
-    d6 = (c->m_24.z - c->m_1C.z) * (short)f;
-    d7 = (c->m_24.pad - c->m_1C.pad) * (short)f;
     c->m_58 = f;
     c->m_0C.x = c->m_40.x + (d0 >> 12);
     c->m_0C.y = c->m_40.y + (d1 >> 12);
     c->m_0C.z = c->m_40.z + (d2 >> 12);
     c->m_0C.pad = c->m_40.pad + (d3 >> 12);
     c->m_14.x = c->m_1C.x + (d4 >> 12);
-    c->m_14.y = c->m_1C.y + (d5 >> 12);
-    c->m_14.z = c->m_1C.z + (d6 >> 12);
-    c->m_14.pad = c->m_1C.pad + (d7 >> 12);
+    c->m_14.y = c->m_1C.y + ((c->m_24.y - c->m_1C.y) * (short)f >> 12);
+    c->m_14.z = c->m_1C.z + ((c->m_24.z - c->m_1C.z) * (short)f >> 12);
+    c->m_14.pad = c->m_1C.pad + ((c->m_24.pad - c->m_1C.pad) * (short)f >> 12);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80086424);
-#endif
 
 // A model's faces (0x1C bytes): their points' indices, colour and flags
 struct Face58 {

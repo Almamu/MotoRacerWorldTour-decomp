@@ -395,10 +395,11 @@ void func_8008350C(Txt57 *t, int i) {
 // techniques); the box's top and bottom computed once gives x and y the
 // original's saved registers ("Saved register order"); the width an int
 // read and copied, sign-extended where it's packed; the bottom computed
-// before the packet's pointer is read (r[3]'s load before the stores).
-// Left: the text call's arguments in another order, the width's sum from
-// its copy, r[3]'s load one slot late, and the draw mode's pointer computed
-// apart (one instruction more): 23 off aligned.
+// before the packet's pointer is read (r[3]'s load before the stores); the
+// font's slot taken by address first (the text call's arguments in the
+// original's order; a permuter find, Group 5ad).
+// Left: the width's sum from its copy, r[3]'s load one slot late, and the
+// draw mode's pointer computed apart: 16 off aligned.
 void func_80083618(Label57 *l, int i) {
     if (l->m_58[i] >= 0) {
         int x = l->m_10[i];
@@ -423,7 +424,11 @@ void func_80083618(Label57 *l, int i) {
             D_800C89D5 = 0;
             func_80080F8C();
         }
-        func_80080040((&D_800CBD58)[l->m_00[i]], l->m_18[i], x + m, y + 3, (int *)r);
+        {
+            int *f = &(&D_800CBD58)[l->m_00[i]];
+
+            func_80080040(*f, l->m_18[i], x + m, y + 3, (int *)r);
+        }
         /* the width read, then copied (the original's lh $v0, addu $t1,
          * $v0); v kept to the end by its dead store below */
         v = r[2];
