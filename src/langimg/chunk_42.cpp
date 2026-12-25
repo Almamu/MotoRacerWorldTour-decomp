@@ -12,7 +12,7 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
  * (docs/matching/issue-43-langimg-chunk42.md). */
 
 extern "C" {
-// A bike (chunk_09's Bike)
+// A bike (chunk_09's CobjetMotoHumain)
 struct Model42;
 struct Owner42 {
     u32 m_00; // its kind in bits 1-5

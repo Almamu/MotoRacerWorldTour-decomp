@@ -335,6 +335,8 @@ header (the older chunks still have many, each with its comment):
 | `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |
 | `timer.h` | `gTimerNowWord` | `gTimerNow` read as the word, its time and flag together (chunks 28, 36c) |
 | chunk_48 | `gTimerGameTimeBox` | `gTimerGameTime` read as a struct's field, so `func_80072A3C`'s load stays above the object's stores |
+| `bike.h` | `MotoHumainInit`, `MotoHumainDelete`, `gMotoHumainVtable` | `CobjetMotoHumain`'s constructor, destructor and vtable, written as plain functions on a struct, under their mangled names (`__16CobjetMotoHumain`, `_._16CobjetMotoHumain`, `_vt.16CobjetMotoHumain`) |
+| chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |
 | `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61) |
 | chunk_74 | `gSpeedUnitsArr` | `gSpeedUnits` read as an array (its address's high half built apart) by `SpeedInUnits` |
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |

@@ -85,7 +85,7 @@ glabel func_80049C14
     /* 38568 80049D58 D4050424 */  addiu      $a0, $zero, 0x5D4
     /* 3856C 80049D5C 709C020C */  jal        __builtin_new
     /* 38570 80049D60 5803A2AF */   sw        $v0, 0x358($sp)
-    /* 38574 80049D64 1990000C */  jal        func_80024064
+    /* 38574 80049D64 1990000C */  jal        __16CobjetMotoHumain
     /* 38578 80049D68 21204000 */   addu      $a0, $v0, $zero
     /* 3857C 80049D6C 5C000424 */  addiu      $a0, $zero, 0x5C
     /* 38580 80049D70 709C020C */  jal        __builtin_new

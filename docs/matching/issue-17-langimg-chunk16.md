@@ -9,14 +9,14 @@ on):
   otherwise 0. Only for the motor kind 0 with the motor's value at 0x16C
   set and the speed above 0x3000 (`func_80033280`);
 - the bike placed at a position and angles, then reset: chunk_09's
-  `func_80024584`, chunk_14's `func_8002E548`, the gear to 0, the gearbox
+  `MotoPlace`, chunk_14's `func_8002E548`, the gear to 0, the gearbox
   to 2, the engine speed from the motor's lowest (0x26), then
   `func_800630D8` (`func_800333F8`);
 - whether the speed is above the gear's upshift point, never for the
   motor kind 3 (`func_800334B0`);
 - the bike set from another: its position, its angles from the other's
   matrix (`MatAngles`), the link at 0x1B4 member by member, then
-  `func_80024584`, the vector at 0x78 (shifted by 5) and the motion at
+  `MotoPlace`, the vector at 0x78 (shifted by 5) and the motion at
   0x5C8, and `func_80063848` (`func_800334E8`).
 
 One file, `src/langimg/chunk_16.cpp`, 0x80031500-0x80033720. New fields in

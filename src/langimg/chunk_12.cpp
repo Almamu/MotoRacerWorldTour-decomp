@@ -10,27 +10,27 @@
  * (docs/matching/issue-13-langimg-chunk12.md). */
 
 extern "C" {
-void func_800297B4(Bike *b, Bike *o, int again);
-void func_8002993C(Bike *b);
+void func_800297B4(CobjetMotoHumain *b, CobjetMotoHumain *o, int again);
+void func_8002993C(CobjetMotoHumain *b);
 void func_8002A260(void);
-int func_8002E684(Bike *b, Motion *m);
+int func_8002E684(CobjetMotoHumain *b, MotoState *m);
 int abs(int x);
-void func_8002A268(Bike *b, Vector3 *v);
-void func_8002A3F0(Bike *b);
-void func_8002A7A0(Bike *b, int steer, int f);
-void func_8002AF8C(Bike *b);
-void func_8002B40C(Bike *b, int front);
+void func_8002A268(CobjetMotoHumain *b, Vector3 *v);
+void MotoMove(CobjetMotoHumain *b);
+void func_8002A7A0(CobjetMotoHumain *b, int steer, int f);
+void func_8002AF8C(CobjetMotoHumain *b);
+void func_8002B40C(CobjetMotoHumain *b, int front);
 extern int D_800D5F40;
 extern int D_800D5F30;
-void func_80026648(Bike *b, Motion *m);
-void func_8002A394(Bike *b);
-void func_8002AF3C(Bike *b);
-void func_8002ABE8(Bike *b);
-void func_80031078(Bike *b);
-void func_80031138(Bike *b);
-void func_80031500(Bike *b);
+void func_80026648(CobjetMotoHumain *b, MotoState *m);
+void func_8002A394(CobjetMotoHumain *b);
+void func_8002AF3C(CobjetMotoHumain *b);
+void func_8002ABE8(CobjetMotoHumain *b);
+void func_80031078(CobjetMotoHumain *b);
+void func_80031138(CobjetMotoHumain *b);
+void func_80031500(CobjetMotoHumain *b);
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
-// The definition (chunk_68) returns d; declared so, func_8002A3F0's last
+// The definition (chunk_68) returns d; declared so, MotoMove's last
 // copy gets its registers swapped.
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void func_80022D20(Vector3 *out,
@@ -58,7 +58,7 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 
 /* Slows the bike when it runs into the back of another: o ahead, within
  * its width; checked the other way round too, once. */
-void func_800297B4(Bike *b, Bike *o, int again) {
+void func_800297B4(CobjetMotoHumain *b, CobjetMotoHumain *o, int again) {
     Vector3 d, h, p;
     int s, t;
 
@@ -83,7 +83,7 @@ void func_800297B4(Bike *b, Bike *o, int again) {
     if (t > 0x1000 && s < t) {
         return;
     }
-    b->m_43E += b->m_298 * 3;
+    b->m_43E += b->m_frameMs * 3;
     if (b->m_43E > 0x1000) {
         b->m_43E = 0x1000;
     }

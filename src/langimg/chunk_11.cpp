@@ -10,20 +10,20 @@
  * (docs/matching/issue-12-langimg-chunk11.md). */
 
 extern "C" {
-void func_800295D4(Bike *b);
-void func_80027EE0(Bike *b);
+void func_800295D4(CobjetMotoHumain *b);
+void func_80027EE0(CobjetMotoHumain *b);
 extern int D_800D5F40;
 extern int D_800D5F30;
-void func_80029248(Bike *b, int x, int y);
-int func_8002E684(Bike *b, Motion *m);
-int func_800269F0(Bike *b, int x);
-int func_80027098(Bike *b);
-int func_800270FC(Bike *b);
-void func_800271E0(Bike *b);
-void func_80027614(Bike *b);
+void func_80029248(CobjetMotoHumain *b, int x, int y);
+int func_8002E684(CobjetMotoHumain *b, MotoState *m);
+int func_800269F0(CobjetMotoHumain *b, int x);
+int func_80027098(CobjetMotoHumain *b);
+int func_800270FC(CobjetMotoHumain *b);
+void func_800271E0(CobjetMotoHumain *b);
+void func_80027614(CobjetMotoHumain *b);
 void func_80023004(Vector3 *v, Vector3 n);
 void func_80023140(Vector3 *v, int len, int shift);
-void func_80027A90(Bike *b);
+void func_80027A90(CobjetMotoHumain *b);
 extern int D_800C4D18[], D_800C4D24[]; // two 10-byte texts
 void *memcpy(void *d, const void *s, unsigned int n);
 extern char D_800C4D30[];
@@ -31,14 +31,14 @@ extern int D_800D4798_la __asm__(
     "D_800D4798"); // the text shown, declared small: its address built at each use
 void func_80054744(Game *g, char *s, int t, int i, int a, int c, int d);
 char *strcpy(char *d, const char *s);
-void func_800283D0(Bike *b, int x, int y);
-void func_80026FA0(Bike *b);
-void func_80026BCC(Bike *b);
-void func_80026A1C(Bike *b);
-int func_800271BC(Bike *b);
-void func_800271D0(Bike *b);
-int func_80026720(Bike *b);
-void func_8002726C(Bike *b, short *ratio);
+void func_800283D0(CobjetMotoHumain *b, int x, int y);
+void func_80026FA0(CobjetMotoHumain *b);
+void func_80026BCC(CobjetMotoHumain *b);
+void func_80026A1C(CobjetMotoHumain *b);
+int func_800271BC(CobjetMotoHumain *b);
+void func_800271D0(CobjetMotoHumain *b);
+int func_80026720(CobjetMotoHumain *b);
+void func_8002726C(CobjetMotoHumain *b, short *ratio);
 void func_8002309C(Vector3 *v, Vector3 n);
 int sprintf(char *s, const char *f, ...);
 }
@@ -66,11 +66,11 @@ static inline void VecSet(Vector3 *v, int x, int y, int z) {
  * to the top speed while both values at 0x28C are 0x1000), gears changed up
  * or down by the engine speed against the motor's upshift points, or by the
  * motion's flags 0x10 and 0x20 when the bike's automatic flag is off. */
-void func_80027614(Bike *b) {
-    Motion *m = b->m_5D0;
+void func_80027614(CobjetMotoHumain *b) {
+    MotoState *m = b->m_nextState;
     int sp;
 
-    if (!m->m_10) {
+    if (!m->m_onGround) {
         return;
     }
     if (b->m_28C == 0x1000) {
@@ -123,7 +123,7 @@ void func_80027614(Bike *b) {
         }
     }
     if (b->m_3F6) {
-        if (m->m_10) {
+        if (m->m_onGround) {
             if (b->m_28C == 0x1000 && b->m_149 &&
                 b->m_motor->m_upshift[b->m_gear + b->m_shift] < sp) {
                 func_80027098(b);
@@ -144,20 +144,20 @@ void func_80027614(Bike *b) {
             }
         }
     } else {
-        Motion *a = b->m_5CC;
+        MotoState *a = b->m_state;
 
-        if ((a->m_00 & 0x10) && !(b->m_5C8->m_00 & 0x10)) {
+        if ((a->m_00 & 0x10) && !(b->m_lastState->m_00 & 0x10)) {
             if (b->m_2D8 > 50) {
                 func_80027098(b);
             }
             b->m_2D8 = 0;
-        } else if ((b->m_5CC->m_00 & 0x20) && !(b->m_5C8->m_00 & 0x20)) {
+        } else if ((b->m_state->m_00 & 0x20) && !(b->m_lastState->m_00 & 0x20)) {
             if (b->m_2D8 > 50) {
                 func_800270FC(b);
             }
             b->m_2D8 = 0;
         } else {
-            b->m_2D8 += b->m_298;
+            b->m_2D8 += b->m_frameMs;
         }
     }
     if (b->m_2BC > 0x1000) {
@@ -173,7 +173,7 @@ void func_80027614(Bike *b) {
  * time over the distance at 0x18FFFF, each shown once. */
 // The second store to 0x5AC through a volatile: the original keeps both (the frame's time
 // added, then the excess taken off), where GCC's flow pass drops the first as dead.
-void func_80027A90(Bike *b) {
+void func_80027A90(CobjetMotoHumain *b) {
     int v, top, km;
 
     if (b->m_58) {
@@ -198,15 +198,15 @@ void func_80027A90(Bike *b) {
         }
         if (v < top) {
             if (!b->m_5B0) {
-                b->m_5AC += b->m_298;
+                b->m_5AC += b->m_frameMs;
             }
         } else if (!b->m_5B0) {
             int over = v - top;
-            int rate = (v - b->m_5A4) * 1000 / b->m_298;
+            int rate = (v - b->m_5A4) * 1000 / b->m_frameMs;
             int t;
 
             b->m_5B0 = 1;
-            b->m_5AC += b->m_298;
+            b->m_5AC += b->m_frameMs;
             t = b->m_5AC - over * 1000 / rate;
             *(volatile int *)&b->m_5AC = t;
             b->m_5A8 = t;
@@ -236,7 +236,7 @@ void func_80027A90(Bike *b) {
             Vector3 d;
             int l;
 
-            VecSubTo(&d, &b->m_5CC->m_04, &b->m_5C8->m_04);
+            VecSubTo(&d, &b->m_state->m_pos, &b->m_lastState->m_pos);
             VecShr(&d, 5);
             l = VecLength64(&d);
             if (!b->m_5C4) {
@@ -244,7 +244,7 @@ void func_80027A90(Bike *b) {
             }
         }
         if (b->m_5B4 <= 0x18FFFF) {
-            b->m_5BC += b->m_298;
+            b->m_5BC += b->m_frameMs;
         } else if (!b->m_5C4) {
             int sp = func_8002E684(b, 0);
             int t = b->m_5BC;
@@ -268,13 +268,13 @@ void func_80027A90(Bike *b) {
 /* The frame's ground and clutch flags from the motion, and m_2E4 (a
  * temperature-like value, 0x333 to 0x1000) raised by the engine near its
  * top speed and lowered with time. */
-void func_80027EE0(Bike *b) {
+void func_80027EE0(CobjetMotoHumain *b) {
     int d;
 
     b->m_2DC = b->m_149;
     b->m_2DD = b->m_14A;
     b->m_2E1 = b->m_2DF;
-    if ((b->m_5CC->m_00 & 3) == 1) {
+    if ((b->m_state->m_00 & 3) == 1) {
         if (!b->m_149 && !b->m_28E) {
             b->m_2BE = b->m_2BC;
         }
@@ -283,15 +283,15 @@ void func_80027EE0(Bike *b) {
         b->m_149 = 0;
     }
     b->m_148 = b->m_149;
-    if (b->m_5CC->m_00 & 2) {
+    if (b->m_state->m_00 & 2) {
         b->m_14A = 1;
-        b->m_42C += b->m_298;
+        b->m_42C += b->m_frameMs;
     } else {
         b->m_14A = 0;
         b->m_42C = 0;
     }
-    b->m_2DF = b->m_5CC->m_bytes[0] >> 7;
-    if ((b->m_5CC->m_00 & 3) != 1) {
+    b->m_2DF = b->m_state->m_bytes[0] >> 7;
+    if ((b->m_state->m_00 & 3) != 1) {
         b->m_2DF = 0;
     }
     d = 0;
@@ -305,11 +305,11 @@ void func_80027EE0(Bike *b) {
             if (b->m_2DF) {
                 if (!b->m_43E) {
                     if (b->m_58) {
-                        d = b->m_298 * 3 / 2;
+                        d = b->m_frameMs * 3 / 2;
                     } else if (st == 7) {
-                        d = b->m_298 * 2 / 3;
+                        d = b->m_frameMs * 2 / 3;
                     } else {
-                        d = b->m_298;
+                        d = b->m_frameMs;
                     }
                 }
             } else if ((b->m_29C < 0x1000 || (b->m_149 && b->m_gear >= b->m_motor->m_gears - 2)) &&
@@ -320,9 +320,9 @@ void func_80027EE0(Bike *b) {
                 if (t > 0x800) {
                     t = 0x800;
                 }
-                d = t * b->m_298 / 4096;
+                d = t * b->m_frameMs / 4096;
             } else if (b->m_2BC >= 0xFE8) {
-                d = b->m_298;
+                d = b->m_frameMs;
             }
             if (D_800D5FD4 & 4) {
                 d = d * 7 / 10;
@@ -335,11 +335,11 @@ void func_80027EE0(Bike *b) {
         }
     }
     if (b->m_43E) {
-        b->m_2E4 -= b->m_298;
+        b->m_2E4 -= b->m_frameMs;
     } else if (b->m_149) {
-        b->m_2E4 -= b->m_298 / 4;
+        b->m_2E4 -= b->m_frameMs / 4;
     } else {
-        b->m_2E4 -= b->m_298 / 2;
+        b->m_2E4 -= b->m_frameMs / 2;
     }
     if (b->m_2E4 >= 0xCCD) {
         b->m_2DF = 0;
@@ -363,18 +363,18 @@ void func_80027EE0(Bike *b) {
         b->m_2E4 = r;
     }
     if (b->m_2DF) {
-        if (!b->m_5CC->m_14) {
+        if (!b->m_state->m_frontDown) {
             b->m_2E0 = 1;
         }
-    } else if (b->m_5CC->m_14) {
+    } else if (b->m_state->m_frontDown) {
         b->m_2E0 = 0;
     }
-    if (!b->m_5C8->m_10) {
+    if (!b->m_lastState->m_onGround) {
         b->m_2DF = 0;
         b->m_2E0 = 0;
     }
     if (!b->m_2DF && b->m_58 == 3) {
-        b->m_2DE = b->m_5CC->m_bytes[0] >> 7;
+        b->m_2DE = b->m_state->m_bytes[0] >> 7;
     }
     if (b->m_14A && b->m_29C < 0x200) {
         b->m_40C = 1;
@@ -394,7 +394,7 @@ void func_80027EE0(Bike *b) {
  * speed asked for (0xE4, clamped) and the engine's drag added to 0x308 by
  * the motor's kind, or with the throttle open the drive force into 0x2F4
  * and a drag by the speed; last 0x28C eased towards the gear ratio. */
-void func_800283D0(Bike *b, int x, int y) {
+void func_800283D0(CobjetMotoHumain *b, int x, int y) {
     short ratio;
     int k;
     int t;
@@ -408,16 +408,16 @@ void func_800283D0(Bike *b, int x, int y) {
         func_80029248(b, x, y);
         return;
     }
-    b->m_2D0 += b->m_298;
-    b->m_2D4 += b->m_298;
+    b->m_2D0 += b->m_frameMs;
+    b->m_2D4 += b->m_frameMs;
     func_80026FA0(b);
     if (b->m_149 && !b->m_2DC && !b->m_28E) {
         b->m_2BE = b->m_2BC;
     }
     ratio = 0x1000;
     b->m_2B8 = b->m_118;
-    if (b->m_5CC->m_00 & 1 && b->m_14A) {
-        if (!(b->m_5C8->m_00 & 1) && b->m_2DD && !b->m_28E) {
+    if (b->m_state->m_00 & 1 && b->m_14A) {
+        if (!(b->m_lastState->m_00 & 1) && b->m_2DD && !b->m_28E) {
             b->m_2E2 = 1;
         }
     } else {
@@ -429,7 +429,7 @@ void func_800283D0(Bike *b, int x, int y) {
             if (b->m_58 == 2) {
                 b->m_3F8 = 300;
             } else {
-                b->m_3F8 += b->m_298 * 6;
+                b->m_3F8 += b->m_frameMs * 6;
             }
             if (b->m_3F8 > 300) {
                 b->m_3F8 = 300;
@@ -438,15 +438,15 @@ void func_800283D0(Bike *b, int x, int y) {
             if (b->m_58 == 1 && b->m_4D9) {
                 b->m_3F8 = 300;
             } else if (b->m_58 == 2) {
-                b->m_3F8 += b->m_298 * 16;
+                b->m_3F8 += b->m_frameMs * 16;
             } else {
-                b->m_3F8 += b->m_298;
+                b->m_3F8 += b->m_frameMs;
             }
             if (b->m_3F8 > 300) {
                 b->m_3F8 = 300;
             }
         } else {
-            b->m_3F8 -= b->m_298;
+            b->m_3F8 -= b->m_frameMs;
             if (b->m_3F8 < 0) {
                 b->m_3F8 = 0;
             }
@@ -479,13 +479,13 @@ void func_800283D0(Bike *b, int x, int y) {
         if (b->m_2E2) {
             b->m_428 = t;
         } else {
-            b->m_428 += b->m_290 * k / 4096;
+            b->m_428 += b->m_dt * k / 4096;
             if (b->m_428 > t) {
                 b->m_428 = t;
             }
         }
     } else if (b->m_428 > t) {
-        b->m_428 -= b->m_290 * 4;
+        b->m_428 -= b->m_dt * 4;
         if (b->m_428 < t) {
             b->m_428 = t;
         }
@@ -519,11 +519,11 @@ void func_800283D0(Bike *b, int x, int y) {
         b->m_E4 = s;
         b->m_E4 = b->m_E4 < -b->m_118 ? -b->m_118 : b->m_E4 > b->m_118 ? b->m_118 : b->m_E4;
         b->m_28C = 0x1000;
-        if (b->m_5CC->m_10) {
+        if (b->m_state->m_onGround) {
             int kind = b->m_58;
 
             if (kind) {
-                if (b->m_5CC->m_14) {
+                if (b->m_state->m_frontDown) {
                     if (b->m_40C) {
                         f = b->m_motor->m_154;
                         if (f < b->m_motor->m_158) {
@@ -574,7 +574,7 @@ void func_800283D0(Bike *b, int x, int y) {
                     Vector3 n;
                     Vector3 w;
 
-                    n = b->m_2A0;
+                    n = b->m_velocity;
                     VecShr(&n, 5);
                     VecSetLength(&n, 12);
                     VecCopyL(&w, &b->m_45C);
@@ -643,7 +643,7 @@ void func_800283D0(Bike *b, int x, int y) {
             } else if (b->m_58 == 1 && b->m_4D9) {
                 b->m_2C0 = (IABS(b->m_440) + 0x1000) * b->m_2C0 / 4096;
             }
-            if (b->m_5CC->m_10) {
+            if (b->m_state->m_onGround) {
                 Vector3 n;
                 Vector3 u;
 
@@ -664,7 +664,7 @@ void func_800283D0(Bike *b, int x, int y) {
         int d = 0;
 
         if (!b->m_428 || y || flag) {
-            if (b->m_5CC->m_10) {
+            if (b->m_state->m_onGround) {
                 int m = 1000;
                 int c = 200;
 
@@ -686,7 +686,7 @@ void func_800283D0(Bike *b, int x, int y) {
         }
         b->m_300.vz = d;
     }
-    if (!b->m_5CC->m_10) {
+    if (!b->m_state->m_onGround) {
         b->m_2B8 = b->m_118;
     }
     {
@@ -721,12 +721,12 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
 
 /* The engine's force: on the ground, along the heading on the ground's
  * plane, less as the speed nears the top; otherwise the motor's lift. */
-void func_80029248(Bike *b, int x, int y) {
+void func_80029248(CobjetMotoHumain *b, int x, int y) {
     int f = 0;
     Vector3 dir, n;
 
     if (!b->m_14A && b->m_149) {
-        if (b->m_5CC->m_18) {
+        if (b->m_state->m_backDown) {
             // Two statements: a single f = 1 here becomes f = (m_18 != 0),
             // an sltu, where the original keeps the branch
             f--;
@@ -735,7 +735,7 @@ void func_80029248(Bike *b, int x, int y) {
     } else {
         f = 1;
     }
-    if (b->m_5CC->m_10) {
+    if (b->m_state->m_onGround) {
         int v = func_8002E684(b, 0);
         int max = b->m_118;
         int r;
@@ -751,10 +751,10 @@ void func_80029248(Bike *b, int x, int y) {
         b->m_E4 = r;
     }
     b->m_2C0 = 0;
-    if (!b->m_5CC->m_10 || !f) {
+    if (!b->m_state->m_onGround || !f) {
         return;
     }
-    if ((b->m_40C || (b->m_5CC->m_00 & 2)) && !(*(int *)b->m_52C & 0xFFFF0000)) {
+    if ((b->m_40C || (b->m_state->m_00 & 2)) && !(*(int *)b->m_52C & 0xFFFF0000)) {
         Motor *m = b->m_motor;
         int v = m->m_154;
 
@@ -776,7 +776,7 @@ void func_80029248(Bike *b, int x, int y) {
     }
     if (b->m_2DF) {
         f = b->m_motor->m_50;
-    } else if (b->m_5CC->m_00 & 1) {
+    } else if (b->m_state->m_00 & 1) {
         f = b->m_motor->m_4C;
         if (y) {
             f = f * x / 127;
@@ -786,14 +786,14 @@ void func_80029248(Bike *b, int x, int y) {
             return;
         }
         f = 600;
-        if (b->m_5CC->m_00 & 2) {
+        if (b->m_state->m_00 & 2) {
             b->m_30C.vx += 3000;
         }
     }
     dir = b->m_330;
-    if (b->m_5CC->m_18) {
+    if (b->m_state->m_backDown) {
         VecCopy(&n, &b->m_260);
-    } else if (b->m_5CC->m_14) {
+    } else if (b->m_state->m_frontDown) {
         VecCopy(&n, &b->m_254);
     }
     VecShr(&dir, 14);
@@ -810,7 +810,7 @@ void func_80029248(Bike *b, int x, int y) {
 
 /* Drag: the speed squared times the motor's drag (5/3 of it in a mode),
  * less while m_43E counts down; a fixed one in one case. */
-void func_800295D4(Bike *b) {
+void func_800295D4(CobjetMotoHumain *b) {
     if (b->m_29C > 0x1000) {
         int k = b->m_motor->m_drag;
         int d;
@@ -823,14 +823,14 @@ void func_800295D4(Bike *b) {
             if (b->m_43E && b->m_2DF) {
                 d = d * ((0x1000 - b->m_43E) * 2 / 3 + 0x555) / 4096;
             }
-            if (!b->m_5CC->m_10 && b->m_410) {
+            if (!b->m_state->m_onGround && b->m_410) {
                 d = MULSHIFT(MULSHIFT(b->m_29C, b->m_29C, 12), 0x5000, 12) / 4096;
             }
         }
         b->m_300.vz += d;
     }
     if (b->m_43E) {
-        b->m_43E -= b->m_298;
+        b->m_43E -= b->m_frameMs;
         if (b->m_43E < 0) {
             b->m_43E = 0;
         }
