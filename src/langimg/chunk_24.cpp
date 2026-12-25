@@ -97,30 +97,6 @@ struct Str8_24 {
 struct Pair24 {
     s8 m_00[8];
 };
-struct Course24 {
-    u8 m_00[0x4DC];
-    int m_4DC;
-};
-// The run (chunk_38's Run38)
-struct Run24 {
-    int m_00; // its mode
-    int m_04; // laps
-    u8 m_08[8];
-    Course24 *m_10;
-    u8 m_14[4];
-    int m_18[5];
-    int m_2C[5];
-    int m_40[5];    // each bike's place
-    u32 m_54[5][8]; // each bike's lap times
-    u8 m_F4[0xA0];
-    int m_194[5];
-    u8 m_1A8[0x140];
-    Bike24 m_2E8[5];
-    u8 m_1DF0[0x34];
-    s8 m_1E24; // the player's bike
-    u8 m_1E25[0x17];
-    Slot24 *m_1E3C;
-};
 
 extern int gGameSettings;
 extern char D_800C4FF8[];
@@ -182,12 +158,12 @@ void func_800402D0(CModuleGameMenu *o, ScenePage *d, const char *name, int x);
 
 int func_8004184C(void);
 int func_80041854(void);
-void func_8004185C(CModuleGameMenu *o, Run24 *r);
-void func_80041E10(CModuleGameMenu *o, Run24 *r);
-void func_80041F24(CModuleGameMenu *o, Run24 *r, ScenePage *d);
-void func_800424E0(CModuleGameMenu *o, Run24 *r, ScenePage *d);
-void func_80042944(CModuleGameMenu *o, Run24 *r, ScenePage *d);
-void func_80042A30(CModuleGameMenu *o, Run24 *r, ScenePage *d);
+void func_8004185C(CModuleGameMenu *o, Race *r);
+void func_80041E10(CModuleGameMenu *o, Race *r);
+void func_80041F24(CModuleGameMenu *o, Race *r, ScenePage *d);
+void func_800424E0(CModuleGameMenu *o, Race *r, ScenePage *d);
+void func_80042944(CModuleGameMenu *o, Race *r, ScenePage *d);
+void func_80042A30(CModuleGameMenu *o, Race *r, ScenePage *d);
 void func_80042CF4(CModuleGameMenu *o, char *name, int idx);
 void func_80042FC0(CModuleGameMenu *o, char *name, int idx);
 void func_80042FF0(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
@@ -203,7 +179,7 @@ int func_80041854(void) {
 }
 
 // The results screen: each line's place, name, flag and time, then the best lap's.
-void func_8004185C(CModuleGameMenu *o, Run24 *r) {
+void func_8004185C(CModuleGameMenu *o, Race *r) {
     char buf[16];
     int mn, sec, cs;
     Scene *s;
@@ -320,7 +296,7 @@ void func_8004185C(CModuleGameMenu *o, Run24 *r) {
     o->m_13C = 0;
 }
 
-void func_80041E10(CModuleGameMenu *o, Run24 *r) {
+void func_80041E10(CModuleGameMenu *o, Race *r) {
     Scene *s = o->m_A0;
     ScenePage *d;
 
@@ -343,7 +319,7 @@ void func_80041E10(CModuleGameMenu *o, Run24 *r) {
 }
 
 // The race's summary: the place, the time and the best lap.
-void func_80041F24(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
+void func_80041F24(CModuleGameMenu *o, Race *r, ScenePage *d) {
     int f[3];
     char buf[16];
     Entry24 *pl, *tm, *bl, *pn, *tn, *bn;
@@ -363,15 +339,15 @@ void func_80041F24(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
     pn->m_04f.m_flags &= ~2;
     tn->m_04f.m_flags &= ~2;
     bn->m_04f.m_flags &= ~2;
-    k = r->m_1E24;
+    k = r->m_1E24[0];
     if (k != -1) {
         b = 0;
         if (k >= 0) {
-            b = &r->m_2E8[k];
+            b = (Bike24 *)&r->m_entries[k];
         }
         if (b) {
             int n = 0;
-            Bike24 *e0 = r->m_2E8;
+            Bike24 *e0 = (Bike24 *)r->m_entries;
             Bike24 *p = e0 + 4;
 
             do {
@@ -380,7 +356,7 @@ void func_80041F24(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
                 }
             } while (p-- != e0);
             if (n >= 2 && !(r->m_00 & 0x3D)) {
-                int place = r->m_40[k];
+                int place = r->m_placeOf[k];
 
                 if (place >= 3) {
                     func_80040234(o, d, pl, 0x23)->m_04f.m_flags |= 2;
@@ -410,9 +386,9 @@ void func_80041F24(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
                 u32 best = -1;
                 int i;
 
-                for (i = r->m_04 - 1; i >= 0; i--) {
+                for (i = r->m_laps - 1; i >= 0; i--) {
                     if (i > 0 || !r->m_10->m_4DC) {
-                        u32 t = r->m_54[k][i];
+                        u32 t = r->m_lapTimes[k][i];
 
                         if (t != (u32)-1 && (t < best || best == (u32)-1)) {
                             best = t;
@@ -448,19 +424,19 @@ void func_80041F24(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
  * one test (`w->m_304 || state == 3`, the time chosen by a ternary on the same flag), the
  * states as an if/else chain, and the kind compared through a (short) cast (as an int
  * bitfield compare GCC masks it with andi; the original shifts it out). */
-void func_800424E0(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
+void func_800424E0(CModuleGameMenu *o, Race *r, ScenePage *d) {
     char buf[16];
     int i;
 
     for (i = 0; i < 5; i++) {
-        int k = r->m_2C[i];
+        int k = r->m_byPlace[i];
         Bike24 *b = 0;
         Bike24 *on;
         Entry24 *e;
         EntryData24 *ed;
 
         if (k >= 0) {
-            b = &r->m_2E8[k];
+            b = (Bike24 *)&r->m_entries[k];
         }
         sprintf(buf, D_800C5138, i + 1);
         e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
@@ -546,9 +522,9 @@ void func_800424E0(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
     }
 }
 
-void func_80042944(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
+void func_80042944(CModuleGameMenu *o, Race *r, ScenePage *d) {
     char buf[16];
-    Slot24 *base = r->m_1E3C;
+    Slot24 *base = (Slot24 *)r->m_1E3C;
     char *name = base->m_08;
     int *id = &base->m_04;
     int i;
@@ -568,7 +544,7 @@ void func_80042944(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
 }
 
 // Each of the five places' lines: the bike's name, its place digit and its time. The kind's test picks between two identical calls: GCC cross-jumps them after reload and the test's sll/sra stay, as in the original.
-void func_80042A30(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
+void func_80042A30(CModuleGameMenu *o, Race *r, ScenePage *d) {
     char buf[16];
     int i;
 
@@ -586,7 +562,7 @@ void func_80042A30(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
             t = &gGameSeats[k];
             x = 0;
             if (k >= 0) {
-                x = &r->m_2E8[k];
+                x = (Bike24 *)&r->m_entries[k];
             }
             b = x;
         } else {
