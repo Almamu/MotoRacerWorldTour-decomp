@@ -240,7 +240,7 @@ int func_8004B844(Obj27 *o, int a);
 int func_80044F9C(Obj27 *o, int a, int b, ...);
 void func_80087900(struct Set27 *s, int a, int b);
 int func_800B5A1C(void);
-int func_800A5DA4(const char *fmt, ...);
+int printf(const char *fmt, ...);
 int func_8003D60C(void *a); // the display's hook, given the stage (chunk_22's)
 extern char D_800C5BDC[];
 int func_80048824(Obj27 *o);

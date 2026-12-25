@@ -59,7 +59,7 @@ glabel func_800AE054
     /* 9C8F4 800AE0E4 54F3428C */  lw         $v0, %lo(D_800BF354)($v0)
     /* 9C8F8 800AE0E8 0000C68C */  lw         $a2, 0x0($a2)
     /* 9C8FC 800AE0EC 0000478C */  lw         $a3, 0x0($v0)
-    /* 9C900 800AE0F0 6997020C */  jal        func_800A5DA4
+    /* 9C900 800AE0F0 6997020C */  jal        printf
     /* 9C904 800AE0F4 3F00A530 */   andi      $a1, $a1, 0x3F
     /* 9C908 800AE0F8 79AB020C */  jal        SetIntrMask
     /* 9C90C 800AE0FC 21200000 */   addu      $a0, $zero, $zero

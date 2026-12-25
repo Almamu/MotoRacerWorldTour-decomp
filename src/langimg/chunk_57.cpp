@@ -2,6 +2,7 @@
 #include "mulshift.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
+#include "langimg/strutil.h"
 
 // The HUD's two players: their messages, timers and names
 struct Hud57 {
@@ -177,15 +178,12 @@ void func_80019FB0(int *d, int x, int y);
 void func_80019FBC(int *d, int v);
 void func_80019FF8(int *d, int on);
 int func_800334B0(Phys57 *b);
-int func_800A5CD0(u32 ms, int *m, int *sec, int *cs);
-char *func_800A6000(char *p, int v, int n, int pad);
 void func_80083380(Txt57 *t, int i, int v, int c);
 void func_8008350C(Txt57 *t, int i);
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c);
 void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags);
 short func_800803C4(int a, char *b);
 int func_80083E78(Hud57 *h, int i);
-char *func_800A5F90(char *d, int v);
 char *func_8005C424(Game57 *g, int i);
 char *strcpy(char *d, const char *s);
 }
@@ -307,7 +305,7 @@ void func_80083380(Txt57 *t, int i, int v, int c) {
     } else {
         col = 0xFF00;
     }
-    if (func_800A5CD0(a, &m, &sec, &cs)) {
+    if (TimeSplit(a, &m, &sec, &cs)) {
         int mins;
 
         if (m >= 60) {
@@ -326,16 +324,16 @@ void func_80083380(Txt57 *t, int i, int v, int c) {
         ((UInt57 *)p)->v = (col << 8) | 1;
         p += 4;
         if (mins > 0) {
-            p = func_800A6000(p, mins, 1, '0');
+            p = IntToStrPad(p, mins, 1, '0');
             *p++ = ' ';
             *p++ = ':';
             *p++ = ' ';
         }
-        p = func_800A6000(p, sec, 2, '0');
+        p = IntToStrPad(p, sec, 2, '0');
         *p++ = ' ';
         *p++ = ':';
         *p++ = ' ';
-        p = func_800A6000(p, cs, 2, '0');
+        p = IntToStrPad(p, cs, 2, '0');
         t->m_58[i] = 0xC1C;
     }
     *p = 0;
@@ -679,7 +677,7 @@ int func_80083E78(Hud57 *h, int i) {
                 char *t;
 
                 f = 1; // here, not before the test: f then shares the copy of i * 4's register
-                t = func_800A5F90(buf, v);
+                t = IntToStr(buf, v);
 
                 if (!v) {
                     f = 3;

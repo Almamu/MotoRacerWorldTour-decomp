@@ -276,7 +276,7 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   (`a = v;`, after the `m_00` store) takes `$a0`, the call's argument, as
   the original's; and the minutes read into a local (`mins = m;`) before
   the colour's store and used after: `m`'s address went to
-  `func_800A5CD0`, so GCC reloads it after any store through `p`, where
+  `TimeSplit`, so GCC reloads it after any store through `p`, where
   the original's load comes before the `swl` (and into `$a1`). Left: the
   original stores `-0xFF` through `$t0`, GCC through `$v0`; the constant in
   a variable, at the top or in its block, written as `0xFFFFFF01`, or a
@@ -457,7 +457,7 @@ each kept swap checked to keep the meaning):
 - `func_80083E78` matches. `tools/regprio.py` showed the copy of `i * 4`
   (the original's `$s3`) spilled, and `f` (`int f = 1;` at the top of the
   image's block) live across it; `f = 1;` moved into the branch that uses
-  it (before `func_800A5F90`) let the copy have a register (30 aligned,
+  it (before `IntToStr`) let the copy have a register (30 aligned,
   but 144 to 32 by position). Then: `y += 3 + *D_800CBD5C;` in one
   statement (two references fewer for `y`, so `f` comes before it and
   takes `$s3`, `y` `$s4`: 9 aligned); `D_800CC0A4` declared as an array
@@ -568,8 +568,8 @@ each kept swap checked to keep the meaning):
   a `Pair57` for 0x04 and 0x1C or the plain stores in all 24 orders no
   better than the do-block (23).
 - #701's pattern (a call's result in a variable of its own): no change
-  in `func_80083380` (the result of `func_800A5CD0` or each
-  `func_800A6000` in its own variable; the second's 3 to 31 off) or
+  in `func_80083380` (the result of `TimeSplit` or each
+  `IntToStrPad` in its own variable; the second's 3 to 31 off) or
   `func_80084E1C` (`func_80085284`'s result copied into `list`).
 
 ## Group 5aa

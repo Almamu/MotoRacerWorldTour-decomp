@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/strutil.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-21-langimg-chunk20.md). */
@@ -199,7 +200,6 @@ void func_8003991C(Item20 *p, Scene20 *s, int a, int b, int c, int d, int e);
 Item20 *func_8003AB24(Scene20 *s, int g, int a, int b, int c, int d, int e);
 void func_80039D4C(Scene20 *s, Def20 *d, int x);
 void func_8003B51C(Scene20 *s, int *src, unsigned int size, int c);
-int func_800A60AC(const char *a, const char *b); // strcmp
 Entry20 *func_80017E10(void *l, const char *name, int len);
 int *func_80096240(int id);
 Link20 *func_8003B7E0(void *s, const char *name);
@@ -227,7 +227,7 @@ static inline void func_800394D8_find(Fns20 *t, const char *name, Fn20 **f) {
     int j;
 
     for (j = 0; j < t->m_0C; j++) {
-        if (!func_800A60AC(t->m_08[j].m_00, name)) {
+        if (!stricmp(t->m_08[j].m_00, name)) {
             *f = &t->m_08[j];
             break;
         }
@@ -459,7 +459,7 @@ static inline int *VarFind20(Vars20 *v, const char *name) {
     int *p = 0;
 
     for (j = 0; j < v->m_14; j++) {
-        if (v->m_04[j].m_00 && !func_800A60AC(name, v->m_04[j].m_00)) {
+        if (v->m_04[j].m_00 && !stricmp(name, v->m_04[j].m_00)) {
             p = &v->m_00[j];
             break;
         }
@@ -775,7 +775,7 @@ Obj20 *func_8003A86C(Scene20 *s, const char *name) {
                 Item20 *t = &s->m_4C[i].m_08[j];
 
                 for (k = 0; k < t->m_08; k++) {
-                    if (!func_800A60AC(t->m_0C[k]->m_08, name)) {
+                    if (!stricmp(t->m_0C[k]->m_08, name)) {
                         r = t->m_0C[k];
                         break;
                     }
@@ -810,7 +810,7 @@ Link20 *func_8003AA90(Scene20 *s, const char *name) {
     Link20 *l;
 
     for (l = s->m_48; l; l = l->m_next) {
-        if (!func_800A60AC(l->m_name, name)) {
+        if (!stricmp(l->m_name, name)) {
             r = l;
             break;
         }
@@ -955,7 +955,7 @@ Elem20 *func_8003B248(Scene20 *s, int kind, const s8 *name) {
             }
             if (!r) {
                 for (i = 0; i < s->m_2Cb[1]; i++) {
-                    if (!func_800A60AC((char *)s->m_40[i].m_04, (const char *)name) &&
+                    if (!stricmp((char *)s->m_40[i].m_04, (const char *)name) &&
                         s->m_40[i].m_00 == kind) {
                         r = &s->m_40[i];
                         break;
@@ -974,7 +974,7 @@ Elem20 *func_8003B3C4(Scene20 *s, const char *name) {
     Elem20 *r = 0;
 
     for (i = 0; i < s->m_2Cb[1]; i++) {
-        if (s->m_40[i].m_30 && !func_800A60AC(s->m_40[i].m_30->Get(), name)) {
+        if (s->m_40[i].m_30 && !stricmp(s->m_40[i].m_30->Get(), name)) {
             r = &s->m_40[i];
             break;
         }

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "stdarg.h"
+#include "langimg/strutil.h"
 
 // A primitive's tag: the next one's address and its length (PsyQ's P_TAG)
 struct Tag59 {
@@ -203,7 +204,6 @@ void func_800A6A98(u_long *bs, u_long *buf); // DecDCTvlc
 int func_800AA600(int mode);                 // DecDCToutSync
 void func_800AC0B0(RECT *r, u_long *p);      // LoadImage
 void func_80086F64(Dec59 *d, u_long *p, int w, int h);
-u16 func_800A63E4(u16 x);
 int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk);
 }
 
@@ -250,7 +250,7 @@ int func_80087468(Dec59 *d, Mov59 *h, int mode, int x, int y, Msk59 *mk) {
                         int j;
 
                         for (j = 0; j < words / 8; j++) {
-                            int bits = func_800A63E4(*src);
+                            int bits = Swap16(*src);
                             int k;
 
                             for (k = 0; k < 16; k++, q++) {

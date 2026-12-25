@@ -8,6 +8,7 @@
 #include "langimg/screen.h"
 #include "langimg/display.h"
 #include "langimg/vecmath.h"
+#include "langimg/strutil.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -273,7 +274,6 @@ extern void *D_800C8A00;
 void func_80080F8C(void);
 void func_80080040(int font, char *s, int x, int y, short *h);
 char *func_8005C424(Race33 *o, int x);
-char *func_800A5F90(char *d, int v);
 void func_80083E78(void *p, int a, Lap33 *l);
 extern int D_800D613C;
 extern int D_800D49F0;
@@ -383,11 +383,11 @@ void func_800537FC(Race33 *o, int a, Lap33 *l) {
         func_80080F8C();
     }
     y += h[3];
-    func_800A5F90(buf, l->m_0C);
+    IntToStr(buf, l->m_0C);
     func_80080040(D_800CBD64, buf, x, y, h);
     if (l->m_0E > 0) {
         y += h[3];
-        func_800A5F90(buf, l->m_0E);
+        IntToStr(buf, l->m_0E);
         func_80080040(D_800CBD5C, buf, x, y, h);
     }
     func_80083E78(D_800C8A00, a, l);

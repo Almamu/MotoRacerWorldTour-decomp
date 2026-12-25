@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
+#include "langimg/strutil.h"
 
 /* A class of named objects with a state machine (the vtable D_800C4EA8),
  * written as plain functions on a struct
@@ -213,7 +214,6 @@ void func_8003F740(Scene *s);
 void func_8003F314(Scene *s);
 void func_8003E3AC(Scene *s);
 void func_8003BD5C(Scene *s, int a, int b);
-int func_800A6100(const char *a, const char *b, int n);
 int func_8003D674(Scene *s, int *sp);
 int func_8003D714(Scene *s, int *sp);
 int func_8003D73C(Scene *s, int *sp);
@@ -286,7 +286,6 @@ extern char D_800CABB7;   // its last byte
 extern char D_800C4F78[]; // what a text too long becomes
 extern int D_800C8D8C;
 extern char D_800C4FC8[], D_800C4FD4[];
-int func_800A6168(char *buf, const char *fmt, char *ap); // vsprintf
 int func_80040A24(Named *o, int *a);
 int func_800406E0(Named *o, int a);
 int func_80044D0C(
@@ -309,7 +308,6 @@ void func_800449A8(void *p);
 extern int D_800C54B8[]; // unsized, so its address is split as the original
 extern char D_800C4FB8[];
 extern char D_800C4F70[];
-int func_800A60AC(const char *a, const char *b);
 void func_800AFC0C(int a, Named *o);
 void func_8009D3E4(void);
 extern int D_800C89E8;
@@ -368,7 +366,7 @@ static inline Handler23 *Find23(Handlers23 *t, const char *name) {
         for (i = 0; i < t->m_18; i++) {
             int n = strlen(t->m_08[i].m_00);
 
-            if (n && !func_800A6100(name, t->m_08[i].m_00, n)) {
+            if (n && !strnicmp(name, t->m_08[i].m_00, n)) {
                 r = &t->m_08[i];
                 break;
             }
@@ -591,7 +589,7 @@ void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b) {
         } else {
             names = s->m_A80;
         }
-        if (func_800A60AC(*names, D_800C4F70)) {
+        if (stricmp(*names, D_800C4F70)) {
             for (i = 0; i < 2; i++) {
                 func_8003EC90(s, 12, i, 0);
             }
@@ -627,7 +625,7 @@ int func_8004009C(Named *o, int h, int ent, int fmt, char *ap) {
         buf = &D_800CAB78_la;
         D_800CABB7 = 0;
         buf[d->m_len] = 0;
-        func_800A6168(buf, (const char *)fmt, ap);
+        StrFormatV(buf, (const char *)fmt, ap);
         if (d->m_len < strlen(buf)) {
             if (d->m_len != 0) {
                 strncpy(d->m_text, D_800C4F78, d->m_len + 1);

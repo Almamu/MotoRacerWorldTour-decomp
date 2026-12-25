@@ -82,7 +82,7 @@ registers included, only with 2.91.66. With the same source, 2.95.2 adds
 two instructions and picks other registers, and 2.7.2 and 2.8.x differ
 throughout. (`StrUpper`, tried first, compiles the same way
 under every candidate, so it couldn't tell them apart.) The game's copy
-of the same routine (`func_800A645C`) is slightly different code, so the
+of the same routine (`Crc32`) is slightly different code, so the
 boot executable wasn't simply linked from the game's objects.
 
 It's C++ too: a global object (`D_8014D3F8`, placeholder class `CPair`)
@@ -301,7 +301,9 @@ that makes it, kept in `gDisplayTable`) and `vecmath.h`
 (chunks 67-68's math library: division and square roots, matrices,
 quaternions, random numbers and the vectors' operators on `Vector3`,
 `MATRIX` and `SVECTOR`; a matrix's translation is passed as
-`(Vector3 *)m->t`). A caller
+`(Vector3 *)m->t`) and `strutil.h` (chunk_74's small library: strings
+through a case-folding table, numbers and times as text, CRC-32, the speeds
+in the units chosen) and `keyseq.h` (the cheats' button sequences). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -315,6 +317,7 @@ header (the older chunks still have many, each with its comment):
 | `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
 | chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr`, `gDisplayArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `func_800A58B0` and `func_800A6650` don't match with the pointer |
+| chunk_74 | `gSpeedUnitsArr` | `gSpeedUnits` read as an array (its address's high half built apart) by `SpeedInUnits` |
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |
 

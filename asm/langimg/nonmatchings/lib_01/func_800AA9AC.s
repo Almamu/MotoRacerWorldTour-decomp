@@ -24,7 +24,7 @@ glabel func_800AA9AC
     /* 991C4 800AA9B4 0C80043C */  lui        $a0, %hi(D_800B8210)
     /* 991C8 800AA9B8 10828424 */  addiu      $a0, $a0, %lo(D_800B8210)
     /* 991CC 800AA9BC 1000BFAF */  sw         $ra, 0x10($sp)
-    /* 991D0 800AA9C0 6997020C */  jal        func_800A5DA4
+    /* 991D0 800AA9C0 6997020C */  jal        printf
     /* 991D4 800AA9C4 00000000 */   nop
     /* 991D8 800AA9C8 0C80033C */  lui        $v1, %hi(D_800BD4C4)
     /* 991DC 800AA9CC C4D4638C */  lw         $v1, %lo(D_800BD4C4)($v1)

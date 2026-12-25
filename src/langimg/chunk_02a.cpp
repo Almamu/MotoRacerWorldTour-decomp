@@ -31,7 +31,7 @@ char *CName::Get() {
 }
 
 int CName::Equals(const char *str, int n, int x) {
-    return func_800A6100(str, m_str, n) == 0;
+    return strnicmp(str, m_str, n) == 0;
 }
 
 CNamed::CNamed() {

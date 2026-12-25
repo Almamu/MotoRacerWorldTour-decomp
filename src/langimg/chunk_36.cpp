@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/strutil.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-37-langimg-chunk36.md). */
@@ -219,8 +220,6 @@ int func_800A14CC(void);
 int func_800A1504(void);
 int func_800A1528(int a, int b);
 int func_800A158C(int a);
-void func_800A5F90(char *buf, int n);
-void func_800A5DBC(char *buf, int t, int f);
 int func_8005A148(Own36 *o);
 
 int sprintf(char *buf, const char *fmt, ...);

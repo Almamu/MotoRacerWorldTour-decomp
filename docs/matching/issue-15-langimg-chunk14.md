@@ -3,7 +3,7 @@
 More functions on the bike (`Bike`, `include/langimg/bike.h`, chunk_09
 on):
 - a value shown as text with its sign (`+` in 0xFF00, `-` in 0xFF, in
-  `D_800D4798`), from `func_800A6850`'s result, through chunk_44's
+  `D_800D4798`), from `SpeedInUnits`'s result, through chunk_44's
   `func_8006AA30` for the bike's index at 0x43, unless the game's value at
   0x304 is set or the mode `D_800D5F40` is 0 or 2 (`func_8002D700`);
 - the vector at 0x2A0 cut to 0 within 1310 on each axis, its length

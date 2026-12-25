@@ -21,7 +21,7 @@ glabel func_80082FA8
     /* 717FC 80082FEC 11002006 */  bltz       $s1, .L80083034
     /* 71800 80082FF0 BF00C424 */   addiu     $a0, $a2, 0xBF
     /* 71804 80082FF4 21282002 */  addu       $a1, $s1, $zero
-    /* 71808 80082FF8 B497020C */  jal        func_800A5ED0
+    /* 71808 80082FF8 B497020C */  jal        TimeToStrMinSec
     /* 7180C 80082FFC 02000624 */   addiu     $a2, $zero, 0x2
     /* 71810 80083000 8813232A */  slti       $v1, $s1, 0x1388
     /* 71814 80083004 05006014 */  bnez       $v1, .L8008301C

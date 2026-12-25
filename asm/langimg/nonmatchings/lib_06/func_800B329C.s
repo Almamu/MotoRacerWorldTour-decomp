@@ -93,7 +93,7 @@ glabel func_800B329C
     /* A1B80 800B3370 0C80043C */  lui        $a0, %hi(D_800B85B4)
     /* A1B84 800B3374 B4858424 */  addiu      $a0, $a0, %lo(D_800B85B4)
     /* A1B88 800B3378 0C80053C */  lui        $a1, %hi(D_800B85D4)
-    /* A1B8C 800B337C 6997020C */  jal        func_800A5DA4
+    /* A1B8C 800B337C 6997020C */  jal        printf
     /* A1B90 800B3380 D485A524 */   addiu     $a1, $a1, %lo(D_800B85D4)
     /* A1B94 800B3384 EBCC0208 */  j          .L800B33AC
     /* A1B98 800B3388 00000000 */   nop
@@ -134,7 +134,7 @@ glabel func_800B329C
     /* A1C14 800B3404 0C80043C */  lui        $a0, %hi(D_800B85B4)
     /* A1C18 800B3408 B4858424 */  addiu      $a0, $a0, %lo(D_800B85B4)
     /* A1C1C 800B340C 0C80053C */  lui        $a1, %hi(D_800B85E8)
-    /* A1C20 800B3410 6997020C */  jal        func_800A5DA4
+    /* A1C20 800B3410 6997020C */  jal        printf
     /* A1C24 800B3414 E885A524 */   addiu     $a1, $a1, %lo(D_800B85E8)
     /* A1C28 800B3418 10CD0208 */  j          .L800B3440
     /* A1C2C 800B341C 00000000 */   nop

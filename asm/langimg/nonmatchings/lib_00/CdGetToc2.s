@@ -77,7 +77,7 @@ glabel CdGetToc2
     /* 95B4C 800A733C 0B80043C */  lui        $a0, %hi(D_800B7CC4)
     /* 95B50 800A7340 C47C8424 */  addiu      $a0, $a0, %lo(D_800B7CC4)
     /* 95B54 800A7344 21280002 */  addu       $a1, $s0, $zero
-    /* 95B58 800A7348 6997020C */  jal        func_800A5DA4
+    /* 95B58 800A7348 6997020C */  jal        printf
     /* 95B5C 800A734C 21306002 */   addu      $a2, $s3, $zero
   .L800A7350:
     /* 95B60 800A7350 1000A0A3 */  sb         $zero, 0x10($sp)
@@ -144,7 +144,7 @@ glabel CdGetToc2
     /* 95C48 800A7438 00000592 */  lbu        $a1, 0x0($s0)
     /* 95C4C 800A743C 01000692 */  lbu        $a2, 0x1($s0)
     /* 95C50 800A7440 04001026 */  addiu      $s0, $s0, 0x4
-    /* 95C54 800A7444 6997020C */  jal        func_800A5DA4
+    /* 95C54 800A7444 6997020C */  jal        printf
     /* 95C58 800A7448 01005226 */   addiu     $s2, $s2, 0x1
     /* 95C5C 800A744C 2A103202 */  slt        $v0, $s1, $s2
     /* 95C60 800A7450 F7FF4010 */  beqz       $v0, .L800A7430
@@ -161,7 +161,7 @@ glabel CdGetToc2
     /* 95C84 800A7474 04004010 */  beqz       $v0, .L800A7488
     /* 95C88 800A7478 00000000 */   nop
     /* 95C8C 800A747C 0B80043C */  lui        $a0, %hi(D_800B7CF0)
-    /* 95C90 800A7480 6997020C */  jal        func_800A5DA4
+    /* 95C90 800A7480 6997020C */  jal        printf
     /* 95C94 800A7484 F07C8424 */   addiu     $a0, $a0, %lo(D_800B7CF0)
   .L800A7488:
     /* 95C98 800A7488 A59D020C */  jal        CdSyncCallback

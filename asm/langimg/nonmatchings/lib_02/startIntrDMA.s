@@ -133,7 +133,7 @@ glabel startIntrDMA
     /* 99DB8 800AB5A8 0C80043C */  lui        $a0, %hi(D_800B82A4)
     /* 99DBC 800AB5AC A4828424 */  addiu      $a0, $a0, %lo(D_800B82A4)
     /* 99DC0 800AB5B0 0000A58C */  lw         $a1, 0x0($a1)
-    /* 99DC4 800AB5B4 6997020C */  jal        func_800A5DA4
+    /* 99DC4 800AB5B4 6997020C */  jal        printf
     /* 99DC8 800AB5B8 21800000 */   addu      $s0, $zero, $zero
   .L800AB5BC:
     /* 99DCC 800AB5BC 0C80043C */  lui        $a0, %hi(D_800B82C0)
@@ -144,7 +144,7 @@ glabel startIntrDMA
     /* 99DE0 800AB5D0 00191000 */  sll        $v1, $s0, 4
     /* 99DE4 800AB5D4 21186200 */  addu       $v1, $v1, $v0
     /* 99DE8 800AB5D8 0000668C */  lw         $a2, 0x0($v1)
-    /* 99DEC 800AB5DC 6997020C */  jal        func_800A5DA4
+    /* 99DEC 800AB5DC 6997020C */  jal        printf
     /* 99DF0 800AB5E0 01001026 */   addiu     $s0, $s0, 0x1
     /* 99DF4 800AB5E4 0700022A */  slti       $v0, $s0, 0x7
     /* 99DF8 800AB5E8 F4FF4014 */  bnez       $v0, .L800AB5BC

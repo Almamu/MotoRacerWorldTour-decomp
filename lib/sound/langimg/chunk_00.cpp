@@ -336,7 +336,7 @@ void func_80012120(const char *name, int value) {
 
     key[4] = 0;
     strncpy(key, name, 4);
-    func_800A638C(key);
+    strlwr(key);
     k = *(int *)key;
     for (i = 0; i < n; i++) {
         if (k == names->name) {

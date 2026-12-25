@@ -2,11 +2,13 @@
 #include "psyq.h"
 #include "stdarg.h"
 #include "langimg/display.h"
+#include "langimg/strutil.h"
+#include "langimg/keyseq.h"
 
 // Divisions with HI and LO driven by hand: the divide in one asm statement,
 // each result moved out in its own, so GCC schedules other work between them
-// and loads a constant divisor into a register for each (func_800A5CD0,
-// func_800A5F90). A C division by a variable compiles to one insn, its
+// and loads a constant divisor into a register for each (TimeSplit,
+// IntToStr). A C division by a variable compiles to one insn, its
 // quotient and remainder moved out together; by a constant, to a multiply.
 #define DIVU74(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
 #define DIV74(a, b) __asm__ volatile("div\t$0,%0,%1" : : "r"(a), "r"(b))
@@ -56,42 +58,22 @@ int func_800151F0(void);
 void func_80015200(int a);
 extern int D_800D60E0[];
 extern u8 D_800D60E8[];
-extern u32 *D_800BCE3C[];
-extern u8 D_800BCA3C[];
 
-// A button sequence (a cheat): how far it's matched, the key held, the time
-// since the last key, what it gives, and its keys (0 at the end)
-struct Seq74 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    u16 m_10[8];
-};
-extern u8 D_800BC93C[]; // the case-folding table
 // Read as an array, as chunk_52 does: its address's high half built apart (lui, lw)
 extern Display *gDisplayArr[] asm("gDisplay");
 extern int D_800BC938[];
 extern int D_800D6148[];
-extern int D_800D49A8[];
+// Read as an array: its address's high half built apart (lui, lw)
+extern int gSpeedUnitsArr[] asm("gSpeedUnits");
 void func_800A2290(int *p, int a, int b);
 
 void func_800A54F0(void);
-int func_800A60AC(const char *a, const char *b);
-int func_800A6100(const char *a, const char *b, int n);
 int func_800A58B0(void);
 void func_800A6788(int a, int b);
-int func_800A6850(int x);
-char *func_800A5F90(char *d, int v);
-int func_800A5CD0(u32 ms, int *m, int *sec, int *cs);
 void *memset(void *d, int c, int n);
 void func_800A594C(Obj74 *o);
-char *func_800A5ED0(char *d, u32 ms, int flags);
-char *func_800A6000(char *d, int v, int width, int pad);
 void func_800A658C(u8 *base, u32 *r);
 void func_800A5BB8(Obj74 *o, int n);
-char *func_800A5DBC(char *d, u32 ms, int flags);
-u32 func_800A645C(u8 *p, int n, u32 crc);
 void func_800A6650(char *name);
 void *func_800A06AC(char *name, int a, int *size);
 void func_800156DC(void);
@@ -102,9 +84,7 @@ void FlushCache(void);
 void func_800AEBF0(int a, int b);
 void func_80015684(int a);
 void func_8006C750(void);
-int func_800A68BC(int key, Seq74 *s, int n);
 void func_800A59D4(Obj74 *o);
-int func_800A6168(s8 *d, s8 *fmt, va_list ap);
 int func_800A54F8(u8 *base, int *offs, int n);
 // A name the module's imports are looked up by, and its value
 struct Sym74 {
@@ -125,14 +105,8 @@ void func_800A5908(Obj74 *o);
 void func_800A5CBC(Obj74 *o);
 void func_800A5D2C(void);
 void func_800A5D68(void);
-void func_800A5DA4(int a, ...);
-s8 *func_800A6344(s8 *s);
-s8 *func_800A638C(s8 *s);
 void func_800A63D4(void);
 void func_800A63DC(void);
-u16 func_800A63E4(u16 x);
-void func_800A63FC(void);
-void func_800A6448(void);
 void func_800A67E8(int a);
 int func_800A6818(void);
 }
@@ -389,7 +363,7 @@ void func_800A5CBC(Obj74 *o) {
 }
 
 /* Milliseconds as minutes, seconds and hundredths; 0 for -1. */
-int func_800A5CD0(u32 ms, int *m, int *sec, int *cs) {
+int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
     u32 k;
 
     if (ms != (u32)-1) {
@@ -421,61 +395,62 @@ void func_800A5D68(void) {
     }
 }
 
-void func_800A5DA4(int a, ...) {
+// The game's printf, empty: the libraries' messages and the game's own go nowhere
+int printf(const char *fmt, ...) {
 }
 
 /* A time as "mm : ss : cc", leaving out the minutes (flag 4), the seconds
  * (flag 2) or the hundredths (flag 1) when they're 0. */
-char *func_800A5DBC(char *d, u32 ms, int flags) {
+char *TimeToStr(char *d, u32 ms, int flags) {
     int m;
     int sec;
     int cs;
 
-    if (!func_800A5CD0(ms, &m, &sec, &cs)) {
+    if (!TimeSplit(ms, &m, &sec, &cs)) {
         return d;
     }
     if (m > 0 || !(flags & 4)) {
-        d = func_800A6000(d, m, 2, '0');
+        d = IntToStrPad(d, m, 2, '0');
         *d++ = ' ';
         *d++ = ':';
         *d++ = ' ';
     }
     if (sec > 0 || !(flags & 2)) {
-        d = func_800A6000(d, sec, 2, '0');
+        d = IntToStrPad(d, sec, 2, '0');
         *d++ = ' ';
         *d++ = ':';
         *d++ = ' ';
     }
     if (cs > 0 || !(flags & 1)) {
-        d = func_800A6000(d, cs, 2, '0');
+        d = IntToStrPad(d, cs, 2, '0');
     }
     return d;
 }
 
 /* A time as "m : ss", leaving out the minutes (flag 2) or the seconds
  * (flag 1) when they're 0. */
-char *func_800A5ED0(char *d, u32 ms, int flags) {
+char *TimeToStrMinSec(char *d, u32 ms, int flags) {
     int m;
     int sec;
     int cs;
 
-    if (!func_800A5CD0(ms, &m, &sec, &cs)) {
+    if (!TimeSplit(ms, &m, &sec, &cs)) {
         return d;
     }
     if (m > 0 || !(flags & 2)) {
-        d = func_800A5F90(d, m);
+        d = IntToStr(d, m);
         *d++ = ' ';
         *d++ = ':';
         *d++ = ' ';
     }
     if (sec > 0 || !(flags & 1)) {
-        d = func_800A6000(d, sec, 2, '0');
+        d = IntToStrPad(d, sec, 2, '0');
     }
     return d;
 }
 
 /* The number's digits, then a 0; returns the 0's address. */
-char *func_800A5F90(char *d, int v) {
+char *IntToStr(char *d, int v) {
     char buf[16];
     int i = 15;
     char *p = &buf[15];
@@ -499,7 +474,7 @@ char *func_800A5F90(char *d, int v) {
 }
 
 /* The number's digits, padded on the left to width with pad. */
-char *func_800A6000(char *d, int v, int width, int pad) {
+char *IntToStrPad(char *d, int v, int width, int pad) {
     char buf[32];
     int i = 31;
     char *p = &buf[31];
@@ -536,7 +511,7 @@ char *func_800A6000(char *d, int v, int width, int pad) {
 
 /* stricmp */
 /* stricmp */
-int func_800A60AC(const char *a, const char *b) {
+int stricmp(const char *a, const char *b) {
     const u8 *p = (const u8 *)a;
     const u8 *x;
     const u8 *y;
@@ -544,8 +519,8 @@ int func_800A60AC(const char *a, const char *b) {
 
     do {
         c = *p++;
-        x = &D_800BC93C[c];
-        y = &D_800BC93C[*(const u8 *)b++];
+        x = &gCaseFold[c];
+        y = &gCaseFold[*(const u8 *)b++];
         if (*x != *y) {
             return *x - *y;
         }
@@ -558,7 +533,7 @@ int func_800A60AC(const char *a, const char *b) {
 /* strnicmp */
 /* strnicmp */
 /* strnicmp */
-int func_800A6100(const char *a, const char *b, int n) {
+int strnicmp(const char *a, const char *b, int n) {
     const u8 *p = (const u8 *)a;
     const u8 *x;
     const u8 *y;
@@ -567,8 +542,8 @@ int func_800A6100(const char *a, const char *b, int n) {
     if (n)
         do {
             c = *p++;
-            x = &D_800BC93C[c];
-            y = &D_800BC93C[*(const u8 *)b++];
+            x = &gCaseFold[c];
+            y = &gCaseFold[*(const u8 *)b++];
             if (*x != *y) {
                 return *x - *y;
             }
@@ -582,7 +557,9 @@ int func_800A6100(const char *a, const char *b, int n) {
 /* A small vsprintf: %d and %s, with a width (digits or *) and 0 to pad
  * with zeroes. Returns the length. The digits go through DIV74 (a constant
  * divisor, reloaded into $s0 each time). */
-int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
+int StrFormatV(char *dst, const char *format, va_list ap) {
+    s8 *d = (s8 *)dst;
+    s8 *fmt = (s8 *)format;
     s8 *start = d;
     s8 buf[16];
     s8 *p;
@@ -665,10 +642,10 @@ int func_800A6168(s8 *d, s8 *fmt, va_list ap) {
 }
 
 /* strupr */
-s8 *func_800A6344(s8 *s) {
+char *strupr(char *s) {
     s8 *p;
 
-    for (p = s; *p; p++) {
+    for (p = (s8 *)s; *p; p++) {
         u8 c = *p;
 
         if (c >= 'a' && c <= 'z') {
@@ -679,10 +656,10 @@ s8 *func_800A6344(s8 *s) {
 }
 
 /* strlwr */
-s8 *func_800A638C(s8 *s) {
+char *strlwr(char *s) {
     s8 *p;
 
-    for (p = s; *p; p++) {
+    for (p = (s8 *)s; *p; p++) {
         u8 c = *p;
 
         if (c >= 'A' && c <= 'Z') {
@@ -698,34 +675,35 @@ void func_800A63D4(void) {
 void func_800A63DC(void) {
 }
 
-u16 func_800A63E4(u16 x) {
+u16 Swap16(u16 x) {
     return (x >> 8) | (x << 8);
 }
 
-/* The CRC table copied to the scratchpad (0x1F800000), which D_800BCE3C then
+/* The CRC table copied to the scratchpad (0x1F800000), which gCrcTable then
  * points at, unless the stack (a local's address) is at 0x1800xxxx. */
-void func_800A63FC(void) {
+void CrcTableToScratchpad(void) {
     int here;
 
     if (((int)&here >> 16) != 0x1800) {
-        u32 *s = (u32 *)D_800BCA3C;
+        u32 *s = (u32 *)gCrcTableData;
         u32 *d = (u32 *)0x1F800000;
         int i;
 
-        D_800BCE3C[0] = d;
+        gCrcTable[0] = d;
         for (i = 255; i != -1; i--) {
             *d++ = *s++;
         }
     }
 }
 
-void func_800A6448(void) {
-    D_800BCE3C[0] = (u32 *)D_800BCA3C;
+void CrcTableReset(void) {
+    gCrcTable[0] = (u32 *)gCrcTableData;
 }
 
-/* CRC-32 of n bytes, through the table D_800BCE3C points at. */
-u32 func_800A645C(u8 *p, int n, u32 crc) {
-    u32 *t = D_800BCE3C[0];
+/* CRC-32 of n bytes, through the table gCrcTable points at. */
+u32 Crc32(const void *src, int n, u32 crc) {
+    u8 *p = (u8 *)src;
+    u32 *t = gCrcTable[0];
     int r = (u32)p & 3;
     int k;
     int w;
@@ -856,8 +834,8 @@ int func_800A6818(void) {
     return r;
 }
 
-int func_800A6850(int x) {
-    if (D_800D49A8[0]) {
+int SpeedInUnits(int x) {
+    if (gSpeedUnitsArr[0]) {
         return x * 36 / 0xA000;
     }
     return x * 85 / 0x26000;
@@ -867,7 +845,7 @@ int func_800A6850(int x) {
  * -1. */
 // (s[i] indexed: the loop pass keeps a pointer to each field, as the
 // original; c reused for the advanced step)
-int func_800A68BC(int key, Seq74 *s, int n) {
+int KeySeqFeed(int key, KeySeq *s, int n, int unused) {
     int r = -1;
     int best = 0;
     int i;
@@ -881,49 +859,49 @@ int func_800A68BC(int key, Seq74 *s, int n) {
         return -1;
     }
     for (i = 0; i < n; i++) {
-        p = s[i].m_00;
+        p = s[i].m_pos;
         if (p > 8) {
-            s[i].m_00 = 0;
+            s[i].m_pos = 0;
             p = 0;
         }
         if (p < 0) {
-            s[i].m_00 = 0;
+            s[i].m_pos = 0;
             p = 0;
         }
-        c = s[i].m_10[p];
+        c = s[i].m_keys[p];
         if (!c) {
             continue;
         }
         if (p) {
-            s[i].m_08++;
+            s[i].m_time++;
         }
         if (key) {
             if (c == key) {
-                if (!s[i].m_04) {
-                    c = s[i].m_00 + 1;
-                    s[i].m_00 = c;
-                    s[i].m_08 = 0;
-                    s[i].m_04 = 1;
-                    if (!s[i].m_10[c]) {
+                if (!s[i].m_held) {
+                    c = s[i].m_pos + 1;
+                    s[i].m_pos = c;
+                    s[i].m_time = 0;
+                    s[i].m_held = 1;
+                    if (!s[i].m_keys[c]) {
                         if (best < c) {
-                            r = s[i].m_0C;
+                            r = s[i].m_value;
                             best = c;
                         }
-                        s[i].m_00 = 0;
+                        s[i].m_pos = 0;
                     }
                 }
-            } else if (s[i].m_00 <= 0 || s[i].m_10[s[i].m_00 - 1] != key) {
-                s[i].m_00 = 0;
-                s[i].m_04 = 0;
-                s[i].m_08 = 0;
+            } else if (s[i].m_pos <= 0 || s[i].m_keys[s[i].m_pos - 1] != key) {
+                s[i].m_pos = 0;
+                s[i].m_held = 0;
+                s[i].m_time = 0;
             }
         } else {
-            s[i].m_04 = 0;
+            s[i].m_held = 0;
         }
-        if (s[i].m_00 && s[i].m_08 > 60) {
-            s[i].m_00 = 0;
-            s[i].m_08 = 0;
-            s[i].m_04 = 0;
+        if (s[i].m_pos && s[i].m_time > 60) {
+            s[i].m_pos = 0;
+            s[i].m_time = 0;
+            s[i].m_held = 0;
         }
     }
     return r;

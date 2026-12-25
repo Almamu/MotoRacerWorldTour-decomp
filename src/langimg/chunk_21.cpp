@@ -4,6 +4,7 @@
 #include "psyq.h"
 #include "langimg/display.h"
 #include "langimg/vecmath.h"
+#include "langimg/strutil.h"
 
 /* A scene (chunk_23's named object with its items): the items' history,
  * found by name, and its buffers (docs/matching/issue-22-langimg-chunk21.md).
@@ -203,7 +204,6 @@ void *__builtin_vec_new(unsigned int n);
 void __builtin_vec_delete(void *p);
 void *memset(void *p, int c, unsigned int n);
 void *memcpy(void *d, const void *s, unsigned int n);
-int func_800A60AC(const char *a, const char *b); // strcmp
 void func_8001D180(void *r, int f);
 void func_8003FC28(Scene21 *s, int i, int j);
 extern char D_800C4DEC[], D_800C4DFC[];
@@ -303,7 +303,7 @@ Link21 *func_8003B7E0(Scene21 *s, const char *name) {
     Link21 *l;
 
     for (l = s->m_16C; l; l = l->m_next) {
-        if (!func_800A60AC(l->m_name, name)) {
+        if (!stricmp(l->m_name, name)) {
             r = l;
             break;
         }
@@ -570,7 +570,7 @@ static inline void FindHook21(Fns21 *t, const char *name, Hook21 **out) {
     int i;
 
     for (i = 0; i < t->m_04; i++) {
-        if (!func_800A60AC(t->m_00[i].m_00, name)) {
+        if (!stricmp(t->m_00[i].m_00, name)) {
             *out = &t->m_00[i];
             break;
         }
@@ -687,7 +687,7 @@ void func_8003BF0C(Scene21 *s) {
                     el = func_8003B248(s->m_A84, kind, D_800C4DB4);
                 }
                 s->m_A94 &= ~0x20;
-                if (el && func_800A60AC(el->m_30->Get(), D_800C4DB8)) {
+                if (el && stricmp(el->m_30->Get(), D_800C4DB8)) {
                     func_80019D0C(&NEXT21(s)->m_50, el->m_30, el->m_2C, el->m_28, -1);
                     started = 1;
                     func_8001983C(el->m_30);
@@ -777,7 +777,7 @@ void func_8003BF0C(Scene21 *s) {
                     el = func_8003B248(s->m_A80, kind, D_800C4DB4);
                 }
                 s->m_A94 &= ~0x20;
-                if (el && func_800A60AC(el->m_30->Get(), D_800C4DB8)) {
+                if (el && stricmp(el->m_30->Get(), D_800C4DB8)) {
                     func_80019D0C(&CUR21(s)->m_50, el->m_30, el->m_2C, el->m_28, -1);
                     opened = 1;
                     func_8001983C(el->m_30);
@@ -883,7 +883,7 @@ Item21 *func_8003CB24(Scene21 *s, const char *name) {
     Item21 *it = s->m_A7C;
 
     do {
-        if (!func_800A60AC(it->m_name, name)) {
+        if (!stricmp(it->m_name, name)) {
             return it;
         }
         i++;
@@ -896,9 +896,9 @@ Item21 *func_8003CB24(Scene21 *s, const char *name) {
 Item21 *func_8003CBA0(Scene21 *s, const char *name, int dec) {
     Item21 *r = 0;
 
-    if (!func_800A60AC(name, D_800C4DDC)) {
+    if (!stricmp(name, D_800C4DDC)) {
         s->m_A94 |= 4;
-    } else if (!func_800A60AC(name, D_800C4DE4)) {
+    } else if (!stricmp(name, D_800C4DE4)) {
         func_8003CC9C(s, 1);
     } else {
         r = func_8003CB24(s, name);
@@ -967,7 +967,7 @@ static inline int *Find21(Tab21 *t, const char *name) {
     int i;
 
     for (i = 0; i < t->m_14; i++) {
-        if (t->m_04[i].m_name && !func_800A60AC(name, t->m_04[i].m_name)) {
+        if (t->m_04[i].m_name && !stricmp(name, t->m_04[i].m_name)) {
             r = &t->m_00[i];
             break;
         }
@@ -990,7 +990,7 @@ static inline void FindFn21(Fns21 *t, const char *name, Fn21 **out) {
     int i;
 
     for (i = 0; i < t->m_0C; i++) {
-        if (!func_800A60AC(t->m_08[i].m_00, name)) {
+        if (!stricmp(t->m_08[i].m_00, name)) {
             *out = &t->m_08[i];
             break;
         }

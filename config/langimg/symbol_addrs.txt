@@ -273,6 +273,36 @@ SVecAdd = 0x80099E84; // type:func
 SVecAddTo = 0x80099EBC; // type:func
 SVecSubTo = 0x80099EF4; // type:func
 
+// The game's small library (chunk_74, include/langimg/strutil.h and
+// keyseq.h): strings compared through a case-folding table, numbers and
+// times as text, a small vsprintf, CRC-32 (its table copied to the
+// scratchpad), a fill, the speeds in the units chosen and the button
+// sequences (the cheats). printf is the game's own, empty.
+MemFill = 0x800A2304; // type:func
+TimeSplit = 0x800A5CD0; // type:func
+printf = 0x800A5DA4; // type:func
+TimeToStr = 0x800A5DBC; // type:func
+TimeToStrMinSec = 0x800A5ED0; // type:func
+IntToStr = 0x800A5F90; // type:func
+IntToStrPad = 0x800A6000; // type:func
+stricmp = 0x800A60AC; // type:func
+strnicmp = 0x800A6100; // type:func
+StrFormatV = 0x800A6168; // type:func
+strupr = 0x800A6344; // type:func
+strlwr = 0x800A638C; // type:func
+Swap16 = 0x800A63E4; // type:func
+CrcTableToScratchpad = 0x800A63FC; // type:func
+CrcTableReset = 0x800A6448; // type:func
+Crc32 = 0x800A645C; // type:func
+SpeedInUnits = 0x800A6850; // type:func
+KeySeqFeed = 0x800A68BC; // type:func
+gCaseFold = 0x800BC93C;
+gCrcTableData = 0x800BCA3C;
+gCrcTable = 0x800BCE3C;
+gCheatSeqs = 0x800C9364;
+gCheatSeqCount = 0x800C94C4;
+gSpeedUnits = 0x800D49A8;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

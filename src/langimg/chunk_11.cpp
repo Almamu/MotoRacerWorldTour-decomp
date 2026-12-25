@@ -4,6 +4,7 @@
 #include "langimg/bike.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/strutil.h"
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-12-langimg-chunk11.md). */
@@ -23,13 +24,11 @@ void func_80027614(Bike *b);
 void func_80023004(Vector3 *v, Vector3 n);
 void func_80023140(Vector3 *v, int len, int shift);
 void func_80027A90(Bike *b);
-extern int D_800D49A8;                 // 0 in kilometres
 extern int D_800C4D18[], D_800C4D24[]; // two 10-byte texts
 void *memcpy(void *d, const void *s, unsigned int n);
 extern char D_800C4D30[];
 extern int D_800D4798_la __asm__(
     "D_800D4798"); // the text shown, declared small: its address built at each use
-int func_800A5DBC(char *buf, int t, int f);
 void func_80054744(Game *g, char *s, int t, int i, int a, int c, int d);
 char *strcpy(char *d, const char *s);
 void func_800283D0(Bike *b, int x, int y);
@@ -182,7 +181,7 @@ void func_80027A90(Bike *b) {
     }
     v = func_8002E684(b, 0) * 36 / 10;
     top = 0x64000;
-    km = !D_800D49A8;
+    km = !gSpeedUnits;
     if (km) {
         top = 0x608F5;
     }
@@ -220,7 +219,7 @@ void func_80027A90(Bike *b) {
                 } else {
                     memcpy(buf, D_800C4D24, 10);
                 }
-                if (func_800A5DBC((char *)num, t, 4)) {
+                if (TimeToStr((char *)num, t, 4)) {
                     signed char *n = num;
 
                     if ((n[0] == '0' || n[0] == ' ') && n[1] == '0') {

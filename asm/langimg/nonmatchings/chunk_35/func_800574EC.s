@@ -158,7 +158,7 @@ glabel func_800574EC
     /* 45F50 80057740 FFFF1324 */  addiu      $s3, $zero, -0x1
     /* 45F54 80057744 0C00B310 */  beq        $a1, $s3, .L80057778
     /* 45F58 80057748 2000A427 */   addiu     $a0, $sp, 0x20
-    /* 45F5C 8005774C 6F97020C */  jal        func_800A5DBC
+    /* 45F5C 8005774C 6F97020C */  jal        TimeToStr
     /* 45F60 80057750 21300000 */   addu      $a2, $zero, $zero
     /* 45F64 80057754 21202002 */  addu       $a0, $s1, $zero
     /* 45F68 80057758 2000A527 */  addiu      $a1, $sp, 0x20

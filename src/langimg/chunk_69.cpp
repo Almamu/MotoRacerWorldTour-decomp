@@ -3,6 +3,8 @@
 #include "langimg/frame.h"
 #include "langimg/display.h"
 #include "langimg/camera.h"
+#include "langimg/strutil.h"
+#include "langimg/keyseq.h"
 
 struct Vec69 {
     int x;
@@ -275,7 +277,7 @@ extern char D_800C9348[];
 extern char D_800C9354[];
 extern int D_800C94C8;
 extern int D_800CC1F0[];
-extern int D_800D49A8; // the units: 0 kph, 1 mph
+extern int gSpeedUnits; // the units: 0 kph, 1 mph
 extern int D_800C8C0C;
 extern char D_800C92D8[];
 extern char D_800C92E4[];
@@ -328,7 +330,6 @@ void func_800A0884(void *p);
 Name69 *func_800A09C0(int *p);
 void func_800A6788(int a, int b);
 void func_8009C84C(Game69 *o, int f);
-int func_800A60AC(const char *a, const char *b);
 void func_80018954(MATRIX *view, void *o, short *sxy);
 void func_8009B9B4(Game69 *o);
 void func_8009BDB8(Game69 *o);
@@ -336,7 +337,6 @@ void func_8006976C(void *a, int b, void *c);
 int func_80023E48(void *m, int *out, int dt, int n);
 int func_80023A30(void *x, int *spd, int dt, int n, Stats69 *s);
 char *func_80086A38(int b, int i);
-int func_800A6850(int x);
 void func_8009C694(Game69 *o);
 void func_8003E5B0(Game69 *o);
 List69 *func_800A14CC(void);
@@ -368,10 +368,7 @@ struct Who69 {
     u8 m_00[0xBC];
     int m_BC;
 };
-extern int D_800C9364; // the cheats' list (declared small: its address is one la)
-extern int D_800C94C4;
 extern int D_800D5FD4;
-int func_800A68BC(int a, char *s, int b, int c);
 void func_8009CF14(Key69 *it, Who69 *w, Ctx69 *c);
 void func_8009C984(Game69 *o, int s);
 void func_8009CC18(Game69 *o);
@@ -403,7 +400,7 @@ void func_8009CEAC(Game69 *o, int s);
 void func_8009B17C(Scr69 *s, Game69 *o) {
     View69 *v = o->m_A80;
 
-    if (s->m_18 && !func_800A60AC(v->m_00, D_800C92CC)) {
+    if (s->m_18 && !stricmp(v->m_00, D_800C92CC)) {
         int i, k, best, found, row;
         int buf[6];
         Text69 **a;
@@ -431,7 +428,7 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
             sprintf(a[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x20));
             Text69 **b = (Text69 **)(s->m_1C + 0x20);
             sprintf(b[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x21));
-            sprintf(c[k]->m_0C, D_800C92C8, func_800A6850(bp[k]));
+            sprintf(c[k]->m_0C, D_800C92C8, SpeedInUnits(bp[k]));
             k++;
         }
         if (s->m_04->m_174 == 5) {
@@ -489,7 +486,7 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
             break;
         }
         s->m_217C = 0;
-        sprintf(s->m_94->m_0C, D_800C92C8, func_800A6850(best));
+        sprintf(s->m_94->m_0C, D_800C92C8, SpeedInUnits(best));
         s->m_18 = 0;
     }
 }
@@ -585,7 +582,7 @@ void func_8009B9B4(Game69 *o) {
     int x0, y0, x1, y1, lx, ly, w, h, n, x, y, d;
     u32 *p;
 
-    if (func_800A60AC(v->m_00, D_800C92CC)) {
+    if (stricmp(v->m_00, D_800C92CC)) {
         return;
     }
     func_80018954(&gCamera->m_view, g->m_9C, &c[0]);
@@ -706,7 +703,7 @@ void func_8009BDB8(Game69 *o) {
 
     func_8006976C(&d->m_174, d->m_170, d);
     func_80023E48(d, s->m_B8, 16, 2000);
-    r = &s->m_1FF8[s->m_14w + D_800D49A8 * 3];
+    r = &s->m_1FF8[s->m_14w + gSpeedUnits * 3];
     r->m_04 = 0;
     r->m_0C = 0;
     r->m_20 = 0;
@@ -721,27 +718,27 @@ void func_8009BDB8(Game69 *o) {
     r->m_38 /= 10;
     r->m_18 /= 10;
     sprintf(s->m_2180[8]->m_0C, D_800C92D8, r->m_00,
-            func_80086A38(D_800C8C0C, s->m_21AC[!D_800D49A8]));
+            func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
     Time69(s, 0, r->m_04);
     sprintf(s->m_2180[9]->m_0C, D_800C92D8, r->m_08,
-            func_80086A38(D_800C8C0C, s->m_21AC[!D_800D49A8]));
+            func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
     Time69(s, 1, r->m_0C);
     Time69(s, 2, r->m_20);
     Time69(s, 3, r->m_2C);
     sprintf(s->m_2180[10]->m_0C, D_800C92F4, r->m_10, r->m_14,
-            func_80086A38(D_800C8C0C, s->m_21AC[!D_800D49A8]));
+            func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
     Time69(s, 4, r->m_18);
-    sprintf(s->m_2180[5]->m_0C, D_800C9300, func_800A6850(r->m_34),
-            func_80086A38(D_800C8C0C, s->m_21AC[!D_800D49A8]));
+    sprintf(s->m_2180[5]->m_0C, D_800C9300, SpeedInUnits(r->m_34),
+            func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
     if (r->m_38) {
         a = func_80086A38(D_800C8C0C, s->m_21B4);
         sprintf(s->m_2180[6]->m_0C, D_800C9308, a, r->m_38 / 100, r->m_38 % 100);
     } else {
         sprintf(s->m_2180[6]->m_0C, D_800C9314, func_80086A38(D_800C8C0C, s->m_21B4));
     }
-    n = func_800A6850(r->m_24);
+    n = SpeedInUnits(r->m_24);
     sprintf(s->m_2180[7]->m_0C, D_800C931C, func_80086A38(D_800C8C0C, s->m_21BC), n,
-            func_80086A38(D_800C8C0C, s->m_21AC[!D_800D49A8]));
+            func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
 }
 
 /* The view's four items shown (flag 2) or hidden, and its layout's two
@@ -771,7 +768,7 @@ void func_8009C534(Game69 *o) {
     View69 *v = o->m_A80;
     Scr69 *sc = v->m_60;
 
-    if (func_800A60AC(v->m_00, D_800C9328)) {
+    if (stricmp(v->m_00, D_800C9328)) {
         return;
     }
     if (sc->m_21E0) {
@@ -1026,7 +1023,7 @@ void func_8009CEAC(Game69 *o, int s) {
     }
 }
 
-/* A script's cheat: its code looked up in D_800C9364's list, then the
+/* A script's cheat: its code looked up in gCheatSeqs's list, then the
  * matching effect (or a debug flag toggled), and a flash. */
 void func_8009CF14(Key69 *it, Who69 *w, Ctx69 *c) {
     Game69 *o = c->m_04;
@@ -1040,7 +1037,7 @@ void func_8009CF14(Key69 *it, Who69 *w, Ctx69 *c) {
         v = o->m_A80;
     }
     p = o->m_A98;
-    k = func_800A68BC(it->m_08, (char *)&D_800C9364, D_800C94C4, -1);
+    k = KeySeqFeed(it->m_08, (KeySeq *)&gCheatSeqs, gCheatSeqCount, -1);
     if (k != -1) {
         switch (k) {
         case 5: {

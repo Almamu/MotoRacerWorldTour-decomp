@@ -194,7 +194,7 @@ written out of the inline all keep it as the matrix plus 0x14.
 
 The greedy pass kept, parked: `func_800574EC` (143 to 109: the camera's
 `m_20` set after its position copy, a `do` around the time's
-`func_800A5DBC`), `func_80057814` (63 to 53: a `do` around `gp->m_01 =
+`TimeToStr`), `func_80057814` (63 to 53: a `do` around `gp->m_01 =
 other`). Dropped: `func_80057D14`'s best (152 to 105) swapped
 `VecSubTo(&w, ...)` after `d = VecLength(&w)`, which the
 original calls the other way round; `func_800583BC`'s (324 to 305) swaps
@@ -245,7 +245,7 @@ and `c->m_22`).
   with `&&` GCC drops it, the original keeps it (`beq $a1, $s3`, the -1
   in `$s3` and passed again as the last argument). That also put the
   track pointer and `k` back in `$s4`/`$s3`.
-- No `do` around `func_800A5DBC(buf, tm, 0)`: the next call's arguments
+- No `do` around `TimeToStr(buf, tm, 0)`: the next call's arguments
   then come in the original's order.
 
 Left: the second loop's address is `(m_378 + 0x1E8) + j * 8`, the

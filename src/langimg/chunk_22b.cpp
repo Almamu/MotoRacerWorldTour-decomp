@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/strutil.h"
 
 /* chunk_22's last function, built with -fno-gcse
  * (docs/matching/issue-23-langimg-chunk22.md). */
@@ -37,7 +38,6 @@ extern char D_800C4E4C[];
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
-int func_800A60AC(const char *a, const char *b); // strcmp
 void func_8003F314(Scr22 *s);
 }
 
@@ -46,7 +46,7 @@ static inline void FindA22(Tab22 *t, char *name, TEnt22 **out) {
     int i;
 
     for (i = 0; i < t->m_1C; i++) {
-        if (!func_800A60AC(t->m_18[i].m_00, name)) {
+        if (!stricmp(t->m_18[i].m_00, name)) {
             *out = &t->m_18[i];
             break;
         }
@@ -58,7 +58,7 @@ static inline void FindB22(Tab22 *t, char *name, TEnt22 **out) {
     int i;
 
     for (i = 0; i < t->m_14; i++) {
-        if (!func_800A60AC(t->m_10[i].m_00, name)) {
+        if (!stricmp(t->m_10[i].m_00, name)) {
             *out = &t->m_10[i];
             break;
         }

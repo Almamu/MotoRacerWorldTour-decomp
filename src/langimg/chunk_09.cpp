@@ -4,6 +4,7 @@
 #include "langimg/bike.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/strutil.h"
 
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-10-langimg-chunk09.md). */
@@ -48,8 +49,6 @@ struct Stats09 {
     int m_34; // the top speed
     int m_38; // when
 };
-extern int D_800D49A8;
-int func_800A6850(int x);
 int func_80023A30(void *x, int *spd, int dt, int n, Stats09 *s);
 }
 
@@ -236,8 +235,8 @@ int func_80023A30(void *x, int *spd, int dt, int n, Stats09 *s) {
         int k, mph;
 
         dist += v * dt / 1000;
-        k = func_800A6850(v);
-        mph = D_800D49A8;
+        k = SpeedInUnits(v);
+        mph = gSpeedUnits;
         if (!s->m_04 && k >= s->m_00) {
             int a = (v - prev) * 1000 / dt;
             int to;

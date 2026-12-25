@@ -4,7 +4,7 @@
  * -fno-cse-skip-blocks (docs/matching/issue-73-langimg-chunk72.md). */
 
 extern "C" {
-int func_800A5DA4(const char *fmt, ...);
+int printf(const char *fmt, ...);
 // A range of characters with glyphs: its first glyph, its first character
 struct Range72 {
     u16 m_glyph;
@@ -37,7 +37,7 @@ int func_800A2380(int ch) {
     } else if ((u32)(ch - 0x7B) < 4) {
         punct = 0x3F;
     } else {
-        func_800A5DA4("bad ASCII code 0x%x\n", ch);
+        printf("bad ASCII code 0x%x\n", ch);
         return 0;
     }
     if (punct != 0) {

@@ -209,7 +209,7 @@ extern int gRndSplitLength;
 extern char D_800C642C[];
 extern "C" {
 int func_800B5A1C(void);
-int func_800A5DA4(const char *fmt, ...);
+int printf(const char *fmt, ...);
 int func_8004C02C(Scr28 *o);
 int func_8004BF30(Scr28 *o, int x, int y, int z);
 void func_8008A134(void *s, int a, int b, int c, int d, int e, int f, int g, int h);
@@ -645,7 +645,7 @@ int func_8004A774(Mem28 *o) {
     {
         int t = func_8004C02C(e);
         t = t * 281 / 256;
-        func_800A5DA4(D_800C642C, (u32)(D_800C8DC4 - m - n + t + s + D_800C8DC8 + 0x3FF) >> 10);
+        printf(D_800C642C, (u32)(D_800C8DC4 - m - n + t + s + D_800C8DC8 + 0x3FF) >> 10);
     }
     n -= s;
     Show28(e, n, g, &D_800CAFB8, 0);

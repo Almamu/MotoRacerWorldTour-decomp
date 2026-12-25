@@ -33,7 +33,7 @@ glabel CD_init
     /* 975C4 800A8DB4 0B80043C */  lui        $a0, %hi(D_800B7F70)
     /* 975C8 800A8DB8 707F8424 */  addiu      $a0, $a0, %lo(D_800B7F70)
     /* 975CC 800A8DBC 0C80053C */  lui        $a1, %hi(D_800BD2F8)
-    /* 975D0 800A8DC0 6997020C */  jal        func_800A5DA4
+    /* 975D0 800A8DC0 6997020C */  jal        printf
     /* 975D4 800A8DC4 F8D2A524 */   addiu     $a1, $a1, %lo(D_800BD2F8)
     /* 975D8 800A8DC8 0C80013C */  lui        $at, %hi(D_800BD035)
     /* 975DC 800A8DCC 35D020A0 */  sb         $zero, %lo(D_800BD035)($at)

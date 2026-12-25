@@ -4,6 +4,7 @@
 #include "langimg/bike.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/strutil.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -19,7 +20,6 @@ Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
 void func_80022D44(Vector3 *v, int shift, int a, int b);
 int abs(int x);
 int sprintf(char *s, const char *f, ...);
-int func_800A6850(int x);
 void func_8006ABD4(void *c, int id);
 // A line of text shown for a while (chunk_44's)
 struct Text14 {
@@ -100,7 +100,7 @@ void func_8002D700(Bike *b, int v) {
             sign = '-';
         }
         D_800D4798 = sign;
-        n = func_800A6850(v);
+        n = SpeedInUnits(v);
         if (D_800BC884->m_110) {
             if (n < 6) {
                 return;

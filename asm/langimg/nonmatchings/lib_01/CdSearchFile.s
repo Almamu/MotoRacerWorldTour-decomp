@@ -267,7 +267,7 @@ glabel CdSearchFile
     /* 97CE8 800A94D8 21286002 */   addu      $a1, $s3, $zero
     /* 97CEC 800A94DC 0B80043C */  lui        $a0, %hi(D_800B7F94)
     /* 97CF0 800A94E0 947F8424 */  addiu      $a0, $a0, %lo(D_800B7F94)
-    /* 97CF4 800A94E4 6997020C */  jal        func_800A5DA4
+    /* 97CF4 800A94E4 6997020C */  jal        printf
     /* 97CF8 800A94E8 21304002 */   addu      $a2, $s2, $zero
     /* 97CFC 800A94EC 99A50208 */  j          .L800A9664
     /* 97D00 800A94F0 21100000 */   addu      $v0, $zero, $zero
@@ -295,7 +295,7 @@ glabel CdSearchFile
     /* 97D50 800A9540 48004018 */  blez       $v0, .L800A9664
     /* 97D54 800A9544 21100000 */   addu      $v0, $zero, $zero
     /* 97D58 800A9548 0B80043C */  lui        $a0, %hi(D_800B7FC8)
-    /* 97D5C 800A954C 6997020C */  jal        func_800A5DA4
+    /* 97D5C 800A954C 6997020C */  jal        printf
     /* 97D60 800A9550 C87F8424 */   addiu     $a0, $a0, %lo(D_800B7FC8)
     /* 97D64 800A9554 99A50208 */  j          .L800A9664
     /* 97D68 800A9558 21100000 */   addu      $v0, $zero, $zero
@@ -308,7 +308,7 @@ glabel CdSearchFile
     /* 97D80 800A9570 21900000 */   addu      $s2, $zero, $zero
     /* 97D84 800A9574 0B80043C */  lui        $a0, %hi(D_800B7FE4)
     /* 97D88 800A9578 E47F8424 */  addiu      $a0, $a0, %lo(D_800B7FE4)
-    /* 97D8C 800A957C 6997020C */  jal        func_800A5DA4
+    /* 97D8C 800A957C 6997020C */  jal        printf
     /* 97D90 800A9580 1000A527 */   addiu     $a1, $sp, 0x10
     /* 97D94 800A9584 21900000 */  addu       $s2, $zero, $zero
   .L800A9588:
@@ -336,7 +336,7 @@ glabel CdSearchFile
     /* 97DE8 800A95D8 00000000 */   nop
     /* 97DEC 800A95DC 0C80043C */  lui        $a0, %hi(D_800B8004)
     /* 97DF0 800A95E0 04808424 */  addiu      $a0, $a0, %lo(D_800B8004)
-    /* 97DF4 800A95E4 6997020C */  jal        func_800A5DA4
+    /* 97DF4 800A95E4 6997020C */  jal        printf
     /* 97DF8 800A95E8 1000A527 */   addiu     $a1, $sp, 0x10
   .L800A95EC:
     /* 97DFC 800A95EC 0000028E */  lw         $v0, 0x0($s0)
@@ -369,7 +369,7 @@ glabel CdSearchFile
     /* 97E60 800A9650 0C80043C */  lui        $a0, %hi(D_800B8010)
     /* 97E64 800A9654 10808424 */  addiu      $a0, $a0, %lo(D_800B8010)
   .L800A9658:
-    /* 97E68 800A9658 6997020C */  jal        func_800A5DA4
+    /* 97E68 800A9658 6997020C */  jal        printf
     /* 97E6C 800A965C 00000000 */   nop
   .L800A9660:
     /* 97E70 800A9660 21100000 */  addu       $v0, $zero, $zero
@@ -419,7 +419,7 @@ glabel CdSearchFile
     /* 97F14 800A9704 90004018 */  blez       $v0, .L800A9948
     /* 97F18 800A9708 21100000 */   addu      $v0, $zero, $zero
     /* 97F1C 800A970C 0C80043C */  lui        $a0, %hi(D_800B8020)
-    /* 97F20 800A9710 6997020C */  jal        func_800A5DA4
+    /* 97F20 800A9710 6997020C */  jal        printf
     /* 97F24 800A9714 20808424 */   addiu     $a0, $a0, %lo(D_800B8020)
     /* 97F28 800A9718 52A60208 */  j          .L800A9948
     /* 97F2C 800A971C 21100000 */   addu      $v0, $zero, $zero
@@ -436,7 +436,7 @@ glabel CdSearchFile
     /* 97F54 800A9744 80004018 */  blez       $v0, .L800A9948
     /* 97F58 800A9748 21100000 */   addu      $v0, $zero, $zero
     /* 97F5C 800A974C 0C80043C */  lui        $a0, %hi(D_800B8054)
-    /* 97F60 800A9750 6997020C */  jal        func_800A5DA4
+    /* 97F60 800A9750 6997020C */  jal        printf
     /* 97F64 800A9754 54808424 */   addiu     $a0, $a0, %lo(D_800B8054)
     /* 97F68 800A9758 52A60208 */  j          .L800A9948
     /* 97F6C 800A975C 21100000 */   addu      $v0, $zero, $zero
@@ -459,7 +459,7 @@ glabel CdSearchFile
     /* 97FAC 800A979C 21100000 */   addu      $v0, $zero, $zero
     /* 97FB0 800A97A0 1800A58F */  lw         $a1, 0x18($sp)
     /* 97FB4 800A97A4 0C80043C */  lui        $a0, %hi(D_800B8084)
-    /* 97FB8 800A97A8 6997020C */  jal        func_800A5DA4
+    /* 97FB8 800A97A8 6997020C */  jal        printf
     /* 97FBC 800A97AC 84808424 */   addiu     $a0, $a0, %lo(D_800B8084)
     /* 97FC0 800A97B0 52A60208 */  j          .L800A9948
     /* 97FC4 800A97B4 21100000 */   addu      $v0, $zero, $zero
@@ -471,7 +471,7 @@ glabel CdSearchFile
     /* 97FD8 800A97C8 04004014 */  bnez       $v0, .L800A97DC
     /* 97FDC 800A97CC 21880002 */   addu      $s1, $s0, $zero
     /* 97FE0 800A97D0 0C80043C */  lui        $a0, %hi(D_800B80A8)
-    /* 97FE4 800A97D4 6997020C */  jal        func_800A5DA4
+    /* 97FE4 800A97D4 6997020C */  jal        printf
     /* 97FE8 800A97D8 A8808424 */   addiu     $a0, $a0, %lo(D_800B80A8)
   .L800A97DC:
     /* 97FEC 800A97DC 00082326 */  addiu      $v1, $s1, 0x800
@@ -536,7 +536,7 @@ glabel CdSearchFile
     /* 980D4 800A98C4 8C67E78C */  lw         $a3, %lo(D_800D678C)($a3)
     /* 980D8 800A98C8 0C80043C */  lui        $a0, %hi(D_800B80C8)
     /* 980DC 800A98CC C8808424 */  addiu      $a0, $a0, %lo(D_800B80C8)
-    /* 980E0 800A98D0 6997020C */  jal        func_800A5DA4
+    /* 980E0 800A98D0 6997020C */  jal        printf
     /* 980E4 800A98D4 1000B2AF */   sw        $s2, 0x10($sp)
   .L800A98D8:
     /* 980E8 800A98D8 21386002 */  addu       $a3, $s3, $zero
@@ -566,7 +566,7 @@ glabel CdSearchFile
     /* 98140 800A9930 01000224 */   addiu     $v0, $zero, 0x1
     /* 98144 800A9934 0C80043C */  lui        $a0, %hi(D_800B80DC)
     /* 98148 800A9938 DC808424 */  addiu      $a0, $a0, %lo(D_800B80DC)
-    /* 9814C 800A993C 6997020C */  jal        func_800A5DA4
+    /* 9814C 800A993C 6997020C */  jal        printf
     /* 98150 800A9940 2128E000 */   addu      $a1, $a3, $zero
     /* 98154 800A9944 01000224 */  addiu      $v0, $zero, 0x1
   .L800A9948:
@@ -663,7 +663,7 @@ glabel CdSearchFile
     /* 982A4 800A9A94 7C004018 */  blez       $v0, .L800A9C88
     /* 982A8 800A9A98 FFFF0224 */   addiu     $v0, $zero, -0x1
     /* 982AC 800A9A9C 0C80043C */  lui        $a0, %hi(D_800B8100)
-    /* 982B0 800A9AA0 6997020C */  jal        func_800A5DA4
+    /* 982B0 800A9AA0 6997020C */  jal        printf
     /* 982B4 800A9AA4 00818424 */   addiu     $a0, $a0, %lo(D_800B8100)
     /* 982B8 800A9AA8 22A70208 */  j          .L800A9C88
     /* 982BC 800A9AAC FFFF0224 */   addiu     $v0, $zero, -0x1
@@ -675,7 +675,7 @@ glabel CdSearchFile
     /* 982D0 800A9AC0 05004014 */  bnez       $v0, .L800A9AD8
     /* 982D4 800A9AC4 00080226 */   addiu     $v0, $s0, 0x800
     /* 982D8 800A9AC8 0C80043C */  lui        $a0, %hi(D_800B8120)
-    /* 982DC 800A9ACC 6997020C */  jal        func_800A5DA4
+    /* 982DC 800A9ACC 6997020C */  jal        printf
     /* 982E0 800A9AD0 20818424 */   addiu     $a0, $a0, %lo(D_800B8120)
     /* 982E4 800A9AD4 00080226 */  addiu      $v0, $s0, 0x800
   .L800A9AD8:
@@ -756,7 +756,7 @@ glabel CdSearchFile
     /* 983FC 800A9BEC 0C80043C */  lui        $a0, %hi(D_800B8144)
     /* 98400 800A9BF0 44818424 */  addiu      $a0, $a0, %lo(D_800B8144)
     /* 98404 800A9BF4 1400B3AF */  sw         $s3, 0x14($sp)
-    /* 98408 800A9BF8 6997020C */  jal        func_800A5DA4
+    /* 98408 800A9BF8 6997020C */  jal        printf
     /* 9840C 800A9BFC 1000A2AF */   sw        $v0, 0x10($sp)
   .L800A9C00:
     /* 98410 800A9C00 18007326 */  addiu      $s3, $s3, 0x18
@@ -792,7 +792,7 @@ glabel CdSearchFile
     /* 98480 800A9C70 01000224 */   addiu     $v0, $zero, 0x1
     /* 98484 800A9C74 0C80043C */  lui        $a0, %hi(D_800B8160)
     /* 98488 800A9C78 60818424 */  addiu      $a0, $a0, %lo(D_800B8160)
-    /* 9848C 800A9C7C 6997020C */  jal        func_800A5DA4
+    /* 9848C 800A9C7C 6997020C */  jal        printf
     /* 98490 800A9C80 21284002 */   addu      $a1, $s2, $zero
   .L800A9C84:
     /* 98494 800A9C84 01000224 */  addiu      $v0, $zero, 0x1

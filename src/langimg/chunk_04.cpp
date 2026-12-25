@@ -268,7 +268,7 @@ Seq *func_80019C78(SeqSet *set, const char *name) {
 
     if (name && *(s8 *)name && s) {
         do {
-            if (!func_800A60AC(name, s->Get())) {
+            if (!stricmp(name, s->Get())) {
                 r = s;
             } else {
                 s = s->m_next;

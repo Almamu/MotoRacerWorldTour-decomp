@@ -13,7 +13,7 @@ glabel func_8009B9B4
     /* 8A1E8 8009B9D8 00000000 */  nop
     /* 8A1EC 8009B9DC 0000648C */  lw         $a0, 0x0($v1)
     /* 8A1F0 8009B9E0 6000708C */  lw         $s0, 0x60($v1)
-    /* 8A1F4 8009B9E4 2B98020C */  jal        func_800A60AC
+    /* 8A1F4 8009B9E4 2B98020C */  jal        stricmp
     /* 8A1F8 8009B9E8 CC92A524 */   addiu     $a1, $a1, %lo(D_800C92CC)
     /* 8A1FC 8009B9EC EA004014 */  bnez       $v0, .L8009BD98
     /* 8A200 8009B9F0 00000000 */   nop

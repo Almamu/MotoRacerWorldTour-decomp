@@ -4,6 +4,7 @@
 #include "langimg/ui.h"
 #include "langimg/display.h"
 #include "langimg/camera.h"
+#include "langimg/strutil.h"
 
 /* The memory card menus (docs/matching/issue-72-langimg-chunk71.md) */
 
@@ -325,7 +326,6 @@ struct Pick71 {
     Node71 **m_0C;
 };
 extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
-int func_800A6100(char *a, char *b, int n);
 Node71 *func_80017E10(void *l, char *name, int n);
 Pick71 *func_8003B038(Snd71 *n, int a, int b);
 void func_8003A760(Snd71 *n, Node71 *o, int c);
@@ -589,7 +589,7 @@ void func_8009F82C(Menu71 *m) {
     } else {
         n = m->m_A80;
     }
-    if (!func_800A6100(n->m_00, D_800C9CF0, 5)) {
+    if (!strnicmp(n->m_00, D_800C9CF0, 5)) {
         Spr71 *s = n->m_60;
         Node71 *from = func_80017E10(n->m_38, D_800C9CF8, 6);
         Node71 *to = func_80017E10(n->m_38, D_800C9D00, 4);

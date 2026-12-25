@@ -6,7 +6,7 @@ and the loader the game reads its packs with: a CD reader with retries,
 a pack's header and blocks found by a hash of their names, a CRC check.
 Also a glyph lookup for text and a fast fill. `src/langimg/chunk_72.cpp`,
 0x800A1110-0x800A32A0, cut in three since Group 5, wave 7: chunk_72 to
-`func_800A2304`, chunk_72b (`func_800A2380` alone, built with
+`MemFill`, chunk_72b (`func_800A2380` alone, built with
 `-fno-cse-follow-jumps -fno-cse-skip-blocks`) and chunk_72c from
 `func_800A2490` on.
 
@@ -51,7 +51,7 @@ macro.
 | `func_800A1EFC` | matches | a block by its name's hash |
 | `func_800A207C` | matches | a file's header, its entries' positions |
 | `func_800A2148`, `func_800A2234` | match | a block read with a CRC check; a block by name |
-| `func_800A2290` to `func_800A2304` | match | wrappers, a fast fill |
+| `func_800A2290` to `MemFill` | match | wrappers, a fast fill |
 | `func_800A2380` | matches | a character's glyph (chunk_72b, with its own flags; wave 7) |
 | `func_800A2490` to `func_800A26A0` | match | the card events' handlers and counters |
 | `func_800A26DC` | matches | the card's events opened |
@@ -75,7 +75,7 @@ macro.
 - `func_800A138C`: the search walks a pointer down with a post-decrement in
   the test (`if (*p-- == x)`), which puts the decrement in the compare's
   delay slot.
-- `func_800A2148`: chunk_74's `func_800A6448` is `void` (it was declared
+- `func_800A2148`: chunk_74's `CrcTableReset` is `void` (it was declared
   `u32` here), and the CRC test is `b->m_crc != crc`.
 - `func_800A2234` matched as it was, once `func_800A2148` did.
 
@@ -126,7 +126,7 @@ macro.
 
 - `func_800A2AC0` and `func_800A2DA8` match: a file on the memory card read
   and written in 0x800-byte sectors whose last word is the running sum of
-  what came before (`func_800A645C`), the write read back to check it. Both
+  what came before (`Crc32`), the write read back to check it. Both
   are two steps (flags 0 opens and starts, flags 1 polls the card's event,
   retries up to four times and gives the progress), the shape of chunk_73's
   `func_800A3614`; their tails are `goto`s into the retry and the next

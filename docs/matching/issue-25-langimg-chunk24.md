@@ -19,7 +19,7 @@ vtable at 0x68):
   `D_800C5034`, `D_800C5138`, and `func_80017E10` for the entries):
   three-letter names from the run's slots at 0x1E3C (`func_80042944`),
   the lines for the run's bikes by place (`func_80042A30`,
-  `func_800424E0`: their names, place, time from `func_800A5CD0` or a
+  `func_800424E0`: their names, place, time from `TimeSplit` or a
   state's text, and colour by kind);
 - `func_80043150`, a comparison of two words without their low three bits
   (passed as a function by chunk_25), and two functions returning 1.

@@ -3,6 +3,7 @@
 #include "langimg/spadstack.h"
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
+#include "langimg/strutil.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -278,7 +279,6 @@ void func_8005BEC4(Own35 *o);
 void func_800634BC(Body35 *m, void *a);
 void func_80051AB0(void *s, int a, int b, int c, int d, int e);
 void func_80051AE0(void *s, Own35 *o, int a);
-void func_800A5DBC(char *buf, int t, int f);
 void func_80054744(Own35 *o, void *s, int t, int i, int a, int c, int d);
 void func_800627B8(Bike35 *b);
 int func_8001B76C(Cam35 *c);
@@ -392,7 +392,7 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
                 if (tm != -1) {
                     char buf[16];
 
-                    func_800A5DBC(buf, tm, 0);
+                    TimeToStr(buf, tm, 0);
                     func_80054744(o, buf, 12000, b->m_43, lap, 0xFFFF, -1);
                 }
             }

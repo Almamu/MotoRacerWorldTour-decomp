@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/display.h"
 #include "langimg/vecmath.h"
+#include "langimg/strutil.h"
 
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
@@ -477,7 +478,6 @@ int sprintf(char *buf, const char *fmt, ...);
 void func_800A17EC(int a, char *name);
 void func_80080F8C(void);
 int func_80080F30(void *font, char *text, int x, int y);
-void func_800A5CD0(int t, int *m, int *s, int *c);
 void func_8004BA04(int a);
 }
 
@@ -532,7 +532,7 @@ void func_8004BA04(int a) {
                 if (D_800D5F38 != 13) {
                     int m, s, c;
 
-                    func_800A5CD0(t, &m, &s, &c);
+                    TimeSplit(t, &m, &s, &c);
                     sprintf(buf, D_800C6454, m, s, c);
                 } else {
                     sprintf(buf, D_800C6464, t);
@@ -553,7 +553,7 @@ void func_8004BA04(int a) {
             if (b->m_40 != -1) {
                 int m, s, c;
 
-                func_800A5CD0(b->m_40, &m, &s, &c);
+                TimeSplit(b->m_40, &m, &s, &c);
                 sprintf(buf, D_800C6454, m, s, c);
             } else {
                 sprintf(buf, D_800C6470);

@@ -93,7 +93,7 @@ forms.
 
 Three things, from 23 off:
 - The value stored to 0x5AC and 0x5A8 is a local `t`, passed on to
-  `func_800A5DBC`: the original keeps it in `$a1` across the inlined
+  `TimeToStr`: the original keeps it in `$a1` across the inlined
   `memcpy` where `b->m_5A8` read again was a load.
 - The first store to 0x5AC (`b->m_5AC += b->m_298`) is dead and GCC's flow
   pass drops it; the original keeps it. The second store through a

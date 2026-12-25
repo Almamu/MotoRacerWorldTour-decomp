@@ -182,7 +182,7 @@ glabel CdInit
     /* 95D3C 800A752C E9FF0216 */  bne        $s0, $v0, .L800A74D4
     /* 95D40 800A7530 00000000 */   nop
     /* 95D44 800A7534 0B80043C */  lui        $a0, %hi(D_800B7D04)
-    /* 95D48 800A7538 6997020C */  jal        func_800A5DA4
+    /* 95D48 800A7538 6997020C */  jal        printf
     /* 95D4C 800A753C 047D8424 */   addiu     $a0, $a0, %lo(D_800B7D04)
     /* 95D50 800A7540 21100000 */  addu       $v0, $zero, $zero
   .L800A7544:
