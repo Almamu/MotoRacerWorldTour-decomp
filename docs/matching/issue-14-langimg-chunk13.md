@@ -8,7 +8,7 @@ three called from chunk_14's `func_8002D870`:
   normal from `func_8001AFF4` (or the point and normal from
   `func_8001B15C`), returning 1 (`func_8002B800`);
 - a vector's height brought towards a plane given by a normal passed by
-  value (its x and z through `MULSHIFT`, then `func_80097A68` with the
+  value (its x and z through `MULSHIFT`, then `MathShlDiv` with the
   normal's y), by an amount eased by the height's distance (a sixteenth
   on the flag at 0x14F; else in steps by size), then scaled back to its
   old length through `func_80023140` when the new one is over 0x20000; 1
@@ -124,12 +124,12 @@ bike is live: global alloc skips only the hard registers local alloc has
 used (`;; 80 conflicts: ... 16 17 18` in the `.greg`, `$s0` to `$s2`). In
 the original, the wall's rebound (`dd > 0`'s else) keeps four addresses in
 `$s0` to `$s3` across its calls, `&t` the fourth (set before
-`func_800996D4`, passed to `func_800998D0`), where GCC passes `sp + 0xA8`
+`VecMulToK`, passed to `VecSubTo`), where GCC passes `sp + 0xA8`
 straight. `Vector3 *pt = &t;` declared at the block's top, used for the
 call and the copy after it, is a local pseudo in `$s3`; the bike then
 conflicts with `$s3` and gets `$s4`, `&b->m_2A0` `$s5`, and most of the
 function follows: 482 to 183 off aligned (1386 instructions for 1390).
-Set just before `func_800996D4` instead (not at the declaration) it did
+Set just before `VecMulToK` instead (not at the declaration) it did
 nothing (475).
 
 Left: `|s|` copied into `$a3` in the wheelie (a declaration of `a` in the
@@ -143,8 +143,8 @@ The same pattern four more times, and two more changes:
 - **Addresses in registers before a block's calls.** The original holds
   the block's `&local` arguments in saved registers set before the
   second call: the rebound's `&t`/`&i` (and the back wheel's `&i`/`&j`)
-  assigned after `func_800995C4` (`pt = &t; pi = &i;`, 174 and 151), the
-  wheelie's `&i`/`&t` before `func_800996D4` (138), `&m` after `y` is
+  assigned after `VecMulFix` (`pt = &t; pi = &i;`, 174 and 151), the
+  wheelie's `&i`/`&t` before `VecMulToK` (138), `&m` after `y` is
   read (112), and the front step's `&t`/`&h` (`Vector3 *pt = &t, *ph =
   &h` at the block's top, 92). Which of declaring at the top or assigning
   later works differs by block: try both.
@@ -188,7 +188,7 @@ kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
 - `func_8002B91C`: 78 to 42 aligned (1189 to 961 by position):
-  `func_8009975C` and `func_800997A4` declared `void` (no call in this file
+  `VecDivTo` and `VecNegTo` declared `void` (no call in this file
   uses what they return; chunk_10 declares the first so too), 13 of it;
   `int top = mo->m_C4; top += y; top -= mo->m_B8;`; and `b->m_240.vy =
   mid - (b->m_234.vy - mid)` in a `do` (most of the 228 by position).

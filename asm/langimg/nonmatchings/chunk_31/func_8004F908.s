@@ -267,10 +267,10 @@ glabel func_8004F908
     /* 3E51C 8004FD0C 0000828E */  lw         $v0, 0x0($s4)
     /* 3E520 8004FD10 001A0300 */  sll        $v1, $v1, 8
     /* 3E524 8004FD14 23104300 */  subu       $v0, $v0, $v1
-    /* 3E528 8004FD18 3466020C */  jal        func_800998D0
+    /* 3E528 8004FD18 3466020C */  jal        VecSubTo
     /* 3E52C 8004FD1C 2001A2AF */   sw        $v0, 0x120($sp)
     /* 3E530 8004FD20 5401A48F */  lw         $a0, 0x154($sp)
-    /* 3E534 8004FD24 C764020C */  jal        func_8009931C
+    /* 3E534 8004FD24 C764020C */  jal        VecLength64
     /* 3E538 8004FD28 00000000 */   nop
     /* 3E53C 8004FD2C 4C01AE8F */  lw         $t6, 0x14C($sp)
     /* 3E540 8004FD30 21284000 */  addu       $a1, $v0, $zero

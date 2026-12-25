@@ -28,7 +28,7 @@ slot is stale.
 
 `func_800203A8` (the matrix and width from `func_80020868` and
 `func_80020998`) places a node's two ends, `-w/2` and `w/2` on x, by the
-matrix (`func_80098768`, then the GTE's `func_8009887C` with the matrix
+matrix (`VecRotate`, then the GTE's `VecRotateGte` with the matrix
 already set), grows its slot's box to them, turns the previous node's
 position towards the new one and stores the angles (`Ang07`, three
 shorts at the slot's 0x10). The node's position (0x06, 0x0E, 0x16) and its
@@ -124,7 +124,7 @@ them. No compiler wrote that; it's listed in
 
 ## Wave 2, group 3: `func_800203A8`
 
-Matches, from 6 off: chunk_68's `func_800998D0` (`a - b`) is called
+Matches, from 6 off: chunk_68's `VecSubTo` (`a - b`) is called
 through a `void` declaration (`func_800998D0_void`, an `__asm__` alias),
 as chunk_12 calls it. Declared returning its destination, GCC gave the
 last copy's loads the other registers. The permuter found it, from a

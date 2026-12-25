@@ -15,7 +15,7 @@ Maps (`Map17`), each a range of positions with run-length rows:
   isn't there already;
 - a row unpacked: runs of 0 or 0xFF, or all 0.
 
-Also a vector's three shorts passed to `func_80097E4C` (twice), and four
+Also a vector's three shorts passed to `MatRotation` (twice), and four
 calls in a row.
 
 One file, `src/langimg/chunk_17.cpp`, 0x80033720-0x80035518.
@@ -107,7 +107,7 @@ position's copy and the matrix's scaling read through pointers (225 off).
 parked, 101 off with 5 opcode runs out of place. It's the bike's
 (chunk_09's `Bike`) state for the frame, called last by chunk_09's
 `func_800253FC`: position and speeds copied from the frame's motion and
-scaled down by `func_80099D48`, the engine speed scaled by the race's
+scaled down by `VecShr`, the engine speed scaled by the race's
 factor at 0x470 (three `MULSHIFT`s), two flags from the motion, the gear
 shown, the engine speed between the motor's lowest and its top (or the
 same plus a little noise), the bike's pitch, roll and heading in angle
@@ -332,7 +332,7 @@ members.
   195 by position, still 117 aligned. All nine read first, then stored,
   gives the same loads but not the original's interleaving.
 - What the original keeps in saved registers: `&r1` in `$s0` across
-  `func_80097F68`, then `&out` in `$s0` across `func_80098674` (the
+  `MatRotationV`, then `&out` in `$s0` across `MatMul` (the
   scaling reads through it), `out.t` in `$s1` (e is dead by then), and a
   copy of the animation pointer in `$s0` for the pointer-to-member call
   (its index and `m_04` read through the copy, its pfn, delta and `this`
@@ -365,7 +365,7 @@ the registers here. A `swap` sweep's best (112) moves `D_800CBCA0.m_14 =
 `func_8003442C` from 117 to 42 aligned (84 by position), still parked.
 A search of parked pairs across all of langimg put it next to chunk_40's
 `BikeDraw` (4 aligned): a 37-opcode run in common (the eye's matrix
-copied, `func_80098674`, `d` as r1.t - m6.t, `func_8009887C`), every
+copied, `MatMul`, `d` as r1.t - m6.t, `VecRotateGte`), every
 instruction of it right in 618BC's build and wrong in ours. Taken from
 618BC:
 

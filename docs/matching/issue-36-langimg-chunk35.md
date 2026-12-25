@@ -196,7 +196,7 @@ The greedy pass kept, parked: `func_800574EC` (143 to 109: the camera's
 `m_20` set after its position copy, a `do` around the time's
 `func_800A5DBC`), `func_80057814` (63 to 53: a `do` around `gp->m_01 =
 other`). Dropped: `func_80057D14`'s best (152 to 105) swapped
-`func_800998D0(&w, ...)` after `d = func_8009923C(&w)`, which the
+`VecSubTo(&w, ...)` after `d = VecLength(&w)`, which the
 original calls the other way round; `func_800583BC`'s (324 to 305) swaps
 calls that read and write the same vectors.
 
@@ -210,12 +210,12 @@ after it shifted). Left: the matrix's, the first unit vector's and `tr`'s
 spill slots come in another order (ours `tr` at 0xA8, the matrix at
 0xAC, the vector at 0xB0; the original 0xB0, 0xA8, 0xAC), whether `tr` is
 set at the top of the loop, after any of the copies, or after the first
-`func_80098768`, and with the first call passing `m.t` and only the
+`VecRotate`, and with the first call passing `m.t` and only the
 second `tr` (8 off, but the first call then builds the address again).
 The permuter from the 11-off base found nothing better in 3700
 iterations.
 
-`func_800583BC`: `func_800997A4` called as returning `void` and a `do`
+`func_800583BC`: `VecNegTo` called as returning `void` and a `do`
 around `func_800B6318()` (183 to 170 aligned).
 
 ### Wave 8 (group 3l), third batch
@@ -352,13 +352,13 @@ block's `&d` kept in `$s0`; the kind's reload two insns later.
   s;` after: the subtraction on both sides of the branch (one in the
   delay slot), as the original (33 to 36 alone: `g` moved to `$s6`).
 - The second block's `&d`: the transform as an inline, `Xform35(mat, &h,
-  &d)` (`func_80098768(m, in, out); func_800997D0(out, m->t);`). The
+  &d)` (`VecRotate(m, in, out); VecAdd(out, m->t);`). The
   inline's `out` is the argument itself, so `&d` is built for each call
   instead of a pseudo that local alloc put in `$s0`; `&h` then gets `$s0`
   and `s`/`g` `$s1`/`$s3` (to 17). A `Vec35 *pd = &d;` local instead
   gets a register or a stack slot of its own (24-36). The same inline for
   the first block's transform (`&c` to `a`) is worse (24).
-- `dr = rev - m->m_114;` after `func_800997A4` (to 10): `dr`'s priority
+- `dr = rev - m->m_114;` after `VecNegTo` (to 10): `dr`'s priority
   (8 refs over 73 insns before) then passes `b`'s and it takes `$s5`.
   The original computes it before the call (its `subu` is in the call's
   delay slot), so seven insns there are scheduled differently; a load of
@@ -371,7 +371,7 @@ identical arms are still the workaround.
 ## Group 3t's pass
 
 - `func_800583BC` (10 to 1 aligned). `dr = rev - m->m_114;` back before
-  `func_800997A4` (its `subu` in the call's delay slot, as the original):
+  `VecNegTo` (its `subu` in the call's delay slot, as the original):
   the seven insns' schedule is right, but `dr`'s priority (3 * 8 / 73)
   falls below `b`'s (4 * 29 / 327) and they swap `$s5`/`$s6` (17 aligned).
   A `do { } while (0)` around the first skid arm's `if (dr < -0x800)`

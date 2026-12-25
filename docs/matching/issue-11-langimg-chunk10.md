@@ -33,7 +33,7 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `func_80026450` | matches | an `SVECTOR` copied unaligned (`lwl`/`lwr`) into the owner |
 | `func_800264B0` | matches | values decaying towards their floors |
 | `func_8002659C` | matches | the bike's reset |
-| `func_80026648` | matches | once `func_80099D48` was declared to return its vector, as it does |
+| `func_80026648` | matches | once `VecShr` was declared to return its vector, as it does |
 | `func_80026720`, `func_800269C4`, `func_800269F0` | match | the motor's functions in the current gear |
 | `func_8002675C` | matches | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's copy kept by taking the minimum into the clamp's variable (group 1n; `OPAQUE` before) |
 | `func_80026BCC` | matches | the engine speed's step (wave 9: the ratio's byte offset in `d`) |
@@ -152,7 +152,7 @@ landing's strength in `m_5C`. Written from m2c, it came to 515 off and
   offset is folded through `$t` registers (`a = b->m_360`, `d = n`).
 - **The speed and its kind read once** before the bounce's choice (`int
   sp = b->m_29C;`, `b->m_58` tested twice, which CSE loads with `lbu`).
-- **The call first** in `-func_80099C20(vel, &n, 17) > b->m_118 / 3`.
+- **The call first** in `-VecDotShift(vel, &n, 17) > b->m_118 / 3`.
 - **A pointer local to the stack vector** in the steep landing's branch
   (`Vector3 *pf = &f;`): its address in `$s0` as the original's, 435 off
   and 4 runs to 23 and none.
@@ -167,10 +167,10 @@ change them.
 
 ## Wave 7, group 1e: `func_80025614` matches
 
-The permuter's first find (score 100 to 80) was `func_800998D0` declared
-`void`; `tools/sweep.py ret` then found `func_8009975C` the same (16 off
+The permuter's first find (score 100 to 80) was `VecSubTo` declared
+`void`; `tools/sweep.py ret` then found `VecDivTo` the same (16 off
 to 4), and the last vector copy (`d = e`'s registers) went with
-`func_800998D0` called as `void` (an asm-labelled alias,
+`VecSubTo` called as `void` (an asm-labelled alias,
 `func_800998D0_void`, as chunk_12b's). Both return their destination
 (chunk_68); this file's original saw them returning nothing.
 

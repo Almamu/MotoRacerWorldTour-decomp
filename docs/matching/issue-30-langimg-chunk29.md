@@ -144,7 +144,7 @@ rebuilds the turn matrices' addresses at each call and keeps `&v`,
   so the second is loaded after the first call; passed as arguments,
   both were loaded first), the first matrix `a` the caller's;
 - the translations added in the caller through an accessor,
-  `func_800997D0(MatTrans29(&out), MatTrans29(&a))`, which keeps
+  `VecAdd(MatTrans29(&out), MatTrans29(&a))`, which keeps
   `&out.t`;
 - the eye in an inline `Eye29(&out, off, MatTrans29(&out), &v, pe)`
   with its vector `w` local, and the result's address in a pointer
@@ -185,9 +185,9 @@ nothing.
 
 `func_8004D068` matches. Two changes:
 
-- Its call to `func_80098354` had no declaration. cc1plus 2.91.66 only
+- Its call to `MatRotationY` had no declaration. cc1plus 2.91.66 only
   warns about that ("implicit declaration of function `int
-  func_80098354(...)'"), and the implicit declaration returns `int`.
+  MatRotationY(...)'"), and the implicit declaration returns `int`.
   Declared `void`, as chunk_30 and chunk_33 have it, the two copies of `g
   + i * 4` took the original's `$v0` and `$v1`.
 - The bodies' array's address: `int k = i << 2; u8 *b0 = (u8

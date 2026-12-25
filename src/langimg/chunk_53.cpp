@@ -770,7 +770,7 @@ void func_8007C1B8(MATRIX *e, int scale) {
     Vec53 d;
     int x, y, z;
 
-    func_80098674(&c->m_view, e, sm);
+    MatMul(&c->m_view, e, sm);
     {
         Vec53 *mt = (Vec53 *)e->t;
         Vec53 *et = (Vec53 *)c->m_view.t;
@@ -788,7 +788,7 @@ void func_8007C1B8(MATRIX *e, int scale) {
         d.y = ay;
         d.z = az;
     }
-    func_8009887C((long *)&d, SCRATCH_MAT53->t);
+    VecRotateGte((long *)&d, SCRATCH_MAT53->t);
     if (scale == 0x80000) {
         x = sm->t[0] >> 5;
         y = sm->t[1] >> 5;

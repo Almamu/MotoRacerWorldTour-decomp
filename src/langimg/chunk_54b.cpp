@@ -25,13 +25,13 @@ struct Spr54 {
 
 extern Tex54 *D_800CBCA4;
 extern Vec54 D_800CBCA8;
-Vec54 *func_800998D0(Vec54 *d, Vec54 *a, Vec54 *b); // a - b
-void func_800990E8(Vec54 *v, int sh);
-Vec54 *func_80099908(Vec54 *d, Vec54 *a, Vec54 *b); // a cross product
-void func_80098E9C(Vec54 *v);
-void func_80098768(MATRIX *m, Vec54 *v, Vec54 *out);
-Vec54 *func_800997D0(Vec54 *v, Vec54 *a);
-MATRIX *func_800985A8(MATRIX *m, MATRIX *out); // returns out
+Vec54 *VecSubTo(Vec54 *d, Vec54 *a, Vec54 *b); // a - b
+void VecSetLength64(Vec54 *v, int sh);
+Vec54 *VecCrossFix(Vec54 *d, Vec54 *a, Vec54 *b); // a cross product
+void VecNormalize(Vec54 *v);
+void VecRotate(MATRIX *m, Vec54 *v, Vec54 *out);
+Vec54 *VecAdd(Vec54 *v, Vec54 *a);
+MATRIX *MatMulGte(MATRIX *m, MATRIX *out); // returns out
 
 void func_8007ED28(MATRIX *e, Vec54 *v, SVECTOR *a, u32 *b, int n);
 void func_8007F000(Spr54 *o);
@@ -78,13 +78,13 @@ void func_8007ED28(MATRIX *e, Vec54 *v, SVECTOR *a, u32 *b, int n) {
     Vec54 *tp;
     MATRIX *rp;
 
-    func_800998D0(&w, v, &D_800CBCA8);
+    VecSubTo(&w, v, &D_800CBCA8);
     VecCopyL54(&c, &w);
-    func_800990E8(&c, 12);
+    VecSetLength64(&c, 12);
     SetVec54(&w, 0, -0x1000, 0);
-    func_80099908(&d, &w, &c);
-    func_80098E9C(&d);
-    func_80099908(&f, &c, &d);
+    VecCrossFix(&d, &w, &c);
+    VecNormalize(&d);
+    VecCrossFix(&f, &c, &d);
     m.m[0][0] = d.vx;
     m.m[0][1] = d.vy;
     m.m[0][2] = d.vz;
@@ -96,11 +96,11 @@ void func_8007ED28(MATRIX *e, Vec54 *v, SVECTOR *a, u32 *b, int n) {
     m.m[2][2] = 0;
     rp = &r;
     tp = (Vec54 *)r.t;
-    func_80098768(&m, (Vec54 *)e->t, tp);
-    func_800997D0(tp, (Vec54 *)m.t);
+    VecRotate(&m, (Vec54 *)e->t, tp);
+    VecAdd(tp, (Vec54 *)m.t);
     // the call in a block of its own, for the matrices' pointers' registers
     do {
-        func_800985A8(e, rp);
+        MatMulGte(e, rp);
     } while (0);
     du = t->m_0A - t->m_00;
     x0 = r.m[0][0] * du;
@@ -175,13 +175,13 @@ void func_8007F000(Spr54 *o) {
             a.vy = y;
             a.vz = z;
         }
-        func_800998D0(&b, &a, &D_800CBCA8);
+        VecSubTo(&b, &a, &D_800CBCA8);
         VecCopyL54(&c, &b);
-        func_800990E8(&c, 12);
+        VecSetLength64(&c, 12);
         SetVec54(&b, 0, -0x1000, 0);
-        func_80099908(&d, &b, &c);
-        func_80098E9C(&d);
-        func_80099908(&e, &c, &d);
+        VecCrossFix(&d, &b, &c);
+        VecNormalize(&d);
+        VecCrossFix(&e, &c, &d);
         m.m[0][0] = d.vx;
         m.m[0][1] = d.vy;
         m.m[0][2] = d.vz;
@@ -194,9 +194,9 @@ void func_8007F000(Spr54 *o) {
         cam = o->m_14;
         tp = (Vec54 *)o->m_18.t;
         r = &o->m_18;
-        func_80098768(&m, (Vec54 *)cam->t, tp);
-        func_800997D0(tp, (Vec54 *)m.t);
-        func_800985A8(cam, r);
+        VecRotate(&m, (Vec54 *)cam->t, tp);
+        VecAdd(tp, (Vec54 *)m.t);
+        MatMulGte(cam, r);
         du = t->m_0A - t->m_00;
         x0 = o->m_18.m[0][0] * du;
         x1 = o->m_18.m[0][1] * du;

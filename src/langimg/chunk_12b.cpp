@@ -21,26 +21,26 @@ void func_8002AF8C(Bike *b);
 void func_8002B40C(Bike *b, int front);
 extern int D_800D5F40;
 extern int D_800D5F30;
-Vector3 *func_80099D74(Vector3 *v, int shift); // v << shift
-Vector3 *func_80099D48(Vector3 *v, int shift); // v >> shift
-Vector3 *func_800995C4(Vector3 *v, int len);
-Vector3 *func_800997A4(Vector3 *d, Vector3 *s); // d = -s
-void func_800990E8(Vector3 *v, int sh);
+Vector3 *VecShl(Vector3 *v, int shift); // v << shift
+Vector3 *VecShr(Vector3 *v, int shift); // v >> shift
+Vector3 *VecMulFix(Vector3 *v, int len);
+Vector3 *VecNegTo(Vector3 *d, Vector3 *s); // d = -s
+void VecSetLength64(Vector3 *v, int sh);
 void func_80026648(Bike *b, Motion *m);
 void func_8002A394(Bike *b);
 void func_8002AF3C(Bike *b);
 void func_8002ABE8(Bike *b);
-Vector3 *func_800994F0(Vector3 *v, int a, int shift); // v * a >> shift
+Vector3 *VecMulShift(Vector3 *v, int a, int shift); // v * a >> shift
 void func_80031078(Bike *b);
 void func_80031138(Bike *b);
 void func_80031500(Bike *b);
-void func_80098F94(Vector3 *v, int shift); // normalized
-// func_800998D0 (a - b) as this file's original saw it: returning nothing.
+void VecSetLength(Vector3 *v, int shift); // normalized
+// VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, func_8002A3F0's last
 // copy gets its registers swapped.
-void func_800998D0_void(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("func_800998D0");
-int func_80099C20(Vector3 *a, Vector3 *b, int shift); // a dot product
-int func_8009923C(Vector3 *v);
+void func_800998D0_void(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+int VecDotShift(Vector3 *a, Vector3 *b, int shift); // a dot product
+int VecLength(Vector3 *v);
 void func_80022D20(Vector3 *out,
                    Vector3 *in); // returns out (chunk_08), declared void as this file saw it
 void func_80023140(Vector3 *v, int len, int shift);
@@ -100,7 +100,7 @@ void func_8002993C(Bike *b) {
     }
     b->m_300.vz += f;
     if (b->m_58 == 2) {
-        int dot = func_80099C20(&b->m_330, &b->m_2A0, 31);
+        int dot = VecDotShift(&b->m_330, &b->m_2A0, 31);
 
         if (b->m_14F & 2 && b->m_29C > 0x3000 && dot < 0x333) {
             b->m_4DC += b->m_298;
@@ -171,7 +171,7 @@ void func_8002993C(Bike *b) {
         } else {
             f = MULSHIFT(b->m_32C, b->m_motor->m_104, 12) / 4096;
         }
-        dot = func_80099C20(h, v, 31);
+        dot = VecDotShift(h, v, 31);
         if (b->m_29C > 0xA000 && (!b->m_149 ? dot < 0x199 : dot < -0x199)) {
             b->m_4DC += b->m_298;
             if (b->m_4DC > 300) {

@@ -116,16 +116,16 @@ extern Game65 *gRace;
 extern Mdls65 *gModels;
 void SetDrawOffset(void *p, u_short *ofs);
 void func_80079AE4(MATRIX *m, int scale);
-MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
-void func_8009887C(long *in, long *out);
-long *func_800997D0(long *v, long *a);
+MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
+void VecRotateGte(long *in, long *out);
+long *VecAdd(long *v, long *a);
 }
 
 // a * b with b's translation turned by a added to a's (CompMatrix's steps)
 static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
-    func_80098674(a, b, o);
-    func_8009887C(b->t, o->t);
-    func_800997D0(o->t, a->t);
+    MatMul(a, b, o);
+    VecRotateGte(b->t, o->t);
+    VecAdd(o->t, a->t);
 }
 
 /* Player i's backdrop drawn behind everything (the ordering table's entries
@@ -199,7 +199,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
             {
                 MATRIX r;
 
-                func_80098674(pm, &gCamera->m_00, &r);
+                MatMul(pm, &gCamera->m_00, &r);
                 {
                     CameraLens *z = gCamera->m_lens;
 

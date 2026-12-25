@@ -106,7 +106,7 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
 
 - `func_8008B000` matches: each point of a group (the list at 0x1C) is
   placed in the camera's view, its offset from the camera
-  (`func_800998D0`) shifted down by 5 and rotated through the GTE in two
+  (`VecSubTo`) shifted down by 5 and rotated through the GTE in two
   halves of 15 bits, the high one with `mvmva` unscaled (`sf=0`) and
   shifted back by 3, the low one scaled; the sum at 0x18. The split
   keeps the sign on both halves (`x = -x; hi = -(x >> 15); x = -(x &

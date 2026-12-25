@@ -572,7 +572,7 @@ extern int D_800CC698[];
 extern void *D_800C5E10;
 
 int func_80098CE4(void);
-void func_80098D04(int a, int b);
+void RandSeed(int a, int b);
 Sub36 *func_800460E4(void *a, int b, int c);
 void func_8006FE5C(int *a);
 void func_8005BDE4(Own36 *o);
@@ -664,7 +664,7 @@ void func_8005A59C(Own36 *o) {
     if (!o->m_304) {
         D_800C8DBC = func_80098CE4();
     }
-    func_80098D04(1, D_800C8DBC);
+    RandSeed(1, D_800C8DBC);
     if (!o->m_B8) {
         o->m_B8 = func_800460E4(D_800CABC0, 0x12, 5);
         o->m_B8->m_138 = o;

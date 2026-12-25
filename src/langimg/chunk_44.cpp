@@ -105,7 +105,7 @@ extern int D_800CB480;
 extern int D_800D11C0[];
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
-void func_80097E4C(int a, int x, int y, int z);
+void MatRotation(int a, int x, int y, int z);
 void func_8006A6B0(struct Texts44 *o, int k);
 void func_8006AB3C(Cnt44 *c, int i);
 
@@ -131,7 +131,7 @@ struct Setup44 {
     u8 m_04[0x1C];
     Parts44 *m_20;
 };
-int func_80097A68(int x, int sh, int n);
+int MathShlDiv(int x, int sh, int n);
 void func_8002320C(Motor *m);
 void func_8006976C(Setup44 *s, int i, Motor *m);
 void func_80069A88(int *p);
@@ -446,7 +446,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_800692EC);
 #endif
 
 void func_8006973C(int a, short *v) {
-    func_80097E4C(a, v[0], v[1], v[2]);
+    MatRotation(a, v[0], v[1], v[2]);
 }
 
 /* The motor set up from choice i of the parts: each gear's ratio (the gearbox's, final
@@ -462,8 +462,8 @@ void func_8006976C(Setup44 *s, int i, Motor *m) {
         do {
             Parts44 *t = s->m_20;
 
-            *r++ = func_80097A68(t->m_20[j][c[j]][0] * t->m_68[c[6]][0] * t->m_70[c[7]][0], 12,
-                                 t->m_20[j][c[j]][1] * t->m_68[c[6]][1] * t->m_70[c[7]][1]);
+            *r++ = MathShlDiv(t->m_20[j][c[j]][0] * t->m_68[c[6]][0] * t->m_70[c[7]][0], 12,
+                              t->m_20[j][c[j]][1] * t->m_68[c[6]][1] * t->m_70[c[7]][1]);
             j++;
         } while (j < s->m_00);
     }

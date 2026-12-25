@@ -71,7 +71,7 @@ static inline int CameraLod(Vector3 *pos) {
     CameraLens *l;
     int x, y, z, m, lod;
 
-    func_800998D0(&d, pos, &c->m_pos);
+    VecSubTo(&d, pos, &c->m_pos);
     l = c->m_lens;
     x = d.vx;
     y = d.vy;
@@ -149,7 +149,7 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
     int opz;
     int sxy;
 
-    func_80098674(&c->m_view, m, rp);
+    MatMul(&c->m_view, m, rp);
     {
         long x = m->t[0];
 
@@ -167,7 +167,7 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
             d[2] = z;
         }
     }
-    func_8009887C(d, rot.t);
+    VecRotateGte(d, rot.t);
     l = gCamera->m_lens;
     {
         int num = l->m_1C << 16;
@@ -217,9 +217,9 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
 static inline void CompMatrixTo02b(MATRIX *m0, MATRIX *m1, MATRIX *out) {
     MATRIX tmp;
 
-    func_80098674(m0, m1, &tmp);
-    func_8009887C(m1->t, tmp.t);
-    func_800997D0(tmp.t, m0->t);
+    MatMul(m0, m1, &tmp);
+    VecRotateGte(m1->t, tmp.t);
+    VecAdd(tmp.t, m0->t);
     *out = tmp;
 }
 
@@ -250,9 +250,9 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
     Camera *c = gCamera;
     Vector3 v;
 
-    func_80098768(&c->m_20, o->m_matp->t, (long *)&v);
-    func_800997D0((long *)&v, c->m_20.t);
-    func_80099898(pos, &gCamera->m_pos, &v);
+    VecRotate(&c->m_20, o->m_matp->t, (long *)&v);
+    VecAdd((long *)&v, c->m_20.t);
+    VecAddTo(pos, &gCamera->m_pos, &v);
 }
 
 /* The translation copies field by field through locals (TSet02d, VSet02d),
@@ -398,7 +398,7 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
 
                     if (child->m_40 && (g = child->m_40->m_next) && g->m_matp) {
                         pos = child->m_pos;
-                        func_80099898(&v, &o->m_68, &pos);
+                        VecAddTo(&v, &o->m_68, &pos);
                         TSet02d(g->m_matp, &v);
                     }
                     pos = *(Vector3 *)child->m_matp->t;

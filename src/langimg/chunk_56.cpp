@@ -814,14 +814,14 @@ struct Game56 {
 };
 extern Game56 *gRace;
 int func_8001DF10(void *r, Vec56 *v, int lo, int hi, int *depth);
-int func_80097AC8(int x);
-void func_80098090(Mat56 *d, Mat56 *s);
-Mat56 *func_80098674(Mat56 *a, Mat56 *b, Mat56 *out);
-int *func_8009887C(int *in, int *out);
-int *func_800997D0(int *v, int *w);
-Vec56 *func_80099898(Vec56 *d, Vec56 *a, Vec56 *b);
-Vec56 *func_800998D0(Vec56 *d, Vec56 *a, Vec56 *b);
-Vec56 *func_80099DCC(Vec56 *d, Vec56 *s, int k);
+int MathSqrt(int x);
+void MatTranspose(Mat56 *d, Mat56 *s);
+Mat56 *MatMul(Mat56 *a, Mat56 *b, Mat56 *out);
+int *VecRotateGte(int *in, int *out);
+int *VecAdd(int *v, int *w);
+Vec56 *VecAddTo(Vec56 *d, Vec56 *a, Vec56 *b);
+Vec56 *VecSubTo(Vec56 *d, Vec56 *a, Vec56 *b);
+Vec56 *VecShrTo(Vec56 *d, Vec56 *s, int k);
 void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi);
 }
 // A matrix's translation copied out
@@ -838,9 +838,9 @@ static inline void TransOf56(Vec56 *d, Mat56 *m) {
 static inline void Mul56(Mat56 *r, Mat56 *m) {
     Mat56 q;
 
-    func_80098674(r, m, &q);
-    func_8009887C(m->t, q.t);
-    func_800997D0(q.t, r->t);
+    MatMul(r, m, &q);
+    VecRotateGte(m->t, q.t);
+    VecAdd(q.t, r->t);
     *r = q;
 }
 // The rotation times IR (mvmva 1, 0, 3, 3, 0)
@@ -886,7 +886,7 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
 
         sn = m->m[0][2];
         cs = m->m[2][2];
-        l = func_80097AC8(sn * sn + cs * cs);
+        l = MathSqrt(sn * sn + cs * cs);
         int x0, x1, x2, z0, z1, z2, mx, mz, sx, sz, v;
 
         if (l) {
@@ -908,15 +908,15 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
         c->m_00.t[0] = m->t[0];
         c->m_00.t[1] = m->t[1] & 0xFFFF0000;
         c->m_00.t[2] = m->t[2];
-        func_80098090(&r, &c->m_00);
+        MatTranspose(&r, &c->m_00);
         Mul56(&r, m);
         {
             Vec56 a, b;
 
-            func_80099898(&a, hi, lo);
-            func_80099DCC(&pos, &a, 5);
-            func_800998D0(&b, hi, lo);
-            func_80099DCC(&a, &b, 5);
+            VecAddTo(&a, hi, lo);
+            VecShrTo(&pos, &a, 5);
+            VecSubTo(&b, hi, lo);
+            VecShrTo(&a, &b, 5);
             GTE_SET_ROT_V(&r);
             GTE_LWC2(9, 0, &pos.vx);
             GTE_LWC2(10, 0, &pos.vy);

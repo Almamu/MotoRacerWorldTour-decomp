@@ -66,9 +66,9 @@ struct Mat52 {
                          : "$2", "$3"); \
     } while (0)
 extern Mat52 *D_800C8868; // the camera
-void func_80098768(Mat52 *m, Vec52 *v, Vec52 *out);
-void func_800997D0(Vec52 *v, Vec52 *a);
-void func_800985A8(Mat52 *m, Mat52 *out);
+void VecRotate(Mat52 *m, Vec52 *v, Vec52 *out);
+void VecAdd(Vec52 *v, Vec52 *a);
+void MatMulGte(Mat52 *m, Mat52 *out);
 void func_80079AE4(Mat52 *m, int scale);
 void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code);
 }
@@ -336,9 +336,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", DisplayDrawArea);
 // The camera times m (its translation through the camera first) as an inline taking the camera,
 // with `s = &t` after it: the parameter's copy to $a0 goes in the first call's delay slot.
 static inline void Comp52(Mat52 *c, Mat52 *m, Mat52 *s) {
-    func_80098768(c, &m->t, &s->t);
-    func_800997D0(&s->t, &c->t);
-    func_800985A8(m, s);
+    VecRotate(c, &m->t, &s->t);
+    VecAdd(&s->t, &c->t);
+    MatMulGte(m, s);
 }
 
 /* The GTE's matrix: the camera's, or m's through it; the translation scaled (1.0 is 0x100000). */
@@ -450,7 +450,7 @@ struct Mdl52 {
 };
 extern "C" {
 extern short gSinCosTable[][2]; // cosines and sines by angle (4.12)
-void func_80098E9C(Vec52 *v);
+void VecNormalize(Vec52 *v);
 void func_80079DC0(Mdl52 *o, Mat52 *m);
 }
 
@@ -501,7 +501,7 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
     n.y = d.vy;
     n.z = d.vz;
     ci = (Mat52 *)&c->m_20;
-    func_80098E9C(&n);
+    VecNormalize(&n);
     {
         int x = m->m[0][2];
         int y = m->m[1][2];

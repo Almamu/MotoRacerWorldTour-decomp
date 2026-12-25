@@ -433,10 +433,10 @@ struct Plane48 {
 };
 extern "C" {
 void func_80070C10(void *a, Vec48 *f, Vec48 *b);
-Vec48 *func_800998D0(Vec48 *d, Vec48 *a, Vec48 *b); // a - b
-void func_80098E9C(Vec48 *v);                       // normalized
-Vec48 *func_80099CB0(Vec48 *d, Vec48 *a, Vec48 *b); // a x b
-void func_80099DA0(Vec48 *d, Vec48 *s, int k); // s << k (as void: the copy after it in $v0, $v1)
+Vec48 *VecSubTo(Vec48 *d, Vec48 *a, Vec48 *b); // a - b
+void VecNormalize(Vec48 *v);                   // normalized
+Vec48 *VecCross(Vec48 *d, Vec48 *a, Vec48 *b); // a x b
+void VecShlTo(Vec48 *d, Vec48 *s, int k);      // s << k (as void: the copy after it in $v0, $v1)
 Plane48 *func_80096E7C(Plane48 *p);
 void func_80096E8C(Plane48 *p, Vec48 *n, Vec48 *v);
 int func_80096F8C(Plane48 *p, Vec48 *v);
@@ -481,17 +481,17 @@ int func_80071BCC(Vec48 p, void *a, void *b) {
             Vec48 u;
             Vec48 u2;
 
-            func_800998D0(&t, &f2, &f1);
+            VecSubTo(&t, &f2, &f1);
             CopyVec48(&d1, &t);
-            func_800998D0(&t, &b2, &b1);
+            VecSubTo(&t, &b2, &b1);
             CopyVec48(&d2, &t);
-            func_80098E9C(&d1);
-            func_80098E9C(&d2);
-            func_80099CB0(&c, &d1, SetVec48(&u, 0, 0x1000, 0));
-            func_80099DA0(&t, &c, 2);
+            VecNormalize(&d1);
+            VecNormalize(&d2);
+            VecCross(&c, &d1, SetVec48(&u, 0, 0x1000, 0));
+            VecShlTo(&t, &c, 2);
             CopyVec48(&n1, &t);
-            func_80099CB0(&c, &d2, SetVec48(&u2, 0, 0x1000, 0));
-            func_80099DA0(&t, &c, 2);
+            VecCross(&c, &d2, SetVec48(&u2, 0, 0x1000, 0));
+            VecShlTo(&t, &c, 2);
             CopyVec48(&n2, &t);
         }
         {
@@ -565,13 +565,13 @@ static inline void VecCopyL48(Vec48 *d, Vec48 *s) {
 extern "C" {
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 int func_8001B350(Pt48 **p, Vec48 *v);
-MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
-Vec48 *func_8009887C(long *in, long *out);
-Vec48 *func_8009964C(Vec48 *v, int k);
-Vec48 *func_800997D0(Vec48 *v, Vec48 *a);
-Vec48 *func_80099834(Vec48 *v, Vec48 *a);
-Vec48 *func_80099908(Vec48 *d, Vec48 *a, Vec48 *b);
-Vec48 *func_80099D48(Vec48 *v, int k);
+MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
+Vec48 *VecRotateGte(long *in, long *out);
+Vec48 *VecMul(Vec48 *v, int k);
+Vec48 *VecAdd(Vec48 *v, Vec48 *a);
+Vec48 *VecSub(Vec48 *v, Vec48 *a);
+Vec48 *VecCrossFix(Vec48 *d, Vec48 *a, Vec48 *b);
+Vec48 *VecShr(Vec48 *v, int k);
 }
 
 static inline int Enter48(Obj48 *o) {
@@ -604,9 +604,9 @@ static inline void RotZ48(MATRIX *r, int sn, int cs) {
 }
 
 static inline void MulRot48(MATRIX *o, MATRIX *r, MATRIX *m) {
-    func_80098674(o, r, m);
-    func_8009887C(r->t, m->t);
-    func_800997D0((Vec48 *)m->t, (Vec48 *)o->t);
+    MatMul(o, r, m);
+    VecRotateGte(r->t, m->t);
+    VecAdd((Vec48 *)m->t, (Vec48 *)o->t);
     *o = *m;
 }
 
@@ -842,10 +842,10 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
                 o->m_3C = 0;
             }
             func_8001C4A0(tr, o->m_38, pos, (Vec48 *)&q, (MATRIX *)&s, &z, o, o->m_04 + 1);
-            func_80099834((Vec48 *)&q, (Vec48 *)&p);
-            func_8009964C((Vec48 *)&q, o->m_3C);
-            func_80099D48((Vec48 *)&q, 12);
-            func_800997D0((Vec48 *)&p, (Vec48 *)&q);
+            VecSub((Vec48 *)&q, (Vec48 *)&p);
+            VecMul((Vec48 *)&q, o->m_3C);
+            VecShr((Vec48 *)&q, 12);
+            VecAdd((Vec48 *)&p, (Vec48 *)&q);
         }
         o->m_14.m[0][2] = d.vx;
         o->m_14.m[1][2] = d.vy;
@@ -853,12 +853,12 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         q.vx = d.vz;
         q.vy = 0;
         q.vz = -d.vx;
-        func_80098E9C((Vec48 *)&q);
+        VecNormalize((Vec48 *)&q);
         o->m_14.m[0][0] = q.vx;
         o->m_14.m[1][0] = q.vy;
         o->m_14.m[2][0] = q.vz;
-        func_80099908((Vec48 *)&x, (Vec48 *)&d, (Vec48 *)&q);
-        func_80098E9C((Vec48 *)&x);
+        VecCrossFix((Vec48 *)&x, (Vec48 *)&d, (Vec48 *)&q);
+        VecNormalize((Vec48 *)&x);
         o->m_14.m[0][1] = x.vx;
         o->m_14.m[1][1] = x.vy;
         o->m_14.m[2][1] = x.vz;

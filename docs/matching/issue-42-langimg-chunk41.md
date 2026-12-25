@@ -113,8 +113,8 @@ small globals.
   result through pointer locals (kept in `$s2` and `$s1`, as the
   original's), the vector set by `SetVec41` and the position by
   `SetTrans41` (all three loads first). The last four instructions came
-  from the callees' return types: `func_800997D0` (chunk_68's, `v += a`)
-  and `func_80098768` both return their first or last argument (the
+  from the callees' return types: `VecAdd` (chunk_68's, `v += a`)
+  and `VecRotate` both return their first or last argument (the
   definition's `return v`, the asm's `addu $v0, $a2, $zero`); declared
   `void` here, GCC used `$v0` for a constant the original keeps in `$v1`.
 - `func_800650F8` matches with the same two declarations, from 5 off.
@@ -170,23 +170,23 @@ or 0x18C, the minimum at 0x198, and the speed limit behind it at
 0x19C/0x1A8. Fourteen stack vectors, declared in their frame order
 (0x10 to 0xE0); the parameter copy and the bike's speed are spilled to
 0xF0 and 0xF4 as in the original. What took it from 273 to 3:
-- `lim = 0;` as the `else` of the `func_80099B88(&e, &w) < 0` test, not
+- `lim = 0;` as the `else` of the `VecDotFix(&e, &w) < 0` test, not
   before it: the original sets it in the branch's delay slot;
 - the three tests that set `flag` as an `if`/`else if` chain: as one `||`
   GCC reused the registers holding `&r` and `&u` for the third
-  `func_80099B88`, where the original builds both addresses afresh;
+  `VecDotFix`, where the original builds both addresses afresh;
 - a pointer to `w` set after the clamp (`pw = &w;`) for every later use
   but the last test's: with `&w` written each time, the `else` of the
   `other` test rebuilt it;
-- `func_8009923C(&u)` called before 0x19C's copy, and 0x1A8 copied field
+- `VecLength(&u)` called before 0x19C's copy, and 0x1A8 copied field
   by field (`VecCopy41`, stores as it loads; `VecCopyL41` loads first);
-- `func_80099DCC` declared `void` (its result is never used; with a
+- `VecShrTo` declared `void` (its result is never used; with a
   pointer return the last copy's loads took other registers);
 - `lim = l; lim <<= 3;` in both arms (the permuter's): with `lim = l <<
   3` the length's copy out of `$v0` went before the loads of the game's
   rule, into `$a2`;
 - pointers for `&u` (set right after the copy into `w`, used only by the
-  discarded `func_80099B88`) and `&x` (set before `func_800997A4(&g,
+  discarded `VecDotFix`) and `&x` (set before `VecNegTo(&g,
   &u)`): each moves its address's set into the place the original has
   it (17 to 3).
 
@@ -241,24 +241,24 @@ refs / live`: `o` needs fewer than 16 refs, or `t` 32, to swap them). The
 greedy sweep finds nothing on either.
 
 `func_800634BC` (45 aligned): the first turn and translation through an
-inline taking `&v` (`Xf41(&m, &w, &v)`, `func_80098768` then
-`func_800997D0(v, &m->t)`) rebuilds `&v` at those two calls as the
-original (its pseudo then born at `func_80099898`, in `$s0`), 31
+inline taking `&v` (`Xf41(&m, &w, &v)`, `VecRotate` then
+`VecAdd(v, &m->t)`) rebuilds `&v` at those two calls as the
+original (its pseudo then born at `VecAddTo`, in `$s0`), 31
 aligned; but the cell lookups' -1 is then shared in `$fp` (two
 instructions short, 128 by position), so it isn't kept. `&out` through a
 pointer set at four places (29-52), `&v` through a pointer from
-`func_80099898` on (45: CSE merges it with the earlier `&v`).
+`VecAddTo` on (45: CSE merges it with the earlier `&v`).
 
 ## Wave 16 (group 3s)
 
 **`func_800634BC` matches** (45 aligned to 0). Four steps:
-- `&m.t` in a pointer local (`mt`) for both `func_800997D0` calls, with
+- `&m.t` in a pointer local (`mt`) for both `VecAdd` calls, with
   the transform through an inline taking it: the -1 of the cell lookups
   then has no saved register left and is rebuilt at each test, as in the
   original (45 to 13). `&m.t` written in the inline is folded into the
   argument and frees the register.
 - `&out` in a pointer set before the first turn, used only for
-  `func_80099898` (the others written `&out`, which CSE merges with it):
+  `VecAddTo` (the others written `&out`, which CSE merges with it):
   `out`'s register is then born early and `mt`'s late, so they take
   `$s7`/`$s6` as the original (13 to 10). Using the pointer at all four
   places was 39-41.
@@ -271,7 +271,7 @@ pointer set at four places (29-52), `&v` through a pointer from
 
 ## Group 3y
 
-`func_80063C60` (3 off, `s1`'s copy of the first `func_80099B88` set
+`func_80063C60` (3 off, `s1`'s copy of the first `VecDotFix` set
 before the second's arguments where the original has it in that call's
 delay slot): the second call's result cast to `void`, or added to `s1`
 times 0: 3. Kept in a block-local `q` copied to `s1` after the second
@@ -282,9 +282,9 @@ A greedy sweep on `func_80063A68` (24 aligned): nothing better.
 ## Group 3z
 
 **`func_80063C60` matches** (3 off to 0). The first dot product
-(`func_80099B88(&r, &t)`, used only by the first two tests that set
+(`VecDotFix(&r, &t)`, used only by the first two tests that set
 `flag`) is its own variable (`dot`), not `s1`, which is assigned again
-by the `func_80097AC8` call further down. With one variable for both,
+by the `MathSqrt` call further down. With one variable for both,
 GCC copied the result into `$s1` right after the call; as a variable of
 its own the copy goes in the next call's delay slot, after that call's
 arguments, as in the original. A block-local temporary copied into `s1`

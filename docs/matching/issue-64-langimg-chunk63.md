@@ -9,7 +9,7 @@ of a tree, a child at 0 and a sibling at 8):
   the record deleted (`AnimRestoreMatrices`);
 - a channel's box: its part's points (a count at 0x16, the first at 0x1C,
   in the model's table at 0x14) shifted by 12 minus the model's value at
-  0x1C, through `func_80098DD4` and `func_80098E38` (the lowest and the
+  0x1C, through `VecMin` and `VecMax` (the lowest and the
   highest), or zero when the part has none (`AnimPartBounds`);
 - a node's box moved by its vector at 0x1C, added into a box, then its
   child's and its sibling's (`AnimTreeBounds`, recursive);

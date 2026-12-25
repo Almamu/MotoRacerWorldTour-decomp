@@ -14,7 +14,7 @@ them (`Play64`):
   a vector and four shorts of it copied.
 
 Also channels' values refreshed from their sources, and a vector's three
-shorts passed to `func_80097E4C`.
+shorts passed to `MatRotation`.
 
 One file, `src/langimg/chunk_64.cpp`, 0x800910EC-0x80093150.
 
@@ -122,8 +122,8 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 ## The `$fp` pass
 
 `AnimListDraw` matches: each object with a model gets its matrix from the
-eye's (an identity's translation, through `func_80098674` and
-`func_8009887C`), then its animation and its call through the pointer to
+eye's (an identity's translation, through `MatMul` and
+`VecRotateGte`), then its animation and its call through the pointer to
 member at 0x2C (`(o->*o->m_2C)(0)`, GCC 2's virtual or not test). Nine
 saved registers: the matrix and vector pointers are locals assigned in
 the loop just before their use (`po = &out;`), which loop.c hoists in
@@ -136,7 +136,7 @@ inline doing all six loads first (`VecSub64`).
   zero without a camera) minus the backdrop's (at 0xC, read x, z, y), each
   through `MULSHIFT` by the backdrop's scales, times its depth over its
   screen size, plus the camera's position again (chunk_68's
-  `func_800997D0`); the matrix is the identity with that translation. The
+  `VecAdd`); the matrix is the identity with that translation. The
   vectors go through the chunk's field-by-field inlines (zeroed, copied
   with all three loads first), and the translation is read back into
   three fresh locals before `IdentMat64` and stored after it: reusing the

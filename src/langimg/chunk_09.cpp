@@ -8,15 +8,15 @@
  * (docs/matching/issue-10-langimg-chunk09.md). */
 
 extern "C" {
-void func_800990E8(Vector3 *v, int shift);
-Vector3 *func_80099D48(Vector3 *v, int shift); // v >> shift
+void VecSetLength64(Vector3 *v, int shift);
+Vector3 *VecShr(Vector3 *v, int shift); // v >> shift
 int ratan2(long y, long x);
 void func_8002434C(Bike *b);
 void func_80025174(Bike *b);
 void func_80024D0C(Bike *b);
-void func_80097F68(MATRIX *m, SVECTOR *r);
+void MatRotationV(MATRIX *m, SVECTOR *r);
 void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs, int c, int cs);
-Vector3 *func_80099D74(Vector3 *v, int shift); // v << shift
+Vector3 *VecShl(Vector3 *v, int shift); // v << shift
 void func_80030CFC(Bike *b);
 void func_80062FB4(Bike *b);
 void func_8002E7E4(Bike *b, int v);
@@ -28,11 +28,12 @@ void func_80027EE0(Bike *b);
 void func_80024D0C(Bike *b);
 void func_80033280(Bike *b);
 void func_80033D1C(MATRIX *m, SVECTOR *rot); // a rotation matrix
-Vector3 *func_800997A4(Vector3 *a, Vector3 *b);
-Vector3 *func_80099B60(Vector3 *out, Vector3 *a, Vector3 *b, int shift); // a cross product
+Vector3 *VecNegTo(Vector3 *a, Vector3 *b);
+Vector3 *VecCrossShiftCall(Vector3 *out, Vector3 *a, Vector3 *b, int shift); // a cross product
 // The same, declared void where func_8002434C calls it (as its caller saw it)
 void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
-void func_80099B60_void(Vector3 *out, Vector3 *a, Vector3 *b, int shift) __asm__("func_80099B60");
+void func_80099B60_void(Vector3 *out, Vector3 *a, Vector3 *b,
+                        int shift) __asm__("VecCrossShiftCall");
 Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
 // A run's measures: times to two speeds, the time between two speeds, times
 // to two distances, the top speed (0x3C bytes)
@@ -414,8 +415,8 @@ void func_800242A4(Bike *b, int flags) {
 
 /* The matrix as an inline function (its locals recomputed), the angles
  * through int parameters, the transform through an inline taking &w, the
- * copies all loads first, func_80099B60 and func_80022D20 called through
- * void declarations (as this caller saw them), and func_80098768
+ * copies all loads first, VecCrossShiftCall and func_80022D20 called through
+ * void declarations (as this caller saw them), and VecRotate
  * declared returning its output, as chunk_67 defines it (the last two
  * registers). */
 /* The bike's matrix from its three angles (y, then x, then z) and its
@@ -427,8 +428,8 @@ static inline long *MatTrans09(MATRIX *m) {
 
 // out = m * v, translation included
 static inline void Transform09(MATRIX *m, Vector3 *v, Vector3 *out) {
-    func_80098768(m, &v->vx, &out->vx);
-    func_800997D0(&out->vx, m->t);
+    VecRotate(m, &v->vx, &out->vx);
+    VecAdd(&out->vx, m->t);
 }
 
 static inline void SetVec09(Vector3 *v, int x, int y, int z) {
@@ -476,13 +477,13 @@ static inline void BikeMatrix09(Bike *b) {
 
     RotY09(&my, &ry, b->m_ry);
     RotX09(&mx, &rx, b->m_rx);
-    func_80098674(&my, &mx, &m);
-    func_8009887C(mx.t, m.t);
-    func_800997D0(MatTrans09(&m), my.t);
+    MatMul(&my, &mx, &m);
+    VecRotateGte(mx.t, m.t);
+    VecAdd(MatTrans09(&m), my.t);
     RotZ09(&mz, &rz, -b->m_rz);
-    func_80098674(&m, &mz, &a);
-    func_8009887C(mz.t, a.t);
-    func_800997D0(a.t, MatTrans09(&m));
+    MatMul(&m, &mz, &a);
+    VecRotateGte(mz.t, a.t);
+    VecAdd(a.t, MatTrans09(&m));
     b->m_mat = a;
 }
 
@@ -497,10 +498,10 @@ void func_8002434C(Bike *b) {
         VecCopy(&b->m_33C, &b->m_330);
         VecCopy(&b->m_360, &b->m_33C);
         func_80022D20_void(&u, &b->m_33C);
-        func_800997A4(&w, &u);
+        VecNegTo(&w, &u);
         func_80099B60_void(&u, &w, &b->m_33C, 26);
         VecCopy(&b->m_348, &u);
-        func_800990E8(&b->m_348, 26);
+        VecSetLength64(&b->m_348, 26);
         VecCopy(&b->m_354, &b->m_330);
     }
 }
@@ -518,7 +519,7 @@ void func_80024584(Bike *b) {
     b->m_2E4 = 0x333;
     VecCopy(&b->m_78, &b->m_pos);
     VecCopy(&b->m_5CC->m_04, &b->m_pos);
-    func_80099D74(&b->m_5CC->m_04, 5);
+    VecShl(&b->m_5CC->m_04, 5);
     VecCopy(&b->m_5C8->m_04, &b->m_5CC->m_04);
     func_8002434C(b);
     func_80030CFC(b);
@@ -529,8 +530,8 @@ void func_80024584(Bike *b) {
     b->m_24C = b->m_234.vy;
     VecCopy(&b->m_9C, &b->m_240);
     VecCopy(&b->m_B4, &b->m_234);
-    func_80099D48(&b->m_9C, 5);
-    func_80099D48(&b->m_B4, 5);
+    VecShr(&b->m_9C, 5);
+    VecShr(&b->m_B4, 5);
     func_8002AF3C(b);
     x = MULSHIFT((int)b->m_rx, 0x6488, 12);
     b->m_3B0 = x;
@@ -737,7 +738,7 @@ static inline void SVecSet09(SVECTOR *v, int x, int y, int z) {
  * yaw; its side and up from the heading. The matrix columns and the angles
  * through inlines taking pointers and ints, abs() for both absolute values,
  * the turn's subtraction through a local constant (subu), the yaw's
- * difference as -a + b (the loads' order), and func_80099B60 called as
+ * difference as -a + b (the loads' order), and VecCrossShiftCall called as
  * void. */
 void func_80024D0C(Bike *b) {
     int d, ad;
@@ -763,7 +764,7 @@ void func_80024D0C(Bike *b) {
     same:
         if (b->m_F0 > 500 || b->m_14F || b->m_29C < 0x1000 || ad >= 0x3334 || b->m_2E0) {
             MatColZ09(&b->m_330, &b->m_mat);
-            func_80099D74(&b->m_330, 14);
+            VecShl(&b->m_330, 14);
         } else {
             int dx = b->m_3B0 - b->m_3B4;
             int r;
@@ -789,22 +790,22 @@ void func_80024D0C(Bike *b) {
         } p;
 
         SVecSet09(&p.r, b->m_rx, b->m_ry, -b->m_rz);
-        func_80097F68(&m, &p.r);
+        MatRotationV(&m, &p.r);
         VecZero(&p.t);
         SetTrans(&m, &p.t);
         MatColZ09(&b->m_330, &b->m_mat);
-        func_80099D74(&b->m_330, 14);
+        VecShl(&b->m_330, 14);
         MatColZ09(&b->m_33C, &m);
-        func_80099D74(&b->m_33C, 14);
+        VecShl(&b->m_33C, 14);
     }
     if ((u8)(b->m_58 - 1) >= 2) {
         Vector3 w, u;
 
         func_80022D20(&u, &b->m_33C);
-        func_800997A4(&w, &u);
+        VecNegTo(&w, &u);
         func_80099B60_void(&u, &w, &b->m_33C, 26);
         VecCopy(&b->m_348, &u);
-        func_800990E8(&b->m_348, 26);
+        VecSetLength64(&b->m_348, 26);
     }
     b->m_3B4 = b->m_3B0;
     b->m_398 = b->m_394 + (b->m_F8 << 4);
@@ -819,8 +820,8 @@ void func_80025074(Bike *b) {
     int lim;
 
     v.vy = 0;
-    func_800990E8(&v, 26);
-    func_80099D48(&v, 14);
+    VecSetLength64(&v, 26);
+    VecShr(&v, 14);
     a = MULSHIFT(ratan2(v.vx, v.vz), 0x6488, 12);
     a <<= 4;
     d = (a - b->m_394) >> 4;

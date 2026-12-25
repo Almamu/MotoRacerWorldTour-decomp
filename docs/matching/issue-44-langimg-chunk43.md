@@ -43,7 +43,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
   `func_8006741C`'s first branch takes `&u` and `&t` into pointers before
   its two calls, as the original's saved registers.
 - **A returned vector copied with all three loads first** (`VecCopyL43(&r,
-  func_800995C4(&r, l))`), where `r = *f(...)` used `$t0`-`$t2`.
+  VecMulFix(&r, l))`), where `r = *f(...)` used `$t0`-`$t2`.
 - **Parked.** `func_80068900`: the original keeps 1000's reciprocal, 2
   and 5 in saved registers for the whole loop (a frame of 0x30); GCC
   loads them where they're used (0x20), which changes everything after.
@@ -99,7 +99,7 @@ flags) matched from 126 off with:
 `func_800678C8` (476 instructions, never tried before) is written and
 parked, far off. It walks the linked bikes as `func_80068900` does: the
 lean flag at 0x14C from 0x2A0, the drawn matrix at 0x2C4 (the model's
-turned by the lean, `func_80098674`) or the model's own, the position
+turned by the lean, `MatMul`) or the model's own, the position
 copied into it (sunk by 0x35C's count), the parts' angles and offsets
 in the bike's 0x330 block (`Parts43`, SVECTORs copied with
 `lwl`/`lwr`), and 0x14A when the next section allows less speed than
@@ -154,7 +154,7 @@ only zero was a `n->m_210++; n->m_210--;` pair.
 ### Wave 8 (group 3l), third batch
 
 The safe sweep kept: `func_800678C8` (291 to 173 aligned: a `do` around
-`func_80098768(&r, &s, &o)` and others), `func_80068B60` (235 to 190).
+`VecRotate(&r, &s, &o)` and others), `func_80068B60` (235 to 190).
 
 ## Wave 9 (group 3m)
 
@@ -278,8 +278,8 @@ or 474 instructions):
 
 ## Group 3t
 
-`func_800678C8`: 34 to 31 aligned. The lean's turn (`func_80098768(&r,
-&s, &o)` then `func_800997D0(&o, r.t)`, each in its own `do`) through
+`func_800678C8`: 34 to 31 aligned. The lean's turn (`VecRotate(&r,
+&s, &o)` then `VecAdd(&o, r.t)`, each in its own `do`) through
 one inline taking the matrix and both vectors (`Xf43(&r, &s, &o)`, no
 `do`s): the original builds `$a1`/`$a2` (`&s`, `&o`) before the input's
 three stores, the last of them in the call's delay slot, which the

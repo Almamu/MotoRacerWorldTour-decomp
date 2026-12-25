@@ -239,7 +239,7 @@ was 22 off, most of it in three places.
 ## Group 1n: `func_8001C8C0` (48 to 43 off, 30 aligned)
 
 - A greedy sweep found a second `do { } while (0)` around the first
-  `func_8009964C(&r1, w)` (48 to 43, 35 to 30 aligned); nothing after it.
+  `VecMul(&r1, w)` (48 to 43, 35 to 30 aligned); nothing after it.
 - Left at the top: the original copies `sec` into `$t0` (for `ns`), tests
   and indexes the section count through the copy, and computes `a` from
   the parameter's `$a2`. Here `sec * 4` from the count's index stays in

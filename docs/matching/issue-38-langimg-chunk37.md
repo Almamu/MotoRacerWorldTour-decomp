@@ -21,7 +21,7 @@ table), and its value at 0x5A cleared.
 
 Also a value by index (an 18-case `switch`, then `func_8005C424`), two
 delay loops on a counter's first use, a vector's three shorts passed to
-`func_80097E4C`, and three small calls.
+`MatRotation`, and three small calls.
 
 One file, `src/langimg/chunk_37.cpp`, 0x8005B788-0x8005D15C.
 

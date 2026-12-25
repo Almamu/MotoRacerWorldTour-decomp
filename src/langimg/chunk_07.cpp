@@ -12,7 +12,7 @@
 extern "C" {
 // chunk_68's a - b (it returns dst), declared void where func_800203A8
 // calls it
-void func_800998D0_void(Vector3 *dst, Vector3 *a, Vector3 *b) __asm__("func_800998D0");
+void func_800998D0_void(Vector3 *dst, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 #define NODE_NONE -32000
 
 // A node (0x38 bytes): linked to others by their distance in the array
@@ -71,13 +71,13 @@ void func_800202E0(NodePool *p, int slot);
 void func_8002034C(NodePool *p, int i);
 void func_8002083C(NodePool *p);
 void func_80021138(SVECTOR *out, Vector3 *in);
-Vector3 *func_80099DCC(Vector3 *d, Vector3 *s, int k);
-Vector3 *func_80099DA0(Vector3 *d, Vector3 *s, int k);
-Vector3 *func_8009986C(Vector3 *v, int k);
-Vector3 *func_80099808(Vector3 *v, int k);
-void func_80098DD4(Vector3 *a, Vector3 *b);
-void func_80098E38(Vector3 *a, Vector3 *b);
-Vector3 *func_80099D48(Vector3 *v, int k);
+Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k);
+Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k);
+Vector3 *VecSubScalar(Vector3 *v, int k);
+Vector3 *VecAddScalar(Vector3 *v, int k);
+void VecMin(Vector3 *a, Vector3 *b);
+void VecMax(Vector3 *a, Vector3 *b);
+Vector3 *VecShr(Vector3 *v, int k);
 void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot);
 int func_80020868(NodePool *p, int a, Vector3 *pos, int c);
 int func_80020998(NodePool *p, int handle, int a, Vector3 *pos, int c);
@@ -672,11 +672,11 @@ static inline void VecFromAng07(Vector3 *d, Ang07 *a) {
 /* A node's ends from a matrix and a width at a position; its slot's box
  * grown to them and its angles. */
 static inline void Rot07(Vector3 *v) {
-    func_8009887C((long *)v, (long *)v);
+    VecRotateGte((long *)v, (long *)v);
 }
 
 /* A node's two ends placed by the matrix, its slot's box grown to them, the
- * previous node turned towards it (func_800998D0 called through a void
+ * previous node turned towards it (VecSubTo called through a void
  * declaration, as this caller saw it). */
 void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     Vector3 l, r, f, u, n, d, e, g, h, k, q, sv, t, x;
@@ -687,15 +687,15 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     r.vx = w / 2;
     r.vy = 0;
     r.vz = 0;
-    func_80098768(m, (long *)&l, (long *)&l);
+    VecRotate(m, (long *)&l, (long *)&l);
     Rot07(&r);
-    func_800997D0((long *)&l, (long *)pos);
-    func_800997D0((long *)&r, (long *)pos);
+    VecAdd((long *)&l, (long *)pos);
+    VecAdd((long *)&r, (long *)pos);
     func_800998D0_void(&e, &r, &l);
     VecCopy07(&f, &e);
-    func_80099DCC(&e, &l, 12);
+    VecShrTo(&e, &l, 12);
     VecCopy07(&n, &e);
-    func_80099DA0(&e, &n, 12);
+    VecShlTo(&e, &n, 12);
     VecCopy07(&d, &e);
     func_800998D0_void(&e, &l, &d);
     VecCopy07(&u, &e);
@@ -704,18 +704,18 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
 
         VecCopy07(&e, &p->m_slots[slot].m_pos);
         VecCopy07(&g, &p->m_slots[slot].m_pos);
-        func_8009986C(&e, s);
-        func_80099808(&g, s);
+        VecSubScalar(&e, s);
+        VecAddScalar(&g, s);
     }
-    func_80098DD4(&e, &l);
-    func_80098E38(&g, &l);
-    func_80098DD4(&e, &r);
-    func_80098E38(&g, &r);
+    VecMin(&e, &l);
+    VecMax(&g, &l);
+    VecMin(&e, &r);
+    VecMax(&g, &r);
     {
         Vector3 *ph = &h;
 
-        func_80099898(&k, &e, &g);
-        func_80099DCC(ph, &k, 1);
+        VecAddTo(&k, &e, &g);
+        VecShrTo(ph, &k, 1);
     }
     VecCopy07(&p->m_slots[slot].m_pos, &h);
     sy = g.vy - e.vy;
@@ -738,10 +738,10 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
         h.vy = hy;
         h.vz = hz;
         VecFromAng07(&t, &p->m_slots[slot].m_10);
-        func_80099DA0(&sv, &t, 7);
+        VecShlTo(&sv, &t, 7);
         VecCopy07(&q, &sv);
-        func_800997D0((long *)&q, (long *)&h);
-        func_80099DCC(&x, &l, 5);
+        VecAdd((long *)&q, (long *)&h);
+        VecShrTo(&x, &l, 5);
         func_800998D0_void(&sv, &q, &x);
         VecCopy07(&h, &sv);
         nd->m_06 = h.vx;
@@ -750,9 +750,9 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     }
     func_80021138((SVECTOR *)&h, &n);
     p->m_slots[slot].m_10 = *(Ang07 *)&h;
-    func_80099D48(&l, 5);
-    func_80099D48(&u, 5);
-    func_80099D48(&f, 5);
+    VecShr(&l, 5);
+    VecShr(&u, 5);
+    VecShr(&f, 5);
     p->m_nodes[p->m_cursor].m_06 = u.vx;
     p->m_nodes[p->m_cursor].m_0E = u.vy;
     p->m_nodes[p->m_cursor].m_16 = u.vz;

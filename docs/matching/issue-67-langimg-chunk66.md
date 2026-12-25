@@ -373,8 +373,8 @@ Workarounds in matched functions:
 - Sibling ranking (C-side Jaccard and opcode ratio, against every matched
   function of both executables and every parked one): the best whole
   scores are `func_8009593C` 0.51 C-side against `func_80095684` (same
-  chunk, but 0.26 by opcodes), `func_80098BD8` 0.41 by opcodes against
-  chunk_67's `func_800989DC` (a quaternion rotating a vector, written as
+  chunk, but 0.26 by opcodes), `QuatMatrix` 0.41 by opcodes against
+  chunk_67's `QuatRotate` (a quaternion rotating a vector, written as
   whole expressions), `func_8009B9B4` 0.43 against parked
   `func_80084720`, `func_8009E3C0` 0.40, `func_8009A0B0` 0.40,
   `func_800A3A44` 0.37. No mirror (a real one is ~0.95); nothing ported.

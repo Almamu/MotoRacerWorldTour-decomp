@@ -45,7 +45,7 @@ globals.
   a saved register set before its loop; a local set inside the loop
   (moved out by GCC) gave that.
 - **A callee returns its vector.** `func_8007356C` then matched once
-  `func_8009964C` (`v * k`) was declared returning its `Vec49 *`, as
+  `VecMul` (`v * k`) was declared returning its `Vec49 *`, as
   chunk_05 declares it (the permuter found it).
 - **A bitfield's store placed early.** The constructor (`func_80074534`)
   sets the direction bitfield right after `m_20`, before the other
@@ -238,7 +238,7 @@ again), with `-fmove-all-movables -fno-rerun-cse-after-loop`.
 
 ## Seventh wave, group 4
 
-- **`func_800736BC`** (4 off) matches: `func_800998D0` (a vector's
+- **`func_800736BC`** (4 off) matches: `VecSubTo` (a vector's
   difference, `a - b` into `out`) is declared returning `void` in this
   chunk; none of its callers here use the result. Declared returning the
   vector, the call sets `$v0`, and the entry's position's y and z took

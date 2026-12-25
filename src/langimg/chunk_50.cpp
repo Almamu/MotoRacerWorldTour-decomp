@@ -193,10 +193,10 @@ Obj50 *func_80074D30(Obj50 *o);
 void func_80074D78(Obj50 *o, int f);
 void func_80075058(Obj50 *o);
 Obj50 *func_80075440(void);
-Vec50 *func_800998D0(Vec50 *d, Vec50 *a, Vec50 *b);
-int func_80099DF8(Vec50 *a, Vec50 *b);
-Mat50 *func_80097D08(Mat50 *m, Vec50 *a, Vec50 *b);
-void func_80099D48(Vec50 *v, int s);
+Vec50 *VecSubTo(Vec50 *d, Vec50 *a, Vec50 *b);
+int VecEqual(Vec50 *a, Vec50 *b);
+Mat50 *MatLookAt(Mat50 *m, Vec50 *a, Vec50 *b);
+void VecShr(Vec50 *v, int s);
 void func_80075468(Trk50 *o, Mat50 *out, Vec50 *a, Vec50 *b);
 void func_800758F4(Trk50 *o);
 void func_80076390(Obj50 *o);
@@ -234,14 +234,14 @@ void func_80075468(Trk50 *o, Mat50 *out, Vec50 *a, Vec50 *b) {
     pz->x = 0;
     pz->y = 0;
     pz->z = 0;
-    func_800998D0(pd, b, a);
-    if (func_80099DF8(pd, pz)) {
+    VecSubTo(pd, b, a);
+    if (VecEqual(pd, pz)) {
         VecCopyL50(&d, &o->m_38);
     }
-    if (!func_80099DF8(pd, pz)) {
+    if (!VecEqual(pd, pz)) {
         Mat50 m;
 
-        func_80097D08(&m, pz, pd);
+        MatLookAt(&m, pz, pd);
         *out = m;
         o->m_94 = (o->m_94 & ~0xF00) | 0x100;
     }
@@ -270,10 +270,10 @@ struct Mov50 {
     int m_98;
 };
 extern "C" {
-int func_80099E3C(Vec50 *a, Vec50 *b);
-Vec50 *func_80099834(Vec50 *v, Vec50 *a);
-Vec50 *func_80099898(Vec50 *d, Vec50 *a, Vec50 *b);
-Vec50 *func_800997D0(Vec50 *v, Vec50 *a);
+int VecNotEqual(Vec50 *a, Vec50 *b);
+Vec50 *VecSub(Vec50 *v, Vec50 *a);
+Vec50 *VecAddTo(Vec50 *d, Vec50 *a, Vec50 *b);
+Vec50 *VecAdd(Vec50 *v, Vec50 *a);
 void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a);
 void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node50 *k);
 }
@@ -290,13 +290,13 @@ void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node5
 /* The object's next position, m_10 of the way from its position to v, and the same for its turn
  * to a (the flags at 0x94 and 0x98 marked). */
 void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a) {
-    if (func_80099E3C(v, &o->m_50)) {
+    if (VecNotEqual(v, &o->m_50)) {
         Vec50 d;
         Vec50 p;
         Vec50 q;
 
         d = o->m_50;
-        func_80099834(v, &d);
+        VecSub(v, &d);
         {
             int k = o->m_10;
 
@@ -304,9 +304,9 @@ void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a) {
             p.y = MULSHIFT(k, v->y, 16);
             p.z = MULSHIFT(k, v->z, 16);
         }
-        func_80099898(&q, &o->m_50, &p);
+        VecAddTo(&q, &o->m_50, &p);
         VecCopyL50(&o->m_44, &q);
-        func_800997D0(v, &d);
+        VecAdd(v, &d);
         o->m_94 = (o->m_94 & 0xFFFF0FFF) | 0x1000;
     }
     if (!o->m_94b) {
@@ -379,12 +379,12 @@ void func_800758F4(Trk50 *o) {
     VecCopyL50(&p1, a->m_14);
     VecCopyL50(&p2, b->m_14);
     VecCopyL50(&p3, c->m_14);
-    func_800998D0(&t, &p2, &p0);
+    VecSubTo(&t, &p2, &p0);
     VecCopyL50(&o->m_5C, &t);
-    func_800998D0(&t, &p3, &p1);
+    VecSubTo(&t, &p3, &p1);
     VecCopyL50(&o->m_68, &t);
-    func_80099D48(&o->m_5C, 1);
-    func_80099D48(&o->m_68, 1);
+    VecShr(&o->m_5C, 1);
+    VecShr(&o->m_68, 1);
 }
 
 /* Half the differences between the segment's ends' neighbours, kept at 0x84 and 0x8C (the
@@ -481,9 +481,9 @@ void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node5
         d.y = MULSHIFT(o->m_68.y, h11, 27);
         c.z = MULSHIFT(o->m_5C.z, h10, 27);
         d.z = MULSHIFT(o->m_68.z, h11, 27);
-        func_80099898(&s1, &a, &b);
-        func_80099898(&s2, &s1, &c);
-        func_80099898(&s3, &s2, &d);
+        VecAddTo(&s1, &a, &b);
+        VecAddTo(&s2, &s1, &c);
+        VecAddTo(&s3, &s2, &d);
         r = s3;
         VecCopyL50(&o->m_44, &s3);
     }

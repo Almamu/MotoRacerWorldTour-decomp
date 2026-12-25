@@ -2,9 +2,9 @@
 
 More of chunk_53's drawing through the GTE:
 - a sprite's matrix (`Spr54`, at 0x18) set to face the camera (its matrix
-  at 0x14): the camera's position minus `D_800CBCA8`, normalised, two cross products with the vertical (`func_80099908`,
-  `func_80098E9C`) for the rows, the sprite's position through that
-  matrix, then chunk_67's `func_800985A8` with the camera's matrix, the
+  at 0x14): the camera's position minus `D_800CBCA8`, normalised, two cross products with the vertical (`VecCrossFix`,
+  `VecNormalize`) for the rows, the sprite's position through that
+  matrix, then chunk_67's `MatMulGte` with the camera's matrix, the
   first two rows scaled by the texture's width and height (`D_800CBCA4`'s
   corners at 0/0xA and 1/0xB) over 32, the translation set from the
   texture's centre (`func_8007F000`);
@@ -25,7 +25,7 @@ globals `D_800C88FC` and `D_800CBCA4`.
 ## Notes
 
 - **A callee that returns its output.** `func_8007F000` ignores chunk_67's
-  `func_800985A8`'s result, but the callee leaves its output pointer in
+  `MatMulGte`'s result, but the callee leaves its output pointer in
   `$v0`; declared `MATRIX *` (as chunk_18's `func_8001B350`), the code
   around the call matched, from 21 off to 6 (the permuter's find, checked
   against the callee).
@@ -225,5 +225,5 @@ What it took:
   shifts interleave;
 - the matrix and its translation through pointers (`rp = &r; tp = (Vec54
   *)r.t;`), as `func_8007F000`;
-- `func_800985A8(e, rp)` in a `do { } while (0)` (a sweep's find; without it
+- `MatMulGte(e, rp)` in a `do { } while (0)` (a sweep's find; without it
   `rp` and `tp` swap `$s0` and `$s1`, 10 off).

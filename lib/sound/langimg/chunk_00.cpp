@@ -603,9 +603,9 @@ void func_8001280C(SndVector *a, SndVector *b, int angle, int *out) {
     p->vx = dx = b->vx - a->vx;
     p->vy = b->vy - a->vy;
     p->vz = dz = b->vz - a->vz;
-    out[1] = func_8009923C(p);
+    out[1] = VecLength(p);
     d.vy = 0;
-    len = func_8009923C(p);
+    len = VecLength(p);
     if (len >= 0x334) {
         int x;
 
@@ -1012,7 +1012,7 @@ void func_80013450(SndListener *l, SndVector *a, SndVector *b, SndVector *c, Snd
     CopyVector(&l->unk2C, d);
     x = c->vx;
     z = c->vz;
-    len = func_80097AC8(x * x + z * z);
+    len = MathSqrt(x * x + z * z);
     if (len == 0) {
         len = 1;
     }
@@ -1032,11 +1032,11 @@ int func_8001355C(SndEmitter *e, SndVector *pos, SndVector *dir) {
     SndVector *facing;
     int a, b;
 
-    func_800998D0(&v, &e->listener->unk8, pos);
+    VecSubTo(&v, &e->listener->unk8, pos);
     facing = &e->listener->unk14;
-    func_80098E9C(&v);
-    a = func_80099B88(dir, &v);
-    b = func_80099B88(facing, &v);
+    VecNormalize(&v);
+    a = VecDotFix(dir, &v);
+    b = VecDotFix(facing, &v);
     e->volume = ((a / 360 + 0x1000) * (0x1000 - b / 360)) / 0x1000;
 }
 
@@ -1055,9 +1055,9 @@ void func_8001363C(SndEmitter *e, SndVector *pos, SndVector *dir, int dt) {
 
         CopyVector(pos, e->unk3C);
         pv = &v;
-        func_800998D0(&d, pos, &e->unk44);
-        func_80099718(pv, &d, dt >> 6);
-        func_80099DCC(&t, pv, 6);
+        VecSubTo(&d, pos, &e->unk44);
+        VecMulTo(pv, &d, dt >> 6);
+        VecShrTo(&t, pv, 6);
         CopyVector(dir, &t);
     } else {
         CopyVector(pos, &e->unk50);

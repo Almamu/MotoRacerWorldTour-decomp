@@ -109,12 +109,12 @@ static inline void RotXYZ02b(Cobjet *o, SVECTOR *rot) {
     RotY02b(&my, &a, rot->vy);
     RotZ02b(&mz, &a, rot->vz);
     m = o->m_matp;
-    func_80098674(&my, &mx, &tmp);
-    func_8009887C(mx.t, tmp.t);
-    func_800997D0(MatTrans02b(&tmp), my.t);
-    func_80098674(&tmp, &mz, &res);
-    func_8009887C(mz.t, res.t);
-    func_800997D0(res.t, MatTrans02b(&tmp));
+    MatMul(&my, &mx, &tmp);
+    VecRotateGte(mx.t, tmp.t);
+    VecAdd(MatTrans02b(&tmp), my.t);
+    MatMul(&tmp, &mz, &res);
+    VecRotateGte(mz.t, res.t);
+    VecAdd(res.t, MatTrans02b(&tmp));
     *m = res;
 }
 
@@ -153,12 +153,12 @@ static inline void RotXZY02b(Cobjet *o, SVECTOR *rot) {
     RotY02b(&my, &a, rot->vy);
     RotZ02b(&mz, &a, rot->vz);
     m = o->m_matp;
-    func_80098674(&mz, &mx, &tmp);
-    func_8009887C(mx.t, tmp.t);
-    func_800997D0(MatTrans02b(&tmp), mz.t);
-    func_80098674(&tmp, &my, &res);
-    func_8009887C(my.t, res.t);
-    func_800997D0(res.t, MatTrans02b(&tmp));
+    MatMul(&mz, &mx, &tmp);
+    VecRotateGte(mx.t, tmp.t);
+    VecAdd(MatTrans02b(&tmp), mz.t);
+    MatMul(&tmp, &my, &res);
+    VecRotateGte(my.t, res.t);
+    VecAdd(res.t, MatTrans02b(&tmp));
     *m = res;
 }
 
@@ -196,12 +196,12 @@ static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, MATRIX *mx) {
     RotY02b(&my, &a, rot->vy);
     RotZ02b(&mz, &a, rot->vz);
     m = o->m_matp;
-    func_80098674(&my, &mz, &tmp);
-    func_8009887C(mz.t, tmp.t);
-    func_800997D0(MatTrans02b(&tmp), my.t);
-    func_80098674(&tmp, mx, &res);
-    func_8009887C(mx->t, res.t);
-    func_800997D0(res.t, MatTrans02b(&tmp));
+    MatMul(&my, &mz, &tmp);
+    VecRotateGte(mz.t, tmp.t);
+    VecAdd(MatTrans02b(&tmp), my.t);
+    MatMul(&tmp, mx, &res);
+    VecRotateGte(mx->t, res.t);
+    VecAdd(res.t, MatTrans02b(&tmp));
     *m = res;
 }
 
@@ -248,7 +248,7 @@ void func_800167F8(Cobjet *o, SVECTOR *out) {
         SVECTOR b;
         SVECTOR a;
 
-        func_80098418(o->m_matp, &a);
+        MatAngles(o->m_matp, &a);
         b = a;
         *out = b;
     }

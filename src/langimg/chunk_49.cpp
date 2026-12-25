@@ -230,17 +230,17 @@ void func_80074D20(void);
 void func_80074D28(void);
 Obj49 *func_80074D30(Obj49 *o);
 void func_80074D78(Obj49 *o, int f);
-int func_80098D1C(int i);
+int Rand(int i);
 Lnk49 *func_80074924(Obj49 *o);
 void func_800747A8(Obj49 *o, int dir, int *t, int n);
 int func_80074AC8(Obj49 *o);
 void func_800746B0(Obj49 *o, int dflt, int dir, int e, int sub);
-Vec49 *func_8009964C(Vec49 *v, int k); // v * k, returns v
-void func_80099D48(Vec49 *v, int s);
-Vec49 *func_800997D0(Vec49 *v, Vec49 *a);
+Vec49 *VecMul(Vec49 *v, int k); // v * k, returns v
+void VecShr(Vec49 *v, int s);
+Vec49 *VecAdd(Vec49 *v, Vec49 *a);
 // a - b into out; declared returning nothing (as returning out, func_800736BC's registers differ)
-void func_800998D0(Vec49 *out, Vec49 *a, Vec49 *b);
-int func_8009923C(Vec49 *v);
+void VecSubTo(Vec49 *out, Vec49 *a, Vec49 *b);
+int VecLength(Vec49 *v);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t);
 void func_80063C60(Pos49 *o, u8 *p, Vec49 *v, int a, int k, int b, int d);
@@ -248,7 +248,7 @@ void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t);
 int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 *skip, int skipv,
                   int kind);
 void func_80076504(short *a, short b);
-int func_80099E3C(Vec49 *a, Vec49 *b);
+int VecNotEqual(Vec49 *a, Vec49 *b);
 void func_800758F4(Obj49k *o);
 void func_80075A1C(Obj49k *o);
 void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub);
@@ -259,8 +259,8 @@ struct Ref49 {
 };
 extern "C" {
 Ref49 *func_80017948(void *o);
-void func_800980F4(Mat49 *m);
-void func_80098768(Mat49 *m, Vec49 *v, Vec49 *out);
+void MatInvert(Mat49 *m);
+void VecRotate(Mat49 *m, Vec49 *v, Vec49 *out);
 void func_80062828(Who49 *w, Vec49 *at, Vec49 *push, int f);
 void func_800736BC(Pool49 *p, Who49 *w);
 }
@@ -331,8 +331,8 @@ void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t) {
                 v.x = m[2];
                 v.y = m[5];
                 v.z = m[8];
-                func_8009964C(&v, k);
-                func_80099D48(&v, 12);
+                VecMul(&v, k);
+                VecShr(&v, 12);
                 func_80063C60(w, e->m_08, &v, k, speed, 0, d);
             }
         }
@@ -352,8 +352,8 @@ static inline void Copy49b(Vec49 *d, Ent49 *e) {
 
 // Where ref's point is, by m
 static inline void Place49(Mat49 *m, u8 *ref, Vec49 *v) {
-    func_80098768(m, (Vec49 *)(ref + 8), v);
-    func_800997D0(v, (Vec49 *)m->t);
+    VecRotate(m, (Vec49 *)(ref + 8), v);
+    VecAdd(v, (Vec49 *)m->t);
 }
 
 // Each entry in use near w: within its box, w is pushed away; ahead within reach, w's 0x490 set to 8.
@@ -377,14 +377,14 @@ void func_800736BC(Pool49 *p, Who49 *w) {
             pos.y = e->m_mat.t[1];
             pos.z = e->m_mat.t[2];
             m = w->m_30;
-            func_800998D0(&d1, (Vec49 *)m->m_64, &pos);
-            func_800998D0(&d2, (Vec49 *)m->m_64, &pos);
-            dist = func_8009923C(&d2);
+            VecSubTo(&d1, (Vec49 *)m->m_64, &pos);
+            VecSubTo(&d2, (Vec49 *)m->m_64, &pos);
+            dist = VecLength(&d2);
             if (dist < lim) {
                 mat = e->m_mat;
-                func_800980F4(&mat);
-                func_80098768(&mat, (Vec49 *)m->m_64, &d2);
-                func_800997D0(&d2, (Vec49 *)mat.t);
+                MatInvert(&mat);
+                VecRotate(&mat, (Vec49 *)m->m_64, &d2);
+                VecAdd(&d2, (Vec49 *)mat.t);
                 em = &e->m_mat;
                 Place49(em, ref, &v);
                 if (!m->m_59) {
@@ -414,12 +414,12 @@ void func_800736BC(Pool49 *p, Who49 *w) {
                     dir.x = em->m[0][2];
                     dir.y = em->m[1][2];
                     dir.z = em->m[2][2];
-                    func_8009964C(&dir, e->m_34);
-                    func_80099D48(&dir, 12);
+                    VecMul(&dir, e->m_34);
+                    VecShr(&dir, 12);
                     func_800A6FA0(d1.x, 0x1000, dist);
                     func_800A6FA0(d1.y, 0x1000, dist);
                     func_800A6FA0(d1.z, 0x1000, dist);
-                    func_800997D0(&dir, &d1);
+                    VecAdd(&dir, &d1);
                     if (!w->m_189) {
                         func_80062828(w, &pos, &dir, 0);
                     }
@@ -568,9 +568,9 @@ static inline void Dir49(Trk49 *t, Lnk49p *l, Vec49 *v, Vec49 *d, int k) {
     d->x = gSinCosTable[(sec->m_04[j].m_10 - 0x400) & 0xFFF][1];
     d->y = 0;
     d->z = gSinCosTable[(sec->m_04[j].m_10 - 0x400) & 0xFFF][0];
-    func_8009964C(d, sec->m_08[k][j].m_07 << 9);
-    func_80099D48(d, 12);
-    func_800997D0(v, d);
+    VecMul(d, sec->m_08[k][j].m_07 << 9);
+    VecShr(d, 12);
+    VecAdd(v, d);
 }
 
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
@@ -589,8 +589,8 @@ void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
 
         Dir49(t, l, &v, &d, e->m_04);
         pd = &d;
-        func_800998D0(pd, &v, (Vec49 *)pos);
-        len = func_8009923C(pd);
+        VecSubTo(pd, &v, (Vec49 *)pos);
+        len = VecLength(pd);
         for (i = 0; i < p->m_38; i++) {
             if (i == e->m_04) {
                 continue;
@@ -601,8 +601,8 @@ void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
                 // direction's &d stay sp + 0x38 (pd itself set here, set twice, stayed in the loop)
                 Vec49 *q = &d;
 
-                func_800998D0(q, &v, (Vec49 *)pos);
-                if (func_8009923C(q) < len) {
+                VecSubTo(q, &v, (Vec49 *)pos);
+                if (VecLength(q) < len) {
                     break;
                 }
             }

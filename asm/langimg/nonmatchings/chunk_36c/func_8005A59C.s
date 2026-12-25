@@ -37,7 +37,7 @@ glabel func_8005A59C
   .L8005A5DC:
     /* 48DEC 8005A5DC 0D80053C */  lui        $a1, %hi(D_800C8DBC)
     /* 48DF0 8005A5E0 BC8DA58C */  lw         $a1, %lo(D_800C8DBC)($a1)
-    /* 48DF4 8005A5E4 4163020C */  jal        func_80098D04
+    /* 48DF4 8005A5E4 4163020C */  jal        RandSeed
     /* 48DF8 8005A5E8 01000424 */   addiu     $a0, $zero, 0x1
     /* 48DFC 8005A5EC B800828E */  lw         $v0, 0xB8($s4)
     /* 48E00 8005A5F0 00000000 */  nop

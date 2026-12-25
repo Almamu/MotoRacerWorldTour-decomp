@@ -66,7 +66,7 @@ Found in this order; each is a build setting, not source:
 | `func_80011BA4` | matches | (fourth pass) `s8` status; zeroed after the call |
 | `func_8001280C` | matches | (fourth pass) `-(angle + 0x400) + ratan2(...)` |
 | `func_8001355C` | matches | (fourth pass) the facing vector's address taken early |
-| `func_8001363C` | matches | (fourth pass) `CopyVector`; `func_80099DCC` declared `void` |
+| `func_8001363C` | matches | (fourth pass) `CopyVector`; `VecShrTo` declared `void` |
 | `func_80011960` | matches | (fourth pass) `VOICE(i)`; `-1` set in the loop |
 | `func_80011A68` | matches | (fourth pass) `VOICE(i)`; `-1` and `1` set in the loop |
 | `func_8001295C` | matches | (fourth pass) |
@@ -217,7 +217,7 @@ parked. What did it:
 - **The 3D functions.** The vector copies are three loads then three
   stores (`CopyVector`), not a struct assignment. `ratan2`'s second
   argument is divided first, through a variable. `func_8001363C` needs
-  the shift function `func_80099DCC` declared `void` (it returns its
+  the shift function `VecShrTo` declared `void` (it returns its
   destination; with that declared, the registers after the call differ).
 - **The voice's owner.** A voice's 0xC field is the `SlotVoice` of the
   sound that has it (set to -1 when the voice is taken away):

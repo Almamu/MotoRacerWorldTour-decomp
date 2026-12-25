@@ -248,8 +248,8 @@ void func_8005114C(Bike33 *b, void *m, int n);
 void func_80081FE0(void *p, void *m, Vector3 *lo, Vector3 *hi);
 void func_8008259C(void *p, int k);
 void func_80081A78(void *p, Vector3 *v, int n);
-void func_80098DD4(Vector3 *lo, Vector3 *v);
-void func_80098E38(Vector3 *hi, Vector3 *v);
+void VecMin(Vector3 *lo, Vector3 *v);
+void VecMax(Vector3 *hi, Vector3 *v);
 extern int D_800CC030[];
 extern int D_800C679C, D_800C67A0, D_800C67A4, D_800C67A8; // four images
 extern int D_800C6770[2];
@@ -560,7 +560,7 @@ static inline Bike33 *Bike33At(Run33 *r, int k) {
 
 extern "C" {
 void func_80034AC0(void *m, int i);
-void func_80098354(MATRIX *m, MATRIX *s);
+void MatRotationY(MATRIX *m, MATRIX *s);
 void func_8001DA44(void *r, MATRIX *m);
 void func_800A7034(void *f, ...);
 void func_80079AE4(void *m, int scale);
@@ -595,7 +595,7 @@ void func_80053F54(Race33 *o, int i) {
     {
         MATRIX m;
 
-        func_80098354(&m, &gCamera->m_20);
+        MatRotationY(&m, &gCamera->m_20);
         t = m;
     }
     u = t;
@@ -667,15 +667,15 @@ void func_800542A4(Race33 *o) {
             b->m_148.vx = 0x80000000;
             AnimChannelBounds((Anim *)b->m_328, 0, &b->m_154, &b->m_160, 1);
             AnimSubtreeBounds((Anim *)b->m_328, 1, &lo, &hi, 1);
-            func_80098DD4(&b->m_154, &lo);
-            func_80098E38(&b->m_160, &lo);
-            func_80098DD4(&b->m_154, &hi);
-            func_80098E38(&b->m_160, &hi);
+            VecMin(&b->m_154, &lo);
+            VecMax(&b->m_160, &lo);
+            VecMin(&b->m_154, &hi);
+            VecMax(&b->m_160, &hi);
             AnimSubtreeBounds((Anim *)b->m_328, 0x15, &lo, &hi, 1);
-            func_80098DD4(&b->m_154, &lo);
-            func_80098E38(&b->m_160, &lo);
-            func_80098DD4(&b->m_154, &hi);
-            func_80098E38(&b->m_160, &hi);
+            VecMin(&b->m_154, &lo);
+            VecMax(&b->m_160, &lo);
+            VecMin(&b->m_154, &hi);
+            VecMax(&b->m_160, &hi);
         }
     }
 }

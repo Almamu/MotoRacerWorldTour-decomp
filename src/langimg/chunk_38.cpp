@@ -370,7 +370,7 @@ extern int D_800D11B8, D_800D11BC;
 void *memset(void *d, int c, int n);
 void func_800AFB98(int n);
 void func_8005F0D4(void);
-Vec38 *func_80099D48(Vec38 *v, int shift); // v >> shift
+Vec38 *VecShr(Vec38 *v, int shift); // v >> shift
 int func_8001B350(Coll38 *s, Vec38 *v);
 void func_80096E28(void *e, Vec38 *out, int shift);
 int func_80025614(Body38 *m, int front, int back, Vec38 n0, Vec38 n1, Vec38 p0, Vec38 p1, int k);
@@ -894,9 +894,9 @@ int func_8006FD98(int *t);
 int func_8006FD78(int *t);
 int func_8007057C(int *t, int dt, Vec38 *pos, SVec38 *rot);
 void func_80070314(int *t, int dt, Vec38 pos, SVec38 rot);
-void func_80097F68(Mat38 *m, SVec38 *r);
-void func_800998D0_38(Vec38 *d, Vec38 *a, Vec38 *b) asm("func_800998D0");
-int func_8009923C(Vec38 *v);
+void MatRotationV(Mat38 *m, SVec38 *r);
+void func_800998D0_38(Vec38 *d, Vec38 *a, Vec38 *b) asm("VecSubTo");
+int VecLength(Vec38 *v);
 void func_80051884(Bike38 *b);
 void func_80025174(Body38 *m);
 void func_800283D0(Body38 *m, int a, int b);
@@ -975,7 +975,7 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
 
                         rot.z = -rot.z;
                         m = b->m_30;
-                        func_80097F68(&mt, &rot);
+                        MatRotationV(&mt, &rot);
                         VecCopyL38((Vec38 *)mt.t, &pos);
                         m->m_70 = rot;
                         m->m_70.x = rot.x;
@@ -984,7 +984,7 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
                         VecCopyL38(&m->m_64, &pos);
                         *(Mat38 *)m->m_34 = mt;
                         func_800998D0_38(&d, &m->m_64, &m->m_78);
-                        v = func_8009923C(&d);
+                        v = VecLength(&d);
                         v *= 1000;
                         v /= dt;
                         if (m->m_110 < v) {
@@ -1037,9 +1037,9 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
             func_8002A7A0(m, k7, c->m_0A);
             func_8002F328(m);
             front = m->m_234;
-            func_80099D48(&front, 5);
+            VecShr(&front, 5);
             back = m->m_240;
-            func_80099D48(&back, 5);
+            VecShr(&back, 5);
             hit = func_8005EE48(o, b);
             if (m->m_61 && hit) {
                 func_800634BC(m, ((Own38 *)gRace)->m_C6C);
@@ -1049,12 +1049,12 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
                 if (m->m_61 && i >= 0) {
                     func_800634BC(m, ((Own38 *)gRace)->m_C6C);
                     VecCopyL38(&front, &m->m_234);
-                    func_80099D48(&front, 5);
+                    VecShr(&front, 5);
                     func_8001B350(m->m_22C, &front);
                 } else {
                     VecCopyL38(&front, &m->m_234);
                     front.y = m->m_24C;
-                    func_80099D48(&front, 5);
+                    VecShr(&front, 5);
                     if (front.y < 0) {
                         front.y = 0;
                     }
@@ -1075,15 +1075,15 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
                 if (m->m_61 && i >= 0) {
                     func_800634BC(m, ((Own38 *)gRace)->m_C6C);
                     VecCopyL38(&front, &m->m_234);
-                    func_80099D48(&front, 5);
+                    VecShr(&front, 5);
                     VecCopyL38(&back, &m->m_240);
-                    func_80099D48(&back, 5);
+                    VecShr(&back, 5);
                     func_8001B350(m->m_22C, &front);
                     func_8001B350(m->m_230, &back);
                 } else {
                     VecCopyL38(&back, &m->m_240);
                     back.y = m->m_250;
-                    func_80099D48(&back, 5);
+                    VecShr(&back, 5);
                     if (back.y < 0) {
                         back.y = 0;
                     }
@@ -1104,9 +1104,9 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
             if (m->m_61 && i >= 0) {
                 func_800634BC(m, ((Own38 *)gRace)->m_C6C);
                 VecCopyL38(&front, &m->m_234);
-                func_80099D48(&front, 5);
+                VecShr(&front, 5);
                 VecCopyL38(&back, &m->m_240);
-                func_80099D48(&back, 5);
+                VecShr(&back, 5);
                 func_8001B350(m->m_22C, &front);
                 func_8001B350(m->m_230, &back);
                 VecCopyL38(&at, &m->m_64);
@@ -1150,9 +1150,9 @@ int func_8005EE48(void *o, Bike38 *b) {
     int r = 0;
 
     a = m->m_234;
-    func_80099D48(&a, 5);
+    VecShr(&a, 5);
     c = m->m_240;
-    func_80099D48(&c, 5);
+    VecShr(&c, 5);
     if (m->m_224 && m->m_228) {
         int again = 0;
         Vec38 *pa;
@@ -1188,9 +1188,9 @@ int func_8005EE48(void *o, Bike38 *b) {
             }
             again = 1;
             VecCopyL38(pa, &m->m_234);
-            func_80099D48(pa, 5);
+            VecShr(pa, 5);
             VecCopyL38(&c, &m->m_240);
-            func_80099D48(&c, 5);
+            VecShr(&c, 5);
             goto top;
         }
     }

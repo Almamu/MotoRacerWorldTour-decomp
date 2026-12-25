@@ -19,7 +19,7 @@ int func_80027098(Bike *b);
 int func_800270FC(Bike *b);
 void func_800271E0(Bike *b);
 void func_80027614(Bike *b);
-Vector3 *func_80099D48(Vector3 *v, int shift); // v >> shift
+Vector3 *VecShr(Vector3 *v, int shift); // v >> shift
 void func_80023004(Vector3 *v, Vector3 n);
 void func_80023140(Vector3 *v, int len, int shift);
 void func_80027A90(Bike *b);
@@ -30,8 +30,8 @@ extern char D_800C4D30[];
 extern int D_800D4798_la __asm__(
     "D_800D4798"); // the text shown, declared small: its address built at each use
 int func_800A5DBC(char *buf, int t, int f);
-Vector3 *func_800998D0(Vector3 *dst, Vector3 *a, Vector3 *b); /* a - b */
-int func_8009931C(Vector3 *v);
+Vector3 *VecSubTo(Vector3 *dst, Vector3 *a, Vector3 *b); /* a - b */
+int VecLength64(Vector3 *v);
 void func_80054744(Game *g, char *s, int t, int i, int a, int c, int d);
 char *strcpy(char *d, const char *s);
 void func_800283D0(Bike *b, int x, int y);
@@ -43,10 +43,10 @@ void func_800271D0(Bike *b);
 int func_80026720(Bike *b);
 void func_8002726C(Bike *b, short *ratio);
 void func_8002309C(Vector3 *v, Vector3 n);
-Vector3 *func_80099D74(Vector3 *v, int shift);        // v << shift
-void func_80098F94(Vector3 *v, int shift);            // normalized
-int func_80099C20(Vector3 *a, Vector3 *b, int shift); // a dot product
-long *func_800997D0(long *v, long *w);                // v += w
+Vector3 *VecShl(Vector3 *v, int shift);             // v << shift
+void VecSetLength(Vector3 *v, int shift);           // normalized
+int VecDotShift(Vector3 *a, Vector3 *b, int shift); // a dot product
+long *VecAdd(long *v, long *w);                     // v += w
 int sprintf(char *s, const char *f, ...);
 }
 
@@ -243,9 +243,9 @@ void func_80027A90(Bike *b) {
             Vector3 d;
             int l;
 
-            func_800998D0(&d, &b->m_5CC->m_04, &b->m_5C8->m_04);
-            func_80099D48(&d, 5);
-            l = func_8009931C(&d);
+            VecSubTo(&d, &b->m_5CC->m_04, &b->m_5C8->m_04);
+            VecShr(&d, 5);
+            l = VecLength64(&d);
             if (!b->m_5C4) {
                 b->m_5B4 += l;
             }
@@ -582,13 +582,13 @@ void func_800283D0(Bike *b, int x, int y) {
                     Vector3 w;
 
                     n = b->m_2A0;
-                    func_80099D48(&n, 5);
-                    func_80098F94(&n, 12);
+                    VecShr(&n, 5);
+                    VecSetLength(&n, 12);
                     VecCopyL(&w, &b->m_45C);
-                    func_80099D48(&w, 14);
+                    VecShr(&w, 14);
                     w.vy = 0;
-                    func_80098F94(&w, 12);
-                    g = func_80099C20(&w, &n, 12);
+                    VecSetLength(&w, 12);
+                    g = VecDotShift(&w, &n, 12);
                     g = g >= 0 ? g : -g;
                     g = MULSHIFT(g, b->m_motor->m_140, 12);
                 } else {
@@ -662,10 +662,10 @@ void func_800283D0(Bike *b, int x, int y) {
                     VecSet(&z, 0, 0x1000, 0);
                     VecCopyL(&u, &z);
                 }
-                func_80099D74(&u, 14);
+                VecShl(&u, 14);
                 func_8002309C(&n, u);
                 func_80023140(&n, b->m_2C0, 26);
-                func_800997D0((long *)&b->m_2F4, (long *)&n);
+                VecAdd((long *)&b->m_2F4, (long *)&n);
             }
         }
         int d = 0;
@@ -803,7 +803,7 @@ void func_80029248(Bike *b, int x, int y) {
     } else if (b->m_5CC->m_14) {
         VecCopy(&n, &b->m_254);
     }
-    func_80099D48(&dir, 14);
+    VecShr(&dir, 14);
     func_80023004(&dir, n);
     {
         int r = MULSHIFT(b->m_29C / (b->m_118 / 4096), 0xCCC, 12);
@@ -812,7 +812,7 @@ void func_80029248(Bike *b, int x, int y) {
         b->m_2C0 = g = MULSHIFT(f, 0x1000 - r, 12);
         func_80023140(&dir, g, 12);
     }
-    func_800997D0(&b->m_2F4.vx, &dir.vx);
+    VecAdd(&b->m_2F4.vx, &dir.vx);
 }
 
 /* Drag: the speed squared times the motor's drag (5/3 of it in a mode),

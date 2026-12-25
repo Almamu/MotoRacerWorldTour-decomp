@@ -32,7 +32,7 @@ glabel func_80018954
     /* 71D0 800189C0 2000A627 */  addiu      $a2, $sp, 0x20
     /* 71D4 800189C4 5400A3AF */  sw         $v1, 0x54($sp)
     /* 71D8 800189C8 5800A7AF */  sw         $a3, 0x58($sp)
-    /* 71DC 800189CC 9D61020C */  jal        func_80098674
+    /* 71DC 800189CC 9D61020C */  jal        MatMul
     /* 71E0 800189D0 5C00A8AF */   sw        $t0, 0x5C($sp)
     /* 71E4 800189D4 6000A427 */  addiu      $a0, $sp, 0x60
     /* 71E8 800189D8 3400A527 */  addiu      $a1, $sp, 0x34
@@ -49,7 +49,7 @@ glabel func_80018954
     /* 7214 80018A04 6000A8AF */  sw         $t0, 0x60($sp)
     /* 7218 80018A08 6400A6AF */  sw         $a2, 0x64($sp)
     /* 721C 80018A0C 2338E300 */  subu       $a3, $a3, $v1
-    /* 7220 80018A10 1F62020C */  jal        func_8009887C
+    /* 7220 80018A10 1F62020C */  jal        VecRotateGte
     /* 7224 80018A14 6800A7AF */   sw        $a3, 0x68($sp)
     /* 7228 80018A18 0D80063C */  lui        $a2, %hi(gCamera)
     /* 722C 80018A1C 6488C68C */  lw         $a2, %lo(gCamera)($a2)

@@ -15,7 +15,7 @@ on):
 - whether the speed is above the gear's upshift point, never for the
   motor kind 3 (`func_800334B0`);
 - the bike set from another: its position, its angles from the other's
-  matrix (`func_80098418`), the link at 0x1B4 member by member, then
+  matrix (`MatAngles`), the link at 0x1B4 member by member, then
   `func_80024584`, the vector at 0x78 (shifted by 5) and the motion at
   0x5C8, and `func_80063848` (`func_800334E8`).
 
@@ -41,9 +41,9 @@ globals.
   it last: `u16 e = b->m_motor->m_26;` first; read in place GCC loaded it
   after the stores, and a `short` gave `lh`.
 - **Two stack slots for the angles.** The original copies the angles
-  `func_80098418` writes into a second stack slot and from there into the
+  `MatAngles` writes into a second stack slot and from there into the
   bike (unaligned `lwl`/`lwr` copies, at the `SVECTOR`'s alignment):
-  `SVECTOR r, a; func_80098418(m, &a); r = a;`, declared in that order for
+  `SVECTOR r, a; MatAngles(m, &a); r = a;`, declared in that order for
   the slots (declared `a, r`, 13 off).
 - **A struct copied member by member.** The link at 0x1B4 (0x6C bytes) is
   copied with one statement per member (`LinkCopy`): words with `lw`/`sw`
@@ -184,7 +184,7 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `func_80031500`: 1078/446 -> 1045/268. The two `func_8009975C` calls
+- `func_80031500`: 1078/446 -> 1045/268. The two `VecDivTo` calls
   in the other order (`p90` first; neither reads the other's output),
   `m = b->m_motor` before the `CLAMP16` and `dot >>= 5` in a `do { }
   while (0)`.
@@ -192,7 +192,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ### Second batch
 
-- `func_80031500`: 1045/268 -> 1045/264, `func_800997A4` (which returns
+- `func_80031500`: 1045/268 -> 1045/264, `VecNegTo` (which returns
   its output) called through a `void` alias (`tools/sweep.py ret`).
 
 ## Group 2l, wave 4

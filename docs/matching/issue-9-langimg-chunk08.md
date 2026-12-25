@@ -129,7 +129,7 @@ m_126..m_130, and the channel at 0xD8 blends m_134 in. `Pose`,
 - The angles set through an inline function's pointer and arguments
   (`SVecSet08(&ang, x, y, z)`): the original copies the third into `$a3`
   and stores through `$v0 = &ang`.
-- The first `func_800997D0` adds the copy's translation (`m2.t`, 0x5C),
+- The first `VecAdd` adds the copy's translation (`m2.t`, 0x5C),
   the second the matrix's own (`m.t`, 0x3C).
 
 Left: the original keeps `&m2`, `&b`, `&d`, `&e`, `&m` and the two
@@ -317,16 +317,16 @@ Each step below, measured on its own against the others kept:
   q->m_18; y = q->m_1A; zz = q->m_1C;` then the three `+=`): the
   original's three `lh` first.
 - **`&d` through a pointer declared at a block's top** (`Vector3 *pd =
-  &d;` with the block starting at the second `func_800997A4`): 189 to
+  &d;` with the block starting at the second `VecNegTo`): 189 to
   117 aligned with the above, by the technique from chunk_13.
 - **`pa = &a.vx;` before `m2 = m`**, passed to the first
-  `func_80098768` (the permuter's): 39 to 12.
+  `VecRotate` (the permuter's): 39 to 12.
 - `p->m_30 += D_800D6100` with the time in a local (`int t`): loaded
   first, as the original (10 to 9 aligned before `pa`).
 
 Left (12 off): the original passes `&m` to `func_80022CD4` with no
 register (`addiu $a0, $sp, 0x28`) and has `&m` in `$s5` only from
-`func_800980F4`'s delay slot on (for the second `func_80098768`), and
+`MatInvert`'s delay slot on (for the second `VecRotate`), and
 computes `&a` again for each of its three calls; here CSE makes the
 first `&m` the pseudo the later call uses, and `pa` keeps `&a` in
 `$s0`. A pointer for `&m` set at the same place (`pm = &m`) is merged
@@ -338,8 +338,8 @@ with the first `&m` by CSE (39). The original also copies `st` into
 - **The calls through inlines.** `func_80022CD4(&m, &ang)` through a
   one-call inline (`Mat08`) passes `&m` straight (`addiu $a0, $sp,
   0x28`), and the later `&m` gets a pseudo of its own (`$s5`, set in
-  `func_800980F4`'s delay slot), as the original; the first
-  `func_80098768`/`func_800997D0` pair through `Xform08(MATRIX *, Vector3
+  `MatInvert`'s delay slot), as the original; the first
+  `VecRotate`/`VecAdd` pair through `Xform08(MATRIX *, Vector3
   *, Vector3 *)` (the shape of `Look08`'s) loads `&a` into the argument
   registers at each call instead of keeping it in `$s0`, and `&m2` gets
   `$s0`. `pa` is no longer needed. The second pair goes through

@@ -258,18 +258,18 @@ void *memset(void *p, int c, size_t n);
 char *strncpy(char *dst, const char *src, size_t n);
 int VSync(int mode);
 long ratan2(long y, long x);
-int func_80097AC8(int x);                           /* a square root */
+int MathSqrt(int x);                                /* a square root */
 Dir *func_800A06AC(const char *name, int a, int b); /* loads a file */
 Dir *func_800B5730(void *p, size_t size);           /* shrinks a block */
 /* The game's vector functions (fixed point, 1.0 = 0x1000) */
-int func_8009923C(SndVector *v);                                      /* the length */
-SndVector *func_800998D0(SndVector *dst, SndVector *a, SndVector *b); /* a - b */
-void func_80098E9C(SndVector *v);                                     /* normalises */
-int func_80099B88(SndVector *a, SndVector *b);                        /* the dot product */
-SndVector *func_80099718(SndVector *dst, SndVector *v, int k);        /* v * k */
+int VecLength(SndVector *v);                                     /* the length */
+SndVector *VecSubTo(SndVector *dst, SndVector *a, SndVector *b); /* a - b */
+void VecNormalize(SndVector *v);                                 /* normalises */
+int VecDotFix(SndVector *a, SndVector *b);                       /* the dot product */
+SndVector *VecMulTo(SndVector *dst, SndVector *v, int k);        /* v * k */
 /* v >> n. It returns dst, but this code was built with it declared void:
  * func_8001363C allocates its registers otherwise. */
-void func_80099DCC(SndVector *dst, SndVector *v, int n);
+void VecShrTo(SndVector *dst, SndVector *v, int n);
 
 extern u8 *D_800C4734; /* the VAB header in memory */
 extern int D_800C9F54; /* voices to key off (a bit each) */

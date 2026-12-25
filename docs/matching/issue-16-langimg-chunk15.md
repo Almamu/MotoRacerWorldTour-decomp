@@ -121,7 +121,7 @@ globals.
 
 - **`func_8003031C` matches** (3 off before): one variable holds the bound
   and then the length (`l = f(...) >> 3; if (l + 0x80 < a) { l =
-  func_8009931C(...); ...`). With two variables the shifted bound stayed in
+  VecLength64(...); ...`). With two variables the shifted bound stayed in
   `$v0` and the sum reused it; as one variable doing two jobs its value stays
   in `$v0` and the sum goes to `$v1`, as the original.
 

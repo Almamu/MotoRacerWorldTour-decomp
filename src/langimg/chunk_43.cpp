@@ -232,14 +232,14 @@ void func_80064608(Model43 *m, int a);
 void func_80067650(Model43 *d, Model43 *s, int a);
 void func_800630D8(Model43 *m);
 
-void func_80098F94(Vec43 *v, int shift);
-int func_80099C20(Vec43 *a, Vec43 *b, int shift); // a dot product
-Vec43 *func_800997A4(Vec43 *a, Vec43 *b);
-Vec43 *func_8009975C(Vec43 *d, Vec43 *s, int k);
-Vec43 *func_800995C4(Vec43 *v, int len);
-Vec43 *func_800998D0(Vec43 *out, Vec43 *a, Vec43 *b);
-Vec43 *func_800997D0(Vec43 *v, Vec43 *a);
-int func_8009923C(Vec43 *v);
+void VecSetLength(Vec43 *v, int shift);
+int VecDotShift(Vec43 *a, Vec43 *b, int shift); // a dot product
+Vec43 *VecNegTo(Vec43 *a, Vec43 *b);
+Vec43 *VecDivTo(Vec43 *d, Vec43 *s, int k);
+Vec43 *VecMulFix(Vec43 *v, int len);
+Vec43 *VecSubTo(Vec43 *out, Vec43 *a, Vec43 *b);
+Vec43 *VecAdd(Vec43 *v, Vec43 *a);
+int VecLength(Vec43 *v);
 void func_80067230(Model43 *m, Vec43 *v, int a);
 
 extern int D_800CB434, D_800CB43C;
@@ -299,41 +299,41 @@ void func_8006741C(Model43 *m, Vec43 n) {
     Vec43 h, d, r, t, u;
     int c, e, l;
 
-    func_80098F94(&n, 12);
+    VecSetLength(&n, 12);
     h = m->m_27C;
     d = m->m_27C;
-    func_80098F94(&d, 12);
-    c = func_80099C20(&d, &n, 12);
-    e = func_80099C20(&h, &n, 12);
+    VecSetLength(&d, 12);
+    c = VecDotShift(&d, &n, 12);
+    e = VecDotShift(&h, &n, 12);
     if (c < -4075) {
         Vec43 *pu = &u;
         Vec43 *pt = &t;
 
-        func_800997A4(pu, &h);
-        func_8009975C(pt, pu, 3);
+        VecNegTo(pu, &h);
+        VecDivTo(pt, pu, 3);
     } else if (e > 0) {
         VecCopyL43(&r, &h);
         goto add;
     } else {
         VecCopyL43(&r, &n);
-        func_800995C4(&r, e);
-        func_800998D0(&t, &h, &r);
+        VecMulFix(&r, e);
+        VecSubTo(&t, &h, &r);
     }
     VecCopyL43(&r, &t);
 add:
     t = n;
-    func_800997D0(&r, &t);
-    l = func_8009923C(&r);
+    VecAdd(&r, &t);
+    l = VecLength(&r);
     if (m->m_118 < l) {
         l = m->m_118;
-        func_80098F94(&r, 12);
-        VecCopyL43(&r, func_800995C4(&r, l));
+        VecSetLength(&r, 12);
+        VecCopyL43(&r, VecMulFix(&r, l));
     }
     m->m_278 = l;
     VecCopy43(&m->m_27C, &r);
     m->m_F0 = 300;
     VecCopyL43(&m->m_2E4, &m->m_27C);
-    func_80098F94(&m->m_2E4, 12);
+    VecSetLength(&m->m_2E4, 12);
     m->m_F2 = 0;
     func_80067230(m, &m->m_27C, 0);
 }
@@ -412,10 +412,10 @@ extern "C" {
 extern int D_800CB44C;
 extern short gAcosTable[];      // angles by cosine
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_80098E9C(Vec43 *v);
-MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product, returns out
-void func_8009887C(Vec43 *v, Vec43 *out);
-Vec43 *func_80098768(MATRIX *m, Vec43 *v, Vec43 *out);
+void VecNormalize(Vec43 *v);
+MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out); // a product, returns out
+void VecRotateGte(Vec43 *v, Vec43 *out);
+Vec43 *VecRotate(MATRIX *m, Vec43 *v, Vec43 *out);
 void func_800631A4(Model43 *m);
 void func_80063250(Model43 *m);
 void func_80063398(Model43 *m);
@@ -441,9 +441,9 @@ static inline void RotY43(MATRIX *r, int l) {
 }
 
 static inline void MulT43(MATRIX *r, MATRIX *a, MATRIX *out) {
-    func_80098674(r, a, out);
-    func_8009887C((Vec43 *)&a->t, (Vec43 *)&out->t);
-    func_800997D0((Vec43 *)&out->t, (Vec43 *)&r->t);
+    MatMul(r, a, out);
+    VecRotateGte((Vec43 *)&a->t, (Vec43 *)&out->t);
+    VecAdd((Vec43 *)&out->t, (Vec43 *)&r->t);
 }
 
 static inline void TCopy43(MATRIX *d, Vec43 *s) {
@@ -465,8 +465,8 @@ static inline void SetV43(Vec43 *v, int x, int y, int z) {
 // in turned by m into out, plus m's translation: through the inline the stack addresses are
 // built before the input's stores (the arguments first), as the original
 static inline void Xf43(MATRIX *m, Vec43 *in, Vec43 *out) {
-    func_80098768(m, in, out);
-    func_800997D0(out, (Vec43 *)m->t);
+    VecRotate(m, in, out);
+    VecAdd(out, (Vec43 *)m->t);
 }
 
 #ifdef NON_MATCHING
@@ -503,7 +503,7 @@ void func_800678C8(Model43 *m, Tab43 *c) {
             t.x = m->m_19C + m->m_27C.x;
             t.y = 0;
             t.z = m->m_1A4 + m->m_27C.z;
-            func_80098E9C(&t);
+            VecNormalize(&t);
             a = gAcosTable[(t.z + 0x1000) >> 1];
             if (t.x < 0) {
                 a = -a;
@@ -590,7 +590,7 @@ void func_800678C8(Model43 *m, Tab43 *c) {
                     SetV43(&s, 0, d, 0);
                 }
                 Xf43(&r, &s, &o);
-                func_800997D0(&q, &o);
+                VecAdd(&q, &o);
                 TCopy43(m->m_34, &q);
             }
             {
@@ -964,7 +964,7 @@ int func_8001A6AC(Grid43 *g, Vec43 *v, Slot43 *a, int exact);
 int func_8001AFF4(Cel43 *c, Vec43 *v, Vec43 *n); // the floor's height there, its normal in n
 int func_8001B350(St43 *s, Vec43 *v);
 void func_80096E28(void *e, Vec43 *out, int shift);
-void func_80099D48(Vec43 *v, int shift);
+void VecShr(Vec43 *v, int shift);
 void func_8006973C(MATRIX *m, SVECTOR *a);
 void func_80068B60(Model43 *m, Grid43 *g, Own43 *o);
 }
@@ -997,9 +997,9 @@ static inline void Turn43(Model43 *m, MATRIX *f) {
     e2.vz = 0;
     func_8006973C(&t, &e2);
     t.t[2] = t.t[1] = t.t[0] = 0;
-    func_80098674(&r, &t, &q);
-    func_8009887C((Vec43 *)t.t, (Vec43 *)q.t);
-    func_800997D0((Vec43 *)q.t, (Vec43 *)r.t);
+    MatMul(&r, &t, &q);
+    VecRotateGte((Vec43 *)t.t, (Vec43 *)q.t);
+    VecAdd((Vec43 *)q.t, (Vec43 *)r.t);
     e3.vx = 0;
     e3.vy = 0;
     {
@@ -1009,9 +1009,9 @@ static inline void Turn43(Model43 *m, MATRIX *f) {
     }
     func_8006973C(&s, &e3);
     s.t[2] = s.t[1] = s.t[0] = 0;
-    func_80098674(&q, &s, f);
-    func_8009887C((Vec43 *)s.t, (Vec43 *)f->t);
-    func_800997D0((Vec43 *)f->t, (Vec43 *)q.t);
+    MatMul(&q, &s, f);
+    VecRotateGte((Vec43 *)s.t, (Vec43 *)f->t);
+    VecAdd((Vec43 *)f->t, (Vec43 *)q.t);
 }
 
 #ifdef NON_MATCHING
@@ -1051,7 +1051,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                 st->m_04 = st->m_00;
                 st->m_00 = (Slot43 *)c;
                 VecCopyL43(&st->m_08, &v);
-                func_80099D48(&m->m_328, 14);
+                VecShr(&m->m_328, 14);
             }
         }
         if (m->m_3F0 == 3 || m->m_3F0 == 7 || m->m_3F0 == 8) {
@@ -1145,13 +1145,13 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             w.x = 0;
             w.y = 0;
             w.z = 0xCF5;
-            func_80098768(&f, &w, &x);
+            VecRotate(&f, &w, &x);
             do {
-                func_800997D0(&x, (Vec43 *)f.t);
+                VecAdd(&x, (Vec43 *)f.t);
             } while (0);
-            func_800998D0(&w, &m->m_64, &x);
+            VecSubTo(&w, &m->m_64, &x);
             VecCopy43(&m->m_234, &w);
-            func_80099898(&w, &m->m_64, &x);
+            VecAddTo(&w, &m->m_64, &x);
             VecCopy43(&m->m_240, &w);
         }
         {

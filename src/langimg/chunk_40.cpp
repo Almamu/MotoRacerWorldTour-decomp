@@ -252,9 +252,9 @@ void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
 int func_8006095C(int *a, int *b);
 void func_8006348C(Obj40 *o, int *a, int *b);
 int func_80063A30(Obj40 *o);
-Vector3 *func_80099718(Vector3 *d, Vector3 *s, int k);
-Vector3 *func_800998D0(Vector3 *d, Vector3 *a, Vector3 *b);
-Vector3 *func_80099DCC(Vector3 *d, Vector3 *s, int k);
+Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k);
+Vector3 *VecSubTo(Vector3 *d, Vector3 *a, Vector3 *b);
+Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k);
 int func_80062CF4(Ply40 *a, Ply40 *b, Trk40 *t, int w);
 void func_80062DB4(void);
 Obj40 *func_80062E40(Obj40 *o);
@@ -305,12 +305,12 @@ extern Game40 *gRace;
 extern short gAcosTable[]; // angles by cosine
 void func_80036850(void *a);
 int func_8001B76C(Cam40 *c);
-void func_80098E9C(Vec40 *v);
-Vec40 *func_800996D4(Vec40 *out, int a, Vec40 *v);
-void func_8009975C(Vec40 *d, Vec40 *s, int k);
-Vec40 *func_800997D0_40(Vec40 *v, Vec40 *a) asm("func_800997D0");
-// func_800998D0 returns its destination; func_80062440 was built against a void declaration
-void func_800998D0_40(Vec40 *d, Vec40 *a, Vec40 *b) asm("func_800998D0");
+void VecNormalize(Vec40 *v);
+Vec40 *VecMulToK(Vec40 *out, int a, Vec40 *v);
+void VecDivTo(Vec40 *d, Vec40 *s, int k);
+Vec40 *func_800997D0_40(Vec40 *v, Vec40 *a) asm("VecAdd");
+// VecSubTo returns its destination; func_80062440 was built against a void declaration
+void func_800998D0_40(Vec40 *d, Vec40 *a, Vec40 *b) asm("VecSubTo");
 void func_8002659C(Obj40 *o);
 void func_800673DC(Obj40 *o);
 void func_800672F0(Obj40 *o);
@@ -324,8 +324,8 @@ extern int D_800D60FC;
 extern int D_800C7570;
 void func_80034D14(void *o, int a);
 void func_800354D0(void *v, Shp40 *s);
-void func_80099DA0(Vec40 *d, Vec40 *s, int k);
-Vec40 *func_800997A4(Vec40 *d, Vec40 *s);
+void VecShlTo(Vec40 *d, Vec40 *s, int k);
+Vec40 *VecNegTo(Vec40 *d, Vec40 *s);
 void func_80062098(Bike40 *p, int dt);
 }
 
@@ -514,7 +514,7 @@ extern int D_800CAE90;
 extern int D_800CC2A8[]; // the clut, read as an array
 int func_8006FD98(int *t);
 void func_8007F000(Spr40 *s);
-long *func_800995C4_40(long *v, int len) asm("func_800995C4");
+long *func_800995C4_40(long *v, int len) asm("VecMulFix");
 void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw);
 }
 
@@ -621,7 +621,7 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
 
         r1 = *b->m_30->m_34;
         m6 = *(MATRIX *)((u8 *)eye + 0x60);
-        func_80098674(&m6, &r1, &out);
+        MatMul(&m6, &r1, &out);
         {
             Vec40 *mt, *et;
 
@@ -629,7 +629,7 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
             et = (Vec40 *)m6.t;
             VecSub40(&d, mt, et);
         }
-        func_8009887C((long *)&d, out.t);
+        VecRotateGte((long *)&d, out.t);
         func_800995C4_40(out.t, 0x100);
         if (Kind40(b) == 1) {
             if (p->m_378->m_00 & 0xA8) {
@@ -674,7 +674,7 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
 
                         r1 = b->m_2A4;
                         m6 = *(MATRIX *)((u8 *)eye + 0x60);
-                        func_80098674(&m6, &r1, po);
+                        MatMul(&m6, &r1, po);
                         {
                             Vec40 *mt, *et;
 
@@ -682,7 +682,7 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
                             et = (Vec40 *)m6.t;
                             VecSub40(&d, mt, et);
                         }
-                        func_8009887C((long *)&d, po->t);
+                        VecRotateGte((long *)&d, po->t);
                         func_800995C4_40(po->t, 0x100);
                         if (p->m_304) {
                             spr->m_14 = &r1;
@@ -741,7 +741,7 @@ static inline void SetTrans40(Mat40 *m, Vec40 *v) {
 }
 
 #ifdef NON_MATCHING
-// Scheduling only (12 off): func_800997A4's $a1 in its delay slot, and the copy from w with its three loads first (the original stores x before loading y and z). The crash state is re-read through its byte field (its sign extension), the shape's position copied field by field; two calls in do { } while (0), the translation set through an inline taking the matrix (offsets from it in $s0), and the timeline's address in a local before the first call.
+// Scheduling only (12 off): VecNegTo's $a1 in its delay slot, and the copy from w with its three loads first (the original stores x before loading y and z). The crash state is re-read through its byte field (its sign extension), the shape's position copied field by field; two calls in do { } while (0), the translation set through an inline taking the matrix (offsets from it in $s0), and the timeline's address in a local before the first call.
 void func_80062098(Bike40 *p, int dt) {
     Vec40 t, u, w, y, x;
     int done = 0;
@@ -788,22 +788,22 @@ void func_80062098(Bike40 *p, int dt) {
                     p->m_189 = -2;
                     SVecToVec40(&u, sq->m_10 + 8);
                     g = p->m_360b;
-                    func_80099DA0(&t, &u, 12 - p->m_32C->m_1C);
+                    VecShlTo(&t, &u, 12 - p->m_32C->m_1C);
                     TrackStart((AnimTrackPlayer *)g, (AnimTrack *)p->m_3E0[k], D_800D60FC, 0);
                     TrackPlay((AnimTrackPlayer *)g, D_800D60FC);
                     p->m_3C4 = sq;
                     SVecToVec40(&w, sq->m_10 + 8);
-                    func_80099DA0(&u, &w, 12 - p->m_32C->m_1C);
+                    VecShlTo(&u, &w, 12 - p->m_32C->m_1C);
                     do {
-                        func_800997A4(&x, &u);
+                        VecNegTo(&x, &u);
                     } while (0);
-                    func_80099898((Vector3 *)&y, (Vector3 *)&x, (Vector3 *)&t);
+                    VecAddTo((Vector3 *)&y, (Vector3 *)&x, (Vector3 *)&t);
                     {
                         Mat40 *mt = &p->m_2A4;
 
-                        func_80098768((MATRIX *)mt, (long *)&y, (long *)&w);
+                        VecRotate((MATRIX *)mt, (long *)&y, (long *)&w);
                         do {
-                            func_800997D0((long *)&w, (long *)&p->m_2A4.t);
+                            VecAdd((long *)&w, (long *)&p->m_2A4.t);
                         } while (0);
                         VecCopyL40(&p->m_278, &w);
                         SetTrans40(mt, &p->m_278);
@@ -888,15 +888,15 @@ void func_80062440(Ply40 *b) {
                         func_800998D0_40(&t2, &q, &v);
                         VecCopyL40(&d, &t2);
                     }
-                    func_80098E9C(&d);
+                    VecNormalize(&d);
                     if (b->m_44) {
                         Vec40 *pt = &t;
 
                         q.y = 0;
                         q.x = d.z;
                         q.z = -d.x;
-                        func_800996D4(&r, b->m_44 * 3, &q);
-                        func_8009975C(pt, &r, 2);
+                        VecMulToK(&r, b->m_44 * 3, &q);
+                        VecDivTo(pt, &r, 2);
                         VecCopyL40(&q, &t);
                         func_800997D0_40(&b->m_30->m_64, &q);
                     }
@@ -959,11 +959,11 @@ struct Mode40 {
     u8 m_00[0x3EC];
     int m_3EC; // the game mode
 };
-void func_80099898_40(Vec40 *out, Vec40 *a, Vec40 *b) asm("func_80099898");
+void func_80099898_40(Vec40 *out, Vec40 *a, Vec40 *b) asm("VecAddTo");
 void func_80022D20(Vec40 *a, Vec40 *b);
-int func_80099C20(Vec40 *a, Vec40 *b, int s);
-Vec40 *func_80099834(Vec40 *v, Vec40 *a);
-void func_800995C4(Vec40 *v, int k);
+int VecDotShift(Vec40 *a, Vec40 *b, int s);
+Vec40 *VecSub(Vec40 *v, Vec40 *a);
+void VecMulFix(Vec40 *v, int k);
 void func_80067230(Obj40 *o, Vec40 *v, int f);
 void func_80030AB0(Obj40 *o, Vec40 *v, int f);
 void func_80062828(Bike40 *b, Vec40 *p, Vec40 *q, Obj40 *o);
@@ -1001,20 +1001,20 @@ void func_80062828(Bike40 *b, Vec40 *p, Vec40 *q, Obj40 *o) {
     VecCopyL40(&d, &a);
     func_80022D20(&a, &d);
     VecCopyL40(&d, &a);
-    func_80098E9C(&d);
-    k = func_80099C20(&u, &d, 12);
+    VecNormalize(&d);
+    k = VecDotShift(&u, &d, 12);
     pf = &f;
-    func_800996D4(&e, -k, &d);
-    func_8009975C(pf, &e, 0x1000);
+    VecMulToK(&e, -k, &d);
+    VecDivTo(pf, &e, 0x1000);
     VecCopyL40(&a, &f);
-    k = func_80099C20(q, &d, 12);
-    func_800996D4(&g, -k, &d);
-    func_8009975C(&f, &g, 0x1000);
+    k = VecDotShift(q, &d, 12);
+    VecMulToK(&g, -k, &d);
+    VecDivTo(&f, &g, 0x1000);
     VecCopyL40(&h, &f);
     f = c;
-    func_80098E9C(&f);
-    s = func_80099C20(&u, &f, 12);
-    t = func_80099C20(q, &f, 12);
+    VecNormalize(&f);
+    s = VecDotShift(&u, &f, 12);
+    t = VecDotShift(q, &f, 12);
     hit2 = 0;
     dv = s - t;
     if ((u32)(b->m_2C->m_3EC - 5) < 2) {
@@ -1056,14 +1056,14 @@ void func_80062828(Bike40 *b, Vec40 *p, Vec40 *q, Obj40 *o) {
     }
     if (o) {
         func_800998D0_40(&e, &m->m_64, &o->m_64);
-        func_80098E9C(&e);
+        VecNormalize(&e);
         func_800997D0_40(&a, &e);
-        func_80099834(&h, &e);
+        VecSub(&h, &e);
     }
     e = f;
-    func_800995C4(&e, s);
+    VecMulFix(&e, s);
     g2 = f;
-    func_800995C4(&g2, t);
+    VecMulFix(&g2, t);
     func_800997D0_40(&a, &e);
     func_800997D0_40(&h, &g2);
     if (*(s8 *)&m->m_59 == 0) {
@@ -1290,9 +1290,9 @@ void func_80063250(Obj40 *o) {
     o->m_132 = o->m_130 = o->m_12E + (0x1000 - o->m_12E) * o->m_130 / 4096;
 }
 
-// func_80099DCC returns its destination, but this caller was built against a void declaration
+// VecShrTo returns its destination, but this caller was built against a void declaration
 // (with the pointer return, the last copy's $v0 and $v1 swap)
-void func_80099DCC_void(Vector3 *d, Vector3 *s, int k) __asm__("func_80099DCC");
+void func_80099DCC_void(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 
 /* 0x84 = ((0x64 - 0x78) * (D_800D6130 >> 6)) >> 6, per component. */
 void func_80063398(Obj40 *o) {
@@ -1302,8 +1302,8 @@ void func_80063398(Obj40 *o) {
     Vector3 *pa = &a;
     Vector3 *pb = &b;
 
-    func_800998D0(pa, (Vector3 *)&o->m_64, (Vector3 *)&o->m_78);
-    func_80099718(pb, pa, D_800D6130 >> 6);
+    VecSubTo(pa, (Vector3 *)&o->m_64, (Vector3 *)&o->m_78);
+    VecMulTo(pb, pa, D_800D6130 >> 6);
     func_80099DCC_void(&c, pb, 6);
     VecCopyL40(&o->m_84, (Vec40 *)&c);
 }

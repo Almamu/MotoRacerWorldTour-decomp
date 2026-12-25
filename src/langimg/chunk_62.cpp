@@ -16,9 +16,9 @@ struct Pt62 {
 extern "C" {
 void ClearOTagR(u_long *ot, int n);
 
-int func_8009923C(Vector3 *v);
-void func_80098768(MATRIX *m, Vector3 *v, Vector3 *out);
-Vector3 *func_800997D0(Vector3 *v, Vector3 *a);
+int VecLength(Vector3 *v);
+void VecRotate(MATRIX *m, Vector3 *v, Vector3 *out);
+Vector3 *VecAdd(Vector3 *v, Vector3 *a);
 }
 
 // All three read first
@@ -56,8 +56,8 @@ void AnimTreePositions(AnimChannel *n) {
                 v = &t;
             }
             m = n->m_parent->m_mat;
-            func_80098768(m, v, &n->m_pos);
-            func_800997D0(&n->m_pos, (Vector3 *)m->t);
+            VecRotate(m, v, &n->m_pos);
+            VecAdd(&n->m_pos, (Vector3 *)m->t);
         } else {
             VecCopyL62(&n->m_pos, (Vector3 *)n->m_mat->t);
         }
@@ -95,7 +95,7 @@ int Length3(int x, int y, int z) {
     Vector3 v;
 
     SetVec62(&v, x, y, z);
-    return func_8009923C(&v);
+    return VecLength(&v);
 }
 
 /* A chain of two bones bent so the third's end stays put: the middle joint
@@ -256,7 +256,7 @@ void IkSolveTwoBones(AnimChannel *o, int k) {
 extern "C" {
 extern u16 gAcosTable[];     // the arc cosines, by cosine
 extern short gSinCosTable[]; // sines and cosines by angle (4.12), in pairs
-Vector3 *func_80099D48(Vector3 *v, int k);
+Vector3 *VecShr(Vector3 *v, int k);
 void IkTurnTwoBones(AnimChannel *o, int k);
 }
 
@@ -461,7 +461,7 @@ void IkTurnTwoBones(AnimChannel *o, int k) {
             m->m[2][2] = e;
         }
     }
-    func_80099D48(&c->m_pos, s);
+    VecShr(&c->m_pos, s);
     px -= bx;
     py -= by;
     pz -= bz;

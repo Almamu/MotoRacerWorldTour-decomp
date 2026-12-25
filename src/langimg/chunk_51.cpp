@@ -148,29 +148,29 @@ struct Mesh51 {
     SVECTOR *m_44;
     Pt51 *m_48;
 };
-void func_80099EF4(SVECTOR *out, Pt51 *a, Pt51 *b);
+void SVecSubTo(SVECTOR *out, Pt51 *a, Pt51 *b);
 void func_80077844(Mesh51 *o);
 void func_8007759C(Mesh51 *o, int a, int b, int c, int d);
 void func_800746B0(Mesh51 *o, int a, int b, int c, int d);
 int func_8007792C(Mesh51 *o);
-SVECTOR *func_80099E84(SVECTOR *v, SVECTOR *a);
-SVECTOR *func_80099EBC(SVECTOR *d, SVECTOR *a, SVECTOR *b);
-// func_80099EBC returns its destination, but func_800776F0 and func_8007792C were built against a
+SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
+SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
+// SVecAddTo returns its destination, but func_800776F0 and func_8007792C were built against a
 // void declaration (with the pointer return, func_8007792C's first copy loads x and y into $v0 and
 // $v1 the other way round)
-void func_80099EBC_void(SVECTOR *d, SVECTOR *a, SVECTOR *b) __asm__("func_80099EBC");
-void func_80099718(Vec51 *d, Vec51 *s, int k);
-Vec51 *func_80099D48(Vec51 *v, int shift);
+void func_80099EBC_void(SVECTOR *d, SVECTOR *a, SVECTOR *b) __asm__("SVecAddTo");
+void VecMulTo(Vec51 *d, Vec51 *s, int k);
+Vec51 *VecShr(Vec51 *v, int shift);
 void func_80078280(C51 *o);
 void func_80078458(C51 *o, Vector3 *at);
-void func_80098E9C(Vector3 *v);
-int func_80097AC8(int x);
+void VecNormalize(Vector3 *v);
+int MathSqrt(int x);
 void func_8006BB9C(void *c, int a);
 int func_80074AC8(U51 *o);
 int func_80076E20(U51 *o, int a, int *t);
 int func_8007702C(U51 *o, int a, int *t);
-void func_80098224(MATRIX *m, M51 *o);
-void func_80098354(MATRIX *m, M51 *o);
+void MatLookAlong(MATRIX *m, M51 *o);
+void MatRotationY(MATRIX *m, M51 *o);
 
 int func_800773E8(U51 *o);
 void func_800783A8(C51 *o, int *src, int *t1, int *t2, int i);
@@ -293,7 +293,7 @@ void func_8007759C(Mesh51 *o, int a, int b, int c, int d) {
                 int k = *idx--;
 
                 out--;
-                func_80099EF4(&r, &pts[k], &o->m_48[k]);
+                SVecSubTo(&r, &pts[k], &o->m_48[k]);
                 {
                     short x = r.vx;
                     short y = pr->vy;
@@ -310,7 +310,7 @@ void func_8007759C(Mesh51 *o, int a, int b, int c, int d) {
 }
 
 /* A mesh with a source: each point, from the last, its source point moved by its offset
- * (func_80099EBC) into the model's points, and the source point kept in the mesh's. */
+ * (SVecAddTo) into the model's points, and the source point kept in the mesh's. */
 void func_800776F0(Mesh51 *o) {
     if (o->m_28) {
         SVECTOR a;
@@ -349,7 +349,7 @@ void func_800776F0(Mesh51 *o) {
 }
 
 /* A mesh's points placed: each, from the last, its model point (by its index) moved by its
- * offset through func_80099EF4 into the mesh's short vectors. */
+ * offset through SVecSubTo into the mesh's short vectors. */
 void func_80077844(Mesh51 *o) {
     SVECTOR r;
     SVECTOR *pr = &r;
@@ -362,7 +362,7 @@ void func_80077844(Mesh51 *o) {
         int k = *idx--;
 
         out--;
-        func_80099EF4(&r, &pts[k], &o->m_48[k]);
+        SVecSubTo(&r, &pts[k], &o->m_48[k]);
         {
             short x = r.vx;
             short y = pr->vy;
@@ -425,7 +425,7 @@ int func_8007792C(Mesh51 *o) {
                     int k = *idx--;
                     SVECTOR *d;
 
-                    func_80099EF4(&a, (Pt51 *)from, (Pt51 *)off);
+                    SVecSubTo(&a, (Pt51 *)from, (Pt51 *)off);
                     {
                         int y = pa->vy;
                         int x = a.vx;
@@ -439,7 +439,7 @@ int func_8007792C(Mesh51 *o) {
                         v.z = z;
                         w.z = z;
                     }
-                    func_80099718(&v, pw, o->m_10);
+                    VecMulTo(&v, pw, o->m_10);
                     from--;
                     {
                         int x = v.x;
@@ -450,7 +450,7 @@ int func_8007792C(Mesh51 *o) {
                         w.y = y;
                         w.z = z;
                     }
-                    func_80099D48(pw, 16);
+                    VecShr(pw, 16);
                     d = &pts[k];
                     func_80099EBC_void(pa, (SVECTOR *)&o->m_48[k], off);
                     off--;
@@ -464,7 +464,7 @@ int func_8007792C(Mesh51 *o) {
                         d->vz = z;
                     }
                     func_80077BC8(pa, (Vector3 *)pw);
-                    func_80099E84(d, pa);
+                    SVecAdd(d, pa);
                 } while (--i >= 0);
                 r = 1;
             }
@@ -771,9 +771,9 @@ void func_80078458(C51 *o, Vector3 *at) {
     Vector3 d;
     int l;
 
-    func_800998D0(&d, at, (Vector3 *)&o->m_F8);
-    func_80098E9C(&d);
-    l = func_80097AC8(d.vx * d.vx + d.vz * d.vz);
+    VecSubTo(&d, at, (Vector3 *)&o->m_F8);
+    VecNormalize(&d);
+    l = MathSqrt(d.vx * d.vx + d.vz * d.vz);
     if (l) {
         int a = (-d.vx << 12) / l;
         int c = (d.vz << 12) / l;
@@ -798,9 +798,9 @@ struct Lens51 {
     int m_40;
 };
 extern "C" {
-MATRIX *func_80098178(MATRIX *d, MATRIX *s);
-void func_800997A4(Vec51 *d, Vec51 *s); // returns d; this file declared it void
-int func_80097A68(int a, int s, int b);
+MATRIX *MatInverse(MATRIX *d, MATRIX *s);
+void VecNegTo(Vec51 *d, Vec51 *s); // returns d; this file declared it void
+int MathShlDiv(int a, int s, int b);
 extern MATRIX *D_800C8868; // the view matrix in use
 void func_8007857C(C51 *o);
 }
@@ -824,7 +824,7 @@ void func_8007857C(C51 *o) {
     {
         MATRIX inv;
 
-        func_80098178(&inv, &o->m_00);
+        MatInverse(&inv, &o->m_00);
         o->m_20 = inv;
     }
     o->m_40 = o->m_00;
@@ -832,8 +832,8 @@ void func_8007857C(C51 *o) {
         Vec51 v, w;
 
         SetTrans51(&o->m_40, &o->m_F8);
-        func_80098768(&o->m_40, o->m_40.t, (long *)&v);
-        func_800997A4(&w, &v);
+        VecRotate(&o->m_40, o->m_40.t, (long *)&v);
+        VecNegTo(&w, &v);
         SetTrans51(&o->m_40, &w);
         v.x = w.x;
         v.y = w.y;
@@ -861,9 +861,9 @@ void func_8007857C(C51 *o) {
         if (o->m_13C) {
             Lens51 *l = (Lens51 *)o->m_13C;
 
-            m->m[0][1] = func_80097A68(m->m[0][1], 12, l->m_40);
-            m->m[1][1] = func_80097A68(m->m[1][1], 12, l->m_40);
-            m->m[2][1] = func_80097A68(m->m[2][1], 12, l->m_40);
+            m->m[0][1] = MathShlDiv(m->m[0][1], 12, l->m_40);
+            m->m[1][1] = MathShlDiv(m->m[1][1], 12, l->m_40);
+            m->m[2][1] = MathShlDiv(m->m[2][1], 12, l->m_40);
         }
         o->m_80.m[0][1] = -o->m_80.m[0][1];
         o->m_80.m[1][1] = -o->m_80.m[1][1];
@@ -879,9 +879,9 @@ void func_800788D8(M51 *o) {
     MATRIX *p;
     short t;
 
-    func_80098224(&m, o);
+    MatLookAlong(&m, o);
     o->m_A0 = m;
-    func_80098354(&m, o);
+    MatRotationY(&m, o);
     o->m_C0 = m;
     p = &o->m_C0;
     t = p->m[0][1];

@@ -15,7 +15,7 @@ glabel func_80075588
     /* 63DC0 800755B0 2190C000 */  addu       $s2, $a2, $zero
     /* 63DC4 800755B4 5800BFAF */  sw         $ra, 0x58($sp)
     /* 63DC8 800755B8 5400B5AF */  sw         $s5, 0x54($sp)
-    /* 63DCC 800755BC 8F67020C */  jal        func_80099E3C
+    /* 63DCC 800755BC 8F67020C */  jal        VecNotEqual
     /* 63DD0 800755C0 4000B0AF */   sw        $s0, 0x40($sp)
     /* 63DD4 800755C4 43004010 */  beqz       $v0, .L800756D4
     /* 63DD8 800755C8 21202002 */   addu      $a0, $s1, $zero
@@ -26,7 +26,7 @@ glabel func_80075588
     /* 63DEC 800755DC 1000ADAF */  sw         $t5, 0x10($sp)
     /* 63DF0 800755E0 1400AEAF */  sw         $t6, 0x14($sp)
     /* 63DF4 800755E4 1800AFAF */  sw         $t7, 0x18($sp)
-    /* 63DF8 800755E8 0D66020C */  jal        func_80099834
+    /* 63DF8 800755E8 0D66020C */  jal        VecSub
     /* 63DFC 800755EC 21280002 */   addu      $a1, $s0, $zero
     /* 63E00 800755F0 10000F24 */  addiu      $t7, $zero, 0x10
     /* 63E04 800755F4 1000638E */  lw         $v1, 0x10($s3)
@@ -67,7 +67,7 @@ glabel func_80075588
     /* 63E90 80075680 3000A427 */  addiu      $a0, $sp, 0x30
     /* 63E94 80075684 21288002 */  addu       $a1, $s4, $zero
     /* 63E98 80075688 2000A627 */  addiu      $a2, $sp, 0x20
-    /* 63E9C 8007568C 2666020C */  jal        func_80099898
+    /* 63E9C 8007568C 2666020C */  jal        VecAddTo
     /* 63EA0 80075690 2800AFAF */   sw        $t7, 0x28($sp)
     /* 63EA4 80075694 21202002 */  addu       $a0, $s1, $zero
     /* 63EA8 80075698 3000A28F */  lw         $v0, 0x30($sp)
@@ -77,7 +77,7 @@ glabel func_80075588
     /* 63EB8 800756A8 3800A78F */  lw         $a3, 0x38($sp)
     /* 63EBC 800756AC 44006626 */  addiu      $a2, $s3, 0x44
     /* 63EC0 800756B0 0400C3AC */  sw         $v1, 0x4($a2)
-    /* 63EC4 800756B4 F465020C */  jal        func_800997D0
+    /* 63EC4 800756B4 F465020C */  jal        VecAdd
     /* 63EC8 800756B8 0800C7AC */   sw        $a3, 0x8($a2)
     /* 63ECC 800756BC FFFF033C */  lui        $v1, (0xFFFF0FFF >> 16)
     /* 63ED0 800756C0 9400628E */  lw         $v0, 0x94($s3)

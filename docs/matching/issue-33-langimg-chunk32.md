@@ -2,9 +2,9 @@
 
 The race of chunk_38 (`Own32`) and its run's bikes (0x568 bytes):
 - a bike moved along its path (`m_55C`, points of 32 bytes): to the
-  next point when, with the y's cleared, `func_80099B88` of the two
-  differences (`func_800998D0`, from the bike's body's position at 0x64)
-  is positive and `func_800993C8` of the second at most 0x10000000; then
+  next point when, with the y's cleared, `VecDotFix` of the two
+  differences (`VecSubTo`, from the bike's body's position at 0x64)
+  is positive and `VecLengthSq` of the second at most 0x10000000; then
   the point's position and its 8 bytes at 0x0C copied to the bike;
   the furthest point reached kept at 0x544 and passed on (the run's
   0x1DF0 set from the point's shorts, `func_8006CA84`);
@@ -332,7 +332,7 @@ A `Pl32 *pl` for the view, with or without `pv`: 211-231.
 - `func_80052868`: 190 to 180 aligned with three `do { } while (0)`s
   (the distance's `MULSHIFT`, `o->m_394 = 0`, the second
   `func_8004F828`). The sweep's best swap (175) moved `ax = d.x` above
-  the `func_800998D0(&d, ...)` that sets `d`, so it was dropped.
+  the `VecSubTo(&d, ...)` that sets `d`, so it was dropped.
 - `func_8005215C` (14 off), #683's lead: the two-player flag written as
   `c = 0; if (m && D_800D49A4 == 1) c = 1;` (or nested ifs, `c = i - i`)
   gets the original's branch but loses the store-flag index (18 aligned,

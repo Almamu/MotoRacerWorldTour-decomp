@@ -209,7 +209,7 @@ are further off.
   prologue's order then came out right: 14 to 4); and the translation's
   address taken inside the first turn's inline, after its call, through
   a pointer to the caller's pointer (`Turn31(&r, &tr, &u, &w, &u)`, with
-  `*tr = &r->t;` between `func_80098768` and `func_800997D0`): with `tr`
+  `*tr = &r->t;` between `VecRotate` and `VecAdd`): with `tr`
   set before the inline, its `addiu` went into the call's delay slot.
 - `func_8004F908`: `D_800C66ED` (the probes' y column) and `D_800C66FC`
   (the race kinds' flags) declared scalars: both addresses are now one

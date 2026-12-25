@@ -240,15 +240,15 @@ glabel func_80075BEC
     /* 647A8 80075F98 9000B927 */  addiu      $t9, $sp, 0x90
     /* 647AC 80075F9C A000B027 */  addiu      $s0, $sp, 0xA0
     /* 647B0 80075FA0 C400B8AF */  sw         $t8, 0xC4($sp)
-    /* 647B4 80075FA4 2666020C */  jal        func_80099898
+    /* 647B4 80075FA4 2666020C */  jal        VecAddTo
     /* 647B8 80075FA8 C000B9AF */   sw        $t9, 0xC0($sp)
     /* 647BC 80075FAC 21200002 */  addu       $a0, $s0, $zero
     /* 647C0 80075FB0 C400A58F */  lw         $a1, 0xC4($sp)
-    /* 647C4 80075FB4 2666020C */  jal        func_80099898
+    /* 647C4 80075FB4 2666020C */  jal        VecAddTo
     /* 647C8 80075FB8 7000A627 */   addiu     $a2, $sp, 0x70
     /* 647CC 80075FBC 21280002 */  addu       $a1, $s0, $zero
     /* 647D0 80075FC0 C000A48F */  lw         $a0, 0xC0($sp)
-    /* 647D4 80075FC4 2666020C */  jal        func_80099898
+    /* 647D4 80075FC4 2666020C */  jal        VecAddTo
     /* 647D8 80075FC8 8000A627 */   addiu     $a2, $sp, 0x80
     /* 647DC 80075FCC 9000A78F */  lw         $a3, 0x90($sp)
     /* 647E0 80075FD0 FFFF043C */  lui        $a0, (0xFFFF0FFF >> 16)

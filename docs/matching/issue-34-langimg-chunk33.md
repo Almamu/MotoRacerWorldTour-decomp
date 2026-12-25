@@ -11,8 +11,8 @@ bytes each, chunk_39's `Obj39`):
 - the entries flagged (0x10) when `func_8001DF10` accepts their position;
 - the course's three lists of items unflagged;
 - each bike's two boxes reset to empty (low corners 0x7FFFFFFF, high
-  0x80000000), then updated through `AnimSubtreeBounds`, `func_80098DD4`
-  and `func_80098E38`;
+  0x80000000), then updated through `AnimSubtreeBounds`, `VecMin`
+  and `VecMax`;
 - the race's counts (bikes in, of kind 1), its reset: fields and flags
   set, the counts recomputed;
 - a string by index (a `switch` over six), and an image drawn scaled by

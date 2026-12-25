@@ -35,7 +35,7 @@ extern Time67 D_800D6124;
 #define MAX67(a, b) ((a) > (b) ? (a) : (b))
 // The 64-bit maths drives HI and LO by hand: the divide or multiply in one
 // asm statement, each result moved out in its own, so GCC schedules other
-// work between them (func_80097944). A C division compiles to one insn, its
+// work between them (MathDiv64). A C division compiles to one insn, its
 // quotient and remainder moved out together; a 64-bit product goes through a
 // register pair.
 #define DIVU67(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
@@ -50,16 +50,16 @@ extern int D_800C8D98; // a table
 extern SinCos67 gSinCosTable[];
 extern u16 gAcosTable[]; // an arc cosine table
 int ratan2(long y, long x);
-int func_80097944(u32 lo, u32 hi, u32 d);
-int func_80097B7C(u32 lo, u32 hi);
-Vec67 *func_80098768(Mat67 *m, Vec67 *v, Vec67 *out); // returns out
-Vec67 *func_8009887C(Vec67 *v, Vec67 *out);
-void func_80097E4C(Mat67 *m, int ax, int ay, int az);
-void func_80097F68(Mat67 *m, SVec67 *r);
-Mat67 *func_800985A8(Mat67 *n, Mat67 *out);
-Mat67 *func_80098674(Mat67 *m, Mat67 *n, Mat67 *out);
+int MathDiv64(u32 lo, u32 hi, u32 d);
+int MathSqrt64(u32 lo, u32 hi);
+Vec67 *VecRotate(Mat67 *m, Vec67 *v, Vec67 *out); // returns out
+Vec67 *VecRotateGte(Vec67 *v, Vec67 *out);
+void MatRotation(Mat67 *m, int ax, int ay, int az);
+void MatRotationV(Mat67 *m, SVec67 *r);
+Mat67 *MatMulGte(Mat67 *n, Mat67 *out);
+Mat67 *MatMul(Mat67 *m, Mat67 *n, Mat67 *out);
 void func_8009793C(void);
-int func_80097A68(int a, int s, int b);
+int MathShlDiv(int a, int s, int b);
 // A script's value or operation (8 bytes): the value or its address, the
 // operation, the value's kind (1 a function, 2 a variable's address, 3 and
 // 4 a constant)
@@ -102,17 +102,17 @@ struct Script67 {
     Vars67 *m_0C;
 };
 int func_80097128(Script67 *s);
-void func_80098090(Mat67 *d, Mat67 *s);
-void func_800980F4(Mat67 *m);
-Mat67 *func_80098178(Mat67 *d, Mat67 *s);
-SVec67 *func_80098418(Mat67 *m, SVec67 *r);
+void MatTranspose(Mat67 *d, Mat67 *s);
+void MatInvert(Mat67 *m);
+Mat67 *MatInverse(Mat67 *d, Mat67 *s);
+SVec67 *MatAngles(Mat67 *m, SVec67 *r);
 SVec67 *func_80098968(SVec67 *d, Vec67 *v, int a);
 int func_80098CE4(void);
-void func_80098D04(int i, int v);
-void func_80098DD4(Vec67 *a, Vec67 *b);
-void func_80098E38(Vec67 *a, Vec67 *b);
-int func_80098D1C(int i);
-Mat67 *func_80098354(Mat67 *m, Mat67 *s);
+void RandSeed(int i, int v);
+void VecMin(Vec67 *a, Vec67 *b);
+void VecMax(Vec67 *a, Vec67 *b);
+int Rand(int i);
+Mat67 *MatRotationY(Mat67 *m, Mat67 *s);
 // A quaternion: x, y, z, w
 struct Quat67 {
     short x;
@@ -120,18 +120,18 @@ struct Quat67 {
     short z;
     short w;
 };
-int func_8009923C(Vec67 *v);
-int func_80097AC8(int x);
-void func_80098E9C(Vec67 *v);
+int VecLength(Vec67 *v);
+int MathSqrt(int x);
+void VecNormalize(Vec67 *v);
 SVec67 *func_800984A0(Mat67 *m, SVec67 *r);
-void func_80098BD8(Quat67 *q, Mat67 *m);
-void func_800989DC(Quat67 *q, Vec67 *o, Vec67 *v);
-void func_80099CB0(Vec67 *out, Vec67 *a, Vec67 *b);
-void func_80099DCC(Vec67 *out, Vec67 *v, int s);
-void func_800998D0(Vec67 *out, Vec67 *a, Vec67 *b);
-void func_80098F94(Vec67 *v, int s);
-Mat67 *func_80098224(Mat67 *m, Mat67 *s);
-Mat67 *func_80097D08(Mat67 *m, Vec67 *a, Vec67 *b);
+void QuatMatrix(Quat67 *q, Mat67 *m);
+void QuatRotate(Quat67 *q, Vec67 *o, Vec67 *v);
+void VecCross(Vec67 *out, Vec67 *a, Vec67 *b);
+void VecShrTo(Vec67 *out, Vec67 *v, int s);
+void VecSubTo(Vec67 *out, Vec67 *a, Vec67 *b);
+void VecSetLength(Vec67 *v, int s);
+Mat67 *MatLookAlong(Mat67 *m, Mat67 *s);
+Mat67 *MatLookAt(Mat67 *m, Vec67 *a, Vec67 *b);
 }
 
 static inline void SetVec67(Vec67 *v, int x, int y, int z) {
@@ -327,7 +327,7 @@ void func_8009793C(void) {
 /* A 64-bit value (lo, hi) divided by a 32-bit one, 16 bits at a time: the
  * divisor rounded up to its top half for the estimates, the estimate's
  * product taken off in 64 bits. */
-int func_80097944(u32 lo, u32 hi, u32 d) {
+int MathDiv64(u32 lo, u32 hi, u32 d) {
     int n = 2;
     u32 dh = (d >> 16) + ((d & 0xFFFF) != 0);
     u32 q = 0;
@@ -385,7 +385,7 @@ int func_80097944(u32 lo, u32 hi, u32 d) {
 /* (a << s) / b through a 64-bit division. The magnitude is shifted in place
  * after the high word is taken: the high word is computed first and the low
  * one goes straight into the argument register. */
-int func_80097A68(int a, int s, int b) {
+int MathShlDiv(int a, int s, int b) {
     int nb = b >> 31;
     int na;
     int r;
@@ -401,7 +401,7 @@ int func_80097A68(int a, int s, int b) {
         u32 hi = (u32)a >> (32 - s);
 
         a <<= s;
-        r = func_80097944(a, hi, b);
+        r = MathDiv64(a, hi, b);
     }
     if (na != nb) {
         r = -r;
@@ -410,7 +410,7 @@ int func_80097A68(int a, int s, int b) {
 }
 
 /* A square root, rounded, by pairs of bits from the GTE's leading zeros. */
-int func_80097AC8(int x) {
+int MathSqrt(int x) {
     u32 v;
     u32 r;
     u32 rem;
@@ -449,7 +449,7 @@ int func_80097AC8(int x) {
 
 /* A 64-bit value's square root (lo, hi), rounded, two bits a pass from the
  * GTE's leading zeros: 30 passes on a 32-bit remainder, then two on 64. */
-int func_80097B7C(u32 lo, u32 hi) {
+int MathSqrt64(u32 lo, u32 hi) {
     u32 xl;
     u32 xh;
     u32 rh;
@@ -522,23 +522,23 @@ int func_80097B7C(u32 lo, u32 hi) {
 }
 
 /* A matrix looking from a to b, y up. */
-Mat67 *func_80097D08(Mat67 *m, Vec67 *a, Vec67 *b) {
+Mat67 *MatLookAt(Mat67 *m, Vec67 *a, Vec67 *b) {
     Vec67 z;
     Vec67 x;
     Vec67 y;
     Vec67 d;
     Vec67 up;
 
-    func_800998D0(&d, b, a);
+    VecSubTo(&d, b, a);
     VecCopyL67(&z, &d);
-    func_80098E9C(&z);
+    VecNormalize(&z);
     SetVec67(&up, 0, 0x1000, 0);
-    func_80099CB0(&d, &up, &z);
+    VecCross(&d, &up, &z);
     VecCopyL67(&x, &d);
-    func_80098E9C(&x);
-    func_80099CB0(&d, &z, &x);
+    VecNormalize(&x);
+    VecCross(&d, &z, &x);
     VecCopyL67(&y, &d);
-    func_80098E9C(&y);
+    VecNormalize(&y);
     m->t.z = 0;
     m->t.y = 0;
     m->t.x = 0;
@@ -563,7 +563,7 @@ Mat67 *func_80097D08(Mat67 *m, Vec67 *a, Vec67 *b) {
 
 /* The rotation matrix from three angles (4096 a turn), its products of sines
  * and cosines through the GTE's gpf and op and the multiplier. */
-void func_80097E4C(Mat67 *m, int ax, int ay, int az) {
+void MatRotation(Mat67 *m, int ax, int ay, int az) {
     int r4;
     int r5;
     SinCos67 *t = gSinCosTable;
@@ -626,8 +626,8 @@ void func_80097E4C(Mat67 *m, int ax, int ay, int az) {
 }
 
 /* The rotation matrix from a vector of three angles, the products in the
- * other order of axes from func_80097E4C's. */
-void func_80097F68(Mat67 *m, SVec67 *r) {
+ * other order of axes from MatRotation's. */
+void MatRotationV(Mat67 *m, SVec67 *r) {
     int r4;
     int r5;
     SinCos67 *t = gSinCosTable;
@@ -695,7 +695,7 @@ void func_80097F68(Mat67 *m, SVec67 *r) {
 }
 
 /* d = s's transpose, its translation copied. */
-void func_80098090(Mat67 *d, Mat67 *s) {
+void MatTranspose(Mat67 *d, Mat67 *s) {
     short a;
     short b;
     short c;
@@ -741,7 +741,7 @@ static inline void VecNegL67(Vec67 *d, Vec67 *s) {
 }
 
 /* m inverted in place: transposed, its translation through it and negated. */
-void func_800980F4(Mat67 *m) {
+void MatInvert(Mat67 *m) {
     Vec67 v;
     short t;
 
@@ -754,7 +754,7 @@ void func_800980F4(Mat67 *m) {
     t = m->m[1][2];
     m->m[1][2] = m->m[2][1];
     m->m[2][1] = t;
-    func_80098768(m, &m->t, &v);
+    VecRotate(m, &m->t, &v);
     {
         int x = v.x;
         int y = v.y;
@@ -770,7 +770,7 @@ void func_800980F4(Mat67 *m) {
 }
 
 /* d = s inverted. */
-Mat67 *func_80098178(Mat67 *d, Mat67 *s) {
+Mat67 *MatInverse(Mat67 *d, Mat67 *s) {
     Vec67 *t = &d->t;
     short a;
     short b;
@@ -794,13 +794,13 @@ Mat67 *func_80098178(Mat67 *d, Mat67 *s) {
     d->m[2][0] = a;
     d->m[2][1] = b;
     d->m[2][2] = c;
-    func_80098768(d, &s->t, t);
+    VecRotate(d, &s->t, t);
     VecNegL67(t, t);
     return d;
 }
 
 /* A matrix looking along s's third column, y up. */
-Mat67 *func_80098224(Mat67 *m, Mat67 *s) {
+Mat67 *MatLookAlong(Mat67 *m, Mat67 *s) {
     Vec67 up;
     Vec67 fwd;
     Vec67 side;
@@ -812,11 +812,11 @@ Mat67 *func_80098224(Mat67 *m, Mat67 *s) {
     fwd.x = s->m[2][0];
     fwd.y = s->m[2][1];
     fwd.z = s->m[2][2];
-    func_80099CB0(&side, &up, &fwd);
-    func_80098E9C(&side);
+    VecCross(&side, &up, &fwd);
+    VecNormalize(&side);
     pu = &u;
-    func_80099CB0(&t, &fwd, &side);
-    func_80099DCC(pu, &t, 12);
+    VecCross(&t, &fwd, &side);
+    VecShrTo(pu, &t, 12);
     VecCopyL67(&up, &u);
     m->t.z = 0;
     m->t.y = 0;
@@ -834,7 +834,7 @@ Mat67 *func_80098224(Mat67 *m, Mat67 *s) {
 }
 
 /* A rotation about y from s's direction (x and z of its third column), its length approximated. */
-Mat67 *func_80098354(Mat67 *m, Mat67 *s) {
+Mat67 *MatRotationY(Mat67 *m, Mat67 *s) {
     int x = s->m[0][2];
     int z = s->m[2][2];
     int ax = x < 0 ? -x : x;
@@ -863,7 +863,7 @@ Mat67 *func_80098354(Mat67 *m, Mat67 *s) {
 }
 
 /* The angles of a rotation matrix. */
-SVec67 *func_80098418(Mat67 *m, SVec67 *r) {
+SVec67 *MatAngles(Mat67 *m, SVec67 *r) {
     r->x = 0x400 - gAcosTable[(0x1000 - m->m[1][2]) >> 1];
     r->y = ratan2(m->m[0][2], m->m[2][2]);
     r->z = ratan2(m->m[1][0], m->m[1][1]);
@@ -873,7 +873,7 @@ SVec67 *func_80098418(Mat67 *m, SVec67 *r) {
 /* The angles of a rotation matrix, the other way (through the cosine of y). */
 SVec67 *func_800984A0(Mat67 *m, SVec67 *r) {
     int a = m->m[0][2];
-    int c = func_80097AC8(0x1000000 - a * a);
+    int c = MathSqrt(0x1000000 - a * a);
     int y;
     int x;
 
@@ -903,7 +903,7 @@ SVec67 *func_800984A0(Mat67 *m, SVec67 *r) {
 #define GTE_RTV0_N() __asm__ volatile(".word 0x4A486012")
 #define GTE_RTV1_N() __asm__ volatile(".word 0x4A48E012")
 // The rotation matrix from m's first 5 words, through two registers GCC picks
-// (the second listed first: $v0 and $v1 in func_80098768)
+// (the second listed first: $v0 and $v1 in VecRotate)
 #define GTE_SET_ROT_R(m) \
     do { \
         int r0_, r1_; \
@@ -957,7 +957,7 @@ static inline Mat67 *MulRotM67(Mat67 *n, Mat67 *out) {
 }
 
 /* The GTE's rotation matrix times n. */
-Mat67 *func_800985A8(Mat67 *n, Mat67 *out) {
+Mat67 *MatMulGte(Mat67 *n, Mat67 *out) {
     return MulRotM67(n, out);
 }
 
@@ -974,7 +974,7 @@ Mat67 *func_800985A8(Mat67 *n, Mat67 *out) {
 /* m times n (m set as the GTE's rotation matrix): MulRotM67's steps, written
  * out. The matrix goes through $v1 and $a2 (GTE_SET_ROT_R picked $a3);
  * through MulRotM67, two of n's words swap $t0 and $t1. */
-Mat67 *func_80098674(Mat67 *m, Mat67 *n, Mat67 *out) {
+Mat67 *MatMul(Mat67 *m, Mat67 *n, Mat67 *out) {
     int *s = (int *)n;
     int *d = (int *)out;
     int *e;
@@ -1075,13 +1075,13 @@ static inline Vec67 *MulRot67(Vec67 *v, Vec67 *out) {
 }
 
 /* v through m's rotation (the GTE's rotation matrix set from it). */
-Vec67 *func_80098768(Mat67 *m, Vec67 *v, Vec67 *out) {
+Vec67 *VecRotate(Mat67 *m, Vec67 *v, Vec67 *out) {
     GTE_SET_ROT_R(m);
     return MulRot67(v, out);
 }
 
 /* v through the GTE's rotation matrix. */
-Vec67 *func_8009887C(Vec67 *v, Vec67 *out) {
+Vec67 *VecRotateGte(Vec67 *v, Vec67 *out) {
     return MulRot67(v, out);
 }
 
@@ -1098,7 +1098,7 @@ SVec67 *func_80098968(SVec67 *d, Vec67 *v, int a) {
 
 /* Vector v turned by quaternion q into o (o's old value used for its dot
  * product with q's axis), in 4.12. */
-void func_800989DC(Quat67 *q, Vec67 *o, Vec67 *v) {
+void QuatRotate(Quat67 *q, Vec67 *o, Vec67 *v) {
     int s = (q->w * q->w - q->x * q->x - q->y * q->y - q->z * q->z) << 4 >> 16;
     int d = (q->x * o->x + q->y * o->y + q->z * o->z) << 4 >> 16;
 
@@ -1117,7 +1117,7 @@ void func_800989DC(Quat67 *q, Vec67 *o, Vec67 *v) {
 // Registers and the stores' order (the same products and sums): 30 off
 // aligned, from 46 (greedy tools/sweep.py passes: four swaps and three dos)
 /* A rotation matrix from a quaternion. */
-void func_80098BD8(Quat67 *q, Mat67 *m) {
+void QuatMatrix(Quat67 *q, Mat67 *m) {
     int y = q->y;
     int z = q->z;
     int x = q->x;
@@ -1155,19 +1155,19 @@ void func_80098BD8(Quat67 *q, Mat67 *m) {
     m->m[2][1] = (yz + wx) >> 11;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", func_80098BD8);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", QuatMatrix);
 #endif
 
 int func_80098CE4(void) {
     return D_800D6124.m_t + 0x12345678;
 }
 
-void func_80098D04(int i, int v) {
+void RandSeed(int i, int v) {
     *(int *)((u8 *)&D_800C8D98 + (i << 2)) = v;
 }
 
 /* Slot i's next random number (Park and Miller's, by Schrage's method), 0 to 0x7FFF. */
-int func_80098D1C(int i) {
+int Rand(int i) {
     int *p = (int *)((u8 *)&D_800C8D98 + (i << 2));
     int s = *p;
     int hi;
@@ -1192,22 +1192,22 @@ int func_80098D1C(int i) {
 }
 
 /* a = the smaller of a and b, by component. */
-void func_80098DD4(Vec67 *a, Vec67 *b) {
+void VecMin(Vec67 *a, Vec67 *b) {
     a->x = MIN67(a->x, b->x);
     a->y = MIN67(a->y, b->y);
     a->z = MIN67(a->z, b->z);
 }
 
 /* a = the larger of a and b, by component. */
-void func_80098E38(Vec67 *a, Vec67 *b) {
+void VecMax(Vec67 *a, Vec67 *b) {
     a->x = MAX67(a->x, b->x);
     a->y = MAX67(a->y, b->y);
     a->z = MAX67(a->z, b->z);
 }
 
 /* v scaled to a length of 4096. */
-void func_80098E9C(Vec67 *v) {
-    int len = func_8009923C(v);
+void VecNormalize(Vec67 *v) {
+    int len = VecLength(v);
 
     if (len) {
         int l = (u32)len >> 12;
@@ -1234,7 +1234,7 @@ void func_80098E9C(Vec67 *v) {
     }
 }
 
-// As chunk_68's func_800990E8 (the same code). The original loads each
+// As chunk_68's VecSetLength64 (the same code). The original loads each
 // component into one register and copies it into another ($a1, which it is
 // used from), the abs taken in the load's register: the next component read
 // before the previous one's store into a variable of its own, copied into t
@@ -1242,8 +1242,8 @@ void func_80098E9C(Vec67 *v) {
 // function's r, b and a keeps z's copy, and the call's result through a (r =
 // a = ...) keeps x's.
 /* v scaled to a length of 1 << s. */
-void func_80098F94(Vec67 *v, int s) {
-    int len = func_8009923C(v);
+void VecSetLength(Vec67 *v, int s) {
+    int len = VecLength(v);
     int lim;
     int t, r, a, b, c;
 
@@ -1264,7 +1264,7 @@ void func_80098F94(Vec67 *v, int s) {
         if (a < lim) {
             r = (t << s) / len;
         } else {
-            r = a = func_80097A68(t, s, len);
+            r = a = MathShlDiv(t, s, len);
         }
         b = v->y;
         v->x = r;
@@ -1273,7 +1273,7 @@ void func_80098F94(Vec67 *v, int s) {
         if (b < lim) {
             r = (t << s) / len;
         } else {
-            r = a = func_80097A68(t, s, len);
+            r = a = MathShlDiv(t, s, len);
         }
         c = v->z;
         v->y = r;
@@ -1282,7 +1282,7 @@ void func_80098F94(Vec67 *v, int s) {
         if (c < lim) {
             r = (t << s) / len;
         } else {
-            r = a = func_80097A68(t, s, len);
+            r = a = MathShlDiv(t, s, len);
         }
         v->z = r;
     }
