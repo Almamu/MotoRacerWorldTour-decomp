@@ -2627,6 +2627,16 @@ as its own statement each tie a different pair (chunk_63's
   first (`lw; addiu; mflo; addu`): `{ int b = g->m_04 + 2; x = i *
   g->m_08 + b; }` keeps it there. chunk_27's `func_8004911C` (with the
   five stores in the original's order, 81 to 67 aligned).
+- **A chained assignment unchained, the constant written twice.** `o->m_EC
+  = o->m_E8 = 10000;` gives the 10000 one pseudo live across both stores,
+  and it takes the register the first vector's address needed.
+  `o->m_E8 = 10000; o->m_108 = 0; o->m_EC = 10000;` (the second store
+  after the zero) has the original's registers and order: chunk_40's
+  `func_80062FB4` matched from 4 aligned. The 24 orders of the chained
+  form and the constant in a local had all stayed at 4; a 90-minute
+  `-j4` permuter run found the split (with a junk `unsigned long` temp
+  holding the chain's value). Try it on any near miss with a chain of
+  stores of one constant.
 
 ### Pointers and locals
 

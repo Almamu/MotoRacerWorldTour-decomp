@@ -86,7 +86,7 @@ globals.
 | `func_80062DB4` | matches | the lists sorted, once |
 | `func_80062E40` | matches | the constructor |
 | `func_80062EEC` | matches | the destructor |
-| `func_80062FB4` | parked | everything moving reset: the first stores' registers |
+| `func_80062FB4` | matches | everything moving reset |
 | `func_800630D8` | parked | a reset: one register for an address and a constant (13 off) |
 | `func_800631A4` | matches | the last values kept |
 | `func_80063250` | matches | a band from three tables, a value interpolated |
@@ -329,3 +329,19 @@ nothing beat the base (score 40).
   invalid). It does give the copy's registers (4 aligned), so the
   difference there is what holds `$v0` at the copy. The 315 and 330
   finds were not looked at further (above the 170).
+
+## Group 3ak (long permuter runs, `-j4`, 90 min)
+
+The permuter's weights were set to favour natural rewrites (no masks,
+xor-zero, dummy commas, self-assignments, removed or duplicated code;
+statement and declaration reorders, temps, inlining and blocks raised),
+`--keep-prob 0.7`.
+
+- **`func_80062FB4`** matches (4 aligned before): 122k iterations, base
+  score 75, a score 0 with `o->m_EC = o->m_E8 = 10000;` split, the
+  chain's value in a junk temp stored to `m_EC` after `o->m_108 = 0;`.
+  Written plainly, the constant twice: `o->m_E8 = 10000; o->m_108 = 0;
+  o->m_EC = 10000;` (the copy `o->m_EC = o->m_E8;` there matches too).
+- `func_800618BC` (4 aligned, unchanged): the macro-hidden base of group
+  3ag, 91k iterations, nothing beat the base (score 40).
+

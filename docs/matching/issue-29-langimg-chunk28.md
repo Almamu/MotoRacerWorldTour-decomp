@@ -321,3 +321,16 @@ none better.
 `func_80049C14` (7 aligned) and chunk_27's `func_80046F2C` (25) share the
 class table's code (runs of 60, 57, 49, 47 opcodes; issue-28's Group 1al):
 both builds already right there, nothing to lend either way.
+
+## Group 3ak (long permuter run, `-j4`, 90 min)
+
+`func_8004ADB0` (4 aligned, unchanged): 94k iterations with weights
+favouring natural rewrites (chunk_40's write-up), base score 685, best
+230. Every find under the base loads the state `D_800D48A8s[k]` early,
+between the do-blocks, into a variable, and each is invalid: one stores
+`b` after reading it uninitialised, one overwrites `b` with `a` before
+`b`'s store, one loads the state into `c` before `c`'s store. Written
+validly (a fresh local or the dead `a`, or `b` once stored, set before
+each later do-block or the `D_800D5F3C` store): 4 to 18 aligned, never
+under the base's 4.
+
