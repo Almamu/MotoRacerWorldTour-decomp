@@ -511,3 +511,11 @@ Two of the functions with nine saved registers, both parked:
   its two sets and two uses don't allow at its live length. So the
   original's live lengths differ (where `first`, `ys` and `x0` are set),
   not only the references.
+
+## Group 3ag (permuter)
+
+`func_800806D4` (7 aligned): the parser can't read the two empty asms
+on `len`, so the base was made from a scratch copy with them in a macro
+(`#define TOUCH55(x) __asm__("" : "+r"(x))`, which compile.sh defines
+again). 30 min (`-j1`), 12.5k iterations, nothing beat the base (score
+40).

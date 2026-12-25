@@ -303,3 +303,15 @@ No order of the two statements, local for the value or the 0x9E, the
 colour in a local stored after them, or the 0x9E through `Spr40` moved
 anything. sched1 keeps the load first because its chain is longer and
 the two stores don't depend on each other.
+
+## Group 3ag (permuter)
+
+`func_800618BC` (4 aligned): `permuter_setup.py` can't parse its
+pointer-to-member calls and the `&Anim40d::Draw` select, so the base came
+from a scratch copy with them in macros. The setup keeps a macro as a
+call (and compile.sh defines it again) only if its body has an asm in
+it, so each macro's body is a block with an asm-labelled extern
+declaration, which generates no code:
+`#define PMCALL40(a, m) { extern int perm40a __asm__("perm40a"); ((a)->*(a)->m_2C)(m); }`
+(the same 4 off as the parked C). 30 min (`-j1`), 16.1k iterations,
+nothing beat the base (score 40).
