@@ -1,5 +1,6 @@
 #include "common.h"
 #include "stdarg.h"
+#include "langimg/display.h"
 
 /* A list of six entries, a class keeping five globals, an array of eight
  * items (docs/matching/issue-26-langimg-chunk25.md) */
@@ -93,7 +94,6 @@ extern int gModels;
 extern int D_800CBE90;
 extern int D_800CBE94;
 extern int D_800C55E8; // stored at 0x68; declared small so its address is one la
-extern char D_800CBC94[];
 extern int D_800D60E8; // chunk_74's, declared small so its address is one la
 extern Time25 D_800D6124;
 void __builtin_delete(void *p);
@@ -104,8 +104,6 @@ int func_8003FD4C(Keep25 *k, int a);
 void func_8003FD54(Keep25 *k);
 void func_8001687C(void);
 void func_80017730(int a);
-int func_80078FC4(char *t, int a);
-void func_80078CCC(int f, int a, char *fmt, va_list ap);
 void func_800462A4(Items25 *o, int a);
 void func_8004642C(void *p, int a);
 void func_80046408(void *p);
@@ -128,8 +126,8 @@ int func_80044DFC(Keep25 *k);
 void func_80044E94(Keep25 *k);
 void func_80044ED8(Keep25 *k);
 int func_80044F34(void);
-void func_80044F3C(Keep25 *k, int a, char *fmt, va_list ap);
-void func_80044F9C(Keep25 *k, int a, char *fmt, ...);
+void func_80044F3C(Keep25 *k, int force, int mode, va_list ap);
+void func_80044F9C(Keep25 *k, int force, int mode, ...);
 void func_80044FC8(Keep25 *k);
 Items25 *func_80044FE8(Items25 *o);
 void func_8004506C(Items25 *o, int flags);
@@ -949,15 +947,15 @@ int func_80044F34(void) {
     return 1;
 }
 
-void func_80044F3C(Keep25 *k, int a, char *fmt, va_list ap) {
-    func_80078CCC(func_80078FC4(D_800CBC94, k->m_18), a, fmt, ap);
+void func_80044F3C(Keep25 *k, int force, int mode, va_list ap) {
+    DisplaySetLayout(DisplayTableGetDisplay(&gDisplayTable, k->m_18), force, mode, ap);
 }
 
-void func_80044F9C(Keep25 *k, int a, char *fmt, ...) {
+void func_80044F9C(Keep25 *k, int force, int mode, ...) {
     va_list ap;
 
-    va_start(ap, fmt);
-    func_80044F3C(k, a, fmt, ap);
+    va_start(ap, mode);
+    func_80044F3C(k, force, mode, ap);
 }
 
 void func_80044FC8(Keep25 *k) {

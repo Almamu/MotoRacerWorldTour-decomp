@@ -19,7 +19,7 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
 - **A result set after a call** again (chunk_23): `DisplayBaseBeginFrame`'s
   result is 0 only after the first call, `int ok = f(); int r = 0; if
   (ok) r = ...;`.
-- **A field's object read once for two stores.** `func_80078E00` stores
+- **A field's object read once for two stores.** `DisplayHolderOpen` stores
   two fields through one load of `g->m_04`, then reloads it for the
   virtual call: a local for the stores, `g->m_04` for the call.
 - **`short` locals for a narrowing copy.** `func_80077BC8` copies a
@@ -27,8 +27,8 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
   `short x = s->vx;` and so on.
 - **A matrix transposed in place** (`func_800788D8`): three swaps through
   a `short` temporary match the original's six loads and six stores.
-- **The one-slot table.** `func_80078F10`, `func_80078F5C` and
-  `func_80078F90` loop over an array of one: GCC still emits the loops,
+- **The one-slot table.** `DisplayTableInit`, `DisplayTableAdd` and
+  `DisplayTableFind` loop over an array of one: GCC still emits the loops,
   counting down in the first.
 - `DisplayInit`, the subclass's constructor, holds an unreachable
   exception-cleanup block (`func_800A63D4`, `func_800A63DC`) that

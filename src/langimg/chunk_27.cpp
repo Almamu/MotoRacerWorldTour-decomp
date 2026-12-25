@@ -187,7 +187,7 @@ int func_80046F2C(Obj27 *o, int *a) {
     Anim27 *an0, *an1, *an2, *an3;
     Cob27 *c0, *c1, *c2, *c3, *c4, *c5;
 
-    gDisplay = func_80078FC4(D_800CBC94, *a);
+    gDisplay = DisplayTableGetDisplay(&gDisplayTable, *a);
     func_80044D0C(o, a);
     func_80046B78(o);
     dbg = D_800D49EC != 0;
@@ -407,11 +407,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", func_80046F2C);
 #endif
 
 int func_800480EC(Obj27 *o) {
-    Peer27 *p = func_80078FC4(D_800CBC94, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
     int r = VCALL1(o, 20, 1);
 
     if (r) {
-        ((Tile27 *)VCALL1(p, 14, o->m_A4->m_08))->m_9C = o->m_A0;
+        ((Tile27 *)VCALLD1(p, 14, o->m_A4->m_08))->m_9C = o->m_A0;
     }
     return r;
 }
@@ -483,7 +483,7 @@ void func_800481E0(Obj27 *o) {
         func_8004BA04(o->m_B4 == 0);
     }
     func_8009D3B8();
-    VCALL(gDisplay, 13);
+    VCALLD(gDisplay, 13);
     func_800963BC();
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
@@ -560,7 +560,7 @@ int func_80048494(Obj27 *o) {
         if (o->m_B4) {
             if (o->m_BC[0]) {
                 if (o->m_A4->m_132 >= o->m_A4->m_12C) {
-                    VCALL1(gDisplay, 4, 0);
+                    VCALLD1(gDisplay, 4, 0);
                     func_800487D0(o);
                     o->m_B8 = 1;
                     o->m_BC[0] = 0;
@@ -590,7 +590,7 @@ int func_80048494(Obj27 *o) {
         break;
     }
     if (o->m_state != -1) {
-        func_80078FE8(D_800CBC94, o->m_state)->m_14 |= 1;
+        DisplayTableGet(&gDisplayTable, o->m_state)->m_14 |= 1;
     }
     return 1;
 }
@@ -607,7 +607,7 @@ void func_800487D0(Obj27 *o) {
 
 int func_80048824(Obj27 *o) {
     int r = 0;
-    Peer27 *p = func_80078FC4(D_800CBC94, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
 
     if (p) {
         r = func_80044F9C(o, 1, 1);
@@ -618,18 +618,18 @@ int func_80048824(Obj27 *o) {
                 int a;
 
                 p->m_180 = 1;
-                p->m_16C = 0;
-                p->m_160 = o->m_A4->m_A98->m_FC;
-                p->m_164 = o->m_A4->m_A98->m_100;
+                *(int *)p->m_bg = 0; // the colour and m_16F
+                p->m_x = o->m_A4->m_A98->m_FC;
+                p->m_y = o->m_A4->m_A98->m_100;
                 DisplayApplySettings(p);
-                p->m_174 = func_8003D60C;
-                p->m_178 = o->m_A4;
+                p->m_hook = func_8003D60C;
+                p->m_hookArg = o->m_A4;
                 p->m_17C = 0;
                 r = 1;
                 v = func_800B5A1C();
                 a = v - 0x8000;
                 func_800A5DA4(D_800C5BDC, v);
-                VCALL1(p, 12, (a / 2) & ~3);
+                VCALLD1(p, 12, (a / 2) & ~3);
             }
         }
     }
@@ -640,10 +640,10 @@ int func_80048824(Obj27 *o) {
 }
 
 void func_80048980(Obj27 *o) {
-    Peer27 *p = func_80078FC4(D_800CBC94, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
 
     if (p->m_08 == 6) {
-        p->m_174 = 0;
+        p->m_hook = 0;
         p->m_17C = 1;
         p->m_180 = 0;
         DisplayApplySettings(p);
@@ -854,7 +854,7 @@ void func_80048DD0(Obj27 *o, int f) {
 
 /* Each racer given its tile's slot: the players', the race's, then the others'. */
 int func_80048EC4(Obj27 *o) {
-    Peer27 *p = func_80078FC4(D_800CBC94, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
     int r = VCALL1(o, 20, 1);
 
     if (r) {
@@ -867,20 +867,20 @@ int func_80048EC4(Obj27 *o) {
         }
         i = n - 1;
         do {
-            t = (Tile27 *)VCALL1(p, 14, o->m_BC[i]);
+            t = (Tile27 *)VCALLD1(p, 14, o->m_BC[i]);
             func_8001D1C4(&o->m_49C[i], t->m_A0);
             t->m_F0 = o->m_450;
             t->m_F4 = o->m_454;
             t->m_9C = o->m_43C[i];
             i--;
         } while (i >= 0);
-        func_8001D1C4(&D_800CA7D8, func_800891E8(&p->m_30, o->m_BC[0])->m_A0);
+        func_8001D1C4(&D_800CA7D8, func_800891E8(&p->m_screens, o->m_BC[0])->m_A0);
         for (i = 2; i >= 0; i--) {
             if (i < n || i == 2) {
                 if (i == 2) {
-                    t = (Tile27 *)VCALL1(p, 14, 2);
+                    t = (Tile27 *)VCALLD1(p, 14, 2);
                 } else {
-                    t = (Tile27 *)VCALL1(p, 14, o->m_C4[i]);
+                    t = (Tile27 *)VCALLD1(p, 14, o->m_C4[i]);
                 }
                 func_8001D1C4(&o->m_7A4[i], t->m_A0);
                 t->m_9C = o->m_444[i];

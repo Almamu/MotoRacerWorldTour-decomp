@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/display.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-35-langimg-chunk34.md). */
@@ -211,13 +212,11 @@ struct Own34 {
     Cur34 *m_498;
 };
 
-extern int D_800CBC94[1];
 extern u32 D_800D612C; // the frame's time
 extern int D_800D5F6C;
 extern int D_800D5F68;
 extern int D_800D6100; // the frame's time
 extern int D_800D5F40;
-void *func_80078FC4(void *a, int b);
 void func_80057B18(Own34 *o);
 void func_8005108C(Bike34 *b, int a);
 extern int D_800D5FC0; // a count per racer
@@ -350,7 +349,7 @@ void func_800554E0(Own34 *o) {
     int i;
 
     o->m_378->m_1E08 = 2;
-    func_80078FC4(D_800CBC94, o->m_18);
+    DisplayTableGetDisplay(&gDisplayTable, o->m_18);
     for (i = 0; i < 2; i++) {
         Bike34 *b = Bike34At(o->m_378, o->m_470[i]);
 

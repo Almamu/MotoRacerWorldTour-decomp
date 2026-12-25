@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/vecmath.h"
+#include "langimg/display.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -503,10 +504,6 @@ struct Mark36 {
     s8 m_02;
     u8 m_03[5];
 };
-struct Ref36 {
-    u8 m_00[0x58];
-    int m_58;
-};
 
 extern int D_800C8DBC;
 extern u8 D_800CABC0[];
@@ -552,7 +549,6 @@ extern Tab36_3 D_800C6A68;
 extern Tab36_3 D_800C6A74;
 extern Tab36_5 D_800C6A80;
 extern Tab36_5 D_800C6A94;
-extern int D_800CBC94;
 extern int D_800D60E8;
 extern int D_800D5F70[];
 extern Mark36 D_800D5E68[];
@@ -590,7 +586,6 @@ void func_800A5908(int *a);
 void func_8006BF4C(void *a);
 void func_8006BECC(void *a);
 void func_8005F380(Ctl36 *c);
-Ref36 *func_80078FC4(void *a, int b);
 void func_8004C1BC(Own36 *o, int a, int b);
 void func_8004C38C(Own36 *o);
 void func_8005BEC4(Own36 *o);
@@ -832,7 +827,7 @@ void func_8005A59C(Own36 *o) {
 
             ((void (*)(void *))v->m_func)((char *)s + v->m_delta);
         }
-        switch (func_80078FC4(&D_800CBC94, o->m_18)->m_58) {
+        switch (DisplayTableGetDisplay(&gDisplayTable, o->m_18)->m_screens.m_layout) {
         case -1:
         case 1:
             break;

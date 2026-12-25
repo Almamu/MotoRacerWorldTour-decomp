@@ -4,6 +4,8 @@
 // chunk_27's types and declarations, shared with chunk_27b (cut off for its
 // unsplit addresses).
 
+#include "langimg/display.h"
+
 extern "C" {
 // A GCC 2 vtable entry
 struct VtEntry27 {
@@ -13,38 +15,6 @@ struct VtEntry27 {
 };
 
 struct Stage27;
-
-// chunk_59's grid of tiles (0x38 bytes)
-struct Grid27 {
-    u8 m_00[4];
-    int m_04; // the first tile's id
-    int m_08; // the ids' stride per player
-    int m_0C; // how many tiles
-    u8 m_10[0x18];
-    int m_28; // the stage's index
-    u8 m_2C[0xC];
-};
-
-// Another named object, found by its state
-struct Peer27 {
-    u8 m_00[8];
-    int m_08;
-    u8 m_0C[0x24];
-    Grid27 m_30;         // 0x30, its m_28 at 0x58
-    VtEntry27 *m_vtable; // 0x68
-    u8 m_6C[0x30];
-    void *m_9C;
-    u8 m_A0[0xC0];
-    int m_160;
-    int m_164;
-    u8 m_168[4];
-    int m_16C;
-    u8 m_170[4];
-    void (*m_174)(void);
-    Stage27 *m_178;
-    int m_17C;
-    int m_180;
-};
 
 // A tile (chunk_66's object): a racer's slot at 0xA0
 struct Tile27 {
@@ -235,10 +205,13 @@ struct Obj27b {
 };
 
 #define VCALL(o, i) ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
+// The display's (its vtable is m_vt)
+#define VCALLD1(o, i, a) \
+    (((int (*)(void *, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a))
+#define VCALLD(o, i) (((int (*)(void *))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta))
 #define VCALL1(o, i, a) \
     (((int (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
-extern int D_800CBC94[1];
 extern int D_800CABC0;
 extern u8 D_800C5CC8[]; // vtables
 extern VtEntry27 D_800C5E50[];
@@ -248,7 +221,6 @@ extern int D_800D5FC8;
 extern int D_800D4898;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
-Peer27 *func_80078FC4(int *list, int s);
 int func_8003FE1C(Obj27 *o);
 void func_8003FCF8(Obj27 *o, int f);
 int func_80044DB8(Obj27 *o);
@@ -256,7 +228,6 @@ void func_80044F34(Obj27 *o);
 void func_8003B850(void *a, int s);
 void func_8003B734(void *a, int b, int c);
 int func_80045168(void *a, int b, int c, int d, ...);
-void DisplayApplySettings(Peer27 *p);
 void func_8001D180(Elem27 *e, int f);
 void func_800816B4(void *p, int f);
 void func_8006BE10(void *p, int f);
@@ -270,7 +241,7 @@ int func_80044F9C(Obj27 *o, int a, int b, ...);
 void func_80087900(struct Set27 *s, int a, int b);
 int func_800B5A1C(void);
 int func_800A5DA4(const char *fmt, ...);
-void func_8003D60C(void);
+int func_8003D60C(void *a); // the display's hook, given the stage (chunk_22's)
 extern char D_800C5BDC[];
 int func_80048824(Obj27 *o);
 void func_800481E0(Obj27 *o);
@@ -290,7 +261,6 @@ extern Snd27 *D_800C9CEC;
 extern void *D_800C5868;
 extern void *D_800D6098;
 extern int D_800C89E8;
-extern Peer27 *gDisplay;
 extern int D_800D5FCC[2]; // and D_800D5FD0
 extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;
 extern char D_800C5BB8[], D_800C5BC8[];
@@ -299,7 +269,6 @@ void func_8006C82C(void);
 void func_80086EC0(void *b);
 void func_80086E7C(void *b, int f);
 void __builtin_delete(void *p);
-void free(void *p);
 void func_800AFC0C(int a, Obj27 *o);
 void func_8008107C(int a, int b);
 void func_8004BA04(int a);
@@ -321,10 +290,6 @@ void func_80048CF4(int a, int b, int *p, int v);
 void func_80048CFC(Obj27 *o);
 void func_80048DD0(Obj27 *o, int f);
 int func_800490C8(Obj27 *o);
-struct Hd27 {
-    u8 m_00[0x14];
-    int m_14;
-};
 extern int D_800D5F64, D_800D5F68, D_800D49EC, D_800D49E8;
 extern int D_800D496C, D_800D4970, D_800D5F50, D_800D5F54;
 extern int D_800C57EC[], D_800C57F8[];
@@ -335,7 +300,6 @@ void func_8003E3AC(Stage27 *s);
 int func_8004AC78(int a);
 void func_8004AEDC(void);
 int func_8004B480(void);
-Hd27 *func_80078FE8(int *list, int s);
 int func_80048494(Obj27 *o);
 void *__builtin_new(int n);
 void *func_8006AFEC(void *p);
@@ -345,7 +309,6 @@ void func_8001D760(Elem27 *e, int a, int b, int c, int d, int e2, int f, int g, 
                    int j);
 void BackdropSetView(void *v, int i, Tile27 *t, int a);
 void func_8008264C(void);
-void DisplaySetVSyncHook(Peer27 *p, void (*f)(void), int a);
 void func_80069A88(void *p);
 void func_80069B24(void);
 extern s8 D_800C9D74;

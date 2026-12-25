@@ -60,7 +60,7 @@ globals.
 | `func_80087900` | parked | the voices' rates: registers |
 | `func_800879D4`, `func_80087A14` | match | a grid's constructor and destructor |
 | `func_80087A58` | matches | the grid made |
-| `func_80087EB0` | parked | the tiles laid out: registers |
+| `ScreenListSetLayout` | parked | the tiles laid out: registers |
 | `func_80088A08` | matches | the tiles resized |
 | `func_80088AA8` | matches | the tiles deleted |
 | `func_80088BBC` | matches | a tile made anew |
@@ -81,7 +81,7 @@ globals.
   st;`, not in the `for`'s step: 141 to 4 off), the stores in the
   original's order, and the last value read into the variable the earlier
   branch used (`x`, one saved register).
-- **`func_80087EB0` parked** (480 off): the tiles laid out by a mode (a
+- **`ScreenListSetLayout` parked** (480 off): the tiles laid out by a mode (a
   switch from -1 to 3: two rows, one row, the whole grid, or none). In the
   original's shape, with the result kept in one exit and the "same mode"
   case as the `else`. Left: in the two-row modes the original keeps the
@@ -167,7 +167,7 @@ globals.
   (the slice loop's `i = 0;` and the `DecDCTout` call in `do { } while
   (0)`, the words' count read after the next statement, the rectangle's
   `y` after its neighbour).
-- `func_80087EB0`: the greedy pass's best (111 aligned) swaps two
+- `ScreenListSetLayout`: the greedy pass's best (111 aligned) swaps two
   `va_arg` reads, which reads x and y the wrong way round, so it isn't
   kept (172).
 
@@ -203,7 +203,7 @@ globals.
   (16). With `need2` left unset the copy stays (9 aligned, only the top's
   clear and the update loops' count register, `$v1` in the original, left)
   but `need1` is then undefined on that path, so it isn't kept.
-- #701's pattern: no change in `func_80087EB0` (`func_80088D04`'s or
+- #701's pattern: no change in `ScreenListSetLayout` (`func_80088D04`'s or
   `func_800891E8`'s result in its own variable) or `func_80088D04` (each
   update's result in its own variable before the `&=`).
 
@@ -237,6 +237,6 @@ globals.
 
 ## Group 5af: siblings
 
-- `func_80087EB0` (172 aligned): no sibling. Its setters
+- `ScreenListSetLayout` (172 aligned): no sibling. Its setters
   (`func_80095860` and the rest) are only called here; chunk_66 defines
   them.

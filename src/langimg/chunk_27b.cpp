@@ -16,7 +16,7 @@ static inline int Ratio27(int a, int b) {
 // Written in full, the calls and their arguments as the original's. Group 2o (116 to 56 aligned): `&o->m_BC` in a local (`bc`, the original's $fp) read in both loops, and the tiles' loop counted by a variable of its own (`n`), give the original's frame and spills (p, r and s); each id's base and constant summed in a local first (`b = m_04 + 2`, then `i * m_08 + b`), the five stored in the original's order; the fog's stage index read before the table, and its scaling as `fog <<= 13; fog /= 360;`. The ids' loop takes the grid as `&p->m_30` in its body: loop.c hoists it and CSE makes it a copy of g ($a1), so g itself is allocated late ($s7), as the original (19 aligned). Left: the first light's block has run and c in each other's registers ($a3/$t0; local-alloc ties them at the same priority), and its argument stores scheduled otherwise.
 int func_8004911C(Obj27 *o, int f) {
     int r = 0;
-    Peer27 *p = func_80078FC4(D_800CBC94, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
     int k;
 
     if (f) {
@@ -28,37 +28,37 @@ int func_8004911C(Obj27 *o, int f) {
             }
         }
     } else {
-        k = p->m_30.m_28;
+        k = p->m_screens.m_layout;
     }
     if (func_80044F9C(o, 1, k, 0, 1, 0x16, 0x10)) {
-        Grid27 *g = &p->m_30;
-        int s = g->m_28;
+        ScreenList *g = &p->m_screens;
+        int s = g->m_layout;
         int *bc = o->m_BC;
         int i, n;
 
         for (i = 0; i < 2; i++) {
-            Grid27 *h = &p->m_30;
+            ScreenList *h = &p->m_screens;
 
-            o->m_CC[i] = i * h->m_08 + h->m_04;
+            o->m_CC[i] = i * h->m_rowLen + h->m_04;
             {
                 int b = h->m_04 + 2;
 
-                o->m_D4[i] = i * h->m_08 + b;
+                o->m_D4[i] = i * h->m_rowLen + b;
             }
             {
                 int b = h->m_04 + 3;
 
-                o->m_C4[i] = i * h->m_08 + b;
+                o->m_C4[i] = i * h->m_rowLen + b;
             }
             {
                 int b = h->m_04 + 6;
 
-                o->m_DC[i] = i * h->m_08 + b;
+                o->m_DC[i] = i * h->m_rowLen + b;
             }
             {
                 int b = h->m_04 + 7;
 
-                bc[i] = i * h->m_08 + b;
+                bc[i] = i * h->m_rowLen + b;
             }
         }
         o->m_310[0] = func_8006AFEC(__builtin_new(0x20));
@@ -70,7 +70,7 @@ int func_8004911C(Obj27 *o, int f) {
             func_8006B128(o->m_310[1], o->m_D4[1]);
         }
         D_800C9D74 = !D_800D49A0;
-        for (n = 0; n < g->m_0C; n++) {
+        for (n = 0; n < g->m_rows; n++) {
             Slot27 *t = (Slot27 *)func_800891E8(g, bc[n])->m_A0;
 
             if (D_800C9D74) {
@@ -99,20 +99,21 @@ int func_8004911C(Obj27 *o, int f) {
         }
         func_80087900(o->m_78, o->m_378->m_10->m_4EC[s], o->m_378->m_10->m_4E8);
         if (p->m_08 == 6) {
-            DisplaySetVSyncHook(func_80078FC4(D_800CBC94, o->m_state), func_80069B24, 0);
+            DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_state),
+                                (VSyncHook)func_80069B24, 0);
             r = 1;
             func_80069A88(o->m_9C);
         }
         {
-            int k = func_80078FC4(D_800CBC94, o->m_state)->m_30.m_28;
+            int k = DisplayTableGetDisplay(&gDisplayTable, o->m_state)->m_screens.m_layout;
             int fog = o->m_378->m_10->m_51C[k];
-            Tile27 *t = func_800891E8(&gDisplay->m_30, o->m_BC[0]);
+            Tile27 *t = func_800891E8(&gDisplay->m_screens, o->m_BC[0]);
 
             fog <<= 13;
             fog /= 360;
             BackdropSetView(o->m_C60, 0, t, fog);
             if (o->m_378->m_00 & 0xA8) {
-                BackdropSetView(o->m_C60, 1, func_800891E8(&gDisplay->m_30, o->m_BC[1]), fog);
+                BackdropSetView(o->m_C60, 1, func_800891E8(&gDisplay->m_screens, o->m_BC[1]), fog);
             }
         }
         func_8008264C();

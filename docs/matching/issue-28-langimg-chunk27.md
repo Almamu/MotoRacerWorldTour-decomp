@@ -360,7 +360,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
   original's order (`m_CC` (no constant), `m_D4`, `m_C4`, `m_DC`,
   `m_BC`): fold reassociates `m_04 + 2 + i * m_08` into `(m_04 + i *
   m_08) + 2`, the local keeps the original's `addiu` on `m_04`. 67.
-- The fog: the stage's index read from `func_80078FC4` first, then the
+- The fog: the stage's index read from `DisplayTableGetDisplay` first, then the
   table (`int k = ...->m_30.m_28; int fog = ...->m_51C[k];`), 61; and
   `fog <<= 13; fog /= 360;` shifts in place, 56.
 - Left: in the ids' loop the original reads the grid through a copy of

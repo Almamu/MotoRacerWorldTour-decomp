@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vecmath.h"
+#include "langimg/display.h"
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
@@ -140,10 +141,6 @@ struct Own30 {
     u8 m_490[0xC];
     Racer30 m_49C[2];
 };
-struct Ref30 {
-    u8 m_00[0x58];
-    int m_58;
-};
 // A camera's path
 struct Path30 {
     u8 m_00[0xC];
@@ -162,9 +159,7 @@ extern int D_800CA7D8;          // a racer object, addressed as one la
 extern int D_800CA934;
 void func_8001D23C(void *r, int a, int b, int c, int d);
 
-extern int D_800CBC94[1];
 extern int D_800D6130; // the frame's time
-Ref30 *func_80078FC4(void *a, int b);
 int func_8004C9D0(Own30 *o, int i);
 int func_8004CB5C(Own30 *o, int i);
 void func_8004CD5C(Own30 *o, int i);
@@ -939,7 +934,10 @@ void func_8004F0C4(Own30 *o, int i) {
         int far, fog;
 
         VecCopyL30(&c->m_E0, &c->m_F8);
-        fog = (o->m_378->m_10->m_51C[func_80078FC4(D_800CBC94, o->m_18)->m_58] << 12) / 360;
+        fog = (o->m_378->m_10
+                   ->m_51C[DisplayTableGetDisplay(&gDisplayTable, o->m_18)->m_screens.m_layout]
+               << 12) /
+              360;
         far = D_800CA934;
     again:
         switch (o->m_430[i]) {

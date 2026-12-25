@@ -88,7 +88,6 @@ extern int D_800CAE90;
 extern int D_800CAFB8; // two Snd28: declared small, so its address is an la
 extern int D_800CB02C; // the second
 extern int D_800CB0A0;
-extern int D_800CBC94;
 extern char *D_800C9E94; // names, by number
 extern int D_800C5E2C;
 extern int D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way
@@ -191,10 +190,6 @@ struct Scr28 {
     int m_38; // the kind
 };
 extern Scr28 D_800C5FF4[];
-struct Ref28 {
-    u8 m_00[0x58];
-    int m_58;
-};
 struct Id28 {
     int m_00;
 };
@@ -248,7 +243,6 @@ void func_8006CA50(void);
 void func_8006FC70(void *p);
 void func_8006FCAC(void *p, int f);
 void func_80069ACC(void *p);
-void *func_80078FC4(void *a, int b);
 void func_8008A06C(Snd28 *s);
 void func_8008A0C0(Snd28 *s, int f);
 void func_8008A1D0(Snd28 *s);
@@ -280,7 +274,7 @@ void func_8004B480(void);
 void func_8004970C(Game28 *g) {
     int i;
 
-    DisplaySetVSyncHook((Display *)func_80078FC4(&D_800CBC94, g->m_18), 0, 0);
+    DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, g->m_18), 0, 0);
     VSync(0);
     func_80069ACC(g->m_9C);
     VSync(0);
@@ -642,7 +636,7 @@ int func_8004A774(Mem28 *o) {
     int m = 16;
     DisplayVtEntry *v;
 
-    e->m_38 = ((Ref28 *)func_80078FC4(&D_800CBC94, o->m_08->m_00->m_00))->m_58;
+    e->m_38 = DisplayTableGetDisplay(&gDisplayTable, o->m_08->m_00->m_00)->m_screens.m_layout;
     n = func_800B5A1C() - m;
     s = g->m_C70->m_44 << 2;
     if (e->m_38) {

@@ -1,4 +1,6 @@
 #include "common.h"
+#include "langimg/display.h"
+#include "langimg/screen.h"
 
 /* A class of named objects with a state machine (the vtable D_800C4EA8),
  * written as plain functions on a struct
@@ -191,7 +193,6 @@ extern VtEntry D_800C4EA8[]; // the vtable
 extern char D_800C4EA0[];    // the default name
 extern int D_800CAE6C;
 extern int D_800CAE60; // the next id
-extern int D_800CBC94[1];
 void func_8006CA84(int a, int b);
 void __builtin_delete(void *p);
 
@@ -314,7 +315,6 @@ void func_8009D3E4(void);
 extern int D_800C89E8;
 void func_8008107C(int a, int b);
 void func_8003EC90(void *a, int b, int c, int d);
-Named *func_80078FC4(int *list, int s);
 unsigned int strlen(const char *s);
 int func_8003FEE4(Named *o);
 int func_8003FEEC(Named *o);
@@ -476,7 +476,7 @@ void func_8003FD54(Named *o) {
 int func_8003FD5C(Named *o, int s) {
     int r = 0;
 
-    if (o->m_state == -1 && s >= 0 && s < 1 && D_800CBC94[s]) {
+    if (o->m_state == -1 && s >= 0 && s < 1 && gDisplayTable.m_items[s]) {
         o->m_state = s;
         r = VCALL(o, 18);
     }
@@ -806,7 +806,7 @@ int func_800406E0(Named *o, int a) {
 }
 
 int func_80040A24(Named *o, int *a) {
-    func_80078FC4(D_800CBC94, *a);
+    DisplayTableGetDisplay(&gDisplayTable, *a);
     ((Stage *)o->m_A0)->m_08 = 9;
     func_8009D350();
     o->m_14C = D_800D489C;
@@ -841,10 +841,11 @@ void func_80040B04(Named *o) {
 
 int func_80040C34(Named *o) {
     int r = VCALL1(o, 20, 1);
-    Named *p = func_80078FC4(D_800CBC94, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
 
     if (p) {
-        ((Named *)VCALL1(p, 14, ((int *)o->m_A0)[2]))->m_9C = o->m_9C;
+        ((Screen *)p->m_vt[14].m_func((char *)p + p->m_vt[14].m_delta, ((int *)o->m_A0)[2]))
+            ->m_camera = (Camera *)o->m_9C;
     }
     return r;
 }
@@ -930,7 +931,6 @@ void func_800A67E8(int a);
 void func_80048CFC(NamedOwner *w);
 void func_80051A84(int a, NamedOwner *w);
 void func_8005C0E4(NamedOwner *w);
-Named *func_80078FE8(int *list, int s);
 int strncmp(const char *a, const char *b, unsigned int n);
 extern int D_800CABB8;
 extern int D_800D5EC4;
@@ -1207,7 +1207,7 @@ int func_80040E98(Named *o) {
         func_8005C0E4(o->m_138);
     }
     if (o->m_state != -1) {
-        *(u32 *)func_80078FE8(D_800CBC94, o->m_state)->m_14 |= 1;
+        DisplayTableGet(&gDisplayTable, o->m_state)->m_14 |= 1;
     }
     return 1;
 }
