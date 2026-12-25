@@ -327,3 +327,25 @@ Workarounds in matched functions:
   and the buffer's store scheduled in another order, and the size read
   after the multiply's first `sll`. A 35-minute `-j1` permuter run from
   there (20,000 iterations) found nothing below its base.
+
+## Group 2ag, wave 4
+
+- `func_80096290` (2 aligned, unchanged). Flags, each added to the
+  chunk's (none) by `tools/try_func.py --cflags`: `-fno-schedule-insns`
+  17, `-fno-schedule-insns2` 33, `-fno-gcse` 6, `-O1` 43, the
+  strength-reduction, expensive-optimizations, rerun-cse and
+  delayed-branch switches 13 to 20; the rest (scheduling variants
+  `-fschedule-insns`, `-fmove-all-movables`, the cse jump switches,
+  regmove, caller-saves, force-mem/addr, ...) change nothing. The
+  `do { } while (0)` around the buffer's store can't give the original's
+  top: the `.sched` dump (`-dS`) shows the first insn after the loop
+  notes (the count's load) made a barrier that every later insn depends
+  on, `DrawSync`'s `$a0 = 0` included, while the original sets `$a0`
+  right after the call's result is copied, above the count's load. The
+  original's top has no barrier there. Sweeps without it: 3000 random
+  dependency-respecting orders of the top's 20 statements, each with one
+  or no statement in `do { } while (0)` (best 5 aligned, all with a
+  `do`); 1500 local reorderings of the committed assignment without the
+  `do` (16 at best: the committed assignment needs the barrier). Every
+  assignment again without the barrier (79,117 for one `h[1]`
+  placement) is too many for `-j1`; group 2af's best plain one was 4.
