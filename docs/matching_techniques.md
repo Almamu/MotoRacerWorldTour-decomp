@@ -573,8 +573,8 @@ Under split addresses a global declared with a size of 8 bytes or less
 slots; declared as an array of unknown size it's split and scheduled.
 chunk_45 has both (`HudStaticFini`, `SfxQuit`). A call whose
 delay slot is a `nop` after an address argument built with `lui`/`addiu`
-is the sign (chunk_35's `func_80057B18`: `extern int D_800CAE90;` passed
-as `&D_800CAE90`). chunk_33 passes
+is the sign (chunk_35's `func_80057B18`: `extern int gReplayPathPlayed;` passed
+as `&gReplayPathPlayed`). chunk_33 passes
 chunk_06's racer (`gFrustum`) as one `la`: declared `extern int` and
 passed as `(Racer *)&gFrustum`, as a `Racer` it was split
 (`func_80053E44`, `func_80053D4C`). chunk_72 reads most
@@ -2250,7 +2250,7 @@ as its own statement each tie a different pair (chunk_63's
   same constant twice, once for a field and once for the result
   (`addiu $v1, 1` for `t->m_08 = 1`, then `addiu $v0, 1` to return 1), the
   field's store is the function's last statement: stored earlier, GCC
-  shares one register between them. chunk_45's `func_8006C094` (22 off to
+  shares one register between them. chunk_45's `ReplayInputSetControls` (22 off to
   0, with the other stores in the original's order too).
 - **A constant shared with a test, across calls: a local set twice.**
   When a value is tested against a constant (`if (k != -1)`) and the same
@@ -2594,7 +2594,7 @@ as its own statement each tie a different pair (chunk_63's
   (`func_80096B74`).
 - **An offset folded into the load.** `(&a[i])[1]` loads at `a + 4*i + 4`
   with the 4 in the offset; `a[i + 1]` computes `i + 1` first
-  (`func_8006C4A0`).
+  (`ReplayInputPlay`).
 
 - **A large constant subtracted through a local.** `d -= 0x6487E` is
   folded to `d + -0x6487E` (`lui 0xFFF9; ori 0xB782; addu`); the
@@ -2729,7 +2729,7 @@ as its own statement each tie a different pair (chunk_63's
   the parameter into the saved register. Pass the address itself to the
   inline (`Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04)`), not a pointer local
   set before the loop, whose accesses all go through the pointer
-  (chunk_47's `func_8007057C`, 123 aligned to matching with the rest of
+  (chunk_47's `ReplayPathPlay`, 123 aligned to matching with the rest of
   its write-up).
 - **A spill's store shows where the variable is set.** GCC stores a
   spilled pseudo to its stack slot right after the instruction that sets
@@ -2859,7 +2859,7 @@ as its own statement each tie a different pair (chunk_63's
   + t`); the permuter found an inline (`Sin47(a)`, `Cos47(a)`) gives that.
   Read straight into two locals, `int s = T[i].m_02; int c = T[i].m_00;`,
   matched `func_80070CCC`, where both use one address.
-- **Block-local structs share a stack slot.** `func_80070140` zeroes a
+- **Block-local structs share a stack slot.** `ReplayPathReadFrame` zeroes a
   vector and an `SVECTOR` in the same 8 bytes of stack: two blocks, each
   with its own local.
 - **An object's member each time, not a local.** The same function passes
@@ -3571,7 +3571,7 @@ assignments were further off.
 
 A 2-aligned struct copied with `lw`/`sw` can also be copied through a
 cast to a struct of three `int`s, when nothing else about the struct
-says it held one (`Words3`, chunk_45's `func_8006C330`).
+says it held one (`Words3`, chunk_45's `ReplayInputRead`).
 
 A 12-byte string copied from the data matched as a `memcpy` from the
 string's symbol (chunk_29's `func_8004B96C`, `"Data\Final\"`): GCC's
@@ -3902,7 +3902,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   matched, a `bool` didn't.
 - **Bitfields for a global's bits.** `x &= ~2` and a bitfield store
   `x.m_b1 = 0` give the same instructions scheduled differently
-  (`func_8006BF4C`); packing values with bitfield stores (`func_8006BD78`)
+  (`ReplayInputRewind`); packing values with bitfield stores (`ReplayEventSet`)
   likewise.
 
 - **A copy loop over a pointer stepped down.** Where the original shifts
@@ -3965,11 +3965,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   right after the call come out differently, even when the result isn't
   used. When a register differs right after a call, try an `int` return
   on the callee first.
-  chunk_38's `func_8005E2A8` matched once `func_8006C694` was declared
+  chunk_38's `func_8005E2A8` matched once `ReplayInputCheckParity` was declared
   with chunk_45's `int` return, not `void`, and chunk_24's
   `func_8004185C` once `PageWidgetTextSelect` was declared with chunk_20's `int`
   (a register two instructions before the call; the permuter's find). The callee's own definition
-  also gives its parameters: `func_8006C094` and `MotorApplySetup` take a
+  also gives its parameters: `ReplayInputSetControls` and `MotorApplySetup` take a
   third argument, which explained registers the original kept free
   (`func_8005DF6C` passes its own `$a1` and `$a2` on). chunk_32's
   `func_80053198` keeps its second argument in `$a3` from the start: it
@@ -4107,7 +4107,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `void`, `$v0` and `$v1` swap.
 - **The callee's result returned.** A function whose own arithmetic
   avoids `$v0` after a call returns that call's result
-  (`func_8006C110`).
+  (`ReplayInputRecord`).
 - **C linkage for placeholder names.** A function in a `.cpp` chunk whose
   real name isn't known is declared `extern "C"` (`lib/sound/include/sound.h`),
   so its symbol is the plain `func_XXXXXXXX` the asm calls.

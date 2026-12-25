@@ -117,16 +117,16 @@ struct Bump38 {
 
 extern int D_800D5F6C, gGameTrack, D_800D5F44, gGameRaceFlags, D_800D5EC4;
 extern int D_800C4938, D_800CBE90, D_800CBE94;
-extern int D_800CAE90, D_800CB0A0; // tables, each addressed as one la
+extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
 extern int D_800D5E70[];
 extern u8 gGameRecords[][0x98], D_800D53E0[][0x98];
 extern int D_800D4974[];
 extern Name38 D_800C6AD4; // "n_curmotoX"
 int func_8004AB7C(struct Cfg38 *r);
 int func_80050E88(int a);
-void func_8006FCF8(int *a);
+void ReplayPathAlloc(int *a);
 void func_8006FE5C(int *a);
-void func_8006FF0C(int *a);
+void ReplayPathClear(int *a);
 void func_800505BC(Race *r, Arg38 *c);
 void func_80050A4C(Race *r);
 void func_8005DB70(CModuleMr3 *o, int i);
@@ -145,7 +145,7 @@ extern int D_800CB3C8;
 extern int D_800CB3D0;
 extern int gGameMode;
 extern int D_800CB410;
-extern int D_800C7764;
+extern int gReplayDesyncs;
 extern int D_800D5FD8;
 extern int D_800C8DBC;
 
@@ -156,13 +156,13 @@ void MotoPlace(CobjetMotoHumain *s);
 void MotoReset(CobjetMotoHumain *s);
 void MotoSetMotor(CobjetMotoHumain *s);
 void MotoSetFrameTime(CobjetMotoHumain *s, short t);
-int func_8006C094(void *m, int a, Ctl38 *c);
-void func_8006C644(void *m, CobjetMotoHumain *s);
+int ReplayInputSetControls(void *m, int a, Ctl38 *c);
+void ReplayInputSetParity(void *m, CobjetMotoHumain *s);
 int func_8006C064(void *m, short t);
-int func_8006C110(void *m);
-int func_8006C4A0(void *m, Ctl38 *c, short *v);
-void *func_8006BFC0(void *m);
-int func_8006C694(void *m, CobjetMotoHumain *s);
+int ReplayInputRecord(void *m);
+int ReplayInputPlay(void *m, Ctl38 *c, short *v);
+void *ReplayInputEvent(void *m);
+int ReplayInputCheckParity(void *m, CobjetMotoHumain *s);
 void func_8005108C(RaceEntry *b, int a);
 void func_8005F464(Ctl38 *c);
 void func_8005DAF4(void);
@@ -241,7 +241,7 @@ static inline RaceEntry *Bike38At(Race *r, int k) {
 }
 
 #ifdef NON_MATCHING
-// Written in full: with the tables (D_800CAE90, D_800CB0A0) declared as small objects their addresses are one `la` each, rebuilt for each call as the original's, and the size is the original's (614 instructions); left: the race and its argument in other saved registers from the start ($s4/$s1 against $s2/$s0) and the cameras' copy loop kept in other registers (504 off, from 529).
+// Written in full: with the tables (gReplayPathPlayed, gReplayPathRecorded) declared as small objects their addresses are one `la` each, rebuilt for each call as the original's, and the size is the original's (614 instructions); left: the race and its argument in other saved registers from the start ($s4/$s1 against $s2/$s0) and the cameras' copy loop kept in other registers (504 off, from 529).
 int func_80044D0C__ret(CModuleMr3 *o, Arg38 *c) __asm__("func_80044D0C");
 int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     int r = 1;
@@ -309,10 +309,10 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     }
     o->m_304 = 0;
     if (o->m_race->m_00 & 0x102) {
-        func_8006FCF8(&D_800CAE90);
-        func_8006FE5C(&D_800CAE90);
-        func_8006FCF8(&D_800CB0A0);
-        func_8006FF0C(&D_800CB0A0);
+        ReplayPathAlloc(&gReplayPathPlayed);
+        func_8006FE5C(&gReplayPathPlayed);
+        ReplayPathAlloc(&gReplayPathRecorded);
+        ReplayPathClear(&gReplayPathRecorded);
     }
     func_800505BC(o->m_race, c);
     if (!TrackHasGates(o->m_3EC)) {
@@ -604,7 +604,7 @@ int func_8005DF6C(CModuleMr3 *o, int f, Ctl38 *c) {
     b = o->m_race->m_entries;
     do {
         if ((b->m_flags & 0x7E) == 0x42) {
-            func_8006C094(o->m_308, f, c);
+            ReplayInputSetControls(o->m_308, f, c);
             break;
         }
         b++;
@@ -661,9 +661,9 @@ int func_8005E0D8(CModuleMr3 *o) {
             int t = gTimerFrameMs;
 
             if (t) {
-                func_8006C644(o->m_308, BIKE38(b));
+                ReplayInputSetParity(o->m_308, BIKE38(b));
                 func_8006C064(o->m_308, t);
-                r = func_8006C110(o->m_308);
+                r = ReplayInputRecord(o->m_308);
             }
             break;
         }
@@ -685,9 +685,9 @@ int func_8005E1D0(CModuleMr3 *o) {
         b = o->m_race->m_entries;
         do {
             if (((u32)b->m_flags >> 6) & 1 && (int)((u32)b->m_flags << 26) >> 27 == one) {
-                if (!D_800CB410 && func_8006C4A0(o->m_308, (Ctl38 *)b->m_28, &v)) {
+                if (!D_800CB410 && ReplayInputPlay(o->m_308, (Ctl38 *)b->m_28, &v)) {
                     r = v;
-                    func_8006BFC0(o->m_308);
+                    ReplayInputEvent(o->m_308);
                 } else {
                     func_8005108C(b, 3);
                 }
@@ -714,8 +714,8 @@ void func_8005E2A8(CModuleMr3 *o) {
                 if (!gTimerFrameMs) {
                     continue;
                 }
-                func_8006C694(o->m_308, BIKE38(b));
-                if (D_800C7764 > 0x28 && b->m_flagBytes[1] == two) {
+                ReplayInputCheckParity(o->m_308, BIKE38(b));
+                if (gReplayDesyncs > 0x28 && b->m_flagBytes[1] == two) {
                     D_800D5FD8 |= 2;
                     func_8005108C(b, 3);
                 }
@@ -727,10 +727,10 @@ void func_8005E2A8(CModuleMr3 *o) {
 }
 
 extern "C" {
-int func_8006FD98(int *t);
-int func_8006FD78(int *t);
-int func_8007057C(int *t, int dt, Vector3 *pos, SVECTOR *rot);
-void func_80070314(int *t, int dt, Vector3 pos, SVECTOR rot);
+int ReplayPathHasFrames(int *t);
+int ReplayPathHasRoom(int *t);
+int ReplayPathPlay(int *t, int dt, Vector3 *pos, SVECTOR *rot);
+void ReplayPathRecord(int *t, int dt, Vector3 pos, SVECTOR rot);
 // Codegen: declared void (vecmath.h's returns d), as its caller matches
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void func_80051884(RaceEntry *b);
@@ -796,7 +796,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
         o->m_race->m_1E0C &= ~4;
         r = o->m_race;
         if (b == Bike38At(r, r->m_1E2B[0]) && (r->m_00 & 0x102) && r->m_1E08 == kind) {
-            if (func_8006FD98(&D_800CAE90)) {
+            if (ReplayPathHasFrames(&gReplayPathPlayed)) {
                 r = o->m_race;
                 if (r->m_00 != 2 || Bike38At(r, r->m_1E24[0])->m_lap >= 0) {
                     Vector3 pos;
@@ -805,7 +805,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
                     Vector3 d;
                     int dt = gTimerFrameMs;
 
-                    if (func_8007057C(&D_800CAE90, dt, &pos, &rot)) {
+                    if (ReplayPathPlay(&gReplayPathPlayed, dt, &pos, &rot)) {
                         CobjetMotoHumain *m;
                         int v;
 
@@ -965,9 +965,9 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
 
                 if (r->m_1E08 == 3 || ((unsigned int)(r->m_1E08 - 5) < 4 && m->m_110 > 0)) {
                     if ((r->m_00 & 0x100) || (r->m_00 == 2 && b->m_lap >= 0)) {
-                        if (!func_8006FD78(&D_800CB0A0)) {
-                            func_80070314(&D_800CB0A0, gTimerFrameMs, m->m_pos,
-                                          *(SVECTOR *)&m->m_rx);
+                        if (!ReplayPathHasRoom(&gReplayPathRecorded)) {
+                            ReplayPathRecord(&gReplayPathRecorded, gTimerFrameMs, m->m_pos,
+                                             *(SVECTOR *)&m->m_rx);
                             o->m_race->m_1E0C |= 1;
                         } else {
                             o->m_race->m_1E0C |= 2;

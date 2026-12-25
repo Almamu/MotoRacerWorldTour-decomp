@@ -212,21 +212,21 @@ glabel func_8005D15C
     /* 4BC80 8005D470 02014230 */  andi       $v0, $v0, 0x102
     /* 4BC84 8005D474 11004010 */  beqz       $v0, .L8005D4BC
     /* 4BC88 8005D478 00000000 */   nop
-    /* 4BC8C 8005D47C 0D80043C */  lui        $a0, %hi(D_800CAE90)
-    /* 4BC90 8005D480 90AE8424 */  addiu      $a0, $a0, %lo(D_800CAE90)
-    /* 4BC94 8005D484 3EBF010C */  jal        func_8006FCF8
+    /* 4BC8C 8005D47C 0D80043C */  lui        $a0, %hi(gReplayPathPlayed)
+    /* 4BC90 8005D480 90AE8424 */  addiu      $a0, $a0, %lo(gReplayPathPlayed)
+    /* 4BC94 8005D484 3EBF010C */  jal        ReplayPathAlloc
     /* 4BC98 8005D488 00000000 */   nop
-    /* 4BC9C 8005D48C 0D80043C */  lui        $a0, %hi(D_800CAE90)
-    /* 4BCA0 8005D490 90AE8424 */  addiu      $a0, $a0, %lo(D_800CAE90)
+    /* 4BC9C 8005D48C 0D80043C */  lui        $a0, %hi(gReplayPathPlayed)
+    /* 4BCA0 8005D490 90AE8424 */  addiu      $a0, $a0, %lo(gReplayPathPlayed)
     /* 4BCA4 8005D494 97BF010C */  jal        func_8006FE5C
     /* 4BCA8 8005D498 00000000 */   nop
-    /* 4BCAC 8005D49C 0D80043C */  lui        $a0, %hi(D_800CB0A0)
-    /* 4BCB0 8005D4A0 A0B08424 */  addiu      $a0, $a0, %lo(D_800CB0A0)
-    /* 4BCB4 8005D4A4 3EBF010C */  jal        func_8006FCF8
+    /* 4BCAC 8005D49C 0D80043C */  lui        $a0, %hi(gReplayPathRecorded)
+    /* 4BCB0 8005D4A0 A0B08424 */  addiu      $a0, $a0, %lo(gReplayPathRecorded)
+    /* 4BCB4 8005D4A4 3EBF010C */  jal        ReplayPathAlloc
     /* 4BCB8 8005D4A8 00000000 */   nop
-    /* 4BCBC 8005D4AC 0D80043C */  lui        $a0, %hi(D_800CB0A0)
-    /* 4BCC0 8005D4B0 A0B08424 */  addiu      $a0, $a0, %lo(D_800CB0A0)
-    /* 4BCC4 8005D4B4 C3BF010C */  jal        func_8006FF0C
+    /* 4BCBC 8005D4AC 0D80043C */  lui        $a0, %hi(gReplayPathRecorded)
+    /* 4BCC0 8005D4B0 A0B08424 */  addiu      $a0, $a0, %lo(gReplayPathRecorded)
+    /* 4BCC4 8005D4B4 C3BF010C */  jal        ReplayPathClear
     /* 4BCC8 8005D4B8 00000000 */   nop
   .L8005D4BC:
     /* 4BCCC 8005D4BC 7803448E */  lw         $a0, 0x378($s2)

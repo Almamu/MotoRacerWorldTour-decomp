@@ -156,8 +156,8 @@ extern int D_800D49A4;
 extern int gGameMode;
 int func_800803C4(int font, int s);
 void func_8005CA00(CModuleMr3 *o);
-extern Snd37 D_800CAE90;
-extern Snd37 D_800CB0A0;
+extern Snd37 gReplayPathPlayed;
+extern Snd37 gReplayPathRecorded;
 extern void *D_800C89F4;
 extern void *gHud;
 extern int D_800C8C0C;
@@ -167,8 +167,8 @@ extern int gGameTrack;
 extern int D_800D5F70; // four ints, declared small
 
 int func_80086A38(int b, int i);
-int func_8006FD78(Snd37 *s);
-Snd37 *func_8006FDAC(Snd37 *s, Snd37 *src);
+int ReplayPathHasRoom(Snd37 *s);
+Snd37 *ReplayPathCopy(Snd37 *s, Snd37 *src);
 void func_80082A8C(void *g, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
 Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
@@ -238,7 +238,7 @@ extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[],
 C37 *func_80078244(C37 *o);
 void func_800783A8(C37 *o, int *src, int *t1, int *t2, int i);
 int func_80020298(void *p, void *mem, u32 size);
-void func_8006BE7C(void *c, int a, int b, int d, void *e, int f);
+void ReplayInputAlloc(void *c, int a, int b, int d, void *e, int f);
 void func_8006CA78(int a);
 int func_8005CDA4(CModuleMr3 *o, Cfg37 *c);
 int func_8005D12C(CModuleMr3 *o);
@@ -442,8 +442,8 @@ void func_8005BDE4(CModuleMr3 *o) {
         }
         k = r->m_placeOf[r->m_1E2B[0]];
         if (b->m_00b[1] == 3) {
-            if (!D_800CAE90.m_00 || func_8006FD78(&D_800CAE90) || k > 0) {
-                func_8006FDAC(&D_800CAE90, &D_800CB0A0);
+            if (!gReplayPathPlayed.m_00 || ReplayPathHasRoom(&gReplayPathPlayed) || k > 0) {
+                ReplayPathCopy(&gReplayPathPlayed, &gReplayPathRecorded);
             }
         }
     }
@@ -463,7 +463,7 @@ void func_8005BEC4(CModuleMr3 *o) {
     Bike37 *b;
 
     if (o->m_race->m_00 & 0x102) {
-        if (D_800CAE90.m_00) {
+        if (gReplayPathPlayed.m_00) {
             for (i = 0; i < 1; i++) {
                 b = func_8005BEC4_bike(o->m_race, o->m_race->m_1E2B[i]);
                 b->m_00 |= 0x40;
@@ -936,8 +936,8 @@ int func_8005CDA4(CModuleMr3 *o, Cfg37 *c) {
         func_80020298(D_800C5E10, (void *)o->m_47C, D_800C5F28->m_04 << 3);
     }
     if (o->m_race->m_00 & 0x54) {
-        func_8006BE7C(o->m_308, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,
-                      (u8 *)o->m_47C + (D_800C5F28->m_04 << 3), D_800C5F28->m_08 << 3);
+        ReplayInputAlloc(o->m_308, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,
+                         (u8 *)o->m_47C + (D_800C5F28->m_04 << 3), D_800C5F28->m_08 << 3);
     }
     func_8006CA78((o->m_race->m_00 & 0xA8) != 0);
     return 1;

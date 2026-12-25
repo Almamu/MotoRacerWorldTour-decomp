@@ -658,7 +658,7 @@ extern int D_800C71BC;
 void func_80069A28(void *p);
 void func_800815B0(void *p);
 void HudSpriteInit(Mr3Part *p);
-void *func_8006BDDC(void *p);
+void *ReplayInputInit(void *p);
 void func_8005F358(void *p);
 void *memset(void *p, int c, unsigned int n);
 void *__builtin_vec_new(unsigned int n);
@@ -740,7 +740,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     CModuleSetName(o, D_800C5E30);
     o->m_358 = 0;
     o->m_308 = 0;
-    o->m_308 = func_8006BDDC(__builtin_new(0x458));
+    o->m_308 = ReplayInputInit(__builtin_new(0x458));
     o->m_3E4 = 0;
     o->m_3E0 = 0;
     o->m_3E8 = 0;
@@ -820,7 +820,7 @@ void CModuleMr3Delete(CModuleMr3 *o, int f) {
         o->m_2F0 = 0;
     }
     if (o->m_308) {
-        func_8006BE10(o->m_308, 3);
+        ReplayInputDelete(o->m_308, 3);
         o->m_308 = 0;
     }
     func_800816B4(o->m_C30, 2);

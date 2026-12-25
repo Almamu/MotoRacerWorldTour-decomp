@@ -88,10 +88,10 @@ struct Buf28 {
 extern int D_800CB1BC; // how many times each was constructed
 extern int D_800CAFAC;
 extern int D_800CAFA8;
-extern int D_800CAE90;
+extern int gReplayPathPlayed;
 extern int D_800CAFB8; // two Snd28: declared small, so its address is an la
 extern int D_800CB02C; // the second
-extern int D_800CB0A0;
+extern int gReplayPathRecorded;
 extern char *D_800C9E94; // names, by number
 extern int D_800C5E2C;
 extern int D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way
@@ -237,8 +237,8 @@ void func_8004B4B0(void);
 void func_8004BA04(int a);
 void HudFeedDelete(void *p, int f);
 void SfxUnloadRace(void);
-void func_8006FC70(void *p);
-void func_8006FCAC(void *p, int f);
+void ReplayPathInit(void *p);
+void ReplayPathDelete(void *p, int f);
 void func_80069ACC(void *p);
 void func_8008A06C(Snd28 *s);
 void func_8008A0C0(Snd28 *s, int f);
@@ -250,7 +250,7 @@ void func_800497AC(Game28 *g);
 int func_8004AC78(int k);
 int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 void func_800544A0(Game28 *g);
-void func_8006FD40(void *p);
+void ReplayPathFree(void *p);
 void func_80044E94(Game28 *g);
 void func_80044ED8(Game28 *g);
 void func_800498E4(Game28 *g);
@@ -288,8 +288,8 @@ void func_8004970C(Game28 *g) {
 void func_800497AC(Game28 *g) {
     func_800544A0(g);
     FrustumFree((Frustum *)&gFrustumSmall);
-    func_8006FD40(&D_800CAE90);
-    func_8006FD40(&D_800CB0A0);
+    ReplayPathFree(&gReplayPathPlayed);
+    ReplayPathFree(&gReplayPathRecorded);
     if (g->m_C70->m_30) {
         delete[] (u8 *)g->m_C70->m_30;
         g->m_C70->m_30 = 0;
@@ -349,7 +349,7 @@ void func_80049A24(void) {
         Snd28 *b = (Snd28 *)&D_800CAFB8;
 
         if (b) {
-            Snd28 *p = (Snd28 *)&D_800CB0A0;
+            Snd28 *p = (Snd28 *)&gReplayPathRecorded;
 
             while (p != b) {
                 p--;
@@ -358,20 +358,20 @@ void func_80049A24(void) {
         }
     }
     if (--D_800CAFAC == 0) {
-        func_8006FCAC(&D_800CB0A0, 2);
+        ReplayPathDelete(&gReplayPathRecorded, 2);
     }
     if (--D_800CB1BC == 0) {
-        func_8006FCAC(&D_800CAE90, 2);
+        ReplayPathDelete(&gReplayPathPlayed, 2);
     }
 }
 
 /* The static objects constructed, the first time. */
 void func_80049AE8(void) {
     if (++D_800CB1BC == 1) {
-        func_8006FC70(&D_800CAE90);
+        ReplayPathInit(&gReplayPathPlayed);
     }
     if (++D_800CAFAC == 1) {
-        func_8006FC70(&D_800CB0A0);
+        ReplayPathInit(&gReplayPathRecorded);
     }
     if (++D_800CAFA8 == 1) {
         Snd28 *p = (Snd28 *)&D_800CAFB8;

@@ -11,7 +11,7 @@ bytes each):
   run's list at 0x1E40 looked up, the grid node at its position
   recorded;
 - the bike at the run's 0x1E2B flagged (0x40) or unflagged by
-  `D_800CAE90`, and a call when the bike at 0x1E24 is in state 3;
+  `gReplayPathPlayed`, and a call when the bike at 0x1E24 is in state 3;
 - a call by a bike's state (4 or 3).
 
 The race's three cameras (chunk_58's `Cam58`, 0x5C bytes): each reset
@@ -119,7 +119,7 @@ global (`D_800CB3C0`).
   their constructor `func_80078244` called directly, as the original), the
   two text tables `D_800CB2F8`/`D_800CB2F4` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
-  u8[]`, then `func_80020298`, `func_8006BE7C` and `func_8006CA78`.
+  u8[]`, then `func_80020298`, `ReplayInputAlloc` and `func_8006CA78`.
   `func_8005CD9C` (empty) now takes the race, as its caller passes it.
   Left: in the third mode's two arms the original loads `D_800C656C` in
   each, GCC shares it (134 off, most of it a shift).
@@ -178,7 +178,7 @@ source gives that is still open.
   Z;`, its stores weren't one sequence, so cross-jumping merged the third
   arm's two branches into each other (its shared `D_800C656C` load)
   instead of every arm's stores into the last arm's (134 to 15).
-- The last 15, `func_8006BE7C`'s arguments loaded in the original's
+- The last 15, `ReplayInputAlloc`'s arguments loaded in the original's
   order (`m_308`, `m_B4`, then `D_800C5F28`'s fields for the stack
   arguments): `o->m_B4[0]` read through an inline returning it
   (`Width37(o)`, the permuter's). Locals for the arguments, an inline

@@ -238,14 +238,14 @@ struct Model35 {
     s8 m_59;
 };
 
-extern int D_800CAE90, D_800CB0A0; // tables, each addressed as one la
+extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
 void func_8005108C(Bike35 *b, int a);
 void SfxSetListener(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
 void func_8006DFD8(int i, Obj35 *o);
 void func_8006F88C(int i, Bike35 *b, int d);
 void func_80057D14(Own35 *o, int all);
-void func_8006FF44(void *a);
-void func_8006FF0C(void *a);
+void ReplayPathRewind(void *a);
+void ReplayPathClear(void *a);
 void func_8006F7A0(void *a);
 extern int D_800CB3C4;
 extern int gGameTrack;
@@ -255,7 +255,7 @@ void func_80083380(void *h, int who, u32 dt, int place);
 void func_80057814(Own35 *o, int k, Bike35 *b, int g, int f);
 extern char D_800C68FC[];
 void func_8004FFE4(Run35 *r, int a);
-void func_8006BFEC(void *c, int a, int b);
+void ReplayInputAddEvent(void *c, int a, int b);
 void func_80042FF0(Named35 *o, char *name, int x, int y, int e, int force, int g);
 void func_800591D4(Own35 *o);
 int func_80058FCC(Own35 *o);
@@ -351,8 +351,8 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
 
         func_8005BDE4(o);
         func_8005BEC4(o);
-        func_8006FF44(&D_800CAE90);
-        func_8006FF0C(&D_800CB0A0);
+        ReplayPathRewind(&gReplayPathPlayed);
+        ReplayPathClear(&gReplayPathRecorded);
         c = Bike35At(o->m_378, o->m_378->m_1E2B);
         b->m_3C = 0;
         b->m_3E = 0;
@@ -534,8 +534,8 @@ int func_80057B18(Own35 *o) {
     o->m_378->m_1E3A = 1;
     o->m_498->m_17 = 1;
     if (o->m_378->m_00 & 0x102) {
-        func_8006FF44(&D_800CAE90);
-        func_8006FF0C(&D_800CB0A0);
+        ReplayPathRewind(&gReplayPathPlayed);
+        ReplayPathClear(&gReplayPathRecorded);
     }
     return 1;
 }
@@ -1093,9 +1093,9 @@ int func_800589B0(Own35 *o) {
                 SPAD_STACK_END();
                 if (i == pl && !o->m_304) {
                     if (b->m_326) {
-                        func_8006BFEC(o->m_308, 4, b->m_3DD);
+                        ReplayInputAddEvent(o->m_308, 4, b->m_3DD);
                     } else if (b->m_3D2 > 0) {
-                        func_8006BFEC(o->m_308, 6, b->m_3D2);
+                        ReplayInputAddEvent(o->m_308, 6, b->m_3D2);
                     }
                 }
                 b->m_0E += b->m_3D2;
@@ -1132,7 +1132,7 @@ int func_800589B0(Own35 *o) {
                     func_800264B0(b->m_30);
                 }
                 if (b->m_188 && i == pl && !o->m_304) {
-                    func_8006BFEC(o->m_308, 2, 0);
+                    ReplayInputAddEvent(o->m_308, 2, 0);
                 }
                 SPAD_STACK(0x1F8003F8);
                 func_80062098(b, o->m_C6C);
@@ -1250,7 +1250,7 @@ void func_800591D4(Own35 *race) {
     }
     func_8004FFE4(o->m_378, o->m_304);
     if (place != -1 && on && o->m_378->m_40[k] != place) {
-        func_8006BFEC(o->m_308, 1, o->m_378->m_40[k]);
+        ReplayInputAddEvent(o->m_308, 1, o->m_378->m_40[k]);
     }
     if (o->m_304) {
         Run35 *r = o->m_378;

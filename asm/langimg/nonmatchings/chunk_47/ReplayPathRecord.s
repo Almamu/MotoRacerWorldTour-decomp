@@ -1,6 +1,6 @@
-nonmatching func_80070314, 0x268
+nonmatching ReplayPathRecord, 0x268
 
-glabel func_80070314
+glabel ReplayPathRecord
     /* 5EB24 80070314 90FFBD27 */  addiu      $sp, $sp, -0x70
     /* 5EB28 80070318 6000B4AF */  sw         $s4, 0x60($sp)
     /* 5EB2C 8007031C 21A08000 */  addu       $s4, $a0, $zero
@@ -17,7 +17,7 @@ glabel func_80070314
     /* 5EB58 80070348 7C00A7AF */   sw        $a3, 0x7C($sp)
     /* 5EB5C 8007034C 82004010 */  beqz       $v0, .L80070558
     /* 5EB60 80070350 00000000 */   nop
-    /* 5EB64 80070354 5EBF010C */  jal        func_8006FD78
+    /* 5EB64 80070354 5EBF010C */  jal        ReplayPathHasRoom
     /* 5EB68 80070358 21208002 */   addu      $a0, $s4, $zero
     /* 5EB6C 8007035C 7E004014 */  bnez       $v0, .L80070558
     /* 5EB70 80070360 00000000 */   nop
@@ -107,7 +107,7 @@ glabel func_80070314
     /* 5ECC0 800704B0 080046AE */  sw         $a2, 0x8($s2)
     /* 5ECC4 800704B4 4000A7AF */  sw         $a3, 0x40($sp)
     /* 5ECC8 800704B8 4400A8AF */  sw         $t0, 0x44($sp)
-    /* 5ECCC 800704BC CBC2010C */  jal        func_80070B2C
+    /* 5ECCC 800704BC CBC2010C */  jal        ReplayHistFromValue
     /* 5ECD0 800704C0 4800A9AF */   sw        $t1, 0x48($sp)
     /* 5ECD4 800704C4 21208002 */  addu       $a0, $s4, $zero
     /* 5ECD8 800704C8 21286002 */  addu       $a1, $s3, $zero
@@ -139,7 +139,7 @@ glabel func_80070314
     /* 5ED40 80070530 23104C00 */  subu       $v0, $v0, $t4
     /* 5ED44 80070534 DC008CAE */  sw         $t4, 0xDC($s4)
     /* 5ED48 80070538 E40083AE */  sw         $v1, 0xE4($s4)
-    /* 5ED4C 8007053C DEBF010C */  jal        func_8006FF78
+    /* 5ED4C 8007053C DEBF010C */  jal        ReplayPathWriteFrame
     /* 5ED50 80070540 1000A2AF */   sw        $v0, 0x10($sp)
     /* 5ED54 80070544 03000324 */  addiu      $v1, $zero, 0x3
     /* 5ED58 80070548 03000224 */  addiu      $v0, $zero, 0x3
@@ -157,4 +157,4 @@ glabel func_80070314
     /* 5ED80 80070570 5000B08F */  lw         $s0, 0x50($sp)
     /* 5ED84 80070574 0800E003 */  jr         $ra
     /* 5ED88 80070578 7000BD27 */   addiu     $sp, $sp, 0x70
-endlabel func_80070314
+endlabel ReplayPathRecord

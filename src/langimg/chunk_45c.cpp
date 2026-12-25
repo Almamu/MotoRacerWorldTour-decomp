@@ -3,29 +3,13 @@
 #include "mulshift.h"
 #include "langimg/timer.h"
 #include "langimg/sfx.h"
+#include "langimg/bike.h"
+#include "langimg/replay.h"
 #include "cdaudio.h"
 
 /* (docs/matching/issue-46-langimg-chunk45.md) */
 
 extern "C" {
-// An animation channel (0x1C bytes)
-struct AnimChan {
-    int m_00, m_04;
-    int m_08, m_0C; // 0x3AE, 0x333 to start with
-    int m_10;
-    int m_14, m_18;
-};
-
-// A value eased towards a target
-struct Ease45 {
-    int m_00; // the value, within -0x1000..0x1000
-    int m_04; // the target
-    int m_08; // the rate
-    int m_0C; // how far back from the value the ease starts (/4096)
-    int m_10; // the target last seen
-    int m_14; // the ease's start
-    int m_18; // its end
-};
 
 // A list's node
 struct Node45 {
@@ -38,52 +22,6 @@ struct Node45 {
     u8 m_29[0x17];
 };
 
-// Three values packed into a word
-struct Packed45 {
-    u32 m_a : 13;
-    u32 m_b : 5;
-    u32 m_c : 14;
-};
-
-// A table's settings (12 bytes), read from a bit stream
-struct Settings45 {
-    u16 m_00;
-    u8 m_02;
-    s8 m_03;
-    s8 m_04, m_05, m_06; // three bytes compared as one: a colour?
-    s8 m_07;             // the parity of a vector's bits
-    s8 m_08, m_09, m_0A;
-    u8 m_0B;
-};
-
-// The same 12 bytes as words
-struct Words3 {
-    int m_00, m_04, m_08;
-};
-
-// A table of packed entries with a cursor, and a sound object at 0x42C
-struct Table45 {
-    u32 m_00;
-    u32 m_04;
-    int m_08;
-    Packed45 m_items[0x100]; // 0x0C
-    u32 m_40C;               // the cursor
-    u32 m_410;               // the count
-    Settings45 m_cur;        // 0x414
-    Settings45 m_prev;       // 0x420, what the next settings are read against
-    u8 m_42C[0x28];
-    int m_454;
-};
-
-// What a table's settings are read from
-struct Info45 {
-    short m_00;
-    u8 m_02[2];
-    u8 m_04, m_05, m_06, m_07;
-    u8 m_08, m_09, m_0A, m_0B;
-    u8 m_0C, m_0D;
-};
-
 // A list's context
 struct Ctx45 {
     int m_00;
@@ -93,12 +31,6 @@ struct Ctx45 {
 };
 
 struct Entry45;
-
-// Something with a vector at 0x64
-struct Src45 {
-    u8 m_00[0x64];
-    Vector3 m_64;
-};
 
 // A list's head (0xC bytes)
 struct Head45 {
@@ -146,15 +78,12 @@ struct Banks45 {
     short *m_988;
 };
 
-int func_8006C140(Table45 *t);
 void func_800966DC(void *p);
 void func_8006D4B0(Node45 *n);
 void func_8006D7E4(Node45 *n);
 int func_8009674C(void *p, int a, int b, int c, int d, int e);
 void func_80096724(void *p);
 
-int func_8006C110(Table45 *t);
-Table45 *func_8006BDDC(Table45 *o);
 void func_8006D2E0(Bank45 *b, int a, int i);
 void func_8006CE24(Head45 *h);
 void func_8006CE68(Head45 *h);
@@ -162,7 +91,6 @@ void func_8006CF48(Bank45 *b);
 void func_8006CF8C(Bank45 *b);
 void func_8006D1EC(Bank45 *b);
 void func_8006D230(Bank45 *b);
-int func_8006BE7C(Table45 *o, int a, int b, int c, int d, int e);
 extern char D_800C7F30[];
 void func_8006CC40(Shared45 *s, SfxWorld *a);
 int func_80096884(void *p);
@@ -170,15 +98,10 @@ void func_8009682C(void *p);
 void __builtin_delete(void *p);
 int func_8006CFD0(Bank45 *b, Ctx45 *s, Entry45 *e);
 
-void func_8006C644(Table45 *t, Src45 *s);
 void func_8006D12C(Bank45 *b, int a);
 void func_8006D18C(Banks45 *o, SfxWorld *a);
-int func_8006BD78(Packed45 *out, u32 a, u32 b, u32 c);
 void func_8006CDA0(Head45 *h);
-void func_8006BE10(Table45 *o, int flags);
-int func_8006C5D8(Vector3 v);
 int func_8006D274(Banks45 *o, Ctx45 *s, int i);
-extern int D_800C7764;
 // A word of flags
 struct Flags45 {
     u32 m_b0 : 1;
@@ -191,16 +114,11 @@ void func_8006D844(Node45 *n, int f, void *d, int a);
 
 void func_8006CED8(Head45 *h, int a);
 void func_8006D0BC(Bank45 *b, Ctx45 *c);
-void func_8006BF4C(Table45 *t);
 int func_8006D314(Banks45 *o, Ctx45 *s);
-int func_8006BFEC(Table45 *t, u32 b, u32 c);
-int func_8006C094(Table45 *t, int a, Info45 *d);
 
-void func_8006BECC(Table45 *t);
 void func_8006CD00(Shared45 *s, Bank45 *b);
 void func_8006D420(Banks45 *b, int id);
 
-int func_8006C694(Table45 *t, Src45 *s);
 int func_800B6318(void);
 
 extern char D_800C7F48[];
@@ -208,10 +126,8 @@ extern int D_800D13D8;
 extern u8 D_800C7F2E;
 extern u8 D_800C7F2C;
 int sprintf(char *s, const char *f, ...);
-void func_8005F380(Info45 *d);
-int func_8006C330(Table45 *t);
+void func_8005F380(ReplayControls *d);
 
-int func_8006C4A0(Table45 *t, Info45 *d, u16 *out);
 int func_80096B74(void *p, int n);
 int func_800968B0(void *p);
 void func_80096ACC(void *p, int n, int v);
@@ -219,14 +135,10 @@ int func_800968D4(void *p);
 extern int D_800CC030[];
 short func_800803C4(int a, int b);
 
-int func_8006BBC4(Ease45 *o, int dt);
 extern u8 D_800C7F2D;
 extern Banks45 *D_800C7F28;
 
-AnimChan *func_8006BB70(AnimChan *c);
-void func_8006BB9C(AnimChan *c, int a);
-Packed45 *func_8006BFC0(Table45 *t);
-int func_8006C064(Table45 *t, short s);
+int func_8006C064(ReplayInput *t, short s);
 void func_8006CA78(u8 c);
 void func_8006CD90(Head45 *h);
 void func_8006CE08(Head45 *h, Ctx45 *c, Entry45 *e, Node45 *n);
@@ -235,7 +147,7 @@ void func_8006CEAC(Head45 *h);
 }
 
 /* Three values packed into a word: 13 bits, 5 and 14 (-1 is 0x3FFF). */
-int func_8006BD78(Packed45 *out, u32 a, u32 b, u32 c) {
+int ReplayEventSet(ReplayEvent *out, u32 a, u32 b, u32 c) {
     int r = 0;
 
     if (a < 8000) {
@@ -252,79 +164,79 @@ int func_8006BD78(Packed45 *out, u32 a, u32 b, u32 c) {
     return r;
 }
 
-Table45 *func_8006BDDC(Table45 *o) {
-    func_800966DC(o->m_42C);
-    func_8006BECC(o);
+ReplayInput *ReplayInputInit(ReplayInput *o) {
+    func_800966DC(o->m_stream);
+    ReplayInputClear(o);
     return o;
 }
 
 /* The destructor. */
-void func_8006BE10(Table45 *o, int flags) {
-    if (func_80096884(o->m_42C)) {
-        func_8009682C(o->m_42C);
+void ReplayInputDelete(ReplayInput *o, int flags) {
+    if (func_80096884(o->m_stream)) {
+        func_8009682C(o->m_stream);
     }
-    func_8009682C(o->m_42C);
+    func_8009682C(o->m_stream);
     if (flags & 1) {
         __builtin_delete(o);
     }
 }
 
-int func_8006BE7C(Table45 *o, int a, int b, int c, int d, int e) {
-    int r = func_8009674C(o->m_42C, a, b, c, d, e);
+int ReplayInputAlloc(ReplayInput *o, int a, int b, int c, int d, int e) {
+    int r = func_8009674C(o->m_stream, a, b, c, d, e);
 
-    func_80096724(o->m_42C);
+    func_80096724(o->m_stream);
     return r;
 }
 
 /* The table emptied. */
-void func_8006BECC(Table45 *t) {
-    D_800C7764 = 0;
+void ReplayInputClear(ReplayInput *t) {
+    gReplayDesyncs = 0;
     D_800D5FD8.m_b1 = 0;
-    t->m_00 = 0;
-    t->m_410 = 0;
-    t->m_04 = 0;
-    t->m_40C = 0;
-    t->m_454 = 0;
+    t->m_recorded = 0;
+    t->m_count = 0;
+    t->m_played = 0;
+    t->m_cursor = 0;
+    t->m_size = 0;
     memset(&t->m_cur, 0, 12);
     memset(&t->m_prev, 0, 12);
     t->m_08 = 0;
-    func_80096918(t->m_42C, 2);
+    func_80096918(t->m_stream, 2);
 }
 
 /* The table reset. */
-void func_8006BF4C(Table45 *t) {
-    D_800C7764 = 0;
+void ReplayInputRewind(ReplayInput *t) {
+    gReplayDesyncs = 0;
     D_800D5FD8.m_b1 = 0;
-    t->m_04 = 0;
-    t->m_40C = 0;
+    t->m_played = 0;
+    t->m_cursor = 0;
     t->m_08 = 0;
     memset(&t->m_cur, 0, 12);
     memset(&t->m_prev, 0, 12);
-    func_80096918(t->m_42C, 1);
+    func_80096918(t->m_stream, 1);
 }
 
 /* The entry at the cursor, or 0 past the end. */
-Packed45 *func_8006BFC0(Table45 *t) {
-    Packed45 *r = 0;
+ReplayEvent *ReplayInputEvent(ReplayInput *t) {
+    ReplayEvent *r = 0;
 
-    if (t->m_40C < t->m_410) {
-        r = &t->m_items[t->m_40C];
+    if (t->m_cursor < t->m_count) {
+        r = &t->m_items[t->m_cursor];
     }
     return r;
 }
 
 /* An entry added; its index, or -1. */
-int func_8006BFEC(Table45 *t, u32 b, u32 c) {
+int ReplayInputAddEvent(ReplayInput *t, u32 b, u32 c) {
     int r = -1;
 
-    if (t->m_410 < 0x100 && func_8006BD78(&t->m_items[t->m_410], t->m_00, b, c)) {
-        r = t->m_410++;
+    if (t->m_count < 0x100 && ReplayEventSet(&t->m_items[t->m_count], t->m_recorded, b, c)) {
+        r = t->m_count++;
     }
     return r;
 }
 
-int func_8006C064(Table45 *t, short s) {
-    if (t->m_00 >= 8000) {
+int func_8006C064(ReplayInput *t, short s) {
+    if (t->m_recorded >= 8000) {
         return 0;
     }
     t->m_cur.m_02 = s;
@@ -332,8 +244,8 @@ int func_8006C064(Table45 *t, short s) {
     return 1;
 }
 
-int func_8006C094(Table45 *t, int a, Info45 *d) {
-    if (t->m_00 >= 8000) {
+int ReplayInputSetControls(ReplayInput *t, int a, ReplayControls *d) {
+    if (t->m_recorded >= 8000) {
         return 0;
     }
     t->m_cur.m_08 = d->m_08;
@@ -348,52 +260,52 @@ int func_8006C094(Table45 *t, int a, Info45 *d) {
     return 1;
 }
 
-int func_8006C110(Table45 *t) {
-    int r = func_8006C140(t);
+int ReplayInputRecord(ReplayInput *t) {
+    int r = ReplayInputWrite(t);
 
-    t->m_00++;
+    t->m_recorded++;
     return r;
 }
 
 /* The settings written to the stream, each field after a bit that keeps the
- * last one (as func_8006C330 reads them). */
-int func_8006C140(Table45 *t) {
+ * last one (as ReplayInputRead reads them). */
+int ReplayInputWrite(ReplayInput *t) {
     int r = 0;
 
-    if (!func_800968B0(t->m_42C)) {
-        func_80096ACC(t->m_42C, 1, t->m_cur.m_07);
-        func_80096ACC(t->m_42C, 1, t->m_cur.m_08);
-        func_80096ACC(t->m_42C, 1, t->m_cur.m_09);
-        func_80096ACC(t->m_42C, 1, t->m_cur.m_0A);
+    if (!func_800968B0(t->m_stream)) {
+        func_80096ACC(t->m_stream, 1, t->m_cur.m_parity);
+        func_80096ACC(t->m_stream, 1, t->m_cur.m_08);
+        func_80096ACC(t->m_stream, 1, t->m_cur.m_09);
+        func_80096ACC(t->m_stream, 1, t->m_cur.m_0A);
         if (t->m_cur.m_02 == t->m_prev.m_02) {
-            func_80096ACC(t->m_42C, 1, 0);
+            func_80096ACC(t->m_stream, 1, 0);
         } else {
-            func_80096ACC(t->m_42C, 1, 1);
-            func_80096ACC(t->m_42C, 8, t->m_cur.m_02);
+            func_80096ACC(t->m_stream, 1, 1);
+            func_80096ACC(t->m_stream, 8, t->m_cur.m_02);
         }
         if (t->m_cur.m_00 == t->m_prev.m_00) {
-            func_80096ACC(t->m_42C, 1, 1);
+            func_80096ACC(t->m_stream, 1, 1);
         } else {
-            func_80096ACC(t->m_42C, 1, 0);
-            func_80096ACC(t->m_42C, 16, t->m_cur.m_00);
+            func_80096ACC(t->m_stream, 1, 0);
+            func_80096ACC(t->m_stream, 16, t->m_cur.m_00);
         }
         if (t->m_cur.m_03 == t->m_prev.m_03) {
-            func_80096ACC(t->m_42C, 1, 1);
+            func_80096ACC(t->m_stream, 1, 1);
         } else {
-            func_80096ACC(t->m_42C, 1, 0);
-            func_80096ACC(t->m_42C, 8, t->m_cur.m_03);
+            func_80096ACC(t->m_stream, 1, 0);
+            func_80096ACC(t->m_stream, 8, t->m_cur.m_03);
         }
         if ((*(u32 *)&t->m_cur.m_04 & 0xFFFFFF) == (*(u32 *)&t->m_prev.m_04 & 0xFFFFFF)) {
-            func_80096ACC(t->m_42C, 1, 1);
+            func_80096ACC(t->m_stream, 1, 1);
         } else {
-            func_80096ACC(t->m_42C, 1, 0);
-            func_80096ACC(t->m_42C, 8, t->m_cur.m_04);
-            func_80096ACC(t->m_42C, 8, t->m_cur.m_05);
-            func_80096ACC(t->m_42C, 8, t->m_cur.m_06);
+            func_80096ACC(t->m_stream, 1, 0);
+            func_80096ACC(t->m_stream, 8, t->m_cur.m_04);
+            func_80096ACC(t->m_stream, 8, t->m_cur.m_05);
+            func_80096ACC(t->m_stream, 8, t->m_cur.m_06);
         }
-        *(Words3 *)&t->m_prev = *(Words3 *)&t->m_cur;
-        t->m_454 = func_800968D4(t->m_42C);
-        if (!func_800968B0(t->m_42C)) {
+        *(ReplayInputWords *)&t->m_prev = *(ReplayInputWords *)&t->m_cur;
+        t->m_size = func_800968D4(t->m_stream);
+        if (!func_800968B0(t->m_stream)) {
             r = 1;
         }
     }
@@ -402,44 +314,44 @@ int func_8006C140(Table45 *t) {
 
 /* The next settings read from the stream: each field after a bit that keeps the
  * last one; nonzero if the stream goes on. */
-int func_8006C330(Table45 *t) {
-    t->m_cur.m_07 = func_80096B74(t->m_42C, 1);
-    t->m_cur.m_08 = func_80096B74(t->m_42C, 1);
-    t->m_cur.m_09 = func_80096B74(t->m_42C, 1);
-    t->m_cur.m_0A = func_80096B74(t->m_42C, 1);
-    if (func_80096B74(t->m_42C, 1)) {
-        t->m_cur.m_02 = func_80096B74(t->m_42C, 8);
+int ReplayInputRead(ReplayInput *t) {
+    t->m_cur.m_parity = func_80096B74(t->m_stream, 1);
+    t->m_cur.m_08 = func_80096B74(t->m_stream, 1);
+    t->m_cur.m_09 = func_80096B74(t->m_stream, 1);
+    t->m_cur.m_0A = func_80096B74(t->m_stream, 1);
+    if (func_80096B74(t->m_stream, 1)) {
+        t->m_cur.m_02 = func_80096B74(t->m_stream, 8);
     }
-    if (func_80096B74(t->m_42C, 1)) {
+    if (func_80096B74(t->m_stream, 1)) {
         t->m_cur.m_00 = t->m_prev.m_00;
     } else {
-        t->m_cur.m_00 = func_80096B74(t->m_42C, 16);
+        t->m_cur.m_00 = func_80096B74(t->m_stream, 16);
     }
-    if (func_80096B74(t->m_42C, 1)) {
+    if (func_80096B74(t->m_stream, 1)) {
         t->m_cur.m_03 = t->m_prev.m_03;
     } else {
-        t->m_cur.m_03 = func_80096B74(t->m_42C, 8);
+        t->m_cur.m_03 = func_80096B74(t->m_stream, 8);
     }
-    if (func_80096B74(t->m_42C, 1)) {
+    if (func_80096B74(t->m_stream, 1)) {
         t->m_cur.m_04 = t->m_prev.m_04;
         t->m_cur.m_05 = t->m_prev.m_05;
         t->m_cur.m_06 = t->m_prev.m_06;
     } else {
-        t->m_cur.m_04 = func_80096B74(t->m_42C, 8);
-        t->m_cur.m_05 = func_80096B74(t->m_42C, 8);
-        t->m_cur.m_06 = func_80096B74(t->m_42C, 8);
+        t->m_cur.m_04 = func_80096B74(t->m_stream, 8);
+        t->m_cur.m_05 = func_80096B74(t->m_stream, 8);
+        t->m_cur.m_06 = func_80096B74(t->m_stream, 8);
     }
-    *(Words3 *)&t->m_prev = *(Words3 *)&t->m_cur;
-    return !func_800968B0(t->m_42C);
+    *(ReplayInputWords *)&t->m_prev = *(ReplayInputWords *)&t->m_cur;
+    return !func_800968B0(t->m_stream);
 }
 
 /* The next entry's settings read back; the cursor past the entries of the
  * same time. */
-int func_8006C4A0(Table45 *t, Info45 *d, u16 *out) {
-    if (t->m_04 >= t->m_00) {
+int ReplayInputPlay(ReplayInput *t, ReplayControls *d, u16 *out) {
+    if (t->m_played >= t->m_recorded) {
         return 0;
     }
-    if (!func_8006C330(t)) {
+    if (!ReplayInputRead(t)) {
         return 0;
     }
     *out = t->m_cur.m_02;
@@ -452,15 +364,15 @@ int func_8006C4A0(Table45 *t, Info45 *d, u16 *out) {
     d->m_07 = t->m_cur.m_06;
     d->m_0A = t->m_cur.m_0A != 0;
     d->m_0D = t->m_cur.m_03;
-    while (t->m_40C < t->m_410 - 1 && (&t->m_items[t->m_40C])[1].m_a == t->m_04) {
-        t->m_40C++;
+    while (t->m_cursor < t->m_count - 1 && (&t->m_items[t->m_cursor])[1].m_a == t->m_played) {
+        t->m_cursor++;
     }
-    t->m_04++;
+    t->m_played++;
     return 1;
 }
 
 /* The parity of a vector's bits. */
-int func_8006C5D8(Vector3 v) {
+int VecBitParity(Vector3 v) {
     int n = 0;
     int i;
 
@@ -478,23 +390,23 @@ int func_8006C5D8(Vector3 v) {
     return n & 1;
 }
 
-void func_8006C644(Table45 *t, Src45 *s) {
-    t->m_cur.m_07 = func_8006C5D8(s->m_64);
+void ReplayInputSetParity(ReplayInput *t, CobjetMotoHumain *s) {
+    t->m_cur.m_parity = VecBitParity(s->m_pos);
 }
 
-int func_8006C694(Table45 *t, Src45 *s) {
+int ReplayInputCheckParity(ReplayInput *t, CobjetMotoHumain *s) {
     int r = 0;
     int p;
 
-    if (t->m_04 >= t->m_00) {
+    if (t->m_played >= t->m_recorded) {
         return 0;
     }
-    p = func_8006C5D8(s->m_64);
-    if ((t->m_cur.m_07 && !p) || (!t->m_cur.m_07 && p)) {
+    p = VecBitParity(s->m_pos);
+    if ((t->m_cur.m_parity && !p) || (!t->m_cur.m_parity && p)) {
         r = 1;
     }
     if (r) {
-        D_800C7764++;
+        gReplayDesyncs++;
     }
     return r;
 }

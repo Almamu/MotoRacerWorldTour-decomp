@@ -66,7 +66,7 @@ void __builtin_vec_delete(void *p);
 // module.h's gModuleRunner declared small (an int), as chunk_26 does
 extern int gModuleRunnerS __asm__("gModuleRunner");
 void func_800816B4(void *p, int f);
-void func_8006BE10(void *p, int f);
+void ReplayInputDelete(void *p, int f);
 void func_80050850(Race *r, int a);
 int func_8004B900(CModuleMr3 *o, CModuleGameMenu *m);
 int func_8004B844(CModuleMr3 *o, CModuleGameMenu *m);

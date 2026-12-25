@@ -1035,6 +1035,46 @@ gSndWorldUsers = 0x800CB5D8;
 gSfxBike = 0x800CB84C;
 gSndWorld = 0x800D11D0;
 
+// The race's recorders (chunks 45c, 47, include/langimg/replay.h), each on a
+// bit stream: a bike's controls frame by frame with its events and a check of
+// its position (ReplayInput), and its path, positions and angles every third
+// tick (ReplayPath). Plain names: no class is known
+ReplayEventSet = 0x8006BD78; // type:func
+ReplayInputInit = 0x8006BDDC; // type:func
+ReplayInputDelete = 0x8006BE10; // type:func
+ReplayInputAlloc = 0x8006BE7C; // type:func
+ReplayInputClear = 0x8006BECC; // type:func
+ReplayInputRewind = 0x8006BF4C; // type:func
+ReplayInputEvent = 0x8006BFC0; // type:func
+ReplayInputAddEvent = 0x8006BFEC; // type:func
+ReplayInputSetControls = 0x8006C094; // type:func
+ReplayInputRecord = 0x8006C110; // type:func
+ReplayInputWrite = 0x8006C140; // type:func
+ReplayInputRead = 0x8006C330; // type:func
+ReplayInputPlay = 0x8006C4A0; // type:func
+VecBitParity = 0x8006C5D8; // type:func
+ReplayInputSetParity = 0x8006C644; // type:func
+ReplayInputCheckParity = 0x8006C694; // type:func
+ReplayPathInit = 0x8006FC70; // type:func
+ReplayPathDelete = 0x8006FCAC; // type:func
+ReplayPathAlloc = 0x8006FCF8; // type:func
+ReplayPathFree = 0x8006FD40; // type:func
+ReplayPathHasRoom = 0x8006FD78; // type:func
+ReplayPathHasFrames = 0x8006FD98; // type:func
+ReplayPathCopy = 0x8006FDAC; // type:func
+ReplayPathReset = 0x8006FE64; // type:func
+ReplayPathClear = 0x8006FF0C; // type:func
+ReplayPathRewind = 0x8006FF44; // type:func
+ReplayPathWriteFrame = 0x8006FF78; // type:func
+ReplayPathReadFrame = 0x80070140; // type:func
+ReplayPathRecord = 0x80070314; // type:func
+ReplayPathPlay = 0x8007057C; // type:func
+ReplayHistFromDiff = 0x80070A40; // type:func
+ReplayHistFromValue = 0x80070B2C; // type:func
+gReplayDesyncs = 0x800C7764;
+gReplayPathPlayed = 0x800CAE90;
+gReplayPathRecorded = 0x800CB0A0;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

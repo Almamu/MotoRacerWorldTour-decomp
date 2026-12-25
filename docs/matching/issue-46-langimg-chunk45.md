@@ -16,7 +16,7 @@ their texts (include/langimg/hud.h: `HudFeed`, `HudFeedSlot`, `HudText`).
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, and eleven
 small globals (`langimg.chunk_45_*`), as chunk_23: 2.91.66 code goes on
-this far. `func_8006BFC0` told the compiler (its registers only came out
+this far. `ReplayInputEvent` told the compiler (its registers only came out
 right with 2.91.66), the first wrapper of the channel set the address
 mode (its `lui` before the call, `addiu` in the delay slot).
 
@@ -45,9 +45,9 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | `HudStaticInit` | matches | the bank's first user |
 | `HudSpriteIsUsed` to `func_8006BB9C` | match | flags; an animation channel's constructor |
 | `func_8006BBC4` | matches | a value eased towards its target (chunk_45b, `-fno-gcse`; group 4u) |
-| `func_8006BD78` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
-| `func_8006C094` | matches | the settings set from a description |
-| `func_8006C110` to `SfxUpdate` | match | the settings written to and read from the stream, a parity, the channel set |
+| `ReplayEventSet` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
+| `ReplayInputSetControls` | matches | the settings set from a description |
+| `ReplayInputRecord` to `SfxUpdate` | match | the settings written to and read from the stream, a parity, the channel set |
 | `SfxLoadMenu` | matches | a bank loaded |
 | `SfxUnloadMenu` | matches | |
 | `SfxFindBank`, `SfxLoadRace` | matches | a sound's settings looked up; a scene's sounds and music |
@@ -62,7 +62,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
   (`SfxQuit`). One file, both forms.
 - **Bitfields for a word's bits.** `D_800D5FD8 &= ~2` and the bitfield
   store `D_800D5FD8.m_b1 = 0` give the same instructions in another
-  order; only the bitfield matched (`func_8006BF4C`). `func_8006BD78`
+  order; only the bitfield matched (`ReplayInputRewind`). `ReplayEventSet`
   packs three values with stores to three bitfields of `*out`, where the
   shifts and masks written out were scheduled differently.
 - **A virtual call through a function returning `void`.** With the
@@ -71,18 +71,18 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 - **A switch with an empty `case 0`.** `HudFeedUpdate` tests 1 first,
   then below 2: the decision tree of a switch on 0 to 3 with `case 0:
   break;` (a free slot), not of one on 1 to 3.
-- **The callee's result returned.** `func_8006C110` increments a field in
-  `$v1`, `$v0` being live: it returns what `func_8006C140` returned.
+- **The callee's result returned.** `ReplayInputRecord` increments a field in
+  `$v1`, `$v0` being live: it returns what `ReplayInputWrite` returned.
 - **A word copy of a 12-byte struct of bytes.** The settings (shorts and
   bytes, 2-aligned) are copied with three `lw`/`sw`; written as a struct
   copy GCC used halfwords. Copied through a `Words3` cast
-  (`func_8006C330`, `func_8006C140`). The same three bytes are compared
-  as a word masked to 24 bits (`func_8006C140`).
+  (`ReplayInputRead`, `ReplayInputWrite`). The same three bytes are compared
+  as a word masked to 24 bits (`ReplayInputWrite`).
 - **`x - (10 + y)`.** `x - 10 - y` folds to `x - (y + 10)`; the original's
   `addiu -10` then `subu` came from `x - (10 + y)` (`HudFeedSlotShown`).
 - **The entry after the cursor.** `(&t->m_items[c])[1]` folds the `+ 1`
   into the load's offset; `t->m_items[c + 1]` adds it first
-  (`func_8006C4A0`).
+  (`ReplayInputPlay`).
 - **Loops from 0 over a global table** (`SfxFindBank`,
   `SfxLoadRace`): the open problem of
   [matching_techniques.md](../matching_techniques.md), with each field's
@@ -117,7 +117,7 @@ declaration:
 
 ## Group B near-misses, continued
 
-`func_8006C094` (from 22 off) matched with its stores in the original's
+`ReplayInputSetControls` (from 22 off) matched with its stores in the original's
 order: `m_00 = a` after the second byte, and `t->m_08 = 1` after the last
 field. With the field's store last, its 1 and the result's 1 come out as
 two loads, as in the original; stored earlier, GCC shared one register for
@@ -199,6 +199,6 @@ both.
   tg)`), so the first target (`o->m_04`) keeps `$a0` and the second gets
   `$t0`, its copy `$t2`. Compiling chunk_45 with and without the flag
   (the objects compared function by function), it changes
-  `HudFeedRemove` before and `func_8006C140`/`func_8006C330` after, so
+  `HudFeedRemove` before and `ReplayInputWrite`/`ReplayInputRead` after, so
   chunk_45b is this function alone and chunk_45c (chunk_45's flags) goes
-  on from `func_8006BD78`.
+  on from `ReplayEventSet`.

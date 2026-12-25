@@ -77,8 +77,8 @@ glabel func_8005A59C
     /* 48E80 8005A670 02000324 */  addiu      $v1, $zero, 0x2
     /* 48E84 8005A674 05008314 */  bne        $a0, $v1, .L8005A68C
     /* 48E88 8005A678 00000000 */   nop
-    /* 48E8C 8005A67C 0D80043C */  lui        $a0, %hi(D_800CAE90)
-    /* 48E90 8005A680 90AE8424 */  addiu      $a0, $a0, %lo(D_800CAE90)
+    /* 48E8C 8005A67C 0D80043C */  lui        $a0, %hi(gReplayPathPlayed)
+    /* 48E90 8005A680 90AE8424 */  addiu      $a0, $a0, %lo(gReplayPathPlayed)
     /* 48E94 8005A684 97BF010C */  jal        func_8006FE5C
     /* 48E98 8005A688 00000000 */   nop
   .L8005A68C:
@@ -721,13 +721,13 @@ glabel func_8005A59C
     /* 49810 8005B000 06004010 */  beqz       $v0, .L8005B01C
     /* 49814 8005B004 00000000 */   nop
     /* 49818 8005B008 0803848E */  lw         $a0, 0x308($s4)
-    /* 4981C 8005B00C D3AF010C */  jal        func_8006BF4C
+    /* 4981C 8005B00C D3AF010C */  jal        ReplayInputRewind
     /* 49820 8005B010 00000000 */   nop
     /* 49824 8005B014 0B6C0108 */  j          .L8005B02C
     /* 49828 8005B018 30031124 */   addiu     $s1, $zero, 0x330
   .L8005B01C:
     /* 4982C 8005B01C 0803848E */  lw         $a0, 0x308($s4)
-    /* 49830 8005B020 B3AF010C */  jal        func_8006BECC
+    /* 49830 8005B020 B3AF010C */  jal        ReplayInputClear
     /* 49834 8005B024 00000000 */   nop
   .L8005B028:
     /* 49838 8005B028 30031124 */  addiu      $s1, $zero, 0x330
