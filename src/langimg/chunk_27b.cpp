@@ -71,7 +71,7 @@ int func_8004911C(Obj27 *o, int f) {
         }
         D_800C9D74 = !D_800D49A0;
         for (n = 0; n < g->m_rows; n++) {
-            Slot27 *t = (Slot27 *)func_800891E8(g, bc[n])->m_A0;
+            Slot27 *t = (Slot27 *)&ScreenListGet(g, bc[n])->m_lens;
 
             if (D_800C9D74) {
                 t->m_44 = Ratio27(0x30000, 36);
@@ -107,13 +107,13 @@ int func_8004911C(Obj27 *o, int f) {
         {
             int k = DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens.m_layout;
             int fog = o->m_378->m_10->m_51C[k];
-            Tile27 *t = func_800891E8(&gDisplay->m_screens, o->m_BC[0]);
+            Screen *t = ScreenListGet(&gDisplay->m_screens, o->m_BC[0]);
 
             fog <<= 13;
             fog /= 360;
             BackdropSetView(o->m_C60, 0, t, fog);
             if (o->m_378->m_00 & 0xA8) {
-                BackdropSetView(o->m_C60, 1, func_800891E8(&gDisplay->m_screens, o->m_BC[1]), fog);
+                BackdropSetView(o->m_C60, 1, ScreenListGet(&gDisplay->m_screens, o->m_BC[1]), fog);
             }
         }
         func_8008264C();

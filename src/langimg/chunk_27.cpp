@@ -411,7 +411,7 @@ int func_800480EC(Obj27 *o) {
     int r = VCALL1(o, 20, 1);
 
     if (r) {
-        ((Tile27 *)VCALLD1(p, 14, o->m_A4->m_08))->m_9C = o->m_A0;
+        ((Screen *)VCALLD1(p, 14, o->m_A4->m_08))->m_camera = (Camera *)o->m_A0;
     }
     return r;
 }
@@ -858,30 +858,30 @@ int func_80048EC4(Obj27 *o) {
     if (r) {
         int n = 1;
         int i;
-        Tile27 *t;
+        Screen *t;
 
         if (o->m_378->m_00 & 0xA8) {
             n = 2;
         }
         i = n - 1;
         do {
-            t = (Tile27 *)VCALLD1(p, 14, o->m_BC[i]);
-            func_8001D1C4(&o->m_49C[i], t->m_A0);
+            t = (Screen *)VCALLD1(p, 14, o->m_BC[i]);
+            func_8001D1C4(&o->m_49C[i], &t->m_lens);
             t->m_F0 = o->m_450;
             t->m_F4 = o->m_454;
-            t->m_9C = o->m_43C[i];
+            t->m_camera = (Camera *)o->m_43C[i];
             i--;
         } while (i >= 0);
-        func_8001D1C4(&D_800CA7D8, func_800891E8(&p->m_screens, o->m_BC[0])->m_A0);
+        func_8001D1C4(&D_800CA7D8, &ScreenListGet(&p->m_screens, o->m_BC[0])->m_lens);
         for (i = 2; i >= 0; i--) {
             if (i < n || i == 2) {
                 if (i == 2) {
-                    t = (Tile27 *)VCALLD1(p, 14, 2);
+                    t = (Screen *)VCALLD1(p, 14, 2);
                 } else {
-                    t = (Tile27 *)VCALLD1(p, 14, o->m_C4[i]);
+                    t = (Screen *)VCALLD1(p, 14, o->m_C4[i]);
                 }
-                func_8001D1C4(&o->m_7A4[i], t->m_A0);
-                t->m_9C = o->m_444[i];
+                func_8001D1C4(&o->m_7A4[i], &t->m_lens);
+                t->m_camera = (Camera *)o->m_444[i];
             }
         }
     }

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
+#include "langimg/screen.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-38-langimg-chunk37.md). */
@@ -155,11 +156,6 @@ struct Ent37 {
     u8 m_0A[0x46];
     Ent37 *m_50; // the next
 };
-// What func_800891E8 returns
-struct Txt37 {
-    u8 m_00[0x30];
-    int m_30, m_34; // its width and height
-};
 struct Snd37 {
     int m_00;
 };
@@ -279,7 +275,6 @@ void *func_80070D98(Ent37 *e, int i);
 int func_80071464(u8 *l, short *i, short *j, Vec37 *pos, u8 *a, int b, int c, int d, void *e);
 Body37 *func_80017E10(int l, const char *name, int len);
 void func_80016600(Body37 *o, SVec37 *rot, Vec37 *pos);
-Txt37 *func_800891E8(ScreenList *l, int s);
 void func_80086350(Cam37 *c, SVec37 *v);
 int func_80050E88(int i);
 void func_8006C8EC(int a, int b, int c);
@@ -614,10 +609,10 @@ void func_8005C0E4(Own37 *o) {
 }
 
 void func_8005C128(Own37 *o, u32 i, int k) {
-    Txt37 *t;
+    Screen *t;
 
     if (i < 3 && k != -1) {
-        t = func_800891E8(&DisplayTableGetDisplay(&gDisplayTable, o->m_18)->m_screens, o->m_C4[k]);
+        t = ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, o->m_18)->m_screens, o->m_C4[k]);
         o->m_3C4.z = (o->m_3C4.pad * *(int *)((u8 *)&D_800CB400 + (i << 2))) >> 12;
         if (o->m_378->m_00 == 2) {
             o->m_3C4.x = t->m_30 >> 3;
@@ -863,8 +858,8 @@ int func_8005C648(Own37 *o) {
 // and the store orders are the sweep's (tools/sweep.py greedy).
 void func_8005CA00(Own37 *o) {
     int i, s;
-    Txt37 *t =
-        func_800891E8(&DisplayTableGetDisplay(&gDisplayTable, o->m_18)->m_screens, o->m_C4[0]);
+    Screen *t =
+        ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, o->m_18)->m_screens, o->m_C4[0]);
     u8 *g = D_800CC088;
 
     do {

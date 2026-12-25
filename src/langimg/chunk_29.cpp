@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/display.h"
+#include "langimg/screen.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 
@@ -184,12 +185,6 @@ extern char *D_800C9E94;  // a table of names
 extern char D_800D4798;
 extern int D_800CB2C0;
 char *strcat(char *d, const char *s);
-struct Ent29 {
-    u8 m_00[0x48];
-    int m_48;
-    int m_4C;
-};
-Ent29 *func_800891E8(void *l, int i);
 void func_80054744(Game29 *g, char *s, int t, int i, int a, int c, int d);
 int func_8004C1BC(Game29 *g, int i, int k);
 // A bike's model: its matrix at 0x34
@@ -676,10 +671,10 @@ int func_8004C1BC(Game29 *g, int i, int k) {
     *pk = k;
     g->m_468[i] = -1;
     if (k >= 0) {
-        Ent29 *e;
+        Screen *e;
 
         b = &g->m_378->m_2E8[k];
-        e = func_800891E8(&r->m_screens, g->m_BC[i]);
+        e = ScreenListGet(&r->m_screens, g->m_BC[i]);
         if (e && e->m_48) {
             b->m_43 = i;
             b->m_38 = e->m_4C;

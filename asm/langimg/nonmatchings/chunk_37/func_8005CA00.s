@@ -15,7 +15,7 @@ glabel func_8005CA00
     /* 4B23C 8005CA2C F1E3010C */  jal        DisplayTableGetDisplay
     /* 4B240 8005CA30 00000000 */   nop
     /* 4B244 8005CA34 C400258E */  lw         $a1, 0xC4($s1)
-    /* 4B248 8005CA38 7A24020C */  jal        func_800891E8
+    /* 4B248 8005CA38 7A24020C */  jal        ScreenListGet
     /* 4B24C 8005CA3C 30004424 */   addiu     $a0, $v0, 0x30
     /* 4B250 8005CA40 0D80033C */  lui        $v1, %hi(D_800CC088)
     /* 4B254 8005CA44 8000043C */  lui        $a0, (0x800000 >> 16)

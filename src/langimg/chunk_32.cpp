@@ -200,12 +200,6 @@ struct Time32 {
     int m_t : 30;
     u32 m_f : 2;
 };
-// What the display's entry 14 returns
-struct Box32 {
-    u8 m_00[0x1C];
-    int m_1C;
-    int m_20;
-};
 struct Flags32 {
     u32 b0 : 1;
     u32 b1 : 1;
@@ -331,7 +325,6 @@ extern void *D_800C8A00;
 extern void *D_800C5E10;
 extern int D_800CC698[];
 void func_80044DB8(Own32 *o);
-void *func_800891E8(void *a, int b);
 void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
 void func_80052868(Own32 *o, Display *s);
@@ -811,8 +804,7 @@ int func_8005215C(Own32 *o) {
             i = 0;
         }
         do {
-            func_800831BC(D_800C89FC, i, f, func_800891E8((char *)gDisplay + 0x30, o->m_C4[i]),
-                          0x100);
+            func_800831BC(D_800C89FC, i, f, ScreenListGet(&gDisplay->m_screens, o->m_C4[i]), 0x100);
         } while (--i >= 0);
     }
     if (D_800C8A00 && !((s8 *)D_800C8A00)[0]) {
@@ -826,8 +818,8 @@ int func_8005215C(Own32 *o) {
             c = m ? D_800D49A4 == 1 : 0;
         }
         do {
-            func_8008388C(D_800C8A00, i, 0x1E, func_800891E8((char *)gDisplay + 0x30, ids[i]),
-                          0x200, c);
+            func_8008388C(D_800C8A00, i, 0x1E, ScreenListGet(&gDisplay->m_screens, ids[i]), 0x200,
+                          c);
         } while (--i >= 0);
     }
     func_80052868(o, gDisplay);
@@ -844,9 +836,9 @@ int func_8005215C(Own32 *o) {
 
             if (fl.b0) {
                 DisplayVtEntry *e = &gDisplay->m_vt[14];
-                Ent32 *g = ((Ent32 * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta,
-                                                                  o->m_BC[j]);
-                void *s = *(void **)((char *)g + 0x9C);
+                Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta,
+                                                                    o->m_BC[j]);
+                void *s = g->m_camera;
 
                 if (s) {
                     func_8004F828((int)o, (int)s);
@@ -1152,7 +1144,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052868);
 void func_80052EB0(Own32 *o) {
     int t;
     DisplayVtEntry *e = &gDisplay->m_vt[14];
-    Box32 *g = ((Box32 * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, 10);
+    Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, 10);
 
     if (D_800C89D4 != 8 || D_800C89D5 != 0) {
         D_800C89D4 = 8;

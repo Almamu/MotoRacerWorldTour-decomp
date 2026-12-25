@@ -1,6 +1,7 @@
 #include "common.h"
 #include "mulshift.h"
 #include "langimg/display.h"
+#include "langimg/screen.h"
 #include "langimg/vecmath.h"
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
@@ -175,18 +176,6 @@ void func_80016268(Def31 *o, SVec31 *r, Vector3 *v);
 void *func_8001A62C(void *p);
 // CName::Set(const char *)
 void CName_Set31(Def31 *o, const char *s) asm("Set__5CNamePCc");
-// What func_8004F6C8 sets a matrix from
-struct Pos31 {
-    u8 m_00[0x20];
-    MATRIX m_20;
-    u8 m_40[0xB8];
-    Vector3 m_F8;
-};
-// The object a vtable call returns
-struct Got31 {
-    u8 m_00[0x9C];
-    Pos31 *m_9C;
-};
 // The menu-like object of func_8004F76C
 struct Two31 {
     u8 m_00[0xBC];
@@ -229,12 +218,12 @@ void func_80051114(Bike31 *b);
 void func_800510B4(Bike31 *b, int k);
 void func_80050850(Run31 *r, int load);
 void func_8005148C(Bike31 *b, int v);
-void func_800788D8(Pos31 *p);
-void func_8007857C(Pos31 *p);
+void func_800788D8(Camera *p);
+void func_8007857C(Camera *p);
 void func_8001DA44(void *a, MATRIX *m);
 void func_80081EC8(void *p);
 int func_80050EBC(int k);
-void func_8004F6C8(Two31 *o, Pos31 *p, void *m);
+void func_8004F6C8(Two31 *o, Camera *p, void *m);
 void func_8004F76C(Two31 *o);
 void func_80050F5C(Run31 *r);
 void func_80050CA4(Run31 *r);
@@ -299,13 +288,13 @@ static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
 }
 
 /* A matrix from p's rotation and position, passed to func_8001DA44. */
-void func_8004F6C8(Two31 *o, Pos31 *p, void *m) {
+void func_8004F6C8(Two31 *o, Camera *p, void *m) {
     MATRIX t;
 
     func_800788D8(p);
     func_8007857C(p);
     t = p->m_20;
-    SetTrans31(&t, &p->m_F8);
+    SetTrans31(&t, &p->m_pos);
     func_8001DA44(m, &t);
 }
 
@@ -318,10 +307,10 @@ void func_8004F76C(Two31 *o) {
     for (; i < 2; i++) {
         if (*f & 1) {
             DisplayVtEntry *e = &gDisplay->m_vt[14];
-            Got31 *g = ((Got31 * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, *id);
+            Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, *id);
 
-            if (g->m_9C) {
-                func_8004F6C8(o, g->m_9C, m);
+            if (g->m_camera) {
+                func_8004F6C8(o, g->m_camera, m);
             }
         }
         m += 0x184;

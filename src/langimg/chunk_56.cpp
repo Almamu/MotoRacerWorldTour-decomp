@@ -1,5 +1,7 @@
 #include "common.h"
 #include "langimg/frame.h"
+#include "langimg/display.h"
+#include "langimg/screen.h"
 #include "gte.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
@@ -257,18 +259,6 @@ struct Row56 {
     Who56 *m_04;
     int m_08;
 };
-// A box, as func_800891E8 finds it
-struct Box56 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    u8 m_10[8];
-    int m_18;
-    int m_1C;
-    int m_20;
-    int m_24;
-};
 // A span of a column: where it starts, and its value
 struct Span56 {
     u8 m_00;
@@ -296,7 +286,6 @@ extern Row56 D_800CBD30;
 extern u32 D_800D49F0;
 extern int D_800D49A4;
 extern short D_800CBD48[4];
-Box56 *func_800891E8(void *a, int b);
 void func_80082BEC(Grid56 *g, int row, Run56 *run, int k, int f);
 void func_80083078(Grid56 *g, int row, Race56 *r);
 void func_800826BC(u8 *o, Race56 *r);
@@ -1043,26 +1032,26 @@ static inline void SetRect56(short *r, int x, int y, int w, int h) {
 void func_800826BC(u8 *o, Race56 *r) {
     short *d;
     int v;
-    Box56 *e;
-    Box56 *f;
+    Screen *e;
+    Screen *f;
 
     if ((D_800D49F0 >> 4) & 1) {
         d = D_800CBD48;
         if (!(r->m_378->m_00 & 0xA8)) {
-            e = func_800891E8(o + 0x30, r->m_CC);
+            e = ScreenListGet((ScreenList *)(o + 0x30), r->m_CC);
             SetRect56(d, e->m_18, e->m_1C, e->m_24 - 1, e->m_24 - 1);
         } else {
-            e = func_800891E8(o + 0x30, r->m_C4);
-            f = func_800891E8(o + 0x30, r->m_BC);
+            e = ScreenListGet((ScreenList *)(o + 0x30), r->m_C4);
+            f = ScreenListGet((ScreenList *)(o + 0x30), r->m_BC);
             if (D_800D49A4 == 1) {
                 int w = e->m_20;
 
-                v = f->m_00 + f->m_08;
+                v = f->x + f->w;
                 SetRect56(d, v, v, w, f->m_24);
             } else {
                 int x = f->m_18;
 
-                v = f->m_04 + f->m_0C;
+                v = f->y + f->h;
                 SetRect56(d, x, f->m_1C, v, v);
             }
         }

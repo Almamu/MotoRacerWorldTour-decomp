@@ -151,6 +151,8 @@ void DisplayTableStaticFini(void);
 
 int ScreenListFind(ScreenList *l, int last);
 int ScreenListSelect(ScreenList *l, int i);
+Screen *ScreenListGet(ScreenList *l, int i);            // m_items[i]
+Screen *ScreenListGetAt(ScreenList *l, int row, int i); // row's i, after the m_04 first
 int ScreenListSetLayout(ScreenList *l, int force, int mode, va_list ap);
 }
 
