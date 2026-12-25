@@ -25,7 +25,7 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 | `func_8002A394` | matches | one of two setups by the motor's flags, then a third call |
 | `func_8002A3F0` | matches | the speed's vector scaled and passed to the motions |
 | `func_8002A7A0` | matches | the lean from the steering, wrapped within the motor's limit: the step's product and quotient in `g`, added as it is stored (group 1t) |
-| `func_8002AF8C` | parked | the springs: a first draft |
+| `func_8002AF8C` | parked | the springs: registers (159 off, 6 aligned, 287 built, group 1af) |
 | `func_8002B40C` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
 | `func_8002ABE8` | matches | the slope's pull (group 1n) |
 | `func_8002AF3C` | matches | the motions' limits from the motor |
@@ -320,3 +320,21 @@ stores or loads with no call between them).
   after the store 106 by position (288 instructions, as the original) but
   54 aligned: the shifted value is then CSE'd into the `== 3` tests,
   which the original recomputes. Not kept.
+
+## Group 1af: chunk_12c's `func_8002AF8C` (20 to 9 aligned, the permuter)
+
+The permuter (`-j1`, 850 to 705 in twelve minutes) dropped the
+`m = b->m_5CC;` after the kind 3 push and read `b->m_5CC` in the rear
+wheel's block instead. Written plainly, the motion re-read just before
+the rear wheel (`m = b->m_5CC; if (m->m_18) ...`, as the front wheel's
+is before its own) and not at the end of the push: 167 to 41 off, 20 to
+9 aligned. A second run (380 from 705) did the same to the re-read after
+the damping's `+= r / 4096`: moved to just before the kind 3 test (`m =
+b->m_5CC; if ((s8)kind == 3 && !m->m_10 ...`), 6 aligned and 3 runs out
+of place for 5, though one instruction short (287 built, 159 off by
+position). Dropping that re-read without moving it is 16 aligned. Its other find, `kind == 2`
+without the `(s8)`, is 19 aligned but 285 built.
+A third run (20 min, 380 to 310) found `kind == 2` without the `(s8)`
+again (5 aligned, but 285 built: the original's sign extension goes) and
+the rear wheel's stiffness term in a variable of its own (9 aligned);
+neither kept.

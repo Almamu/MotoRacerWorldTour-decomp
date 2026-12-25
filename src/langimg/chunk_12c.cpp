@@ -373,8 +373,10 @@ void func_8002AF3C(Bike *b) {
 }
 
 #ifdef NON_MATCHING
-/* Registers (167 off, 20 aligned; 58 off, 23 aligned before group 1x's greedy sweep): the motion's copy and the damping in each
- * other's, kind's sign extension not kept for the tests */
+/* Registers (159 off, 6 aligned, one insn short; 167 off, 20 aligned before group 1af's permuter
+ * finds, the motion re-read before the kind 3 push and the rear wheel, not at the ends of the
+ * damping and the push): the motion's copy and the damping in each other's, kind's sign
+ * extension not kept for the tests */
 /* The springs: each wheel's (front with the motion's 0x14 and 0x1C, rear with
  * 0x18 and 0x20) stiffness and damping, raised by the motor's tuning entry,
  * two thirds of it for a slow bike whose owner's value at 0x4FA is under
@@ -444,9 +446,9 @@ void func_8002AF8C(Bike *b) {
                     } while (0);
                 }
                 b->m_2F4.vy += r / 4096;
-                m = b->m_5CC;
             }
         }
+        m = b->m_5CC;
         if ((s8)kind == 3 && !m->m_10 && b->m_14A && s > 0) {
             Vector3 h, w;
 
@@ -456,9 +458,9 @@ void func_8002AF8C(Bike *b) {
             VecCopyL(&h, &w);
             func_800995C4(&h, s << 1);
             func_800997D0(&b->m_2F4.vx, &h.vx);
-            m = b->m_5CC;
         }
     }
+    m = b->m_5CC;
     if (m->m_18) {
         Motor *mo = b->m_motor;
         int k = mo->m_E4;
