@@ -413,25 +413,21 @@ u32 func_800993C8(Vector3 *v) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800993C8);
 #endif
 
-#ifdef NON_MATCHING
+// The variables merged as the original's registers: l the first and third
+// low words, r the second and the result, s the first low sum and the second
+// carry; the third's high word added in do { } while (0).
 /* The squared length shifted right by n, or 0xFFFFFFFF past 32 bits. */
-// 3 off (from 14 aligned): the first two low words' registers swapped ($v0
-// and $t0, the original's $t0 and $v0). The variables merged as a sweep
-// over them found: r the first low word and the result, lo the second and
-// third low words and the first carry, s the first low sum and the second
-// carry, h0 the first and third high words; the third's high word added
-// in do { } while (0) as before.
 u32 func_80099454(Vector3 *v, int n) {
-    u32 r, lo, s, c, h0, h1, hs;
+    u32 l, h0, r, h1, s, hs, k, c;
 
-    SQR64(r, h0, v->vx);
-    SQR64(lo, h1, v->vy);
-    s = lo + r;
+    SQR64(l, h0, v->vx);
+    SQR64(r, h1, v->vy);
+    s = l + r;
     hs = h0 + h1;
-    lo = s < r;
-    hs += lo;
-    SQR64(lo, h0, v->vz);
-    c = s + lo;
+    k = s < l;
+    hs += k;
+    SQR64(l, h0, v->vz);
+    c = s + l;
     do {
         hs += h0;
     } while (0);
@@ -444,9 +440,6 @@ u32 func_80099454(Vector3 *v, int n) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_80099454);
-#endif
 
 Vector3 *func_800994F0(Vector3 *v, int k, int sh) {
     v->vx = MULSHIFT(v->vx, k, sh);
