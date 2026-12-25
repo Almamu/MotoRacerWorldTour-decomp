@@ -314,7 +314,7 @@ quaternions, random numbers and the vectors' operators on `Vector3`,
 through a case-folding table, numbers and times as text, CRC-32, the speeds
 in the units chosen) and `keyseq.h` (the cheats' button sequences) and
 `archive.h` (chunks 71-72's CD reader and MR3.DAT: `Archive`, its entries,
-`LoadFile`) and `memcard.h` (chunks 72b-73's memory card: its events, files,
+`LoadFile`; chunk_66's direct reads of sectors, `CdReadRaw`, and the volume descriptor) and `memcard.h` (chunks 72b-73's memory card: its events, files,
 saves, directory and slot) and `timer.h` (chunk_74's frame timer, `gTimer`,
 and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders) and `loading.h` (chunk_72's
 start-up and loading screens) and `race.h` (chunks 04-05's track: its gates, gate lists and racing lines, and

@@ -24,7 +24,7 @@ void func_80014CB8(void) {
     status = CD_sync(1, 0);
     if (status == 5) {
         D_800B8758 = 8;
-        if (func_80096508()) {
+        if (CdShellOpen()) {
             D_800B8764 = 1;
             if (D_800B8744 == 11) {
                 D_800B8744 = 9;
@@ -217,7 +217,7 @@ void func_80015438(int n) {
 void func_80015458(void) {
     if (D_800B8758 == 8) {
         func_800155CC();
-    } else if (func_80096508() && D_800B8764 != 1) {
+    } else if (CdShellOpen() && D_800B8764 != 1) {
         func_800155CC();
         D_800B8764 = 1;
     } else {

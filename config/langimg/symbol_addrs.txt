@@ -1276,6 +1276,18 @@ gVrmChunks = 0x800CBE80;
 gVrmData = 0x800CBE84;
 gVrmChunkCount = 0x800CBE88;
 
+// chunk_66's direct reads of the CD's sectors (include/langimg/archive.h), and
+// the volume descriptor (ISO 9660's sector 16) read at start-up. Plain names
+CdReadVolume = 0x800963E8; // type:func
+CdShellOpen = 0x80096508; // type:func
+CdReadRaw = 0x80096538; // type:func
+CdReadRawRetry = 0x8009662C; // type:func
+gCdRootPath = 0x800B7940;
+gCdVolume = 0x800D2ED0;
+gCdVolumeRoot = 0x800D2F6C;
+gCdVolumeSectors = 0x800D36D0;
+gCdPath = 0x800D4705;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

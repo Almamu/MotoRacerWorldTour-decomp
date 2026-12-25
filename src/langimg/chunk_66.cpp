@@ -73,26 +73,14 @@ struct Rec66 {
 };
 
 extern Game66 *gRace;
-int func_80096538(int pos, u32 *buf, int n);
 void func_800AC0B0(void *a, void *b);
 void *func_800B5730(void *p, int size);
-int VrmLoad(char *name);
 Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
 
-int func_8009662C(int pos, u32 *buf, int n);
-// A 2 KB block read from the disc (alignment unknown, so copied as bytes)
-struct Sect66 {
-    u8 m_00[0x800];
-};
-extern Sect66 D_800D36D0, D_800D2ED0;
-extern char D_800D4705[]; // a path: its first part is 0x35 bytes before
-extern s8 D_800D2F6C[];
 struct Root66 {
     char m_00[2];
 };
-extern const char D_800B7940[];
 void *memcpy(void *d, const void *s, unsigned int n);
-int func_800963E8(void);
 int func_800955C4(List66 *l, char *name);
 Rec66 *WorldSetAnchor(int i, Rec66 *recs);
 
@@ -103,10 +91,8 @@ void *malloc(unsigned int n);
 #define VCALL2(o, i, a, b) \
     (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
-int VrmFree(void);
 extern short gTanTable[];
 long ratan2(long y, long x);
-int func_80096508(void);
 void func_80096E28(short *a, Vector3 *v, int s);
 struct VPos66;
 int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c);
@@ -892,22 +878,22 @@ int VrmFree(void) {
 
 /* The disc's sector 16 read and kept; the path reset to its root, after the
  * volume's name. */
-int func_800963E8(void) {
-    if (!func_8009662C(0x10, (u32 *)&D_800D36D0, 2)) {
+int CdReadVolume(void) {
+    if (!CdReadRawRetry(0x10, (u32 *)&gCdVolumeSectors, 2)) {
         return 0;
     }
-    D_800D2ED0 = D_800D36D0;
-    *(Root66 *)D_800D4705 = *(Root66 *)D_800B7940;
-    memcpy(D_800D4705 - 0x35, D_800D2F6C, D_800D2F6C[0x20] + 0x21);
+    gCdVolume = gCdVolumeSectors;
+    *(Root66 *)gCdPath = *(Root66 *)gCdRootPath;
+    memcpy(gCdPath - 0x35, gCdVolumeRoot, gCdVolumeRoot[0x20] + 0x21);
     return 1;
 }
 
-// The root's path, "\\": what func_800963E8 copies (an inlined strcpy), after it
+// The root's path, "\\": what CdReadVolume copies (an inlined strcpy), after it
 // in .rodata. Defined after the function so that it isn't folded into a copy.
-extern "C" const char D_800B7940[4] __attribute__((section(".rodata"))) = "\\";
+extern "C" const char gCdRootPath[4] __attribute__((section(".rodata"))) = "\\";
 
 /* The CD's shell open bit. */
-int func_80096508(void) {
+int CdShellOpen(void) {
     u32 res[8];
 
     CdControlB(1, 0, (u_char *)res);
@@ -915,7 +901,7 @@ int func_80096508(void) {
 }
 
 /* n sectors read from pos: at double speed, until a disk error. */
-int func_80096538(int pos, u32 *buf, int n) {
+int CdReadRaw(int pos, u32 *buf, int n) {
     u_char param[8];
     u_char res[8];
     CdlLOC loc;
@@ -948,20 +934,20 @@ int func_80096538(int pos, u32 *buf, int n) {
 
 /* A CD read, tried 20 times: the drive started again when its shell was
  * opened, and for the last ten tries. */
-int func_8009662C(int pos, u32 *buf, int n) {
+int CdReadRawRetry(int pos, u32 *buf, int n) {
     int tries = 20;
     int opened = 0;
     int ok;
 
     for (;;) {
-        while (func_80096508()) {
+        while (CdShellOpen()) {
             opened = 1;
         }
         if (opened || tries < 10) {
             CdInit();
             opened = 0;
         }
-        ok = func_80096538(pos, buf, n);
+        ok = CdReadRaw(pos, buf, n);
         if (--tries < 0) {
             return 0;
         }
