@@ -410,8 +410,8 @@ void func_80067650(Model43 *d, Model43 *s, int a) {
 
 extern "C" {
 extern int D_800CB44C;
-extern short D_800B8884[];    // angles by cosine
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern short gAcosTable[];      // angles by cosine
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_80098E9C(Vec43 *v);
 MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product, returns out
 void func_8009887C(Vec43 *v, Vec43 *out);
@@ -423,8 +423,8 @@ void func_80063398(Model43 *m);
 
 // r turned about y (the 0x1000 stored through r)
 static inline void RotY43(MATRIX *r, int l) {
-    int c = D_800BF3A0[l & 0xFFF][1];
-    int s = D_800BF3A0[l & 0xFFF][0];
+    int c = gSinCosTable[l & 0xFFF][1];
+    int s = gSinCosTable[l & 0xFFF][0];
 
     r->t[2] = 0;
     r->t[1] = 0;
@@ -504,7 +504,7 @@ void func_800678C8(Model43 *m, Tab43 *c) {
             t.y = 0;
             t.z = m->m_1A4 + m->m_27C.z;
             func_80098E9C(&t);
-            a = D_800B8884[(t.z + 0x1000) >> 1];
+            a = gAcosTable[(t.z + 0x1000) >> 1];
             if (t.x < 0) {
                 a = -a;
             }

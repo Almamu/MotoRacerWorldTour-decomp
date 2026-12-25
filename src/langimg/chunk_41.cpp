@@ -249,7 +249,7 @@ int func_8001A6AC(Grid41 *g, Vec41 *v, int a, int exact);
 int func_80097AC8(int x); // a square root
 void func_80099898(Vec41 *out, Vec41 *a, Vec41 *b);
 void func_800634BC(Obj41 *o, Grid41 *g);
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 extern int D_800CB448;
 void func_8009964C(Vec41 *v, int k);
 void func_80099D48(Vec41 *v, int shift);
@@ -532,7 +532,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
 #endif
 
 extern "C" {
-extern Game41 *D_800C5E14;
+extern Game41 *gRace;
 void func_80098E9C(Vec41 *v);
 Vec41 *func_80099718(Vec41 *d, Vec41 *s, int k);
 Vec41 *func_80099834(Vec41 *v, Vec41 *w); // v -= w
@@ -604,7 +604,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     if (func_80099B88(&e, &w) < 0) {
         int l = func_8009923C(&e);
 
-        if (D_800C5E14->m_378->m_10->m_52C == 7) {
+        if (gRace->m_378->m_10->m_52C == 7) {
             lim = l;
             lim <<= 3;
         } else {
@@ -680,7 +680,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     hi = 0x2000;
     lo = 0x1000;
     if (other && other->m_59) {
-        if (D_800C5E14->m_378->m_10->m_52C == 2) {
+        if (gRace->m_378->m_10->m_52C == 2) {
             hi = 0x2800;
         } else {
             hi = 0x4000;
@@ -1149,9 +1149,9 @@ int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Tab41 *t) {
 // A point of a section moved sideways to its lane
 static inline void LanePt41(Row41 *r, int i, int k, Vec41 *out, Vec41 *d) {
     VecCopyL41(out, &r->m_04[i].m_00);
-    d->x = D_800BF3A0[(r->m_04[i].m_10 - 0x400) & 0xFFF][1];
+    d->x = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][1];
     d->y = 0;
-    d->z = D_800BF3A0[(r->m_04[i].m_10 - 0x400) & 0xFFF][0];
+    d->z = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][0];
     func_8009964C(d, r->m_08[k][i].m_07 << 9);
     func_80099D48(d, 12);
     func_800997D0(out, d);

@@ -98,7 +98,7 @@ light matrix and the background colour, the position in IR, and `mvmva
 the slope's height there in MAC2/MAC3.
 
 - `func_8001ABBC`: the four sides' planes in the background colour and
-  the light matrix (sines from `D_800BF3A0`), the cell in V0; the fourth
+  the light matrix (sines from `gSinCosTable`), the cell in V0; the fourth
   plane only when its bit 15 is clear. The fourth plane's three moves are
   one `asm` (as three, GCC can't fill the branch's delay slot). One
   variable for both planes' words gave the original's `$t2`. Left: the
@@ -151,7 +151,7 @@ each round):
   words shifted as statements of their own (`x = a[0]; x <<= 12;`), `z`
   read after the first store, the second store in a `do { } while (0)`.
 - `func_8001A4F0`, 80 to 30 off: the order-table entry as `ot =
-  D_800CBDC0; ot += 1;`, the step `p += 2` and the first word's store in
+  gOt; ot += 1;`, the step `p += 2` and the first word's store in
   `do { } while (0)`, the second packet's two words stored in the other
   order.
 
@@ -290,11 +290,11 @@ instruction off by position.
 ## Group 1o: `func_8001A2A0` matches
 
 The extra saved register is the ordering table: the original loads
-`D_800CBDC0` after the tag's store and keeps it in `$s1` to the end, adding
-the 4 after the colour's store. Written `ot = D_800CBDC0;` after `p[0] =
+`gOt` after the tag's store and keeps it in `$s1` to the end, adding
+the 4 after the colour's store. Written `ot = gOt;` after `p[0] =
 ...;` and `ot++;` after `p[1] = ...;` (and the link through `ADD_PRIM_E`),
 it takes `$s1` and the other three move up to the original's (140 to 106
-off, the prologue right). With `ot = D_800CBDC0 + 1;` in one statement,
+off, the prologue right). With `ot = gOt + 1;` in one statement,
 anywhere, the load sinks to the link and no fourth register is saved. A
 greedy sweep then dropped the older `do { } while (0)` around `p[4]` and
 moved `p`'s declaration up (31 off, 27 aligned); the colour word in a local

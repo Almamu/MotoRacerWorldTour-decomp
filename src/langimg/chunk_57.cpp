@@ -136,7 +136,7 @@ extern Time57 D_800D6124; // the clock
 extern u32 D_800D60FC;
 extern int D_800D6100;    // the frame's length
 extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
-extern Game57 *D_800C5E14;
+extern Game57 *gRace;
 extern int D_800D49A4;
 extern int
     D_800CBCE0; // the dashboard (0x50 bytes), declared small: its address is one `la` at each use
@@ -224,8 +224,8 @@ extern u8 D_800C885C;  // the image's mode
 extern u8 D_800C885D;  // its alpha
 extern int D_800C8860; // its colour
 extern u8 D_800C89D4, D_800C89D5;
-extern u8 *D_800C8C70;  // the next free GPU packet
-extern u32 *D_800CBDC0; // the ordering table
+extern u8 *gPacketNext; // the next free GPU packet
+extern u32 *gOt;        // the ordering table
 extern "C" void func_80077BE4(int img, int a, int x, int y);
 extern "C" void func_80083618(Label57 *l, int i);
 
@@ -445,7 +445,7 @@ void func_80083618(Label57 *l, int i) {
             int top = y;
             int bot = y + r[3] + 6;
 
-            p = (u32 *)D_800C8C70;
+            p = (u32 *)gPacketNext;
             p[0] = 0x05000000;
             p[1] = 0x2A808080;
 
@@ -454,19 +454,19 @@ void func_80083618(Label57 *l, int i) {
             p[4] = XY57(left, bot);
             p[5] = XY57(left + (short)w, bot);
         }
-        /* p not read again from D_800C8C70: the asm doesn't change it */
-        ADD_PRIM57(D_800CBDC0 + 1, D_800C8C70);
+        /* p not read again from gPacketNext: the asm doesn't change it */
+        ADD_PRIM57(gOt + 1, gPacketNext);
         do {
             SetDM57(p + 6, 0xE1000240);
         } while (0);
         p += 6;
         do {
-            ot = D_800CBDC0 + 1;
+            ot = gOt + 1;
         } while (0);
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
         p += 2;
-        ADD_PRIM57(ot, D_800C8C70);
-        D_800C8C70 = (u8 *)p;
+        ADD_PRIM57(ot, gPacketNext);
+        gPacketNext = (u8 *)p;
         v = 0; /* dead: keeps the width's read apart from its copy */
     }
 }
@@ -693,7 +693,7 @@ int func_80083E78(Hud57 *h, int i) {
 
             y += 3 + *D_800CBD5C;
             v = h->m_14[i];
-            if ((u32)(h->m_7C[i] - 3) >= 2 || (D_800C5E14->m_04 & 2)) {
+            if ((u32)(h->m_7C[i] - 3) >= 2 || (gRace->m_04 & 2)) {
                 char buf[16];
                 char *t;
 
@@ -709,7 +709,7 @@ int func_80083E78(Hud57 *h, int i) {
                         f = 0;
                     }
                     *t++ = ' ';
-                    u = func_8005C424(D_800C5E14, 0x31);
+                    u = func_8005C424(gRace, 0x31);
                     if (u) {
                         strcpy(t, u);
                     }
@@ -1043,21 +1043,21 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
 
         e->m_func((u8 *)v + e->m_delta, 12);
         if (x0 != x1) {
-            p = (u32 *)D_800C8C70;
+            p = (u32 *)gPacketNext;
             p[1] = 0x4000FFFF;
             p[0] = 0x3000000;
             p[2] = XY57(x0, y0);
             p[3] = XY57(x1, y0);
-            ADD_PRIM57_E(D_800CBDC0 + 1, D_800C8C70);
-            D_800C8C70 += 0x10;
+            ADD_PRIM57_E(gOt + 1, gPacketNext);
+            gPacketNext += 0x10;
         } else {
-            p = (u32 *)D_800C8C70;
+            p = (u32 *)gPacketNext;
             p[1] = 0x4000FFFF;
             p[0] = 0x3000000;
             p[2] = XY57(x0, y0);
             p[3] = XY57(x0, y1);
-            ADD_PRIM57_E(D_800CBDC0 + 1, D_800C8C70);
-            D_800C8C70 += 0x10;
+            ADD_PRIM57_E(gOt + 1, gPacketNext);
+            gPacketNext += 0x10;
         }
         f = (Field57 *)g->m_378;
         for (i = 4; i >= 0; i--) {
@@ -1097,7 +1097,7 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
                     } else {
                         y = y0 - (w >> 1);
                     }
-                    p = (u32 *)D_800C8C70;
+                    p = (u32 *)gPacketNext;
                     p[0] = 0x6000000;
                     p[1] = col | 0x30000000;
                     p[3] = col;
@@ -1105,8 +1105,8 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
                     p[4] = XY57(a, y);
                     p[2] = XY57(a, y0);
                     p[6] = XY57(b, y0);
-                    ADD_PRIM57_E(D_800CBDC0 + 1, D_800C8C70);
-                    D_800C8C70 += 0x1C;
+                    ADD_PRIM57_E(gOt + 1, gPacketNext);
+                    gPacketNext += 0x1C;
                 } else if (y0 != y1) {
                     int a = y1 - MULSHIFT(at, y1 - y0, 24);
                     int b = a - 20;
@@ -1120,7 +1120,7 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
                     } else {
                         x = x0 - (w >> 1);
                     }
-                    p = (u32 *)D_800C8C70;
+                    p = (u32 *)gPacketNext;
                     do {
                         p[1] = col | 0x30000000;
                     } while (0);
@@ -1130,8 +1130,8 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
                     p[4] = XY57(x, a);
                     p[2] = XY57(x0, a);
                     p[6] = XY57(x0, b);
-                    ADD_PRIM57_E(D_800CBDC0 + 1, D_800C8C70);
-                    D_800C8C70 += 0x1C;
+                    ADD_PRIM57_E(gOt + 1, gPacketNext);
+                    gPacketNext += 0x1C;
                 }
             }
         }
@@ -1150,7 +1150,7 @@ void func_80084B1C(int x, int y) {
     Racer57 *s = (Racer57 *)w[1];
 
     if (s && (int)(s->m_00 << 26) >> 27 == 1 &&
-        (!s->m_320 || D_800C5E14->m_378->m_10->m_52C == 1 || D_800C5E14->m_378->m_10->m_52C == 2)) {
+        (!s->m_320 || gRace->m_378->m_10->m_52C == 1 || gRace->m_378->m_10->m_52C == 2)) {
         int k, a, f, on;
         Racer57 *r;
         Phys57 *b;
@@ -1198,10 +1198,10 @@ void func_80084B1C(int x, int y) {
             D_800CBD26 = gear;
             D_800CBD29 = 0;
         }
-        if (D_800C5E14->m_378->m_10->m_52C != 5) {
+        if (gRace->m_378->m_10->m_52C != 5) {
             on = 0;
-            if (D_800C5E14->m_378->m_10->m_52C != 6 &&
-                (!(D_800C5E14->m_378->m_00 & 0xA8) || D_800D49A4 == 1)) {
+            if (gRace->m_378->m_10->m_52C != 6 &&
+                (!(gRace->m_378->m_00 & 0xA8) || D_800D49A4 == 1)) {
                 on = 1;
             }
             func_80019FF8((int *)&D_800CBCE0, on);
@@ -1328,35 +1328,35 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
                     if (bit & 2) {
                         x2 = x + 6;
                     }
-                    q = (u32 *)D_800C8C70;
+                    q = (u32 *)gPacketNext;
                     q[1] = col | 0x22000000;
                     q[0] = 0x4000000;
                     q[2] = XY57(x2, y - 4);
                     q[3] = XY57(x2, y + 4);
                     q[4] = XY57(x, y);
-                    q = (u32 *)D_800C8C70;
-                    ADD_PRIM57(D_800CBDC0 + 1, q);
+                    q = (u32 *)gPacketNext;
+                    ADD_PRIM57(gOt + 1, q);
                     SetDM57(q + 5, 0xE1000200);
                     q += 5;
-                    D_800C8C70 = (u8 *)q;
-                    ADD_PRIM57(D_800CBDC0 + 1, q);
+                    gPacketNext = (u8 *)q;
+                    ADD_PRIM57(gOt + 1, q);
                 } else {
                     x = list->x;
                     y = list->y;
-                    q = (u32 *)D_800C8C70;
+                    q = (u32 *)gPacketNext;
                     q[1] = col | 0x22000000;
                     q[2] = XY57(x - 4, y);
                     q[0] = 0x4000000;
                     q[3] = XY57(x + 4, y);
                     q[4] = XY57(x, y + 6);
-                    q = (u32 *)D_800C8C70;
-                    ADD_PRIM57(D_800CBDC0 + 1, q);
+                    q = (u32 *)gPacketNext;
+                    ADD_PRIM57(gOt + 1, q);
                     SetDM57(q + 5, 0xE1000200);
                     q += 5;
-                    D_800C8C70 = (u8 *)q;
-                    ADD_PRIM57(D_800CBDC0 + 1, q);
+                    gPacketNext = (u8 *)q;
+                    ADD_PRIM57(gOt + 1, q);
                 }
-                D_800C8C70 = (u8 *)(q + 2);
+                gPacketNext = (u8 *)(q + 2);
             }
         }
     }

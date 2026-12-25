@@ -67,7 +67,7 @@ struct Game60 {
     u8 m_00[0xC70];
     Tbl60 *m_C70;
 };
-extern Game60 *D_800C5E14;
+extern Game60 *gRace;
 // What func_8008A70C is given: the entry's index at 0xA
 struct Want60 {
     u8 m_00[0xA];
@@ -111,9 +111,9 @@ static inline Node68 *Take60(Pool60 *p) {
 // of h->m_00 for the last read; the second CSE pass (after loop) takes that
 // copy out again.
 void func_8008A70C(Hold60 *h, Want60 *w) {
-    if (D_800C5E14 && w) {
+    if (gRace && w) {
         Model60 *m = h->m_04->m_28;
-        Tbl60 *b = D_800C5E14->m_C70;
+        Tbl60 *b = gRace->m_C70;
         Spr60 *tbl = b->m_50;
         short *ids = b->m_58;
         int wide = m->m_16 == 1;

@@ -2,8 +2,8 @@
 nonmatching func_80081FE0, 0x488
 
 glabel func_80081FE0
-    /* 707F0 80081FE0 0C80023C */  lui        $v0, %hi(D_800C5E14)
-    /* 707F4 80081FE4 145E428C */  lw         $v0, %lo(D_800C5E14)($v0)
+    /* 707F0 80081FE0 0C80023C */  lui        $v0, %hi(gRace)
+    /* 707F4 80081FE4 145E428C */  lw         $v0, %lo(gRace)($v0)
     /* 707F8 80081FE8 68FFBD27 */  addiu      $sp, $sp, -0x98
     /* 707FC 80081FEC 9000BEAF */  sw         $fp, 0x90($sp)
     /* 70800 80081FF0 21F00000 */  addu       $fp, $zero, $zero
@@ -43,8 +43,8 @@ glabel func_80081FE0
   .L80082074:
     /* 70884 80082074 1800A527 */  addiu      $a1, $sp, 0x18
     /* 70888 80082078 00300624 */  addiu      $a2, $zero, 0x3000
-    /* 7088C 8008207C 0C80043C */  lui        $a0, %hi(D_800C5E14)
-    /* 70890 80082080 145E848C */  lw         $a0, %lo(D_800C5E14)($a0)
+    /* 7088C 8008207C 0C80043C */  lui        $a0, %hi(gRace)
+    /* 70890 80082080 145E848C */  lw         $a0, %lo(gRace)($a0)
     /* 70894 80082084 0000028E */  lw         $v0, 0x0($s0)
     /* 70898 80082088 700C838C */  lw         $v1, 0xC70($a0)
     /* 7089C 8008208C 25F0C203 */  or         $fp, $fp, $v0

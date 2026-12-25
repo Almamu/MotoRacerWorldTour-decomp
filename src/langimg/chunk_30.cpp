@@ -163,8 +163,8 @@ MATRIX *func_80098178(MATRIX *d, MATRIX *s);
 void func_80098768(MATRIX *m, Vec30 *v, Vec30 *out);
 Vec30 *func_800997D0(Vec30 *v, Vec30 *a);
 
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
-extern int D_800CA7D8;        // a racer object, addressed as one la
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
+extern int D_800CA7D8;          // a racer object, addressed as one la
 extern int D_800CA934;
 MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out); // a product
 void func_8009887C(long *in, long *out);
@@ -295,7 +295,7 @@ static inline void Apply30(MATRIX *m, Vec30 *v, Vec30 *t, Vec30 *out) {
 
 #ifdef NON_MATCHING
 extern "C" {
-extern Own30 *D_800C5E14; // the race
+extern Own30 *gRace; // the race
 extern int D_800D5F38;
 extern int D_800D5F40;
 extern int D_800D49A4;
@@ -367,7 +367,7 @@ void func_8004D734(Own30 *o, int i) {
                 c->m_15C = 5;
             }
             r = 0;
-            if (D_800C5E14->m_378->m_10->m_52C == 5) {
+            if (gRace->m_378->m_10->m_52C == 5) {
                 r = o->m_304 != 0;
             }
             if (r) {
@@ -857,8 +857,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_30", func_8004E99C);
 
 // A turn about z by an angle (4.12), from the sine table
 static inline void RotZ30(MATRIX *m, int a) {
-    int c = D_800BF3A0[a & 0xFFF][1];
-    int s = D_800BF3A0[a & 0xFFF][0];
+    int c = gSinCosTable[a & 0xFFF][1];
+    int s = gSinCosTable[a & 0xFFF][0];
 
     m->m[2][2] = 0x1000;
     m->m[2][0] = 0;
@@ -873,8 +873,8 @@ static inline void RotZ30(MATRIX *m, int a) {
 
 // A turn about y by an angle (4.12), from the sine table
 static inline void RotY30(MATRIX *m, int a) {
-    int c = D_800BF3A0[a & 0xFFF][1];
-    int s = D_800BF3A0[a & 0xFFF][0];
+    int c = gSinCosTable[a & 0xFFF][1];
+    int s = gSinCosTable[a & 0xFFF][0];
 
     m->m[1][1] = 0x1000;
     m->m[1][0] = 0;

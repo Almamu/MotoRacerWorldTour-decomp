@@ -114,7 +114,7 @@ same plus a little noise), the bike's pitch, roll and heading in angle
 units (`<< 12 / 25736`, 2 pi in 4096ths), each wrapped to plus or minus
 pi in at most 100 and 200 steps, then its model's matrix from them. The
 bike is `Cycle17` here: `include/langimg/bike.h` can't be included in this
-chunk (its declarations of `D_800C5E14` and of the GTE helpers conflict
+chunk (its declarations of `gRace` and of the GTE helpers conflict
 with the ones the matched functions rely on).
 
 What got it from 314 off:

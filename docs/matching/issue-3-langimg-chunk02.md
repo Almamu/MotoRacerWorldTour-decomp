@@ -85,7 +85,7 @@ texture's block until `func_80015CF4` resolves it to the address of its
   - The gradient quad's colours (`p[3]`, `p[5]`, `p[7]`) before its
     corners: 28.
   - The sprite's mode packet through a pointer of its own (`u_long *q =
-    (u_long *)D_800C8C70;` in a block, not `p` reassigned): 10.
+    (u_long *)gPacketNext;` in a block, not `p` reassigned): 10.
   - The sprite's words in the order `p[3]` (uv and clut), `p[4]` (size),
     `p[2]` (position): 0.
 
@@ -303,7 +303,7 @@ test), so their saved registers go by local priority: the camera (4
 refs over 9 insns, 8889) before `m` (4 over 36, 2222), where the original
 has `m` in `$s0` and the camera in `$s1`, each then reused for `a = m->t`
 and `b = c->m_view.t` (here `b` takes `$v0`). Reading the lens through
-the camera again (`c = D_800C8864; l = c->m_lens;`) lengthens its life:
+the camera again (`c = gCamera; l = c->m_lens;`) lengthens its life:
 `m` gets `$s0`, but the camera drops to `$s3` (49 aligned). Also tried:
 `a`/`b` before the call or in the other order, the subtraction in an
 inline (taking the vectors or the matrices), `m` itself reused for `a`,
@@ -329,9 +329,9 @@ the call through an inline: 39 to 53.
   at 0x30 and its position at 0x50; here the saved matrix takes 0x10. The
   draw branches' copies of the translation into the camera's `m_A0`/`m_C0`
   (loaded into `$v0`/`$a1`/`$a0`, stored to `pos`, read back through a
-  pointer in `$v1` and stored through `&D_800C8864->m_A0` plus 0x14) were
+  pointer in `$v1` and stored through `&gCamera->m_A0` plus 0x14) were
   worse (114 to 120) written field by field, through locals or through an
-  inline `SetT02b(&D_800C8864->m_A0, pp)`, though the block itself came
+  inline `SetT02b(&gCamera->m_A0, pp)`, though the block itself came
   closer: try them again once the frame matches.
 
 ## Group 1q: chunk_02d's `func_80016E34` matches (103 aligned to 0)

@@ -152,11 +152,11 @@ expression) was worse: 73 to 78 aligned.
 
 - **The reload of the free pointer for the second link**: with the second
   packet's tag stored through `q` (`q[0] = 0x06000000;`, not `p[4]`) the
-  link reads `D_800C8C70` again, as the original (48 off).
+  link reads `gPacketNext` again, as the original (48 off).
 - **The box's links through `ADD_PRIM_E`** (no `do { } while (0)`, so no
   loop weight on the packet pointers): 36.
 - **The second packet's pointer in a variable of its own** (`p2 =
-  (u_long *)D_800C8C70; q = p2 + 4;`): `p` was one pseudo for both
+  (u_long *)gPacketNext; q = p2 + 4;`): `p` was one pseudo for both
   packets, long-lived and in `$t3`; split, the first takes the original's
   `$a1` and `h` its `$a2` (8 off).
 - **The drawing state's virtual call returning `int`** (`VtEntry`'s

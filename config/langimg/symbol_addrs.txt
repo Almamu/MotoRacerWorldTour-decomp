@@ -101,6 +101,25 @@ gSubdivTriSplit = 0x800C8D64;
 gSubdivQuadTurns = 0x800C8D6C;
 gSubdivQuadSplit = 0x800C8D7C;
 
+// The frame's rendering state, shared by every drawing chunk: the buffer
+// drawn into (0 or 1), the trig tables (4.12, angles of 0x1000 a turn), the
+// race being run or drawn (set by its frame and draw functions, 0 after), the
+// camera in use, the models table, the GPU packets' buffer (its start, the
+// next free packet, its size) and the ordering table (this frame's entries
+// and the object holding both frames', chunk_60's Buf60)
+gDrawBuffer = 0x800B8868;
+gAcosTable = 0x800B8884;
+gTanTable = 0x800BA884;
+gSinCosTable = 0x800BF3A0;
+gRace = 0x800C5E14;
+gCamera = 0x800C8864;
+gModels = 0x800C8C68;
+gPacketStart = 0x800C8C6C;
+gPacketNext = 0x800C8C70;
+gPacketSize = 0x800C8C78;
+gOt = 0x800CBDC0;
+gOtBuffer = 0x800CBDC4;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

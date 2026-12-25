@@ -162,8 +162,8 @@ extern int D_800C89D0;
 extern u8 D_800C89D4, D_800C89D5;
 extern u8 D_800C885C, D_800C885D;
 extern void *D_800C8C0C;
-extern u8 *D_800C8C70;  // the next free GPU packet
-extern u32 *D_800CBDC0; // the ordering table
+extern u8 *gPacketNext; // the next free GPU packet
+extern u32 *gOt;        // the ordering table
 void func_80077BE4(void *img, int a, int x, int y);
 void *func_80086A38(void *b, int id);
 void func_80080F30(void *font, void *t, int x, int y);
@@ -914,7 +914,7 @@ void func_8003E6FC(Game22 *g) {
                 }
             }
             if (g->m_C4) {
-                u32 *q = (u32 *)D_800C8C70;
+                u32 *q = (u32 *)gPacketNext;
                 u32 *p;
 
                 q[0] = 0x05000000;
@@ -925,19 +925,19 @@ void func_8003E6FC(Game22 *g) {
                 do {
                     q[5] = XY22(0x200, g->m_D4 + 7);
                 } while (0);
-                ADD_PRIM22E(D_800CBDC0 + 1, D_800C8C70);
+                ADD_PRIM22E(gOt + 1, gPacketNext);
                 // The mode packet as chunk_44's func_8006B134 writes it: the pointer copied from the
                 // reloaded global, the add through it, its step in a do { } while (0)
-                p = (u32 *)D_800C8C70;
+                p = (u32 *)gPacketNext;
                 p[6] = 0x01000000;
                 p += 6;
                 p[1] = 0xE1000240;
-                D_800C8C70 = (u8 *)p;
-                ADD_PRIM22E(D_800CBDC0 + 1, p);
+                gPacketNext = (u8 *)p;
+                ADD_PRIM22E(gOt + 1, p);
                 do {
                     p += 2;
                 } while (0);
-                D_800C8C70 = (u8 *)p;
+                gPacketNext = (u8 *)p;
             }
         }
     }

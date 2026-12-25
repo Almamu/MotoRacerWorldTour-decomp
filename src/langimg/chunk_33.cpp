@@ -612,12 +612,12 @@ void func_80053F54(Race33 *o, int i) {
     {
         MATRIX m;
 
-        func_80098354(&m, &D_800C8864->m_20);
+        func_80098354(&m, &gCamera->m_20);
         t = m;
     }
     u = t;
     {
-        Vector3 v = D_800C8864->m_pos;
+        Vector3 v = gCamera->m_pos;
 
         SetTrans33(&t, &v);
     }
@@ -883,7 +883,7 @@ struct Hud33 {
 };
 extern int D_800D11B0;
 extern void *D_800CAE80;
-extern void *D_800C5E14;
+extern void *gRace;
 extern int D_800CB478;
 extern int D_800CC698[];
 extern int D_800D5F40;
@@ -937,7 +937,7 @@ int func_800549EC(Race33 *o) {
     } else {
         D_800D11B0 = 0;
     }
-    D_800C5E14 = D_800CAE80;
+    gRace = D_800CAE80;
     func_80044DFC(o);
     o->m_348 = 0;
     func_80055410(o);
@@ -1093,7 +1093,7 @@ int func_800549EC(Race33 *o) {
     if (o->m_382 < 0) {
         o->m_382++;
     }
-    D_800C5E14 = 0;
+    gRace = 0;
     o->m_358 = 0;
     if (o->m_B8->m_170 > 0) {
         o->m_B8->m_170--;

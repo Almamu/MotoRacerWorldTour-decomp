@@ -208,14 +208,14 @@ registers but zeroes it too early (16 aligned, 36 by position).
   steps it in place. Left: that pointer and the links' registers (`$a1`
   for `$v0`, the ordering table's pointer in `$v0` for `$v1`); a sweep and
   the link macros' forms (statement expression or not, `ot` named or
-  not, the store to D_800C8C70 before or after) don't change them.
+  not, the store to gPacketNext before or after) don't change them.
   A 3,900-iteration permuter run on the new form found nothing (base 130).
 
 ## Group 2n, wave 4
 
 `func_8003E6FC` (17 aligned). In the original the packet pointer is a
 copy (`addu $v0, $t3`) of the first link's operand, which is in `$t3`.
-Here it is in `$a1`. Setting `p = (u32 *)D_800C8C70` before the first
+Here it is in `$a1`. Setting `p = (u32 *)gPacketNext` before the first
 link (with the link given `p` or the global, in a `do { }` or not) drops
 the copy and the `$t3` altogether (29 aligned).
 
@@ -236,20 +236,20 @@ two `$v1`. None of these change it (17 to 20 aligned):
   pointer gets `$a1`; the original has the pointer in `$v0` and `ot` in
   `$v1`, so its pointer outranks `ot` or `ot` lives longer. The draw mode
   as chunk_68's `func_8009AA2C` writes it (the constant inline, `ot` in a
-  block of its own after the pointer's stores, the step as `D_800C8C70 +=
+  block of its own after the pointer's stores, the step as `gPacketNext +=
   8` or `p += 2`) is the same 17; writing it through the global
-  (`((u32 *)D_800C8C70)[6] = 0x01000000; D_800C8C70 += 0x18;
-  ((u32 *)D_800C8C70)[1] = mode;`), 18 to 23.
+  (`((u32 *)gPacketNext)[6] = 0x01000000; gPacketNext += 0x18;
+  ((u32 *)gPacketNext)[1] = mode;`), 18 to 23.
 
 ## Group 2v, wave 4
 
-- `func_8003E6FC` (17 aligned). `ot = D_800CBDC0 + 1;` moved so it lives
+- `func_8003E6FC` (17 aligned). `ot = gOt + 1;` moved so it lives
   longer than the packet pointer and ranks below it in local alloc: at the
   end of the draw mode's block it is the same 17; before the block, at its
-  start or after `p`'s read, 32 (the `D_800CBDC0` load moves up); between
+  start or after `p`'s read, 32 (the `gOt` load moves up); between
   `p += 6` and `p[1] = mode`, 21. The second link given `p` instead of the
-  global (20), `D_800C8C70 = (u8 *)(p + 2)` for the step, or the store to
-  `D_800C8C70` before `ot`'s set (17): none better. The first link's
+  global (20), `gPacketNext = (u8 *)(p + 2)` for the step, or the store to
+  `gPacketNext` before `ot`'s set (17): none better. The first link's
   `sll` output is `$a1` in the original and `$v0` here, before the
   pointer is born, so whatever takes `$v0` from the pointer starts at
   the first link or earlier.
@@ -264,9 +264,9 @@ two `$v1`. None of these change it (17 to 20 aligned):
 
 Ported from chunk_44's matched `func_8006B134`, which ends with the same
 draw mode packet (`0xE1000240`) after a primitive: the pointer copied from
-the reloaded `D_800C8C70`, the tag at `p[6]`, `p += 6`, the mode word, the
+the reloaded `gPacketNext`, the tag at `p[6]`, `p += 6`, the mode word, the
 global stored, the link made through the pointer itself
-(`ADD_PRIM22E(D_800CBDC0 + 1, p)`, not through the global) and the last
+(`ADD_PRIM22E(gOt + 1, p)`, not through the global) and the last
 `p += 2` in a `do { } while (0)`. Without the `do` it is 19 aligned; with
 the copy from the global in a `do` (as before), 15. The mode word in a
 local, or the ordering table's entry in `ot` first, match too.

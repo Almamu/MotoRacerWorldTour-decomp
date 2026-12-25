@@ -149,7 +149,7 @@ values through `$t8` and `$t9`, and its loop counter lives on the stack.
 shape as the original's. For each of the two bones it normalises the
 current and the wanted direction (`SquaredLength3`, `SqrtRound`, a
 local macro `NORM62`), takes the arc cosine of their dot product from the
-table at `D_800B8884` and the cross product's length (`Length3`),
+table at `gAcosTable` and the cross product's length (`Length3`),
 builds the half-angle quaternion, squares it with the GTE's `sqr` (sf=1,
 no `nop`s before it), loads the rotation matrix from it and rotates the
 bone's matrix by it column by column (`mvmva` with `nop`s only before the
@@ -171,8 +171,8 @@ first). What it took:
   and the temporary reused (`vx = o->m_1C.vx; ... vx <<= s; ... ax = bx
   - vx;`), as `IkSolveTwoBones`'s.
 - The sine and cosine read by byte offset (`h = (t * 2) & 0x3FFC;
-  *(short *)((u8 *)D_800BF3A0 + h + 2)`): the original adds the offset to
-  `D_800BF3A2` and `D_800BF3A0` separately. As `[h][1]` GCC shares one
+  *(short *)((u8 *)gSinCosTable + h + 2)`): the original adds the offset to
+  `D_800BF3A2` and `gSinCosTable` separately. As `[h][1]` GCC shares one
   base, as `[h * 2 + 1]` it shifts again.
 - The dot product summed into its variable, then `dot >>= 12`; the
   cosine read into the same variable.
@@ -199,7 +199,7 @@ original moves the first into `$a0` before computing the third).
   the same for `m01` and `m12`; a greedy `tools/sweep.py split`): 101 to
   85.
 - The sine table's address in a local set before the cosine's read
-  (`tab = (u8 *)D_800BF3A0;`, then `*(short *)(tab + h)` after the
+  (`tab = (u8 *)gSinCosTable;`, then `*(short *)(tab + h)` after the
   divisions; a permuter's find): the original's `$s4`, 85 to 73.
 
 Left: the matrix part's temporaries. Reusing dead variables for two of the
@@ -383,6 +383,6 @@ draft's) is 64.
 `AnimDrawKind0` 256 to 251 aligned, still parked: the lens product in a
 variable of its own with the second quotient back in it, the first in
 `d`, `s = &sub` after the `ctc2`s, and the division's constant `c` reused
-for `D_800C8C70`'s load (set twice, so sched1 keeps the load above the
+for `gPacketNext`'s load (set twice, so sched1 keeps the load above the
 packet table's stores), all as chunk_63's `AnimDrawKind1` (its group 4aj).
 Each alone gives 253-254.

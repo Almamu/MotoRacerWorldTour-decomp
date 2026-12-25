@@ -77,7 +77,7 @@ asked for and clamped (by the racer's range, then by the game's mode:
 `m_304`, the race holder's kind 0x80 and `D_800D49A4`); then, when the
 angle or distance changed, the models' level of detail
 (`func_80017574`), the racer's 0x138 to 0x170 (`MULSHIFT`s by the
-tangent table `D_800BA884`), its frame as in `func_8001D760`, and its
+tangent table `gTanTable`), its frame as in `func_8001D760`, and its
 slot's 0x44 (0x1555 or 0x1000). `Racer` has words at 0x148, 0x14C and
 0x170 now, `RacerSlot` one at 0x44, `Game` one at 0x34C and
 `RaceHolder` its kind at 0.

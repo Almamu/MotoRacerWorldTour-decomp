@@ -278,7 +278,7 @@ struct Config {
 extern Config D_800CC030;
 extern int D_800D489C;
 extern int D_800C9360;
-extern int D_800C873C, D_800C4938, D_800C8C68, D_800CBE90, D_800CBE94;
+extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;
 extern char D_800CAB78[]; // a text buffer of 64
 extern char D_800CAB78_la __asm__("D_800CAB78");
 extern char D_800CABB7;   // its last byte
@@ -815,7 +815,7 @@ int func_80040A24(Named *o, int *a) {
     func_8003F740((Scene *)o->m_A0);
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
-    D_800C8C68 = o->m_78;
+    gModels = o->m_78;
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     return 1;

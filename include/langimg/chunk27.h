@@ -292,7 +292,7 @@ extern void *D_800D6098;
 extern int D_800C89E8;
 extern Peer27 *D_800C886C;
 extern int D_800D5FCC[2]; // and D_800D5FD0
-extern int D_800C873C, D_800C4938, D_800C8C68, D_800CBE90, D_800CBE94;
+extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;
 extern char D_800C5BB8[], D_800C5BC8[];
 void func_800A67E8(int a);
 void func_8006C82C(void);

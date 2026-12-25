@@ -200,9 +200,9 @@ struct Line72 {
     u32 m_c2;
     u32 m_xy2;
 };
-extern int D_800C9F14;        // the spinner's size, 0 to 5
-extern int D_800C9F18;        // its step
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern int D_800C9F14;          // the spinner's size, 0 to 5
+extern int D_800C9F18;          // its step
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *func_800B5730(void *p, int size);
 typedef void (*Hook72)(void *p);

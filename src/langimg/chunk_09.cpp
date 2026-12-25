@@ -377,7 +377,7 @@ void func_80024168(Bike *b) {
     b->m_118 = m->m_28;
     if (D_800D5FD4 & 4) {
         b->m_118 = m->m_28 + 0xE000;
-        if (D_800C5E14 && D_800C5E14->m_378->m_10->m_state == 7) {
+        if (gRace && gRace->m_378->m_10->m_state == 7) {
             b->m_118 = m->m_28 + 0x1E000;
         }
     }
@@ -977,7 +977,7 @@ void func_800254F0(Bike *b) {
     }
     d = -b->m_motor->m_A0 * b->m_motor->m_148 / 4096;
     if (b->m_58) {
-        int st = D_800C5E14->m_378->m_10->m_state;
+        int st = gRace->m_378->m_10->m_state;
 
         /* two tests, not one range test */
         if (st != 6) {

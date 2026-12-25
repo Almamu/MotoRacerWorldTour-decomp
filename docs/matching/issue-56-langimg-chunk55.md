@@ -196,7 +196,7 @@ Two of the functions with nine saved registers, both parked:
   `h` declared before `flags` (the half height and the copy in `$a2` and
   `$a3`), the start matches. Left: the cell width's load (`$a2` in the
   original) and the last ordering table entry. Written `z = 1; if
-  (D_800CBDC4->m_04 <= z) z = D_800CBDC4->m_04 - 1;`, the end has the
+  (gOtBuffer->m_04 <= z) z = gOtBuffer->m_04 - 1;`, the end has the
   original's instructions (the 1 in a register, compared and scaled) but
   `z` and the length in each other's registers (17 off), not kept.
 - `func_800803C4` (61 off, unchanged): GCC 2.91's `global.c` explains the
@@ -249,8 +249,8 @@ Two of the functions with nine saved registers, both parked:
   with the other arm's add and drops the jump, as the original.
 - `func_8007F33C` with the same two changes: 30 to 19 aligned (prev still
   in `$a2`, the original's `$a3`).
-- `func_800806D4` (13 off): `z = 1; if (!(D_800CBDC4->m_04 > z)) z =
-  D_800CBDC4->m_04 - 1;` gives the original's shape for the last entry
+- `func_800806D4` (13 off): `z = 1; if (!(gOtBuffer->m_04 > z)) z =
+  gOtBuffer->m_04 - 1;` gives the original's shape for the last entry
   (the `1` and the result one register, its shift in the branch's slot)
   but 14 off: `z` (5 references) gets `$v1` before the length (3) in
   global alloc, the original the other way; no placement of `OPAQUE` in
@@ -331,7 +331,7 @@ Two of the functions with nine saved registers, both parked:
   `flags` loses its own priority, 100 aligned); `x0 = x` before the test
   instead of in both arms (73); code 1's colour as `0x64000000 | ...`, as
   two statements or through a local (77-79 on top of the split below).
-  `sweep.py greedy` found `ot = D_800CBDC0; ot += 1;` (the original's `$t3`
+  `sweep.py greedy` found `ot = gOt; ot += 1;` (the original's `$t3`
   for the load; 77 alone, the packet table then swaps with the icon's
   pointer) and three `do { } while (0)`s, 60 aligned together; not kept.
 - Left: `x0` and the space's width swap `$t9` and `$s0`: `x0` gets `$s0`
@@ -435,7 +435,7 @@ Two of the functions with nine saved registers, both parked:
   (`func_800826BC`'s first rectangle, `func_80071ED8`'s rotations), so
   the finding helped none of them.
 - `func_800806D4` (12 aligned): the last entry's index written in place,
-  `z = 1; if (D_800CBDC4->m_04 <= z) { z = D_800CBDC4->m_04 - 1; }`, gives
+  `z = 1; if (gOtBuffer->m_04 <= z) { z = gOtBuffer->m_04 - 1; }`, gives
   the original's single 1 (compared from its register, shifted in place
   after the label) where `OT_Z55(1)` loads 1 twice; but `z` (priority
   16667, 5 refs) then takes `$v1` before the length (6000), which the
@@ -454,9 +454,9 @@ Two of the functions with nine saved registers, both parked:
 
 - `func_8007F948` from 169 to 117 aligned (342 off): four `do`s, `cx = x;
   cx += ...` split, the end's store after its link (the link's asm reads
-  `p`, not `D_800C8C70`), `p += 5` after `adv`.
+  `p`, not `gPacketNext`), `p += 5` after `adv`.
 - `func_80080040` from 70 to 54 aligned (141 off by position, from 74):
-  seven `do`s, `ot = D_800CBDC0; ot += 1;`, `b0` after `t0`, `r[0]` last.
+  seven `do`s, `ot = gOt; ot += 1;`, `b0` after `t0`, `r[0]` last.
 - `func_800806D4` from 12 to 7 aligned (7 off), with a workaround. In
   wave 4m's in-place form (`z = 1; if (!(len > z)) z = len - 1;`) z had a
   preference for `$v1` (the shift's temporary, local-allocated first),
@@ -485,13 +485,13 @@ Two of the functions with nine saved registers, both parked:
 - `func_800806D4` (7 aligned): no change. The last link's temporaries:
   local alloc has the block's six quantities qsorted (no sort-of-three
   issue), with `_l`/`_p` first after the sum (20000 each) and the end's
-  copy (`D_800C8C70` read for `+= 2`, 3333) last. The original's
+  copy (`gPacketNext` read for `+= 2`, 3333) last. The original's
   `$a2`/`$a1`/`$v1` needs the copy placed first and `$a0` busy at the
   asm, and `z` (`$a0`) is a global pseudo, so the widened lives can't
   see it. The macro's `p` given as the block's `p`, as a local `q`, the
-  sum through `ot`, and `D_800C8C70 = p + 2`: all worse. For the len
+  sum through `ot`, and `gPacketNext = p + 2`: all worse. For the len
   workaround: `z = len; z--`, `--len`, `len + -1`, a reread of
-  `D_800CBDC4->m_04`, `do`s around the arm or its test, and the shift
+  `gOtBuffer->m_04`, `do`s around the arm or its test, and the shift
   as a temporary all give 14 (the asms' 7 references are needed).
 - `func_8007F948` (117): the `do`s one at a time, none better. Its
   difference is which values are spilled (the original keeps two zeroed

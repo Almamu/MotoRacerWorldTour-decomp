@@ -326,7 +326,7 @@ struct Game {
     u8 m_350[0x28];
     RaceHolder *m_378;
 };
-extern Game *D_800C5E14;
+extern Game *gRace;
 extern int D_800D5FD4;
 extern u8 D_800C4D60[]; // the bike's vtable
 

@@ -178,13 +178,13 @@ void func_8002A7A0(Bike *b, int steer, int f) {
         b->m_43D = 0;
         if (!D_800D5F30) {
             b->m_43D = 1;
-        } else if (D_800C5E14->m_378->m_10->m_state == 6) {
+        } else if (gRace->m_378->m_10->m_state == 6) {
             b->m_43D = 1;
         }
     } else {
         if (b->m_411) {
             if (f) {
-                if (D_800C5E14->m_378->m_10->m_state == 6) {
+                if (gRace->m_378->m_10->m_state == 6) {
                     int a = abs(steer);
                     int g, c;
 
@@ -231,7 +231,7 @@ void func_8002A7A0(Bike *b, int steer, int f) {
         } else if (!b->m_43D) {
             b->m_400 -= b->m_400 / 8;
         }
-        if (D_800C5E14->m_378->m_10->m_state == 6 && !b->m_43D) {
+        if (gRace->m_378->m_10->m_state == 6 && !b->m_43D) {
             b->m_43D = 1;
         }
     }
@@ -343,7 +343,7 @@ void func_8002ABE8(Bike *b) {
     }
     flat = 0;
     s = -n.vy;
-    if (D_800C5E14->m_378->m_10->m_state == 6 && b->m_149) {
+    if (gRace->m_378->m_10->m_state == 6 && b->m_149) {
         s += 0x1000;
         s <<= 2;
         s = Clamp1(s) - 0x1000;

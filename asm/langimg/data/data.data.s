@@ -136,14 +136,14 @@ dlabel D_800B8788
     /* A7074 800B8864 01000000 */ .word 0x00000001
 enddlabel D_800B8788
 
-nonmatching D_800B8868
+nonmatching gDrawBuffer
 
-dlabel D_800B8868
+dlabel gDrawBuffer
     /* A7078 800B8868 */ .byte 0x00
     /* A7079 800B8869 */ .byte 0x00
     /* A707A 800B886A */ .byte 0x00
     /* A707B 800B886B */ .byte 0x00
-enddlabel D_800B8868
+enddlabel gDrawBuffer
 
 nonmatching D_800B886C
 
@@ -176,9 +176,9 @@ dlabel D_800B887C
     /* A7090 800B8880 00000000 */ .word 0x00000000
 enddlabel D_800B887C
 
-nonmatching D_800B8884
+nonmatching gAcosTable
 
-dlabel D_800B8884
+dlabel gAcosTable
     /* A7094 800B8884 */ .short 0x0800
     /* A7096 800B8886 */ .short 0x07EB
     /* A7098 800B8888 */ .short 0x07E3
@@ -4275,11 +4275,11 @@ dlabel D_800B8884
     /* A908E 800BA87E */ .short 0x0023
     /* A9090 800BA880 */ .short 0x001C
     /* A9092 800BA882 */ .short 0x0014
-enddlabel D_800B8884
+enddlabel gAcosTable
 
-nonmatching D_800BA884
+nonmatching gTanTable
 
-dlabel D_800BA884
+dlabel gTanTable
     /* A9094 800BA884 */ .short 0x0000
     /* A9096 800BA886 */ .short 0x0006
     /* A9098 800BA888 */ .short 0x000C
@@ -8376,7 +8376,7 @@ dlabel D_800BA884
     /* AB08E 800BC87E */ .short 0xFFEE
     /* AB090 800BC880 */ .short 0xFFF4
     /* AB092 800BC882 */ .short 0xFFFA
-enddlabel D_800BA884
+enddlabel gTanTable
 
 nonmatching D_800BC884
 
@@ -12265,11 +12265,11 @@ dlabel D_800BF390
     /* ADBAC 800BF39C 00000000 */ .word 0x00000000
 enddlabel D_800BF390
 
-nonmatching D_800BF3A0
+nonmatching gSinCosTable
 
-dlabel D_800BF3A0
+dlabel gSinCosTable
     /* ADBB0 800BF3A0 */ .short 0x0000
-enddlabel D_800BF3A0
+enddlabel gSinCosTable
 
 nonmatching D_800BF3A2
 

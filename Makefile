@@ -84,7 +84,7 @@ langimg.chunk_06_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_
 langimg.chunk_07_GCC  := 2.91.66-psx
 langimg.chunk_07_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CA960
 langimg.chunk_08_GCC  := 2.91.66-psx
-# chunk_08 with split addresses: func_80021154 loads D_800BF3A0 as lui %hi and addiu %lo apart.
+# chunk_08 with split addresses: func_80021154 loads gSinCosTable as lui %hi and addiu %lo apart.
 langimg.chunk_08_CFLAGS :=
 langimg.chunk_08_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_09_GCC  := 2.91.66-psx
@@ -132,13 +132,13 @@ langimg.chunk_71_CFLAGS := -fno-cse-follow-jumps
 langimg.chunk_71_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C9CE0,D_800C9CE4,D_800C9CE8,D_800C9CE9,D_800C9F00,D_800CBF18,D_800CBF20
 langimg.chunk_60_GCC  := 2.91.66-psx
 langimg.chunk_60_CFLAGS := -fmove-all-movables
-langimg.chunk_60_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8C6C,D_800C8C70,D_800C8C74,D_800C8C78,D_800C8D2C,D_800C8D30,D_800C8D31
+langimg.chunk_60_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
 langimg.chunk_60b_GCC  := 2.91.66-psx
 langimg.chunk_60b_CFLAGS := -fmove-all-movables
-langimg.chunk_60b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8C6C,D_800C8C70,D_800C8C74,D_800C8C78,D_800C8D2C,D_800C8D30,D_800C8D31
+langimg.chunk_60b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
 langimg.chunk_60c_GCC  := 2.91.66-psx
 langimg.chunk_60c_CFLAGS := -fmove-all-movables
-langimg.chunk_60c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C8C6C,D_800C8C70,D_800C8C74,D_800C8C78,D_800C8D2C,D_800C8D30,D_800C8D31
+langimg.chunk_60c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPacketStart,gPacketNext,D_800C8C74,gPacketSize,D_800C8D2C,D_800C8D30,D_800C8D31
 langimg.chunk_51_GCC  := 2.91.66-psx
 langimg.chunk_51_CFLAGS := -fexceptions
 langimg.chunk_51_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info --small-externs=D_800C885C,D_800C885D,D_800C8860,D_800C8861,D_800C8862,D_800C8868,D_800C8870,D_800CBC90

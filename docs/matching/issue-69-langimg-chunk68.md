@@ -118,14 +118,14 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
     the pointer is read: the original reads the buffer before the stores.
   - The ticks' draw mode as in matching_techniques.md's "a draw mode just
     past a primitive", the link reading the global; then `r = q; q += 2;
-    D_800C8C70 = (u8 *)q; r[2] = 0x03000000;` for the line after it: the
+    gPacketNext = (u8 *)q; r[2] = 0x03000000;` for the line after it: the
     original's copy of the old pointer for the line's tag.
   - The curve's and the frame's links as `ADD_PRIM_E` (a sweep of all 256
     `ADD_PRIM`/`ADD_PRIM_E` combinations: 122 to 108).
-- Left: the original reads `D_800C8C70` again for the ticks' last link
+- Left: the original reads `gPacketNext` again for the ticks' last link
   (`lw $t9`), after the line's four stores through the new pointer; GCC
   knows it is still the pointer it stored and links a copy, one temporary
-  fewer, which moves the loops' constants by one register. `D_800C8C70 +=
+  fewer, which moves the loops' constants by one register. `gPacketNext +=
   8` and a read back, the stores through the global, the tag through the
   new pointer, a `"memory"` clobber on the link: all worse. A permuter run
   (several thousand iterations) found nothing real.
@@ -133,7 +133,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 ## Group 5, wave 8
 
 - `func_8009AA2C` from 81 to 73 off, still parked. The ticks' last link
-  now reads `D_800C8C70` again, as the original: the line's tag is stored
+  now reads `gPacketNext` again, as the original: the line's tag is stored
   through a pointer variable (`u32 *t = r + 2; *t = 0x03000000;`). As
   `r[2]` the store is marked as in a struct, and GCC 2's alias heuristic
   takes such a store as unable to change a scalar global
@@ -262,8 +262,8 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   register, the same (40 to 46). In the original `p` and the line are in
   `$v1` and the copy in `$a2`: as if the copy were global and the two
   pointers one local that dies once. Also no better: `r` read back from
-  the global (`r = (u32 *)D_800C8C70; p = r + 2;`), `p = r + 2` in place
-  of `p += 2`, the step as `D_800C8C70 += 8` with `p` read back (127
+  the global (`r = (u32 *)gPacketNext; p = r + 2;`), `p = r + 2` in place
+  of `p += 2`, the step as `gPacketNext += 8` with `p` read back (127
   off).
 - The four squared lengths (`func_8009923C` 17, `func_8009931C`
   matching, `func_800993C8` 8, `func_80099454` 18 aligned) with other
@@ -282,7 +282,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   function-scope `r` (the frame's) in both loops: with `p += 2` (one `p`)
   or `p = r + 2`, 48 aligned (`p` dies twice and goes to global alloc,
   `$a3`); with the first packet's pointer apart from the line's (`p0 =
-  D_800C8C70; ... r = p0; p = r + 2;`), every instruction the original's
+  gPacketNext; ... r = p0; p = r + 2;`), every instruction the original's
   (`addiu` from the copy) but `p0` in `$a1`, `r` in `$t1` and `p` in `$a2`
   (88). The same split with block-local `r`: 14 aligned.
 

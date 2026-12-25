@@ -285,7 +285,7 @@ int func_800773E8(U51 *o) {
         int b = o->m_30;
 
         if (a || b) {
-            int *t = D_800C8C68->m_items[o->m_38];
+            int *t = gModels->m_items[o->m_38];
 
             if (!a) {
                 a = b;
@@ -349,7 +349,7 @@ void func_8007759C(Mesh51 *o, int a, int b, int c, int d) {
             int i = o->m_3C - 1;
             int *idx = &o->m_40[i];
             SVECTOR *out = &o->m_44[i];
-            Pt51 *pts = ((Mdl51 *)D_800C8C68->m_items[o->m_38])->m_04->m_18;
+            Pt51 *pts = ((Mdl51 *)gModels->m_items[o->m_38])->m_04->m_18;
 
             do {
                 int k = *idx--;
@@ -381,7 +381,7 @@ void func_800776F0(Mesh51 *o) {
         SVECTOR *from = &o->m_28->m_14[i];
         SVECTOR *out = &o->m_44[i];
         int *idx = &o->m_40[i];
-        SVECTOR *pts = (SVECTOR *)((Mdl51 *)D_800C8C68->m_items[o->m_38])->m_04->m_18;
+        SVECTOR *pts = (SVECTOR *)((Mdl51 *)gModels->m_items[o->m_38])->m_04->m_18;
 
         do {
             int k = *idx--;
@@ -418,7 +418,7 @@ void func_80077844(Mesh51 *o) {
     int i = o->m_3C - 1;
     int *idx = &o->m_40[i];
     SVECTOR *out = &o->m_44[i];
-    Pt51 *pts = ((Mdl51 *)D_800C8C68->m_items[o->m_38])->m_04->m_18;
+    Pt51 *pts = ((Mdl51 *)gModels->m_items[o->m_38])->m_04->m_18;
 
     do {
         int k = *idx--;
@@ -454,7 +454,7 @@ int func_8007792C(Mesh51 *o) {
                 SVECTOR *pa = &a;
                 int i = o->m_3C - 1;
                 SVECTOR *from = &src->m_14[i];
-                SVECTOR *pts = (SVECTOR *)((Mdl51 *)D_800C8C68->m_items[o->m_38])->m_04->m_18;
+                SVECTOR *pts = (SVECTOR *)((Mdl51 *)gModels->m_items[o->m_38])->m_04->m_18;
                 int *idx = &o->m_40[i];
 
                 do {
@@ -480,7 +480,7 @@ int func_8007792C(Mesh51 *o) {
                 int i = o->m_3C - 1;
                 SVECTOR *from = &src->m_14[i];
                 SVECTOR *off = &o->m_44[i];
-                SVECTOR *pts = (SVECTOR *)((Mdl51 *)D_800C8C68->m_items[o->m_38])->m_04->m_18;
+                SVECTOR *pts = (SVECTOR *)((Mdl51 *)gModels->m_items[o->m_38])->m_04->m_18;
                 int *idx = &o->m_40[i];
 
                 do {
@@ -580,7 +580,7 @@ int func_80077BE4(UiTexture *t, int align, int x, int y) {
         y -= h;
         break;
     }
-    p = (u_long *)D_800C8C70;
+    p = (u_long *)gPacketNext;
     p[0] = 0x04000000;
     if (D_800C885C & 8) {
         if (D_800C885C & 4) {
@@ -622,13 +622,13 @@ int func_80077BE4(UiTexture *t, int align, int x, int y) {
     {
         int z = 1;
 
-        if (z >= D_800CBDC4->len) {
-            z = D_800CBDC4->len - 1;
+        if (z >= gOtBuffer->len) {
+            z = gOtBuffer->len - 1;
         }
 
-        ADD_PRIM_E(D_800CBDC0 + z, D_800C8C70);
+        ADD_PRIM_E(gOt + z, gPacketNext);
     }
-    D_800C8C70 += 0x14;
+    gPacketNext += 0x14;
     {
         u16 *tp = &t->tpage;
 
@@ -636,7 +636,7 @@ int func_80077BE4(UiTexture *t, int align, int x, int y) {
         *tp |= (D_800C885C & 3) << 5;
     }
     {
-        u_long *q = (u_long *)D_800C8C70;
+        u_long *q = (u_long *)gPacketNext;
 
         q[0] = 0x01000000;
         q[1] = (t->tpage & 0x1FF) | 0xE1000200;
@@ -644,13 +644,13 @@ int func_80077BE4(UiTexture *t, int align, int x, int y) {
     {
         int z = 1;
 
-        if (z >= D_800CBDC4->len) {
-            z = D_800CBDC4->len - 1;
+        if (z >= gOtBuffer->len) {
+            z = gOtBuffer->len - 1;
         }
 
-        ADD_PRIM_E(D_800CBDC0 + z, D_800C8C70);
+        ADD_PRIM_E(gOt + z, gPacketNext);
     }
-    D_800C8C70 += 8;
+    gPacketNext += 8;
     return 1;
 }
 
@@ -693,7 +693,7 @@ int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int sca
     }
     t->tpage &= ~0x60;
     t->tpage |= (D_800C885C & 3) << 5;
-    p = (u_long *)D_800C8C70;
+    p = (u_long *)gPacketNext;
     p[0] = 0x09000000;
     if (D_800C885C & 8) {
         if (D_800C885C & 4) {
@@ -740,13 +740,13 @@ int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int sca
     {
         int z = 1;
 
-        if (z >= D_800CBDC4->len) {
-            z = D_800CBDC4->len - 1;
+        if (z >= gOtBuffer->len) {
+            z = gOtBuffer->len - 1;
         }
 
-        ADD_PRIM_E(D_800CBDC0 + z, D_800C8C70);
+        ADD_PRIM_E(gOt + z, gPacketNext);
     }
-    D_800C8C70 += 0x28;
+    gPacketNext += 0x28;
     return 1;
 }
 
@@ -1095,7 +1095,7 @@ Scr51 *func_80078CEC(A51 *o) {
         s = l->m_18[l->m_34];
         c = s->m_9C;
         D_800C8D90 = (UiScreen *)s;
-        D_800C8864 = c;
+        gCamera = c;
         x = (s->m_00 << 16) + (s->m_08 << 15) + 0x8000;
         y = (s->m_04 << 16) + (s->m_0C << 15) + 0x8000;
         GTE_CTC2(x, 24);

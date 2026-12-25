@@ -1061,7 +1061,7 @@ struct Backdrop64 {
     int m_20;
     int m_24;
 };
-extern Cam64 *D_800C8864;
+extern Cam64 *gCamera;
 void BackdropMatrix(Backdrop64 *o, MATRIX *m);
 }
 
@@ -1089,8 +1089,8 @@ void BackdropMatrix(Backdrop64 *o, MATRIX *m) {
     int x, y, z;
 
     ZeroVec64(&c);
-    if (D_800C8864) {
-        CopyVec64(&c, &D_800C8864->m_F8);
+    if (gCamera) {
+        CopyVec64(&c, &gCamera->m_F8);
     }
     x = c.m_00 - o->m_posX;
     y = c.m_04 - o->m_posY;
@@ -1312,10 +1312,10 @@ void BackdropDrawFace(void *o, Face64 *f) {
     v++;
     n -= 2;
     abr = (int)(fl << 19) >> 30;
-    pk = D_800C8C70;
+    pk = gPacketNext;
     tp = f->m_tpage;
     cl = f->m_clut;
-    ot0 = D_800CBDC0;
+    ot0 = gOt;
     if (fl & 1) {
         if (gour) {
             do {
@@ -1433,5 +1433,5 @@ void BackdropDrawFace(void *o, Face64 *f) {
             } while (--n);
         }
     }
-    D_800C8C70 = pk;
+    gPacketNext = pk;
 }

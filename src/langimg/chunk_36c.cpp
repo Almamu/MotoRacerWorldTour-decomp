@@ -223,7 +223,7 @@ struct Own36 {
     Slot36 m_C74[2];
 };
 
-extern Game36 *D_800C5E14;
+extern Game36 *gRace;
 extern int D_800C8A70[];
 extern void *D_800CB478;
 extern int D_800D5F6C;
@@ -292,7 +292,7 @@ int func_80059ECC(Own36 *o) {
 
     for (i = 0; i < 5; b++, i++) {
         if (((b->m_00 >> 6) & 1) && b->m_00b[1] == 1 && (int)(b->m_00 << 26) >> 27 == 1 &&
-            D_800C5E14->m_378->m_10->m_52C != 6 && D_800C5E14->m_378->m_10->m_52C != 5 &&
+            gRace->m_378->m_10->m_52C != 6 && gRace->m_378->m_10->m_52C != 5 &&
             o->m_378->m_1DF4 < -4000 && !b->m_360) {
             b->m_327 = 25;
         }

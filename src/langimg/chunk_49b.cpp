@@ -216,7 +216,7 @@ void func_80099D48(Vec49 *v, int s);
 Vec49 *func_800997D0(Vec49 *v, Vec49 *a);
 Vec49 *func_800998D0(Vec49 *out, Vec49 *a, Vec49 *b);
 int func_8009923C(Vec49 *v);
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t);
 void func_80063C60(Pos49 *o, u8 *p, Vec49 *v, int a, int k, int b, int d);
 void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t);

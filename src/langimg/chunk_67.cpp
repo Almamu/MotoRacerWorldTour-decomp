@@ -47,8 +47,8 @@ extern Time67 D_800D6124;
                      : "=r"(lo), "=r"(hi) \
                      : "r"(x))
 extern int D_800C8D98; // a table
-extern SinCos67 D_800BF3A0[];
-extern u16 D_800B8884[]; // an arc cosine table
+extern SinCos67 gSinCosTable[];
+extern u16 gAcosTable[]; // an arc cosine table
 int ratan2(long y, long x);
 int func_80097944(u32 lo, u32 hi, u32 d);
 int func_80097B7C(u32 lo, u32 hi);
@@ -566,7 +566,7 @@ Mat67 *func_80097D08(Mat67 *m, Vec67 *a, Vec67 *b) {
 void func_80097E4C(Mat67 *m, int ax, int ay, int az) {
     int r4;
     int r5;
-    SinCos67 *t = D_800BF3A0;
+    SinCos67 *t = gSinCosTable;
     SinCos67 *e;
     int sx, cx, sy, cy, sz, cz;
     int v, w;
@@ -630,7 +630,7 @@ void func_80097E4C(Mat67 *m, int ax, int ay, int az) {
 void func_80097F68(Mat67 *m, SVec67 *r) {
     int r4;
     int r5;
-    SinCos67 *t = D_800BF3A0;
+    SinCos67 *t = gSinCosTable;
     SinCos67 *e;
     int sx, cx, sy, cy, sz, cz;
     int x, y;
@@ -864,7 +864,7 @@ Mat67 *func_80098354(Mat67 *m, Mat67 *s) {
 
 /* The angles of a rotation matrix. */
 SVec67 *func_80098418(Mat67 *m, SVec67 *r) {
-    r->x = 0x400 - D_800B8884[(0x1000 - m->m[1][2]) >> 1];
+    r->x = 0x400 - gAcosTable[(0x1000 - m->m[1][2]) >> 1];
     r->y = ratan2(m->m[0][2], m->m[2][2]);
     r->z = ratan2(m->m[1][0], m->m[1][1]);
     return r;
@@ -1087,12 +1087,12 @@ Vec67 *func_8009887C(Vec67 *v, Vec67 *out) {
 
 /* v scaled by the sine of a, the cosine in the fourth short. */
 SVec67 *func_80098968(SVec67 *d, Vec67 *v, int a) {
-    int sn = D_800BF3A0[(a >> 1) & 0xFFF].s;
+    int sn = gSinCosTable[(a >> 1) & 0xFFF].s;
 
     d->x = v->x * sn >> 12;
     d->y = v->y * sn >> 12;
     d->z = v->z * sn >> 12;
-    d->pad = D_800BF3A0[(a >> 1) & 0xFFF].c;
+    d->pad = gSinCosTable[(a >> 1) & 0xFFF].c;
     return d;
 }
 

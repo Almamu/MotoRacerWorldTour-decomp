@@ -170,7 +170,7 @@ void func_8001F7E4(Particles *ps) {
         return;
     }
     e = ps->m_items;
-    cam = D_800C8864;
+    cam = gCamera;
     GTE_SET_ROT_VA(&cam->m_view);
     do {
         lens = cam->m_lens;
@@ -178,10 +178,10 @@ void func_8001F7E4(Particles *ps) {
     k = lens->m_1C << 16;
     GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
     do {
-        len = D_800CBDC4->len;
+        len = gOtBuffer->len;
         cx = cam->m_pos.vx;
-        ot = D_800CBDC0;
-        p = (u_long *)D_800C8C70;
+        ot = gOt;
+        p = (u_long *)gPacketNext;
     } while (0);
     cy = cam->m_pos.vy;
     cz = cam->m_pos.vz;
@@ -322,7 +322,7 @@ void func_8001F7E4(Particles *ps) {
         }
         n++;
     }
-    D_800C8C70 = (u8 *)p;
+    gPacketNext = (u8 *)p;
     ps->m_4B0E = n;
 }
 #else
@@ -334,7 +334,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
  * as its twin func_8001FEE4 (the same code where the two originals are the
  * same); the count's li goes up among the prologue's stores. */
 void func_8001FCC8(Particles *ps) {
-    Camera *cam = D_800C8864;
+    Camera *cam = gCamera;
     CameraLens *lens;
     int k;
     int code;
@@ -360,9 +360,9 @@ void func_8001FCC8(Particles *ps) {
         GTE_SET_ZSF(k / ((lens->m_14 << 12) + h), k / (lens->m_14 << 13));
     }
     code = 0x40FFFFFF;
-    ot = D_800CBDC0;
-    p = (u_long *)D_800C8C70;
-    len = D_800CBDC4->len;
+    ot = gOt;
+    p = (u_long *)gPacketNext;
+    len = gOtBuffer->len;
     cx = cam->m_pos.vx;
     cy = cam->m_pos.vy;
     cz = cam->m_pos.vz;
@@ -430,13 +430,13 @@ void func_8001FCC8(Particles *ps) {
         n++;
     }
     ps->m_4B0E = n;
-    D_800C8C70 = (u8 *)p;
+    gPacketNext = (u8 *)p;
 }
 
 /* The lines queued for the frame drawn (LINE_F2, white) as func_8001FCC8
  * draws the particles, and the queue emptied. */
 void func_8001FEE4(Particles *ps) {
-    Camera *cam = D_800C8864;
+    Camera *cam = gCamera;
     CameraLens *lens;
     int count = ps->m_nlines;
     int k;
@@ -460,9 +460,9 @@ void func_8001FEE4(Particles *ps) {
         GTE_SET_ZSF(k / ((lens->m_14 << 12) + h), k / (lens->m_14 << 13));
     }
     code = 0x40FFFFFF;
-    len = D_800CBDC4->len;
-    p = (u_long *)D_800C8C70;
-    ot = D_800CBDC0;
+    len = gOtBuffer->len;
+    p = (u_long *)gPacketNext;
+    ot = gOt;
     cx = cam->m_pos.vx;
     cy = cam->m_pos.vy;
     cz = cam->m_pos.vz;
@@ -523,7 +523,7 @@ void func_8001FEE4(Particles *ps) {
         p += 4;
     }
     ps->m_nlines = 0;
-    D_800C8C70 = (u8 *)p;
+    gPacketNext = (u8 *)p;
 }
 
 void func_800200E4(void) {
@@ -833,9 +833,9 @@ void func_80020AE4(NodePool *p, u8 *seen) {
     NodeSlot *s = p->m_slots;
     int i = 200;
     int far = r->m_15C >> 8;
-    int cx = D_800C8864->m_pos.vx;
-    int cy = D_800C8864->m_pos.vy;
-    int cz = D_800C8864->m_pos.vz;
+    int cx = gCamera->m_pos.vx;
+    int cy = gCamera->m_pos.vy;
+    int cz = gCamera->m_pos.vz;
 
     func_8001DFD8(r, 0);
     do {

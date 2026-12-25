@@ -70,8 +70,8 @@ glabel func_8001B974
     /* A288 8001BA78 240026AE */   sw        $a2, 0x24($s1)
     /* A28C 8001BA7C 2190C002 */  addu       $s2, $s6, $zero
     /* A290 8001BA80 2180A002 */  addu       $s0, $s5, $zero
-    /* A294 8001BA84 0C80023C */  lui        $v0, %hi(D_800BF3A0)
-    /* A298 8001BA88 A0F35524 */  addiu      $s5, $v0, %lo(D_800BF3A0)
+    /* A294 8001BA84 0C80023C */  lui        $v0, %hi(gSinCosTable)
+    /* A298 8001BA88 A0F35524 */  addiu      $s5, $v0, %lo(gSinCosTable)
     /* A29C 8001BA8C 0200B726 */  addiu      $s7, $s5, 0x2
   .L8001BA90:
     /* A2A0 8001BA90 1400228E */  lw         $v0, 0x14($s1)
@@ -142,10 +142,10 @@ glabel func_8001B974
     /* A39C 8001BB8C 3C0023AE */   sw        $v1, 0x3C($s1)
     /* A3A0 8001BB90 14003226 */  addiu      $s2, $s1, 0x14
     /* A3A4 8001BB94 2180C002 */  addu       $s0, $s6, $zero
-    /* A3A8 8001BB98 0C80093C */  lui        $t1, %hi(D_800BF3A0)
+    /* A3A8 8001BB98 0C80093C */  lui        $t1, %hi(gSinCosTable)
     /* A3AC 8001BB9C 04001E24 */  addiu      $fp, $zero, 0x4
     /* A3B0 8001BBA0 FFFF1524 */  addiu      $s5, $zero, -0x1
-    /* A3B4 8001BBA4 A0F33625 */  addiu      $s6, $t1, %lo(D_800BF3A0)
+    /* A3B4 8001BBA4 A0F33625 */  addiu      $s6, $t1, %lo(gSinCosTable)
     /* A3B8 8001BBA8 0200D726 */  addiu      $s7, $s6, 0x2
   .L8001BBAC:
     /* A3BC 8001BBAC 2C00228E */  lw         $v0, 0x2C($s1)
@@ -569,11 +569,11 @@ glabel func_8001B974
     /* A9CC 8001C1BC 80100200 */  sll        $v0, $v0, 2
     /* A9D0 8001C1C0 21104900 */  addu       $v0, $v0, $t1
     /* A9D4 8001C1C4 00004384 */  lh         $v1, 0x0($v0)
-    /* A9D8 8001C1C8 0C800A3C */  lui        $t2, %hi(D_800BF3A0)
+    /* A9D8 8001C1C8 0C800A3C */  lui        $t2, %hi(gSinCosTable)
     /* A9DC 8001C1CC 1000A3AF */  sw         $v1, 0x10($sp)
     /* A9E0 8001C1D0 040060AE */  sw         $zero, 0x4($s3)
     /* A9E4 8001C1D4 1000A294 */  lhu        $v0, 0x10($a1)
-    /* A9E8 8001C1D8 A0F34A25 */  addiu      $t2, $t2, %lo(D_800BF3A0)
+    /* A9E8 8001C1D8 A0F34A25 */  addiu      $t2, $t2, %lo(gSinCosTable)
     /* A9EC 8001C1DC FF0F4230 */  andi       $v0, $v0, 0xFFF
     /* A9F0 8001C1E0 80100200 */  sll        $v0, $v0, 2
     /* A9F4 8001C1E4 21104A00 */  addu       $v0, $v0, $t2

@@ -223,7 +223,7 @@ struct Game60 {
     u8 m_00[0xC70];
     Tbl60 *m_C70;
 };
-extern Game60 *D_800C5E14;
+extern Game60 *gRace;
 // What func_8008A70C is given: the entry's index at 0xA
 struct Want60 {
     u8 m_00[0xA];
@@ -241,9 +241,9 @@ struct Hold60 {
     u8 m_4C[0x10];
 };
 
-extern int D_800C8C6C, D_800C8C70, D_800C8C74, D_800C8C78;
+extern int gPacketStart, gPacketNext, D_800C8C74, gPacketSize;
 extern VtEntry D_800C8C7C[], D_800C8CC4[]; // vtables
-extern s8 D_800B8868;
+extern s8 gDrawBuffer;
 void __builtin_delete(void *p);
 void func_800961A0(void *a);
 void func_80089A3C(void *p);
@@ -280,9 +280,9 @@ void *func_800B5990(int n, int size);
 void ClearOTagR(int *ot, int n);
 void *memset(void *p, int c, size_t n);
 int func_8009574C(Item60 *o, int a);
-extern Virt60 *D_800CBDC4;
-extern int D_800CBDC0;
-extern int D_800C8C70_far; // D_800C8C70 by its second name, not one of the small globals
+extern Virt60 *gOtBuffer;
+extern int gOt;
+extern int gPacketNext_far; // gPacketNext by its second name, not one of the small globals
 
 void func_80089AA4(Pieces60 *o);
 Hold60 *func_8008A06C(Hold60 *h);
@@ -291,7 +291,7 @@ void func_800899C4(Pieces60 *o, int n, int size);
 void func_80089C7C(Ids60 *o);
 int func_800898C4(Buf60 *b);
 void func_800893E8(Proj60 *p);
-extern short D_800BA884[];
+extern short gTanTable[];
 long ratan2(long y, long x);
 int func_80089354(Menu60 *m, int a);
 int *func_8008965C(Buf60 *b);
@@ -349,10 +349,10 @@ int func_80089200(Menu60 *m, int dir) {
 
 /* An entry chosen: its object's virtual call 5. */
 int func_800892DC(Menu60 *m, int i) {
-    D_800CBDC4 = m->m_items[i]->m_98;
-    D_800CBDC0 = VCALL(D_800CBDC4, 5);
+    gOtBuffer = m->m_items[i]->m_98;
+    gOt = VCALL(gOtBuffer, 5);
     m->m_34 = i;
-    return D_800CBDC0 != 0;
+    return gOt != 0;
 }
 
 int func_80089354(Menu60 *m, int a) {
@@ -380,16 +380,16 @@ void func_800893E8(Proj60 *p) {
     p->m_30 = p->m_10;
     p->m_2C = p->m_0C;
     p->m_40 = a;
-    t = (p->m_08 << 12) / (D_800BA884[(p->m_10 / 2) & 0xFFF] * 2);
+    t = (p->m_08 << 12) / (gTanTable[(p->m_10 / 2) & 0xFFF] * 2);
     p->m_3C = t;
     p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
     p->m_4C = (p->m_40 * p->m_40) >> 16;
-    p->m_48 = (D_800BA884[(p->m_30 / 2) & 0xFFF] << 8) / D_800BA884[(p->m_34 / 2) & 0xFFF];
+    p->m_48 = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
 }
 
 Buf60 *func_80089508(Buf60 *b) {
     b->m_vt = D_800C8C7C;
-    D_800C8C6C = 0;
+    gPacketStart = 0;
     b->m_10 = 0;
     b->m_04 = 0;
     b->m_08 = 0;
@@ -410,15 +410,15 @@ int func_800895A0(int a, int b) {
     if (!a) {
         return 0;
     }
-    D_800C8C6C = a;
-    D_800C8C78 = b;
+    gPacketStart = a;
+    gPacketSize = b;
     return func_800895D8();
 }
 
 int func_800895D8(void) {
     D_800C8C74 = 0;
-    D_800C8C70 = D_800C8C6C;
-    return D_800C8C6C != 0;
+    gPacketNext = gPacketStart;
+    return gPacketStart != 0;
 }
 
 int func_800895EC(Buf60 *b) {
@@ -426,7 +426,7 @@ int func_800895EC(Buf60 *b) {
         free(b->m_10);
         b->m_10 = 0;
     }
-    D_800C8C6C = 0;
+    gPacketStart = 0;
     return 1;
 }
 
@@ -454,7 +454,7 @@ int *func_800896D0(Buf60 *b) {
     int *r = 0;
 
     if (b->m_10 && b->m_00 && b->m_00 == 1) {
-        r = b->m_10 + b->m_0C * D_800B8868;
+        r = b->m_10 + b->m_0C * gDrawBuffer;
     }
     return r;
 }
@@ -463,7 +463,7 @@ int *func_80089720(Buf60 *b) {
     int *r = 0;
 
     if (b->m_10) {
-        r = b->m_10 + b->m_0C * D_800B8868 + b->m_0C - 1;
+        r = b->m_10 + b->m_0C * gDrawBuffer + b->m_0C - 1;
     }
     return r;
 }
@@ -472,7 +472,7 @@ int *func_80089764(Buf60 *b, int i) {
     int *r = 0;
 
     if (b->m_10) {
-        r = b->m_10 + b->m_08 + b->m_0C * D_800B8868 + i;
+        r = b->m_10 + b->m_08 + b->m_0C * gDrawBuffer + i;
     }
     return r;
 }
@@ -508,7 +508,7 @@ int func_800897FC(Buf60 *b, int a, int n) {
     return r;
 }
 
-/* The frame's ordering table cleared. D_800C8C70 is read here with lui and
+/* The frame's ordering table cleared. gPacketNext is read here with lui and
  * lw into one register, not through $gp as elsewhere in the file: through its
  * second name, declared as a small object, GCC reads it $gp-relative and
  * maspsx (the name not being one of the chunk's small globals) expands that
@@ -520,9 +520,9 @@ int func_800898C4(Buf60 *b) {
     if (!b->m_10) {
         return 0;
     }
-    ClearOTagR(b->m_10 + b->m_0C * D_800B8868, b->m_0C);
+    ClearOTagR(b->m_10 + b->m_0C * gDrawBuffer, b->m_0C);
     func_800895D8();
-    r = D_800C8C70_far;
+    r = gPacketNext_far;
     return r != 0;
 }
 
@@ -876,7 +876,7 @@ void func_8008A250(Win60 *o) {
     if (t < b) {
         t = b;
     }
-    if (((Game60b *)D_800C5E14)->m_378->m_00 == 0x80) {
+    if (((Game60b *)gRace)->m_378->m_00 == 0x80) {
         f = D_800C8D31;
     } else {
         f = D_800C8D30;

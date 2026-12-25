@@ -73,7 +73,7 @@ globals.
   the primitives' size kept, `DrawOTag`, the buffer flipped) is parked 32
   off: the first 75 instructions match with `ok = 1` set after `DrawSync`
   and compared with as the `1` of the mode's test; the original then loads
-  the primitives' end (`D_800C8C70`) before their start, GCC the start.
+  the primitives' end (`gPacketNext`) before their start, GCC the start.
 - `func_800798FC` (the drawing area's two packets, 0xE3 and 0xE4, linked at
   the ordering table's last entry, offset by the buffer unless 0x15C is
   set) is parked 127 off: the original builds each global's high half
@@ -92,7 +92,7 @@ globals.
 
 `func_80079438` went from 29 off to 4 with the result set to 0 after the
 first call (`int ok = f(...); r = 0; if (ok) r = ...;`) and the global
-written first in the product (`D_800B8868[0] * g->m_24`). Left: the
+written first in the product (`gDrawBuffer[0] * g->m_24`). Left: the
 argument's temporaries (the original loads `m_24` into `$a1` and `m_28`
 into `$v0`).
 
@@ -130,7 +130,7 @@ from bits 11-12, kept below the table's last five entries.
   (Gouraud triangles, `POLY_G3`), `func_8007AC90` (the same with a draw
   mode), `func_8007AED0` (Gouraud quads, `POLY_G4`) and `func_8007B164`
   (flat quads, `POLY_F4`) match. The buffer is checked first
-  (`int used = D_800C8C70 - D_800C8C6C + 4; if (used + n * 4 < D_800C8C78)`);
+  (`int used = gPacketNext - gPacketStart + 4; if (used + n * 4 < gPacketSize)`);
   each iteration loads the face's points, steps to the next face (`t =
   c++;`), runs `rtpt` without the two `nop`s (`GTE_RTPT_B`), then computes
   the next face's point pointers. The quads project points 0, 1 and 3 with
@@ -218,11 +218,11 @@ the camera into `$s0`.
 ## Wave 5, group 4
 
 - `func_8007968C` matches: the two buffer pointers read through array
-  aliases (`extern u8 *D_800C8C70a[] asm("D_800C8C70");`, `[0]`), which
+  aliases (`extern u8 *gPacketNextArr[] asm("gPacketNext");`, `[0]`), which
   GCC splits (each high half in its own register, the loads through
   `%lo`) where the scalars were one `lw` macro each.
-- `func_800798FC` with the same aliases for `D_800C8C70`, `D_800CBDC0`
-  and `D_800CBDC4` gets the original's shared high halves, and the
+- `func_800798FC` with the same aliases for `gPacketNext`, `gOt`
+  and `gOtBuffer` gets the original's shared high halves, and the
   ordering table's index as `int i = ... - 1; return ot + i;` (an inline)
   keeps the -1 before the scaling. Still far: the original stores the
   second packet's words before the buffer pointer (its `p[0]` at
@@ -232,8 +232,8 @@ the camera into `$s0`.
 
 ## Wave 6, group 4j
 
-- `func_800798FC` from 127 to 104 off. The aliases for `D_800C8C70`,
-  `D_800CBDC0` and `D_800CBDC4` (`D_800CBDC0a`, `D_800CBDC4a` added beside
+- `func_800798FC` from 127 to 104 off. The aliases for `gPacketNext`,
+  `gOt` and `gOtBuffer` (`gOtArr`, `gOtBufferArr` added beside
   the scalars) give the shared high halves; the ordering table's entry
   through `OtAt52(ot, z)` keeps the `-1` before the `sll`; each colour
   word as `0xE3000000 | (y part) | (x part)` puts the y part first, as
@@ -241,9 +241,9 @@ the camera into `$s0`.
   end; p[2] = ...; end = (u8 *)(p += 2); p[1] = ...;` gives the
   original's `addu $a0, $t6; sw 8($a0); addiu $a0, 8` and its reload of
   the end for the link. Left: the original's store of the end comes after
-  the second colour word and the `D_800CBDC4` load (ours keeps it before
+  the second colour word and the `gOtBuffer` load (ours keeps it before
   the colour word; stored after it, GCC doesn't reload the end), and the
-  registers. Stored through `*D_800C8C70a` or a cast pointer, the store
+  registers. Stored through `*gPacketNextArr` or a cast pointer, the store
   doesn't move. The same second-packet shape in the else branch costs one.
 
 ## Wave 4, group 4k
@@ -335,7 +335,7 @@ the camera into `$s0`.
   reloaded at its use and written back (`lw $s6, 0x50($sp); addiu $s6,
   $s6, -5; sw $s6, 0x64($sp)`): GCC 2.x reload with one spill register,
   its slots in pseudo order. The draft compiled the same way (`$s5` its
-  spill register at first), and the store to `D_800C8C70` after the
+  spill register at first), and the store to `gPacketNext` after the
   saved-register restores is GCC's too: sched2 runs after the epilogue
   is in place and moved the store there in the draft as well.
 - What it does: it copies the mesh's parts (four points, 32 bytes each)
@@ -376,7 +376,7 @@ the camera into `$s0`.
 - `func_800798FC` (chunk_52), tried and not kept: the second branch with
   its end stored after the colour word (106 aligned, as before, however
   the link's pointer is spelled); the ordering table's entry through an
-  inline taking the depth first (`OtAtR52(z, ot)`, so `D_800CBDC4`'s high
+  inline taking the depth first (`OtAtR52(z, ot)`, so `gOtBuffer`'s high
   half is built first as the original's: 94 aligned, 107 off), and both
   (97); the whole entry in an inline taking the `Ot52` (100 and 108).
 
@@ -429,7 +429,7 @@ the camera into `$s0`.
 - `func_800798FC` from 94 to 86 aligned (103 off): `buf` read first and
   two `do`s. The original loads the buffer's end before computing the
   colour word (ours computes first); the cast form of #679
-  (`*(u_long **)D_800C8C70a`), the plain global, and casts for the
+  (`*(u_long **)gPacketNextArr`), the plain global, and casts for the
   ordering table's two globals all changed nothing.
 
 ## Group 4aa (hand edits on the swept source)
@@ -440,9 +440,9 @@ the camera into `$s0`.
   and the last `+= 8` in a block of its own let cross-jumping merge
   the two branches' tails, which the original doesn't do (two
   instructions more). On the end stored after the colour word: with
-  `p += 2; p[1] = ...; D_800C8C70a[0] = (u8 *)p;` the stores come in
+  `p += 2; p[1] = ...; gPacketNextArr[0] = (u8 *)p;` the stores come in
   the original's order, but CSE has the link take a copy of `p` where
-  the original reloads the end (stored through the plain `D_800C8C70`
+  the original reloads the end (stored through the plain `gPacketNext`
   it reloads, but through a `$at` store; a `volatile` store, 99/92).
   Left: the registers throughout (the parameters' copies and `buf` one
   along).
@@ -451,8 +451,8 @@ the camera into `$s0`.
 
 - `func_800798FC` (91 aligned): nothing committed. The end read again
   through a `volatile` alias for the link (`u8 *q = ((u8 *volatile
-  *)D_800C8C70a)[0];`, with the store after the colour word) reloads it,
-  and with `D_800C8C70a[0] = q + 8` the tail is the original's, but the
+  *)gPacketNextArr)[0];`, with the store after the colour word) reloads it,
+  and with `gPacketNextArr[0] = q + 8` the tail is the original's, but the
   reload then stays right after the store where the original loads the
   table's two words first (85 aligned, 123 built). `do`s around any of
   the second packet's statements, alone or two at a time, change

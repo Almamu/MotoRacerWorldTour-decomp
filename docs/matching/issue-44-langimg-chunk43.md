@@ -213,7 +213,7 @@ where the original gives it `$s7` above `own`. Not kept.
 ## Wave 13 (group 3q)
 
 `func_800678C8`: 149 to 34 aligned (473 of 476 instructions built).
-- The cosine read as `D_800BF3A0[i][1]` (the original's `D_800BF3A2` is
+- The cosine read as `gSinCosTable[i][1]` (the original's `D_800BF3A2` is
   the sine table plus 2): the sine table's pseudo then has 4 references
   and gets `$s7` over `own` and the 0x1000, with `RotY43(&r, l)` (the
   table read inside, the stores in the original's order) and

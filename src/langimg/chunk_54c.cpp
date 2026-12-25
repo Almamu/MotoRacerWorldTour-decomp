@@ -7,7 +7,7 @@
  * (docs/matching/issue-55-langimg-chunk54.md). */
 
 extern "C" {
-extern u8 *D_800C8C70; // the end of the primitives built this frame
+extern u8 *gPacketNext; // the end of the primitives built this frame
 }
 
 // The GTE's operations as chunk_53's drawing loops issue them (chunk_53.cpp):
@@ -65,11 +65,11 @@ struct Tex54b {
     u8 m_04[2];
     u16 m_06;
 };
-extern u8 *D_800C8C6C;
-extern int D_800C8C78;
+extern u8 *gPacketStart;
+extern int gPacketSize;
 extern int D_800C88FC;
-extern u32 *D_800CBDC0;
-extern Ot54 *D_800CBDC4;
+extern u32 *gOt;
+extern Ot54 *gOtBuffer;
 extern Tex54b *D_800CBCA4;
 // A shaded triangle face (0x1C bytes): Face54 with its three colours through a pointer
 struct FaceG54 {
@@ -120,17 +120,17 @@ void func_8007E18C(Face54 *f, SVECTOR *v, int n);
  * face seen from behind kept when two-sided and its colour halved (plus 0x10
  * in the code byte: semi-transparent) with flag 0x80. */
 void func_8007D638(Face54 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 15;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 15;
 
-    if (used + n * 4 < D_800C8C78) {
+    if (used + n * 4 < gPacketSize) {
         u32 *p = p0;
         int mask = 0x7FC7E000;
         Face54 *g = f;
         u32 i;
         Tex54b *t = D_800CBCA4;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + g->m_04;
@@ -218,7 +218,7 @@ void func_8007D638(Face54 *f, SVECTOR *v, int n) {
             }
             p = r + 5;
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -226,18 +226,18 @@ void func_8007D638(Face54 *f, SVECTOR *v, int n) {
  * triangles: culled when both halves face away unless two-sided, the colour
  * then halved (semi-transparent) with flag 0x80. */
 void func_8007D8B4(Face4_54 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 17;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 17;
 
-    if (used + n * 5 < D_800C8C78) {
+    if (used + n * 5 < gPacketSize) {
         u32 *p = p0;
         int mask = 0x7FC7E000;
         Face4_54 *g = f;
         u32 i;
         u32 j;
         Tex54b *t = D_800CBCA4;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + (g->m_04 & 0xFFFF);
@@ -350,7 +350,7 @@ void func_8007D8B4(Face4_54 *f, SVECTOR *v, int n) {
             }
             p = r + 6;
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -358,17 +358,17 @@ void func_8007D8B4(Face4_54 *f, SVECTOR *v, int n) {
  * flat ones, the three colours through the face's pointer (all three halved
  * for a two-sided face seen from behind with flag 0x80). */
 void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 15;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 15;
 
-    if (used + n * 6 < D_800C8C78) {
+    if (used + n * 6 < gPacketSize) {
         u32 *p = p0;
         int mask = 0x7FC7E000;
         FaceG54 *g = f;
         u32 i;
         Tex54b *t = D_800CBCA4;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + g->m_04;
@@ -463,25 +463,25 @@ void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n) {
             }
             p = r + 7;
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
 /* A model's shaded quads (POLY_G4), each drawn twice as func_8007D8B4's flat
  * ones, the four colours through the face's pointer. */
 void func_8007DE6C(FaceGQ54 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 17;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 17;
 
-    if (used + n * 8 < D_800C8C78) {
+    if (used + n * 8 < gPacketSize) {
         u32 *p = p0;
         int mask = 0x7FC7E000;
         FaceGQ54 *g = f;
         u32 i;
         u32 j;
         Tex54b *t = D_800CBCA4;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + (g->m_04 & 0xFFFF);
@@ -599,7 +599,7 @@ void func_8007DE6C(FaceGQ54 *f, SVECTOR *v, int n) {
             }
             p = r + 9;
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -608,17 +608,17 @@ void func_8007DE6C(FaceGQ54 *f, SVECTOR *v, int n) {
  * semi-transparent POLY_FT3 with D_800CBCA4's CLUT and page, its UVs from the
  * vertices' pad words, both at the same clamped depth. */
 void func_8007E18C(Face54 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 15;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 15;
 
-    if (used + n * 7 < D_800C8C78) {
+    if (used + n * 7 < gPacketSize) {
         u32 *p = p0;
         int mask = 0x7FC7E000;
         Face54 *g = f;
         u32 i;
         Tex54b *t = D_800CBCA4;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + g->m_04;
@@ -708,25 +708,25 @@ void func_8007E18C(Face54 *f, SVECTOR *v, int n) {
             }
             p += 8;
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
 /* A model's flat textured quads (POLY_FT4), each drawn twice as func_8007E18C
  * draws its triangles: culled when both halves face away (unless two-sided). */
 void func_8007E408(Face4_54 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 17;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 17;
 
-    if (used + n * 9 < D_800C8C78) {
+    if (used + n * 9 < gPacketSize) {
         u32 *p = p0;
         int mask = 0x7FC7E000;
         Face4_54 *g = f;
         u32 i;
         u32 j;
         Tex54b *t = D_800CBCA4;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + (g->m_04 & 0xFFFF);
@@ -840,7 +840,7 @@ void func_8007E408(Face4_54 *f, SVECTOR *v, int n) {
             }
             p = r + 10;
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -848,17 +848,17 @@ void func_8007E408(Face4_54 *f, SVECTOR *v, int n) {
  * func_8007E18C draws its flat ones: under it the overlay's semi-transparent
  * POLY_FT3. */
 void func_8007E744(FaceG54 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 17;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 17;
 
-    if (used + n * 7 < D_800C8C78) {
+    if (used + n * 7 < gPacketSize) {
         u32 *p = p0;
         int mask = 0x7FC7E000;
         FaceG54 *g = f;
         u32 i;
         Tex54b *t = D_800CBCA4;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + g->m_04;
@@ -956,7 +956,7 @@ void func_8007E744(FaceG54 *f, SVECTOR *v, int n) {
             }
             p += 10;
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -964,18 +964,18 @@ void func_8007E744(FaceG54 *f, SVECTOR *v, int n) {
  * func_8007E408 draws its flat ones, the four colours through the face's
  * pointer. */
 void func_8007E9E4(FaceGQ54 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 20;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 20;
 
-    if (used + n * 9 < D_800C8C78) {
+    if (used + n * 9 < gPacketSize) {
         u32 *p = p0;
         int mask = 0x7FC7E000;
         FaceGQ54 *g = f;
         u32 i;
         u32 j;
         Tex54b *t = D_800CBCA4;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
         SVECTOR *c = v + (g->m_04 & 0xFFFF);
@@ -1099,6 +1099,6 @@ void func_8007E9E4(FaceGQ54 *f, SVECTOR *v, int n) {
             }
             p = r + 13;
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }

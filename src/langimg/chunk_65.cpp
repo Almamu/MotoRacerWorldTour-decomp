@@ -106,12 +106,12 @@ struct View65 {
     int m_projDist[2];
 };
 
-extern short D_800BA884[];
+extern short gTanTable[];
 extern s8 gSubdivTriTurns[];  // by the new vertices: the turns
 extern s8 gSubdivTriSplit[];  // and the split
 extern s8 gSubdivQuadTurns[]; // the same for four vertices
 extern s8 gSubdivQuadSplit[];
-extern short D_800BF3A0[][2]; // sines and cosines by angle (chunk_05)
+extern short gSinCosTable[][2]; // sines and cosines by angle (chunk_05)
 
 long ratan2(long y, long x);
 void BackdropDrawFace(void *o, Face65 *f);
@@ -227,10 +227,10 @@ struct Backdrop65 {
 struct Mdls65 {
     Mdl65 **m_00;
 };
-extern Game65 *D_800C5E14;
-extern Cam65 *D_800C8864;
-extern Mdls65 *D_800C8C68;
-extern u8 D_800B8868;
+extern Game65 *gRace;
+extern Cam65 *gCamera;
+extern Mdls65 *gModels;
+extern u8 gDrawBuffer;
 void SetDrawOffset(void *p, u_short *ofs);
 void BackdropMatrix(Backdrop65 *o, MATRIX *m);
 void func_80079AE4(MATRIX *m, int scale);
@@ -276,15 +276,15 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
         GTE_CTC2(0x8000, 24);
         GTE_CTC2(0x8000, 25);
         a.x = 0;
-        a.y = D_800B8868 << 8;
+        a.y = gDrawBuffer << 8;
         b = a;
-        SetDrawOffset(D_800C8C70, (u_short *)&b);
-        ADD_PRIM_E(D_800CBDC0 + 0x8BB, D_800C8C70);
-        D_800C8C70 += 0xC;
+        SetDrawOffset(gPacketNext, (u_short *)&b);
+        ADD_PRIM_E(gOt + 0x8BB, gPacketNext);
+        gPacketNext += 0xC;
         BackdropMatrix(o, &mat);
         func_80079AE4(&mat, o->m_scale);
         {
-            Game65 *g = D_800C5E14;
+            Game65 *g = gRace;
             Hold65 *hd;
 
             n = g->m_470[i];
@@ -305,9 +305,9 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
             m.m[0][2] = 0;
             {
                 MATRIX t;
-                int c = D_800BF3A0[80][1];
-                Cam65 *cam = D_800C8864;
-                int s = D_800BF3A0[80][0];
+                int c = gSinCosTable[80][1];
+                Cam65 *cam = gCamera;
+                int s = gSinCosTable[80][0];
 
                 m.m[2][2] = c;
                 m.m[1][1] = c;
@@ -318,9 +318,9 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
             {
                 MATRIX r;
 
-                func_80098674(pm, &D_800C8864->m_00, &r);
+                func_80098674(pm, &gCamera->m_00, &r);
                 {
-                    Zoom65 *z = D_800C8864->m_lens;
+                    Zoom65 *z = gCamera->m_lens;
 
                     if (z) {
                         r.m[1][0] = MULSHIFT((int)r.m[1][0], z->m_40, 12);
@@ -345,7 +345,7 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
                 v = n - 1;
             }
             l->m_3D = v;
-            mdl = D_800C8C68->m_00[l->m_models[v]];
+            mdl = gModels->m_00[l->m_models[v]];
         }
         ms = mdl->m_mesh;
         pts = ms->m_points;
@@ -427,19 +427,19 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
         }
         b.x += ofx >> 16;
         b.y += ofy >> 16;
-        SetDrawOffset(D_800C8C70, (u_short *)&b);
-        ADD_PRIM_E(D_800CBDC0 + 0x8BF, D_800C8C70);
-        D_800C8C70 += 0xC;
+        SetDrawOffset(gPacketNext, (u_short *)&b);
+        ADD_PRIM_E(gOt + 0x8BF, gPacketNext);
+        gPacketNext += 0xC;
         GTE_CTC2(ofx, 24);
         GTE_CTC2(ofy, 25);
         GTE_CTC2(h, 26);
     }
     {
-        u8 *p = D_800C8C70;
+        u8 *p = gPacketNext;
         UiScreen *s;
         int h;
 
-        *(int *)(p + 4) = D_800C5E14->m_378->m_10->m_534;
+        *(int *)(p + 4) = gRace->m_378->m_10->m_534;
         s = D_800C8D90;
         {
             int t = s->x1;
@@ -460,8 +460,8 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
         }
         *(int *)p = 0x3000000;
         p[7] = 0x60;
-        ADD_PRIM_E(D_800CBDC0 + 0x8BF, D_800C8C70);
-        D_800C8C70 += 0x10;
+        ADD_PRIM_E(gOt + 0x8BF, gPacketNext);
+        gPacketNext += 0x10;
     }
 }
 
@@ -567,18 +567,18 @@ void BackdropSetView(View65 *w, int i, Vtx65 *v, int d) {
     p->m_2C = p->m_0C;
     p->m_30 = p->m_10;
     p->m_40 = a;
-    t = (p->m_08 << 12) / (D_800BA884[(p->m_10 / 2) & 0xFFF] * 2);
+    t = (p->m_08 << 12) / (gTanTable[(p->m_10 / 2) & 0xFFF] * 2);
     p->m_3C = t;
     p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
     k = (p->m_30 / 2) & 0xFFF;
-    c = (D_800BA884[k] << 8) / D_800BA884[(p->m_34 / 2) & 0xFFF];
+    c = (gTanTable[k] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
     w->m_projDist[i] = p->m_3C;
-    SetPl65(&w->m_planes[i][0], -D_800BF3A0[k][1] << 14, 0, -D_800BF3A0[k][0] << 14);
+    SetPl65(&w->m_planes[i][0], -gSinCosTable[k][1] << 14, 0, -gSinCosTable[k][0] << 14);
     SetPl65(&w->m_planes[i][1], 0, 0, 0xFC000000);
-    SetPl65(&w->m_planes[i][2], D_800BF3A0[k][1] << 14, 0, -D_800BF3A0[k][0] << 14);
+    SetPl65(&w->m_planes[i][2], gSinCosTable[k][1] << 14, 0, -gSinCosTable[k][0] << 14);
     j = (p->m_38 / 2) & 0xFFF;
-    SetPl65(&w->m_planes[i][3], 0, -D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
-    SetPl65(&w->m_planes[i][4], 0, D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
+    SetPl65(&w->m_planes[i][3], 0, -gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
+    SetPl65(&w->m_planes[i][4], 0, gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
     p->m_4C = (p->m_40 * p->m_40) >> 16;
     p->m_48 = c;
 }
@@ -593,11 +593,11 @@ void LensUpdate(Proj65 *p) {
     p->m_30 = p->m_10;
     p->m_2C = p->m_0C;
     p->m_40 = a;
-    t = (p->m_08 << 12) / (D_800BA884[(p->m_10 / 2) & 0xFFF] * 2);
+    t = (p->m_08 << 12) / (gTanTable[(p->m_10 / 2) & 0xFFF] * 2);
     p->m_3C = t;
     p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
     p->m_4C = (p->m_40 * p->m_40) >> 16;
-    p->m_48 = (D_800BA884[(p->m_30 / 2) & 0xFFF] << 8) / D_800BA884[(p->m_34 / 2) & 0xFFF];
+    p->m_48 = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
 }
 
 // The original moves c into $a2 again for RndFaceOnScreen (CLOBBER_REG: GCC sees
@@ -1141,7 +1141,7 @@ void WorldDrawObjects(void);
 void WorldDrawObjects(void) {
     register Rnd65 *g_rnd65 asm("$25");
     Vtx65 v[5];
-    GameC65 *gm = (GameC65 *)D_800C5E14;
+    GameC65 *gm = (GameC65 *)gRace;
     int za, zb;
     int s;
     int last;
@@ -1353,7 +1353,7 @@ void WorldDrawObjects(void) {
             f += step;
         } while (j < nf);
     }
-    D_800C8C70 = g_rnd65->m_packet;
+    gPacketNext = g_rnd65->m_packet;
     GTE_CTC2(za, 29);
     GTE_CTC2(zb, 30);
 }

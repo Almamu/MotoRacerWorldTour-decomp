@@ -224,7 +224,7 @@ Counted aligned.
   whole body). A pointer to `buf` read as `bp[k]` is worse (81).
 - `func_8009B9B4` from 173 to 123 aligned (by position 154 to 235: the
   build is one instruction shorter): greedy, `do { } while (0)` around the
-  x ticks' `D_800C8C70 += 0x10` and `p[0]`, and the frame's `p[5]` stored
+  x ticks' `gPacketNext += 0x10` and `p[0]`, and the frame's `p[5]` stored
   before `p[4]`. The original leaves the first `bnez`'s delay slot empty
   (`nop`) where ours fills it with `&c[0]`'s `addiu`; the copies of the
   corners moved after the size checks, or set with them (`lx = x0 =

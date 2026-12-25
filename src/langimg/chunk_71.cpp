@@ -337,7 +337,7 @@ struct Cam71 {
     u8 m_00[0x60];
     u8 m_60[4];
 };
-extern Cam71 *D_800C8864;
+extern Cam71 *gCamera;
 extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
 int func_800A6100(char *a, char *b, int n);
 Node71 *func_80017E10(void *l, char *name, int n);
@@ -629,10 +629,10 @@ void func_8009F82C(Menu71 *m) {
             Pt71 *pa = &pt[0];
             Pt71 *pb;
 
-            func_80018954(D_800C8864->m_60, from, (short *)pa);
+            func_80018954(gCamera->m_60, from, (short *)pa);
             pb = &pt[1];
-            func_80018954(D_800C8864->m_60, at, (short *)pb);
-            p = (u_long *)D_800C8C70;
+            func_80018954(gCamera->m_60, at, (short *)pb);
+            p = (u_long *)gPacketNext;
             p[0] = 0x06000000;
             p[6] = 0x55555555;
             p[1] = 0x4CFFFFFF;
@@ -641,8 +641,8 @@ void func_8009F82C(Menu71 *m) {
             p[4] = (pa->y << 16) | 0x118;
             p[5] = ((pt[0].x + 12) & 0xFFFF) | (pa->y << 16);
         }
-        ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
-        D_800C8C70 += 0x1C;
+        ADD_PRIM_E(gOt + 1, gPacketNext);
+        gPacketNext += 0x1C;
     }
 }
 

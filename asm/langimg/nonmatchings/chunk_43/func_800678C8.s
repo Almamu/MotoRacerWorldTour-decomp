@@ -14,9 +14,9 @@ glabel func_800678C8
     /* 56100 800678F0 02001624 */  addiu      $s6, $zero, 0x2
     /* 56104 800678F4 7C00B3AF */  sw         $s3, 0x7C($sp)
     /* 56108 800678F8 2000B327 */  addiu      $s3, $sp, 0x20
-    /* 5610C 800678FC 0C80023C */  lui        $v0, %hi(D_800BF3A0)
+    /* 5610C 800678FC 0C80023C */  lui        $v0, %hi(gSinCosTable)
     /* 56110 80067900 8C00B7AF */  sw         $s7, 0x8C($sp)
-    /* 56114 80067904 A0F35724 */  addiu      $s7, $v0, %lo(D_800BF3A0)
+    /* 56114 80067904 A0F35724 */  addiu      $s7, $v0, %lo(gSinCosTable)
     /* 56118 80067908 9400BFAF */  sw         $ra, 0x94($sp)
     /* 5611C 8006790C 9000BEAF */  sw         $fp, 0x90($sp)
     /* 56120 80067910 8400B5AF */  sw         $s5, 0x84($sp)
@@ -66,8 +66,8 @@ glabel func_800678C8
     /* 561B8 800679A8 21186200 */  addu       $v1, $v1, $v0
     /* 561BC 800679AC A763020C */  jal        func_80098E9C
     /* 561C0 800679B0 1800A3AF */   sw        $v1, 0x18($sp)
-    /* 561C4 800679B4 0C800C3C */  lui        $t4, %hi(D_800B8884)
-    /* 561C8 800679B8 84888C25 */  addiu      $t4, $t4, %lo(D_800B8884)
+    /* 561C4 800679B4 0C800C3C */  lui        $t4, %hi(gAcosTable)
+    /* 561C8 800679B8 84888C25 */  addiu      $t4, $t4, %lo(gAcosTable)
     /* 561CC 800679BC 1800A28F */  lw         $v0, 0x18($sp)
     /* 561D0 800679C0 1000A38F */  lw         $v1, 0x10($sp)
     /* 561D4 800679C4 00104224 */  addiu      $v0, $v0, 0x1000

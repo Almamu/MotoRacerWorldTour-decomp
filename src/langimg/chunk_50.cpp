@@ -170,7 +170,7 @@ struct Msh50 {
     int *m_40;
     Poly50 *m_44;
 };
-extern MTab50 *D_800C8C68;
+extern MTab50 *gModels;
 
 extern Pad50 *D_800C8740;
 extern int D_800C877C; // vtables
@@ -641,7 +641,7 @@ void func_80076658(Msh50 *o, int a, int b, int c, int d) {
             Poly50 *poly = &o->m_44[i];
             int *idx = &o->m_40[i];
             u32 *c0 = poly->m_08;
-            Prim50 *prims = D_800C8C68->m_items[o->m_38]->m_04->m_1C;
+            Prim50 *prims = gModels->m_items[o->m_38]->m_04->m_1C;
             Poly50 *src = &o->m_28->m_14[i];
 
             do {
@@ -700,7 +700,7 @@ void func_80076948(Msh50 *o) {
         int i = o->m_3C - 1;
         Poly50 *dst = &o->m_44[i];
         Poly50 *poly = &o->m_28->m_14[i];
-        Prim50 *prims = D_800C8C68->m_items[o->m_38]->m_04->m_1C;
+        Prim50 *prims = gModels->m_items[o->m_38]->m_04->m_1C;
         int *idx = &o->m_40[i];
 
         do {
@@ -756,7 +756,7 @@ void func_80076948(Msh50 *o) {
 void func_80076BD8(Msh50 *o) {
     int i = o->m_3C - 1;
     Poly50 *poly = &o->m_44[i];
-    Prim50 *prims = D_800C8C68->m_items[o->m_38]->m_04->m_1C;
+    Prim50 *prims = gModels->m_items[o->m_38]->m_04->m_1C;
     int *idx = &o->m_40[i];
     u32 *c0 = poly->m_08;
 

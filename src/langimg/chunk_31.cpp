@@ -133,7 +133,7 @@ struct Opt31 {
     u8 m_00[0x304];
     int m_304;
 };
-extern Opt31 *D_800C5E14;
+extern Opt31 *gRace;
 int func_800A0420(Lap31 *l, int t, void *p, int a, int b);
 int func_80050D7C(Run31 *r, int k);
 void func_8004FE88(Run31 *r);
@@ -559,7 +559,7 @@ void func_8004FE88(Run31 *r) {
         for (j = 0; j < 8; j++) {
             r->m_54[i][j] = -1;
         }
-        if (!D_800C5E14->m_304) {
+        if (!gRace->m_304) {
             for (j = 0; j < 8; j++) {
                 r->m_F4[i][j] = -1;
                 r->m_194[i] = -1;

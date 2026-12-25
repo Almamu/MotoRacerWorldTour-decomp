@@ -237,7 +237,7 @@ the other order before the loop.
 
 `func_800663AC`, why the arc cosine table's high half is shared: it is
 GCSE's PRE (`-dG`: "PRE: end of bb 31, insn 2699, copying expression
-125 to reg 720"). The `high` of `D_800B8884` is computed in the
+125 to reg 720"). The `high` of `gAcosTable` is computed in the
 `m_34C` block (insn 922, the block's two reads share its `lo_sum`) and
 again in `Pitch42`'s read after the join (insn 1115). The high half is
 needed on both paths out of `if (m->m_34C)`, so PRE puts one `high`
@@ -260,7 +260,7 @@ block's first insn (`$s2` is dead on the other path), so the original's
   `Pitch42`'s read keeps its own `lui`/`addiu` as the original, but the
   block's `high` is then set twice (`lui $s4` in the slot and `lui $s2`
   in the block) and the count stays 56. Not kept.
-- `Pitch42`'s read as `(&D_800B8884[0x800])[i]`: a different `high`
+- `Pitch42`'s read as `(&gAcosTable[0x800])[i]`: a different `high`
   (its own `lui`, 45 aligned), but the 0x800 folds into the `%lo` where
   the original adds it before the shift (913 instructions). The block's
   reads in that form, or through a `short *` local, are worse (57-58).
@@ -285,7 +285,7 @@ Left: the arc cosine table. GCC sets its `%hi` before the `m_34C` test
 lookup after the join. The original's `%hi` goes in `$s2` (both halves,
 for the block's two lookups), and it builds the table again in `$t1` for
 `Pitch42`, so the next block's two tables use `$t2`/`$t3`. A second name
-for the table (`extern short D_800B8884b[] asm("D_800B8884");`) in
+for the table (`extern short D_800B8884b[] asm("gAcosTable");`) in
 `Pitch42` or in the block keeps a separate `%hi` but still hoists it
 above the test (54). `-fno-gcse`: 383 aligned.
 
@@ -303,7 +303,7 @@ above the test (54). `-fno-gcse`: 383 aligned.
 
 `func_800663AC`: 45 to 34 aligned (915 instructions for 912).
 - `Pitch42`'s lookup from the table's middle,
-  `(&D_800B8884[0x800])[(d.x * e.x + d.y * e.y) / 4096 >> 1]`: a `%hi`
+  `(&gAcosTable[0x800])[(d.x * e.x + d.y * e.y) / 4096 >> 1]`: a `%hi`
   of its own (`lui $t1`/`addiu $t1` at the lookup, as the original), no
   longer PRE'd with the `m_34C` block's and kept in `$s4` (45 to 34).
   The 0x800 then folds into the `%lo` where the original adds it to the
@@ -312,7 +312,7 @@ Left: the `m_34C` block's `%hi` is set after the `m_3FC` load (in the
 `bnez`'s slot) where the original's is the block's first instruction
 (the `beqz`'s slot), and the loop's first two hoisted addresses.
 Not it: the table through a pointer local set at the block's start
-(`short *tb = D_800B8884;`: the `%lo` comes with it, 37) or just before
+(`short *tb = gAcosTable;`: the `%lo` comes with it, 37) or just before
 the first lookup (47 with the old `Pitch42`, unchanged), a second name
 for the table in either place (47).
 
@@ -320,7 +320,7 @@ for the table in either place (47).
 
 `func_800663AC`: 34 to 8 aligned (11 off, 912 instructions):
 - `Pitch42`'s index computed into a local (`i = (... >> 1) + 0x800;
-  return D_800B8884[i];`), the table read plainly: PRE no longer shares
+  return gAcosTable[i];`), the table read plainly: PRE no longer shares
   the table's `%hi` with the `m_34C` block, whose `lui $s2` is now that
   block's first insn (in the `beqz` slot) with its `addiu` after the
   clamp, and `Pitch42` builds the table in `$t1` after the 0x800 is

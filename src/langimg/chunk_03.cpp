@@ -155,7 +155,7 @@ int *func_80017948(Cobjet *o) {
     int *r = 0;
 
     if (o->m_3C > 0) {
-        r = D_800C8C68->m_items[o->m_38[o->m_3D]];
+        r = gModels->m_items[o->m_38[o->m_3D]];
     }
     return r;
 }
@@ -817,7 +817,7 @@ void func_80018954(MATRIX *view, Cobjet *o, long *sxy) {
         }
     }
     Tr03(d, rot.t);
-    l = D_800C8864->m_lens;
+    l = gCamera->m_lens;
     {
         int num = l->m_1C << 16;
         int h = l->m_14 << 14;
@@ -936,15 +936,15 @@ void func_80018AEC(int *prim, int page, int x, int y) {
                                 u_long *p2;
 
                                 code = 0x40FFFFFF;
-                                p = (u_long *)D_800C8C70;
+                                p = (u_long *)gPacketNext;
                                 p[0] = 0x03000000;
                                 p[1] = code;
                                 p[2] = xy0;
                                 p[3] = xy1;
-                                ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
-                                p2 = (u_long *)D_800C8C70;
+                                ADD_PRIM_E(gOt + 1, gPacketNext);
+                                p2 = (u_long *)gPacketNext;
                                 q = p2 + 4;
-                                D_800C8C70 = (u8 *)q;
+                                gPacketNext = (u8 *)q;
                                 q[0] = 0x06000000;
                                 q[6] = 0x55555555;
                                 q[1] = 0x4CFFFFFF;
@@ -952,9 +952,9 @@ void func_80018AEC(int *prim, int page, int x, int y) {
                                 q[3] = (x0 & 0xFFFF) | (y1 << 16);
                                 q[4] = x1 | (y1 << 16);
                                 q[5] = xy1;
-                                ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
+                                ADD_PRIM_E(gOt + 1, gPacketNext);
                             }
-                            D_800C8C70 += 0x1C;
+                            gPacketNext += 0x1C;
                             break;
                         }
                         case 5:
@@ -1089,15 +1089,15 @@ void func_80019114(int *prim, int page, int x, int y) {
                         u_long *p2;
 
                         code = 0x40FFFFFF;
-                        p = (u_long *)D_800C8C70;
+                        p = (u_long *)gPacketNext;
                         p[0] = 0x03000000;
                         p[1] = code;
                         p[2] = xy0;
                         p[3] = xy1;
-                        ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
-                        p2 = (u_long *)D_800C8C70;
+                        ADD_PRIM_E(gOt + 1, gPacketNext);
+                        p2 = (u_long *)gPacketNext;
                         q = p2 + 4;
-                        D_800C8C70 = (u8 *)q;
+                        gPacketNext = (u8 *)q;
                         q[0] = 0x06000000;
                         q[6] = 0x55555555;
                         q[1] = 0x4CFFFFFF;
@@ -1105,9 +1105,9 @@ void func_80019114(int *prim, int page, int x, int y) {
                         q[3] = (x0 & 0xFFFF) | (y1 << 16);
                         q[4] = x1 | (y1 << 16);
                         q[5] = xy1;
-                        ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
+                        ADD_PRIM_E(gOt + 1, gPacketNext);
                     }
-                    D_800C8C70 += 0x1C;
+                    gPacketNext += 0x1C;
                 }
             }
         } else {

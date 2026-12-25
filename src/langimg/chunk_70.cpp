@@ -774,7 +774,7 @@ static inline u_long *DrawMode70(u_long *p) {
 
 #ifdef NON_MATCHING
 // Registers around the packets (147 off, 103 aligned; from 160 and 145 with tools/sweep.py passes: two
-// splits, ot = D_800CBDC0; ot += 1;, four do { } while (0)s and a draw mode set after ot; the last link's depth through a variable
+// splits, ot = gOt; ot += 1;, four do { } while (0)s and a draw mode set after ot; the last link's depth through a variable
 // set to 1, as the original's slt with 1 in a register): each draw mode packet is set just past its
 // primitive and the pointer stepped to it in place (`move`, `sw 0x1C`, `addiu 0x1C`, `sw 4`; see "GPU
 // packets" in the techniques); here GCC gives the stepped pointer its own register, the next packet
@@ -786,7 +786,7 @@ void func_8009E3C0(Obj70 *o, int x, int y, int w) {
     u_long *ot;
 
     g->m_68[14].m_func((char *)g + g->m_68[14].m_delta, 0);
-    p = (u_long *)D_800C8C70;
+    p = (u_long *)gPacketNext;
     p[0] = 0x06000000;
     p[6] = 0x55555555;
     p[1] = 0x4E808000;
@@ -794,40 +794,40 @@ void func_8009E3C0(Obj70 *o, int x, int y, int w) {
     p[3] = XY(x + 0x1AE, y - 7);
     p[4] = XY(x + 0x1AE, y + 5);
     p[5] = XY(x, y + 5);
-    ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
-    p = DrawMode70((u_long *)D_800C8C70 + 7);
-    ot = D_800CBDC0;
+    ADD_PRIM(gOt + 1, gPacketNext);
+    p = DrawMode70((u_long *)gPacketNext + 7);
+    ot = gOt;
     ot += 1;
-    D_800C8C70 = (u8 *)p;
-    ADD_PRIM(ot, D_800C8C70);
-    D_800C8C70 += 8;
-    p = (u_long *)D_800C8C70;
+    gPacketNext = (u8 *)p;
+    ADD_PRIM(ot, gPacketNext);
+    gPacketNext += 8;
+    p = (u_long *)gPacketNext;
     p[0] = 0x03000000;
     p[1] = 0x42008000;
     p[2] = XY(x, y - 7);
     p[3] = XY(x, y + 5);
-    ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
-    p = DrawMode70((u_long *)D_800C8C70 + 4);
-    ot = D_800CBDC0;
+    ADD_PRIM(gOt + 1, gPacketNext);
+    p = DrawMode70((u_long *)gPacketNext + 4);
+    ot = gOt;
     ot += 1;
-    D_800C8C70 = (u8 *)p;
-    ADD_PRIM(ot, D_800C8C70);
-    D_800C8C70 += 8;
+    gPacketNext = (u8 *)p;
+    ADD_PRIM(ot, gPacketNext);
+    gPacketNext += 8;
     if (w < 0x1AE) {
-        p = (u_long *)D_800C8C70;
+        p = (u_long *)gPacketNext;
         p[0] = 0x05000000;
         p[1] = 0x2A000040;
         p[2] = XY(x, y - 7);
         p[3] = XY(x + w, y - 7);
         p[4] = XY(x, y + 5);
         p[5] = XY(x + w, y + 5);
-        ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
-        ot = D_800CBDC0 + 1;
-        p = DrawMode70((u_long *)D_800C8C70 + 6);
-        D_800C8C70 = (u8 *)p;
-        ADD_PRIM(ot, D_800C8C70);
+        ADD_PRIM(gOt + 1, gPacketNext);
+        ot = gOt + 1;
+        p = DrawMode70((u_long *)gPacketNext + 6);
+        gPacketNext = (u8 *)p;
+        ADD_PRIM(ot, gPacketNext);
     } else {
-        p = (u_long *)D_800C8C70;
+        p = (u_long *)gPacketNext;
         p[0] = 0x05000000;
         p[1] = 0x2A002000;
         do {
@@ -836,31 +836,31 @@ void func_8009E3C0(Obj70 *o, int x, int y, int w) {
         p[3] = XY(x + w, y - 7);
         p[4] = XY(x, y + 5);
         p[5] = XY(x + w, y + 5);
-        ADD_PRIM(D_800CBDC0 + 1, D_800C8C70);
+        ADD_PRIM(gOt + 1, gPacketNext);
         do {
-            p = DrawMode70((u_long *)D_800C8C70 + 6);
+            p = DrawMode70((u_long *)gPacketNext + 6);
         } while (0);
         do {
-            ot = D_800CBDC0 + 1;
+            ot = gOt + 1;
         } while (0);
-        D_800C8C70 = (u8 *)p;
-        ADD_PRIM(ot, D_800C8C70);
+        gPacketNext = (u8 *)p;
+        ADD_PRIM(ot, gPacketNext);
     }
-    D_800C8C70 += 8;
-    p = (u_long *)D_800C8C70;
+    gPacketNext += 8;
+    p = (u_long *)gPacketNext;
     p[0] = 0x01000000;
     p[1] = 0xE1000220;
     {
         int z = 1;
-        int n = D_800CBDC4->len;
+        int n = gOtBuffer->len;
 
         if (z >= n) {
             z = n - 1;
         }
-        ADD_PRIM(D_800CBDC0 + z, D_800C8C70);
+        ADD_PRIM(gOt + z, gPacketNext);
     }
     do {
-        D_800C8C70 += 8;
+        gPacketNext += 8;
     } while (0);
 }
 #else

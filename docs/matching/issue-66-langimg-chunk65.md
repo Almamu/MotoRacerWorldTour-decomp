@@ -7,7 +7,7 @@ subdivides the ones that need it:
   share a flag in the scratchpad's table at 0x1F800030, the points'
   addresses written to the scratchpad first;
 - a camera's projection (`Proj65`): copies of its fields, an angle from
-  `ratan2` and values from the table at `D_800BA884`; and a view's five
+  `ratan2` and values from the table at `gTanTable`; and a view's five
   planes from it (`BackdropSetView`, called by chunk_27);
 - vertices of 20 bytes (a depth at 6, a screen position at 0x0C, flags
   at 0x11 and 0x13): a triangle or quadrangle subdivided (`RndSubdivTri`,

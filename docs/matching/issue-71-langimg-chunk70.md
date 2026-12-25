@@ -143,8 +143,8 @@ first and the index added after (`e = p->m_14; e += ...;`).
 ## Group 5, wave 8
 
 - `func_8009E3C0` from 145 off aligned to 121 (160 to 155 by position), a
-  greedy `tools/sweep.py` pass: two `ot = D_800CBDC0 + 1;` split (`ot =
-  D_800CBDC0; ot += 1;`), the third in `do { } while (0)`, and a draw
+  greedy `tools/sweep.py` pass: two `ot = gOt + 1;` split (`ot =
+  gOt; ot += 1;`), the third in `do { } while (0)`, and a draw
   mode's word in one.
 
 ## Group 5n
@@ -168,25 +168,25 @@ first and the index added after (`e = p->m_14; e += ...;`).
 
 - `func_8009E3C0` from 121 off aligned to 117 (155 to 151 by position):
   the last link's depth written with a variable, `int z = 1; int n =
-  D_800CBDC4->len; if (z >= n) z = n - 1;`. The original compares with
+  gOtBuffer->len; if (z >= n) z = n - 1;`. The original compares with
   the 1 in a register (`addiu $a0, $zero, 1; slt $v0, $a0, $v1`, the
   shift in the branch's delay slot); `OT_Z(1)` folds it to `slti`. `z`
   and `n` still come out swapped (`$v1`/`$a0`) whatever the declaration
   order.
 - Tried and not kept (better shape, worse aligned: 137): each draw mode
-  written as `p = D_800C8C70; p[7] = 0x01000000; p += 7; p[1] =
-  0xE1000220;` with `ot = D_800CBDC0 + 1;` read before `D_800C8C70 =
-  p;` and the link through `D_800C8C70` (through `p` the first store is
+  written as `p = gPacketNext; p[7] = 0x01000000; p += 7; p[1] =
+  0xE1000220;` with `ot = gOt + 1;` read before `gPacketNext =
+  p;` and the link through `gPacketNext` (through `p` the first store is
   dead and goes), then the next packet built from the stepped pointer as
-  chunk_68's `func_8009AA2C` does (`r = p; p += 2; D_800C8C70 = p;` and
+  chunk_68's `func_8009AA2C` does (`r = p; p += 2; gPacketNext = p;` and
   the tag through `u_long *t = r + 2`). That gives the original's
   instructions for every draw mode and the packet after it (8 opcode runs
   out of place where the kept version has 14) but every saved constant one
   register lower (`0xE1000220` in `$a3`, the original's `$t0`: there the
   links' `asm` outputs take `$a3`/`$a2`). The tail also differs: the
   original copies `p` into `$v0` at the end of both arms of the fill's
-  `if` and adds 8 after the join (GCSE's copy for `D_800C8C70 += 8`), then
-  reads `D_800C8C70` again for the last packet; ours reloads at the join
+  `if` and adds 8 after the join (GCSE's copy for `gPacketNext += 8`), then
+  reads `gPacketNext` again for the last packet; ours reloads at the join
   and reuses the value for the packet.
 
 ## Group 2t, wave 4
@@ -231,9 +231,9 @@ first and the index added after (`e = p->m_14; e += ...;`).
 ## Group 2x, wave 4
 
 - `func_8009E3C0` from 117 to 103 aligned (147 by position): a greedy
-  `tools/sweep.py` pass, the last `D_800C8C70 += 8`, the fill's `p[2]` and
+  `tools/sweep.py` pass, the last `gPacketNext += 8`, the fill's `p[2]` and
   the second draw mode in `do { } while (0)`, and the first fill's draw
-  mode set after `ot = D_800CBDC0 + 1`.
+  mode set after `ot = gOt + 1`.
 
 ## Group 2y, wave 4
 

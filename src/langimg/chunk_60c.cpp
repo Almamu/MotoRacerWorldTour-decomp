@@ -417,7 +417,7 @@ struct Cam60 {
     u8 m_00[0xF8];
     Vec60 m_F8; // its position
 };
-extern Cam60 *D_800C8864;
+extern Cam60 *gCamera;
 Vec60 *func_800998D0(Vec60 *d, Vec60 *a, Vec60 *b);
 Vec60 *func_80099D48(Vec60 *v, int shift);
 void func_8008B000(Grp60 *o);
@@ -493,7 +493,7 @@ void func_8008B000(Grp60 *o) {
     Vec60 t;
 
     for (s = o->m_1C; s != 0; s = s->m_04) {
-        func_800998D0(&t, &s->m_0C, &D_800C8864->m_F8);
+        func_800998D0(&t, &s->m_0C, &gCamera->m_F8);
         CopyVec60(&u, &t);
         func_80099D48(&u, 5);
         Rot60(&u, &s->m_18);

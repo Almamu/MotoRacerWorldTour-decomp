@@ -595,8 +595,8 @@ then taken into a variable before it's used in the address (`int j =
 t[...];`, the permuter's find; 35 off to matching). chunk_52's `func_8007968C`
 too: the buffer's end and start (`lui $v1`, `lui $a0`, `lw $a2, %lo`,
 `lw $a1, %lo`, the first `lui` in a branch's delay slot) through array
-aliases declared beside the scalars (`extern u8 *D_800C8C70a[]
-asm("D_800C8C70");`, read as `[0]`), 32 off to matching.
+aliases declared beside the scalars (`extern u8 *gPacketNextArr[]
+asm("gPacketNext");`, read as `[0]`), 32 off to matching.
 
 chunk_40's `BikeDraw` has both kinds in four instructions: the clut
 loaded with `lui $v0` / `lw $v1, %lo(D_800CC2A8)($v0)` (`extern int
@@ -788,7 +788,7 @@ at each position.
   lists. A store through a pointer to a local (`s = &sub`) and a plain
   global's load never depend on each other (a stack base and a global
   can't alias, and a field through a pointer can't alias a plain global
-  either). chunk_63's `AnimDrawKind1` loads `D_800C8C70` above the packet
+  either). chunk_63's `AnimDrawKind1` loads `gPacketNext` above the packet
   table's `0x100` and `0x80` stores; in a block-local `t` it sinks below
   the first. Loaded into a variable set twice (`e`, the ordering table's
   entry after the call) it ties with the stores at priority 1 and keeps
@@ -799,7 +799,7 @@ at each position.
   extra copy and two workarounds; parked at 17 instead (group 4ai).
   The fix (group 4aj): load it into a variable that is set twice but dead
   across the call, here the division's constant just above (`c =
-  0x100000; k = c / (r * 2); ... c = (int)D_800C8C70; s->m_00 = (u_long
+  0x100000; k = c / (r * 2); ... c = (int)gPacketNext; s->m_00 = (u_long
   *)c; ... ClearOTagR((u_long *)c, 0x200);`). Its two lives are in
   different blocks (an `if` between), so it's a global pseudo, not one
   local quantity across the call, and it takes `$a0` in both, as the
@@ -1041,10 +1041,10 @@ When the original loads a global pointer early, between two stores, and
 keeps it in a saved register to the end (one register more saved than
 yours), write the load and the step as their own statements where the
 original has them. chunk_04's `func_8001A2A0` read the ordering table as
-`ot = D_800CBDC0;` after `p[0] = ...;` and `ot++;` after `p[1] = ...;`:
+`ot = gOt;` after `p[0] = ...;` and `ot++;` after `p[1] = ...;`:
 it took `$s1`, the prologue gained the original's `$s3` and everything
 after it lined up (140 to 106 off, and to a match with a few more edits).
-`ot = D_800CBDC0 + 1;` as one statement, anywhere, had its load sink to
+`ot = gOt + 1;` as one statement, anywhere, had its load sink to
 the use, with no fourth saved register.
 
 ### Result variables
@@ -1588,7 +1588,7 @@ with GCSE on: chunk_36 cut again for it).
 small constant and compares the other way round (`addiu $a0, $zero, 1;
 slt $v0, $a0, $v1`, the constant then shifted in the branch's delay slot
 as the result), the constant is a variable clamped in place: `int z = 1;
-int n = D_800CBDC4->len; if (z >= n) z = n - 1;`. Written as the clamp
+int n = gOtBuffer->len; if (z >= n) z = n - 1;`. Written as the clamp
 macro `OT_Z(1)` (`1 < len ? 1 : len - 1`) GCC folds it to `slti $v0,
 $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
 
@@ -2226,10 +2226,10 @@ as its own statement each tie a different pair (chunk_63's
   original loads a global before a loop, adds to it just before the loop
   test (in another block) and keeps the sum in a late stack slot (after
   the loop's hoisted values), the source read the global into a local and
-  wrote the sum at each use: `ot = D_800CBDC0;` then `ADD_PRIM55(ot + 1,
+  wrote the sum at each use: `ot = gOt;` then `ADD_PRIM55(ot + 1,
   p)` in the loop and after it. GCC's global CSE computes `ot + 1` once
-  where every path needs it, a new pseudo. With `ot = D_800CBDC0 + 1;` the
-  sum is computed at the load; with `D_800CBDC0 + 1` at each use, the
+  where every path needs it, a new pseudo. With `ot = gOt + 1;` the
+  sum is computed at the load; with `gOt + 1` at each use, the
   stores through the packet pointer kill the load and it's done in the
   loop (chunk_55's `func_8007F948`).
 - **Where the constant offset goes in an address.** `lhu $v0, 0xD8($a0)`
@@ -3721,11 +3721,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   it (`/s` on the `mem` in an `-ds` dump); `p[0]` folds to `*p`, a plain
   scalar store, which makes it read the global again. chunk_68's
   `func_8009AA2C` stores a packet's tag as `r[2]` after setting
-  `D_800C8C70`, and the original reads `D_800C8C70` again for the link:
+  `gPacketNext`, and the original reads `gPacketNext` again for the link:
   through a pointer variable (`u32 *t = r + 2; *t = 0x03000000;`) the
   store is a plain one and GCC reloads it too (81 to 73 off). An `ADD_PRIM`
   of the global passes it as a `mem` operand, so even a local copy taken
-  just before (`p = D_800C8C70; ADD_PRIM(ot, p);`) doesn't change this:
+  just before (`p = gPacketNext; ADD_PRIM(ot, p);`) doesn't change this:
   it's the store that decides.
 - **A global pointer read at each statement isn't reloaded.** chunk_27's `func_80046F2C` stores four fields through
   `D_800C9CEC` with the global named in each statement: GCC loads it once
@@ -4375,7 +4375,7 @@ written as one sum of two shifts or products GCC folds it back). chunk_04's
 `func_8001B15C` got a sum's `$v0` the same way: `int gy = g->m_y >> 8;
 out->vy = (y << 5) + gy;` (11 to 6 aligned). chunk_07's `func_8001F7E4`
 was one instruction long (269 by position) with a `do` around `len =
-D_800CBDC4->len;`, which held the load back behind a nop; the next three
+gOtBuffer->len;`, which held the load back behind a nop; the next three
 reads (`cx`, the OT, the prim pointer) inside the same `do` gave the
 original's length and registers (153 by position, 104 aligned; group 1z).
 
@@ -4494,7 +4494,7 @@ written) tests its pointer parameter on entry and computes a division
 by a constant: the constant's `lui` takes `$a1` in the branch's delay
 slot, so the parameter is copied to `$t1` at the entry. chunk_52's
 `func_800798FC` copies two parameters to `$t2` and `$t1` while
-`D_800B8868`'s load takes `$a1`. So look for the value that sits in the
+`gDrawBuffer`'s load takes `$a1`. So look for the value that sits in the
 parameter's register in the original while the parameter is live, and
 get that value computed there (statement order, a local, the right
 block). When that register instead holds a value live across the
@@ -4546,8 +4546,8 @@ aligned. chunk_43's `func_800678C8` has the same store (`sh $t6,
 hoisted constants tie for the last saved register (priority 48 each in
 `tools/regprio.py`), one more reference decides it. chunk_43's
 `func_800678C8` reads the cosine at `D_800BF3A2` (splat's name for
-`D_800BF3A0 + 2`) and the sine at `D_800BF3A0`; with the cosine as
-`D_800BF3A0[i][1]` the sine table's pseudo has 4 references, beats
+`gSinCosTable + 2`) and the sine at `gSinCosTable`; with the cosine as
+`gSinCosTable[i][1]` the sine table's pseudo has 4 references, beats
 `own` (93) and the inline's 0x1000 and gets `$s7` as in the original
 (the cosine is still its own `lui`/`addiu` of the symbol plus 2, which
 links to the same bytes). Its matrix through `RotY43(&r, l)`, reading
@@ -5319,15 +5319,15 @@ compiled with the chunks' own cc1plus flags:
   took `$a0` and `$v1`, the original's `$a1` and `$a0`).
   chunk_58's `func_80086A78` (15 off to matching) needed it at two of its
   six links, the draw mode packet's and the map quad's, with the first
-  bump written `D_800C8C70 += 8;` rather than `D_800C8C70 = (u8 *)(p +
+  bump written `gPacketNext += 8;` rather than `gPacketNext = (u8 *)(p +
   1);`: the original then keeps a copy of the packet pointer for the link
   and bumps another copy. When a parked function has several `ADD_PRIM`s,
   try each one as `ADD_PRIM_E` on its own and in pairs.
   chunk_44's `func_8006B134` (36 off to matching) took both its links as
   `ADD_PRIM_E`, but only once the mode packet had a pointer of its own
-  (`q`, copied from the reloaded `D_800C8C70`, its first word stored
+  (`q`, copied from the reloaded `gPacketNext`, its first word stored
   through it, then bumped in place: `q[9] = ...; q += 9; q[1] = ...;
-  D_800C8C70 = (u8 *)q; ADD_PRIM_E(ot, q);`), with the final bump `q +=
+  gPacketNext = (u8 *)q; ADD_PRIM_E(ot, q);`), with the final bump `q +=
   2` in a `do { } while (0)` (19 off without) and the box's colour in a
   local (`grey = 0x808080`), which makes GCC load it before the code word
   as the original does. One pointer for both packets gave the first one
@@ -5535,13 +5535,13 @@ two (or two merged into one).
   first branch's stores in the original's order and a zero word after its
   jump table) are the cases.
 - **A load unsplit into its own register: small, and a register
-  variable.** chunk_60's `func_800898C4` reads `D_800C8C70` (one of the
+  variable.** chunk_60's `func_800898C4` reads `gPacketNext` (one of the
   chunk's small globals) with `lui $v1` and `lw $v1, %lo(...)($v1)`: the
   assembler's `lw` macro, the destination its own base. Through a second
   linker symbol declared as an array GCC splits the address itself and
   loads into another register; declared as an `int`, GCC reads it
   `$gp`-relative and maspsx writes the macro (the name isn't one of the
-  small globals), and `register int r asm("$3") = D_800C8C70_far;` puts
+  small globals), and `register int r asm("$3") = gPacketNext_far;` puts
   the destination in the original's register.
 - **A copy for an asm's input: a register variable.** chunk_68's
   `func_8009923C` copies the high word into `$v1` for the GTE's lzc
@@ -6256,30 +6256,30 @@ addu   $v0, $t2, $zero        # the packet pointer, read again for the link
 sw     $t4, 4*N($v0)          # the draw mode's tag, through the old pointer
 addiu  $v0, $v0, 4*N          # the pointer stepped in place
 sw     $t0, 0x4($v0)          # the mode word
-lw     $v1, D_800CBDC0        # the ordering table
-sw     $v0, D_800C8C70        # the pointer stored before the link
+lw     $v1, gOt        # the ordering table
+sw     $v0, gPacketNext        # the pointer stored before the link
 ...ADD_PRIM(ot, $v0)...
 addiu  $v0, $v0, 8
-sw     $v0, D_800C8C70
+sw     $v0, gPacketNext
 ```
 
 and it comes from setting the draw mode through a helper on `p + N`,
 then stepping `p`, the link reading the global:
 
 ```c
-p = (u_long *)D_800C8C70;
+p = (u_long *)gPacketNext;
 SetDM(p + N, mode);          /* p[N] = 0x01000000; p[N + 1] = mode; */
 p += N;
-ot = D_800CBDC0 + 1;
-D_800C8C70 = (u8 *)p;
-ADD_PRIM(ot, D_800C8C70);
+ot = gOt + 1;
+gPacketNext = (u8 *)p;
+ADD_PRIM(ot, gPacketNext);
 p += 2;
-D_800C8C70 = (u8 *)p;
+gPacketNext = (u8 *)p;
 ```
 
 Linking `p` instead of the global drops the store before the link (GCC
-sees nothing read it); `p = (u_long *)(D_800C8C70 + 4 * N)`, or
-`D_800C8C70 += 8` after the store, gives the stepped pointer its own
+sees nothing read it); `p = (u_long *)(gPacketNext + 4 * N)`, or
+`gPacketNext += 8` after the store, gives the stepped pointer its own
 register and computes the last store as the old pointer plus `4 * N + 8`. Checked in a test file, and in
 chunk_57's `func_80083618`, whose packets come out as the original's
 (the function is parked for its text measuring). When another primitive
@@ -6288,19 +6288,19 @@ stepped pointer its own register; that part isn't solved.
 
 chunk_68's `func_8009AA2C` has a line after its draw mode whose tag goes
 through the old pointer (`addu $a2, $v1, $zero; addiu $v1, $a2, 8; sw
-$v1, D_800C8C70; sw $t4, 8($a2)`, the other words through `$v1`). That
+$v1, gPacketNext; sw $t4, 8($a2)`, the other words through `$v1`). That
 copy comes from stepping the pointer with the old one kept in a second
 local:
 
 ```c
 r = q;
 q += 2;
-D_800C8C70 = (u8 *)q;
+gPacketNext = (u8 *)q;
 r[2] = 0x03000000;   /* the line's tag */
 q[1] = ...;
 ```
 
-(`D_800C8C70 += 8` and a read back makes the copy the other way round,
+(`gPacketNext += 8` and a read back makes the copy the other way round,
 the stepped pointer the copy.) The original then reads the global again
 for the line's link; GCC doesn't (parked, 81 off).
 
@@ -6618,7 +6618,7 @@ out.
 
 ### A packet's tail: copy a matched function's
 
-The packets the game appends to `D_800C8C70` (a primitive, then a draw
+The packets the game appends to `gPacketNext` (a primitive, then a draw
 mode packet, each linked into the ordering table) are written the same
 way across chunks, so a parked function's tail can be copied from a
 matched one with the same packet. chunk_22's `func_8003E6FC` (17 aligned)

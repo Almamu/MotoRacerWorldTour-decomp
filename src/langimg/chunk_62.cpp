@@ -153,10 +153,10 @@ struct Otl62 {
     u8 m_00[4];
     int m_04; // its length
 };
-extern Cam62 *D_800C8864;
-extern u8 *D_800C8C70;     // the next free GPU packet
-extern u_long *D_800CBDC0; // the ordering table
-extern Otl62 *D_800CBDC4;
+extern Cam62 *gCamera;
+extern u8 *gPacketNext; // the next free GPU packet
+extern u_long *gOt;     // the ordering table
+extern Otl62 *gOtBuffer;
 void ClearOTagR(u_long *ot, int n);
 // The model's own ordering table
 struct Ot62 {
@@ -438,8 +438,8 @@ void IkSolveTwoBones(Bone62 *o, int k) {
 }
 
 extern "C" {
-extern u16 D_800B8884[];   // the arc cosines, by cosine
-extern short D_800BF3A0[]; // sines and cosines by angle (4.12), in pairs
+extern u16 gAcosTable[];     // the arc cosines, by cosine
+extern short gSinCosTable[]; // sines and cosines by angle (4.12), in pairs
 Vec62 *func_80099D48(Vec62 *v, int k);
 void IkTurnTwoBones(Bone62 *o, int k);
 }
@@ -551,9 +551,9 @@ void IkTurnTwoBones(Bone62 *o, int k) {
             int cy = az * vx - ax * vz;
             int cz = ax * vy - ay * vx;
 
-            h = (D_800B8884[(dot + 0x40000) >> 7] * 2) & 0x3FFC; // half the angle, in bytes
-            tab = (u8 *)D_800BF3A0;                              // the sines' (the permuter's find)
-            dot = *(short *)((u8 *)D_800BF3A0 + h + 2);          // the cosine
+            h = (gAcosTable[(dot + 0x40000) >> 7] * 2) & 0x3FFC; // half the angle, in bytes
+            tab = (u8 *)gSinCosTable;                            // the sines' (the permuter's find)
+            dot = *(short *)((u8 *)gSinCosTable + h + 2);        // the cosine
             len = Length3(cx, cy, cz) >> 12;
             if (len) {
                 cx /= len;
@@ -1175,7 +1175,7 @@ void AnimDrawKind0(Anim62 *a, MATRIX *m) {
     GTE_CTC2(0, 28);
     GTE_CTC2(0, 27);
     if (!m) {
-        m = &D_800C8864->m_40;
+        m = &gCamera->m_40;
     }
     GTE_SET_LIGHT_M(m);
     GTE_CTC2(m->t[1], 14);
@@ -1192,7 +1192,7 @@ void AnimDrawKind0(Anim62 *a, MATRIX *m) {
     pts = (u8 *)model->m_points;
     proj = (u8 *)model->m_projected;
     size = MULSHIFT(model->m_size, 0x1199, 12);
-    l = D_800C8864->m_lens;
+    l = gCamera->m_lens;
     w = (scale >> 8) * l->m_14;
     // The lens product, its quotients and the packet table as AnimDrawKind1's
     ln = l->m_1C << 16;
@@ -1231,18 +1231,18 @@ void AnimDrawKind0(Anim62 *a, MATRIX *m) {
     near = ((sz - r) * k) >> 12;
     s->m_08 = 0x100;
     s->m_0C = 0x80;
-    c = (int)D_800C8C70;
+    c = (int)gPacketNext;
     s->m_00 = (u_long *)c;
-    D_800C8C70 = (u8 *)((u_long *)c + 0x200);
+    gPacketNext = (u8 *)((u_long *)c + 0x200);
     ClearOTagR((u_long *)c, 0x200);
-    e = D_800CBDC0 + z0;
+    e = gOt + z0;
     *s->m_00 = *e;
     *e = (u_long)(s->m_00 + 0x1FF) & 0xFFFFFF;
-    p = (u_long *)D_800C8C70;
+    p = (u_long *)gPacketNext;
     s->m_10 = near - 0x80;
     s->m_04 = s->m_00;
     col = a->m_clutAdd << 24;
-    len = D_800CBDC4->m_04;
+    len = gOtBuffer->m_04;
     ot = sub.m_04;
     colw = a->m_color;
     cnt = 0;
@@ -1567,7 +1567,7 @@ void AnimDrawKind0(Anim62 *a, MATRIX *m) {
             cnt++;
         }
     }
-    D_800C8C70 = (u8 *)p;
+    gPacketNext = (u8 *)p;
     a->m_drawn = cnt;
     GTE_CTC2(zsf3, 29);
     GTE_CTC2(zsf4, 30);

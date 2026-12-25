@@ -172,7 +172,7 @@ struct Quat17 {
     short x, y, z, w;
 };
 extern Hud17 *D_800C89F4;
-extern Game17 *D_800C5E14;
+extern Game17 *gRace;
 extern int D_800C4D78;
 extern int D_800D49A8;
 extern int D_800D6100;
@@ -565,7 +565,7 @@ void func_80033E4C(View17 *v, Rider17 *r) {
             func_8006139C(&v->m_19C[i], k >= 0 ? str[k] - '0' : 0);
         }
         func_8006139C(v->m_1A8, D_800D49A8 == 0);
-        me = Racer17At(D_800C5E14->m_378, D_800C5E14->m_470[0]);
+        me = Racer17At(gRace->m_378, gRace->m_470[0]);
         m = me->m_30;
         func_8006139C(v->m_1A0, m->m_2E4 * 10 / 4097);
         c = (D_800C4D78 + 1) & 7;
@@ -774,7 +774,7 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         func_800995C4(out.t, 0x4000);
         func_80033D4C_one(&id);
         AnimPoseMatrices(a, &id);
-        if ((unsigned int)(D_800C5E14->m_378->m_08 - 5) < 2) {
+        if ((unsigned int)(gRace->m_378->m_08 - 5) < 2) {
             int k = func_80063A30(r->m_30) & 7;
 
             switch (k) {

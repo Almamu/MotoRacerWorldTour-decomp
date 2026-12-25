@@ -280,7 +280,7 @@ extern char D_800C9348[];
 extern char D_800C9354[];
 extern int D_800C94C8;
 extern int D_800CC1F0[];
-extern s8 D_800B8868;
+extern s8 gDrawBuffer;
 extern int D_800D49A8; // the units: 0 kph, 1 mph
 extern int D_800C8C0C;
 extern char D_800C92D8[];
@@ -297,9 +297,9 @@ struct Cam69 {
     u8 m_00[0x60];
     MATRIX m_60;
 };
-extern Cam69 *D_800C8864;
-extern u8 *D_800C8C70;            // the next free GPU packet
-extern unsigned long *D_800CBDC0; // the ordering table
+extern Cam69 *gCamera;
+extern u8 *gPacketNext;    // the next free GPU packet
+extern unsigned long *gOt; // the ordering table
 extern char D_800C92CC[];
 extern char D_800C92C8[];
 extern "C" void func_800237E8(Draw69 *d, int *out);
@@ -602,8 +602,8 @@ void func_8009B9B4(Game69 *o) {
     if (func_800A60AC(v->m_00, D_800C92CC)) {
         return;
     }
-    func_80018954(&D_800C8864->m_60, g->m_9C, &c[0]);
-    func_80018954(&D_800C8864->m_60, g->m_A0, &c[2]);
+    func_80018954(&gCamera->m_60, g->m_9C, &c[0]);
+    func_80018954(&gCamera->m_60, g->m_A0, &c[2]);
     x0 = c[0];
     y0 = c[1];
     x1 = c[2];
@@ -618,7 +618,7 @@ void func_8009B9B4(Game69 *o) {
     if (!h) {
         return;
     }
-    p = (u32 *)D_800C8C70;
+    p = (u32 *)gPacketNext;
     p[0] = 0x05000000;
     p[1] = 0x4800FF00;
     p[2] = XY69(x0, y1);
@@ -627,8 +627,8 @@ void func_8009B9B4(Game69 *o) {
         p[5] = 0x55555555;
     } while (0);
     p[4] = XY69(x1, y0);
-    ADD_PRIM69(D_800CBDC0 + 1, D_800C8C70);
-    D_800C8C70 += 0x18;
+    ADD_PRIM69(gOt + 1, gPacketNext);
+    gPacketNext += 0x18;
     switch (g->m_14w) {
     case 0:
         n = 4;
@@ -641,30 +641,30 @@ void func_8009B9B4(Game69 *o) {
         break;
     }
     for (y = y1; y < y0; y += h / n) {
-        p = (u32 *)D_800C8C70;
+        p = (u32 *)gPacketNext;
         do {
             p[0] = 0x03000000;
         } while (0);
         p[1] = 0x4000FF00;
         p[2] = XY69(x0 - 2, y);
         p[3] = XY69(x0 + 2, y);
-        ADD_PRIM69(D_800CBDC0 + 1, D_800C8C70);
+        ADD_PRIM69(gOt + 1, gPacketNext);
         do {
             do {
-                D_800C8C70 += 0x10;
+                gPacketNext += 0x10;
             } while (0);
         } while (0);
     }
     for (x = x0; x < x1; x += w / 5) {
-        p = (u32 *)D_800C8C70;
+        p = (u32 *)gPacketNext;
         p[0] = 0x03000000;
         p[1] = 0x4000FF00;
         p[2] = XY69(x, y0 - 2);
         do {
             p[3] = XY69(x, y0 + 2);
         } while (0);
-        ADD_PRIM69(D_800CBDC0 + 1, D_800C8C70);
-        D_800C8C70 += 0x10;
+        ADD_PRIM69(gOt + 1, gPacketNext);
+        gPacketNext += 0x10;
     }
     {
         int k = 0x7D0000 / w;
@@ -673,25 +673,25 @@ void func_8009B9B4(Game69 *o) {
         for (x = x0; x < x1; x += 16) {
             d = (g->m_B8[(x - x0) * k / 4096] - g->m_217C) / s;
             y = y0 - d;
-            p = (u32 *)D_800C8C70;
+            p = (u32 *)gPacketNext;
             p[0] = 0x03000000;
             p[1] = 0x4200FFFF;
             p[2] = XY69(lx, ly);
             p[3] = XY69(x, y);
-            ADD_PRIM69(D_800CBDC0 + 1, D_800C8C70);
-            p = (u32 *)D_800C8C70;
+            ADD_PRIM69(gOt + 1, gPacketNext);
+            p = (u32 *)gPacketNext;
             do {
                 SetDM69(p + 4, 0xE1000220);
             } while (0);
             p += 4;
             {
-                unsigned long *ot = D_800CBDC0 + 1;
+                unsigned long *ot = gOt + 1;
 
-                D_800C8C70 = (u8 *)p;
-                ADD_PRIM69(ot, D_800C8C70);
+                gPacketNext = (u8 *)p;
+                ADD_PRIM69(ot, gPacketNext);
             }
             p += 2;
-            D_800C8C70 = (u8 *)p;
+            gPacketNext = (u8 *)p;
             lx = x;
             ly = y;
         }
@@ -969,7 +969,7 @@ void func_8009CC38(Game69 *o) {
 
         func_80086E68(&b);
         func_80086F14(&b, p, 0x7000);
-        func_80087468(&b, a, 1, 0, D_800B8868 << 8, 0);
+        func_80087468(&b, a, 1, 0, gDrawBuffer << 8, 0);
         if (p) {
             delete[] p;
         }

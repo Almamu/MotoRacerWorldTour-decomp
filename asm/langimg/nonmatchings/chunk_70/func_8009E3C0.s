@@ -23,8 +23,8 @@ glabel func_8009E3C0
     /* 8CC1C 8009E40C 804E033C */  lui        $v1, (0x4E808000 >> 16)
     /* 8CC20 8009E410 00806334 */  ori        $v1, $v1, (0x4E808000 & 0xFFFF)
     /* 8CC24 8009E414 0006023C */  lui        $v0, (0x6000000 >> 16)
-    /* 8CC28 8009E418 0D80043C */  lui        $a0, %hi(D_800C8C70)
-    /* 8CC2C 8009E41C 708C848C */  lw         $a0, %lo(D_800C8C70)($a0)
+    /* 8CC28 8009E418 0D80043C */  lui        $a0, %hi(gPacketNext)
+    /* 8CC2C 8009E41C 708C848C */  lw         $a0, %lo(gPacketNext)($a0)
     /* 8CC30 8009E420 FFFF2532 */  andi       $a1, $s1, 0xFFFF
     /* 8CC34 8009E424 000082AC */  sw         $v0, 0x0($a0)
     /* 8CC38 8009E428 F9FF0226 */  addiu      $v0, $s0, -0x7
@@ -43,10 +43,10 @@ glabel func_8009E3C0
     /* 8CC6C 8009E45C 0C0083AC */  sw         $v1, 0xC($a0)
     /* 8CC70 8009E460 100082AC */  sw         $v0, 0x10($a0)
     /* 8CC74 8009E464 14008AAC */  sw         $t2, 0x14($a0)
-    /* 8CC78 8009E468 0D80023C */  lui        $v0, %hi(D_800CBDC0)
-    /* 8CC7C 8009E46C C0BD428C */  lw         $v0, %lo(D_800CBDC0)($v0)
-    /* 8CC80 8009E470 0D800D3C */  lui        $t5, %hi(D_800C8C70)
-    /* 8CC84 8009E474 708CAD8D */  lw         $t5, %lo(D_800C8C70)($t5)
+    /* 8CC78 8009E468 0D80023C */  lui        $v0, %hi(gOt)
+    /* 8CC7C 8009E46C C0BD428C */  lw         $v0, %lo(gOt)($v0)
+    /* 8CC80 8009E470 0D800D3C */  lui        $t5, %hi(gPacketNext)
+    /* 8CC84 8009E474 708CAD8D */  lw         $t5, %lo(gPacketNext)($t5)
     /* 8CC88 8009E478 04004224 */  addiu      $v0, $v0, 0x4
     /* 8CC8C 8009E47C 02004588 */  lwl        $a1, 0x2($v0)
     /* 8CC90 8009E480 00220D00 */  sll        $a0, $t5, 8
@@ -59,10 +59,10 @@ glabel func_8009E3C0
     /* 8CCAC 8009E49C 1C006CAC */  sw         $t4, 0x1C($v1)
     /* 8CCB0 8009E4A0 1C006324 */  addiu      $v1, $v1, 0x1C
     /* 8CCB4 8009E4A4 040068AC */  sw         $t0, 0x4($v1)
-    /* 8CCB8 8009E4A8 0D80023C */  lui        $v0, %hi(D_800CBDC0)
-    /* 8CCBC 8009E4AC C0BD428C */  lw         $v0, %lo(D_800CBDC0)($v0)
-    /* 8CCC0 8009E4B0 0D80013C */  lui        $at, %hi(D_800C8C70)
-    /* 8CCC4 8009E4B4 708C23AC */  sw         $v1, %lo(D_800C8C70)($at)
+    /* 8CCB8 8009E4A8 0D80023C */  lui        $v0, %hi(gOt)
+    /* 8CCBC 8009E4AC C0BD428C */  lw         $v0, %lo(gOt)($v0)
+    /* 8CCC0 8009E4B0 0D80013C */  lui        $at, %hi(gPacketNext)
+    /* 8CCC4 8009E4B4 708C23AC */  sw         $v1, %lo(gPacketNext)($at)
     /* 8CCC8 8009E4B8 04004224 */  addiu      $v0, $v0, 0x4
     /* 8CCCC 8009E4BC 02004788 */  lwl        $a3, 0x2($v0)
     /* 8CCD0 8009E4C0 00320300 */  sll        $a2, $v1, 8
@@ -73,16 +73,16 @@ glabel func_8009E3C0
     /* 8CCE4 8009E4D4 00808434 */  ori        $a0, $a0, (0x42008000 & 0xFFFF)
     /* 8CCE8 8009E4D8 0800A324 */  addiu      $v1, $a1, 0x8
     /* 8CCEC 8009E4DC 0003023C */  lui        $v0, (0x3000000 >> 16)
-    /* 8CCF0 8009E4E0 0D80013C */  lui        $at, %hi(D_800C8C70)
-    /* 8CCF4 8009E4E4 708C23AC */  sw         $v1, %lo(D_800C8C70)($at)
+    /* 8CCF0 8009E4E0 0D80013C */  lui        $at, %hi(gPacketNext)
+    /* 8CCF4 8009E4E4 708C23AC */  sw         $v1, %lo(gPacketNext)($at)
     /* 8CCF8 8009E4E8 0800A2AC */  sw         $v0, 0x8($a1)
     /* 8CCFC 8009E4EC 040064AC */  sw         $a0, 0x4($v1)
     /* 8CD00 8009E4F0 080069AC */  sw         $t1, 0x8($v1)
     /* 8CD04 8009E4F4 0C006AAC */  sw         $t2, 0xC($v1)
-    /* 8CD08 8009E4F8 0D80023C */  lui        $v0, %hi(D_800CBDC0)
-    /* 8CD0C 8009E4FC C0BD428C */  lw         $v0, %lo(D_800CBDC0)($v0)
-    /* 8CD10 8009E500 0D800D3C */  lui        $t5, %hi(D_800C8C70)
-    /* 8CD14 8009E504 708CAD8D */  lw         $t5, %lo(D_800C8C70)($t5)
+    /* 8CD08 8009E4F8 0D80023C */  lui        $v0, %hi(gOt)
+    /* 8CD0C 8009E4FC C0BD428C */  lw         $v0, %lo(gOt)($v0)
+    /* 8CD10 8009E500 0D800D3C */  lui        $t5, %hi(gPacketNext)
+    /* 8CD14 8009E504 708CAD8D */  lw         $t5, %lo(gPacketNext)($t5)
     /* 8CD18 8009E508 04004224 */  addiu      $v0, $v0, 0x4
     /* 8CD1C 8009E50C 02004588 */  lwl        $a1, 0x2($v0)
     /* 8CD20 8009E510 00220D00 */  sll        $a0, $t5, 8
@@ -92,10 +92,10 @@ glabel func_8009E3C0
     /* 8CD30 8009E520 10006CAC */  sw         $t4, 0x10($v1)
     /* 8CD34 8009E524 10006324 */  addiu      $v1, $v1, 0x10
     /* 8CD38 8009E528 040068AC */  sw         $t0, 0x4($v1)
-    /* 8CD3C 8009E52C 0D80023C */  lui        $v0, %hi(D_800CBDC0)
-    /* 8CD40 8009E530 C0BD428C */  lw         $v0, %lo(D_800CBDC0)($v0)
-    /* 8CD44 8009E534 0D80013C */  lui        $at, %hi(D_800C8C70)
-    /* 8CD48 8009E538 708C23AC */  sw         $v1, %lo(D_800C8C70)($at)
+    /* 8CD3C 8009E52C 0D80023C */  lui        $v0, %hi(gOt)
+    /* 8CD40 8009E530 C0BD428C */  lw         $v0, %lo(gOt)($v0)
+    /* 8CD44 8009E534 0D80013C */  lui        $at, %hi(gPacketNext)
+    /* 8CD48 8009E538 708C23AC */  sw         $v1, %lo(gPacketNext)($at)
     /* 8CD4C 8009E53C 04004224 */  addiu      $v0, $v0, 0x4
     /* 8CD50 8009E540 02004588 */  lwl        $a1, 0x2($v0)
     /* 8CD54 8009E544 00220300 */  sll        $a0, $v1, 8
@@ -104,8 +104,8 @@ glabel func_8009E3C0
     /* 8CD60 8009E550 21286000 */  addu       $a1, $v1, $zero
     /* 8CD64 8009E554 0800A424 */  addiu      $a0, $a1, 0x8
     /* 8CD68 8009E558 AE01422A */  slti       $v0, $s2, 0x1AE
-    /* 8CD6C 8009E55C 0D80013C */  lui        $at, %hi(D_800C8C70)
-    /* 8CD70 8009E560 708C24AC */  sw         $a0, %lo(D_800C8C70)($at)
+    /* 8CD6C 8009E55C 0D80013C */  lui        $at, %hi(gPacketNext)
+    /* 8CD70 8009E560 708C24AC */  sw         $a0, %lo(gPacketNext)($at)
     /* 8CD74 8009E564 25004010 */  beqz       $v0, .L8009E5FC
     /* 8CD78 8009E568 002A023C */   lui       $v0, (0x2A000040 >> 16)
     /* 8CD7C 8009E56C 40004234 */  ori        $v0, $v0, (0x2A000040 & 0xFFFF)
@@ -120,10 +120,10 @@ glabel func_8009E3C0
     /* 8CDA0 8009E590 0C0082AC */  sw         $v0, 0xC($a0)
     /* 8CDA4 8009E594 10008AAC */  sw         $t2, 0x10($a0)
     /* 8CDA8 8009E598 140083AC */  sw         $v1, 0x14($a0)
-    /* 8CDAC 8009E59C 0D80023C */  lui        $v0, %hi(D_800CBDC0)
-    /* 8CDB0 8009E5A0 C0BD428C */  lw         $v0, %lo(D_800CBDC0)($v0)
-    /* 8CDB4 8009E5A4 0D800D3C */  lui        $t5, %hi(D_800C8C70)
-    /* 8CDB8 8009E5A8 708CAD8D */  lw         $t5, %lo(D_800C8C70)($t5)
+    /* 8CDAC 8009E59C 0D80023C */  lui        $v0, %hi(gOt)
+    /* 8CDB0 8009E5A0 C0BD428C */  lw         $v0, %lo(gOt)($v0)
+    /* 8CDB4 8009E5A4 0D800D3C */  lui        $t5, %hi(gPacketNext)
+    /* 8CDB8 8009E5A8 708CAD8D */  lw         $t5, %lo(gPacketNext)($t5)
     /* 8CDBC 8009E5AC 04004224 */  addiu      $v0, $v0, 0x4
     /* 8CDC0 8009E5B0 02004588 */  lwl        $a1, 0x2($v0)
     /* 8CDC4 8009E5B4 001A0D00 */  sll        $v1, $t5, 8
@@ -133,10 +133,10 @@ glabel func_8009E3C0
     /* 8CDD4 8009E5C4 18008CAC */  sw         $t4, 0x18($a0)
     /* 8CDD8 8009E5C8 18008424 */  addiu      $a0, $a0, 0x18
     /* 8CDDC 8009E5CC 040088AC */  sw         $t0, 0x4($a0)
-    /* 8CDE0 8009E5D0 0D80033C */  lui        $v1, %hi(D_800CBDC0)
-    /* 8CDE4 8009E5D4 C0BD638C */  lw         $v1, %lo(D_800CBDC0)($v1)
-    /* 8CDE8 8009E5D8 0D80013C */  lui        $at, %hi(D_800C8C70)
-    /* 8CDEC 8009E5DC 708C24AC */  sw         $a0, %lo(D_800C8C70)($at)
+    /* 8CDE0 8009E5D0 0D80033C */  lui        $v1, %hi(gOt)
+    /* 8CDE4 8009E5D4 C0BD638C */  lw         $v1, %lo(gOt)($v1)
+    /* 8CDE8 8009E5D8 0D80013C */  lui        $at, %hi(gPacketNext)
+    /* 8CDEC 8009E5DC 708C24AC */  sw         $a0, %lo(gPacketNext)($at)
     /* 8CDF0 8009E5E0 04006324 */  addiu      $v1, $v1, 0x4
     /* 8CDF4 8009E5E4 02006688 */  lwl        $a2, 0x2($v1)
     /* 8CDF8 8009E5E8 002A0400 */  sll        $a1, $a0, 8
@@ -157,10 +157,10 @@ glabel func_8009E3C0
     /* 8CE30 8009E620 0C0082AC */  sw         $v0, 0xC($a0)
     /* 8CE34 8009E624 10008AAC */  sw         $t2, 0x10($a0)
     /* 8CE38 8009E628 140083AC */  sw         $v1, 0x14($a0)
-    /* 8CE3C 8009E62C 0D80023C */  lui        $v0, %hi(D_800CBDC0)
-    /* 8CE40 8009E630 C0BD428C */  lw         $v0, %lo(D_800CBDC0)($v0)
-    /* 8CE44 8009E634 0D800D3C */  lui        $t5, %hi(D_800C8C70)
-    /* 8CE48 8009E638 708CAD8D */  lw         $t5, %lo(D_800C8C70)($t5)
+    /* 8CE3C 8009E62C 0D80023C */  lui        $v0, %hi(gOt)
+    /* 8CE40 8009E630 C0BD428C */  lw         $v0, %lo(gOt)($v0)
+    /* 8CE44 8009E634 0D800D3C */  lui        $t5, %hi(gPacketNext)
+    /* 8CE48 8009E638 708CAD8D */  lw         $t5, %lo(gPacketNext)($t5)
     /* 8CE4C 8009E63C 04004224 */  addiu      $v0, $v0, 0x4
     /* 8CE50 8009E640 02004588 */  lwl        $a1, 0x2($v0)
     /* 8CE54 8009E644 001A0D00 */  sll        $v1, $t5, 8
@@ -170,10 +170,10 @@ glabel func_8009E3C0
     /* 8CE64 8009E654 18008CAC */  sw         $t4, 0x18($a0)
     /* 8CE68 8009E658 18008424 */  addiu      $a0, $a0, 0x18
     /* 8CE6C 8009E65C 040088AC */  sw         $t0, 0x4($a0)
-    /* 8CE70 8009E660 0D80033C */  lui        $v1, %hi(D_800CBDC0)
-    /* 8CE74 8009E664 C0BD638C */  lw         $v1, %lo(D_800CBDC0)($v1)
-    /* 8CE78 8009E668 0D80013C */  lui        $at, %hi(D_800C8C70)
-    /* 8CE7C 8009E66C 708C24AC */  sw         $a0, %lo(D_800C8C70)($at)
+    /* 8CE70 8009E660 0D80033C */  lui        $v1, %hi(gOt)
+    /* 8CE74 8009E664 C0BD638C */  lw         $v1, %lo(gOt)($v1)
+    /* 8CE78 8009E668 0D80013C */  lui        $at, %hi(gPacketNext)
+    /* 8CE7C 8009E66C 708C24AC */  sw         $a0, %lo(gPacketNext)($at)
     /* 8CE80 8009E670 04006324 */  addiu      $v1, $v1, 0x4
     /* 8CE84 8009E674 02006688 */  lwl        $a2, 0x2($v1)
     /* 8CE88 8009E678 002A0400 */  sll        $a1, $a0, 8
@@ -182,17 +182,17 @@ glabel func_8009E3C0
     /* 8CE94 8009E684 21108000 */  addu       $v0, $a0, $zero
   .L8009E688:
     /* 8CE98 8009E688 08004224 */  addiu      $v0, $v0, 0x8
-    /* 8CE9C 8009E68C 0D80013C */  lui        $at, %hi(D_800C8C70)
-    /* 8CEA0 8009E690 708C22AC */  sw         $v0, %lo(D_800C8C70)($at)
+    /* 8CE9C 8009E68C 0D80013C */  lui        $at, %hi(gPacketNext)
+    /* 8CEA0 8009E690 708C22AC */  sw         $v0, %lo(gPacketNext)($at)
     /* 8CEA4 8009E694 00E1043C */  lui        $a0, (0xE1000220 >> 16)
     /* 8CEA8 8009E698 20028434 */  ori        $a0, $a0, (0xE1000220 & 0xFFFF)
-    /* 8CEAC 8009E69C 0D80053C */  lui        $a1, %hi(D_800C8C70)
-    /* 8CEB0 8009E6A0 708CA58C */  lw         $a1, %lo(D_800C8C70)($a1)
+    /* 8CEAC 8009E69C 0D80053C */  lui        $a1, %hi(gPacketNext)
+    /* 8CEB0 8009E6A0 708CA58C */  lw         $a1, %lo(gPacketNext)($a1)
     /* 8CEB4 8009E6A4 0001023C */  lui        $v0, (0x1000000 >> 16)
     /* 8CEB8 8009E6A8 0000A2AC */  sw         $v0, 0x0($a1)
     /* 8CEBC 8009E6AC 0400A4AC */  sw         $a0, 0x4($a1)
-    /* 8CEC0 8009E6B0 0D80033C */  lui        $v1, %hi(D_800CBDC4)
-    /* 8CEC4 8009E6B4 C4BD638C */  lw         $v1, %lo(D_800CBDC4)($v1)
+    /* 8CEC0 8009E6B0 0D80033C */  lui        $v1, %hi(gOtBuffer)
+    /* 8CEC4 8009E6B4 C4BD638C */  lw         $v1, %lo(gOtBuffer)($v1)
     /* 8CEC8 8009E6B8 00000000 */  nop
     /* 8CECC 8009E6BC 0400638C */  lw         $v1, 0x4($v1)
     /* 8CED0 8009E6C0 01000424 */  addiu      $a0, $zero, 0x1
@@ -202,10 +202,10 @@ glabel func_8009E3C0
     /* 8CEE0 8009E6D0 FFFF6424 */  addiu      $a0, $v1, -0x1
     /* 8CEE4 8009E6D4 80200400 */  sll        $a0, $a0, 2
   .L8009E6D8:
-    /* 8CEE8 8009E6D8 0D80033C */  lui        $v1, %hi(D_800CBDC0)
-    /* 8CEEC 8009E6DC C0BD638C */  lw         $v1, %lo(D_800CBDC0)($v1)
-    /* 8CEF0 8009E6E0 0D800D3C */  lui        $t5, %hi(D_800C8C70)
-    /* 8CEF4 8009E6E4 708CAD8D */  lw         $t5, %lo(D_800C8C70)($t5)
+    /* 8CEE8 8009E6D8 0D80033C */  lui        $v1, %hi(gOt)
+    /* 8CEEC 8009E6DC C0BD638C */  lw         $v1, %lo(gOt)($v1)
+    /* 8CEF0 8009E6E0 0D800D3C */  lui        $t5, %hi(gPacketNext)
+    /* 8CEF4 8009E6E4 708CAD8D */  lw         $t5, %lo(gPacketNext)($t5)
     /* 8CEF8 8009E6E8 21186400 */  addu       $v1, $v1, $a0
     /* 8CEFC 8009E6EC 02006688 */  lwl        $a2, 0x2($v1)
     /* 8CF00 8009E6F0 002A0D00 */  sll        $a1, $t5, 8
@@ -217,8 +217,8 @@ glabel func_8009E3C0
     /* 8CF18 8009E708 1400B18F */  lw         $s1, 0x14($sp)
     /* 8CF1C 8009E70C 1000B08F */  lw         $s0, 0x10($sp)
     /* 8CF20 8009E710 08004224 */  addiu      $v0, $v0, 0x8
-    /* 8CF24 8009E714 0D80013C */  lui        $at, %hi(D_800C8C70)
-    /* 8CF28 8009E718 708C22AC */  sw         $v0, %lo(D_800C8C70)($at)
+    /* 8CF24 8009E714 0D80013C */  lui        $at, %hi(gPacketNext)
+    /* 8CF28 8009E718 708C22AC */  sw         $v0, %lo(gPacketNext)($at)
     /* 8CF2C 8009E71C 0800E003 */  jr         $ra
     /* 8CF30 8009E720 2000BD27 */   addiu     $sp, $sp, 0x20
 endlabel func_8009E3C0

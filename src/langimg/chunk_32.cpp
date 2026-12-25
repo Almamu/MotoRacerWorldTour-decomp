@@ -309,7 +309,7 @@ struct Own32 {
     Cfg32 *m_C70;
 };
 
-extern Own32 *D_800C5E14;
+extern Own32 *gRace;
 extern int D_800C676C;
 extern u8 D_800C885C;
 extern u8 D_800C885D;
@@ -504,8 +504,8 @@ int func_80051618(Bike32 *b, Own32 *o) {
                     if (b->m_540 < b->m_55C->m_00 - 1) {
                         b->m_554 = pt[1].m_0C;
                     }
-                    if (D_800D5F38 == 11 && b->m_540 == 3 && b->m_44 == 1 && D_800C5E14 &&
-                        (D_800C5E14->m_378->m_00 & 0xA8)) {
+                    if (D_800D5F38 == 11 && b->m_540 == 3 && b->m_44 == 1 && gRace &&
+                        (gRace->m_378->m_00 & 0xA8)) {
                         b->m_554s[1] = 0;
                     }
                 }
@@ -530,7 +530,7 @@ void func_80051884(Bike32 *b) {
 }
 
 void func_80051940(Bike32 *b, int x) {
-    if (D_800C5E14->m_378->m_10->m_52C == 5) {
+    if (gRace->m_378->m_10->m_52C == 5) {
         int on = b->m_564;
         int was = on;
 
@@ -541,12 +541,12 @@ void func_80051940(Bike32 *b, int x) {
         }
         if (on && !was) {
             b->m_560++;
-            D_800C5E14->m_378->m_54[b->m_44].m_00 += 5000;
+            gRace->m_378->m_54[b->m_44].m_00 += 5000;
             if (b->m_43 != -1) {
                 Spr32 *p;
 
                 func_80082F1C(D_800C89F4, b->m_43, b->m_560, 0);
-                p = func_80053198(D_800C5E14, b->m_43);
+                p = func_80053198(gRace, b->m_43);
                 if (p) {
                     Part32 *q = func_800841BC(p, 2, 1);
 
@@ -821,7 +821,7 @@ int func_80044DB8__ret(Own32 *o) __asm__("func_80044DB8");
 int func_8005215C(Own32 *o) {
     int i;
 
-    D_800C5E14 = D_800CAE80;
+    gRace = D_800CAE80;
     func_80044DB8__ret(o);
     if (D_800C89FC && !((s8 *)D_800C89FC)[2]) {
         int f;
@@ -947,7 +947,7 @@ int func_8005215C(Own32 *o) {
     }
     o->m_490 = 0;
     func_80052720_o(o);
-    D_800C5E14 = 0;
+    gRace = 0;
     return 1;
 }
 #else

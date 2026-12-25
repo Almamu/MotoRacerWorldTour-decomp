@@ -331,7 +331,7 @@ void func_80060660(void);
 int func_8006095C(int *a, int *b);
 void func_80061250(Obj39 *o);
 extern u32 D_800D60FC; // the frame's time
-extern Own39 *D_800C5E14;
+extern Own39 *gRace;
 extern void *D_800C8A00;
 extern void *D_800CB478;
 extern int D_800C7570;
@@ -1151,7 +1151,7 @@ void func_80060980(Obj39 *o, u8 *p) {
                         TrackStart(&o->m_360, o->m_3E0[o->m_3DD], now, o->m_3C4);
                         o->m_326 = 1;
                         o->m_3D1 = 0;
-                        D_800C5E14->m_43C[o->m_43]->m_15C = 1;
+                        gRace->m_43C[o->m_43]->m_15C = 1;
                     }
                 }
             }
@@ -1169,9 +1169,8 @@ void func_80060980(Obj39 *o, u8 *p) {
             if (o->m_3E4) {
                 o->m_3E4->m_04 = 1;
             }
-            id = D_800C5E14->m_C4;
-            f = func_800891E8((u8 *)func_80078FC4((char *)&D_800CBC94_s, D_800C5E14->m_18) + 0x30,
-                              id);
+            id = gRace->m_C4;
+            f = func_800891E8((u8 *)func_80078FC4((char *)&D_800CBC94_s, gRace->m_18) + 0x30, id);
             sprintf(buf, D_800C7638, t->m_00, t->m_04);
             {
                 int fx = f->m_28;
