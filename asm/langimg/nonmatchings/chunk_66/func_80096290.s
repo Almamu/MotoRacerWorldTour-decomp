@@ -6,7 +6,7 @@ glabel func_80096290
     /* 84AA8 80096298 1000A627 */  addiu      $a2, $sp, 0x10
     /* 84AAC 8009629C 2000BFAF */  sw         $ra, 0x20($sp)
     /* 84AB0 800962A0 1C00B1AF */  sw         $s1, 0x1C($sp)
-    /* 84AB4 800962A4 AB81020C */  jal        func_800A06AC
+    /* 84AB4 800962A4 AB81020C */  jal        LoadFile
     /* 84AB8 800962A8 1800B0AF */   sw        $s0, 0x18($sp)
     /* 84ABC 800962AC 21804000 */  addu       $s0, $v0, $zero
     /* 84AC0 800962B0 21200000 */  addu       $a0, $zero, $zero

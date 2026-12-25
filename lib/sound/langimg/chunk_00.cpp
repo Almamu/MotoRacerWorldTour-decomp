@@ -237,7 +237,7 @@ int func_80011E08(void) {
 /* Loads the sound bank: relocates its directory, numbers the VAB's
  * samples in SPU memory, sends them there and frees them. */
 int func_80011E44(const char *name) {
-    Dir *dir = func_800A06AC(name, 0, 0);
+    Dir *dir = LoadFile(name, 0, 0);
     u8 *vab;
     u16 *p;
     int n;

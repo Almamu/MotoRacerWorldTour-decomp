@@ -9,6 +9,7 @@
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
+#include "langimg/archive.h"
 
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
@@ -140,7 +141,6 @@ struct Rec66 {
 extern Game66 *gRace;
 int func_80096538(int pos, u32 *buf, int n);
 int func_80096F8C(Plane66 *p, Vector3 *v);
-void *func_800A06AC(char *name, int a, int *size);
 void func_800AC0B0(void *a, void *b);
 void *func_800B5730(void *p, int size);
 int func_80096290(char *name);
@@ -925,7 +925,7 @@ Ent66 *func_80096240(int id) {
  * PLAL entries' pointers made absolute. */
 int func_80096290(char *name) {
     int size;
-    int *h = (int *)func_800A06AC(name, 0, &size);
+    int *h = (int *)LoadFile(name, 0, &size);
     char *a;
     int y;
     char *b;

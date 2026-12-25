@@ -317,6 +317,28 @@ CModuleKeepDelete = 0x80044FC8; // type:func
 _vt.7CModule = 0x800C4EA8;
 gCModuleKeepVtable = 0x800C55E8;
 
+// The CD reader and MR3.DAT (chunks 71-72, include/langimg/archive.h;
+// docs/formats/mr3dat.md): sectors read with retries, the archive's header
+// and its entries found by their names' CRC-32, an entry read and checked,
+// and a file read and unpacked (LZSS). The names follow the boot
+// executable's copy of the same code (include/sces/boot.h).
+MemCopyBack = 0x800A0558; // type:func
+LzssDecompress = 0x800A0584; // type:func
+OpenMainArchive = 0x800A0680; // type:func
+LoadFile = 0x800A06AC; // type:func
+CdReadingBegin = 0x800A1BD0; // type:func
+CdReadingEnd = 0x800A1BE0; // type:func
+ArchiveEntrySize = 0x800A1BEC; // type:func
+CdFindFile = 0x800A1C74; // type:func
+CdReadSectors = 0x800A1CF8; // type:func
+FindEntry = 0x800A1EFC; // type:func
+OpenArchive = 0x800A207C; // type:func
+LoadEntryData = 0x800A2148; // type:func
+LoadEntry = 0x800A2234; // type:func
+gCdReading = 0x800B887C;
+gArchive = 0x800D4788;
+gCdReadHook = 0x800D6000;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

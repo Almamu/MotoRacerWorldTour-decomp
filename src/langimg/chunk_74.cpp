@@ -4,6 +4,7 @@
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/keyseq.h"
+#include "langimg/archive.h"
 
 // Divisions with HI and LO driven by hand: the divide in one asm statement,
 // each result moved out in its own, so GCC schedules other work between them
@@ -75,7 +76,6 @@ void func_800A594C(Obj74 *o);
 void func_800A658C(u8 *base, u32 *r);
 void func_800A5BB8(Obj74 *o, int n);
 void func_800A6650(char *name);
-void *func_800A06AC(char *name, int a, int *size);
 void func_800156DC(void);
 void func_8006C77C(void);
 void func_800AEC38(void);
@@ -139,7 +139,7 @@ int func_800A5530(char *name, u8 ***out, int n, Sym74 *syms, int nsyms, Exp74 *e
     char *strs;
     int *ents;
 
-    buf = (int *)func_800A06AC(name, 0, 0);
+    buf = (int *)LoadFile(name, 0, 0);
     if (buf && !bcmp(buf, D_800C9F38, 4)) {
         int e;
 
@@ -786,7 +786,7 @@ void func_800A6650(char *name) {
     Display *g;
 
     func_800A22B0(1);
-    ov = (u32 *)func_800A06AC(name, 0, 0);
+    ov = (u32 *)LoadFile(name, 0, 0);
     code = (u8 *)(ov + 2);
     g = gDisplayArr[0];
     func_800A658C(code, (u32 *)(code + (ov[0] >> 2 << 2)));

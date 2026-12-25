@@ -142,7 +142,7 @@ without the flag (`tools/try_func.py NAME -D NON_MATCHING
 --cflags=-fmove-all-movables`) shows which chunks want it. chunk_02,
 chunk_06 and chunk_24 have it too (their parked functions got closer,
 nothing matched yet), and so do chunk_59, chunk_68, chunk_72 and chunk_74
-(chunk_72's `func_800A1CF8` from 92 off to 2, chunk_59's `func_80088FD4`
+(chunk_72's `CdReadSectors` from 92 off to 2, chunk_59's `func_80088FD4`
 from 104 to 16), chunk_37 (its new `func_8005CDA4` keeps a loop's 4 in
 `$s7` with it, from 214 off to 134), chunk_55 (its string-width loop
 `func_8007F33C` keeps -1, -4, 0xFFFF and a base in saved registers: 169
@@ -1074,7 +1074,7 @@ the use, with no fourth saved register.
   returns its result's register on both early exits (`addu $v0, $s3`):
   `if (a) { if (b) { ... } } return r;` gave it; `if (!a) return r;`
   returned a constant 0. Early exits as `goto out;` to the one `return r;` work as
-  well: chunk_72's `func_800A1EFC` (a binary and a linear search, five
+  well: chunk_72's `FindEntry` (a binary and a linear search, five
   exits) went from 57 off to 51 with them, each `return r;` having been a
   `j` with a 0 in its slot.
 - **Assign the result last.** `r = 1` before the stores made GCC reuse
@@ -5121,7 +5121,7 @@ original's `$a1`.
   global alloc's order. The boot executable's `FindEntry` matched with
   both of its searches written that way (the found entry and the
   archive's pointer, and the entry pointer and the count, had been
-  swapped). chunk_72's `func_800A1EFC` (a binary search and a linear one)
+  swapped). chunk_72's `FindEntry` (a binary search and a linear one)
   matched the same way, the result set at each search's `break` (and in
   an `else` for the binary search's first probe); it also needed two
   `do { } while (0)` that earlier sweeps had kept dropped: they weighed
@@ -5595,9 +5595,9 @@ two (or two merged into one).
   GCC, and maspsx expands that into a `lui` and a `lw` through the same
   register. When the original builds the high half in another register
   (`lui $v1, %hi(D)` then `lw $v0, %lo(D)($v1)`), it saw the global as a
-  large object: declare it unsized (`extern Hook72 *D_800D6000[];`, read as
-  `D_800D6000[0]`) and GCC splits the address itself (chunk_72's
-  `func_800A1CF8`, from 2 off to 0).
+  large object: declare it unsized (`extern Hook72 *gCdReadHook[];`, read as
+  `gCdReadHook[0]`) and GCC splits the address itself (chunk_72's
+  `CdReadSectors`, from 2 off to 0).
 - **A packed word read as shifts, not bitfields.** When two branches each
   read a different field of the same packed word and the original keeps
   their code apart, read the word into a `u32` local in each branch and
@@ -5876,7 +5876,7 @@ two (or two merged into one).
 
 | Macro | What | Case |
 |---|---|---|
-| `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `func_800A0584`) is the same loop and matched the same way. |
+| `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `LzssDecompress`) is the same loop and matched the same way. |
 | `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `RndFaceOnScreen` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `RndSplitEdge`, `RndSubdivTri`: the first statements stay after the prologue's stores; `RndSubdivQuad`: the last stores before the epilogue's loads. |
 | `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `func_800803C4`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. |
@@ -6756,11 +6756,11 @@ the words at 8 and 12 in one asm.
   (111); chunk_41's `func_800643E4`.
 - **A loaded value used through a copy** (chunk_67's `VecSetLength` and
   chunk_68's `VecSetLength64`, the same code, 4 off aligned; chunk_73's
-  `func_800A3A44`; chunk_72's `func_800A1EFC`, now matching; chunk_68's
+  `func_800A3A44`; chunk_72's `FindEntry`, now matching; chunk_68's
   `func_8009AA2C`, a pointer stepped from its copy, below): the original loads a value
   into one register and copies it into another right away (`lw $a0`, then
   `addu $a1, $a0, $zero`), the rest using the copy (or the compare using
-  the load and the loop's variable the copy, in `func_800A1EFC`'s
+  the load and the loop's variable the copy, in `FindEntry`'s
   delay slot). Here the load goes into the variable itself. Not given by
   a second variable, an inline taking the value, a statement expression,
   reading the memory again in each arm (to make GCSE's PRE copy), an
@@ -6792,7 +6792,7 @@ the words at 8 and 12 in one asm.
   The maximum must be taken in the quotient's variable, a new one (`u`).
 
   **Solved shape: the copy in a loop's delay slot** (chunk_72's
-  `func_800A1EFC`, `lw $v0`, `bne $t0, $v0` back to the top with `addu
+  `FindEntry`, `lw $v0`, `bne $t0, $v0` back to the top with `addu
   $a0, $v0` in its slot, the loop's next compare on `$a0`): read into a
   variable of its own, copy, then test the read value, `y = p->m_hash; x
   = y; if (hash == y) break;`. `y` is used after the copy, so it doesn't

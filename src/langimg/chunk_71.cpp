@@ -5,6 +5,7 @@
 #include "langimg/display.h"
 #include "langimg/camera.h"
 #include "langimg/strutil.h"
+#include "langimg/archive.h"
 
 /* The memory card menus (docs/matching/issue-72-langimg-chunk71.md) */
 
@@ -165,13 +166,11 @@ extern int D_800C9CE0;
 extern s8 D_800C9CE8;
 extern s8 D_800C9CE9;
 extern short D_800CBF18;
-extern void *D_800D4788[];
 void func_8006CB38(int id);
 void func_800A0884(u8 *p);
 void func_8009F5A8(void);
 void func_8009EAEC(Spr71 *s);
 void func_8009E360(Spr71 *s);
-void *func_800A207C(char *name, void *buf);
 
 void func_8009F258(Menu71 *m);
 void func_8009F290(Menu71 *m);
@@ -188,8 +187,6 @@ void func_800A013C(E71 *e);
 void func_800A01BC(Group71 *g);
 void func_800A01FC(Group71 *g);
 void func_800A021C(Group71 *g);
-void func_800A0558(u8 *d, u8 *s, int n);
-void func_800A0680(void);
 int *func_800A080C(int *p);
 void func_800A0834(int *p);
 Small71 *func_800A084C(Small71 *p);
@@ -338,18 +335,9 @@ void func_80019578(int a, int b, int c, int d);
 void func_8009F5A8(void);
 void func_8009FC00(Menu71 *m);
 void func_8006F9BC(int a);
-void func_800A0584(u8 *src, u8 *dst);
-// A file of the pack (chunk_72's Blk72): its size at 4
-struct Blk71 {
-    int m_00;
-    int m_04;
-};
-Blk71 *func_800A1EFC(void *h, char *name);
-void *func_800A2234(void *h, char *name, void *buf, int *out);
 int func_800B5A1C(void);
 void *func_800B5730(void *p, int size);
 void *malloc(int size);
-void *func_800A06AC(char *name, void *buf, int *size);
 }
 
 void func_8009F180(Menu71 *m) {
@@ -957,7 +945,7 @@ int func_800A048C(void) {
 }
 
 /* n bytes copied backwards. */
-void func_800A0558(u8 *d, u8 *s, int n) {
+void MemCopyBack(u8 *d, u8 *s, int n) {
     d += n;
     s += n;
     while (n) {
@@ -968,7 +956,7 @@ void func_800A0558(u8 *d, u8 *s, int n) {
 
 /* LZ data unpacked: 8 flags to a byte, a literal byte or a 12-bit distance
  * and a 4-bit length (+3). */
-void func_800A0584(u8 *src, u8 *dst) {
+void LzssDecompress(u8 *src, u8 *dst) {
     int bits = 0;
     int flags = 0;
     int dist;
@@ -1025,13 +1013,13 @@ void func_800A0584(u8 *src, u8 *dst) {
     } while (dist);
 }
 
-void func_800A0680(void) {
-    D_800D4788[0] = func_800A207C("\\MR3.DAT;1", 0);
+void OpenMainArchive(void) {
+    gArchive[0] = OpenArchive("\\MR3.DAT;1", 0);
 }
 
-void *func_800A06AC(char *name, void *buf, int *size) {
+void *LoadFile(char *name, void *buf, int *size) {
     u8 *res;
-    int len = func_800A1EFC(D_800D4788[0], name)->m_04;
+    int len = FindEntry(gArchive[0], name)->m_size;
     int own = 0;
 
     if (!buf) {
@@ -1042,18 +1030,18 @@ void *func_800A06AC(char *name, void *buf, int *size) {
         res = (u8 *)malloc(avail);
         buf = (void *)((u32)(res + avail - len - 0x800) & ~3);
     }
-    func_800A2234(D_800D4788[0], name, buf, 0);
+    LoadEntry(gArchive[0], name, buf, 0);
     if (*(int *)buf == 0x53535A4C) {
         if (own) {
             len = ((int *)buf)[1];
-            func_800A0584((u8 *)buf + 8, res);
+            LzssDecompress((u8 *)buf + 8, res);
         } else {
             int n = ((int *)buf)[1];
             int k = len - 0x1400;
             u8 *d = (u8 *)buf + ((n - k) & ~3);
 
-            func_800A0558(d, (u8 *)buf, len);
-            func_800A0584(d + 8, (u8 *)buf);
+            MemCopyBack(d, (u8 *)buf, len);
+            LzssDecompress(d + 8, (u8 *)buf);
             len = n;
         }
     } else if (own) {

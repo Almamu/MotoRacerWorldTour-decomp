@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
+#include "langimg/archive.h"
 
 /* The memory cards, from func_800A2490 on: chunk_72 is cut on both sides of
  * func_800A2380 (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */
@@ -75,13 +76,6 @@ struct Card72 {
     int m_1728[2];
 };
 
-// Something with a count at 6
-struct Item72 {
-    u8 m_00[6];
-    u16 m_06;
-};
-
-extern int D_800B887C[]; // not one of the small globals
 extern int D_800C9F34;
 extern volatile int D_800D6094[]; // not one of the small globals
 extern volatile int D_800D60C0[]; // not one of the small globals
@@ -101,30 +95,7 @@ extern int D_800C9D60[];
 extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw %lo)
 extern char D_800BC88C[];
 extern char D_800D4958[];
-// A block's header: its CRC, its size
-struct Blk72 {
-    u32 m_crc;
-    int m_size;
-    CdlLOC m_loc;
-    u32 m_hash; // its name's
-};
 
-// A pack: its blocks' count, flags, the blocks' size, the blocks from 0x10
-struct Pack72 {
-    u32 m_count;
-    u16 m_flags; // 8: sorted by hash
-    u16 m_size;
-};
-
-// A file's header: its entries' count, then the entries from 0x18
-struct Hdr72 {
-    u32 m_count;
-    int m_04;
-    int m_08;
-};
-
-Blk72 *func_800A1EFC(Pack72 *h, char *name);
-void *func_800A2148(Pack72 *h, Blk72 *b, void *buf, int *out);
 int TestEvent(int ev);
 extern int D_800D6074[], D_800D6078[], D_800D607C[], D_800D6080[], D_800D6084[], D_800D6088[];
 extern int D_800D60B0[], D_800D60B8[]; // the card's events
@@ -146,7 +117,6 @@ void func_800A29E0(void);
 void func_800A2A40(void);
 int func_800A1C10(int a);
 void func_800A1B54(void);
-CdlFILE *func_800A1C74(CdlFILE *fp, char *name);
 extern int D_800D4790[];
 void func_800A0C58(void *p);
 void func_800A0148(Obj4C *o);
@@ -160,7 +130,6 @@ void func_800A12C4(Card72 *c);
 
 int func_800A1110(Card72 *c);
 void func_800A13C0(Card72 *c);
-void *func_800A2234(Pack72 *h, char *name, void *buf, int *out);
 int DisableEvent(int ev);
 int CloseEvent(int ev);
 int printf(const char *fmt, ...);
@@ -171,7 +140,6 @@ struct Range72 {
 };
 extern Range72 D_800BC8BC[];
 extern u16 D_800BC8C8[]; // the punctuation's glyphs
-void *func_800A1CF8(int mode, CdlLOC *loc, int size, void *buf);
 void *malloc(unsigned int n);
 // A work buffer (chunk_58's Buf58)
 struct Buf72 {
@@ -184,7 +152,6 @@ Buf72 *func_80086E68(Buf72 *b);
 void func_80086E7C(Buf72 *b, int f);
 void func_80086F14(Buf72 *b, void *p, int n);
 int func_80087468(Buf72 *b, void *img, int c, int d, int e, int f);
-void *func_800A06AC(char *name, void *buf, int *size);
 void func_80015678(void (*f)(void));
 void func_800A1654(void);
 void func_800A17EC(int x, char *name);
@@ -203,12 +170,9 @@ extern int D_800C9F18;          // its step
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *func_800B5730(void *p, int size);
-typedef void (*Hook72)(void *p);
-extern Hook72 *D_800D6000[]; // a hook on what's read (unsized: GCC builds its address)
 
 void func_800A28B8(void);
 int func_800A2380(int ch);
-Hdr72 *func_800A207C(char *name, void *buf);
 void func_800A2490(void);
 void func_800A24CC(void);
 void func_800A2510(void);
@@ -228,7 +192,6 @@ void func_800B0258(int a);
 void func_800450C0(char *s, int a);
 // It ends with func_80087A58's call, whose result it leaves in $v0
 int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
-void func_800A0680(void);
 extern s8 D_800C9D3C;
 extern char D_800CABC0[];
 int func_800A195C(void);
@@ -248,9 +211,6 @@ int func_800A1558(void);
 int func_800A158C(int *p);
 void func_800A164C(int *p);
 void func_800A1B4C(void);
-void func_800A1BD0(void);
-void func_800A1BE0(void);
-int func_800A1BEC(Item72 *p);
 void func_800A2290(void);
 void func_800A22B0(void);
 int func_800A22D0(void);

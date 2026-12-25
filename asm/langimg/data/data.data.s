@@ -169,12 +169,12 @@ dlabel gVSyncHookArg
     /* A7088 800B8878 00000000 */ .word 0x00000000
 enddlabel gVSyncHookArg
 
-nonmatching D_800B887C
+nonmatching gCdReading
 
-dlabel D_800B887C
+dlabel gCdReading
     /* A708C 800B887C 00000000 */ .word 0x00000000
     /* A7090 800B8880 00000000 */ .word 0x00000000
-enddlabel D_800B887C
+enddlabel gCdReading
 
 nonmatching gAcosTable
 
