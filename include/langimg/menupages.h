@@ -8,8 +8,8 @@
 #include "langimg/gamestate.h"
 
 // The menus' own pages (chunks 69-71): the code the menus' scene binds by name
-// (scene.h's SceneBindings: the main menus' table, D_800C935C, and the in-game
-// options', D_800C9360), and the memory card pages' task, a page's data
+// (scene.h's SceneBindings: the main menus' table, gMenuBindings, and the in-game
+// options', gOptionBindings), and the memory card pages' task, a page's data
 // (ScenePage::m_data) on the load, save and start-up load pages.
 
 extern "C" {
@@ -47,22 +47,22 @@ struct CardTask {
     CobjetText *m_5C;   // its text id set too (the start-up load's)
 };
 
-extern SceneBindings *D_800C935C; // the main menus' (made by func_8009D2E0)
-extern SceneBindings *D_800C9360; // the in-game options' (func_8009D350)
+extern SceneBindings *gMenuBindings;   // the main menus' (made by MenuBindingsInit)
+extern SceneBindings *gOptionBindings; // the in-game options' (OptionBindingsInit)
 
 // chunk_70
-void func_8009D2E0(void);
-void func_8009D350(void);
-void func_8009D3B8(void);
-void func_8009D3E4(void);
-void func_8009D7BC(CardTask *t);
-void func_8009D804(CardTask *t);
-void *func_8009E01C(CardTask *t, char *name, int title, void *data, int size);
-GameState *func_8009E0A0(CardTask *t);
-void func_8009E0AC(CardTask *t);
-void func_8009E0E8(CardTask *t);
-void func_8009E360(CardTask *t);
-void func_8009EAEC(CardTask *t);
+void MenuBindingsInit(void);
+void OptionBindingsInit(void);
+void MenuBindingsFree(void);
+void OptionBindingsFree(void);
+void CardStartupBegin(CardTask *t);
+void CardStartupEnd(CardTask *t);
+void *CardTaskInit(CardTask *t, char *name, int title, void *data, int size);
+GameState *CardTaskData(CardTask *t);
+void CardTaskFree(CardTask *t);
+void CardTaskReset(CardTask *t);
+void CardTaskDrawGauge(CardTask *t);
+void CardSaveUpdate(CardTask *t);
 }
 
 #endif

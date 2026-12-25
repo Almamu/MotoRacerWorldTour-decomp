@@ -9655,17 +9655,17 @@ dlabel D_800C9354
 .align 2
 enddlabel D_800C9354
 
-nonmatching D_800C935C
+nonmatching gMenuBindings
 
-dlabel D_800C935C
+dlabel gMenuBindings
     /* B7B6C 800C935C 00000000 */ .word 0x00000000
-enddlabel D_800C935C
+enddlabel gMenuBindings
 
-nonmatching D_800C9360
+nonmatching gOptionBindings
 
-dlabel D_800C9360
+dlabel gOptionBindings
     /* B7B70 800C9360 00000000 */ .word 0x00000000
-enddlabel D_800C9360
+enddlabel gOptionBindings
 
 nonmatching gCheatSeqs
 
@@ -10180,98 +10180,98 @@ dlabel D_800C9740
 .align 2
 enddlabel D_800C9740
 
-nonmatching D_800C9750
+nonmatching gMenuHooks
 
-dlabel D_800C9750
+dlabel gMenuHooks
     /* B7F60 800C9750 00950C80 */ .word D_800C9500
-    /* B7F64 800C9754 D8FC0980 */ .word func_8009FCD8
+    /* B7F64 800C9754 D8FC0980 */ .word MenuDragsterOpen
     /* B7F68 800C9758 10950C80 */ .word D_800C9510
-    /* B7F6C 800C975C 60FD0980 */ .word func_8009FD60
+    /* B7F6C 800C975C 60FD0980 */ .word MenuTrialOpen
     /* B7F70 800C9760 1C950C80 */ .word D_800C951C
-    /* B7F74 800C9764 E8FD0980 */ .word func_8009FDE8
+    /* B7F74 800C9764 E8FD0980 */ .word MenuTrafficOpen
     /* B7F78 800C9768 28950C80 */ .word D_800C9528
-    /* B7F7C 800C976C A4C90980 */ .word func_8009C9A4
+    /* B7F7C 800C976C A4C90980 */ .word MenuSrChampPreOpen
     /* B7F80 800C9770 38950C80 */ .word D_800C9538
-    /* B7F84 800C9774 04CB0980 */ .word func_8009CB04
+    /* B7F84 800C9774 04CB0980 */ .word MenuSrSinglePreOpen
     /* B7F88 800C9778 48950C80 */ .word D_800C9548
-    /* B7F8C 800C977C 24CD0980 */ .word func_8009CD24
+    /* B7F8C 800C977C 24CD0980 */ .word MenuLectureOpen
     /* B7F90 800C9780 54950C80 */ .word D_800C9554
-    /* B7F94 800C9784 78CD0980 */ .word func_8009CD78
+    /* B7F94 800C9784 78CD0980 */ .word MenuLectureClose
     /* B7F98 800C9788 64950C80 */ .word D_800C9564
-    /* B7F9C 800C978C 94C60980 */ .word func_8009C694
+    /* B7F9C 800C978C 94C60980 */ .word MenuStandOpen
     /* B7FA0 800C9790 70950C80 */ .word D_800C9570
-    /* B7FA4 800C9794 4CC80980 */ .word func_8009C84C
+    /* B7FA4 800C9794 4CC80980 */ .word MenuStandClose
     /* B7FA8 800C9798 64950C80 */ .word D_800C9564
-    /* B7FAC 800C979C 94C60980 */ .word func_8009C694
+    /* B7FAC 800C979C 94C60980 */ .word MenuStandOpen
     /* B7FB0 800C97A0 70950C80 */ .word D_800C9570
-    /* B7FB4 800C97A4 4CC80980 */ .word func_8009C84C
+    /* B7FB4 800C97A4 4CC80980 */ .word MenuStandClose
     /* B7FB8 800C97A8 7C950C80 */ .word D_800C957C
     /* B7FBC 800C97AC 88A80980 */ .word func_8009A888
     /* B7FC0 800C97B0 88950C80 */ .word D_800C9588
     /* B7FC4 800C97B4 3CA90980 */ .word func_8009A93C
     /* B7FC8 800C97B8 94950C80 */ .word D_800C9594
-    /* B7FCC 800C97BC E8B50980 */ .word func_8009B5E8
+    /* B7FCC 800C97BC E8B50980 */ .word MenuBdVitesseOpen
     /* B7FD0 800C97C0 A4950C80 */ .word D_800C95A4
-    /* B7FD4 800C97C4 38B80980 */ .word func_8009B838
+    /* B7FD4 800C97C4 38B80980 */ .word MenuBdVitesseClose
     /* B7FD8 800C97C8 B4950C80 */ .word D_800C95B4
     /* B7FDC 800C97CC 1CA60980 */ .word func_8009A61C
     /* B7FE0 800C97D0 C8950C80 */ .word D_800C95C8
     /* B7FE4 800C97D4 64A70980 */ .word func_8009A764
     /* B7FE8 800C97D8 DC950C80 */ .word D_800C95DC
-    /* B7FEC 800C97DC 18CC0980 */ .word func_8009CC18
+    /* B7FEC 800C97DC 18CC0980 */ .word MenuFirstPageOpen
     /* B7FF0 800C97E0 E8950C80 */ .word D_800C95E8
-    /* B7FF4 800C97E4 ECCC0980 */ .word func_8009CCEC
+    /* B7FF4 800C97E4 ECCC0980 */ .word MenuFirstPageClose
     /* B7FF8 800C97E8 F8950C80 */ .word D_800C95F8
-    /* B7FFC 800C97EC 5CD20980 */ .word func_8009D25C
+    /* B7FFC 800C97EC 5CD20980 */ .word MenuStartStart
     /* B8000 800C97F0 04960C80 */ .word D_800C9604
-    /* B8004 800C97F4 54E90980 */ .word func_8009E954
+    /* B8004 800C97F4 54E90980 */ .word MenuMotosOpen
     /* B8008 800C97F8 10960C80 */ .word D_800C9610
-    /* B800C 800C97FC D0EA0980 */ .word func_8009EAD0
+    /* B800C 800C97FC D0EA0980 */ .word MenuMotosClose
     /* B8010 800C9800 1C960C80 */ .word D_800C961C
-    /* B8014 800C9804 54E90980 */ .word func_8009E954
+    /* B8014 800C9804 54E90980 */ .word MenuMotosOpen
     /* B8018 800C9808 28960C80 */ .word D_800C9628
-    /* B801C 800C980C D0EA0980 */ .word func_8009EAD0
+    /* B801C 800C980C D0EA0980 */ .word MenuMotosClose
     /* B8020 800C9810 34960C80 */ .word D_800C9634
-    /* B8024 800C9814 00FC0980 */ .word func_8009FC00
+    /* B8024 800C9814 00FC0980 */ .word MenuWorldOpen
     /* B8028 800C9818 40960C80 */ .word D_800C9640
-    /* B802C 800C981C 00FC0980 */ .word func_8009FC00
+    /* B802C 800C981C 00FC0980 */ .word MenuWorldOpen
     /* B8030 800C9820 4C960C80 */ .word D_800C964C
-    /* B8034 800C9824 80F10980 */ .word func_8009F180
+    /* B8034 800C9824 80F10980 */ .word MenuSaveOpen
     /* B8038 800C9828 58960C80 */ .word D_800C9658
-    /* B803C 800C982C F8F10980 */ .word func_8009F1F8
+    /* B803C 800C982C F8F10980 */ .word MenuSaveClose
     /* B8040 800C9830 64960C80 */ .word D_800C9664
-    /* B8044 800C9834 A8DD0980 */ .word func_8009DDA8
+    /* B8044 800C9834 A8DD0980 */ .word MenuLoadOpen
     /* B8048 800C9838 70960C80 */ .word D_800C9670
-    /* B804C 800C983C 0CDE0980 */ .word func_8009DE0C
+    /* B804C 800C983C 0CDE0980 */ .word MenuLoadClose
     /* B8050 800C9840 7C960C80 */ .word D_800C967C
-    /* B8054 800C9844 50F40980 */ .word func_8009F450
+    /* B8054 800C9844 50F40980 */ .word MenuScreenPosStart
     /* B8058 800C9848 8C960C80 */ .word D_800C968C
-    /* B805C 800C984C E4F40980 */ .word func_8009F4E4
+    /* B805C 800C984C E4F40980 */ .word MenuScreenPosClose
     /* B8060 800C9850 9C960C80 */ .word D_800C969C
-    /* B8064 800C9854 ECF60980 */ .word func_8009F6EC
+    /* B8064 800C9854 ECF60980 */ .word MenuSoundClose
     /* B8068 800C9858 A8960C80 */ .word D_800C96A8
-    /* B806C 800C985C C8D20980 */ .word func_8009D2C8
+    /* B806C 800C985C C8D20980 */ .word MenuTimeAttackOpen
     /* B8070 800C9860 B8960C80 */ .word D_800C96B8
-    /* B8074 800C9864 D4D20980 */ .word func_8009D2D4
+    /* B8074 800C9864 D4D20980 */ .word MenuTimeAttackClose
     /* B8078 800C9868 C8960C80 */ .word D_800C96C8
-    /* B807C 800C986C 88D20980 */ .word func_8009D288
+    /* B807C 800C986C 88D20980 */ .word MenuScOpen
     /* B8080 800C9870 D4960C80 */ .word D_800C96D4
-    /* B8084 800C9874 88D20980 */ .word func_8009D288
+    /* B8084 800C9874 88D20980 */ .word MenuScOpen
     /* B8088 800C9878 E0960C80 */ .word D_800C96E0
-    /* B808C 800C987C 88D20980 */ .word func_8009D288
+    /* B808C 800C987C 88D20980 */ .word MenuScOpen
     /* B8090 800C9880 EC960C80 */ .word D_800C96EC
-    /* B8094 800C9884 88D20980 */ .word func_8009D288
+    /* B8094 800C9884 88D20980 */ .word MenuScOpen
     /* B8098 800C9888 00970C80 */ .word D_800C9700
-    /* B809C 800C988C 88D20980 */ .word func_8009D288
+    /* B809C 800C988C 88D20980 */ .word MenuScOpen
     /* B80A0 800C9890 10970C80 */ .word D_800C9710
-    /* B80A4 800C9894 88D20980 */ .word func_8009D288
+    /* B80A4 800C9894 88D20980 */ .word MenuScOpen
     /* B80A8 800C9898 20970C80 */ .word D_800C9720
-    /* B80AC 800C989C 88D20980 */ .word func_8009D288
+    /* B80AC 800C989C 88D20980 */ .word MenuScOpen
     /* B80B0 800C98A0 30970C80 */ .word D_800C9730
-    /* B80B4 800C98A4 88D20980 */ .word func_8009D288
+    /* B80B4 800C98A4 88D20980 */ .word MenuScOpen
     /* B80B8 800C98A8 40970C80 */ .word D_800C9740
-    /* B80BC 800C98AC 88D20980 */ .word func_8009D288
-enddlabel D_800C9750
+    /* B80BC 800C98AC 88D20980 */ .word MenuScOpen
+enddlabel gMenuHooks
 
 .align 2
 nonmatching D_800C98B0
@@ -10345,26 +10345,26 @@ dlabel D_800C98E8
 .align 2
 enddlabel D_800C98E8
 
-nonmatching D_800C98F4
+nonmatching gMenuActions
 
-dlabel D_800C98F4
+dlabel gMenuActions
     /* B8104 800C98F4 B0980C80 */ .word D_800C98B0
-    /* B8108 800C98F8 F8B80980 */ .word func_8009B8F8
+    /* B8108 800C98F8 F8B80980 */ .word MenuActionPignon
     /* B810C 800C98FC B8980C80 */ .word D_800C98B8
-    /* B8110 800C9900 84C90980 */ .word func_8009C984
+    /* B8110 800C9900 84C90980 */ .word MenuActionClear
     /* B8114 800C9904 C0980C80 */ .word D_800C98C0
-    /* B8118 800C9908 44C90980 */ .word func_8009C944
+    /* B8118 800C9908 44C90980 */ .word MenuActionPitsYes
     /* B811C 800C990C C8980C80 */ .word D_800C98C8
-    /* B8120 800C9910 64C90980 */ .word func_8009C964
+    /* B8120 800C9910 64C90980 */ .word MenuActionPitsNo
     /* B8124 800C9914 D0980C80 */ .word D_800C98D0
     /* B8128 800C9918 40A70980 */ .word func_8009A740
     /* B812C 800C991C D4980C80 */ .word D_800C98D4
-    /* B8130 800C9920 ACCE0980 */ .word func_8009CEAC
+    /* B8130 800C9920 ACCE0980 */ .word MenuActionClearChamp
     /* B8134 800C9924 E0980C80 */ .word D_800C98E0
-    /* B8138 800C9928 80F50980 */ .word func_8009F580
+    /* B8138 800C9928 80F50980 */ .word MenuActionSndCb
     /* B813C 800C992C E8980C80 */ .word D_800C98E8
-    /* B8140 800C9930 58F50980 */ .word func_8009F558
-enddlabel D_800C98F4
+    /* B8140 800C9930 58F50980 */ .word MenuActionSndMasterCb
+enddlabel gMenuActions
 
 .align 2
 nonmatching D_800C9934
@@ -10573,56 +10573,56 @@ dlabel D_800C9A60
 .align 2
 enddlabel D_800C9A60
 
-nonmatching D_800C9A6C
+nonmatching gMenuCallbacks
 
-dlabel D_800C9A6C
+dlabel gMenuCallbacks
     /* B827C 800C9A6C 34990C80 */ .word D_800C9934
-    /* B8280 800C9A70 58FB0980 */ .word func_8009FB58
+    /* B8280 800C9A70 58FB0980 */ .word MenuSrDisp
     /* B8284 800C9A74 40990C80 */ .word D_800C9940
-    /* B8288 800C9A78 58FB0980 */ .word func_8009FB58
+    /* B8288 800C9A78 58FB0980 */ .word MenuSrDisp
     /* B828C 800C9A7C 50990C80 */ .word D_800C9950
-    /* B8290 800C9A80 90DF0980 */ .word func_8009DF90
+    /* B8290 800C9A80 90DF0980 */ .word MenuLectureHandle
     /* B8294 800C9A84 60990C80 */ .word D_800C9960
-    /* B8298 800C9A88 34C50980 */ .word func_8009C534
+    /* B8298 800C9A88 34C50980 */ .word MenuStandHandle
     /* B829C 800C9A8C 6C990C80 */ .word D_800C996C
     /* B82A0 800C9A90 2CAA0980 */ .word func_8009AA2C
     /* B82A4 800C9A94 78990C80 */ .word D_800C9978
-    /* B82A8 800C9A98 B4B90980 */ .word func_8009B9B4
+    /* B82A8 800C9A98 B4B90980 */ .word MenuBdVitesseDraw
     /* B82AC 800C9A9C 88990C80 */ .word D_800C9988
-    /* B82B0 800C9AA0 BCB80980 */ .word func_8009B8BC
+    /* B82B0 800C9AA0 BCB80980 */ .word MenuBdVitesseHandle
     /* B82B4 800C9AA4 98990C80 */ .word D_800C9998
     /* B82B8 800C9AA8 4CA80980 */ .word func_8009A84C
     /* B82BC 800C9AAC AC990C80 */ .word D_800C99AC
-    /* B82C0 800C9AB0 38CC0980 */ .word func_8009CC38
+    /* B82C0 800C9AB0 38CC0980 */ .word MenuFirstPageDisp
     /* B82C4 800C9AB4 B8990C80 */ .word D_800C99B8
-    /* B82C8 800C9AB8 2CF80980 */ .word func_8009F82C
+    /* B82C8 800C9AB8 2CF80980 */ .word MenuWorldEndDraw
     /* B82CC 800C9ABC C8990C80 */ .word D_800C99C8
-    /* B82D0 800C9AC0 2CF80980 */ .word func_8009F82C
+    /* B82D0 800C9AC0 2CF80980 */ .word MenuWorldEndDraw
     /* B82D4 800C9AC4 D8990C80 */ .word D_800C99D8
-    /* B82D8 800C9AC8 B0FA0980 */ .word func_8009FAB0
+    /* B82D8 800C9AC8 B0FA0980 */ .word MenuWorldDisp
     /* B82DC 800C9ACC E4990C80 */ .word D_800C99E4
-    /* B82E0 800C9AD0 30E90980 */ .word func_8009E930
+    /* B82E0 800C9AD0 30E90980 */ .word MenuMotosHandle
     /* B82E4 800C9AD4 F0990C80 */ .word D_800C99F0
-    /* B82E8 800C9AD8 24E70980 */ .word func_8009E724
+    /* B82E8 800C9AD8 24E70980 */ .word MenuMotosDraw
     /* B82EC 800C9ADC FC990C80 */ .word D_800C99FC
-    /* B82F0 800C9AE0 30E90980 */ .word func_8009E930
+    /* B82F0 800C9AE0 30E90980 */ .word MenuMotosHandle
     /* B82F4 800C9AE4 0C9A0C80 */ .word D_800C9A0C
-    /* B82F8 800C9AE8 24E70980 */ .word func_8009E724
+    /* B82F8 800C9AE8 24E70980 */ .word MenuMotosDraw
     /* B82FC 800C9AEC 189A0C80 */ .word D_800C9A18
-    /* B8300 800C9AF0 90F20980 */ .word func_8009F290
+    /* B8300 800C9AF0 90F20980 */ .word MenuSaveDraw
     /* B8304 800C9AF4 249A0C80 */ .word D_800C9A24
-    /* B8308 800C9AF8 58F20980 */ .word func_8009F258
+    /* B8308 800C9AF8 58F20980 */ .word MenuSaveHandle
     /* B830C 800C9AFC 309A0C80 */ .word D_800C9A30
-    /* B8310 800C9B00 58DF0980 */ .word func_8009DF58
+    /* B8310 800C9B00 58DF0980 */ .word MenuLoadDraw
     /* B8314 800C9B04 3C9A0C80 */ .word D_800C9A3C
-    /* B8318 800C9B08 20DF0980 */ .word func_8009DF20
+    /* B8318 800C9B08 20DF0980 */ .word MenuLoadHandle
     /* B831C 800C9B0C 489A0C80 */ .word D_800C9A48
-    /* B8320 800C9B10 C0F60980 */ .word func_8009F6C0
+    /* B8320 800C9B10 C0F60980 */ .word MenuSoundHandle
     /* B8324 800C9B14 549A0C80 */ .word D_800C9A54
-    /* B8328 800C9B18 F8D10980 */ .word func_8009D1F8
+    /* B8328 800C9B18 F8D10980 */ .word MenuStartDraw
     /* B832C 800C9B1C 609A0C80 */ .word D_800C9A60
-    /* B8330 800C9B20 E4D00980 */ .word func_8009D0E4
-enddlabel D_800C9A6C
+    /* B8330 800C9B20 E4D00980 */ .word MenuStartHandle
+enddlabel gMenuCallbacks
 
 .align 2
 nonmatching D_800C9B24
@@ -10633,21 +10633,21 @@ dlabel D_800C9B24
 .align 2
 enddlabel D_800C9B24
 
-nonmatching D_800C9B30
+nonmatching gOptionHooks
 
-dlabel D_800C9B30
+dlabel gOptionHooks
     /* B8340 800C9B30 249B0C80 */ .word D_800C9B24
-    /* B8344 800C9B34 60F70980 */ .word func_8009F760
-enddlabel D_800C9B30
+    /* B8344 800C9B34 60F70980 */ .word MenuOptionClose
+enddlabel gOptionHooks
 
-nonmatching D_800C9B38
+nonmatching gOptionActions
 
-dlabel D_800C9B38
+dlabel gOptionActions
     /* B8348 800C9B38 E0980C80 */ .word D_800C98E0
-    /* B834C 800C9B3C 80F50980 */ .word func_8009F580
+    /* B834C 800C9B3C 80F50980 */ .word MenuActionSndCb
     /* B8350 800C9B40 E8980C80 */ .word D_800C98E8
-    /* B8354 800C9B44 58F50980 */ .word func_8009F558
-enddlabel D_800C9B38
+    /* B8354 800C9B44 58F50980 */ .word MenuActionSndMasterCb
+enddlabel gOptionActions
 
 .align 2
 nonmatching D_800C9B48
@@ -10658,12 +10658,12 @@ dlabel D_800C9B48
 .align 2
 enddlabel D_800C9B48
 
-nonmatching D_800C9B58
+nonmatching gOptionCallbacks
 
-dlabel D_800C9B58
+dlabel gOptionCallbacks
     /* B8368 800C9B58 489B0C80 */ .word D_800C9B48
-    /* B836C 800C9B5C 34F70980 */ .word func_8009F734
-enddlabel D_800C9B58
+    /* B836C 800C9B5C 34F70980 */ .word MenuOptionHandle
+enddlabel gOptionCallbacks
 
 nonmatching D_800C9B60
 
@@ -10671,12 +10671,12 @@ dlabel D_800C9B60
     /* B8370 800C9B60 00000000 */ .word 0x00000000
 enddlabel D_800C9B60
 
-nonmatching D_800C9B64
+nonmatching gOptionData
 
-dlabel D_800C9B64
+dlabel gOptionData
     /* B8374 800C9B64 609B0C80 */ .word D_800C9B60
     /* B8378 800C9B68 00000000 */ .word 0x00000000
-enddlabel D_800C9B64
+enddlabel gOptionData
 
 .align 2
 nonmatching D_800C9B6C
@@ -10978,31 +10978,31 @@ dlabel D_800C9CD8
 .align 2
 enddlabel D_800C9CD8
 
-nonmatching D_800C9CE0
+nonmatching gSndPreview
 
-dlabel D_800C9CE0
+dlabel gSndPreview
     /* B84F0 800C9CE0 FFFFFFFF */ .word 0xFFFFFFFF
-enddlabel D_800C9CE0
+enddlabel gSndPreview
 
-nonmatching D_800C9CE4
+nonmatching gSndPreviewStopTime
 
-dlabel D_800C9CE4
+dlabel gSndPreviewStopTime
     /* B84F4 800C9CE4 00000000 */ .word 0x00000000
-enddlabel D_800C9CE4
+enddlabel gSndPreviewStopTime
 
-nonmatching D_800C9CE8
+nonmatching gSndPreviewOn
 
-dlabel D_800C9CE8
+dlabel gSndPreviewOn
     /* B84F8 800C9CE8 */ .byte 0x00
-enddlabel D_800C9CE8
+enddlabel gSndPreviewOn
 
-nonmatching D_800C9CE9
+nonmatching gSndPreviewMaster
 
-dlabel D_800C9CE9
+dlabel gSndPreviewMaster
     /* B84F9 800C9CE9 */ .byte 0x00
     /* B84FA 800C9CEA */ .byte 0x00
     /* B84FB 800C9CEB */ .byte 0x00
-enddlabel D_800C9CE9
+enddlabel gSndPreviewMaster
 
 nonmatching D_800C9CEC
 

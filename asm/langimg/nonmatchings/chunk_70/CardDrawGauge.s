@@ -1,6 +1,6 @@
-nonmatching func_8009E3C0, 0x364
+nonmatching CardDrawGauge, 0x364
 
-glabel func_8009E3C0
+glabel CardDrawGauge
     /* 8CBD0 8009E3C0 0D80083C */  lui        $t0, %hi(gDisplay)
     /* 8CBD4 8009E3C4 6C88088D */  lw         $t0, %lo(gDisplay)($t0)
     /* 8CBD8 8009E3C8 E0FFBD27 */  addiu      $sp, $sp, -0x20
@@ -221,4 +221,4 @@ glabel func_8009E3C0
     /* 8CF28 8009E718 708C22AC */  sw         $v0, %lo(gPacketNext)($at)
     /* 8CF2C 8009E71C 0800E003 */  jr         $ra
     /* 8CF30 8009E720 2000BD27 */   addiu     $sp, $sp, 0x20
-endlabel func_8009E3C0
+endlabel CardDrawGauge

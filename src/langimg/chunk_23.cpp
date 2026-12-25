@@ -619,9 +619,9 @@ int func_800406E0(CModuleGameMenu *o, int a) {
 int func_80040A24(CModuleGameMenu *o, int *a) {
     DisplayTableGetDisplay(&gDisplayTable, *a);
     o->m_A0->m_screen = 9;
-    func_8009D350();
+    OptionBindingsInit();
     o->m_14C = D_800D489C;
-    SceneInit(o->m_A0, (SceneKeys *)o->m_60, D_800C9360, &o->m_14C, 4, 1);
+    SceneInit(o->m_A0, (SceneKeys *)o->m_60, gOptionBindings, &o->m_14C, 4, 1);
     SceneBegin(o->m_A0, &o->m_14C, 4, 1);
     SceneBindScript(o->m_A0);
     D_800C873C = o->m_70;
@@ -692,7 +692,7 @@ void func_80040D1C(CModuleGameMenu *o) {
 
 void func_80040DB8(CModuleGameMenu *o) {
     func_800AFC0C(o->m_60, o);
-    func_8009D3E4();
+    OptionBindingsFree();
     func_80040E18(o);
     if (D_800C89E8) {
         func_8008107C(D_800C89E8, 3);

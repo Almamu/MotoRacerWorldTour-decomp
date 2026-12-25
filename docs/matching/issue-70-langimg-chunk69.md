@@ -11,7 +11,7 @@ one). Through its two views (`m_A80`, `m_A84`, chosen by the mode at
 - timers and a flag set or cleared;
 - a part of the screen moved by a fraction of the time;
 - three slots reset;
-- a 0x15AC-byte block passed to `func_8009E01C`, and one copied back
+- a 0x15AC-byte block passed to `CardTaskInit`, and one copied back
   into `gGameStatePtr`, with two of the display's values set from it.
 
 One file, `src/langimg/chunk_69.cpp`, 0x8009B17C-0x8009D0E4.
@@ -28,31 +28,31 @@ global.
 - **An 11-byte name copied as a block.** The names are `char c[11]`
   structs at odd offsets (0x17C, 0x187); struct assignment gave the
   original's two `lwl`/`lwr` words and three byte moves.
-- **chunk_58's buffer on the stack.** `func_8009CC38` builds a buffer
+- **chunk_58's buffer on the stack.** `MenuFirstPageDisp` builds a buffer
   object on the stack around a `new char[0x7000]`, calling its
   constructor and destructor (`func_80086E68`, `func_80086E7C` with 2)
   by hand. The array is freed with an explicit `if (p) delete[] p;`.
 - **`memcpy` called, not inlined.** With `gGameStatePtr` declared as a
   `u8 *`, GCC expanded the 0x15AC-byte `memcpy` inline. Declared as a
   `void *` (as chunk_70 does), it's a call, as in the original.
-- **A callee's result, unused.** `func_8009CD78` ends with a call to
+- **A callee's result, unused.** `MenuLectureClose` ends with a call to
   `func_8006CA84`, which returns a handle (chunk_71 keeps it). Declared
   `void`, two registers swapped before the call; declared returning
   `int`, it matched (the permuter found it).
-- **A record's address kept.** `func_8009CB04` and `func_8009C9A4` keep
+- **A record's address kept.** `MenuSrSinglePreOpen` and `MenuSrChampPreOpen` keep
   `&o->m_A9C->m_08` in one saved register and store its first field
   through it. GCC folds that first store into `m_A9C + 8` and keeps both
   addresses. Both are parked.
-- **`try_func` doesn't see relocations, again.** `func_8009C9A4` was 4
+- **`try_func` doesn't see relocations, again.** `MenuSrChampPreOpen` was 4
   instructions off but left unparked by mistake; `make` failed and the
   differing bytes, mapped to an address (`0x80011800 + offset - 0x10`),
   pointed at it.
 
 ## Group C, continued
 
-- `func_8009B5E8` (the settings screen filled from the record: the
+- `MenuBdVitesseOpen` (the settings screen filled from the record: the
   fields hidden or shown by the record's mode, eight values set through
-  `func_8009B8F8`, the name copied) is written and parked, 10 off, in
+  `MenuActionPignon`, the name copied) is written and parked, 10 off, in
   registers only. The entries' counter incremented in a statement of its
   own (`k++;` after the call, not `s->m_5C[k++]` in it) took it from 153
   to 10. `Scr69` now names its fields at 0x30 to 0xA4.
@@ -61,35 +61,35 @@ global.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8009B17C` | matched | the run's results printed |
-| `func_8009B5E8` | matches | the settings screen filled |
-| `func_8009B838` | matches | the name copied to the drawing |
-| `func_8009B8BC` | matches | a call when there's a screen |
-| `func_8009B8F8` | matches | a part moved by a fraction |
-| `func_8009B9B4` | parked | the speed graph: a saved register more (188 off) |
-| `func_8009BDB8` | matches | a run's measures computed and shown (group C large functions) |
-| `func_8009C3BC` | matches | the view's four items shown or hidden |
-| `func_8009C534` | matches | the screen's requests handled |
-| `func_8009C694` | matches | the view's record picked and named |
-| `func_8009C84C` | matches | the name kept from the drawing |
-| `func_8009C944`, `func_8009C964`, `func_8009C984` | match | a request flag set when the state is 2 |
-| `func_8009C9A4` | matches | the record set up, with a label (group 5, wave 3) |
-| `func_8009CB04` | matches | the record set up (group 5, wave 4) |
-| `func_8009CC18` | matches | a timer set, a flag cleared |
-| `func_8009CC38` | matches | a buffer passed to `func_80087468` |
-| `func_8009CCEC` | matches | a timer reset |
-| `func_8009CD24` | matches | the 0x15AC-byte block passed on |
-| `func_8009CD78` | matches | the block copied back |
-| `func_8009CEAC` | matches | three slots reset |
-| `func_8009CF14` | matches | a script's cheat codes |
+| `BdVitesseUpdate` | matched | the run's results printed |
+| `MenuBdVitesseOpen` | matches | the settings screen filled |
+| `MenuBdVitesseClose` | matches | the name copied to the drawing |
+| `MenuBdVitesseHandle` | matches | a call when there's a screen |
+| `MenuActionPignon` | matches | a part moved by a fraction |
+| `MenuBdVitesseDraw` | parked | the speed graph: a saved register more (188 off) |
+| `StandShowStats` | matches | a run's measures computed and shown (group C large functions) |
+| `StandShowPits` | matches | the view's four items shown or hidden |
+| `MenuStandHandle` | matches | the screen's requests handled |
+| `MenuStandOpen` | matches | the view's record picked and named |
+| `MenuStandClose` | matches | the name kept from the drawing |
+| `MenuActionPitsYes`, `MenuActionPitsNo`, `MenuActionClear` | match | a request flag set when the state is 2 |
+| `MenuSrChampPreOpen` | matches | the record set up, with a label (group 5, wave 3) |
+| `MenuSrSinglePreOpen` | matches | the record set up (group 5, wave 4) |
+| `MenuFirstPageOpen` | matches | a timer set, a flag cleared |
+| `MenuFirstPageDisp` | matches | a buffer passed to `func_80087468` |
+| `MenuFirstPageClose` | matches | a timer reset |
+| `MenuLectureOpen` | matches | the 0x15AC-byte block passed on |
+| `MenuLectureClose` | matches | the block copied back |
+| `MenuActionClearChamp` | matches | three slots reset |
+| `MenuStartCheatKey` | matches | a script's cheat codes |
 
 ## Group C follow-up
 
-- `func_8009C3BC`: the view's four items (two through objects at 0x21C0
+- `StandShowPits`: the view's four items (two through objects at 0x21C0
   and 0x21C4, two directly) get flag 2 set or cleared, and the layout's
   two values are set to match; with flag set, chunk_20's `PageGroupShow`.
   Matched as written once `View69` and `Scr69` had the fields.
-- `func_8009C694`: the record (0x198 bytes, `Draw69`) for the mode, the
+- `MenuStandOpen`: the record (0x198 bytes, `Draw69`) for the mode, the
   track's laps (`D_800C9330`'s table copied to the stack) and the player,
   named from the saved name. `D_800D5F34` is also read as a number here
   (an `asm` alias, as in chunk_71), and the scene's words at 0x14 and
@@ -97,7 +97,7 @@ global.
 
 ## Group C, continued
 
-`func_8009CF14` (a script's handler: a code looked up in `gCheatSeqs`'s
+`MenuStartCheatKey` (a script's handler: a code looked up in `gCheatSeqs`'s
 list, its effect, then a flash) matches:
 - the list is declared small (`extern int gCheatSeqs;`, passed as
   `(char *)&gCheatSeqs`): GCC then accesses it `$gp`-relative and maspsx,
@@ -110,7 +110,7 @@ list, its effect, then a flash) matches:
 
 ## Group C large functions
 
-- `func_8009BDB8` (the run's measures: chunk_09's `MotorSimAccel` and
+- `StandShowStats` (the run's measures: chunk_09's `MotorSimAccel` and
   `MotorRunStats` fill a record of 0x3C bytes per track and units at the
   screen's 0x1FF8, its times in tenths, then eleven lines printed into the
   texts at 0x2180) matches. The times go through an inline function that
@@ -119,12 +119,12 @@ list, its effect, then a flash) matches:
   `func_80086A38`'s results straight as `sprintf`'s arguments, which put
   the results in the original's saved registers (written into locals, the
   last two came out swapped; the permuter found the first). The screen's
-  0x14 is read as a word here and as a `short` by `func_8009CD78`: a
+  0x14 is read as a word here and as a `short` by `MenuLectureClose`: a
   union (`m_14`, `m_14w`).
 
 ## Group C: more functions
 
-- `func_8009B9B4` (the speed graph) is written and parked, 188 off: the
+- `MenuBdVitesseDraw` (the speed graph) is written and parked, 188 off: the
   frame line, the two rows of ticks and the curve with a draw mode after
   each segment are the original's packets in its order (the corners as one
   4-short array: two 2-short arrays get 8-byte-aligned slots). The original
@@ -134,7 +134,7 @@ list, its effect, then a flash) matches:
 
 ## Group C near-misses
 
-- `func_8009B5E8` matches. The record's table at 0x194 is a pointer,
+- `MenuBdVitesseOpen` matches. The record's table at 0x194 is a pointer,
   indexed in the loop through a hand-scaled byte offset
   (`*(int *)((u8 *)d->m_194 + (i << 2))`): that gives the original's
   base + offset order and its temporaries; as `d->m_194[i]`, GCC added the
@@ -142,7 +142,7 @@ list, its effect, then a flash) matches:
 
 ## Group C: more `$fp` functions
 
-`func_8009B17C` prints a run's results once (unless the view's name is
+`BdVitesseUpdate` prints a run's results once (unless the view's name is
 `D_800C92CC`): the racers' names copied into the record, the record
 saved, the times computed (`MotorGearTopSpeeds`), three columns per racer,
 two more rows, then the speeds sampled and the graph's top value by the
@@ -153,7 +153,7 @@ spills a column pointer.
 
 ## Group 5, wave 3
 
-- `func_8009C9A4` (the record set up for the current track, with a label)
+- `MenuSrChampPreOpen` (the record set up for the current track, with a label)
   matches, from 4 off. The fold of the record's first store into `m_A9C + 8`
   is the first CSE pass's: it knows `q` equals `h + 8` and, the address costs
   being equal, picks the sum, so `h` stays live in a saved register. Reading
@@ -163,13 +163,13 @@ spills a column pointer.
   temporary, as in the original. Hiding `q` behind an empty `asm` worked for
   the registers but kept the branch's delay slot empty. A 15-minute permuter
   run found nothing (best 20 from 35).
-- `func_8009CB04` (the same without the label) comes from 70 to 7 off with
+- `MenuSrSinglePreOpen` (the same without the label) comes from 70 to 7 off with
   the same `h`; left, `o`'s copy takes `$v1` where the original has `$v0`,
   and the pad's field `$a1` (no declaration order or copy of `o` moved them).
 
 ## Group 5, wave 4
 
-- `func_8009CB04` matches, from 7 off: the pad read before the screen
+- `MenuSrSinglePreOpen` matches, from 7 off: the pad read before the screen
   (`Pad69 *p = o->m_A98;` above `Scr69 *sc = o->m_A80->m_60;`), found by
   `tools/sweep.py swap`. Both are loaded before the first call either
   way; the order of their declarations decides which pseudo comes first,
@@ -177,17 +177,17 @@ spills a column pointer.
 
 ## Group 5, wave 5
 
-- `func_8009B9B4`: 188 to 154 off, three statements in `do { } while (0)`
+- `MenuBdVitesseDraw`: 188 to 154 off, three statements in `do { } while (0)`
   (greedy `tools/sweep.py` runs; the swap the first round found was undone
   by a later one). No `-fno-*` flag helps.
 
 ## Group 2t, wave 4
 
-- `func_8009B9B4` with chunk_68's `func_8009AA2C` fix (each loop's packet
+- `MenuBdVitesseDraw` with chunk_68's `func_8009AA2C` fix (each loop's packet
   pointers declared in the loop, the curve's draw mode through a pointer
   of its own): 173 to 175 aligned, no help; its problem is the frame's
   extra saved register.
-- `func_8009B17C` (108 aligned; the screen `$s4` for the original's `$s5`,
+- `BdVitesseUpdate` (108 aligned; the screen `$s4` for the original's `$s5`,
   the counters in other saved registers): each of the three loops'
   counters a variable of its own declared in the loop's block (110 to
   135), and the text arrays' pointers `a`/`b` (the original spills only
@@ -195,7 +195,7 @@ spills a column pointer.
 
 ## Group 2u, wave 4
 
-- `func_8009B9B4` (154 off by position, frame now 0x30 as the
+- `MenuBdVitesseDraw` (154 off by position, frame now 0x30 as the
   original's). Its start shows the open problem "A loaded value used
   through a copy": the original loads the first corner's x (`lh $t5`),
   copies it to `$s2` and computes the width from `$t5`, the frame's
@@ -210,7 +210,7 @@ spills a column pointer.
 
 Counted aligned.
 
-- `func_8009B17C` from 108 to 52 aligned (234 to 210 by position). A
+- `BdVitesseUpdate` from 108 to 52 aligned (234 to 210 by position). A
   greedy `tools/sweep.py` pass put the `k++` for 5 rows in `do { }
   while (0)` (78); then by hand: the second loop's `k++` at the end of
   its body rather than in the `for` (`for (i = 0; ...; i++)`, 66), and
@@ -222,7 +222,7 @@ Counted aligned.
   pointer of its own (`$s7`) where ours computes `k * 4` at the loop's
   top (GCC's `-dL` dump: that giv "not worth while", its lifetime the
   whole body). A pointer to `buf` read as `bp[k]` is worse (81).
-- `func_8009B9B4` from 173 to 123 aligned (by position 154 to 235: the
+- `MenuBdVitesseDraw` from 173 to 123 aligned (by position 154 to 235: the
   build is one instruction shorter): greedy, `do { } while (0)` around the
   x ticks' `gPacketNext += 0x10` and `p[0]`, and the frame's `p[5]` stored
   before `p[4]`. The original leaves the first `bnez`'s delay slot empty
@@ -232,7 +232,7 @@ Counted aligned.
 
 ## Group 2y, wave 4
 
-- `func_8009B17C` from 52 to 29 aligned (210 to 216 by position, one
+- `BdVitesseUpdate` from 52 to 29 aligned (210 to 216 by position, one
   instruction long). Two changes:
   - buf read through a pointer set at the top of the loop's body (`int
     *bp = buf;`, then `bp[k]`). The loop dump showed why buf[k] wasn't a
@@ -252,14 +252,14 @@ Counted aligned.
   original computes `s + 0x7C` first, and `blez` takes the second store
   to the stack). Splitting the load into a variable of its own, `o2 = x
   + x`, and the operands swapped are all 29 or 30.
-- `func_8009B9B4` (123): what fills the first `bnez`'s delay slot. The
+- `MenuBdVitesseDraw` (123): what fills the first `bnez`'s delay slot. The
   call's `&c[0]` passed as `c`, through a matrix pointer local, `!= 0`:
   no change. The first call in `do { } while (0)` empties the slot, but
   the second call then loses its delay slot (125 aligned).
 
 ## Group 2z, wave 4
 
-- `func_8009B17C` from 29 to 4 aligned.
+- `BdVitesseUpdate` from 29 to 4 aligned.
   - The row index as one function-scope variable (`row = *s->m_5C[k]->m_48;
     o2 = row * 2 + i * 12;`, the same `row` in the two sections after the
     loop): referenced in three blocks, it is global alloc's, so local
@@ -283,7 +283,7 @@ Counted aligned.
 
 ## Group 2aa, wave 4
 
-- `func_8009B17C` from 216 off by position (4 aligned) to 7 (all
+- `BdVitesseUpdate` from 216 off by position (4 aligned) to 7 (all
   aligned, the right length). b's spill store was before the first
   test's load (`lw $v0, 0x174($t1)`) where the original has it in the
   test's delay slot. The dumps (`-fsched-verbose=5`) show why: the store
@@ -307,7 +307,7 @@ Counted aligned.
 
 ## Group 2aa, wave 4 (second PR)
 
-- `func_8009B17C` matches, from 7 off. The swapped spill slots come from
+- `BdVitesseUpdate` matches, from 7 off. The swapped spill slots come from
   PRE's register numbering: `-dG` shows its reaching registers numbered in
   the expression hash table's bucket order, and with 123 buckets `s + 0x5C`
   (hash 23) comes before b's `s + 0x3C` (hash 114: the same sum 32 lower,
@@ -322,7 +322,7 @@ Counted aligned.
 
 ## Group 2ab, wave 4
 
-- `func_8009B17C`'s dead stores are gone. The table's size is
+- `BdVitesseUpdate`'s dead stores are gone. The table's size is
   `max_cuid / 2`, made odd (244 insns: 123 buckets; 248 to 255: 125 or
   127; 256: 129, also wrong), so the original had 4 to 11 more insns when
   GCSE ran. They come from source that later passes delete: items 6 and 7
@@ -335,7 +335,7 @@ Counted aligned.
 
 ## Group 2ac, wave 4
 
-- `func_8009C9A4`, `func_8009CB04`: the dead `h = 0;` stays. Without `h`
+- `MenuSrChampPreOpen`, `MenuSrSinglePreOpen`: the dead `h = 0;` stays. Without `h`
   (`Rec69 *q = &o->m_A9C->m_08;`), CSE still rewrites `q->m_00`'s address
   as the header's 8 and keeps the header in a saved register (14 and
   about 70 off).

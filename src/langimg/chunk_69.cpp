@@ -53,7 +53,7 @@ struct Scr69 {
     u8 m_13;
     union {
         short m_14;
-        int m_14w; // the track, read as a word by func_8009BDB8
+        int m_14w; // the track, read as a word by StandShowStats
     };
     int m_18;
     u8 m_1C[0x14];
@@ -174,33 +174,33 @@ Buf69 *func_80086E68(Buf69 *b);
 void func_80086E7C(Buf69 *b, int f);
 void func_80086F14(Buf69 *b, void *p, int n);
 void func_80087468(Buf69 *b, int a, int c, int d, int e, int f);
-void func_8009B17C(Scr69 *s, Scene *o);
+void BdVitesseUpdate(Scr69 *s, Scene *o);
 void func_8004ADB0(void);
 void func_8004AFBC(void);
 int func_8006CA84(int id, int a); // returns a handle (chunk_71)
-void func_8009C3BC(ScenePage *v, int a);
+void StandShowPits(ScenePage *v, int a);
 void func_800A6788(int a, int b);
-void func_8009C84C(Scene *o, int f);
+void MenuStandClose(Scene *o, int f);
 void func_80018954(MATRIX *view, void *o, short *sxy);
-void func_8009B9B4(Scene *o);
-void func_8009BDB8(Scene *o);
+void MenuBdVitesseDraw(Scene *o);
+void StandShowStats(Scene *o);
 void MotorApplySetup(void *a, int b, void *c);
 int MotorSimAccel(void *m, int *out, int dt, int n);
 int MotorRunStats(void *x, int *spd, int dt, int n, Stats69 *s);
 char *func_80086A38(int b, int i);
-void func_8009C694(Scene *o);
+void MenuStandOpen(Scene *o);
 int sprintf(char *buf, const char *fmt, ...);
-void func_8009C534(Scene *o);
-void func_8009C9A4(Scene *o);
-void func_8009CB04(Scene *o);
-void func_8009CD78(Scene *o);
+void MenuStandHandle(Scene *o);
+void MenuSrChampPreOpen(Scene *o);
+void MenuSrSinglePreOpen(Scene *o);
+void MenuLectureClose(Scene *o);
 void func_800A67E8(int a);
-void func_8009B838(Scene *o, int f);
-void func_8009B8BC(Scene *o);
-void func_8009B8F8(Scene *o, int a, WidgetStepper *r);
-void func_8009B5E8(Scene *o);
-void func_8009C944(Scene *o, int s);
-void func_8009C964(Scene *o, int s);
+void MenuBdVitesseClose(Scene *o, int f);
+void MenuBdVitesseHandle(Scene *o);
+void MenuActionPignon(Scene *o, int a, WidgetStepper *r);
+void MenuBdVitesseOpen(Scene *o);
+void MenuActionPitsYes(Scene *o, int s);
+void MenuActionPitsNo(Scene *o, int s);
 // A script's item: its code at 8
 struct Key69 {
     u8 m_00[8];
@@ -211,13 +211,13 @@ struct Who69 {
     int m_BC;
 };
 extern int D_800D5FD4;
-void func_8009CF14(Key69 *it, Who69 *w, ScenePlayer *c);
-void func_8009C984(Scene *o, int s);
-void func_8009CC18(Scene *o);
-void func_8009CC38(Scene *o);
-void func_8009CCEC(Scene *o);
-void func_8009CD24(Scene *o);
-void func_8009CEAC(Scene *o, int s);
+void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c);
+void MenuActionClear(Scene *o, int s);
+void MenuFirstPageOpen(Scene *o);
+void MenuFirstPageDisp(Scene *o);
+void MenuFirstPageClose(Scene *o);
+void MenuLectureOpen(Scene *o);
+void MenuActionClearChamp(Scene *o, int s);
 }
 
 // Matches with k++ at the body's end rather than in the for, the table read
@@ -239,7 +239,7 @@ void func_8009CEAC(Scene *o, int s);
 // expression table has 125 buckets rather than 123, which numbers PRE's
 // registers so s + 0x3C's and s + 0x5C's spill slots come out in the
 // original's order.
-void func_8009B17C(Scr69 *s, Scene *o) {
+void BdVitesseUpdate(Scr69 *s, Scene *o) {
     ScenePage *v = o->m_page;
 
     if (s->m_18 && !stricmp(v->m_name, D_800C92CC)) {
@@ -334,7 +334,7 @@ void func_8009B17C(Scr69 *s, Scene *o) {
 }
 
 // The table at 0x194 indexed through a hand-scaled byte offset (as chunk_37 and chunk_48), which gives the original's base + offset order
-void func_8009B5E8(Scene *o) {
+void MenuBdVitesseOpen(Scene *o) {
     Scr69 *s = (Scr69 *)o->m_page->m_data;
     Draw69 *d = s->m_04;
     int k = 0;
@@ -353,22 +353,22 @@ void func_8009B5E8(Scene *o) {
     for (i = 0; i < 6; i++) {
         s->m_5C[k]->m_max = *(int *)((u8 *)d->m_194 + (i << 2)) - 1;
         *s->m_5C[k]->m_var = (u8)d->m_187.c[i];
-        func_8009B8F8(o, 3, s->m_5C[k]);
+        MenuActionPignon(o, 3, s->m_5C[k]);
         k++;
     }
     s->m_5C[k]->m_max = d->m_194[6] - 1;
     *s->m_5C[k]->m_var = (u8)d->m_187.c[6];
-    func_8009B8F8(o, 3, s->m_5C[k]);
+    MenuActionPignon(o, 3, s->m_5C[k]);
     k++;
     s->m_5C[k]->m_max = d->m_194[7] - 1;
     *s->m_5C[k]->m_var = (u8)d->m_187.c[7];
-    func_8009B8F8(o, 3, s->m_5C[k]);
+    MenuActionPignon(o, 3, s->m_5C[k]);
     s->m_08 = d->m_187;
     s->m_18 = 1;
 }
 
 /* The name copied to the screen's drawing, unless f. */
-void func_8009B838(Scene *o, int f) {
+void MenuBdVitesseClose(Scene *o, int f) {
     ScenePage *v;
     Scr69 *sc;
     Draw69 *d;
@@ -385,9 +385,9 @@ void func_8009B838(Scene *o, int f) {
     }
 }
 
-void func_8009B8BC(Scene *o) {
+void MenuBdVitesseHandle(Scene *o) {
     if (o->m_page->m_data) {
-        func_8009B17C((Scr69 *)o->m_page->m_data, o);
+        BdVitesseUpdate((Scr69 *)o->m_page->m_data, o);
     }
 }
 
@@ -401,7 +401,7 @@ static inline void VecCopyL69(Vec69 *d, Vec69 *s) {
     d->z = z;
 }
 
-void func_8009B8F8(Scene *o, int a, WidgetStepper *r) {
+void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
     int f = (*r->m_var << 12) / (r->m_max - r->m_min);
     Cobjet *t = r->m_object;
     Scr69 *sc = (Scr69 *)o->m_page->m_data;
@@ -417,7 +417,7 @@ void func_8009B8F8(Scene *o, int a, WidgetStepper *r) {
 
 #ifdef NON_MATCHING
 // The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order; the original keeps the corners and the last point in temporaries after the two calls (a frame of 0x30), GCC one of them in a saved register more (0x38), which shifts everything (123 off aligned, from 173: six statements in do { } while (0) and p[5] stored before p[4], greedy sweeps).
-void func_8009B9B4(Scene *o) {
+void MenuBdVitesseDraw(Scene *o) {
     ScenePage *v = o->m_page;
     Scr69 *g = (Scr69 *)v->m_data;
     short c[4]; // the two corners' screen positions
@@ -523,7 +523,7 @@ void func_8009B9B4(Scene *o) {
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_69", func_8009B9B4);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_69", MenuBdVitesseDraw);
 #endif
 
 // A time in hundredths as seconds and hundredths, or none
@@ -536,7 +536,7 @@ static inline void Time69(Scr69 *s, int k, int v) {
 }
 
 /* The run's measures, sampled from its speeds, in tenths, then shown. */
-void func_8009BDB8(Scene *o) {
+void StandShowStats(Scene *o) {
     Scr69 *s = (Scr69 *)o->m_page->m_data;
     Draw69 *d = s->m_04;
     Stats69 *r;
@@ -585,7 +585,7 @@ void func_8009BDB8(Scene *o) {
 
 /* The view's four items shown (flag 2) or hidden, and its layout's two
  * values set to match. */
-void func_8009C3BC(ScenePage *v, int on) {
+void StandShowPits(ScenePage *v, int on) {
     Scr69 *s = (Scr69 *)v->m_data;
 
     if (on) {
@@ -606,7 +606,7 @@ void func_8009C3BC(ScenePage *v, int on) {
     }
 }
 
-void func_8009C534(Scene *o) {
+void MenuStandHandle(Scene *o) {
     ScenePage *v = o->m_page;
     Scr69 *sc = (Scr69 *)v->m_data;
 
@@ -621,16 +621,16 @@ void func_8009C534(Scene *o) {
             s2->m_04->m_187 = s2->m_04->m_17C;
             q->m_44 = (u8)s2->m_04->m_187.c[9];
             q->m_48 = (u8)s2->m_04->m_187.c[10];
-            func_8009BDB8(o);
-            func_8009C3BC(v, 0);
+            StandShowStats(o);
+            StandShowPits(v, 0);
             s2->m_21E0 = 0;
         } else if (sc->m_21DC) {
-            func_8009C3BC(v, 0);
+            StandShowPits(v, 0);
             sc->m_21E0 = 0;
         }
         SceneSetButtonImage(o);
     } else if (sc->m_21D4) {
-        func_8009C3BC(v, 1);
+        StandShowPits(v, 1);
         sc->m_21E0 = 1;
         SceneSetButtonImage(o);
     }
@@ -641,7 +641,7 @@ void func_8009C534(Scene *o) {
 
 /* The view's record picked by the mode, the track's laps and the
  * player, its name the saved one; then the view's items hidden. */
-void func_8009C694(Scene *o) {
+void MenuStandOpen(Scene *o) {
     ScenePage *v = o->m_page;
     Rec69 *q = (Rec69 *)(o->m_A9C + 8);
     Scr69 *s = (Scr69 *)v->m_data;
@@ -665,11 +665,11 @@ void func_8009C694(Scene *o) {
     s->m_21D8 = 0;
     s->m_21DC = 0;
     s->m_21E0 = 0;
-    func_8009C3BC(v, 0);
-    func_8009BDB8(o);
+    StandShowPits(v, 0);
+    StandShowStats(o);
 }
 
-void func_8009C84C(Scene *o, int f) {
+void MenuStandClose(Scene *o, int f) {
     ScenePage *v;
     Scr69 *sc;
     Rec69 *q;
@@ -681,7 +681,7 @@ void func_8009C84C(Scene *o, int f) {
     }
     q = (Rec69 *)(o->m_A9C + 8);
     sc = (Scr69 *)v->m_data;
-    func_8009C3BC(v, 0);
+    StandShowPits(v, 0);
     if (!f) {
         GameName *d;
 
@@ -694,7 +694,7 @@ void func_8009C84C(Scene *o, int f) {
     }
 }
 
-void func_8009C944(Scene *o, int s) {
+void MenuActionPitsYes(Scene *o, int s) {
     Scr69 *sc = (Scr69 *)o->m_page->m_data;
 
     if (s == 2) {
@@ -702,7 +702,7 @@ void func_8009C944(Scene *o, int s) {
     }
 }
 
-void func_8009C964(Scene *o, int s) {
+void MenuActionPitsNo(Scene *o, int s) {
     Scr69 *sc = (Scr69 *)o->m_page->m_data;
 
     if (s == 2) {
@@ -710,7 +710,7 @@ void func_8009C964(Scene *o, int s) {
     }
 }
 
-void func_8009C984(Scene *o, int s) {
+void MenuActionClear(Scene *o, int s) {
     Scr69 *sc = (Scr69 *)o->m_page->m_data;
 
     if (s == 2) {
@@ -725,7 +725,7 @@ void func_8009C984(Scene *o, int s) {
 // is cleared after the first call (a dead store, deleted later), so CSE
 // forgets that q is h + 8. Otherwise it rewrites q->m_00's address as
 // h->m_08, and h is kept in a saved register of its own.
-void func_8009C9A4(Scene *o) {
+void MenuSrChampPreOpen(Scene *o) {
     u8 *h = o->m_A9C;
     Rec69 *q = (Rec69 *)(h + 8);
     ScenePage *v = o->m_page;
@@ -756,8 +756,8 @@ void func_8009C9A4(Scene *o) {
 }
 
 // The record's address in one saved register through h cleared after the
-// first call, as func_8009C9A4; the pad read before the screen.
-void func_8009CB04(Scene *o) {
+// first call, as MenuSrChampPreOpen; the pad read before the screen.
+void MenuSrSinglePreOpen(Scene *o) {
     u8 *h = o->m_A9C;
     Rec69 *q = (Rec69 *)(h + 8);
     GameSettings *p = (GameSettings *)o->m_A98;
@@ -780,13 +780,13 @@ void func_8009CB04(Scene *o) {
     }
 }
 
-void func_8009CC18(Scene *o) {
+void MenuFirstPageOpen(Scene *o) {
     o->m_timeLimit = 20000;
     o->m_time = 0;
     o->m_flags &= ~0x40;
 }
 
-void func_8009CC38(Scene *o) {
+void MenuFirstPageDisp(Scene *o) {
     if (!o->m_state) {
         int a = D_800CC1F0[0];
         char *p = new char[0x7000];
@@ -803,21 +803,21 @@ void func_8009CC38(Scene *o) {
     SceneClearHistory(o);
 }
 
-void func_8009CCEC(Scene *o) {
+void MenuFirstPageClose(Scene *o) {
     SceneSaveState(o);
     o->m_timeLimit = -1;
     o->m_time = 0;
     func_800A67E8(1);
 }
 
-void func_8009CD24(Scene *o) {
+void MenuLectureOpen(Scene *o) {
     CardTask *sc = (CardTask *)o->m_page->m_data;
 
-    func_8009D7BC(sc);
-    func_8009E01C(sc, (char *)&D_800C94C8, 0, gGameStatePtr, 0x15AC);
+    CardStartupBegin(sc);
+    CardTaskInit(sc, (char *)&D_800C94C8, 0, gGameStatePtr, 0x15AC);
 }
 
-void func_8009CD78(Scene *o) {
+void MenuLectureClose(Scene *o) {
     ScenePage *v;
     CardTask *sc;
     GameSettings *p;
@@ -832,15 +832,15 @@ void func_8009CD78(Scene *o) {
     if (sc->m_done) {
         Display *g;
 
-        memcpy(gGameStatePtr, func_8009E0A0(sc), 0x15AC);
-        SceneSetState(o, (int *)&func_8009E0A0(sc)->m_settings, 0x154, -1, 1, 1);
+        memcpy(gGameStatePtr, CardTaskData(sc), 0x15AC);
+        SceneSetState(o, (int *)&CardTaskData(sc)->m_settings, 0x154, -1, 1, 1);
         g = gDisplay;
-        g->m_x = func_8009E0A0(sc)->m_settings.m_screenX;
-        g->m_y = func_8009E0A0(sc)->m_settings.m_screenY;
+        g->m_x = CardTaskData(sc)->m_settings.m_screenX;
+        g->m_y = CardTaskData(sc)->m_settings.m_screenY;
         DisplayApplySettings(g);
         SoundSettingsApply(&p->m_sound);
     }
-    func_8009D804(sc);
+    CardStartupEnd(sc);
     p->m_114[8] = 0;
     p->m_114[6] = 0;
     func_800A6788(11, 1);
@@ -849,7 +849,7 @@ void func_8009CD78(Scene *o) {
     func_8006CA84(12, 0x7F);
 }
 
-void func_8009CEAC(Scene *o, int s) {
+void MenuActionClearChamp(Scene *o, int s) {
     GameSettings *p = (GameSettings *)o->m_A98;
     u32 i;
 
@@ -867,7 +867,7 @@ void func_8009CEAC(Scene *o, int s) {
 
 /* A script's cheat: its code looked up in gCheatSeqs's list, then the
  * matching effect (or a debug flag toggled), and a flash. */
-void func_8009CF14(Key69 *it, Who69 *w, ScenePlayer *c) {
+void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c) {
     Scene *o = c->m_scene;
     ScenePage *v;
     GameSettings *p;

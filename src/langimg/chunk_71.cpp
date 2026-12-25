@@ -42,32 +42,32 @@ struct Lvl71 {
     Trk71 *m_04;
 };
 
-extern int D_800C9CE0;
-extern s8 D_800C9CE8;
-extern s8 D_800C9CE9;
-extern short D_800CBF18;
+extern int gSndPreview;
+extern s8 gSndPreviewOn;
+extern s8 gSndPreviewMaster;
+extern short gSndPreviewVolume;
 void func_8006CB38(int id);
-void func_8009F5A8(void);
+void SndPreviewUpdate(void);
 
-void func_8009F258(Scene *m);
-void func_8009F290(Scene *m);
-void func_8009F558(Scene *s, int why, Widget *w);
-void func_8009F580(Scene *s, int why, Widget *w);
-void func_8009F690(void);
-void func_8009F6C0(Scene *m);
-void func_8009F6EC(Scene *m, int b);
-void func_8009F734(Scene *m);
+void MenuSaveHandle(Scene *m);
+void MenuSaveDraw(Scene *m);
+void MenuActionSndMasterCb(Scene *s, int why, Widget *w);
+void MenuActionSndCb(Scene *s, int why, Widget *w);
+void SndPreviewStop(void);
+void MenuSoundHandle(Scene *m);
+void MenuSoundClose(Scene *m, int b);
+void MenuOptionHandle(Scene *m);
 char *func_800A006C(char *p);
 extern char D_800C9CD8[];
 int func_800AFB98(int a);
 
-void func_8009F180(Scene *m);
-void func_8009F1F8(Scene *m);
-void func_8009F2C8(int *key, int x, ScenePlayer *p);
-void func_8009F32C(int *key, int x, ScenePlayer *p);
-void func_8009F390(int *key, int x, ScenePlayer *p);
-void func_8009F3EC(int *key, int x, ScenePlayer *p);
-void func_8009F4E4(Scene *m, int b);
+void MenuSaveOpen(Scene *m);
+void MenuSaveClose(Scene *m);
+void ScreenPosKeyLeft(int *key, int x, ScenePlayer *p);
+void ScreenPosKeyRight(int *key, int x, ScenePlayer *p);
+void ScreenPosKeyUp(int *key, int x, ScenePlayer *p);
+void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
+void MenuScreenPosClose(Scene *m, int b);
 int func_800A0078(char *d, char *s);
 
 int func_80087468(void *a, int b, int c, int d, int e, int f);
@@ -81,13 +81,13 @@ struct Sig71 {
 extern Sig71 *D_800BC888;
 extern u8 D_800C9D40;
 
-void func_8009FCD8(Scene *m);
-void func_8009FD60(Scene *m);
-void func_8009FDE8(Scene *m);
-void func_8009F450(Scene *m);
+void MenuDragsterOpen(Scene *m);
+void MenuTrialOpen(Scene *m);
+void MenuTrafficOpen(Scene *m);
+void MenuScreenPosStart(Scene *m);
 extern int D_800D5F10[];
 char *DbFileName(void);
-void func_8009FAB0(Scene *m);
+void MenuWorldDisp(Scene *m);
 extern int
     D_800D497C_s asm("D_800D497C"); // gGameState's m_settings.m_sound, declared small (one la)
 extern int D_800D489C_s asm("D_800D489C"); // gGameState's m_settings, declared small (one la)
@@ -109,15 +109,15 @@ void func_8006A534(void *t, int n, short m);
 int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 int func_8009FE70(void);
 
-void func_8009FB58(Scene *m);
-void func_8009F760(Scene *m, int b);
+void MenuSrDisp(Scene *m);
+void MenuOptionClose(Scene *m, int b);
 int DbLoad(void);
 // A frame counter in the low 30 bits
 struct Clock71 {
     int m_t : 30;
 };
 extern Clock71 gTimerNow;
-extern int D_800C9CE4;
+extern int gSndPreviewStopTime;
 extern int D_800D11D0[];
 void func_8006FA30(int a, int b);
 int func_8006CA84(int id, int a);
@@ -129,29 +129,29 @@ struct Item32 {
 extern char D_800C9D1C[], D_800C9D28[];
 extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
 void func_80018954(void *cam, Cobjet *o, short *out);
-void func_8009F82C(Scene *m);
+void MenuWorldEndDraw(Scene *m);
 
-void func_8009F5A8(void);
-void func_8009FC00(Scene *m);
+void SndPreviewUpdate(void);
+void MenuWorldOpen(Scene *m);
 void func_8006F9BC(int a);
 int func_800B5A1C(void);
 void *func_800B5730(void *p, int size);
 void *malloc(int size);
 }
 
-void func_8009F180(Scene *m) {
+void MenuSaveOpen(Scene *m) {
     CardTask *s = (CardTask *)m->m_page->m_data;
 
     CardInit();
     CardSetGameOnly(1);
     SceneSaveState(m);
-    func_8009E01C(s, D_800C9CD8, 0, gGameStatePtr, 0x15AC);
-    func_8009E0E8(s);
+    CardTaskInit(s, D_800C9CD8, 0, gGameStatePtr, 0x15AC);
+    CardTaskReset(s);
 }
 
 /* A menu's sound stopped. The sprite is read before the flag's store (the
  * original keeps the menu in $a1, the sound in $a0 for the call). */
-void func_8009F1F8(Scene *m) {
+void MenuSaveClose(Scene *m) {
     ScenePage *s;
 
     if (m->m_state == 1 || m->m_state == 4) {
@@ -163,24 +163,24 @@ void func_8009F1F8(Scene *m) {
         CardTask *p = (CardTask *)s->m_data;
 
         m->m_flags &= ~0x200;
-        func_8009E0AC(p);
+        CardTaskFree(p);
     }
     CardQuit();
 }
 
-void func_8009F258(Scene *m) {
+void MenuSaveHandle(Scene *m) {
     if (m->m_page->m_data) {
-        func_8009EAEC((CardTask *)m->m_page->m_data);
+        CardSaveUpdate((CardTask *)m->m_page->m_data);
     }
 }
 
-void func_8009F290(Scene *m) {
+void MenuSaveDraw(Scene *m) {
     if (m->m_page->m_data) {
-        func_8009E360((CardTask *)m->m_page->m_data);
+        CardTaskDrawGauge((CardTask *)m->m_page->m_data);
     }
 }
 
-void func_8009F2C8(int *key, int x, ScenePlayer *c) {
+void ScreenPosKeyLeft(int *key, int x, ScenePlayer *c) {
     Scene *m = c->m_scene;
     int code = *key;
     Display *g = gDisplay;
@@ -195,7 +195,7 @@ void func_8009F2C8(int *key, int x, ScenePlayer *c) {
     }
 }
 
-void func_8009F32C(int *key, int x, ScenePlayer *c) {
+void ScreenPosKeyRight(int *key, int x, ScenePlayer *c) {
     Scene *m = c->m_scene;
     int code = *key;
     Display *g = gDisplay;
@@ -210,7 +210,7 @@ void func_8009F32C(int *key, int x, ScenePlayer *c) {
     }
 }
 
-void func_8009F390(int *key, int x, ScenePlayer *c) {
+void ScreenPosKeyUp(int *key, int x, ScenePlayer *c) {
     Scene *m = c->m_scene;
     int code = *key;
     Display *g = gDisplay;
@@ -225,7 +225,7 @@ void func_8009F390(int *key, int x, ScenePlayer *c) {
     }
 }
 
-void func_8009F3EC(int *key, int x, ScenePlayer *c) {
+void ScreenPosKeyDown(int *key, int x, ScenePlayer *c) {
     Scene *m = c->m_scene;
     int code = *key;
     Display *g = gDisplay;
@@ -241,17 +241,17 @@ void func_8009F3EC(int *key, int x, ScenePlayer *c) {
 }
 
 /* The sound options' keys. */
-void func_8009F450(Scene *m) {
-    SceneSetKey(m, 1, 0, func_8009F390);
-    SceneSetKey(m, 2, 0, func_8009F3EC);
-    SceneSetKey(m, 4, 0, func_8009F2C8);
-    SceneSetKey(m, 3, 0, func_8009F32C);
+void MenuScreenPosStart(Scene *m) {
+    SceneSetKey(m, 1, 0, ScreenPosKeyUp);
+    SceneSetKey(m, 2, 0, ScreenPosKeyDown);
+    SceneSetKey(m, 4, 0, ScreenPosKeyLeft);
+    SceneSetKey(m, 3, 0, ScreenPosKeyRight);
     m->m_image = 1;
     func_800AFB98(1);
     m->m_light = 0x85;
 }
 
-void func_8009F4E4(Scene *m, int b) {
+void MenuScreenPosClose(Scene *m, int b) {
     Display *g;
     GameSettings *o;
 
@@ -268,59 +268,59 @@ void func_8009F4E4(Scene *m, int b) {
     func_800AFB98(2);
 }
 
-void func_8009F558(Scene *s, int why, Widget *w) {
-    D_800C9CE9 = 1;
-    func_8009F580(s, why, w);
+void MenuActionSndMasterCb(Scene *s, int why, Widget *w) {
+    gSndPreviewMaster = 1;
+    MenuActionSndCb(s, why, w);
 }
 
-void func_8009F580(Scene *s, int why, Widget *w) {
-    D_800CBF18 = *(u16 *)((WidgetStepper *)w)->m_var;
+void MenuActionSndCb(Scene *s, int why, Widget *w) {
+    gSndPreviewVolume = *(u16 *)((WidgetStepper *)w)->m_var;
     if (why == 3) {
-        D_800C9CE8 = 1;
+        gSndPreviewOn = 1;
     }
 }
 
 /* The menu's music: started, at the options' volume, or stopped. */
-void func_8009F5A8(void) {
+void SndPreviewUpdate(void) {
     int t = gTimerNow.m_t;
 
-    if (D_800C9CE8) {
-        if ((u32)(t - D_800C9CE4) > 100) {
+    if (gSndPreviewOn) {
+        if ((u32)(t - gSndPreviewStopTime) > 100) {
             int vol = 0x3F;
             int h;
 
-            if (!D_800C9CE9) {
-                vol = D_800CBF18 * 63 / 100;
+            if (!gSndPreviewMaster) {
+                vol = gSndPreviewVolume * 63 / 100;
             }
             func_8006FA30(4, vol);
-            h = D_800C9CE0;
+            h = gSndPreview;
             if (h == -1) {
-                h = D_800C9CE0 = func_8006CA84(10, 0x7F);
+                h = gSndPreview = func_8006CA84(10, 0x7F);
             }
             func_80014368(D_800D11D0, h, 0x7F);
         }
     } else {
-        func_8006CB38(D_800C9CE0);
-        D_800C9CE0 = -1;
-        D_800C9CE4 = t;
+        func_8006CB38(gSndPreview);
+        gSndPreview = -1;
+        gSndPreviewStopTime = t;
     }
-    D_800C9CE8 = 0;
-    D_800C9CE9 = 0;
+    gSndPreviewOn = 0;
+    gSndPreviewMaster = 0;
 }
 
-void func_8009F690(void) {
-    D_800C9CE9 = 0;
-    D_800C9CE8 = 0;
-    func_8006CB38(D_800C9CE0);
-    D_800C9CE0 = -1;
+void SndPreviewStop(void) {
+    gSndPreviewMaster = 0;
+    gSndPreviewOn = 0;
+    func_8006CB38(gSndPreview);
+    gSndPreview = -1;
 }
 
-void func_8009F6C0(Scene *m) {
+void MenuSoundHandle(Scene *m) {
     SoundSettingsApply(&((GameSettings *)m->m_A98)->m_sound);
-    func_8009F5A8();
+    SndPreviewUpdate();
 }
 
-void func_8009F6EC(Scene *m, int b) {
+void MenuSoundClose(Scene *m, int b) {
     u8 *p;
 
     if (!b) {
@@ -329,12 +329,12 @@ void func_8009F6EC(Scene *m, int b) {
         p = (u8 *)m->m_A98;
     }
     SoundSettingsApply((SoundSettings *)(p + 0xE0));
-    func_8009F690();
+    SndPreviewStop();
 }
 
-void func_8009F734(Scene *m) {
+void MenuOptionHandle(Scene *m) {
     SoundSettingsApply((SoundSettings *)(m->m_A9C + 0x40));
-    func_8009F5A8();
+    SndPreviewUpdate();
 }
 
 // The address passed is set in both branches: the two sets are merged into
@@ -343,7 +343,7 @@ void func_8009F734(Scene *m) {
 // after the if, GCC folds the offset into the la. The copies' address is one
 // la in each branch through the small alias D_800D497C_s.
 /* Seven words saved, or restored. */
-void func_8009F760(Scene *m, int b) {
+void MenuOptionClose(Scene *m, int b) {
     u8 *p = m->m_A9C;
     u8 *q;
 
@@ -355,7 +355,7 @@ void func_8009F760(Scene *m, int b) {
         q = (u8 *)&D_800D489C_s;
     }
     SoundSettingsApply((SoundSettings *)(q + 0xE0));
-    func_8009F690();
+    SndPreviewStop();
 }
 
 // A point on the screen
@@ -368,7 +368,7 @@ struct Pt71 {
  * to the cursor's, and the cursor's colour by whether the slot is used. */
 // The link is ADD_PRIM_E: as ADD_PRIM (a do { } while (0)), the link word and
 // the shifted pointer took $a0 and $v1 where the original has $a1 and $a0.
-void func_8009F82C(Scene *m) {
+void MenuWorldEndDraw(Scene *m) {
     ScenePage *n;
 
     if (m->m_state == 1 || m->m_state == 4) {
@@ -420,7 +420,7 @@ void func_8009F82C(Scene *m) {
 }
 
 /* The sprite's frame drawn, if it changed. */
-void func_8009FAB0(Scene *m) {
+void MenuWorldDisp(Scene *m) {
     ScenePage *n;
     Spr71 *s;
 
@@ -441,7 +441,7 @@ void func_8009FAB0(Scene *m) {
 }
 
 /* The sprite's frame drawn from its second half, if it changed. */
-void func_8009FB58(Scene *m) {
+void MenuSrDisp(Scene *m) {
     ScenePage *n;
     Spr71 *s;
 
@@ -461,7 +461,7 @@ void func_8009FB58(Scene *m) {
     }
 }
 
-void func_8009FC00(Scene *m) {
+void MenuWorldOpen(Scene *m) {
     ScenePage *n = m->m_page;
     GameSettings *o = (GameSettings *)m->m_A98;
     Spr71 *s = (Spr71 *)n->m_data;
@@ -487,7 +487,7 @@ void func_8009FC00(Scene *m) {
     }
 }
 
-void func_8009FCD8(Scene *m) {
+void MenuDragsterOpen(Scene *m) {
     Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
@@ -495,7 +495,7 @@ void func_8009FCD8(Scene *m) {
     func_80087468(s->m_120, s->m_c[16], 1, s->m_134, s->m_138, s->m_d[16]);
 }
 
-void func_8009FD60(Scene *m) {
+void MenuTrialOpen(Scene *m) {
     Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
@@ -503,7 +503,7 @@ void func_8009FD60(Scene *m) {
     func_80087468(s->m_120, s->m_c[11], 1, s->m_134, s->m_138, s->m_d[11]);
 }
 
-void func_8009FDE8(Scene *m) {
+void MenuTrafficOpen(Scene *m) {
     Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
