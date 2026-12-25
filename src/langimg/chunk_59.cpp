@@ -11,15 +11,9 @@ struct Tag59 {
     unsigned m_len : 8;
 };
 
-extern "C" {
-void func_800893C8(Screen *t);
-void func_800893E8(CameraLens *l);
-void func_80095684(Screen *t);
-}
-
 // A screen as the list makes them (new, new[]): its lens set up first
-// (chunk_60's func_800893E8), then the screen (chunk_66's func_80095684);
-// func_800893C8 when it's deleted. screen.h's Screen is plain C, so the
+// (chunk_60's LensSetup), then the screen (chunk_66's ScreenInit);
+// ScreenDelete when it's deleted. screen.h's Screen is plain C, so the
 // constructor and destructor are here, and the list's screens are deleted as
 // these.
 struct ScreenNew : Screen {
@@ -35,11 +29,11 @@ struct ScreenNew : Screen {
         l->m_0C = 0x100;
         l->m_10 = l->m_34 = 0x2AA;
         l->m_44 = 0x1000;
-        func_800893E8(l);
-        func_80095684(this);
+        LensSetup(l);
+        ScreenInit(this);
     }
     ~ScreenNew() {
-        func_800893C8(this);
+        ScreenDelete(this);
     }
 };
 

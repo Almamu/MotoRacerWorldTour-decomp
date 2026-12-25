@@ -776,6 +776,12 @@ SceneBindPages = 0x8003F314; // type:func
 SceneBindScript = 0x8003F740; // type:func
 ScenePlaySound = 0x8003FC28; // type:func
 
+// A screen's set-up and deletion (chunks 59, 60 and 66, include/langimg/screen.h and camera.h)
+ScreenDelete = 0x800893C8; // type:func
+LensSetup = 0x800893E8; // type:func
+ScreenInit = 0x80095684; // type:func
+ScreenFreeOt = 0x800961A0; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

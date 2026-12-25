@@ -32,4 +32,10 @@ struct Screen {
     int m_100, m_104, m_108, m_10C;
 };
 
+extern "C" {
+void ScreenInit(Screen *o);   // chunk_66: the constructor (its lens set up before, LensSetup)
+void ScreenFreeOt(Screen *o); // chunk_66: its ordering tables deleted
+void ScreenDelete(Screen *o); // chunk_60: the destructor (ScreenFreeOt)
+}
+
 #endif
