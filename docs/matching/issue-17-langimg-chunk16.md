@@ -243,3 +243,11 @@ all of them (`--fields`: `lhu 0x110` 1/0).
   `void` alias (`func_80022D20_void`; chunk_08 defines it returning its
   output, and this call doesn't use it). Found with `tools/sweep.py ret`.
   `dowhile` and `swap` sweeps after it find nothing better.
+
+## Group 3aj
+
+- `func_80032A14` (26 aligned): the original lays out the `m_58 == 0` arm
+  of the low gear first (`bnez`, `0x266` in the jump's delay slot). Written
+  `if (b->m_58 == 0) ... else if (== 2) ...`, GCC puts `0x266` in the
+  `beqz`'s slot instead (65 off, 537 built). As a `switch` it is 36 aligned.
+  Kept. No sibling: the best opcode ranking is 0.25.

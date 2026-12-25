@@ -353,3 +353,9 @@ larger). With the copy's references gone `a` would have fewer than `v`
 the two would take the original's `$s3`/`$s2`, so the copy is what sets
 the registers here. A `swap` sweep's best (112) moves `D_800CBCA0.m_14 =
 &r1` after the `func_8007F000` call that reads it: dropped.
+
+## Group 3aj
+
+- `func_8003442C` (117 aligned): the colour written as chunk_40's
+  `Colour40` (a `switch` on 7 and 6, the grey set first) gives 116 aligned,
+  two instructions short. Kept. No opcode twin (best 0.36).
