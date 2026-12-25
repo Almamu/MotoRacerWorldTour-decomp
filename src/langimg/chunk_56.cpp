@@ -6,6 +6,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 #include "langimg/frustum.h"
+#include "langimg/mr3.h"
 
 /* Tables, a character grid, a list's lookups (docs/matching/issue-57-langimg-chunk56.md) */
 
@@ -51,41 +52,6 @@ struct Lap56 {
     u8 m_00[0x40];
     int m_40;
 };
-struct Bike56 {
-    u32 m_00; // flags
-    u8 m_04[0x564];
-};
-struct Mode56 {
-    u8 m_00[0x4D8];
-    int m_4D8;
-};
-struct Run56 {
-    int m_00;
-    int m_04; // how many
-    u8 m_08[8];
-    Mode56 *m_10;
-    u8 m_14[0x40];
-    int m_54[5][8]; // each rider's times
-    u8 m_F4[0x1F4];
-    Bike56 m_2E8[5];
-    int m_1DF0; // the lap's time
-    u8 m_1DF4[0x14];
-    int m_1E08;
-    u8 m_1E0C[0x30];
-    Lap56 *m_1E3C;
-};
-struct Race56 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0xB4];
-    int m_BC;
-    u8 m_C0[4];
-    int m_C4;
-    u8 m_C8[4];
-    int m_CC;
-    u8 m_D0[0x2A8];
-    Run56 *m_378;
-};
 
 extern int D_800CC030[];
 extern int D_800CBD58, D_800CBD5C, D_800CBD60, D_800CBD64;
@@ -107,7 +73,7 @@ void func_8008264C(void);
 void func_8008267C(int i);
 int func_800827DC(void *o, int x, int b, int c);
 int func_8008280C(List56 *l, int x, int b, int c);
-void func_80082B14(char *p, Race56 *r);
+void func_80082B14(char *p, CModuleMr3 *r);
 // The HUD panel's strings
 struct Grid56 {
     u8 m_00[0x60];
@@ -249,11 +215,11 @@ extern short D_800C8AB8[]; // a 5-byte string (unsized: not taken for small data
 extern int D_800C88FC;
 extern u8 D_800C8B10[], D_800C8B1C[], D_800C8B28[], D_800C8B34[];
 void func_8007C428(void *a, Draw56 *d, int b);
-void func_80082A8C(Grid56 *g, Race56 *r);
-void func_80082E74(Grid56 *g, int k, Item56 *it, Race56 *r, int f);
+void func_80082A8C(Grid56 *g, CModuleMr3 *r);
+void func_80082E74(Grid56 *g, int k, Item56 *it, CModuleMr3 *r, int f);
 void func_8008259C(Draw56 *d, int i);
-void func_80082FA8(Grid56 *g, Run56 *run);
-void func_80082904(Grid56 *g, Race56 *r);
+void func_80082FA8(Grid56 *g, Race *run);
+void func_80082904(Grid56 *g, CModuleMr3 *r);
 // The row's rider
 struct Row56 {
     int m_00;
@@ -287,9 +253,9 @@ extern Row56 D_800CBD30;
 extern u32 D_800D49F0;
 extern int D_800D49A4;
 extern short D_800CBD48[4];
-void func_80082BEC(Grid56 *g, int row, Run56 *run, int k, int f);
-void func_80083078(Grid56 *g, int row, Race56 *r);
-void func_800826BC(u8 *o, Race56 *r);
+void func_80082BEC(Grid56 *g, int row, Race *run, int k, int f);
+void func_80083078(Grid56 *g, int row, CModuleMr3 *r);
+void func_800826BC(u8 *o, CModuleMr3 *r);
 int func_80081330(Map56 *m, short x, short y);
 void func_8008145C(Map56 *m, int flags);
 // Twelve bytes, no constructor
@@ -777,20 +743,11 @@ void func_80081F28(Cam56 *c, Vector3 *p) {
 }
 
 extern "C" {
-// The game: its racers and the course
+// The course (mr3.h's CModuleMr3::m_C70, a Cam27 there), as chunk_56 reads it
 struct Ref56 {
     u8 m_00[0x38];
     int m_38;
 };
-struct Game56 {
-    u8 m_00[0x378];
-    u32 *m_378; // the race's flags first
-    u8 m_37C[0x120];
-    u8 m_49C[2][0x184]; // the players' view frustums
-    u8 m_7A4[0x4CC];
-    Ref56 *m_C70;
-};
-extern Game56 *gRace;
 void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi);
 }
 // A matrix's translation copied out
@@ -834,7 +791,7 @@ void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
     MATRIX r;
     int depth;
 
-    if (*gRace->m_378 & 0xA8) {
+    if (gRace->m_race->m_00 & 0xA8) {
         n = 2;
     }
     TransOf56(&pos, m);
@@ -844,7 +801,7 @@ void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
             int *pd = &depth;
 
             c->m_6C[i] =
-                FrustumContains((Frustum *)gRace->m_49C[i], &pos, 0x3000, gRace->m_C70->m_38, pd);
+                FrustumContains(&gRace->m_49C[i], &pos, 0x3000, ((Ref56 *)gRace->m_C70)->m_38, pd);
         }
         if (c->m_6C[i]) {
             hit = 1;
@@ -1030,7 +987,7 @@ static inline void SetRect56(short *r, int x, int y, int w, int h) {
 // Registers (5 off): the first rectangle's width in $v0 and its y in $a0 (the original's $a0
 // and $a1). The second's width and the third's x read into locals first gave the loads' order
 // (24 off before).
-void func_800826BC(u8 *o, Race56 *r) {
+void func_800826BC(u8 *o, CModuleMr3 *r) {
     short *d;
     int v;
     Screen *e;
@@ -1038,12 +995,12 @@ void func_800826BC(u8 *o, Race56 *r) {
 
     if ((D_800D49F0 >> 4) & 1) {
         d = D_800CBD48;
-        if (!(r->m_378->m_00 & 0xA8)) {
-            e = ScreenListGet((ScreenList *)(o + 0x30), r->m_CC);
+        if (!(r->m_race->m_00 & 0xA8)) {
+            e = ScreenListGet((ScreenList *)(o + 0x30), r->m_CC[0]);
             SetRect56(d, e->m_left, e->m_right, e->m_bottom - 1, e->m_bottom - 1);
         } else {
-            e = ScreenListGet((ScreenList *)(o + 0x30), r->m_C4);
-            f = ScreenListGet((ScreenList *)(o + 0x30), r->m_BC);
+            e = ScreenListGet((ScreenList *)(o + 0x30), r->m_C4[0]);
+            f = ScreenListGet((ScreenList *)(o + 0x30), r->m_BC[0]);
             if (D_800D49A4 == 1) {
                 int w = e->m_top;
 
@@ -1098,7 +1055,7 @@ void func_80082840(Grid56 *g) {
 }
 
 /* The panel set up: its cells, the riders' count and the laps. */
-void func_80082904(Grid56 *g, Race56 *r) {
+void func_80082904(Grid56 *g, CModuleMr3 *r) {
     int i;
     int j;
 
@@ -1117,45 +1074,45 @@ void func_80082904(Grid56 *g, Race56 *r) {
         }
     }
     ((char *)g)[0xE8] = '/';
-    ((char *)g)[0xE9] = r->m_378->m_04 + '0';
-    if ((u32)r->m_378->m_04 >= 2) {
+    ((char *)g)[0xE9] = r->m_race->m_laps + '0';
+    if ((u32)r->m_race->m_laps >= 2) {
         memcpy((char *)g + 0xEA, D_800C8AB0, 6);
     } else {
         memcpy((char *)g + 0xEA, D_800C8AB8, 5);
     }
     func_80082A8C(g, r);
-    if (r->m_378->m_1E3C) {
+    if (r->m_race->m_1E3C) {
         func_80082B14((char *)g, r);
     }
     func_8008267C(gSpeedUnits);
 }
 
 /* How many bikes are in (a flag's bit 6), and the mode's marker. */
-void func_80082A8C(Grid56 *g, Race56 *r) {
+void func_80082A8C(Grid56 *g, CModuleMr3 *r) {
     char *b = (char *)g;
-    Bike56 *p;
-    Bike56 *end;
+    RaceEntry *p;
+    RaceEntry *end;
     int n;
 
     b[0xD8] = '/';
     n = 0;
-    end = &r->m_378->m_2E8[0];
-    p = &r->m_378->m_2E8[4];
+    end = &r->m_race->m_entries[0];
+    p = &r->m_race->m_entries[4];
     do {
-        if ((p->m_00 >> 6) & 1) {
+        if (((u32)p->m_flags >> 6) & 1) {
             n++;
         }
     } while (p-- != end);
     b[0xD9] = n + '0';
-    if (r->m_378->m_00 & 0xA8) {
+    if (r->m_race->m_00 & 0xA8) {
         b[0xDA] = 0;
     } else {
         memcpy(&g->m_DA, D_800C8AC0, 3);
     }
 }
 
-void func_80082B14(char *p, Race56 *r) {
-    int t = r->m_378->m_1E3C->m_40;
+void func_80082B14(char *p, CModuleMr3 *r) {
+    int t = ((Lap56 *)r->m_race->m_1E3C)->m_40;
 
     if (t != -1) {
         TimeToStr(p + 0xC8, t, 0);
@@ -1183,7 +1140,7 @@ int func_80082B64(Grid56 *g, Who56 *w) {
 // base, f * 32 and -1 (the original's $s5-$s7); one variable for the colour stored in each arm
 // isn't a movable (two sets) and keeps the original's two stores.
 /* A row's three times around the k-th, the k-th highlighted. */
-void func_80082BEC(Grid56 *g, int row, Run56 *run, int k, int f) {
+void func_80082BEC(Grid56 *g, int row, Race *run, int k, int f) {
     int t[3];
     int sel;
     int i;
@@ -1193,8 +1150,8 @@ void func_80082BEC(Grid56 *g, int row, Run56 *run, int k, int f) {
     if (gGameMode == sel) {
         char *c = (char *)g + row * 16;
 
-        if (run->m_54[f][0] != -1) {
-            TimeToStr(c, run->m_54[f][0], 0);
+        if (run->m_lapTimes[f][0] != -1) {
+            TimeToStr(c, run->m_lapTimes[f][0], 0);
         }
     } else {
         if (run->m_10->m_4D8 && k == -1) {
@@ -1218,7 +1175,7 @@ void func_80082BEC(Grid56 *g, int row, Run56 *run, int k, int f) {
 
             v = -1;
             if (t[i] >= 0) {
-                v = run->m_54[f][t[i]];
+                v = run->m_lapTimes[f][t[i]];
             }
             if (v != -1) {
                 if (v != 0) {
@@ -1276,9 +1233,9 @@ void func_80082DE4(Grid56 *g, int row, Who56 *w, int mode) {
     }
 }
 
-void func_80082E74(Grid56 *g, int k, Item56 *it, Race56 *r, int f) {
+void func_80082E74(Grid56 *g, int k, Item56 *it, CModuleMr3 *r, int f) {
     void *v = 0;
-    Run56 *run = r->m_378;
+    Race *run = r->m_race;
 
     if (r->m_04 & 4) {
         switch (it->m_01) {
@@ -1329,7 +1286,7 @@ void func_80082F1C(Grid56 *g, int row, int v, int max) {
 // do { } while (0) gave the time and the pointer the original's registers (21 off before); the
 // word through c and its store in a do { } while (0) its place (5 before).
 /* The lap's time, coloured by how fast; dashes past 9999998. */
-void func_80082FA8(Grid56 *g, Run56 *run) {
+void func_80082FA8(Grid56 *g, Race *run) {
     char *b = (char *)g;
     int t = run->m_1DF0;
     char *q = b + 0xBB;
@@ -1371,7 +1328,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_56", func_80082FA8);
 #endif
 
 /* A row of the panel, for the rider shown. */
-void func_80083078(Grid56 *g, int row, Race56 *r) {
+void func_80083078(Grid56 *g, int row, CModuleMr3 *r) {
     Who56 *w;
     int f;
     int k;
@@ -1387,7 +1344,7 @@ void func_80083078(Grid56 *g, int row, Race56 *r) {
     f = D_800CBD30.m_08;
     k = w->m_40;
     mode = (w->m_00 << 26) >> 27;
-    n = r->m_378->m_04;
+    n = r->m_race->m_laps;
     max = n - 1;
     if (k >= n) {
         k = max;
@@ -1396,11 +1353,11 @@ void func_80083078(Grid56 *g, int row, Race56 *r) {
     if (gGameMode != 2) {
         func_80082F1C(g, row, k, max);
     }
-    func_80082BEC(g, row, r->m_378, k, f);
+    func_80082BEC(g, row, r->m_race, k, f);
     if (gGameMode != 2) {
-        func_80082DA4(g, row, (Tab56 *)r->m_378, col, f);
+        func_80082DA4(g, row, (Tab56 *)r->m_race, col, f);
     }
     func_80082DE4(g, row, w, mode);
     func_80082E74(g, row, (Item56 *)w, r, k);
-    func_80082FA8(g, r->m_378);
+    func_80082FA8(g, r->m_race);
 }
