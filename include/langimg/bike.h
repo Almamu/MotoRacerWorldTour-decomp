@@ -97,19 +97,19 @@ struct CobjetMotoHumain {
     int m_D8;
     int m_DC; // another, with its rate at 0xE0
     int m_E0;
-    int m_E4; // the engine speed asked for
+    int m_E4; // the drive wheel's speed (MotoMatchEngineSpeed takes the engine's from it)
     int m_E8;
     int m_EC;
     short m_F0;
     short m_F2;
-    int m_F4;
+    int m_accel;
     int m_F8;
     Vector3 m_FC;
     u8 m_pad108[0x8];
     int m_110;
     u8 m_pad114[0x4];
-    int m_118;     // the top engine speed
-    Vector3 m_11C; // its velocity
+    int m_topSpeed; // the top speed (the motor's, higher in a mode)
+    Vector3 m_11C;  // its velocity
     u8 m_pad128[0x6];
     short m_12E;
     short m_130;
@@ -119,7 +119,7 @@ struct CobjetMotoHumain {
     int m_144;
     u8 m_148;
     s8 m_149; // on the ground
-    s8 m_14A;
+    s8 m_braking;
     u8 m_pad14B[0x1];
     s8 m_14C;
     u8 m_pad14D[0x2];
@@ -131,27 +131,27 @@ struct CobjetMotoHumain {
     u8 m_pad220[0xC];
     Frame *m_22C;
     Frame *m_230;
-    Vector3 m_234;
-    Vector3 m_240;
-    int m_24C;
-    int m_250;
-    Vector3 m_254;
-    Vector3 m_260;
+    Vector3 m_frontWheel;
+    Vector3 m_rearWheel;
+    int m_frontGroundY;
+    int m_rearGroundY;
+    Vector3 m_frontNormal;
+    Vector3 m_rearNormal;
     MATRIX m_mat; // its rotation and position
     short m_28C;
-    short m_28E;
+    short m_clutchIn;
     int m_dt;        // the frame's length in s (4.12)
     int m_dt2;       // and twice it
     short m_frameMs; // in ms
     short m_29A;
-    int m_29C;          // its speed
+    int m_speed;        // its speed
     Vector3 m_velocity; // (1/32 units; m_11C is it in units)
     Vector3 m_2AC;
     int m_2B8;
     short m_2BC; // the engine speed
     short m_2BE;
-    int m_2C0;
-    int m_2C4;
+    int m_drive;
+    int m_tractionLimit;
     int m_shift;  // gears to change by
     int m_clutch; // the gearbox's state
     int m_2D0;
@@ -173,26 +173,26 @@ struct CobjetMotoHumain {
     Vector3 m_300;
     Vector3 m_30C;
     Vector3 m_318;
-    int m_324;
-    int m_328;
+    int m_fwdSpeedValid;
+    int m_fwdSpeed;
     int m_32C;
     Vector3 m_330; // its heading
     Vector3 m_33C;
     Vector3 m_348;
     Vector3 m_354;
-    Vector3 m_360;
-    Vector3 m_36C;
-    AnimChan m_378;
+    Vector3 m_moveDir;
+    Vector3 m_step;
+    AnimChan m_steerChan;
     int m_394; // its angle
     int m_398;
-    int m_39C;
+    int m_lean;
     int m_3A0;
     s8 m_3A4;
     s8 m_3A5;
     u8 m_pad3A6[0x2];
     int m_3A8;
     int m_3AC;
-    int m_3B0;
+    int m_pitch;
     int m_3B4;
     Vector3 m_3B8;
     Vector3 m_3C4;
@@ -201,12 +201,12 @@ struct CobjetMotoHumain {
     Vector3 m_3E8;
     u8 m_3F4;
     u8 m_3F5;
-    s8 m_3F6;
+    s8 m_automatic;
     s8 m_3F7;
-    short m_3F8;
+    short m_throttleRamp;
     short m_gear; // the gear
     int m_3FC;
-    int m_400; // with 0x404 and 0x408, zeroed as a vector
+    int m_pitchRate; // with 0x404 and 0x408, zeroed as a vector
     int m_404;
     int m_408;
     s8 m_40C;
@@ -225,9 +225,9 @@ struct CobjetMotoHumain {
     int m_41C;
     int m_420;
     int m_424;
-    short m_428;
+    short m_throttle;
     short m_42A;
-    int m_42C;
+    int m_brakeTime;
     int m_430;
     int m_434;
     int m_438;
@@ -242,8 +242,8 @@ struct CobjetMotoHumain {
     int m_454;
     int m_458;
     Vector3 m_45C;
-    int m_468;
-    int m_46C;
+    int m_steerRate;
+    int m_steer;
     int m_470;
     int m_474;
     int m_478;
@@ -265,8 +265,8 @@ struct CobjetMotoHumain {
     u8 m_4DA;
     u8 m_4DB;
     int m_4DC;
-    AnimChan m_4E0;
-    int m_4FC;
+    AnimChan m_wobble;
+    int m_wobbleTime;
     int m_500;
     int m_504;
     int m_508;
@@ -290,15 +290,15 @@ struct CobjetMotoHumain {
     Frame m_560;
     Frame m_580;
     Motor *m_motor;
-    int m_5A4;
-    int m_5A8;
-    int m_5AC;
-    int m_5B0;
-    int m_5B4;
-    int m_5B8;
-    int m_5BC;
-    int m_5C0;
-    int m_5C4;
+    int m_lastKmh;
+    int m_time100;
+    int m_timer100;
+    int m_done100;
+    int m_distance;
+    int m_time400m;
+    int m_timer400m;
+    int m_speed400m;
+    int m_done400m;
     MotoState *m_lastState; // the last frame's state, this one's and the next
     MotoState *m_state;
     MotoState *m_nextState;

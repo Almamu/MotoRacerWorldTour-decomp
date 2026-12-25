@@ -311,7 +311,7 @@ Each step below, measured on its own against the others kept:
   st` before the load: the arms write `$a1` and the tests read `$v1`, as
   the original; the same variable in the test and the kept arm takes
   GCC's "A op B ? A : C" shortcut (the kept value stored before the
-  test), which the original doesn't have (chunk_10's `func_8002675C`
+  test), which the original doesn't have (chunk_10's `MotoEngineTorque`
   has the same clamp).
 - **The joint's position read before the offsets are added** (`x =
   q->m_18; y = q->m_1A; zz = q->m_1C;` then the three `+=`): the

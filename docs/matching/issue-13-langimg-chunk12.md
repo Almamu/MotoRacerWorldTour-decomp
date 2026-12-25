@@ -3,7 +3,7 @@
 Bike methods (chunk_09): running into the back of another bike, a push
 sideways, the motion's two limits from the motor, and larger ones.
 0x800297B4-0x8002B800, in three files since wave 6: `chunk_12.cpp`
-(`func_800297B4`), `chunk_12b.cpp` (`func_8002993C`, built with
+(`MotoSlipstream`), `chunk_12b.cpp` (`MotoGroundDrag`, built with
 `-fno-gcse`) and `chunk_12c.cpp` (the rest).
 
 11 functions: 7 match, 4 are parked.
@@ -18,17 +18,17 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800297B4` | matches | slowing behind another bike (recursive, once, the other way round): the second dot product through `abs()` (wave 4) |
-| `func_8002993C` | matches | the bike's drag on the ground (rolling, slip, grip by the motor's kind) (chunk_12b, wave 4 group 1f) |
+| `MotoSlipstream` | matches | slowing behind another bike (recursive, once, the other way round): the second dot product through `abs()` (wave 4) |
+| `MotoGroundDrag` | matches | the bike's drag on the ground (rolling, slip, grip by the motor's kind) (chunk_12b, wave 4 group 1f) |
 | `func_8002A260` | matches | empty |
 | `func_8002A268` | matches | a push sideways, scaled by `m_3AC` |
 | `func_8002A394` | matches | one of two setups by the motor's flags, then a third call |
 | `MotoMove` | matches | the speed's vector scaled and passed to the motions |
 | `func_8002A7A0` | matches | the lean from the steering, wrapped within the motor's limit: the step's product and quotient in `g`, added as it is stored (group 1t) |
-| `func_8002AF8C` | matches | the springs: the bike's kind read again before each test, gcse's partial redundancy keeping one load (group 1ag) |
-| `func_8002B40C` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
-| `func_8002ABE8` | matches | the slope's pull (group 1n) |
-| `func_8002AF3C` | matches | the motions' limits from the motor |
+| `MotoSprings` | matches | the springs: the bike's kind read again before each test, gcse's partial redundancy keeping one load (group 1ag) |
+| `MotoSuspensionTravel` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
+| `MotoGroundForce` | matches | the slope's pull (group 1n) |
+| `MotoResetSuspension` | matches | the motions' limits from the motor |
 
 The bike's header gained its position (0x64), its velocity (0x11C) and
 the fields these read; `m_59` is signed (`lb`).
@@ -53,7 +53,7 @@ declared `void` here: `func_8002A268` went from 31 off to 24.
 
 ## Sixth pass
 
-`func_8002AF8C`, the springs, is written as a first draft and parked (197
+`MotoSprings`, the springs, is written as a first draft and parked (197
 of 288 off, mostly the same code shifted by register moves): each wheel's
 stiffness and damping (the motor's values at 0xE0/0xE4 and 0xE8/0xEC,
 raised by its tuning entry at 0x185), two thirds of it for a slow bike
@@ -69,7 +69,7 @@ short at 0x4FA.
   `IABS` macro copied it first, and the vector copied back with
   `VecCopyL` (all three loads first) instead of a struct assignment.
 
-## Group 1: `func_8002B40C`
+## Group 1: `MotoSuspensionTravel`
 
 Matches: a wheel's suspension travel (the front's in the bike's
 `m_5D0->m_1C`, the rear's in `m_20`) from the wheel's height, for some
@@ -87,9 +87,9 @@ instructions are missing.
 ## Wave 3, group 1
 
 `VecNegTo` (chunk_68's `d = -s`, returning `d`) is declared now:
-`func_8002AF8C` called it undeclared. Its count is unchanged (197 off).
+`MotoSprings` called it undeclared. Its count is unchanged (197 off).
 
-## Wave 4, group 1: `func_800297B4`
+## Wave 4, group 1: `MotoSlipstream`
 
 Matches with the second dot product taken as `t = abs(VecDotShift(...))`.
 Written `if (t < 0) t = -t;`, GCC copied the call's result out of `$v0`
@@ -112,9 +112,9 @@ operand orders, `a *= g`, `g -= c; g /= 32`, and the three temporaries in
 the dead `i`, `f` or `steer` in turn; swap, split and do-while sweeps;
 6,700 more permuter iterations.
 
-## Wave 6, group 1d: `func_8002993C` written, chunk_12 cut
+## Wave 6, group 1d: `MotoGroundDrag` written, chunk_12 cut
 
-`func_8002993C` (585 instructions, untouched before) is the bike's drag on
+`MotoGroundDrag` (585 instructions, untouched before) is the bike's drag on
 the ground: the rolling resistance (the motor's 0x15A, three times off the
 ground) and the slip's share added to 0x308, then the grip's to 0x300 by
 the motor's kind: interpolated between the motor's ends at 0x104 and 0x10C
@@ -144,7 +144,7 @@ pointers' setups (`&b->m_330`, `&b->m_2A0` in `$s3`/`$s2`) where the
 original has it before, and in kind 1's third branch the motor and the
 speed take `$a3`/`$t0` the other way round.
 
-## Wave 7, group 1e: `func_8002993C` (2 runs to none)
+## Wave 7, group 1e: `MotoGroundDrag` (2 runs to none)
 
 The load out of place was the other way round from wave 6's note (the
 comparison's left column is the build's): GCC set `&b->m_330` before
@@ -156,7 +156,7 @@ registers swapped (`$s2`/`$s3`) and kind 1's motor pointer in `$a3`
 where the original has `$a1` (and the registers after it). The permuter
 found nothing in 6000 iterations.
 
-## Wave 4, group 1f: `func_8002993C` matches
+## Wave 4, group 1f: `MotoGroundDrag` matches
 
 From 32 off (registers only) in two steps:
 - **The two pointers declared bare and set after the declarations**
@@ -178,7 +178,7 @@ quotient) already holds `$v1` there, which global alloc then avoids for
 at the function's top reused in the other branch or for the tail's `d`,
 `abs` of a copy (12 to 22).
 
-## Group 1n: `func_8002ABE8` matches (from 167 off, 50 aligned)
+## Group 1n: `MotoGroundForce` matches (from 167 off, 50 aligned)
 
 From the first draft, five plain changes:
 - **`on = 1` in each arm** of the mode's normal copies (`if (m->m_18) {
@@ -199,7 +199,7 @@ From the first draft, five plain changes:
   not the `f` reused later for the force): it takes the original's
   `$v0`, and the function matches.
 
-## Group 1n: `func_8002AF8C` (still 197 off, 42 aligned)
+## Group 1n: `MotoSprings` (still 197 off, 42 aligned)
 
 What the original shows after the first wheel: `kind` is reloaded
 (`lbu $t0`) and sign-extended once into `$t1` (`sll`/`sra`), and that
@@ -214,7 +214,7 @@ register across the blocks, where the original redoes the shift. `m`'s
 copies (`addu $t1, $a3` at the top) differ as well. Not tried: `kind`
 as an `int`, and `m` not reassigned in the middle.
 
-## Group 1o: `func_8002AF8C` (197 to 58 off, 42 to 23 aligned)
+## Group 1o: `MotoSprings` (197 to 58 off, 42 to 23 aligned)
 
 Without the reload of `kind` in the `m_10` branch (`kind = b->m_58;` after
 the push; `m = b->m_5CC;` stays) it drops to 58 off: the rest of the
@@ -229,7 +229,7 @@ damping `$t0`), and the sign extension of `kind` (`sll`/`sra` into `$t1`,
 read by the outer `if` and the `== 2` test), which GCC folds into a test of
 the byte itself. A signed copy `sk` in those two tests: 29 aligned.
 
-## Group 1p: `func_8002AF8C` (still 58 off, 23 aligned, rotated off)
+## Group 1p: `MotoSprings` (still 58 off, 23 aligned, rotated off)
 
 With the reload of `kind` after the push (`kind = b->m_58;` after the
 `+=`; before it CSE drops it), 42 aligned: GCC then loads the first
@@ -289,7 +289,7 @@ tries all kept a separate statement for the product (`a = g * a;`) or
 for the sum (`a = c + g;`), which ties the product's or the sum's
 register to `a`.
 
-## Group 1u: `func_8002AF8C` (still 58 off, 23 aligned)
+## Group 1u: `MotoSprings` (still 58 off, 23 aligned)
 
 The first wheel's `m` copy (`addu $t1, $a3` in the `m_14` test's delay
 slot): with the wheel's block reading `b->m_5CC` again (`if
@@ -306,12 +306,12 @@ built); `m` set in the block, before or after `mo`, 41.
 kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
-- `func_8002AF8C` (chunk_12c): 23 to 20 aligned (58 to 167 by
+- `MotoSprings` (chunk_12c): 23 to 20 aligned (58 to 167 by
   position): `r = s * c` in a `do`.
 
 ## Group 1y: hand edits on the swept source
 
-- `func_8002AF8C` (20 aligned, 167 by position): the original tests the
+- `MotoSprings` (20 aligned, 167 by position): the original tests the
   sign-extended kind (`sll`/`sra` into `$t1`, kept for the `== 2` test
   inside) and reloads `b->m_58` after the first push's store; ours tests
   the byte itself (`do_jump` drops a widening cast's extension).
@@ -321,7 +321,7 @@ stores or loads with no call between them).
   54 aligned: the shifted value is then CSE'd into the `== 3` tests,
   which the original recomputes. Not kept.
 
-## Group 1af: chunk_12c's `func_8002AF8C` (20 to 9 aligned, the permuter)
+## Group 1af: chunk_12c's `MotoSprings` (20 to 9 aligned, the permuter)
 
 The permuter (`-j1`, 850 to 705 in twelve minutes) dropped the
 `m = b->m_5CC;` after the kind 3 push and read `b->m_5CC` in the rear
@@ -339,7 +339,7 @@ again (5 aligned, but 285 built: the original's sign extension goes) and
 the rear wheel's stiffness term in a variable of its own (9 aligned);
 neither kept.
 
-## Group 1ag: chunk_12c's `func_8002AF8C` matched
+## Group 1ag: chunk_12c's `MotoSprings` matched
 
 The missing instruction was the original's second `lbu` of the kind
 (0x58), after the damping's `+= r / 4096` and only on that path: gcse's

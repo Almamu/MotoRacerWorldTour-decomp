@@ -301,7 +301,7 @@ extern "C" {
 void func_800334B0(Cycle17 *b);
 void func_800631A4(Cycle17 *b);
 void func_80063398(Cycle17 *b);
-int func_8002E684(Cycle17 *b, void *m);
+int MotoForwardSpeed(Cycle17 *b, void *m);
 int func_800B6318(void);
 void func_80033720(Cycle17 *b);
 }
@@ -353,7 +353,7 @@ void func_80033720(Cycle17 *b) {
     VecShr(&b->m_B4, 5);
     if (!b->m_54->m_187) {
         b->m_10C = b->m_29C;
-        b->m_110 = func_8002E684(b, 0);
+        b->m_110 = MotoForwardSpeed(b, 0);
         if (b->m_470 != 0x1000) {
             b->m_10C = MULSHIFT(b->m_10C, b->m_470, 12);
             b->m_110 = MULSHIFT(b->m_110, b->m_470, 12);

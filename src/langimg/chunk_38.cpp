@@ -362,8 +362,8 @@ void func_800AFB98(int n);
 void func_8005F0D4(void);
 int func_8001B350(Coll38 *s, Vector3 *v);
 void func_80096E28(void *e, Vector3 *out, int shift);
-int func_80025614(Body38 *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0, Vector3 p1,
-                  int k);
+int MotoHitWall(Body38 *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0, Vector3 p1,
+                int k);
 int func_8005EE48(void *o, struct Bike38 *b);
 }
 
@@ -888,31 +888,31 @@ void func_80070314(int *t, int dt, Vector3 pos, SVECTOR rot);
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void func_80051884(Bike38 *b);
 void MotoFrameStart(Body38 *m);
-void func_800283D0(Body38 *m, int a, int b);
+void MotoDriveStep(Body38 *m, int a, int b);
 void MotoGravity(Body38 *m);
 void func_8002A394(Body38 *m, int a, int b);
-void func_8002ABE8(Body38 *m);
-void func_800295D4(Body38 *m);
-void func_8002AF8C(Body38 *m);
-void func_8002993C(Body38 *m);
+void MotoGroundForce(Body38 *m);
+void MotoAirDrag(Body38 *m);
+void MotoSprings(Body38 *m);
+void MotoGroundDrag(Body38 *m);
 void func_8002E7EC(Body38 *m);
 void func_8002A260(Body38 *m);
 void func_80026364(Body38 *m);
-void func_8002EBC0(Body38 *m);
+void MotoVelocityStep(Body38 *m);
 void MotoMove(Body38 *m);
 void func_8002A7A0(Body38 *m, int a, int b);
 void func_8002F328(Body38 *m);
 void func_800634BC(Body38 *m, int a);
 int func_8001AFF4(u8 *g, Vector3 *v, Vector3 *n);
 void func_8001B15C(u8 *g, Vector3 *v, Vector3 *out, Vector3 *n);
-void func_8002B91C(Body38 *m, Vector3 *a, Vector3 *na, Vector3 *b, Vector3 *nb);
+void MotoGroundContacts(Body38 *m, Vector3 *a, Vector3 *na, Vector3 *b, Vector3 *nb);
 void func_8002F4E4(Body38 *m);
 void func_8002FF34(Body38 *m);
-void func_8002FF3C(Body38 *m);
+void MotoPitchStep(Body38 *m);
 void func_8002D870(Body38 *m, int a, int b);
 void func_8003031C(Body38 *m);
-void func_80030458(Body38 *m);
-void func_80027614(Body38 *m);
+void MotoSurfaceGrip(Body38 *m);
+void MotoGearbox(Body38 *m);
 void func_80030644(Body38 *m, Bike38 *b, int a);
 void MotoFrameEnd(Body38 *m);
 void func_800642D0(Body38 *m);
@@ -1010,17 +1010,17 @@ int RaceEntryStep(Own38 *o, Bike38 *b) {
             RaceEntryControls(o, (int *)m->m_5CC, b);
             MotoFrameStart(m);
             c = b->m_28;
-            func_800283D0(m, -c->m_05, c->m_09);
+            MotoDriveStep(m, -c->m_05, c->m_09);
             MotoGravity(m);
             func_8002A394(m, c->m_04, c->m_08);
-            func_8002ABE8(m);
-            func_800295D4(m);
-            func_8002AF8C(m);
-            func_8002993C(m);
+            MotoGroundForce(m);
+            MotoAirDrag(m);
+            MotoSprings(m);
+            MotoGroundDrag(m);
             func_8002E7EC(m);
             func_8002A260(m);
             func_80026364(m);
-            func_8002EBC0(m);
+            MotoVelocityStep(m);
             MotoMove(m);
             k7 = c->m_07;
             func_8002A7A0(m, k7, c->m_0A);
@@ -1102,14 +1102,14 @@ int RaceEntryStep(Own38 *o, Bike38 *b) {
                 func_8001B350(m->m_220, &at);
             }
             m->m_61 = 0;
-            func_8002B91C(m, &front, &nf, &back, &nb);
+            MotoGroundContacts(m, &front, &nf, &back, &nb);
             func_8002F4E4(m);
             func_8002FF34(m);
-            func_8002FF3C(m);
+            MotoPitchStep(m);
             func_8002D870(m, k7, c->m_0A);
             func_8003031C(m);
-            func_80030458(m);
-            func_80027614(m);
+            MotoSurfaceGrip(m);
+            MotoGearbox(m);
             func_80030644(m, b, 1);
             MotoFrameEnd(m);
             o->m_378->m_1E0C &= ~1;
@@ -1169,7 +1169,7 @@ int func_8005EE48(void *o, Bike38 *b) {
                 goto out;
             }
             {
-                int v = func_80025614(m, i >= 0, j >= 0, n0, n1, p0, p1, 0x333);
+                int v = MotoHitWall(m, i >= 0, j >= 0, n0, n1, p0, p1, 0x333);
 
                 if (b->m_188 || !v || again) {
                     goto out;

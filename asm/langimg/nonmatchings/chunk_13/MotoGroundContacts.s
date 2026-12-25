@@ -1,6 +1,6 @@
-nonmatching func_8002B91C, 0x15B8
+nonmatching MotoGroundContacts, 0x15B8
 
-glabel func_8002B91C
+glabel MotoGroundContacts
     /* 1A12C 8002B91C B0FEBD27 */  addiu      $sp, $sp, -0x150
     /* 1A130 8002B920 3801B4AF */  sw         $s4, 0x138($sp)
     /* 1A134 8002B924 21A08000 */  addu       $s4, $a0, $zero
@@ -512,7 +512,7 @@ glabel func_8002B91C
     /* 1A884 8002C074 30004010 */  beqz       $v0, .L8002C138
     /* 1A888 8002C078 40B11600 */   sll       $s6, $s6, 5
     /* 1A88C 8002C07C 21208002 */  addu       $a0, $s4, $zero
-    /* 1A890 8002C080 A1B9000C */  jal        func_8002E684
+    /* 1A890 8002C080 A1B9000C */  jal        MotoForwardSpeed
     /* 1A894 8002C084 21280000 */   addu      $a1, $zero, $zero
     /* 1A898 8002C088 21284000 */  addu       $a1, $v0, $zero
     /* 1A89C 8002C08C 4000A018 */  blez       $a1, .L8002C190
@@ -569,7 +569,7 @@ glabel func_8002B91C
     /* 1A94C 8002C13C 4C02868E */  lw         $a2, 0x24C($s4)
     /* 1A950 8002C140 3802838E */  lw         $v1, 0x238($s4)
     /* 1A954 8002C144 21280000 */  addu       $a1, $zero, $zero
-    /* 1A958 8002C148 A1B9000C */  jal        func_8002E684
+    /* 1A958 8002C148 A1B9000C */  jal        MotoForwardSpeed
     /* 1A95C 8002C14C 2380C300 */   subu      $s0, $a2, $v1
     /* 1A960 8002C150 01104228 */  slti       $v0, $v0, 0x1001
     /* 1A964 8002C154 0E004014 */  bnez       $v0, .L8002C190
@@ -677,7 +677,7 @@ glabel func_8002B91C
     /* 1AAEC 8002C2DC 21280000 */  addu       $a1, $zero, $zero
     /* 1AAF0 8002C2E0 A00282AE */  sw         $v0, 0x2A0($s4)
     /* 1AAF4 8002C2E4 0400A3AE */  sw         $v1, 0x4($s5)
-    /* 1AAF8 8002C2E8 A1B9000C */  jal        func_8002E684
+    /* 1AAF8 8002C2E8 A1B9000C */  jal        MotoForwardSpeed
     /* 1AAFC 8002C2EC 0800A6AE */   sw        $a2, 0x8($s5)
     /* 1AB00 8002C2F0 00404228 */  slti       $v0, $v0, 0x4000
     /* 1AB04 8002C2F4 49004010 */  beqz       $v0, .L8002C41C
@@ -759,7 +759,7 @@ glabel func_8002B91C
     /* 1AC24 8002C414 0400A3AE */  sw         $v1, 0x4($s5)
     /* 1AC28 8002C418 0800A4AE */  sw         $a0, 0x8($s5)
   .L8002C41C:
-    /* 1AC2C 8002C41C 52B9000C */  jal        func_8002E548
+    /* 1AC2C 8002C41C 52B9000C */  jal        MotoUpdateSpeed
     /* 1AC30 8002C420 21208002 */   addu      $a0, $s4, $zero
     /* 1AC34 8002C424 2E0580A2 */  sb         $zero, 0x52E($s4)
   .L8002C428:
@@ -810,7 +810,7 @@ glabel func_8002B91C
     /* 1ACE4 8002C4D4 5002868E */  lw         $a2, 0x250($s4)
     /* 1ACE8 8002C4D8 4402838E */  lw         $v1, 0x244($s4)
     /* 1ACEC 8002C4DC 21280000 */  addu       $a1, $zero, $zero
-    /* 1ACF0 8002C4E0 A1B9000C */  jal        func_8002E684
+    /* 1ACF0 8002C4E0 A1B9000C */  jal        MotoForwardSpeed
     /* 1ACF4 8002C4E4 2380C300 */   subu      $s0, $a2, $v1
     /* 1ACF8 8002C4E8 00F04228 */  slti       $v0, $v0, -0x1000
     /* 1ACFC 8002C4EC 0E004010 */  beqz       $v0, .L8002C528
@@ -918,7 +918,7 @@ glabel func_8002B91C
     /* 1AE80 8002C670 0400A3AE */  sw         $v1, 0x4($s5)
     /* 1AE84 8002C674 0800A4AE */  sw         $a0, 0x8($s5)
   .L8002C678:
-    /* 1AE88 8002C678 52B9000C */  jal        func_8002E548
+    /* 1AE88 8002C678 52B9000C */  jal        MotoUpdateSpeed
     /* 1AE8C 8002C67C 21208002 */   addu      $a0, $s4, $zero
     /* 1AE90 8002C680 9C02828E */  lw         $v0, 0x29C($s4)
     /* 1AE94 8002C684 00000000 */  nop
@@ -928,7 +928,7 @@ glabel func_8002B91C
     /* 1AEA4 8002C694 2120A002 */  addu       $a0, $s5, $zero
     /* 1AEA8 8002C698 508C000C */  jal        func_80023140
     /* 1AEAC 8002C69C 18000624 */   addiu     $a2, $zero, 0x18
-    /* 1AEB0 8002C6A0 52B9000C */  jal        func_8002E548
+    /* 1AEB0 8002C6A0 52B9000C */  jal        MotoUpdateSpeed
     /* 1AEB4 8002C6A4 21208002 */   addu      $a0, $s4, $zero
   .L8002C6A8:
     /* 1AEB8 8002C6A8 5802828E */  lw         $v0, 0x258($s4)
@@ -941,7 +941,7 @@ glabel func_8002B91C
     /* 1AED4 8002C6C4 1A000624 */   addiu     $a2, $zero, 0x1A
     /* 1AED8 8002C6C8 21208002 */  addu       $a0, $s4, $zero
     /* 1AEDC 8002C6CC 21280000 */  addu       $a1, $zero, $zero
-    /* 1AEE0 8002C6D0 A1B9000C */  jal        func_8002E684
+    /* 1AEE0 8002C6D0 A1B9000C */  jal        MotoForwardSpeed
     /* 1AEE4 8002C6D4 21804000 */   addu      $s0, $v0, $zero
     /* 1AEE8 8002C6D8 1E00001A */  blez       $s0, .L8002C754
     /* 1AEEC 8002C6DC 00000000 */   nop
@@ -989,7 +989,7 @@ glabel func_8002B91C
     /* 1AF84 8002C774 1A000624 */   addiu     $a2, $zero, 0x1A
     /* 1AF88 8002C778 1F004104 */  bgez       $v0, .L8002C7F8
     /* 1AF8C 8002C77C 21208002 */   addu      $a0, $s4, $zero
-    /* 1AF90 8002C780 A1B9000C */  jal        func_8002E684
+    /* 1AF90 8002C780 A1B9000C */  jal        MotoForwardSpeed
     /* 1AF94 8002C784 21280000 */   addu      $a1, $zero, $zero
     /* 1AF98 8002C788 CC05838E */  lw         $v1, 0x5CC($s4)
     /* 1AF9C 8002C78C 00000000 */  nop
@@ -1040,7 +1040,7 @@ glabel func_8002B91C
     /* 1B044 8002C834 4C028BAE */  sw         $t3, 0x24C($s4)
     /* 1B048 8002C838 540282AE */  sw         $v0, 0x254($s4)
     /* 1B04C 8002C83C 0400E3AE */  sw         $v1, 0x4($s7)
-    /* 1B050 8002C840 A1B9000C */  jal        func_8002E684
+    /* 1B050 8002C840 A1B9000C */  jal        MotoForwardSpeed
     /* 1B054 8002C844 0800E6AE */   sw        $a2, 0x8($s7)
     /* 1B058 8002C848 1C004018 */  blez       $v0, .L8002C8BC
     /* 1B05C 8002C84C 00000000 */   nop
@@ -1121,7 +1121,7 @@ glabel func_8002B91C
   .L8002C974:
     /* 1B184 8002C974 21208002 */  addu       $a0, $s4, $zero
   .L8002C978:
-    /* 1B188 8002C978 03AD000C */  jal        func_8002B40C
+    /* 1B188 8002C978 03AD000C */  jal        MotoSuspensionTravel
     /* 1B18C 8002C97C 01000524 */   addiu     $a1, $zero, 0x1
     /* 1B190 8002C980 A005848E */  lw         $a0, 0x5A0($s4)
     /* 1B194 8002C984 4C02878E */  lw         $a3, 0x24C($s4)
@@ -1188,7 +1188,7 @@ glabel func_8002B91C
     /* 1B274 8002CA64 180040AC */  sw         $zero, 0x18($v0)
   .L8002CA68:
     /* 1B278 8002CA68 21208002 */  addu       $a0, $s4, $zero
-    /* 1B27C 8002CA6C 03AD000C */  jal        func_8002B40C
+    /* 1B27C 8002CA6C 03AD000C */  jal        MotoSuspensionTravel
     /* 1B280 8002CA70 21280000 */   addu      $a1, $zero, $zero
     /* 1B284 8002CA74 A005848E */  lw         $a0, 0x5A0($s4)
     /* 1B288 8002CA78 5002878E */  lw         $a3, 0x250($s4)
@@ -1494,4 +1494,4 @@ glabel func_8002B91C
     /* 1B6D8 8002CEC8 2801B08F */  lw         $s0, 0x128($sp)
     /* 1B6DC 8002CECC 0800E003 */  jr         $ra
     /* 1B6E0 8002CED0 5001BD27 */   addiu     $sp, $sp, 0x150
-endlabel func_8002B91C
+endlabel MotoGroundContacts

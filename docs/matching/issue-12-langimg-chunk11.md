@@ -15,12 +15,12 @@ checks, no small globals (`langimg.chunk_11_*`).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80027614` | matches | the automatic gearbox (wave 4) |
-| `func_80027A90` | matched | the time to 100 km/h (60 mph) and over a distance, shown as text (wave 4, group 1b) |
-| `func_800283D0` | parked | the bike's engine and drive for a frame: 27 off, 3 opcode runs (the kind-0 drag's motor fields loaded late, registers) |
+| `MotoGearbox` | matches | the automatic gearbox (wave 4) |
+| `MotoSpeedTimers` | matched | the time to 100 km/h (60 mph) and over a distance, shown as text (wave 4, group 1b) |
+| `MotoDriveStep` | parked | the bike's engine and drive for a frame: 27 off, 3 opcode runs (the kind-0 drag's motor fields loaded late, registers) |
 | `func_80027EE0` | matches | the ground and clutch flags from the motion, and `m_2E4` raised and lowered (316 instructions) |
 | `func_80029248` | matched | the engine's force (group 1h) |
-| `func_800295D4` | matches | the drag: the speed squared times the motor's drag (120 instructions) |
+| `MotoAirDrag` | matches | the drag: the speed squared times the motor's drag (120 instructions) |
 
 - **Read the divisor off the magic number.** `func_80027EE0` divides by
   0x334: `0x4FEC04FF` with a shift of 8 is `2^40 / 820`. 0x333, the value
@@ -38,11 +38,11 @@ everything after it).
 
 ## Sixth pass
 
-`func_80027614`, the automatic gearbox, is written and parked 12 off: the
-engine speed asked for (from chunk_14's `func_8002E684`, declared here
+`MotoGearbox`, the automatic gearbox, is written and parked 12 off: the
+engine speed asked for (from chunk_14's `MotoForwardSpeed`, declared here
 with its motion argument) clamped to the top speed, the speed's fraction
 for the kind 3 bikes, then gears changed against the motor's upshift points
-(`func_80027098`, `func_800270FC`) or by the motion's flags 0x10 and 0x20.
+(`MotoShiftUp`, `MotoShiftDown`) or by the motion's flags 0x10 and 0x20.
 What made the difference:
 - **The flags word read again.** The second flag test reads `b->m_5CC`
   again rather than the local the first one used (the permuter's find,
@@ -57,13 +57,13 @@ each in swapped registers.
 
 ## Near-misses pass
 
-`func_80027614` went from 12 to 10 off with the change-down index written
+`MotoGearbox` went from 12 to 10 off with the change-down index written
 shift first (`b->m_shift + b->m_gear > 0 && sp <
 upshift[(b->m_shift - 1) + b->m_gear]`). Left: the kind-3 branch's divisor
 and clamped value in other temporaries, and the gear and shift loads in the
 change-down test.
 
-`func_80027A90`: the 10-byte texts copied with `memcpy` (the original's
+`MotoSpeedTimers`: the 10-byte texts copied with `memcpy` (the original's
 `lw`/`lw`/`lh`, a struct copy gave `lwl`/`lwr`), the speed in km/h as one
 division (`sp * 36 / 40960`) and the shown text `D_800D4798` declared
 small so its address is built at each use. Left: the original stores the
@@ -71,7 +71,7 @@ time to 0x5AC twice (the frame's time added, then the excess taken off),
 where GCC drops the first, and takes the number buffer's address after
 the text's copy (23 off).
 
-## Wave 3, group 1: `func_80027614`
+## Wave 3, group 1: `MotoGearbox`
 
 From 10 to 2 off: in the kind-3 branch, the clamp's copy of the
 quotient (`r = q`) set inside its `>= 0` side rather than before the
@@ -79,7 +79,7 @@ test, which gives the divisor and the clamped value the original's
 registers. Left: the change-down test's gear and shift loaded into each
 other's temporaries (every order of the sum and of the index tried).
 
-## Wave 4, group 1: `func_80027614`
+## Wave 4, group 1: `MotoGearbox`
 
 From 2 off to matching: the change-down test written gear first in both
 the sum and the index, `b->m_gear + b->m_shift > 0 && sp <
@@ -89,7 +89,7 @@ code, and the sum written shift first leaves one register swapped. Found
 by a `tools/sweep.py edits` spec trying both sums against eight index
 forms.
 
-## Wave 4, group 1b: `func_80027A90` matches
+## Wave 4, group 1b: `MotoSpeedTimers` matches
 
 Three things, from 23 off:
 - The value stored to 0x5AC and 0x5A8 is a local `t`, passed on to
@@ -105,16 +105,16 @@ With those it was 20 off, all at the two `memcpy`s: the original loads the
 text's address as `lui $v0, %hi` and `addiu $t5, $v0, %lo`, a split
 address. chunk_11 is now built without `-mno-split-addresses`
 (`langimg.chunk_11_CFLAGS :=`); its other functions are unchanged by it and
-`func_80027A90` matches.
+`MotoSpeedTimers` matches.
 
-## Wave 7, group 1e: `func_800283D0` written (parked)
+## Wave 7, group 1e: `MotoDriveStep` written (parked)
 
 The bike's engine and drive for a frame (926 instructions, untouched
 before; called from chunk_38 with the stick and an analog flag; kind 3
 goes to `func_80029248`). The timers stepped, the wheelie flag (0x2E2)
 and its ramp (0x3F8, which scales how fast the throttle opens), the
 throttle (0x428) towards its target (the stick's when analog), the engine
-speed raised on the ground, the gearbox (`func_80026BCC`); then, on the
+speed raised on the ground, the gearbox (`MotoEngineSpeedStep`); then, on the
 ground or in a jump, the speed asked for (0xE4, clamped to the top speed)
 and the engine's drag added to 0x308 by the motor's kind (kind 0 from the
 speed, the jump's length and the slope across the bike), or, with the
@@ -147,7 +147,7 @@ the branch's end moves one along (103 off); with `lo` alone, 27 off.
 Declaration orders didn't change that; the permuter found nothing in
 2000 iterations.
 
-### `func_800283D0` matches (group 1g)
+### `MotoDriveStep` matches (group 1g)
 
 Both of the motor's ends in locals (`int hi = mo->m_154; int lo =
 mo->m_158;`) plus the speed's ratio in the function's `t` rather than the

@@ -8,7 +8,7 @@ The race of chunk_38 (`Own32`) and its run's bikes (0x568 bytes):
   the point's position and its 8 bytes at 0x0C copied to the bike;
   the furthest point reached kept at 0x544 and passed on (the run's
   0x1DF0 set from the point's shorts, `func_8006CA84`);
-- a bike's call to `func_800333F8` by its body's values at 0x529, 0x52A
+- a bike's call to `MotoPlaceAt` by its body's values at 0x529, 0x52A
   and 0x530;
 - a bike's count at 0x560 and the run's entry by its byte at 0x44
   (+5000) updated when a value passed in drops under 0x100 (and back

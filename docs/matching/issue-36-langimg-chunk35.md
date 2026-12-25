@@ -2,7 +2,7 @@
 
 More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
 - a call passed through to `func_8006F7A0` (`func_80057CF4`);
-- two bikes' models passed to chunk_12's `func_800297B4` when they're
+- two bikes' models passed to chunk_12's `MotoSlipstream` when they're
   within 0x31000, the one whose model has its value at 0x59 set first
   (`func_80058364`);
 - the camera's bike (`Cam35` at the race's 0x3EC, its bike at 0x74) of
