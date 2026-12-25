@@ -331,3 +331,16 @@ divisions; 53 with `n = x1; n /= 4096;`), `x1 /= 4096` first 25, `x1 -=
 x0; n = x1;` 21 (the same code), `x1 = x1 / 4096 - x0` 183.
 `func_8001F13C`'s divisions all have the quotient in the dividend's
 register, as ours; #722 doesn't apply.
+
+## Group 1af: `func_8001EAF4` on the permuter (unchanged, 21 aligned)
+
+30 minutes at `-j1` (base 1385, best 875). Its candidates, by try_func:
+
+- `filled = 0` declared in the `x1 >= 0` block, before `rp` (not in the
+  row's block): 284 to 44 off by position and the original's length
+  (359), but 31 aligned for 21. Not kept; a lead for the shape, as it
+  is the first form at the right length.
+- `s->m_z / 4096` into a variable for the row's index (with or without
+  the `>= 0` test through it): 28-32 aligned.
+- The row's pointer tested through the array again (no change), and one
+  that reuses `x0` for the index (invalid).
