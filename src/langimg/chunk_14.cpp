@@ -85,6 +85,10 @@ static inline int DeadZone14(int x) {
     return x < -1310 ? x : x < 1311 ? 0 : x;
 }
 
+/* A landing's speed gained or lost, v (m/s in 4.12, below 0 lost), shown
+ * on the bike's screen as "+n" in green or "-n" in red, in the units
+ * chosen, when it's big enough (not in some modes). It reads m_43, the
+ * race's index, which the race entry passed for b has at the same place. */
 void MotoShowLandingSpeed(CobjetMotoHumain *b, int v) {
     CModuleMr3 *g = gRace;
     int k = b->m_43;
@@ -185,9 +189,9 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
     }
     if (!b->m_nextState->m_onGround) {
         if (b->m_state->m_onGround && b->m_lastState->m_onGround) {
-            b->m_430 = 0;
+            b->m_airTime = 0;
         }
-        b->m_430 += b->m_frameMs;
+        b->m_airTime += b->m_frameMs;
         if (!b->m_nextState->m_onGround) {
             goto done;
         }
@@ -200,7 +204,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
         if (!b->m_state->m_onGround) {
             b->m_43C = 1;
             b->m_438 = 0;
-            b->m_434 = 0;
+            b->m_groundTime = 0;
             if (b->m_speed) {
                 b->m_50C = ((b->m_velocity.vy >> 5) << 12) / b->m_speed;
             } else {
@@ -208,7 +212,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
             }
             if (b->m_58) {
                 b->m_508 = b->m_3B4;
-                if (b->m_508 < -0xE66 && b->m_velocity.vy < -0xA0000 && b->m_430 > 300) {
+                if (b->m_508 < -0xE66 && b->m_velocity.vy < -0xA0000 && b->m_airTime > 300) {
                     on = 1;
                     k = -2;
                 }
@@ -219,8 +223,8 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
             u8 kind;
 
             b->m_43C = 0;
-            b->m_434 = 0;
-            if (b->m_430 > 200) {
+            b->m_groundTime = 0;
+            if (b->m_airTime > 200) {
                 b->m_5B = 1;
             }
             x = abs(b->m_50C) * (b->m_speed / 4096) / 8 * 255 / 4096;
@@ -231,7 +235,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
             kind = b->m_58;
             b->m_514 = 0;
             b->m_510 = 0;
-            b->m_42A = 0;
+            b->m_landingLoss = 0;
             if (b->m_58 && b->m_58 != 3) {
                 int d = b->m_pitch - b->m_508;
                 int t = b->m_438 + b->m_frameMs;
@@ -274,27 +278,33 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
                             if (d > 0) {
                                 dv = 0x898;
                             }
-                            b->m_42A = ((ad - 400) << 11) / dv;
-                            b->m_42A = b->m_42A < 0 ? 0 : b->m_42A > 0x800 ? 0x800 : b->m_42A;
+                            b->m_landingLoss = ((ad - 400) << 11) / dv;
+                            b->m_landingLoss = b->m_landingLoss < 0       ? 0
+                                               : b->m_landingLoss > 0x800 ? 0x800
+                                                                          : b->m_landingLoss;
                         }
                     } else if (b->m_pitch > 0 || b->m_frontGroundY < b->m_rearGroundY) {
-                        if (b->m_throttleHeld && b->m_430 > 200) {
-                            b->m_42A = -abs(b->m_pitch);
-                            b->m_42A = b->m_42A < -0x1000 ? -0x1000 : b->m_42A > 0 ? 0 : b->m_42A;
+                        if (b->m_throttleHeld && b->m_airTime > 200) {
+                            b->m_landingLoss = -abs(b->m_pitch);
+                            b->m_landingLoss = b->m_landingLoss < -0x1000 ? -0x1000
+                                               : b->m_landingLoss > 0     ? 0
+                                                                          : b->m_landingLoss;
                         }
-                    } else if (b->m_pitch < 0 && b->m_430 > 200) {
+                    } else if (b->m_pitch < 0 && b->m_airTime > 200) {
                         int t = b->m_50C + b->m_pitch;
 
-                        b->m_42A = abs(t) / 2 + abs(d * t / 2) / 4096;
-                        b->m_42A = b->m_42A < 0 ? 0 : b->m_42A > 0x800 ? 0x800 : b->m_42A;
+                        b->m_landingLoss = abs(t) / 2 + abs(d * t / 2) / 4096;
+                        b->m_landingLoss = b->m_landingLoss < 0       ? 0
+                                           : b->m_landingLoss > 0x800 ? 0x800
+                                                                      : b->m_landingLoss;
                     }
                     if (b->m_58 == 1) {
-                        b->m_42A /= 8;
+                        b->m_landingLoss /= 8;
                     }
-                    if (b->m_42A < 0) {
-                        b->m_514 = -b->m_42A * 2;
+                    if (b->m_landingLoss < 0) {
+                        b->m_514 = -b->m_landingLoss * 2;
                     } else {
-                        b->m_510 = b->m_42A * 2;
+                        b->m_510 = b->m_landingLoss * 2;
                     }
                 }
                 lim2 = 1000;
@@ -302,12 +312,12 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
                     lim2 = 6000 / b->m_speed / 4096;
                 }
                 lim2 = lim2 < 180 ? 180 : lim2 > 1000 ? 1000 : lim2;
-                if (b->m_430 < lim2) {
+                if (b->m_airTime < lim2) {
                     on = 0;
                 }
             }
             if (gRace->m_race->m_10->m_state == 5 &&
-                (b->m_frontWheel.vy < 0x3333 || b->m_rearWheel.vy < 0x3333) && b->m_430 > 180) {
+                (b->m_frontWheel.vy < 0x3333 || b->m_rearWheel.vy < 0x3333) && b->m_airTime > 180) {
                 on = 1;
                 k = VecDotShift(&b->m_velocity, &b->m_330, 26) > 0 ? -1 : -2;
                 if (!b->m_52A || (func_80063A04(b) != 6 && func_80063A30(b) != 6) ||
@@ -318,12 +328,12 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
         }
         lim3 = b->m_58 == 3 ? 2000 : 3000;
         if (on) {
-            if ((u32)b->m_E8 < (u32)lim3) {
+            if ((u32)b->m_sinceCrash < (u32)lim3) {
                 on = 0;
             }
             if (on) {
                 b->m_43C = 0;
-                b->m_434 = 0;
+                b->m_groundTime = 0;
                 SVecZero((SVECTOR *)&n);
                 b->m_54->m_187 = k;
             }
@@ -331,9 +341,9 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
         if (b->m_43C) {
             b->m_438 += b->m_frameMs;
         } else {
-            b->m_434 += b->m_frameMs;
-            if (b->m_434 < 0) {
-                b->m_434 = 0;
+            b->m_groundTime += b->m_frameMs;
+            if (b->m_groundTime < 0) {
+                b->m_groundTime = 0;
             }
         }
     }
@@ -390,7 +400,7 @@ done:
             } else {
                 h += 0x800;
                 h = h < 0 ? 0 : h > 0x1000 ? 0x1000 : h;
-                if (b->m_434 < 200 || n.vy > 0xF80) {
+                if (b->m_groundTime < 200 || n.vy > 0xF80) {
                     h = 0x80;
                 }
             }
@@ -401,14 +411,14 @@ done:
             if (MotoFollowGround(b, v, n, f, 0)) {
                 MotoUpdateSpeed(b);
             }
-            if (b->m_434 < 400 && !b->m_54->m_187) {
+            if (b->m_groundTime < 400 && !b->m_54->m_187) {
                 int a, t;
 
                 if (b->m_3A4 && b->m_speed) {
                     b->m_3A4 = 0;
-                    b->m_42A -= 0x1666000 / b->m_speed;
+                    b->m_landingLoss -= 0x1666000 / b->m_speed;
                 }
-                a = b->m_42A;
+                a = b->m_landingLoss;
                 if (a <= 0) {
                     t = b->m_speed * -a / 4096;
                     if (t >= 2) {
@@ -420,13 +430,13 @@ done:
                         MotoShowLandingSpeed((CobjetMotoHumain *)b->m_54, -t);
                     }
                 }
-                if (b->m_42A) {
-                    VecMulFix(v, 0x1000 - b->m_42A);
-                    b->m_42A = 0;
+                if (b->m_landingLoss) {
+                    VecMulFix(v, 0x1000 - b->m_landingLoss);
+                    b->m_landingLoss = 0;
                     MotoUpdateSpeed(b);
                 }
             } else {
-                b->m_42A = 0;
+                b->m_landingLoss = 0;
             }
         } else if (b->m_speed > 0) {
             Vector3 *p = &b->m_frontNormal;
@@ -516,6 +526,8 @@ void func_8002E7EC(CobjetMotoHumain *b) {
     }
 }
 
+// The two axes along the ground the velocity is split on (MotoVelocityStep): for
+// the second and third motor kinds from the heading, otherwise m_33C and m_348
 void MotoGroundAxes(CobjetMotoHumain *b, Vector3 *a, Vector3 *c) {
     if ((u32)((u8)b->m_58 - 1) < 2) {
         Vector3 h, u, w;
@@ -584,12 +596,12 @@ void func_8002E984(CobjetMotoHumain *b, int *p, int k) {
     }
 }
 
-/* The bike's velocity (0x2A0) stepped: the force at 0x2F4 added (scaled
+/* The bike's velocity (0x2A0) stepped: the force (m_force) added (scaled
  * by the motor's value at 0x148 and the mass at 0x298). In the air only
  * the speed is brought down by the drag at 0x308; on the ground the
  * velocity is split along the two ground axes (MotoGroundAxes) and the
- * normal, each part brought towards 0 by the drag at 0x300/0x308 and
- * capped, the grip at 0x3AC turning some of each part along the others,
+ * normal, each part brought towards 0 by the drag (m_drag) and
+ * capped, the frame's turn (m_yawStep) turning some of each part along the others,
  * and the parts added back together. Then the change from the last step
  * (0x2AC) along the heading gives 0x0F4. `pt` only for the final sum: as
  * a pointer set before the two additions it takes $s0, and `&s` $s1, as
@@ -601,14 +613,14 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
     int q = k / b->m_frameMs;
     Vector3 *v;
 
-    f.vx = MathShlDiv(b->m_2F4.vx * b->m_frameMs, 17, k);
-    f.vy = (b->m_2F4.vy << 14) / q * 8;
-    f.vz = MathShlDiv(b->m_2F4.vz * b->m_frameMs, 17, k);
+    f.vx = MathShlDiv(b->m_force.vx * b->m_frameMs, 17, k);
+    f.vy = (b->m_force.vy << 14) / q * 8;
+    f.vz = MathShlDiv(b->m_force.vz * b->m_frameMs, 17, k);
     v = &b->m_velocity;
     VecAdd(v, &f);
     if (!b->m_state->m_onGround) {
         MotoUpdateSpeed(b);
-        f.vz = (b->m_300.vz << 12) / q;
+        f.vz = (b->m_drag.vz << 12) / q;
         if (b->m_speed > 0) {
             b->m_speed -= f.vz;
             if (b->m_speed < 0) {
@@ -638,9 +650,9 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
         dn = VecDotShift(v, &n, 26);
         pn = n;
         VecMulShift(&pn, dn, 26);
-        f.vx = MathShlDiv(b->m_300.vx, 17, q);
+        f.vx = MathShlDiv(b->m_drag.vx, 17, q);
         f.vy = 0;
-        f.vz = MathShlDiv(b->m_300.vz, 17, q);
+        f.vz = MathShlDiv(b->m_drag.vz, 17, q);
         if (da > 0) {
             da -= abs(f.vz);
             if (da < 0) {
@@ -700,8 +712,8 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
         if (b->m_speed > 0x1000) {
             on = 1;
         }
-        if (on && b->m_3AC) {
-            int m = MULSHIFT(da, b->m_3AC, 16);
+        if (on && b->m_yawStep) {
+            int m = MULSHIFT(da, b->m_yawStep, 16);
 
             if (m) {
                 t = n;
@@ -712,8 +724,9 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
         }
         VecCopyL(&pn, &n);
         VecMulShift(&pn, dn, 26);
-        if ((b->m_motor->m_20 & 8 || b->m_58 == 1) && on && b->m_3AC && abs(b->m_440) < 0x851) {
-            int m = MULSHIFT(dn, b->m_3AC, 16);
+        if ((b->m_motor->m_20 & 8 || b->m_58 == 1) && on && b->m_yawStep &&
+            abs(b->m_slide) < 0x851) {
+            int m = MULSHIFT(dn, b->m_yawStep, 16);
 
             if (m) {
                 VecNegTo(&t, &a);
@@ -736,6 +749,10 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
     VecCopyL(&b->m_2AC, &b->m_velocity);
 }
 
+/* On the ground, the acceleration's torque on the pitch: the acceleration
+ * (capped, halved slowing without the front wheel down), with the
+ * motor's m_48 added for the boost, times the mass and half the motor's
+ * m_14A (less off the road, or a third when steering for the other kinds). */
 void MotoAccelPitch(CobjetMotoHumain *b) {
     if (b->m_state->m_onGround) {
         int f = b->m_accel;
@@ -752,19 +769,19 @@ void MotoAccelPitch(CobjetMotoHumain *b) {
         if (f < -0x64000) {
             f = -0x64000;
         }
-        if (!b->m_14F && b->m_speed > 0x1000 && b->m_2DF && o < b->m_motor->m_48 &&
+        if (!b->m_offRoad && b->m_speed > 0x1000 && b->m_boost && o < b->m_motor->m_48 &&
             gRace->m_race->m_10->m_state != 7) {
             f += b->m_motor->m_48;
         }
         h = b->m_motor->m_14A / 2;
         p = f * b->m_motor->m_mass;
         if (!b->m_58) {
-            if (b->m_14F) {
+            if (b->m_offRoad) {
                 h /= 2;
             }
         } else if (b->m_3F7) {
             p /= 3;
         }
-        b->m_30C.vx -= MULSHIFT(p, h, 24);
+        b->m_pitchTorque.vx -= MULSHIFT(p, h, 24);
     }
 }

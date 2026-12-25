@@ -1095,14 +1095,14 @@ void func_80084B1C(int x, int y) {
             int warn = 0;
             int up;
 
-            if (b->m_2E8) {
+            if (b->m_overheated) {
                 warn = 1;
                 if ((t & 7) < 3) {
                     warn = 0;
                 }
             }
             f = 0;
-            if (b->m_2E8) {
+            if (b->m_overheated) {
                 f = !(t & 7);
             }
             if (f) {
@@ -1115,7 +1115,7 @@ void func_80084B1C(int x, int y) {
             }
             gDashboardGear = g;
             gDashboardShift = up;
-            Put57(&gDashboardBar, b->m_2E4);
+            Put57(&gDashboardBar, b->m_heat);
             gDashboardWarn = warn;
         } else {
             /* read into an int first: stored straight to the short, the

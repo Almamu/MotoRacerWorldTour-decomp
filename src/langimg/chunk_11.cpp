@@ -128,7 +128,7 @@ void MotoGearbox(CobjetMotoHumain *b) {
                 b->m_motor->m_upshift[b->m_gear + b->m_shift] < sp) {
                 MotoShiftUp(b);
             }
-            if (!b->m_510 || b->m_434 > 400) {
+            if (!b->m_510 || b->m_groundTime > 400) {
                 if (b->m_throttleHeld && b->m_2D4 > 1000) {
                     while (b->m_gear + b->m_shift > 0 &&
                            sp < b->m_motor->m_upshift[b->m_gear + b->m_shift - 1]) {
@@ -192,7 +192,7 @@ void MotoSpeedTimers(CobjetMotoHumain *b) {
         b->m_distance = 0;
         b->m_done400m = 0;
     } else {
-        if (!b->m_throttleHeld || b->m_14F) {
+        if (!b->m_throttleHeld || b->m_offRoad) {
             b->m_done100 = 1;
             b->m_done400m = 1;
         }
@@ -265,15 +265,19 @@ void MotoSpeedTimers(CobjetMotoHumain *b) {
     b->m_lastKmh = v;
 }
 
-/* The frame's ground and clutch flags from the motion, and m_2E4 (a
- * temperature-like value, 0x333 to 0x1000) raised by the engine near its
- * top speed and lowered with time. */
+/* The frame's controls from the state's buttons: the throttle held, the
+ * brakes, and the boost (0x80, with the throttle; not when the engine is
+ * hot, 0xCCD, nor off the ground). Then the engine's heat (0x333 to
+ * 0x1000): raised by the boost (faster for some motors) and by revs near
+ * the redline, by less with the cheats or in some modes, lowered with
+ * time (faster in a slipstream); at 0x1000 it overheats (MotoEngineTorque
+ * cuts the torque) until it is under 0xCCC again. */
 void MotoControlsStep(CobjetMotoHumain *b) {
     int d;
 
-    b->m_2DC = b->m_throttleHeld;
-    b->m_2DD = b->m_braking;
-    b->m_2E1 = b->m_2DF;
+    b->m_lastThrottleHeld = b->m_throttleHeld;
+    b->m_lastBraking = b->m_braking;
+    b->m_lastBoost = b->m_boost;
     if ((b->m_state->m_00 & 3) == 1) {
         if (!b->m_throttleHeld && !b->m_clutchIn) {
             b->m_2BE = b->m_2BC;
@@ -290,19 +294,19 @@ void MotoControlsStep(CobjetMotoHumain *b) {
         b->m_braking = 0;
         b->m_brakeTime = 0;
     }
-    b->m_2DF = b->m_state->m_bytes[0] >> 7;
+    b->m_boost = b->m_state->m_bytes[0] >> 7;
     if ((b->m_state->m_00 & 3) != 1) {
-        b->m_2DF = 0;
+        b->m_boost = 0;
     }
     d = 0;
-    if (b->m_2DF && b->m_2E4 >= 0xCCD) {
-        b->m_2DF = 0;
+    if (b->m_boost && b->m_heat >= 0xCCD) {
+        b->m_boost = 0;
     }
     if (b->m_58 != 3) {
         int st = gRace->m_race->m_10->m_state;
 
         if (st != 6) {
-            if (b->m_2DF) {
+            if (b->m_boost) {
                 if (!b->m_43E) {
                     if (b->m_58) {
                         d = b->m_frameMs * 3 / 2;
@@ -332,26 +336,26 @@ void MotoControlsStep(CobjetMotoHumain *b) {
             } else if (!D_800D5F30 || gGameMode == 4) {
                 d = d * 8 / 10;
             }
-            b->m_2E4 += d;
+            b->m_heat += d;
         }
     }
     if (b->m_43E) {
-        b->m_2E4 -= b->m_frameMs;
+        b->m_heat -= b->m_frameMs;
     } else if (b->m_throttleHeld) {
-        b->m_2E4 -= b->m_frameMs / 4;
+        b->m_heat -= b->m_frameMs / 4;
     } else {
-        b->m_2E4 -= b->m_frameMs / 2;
+        b->m_heat -= b->m_frameMs / 2;
     }
-    if (b->m_2E4 >= 0xCCD) {
-        b->m_2DF = 0;
+    if (b->m_heat >= 0xCCD) {
+        b->m_boost = 0;
     }
-    if (b->m_2E4 >= 0x1000) {
-        b->m_2E8 = 1;
-    } else if (b->m_2E4 < 0xCCC) {
-        b->m_2E8 = 0;
+    if (b->m_heat >= 0x1000) {
+        b->m_overheated = 1;
+    } else if (b->m_heat < 0xCCC) {
+        b->m_overheated = 0;
     }
     {
-        int v = b->m_2E4;
+        int v = b->m_heat;
         int r;
 
         if (v < 0x333) {
@@ -361,9 +365,9 @@ void MotoControlsStep(CobjetMotoHumain *b) {
         } else {
             r = 0x1000;
         }
-        b->m_2E4 = r;
+        b->m_heat = r;
     }
-    if (b->m_2DF) {
+    if (b->m_boost) {
         if (!b->m_state->m_frontDown) {
             b->m_2E0 = 1;
         }
@@ -371,10 +375,10 @@ void MotoControlsStep(CobjetMotoHumain *b) {
         b->m_2E0 = 0;
     }
     if (!b->m_lastState->m_onGround) {
-        b->m_2DF = 0;
+        b->m_boost = 0;
         b->m_2E0 = 0;
     }
-    if (!b->m_2DF && b->m_58 == 3) {
+    if (!b->m_boost && b->m_58 == 3) {
         b->m_2DE = b->m_state->m_bytes[0] >> 7;
     }
     if (b->m_braking && b->m_speed < 0x200) {
@@ -393,7 +397,7 @@ void MotoControlsStep(CobjetMotoHumain *b) {
  * stick's -127..127 when y is set), the engine speed raised while on the
  * ground, the gearbox (MotoEngineSpeedStep); then on the ground or in a jump, the
  * speed asked for (0xE4, clamped) and the engine's drag added to 0x308 by
- * the motor's kind, or with the throttle open the drive force into 0x2F4
+ * the motor's kind, or with the throttle open the drive force into m_force
  * and a drag by the speed; last 0x28C eased towards the gear ratio. */
 void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
     short ratio;
@@ -412,13 +416,13 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
     b->m_2D0 += b->m_frameMs;
     b->m_2D4 += b->m_frameMs;
     MotoGearboxStep(b);
-    if (b->m_throttleHeld && !b->m_2DC && !b->m_clutchIn) {
+    if (b->m_throttleHeld && !b->m_lastThrottleHeld && !b->m_clutchIn) {
         b->m_2BE = b->m_2BC;
     }
     ratio = 0x1000;
     b->m_2B8 = b->m_topSpeed;
     if (b->m_state->m_00 & 1 && b->m_braking) {
-        if (!(b->m_lastState->m_00 & 1) && b->m_2DD && !b->m_clutchIn) {
+        if (!(b->m_lastState->m_00 & 1) && b->m_lastBraking && !b->m_clutchIn) {
             b->m_2E2 = 1;
         }
     } else {
@@ -426,7 +430,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
     }
     k = 0x8000;
     if (!y) {
-        if (b->m_2E2 || b->m_2DF) {
+        if (b->m_2E2 || b->m_boost) {
             if (b->m_58 == 2) {
                 b->m_throttleRamp = 300;
             } else {
@@ -462,16 +466,16 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
         if (y) {
             t = (x << 12) / 127;
         }
-        b->m_2F0 = 0x1000;
-        if (b->m_2DF && b->m_2E4 < 0xCCC) {
+        b->m_torqueBoost = 0x1000;
+        if (b->m_boost && b->m_heat < 0xCCC) {
             int g = 0x2000;
 
             if (gRace->m_race->m_10->m_state == 7) {
                 g = 0xB000;
             }
-            b->m_2F0 = g;
+            b->m_torqueBoost = g;
             if (b->m_clutchIn < 0x1000 && b->m_58 != 2 && g > 0x1000) {
-                b->m_2F0 = ((g - 0x1000) >> 1) + 0x1000;
+                b->m_torqueBoost = ((g - 0x1000) >> 1) + 0x1000;
             }
             t = 0x1000;
         }
@@ -566,7 +570,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
                 t = t < 0 ? 0 : t > 0x1000 ? 0x1000 : t;
                 f = MULSHIFT(hi - lo, t, 12);
                 f += lo;
-                if (b->m_14F & 2) {
+                if (b->m_offRoad & 2) {
                     f = MULSHIFT(f, 0x4CC, 12);
                 }
                 if (b->m_brakeTime > 400) {
@@ -581,7 +585,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
                     n = b->m_velocity;
                     VecShr(&n, 5);
                     VecSetLength(&n, 12);
-                    VecCopyL(&w, &b->m_45C);
+                    VecCopyL(&w, &b->m_turnDir);
                     VecShr(&w, 14);
                     w.vy = 0;
                     VecSetLength(&w, 12);
@@ -591,7 +595,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
                 } else {
                     int v;
 
-                    g = b->m_3AC >> 4;
+                    g = b->m_yawStep >> 4;
                     g = MULSHIFT(g, mo->m_140, 12);
                     r = sp * 2 / (b->m_topSpeed / 4096);
                     r = r < 0 ? 0 : r > 0x1000 ? 0x1000 : r;
@@ -616,7 +620,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
                 }
                 f = MULSHIFT(f, m, 12);
             }
-            b->m_300.vz += f;
+            b->m_drag.vz += f;
         }
     } else {
         int flag = 0;
@@ -633,19 +637,19 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
                 b->m_2B8 = b->m_topSpeed;
             }
             b->m_drive = MotoDriveForce(b);
-            if (b->m_2E8) {
+            if (b->m_overheated) {
                 b->m_throttleHeld = 0;
                 b->m_148 = 0;
             }
             MotoLimitDrive(b, &ratio);
-            if ((u32)b->m_EC < 4000) {
-                if ((u32)b->m_EC < 2000) {
+            if ((u32)b->m_sinceHit < 4000) {
+                if ((u32)b->m_sinceHit < 2000) {
                     b->m_drive = b->m_drive / 2;
                 } else {
-                    b->m_drive -= b->m_drive / 2 * ((u32)b->m_EC - 2000) / 2000;
+                    b->m_drive -= b->m_drive / 2 * ((u32)b->m_sinceHit - 2000) / 2000;
                 }
             } else if (b->m_58 == 1 && b->m_4D9) {
-                b->m_drive = (IABS(b->m_440) + 0x1000) * b->m_drive / 4096;
+                b->m_drive = (IABS(b->m_slide) + 0x1000) * b->m_drive / 4096;
             }
             if (b->m_state->m_onGround) {
                 Vector3 n;
@@ -662,7 +666,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
                 VecShl(&u, 14);
                 PlaneY26(&n, u);
                 VecScaleToLength(&n, b->m_drive, 26);
-                VecAdd(&b->m_2F4, &n);
+                VecAdd(&b->m_force, &n);
             }
         }
         int d = 0;
@@ -688,7 +692,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
                 d = 0;
             }
         }
-        b->m_300.vz = d;
+        b->m_drag.vz = d;
     }
     if (!b->m_state->m_onGround) {
         b->m_2B8 = b->m_topSpeed;
@@ -723,8 +727,10 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
     d->vz = s->vz;
 }
 
-/* The engine's force: on the ground, along the heading on the ground's
- * plane, less as the speed nears the top; otherwise the motor's lift. */
+/* MotoDriveStep for the third motor kind (m_58 == 3), without the gearbox
+ * or the torque curve: the brakes into the drag, or the drive force (the
+ * motor's m_4C with the throttle, m_50 with the boost) along the heading
+ * on the ground's plane, less as the speed nears the top. */
 void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y) {
     int f = 0;
     Vector3 dir, n;
@@ -775,10 +781,10 @@ void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y) {
             v = MULSHIFT(v - lo, k, 12);
             v += lo;
         }
-        b->m_300.vz += v;
+        b->m_drag.vz += v;
         return;
     }
-    if (b->m_2DF) {
+    if (b->m_boost) {
         f = b->m_motor->m_50;
     } else if (b->m_state->m_00 & 1) {
         f = b->m_motor->m_4C;
@@ -791,7 +797,7 @@ void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y) {
         }
         f = 600;
         if (b->m_state->m_00 & 2) {
-            b->m_30C.vx += 3000;
+            b->m_pitchTorque.vx += 3000;
         }
     }
     dir = b->m_330;
@@ -809,7 +815,7 @@ void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y) {
         b->m_drive = g = MULSHIFT(f, 0x1000 - r, 12);
         VecScaleToLength(&dir, g, 12);
     }
-    VecAdd(&b->m_2F4, &dir);
+    VecAdd(&b->m_force, &dir);
 }
 
 /* Drag: the speed squared times the motor's drag (5/3 of it in a mode),
@@ -824,14 +830,14 @@ void MotoAirDrag(CobjetMotoHumain *b) {
         }
         d = MULSHIFT(MULSHIFT(b->m_speed, b->m_speed, 12), k, 12) / 4096;
         if (d) {
-            if (b->m_43E && b->m_2DF) {
+            if (b->m_43E && b->m_boost) {
                 d = d * ((0x1000 - b->m_43E) * 2 / 3 + 0x555) / 4096;
             }
             if (!b->m_state->m_onGround && b->m_410) {
                 d = MULSHIFT(MULSHIFT(b->m_speed, b->m_speed, 12), 0x5000, 12) / 4096;
             }
         }
-        b->m_300.vz += d;
+        b->m_drag.vz += d;
     }
     if (b->m_43E) {
         b->m_43E -= b->m_frameMs;

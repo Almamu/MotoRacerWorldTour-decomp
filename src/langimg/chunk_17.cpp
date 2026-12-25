@@ -233,7 +233,7 @@ void func_80033720(CobjetMotoHumain *b) {
     pos = &b->m_pos;
     VecCopyL17(&b->m_lastPos, pos);
     func_800631A4(b);
-    b->m_E8 += b->m_frameMs;
+    b->m_sinceCrash += b->m_frameMs;
     VecCopyL17(pos, &b->m_state->m_pos);
     VecShr(pos, 5);
     VecCopyL17(&b->m_11C, &b->m_velocity);
@@ -301,23 +301,23 @@ void func_80033720(CobjetMotoHumain *b) {
     b->m_128 = ((b->m_frontWheel.vy - b->m_3C4.vy) >> 5) * 1000 / b->m_frameMs;
     i = 0;
     pi = 0x3243F;
-    if (b->m_394 > pi) {
+    if (b->m_yaw > pi) {
         int t = pi * 2;
 
-        while (b->m_394 > pi && i < 100) {
-            b->m_394 -= t;
+        while (b->m_yaw > pi && i < 100) {
+            b->m_yaw -= t;
             i++;
         }
     }
-    if (b->m_394 < -pi) {
+    if (b->m_yaw < -pi) {
         int t = pi * 2;
 
-        while (b->m_394 < -pi && i < 200) {
-            b->m_394 += t;
+        while (b->m_yaw < -pi && i < 200) {
+            b->m_yaw += t;
             i++;
         }
     }
-    b->m_ry = (((b->m_394 >> 4) + b->m_F8) << 12) / 25736;
+    b->m_ry = (((b->m_yaw >> 4) + b->m_F8) << 12) / 25736;
     n = 0;
     sp = 0x3243;
     if (b->m_ry > sp) {

@@ -877,13 +877,13 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             if (m->m_61 && hit) {
                 func_800634BC(m, (int)gRace->m_C6C);
             }
-            i = CollPosMove(m->m_22C, &front);
+            i = CollPosMove(m->m_frontColl, &front);
             if (i != -1) {
                 if (m->m_61 && i >= 0) {
                     func_800634BC(m, (int)gRace->m_C6C);
                     VecCopyL38(&front, &m->m_frontWheel);
                     VecShr(&front, 5);
-                    CollPosMove(m->m_22C, &front);
+                    CollPosMove(m->m_frontColl, &front);
                 } else {
                     VecCopyL38(&front, &m->m_frontWheel);
                     front.vy = m->m_frontGroundY;
@@ -898,12 +898,12 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             }
             n = &nf;
             if (m->m_528) {
-                front.vy = CollFaceHeight(m->m_22C->m_face, &front, n);
+                front.vy = CollFaceHeight(m->m_frontColl->m_face, &front, n);
             } else {
-                CollFacePushOut(m->m_22C->m_face, &front, &front, n);
+                CollFacePushOut(m->m_frontColl->m_face, &front, &front, n);
             }
-            front.vy += Bump38At(o, m->m_22C, &front);
-            i = CollPosMove(m->m_230, &back);
+            front.vy += Bump38At(o, m->m_frontColl, &front);
+            i = CollPosMove(m->m_rearColl, &back);
             if (i != -1) {
                 if (m->m_61 && i >= 0) {
                     func_800634BC(m, (int)gRace->m_C6C);
@@ -911,8 +911,8 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
                     VecShr(&front, 5);
                     VecCopyL38(&back, &m->m_rearWheel);
                     VecShr(&back, 5);
-                    CollPosMove(m->m_22C, &front);
-                    CollPosMove(m->m_230, &back);
+                    CollPosMove(m->m_frontColl, &front);
+                    CollPosMove(m->m_rearColl, &back);
                 } else {
                     VecCopyL38(&back, &m->m_rearWheel);
                     back.vy = m->m_rearGroundY;
@@ -927,23 +927,23 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             }
             n = &nb;
             if (m->m_528) {
-                back.vy = CollFaceHeight(m->m_230->m_face, &back, n);
+                back.vy = CollFaceHeight(m->m_rearColl->m_face, &back, n);
             } else {
-                CollFacePushOut(m->m_230->m_face, &back, &back, n);
+                CollFacePushOut(m->m_rearColl->m_face, &back, &back, n);
             }
-            back.vy += Bump38At(o, m->m_230, &back);
+            back.vy += Bump38At(o, m->m_rearColl, &back);
             at = m->m_pos;
-            i = CollPosMove(m->m_220, &at);
+            i = CollPosMove(m->m_bodyColl, &at);
             if (m->m_61 && i >= 0) {
                 func_800634BC(m, (int)gRace->m_C6C);
                 VecCopyL38(&front, &m->m_frontWheel);
                 VecShr(&front, 5);
                 VecCopyL38(&back, &m->m_rearWheel);
                 VecShr(&back, 5);
-                CollPosMove(m->m_22C, &front);
-                CollPosMove(m->m_230, &back);
+                CollPosMove(m->m_frontColl, &front);
+                CollPosMove(m->m_rearColl, &back);
                 VecCopyL38(&at, &m->m_pos);
-                CollPosMove(m->m_220, &at);
+                CollPosMove(m->m_bodyColl, &at);
             }
             m->m_61 = 0;
             MotoGroundContacts(m, &front, &nf, &back, &nb);

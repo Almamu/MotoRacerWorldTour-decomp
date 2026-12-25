@@ -585,7 +585,7 @@ void MenuStandHandle(Scene *o) {
             Rec69 *q = (Rec69 *)(o->m_varBuf + 8);
 
             s2->m_04->m_config.m_setups[1] = s2->m_04->m_config.m_setups[0];
-            q->m_44 = (u8)s2->m_04->m_config.m_setups[1].m_09;
+            q->m_44 = (u8)s2->m_04->m_config.m_setups[1].m_tyres;
             q->m_48 = (u8)s2->m_04->m_config.m_setups[1].m_suspension;
             StandShowStats(o);
             StandShowPits(v, 0);
@@ -621,7 +621,7 @@ void MenuStandOpen(Scene *o) {
         d += D_800D5F50 + D_800D5F34_ * 8 + k * 16;
         s->m_04 = d;
         d->m_config.m_setups[1] = *GameStateCurrentSetup((GameState *)&gGameStateSmall);
-        q->m_44 = (u8)s->m_04->m_config.m_setups[1].m_09;
+        q->m_44 = (u8)s->m_04->m_config.m_setups[1].m_tyres;
         q->m_48 = (u8)s->m_04->m_config.m_setups[1].m_suspension;
         func_800A6788(3, 1);
         d->m_setup = 1;
@@ -651,7 +651,7 @@ void MenuStandClose(Scene *o, int f) {
     if (!f) {
         MotorSetup *d;
 
-        sc->m_04->m_config.m_setups[1].m_09 = q->m_44;
+        sc->m_04->m_config.m_setups[1].m_tyres = q->m_44;
         sc->m_04->m_config.m_setups[1].m_suspension = q->m_48;
         d = GameStateCurrentSetup((GameState *)&gGameStateSmall);
         *d = sc->m_04->m_config.m_setups[1];
