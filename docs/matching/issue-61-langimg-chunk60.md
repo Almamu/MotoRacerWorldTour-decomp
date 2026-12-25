@@ -9,7 +9,7 @@ searched and chosen. Three files: `src/langimg/chunk_60.cpp`
 (0x80089200-0x8008A70C), `chunk_60b.cpp` (`func_8008A70C` alone; built
 with `-fno-rerun-cse-after-loop` until Group 5ad) and `chunk_60c.cpp` (0x8008A91C-0x8008B208).
 
-51 functions: 44 match, 3 are parked, 4 are still asm.
+51 functions: 45 match, 2 are parked, 4 are still asm.
 
 ## The settings
 
@@ -32,7 +32,7 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 | `func_8008A250` | matched | a view drawn and its sizes |
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
 | `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
-| `func_8008A91C` | parked | an entry's faces made into packets: registers in the two shaded cases (50 off, 50 aligned) |
+| `func_8008A91C` | matched | an entry's faces made into packets (Group 5ad) |
 | `func_8008A70C` | matched | a sprite's node from the pool, chunk_60b (Group 5ad: matched once `-fno-rerun-cse-after-loop` was dropped) |
 | `func_8008AF5C` | matches | the entries of this frame dispatched once |
 | `func_8008B000` | matches | a group's points seen from the camera (Group 4 pass) |
@@ -414,3 +414,12 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   chunk_60's flags; the Group 5ac copy of `h` is gone. A fresh flag sweep
   over the range's other 15 parked functions (nineteen switches each)
   moved none by more than 14 of 172.
+- `func_8008A91C` matched, from 50 aligned: a 35-minute run (17,000
+  iterations, base score 405 to 275) assigned case 3's first colour with
+  the code or-ed in to an unrelated variable as well (`pk[1] = par = c0 |
+  code << 24`, 39 aligned). Its point was the or as a value of its own:
+  written as the flat cases have it, `c0 = c[0]; c0 |= code << 24;` and
+  then `pk[1] = c0;`, case 3 is right (23 aligned), and the same in case 2
+  matches all 400 instructions. The or as its own statement gives the
+  colour's pseudo a second set, so it is allocated with the global ones
+  (the original's `$a0`) instead of first.

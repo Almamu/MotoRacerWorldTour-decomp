@@ -107,27 +107,17 @@ static inline Prim60 *Take60(List60 *l) {
     return (Prim60 *)l->m_nodes[--l->m_n];
 }
 
-#ifdef NON_MATCHING
 /* An entry's n faces made into packets, one list of each kind (flat or
  * shaded, three or four points), each node from its kind's pool; the lists
  * kept for this frame's parity, with whether a pool ran out.
- * Parked, 50 off (50 aligned), registers only, in the two shaded cases:
- * there the original keeps c[0] in $a0 and the mask in $v1, ours has
- * c[0] in $v1 (a block-local pseudo, given its register before the mask,
- * which is global, is). A do { } while (0) around case 3's c0 = c[0]
- * gives that case the original's registers (c0 then global) but
- * schedules the mask after the loads, an instruction too many; sharing
- * c0 between the two cases or declaring it at the top makes it worse.
- * What it took to get here: the lists' heads and tails as eight scalars,
- * initialized where they're declared (spilled: the original's reloads
- * through $t9 are theirs, not an array's), each case's values declared in
- * its own block, the faces as a pointer parameter, the packet's address
- * taken before the pool's test, the fail flag set in each case before the
- * jump out (more references: it takes $s3), and in each case the mask
- * computed right after the first colour (or the colours' pointer), as the
- * original orders it; in the flat cases the colour loaded in the if/else
- * and the code or-ed in after (c0 |= code << 24: the or then has the
- * load's register, $a2), and the packet's stores in their plain order. */
+ * The lists' heads and tails are eight scalars, initialized where they're
+ * declared (spilled: the original's reloads through $t9 are theirs, not an
+ * array's); each case's values are declared in its own block, the packet's
+ * address taken before the pool's test, the fail flag set in each case
+ * before the jump out, and the mask computed right after the first colour
+ * (or the colours' pointer), as the original orders it. In every case the
+ * code is or-ed into the first colour as a statement of its own (c0 |=
+ * code << 24), in the shaded ones right after c[0]'s read (Group 5ad). */
 void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
     Prim60 *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
     Prim60 *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
@@ -279,6 +269,7 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             }
             m = (int)((fl << 30) & 0xC0000000) >> 9;
             c0 = c[0];
+            c0 |= code << 24;
             c1 = c[1];
             c2 = c[2];
             u0 = uv->m_00;
@@ -288,7 +279,7 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             pk[3] = u0;
             pk[6] = u1;
             ((u16 *)pk)[18] = u2;
-            pk[1] = c0 | (code << 24);
+            pk[1] = c0;
             pk[4] = c1;
             pk[7] = c2;
             if (fl & 0x100) {
@@ -332,6 +323,7 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
                 c = (u32 *)f->m_08;
             }
             c0 = c[0];
+            c0 |= code << 24;
             m = (int)((fl << 30) & 0xC0000000) >> 9;
             c1 = c[1];
             c2 = c[2];
@@ -345,7 +337,7 @@ void func_8008A91C(Cnt60 *o, Ent60 *e, Face60 *f, int n) {
             pk[6] = u1;
             ((u16 *)pk)[24] = u2;
             ((u16 *)pk)[18] = u3;
-            pk[1] = c0 | (code << 24);
+            pk[1] = c0;
             pk[4] = c1;
             pk[10] = c2;
             pk[7] = c3;
@@ -389,9 +381,6 @@ done:
         t3->m_04 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60c", func_8008A91C);
-#endif
 
 /* The entries of this frame not done yet for its parity, done. */
 void func_8008AF5C(Cnt60 *o) {

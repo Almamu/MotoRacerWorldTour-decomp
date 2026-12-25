@@ -225,3 +225,12 @@ globals.
   (each compile is slow here), nothing below the base.
 - `func_80088D04` (16 aligned; base 175): 35 minutes, 18,000
   iterations, nothing below the base.
+
+## Group 5ad: every valid assignment
+
+- `func_80087900` (2 off, the second quotient in `$a1` for `$a0`): the
+  "every valid assignment" sweep over the divisions' values (the product
+  x4 in `k`, `p` or a fresh variable; each quotient inline, in `k`, `p`
+  or a fresh one; zero to two `do { } while (0)`; 150 variants at `-j1`)
+  found nothing below 2. The quotient in `k`'s own variable, the
+  original's register, is 28 off.

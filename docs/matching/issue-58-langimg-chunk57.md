@@ -631,3 +631,12 @@ each kept swap checked to keep the meaning):
   &(&D_800CBD58)[l->m_00[i]];`, then `*f` as the text call's first
   argument), which puts the call's arguments in the original's order.
   Reading the font itself into a local instead is no change (22).
+- `func_80083618` (16 aligned): a second 35-minute run from that base
+  (26,000 iterations, base score 745) found nothing below it; its only
+  ties were noise (`r[2] = 2;` before the width's sum, a copy of the
+  packet pointer).
+- `func_80083380` (3 off, `-0xFF` in `$v0` where the original has `$t0`):
+  the constant in a variable (set at the top, at the block's start or
+  just before the store) or written `(-1 << 8) | 1` is the same 3: GCC
+  propagates it into the store. A variable `-1` shifted at the store is
+  5 aligned.
