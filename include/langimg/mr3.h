@@ -65,9 +65,12 @@ struct CModuleMr3 : CModuleKeep {
     short m_380;
     short m_382;
     int m_384, m_388, m_38C, m_390, m_394, m_398;
-    u8 m_39C[0x1C];
+    u8 m_39C[0x10];
+    int m_3AC;
+    int m_3B0, m_3B4;
     void *m_3B8; // an array, by entry (chunk_32's Cam32)
-    u8 m_3BC[0x24];
+    SVECTOR m_3BC, m_3C4, m_3CC, m_3D4;
+    short m_3DC, m_3DE; // the two fonts' indices (chunk_37)
     int m_3E0, m_3E4, m_3E8;
     Track *m_3EC; // the track (TrackReset)
     int m_3F0, m_3F4;
@@ -103,7 +106,7 @@ struct CModuleMr3 : CModuleKeep {
     void *m_C60;
     u8 m_C64[4];
     int m_C68;
-    u8 m_C6C[4];
+    void *m_C6C; // chunk_04's grids
     struct Cam27 *m_C70;
     Mr3Part m_C74[2];
 };

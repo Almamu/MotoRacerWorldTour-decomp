@@ -1114,7 +1114,7 @@ out:
 
     lookup:
         g = 0;
-        gs = *(GridSet **)gRace->m_C6C;
+        gs = (GridSet *)gRace->m_C6C;
         r = func_8001A6AC(gs, v, (int)t->m_00, 0);
         if (r != -1) {
             g = gs->m_grids + r;

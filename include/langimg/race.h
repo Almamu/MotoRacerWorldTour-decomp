@@ -94,8 +94,13 @@ struct RaceSettings {
     int m_51C[4];
     int m_state; // 0x52C
     int m_530;
-    u8 m_534[0x30];
+    u8 m_534[4];
+    int m_538[7];
+    int m_554;
+    int m_558;
+    u8 m_55C[8];
     int m_564[4]; // the time limits, in seconds (chunk_36c)
+    int m_574;
 };
 struct Race {
     int m_00; // flags
@@ -103,7 +108,7 @@ struct Race {
     int m_08;
     u8 m_0C[4];
     RaceSettings *m_10;
-    u8 m_14[2];
+    short m_14; // the laps to run (chunk_37)
     short m_16; // the entries racing
     u8 m_18[0x14];
     int m_byPlace[5];     // the entries by place
@@ -121,9 +126,18 @@ struct Race {
     int m_1E14[2];
     int m_1E1C[2];
     s8 m_1E24[2]; // the bikes of mode 1 (chunk_31)
-    u8 m_1E26[0x16];
+    s8 m_1E26[5]; // of mode 2
+    s8 m_1E2B[1]; // of mode 3 (chunk_37 reads more)
+    u8 m_1E2C[0x10];
     void *m_1E3C;
-    u8 m_1E40[0x118];
+    u8 m_1E40[0xE4]; // the track's sections (func_8007142C's)
+    short m_1F24;    // the start line's point (chunk_36c)
+    short m_1F26;    // and its section
+    u8 m_1F28[0x1C];
+    u8 m_1F44;
+    u8 m_1F45[5];
+    s8 m_1F4A; // how many sections (chunk_37)
+    u8 m_1F4B[0xD];
     void *m_1F58; // chunk_31's
 };
 // The race's module (mr3.h)
