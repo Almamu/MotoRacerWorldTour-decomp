@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "gte.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 // A colour, or its word
 union Col61 {
@@ -124,8 +125,6 @@ struct Six61 {
     u16 m_06;
 };
 
-extern int gTimerFps;     // frames a second
-extern int gTimerElapsed; // the frame's length
 extern int D_800CBDCC;
 extern int D_800CBDD4;
 extern int D_800CBDE4;

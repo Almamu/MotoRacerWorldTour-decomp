@@ -4,9 +4,6 @@
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
 
-// gTimerNow read as the word it is (its time and flag together)
-extern "C" int gTimerNowWord asm("gTimerNow");
-
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
 

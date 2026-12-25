@@ -2,6 +2,7 @@
 #include "langimg/anim.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
+#include "langimg/timer.h"
 
 /* Entries of 0x330 bytes and their flags (docs/matching/issue-40-langimg-chunk39.md) */
 
@@ -282,7 +283,6 @@ void func_800608A8(int *st, Own39 *o, int *i);
 void func_8004C430(Own39 *o, int i);
 void func_8005F380(Ent39 *e);
 void func_80060668(int *st, Own39 *o, int *i);
-extern int gTimerFrames; // the time
 // The button sequences (u16 [][9], 0-terminated), declared small: one la each time
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void func_80073E54(int a, Obj39 *b, int c);
@@ -314,7 +314,6 @@ void func_80060658(void);
 void func_80060660(void);
 int func_8006095C(int *a, int *b);
 void func_80061250(Obj39 *o);
-extern u32 gTimerGameTime; // the frame's time
 extern Own39 *gRace;
 extern void *D_800C8A00;
 extern void *D_800CB478;

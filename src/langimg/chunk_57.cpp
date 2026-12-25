@@ -3,6 +3,7 @@
 #include "langimg/display.h"
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
+#include "langimg/timer.h"
 
 // The HUD's two players: their messages, timers and names
 struct Hud57 {
@@ -75,11 +76,6 @@ struct Msg57 {
     u8 m_06[6];
 };
 
-struct Time57 {
-    int m_t : 30;
-    u32 m_f : 2;
-};
-
 // The bike the dashboard shows (chunk_09's Bike)
 struct Phys57 {
     u8 m_00[0x12C];
@@ -118,9 +114,6 @@ struct Game57 {
     Run57 *m_378;
 };
 
-extern Time57 gTimerNow; // the clock
-extern u32 gTimerGameTime;
-extern int gTimerFrameMs; // the frame's length
 extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
 extern Game57 *gRace;
 extern int D_800D49A4;
@@ -800,7 +793,6 @@ extern Scr57 *D_800CBD3C;
 extern int D_800CBD40;
 extern Add57 *D_800CAE80;
 extern int D_800C8A04;
-extern int gTimerElapsed;
 extern int D_800CBD58_far[] __asm__("D_800CBD58_far");
 extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
 

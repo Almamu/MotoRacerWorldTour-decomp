@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/strutil.h"
 #include "langimg/module.h"
+#include "langimg/timer.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: more of
  * chunk_23's named objects (docs/matching/issue-25-langimg-chunk24.md). */
@@ -161,7 +162,6 @@ struct Named24 : CModuleKeep {
     int m_158;
 };
 
-extern int gTimerGameTime;
 extern int D_800D489C;
 extern char D_800C4FF8[];
 extern char D_800C5004[];

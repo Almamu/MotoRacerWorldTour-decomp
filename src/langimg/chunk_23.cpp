@@ -3,6 +3,7 @@
 #include "langimg/display.h"
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
+#include "langimg/timer.h"
 
 /* CModule, the modules' base (module.h), and the game menu's module on it,
  * written as plain functions on a struct
@@ -899,7 +900,6 @@ int strncmp(const char *a, const char *b, unsigned int n);
 extern int D_800CABB8;
 extern int D_800D5EC4;
 extern int D_800D5F60;
-extern int gTimerElapsed;
 extern char D_800C4FE0[];
 extern char D_800C4FE8[];
 int func_80040E98(Named *o);

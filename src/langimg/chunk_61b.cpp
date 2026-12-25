@@ -4,6 +4,7 @@
 #include "langimg/display.h"
 #include "gte.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 /* chunk_61 from func_8008C500 on, built without -fno-expensive-optimizations
  * (docs/matching/issue-62-langimg-chunk61.md). */
@@ -115,8 +116,6 @@ struct Six61 {
     u16 m_06;
 };
 
-extern int gTimerFps;     // frames a second
-extern int gTimerElapsed; // the frame's length
 extern int D_800CBDCC;
 extern int D_800CBDD4;
 extern int D_800CBDE4;

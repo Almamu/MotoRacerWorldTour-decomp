@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/display.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
@@ -293,7 +294,6 @@ extern int D_800CB3C8;
 extern int D_800CB3D0;
 extern int D_800D5F40;
 extern int D_800D4898;
-extern int gTimerFrameMs; // the frame's time
 extern int D_800CB410;
 extern int D_800C7764;
 extern int D_800D5FD8;

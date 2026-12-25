@@ -5,6 +5,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 #include "langimg/loading.h"
+#include "langimg/timer.h"
 
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
@@ -199,7 +200,6 @@ struct Body29 {
 };
 extern int *D_800CB2F4;
 void func_8003491C(int *a, Bk29 *b);
-extern int gTimerRunTime;
 void *func_8008C500(void *a, Game29 *g, int b, Bk29 *k, void *e);
 void *func_8008C678(void *a, Game29 *g, Vector3 *v, int n);
 void func_8008BCB0(void *c, Ply29 *p, Body29 *m, Bk29 *b, Vector3 *v, Game29 *g);

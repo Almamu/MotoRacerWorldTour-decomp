@@ -51,6 +51,9 @@ struct Timer {
 extern int gClockMs[]; // the clock (read split: an array used as [0])
 extern int gTimerRefs[];
 extern Timer gTimer;
+// gTimer declared small (an int), so its address is one la (chunks 25, 33:
+// as the 0x60-byte Timer, their code differs)
+extern int gTimerSmall asm("gTimer");
 // gTimer's fields, as other chunks read them
 extern int gTimerRunTime;
 extern int gTimerGameTime;
@@ -58,6 +61,9 @@ extern int gTimerFrameMs;
 extern int gTimerFrames;
 extern int gTimerFps;
 extern TimerTime gTimerNow;
+// gTimerNow read as the word it is, its time and flag together (chunks 28,
+// 36c: their shifts and masks of the word don't match as the bit-fields)
+extern int gTimerNowWord asm("gTimerNow");
 extern int gTimerElapsed;
 extern int gTimerRawMs;
 extern int gTimerFrameRate;

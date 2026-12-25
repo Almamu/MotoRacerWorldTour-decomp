@@ -383,7 +383,7 @@ so the scheduler or register allocation moves it, not the source.
     the `D_800C8504` read, so the preheader's copies come out in the
     original's order (`t2`, `t4`, `t5`, `t6`: loop.c moves the movables in
     the order of their first use);
-  - the frame's time read as a struct's field (`D_800D60FC_s.m_00`, an
+  - the frame's time read as a struct's field (`gTimerGameTimeBox.m_00`, an
     `__asm__` alias declared beside the `int`), and `o->m_78` stored
     before `o->m_7C`. A plain `int` load can't alias the object's
     `MEM_IN_STRUCT_P` stores as far as GCC 2.91's alias rules go, so

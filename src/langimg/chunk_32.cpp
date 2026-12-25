@@ -6,6 +6,7 @@
 #include "langimg/display.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -196,10 +197,6 @@ struct Hud32 {
     } m_98[3];
     s8 m_C8;
 };
-struct Time32 {
-    int m_t : 30;
-    u32 m_f : 2;
-};
 struct Flags32 {
     u32 b0 : 1;
     u32 b1 : 1;
@@ -317,8 +314,6 @@ extern int D_800D5F38;
 extern int D_800D5F40;
 extern int D_800D5FD4;
 extern int D_800D5FD8;
-extern Time32 gTimerNow;
-extern int gTimerElapsed;
 
 extern Own32 *D_800CAE80;
 extern void *D_800C8A00;

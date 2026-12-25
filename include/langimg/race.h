@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/cobjet.h"
+#include "langimg/timer.h"
 
 extern "C" {
 
@@ -229,7 +230,6 @@ void func_8001CBA0(RaceSort *t, RaceEntry *e);
 void func_8001B84C(RaceSort *t, RaceWorld *w);
 void func_8001B974(RaceSort *t, int i, RaceWorld *w, int a);
 RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w);
-extern int gTimerGameTime; // the time
 void func_8001CF34(RaceSort *t);
 extern int D_800CB42C;
 int func_8001D018(Track *t, RacePos *a, RacePos *b);

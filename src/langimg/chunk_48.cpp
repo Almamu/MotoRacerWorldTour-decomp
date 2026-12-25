@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -105,7 +106,6 @@ struct Game48 {
     Run48 *m_378;
 };
 extern Game48 *gRace;
-extern int gTimerFrameMs; // the frame's time
 // What an object is set up from
 struct Src48 {
     u8 m_00[0x3C];
@@ -143,13 +143,12 @@ struct Group48 {
     int m_50;
 };
 
-extern int gTimerGameTime;
 // The time read as a struct's field: func_80072A3C's load then may alias the object's stores and
 // stays above them, as the original's (read as a plain int, GCC schedules it after them).
-struct Time48 {
+struct Box48 {
     int m_00;
 };
-extern Time48 D_800D60FC_s __asm__("gTimerGameTime");
+extern Box48 gTimerGameTimeBox __asm__("gTimerGameTime");
 extern int D_800C872C; // tables, declared small (chunk_37's case)
 extern int D_800C84EC;
 extern int D_800C860C;
@@ -910,7 +909,7 @@ void func_800728E0(Obj48 *o, Src48 *q, int unused, int k, Def48 *t, int a, int n
  * the distances and the span, its first one from now; placed on the track
  * with prev, given a random colour. */
 void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c) {
-    int now = D_800D60FC_s.m_00;
+    int now = gTimerGameTimeBox.m_00;
     int span;
     int i, j;
     int *t;

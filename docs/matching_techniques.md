@@ -810,9 +810,9 @@ at each position.
   (`MEM_IN_STRUCT_P` with a varying address), so sched1 may move the
   global's load past the stores, and with nothing using it in the block
   it sinks to the block's end. When the original loads the global early,
-  among the first stores, read it through a struct alias: `struct Time48
-  { int m_00; }; extern Time48 D_800D60FC_s __asm__("gTimerGameTime");`, then
-  `now = D_800D60FC_s.m_00;`. In a struct, it may alias the stores and
+  among the first stores, read it through a struct alias: `struct Box48
+  { int m_00; }; extern Box48 gTimerGameTimeBox __asm__("gTimerGameTime");`, then
+  `now = gTimerGameTimeBox.m_00;`. In a struct, it may alias the stores and
   stays above them. chunk_48's `func_80072A3C` (14 off to matching; no
   place of the plain read in the source moved it).
 - **A last store's place moves the whole function's registers.**

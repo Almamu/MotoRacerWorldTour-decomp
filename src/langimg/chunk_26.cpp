@@ -2,6 +2,7 @@
 #include "stdarg.h"
 #include "langimg/display.h"
 #include "langimg/module.h"
+#include "langimg/timer.h"
 
 /* What runs the modules (module.h): the list of them, their messages and
  * each frame (func_80045A7C), and CModuleMenu's constructor and first methods;
@@ -186,12 +187,7 @@ struct Msg26 {
     int m_30[8];
 };
 
-struct Time26 {
-    int m_t : 30;
-    u32 m_f : 2;
-};
 extern "C" {
-extern Time26 gTimerNow;
 CModule *func_80048A2C(void *p);
 CModule *func_800404D0(void *p);
 }

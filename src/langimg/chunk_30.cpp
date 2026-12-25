@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
+#include "langimg/timer.h"
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
@@ -159,7 +160,6 @@ extern int D_800CA7D8;          // a racer object, addressed as one la
 extern int D_800CA934;
 void func_8001D23C(void *r, int a, int b, int c, int d);
 
-extern int gTimerFrameRate; // the frame's time
 int func_8004C9D0(Own30 *o, int i);
 int func_8004CB5C(Own30 *o, int i);
 void func_8004CD5C(Own30 *o, int i);
@@ -275,7 +275,6 @@ extern Own30 *gRace; // the race
 extern int D_800D5F38;
 extern int D_800D5F40;
 extern int D_800D49A4;
-extern int gTimerFrameMs;
 extern int D_800CB2F0;
 int func_8006BBC4(Cam30::AnimChan30 *c, int dt);
 void func_8006BB9C(Cam30::AnimChan30 *c, int v);

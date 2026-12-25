@@ -5,9 +5,6 @@
 #include "langimg/module.h"
 #include "langimg/timer.h"
 
-// gTimer declared small, so its address is one la
-extern "C" int gTimerSmall asm("gTimer");
-
 /* A list of six entries, a class keeping five globals, an array of eight
  * items (docs/matching/issue-26-langimg-chunk25.md) */
 
