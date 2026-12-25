@@ -148,7 +148,7 @@ What placed it:
   doesn't: it is written out flat). The spin's matrix in cases 1 and 2
   comes from an inline that writes through a pointer (`SpinM18(&r, o)`:
   its own matrix, then one copy), returning it by value added a second
-  copy. The angles from `func_800984A0` returned by value from an inline
+  copy. The angles from `MatAnglesXYZ` returned by value from an inline
   into a local (`SVECTOR d = Angles18(m)`: the local at 0x120, the inline's
   at 0x128). The turn matrix is the same local as the spin's (one slot,
   `Kick18` writing into it).

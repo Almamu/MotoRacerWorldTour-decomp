@@ -33,11 +33,11 @@ void MatRotationV(MATRIX *m, SVECTOR *r);
 void MatTranspose(MATRIX *d, MATRIX *s);
 void MatInvert(MATRIX *m);
 MATRIX *MatInverse(MATRIX *d, MATRIX *s);
-MATRIX *MatLookAlong(MATRIX *m, MATRIX *s); // along s's third column, y up
-MATRIX *MatRotationY(MATRIX *m, MATRIX *s); // about y, from s's direction
-SVECTOR *MatAngles(MATRIX *m, SVECTOR *r);
-SVECTOR *func_800984A0(MATRIX *m, SVECTOR *r); // the angles, through the cosine of y
-MATRIX *MatMulGte(MATRIX *n, MATRIX *out);     // the GTE's rotation times n
+MATRIX *MatLookAlong(MATRIX *m, MATRIX *s);   // along s's third column, y up
+MATRIX *MatRotationY(MATRIX *m, MATRIX *s);   // about y, from s's direction
+SVECTOR *MatAngles(MATRIX *m, SVECTOR *r);    // a rotation's angles, as Ry Rx Rz
+SVECTOR *MatAnglesXYZ(MATRIX *m, SVECTOR *r); // as Rx Ry Rz (through y's cosine)
+MATRIX *MatMulGte(MATRIX *n, MATRIX *out);    // the GTE's rotation times n
 MATRIX *MatMul(MATRIX *m, MATRIX *n, MATRIX *out);
 Vector3 *VecRotate(MATRIX *m, Vector3 *v, Vector3 *out); // v through m's rotation
 Vector3 *VecRotateGte(Vector3 *v, Vector3 *out);         // through the GTE's
@@ -45,7 +45,7 @@ Quaternion *QuatFromAxis(Quaternion *q, Vector3 *axis,
                          int a); // the rotation by a about axis (4.12)
 void QuatRotate(Quaternion *q, Vector3 *o, Vector3 *v);
 void QuatMatrix(Quaternion *q, MATRIX *m);
-int func_80098CE4(void);
+int RandTimeSeed(void); // a seed: the time plus 0x12345678
 void RandSeed(int i, int v);
 int Rand(int i); // slot i's next number, 0 to 0x7FFF
 void VecMin(Vector3 *a, Vector3 *b);

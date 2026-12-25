@@ -13,10 +13,6 @@
  * (docs/matching/issue-66-langimg-chunk65.md). */
 
 extern "C" {
-// A vector of three words
-struct Vec65 {
-    int x, y, z;
-};
 // A point of the model, 8 bytes
 struct Pt65 {
     short m_00[4];
@@ -41,7 +37,6 @@ void BackdropDrawTris(void *o, Pt65 *v, BackdropFace *f, int n);
 void BackdropDrawQuads(void *o, Pt65 *v, BackdropFace *f, int n);
 void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d);
 void RndProjectVertex(VtxP65 *v, Pt65 *p);
-void VecShiftTo22Bits(Vec65 *v);
 }
 
 // The rotation, from a matrix's first 5 words, through $v0 and $v1
@@ -1292,16 +1287,16 @@ void RndDrawEdges(RenderVertex *v, int n) {
 // Each component shifted in place in both branches: the branches' identical
 // stores are cross-jumped into one tail, as the original's. With the shifted
 // values in locals and stored once after the if, x and z took other registers.
-void VecShiftTo22Bits(Vec65 *v) {
+void VecShiftTo22Bits(Vector3 *v) {
     int n;
     int t;
 
-    GTE_LZC(n, v->x);
-    GTE_LZC(t, v->y);
+    GTE_LZC(n, v->vx);
+    GTE_LZC(t, v->vy);
     if (t < n) {
         n = t;
     }
-    GTE_LZC(t, v->z);
+    GTE_LZC(t, v->vz);
     if (t < n) {
         n = t;
     }
@@ -1310,13 +1305,13 @@ void VecShiftTo22Bits(Vec65 *v) {
         n -= 10;
         if (n < 0) {
             n = -n;
-            v->x <<= n;
-            v->y <<= n;
-            v->z <<= n;
+            v->vx <<= n;
+            v->vy <<= n;
+            v->vz <<= n;
         } else if (n > 0) {
-            v->x >>= n;
-            v->y >>= n;
-            v->z >>= n;
+            v->vx >>= n;
+            v->vy >>= n;
+            v->vz >>= n;
         }
     }
 }

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "gte.h"
 #include "langimg/vecmath.h"
+#include "langimg/script.h"
 
 /* Matrices and vectors: transposes, inverses, angles, minima (docs/matching/issue-68-langimg-chunk67.md) */
 
@@ -36,48 +37,6 @@ extern SinCos67 gSinCosTable[];
 extern u16 gAcosTable[]; // an arc cosine table
 int ratan2(long y, long x);
 void func_8009793C(void);
-// A script's value or operation (8 bytes): the value or its address, the
-// operation, the value's kind (1 a function, 2 a variable's address, 3 and
-// 4 a constant)
-struct Ent67 {
-    int m_00;
-    u16 m_04;
-    u16 m_06;
-    Ent67() {
-        m_00 = 0;
-        m_04 = 0;
-        m_06 = 0;
-    }
-    ~Ent67() {
-    }
-};
-// A variable's slot (8 bytes): set once written
-struct Slot67 {
-    int m_00;
-    int m_04;
-};
-// The script's variables: their values and slots
-struct Vars67 {
-    int *m_00;
-    Slot67 *m_04;
-    u8 m_08[0xC];
-    int m_14; // how many
-};
-// A function called by a script
-struct Fn67 {
-    u8 m_00[0x20];
-    int (*m_20)(int a, int *args, int n);
-    int m_24;
-    int m_28; // its arguments
-};
-// A script: its operations and variables
-struct Script67 {
-    Ent67 *m_00;
-    int m_04; // the error
-    int m_08; // how many operations
-    Vars67 *m_0C;
-};
-int func_80097128(Script67 *s);
 // Codegen: MatLookAt and MatLookAlong match only with these declared void
 // (their results unused; vecmath.h has them returning d)
 void VecCrossV(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecCross");
@@ -102,8 +61,8 @@ static inline void VecCopyL67(Vector3 *d, Vector3 *s) {
 }
 
 // The variable slot of an address, or 0
-static inline Slot67 *Slot67Of(Vars67 *v, int *p) {
-    Slot67 *r = 0;
+static inline ScriptSlot *Slot67Of(ScriptVars *v, int *p) {
+    ScriptSlot *r = 0;
 
     if (p >= v->m_00 && p < v->m_00 + v->m_14) {
         r = &v->m_04[p - v->m_00];
@@ -111,10 +70,10 @@ static inline Slot67 *Slot67Of(Vars67 *v, int *p) {
     return r;
 }
 
-int func_80097128(Script67 *s) {
+int ScriptEval(Script *s) {
     int vals[256];
     int n = 0;
-    Ent67 ents[256];
+    ScriptOp ents[256];
     int i;
     int v;
     u16 t;
@@ -123,14 +82,14 @@ int func_80097128(Script67 *s) {
     for (i = 0; i < s->m_08; i++) {
         if (s->m_00[i].m_04 != 0 && s->m_00[i].m_04 != 18) {
             if (ents[n - 1].m_06 == 2) {
-                Slot67 *sl = Slot67Of(s->m_0C, (int *)ents[n - 1].m_00);
+                ScriptSlot *sl = Slot67Of(s->m_0C, (int *)ents[n - 1].m_00);
 
                 if (sl && !sl->m_04) {
                     goto unset;
                 }
             }
             if ((u32)(s->m_00[i].m_04 - 2) >= 2 && ents[n - 2].m_06 == 2) {
-                Slot67 *sl = Slot67Of(s->m_0C, (int *)ents[n - 2].m_00);
+                ScriptSlot *sl = Slot67Of(s->m_0C, (int *)ents[n - 2].m_00);
 
                 if (sl && !sl->m_04) {
                     goto unset;
@@ -157,13 +116,13 @@ int func_80097128(Script67 *s) {
             break;
         case 1:
             if (s->m_00[i].m_06 == 1) {
-                Fn67 *f = (Fn67 *)s->m_00[i].m_00;
+                ScriptFn *f = (ScriptFn *)s->m_00[i].m_00;
                 int r = f->m_20(f->m_24, (int *)((n << 2) + (int)vals), f->m_28);
                 int k;
 
-                vals[n - ((Fn67 *)s->m_00[i].m_00)->m_28] = r;
+                vals[n - ((ScriptFn *)s->m_00[i].m_00)->m_28] = r;
                 k = n + 1;
-                n = k - ((Fn67 *)s->m_00[i].m_00)->m_28;
+                n = k - ((ScriptFn *)s->m_00[i].m_00)->m_28;
             }
             break;
         case 18:
@@ -178,7 +137,7 @@ int func_80097128(Script67 *s) {
             if (t == 3) {
             set:
                 int x = vals[n - 1];
-                Slot67 *sl;
+                ScriptSlot *sl;
 
                 ents[0].m_04 = 0;
                 switch (ents[0].m_06) {
@@ -821,8 +780,9 @@ SVECTOR *MatAngles(MATRIX *m, SVECTOR *r) {
     return r;
 }
 
-/* The angles of a rotation matrix, the other way (through the cosine of y). */
-SVECTOR *func_800984A0(MATRIX *m, SVECTOR *r) {
+/* The angles of a rotation matrix, as Rx Ry Rz (MatAngles' are Ry Rx Rz): y from m[0][2]
+ * (its sine), x and z through its cosine. */
+SVECTOR *MatAnglesXYZ(MATRIX *m, SVECTOR *r) {
     int a = m->m[0][2];
     int c = MathSqrt(0x1000000 - a * a);
     int y;
@@ -1110,7 +1070,7 @@ void QuatMatrix(Quaternion *q, MATRIX *m) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_67", QuatMatrix);
 #endif
 
-int func_80098CE4(void) {
+int RandTimeSeed(void) {
     return D_800D6124.m_t + 0x12345678;
 }
 

@@ -655,7 +655,7 @@ void func_8005A59C(Own36 *o) {
 
     o->m_358 = 1;
     if (!o->m_304) {
-        D_800C8DBC = func_80098CE4();
+        D_800C8DBC = RandTimeSeed();
     }
     RandSeed(1, D_800C8DBC);
     if (!o->m_B8) {

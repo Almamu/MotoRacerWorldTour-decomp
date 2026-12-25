@@ -30,7 +30,7 @@ glabel func_8005A59C
     /* 48DD0 8005A5C0 01001024 */  addiu      $s0, $zero, 0x1
     /* 48DD4 8005A5C4 05004014 */  bnez       $v0, .L8005A5DC
     /* 48DD8 8005A5C8 580390AE */   sw        $s0, 0x358($s4)
-    /* 48DDC 8005A5CC 3963020C */  jal        func_80098CE4
+    /* 48DDC 8005A5CC 3963020C */  jal        RandTimeSeed
     /* 48DE0 8005A5D0 00000000 */   nop
     /* 48DE4 8005A5D4 0D80013C */  lui        $at, %hi(D_800C8DBC)
     /* 48DE8 8005A5D8 BC8D22AC */  sw         $v0, %lo(D_800C8DBC)($at)

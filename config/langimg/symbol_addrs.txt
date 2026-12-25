@@ -213,6 +213,8 @@ gDisplayTable = 0x800CBC94;
 // division and square roots, matrices (rotations, inverses, products through
 // the GTE), quaternions, random numbers, and the vectors' operators (Vector3,
 // fixed point 4.12 where "Fix", sh bits of fraction where "Shift"). Plain names.
+// chunk_67's script evaluator first (include/langimg/script.h)
+ScriptEval = 0x80097128; // type:func
 MathDiv64 = 0x80097944; // type:func
 MathShlDiv = 0x80097A68; // type:func
 MathSqrt = 0x80097AC8; // type:func
@@ -226,6 +228,7 @@ MatInverse = 0x80098178; // type:func
 MatLookAlong = 0x80098224; // type:func
 MatRotationY = 0x80098354; // type:func
 MatAngles = 0x80098418; // type:func
+MatAnglesXYZ = 0x800984A0; // type:func
 MatMulGte = 0x800985A8; // type:func
 MatMul = 0x80098674; // type:func
 VecRotate = 0x80098768; // type:func
@@ -233,6 +236,7 @@ VecRotateGte = 0x8009887C; // type:func
 QuatFromAxis = 0x80098968; // type:func
 QuatRotate = 0x800989DC; // type:func
 QuatMatrix = 0x80098BD8; // type:func
+RandTimeSeed = 0x80098CE4; // type:func
 RandSeed = 0x80098D04; // type:func
 Rand = 0x80098D1C; // type:func
 VecMin = 0x80098DD4; // type:func

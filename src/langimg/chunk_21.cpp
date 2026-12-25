@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/script.h"
 #include "langimg/cobjet.h"
 #include "langimg/seq.h"
 #include "psyq.h"
@@ -118,9 +119,9 @@ struct Menu21 {
     short m_00; // its kind
     u16 m_02;   // flags: bits 0-3 its state
     u8 m_04[4];
-    char m_08[0x28];    // its name
-    struct Act21 *m_30; // its actions (16 bytes each)
-    int m_34;           // how many
+    char m_08[0x28]; // its name
+    Script *m_30;    // its actions
+    int m_34;        // how many
     u8 m_38[6];
     s8 m_3E, m_3F, m_40, m_41, m_42;
     u8 m_43[5];
@@ -133,9 +134,6 @@ struct Menu21 {
     s8 m_68;
     u8 m_69;
     s8 m_6A;
-};
-struct Act21 {
-    u8 m_00[0x10];
 };
 // An event: its menus
 struct Ev21 {
@@ -205,7 +203,6 @@ void func_8003CDEC(Scene21 *s, Ev21 *e);
 extern char D_800C4E0C[];
 void func_800A22F8(int a);
 void func_8003762C(Menu21 *m, Item21 *it, Ev21 *e, int a);
-int func_80097128(void *p);
 void *func_8003AB24(Item21 *it, int g, int a, int b, int c, int d, int e);
 void func_80039E74(Item21 *it, int a);
 int sprintf(char *s, const char *f, ...);
@@ -1017,7 +1014,7 @@ void func_8003CDEC(Scene21 *s, Ev21 *e) {
     s->m_A94 &= ~0x100;
     if (m->m_30) {
         for (i = 0; i < m->m_34; i++) {
-            func_80097128(&m->m_30[i]);
+            ScriptEval(&m->m_30[i]);
         }
     }
     {
