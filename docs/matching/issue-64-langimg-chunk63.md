@@ -289,7 +289,7 @@ parked.
   stays above `size`'s: 4 references to 3, as each asm input counts twice),
   `w` from `sc`, `size` set or used in a `do { } while (0)` (the latter
   breaks the frame), the packet table's `s->m_08`/`m_0C` stores after
-  `D_800C8C70`'s load (the original's order only through `sub.` directly,
+  `gPacketNext`'s load (the original's order only through `sub.` directly,
   which then addresses them from `$sp`), and single `swap`, `split` and
   `dowhile` sweeps after these.
 - Why `m` gets `$t1` and `size` `$t0` in the original isn't clear: no
@@ -322,7 +322,7 @@ parked.
   assembler's `$at`); the tables' pointers set in the depth block (the
   original's hoisting order, `0x09000000` first, but CSE folds the
   constants into the adds, whose operands then swap: 37); the packet
-  table's `0x100`/`0x80` stores after `D_800C8C70`'s load (the scheduler
+  table's `0x100`/`0x80` stores after `gPacketNext`'s load (the scheduler
   still puts them first, also with the global read through a one-element
   array alias; through `sub.` it keeps them after but addresses them
   from `$sp`); `w` from `sc` (CSE puts `scale` back) and `scale`'s copy
@@ -359,14 +359,14 @@ parked.
   in `$t0` for `$v1` and the second quotient in `$v0` for `$v1`, the
   scratchpad base's `lui` in `$a2` for `$a1` with `a->m_00`, `sh`, `pts`
   and `last - 1` one register off around it, and the packet table's
-  `0x100` stored before `D_800C8C70`'s load.
+  `0x100` stored before `gPacketNext`'s load.
 - Tried, no better: every order of the 0x3F0 store, `pts`, the scale's
   `do { } while (0)`, the 0x3F4 store and `bias` (480 variants, the
   `do`s on and off, `spad` set at the top or just before), `spad` set at
   any place or as an `int *` (it's a constant: no change at all; the loop
   reading 0x3F0/0x3F4 through the face block's `sp` is the same), `i`'s
   sum in four forms at six places, the packet table's two stores at every
-  place in `D_800C8C70`'s block or through `sub.` (the scheduler moves
+  place in `gPacketNext`'s block or through `sub.` (the scheduler moves
   them first whatever the order: it knows `s` is the frame). A 35-minute
   permuter run at `-j1` (score 1810 to 1180) only copied `pts` through a
   second variable, which moves the frame in the real build.
@@ -405,7 +405,7 @@ parked. The method: the regprio dumps (`tools/regprio.py --local
   way round; with both before, the registers move (24 or more). The
   `do { } while (0)` around `s = &sub` is no longer needed.
 - **The `0x100` store** (still left). sched1's ready lists
-  (`-fsched-verbose=4`) show `D_800C8C70`'s load at the top priority
+  (`-fsched-verbose=4`) show `gPacketNext`'s load at the top priority
   (`7f000001`: it sets a register used later, set once), so it's placed
   just above its uses, below both packet stores (priority 1), and sched2
   then keeps the order (after reload the store through `$s1` may alias
@@ -436,8 +436,8 @@ parked. The method: the regprio dumps (`tools/regprio.py --local
 `AnimDrawKind1` 17 to 14 aligned, `AnimDrawKind1Lit` 98 to 95, both still
 parked (chunk_62's `AnimDrawKind0` 256 to 251 with the same C).
 
-- **`D_800C8C70` loaded into the division's constant `c`** (16 to 14 with
-  the next): `c = 0x100000; k = c / (r * 2); ... c = (int)D_800C8C70;
+- **`gPacketNext` loaded into the division's constant `c`** (16 to 14 with
+  the next): `c = 0x100000; k = c / (r * 2); ... c = (int)gPacketNext;
   s->m_00 = (u_long *)c; ... ClearOTagR((u_long *)c, 0x200);`. Set twice,
   so sched1 no longer gives the load `birthing_insn_p`'s top priority and
   it stays above the `0x100`/`0x80` stores, as the original's. Its lives

@@ -164,7 +164,7 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   clock has the bit of the racer's lap. With both ends the same it calls
   `func_800826BC` instead. The racers are `Field57`'s (`g->m_378`), so
   `Rider57` gained the fields at 0x10, 0x14 and 0x38. Each packet's link and
-  bump are in their own branch (`ADD_PRIM57_E`, then `D_800C8C70 += n`):
+  bump are in their own branch (`ADD_PRIM57_E`, then `gPacketNext += n`):
   the original copies the packet pointer before a cross-jumped bump, and
   with the bump after the `if` GCC loaded the pointer again. What's left is
   the loop's registers. The original reaches the racers' fields through
@@ -289,7 +289,7 @@ each kept swap checked to keep the meaning):
 
 - `func_80083618` from 80 off (57 aligned) to 63 (50): five statements in
   `do { } while (0)` (the box's `left`, two corners, the draw mode, `ot`)
-  and `p = (u32 *)D_800C8C70;` above the `ADD_PRIM57` that only reads it.
+  and `p = (u32 *)gPacketNext;` above the `ADD_PRIM57` that only reads it.
 - `func_80084B1C` from 99 off (34 aligned) to 67 (28): the scale's call
   and the warning's flag in `do { } while (0)`, and two pairs of stores to
   different globals swapped.
@@ -548,7 +548,7 @@ each kept swap checked to keep the meaning):
 - The aliasing sweep (each scalar global a parked function reads, read as
   an array element `G_a[0]`, one at a time and all together): no change
   in `func_8008388C` (already done) or `func_80084E1C`; `func_80083618`'s
-  `D_800C8C70` 23 to 25.
+  `gPacketNext` 23 to 25.
 
 ## Group 5z
 
@@ -618,9 +618,9 @@ each kept swap checked to keep the meaning):
   the read goes (before `fh`, in the arm, at the top), so not kept.
 - `func_80083618` from 23 aligned to 22 (39 to 30 by position): the
   permuter's best (935 to 775) used the packet pointer from before the
-  first `ADD_PRIM57` instead of reading `D_800C8C70` again after it (the
+  first `ADD_PRIM57` instead of reading `gPacketNext` again after it (the
   asm doesn't change the global); written plainly, the second `p =
-  (u32 *)D_800C8C70;` goes. The rest of its change (a copy of `left`) is
+  (u32 *)gPacketNext;` goes. The rest of its change (a copy of `left`) is
   noise. 30 minutes, 20,000 iterations.
 
 ## Group 5ad: the permuter at -j1

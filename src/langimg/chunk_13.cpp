@@ -645,7 +645,7 @@ int func_8002CED4(Bike *b, Vector3 *v, Vector3 n, int k, int f) {
         }
         y = v->vy;
         d = h - y;
-        if (D_800C5E14->m_378->m_10->m_state == 6) {
+        if (gRace->m_378->m_10->m_state == 6) {
             if (d > 0x10000) {
                 d -= 0x10000;
             } else {

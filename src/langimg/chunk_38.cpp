@@ -273,9 +273,9 @@ struct Bump38 {
 };
 
 extern int D_800CAE80;
-extern int D_800C5E14;
+extern int gRace;
 extern int D_800D5F6C, D_800D5F38, D_800D5F44, D_800D5EC0, D_800D5EC4;
-extern int D_800C873C, D_800C4938, D_800C8C68, D_800CBE90, D_800CBE94;
+extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;
 extern int D_800CAE90, D_800CB0A0; // tables, each addressed as one la
 extern int D_800D5E70[];
 extern u8 D_800D5394[][0x98], D_800D53E0[][0x98];
@@ -421,7 +421,7 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
     int i, n;
     Run38 *run;
 
-    D_800C5E14 = D_800CAE80;
+    gRace = D_800CAE80;
     if (D_800D5F6C == 2) {
         if (o->m_2FC && func_8004AB7C(o->m_2FC) && func_8005E000(o, o->m_2FC)) {
             *o->m_308 = o->m_2FC->m_F0;
@@ -435,7 +435,7 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
     D_800D5EC4 = 0;
     D_800C873C = o->m_70;
     D_800C4938 = (int)o->m_74;
-    D_800C8C68 = o->m_78;
+    gModels = o->m_78;
     D_800CBE90 = o->m_7C;
     o->m_2F8 = 0;
     D_800CBE94 = o->m_80;
@@ -628,7 +628,7 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
     if (o->m_484) {
         func_80086A50(o->m_484, 20, 150);
     }
-    D_800C5E14 = 0;
+    gRace = 0;
     ((void (*)(Own38 *))func_8005F0D4)(o);
     func_8006DF68();
     return r;
@@ -1051,12 +1051,12 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
             func_80099D48(&back, 5);
             hit = func_8005EE48(o, b);
             if (m->m_61 && hit) {
-                func_800634BC(m, ((Own38 *)D_800C5E14)->m_C6C);
+                func_800634BC(m, ((Own38 *)gRace)->m_C6C);
             }
             i = func_8001B350(m->m_22C, &front);
             if (i != -1) {
                 if (m->m_61 && i >= 0) {
-                    func_800634BC(m, ((Own38 *)D_800C5E14)->m_C6C);
+                    func_800634BC(m, ((Own38 *)gRace)->m_C6C);
                     VecCopyL38(&front, &m->m_234);
                     func_80099D48(&front, 5);
                     func_8001B350(m->m_22C, &front);
@@ -1082,7 +1082,7 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
             i = func_8001B350(m->m_230, &back);
             if (i != -1) {
                 if (m->m_61 && i >= 0) {
-                    func_800634BC(m, ((Own38 *)D_800C5E14)->m_C6C);
+                    func_800634BC(m, ((Own38 *)gRace)->m_C6C);
                     VecCopyL38(&front, &m->m_234);
                     func_80099D48(&front, 5);
                     VecCopyL38(&back, &m->m_240);
@@ -1111,7 +1111,7 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
             at = m->m_64;
             i = func_8001B350(m->m_220, &at);
             if (m->m_61 && i >= 0) {
-                func_800634BC(m, ((Own38 *)D_800C5E14)->m_C6C);
+                func_800634BC(m, ((Own38 *)gRace)->m_C6C);
                 VecCopyL38(&front, &m->m_234);
                 func_80099D48(&front, 5);
                 VecCopyL38(&back, &m->m_240);

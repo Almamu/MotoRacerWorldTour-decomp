@@ -107,7 +107,7 @@ struct Cam63 {
     u8 m_60[0xDC];
     Lens63 *m_lens;
 };
-extern Cam63 *D_800C8864;
+extern Cam63 *gCamera;
 // The environment map's texture (chunk_54c's Tex54b) and the light's colours
 struct Tex63 {
     u8 m_00[2];
@@ -121,8 +121,8 @@ extern int D_800CBCBC;
 extern int D_800CBCC0;
 extern u16 D_800CBCCC;
 extern u16 D_800CBCD0;
-extern u8 *D_800C8C70;     // the next free GPU packet
-extern u_long *D_800CBDC0; // the ordering table
+extern u8 *gPacketNext; // the next free GPU packet
+extern u_long *gOt;     // the ordering table
 void ClearOTagR(u_long *ot, int n);
 // The model's own ordering table
 struct Ot63 {
@@ -341,7 +341,7 @@ void AnimDrawKind1(Anim63 *a, MATRIX *m) {
     u_long *p;
     int cnt;
     // The division's constant, then the packet table: set twice, so sched1
-    // keeps D_800C8C70's load above the table's stores (a value set once is
+    // keeps gPacketNext's load above the table's stores (a value set once is
     // sunk to its first use), and dead across the call, so it keeps $a0
     int c;
     int nf;
@@ -352,7 +352,7 @@ void AnimDrawKind1(Anim63 *a, MATRIX *m) {
     GTE_CTC2(0, 27);
     GTE_CTC2(0, 28);
     if (!m) {
-        m = &D_800C8864->m_40;
+        m = &gCamera->m_40;
     }
     GTE_SET_LIGHT_M(m);
     GTE_CTC2(m->t[0], 13);
@@ -387,7 +387,7 @@ void AnimDrawKind1(Anim63 *a, MATRIX *m) {
     // $t0 in both): the loop's references give it the priority to take $t0
     // before m does
     size = MULSHIFT(model->m_size, 0x1199, 12);
-    l = D_800C8864->m_lens;
+    l = gCamera->m_lens;
     scale = sc;
     w = (scale >> 8) * l->m_14;
     // The lens product in a variable of its own, the second quotient back
@@ -428,15 +428,15 @@ void AnimDrawKind1(Anim63 *a, MATRIX *m) {
     near = ((sz - r) * k) >> 12;
     s->m_08 = 0x100;
     s->m_0C = 0x80;
-    c = (int)D_800C8C70;
+    c = (int)gPacketNext;
     s->m_00 = (u_long *)c;
-    D_800C8C70 = (u8 *)((u_long *)c + 0x200);
+    gPacketNext = (u8 *)((u_long *)c + 0x200);
     ClearOTagR((u_long *)c, 0x200);
-    e = D_800CBDC0 + z0;
+    e = gOt + z0;
     *s->m_00 = *e;
     *e = (u_long)(s->m_00 + 0x1FF) & 0xFFFFFF;
     cnt = 0;
-    p = (u_long *)D_800C8C70;
+    p = (u_long *)gPacketNext;
     s->m_10 = near - 0x80;
     s->m_04 = s->m_00;
     ot = sub.m_04;
@@ -660,7 +660,7 @@ void AnimDrawKind1(Anim63 *a, MATRIX *m) {
         } while (--i >= 0);
     }
     a->m_drawn = cnt;
-    D_800C8C70 = (u8 *)p;
+    gPacketNext = (u8 *)p;
     GTE_CTC2(zsf3, 29);
     GTE_CTC2(zsf4, 30);
 }
@@ -736,7 +736,7 @@ void AnimDrawKind1Lit(Anim63 *a, MATRIX *m) {
     GTE_CTC2(0, 27);
     GTE_CTC2(0, 28);
     if (!m) {
-        m = &D_800C8864->m_40;
+        m = &gCamera->m_40;
     }
     GTE_SET_LIGHT_M(m);
     GTE_CTC2(m->t[0], 13);
@@ -778,7 +778,7 @@ void AnimDrawKind1Lit(Anim63 *a, MATRIX *m) {
     pts = model->m_points;
     // size is the face loop's packet size too, as AnimDrawKind1's
     size = MULSHIFT(model->m_size, 0x1199, 12);
-    l = D_800C8864->m_lens;
+    l = gCamera->m_lens;
     scale = sc;
     w = (scale >> 8) * l->m_14;
     // The lens product and its quotients as AnimDrawKind1's
@@ -818,15 +818,15 @@ void AnimDrawKind1Lit(Anim63 *a, MATRIX *m) {
     near = ((sz - r) * k) >> 12;
     s->m_08 = 0x100;
     s->m_0C = 0x80;
-    c = (int)D_800C8C70;
+    c = (int)gPacketNext;
     s->m_00 = (u_long *)c;
-    D_800C8C70 = (u8 *)((u_long *)c + 0x200);
+    gPacketNext = (u8 *)((u_long *)c + 0x200);
     ClearOTagR((u_long *)c, 0x200);
-    e = D_800CBDC0 + z0;
+    e = gOt + z0;
     *s->m_00 = *e;
     *e = (u_long)(s->m_00 + 0x1FF) & 0xFFFFFF;
     cnt = 0;
-    p = (u_long *)D_800C8C70;
+    p = (u_long *)gPacketNext;
     s->m_10 = near - 0x80;
     s->m_04 = s->m_00;
     ot = sub.m_04;
@@ -1144,7 +1144,7 @@ void AnimDrawKind1Lit(Anim63 *a, MATRIX *m) {
         }
         } while (--i >= 0);
     }
-    D_800C8C70 = (u8 *)p;
+    gPacketNext = (u8 *)p;
     a->m_drawn = cnt;
     GTE_CTC2(zsf3, 29);
     GTE_CTC2(zsf4, 30);

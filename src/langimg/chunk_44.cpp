@@ -271,8 +271,8 @@ struct Grp44 {
 struct RECT44 {
     short x, y, w, h;
 };
-extern u8 *D_800C8C70;  // the next free GPU packet
-extern u32 *D_800CBDC0; // the ordering table
+extern u8 *gPacketNext; // the next free GPU packet
+extern u32 *gOt;        // the ordering table
 void func_8009574C(int h, RECT44 *r);
 void func_8006B134(Grp44 *g);
 // ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
@@ -1244,7 +1244,7 @@ void func_8006B134(Grp44 *g) {
         func_8009574C(h, &r);
         r.h += r.y;
         r.w = g->m_1C->m_0C + g->m_1C->m_10;
-        p = (u32 *)D_800C8C70;
+        p = (u32 *)gPacketNext;
         grey = 0x808080; // in a variable: loaded before the code word
         p[0] = 0x08000000;
         p[1] = 0x3A808080;
@@ -1255,19 +1255,19 @@ void func_8006B134(Grp44 *g) {
         p[4] = (u16)r.w | (r.y << 16);
         p[6] = (u16)r.x | (r.h << 16);
         p[8] = (u16)r.w | (r.h << 16);
-        ADD_PRIM44_E(D_800CBDC0 + 1, D_800C8C70);
+        ADD_PRIM44_E(gOt + 1, gPacketNext);
         // The mode packet through a pointer of its own, copied from the reloaded global
-        q = (u32 *)D_800C8C70;
+        q = (u32 *)gPacketNext;
         q[9] = 0x01000000;
         q += 9;
         q[1] = 0xE1000240;
-        D_800C8C70 = (u8 *)q;
-        ADD_PRIM44_E(D_800CBDC0 + 1, q);
+        gPacketNext = (u8 *)q;
+        ADD_PRIM44_E(gOt + 1, q);
         // In a do { } while (0): the pointer then takes $v0 (19 off without)
         do {
             q += 2;
         } while (0);
-        D_800C8C70 = (u8 *)q;
+        gPacketNext = (u8 *)q;
     }
 }
 

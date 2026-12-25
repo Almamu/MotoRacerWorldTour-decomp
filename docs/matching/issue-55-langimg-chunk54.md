@@ -8,7 +8,7 @@ More of chunk_53's drawing through the GTE:
   first two rows scaled by the texture's width and height (`D_800CBCA4`'s
   corners at 0/0xA and 1/0xB) over 32, the translation set from the
   texture's centre (`func_8007F000`);
-- the primitives from one to the end of the frame's (`D_800C8C70`) given
+- the primitives from one to the end of the frame's (`gPacketNext`) given
   a colour through the GTE's depth cueing (`dpcl`, IR0 cleared, the colour
   packed in 15 bits into register 28), each primitive's length from its
   byte at 3 (`func_8007F21C`, parked).

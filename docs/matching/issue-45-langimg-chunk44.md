@@ -129,8 +129,8 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   the pointer it already has in a register (`addu $v0, $t1, $zero`,
   stores at 0x24 and 0x28, then the global stored back and the second
   `ADD_PRIM` through that register), so the C is
-  `p = (u32 *)(D_800C8C70 + 0x24); p[0] = ...; p[1] = ...;
-  D_800C8C70 = (char *)p; ADD_PRIM44(D_800CBDC0 + 1, p);`. With that the
+  `p = (u32 *)(gPacketNext + 0x24); p[0] = ...; p[1] = ...;
+  gPacketNext = (char *)p; ADD_PRIM44(gOt + 1, p);`. With that the
   function has the original's length (128 to 127 built), but its
   registers differ more (44 off), so it isn't applied. What's left is
   register allocation: the packet pointer and the two colour constants
@@ -157,8 +157,8 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 ## Wave 8 (group 3l)
 
 `func_8006B134` matches (36 off). The mode packet through a pointer of
-its own, copied from the reloaded `D_800C8C70`: `q = (u32 *)D_800C8C70;
-q[9] = 0x01000000; q += 9; q[1] = 0xE1000240; D_800C8C70 = (u8 *)q;`,
+its own, copied from the reloaded `gPacketNext`: `q = (u32 *)gPacketNext;
+q[9] = 0x01000000; q += 9; q[1] = 0xE1000240; gPacketNext = (u8 *)q;`,
 then the link on `q` (34 off; one pointer for both packets gave the box
 the mode packet's register). Both links as a statement expression
 (`ADD_PRIM44_E`, ui.h's `ADD_PRIM_E`; 23 off), the last bump `q += 2` in
@@ -298,6 +298,6 @@ differences are the temporaries of the distance's scaling.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_8006B134`'s `do { q += 2; } while (0)`: `q += 2` plain, `D_800C8C70 = (u8 *)(q + 2)`
-  or `&q[2]`, `D_800C8C70 += 8`: 19 off; the ADD_PRIM and the step in one `do` (a macro's
+- `func_8006B134`'s `do { q += 2; } while (0)`: `q += 2` plain, `gPacketNext = (u8 *)(q + 2)`
+  or `&q[2]`, `gPacketNext += 8`: 19 off; the ADD_PRIM and the step in one `do` (a macro's
   shape): 36. Kept.

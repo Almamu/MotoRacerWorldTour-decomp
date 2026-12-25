@@ -125,7 +125,7 @@ extern void *D_800C8D94;
 extern Ent66 *D_800CBE80;
 extern char *D_800CBE84; // the entries' data
 extern int D_800CBE88;
-extern int D_800BF3A0[]; // sines and cosines by angle, two shorts each
+extern int gSinCosTable[]; // sines and cosines by angle, two shorts each
 void func_80096EC8(Plane66 *p, Vector3 *v);
 
 // A named item of a list
@@ -178,7 +178,7 @@ struct Rec66 {
     int m_00, m_04;
 };
 
-extern Game66 *D_800C5E14;
+extern Game66 *gRace;
 int func_80096538(int pos, u32 *buf, int n);
 int func_80096F8C(Plane66 *p, Vector3 *v);
 void *func_800A06AC(char *name, int a, int *size);
@@ -270,7 +270,7 @@ struct View66 {
     Proj66 m_A0;
     int m_F0;
 };
-extern short D_800BA884[];
+extern short gTanTable[];
 long ratan2(long y, long x);
 void func_80095F84(View66 *o);
 int func_80096884(Bits66 *b);
@@ -319,8 +319,8 @@ struct Scr66 {
 };
 extern "C" {
 extern Scr66 *D_800C8D90;
-extern u8 *D_800C8C70;     // the next free GPU packet
-extern u_long *D_800CBDC0; // the ordering table
+extern u8 *gPacketNext; // the next free GPU packet
+extern u_long *gOt;     // the ordering table
 extern u16 gRndSplitLength;
 long SetSp(long sp);
 void WorldDrawObjects(void);
@@ -445,10 +445,10 @@ Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
     int y;
     int z;
     Pt66 *p;
-    Camera *c = D_800C8864;
+    Camera *c = gCamera;
 
     y = -c->m_pos.vy >> 5;
-    p = &D_800C5E14->m_C70->m_pts[i];
+    p = &gRace->m_C70->m_pts[i];
     x = p->m_x << 12;
     z = p->m_z << 12;
     x -= c->m_pos.vx;
@@ -493,9 +493,9 @@ void WorldDraw(void) {
     g->m_x1 = x;
     y += sc->m_0C;
     g->m_y1 = y;
-    g->m_packet = D_800C8C70;
+    g->m_packet = gPacketNext;
     g->m_freeVtx = (void *)0x1F800028;
-    g->m_ot = D_800CBDC0 + 1;
+    g->m_ot = gOt + 1;
     g->m_subdivLeft = 4;
     {
         int a = sc->m_F8;
@@ -509,12 +509,12 @@ void WorldDraw(void) {
     }
     g->m_splitLength = gRndSplitLength;
     g->m_24 = sc->m_EC;
-    r = D_800C5E14->m_378;
+    r = gRace->m_378;
     if (!(r->m_00 & 0xA8)) {
         if (r->m_10->m_52C == 5) {
             g->m_subdivLeft = 5;
         } else {
-            int v = D_800C5E14->m_430;
+            int v = gRace->m_430;
 
             if (v < 9) {
                 if (!(v < 7)) {
@@ -949,11 +949,11 @@ static inline void Proj66Set(Proj66 *p) {
     p->m_30 = p->m_10;
     p->m_2C = p->m_0C;
     p->m_40 = a;
-    t = (p->m_08 << 12) / (D_800BA884[(p->m_10 / 2) & 0xFFF] * 2);
+    t = (p->m_08 << 12) / (gTanTable[(p->m_10 / 2) & 0xFFF] * 2);
     p->m_3C = t;
     p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
     p->m_4C = (p->m_40 * p->m_40) >> 16;
-    p->m_48 = (D_800BA884[(p->m_30 / 2) & 0xFFF] << 8) / D_800BA884[(p->m_34 / 2) & 0xFFF];
+    p->m_48 = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
 }
 
 /* The view's projection given its size, then passed to its owner. */
@@ -1426,7 +1426,7 @@ void func_80096E28(short *a, Vector3 *v, int s) {
     int t = 0;
 
     if (*a >= 0) {
-        t = D_800BF3A0[*a];
+        t = gSinCosTable[*a];
     }
     v->vx = ((t >> 16) << 18) >> (30 - s);
     v->vy = 0;

@@ -64,7 +64,7 @@ struct Obj53 {
     FaceF53 *m_1C; // the faces
 };
 
-extern Camera *D_800C8864;
+extern Camera *gCamera;
 extern int D_800C8904;
 void func_8007ED28(MATRIX *e, Vec53 *v, int a, int b, int c);
 void func_8007C1B8(MATRIX *e, int a);
@@ -87,9 +87,9 @@ struct FaceQ53 {
 void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n);
 void func_8007B870(FaceQ53 *f, SVECTOR *v, int n);
 extern int D_800CA7D8;
-extern int *D_800C8C70; // the next free GPU packet
-extern u32 *D_800CBDC0; // the ordering table
-extern Ot53 *D_800CBDC4;
+extern int *gPacketNext; // the next free GPU packet
+extern u32 *gOt;         // the ordering table
+extern Ot53 *gOtBuffer;
 typedef void (*Draw53)(int a, int b, int n, int c);
 extern int D_800C896C; // the drawing functions (func_8007C780's), declared small as D_800C8908
 typedef void (*DrawF53)(FaceF53 *f, SVECTOR *v, int n);
@@ -165,8 +165,8 @@ struct Face53 {
     u16 m_16;
     u32 m_18; // flags: bits 11-12 the depth's bias, in 32 entries (signed), 30 two-sided
 };
-extern u8 *D_800C8C6C; // the packet buffer
-extern int D_800C8C78; // its size
+extern u8 *gPacketStart; // the packet buffer
+extern int gPacketSize;  // its size
 extern int D_800C88FC;
 void func_8007BB24(Face53 *f, SVECTOR *v, int n);
 // A shaded face: its three colours through a pointer at 8
@@ -190,10 +190,10 @@ void func_8007CEB4(FaceG53 *f, SVECTOR *v, int n, s8 *c);
  * the face's flags) projected, culled and added to the ordering table;
  * semi-transparent faces get their colours halved. */
 void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 12;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 12;
 
-    if (used + n * 8 < D_800C8C78) {
+    if (used + n * 8 < gPacketSize) {
         u32 *p = p0;
         int mask;
         FaceQ53 *g;
@@ -205,7 +205,7 @@ void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
         ORI53(mask, 0xE000);
         i = g->m_00;
         u32 j = g->m_04;
-        u32 *ot = D_800CBDC0;
+        u32 *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *d = v + (j & 0xFFFF);
@@ -215,7 +215,7 @@ void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
         // the last vertex's offset computed in j's register, as the original's
         j >>= 16;
         j <<= 3;
-        len = D_800CBDC4->m_04;
+        len = gOtBuffer->m_04;
         c = (SVECTOR *)((u8 *)v + j);
 
         for (; n != 0; n--) {
@@ -298,22 +298,22 @@ void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 11;
         }
-        D_800C8C70 = (int *)p;
+        gPacketNext = (int *)p;
     }
 }
 
 /* A model's shaded textured triangles (POLY_GT3) projected, culled and added
  * to the ordering table: func_8007BB24's loop with three colours. */
 void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
-    u32 *p = (u32 *)D_800C8C70;
-    int used = (u8 *)p - D_800C8C6C + 4;
+    u32 *p = (u32 *)gPacketNext;
+    int used = (u8 *)p - gPacketStart + 4;
 
-    if (used + n * 9 < D_800C8C78) {
+    if (used + n * 9 < gPacketSize) {
         int mask = 0x7FC7E000;
         FaceG53 *g = f;
         u32 i = g->m_00;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *c = v + g->m_04;
@@ -378,17 +378,17 @@ void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 10;
         }
-        D_800C8C70 = (int *)p;
+        gPacketNext = (int *)p;
     }
 }
 
 /* A model's shaded textured quads (POLY_GT4): func_8007BD1C's loop with four
  * colours. */
 void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 4;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 4;
 
-    if (used + n * 7 < D_800C8C78) {
+    if (used + n * 7 < gPacketSize) {
         u32 *p = p0;
         int mask;
         FaceQ53 *g;
@@ -400,8 +400,8 @@ void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
         ORI53(mask, 0xE000);
         i = g->m_00;
         u32 j = g->m_04;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *d = v + (j & 0xFFFF);
@@ -495,7 +495,7 @@ void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 13;
         }
-        D_800C8C70 = (int *)p;
+        gPacketNext = (int *)p;
     }
 }
 
@@ -506,15 +506,15 @@ void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
  * nclip), and the depth limit written in the test (`len - 5`, which
  * -fmove-all-movables hoists to a saved register). */
 void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
-    u32 *p = (u32 *)D_800C8C70;
-    int used = (u8 *)p - D_800C8C6C + 4;
+    u32 *p = (u32 *)gPacketNext;
+    int used = (u8 *)p - gPacketStart + 4;
 
-    if (used + n * 7 < D_800C8C78) {
+    if (used + n * 7 < gPacketSize) {
         int mask = 0x7FC7E000;
         Face53 *g = f;
         u32 i = g->m_00;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *c = v + g->m_04;
@@ -570,7 +570,7 @@ void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 8;
         }
-        D_800C8C70 = (int *)p;
+        gPacketNext = (int *)p;
     }
 }
 
@@ -578,10 +578,10 @@ void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
  * ordering table: the first three vertices through rtpt, the fourth through
  * rtps, a quad culled when both its halves face away (unless two-sided). */
 void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 4;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 4;
 
-    if (used + n * 9 < D_800C8C78) {
+    if (used + n * 9 < gPacketSize) {
         u32 *p = p0;
         int mask;
         FaceF53 *g;
@@ -593,8 +593,8 @@ void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
         ORI53(mask, 0xE000);
         i = g->m_00;
         u32 j = g->m_04;
-        int len = D_800CBDC4->m_04;
-        u32 *ot = D_800CBDC0;
+        int len = gOtBuffer->m_04;
+        u32 *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *d = v + (j & 0xFFFF);
@@ -675,7 +675,7 @@ void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 10;
         }
-        D_800C8C70 = (int *)p;
+        gPacketNext = (int *)p;
     }
 }
 
@@ -686,7 +686,7 @@ void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
  * back and the model's colour applied to the packets drawn (func_8007F21C)
  * unless it's neutral. */
 void func_8007BFB0(Obj53 *o) {
-    u8 *pk = (u8 *)D_800C8C70;
+    u8 *pk = (u8 *)gPacketNext;
     int z3, z4, k, n, nv, sz, same;
     Desc53 *d;
     SVECTOR *v;
@@ -776,7 +776,7 @@ void func_8007BFB0(Obj53 *o) {
     __asm__ volatile("lw $" #r ", " #o "(%0)\n\tlw $" #q ", " #k "(%0)" : : "r"(p) : "$2", "$3")
 #define CTC53(r, c) __asm__ volatile("ctc2 $" #r ", $" #c)
 void func_8007C1B8(MATRIX *e, int scale) {
-    Camera *c = D_800C8864;
+    Camera *c = gCamera;
     MATRIX *sm = SCRATCH_MAT53;
     Vec53 d;
     int x, y, z;
@@ -850,8 +850,8 @@ void func_8007C428(Obj53 *o, MATRIX *e, int d) {
 
     GTE_GET_ZSF(z3, z4);
     func_8007C1B8(e, d);
-    k = (d >> 8) * D_800C8864->m_lens->m_14;
-    z = D_800C8864->m_lens->m_1C << 16;
+    k = (d >> 8) * gCamera->m_lens->m_14;
+    z = gCamera->m_lens->m_1C << 16;
     GTE_SET_ZSF(z / (k * 3), z / (k * 4));
     func_8007BD1C(o->m_1C, o->m_18, o->m_00);
     GTE_SET_ZSF(z3, z4);
@@ -860,10 +860,10 @@ void func_8007C428(Obj53 *o, MATRIX *e, int d) {
 /* A model's flat quads (POLY_F4) behind a draw mode, as func_8007B3C0's with
  * one colour (halved for semi-transparent faces). */
 void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
-    u32 *p0 = (u32 *)D_800C8C70;
-    int used = (u8 *)p0 - D_800C8C6C + 12;
+    u32 *p0 = (u32 *)gPacketNext;
+    int used = (u8 *)p0 - gPacketStart + 12;
 
-    if (used + n * 5 < D_800C8C78) {
+    if (used + n * 5 < gPacketSize) {
         u32 *p = p0;
         int mask;
         FaceF53 *g;
@@ -875,7 +875,7 @@ void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
         ORI53(mask, 0xE000);
         i = g->m_00;
         u32 j = g->m_04;
-        u32 *ot = D_800CBDC0;
+        u32 *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
         SVECTOR *d = v + (j & 0xFFFF);
@@ -885,7 +885,7 @@ void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
         // the last vertex's offset computed in j's register, as the original's
         j >>= 16;
         j <<= 3;
-        len = D_800CBDC4->m_04;
+        len = gOtBuffer->m_04;
         c = (SVECTOR *)((u8 *)v + j);
 
         for (; n != 0; n--) {
@@ -958,7 +958,7 @@ void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
             ADD_PRIM53(ot + z, p);
             p += 8;
         }
-        D_800C8C70 = (int *)p;
+        gPacketNext = (int *)p;
     }
 }
 
@@ -987,13 +987,13 @@ void func_8007C780(Obj53 *o) {
         sh++;
     }
     m = 4 << sh;
-    ot = D_800C8C70;
+    ot = gPacketNext;
     *(int *)0x1F800000 = sh + 2;
-    D_800C8C70 = ot + m * 4;
+    gPacketNext = ot + m * 4;
     *(int **)0x1F800004 = ot;
     ClearOTagR(ot, m * 4);
     {
-        u32 *e = D_800CBDC0 + (D_800CBDC4->m_04 + D_800CBDC4->m_08);
+        u32 *e = gOt + (gOtBuffer->m_04 + gOtBuffer->m_08);
 
         *ot = e[-6];
         e[-6] = (u32)(ot + (m * 4 - 1)) & 0xFFFFFF;
@@ -1030,7 +1030,7 @@ void func_8007C978(FaceF53 *f0, SVECTOR *v, int n, s8 *c) {
     s8 *vis = (s8 *)0x1F800008;
     int mask = 0x7FC7E000;
     FaceF53 *f = f0;
-    u32 *p = (u32 *)D_800C8C70;
+    u32 *p = (u32 *)gPacketNext;
     u32 *ot;
     SVECTOR *a, *b, *d, *cc;
     u32 i, j;
@@ -1135,7 +1135,7 @@ again:
         }
         p += 10;
     }
-    D_800C8C70 = (int *)p;
+    gPacketNext = (int *)p;
 }
 
 /* A model's flat textured triangles (POLY_FT3) seen from the camera's cell,
@@ -1150,7 +1150,7 @@ void func_8007CC3C(Face53 *f0, SVECTOR *v, int n, s8 *c) {
     int *spad = (int *)0x1F800000;
     int mask = 0x7FC7E000;
     Face53 *f = f0;
-    u32 *p = (u32 *)D_800C8C70;
+    u32 *p = (u32 *)gPacketNext;
     u32 *ot;
     SVECTOR *a, *b, *cc;
     u32 i;
@@ -1235,7 +1235,7 @@ again:
         }
         p += 8;
     }
-    D_800C8C70 = (int *)p;
+    gPacketNext = (int *)p;
 }
 
 /* A model's shaded textured triangles (POLY_GT3) seen from the camera's cell,
@@ -1247,7 +1247,7 @@ void func_8007CEB4(FaceG53 *f0, SVECTOR *v, int n, s8 *c) {
     int *spad = (int *)0x1F800000;
     int mask = 0x7FC7E000;
     FaceG53 *f = f0;
-    u32 *p = (u32 *)D_800C8C70;
+    u32 *p = (u32 *)gPacketNext;
     u32 *ot;
     SVECTOR *a, *b, *cc;
     u32 i;
@@ -1333,5 +1333,5 @@ again:
         }
         p += 10;
     }
-    D_800C8C70 = (int *)p;
+    gPacketNext = (int *)p;
 }

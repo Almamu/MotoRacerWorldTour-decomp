@@ -392,8 +392,8 @@ struct Game46 {
     u8 m_00[0x378];
     Racer46 *m_378;
 };
-extern Game46 *D_800C5E14;
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern Game46 *gRace;
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_800998D0(Vec46 *d, Vec46 *a, Vec46 *b);
 int func_8009923C(Vec46 *v);
 int func_800A6FA0(int a, int b, int c);
@@ -454,7 +454,7 @@ void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
             func_8006D4B0(v);
         }
         if (d->m_2E & 0x800) {
-            func_800998D0(&u, (Vec46 *)(D_800C5E14->m_378[D_800C7F90].m_318 + 0x64), pos);
+            func_800998D0(&u, (Vec46 *)(gRace->m_378[D_800C7F90].m_318 + 0x64), pos);
             near = func_8009923C(&u);
         }
         if (!on) {
@@ -473,9 +473,9 @@ void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
                         per = -per;
                         ph = 0x800;
                     }
-                    vol +=
-                        (d->m_2C * D_800BF3A0[(ph + func_800A6FA0(el, 0x1000, per)) & 0xFFF][0]) >>
-                        12;
+                    vol += (d->m_2C *
+                            gSinCosTable[(ph + func_800A6FA0(el, 0x1000, per)) & 0xFFF][0]) >>
+                           12;
                 }
             }
             // The empty case far out (dropped, its code the default's) keeps GCC from a jump
@@ -568,7 +568,7 @@ void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
                     v->m_22 = (v->m_20 * pm) >> 12;
                 }
                 if (d->m_2E & 0x200) {
-                    v->m_22 = v->m_20 + d->m_32 * D_800BF3A0[((el << 12) / d->m_18) & 0xFFF][0];
+                    v->m_22 = v->m_20 + d->m_32 * gSinCosTable[((el << 12) / d->m_18) & 0xFFF][0];
                 }
                 break;
             case 6: {

@@ -24,8 +24,8 @@ glabel func_8001F7E4
     /* E040 8001F830 267F0008 */  j          .L8001FC98
     /* E044 8001F834 00000000 */   nop
   .L8001F838:
-    /* E048 8001F838 0D80063C */  lui        $a2, %hi(D_800C8864)
-    /* E04C 8001F83C 6488C68C */  lw         $a2, %lo(D_800C8864)($a2)
+    /* E048 8001F838 0D80063C */  lui        $a2, %hi(gCamera)
+    /* E04C 8001F83C 6488C68C */  lw         $a2, %lo(gCamera)($a2)
     /* E050 8001F840 8425D227 */  addiu      $s2, $fp, 0x2584
     /* E054 8001F844 6000C224 */  addiu      $v0, $a2, 0x60
     /* E058 8001F848 0000438C */  lw         $v1, 0x0($v0)
@@ -54,13 +54,13 @@ glabel func_8001F7E4
     /* E0B4 8001F8A4 12180000 */  mflo       $v1
     /* E0B8 8001F8A8 00E8C248 */  ctc2       $v0, $29 /* handwritten instruction */
     /* E0BC 8001F8AC 00F0C348 */  ctc2       $v1, $30 /* handwritten instruction */
-    /* E0C0 8001F8B0 0D80023C */  lui        $v0, %hi(D_800CBDC4)
-    /* E0C4 8001F8B4 C4BD428C */  lw         $v0, %lo(D_800CBDC4)($v0)
+    /* E0C0 8001F8B0 0D80023C */  lui        $v0, %hi(gOtBuffer)
+    /* E0C4 8001F8B4 C4BD428C */  lw         $v0, %lo(gOtBuffer)($v0)
     /* E0C8 8001F8B8 F800CF8C */  lw         $t7, 0xF8($a2)
-    /* E0CC 8001F8BC 0D80193C */  lui        $t9, %hi(D_800CBDC0)
-    /* E0D0 8001F8C0 C0BD398F */  lw         $t9, %lo(D_800CBDC0)($t9)
-    /* E0D4 8001F8C4 0D80093C */  lui        $t1, %hi(D_800C8C70)
-    /* E0D8 8001F8C8 708C298D */  lw         $t1, %lo(D_800C8C70)($t1)
+    /* E0CC 8001F8BC 0D80193C */  lui        $t9, %hi(gOt)
+    /* E0D0 8001F8C0 C0BD398F */  lw         $t9, %lo(gOt)($t9)
+    /* E0D4 8001F8C4 0D80093C */  lui        $t1, %hi(gPacketNext)
+    /* E0D8 8001F8C8 708C298D */  lw         $t1, %lo(gPacketNext)($t1)
     /* E0DC 8001F8CC 0400588C */  lw         $t8, 0x4($v0)
     /* E0E0 8001F8D0 1000AFAF */  sw         $t7, 0x10($sp)
     /* E0E4 8001F8D4 FC00D18C */  lw         $s1, 0xFC($a2)
@@ -312,8 +312,8 @@ glabel func_8001F7E4
     /* E490 8001FC80 24FF6016 */  bnez       $s3, .L8001F914
     /* E494 8001FC84 60005226 */   addiu     $s2, $s2, 0x60
     /* E498 8001FC88 2800B48F */  lw         $s4, 0x28($sp)
-    /* E49C 8001FC8C 0D80013C */  lui        $at, %hi(D_800C8C70)
-    /* E4A0 8001FC90 708C29AC */  sw         $t1, %lo(D_800C8C70)($at)
+    /* E49C 8001FC8C 0D80013C */  lui        $at, %hi(gPacketNext)
+    /* E4A0 8001FC90 708C29AC */  sw         $t1, %lo(gPacketNext)($at)
     /* E4A4 8001FC94 0E4BD4A7 */  sh         $s4, 0x4B0E($fp)
   .L8001FC98:
     /* E4A8 8001FC98 5400BF8F */  lw         $ra, 0x54($sp)

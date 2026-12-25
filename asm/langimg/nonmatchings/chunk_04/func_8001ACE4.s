@@ -2,8 +2,8 @@
 nonmatching func_8001ACE4, 0x94
 
 glabel func_8001ACE4
-    /* 94F4 8001ACE4 0C80023C */  lui        $v0, %hi(D_800BF3A0)
-    /* 94F8 8001ACE8 A0F34224 */  addiu      $v0, $v0, %lo(D_800BF3A0)
+    /* 94F4 8001ACE4 0C80023C */  lui        $v0, %hi(gSinCosTable)
+    /* 94F8 8001ACE8 A0F34224 */  addiu      $v0, $v0, %lo(gSinCosTable)
     /* 94FC 8001ACEC 0000A88C */  lw         $t0, 0x0($a1)
     /* 9500 8001ACF0 21280000 */  addu       $a1, $zero, $zero
     /* 9504 8001ACF4 1000A98F */  lw         $t1, 0x10($sp)

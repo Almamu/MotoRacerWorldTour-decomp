@@ -385,7 +385,7 @@ insns, 1311) is the original's `$s2`, after `len` (`$t9`), `len - 5`'s
 hoisted register (`$s0`) and `ps` (`$s1`, 602), and the count (`$t4`)
 after the loop's `&e->m_prev.vz` giv (`$t3`; 3000 against 2642 here).
 `ot` read first thing (before the `ctc2`s) is 20 aligned but 46 off: the
-`asm`s keep its load there. `D_800CBDC0` read in the loop isn't hoisted
+`asm`s keep its load there. `gOt` read in the loop isn't hoisted
 (the stores through `p` may change it): 41 aligned, 126 built.
 
 `func_8001FCC8` left: the lens and the shifts. `(m_14 << 11) + (m_14 <<
@@ -407,7 +407,7 @@ kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
 - `func_8001F7E4`: 172 to 105 aligned (266 to 269 by position): `do`s
-  around `lens = cam->m_lens`, `len = D_800CBDC4->len`, `last = e->m_28`,
+  around `lens = cam->m_lens`, `len = gOtBuffer->len`, `last = e->m_28`,
   `p[7] = uv2` and `lim = len - 5`; swaps: `spr` before `last = 0`, `fr`
   before `fg`, the sprite's `h` before `w`, the packet's stores
   reordered. The original loads `len` after the OT and packet pointers;
@@ -439,7 +439,7 @@ stores or loads with no call between them).
 
 - `func_8001F7E4`: 269 to 153 by position (105 to 104 aligned), 313
   instructions as the original. The extra one was the `do` around `len`'s
-  read: it held the load back behind a nop (`lw $v0, D_800CBDC4` then
+  read: it held the load back behind a nop (`lw $v0, gOtBuffer` then
   `nop; lw $t8, 4($v0)`). Dropped, the length is right (117 aligned, `p`
   in `$t2`); with `cx`, the OT and the prim pointer read inside the same
   `do`, the registers come back too. The greedy sweep after it only swaps
@@ -462,7 +462,7 @@ stores or loads with no call between them).
   first, prio 40000) and clobbers `$v1`/`$a0`, so the lens's widened life
   skips all three. Splitting the ZSF into two `GTE_CTC2`s (which matched
   chunk_02d's `func_80016C3C`), the 1.5 half as a variable, the lens read
-  from `D_800C8864` or not as a variable, `m_14` read first, other
+  from `gCamera` or not as a variable, `m_14` read first, other
   statements moved between the asm and the lens, the `do` dropped, and the
   macro with two `"=&r"` temporaries instead of hard clobbers don't help
   (10-33 aligned).
@@ -565,7 +565,7 @@ The originals differ only where the C must:
   `li $t8, 100` and no test, a second counter (`n`, `$t4`, stored in
   `m_4B0E`) and the `m_life` test. One saved register fewer in `FEE4`.
 - The loads before the camera: `FCC8` the table, the prims, the
-  `D_800CBDC4` pointer; `FEE4` the pointer, the prims, the table. `FCC8`
+  `gOtBuffer` pointer; `FEE4` the pointer, the prims, the table. `FCC8`
   has the table's `-0xC8` (`ot -= 50`), `FEE4` the queue emptied
   (`sw $zero, 0x2580`).
 - Registers, renamed: `FCC8`'s `ps`, code, OT, prims, `len`, `len - 5`,

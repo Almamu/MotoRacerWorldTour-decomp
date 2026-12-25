@@ -15,7 +15,7 @@ it is GTE code that splat marks hand-written:
 - the same with the Z averages' scale factors set from the camera's lens
   and the scale for `func_8007BD1C`, then put back (`func_8007C428`);
 - an ordering table of `16 << n` entries (n from the model data's count)
-  taken from the packet buffer `D_800C8C70`, cleared and linked into the
+  taken from the packet buffer `gPacketNext`, cleared and linked into the
   frame's table, then the model's codes run through the table of
   functions `D_800C896C` (a kind in the low 6 bits, a count above), at most
   25 of them (`func_8007C780`, parked).
@@ -50,7 +50,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
   - `func_8007C780`: the ordering table's count and pointer in swapped
     saved registers, the function table's address built in another
     register (76 off, most of it shifted by one instruction). The frame's
-    table entry is read as `e[-6]` from `D_800CBDC0 + (len + base)`, as
+    table entry is read as `e[-6]` from `gOt + (len + base)`, as
     the original's load offset.
 - **Still asm.** `func_8007B3C0`, `func_8007B664`, `func_8007B870`,
   `func_8007BB24`, `func_8007BD1C`, `func_8007BFB0`, `func_8007C4EC`,
@@ -86,8 +86,8 @@ gp-relative `D_800C88FC`, GCC's frame, its loop strength reduction
 its delay-slot filling. What they share, from `func_8007BB24` (flat
 textured triangles):
 
-- the space check (`D_800C8C70 - D_800C8C6C + 4` into a local, plus `n`
-  times the packet's words, against `D_800C8C78`), the face list read
+- the space check (`gPacketNext - gPacketStart + 4` into a local, plus `n`
+  times the packet's words, against `gPacketSize`), the face list read
   one face ahead (`f = g; g = f + 1;` between the vertex loads and
   `rtpt`), the three vertex pointers computed from the next face's
   indices while the GTE works;

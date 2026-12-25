@@ -43,8 +43,8 @@ struct Range {
     s8 m_49;
 };
 
-// What D_800C5E14 points at: 4 flags at 0xE4, one per object type
-extern u8 *D_800C5E14;
+// What gRace points at: 4 flags at 0xE4, one per object type
+extern u8 *gRace;
 extern u8 D_800C885C;  // the text's mode
 extern u8 D_800C885D;  // its brightness
 extern int D_800C8860; // its colour
@@ -64,8 +64,8 @@ void func_80019FA4(Range *r, int a, int b);
 void func_80019FB0(Range *r, int a, int b);
 void func_80019FBC(Range *r, int pos);
 void func_8001A4F0(Range *r, int id, int x, int y, int abr, int fill, int color);
-extern u8 *D_800CC030[];      // the textures, by id
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern u8 *D_800CC030[];        // the textures, by id
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_8001A2A0(Range *r);
 
 // A grid of 32-unit cells (0x38 bytes)
@@ -132,7 +132,7 @@ void func_8001B6B4(RaceSort *t, RaceWorld *w);
 
 /* A sequence's frame: each entry's linked object applied
  * (func_80017B88), the state set while any is running, the object
- * types seen flagged in D_800C5E14; and when it has stopped, its objects
+ * types seen flagged in gRace; and when it has stopped, its objects
  * reset. Returns its state. */
 int func_8001983C(Seq *s) {
     SeqEntry *e;
@@ -144,8 +144,8 @@ int func_8001983C(Seq *s) {
     s->m_state = 0;
     if ((e = s->m_entries)) {
         seen = 0;
-        if (D_800C5E14) {
-            seen = (int *)(D_800C5E14 + 0xE4);
+        if (gRace) {
+            seen = (int *)(gRace + 0xE4);
         }
         for (; e; e = e->m_next) {
             Cobjet *o = 0;
@@ -419,10 +419,10 @@ void func_80019FF8(Range *r, int wide) {
 void func_8001A2A0(Range *r) {
     int i = r->m_3A;
     i &= 0xFFF;
-    int bx = (D_800BF3A0[i][1] * r->m_40) >> 12;
-    int ax = (D_800BF3A0[i][0] * r->m_40) >> 12;
-    int by = -((D_800BF3A0[i][1] * r->m_42) >> 12);
-    int ay = -((D_800BF3A0[i][0] * r->m_42) >> 12);
+    int bx = (gSinCosTable[i][1] * r->m_40) >> 12;
+    int ax = (gSinCosTable[i][0] * r->m_40) >> 12;
+    int by = -((gSinCosTable[i][1] * r->m_42) >> 12);
+    int ay = -((gSinCosTable[i][0] * r->m_42) >> 12);
     int len = (r->m_36 + (short)r->m_def.m_0E / 2) << 4;
     int tail = ((r->m_36 * 819) >> 11) << 4;
     int x1 = bx * len;
@@ -430,7 +430,7 @@ void func_8001A2A0(Range *r) {
     int y1 = ay * len;
     int y2 = by * r->m_def.m_10;
     int x3 = bx * tail;
-    u_long *p = (u_long *)D_800C8C70;
+    u_long *p = (u_long *)gPacketNext;
     int x4 = ax * r->m_def.m_12;
     int y3 = ay * tail;
     int y4 = by * r->m_def.m_12;
@@ -440,7 +440,7 @@ void func_8001A2A0(Range *r) {
     u_long c = r->m_def.m_1C;
 
     p[0] = 0x05000000;
-    ot = D_800CBDC0;
+    ot = gOt;
     p[1] = c | 0x28000000;
     ot++;
     p[2] = XY(cx + ((x1 - x2 + 0x8000) >> 16), cy + ((y1 + y2 + 0x8000) >> 16));
@@ -448,7 +448,7 @@ void func_8001A2A0(Range *r) {
     p[4] = XY(cx - ((x3 + x4 + 0x8000) >> 16), cy - ((y3 - y4 + 0x8000) >> 16));
     p[5] = XY(cx - ((x3 - x4 + 0x8000) >> 16), cy - ((y3 + y4 + 0x8000) >> 16));
     ADD_PRIM_E(ot, p);
-    D_800C8C70 = (u8 *)(p + 6);
+    gPacketNext = (u8 *)(p + 6);
 }
 
 /* The links through ADD_PRIM_E (a do-while's loop weight gave the ordering
@@ -467,9 +467,9 @@ void func_8001A4F0(Range *r, int id, int x, int y, int abr, int fill, int color)
         return;
     }
     w = (t[0xA] - t[0] + 1) * fill >> 12;
-    ot = D_800CBDC0;
+    ot = gOt;
     ot += 1;
-    p = (u_long *)D_800C8C70;
+    p = (u_long *)gPacketNext;
     h = t[0xB] - t[1] + 1;
     p[0] = 0x04000000;
     p[1] = color | (abr < 0 ? 0x64000000 : 0x66000000);
@@ -490,7 +490,7 @@ void func_8001A4F0(Range *r, int id, int x, int y, int abr, int fill, int color)
     p[1] = 0xE1000200;
     ADD_PRIM_E(ot, p);
     p += 2;
-    D_800C8C70 = (u8 *)p;
+    gPacketNext = (u8 *)p;
 }
 
 GridPair *func_8001A62C(GridPair *p) {
@@ -685,16 +685,16 @@ int func_8001ABBC(Grid *g, SVECTOR *c, int *d) {
     int w;
     int r;
 
-    s = *(int *)D_800BF3A0[p & 0xFFF];
+    s = *(int *)gSinCosTable[p & 0xFFF];
     GTE_SET_BK(p >> 16, p1 >> 16, p2 >> 16);
-    s1 = *(int *)D_800BF3A0[p1 & 0xFFF];
-    s2 = *(int *)D_800BF3A0[p2 & 0xFFF];
+    s1 = *(int *)gSinCosTable[p1 & 0xFFF];
+    s2 = *(int *)gSinCosTable[p2 & 0xFFF];
     GTE_SET_LIGHT((u32)s >> 16, (s & 0xFFFF) | (s1 & 0xFFFF0000), s1 << 16, (u32)s2 >> 16, s2);
     GTE_LWC2(0, 0, c);
     GTE_LWC2(1, 4, c);
     GTE_MVMVA_LV0TR();
     p = g->m_28;
-    s = *(int *)D_800BF3A0[p & 0xFFF];
+    s = *(int *)gSinCosTable[p & 0xFFF];
     GTE_GET_MAC(x, y, z);
     if (!(p & 0x8000)) {
         __asm__ volatile("ctc2 %0, $8\n\tctc2 %1, $9\n\tctc2 %2, $13"
@@ -730,7 +730,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001ABBC);
  * either side. */
 int func_8001ACE4(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
     int p = *plane;
-    int sc = *(int *)D_800BF3A0[p & 0xFFF];
+    int sc = *(int *)gSinCosTable[p & 0xFFF];
     int dist = p >> 16;
     int zero = 0;
     int da;
@@ -780,7 +780,7 @@ int func_8001AE40(void *self, int *plane, SVECTOR *a, SVECTOR *b, SVECTOR *out) 
 
     func_8001ACE4(self, plane, a, b, d);
     if (d[0] < 0) {
-        int sc = *(int *)D_800BF3A0[(int)plane & 0xFFF];
+        int sc = *(int *)gSinCosTable[(int)plane & 0xFFF];
 
         out->vx = a->vx - ((d[0] * (sc >> 16)) >> 12);
         out->vy = a->vy;
@@ -847,7 +847,7 @@ int func_8001AFF4(Grid *g, Vector3 *v, Vector3 *n) {
         int s;
 
         bk0 = w >> 16;
-        s = *(int *)D_800BF3A0[w & 0xFFF];
+        s = *(int *)gSinCosTable[w & 0xFFF];
         bk1 = b[3];
         l0 = (u32)s >> 16;
         l1 = (s & 0xFFFF) | (g->m_30[0] << 16);
@@ -930,7 +930,7 @@ void func_8001B15C(Grid *g, Vector3 *v, Vector3 *out, Vector3 *n) {
 
         bk0 = w >> 16;
         tries = 2;
-        s = *(int *)D_800BF3A0[w & 0xFFF];
+        s = *(int *)gSinCosTable[w & 0xFFF];
         bk1 = b[3];
         l0 = (u32)s >> 16;
         l1 = (s & 0xFFFF) | (b[0] << 16);
@@ -1119,7 +1119,7 @@ out:
 
     lookup:
         g = 0;
-        gs = *(GridSet **)(D_800C5E14 + 0xC6C);
+        gs = *(GridSet **)(gRace + 0xC6C);
         r = func_8001A6AC(gs, v, (int)t->m_00, 0);
         if (r != -1) {
             g = gs->m_grids + r;

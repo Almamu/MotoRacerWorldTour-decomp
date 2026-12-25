@@ -121,7 +121,7 @@ extern int D_800CB2D8;
 extern int D_800CABC0;
 extern int D_800CA7D8;
 extern int D_800C4938;
-extern int D_800C8C68;
+extern int gModels;
 extern int D_800CBE90;
 extern int D_800CBE94;
 extern int D_800D5F30;
@@ -338,7 +338,7 @@ void func_800497AC(Game28 *g) {
     func_80044E94(g);
     D_800C873C = g->m_70;
     D_800C4938 = g->m_74;
-    D_800C8C68 = g->m_78;
+    gModels = g->m_78;
     D_800CBE90 = g->m_7C;
     D_800CBE94 = g->m_80;
 }
@@ -360,7 +360,7 @@ void func_800498E4(Game28 *g) {
     }
     D_800C873C = g->m_70;
     D_800C4938 = g->m_74;
-    D_800C8C68 = g->m_78;
+    gModels = g->m_78;
     D_800CBE90 = g->m_7C;
     D_800CBE94 = g->m_80;
     func_80044ED8(g);

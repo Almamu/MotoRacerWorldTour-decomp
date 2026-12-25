@@ -14,8 +14,8 @@ glabel func_8005215C
     /* 40994 80052184 2800B0AF */  sw         $s0, 0x28($sp)
     /* 40998 80052188 0D80033C */  lui        $v1, %hi(D_800CAE80)
     /* 4099C 8005218C 80AE638C */  lw         $v1, %lo(D_800CAE80)($v1)
-    /* 409A0 80052190 0C80013C */  lui        $at, %hi(D_800C5E14)
-    /* 409A4 80052194 145E23AC */  sw         $v1, %lo(D_800C5E14)($at)
+    /* 409A0 80052190 0C80013C */  lui        $at, %hi(gRace)
+    /* 409A4 80052194 145E23AC */  sw         $v1, %lo(gRace)($at)
     /* 409A8 80052198 6E13010C */  jal        func_80044DB8
     /* 409AC 8005219C 21908000 */   addu      $s2, $a0, $zero
     /* 409B0 800521A0 0D80023C */  lui        $v0, %hi(D_800C89FC)
@@ -392,8 +392,8 @@ glabel func_8005215C
     /* 40F14 80052704 2C00B18F */  lw         $s1, 0x2C($sp)
     /* 40F18 80052708 2800B08F */  lw         $s0, 0x28($sp)
     /* 40F1C 8005270C 01000224 */  addiu      $v0, $zero, 0x1
-    /* 40F20 80052710 0C80013C */  lui        $at, %hi(D_800C5E14)
-    /* 40F24 80052714 145E20AC */  sw         $zero, %lo(D_800C5E14)($at)
+    /* 40F20 80052710 0C80013C */  lui        $at, %hi(gRace)
+    /* 40F24 80052714 145E20AC */  sw         $zero, %lo(gRace)($at)
     /* 40F28 80052718 0800E003 */  jr         $ra
     /* 40F2C 8005271C 5000BD27 */   addiu     $sp, $sp, 0x50
 endlabel func_8005215C

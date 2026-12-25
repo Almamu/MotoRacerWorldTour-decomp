@@ -784,14 +784,14 @@ nonmatching D_800CBDB8, 0x8
 dlabel D_800CBDB8
     /* 800CBDB8 */ .space 0x08
 
-nonmatching D_800CBDC0, 0x4
+nonmatching gOt, 0x4
 
-dlabel D_800CBDC0
+dlabel gOt
     /* 800CBDC0 */ .space 0x04
 
-nonmatching D_800CBDC4, 0x4
+nonmatching gOtBuffer, 0x4
 
-dlabel D_800CBDC4
+dlabel gOtBuffer
     /* 800CBDC4 */ .space 0x04
 
 nonmatching D_800CBDC8, 0x2

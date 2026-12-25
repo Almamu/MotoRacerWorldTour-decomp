@@ -274,9 +274,9 @@ struct Ot61 {
     int m_len;
 };
 extern Scene61 *D_800C886C;
-extern u8 *D_800C8C70;     // the next free GPU packet
-extern u_long *D_800CBDC0; // the ordering table
-extern Ot61 *D_800CBDC4;
+extern u8 *gPacketNext; // the next free GPU packet
+extern u_long *gOt;     // the ordering table
+extern Ot61 *gOtBuffer;
 
 // ui.h's ADD_PRIM: packet p linked in at ordering table entry ot
 #define ADD_PRIM61(ot, p) \
@@ -288,7 +288,7 @@ extern Ot61 *D_800CBDC4;
     } while (0)
 // The ordering table entry z, or the last one
 static inline int OtZ61(int z) {
-    int n = D_800CBDC4->m_len;
+    int n = gOtBuffer->m_len;
 
     if (z >= n) {
         z = n - 1;
@@ -346,7 +346,7 @@ void func_8008C884(Zone61 *z) {
                     int px = z->m_10 + (x - 2) * 64 + ox;
                     int py = z->m_14 + (y - 2) * 64 + oy;
 
-                    p = (u32 *)D_800C8C70;
+                    p = (u32 *)gPacketNext;
                     do {
                         p[0] = 0x04000000;
                     } while (0);
@@ -357,19 +357,19 @@ void func_8008C884(Zone61 *z) {
                     }
                     p[2] = (px & 0xFFFF) | (py << 16);
                     p[3] = *(u16 *)&t->m_00 | (t->m_02 << 16);
-                    ADD_PRIM61(D_800CBDC0 + OtZ61(1), D_800C8C70);
+                    ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
                     p[4] = wh;
-                    D_800C8C70 += 0x14;
+                    gPacketNext += 0x14;
                 }
             }
             t->m_06 &= ~0x60;
             t->m_06 |= (*(u16 *)z->m_5C & 3) << 5;
-            p = (u32 *)D_800C8C70;
+            p = (u32 *)gPacketNext;
             p[0] = 0x01000000;
             p[1] = (t->m_06 & 0x1FF) | 0xE1000200;
-            ADD_PRIM61(D_800CBDC0 + OtZ61(1), D_800C8C70);
+            ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
             tp++;
-            D_800C8C70 += 8;
+            gPacketNext += 8;
         }
         break;
     }
@@ -396,25 +396,25 @@ void func_8008C884(Zone61 *z) {
                 u32 y2 = (py + h2);
                 y2 <<= 16;
 
-                p = (u32 *)D_800C8C70;
+                p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
                 p[1] = z->m_24[0].w | 0x28000000;
                 p[2] = x0 | y0;
                 p[3] = x1 | y0;
                 p[4] = x0 | y1;
                 p[5] = x1 | y1;
-                ADD_PRIM61(D_800CBDC0 + 1, D_800C8C70);
-                D_800C8C70 += 0x18;
-                p = (u32 *)D_800C8C70;
+                ADD_PRIM61(gOt + 1, gPacketNext);
+                gPacketNext += 0x18;
+                p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
                 p[1] = z->m_24[1].w | 0x28000000;
                 p[2] = x1 | y0;
                 p[3] = x2 | y0;
                 p[4] = x1 | y1;
-                ADD_PRIM61(D_800CBDC0 + 1, D_800C8C70);
+                ADD_PRIM61(gOt + 1, gPacketNext);
                 p[5] = x2 | y1;
-                D_800C8C70 += 0x18;
-                p = (u32 *)D_800C8C70;
+                gPacketNext += 0x18;
+                p = (u32 *)gPacketNext;
                 do {
                     p[0] = 0x05000000;
                 } while (0);
@@ -423,18 +423,18 @@ void func_8008C884(Zone61 *z) {
                 p[3] = x1 | y1;
                 p[4] = x0 | y2;
                 p[5] = x1 | y2;
-                ADD_PRIM61(D_800CBDC0 + 1, D_800C8C70);
-                D_800C8C70 += 0x18;
-                p = (u32 *)D_800C8C70;
+                ADD_PRIM61(gOt + 1, gPacketNext);
+                gPacketNext += 0x18;
+                p = (u32 *)gPacketNext;
                 p[0] = 0x05000000;
                 p[1] = z->m_24[3].w | 0x28000000;
                 p[2] = x1 | y1;
                 p[3] = x2 | y1;
                 p[4] = x1 | y2;
                 p[5] = x2 | y2;
-                ADD_PRIM61(D_800CBDC0 + 1, D_800C8C70);
+                ADD_PRIM61(gOt + 1, gPacketNext);
                 do {
-                    D_800C8C70 += 0x18;
+                    gPacketNext += 0x18;
                 } while (0);
                 ox += w2;
             }

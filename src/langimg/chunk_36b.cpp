@@ -223,7 +223,7 @@ struct Own36 {
     Slot36 m_C74[2];
 };
 
-extern Game36 *D_800C5E14;
+extern Game36 *gRace;
 extern int D_800C8A70[];
 extern void *D_800CB478;
 extern int D_800D5F6C;

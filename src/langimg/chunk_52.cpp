@@ -106,11 +106,11 @@ struct Disp52 {
     void *m_178;
     int m_17C;
 };
-extern u8 *D_800C8C6C, *D_800C8C70; // the primitive buffer's start and end this frame
+extern u8 *gPacketStart, *gPacketNext; // the primitive buffer's start and end this frame
 // The same two read as arrays: GCC then builds each one's high half in a register of its own
 // and loads through %lo (lui, lui, lw, lw) where a plain global is loaded as one lw macro
-extern u8 *D_800C8C6Ca[] asm("D_800C8C6C");
-extern u8 *D_800C8C70a[] asm("D_800C8C70");
+extern u8 *gPacketStartArr[] asm("gPacketStart");
+extern u8 *gPacketNextArr[] asm("gPacketNext");
 int func_8007968C(Disp52 *d);
 // The ordering table: its entries, and the range drawn to
 struct Ot52 {
@@ -118,12 +118,12 @@ struct Ot52 {
     int m_04;
     int m_08;
 };
-extern u_long *D_800CBDC0; // the ordering table
-extern Ot52 *D_800CBDC4;
-extern s8 D_800B8868[];
-// and as arrays, for func_800798FC's high halves (see D_800C8C70a)
-extern u_long *D_800CBDC0a[] asm("D_800CBDC0");
-extern Ot52 *D_800CBDC4a[] asm("D_800CBDC4");
+extern u_long *gOt; // the ordering table
+extern Ot52 *gOtBuffer;
+extern s8 gDrawBuffer[];
+// and as arrays, for func_800798FC's high halves (see gPacketNextArr)
+extern u_long *gOtArr[] asm("gOt");
+extern Ot52 *gOtBufferArr[] asm("gOtBuffer");
 void *malloc(int n);
 int func_800895A0(u8 *p, int n);
 int func_80088F34(u8 *p);
@@ -224,7 +224,7 @@ void func_80079400(void) {
 
 int func_80079438(Gfx52 *g) {
     int r;
-    int ok = func_800895A0(g->m_28 + g->m_24 * D_800B8868[0], g->m_24);
+    int ok = func_800895A0(g->m_28 + g->m_24 * gDrawBuffer[0], g->m_24);
 
     r = 0;
     if (ok) {
@@ -323,14 +323,14 @@ int func_8007968C(Disp52 *d) {
         d->m_150 = (n + 311) / 312 * 312;
     }
     d->m_158 = D_800B886C[0];
-    PutDrawEnv(&d->m_6C[D_800B8868[0]]);
-    PutDispEnv(&d->m_124[D_800B8868[0]]);
+    PutDrawEnv(&d->m_6C[gDrawBuffer[0]]);
+    PutDispEnv(&d->m_124[gDrawBuffer[0]]);
     o = d->m_60;
     if (d->m_174) {
         ok = d->m_174(d->m_178);
     }
     if (ok && o) {
-        int t = D_800C8C70a[0] - D_800C8C6Ca[0];
+        int t = gPacketNextArr[0] - gPacketStartArr[0];
         VtE52 *v;
 
         if (d->m_170 < t) {
@@ -339,7 +339,7 @@ int func_8007968C(Disp52 *d) {
         v = &o->m_14[7];
         DrawOTag((u_long *)v->m_func((u8 *)o + v->m_delta));
     }
-    D_800B8868[0] ^= 1;
+    gDrawBuffer[0] ^= 1;
     return 1;
 }
 
@@ -375,7 +375,7 @@ void func_80079848(Gfx52 *g) {
 static inline u_long *OtAt52(u_long *ot, int z) {
     return ot + z;
 }
-#define OT_LAST52 OtAt52(D_800CBDC0a[0], D_800CBDC4a[0]->m_04 + D_800CBDC4a[0]->m_08 - 1)
+#define OT_LAST52 OtAt52(gOtArr[0], gOtBufferArr[0]->m_04 + gOtBufferArr[0]->m_08 - 1)
 
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is set) as two
  * packets at the ordering table's end. */
@@ -384,8 +384,8 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 // 124 built): the three `do`s dropped (each packet's p[0] then p[1], as the original stores
 // them; the last `+= 8` in a block of its own made the two tails cross-jump, two more insns).
 // Leads: the first branch's end stored after its colour word (`p += 2; p[1] = ...;
-// D_800C8C70a[0] = (u8 *)p;`) gives that order, but the link then takes a copy of p where the
-// original reloads the end; through the plain D_800C8C70 it reloads, with a $at store. Left:
+// gPacketNextArr[0] = (u8 *)p;`) gives that order, but the link then takes a copy of p where the
+// original reloads the end; through the plain gPacketNext it reloads, with a $at store. Left:
 // the registers throughout (x, y and buf one along).
 // 103 off, 86 aligned since group 4z's greedy sweep (`buf` read first, two `do`s), from 94.
 // 104 off (127 before the array aliases, which give each global's high half a register, the
@@ -394,32 +394,32 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 // it for the link). Left: the original's store of the end comes after the colour word (GCC keeps
 // it before; stored after it, the end isn't reloaded), and the registers throughout.
 void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
-    int buf = D_800B8868[0];
+    int buf = gDrawBuffer[0];
     int x1 = x + w - 1;
     int y1 = y + h - 1;
     u_long *p;
 
     if (!g->m_15C) {
-        p = (u_long *)D_800C8C70a[0];
+        p = (u_long *)gPacketNextArr[0];
         p[0] = 0x01000000;
         p[1] = 0xE3000000 | (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
-        ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
-        p = (u_long *)D_800C8C70a[0];
+        ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
+        p = (u_long *)gPacketNextArr[0];
         p[2] = 0x01000000;
-        D_800C8C70a[0] = (u8 *)(p += 2);
+        gPacketNextArr[0] = (u8 *)(p += 2);
         p[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
-        ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
-        D_800C8C70a[0] += 8;
+        ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
+        gPacketNextArr[0] += 8;
     } else {
-        p = (u_long *)D_800C8C70a[0];
+        p = (u_long *)gPacketNextArr[0];
         p[0] = 0x01000000;
         p[1] = 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
-        ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
-        p = (u_long *)(D_800C8C70a[0] += 8);
+        ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
+        p = (u_long *)(gPacketNextArr[0] += 8);
         p[0] = 0x01000000;
         p[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
-        ADD_PRIM52(OT_LAST52, D_800C8C70a[0]);
-        D_800C8C70a[0] += 8;
+        ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
+        gPacketNextArr[0] += 8;
     }
 }
 #else
@@ -466,13 +466,13 @@ void func_80079AE4(Mat52 *m, int scale) {
  * quad's bits 11-12, kept below the table's last five entries). */
 void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code) {
     int mask = 0x7FC7E000;
-    u_long *p = (u_long *)D_800C8C70;
-    u_long *ot = D_800CBDC0;
+    u_long *p = (u_long *)gPacketNext;
+    u_long *ot = gOt;
     SVECTOR *v0 = &v[q->m_00 & 0xFFFF];
     SVECTOR *v1 = &v[q->m_00 >> 16];
     SVECTOR *v2 = &v[q->m_04 & 0xFFFF];
     SVECTOR *v3 = &v[q->m_04 >> 16];
-    int n = D_800CBDC4->m_04;
+    int n = gOtBuffer->m_04;
     u_long *s;
     int flags;
     int flag;
@@ -528,7 +528,7 @@ void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code) {
             p += 10;
         }
     }
-    D_800C8C70 = (u8 *)p;
+    gPacketNext = (u8 *)p;
 }
 
 // The camera's lens (chunk_51's, the camera's 0x13C)
@@ -561,18 +561,18 @@ struct Mdl52 {
     Shp52 *m_04;
 };
 extern "C" {
-extern Cam52 *D_800C8864;     // the camera in use
-extern short D_800BF3A0[][2]; // cosines and sines by angle (4.12)
+extern Cam52 *gCamera;          // the camera in use
+extern short gSinCosTable[][2]; // cosines and sines by angle (4.12)
 void func_80098E9C(Vec52 *v);
 void func_80079DC0(Mdl52 *o, Mat52 *m);
 }
 
 static inline int Sin52(int a) {
-    return D_800BF3A0[a][1];
+    return gSinCosTable[a][1];
 }
 
 static inline int Cos52(int a) {
-    return D_800BF3A0[a][0];
+    return gSinCosTable[a][0];
 }
 
 // The matrix's second row and translation scaled by the lens (chunk_51's func_8007857C)
@@ -606,7 +606,7 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
     int k;
 
     GTE_GET_ZSF(za, zb);
-    c = D_800C8864;
+    c = gCamera;
     d.vx = (m->t.x - c->m_F8.x) >> 5;
     d.vy = (m->t.y - c->m_F8.y) >> 5;
     d.vz = (m->t.z - c->m_F8.z) >> 5;
@@ -642,7 +642,7 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
         k = 0xFF;
     }
     {
-        Lens52 *l = D_800C8864->m_13C;
+        Lens52 *l = gCamera->m_13C;
         int num = l->m_1C << 16;
         int h = l->m_14 << 11;
         int z3 = num / ((l->m_14 << 12) + h);
@@ -653,7 +653,7 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
 
         GTE_CTC2(z3, 29);
         GTE_CTC2(z4, 30);
-        GTE_SET_ROT_V(&D_800C8864->m_40);
+        GTE_SET_ROT_V(&gCamera->m_40);
         GTE_CTC2(0, 5);
         GTE_CTC2(0, 6);
         GTE_CTC2(0, 7);

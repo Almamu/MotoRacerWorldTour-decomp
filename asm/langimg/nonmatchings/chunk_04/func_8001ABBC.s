@@ -13,8 +13,8 @@ glabel func_8001ABBC
     /* 93EC 8001ABDC 0070C748 */  ctc2       $a3, $14 /* handwritten instruction */
     /* 93F0 8001ABE0 0078C848 */  ctc2       $t0, $15 /* handwritten instruction */
     /* 93F4 8001ABE4 FF0F4231 */  andi       $v0, $t2, 0xFFF
-    /* 93F8 8001ABE8 0C80093C */  lui        $t1, %hi(D_800BF3A0)
-    /* 93FC 8001ABEC A0F32925 */  addiu      $t1, $t1, %lo(D_800BF3A0)
+    /* 93F8 8001ABE8 0C80093C */  lui        $t1, %hi(gSinCosTable)
+    /* 93FC 8001ABEC A0F32925 */  addiu      $t1, $t1, %lo(gSinCosTable)
     /* 9400 8001ABF0 80100200 */  sll        $v0, $v0, 2
     /* 9404 8001ABF4 21104900 */  addu       $v0, $v0, $t1
     /* 9408 8001ABF8 FF0F6330 */  andi       $v1, $v1, 0xFFF

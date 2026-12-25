@@ -597,8 +597,8 @@ struct Quat42 {
     short x, y, z, w;
 };
 
-extern short D_800B8884[];    // angles by cosine
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern short gAcosTable[];      // angles by cosine
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 extern short D_800BF3A2[][2];
 void func_80098F94(Vec42 *v, int shift);
 Vec42 *func_80099908(Vec42 *d, Vec42 *a, Vec42 *b);
@@ -633,7 +633,7 @@ static inline int Pitch42(Model42 *m) {
     func_80098E9C(pd);
     VecSet42(&e, 0, 0x1000, 0);
     i = ((d.x * e.x + d.y * e.y) / 4096 >> 1) + 0x800;
-    return D_800B8884[i];
+    return gAcosTable[i];
 }
 
 // r turned about z by the angle whose sine and cosine are sn and cs (the 0x1000 stored
@@ -769,7 +769,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                         if (an < 0) {
                             an = 0;
                         }
-                        an = D_800B8884[(an + 0x1000) >> 1];
+                        an = gAcosTable[(an + 0x1000) >> 1];
                         m->m_374 = -an;
                         if (m->m_2FC.y < 0) {
                             m->m_374 = an;
@@ -778,7 +778,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                         VecCopyL42(&c, &a);
                         c.y = 0;
                         func_80098E9C(&c);
-                        an = D_800B8884[(c.z + 0x1000) >> 1];
+                        an = gAcosTable[(c.z + 0x1000) >> 1];
                         m->m_378 = an;
                         if (c.x < 0) {
                             m->m_378 = -an;
@@ -813,7 +813,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                         Vec42 h;
 
                         func_80098968(&q, &c, r);
-                        h.x = D_800BF3A0[m->m_378 & 0xFFF][0];
+                        h.x = gSinCosTable[m->m_378 & 0xFFF][0];
                         h.y = 0;
                         h.z = D_800BF3A2[m->m_378 & 0xFFF][0];
                         if (!(m->m_494 & 0x40)) {
@@ -977,7 +977,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                     }
                     i = (-m->m_2A0 * 3 / 4) & 0xFFF;
                     cs = D_800BF3A2[i][0];
-                    sn = D_800BF3A0[i][0];
+                    sn = gSinCosTable[i][0];
                     RotZ42(&r, sn, cs);
                     MulT42(&m->m_2A4, &r, &out);
                     m->m_2A4 = out;

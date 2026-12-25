@@ -102,7 +102,7 @@ struct Game48 {
     u8 m_00[0x378];
     Run48 *m_378;
 };
-extern Game48 *D_800C5E14;
+extern Game48 *gRace;
 extern int D_800D6100; // the frame's time
 // What an object is set up from
 struct Src48 {
@@ -563,7 +563,7 @@ static inline void VecCopyL48(Vec48 *d, Vec48 *s) {
 }
 
 extern "C" {
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 int func_8001B350(Pt48 **p, Vec48 *v);
 MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
 Vec48 *func_8009887C(long *in, long *out);
@@ -827,7 +827,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         a = 0;
         b = 0;
         if (o->m_3C) {
-            int sn = D_800BF3A0[(o->m_3C >> 1) & 0xFFF][0];
+            int sn = gSinCosTable[(o->m_3C >> 1) & 0xFFF][0];
 
             a = (sn * 17) >> 11;
             b = (sn * 81) >> 12;
@@ -835,7 +835,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
                 a = -a;
                 b = -b;
             }
-            o->m_3C = (0x1000 - D_800BF3A0[(o->m_3C >> 1) & 0xFFF][1]) >> 1;
+            o->m_3C = (0x1000 - gSinCosTable[(o->m_3C >> 1) & 0xFFF][1]) >> 1;
             if (o->m_3C > 0x1000) {
                 o->m_3C = 0x1000;
             } else if (o->m_3C < 0) {
@@ -873,14 +873,14 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             f->m_34->t[2] = v->vz;
         }
         if (b) {
-            int cs = D_800BF3A0[b & 0xFFF][1];
-            int sn = D_800BF3A0[b & 0xFFF][0];
+            int cs = gSinCosTable[b & 0xFFF][1];
+            int sn = gSinCosTable[b & 0xFFF][0];
             MATRIX *pr = &r;
 
             RotY48(&r, sn, cs);
             MulRot48(&o->m_14, pr, &m);
-            sn = D_800BF3A0[a & 0xFFF][0];
-            cs = D_800BF3A0[a & 0xFFF][1];
+            sn = gSinCosTable[a & 0xFFF][0];
+            cs = gSinCosTable[a & 0xFFF][1];
             RotZ48(&r, sn, cs);
             MulRot48(&o->m_14, pr, &m);
         }
@@ -1058,7 +1058,7 @@ void func_80072DA0(Group48 *g, Run48 *r) {
 /* A group each frame: its objects marked, one of its bikes picked at random
  * and objects spawned for it, the objects moved, those done reset. */
 void func_80072ED4(Group48 *g, int c) {
-    if (g->m_2C && D_800C5E14->m_378->m_1E08 != 2) {
+    if (g->m_2C && gRace->m_378->m_1E08 != 2) {
         int i, k, keep;
         Def48 *d;
 

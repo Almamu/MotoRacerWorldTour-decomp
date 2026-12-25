@@ -594,7 +594,7 @@ int func_80032A14(Bike *b) {
             if ((b->m_14F & 2) || (b->m_14F & 1)) {
                 hi = r;
                 hi = hi < 0x800 ? 0x800 : (m->m_13C < hi ? m->m_13C : hi);
-            } else if (D_800C5E14->m_378->m_10->m_state == 7 && b->m_F0 > 0 && b->m_F2) {
+            } else if (gRace->m_378->m_10->m_state == 7 && b->m_F0 > 0 && b->m_F2) {
                 hi = r;
                 hi = hi < 0x800 ? 0x800 : (m->m_13C < hi ? m->m_13C : hi);
             }
@@ -681,7 +681,7 @@ int func_80032A14(Bike *b) {
     } else {
         b->m_480 = 0;
     }
-    if (D_800C5E14->m_378->m_10->m_state == 7 && b->m_F0 > 0 && b->m_F2) {
+    if (gRace->m_378->m_10->m_state == 7 && b->m_F0 > 0 && b->m_F2) {
         f = 1;
     }
     if (b->m_478 || (*(u32 *)&b->m_4D8 & 0xFFFFFF) || S8(b->m_2E3)) {

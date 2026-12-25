@@ -9,8 +9,8 @@
  * -fmove-all-movables (docs/matching/issue-53-langimg-chunk52.md) */
 
 extern "C" {
-extern u8 *D_800C8C6C; // the primitive buffer's start this frame
-extern int D_800C8C78; // the primitive buffer's size
+extern u8 *gPacketStart; // the primitive buffer's start this frame
+extern int gPacketSize;  // the primitive buffer's size
 void func_8007A6C4(MeshTri *t, SVECTOR *v, int n);
 void func_8007A884(MeshTri *t, SVECTOR *v, int n);
 void func_8007AA74(MeshTriG *t, SVECTOR *v, int n);
@@ -77,7 +77,7 @@ void func_8001E1C8(int *r, u8 *s, int n, u8 *out, int stride);
                      : "$2", "$3")
 
 // Compiled C, not hand-written: one spill register ($s6) is GCC 2.x reload's, and the store to
-// D_800C8C70 after the restores is sched2's. The light matrix set in two asm statements
+// gPacketNext after the restores is sched2's. The light matrix set in two asm statements
 // (SET_LIGHT_V2, a workaround: see there).
 /* A mesh's copies drawn: its parts' points and quads copied to the scratchpad, the groups
  * the camera sees found, and each seen part's quad (POLY_FT4) drawn at each of its positions,
@@ -141,7 +141,7 @@ void func_8007A198(int *model, MATRIX *m) {
     func_8001DFD8(&D_800CA7D8, 0);
     func_8001E1C8(&D_800CA7D8, h->m_28->m_10, h->m_28->m_0B, (u8 *)d, 16);
     func_8001E110(&D_800CA7D8);
-    c = D_800C8864;
+    c = gCamera;
     {
         CameraLens *l = c->m_lens;
         int num = l->m_1C << 16;
@@ -189,17 +189,17 @@ void func_8007A198(int *model, MATRIX *m) {
         int cy;
         int cz;
 
-        ot = D_800CBDC0;
-        p = (u_long *)D_800C8C70;
-        last = D_800CBDC4->len;
+        ot = gOt;
+        p = (u_long *)gPacketNext;
+        last = gOtBuffer->len;
         in = h->m_28;
         grp = in->m_00;
         parts = in->m_0A;
         pos = in->m_04;
         n = in->m_0B;
-        cx = D_800C8864->m_pos.vx;
-        cy = D_800C8864->m_pos.vy;
-        cz = D_800C8864->m_pos.vz;
+        cx = gCamera->m_pos.vx;
+        cy = gCamera->m_pos.vy;
+        cz = gCamera->m_pos.vz;
 
         do {
             if (*(signed char *)d) {
@@ -315,7 +315,7 @@ void func_8007A198(int *model, MATRIX *m) {
             grp += 16;
             d = (u_long *)((u8 *)d + 1);
         } while (--n);
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
@@ -323,16 +323,16 @@ void func_8007A198(int *model, MATRIX *m) {
  * the GTE flags an error or when it faces away (unless its bit 30 says otherwise; bit 7 then
  * halves its colour), linked at its average depth as func_80079C50's. */
 void func_8007A6C4(MeshTri *t, SVECTOR *v, int n) {
-    int used = D_800C8C70 - D_800C8C6C + 4;
+    int used = gPacketNext - gPacketStart + 4;
 
-    if (used + n * 4 < D_800C8C78) {
-        u_long *p = (u_long *)D_800C8C70;
+    if (used + n * 4 < gPacketSize) {
+        u_long *p = (u_long *)gPacketNext;
         int mask = 0x7FC7E000;
         MeshTri *c = t;
         SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
         SVECTOR *v1 = &v[c->m_00 >> 16];
-        int last = D_800CBDC4->len;
-        u_long *ot = D_800CBDC0;
+        int last = gOtBuffer->len;
+        u_long *ot = gOt;
         SVECTOR *v2 = &v[c->m_04];
 
         if (n) {
@@ -392,23 +392,23 @@ void func_8007A6C4(MeshTri *t, SVECTOR *v, int n) {
                 p += 5;
             } while (--n);
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
 /* n semi-transparent flat triangles drawn as func_8007A6C4's, each with a draw mode packet
  * before it (its blending from the triangle's bits 5-6). */
 void func_8007A884(MeshTri *t, SVECTOR *v, int n) {
-    int used = D_800C8C70 - D_800C8C6C + 12;
+    int used = gPacketNext - gPacketStart + 12;
 
-    if (used + n * 4 < D_800C8C78) {
-        u_long *p = (u_long *)D_800C8C70;
+    if (used + n * 4 < gPacketSize) {
+        u_long *p = (u_long *)gPacketNext;
         int mask = 0x7FC7E000;
         MeshTri *c = t;
         SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
         SVECTOR *v1 = &v[c->m_00 >> 16];
-        int last = D_800CBDC4->len;
-        u_long *ot = D_800CBDC0;
+        int last = gOtBuffer->len;
+        u_long *ot = gOt;
         SVECTOR *v2 = &v[c->m_04];
 
         if (n) {
@@ -470,23 +470,23 @@ void func_8007A884(MeshTri *t, SVECTOR *v, int n) {
                 p += 7;
             } while (--n);
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
 /* n Gouraud-shaded triangles (POLY_G3) drawn as func_8007A6C4's, all three colours halved
  * from behind. */
 void func_8007AA74(MeshTriG *t, SVECTOR *v, int n) {
-    int used = D_800C8C70 - D_800C8C6C + 4;
+    int used = gPacketNext - gPacketStart + 4;
 
-    if (used + n * 6 < D_800C8C78) {
-        u_long *p = (u_long *)D_800C8C70;
+    if (used + n * 6 < gPacketSize) {
+        u_long *p = (u_long *)gPacketNext;
         int mask = 0x7FC7E000;
         MeshTriG *c = t;
         SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
         SVECTOR *v1 = &v[c->m_00 >> 16];
-        int last = D_800CBDC4->len;
-        u_long *ot = D_800CBDC0;
+        int last = gOtBuffer->len;
+        u_long *ot = gOt;
         SVECTOR *v2 = &v[c->m_04];
 
         if (n) {
@@ -556,23 +556,23 @@ void func_8007AA74(MeshTriG *t, SVECTOR *v, int n) {
                 p += 7;
             } while (--n);
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
 /* n semi-transparent Gouraud-shaded triangles drawn as func_8007AA74's, each with a draw mode
  * packet before it as func_8007A884's. */
 void func_8007AC90(MeshTriG *t, SVECTOR *v, int n) {
-    int used = D_800C8C70 - D_800C8C6C + 12;
+    int used = gPacketNext - gPacketStart + 12;
 
-    if (used + n * 6 < D_800C8C78) {
-        u_long *p = (u_long *)D_800C8C70;
+    if (used + n * 6 < gPacketSize) {
+        u_long *p = (u_long *)gPacketNext;
         int mask = 0x7FC7E000;
         MeshTriG *c = t;
         SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
         SVECTOR *v1 = &v[c->m_00 >> 16];
-        int last = D_800CBDC4->len;
-        u_long *ot = D_800CBDC0;
+        int last = gOtBuffer->len;
+        u_long *ot = gOt;
         SVECTOR *v2 = &v[c->m_04];
 
         if (n) {
@@ -644,25 +644,25 @@ void func_8007AC90(MeshTriG *t, SVECTOR *v, int n) {
                 p += 9;
             } while (--n);
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
 /* n Gouraud-shaded quads (POLY_G4) drawn as func_8007B164's flat ones, all four colours halved
  * from behind. */
 void func_8007AED0(MeshQuadG *t, SVECTOR *v, int n) {
-    int used = D_800C8C70 - D_800C8C6C + 4;
+    int used = gPacketNext - gPacketStart + 4;
 
-    if (used + n * 8 < D_800C8C78) {
-        u_long *p = (u_long *)D_800C8C70;
+    if (used + n * 8 < gPacketSize) {
+        u_long *p = (u_long *)gPacketNext;
         int mask = 0x7FC7E000;
         MeshQuadG *c = t;
         SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
         SVECTOR *v1 = &v[c->m_00 >> 16];
         SVECTOR *v2 = &v[c->m_04 & 0xFFFF];
         SVECTOR *v3 = &v[c->m_04 >> 16];
-        int last = D_800CBDC4->len;
-        u_long *ot = D_800CBDC0;
+        int last = gOtBuffer->len;
+        u_long *ot = gOt;
 
         if (n) {
             do {
@@ -756,25 +756,25 @@ void func_8007AED0(MeshQuadG *t, SVECTOR *v, int n) {
                 p += 9;
             } while (--n);
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }
 
 /* n flat quads (POLY_F4) drawn as func_8007A6C4's triangles: points 0, 1 and 3 projected, then
  * point 2; a quad whose first three points face away is tested again on its last three. */
 void func_8007B164(MeshQuad *t, SVECTOR *v, int n) {
-    int used = D_800C8C70 - D_800C8C6C + 4;
+    int used = gPacketNext - gPacketStart + 4;
 
-    if (used + n * 5 < D_800C8C78) {
-        u_long *p = (u_long *)D_800C8C70;
+    if (used + n * 5 < gPacketSize) {
+        u_long *p = (u_long *)gPacketNext;
         int mask = 0x7FC7E000;
         MeshQuad *c = t;
         SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
         SVECTOR *v1 = &v[c->m_00 >> 16];
         SVECTOR *v2 = &v[c->m_04 & 0xFFFF];
         SVECTOR *v3 = &v[c->m_04 >> 16];
-        int last = D_800CBDC4->len;
-        u_long *ot = D_800CBDC0;
+        int last = gOtBuffer->len;
+        u_long *ot = gOt;
 
         if (n) {
             do {
@@ -850,6 +850,6 @@ void func_8007B164(MeshQuad *t, SVECTOR *v, int n) {
                 p += 6;
             } while (--n);
         }
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
     }
 }

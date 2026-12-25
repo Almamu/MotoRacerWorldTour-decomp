@@ -161,7 +161,7 @@ struct Bk47 {
     u32 m_320;
     s8 m_324;
 };
-extern SinCos47 D_800BF3A0[];
+extern SinCos47 gSinCosTable[];
 extern int D_800C838C;
 extern short D_800D2EC4[];
 extern s8 D_800C7F2D;
@@ -269,11 +269,11 @@ int func_80071BCC(Pos47 p, Elem47 *a, Elem47 *b);
 
 // The sine and cosine tables' lookups (a 12-bit angle)
 static inline short Sin47(int a) {
-    return D_800BF3A0[a & 0xFFF].m_02;
+    return gSinCosTable[a & 0xFFF].m_02;
 }
 
 static inline short Cos47(int a) {
-    return D_800BF3A0[a & 0xFFF].m_00;
+    return gSinCosTable[a & 0xFFF].m_00;
 }
 
 static inline void VecZero(Vec47 *v) {
@@ -1052,17 +1052,17 @@ void func_80070C10(Ang47 *a, Pos47 *f, Pos47 *b) {
 int func_80070CCC(Ang47 *a, Pos47 *p) {
     int dx = p->m_00 - a->m_00;
     int dz = p->m_08 - a->m_04;
-    int s = D_800BF3A0[a->m_08 & 0xFFF].m_02;
-    int c = D_800BF3A0[a->m_08 & 0xFFF].m_00;
+    int s = gSinCosTable[a->m_08 & 0xFFF].m_02;
+    int c = gSinCosTable[a->m_08 & 0xFFF].m_00;
 
     return MULSHIFT(dx, s, 12) + MULSHIFT(dz, c, 12);
 }
 
 /* The angle's sine and cosine, and 0 between. */
 void func_80070D54(Ang47 *a, int *out) {
-    out[0] = D_800BF3A0[a->m_08 & 0xFFF].m_02;
+    out[0] = gSinCosTable[a->m_08 & 0xFFF].m_02;
     out[1] = 0;
-    out[2] = D_800BF3A0[a->m_08 & 0xFFF].m_00;
+    out[2] = gSinCosTable[a->m_08 & 0xFFF].m_00;
 }
 
 Elem47 *func_80070D98(List47 *l, int i) {

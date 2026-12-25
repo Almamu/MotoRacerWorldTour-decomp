@@ -54,27 +54,27 @@ glabel func_8007C780
     /* 6B04C 8007C83C 04885100 */  sllv       $s1, $s1, $v0
     /* 6B050 8007C840 80281100 */  sll        $a1, $s1, 2
     /* 6B054 8007C844 02004224 */  addiu      $v0, $v0, 0x2
-    /* 6B058 8007C848 0D80103C */  lui        $s0, %hi(D_800C8C70)
-    /* 6B05C 8007C84C 708C108E */  lw         $s0, %lo(D_800C8C70)($s0)
+    /* 6B058 8007C848 0D80103C */  lui        $s0, %hi(gPacketNext)
+    /* 6B05C 8007C84C 708C108E */  lw         $s0, %lo(gPacketNext)($s0)
     /* 6B060 8007C850 00891100 */  sll        $s1, $s1, 4
     /* 6B064 8007C854 801F013C */  lui        $at, (0x1F800000 >> 16)
     /* 6B068 8007C858 000022AC */  sw         $v0, (0x1F800000 & 0xFFFF)($at)
     /* 6B06C 8007C85C 21101102 */  addu       $v0, $s0, $s1
-    /* 6B070 8007C860 0D80013C */  lui        $at, %hi(D_800C8C70)
-    /* 6B074 8007C864 708C22AC */  sw         $v0, %lo(D_800C8C70)($at)
+    /* 6B070 8007C860 0D80013C */  lui        $at, %hi(gPacketNext)
+    /* 6B074 8007C864 708C22AC */  sw         $v0, %lo(gPacketNext)($at)
     /* 6B078 8007C868 801F013C */  lui        $at, (0x1F800004 >> 16)
     /* 6B07C 8007C86C 040030AC */  sw         $s0, (0x1F800004 & 0xFFFF)($at)
     /* 6B080 8007C870 72B0020C */  jal        ClearOTagR
     /* 6B084 8007C874 21200002 */   addu      $a0, $s0, $zero
     /* 6B088 8007C878 19001324 */  addiu      $s3, $zero, 0x19
     /* 6B08C 8007C87C FF00053C */  lui        $a1, (0xFFFFFF >> 16)
-    /* 6B090 8007C880 0D80033C */  lui        $v1, %hi(D_800CBDC4)
-    /* 6B094 8007C884 C4BD638C */  lw         $v1, %lo(D_800CBDC4)($v1)
+    /* 6B090 8007C880 0D80033C */  lui        $v1, %hi(gOtBuffer)
+    /* 6B094 8007C884 C4BD638C */  lw         $v1, %lo(gOtBuffer)($v1)
     /* 6B098 8007C888 FFFFA534 */  ori        $a1, $a1, (0xFFFFFF & 0xFFFF)
     /* 6B09C 8007C88C 0400628C */  lw         $v0, 0x4($v1)
     /* 6B0A0 8007C890 0800648C */  lw         $a0, 0x8($v1)
-    /* 6B0A4 8007C894 0D80033C */  lui        $v1, %hi(D_800CBDC0)
-    /* 6B0A8 8007C898 C0BD638C */  lw         $v1, %lo(D_800CBDC0)($v1)
+    /* 6B0A4 8007C894 0D80033C */  lui        $v1, %hi(gOt)
+    /* 6B0A8 8007C898 C0BD638C */  lw         $v1, %lo(gOt)($v1)
     /* 6B0AC 8007C89C 21104400 */  addu       $v0, $v0, $a0
     /* 6B0B0 8007C8A0 80100200 */  sll        $v0, $v0, 2
     /* 6B0B4 8007C8A4 21186200 */  addu       $v1, $v1, $v0

@@ -42,8 +42,8 @@ glabel func_8001C8C0
     /* B164 8001C954 80B80200 */  sll        $s7, $v0, 2
     /* B168 8001C958 2158E402 */  addu       $t3, $s7, $a0
     /* B16C 8001C95C 40310D00 */  sll        $a2, $t5, 5
-    /* B170 8001C960 0C80083C */  lui        $t0, %hi(D_800BF3A0)
-    /* B174 8001C964 A0F30825 */  addiu      $t0, $t0, %lo(D_800BF3A0)
+    /* B170 8001C960 0C80083C */  lui        $t0, %hi(gSinCosTable)
+    /* B174 8001C964 A0F30825 */  addiu      $t0, $t0, %lo(gSinCosTable)
     /* B178 8001C968 02000C25 */  addiu      $t4, $t0, 0x2
     /* B17C 8001C96C 2000B027 */  addiu      $s0, $sp, 0x20
     /* B180 8001C970 0800458D */  lw         $a1, 0x8($t2)

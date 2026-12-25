@@ -210,8 +210,8 @@ glabel func_8002F4E4
     /* 1DFE4 8002F7D4 00000000 */   nop
     /* 1DFE8 8002F7D8 34FB0624 */  addiu      $a2, $zero, -0x4CC
   .L8002F7DC:
-    /* 1DFEC 8002F7DC 0C80023C */  lui        $v0, %hi(D_800C5E14)
-    /* 1DFF0 8002F7E0 145E428C */  lw         $v0, %lo(D_800C5E14)($v0)
+    /* 1DFEC 8002F7DC 0C80023C */  lui        $v0, %hi(gRace)
+    /* 1DFF0 8002F7E0 145E428C */  lw         $v0, %lo(gRace)($v0)
     /* 1DFF4 8002F7E4 00000000 */  nop
     /* 1DFF8 8002F7E8 7803438C */  lw         $v1, 0x378($v0)
     /* 1DFFC 8002F7EC 00000000 */  nop

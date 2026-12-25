@@ -232,9 +232,9 @@ void func_80016434(Cobjet *o, SVECTOR *rot, Vector3 *pos);
 void func_80016600(Cobjet *o, SVECTOR *rot, Vector3 *pos);
 void func_80016A8C(CobjetModel *o, MATRIX *m);
 void func_80016C3C(CobjetModel *o, MATRIX *m);
-extern Camera *D_800C8864;
+extern Camera *gCamera;
 extern int D_800C8900;
-extern ModelTable *D_800C8C68;
+extern ModelTable *gModels;
 extern int D_800CBCA0;
 extern int D_800CBCA4;
 Vector3 *func_800998D0(Vector3 *dst, Vector3 *a, Vector3 *b); /* a - b */

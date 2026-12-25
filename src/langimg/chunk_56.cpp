@@ -262,8 +262,8 @@ struct Item56 {
 extern short D_800C8AC0[]; // a 3-byte string (unsized: not taken for small data)
 extern short D_800C8AB0[]; // a 6-byte string (unsized: not taken for small data)
 extern short D_800C8AB8[]; // a 5-byte string (unsized: not taken for small data)
-extern Ot56 *D_800CBDC4;
-extern int D_800CBDC0;
+extern Ot56 *gOtBuffer;
+extern int gOt;
 extern int D_800C88FC;
 extern u8 D_800C8B10[], D_800C8B1C[], D_800C8B28[], D_800C8B34[];
 void func_8007C428(void *a, Draw56 *d, int b);
@@ -822,7 +822,7 @@ struct Game56 {
     u8 m_7A4[0x4CC];
     Ref56 *m_C70;
 };
-extern Game56 *D_800C5E14;
+extern Game56 *gRace;
 int func_8001DF10(void *r, Vec56 *v, int lo, int hi, int *depth);
 int func_80097AC8(int x);
 void func_80098090(Mat56 *d, Mat56 *s);
@@ -875,7 +875,7 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
     Mat56 r;
     int depth;
 
-    if (*D_800C5E14->m_378 & 0xA8) {
+    if (*gRace->m_378 & 0xA8) {
         n = 2;
     }
     TransOf56(&pos, m);
@@ -884,8 +884,7 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
         {
             int *pd = &depth;
 
-            c->m_6C[i] =
-                func_8001DF10(D_800C5E14->m_49C[i], &pos, 0x3000, D_800C5E14->m_C70->m_38, pd);
+            c->m_6C[i] = func_8001DF10(gRace->m_49C[i], &pos, 0x3000, gRace->m_C70->m_38, pd);
         }
         if (c->m_6C[i]) {
             hit = 1;
@@ -1039,10 +1038,9 @@ void func_80082468(Cam56 *c) {
 void func_8008259C(Draw56 *d, int i) {
     if (d->m_6C[i]) {
         D_800C88FC = 0;
-        D_800CBDC0 =
-            D_800CBDC4->m_14[5].m_func((char *)D_800CBDC4 + D_800CBDC4->m_14[5].m_delta) - 0xC0;
+        gOt = gOtBuffer->m_14[5].m_func((char *)gOtBuffer + gOtBuffer->m_14[5].m_delta) - 0xC0;
         func_8007C428(d->m_40, d, 0x100000);
-        D_800CBDC0 = D_800CBDC4->m_14[5].m_func((char *)D_800CBDC4 + D_800CBDC4->m_14[5].m_delta);
+        gOt = gOtBuffer->m_14[5].m_func((char *)gOtBuffer + gOtBuffer->m_14[5].m_delta);
     }
 }
 

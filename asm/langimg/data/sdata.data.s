@@ -2902,15 +2902,15 @@ dlabel D_800C5E10
     /* B4620 800C5E10 00000000 */ .word 0x00000000
 enddlabel D_800C5E10
 
-nonmatching D_800C5E14
+nonmatching gRace
 
-dlabel D_800C5E14
+dlabel gRace
     /* B4624 800C5E14 00000000 */ .word 0x00000000
     /* B4628 800C5E18 4040FF00 */ .word 0x00FF4040
     /* B462C 800C5E1C FF404000 */ .word 0x004040FF
     /* B4630 800C5E20 40FF4000 */ .word 0x0040FF40
     /* B4634 800C5E24 A0A0A000 */ .word 0x00A0A0A0
-enddlabel D_800C5E14
+enddlabel gRace
 
 nonmatching D_800C5E28
 
@@ -8314,11 +8314,11 @@ dlabel D_800C8862
     /* B7073 800C8863 */ .byte 0x00
 enddlabel D_800C8862
 
-nonmatching D_800C8864
+nonmatching gCamera
 
-dlabel D_800C8864
+dlabel gCamera
     /* B7074 800C8864 00000000 */ .word 0x00000000
-enddlabel D_800C8864
+enddlabel gCamera
 
 nonmatching D_800C8868
 
@@ -8881,23 +8881,23 @@ dlabel D_800C8C60
 .align 2
 enddlabel D_800C8C60
 
-nonmatching D_800C8C68
+nonmatching gModels
 
-dlabel D_800C8C68
+dlabel gModels
     /* B7478 800C8C68 00000000 */ .word 0x00000000
-enddlabel D_800C8C68
+enddlabel gModels
 
-nonmatching D_800C8C6C
+nonmatching gPacketStart
 
-dlabel D_800C8C6C
+dlabel gPacketStart
     /* B747C 800C8C6C 00000000 */ .word 0x00000000
-enddlabel D_800C8C6C
+enddlabel gPacketStart
 
-nonmatching D_800C8C70
+nonmatching gPacketNext
 
-dlabel D_800C8C70
+dlabel gPacketNext
     /* B7480 800C8C70 00000000 */ .word 0x00000000
-enddlabel D_800C8C70
+enddlabel gPacketNext
 
 nonmatching D_800C8C74
 
@@ -8905,11 +8905,11 @@ dlabel D_800C8C74
     /* B7484 800C8C74 00000000 */ .word 0x00000000
 enddlabel D_800C8C74
 
-nonmatching D_800C8C78
+nonmatching gPacketSize
 
-dlabel D_800C8C78
+dlabel gPacketSize
     /* B7488 800C8C78 00000000 */ .word 0x00000000
-enddlabel D_800C8C78
+enddlabel gPacketSize
 
 nonmatching D_800C8C7C
 

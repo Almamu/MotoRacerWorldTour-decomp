@@ -199,9 +199,9 @@ struct Line72 {
     u32 m_c2;
     u32 m_xy2;
 };
-extern int D_800C9F14;        // the spinner's size, 0 to 5
-extern int D_800C9F18;        // its step
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern int D_800C9F14;          // the spinner's size, 0 to 5
+extern int D_800C9F18;          // its step
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *func_800B5730(void *p, int size);
 typedef void (*Hook72)(void *p);
@@ -505,11 +505,11 @@ void func_800A1654(void) {
     for (a = 0; a < 0x1000;) {
         int n;
 
-        l->m_xy1 = (u16)(r * D_800BF3A0[a & 0xFFF][0] / 4096 + 0x1CC) |
-                   ((r * D_800BF3A0[a & 0xFFF][1] / 4096 + 0x1A9) << 16);
+        l->m_xy1 = (u16)(r * gSinCosTable[a & 0xFFF][0] / 4096 + 0x1CC) |
+                   ((r * gSinCosTable[a & 0xFFF][1] / 4096 + 0x1A9) << 16);
         n = a + 0x80;
-        l->m_xy2 = (u16)(r * D_800BF3A0[n & 0xFFF][0] / 4096 + 0x1CC) |
-                   ((r * D_800BF3A0[n & 0xFFF][1] / 4096 + 0x1A9) << 16);
+        l->m_xy2 = (u16)(r * gSinCosTable[n & 0xFFF][0] / 4096 + 0x1CC) |
+                   ((r * gSinCosTable[n & 0xFFF][1] / 4096 + 0x1A9) << 16);
         DrawPrim(l);
         a = n;
     }

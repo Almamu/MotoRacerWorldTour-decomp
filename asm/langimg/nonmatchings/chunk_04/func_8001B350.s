@@ -194,8 +194,8 @@ glabel func_8001B350
   .L8001B604:
     /* 9E14 8001B604 21880000 */  addu       $s1, $zero, $zero
     /* 9E18 8001B608 2128A002 */  addu       $a1, $s5, $zero
-    /* 9E1C 8001B60C 0C80023C */  lui        $v0, %hi(D_800C5E14)
-    /* 9E20 8001B610 145E428C */  lw         $v0, %lo(D_800C5E14)($v0)
+    /* 9E1C 8001B60C 0C80023C */  lui        $v0, %hi(gRace)
+    /* 9E20 8001B610 145E428C */  lw         $v0, %lo(gRace)($v0)
     /* 9E24 8001B614 21380000 */  addu       $a3, $zero, $zero
     /* 9E28 8001B618 6C0C508C */  lw         $s0, 0xC6C($v0)
     /* 9E2C 8001B61C 0000C68E */  lw         $a2, 0x0($s6)

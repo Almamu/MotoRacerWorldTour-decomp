@@ -217,7 +217,7 @@ void func_80027A90(Bike *b) {
             t = b->m_5AC - over * 1000 / rate;
             *(volatile int *)&b->m_5AC = t;
             b->m_5A8 = t;
-            if (D_800C5E14 && !D_800C5E14->m_304) {
+            if (gRace && !gRace->m_304) {
                 char buf[0x20];
                 signed char num[0x10];
 
@@ -233,8 +233,8 @@ void func_80027A90(Bike *b) {
                         n = &num[3];
                     }
                     strcpy(&buf[9], (char *)n);
-                    if (D_800C5E14 && b->m_54->m_43 != -1) {
-                        func_80054744(D_800C5E14, buf, 4000, b->m_54->m_43, 1, 0xFFFF00, -1);
+                    if (gRace && b->m_54->m_43 != -1) {
+                        func_80054744(gRace, buf, 4000, b->m_54->m_43, 1, 0xFFFF00, -1);
                     }
                 }
             }
@@ -259,12 +259,12 @@ void func_80027A90(Bike *b) {
             b->m_5C0 = sp;
             b->m_5C4 = 1;
             b->m_5B8 = t;
-            if ((u8)b->m_58 < 2 && D_800C5E14 && !D_800C5E14->m_304) {
+            if ((u8)b->m_58 < 2 && gRace && !gRace->m_304) {
                 sprintf((char *)&D_800D4798_la, D_800C4D30, t / 1000, t % 1000 / 10,
                         sp * 36 / 40960);
-                if (D_800C5E14 && b->m_54->m_43 != -1) {
-                    func_80054744(D_800C5E14, (char *)&D_800D4798_la, 4000, b->m_54->m_43, 1,
-                                  0xFFFF00, -1);
+                if (gRace && b->m_54->m_43 != -1) {
+                    func_80054744(gRace, (char *)&D_800D4798_la, 4000, b->m_54->m_43, 1, 0xFFFF00,
+                                  -1);
                 }
             }
         }
@@ -306,7 +306,7 @@ void func_80027EE0(Bike *b) {
         b->m_2DF = 0;
     }
     if (b->m_58 != 3) {
-        int st = D_800C5E14->m_378->m_10->m_state;
+        int st = gRace->m_378->m_10->m_state;
 
         if (st != 6) {
             if (b->m_2DF) {
@@ -472,7 +472,7 @@ void func_800283D0(Bike *b, int x, int y) {
         if (b->m_2DF && b->m_2E4 < 0xCCC) {
             int g = 0x2000;
 
-            if (D_800C5E14->m_378->m_10->m_state == 7) {
+            if (gRace->m_378->m_10->m_state == 7) {
                 g = 0xB000;
             }
             b->m_2F0 = g;

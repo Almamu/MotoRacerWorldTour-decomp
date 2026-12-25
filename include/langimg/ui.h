@@ -64,9 +64,9 @@ struct OtInfo {
 };
 
 extern UiScreen *D_800C8D90;
-extern u8 *D_800C8C70;     // the next free GPU packet
-extern u_long *D_800CBDC0; // the ordering table
-extern OtInfo *D_800CBDC4;
+extern u8 *gPacketNext; // the next free GPU packet
+extern u_long *gOt;     // the ordering table
+extern OtInfo *gOtBuffer;
 
 // Links packet p in at ordering table entry ot: p takes the entry's link
 // (24 bits), the entry then points at p. Hand-written: its loads and stores
@@ -91,7 +91,7 @@ extern OtInfo *D_800CBDC4;
 
 #define XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 // The ordering table entry z, or the last one
-#define OT_Z(z) ((z) < D_800CBDC4->len ? (z) : D_800CBDC4->len - 1)
+#define OT_Z(z) ((z) < gOtBuffer->len ? (z) : gOtBuffer->len - 1)
 
 void func_80015798(struct UiList *l, int x, int y, int align);
 void func_80015CF4(struct UiList *l);

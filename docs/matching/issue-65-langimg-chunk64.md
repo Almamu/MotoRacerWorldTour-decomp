@@ -132,7 +132,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Group 4: the backdrop's matrix, the near-plane clipper
 
-- `BackdropMatrix` matches: the camera's position (`D_800C8864` at 0xF8,
+- `BackdropMatrix` matches: the camera's position (`gCamera` at 0xF8,
   zero without a camera) minus the backdrop's (at 0xC, read x, z, y), each
   through `MULSHIFT` by the backdrop's scales, times its depth over its
   screen size, plus the camera's position again (chunk_68's

@@ -241,7 +241,7 @@ Vec49 *func_800997D0(Vec49 *v, Vec49 *a);
 // a - b into out; declared returning nothing (as returning out, func_800736BC's registers differ)
 void func_800998D0(Vec49 *out, Vec49 *a, Vec49 *b);
 int func_8009923C(Vec49 *v);
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t);
 void func_80063C60(Pos49 *o, u8 *p, Vec49 *v, int a, int k, int b, int d);
 void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t);
@@ -565,9 +565,9 @@ static inline void Dir49(Trk49 *t, Lnk49p *l, Vec49 *v, Vec49 *d, int k) {
         v->y = y;
         v->z = z;
     }
-    d->x = D_800BF3A0[(sec->m_04[j].m_10 - 0x400) & 0xFFF][1];
+    d->x = gSinCosTable[(sec->m_04[j].m_10 - 0x400) & 0xFFF][1];
     d->y = 0;
-    d->z = D_800BF3A0[(sec->m_04[j].m_10 - 0x400) & 0xFFF][0];
+    d->z = gSinCosTable[(sec->m_04[j].m_10 - 0x400) & 0xFFF][0];
     func_8009964C(d, sec->m_08[k][j].m_07 << 9);
     func_80099D48(d, 12);
     func_800997D0(v, d);

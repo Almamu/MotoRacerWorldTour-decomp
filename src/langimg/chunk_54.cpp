@@ -8,7 +8,7 @@
  * func_8007F21C, built with unsplit addresses, are in chunk_54b. */
 
 extern "C" {
-extern u8 *D_800C8C70; // the end of the primitives built this frame
+extern u8 *gPacketNext; // the end of the primitives built this frame
 }
 
 // The GTE's operations as chunk_53's drawing loops issue them (chunk_53.cpp):
@@ -65,7 +65,7 @@ void func_8007D130(FaceQ54 *f0, SVECTOR *v, int n, s8 *c) {
     int *spad = (int *)0x1F800000;
     int mask = 0x7FC7E000;
     FaceQ54 *f = f0;
-    u32 *p = (u32 *)D_800C8C70;
+    u32 *p = (u32 *)gPacketNext;
     u32 *ot;
     SVECTOR *a, *b, *d, *cc;
     u32 i, j;
@@ -191,7 +191,7 @@ again:
         }
         p += 13;
     }
-    D_800C8C70 = (u8 *)p;
+    gPacketNext = (u8 *)p;
 }
 
 extern "C" {
@@ -216,7 +216,7 @@ void func_8007D434(FaceF54 *f0, SVECTOR *v, int n, s8 *c) {
     int *spad = (int *)0x1F800000;
     int mask = 0x7FC7E000;
     FaceF54 *f = f0;
-    u32 *p = (u32 *)D_800C8C70;
+    u32 *p = (u32 *)gPacketNext;
     u32 *ot;
     SVECTOR *a, *b, *d, *cc;
     u32 i, j;
@@ -290,5 +290,5 @@ again:
         }
         p += 6;
     }
-    D_800C8C70 = (u8 *)p;
+    gPacketNext = (u8 *)p;
 }

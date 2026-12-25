@@ -302,8 +302,8 @@ struct Game40 {
     u8 m_37C[0x70];
     Cam40 *m_3EC;
 };
-extern Game40 *D_800C5E14;
-extern short D_800B8884[]; // angles by cosine
+extern Game40 *gRace;
+extern short gAcosTable[]; // angles by cosine
 void func_80036850(void *a);
 int func_8001B76C(Cam40 *c);
 void func_80098E9C(Vec40 *v);
@@ -734,7 +734,7 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
             b->m_30->m_47 = f;
             o = b->m_30;
             D_800C88FC = o->m_47 << 24;
-            func_8007C354(D_800C8C68->m_items[o->m_38[i]], o->m_34);
+            func_8007C354(gModels->m_items[o->m_38[i]], o->m_34);
         }
     }
 }
@@ -875,7 +875,7 @@ void func_80062440(Ply40 *b) {
     func_80036850(b->m_190);
     m = b->m_30;
     if (*(s8 *)&m->m_59) {
-        Game40 *g = D_800C5E14;
+        Game40 *g = gRace;
 
         ok = 0;
         if (g->m_378->m_10->m_52C == 5) {
@@ -923,7 +923,7 @@ void func_80062440(Ply40 *b) {
                         func_800997D0_40(&b->m_30->m_64, &q);
                     }
                     {
-                        int a = D_800B8884[(d.z + 0x1000) >> 1];
+                        int a = gAcosTable[(d.z + 0x1000) >> 1];
 
                         if (d.x < 0) {
                             a = -a;
@@ -936,7 +936,7 @@ void func_80062440(Ply40 *b) {
             }
         }
         func_8002659C(m);
-        if (ok && D_800C5E14) {
+        if (ok && gRace) {
             b->m_30->m_61 = 1;
         }
     } else {
@@ -1061,7 +1061,7 @@ void func_80062828(Bike40 *b, Vec40 *p, Vec40 *q, Obj40 *o) {
     s -= dv;
     t += dv;
     k = 0xAAA;
-    if (D_800C5E14->m_378->m_10->m_52C == 3 || D_800C5E14->m_378->m_10->m_52C == 7) {
+    if (gRace->m_378->m_10->m_52C == 3 || gRace->m_378->m_10->m_52C == 7) {
         k = 0xE00;
     }
     if (dv > 0 && !hit) {

@@ -130,8 +130,8 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   view, packed as a LINE primitive): 7 off. The two points are one
   `Pt71 pt[2]` so they sit at 0x10 and 0x14 (two locals are 8-aligned),
   with their pointers declared in late blocks; `(x - 2) & 0xFFFF` gives
-  `lh` where `(u16)(x - 2)` doesn't. `ADD_PRIM(D_800CBDC0 + 1,
-  D_800C8C70)` called directly gives the original's loads. Left: the
+  `lh` where `(u16)(x - 2)` doesn't. `ADD_PRIM(gOt + 1,
+  gPacketNext)` called directly gives the original's loads. Left: the
   macro's registers, `$a0`/`$v1` where the original has `$a1`/`$a0`; with
   the macro's outputs swapped it's 5 off, but that breaks other matched
   packets, so `ui.h` stays.

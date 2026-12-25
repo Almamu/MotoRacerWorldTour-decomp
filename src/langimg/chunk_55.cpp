@@ -83,8 +83,8 @@ extern int D_800C89EC;
 extern int D_800C89F0;
 extern int D_800CBC98;
 extern short D_800C89E4; // the palette, or -1 for the font's
-extern u32 *D_800C8C70;  // the next free GPU packet
-extern u32 *D_800CBDC0;  // the ordering table
+extern u32 *gPacketNext; // the next free GPU packet
+extern u32 *gOt;         // the ordering table
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the links' 3 bytes)
 #define ADD_PRIM55(ot, p) \
@@ -376,12 +376,12 @@ int func_8007F948(void *font, void *t, int x, int y) {
         }
     }
     do {
-        p = D_800C8C70;
+        p = gPacketNext;
     } while (0);
     x0 = cx;
     lh = f->m_00 + (s8)f->m_05;
     y0 = cy;
-    ot = D_800CBDC0;
+    ot = gOt;
     if (sp != -1) {
         do {
             spc = sp;
@@ -509,11 +509,11 @@ int func_8007F948(void *font, void *t, int x, int y) {
     }
     p[0] = 0x01000000;
     p[1] = (mode & 3) << 5 | 0xE1000200;
-    ADD_PRIM55(D_800CBDC0 + 1, p);
-    D_800C8C70 = p;
+    ADD_PRIM55(gOt + 1, p);
+    gPacketNext = p;
     D_800CBCD8 = x0;
     D_800CBCDA = y0;
-    D_800C8C70 = p + 2;
+    gPacketNext = p + 2;
     D_800CBCDC = w;
     D_800CBCDE = h;
     return w | h << 16;
@@ -599,9 +599,9 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         do {
             space += sp;
         } while (0);
-        ot = D_800CBDC0;
+        ot = gOt;
         ot += 1;
-        p = D_800C8C70;
+        p = gPacketNext;
         goto next;
     loop: {
         if (c >= first && c <= last) {
@@ -665,7 +665,7 @@ void func_80080040(Font55 *f, u8 *str, int x, int y, short *r) {
         } while (0);
         ADD_PRIM55(ot, p);
         p += 2;
-        D_800C8C70 = p;
+        gPacketNext = p;
     } else {
         x0 = x;
     }
@@ -826,10 +826,10 @@ struct Ot55 {
     u32 *m_00;
     int m_04; // its length
 };
-extern Ot55 *D_800CBDC4;
+extern Ot55 *gOtBuffer;
 // The ordering table entry z, or the last one (compared as len > z, z in a register)
 static inline int OT_Z55(int z) {
-    return D_800CBDC4->m_04 > z ? z : D_800CBDC4->m_04 - 1;
+    return gOtBuffer->m_04 > z ? z : gOtBuffer->m_04 - 1;
 }
 
 // A constant fold can't move to the outside of an expression: an inline call. Written plainly,
@@ -948,7 +948,7 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
             break;
         case ' ':
             if (f->m_02 <= ' ') {
-                u32 *p = D_800C8C70;
+                u32 *p = gPacketNext;
 
                 g = &f->m_18[c - f->m_02];
 
@@ -957,9 +957,9 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
                 p[3] = *(u16 *)g | pal;
                 p[4] = g->m_02 | f->m_00 << 16;
                 p[2] = ((cx - (g->m_02 >> 1)) & 0xFFFF) | cy << 16;
-                ADD_PRIM55(D_800CBDC0 + OT_Z55(1), D_800C8C70);
+                ADD_PRIM55(gOt + OT_Z55(1), gPacketNext);
                 i++;
-                D_800C8C70 += 5;
+                gPacketNext += 5;
                 cx += f->m_04 + wd;
             } else {
                 i++;
@@ -991,15 +991,15 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
                 } else {
                     g = &f->m_18[k];
                 }
-                p = D_800C8C70;
+                p = gPacketNext;
                 p[0] = 0x04000000;
                 SetCol55(p);
                 p[3] = *(u16 *)g | pal;
                 p[4] = g->m_02 | f->m_00 << 16;
                 p[2] = ((cx - (g->m_02 >> 1)) & 0xFFFF) | cy << 16;
-                ADD_PRIM55(D_800CBDC0 + OT_Z55(1), D_800C8C70);
+                ADD_PRIM55(gOt + OT_Z55(1), gPacketNext);
                 i++;
-                D_800C8C70 += 5;
+                gPacketNext += 5;
                 cx += f->m_04 + wd;
             }
             prev = c;
@@ -1010,13 +1010,13 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
     f->m_16 &= ~0x60;
     f->m_16 |= (D_800C89D4 & 3) << 5;
     {
-        u32 *p = D_800C8C70;
+        u32 *p = gPacketNext;
         int len;
         int z;
 
         p[0] = 0x01000000;
         p[1] = (f->m_16 & 0x1FF) | 0xE1000200;
-        len = D_800CBDC4->m_04;
+        len = gOtBuffer->m_04;
         z = 1;
         if (!(len > z)) {
             // Workaround: two empty asms give len 7 references, z's priority (20000); declared
@@ -1026,8 +1026,8 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
             z = len - 1;
         }
         z <<= 2; // shifted in place: z has no preference for the shift's register
-        ADD_PRIM55((u32 *)((u8 *)D_800CBDC0 + z), D_800C8C70);
-        D_800C8C70 += 2;
+        ADD_PRIM55((u32 *)((u8 *)gOt + z), gPacketNext);
+        gPacketNext += 2;
     }
     *b = n;
     return 1;

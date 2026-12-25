@@ -65,7 +65,7 @@ small globals.
 | `func_80081F28` | matches | the camera at a position, unturned |
 | `func_80081FE0` | parked | the camera turned to a heading, its grid sized to a box through it (60 off, registers) |
 | `func_80082468` | matches | the vertices moved by the camera, each set on the ground |
-| `func_8008259C` | matches | two virtual calls on `D_800CBDC4` around a draw call |
+| `func_8008259C` | matches | two virtual calls on `gOtBuffer` around a draw call |
 | `func_8008264C` | matches | four values from a table |
 | `func_8008267C` | matches | an index kept and two fields set from a table |
 | `func_800826BC` | parked | a rectangle from the boxes: registers (24 off) |

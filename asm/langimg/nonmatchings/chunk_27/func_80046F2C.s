@@ -844,8 +844,8 @@ glabel func_80046F2C
     /* 363F0 80047BE0 0C80013C */  lui        $at, %hi(D_800C4938)
     /* 363F4 80047BE4 384923AC */  sw         $v1, %lo(D_800C4938)($at)
     /* 363F8 80047BE8 7800828E */  lw         $v0, 0x78($s4)
-    /* 363FC 80047BEC 0D80013C */  lui        $at, %hi(D_800C8C68)
-    /* 36400 80047BF0 688C22AC */  sw         $v0, %lo(D_800C8C68)($at)
+    /* 363FC 80047BEC 0D80013C */  lui        $at, %hi(gModels)
+    /* 36400 80047BF0 688C22AC */  sw         $v0, %lo(gModels)($at)
     /* 36404 80047BF4 7C00838E */  lw         $v1, 0x7C($s4)
     /* 36408 80047BF8 21208002 */  addu       $a0, $s4, $zero
     /* 3640C 80047BFC 0D80013C */  lui        $at, %hi(D_800CBE90)

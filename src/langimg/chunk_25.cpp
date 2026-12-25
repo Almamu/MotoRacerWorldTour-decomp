@@ -89,7 +89,7 @@ struct Time25 {
 
 extern int D_800C873C;
 extern int D_800C4938;
-extern int D_800C8C68;
+extern int gModels;
 extern int D_800CBE90;
 extern int D_800CBE94;
 extern int D_800C55E8; // stored at 0x68; declared small so its address is one la
@@ -142,7 +142,7 @@ Item25 *func_80045168(Item25 *t, int a, int b, int kind, ...);
 static inline void Restore25(Keep25 *k) {
     D_800C873C = k->m_70;
     D_800C4938 = k->m_74;
-    D_800C8C68 = k->m_78;
+    gModels = k->m_78;
     D_800CBE90 = k->m_7C;
     D_800CBE94 = k->m_80;
 }
@@ -150,7 +150,7 @@ static inline void Restore25(Keep25 *k) {
 static inline void Clear25(void) {
     D_800C873C = 0;
     D_800C4938 = 0;
-    D_800C8C68 = 0;
+    gModels = 0;
     D_800CBE90 = 0;
     D_800CBE94 = 0;
 }

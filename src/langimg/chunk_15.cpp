@@ -163,7 +163,7 @@ void func_8002F4E4(Bike *b) {
     } else if (b->m_5D0->m_14 != b->m_5D0->m_18 && b->m_14A && b->m_29C > 0x2000) {
         t = -0x4CC;
     }
-    if (D_800C5E14->m_378->m_10->m_state == 7 && b->m_2DF) {
+    if (gRace->m_378->m_10->m_state == 7 && b->m_2DF) {
         t += 0x999;
     }
     if (b->m_58 && (u32)b->m_EC < 100) {
@@ -422,7 +422,7 @@ void func_8002FF3C(Bike *b) {
 }
 
 void func_8003031C(Bike *b) {
-    if (D_800C5E14->m_378->m_10->m_state != 6 && b->m_58 && b->m_5D0->m_10 && b->m_29C > 0x1000) {
+    if (gRace->m_378->m_10->m_state != 6 && b->m_58 && b->m_5D0->m_10 && b->m_29C > 0x1000) {
         Vector3 d, e, f;
         int a;
 
@@ -676,7 +676,7 @@ void func_80030AB0(Bike *b, Vector3 *p, int f) {
     }
     b->m_5D = d;
     if (f) {
-        int k = D_800C5E14->m_378->m_10->m_state;
+        int k = gRace->m_378->m_10->m_state;
 
         if (k == 3 || k == 7 || k == 8) {
             b->m_54->m_187 = -3;

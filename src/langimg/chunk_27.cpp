@@ -326,7 +326,7 @@ int func_80046F2C(Obj27 *o, int *a) {
     func_8003F740(o->m_A4);
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
-    D_800C8C68 = (int)o->m_78;
+    gModels = (int)o->m_78;
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     func_80046870(o, 2);
@@ -487,7 +487,7 @@ void func_800481E0(Obj27 *o) {
     func_800963BC();
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
-    D_800C8C68 = (int)o->m_78;
+    gModels = (int)o->m_78;
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     if (o->m_B8) {

@@ -66,7 +66,7 @@ int func_80016A38(Cobjet *o) {
 /* The level of detail for a point: its distance to the camera, scaled
  * (0 to 3). */
 static inline int CameraLod(Vector3 *pos) {
-    Camera *c = D_800C8864;
+    Camera *c = gCamera;
     Vector3 d;
     CameraLens *l;
     int x, y, z, m, lod;
@@ -115,7 +115,7 @@ void func_80016A8C(CobjetModel *o, MATRIX *m) {
     o->m_3D = lod;
     D_800C8900 = o->m_color;
     {
-        int *model = D_800C8C68->m_items[o->m_38[lod]];
+        int *model = gModels->m_items[o->m_38[lod]];
 
         if (o->m_04 & 0x2000) {
             D_800CBCA4 = o->m_54;
@@ -134,7 +134,7 @@ void func_80016A8C(CobjetModel *o, MATRIX *m) {
 /* Projects the point at the matrix's position and, if the triangle
  * around it faces the camera, draws the object's prim there. */
 void func_80016C3C(CobjetModel *o, MATRIX *m) {
-    Camera *c = D_800C8864;
+    Camera *c = gCamera;
     MATRIX rot;
     MATRIX *rp = &rot;
     long d[3];
@@ -168,7 +168,7 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
         }
     }
     func_8009887C(d, rot.t);
-    l = D_800C8864->m_lens;
+    l = gCamera->m_lens;
     {
         int num = l->m_1C << 16;
         int h = l->m_14 << 14;
@@ -247,12 +247,12 @@ static inline void VSet02d(Vector3 *d, Vector3 *s) {
 
 // The object's position seen from the camera, through a vector of its own
 static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
-    Camera *c = D_800C8864;
+    Camera *c = gCamera;
     Vector3 v;
 
     func_80098768(&c->m_20, o->m_matp->t, (long *)&v);
     func_800997D0((long *)&v, c->m_20.t);
-    func_80099898(pos, &D_800C8864->m_pos, &v);
+    func_80099898(pos, &gCamera->m_pos, &v);
 }
 
 /* The translation copies field by field through locals (TSet02d, VSet02d),
@@ -282,7 +282,7 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
     if (!o->m_46) {
         Camera *c;
 
-        if ((flags & 0x20000) && (c = D_800C8864)) {
+        if ((flags & 0x20000) && (c = gCamera)) {
             MATRIX *m = o->m_matp;
 
             mat = &D_800CA350[D_800C4944];
@@ -336,7 +336,7 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                         int lod = o->m_3C > 0 ? 0 : o->m_3C - 1;
 
                         o->m_3D = lod;
-                        func_80079DC0(D_800C8C68->m_items[o->m_38[lod]], mat);
+                        func_80079DC0(gModels->m_items[o->m_38[lod]], mat);
                     } else if (flags & 0x400) {
                         {
                             long x = mat->t[0];
@@ -347,13 +347,13 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                             tpos.vy = y;
                             tpos.vz = z;
                         }
-                        TSet02d(&D_800C8864->m_C0, &tpos);
-                        func_80016A8C(o, &D_800C8864->m_C0);
+                        TSet02d(&gCamera->m_C0, &tpos);
+                        func_80016A8C(o, &gCamera->m_C0);
                     } else if (flags & 0x8000000) {
                         int lod = o->m_3C > 0 ? 0 : o->m_3C - 1;
 
                         o->m_3D = lod;
-                        func_8007A198(D_800C8C68->m_items[o->m_38[lod]], &D_800C8864->m_C0);
+                        func_8007A198(gModels->m_items[o->m_38[lod]], &gCamera->m_C0);
                     } else {
                         {
                             long x = mat->t[0];
@@ -364,8 +364,8 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
                             tpos.vy = y;
                             tpos.vz = z;
                         }
-                        TSet02d(&D_800C8864->m_A0, &tpos);
-                        func_80016A8C(o, &D_800C8864->m_A0);
+                        TSet02d(&gCamera->m_A0, &tpos);
+                        func_80016A8C(o, &gCamera->m_A0);
                     }
                 } else {
                     D_800C88FC = o->m_47 << 24;

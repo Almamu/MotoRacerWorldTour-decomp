@@ -32,7 +32,7 @@ void func_80098768(MATRIX *m, Vec54 *v, Vec54 *out);
 Vec54 *func_800997D0(Vec54 *v, Vec54 *a);
 MATRIX *func_800985A8(MATRIX *m, MATRIX *out); // returns out
 
-extern u8 *D_800C8C70; // the end of the primitives built this frame
+extern u8 *gPacketNext; // the end of the primitives built this frame
 
 void func_8007ED28(MATRIX *e, Vec54 *v, SVECTOR *a, u32 *b, int n);
 void func_8007F000(Spr54 *o);
@@ -229,7 +229,7 @@ void func_8007F000(Spr54 *o) {
  * first colour depth-cued (DPCL, IR0 0) towards it, as 15 bits. */
 void func_8007F21C(u8 *prim, u32 c) {
     u8 *p = prim;
-    u8 *end = D_800C8C70;
+    u8 *end = gPacketNext;
     int z = 0;
     u32 k;
 

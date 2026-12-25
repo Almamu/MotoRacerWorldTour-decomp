@@ -27,7 +27,7 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 }
 
 extern "C" {
-extern short D_800BF3A0[][2]; // sines and cosines by angle (4.12)
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir);
 void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt,
                    int lane);
@@ -139,9 +139,9 @@ static inline RaceEntry *EntryAt(Race *r, int i) {
 }
 
 static inline int PlaneOf(Vector3 *n, TrackPoint *q) {
-    n->vx = D_800BF3A0[q->m_angle & 0xFFF][1];
+    n->vx = gSinCosTable[q->m_angle & 0xFFF][1];
     n->vy = 0;
-    n->vz = D_800BF3A0[q->m_angle & 0xFFF][0];
+    n->vz = gSinCosTable[q->m_angle & 0xFFF][0];
     return -func_80099B88(n, &q->m_pos);
 }
 
@@ -497,12 +497,12 @@ void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, 
     }
     b = &t->m_sections[ns];
     w1 = b->m_lanes[lane][np].m_width;
-    r1.vx = D_800BF3A0[a->m_pts[pt].m_angle & 0xFFF][1];
+    r1.vx = gSinCosTable[a->m_pts[pt].m_angle & 0xFFF][1];
     r1.vy = 0;
-    r1.vz = D_800BF3A0[a->m_pts[pt].m_angle & 0xFFF][0];
-    r2.vx = D_800BF3A0[b->m_pts[np].m_angle & 0xFFF][1];
+    r1.vz = gSinCosTable[a->m_pts[pt].m_angle & 0xFFF][0];
+    r2.vx = gSinCosTable[b->m_pts[np].m_angle & 0xFFF][1];
     r2.vy = 0;
-    r2.vz = D_800BF3A0[b->m_pts[np].m_angle & 0xFFF][0];
+    r2.vz = gSinCosTable[b->m_pts[np].m_angle & 0xFFF][0];
     w = ((w1 << 9) - (w0 << 9)) * frac;
     w >>= 12;
     w += w0 << 9;
@@ -767,7 +767,7 @@ extern u16 D_800CB014;
 extern int D_800D49A4;
 extern int D_800C4938;
 extern s8 D_800C9D74;
-extern short D_800BA884[]; // tangents by angle
+extern short gTanTable[]; // tangents by angle
 int func_800A6FA0(int a, int b, int c);
 }
 
@@ -786,7 +786,7 @@ void func_8001D23C(Racer *r, int a, int b, int c, int d) {
     int v = a;
     int f;
 
-    if (D_800C5E14 && !D_800C5E14->m_34C) {
+    if (gRace && !gRace->m_34C) {
         u32 k = D_800CB088;
         int m;
 
@@ -811,9 +811,9 @@ void func_8001D23C(Racer *r, int a, int b, int c, int d) {
         v = (a + func_800A6FA0(a, k, 0x100)) / 2;
         v = CLAMP05(v, ((r->m_158 + r->m_164 * 3) << 12) + 0x14000, r->m_168 + r->m_168 / 2);
         m = r->m_168;
-        if (D_800C5E14->m_304) {
+        if (gRace->m_304) {
             v = CLAMP05(v, m / 2, m + m / 2);
-        } else if (D_800C5E14->m_378->m_00 == 0x80) {
+        } else if (gRace->m_378->m_00 == 0x80) {
             if (!D_800D49A4) {
                 v = CLAMP05(v, m / 3, m * 3 / 4);
             } else {
@@ -852,24 +852,24 @@ void func_8001D23C(Racer *r, int a, int b, int c, int d) {
     if (r->m_15C != v) {
         r->m_15C = v;
         if (D_800C4938) {
-            func_80017574((CobjetList *)D_800C4938, (CobjetPartList *)D_800C8C68, v >> 12, c, d);
+            func_80017574((CobjetList *)D_800C4938, (CobjetPartList *)gModels, v >> 12, c, d);
         }
     }
     f = r->m_15C;
     r->m_154 = f * r->m_178 / r->m_168 - r->m_164;
-    r->m_138 = (r->m_164 << 13) / D_800BF3A0[r->m_150 & 0xFFF][0];
+    r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_150 & 0xFFF][0];
     VecSet05(&t, 0, 0, -r->m_138 << 12);
-    r->m_144 = MULSHIFT(r->m_15C, (int)D_800BA884[b & 0xFFF], 12);
-    r->m_148 = MULSHIFT(f / 2, (int)D_800BA884[b & 0xFFF], 12);
-    r->m_14C = MULSHIFT(r->m_158 << 12, (int)D_800BA884[b & 0xFFF], 12);
-    r->m_170 = (D_800BA884[b & 0xFFF] << 8) / D_800BA884[r->m_174 & 0xFFF] * r->m_168 / v;
-    VecSet05(&r->m_34, -D_800BF3A0[r->m_150 & 0xFFF][1] << 14, 0,
-             -D_800BF3A0[r->m_150 & 0xFFF][0] << 14);
+    r->m_144 = MULSHIFT(r->m_15C, (int)gTanTable[b & 0xFFF], 12);
+    r->m_148 = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
+    r->m_14C = MULSHIFT(r->m_158 << 12, (int)gTanTable[b & 0xFFF], 12);
+    r->m_170 = (gTanTable[b & 0xFFF] << 8) / gTanTable[r->m_174 & 0xFFF] * r->m_168 / v;
+    VecSet05(&r->m_34, -gSinCosTable[r->m_150 & 0xFFF][1] << 14, 0,
+             -gSinCosTable[r->m_150 & 0xFFF][0] << 14);
     VecSet05(&r->m_40, 0, 0, -0x4000000);
-    VecSet05(&r->m_4C, D_800BF3A0[r->m_150 & 0xFFF][1] << 14, 0,
-             -D_800BF3A0[r->m_150 & 0xFFF][0] << 14);
+    VecSet05(&r->m_4C, gSinCosTable[r->m_150 & 0xFFF][1] << 14, 0,
+             -gSinCosTable[r->m_150 & 0xFFF][0] << 14);
     if (r->m_180) {
-        if (!D_800C5E14 || !D_800C9D74) {
+        if (!gRace || !D_800C9D74) {
             r->m_180->m_44 = 0x1000;
         } else {
             r->m_180->m_44 = 0x1555;

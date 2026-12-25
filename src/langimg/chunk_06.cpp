@@ -50,7 +50,7 @@ void func_8001F67C(Particles *p);
 
 extern int D_800CA7D0; // the static racer's users
 extern int D_800CA7D8; // a Racer, declared small so its address is one la
-extern Camera *D_800C8864;
+extern Camera *gCamera;
 extern int D_800D5F38;
 void func_8001DA44(Racer *r, MATRIX *m);
 int func_8009707C(RacePlane *plane, Vector3 *v);
@@ -62,7 +62,7 @@ void func_8001D760(Racer *r, int n0, int n1, int a, int b, int c, int d, int e, 
                    int h);
 void func_8001D23C(Racer *r, int a, int b, int c, int d);
 void func_80096E7C(RacePlane *p); // its constructor
-extern short D_800BF3A0[][2];     // sines and cosines by angle (4.12)
+extern short gSinCosTable[][2];   // sines and cosines by angle (4.12)
 void func_8001DA10(Racer *r);
 int func_8001DF10(Racer *r, Vector3 *v, int lo, int hi, int *depth);
 void func_8001E110(Racer *r);
@@ -118,11 +118,11 @@ void func_8001D760(Racer *r, int n0, int n1, int a, int b, int c, int d, int e, 
     for (j = 0; j < 3; j++) {
         r->m_B8[j].m_n = &r->m_94[j];
     }
-    VecSet(&r->m_34, -D_800BF3A0[r->m_150 & 0xFFF][1] << 14, 0,
-           -D_800BF3A0[r->m_150 & 0xFFF][0] << 14);
+    VecSet(&r->m_34, -gSinCosTable[r->m_150 & 0xFFF][1] << 14, 0,
+           -gSinCosTable[r->m_150 & 0xFFF][0] << 14);
     VecSet(&r->m_40, 0, 0, -0x4000000);
-    VecSet(&r->m_4C, D_800BF3A0[r->m_150 & 0xFFF][1] << 14, 0,
-           -D_800BF3A0[r->m_150 & 0xFFF][0] << 14);
+    VecSet(&r->m_4C, gSinCosTable[r->m_150 & 0xFFF][1] << 14, 0,
+           -gSinCosTable[r->m_150 & 0xFFF][0] << 14);
     VecSet(&r->m_70, 0, 0, 0);
     VecSet(&r->m_7C, 0, 0, 0);
     VecSet(&r->m_88, 0, 0, 0);
@@ -164,8 +164,8 @@ void func_8001DA44(Racer *r, MATRIX *m) {
     if (r->m_180) {
         int j = (r->m_180->m_38 / 2) & 0xFFF;
 
-        VecSet(&r->m_58, 0, -D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
-        VecSet(&r->m_64, 0, D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
+        VecSet(&r->m_58, 0, -gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
+        VecSet(&r->m_64, 0, gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
     }
     GTE_SET_RT_V(m);
     pl = r->m_B8;
@@ -178,10 +178,10 @@ void func_8001DA44(Racer *r, MATRIX *m) {
         pl->m_d = -(MULSHIFT(pl->m_n->vx, p.vx, 26) + MULSHIFT(pl->m_n->vy, p.vy, 26) +
                     MULSHIFT(pl->m_n->vz, p.vz, 26));
     }
-    r->m_138 = (r->m_164 << 13) / D_800BF3A0[r->m_150 & 0xFFF][0];
+    r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_150 & 0xFFF][0];
     VecSet(&t, 0, 0, -r->m_138 << 12);
     w = s = r->m_164 * 4096;
-    if (D_800C5E14 && !(D_800C5E14->m_378->m_00 & 0xA8) && D_800D5F38 != 0x10 && D_800D5F38 != 8) {
+    if (gRace && !(gRace->m_378->m_00 & 0xA8) && D_800D5F38 != 0x10 && D_800D5F38 != 8) {
         w = s + (s >> 1);
     }
     c.vy = d.vy = b.vy = a.vy = 0;
@@ -278,9 +278,9 @@ int func_8001E118(Racer *r, Vector3 *p, int radius) {
     int z = p->vz;
     int ok;
 
-    x -= D_800C8864->m_pos.vx;
-    y -= D_800C8864->m_pos.vy;
-    z -= D_800C8864->m_pos.vz;
+    x -= gCamera->m_pos.vx;
+    y -= gCamera->m_pos.vy;
+    z -= gCamera->m_pos.vz;
     x >>= 8;
     y >>= 8;
     z >>= 8;
@@ -615,7 +615,7 @@ void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
     la = (Cell06 **)r->m_28;
     lb = (Cell06 **)r->m_2C;
     w = r->m_20 << 12;
-    cells = *(Cell06 **)(*(u8 **)((u8 *)D_800C5E14 + 0xC70) + 0x24);
+    cells = *(Cell06 **)(*(u8 **)((u8 *)gRace + 0xC70) + 0x24);
     c.m_runs = (s8 *)buf;
     m30 = r->m_30;
     if (ha <= -0x2000 || ha >= 0x2000) {

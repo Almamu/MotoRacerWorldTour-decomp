@@ -9,8 +9,8 @@ extern "C" {
 
 // The ordering table entry z, or the last one: z in a variable set again
 static inline int OT_Z02(int z) {
-    if (z >= D_800CBDC4->len) {
-        z = D_800CBDC4->len - 1;
+    if (z >= gOtBuffer->len) {
+        z = gOtBuffer->len - 1;
     }
     return z;
 }
@@ -48,7 +48,7 @@ void func_80015798(UiList *l, int x, int y, int align) {
 
         switch (it->kind) {
         case 0: {
-            u_long *p = (u_long *)D_800C8C70;
+            u_long *p = (u_long *)gPacketNext;
             int x0 = it->x + x;
             int y0 = it->y + y;
             int x1 = x0 + it->size.w;
@@ -61,19 +61,19 @@ void func_80015798(UiList *l, int x, int y, int align) {
             p[3] = XY(x1, y0);
             p[4] = XY(x0, y1);
             p[5] = XY(x1, y1);
-            ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
-            D_800C8C70 += 0x18;
+            ADD_PRIM_E(gOt + 1, gPacketNext);
+            gPacketNext += 0x18;
             if (abe) {
-                p = (u_long *)D_800C8C70;
+                p = (u_long *)gPacketNext;
                 p[0] = 0x01000000;
                 p[1] = 0xE1000200 | (((it->semi - 1) & 3) << 5);
-                ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
-                D_800C8C70 += 8;
+                ADD_PRIM_E(gOt + 1, gPacketNext);
+                gPacketNext += 8;
             }
             break;
         }
         case 1: {
-            u_long *p = (u_long *)D_800C8C70;
+            u_long *p = (u_long *)gPacketNext;
             int x0 = it->x + x;
             int y0 = it->y + y;
             int x1 = x0 + it->size.w;
@@ -89,19 +89,19 @@ void func_80015798(UiList *l, int x, int y, int align) {
             p[4] = XY(x1, y0);
             p[6] = XY(x0, y1);
             p[8] = XY(x1, y1);
-            ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
-            D_800C8C70 += 0x24;
+            ADD_PRIM_E(gOt + 1, gPacketNext);
+            gPacketNext += 0x24;
             if (abe) {
-                p = (u_long *)D_800C8C70;
+                p = (u_long *)gPacketNext;
                 p[0] = 0x01000000;
                 p[1] = 0xE1000200 | (((it->semi - 1) & 3) << 5);
-                ADD_PRIM_E(D_800CBDC0 + 1, D_800C8C70);
-                D_800C8C70 += 8;
+                ADD_PRIM_E(gOt + 1, gPacketNext);
+                gPacketNext += 8;
             }
             break;
         }
         case 2: {
-            u_long *p = (u_long *)D_800C8C70;
+            u_long *p = (u_long *)gPacketNext;
             int abe = (it->semi != 0) << 1;
             int color = it->color & 0xFFFFFF;
             UiTexture *t = it->tex;
@@ -115,27 +115,27 @@ void func_80015798(UiList *l, int x, int y, int align) {
             p[3] = *(u16 *)t | (t->clut << 16);
             p[4] = XY(w, h);
             p[2] = XY(x0, y0);
-            ADD_PRIM_E(D_800CBDC0 + OT_Z02(1), D_800C8C70);
-            D_800C8C70 += 0x14;
+            ADD_PRIM_E(gOt + OT_Z02(1), gPacketNext);
+            gPacketNext += 0x14;
             t->tpage &= ~0x60;
             if (abe) {
                 t->tpage |= ((it->semi - 1) & 3) << 5;
             }
             {
-                u_long *q = (u_long *)D_800C8C70;
+                u_long *q = (u_long *)gPacketNext;
 
                 q[0] = 0x01000000;
                 q[1] = 0xE1000200 | (t->tpage & 0x1FF);
             }
-            ADD_PRIM_E(D_800CBDC0 + OT_Z02(1), D_800C8C70);
-            D_800C8C70 += 8;
+            ADD_PRIM_E(gOt + OT_Z02(1), gPacketNext);
+            gPacketNext += 8;
             break;
         }
         }
     }
 }
 
-extern u8 D_800B8868;
+extern u8 gDrawBuffer;
 /* A table declared as its first entry and indexed by bytes: the index's
  * shift then comes before the table's address (func_80015E04). */
 extern int D_800C4900;
@@ -180,7 +180,7 @@ void func_80015E04(Thing15E04 *p) {
         return;
     }
     if (v == 0x40) {
-        int t = (s8)(D_800B8868 ^ 1) << 8;
+        int t = (s8)(gDrawBuffer ^ 1) << 8;
 
         p->unk12 = ((t & 0x100) >> 4) | 0x102 | ((t & 0x200) << 2);
     } else if (v < 14) {

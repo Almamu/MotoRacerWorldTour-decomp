@@ -108,7 +108,7 @@ offsets and branch targets left out):
 - the grey bar's four corners are computed into locals before its
   stores, the later packets read the fields again after each store;
 - left: before each link the original loads the packet pointer
-  `D_800C8C70` again; GCC keeps it in a register, not treating the
+  `gPacketNext` again; GCC keeps it in a register, not treating the
   packets' stores as able to change it. The draw areas' words are also
   or'ed in another order, and the images' base and the constant 5 are in
   swapped saved registers.
@@ -135,7 +135,7 @@ and `free` declarations went (`psyq.h` has them).
 - `func_80086A78` (the map drawn) matches, from 15 off. The draw mode
   packet and the map quad are linked with `ADD_PRIM_E` (the statement
   expression) instead of `ADD_PRIM` (the `do { } while (0)`), and the draw
-  mode packet's bump is `D_800C8C70 += 8;`. The original then copies the
+  mode packet's bump is `gPacketNext += 8;`. The original then copies the
   packet pointer for the link (`$a3`) and bumps another copy (`$v1`). Each
   change on its own left 7 and 8 off.
 

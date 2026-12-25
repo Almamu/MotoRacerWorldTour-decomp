@@ -51,7 +51,7 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
   `func_8008964C` the order `a + n * 2`.
 - **A virtual call through the vtable's entry.** As chunk_23 and chunk_45:
   `VCALL`, with the vtable at 0x14 here.
-- **A global read two ways.** `D_800C8C70` is one of the file's small
+- **A global read two ways.** `gPacketNext` is one of the file's small
   globals (`%gp_rel` everywhere) except in `func_800898C4`, which reads it
   with `lui` and `lw` into one register: a declaration this file
   can't give with one symbol.
@@ -60,7 +60,7 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 
 - `func_800893E8` matches: it is chunk_65's matched `LensUpdate` (a
   projection's focal length, half-height and angle, through `ratan2` and
-  the table `D_800BA884`) on this file's `Proj60`, written the same way.
+  the table `gTanTable`) on this file's `Proj60`, written the same way.
 
 ## Group C: more functions
 
@@ -93,8 +93,8 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
   C. (An earlier note said the flag broke other functions here; with
   today's C every matched function in the chunk still matches, and the
   parked ones are as far off as before.)
-- `func_800898C4` reads `D_800C8C70` through a second linker symbol now,
-  `D_800C8C70_far` in `linker/langimg/undefined_syms_manual.txt` (see "A
+- `func_800898C4` reads `gPacketNext` through a second linker symbol now,
+  `gPacketNext_far` in `linker/langimg/undefined_syms_manual.txt` (see "A
   second linker symbol" in the techniques): the address is the original's,
   `lui` and `lw`. Left: the value loaded into `$v0`, where the original
   loads it into `$v1`, the `lui`'s register (2 off; the scalar form is 3).
@@ -117,7 +117,7 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
 - `func_8008B168` is listed in `config/langimg/handwritten.txt`: a loop
   software-pipelined by hand, entered in its middle with a pointer set 8
   below its first store, `rtps` without the two `nop`s.
-- `func_800898C4` matches: `D_800C8C70_far` declared as an `int` (small)
+- `func_800898C4` matches: `gPacketNext_far` declared as an `int` (small)
   rather than an array, so GCC reads it `$gp`-relative and maspsx, the
   name not being in the chunk's small globals, writes the assembler's
   `lw` macro, which loads into the `lui`'s register; a `register int r
@@ -379,7 +379,7 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
 ## Group 5ab: workarounds in matched functions (none removed)
 
 - `func_800898C4`'s `register int r asm("$3")` (the `$v1` of the far
-  `D_800C8C70`'s load): `return D_800C8C70_far != 0;`, `r = ... != 0`,
+  `gPacketNext`'s load): `return gPacketNext_far != 0;`, `r = ... != 0`,
   `int r = 0; if (b->m_10) {...}` all load into `$v0` (3 off); `if (D) return
   1;` changes the shape (13 off).
 - `func_8008A250`'s dead `k = 0;`: `u < s ? s : u` (23 off), `if (s > u) u

@@ -1068,9 +1068,9 @@ struct Cam68 {
     MATRIX m_60;
 };
 extern "C" {
-extern Cam68 *D_800C8864;
-extern u8 *D_800C8C70;            // the next free GPU packet
-extern unsigned long *D_800CBDC0; // the ordering table
+extern Cam68 *gCamera;
+extern u8 *gPacketNext;    // the next free GPU packet
+extern unsigned long *gOt; // the ordering table
 extern int D_800D5F34;
 extern int D_800D5F50;
 extern char D_800C92C8[];
@@ -1104,7 +1104,7 @@ void func_80018954(MATRIX *view, void *o, short *sxy);
 // or a dead store after the loop) is global and takes other registers.
 // The last line's tag is stored through a pointer variable (a plain `*t`, not
 // marked as in a struct): stored as r[2], GCC's alias heuristic took it as unable
-// to touch D_800C8C70 and reused the pointer for the last link where the original
+// to touch gPacketNext and reused the pointer for the last link where the original
 // reads the global again.
 /* A graph of the three points of the lap: the curve through them, eased, in a frame with ticks. */
 extern "C" void func_8009AA2C(Menu68c *m) {
@@ -1115,8 +1115,8 @@ extern "C" void func_8009AA2C(Menu68c *m) {
     int lx, ly, x, y, i, j, k;
     u32 *r;
 
-    func_80018954(&D_800C8864->m_60, s->m_2164, &c[0]);
-    func_80018954(&D_800C8864->m_60, s->m_2168, &c[2]);
+    func_80018954(&gCamera->m_60, s->m_2164, &c[0]);
+    func_80018954(&gCamera->m_60, s->m_2168, &c[2]);
     x0 = c[0] + 10;
     lx = x0;
     y0 = c[1] - 10;
@@ -1152,49 +1152,49 @@ extern "C" void func_8009AA2C(Menu68c *m) {
             for (j = lx; j < x; j++) {
                 u32 a = XY68(j, buf[j - lx]);
                 u32 b = XY68(j + 1, buf[j - lx + 1]);
-                u32 *e = (u32 *)D_800C8C70;
+                u32 *e = (u32 *)gPacketNext;
 
                 e[0] = 0x03000000;
                 e[1] = 0x4000FFFF;
                 e[2] = a;
                 e[3] = b;
-                ADD_PRIM68_E(D_800CBDC0 + 1, D_800C8C70);
-                D_800C8C70 += 0x10;
+                ADD_PRIM68_E(gOt + 1, gPacketNext);
+                gPacketNext += 0x10;
             }
         }
         lx = x;
         ly = y;
     }
-    r = (u32 *)D_800C8C70;
+    r = (u32 *)gPacketNext;
     r[0] = 0x05000000;
     r[5] = 0x55555555;
     r[1] = 0x4800FF00;
     r[2] = XY68(x0, y1);
     r[3] = XY68(x0, y0);
     r[4] = XY68(x1, y0);
-    ADD_PRIM68_E(D_800CBDC0 + 1, D_800C8C70);
-    D_800C8C70 += 0x18;
+    ADD_PRIM68_E(gOt + 1, gPacketNext);
+    gPacketNext += 0x18;
     for (i = y0; y1 < i; i -= h / 5) {
         u32 *q, *p, *r;
-        q = (u32 *)D_800C8C70;
+        q = (u32 *)gPacketNext;
         q[0] = 0x03000000;
         q[1] = 0x4200FF00;
         q[2] = XY68(x0 - 2, i);
         q[3] = XY68(x1, i);
-        ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
-        p = (u32 *)D_800C8C70;
+        ADD_PRIM68(gOt + 1, gPacketNext);
+        p = (u32 *)gPacketNext;
         p[4] = 0x01000000;
         p += 4;
         p[1] = 0xE1000200;
         {
-            unsigned long *ot = D_800CBDC0 + 1;
+            unsigned long *ot = gOt + 1;
 
-            D_800C8C70 = (u8 *)p;
-            ADD_PRIM68(ot, D_800C8C70);
+            gPacketNext = (u8 *)p;
+            ADD_PRIM68(ot, gPacketNext);
         }
         r = p;
         p += 2;
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
         {
             u32 *t = r + 2;
 
@@ -1203,30 +1203,30 @@ extern "C" void func_8009AA2C(Menu68c *m) {
         p[1] = 0x4000FF00;
         p[2] = XY68(x0 - 2, i);
         p[3] = XY68(x0 + 2, i);
-        ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
-        D_800C8C70 += 0x10;
+        ADD_PRIM68(gOt + 1, gPacketNext);
+        gPacketNext += 0x10;
     }
     for (i = x0; i < x1; i += w / 5) {
         u32 *q, *p, *r;
-        q = (u32 *)D_800C8C70;
+        q = (u32 *)gPacketNext;
         q[0] = 0x03000000;
         q[1] = 0x4200FF00;
         q[2] = XY68(i, y0 - 2);
         q[3] = XY68(i, y1);
-        ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
-        p = (u32 *)D_800C8C70;
+        ADD_PRIM68(gOt + 1, gPacketNext);
+        p = (u32 *)gPacketNext;
         p[4] = 0x01000000;
         p += 4;
         p[1] = 0xE1000200;
         {
-            unsigned long *ot = D_800CBDC0 + 1;
+            unsigned long *ot = gOt + 1;
 
-            D_800C8C70 = (u8 *)p;
-            ADD_PRIM68(ot, D_800C8C70);
+            gPacketNext = (u8 *)p;
+            ADD_PRIM68(ot, gPacketNext);
         }
         r = p;
         p += 2;
-        D_800C8C70 = (u8 *)p;
+        gPacketNext = (u8 *)p;
         {
             u32 *t = r + 2;
 
@@ -1235,8 +1235,8 @@ extern "C" void func_8009AA2C(Menu68c *m) {
         p[1] = 0x4000FF00;
         p[2] = XY68(i, y0 - 2);
         p[3] = XY68(i, y0 + 2);
-        ADD_PRIM68(D_800CBDC0 + 1, D_800C8C70);
-        D_800C8C70 += 0x10;
+        ADD_PRIM68(gOt + 1, gPacketNext);
+        gPacketNext += 0x10;
     }
 }
 #else

@@ -91,7 +91,7 @@ static inline int DeadZone14(int x) {
 }
 
 void func_8002D700(Bike *b, int v) {
-    Game *g = D_800C5E14;
+    Game *g = gRace;
     int k = b->m_43;
 
     if (!g->m_304 && D_800D5F40 != 2 && D_800D5F40 && g && k != -1) {
@@ -118,8 +118,7 @@ void func_8002D700(Bike *b, int v) {
             Text14 *t;
 
             func_8006ABD4(D_800CB478, k + 1);
-            t = func_8006AA30(D_800CB478, D_800C5E14->m_C4[k], &D_800D4798, 0x800000, 0x38, col,
-                              k + 1);
+            t = func_8006AA30(D_800CB478, gRace->m_C4[k], &D_800D4798, 0x800000, 0x38, col, k + 1);
             if (t) {
                 t->m_4A = 18;
                 t->m_3C = 16;
@@ -312,7 +311,7 @@ void func_8002D870(Bike *b, int a1, int a2) {
                     on = 0;
                 }
             }
-            if (D_800C5E14->m_378->m_10->m_state == 5 &&
+            if (gRace->m_378->m_10->m_state == 5 &&
                 (b->m_234.vy < 0x3333 || b->m_240.vy < 0x3333) && b->m_430 > 180) {
                 on = 1;
                 k = func_80099C20(&b->m_2A0, &b->m_330, 26) > 0 ? -1 : -2;
@@ -759,7 +758,7 @@ void func_8002F328(Bike *b) {
             f = -0x64000;
         }
         if (!b->m_14F && b->m_29C > 0x1000 && b->m_2DF && o < b->m_motor->m_48 &&
-            D_800C5E14->m_378->m_10->m_state != 7) {
+            gRace->m_378->m_10->m_state != 7) {
             f += b->m_motor->m_48;
         }
         h = b->m_motor->m_14A / 2;

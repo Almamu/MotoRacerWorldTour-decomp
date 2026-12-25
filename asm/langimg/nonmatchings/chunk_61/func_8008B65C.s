@@ -5,10 +5,10 @@ glabel func_8008B65C
     /* 79E6C 8008B65C 2158A000 */  addu       $t3, $a1, $zero
     /* 79E70 8008B660 801F0D3C */  lui        $t5, (0x1F800000 >> 16)
     /* 79E74 8008B664 F0F01834 */  ori        $t8, $zero, 0xF0F0
-    /* 79E78 8008B668 0D80023C */  lui        $v0, %hi(D_800CBDC4)
-    /* 79E7C 8008B66C C4BD428C */  lw         $v0, %lo(D_800CBDC4)($v0)
-    /* 79E80 8008B670 0D80033C */  lui        $v1, %hi(D_800CBDC0)
-    /* 79E84 8008B674 C0BD638C */  lw         $v1, %lo(D_800CBDC0)($v1)
+    /* 79E78 8008B668 0D80023C */  lui        $v0, %hi(gOtBuffer)
+    /* 79E7C 8008B66C C4BD428C */  lw         $v0, %lo(gOtBuffer)($v0)
+    /* 79E80 8008B670 0D80033C */  lui        $v1, %hi(gOt)
+    /* 79E84 8008B674 C0BD638C */  lw         $v1, %lo(gOt)($v1)
     /* 79E88 8008B678 0400448C */  lw         $a0, 0x4($v0)
     /* 79E8C 8008B67C 04006F24 */  addiu      $t7, $v1, 0x4
     /* 79E90 8008B680 FEFF8E24 */  addiu      $t6, $a0, -0x2

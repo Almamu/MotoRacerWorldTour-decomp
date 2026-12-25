@@ -151,10 +151,10 @@ extern int D_800CBE28, D_800CBE2C, D_800CBE30;
 extern int D_800CBE38, D_800CBE3C, D_800CBE40;
 extern int D_800CBE48, D_800CBE4C, D_800CBE50; // where the camera looks from
 #define VEC61(a) ((Vec61 *)&a)
-extern short D_800BF3A0[][2];
+extern short gSinCosTable[][2];
 extern int D_800CA7D8; // a racer object, declared small so its address is one la
 extern int D_800CA940;
-extern Game61 *D_800C5E14;
+extern Game61 *gRace;
 
 extern "C" {
 int ratan2(long y, long x);
@@ -388,8 +388,8 @@ static inline void RotX61(MATRIX *m, int c, int s) {
 }
 
 static inline void RotY61(MATRIX *m, int a) {
-    int cs = D_800BF3A0[a & 0xFFF][1];
-    int sn = D_800BF3A0[a & 0xFFF][0];
+    int cs = gSinCosTable[a & 0xFFF][1];
+    int sn = gSinCosTable[a & 0xFFF][0];
 
     m->m[0][2] = sn;
     m->m[1][1] = 0x1000;
@@ -403,8 +403,8 @@ static inline void RotY61(MATRIX *m, int a) {
 }
 
 static inline void RotZ61(MATRIX *m, int a) {
-    int cs = D_800BF3A0[a & 0xFFF][1];
-    int sn = D_800BF3A0[a & 0xFFF][0];
+    int cs = gSinCosTable[a & 0xFFF][1];
+    int sn = gSinCosTable[a & 0xFFF][0];
 
     m->m[2][2] = 0x1000;
     m->m[2][0] = 0;
@@ -558,7 +558,7 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
         if (len) {
             int ang, y;
 
-            ang = Step61(o, span, D_800BF3A0[(D_800CBDD0 * o->m_64) & 0xFFF][0]);
+            ang = Step61(o, span, gSinCosTable[(D_800CBDD0 * o->m_64) & 0xFFF][0]);
             o->m_68 = ang & 0xFFF;
             RotY61(&c->m_00, ang & 0xFFF);
             RotX61(&r, len, d.y);
@@ -577,7 +577,7 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
     c->m_00.t[0] = c->m_00.t[1] = c->m_00.t[2] = 0;
     f = D_800CA940 + D_800CA940 / 2;
     func_8001D23C(&D_800CA7D8, f, D_800CBDCA, 0x800, 0);
-    func_8001D23C(D_800C5E14->m_49C, f, D_800CBDCA, 0x800, 0);
+    func_8001D23C(gRace->m_49C, f, D_800CBDCA, 0x800, 0);
     D_800CBDD0++;
     if (o->m_58 & 4) {
         b->m_325 = 1;
