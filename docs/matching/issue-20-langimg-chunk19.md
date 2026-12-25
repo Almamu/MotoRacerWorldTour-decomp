@@ -4,7 +4,7 @@ A menu (`Menu19`) and its list of entries (`Item19`, a linked list of
 kind, owner, name and values):
 - an entry of kind 3 found by owner, its value read or set (the second
   value when its flag is set), or a named list's 32-byte entry from it;
-- an entry's value refreshed from `func_80097128`;
+- an entry's value refreshed from `ScriptEval`;
 - a choice moved up or down and shown, or cleared (`func_800383D8`:
   the slot's letter set from the choice through chunk_55's
   `func_800804B8`);

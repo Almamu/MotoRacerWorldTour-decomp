@@ -1043,7 +1043,7 @@ static inline void Rel17(SVECTOR *out, MATRIX *a, MATRIX *b, MATRIX *m, MATRIX *
     MatMul(b, n, a);
     VecRotateGte((Vector3 *)n->t, (Vector3 *)a->t);
     VecAdd((Vector3 *)a->t, (Vector3 *)b->t);
-    func_800984A0(a, out);
+    MatAnglesXYZ(a, out);
 }
 
 static inline void Flag17(Chan17 *c) {

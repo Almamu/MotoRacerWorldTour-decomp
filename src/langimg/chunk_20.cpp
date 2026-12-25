@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/script.h"
 #include "langimg/strutil.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
@@ -50,7 +51,7 @@ struct Link20 {
 // (the scene's array at 0x3C, 0x54 bytes)
 struct Def20 {
     char m_00[0x20]; // what it applies to, by name
-    void *m_20;      // when (an expression), or none
+    Script *m_20;    // when (an expression), or none
     int m_24;        // its kind
     int m_28;        // the event it runs on
     int m_2C;        // what it applies to: 0 to 13
@@ -58,7 +59,7 @@ struct Def20 {
         s8 m_30[0x20]; // a link's name, or a number
         int m_30i;
     };
-    void *m_50; // an expression
+    Script *m_50; // an expression
 };
 // An element of a group, 0x24 bytes (chunk_19's)
 struct Item20 {
@@ -185,7 +186,6 @@ void *memcpy(void *d, const void *s, unsigned int n);
 // prototype must have been), its result unused
 void memcpy20(void *d, const void *s, unsigned int n) asm("memcpy");
 int atoi(const char *s);
-int func_80097128(void *p);
 void func_80038B24(Item20 *t, void *a);
 void func_800169A0(int a, int v);
 void func_800169A8(int a, int v);
@@ -409,7 +409,7 @@ void func_80039D4C(Scene20 *s, Def20 *d, int x) {
 
     if (s) {
         Link20 *l = func_8003AA90(s, (char *)d->m_30);
-        int k = func_80097128(d->m_50);
+        int k = ScriptEval(d->m_50);
 
         if (!(l->m_24 & 0x3000000)) {
             v = ((int *)l->m_28)[k];
@@ -419,7 +419,7 @@ void func_80039D4C(Scene20 *s, Def20 *d, int x) {
     } else if (d->m_30[0]) {
         v = atoi((char *)d->m_30);
     } else {
-        v = func_80097128(d->m_50);
+        v = ScriptEval(d->m_50);
     }
     v = (v << 12) / 360;
     if (d->m_24 == 9) {
@@ -486,7 +486,7 @@ void func_80039E74(Scene20 *s, int a) {
         for (i = 0; i < s->m_2Cb[0]; i++) {
             Def20 *d = &s->m_3C[i];
 
-            if (d->m_28 != a || (d->m_20 && !func_80097128(d->m_20))) {
+            if (d->m_28 != a || (d->m_20 && !ScriptEval(d->m_20))) {
                 continue;
             }
             switch (d->m_2C) {
@@ -505,7 +505,7 @@ void func_80039E74(Scene20 *s, int a) {
                     e->m_04 |= 2;
                     break;
                 case 5:
-                    if (func_80097128(s->m_3C[i].m_50)) {
+                    if (ScriptEval(s->m_3C[i].m_50)) {
                         e->m_04 |= 2;
                     } else {
                         e->m_04 &= ~2;
@@ -529,7 +529,7 @@ void func_80039E74(Scene20 *s, int a) {
                 switch (d->m_24) {
                 case 0:
                     func_8003AA90(s, (char *)d->m_30);
-                    func_80097128(d->m_50);
+                    ScriptEval(d->m_50);
                     e->m_38[0] = -1;
                     e->m_04 = (e->m_04 | 2) & ~0x2000000;
                     break;
@@ -559,7 +559,7 @@ void func_80039E74(Scene20 *s, int a) {
             case 3:
                 if (d->m_24 == 1) {
                     Link20 *l = func_8003AA90(s, (char *)d->m_30);
-                    Elem20 *el = func_8003B3C4(s, (char *)l->m_28 + func_80097128(d->m_50) * 32);
+                    Elem20 *el = func_8003B3C4(s, (char *)l->m_28 + ScriptEval(d->m_50) * 32);
 
                     if (el) {
                         func_80019578(el->m_30, el->m_2C, el->m_28, -1);
@@ -592,7 +592,7 @@ void func_80039E74(Scene20 *s, int a) {
                     *(u32 *)o &= 0xFFCFFFFF;
                     break;
                 case 8: {
-                    u32 w = (*(u32 *)o & 0xFFCFFFFF) | ((func_80097128(s->m_3C[i].m_50) & 3) << 20);
+                    u32 w = (*(u32 *)o & 0xFFCFFFFF) | ((ScriptEval(s->m_3C[i].m_50) & 3) << 20);
 
                     *(u32 *)o = w;
                     if ((int)(s->m_2C << 6) >> 30) {
@@ -616,7 +616,7 @@ void func_80039E74(Scene20 *s, int a) {
                 break;
             }
             case 5:
-                func_80097128(d->m_50);
+                ScriptEval(d->m_50);
                 break;
             case 6: {
                 Entry20 *e = func_80017E10(s->m_38, d->m_00, strlen(d->m_00));
@@ -646,7 +646,7 @@ void func_80039E74(Scene20 *s, int a) {
                     Pic20 *t = PicOf20(s, e, f, g);
                     Link20 *l = func_8003AA90(s, (char *)d->m_30);
 
-                    t->m_08 = ((int *)l->m_28)[func_80097128(d->m_50)];
+                    t->m_08 = ((int *)l->m_28)[ScriptEval(d->m_50)];
                     break;
                 }
                 case 3:
@@ -686,7 +686,7 @@ void func_80039E74(Scene20 *s, int a) {
                     Pic20 *t = PicOf20(s, e, f, g);
                     Link20 *l = func_8003AA90(s, (char *)d->m_30);
 
-                    t->m_0C = (char *)l->m_28 + func_80097128(d->m_50) * 32;
+                    t->m_0C = (char *)l->m_28 + ScriptEval(d->m_50) * 32;
                     break;
                 }
                 case 3:
@@ -702,7 +702,7 @@ void func_80039E74(Scene20 *s, int a) {
                 Entry20 *e = func_80017E10(s->m_38, d->m_00, strlen(d->m_00));
 
                 if (d->m_24 == 0) {
-                    e->m_54 = func_80097128(d->m_50);
+                    e->m_54 = ScriptEval(d->m_50);
                 }
                 break;
             }
@@ -712,7 +712,7 @@ void func_80039E74(Scene20 *s, int a) {
                 if (d->m_24 == 0) {
                     Link20 *l = func_8003AA90(s, (char *)d->m_30);
 
-                    e->m_54 = ((int *)l->m_28)[func_80097128(d->m_50)];
+                    e->m_54 = ((int *)l->m_28)[ScriptEval(d->m_50)];
                 }
                 break;
             }
@@ -725,7 +725,7 @@ void func_80039E74(Scene20 *s, int a) {
                 if (d->m_24 == 0) {
                     Link20 *l = func_8003AA90(s, (char *)d->m_30);
 
-                    func_8003A80C(s, d->m_00, ((int *)l->m_28)[func_80097128(d->m_50)]);
+                    func_8003A80C(s, d->m_00, ((int *)l->m_28)[ScriptEval(d->m_50)]);
                 }
                 break;
             }
@@ -827,7 +827,7 @@ Item20 *func_8003AB24(Scene20 *s, int g, int a, int b, int c, int d, int e) {
 
     for (j = 0; j < s->m_4C[g].m_04; j++) {
         if (c) {
-            s->m_4C[g].m_08[j].m_0A = func_80097128(s->m_4C[g].m_08[j].m_10);
+            s->m_4C[g].m_08[j].m_0A = ScriptEval((Script *)s->m_4C[g].m_08[j].m_10);
         }
         if (s->m_4C[g].m_08 && p == &s->m_4C[g].m_08[j]) {
             func_8003991C(p, s, a, b, c, d, e);
@@ -868,7 +868,7 @@ void func_8003AC94(Scene20 *s) {
 
                 if (t && (t->m_20 & 0x400)) {
                     s->m_4C[i].m_00 = j;
-                    t->m_0A = func_80097128(t->m_10);
+                    t->m_0A = ScriptEval((Script *)t->m_10);
                     func_8003991C(t, s, 0, 0, one, none, 0);
                 }
             }
@@ -947,7 +947,7 @@ Elem20 *func_8003B248(Scene20 *s, int kind, const s8 *name) {
             if (!name[0]) {
                 for (i = 0; i < s->m_2Cb[1]; i++) {
                     if (!s->m_40[i].m_04[0] && s->m_40[i].m_00 == kind && s->m_40[i].m_24 &&
-                        func_80097128(s->m_40[i].m_24)) {
+                        ScriptEval(s->m_40[i].m_24)) {
                         r = &s->m_40[i];
                         break;
                     }
@@ -1002,7 +1002,7 @@ void func_8003B51C(Scene20 *s, int *src, unsigned int size, int c) {
     }
     if (c) {
         for (i = 0; i < s->m_AB4; i++) {
-            if (func_80097128(s->m_AB8[i].m_04)) {
+            if (ScriptEval(s->m_AB8[i].m_04)) {
                 s->m_A80 = s->m_AB8[i].m_08;
                 memcpy20(s->m_A88, s->m_AB8[i].m_0C, s->m_AB8[i].m_00 * 4 - 1);
                 s->m_A8C = s->m_AB8[i].m_00 - 1;

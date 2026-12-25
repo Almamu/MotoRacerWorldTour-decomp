@@ -42,7 +42,7 @@ globals.
   the third component's registers the other way round.
 - **A chained assignment.** The random number generator's seed is
   `s = *p = (i << 16) + i;`; two statements put it in another register.
-- **The second argument first.** `func_800984A0` computes each `ratan2`'s
+- **The second argument first.** `MatAnglesXYZ` computes each `ratan2`'s
   second argument before its first; it matched with the second in a local
   beforehand.
 - **The GTE functions stay asm.** Six functions drive the GTE with
@@ -56,7 +56,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80097128` | matches | a script's expression evaluated on a value stack |
+| `ScriptEval` | matches | a script's expression evaluated on a value stack |
 | `func_8009793C` | matches | empty |
 | `MathDiv64` | matches | a 64-bit by 32-bit division |
 | `MathShlDiv` | matches | `(a << s) / b` through it (group 5, wave 6) |
@@ -69,13 +69,13 @@ globals.
 | `MatInverse` | matches | an inverse |
 | `MatLookAlong` | matches | a look-at matrix from a direction |
 | `MatRotationY` | matches | a rotation about y from a direction |
-| `MatAngles`, `func_800984A0` | match | angles from a matrix |
+| `MatAngles`, `MatAnglesXYZ` | match | angles from a matrix |
 | `MatMulGte`, `VecRotate`, `VecRotateGte` | match | GTE: a matrix product, a vector through a matrix (group 5, wave 2) |
 | `MatMul` | matches | GTE: a matrix product (group 5, wave 3) |
 | `QuatFromAxis` | matches | a vector scaled by a sine |
 | `QuatRotate` | matches | a vector turned by a quaternion |
 | `QuatMatrix` | parked | a matrix from a quaternion: registers and the stores' order |
-| `func_80098CE4`, `RandSeed` | match | the time, a seed set |
+| `RandTimeSeed`, `RandSeed` | match | the time, a seed set |
 | `Rand` | matches | a random number |
 | `VecMin`, `VecMax` | match | minima and maxima |
 | `VecNormalize` | matches | a normalisation to 4096 |
@@ -96,7 +96,7 @@ added one by one, the products came out in other registers.
 
 ## Group C large functions
 
-`func_80097128` (the scripts' expression evaluator) matches. It keeps a
+`ScriptEval` (the scripts' expression evaluator) matches. It keeps a
 stack of 256 values and of 256 `Ent67` entries; `Ent67` has a
 constructor and an empty destructor, which gives the original's
 constructor loop (255 down to -1) and the destructor countdowns before

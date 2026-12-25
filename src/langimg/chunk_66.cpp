@@ -203,9 +203,7 @@ void func_800961A0(Screen *o);
 Ent66 *func_80096240(int id);
 int func_800961EC(Screen *o, int a);
 void func_80096E28(short *a, Vector3 *v, int s);
-struct Vec66;
 struct VPos66;
-void VecShiftTo22Bits(Vec66 *v);
 int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c);
 }
 
@@ -216,9 +214,6 @@ long SetSp(long sp);
 // A vertex's position (chunk_65's Vtx65)
 struct VPos66 {
     short x, y, z;
-};
-struct Vec66 {
-    int x, y, z;
 };
 // The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
 #define GTE_RTV0TR66() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
@@ -241,9 +236,9 @@ struct Vec66 {
 int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c) {
     register RenderState *g asm("$25");
     int t;
-    Vec66 e1;
-    Vec66 e2;
-    Vec66 n;
+    Vector3 e1;
+    Vector3 e2;
+    Vector3 n;
     int m[5];
     short q[4];
     int x, y;
@@ -262,12 +257,12 @@ int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c) {
     m[3] = t;
     GTE_CFC2(t, 4);
     m[4] = t;
-    e1.x = b->x - a->x;
-    e1.y = b->y - a->y;
-    e1.z = b->z - a->z;
-    e2.x = c->x - a->x;
-    e2.y = c->y - a->y;
-    e2.z = c->z - a->z;
+    e1.vx = b->x - a->x;
+    e1.vy = b->y - a->y;
+    e1.vz = b->z - a->z;
+    e2.vx = c->x - a->x;
+    e2.vy = c->y - a->y;
+    e2.vz = c->z - a->z;
     VecShiftTo22Bits(&e1);
     VecShiftTo22Bits(&e2);
     GTE_MFC2(x, 9);
@@ -276,30 +271,30 @@ int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c) {
     q[1] = y;
     GTE_MFC2(x, 11);
     q[2] = x;
-    t = e1.x;
+    t = e1.vx;
     GTE_CTC2(t, 0);
-    t = e1.y;
+    t = e1.vy;
     GTE_CTC2(t, 2);
-    t = e1.z;
+    t = e1.vz;
     GTE_CTC2(t, 4);
-    t = e2.x;
+    t = e2.vx;
     GTE_MTC2(t, 9);
-    t = e2.y;
+    t = e2.vy;
     GTE_MTC2(t, 10);
-    t = e2.z;
+    t = e2.vz;
     GTE_MTC2(t, 11);
     GTE_OP66();
     GTE_CFC2(f, 31);
     GTE_MFC2(t, 25);
-    n.x = t;
+    n.vx = t;
     GTE_MFC2(t, 26);
-    n.y = t;
+    n.vy = t;
     GTE_MFC2(t, 27);
-    n.z = t;
+    n.vz = t;
     VecShiftTo22Bits(&n);
-    GTE_LWC2(9, 0, &n.x);
-    GTE_LWC2(10, 0, &n.y);
-    GTE_LWC2(11, 0, &n.z);
+    GTE_LWC2(9, 0, &n.vx);
+    GTE_LWC2(10, 0, &n.vy);
+    GTE_LWC2(11, 0, &n.vz);
     t = m[0];
     GTE_CTC2(t, 0);
     t = m[1];

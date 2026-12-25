@@ -20,7 +20,7 @@ pointers, flags at 0x20). The functions:
   turned into 4096ths of a turn (`(v << 12) / 360`) and passed to one of
   three calls by kind;
 - an object of kind 5 updated through `func_800383D8`, a saved list
-  copied back by a test (`func_80097128`).
+  copied back by a test (`ScriptEval`).
 
 One file, `src/langimg/chunk_20.cpp`, 0x800394D8-0x8003B600.
 

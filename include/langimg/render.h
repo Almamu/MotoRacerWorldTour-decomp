@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "psyq.h"
+#include "langimg/vector.h"
 
 // The world's renderer (chunks 65-66): WorldDraw sets its state up in the
 // scratchpad, WorldDrawObjects projects, culls and bounds each object's faces
@@ -64,6 +65,8 @@ void RndDrawEdge(RenderVertex *a, RenderVertex *b);
 void RndDrawEdges(RenderVertex *v, int n);
 void WorldDrawObjects(void);
 void WorldDraw(void);
+// v shifted so its largest component has 22 significant bits (chunk_65's)
+void VecShiftTo22Bits(Vector3 *v);
 }
 
 #endif

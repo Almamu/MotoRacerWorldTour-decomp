@@ -3604,7 +3604,7 @@ A local array initialised by a loop counting down to -1 (`addiu $v1,
 $zero, 0xFF` ... `addiu $v1, $v1, -1; bne $v1, -1`), with more empty
 countdown loops before each return, is an array of a class with a
 constructor and an empty destructor: GCC emits the destructor loops even
-though they do nothing (chunk_67's `func_80097128`, `Ent67 ents[256]`).
+though they do nothing (chunk_67's `ScriptEval`, `Ent67 ents[256]`).
 Locals declared before the array keep their place in the frame.
 
 A function that only stores `$a1`-`$a3` to `4`-`0xC($sp)`, the last in

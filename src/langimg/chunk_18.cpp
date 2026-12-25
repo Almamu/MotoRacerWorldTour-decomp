@@ -371,7 +371,7 @@ static inline void SpinM18(MATRIX *d, Shape18 *o) {
 static inline SVECTOR Angles18(MATRIX *m) {
     SVECTOR w;
 
-    func_800984A0(m, &w);
+    MatAnglesXYZ(m, &w);
     return w;
 }
 

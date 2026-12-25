@@ -209,7 +209,7 @@ void func_80037318(Item19 *it, Ctx19 *x, int dir, Menu19 *m);
 void func_8003762C(Menu19 *n, Ctx19 *x, Ref19 *r, int a);
 void func_8003FC28(void *o, int i, int j);
 Res19 *func_8003AA90(void *v, char *name);
-int func_80097128(void *p);
+int ScriptEval(void *p);
 Ref19 *func_8003AB24(Ctx19 *x, int g, int a, int b, int c, int d, int e);
 void func_80039E74(Ctx19 *x, int a);
 void func_800383D8(Menu19 *m, int i, Game19 *g, Item19 *it);
@@ -364,7 +364,7 @@ int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b) {
             if (!a) {
                 if (it->m_num.m_18) {
                     func_8003AB24(x, it->m_num.m_row, 1, 0, 1, -1, 1);
-                    x->m_4C[it->m_num.m_row].m_00 = func_80097128(it->m_num.m_18);
+                    x->m_4C[it->m_num.m_row].m_00 = ScriptEval(it->m_num.m_18);
                     func_8003AB24(x, it->m_num.m_row, 0, 0, 1, -1, 1);
                 }
             } else {
@@ -588,13 +588,13 @@ void func_80038168(Menu19 *m, int k) {
                 return;
             }
             if (p->m_31) {
-                int v = func_80097128(p->m_34);
+                int v = ScriptEval(p->m_34);
 
                 p->m_2E = v;
                 p->m_2C = v;
                 p->m_32 = 1;
             } else {
-                p->m_2C = func_80097128(p->m_34);
+                p->m_2C = ScriptEval(p->m_34);
             }
             return;
         }
