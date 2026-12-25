@@ -5612,6 +5612,20 @@ two (or two merged into one).
   D_800D6100` loads the field first; when the original loads the global
   first, read it into a local before the `+=` (`int t = D_800D6100;
   p->m_30 += t;`). chunk_08's `func_80021154` (two of its last 22).
+- **A pointer re-read where the next block starts, not where the last
+  one ends.** A field pointer reloaded after calls (`m = b->m_5CC;` at
+  the end of an `if` arm that calls) makes `m` a merge of two values at
+  the join, which changes its life and the registers around it. Reading
+  it again just before the block that uses it (`m = b->m_5CC; if
+  (m->m_18) ...`) instead gives one value per block. chunk_12c's
+  `func_8002AF8C` went from 20 to 6 aligned this way (from the permuter,
+  which wrote it as `b->m_5CC->m_18` in place).
+- **The permuter's uninitialised-variable finds are invalid.** It often
+  scores best by reading into a copy of an uninitialised local
+  (`r = da; GTE_GET_MAC13(r, db); ... d[0] = da;`), or by moving a GTE
+  operation after the reads of its results; check that a candidate
+  still means the same before reading its diff for an idea
+  (chunk_04's `func_8001ACE4`).
 - The permuter (`tools/permuter_setup.py`) is the tool for this. Most of
   its suggestions are noise (dummy variables, `x++; x--;`); keep the idea
   behind a good one, written plainly (the `ClearFlags` case above).
