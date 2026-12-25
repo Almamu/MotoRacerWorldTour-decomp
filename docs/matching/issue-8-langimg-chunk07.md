@@ -6,7 +6,7 @@ array. Then the slots' visibility, a table of random fractions, and the
 particles' and slots' drawing. One file, `src/langimg/chunk_07.cpp`,
 0x8001F7E4-0x80021154.
 
-24 functions: 18 match, 5 are parked, 1 is still asm.
+24 functions: 20 match, 3 are parked, 1 is still asm.
 
 ## The settings
 
@@ -51,8 +51,8 @@ the first field, and a second pointer to `h` did not change it.
 | Function | State | Notes |
 |---|---|---|
 | `func_8001F7E4` | parked | the particles drawn as sprites: registers (172 aligned, group 1s) |
-| `func_8001FCC8` | parked | the particles drawn as lines from their last position: registers only (16 off, wave 9: the vectors read in order, the ordering-table entry a local) |
-| `func_8001FEE4` | parked | the frame's queued lines drawn the same way: registers only (14 off, group 1ab: the rotation's last two ctc2s split off) |
+| `func_8001FCC8` | matches | the particles drawn as lines from their last position (group 1ak: written as its twin, the rotation and translation as one asm per instruction) |
+| `func_8001FEE4` | matches | the frame's queued lines drawn the same way (group 1ak, as `func_8001FCC8`) |
 | `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
 | `func_800203A8` | matches | a node's ends and its slot's box (wave 2) |
 | `func_8002083C` | matches | the node cursor |
@@ -552,3 +552,61 @@ Flags: `-fmove-all-movables`, `-fno-gcse`, `-msplit-addresses`,
 `-fno-rerun-loop-opt` are worse (19-48). `func_8001F7E4`: 104 aligned as
 it is, 113 with `-fmove-all-movables`, 163 with `-fno-gcse`. The chunk's
 default flags stay.
+
+## Group 1ak: `func_8001FCC8` and `func_8001FEE4` matched against each other
+
+The two are twins (0.95 by opcodes, #758), so the two originals were
+diffed against each other first, and then the two builds.
+
+The originals differ only where the C must:
+
+- `func_8001FEE4` reads its count (`lw $t4, 0x2580($s1)`, right after the
+  prologue) and tests it before the loop (`beqz`); `func_8001FCC8` has
+  `li $t8, 100` and no test, a second counter (`n`, `$t4`, stored in
+  `m_4B0E`) and the `m_life` test. One saved register fewer in `FEE4`.
+- The loads before the camera: `FCC8` the table, the prims, the
+  `D_800CBDC4` pointer; `FEE4` the pointer, the prims, the table. `FCC8`
+  has the table's `-0xC8` (`ot -= 50`), `FEE4` the queue emptied
+  (`sw $zero, 0x2580`).
+- Registers, renamed: `FCC8`'s `ps`, code, OT, prims, `len`, `len - 5`,
+  tag and the zero in `$s3`, `$s0`, `$t9`, `$t1`, `$s1`, `$s2`, `$s4`, `$s5`;
+  `FEE4`'s in `$s1`, `$t8`, `$s2`, `$t0`, `$t9`, `$s0`, `$s3`, `$s4`.
+  Everything else is the same: the rotation, the lens and Z scale block
+  instruction for instruction (`$v0`, `$v1`, `$a0`, `$a1`), the camera's
+  `cx`, `cy`, `cz` loaded from 0xF8, 0xFC, 0x100 into `$t7`, `$t6`, `$t5`,
+  the loop body, the `&m_prev.vz` giv in `$t3`.
+
+Our two C bodies differed where the originals don't: `FCC8` read `cy`
+before `cx` and had its `do` around the rotation, the Z scale's `<< 11`
+inline and the table entry in a local (`o`); `FEE4` the `do` around the
+lens, `h`, and `ot + z` in `ADD_PRIM`. And both builds were wrong at the
+same spot: the loop counter (`i`, `count`) a step too high in global
+alloc's order, ahead of `cx`/`cy` in `FCC8` and of the giv in `FEE4`.
+`tools/regprio.py` showed what it took: the counter, set first, lives
+over the whole function up to the loop's end, so its priority falls only
+with more RTL insns before the camera's reads (the values it has to go
+below are set after them). Empty asms as a probe: 3 to 9 more insns put
+`FCC8`'s `i` after `cx` (87 to 95 insns of life, from 86), 9 or more
+`FEE4`'s count after the giv (91, from 82).
+
+The joint fix, every change made to both:
+
+- `GTE_SET_ROT_VA` as ten asms, one per instruction
+  (`GTE_SET_ROT_VA_SPLIT`, the values carried in `$v1`/`$a0` from one to
+  the next as the one asm had them): 9 insns more for `FCC8`, 7 for
+  `FEE4` (it had three). `FCC8` then has every global register right but
+  `cx`/`cy`; read in `FEE4`'s order (`cx` first) they're right too.
+- The table entry as `FCC8` has it (`u_long *o = ot + z`) in `FEE4`: the
+  OT has three references instead of four, and falls below `len`,
+  `len - 5` and `ps` as in the original (14 to 7 aligned).
+- `GTE_SET_TRANS_0` as three `GTE_CTC2`s (as `func_8001F7E4` already has
+  it): 2 insns more for both, which `FEE4`'s count needed (0) and `FCC8`'s
+  order keeps (its window was 87-95; everything after the asm grows too).
+- `FEE4`'s lens and Z scale in `FCC8` (the `do` around `lens`, the `<<
+  11` in `h`): the lens's local alloc then gives `$v0` as the original
+  (12 to 0).
+
+Both match (10 and 14 aligned before). The rotation as C loads into
+locals with `GTE_CTC2`s is 16 and 32 aligned, the loads two to an asm
+(eight asms) 0 and 7; `func_8001F7E4` with the split rotation or `h` is
+worse or the same (112, 104).
