@@ -4,6 +4,7 @@
 #include "langimg/screen.h"
 #include "langimg/vecmath.h"
 #include "langimg/frustum.h"
+#include "langimg/mr3.h"
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
 
@@ -123,11 +124,6 @@ struct Run31 {
     u8 m_1E40[0x118];
     Def31 *m_1F58;
 };
-struct Opt31 {
-    u8 m_00[0x304];
-    int m_304;
-};
-extern Opt31 *gRace;
 int RecordTableSetOne(Lap31 *l, int t, void *p, int a, int b);
 int func_80050D7C(Run31 *r, int k);
 void func_8004FE88(Run31 *r);

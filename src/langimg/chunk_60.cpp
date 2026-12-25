@@ -5,6 +5,7 @@
 #include "langimg/display.h"
 #include "psyq.h"
 #include "gte.h"
+#include "langimg/mr3.h"
 
 /* (docs/matching/issue-61-langimg-chunk60.md) */
 
@@ -164,11 +165,6 @@ struct Tbl60 {
     u8 m_54[4];
     short *m_58;
 };
-struct Game60 {
-    u8 m_00[0xC70];
-    Tbl60 *m_C70;
-};
-extern Game60 *gRace;
 // What func_8008A70C is given: the entry's index at 0xA
 struct Want60 {
     u8 m_00[0xA];
@@ -722,13 +718,6 @@ struct Win60 {
     u16 m_6E; // the tallest
     u16 m_70;
 };
-struct Mode60 {
-    int m_00; // 0x80: the second setting
-};
-struct Game60b {
-    u8 m_00[0x378];
-    Mode60 *m_378;
-};
 extern int D_800C8D2C;
 extern s8 D_800C8D30;
 extern s8 D_800C8D31;
@@ -789,7 +778,7 @@ void func_8008A250(Win60 *o) {
     if (t < b) {
         t = b;
     }
-    if (((Game60b *)gRace)->m_378->m_00 == 0x80) {
+    if (gRace->m_race->m_00 == 0x80) {
         f = D_800C8D31;
     } else {
         f = D_800C8D30;
