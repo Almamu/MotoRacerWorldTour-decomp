@@ -73,9 +73,9 @@ void func_8002993C(Bike *b) {
         return;
     }
     if (b->m_149) {
-        f = b->m_motor->m_15A;
+        f = b->m_motor->m_rollingResistance;
     } else {
-        f = b->m_motor->m_15A * 3;
+        f = b->m_motor->m_rollingResistance * 3;
     }
     if (b->m_14F & 1) {
         if (abs(func_8002E684(b, 0)) > 0xF000) {

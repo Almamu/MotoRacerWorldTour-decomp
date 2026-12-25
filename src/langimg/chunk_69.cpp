@@ -291,7 +291,7 @@ extern char D_800C931C[];
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
 extern char D_800C92CC[];
 extern char D_800C92C8[];
-extern "C" void func_800237E8(Draw69 *d, int *out);
+extern "C" void MotorGearTopSpeeds(Draw69 *d, int *out);
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
 #define ADD_PRIM69(ot, p) \
@@ -333,8 +333,8 @@ void func_8009C84C(Game69 *o, int f);
 void func_80018954(MATRIX *view, void *o, short *sxy);
 void func_8009B9B4(Game69 *o);
 void func_8009BDB8(Game69 *o);
-void func_8006976C(void *a, int b, void *c);
-int func_80023E48(void *m, int *out, int dt, int n);
+void MotorApplySetup(void *a, int b, void *c);
+int MotorSimAccel(void *m, int *out, int dt, int n);
 int func_80023A30(void *x, int *spd, int dt, int n, Stats69 *s);
 char *func_80086A38(int b, int i);
 void func_8009C694(Game69 *o);
@@ -414,8 +414,8 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         i++;
         s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_48;
         i++;
-        func_8006976C(&s->m_04->m_174, s->m_04->m_170, s->m_04);
-        func_800237E8(s->m_04, buf);
+        MotorApplySetup(&s->m_04->m_174, s->m_04->m_170, s->m_04);
+        MotorGearTopSpeeds(s->m_04, buf);
         a = (Text69 **)s->m_1C;
         for (i = 0; i < s->m_04->m_174; i++) {
             int *bp = buf;
@@ -458,7 +458,7 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
                     *((u8 *)s->m_04->m_194 + o2 + 0x71));
         }
         k++;
-        func_80023E48(s->m_04, s->m_B8, 16, 2000);
+        MotorSimAccel(s->m_04, s->m_B8, 16, 2000);
         best = 0;
         found = 0;
         s->m_2178 = 0;
@@ -701,8 +701,8 @@ void func_8009BDB8(Game69 *o) {
     int n;
     char *a;
 
-    func_8006976C(&d->m_174, d->m_170, d);
-    func_80023E48(d, s->m_B8, 16, 2000);
+    MotorApplySetup(&d->m_174, d->m_170, d);
+    MotorSimAccel(d, s->m_B8, 16, 2000);
     r = &s->m_1FF8[s->m_14w + gSpeedUnits * 3];
     r->m_04 = 0;
     r->m_0C = 0;

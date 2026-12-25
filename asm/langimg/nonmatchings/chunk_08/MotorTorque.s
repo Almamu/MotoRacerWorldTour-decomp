@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_800235F8, 0xF8
+nonmatching MotorTorque, 0xF8
 
-glabel func_800235F8
+glabel MotorTorque
     /* 11E08 800235F8 26008384 */  lh         $v1, 0x26($a0)
     /* 11E0C 800235FC 00000000 */  nop
     /* 11E10 80023600 2A10A300 */  slt        $v0, $a1, $v1
@@ -67,4 +67,4 @@ glabel func_800235F8
     /* 11EF4 800236E4 25104500 */  or         $v0, $v0, $a1
     /* 11EF8 800236E8 0800E003 */  jr         $ra
     /* 11EFC 800236EC C2110200 */   srl       $v0, $v0, 7
-endlabel func_800235F8
+endlabel MotorTorque

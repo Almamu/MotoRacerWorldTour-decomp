@@ -306,7 +306,7 @@ void func_80024584(Body38 *s);
 void func_80024824(Body38 *s);
 void func_80024168(Body38 *s);
 Name38 *func_800A09C0(int *a);
-void func_8006976C(u8 *a, int b, Slot38 *c);
+void MotorApplySetup(u8 *a, int b, Slot38 *c);
 void func_80030C98(Body38 *s, short t);
 int func_8006C094(void *m, int a, Ctl38 *c);
 void func_8006C644(void *m, Body38 *s);
@@ -666,7 +666,7 @@ int func_8005DC10(Own38 *o, Body38 *s, int kind, int k) {
         if (n) {
             s->m_5A0->m_187 = *n;
             s->m_5A0->m_170 = 1;
-            func_8006976C(s->m_5A0->m_174, s->m_5A0->m_170, s->m_5A0);
+            MotorApplySetup(s->m_5A0->m_174, s->m_5A0->m_170, s->m_5A0);
         }
         func_80024824(s);
         func_80024168(s);

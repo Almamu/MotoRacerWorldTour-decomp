@@ -113,7 +113,7 @@ void func_80027614(Bike *b) {
     if (!b->m_149 || b->m_28E == 0x1000 || b->m_motor->m_upshift[b->m_gear] < sp) {
         if (b->m_motor->m_upshift[b->m_gear] < sp && b->m_28E != 0x1000) {
             b->m_28E = 0x1000;
-            b->m_2BE = b->m_motor->m_26;
+            b->m_2BE = b->m_motor->m_idle;
         }
         if (*(int *)&b->m_28C == 0x10001000) {
             func_800271E0(b);
@@ -164,8 +164,8 @@ void func_80027614(Bike *b) {
         b->m_2BC = 0x1000;
         b->m_E4 = func_800269F0(b, 0x1000);
     }
-    if (b->m_2BC < b->m_motor->m_26) {
-        b->m_2BC = b->m_motor->m_26;
+    if (b->m_2BC < b->m_motor->m_idle) {
+        b->m_2BC = b->m_motor->m_idle;
     }
 }
 
@@ -495,7 +495,7 @@ void func_800283D0(Bike *b, int x, int y) {
         int w = 0x800;
 
         if (y) {
-            w = b->m_motor->m_26 + (0x800 - b->m_motor->m_26) * x / 127;
+            w = b->m_motor->m_idle + (0x800 - b->m_motor->m_idle) * x / 127;
         }
         if (b->m_2BC < w) {
             up = 1;
@@ -812,7 +812,7 @@ void func_80029248(Bike *b, int x, int y) {
  * less while m_43E counts down; a fixed one in one case. */
 void func_800295D4(Bike *b) {
     if (b->m_29C > 0x1000) {
-        int k = b->m_motor->m_160;
+        int k = b->m_motor->m_drag;
         int d;
 
         if (D_800D5FD4 & 4) {

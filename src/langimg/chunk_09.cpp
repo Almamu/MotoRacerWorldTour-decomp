@@ -130,48 +130,48 @@ static inline void FrameCopy(Frame *d, Frame *s) {
     VecCopy(&d->m_08, &s->m_08);
 }
 
-/* The wheel's speed for an engine speed x in a gear (0 when stopped). */
-int func_800236F0(Motor *m, int x, int gear) {
+/* The engine speed (of the redline, 4.12) at a road speed x in a gear (0 when stopped). */
+int MotorSpeedToRpm(Motor *m, int x, int gear) {
     if (x <= 0) {
         return 0;
     }
-    x = MULSHIFT(x, m->m_00, 12);
+    x = MULSHIFT(x, m->m_invCircumference, 12);
     x = MULSHIFT(x, m->m_ratio[gear], 12);
-    return x * 60 / m->m_34;
+    return x * 60 / m->m_redline;
 }
 
-int func_80023788(Motor *m, int x, int gear) {
-    int a = x * m->m_34;
+int MotorRpmToSpeed(Motor *m, int x, int gear) {
+    int a = x * m->m_redline;
     int b = (m->m_04 << 12) / m->m_ratio[gear];
 
     return MULSHIFT(a, b, 23);
 }
 
-/* Each of the 6 gears' value at 1.0, 0 for the gears it doesn't have. */
-void func_800237E8(Motor *m, int *out) {
+/* Each of the 6 gears' road speed at the redline, 0 for the gears it doesn't have. */
+void MotorGearTopSpeeds(Motor *m, int *out) {
     int i;
 
     for (i = 0; i < 6; i++) {
         int v = 0;
 
         if (i < m->m_gears) {
-            v = func_80023788(m, 0x1000, i);
+            v = MotorRpmToSpeed(m, 0x1000, i);
         }
         out[i] = v;
     }
 }
 
-/* The engine speeds to shift up at: stepping the engine speed up, the
- * point where the next gear pulls harder than this one, or where this one
- * reaches the top (0xFF0 of it at most). The top is higher in a mode. */
-void func_8002385C(Motor *m) {
+/* The road speeds to shift up at: stepping the speed up, the point where
+ * the next gear pulls harder than this one, or where this one reaches the
+ * redline (0xFF0 of it at most). The top speed is higher in a mode. */
+void MotorSetUpshifts(Motor *m) {
     int top, i, x, prev, g;
     int *p;
 
     if (m->m_gears < 2 || !m->m_ratio[0]) {
         return;
     }
-    top = m->m_28;
+    top = m->m_topSpeed;
     if (D_800D5FD4 & 4) {
         top += 0xE000;
     }
@@ -187,7 +187,7 @@ void func_8002385C(Motor *m) {
     /* Set after the first test: that's where the original spills it. */
     p = m->m_upshift;
     for (; x < top; x += 0x4CC) {
-        int w = func_800236F0(m, x, g);
+        int w = MotorSpeedToRpm(m, x, g);
         int found = 0;
         int at = 0;
 
@@ -195,12 +195,12 @@ void func_8002385C(Motor *m) {
             found = 1;
             do {
                 at = prev;
-                if (func_800236F0(m, at, g) > 0xFF0) {
-                    at = func_80023788(m, 0xFF0, g);
+                if (MotorSpeedToRpm(m, at, g) > 0xFF0) {
+                    at = MotorRpmToSpeed(m, 0xFF0, g);
                 }
             } while (0);
-        } else if (func_8002357C(m, func_800235F8(m, w), g) <
-                   func_8002357C(m, func_800235F8(m, func_800236F0(m, x, g + 1)), g + 1)) {
+        } else if (MotorWheelForce(m, MotorTorque(m, w), g) <
+                   MotorWheelForce(m, MotorTorque(m, MotorSpeedToRpm(m, x, g + 1)), g + 1)) {
             found = 1;
             at = prev;
         }
@@ -293,8 +293,8 @@ int func_80023A30(void *x, int *spd, int dt, int n, Stats09 *s) {
  * and shifting up at the upshift points: the motor's force less the drag
  * (the speed squared) and rolling resistance, over the mass. Returns the
  * last. */
-int func_80023E48(Motor *m, int *out, int dt, int n) {
-    int top = m->m_28;
+int MotorSimAccel(Motor *m, int *out, int dt, int n) {
+    int top = m->m_topSpeed;
     int i, g, rpm, v;
 
     if (D_800D5FD4 & 4) {
@@ -305,23 +305,23 @@ int func_80023E48(Motor *m, int *out, int dt, int n) {
     rpm = 0;
     v = 0;
     for (; i < n; i++) {
-        int f = func_8002357C(m, func_800235F8(m, rpm), g);
-        int d = MULSHIFT(MULSHIFT(v, v, 12), m->m_160, 12) / 4096 + m->m_15A;
+        int f = MotorWheelForce(m, MotorTorque(m, rpm), g);
+        int d = MULSHIFT(MULSHIFT(v, v, 12), m->m_drag, 12) / 4096 + m->m_rollingResistance;
 
-        v += ((((f - d) * dt) << 12) / 1000) / m->m_148;
+        v += ((((f - d) * dt) << 12) / 1000) / m->m_mass;
         if (v > top) {
             v = top;
         }
-        rpm = func_800236F0(m, v, g);
+        rpm = MotorSpeedToRpm(m, v, g);
         if (rpm > 0x1000 || v >= m->m_upshift[g]) {
             if (g >= m->m_gears - 1) {
                 if (rpm > 0x1000) {
                     rpm = 0x1000;
-                    v = func_80023788(m, 0x1000, g);
+                    v = MotorRpmToSpeed(m, 0x1000, g);
                 }
             } else {
                 g++;
-                rpm = func_800236F0(m, v, g);
+                rpm = MotorSpeedToRpm(m, v, g);
             }
         }
         out[i] = v;
@@ -369,23 +369,23 @@ Bike *func_80024064(Bike *b) {
 void func_80024168(Bike *b) {
     Motor *m = b->m_motor;
 
-    b->m_118 = m->m_28;
+    b->m_118 = m->m_topSpeed;
     if (D_800D5FD4 & 4) {
-        b->m_118 = m->m_28 + 0xE000;
+        b->m_118 = m->m_topSpeed + 0xE000;
         if (gRace && gRace->m_378->m_10->m_state == 7) {
-            b->m_118 = m->m_28 + 0x1E000;
+            b->m_118 = m->m_topSpeed + 0x1E000;
         }
     }
     b->m_58 = b->m_motor->m_24;
     if (b->m_58 == 3) {
         b->m_2B8 = b->m_118;
     } else {
-        b->m_2B8 = func_80023788(b->m_motor, 0x1000, b->m_motor->m_gears - 1);
+        b->m_2B8 = MotorRpmToSpeed(b->m_motor, 0x1000, b->m_motor->m_gears - 1);
     }
     b->m_2B8 = b->m_118;
-    b->m_2C4 = MULSHIFT(b->m_motor->m_150, b->m_motor->m_148 * 10, 12);
+    b->m_2C4 = MULSHIFT(b->m_motor->m_150, b->m_motor->m_mass * 10, 12);
     b->m_gear = 0;
-    b->m_2BC = b->m_2BE = b->m_motor->m_26;
+    b->m_2BC = b->m_2BE = b->m_motor->m_idle;
 }
 
 void func_800242A4(Bike *b, int flags) {
@@ -559,7 +559,7 @@ void func_80024824(Bike *b) {
     b->m_28E = 0;
     b->m_2B8 = b->m_118;
     if (b->m_motor) {
-        b->m_2BC = b->m_2BE = b->m_motor->m_26;
+        b->m_2BC = b->m_2BE = b->m_motor->m_idle;
     }
     b->m_clutch = 2;
     b->m_2D0 = 10000;
@@ -967,10 +967,10 @@ void func_800254F0(Bike *b) {
     if (b->m_5CC->m_10) {
         int k = -196; /* a mult by a register, not shifts */
 
-        b->m_2F4.vy += b->m_motor->m_148 * k / 10;
+        b->m_2F4.vy += b->m_motor->m_mass * k / 10;
         return;
     }
-    d = -b->m_motor->m_A0 * b->m_motor->m_148 / 4096;
+    d = -b->m_motor->m_A0 * b->m_motor->m_mass / 4096;
     if (b->m_58) {
         int st = gRace->m_378->m_10->m_state;
 

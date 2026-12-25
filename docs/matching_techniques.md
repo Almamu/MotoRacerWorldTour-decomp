@@ -2236,7 +2236,7 @@ as its own statement each tie a different pair (chunk_63's
   after `addu $a0, table, index` is the offset folded into the load; GCC
   did that for a scale read into a local first (`int sc = t->m_D8[c].a;`),
   and computed `table + 0xD8` then added the index when the same read was
-  a `MULSHIFT` operand (chunk_44's `func_8006976C`). For an array of words
+  a `MULSHIFT` operand (chunk_44's `MotorApplySetup`). For an array of words
   the index can also come first: `((u32 *)a)[k + 2]` gives `(k * 4 + 8) +
   a`, `&a->m_08[k]` gives `(a + 8) + k * 4` (chunk_50's `func_80076E20`,
   as its sibling `func_80076658`).
@@ -2733,7 +2733,7 @@ as its own statement each tie a different pair (chunk_63's
   its write-up).
 - **A spill's store shows where the variable is set.** GCC stores a
   spilled pseudo to its stack slot right after the instruction that sets
-  it. chunk_09's `func_8002385C` spills the gears' pointer after the
+  it. chunk_09's `MotorSetUpshifts` spills the gears' pointer after the
   loop's first test, so the original sets it there: `x = 0; if (x >=
   top) return; p = m->m_upshift; for (; x < top; ...)` (with `p` set
   before the `for`, its store was before the `blez`, 3 off).
@@ -3309,7 +3309,7 @@ as its own statement each tie a different pair (chunk_63's
   priorities, so the values used inside move up (ui.h's `ADD_PRIM` is
   one such macro: chunk_52b's case). The permuter found the same for
   chunk_10's `func_80026A1C` (11 to 7 off, its call result into `$a0`)
-  and chunk_09's `func_8002385C` (11 to 3), so once one turns up, try
+  and chunk_09's `MotorSetUpshifts` (11 to 3), so once one turns up, try
   it around each statement of a near-miss. A macro of the original's is
   the likely source; keep it with a comment saying so.
 
@@ -3969,7 +3969,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   with chunk_45's `int` return, not `void`, and chunk_24's
   `func_8004185C` once `func_8003A9F4` was declared with chunk_20's `int`
   (a register two instructions before the call; the permuter's find). The callee's own definition
-  also gives its parameters: `func_8006C094` and `func_8006976C` take a
+  also gives its parameters: `func_8006C094` and `MotorApplySetup` take a
   third argument, which explained registers the original kept free
   (`func_8005DF6C` passes its own `$a1` and `$a2` on). chunk_32's
   `func_80053198` keeps its second argument in `$a3` from the start: it
@@ -5372,7 +5372,7 @@ compiled with the chunks' own cc1plus flags:
   pointer `$s1`, as in the original. When the original reuses one saved
   register for two values whose lives don't overlap, look for two
   variables in the source, not one.
-  The same goes for temporaries: chunk_44's `func_8006976C` loads five
+  The same goes for temporaries: chunk_44's `MotorApplySetup` loads five
   scales, each into an `int` for a `MULSHIFT`. One `int sc;` reused for
   all five is one value across the block, allocated after the short ones,
   and every register from there on was one off; a block-local `int sc`
@@ -5430,7 +5430,7 @@ compiled with the chunks' own cc1plus flags:
   k = f(e, k, ...);`). With `f(e, *pt, ...)` the read went straight into
   the argument, after the test.
 - **A field read back after it's stored.** `m->m_2C = v; m->m_2C =
-  MULSHIFT(m->m_2C, sc, 12);` (chunk_44's `func_8006976C`): GCC replaces
+  MULSHIFT(m->m_2C, sc, 12);` (chunk_44's `MotorApplySetup`): GCC replaces
   the read with the stored value in a fresh register, the copy the
   original has; `MULSHIFT(v, ...)` used `v`'s register.
 
@@ -6094,7 +6094,7 @@ two (or two merged into one).
 - **A volatile `asm` makes GCC load constants again.** CSE forgets its
   values at a volatile `asm`, so a constant operand used by two of them is
   loaded twice; with a plain `asm` it's loaded once. `MULSHIFT` is
-  volatile (`func_800236F0`).
+  volatile (`MotorSpeedToRpm`).
 - **The shape around `MULSHIFT`s shows in the shift's loads.** Three
   products in one expression load the constant shift once
   (`func_8009707C`); three products in three locals, then summed, load it
@@ -6145,7 +6145,7 @@ two (or two merged into one).
 - **Two nops between `mflo` and a multiply.** The R3000 needs two
   instructions between a move from HI/LO and the next `mult`/`div`;
   ASPSX fills them with `nop`s, and so does `--div-no-checks`
-  (`func_80023788`).
+  (`MotorRpmToSpeed`).
 - **Old-style varargs.** A list started from the last named argument's
   address, `(char *)&c + sizeof(c)`, stores that argument to its home
   slot a second time; `__builtin_next_arg(c)` doesn't (`func_800401FC`).
@@ -6677,7 +6677,7 @@ longest shared runs (chunk_27's `func_80046F2C` and chunk_23's
 Group 1ai ran both rankings for the 15 parked functions of chunks 02a to
 14. The only pair above 0.5 between a parked and a matched function is
 chunk_03's `func_80018954` against chunk_02d's `func_80016C3C` (0.68),
-whose shape it already took (group 1ac). chunk_08's `func_800235F8`
+whose shape it already took (group 1ac). chunk_08's `MotorTorque`
 scores 0.68 against chunk_68's dot products, but only for the `MULSHIFT`
 blocks they share. chunk_07's `func_8001FCC8` and `func_8001FEE4` are
 twins (0.95), both parked. The far ones score under 0.5 against

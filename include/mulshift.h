@@ -4,7 +4,7 @@
 // (a * b) >> s on the 64-bit product, as the game's asm macro does it:
 // the high word shifted left by 32 - s, or'd with the low word shifted
 // right by s (and `sub`, not `subu`). Volatile, as the original's: GCC
-// then loads a constant shift again for each use (func_800236F0). The tab
+// then loads a constant shift again for each use (MotorSpeedToRpm). The tab
 // after `mult` lets maspsx see it and put in the nops a preceding mfhi or
 // mflo needs (chunk_15's func_80031138).
 #define MULSHIFT(a, b, s) \

@@ -110,7 +110,7 @@ list, its effect, then a flash) matches:
 
 ## Group C large functions
 
-- `func_8009BDB8` (the run's measures: chunk_09's `func_80023E48` and
+- `func_8009BDB8` (the run's measures: chunk_09's `MotorSimAccel` and
   `func_80023A30` fill a record of 0x3C bytes per track and units at the
   screen's 0x1FF8, its times in tenths, then eleven lines printed into the
   texts at 0x2180) matches. The times go through an inline function that
@@ -144,7 +144,7 @@ list, its effect, then a flash) matches:
 
 `func_8009B17C` prints a run's results once (unless the view's name is
 `D_800C92CC`): the racers' names copied into the record, the record
-saved, the times computed (`func_800237E8`), three columns per racer,
+saved, the times computed (`MotorGearTopSpeeds`), three columns per racer,
 two more rows, then the speeds sampled and the graph's top value by the
 track. Reading the view before the test brought it from 269 to 234 off.
 Parked: the screen in `$s5` where GCC uses `$s4`, the counters in

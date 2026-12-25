@@ -1132,9 +1132,9 @@ void func_80023140(Vector3 *v, int len, int shift) {
  * and m_F0, from the lengths at 0xF8 and 0xFC by the mass m_148), halves
  * and tenths of a few others, the wheel's circumference and its inverse
  * (from the radius m_62), the curve's two lines (m_10 to m_1C, through
- * m_2C, m_40 at m_3C and m_38 at m_34); then the gears (func_8002385C). */
-void func_8002320C(Motor *m) {
-    int mass = m->m_148;
+ * m_2C, m_40 at m_3C and m_38 at m_34); then the gears (MotorSetUpshifts). */
+void MotorInit(Motor *m) {
+    int mass = m->m_mass;
     int a = m->m_F8 * mass;
     int b;
     int r;
@@ -1147,26 +1147,26 @@ void func_8002320C(Motor *m) {
     m->m_F4 += MULSHIFT(b, m->m_FC, 12);
     m->m_F0 = MULSHIFT(a, m->m_F8, 12) / 12;
     m->m_F0 += MULSHIFT(b, m->m_FC, 12);
-    r = m->m_62;
+    r = m->m_wheelRadius;
     c = r * 25734;
     m->m_14E = m->m_14C / 2;
     m->m_A0 = m->m_9C * 98 / 10;
     m->m_B4 = m->m_AC / 2;
     m->m_B8 = m->m_B0 / 2;
-    m->m_00 = 0x1000000 / (c / 4096);
+    m->m_invCircumference = 0x1000000 / (c / 4096);
     m->m_04 = MULSHIFT(0x3243000, r, 12) / 60;
     m->m_08 = m->m_68 * m->m_68 / 4096 * 4 / 3;
     m->m_0C = MULSHIFT(mass, r * r, 12);
-    m->m_10 = m->m_2C;
-    m->m_14 = ((m->m_40 - m->m_2C) << 12) / m->m_3C;
-    m->m_1C = (m->m_38 - m->m_40) << 12;
-    m->m_1C /= m->m_34 - m->m_3C;
-    m->m_18 = m->m_38 - MULSHIFT(m->m_1C, m->m_34, 12);
-    func_8002385C(m);
+    m->m_powerLo = m->m_power0;
+    m->m_powerLoSlope = ((m->m_peakPower - m->m_power0) << 12) / m->m_peakRpm;
+    m->m_powerHiSlope = (m->m_powerRedline - m->m_peakPower) << 12;
+    m->m_powerHiSlope /= m->m_redline - m->m_peakRpm;
+    m->m_powerHi = m->m_powerRedline - MULSHIFT(m->m_powerHiSlope, m->m_redline, 12);
+    MotorSetUpshifts(m);
 }
 
-int func_8002357C(Motor *m, int x, int i) {
-    return MULSHIFT(x, MULSHIFT(m->m_ratio[i], 0xE66000 / m->m_62, 12), 24);
+int MotorWheelForce(Motor *m, int x, int i) {
+    return MULSHIFT(x, MULSHIFT(m->m_ratio[i], 0xE66000 / m->m_wheelRadius, 12), 24);
 }
 
 #ifdef NON_MATCHING
@@ -1175,26 +1175,26 @@ int func_8002357C(Motor *m, int x, int i) {
  * 45 off (two instructions more), the last three only 56 (from 48). The
  * 0x1AC in a local set before y's multiply: 43 off, 34 aligned (from 45
  * and 37; group 1am, from the permuter's find) */
-u32 func_800235F8(Motor *m, int x) {
+u32 MotorTorque(Motor *m, int x) {
     int a, b, k, y, c;
     int s = 12;
 
-    if (x < m->m_26) {
-        x = m->m_26;
+    if (x < m->m_idle) {
+        x = m->m_idle;
     }
-    a = MULSHIFT(x, m->m_34, s);
+    a = MULSHIFT(x, m->m_redline, s);
     b = a;
-    if (b < m->m_3C) {
-        k = m->m_14;
-        y = m->m_10;
+    if (b < m->m_peakRpm) {
+        k = m->m_powerLoSlope;
+        y = m->m_powerLo;
     } else {
-        k = m->m_1C;
-        y = m->m_18;
+        k = m->m_powerHiSlope;
+        y = m->m_powerHi;
     }
     c = 0x1AC;
     y += MULSHIFT(b, k, s);
     return (u32)MULSHIFT(y << 12, 0x80000000u / MULSHIFT(a << 12, c, s), s) >> 7;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_800235F8);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", MotorTorque);
 #endif
