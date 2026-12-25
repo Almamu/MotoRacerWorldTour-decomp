@@ -53,29 +53,8 @@ struct Stat38 {
     u8 m_00[0x100];
     s8 *m_100;
 };
-// A bike, 0x568 bytes (chunk_37's Bike37)
-struct Bike38 {
-    union {
-        u32 m_00;    // flags: bit 6, in the race; bits 1-5, its kind
-        u8 m_00b[4]; // 1: its state
-    };
-    u8 m_04[4];
-    short m_08;
-    u8 m_0A[0x1E];
-    Ctl38 *m_28;
-    Stat38 *m_2C;
-    CobjetMotoHumain *m_30;
-    u8 m_34[0xC];
-    s8 m_40; // its lap
-    u8 m_41[0x147];
-    s8 m_188;
-    u8 m_189[0x3DF];
-};
-// The race's entries as Bike38s (race.h's RaceEntry, until its copies merge): its
-// array, and entry i's address (indexed as RaceEntrys, which keeps its sum in
-// the original's order)
-#define ENTRIES38(r) ((Bike38 *)(r)->m_entries)
-#define ENTRY38(r, i) ((Bike38 *)&(r)->m_entries[i])
+// An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common base)
+#define BIKE38(e) ((CobjetMotoHumain *)(e)->m_bike)
 // What func_8005E000 copies from
 struct Rec38 {
     int m_00;
@@ -151,13 +130,13 @@ void func_8006FF0C(int *a);
 void func_800505BC(Race *r, Arg38 *c);
 void func_80050A4C(Race *r);
 void func_8005DB70(CModuleMr3 *o, int i);
-void func_80064AA0(CobjetMotoHumain *m, CModuleMr3 *o, struct Bike38 *b, int k);
+void func_80064AA0(CobjetMotoHumain *m, CModuleMr3 *o, struct RaceEntry *b, int k);
 void func_800614C0(CModuleMr3 *o, int i);
 void func_80061510(CModuleMr3 *o, CobjetMotoHumain *g);
-void func_8006F824(int i, struct Bike38 *b);
+void func_8006F824(int i, struct RaceEntry *b);
 void func_800542A4(CModuleMr3 *o);
 void func_8005C648(CModuleMr3 *o);
-void func_80051060(struct Bike38 *b, CModuleMr3 *o);
+void func_80051060(struct RaceEntry *b, CModuleMr3 *o);
 void func_800550C0(CModuleMr3 *o);
 void func_80086A50(void *a, int b, int c);
 void func_8006DF68(void);
@@ -184,14 +163,14 @@ int func_8006C110(void *m);
 int func_8006C4A0(void *m, Ctl38 *c, short *v);
 void *func_8006BFC0(void *m);
 int func_8006C694(void *m, CobjetMotoHumain *s);
-void func_8005108C(Bike38 *b, int a);
+void func_8005108C(RaceEntry *b, int a);
 void func_8005F464(Ctl38 *c);
 void func_8005DAF4(void);
 void func_8005DB30(void);
 void func_8005DB70(CModuleMr3 *o, int k);
 int func_8005DC10(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k);
 int func_8005DD70(CModuleMr3 *o, int k);
-void RaceEntryControls(CModuleMr3 *o, int *f, Bike38 *b);
+void RaceEntryControls(CModuleMr3 *o, int *f, RaceEntry *b);
 int func_8005DF6C(CModuleMr3 *o, int f, Ctl38 *c);
 int func_8005E000(CModuleMr3 *o, Cfg38 *c);
 int func_8005E0D8(CModuleMr3 *o);
@@ -231,7 +210,7 @@ int func_8001B350(Frame *s, Vector3 *v);
 void func_80096E28(void *e, Vector3 *out, int shift);
 int MotoHitWall(CobjetMotoHumain *m, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k);
-int func_8005EE48(void *o, struct Bike38 *b);
+int func_8005EE48(void *o, struct RaceEntry *b);
 }
 
 static inline void VecCopyL38(Vector3 *d, Vector3 *s) {
@@ -252,11 +231,11 @@ static inline void Rgb38(u8 *d, u8 *c) {
 }
 
 // The run's bike k, or 0
-static inline Bike38 *Bike38At(Race *r, int k) {
-    Bike38 *b = 0;
+static inline RaceEntry *Bike38At(Race *r, int k) {
+    RaceEntry *b = 0;
 
     if (k >= 0) {
-        b = ENTRY38(r, k);
+        b = &r->m_entries[k];
     }
     return b;
 }
@@ -337,11 +316,11 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     }
     func_800505BC(o->m_race, c);
     if (!TrackHasGates(o->m_3EC)) {
-        Bike38 *b = ENTRIES38(o->m_race);
+        RaceEntry *b = o->m_race->m_entries;
 
         for (i = 0; i < 5; i++, b++) {
-            if ((b->m_00 & 0x7E) == 0x44) {
-                b->m_00 &= ~0x40;
+            if ((b->m_flags & 0x7E) == 0x44) {
+                b->m_flags &= ~0x40;
             }
         }
     }
@@ -354,11 +333,11 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
         name.m_00[9] = '1' + i;
         x = func_80017E10((CobjetList *)o->m_74, (const char *)&name, 10);
         if (x) {
-            Bike38 *b = Bike38At(o->m_race, i);
+            RaceEntry *b = Bike38At(o->m_race, i);
             CobjetMotoHumain *m = 0;
 
-            if (b && ((b->m_00 >> 6) & 1)) {
-                m = b->m_30;
+            if (b && (((u32)b->m_flags >> 6) & 1)) {
+                m = BIKE38(b);
             }
             if (m) {
                 func_80016234((Cobjet *)x, m->m_34, 0);
@@ -372,10 +351,10 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     }
     run = o->m_race;
     for (i = 0; i < 2; i++) {
-        Bike38 *b = Bike38At(run, run->m_1E24[i]);
+        RaceEntry *b = Bike38At(run, run->m_1E24[i]);
 
         if (b) {
-            CobjetMotoHumain *m = b->m_30;
+            CobjetMotoHumain *m = BIKE38(b);
 
             if ((u32)(run->m_10->m_state - 1) < 3 && gGameTrack != 16 && gGameTrack != 17 &&
                 gGameMode != 4) {
@@ -387,30 +366,30 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
         }
     }
     if (run->m_1F58) {
-        Bike38 *b = Bike38At(run, run->m_1E24[0]);
+        RaceEntry *b = Bike38At(run, run->m_1E24[0]);
 
-        ((CobjetMotoHumain *)run->m_1F58)->m_54 = (RaceEntry *)b;
+        ((CobjetMotoHumain *)run->m_1F58)->m_54 = b;
         do {
             func_8005DC10(o, (CobjetMotoHumain *)o->m_race->m_1F58, 2, b->m_08);
         } while (0);
         run = o->m_race;
     }
     {
-        Motor *motor = Bike38At(run, run->m_1E24[0])->m_30->m_motor;
-        Bike38 *b = ENTRIES38(run);
+        Motor *motor = BIKE38(Bike38At(run, run->m_1E24[0]))->m_motor;
+        RaceEntry *b = run->m_entries;
 
         n = 0;
         for (i = 0; i < 5; i++, b++) {
-            if ((b->m_00 & 0x7E) == 0x44) {
-                func_80064AA0(b->m_30, o, b, n);
+            if ((b->m_flags & 0x7E) == 0x44) {
+                func_80064AA0(BIKE38(b), o, b, n);
                 n++;
-                b->m_30->m_topSpeed = motor->m_topSpeed;
+                BIKE38(b)->m_topSpeed = motor->m_topSpeed;
             }
         }
     }
     if (o->m_race->m_1F58) {
         func_80064AA0((CobjetMotoHumain *)o->m_race->m_1F58, o,
-                      (Bike38 *)((CobjetMotoHumain *)o->m_race->m_1F58)->m_54, 0);
+                      (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_1F58)->m_54, 0);
     }
     TrackGroupAi(o->m_3EC, o);
     o->m_344 = func_80017FB4((CobjetList *)o->m_74);
@@ -436,16 +415,16 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     }
     for (i = 0; i < 5; i++) {
         do {
-            func_8006F824(i, ENTRY38(o->m_race, i));
+            func_8006F824(i, &o->m_race->m_entries[i]);
         } while (0);
     }
     func_800542A4(o);
     {
-        Bike38 *b = ENTRIES38(o->m_race);
+        RaceEntry *b = o->m_race->m_entries;
         int off = 0;
 
         for (i = 0; i < 5; i++, b++) {
-            if ((b->m_00 & 0x7E) == 0x42) {
+            if ((b->m_flags & 0x7E) == 0x42) {
                 b->m_28 = (Ctl38 *)((u8 *)o->m_2F0 + off);
                 off += 0x330;
             }
@@ -470,7 +449,7 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     }
     for (i = 0; i < 5; i++) {
         do {
-            func_80051060(ENTRY38(o->m_race, i), o);
+            func_80051060(&o->m_race->m_entries[i], o);
         } while (0);
     }
     func_800550C0(o);
@@ -500,18 +479,18 @@ void func_8005DB30(void) {
 
 void func_8005DB70(CModuleMr3 *o, int k) {
     Race *r = o->m_race;
-    Bike38 *b = 0;
+    RaceEntry *b = 0;
     CobjetMotoHumain *s;
 
     if (k >= 0) {
-        b = ENTRY38(r, k);
+        b = &r->m_entries[k];
     }
-    s = b->m_30;
+    s = BIKE38(b);
     if (b->m_28) {
-        func_8005F380(b->m_28);
+        func_8005F380((Ctl38 *)b->m_28);
     }
-    s->m_54 = (RaceEntry *)b;
-    func_8005DC10(o, s, (int)(b->m_00 << 26) >> 27, b->m_08);
+    s->m_54 = b;
+    func_8005DC10(o, s, (int)((u32)b->m_flags << 26) >> 27, b->m_08);
 }
 
 int func_8005DC10(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
@@ -547,15 +526,15 @@ int func_8005DC10(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
 int func_8005DD70(CModuleMr3 *o, int k) {
     int ok = 0;
     Race *r = o->m_race;
-    Bike38 *b = 0;
+    RaceEntry *b = 0;
     CobjetMotoHumain *s;
 
     if (k >= 0) {
-        b = ENTRY38(r, k);
+        b = &r->m_entries[k];
     }
-    s = b->m_30;
-    if (*b->m_2C->m_100) {
-        int kind = (int)(b->m_00 << 26) >> 27;
+    s = BIKE38(b);
+    if (*((Stat38 *)b->m_2C)->m_100) {
+        int kind = (int)((u32)b->m_flags << 26) >> 27;
 
         if (kind == 2) {
             ok = 1;
@@ -573,11 +552,11 @@ int func_8005DD70(CModuleMr3 *o, int k) {
  * the run's word at 0x1E08 after the first call and drops it (a volatile read, in a do-while(0)
  * for its place); the flags are written through the parameter itself but for the 2 of modes 3
  * and 4, and the parameters are copied into locals in the order b, o, f (all the permuter's). */
-void RaceEntryControls(CModuleMr3 *o_p, int *f_p, Bike38 *b_p) {
-    Bike38 *b = b_p;
+void RaceEntryControls(CModuleMr3 *o_p, int *f_p, RaceEntry *b_p) {
+    RaceEntry *b = b_p;
     CModuleMr3 *o = o_p;
     int *f = f_p;
-    Ctl38 *c = b->m_28;
+    Ctl38 *c = (Ctl38 *)b->m_28;
 
     *f_p = (short)(c->m_02 | c->m_00);
     c->m_02 = 0;
@@ -590,7 +569,7 @@ void RaceEntryControls(CModuleMr3 *o_p, int *f_p, Bike38 *b_p) {
     if (!(*f_p & 0xC)) {
         c->m_04 = 0;
     }
-    switch (b->m_00b[1]) {
+    switch (b->m_flagBytes[1]) {
     case 0:
     case 2:
         break;
@@ -608,12 +587,12 @@ void RaceEntryControls(CModuleMr3 *o_p, int *f_p, Bike38 *b_p) {
     do {
         *(volatile int *)&o->m_race->m_1E08;
     } while (0);
-    MotoSetFrameTime(b->m_30, gTimerFrameMs);
+    MotoSetFrameTime(BIKE38(b), gTimerFrameMs);
 }
 
 int func_8005DF6C(CModuleMr3 *o, int f, Ctl38 *c) {
     int i;
-    Bike38 *b;
+    RaceEntry *b;
 
     if (!o->m_308) {
         return 0;
@@ -622,9 +601,9 @@ int func_8005DF6C(CModuleMr3 *o, int f, Ctl38 *c) {
         return 1;
     }
     i = 0;
-    b = ENTRIES38(o->m_race);
+    b = o->m_race->m_entries;
     do {
-        if ((b->m_00 & 0x7E) == 0x42) {
+        if ((b->m_flags & 0x7E) == 0x42) {
             func_8006C094(o->m_308, f, c);
             break;
         }
@@ -662,7 +641,7 @@ int func_8005E000(CModuleMr3 *o, Cfg38 *c) {
 int func_8005E0D8(CModuleMr3 *o) {
     int r = 0;
     int i;
-    Bike38 *b;
+    RaceEntry *b;
 
     if (!o->m_308) {
         return 0;
@@ -674,15 +653,15 @@ int func_8005E0D8(CModuleMr3 *o) {
         return 0;
     }
     i = 0;
-    b = ENTRIES38(o->m_race);
+    b = o->m_race->m_entries;
     do {
         int one = 1;
 
-        if ((b->m_00 >> 6) & 1 && (int)(b->m_00 << 26) >> 27 == one) {
+        if (((u32)b->m_flags >> 6) & 1 && (int)((u32)b->m_flags << 26) >> 27 == one) {
             int t = gTimerFrameMs;
 
             if (t) {
-                func_8006C644(o->m_308, b->m_30);
+                func_8006C644(o->m_308, BIKE38(b));
                 func_8006C064(o->m_308, t);
                 r = func_8006C110(o->m_308);
             }
@@ -697,16 +676,16 @@ int func_8005E1D0(CModuleMr3 *o) {
     short v;
     int r = -1;
     int i;
-    Bike38 *b;
+    RaceEntry *b;
 
     if (o->m_304) {
         int one = 1;
 
         i = 0;
-        b = ENTRIES38(o->m_race);
+        b = o->m_race->m_entries;
         do {
-            if ((b->m_00 >> 6) & 1 && (int)(b->m_00 << 26) >> 27 == one) {
-                if (!D_800CB410 && func_8006C4A0(o->m_308, b->m_28, &v)) {
+            if (((u32)b->m_flags >> 6) & 1 && (int)((u32)b->m_flags << 26) >> 27 == one) {
+                if (!D_800CB410 && func_8006C4A0(o->m_308, (Ctl38 *)b->m_28, &v)) {
                     r = v;
                     func_8006BFC0(o->m_308);
                 } else {
@@ -722,21 +701,21 @@ int func_8005E1D0(CModuleMr3 *o) {
 
 void func_8005E2A8(CModuleMr3 *o) {
     int i;
-    Bike38 *b;
+    RaceEntry *b;
 
     if (o->m_304) {
         i = 0;
-        b = ENTRIES38(o->m_race);
+        b = o->m_race->m_entries;
         do {
             int one = 1;
             int two = 2;
 
-            if ((b->m_00 >> 6) & 1 && (int)(b->m_00 << 26) >> 27 == one) {
+            if (((u32)b->m_flags >> 6) & 1 && (int)((u32)b->m_flags << 26) >> 27 == one) {
                 if (!gTimerFrameMs) {
                     continue;
                 }
-                func_8006C694(o->m_308, b->m_30);
-                if (D_800C7764 > 0x28 && b->m_00b[1] == two) {
+                func_8006C694(o->m_308, BIKE38(b));
+                if (D_800C7764 > 0x28 && b->m_flagBytes[1] == two) {
                     D_800D5FD8 |= 2;
                     func_8005108C(b, 3);
                 }
@@ -754,7 +733,7 @@ int func_8007057C(int *t, int dt, Vector3 *pos, SVECTOR *rot);
 void func_80070314(int *t, int dt, Vector3 pos, SVECTOR rot);
 // Codegen: declared void (vecmath.h's returns d), as its caller matches
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-void func_80051884(Bike38 *b);
+void func_80051884(RaceEntry *b);
 void MotoFrameStart(CobjetMotoHumain *m);
 void MotoDriveStep(CobjetMotoHumain *m, int a, int b);
 void MotoGravity(CobjetMotoHumain *m);
@@ -781,10 +760,10 @@ void func_8002D870(CobjetMotoHumain *m, int a, int b);
 void func_8003031C(CobjetMotoHumain *m);
 void MotoSurfaceGrip(CobjetMotoHumain *m);
 void MotoGearbox(CobjetMotoHumain *m);
-void func_80030644(CobjetMotoHumain *m, Bike38 *b, int a);
+void func_80030644(CobjetMotoHumain *m, RaceEntry *b, int a);
 void MotoFrameEnd(CobjetMotoHumain *m);
 void func_800642D0(CobjetMotoHumain *m);
-int RaceEntryStep(CModuleMr3 *o, Bike38 *b);
+int RaceEntryStep(CModuleMr3 *o, RaceEntry *b);
 }
 
 // The bump under a point, from the surface's map
@@ -807,9 +786,9 @@ static inline int Bump38At(CModuleMr3 *o, Frame *c, Vector3 *p) {
 
 /* A bike's step: the replay's bike set from the recording, a player's
  * bike through its physics, its wheels kept on the track. */
-int RaceEntryStep(CModuleMr3 *o, Bike38 *b) {
+int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
     int one = 1;
-    int kind = (int)(b->m_00 << 26) >> 27;
+    int kind = (int)((u32)b->m_flags << 26) >> 27;
 
     if (kind == 3) {
         Race *r;
@@ -819,7 +798,7 @@ int RaceEntryStep(CModuleMr3 *o, Bike38 *b) {
         if (b == Bike38At(r, r->m_1E2B[0]) && (r->m_00 & 0x102) && r->m_1E08 == kind) {
             if (func_8006FD98(&D_800CAE90)) {
                 r = o->m_race;
-                if (r->m_00 != 2 || Bike38At(r, r->m_1E24[0])->m_40 >= 0) {
+                if (r->m_00 != 2 || Bike38At(r, r->m_1E24[0])->m_lap >= 0) {
                     Vector3 pos;
                     SVECTOR rot;
                     MATRIX mt;
@@ -831,7 +810,7 @@ int RaceEntryStep(CModuleMr3 *o, Bike38 *b) {
                         int v;
 
                         rot.vz = -rot.vz;
-                        m = b->m_30;
+                        m = BIKE38(b);
                         MatRotationV(&mt, &rot);
                         VecCopyL38((Vector3 *)mt.t, &pos);
                         *(SVECTOR *)&m->m_rx = rot;
@@ -867,7 +846,7 @@ int RaceEntryStep(CModuleMr3 *o, Bike38 *b) {
         if (o->m_race->m_10->m_state == 5) {
             func_80051884(b);
         }
-        m = b->m_30;
+        m = BIKE38(b);
         if (m) {
             Ctl38 *c;
             int k7;
@@ -877,7 +856,7 @@ int RaceEntryStep(CModuleMr3 *o, Bike38 *b) {
 
             RaceEntryControls(o, (int *)m->m_state, b);
             MotoFrameStart(m);
-            c = b->m_28;
+            c = (Ctl38 *)b->m_28;
             MotoDriveStep(m, -c->m_05, c->m_09);
             MotoGravity(m);
             func_8002A394(m, c->m_04, c->m_08);
@@ -985,7 +964,7 @@ int RaceEntryStep(CModuleMr3 *o, Bike38 *b) {
                 Race *r = o->m_race;
 
                 if (r->m_1E08 == 3 || ((unsigned int)(r->m_1E08 - 5) < 4 && m->m_110 > 0)) {
-                    if ((r->m_00 & 0x100) || (r->m_00 == 2 && b->m_40 >= 0)) {
+                    if ((r->m_00 & 0x100) || (r->m_00 == 2 && b->m_lap >= 0)) {
                         if (!func_8006FD78(&D_800CB0A0)) {
                             func_80070314(&D_800CB0A0, gTimerFrameMs, m->m_pos,
                                           *(SVECTOR *)&m->m_rx);
@@ -998,12 +977,12 @@ int RaceEntryStep(CModuleMr3 *o, Bike38 *b) {
             }
         }
     }
-    func_800642D0(b->m_30);
+    func_800642D0(BIKE38(b));
     return 1;
 }
 
-int func_8005EE48(void *o, Bike38 *b) {
-    CobjetMotoHumain *m = b->m_30;
+int func_8005EE48(void *o, RaceEntry *b) {
+    CobjetMotoHumain *m = BIKE38(b);
     Vector3 a, c, n0, n1, p0, p1;
     int r = 0;
 
