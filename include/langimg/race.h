@@ -61,9 +61,13 @@ struct RaceEntry {
         } m_bits;
         u8 m_flagBytes[4];
     };
-    u8 m_04[0xC];
+    u8 m_04[4];
+    short m_08;
+    u8 m_0A[6];
     int m_10; // its lap's progress (0x1000000 a lap)
-    u8 m_14[0x1C];
+    u8 m_14[0x14];
+    void *m_28; // chunk_38's Ctl38
+    void *m_2C;
     RaceEntryX *m_bike;
     u8 m_34[0xC];
     s8 m_lap; // its lap (-1 before the start)
@@ -71,7 +75,7 @@ struct RaceEntry {
     s8 m_43; // its index in the race
     u8 m_44[0x143];
     s8 m_187;
-    u8 m_188;
+    s8 m_188;
     s8 m_189;
     u8 m_18A[0x17A];
     SVECTOR m_304;
