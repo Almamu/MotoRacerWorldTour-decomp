@@ -1,7 +1,6 @@
 #include "common.h"
 
-/* chunk_60's func_8008A70C, built with -fno-rerun-cse-after-loop
- * (docs/matching/issue-61-langimg-chunk60.md). */
+/* chunk_60's func_8008A70C (docs/matching/issue-61-langimg-chunk60.md). */
 
 extern "C" {
 // A pool of 0x68-byte items
@@ -107,16 +106,11 @@ static inline Node68 *Take60(Pool60 *p) {
     return n;
 }
 
-#ifdef NON_MATCHING
-// A sprite's node taken from the holder's pool (Take60) and filled from the game's table. With the chunk's -fno-rerun-cse-after-loop, 14 off when aligned: global CSE's PRE copies the test's load of h->m_00 into the register the slot's last read reuses (one instruction more than the original, lw $v0 then addu $a0, $v0, $zero, where the original loads $a0), and the index is read before wide's test ($v1 for $v0).
-// Workaround (a permuter find): the last read of the index through a copy
-// of h, g, which global CSE doesn't take for the test's h->m_00, so there's
-// no PRE copy (12 to 5 off aligned). It reloads the index on both paths,
-// though, one instruction short (131 of 132): the original reuses the test's
-// load on the path where the node was there.
+// A sprite's node taken from the holder's pool (Take60) and filled from the
+// game's table, then its frame set. Global CSE's PRE copies the test's load
+// of h->m_00 for the last read; the second CSE pass (after loop) takes that
+// copy out again.
 void func_8008A70C(Hold60 *h, Want60 *w) {
-    Hold60 *g;
-
     if (D_800C5E14 && w) {
         Model60 *m = h->m_04->m_28;
         Tbl60 *b = D_800C5E14->m_C70;
@@ -131,7 +125,6 @@ void func_8008A70C(Hold60 *h, Want60 *w) {
         if (w->m_0A == -1) {
             return;
         }
-        g = h;
         e = &tbl[w->m_0A];
         if (!e->m_08[h->m_00]) {
             n = Take60((Pool60 *)h->m_2C);
@@ -163,9 +156,6 @@ void func_8008A70C(Hold60 *h, Want60 *w) {
             n->m_40 = e->m_02;
             n->m_3C = &e->m_08[h->m_00];
         }
-        *(short *)e->m_08[g->m_00]->m_2C = t;
+        *(short *)e->m_08[h->m_00]->m_2C = t;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_60b", func_8008A70C);
-#endif

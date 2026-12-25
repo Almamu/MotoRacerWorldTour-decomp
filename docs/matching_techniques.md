@@ -381,7 +381,10 @@ both sides of `func_8008A70C` (chunk_60b, `-fno-rerun-cse-after-loop`;
 chunk_60c after it, as the flag made the parked `func_8008A91C` much worse),
 chunk_61 at `func_8008C500` (chunk_61b), with the flag on chunk_61 itself,
 since the functions before `func_8008BCB0` it changed are none. With the
-flag and their C revised, 14 and 19 off. The same sweep over chunk_02d
+flag and their C revised, 14 and 19 off. **Sweep again after the C changes:** chunk_60b's
+flag stopped helping once `func_8008A70C`'s C was revised; dropped (Group
+5ad), the plain C matched, where with it the best was a workaround one
+instruction short. A flag found on old C is a guess about that C. The same sweep over chunk_02d
 to chunk_14's twenty parked functions (group 1r, nineteen switches, one
 compile at a time, a few minutes) moved none by more than four aligned
 instructions, except chunk_07's `func_8001F7E4` under `-fno-gcse` (195
