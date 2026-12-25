@@ -125,7 +125,8 @@ struct RaceEntry {
 };
 // The race's settings (what its m_10 points at)
 struct RaceSettings {
-    u8 m_00[0x4DC];
+    u8 m_00[0x4D8];
+    int m_4D8;
     int m_4DC;
     u8 m_4E0[4];
     int m_4E4;
@@ -136,7 +137,7 @@ struct RaceSettings {
     int m_51C[4];
     int m_state; // 0x52C
     int m_530;
-    u8 m_534[4]; // a colour (chunk_38)
+    u8 m_534[4]; // a colour (chunk_38 reads its bytes; chunk_65 the word, the screen's)
     int m_538[7];
     int m_554;
     int m_558;

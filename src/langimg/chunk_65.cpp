@@ -9,6 +9,7 @@
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 #include "langimg/frustum.h"
+#include "langimg/mr3.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-66-langimg-chunk65.md). */
@@ -69,28 +70,6 @@ extern "C" {
 struct Ofs65 {
     short x, y;
 };
-// A bike's entry in the race (0x568 bytes)
-struct Ent65 {
-    u8 m_00[0x320];
-    s8 m_320;
-    u8 m_321[0x568 - 0x321];
-};
-struct St65 {
-    u8 m_00[0x534];
-    int m_534; // the screen's colour
-};
-struct Hold65 {
-    u8 m_00[0x10];
-    St65 *m_10;
-    u8 m_14[0x2E8 - 0x14];
-    Ent65 m_2E8[1];
-};
-struct Game65 {
-    u8 m_00[0x378];
-    Hold65 *m_378;
-    u8 m_37C[0x470 - 0x37C];
-    s8 m_470[8]; // each player's bike
-};
 // A mesh: its points and faces
 struct Mesh65 {
     short m_00;
@@ -109,7 +88,6 @@ struct Mdl65 {
 struct Mdls65 {
     Mdl65 **m_00;
 };
-extern Game65 *gRace;
 extern Mdls65 *gModels;
 void SetDrawOffset(void *p, u_short *ofs);
 void func_80079AE4(MATRIX *m, int scale);
@@ -137,7 +115,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
 
     if (o->m_lod) {
         int h, ofx, ofy;
-        Ent65 *e;
+        RaceEntry *e;
         int n;
         Mdl65 *mdl;
         Mesh65 *ms;
@@ -159,14 +137,14 @@ void BackdropDraw(Backdrop *o, int i, int half) {
         BackdropMatrix(o, &mat);
         func_80079AE4(&mat, o->m_scale);
         {
-            Game65 *g = gRace;
-            Hold65 *hd;
+            CModuleMr3 *g = gRace;
+            Race *hd;
 
             n = g->m_470[i];
-            hd = g->m_378;
+            hd = g->m_race;
             e = 0;
             if (n >= 0) {
-                e = &hd->m_2E8[n];
+                e = &hd->m_entries[n];
             }
         }
         if (e->m_320) {
@@ -314,7 +292,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
         Screen *s;
         int h;
 
-        *(int *)(p + 4) = gRace->m_378->m_10->m_534;
+        *(int *)(p + 4) = *(u32 *)gRace->m_race->m_10->m_534; // the screen's colour
         s = gScreen;
         {
             int t = s->w;
@@ -992,10 +970,8 @@ struct FaceC65 {
     u32 m_points;  // its points, a byte each
     int m_08;
 };
-struct GameC65 {
-    u8 m_00[0xC70];
-    Course65 *m_world;
-};
+// The course the module holds (mr3.h's CModuleMr3::m_C70, a Cam27 there), as chunk_65 draws it
+#define WORLD65(o) ((Course65 *)(o)->m_C70)
 Pt65 *WorldSetAnchor(int i, Pt65 *recs);
 int RndFaceIsFront(RenderVertex *a, RenderVertex *b, RenderVertex *c);
 void WorldDrawObjects(void);
@@ -1015,7 +991,7 @@ void WorldDrawObjects(void);
 void WorldDrawObjects(void) {
     register RenderState *g_rnd65 asm("$25");
     RenderVertex v[5];
-    GameC65 *gm = (GameC65 *)gRace;
+    CModuleMr3 *gm = gRace;
     int za, zb;
     int s;
     int last;
@@ -1041,7 +1017,7 @@ void WorldDrawObjects(void) {
         GTE_CTC2(b, 30);
     }
     {
-        Course65 *c = gm->m_world;
+        Course65 *c = WORLD65(gm);
         Grp65 *gr = c->m_group;
         Set65 *st = gr->m_set;
 
@@ -1071,9 +1047,9 @@ void WorldDrawObjects(void) {
         if (o->m_part == -1) {
             continue;
         }
-        pa = &gm->m_world->m_parts[o->m_part];
+        pa = &WORLD65(gm)->m_parts[o->m_part];
         f = faces + pa->m_firstFace * step;
-        idx = &gm->m_world->m_indices[pa->m_firstIndex];
+        idx = &WORLD65(gm)->m_indices[pa->m_firstIndex];
         nf = pa->m_faceCount;
         if (pa->m_anchor != last) {
             last = pa->m_anchor;
