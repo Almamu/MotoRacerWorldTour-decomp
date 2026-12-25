@@ -16,7 +16,7 @@ static inline int Ratio27(int a, int b) {
 // Written in full, the calls and their arguments as the original's. Group 2o (116 to 56 aligned): `&o->m_BC` in a local (`bc`, the original's $fp) read in both loops, and the tiles' loop counted by a variable of its own (`n`), give the original's frame and spills (p, r and s); each id's base and constant summed in a local first (`b = m_04 + 2`, then `i * m_08 + b`), the five stored in the original's order; the fog's stage index read before the table, and its scaling as `fog <<= 13; fog /= 360;`. The ids' loop takes the grid as `&p->m_30` in its body: loop.c hoists it and CSE makes it a copy of g ($a1), so g itself is allocated late ($s7), as the original (19 aligned). Left: the first light's block has run and c in each other's registers ($a3/$t0; local-alloc ties them at the same priority), and its argument stores scheduled otherwise.
 int func_8004911C(Obj27 *o, int f) {
     int r = 0;
-    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
     int k;
 
     if (f) {
@@ -99,13 +99,13 @@ int func_8004911C(Obj27 *o, int f) {
         }
         func_80087900(o->m_78, o->m_378->m_10->m_4EC[s], o->m_378->m_10->m_4E8);
         if (p->m_08 == 6) {
-            DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_state),
+            DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
                                 (VSyncHook)func_80069B24, 0);
             r = 1;
             func_80069A88(o->m_9C);
         }
         {
-            int k = DisplayTableGetDisplay(&gDisplayTable, o->m_state)->m_screens.m_layout;
+            int k = DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens.m_layout;
             int fog = o->m_378->m_10->m_51C[k];
             Tile27 *t = func_800891E8(&gDisplay->m_screens, o->m_BC[0]);
 

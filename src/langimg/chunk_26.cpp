@@ -1,9 +1,11 @@
 #include "common.h"
 #include "stdarg.h"
 #include "langimg/display.h"
+#include "langimg/module.h"
 
-/* A class on chunk_23's named objects holding a list of others, written as
- * plain functions on a struct (docs/matching/issue-27-langimg-chunk26.md). */
+/* What runs the modules (module.h): the list of them, their messages and
+ * each frame (func_80045A7C), and CModuleMenu's constructor and first methods;
+ * written as plain functions on structs (docs/matching/issue-27-langimg-chunk26.md). */
 
 extern "C" {
 // A GCC 2 vtable entry
@@ -15,44 +17,6 @@ struct VtEntry26 {
 
 struct Stage26;
 struct Lists26;
-
-// A named object (chunk_23's): its kind at 0x10
-// The flags word's bits, as func_80045A7C reads them (signed 1-bit fields)
-struct Bits26 {
-    int m_b0 : 1;
-    int m_b1 : 1;
-    int m_b2 : 1;
-    int m_b3 : 1;
-    int m_b4 : 1;
-    int m_b5 : 1;
-    int m_b6 : 1;
-    int m_b7 : 1;
-};
-
-struct Named26 {
-    union {
-        int m_00; // flags
-        Bits26 m_f;
-    };
-    int m_04;
-    int m_08; // when it was made
-    int m_0C; // how long it lasts, or -1
-    int m_10; // its kind
-    int m_14;
-    int m_18;
-    int m_1C;
-    int m_20;
-    u8 m_24[0x38];
-    int m_5C; // its number
-    void *m_60;
-    int m_64;
-    VtEntry26 *m_vtable; // 0x68
-    u8 m_6C[0x34];
-    int m_A0;
-    Stage26 *m_A4;
-    u8 m_A8[4];
-    int m_AC, m_B0, m_B4, m_B8, m_BC;
-};
 
 // A stage (chunk_23's), what m_A4 points at
 struct Stage26 {
@@ -84,7 +48,16 @@ struct Config26 {
 struct Node26 {
     Node26 *m_next;
     Node26 *m_prev;
-    Named26 *m_obj;
+    CModule *m_obj;
+};
+
+// The menu's module (CModuleMenu, 0xD4 bytes; chunk_27 has its other methods)
+struct CModuleMenu : CModuleKeep {
+    u8 m_84[0x1C];
+    int m_A0;
+    Stage26 *m_A4;
+    u8 m_A8[4];
+    int m_AC, m_B0, m_B4, m_B8, m_BC;
 };
 
 // The object holding the list
@@ -145,29 +118,25 @@ extern u8 D_800C5BF0[], D_800C5CD8[]; // vtables
 extern char D_800C5804[];             // the default name
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
-int func_8003FDD4(Named26 *o);
-void func_8003FE2C(Named26 *o, const char *name);
-void func_8003FCF8(Named26 *o, int f);
-void func_80044CC4(Named26 *o);
 void func_8004506C(int *a, int b);
 void func_80044FE8(int *a);
 void func_80046564(Owner26 *o, Lists26 *first, int n, int *rest);
 
-Named26 *func_800460E4(Owner26 *o, int kind, int sub);
-Named26 *func_80046158(Owner26 *o);
+CModule *func_800460E4(Owner26 *o, int kind, int sub);
+CModule *func_80046158(Owner26 *o);
 Node26 *func_80046158_n(Owner26 *o) __asm__("func_80046158");
-int func_80046194(Owner26 *o, Named26 *x);
+int func_80046194(Owner26 *o, CModule *x);
 int func_800462A4(Owner26 *o, int kind);
-int func_8004636C(Owner26 *o, Named26 *x, int s, int a);
+int func_8004636C(Owner26 *o, CModule *x, int s, int a);
 Arrs26 *func_80046408(Arrs26 *a);
 void func_8004642C(Arrs26 *a, int f);
 void func_800464F4(Owner26 *o, Lists26 *first, ...);
 void func_8004673C(void);
 void func_80046778(void);
-Named26 *func_800467B8(Named26 *o);
-void func_80046848(Named26 *o, int f);
-void func_80046A74(Named26 *o);
-void func_80046870(Named26 *o, int f);
+CModuleMenu *func_800467B8(CModuleMenu *o);
+void func_80046848(CModuleMenu *o, int f);
+void func_80046A74(CModuleMenu *o);
+void func_80046870(CModuleMenu *o, int f);
 extern int D_800C8D8C;
 extern int D_800C89E8;
 extern char D_800C5810[], D_800C5830[], D_800C5850[], D_800C585C[];
@@ -178,10 +147,10 @@ void func_8007F2AC(int a, int b, int c);
 int func_8008106C(void *p);
 void func_80081154(int a, int b);
 void func_800811C4(int a, int b, int c);
-void func_80046B78(Named26 *o);
-void func_80046C40(Named26 *o);
-int func_80045F78(Owner26 *o, Named26 *x, int sub, int s, int a);
-extern Named26 *D_800CAE80; // the object being added
+void func_80046B78(CModuleMenu *o);
+void func_80046C40(CModuleMenu *o);
+int func_80045F78(Owner26 *o, CModule *x, int sub, int s, int a);
+extern CModule *D_800CAE80; // the object being added
 void *__builtin_new(unsigned int n);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);
@@ -207,7 +176,7 @@ struct Msg26 {
     int m_08;      // its delay
     int m_0C;      // what
     int m_10;      // the pass it runs in
-    Named26 *m_14; // the object
+    CModule *m_14; // the object
     int m_18;      // the kind to make
     int m_1C;
     int *m_20;
@@ -223,9 +192,8 @@ struct Time26 {
 };
 extern "C" {
 extern Time26 D_800D6124;
-int func_8003FD5C(Named26 *o, int s);
-Named26 *func_80048A2C(void *p);
-Named26 *func_800404D0(void *p);
+CModule *func_80048A2C(void *p);
+CModule *func_800404D0(void *p);
 }
 
 /* The messages run, pass by pass, until none is left in a pass; then the
@@ -260,11 +228,11 @@ int func_800452BC(Owner26 *o) {
 
                     if (o->m_280) {
                         Arrs26 *a = (Arrs26 *)&o->m_280;
-                        Named26 *x = m->m_14;
+                        CModule *x = m->m_14;
                         int j;
 
                         for (j = 0; j < a->m_18; j++) {
-                            if (x == ((Named26 **)a->m_08)[j]) {
+                            if (x == ((CModule **)a->m_08)[j]) {
                                 k = j;
                                 break;
                             }
@@ -283,7 +251,7 @@ int func_800452BC(Owner26 *o) {
                     break;
                 }
                 case 2: {
-                    Named26 *x;
+                    CModule *x;
                     int k;
 
                     switch (m->m_18) {
@@ -291,7 +259,7 @@ int func_800452BC(Owner26 *o) {
                         x = func_80048A2C(__builtin_new(0xD0C));
                         break;
                     case 0x11:
-                        x = func_800467B8((Named26 *)__builtin_new(0xD4));
+                        x = func_800467B8((CModuleMenu *)__builtin_new(0xD4));
                         break;
                     case 0x12:
                         x = func_800404D0(__builtin_new(0x174));
@@ -361,10 +329,10 @@ int func_800452BC(Owner26 *o) {
                     func_8003FD5C(m->m_14, (int)m->m_20);
                     break;
                 case 4:
-                    m->m_14->m_14 = (int)m->m_20;
+                    m->m_14->m_sub = (int)m->m_20;
                     break;
                 case 5:
-                    m->m_14->m_0C = (int)m->m_20;
+                    m->m_14->m_life = (int)m->m_20;
                     break;
                 }
                 if ((u32)(m->m_0C - 6) >= 2) {
@@ -383,7 +351,7 @@ int func_800452BC(Owner26 *o) {
                             for (; pass < 5; pass++) {
                                 for (i = 0; i < o->m_298; i++) {
                                     if (o->m_290[i] == pass) {
-                                        Named26 *x = (Named26 *)o->m_288[i];
+                                        CModule *x = (CModule *)o->m_288[i];
 
                                         if (ok && func_80045F78((Owner26 *)&D_800CABC0, x,
                                                                 o->m_290[i], -1, o->m_28C[i])) {
@@ -414,9 +382,9 @@ int func_800452BC(Owner26 *o) {
                     } else if (gone == o->m_298) {
                         if (VCALL(l, 3)) {
                             for (i = 0; i < o->m_298; i++) {
-                                func_8003FDD4((Named26 *)o->m_288[i]);
-                                VCALLV((Named26 *)o->m_288[i], 6);
-                                func_80046194(o, (Named26 *)o->m_288[i]);
+                                func_8003FDD4((CModule *)o->m_288[i]);
+                                VCALLV((CModule *)o->m_288[i], 6);
+                                func_80046194(o, (CModule *)o->m_288[i]);
                             }
                             gone = 0;
                             VCALL(o->m_280, 4);
@@ -447,13 +415,12 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_26", func_800452BC);
 extern "C" {
 extern Node26 *D_800CAE74; // every named object
 extern u8 D_800CAE84;
-extern int D_800CAE60;
 int func_800452BC(Owner26 *o);
 void func_800450C0(Owner26 *o, int a);
 void func_80074650(void);
-int func_800AFD38(void *a, Named26 *o);
+int func_800AFD38(void *a, CModule *o);
 int func_800B0064(void);
-void func_800AFC0C(void *a, Named26 *o);
+void func_800AFC0C(void *a, CModule *o);
 void func_8006C7A0(void);
 void func_800A54F0(int a);
 int func_80045A7C(Owner26 *o);
@@ -471,8 +438,8 @@ int func_80045A7C(Owner26 *o) {
     int i;
     Node26 *n;
     Node26 *all;
-    Named26 *x;
-    Named26 *best;
+    CModule *x;
+    CModule *best;
     int more;
 
     D_800CAE80 = 0;
@@ -492,7 +459,7 @@ int func_80045A7C(Owner26 *o) {
 
         do {
             x = l->m_obj;
-            if (x->m_0C != -1 && o->m_2AC - x->m_08 >= x->m_0C) {
+            if (x->m_life != -1 && o->m_2AC - x->m_start >= x->m_life) {
                 func_8003FDD4(x);
                 func_80046194(o, x);
             }
@@ -518,7 +485,7 @@ int func_80045A7C(Owner26 *o) {
         do {
             x = n ? n->m_obj : 0;
             if (x) {
-                if (x->m_f.m_b4 < 0 && (!best || best->m_5C < x->m_5C)) {
+                if (x->m_f.m_b4 < 0 && (!best || best->m_id < x->m_id)) {
                     best = x;
                 }
                 x->m_f.m_b3 = 0;
@@ -537,7 +504,7 @@ int func_80045A7C(Owner26 *o) {
                 D_800CAE80 = x;
                 m = all;
                 do {
-                    Named26 *y = m ? m->m_obj : 0;
+                    CModule *y = m ? m->m_obj : 0;
 
                     if (y != x && y->m_f.m_b3 < 0) {
                         if (func_800B0064()) {
@@ -569,7 +536,7 @@ int func_80045A7C(Owner26 *o) {
                 int b;
 
                 D_800CAE80 = x;
-                b = x->m_f.m_b0; // read into a local: andi, negu, beqz
+                b = x->m_f.m_active; // read into a local: andi, negu, beqz
                 if (b) {
                     VCALL(x, 5);
                     x->m_f.m_b7 = 0;
@@ -596,7 +563,7 @@ int func_80045A7C(Owner26 *o) {
                 for (; k; k = k->m_prev) {
                     x = k->m_obj;
                     D_800CAE80 = x;
-                    if (x->m_18 == i && !v->m_04 && x->m_f.m_b1 < 0) {
+                    if (x->m_display == i && !v->m_04 && x->m_f.m_visible < 0) {
                         r = VCALL(x, 4);
                     }
                 }
@@ -616,7 +583,7 @@ int func_80045A7C(Owner26 *o) {
 
 /* An object added to the list, before the first of its sub-kind or
  * higher. */
-int func_80045F78(Owner26 *o, Named26 *x, int sub, int s, int a) {
+int func_80045F78(Owner26 *o, CModule *x, int sub, int s, int a) {
     int r;
 
     D_800CAE80 = x;
@@ -632,13 +599,13 @@ int func_80045F78(Owner26 *o, Named26 *x, int sub, int s, int a) {
         if (sub == 5) {
             sub = 4;
         }
-        x->m_14 = sub;
+        x->m_sub = sub;
         n = o->m_list;
         head = 0;
         first = n;
         if (n) {
             while (!found && n) {
-                if (n->m_obj->m_14 >= sub) {
+                if (n->m_obj->m_sub >= sub) {
                     found = 1;
                     if (n == first) {
                         head = 1;
@@ -693,14 +660,14 @@ int func_80045F78(Owner26 *o, Named26 *x, int sub, int s, int a) {
 }
 
 /* The first in the list of a kind (0x13: any) and a sub-kind (5: any). */
-Named26 *func_800460E4(Owner26 *o, int kind, int sub) {
-    Named26 *r = 0;
+CModule *func_800460E4(Owner26 *o, int kind, int sub) {
+    CModule *r = 0;
     Node26 *n = o->m_list;
 
     while (n && !r) {
-        Named26 *x = n->m_obj;
+        CModule *x = n->m_obj;
 
-        if ((kind == 0x13 || x->m_10 == kind) && (sub == 5 || x->m_14 == sub)) {
+        if ((kind == 0x13 || x->m_kind == kind) && (sub == 5 || x->m_sub == sub)) {
             r = x;
         } else {
             n = n->m_next;
@@ -710,7 +677,7 @@ Named26 *func_800460E4(Owner26 *o, int kind, int sub) {
 }
 
 /* The last in the list. */
-Named26 *func_80046158(Owner26 *o) {
+CModule *func_80046158(Owner26 *o) {
     Node26 *n = o->m_list;
 
     if (n) {
@@ -718,11 +685,11 @@ Named26 *func_80046158(Owner26 *o) {
             n = n->m_next;
         }
     }
-    return (Named26 *)n;
+    return (CModule *)n;
 }
 
 /* An object taken out of the list and deleted. */
-int func_80046194(Owner26 *o, Named26 *x) {
+int func_80046194(Owner26 *o, CModule *x) {
     Node26 *n = o->m_list;
 
     if (x && n) {
@@ -774,7 +741,7 @@ int func_800462A4(Owner26 *o, int kind) {
     while (n) {
         Node26 *next = n->m_next;
 
-        if (kind == 0x13 || n->m_obj->m_10 == kind) {
+        if (kind == 0x13 || n->m_obj->m_kind == kind) {
             func_8003FDD4(n->m_obj);
             VCALLV(n->m_obj, 6);
             func_80046194(o, n->m_obj);
@@ -785,7 +752,7 @@ int func_800462A4(Owner26 *o, int kind) {
     return 1;
 }
 
-int func_8004636C(Owner26 *o, Named26 *x, int s, int a) {
+int func_8004636C(Owner26 *o, CModule *x, int s, int a) {
     int r = 0;
 
     if (x) {
@@ -795,7 +762,7 @@ int func_8004636C(Owner26 *o, Named26 *x, int s, int a) {
             x = 0;
         }
         if (s != -1) {
-            x->m_0C = s;
+            x->m_life = s;
         }
     }
     return r;
@@ -924,12 +891,12 @@ void func_80046778(void) {
     }
 }
 
-Named26 *func_800467B8(Named26 *o) {
-    func_80044CC4(o);
-    o->m_vtable = (VtEntry26 *)D_800C5BF0;
-    o->m_0C = -1;
-    o->m_18 = -1;
-    o->m_10 = 0x11;
+CModuleMenu *func_800467B8(CModuleMenu *o) {
+    CModuleKeepInit(o);
+    o->m_vtable = (ModuleVtEntry *)D_800C5BF0;
+    o->m_life = -1;
+    o->m_display = -1;
+    o->m_kind = 0x11;
     o->m_60 = D_800C5CD8;
     o->m_A4 = 0;
     o->m_A0 = 0;
@@ -939,16 +906,16 @@ Named26 *func_800467B8(Named26 *o) {
     o->m_B8 = 0;
     o->m_BC = 0;
     o->m_00 |= 0x80;
-    func_8003FE2C(o, D_800C5804);
+    CModuleSetName(o, D_800C5804);
     return o;
 }
 
-void func_80046848(Named26 *o, int f) {
-    o->m_vtable = (VtEntry26 *)D_800C5BF0;
-    func_8003FCF8(o, f);
+void func_80046848(CModuleMenu *o, int f) {
+    o->m_vtable = (ModuleVtEntry *)D_800C5BF0;
+    CModuleDelete(o, f);
 }
 
-void func_80046870(Named26 *o, int f) {
+void func_80046870(CModuleMenu *o, int f) {
     if (f & 1) {
         if (o->m_B4) {
             func_80096290(D_800C5810);
@@ -986,7 +953,7 @@ void func_80046870(Named26 *o, int f) {
 }
 
 /* The stage given the race's settings. */
-void func_80046A74(Named26 *o) {
+void func_80046A74(CModuleMenu *o) {
     o->m_A4->m_90 = 0;
     o->m_A4->m_94[0] = D_800CC030.m_E8[0];
     o->m_A4->m_94[1] = D_800CC030.m_E8[1];
@@ -1006,7 +973,7 @@ void func_80046A74(Named26 *o) {
     o->m_A4->m_D4 = 230;
 }
 
-void func_80046B78(Named26 *o) {
+void func_80046B78(CModuleMenu *o) {
     if (D_800C9D3D ||
         (D_800D5FD0 && (D_800D48A8 == 8 || D_800D48A8 == 4) && !D_800D5F3C && D_800D5EF8 == 1 &&
          (!(D_800D5F0C == -1 || D_800D5F0C == 0 || D_800D5F0C == 3) || (D_800D5EC0 & 0xD)))) {
@@ -1052,7 +1019,7 @@ int func_8003CBA0(Stage26 *s, char *name, int a); // declared int: $v1 for the 1
 }
 
 /* The race's display set from the settings, then the name shown. */
-void func_80046C40(Named26 *o) {
+void func_80046C40(CModuleMenu *o) {
     if (!D_800C9D3D) {
         Sel26 *e = &o->m_A4->m_A9C->m_08;
         Names26 a = D_800C58D8;

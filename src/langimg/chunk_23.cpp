@@ -1,9 +1,10 @@
 #include "common.h"
+#include "langimg/module.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
 
-/* A class of named objects with a state machine (the vtable D_800C4EA8),
+/* CModule, the modules' base (module.h), and the game menu's module on it,
  * written as plain functions on a struct
  * (docs/matching/issue-24-langimg-chunk23.md). */
 
@@ -17,28 +18,8 @@ struct VtEntry {
 
 struct NamedOwner;
 
-// The object (its size isn't known here)
-struct Named {
-    unsigned m_on : 1; // 0x00 bit 0
-    unsigned m_b1 : 1;
-    unsigned m_b2 : 2;
-    unsigned m_used : 1; // bit 4
-    unsigned m_b5 : 1;   // bit 5
-    unsigned m_b6 : 1;
-    unsigned m_b7 : 1; // bit 7
-    int m_04;
-    int m_08;
-    int m_0C;
-    int m_10;
-    u8 m_14[4];
-    int m_state;       // 0x18: -1 when idle
-    char m_name[0x40]; // 0x1C
-    int m_id;          // 0x5C
-    int m_60;
-    int m_64;
-    VtEntry *m_vtable; // 0x68
-    int m_6C;
-    int m_70, m_74, m_78, m_7C, m_80;
+// The game menu's module (its size isn't known here)
+struct Named : CModuleKeep {
     u8 m_84[0x18];
     void *m_9C;
     void *m_A0;
@@ -190,25 +171,12 @@ extern SoundSlot *D_800C9EE4;
 #define VCALL1V(o, i, a) \
     (((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
-extern VtEntry D_800C4EA8[]; // the vtable
-extern char D_800C4EA0[];    // the default name
+extern char D_800C4EA0[]; // the default name
 extern int D_800CAE6C;
-extern int D_800CAE60; // the next id
 void func_8006CA84(int a, int b);
 void __builtin_delete(void *p);
 
 void func_8003FC28(Named *o, int i, int j);
-Named *func_8003FC94(Named *o);
-void func_8003FCF8(Named *o, int flags);
-int func_8003FD2C(Named *o);
-int func_8003FD4C(Named *o);
-void func_8003FD54(Named *o);
-int func_8003FD5C(Named *o, int s);
-int func_8003FDD4(Named *o);
-int func_8003FE1C(Named *o);
-void func_8003FE2C(Named *o, const char *name);
-void func_8003FE5C(Named *o, int on);
-void func_8003FE78(Named *o, int on);
 void func_8003F6B8(Scene *s);
 void func_8003F740(Scene *s);
 void func_8003F314(Scene *s);
@@ -303,7 +271,6 @@ void func_8007F2AC(int a, int b, int c);
 int func_8008106C(void *p);
 void func_80081154(int a, int b);
 void func_800811C4(int a, int b, int c);
-void func_80044CC4(Named *o);
 void func_800449A8(void *p);
 extern int D_800C54B8[]; // unsized, so its address is split as the original
 extern char D_800C4FB8[];
@@ -329,7 +296,6 @@ void func_8003FF0C(Named *o);
 void func_8003FF4C(Named *o);
 int func_8003FF14(Named *o);
 int func_8003FF1C(Named *o);
-void func_8003FEC4(Named *o, int on);
 int func_8003FF54(Named *o);
 void func_80040578(Named *o, int flags);
 int func_800401FC(Named *o, int a, int b, int c, ...);
@@ -344,7 +310,7 @@ void *__builtin_new(unsigned int n);
 int func_80040E50(Named *o);
 int func_80044DB8(Named *o);
 void func_8003B850(void *a, int s);
-extern VtEntry D_800C53E8[];
+extern ModuleVtEntry D_800C53E8[];
 }
 
 void func_8003F6B8(Scene *s) {
@@ -437,82 +403,82 @@ void func_8003FC28(Named *o, int i, int j) {
     } while (0);
 }
 
-/* The constructor (its vtable D_800C4EA8). */
-Named *func_8003FC94(Named *o) {
-    o->m_vtable = D_800C4EA8;
-    o->m_04 = o->m_10 = *(int *)o = 0;
-    o->m_0C = -1;
-    o->m_state = -1;
+/* The constructor (its vtable gCModuleVtable). */
+CModule *CModuleInit(CModule *o) {
+    o->m_vtable = gCModuleVtable;
+    o->m_04 = o->m_kind = *(int *)o = 0;
+    o->m_life = -1;
+    o->m_display = -1;
     o->m_60 = 0;
     o->m_64 = 0;
-    o->m_b7 = 1;
-    func_8003FE2C(o, D_800C4EA0);
+    o->m_f.m_b7 = 1;
+    CModuleSetName(o, D_800C4EA0);
     return o;
 }
 
-void func_8003FCF8(Named *o, int flags) {
-    o->m_vtable = D_800C4EA8;
+void CModuleDelete(CModule *o, int flags) {
+    o->m_vtable = gCModuleVtable;
     if (flags & 1) {
         __builtin_delete(o);
     }
 }
 
-int func_8003FD2C(Named *o) {
-    o->m_08 = D_800CAE6C;
-    o->m_b7 = 1;
+int func_8003FD2C(CModule *o) {
+    o->m_start = D_800CAE6C;
+    o->m_f.m_b7 = 1;
     return 1;
 }
 
-int func_8003FD4C(Named *o) {
+int func_8003FD4C(CModule *o, int a) {
     return 1;
 }
 
-void func_8003FD54(Named *o) {
+void func_8003FD54(CModule *o) {
 }
 
 /* Starts state s, if idle and it exists: the virtual call 18. */
-int func_8003FD5C(Named *o, int s) {
+int func_8003FD5C(CModule *o, int s) {
     int r = 0;
 
-    if (o->m_state == -1 && s >= 0 && s < 1 && gDisplayTable.m_items[s]) {
-        o->m_state = s;
+    if (o->m_display == -1 && s >= 0 && s < 1 && gDisplayTable.m_items[s]) {
+        o->m_display = s;
         r = VCALL(o, 18);
     }
     return r;
 }
 
 /* Stops the state: the virtual call 19. */
-int func_8003FDD4(Named *o) {
+int func_8003FDD4(CModule *o) {
     VCALL(o, 19);
-    o->m_state = -1;
+    o->m_display = -1;
     return 1;
 }
 
-int func_8003FE1C(Named *o) {
-    o->m_state = -1;
+int func_8003FE1C(CModule *o) {
+    o->m_display = -1;
     return 1;
 }
 
-void func_8003FE2C(Named *o, const char *name) {
+void CModuleSetName(CModule *o, const char *name) {
     strncpy(o->m_name, name, 0x3F);
     o->m_name[0x3F] = 0;
 }
 
-void func_8003FE5C(Named *o, int on) {
-    o->m_on = on;
+void func_8003FE5C(CModule *o, int on) {
+    o->m_f.m_active = on;
 }
 
 /* Marks the object used, and numbers it. */
-void func_8003FE78(Named *o, int on) {
+void func_8003FE78(CModule *o, int on) {
     if (on) {
-        o->m_used = 1;
-        o->m_b5 = on;
+        o->m_f.m_b4 = 1;
+        o->m_f.m_b5 = on;
         o->m_id = D_800CAE60++;
     }
 }
 
-void func_8003FEC4(Named *o, int on) {
-    o->m_b1 = on;
+void func_8003FEC4(CModule *o, int on) {
+    o->m_f.m_visible = on;
 }
 
 int func_8003FEE4(Named *o) {
@@ -697,14 +663,14 @@ void func_8004047C(Named *o, Holder *h, const char *name) {
 // The subclass's constructor (its vtable D_800C53E8). m_168's store is written after the
 // others: the scheduler puts it back with the -1s, and the -1 then takes $a1 as the original's.
 Named *func_800404D0(Named *o) {
-    func_80044CC4(o);
+    CModuleKeepInit(o);
     o->m_vtable = D_800C53E8;
     func_800449A8(o->m_A8);
-    o->m_0C = -1;
-    o->m_state = -1;
+    o->m_life = -1;
+    o->m_display = -1;
     o->m_150 = -1;
     o->m_A0 = 0;
-    o->m_10 = 0x12;
+    o->m_kind = 0x12;
     o->m_60 = (int)D_800C54B8;
     o->m_140 = 0;
     o->m_15C = 0;
@@ -716,15 +682,15 @@ Named *func_800404D0(Named *o) {
     o->m_164 = 0;
     o->m_168 = -1;
     o->m_16C = 0;
-    o->m_b7 = 1;
-    func_8003FE2C(o, D_800C4FB8);
+    o->m_f.m_b7 = 1;
+    CModuleSetName(o, D_800C4FB8);
     return o;
 }
 
 /* A subclass's destructor (its vtable D_800C53E8). */
 void func_80040578(Named *o, int flags) {
     o->m_vtable = D_800C53E8;
-    func_8003FCF8(o, flags);
+    CModuleDelete(o, flags);
 }
 
 void func_800405A0(Named *o) {
@@ -839,7 +805,7 @@ void func_80040B04(Named *o) {
 
 int func_80040C34(Named *o) {
     int r = VCALL1(o, 20, 1);
-    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
 
     if (p) {
         ((Screen *)p->m_vt[14].m_func((char *)p + p->m_vt[14].m_delta, ((int *)o->m_A0)[2]))
@@ -896,7 +862,7 @@ void func_80040E18(Named *o) {
 int func_80040E50(Named *o) {
     func_80044DB8(o);
     if (o->m_15C) {
-        func_8003B850(o->m_A0, o->m_state);
+        func_8003B850(o->m_A0, o->m_display);
     }
     return 1;
 }
@@ -1204,8 +1170,8 @@ int func_80040E98(Named *o) {
     if (reset && names && !strncmp(*v, D_800C4FE8, 13)) {
         func_8005C0E4(o->m_138);
     }
-    if (o->m_state != -1) {
-        DisplayTableGet(&gDisplayTable, o->m_state)->m_14 |= 1;
+    if (o->m_display != -1) {
+        DisplayTableGet(&gDisplayTable, o->m_display)->m_14 |= 1;
     }
     return 1;
 }

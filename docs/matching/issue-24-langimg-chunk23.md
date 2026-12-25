@@ -1,7 +1,7 @@
 # The game's chunk_23: a named object and its stage (#24)
 
 A C++ class of named objects with a small state machine, its vtable at
-0x68 (`D_800C4EA8`), and a subclass (`D_800C53E8`) that sets up a race
+0x68 (`_vt.7CModule`), and a subclass (`D_800C53E8`) that sets up a race
 stage: its tables, its sounds, its numbers from the race's settings.
 One file, `src/langimg/chunk_23.cpp`, 0x8003F6B8-0x8004184C.
 
@@ -34,8 +34,8 @@ return 0 or 1, or nothing.
 | `func_8003F740` | matches | eight script handlers set by name |
 | `func_80040E98` | matches | the menu's frame by mode: the scene's pointer read before a store, the void method calls (Group 2d, wave 4) |
 | `func_8003FC28` | matches | a sound from one of two tables |
-| `func_8003FC94` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
-| `func_8003FCF8` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
+| `__7CModule` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
+| `_._7CModule` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
 | `func_8003FF70` | matches | a scene event: a name compared, two lists started |
 | `func_80040034`, `func_80040178` to `func_8004047C`, `func_80040578` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
 | `func_8004009C` | matches | an entry's text from a format, cut to its room |
@@ -92,7 +92,7 @@ return 0 or 1, or nothing.
   and copies it to `$a2` in the `j`'s delay slot. One `strncpy` with the
   source and length in locals was worse (27 off); the length as `u8`,
   `u32` or `short`, the same; a 10-minute permuter run found nothing.
-- `func_800404D0`'s -1: `func_800449A8` and `func_80044CC4` declared
+- `func_800404D0`'s -1: `func_800449A8` and `CModuleKeepInit` declared
   returning a value didn't help.
 
 ## Group 2, wave 3

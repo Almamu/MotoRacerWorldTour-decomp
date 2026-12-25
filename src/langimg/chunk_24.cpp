@@ -1,16 +1,11 @@
 #include "common.h"
 #include "langimg/strutil.h"
+#include "langimg/module.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: more of
  * chunk_23's named objects (docs/matching/issue-25-langimg-chunk24.md). */
 
 extern "C" {
-// A GCC 2 vtable entry
-struct VtEntry24 {
-    short m_delta;
-    short m_index;
-    void *m_func;
-};
 // What an entry plays
 struct EntryData24 {
     int m_00;
@@ -149,14 +144,9 @@ struct Owner24 {
     u8 m_08[0x2FC];
     int m_304;
 };
-// The object (chunk_23's Named)
-struct Named24 {
-    unsigned m_b0 : 1;
-    int m_b1 : 1;
-    unsigned m_b2 : 30;
-    u8 m_04[0x64];
-    VtEntry24 *m_vtable; // 0x68
-    u8 m_6C[0x34];
+// The game menu's module (chunk_23's)
+struct Named24 : CModuleKeep {
+    u8 m_84[0x1C];
     Scene24 *m_A0;
     u8 m_A4[0x94];
     Owner24 *m_138;
@@ -263,7 +253,7 @@ void func_8004185C(Named24 *o, Run24 *r) {
     char buf[16];
     int mn, sec, cs;
     Scene24 *s;
-    VtEntry24 *v;
+    ModuleVtEntry *v;
     Result24 *res;
     int f;
 
@@ -692,7 +682,7 @@ void func_80042CF4(Named24 *o, char *name, int idx) {
     Def24 *d;
     Entry24 *a, *b;
     Scene24 *s;
-    VtEntry24 *v;
+    ModuleVtEntry *v;
     int f;
 
     func_8003CD30(o->m_A0);
@@ -774,14 +764,14 @@ void func_80042FC0(Named24 *o, char *name, int idx) {
 /* As func_80042CF4, from outside: skipped within 2000 of the last one (unless forced) or while busy. */
 void func_80042FF0(Named24 *o, char *name, int x, int y, int e, int force, int g) {
     Scene24 *s;
-    VtEntry24 *v;
+    ModuleVtEntry *v;
     int f, b;
     int on;
 
     if (o->m_154 != -1 && D_800D60FC - o->m_154 <= 2000 && !force) {
         return;
     }
-    b = o->m_b1;
+    b = o->m_f.m_visible;
     if (b) {
         return;
     }

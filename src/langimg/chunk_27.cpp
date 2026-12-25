@@ -407,7 +407,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", func_80046F2C);
 #endif
 
 int func_800480EC(Obj27 *o) {
-    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
     int r = VCALL1(o, 20, 1);
 
     if (r) {
@@ -500,7 +500,7 @@ void func_800481E0(Obj27 *o) {
 
 int func_8004845C(Obj27 *o) {
     func_80044DB8(o);
-    func_8003B850(o->m_A4, o->m_state);
+    func_8003B850(o->m_A4, o->m_display);
     return 1;
 }
 
@@ -589,8 +589,8 @@ int func_80048494(Obj27 *o) {
         }
         break;
     }
-    if (o->m_state != -1) {
-        DisplayTableGet(&gDisplayTable, o->m_state)->m_14 |= 1;
+    if (o->m_display != -1) {
+        DisplayTableGet(&gDisplayTable, o->m_display)->m_14 |= 1;
     }
     return 1;
 }
@@ -607,7 +607,7 @@ void func_800487D0(Obj27 *o) {
 
 int func_80048824(Obj27 *o) {
     int r = 0;
-    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
 
     if (p) {
         r = func_80044F9C(o, 1, 1);
@@ -640,7 +640,7 @@ int func_80048824(Obj27 *o) {
 }
 
 void func_80048980(Obj27 *o) {
-    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
 
     if (p->m_08 == 6) {
         p->m_hook = 0;
@@ -661,17 +661,15 @@ void func_80048A04(Obj27b *o, int f) {
 }
 
 extern "C" {
-extern VtEntry27 D_800C5E50[];
+extern ModuleVtEntry D_800C5E50[];
 extern char D_800C5E30[];
 extern int D_800C71BC;
-Obj27 *func_80044CC4(Obj27 *o);
 void func_80069A28(void *p);
 void func_8001D108(Elem27 *e);
 void func_800815B0(void *p);
 void func_8006A7D8(Part27 *p);
 void *func_8006BDDC(void *p);
 void func_8005F358(void *p);
-void func_8003FE2C(Obj27 *o, const char *name);
 void *memset(void *p, int c, unsigned int n);
 void *__builtin_vec_new(unsigned int n);
 Obj27 *func_80048A2C(Obj27 *o);
@@ -682,7 +680,7 @@ Obj27 *func_80048A2C(Obj27 *o) {
     int i;
     int k;
 
-    func_80044CC4(o);
+    CModuleKeepInit((CModuleKeep *)o);
     o->m_vtable = D_800C5E50;
     func_80069A28(o->m_9C);
     {
@@ -722,7 +720,7 @@ Obj27 *func_80048A2C(Obj27 *o) {
             e++;
         } while (--i != -1);
     }
-    o->m_10 = 0x10;
+    o->m_kind = 0x10;
     o->m_B8 = 0;
     o->m_35C = 0;
     for (k = 0; k < 2; k++) {
@@ -750,7 +748,7 @@ Obj27 *func_80048A2C(Obj27 *o) {
     o->m_458 = 0;
     o->m_460 = 0;
     o->m_464 = 0;
-    func_8003FE2C(o, D_800C5E30);
+    CModuleSetName(o, D_800C5E30);
     o->m_358 = 0;
     o->m_308 = 0;
     o->m_308 = func_8006BDDC(__builtin_new(0x458));
@@ -849,12 +847,12 @@ void func_80048DD0(Obj27 *o, int f) {
             func_8001D180(--e, 2);
         }
     }
-    func_8003FCF8(o, f);
+    CModuleDelete(o, f);
 }
 
 /* Each racer given its tile's slot: the players', the race's, then the others'. */
 int func_80048EC4(Obj27 *o) {
-    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_state);
+    Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
     int r = VCALL1(o, 20, 1);
 
     if (r) {

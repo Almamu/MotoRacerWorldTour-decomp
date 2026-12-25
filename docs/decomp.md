@@ -297,7 +297,8 @@ in `$t9`), `frame.h` (the frame's packets and ordering tables, `OtBuffer`,
 and the globals every drawing chunk shares) and `screen.h` (`Screen`, a view
 drawn to, with its lens) and `display.h` (chunks 51-52's display: its
 environments, packets, list of screens, flip and callbacks, and the holder
-that makes it, kept in `gDisplayTable`) and `vecmath.h`
+that makes it, kept in `gDisplayTable`), `module.h` (the modules of chunks
+23-27: `CModule`, their base, and chunk_25's `CModuleKeep` on it) and `vecmath.h`
 (chunks 67-68's math library: division and square roots, matrices,
 quaternions, random numbers and the vectors' operators on `Vector3`,
 `MATRIX` and `SVECTOR`; a matrix's translation is passed as
@@ -315,6 +316,8 @@ header (the older chunks still have many, each with its comment):
 | Where | Name | For |
 |---|---|---|
 | `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
+| `module.h` | `CModuleInit`, `CModuleDelete`, `CModuleSetName`, `gCModuleVtable` | `CModule`'s constructor, destructor, `SetName` and vtable, written as plain functions on a struct, under their mangled names (`__7CModule`, `_._7CModule`, `SetName__7CModulePCc`, `_vt.7CModule`) |
+| chunk_25 | `gCModuleKeepVtableS` | `gCModuleKeepVtable` declared small (an `int`): its address is one `la` where `CModuleKeepInit` stores it |
 | chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr`, `gDisplayArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `func_800A58B0` and `func_800A6650` don't match with the pointer |
 | chunk_74 | `gSpeedUnitsArr` | `gSpeedUnits` read as an array (its address's high half built apart) by `SpeedInUnits` |

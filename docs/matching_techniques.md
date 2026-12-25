@@ -607,8 +607,8 @@ int D_800CBCA0`, where a struct declaration split it).
 A function that matches only with `-mno-split-addresses`, in a chunk where
 that flag breaks a matched function, often needs only one address unsplit:
 declare that global small (`extern int x;`, used through `&x` and a cast)
-in place of the flag. chunk_25's `func_80044CC4` and `func_800450C0`
-matched that way (`D_800C55E8`, chunk_74's `D_800D60E8`), and chunk_23's
+in place of the flag. chunk_25's `CModuleKeepInit` and `func_800450C0`
+matched that way (`gCModuleKeepVtable`, chunk_74's `D_800D60E8`), and chunk_23's
 `func_800406E0` went from 20 to 13 off (`D_800D497C`, a `Seven` copied
 through `*(Seven *)&D_800D497C`).
 chunk_29's `func_8004BA04` picks a records table in an `if`/`else`, each
@@ -862,7 +862,7 @@ at each position.
   struct copy changed which pointer stayed in a saved register.
 - **A chained assignment.** chunk_23's constructor stores three zeros
   before two -1s; written apart, GCC loaded -1 first. The permuter found
-  `o->m_04 = o->m_10 = *(int *)o = 0;` (`func_8003FC94`).
+  `o->m_04 = o->m_10 = *(int *)o = 0;` (`__7CModule`).
   A chained assignment stores right to left: chunk_59's `func_80088BBC`
   stores 0x2AA at 0x34 and then at 0x10, `m_10 = m_34 = 0x2AA;`.
 

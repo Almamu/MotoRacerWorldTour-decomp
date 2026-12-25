@@ -303,6 +303,18 @@ gCheatSeqs = 0x800C9364;
 gCheatSeqCount = 0x800C94C4;
 gSpeedUnits = 0x800D49A8;
 
+// The modules (chunks 23-27, include/langimg/module.h): CModule, their base
+// (its name from the game: its constructor names the object "CModule", and
+// the class table lists it and the modules on it), and chunk_25's class on it
+// (CModuleKeep, a placeholder name)
+__7CModule = 0x8003FC94; // type:func
+_._7CModule = 0x8003FCF8; // type:func
+SetName__7CModulePCc = 0x8003FE2C; // type:func
+CModuleKeepInit = 0x80044CC4; // type:func
+CModuleKeepDelete = 0x80044FC8; // type:func
+_vt.7CModule = 0x800C4EA8;
+gCModuleKeepVtable = 0x800C55E8;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).
