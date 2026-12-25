@@ -4595,7 +4595,12 @@ dies two insns before the load) did the address get the original's
 `$v0` (22 to 16 aligned; one split off wasn't enough). Check with
 `tools/regprio.py --local` that it's a neighbour: chunk_07's
 `func_8001FCC8` lost the same `$v0` to a value of higher priority in
-local alloc, and the split made it worse.
+local alloc, and the split made it worse. Splitting also lengthens, in
+RTL insns, the life of every value set before the asm and used after it,
+which lowers its global priority: both of chunk_07's twins matched with
+the rotation as ten asms and the translation as three `GTE_CTC2`s, which
+put their loop counters (set first, live to the loop's end) below the
+camera's position as in the original ("Two parked twins" below).
 A constant input to a split `GTE_MTC2` can become a reload (a register
 nobody else uses, a saved one when the `$t`s are taken): chunk_04's
 `func_8001AFF4` got the IR's 0 in `$s0`, three instructions more. A
@@ -6587,6 +6592,25 @@ and with GCC 2.91.66: `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`,
 `func_8004316C` went from 113 to 110 aligned with
 `-fno-expensive-optimizations`, and chunk_31's `func_8004FFE4` from 85 to 84
 with `-fno-cse-follow-jumps`. GCC 2.91.66 by itself changes none of them.
+
+### Two parked twins: diff them against each other
+
+When both twins are parked, neither can lend its shape, but they can be
+compared. Diff the two originals instruction by instruction (registers
+renamed in your head): where they're the same, the C is the same, so make
+the two C bodies the same there, taking from each the part its build
+already gets right. Then look for what is wrong at the same spot in both
+builds: one cause, and a fix must move both. chunk_07's `func_8001FCC8`
+(10 aligned) and `func_8001FEE4` (14) had, after 1000+ variant sweeps and
+permuter runs each, their loop counters too high in global alloc's order.
+`tools/regprio.py` gave the window each counter's live length had to land
+in (empty `__asm__ volatile("")`s as a probe: N more RTL insns before the
+camera's reads), the two windows overlapped, and the GTE asms split into
+single instructions (more insns, the same code) landed both in it. With
+the rest of each body copied from the other (the read order of `cx`/`cy`
+from `FEE4`, the table entry's local from `FCC8`, the lens's `do` and
+`h` from `FEE4`), both matched (group 1ak). A fix that helps one twin and
+not the other points at a place where their sources differ.
 
 ### Asm loads from a constant address: grouping them picks the registers
 

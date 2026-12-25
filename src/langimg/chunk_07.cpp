@@ -96,21 +96,27 @@ extern int D_800CA960;
 extern short D_800CA968[256]; // random 4.12 fractions
 }
 
-/* GTE_SET_ROT_VA with its last two ctc2s as asms of their own: the
- * matrix address dies two insns before the lens's load, which can then
- * share its register ($v0) under local alloc's widened lives (one asm, or
- * one ctc2 split off, kept the address off $v0); three statements, as a
- * do-while around them moves the blocks */
-#define GTE_SET_ROT_VA_LOADS(m) \
-    __asm__ volatile("lw $3, 0(%0)\n\tlw $4, 4(%0)\n\t" \
-                     "ctc2 $3, $0\n\tctc2 $4, $1\n\t" \
-                     "lw $3, 8(%0)\n\tlw $4, 12(%0)\n\tctc2 $3, $2\n\t" \
-                     "lw $3, 16(%0)" \
-                     : \
-                     : "r"(m) \
-                     : "$3", "$4"); \
+/* GTE_SET_ROT_VA with each of its ten instructions an asm of its own,
+ * and GTE_SET_TRANS_0 as three GTE_CTC2s: the same code, but more insns
+ * in the RTL, which lengthens the lives of the loop counters set before
+ * them (func_8001FCC8's i, func_8001FEE4's count) and moves them below the
+ * camera's position and the &m_prev.vz giv in global alloc's order, as in
+ * the original (group 1ak, found by comparing the two twins) */
+#define GTE_SET_ROT_VA_SPLIT(m) \
+    __asm__ volatile("lw $3, 0(%0)" : : "r"(m) : "$3"); \
+    __asm__ volatile("lw $4, 4(%0)" : : "r"(m) : "$4"); \
+    __asm__ volatile("ctc2 $3, $0"); \
+    __asm__ volatile("ctc2 $4, $1"); \
+    __asm__ volatile("lw $3, 8(%0)" : : "r"(m) : "$3"); \
+    __asm__ volatile("lw $4, 12(%0)" : : "r"(m) : "$4"); \
+    __asm__ volatile("ctc2 $3, $2"); \
+    __asm__ volatile("lw $3, 16(%0)" : : "r"(m) : "$3"); \
     __asm__ volatile("ctc2 $4, $3"); \
     __asm__ volatile("ctc2 $3, $4")
+#define GTE_SET_TRANS_0_SPLIT() \
+    GTE_CTC2(0, 5); \
+    GTE_CTC2(0, 6); \
+    GTE_CTC2(0, 7)
 
 #ifdef NON_MATCHING
 /* Registers (104 aligned, 153 by position; 105 and 269, one instruction
@@ -323,15 +329,10 @@ void func_8001F7E4(Particles *ps) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
 #endif
 
-#ifdef NON_MATCHING
-/* Registers only (12 off, 10 aligned): the Z scale's two shifts, the loop counter and
- * the camera's position in other registers (the flag, read into a variable
- * of its own, is in the original's $v0). The vectors are read as
- * func_8001FEE4 reads them, and the ordering table's entry is a local. The
- * counter's priority is just above cx's and cy's (its live range 86 insns,
- * it would need 89 to go after them). */
 /* The particles drawn as lines (LINE_F2, white) from their position to
- * their last one, through the camera; the count drawn in m_4B0E. */
+ * their last one, through the camera; the count drawn in m_4B0E. Written
+ * as its twin func_8001FEE4 (the same code where the two originals are the
+ * same); the count's li goes up among the prologue's stores. */
 void func_8001FCC8(Particles *ps) {
     Camera *cam = D_800C8864;
     CameraLens *lens;
@@ -348,23 +349,25 @@ void func_8001FCC8(Particles *ps) {
     Particle *e;
     int i;
 
-    i = 100; /* first: the count's li goes up among the prologue's stores */
-    /* A macro's do-while, likely: the lens is read after it, in $v0 */
+    i = 100;
+    GTE_SET_ROT_VA_SPLIT(&cam->m_view);
     do {
-        GTE_SET_ROT_VA(&cam->m_view);
+        lens = cam->m_lens;
     } while (0);
-    lens = cam->m_lens;
     k = lens->m_1C << 16;
-    GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
+    {
+        int h = lens->m_14 << 11;
+        GTE_SET_ZSF(k / ((lens->m_14 << 12) + h), k / (lens->m_14 << 13));
+    }
     code = 0x40FFFFFF;
     ot = D_800CBDC0;
     p = (u_long *)D_800C8C70;
     len = D_800CBDC4->len;
-    cy = cam->m_pos.vy;
     cx = cam->m_pos.vx;
+    cy = cam->m_pos.vy;
     cz = cam->m_pos.vz;
     ot -= 50;
-    GTE_SET_TRANS_0();
+    GTE_SET_TRANS_0_SPLIT();
     n = 0;
     tag = 0x3000000;
     e = ps->m_items;
@@ -429,19 +432,7 @@ void func_8001FCC8(Particles *ps) {
     ps->m_4B0E = n;
     D_800C8C70 = (u8 *)p;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001FCC8);
-#endif
 
-#ifdef NON_MATCHING
-/* Registers only (14 off, 14 aligned; 22 before group 1ab): the vertices'
- * ends, the ordering table and the loop's pointer and count in other
- * registers. The rotation's last two ctc2s split off gave the matrix
- * address the original's $v0, and the Z scale's << 11 in a variable of its
- * own the two shifts' registers. The flag read into a variable of its own puts it in $v0, as
- * the original. Left: the ordering table would have to be allocated after
- * ps (its 4 references over 61 insns outrank ps's 5 over 166), and the
- * count (8 over 80) after the giv for &e->m_prev.vz (7 over 53). */
 /* The lines queued for the frame drawn (LINE_F2, white) as func_8001FCC8
  * draws the particles, and the queue emptied. */
 void func_8001FEE4(Particles *ps) {
@@ -459,7 +450,7 @@ void func_8001FEE4(Particles *ps) {
     int cz;
     Particle *e;
 
-    GTE_SET_ROT_VA_LOADS(&cam->m_view);
+    GTE_SET_ROT_VA_SPLIT(&cam->m_view);
     do {
         lens = cam->m_lens;
     } while (0);
@@ -475,7 +466,7 @@ void func_8001FEE4(Particles *ps) {
     cx = cam->m_pos.vx;
     cy = cam->m_pos.vy;
     cz = cam->m_pos.vz;
-    GTE_SET_TRANS_0();
+    GTE_SET_TRANS_0_SPLIT();
     tag = 0x3000000;
     for (e = ps->m_lines; count != 0; e++, count--) {
         u_long *q = p;
@@ -524,15 +515,16 @@ void func_8001FEE4(Particles *ps) {
         if (z >= len - 5) {
             z = len - 6;
         }
-        ADD_PRIM(ot + z, p);
+        {
+            u_long *o = ot + z;
+
+            ADD_PRIM(o, p);
+        }
         p += 4;
     }
     ps->m_nlines = 0;
     D_800C8C70 = (u8 *)p;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001FEE4);
-#endif
 
 void func_800200E4(void) {
 }
