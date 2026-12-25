@@ -449,8 +449,8 @@ void func_80083618(Label57 *l, int i) {
             p[4] = XY57(left, bot);
             p[5] = XY57(left + (short)w, bot);
         }
+        /* p not read again from D_800C8C70: the asm doesn't change it */
         ADD_PRIM57(D_800CBDC0 + 1, D_800C8C70);
-        p = (u32 *)D_800C8C70;
         do {
             SetDM57(p + 6, 0xE1000240);
         } while (0);

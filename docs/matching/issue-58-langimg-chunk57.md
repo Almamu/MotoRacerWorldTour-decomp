@@ -56,7 +56,7 @@ with it).
 | `func_800831BC` | matches | a text placed in its box |
 | `func_80083380` | parked | a time written: one register (3 off) |
 | `func_8008350C` | matches | a value slid |
-| `func_80083618` | parked | a label and its box: the text call's arguments (23 off aligned) |
+| `func_80083618` | parked | a label and its box: the text call's arguments (22 off aligned) |
 | `func_8008386C` | matches | a text cleared |
 | `func_8008388C` | parked | a message placed: the arms' stores (64 off, 23 aligned) |
 | `func_80083A44` | matches | a player's HUD cleared |
@@ -607,3 +607,18 @@ each kept swap checked to keep the meaning):
   second linker name). The chunk's other functions read the same table
   small through `$gp`, and one translation unit can't declare it both
   ways. That looks like the original's file boundary, not a codegen trick.
+
+## Group 5ac: the permuter at -j1
+
+- `func_80083380` (3 off; base score 15): 35 minutes, 28,000 iterations,
+  nothing below the base.
+- `func_8008388C` (23 aligned; base 1990): 35 minutes, 20,000
+  iterations; its best (1790) reads `w->m_28` once into a local for the
+  c arm's two stores, but that is 38 aligned by try_func's count wherever
+  the read goes (before `fh`, in the arm, at the top), so not kept.
+- `func_80083618` from 23 aligned to 22 (39 to 30 by position): the
+  permuter's best (935 to 775) used the packet pointer from before the
+  first `ADD_PRIM57` instead of reading `D_800C8C70` again after it (the
+  asm doesn't change the global); written plainly, the second `p =
+  (u32 *)D_800C8C70;` goes. The rest of its change (a copy of `left`) is
+  noise. 30 minutes, 20,000 iterations.
