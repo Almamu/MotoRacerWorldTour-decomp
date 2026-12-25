@@ -1,7 +1,7 @@
 # The game's chunk_23: a named object and its stage (#24)
 
 A C++ class of named objects with a small state machine, its vtable at
-0x68 (`_vt.7CModule`), and a subclass (`D_800C53E8`) that sets up a race
+0x68 (`_vt.7CModule`), and a subclass (`_vt.15CModuleGameMenu`) that sets up a race
 stage: its tables, its sounds, its numbers from the race's settings.
 One file, `src/langimg/chunk_23.cpp`, 0x8003F6B8-0x8004184C.
 
@@ -37,9 +37,9 @@ return 0 or 1, or nothing.
 | `__7CModule` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
 | `_._7CModule` to `func_8003FF68` | match | the destructor, the states, the name, flags, the default virtuals |
 | `func_8003FF70` | matches | a scene event: a name compared, two lists started |
-| `func_80040034`, `func_80040178` to `func_8004047C`, `func_80040578` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
+| `func_80040034`, `func_80040178` to `func_8004047C`, `_._15CModuleGameMenu` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
 | `func_8004009C` | matches | an entry's text from a format, cut to its room |
-| `func_800404D0` | matches | the subclass's constructor (wave 3) |
+| `__15CModuleGameMenu` | matches | the subclass's constructor (wave 3) |
 | `func_800405A0`, `func_800406A4` | match | the stage's numbers from the settings; a sound bank |
 | `func_800406E0` | matches | the stage's setup, its two tables (wave 3) |
 | `func_80040A24` to `func_80040E50` | match | the stage's start, its sounds, virtual calls, the destructor's cleanup |
@@ -92,12 +92,12 @@ return 0 or 1, or nothing.
   and copies it to `$a2` in the `j`'s delay slot. One `strncpy` with the
   source and length in locals was worse (27 off); the length as `u8`,
   `u32` or `short`, the same; a 10-minute permuter run found nothing.
-- `func_800404D0`'s -1: `func_800449A8` and `CModuleKeepInit` declared
+- `__15CModuleGameMenu`'s -1: `func_800449A8` and `CModuleKeepInit` declared
   returning a value didn't help.
 
 ## Group 2, wave 3
 
-`func_800404D0` matches with two changes, both needed:
+`__15CModuleGameMenu` matches with two changes, both needed:
 
 - `o->m_168 = -1;` written after the zeroed fields, not with the other
   three -1s. The stores are independent, and the scheduler puts it back

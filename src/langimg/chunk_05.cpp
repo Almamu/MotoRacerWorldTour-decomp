@@ -1,5 +1,5 @@
 #include "common.h"
-#include "langimg/race.h"
+#include "langimg/mr3.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
@@ -39,7 +39,7 @@ int abs(int x);
 
 /* Sorts the race's entries of kind 0x44 by their m_474, and resets the
  * rest. */
-void func_8001B778(RaceSort *t, RaceWorld *w) {
+void func_8001B778(RaceSort *t, CModuleMr3 *w) {
     int count[7];
     Race *r;
     int i;
@@ -71,7 +71,7 @@ void func_8001B778(RaceSort *t, RaceWorld *w) {
 
 /* The race state's frame: the entries stepped, the places sorted, and the
  * ring's vectors reset. */
-void func_8001B84C(RaceSort *t, RaceWorld *w) {
+void func_8001B84C(RaceSort *t, CModuleMr3 *w) {
     RaceEntry *e;
     int i;
 
@@ -140,7 +140,7 @@ static inline int PlaneOf(Vector3 *n, TrackPoint *q) {
     return -VecDotFix(n, &q->m_pos);
 }
 
-void func_8001B974(RaceSort *t, int i, RaceWorld *w, int again) {
+void func_8001B974(RaceSort *t, int i, CModuleMr3 *w, int again) {
     Race *r0 = w->m_race;
     RaceEntry *e = 0;
 
@@ -545,7 +545,7 @@ void func_8001CBA0(RaceSort *t, RaceEntry *e) {
 
 /* Links the racing entries into a ring by distance; returns the one
  * behind the biggest gap. */
-RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w) {
+RaceEntry *func_8001CC14(RaceSort *t, CModuleMr3 *w) {
     RaceEntry *list[5];
     RaceEntry *e;
     RaceEntry *r;

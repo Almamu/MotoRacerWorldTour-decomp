@@ -1,6 +1,6 @@
 #include "common.h"
 #include "langimg/seq.h"
-#include "langimg/race.h"
+#include "langimg/mr3.h"
 #include "langimg/ui.h"
 #include "gte.h"
 
@@ -127,7 +127,7 @@ struct Hist04 {
 int func_8001B350(Walk04 *t, Vector3 *v);
 void *memset(void *p, int c, unsigned n);
 
-void func_8001B6B4(RaceSort *t, RaceWorld *w);
+void func_8001B6B4(RaceSort *t, CModuleMr3 *w);
 }
 
 /* A sequence's frame: each entry's linked object applied
@@ -1142,7 +1142,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001B350);
 #endif
 
 /* Sorts the race's entries of kind 0x44 by their m_474. */
-void func_8001B6B4(RaceSort *t, RaceWorld *w) {
+void func_8001B6B4(RaceSort *t, CModuleMr3 *w) {
     Race *r;
     int i;
     int j;

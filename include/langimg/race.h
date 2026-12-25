@@ -68,21 +68,34 @@ struct RaceEntry {
     int m_534;
     u8 m_538[0x30];
 };
+// The race's settings (what its m_10 points at)
+struct RaceSettings {
+    u8 m_00[0x4E8];
+    int m_4E8;
+    int m_4EC[4]; // per stage
+    int m_4FC[4];
+    int m_50C[4];
+    int m_51C[4];
+    u8 m_52C[4];
+    int m_530;
+};
 struct Race {
-    u8 m_00[4];
+    int m_00; // flags
     int m_04; // the laps
-    u8 m_08[0xE];
+    u8 m_08[8];
+    RaceSettings *m_10;
+    u8 m_14[2];
     short m_16; // the entries racing
     u8 m_18[0x14];
     int m_2C[5]; // the entries by place
     int m_40[5]; // the places by entry
     u8 m_54[0x294];
     RaceEntry m_entries[5];
+    u8 m_1DF0[0x4C];
+    void *m_1E3C;
 };
-struct RaceWorld {
-    u8 m_00[0x378];
-    Race *m_race;
-};
+// The race's module (mr3.h)
+struct CModuleMr3;
 // The race's entries of kind 0x44 sorted by their m_474, 5 per kind
 struct RaceSort {
     int m_00;
@@ -224,12 +237,12 @@ struct RaceCam {
     int m_64;
     int m_68;
 };
-void func_8001B6B4(RaceSort *t, RaceWorld *w);
-void func_8001B778(RaceSort *t, RaceWorld *w);
+void func_8001B6B4(RaceSort *t, CModuleMr3 *w);
+void func_8001B778(RaceSort *t, CModuleMr3 *w);
 void func_8001CBA0(RaceSort *t, RaceEntry *e);
-void func_8001B84C(RaceSort *t, RaceWorld *w);
-void func_8001B974(RaceSort *t, int i, RaceWorld *w, int a);
-RaceEntry *func_8001CC14(RaceSort *t, RaceWorld *w);
+void func_8001B84C(RaceSort *t, CModuleMr3 *w);
+void func_8001B974(RaceSort *t, int i, CModuleMr3 *w, int a);
+RaceEntry *func_8001CC14(RaceSort *t, CModuleMr3 *w);
 void func_8001CF34(RaceSort *t);
 extern int D_800CB42C;
 int func_8001D018(Track *t, RacePos *a, RacePos *b);

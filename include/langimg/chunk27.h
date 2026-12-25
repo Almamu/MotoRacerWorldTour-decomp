@@ -5,7 +5,7 @@
 // unsplit addresses).
 
 #include "langimg/display.h"
-#include "langimg/module.h"
+#include "langimg/mr3.h"
 #include "langimg/screen.h"
 
 extern "C" {
@@ -16,35 +16,8 @@ struct VtEntry27 {
     int (*m_func)(void *self);
 };
 
-struct Stage27;
-
-// The race's settings (what its m_10 points at)
-struct Hold27 {
-    u8 m_00[0x4E8];
-    int m_4E8;
-    int m_4EC[4]; // per stage
-    int m_4FC[4];
-    int m_50C[4];
-    int m_51C[4];
-    u8 m_52C[4];
-    int m_530;
-};
-
-// The race (what m_378 points at)
-struct Race27 {
-    int m_00; // flags
-    u8 m_04[0xC];
-    Hold27 *m_10;
-    u8 m_14[0x1E28];
-    void *m_1E3C;
-};
-
-// A racer (chunk_05's, 0x184 bytes)
-struct Elem27 {
-    u8 m_00[0x184];
-};
-
-// What m_A4 points at: a stage
+// The scene (module.h) the modules show, what their m_A4 points at, and two
+// of its members
 struct Stage27b {
     u8 m_00[0xFC];
     int m_FC;
@@ -54,7 +27,7 @@ struct Stage27c {
     u8 m_00[0x1C];
     int m_1C;
 };
-struct Stage27 {
+struct Scene {
     u8 m_00[4];
     int m_04;
     int m_08;
@@ -70,97 +43,6 @@ struct Stage27 {
     u8 m_A94[4];
     Stage27b *m_A98;
     Stage27c *m_A9C;
-};
-
-// The object
-// Two bytes set to -1, in a 12-byte entry
-struct Pair27 {
-    s8 m_00;
-    s8 m_01;
-    u8 m_02[10];
-};
-
-// A 0x4C-byte member (chunk_44's func_8006A7D8 makes it)
-struct Part27 {
-    u8 m_00[0x4C];
-};
-
-struct Obj27 : CModule {
-    int m_6C;
-    int m_70, m_74;
-    struct Set27 *m_78; // chunk_59's voices
-    int m_7C, m_80;
-    u8 m_84[0x18];
-    u8 m_9C[4];
-    void *m_A0;
-    Stage27 *m_A4;
-    void *m_A8;
-    int m_AC;
-    int m_B0;
-    int m_B4;
-    int m_B8;
-    int m_BC[2]; // the players' tiles
-    int m_C4[2]; // and the others'
-    int m_CC[2];
-    int m_D4[2];
-    int m_DC[2];
-    u8 m_E4[0xC];
-    u8 m_F0[0x200];
-    void *m_2F0;
-    int m_2F4;
-    u8 m_2F8[4];
-    int m_2FC;
-    u8 m_300[4];
-    int m_304;
-    void *m_308;
-    u8 m_30C[4];
-    void *m_310[2];
-    u8 m_318[0x30];
-    int m_348;
-    int m_34C;
-    u8 m_350[4];
-    int m_354;
-    int m_358;
-    int m_35C;
-    Pair27 m_360[2];
-    Race27 *m_378;
-    int m_37C;
-    u8 m_380[4];
-    int m_384, m_388, m_38C, m_390, m_394, m_398;
-    u8 m_39C[0x44];
-    int m_3E0, m_3E4, m_3E8, m_3EC, m_3F0, m_3F4;
-    int m_3F8[2];
-    int m_400[2];
-    int m_408[2];
-    int m_410[2];
-    int m_418[2];
-    int m_420[2];
-    int m_428[2];
-    int m_430[2];
-    u8 m_438[4];
-    void *m_43C[2];
-    void *m_444[3];
-    int m_450;
-    int m_454;
-    int m_458, m_45C, m_460, m_464;
-    u8 m_468[0xC];
-    int m_474[2];
-    int m_47C;
-    int m_480;
-    int m_484;
-    u8 m_488[0xC];
-    int m_494;
-    u8 m_498[4];
-    Elem27 m_49C[2];
-    Elem27 m_7A4[3];
-    u8 m_C30[0x2C]; // chunk_56's object
-    int m_C5C;
-    void *m_C60;
-    u8 m_C64[4];
-    int m_C68;
-    u8 m_C6C[4];
-    struct Cam27 *m_C70;
-    Part27 m_C74[2];
 };
 
 // What the object's m_C70 points at
@@ -199,35 +81,33 @@ struct Obj27b {
 
 extern int D_800CABC0;
 extern u8 D_800C5CC8[]; // vtables
-extern ModuleVtEntry D_800C5E50[];
 extern int D_800D5F6C;
 extern int D_800D5F40;
 extern int D_800D5FC8;
 extern int D_800D4898;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
-int func_80044DB8(Obj27 *o);
-void func_80044F34(Obj27 *o);
+int func_80044DB8(CModuleKeep *o);
+void func_80044F34(CModuleKeep *o);
 void func_8003B850(void *a, int s);
 void func_8003B734(void *a, int b, int c);
 int func_80045168(void *a, int b, int c, int d, ...);
-void func_8001D180(Elem27 *e, int f);
 void func_800816B4(void *p, int f);
 void func_8006BE10(void *p, int f);
 void func_800A0248(void *p);
-void func_80050850(Race27 *r, int a);
+void func_80050850(Race *r, int a);
 void func_800A12C4(int *a);
 int func_800A0D48(int *a);
-int func_8004B900(Obj27 *o, int a);
-int func_8004B844(Obj27 *o, int a);
-int func_80044F9C(Obj27 *o, int a, int b, ...);
+int func_8004B900(CModuleMr3 *o, int a);
+int func_8004B844(CModuleMr3 *o, int a);
+int func_80044F9C(CModuleKeep *o, int a, int b, ...);
 void func_80087900(struct Set27 *s, int a, int b);
 int func_800B5A1C(void);
 int printf(const char *fmt, ...);
 int func_8003D60C(void *a); // the display's hook, given the stage (chunk_22's)
 extern char D_800C5BDC[];
-int func_80048824(Obj27 *o);
-void func_800481E0(Obj27 *o);
+int func_80048824(CModuleMenu *o);
+void func_800481E0(CModuleMenu *o);
 struct Buf27; // chunk_58's buffer
 // What D_800C9CEC points at: a buffer at 0x120
 struct Snd27 {
@@ -244,56 +124,52 @@ extern Snd27 *D_800C9CEC;
 extern void *D_800C5868;
 extern int D_800C89E8;
 extern int D_800D5FCC[2]; // and D_800D5FD0
-extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;
+extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern char D_800C5BB8[], D_800C5BC8[];
 void func_800A67E8(int a);
 void func_8006C82C(void);
 void func_80086EC0(void *b);
 void func_80086E7C(void *b, int f);
 void __builtin_delete(void *p);
-void func_800AFC0C(int a, Obj27 *o);
+void func_800AFC0C(int a, CModule *o);
 void func_8008107C(int a, int b);
 void func_8004BA04(int a);
 void func_8009D3B8(void);
 int func_800963BC(void);
-int func_80048EC4(Obj27 *o);
-void func_8001D1C4(Elem27 *e, void *slot);
-extern Elem27 D_800CA7D8;
-int func_800480EC(Obj27 *o);
-int func_8004818C(Obj27 *o);
-int func_8004845C(Obj27 *o);
-void func_800487D0(Obj27 *o);
-void func_80048980(Obj27 *o);
+int func_80048EC4(CModuleMr3 *o);
+extern Racer D_800CA7D8;
+int func_800480EC(CModuleMenu *o);
+int func_8004818C(CModuleMenu *o);
+int func_8004845C(CModuleMenu *o);
+void func_800487D0(CModuleMenu *o);
+void func_80048980(CModuleMenu *o);
 void func_800489E4(Obj27b *o, int f);
 void func_80048A04(Obj27b *o, int f);
 void func_80048CF4(int a, int b, int *p, int v);
-void func_80048CFC(Obj27 *o);
-void func_80048DD0(Obj27 *o, int f);
-int func_800490C8(Obj27 *o);
+void func_80048CFC(CModuleMr3 *o);
+int func_800490C8(CModuleMr3 *o);
 extern int D_800D5F64, D_800D5F68, D_800D49EC, D_800D49E8;
 extern int D_800D496C, D_800D4970, D_800D5F50, D_800D5F54;
 extern int D_800C57EC[], D_800C57F8[];
 extern int D_800CB2C0;
-void func_80044DFC(Obj27 *o);
-void func_8003BF0C(Stage27 *s);
-void func_8003E3AC(Stage27 *s);
+void func_80044DFC(CModuleKeep *o);
+void func_8003BF0C(Scene *s);
+void func_8003E3AC(Scene *s);
 int func_8004AC78(int a);
 void func_8004AEDC(void);
 int func_8004B480(void);
-int func_80048494(Obj27 *o);
-void *__builtin_new(int n);
+int func_80048494(CModuleMenu *o);
 void *func_8006AFEC(void *p);
 void func_8006B098(void *o, int n);
 void func_8006B128(void *o, int a);
-void func_8001D760(Elem27 *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i,
-                   int j);
+void func_8001D760(Racer *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i, int j);
 void BackdropSetView(void *v, int i, Screen *t, int a);
 void func_8008264C(void);
 void func_80069A88(void *p);
 void func_80069B24(void);
 extern s8 D_800C9D74;
 extern int D_800D49A0, D_800D49A4;
-int func_8004911C(Obj27 *o, int f);
+int func_8004911C(CModuleMr3 *o, int f);
 }
 
 #endif

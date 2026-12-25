@@ -98,17 +98,15 @@ extern char D_800C59BC[], D_800C59C8[], D_800C59D4[], D_800C59E4[], D_800C59F0[]
 extern char D_800C59F8[], D_800C5A0C[], D_800C5A20[], D_800C5A30[], D_800C5A40[];
 extern char D_800C5A50[], D_800C5A68[];
 extern VtEntry27 D_800C87B4[], D_800C5CB8[];
-void func_80044D0C(Obj27 *o, int *a);
-void func_80046B78(Obj27 *o);
-void func_80046870(Obj27 *o, int f);
-void func_80046C40(Obj27 *o);
+void func_80044D0C(CModuleKeep *o, int *a);
+void func_80046B78(CModuleMenu *o);
+void func_80046870(CModuleMenu *o, int f);
+void func_80046C40(CModuleMenu *o);
 Anim27 *func_800774E4(void *p);
 Anim27 *func_80074534(void *p);
 Anim27 *func_80076468(void *p);
 Anim27 *func_800765B4(void *p);
 Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
-Cob27 *func_800180F4(void *p);
-Cob27 *func_80018130(void *p);
 Cob27 *func_8001816C(void *p);
 void *memset(void *p, int c, unsigned int n);
 void Clear27(void *p, int c, unsigned int n) asm("memset");
@@ -128,7 +126,7 @@ void func_800A0884(void *p);
 void func_800AFB98(int n);
 void func_800A6788(int a, int b);
 void *__builtin_vec_new(unsigned int n);
-int func_80046F2C(Obj27 *o, int *a);
+int func_80046F2C(CModuleMenu *o, int *a);
 }
 
 // An object deleted through its virtual destructor
@@ -180,7 +178,7 @@ static inline int Lang27(void) {
 #ifdef NON_MATCHING
 /* The menus set up: the classes' vtables given to the menus' module, the
  * module loaded, the sounds' tables, the stage's tables. */
-int func_80046F2C(Obj27 *o, int *a) {
+int func_80046F2C(CModuleMenu *o, int *a) {
     Syms27 syms;
     int dbg;
     Anim27 *an0, *an1, *an2, *an3;
@@ -208,8 +206,8 @@ int func_80046F2C(Obj27 *o, int *a) {
     an2 = func_80076468(__builtin_new(0xA0));
     an3 = func_800765B4(__builtin_new(0x48));
     c0 = CobjetCtor27(__builtin_new(0x54));
-    c1 = func_800180F4(__builtin_new(0x60));
-    c2 = func_80018130(__builtin_new(0x58));
+    c1 = (Cob27 *)func_800180F4((Cobjet *)__builtin_new(0x60));
+    c2 = (Cob27 *)func_80018130((Cobjet *)__builtin_new(0x58));
     c3 = func_8001816C(__builtin_new(0x74));
     c4 = Fonts27((Cob27 *)__builtin_new(0x5C));
     c5 = EnvMap27((Cob27 *)__builtin_new(0x58));
@@ -325,7 +323,7 @@ int func_80046F2C(Obj27 *o, int *a) {
     func_8003F740(o->m_A4);
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
-    gModels = (int)o->m_78;
+    gModels = o->m_78;
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     func_80046870(o, 2);
@@ -405,7 +403,7 @@ done:
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", func_80046F2C);
 #endif
 
-int func_800480EC(Obj27 *o) {
+int func_800480EC(CModuleMenu *o) {
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
     int r = VCALL1(o, 20, 1);
 
@@ -415,7 +413,7 @@ int func_800480EC(Obj27 *o) {
     return r;
 }
 
-int func_8004818C(Obj27 *o) {
+int func_8004818C(CModuleMenu *o) {
     int v = VCALL(o, 21);
     int r = 0;
 
@@ -426,9 +424,9 @@ int func_8004818C(Obj27 *o) {
 }
 
 /* The race over: what it made freed, the settings kept. */
-void func_800481E0(Obj27 *o) {
+void func_800481E0(CModuleMenu *o) {
     Snd27 *b;
-    Stage27 *a;
+    Scene *a;
 
     func_800A67E8(0);
     func_8006C82C();
@@ -486,7 +484,7 @@ void func_800481E0(Obj27 *o) {
     func_800963BC();
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
-    gModels = (int)o->m_78;
+    gModels = o->m_78;
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     if (o->m_B8) {
@@ -497,7 +495,7 @@ void func_800481E0(Obj27 *o) {
     }
 }
 
-int func_8004845C(Obj27 *o) {
+int func_8004845C(CModuleMenu *o) {
     func_80044DB8(o);
     func_8003B850(o->m_A4, o->m_display);
     return 1;
@@ -507,13 +505,13 @@ int func_8004845C(Obj27 *o) {
 // The demo index's clamp, stored to D_800D5F64 before the two tables are read into locals (as the original), is an if (v >= 0) around the upper bound, the stage read through a local, func_8004AC78 declared int as its definition; the store to D_800D5F64 in a do { } while (0) and func_8004B480 declared int (as chunk_29 has it; its definition is void) gave the global load after the call the original's $v1. The two tables declared 8 bytes long (-G8 small data: the index added before each address, as the original) put the addresses in the original's order. Left (8 off, from 14): their registers, the scaled index in $v0 where the original shifts it in place in $v1.
 extern int D_800C57ECs[2] __asm__("D_800C57EC");
 extern int D_800C57F8s[2] __asm__("D_800C57F8");
-int func_80048494(Obj27 *o) {
+int func_80048494(CModuleMenu *o) {
     int s;
 
     func_80044DFC(o);
     func_8003BF0C(o->m_A4);
     {
-        Stage27 *a = o->m_A4;
+        Scene *a = o->m_A4;
 
         a->m_04 = o->m_64;
         s = a->m_A90;
@@ -597,21 +595,21 @@ int func_80048494(Obj27 *o) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", func_80048494);
 #endif
 
-void func_800487D0(Obj27 *o) {
+void func_800487D0(CModuleMenu *o) {
     func_80045168(&D_800CABC0, 0, -1, 1, o);
     if (o->m_A4) {
         func_8003B734(o->m_A4, 1, 1);
     }
 }
 
-int func_80048824(Obj27 *o) {
+int func_80048824(CModuleMenu *o) {
     int r = 0;
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
 
     if (p) {
         r = func_80044F9C(o, 1, 1);
         if (r) {
-            func_80087900(o->m_78, 0x3C, 0x3C);
+            func_80087900((struct Set27 *)o->m_78, 0x3C, 0x3C);
             if (p->m_08 == 6) {
                 int v;
                 int a;
@@ -638,7 +636,7 @@ int func_80048824(Obj27 *o) {
     return r;
 }
 
-void func_80048980(Obj27 *o) {
+void func_80048980(CModuleMenu *o) {
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
 
     if (p->m_08 == 6) {
@@ -660,30 +658,27 @@ void func_80048A04(Obj27b *o, int f) {
 }
 
 extern "C" {
-extern ModuleVtEntry D_800C5E50[];
 extern char D_800C5E30[];
 extern int D_800C71BC;
 void func_80069A28(void *p);
-void func_8001D108(Elem27 *e);
 void func_800815B0(void *p);
-void func_8006A7D8(Part27 *p);
+void func_8006A7D8(Mr3Part *p);
 void *func_8006BDDC(void *p);
 void func_8005F358(void *p);
 void *memset(void *p, int c, unsigned int n);
 void *__builtin_vec_new(unsigned int n);
-Obj27 *func_80048A2C(Obj27 *o);
 }
 
 /* The constructor: chunk_23's, the vtable, its members', then its fields. */
-Obj27 *func_80048A2C(Obj27 *o) {
+CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     int i;
     int k;
 
     CModuleKeepInit((CModuleKeep *)o);
-    o->m_vtable = D_800C5E50;
+    o->m_vtable = gCModuleMr3Vtable;
     func_80069A28(o->m_9C);
     {
-        Pair27 *p = o->m_360;
+        Mr3Pair *p = o->m_360;
         int n = 1;
 
         do {
@@ -692,7 +687,7 @@ Obj27 *func_80048A2C(Obj27 *o) {
         } while (--n != -1);
     }
     {
-        Elem27 *e = o->m_49C;
+        Racer *e = o->m_49C;
 
         i = 1;
         do {
@@ -701,7 +696,7 @@ Obj27 *func_80048A2C(Obj27 *o) {
         } while (--i != -1);
     }
     {
-        Elem27 *e = o->m_7A4;
+        Racer *e = o->m_7A4;
 
         i = 2;
         do {
@@ -711,7 +706,7 @@ Obj27 *func_80048A2C(Obj27 *o) {
     }
     func_800815B0(o->m_C30);
     {
-        Part27 *e = o->m_C74;
+        Mr3Part *e = o->m_C74;
 
         i = 1;
         do {
@@ -799,13 +794,13 @@ static inline int func_80048CFC_is8(void) {
     return D_800D5F40 == 8;
 }
 
-void func_80048CFC(Obj27 *o) {
+void func_80048CFC(CModuleMr3 *o) {
     if (D_800D5F6C == 0) {
-        if (o->m_378->m_1E3C) {
-            func_800A0248(o->m_378->m_1E3C);
+        if (o->m_race->m_1E3C) {
+            func_800A0248(o->m_race->m_1E3C);
         }
         if (func_80048CFC_is8() && D_800D5FC8 == -1) {
-            func_80050850(o->m_378, 0);
+            func_80050850(o->m_race, 0);
             func_800A12C4(&D_800D4898);
         }
         if (func_800A0D48(&D_800D4898)) {
@@ -821,10 +816,10 @@ void func_80048CFC(Obj27 *o) {
 
 /* The destructor: its members' destructors, last first, then chunk_23's. */
 /* The destructor: its members' destructors, last first, then chunk_23's. */
-void func_80048DD0(Obj27 *o, int f) {
-    Elem27 *e;
+void CModuleMr3Delete(CModuleMr3 *o, int f) {
+    Racer *e;
 
-    o->m_vtable = D_800C5E50;
+    o->m_vtable = gCModuleMr3Vtable;
     if (o->m_2F0) {
         __builtin_vec_delete(o->m_2F0);
         o->m_2F0 = 0;
@@ -850,7 +845,7 @@ void func_80048DD0(Obj27 *o, int f) {
 }
 
 /* Each racer given its tile's slot: the players', the race's, then the others'. */
-int func_80048EC4(Obj27 *o) {
+int func_80048EC4(CModuleMr3 *o) {
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
     int r = VCALL1(o, 20, 1);
 
@@ -859,19 +854,19 @@ int func_80048EC4(Obj27 *o) {
         int i;
         Screen *t;
 
-        if (o->m_378->m_00 & 0xA8) {
+        if (o->m_race->m_00 & 0xA8) {
             n = 2;
         }
         i = n - 1;
         do {
             t = (Screen *)VCALLD1(p, 14, o->m_BC[i]);
-            func_8001D1C4(&o->m_49C[i], &t->m_lens);
+            func_8001D1C4(&o->m_49C[i], (RacerSlot *)&t->m_lens);
             t->m_F0 = o->m_450;
             t->m_F4 = o->m_454;
             t->m_camera = (Camera *)o->m_43C[i];
             i--;
         } while (i >= 0);
-        func_8001D1C4(&D_800CA7D8, &ScreenListGet(&p->m_screens, o->m_BC[0])->m_lens);
+        func_8001D1C4(&D_800CA7D8, (RacerSlot *)&ScreenListGet(&p->m_screens, o->m_BC[0])->m_lens);
         for (i = 2; i >= 0; i--) {
             if (i < n || i == 2) {
                 if (i == 2) {
@@ -879,7 +874,7 @@ int func_80048EC4(Obj27 *o) {
                 } else {
                     t = (Screen *)VCALLD1(p, 14, o->m_C4[i]);
                 }
-                func_8001D1C4(&o->m_7A4[i], &t->m_lens);
+                func_8001D1C4(&o->m_7A4[i], (RacerSlot *)&t->m_lens);
                 t->m_camera = (Camera *)o->m_444[i];
             }
         }
@@ -887,7 +882,7 @@ int func_80048EC4(Obj27 *o) {
     return r;
 }
 
-int func_800490C8(Obj27 *o) {
+int func_800490C8(CModuleMr3 *o) {
     int v = VCALL(o, 21);
     int r = 0;
 

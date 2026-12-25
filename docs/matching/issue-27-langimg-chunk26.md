@@ -51,7 +51,7 @@ globals `D_800CAE60`, `D_800CAE74`, `D_800CAE80`, `D_800CAE84` and
 - **`void` virtual calls.** The calls at 0x30 and 0x38 and the deleting
   destructor's (0x08) matched declared `void`; the one at 0x30 declared
   `int` swapped `$v0` and `$v1` (chunk_45's technique).
-- **The constructor's stores.** `func_800467B8` matched in one of the
+- **The constructor's stores.** `__11CModuleMenu` matched in one of the
   orders of its first five stores (a script tried 60 of them).
 
 ## The functions
@@ -70,7 +70,7 @@ globals `D_800CAE60`, `D_800CAE74`, `D_800CAE80`, `D_800CAE84` and
 | `func_800464F4` | matches | arguments up to a 0 passed on as an array |
 | `func_80046564` | matches | the values' arrays freed or made |
 | `func_8004673C`, `func_80046778` | match | a counter decremented and incremented |
-| `func_800467B8`, `func_80046848` | match | the constructor and destructor |
+| `__11CModuleMenu`, `_._11CModuleMenu` | match | the constructor and destructor |
 | `func_80046870` | matches | a name passed on, the stage set up from the race's settings |
 | `func_80046A74` | matches | the stage given the race's settings |
 | `func_80046B78` | matches | a flag set from several globals |

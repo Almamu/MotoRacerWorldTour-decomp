@@ -1,7 +1,7 @@
 #include "common.h"
 #include "stdarg.h"
 #include "langimg/display.h"
-#include "langimg/module.h"
+#include "langimg/mr3.h"
 #include "langimg/timer.h"
 
 /* What runs the modules (module.h): the list of them, their messages and
@@ -16,11 +16,11 @@ struct VtEntry26 {
     int (*m_func)(void *self);
 };
 
-struct Stage26;
+struct Scene;
 struct Lists26;
 
 // A stage (chunk_23's), what m_A4 points at
-struct Stage26 {
+struct Scene {
     u8 m_00[0x90];
     int m_90;
     int m_94[9];
@@ -50,15 +50,6 @@ struct Node26 {
     Node26 *m_next;
     Node26 *m_prev;
     CModule *m_obj;
-};
-
-// The menu's module (CModuleMenu, 0xD4 bytes; chunk_27 has its other methods)
-struct CModuleMenu : CModuleKeep {
-    u8 m_84[0x1C];
-    int m_A0;
-    Stage26 *m_A4;
-    u8 m_A8[4];
-    int m_AC, m_B0, m_B4, m_B8, m_BC;
 };
 
 // The object holding the list
@@ -115,8 +106,8 @@ struct Arrs26 {
 
 extern int D_800CAE88; // how many hold the sound
 extern int D_800CABC0;
-extern u8 D_800C5BF0[], D_800C5CD8[]; // vtables
-extern char D_800C5804[];             // the default name
+extern u8 D_800C5CD8[];
+extern char D_800C5804[]; // the default name
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
 void func_8004506C(int *a, int b);
@@ -134,8 +125,6 @@ void func_8004642C(Arrs26 *a, int f);
 void func_800464F4(Owner26 *o, Lists26 *first, ...);
 void func_8004673C(void);
 void func_80046778(void);
-CModuleMenu *func_800467B8(CModuleMenu *o);
-void func_80046848(CModuleMenu *o, int f);
 void func_80046A74(CModuleMenu *o);
 void func_80046870(CModuleMenu *o, int f);
 extern int D_800C8D8C;
@@ -186,11 +175,6 @@ struct Msg26 {
     int m_2C;
     int m_30[8];
 };
-
-extern "C" {
-CModule *func_80048A2C(void *p);
-CModule *func_800404D0(void *p);
-}
 
 /* The messages run, pass by pass, until none is left in a pass; then the
  * values' lists told. */
@@ -252,13 +236,13 @@ int func_800452BC(Owner26 *o) {
 
                     switch (m->m_18) {
                     case 0x10:
-                        x = func_80048A2C(__builtin_new(0xD0C));
+                        x = CModuleMr3Init((CModuleMr3 *)__builtin_new(0xD0C));
                         break;
                     case 0x11:
-                        x = func_800467B8((CModuleMenu *)__builtin_new(0xD4));
+                        x = CModuleMenuInit((CModuleMenu *)__builtin_new(0xD4));
                         break;
                     case 0x12:
-                        x = func_800404D0(__builtin_new(0x174));
+                        x = CModuleGameMenuInit((CModuleGameMenu *)__builtin_new(0x174));
                         break;
                     }
                     k = -1;
@@ -887,9 +871,9 @@ void func_80046778(void) {
     }
 }
 
-CModuleMenu *func_800467B8(CModuleMenu *o) {
+CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
     CModuleKeepInit(o);
-    o->m_vtable = (ModuleVtEntry *)D_800C5BF0;
+    o->m_vtable = gCModuleMenuVtable;
     o->m_life = -1;
     o->m_display = -1;
     o->m_kind = 0x11;
@@ -900,14 +884,14 @@ CModuleMenu *func_800467B8(CModuleMenu *o) {
     o->m_B0 = 0;
     o->m_B4 = 1;
     o->m_B8 = 0;
-    o->m_BC = 0;
+    o->m_BC[0] = 0;
     o->m_00 |= 0x80;
     CModuleSetName(o, D_800C5804);
     return o;
 }
 
-void func_80046848(CModuleMenu *o, int f) {
-    o->m_vtable = (ModuleVtEntry *)D_800C5BF0;
+void CModuleMenuDelete(CModuleMenu *o, int f) {
+    o->m_vtable = gCModuleMenuVtable;
     CModuleDelete(o, f);
 }
 
@@ -921,7 +905,7 @@ void func_80046870(CModuleMenu *o, int f) {
     }
     if (f & 2) {
         int v;
-        Stage26 *st;
+        Scene *st;
 
         func_80046A74(o);
         func_8007F2AC(D_800CC030.m_C0, (u16)func_800955C4(D_800C8D8C, D_800C5850), 0x15E);
@@ -1011,7 +995,7 @@ struct Word26 {
 extern Word26 D_800D5F0C_s asm("D_800D5F0C");
 extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, D_800D4914;
 void func_800A6788(int a, int b);
-int func_8003CBA0(Stage26 *s, char *name, int a); // declared int: $v1 for the 1 after it
+int func_8003CBA0(Scene *s, char *name, int a); // declared int: $v1 for the 1 after it
 }
 
 /* The race's display set from the settings, then the name shown. */

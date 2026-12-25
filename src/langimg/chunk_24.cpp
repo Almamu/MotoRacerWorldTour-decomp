@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/mr3.h"
 #include "langimg/strutil.h"
 #include "langimg/module.h"
 #include "langimg/timer.h"
@@ -47,7 +48,7 @@ struct Def24 {
     u8 m_04[0x2A];
     u8 m_2E;
     u8 m_2F[9];
-    void *m_38;
+    CobjetList *m_38;
     u8 m_3C[0x10];
     Group24 *m_4C;
 };
@@ -57,7 +58,7 @@ struct Obj24 {
     unsigned m_10 : 4;
 };
 // A scene (chunk_23's Scene)
-struct Scene24 {
+struct Scene {
     u8 m_00[0xA80];
     Def24 *m_A80;
     Def24 *m_A84;
@@ -138,29 +139,6 @@ struct Run24 {
     u8 m_1E25[0x17];
     Slot24 *m_1E3C;
 };
-// The race (chunk_23's NamedOwner)
-struct Owner24 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x2FC];
-    int m_304;
-};
-// The game menu's module (chunk_23's)
-struct Named24 : CModuleKeep {
-    u8 m_84[0x1C];
-    Scene24 *m_A0;
-    u8 m_A4[0x94];
-    Owner24 *m_138;
-    int m_13C;
-    u8 m_140;
-    s8 m_141;
-    u8 m_142[6];
-    int m_148;
-    u8 m_14C[4];
-    int m_150;
-    int m_154;
-    int m_158;
-};
 
 extern int D_800D489C;
 extern char D_800C4FF8[];
@@ -211,32 +189,31 @@ extern char D_800C50A8[];
 extern char D_800C5174[];
 
 int sprintf(char *buf, const char *fmt, ...);
-Entry24 *func_80017E10(void *l, const char *name, int len);
 int func_800A0078(char *d, char *s);
-void func_8003CD30(Scene24 *s);
-Def24 *func_8003CBA0(Scene24 *s, const char *name, int dec);
+void func_8003CD30(Scene *s);
+Def24 *func_8003CBA0(Scene *s, const char *name, int dec);
 void func_8006F7D4(void);
-Entry24 *func_800401FC(Named24 *o, Def24 *d, Entry24 *e, const char *s, ...);
-Def24 *func_8003CB24(Scene24 *s, const char *name);
+Entry24 *func_800401FC(CModuleGameMenu *o, Def24 *d, Entry24 *e, const char *s, ...);
+Def24 *func_8003CB24(Scene *s, const char *name);
 int func_8003A9F4(Def24 *d, const char *name, int on, int x);
 int func_80044AFC(void *p, int x);
-Entry24 *func_80040234(Named24 *o, Def24 *d, Entry24 *e, int x);
+Entry24 *func_80040234(CModuleGameMenu *o, Def24 *d, Entry24 *e, int x);
 void *memset(void *p, int c, unsigned int n);
-char *func_8005C424(Owner24 *w, int x);
+char *func_8005C424(CModuleMr3 *w, int x);
 Obj24 *func_8003A86C(Def24 *d, const char *name);
-void func_800402D0(Named24 *o, Def24 *d, const char *name, int x);
+void func_800402D0(CModuleGameMenu *o, Def24 *d, const char *name, int x);
 
 int func_8004184C(void);
 int func_80041854(void);
-void func_8004185C(Named24 *o, Run24 *r);
-void func_80041E10(Named24 *o, Run24 *r);
-void func_80041F24(Named24 *o, Run24 *r, Def24 *d);
-void func_800424E0(Named24 *o, Run24 *r, Def24 *d);
-void func_80042944(Named24 *o, Run24 *r, Def24 *d);
-void func_80042A30(Named24 *o, Run24 *r, Def24 *d);
-void func_80042CF4(Named24 *o, char *name, int idx);
-void func_80042FC0(Named24 *o, char *name, int idx);
-void func_80042FF0(Named24 *o, char *name, int x, int y, int e, int force, int g);
+void func_8004185C(CModuleGameMenu *o, Run24 *r);
+void func_80041E10(CModuleGameMenu *o, Run24 *r);
+void func_80041F24(CModuleGameMenu *o, Run24 *r, Def24 *d);
+void func_800424E0(CModuleGameMenu *o, Run24 *r, Def24 *d);
+void func_80042944(CModuleGameMenu *o, Run24 *r, Def24 *d);
+void func_80042A30(CModuleGameMenu *o, Run24 *r, Def24 *d);
+void func_80042CF4(CModuleGameMenu *o, char *name, int idx);
+void func_80042FC0(CModuleGameMenu *o, char *name, int idx);
+void func_80042FF0(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
 int func_80043150(const void *a, const void *b);
 }
 
@@ -249,10 +226,10 @@ int func_80041854(void) {
 }
 
 // The results screen: each line's place, name, flag and time, then the best lap's.
-void func_8004185C(Named24 *o, Run24 *r) {
+void func_8004185C(CModuleGameMenu *o, Run24 *r) {
     char buf[16];
     int mn, sec, cs;
-    Scene24 *s;
+    Scene *s;
     ModuleVtEntry *v;
     Result24 *res;
     int f;
@@ -260,7 +237,7 @@ void func_8004185C(Named24 *o, Run24 *r) {
     func_8006F7D4();
     D_800D11B0 = 0;
     o->m_13C = 3;
-    if (func_80044AFC(o->m_A4 + 4, 0)) {
+    if (func_80044AFC(o->m_A8, 0)) {
         s = o->m_A0;
         o->m_13C = 3;
         s->m_A90 = 0;
@@ -279,7 +256,7 @@ void func_8004185C(Named24 *o, Run24 *r) {
         if (res) {
             Def24 *d = func_8003CB24(o->m_A0, D_800C4FF8);
             Entry24 *e;
-            Entry24 *c = func_80017E10(d->m_38, D_800C5004, -1);
+            Entry24 *c = (Entry24 *)func_80017E10(d->m_38, D_800C5004, -1);
             ResultLine24 *l;
             EntryData24 *t;
             int i, on;
@@ -295,11 +272,11 @@ void func_8004185C(Named24 *o, Run24 *r) {
                 l = &res->m_lines[i];
                 on = l->m_08 != -1;
                 sprintf(buf, D_800C5010, i + 1);
-                t = func_80017E10(d->m_38, buf, -1)->m_10;
+                t = ((Entry24 *)func_80017E10(d->m_38, buf, -1))->m_10;
                 t->m_0C[1] = 0;
                 t->m_0C[0] = i + '1';
                 sprintf(buf, D_800C501C, i + 1);
-                e = func_80017E10(d->m_38, buf, -1);
+                e = (Entry24 *)func_80017E10(d->m_38, buf, -1);
                 e->m_10->m_0C = (char *)l->m_name;
                 if (l->m_name[0]) {
                     e->m_04f.m_flags |= 2;
@@ -309,7 +286,7 @@ void func_8004185C(Named24 *o, Run24 *r) {
                 sprintf(buf, D_800C502C, i + 1);
                 func_8003A9F4(d, buf, on, 1);
                 sprintf(buf, D_800C5034, i + 1);
-                e = func_80017E10(d->m_38, buf, -1);
+                e = (Entry24 *)func_80017E10(d->m_38, buf, -1);
                 if (res->m_00) {
                     if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
                         func_800401FC(o, d, e, D_800C5044, mn, sec, cs)->m_04f.m_flags |= 2;
@@ -329,7 +306,7 @@ void func_8004185C(Named24 *o, Run24 *r) {
             l = &res->m_lines[5];
             on = l->m_08 != -1;
             memcpy(buf, D_800C5064, 9);
-            e = func_80017E10(d->m_38, buf, strlen(buf));
+            e = (Entry24 *)func_80017E10(d->m_38, buf, strlen(buf));
             t = e->m_10;
             if (!res->m_00 || D_800D5F40 == 2) {
                 e->m_04f.m_flags &= ~2;
@@ -339,7 +316,7 @@ void func_8004185C(Named24 *o, Run24 *r) {
             t->m_0C = (char *)l->m_name;
             func_8003A9F4(d, D_800C5070, on, 1);
             memcpy(buf, D_800C5078, 8);
-            e = func_80017E10(d->m_38, buf, strlen(buf));
+            e = (Entry24 *)func_80017E10(d->m_38, buf, strlen(buf));
             if (res->m_00 && D_800D5F40 != 2) {
                 e->m_04f.m_flags |= 2;
                 if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
@@ -350,7 +327,7 @@ void func_8004185C(Named24 *o, Run24 *r) {
             } else {
                 e->m_04f.m_flags &= ~2;
             }
-            e = func_80017E10(d->m_38, D_800C5080, -1);
+            e = (Entry24 *)func_80017E10(d->m_38, D_800C5080, -1);
             if (!res->m_00 || D_800D5F40 == 2) {
                 e->m_04f.m_flags &= ~2;
             } else {
@@ -366,8 +343,8 @@ void func_8004185C(Named24 *o, Run24 *r) {
     o->m_13C = 0;
 }
 
-void func_80041E10(Named24 *o, Run24 *r) {
-    Scene24 *s = o->m_A0;
+void func_80041E10(CModuleGameMenu *o, Run24 *r) {
+    Scene *s = o->m_A0;
     Def24 *d;
 
     if (s->m_A90 == 1 || s->m_A90 == 4) {
@@ -389,7 +366,7 @@ void func_80041E10(Named24 *o, Run24 *r) {
 }
 
 // The race's summary: the place, the time and the best lap.
-void func_80041F24(Named24 *o, Run24 *r, Def24 *d) {
+void func_80041F24(CModuleGameMenu *o, Run24 *r, Def24 *d) {
     int f[3];
     char buf[16];
     Entry24 *pl, *tm, *bl, *pn, *tn, *bn;
@@ -397,12 +374,12 @@ void func_80041F24(Named24 *o, Run24 *r, Def24 *d) {
     int k;
 
     memset(f, 0, sizeof(f));
-    pl = func_80017E10(d->m_38, D_800C50B4, -1);
-    tm = func_80017E10(d->m_38, D_800C50C4, -1);
-    bl = func_80017E10(d->m_38, D_800C50D4, -1);
-    pn = func_80017E10(d->m_38, D_800C50E4, -1);
-    tn = func_80017E10(d->m_38, D_800C50F4, -1);
-    bn = func_80017E10(d->m_38, D_800C5104, -1);
+    pl = (Entry24 *)func_80017E10(d->m_38, D_800C50B4, -1);
+    tm = (Entry24 *)func_80017E10(d->m_38, D_800C50C4, -1);
+    bl = (Entry24 *)func_80017E10(d->m_38, D_800C50D4, -1);
+    pn = (Entry24 *)func_80017E10(d->m_38, D_800C50E4, -1);
+    tn = (Entry24 *)func_80017E10(d->m_38, D_800C50F4, -1);
+    bn = (Entry24 *)func_80017E10(d->m_38, D_800C5104, -1);
     pl->m_04f.m_flags &= ~2;
     tm->m_04f.m_flags &= ~2;
     bl->m_04f.m_flags &= ~2;
@@ -477,8 +454,8 @@ void func_80041F24(Named24 *o, Run24 *r, Def24 *d) {
         }
     }
     {
-        Entry24 *a = func_80017E10(d->m_38, D_800C5120, -1);
-        Entry24 *c = func_80017E10(d->m_38, D_800C512C, -1);
+        Entry24 *a = (Entry24 *)func_80017E10(d->m_38, D_800C5120, -1);
+        Entry24 *c = (Entry24 *)func_80017E10(d->m_38, D_800C512C, -1);
 
         if (f[0]) {
             a->m_04 |= 2;
@@ -494,7 +471,7 @@ void func_80041F24(Named24 *o, Run24 *r, Def24 *d) {
  * one test (`w->m_304 || state == 3`, the time chosen by a ternary on the same flag), the
  * states as an if/else chain, and the kind compared through a (short) cast (as an int
  * bitfield compare GCC masks it with andi; the original shifts it out). */
-void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
+void func_800424E0(CModuleGameMenu *o, Run24 *r, Def24 *d) {
     char buf[16];
     int i;
 
@@ -509,7 +486,7 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
             b = &r->m_2E8[k];
         }
         sprintf(buf, D_800C5138, i + 1);
-        e = func_80017E10(d->m_38, buf, -1);
+        e = (Entry24 *)func_80017E10(d->m_38, buf, -1);
         on = b;
         if (on) {
             e->m_04f.m_flags |= 2;
@@ -517,7 +494,7 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
             e->m_04f.m_flags &= ~2;
         }
         sprintf(buf, D_800C5010, i + 1);
-        e = func_80017E10(d->m_38, buf, -1);
+        e = (Entry24 *)func_80017E10(d->m_38, buf, -1);
         ed = e->m_10;
         if (on) {
             ed->m_0C[1] = 0;
@@ -528,7 +505,7 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
             e->m_04f.m_flags &= ~2;
         }
         sprintf(buf, D_800C501C, i + 1);
-        e = func_80017E10(d->m_38, buf, -1);
+        e = (Entry24 *)func_80017E10(d->m_38, buf, -1);
         if (on) {
             func_800401FC(o, d, e, b->m_48);
             e->m_0C = 0xFFFFFF;
@@ -542,9 +519,9 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
             e->m_04f.m_flags &= ~2;
         }
         sprintf(buf, D_800C5034, i + 1);
-        e = func_80017E10(d->m_38, buf, -1);
+        e = (Entry24 *)func_80017E10(d->m_38, buf, -1);
         if (on) {
-            Owner24 *w = o->m_138;
+            CModuleMr3 *w = o->m_138;
             int t;
 
             if (w->m_304 || b->m_00b[1] == 3) {
@@ -592,7 +569,7 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
     }
 }
 
-void func_80042944(Named24 *o, Run24 *r, Def24 *d) {
+void func_80042944(CModuleGameMenu *o, Run24 *r, Def24 *d) {
     char buf[16];
     Slot24 *base = r->m_1E3C;
     char *name = base->m_08;
@@ -603,18 +580,18 @@ void func_80042944(Named24 *o, Run24 *r, Def24 *d) {
     for (i = 0; i < 5; i++) {
         if (id && *id != -1) {
             sprintf(buf, D_800C501C, i + 1);
-            e = func_80017E10(d->m_38, buf, -1);
+            e = (Entry24 *)func_80017E10(d->m_38, buf, -1);
             func_800A0078(name, e->m_10->m_0C);
         }
         name += 12;
         id += 3;
     }
-    e = func_80017E10(d->m_38, D_800C5174, -1);
+    e = (Entry24 *)func_80017E10(d->m_38, D_800C5174, -1);
     func_800A0078((char *)base + 0x44, e->m_10->m_0C);
 }
 
 // Each of the five places' lines: the bike's name, its place digit and its time. The kind's test picks between two identical calls: GCC cross-jumps them after reload and the test's sll/sra stay, as in the original.
-void func_80042A30(Named24 *o, Run24 *r, Def24 *d) {
+void func_80042A30(CModuleGameMenu *o, Run24 *r, Def24 *d) {
     char buf[16];
     int i;
 
@@ -644,7 +621,7 @@ void func_80042A30(Named24 *o, Run24 *r, Def24 *d) {
             on = t->m_00[2] != 0;
         }
         sprintf(buf, D_800C501C, i + 1);
-        e = func_80017E10(d->m_38, buf, -1);
+        e = (Entry24 *)func_80017E10(d->m_38, buf, -1);
         ed = e->m_10;
         if (on) {
             e->m_04f.m_flags |= 2;
@@ -658,7 +635,7 @@ void func_80042A30(Named24 *o, Run24 *r, Def24 *d) {
         }
         on = on && ((s8 *)ed->m_0C)[0];
         sprintf(buf, D_800C5010, i + 1);
-        e = func_80017E10(d->m_38, buf, -1);
+        e = (Entry24 *)func_80017E10(d->m_38, buf, -1);
         ed = e->m_10;
         ed->m_0C[1] = 0;
         if (on && k != -1) {
@@ -668,7 +645,7 @@ void func_80042A30(Named24 *o, Run24 *r, Def24 *d) {
             e->m_04f.m_flags &= ~2;
         }
         sprintf(buf, D_800C5034, i + 1);
-        e = func_80017E10(d->m_38, buf, -1);
+        e = (Entry24 *)func_80017E10(d->m_38, buf, -1);
         if (on && b) {
             e->m_04f.m_flags |= 2;
             func_800401FC(o, d, e, D_800C5184, b->m_0C);
@@ -678,10 +655,10 @@ void func_80042A30(Named24 *o, Run24 *r, Def24 *d) {
     }
 }
 
-void func_80042CF4(Named24 *o, char *name, int idx) {
+void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
     Def24 *d;
     Entry24 *a, *b;
-    Scene24 *s;
+    Scene *s;
     ModuleVtEntry *v;
     int f;
 
@@ -690,8 +667,8 @@ void func_80042CF4(Named24 *o, char *name, int idx) {
     if (!d) {
         return;
     }
-    a = func_80017E10(d->m_38, D_800C5188, -1);
-    b = func_80017E10(d->m_38, D_800C5194, -1);
+    a = (Entry24 *)func_80017E10(d->m_38, D_800C5188, -1);
+    b = (Entry24 *)func_80017E10(d->m_38, D_800C5194, -1);
     if (b) {
         if (a) {
             if (D_800D5F40 == 8) {
@@ -755,15 +732,15 @@ void func_80042CF4(Named24 *o, char *name, int idx) {
     ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
 }
 
-void func_80042FC0(Named24 *o, char *name, int idx) {
+void func_80042FC0(CModuleGameMenu *o, char *name, int idx) {
     func_80042CF4(o, name, idx);
     o->m_13C = 1;
     func_8006F7D4();
 }
 
 /* As func_80042CF4, from outside: skipped within 2000 of the last one (unless forced) or while busy. */
-void func_80042FF0(Named24 *o, char *name, int x, int y, int e, int force, int g) {
-    Scene24 *s;
+void func_80042FF0(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g) {
+    Scene *s;
     ModuleVtEntry *v;
     int f, b;
     int on;

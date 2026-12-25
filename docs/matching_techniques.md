@@ -901,7 +901,7 @@ at each position.
   difference moved after the division and the constant's `lui` into the
   delay slot of the branch before (two instructions short).
 - **A store written later than the scheduler puts it.** chunk_23's
-  `func_800404D0` stores -1 to four fields, then zeroes others. Written
+  `__15CModuleGameMenu` stores -1 to four fields, then zeroes others. Written
   with the other -1s, `o->m_168 = -1;` kept the -1's pseudo born early,
   and it took `$v0` before the table's address could; written after the
   zeroed fields, the scheduler still moves the store back among the -1s
@@ -4049,7 +4049,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `extern void CobjetDtor(Cobjet *, int) asm("_._6Cobjet");` (chunk_03's
   subclasses), and a virtual call through the vtable entry
   (`{ short delta; short index; void (*func)(); }`, `DRAW_SET`).
-- **A constructor's member arrays by hand.** chunk_27's `func_80048A2C`
+- **A constructor's member arrays by hand.** chunk_27's `__10CModuleMr3`
   constructs its member arrays as GCC does, a count from `n - 1` down to
   -1: `k = n - 1; do { ctor(p); p++; } while (--k != -1);`, each loop
   with a counter of its own (one shared counter took a saved register).

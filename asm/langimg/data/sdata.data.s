@@ -1115,9 +1115,9 @@ dlabel _vt.7CModule
     /* B3760 800C4F50 00000000 */ .word 0x00000000
     /* B3764 800C4F54 E4FE0380 */ .word func_8003FEE4
     /* B3768 800C4F58 00000000 */ .word 0x00000000
-    /* B376C 800C4F5C 5CFE0380 */ .word func_8003FE5C
+    /* B376C 800C4F5C 5CFE0380 */ .word SetActive__7CModulei
     /* B3770 800C4F60 00000000 */ .word 0x00000000
-    /* B3774 800C4F64 C4FE0380 */ .word func_8003FEC4
+    /* B3774 800C4F64 C4FE0380 */ .word SetVisible__7CModulei
     /* B3778 800C4F68 00000000 */ .word 0x00000000
     /* B377C 800C4F6C 78FE0380 */ .word func_8003FE78
 enddlabel _vt.7CModule
@@ -1907,13 +1907,13 @@ dlabel D_800C53D4
 .align 2
 enddlabel D_800C53D4
 
-nonmatching D_800C53E8
+nonmatching _vt.15CModuleGameMenu
 
-dlabel D_800C53E8
+dlabel _vt.15CModuleGameMenu
     /* B3BF8 800C53E8 00000000 */ .word 0x00000000
     /* B3BFC 800C53EC 00000000 */ .word 0x00000000
     /* B3C00 800C53F0 00000000 */ .word 0x00000000
-    /* B3C04 800C53F4 78050480 */ .word func_80040578
+    /* B3C04 800C53F4 78050480 */ .word _._15CModuleGameMenu
     /* B3C08 800C53F8 00000000 */ .word 0x00000000
     /* B3C0C 800C53FC A4060480 */ .word func_800406A4
     /* B3C10 800C5400 00000000 */ .word 0x00000000
@@ -1955,14 +1955,14 @@ dlabel D_800C53E8
     /* B3CA0 800C5490 00000000 */ .word 0x00000000
     /* B3CA4 800C5494 54180480 */ .word func_80041854
     /* B3CA8 800C5498 00000000 */ .word 0x00000000
-    /* B3CAC 800C549C 5CFE0380 */ .word func_8003FE5C
+    /* B3CAC 800C549C 5CFE0380 */ .word SetActive__7CModulei
     /* B3CB0 800C54A0 00000000 */ .word 0x00000000
-    /* B3CB4 800C54A4 C4FE0380 */ .word func_8003FEC4
+    /* B3CB4 800C54A4 C4FE0380 */ .word SetVisible__7CModulei
     /* B3CB8 800C54A8 00000000 */ .word 0x00000000
     /* B3CBC 800C54AC 78FE0380 */ .word func_8003FE78
     /* B3CC0 800C54B0 00000000 */ .word 0x00000000
     /* B3CC4 800C54B4 240A0480 */ .word func_80040A24
-enddlabel D_800C53E8
+enddlabel _vt.15CModuleGameMenu
 
 nonmatching D_800C54B8
 
@@ -2093,9 +2093,9 @@ dlabel gCModuleKeepVtable
     /* B3EA0 800C5690 00000000 */ .word 0x00000000
     /* B3EA4 800C5694 344F0480 */ .word func_80044F34
     /* B3EA8 800C5698 00000000 */ .word 0x00000000
-    /* B3EAC 800C569C 5CFE0380 */ .word func_8003FE5C
+    /* B3EAC 800C569C 5CFE0380 */ .word SetActive__7CModulei
     /* B3EB0 800C56A0 00000000 */ .word 0x00000000
-    /* B3EB4 800C56A4 C4FE0380 */ .word func_8003FEC4
+    /* B3EB4 800C56A4 C4FE0380 */ .word SetVisible__7CModulei
     /* B3EB8 800C56A8 00000000 */ .word 0x00000000
     /* B3EBC 800C56AC 78FE0380 */ .word func_8003FE78
 enddlabel gCModuleKeepVtable
@@ -2728,13 +2728,13 @@ dlabel D_800C5BDC
 .align 2
 enddlabel D_800C5BDC
 
-nonmatching D_800C5BF0
+nonmatching _vt.11CModuleMenu
 
-dlabel D_800C5BF0
+dlabel _vt.11CModuleMenu
     /* B4400 800C5BF0 00000000 */ .word 0x00000000
     /* B4404 800C5BF4 00000000 */ .word 0x00000000
     /* B4408 800C5BF8 00000000 */ .word 0x00000000
-    /* B440C 800C5BFC 48680480 */ .word func_80046848
+    /* B440C 800C5BFC 48680480 */ .word _._11CModuleMenu
     /* B4410 800C5C00 00000000 */ .word 0x00000000
     /* B4414 800C5C04 704D0480 */ .word func_80044D70
     /* B4418 800C5C08 00000000 */ .word 0x00000000
@@ -2776,12 +2776,12 @@ dlabel D_800C5BF0
     /* B44A8 800C5C98 00000000 */ .word 0x00000000
     /* B44AC 800C5C9C 80890480 */ .word func_80048980
     /* B44B0 800C5CA0 00000000 */ .word 0x00000000
-    /* B44B4 800C5CA4 5CFE0380 */ .word func_8003FE5C
+    /* B44B4 800C5CA4 5CFE0380 */ .word SetActive__7CModulei
     /* B44B8 800C5CA8 00000000 */ .word 0x00000000
-    /* B44BC 800C5CAC C4FE0380 */ .word func_8003FEC4
+    /* B44BC 800C5CAC C4FE0380 */ .word SetVisible__7CModulei
     /* B44C0 800C5CB0 00000000 */ .word 0x00000000
     /* B44C4 800C5CB4 78FE0380 */ .word func_8003FE78
-enddlabel D_800C5BF0
+enddlabel _vt.11CModuleMenu
 
 nonmatching D_800C5CB8
 
@@ -2942,13 +2942,13 @@ dlabel D_800C5E3C
 .align 2
 enddlabel D_800C5E3C
 
-nonmatching D_800C5E50
+nonmatching _vt.10CModuleMr3
 
-dlabel D_800C5E50
+dlabel _vt.10CModuleMr3
     /* B4660 800C5E50 00000000 */ .word 0x00000000
     /* B4664 800C5E54 00000000 */ .word 0x00000000
     /* B4668 800C5E58 00000000 */ .word 0x00000000
-    /* B466C 800C5E5C D08D0480 */ .word func_80048DD0
+    /* B466C 800C5E5C D08D0480 */ .word _._10CModuleMr3
     /* B4670 800C5E60 00000000 */ .word 0x00000000
     /* B4674 800C5E64 2CD10580 */ .word func_8005D12C
     /* B4678 800C5E68 00000000 */ .word 0x00000000
@@ -2990,16 +2990,16 @@ dlabel D_800C5E50
     /* B4708 800C5EF8 00000000 */ .word 0x00000000
     /* B470C 800C5EFC 0C970480 */ .word func_8004970C
     /* B4710 800C5F00 00000000 */ .word 0x00000000
-    /* B4714 800C5F04 5CFE0380 */ .word func_8003FE5C
+    /* B4714 800C5F04 5CFE0380 */ .word SetActive__7CModulei
     /* B4718 800C5F08 00000000 */ .word 0x00000000
-    /* B471C 800C5F0C C4FE0380 */ .word func_8003FEC4
+    /* B471C 800C5F0C C4FE0380 */ .word SetVisible__7CModulei
     /* B4720 800C5F10 00000000 */ .word 0x00000000
     /* B4724 800C5F14 78FE0380 */ .word func_8003FE78
     /* B4728 800C5F18 00000000 */ .word 0x00000000
     /* B472C 800C5F1C A4CD0580 */ .word func_8005CDA4
     /* B4730 800C5F20 00000000 */ .word 0x00000000
     /* B4734 800C5F24 B8990480 */ .word func_800499B8
-enddlabel D_800C5E50
+enddlabel _vt.10CModuleMr3
 
 nonmatching D_800C5F28
 
