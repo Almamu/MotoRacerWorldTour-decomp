@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/race.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -78,11 +79,6 @@ struct Obj48 {
     Vector3 m_B4;
     u8 m_C0[0xC];
 };
-// A track: its length at 0x2C
-struct Trk48 {
-    u8 m_00[0x2C];
-    int m_2C;
-};
 // A bike, 0x568 bytes (chunk_38's Bike38)
 struct Def48;
 struct Bike48 {
@@ -158,7 +154,6 @@ extern int D_800C849C;
 extern int D_800C8714;
 extern int D_800C8484;
 extern int D_800C8504; // each point's next, 11 per kind
-void TrackSeek(Trk48 *t, int a, int b, Vector3 *v, MATRIX *m, int *z, Obj48 *o, int id);
 void *func_80070D98(Ent48 *e, int i);
 int func_80070CCC(void *a, Vector3 *p);
 
@@ -634,7 +629,7 @@ static inline int WrapLo48(int d, int len, int half) {
 // follow. &r through a local passed to both products (&m computed at each call, as the
 // original) took it from 77; the next point read in a variable of its own, from 90.
 void func_80071ED8(Obj48 *o, Group48 *g, int c) {
-    Trk48 *tr = (Trk48 *)c;
+    Track *tr = (Track *)c;
 
     if (!(o->m_80 & 1)) {
         return;
@@ -672,14 +667,14 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         }
         o->m_84->m_04 |= 2;
         for (i = 0; i < g->m_0C; i++) {
-            int half = tr->m_2C >> 1;
+            int half = tr->m_lapLength >> 1;
             int dd = o->m_38 - g->m_14[i]->m_30->m_208;
 
             while (half < dd) {
-                dd -= tr->m_2C;
+                dd -= tr->m_lapLength;
             }
             while (dd < -half) {
-                dd += tr->m_2C;
+                dd += tr->m_lapLength;
             }
 
             if (dd < g->m_44 && g->m_48 < dd) {
@@ -772,13 +767,13 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         pos = o->m_38;
         pos += (o->m_34 * g->m_00) >> 12;
         if (pos < 0) {
-            pos += tr->m_2C;
+            pos += tr->m_lapLength;
         }
-        if (tr->m_2C < pos) {
-            pos -= tr->m_2C;
+        if (tr->m_lapLength < pos) {
+            pos -= tr->m_lapLength;
         }
         z = 0;
-        TrackSeek(tr, o->m_38, pos, (Vector3 *)&p, (MATRIX *)&d, &z, o, o->m_04);
+        TrackSeek(tr, o->m_38, pos, (Vector3 *)&p, (Vector3 *)&d, &z, (int *)o, o->m_04);
         o->m_38 = pos;
         switch (o->m_78) {
         case 3:
@@ -831,7 +826,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             } else if (o->m_3C < 0) {
                 o->m_3C = 0;
             }
-            TrackSeek(tr, o->m_38, pos, (Vector3 *)&q, (MATRIX *)&s, &z, o, o->m_04 + 1);
+            TrackSeek(tr, o->m_38, pos, (Vector3 *)&q, (Vector3 *)&s, &z, (int *)o, o->m_04 + 1);
             VecSub((Vector3 *)&q, (Vector3 *)&p);
             VecMul((Vector3 *)&q, o->m_3C);
             VecShr((Vector3 *)&q, 12);
@@ -945,7 +940,7 @@ void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c)
     o->m_44 = now;
     o->m_48 = now + *(int *)((u8 *)t + (o->m_78 << 2));
     if (prev) {
-        Trk48 *tr = (Trk48 *)c;
+        Track *tr = (Track *)c;
         Group48 *g = (Group48 *)q;
         int pos = o->m_38;
         int z = 0;
@@ -954,12 +949,12 @@ void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c)
         int col;
 
         if (pos < 0) {
-            pos += tr->m_2C;
+            pos += tr->m_lapLength;
         }
-        if (tr->m_2C < pos) {
-            pos -= tr->m_2C;
+        if (tr->m_lapLength < pos) {
+            pos -= tr->m_lapLength;
         }
-        TrackSeek(tr, pos, pos, &v, &m, &z, o, o->m_04);
+        TrackSeek(tr, pos, pos, &v, (Vector3 *)&m, &z, (int *)o, o->m_04);
         o->m_B0 = o->m_AC;
         o->m_AC = 0;
         VecCopyL48(&o->m_B4, &v);

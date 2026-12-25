@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/race.h"
 
 /* The pool's objects and their links: chunk_49 cut at func_80074510, built
  * with -fno-rerun-cse-after-loop (docs/matching/issue-50-langimg-chunk49.md) */
@@ -60,31 +61,6 @@ struct Who49 {
     Pos49 *m_30;
     u8 m_34[0x155];
     s8 m_189;
-};
-// A section's point (20 bytes): its position and heading
-struct Pnt49 {
-    int x, y, z;
-    u8 m_0C[4];
-    short m_10;
-    u8 m_12[2];
-};
-// A row of a table (32 bytes)
-struct Row49 {
-    u8 m_00[7];
-    s8 m_07;
-    u8 m_08[0x18];
-};
-// A section (20 bytes)
-struct Sec49 {
-    u8 m_00[4];
-    Pnt49 *m_04;
-    Row49 **m_08;
-    u8 m_0C[8];
-};
-struct Trk49 {
-    u8 m_00[0x28];
-    Sec49 *m_28;
-    int m_2C; // the track's length
 };
 struct Node49 {
     Node49 *m_00;
@@ -185,8 +161,8 @@ Ent49 *func_8007345C(Pool49 *p, Rng49 *r);
 int func_8007351C(Pool49 *p);
 int func_800A6FA0(int a, int b, int c);
 void func_80072D80(Ent49 *o, int f);
-int func_80074270(Pool49 *g, Who49 *b, Trk49 *c);
-Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Trk49 *t);
+int func_80074270(Pool49 *g, Who49 *b, Track *c);
+Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Track *t);
 Base49 *func_80074510(Base49 *b);
 Obj49 *func_80074534(Obj49 *o);
 void func_800745AC(Obj49 *o, int f);
@@ -202,10 +178,10 @@ void func_800747A8(Obj49 *o, int dir, int *t, int n);
 int func_80074AC8(Obj49 *o);
 void func_800746B0(Obj49 *o, int dflt, int dir, int e, int sub);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t);
+void func_80073E54(Pool49 *p, Who49 *w, Track *t);
 void func_80063C60(Pos49 *o, u8 *p, Vector3 *v, int a, int k, int b, int d);
-void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t);
-int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 *skip, int skipv,
+void func_8007356C(Pool49 *p, Pos49 *w, Track *t);
+int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 *skip, int skipv,
                   int kind);
 void func_80076504(short *a, short b);
 void func_800758F4(Obj49k *o);

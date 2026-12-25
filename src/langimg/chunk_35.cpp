@@ -6,6 +6,7 @@
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
 #include "langimg/seq.h"
+#include "langimg/race.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -206,7 +207,7 @@ struct Own35 {
     u8 m_37C[0x68];
     u8 *m_3E4;
     u8 m_3E8[4];
-    struct Cam35 *m_3EC;
+    Track *m_3EC;
     u8 m_3F0[4];
     struct Group35 *m_3F4;
     u8 m_3F8[0x40];
@@ -225,13 +226,6 @@ struct Own35 {
     Cur35 *m_498;
     u8 m_49C[0x7D0];
     void *m_C6C;
-};
-// A camera: the bike it follows at 0x74
-struct Cam35 {
-    u8 m_00[0x34];
-    int m_34;
-    u8 m_38[0x3C];
-    Bike35 *m_74;
 };
 struct Group35 {
     u8 m_00[0x2C];
@@ -275,23 +269,22 @@ void func_80051AB0(void *s, int a, int b, int c, int d, int e);
 void func_80051AE0(void *s, Own35 *o, int a);
 void func_80054744(Own35 *o, void *s, int t, int i, int a, int c, int d);
 void func_800627B8(Bike35 *b);
-int TrackHasGates(Cam35 *c);
-int func_80062CF4(Bike35 *a, Bike35 *b, Cam35 *c, int n);
+int func_80062CF4(Bike35 *a, Bike35 *b, Track *c, int n);
 void func_800627C0(Bike35 *b, int i);
 void func_800736BC(Group35 *g, Bike35 *b);
 int func_800627D8(Bike35 *b);
 int func_800627E4(Bike35 *b);
 void func_80062828(Bike35 *b, Vector3 *p, Vector3 *v, Body35 *m);
-void func_80068900(Body35 *m, Cam35 *c);
+void func_80068900(Body35 *m, Track *c);
 void func_80063A68(Body35 *m, Own35 *o);
-void func_8007356C(Group35 *g, Body35 *m, Cam35 *c);
-void func_800681A4(Body35 *m, Bike35 *b, Own35 *o, Hold35 *h, Cam35 *c);
-void func_800653F4(Body35 *m, int a, Cam35 *c);
+void func_8007356C(Group35 *g, Body35 *m, Track *c);
+void func_800681A4(Body35 *m, Bike35 *b, Own35 *o, Hold35 *h, Track *c);
+void func_800653F4(Body35 *m, int a, Track *c);
 void func_80065954(Body35 *m, Own35 *o);
 void func_80068B60(Body35 *m, void *a, Own35 *o);
 void func_800663AC(Body35 *m, Own35 *o);
 void func_800692EC(Body35 *m);
-void func_800678C8(Body35 *m, Cam35 *c);
+void func_800678C8(Body35 *m, Track *c);
 void MotoSlipstream(Model35 *a, Model35 *b, int f);
 
 int func_80057B18(Own35 *o);
@@ -980,7 +973,6 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_800583BC);
 
 extern "C" {
 extern s8 D_800C5E09;
-void TrackUpdate(Cam35 *c, Own35 *o);
 void func_80062440(Bike35 *b);
 void RaceEntryStep(Own35 *o, Bike35 *b);
 int func_800593CC(Own35 *o, int i, Bike35 *b);
@@ -1003,7 +995,7 @@ int func_800589B0(Own35 *o) {
     int pl = o->m_378->m_1E24;
 
     SPAD_STACK(0x1F8003F8);
-    TrackUpdate(o->m_3EC, o);
+    TrackUpdate(o->m_3EC, (CModuleMr3 *)o);
     SPAD_STACK_END();
     {
         int i;
@@ -1186,17 +1178,17 @@ int func_800589B0(Own35 *o) {
 }
 
 int func_80058FCC(Own35 *o) {
-    Cam35 *c = o->m_3EC;
+    Track *c = o->m_3EC;
 
-    if (c->m_34) {
-        Bike35 *b = c->m_74->m_30->m_1B4;
+    if (c->m_enabled) {
+        Bike35 *b = (Bike35 *)c->m_74->m_bike->m_pos.m_next;
 
         if (b && (int)(b->m_00 << 26) >> 27 == 2) {
             Body35 *m = b->m_30;
             int st, v;
 
             func_80068900(m, c);
-            func_80063A68(c->m_74->m_30, o);
+            func_80063A68((Body35 *)c->m_74->m_bike, o);
             if (o->m_3F4->m_2C) {
                 int i;
                 Bike35 *p = o->m_378->m_2E8;

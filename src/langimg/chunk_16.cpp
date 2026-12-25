@@ -58,7 +58,7 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
     d->m_lastDist = s->m_lastDist;
     d->m_dist = s->m_dist;
     d->m_58 = s->m_58;
-    d->m_5C = s->m_5C;
+    d->m_lane = s->m_lane;
     d->m_place = s->m_place;
     d->m_groupRank = s->m_groupRank;
     d->m_placed = s->m_placed;

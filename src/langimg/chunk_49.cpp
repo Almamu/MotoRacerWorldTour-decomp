@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/race.h"
 
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
@@ -81,31 +82,6 @@ struct Who49 {
     Pos49 *m_30;
     u8 m_34[0x155];
     s8 m_189;
-};
-// A section's point (20 bytes): its position and heading
-struct Pnt49 {
-    int x, y, z;
-    u8 m_0C[4];
-    short m_10;
-    u8 m_12[2];
-};
-// A row of a table (32 bytes)
-struct Row49 {
-    u8 m_00[7];
-    s8 m_07;
-    u8 m_08[0x18];
-};
-// A section (20 bytes)
-struct Sec49 {
-    u8 m_00[4];
-    Pnt49 *m_04;
-    Row49 **m_08;
-    u8 m_0C[8];
-};
-struct Trk49 {
-    u8 m_00[0x28];
-    Sec49 *m_28;
-    int m_2C; // the track's length
 };
 struct Node49 {
     Node49 *m_00;
@@ -209,8 +185,8 @@ Ent49 *func_8007345C(Pool49 *p, Rng49 *r);
 int func_8007351C(Pool49 *p);
 int func_800A6FA0(int a, int b, int c);
 void func_80072D80(Ent49 *o, int f);
-int func_80074270(Pool49 *g, Who49 *b, Trk49 *c);
-Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Trk49 *t);
+int func_80074270(Pool49 *g, Who49 *b, Track *c);
+Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Track *t);
 Base49 *func_80074510(Base49 *b);
 Obj49 *func_80074534(Obj49 *o);
 void func_800745AC(Obj49 *o, int f);
@@ -227,10 +203,10 @@ int func_80074AC8(Obj49 *o);
 void func_800746B0(Obj49 *o, int dflt, int dir, int e, int sub);
 // a - b into out; declared returning nothing (as returning out, func_800736BC's registers differ)
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t);
+void func_80073E54(Pool49 *p, Who49 *w, Track *t);
 void func_80063C60(Pos49 *o, u8 *p, Vector3 *v, int a, int k, int b, int d);
-void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t);
-int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 *skip, int skipv,
+void func_8007356C(Pool49 *p, Pos49 *w, Track *t);
+int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 *skip, int skipv,
                   int kind);
 void func_80076504(short *a, short b);
 void func_800758F4(Obj49k *o);
@@ -289,7 +265,7 @@ int func_8007351C(Pool49 *p) {
 }
 
 /* Each entry in use ahead of w within the track: its heading passed to func_80063C60. */
-void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t) {
+void func_8007356C(Pool49 *p, Pos49 *w, Track *t) {
     int i;
 
     for (i = 0; i < p->m_30; i++) {
@@ -299,10 +275,10 @@ void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t) {
             int d = e->m_38 + e->m_9C * 2 - w->m_208;
 
             if (d < 0) {
-                d += t->m_2C;
+                d += t->m_lapLength;
             }
-            if (d >= t->m_2C) {
-                d -= t->m_2C;
+            if (d >= t->m_lapLength) {
+                d -= t->m_lapLength;
             }
             if (d > 0) {
                 int speed = 0x14000;
@@ -470,9 +446,9 @@ void func_80073AA0(void *g, int k, int *lo, int *hi) {
 // first (the original's len in $t2 and $t0) and the entries' count with them.
 /* Whether the track from lo - m to hi + m is clear (distances wrapped around the lap's length) of
  * the pool's entries but skip, and with racers of every racer within 0x32000; 1 if so. */
-int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 *skip, int skipv,
+int func_80073C2C(Pool49 *p, int lo, int hi, Track *t, int m, int racers, Ent49 *skip, int skipv,
                   int kind) {
-    int half = t->m_2C >> 1;
+    int half = t->m_lapLength >> 1;
     int i;
 
     for (i = 0; i < p->m_30; i++) {
@@ -484,18 +460,18 @@ int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 
 
             a -= e->m_38;
             if (half < a) {
-                a -= t->m_2C;
+                a -= t->m_lapLength;
             }
             if (a < -half) {
-                a += t->m_2C;
+                a += t->m_lapLength;
             }
             b = hi + m;
             b -= e->m_38;
             if (half < b) {
-                b -= t->m_2C;
+                b -= t->m_lapLength;
             }
             if (b < -half) {
-                b += t->m_2C;
+                b += t->m_lapLength;
             }
 
             if (a < 0 && b > 0) {
@@ -510,17 +486,17 @@ int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 
             int b;
 
             if (half < a) {
-                a -= t->m_2C;
+                a -= t->m_lapLength;
             }
             if (a < -half) {
-                a += t->m_2C;
+                a += t->m_lapLength;
             }
             b = hi - pos + 0x32000;
             if (half < b) {
-                b -= t->m_2C;
+                b -= t->m_lapLength;
             }
             if (b < -half) {
-                b += t->m_2C;
+                b += t->m_lapLength;
             }
 
             if (b > 0 && a < 0) {
@@ -533,29 +509,29 @@ int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 
 
 // The point l is at on its section into v, and its direction (scaled by row k's byte) into d,
 // added to v
-static inline void Dir49(Trk49 *t, Lnk49p *l, Vector3 *v, Vector3 *d, int k) {
+static inline void Dir49(Track *t, Lnk49p *l, Vector3 *v, Vector3 *d, int k) {
     // The section as an int sum, the scaled index first: the original adds the table's base to
     // the index's register (&t->m_28[...] adds it the other way and moves five registers)
-    Sec49 *sec = (Sec49 *)(l->m_40 * 20 + (int)t->m_28);
+    TrackGateList *sec = (TrackGateList *)(l->m_40 * 20 + (int)t->m_lists);
     int j = l->m_44;
     {
-        int x = sec->m_04[j].x;
-        int y = sec->m_04[j].y;
-        int z = sec->m_04[j].z;
+        int x = sec->m_gates[j].m_pos.vx;
+        int y = sec->m_gates[j].m_pos.vy;
+        int z = sec->m_gates[j].m_pos.vz;
 
         v->vx = x;
         v->vy = y;
         v->vz = z;
     }
-    d->vx = gSinCosTable[(sec->m_04[j].m_10 - 0x400) & 0xFFF][1];
+    d->vx = gSinCosTable[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][1];
     d->vy = 0;
-    d->vz = gSinCosTable[(sec->m_04[j].m_10 - 0x400) & 0xFFF][0];
-    VecMul(d, sec->m_08[k][j].m_07 << 9);
+    d->vz = gSinCosTable[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][0];
+    VecMul(d, sec->m_lines[k][j].m_offset << 9);
     VecShr(d, 12);
     VecAdd(v, d);
 }
 
-void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
+void func_80073E54(Pool49 *p, Who49 *w, Track *t) {
     int best;
     Ent49 *e;
 
@@ -596,13 +572,13 @@ void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t) {
 }
 
 /* The entry in use nearest ahead of w along the track, its distance in *best. */
-Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Trk49 *t) {
+Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Track *t) {
     int i;
     Ent49 *r = 0;
     int len;
 
     *best = 0x7FFFFFFF;
-    len = t->m_2C;
+    len = t->m_lapLength;
     for (i = 0; i < p->m_30; i++) {
         Ent49 *e = &p->m_34[i];
 
@@ -623,7 +599,7 @@ Ent49 *func_800741D8(Pool49 *p, int *best, Who49 *w, Trk49 *t) {
     return r;
 }
 
-int func_80074270(Pool49 *g, Who49 *b, Trk49 *c) {
+int func_80074270(Pool49 *g, Who49 *b, Track *c) {
     Pos49 *m = b->m_30;
     int ok = 0;
     int i, n, len, pos;
@@ -637,7 +613,7 @@ int func_80074270(Pool49 *g, Who49 *b, Trk49 *c) {
     if (!ok) {
         return 0;
     }
-    len = c->m_2C;
+    len = c->m_lapLength;
     pos = m->m_208;
     n = 0;
     {
