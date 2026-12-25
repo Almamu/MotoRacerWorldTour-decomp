@@ -1040,20 +1040,20 @@ void func_800826BC(u8 *o, Race56 *r) {
         d = D_800CBD48;
         if (!(r->m_378->m_00 & 0xA8)) {
             e = ScreenListGet((ScreenList *)(o + 0x30), r->m_CC);
-            SetRect56(d, e->m_18, e->m_1C, e->m_24 - 1, e->m_24 - 1);
+            SetRect56(d, e->m_left, e->m_right, e->m_bottom - 1, e->m_bottom - 1);
         } else {
             e = ScreenListGet((ScreenList *)(o + 0x30), r->m_C4);
             f = ScreenListGet((ScreenList *)(o + 0x30), r->m_BC);
             if (D_800D49A4 == 1) {
-                int w = e->m_20;
+                int w = e->m_top;
 
                 v = f->x + f->w;
-                SetRect56(d, v, v, w, f->m_24);
+                SetRect56(d, v, v, w, f->m_bottom);
             } else {
-                int x = f->m_18;
+                int x = f->m_left;
 
                 v = f->y + f->h;
-                SetRect56(d, x, f->m_1C, v, v);
+                SetRect56(d, x, f->m_right, v, v);
             }
         }
     }

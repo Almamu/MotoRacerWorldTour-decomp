@@ -36,21 +36,6 @@ struct Pair66 {
     int m_00, m_04;
 };
 
-int func_80095794(Screen *o, int a, int b);
-int func_800957C0(Screen *o, int a, int b);
-int func_800957D4(Screen *o, int a, int b);
-int func_800957E8(Screen *o, int a, int b);
-int func_800957FC(Screen *o, int a, int b);
-int func_80095810(Screen *o, Screen *a);
-int func_80095820(Screen *o, int a);
-int func_80095830(Screen *o, int a);
-int func_80095840(Screen *o, int a);
-int func_80095850(Screen *o, int a);
-int func_80095860(Screen *o, int a);
-int func_80095870(Screen *o, int a);
-int func_80095880(Screen *o, int a);
-int func_80095890(Screen *o, int a);
-int func_800958D8(void);
 Pair66 *func_80096E7C(Pair66 *p);
 
 extern void *D_800C8D94;
@@ -143,21 +128,12 @@ void *malloc(unsigned int n);
 #define VCALL2(o, i, a, b) \
     (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
-int func_800960D0(Screen *o, int a, int n, int x);
-
-int func_800958E0(Screen *o);
-
 int func_800963BC(void);
 extern short gTanTable[];
 long ratan2(long y, long x);
-void func_80095F84(Screen *o);
 int func_80096508(void);
-void func_800958A0(RECT *r);
-int func_8009593C(Screen *o);
 void func_80096E8C(Plane66 *p, Vector3 *n, Vector3 *v);
-int func_8009574C(Screen *o, RECT *r);
 Ent66 *func_80096240(int id);
-int func_800961EC(Screen *o, int a);
 void func_80096E28(short *a, Vector3 *v, int s);
 struct VPos66;
 int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c);
@@ -431,49 +407,49 @@ void ScreenInit(Screen *o) {
     o->y = 0x7FFFFFFF;
     o->w = 0x7FFFFFFF;
     o->h = 0x7FFFFFFF;
-    o->m_10 = 0;
-    o->m_14 = 0;
+    o->m_areaW = 0;
+    o->m_areaH = 0;
     o->m_F8 = 0;
     o->m_FA = 0;
     o->m_FC = 0;
     o->m_FE = 0;
-    o->m_3C = 0;
+    o->m_depthPlaced = 0;
     o->m_40 = 0;
-    o->m_38 = 0;
+    o->m_placed = 0;
     o->m_48 = 0;
     o->m_ot = 0;
     o->m_94 = 0;
-    o->m_50 = 0;
-    o->m_54 = 0;
-    o->m_58 = 0;
-    o->m_5C = 0;
-    o->m_60 = 0;
-    o->m_6C = 0x7FFFFFFF;
-    o->m_70 = 0x7FFFFFFF;
-    o->m_64 = 0x7FFFFFFF;
-    o->m_68 = 0x7FFFFFFF;
-    o->m_74 = 0;
-    o->m_78 = 0;
-    o->m_7C = 0;
-    o->m_80 = 0;
-    o->m_84 = 0;
-    o->m_88 = 0;
-    o->m_8C = 0;
-    o->m_90 = 0;
+    o->m_prev = 0;
+    o->m_nbLeft = 0;
+    o->m_nbRight = 0;
+    o->m_nbAbove = 0;
+    o->m_nbBelow = 0;
+    o->m_posX = 0x7FFFFFFF;
+    o->m_posY = 0x7FFFFFFF;
+    o->m_width = 0x7FFFFFFF;
+    o->m_height = 0x7FFFFFFF;
+    o->m_gapLeft = 0;
+    o->m_gapRight = 0;
+    o->m_gapAbove = 0;
+    o->m_gapBelow = 0;
+    o->m_marginLeft = 0;
+    o->m_marginRight = 0;
+    o->m_marginTop = 0;
+    o->m_marginBottom = 0;
     o->m_4C = 0x110;
     o->m_camera = 0;
     o->m_F0 = 0x276000;
     o->m_F4 = 0x276000;
-    o->m_100 = 0;
-    o->m_10C = 0;
-    o->m_104 = 0x1000;
-    o->m_108 = 0x1000;
+    o->m_depth = 0;
+    o->m_depthScale = 0;
+    o->m_depthStart = 0x1000;
+    o->m_depthEnd = 0x1000;
 }
 
-int func_8009574C(Screen *o, RECT *r) {
+int ScreenGetRect(Screen *o, RECT *r) {
     int ok = 0;
 
-    if (o->m_38) {
+    if (o->m_placed) {
         r->x = o->x;
         r->y = o->y;
         r->w = o->w;
@@ -484,101 +460,101 @@ int func_8009574C(Screen *o, RECT *r) {
 }
 
 /* The size set, if both are at least 2. */
-int func_80095794(Screen *o, int a, int b) {
+int ScreenSetArea(Screen *o, int a, int b) {
     int r = 0;
 
     if (a >= 2 && b >= 2) {
         r = 1;
-        o->m_10 = a;
-        o->m_14 = b;
+        o->m_areaW = a;
+        o->m_areaH = b;
     }
     return r;
 }
 
-int func_800957C0(Screen *o, int a, int b) {
-    o->m_54 = a;
-    o->m_74 = b;
-    o->m_38 = 0;
+int ScreenSetLeft(Screen *o, Screen *a, int b) {
+    o->m_nbLeft = a;
+    o->m_gapLeft = b;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_800957D4(Screen *o, int a, int b) {
-    o->m_58 = a;
-    o->m_78 = b;
-    o->m_38 = 0;
+int ScreenSetRight(Screen *o, Screen *a, int b) {
+    o->m_nbRight = a;
+    o->m_gapRight = b;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_800957E8(Screen *o, int a, int b) {
-    o->m_5C = a;
-    o->m_7C = b;
-    o->m_38 = 0;
+int ScreenSetAbove(Screen *o, Screen *a, int b) {
+    o->m_nbAbove = a;
+    o->m_gapAbove = b;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_800957FC(Screen *o, int a, int b) {
-    o->m_60 = a;
-    o->m_80 = b;
-    o->m_38 = 0;
+int ScreenSetBelow(Screen *o, Screen *a, int b) {
+    o->m_nbBelow = a;
+    o->m_gapBelow = b;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095810(Screen *o, Screen *a) {
-    o->m_50 = a;
-    o->m_38 = 0;
+int ScreenSetPrev(Screen *o, Screen *a) {
+    o->m_prev = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095820(Screen *o, int a) {
-    o->m_64 = a;
-    o->m_38 = 0;
+int ScreenSetWidth(Screen *o, int a) {
+    o->m_width = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095830(Screen *o, int a) {
-    o->m_68 = a;
-    o->m_38 = 0;
+int ScreenSetHeight(Screen *o, int a) {
+    o->m_height = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095840(Screen *o, int a) {
-    o->m_6C = a;
-    o->m_38 = 0;
+int ScreenSetX(Screen *o, int a) {
+    o->m_posX = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095850(Screen *o, int a) {
-    o->m_70 = a;
-    o->m_38 = 0;
+int ScreenSetY(Screen *o, int a) {
+    o->m_posY = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095860(Screen *o, int a) {
-    o->m_84 = a;
-    o->m_38 = 0;
+int ScreenSetMarginLeft(Screen *o, int a) {
+    o->m_marginLeft = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095870(Screen *o, int a) {
-    o->m_88 = a;
-    o->m_38 = 0;
+int ScreenSetMarginRight(Screen *o, int a) {
+    o->m_marginRight = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095880(Screen *o, int a) {
-    o->m_8C = a;
-    o->m_38 = 0;
+int ScreenSetMarginTop(Screen *o, int a) {
+    o->m_marginTop = a;
+    o->m_placed = 0;
     return 1;
 }
 
-int func_80095890(Screen *o, int a) {
-    o->m_90 = a;
-    o->m_38 = 0;
+int ScreenSetMarginBottom(Screen *o, int a) {
+    o->m_marginBottom = a;
+    o->m_placed = 0;
     return 1;
 }
 
 /* At least 2 by 2. */
-void func_800958A0(RECT *r) {
+void ScreenRectMin(RECT *r) {
     if (r->w < 2) {
         r->w = 2;
     }
@@ -587,23 +563,23 @@ void func_800958A0(RECT *r) {
     }
 }
 
-int func_800958D8(void) {
+int func_800958D8(Screen *o) {
     return 1;
 }
 
 /* Placed after the one before it (m_50), if that one is placed. */
-int func_800958E0(Screen *o) {
-    o->m_3C = 1;
-    if (o->m_50) {
-        if (o->m_50->m_3C) {
-            o->m_104 = o->m_50->m_108 + 0x1000;
+int ScreenPlaceDepth(Screen *o) {
+    o->m_depthPlaced = 1;
+    if (o->m_prev) {
+        if (o->m_prev->m_depthPlaced) {
+            o->m_depthStart = o->m_prev->m_depthEnd + 0x1000;
         } else {
-            o->m_3C = 0;
+            o->m_depthPlaced = 0;
         }
     } else {
-        o->m_104 = 0;
+        o->m_depthStart = 0;
     }
-    o->m_108 = o->m_104 + o->m_100;
+    o->m_depthEnd = o->m_depthStart + o->m_depth;
     return 1;
 }
 
@@ -620,138 +596,138 @@ static inline int Size66(int v, int *whole, int d) {
 }
 
 // The layout's branches are the original's, but the tails differ: GCC merges the branches' final +1 into one block (and keeps the width's rest inline) where the original repeats it in each branch's delay slot and shares the m_10 - m_78 - x tail, which shifts the rest (80 off aligned, from 86 with two stores in do { } while (0), a greedy sweep).
-int func_8009593C(Screen *o) {
+int ScreenPlace(Screen *o) {
     int r = 0;
     RECT rc;
     Screen *a, *b;
     short e;
 
-    o->m_38 = 1;
-    a = (Screen *)o->m_54;
+    o->m_placed = 1;
+    a = o->m_nbLeft;
     if (a) {
-        b = (Screen *)o->m_58;
+        b = o->m_nbRight;
         if (b) {
-            if (!a->m_38 || !b->m_38) {
+            if (!a->m_placed || !b->m_placed) {
                 goto fail_x;
             }
-            rc.x = o->m_74 + (a->x + a->w);
-            rc.w = b->x - o->m_78 - rc.x + 1;
+            rc.x = o->m_gapLeft + (a->x + a->w);
+            rc.w = b->x - o->m_gapRight - rc.x + 1;
         } else {
-            if (!a->m_38) {
+            if (!a->m_placed) {
                 goto fail_x;
             }
-            rc.x = o->m_74 + (a->x + a->w);
-            if (o->m_64 != 0x7FFFFFFF) {
-                rc.w = Size66(o->m_64, &o->m_10, 0);
+            rc.x = o->m_gapLeft + (a->x + a->w);
+            if (o->m_width != 0x7FFFFFFF) {
+                rc.w = Size66(o->m_width, &o->m_areaW, 0);
             } else {
-                rc.w = o->m_10 - o->m_78 - rc.x;
+                rc.w = o->m_areaW - o->m_gapRight - rc.x;
             }
         }
     } else {
-        b = (Screen *)o->m_58;
+        b = o->m_nbRight;
         if (b) {
-            if (!b->m_38) {
+            if (!b->m_placed) {
                 goto fail_x;
             }
-            e = b->x - o->m_78;
-            if (o->m_64 != 0x7FFFFFFF) {
-                rc.w = Size66(o->m_64, &o->m_10, 0);
+            e = b->x - o->m_gapRight;
+            if (o->m_width != 0x7FFFFFFF) {
+                rc.w = Size66(o->m_width, &o->m_areaW, 0);
                 rc.x = e - rc.w + 1;
-            } else if (o->m_6C != 0x7FFFFFFF) {
-                rc.x = Size66(o->m_6C, &o->m_10, 1);
+            } else if (o->m_posX != 0x7FFFFFFF) {
+                rc.x = Size66(o->m_posX, &o->m_areaW, 1);
                 rc.w = e - rc.x + 1;
             } else {
-                rc.x = o->m_74;
+                rc.x = o->m_gapLeft;
                 rc.w = e - rc.x + 1;
             }
         } else {
-            if (o->m_6C == 0x7FFFFFFF) {
-                rc.x = o->m_74;
+            if (o->m_posX == 0x7FFFFFFF) {
+                rc.x = o->m_gapLeft;
             } else {
-                rc.x = Size66(o->m_6C, &o->m_10, 1);
+                rc.x = Size66(o->m_posX, &o->m_areaW, 1);
             }
-            if (o->m_64 != 0x7FFFFFFF) {
-                rc.w = Size66(o->m_64, &o->m_10, 0);
+            if (o->m_width != 0x7FFFFFFF) {
+                rc.w = Size66(o->m_width, &o->m_areaW, 0);
             } else {
-                rc.w = o->m_10 - o->m_78 - rc.x;
+                rc.w = o->m_areaW - o->m_gapRight - rc.x;
             }
         }
     }
     goto y;
 fail_x:
-    o->m_38 = 0;
+    o->m_placed = 0;
 y:
-    if (o->m_38) {
-        a = (Screen *)o->m_5C;
+    if (o->m_placed) {
+        a = o->m_nbAbove;
         if (a) {
-            b = (Screen *)o->m_60;
+            b = o->m_nbBelow;
             if (b) {
-                if (!a->m_38 || !b->m_38) {
+                if (!a->m_placed || !b->m_placed) {
                     goto fail_y;
                 }
-                rc.y = o->m_7C + (a->y + a->h);
-                rc.h = b->y - o->m_80 - rc.y + 1;
+                rc.y = o->m_gapAbove + (a->y + a->h);
+                rc.h = b->y - o->m_gapBelow - rc.y + 1;
             } else {
-                if (!a->m_38) {
+                if (!a->m_placed) {
                     goto fail_y;
                 }
-                rc.y = o->m_7C + (a->y + a->h);
-                if (o->m_68 != 0x7FFFFFFF) {
-                    rc.h = Size66(o->m_68, &o->m_14, 0);
+                rc.y = o->m_gapAbove + (a->y + a->h);
+                if (o->m_height != 0x7FFFFFFF) {
+                    rc.h = Size66(o->m_height, &o->m_areaH, 0);
                 } else {
-                    rc.h = o->m_14 - o->m_80 - rc.y;
+                    rc.h = o->m_areaH - o->m_gapBelow - rc.y;
                 }
             }
         } else {
-            b = (Screen *)o->m_60;
+            b = o->m_nbBelow;
             if (b) {
                 int f;
 
-                if (!b->m_38) {
+                if (!b->m_placed) {
                     goto fail_y;
                 }
-                f = b->y - o->m_80;
-                if (o->m_68 != 0x7FFFFFFF) {
-                    rc.h = Size66(o->m_68, &o->m_14, 0);
+                f = b->y - o->m_gapBelow;
+                if (o->m_height != 0x7FFFFFFF) {
+                    rc.h = Size66(o->m_height, &o->m_areaH, 0);
                     rc.y = f - rc.h + 1;
-                } else if (o->m_70 != 0x7FFFFFFF) {
-                    rc.y = Size66(o->m_70, &o->m_14, 1);
+                } else if (o->m_posY != 0x7FFFFFFF) {
+                    rc.y = Size66(o->m_posY, &o->m_areaH, 1);
                     rc.h = f - rc.y + 1;
                 } else {
-                    rc.y = o->m_7C;
+                    rc.y = o->m_gapAbove;
                     rc.h = f - rc.y;
                 }
             } else {
-                if (o->m_70 == 0x7FFFFFFF) {
-                    rc.y = o->m_7C;
+                if (o->m_posY == 0x7FFFFFFF) {
+                    rc.y = o->m_gapAbove;
                 } else {
-                    rc.y = Size66(o->m_70, &o->m_14, 1);
+                    rc.y = Size66(o->m_posY, &o->m_areaH, 1);
                 }
-                if (o->m_68 != 0x7FFFFFFF) {
-                    rc.h = Size66(o->m_68, &o->m_14, 0);
+                if (o->m_height != 0x7FFFFFFF) {
+                    rc.h = Size66(o->m_height, &o->m_areaH, 0);
                 } else {
-                    rc.h = o->m_14 - o->m_80 - rc.y;
+                    rc.h = o->m_areaH - o->m_gapBelow - rc.y;
                 }
             }
         }
         goto done;
     fail_y:
-        o->m_38 = 0;
+        o->m_placed = 0;
     }
 done:
-    if (o->m_38) {
+    if (o->m_placed) {
         r = 1;
-        func_800958A0(&rc);
+        ScreenRectMin(&rc);
         o->x = rc.x;
         o->w = rc.w;
-        o->m_18 = rc.x + o->m_84;
-        o->m_1C = rc.x + rc.w - (o->m_88 + 1);
+        o->m_left = rc.x + o->m_marginLeft;
+        o->m_right = rc.x + rc.w - (o->m_marginRight + 1);
         o->y = rc.y;
         o->h = rc.h;
         do {
-            o->m_20 = rc.y + o->m_8C;
+            o->m_top = rc.y + o->m_marginTop;
         } while (0);
-        o->m_24 = rc.y + rc.h - (o->m_90 + 1);
+        o->m_bottom = rc.y + rc.h - (o->m_marginBottom + 1);
         o->m_F8 = o->m_FC = o->x + rc.w / 2;
         do {
             o->m_FA = o->m_FE = o->y + rc.h / 2;
@@ -761,19 +737,19 @@ done:
         o->y = 0;
         o->w = 2;
         o->h = 2;
-        o->m_18 = 0;
-        o->m_1C = 1;
-        o->m_20 = 0;
-        o->m_24 = 1;
+        o->m_left = 0;
+        o->m_right = 1;
+        o->m_top = 0;
+        o->m_bottom = 1;
     }
-    o->m_28 = (o->m_18 + o->m_1C) / 2;
-    o->m_2C = (o->m_20 + o->m_24) / 2;
-    o->m_30 = o->m_1C - o->m_18 + 1;
-    o->m_34 = o->m_24 - o->m_20 + 1;
+    o->m_cx = (o->m_left + o->m_right) / 2;
+    o->m_cy = (o->m_top + o->m_bottom) / 2;
+    o->m_innerW = o->m_right - o->m_left + 1;
+    o->m_innerH = o->m_bottom - o->m_top + 1;
     return r;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_8009593C);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", ScreenPlace);
 #endif
 
 // The projection's derived values (chunk_65's LensUpdate, chunk_60's LensSetup)
@@ -795,7 +771,7 @@ static inline void Proj66Set(CameraLens *p) {
 }
 
 /* The view's projection given its size, then passed to its owner. */
-void func_80095F84(Screen *o) {
+void ScreenUpdateLens(Screen *o) {
     CameraLens *p = &o->m_lens;
 
     int x = o->w;
@@ -816,7 +792,7 @@ void func_80095F84(Screen *o) {
 // The scale stored in both branches (the stores cross-jumped into one, the
 // value left in $v0 as the original's), and the object made inside the test
 // of the one if, so r stays a variable to the shared return.
-int func_800960D0(Screen *o, int a, int n, int x) {
+int ScreenAllocOt(Screen *o, int a, int n, int x) {
     int r = 0;
     CameraLens *s = &o->m_lens;
 
@@ -840,15 +816,15 @@ void ScreenFreeOt(Screen *o) {
     }
 }
 
-int func_800961EC(Screen *o, int a) {
-    o->m_100 = a;
-    o->m_108 = o->m_104 + a;
+int ScreenSetDepth(Screen *o, int a) {
+    o->m_depth = a;
+    o->m_depthEnd = o->m_depthStart + a;
     if (a && o->m_ot) {
-        o->m_10C = (o->m_ot->m_len << 18) / (a >> 6);
+        o->m_depthScale = (o->m_ot->m_len << 18) / (a >> 6);
     } else {
-        o->m_10C = 0;
+        o->m_depthScale = 0;
     }
-    o->m_3C = 0;
+    o->m_depthPlaced = 0;
     return 1;
 }
 

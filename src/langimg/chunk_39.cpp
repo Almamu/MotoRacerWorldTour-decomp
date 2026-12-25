@@ -1149,8 +1149,8 @@ void func_80060980(Obj39 *o, u8 *p) {
             f = ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, gRace->m_18)->m_screens, id);
             sprintf(buf, D_800C7638, t->m_00, t->m_04);
             {
-                int fx = f->m_28;
-                int fy = f->m_24 - 10;
+                int fx = f->m_cx;
+                int fy = f->m_bottom - 10;
 
                 x = HudListAddText(gHud, id, buf, fx, fy, -1, 0);
             }

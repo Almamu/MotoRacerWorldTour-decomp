@@ -71,14 +71,10 @@ struct Set59 {
 
 extern "C" {
 void func_800816B4(void *p, int f);
-void func_80095794(Screen *t, int w, int h);
 int func_80088AA8(ScreenList *g);
 Screen *func_80088BBC(ScreenList *g, int i);
 int func_80088FD4(ScreenList *g);
 int func_80088D04(ScreenList *g, int a, int b, int c);
-int func_8009593C(Screen *t);
-int func_800958E0(Screen *t);
-int func_800958D8(Screen *t);
 Snd59 *func_8008784C(Snd59 *s);
 void func_8008788C(Snd59 *s, int f);
 void func_80087900(Set59 *s, int a, int b);
@@ -89,22 +85,7 @@ int func_80088F34(ScreenList *g);
 Screen *func_800891C8(ScreenList *g, int i);
 int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k, int fl,
                   va_list ap);
-int func_800960D0(Screen *t, int a, int n, int x);
-int func_800961EC(Screen *t, int a);
 void *memset(void *p, int c, unsigned int n);
-void func_800957C0(Screen *t, Screen *a, int b);
-void func_800957D4(Screen *t, Screen *a, int b);
-void func_800957E8(Screen *t, Screen *a, int b);
-void func_800957FC(Screen *t, Screen *a, int b);
-void func_80095810(Screen *t, Screen *a);
-void func_80095820(Screen *t, int a);
-void func_80095830(Screen *t, int a);
-void func_80095840(Screen *t, int a);
-void func_80095850(Screen *t, int a);
-void func_80095860(Screen *t, int a);
-void func_80095870(Screen *t, int a);
-void func_80095880(Screen *t, int a);
-void func_80095890(Screen *t, int a);
 }
 
 // A movie's decoder: the work buffer and its size in bytes
@@ -399,10 +380,10 @@ int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k
                 if (fl & 0x40) {
                     x = va_arg(ap, int);
                 }
-                func_800960D0(t, g->m_2C, v, x);
+                ScreenAllocOt(t, g->m_2C, v, x);
             }
             if (fl & 2) {
-                func_800961EC(t, va_arg(ap, int));
+                ScreenSetDepth(t, va_arg(ap, int));
             }
         }
         if (ap) {
@@ -414,13 +395,13 @@ int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k
                         x = va_arg(ap, int);
                     }
                     for (y = 0; y < g->m_rows; y++) {
-                        func_800960D0(ScreenListGetAt(g, y, i), g->m_2C, v, x);
+                        ScreenAllocOt(ScreenListGetAt(g, y, i), g->m_2C, v, x);
                     }
                 }
                 if (fl & 2) {
                     x = va_arg(ap, int);
                     for (y = 0; y < g->m_rows; y++) {
-                        func_800961EC(ScreenListGetAt(g, y, i), x);
+                        ScreenSetDepth(ScreenListGetAt(g, y, i), x);
                     }
                 }
             }
@@ -452,33 +433,33 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             t->m_camera = 0;
             t->m_44 = 1;
             t->m_48 = 0;
-            func_80095820(t, 0x7FFFFFFF);
-            func_80095830(t, 0x7FFFFFFF);
-            func_80095840(t, 0x7FFFFFFF);
-            func_80095850(t, 0x7FFFFFFF);
-            func_80095860(t, 0);
-            func_80095880(t, 0);
-            func_80095870(t, 0);
-            func_80095890(t, 0);
+            ScreenSetWidth(t, 0x7FFFFFFF);
+            ScreenSetHeight(t, 0x7FFFFFFF);
+            ScreenSetX(t, 0x7FFFFFFF);
+            ScreenSetY(t, 0x7FFFFFFF);
+            ScreenSetMarginLeft(t, 0);
+            ScreenSetMarginTop(t, 0);
+            ScreenSetMarginRight(t, 0);
+            ScreenSetMarginBottom(t, 0);
             t->m_4C = 0x110;
         }
         for (i = 0; i < g->m_04; i++) {
             t = ScreenListGet(g, i);
             if ((unsigned)(i - 2) < 8) {
-                func_80095860(t, 0);
-                func_80095870(t, 0);
-                func_80095880(t, 0);
-                func_80095890(t, 0);
+                ScreenSetMarginLeft(t, 0);
+                ScreenSetMarginRight(t, 0);
+                ScreenSetMarginTop(t, 0);
+                ScreenSetMarginBottom(t, 0);
             } else {
-                func_80095860(t, w + 12);
-                func_80095870(t, w + 12);
-                func_80095880(t, h + 8);
-                func_80095890(t, h + 8);
+                ScreenSetMarginLeft(t, w + 12);
+                ScreenSetMarginRight(t, w + 12);
+                ScreenSetMarginTop(t, h + 8);
+                ScreenSetMarginBottom(t, h + 8);
             }
-            func_800957C0(t, 0, 0);
-            func_800957E8(t, 0, 0);
-            func_800957D4(t, 0, 0);
-            func_800957FC(t, 0, 0);
+            ScreenSetLeft(t, 0, 0);
+            ScreenSetAbove(t, 0, 0);
+            ScreenSetRight(t, 0, 0);
+            ScreenSetBelow(t, 0, 0);
             t->m_4C = 0x110;
             t->m_48 = 1;
         }
@@ -502,41 +483,41 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                             first = t;
                         }
                     }
-                    func_80095810(t, prev);
+                    ScreenSetPrev(t, prev);
                     t->m_48 = 1;
                     if (row == 0) {
-                        func_80095860(t, w + 12);
-                        func_800957C0(t, 0, 0);
-                        func_80095820(t, 0x8000);
+                        ScreenSetMarginLeft(t, w + 12);
+                        ScreenSetLeft(t, 0, 0);
+                        ScreenSetWidth(t, 0x8000);
                         t->m_4C = 0x100;
                     } else {
-                        func_80095860(t, w);
-                        func_800957C0(t, first, 0);
-                        func_80095870(t, w + 12);
-                        func_800957D4(t, 0, 0);
+                        ScreenSetMarginLeft(t, w);
+                        ScreenSetLeft(t, first, 0);
+                        ScreenSetMarginRight(t, w + 12);
+                        ScreenSetRight(t, 0, 0);
                         t->m_4C = 0x120;
                     }
                     if (i < 2) {
-                        func_80095890(t, 8);
-                        func_800957FC(t, 0, 0);
-                        func_80095850(t, (g->m_h - (x + 8)) << 16);
+                        ScreenSetMarginBottom(t, 8);
+                        ScreenSetBelow(t, 0, 0);
+                        ScreenSetY(t, (g->m_h - (x + 8)) << 16);
                     } else if (i == 2) {
-                        func_80095890(t, 0);
-                        func_800957FC(t, rowfirst, 0);
-                        func_80095850(t, (g->m_h - (x + 8) - y) << 16);
+                        ScreenSetMarginBottom(t, 0);
+                        ScreenSetBelow(t, rowfirst, 0);
+                        ScreenSetY(t, (g->m_h - (x + 8) - y) << 16);
                     } else if ((unsigned)(i - 3) < 3) {
-                        func_80095880(t, 8);
-                        func_800957E8(t, 0, 0);
-                        func_800957FC(t, rowfirst, 0);
+                        ScreenSetMarginTop(t, 8);
+                        ScreenSetAbove(t, 0, 0);
+                        ScreenSetBelow(t, rowfirst, 0);
                     } else if (i == 6) {
-                        func_80095880(t, 8);
-                        func_800957E8(t, 0, 0);
-                        func_80095830(t, (y + 8) << 16);
+                        ScreenSetMarginTop(t, 8);
+                        ScreenSetAbove(t, 0, 0);
+                        ScreenSetHeight(t, (y + 8) << 16);
                     } else if (i == 7) {
-                        func_80095880(t, 8);
-                        func_800957E8(t, 0, 0);
-                        func_80095890(t, 8);
-                        func_800957FC(t, 0, 0);
+                        ScreenSetMarginTop(t, 8);
+                        ScreenSetAbove(t, 0, 0);
+                        ScreenSetMarginBottom(t, 8);
+                        ScreenSetBelow(t, 0, 0);
                     }
                     prev = t;
                 }
@@ -562,24 +543,24 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                     if (i == 0) {
                         rowfirst = t;
                     }
-                    func_800957C0(t, 0, 0);
-                    func_800957D4(t, 0, 0);
-                    func_80095860(t, w + 12);
-                    func_80095870(t, w + 12);
-                    func_80095810(t, 0);
+                    ScreenSetLeft(t, 0, 0);
+                    ScreenSetRight(t, 0, 0);
+                    ScreenSetMarginLeft(t, w + 12);
+                    ScreenSetMarginRight(t, w + 12);
+                    ScreenSetPrev(t, 0);
                     t->m_48 = 1;
                     t->m_4C = row ? 0x210 : 0x10;
                     if (i < 2) {
                         if (row == 1) {
-                            func_80095890(t, 8);
-                            func_80095850(t, (g->m_h - (x + 8)) << 16);
-                            func_80095830(t, (x + 8) << 16);
+                            ScreenSetMarginBottom(t, 8);
+                            ScreenSetY(t, (g->m_h - (x + 8)) << 16);
+                            ScreenSetHeight(t, (x + 8) << 16);
                         } else {
-                            func_80095890(t, 0);
-                            func_80095850(t, (g->m_h / 2 - x) << 16);
-                            func_80095830(t, x << 16);
+                            ScreenSetMarginBottom(t, 0);
+                            ScreenSetY(t, (g->m_h / 2 - x) << 16);
+                            ScreenSetHeight(t, x << 16);
                         }
-                        func_800957FC(t, 0, 0);
+                        ScreenSetBelow(t, 0, 0);
                     } else if (i == 2) {
                         int v;
 
@@ -588,38 +569,38 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                         } else {
                             v = g->m_h - (x + 8);
                         }
-                        func_80095850(t, (v - y) << 16);
-                        func_80095890(t, 0);
-                        func_800957FC(t, rowfirst, 0);
-                        func_80095830(t, y << 16);
+                        ScreenSetY(t, (v - y) << 16);
+                        ScreenSetMarginBottom(t, 0);
+                        ScreenSetBelow(t, rowfirst, 0);
+                        ScreenSetHeight(t, y << 16);
                     } else if ((unsigned)(i - 3) < 3) {
                         if (row == 0) {
-                            func_80095880(t, 8);
-                            func_800957E8(t, 0, 0);
+                            ScreenSetMarginTop(t, 8);
+                            ScreenSetAbove(t, 0, 0);
                         } else {
-                            func_80095880(t, 0);
-                            func_800957E8(t, first, 0);
+                            ScreenSetMarginTop(t, 0);
+                            ScreenSetAbove(t, first, 0);
                         }
-                        func_800957FC(t, rowfirst, 0);
+                        ScreenSetBelow(t, rowfirst, 0);
                     } else if (i == 6) {
                         if (row == 0) {
-                            func_80095880(t, 8);
-                            func_800957E8(t, 0, 0);
-                            func_80095830(t, (y + 8) << 16);
+                            ScreenSetMarginTop(t, 8);
+                            ScreenSetAbove(t, 0, 0);
+                            ScreenSetHeight(t, (y + 8) << 16);
                         } else {
-                            func_80095880(t, 0);
-                            func_800957E8(t, first, 0);
-                            func_80095830(t, y << 16);
+                            ScreenSetMarginTop(t, 0);
+                            ScreenSetAbove(t, first, 0);
+                            ScreenSetHeight(t, y << 16);
                         }
                     } else if (i == 7) {
-                        func_80095830(t, 0x8000);
+                        ScreenSetHeight(t, 0x8000);
                         if (row == 0) {
-                            func_80095880(t, 8);
-                            func_800957E8(t, 0, 0);
+                            ScreenSetMarginTop(t, 8);
+                            ScreenSetAbove(t, 0, 0);
                         } else {
-                            func_80095850(t, 0x8100);
-                            func_80095890(t, 8);
-                            func_800957FC(t, 0, 0);
+                            ScreenSetY(t, 0x8100);
+                            ScreenSetMarginBottom(t, 8);
+                            ScreenSetBelow(t, 0, 0);
                         }
                     }
                 }
@@ -642,33 +623,33 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
                     rowfirst = t;
                 }
                 t->m_48 = 1;
-                func_80095810(t, prev);
-                func_80095860(t, w + 12);
-                func_800957C0(t, 0, 0);
-                func_80095870(t, w + 12);
-                func_800957D4(t, 0, 0);
+                ScreenSetPrev(t, prev);
+                ScreenSetMarginLeft(t, w + 12);
+                ScreenSetLeft(t, 0, 0);
+                ScreenSetMarginRight(t, w + 12);
+                ScreenSetRight(t, 0, 0);
                 t->m_4C = 0x110;
                 if (i < 2) {
-                    func_80095890(t, 8);
-                    func_800957FC(t, 0, 0);
-                    func_80095850(t, (g->m_h - (x + 8)) << 16);
+                    ScreenSetMarginBottom(t, 8);
+                    ScreenSetBelow(t, 0, 0);
+                    ScreenSetY(t, (g->m_h - (x + 8)) << 16);
                 } else if (i == 2) {
-                    func_80095890(t, 0);
-                    func_800957FC(t, rowfirst, 0);
-                    func_80095850(t, (g->m_h - (x + 8) - y) << 16);
+                    ScreenSetMarginBottom(t, 0);
+                    ScreenSetBelow(t, rowfirst, 0);
+                    ScreenSetY(t, (g->m_h - (x + 8) - y) << 16);
                 } else if ((unsigned)(i - 3) < 3) {
-                    func_80095880(t, 8);
-                    func_800957E8(t, 0, 0);
-                    func_800957FC(t, rowfirst, 0);
+                    ScreenSetMarginTop(t, 8);
+                    ScreenSetAbove(t, 0, 0);
+                    ScreenSetBelow(t, rowfirst, 0);
                 } else if (i == 6) {
-                    func_80095880(t, 8);
-                    func_800957E8(t, 0, 0);
-                    func_80095830(t, (y + 8) << 16);
+                    ScreenSetMarginTop(t, 8);
+                    ScreenSetAbove(t, 0, 0);
+                    ScreenSetHeight(t, (y + 8) << 16);
                 } else if (i == 7) {
-                    func_80095880(t, 8);
-                    func_800957E8(t, 0, 0);
-                    func_80095890(t, 8);
-                    func_800957FC(t, 0, 0);
+                    ScreenSetMarginTop(t, 8);
+                    ScreenSetAbove(t, 0, 0);
+                    ScreenSetMarginBottom(t, 8);
+                    ScreenSetBelow(t, 0, 0);
                 }
                 prev = t;
             }
@@ -679,15 +660,15 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
             for (i = 0; i < g->m_n; i++) {
                 t = ScreenListGet(g, i);
                 t->m_48 = 1;
-                func_800957C0(t, 0, 0);
-                func_800957E8(t, 0, 0);
-                func_800957D4(t, 0, 0);
-                func_800957FC(t, 0, 0);
-                func_80095860(t, w + 12);
-                func_80095870(t, w + 12);
-                func_80095880(t, h + 8);
-                func_80095890(t, h + 8);
-                func_80095810(t, prev);
+                ScreenSetLeft(t, 0, 0);
+                ScreenSetAbove(t, 0, 0);
+                ScreenSetRight(t, 0, 0);
+                ScreenSetBelow(t, 0, 0);
+                ScreenSetMarginLeft(t, w + 12);
+                ScreenSetMarginRight(t, w + 12);
+                ScreenSetMarginTop(t, h + 8);
+                ScreenSetMarginBottom(t, h + 8);
+                ScreenSetPrev(t, prev);
                 t->m_4C = 0x110;
                 prev = t;
             }
@@ -722,7 +703,7 @@ int func_80088A08(ScreenList *g, int w, int h) {
         g->m_h = h;
         for (i = 0; i < g->m_n; i++) {
             if (*t) {
-                func_80095794(*t, g->m_w, g->m_h);
+                ScreenSetArea(*t, g->m_w, g->m_h);
             }
             t++;
         }
@@ -769,7 +750,7 @@ Screen *func_80088BBC(ScreenList *g, int i) {
         g->m_items[i] = new ScreenNew;
         if (g->m_items[i]) {
             r = g->m_items[i];
-            func_80095794(r, g->m_w, g->m_h);
+            ScreenSetArea(r, g->m_w, g->m_h);
         }
     }
     g->m_30 = 0;
@@ -805,7 +786,7 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
         loop1:
             if (i < g->m_n) {
                 if ((*p)->m_48) {
-                    need1 = *p && (*p)->m_38 == 0;
+                    need1 = *p && (*p)->m_placed == 0;
                 }
                 i++;
                 p++;
@@ -822,7 +803,7 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
             g->m_30 = 0;
             for (i = 0; i < g->m_n; i++, p++) {
                 if ((*p)->m_48) {
-                    r1 &= func_8009593C(*p);
+                    r1 &= ScreenPlace(*p);
                 }
             }
         }
@@ -838,7 +819,7 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
                 if ((*p)->m_48) {
                     need2 = 0;
                     if (*p) {
-                        int b = (*p)->m_3C && (*p)->m_40;
+                        int b = (*p)->m_depthPlaced && (*p)->m_40;
                         if (!b) {
                             need2 = 1;
                         }
@@ -859,7 +840,7 @@ int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
             g->m_30 = 0;
             for (i = 0; i < g->m_n; i++, p++) {
                 if ((*p)->m_48) {
-                    r2 &= func_800958E0(*p) && func_800958D8(*p);
+                    r2 &= ScreenPlaceDepth(*p) && func_800958D8(*p);
                 }
             }
         }

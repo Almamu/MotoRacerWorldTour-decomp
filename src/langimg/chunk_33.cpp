@@ -302,7 +302,7 @@ int func_80055410(Race33 *o);
 
 void func_800536F4(Race33 *o) {
     if (!o->m_358) {
-        func_80084B1C(gScreen->m_1C, gScreen->m_24);
+        func_80084B1C(gScreen->m_right, gScreen->m_bottom);
     }
 }
 
@@ -343,12 +343,12 @@ void func_800537FC(Race33 *o, int a, Lap33 *l) {
     char buf[16];
 
     if (!a || !(o->m_378->m_00 & 0xA8) || !D_800D49A4) {
-        x = scr->m_18;
-        y = scr->m_20;
+        x = scr->m_left;
+        y = scr->m_top;
         m = 0;
     } else {
-        x = scr->m_1C;
-        y = scr->m_20;
+        x = scr->m_right;
+        y = scr->m_top;
         m = 0x20;
     }
     D_800C89D0 = m;
@@ -429,8 +429,8 @@ void func_800539DC(Race33 *o, int i) {
             n = D_800C6770[i] >> 2;
             imgs = &D_800C679C;
             p = imgs + n;
-            x = scr->m_1C;
-            y = scr->m_20;
+            x = scr->m_right;
+            y = scr->m_top;
             do {
                 int *e = D_800C677C[n];
                 int tx = *e++ - 0x20;
@@ -829,14 +829,14 @@ void func_800547FC(Race33 *o, Display *g, int i, int a) {
     img = D_800CC28C[0];
     D_800C885C = 0;
     {
-        int y = s->m_1C - 1;
+        int y = s->m_right - 1;
 
         x = y - (img->m_04 - img->m_00);
     }
     if (!i && a) {
-        x = s->m_18;
+        x = s->m_left;
     }
-    func_80077EE0(img, 0x220, x + 0x21, s->m_20 + o->m_3AC, 0x1000, w, 0);
+    func_80077EE0(img, 0x220, x + 0x21, s->m_top + o->m_3AC, 0x1000, w, 0);
 }
 
 extern "C" {

@@ -59,10 +59,6 @@ struct Rumble44 {
     int m_08[2]; // a second count, set to 2 or 3
 };
 void func_80069C28(Rumble44 *st, int i, Ply44 *p);
-struct RECT44 {
-    short x, y, w, h;
-};
-void func_8009574C(int h, RECT44 *r);
 // ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
 // bytes), as a statement expression (HudFeedDraw's link registers need it)
 #define ADD_PRIM44_E(ot, p) \
@@ -452,10 +448,10 @@ void HudItemReset(HudItem *o) {
 void HudItemPlace(HudItem *o, Screen *x) {
     int a = o->m_x;
     int b = o->m_y;
-    int sa = x->m_30;
-    int sb = x->m_34;
-    int ob = x->m_20;
-    int oa = x->m_18;
+    int sa = x->m_innerW;
+    int sb = x->m_innerH;
+    int ob = x->m_top;
+    int oa = x->m_left;
 
     if ((u32)(a + 0x1FF) >= 0x3FF) {
         a = ((a >> 12) * sa) >> 12;
@@ -1015,7 +1011,7 @@ void HudFeedDraw(HudFeed *g) {
     if (e) {
         DisplayVtEntry *v = &gDisplay->m_vt[14];
         int h = ((int (*)(void *, int))v->m_func)((char *)gDisplay + v->m_delta, g->m_screen);
-        RECT44 r;
+        RECT r;
         u32 *p;
         u32 grey;
         u32 *q;
@@ -1033,7 +1029,7 @@ void HudFeedDraw(HudFeed *g) {
             }
             e = e->m_next;
         } while (e);
-        func_8009574C(h, &r);
+        ScreenGetRect((Screen *)h, &r);
         r.h += r.y;
         r.w = g->m_last->m_0C + g->m_last->m_10;
         p = (u32 *)gPacketNext;

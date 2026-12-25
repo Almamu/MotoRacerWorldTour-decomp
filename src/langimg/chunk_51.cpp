@@ -166,7 +166,6 @@ void func_800879D4(void *p);
 void func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 void func_80077544(B51 *o, int flags);
 Display *DisplayInit(void *p);
-void func_80095F84(Screen *s);
 void func_800776F0(Mesh51 *o);
 }
 
@@ -992,7 +991,7 @@ Screen *DisplayBaseSelectScreen(Display *o, int i) {
         y = (s->y << 16) + (s->h << 15) + 0x8000;
         GTE_CTC2(x, 24);
         GTE_CTC2(y, 25);
-        func_80095F84(s);
+        ScreenUpdateLens(s);
         GTE_CTC2(s->m_lens.m_3C, 26);
     }
     return s;

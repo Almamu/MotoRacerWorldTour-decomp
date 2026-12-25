@@ -499,9 +499,9 @@ void func_8005C128(CModuleMr3 *o, u32 i, int k) {
                           o->m_C4[k]);
         o->m_3C4.vz = (o->m_3C4.pad * *(int *)((u8 *)&D_800CB400 + (i << 2))) >> 12;
         if (o->m_race->m_00 == 2) {
-            o->m_3C4.vx = t->m_30 >> 3;
+            o->m_3C4.vx = t->m_innerW >> 3;
         } else {
-            o->m_3C4.vx = (t->m_30 - o->m_3C4.vz) >> 1;
+            o->m_3C4.vx = (t->m_innerW - o->m_3C4.vz) >> 1;
         }
         o->m_3D4.vx = o->m_3C4.vx + (o->m_3C4.vz >> 1);
         o->m_3CC.vz = o->m_3D4.vz = o->m_3C4.vx + o->m_3C4.vz + 2;
@@ -758,10 +758,10 @@ void func_8005CA00(CModuleMr3 *o) {
         (&D_800CB400)[i] = (CAMS37(o)[i].m_08 << 12) / -CAMS37(o)[i].m_0A;
     }
     if (o->m_race->m_00 == 2) {
-        o->m_3C4.pad = t->m_34 >> 1;
-        o->m_3C4.vy = t->m_34 >> 2;
+        o->m_3C4.pad = t->m_innerH >> 1;
+        o->m_3C4.vy = t->m_innerH >> 2;
         o->m_3BC.pad = 4;
-        o->m_3BC.vy = t->m_34 >> 1;
+        o->m_3BC.vy = t->m_innerH >> 1;
         o->m_3C4.vx = 0;
         o->m_3BC.vz = 0;
         o->m_3BC.vx = 0;
@@ -774,32 +774,32 @@ void func_8005CA00(CModuleMr3 *o) {
                 o->m_3AC = 0x54;
             }
             do {
-                o->m_3C4.pad = t->m_34 >> 1;
+                o->m_3C4.pad = t->m_innerH >> 1;
             } while (0);
-            o->m_3C4.vy = t->m_34 >> 2;
+            o->m_3C4.vy = t->m_innerH >> 2;
             o->m_3BC.pad = 4;
-            o->m_3BC.vy = t->m_34 >> 1;
+            o->m_3BC.vy = t->m_innerH >> 1;
             o->m_3BC.vz = 0;
-            o->m_3BC.vx = t->m_30 >> 1;
+            o->m_3BC.vx = t->m_innerW >> 1;
         } else {
             o->m_3AC = 0x54;
-            o->m_3C4.pad = ((t->m_34 * 3) << 12 >> 14) - 8;
+            o->m_3C4.pad = ((t->m_innerH * 3) << 12 >> 14) - 8;
             o->m_3C4.vy = 8;
             o->m_3BC.pad = 2;
-            o->m_3BC.vy = t->m_34 >> 1;
+            o->m_3BC.vy = t->m_innerH >> 1;
             o->m_3B4 = 0x800000;
             o->m_3B0 = (g[4] - g[0]) >> 1;
             o->m_3BC.vz = 0;
-            o->m_3BC.vx = t->m_30 >> 1;
+            o->m_3BC.vx = t->m_innerW >> 1;
         }
     } else {
         o->m_3AC = 0x49;
         o->m_3C4.vy = 0;
         o->m_3BC.pad = 4;
-        o->m_3C4.pad = t->m_34 >> 1;
-        o->m_3BC.vy = t->m_34 >> 1;
+        o->m_3C4.pad = t->m_innerH >> 1;
+        o->m_3BC.vy = t->m_innerH >> 1;
         o->m_3BC.vz = 0;
-        o->m_3BC.vx = t->m_30 >> 1;
+        o->m_3BC.vx = t->m_innerW >> 1;
     }
     o->m_3DC = 2;
     o->m_3DE = 2;

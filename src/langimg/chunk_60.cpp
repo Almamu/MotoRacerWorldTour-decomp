@@ -207,7 +207,6 @@ void func_8008A4E4(List60 *l, Node60 *n);
 void *func_800B5990(int n, int size);
 void ClearOTagR(u_long *ot, int n);
 void *memset(void *p, int c, size_t n);
-int func_8009574C(Screen *o, int a);
 extern int gPacketNext_far; // gPacketNext by its second name, not one of the small globals
 
 void func_80089AA4(Pieces60 *o);
@@ -278,8 +277,8 @@ int ScreenListSelect(ScreenList *m, int i) {
 int func_80089354(ScreenList *m, int a) {
     int r = 0;
 
-    if (a && m->m_cur >= 0 && m->m_cur < m->m_n && m->m_items[m->m_cur]->m_38) {
-        r = func_8009574C(m->m_items[m->m_cur], a);
+    if (a && m->m_cur >= 0 && m->m_cur < m->m_n && m->m_items[m->m_cur]->m_placed) {
+        r = ScreenGetRect(m->m_items[m->m_cur], (RECT *)a);
     }
     return r;
 }

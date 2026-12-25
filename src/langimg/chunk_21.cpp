@@ -40,7 +40,6 @@ unsigned int strlen(const char *s);
 extern char gCamMotionName[];
 extern int D_800C4D88;
 extern int D_800C4988;
-void func_80095F84(Screen *c);
 void func_8007857C(Camera *v);
 void func_800788D8(Camera *v);
 void func_800194E4(Cobjet *o);
@@ -145,7 +144,7 @@ void SceneDraw(Scene *s, int state) {
             FrustumSetLens(s->m_38, &cam->m_lens);
             q = p;
             FrustumSetView(s->m_38, s->m_fog << 12, p->m_54 * 326 / 4096, 0x800, 0);
-            func_80095F84(cam);
+            ScreenUpdateLens(cam);
             if (p->m_matp) {
                 Vector3 t;
 

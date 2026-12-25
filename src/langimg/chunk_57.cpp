@@ -872,8 +872,8 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             continue;
         }
         {
-            int ox = gScreen->m_18;
-            int oy = gScreen->m_20;
+            int ox = gScreen->m_left;
+            int oy = gScreen->m_top;
 
             func_80080040(D_800CBD58_far[o->m_18.font], f, x + ox, y + oy, (int *)o);
             o->m_00 -= ox;
@@ -1164,8 +1164,8 @@ void func_80084D58(void) {
         }
         sprintf(&D_800D4798, D_800C8B50);
         if (func_80089354(&gDisplay->m_screens, h)) {
-            int x = gScreen->m_28;
-            int y = gScreen->m_34;
+            int x = gScreen->m_cx;
+            int y = gScreen->m_innerH;
 
             func_80080040(font, &D_800D4798, x, y / 2, 0);
         }
@@ -1259,7 +1259,7 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
                 int y;
 
                 if (list->kind == 3) {
-                    list->y = gScreen->m_24 - 14;
+                    list->y = gScreen->m_bottom - 14;
                 }
                 if (bit & 6) {
                     int x2;
