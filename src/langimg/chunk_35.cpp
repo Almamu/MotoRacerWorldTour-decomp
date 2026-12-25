@@ -683,13 +683,13 @@ extern int D_800C68DC[]; // the engine's sound by the bike's kind
 struct Pool35 {
     int m_00; // on
 };
-extern Pool35 *D_800C5E10; // the particles
+extern Pool35 *gSkidMarks; // the particles
 void ParticlesEmit(Snd35 *s, int id, Vector3 *pos, Vector3 *vel, Vector3 *dir, int pitch);
 int func_80063A30(Body35 *m);
 void func_8005C5D8(MATRIX *m, SVECTOR *a);
 int func_800B6318(void); // rand
-int func_80020868(Pool35 *p, MATRIX *m, Vector3 *pos, int c);
-int func_80020998(Pool35 *p, int h, MATRIX *m, Vector3 *pos, int c);
+int SkidMarksStart(Pool35 *p, MATRIX *m, Vector3 *pos, int c);
+int SkidMarksAdd(Pool35 *p, int h, MATRIX *m, Vector3 *pos, int c);
 void func_800583BC(Own35 *o);
 }
 
@@ -829,7 +829,7 @@ void func_800583BC(Own35 *o) {
                 }
             }
             {
-                Pool35 *pl = D_800C5E10;
+                Pool35 *pl = gSkidMarks;
 
                 if (pl->m_00) {
                     if (!m->m_14A) {
@@ -844,10 +844,10 @@ void func_800583BC(Own35 *o) {
                             if (Abs35(pos->vy - vel->vy) >= 0x334) {
                                 b->m_538 = -1;
                             } else {
-                                b->m_538 = func_80020998(pl, b->m_538, mm, pos, c);
+                                b->m_538 = SkidMarksAdd(pl, b->m_538, mm, pos, c);
                             }
                         } else {
-                            b->m_538 = func_80020868(pl, mm, pos, c);
+                            b->m_538 = SkidMarksStart(pl, mm, pos, c);
                         }
                     }
                 }

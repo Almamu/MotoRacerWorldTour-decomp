@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_80020C48, 0x468
+nonmatching SkidMarksDrawSeen, 0x468
 
-glabel func_80020C48
+glabel SkidMarksDrawSeen
     /* F458 80020C48 0D80063C */  lui        $a2, %hi(gCamera)
     /* F45C 80020C4C 6488C68C */  lw         $a2, %lo(gCamera)($a2)
     /* F460 80020C50 A8FFBD27 */  addiu      $sp, $sp, -0x58
@@ -298,4 +298,4 @@ glabel func_80020C48
     /* F8B4 800210A4 708C26AC */  sw         $a2, %lo(gPacketNext)($at)
     /* F8B8 800210A8 0800E003 */  jr         $ra
     /* F8BC 800210AC 5800BD27 */   addiu     $sp, $sp, 0x58
-endlabel func_80020C48
+endlabel SkidMarksDrawSeen

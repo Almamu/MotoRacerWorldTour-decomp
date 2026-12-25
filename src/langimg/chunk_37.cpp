@@ -172,14 +172,14 @@ struct Pool37 {
     int m_04, m_08;
 };
 extern Pool37 *D_800C5F28;
-extern void *D_800C5E10;
+extern void *gSkidMarks;
 extern int *D_800CB2F4, *D_800CB2F8;
 extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[], D_800C65A4[],
     D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[], D_800C6668[], D_800C6684[],
     D_800C66A0[], D_800C66BC[];
 C37 *func_80078244(C37 *o);
 void func_800783A8(C37 *o, int *src, int *t1, int *t2, int i);
-int func_80020298(void *p, void *mem, u32 size);
+int SkidMarksAlloc(void *p, void *mem, u32 size);
 void ReplayInputAlloc(void *c, int a, int b, int d, void *e, int f);
 void func_8006CA78(int a);
 int func_8005CDA4(CModuleMr3 *o, Cfg37 *c);
@@ -875,7 +875,7 @@ int func_8005CDA4(CModuleMr3 *o, Cfg37 *c) {
     ((Buf37 *)o->m_C70)->m_2C = new u8[0xAF0];
     ((Buf37 *)o->m_C70)->m_28 = new u8[0x14];
     if (!(o->m_race->m_00 & 0xA8)) {
-        func_80020298(D_800C5E10, (void *)o->m_47C, D_800C5F28->m_04 << 3);
+        SkidMarksAlloc(gSkidMarks, (void *)o->m_47C, D_800C5F28->m_04 << 3);
     }
     if (o->m_race->m_00 & 0x54) {
         ReplayInputAlloc(o->m_308, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,

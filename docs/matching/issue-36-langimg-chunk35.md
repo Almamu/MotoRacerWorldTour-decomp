@@ -161,7 +161,7 @@ parked. For each bike in the race: a crash's sound (5, or 6 for the
 bike of kind 1), then, unless it has crashed, the point ahead and the
 point behind and below (a 30-degree turn, `func_8005C5D8`), the skid
 when braking hard (by the race's kind: sound 4 above some revs, or
-`D_800C68BC` for the kind-0 bike), the smoke (`D_800C5E10`'s particles,
+`D_800C68BC` for the kind-0 bike), the smoke (`gSkidMarks`'s particles,
 the handle in the bike's 0x538), and the engine by its revs (sounds 4
 and 9, or `D_800C68DC` by the bike's kind at a random pitch). It
 needed `Body35` and `Bike35` split into the fields it uses (offsets
@@ -316,7 +316,7 @@ now the original's.
   workaround, commented).
 - The smoke: `b->m_53C` and `m->m_34` in locals before the tests (the
   original loads both before `m_14B`'s), the `m_14B && m_538 != -1` case
-  first so `func_80020868` is laid out last, and `|x|` as `(x ^ s) - s`
+  first so `SkidMarksStart` is laid out last, and `|x|` as `(x ^ s) - s`
   (`sra`, `xor`, `subu`; `__builtin_abs` branches) (to 54).
 - The engine: `g = m->m_E4;` read before `s`'s test, `g -= s;` after (to
   48); the first turn's translation zeroed as `t[0] = t[1] = t[2] = 0`
@@ -328,7 +328,7 @@ engine's `s` and `g` are in `$s3`/`$s4` where the original has `$s1`/`$s3`
 (declaration order changes nothing), the spill slots of `&mat->t` and
 `&m->m_138` (0xBC, 0xC0) are swapped, the first turn's zeros are stored
 two insns late, and the second block keeps `&d` in `$s0` where the
-original rebuilds it. A `Pool35 *` local for `D_800C5E10` changes nothing
+original rebuilds it. A `Pool35 *` local for `gSkidMarks` changes nothing
 yet (kept: the original loads it once into `$t0`).
 
 ## Wave 15 (group 3r)

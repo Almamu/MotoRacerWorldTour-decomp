@@ -119,7 +119,7 @@ global (`D_800CB3C0`).
   their constructor `func_80078244` called directly, as the original), the
   two text tables `D_800CB2F8`/`D_800CB2F4` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
-  u8[]`, then `func_80020298`, `ReplayInputAlloc` and `func_8006CA78`.
+  u8[]`, then `SkidMarksAlloc`, `ReplayInputAlloc` and `func_8006CA78`.
   `func_8005CD9C` (empty) now takes the race, as its caller passes it.
   Left: in the third mode's two arms the original loads `D_800C656C` in
   each, GCC shares it (134 off, most of it a shift).

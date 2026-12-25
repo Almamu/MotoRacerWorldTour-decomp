@@ -4,6 +4,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/ui.h"
 #include "langimg/particle.h"
+#include "langimg/skidmark.h"
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
@@ -12,73 +13,11 @@
  * (docs/matching/issue-8-langimg-chunk07.md). */
 
 extern "C" {
-// chunk_68's a - b (it returns dst), declared void where func_800203A8
+// chunk_68's a - b (it returns dst), declared void where SkidMarksPlace
 // calls it
 void VecSubToV(Vector3 *dst, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-#define NODE_NONE -32000
-
-// A node (0x38 bytes): linked to others by their distance in the array
-struct Node {
-    u8 m_00[6];
-    short m_06; // its position, in 1/32
-    u8 m_08[6];
-    short m_0E;
-    u8 m_10[6];
-    short m_16;
-    u8 m_18[6];
-    u8 m_1E; // its direction's x and z
-    u8 m_1F;
-    u8 m_20[6];
-    short m_next; // 0x26: to the next, or NODE_NONE
-    u8 m_28[6];
-    short m_prev; // 0x2E: to the previous, or NODE_NONE
-    u8 m_30[6];
-    short m_slot; // 0x36: its slot, or -1
-};
-
-// Three angles
-struct Ang07 {
-    short x, y, z;
-};
-
-// A slot (0x18 bytes): a position and its first node
-struct NodeSlot {
-    Vector3 m_pos;
-    int m_0C; // its size
-    Ang07 m_10;
-    short m_first;
-};
-
-// The nodes' pool
-struct NodePool {
-    Node *m_nodes;
-    NodeSlot m_slots[200];
-    short m_12C4;
-    short m_count;
-    short m_cursor;
-    short m_12CA;
-};
-
 void func_800200E4(void);
-void func_800200EC(Node *n);
-Node *func_80020104(Node *n);
-void func_8002012C(Node *n, int d);
-int func_80020154(Node *n);
-Node *func_800201A4(Node *n);
-void func_800201E4(NodeSlot *s);
-int func_800201F0(NodeSlot *s);
-void func_80020200(NodePool *p);
-int func_80020298(NodePool *p, Node *mem, u32 size);
-void func_800202E0(NodePool *p, int slot);
-void func_8002034C(NodePool *p, int i);
-void func_8002083C(NodePool *p);
 void func_80021138(SVECTOR *out, Vector3 *in);
-void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot);
-int func_80020868(NodePool *p, int a, Vector3 *pos, int c);
-int func_80020998(NodePool *p, int handle, int a, Vector3 *pos, int c);
-void func_80020AB0(NodePool *p);
-void func_80020AE4(NodePool *p, u8 *seen);
-void func_80020C48(NodePool *p, u8 *seen);
 int func_800B6318(void); // rand
 }
 
@@ -515,117 +454,117 @@ void ParticlesDrawLines(Particles *ps) {
 void func_800200E4(void) {
 }
 
-void func_800200EC(Node *n) {
-    n->m_next = NODE_NONE;
-    n->m_prev = NODE_NONE;
-    n->m_slot = -1;
+void SkidNodeInit(SkidNode *n) {
+    n->m_next = SKID_NONE;
+    n->m_prev = SKID_NONE;
+    n->m_mark = -1;
 }
 
 /* The node's next, or 0. */
-Node *func_80020104(Node *n) {
-    Node *r = 0;
+SkidNode *SkidNodeNext(SkidNode *n) {
+    SkidNode *r = 0;
 
-    if (n->m_next != NODE_NONE) {
+    if (n->m_next != SKID_NONE) {
         r = n + n->m_next;
     }
     return r;
 }
 
 /* Links n after the node d away. */
-void func_8002012C(Node *n, int d) {
+void SkidNodeLink(SkidNode *n, int d) {
     n->m_prev = d;
     n[(short)d].m_next = -d;
 }
 
 /* Unlinks a node from its previous; returns its slot if it was its slot's
  * first, -1 otherwise. */
-int func_80020154(Node *n) {
+int SkidNodeUnlinkPrev(SkidNode *n) {
     int r = -1;
 
-    if (n->m_slot != -1) {
-        if (n->m_prev != NODE_NONE) {
-            n[n->m_prev].m_next = NODE_NONE;
-            n->m_prev = NODE_NONE;
+    if (n->m_mark != -1) {
+        if (n->m_prev != SKID_NONE) {
+            n[n->m_prev].m_next = SKID_NONE;
+            n->m_prev = SKID_NONE;
         } else {
-            r = n->m_slot;
+            r = n->m_mark;
         }
-        n->m_slot = -1;
+        n->m_mark = -1;
     }
     return r;
 }
 
 /* Unlinks a node from its next; returns the next, or 0. */
-Node *func_800201A4(Node *n) {
-    Node *r = 0;
+SkidNode *SkidNodeUnlinkNext(SkidNode *n) {
+    SkidNode *r = 0;
 
-    if (n->m_slot != -1) {
-        if (n->m_next != NODE_NONE) {
+    if (n->m_mark != -1) {
+        if (n->m_next != SKID_NONE) {
             r = n + n->m_next;
-            r->m_prev = NODE_NONE;
-            n->m_next = NODE_NONE;
+            r->m_prev = SKID_NONE;
+            n->m_next = SKID_NONE;
         }
-        n->m_slot = -1;
+        n->m_mark = -1;
     }
     return r;
 }
 
-void func_800201E4(NodeSlot *s) {
-    s->m_first = NODE_NONE;
+void SkidMarkInit(SkidMark *s) {
+    s->m_first = SKID_NONE;
 }
 
-int func_800201F0(NodeSlot *s) {
+int SkidMarkTakeFirst(SkidMark *s) {
     int r = s->m_first;
 
-    s->m_first = NODE_NONE;
+    s->m_first = SKID_NONE;
     return r;
 }
 
-void func_80020200(NodePool *p) {
+void SkidMarksReset(SkidMarks *p) {
     int i;
 
-    p->m_12CA = 0;
-    p->m_cursor = 0;
+    p->m_nextMark = 0;
+    p->m_nextNode = 0;
     if (p->m_nodes) {
         for (i = 0; i < p->m_count; i++) {
-            func_800200EC(&p->m_nodes[i]);
+            SkidNodeInit(&p->m_nodes[i]);
         }
     }
     for (i = 0; (u32)i < 200; i++) {
-        func_800201E4(&p->m_slots[i]);
+        SkidMarkInit(&p->m_marks[i]);
     }
 }
 
 /* Gives the pool its memory: as many nodes as fit, 1600 at most. Returns
  * what's left. */
-int func_80020298(NodePool *p, Node *mem, u32 size) {
-    int n = size / sizeof(Node);
+int SkidMarksAlloc(SkidMarks *p, SkidNode *mem, u32 size) {
+    int n = size / sizeof(SkidNode);
 
     if (n > 1600) {
         n = 1600;
     }
     p->m_count = n;
     p->m_nodes = mem;
-    return size - (short)n * sizeof(Node);
+    return size - (short)n * sizeof(SkidNode);
 }
 
 /* Empties a slot. */
-void func_800202E0(NodePool *p, int slot) {
-    int i = func_800201F0(&p->m_slots[slot]);
+void SkidMarksFreeMark(SkidMarks *p, int slot) {
+    int i = SkidMarkTakeFirst(&p->m_marks[slot]);
 
-    if (i != NODE_NONE) {
-        Node *n = &p->m_nodes[i];
+    if (i != SKID_NONE) {
+        SkidNode *n = &p->m_nodes[i];
 
-        while ((n = func_800201A4(n))) {
+        while ((n = SkidNodeUnlinkNext(n))) {
         }
     }
 }
 
 /* Takes a node out; its slot emptied if it was the first. */
-void func_8002034C(NodePool *p, int i) {
-    int slot = func_80020154(&p->m_nodes[i]);
+void SkidMarksFreeNode(SkidMarks *p, int i) {
+    int slot = SkidNodeUnlinkPrev(&p->m_nodes[i]);
 
     if (slot != -1) {
-        func_800201F0(&p->m_slots[slot]);
+        SkidMarkTakeFirst(&p->m_marks[slot]);
     }
 }
 
@@ -645,7 +584,7 @@ static inline void VecCopy07(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-static inline void VecFromAng07(Vector3 *d, Ang07 *a) {
+static inline void VecFromAng07(Vector3 *d, SkidAngles *a) {
     int x = a->x;
     int y = a->y;
     int z = a->z;
@@ -664,9 +603,9 @@ static inline void Rot07(Vector3 *v) {
 /* A node's two ends placed by the matrix, its slot's box grown to them, the
  * previous node turned towards it (VecSubTo called through a void
  * declaration, as this caller saw it). */
-void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
+void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     Vector3 l, r, f, u, n, d, e, g, h, k, q, sv, t, x;
-    Node *nd;
+    SkidNode *nd;
     int sz, sx, sy;
 
     VecSet07(&l, -w / 2, 0, 0);
@@ -686,10 +625,10 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     VecSubToV(&e, &l, &d);
     VecCopy07(&u, &e);
     {
-        int s = p->m_slots[slot].m_0C;
+        int s = p->m_marks[slot].m_0C;
 
-        VecCopy07(&e, &p->m_slots[slot].m_pos);
-        VecCopy07(&g, &p->m_slots[slot].m_pos);
+        VecCopy07(&e, &p->m_marks[slot].m_pos);
+        VecCopy07(&g, &p->m_marks[slot].m_pos);
         VecSubScalar(&e, s);
         VecAddScalar(&g, s);
     }
@@ -703,7 +642,7 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
         VecAddTo(&k, &e, &g);
         VecShrTo(ph, &k, 1);
     }
-    VecCopy07(&p->m_slots[slot].m_pos, &h);
+    VecCopy07(&p->m_marks[slot].m_pos, &h);
     sy = g.vy - e.vy;
     sx = g.vx - e.vx;
     if (sy < sx) {
@@ -713,8 +652,8 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     if (sz < sy) {
         sz = sy;
     }
-    p->m_slots[slot].m_0C = sz >> 1;
-    nd = func_80020104(&p->m_nodes[p->m_cursor]);
+    p->m_marks[slot].m_0C = sz >> 1;
+    nd = SkidNodeNext(&p->m_nodes[p->m_nextNode]);
     if (nd) {
         int hx = nd->m_06;
         int hy = nd->m_0E;
@@ -723,7 +662,7 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
         h.vx = hx;
         h.vy = hy;
         h.vz = hz;
-        VecFromAng07(&t, &p->m_slots[slot].m_10);
+        VecFromAng07(&t, &p->m_marks[slot].m_10);
         VecShlTo(&sv, &t, 7);
         VecCopy07(&q, &sv);
         VecAdd(&q, &h);
@@ -735,24 +674,24 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
         nd->m_16 = h.vz;
     }
     func_80021138((SVECTOR *)&h, &n);
-    p->m_slots[slot].m_10 = *(Ang07 *)&h;
+    p->m_marks[slot].m_10 = *(SkidAngles *)&h;
     VecShr(&l, 5);
     VecShr(&u, 5);
     VecShr(&f, 5);
-    p->m_nodes[p->m_cursor].m_06 = u.vx;
-    p->m_nodes[p->m_cursor].m_0E = u.vy;
-    p->m_nodes[p->m_cursor].m_16 = u.vz;
-    p->m_nodes[p->m_cursor].m_1E = f.vx;
-    p->m_nodes[p->m_cursor].m_1F = f.vz;
+    p->m_nodes[p->m_nextNode].m_06 = u.vx;
+    p->m_nodes[p->m_nextNode].m_0E = u.vy;
+    p->m_nodes[p->m_nextNode].m_16 = u.vz;
+    p->m_nodes[p->m_nextNode].m_1E = f.vx;
+    p->m_nodes[p->m_nextNode].m_1F = f.vz;
 }
 
-void func_8002083C(NodePool *p) {
-    if (++p->m_cursor == p->m_count) {
-        p->m_cursor = 0;
+void SkidMarksAdvance(SkidMarks *p) {
+    if (++p->m_nextNode == p->m_count) {
+        p->m_nextNode = 0;
     }
 }
 
-/* Copies a vector, read first (func_80020868 needs it as an inline) */
+/* Copies a vector, read first (SkidMarksStart needs it as an inline) */
 static inline void VecCopy(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
@@ -765,41 +704,41 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
 
 /* Adds a position at the cursors: a node and a slot. Returns the handle,
  * the node's index and the slot's. */
-int func_80020868(NodePool *p, int a, Vector3 *pos, int c) {
+int SkidMarksStart(SkidMarks *p, int a, Vector3 *pos, int c) {
     int r;
 
-    func_8002034C(p, p->m_cursor);
-    func_800202E0(p, p->m_12CA);
-    VecCopy(&p->m_slots[p->m_12CA].m_pos, pos);
-    p->m_slots[p->m_12CA].m_0C = 0;
-    func_800203A8(p, (MATRIX *)a, pos, c, p->m_12CA);
-    p->m_nodes[p->m_cursor].m_slot = p->m_12CA;
-    p->m_slots[p->m_12CA].m_first = p->m_cursor;
-    r = (p->m_cursor << 16) | p->m_12CA;
-    func_8002083C(p);
-    if ((u16)++p->m_12CA == 200) {
-        p->m_12CA = 0;
+    SkidMarksFreeNode(p, p->m_nextNode);
+    SkidMarksFreeMark(p, p->m_nextMark);
+    VecCopy(&p->m_marks[p->m_nextMark].m_pos, pos);
+    p->m_marks[p->m_nextMark].m_0C = 0;
+    SkidMarksPlace(p, (MATRIX *)a, pos, c, p->m_nextMark);
+    p->m_nodes[p->m_nextNode].m_mark = p->m_nextMark;
+    p->m_marks[p->m_nextMark].m_first = p->m_nextNode;
+    r = (p->m_nextNode << 16) | p->m_nextMark;
+    SkidMarksAdvance(p);
+    if ((u16)++p->m_nextMark == 200) {
+        p->m_nextMark = 0;
     }
     return r;
 }
 
 /* Adds a node to a handle's slot, linked to the handle's node. Returns
  * the new handle, or -1. */
-int func_80020998(NodePool *p, int handle, int a, Vector3 *pos, int c) {
+int SkidMarksAdd(SkidMarks *p, int handle, int a, Vector3 *pos, int c) {
     if (handle != -1) {
         int i = handle >> 16;
-        int slot = p->m_nodes[i].m_slot;
+        int slot = p->m_nodes[i].m_mark;
 
         if (slot != (handle & 0xFFFF)) {
             handle = -1;
         } else {
-            func_8002034C(p, p->m_cursor);
-            func_8002012C(&p->m_nodes[i], p->m_cursor - i);
-            p->m_nodes[p->m_cursor].m_slot = slot;
-            func_800203A8(p, (MATRIX *)a, pos, c, slot);
-            p->m_slots[slot].m_first = p->m_cursor;
-            handle = (p->m_cursor << 16) | slot;
-            func_8002083C(p);
+            SkidMarksFreeNode(p, p->m_nextNode);
+            SkidNodeLink(&p->m_nodes[i], p->m_nextNode - i);
+            p->m_nodes[p->m_nextNode].m_mark = slot;
+            SkidMarksPlace(p, (MATRIX *)a, pos, c, slot);
+            p->m_marks[slot].m_first = p->m_nextNode;
+            handle = (p->m_nextNode << 16) | slot;
+            SkidMarksAdvance(p);
             return handle;
         }
     }
@@ -807,16 +746,16 @@ int func_80020998(NodePool *p, int handle, int a, Vector3 *pos, int c) {
 }
 
 /* The slots seen, in the scratchpad, then drawn. */
-void func_80020AB0(NodePool *p) {
-    func_80020AE4(p, (u8 *)0x1F800000);
-    func_80020C48(p, (u8 *)0x1F800000);
+void SkidMarksDraw(SkidMarks *p) {
+    SkidMarksCull(p, (u8 *)0x1F800000);
+    SkidMarksDrawSeen(p, (u8 *)0x1F800000);
 }
 
 /* Which slots the camera sees: a sphere 1.5 times the slot's size, in
  * front of the camera and within the frustum's distance. */
-void func_80020AE4(NodePool *p, u8 *seen) {
+void SkidMarksCull(SkidMarks *p, u8 *seen) {
     Frustum *r = &gFrustum;
-    NodeSlot *s = p->m_slots;
+    SkidMark *s = p->m_marks;
     int i = 200;
     int far = r->m_far >> 8;
     int cx = gCamera->m_pos.vx;
@@ -827,7 +766,7 @@ void func_80020AE4(NodePool *p, u8 *seen) {
     do {
         int v = 0;
 
-        if (s->m_first != NODE_NONE) {
+        if (s->m_first != SKID_NONE) {
             int radius = s->m_0C;
             int x = s->m_pos.vx;
             int y = s->m_pos.vy;
@@ -862,7 +801,7 @@ void func_80020AE4(NodePool *p, u8 *seen) {
     FrustumCullEnd(r);
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_80020C48);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", SkidMarksDrawSeen);
 
 /* The random table, made by its first user. */
 void RandomFractionsInit(void) {

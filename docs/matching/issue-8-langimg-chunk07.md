@@ -26,8 +26,8 @@ slot is stale.
 
 ## A node's ends
 
-`func_800203A8` (the matrix and width from `func_80020868` and
-`func_80020998`) places a node's two ends, `-w/2` and `w/2` on x, by the
+`SkidMarksPlace` (the matrix and width from `SkidMarksStart` and
+`SkidMarksAdd`) places a node's two ends, `-w/2` and `w/2` on x, by the
 matrix (`VecRotate`, then the GTE's `VecRotateGte` with the matrix
 already set), grows its slot's box to them, turns the previous node's
 position towards the new one and stores the angles (`Ang07`, three
@@ -53,28 +53,28 @@ the first field, and a second pointer to `h` did not change it.
 | `ParticlesDraw` | parked | the particles drawn as sprites: registers (172 aligned, group 1s) |
 | `ParticlesDrawStreaks` | matches | the particles drawn as lines from their last position (group 1ak: written as its twin, the rotation and translation as one asm per instruction) |
 | `ParticlesDrawLines` | matches | the frame's queued lines drawn the same way (group 1ak, as `ParticlesDrawStreaks`) |
-| `func_800200E4` to `func_8002034C` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
-| `func_800203A8` | matches | a node's ends and its slot's box (wave 2) |
-| `func_8002083C` | matches | the node cursor |
-| `func_80020868`, `func_80020998` | match | a position added in a new slot, or linked to a handle's |
-| `func_80020AB0` | matches | the frame: visibility into the scratchpad, then the draw |
-| `func_80020AE4` | matched | the slots' visibility (as chunk_06's `FrustumSphereVisible`), wave 4 group 1b |
-| `func_80020C48` | hand-written | the slots drawn as lines (wave 2: `config/langimg/handwritten.txt`) |
+| `func_800200E4` to `SkidMarksFreeNode` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
+| `SkidMarksPlace` | matches | a node's ends and its slot's box (wave 2) |
+| `SkidMarksAdvance` | matches | the node cursor |
+| `SkidMarksStart`, `SkidMarksAdd` | match | a position added in a new slot, or linked to a handle's |
+| `SkidMarksDraw` | matches | the frame: visibility into the scratchpad, then the draw |
+| `SkidMarksCull` | matched | the slots' visibility (as chunk_06's `FrustumSphereVisible`), wave 4 group 1b |
+| `SkidMarksDrawSeen` | hand-written | the slots drawn as lines (wave 2: `config/langimg/handwritten.txt`) |
 | `RandomFractionsInit` | matches | the random table, made by its first user |
 | `func_80021138` | matches | a vector to an `SVECTOR` |
 
-- **A copy through an inline.** `func_80020868` copies the position into
+- **A copy through an inline.** `SkidMarksStart` copies the position into
   its slot; field by field, or through locals, GCC computes the slot's
   address as `p + (i * 24 + 4)`; the original's `(p + i * 24) + 4` came
   only from an inline (`VecCopy`) taking the slot's vector, with the
   values read into locals first in x, y, z order.
-- **A return inside the branch.** `func_80020998` has two copies of the
+- **A return inside the branch.** `SkidMarksAdd` has two copies of the
   return (one jumping to the epilogue): `return handle;` inside the
   successful branch as well as at the end. `handle` itself is the
   result, set to -1 when stale.
 - **A wrapped `short` compared as unsigned.** `(u16)++p->m_12CA == 200`
   gives the original's `andi 0xFFFF`; without the cast GCC sign-extends.
-- **A `short` index from an `int`.** `func_8002012C` takes an `int` and
+- **A `short` index from an `int`.** `SkidNodeLink` takes an `int` and
   indexes with `n[(short)d]`: the stored halfword is the `int`, the
   multiplication the extended value.
 - **Loads first.** `func_80021138` copies three halfwords with all three
@@ -113,16 +113,16 @@ the ordering table's entry `z - 50` and counts what it drew in
   limit in each other's registers. The particles' version also sets its
   loop counter at the top of the function in the original.
 
-## Wave 2, group 2: `func_80020C48` is hand-written
+## Wave 2, group 2: `SkidMarksDrawSeen` is hand-written
 
-`func_80020C48` (the node slots drawn as lines through the GTE) uses
+`SkidMarksDrawSeen` (the node slots drawn as lines through the GTE) uses
 `$s6` as a scratch register: it spills values to `0($sp)` to `0x28($sp)`
 and reloads them between uses, restores `$s6` after its last use, and
 runs `rtpt` and `avsz3` without the `nop`s GCC's GTE macros put before
 them. No compiler wrote that; it's listed in
 `config/langimg/handwritten.txt`.
 
-## Wave 2, group 3: `func_800203A8`
+## Wave 2, group 3: `SkidMarksPlace`
 
 Matches, from 6 off: chunk_68's `VecSubTo` (`a - b`) is called
 through a `void` declaration (`VecSubToV`, an `__asm__` alias),
@@ -170,7 +170,7 @@ scale's sum written `(m_14 << 11) + (m_14 << 12)`, and the first
 vertex's three `>>= 5` in a `do { } while (0)`. The run was stopped
 early (the session ended), at 255 against a base of 515.
 
-## Wave 4, group 1b: `func_80020AE4` matches
+## Wave 4, group 1b: `SkidMarksCull` matches
 
 The 17 off were registers: the original shifts x and y into new registers
 (`sra $v0, $v1, 8`) and keeps the GTE's results there, and negates y into

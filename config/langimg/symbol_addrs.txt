@@ -1360,6 +1360,31 @@ gRandomFractionsRefs = 0x800CA960;
 gRandomFractions = 0x800CA968;
 gParticles = 0x800CC698;
 
+// The skid marks (chunk_07, include/langimg/skidmark.h): a pool of nodes, each
+// a stretch of a wheel's mark across the ground, linked into up to 200 marks
+// (chunk_35 starts one when a bike brakes hard, and adds to it); the oldest
+// node and mark reused. The marks the camera sees are drawn. Plain names: no
+// class is known
+SkidNodeInit = 0x800200EC; // type:func
+SkidNodeNext = 0x80020104; // type:func
+SkidNodeLink = 0x8002012C; // type:func
+SkidNodeUnlinkPrev = 0x80020154; // type:func
+SkidNodeUnlinkNext = 0x800201A4; // type:func
+SkidMarkInit = 0x800201E4; // type:func
+SkidMarkTakeFirst = 0x800201F0; // type:func
+SkidMarksReset = 0x80020200; // type:func
+SkidMarksAlloc = 0x80020298; // type:func
+SkidMarksFreeMark = 0x800202E0; // type:func
+SkidMarksFreeNode = 0x8002034C; // type:func
+SkidMarksPlace = 0x800203A8; // type:func
+SkidMarksAdvance = 0x8002083C; // type:func
+SkidMarksStart = 0x80020868; // type:func
+SkidMarksAdd = 0x80020998; // type:func
+SkidMarksDraw = 0x80020AB0; // type:func
+SkidMarksCull = 0x80020AE4; // type:func
+SkidMarksDrawSeen = 0x80020C48; // type:func
+gSkidMarks = 0x800C5E10;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).
