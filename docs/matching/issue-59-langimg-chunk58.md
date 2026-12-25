@@ -369,3 +369,15 @@ and `free` declarations went (`psyq.h` has them).
   (`x = ...->m_18; x = o->m_14 + x;`, 83 aligned alone, not kept). With
   `tx` computed right after `x` in an `int`: 85. The `do { } while (0)`
   around `m.m[0][0] = sx;` dropped, which scored better: 99 aligned.
+- `func_80085284` (92 aligned; base score 2480): a 35-minute `-j1` run
+  (20,200 iterations, best 1845) took `&r2` into a pointer at the top of
+  the body's block (before `VecCopyT58`) for the second `rtps`'s matrix,
+  and the marker through a copy of `m`. Written plainly (`MATRIX *pr2 =
+  &r2;` there): 77 aligned, and the prologue's saved registers become the
+  original's (`$s7` for `bodies`), but two instructions short (383 built,
+  221 by position: the original keeps `&r2` in `$s4` and a copy of the
+  marker in `$s5`; ours spills the marker to the stack). At the
+  function's top: 136. The copy of `m` alone is no change (coalesced).
+  The `* 0x1800` written as two shifts or two products (the original's
+  `sll 12`, `sll 11`, `addu`; GCC gives `(x * 3) << 11`): 99 to 100, so
+  GCC folds those back. Not committed: a lead for the next run.

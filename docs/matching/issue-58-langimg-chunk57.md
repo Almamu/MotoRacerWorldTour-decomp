@@ -655,3 +655,9 @@ each kept swap checked to keep the meaning):
   `Set57`: 22 aligned but one instruction short), and nested inlines for
   the row's copies (`Put57` of 0x04 then `Set57`, or a row pointer
   local): 22 to 44. Not committed.
+- `func_80084720` (78 aligned; base score 4525): a 35-minute `-j1` run
+  (16,200 iterations, best 3930) read the second lap position through a
+  pointer to the racers' array (`(*rs)[i].m_14`, 133 aligned) and
+  computed the default `y0 - (w >> 1)` before the side's tests; the
+  default first in either arm or both (`y = y0 - (w >> 1); if (side &
+  0x100) ... else if ...`) is 165 to 166. Nothing kept.
