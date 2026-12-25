@@ -12,7 +12,7 @@
 extern "C" {
 // chunk_68's a - b (it returns dst), declared void where func_800203A8
 // calls it
-void func_800998D0_void(Vector3 *dst, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+void VecSubToV(Vector3 *dst, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 #define NODE_NONE -32000
 
 // A node (0x38 bytes): linked to others by their distance in the array
@@ -672,7 +672,7 @@ static inline void VecFromAng07(Vector3 *d, Ang07 *a) {
 /* A node's ends from a matrix and a width at a position; its slot's box
  * grown to them and its angles. */
 static inline void Rot07(Vector3 *v) {
-    VecRotateGte((long *)v, (long *)v);
+    VecRotateGte(v, v);
 }
 
 /* A node's two ends placed by the matrix, its slot's box grown to them, the
@@ -687,17 +687,17 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     r.vx = w / 2;
     r.vy = 0;
     r.vz = 0;
-    VecRotate(m, (long *)&l, (long *)&l);
+    VecRotate(m, &l, &l);
     Rot07(&r);
-    VecAdd((long *)&l, (long *)pos);
-    VecAdd((long *)&r, (long *)pos);
-    func_800998D0_void(&e, &r, &l);
+    VecAdd(&l, pos);
+    VecAdd(&r, pos);
+    VecSubToV(&e, &r, &l);
     VecCopy07(&f, &e);
     VecShrTo(&e, &l, 12);
     VecCopy07(&n, &e);
     VecShlTo(&e, &n, 12);
     VecCopy07(&d, &e);
-    func_800998D0_void(&e, &l, &d);
+    VecSubToV(&e, &l, &d);
     VecCopy07(&u, &e);
     {
         int s = p->m_slots[slot].m_0C;
@@ -740,9 +740,9 @@ void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot) {
         VecFromAng07(&t, &p->m_slots[slot].m_10);
         VecShlTo(&sv, &t, 7);
         VecCopy07(&q, &sv);
-        VecAdd((long *)&q, (long *)&h);
+        VecAdd(&q, &h);
         VecShrTo(&x, &l, 5);
-        func_800998D0_void(&sv, &q, &x);
+        VecSubToV(&sv, &q, &x);
         VecCopy07(&h, &sv);
         nd->m_06 = h.vx;
         nd->m_0E = h.vy;

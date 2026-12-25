@@ -117,7 +117,7 @@ changes nothing.
 
 - **`func_80063398`** matches: `VecShrTo` (a vector shifted right,
   which returns its destination) called through a `void` alias,
-  `func_80099DCC_void`. With the pointer return the last copy's `$v0` and
+  `VecShrToV`. With the pointer return the last copy's `$v0` and
   `$v1` were swapped. The return-type sweep found it.
 - `func_80062FB4`: the 24 orders of its first four statements (the
   chained 10000, both zero stores, the first vector) and the constant

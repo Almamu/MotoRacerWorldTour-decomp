@@ -509,7 +509,7 @@ void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, 
     VecSub(&r2, &r1);
     VecMul(&r2, frac);
     VecShr(&r2, 12);
-    VecAdd(&r2.vx, &r1.vx);
+    VecAdd(&r2, &r1);
     VecNormalize(&r2);
     r1.vx = r2.vz;
     r1.vz = -r2.vx;
@@ -527,8 +527,8 @@ void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, 
     VecSub(out, &q);
     VecMul(out, frac);
     VecShr(out, 12);
-    VecAdd(&out->vx, &q.vx);
-    VecAdd(&out->vx, &r1.vx);
+    VecAdd(out, &q);
+    VecAdd(out, &r1);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", func_8001C8C0);

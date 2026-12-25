@@ -4,6 +4,7 @@
 #include "langimg/display.h"
 #include "langimg/camera.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* The vectors' operators (docs/matching/issue-69-langimg-chunk68.md) */
 
@@ -150,28 +151,6 @@ extern char D_800C92B0[];
 extern char D_800C92C0[];
 extern Layout68 *D_800C9290[];
 
-Vector3 *VecMul(Vector3 *v, int k);
-Vector3 *VecDiv(Vector3 *v, int k);
-Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s);
-Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecNegTo(Vector3 *d, Vector3 *s);
-Vector3 *VecAdd(Vector3 *v, Vector3 *a);
-Vector3 *VecAddScalar(Vector3 *v, int k);
-Vector3 *VecSub(Vector3 *v, Vector3 *a);
-Vector3 *VecSubScalar(Vector3 *v, int k);
-Vector3 *VecAddTo(Vector3 *d, Vector3 *a, Vector3 *b);
-Vector3 *VecSubTo(Vector3 *d, Vector3 *a, Vector3 *b);
-Vector3 *VecCrossShiftCall(Vector3 *d, Vector3 *a, Vector3 *b, int sh);
-Vector3 *VecShr(Vector3 *v, int k);
-Vector3 *VecShl(Vector3 *v, int k);
-Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k);
-int VecEqual(Vector3 *a, Vector3 *b);
-int VecNotEqual(Vector3 *a, Vector3 *b);
-SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
-SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
-SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 void func_8009A740(Menu68 *m, int a, Key68 *k);
 void func_8009A84C(Menu68 *m);
 void func_800A712C(void);
@@ -183,30 +162,14 @@ void func_80045A7C(int *a, int i);
 extern int D_800CBC94[];
 extern int D_800CABC0;
 
-Vector3 *VecMulFix32(Vector3 *v, int k);
-Vector3 *VecMulShift(Vector3 *v, int k, int sh);
-Vector3 *VecMulFix(Vector3 *v, int k);
-int VecDotShift(Vector3 *a, Vector3 *b, int sh);
-int VecDotFix(Vector3 *a, Vector3 *b);
-Vector3 *VecCross(Vector3 *d, Vector3 *a, Vector3 *b);
-u32 VecLengthSq(Vector3 *v);
-u32 VecLengthSqShr(Vector3 *v, int sh);
 void func_8009A93C(Menu68 *m, int b);
 int func_8009A9A4(int a, int b, int c, int d, int e);
 void func_80099F2C(void);
 typedef void (*Cb68)(int *v, int a, Key68b *k);
 void func_8003EC6C(Menu68 *m, int a, Cb68 cb);
 Opt68 *func_800AE8A8(void);
-int MathShlDiv(int x, int sh, int n);
 extern int D_800CC030[];
-Vector3 *VecCrossShift(Vector3 *d, Vector3 *a, Vector3 *b, int sh);
-Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b);
 void func_80099F88(int *d);
-void VecSetLength64(Vector3 *v, int sh);
-int VecLength64(Vector3 *v);
-int VecLength(Vector3 *v);
-int MathSqrt(u32 x);
-int MathSqrt64(u32 lo, u32 hi);
 void func_8009A524(int *v, int a, Key68b *k);
 void func_8009A61C(Menu68 *m);
 void func_8009A764(Menu68 *m, int b);

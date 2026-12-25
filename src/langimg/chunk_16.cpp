@@ -3,6 +3,7 @@
 #include "langimg/motor.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-17-langimg-chunk16.md). */
@@ -11,11 +12,7 @@ extern "C" {
 void func_8002E548(Bike *b);
 void func_800630D8(Bike *b);
 void func_80063848(Bike *b, Bike *s);
-void MatAngles(MATRIX *m, SVECTOR *angles);
-Vector3 *VecShl(Vector3 *v, int shift);
 
-void VecSetLength64(Vector3 *v, int sh);
-int VecDotShift(Vector3 *a, Vector3 *b, int shift); // a dot product
 int func_8006BBC4(AnimChan *c, int dt);
 int abs(int x);
 int func_80032A14(Bike *b);
@@ -24,12 +21,6 @@ void func_80031500(Bike *b);
 Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
 void func_80022D44(Vector3 *v, int shift, int a, int b);
 void func_80023140(Vector3 *v, int len, int shift);
-Vector3 *VecMulFix(Vector3 *v, int a);
-Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s);
-Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecNegTo(Vector3 *d, Vector3 *s);
-Vector3 *VecShr(Vector3 *v, int shift);
-Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k);
 void func_80033280(Bike *b);
 void func_800333F8(Bike *b, Vector3 *p, SVECTOR *r);
 int func_800334B0(Bike *b);
@@ -92,7 +83,7 @@ static inline void LinkCopy(BikeLink *d, BikeLink *s) {
 /* The bike's velocity blended toward its heading and slowed, then the
  * values at 0x39C, 0x3AC, 0x394 and 0xCC set from the speed, the slide
  * and the motor's tables. */
-void func_800997A4_void(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
+void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
 void func_80031500(Bike *b) {
     int t = b->m_29C / (b->m_118 / 4096);
@@ -137,7 +128,7 @@ void func_80031500(Bike *b) {
     }
     b->m_488 = CLAMP16(b->m_488, 0, 0x1000);
     VecShrTo(&v, &h, 8);
-    VecAdd(&w.vx, &v.vx);
+    VecAdd(&w, &v);
     w.vy = 0;
     VecSetLength64(&w, 26);
 
@@ -201,7 +192,7 @@ void func_80031500(Bike *b) {
                 b->m_46C = -b->m_46C;
                 func_80022D20_void(&p50, &b->m_2A0);
                 if (VecDotShift(&p50, &h, 26) > 0) {
-                    func_800997A4_void(&p60, &p50);
+                    VecNegToV(&p60, &p50);
                     VecCopyL(&p50, &p60);
                 }
                 VecSetLength64(&p50, 26);
@@ -383,7 +374,7 @@ void func_80031500(Bike *b) {
     VecMulFix(&w, sc);
     p50 = b->m_45C;
     VecMulFix(&p50, 0x1000 - sc);
-    VecAdd(&w.vx, &p50.vx);
+    VecAdd(&w, &p50);
     if (b->m_5CC->m_10) {
         int k;
 

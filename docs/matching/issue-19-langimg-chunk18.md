@@ -193,7 +193,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 ### Second batch
 
 - `func_80036964`: 399/259 -> 365/217, the four `VecShlTo` calls
-  through a `void` alias (`func_80099DA0_void`, `tools/sweep.py ret`):
+  through a `void` alias (`VecShlToV`, `tools/sweep.py ret`):
   chunk_68 defines it returning its output, and this caller doesn't use
   it.
 

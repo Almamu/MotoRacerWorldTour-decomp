@@ -305,7 +305,7 @@ stores or loads with no call between them).
   in a `do`, `left` declared before `seen`, `w = r->m_20 << 12` above the
   cells pointer's load.
 - `func_8001F13C`: 137 to 100 aligned: `VecMulFix32` called through a
-  `void` alias (`func_80099574_v`; as a `void` prototype for the whole file
+  `void` alias (`VecMulFix32V`; as a `void` prototype for the whole file
   it changes the matched `func_8001F67C`), `s = (strength ^ sg); s -= sg;`,
   `a = d->m_a[1] - d->m_a[0]` in a `do`, and four swaps of adjacent
   statements (`k = ps->m_4B04` above `Spread06`, `dt` above `p`, `u32 t`

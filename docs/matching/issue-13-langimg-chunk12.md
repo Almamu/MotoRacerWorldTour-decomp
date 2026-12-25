@@ -46,7 +46,7 @@ Fifth pass: `func_8002A3F0` matches, found by the permuter: it calls
 chunk_68's `VecSubTo` (a - b) through a declaration returning nothing.
 The definition returns its first argument, and declared so (as in
 `cobjet.h`) the last copy's registers came out swapped. The call goes
-through `func_800998D0_void`, a `void` declaration of the same symbol
+through `VecSubToV`, a `void` declaration of the same symbol
 (`__asm__("VecSubTo")`), so the header and the definition stay as
 they are. The same for `func_80022D20`, which only this file calls,
 declared `void` here: `func_8002A268` went from 31 off to 24.

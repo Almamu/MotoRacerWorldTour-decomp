@@ -3,19 +3,17 @@
 #include "langimg/motor.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
+
+// Codegen: these match only declared void (their results unused;
+// vecmath.h returns the vector)
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-16-langimg-chunk15.md). */
 
 extern "C" {
-int VecLengthSqShr(Vector3 *v, int sh);
-int VecLength64(Vector3 *v);
 void func_80023140(Vector3 *v, int len, int shift);
-void VecSetLength64(Vector3 *v, int sh);
-Vector3 *VecShl(Vector3 *v, int shift);
-Vector3 *VecShr(Vector3 *v, int shift);
-Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k);
 void func_8002E548(Bike *b);
 int func_8006BBC4(AnimChan *c, int dt);
 int func_80063A04(Bike *b);
@@ -429,14 +427,14 @@ void func_8003031C(Bike *b) {
         VecSubTo(&d, &b->m_5D0->m_04, &b->m_5CC->m_04);
         int l;
 
-        a = VecLengthSqShr(&d, 0x11);
-        l = VecLengthSqShr(&b->m_36C, 0x14) >> 3;
+        a = (int)VecLengthSqShr(&d, 0x11);
+        l = (int)VecLengthSqShr(&b->m_36C, 0x14) >> 3; // signed: the original shifts with sra
         if (l + 0x80 < a) {
             l = VecLength64(&b->m_36C);
 
             e = d;
             func_80023140(&e, l >> 3, 0x11);
-            VecAddTo(&f, &b->m_5CC->m_04, &e);
+            VecAddToV(&f, &b->m_5CC->m_04, &e);
             VecCopyL(&b->m_5D0->m_04, &f);
         }
     }
@@ -662,7 +660,7 @@ void func_80030AB0(Bike *b, Vector3 *p, int f) {
     VecMulTo(&v, p, b->m_290);
     VecDivTo(&u, &v, 0x1000);
     VecShl(&u, 5);
-    VecAddTo(&v, &b->m_5C8->m_04, &u);
+    VecAddToV(&v, &b->m_5C8->m_04, &u);
     VecCopyL(&b->m_5CC->m_04, &v);
     VecCopyL(&b->m_pos, &b->m_5CC->m_04);
     VecShr(&b->m_pos, 5);

@@ -125,7 +125,7 @@ them. No compiler wrote that; it's listed in
 ## Wave 2, group 3: `func_800203A8`
 
 Matches, from 6 off: chunk_68's `VecSubTo` (`a - b`) is called
-through a `void` declaration (`func_800998D0_void`, an `__asm__` alias),
+through a `void` declaration (`VecSubToV`, an `__asm__` alias),
 as chunk_12 calls it. Declared returning its destination, GCC gave the
 last copy's loads the other registers. The permuter found it, from a
 base made by a script that turns the headers' structs and the chunk's

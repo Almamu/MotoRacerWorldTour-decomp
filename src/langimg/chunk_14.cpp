@@ -4,6 +4,10 @@
 #include "langimg/bike.h"
 #include "mulshift.h"
 
+// Codegen: these match only declared void (their results unused;
+// vecmath.h returns the vector)
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
+
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-15-langimg-chunk14.md). */
 
@@ -267,7 +271,7 @@ void func_8002D870(Bike *b, int a1, int a2) {
                 if (!on) {
                     Vector3 sum;
 
-                    VecAddTo(&sum, &b->m_254, &b->m_260);
+                    VecAddToV(&sum, &b->m_254, &b->m_260);
                     VecCopyL(&n, &sum);
                     VecSetLength(&n, 12);
                     if (n.vy > 0xFE0 && abs(b->m_24C - b->m_250) < 0x4000) {
@@ -353,7 +357,7 @@ done:
             {
                 Vector3 unused, s;
 
-                VecAddTo(&s, &b->m_254, &b->m_260);
+                VecAddToV(&s, &b->m_254, &b->m_260);
                 VecCopyL(&n, &s);
             }
             VecSetLength(&n, 12);
@@ -552,7 +556,7 @@ void func_8002E984(Bike *b, int *p, int k) {
     a.vy = 0;
     a.vx = b->m_330.vz;
     a.vz = -b->m_330.vx;
-    VecAddTo(&d, &b->m_254, &b->m_260);
+    VecAddToV(&d, &b->m_254, &b->m_260);
     VecSetLength(&d, 12);
     dot = VecDotShift(&a, &d, 26);
     v = *p;
@@ -610,7 +614,7 @@ void func_8002EBC0(Bike *b) {
     f.vy = (b->m_2F4.vy << 14) / q * 8;
     f.vz = MathShlDiv(b->m_2F4.vz * b->m_298, 17, k);
     v = &b->m_2A0;
-    VecAdd((long *)v, (long *)&f);
+    VecAdd(v, &f);
     if (!b->m_5CC->m_10) {
         func_8002E548(b);
         f.vz = (b->m_300.vz << 12) / q;
@@ -711,7 +715,7 @@ void func_8002EBC0(Bike *b) {
             if (m) {
                 t = n;
                 VecMulShift(&t, m, 26);
-                VecAdd((long *)&pa, (long *)&t);
+                VecAdd(&pa, &t);
                 func_80023140(&pa, abs(da), 26);
             }
         }
@@ -723,13 +727,13 @@ void func_8002EBC0(Bike *b) {
             if (m) {
                 VecNegTo(&t, &a);
                 VecMulShift(&t, m, 26);
-                VecAdd((long *)&pn, (long *)&t);
+                VecAdd(&pn, &t);
                 func_80023140(&pn, abs(dn), 26);
             }
         }
         pt = &t;
-        VecAddTo(&s, &pa, &pn);
-        VecAddTo(pt, &s, &pc);
+        VecAddToV(&s, &pa, &pn);
+        VecAddToV(pt, &s, &pc);
         VecCopyL(&b->m_2A0, &t);
     }
     func_8002E548(b);

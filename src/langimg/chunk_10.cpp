@@ -3,6 +3,13 @@
 #include "langimg/motor.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
+
+void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
+
+// Codegen: these match only declared void (their results unused;
+// vecmath.h returns the vector)
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-11-langimg-chunk10.md). */
@@ -36,23 +43,12 @@ void func_800271D0(Bike *b);
 void func_800271E0(Bike *b);
 int func_8002E684(Bike *b, int a);
 void func_80026164(Bike *b, Vector3 *dir, int turn);
-void VecSetLength(Vector3 *v, int shift);
-void VecSetLength64(Vector3 *v, int shift);
-int VecDotShift(Vector3 *a, Vector3 *b, int shift);
 int func_80022FA4(Vector3 *a, Vector3 *b, int s);
 void func_8002E548(Bike *b);
 void func_800630D8(Bike *b);
-Vector3 *VecShr(Vector3 *v, int shift);            // v >> shift
-Vector3 *VecMulFix(Vector3 *v, int a);             // v * a, 4.12
-int MathShlDiv(int x, int sh, int n);              // (x << sh) / n
-int VecLength(Vector3 *v);                         // its length
-Vector3 *VecShl(Vector3 *v, int shift);            // v << shift
-Vector3 *VecDiv(Vector3 *v, int k);                // v / k
-Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s); // d = k * s
 // d = s / k (returns d; declared void as this file saw it)
-void VecDivTo(Vector3 *d, Vector3 *s, int k);
 // VecSubTo (a - b) as this file's original saw it: returning nothing
-void func_800998D0_void(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 }
 
 static inline void SVecZero(SVECTOR *v) {
@@ -122,12 +118,12 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
         VecCopyL(&a, &b->m_3C4);
         VecCopyL(&v, &p0);
         VecShr(&a, 5);
-        func_800998D0_void(&d, &v, &a);
+        VecSubToV(&d, &v, &a);
         l0 = MathShlDiv(VecLength(&d), 12, speed);
         VecCopyL(&a, &b->m_3D0);
         VecCopyL(&v, &p1);
         VecShr(&a, 5);
-        func_800998D0_void(&e, &v, &a);
+        VecSubToV(&e, &v, &a);
         VecCopyL(&d, &e);
         if (MathShlDiv(VecLength(&d), 12, speed) < l0) {
             front = 0;
@@ -186,18 +182,18 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
         VecMulFix(&d, s + dn);
     }
     if (func_8002E684(b, 0) < 0) {
-        func_800998D0_void(&f, &a, &d);
+        VecSubToV(&f, &a, &d);
         VecCopyL(&v, &f);
         VecMulFix(&v, b->m_29C);
     } else if (dn < -0xFEB) {
         Vector3 *pf = &f;
 
         VecMulToK(&g, -b->m_29C, &a);
-        VecDivTo(pf, &g, 0x1000);
+        VecDivToV(pf, &g, 0x1000);
         VecCopyL(&v, &f);
         VecDiv(&v, 3);
     } else {
-        func_800998D0_void(&f, &a, &d);
+        VecSubToV(&f, &a, &d);
         VecCopyL(&v, &f);
         if (VecLength(&v) > 0x1000) {
             VecSetLength(&v, 12);
@@ -249,7 +245,7 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
     }
     VecShr(&f, 5);
     if (speed) {
-        func_800998D0_void(&i, &h, &f);
+        VecSubToV(&i, &h, &f);
         push = b->m_290 - MathShlDiv(VecLength(&i), 12, speed);
     }
     if (front) {
@@ -264,16 +260,16 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
     VecMulFix(&f, b->m_motor->m_14C);
     if (push <= 0) {
         if (front) {
-            func_800998D0_void(&g, &b->m_234, &f);
+            VecSubToV(&g, &b->m_234, &f);
             VecCopyL(&b->m_240, &g);
-            VecAddTo(&h, &b->m_234, &b->m_240);
-            VecDivTo(&g, &h, 2);
+            VecAddToV(&h, &b->m_234, &b->m_240);
+            VecDivToV(&g, &h, 2);
             VecCopyL(&b->m_5D0->m_04, &g);
         } else if (back) {
-            VecAddTo(&g, &b->m_240, &f);
+            VecAddToV(&g, &b->m_240, &f);
             VecCopyL(&b->m_234, &g);
-            VecAddTo(&h, &b->m_234, &b->m_240);
-            VecDivTo(&g, &h, 2);
+            VecAddToV(&h, &b->m_234, &b->m_240);
+            VecDivToV(&g, &h, 2);
             VecCopyL(&b->m_5D0->m_04, &g);
         }
     } else {
@@ -281,18 +277,18 @@ int func_80025614(Bike *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 
         VecShl(&g, 5);
         VecMulFix(&g, push);
         if (front) {
-            VecAdd((long *)&b->m_234, (long *)&g);
-            func_800998D0_void(&h, &b->m_234, &f);
+            VecAdd(&b->m_234, &g);
+            VecSubToV(&h, &b->m_234, &f);
             VecCopyL(&b->m_240, &h);
-            VecAddTo(&j, &b->m_234, &b->m_240);
-            VecDivTo(&h, &j, 2);
+            VecAddToV(&j, &b->m_234, &b->m_240);
+            VecDivToV(&h, &j, 2);
             VecCopyL(&b->m_5D0->m_04, &h);
         } else if (back) {
-            VecAdd((long *)&b->m_240, (long *)&g);
-            VecAddTo(&h, &b->m_240, &f);
+            VecAdd(&b->m_240, &g);
+            VecAddToV(&h, &b->m_240, &f);
             VecCopyL(&b->m_234, &h);
-            VecAddTo(&i, &b->m_234, &b->m_240);
-            VecDivTo(&h, &i, 2);
+            VecAddToV(&i, &b->m_234, &b->m_240);
+            VecDivToV(&h, &i, 2);
             VecCopyL(&b->m_5D0->m_04, &h);
         }
     }
@@ -505,9 +501,9 @@ void func_80026648(Bike *b, Placed *p) {
     v = b->m_330;
     VecShr(&v, 9);
     VecMulFix(&v, b->m_motor->m_14E);
-    func_800998D0_void(&w, &p->m_pos, &v);
+    VecSubToV(&w, &p->m_pos, &v);
     VecCopy(&b->m_240, &w);
-    VecAddTo(&w, &p->m_pos, &v);
+    VecAddToV(&w, &p->m_pos, &v);
     VecCopy(&b->m_234, &w);
 }
 

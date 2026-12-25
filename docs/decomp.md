@@ -296,7 +296,11 @@ subsystem), `backdrop.h` (chunks 64-65's backdrop, its models' faces) and
 in `$t9`), `frame.h` (the frame's packets and ordering tables, `OtBuffer`,
 and the globals every drawing chunk shares) and `screen.h` (`Screen`, a view
 drawn to, with its lens) and `display.h` (chunks 51-52's display: its
-environments, packets, list of screens, flip and callbacks). A caller
+environments, packets, list of screens, flip and callbacks) and `vecmath.h`
+(chunks 67-68's math library: division and square roots, matrices,
+quaternions, random numbers and the vectors' operators on `Vector3`,
+`MATRIX` and `SVECTOR`; a matrix's translation is passed as
+`(Vector3 *)m->t`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -310,6 +314,7 @@ header (the older chunks still have many, each with its comment):
 | `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
 | chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr`, `gDisplayArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `func_800A58B0` and `func_800A6650` don't match with the pointer |
+| chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 18, 33, 40, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 
 ## Layout
 

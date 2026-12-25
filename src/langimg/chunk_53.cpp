@@ -788,7 +788,7 @@ void func_8007C1B8(MATRIX *e, int scale) {
         d.y = ay;
         d.z = az;
     }
-    VecRotateGte((long *)&d, SCRATCH_MAT53->t);
+    VecRotateGte((Vector3 *)&d, (Vector3 *)SCRATCH_MAT53->t);
     if (scale == 0x80000) {
         x = sm->t[0] >> 5;
         y = sm->t[1] >> 5;

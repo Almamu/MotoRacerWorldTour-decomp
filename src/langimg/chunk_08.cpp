@@ -246,8 +246,8 @@ static inline void Look08(PoseInput *in, Vector3 *v, MATRIX *m, Vector3 *rr) {
     RotY08(m, -in->m_72);
     VecZero(rr);
     VecZero((Vector3 *)m->t);
-    VecRotate(m, &v->vx, &rr->vx);
-    VecAdd(&rr->vx, m->t);
+    VecRotate(m, v, rr);
+    VecAdd(rr, (Vector3 *)m->t);
     VecLoad08(v, rr);
 }
 
@@ -270,10 +270,10 @@ static inline void Place08(PoseObj *o, PoseInput *in, Vector3 *a, SVECTOR *s1, S
     VecZero08((Vector3 *)m2->t);
     VecLoad08((Vector3 *)m2->t, t);
     MatInvert(pm);
-    VecRotate(m1, &a->vx, &bb->vx);
-    VecAdd(&bb->vx, m1->t);
-    VecRotate(pm, &bb->vx, &cc->vx);
-    VecAdd(&cc->vx, m2->t);
+    VecRotate(m1, a, bb);
+    VecAdd(bb, (Vector3 *)m1->t);
+    VecRotate(pm, bb, cc);
+    VecAdd(cc, (Vector3 *)m2->t);
     func_80022D04(sv, cc);
     SVecCopy08((SVec08 *)&((JointPos08 *)o->m_3A8.m_10)->m_18, sv);
 }
@@ -763,8 +763,8 @@ extern int D_800D6100; // the frame's time
 
 // A point turned by a matrix and moved by its translation (as Look08)
 static inline void Xform08(MATRIX *m, Vector3 *v, Vector3 *r) {
-    VecRotate(m, &v->vx, &r->vx);
-    VecAdd(&r->vx, m->t);
+    VecRotate(m, v, r);
+    VecAdd(r, (Vector3 *)m->t);
 }
 
 // The matrix of three angles, through an inline: the matrix's address goes
@@ -1033,7 +1033,7 @@ void func_80022D44(Vector3 *v, int shift, int a, int b) {
     one = 1 << shift;
     func_80023140(&t, one, shift);
     VecMulShift(&t, a << (shift - b), shift);
-    VecAdd(&v->vx, &t.vx);
+    VecAdd(v, &t);
     func_80023140(v, one, shift);
 }
 
@@ -1078,7 +1078,7 @@ void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs) {
         func_80022D20(&t, v);
         func_80023140(&t, 1 << shift, shift);
         VecMulShift(&t, cb << (shift - bs), shift);
-        VecAdd(&v->vx, &t.vx);
+        VecAdd(v, &t);
         still = 0;
     }
     if (ca) {
@@ -1086,7 +1086,7 @@ void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs) {
         VecCrossShiftCall(&u, &t, v, shift);
         func_80023140(&u, 1 << shift, shift);
         VecMulShift(&u, ca << (shift - as), shift);
-        VecAdd(&v->vx, &u.vx);
+        VecAdd(v, &u);
         still = 0;
     }
     if (!still) {

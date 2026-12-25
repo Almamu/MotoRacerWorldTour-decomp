@@ -7,9 +7,14 @@
 #include "langimg/frame.h"
 #include "langimg/screen.h"
 #include "langimg/display.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
+
+// Codegen: func_80053F54 matches only with MatRotationY declared void (its
+// result unused; vecmath.h's returns m)
+void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
 extern "C" {
 // An element of a bike's list at 0x55C, 32 bytes
@@ -248,8 +253,6 @@ void func_8005114C(Bike33 *b, void *m, int n);
 void func_80081FE0(void *p, void *m, Vector3 *lo, Vector3 *hi);
 void func_8008259C(void *p, int k);
 void func_80081A78(void *p, Vector3 *v, int n);
-void VecMin(Vector3 *lo, Vector3 *v);
-void VecMax(Vector3 *hi, Vector3 *v);
 extern int D_800CC030[];
 extern int D_800C679C, D_800C67A0, D_800C67A4, D_800C67A8; // four images
 extern int D_800C6770[2];
@@ -560,7 +563,6 @@ static inline Bike33 *Bike33At(Run33 *r, int k) {
 
 extern "C" {
 void func_80034AC0(void *m, int i);
-void MatRotationY(MATRIX *m, MATRIX *s);
 void func_8001DA44(void *r, MATRIX *m);
 void func_800A7034(void *f, ...);
 void func_80079AE4(void *m, int scale);
@@ -595,7 +597,7 @@ void func_80053F54(Race33 *o, int i) {
     {
         MATRIX m;
 
-        MatRotationY(&m, &gCamera->m_20);
+        MatRotationYV(&m, &gCamera->m_20);
         t = m;
     }
     u = t;

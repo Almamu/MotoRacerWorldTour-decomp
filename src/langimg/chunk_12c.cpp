@@ -5,6 +5,10 @@
 #include "langimg/cobjet.h"
 #include "mulshift.h"
 
+// Codegen: these match only declared void (their results unused;
+// vecmath.h returns the vector)
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
+
 /* chunk_12 from func_8002A260 on, built without chunk_12b's -fno-gcse
  * (docs/matching/issue-13-langimg-chunk12.md). */
 
@@ -38,7 +42,7 @@ void VecSetLength(Vector3 *v, int shift); // normalized
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, func_8002A3F0's last
 // copy gets its registers swapped.
-void func_800998D0_void(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 int VecDotShift(Vector3 *a, Vector3 *b, int shift); // a dot product
 int VecLength(Vector3 *v);
 void func_80022D20(Vector3 *out,
@@ -87,7 +91,7 @@ void func_8002A268(Bike *b, Vector3 *v) {
             w = *v;
             if (a) {
                 func_80023140(&t, a, 26);
-                VecAdd(&w.vx, &t.vx);
+                VecAdd(&w, &t);
                 func_80023140(&w, abs(l), 23);
             }
             VecCopyL(v, &w);
@@ -129,7 +133,7 @@ void func_8002A3F0(Bike *b) {
     VecShl(&b->m_360, 6);
     VecCopyL(&b->m_36C, &v);
     VecShr(&v, 3);
-    VecAddTo(&w, &b->m_5CC->m_04, &v);
+    VecAddToV(&w, &b->m_5CC->m_04, &v);
     VecCopyL(&b->m_5D0->m_04, &w);
     VecCopyL(&b->m_3C4, &b->m_3DC);
     VecCopyL(&b->m_3D0, &b->m_3E8);
@@ -137,12 +141,12 @@ void func_8002A3F0(Bike *b) {
         w = b->m_330;
         VecShr(&w, 9);
         VecMulFix(&w, b->m_motor->m_14E);
-        VecAddTo(&u, &b->m_5D0->m_04, &w);
+        VecAddToV(&u, &b->m_5D0->m_04, &w);
         VecCopyL(&b->m_234, &u);
         VecCopyL(&w, &b->m_330);
         VecShr(&w, 9);
         VecMulFix(&w, b->m_motor->m_14C);
-        func_800998D0_void(&u, &b->m_234, &w);
+        VecSubToV(&u, &b->m_234, &w);
         VecCopyL(&b->m_240, &u);
     } else {
         func_80026648(b, b->m_5D0);
@@ -295,7 +299,7 @@ void func_8002ABE8(Bike *b) {
     if (*(int *)b->m_52C) {
         if (b->m_5CC->m_14 || b->m_5CC->m_18) {
             on = 1;
-            VecAddTo(&t, &b->m_254, &b->m_260);
+            VecAddToV(&t, &b->m_254, &b->m_260);
             VecCopyL(&n, &t);
             n.vy = 0;
             VecSetLength(&n, 12);
@@ -362,7 +366,7 @@ void func_8002ABE8(Bike *b) {
     }
     t = n;
     VecMulShift(&t, f, 24);
-    VecAdd(&b->m_2F4.vx, &t.vx);
+    VecAdd(&b->m_2F4, &t);
 }
 
 void func_8002AF3C(Bike *b) {
@@ -453,7 +457,7 @@ void func_8002AF8C(Bike *b) {
             VecNegTo(&w, &h);
             VecCopyL(&h, &w);
             VecMulFix(&h, s << 1);
-            VecAdd(&b->m_2F4.vx, &h.vx);
+            VecAdd(&b->m_2F4, &h);
         }
     }
     m = b->m_5CC;

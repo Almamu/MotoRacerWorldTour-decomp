@@ -171,9 +171,9 @@ void func_8001DA44(Racer *r, MATRIX *m) {
     for (i = 0; i < 3; i++, pl++) {
         Vector3 *pp = &p;
 
-        VecRotateGte((long *)(&r->m_34 + i), (long *)pl->m_n);
-        VecRotateGte((long *)(&r->m_70 + i), (long *)pp);
-        VecAdd((long *)pp, m->t);
+        VecRotateGte((Vector3 *)(&r->m_34 + i), pl->m_n);
+        VecRotateGte((Vector3 *)(&r->m_70 + i), pp);
+        VecAdd(pp, (Vector3 *)m->t);
         pl->m_d = -(MULSHIFT(pl->m_n->vx, p.vx, 26) + MULSHIFT(pl->m_n->vy, p.vy, 26) +
                     MULSHIFT(pl->m_n->vz, p.vz, 26));
     }
@@ -200,26 +200,26 @@ void func_8001DA44(Racer *r, MATRIX *m) {
     g.vx = -h.vx;
     h.vy = g.vy = 0;
     h.vz = g.vz = r->m_158 * 3 << 10;
-    VecRotateGte((long *)&t, (long *)&r->m_C0);
-    VecAdd((long *)&r->m_C0, m->t);
-    VecRotateGte((long *)&a, (long *)&r->m_pts[0]);
-    VecAdd((long *)&r->m_pts[0], m->t);
-    VecRotateGte((long *)&b, (long *)&r->m_pts[1]);
-    VecAdd((long *)&r->m_pts[1], m->t);
-    VecRotateGte((long *)&c, (long *)&r->m_pts[2]);
-    VecAdd((long *)&r->m_pts[2], m->t);
-    VecRotateGte((long *)&d, (long *)&r->m_pts[3]);
-    VecAdd((long *)&r->m_pts[3], m->t);
-    VecRotateGte((long *)&e, (long *)&r->m_pts[4]);
-    VecAdd((long *)&r->m_pts[4], m->t);
-    VecRotateGte((long *)&f, (long *)&r->m_pts[5]);
-    VecAdd((long *)&r->m_pts[5], m->t);
-    VecRotateGte((long *)&k, (long *)&r->m_pts[6]);
-    VecAdd((long *)&r->m_pts[6], m->t);
-    VecRotateGte((long *)&g, (long *)&r->m_pts[7]);
-    VecAdd((long *)&r->m_pts[7], m->t);
-    VecRotateGte((long *)&h, (long *)&r->m_pts[8]);
-    VecAdd((long *)&r->m_pts[8], m->t);
+    VecRotateGte(&t, &r->m_C0);
+    VecAdd(&r->m_C0, (Vector3 *)m->t);
+    VecRotateGte(&a, &r->m_pts[0]);
+    VecAdd(&r->m_pts[0], (Vector3 *)m->t);
+    VecRotateGte(&b, &r->m_pts[1]);
+    VecAdd(&r->m_pts[1], (Vector3 *)m->t);
+    VecRotateGte(&c, &r->m_pts[2]);
+    VecAdd(&r->m_pts[2], (Vector3 *)m->t);
+    VecRotateGte(&d, &r->m_pts[3]);
+    VecAdd(&r->m_pts[3], (Vector3 *)m->t);
+    VecRotateGte(&e, &r->m_pts[4]);
+    VecAdd(&r->m_pts[4], (Vector3 *)m->t);
+    VecRotateGte(&f, &r->m_pts[5]);
+    VecAdd(&r->m_pts[5], (Vector3 *)m->t);
+    VecRotateGte(&k, &r->m_pts[6]);
+    VecAdd(&r->m_pts[6], (Vector3 *)m->t);
+    VecRotateGte(&g, &r->m_pts[7]);
+    VecAdd(&r->m_pts[7], (Vector3 *)m->t);
+    VecRotateGte(&h, &r->m_pts[8]);
+    VecAdd(&r->m_pts[8], (Vector3 *)m->t);
 }
 
 /* Whether v is inside the racer's three planes; its depth past the
@@ -958,7 +958,7 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 #ifdef NON_MATCHING
 // 324 off, 100 aligned (137 before group 1x's greedy sweep), the shape is right: the sum's address (sp+0x70) is hoisted into $s7 where the original keeps the constant 16 there and the distance in $fp (ours spills it); the original hoists &pos into a spill slot (0x90) and keeps the kind's offset at 0x80; the first difference's loads are interleaved with its stores where the original loads all six first.
 // VecMulFix32 as this function's original saw it: returning nothing
-void func_80099574_v(Vector3 *v, int drag) __asm__("VecMulFix32");
+void VecMulFix32V(Vector3 *v, int drag) __asm__("VecMulFix32");
 void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
                    int strength) {
     Vector3 pos, dir, v, o, w, ow;
@@ -971,7 +971,7 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
     if (len) {
         VecNormalize(&dir);
     }
-    func_80099574_v(&dir, step);
+    VecMulFix32V(&dir, step);
     VecCopyP06(&pos, from);
     {
         int sg = strength >> 31;
@@ -1049,7 +1049,7 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             }
             ps->m_4B04 = k;
         }
-        VecAdd((long *)&pos, (long *)&dir);
+        VecAdd(&pos, &dir);
         t += step;
     } while (t < (u32)len);
 }

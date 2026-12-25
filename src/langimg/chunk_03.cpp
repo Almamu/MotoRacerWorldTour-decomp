@@ -756,7 +756,7 @@ static inline void Mul03(MATRIX *a, MATRIX *b, MATRIX *c) {
 }
 
 static inline void Tr03(long *a, long *b) {
-    VecRotateGte(a, b);
+    VecRotateGte((Vector3 *)a, (Vector3 *)b);
 }
 
 /* Where an object's position is on screen, seen through view. */

@@ -3065,7 +3065,7 @@ as its own statement each tie a different pair (chunk_63's
   always see the definition's type: chunk_12's `func_8002A3F0` matched only
   calling `VecSubTo` (which returns its first argument) as `void`.
   When the shared header or the definition can't change, declare a `void`
-  alias of the same symbol for that file, `void func_800998D0_void(...)
+  alias of the same symbol for that file, `void VecSubToV(...)
   __asm__("VecSubTo");`, and call that.
   A function pointer counts the same: chunk_28's `func_8004A774` calls a
   vtable entry (`v->m_64(obj + v->m_60, n)`) whose result it ignores;
@@ -3499,7 +3499,7 @@ then the stores: the first store by the field's name, the others through
 `v`) and an `SVECTOR` set through `SVecSet09(v, int x, int y, int z)`
 (`lh`, not `lhu`, for the angles copied); the last 6 were
 `VecCrossShiftCall` called through its `void` alias
-(`func_80099B60_void`, as the chunk's bike-matrix function already did).
+(`VecCrossShiftCallV`, as the chunk's bike-matrix function already did).
 
 **An inline's pointer argument written in the call.** chunk_05's
 `func_8001B974` set a point's address into a local and passed it,

@@ -127,7 +127,7 @@ stack argument's load scheduled earlier, 26 off).
   ..., from--); out--;` then `from[1]` into `out[1]`. With `from->` and
   `out->` it was 27 off for the same field pointers.
 - **`func_8007792C`** matches with `SVecAddTo` called through a `void`
-  alias (`func_80099EBC_void`, `__asm__("SVecAddTo")`): the vector
+  alias (`SVecAddToV`, `__asm__("SVecAddTo")`): the vector
   helper returns its destination, but this file was built against a
   `void` declaration, and with the pointer return the first loop's copy
   loaded x and y into `$v0`/`$v1` the other way round. Found by a sweep

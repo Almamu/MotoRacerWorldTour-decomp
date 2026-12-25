@@ -3,6 +3,7 @@
 #include "langimg/motor.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-14-langimg-chunk13.md). */
@@ -15,26 +16,14 @@ struct Ground13 {
 int func_8001B350(Ground13 *g, Vector3 *v);
 int func_8001AFF4(void *g, Vector3 *v, Vector3 *n);
 void func_8001B15C(void *g, Vector3 *v, Vector3 *out, Vector3 *n);
-int VecDotShift(Vector3 *a, Vector3 *b, int shift); // a dot product
-int VecLength64(Vector3 *v);
-int MathShlDiv(int a, int shift, int b);
 void func_80023140(Vector3 *v, int len, int shift);
 int func_8006BBC4(AnimChan *c, int dt);
-Vector3 *VecMulFix(Vector3 *v, int len);
 
 int func_8002CED4(Bike *b, Vector3 *v, Vector3 n, int k, int f);
 int func_8002B800(Bike *b, Ground13 *g, Vector3 *p, Vector3 *n, int y, int f);
 int func_8002D1EC(Bike *b, Vector3 *v, Vector3 n);
 void func_8002D3C0(Bike *b, int a, int c);
 void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1);
-Vector3 *VecShr(Vector3 *v, int shift);   // v >> shift
-Vector3 *VecShl(Vector3 *v, int shift);   // v << shift
-void VecSetLength(Vector3 *v, int shift); // normalized
-void VecDivTo(Vector3 *d, Vector3 *s,
-              int k); // d = s / k (returns d; void as this file saw it)
-Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s); // d = k * s
-void VecNegTo(Vector3 *d, Vector3 *s);             // d = -s (returns d; void as this file saw it)
-int VecLength(Vector3 *v);                         // its length
 int func_80063A04(Bike *b);
 int func_8002E684(Bike *b, Motion *m);
 void func_8002E548(Bike *b);
@@ -451,9 +440,9 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                     VecSubTo(&h, &b->m_3C4, &b->m_234);
                     h.vy = 0;
                     if (VecDotShift(&b->m_254, &h, 17) > 0) {
-                        VecAdd((long *)&b->m_234, (long *)&h);
-                        VecAdd((long *)&b->m_5CC->m_04, (long *)&h);
-                        VecAdd((long *)&b->m_240, (long *)&h);
+                        VecAdd(&b->m_234, &h);
+                        VecAdd(&b->m_5CC->m_04, &h);
+                        VecAdd(&b->m_240, &h);
                     }
                 }
             }
@@ -464,9 +453,9 @@ void func_8002B91C(Bike *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1) 
                     VecSubTo(&h, &b->m_3D0, &b->m_240);
                     h.vy = 0;
                     if (VecDotShift(&b->m_260, &h, 17) > 0) {
-                        VecAdd((long *)&b->m_234, (long *)&h);
-                        VecAdd((long *)&b->m_5CC->m_04, (long *)&h);
-                        VecAdd((long *)&b->m_240, (long *)&h);
+                        VecAdd(&b->m_234, &h);
+                        VecAdd(&b->m_5CC->m_04, &h);
+                        VecAdd(&b->m_240, &h);
                     }
                 }
             }
