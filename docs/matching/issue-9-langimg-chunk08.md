@@ -432,3 +432,10 @@ same local set at its declaration 38, after y's multiply 37, in a block
 of its own 37. A second shift local for the last three multiplies (set
 before or after `b = a`, or after the first multiply) 39-40; the first
 multiply's 12 a constant 38-39.
+
+60 minutes more at `-j4` from the kept form (81k iterations; base 2485,
+the permuter's score is worse for it although try_func's counts are
+better). Below 500 only invalid finds (`b = a` dropped, `b` overwritten
+before y's multiply) and one valid: the reciprocal's operand put in `b`
+(`b = MULSHIFT(a << 12, c, s); ... 0x80000000u / b`), 43 off and 61
+built but 37 aligned.

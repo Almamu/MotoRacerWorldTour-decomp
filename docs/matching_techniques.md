@@ -6733,7 +6733,11 @@ stored twice from one register, `&out` held in `$s0`) took it to 42 (group
 run right (chunk_27's `func_80046F2C` and chunk_28's `func_80049C14`, the
 same class-table idiom), or the far side is off only by registers chosen
 globally (chunk_55's `func_8007F948`, chunk_50's `func_80075BEC`), the twin
-has nothing to lend.
+has nothing to lend. Nor does a fix that moved the twins' globally
+allocated registers when the third function's are wrong for another
+reason: chunk_07's `func_8001F7E4` shares the two twins' prologue, but
+`GTE_SET_ROT_VA_SPLIT` took it from 104 to 112 aligned (group 1am), as
+its differences are in its own loop.
 
 ### Asm loads from a constant address: grouping them picks the registers
 
