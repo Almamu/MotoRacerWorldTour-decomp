@@ -59,7 +59,6 @@ extern int D_800C8D8C;
 extern int D_800C89E8;
 extern char D_800C5810[], D_800C5830[], D_800C5850[], D_800C585C[];
 int func_80096290(char *name);
-void func_8003B47C(void *a);
 int func_800955C4(int a, const char *name);
 void func_8007F2AC(int a, int b, int c);
 int func_8008106C(void *p);
@@ -834,24 +833,24 @@ void func_80046870(CModuleMenu *o, int f) {
         o->m_A4->m_148[3] = D_800CC030.m_CC[3];
         o->m_A4->m_148[4] = D_800CC030.m_CC[4];
         o->m_A4->m_148[5] = D_800CC030.m_CC[5];
-        o->m_A4->m_150 = 0x84;
+        o->m_A4->m_light = 0x84;
         func_8003B47C(o->m_A4);
     }
 }
 
 /* The stage given the race's settings. */
 void func_80046A74(CModuleMenu *o) {
-    o->m_A4->m_90 = 0;
-    o->m_A4->m_94[0] = D_800CC030.m_E8[0];
-    o->m_A4->m_94[1] = D_800CC030.m_E8[1];
-    o->m_A4->m_94[2] = D_800CC030.m_E8[2];
-    o->m_A4->m_94[3] = D_800CC030.m_E8[3];
-    o->m_A4->m_94[4] = D_800CC030.m_E8[4];
-    o->m_A4->m_94[5] = D_800CC030.m_E8[5];
-    o->m_A4->m_94[6] = D_800CC030.m_E8[6];
-    o->m_A4->m_94[7] = D_800CC030.m_E8[7];
-    o->m_A4->m_94[8] = D_800CC030.m_E8[8];
-    o->m_A4->m_B8 = D_800CC030.m_C4;
+    o->m_A4->m_images[0] = 0;
+    o->m_A4->m_images[1] = (void *)D_800CC030.m_E8[0];
+    o->m_A4->m_images[2] = (void *)D_800CC030.m_E8[1];
+    o->m_A4->m_images[3] = (void *)D_800CC030.m_E8[2];
+    o->m_A4->m_images[4] = (void *)D_800CC030.m_E8[3];
+    o->m_A4->m_images[5] = (void *)D_800CC030.m_E8[4];
+    o->m_A4->m_images[6] = (void *)D_800CC030.m_E8[5];
+    o->m_A4->m_images[7] = (void *)D_800CC030.m_E8[6];
+    o->m_A4->m_images[8] = (void *)D_800CC030.m_E8[7];
+    o->m_A4->m_images[9] = (void *)D_800CC030.m_E8[8];
+    o->m_A4->m_font = (void *)D_800CC030.m_C4;
     o->m_A4->m_BC = D_800CC030.m_C8;
     o->m_A4->m_C0 = &D_800D489C;
     o->m_A4->m_C8 = 50;
@@ -902,7 +901,8 @@ struct Word26 {
 extern Word26 D_800D5F0C_s asm("D_800D5F0C");
 extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, D_800D4914;
 void func_800A6788(int a, int b);
-int func_8003CBA0(Scene *s, char *name, int a); // declared int: $v1 for the 1 after it
+// scene.h's func_8003CBA0 declared int: $v1 for the 1 after it
+int func_8003CBA0i(Scene *s, char *name, int a) asm("func_8003CBA0");
 }
 
 /* The race's display set from the settings, then the name shown. */
@@ -936,16 +936,16 @@ void func_80046C40(CModuleMenu *o) {
             }
             if (((u32)D_800D5EC0 >> 2) & 1) {
                 func_800A6788(16, 0);
-                func_8003CBA0(o->m_A4, D_800C5930, 0);
+                func_8003CBA0i(o->m_A4, D_800C5930, 0);
                 o->m_B8 = 1;
             } else if (D_800D5F1C && D_800D5F08 < 3 && D_800D5F08 >= 0) {
                 func_800A6788(16, 0);
-                func_8003CBA0(o->m_A4, b.m[D_800D5F08], 0);
+                func_8003CBA0i(o->m_A4, b.m[D_800D5F08], 0);
             } else if (D_800D5F20 && D_800D5F08 < 3) {
                 func_800A6788(16, 0);
-                func_8003CBA0(o->m_A4, d.m[k], 0);
+                func_8003CBA0i(o->m_A4, d.m[k], 0);
             } else if (D_800D5F0C != -1) {
-                func_8003CBA0(o->m_A4, a.m[D_800D5F0C], 0);
+                func_8003CBA0i(o->m_A4, a.m[D_800D5F0C], 0);
             }
         }
     }

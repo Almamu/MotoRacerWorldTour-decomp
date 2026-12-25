@@ -64,8 +64,6 @@ void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
 int func_80044DB8(CModuleKeep *o);
 void func_80044F34(CModuleKeep *o);
-void func_8003B850(void *a, int s);
-void func_8003B734(void *a, int b, int c);
 // module.h's gModuleRunner declared small (an int), as chunk_26 does
 extern int gModuleRunnerS __asm__("gModuleRunner");
 void func_800816B4(void *p, int f);
@@ -77,7 +75,6 @@ int func_80044F9C(CModuleKeep *o, int a, int b, ...);
 void func_80087900(struct Set27 *s, int a, int b);
 int func_800B5A1C(void);
 int printf(const char *fmt, ...);
-int func_8003D60C(void *a); // the display's hook, given the stage (chunk_22's)
 extern char D_800C5BDC[];
 int func_80048824(CModuleMenu *o);
 void func_800481E0(CModuleMenu *o);
@@ -125,8 +122,6 @@ extern int D_800D496C, D_800D4970, D_800D5F50, D_800D5F54;
 extern int D_800C57EC[], D_800C57F8[];
 extern int D_800CB2C0;
 void func_80044DFC(CModuleKeep *o);
-void func_8003BF0C(Scene *s);
-void func_8003E3AC(Scene *s);
 int func_8004AC78(int a);
 void func_8004AEDC(void);
 int func_8004B480(void);

@@ -32,13 +32,13 @@ int func_80016914(Cobjet *o, SVECTOR *out) {
 void func_80016998(Cobjet *o, Vector3 *v) {
 }
 
-void func_800169A0(void) {
+void func_800169A0(Cobjet *o, int angle) {
 }
 
-void func_800169A8(void) {
+void func_800169A8(Cobjet *o, int angle) {
 }
 
-void func_800169B0(void) {
+void func_800169B0(Cobjet *o, int angle) {
 }
 
 /* Sets m_44 on the object and, unless already set, its subtree. */

@@ -60,8 +60,8 @@ static inline void VecCopyL67(Vector3 *d, Vector3 *s) {
 static inline ScriptSlot *Slot67Of(ScriptVars *v, int *p) {
     ScriptSlot *r = 0;
 
-    if (p >= v->m_00 && p < v->m_00 + v->m_14) {
-        r = &v->m_04[p - v->m_00];
+    if (p >= v->m_values && p < v->m_values + v->m_count) {
+        r = &v->m_slots[p - v->m_values];
     }
     return r;
 }
@@ -80,14 +80,14 @@ int ScriptEval(Script *s) {
             if (ents[n - 1].m_06 == 2) {
                 ScriptSlot *sl = Slot67Of(s->m_0C, (int *)ents[n - 1].m_00);
 
-                if (sl && !sl->m_04) {
+                if (sl && !sl->m_set) {
                     goto unset;
                 }
             }
             if ((u32)(s->m_00[i].m_04 - 2) >= 2 && ents[n - 2].m_06 == 2) {
                 ScriptSlot *sl = Slot67Of(s->m_0C, (int *)ents[n - 2].m_00);
 
-                if (sl && !sl->m_04) {
+                if (sl && !sl->m_set) {
                     goto unset;
                 }
             }
@@ -113,12 +113,12 @@ int ScriptEval(Script *s) {
         case 1:
             if (s->m_00[i].m_06 == 1) {
                 ScriptFn *f = (ScriptFn *)s->m_00[i].m_00;
-                int r = f->m_20(f->m_24, (int *)((n << 2) + (int)vals), f->m_28);
+                int r = f->m_fn(f->m_ctx, (int *)((n << 2) + (int)vals), f->m_argc);
                 int k;
 
-                vals[n - ((ScriptFn *)s->m_00[i].m_00)->m_28] = r;
+                vals[n - ((ScriptFn *)s->m_00[i].m_00)->m_argc] = r;
                 k = n + 1;
-                n = k - ((ScriptFn *)s->m_00[i].m_00)->m_28;
+                n = k - ((ScriptFn *)s->m_00[i].m_00)->m_argc;
             }
             break;
         case 18:
@@ -147,7 +147,7 @@ int ScriptEval(Script *s) {
                 }
                 sl = Slot67Of(s->m_0C, (int *)ents[0].m_00);
                 if (sl) {
-                    sl->m_04 = 1;
+                    sl->m_set = 1;
                 }
                 return *(int *)ents[0].m_00;
             }

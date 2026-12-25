@@ -8,6 +8,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/menu.h"
 #include "langimg/frustum.h"
 
 /* A scene (chunk_23's named object with its items): the items' history,
@@ -15,47 +16,6 @@
  */
 
 extern "C" {
-// An item (0x74 bytes): its name first
-struct Item21 {
-    char *m_name;
-    u8 m_04[4];
-    s8 m_08[0x28]; // its text
-    int m_30;
-    u8 m_34[0x18];
-    struct Cell21 *m_4C;
-    u8 m_50[0x24];
-};
-// A cell of an item's grid (12 bytes)
-struct Cell21 {
-    int m_00;
-    u8 m_04[8];
-};
-
-// A named link of the list at 0x16C
-struct Link21 {
-    Link21 *m_next;
-    char m_name[4];
-};
-
-// chunk_61's colour zone: 0 off, 1 fixed, or fading
-struct Zone21 {
-    int m_00;
-    int m_04;
-    int m_08, m_0C;
-    u8 m_10[8];
-    int m_18, m_1C;
-    u8 m_20[0x34];
-    int m_54;
-    int m_58;
-};
-
-// The zone's parameters: four indices into the table, or four values
-struct Par21 {
-    int m_00, m_04, m_08, m_0C;
-    int m_10, m_14, m_18, m_1C;
-};
-
-struct Scene21;
 // What func_80017948 gives for an object: its model
 struct Model21 {
     u8 m_00[0x14];
@@ -65,164 +25,18 @@ struct Ref21 {
     u8 m_00[4];
     Model21 *m_04;
 };
-// The scene's current item, seen as a stage
-struct Stage21 {
-    char *m_00;    // its name
-    char *m_04;    // its sound sequence's name, or none
-    s8 m_08[0x20]; // its text
-    int m_28;      // its fog's distance, or 0
-    unsigned m_2C_lo : 16;
-    unsigned m_2E : 8; // the scene's next mode
-    int m_draw : 2;
-    unsigned m_2C_hi : 6;
-    unsigned m_30_lo : 4;
-    unsigned m_zone : 4; // its colour zone's mode
-    unsigned m_30_b8 : 1;
-    unsigned m_30_hi : 23;
-    Par21 *m_34;      // its colour zone's parameters
-    CobjetList *m_38; // its objects
-    u8 m_3C[0x14];
-    SeqSet m_50; // its sequences (m_58: running)
-    u8 m_60[4];
-    void (*m_64)(struct Scene21 *s); // each frame
-    void (*m_68)(struct Scene21 *s); // before drawing
-    void (*m_6C)(struct Scene21 *s); // after
-};
-// A named handler (8 bytes)
-struct Fn21 {
-    char *m_00;
-    void (*m_04)(struct Scene21 *s, int why, struct Menu21 *m);
-};
-// A named hook (8 bytes)
-struct Hook21 {
-    char *m_00;
-    void (*m_04)(struct Scene21 *s, int a);
-};
-struct Fns21 {
-    Hook21 *m_00;
-    int m_04; // how many
-    Fn21 *m_08;
-    int m_0C; // how many
-};
-// A named value of a table (8 bytes)
-struct Ent21 {
-    char *m_name;
-    int m_used;
-};
-// The scene's values by name: the values, their names
-struct Tab21 {
-    int *m_00;
-    Ent21 *m_04;
-    u8 m_08[0xC];
-    int m_14; // how many
-};
-// A menu (chunk_19's Menu19)
-struct Menu21 {
-    short m_00; // its kind
-    u16 m_02;   // flags: bits 0-3 its state
-    u8 m_04[4];
-    char m_08[0x28]; // its name
-    Script *m_30;    // its actions
-    int m_34;        // how many
-    u8 m_38[6];
-    s8 m_3E, m_3F, m_40, m_41, m_42;
-    u8 m_43[5];
-    union {
-        char m_s[0x20]; // a text
-        struct {
-            int m_a, m_b;
-        } m_v;
-    } m_48;
-    s8 m_68;
-    u8 m_69;
-    s8 m_6A;
-};
-// An event: its menus
-struct Ev21 {
-    u8 m_00[8];
-    short m_08;
-    short m_0A;
-    Menu21 **m_0C;
-};
-// The scene
-struct Scene21 {
-    u8 m_00[4];
-    int m_04;
-    int m_08; // its view's index
-    int m_0C; // its fog's distance
-    u8 m_10[0x28];
-    Frustum *m_38; // its view frustum
-    u8 m_3C[0x20];
-    struct Fns21 *m_5C;
-    CobjetList *m_60; // the overlay's objects
-    SeqSet m_64;
-    struct Tab21 m_74;
-    u8 m_8C[0x4C];
-    struct Zone21 m_D8;
-    u8 m_134[0x14];
-    int *m_148; // a table
-    int m_14C;  // its size
-    int m_150;  // a light's index, or -1
-    u8 m_154[0x10];
-    int m_164;
-    int m_168;
-    Link21 *m_16C;
-    int m_170; // a time limit, or -1
-    int m_174; // the time
-    u8 m_178[0x8F8];
-    int m_A70; // how many items
-    u8 m_A74[8];
-    Item21 *m_A7C; // the items
-    Item21 *m_A80; // the current one
-    Item21 *m_A84;
-    Item21 **m_A88; // the items gone through
-    int m_A8C;      // how many
-    int m_A90;
-    int m_A94; // flags
-    int *m_A98;
-    int *m_A9C;
-    u8 m_AA0[4];
-    int *m_AA4;
-    int *m_AA8;
-    unsigned int m_AAC;
-    unsigned int m_AB0;
-};
-
 extern char D_800C4DDC[], D_800C4DE4[]; // two names
 void *__builtin_vec_new(unsigned int n);
 void __builtin_vec_delete(void *p);
 void *memset(void *p, int c, unsigned int n);
 void *memcpy(void *d, const void *s, unsigned int n);
-void func_8003FC28(Scene21 *s, int i, int j);
 extern char D_800C4DEC[], D_800C4DFC[];
-int func_80037C80(Menu21 *m);
-int func_80037CF8(Menu21 *m);
-char *func_80037DC8(Menu21 *m, Item21 *it);
 char *strcpy(char *d, const char *s);
-void func_8003D334(Scene21 *s, Ev21 *e);
-void func_8003CDEC(Scene21 *s, Ev21 *e);
 extern char D_800C4E0C[];
 void func_800A22F8(int a);
-void func_8003762C(Menu21 *m, Item21 *it, Ev21 *e, int a);
-void *func_8003AB24(Item21 *it, int g, int a, int b, int c, int d, int e);
-void func_80039E74(Item21 *it, int a);
 int sprintf(char *s, const char *f, ...);
 unsigned int strlen(const char *s);
 
-void func_8003B600(Scene21 *s, int *src, unsigned int size, unsigned int size2, int reuse,
-                   int copy);
-void func_8003B734(Scene21 *s, int a, int copy);
-void func_8003B7B0(Scene21 *s);
-Link21 *func_8003B7E0(Scene21 *s, const char *name);
-Item21 *func_8003CB24(Scene21 *s, const char *name);
-Item21 *func_8003CBA0(Scene21 *s, const char *name, int dec);
-Item21 *func_8003CC78(Scene21 *s, Item21 *it, int dec);
-void func_8003CC9C(Scene21 *s, int n);
-void func_8003CD30(Scene21 *s);
-void func_8003CD38(Scene21 *s);
-void func_8003CD88(Scene21 *s);
-void func_8003BD5C(Scene21 *s, int mode, Par21 *p);
-void func_8003B850(Scene21 *s, int state);
 extern char D_800C4D8C[];
 extern int D_800C4D88;
 extern int D_800C4988;
@@ -231,14 +45,12 @@ void func_8007857C(Camera *v);
 void func_800788D8(Camera *v);
 void func_800194E4(Cobjet *o);
 void func_800185F0(CobjetList *l, int a, int b, int c, int d);
-void func_8008C884(Zone21 *z);
-void func_8003E6FC(Scene21 *s);
-void func_8008C7E8(Zone21 *c, int a, int b, int d, int e);
-void func_8008C808(Zone21 *c, int mode, int *a, int *b, int *d, int *e);
+void func_8008C884(SceneLayer *z);
+void func_8008C7E8(SceneLayer *c, int a, int b, int d, int e);
+void func_8008C808(SceneLayer *c, int mode, int *a, int *b, int *d, int *e);
 }
 
-void func_8003B600(Scene21 *s, int *src, unsigned int size, unsigned int size2, int reuse,
-                   int copy) {
+void func_8003B600(Scene *s, int *src, unsigned int size, unsigned int size2, int reuse, int copy) {
     int n;
 
     if (size2 != -1 && !reuse) {
@@ -247,7 +59,7 @@ void func_8003B600(Scene21 *s, int *src, unsigned int size, unsigned int size2, 
     s->m_AAC = size >> 2;
     n = s->m_AAC + s->m_AB0 + 2;
     if (!reuse) {
-        s->m_A9C = (int *)__builtin_vec_new(n * 4);
+        s->m_A9C = (u8 *)__builtin_vec_new(n * 4);
         memset(s->m_A9C, 0, (s->m_AAC + s->m_AB0 + 2) * 4);
         s->m_AA4 = (int *)__builtin_vec_new(n * 4);
         memset(s->m_AA4, 0, (s->m_AAC + s->m_AB0 + 2) * 4);
@@ -259,9 +71,9 @@ void func_8003B600(Scene21 *s, int *src, unsigned int size, unsigned int size2, 
     memcpy((u8 *)s->m_AA4 + ((s->m_AB0 + 2) << 2), s->m_A98, s->m_AAC << 2);
 }
 
-void func_8003B734(Scene21 *s, int a, int copy) {
-    if (!(s->m_A94 & 0x10)) {
-        s->m_A94 |= 0x10;
+void func_8003B734(Scene *s, int a, int copy) {
+    if (!(s->m_flags & 0x10)) {
+        s->m_flags |= 0x10;
         if (copy) {
             func_8003B7B0(s);
         }
@@ -276,15 +88,15 @@ void func_8003B734(Scene21 *s, int a, int copy) {
     }
 }
 
-void func_8003B7B0(Scene21 *s) {
+void func_8003B7B0(Scene *s) {
     memcpy(s->m_AA8, s->m_A98, s->m_AAC * 4);
 }
 
-Link21 *func_8003B7E0(Scene21 *s, const char *name) {
-    Link21 *r = 0;
-    Link21 *l;
+SceneList *func_8003B7E0(Scene *s, const char *name) {
+    SceneList *r = 0;
+    SceneList *l;
 
-    for (l = s->m_16C; l; l = l->m_next) {
+    for (l = s->m_lists; l; l = l->m_next) {
         if (!stricmp(l->m_name, name)) {
             r = l;
             break;
@@ -306,25 +118,25 @@ static inline void VecCopyL21(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-void func_8003B850(Scene21 *s, int state) {
+void func_8003B850(Scene *s, int state) {
     Display *ot;
 
-    if (s->m_A94 & 0x10) {
+    if (s->m_flags & 0x10) {
         return;
     }
     ot = DisplayTableGetDisplay(&gDisplayTable, state);
     if (ot) {
-        Screen *cam = (Screen *)VCALL21(gDisplay, 14, s->m_08);
+        Screen *cam = (Screen *)VCALL21(gDisplay, 14, s->m_screen);
         Camera *v = cam->m_camera;
-        Stage21 *it;
+        ScenePage *it;
 
-        if (s->m_A90 == 1 || s->m_A90 == 4) {
-            it = (Stage21 *)s->m_A84;
+        if (s->m_state == 1 || s->m_state == 4) {
+            it = s->m_prev;
         } else {
-            it = (Stage21 *)s->m_A80;
+            it = s->m_page;
         }
         if (it && v) {
-            CobjetModel *p = (CobjetModel *)func_80017E10(it->m_38, D_800C4D8C, 9);
+            CobjetModel *p = (CobjetModel *)func_80017E10(it->m_objects, D_800C4D8C, 9);
             Cobjet *q;
             CobjetList *l;
             Vector3 *fp;
@@ -332,7 +144,7 @@ void func_8003B850(Scene21 *s, int state) {
 
             FrustumSetLens(s->m_38, &cam->m_lens);
             q = p;
-            FrustumSetView(s->m_38, s->m_0C << 12, p->m_54 * 326 / 4096, 0x800, 0);
+            FrustumSetView(s->m_38, s->m_fog << 12, p->m_54 * 326 / 4096, 0x800, 0);
             func_80095F84(cam);
             if (p->m_matp) {
                 Vector3 t;
@@ -368,12 +180,12 @@ void func_8003B850(Scene21 *s, int state) {
                 VecCopyL21((Vector3 *)m.t, &v->m_pos);
                 FrustumTransform(s->m_38, &m);
             }
-            if (it->m_68) {
-                it->m_68(s);
+            if (it->m_onDraw) {
+                it->m_onDraw(s);
             }
-            VCALL21(gDisplay, 14, s->m_08);
-            l = it->m_38;
-            d = it->m_draw;
+            VCALL21(gDisplay, 14, s->m_screen);
+            l = it->m_objects;
+            d = it->m_flat;
             if (d) {
                 int n = (l)->m_count;
                 Cobjet **o = (l)->m_items;
@@ -388,7 +200,7 @@ void func_8003B850(Scene21 *s, int state) {
                     } while (n);
                 }
             }
-            if (((Stage21 *)s->m_A80)->m_28 >= 0) {
+            if ((s->m_page)->m_fog >= 0) {
                 int n = (l)->m_count;
                 Cobjet **oo = (l)->m_items;
 
@@ -406,7 +218,7 @@ void func_8003B850(Scene21 *s, int state) {
                                     Vector3 pos = o->m_pos;
                                     int depth;
 
-                                    if (!FrustumContains(s->m_38, &pos, m->m_14, s->m_0C << 12,
+                                    if (!FrustumContains(s->m_38, &pos, m->m_14, s->m_fog << 12,
                                                          &depth)) {
                                         o->m_04 &= ~0x10;
                                         goto next;
@@ -424,28 +236,28 @@ void func_8003B850(Scene21 *s, int state) {
                 func_800185F0(l, 0x10, 0, 0, 0x10000);
             }
             func_800177E8(l, 0, (l)->m_count);
-            if (it->m_6C) {
-                it->m_6C(s);
+            if (it->m_onEndDraw) {
+                it->m_onEndDraw(s);
             }
-            if (s->m_60 && D_800C4D88 && s->m_60->m_count) {
-                func_800185F0(s->m_60, 0x10, 0, 0, 0x10000);
-                func_800177E8(s->m_60, 0, s->m_60->m_count);
+            if (s->m_overlay && D_800C4D88 && s->m_overlay->m_count) {
+                func_800185F0(s->m_overlay, 0x10, 0, 0, 0x10000);
+                func_800177E8(s->m_overlay, 0, s->m_overlay->m_count);
             }
         }
     }
-    func_8008C884(&s->m_D8);
+    func_8008C884(&s->m_layer);
     VCALL21(ot, 14, 0);
     func_8003E6FC(s);
     D_800C4988 += gTimerElapsed;
 }
 
 /* The colour zone off (0), set from the table (1) or fading (2, 3). */
-void func_8003BD5C(Scene21 *s, int mode, Par21 *p) {
-    Zone21 *k;
+void func_8003BD5C(Scene *s, int mode, SceneLayerSet *p) {
+    SceneLayer *k;
 
     switch (mode) {
     case 0:
-        s->m_D8.m_00 = 0;
+        s->m_layer.m_00 = 0;
         break;
     case 1:
         if (s->m_148) {
@@ -466,7 +278,7 @@ void func_8003BD5C(Scene21 *s, int mode, Par21 *p) {
             if (p->m_1C >= 0 && p->m_1C < s->m_14C) {
                 d = s->m_148[p->m_1C];
             }
-            k = &s->m_D8;
+            k = &s->m_layer;
             func_8008C7E8(k, a, b, c, d);
             {
                 int x = p->m_00;
@@ -485,7 +297,7 @@ void func_8003BD5C(Scene21 *s, int mode, Par21 *p) {
         v[1] = p->m_14;
         v[2] = p->m_18;
         v[3] = p->m_1C;
-        k = &s->m_D8;
+        k = &s->m_layer;
         func_8008C808(k, mode, &v[0], &v[1], &v[2], &v[3]);
         {
             int a = p->m_00;
@@ -506,25 +318,11 @@ void func_8003BD5C(Scene21 *s, int mode, Par21 *p) {
     }
 }
 // and item in each other's registers.
-// What func_8003B248 finds: an element of an item's array at 0x40 (chunk_20's
-// Elem20)
-struct Elem21 {
-    int m_00;
-    s8 m_04[0x20];
-    void *m_24;
-    int m_28;
-    int m_2C;
-    Seq *m_30;
-};
 extern "C" {
-void func_8003BF0C(Scene21 *s);
-void func_80039BD8(Item21 *it, Scene21 *s);
-void func_8008CE34(Zone21 *z);
+void func_8008CE34(SceneLayer *z);
 void func_80080678(void);
 void func_8001687C(void);
-void func_8003AC94(Item21 *it);
-Elem21 *func_8003B248(Item21 *it, int kind, const s8 *name);
-void func_8008C83C(Zone21 *z, int *a, int *b, int *c, int *d);
+void func_8008C83C(SceneLayer *z, int *a, int *b, int *c, int *d);
 extern int D_800C4D98;
 extern int D_800C4D9C;
 extern int D_800CBCA0;
@@ -540,20 +338,20 @@ extern char D_800C4DCC[]; // "%sOPEN"
 extern char D_800C4DD4[]; // "%sSTART"
 }
 
-#define CUR21(s) ((Stage21 *)(s)->m_A80)
-#define NEXT21(s) ((Stage21 *)(s)->m_A84)
+#define CUR21(s) ((s)->m_page)
+#define NEXT21(s) ((s)->m_prev)
 
 static inline int Bit21(int n) {
     return 1 << n;
 }
 
 // The hook named name into *out, if there is one
-static inline void FindHook21(Fns21 *t, const char *name, Hook21 **out) {
+static inline void FindHook21(SceneBindings *t, const char *name, SceneHook **out) {
     int i;
 
-    for (i = 0; i < t->m_04; i++) {
-        if (!stricmp(t->m_00[i].m_00, name)) {
-            *out = &t->m_00[i];
+    for (i = 0; i < t->m_hookCount; i++) {
+        if (!stricmp(t->m_hooks[i].m_name, name)) {
+            *out = &t->m_hooks[i];
             break;
         }
     }
@@ -568,66 +366,66 @@ static inline char *HookName21(const char *fmt, const char *item) {
     return name;
 }
 
-static inline int ZoneOf21(Stage21 *t) {
-    return t->m_zone;
+static inline int ZoneOf21(ScenePage *t) {
+    return t->m_layer;
 }
 
 // The scene's frame: the light's motion, then the items' change (close the
 // next, open the current, start it) and the current item's hooks and sequences
-void func_8003BF0C(Scene21 *s) {
-    Stage21 *it;
-    Zone21 *k;
-    Item21 *cur;
+void func_8003BF0C(Scene *s) {
+    ScenePage *it;
+    SceneLayer *k;
+    ScenePage *cur;
     int started;
     int opened;
 
-    if (s->m_A94 & 0x10) {
+    if (s->m_flags & 0x10) {
         return;
     }
-    if (s->m_A90 == 1) {
+    if (s->m_state == 1) {
         it = NEXT21(s);
     } else {
         it = CUR21(s);
     }
-    if (s->m_A90 == 0) {
-        func_80039E74(s->m_A80, 0);
+    if (s->m_state == 0) {
+        func_80039E74(s->m_page, 0);
     }
-    func_80039BD8(s->m_A80, s);
+    func_80039BD8(s->m_page, s);
     D_800C4D98 = 0;
     D_800C4D9C = 0;
     if (*s->m_AA8 != *s->m_A98) {
         *s->m_AA8 = *s->m_A98;
     }
-    k = &s->m_D8;
+    k = &s->m_layer;
     func_8008CE34(k);
     func_80080678();
-    switch (s->m_A90) {
+    switch (s->m_state) {
     case 0:
     case 5:
-        if (s->m_A80 == s->m_A84) {
-            s->m_A90 = it->m_2E;
+        if (s->m_page == s->m_prev) {
+            s->m_state = it->m_state;
         }
         break;
     case 6:
     case 7:
         break;
     }
-    if (s->m_170 != -1) {
+    if (s->m_timeLimit != -1) {
         if (s->m_04 == 0) {
-            s->m_174 += gTimerElapsed;
+            s->m_time += gTimerElapsed;
         } else {
-            s->m_174 = 0;
+            s->m_time = 0;
         }
-        if (s->m_174 > s->m_170) {
-            s->m_A94 |= 8;
+        if (s->m_time > s->m_timeLimit) {
+            s->m_flags |= 8;
         }
     }
-    if (s->m_150 != -1) {
-        Cobjet *e = func_80017E10(it->m_38, D_800C4DA0, 11);
+    if (s->m_light != -1) {
+        Cobjet *e = func_80017E10(it->m_objects, D_800C4DA0, 11);
         Vector3 p;
 
         {
-            int i = s->m_150;
+            int i = s->m_light;
 
             D_800CBCA0 = i;
             D_800CBCA4 = D_800CC030[i];
@@ -635,65 +433,65 @@ void func_8003BF0C(Scene21 *s) {
         p = e->m_pos;
         VecCopyL21((Vector3 *)&D_800CBCA8, &p);
     }
-    cur = s->m_A80;
-    if (cur != s->m_A84 || (s->m_A94 & 0xC)) {
-        switch (s->m_A90) {
+    cur = s->m_page;
+    if (cur != s->m_prev || (s->m_flags & 0xC)) {
+        switch (s->m_state) {
         case 0: {
-            s->m_A90 = 1;
+            s->m_state = 1;
             func_80039E74(cur, 1);
             started = 0;
-            if (s->m_A84) {
+            if (s->m_prev) {
                 int kind;
                 const s8 *name;
-                Elem21 *el;
+                PageEvent *el;
 
-                SeqResetLinks(SeqSetFind(&NEXT21(s)->m_50, NEXT21(s)->m_00), -1);
+                SeqResetLinks(SeqSetFind(&NEXT21(s)->m_seqs, NEXT21(s)->m_name), -1);
                 char n[0x40];
-                Hook21 *h;
+                SceneHook *h;
 
-                sprintf(n, D_800C4DAC, NEXT21(s)->m_00);
+                sprintf(n, D_800C4DAC, NEXT21(s)->m_name);
                 h = 0;
-                FindHook21(s->m_5C, n, &h);
-                if (h && h->m_04) {
-                    h->m_04(s, (s->m_A94 ^ 1) & 1);
+                FindHook21(s->m_bindings, n, &h);
+                if (h && h->m_fn) {
+                    h->m_fn(s, (s->m_flags ^ 1) & 1);
                 }
-                if ((s->m_A94 & 1) == 0) {
+                if ((s->m_flags & 1) == 0) {
                     kind = 2;
-                    name = NEXT21(s)->m_08;
+                    name = NEXT21(s)->m_caller;
                 } else {
                     kind = 4;
-                    name = NEXT21(s)->m_08;
+                    name = NEXT21(s)->m_caller;
                 }
-                el = func_8003B248(s->m_A84, kind, name);
+                el = func_8003B248(s->m_prev, kind, name);
                 if (!el) {
-                    el = func_8003B248(s->m_A84, kind, D_800C4DB4);
+                    el = func_8003B248(s->m_prev, kind, D_800C4DB4);
                 }
-                s->m_A94 &= ~0x20;
-                if (el && stricmp(el->m_30->Get(), D_800C4DB8)) {
-                    SeqSetStart(&NEXT21(s)->m_50, el->m_30, el->m_2C, el->m_28, -1);
+                s->m_flags &= ~0x20;
+                if (el && stricmp(el->m_seq->Get(), D_800C4DB8)) {
+                    SeqSetStart(&NEXT21(s)->m_seqs, el->m_seq, el->m_cont, el->m_back, -1);
                     started = 1;
-                    SeqStep(el->m_30);
-                    s->m_A94 |= 0x20;
+                    SeqStep(el->m_seq);
+                    s->m_flags |= 0x20;
                 }
-                if ((u32)(NEXT21(s)->m_zone - 2) < 2 && el) {
+                if ((u32)(NEXT21(s)->m_layer - 2) < 2 && el) {
                     int a, b, c, d;
 
-                    k->m_54 = el->m_30->m_14;
+                    k->m_54 = el->m_seq->m_14;
                     k->m_58 = 0;
-                    a = NEXT21(s)->m_34->m_10;
-                    b = NEXT21(s)->m_34->m_14;
-                    c = NEXT21(s)->m_34->m_18;
-                    d = NEXT21(s)->m_34->m_1C;
+                    a = NEXT21(s)->m_layerSet->m_10;
+                    b = NEXT21(s)->m_layerSet->m_14;
+                    c = NEXT21(s)->m_layerSet->m_18;
+                    d = NEXT21(s)->m_layerSet->m_1C;
                     func_8008C83C(k, &a, &b, &c, &d);
                 }
-                if (s->m_A84 && !ZoneOf21(NEXT21(s))) {
-                    func_8003BD5C(s, 0, NEXT21(s)->m_34);
+                if (s->m_prev && !ZoneOf21(NEXT21(s))) {
+                    func_8003BD5C(s, 0, NEXT21(s)->m_layerSet);
                 }
-                func_80039E74(s->m_A80, 6);
-                if ((s->m_A94 & 1) == 0) {
-                    func_80039E74(s->m_A80, 2);
+                func_80039E74(s->m_page, 6);
+                if ((s->m_flags & 1) == 0) {
+                    func_80039E74(s->m_page, 2);
                 } else {
-                    func_80039E74(s->m_A80, 3);
+                    func_80039E74(s->m_page, 3);
                 }
                 if (started) {
                     break;
@@ -703,96 +501,96 @@ void func_8003BF0C(Scene21 *s) {
             }
         }
         case 1: {
-            Elem21 *el;
-            Hook21 *h;
+            PageEvent *el;
+            SceneHook *h;
 
-            if (s->m_A84 && NEXT21(s)->m_50.m_08) {
+            if (s->m_prev && NEXT21(s)->m_seqs.m_08) {
                 break;
             }
             opened = 0;
-            if (CUR21(s)->m_28) {
-                s->m_0C = CUR21(s)->m_28;
+            if (CUR21(s)->m_fog) {
+                s->m_fog = CUR21(s)->m_fog;
             } else {
-                s->m_0C = 0xBE;
+                s->m_fog = 0xBE;
             }
-            s->m_A90 = 2;
-            if (!(s->m_A94 & 4)) {
-                func_8003AC94(s->m_A80);
+            s->m_state = 2;
+            if (!(s->m_flags & 4)) {
+                func_8003AC94(s->m_page);
             }
-            if (s->m_A84 && NEXT21(s)->m_04) {
-                Seq *q = SeqSetFind(&s->m_64, NEXT21(s)->m_04);
+            if (s->m_prev && NEXT21(s)->m_seqName) {
+                Seq *q = SeqSetFind(&s->m_seqs, NEXT21(s)->m_seqName);
 
                 SeqTurnLinks(q, 1, -1);
                 SeqFlagObjects(q, 0x180000, 0);
             }
             func_8001687C();
             {
-                char *n = HookName21(D_800C4DC0, CUR21(s)->m_00);
+                char *n = HookName21(D_800C4DC0, CUR21(s)->m_name);
 
                 h = 0;
-                FindHook21(s->m_5C, n, &h);
-                if (h && h->m_04) {
-                    h->m_04(s, (s->m_A94 ^ 1) & 1);
+                FindHook21(s->m_bindings, n, &h);
+                if (h && h->m_fn) {
+                    h->m_fn(s, (s->m_flags ^ 1) & 1);
                 }
             }
-            if (CUR21(s)->m_04) {
-                SeqSetStartNamed(&s->m_64, CUR21(s)->m_04, 0, 0, -1);
+            if (CUR21(s)->m_seqName) {
+                SeqSetStartNamed(&s->m_seqs, CUR21(s)->m_seqName, 0, 0, -1);
             }
             el = 0;
-            if (!(s->m_A94 & 4)) {
+            if (!(s->m_flags & 4)) {
                 const s8 *name = 0;
                 int kind;
 
-                if ((s->m_A94 & 1) == 0) {
+                if ((s->m_flags & 1) == 0) {
                     kind = 1;
-                    if (s->m_A84) {
-                        name = NEXT21(s)->m_08;
+                    if (s->m_prev) {
+                        name = NEXT21(s)->m_caller;
                     }
                 } else {
                     kind = 3;
-                    name = CUR21(s)->m_08;
+                    name = CUR21(s)->m_caller;
                 }
-                if (s->m_A80) {
-                    el = func_8003B248(s->m_A80, kind, name);
+                if (s->m_page) {
+                    el = func_8003B248(s->m_page, kind, name);
                 }
                 if (!el) {
-                    el = func_8003B248(s->m_A80, kind, D_800C4DB4);
+                    el = func_8003B248(s->m_page, kind, D_800C4DB4);
                 }
-                s->m_A94 &= ~0x20;
-                if (el && stricmp(el->m_30->Get(), D_800C4DB8)) {
-                    SeqSetStart(&CUR21(s)->m_50, el->m_30, el->m_2C, el->m_28, -1);
+                s->m_flags &= ~0x20;
+                if (el && stricmp(el->m_seq->Get(), D_800C4DB8)) {
+                    SeqSetStart(&CUR21(s)->m_seqs, el->m_seq, el->m_cont, el->m_back, -1);
                     opened = 1;
-                    SeqStep(el->m_30);
-                    s->m_A94 |= 0x20;
+                    SeqStep(el->m_seq);
+                    s->m_flags |= 0x20;
                 }
             }
-            func_80039E74(s->m_A80, 7);
-            if (s->m_A80 && (u32)(CUR21(s)->m_zone - 2) < 2 && el) {
+            func_80039E74(s->m_page, 7);
+            if (s->m_page && (u32)(CUR21(s)->m_layer - 2) < 2 && el) {
                 int a, b, c, d;
 
-                k->m_54 = el->m_30->m_14;
+                k->m_54 = el->m_seq->m_14;
                 k->m_58 = 0;
-                a = CUR21(s)->m_34->m_10;
-                b = CUR21(s)->m_34->m_14;
-                c = CUR21(s)->m_34->m_18;
-                d = CUR21(s)->m_34->m_1C;
+                a = CUR21(s)->m_layerSet->m_10;
+                b = CUR21(s)->m_layerSet->m_14;
+                c = CUR21(s)->m_layerSet->m_18;
+                d = CUR21(s)->m_layerSet->m_1C;
                 func_8008C83C(k, &a, &b, &c, &d);
             }
             if (!ZoneOf21(CUR21(s))) {
-                func_8003BD5C(s, 0, CUR21(s)->m_34);
+                func_8003BD5C(s, 0, CUR21(s)->m_layerSet);
             }
-            if ((s->m_A94 & 1) == 0) {
-                func_80039E74(s->m_A80, 4);
+            if ((s->m_flags & 1) == 0) {
+                func_80039E74(s->m_page, 4);
             } else {
-                func_80039E74(s->m_A80, 5);
+                func_80039E74(s->m_page, 5);
             }
             {
-                char *n = HookName21(D_800C4DCC, CUR21(s)->m_00);
+                char *n = HookName21(D_800C4DCC, CUR21(s)->m_name);
 
                 h = 0;
-                FindHook21(s->m_5C, n, &h);
-                if (h && h->m_04) {
-                    h->m_04(s, (s->m_A94 ^ 1) & 1);
+                FindHook21(s->m_bindings, n, &h);
+                if (h && h->m_fn) {
+                    h->m_fn(s, (s->m_flags ^ 1) & 1);
                 }
             }
             if (opened) {
@@ -800,68 +598,69 @@ void func_8003BF0C(Scene21 *s) {
             }
         }
         case 2:
-            if (!CUR21(s)->m_50.m_08) {
-                s->m_A90 = 4;
+            if (!CUR21(s)->m_seqs.m_08) {
+                s->m_state = 4;
             }
             break;
         case 3:
-            s->m_A84 = cur;
-            if (s->m_A94 & 4) {
-                s->m_A90 = 6;
-            } else if (s->m_A94 & 8) {
-                s->m_A90 = 7;
+            s->m_prev = cur;
+            if (s->m_flags & 4) {
+                s->m_state = 6;
+            } else if (s->m_flags & 8) {
+                s->m_state = 7;
             } else {
-                s->m_A90 = 0;
+                s->m_state = 0;
             }
-            func_8003BD5C(s, CUR21(s)->m_zone, CUR21(s)->m_34);
-            SeqSetStart(&CUR21(s)->m_50, SeqSetFind(&CUR21(s)->m_50, CUR21(s)->m_00), 1, 0, -1);
-            if ((s->m_A94 & 1) == 0) {
+            func_8003BD5C(s, CUR21(s)->m_layer, CUR21(s)->m_layerSet);
+            SeqSetStart(&CUR21(s)->m_seqs, SeqSetFind(&CUR21(s)->m_seqs, CUR21(s)->m_name), 1, 0,
+                        -1);
+            if ((s->m_flags & 1) == 0) {
                 func_8003CD38(s);
                 memcpy(s->m_AA4, s->m_A9C, (s->m_AAC + s->m_AB0 + 2) * 4);
             } else {
                 memcpy(s->m_A9C, s->m_AA4, (s->m_AAC + s->m_AB0 + 2) * 4);
             }
-            s->m_A94 = (s->m_A94 & ~0x200) | (CUR21(s)->m_30_b8 << 9);
+            s->m_flags = (s->m_flags & ~0x200) | (CUR21(s)->m_noBack << 9);
             {
-                char *n = HookName21(D_800C4DD4, CUR21(s)->m_00);
-                Hook21 *h;
+                char *n = HookName21(D_800C4DD4, CUR21(s)->m_name);
+                SceneHook *h;
 
                 h = 0;
-                FindHook21(s->m_5C, n, &h);
-                if (h && h->m_04) {
-                    h->m_04(s, (s->m_A94 ^ 1) & 1);
+                FindHook21(s->m_bindings, n, &h);
+                if (h && h->m_fn) {
+                    h->m_fn(s, (s->m_flags ^ 1) & 1);
                 }
             }
-            s->m_A94 = s->m_A94 & ~Bit21(3) & ~Bit21(2) & ~Bit21(1) & ~Bit21(0);
+            s->m_flags = s->m_flags & ~Bit21(3) & ~Bit21(2) & ~Bit21(1) & ~Bit21(0);
             break;
         }
     }
     {
-        Stage21 *t;
+        ScenePage *t;
 
-        if (s->m_A90 == 1 || s->m_A90 == 4) {
+        if (s->m_state == 1 || s->m_state == 4) {
             t = NEXT21(s);
         } else {
             t = CUR21(s);
         }
-        if (t && t->m_64) {
-            t->m_64(s);
+        if (t && t->m_onHandle) {
+            t->m_onHandle(s);
         }
     }
-    if (s->m_A90 == 1) {
+    if (s->m_state == 1) {
         it = NEXT21(s);
     } else {
         it = CUR21(s);
     }
     if (it) {
-        SeqSetStep(&it->m_50);
+        SeqSetStep(&it->m_seqs);
     }
-    SeqSetStep(&s->m_64);
+    SeqSetStep(&s->m_seqs);
 }
 
-Item21 *func_8003CB24(Scene21 *s, const char *name) {
+ScenePage *func_8003CB24(Scene *s, const char *name) {
     int i = 0;
-    Item21 *it = s->m_A7C;
+    ScenePage *it = s->m_pages;
 
     do {
         if (!stricmp(it->m_name, name)) {
@@ -869,87 +668,87 @@ Item21 *func_8003CB24(Scene21 *s, const char *name) {
         }
         i++;
         it++;
-    } while (i < s->m_A70);
+    } while (i < s->m_pageCount);
     return 0;
 }
 
 /* An item made current by name; two names go back instead. */
-Item21 *func_8003CBA0(Scene21 *s, const char *name, int dec) {
-    Item21 *r = 0;
+ScenePage *func_8003CBA0(Scene *s, const char *name, int dec) {
+    ScenePage *r = 0;
 
     if (!stricmp(name, D_800C4DDC)) {
-        s->m_A94 |= 4;
+        s->m_flags |= 4;
     } else if (!stricmp(name, D_800C4DE4)) {
         func_8003CC9C(s, 1);
     } else {
         r = func_8003CB24(s, name);
         if (dec) {
-            s->m_A8C--;
+            s->m_depth--;
         }
         if (r) {
-            func_8003FC28(s, 4, s->m_164);
-            s->m_164 = -1;
-            s->m_A80 = r;
+            func_8003FC28(s, 4, s->m_pageSound);
+            s->m_pageSound = -1;
+            s->m_page = r;
         }
     }
     return r;
 }
 
-Item21 *func_8003CC78(Scene21 *s, Item21 *it, int dec) {
+ScenePage *func_8003CC78(Scene *s, ScenePage *it, int dec) {
     if (dec) {
-        s->m_A8C--;
+        s->m_depth--;
     }
-    s->m_A80 = it;
+    s->m_page = it;
     return it;
 }
 
 /* Back n items in the history. */
-void func_8003CC9C(Scene21 *s, int n) {
-    if (!(s->m_A94 & 2)) {
-        func_8003FC28(s, 6, s->m_168);
-        s->m_168 = -1;
-        s->m_A8C -= n;
-        if (s->m_A8C > 0) {
-            s->m_A80 = s->m_A88[s->m_A8C - 1];
-            s->m_A94 = (s->m_A94 & ~1) | 2;
+void func_8003CC9C(Scene *s, int n) {
+    if (!(s->m_flags & 2)) {
+        func_8003FC28(s, 6, s->m_backSound);
+        s->m_backSound = -1;
+        s->m_depth -= n;
+        if (s->m_depth > 0) {
+            s->m_page = s->m_history[s->m_depth - 1];
+            s->m_flags = (s->m_flags & ~1) | 2;
         } else {
-            s->m_A8C = 1;
+            s->m_depth = 1;
         }
     }
 }
 
-void func_8003CD30(Scene21 *s) {
-    s->m_A8C = 0;
+void func_8003CD30(Scene *s) {
+    s->m_depth = 0;
 }
 
 /* The current item kept in the history. */
-void func_8003CD38(Scene21 *s) {
-    if (!(s->m_A94 & 2) && s->m_A8C < s->m_A70 + 1) {
-        s->m_A88[s->m_A8C++] = s->m_A80;
+void func_8003CD38(Scene *s) {
+    if (!(s->m_flags & 2) && s->m_depth < s->m_pageCount + 1) {
+        s->m_history[s->m_depth++] = s->m_page;
     }
 }
 
 /* Back one item. */
-void func_8003CD88(Scene21 *s) {
-    if (s->m_A94 & 1) {
+void func_8003CD88(Scene *s) {
+    if (s->m_flags & 1) {
         return;
     }
-    if (--s->m_A8C > 0) {
-        s->m_A80 = s->m_A88[s->m_A8C - 1];
-        s->m_A94 = (s->m_A94 | 1) & ~2;
+    if (--s->m_depth > 0) {
+        s->m_page = s->m_history[s->m_depth - 1];
+        s->m_flags = (s->m_flags | 1) & ~2;
     } else {
-        s->m_A8C = 1;
+        s->m_depth = 1;
     }
 }
 
 // The value named name, or 0
-static inline int *Find21(Tab21 *t, const char *name) {
+static inline int *Find21(ScriptVars *t, const char *name) {
     int *r = 0;
     int i;
 
-    for (i = 0; i < t->m_14; i++) {
-        if (t->m_04[i].m_name && !stricmp(name, t->m_04[i].m_name)) {
-            r = &t->m_00[i];
+    for (i = 0; i < t->m_count; i++) {
+        if (t->m_slots[i].m_name && !stricmp(name, t->m_slots[i].m_name)) {
+            r = &t->m_values[i];
             break;
         }
     }
@@ -957,141 +756,141 @@ static inline int *Find21(Tab21 *t, const char *name) {
 }
 
 // The value marked as used
-static inline void Use21(Tab21 *t, int *p) {
-    Ent21 *e = 0;
+static inline void Use21(ScriptVars *t, int *p) {
+    ScriptSlot *e = 0;
 
-    if (p >= t->m_00 && p < t->m_00 + t->m_14) {
-        e = &t->m_04[p - t->m_00];
+    if (p >= t->m_values && p < t->m_values + t->m_count) {
+        e = &t->m_slots[p - t->m_values];
     }
-    e->m_used = 1;
+    e->m_set = 1;
 }
 
 // The handler named name into *out, if there is one
-static inline void FindFn21(Fns21 *t, const char *name, Fn21 **out) {
+static inline void FindFn21(SceneBindings *t, const char *name, SceneAction **out) {
     int i;
 
-    for (i = 0; i < t->m_0C; i++) {
-        if (!stricmp(t->m_08[i].m_00, name)) {
-            *out = &t->m_08[i];
+    for (i = 0; i < t->m_actionCount; i++) {
+        if (!stricmp(t->m_actions[i].m_name, name)) {
+            *out = &t->m_actions[i];
             break;
         }
     }
 }
 
-void func_8003CDEC(Scene21 *s, Ev21 *e) {
-    Item21 *cur;
-    Menu21 *m;
+void func_8003CDEC(Scene *s, WidgetList *e) {
+    ScenePage *cur;
+    Widget *m;
     int *p;
     int i;
 
-    if (s->m_A90 == 1 || s->m_A90 == 4) {
-        cur = s->m_A84;
+    if (s->m_state == 1 || s->m_state == 4) {
+        cur = s->m_prev;
     } else {
-        cur = s->m_A80;
+        cur = s->m_page;
     }
     func_800A22F8(2);
-    if (!e || !e->m_08) {
+    if (!e || !e->m_count) {
         return;
     }
-    m = e->m_0C[e->m_0A];
-    if ((m->m_02 & 0xF) != 1) {
+    m = e->m_widgets[e->m_focus];
+    if ((m->m_flags & 0xF) != 1) {
         return;
     }
-    s->m_164 = m->m_40;
-    s->m_168 = m->m_42;
+    s->m_pageSound = m->m_sounds[4];
+    s->m_backSound = m->m_sounds[6];
     func_8003762C(m, cur, e, 1);
-    p = Find21(&s->m_74, D_800C4DEC);
-    Use21(&s->m_74, p);
+    p = Find21(&s->m_vars, D_800C4DEC);
+    Use21(&s->m_vars, p);
     *p = func_80037C80(m);
-    p = Find21(&s->m_74, D_800C4DFC);
-    Use21(&s->m_74, p);
+    p = Find21(&s->m_vars, D_800C4DFC);
+    Use21(&s->m_vars, p);
     *p = func_80037CF8(m);
-    s->m_A94 &= ~0x100;
-    if (m->m_30) {
-        for (i = 0; i < m->m_34; i++) {
-            ScriptEval(&m->m_30[i]);
+    s->m_flags &= ~0x100;
+    if (m->m_scripts) {
+        for (i = 0; i < m->m_scriptCount; i++) {
+            ScriptEval(&m->m_scripts[i]);
         }
     }
     {
-        Fn21 *h = 0;
+        SceneAction *h = 0;
 
-        FindFn21(s->m_5C, m->m_08, &h);
-        if (h && h->m_04) {
-            h->m_04(s, 2, m);
+        FindFn21(s->m_bindings, m->m_name, &h);
+        if (h && h->m_fn) {
+            h->m_fn(s, 2, m);
         }
     }
-    if (m->m_00 != -1 && m->m_00 != 4) {
-        func_8003FC28(s, 2, m->m_3E);
+    if (m->m_action != -1 && m->m_action != 4) {
+        func_8003FC28(s, 2, m->m_sounds[2]);
     }
-    switch (m->m_00) {
+    switch (m->m_action) {
     case 0:
-        if (!(cur->m_30 & 0xF)) {
-            strcpy((char *)cur->m_08, m->m_08);
+        if (!cur->m_30_0) {
+            strcpy((char *)cur->m_caller, m->m_name);
         } else {
-            strcpy((char *)cur->m_08, func_80037DC8(m, cur));
+            strcpy((char *)cur->m_caller, func_80037DC8(m, cur));
         }
-        if (m->m_68) {
+        if (((WidgetPage *)m)->m_suffix) {
             char buf[0x40];
 
-            for (i = 0; i < strlen((char *)cur->m_08); i++) {
-                if (cur->m_08[i] == '_') {
+            for (i = 0; i < strlen((char *)cur->m_caller); i++) {
+                if (cur->m_caller[i] == '_') {
                     break;
                 }
             }
-            sprintf(buf, D_800C4E0C, m->m_48.m_s, cur->m_08 + i + 1);
-            func_8003CBA0(s, buf, m->m_6A);
+            sprintf(buf, D_800C4E0C, ((WidgetPage *)m)->m_page, cur->m_caller + i + 1);
+            func_8003CBA0(s, buf, ((WidgetPage *)m)->m_replace);
         } else {
-            func_8003CBA0(s, m->m_48.m_s, m->m_6A);
+            func_8003CBA0(s, ((WidgetPage *)m)->m_page, ((WidgetPage *)m)->m_replace);
         }
         break;
     case 1:
-        func_8003AB24(cur, m->m_48.m_v.m_b, 1, 0, 1, -1, 1);
+        func_8003AB24(cur, ((WidgetSet *)m)->m_4C, 1, 0, 1, -1, 1);
         func_80039E74(cur, 8);
-        cur->m_4C[m->m_48.m_v.m_a].m_00 = m->m_48.m_v.m_a;
-        func_8003AB24(cur, m->m_48.m_v.m_b, 0, 0, 1, -1, 1);
-        func_8003FC28(s, 5, m->m_41);
+        cur->m_groups[((WidgetSet *)m)->m_48].m_value = ((WidgetSet *)m)->m_48;
+        func_8003AB24(cur, ((WidgetSet *)m)->m_4C, 0, 0, 1, -1, 1);
+        func_8003FC28(s, 5, m->m_sounds[5]);
         break;
     case 2:
-        func_8003CC9C(s, m->m_48.m_v.m_a);
+        func_8003CC9C(s, ((WidgetBack *)m)->m_count);
         break;
     case 3:
-        s->m_A94 |= 4;
+        s->m_flags |= 4;
         break;
     }
 }
 
-void func_8003D334(Scene21 *s, Ev21 *e) {
-    Item21 *cur;
-    Menu21 *m;
+void func_8003D334(Scene *s, WidgetList *e) {
+    ScenePage *cur;
+    Widget *m;
     int *p;
 
-    if (s->m_A90 == 1 || s->m_A90 == 4) {
-        cur = s->m_A84;
+    if (s->m_state == 1 || s->m_state == 4) {
+        cur = s->m_prev;
     } else {
-        cur = s->m_A80;
+        cur = s->m_page;
     }
-    if (!e || !e->m_08 || !(m = e->m_0C[e->m_0A])) {
+    if (!e || !e->m_count || !(m = e->m_widgets[e->m_focus])) {
         return;
     }
-    if (s->m_A8C >= 2) {
-        func_8003FC28(s, 3, m->m_3F);
+    if (s->m_depth >= 2) {
+        func_8003FC28(s, 3, m->m_sounds[3]);
     }
-    p = Find21(&s->m_74, D_800C4DEC);
-    Use21(&s->m_74, p);
+    p = Find21(&s->m_vars, D_800C4DEC);
+    Use21(&s->m_vars, p);
     *p = func_80037C80(m);
-    p = Find21(&s->m_74, D_800C4DFC);
-    Use21(&s->m_74, p);
+    p = Find21(&s->m_vars, D_800C4DFC);
+    Use21(&s->m_vars, p);
     *p = func_80037CF8(m);
-    switch (m->m_00) {
+    switch (m->m_action) {
     case -1:
     case 0:
     case 2:
     case 3:
         func_8003CD88(s);
-        if (!(cur->m_30 & 0xF)) {
-            strcpy((char *)cur->m_08, m->m_08);
+        if (!cur->m_30_0) {
+            strcpy((char *)cur->m_caller, m->m_name);
         } else {
-            strcpy((char *)cur->m_08, func_80037DC8(m, cur));
+            strcpy((char *)cur->m_caller, func_80037DC8(m, cur));
         }
         break;
     case 1:

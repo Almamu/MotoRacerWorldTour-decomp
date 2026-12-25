@@ -120,9 +120,6 @@ void func_80086E68(void *b);
 void func_80086F20(void *b, int n);
 void func_80099F88(void *p);
 void func_8009D2E0(void);
-void func_8003B484(void *a, int b, int c, int *d, int e, int f);
-void func_8003B51C(void *a, int *b, int c, int d);
-void func_8003F740(void *s);
 void func_800AFB98(int n);
 void func_800A6788(int a, int b);
 void *__builtin_vec_new(unsigned int n);
@@ -329,37 +326,37 @@ int func_80046F2C(CModuleMenu *o, int *a) {
     func_80046870(o, 2);
     D_800C8C0C = *(int *)o->m_9C;
     func_80046C40(o);
-    o->m_A4->m_15C = new int[21];
-    o->m_A4->m_15C[1] = 1;
-    o->m_A4->m_15C[2] = 0;
-    o->m_A4->m_15C[3] = 2;
-    o->m_A4->m_15C[4] = 3;
-    o->m_A4->m_15C[5] = 4;
-    o->m_A4->m_15C[6] = 5;
-    o->m_A4->m_15C[7] = 6;
-    o->m_A4->m_15C[8] = 7;
-    o->m_A4->m_15C[9] = 8;
-    o->m_A4->m_15C[10] = 9;
-    o->m_A4->m_15C[11] = 11;
-    o->m_A4->m_15C[12] = -1;
-    o->m_A4->m_15C[13] = -1;
-    o->m_A4->m_15C[14] = -1;
-    o->m_A4->m_15C[15] = -1;
-    o->m_A4->m_15C[16] = -1;
-    o->m_A4->m_15C[17] = -1;
-    o->m_A4->m_15C[18] = -1;
-    o->m_A4->m_15C[19] = -1;
-    o->m_A4->m_15C[20] = -1;
-    o->m_A4->m_160 = new int[9];
-    o->m_A4->m_160[0] = 7;
-    o->m_A4->m_160[1] = 4;
-    o->m_A4->m_160[2] = 3;
-    o->m_A4->m_160[3] = 1;
-    o->m_A4->m_160[4] = -1;
-    o->m_A4->m_160[5] = -1;
-    o->m_A4->m_160[6] = -1;
-    o->m_A4->m_160[7] = -1;
-    o->m_A4->m_160[8] = -1;
+    o->m_A4->m_sounds = new int[21];
+    o->m_A4->m_sounds[1] = 1;
+    o->m_A4->m_sounds[2] = 0;
+    o->m_A4->m_sounds[3] = 2;
+    o->m_A4->m_sounds[4] = 3;
+    o->m_A4->m_sounds[5] = 4;
+    o->m_A4->m_sounds[6] = 5;
+    o->m_A4->m_sounds[7] = 6;
+    o->m_A4->m_sounds[8] = 7;
+    o->m_A4->m_sounds[9] = 8;
+    o->m_A4->m_sounds[10] = 9;
+    o->m_A4->m_sounds[11] = 11;
+    o->m_A4->m_sounds[12] = -1;
+    o->m_A4->m_sounds[13] = -1;
+    o->m_A4->m_sounds[14] = -1;
+    o->m_A4->m_sounds[15] = -1;
+    o->m_A4->m_sounds[16] = -1;
+    o->m_A4->m_sounds[17] = -1;
+    o->m_A4->m_sounds[18] = -1;
+    o->m_A4->m_sounds[19] = -1;
+    o->m_A4->m_sounds[20] = -1;
+    o->m_A4->m_eventSounds = new int[9];
+    o->m_A4->m_eventSounds[0] = 7;
+    o->m_A4->m_eventSounds[1] = 4;
+    o->m_A4->m_eventSounds[2] = 3;
+    o->m_A4->m_eventSounds[3] = 1;
+    o->m_A4->m_eventSounds[4] = -1;
+    o->m_A4->m_eventSounds[5] = -1;
+    o->m_A4->m_eventSounds[6] = -1;
+    o->m_A4->m_eventSounds[7] = -1;
+    o->m_A4->m_eventSounds[8] = -1;
     SoundSettingsApply((SoundSettings *)&D_800D497C);
     gCardSlotsPtr = __builtin_new(0x46CC);
     func_800AFB98(2);
@@ -408,7 +405,7 @@ int func_800480EC(CModuleMenu *o) {
     int r = VCALL1(o, 20, 1);
 
     if (r) {
-        ((Screen *)VCALLD1(p, 14, o->m_A4->m_08))->m_camera = (Camera *)o->m_A0;
+        ((Screen *)VCALLD1(p, 14, o->m_A4->m_screen))->m_camera = (Camera *)o->m_A0;
     }
     return r;
 }
@@ -454,13 +451,13 @@ void func_800481E0(CModuleMenu *o) {
         D_800C89E8 = 0;
     }
     if ((a = o->m_A4)) {
-        if (a->m_15C) {
-            __builtin_vec_delete(a->m_15C);
-            o->m_A4->m_15C = 0;
+        if (a->m_sounds) {
+            __builtin_vec_delete(a->m_sounds);
+            o->m_A4->m_sounds = 0;
         }
-        if (o->m_A4->m_160) {
-            __builtin_vec_delete(o->m_A4->m_160);
-            o->m_A4->m_160 = 0;
+        if (o->m_A4->m_eventSounds) {
+            __builtin_vec_delete(o->m_A4->m_eventSounds);
+            o->m_A4->m_eventSounds = 0;
         }
     }
     if (o->m_A8) {
@@ -514,13 +511,13 @@ int func_80048494(CModuleMenu *o) {
         Scene *a = o->m_A4;
 
         a->m_04 = o->m_64;
-        s = a->m_A90;
+        s = a->m_state;
     }
     switch (s) {
     case 4:
         func_800AFC0C(o->m_60, o);
         func_8003E3AC(o->m_A4);
-        o->m_A4->m_A90 = 3;
+        o->m_A4->m_state = 3;
         break;
     case 7: {
         func_800487D0(o);
@@ -556,7 +553,7 @@ int func_80048494(CModuleMenu *o) {
     case 6:
         if (o->m_B4) {
             if (o->m_BC[0]) {
-                if (o->m_A4->m_132 >= o->m_A4->m_12C) {
+                if (o->m_A4->m_layer.m_58h[1] >= o->m_A4->m_layer.m_54) {
                     VCALLD1(gDisplay, 4, 0);
                     func_800487D0(o);
                     o->m_B8 = 1;
