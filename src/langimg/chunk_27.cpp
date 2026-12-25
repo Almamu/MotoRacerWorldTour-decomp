@@ -111,7 +111,7 @@ void *memset(void *p, int c, unsigned int n);
 void Clear27(void *p, int c, unsigned int n) asm("memset");
 void *memcpy(void *d, const void *s, unsigned int n);
 int sprintf(char *b, const char *fmt, ...);
-void func_8006C7CC(void);
+void SfxLoadMenu(void);
 void *func_80078244(void *p);
 void func_800A1B54(void);
 void func_80086E68(void *b);
@@ -231,7 +231,7 @@ int func_80046F2C(CModuleMenu *o, int *a) {
     DEL27(c2);
     DEL27(c5);
     func_80046870(o, 1);
-    func_8006C7CC();
+    SfxLoadMenu();
     o->m_A0 = func_80078244(__builtin_new(0x194));
     void *out[15] = {&o->m_A4,    &o->m_78,    &o->m_70,    &o->m_7C,    &o->m_80,
                      &o->m_B0,    &o->m_AC,    &D_800C9C08, &D_800C9C0C, &D_800C9BF8,
@@ -423,7 +423,7 @@ void func_800481E0(CModuleMenu *o) {
     Scene *a;
 
     func_800A67E8(0);
-    func_8006C82C();
+    SfxUnloadMenu();
     if ((b = D_800C9CEC)) {
         func_80086EC0(b->m_120);
         func_80086E7C(b->m_120, 2);

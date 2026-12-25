@@ -1000,6 +1000,41 @@ gHudSpriteUsers = 0x800CB490;
 gHudSprites = 0x800CB498;
 gHudUsers = 0x800CB5C8;
 
+// The game's sounds (chunks 45c, 47, include/langimg/sfx.h), on the sound
+// engine (lib/sound): its world (gSndWorld), the menu's and each race's banks
+// (data\sounds\<name>.snd, by the race's kind, bike and track, with the
+// reverb), sounds played and stopped, the volumes and the listener. Plain
+// names: no class is known
+SfxInit = 0x8006C750; // type:func
+SfxQuit = 0x8006C77C; // type:func
+SfxUpdate = 0x8006C7A0; // type:func
+SfxLoadMenu = 0x8006C7CC; // type:func
+SfxUnloadMenu = 0x8006C82C; // type:func
+SfxFindBank = 0x8006C85C; // type:func
+SfxLoadRace = 0x8006C8EC; // type:func
+SfxUnloadRace = 0x8006CA50; // type:func
+SfxPlay = 0x8006CA84; // type:func
+SfxStop = 0x8006CB38; // type:func
+SfxPlayRandom = 0x8006CB68; // type:func
+SfxSetListener = 0x8006F968; // type:func
+SfxSetOutput = 0x8006F9BC; // type:func
+SfxSetVolume = 0x8006FA30; // type:func
+SfxGetVolume = 0x8006FADC; // type:func
+SfxAddVolume = 0x8006FAF8; // type:func
+SfxStaticFini = 0x8006FB3C; // type:func
+SfxStaticInit = 0x8006FB74; // type:func
+gSfxRaceNames = 0x800C79F8;
+gSfxMenuNames = 0x800C7DD8;
+gSfxBanks = 0x800C7E94;
+gSfxVolumes = 0x800C7F18;
+gSfxReverbs = 0x800C7F5C;
+gSfxVolumeGroups = 0x800C83C0;
+gSfxRaceKind = 0x800CB5D0;
+gSfxTrack = 0x800CB5D4;
+gSndWorldUsers = 0x800CB5D8;
+gSfxBike = 0x800CB84C;
+gSndWorld = 0x800D11D0;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

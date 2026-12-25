@@ -70,7 +70,7 @@ extern SoundSlot *D_800C9EE4;
 
 extern char D_800C4EA0[]; // the default name
 extern int D_800CAE6C;
-void func_8006CA84(int a, int b);
+void SfxPlay(int a, int b);
 void __builtin_delete(void *p);
 
 extern char gEndMenuName[], gScriptPageDLIntName[], gScriptIfName[], gScriptChangePageName[],
@@ -246,7 +246,7 @@ void ScenePlaySound(Scene *o, int i, int j) {
     // puts -1 in $v1 and the first table in $a3 as in the original (the permuter's find).
     do {
         if (s != none) {
-            func_8006CA84(s, 0x7F);
+            SfxPlay(s, 0x7F);
         }
     } while (0);
 }

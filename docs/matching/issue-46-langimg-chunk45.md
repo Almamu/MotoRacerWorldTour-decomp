@@ -1,6 +1,6 @@
 # The game's chunk_45: sound banks, slots and a settings stream (#46)
 
-The sound side of the game's objects: a channel set (`D_800D11D0`) and
+The sound side of the game's objects: a channel set (`gSndWorld`) and
 two banks of 16 lists of nodes; a set of slots, each holding a
 0x50-byte object with a vtable, kept in a list and updated by its state;
 a table of packed entries with settings read from and written to a bit
@@ -47,19 +47,19 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | `func_8006BBC4` | matches | a value eased towards its target (chunk_45b, `-fno-gcse`; group 4u) |
 | `func_8006BD78` to `func_8006C064` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
 | `func_8006C094` | matches | the settings set from a description |
-| `func_8006C110` to `func_8006C7A0` | match | the settings written to and read from the stream, a parity, the channel set |
-| `func_8006C7CC` | matches | a bank loaded |
-| `func_8006C82C` | matches | |
-| `func_8006C85C`, `func_8006C8EC` | matches | a sound's settings looked up; a scene's sounds and music |
-| `func_8006CA50` to `func_8006CF8C` | match | sounds started, one at random; the lists' contexts and nodes |
+| `func_8006C110` to `SfxUpdate` | match | the settings written to and read from the stream, a parity, the channel set |
+| `SfxLoadMenu` | matches | a bank loaded |
+| `SfxUnloadMenu` | matches | |
+| `SfxFindBank`, `SfxLoadRace` | matches | a sound's settings looked up; a scene's sounds and music |
+| `SfxUnloadRace` to `func_8006CF8C` | match | sounds started, one at random; the lists' contexts and nodes |
 | `func_8006CFD0` | parked | an entry's nodes given to an empty list: a second pointer for a halfword (44 off) |
 | `func_8006D0BC` to `func_8006D314` | match | the banks' lists |
 
 - **An address as one `la`.** `gHudTexts` declared as an `int` (8 bytes
   or less, so possibly small) comes out as one `la`, with a `nop` in the
-  branch's delay slot (`HudStaticFini`); `D_800D11D0` declared as an
+  branch's delay slot (`HudStaticFini`); `gSndWorld` declared as an
   array of unknown size is split, its `addiu` in a call's delay slot
-  (`func_8006C77C`). One file, both forms.
+  (`SfxQuit`). One file, both forms.
 - **Bitfields for a word's bits.** `D_800D5FD8 &= ~2` and the bitfield
   store `D_800D5FD8.m_b1 = 0` give the same instructions in another
   order; only the bitfield matched (`func_8006BF4C`). `func_8006BD78`
@@ -83,8 +83,8 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 - **The entry after the cursor.** `(&t->m_items[c])[1]` folds the `+ 1`
   into the load's offset; `t->m_items[c + 1]` adds it first
   (`func_8006C4A0`).
-- **Loops from 0 over a global table** (`func_8006C85C`,
-  `func_8006C8EC`): the open problem of
+- **Loops from 0 over a global table** (`SfxFindBank`,
+  `SfxLoadRace`): the open problem of
   [matching_techniques.md](../matching_techniques.md), with each field's
   address from the symbol in the original. `-fno-rerun-cse-after-loop`
   doesn't change these two.
@@ -105,14 +105,14 @@ declaration:
 - **A small alias** (`extern int D_800CB498_la __asm__("gHudSprites");`,
   used as `(Unit4C *)&D_800CB498_la`) makes the address one `la`, which the
   scheduler leaves in place and CSE doesn't share: `HudStaticInit` and
-  `func_8006C7CC` (from 3 off), `func_8006C85C` (from 27: each field's
+  `SfxLoadMenu` (from 3 off), `SfxFindBank` (from 27: each field's
   address built from the symbol, the "loops from 0 over a global table"
-  problem above) and `func_8006C8EC`'s music table.
+  problem above) and `SfxLoadRace`'s music table.
 - **An array alias** (`extern int D_800D13D8_a[] __asm__("D_800D13D8");`)
   does the opposite for a 4-byte global that isn't one of the chunk's small
   globals: its store becomes a split `lui`/`sw %lo` instead of maspsx's
   `$at` form. With it, the small aliases for its two tables and the
-  comparisons written `c == t[i].m_02 || a == t[i].m_01`, `func_8006C8EC`
+  comparisons written `c == t[i].m_02 || a == t[i].m_01`, `SfxLoadRace`
   matched from 54 off.
 
 ## Group B near-misses, continued

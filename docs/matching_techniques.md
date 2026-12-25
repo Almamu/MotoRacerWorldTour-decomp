@@ -571,7 +571,7 @@ with sizes, so this isn't the compiler's doing.
 Under split addresses a global declared with a size of 8 bytes or less
 (`extern int gHudTexts;`) is still one `la`, which stays out of delay
 slots; declared as an array of unknown size it's split and scheduled.
-chunk_45 has both (`HudStaticFini`, `func_8006C77C`). A call whose
+chunk_45 has both (`HudStaticFini`, `SfxQuit`). A call whose
 delay slot is a `nop` after an address argument built with `lui`/`addiu`
 is the sign (chunk_35's `func_80057B18`: `extern int D_800CAE90;` passed
 as `&D_800CAE90`). chunk_33 passes
@@ -637,12 +637,12 @@ the racer `gFrustum`; as `char gFrustum[]` the slot took its `lui`, as
 
 A split address's high half is a value to CSE like any other: across a
 call in one extended block it can end in a saved register. chunk_46's
-`func_8006E144` passes the voices' bank `D_800D11D0` to four calls; GCC
+`func_8006E144` passes the voices' bank `gSndWorld` to four calls; GCC
 kept the first one's `lui` in `$s1` for the later ones, which pushed every
 saved register one along (the original builds the address again for each
 call, or once in the block where two calls share it). A second name for
 the same address for the later calls (`extern u8 D_800D11D0b[]
-asm("D_800D11D0");`) is a different `symbol_ref`, so CSE doesn't share
+asm("gSndWorld");`) is a different `symbol_ref`, so CSE doesn't share
 the high half, and the saved registers come out as the original's.
 
 The other way round, a chunk built with `-mno-split-addresses` because a
@@ -1409,7 +1409,7 @@ the use, with no fourth saved register.
   the next entry, tests it and copies it: `t = *r; e = t; } while (t !=
   -1);`. Loading into `e` itself tested `e`.
 
-- **Two cases with the same body.** chunk_47's `func_8006F9BC` tests
+- **Two cases with the same body.** chunk_47's `SfxSetOutput` tests
   `== 1`, `< 2`, `== 0`, `== 2`: cases 1 and 2 written apart, with the same
   code, merged by cross-jumping after the tests. `case 1: case 2:` became a
   range test (`bltz`, `slti 3`).
@@ -1779,7 +1779,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   tests at the bottom.
 - **Empty constructors' loops.** A static object whose arrays' elements
   have empty constructors leaves count-down loops with nothing in them
-  (chunk_47's `func_8006FB74`). Written `i = 63; do {} while (--i !=
+  (chunk_47's `SfxStaticInit`). Written `i = 63; do {} while (--i !=
   -1);`, GCC folds the first decrement into the constant; with the
   array's (dead) pointer stepped inside, `do { q += 4; } while (--i !=
   -1);`, it doesn't.
@@ -2817,10 +2817,10 @@ as its own statement each tie a different pair (chunk_63's
   the index's shift before the address's `lui`. That's GCC with the
   address as one `la` (`-mno-split-addresses` code), which this chunk
   isn't; here it came from declaring the table a scalar (`extern short
-  D_800C7F18;`) and indexing by bytes (`*(short *)((u8 *)&D_800C7F18 +
+  gSfxVolumes;`) and indexing by bytes (`*(short *)((u8 *)&gSfxVolumes +
   (i << 1))`). The same scalar declarations put two vtables' and an
   array's addresses in the registers the original loads them into
-  (`func_8006F7D4`, `func_8006FB74`). chunk_37's tables too:
+  (`func_8006F7D4`, `SfxStaticInit`). chunk_37's tables too:
   `(&D_800D5F70)[n++]` (`func_8005B788`), and, in a product, only by
   bytes after the other factor: `o->m_3C4.pad * *(int *)((u8
   *)&D_800CB400 + (i << 2))` (`func_8005C128`).
@@ -5621,8 +5621,8 @@ two (or two merged into one).
   *)&D_800CB498_la`) makes it small for that use, one `la` each time;
   `extern int D_800D13D8_a[] __asm__("D_800D13D8");` makes a 4-byte global
   that isn't one of the chunk's small globals a split `lui`/`sw %lo`, not
-  maspsx's `$at` form. chunk_45's `HudStaticInit`, `func_8006C7CC`,
-  `func_8006C85C` and `func_8006C8EC` matched with them.
+  maspsx's `$at` form. chunk_45's `HudStaticInit`, `SfxLoadMenu`,
+  `SfxFindBank` and `SfxLoadRace` matched with them.
   An array alias declared small fixes a loop's table too: chunk_39's
   `func_8005F638` reads its `u16 [][9]` table in a loop where
   `-fmove-all-movables` hoisted the array's `%hi` out of the loop (then
@@ -6756,7 +6756,7 @@ the words at 8 and 12 in one asm.
   why `-fno-rerun-cse-after-loop` fixes `func_80012F7C`. Not fixed by
   `(&a[i])->`, constants in the loop, a signed `unk6`, the array defined
   in the file or of unknown size, split addresses, older compilers or C.
-  chunk_45's `func_8006C85C` and `func_8006C8EC` have it too, and the
+  chunk_45's `SfxFindBank` and `SfxLoadRace` have it too, and the
   flag doesn't fix them. The loops starting at a variable index (`func_80011960`,
   `func_80011A68`) don't have the problem. The slot loops also keep `~1`
   in a register (`ClearFlags`, above).
@@ -6877,8 +6877,8 @@ the words at 8 and 12 in one asm.
   deletes as dead; no natural form of that has been found, and arm 1
   reads 0x120 through `m` after the copied 0x13C read in the same block,
   which rules out a dead store there.
-- **A constant argument after an address** (chunk_45: `func_8006C7CC`,
-  `func_8006C8EC`): the original sets a call's third argument (a table's
+- **A constant argument after an address** (chunk_45: `SfxLoadMenu`,
+  `SfxLoadRace`): the original sets a call's third argument (a table's
   address) before its second (the table's count); GCC sets them in
   order. Not the parameters' types, a variadic declaration, or the
   tables' types and sizes.

@@ -46,7 +46,7 @@ extern int gSndPreview;
 extern s8 gSndPreviewOn;
 extern s8 gSndPreviewMaster;
 extern short gSndPreviewVolume;
-void func_8006CB38(int id);
+void SfxStop(int id);
 void SndPreviewUpdate(void);
 
 void MenuSaveHandle(Scene *m);
@@ -102,7 +102,7 @@ extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
 extern void *gHud;
 extern u8 gHudTexts[], gModuleRunner[];
 void *__builtin_new(unsigned int n);
-void func_8006C750(void);
+void SfxInit(void);
 void func_8001687C(void);
 void *HudListInit(void *p);
 void HudListAlloc(void *c, int n);
@@ -119,9 +119,9 @@ struct Clock71 {
 };
 extern Clock71 gTimerNow;
 extern int gSndPreviewStopTime;
-extern int D_800D11D0[];
-void func_8006FA30(int a, int b);
-int func_8006CA84(int id, int a);
+extern int gSndWorld[];
+void SfxSetVolume(int a, int b);
+int SfxPlay(int id, int a);
 void func_80014368(int *a, int h, int b);
 // A named list's entry (its 32-byte names)
 struct Item32 {
@@ -134,7 +134,7 @@ void MenuWorldEndDraw(Scene *m);
 
 void SndPreviewUpdate(void);
 void MenuWorldOpen(Scene *m);
-void func_8006F9BC(int a);
+void SfxSetOutput(int a);
 int func_800B5A1C(void);
 void *func_800B5730(void *p, int size);
 void *malloc(int size);
@@ -293,15 +293,15 @@ void SndPreviewUpdate(void) {
             if (!gSndPreviewMaster) {
                 vol = gSndPreviewVolume * 63 / 100;
             }
-            func_8006FA30(4, vol);
+            SfxSetVolume(4, vol);
             h = gSndPreview;
             if (h == -1) {
-                h = gSndPreview = func_8006CA84(10, 0x7F);
+                h = gSndPreview = SfxPlay(10, 0x7F);
             }
-            func_80014368(D_800D11D0, h, 0x7F);
+            func_80014368(gSndWorld, h, 0x7F);
         }
     } else {
-        func_8006CB38(gSndPreview);
+        SfxStop(gSndPreview);
         gSndPreview = -1;
         gSndPreviewStopTime = t;
     }
@@ -312,7 +312,7 @@ void SndPreviewUpdate(void) {
 void SndPreviewStop(void) {
     gSndPreviewMaster = 0;
     gSndPreviewOn = 0;
-    func_8006CB38(gSndPreview);
+    SfxStop(gSndPreview);
     gSndPreview = -1;
 }
 
@@ -520,7 +520,7 @@ void MenuTrafficOpen(Scene *m) {
 int func_8009FE70(void) {
     int r;
 
-    func_8006C750();
+    SfxInit();
     func_8001687C();
     D_800C8DC0 = 0;
     gHud = HudListInit(__builtin_new(0xC));
@@ -883,13 +883,13 @@ void SeatClear(Seat *p) {
 
 /* The sound's settings applied: a mode, then six volumes in percent. */
 void SoundSettingsApply(SoundSettings *s) {
-    func_8006F9BC(s->m_mode);
-    func_8006FA30(5, s->m_volume[0] * 63 / 100);
-    func_8006FA30(0, s->m_volume[1] * 63 / 100);
-    func_8006FA30(2, s->m_volume[3] * 63 / 100);
-    func_8006FA30(3, s->m_volume[4] * 63 / 100);
-    func_8006FA30(1, s->m_volume[2] * 63 / 100);
-    func_8006FA30(6, s->m_volume[5] * 63 / 100);
+    SfxSetOutput(s->m_mode);
+    SfxSetVolume(5, s->m_volume[0] * 63 / 100);
+    SfxSetVolume(0, s->m_volume[1] * 63 / 100);
+    SfxSetVolume(2, s->m_volume[3] * 63 / 100);
+    SfxSetVolume(3, s->m_volume[4] * 63 / 100);
+    SfxSetVolume(1, s->m_volume[2] * 63 / 100);
+    SfxSetVolume(6, s->m_volume[5] * 63 / 100);
 }
 
 /* The player's setup saved for the current cell, or 0 (when racing, or past the 11th row). */

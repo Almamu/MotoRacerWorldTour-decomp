@@ -1121,7 +1121,7 @@ void func_80084B1C(int x, int y) {
                 f = !(t & 7);
             }
             if (f) {
-                func_8006CA84(0x44, 0x7F);
+                SfxPlay(0x44, 0x7F);
             }
             g = b->m_12C;
             up = 0;

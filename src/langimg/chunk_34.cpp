@@ -218,7 +218,7 @@ void func_8005108C(Bike34 *b, int a);
 extern int D_800D5FC0; // a count per racer
 extern char D_800C685C[];
 extern char D_800C686C[];
-int func_8006CA84(int id, int a);
+int SfxPlay(int id, int a);
 int func_8005BFEC(Own34 *o, Bike34 *b, int k);
 extern int D_800D5F30;
 void *func_8007142C(Track34 *t, int i);
@@ -376,7 +376,7 @@ void func_80055650(Own34 *o, Bike34 *b, int k) {
         int lim = !(o->m_378->m_00 & 0xA8) << 1;
 
         if (lim >= b->m_41) {
-            func_8006CA84(70, 127);
+            SfxPlay(70, 127);
         }
     }
     if ((o->m_378->m_00 & 0xA8) && !b->m_41) {
@@ -443,7 +443,7 @@ void func_800557C4(Own34 *o) {
         func_8006BFEC__ret(o->m_308, 9, 0);
         D_800D5EC4 = !ok;
         if (!ok) {
-            func_8006CA84(0x2F, 0x7F);
+            SfxPlay(0x2F, 0x7F);
         }
         {
             Run34 *r = o->m_378;
@@ -935,7 +935,7 @@ void func_80056F64(Own34 *o, int k, Bike34 *b) {
                     if (t) {
                         func_80054744(o, t, 4000, b->m_43, 2, 0xFF00, 4);
                     }
-                    func_8006CA84(56, 127);
+                    SfxPlay(56, 127);
                 }
             } else if (b->m_40 >= o->m_378->m_04b) {
                 func_8005108C(b, 3);

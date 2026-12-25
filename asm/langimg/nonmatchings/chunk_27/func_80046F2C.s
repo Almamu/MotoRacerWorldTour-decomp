@@ -526,7 +526,7 @@ glabel func_80046F2C
     /* 35F34 80047724 21208002 */  addu       $a0, $s4, $zero
     /* 35F38 80047728 1C1A010C */  jal        func_80046870
     /* 35F3C 8004772C 01000524 */   addiu     $a1, $zero, 0x1
-    /* 35F40 80047730 F3B1010C */  jal        func_8006C7CC
+    /* 35F40 80047730 F3B1010C */  jal        SfxLoadMenu
     /* 35F44 80047734 00000000 */   nop
     /* 35F48 80047738 709C020C */  jal        __builtin_new
     /* 35F4C 8004773C 94010424 */   addiu     $a0, $zero, 0x194

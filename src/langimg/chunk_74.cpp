@@ -39,13 +39,13 @@ void func_800A54F0(void);
 void func_800A6788(int a, int b);
 void *memset(void *d, int c, int n);
 void func_800156DC(void);
-void func_8006C77C(void);
+void SfxQuit(void);
 void func_800AEC38(void);
 void func_800AADA4(void);
 void FlushCache(void);
 void func_800AEBF0(int a, int b);
 void func_80015684(int a);
-void func_8006C750(void);
+void SfxInit(void);
 int bcmp(const void *a, const void *b, int n);
 void *func_800B5730(void *p, int size);
 void func_800A63D4(void);
@@ -734,7 +734,7 @@ void DxrRun(char *name) {
     g = gDisplayArr[0];
     DxrRelocate(code, (u32 *)(code + (ov[0] >> 2 << 2)));
     func_800156DC();
-    func_8006C77C();
+    SfxQuit();
     func_800AEC38();
     DisplayClearCallbacks(g);
     func_800AADA4();
@@ -753,7 +753,7 @@ void DxrRun(char *name) {
     ((int (*)(void *))g->m_vt[8].m_func)((char *)g + g->m_vt[8].m_delta);
     ((int (*)(void *, int))g->m_vt[4].m_func)((char *)g + g->m_vt[4].m_delta, 0);
     SetDispMask(1);
-    func_8006C750();
+    SfxInit();
 }
 
 void func_800A6788(int a, int b) {

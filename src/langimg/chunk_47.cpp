@@ -3,6 +3,8 @@
 #include "psyq.h"
 #include "gte.h"
 #include "langimg/vecmath.h"
+#include "langimg/sfx.h"
+#include "cdaudio.h"
 
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
@@ -97,27 +99,6 @@ struct SinCos47 {
     short m_00;
     short m_02;
 };
-struct Cam47 {
-    u8 m_00[8];
-    Vector3 m_08;
-    Vector3 m_14;
-    u8 m_20[0x1C];
-};
-// What D_800D11D0 holds, as far as it's used here
-struct World47 {
-    u8 m_00[3];
-    s8 m_03;
-    u8 m_04[0x1C08];
-    Cam47 m_1C0C[3];
-    u8 m_1CC0[0x10];
-    Cam47 *m_1CD0;
-    Vector3 *m_1CD4; // the listener's position
-    Vector3 *m_1CD8; // and the point it faces
-    u8 m_1CDC[0x1A];
-    short m_1CF6;
-    int m_1CF8;
-    int m_1CFC;
-};
 // A bike's model, as its sounds read it
 struct Mdl47 {
     u8 m_00[0x59];
@@ -170,18 +151,12 @@ extern int D_800C838C;
 extern short D_800D2EC4[];
 extern s8 D_800C7F2D;
 extern s8 D_800C8388;
-extern int D_800C83C0;
-extern short D_800C7F18;
 extern int D_800CB5E0; // the five entries (built with la)
 #define ENTS47 ((Ent47 *)&D_800CB5E0)
-extern World47 D_800D11D0;
-extern int D_800CB5D8;
 int func_80096900(void *p);
 void func_80096918(void *p, int a);
 void func_8006F7D4(void);
-void func_800145A8(void *p);
 void func_8006DF90(void);
-void func_8001480C(void *p);
 void func_8006F1E0(Ent47 *e);
 void func_8006F270(Ent47 *e);
 void func_8006FE64(Obj47 *o, int a);
@@ -189,18 +164,10 @@ int func_80096884(void *c);
 void func_8009682C(void *c);
 void func_8009674C(void *c, int a, int b, int d, int e, int f);
 void func_800966DC(void *c);
-void func_8006FA30(int a, int b);
 void func_8006DFB4(void);
-void func_80013450(Cam47 *c, int a, int b, int d, int e);
-void func_80015730(void);
-void func_80015764(void);
-void func_800121C0(int a);
 void __builtin_delete(void *p);
 
 void func_8006F7D4(void);
-void func_8006F968(int i, int a, int b, int d, int e);
-void func_8006F9BC(int mode);
-short func_8006FAF8(int a, int b);
 Obj47 *func_8006FC70(Obj47 *o);
 void func_8006FCAC(Obj47 *o, int flags);
 void func_8006FCF8(Obj47 *o);
@@ -209,13 +176,10 @@ void func_8006FF0C(Obj47 *o);
 int func_80070CCC(Ang47 *a, Pos47 *p);
 void func_80070D54(Ang47 *a, int *out);
 void func_8006FE64(Obj47 *o, int a);
-void func_8006FA30(int ch, int vol);
 Obj47 *func_8006FDAC(Obj47 *o, Obj47 *src);
 void func_80070C10(Ang47 *a, Pos47 *f, Pos47 *b);
 void func_8006F88C(int i, u8 *x, int d);
 void func_80096C14(void *d, void *s);
-void func_800153FC(int v);
-void func_80012120(void *c, int v);
 void func_8006F21C(Ent47 *e);
 void func_80070A40(Hist47 *h, Vector3 *v);
 // The bit stream at an object's 0x08: a bit written or read, then a value
@@ -229,8 +193,6 @@ void func_80070140(Obj47 *o, Frame47 *f);
 void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang);
 int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang);
 void func_80070B2C(Hist47 *h, Vector3 *v);
-void func_8006FB74(void);
-void func_80013CFC(World47 *w);
 void func_8006E054(void *p);
 extern int D_800CB5DC;
 extern int D_800C83D8; // the entries' two vtables (built with la)
@@ -238,22 +200,13 @@ extern int D_800C8400;
 void func_8006F29C(Ent47 *e, Bk47 *b);
 extern s8 D_800C7F2C;
 extern s8 D_800C7F2E;
-void func_8001483C(World47 *w, int k, int n);
 int func_80063A30(Mdl47 *m);
 void func_8006E474(void *s, Bk47 *b);
 void func_8006EB54(Ent47 *e, Bk47 *b);
-int func_8006CB68(int vol, int a, int b, int c, int d, int e);
-int func_80014A98(World47 *w, int a, int mode);
-void func_80014368(World47 *w, int v, int vol);
-void func_80014B18(World47 *w, int v);
-void func_80014530(World47 *w, Vector3 *a, Vector3 *b);
-void func_80014B74(World47 *w, int v);
 
 void func_8006F7A0(void);
 void func_8006F824(int i);
 void func_8006F858(int i, void *x);
-short func_8006FADC(int i);
-void func_8006FB3C(void);
 int func_8006FD78(Obj47 *o);
 int func_8006FD98(int *q);
 void func_8006FE5C(int *p);
@@ -330,7 +283,7 @@ static inline int Bump47(u8 h) {
 }
 
 // A one-shot sound started at full volume
-static inline void Play47(World47 *w, int id) {
+static inline void Play47(SfxWorld *w, int id) {
     int n = func_80014A98(w, id, 0);
 
     func_80014368(w, n, 0x7F);
@@ -340,13 +293,13 @@ static inline void Play47(World47 *w, int id) {
 /* A bike's sounds each frame: the listener, the engine, the bumps, the
  * skids and the wind. */
 void func_8006F29C(Ent47 *e, Bk47 *b) {
-    World47 *w = &D_800D11D0;
+    SfxWorld *w = &gSndWorld;
     Mdl47 *m;
     int k;
 
     w->m_1CF8 = 0x24E6;
     if (b->m_320 & 0xFF00FF) {
-        Cam47 *cam = w->m_1CD0;
+        SfxListener *cam = w->m_1CD0;
 
         w->m_1CF6 = 0x1000;
         w->m_1CD4 = &cam->m_08;
@@ -359,18 +312,18 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
         w->m_1CD8 = &p->m_84;
     }
     k = b->m_44;
-    D_800D11D0.m_1CFC = k;
-    func_8001483C(&D_800D11D0, k, 0x20);
+    gSndWorld.m_1CFC = k;
+    func_8001483C(&gSndWorld, k, 0x20);
     if ((u32)(b->m_2C->m_3EC - 5) < 2) {
         int hard = (func_80063A30(b->m_30) & 7) >= 6;
 
         if (hard) {
-            D_800D11D0.m_03 = 1;
+            gSndWorld.m_03 = 1;
         }
         func_8006E474(e->m_40, b);
     } else {
         if (D_800C7F2E) {
-            D_800D11D0.m_03 = 1;
+            gSndWorld.m_03 = 1;
         }
         func_8006EB54(e, b);
     }
@@ -392,39 +345,39 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
                 v = 0;
             }
             if (v) {
-                func_8006CB68(v, 0x58, 0x59, 0x5A, -1, -1);
+                SfxPlayRandom(v, 0x58, 0x59, 0x5A, -1, -1);
             }
         }
         e->m_70 = f;
     }
     if (b->m_324) {
         if (D_800C7F2C) {
-            Play47(&D_800D11D0, 0x67);
+            Play47(&gSndWorld, 0x67);
         }
         b->m_324 = 0;
     }
     if (b->m_188) {
-        Play47(&D_800D11D0, 0x57);
+        Play47(&gSndWorld, 0x57);
     }
     if (m->m_5C) {
         int h = m->m_5C;
         int g = Bump47(h);
 
         if ((s8)m->m_5C < 0) {
-            func_8006CB68(g, 0x5E, -1, -1, -1, -1);
+            SfxPlayRandom(g, 0x5E, -1, -1, -1, -1);
         }
-        func_8006CB68(g, 0x5C, 0x5D, -1, -1, -1);
+        SfxPlayRandom(g, 0x5C, 0x5D, -1, -1, -1);
         m->m_5C = 0;
     }
     if (m->m_5D) {
-        func_8006CB68(m->m_5D, 0x5C, 0x5D, -1, -1, -1);
+        SfxPlayRandom(m->m_5D, 0x5C, 0x5D, -1, -1, -1);
         m->m_5D = 0;
     }
     if (m->m_5E) {
         m->m_5E = 0;
     }
-    D_800D11D0.m_1CF8 = 0x48E;
-    func_80014530(&D_800D11D0, &b->m_278, &b->m_264);
+    gSndWorld.m_1CF8 = 0x48E;
+    func_80014530(&gSndWorld, &b->m_278, &b->m_264);
     if (b->m_189) {
         if (b->m_301) {
             int d = b->m_25C >> 6;
@@ -441,7 +394,7 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
                 v = 0;
             }
             if (b->m_300 < 4) {
-                func_8006CB68(v, 0x6D, -1, -1, -1, -1);
+                SfxPlayRandom(v, 0x6D, -1, -1, -1, -1);
             }
         }
         if (b->m_303 >= 3) {
@@ -449,10 +402,10 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
             int s, vol;
 
             if (cur == -1) {
-                int n = func_80014A98(&D_800D11D0, 0x6E, 0);
+                int n = func_80014A98(&gSndWorld, 0x6E, 0);
 
-                func_80014368(&D_800D11D0, n, 0x7F);
-                func_80014B18(&D_800D11D0, n);
+                func_80014368(&gSndWorld, n, 0x7F);
+                func_80014B18(&gSndWorld, n);
                 e->m_78 = n;
                 if (n == cur) {
                     goto done;
@@ -468,24 +421,24 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
             } else {
                 vol = 0;
             }
-            func_80014368(&D_800D11D0, e->m_78, vol);
+            func_80014368(&gSndWorld, e->m_78, vol);
         } else if (e->m_78 != -1) {
-            func_80014B74(&D_800D11D0, e->m_78);
+            func_80014B74(&gSndWorld, e->m_78);
             e->m_78 = -1;
         }
     } else if (e->m_78 != -1) {
-        func_80014B74(&D_800D11D0, e->m_78);
+        func_80014B74(&gSndWorld, e->m_78);
         e->m_78 = -1;
     }
 done:
-    D_800D11D0.m_1CF8 = 0;
-    D_800D11D0.m_1CF6 = 0x1000;
-    D_800D11D0.m_03 = 0;
+    gSndWorld.m_1CF8 = 0;
+    gSndWorld.m_1CF6 = 0x1000;
+    gSndWorld.m_03 = 0;
 }
 
 void func_8006F7A0(void) {
     func_8006F7D4();
-    func_800145A8(&D_800D11D0);
+    func_800145A8(&gSndWorld);
     func_8006DF90();
 }
 
@@ -524,15 +477,15 @@ void func_8006F88C(int i, u8 *x, int d) {
     }
 }
 
-void func_8006F968(int i, int a, int b, int d, int e) {
-    World47 *w = &D_800D11D0;
-    Cam47 *c = &w->m_1C0C[i];
+void SfxSetListener(int i, int a, int b, int d, int e) {
+    SfxWorld *w = &gSndWorld;
+    SfxListener *c = &w->m_1C0C[i];
 
     func_80013450(c, a, b, d, e);
     w->m_1CD0 = c;
 }
 
-void func_8006F9BC(int mode) {
+void SfxSetOutput(int mode) {
     switch (mode) {
     case 0:
         func_80015730();
@@ -551,7 +504,7 @@ void func_8006F9BC(int mode) {
 
 /* Sets one of the volumes (0 to 63): 5 the master, 6 the CD's, the others
  * a channel's. */
-void func_8006FA30(int ch, int vol) {
+void SfxSetVolume(int ch, int vol) {
     int v;
 
     if (vol >= 0) {
@@ -568,37 +521,37 @@ void func_8006FA30(int ch, int vol) {
     } else if (ch == 6) {
         func_800153FC(v * 2);
     } else {
-        func_80012120(*(void **)((ch << 2) + (u8 *)&D_800C83C0), v * 2);
+        func_80012120(*(void **)((ch << 2) + (u8 *)&gSfxVolumeGroups), v * 2);
     }
-    *(short *)((ch << 1) + (u8 *)&D_800C7F18) = v;
+    *(short *)((ch << 1) + (u8 *)&gSfxVolumes) = v;
 }
 
-short func_8006FADC(int i) {
+short SfxGetVolume(int i) {
     i <<= 1;
-    return *(short *)((u8 *)&D_800C7F18 + i);
+    return *(short *)((u8 *)&gSfxVolumes + i);
 }
 
-short func_8006FAF8(int a, int b) {
-    func_8006FA30(a, func_8006FADC(a) + b);
-    return func_8006FADC(a);
+short SfxAddVolume(int a, int b) {
+    SfxSetVolume(a, SfxGetVolume(a) + b);
+    return SfxGetVolume(a);
 }
 
-void func_8006FB3C(void) {
-    if (--D_800CB5D8 == 0) {
-        func_8001480C(&D_800D11D0);
+void SfxStaticFini(void) {
+    if (--gSndWorldUsers == 0) {
+        func_8001480C(&gSndWorld);
     }
 }
 
-/* The static objects' construction, by their first users: D_800D11D0 (its
+/* The static objects' construction, by their first users: gSndWorld (its
  * arrays' elements have empty constructors), then the five entries. */
-/* The static objects' construction, by their first users: D_800D11D0 (its
+/* The static objects' construction, by their first users: gSndWorld (its
  * arrays' elements have empty constructors), then the five entries. */
-void func_8006FB74(void) {
+void SfxStaticInit(void) {
     int i;
     Ent47 *e;
 
-    if (++D_800CB5D8 == 1) {
-        World47 *w = &D_800D11D0;
+    if (++gSndWorldUsers == 1) {
+        SfxWorld *w = &gSndWorld;
         int j;
         int k;
 
