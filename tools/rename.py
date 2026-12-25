@@ -35,7 +35,10 @@ Fields (through clangd, so only the real uses change, not every m_04):
 
 MAPFILE has one `FILE STRUCT OLD NEW` per line. FILE is where STRUCT is
 declared (a chunk or a header); its member OLD becomes NEW in every source
-that uses it, parked NON_MATCHING code included. It writes
+that uses it, parked NON_MATCHING code included. A member of an anonymous
+union or struct in STRUCT counts as STRUCT's. Only FILE and the files that
+include it (when it's a header) are edited: clangd's index takes another
+chunk's struct of the same name for STRUCT, and those are left. It writes
 compile_commands.json (git-ignored) for every chunk of both targets, and
 clangd's index goes to .cache/ (git-ignored). Code in #else branches of
 NON_MATCHING and in #if 0 isn't parsed, so isn't renamed: check those by
@@ -49,15 +52,20 @@ only writes compile_commands.json (for an editor).
   tools/rename.py selftest
 
 checks which spellings count as the symbol (a member access, a cast, an asm
-string, ... but not a longer name or a piece of a mangled one).
+string, ... but not a longer name or a piece of a mangled one), and renames
+fields in a few files of its own through clangd: a header's struct's, one in
+an anonymous union, and two chunks' structs of the same name (only the one
+asked for changes).
 """
 import argparse
 import json
 import os
 import re
 import select
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -107,7 +115,49 @@ def self_test():
     if not m or m.group(2) != "_far":
         bad.append("_far")
         print("wrong: _far isn't kept apart")
+    bad += field_test()
     sys.exit(1 if bad else print("ok"))
+
+
+# The field test's files and what each holds after its renames.
+FIELD_FILES = {
+    # A header's struct, with an anonymous union (`m_08` is H's own field).
+    "h.h": ("struct H {\n    int m_04;\n    union {\n        int m_08;\n        short m_08b[2];\n    };\n};\n",
+            "struct H {\n    int m_first;\n    union {\n        int m_word;\n        short m_08b[2];\n    };\n};\n"),
+    "a.cpp": ('#include "h.h"\nint fa(H *h) { return h->m_04 + h->m_08; }\n',
+              '#include "h.h"\nint fa(H *h) { return h->m_first + h->m_word; }\n'),
+    # A chunk's own H, which doesn't include h.h: not the header's.
+    "d.cpp": ("struct H {\n    int m_04;\n};\nint fd(H *h) { return h->m_04; }\n", None),
+    # Two chunks' own L: only b.cpp's is renamed.
+    "b.cpp": ("struct L {\n    int m_04;\n};\nint fb(L *l) { return l->m_04; }\n",
+              "struct L {\n    int m_x;\n};\nint fb(L *l) { return l->m_x; }\n"),
+    "c.cpp": ("struct L {\n    int m_04;\n};\nint fc(L *l) { return l->m_04; }\n", None),
+}
+FIELD_ROWS = [("h.h", "H", "m_04", "m_first"), ("h.h", "H", "m_08", "m_word"), ("b.cpp", "L", "m_04", "m_x")]
+
+
+def field_test():
+    """The field renames, on FIELD_FILES in a directory of their own."""
+    if not shutil.which("clangd"):
+        print("no clangd: the field renames aren't tested")
+        return []
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d).resolve()
+        for name, (text, _) in FIELD_FILES.items():
+            (root / name).write_text(text)
+        sources = [(root / n, "95") for n in FIELD_FILES if n.endswith(".cpp")]
+        write_compdb_at(root, sources, ["-I."])
+        clangd = Clangd(root)
+        rows = [(str(root / f), s, o, n) for f, s, o, n in FIELD_ROWS]
+        failed = rename_fields(clangd, rows, root, root / "a.cpp", [root])
+        clangd.close()
+        bad = ["a field rename"] if failed else []
+        for name, (text, want) in FIELD_FILES.items():
+            got = (root / name).read_text()
+            if got != (want or text):
+                print(f"wrong: {name} is\n{got}")
+                bad.append(name)
+        return bad
 
 
 def target_files(target):
@@ -266,29 +316,35 @@ def main_symbols(argv):
 
 def write_compdb():
     inc = ["-Iinclude", "-Isrc"] + [f"-I{d.relative_to(ROOT)}" for d in sorted((ROOT / "lib").glob("*/include"))]
-    cmds = []
+    sources = []
     for target in TARGETS:
-        for src in paths.chunk_sources(target):
-            lang = ["-xc++", "-std=gnu++98"] if src.suffix == ".cpp" else ["-xc", "-std=gnu89"]
-            cmds.append({"directory": str(ROOT), "file": str(src),
-                         "arguments": ["clang", "-fsyntax-only", "-m32", "-nostdinc", "-D__GNUC__=2",
-                                       f"-D__GNUC_MINOR__={GCC_MINOR[target]}", "-Dmips", "-D__mips__",
-                                       "-DNON_MATCHING", "-Wno-everything"] + lang + inc + [str(src)]})
-    out = ROOT / "compile_commands.json"
+        sources += [(src, GCC_MINOR[target]) for src in paths.chunk_sources(target)]
+    return write_compdb_at(ROOT, sources, inc)
+
+
+def write_compdb_at(root, sources, inc):
+    cmds = []
+    for src, minor in sources:
+        lang = ["-xc++", "-std=gnu++98"] if src.suffix == ".cpp" else ["-xc", "-std=gnu89"]
+        cmds.append({"directory": str(root), "file": str(src),
+                     "arguments": ["clang", "-fsyntax-only", "-m32", "-nostdinc", "-D__GNUC__=2",
+                                   f"-D__GNUC_MINOR__={minor}", "-Dmips", "-D__mips__",
+                                   "-DNON_MATCHING", "-Wno-everything"] + lang + inc + [str(src)]})
+    out = root / "compile_commands.json"
     out.write_text(json.dumps(cmds, indent=1) + "\n")
     return out
 
 
 class Clangd:
-    def __init__(self):
+    def __init__(self, root=ROOT):
         self.p = subprocess.Popen(
-            ["clangd", f"--compile-commands-dir={ROOT}", "--log=error", "--background-index",
+            ["clangd", f"--compile-commands-dir={root}", "--log=error", "--background-index",
              "--rename-file-limit=0", "-j=8"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=ROOT)
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=root)
         self.nid = 0
         self.versions = {}
         self.indexing = None  # None: not started, True: running, False: done
-        self.request("initialize", {"processId": os.getpid(), "rootUri": ROOT.as_uri(),
+        self.request("initialize", {"processId": os.getpid(), "rootUri": root.as_uri(),
                                     "capabilities": {"window": {"workDoneProgress": True}}})
         self.notify("initialized", {})
 
@@ -358,27 +414,30 @@ class Clangd:
 
 
 def find_decl(text, struct, field):
-    """(line, column) of field's declaration inside struct/class/union struct."""
+    """(line, column) of field's declaration inside struct/class/union struct,
+    or inside an anonymous union or struct in it (`union { u32 m_00; u8
+    m_00b[4]; };`), whose members are the struct's own."""
     m = re.search(rf"\b(?:struct|class|union)\s+{re.escape(struct)}\b[^;{{()]*\{{", text)
     if not m:
         return None
-    depth, i = 1, m.end()
-    code = re.compile(rf"\b{re.escape(field)}\b")
-    while i < len(text) and depth:
-        end = text.find("\n", i)
-        end = len(text) if end < 0 else end
-        line = text[i:end]
-        body = line.split("//")[0]
-        if depth == 1:
-            f = code.search(body)
-            if f:
-                ln = text.count("\n", 0, i)
-                return ln, f.start()
-        for c in body:
-            depth += (c == "{") - (c == "}")
-            if not depth:
-                break
-        i = end + 1
+    # Comments blanked (same length), so offsets stay the text's.
+    body = re.sub(r"//[^\n]*|/\*.*?\*/", lambda c: re.sub(r"[^\n]", " ", c.group()), text[m.end():],
+                  flags=re.S)
+    anon = [True]  # one per open brace: are its members the struct's?
+    last = 0  # where the declaration before a `{` starts
+    for t in re.finditer(r"[{};]|\b\w+\b", body):
+        tok = t.group()
+        if tok == "{":
+            anon.append(anon[-1] and re.fullmatch(r"\s*(?:union|struct)\s*", body[last:t.start()]) is not None)
+        elif tok == "}":
+            anon.pop()
+            if not anon:
+                return None
+        elif tok == field and anon[-1]:
+            i = m.end() + t.start()
+            return text.count("\n", 0, i), i - (text.rfind("\n", 0, i) + 1)
+        if tok in "{};":
+            last = t.end()
     return None
 
 
@@ -397,19 +456,32 @@ def apply_edits(path, edits):
     path.write_text(text)
 
 
-def main_fields(argv):
-    ap = argparse.ArgumentParser(prog="tools/rename.py field")
-    ap.add_argument("names", nargs="*", help="FILE STRUCT OLD NEW")
-    ap.add_argument("--map", help="a file of FILE STRUCT OLD NEW lines")
-    a = ap.parse_args(argv)
-    if a.map:
-        rows = read_map(a.map, (4,))
-    elif len(a.names) == 4:
-        rows = [a.names]
-    else:
-        ap.error("give FILE STRUCT OLD NEW or --map")
-    write_compdb()
-    clangd = Clangd()
+INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.M)
+
+
+def includes(f, header, dirs, seen=None):
+    """Whether f includes header, itself or through another header (looked
+    for in f's directory, then in dirs, as the compiler's -I)."""
+    seen = set() if seen is None else seen
+    if f in seen:
+        return False
+    seen.add(f)
+    for name in INCLUDE.findall(f.read_text(errors="replace")):
+        for d in [f.parent] + dirs:
+            g = (d / name).resolve()
+            if g.is_file():
+                if g == header or includes(g, header, dirs, seen):
+                    return True
+                break
+    return False
+
+
+def rename_fields(clangd, rows, root, index_source, dirs):
+    """Renames each row's field; returns whether any failed. clangd's index
+    knows a field by its struct's name only, so it takes a chunk's own
+    `struct Run36` for another chunk's of that name, and edits both: only the
+    files that see the declaration (FILE, and those including it, when it's
+    a header) are edited."""
     indexed = False
     failed = False
     for file, struct, old, new in rows:
@@ -418,7 +490,7 @@ def main_fields(argv):
             sys.exit(f"no {file}")
         if path.suffix == ".h" and not indexed:
             # Open one source so clangd loads the database and indexes it.
-            clangd.open(paths.chunk_sources("langimg")[0])
+            clangd.open(index_source)
             print("waiting for clangd's index...", flush=True)
             clangd.wait_index()
             indexed = True
@@ -439,17 +511,44 @@ def main_fields(argv):
         changes = dict(result.get("changes", {}))
         for dc in result.get("documentChanges", []):
             changes.setdefault(dc["textDocument"]["uri"], []).extend(dc["edits"])
-        n = 0
+        kept = {}
+        skipped = []
         for u, edits in changes.items():
             f = Path(u[len("file://"):])
-            if ROOT not in f.parents:
+            if root not in f.parents:
                 sys.exit(f"{struct}::{old}: an edit outside the tree: {f}")
+            if f == path or (path.suffix == ".h" and includes(f, path, dirs)):
+                kept[f] = edits
+            else:
+                skipped.append(f)
+        n = 0
+        for f, edits in kept.items():
             apply_edits(f, edits)
             if f != path:
                 clangd.open(f)
             n += len(edits)
         clangd.open(path)
-        print(f"{path.relative_to(ROOT)} {struct}::{old} -> {new}: {n} in {len(changes)} file(s)")
+        print(f"{path.relative_to(root)} {struct}::{old} -> {new}: {n} in {len(kept)} file(s)")
+        for f in skipped:
+            print(f"  not in {f.relative_to(root)}: another {struct}, of the same name")
+    return failed
+
+
+def main_fields(argv):
+    ap = argparse.ArgumentParser(prog="tools/rename.py field")
+    ap.add_argument("names", nargs="*", help="FILE STRUCT OLD NEW")
+    ap.add_argument("--map", help="a file of FILE STRUCT OLD NEW lines")
+    a = ap.parse_args(argv)
+    if a.map:
+        rows = read_map(a.map, (4,))
+    elif len(a.names) == 4:
+        rows = [a.names]
+    else:
+        ap.error("give FILE STRUCT OLD NEW or --map")
+    write_compdb()
+    clangd = Clangd()
+    dirs = [ROOT / "include", ROOT / "src"] + sorted((ROOT / "lib").glob("*/include"))
+    failed = rename_fields(clangd, rows, ROOT, paths.chunk_sources("langimg")[0], dirs)
     clangd.close()
     if failed:
         sys.exit(1)
