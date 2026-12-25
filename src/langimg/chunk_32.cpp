@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/spadstack.h"
+#include "langimg/anim.h"
 #include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
@@ -370,7 +371,6 @@ void func_80085258(void);
 void func_80084E1C(Run32 *r, int a, Bike32 *b, int s);
 void func_800547FC(Own32 *o, Sys32 *s, int i, int a);
 void func_800539DC(Own32 *o, int i);
-void AnimListDraw(void *l, void *e);
 void func_8006AE54(void *c, int id);
 void func_80086A78(void *m);
 void func_8006B134(void *g);
@@ -917,7 +917,7 @@ int func_8005215C(Own32 *o) {
                         }
                     }
                     if (fl.b2) {
-                        AnimListDraw(o->m_3E0, s);
+                        AnimListDraw((AnimList *)o->m_3E0, (Camera *)s);
                     }
                     if (fl.b8) {
                         func_8006AE54(D_800CB478, o->m_BC[j]);

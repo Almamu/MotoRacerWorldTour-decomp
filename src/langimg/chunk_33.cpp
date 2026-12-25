@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/race.h"
 #include "langimg/spadstack.h"
+#include "langimg/anim.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -261,8 +262,6 @@ void func_8005114C(Bike33 *b, void *m, int n);
 void func_80081FE0(void *p, void *m, Vector3 *lo, Vector3 *hi);
 void func_8008259C(void *p, int k);
 void func_80081A78(void *p, Vector3 *v, int n);
-void AnimSubtreeBounds(void *p, int k, Vector3 *lo, Vector3 *hi, int a);
-void AnimChannelBounds(void *p, int k, Vector3 *lo, Vector3 *hi, int a);
 void func_80098DD4(Vector3 *lo, Vector3 *v);
 void func_80098E38(Vector3 *hi, Vector3 *v);
 extern int D_800CC030[];
@@ -675,20 +674,20 @@ void func_800542A4(Race33 *o) {
             b->m_178.vz = 0x80000000;
             b->m_178.vy = 0x80000000;
             b->m_178.vx = 0x80000000;
-            AnimSubtreeBounds(b->m_328, 0, &b->m_16C, &b->m_178, 1);
+            AnimSubtreeBounds((Anim *)b->m_328, 0, &b->m_16C, &b->m_178, 1);
             b->m_13C.vz = 0x7FFFFFFF;
             b->m_13C.vy = 0x7FFFFFFF;
             b->m_13C.vx = 0x7FFFFFFF;
             b->m_148.vz = 0x80000000;
             b->m_148.vy = 0x80000000;
             b->m_148.vx = 0x80000000;
-            AnimChannelBounds(b->m_328, 0, &b->m_154, &b->m_160, 1);
-            AnimSubtreeBounds(b->m_328, 1, &lo, &hi, 1);
+            AnimChannelBounds((Anim *)b->m_328, 0, &b->m_154, &b->m_160, 1);
+            AnimSubtreeBounds((Anim *)b->m_328, 1, &lo, &hi, 1);
             func_80098DD4(&b->m_154, &lo);
             func_80098E38(&b->m_160, &lo);
             func_80098DD4(&b->m_154, &hi);
             func_80098E38(&b->m_160, &hi);
-            AnimSubtreeBounds(b->m_328, 0x15, &lo, &hi, 1);
+            AnimSubtreeBounds((Anim *)b->m_328, 0x15, &lo, &hi, 1);
             func_80098DD4(&b->m_154, &lo);
             func_80098E38(&b->m_160, &lo);
             func_80098DD4(&b->m_154, &hi);
@@ -906,7 +905,6 @@ void func_8005108C(Bike33 *b, int m);
 void func_8004FFE4(Run33 *r, int a);
 void func_80055650(Race33 *o, Bike33 *b, int i);
 int func_80051EA4(void *s, Race33 *o);
-void AnimListUpdate(void *a, int t);
 void func_80072ED4(void *a, void *c);
 void func_8008350C(void *p, int k);
 void func_80083B08(void *p, int k, Bike33 *b);
@@ -1005,7 +1003,7 @@ int func_800549EC(Race33 *o) {
                 if (o->m_378->m_00 == 2) {
                     func_80051EA4(o->m_494, o);
                 }
-                AnimListUpdate(o->m_3E0, D_800D60FC);
+                AnimListUpdate((AnimList *)o->m_3E0, D_800D60FC);
                 SPAD_STACK(0x1F8003F8);
                 func_80072ED4(o->m_3F4, o->m_3EC);
                 SPAD_STACK_END();

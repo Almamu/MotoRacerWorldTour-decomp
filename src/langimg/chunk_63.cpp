@@ -2,112 +2,12 @@
 #include "psyq.h"
 #include "gte.h"
 #include "mulshift.h"
+#include "langimg/anim.h"
 
 /* The game's code built with GCC 2.91.66: an animation's bounds
  * (docs/matching/issue-64-langimg-chunk63.md). */
 
 extern "C" {
-struct Vec63 {
-    long vx, vy, vz;
-};
-// A box: its lowest and highest corners
-struct Box63 {
-    Vec63 m_min;
-    Vec63 m_max;
-};
-// A model's point (8 bytes)
-struct Pt63 {
-    short x, y, z, pad;
-};
-// A model's part: its points
-struct Part63 {
-    u8 m_00[0x14];
-    u16 m_faceCount; // how many faces
-    u8 m_16;         // how many points
-    u8 m_17[3];
-    u8 m_1A; // how many points, in threes
-    u8 m_1B;
-    short m_1C; // the first
-    short m_1E; // where they're projected to, from 0x1F800000
-    struct Face63 *m_faces;
-};
-// A textured face (0x1C bytes): its three or four points' offsets in the
-// scratchpad (the fourth negative for a triangle), its UVs and its flags
-struct Face63 {
-    u32 m_00;
-    int m_04;
-    u32 m_08;
-    int m_uv0Clut; // the first UV and the CLUT
-    int m_uv1Page; // the second UV and the page
-    u32 m_uv23;    // the third UV (and the fourth's, a quad's)
-    u32 m_flags;   // flags: bits 14-16 and 22-24 index the depths' table, 11-12 a bias
-};
-// The model's other faces, in groups: how many, a channel and a mask
-struct Grp63 {
-    short m_count;
-    s8 m_chan; // the channel
-    s8 m_mask; // the mask
-};
-// A model (chunk_62's Model62)
-struct Model63 {
-    u8 m_00[0x14];
-    Pt63 *m_points;
-    u8 m_18[4];
-    short m_shift; // its points' shift
-    short m_1E;
-    int m_size;  // its size
-    s8 *m_order; // the channels, in drawing order
-    u8 m_28[0x24];
-    Face63 *m_faces; // the grouped faces
-    u8 m_50[0x1C];
-    int m_groupCount; // how many groups
-    Grp63 *m_groups;
-    u32 *m_normals; // the points' normals, 10 bits each
-};
-// A channel and a node of the tree (0x80 bytes, chunk_62's Chan62/Node62)
-struct Node63 {
-    struct Node63 *m_child; // its child
-    u8 m_04[4];
-    struct Node63 *m_next; // its sibling
-    u8 m_0C[4];
-    void *m_mat;
-    u8 m_14[8];
-    Vec63 m_pos;
-    u8 m_28[0xE];
-    u16 m_flags; // flags
-    u8 m_38[4];
-    Part63 *m_part;
-    u8 m_40[0x40];
-};
-// An animation's channels (chunk_62's Anim62)
-struct Anim63 {
-    s8 m_count; // how many channels
-    u8 m_01;
-    u16 m_mask; // the channels' mask
-    Model63 *m_model;
-    Node63 *m_chans;
-    u8 m_0C[0x18];
-    short m_depthBias; // the depth's bias
-    u8 m_26;
-    s8 m_clutAdd; // added to the CLUTs' high bytes
-    u32 m_color;  // the colour
-    u8 m_2C[0xA];
-    short m_drawn; // how many faces were drawn
-};
-// The camera (cobjet.h's Camera)
-struct Lens63 {
-    u8 m_00[0x14];
-    int m_14;
-    u8 m_18[4];
-    int m_1C;
-};
-struct Cam63 {
-    u8 m_00[0x40];
-    MATRIX m_40;
-    u8 m_60[0xDC];
-    Lens63 *m_lens;
-};
-extern Cam63 *gCamera;
 // The environment map's texture (chunk_54c's Tex54b) and the light's colours
 struct Tex63 {
     u8 m_00[2];
@@ -124,45 +24,13 @@ extern u16 D_800CBCD0;
 extern u8 *gPacketNext; // the next free GPU packet
 extern u_long *gOt;     // the ordering table
 void ClearOTagR(u_long *ot, int n);
-// The model's own ordering table
-struct Ot63 {
-    u_long *m_00;
-    u_long *m_04;
-    int m_08;
-    int m_0C;
-    int m_10; // its nearest depth
-};
-// 32 bytes per channel, from AnimUseScratchMatrices's new[]
-struct Buf63 {
-    int m_00[8];
-    Buf63() {
-    }
-};
-// The channels' values at 0x10, kept while they point to the buffers
-struct Save63 {
-    void **m_saved;
-    Buf63 *m_scratch;
-};
-
-void AnimLinkParents(Anim63 *a);
-void AnimPoseMatrices(Anim63 *a, MATRIX *m);
-void AnimTreePositions(Node63 *n);
-void func_80098DD4(Vec63 *lo, Vec63 *v);
-void func_80098E38(Vec63 *hi, Vec63 *v);
-void func_80099DA0(Vec63 *out, Vec63 *v, int shift);
-Vec63 *func_800997D0(Vec63 *v, Vec63 *a);
-
-void AnimDrawKind1(Anim63 *a, MATRIX *m);
-void AnimDrawKind1Lit(Anim63 *a, MATRIX *m);
-Save63 *AnimUseScratchMatrices(Anim63 *a);
-void AnimRestoreMatrices(Anim63 *a, Save63 *s);
-void AnimPartBounds(Anim63 *a, Node63 *n, Box63 *b);
-void AnimTreeBounds(Anim63 *a, Node63 *n, Box63 *b);
-void AnimSubtreeBounds(Anim63 *a, int i, Vec63 *lo, Vec63 *hi, int pose);
-void AnimChannelBounds(Anim63 *a, int i, Vec63 *lo, Vec63 *hi, int pose);
+void func_80098DD4(Vector3 *lo, Vector3 *v);
+void func_80098E38(Vector3 *hi, Vector3 *v);
+void func_80099DA0(Vector3 *out, Vector3 *v, int shift);
+Vector3 *func_800997D0(Vector3 *v, Vector3 *a);
 }
 
-static inline void VecCopyL63(Vec63 *d, Vec63 *s) {
+static inline void VecCopyL63(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -172,11 +40,11 @@ static inline void VecCopyL63(Vec63 *d, Vec63 *s) {
     d->vz = z;
 }
 
-static inline void SetVec63(Vec63 *v, int x) {
+static inline void SetVec63(Vector3 *v, int x) {
     v->vx = v->vy = v->vz = x;
 }
 
-static inline void ZeroVec63(Vec63 *v) {
+static inline void ZeroVec63(Vector3 *v) {
     v->vx = 0;
     v->vy = 0;
     v->vz = 0;
@@ -272,7 +140,7 @@ static inline void Mul63(int *m) {
 
 // The translation: v by the light matrix plus the background colour, in two
 // halves of 15 bits (the high one unscaled and shifted back by 3)
-static inline void Tr63(Vec63 *v) {
+static inline void Tr63(Vector3 *v) {
     int x = v->vx;
     int y = v->vy;
     int z = v->vz;
@@ -318,25 +186,25 @@ static inline void Tr63(Vec63 *v) {
  * order, and s's address set after the
  * ctc2s (bias -= 12 is then between them, as the original's; with both
  * before, the lens product and bias move one register). */
-void AnimDrawKind1(Anim63 *a, MATRIX *m) {
-    Pt63 *pts;
+void AnimDrawKind1(Anim *a, MATRIX *m) {
+    SVECTOR *pts;
     int zsf3, zsf4;
-    Node63 *chans;
+    AnimChannel *chans;
     int ng;
     int last;
     u_long *ot;
     int col;
-    Model63 *model;
+    AnimModel *model;
     s8 *order;
-    Grp63 *g;
+    AnimFaceGroup *g;
     u8 *spad;
     int i;
     // sh: the model's shift, then the clamped quotient (set twice, so a
     // global pseudo: the scratchpad's base then takes $a1, as the original's)
     int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, near, ln;
-    Lens63 *l;
-    Ot63 sub;
-    Ot63 *s;
+    CameraLens *l;
+    AnimOt sub;
+    AnimOt *s;
     u_long *e;
     u_long *p;
     int cnt;
@@ -345,7 +213,7 @@ void AnimDrawKind1(Anim63 *a, MATRIX *m) {
     // sunk to its first use), and dead across the call, so it keeps $a0
     int c;
     int nf;
-    Face63 *f;
+    AnimFace *f;
 
     GTE_CFC2(zsf3, 29);
     GTE_CFC2(zsf4, 30);
@@ -447,7 +315,7 @@ void AnimDrawKind1(Anim63 *a, MATRIX *m) {
         do {
             nf = 0;
             if (i >= ng) {
-                Node63 *c = &chans[*order++];
+                AnimChannel *c = &chans[*order++];
                 int fl = c->m_flags;
                 int *cm;
                 int n;
@@ -460,7 +328,7 @@ void AnimDrawKind1(Anim63 *a, MATRIX *m) {
                 }
                 cm = (int *)c->m_mat;
                 Mul63(cm);
-                Tr63((Vec63 *)&cm[5]);
+                Tr63((Vector3 *)&cm[5]);
                 GTE_CFC2(fl, 3);
                 fl = (fl << 16) >> 23;
                 Tab63((s8 *)0x1F8003D0, fl);
@@ -470,11 +338,11 @@ void AnimDrawKind1(Anim63 *a, MATRIX *m) {
                     Tab63((s8 *)0x1F8003D5, fl);
                 } while (0);
                 {
-                    Part63 *pt = c->m_part;
+                    AnimPart *pt = c->m_part;
 
                     n = pt->m_1A;
                     if (n) {
-                        Pt63 *v = pts + pt->m_1C;
+                        SVECTOR *v = pts + pt->m_1C;
                         int *q = (int *)(0x1F800000 + pt->m_1E);
                         // x1 declared before z0_: their priorities tie,
                         // and the lower pseudo gets the earlier register
@@ -497,9 +365,9 @@ void AnimDrawKind1(Anim63 *a, MATRIX *m) {
                             n--;
                             GTE_RTPT_N();
                             x0 = *(int *)&v[0];
-                            z0_ = v[0].z;
+                            z0_ = v[0].vz;
                             x1 = *(int *)&v[1];
-                            z1 = v[1].z;
+                            z1 = v[1].vz;
                             {
                                 int fl_;
 
@@ -706,28 +574,28 @@ static inline void Sh63(short *p, int v) {
     *p = v;
 }
 
-void AnimDrawKind1Lit(Anim63 *a, MATRIX *m) {
-    Pt63 *pts;
+void AnimDrawKind1Lit(Anim *a, MATRIX *m) {
+    SVECTOR *pts;
     int zsf3, zsf4;
-    Node63 *chans;
+    AnimChannel *chans;
     u32 *nrms;
     s8 *order;
     int ng;
     u_long *ot;
     int cnt;
     int col;
-    Model63 *model;
+    AnimModel *model;
     u8 *spad;
-    Grp63 *g;
+    AnimFaceGroup *g;
     int i;
     int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near, ln;
-    Lens63 *l;
-    Ot63 sub;
-    Ot63 *s;
+    CameraLens *l;
+    AnimOt sub;
+    AnimOt *s;
     u_long *e;
     u_long *p;
     int nf;
-    Face63 *f;
+    AnimFace *f;
     int c; // the division's constant, then the packet table (as AnimDrawKind1)
 
     spad = (u8 *)0x1F800000;
@@ -837,7 +705,7 @@ void AnimDrawKind1Lit(Anim63 *a, MATRIX *m) {
         do {
             nf = 0;
             if (i >= ng) {
-                Node63 *c = &chans[*order++];
+                AnimChannel *c = &chans[*order++];
                 int fl = c->m_flags;
                 int *cm;
                 int n;
@@ -853,7 +721,7 @@ void AnimDrawKind1Lit(Anim63 *a, MATRIX *m) {
                 GTE_CTC2(m->t[1], 14);
                 GTE_CTC2(m->t[2], 15);
                 Mul63(cm);
-                Tr63((Vec63 *)&cm[5]);
+                Tr63((Vector3 *)&cm[5]);
                 GTE_CTC2(Lw63((int *)0x1F8003DC), 16);
                 GTE_CTC2(Lw63((int *)0x1F8003E0), 17);
                 GTE_CTC2(Lw63((int *)0x1F8003E4), 18);
@@ -906,10 +774,10 @@ void AnimDrawKind1Lit(Anim63 *a, MATRIX *m) {
                 GTE_CFC2(fl, 4);
                 fl >>= 7;
                 Tab63((s8 *)0x1F8003D5, fl);
-                n = c->m_part->m_16;
+                n = c->m_part->m_pointCount;
                 if (n) {
                     u32 *nv = nrms + c->m_part->m_1C;
-                    Pt63 *v = pts + c->m_part->m_1C;
+                    SVECTOR *v = pts + c->m_part->m_1C;
                     u8 *q = spad + c->m_part->m_1E - 8;
                     u32 mask;
 
@@ -1153,9 +1021,9 @@ void AnimDrawKind1Lit(Anim63 *a, MATRIX *m) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1Lit);
 #endif
 
-Save63 *AnimUseScratchMatrices(Anim63 *a) {
-    Save63 *s = new Save63;
-    Buf63 *b = new Buf63[a->m_count];
+AnimSavedMatrices *AnimUseScratchMatrices(Anim *a) {
+    AnimSavedMatrices *s = new AnimSavedMatrices;
+    AnimScratchMatrix *b = new AnimScratchMatrix[a->m_count];
     void **p = new void *[a->m_count];
     int i;
 
@@ -1163,18 +1031,18 @@ Save63 *AnimUseScratchMatrices(Anim63 *a) {
     s->m_scratch = b;
     for (i = 0; i < a->m_count; i++) {
         *p++ = a->m_chans[i].m_mat;
-        a->m_chans[i].m_mat = b++;
+        a->m_chans[i].m_mat = (MATRIX *)b++;
     }
     AnimLinkParents(a);
     return s;
 }
 
-void AnimRestoreMatrices(Anim63 *a, Save63 *s) {
+void AnimRestoreMatrices(Anim *a, AnimSavedMatrices *s) {
     void **p = s->m_saved;
     int i;
 
     for (i = 0; i < a->m_count; i++) {
-        a->m_chans[i].m_mat = *p++;
+        a->m_chans[i].m_mat = (MATRIX *)*p++;
     }
     AnimLinkParents(a);
     if (s->m_saved) {
@@ -1190,27 +1058,27 @@ void AnimRestoreMatrices(Anim63 *a, Save63 *s) {
     }
 }
 
-void AnimPartBounds(Anim63 *a, Node63 *n, Box63 *b) {
-    Model63 *m = a->m_model;
-    Part63 *p = n->m_part;
+void AnimPartBounds(Anim *a, AnimChannel *n, AnimBox *b) {
+    AnimModel *m = a->m_model;
+    AnimPart *p = n->m_part;
     int sh = m->m_shift;
-    int k = p->m_16;
-    Pt63 *e = &m->m_points[p->m_1C];
+    int k = p->m_pointCount;
+    SVECTOR *e = &m->m_points[p->m_1C];
     sh = 12 - sh;
 
     if (k) {
         int i;
-        Vec63 *hi = &b->m_max;
+        Vector3 *hi = &b->m_max;
 
         SetVec63(&b->m_min, 0x7FFFFFFF);
         SetVec63(hi, 0x80000000);
         for (i = 0; i < k; i++) {
-            Vec63 v;
-            Vec63 *pv = &v;
+            Vector3 v;
+            Vector3 *pv = &v;
 
-            v.vx = e[i].x << sh;
-            v.vy = e[i].y << sh;
-            v.vz = e[i].z << sh;
+            v.vx = e[i].vx << sh;
+            v.vy = e[i].vy << sh;
+            v.vz = e[i].vz << sh;
             func_80098DD4(&b->m_min, pv);
             func_80098E38(hi, pv);
         }
@@ -1220,10 +1088,10 @@ void AnimPartBounds(Anim63 *a, Node63 *n, Box63 *b) {
     }
 }
 
-void AnimTreeBounds(Anim63 *a, Node63 *n, Box63 *out) {
-    Box63 b;
-    Box63 *pb = &b;
-    Vec63 t;
+void AnimTreeBounds(Anim *a, AnimChannel *n, AnimBox *out) {
+    AnimBox b;
+    AnimBox *pb = &b;
+    Vector3 t;
     int sh = 12 - a->m_model->m_shift;
 
     AnimPartBounds(a, n, pb);
@@ -1240,13 +1108,13 @@ void AnimTreeBounds(Anim63 *a, Node63 *n, Box63 *out) {
     }
 }
 
-void AnimSubtreeBounds(Anim63 *a, int i, Vec63 *lo, Vec63 *hi, int pose) {
-    Box63 b;
-    Box63 *pb = &b;
-    Node63 *n = &a->m_chans[i];
+void AnimSubtreeBounds(Anim *a, int i, Vector3 *lo, Vector3 *hi, int pose) {
+    AnimBox b;
+    AnimBox *pb = &b;
+    AnimChannel *n = &a->m_chans[i];
 
     if (pose) {
-        Save63 *s = AnimUseScratchMatrices(a);
+        AnimSavedMatrices *s = AnimUseScratchMatrices(a);
         MATRIX m;
 
         IdentMat63(&m);
@@ -1261,14 +1129,14 @@ void AnimSubtreeBounds(Anim63 *a, int i, Vec63 *lo, Vec63 *hi, int pose) {
     VecCopyL63(hi, &b.m_max);
 }
 
-void AnimChannelBounds(Anim63 *a, int i, Vec63 *lo, Vec63 *hi, int pose) {
-    Box63 b;
-    Box63 *pb = &b;
+void AnimChannelBounds(Anim *a, int i, Vector3 *lo, Vector3 *hi, int pose) {
+    AnimBox b;
+    AnimBox *pb = &b;
     int sh = 12 - a->m_model->m_shift;
 
     AnimPartBounds(a, &a->m_chans[i], pb);
     if (pose) {
-        Save63 *s = AnimUseScratchMatrices(a);
+        AnimSavedMatrices *s = AnimUseScratchMatrices(a);
         MATRIX m;
 
         IdentMat63(&m);
@@ -1277,8 +1145,8 @@ void AnimChannelBounds(Anim63 *a, int i, Vec63 *lo, Vec63 *hi, int pose) {
         AnimRestoreMatrices(a, s);
     }
     {
-        Vec63 t;
-        Vec63 *pt = &t;
+        Vector3 t;
+        Vector3 *pt = &t;
 
         func_80099DA0(pt, &a->m_chans[i].m_pos, sh);
         func_800997D0(&pb->m_min, pt);

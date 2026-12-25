@@ -284,6 +284,26 @@ writes the `compile_commands.json` clangd reads (both git-ignored;
 the chunks with `NON_MATCHING` defined, so parked C is renamed, but code
 under `#else` or `#if 0` isn't: check those, and build both ways.
 
+### Headers
+
+A class, struct, function or global is declared once, in its subsystem's
+header under `include/<target>/` (#99), and the chunks include it:
+`cobjet.h`, `vector.h` (`Vector3`), `camera.h` (the camera and its lens,
+`gCamera`), `anim.h` (the animated models of chunks 62-64: their models,
+channels, poses and tracks, and every function of the subsystem). A caller
+whose own struct embeds one of these uses the header's type (chunk_17's view
+holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
+a pointer casts it at the call.
+
+A declaration under a second name, with `__asm__("realname")`, is kept only
+where it's needed, with a comment, and listed here as each subsystem gets its
+header (the older chunks still have many, each with its comment):
+
+| Where | Name | For |
+|---|---|---|
+| `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
+| chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
+
 ## Layout
 
 | Path                           | What                                                  |
