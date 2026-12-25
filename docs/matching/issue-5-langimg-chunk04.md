@@ -603,3 +603,15 @@ candidates: `GTE_GET_MAC13` into a copy of the uninitialised `da` (so
 `d[0]` stores garbage), or `GTE_MVMVA_LV0TR` moved after the reads. The
 valid parts (`b->vz` read into a `short` before the `do`, `a` through a
 copy) are 16 aligned.
+
+## Group 1ah: `func_8001ACE4` on the permuter (unchanged, 11 aligned)
+
+30 minutes at `-j1` (base 635, best 260). Every candidate under 545 got
+MAC1 into `r` and stored `r` to `d[0]` after the `>> 31` (or copied `da`
+before it was set): invalid, `d[0]` is the distance itself (the
+original's `sw $v1` of MAC1 after the `xor`). By hand: the result
+returned directly, `(da ^ db) < 0`, `(da < 0) != (db < 0)`, and the two
+`mfc2` in asm statements of their own, 11-13 aligned and 35-36 built.
+The original has two load-delay `nop`s ours fills: after `*(int *)a`'s
+load (its last, so the light's first `ctc2` waits) and after MAC3's
+`mfc2` (the `xor` before `d[0]`'s store).
