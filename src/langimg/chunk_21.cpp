@@ -42,7 +42,6 @@ extern int D_800C4D88;
 extern int D_800C4988;
 void func_8007857C(Camera *v);
 void func_800788D8(Camera *v);
-void func_800194E4(Cobjet *o);
 void CobjetListSetFlags(CobjetList *l, int a, int b, int c, int d);
 void func_8008C884(SceneLayer *z);
 void func_8008C7E8(SceneLayer *c, int a, int b, int d, int e);
@@ -193,7 +192,7 @@ void SceneDraw(Scene *s, int state) {
                 if (n > 0) {
                     do {
                         if (*o && ((*o)->m_flags & 0x41)) {
-                            func_800194E4(*o);
+                            Cobjet2dVFontsDraw((Cobjet2dVFonts *)*o);
                         }
                         n--;
                         o++;

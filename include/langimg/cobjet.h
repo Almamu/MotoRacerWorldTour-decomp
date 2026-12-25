@@ -326,9 +326,14 @@ void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy);
 void func_8007C354(int *model, MATRIX *m);
 void func_80079DC0(int *model, MATRIX *m);
 void func_8007A198(int *model, MATRIX *m);
-void func_80018AEC(int *prim, int page, int x, int y);
-void func_80019114(int *prim, int page, int x, int y);
-int func_800188CC(int *item);
+// A text's (CobjetText, as words): drawn at (x, y) when on screen, in the
+// colour page (halved), as letters (kind 1: plain, shadowed, boxed, blinking,
+// or typed out) or as its item (a sprite, framed for its kind 6, or a list of
+// 2D items, ui.h's); its alignment (UiListDraw's) from its bits 11-14
+void CobjetTextDrawLetters(int *prim, int page, int x, int y);
+void CobjetTextDrawItem(int *prim, int page, int x, int y);
+int CobjetTextAlign(int *item);
+void Cobjet2dVFontsDraw(Cobjet2dVFonts *o);
 
 // A list of objects: an object put in slot i or deleted from it, found by
 // its name (at most len characters, case folded; -1: all of it), the first

@@ -74,8 +74,8 @@ struct UiList {
 // The ordering table entry z, or the last one
 #define OT_Z(z) ((z) < gOtBuffer->m_len ? (z) : gOtBuffer->m_len - 1)
 
-void func_80015798(struct UiList *l, int x, int y, int align);
-void func_80015CF4(struct UiList *l);
+void UiListDraw(struct UiList *l, int x, int y, int align);
+void UiListResolve(struct UiList *l);
 
 #ifdef __cplusplus
 }

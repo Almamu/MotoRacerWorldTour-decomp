@@ -31,7 +31,7 @@ and `func_80015E04`'s table addresses (`la` + `addu`) now do.
    cut there (docs/libraries.md, "Moving a chunk into a library", for the
    steps; the chunks stay in `src/`, being the game's own code).
 2. **`-G0` before the classes** (first found; revised in #4).
-   `func_80015CF4` reads its globals with `lui`; it matches with 2.91.66
+   `UiListResolve` reads its globals with `lui`; it matches with 2.91.66
    and `-G0`, and as well with `-G8` once no extern is taken as small.
 3. **chunk_02b's assembler.** Its divisions are bare `div`/`mflo`, as in
    the sound engine (`--div-no-checks`, `CobjetListScaleModels`). It reaches two
@@ -45,13 +45,13 @@ and `func_80015E04`'s table addresses (`la` + `addu`) now do.
 
 A `UiList` holds `UiItem`s (kind 0 a flat quad, 1 a gouraud quad, 2 a
 sprite) and the list's size, for its alignment. A sprite's `id` is the
-texture's block until `func_80015CF4` resolves it to the address of its
+texture's block until `UiListResolve` resolves it to the address of its
 `UiTexture` (UVs, CLUT, texture page).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80015798` | matches | draws a list: GPU packets, linked in by a hand-written `addPrim` (group 1p) |
-| `func_80015CF4` | matches | loop-local constants (`two`, `magic`, `one`) |
+| `UiListDraw` | matches | draws a list: GPU packets, linked in by a hand-written `addPrim` (group 1p) |
+| `UiListResolve` | matches | loop-local constants (`two`, `magic`, `one`) |
 | `func_80015E04` | matched | the first table declared as a scalar and indexed by bytes; the second's address taken first (group 1i) |
 
 - **`addPrim` in assembly.** The original links each packet into the
@@ -59,10 +59,10 @@ texture's block until `func_80015CF4` resolves it to the address of its
   PsyQ's `addPrim` (bitfields of `P_TAG`) compiles to masks with every
   compiler here; four instructions with registers GCC picks are an `asm`
   statement (`ADD_PRIM`).
-- **`func_80015798`** is 337 instructions off. The original holds all its
+- **`UiListDraw`** is 337 instructions off. The original holds all its
   constants (`1` for the switch, the packets' tags, `0xE1000200`, the
   colour mask, both sprite codes) in saved registers for the whole loop.
-  The loop-local constants that matched `func_80015CF4` bring five of
+  The loop-local constants that matched `UiListResolve` bring five of
   the eight out; the switch's `1` and the sprite codes stay in the loop.
   An explicit decision tree comparing with `one` got closer (299) and was
   not kept. The item's fields are read into locals before the first store,
@@ -159,7 +159,7 @@ still dropped. chunk_02a is done.
   transformed vector goes into the matrix's own `t` (`rot.t`), as in the
   rotation setters. The original's copy of `prim` in `$a2` came with the
   texture page tested twice and the prim read again (found on
-  `func_800194E4` in #4): 94 to 42 off. Left: the matrix and the camera
+  `Cobjet2dVFontsDraw` in #4): 94 to 42 off. Left: the matrix and the camera
   in each other's saved registers.
 - **`CobjetDrawTree`** walks the object tree: each matrix composed onto the
   matrix stack (`gCobjetMatrixStack[depth]`) with its parent's, or the camera's for

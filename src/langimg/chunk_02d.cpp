@@ -134,7 +134,7 @@ void CobjetDrawModel(CobjetModel *o, MATRIX *m) {
  * insn between the Z scale's division and tx's load keeps local alloc's
  * widened lives off $a0, and ty dying before tz ranks it first (group
  * 1aa). The page tested twice and the prim read again give the original's
- * copy of the prim in $a2 (as func_800194E4); the Z scale's 1.5 half in a
+ * copy of the prim in $a2 (as Cobjet2dVFontsDraw); the Z scale's 1.5 half in a
  * variable of its own puts the lens in $v0. */
 /* Projects the point at the matrix's position and, if the triangle
  * around it faces the camera, draws the object's prim there. */
@@ -211,9 +211,9 @@ void CobjetDrawPrim(CobjetModel *o, MATRIX *m) {
         GTE_RTPS();
         GTE_MFC2(sxy, 14);
         if ((o->m_prim[0] & 7) == 1) {
-            func_80018AEC(o->m_prim, page, (short)sxy, sxy >> 16);
+            CobjetTextDrawLetters(o->m_prim, page, (short)sxy, sxy >> 16);
         } else {
-            func_80019114(o->m_prim, page, (short)sxy, sxy >> 16);
+            CobjetTextDrawItem(o->m_prim, page, (short)sxy, sxy >> 16);
         }
     }
 }

@@ -18,17 +18,17 @@ GCC 2.91.66, `-G8`, split addresses (no `-mno-split-addresses`),
    `CobjetStopAnims` match with 2.91.66 only (2.95.2 is 3 to 53 off).
 2. **First `-G0`, unsplit.** The first functions read globals with `lui`
    and matched with `-G0` and unsplit addresses, as chunk_02's had.
-3. **Split addresses.** `func_800188CC`'s jump table address is built in a
+3. **Split addresses.** `CobjetTextAlign`'s jump table address is built in a
    register (`lui`/`addiu`, `addu`, `lw 0(...)`); unsplit, GCC folds it into
    the load (`lw $3,$L146($2)`), and only 2.91.66 with split addresses
    matched it (2.8.0, 2.8.1 and 2.95.2 didn't). But with `-G0` and split
    addresses, five functions with global loads stopped matching.
 4. **`-G8` with limited small externs.** `func_80018814` reaches
-   `D_800CA778` through `$gp`, and `func_80018AEC` `D_800C4988`, which a
+   `D_800CA778` through `$gp`, and `CobjetTextDrawLetters` `D_800C4988`, which a
    `-G0` file can't. With `-G8`, GCC emits a global it might reach through
    `$gp` as a single `lw` macro, whatever the address mode, so the loads
    came out as before; and with only those two taken as small, everything
-   else stays `lui`. All 29 match this way, `func_800188CC` included.
+   else stays `lui`. All 29 match this way, `CobjetTextAlign` included.
 5. **chunk_02 too.** chunk_02 builds the same way with no small externs,
    every function still matching, and its parked `func_80015E04` now gets
    its table addresses right. chunk_02b doesn't: one of its matched
@@ -54,9 +54,9 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 
 ## Large functions pass
 
-- `func_80018AEC` (401 instructions, a prim's text drawn by its kind:
+- `CobjetTextDrawLetters` (401 instructions, a prim's text drawn by its kind:
   plain, shadowed, boxed, blinking, or typed out through chunk_55's
-  `func_800806D4`) is written and parked, 53 off: `func_80019114`'s text
+  `func_800806D4`) is written and parked, 53 off: `CobjetTextDrawItem`'s text
   sibling, with the same box. The prim word's fields are shifted as
   unsigned (`srl`); the box's corners are computed into locals first and
   its second packet's pointer stored before its tag. Left: registers, the
@@ -80,11 +80,11 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `CobjetListSetFlags` | matches | flags on a range of the list |
 | `CobjetListResolveTextures` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
 | `func_80018814` | matches | a wait: `i = 10; while (i--);` |
-| `MatRotationSV`, `func_800188CC` | match | a rotation; the alignment table (split addresses) |
+| `MatRotationSV`, `CobjetTextAlign` | match | a rotation; the alignment table (split addresses) |
 | `CobjetScreenPosition` | parked | a position on screen; scheduling (22 off, 4 aligned, group 1af) |
-| `func_80018AEC` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
-| `func_80019114` | matches | a prim's 2D item: a texture with a white frame, or a list |
-| `func_800194E4` | matches | a 2D object's draw: the page tested twice, the prim read again |
+| `CobjetTextDrawLetters` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
+| `CobjetTextDrawItem` | matches | a prim's 2D item: a texture with a white frame, or a list |
+| `Cobjet2dVFontsDraw` | matches | a 2D object's draw: the page tested twice, the prim read again |
 | `SeqStart` | matches | a sequence started |
 
 - **Subclasses without names.** The three classes after `Cobjet` add only a
@@ -122,7 +122,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 - `try_func` can't check a function once its `.s` is gone. When a flag
   changes for the whole chunk, `make` (and `diff_func`) is the check.
 
-## Wave 4, group 1: `func_80019114`
+## Wave 4, group 1: `CobjetTextDrawItem`
 
 From 164 to 83 off with greedy `tools/sweep.py` runs: the page's store
 in a `do { } while (0)`, two packet words stored in the other order, and the
@@ -143,12 +143,12 @@ register allocation of the two packets (the original has `x0` in `$t2`,
 `y0` in `$t1`, `x + w` in `$a3`) and the order of their stores; greedy
 swap, do-while and split sweeps find nothing better from there.
 
-## Group 1n: `func_80019114` (still 87 off, 68 aligned)
+## Group 1n: `CobjetTextDrawItem` (still 87 off, 68 aligned)
 
 Either or both of the frame's two links as `ADD_PRIM_E` (the statement
 expression) was worse: 73 to 78 aligned.
 
-## Group 1o: `func_80018AEC` matches (51 off to 0)
+## Group 1o: `CobjetTextDrawLetters` matches (51 off to 0)
 
 - **The reload of the free pointer for the second link**: with the second
   packet's tag stored through `q` (`q[0] = 0x06000000;`, not `p[4]`) the
@@ -163,7 +163,7 @@ expression) was worse: 73 to 78 aligned.
   `m_func`): the table in `$v1` and the function in `$v0` at both calls,
   which matches. With a real C++ class (the vtable pointer after the
   fields at 0x68, `Set` as its 13th virtual) the registers were the same
-  as through the macro. The macro is shared: `func_80019114` goes from
+  as through the macro. The macro is shared: `CobjetTextDrawItem` goes from
   87 to 79 off (68 to 60 aligned) with it.
 
 ## Group 1o: `CobjetScreenPosition` (110 to 94 off, 74 to 45 aligned)
@@ -184,9 +184,9 @@ expression) was worse: 73 to 78 aligned.
   inline of its own the frame is laid out otherwise (65). Pointer locals
   in a block of the inline body changed nothing (48).
 
-## Group 1p: `func_80019114` matches (79 off, 60 aligned, to 0)
+## Group 1p: `CobjetTextDrawItem` matches (79 off, 60 aligned, to 0)
 
-- **`func_80018AEC`'s packet edits**: both links through `ADD_PRIM_E`, the
+- **`CobjetTextDrawLetters`'s packet edits**: both links through `ADD_PRIM_E`, the
   second packet's pointer of its own (`p2`, `q = p2 + 4`), the tag stored
   through `q`, the corners' words in locals (`xy0`, `x1`, `xy1`, `y1`)
   computed before the first packet: 26 off, 19 aligned.
