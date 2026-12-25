@@ -3,6 +3,7 @@
 #include "langimg/backdrop.h"
 #include "langimg/render.h"
 #include "langimg/ui.h"
+#include "langimg/screen.h"
 #include "gte.h"
 #include "match.h"
 #include "mulshift.h"
@@ -113,7 +114,6 @@ struct Mdls65 {
 };
 extern Game65 *gRace;
 extern Mdls65 *gModels;
-extern u8 gDrawBuffer;
 void SetDrawOffset(void *p, u_short *ofs);
 void func_80079AE4(MATRIX *m, int scale);
 MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
@@ -157,7 +157,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
         GTE_CTC2(0x8000, 24);
         GTE_CTC2(0x8000, 25);
         a.x = 0;
-        a.y = gDrawBuffer << 8;
+        a.y = (u8)gDrawBuffer << 8;
         b = a;
         SetDrawOffset(gPacketNext, (u_short *)&b);
         ADD_PRIM_E(gOt + 0x8BB, gPacketNext);
@@ -317,16 +317,16 @@ void BackdropDraw(Backdrop *o, int i, int half) {
     }
     {
         u8 *p = gPacketNext;
-        UiScreen *s;
+        Screen *s;
         int h;
 
         *(int *)(p + 4) = gRace->m_378->m_10->m_534;
-        s = D_800C8D90;
+        s = gScreen;
         {
-            int t = s->x1;
+            int t = s->w;
             ((short *)p)[6] = t;
         }
-        h = s->y1;
+        h = s->h;
         ((short *)p)[7] = h;
         {
             int t = s->x;

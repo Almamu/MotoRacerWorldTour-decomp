@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "langimg/frame.h"
 
 struct Vec69 {
     int x;
@@ -280,7 +281,6 @@ extern char D_800C9348[];
 extern char D_800C9354[];
 extern int D_800C94C8;
 extern int D_800CC1F0[];
-extern s8 gDrawBuffer;
 extern int D_800D49A8; // the units: 0 kph, 1 mph
 extern int D_800C8C0C;
 extern char D_800C92D8[];
@@ -298,8 +298,6 @@ struct Cam69 {
     MATRIX m_60;
 };
 extern Cam69 *gCamera;
-extern u8 *gPacketNext;    // the next free GPU packet
-extern unsigned long *gOt; // the ordering table
 extern char D_800C92CC[];
 extern char D_800C92C8[];
 extern "C" void func_800237E8(Draw69 *d, int *out);

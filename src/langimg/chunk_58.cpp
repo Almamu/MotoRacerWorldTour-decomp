@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/ui.h"
+#include "langimg/screen.h"
 #include "gte.h"
 #include "mulshift.h"
 
@@ -218,13 +219,6 @@ struct View58 {
     u8 m_104[0x38];
     Proj58 *m_13C;
 };
-struct Scr58b {
-    u8 m_00[0x18];
-    int m_18; // the screen's bounds
-    int m_1C;
-    int m_20;
-    int m_24;
-};
 extern "C" {
 extern int D_800C8B58[]; // the distances' shifts
 extern int D_800C8B74[];
@@ -314,10 +308,10 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     r2.m[2][0] = -r2.m[2][0];
     r2.m[2][1] = -r2.m[2][1];
     r2.m[2][2] = -r2.m[2][2];
-    x0 = ((Scr58b *)D_800C8D90)->m_18;
-    x1 = ((Scr58b *)D_800C8D90)->m_1C;
-    y0 = ((Scr58b *)D_800C8D90)->m_20;
-    y1 = ((Scr58b *)D_800C8D90)->m_24;
+    x0 = gScreen->m_18;
+    x1 = gScreen->m_1C;
+    y0 = gScreen->m_20;
+    y1 = gScreen->m_24;
     do {
         if (b->m_34) {
             MATRIX *pr2 = &r2;
@@ -548,7 +542,6 @@ extern "C" void func_80085900(Set58 *c, int now) {
     c->m_06 = c->m_02 - c->m_0A / 2;
 }
 
-extern s8 gDrawBuffer;   // the buffer drawn into
 extern u8 D_800C885C;    // the image's mode
 extern u8 D_800C885D;    // and level
 extern u32 D_800C8BC4[]; // colours
@@ -558,7 +551,7 @@ struct Opts58 {
 };
 extern Opts58 *D_800BC884;
 extern "C" {
-void func_8009574C(UiScreen *s, RECT *r);
+void func_8009574C(Screen *s, RECT *r);
 int func_80077BE4(int img, int a, int x, int y); // returns int (chunk_51)
 void func_80085C28(Set58 *o);
 }
@@ -582,7 +575,7 @@ void func_80085C28(Set58 *o) {
         u_long *p;
         int *img;
 
-        func_8009574C(D_800C8D90, &r);
+        func_8009574C(gScreen, &r);
         do {
             r.w--;
         } while (0);
@@ -804,12 +797,6 @@ struct Pic58 {
     u8 m_40[0x1A];
     short m_5A;
 };
-struct Scr58 {
-    u8 m_00[0x18];
-    int m_18; // the screen's origin
-    int m_1C;
-    int m_20;
-};
 extern int D_800C89D0;
 extern u8 D_800C89D4, D_800C89D5;
 extern int D_800C89D8;
@@ -851,9 +838,9 @@ extern "C" void func_800865B4(Pic58 *o) {
     int sy = (o->m_12 << 12) / o->m_0A;
     int ox = sx * o->m_04;
     int oy = sy * o->m_06;
-    int bx = ((Scr58 *)D_800C8D90)->m_18;
+    int bx = gScreen->m_18;
     Mesh58 *s = o->m_00->m_04;
-    int by = ((Scr58 *)D_800C8D90)->m_20;
+    int by = gScreen->m_20;
     MATRIX m;
     int x, y, tx, ty;
 
@@ -892,7 +879,7 @@ extern "C" void func_800865B4(Pic58 *o) {
         u_long *p = (u_long *)gPacketNext;
         Face58 *f = s->m_1C;
         int n = s->m_00;
-        int len = gOtBuffer->len;
+        int len = gOtBuffer->m_len;
 
         do {
             u32 fl = f->m_18;
@@ -934,8 +921,8 @@ extern "C" void func_800865B4(Pic58 *o) {
         p += 2;
         gPacketNext = (u8 *)p;
     }
-    x = o->m_14 + ((Scr58 *)D_800C8D90)->m_18;
-    y = o->m_16 + ((Scr58 *)D_800C8D90)->m_20;
+    x = o->m_14 + gScreen->m_18;
+    y = o->m_16 + gScreen->m_20;
     if (D_800C89D4 != 8 || D_800C89D5 != 0) {
         D_800C89D4 = 8;
         D_800C89D5 = 0;
@@ -948,8 +935,7 @@ extern "C" void func_800865B4(Pic58 *o) {
     D_800C89D0 = 16;
     func_80080040(o->m_38, o->m_30, x, y, 0);
     D_800C89D0 = 0;
-    func_80080040(o->m_3C, o->m_34, o->m_18 + ((Scr58 *)D_800C8D90)->m_18 + o->m_2C,
-                  o->m_1A + ((Scr58 *)D_800C8D90)->m_20, 0);
+    func_80080040(o->m_3C, o->m_34, o->m_18 + gScreen->m_18 + o->m_2C, o->m_1A + gScreen->m_20, 0);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_800865B4);

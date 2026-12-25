@@ -1,5 +1,7 @@
 #include "common.h"
 #include "langimg/camera.h"
+#include "langimg/frame.h"
+#include "langimg/screen.h"
 #include "psyq.h"
 #include "gte.h"
 
@@ -13,17 +15,6 @@ struct VtEntry {
     int (*m_func)(void *self);
 };
 #define VCALL(o, i) ((o)->m_vt[i].m_func((char *)(o) + (o)->m_vt[i].m_delta))
-
-// A buffer of frames: its state, its data, the frames' size and count, its
-// memory, its vtable
-struct Buf60 {
-    int m_00; // 1 when ready
-    int m_04; // the frames' size?
-    int m_08; // their count?
-    int m_0C; // m_04 + 2 * m_08
-    int *m_10;
-    VtEntry *m_vt; // 0x14
-};
 
 // Something with eight halfwords at 0x5C
 // An entry of a list, with flags for each parity of the frame
@@ -128,27 +119,11 @@ struct Ids60 {
     short m_18, m_1A, m_1C;
 };
 
-// An object with a vtable at 0x14
-struct Virt60 {
-    u8 m_00[0x14];
-    VtEntry *m_vt;
-};
-
-// An entry of a menu
-struct Item60 {
-    u8 m_00[0x38];
-    int m_38;
-    u8 m_3C[8];
-    int m_44, m_48;
-    u8 m_4C[0x4C];
-    Virt60 *m_98;
-};
-
 // A menu: its entries and the one chosen
 struct Menu60 {
     int m_n;
     u8 m_04[0x14];
-    Item60 **m_items; // 0x18
+    Screen **m_items; // 0x18
     u8 m_1C[0x18];
     int m_34;
 };
@@ -219,29 +194,14 @@ struct Hold60 {
     u8 m_4C[0x10];
 };
 
-extern int gPacketStart, gPacketNext, D_800C8C74, gPacketSize;
-extern VtEntry D_800C8C7C[], D_800C8CC4[]; // vtables
-extern s8 gDrawBuffer;
+extern int D_800C8C74;
 void __builtin_delete(void *p);
 void func_800961A0(void *a);
 void func_80089A3C(void *p);
 void func_80089BF8(void *p);
 void func_80089FB4(void *p);
 
-Buf60 *func_80089508(Buf60 *b);
-void func_80089550(Buf60 *b, int flags);
-int func_800895A0(int a, int b);
-int func_800895D8(void);
-int func_800895EC(Buf60 *b);
-int func_80089630(Buf60 *b, int a, int n);
-int func_8008964C(Buf60 *b, int a, int n);
-int *func_800896D0(Buf60 *b);
-int *func_80089720(Buf60 *b);
-int *func_80089764(Buf60 *b, int i);
-int func_800897B8(void);
-Buf60 *func_800897C0(Buf60 *b);
 void func_800893C8(void *a);
-void func_80089930(Buf60 *b, int flags);
 void *func_80089950(void *p);
 void func_80089980(void *p, int flags);
 void *func_80089AF8(void *p);
@@ -255,11 +215,9 @@ void func_8008A220(Cnt60 *c);
 void func_8008A518(Cnt60 *o);
 void func_8008A4E4(List60 *l, Node60 *n);
 void *func_800B5990(int n, int size);
-void ClearOTagR(int *ot, int n);
+void ClearOTagR(u_long *ot, int n);
 void *memset(void *p, int c, size_t n);
-int func_8009574C(Item60 *o, int a);
-extern Virt60 *gOtBuffer;
-extern int gOt;
+int func_8009574C(Screen *o, int a);
 extern int gPacketNext_far; // gPacketNext by its second name, not one of the small globals
 
 void func_80089AA4(Pieces60 *o);
@@ -267,12 +225,10 @@ Hold60 *func_8008A06C(Hold60 *h);
 void func_80089F5C(Pool60 *p, int n);
 void func_800899C4(Pieces60 *o, int n, int size);
 void func_80089C7C(Ids60 *o);
-int func_800898C4(Buf60 *b);
 void func_800893E8(CameraLens *p);
 extern short gTanTable[];
 long ratan2(long y, long x);
 int func_80089354(Menu60 *m, int a);
-int *func_8008965C(Buf60 *b);
 void func_8008A0C0(Hold60 *h, int flags);
 int func_800892DC(Menu60 *m, int i);
 void __builtin_vec_delete(void *p);
@@ -284,7 +240,6 @@ void func_80089B6C(Ids60 *o, int n, int m, int a, int x);
 void func_8008A134(Hold60 *h, int a, int b, int c, int e, int f, Cfg60 *g, int k, int l);
 void func_8008AF5C(Cnt60 *o);
 void func_80089E24(Ids60 *o, int i);
-int func_800897FC(Buf60 *b, int a, int n);
 int func_80089200(Menu60 *m, int dir);
 T36 *func_80089CF4(Ids60 *o, int i);
 }
@@ -299,7 +254,7 @@ int func_80089200(Menu60 *m, int dir) {
     if (dir) {
         i = m->m_n - 1;
         while (1) {
-            Item60 *e;
+            Screen *e;
 
             if (i < 0) {
                 break;
@@ -315,7 +270,7 @@ int func_80089200(Menu60 *m, int dir) {
         }
     } else {
         for (i = 0; r == -1 && i < m->m_n; i++) {
-            Item60 *e = m->m_items[i];
+            Screen *e = m->m_items[i];
 
             if (e && e->m_48 && e->m_44) {
                 r = i;
@@ -327,7 +282,7 @@ int func_80089200(Menu60 *m, int dir) {
 
 /* An entry chosen: its object's virtual call 5. */
 int func_800892DC(Menu60 *m, int i) {
-    gOtBuffer = m->m_items[i]->m_98;
+    gOtBuffer = m->m_items[i]->m_ot;
     gOt = VCALL(gOtBuffer, 5);
     m->m_34 = i;
     return gOt != 0;
@@ -365,120 +320,120 @@ void func_800893E8(CameraLens *p) {
     p->m_48 = (gTanTable[(p->m_30 / 2) & 0xFFF] << 8) / gTanTable[(p->m_34 / 2) & 0xFFF];
 }
 
-Buf60 *func_80089508(Buf60 *b) {
-    b->m_vt = D_800C8C7C;
+OtBuffer *OtBufferBaseInit(OtBuffer *b) {
+    b->m_vt = gOtBufferBaseVtable;
     gPacketStart = 0;
-    b->m_10 = 0;
-    b->m_04 = 0;
-    b->m_08 = 0;
-    b->m_0C = 0;
-    func_800895D8();
+    b->m_tables = 0;
+    b->m_len = 0;
+    b->m_margin = 0;
+    b->m_stride = 0;
+    PacketsReset();
     return b;
 }
 
-void func_80089550(Buf60 *b, int flags) {
-    b->m_vt = D_800C8C7C;
-    func_800895EC(b);
+void OtBufferBaseDelete(OtBuffer *b, int flags) {
+    b->m_vt = gOtBufferBaseVtable;
+    OtBufferFree(b);
     if (flags & 1) {
         __builtin_delete(b);
     }
 }
 
-int func_800895A0(int a, int b) {
-    if (!a) {
+int PacketsSet(u8 *start, int size) {
+    if (!start) {
         return 0;
     }
-    gPacketStart = a;
-    gPacketSize = b;
-    return func_800895D8();
+    gPacketStart = start;
+    gPacketSize = size;
+    return PacketsReset();
 }
 
-int func_800895D8(void) {
+int PacketsReset(void) {
     D_800C8C74 = 0;
     gPacketNext = gPacketStart;
     return gPacketStart != 0;
 }
 
-int func_800895EC(Buf60 *b) {
-    if (b->m_10) {
-        free(b->m_10);
-        b->m_10 = 0;
+int OtBufferFree(OtBuffer *b) {
+    if (b->m_tables) {
+        free(b->m_tables);
+        b->m_tables = 0;
     }
     gPacketStart = 0;
     return 1;
 }
 
-int func_80089630(Buf60 *b, int a, int n) {
-    b->m_08 = n;
-    b->m_04 = a;
-    b->m_0C = n * 2 + a;
+int OtBufferBaseSetSize(OtBuffer *b, int a, int n) {
+    b->m_margin = n;
+    b->m_len = a;
+    b->m_stride = n * 2 + a;
     return 1;
 }
 
-int func_8008964C(Buf60 *b, int a, int n) {
+int OtBufferSizeOk(OtBuffer *b, int a, int n) {
     return a + n * 2 > 0;
 }
 
-int *func_8008965C(Buf60 *b) {
-    int *v = (int *)VCALL(b, 6);
+u_long *OtBufferOt(OtBuffer *b) {
+    u_long *v = VCALL(b, 6);
 
-    if (v && b->m_00 && b->m_00 == 1) {
-        v += b->m_08;
+    if (v && b->m_ready && b->m_ready == 1) {
+        v += b->m_margin;
     }
     return v;
 }
 
-int *func_800896D0(Buf60 *b) {
-    int *r = 0;
+u_long *OtBufferFrame(OtBuffer *b) {
+    u_long *r = 0;
 
-    if (b->m_10 && b->m_00 && b->m_00 == 1) {
-        r = b->m_10 + b->m_0C * gDrawBuffer;
+    if (b->m_tables && b->m_ready && b->m_ready == 1) {
+        r = b->m_tables + b->m_stride * gDrawBuffer;
     }
     return r;
 }
 
-int *func_80089720(Buf60 *b) {
-    int *r = 0;
+u_long *OtBufferLast(OtBuffer *b) {
+    u_long *r = 0;
 
-    if (b->m_10) {
-        r = b->m_10 + b->m_0C * gDrawBuffer + b->m_0C - 1;
+    if (b->m_tables) {
+        r = b->m_tables + b->m_stride * gDrawBuffer + b->m_stride - 1;
     }
     return r;
 }
 
-int *func_80089764(Buf60 *b, int i) {
-    int *r = 0;
+u_long *OtBufferEntry(OtBuffer *b, int i) {
+    u_long *r = 0;
 
-    if (b->m_10) {
-        r = b->m_10 + b->m_08 + b->m_0C * gDrawBuffer + i;
+    if (b->m_tables) {
+        r = b->m_tables + b->m_margin + b->m_stride * gDrawBuffer + i;
     }
     return r;
 }
 
-int func_800897B8(void) {
+int OtBufferBaseClear(void) {
     return 0;
 }
 
-Buf60 *func_800897C0(Buf60 *b) {
-    func_80089508(b);
-    b->m_vt = D_800C8CC4;
-    b->m_00 = 1;
+OtBuffer *OtBufferInit(OtBuffer *b) {
+    OtBufferBaseInit(b);
+    b->m_vt = gOtBufferVtable;
+    b->m_ready = 1;
     return b;
 }
 
-int func_800897FC(Buf60 *b, int a, int n) {
+int OtBufferSetSize(OtBuffer *b, int a, int n) {
     int r = 0;
 
-    if (func_8008964C(b, a, n)) {
-        int *m = (int *)malloc((a + n * 2) * 8);
+    if (OtBufferSizeOk(b, a, n)) {
+        u_long *m = (u_long *)malloc((a + n * 2) * 8);
 
         if (m) {
-            if (b->m_10) {
-                free(b->m_10);
-                b->m_10 = 0;
+            if (b->m_tables) {
+                free(b->m_tables);
+                b->m_tables = 0;
             }
-            func_80089630(b, a, n);
-            b->m_10 = m;
+            OtBufferBaseSetSize(b, a, n);
+            b->m_tables = m;
             r = 1;
         }
     }
@@ -492,20 +447,20 @@ int func_800897FC(Buf60 *b, int a, int n) {
  * maspsx (the name not being one of the chunk's small globals) expands that
  * into the assembler's lw macro, lui and lw on the destination. The register
  * variable gives the original's $v1 for it. */
-int func_800898C4(Buf60 *b) {
+int OtBufferClear(OtBuffer *b) {
     register int r asm("$3");
 
-    if (!b->m_10) {
+    if (!b->m_tables) {
         return 0;
     }
-    ClearOTagR(b->m_10 + b->m_0C * gDrawBuffer, b->m_0C);
-    func_800895D8();
+    ClearOTagR(b->m_tables + b->m_stride * gDrawBuffer, b->m_stride);
+    PacketsReset();
     r = gPacketNext_far;
     return r != 0;
 }
 
-void func_80089930(Buf60 *b, int flags) {
-    func_80089550(b, flags);
+void OtBufferDelete(OtBuffer *b, int flags) {
+    OtBufferBaseDelete(b, flags);
 }
 
 void *func_80089950(void *p) {

@@ -3115,7 +3115,7 @@ as its own statement each tie a different pair (chunk_63's
   arguments than the definition leaves out a value the original passes.
   The near-miss then reads as "a value in `$a1` where we have another
   register" or "the original loads a field we never use". This was the
-  case for chunk_52's `func_80079438` (`func_800895A0` takes the buffer's
+  case for chunk_52's `func_80079438` (`PacketsSet` takes the buffer's
   size too) and chunk_34's `func_80056F64` (`func_80053198` takes the
   bike's index). Both matched once the argument was declared and passed.
   A sweep of every chunk's prototypes against the definitions' parameter
@@ -5535,7 +5535,7 @@ two (or two merged into one).
   first branch's stores in the original's order and a zero word after its
   jump table) are the cases.
 - **A load unsplit into its own register: small, and a register
-  variable.** chunk_60's `func_800898C4` reads `gPacketNext` (one of the
+  variable.** chunk_60's `OtBufferClear` reads `gPacketNext` (one of the
   chunk's small globals) with `lui $v1` and `lw $v1, %lo(...)($v1)`: the
   assembler's `lw` macro, the destination its own base. Through a second
   linker symbol declared as an array GCC splits the address itself and

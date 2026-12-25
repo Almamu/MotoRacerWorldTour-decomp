@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/cobjet.h"
 #include "langimg/ui.h"
+#include "langimg/screen.h"
 #include "stdarg.h"
 #include "gte.h"
 #include "mulshift.h"
@@ -229,7 +230,7 @@ extern int D_800C8870;
 extern char D_800B77E0[], D_800C8884[];
 void __builtin_vec_delete(void *p);
 void *malloc(unsigned int n);
-int func_800895A0(void *a, int b);
+
 int func_80088F34(void *p);
 void func_80079328(A51 *o);
 void func_80087A58(void *p, int a, int b, int c, int e, int f, int g, int h, int i, va_list ap);
@@ -255,25 +256,16 @@ int func_80078BA0(A51 *o, int n);
 F51 *func_80079078(void *p);
 Val51 *func_80078FE8(Ref51 *r, int b);
 void func_80078FFC(void);
-// A screen of the object's list: its position, its camera at 0x9C, its projection's distance
-struct Scr51 {
-    int m_00, m_04; // its position
-    int m_08, m_0C; // its size
-    u8 m_10[0x8C];
-    Camera *m_9C;
-    u8 m_A0[0x3C];
-    int m_DC; // the projection's distance
-};
 // The list at 0x30: its screens and the current one
 struct Scrs51 {
     u8 m_00[0x18];
-    Scr51 **m_18;
+    Screen **m_18;
     u8 m_1C[0x18];
     int m_34;
 };
 int func_800892DC(void *l);
-void func_80095F84(Scr51 *s);
-Scr51 *func_80078CEC(A51 *o);
+void func_80095F84(Screen *s);
+Screen *func_80078CEC(A51 *o);
 void func_800776F0(Mesh51 *o);
 }
 
@@ -622,8 +614,8 @@ int func_80077BE4(UiTexture *t, int align, int x, int y) {
     {
         int z = 1;
 
-        if (z >= gOtBuffer->len) {
-            z = gOtBuffer->len - 1;
+        if (z >= gOtBuffer->m_len) {
+            z = gOtBuffer->m_len - 1;
         }
 
         ADD_PRIM_E(gOt + z, gPacketNext);
@@ -644,8 +636,8 @@ int func_80077BE4(UiTexture *t, int align, int x, int y) {
     {
         int z = 1;
 
-        if (z >= gOtBuffer->len) {
-            z = gOtBuffer->len - 1;
+        if (z >= gOtBuffer->m_len) {
+            z = gOtBuffer->m_len - 1;
         }
 
         ADD_PRIM_E(gOt + z, gPacketNext);
@@ -740,8 +732,8 @@ int func_80077EE0(UiTexture *t, int align, int x, int y, int sx, int sy, int sca
     {
         int z = 1;
 
-        if (z >= gOtBuffer->len) {
-            z = gOtBuffer->len - 1;
+        if (z >= gOtBuffer->m_len) {
+            z = gOtBuffer->m_len - 1;
         }
 
         ADD_PRIM_E(gOt + z, gPacketNext);
@@ -1003,7 +995,7 @@ int func_80078AD0(A51 *o) {
 }
 
 int func_80078B10(A51 *o) {
-    int ok = func_800895A0(o->m_28, o->m_24);
+    int ok = PacketsSet((u8 *)o->m_28, o->m_24);
     int r = 0;
 
     if (ok) {
@@ -1083,8 +1075,8 @@ void func_80078CCC(A51 *o) {
 
 /* The current screen made the one drawn to: the UI's screen and the camera set, and the GTE's
  * offset (the screen's centre) and projection distance; 0 if there's none. */
-Scr51 *func_80078CEC(A51 *o) {
-    Scr51 *s = 0;
+Screen *func_80078CEC(A51 *o) {
+    Screen *s = 0;
     Scrs51 *l = (Scrs51 *)o->m_30;
 
     if (func_800892DC(l)) {
@@ -1093,15 +1085,15 @@ Scr51 *func_80078CEC(A51 *o) {
         int y;
 
         s = l->m_18[l->m_34];
-        c = s->m_9C;
-        D_800C8D90 = (UiScreen *)s;
+        c = s->m_camera;
+        gScreen = s;
         gCamera = c;
-        x = (s->m_00 << 16) + (s->m_08 << 15) + 0x8000;
-        y = (s->m_04 << 16) + (s->m_0C << 15) + 0x8000;
+        x = (s->x << 16) + (s->w << 15) + 0x8000;
+        y = (s->y << 16) + (s->h << 15) + 0x8000;
         GTE_CTC2(x, 24);
         GTE_CTC2(y, 25);
         func_80095F84(s);
-        GTE_CTC2(s->m_DC, 26);
+        GTE_CTC2(s->m_lens.m_3C, 26);
     }
     return s;
 }

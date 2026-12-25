@@ -3,6 +3,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/anim.h"
+#include "langimg/frame.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses, -fmove-all-movables
  * (docs/matching/issue-63-langimg-chunk62.md). */
@@ -11,15 +12,8 @@
 struct Pt62 {
     int m_00, m_04;
 };
-struct Otl62 {
-    u8 m_00[4];
-    int m_04; // its length
-};
 
 extern "C" {
-extern u8 *gPacketNext; // the next free GPU packet
-extern u_long *gOt;     // the ordering table
-extern Otl62 *gOtBuffer;
 void ClearOTagR(u_long *ot, int n);
 
 int func_8009923C(Vector3 *v);
@@ -1064,7 +1058,7 @@ void AnimDrawKind0(Anim *a, MATRIX *m) {
     s->m_10 = near - 0x80;
     s->m_04 = s->m_00;
     col = a->m_clutAdd << 24;
-    len = gOtBuffer->m_04;
+    len = gOtBuffer->m_len;
     ot = sub.m_04;
     colw = a->m_color;
     cnt = 0;

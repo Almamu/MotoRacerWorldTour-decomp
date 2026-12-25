@@ -99,7 +99,7 @@ into `$v0`).
 ## Group B large functions, third pass
 
 `func_80079438` matches. Its last four instructions were a missing
-argument: `func_800895A0` takes the buffer and its size (`m_24`), and
+argument: `PacketsSet` takes the buffer and its size (`m_24`), and
 the prototype here declared only the buffer. The `m_24` in `$a1` was the
 second argument, not a temporary.
 

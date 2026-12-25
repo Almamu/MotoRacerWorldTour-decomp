@@ -3,7 +3,9 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "match.h"
+#include "langimg/frame.h"
 #include "langimg/mesh.h"
+#include "langimg/camera.h"
 
 /* The display: its environments, the vsync and drawsync callbacks (docs/matching/issue-53-langimg-chunk52.md) */
 
@@ -79,20 +81,10 @@ struct Sys52 {
     Vt52 *m_68;
 };
 extern Sys52 *D_800C886C[];
-// A drawable: its vtable at 0x14
-struct VtE52 {
-    short m_delta;
-    short m_index;
-    void *(*m_func)(void *self);
-};
-struct Drw52 {
-    u8 m_00[0x14];
-    VtE52 *m_14;
-};
 // The display with its two buffers' environments
 struct Disp52 {
     u8 m_00[0x60];
-    Drw52 *m_60; // what's drawn
+    OtBuffer *m_60; // what's drawn
     u8 m_64[8];
     DRAWENV m_6C[2];
     DISPENV m_124[2];
@@ -106,26 +98,16 @@ struct Disp52 {
     void *m_178;
     int m_17C;
 };
-extern u8 *gPacketStart, *gPacketNext; // the primitive buffer's start and end this frame
 // The same two read as arrays: GCC then builds each one's high half in a register of its own
 // and loads through %lo (lui, lui, lw, lw) where a plain global is loaded as one lw macro
 extern u8 *gPacketStartArr[] asm("gPacketStart");
 extern u8 *gPacketNextArr[] asm("gPacketNext");
 int func_8007968C(Disp52 *d);
-// The ordering table: its entries, and the range drawn to
-struct Ot52 {
-    u_long *m_ot;
-    int m_04;
-    int m_08;
-};
-extern u_long *gOt; // the ordering table
-extern Ot52 *gOtBuffer;
-extern s8 gDrawBuffer[];
-// and as arrays, for func_800798FC's high halves (see gPacketNextArr)
+// The frame's globals as arrays, for func_800798FC's high halves (see gPacketNextArr)
+extern s8 gDrawBufferArr[] asm("gDrawBuffer");
 extern u_long *gOtArr[] asm("gOt");
-extern Ot52 *gOtBufferArr[] asm("gOtBuffer");
+extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
 void *malloc(int n);
-int func_800895A0(u8 *p, int n);
 int func_80088F34(u8 *p);
 Ent52 *func_800891E8(void *l, int i);
 void func_800798FC(Gfx52 *g, int a, int b, int c, int d);
@@ -224,7 +206,7 @@ void func_80079400(void) {
 
 int func_80079438(Gfx52 *g) {
     int r;
-    int ok = func_800895A0(g->m_28 + g->m_24 * gDrawBuffer[0], g->m_24);
+    int ok = PacketsSet(g->m_28 + g->m_24 * gDrawBufferArr[0], g->m_24);
 
     r = 0;
     if (ok) {
@@ -307,7 +289,7 @@ void func_80079648(void *o, Cb52 cb, int arg) {
 int func_8007968C(Disp52 *d) {
     int ok;
     int n;
-    Drw52 *o;
+    OtBuffer *o;
 
     DrawSync(0);
     ok = 1;
@@ -323,23 +305,23 @@ int func_8007968C(Disp52 *d) {
         d->m_150 = (n + 311) / 312 * 312;
     }
     d->m_158 = D_800B886C[0];
-    PutDrawEnv(&d->m_6C[gDrawBuffer[0]]);
-    PutDispEnv(&d->m_124[gDrawBuffer[0]]);
+    PutDrawEnv(&d->m_6C[gDrawBufferArr[0]]);
+    PutDispEnv(&d->m_124[gDrawBufferArr[0]]);
     o = d->m_60;
     if (d->m_174) {
         ok = d->m_174(d->m_178);
     }
     if (ok && o) {
         int t = gPacketNextArr[0] - gPacketStartArr[0];
-        VtE52 *v;
+        OtBufferVtEntry *v;
 
         if (d->m_170 < t) {
             d->m_170 = t;
         }
-        v = &o->m_14[7];
+        v = &o->m_vt[7];
         DrawOTag((u_long *)v->m_func((u8 *)o + v->m_delta));
     }
-    gDrawBuffer[0] ^= 1;
+    gDrawBufferArr[0] ^= 1;
     return 1;
 }
 
@@ -375,7 +357,7 @@ void func_80079848(Gfx52 *g) {
 static inline u_long *OtAt52(u_long *ot, int z) {
     return ot + z;
 }
-#define OT_LAST52 OtAt52(gOtArr[0], gOtBufferArr[0]->m_04 + gOtBufferArr[0]->m_08 - 1)
+#define OT_LAST52 OtAt52(gOtArr[0], gOtBufferArr[0]->m_len + gOtBufferArr[0]->m_margin - 1)
 
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is set) as two
  * packets at the ordering table's end. */
@@ -394,7 +376,7 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 // it for the link). Left: the original's store of the end comes after the colour word (GCC keeps
 // it before; stored after it, the end isn't reloaded), and the registers throughout.
 void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
-    int buf = gDrawBuffer[0];
+    int buf = gDrawBufferArr[0];
     int x1 = x + w - 1;
     int y1 = y + h - 1;
     u_long *p;
@@ -472,7 +454,7 @@ void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code) {
     SVECTOR *v1 = &v[q->m_00 >> 16];
     SVECTOR *v2 = &v[q->m_04 & 0xFFFF];
     SVECTOR *v3 = &v[q->m_04 >> 16];
-    int n = gOtBuffer->m_04;
+    int n = gOtBuffer->m_len;
     u_long *s;
     int flags;
     int flag;
@@ -531,25 +513,6 @@ void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code) {
     gPacketNext = (u8 *)p;
 }
 
-// The camera's lens (chunk_51's, the camera's 0x13C)
-struct Lens52 {
-    u8 m_00[0x14];
-    int m_14;
-    u8 m_18[4];
-    int m_1C;
-    u8 m_20[0x20];
-    int m_40; // the vertical scale
-};
-// The camera (chunk_51's C51): its matrix, its inverse, its view matrix, its position
-struct Cam52 {
-    Mat52 m_00;
-    Mat52 m_20;
-    Mat52 m_40;
-    u8 m_60[0x98];
-    Vec52 m_F8;
-    u8 m_104[0x38];
-    Lens52 *m_13C;
-};
 // A model's shape: its points and its quad
 struct Shp52 {
     u8 m_00[0x18];
@@ -561,7 +524,6 @@ struct Mdl52 {
     Shp52 *m_04;
 };
 extern "C" {
-extern Cam52 *gCamera;          // the camera in use
 extern short gSinCosTable[][2]; // cosines and sines by angle (4.12)
 void func_80098E9C(Vec52 *v);
 void func_80079DC0(Mdl52 *o, Mat52 *m);
@@ -576,7 +538,7 @@ static inline int Cos52(int a) {
 }
 
 // The matrix's second row and translation scaled by the lens (chunk_51's func_8007857C)
-static inline void ScaleRow52(Mat52 *m, Lens52 *l) {
+static inline void ScaleRow52(Mat52 *m, CameraLens *l) {
     m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_40, 12);
     m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_40, 12);
     m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_40, 12);
@@ -595,7 +557,7 @@ static inline void ScaleRow52(Mat52 *m, Lens52 *l) {
  * lands on the screen, as bright as m faces the camera (nothing when it faces away). */
 void func_80079DC0(Mdl52 *o, Mat52 *m) {
     int za, zb;
-    Cam52 *c;
+    Camera *c;
     Mat52 *ci;
     SVECTOR d;
     Vec52 n;
@@ -607,13 +569,13 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
 
     GTE_GET_ZSF(za, zb);
     c = gCamera;
-    d.vx = (m->t.x - c->m_F8.x) >> 5;
-    d.vy = (m->t.y - c->m_F8.y) >> 5;
-    d.vz = (m->t.z - c->m_F8.z) >> 5;
+    d.vx = (m->t.x - c->m_pos.vx) >> 5;
+    d.vy = (m->t.y - c->m_pos.vy) >> 5;
+    d.vz = (m->t.z - c->m_pos.vz) >> 5;
     n.x = d.vx;
     n.y = d.vy;
     n.z = d.vz;
-    ci = &c->m_20;
+    ci = (Mat52 *)&c->m_20;
     func_80098E9C(&n);
     {
         int x = m->m[0][2];
@@ -642,7 +604,7 @@ void func_80079DC0(Mdl52 *o, Mat52 *m) {
         k = 0xFF;
     }
     {
-        Lens52 *l = gCamera->m_13C;
+        CameraLens *l = gCamera->m_lens;
         int num = l->m_1C << 16;
         int h = l->m_14 << 11;
         int z3 = num / ((l->m_14 << 12) + h);

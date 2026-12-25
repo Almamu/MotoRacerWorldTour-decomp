@@ -146,7 +146,7 @@ Both GTE functions are C around single GTE instructions.
   the `j` over the second, as the original's. Through a local or a `?:`, GCC
   set 0x1000 first and overwrote it in the branch's delay slot. The object is
   made inside the test of one `if` (`if (o->m_98 || (o->m_98 =
-  func_800897C0(...))) { r = ...; }`), so the failure shares the one return
+  OtBufferInit(...))) { r = ...; }`), so the failure shares the one return
   of `r` (kept in `$s3`, as in the original) instead of returning 0 early.
 - `func_80096CA8` (a value written with the first width of a list it fits)
   matches, from 38 off. The range's two ends are locals (`lo = -lim; hi =

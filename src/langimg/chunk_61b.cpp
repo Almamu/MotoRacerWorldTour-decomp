@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "langimg/frame.h"
 #include "gte.h"
 
 /* chunk_61 from func_8008C500 on, built without -fno-expensive-optimizations
@@ -268,15 +269,7 @@ struct Scene61 {
     u8 m_00[0x68];
     VtE61 *m_68;
 };
-// The ordering table's size
-struct Ot61 {
-    u_long *m_ot;
-    int m_len;
-};
 extern Scene61 *D_800C886C;
-extern u8 *gPacketNext; // the next free GPU packet
-extern u_long *gOt;     // the ordering table
-extern Ot61 *gOtBuffer;
 
 // ui.h's ADD_PRIM: packet p linked in at ordering table entry ot
 #define ADD_PRIM61(ot, p) \

@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "psyq.h"
+#include "langimg/frame.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -48,26 +49,6 @@ struct UiList {
     int count;
 };
 
-// The screen: an origin added to 2D positions, and the box they're
-// clipped to
-struct UiScreen {
-    int x;
-    int y;
-    int x1;
-    int y1;
-};
-
-// The ordering table's
-struct OtInfo {
-    u_long *ot;
-    int len;
-};
-
-extern UiScreen *D_800C8D90;
-extern u8 *gPacketNext; // the next free GPU packet
-extern u_long *gOt;     // the ordering table
-extern OtInfo *gOtBuffer;
-
 // Links packet p in at ordering table entry ot: p takes the entry's link
 // (24 bits), the entry then points at p. Hand-written: its loads and stores
 // are lwl/swl on the links' 3 bytes.
@@ -91,7 +72,7 @@ extern OtInfo *gOtBuffer;
 
 #define XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 // The ordering table entry z, or the last one
-#define OT_Z(z) ((z) < gOtBuffer->len ? (z) : gOtBuffer->len - 1)
+#define OT_Z(z) ((z) < gOtBuffer->m_len ? (z) : gOtBuffer->m_len - 1)
 
 void func_80015798(struct UiList *l, int x, int y, int align);
 void func_80015CF4(struct UiList *l);

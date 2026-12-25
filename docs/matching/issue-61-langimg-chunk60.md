@@ -1,8 +1,8 @@
 # The game's chunk_60: pools, ids and frame buffers (#61)
 
 Small C++ classes the menus are built on: a buffer of frames (an
-ordering table for each of two frames, with vtables `D_800C8C7C` and
-`D_800C8CC4`), pools of items of a fixed size, ids handed out with
+ordering table for each of two frames, with vtables `gOtBufferBaseVtable` and
+`gOtBufferVtable`), pools of items of a fixed size, ids handed out with
 reference counts and linked items, a holder of four of these, entries
 dispatched once for each parity of the frame, and a menu's entries
 searched and chosen. Three files: `src/langimg/chunk_60.cpp`
@@ -24,9 +24,9 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 | `func_80089200` | matches | an entry that can be chosen, searched down or up |
 | `func_800892DC` to `func_800893C8` | match | an entry chosen, its menu sound |
 | `func_800893E8` | matches | a projection's derived values (third pass) |
-| `func_80089508` to `func_800897FC` | match | the frame buffer: constructors, destructor, its frames, its allocation |
-| `func_800898C4` | matches | the frame's ordering table cleared (Group 4 pass) |
-| `func_80089930` to `func_80089C7C` | match | the pools and ids: constructors, destructors, allocation, reset |
+| `OtBufferBaseInit` to `OtBufferSetSize` | match | the frame buffer: constructors, destructor, its frames, its allocation |
+| `OtBufferClear` | matches | the frame's ordering table cleared (Group 4 pass) |
+| `OtBufferDelete` to `func_80089C7C` | match | the pools and ids: constructors, destructors, allocation, reset |
 | `func_80089CF4` | matches | a reference to an id (group 5, wave 4) |
 | `func_80089E24` to `func_8008A220` | match | an id released, the pool of 0x68-byte items, the holder |
 | `func_8008A250` | matched | a view drawn and its sizes |
@@ -47,12 +47,12 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
   destructor calls its members' with 2.
 - **`int`, not pointer arithmetic.** The frame buffer's size is
   `a + n * 2` on `int`s; as `u16 *` arithmetic it was close, and one
-  function still matched, but `func_80089630` needed the `int`s, and
-  `func_8008964C` the order `a + n * 2`.
+  function still matched, but `OtBufferBaseSetSize` needed the `int`s, and
+  `OtBufferSizeOk` the order `a + n * 2`.
 - **A virtual call through the vtable's entry.** As chunk_23 and chunk_45:
   `VCALL`, with the vtable at 0x14 here.
 - **A global read two ways.** `gPacketNext` is one of the file's small
-  globals (`%gp_rel` everywhere) except in `func_800898C4`, which reads it
+  globals (`%gp_rel` everywhere) except in `OtBufferClear`, which reads it
   with `lui` and `lw` into one register: a declaration this file
   can't give with one symbol.
 
@@ -93,7 +93,7 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
   C. (An earlier note said the flag broke other functions here; with
   today's C every matched function in the chunk still matches, and the
   parked ones are as far off as before.)
-- `func_800898C4` reads `gPacketNext` through a second linker symbol now,
+- `OtBufferClear` reads `gPacketNext` through a second linker symbol now,
   `gPacketNext_far` in `linker/langimg/undefined_syms_manual.txt` (see "A
   second linker symbol" in the techniques): the address is the original's,
   `lui` and `lw`. Left: the value loaded into `$v0`, where the original
@@ -117,7 +117,7 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
 - `func_8008B168` is listed in `config/langimg/handwritten.txt`: a loop
   software-pipelined by hand, entered in its middle with a pointer set 8
   below its first store, `rtps` without the two `nop`s.
-- `func_800898C4` matches: `gPacketNext_far` declared as an `int` (small)
+- `OtBufferClear` matches: `gPacketNext_far` declared as an `int` (small)
   rather than an array, so GCC reads it `$gp`-relative and maspsx, the
   name not being in the chunk's small globals, writes the assembler's
   `lw` macro, which loads into the `lui`'s register; a `register int r
@@ -378,7 +378,7 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
 
 ## Group 5ab: workarounds in matched functions (none removed)
 
-- `func_800898C4`'s `register int r asm("$3")` (the `$v1` of the far
+- `OtBufferClear`'s `register int r asm("$3")` (the `$v1` of the far
   `gPacketNext`'s load): `return gPacketNext_far != 0;`, `r = ... != 0`,
   `int r = 0; if (b->m_10) {...}` all load into `$v0` (3 off); `if (D) return
   1;` changes the shape (13 off).

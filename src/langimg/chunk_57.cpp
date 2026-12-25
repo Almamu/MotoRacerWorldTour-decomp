@@ -149,7 +149,7 @@ extern int D_800CC078[];
 extern char D_800D4798;
 extern char D_800C8B50[];
 extern Disp57 *D_800C886C;
-extern Win57 *D_800C8D90;
+extern Win57 *gScreen;
 extern u8 *D_800CC030[]; // the textures, by id
 extern u8 *D_800CBD5C;
 // As an array element (func_8008388C): its load then stays before the
@@ -930,8 +930,8 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             continue;
         }
         {
-            int ox = D_800C8D90->m_18;
-            int oy = D_800C8D90->m_20;
+            int ox = gScreen->m_18;
+            int oy = gScreen->m_20;
 
             func_80080040(D_800CBD58_far[o->m_18.font], f, x + ox, y + oy, (int *)o);
             o->m_00 -= ox;
@@ -1222,8 +1222,8 @@ void func_80084D58(void) {
         }
         sprintf(&D_800D4798, D_800C8B50);
         if (func_80089354(D_800C886C->m_30, h)) {
-            int x = D_800C8D90->m_28;
-            int y = D_800C8D90->m_34;
+            int x = gScreen->m_28;
+            int y = gScreen->m_34;
 
             func_80080040(font, &D_800D4798, x, y / 2, 0);
         }
@@ -1317,7 +1317,7 @@ extern "C" void func_80084E1C(Field57 *f, int a, Rider57 *me, int s) {
                 int y;
 
                 if (list->kind == 3) {
-                    list->y = D_800C8D90->m_24 - 14;
+                    list->y = gScreen->m_24 - 14;
                 }
                 if (bit & 6) {
                     int x2;

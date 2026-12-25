@@ -23,8 +23,8 @@ struct Data53 {
 // The ordering table's
 struct Ot53 {
     int m_00;
-    int m_04;
-    int m_08;
+    int m_len;
+    int m_margin;
 };
 // A model's description
 struct Desc53 {
@@ -215,7 +215,7 @@ void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n) {
         // the last vertex's offset computed in j's register, as the original's
         j >>= 16;
         j <<= 3;
-        len = gOtBuffer->m_04;
+        len = gOtBuffer->m_len;
         c = (SVECTOR *)((u8 *)v + j);
 
         for (; n != 0; n--) {
@@ -312,7 +312,7 @@ void func_8007B664(FaceG53 *f, SVECTOR *v, int n) {
         int mask = 0x7FC7E000;
         FaceG53 *g = f;
         u32 i = g->m_00;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
@@ -400,7 +400,7 @@ void func_8007B870(FaceQ53 *f, SVECTOR *v, int n) {
         ORI53(mask, 0xE000);
         i = g->m_00;
         u32 j = g->m_04;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
@@ -513,7 +513,7 @@ void func_8007BB24(Face53 *f, SVECTOR *v, int n) {
         int mask = 0x7FC7E000;
         Face53 *g = f;
         u32 i = g->m_00;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
@@ -593,7 +593,7 @@ void func_8007BD1C(FaceF53 *f, SVECTOR *v, int n) {
         ORI53(mask, 0xE000);
         i = g->m_00;
         u32 j = g->m_04;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (i & 0xFFFF);
         SVECTOR *b = v + (i >> 16);
@@ -885,7 +885,7 @@ void func_8007C4EC(FaceF53 *f, SVECTOR *v, int n) {
         // the last vertex's offset computed in j's register, as the original's
         j >>= 16;
         j <<= 3;
-        len = gOtBuffer->m_04;
+        len = gOtBuffer->m_len;
         c = (SVECTOR *)((u8 *)v + j);
 
         for (; n != 0; n--) {
@@ -993,7 +993,7 @@ void func_8007C780(Obj53 *o) {
     *(int **)0x1F800004 = ot;
     ClearOTagR(ot, m * 4);
     {
-        u32 *e = gOt + (gOtBuffer->m_04 + gOtBuffer->m_08);
+        u32 *e = gOt + (gOtBuffer->m_len + gOtBuffer->m_margin);
 
         *ot = e[-6];
         e[-6] = (u32)(ot + (m * 4 - 1)) & 0xFFFFFF;

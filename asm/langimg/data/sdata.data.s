@@ -8911,55 +8911,55 @@ dlabel gPacketSize
     /* B7488 800C8C78 00000000 */ .word 0x00000000
 enddlabel gPacketSize
 
-nonmatching D_800C8C7C
+nonmatching gOtBufferBaseVtable
 
-dlabel D_800C8C7C
+dlabel gOtBufferBaseVtable
     /* B748C 800C8C7C 00000000 */ .word 0x00000000
     /* B7490 800C8C80 00000000 */ .word 0x00000000
     /* B7494 800C8C84 00000000 */ .word 0x00000000
-    /* B7498 800C8C88 50950880 */ .word func_80089550
+    /* B7498 800C8C88 50950880 */ .word OtBufferBaseDelete
     /* B749C 800C8C8C 00000000 */ .word 0x00000000
-    /* B74A0 800C8C90 30960880 */ .word func_80089630
+    /* B74A0 800C8C90 30960880 */ .word OtBufferBaseSetSize
     /* B74A4 800C8C94 00000000 */ .word 0x00000000
-    /* B74A8 800C8C98 EC950880 */ .word func_800895EC
+    /* B74A8 800C8C98 EC950880 */ .word OtBufferFree
     /* B74AC 800C8C9C 00000000 */ .word 0x00000000
-    /* B74B0 800C8CA0 B8970880 */ .word func_800897B8
+    /* B74B0 800C8CA0 B8970880 */ .word OtBufferBaseClear
     /* B74B4 800C8CA4 00000000 */ .word 0x00000000
-    /* B74B8 800C8CA8 5C960880 */ .word func_8008965C
+    /* B74B8 800C8CA8 5C960880 */ .word OtBufferOt
     /* B74BC 800C8CAC 00000000 */ .word 0x00000000
-    /* B74C0 800C8CB0 D0960880 */ .word func_800896D0
+    /* B74C0 800C8CB0 D0960880 */ .word OtBufferFrame
     /* B74C4 800C8CB4 00000000 */ .word 0x00000000
-    /* B74C8 800C8CB8 20970880 */ .word func_80089720
+    /* B74C8 800C8CB8 20970880 */ .word OtBufferLast
     /* B74CC 800C8CBC 00000000 */ .word 0x00000000
-    /* B74D0 800C8CC0 64970880 */ .word func_80089764
-enddlabel D_800C8C7C
+    /* B74D0 800C8CC0 64970880 */ .word OtBufferEntry
+enddlabel gOtBufferBaseVtable
 
-nonmatching D_800C8CC4
+nonmatching gOtBufferVtable
 
-dlabel D_800C8CC4
+dlabel gOtBufferVtable
     /* B74D4 800C8CC4 00000000 */ .word 0x00000000
     /* B74D8 800C8CC8 00000000 */ .word 0x00000000
     /* B74DC 800C8CCC 00000000 */ .word 0x00000000
-    /* B74E0 800C8CD0 30990880 */ .word func_80089930
+    /* B74E0 800C8CD0 30990880 */ .word OtBufferDelete
     /* B74E4 800C8CD4 00000000 */ .word 0x00000000
-    /* B74E8 800C8CD8 FC970880 */ .word func_800897FC
+    /* B74E8 800C8CD8 FC970880 */ .word OtBufferSetSize
     /* B74EC 800C8CDC 00000000 */ .word 0x00000000
-    /* B74F0 800C8CE0 EC950880 */ .word func_800895EC
+    /* B74F0 800C8CE0 EC950880 */ .word OtBufferFree
     /* B74F4 800C8CE4 00000000 */ .word 0x00000000
-    /* B74F8 800C8CE8 C4980880 */ .word func_800898C4
+    /* B74F8 800C8CE8 C4980880 */ .word OtBufferClear
     /* B74FC 800C8CEC 00000000 */ .word 0x00000000
-    /* B7500 800C8CF0 5C960880 */ .word func_8008965C
+    /* B7500 800C8CF0 5C960880 */ .word OtBufferOt
     /* B7504 800C8CF4 00000000 */ .word 0x00000000
-    /* B7508 800C8CF8 D0960880 */ .word func_800896D0
+    /* B7508 800C8CF8 D0960880 */ .word OtBufferFrame
     /* B750C 800C8CFC 00000000 */ .word 0x00000000
-    /* B7510 800C8D00 20970880 */ .word func_80089720
+    /* B7510 800C8D00 20970880 */ .word OtBufferLast
     /* B7514 800C8D04 00000000 */ .word 0x00000000
-    /* B7518 800C8D08 64970880 */ .word func_80089764
+    /* B7518 800C8D08 64970880 */ .word OtBufferEntry
     /* B751C 800C8D0C 4040FF00 */ .word 0x00FF4040
     /* B7520 800C8D10 FF404000 */ .word 0x004040FF
     /* B7524 800C8D14 40FF4000 */ .word 0x0040FF40
     /* B7528 800C8D18 A0A0A000 */ .word 0x00A0A0A0
-enddlabel D_800C8CC4
+enddlabel gOtBufferVtable
 
 .align 2
 nonmatching D_800C8D1C
@@ -9085,11 +9085,11 @@ dlabel D_800C8D8C
     /* B759C 800C8D8C 00000000 */ .word 0x00000000
 enddlabel D_800C8D8C
 
-nonmatching D_800C8D90
+nonmatching gScreen
 
-dlabel D_800C8D90
+dlabel gScreen
     /* B75A0 800C8D90 00000000 */ .word 0x00000000
-enddlabel D_800C8D90
+enddlabel gScreen
 
 nonmatching D_800C8D94
 
