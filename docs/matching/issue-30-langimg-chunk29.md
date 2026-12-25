@@ -77,7 +77,7 @@ small globals.
 | `func_8004BF30` | matches | a value placed on the scale (wave 4) |
 | `func_8004C02C` | matches | the scale's length, `Len29` (wave 4) |
 | `func_8004C0E4` to `func_8004C0FC` | match | return 1 |
-| `func_8004C104` to `func_8004C184` | match | destructors |
+| `_._12CobjetVFonts` to `func_8004C184` | match | destructors |
 | `func_8004C1BC` | matches | a player given a bike |
 | `func_8004C38C` | matches | both players set up |
 | `func_8004C3FC`, `func_8004C420` | match | a player's values set |
