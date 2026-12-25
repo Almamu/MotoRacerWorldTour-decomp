@@ -11,7 +11,7 @@ three called from chunk_14's `func_8002D870`:
   value (its x and z through `MULSHIFT`, then `MathShlDiv` with the
   normal's y), by an amount eased by the height's distance (a sixteenth
   on the flag at 0x14F; else in steps by size), then scaled back to its
-  old length through `func_80023140` when the new one is over 0x20000; 1
+  old length through `VecScaleToLength` when the new one is over 0x20000; 1
   if it moved (`func_8002D1EC`);
 - the same with the dot product's sign, the race state 6, the motor's
   gear table at 0x185 and a scale passed in (`func_8002CED4`, parked);

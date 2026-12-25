@@ -463,7 +463,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
 #endif
 
 extern "C" {
-Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
+Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
 }
 
 // A vector copied field by field
@@ -545,7 +545,7 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     }
     VecNegTo(&n, &u);
     VecNormalize(&n);
-    func_80022D20(&side, &n);
+    VecPerpY(&side, &n);
     {
         int p = (VecDotFix(&n, &w) << 12) / lim;
         int q = (VecDotFix(&side, &w) << 12) / 0x3000;

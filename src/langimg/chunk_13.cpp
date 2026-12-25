@@ -10,7 +10,7 @@
  * (docs/matching/issue-14-langimg-chunk13.md). */
 
 extern "C" {
-void func_80023140(Vector3 *v, int len, int shift);
+void VecScaleToLength(Vector3 *v, int len, int shift);
 int func_8006BBC4(AnimChan *c, int dt);
 
 int func_8002CED4(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f);
@@ -392,13 +392,13 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                 }
                 if (b->m_nextState->m_frontDown) {
                     VecCopyL(&b->m_velocity, &h);
-                    func_80023140(&b->m_velocity, 0x10000, 24);
+                    VecScaleToLength(&b->m_velocity, 0x10000, 24);
                 } else {
                     VecCopyL(&b->m_velocity, &h);
                 }
                 MotoUpdateSpeed(b);
                 if (b->m_speed < 0x800) {
-                    func_80023140(&b->m_velocity, 0x10000, 24);
+                    VecScaleToLength(&b->m_velocity, 0x10000, 24);
                     MotoUpdateSpeed(b);
                 }
             }
@@ -692,7 +692,7 @@ int func_8002CED4(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f) {
                 l = VecLength64(v);
                 big = l ? (f || l > len + 0x2000) : 0;
                 if (big) {
-                    func_80023140(v, len, 24);
+                    VecScaleToLength(v, len, 24);
                     if (b->m_speed > 0x5000) {
                         int t = d >> 5;
 
@@ -746,7 +746,7 @@ int func_8002D1EC(CobjetMotoHumain *b, Vector3 *v, Vector3 n) {
         if (d) {
             v->vy += d;
             if (VecLength64(v) > 0x20000) {
-                func_80023140(v, len, 25);
+                VecScaleToLength(v, len, 25);
             }
             r = 1;
         }

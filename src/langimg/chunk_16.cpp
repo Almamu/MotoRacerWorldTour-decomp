@@ -18,9 +18,9 @@ int abs(int x);
 int func_80032A14(CobjetMotoHumain *b);
 int MotoWobble(CobjetMotoHumain *b);
 void func_80031500(CobjetMotoHumain *b);
-Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
-void func_80022D44(Vector3 *v, int shift, int a, int b);
-void func_80023140(Vector3 *v, int len, int shift);
+Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
+void VecTurnSide(Vector3 *v, int shift, int a, int b);
+void VecScaleToLength(Vector3 *v, int len, int shift);
 void func_80033280(CobjetMotoHumain *b);
 void MotoPlaceAt(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r);
 int func_800334B0(CobjetMotoHumain *b);
@@ -75,7 +75,7 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
  * blend, the clamp of the doubled speed ratio (the bound loaded into the
  * result first). Group 2o: the clamp's m_110 read through b->m_motor
  * again, so it is loaded again (lh) as in the original (252 to 244
- * aligned), and func_80022D20 called through a void alias (241). */
+ * aligned), and VecPerpY called through a void alias (241). */
 // A byte field read signed (lb), as the original's
 #define S8(f) (*(s8 *)&(f))
 #define CLAMP16(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
@@ -84,7 +84,7 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
  * values at 0x39C, 0x3AC, 0x394 and 0xCC set from the speed, the slide
  * and the motor's tables. */
 void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
-void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
+void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
 void func_80031500(CobjetMotoHumain *b) {
     int t = b->m_speed / (b->m_topSpeed / 4096);
     int r = t < 0 ? 0 : (t > 0x1000 ? 0x1000 : t);
@@ -187,7 +187,7 @@ void func_80031500(CobjetMotoHumain *b) {
     if (S8(b->m_4DA)) {
         if (b->m_speed >= 0x1000) {
             v = b->m_velocity;
-            func_80023140(&v, 0x4000000, 17);
+            VecScaleToLength(&v, 0x4000000, 17);
             if (b->m_518 == 0) {
                 b->m_steer = -b->m_steer;
                 func_80022D20_void(&p50, &b->m_velocity);
@@ -233,12 +233,12 @@ void func_80031500(CobjetMotoHumain *b) {
             if ((b->m_F2 < 0 && b->m_steer > 0) || (b->m_F2 > 0 && b->m_steer < 0)) {
                 b->m_steer = 0;
             } else if (abs(force) >= 0x418A) {
-                func_80022D44(n, 26, force * 4, 26);
+                VecTurnSide(n, 26, force * 4, 26);
                 b->m_45C.vy = 0;
                 VecSetLength64(n, 26);
             }
         } else if (u = &b->m_45C, abs(force) >= 0x418A) {
-            func_80022D44(u, 26, force * 4, 26);
+            VecTurnSide(u, 26, force * 4, 26);
             b->m_45C.vy = 0;
             VecSetLength64(u, 26);
         }

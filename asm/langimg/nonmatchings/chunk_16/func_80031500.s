@@ -367,7 +367,7 @@ glabel func_80031500
     /* 2024C 80031A3C 4000ADAF */  sw         $t5, 0x40($sp)
     /* 20250 80031A40 4400AEAF */  sw         $t6, 0x44($sp)
     /* 20254 80031A44 4800ABAF */  sw         $t3, 0x48($sp)
-    /* 20258 80031A48 508C000C */  jal        func_80023140
+    /* 20258 80031A48 508C000C */  jal        VecScaleToLength
     /* 2025C 80031A4C 11000624 */   addiu     $a2, $zero, 0x11
     /* 20260 80031A50 1805828E */  lw         $v0, 0x518($s4)
     /* 20264 80031A54 00000000 */  nop
@@ -378,7 +378,7 @@ glabel func_80031500
     /* 20278 80031A68 6C04828E */  lw         $v0, 0x46C($s4)
     /* 2027C 80031A6C 21286002 */  addu       $a1, $s3, $zero
     /* 20280 80031A70 23100200 */  negu       $v0, $v0
-    /* 20284 80031A74 488B000C */  jal        func_80022D20
+    /* 20284 80031A74 488B000C */  jal        VecPerpY
     /* 20288 80031A78 6C0482AE */   sw        $v0, 0x46C($s4)
     /* 2028C 80031A7C 21200002 */  addu       $a0, $s0, $zero
     /* 20290 80031A80 1000A527 */  addiu      $a1, $sp, 0x10
@@ -535,7 +535,7 @@ glabel func_80031500
     /* 204BC 80031CAC 21202002 */  addu       $a0, $s1, $zero
     /* 204C0 80031CB0 1A000524 */  addiu      $a1, $zero, 0x1A
     /* 204C4 80031CB4 80301000 */  sll        $a2, $s0, 2
-    /* 204C8 80031CB8 518B000C */  jal        func_80022D44
+    /* 204C8 80031CB8 518B000C */  jal        VecTurnSide
     /* 204CC 80031CBC 1A000724 */   addiu     $a3, $zero, 0x1A
     /* 204D0 80031CC0 600480AE */  sw         $zero, 0x460($s4)
     /* 204D4 80031CC4 40C70008 */  j          .L80031D00
@@ -551,7 +551,7 @@ glabel func_80031500
     /* 204F4 80031CE4 2120A002 */  addu       $a0, $s5, $zero
     /* 204F8 80031CE8 1A000524 */  addiu      $a1, $zero, 0x1A
     /* 204FC 80031CEC 80301000 */  sll        $a2, $s0, 2
-    /* 20500 80031CF0 518B000C */  jal        func_80022D44
+    /* 20500 80031CF0 518B000C */  jal        VecTurnSide
     /* 20504 80031CF4 1A000724 */   addiu     $a3, $zero, 0x1A
     /* 20508 80031CF8 600480AE */  sw         $zero, 0x460($s4)
     /* 2050C 80031CFC 2120A002 */  addu       $a0, $s5, $zero

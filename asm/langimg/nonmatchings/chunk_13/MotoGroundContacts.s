@@ -906,7 +906,7 @@ glabel MotoGroundContacts
     /* 1AE54 8002C644 18000624 */  addiu      $a2, $zero, 0x18
     /* 1AE58 8002C648 A00282AE */  sw         $v0, 0x2A0($s4)
     /* 1AE5C 8002C64C 0400A3AE */  sw         $v1, 0x4($s5)
-    /* 1AE60 8002C650 508C000C */  jal        func_80023140
+    /* 1AE60 8002C650 508C000C */  jal        VecScaleToLength
     /* 1AE64 8002C654 0800A7AE */   sw        $a3, 0x8($s5)
     /* 1AE68 8002C658 9EB10008 */  j          .L8002C678
     /* 1AE6C 8002C65C 00000000 */   nop
@@ -926,7 +926,7 @@ glabel MotoGroundContacts
     /* 1AE9C 8002C68C 06004010 */  beqz       $v0, .L8002C6A8
     /* 1AEA0 8002C690 0100053C */   lui       $a1, (0x10000 >> 16)
     /* 1AEA4 8002C694 2120A002 */  addu       $a0, $s5, $zero
-    /* 1AEA8 8002C698 508C000C */  jal        func_80023140
+    /* 1AEA8 8002C698 508C000C */  jal        VecScaleToLength
     /* 1AEAC 8002C69C 18000624 */   addiu     $a2, $zero, 0x18
     /* 1AEB0 8002C6A0 52B9000C */  jal        MotoUpdateSpeed
     /* 1AEB4 8002C6A4 21208002 */   addu      $a0, $s4, $zero

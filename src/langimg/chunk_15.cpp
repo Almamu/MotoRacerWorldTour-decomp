@@ -13,7 +13,7 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
  * (docs/matching/issue-16-langimg-chunk15.md). */
 
 extern "C" {
-void func_80023140(Vector3 *v, int len, int shift);
+void VecScaleToLength(Vector3 *v, int len, int shift);
 void MotoUpdateSpeed(CobjetMotoHumain *b);
 int func_8006BBC4(AnimChan *c, int dt);
 int func_80063A04(CobjetMotoHumain *b);
@@ -441,7 +441,7 @@ void func_8003031C(CobjetMotoHumain *b) {
             l = VecLength64(&b->m_step);
 
             e = d;
-            func_80023140(&e, l >> 3, 0x11);
+            VecScaleToLength(&e, l >> 3, 0x11);
             VecAddToV(&f, &b->m_state->m_pos, &e);
             VecCopyL(&b->m_nextState->m_pos, &f);
         }

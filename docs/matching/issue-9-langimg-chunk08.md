@@ -34,39 +34,39 @@ It's the game's own `asm` macro, `MULSHIFT(a, b, s)` in
 `include/mulshift.h`: an `asm` with the result and the temporary as
 early-clobber outputs and the three operands as plain `"r"` inputs. The
 `nop` before each `mult` (a load's delay) comes from the assembler.
-`func_80022FA4` matched with it as first written; copying the operands
+`VecCrossYShift` matched with it as first written; copying the operands
 into locals inside the macro made others worse. The macro is `volatile`
-(found in chunk_09), and with that `func_8002309C` matches too.
+(found in chunk_09), and with that `PlaneY26` matches too.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80021154` | matched | the rider's animation: 1216 instructions (groups 1f to 1h) |
-| `func_80022454` | matches | the rider's pose from the input: the angles' z in `zz`, reused later (group 1l) |
-| `func_80022A68` | matches | the pose held or blended (wave 4) |
-| `func_80022BA8` | matches | the pose's reset |
+| `RiderAnimRide` | matched | the rider's animation: 1216 instructions (groups 1f to 1h) |
+| `RiderAnimFromInput` | matches | the rider's pose from the input: the angles' z in `zz`, reused later (group 1l) |
+| `RiderAnimHold` | matches | the pose held or blended (wave 4) |
+| `RiderReset` | matches | the pose's reset |
 | `func_80022CCC`, `func_80022CD4`, `func_80022D04` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
-| `func_80022D20`, `func_80022D44`, `func_80022DE4` | match | a vector turned a quarter about y; turns about y and about the side |
-| `func_80022FA4` | matches | the cross product's y |
-| `func_80023004` | matches | a point's y on a plane through 0 (the normal passed by value) |
-| `func_8002309C` | matches | as `func_80023004` with 26 bits (once `MULSHIFT` was volatile) |
-| `func_80023140` | matches | a vector scaled to a length |
+| `VecPerpY`, `VecTurnSide`, `VecTurnLimited` | match | a vector turned a quarter about y; turns about y and about the side |
+| `VecCrossYShift` | matches | the cross product's y |
+| `PlaneY` | matches | a point's y on a plane through 0 (the normal passed by value) |
+| `PlaneY26` | matches | as `PlaneY` with 26 bits (once `MULSHIFT` was volatile) |
+| `VecScaleToLength` | matches | a vector scaled to a length |
 | `MotorInit` | matches | the motor's derived constants (group 1) |
 | `MotorWheelForce` | matches | a motor's curve: nested `MULSHIFT`s, and two `nop`s after the division (chunk_09) |
 | `MotorTorque` | parked | a motor's curve: the original holds the shift in one register for three multiplies |
 
-- **A sum into one variable.** `func_80023004` matched only with the sum
+- **A sum into one variable.** `PlaneY` matched only with the sum
   built in the result: `y = a + MULSHIFT(...); y = -((y << 12) / n.vy);`.
   Two products in two locals, or one expression, put the results in
   other registers.
-- **Field-by-field vector inlines.** `func_80022BA8` zeroes a local
+- **Field-by-field vector inlines.** `RiderReset` zeroes a local
   vector and copies it into the pose, twice; the original's stores (the
   first field off the struct's base, the others off a pointer to the
   vector) came from `VecZero` and `VecCopy` inlines that assign field by
   field. A chained `vx = vy = vz = 0` stores the last field first, and a
   struct copy loads all three fields.
-- **A parameter kept as a copy.** `func_80022DE4` clamps its 5th argument
+- **A parameter kept as a copy.** `VecTurnLimited` clamps its 5th argument
   into a local and then tests a copy of it in the argument's own register
   (`addu $t1, $s1` in a delay slot): `b = cb; if (b)`, with `cb` used in
   the shift.
@@ -77,7 +77,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 - **A flag's sense.** The turn's flag starts at 1 and is cleared by each
   turn; the original renormalizes when it's 0 (`bnez` past the call). The
   first draft had the sense backwards, which only the last branch showed.
-- **A conditional that GCC threads.** `func_80022A68` reads `m_0C` once,
+- **A conditional that GCC threads.** `RiderAnimHold` reads `m_0C` once,
   but its layout (the holding case first, the blend last) came from
   `if (p->m_0C || (...)) { if (!p->m_0C) ... }`, the second test
   removed by jump threading.
@@ -96,7 +96,7 @@ with `lh`. The second line's slope is stored twice, as the original
 does: `m->m_1C = (m->m_38 - m->m_40) << 12; m->m_1C /= m->m_34 -
 m->m_3C;`.
 
-## Wave 4, group 1: `func_80022A68`
+## Wave 4, group 1: `RiderAnimHold`
 
 From 52 off to matching in three steps:
 - **The frame's time read into a local** for the hold's end (`int now =
@@ -109,7 +109,7 @@ From 52 off to matching in three steps:
   (`tools/sweep.py dowhile`): it then comes before the epilogue's loads and
   goes into the first branch's jump delay slot, as the original.
 
-## Wave 5, group 1c: `func_80022454` written (parked)
+## Wave 5, group 1c: `RiderAnimFromInput` written (parked)
 
 The rider's pose from the input (never tried before): the lean and the
 speed blend the channel at 0x68, the input's angles make a matrix that
@@ -150,7 +150,7 @@ MULSHIFT(a << 12, 0x1AC, s)`) puts `y << 12` after it, as the original
 has it, but doesn't remove the copies. Declaration orders and `b = a =
 ...` changed nothing.
 
-## Wave 4, group 1f: `func_80021154` written (parked)
+## Wave 4, group 1f: `RiderAnimRide` written (parked)
 
 The last asm function of the chunk: the rider's animation while riding
 (the lean's channel at 0xA0 from the steering, the turning blend, the
@@ -192,7 +192,7 @@ doesn't change either (a sweep moving each declaration). The m_5C clamp
 puts its `-0x555` in a delay slot (ternaries, if chains and inline clamps
 all the same).
 
-### `func_80021154` again: the anims' pointer in `$fp`
+### `RiderAnimRide` again: the anims' pointer in `$fp`
 
 The original keeps `&an[2]` in `$fp` and spills the steering; the draft
 had it the other way round. Each branch of the lean's side setting all
@@ -203,7 +203,7 @@ instructions, 11 out of place and 399 differing (853 before). The idea came
 from the permuter (the two copies under a dummy `if`). Left: `in` and `lim`
 in `$s3`/`$s4` swapped, the copy of the m_60 sum, the m_5C clamp.
 
-### `func_80021154`: the saved registers
+### `RiderAnimRide`: the saved registers
 
 - **The `m_F4` clamp as an `if` chain on `lim`** (`if (x < -lim) y =
   -lim; else if (x <= lim) y = x; else y = lim;`): `lim` used in both
@@ -215,7 +215,7 @@ in `$s3`/`$s4` swapped, the copy of the m_60 sum, the m_5C clamp.
   m_60 sum and gives that sum the original's copy (`addu $a0, $v0`).
   5 runs out of place, 483 instructions differing, all temporaries.
 
-### `func_80021154`: 483 to 34 off
+### `RiderAnimRide`: 483 to 34 off
 
 - **One variable for `m_50`'s reads in the jump states.** The original
   reads `p->m_50` into `$a0` everywhere in the jump's states; `x2 =
@@ -242,7 +242,7 @@ in `$s3`/`$s4` swapped, the copy of the m_60 sum, the m_5C clamp.
   or a fresh one each move something else), the joint's x/y clamps'
   `$a1`/`$a2` swapped, and two loads near the end swapped.
 
-### `func_80021154`: 34 to 22 off (group 1g, again)
+### `RiderAnimRide`: 34 to 22 off (group 1g, again)
 
 The permuter (8000 iterations from the 34-off version) found a `do { }
 while (0)` around the joint's x limit (`if (px < p->m_12C) do { px =
@@ -250,7 +250,7 @@ p->m_12C; } while (0);`): the joint's x and y clamps take the original's
 `$a1`/`$a2`. `p->m_30 += gTimerFrameMs` or `p->m_110 + gTimerFrameMs` (for the
 two loads swapped near the end) were worse.
 
-### `func_80021154`: 22 off to matching (group 1h)
+### `RiderAnimRide`: 22 off to matching (group 1h)
 
 Four changes, each tried against the 22-off version in a scratch copy:
 
@@ -285,7 +285,7 @@ it but adds copies of the products (aligned, 31 instructions differ
 against 39 now). The permuter's best reuses `b` for the shift inside the
 macro's operands (`MULSHIFT(b, k, b = s)`), which isn't kept.
 
-## Group 1l: `func_80022454`, 351 off (189 aligned) to 12 (11 aligned)
+## Group 1l: `RiderAnimFromInput`, 351 off (189 aligned) to 12 (11 aligned)
 
 Each step below, measured on its own against the others kept:
 
@@ -333,7 +333,7 @@ first `&m` the pseudo the later call uses, and `pa` keeps `&a` in
 with the first `&m` by CSE (39). The original also copies `st` into
 `$a3` for the angles' z (`SVecSet08`), here stored from `$s7`.
 
-## Group 1l, second pass: `func_80022454`, 12 to 8 off
+## Group 1l, second pass: `RiderAnimFromInput`, 12 to 8 off
 
 - **The calls through inlines.** `func_80022CD4(&m, &ang)` through a
   one-call inline (`Mat08`) passes `&m` straight (`addiu $a0, $sp,
@@ -419,7 +419,7 @@ The chunk builds with split addresses (its `_CFLAGS` empty, against
 langimg's `-mno-split-addresses`). `MotorTorque` with
 `-mno-split-addresses`, `-fmove-all-movables`, `-fno-gcse` and the other
 flags tried for chunk_05 and chunk_07: 37 aligned in each, as now
-(`func_80021154`, matched, needs the split).
+(`RiderAnimRide`, matched, needs the split).
 
 ## Group 1am: `MotorTorque` (37 to 34 aligned)
 

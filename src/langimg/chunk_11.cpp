@@ -21,8 +21,8 @@ int MotoShiftUp(CobjetMotoHumain *b);
 int MotoShiftDown(CobjetMotoHumain *b);
 void MotoMatchEngineSpeed(CobjetMotoHumain *b);
 void MotoGearbox(CobjetMotoHumain *b);
-void func_80023004(Vector3 *v, Vector3 n);
-void func_80023140(Vector3 *v, int len, int shift);
+void PlaneY(Vector3 *v, Vector3 n);
+void VecScaleToLength(Vector3 *v, int len, int shift);
 void MotoSpeedTimers(CobjetMotoHumain *b);
 extern int D_800C4D18[], D_800C4D24[]; // two 10-byte texts
 void *memcpy(void *d, const void *s, unsigned int n);
@@ -39,7 +39,7 @@ int MotoInNeutral(CobjetMotoHumain *b);
 void MotoEngageClutch(CobjetMotoHumain *b);
 int MotoDriveForce(CobjetMotoHumain *b);
 void MotoLimitDrive(CobjetMotoHumain *b, short *ratio);
-void func_8002309C(Vector3 *v, Vector3 n);
+void PlaneY26(Vector3 *v, Vector3 n);
 int sprintf(char *s, const char *f, ...);
 }
 
@@ -660,8 +660,8 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
                     VecCopyL(&u, &z);
                 }
                 VecShl(&u, 14);
-                func_8002309C(&n, u);
-                func_80023140(&n, b->m_drive, 26);
+                PlaneY26(&n, u);
+                VecScaleToLength(&n, b->m_drive, 26);
                 VecAdd(&b->m_2F4, &n);
             }
         }
@@ -801,13 +801,13 @@ void func_80029248(CobjetMotoHumain *b, int x, int y) {
         VecCopy(&n, &b->m_frontNormal);
     }
     VecShr(&dir, 14);
-    func_80023004(&dir, n);
+    PlaneY(&dir, n);
     {
         int r = MULSHIFT(b->m_speed / (b->m_topSpeed / 4096), 0xCCC, 12);
         int g;
 
         b->m_drive = g = MULSHIFT(f, 0x1000 - r, 12);
-        func_80023140(&dir, g, 12);
+        VecScaleToLength(&dir, g, 12);
     }
     VecAdd(&b->m_2F4, &dir);
 }

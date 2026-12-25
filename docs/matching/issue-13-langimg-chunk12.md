@@ -48,7 +48,7 @@ The definition returns its first argument, and declared so (as in
 `cobjet.h`) the last copy's registers came out swapped. The call goes
 through `VecSubToV`, a `void` declaration of the same symbol
 (`__asm__("VecSubTo")`), so the header and the definition stay as
-they are. The same for `func_80022D20`, which only this file calls,
+they are. The same for `VecPerpY`, which only this file calls,
 declared `void` here: `func_8002A268` went from 31 off to 24.
 
 ## Sixth pass

@@ -239,7 +239,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 
 ### Second batch
 
-- `func_80031500`: 244 -> 241 aligned, `func_80022D20` called through a
+- `func_80031500`: 244 -> 241 aligned, `VecPerpY` called through a
   `void` alias (`func_80022D20_void`; chunk_08 defines it returning its
   output, and this call doesn't use it). Found with `tools/sweep.py ret`.
   `dowhile` and `swap` sweeps after it find nothing better.

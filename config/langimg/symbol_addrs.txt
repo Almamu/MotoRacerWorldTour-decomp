@@ -1417,6 +1417,24 @@ RacePanelSetLapTime = 0x80082FA8; // type:func
 RacePanelUpdateRow = 0x80083078; // type:func
 gRacePanel = 0x800C89F4;
 
+// The rider's animation and the bike's vector helpers (chunk_08): the rider's
+// pose while riding, from the input, or held (chunk_39 runs them on the bike's
+// pose at 0x3EC), and the vector functions the bike's physics (chunks 09-16)
+// share: a vector turned a quarter about y, nudged to its side or turned by a
+// limited angle, the y of a cross product, a vector's y on a plane through 0
+// (4.12 or 26 fraction bits), a vector scaled to a length. Plain names
+RiderAnimRide = 0x80021154; // type:func
+RiderAnimFromInput = 0x80022454; // type:func
+RiderAnimHold = 0x80022A68; // type:func
+RiderReset = 0x80022BA8; // type:func
+VecPerpY = 0x80022D20; // type:func
+VecTurnSide = 0x80022D44; // type:func
+VecTurnLimited = 0x80022DE4; // type:func
+VecCrossYShift = 0x80022FA4; // type:func
+PlaneY = 0x80023004; // type:func
+PlaneY26 = 0x8002309C; // type:func
+VecScaleToLength = 0x80023140; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

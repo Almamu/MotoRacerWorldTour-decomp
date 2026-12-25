@@ -33,9 +33,9 @@ void func_80031500(CobjetMotoHumain *b);
 // The definition (chunk_68) returns d; declared so, MotoMove's last
 // copy gets its registers swapped.
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-void func_80022D20(Vector3 *out,
-                   Vector3 *in); // returns out (chunk_08), declared void as this file saw it
-void func_80023140(Vector3 *v, int len, int shift);
+void VecPerpY(Vector3 *out,
+              Vector3 *in); // returns out (chunk_08), declared void as this file saw it
+void VecScaleToLength(Vector3 *v, int len, int shift);
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))

@@ -43,7 +43,7 @@ void MotoEngageClutch(CobjetMotoHumain *b);
 void MotoMatchEngineSpeed(CobjetMotoHumain *b);
 int MotoForwardSpeed(CobjetMotoHumain *b, int a);
 void func_80026164(CobjetMotoHumain *b, Vector3 *dir, int turn);
-int func_80022FA4(Vector3 *a, Vector3 *b, int s);
+int VecCrossYShift(Vector3 *a, Vector3 *b, int s);
 void MotoUpdateSpeed(CobjetMotoHumain *b);
 void func_800630D8(CobjetMotoHumain *b);
 // d = s / k (returns d; declared void as this file saw it)
@@ -352,7 +352,7 @@ void func_80026164(CobjetMotoHumain *b, Vector3 *dir, int turn) {
                 s = -400;
             }
         }
-        if (dir && func_80022FA4(&b->m_330, &b->m_velocity, 26) > 0) {
+        if (dir && VecCrossYShift(&b->m_330, &b->m_velocity, 26) > 0) {
             s = -s;
         }
         if (IABS(b->m_F2) < IABS(s)) {
