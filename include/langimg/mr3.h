@@ -76,7 +76,9 @@ struct CModuleMr3 : CModuleKeep {
     void *m_3B8; // an array, by entry (chunk_32's Cam32)
     SVECTOR m_3BC, m_3C4, m_3CC, m_3D4;
     short m_3DC, m_3DE; // the two fonts' indices (chunk_37)
-    int m_3E0, m_3E4, m_3E8;
+    int m_3E0;
+    void *m_3E4; // chunk_40's models by detail (Lod40)
+    int m_3E8;
     Track *m_3EC; // the track (TrackReset)
     int m_3F0, m_3F4;
     int m_3F8[2];

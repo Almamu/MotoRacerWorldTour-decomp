@@ -5,6 +5,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
 #include "langimg/race.h"
+#include "langimg/mr3.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -257,21 +258,6 @@ void func_800614C0(Ply40 *p, int i);
 void func_80061510(Ply40 *p, Cobjet *o);
 void func_80061540(Cobjet *o, int n, int *parts);
 void func_800623DC(Ply40 *p);
-struct St52C40 {
-    u8 m_00[0x52C];
-    int m_52C;
-};
-struct Run40 {
-    u8 m_00[0x10];
-    St52C40 *m_10;
-};
-struct Game40 {
-    u8 m_00[0x378];
-    Run40 *m_378;
-    u8 m_37C[0x70];
-    Track *m_3EC;
-};
-extern Game40 *gRace;
 extern short gAcosTable[]; // angles by cosine
 void func_80036850(void *a);
 // VecSubTo returns its destination; func_80062440 was built against a void declaration
@@ -415,54 +401,15 @@ struct Obj40d {
     u8 m_47;
     int m_48; // its colour
 };
-// A player (0x568 bytes) as BikeDraw sees it
-struct Bk40 {
-    union {
-        struct {
-            unsigned m_b0 : 1;
-            int m_kind : 5;
-        } m_bits;
-        u8 m_00b[2];
-    };
-    u8 m_04[4];
-    u16 m_08;
-    short m_0A;
-    u8 m_0C[0x24];
-    Obj40d *m_30;
-    u8 m_34[0xC];
-    s8 m_40;
-    u8 m_41[0x263];
-    MATRIX m_2A4;
-    u8 m_2C4[0x64];
-    Anim m_328; // its animation
-    u8 m_360[0x7C];
-    s8 m_3DC;
-    u8 m_3DD[0x18B];
-};
-struct Race40d {
-    int m_00;
-    u8 m_04[4];
-    int m_08;
-    u8 m_0C[0x2DC];
-    Bk40 m_2E8[5];
-    u8 m_1DF0[0x34];
-    s8 m_1E24;
-    u8 m_1E25[6];
-    s8 m_1E2B;
-};
 struct Lod40 {
     u8 m_00[0x290];
     int m_290[1][2];
     Anim40 m_298[2][2];
 };
-struct Gm40 {
-    u8 m_00[0x304];
-    int m_304; // the shadows on
-    u8 m_308[0x70];
-    Race40d *m_378;
-    u8 m_37C[0x68];
-    Lod40 *m_3E4;
-};
+// An entry's bike as BikeDraw reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX),
+// and the module's models by detail (mr3.h's CModuleMr3::m_3E4)
+#define BIKE40(e) ((Obj40d *)(e)->m_bike)
+#define LOD40(o) ((Lod40 *)(o)->m_3E4)
 struct Spr40 {
     int m_00;
     int m_04;
@@ -476,22 +423,22 @@ extern int gReplayPathPlayed;
 extern int D_800CC2A8[]; // the clut, read as an array
 int ReplayPathHasFrames(int *t);
 void func_8007F000(Spr40 *s);
-void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw);
+void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int mode, int draw);
 }
 
-static inline int Kind40(Bk40 *b) {
+static inline int Kind40(RaceEntry *b) {
     int k = b->m_bits.m_kind;
 
     return k;
 }
 
-static inline Bk40 *Player40(Race40d *r, int i) {
-    Bk40 *e;
+static inline RaceEntry *Player40(Race *r, int i) {
+    RaceEntry *e;
 
     if (i < 0) {
         e = 0;
     } else {
-        e = &r->m_2E8[i];
+        e = &r->m_entries[i];
     }
     return e;
 }
@@ -506,11 +453,11 @@ static inline void IdentMat40(MATRIX *m) {
     m->m[2][0] = m->m[2][1] = m->t[2] = 0;
 }
 
-static inline int Colour40(Gm40 *p, Bk40 *b) {
+static inline int Colour40(CModuleMr3 *p, RaceEntry *b) {
     int c = 0x808080;
 
-    if ((unsigned int)(p->m_378->m_08 - 5) < 2) {
-        int k = func_80063A30((Obj40 *)b->m_30) & 7;
+    if ((unsigned int)(p->m_race->m_08 - 5) < 2) {
+        int k = func_80063A30((Obj40 *)b->m_bike) & 7;
 
         switch (k) {
         case 7:
@@ -550,9 +497,9 @@ static inline Anim40 *Anims40(Anim40 (*a)[2], int s) {
 // Registers only: D_800CC2A8's value and 0x9E swap $v1 and $a0 (4 off).
 /* A bike drawn: its animation through its pointer to member (twice with a
  * shadow), or its model alone. */
-void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw) {
+void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int mode, int draw) {
     int on = 1;
-    Anim *a = &b->m_328;
+    Anim *a = (Anim *)b->m_328;
     int f, n, kind, lod;
 
     gAnimDrawByKind[1] = p->m_304 ? &Anim::DrawKind1 : &Anim::DrawKind1Lit;
@@ -561,16 +508,16 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
     kind = Kind40(b);
     lod = 0;
     if (kind == 3) {
-        Race40d *r;
+        Race *r;
 
         do {
-            r = p->m_378;
+            r = p->m_race;
         } while (0);
         on = 0;
-        if (b == Player40(r, r->m_1E2B)) {
-            if (ReplayPathHasFrames(&gReplayPathPlayed) || b->m_00b[1] == kind) {
-                r = p->m_378;
-                if ((r->m_00 & 0x100) || (r->m_00 == 2 && Player40(r, r->m_1E24)->m_40 >= 0)) {
+        if (b == Player40(r, r->m_1E2B[0])) {
+            if (ReplayPathHasFrames(&gReplayPathPlayed) || b->m_flagBytes[1] == kind) {
+                r = p->m_race;
+                if ((r->m_00 & 0x100) || (r->m_00 == 2 && Player40(r, r->m_1E24[0])->m_lap >= 0)) {
                     on = 1;
                 }
             }
@@ -580,7 +527,7 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
         MATRIX out, r1, m6;
         Vector3 d;
 
-        r1 = *b->m_30->m_34;
+        r1 = *BIKE40(b)->m_34;
         m6 = *(MATRIX *)((u8 *)eye + 0x60);
         MatMul(&m6, &r1, &out);
         {
@@ -593,7 +540,7 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
         VecRotateGte(&d, (Vector3 *)out.t);
         VecMulFix((Vector3 *)out.t, 0x100);
         if (Kind40(b) == 1) {
-            if (p->m_378->m_00 & 0xA8) {
+            if (p->m_race->m_00 & 0xA8) {
                 mode = 2;
             } else {
                 mode = 3;
@@ -602,8 +549,8 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
         if ((unsigned int)(mode - 2) < 2) {
             int sel = mode == 2;
 
-            AnimSetModel(a, (AnimModel *)p->m_3E4->m_290[lod][sel]);
-            func_80061484(Anims40(p->m_3E4->m_298, sel), n, f);
+            AnimSetModel(a, (AnimModel *)LOD40(p)->m_290[lod][sel]);
+            func_80061484(Anims40(LOD40(p)->m_298, sel), n, f);
             a->m_clutAdd = f;
             IdentMat40(&r1);
             AnimPoseMatrices(a, &r1);
@@ -621,7 +568,7 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
                 D_800CBCA4 = D_800CC2A8[0];
                 spr = (Spr40 *)&D_800CBCA0;
                 if (p->m_304) {
-                    D_800CBCB4 = b->m_30->m_34;
+                    D_800CBCB4 = BIKE40(b)->m_34;
                     func_8007F000(spr);
                 }
                 if (a->m_34) {
@@ -668,9 +615,9 @@ void BikeDraw(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int dr
             D_800C8904 = 0;
             i = lod * 2 + mode;
             c = Colour40(p, b);
-            b->m_30->m_48 = c;
-            b->m_30->m_47 = f;
-            o = b->m_30;
+            BIKE40(b)->m_48 = c;
+            BIKE40(b)->m_47 = f;
+            o = BIKE40(b);
             D_800C88FC = o->m_47 << 24;
             func_8007C354(gModels->m_items[o->m_38[i]], o->m_34);
         }
@@ -814,10 +761,10 @@ void func_80062440(Ply40 *b) {
     func_80036850(b->m_190);
     m = b->m_30;
     if (*(s8 *)&m->m_59) {
-        Game40 *g = gRace;
+        CModuleMr3 *g = gRace;
 
         ok = 0;
-        if (g->m_378->m_10->m_52C == 5) {
+        if (g->m_race->m_10->m_state == 5) {
             VecCopyL40(&m->m_64, &b->m_548);
             *(Rot40 *)b->m_30->m_70 = b->m_554;
             if (!b->m_540) {
@@ -998,7 +945,7 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
     s -= dv;
     t += dv;
     k = 0xAAA;
-    if (gRace->m_378->m_10->m_52C == 3 || gRace->m_378->m_10->m_52C == 7) {
+    if (gRace->m_race->m_10->m_state == 3 || gRace->m_race->m_10->m_state == 7) {
         k = 0xE00;
     }
     if (dv > 0 && !hit) {
