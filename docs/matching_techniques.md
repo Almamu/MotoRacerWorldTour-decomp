@@ -465,6 +465,20 @@ interpolated shorts) matched with the first five products in locals and
 the last three in their stores (Group 5ad, from a permuter hint that
 inlined one).
 
+When the original computes an address for each small struct a run of
+stores fills (`w + i*60 + 0x28`, `+ 0x34`, `+ 0x40`, each its own
+register, before any store), the stores went through an inline taking
+the struct's address (`SetPl65(&w->m_28[i][k], x, y, z)`): each call's
+pointer argument is a pseudo of its own, where plain field stores share
+one row base. A value read back from the struct it was just stored in
+can matter too: from a local `r = ratan2(...) * 2`, GCC folds
+`(r / 2) & 0xFFF` into the raw angle; written `p->m_38 = ratan2(...) *
+2;` and indexed by `(p->m_38 / 2) & 0xFFF`, it keeps the doubled value
+and gives the original's `sll 1`, `andi 0x3FFC`. **Case:** chunk_65's
+`func_800939CC` (80 aligned to 0, Group 5ae; chunk_06's matched
+`func_8001DA44` sets the same planes this way). Look for the same code
+already matched elsewhere in the game: its shape is often the answer.
+
 **A junk assignment from the permuter can point at a statement split.**
 In chunk_60c's `func_8008A91C` the permuter's best, `pk[1] = par = c0 |
 code << 24` (an unrelated variable), only made the or's value a pseudo of

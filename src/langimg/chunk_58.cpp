@@ -562,12 +562,12 @@ void func_80085C28(Set58 *o);
 \
         (p)[0] = 0x02000000; \
         bank = D_800B8868 << 8; \
-        (p)[1] = 0xE3000000 | ((x) & 0x3FF) | ((((y) + bank) & 0x3FF) << 10); \
-        (p)[2] = 0xE4000000 | (((x) + (w)) & 0x3FF) | ((((y) + (h) + bank) & 0x3FF) << 10); \
+        (p)[1] = 0xE3000000 | ((((y) + bank) & 0x3FF) << 10) | ((x) & 0x3FF); \
+        (p)[2] = 0xE4000000 | ((((y) + (h) + bank) & 0x3FF) << 10) | (((x) + (w)) & 0x3FF); \
     } while (0)
 
 #ifdef NON_MATCHING
-// The start lights' packets and sprites in the original's order and shape, the constants in its saved registers; left: the original reloads the packet pointer before each link (GCC keeps it in a register, not treating the packets' stores as aliasing it), the draw areas' two words or'ed in another order, and the images' base and 5 in swapped saved registers (424 off, 196 with stack offsets and branch targets left out).
+// The start lights' packets and sprites in the original's order and shape, the constants in its saved registers; left: the original reloads the packet pointer before each link (GCC keeps it in a register, not treating the packets' stores as aliasing it), and the images' base and 5 in swapped saved registers (161 off, 101 aligned; the draw areas' words with their y part before x, as chunk_52's func_800798FC writes them, from 119).
 void func_80085C28(Set58 *o) {
     if (o->m_24 != 11) {
         RECT r;

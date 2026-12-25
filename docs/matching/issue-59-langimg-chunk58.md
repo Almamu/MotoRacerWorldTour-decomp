@@ -350,3 +350,22 @@ and `free` declarations went (`psyq.h` has them).
   products into locals before the stores, and the second pair's last
   three in the stores, where the scheduler starts each multiply after the
   stores before it.
+
+## Group 5ae
+
+- `func_80085C28` 119 to 101 aligned: the draw areas' words written
+  with their y part before x (`0xE3000000 | (((y + bank) & 0x3FF) << 10)
+  | (x & 0x3FF)`, as chunk_52's `func_800798FC` has them). Its link reads
+  the packet pointer through two copies of it (`$t3` for the link, `$v1`
+  for the advance); the global reread for the link is the original's
+  length (458) but reloads it (101), and an inline for the link or for
+  the whole area (returning `p + 3`) is 109 to 131.
+- `func_800865B4` (84 aligned): the products in their stores (`tx = x -
+  ((sx * o->m_04) >> 12)`, either or both) are 99 to 112; the centre's
+  two shorts read into locals first, or `tx`/`ty` split, no change.
+- `func_800865B4` (84 aligned; base score 3040): a 35-minute `-j1` run
+  (17,600 iterations, best 2465) found only noise: `tx` computed through a
+  `char` (truncating it, so invalid) and the second line's `x` split
+  (`x = ...->m_18; x = o->m_14 + x;`, 83 aligned alone, not kept). With
+  `tx` computed right after `x` in an `int`: 85. The `do { } while (0)`
+  around `m.m[0][0] = sx;` dropped, which scored better: 99 aligned.

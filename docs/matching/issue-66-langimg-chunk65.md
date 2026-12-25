@@ -101,7 +101,7 @@ other functions are the same with it or without).
 | `func_80093150` | matches | the rear-view mirror drawn (group 5, wave 5) |
 | `func_800937F8` | matches | faces of three points |
 | `func_800938D0` | matches | faces of four points |
-| `func_800939CC` | parked | a view's planes: addresses and registers |
+| `func_800939CC` | matches | a view's planes (Group 5ae) |
 | `func_80093C80` | matches | a camera's projection |
 | `func_80093DA0` | matches | a triangle subdivided (wave 2) |
 | `func_80093FFC` | matches | a quadrangle subdivided (wave 2) |
@@ -429,3 +429,22 @@ move it.
   functions for hand-written. Not tried further. `func_80093150`'s `do { }
   while (0)` around the face loop: not tried (16 off without, by the wave 8
   notes).
+
+## Group 5ae
+
+- `func_800939CC` matched, from 102 off (80 aligned), by hand. Two
+  changes: the five planes set through an inline taking the plane's
+  address and its three components (chunk_06's `VecSet`, which sets the
+  same two angle planes in `func_8001DA44`), and the angle read back from
+  the projection after its store (`p->m_38 = ratan2(...) * 2;` then `j =
+  (p->m_38 / 2) & 0xFFF;`, as chunk_06 reads `m_38`). The inline alone,
+  with the view's `m_A0` store moved after the division, is 2 off: GCC
+  then computes each plane's address from the view and `i` on its own
+  (the original's `$t2`, `$t3`, `$t5` and the two copies of the row's
+  base), where field stores share one row base. The last two were the
+  angle's index: the original's `sll 1` and `andi 0x3FFC` from the
+  doubled angle is `((x / 2) & 0xFFF) * 4` with `x` not known to be
+  `r * 2`; from the local `r` GCC folds the `/ 2` into the `* 2` and
+  indexes from the raw angle (`andi 0xFFF`, `sll 2`), and `r & 0xFFF`
+  (the parked C's) indexes the table at the doubled angle, another entry.
+  The `do { } while (0)` around the second plane's first store is gone.
