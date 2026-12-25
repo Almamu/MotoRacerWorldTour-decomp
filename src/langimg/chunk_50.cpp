@@ -1,11 +1,6 @@
 #include "common.h"
 #include "mulshift.h"
-
-struct Vec50 {
-    int x;
-    int y;
-    int z;
-};
+#include "langimg/vecmath.h"
 
 struct SVec50 {
     short x;
@@ -24,7 +19,7 @@ struct Vt50 {
 
 struct Src50 {
     u8 m_00[0x14];
-    Vec50 *m_14;
+    Vector3 *m_14;
     SVec50 *m_18;
 };
 
@@ -42,8 +37,8 @@ struct Obj50 {
     int m_38;
     u8 m_3C[4];
     u8 *m_40;
-    Vec50 m_44;
-    Vec50 m_50;
+    Vector3 m_44;
+    Vector3 m_50;
     u8 m_5C[0x18];
     SVec50 m_74;
     SVec50 m_7C;
@@ -58,7 +53,7 @@ struct Node50 {
     struct Node50 *m_00;
     struct Node50 *m_04;
     u8 m_08[0xC];
-    Vec50 *m_14;
+    Vector3 *m_14;
     SVec50 *m_18;
 };
 // A subclass between two track nodes: the halves of its ends' differences
@@ -81,22 +76,16 @@ static inline void Halve50(SVec50 *v) {
     v->z = z >> 1;
 }
 
-struct Mat50 {
-    short m[3][3];
-    short pad;
-    Vec50 t;
-};
-
 // A subclass that follows the track
 struct Trk50 {
     u8 m_00[0x28];
     Node50 *m_28;
     Node50 *m_2C;
     u8 m_30[8];
-    Vec50 m_38; // its direction
+    Vector3 m_38; // its direction
     u8 m_44[0x18];
-    Vec50 m_5C;
-    Vec50 m_68;
+    Vector3 m_5C;
+    Vector3 m_68;
     u8 m_74[0x20];
     int m_94;
 };
@@ -193,11 +182,7 @@ Obj50 *func_80074D30(Obj50 *o);
 void func_80074D78(Obj50 *o, int f);
 void func_80075058(Obj50 *o);
 Obj50 *func_80075440(void);
-Vec50 *VecSubTo(Vec50 *d, Vec50 *a, Vec50 *b);
-int VecEqual(Vec50 *a, Vec50 *b);
-Mat50 *MatLookAt(Mat50 *m, Vec50 *a, Vec50 *b);
-void VecShr(Vec50 *v, int s);
-void func_80075468(Trk50 *o, Mat50 *out, Vec50 *a, Vec50 *b);
+void func_80075468(Trk50 *o, MATRIX *out, Vector3 *a, Vector3 *b);
 void func_800758F4(Trk50 *o);
 void func_80076390(Obj50 *o);
 void func_80076420(Obj50 *o);
@@ -210,14 +195,14 @@ Obj50 *func_800765B4(Obj50 *o);
 void func_80076600(Obj50 *o, int f);
 }
 
-static inline void VecCopyL50(Vec50 *d, Vec50 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopyL50(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 Obj50 *func_80075440(void) {
@@ -225,21 +210,21 @@ Obj50 *func_80075440(void) {
 }
 
 /* A matrix looking from a to b (or along the last direction). */
-void func_80075468(Trk50 *o, Mat50 *out, Vec50 *a, Vec50 *b) {
-    Vec50 z;
-    Vec50 d;
-    Vec50 *pz = &z;
-    Vec50 *pd = &d;
+void func_80075468(Trk50 *o, MATRIX *out, Vector3 *a, Vector3 *b) {
+    Vector3 z;
+    Vector3 d;
+    Vector3 *pz = &z;
+    Vector3 *pd = &d;
 
-    pz->x = 0;
-    pz->y = 0;
-    pz->z = 0;
+    pz->vx = 0;
+    pz->vy = 0;
+    pz->vz = 0;
     VecSubTo(pd, b, a);
     if (VecEqual(pd, pz)) {
         VecCopyL50(&d, &o->m_38);
     }
     if (!VecEqual(pd, pz)) {
-        Mat50 m;
+        MATRIX m;
 
         MatLookAt(&m, pz, pd);
         *out = m;
@@ -255,10 +240,10 @@ struct Mov50 {
     u8 m_14[0x14];
     Node50 *m_28; // the track node it leaves
     u8 m_2C[0x18];
-    Vec50 m_44; // the position it moves to
-    Vec50 m_50; // its position
-    Vec50 m_5C; // the curve's directions at its two ends (func_800758F4)
-    Vec50 m_68;
+    Vector3 m_44; // the position it moves to
+    Vector3 m_50; // its position
+    Vector3 m_5C; // the curve's directions at its two ends (func_800758F4)
+    Vector3 m_68;
     SVec50 m_74; // the turn it moves to
     SVec50 m_7C; // its turn
     SVec50 m_84; // the turn's at its two ends (func_80075A1C)
@@ -270,12 +255,8 @@ struct Mov50 {
     int m_98;
 };
 extern "C" {
-int VecNotEqual(Vec50 *a, Vec50 *b);
-Vec50 *VecSub(Vec50 *v, Vec50 *a);
-Vec50 *VecAddTo(Vec50 *d, Vec50 *a, Vec50 *b);
-Vec50 *VecAdd(Vec50 *v, Vec50 *a);
-void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a);
-void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node50 *k);
+void func_80075588(Mov50 *o, Vector3 *v, SVec50 *a);
+void func_80075BEC(Mov50 *o, Vector3 *p0, Vector3 *p1, SVec50 *a0, SVec50 *a1, Node50 *k);
 }
 
 #ifdef NON_MATCHING
@@ -289,20 +270,20 @@ void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node5
 // isn't taken from the compare before it (ours loads a->x again in the compare's delay slot).
 /* The object's next position, m_10 of the way from its position to v, and the same for its turn
  * to a (the flags at 0x94 and 0x98 marked). */
-void func_80075588(Mov50 *o, Vec50 *v, SVec50 *a) {
+void func_80075588(Mov50 *o, Vector3 *v, SVec50 *a) {
     if (VecNotEqual(v, &o->m_50)) {
-        Vec50 d;
-        Vec50 p;
-        Vec50 q;
+        Vector3 d;
+        Vector3 p;
+        Vector3 q;
 
         d = o->m_50;
         VecSub(v, &d);
         {
             int k = o->m_10;
 
-            p.x = MULSHIFT(k, v->x, 16);
-            p.y = MULSHIFT(k, v->y, 16);
-            p.z = MULSHIFT(k, v->z, 16);
+            p.vx = MULSHIFT(k, v->vx, 16);
+            p.vy = MULSHIFT(k, v->vy, 16);
+            p.vz = MULSHIFT(k, v->vz, 16);
         }
         VecAddTo(&q, &o->m_50, &p);
         VecCopyL50(&o->m_44, &q);
@@ -369,11 +350,11 @@ void func_800758F4(Trk50 *o) {
     Node50 *a = o->m_28;
     Node50 *b = o->m_2C;
     Node50 *c = b->m_00;
-    Vec50 p0;
-    Vec50 p1;
-    Vec50 p2;
-    Vec50 p3;
-    Vec50 t;
+    Vector3 p0;
+    Vector3 p1;
+    Vector3 p2;
+    Vector3 p3;
+    Vector3 t;
 
     VecCopyL50(&p0, a->m_04->m_14);
     VecCopyL50(&p1, a->m_14);
@@ -438,11 +419,11 @@ void func_80075A1C(Seg50 *o) {
 // take $t7/$s7 (o and the blend weights then move one register up).
 /* The object's next position and turn on the curve from p0 to p1 (and a0 to a1), m_10 of the way
  * along: the cubic Hermite blend of the ends and the directions at them (27-bit fractions). */
-void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node50 *k) {
+void func_80075BEC(Mov50 *o, Vector3 *p0, Vector3 *p1, SVec50 *a0, SVec50 *a1, Node50 *k) {
     Node50 *na = o->m_28->m_04;
     Node50 *nb;
-    Vec50 pa;
-    Vec50 pb;
+    Vector3 pa;
+    Vector3 pb;
     SVec50 sa;
     SVec50 sb;
     int h00, h01, h10, h11;
@@ -465,22 +446,22 @@ void func_80075BEC(Mov50 *o, Vec50 *p0, Vec50 *p1, SVec50 *a0, SVec50 *a1, Node5
         h11 = ttt - tt;
     }
     {
-        Vec50 r;
-        Vec50 a, b, c, d;
-        Vec50 s3, s2, s1;
+        Vector3 r;
+        Vector3 a, b, c, d;
+        Vector3 s3, s2, s1;
 
-        a.x = MULSHIFT(p0->x, h00, 27);
-        a.y = MULSHIFT(p0->y, h00, 27);
-        b.x = MULSHIFT(p1->x, h01, 27);
-        b.y = MULSHIFT(p1->y, h01, 27);
-        a.z = MULSHIFT(p0->z, h00, 27);
-        c.x = MULSHIFT(o->m_5C.x, h10, 27);
-        c.y = MULSHIFT(o->m_5C.y, h10, 27);
-        b.z = MULSHIFT(p1->z, h01, 27);
-        d.x = MULSHIFT(o->m_68.x, h11, 27);
-        d.y = MULSHIFT(o->m_68.y, h11, 27);
-        c.z = MULSHIFT(o->m_5C.z, h10, 27);
-        d.z = MULSHIFT(o->m_68.z, h11, 27);
+        a.vx = MULSHIFT(p0->vx, h00, 27);
+        a.vy = MULSHIFT(p0->vy, h00, 27);
+        b.vx = MULSHIFT(p1->vx, h01, 27);
+        b.vy = MULSHIFT(p1->vy, h01, 27);
+        a.vz = MULSHIFT(p0->vz, h00, 27);
+        c.vx = MULSHIFT(o->m_5C.vx, h10, 27);
+        c.vy = MULSHIFT(o->m_5C.vy, h10, 27);
+        b.vz = MULSHIFT(p1->vz, h01, 27);
+        d.vx = MULSHIFT(o->m_68.vx, h11, 27);
+        d.vy = MULSHIFT(o->m_68.vy, h11, 27);
+        c.vz = MULSHIFT(o->m_5C.vz, h10, 27);
+        d.vz = MULSHIFT(o->m_68.vz, h11, 27);
         VecAddTo(&s1, &a, &b);
         VecAddTo(&s2, &s1, &c);
         VecAddTo(&s3, &s2, &d);

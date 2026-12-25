@@ -2,6 +2,13 @@
 #include "mulshift.h"
 #include "psyq.h"
 #include "gte.h"
+#include "langimg/vecmath.h"
+
+void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+
+// Codegen: these match only declared void (their results unused;
+// vecmath.h returns the vector)
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
 /* Lists, a table of entries, and their counts (docs/matching/issue-48-langimg-chunk47.md) */
 
@@ -27,21 +34,18 @@ struct Node47 {
     Node47 *m_00;
     int m_04;
 };
-struct Vec47 {
-    int vx, vy, vz;
-};
 // Five positions, the newest last, and the differences between them
 struct Hist47 {
-    Vec47 m_00;
-    Vec47 m_0C;
-    Vec47 m_18;
-    Vec47 m_24;
-    Vec47 m_30;
+    Vector3 m_00;
+    Vector3 m_0C;
+    Vector3 m_18;
+    Vector3 m_24;
+    Vector3 m_30;
 };
 // A replay frame: a value, a position and an angle
 struct Frame47 {
     int m_00;
-    Vec47 m_04;
+    Vector3 m_04;
     SVECTOR m_10;
 };
 // A replay's recorder: its bit stream, and the positions' and angles'
@@ -95,8 +99,8 @@ struct SinCos47 {
 };
 struct Cam47 {
     u8 m_00[8];
-    Vec47 m_08;
-    Vec47 m_14;
+    Vector3 m_08;
+    Vector3 m_14;
     u8 m_20[0x1C];
 };
 // What D_800D11D0 holds, as far as it's used here
@@ -107,8 +111,8 @@ struct World47 {
     Cam47 m_1C0C[3];
     u8 m_1CC0[0x10];
     Cam47 *m_1CD0;
-    Vec47 *m_1CD4; // the listener's position
-    Vec47 *m_1CD8; // and the point it faces
+    Vector3 *m_1CD4; // the listener's position
+    Vector3 *m_1CD8; // and the point it faces
     u8 m_1CDC[0x1A];
     short m_1CF6;
     int m_1CF8;
@@ -123,9 +127,9 @@ struct Mdl47 {
     u8 m_5D;
     u8 m_5E;
     u8 m_5F[5];
-    Vec47 m_64;
+    Vector3 m_64;
     u8 m_70[0x14];
-    Vec47 m_84;
+    Vector3 m_84;
     u8 m_90[0x98];
     int m_128;
     u8 m_12C[0x2C];
@@ -148,10 +152,10 @@ struct Bk47 {
     u8 m_18A[0xD2];
     int m_25C;
     u8 m_260[4];
-    Vec47 m_264;
+    Vector3 m_264;
     u8 m_270[4];
     int m_274;
-    Vec47 m_278;
+    Vector3 m_278;
     u8 m_284[0x7C];
     u8 m_300;
     u8 m_301;
@@ -213,9 +217,7 @@ void func_80096C14(void *d, void *s);
 void func_800153FC(int v);
 void func_80012120(void *c, int v);
 void func_8006F21C(Ent47 *e);
-void VecAddTo(Vec47 *d, Vec47 *a, Vec47 *b);
-void VecSubTo(Vec47 *d, Vec47 *a, Vec47 *b);
-void func_80070A40(Hist47 *h, Vec47 *v);
+void func_80070A40(Hist47 *h, Vector3 *v);
 // The bit stream at an object's 0x08: a bit written or read, then a value
 // in one of the widths listed (the list ends 0x20, -1)
 void func_80096ACC(void *s, int n, int bit);
@@ -224,10 +226,9 @@ int func_80096B74(void *s, int n);
 int func_80096D84(void *s, ...);
 void func_8006FF78(Obj47 *o, Frame47 *f);
 void func_80070140(Obj47 *o, Frame47 *f);
-Vec47 *VecMulFix(Vec47 *v, int k); // v * k (4.12), v back
-void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang);
-int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang);
-void func_80070B2C(Hist47 *h, Vec47 *v);
+void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang);
+int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang);
+void func_80070B2C(Hist47 *h, Vector3 *v);
 void func_8006FB74(void);
 void func_80013CFC(World47 *w);
 void func_8006E054(void *p);
@@ -245,7 +246,7 @@ int func_8006CB68(int vol, int a, int b, int c, int d, int e);
 int func_80014A98(World47 *w, int a, int mode);
 void func_80014368(World47 *w, int v, int vol);
 void func_80014B18(World47 *w, int v);
-void func_80014530(World47 *w, Vec47 *a, Vec47 *b);
+void func_80014530(World47 *w, Vector3 *a, Vector3 *b);
 void func_80014B74(World47 *w, int v);
 
 void func_8006F7A0(void);
@@ -276,7 +277,7 @@ static inline short Cos47(int a) {
     return gSinCosTable[a & 0xFFF].m_00;
 }
 
-static inline void VecZero(Vec47 *v) {
+static inline void VecZero(Vector3 *v) {
     v->vx = 0;
     v->vy = 0;
     v->vz = 0;
@@ -289,7 +290,7 @@ static inline void SVecZero(SVECTOR *v) {
 }
 
 // A vector's words as a short vector, all read before the stores
-static inline void SVecFromL47(SVECTOR *d, Vec47 *s) {
+static inline void SVecFromL47(SVECTOR *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -299,7 +300,7 @@ static inline void SVecFromL47(SVECTOR *d, Vec47 *s) {
     d->vz = z;
 }
 
-static inline void VecCopyL(Vec47 *d, Vec47 *s) {
+static inline void VecCopyL(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -309,7 +310,7 @@ static inline void VecCopyL(Vec47 *d, Vec47 *s) {
     d->vz = z;
 }
 
-static inline void VecCopy(Vec47 *d, Vec47 *s) {
+static inline void VecCopy(Vector3 *d, Vector3 *s) {
     d->vx = s->vx;
     d->vy = s->vy;
     d->vz = s->vz;
@@ -686,7 +687,7 @@ void func_8006FE5C(int *p) {
 }
 
 void func_8006FE64(Obj47 *o, int a) {
-    Vec47 z;
+    Vector3 z;
     int i;
 
     o->m_30 = 0;
@@ -759,7 +760,7 @@ void func_80070140(Obj47 *o, Frame47 *f) {
         f->m_10.vz = func_80096D84(o->m_08, 3, 5, 7, 9, 0x20, -1);
     } else {
         {
-            Vec47 v;
+            Vector3 v;
 
             VecZero(&v);
             VecCopyL(&f->m_04, &v);
@@ -781,9 +782,9 @@ void func_80070140(Obj47 *o, Frame47 *f) {
 // 147 off: the original saves $s5 (never used: its frame is 8 bytes larger) and the registers
 // follow; the block moves' temporaries start a register later ($t5). The angle's copy reads the
 // history's three words through an inline (lw from &o->m_70, the first folded) as the original.
-void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang) {
+void func_80070314(Obj47 *o, int dt, Vector3 pos, SVECTOR ang) {
     Frame47 f;
-    Vec47 p;
+    Vector3 p;
     SVECTOR a;
     int e;
     int old;
@@ -803,15 +804,15 @@ void func_80070314(Obj47 *o, int dt, Vec47 pos, SVECTOR ang) {
         VecCopyL(&o->m_34.m_0C, &o->m_34.m_18);
         VecCopyL(&o->m_34.m_30, &p);
         {
-            Vec47 t;
+            Vector3 t;
 
-            VecSubTo(&t, &o->m_34.m_30, &o->m_34.m_24);
+            VecSubToV(&t, &o->m_34.m_30, &o->m_34.m_24);
             VecCopyL(&o->m_34.m_18, &t);
-            VecSubTo(&t, &o->m_34.m_18, &o->m_34.m_0C);
+            VecSubToV(&t, &o->m_34.m_18, &o->m_34.m_0C);
             VecCopyL(&o->m_34.m_00, &t);
         }
         {
-            Vec47 t;
+            Vector3 t;
 
             t.vy = a.vy;
             t.vx = a.vx;
@@ -843,28 +844,28 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_47", func_80070314);
 #endif
 
 // The last frame read made the one before
-static inline void Prev47(Obj47 *o, Vec47 *pv, Vec47 *cv) {
+static inline void Prev47(Obj47 *o, Vector3 *pv, Vector3 *cv) {
     o->m_AC.m_00 = o->m_C4.m_00;
     VecCopyL(pv, cv);
     o->m_AC.m_10 = o->m_C4.m_10;
 }
 
 // func_80070A40 (a history pushed, the sums from the newest change)
-static inline void Push47(Hist47 *h, Vec47 *v) {
-    Vec47 t;
+static inline void Push47(Hist47 *h, Vector3 *v) {
+    Vector3 t;
 
     VecCopyL(&h->m_24, &h->m_30);
     VecCopyL(&h->m_0C, &h->m_18);
     VecCopyL(&h->m_00, v);
-    VecAddTo(&t, &h->m_00, &h->m_0C);
+    VecAddToV(&t, &h->m_00, &h->m_0C);
     VecCopyL(&h->m_18, &t);
-    VecAddTo(&t, &h->m_18, &h->m_24);
+    VecAddToV(&t, &h->m_18, &h->m_24);
     VecCopyL(&h->m_30, &t);
 }
 
 // The angle pushed through its history as a long vector
 static inline void PushA47(Hist47 *h, SVECTOR *a) {
-    Vec47 t;
+    Vector3 t;
 
     t.vx = a->vx;
     t.vy = a->vy;
@@ -906,9 +907,9 @@ static inline void Shl47(SVECTOR *a) {
 // words go through ints, which keeps the original's lw and lh.
 /* The replay player, each tick: frames read up to the time reached, the
  * position and angle interpolated between the last two. */
-int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang) {
+int func_8007057C(Obj47 *o, int dt, Vector3 *pos, SVECTOR *ang) {
     int r = 0;
-    Vec47 *pv, *cv;
+    Vector3 *pv, *cv;
     SVECTOR *ca;
 
     if (func_80096884(o->m_08) && !func_8006FD78(o)) {
@@ -1003,33 +1004,33 @@ int func_8007057C(Obj47 *o, int dt, Vec47 *pos, SVECTOR *ang) {
     return r;
 }
 
-void func_80070A40(Hist47 *h, Vec47 *v) {
-    Vec47 t;
+void func_80070A40(Hist47 *h, Vector3 *v) {
+    Vector3 t;
 
     VecCopyL(&h->m_24, &h->m_30);
     VecCopyL(&h->m_0C, &h->m_18);
     VecCopyL(&h->m_00, v);
-    VecAddTo(&t, &h->m_00, &h->m_0C);
+    VecAddToV(&t, &h->m_00, &h->m_0C);
     VecCopyL(&h->m_18, &t);
-    VecAddTo(&t, &h->m_18, &h->m_24);
+    VecAddToV(&t, &h->m_18, &h->m_24);
     VecCopyL(&h->m_30, &t);
 }
 
-void func_80070B2C(Hist47 *h, Vec47 *v) {
-    Vec47 t;
+void func_80070B2C(Hist47 *h, Vector3 *v) {
+    Vector3 t;
 
     VecCopyL(&h->m_24, &h->m_30);
     VecCopyL(&h->m_0C, &h->m_18);
     VecCopyL(&h->m_30, v);
-    VecSubTo(&t, &h->m_30, &h->m_24);
+    VecSubToV(&t, &h->m_30, &h->m_24);
     VecCopyL(&h->m_18, &t);
-    VecSubTo(&t, &h->m_18, &h->m_0C);
+    VecSubToV(&t, &h->m_18, &h->m_0C);
     VecCopyL(&h->m_00, &t);
 }
 
 /* The points ahead of and behind a, at its length along its angle. */
 void func_80070C10(Ang47 *a, Pos47 *f, Pos47 *b) {
-    Vec47 v;
+    Vector3 v;
     int s = Sin47(a->m_08 + 0x400);
     int c = Cos47(a->m_08 + 0x400);
 

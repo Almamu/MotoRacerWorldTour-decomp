@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/frame.h"
 #include "gte.h"
+#include "langimg/vecmath.h"
 
 /* Tables, a character grid, a list's lookups (docs/matching/issue-57-langimg-chunk56.md) */
 
@@ -11,9 +12,6 @@ struct List56 {
     int m_04;
     int m_08;
 };
-struct Vec56 {
-    int vx, vy, vz;
-};
 struct Map56;
 struct Obj56 {
     short m_00;
@@ -21,7 +19,7 @@ struct Obj56 {
     short m_04;
     u8 m_06;
     u8 m_07;
-    Vec56 m_08;
+    Vector3 m_08;
     int m_14;
     int m_18;
     void *m_1C;
@@ -129,15 +127,10 @@ struct Str4 {
     char c[4];
 };
 // A matrix and its translation, then a part of the camera's
-struct Mat56 {
-    short m[3][3];
-    short pad;
-    int t[3];
-};
 struct Sub56 {
     int m_00;
     int m_04;
-    Vec56 m_08;
+    Vector3 m_08;
     u8 m_14[0xC];
 };
 // A vertex: x, y, z and a pad
@@ -167,7 +160,7 @@ struct Vtx56 {
     }
 };
 struct Cam56 {
-    Mat56 m_00;
+    MATRIX m_00;
     Sub56 m_20;
     short m_40; // how many quads
     u8 m_42[2];
@@ -190,7 +183,7 @@ struct Tex56 {
 // An array alias: the original loads it split, its high half in another register
 extern Tex56 *D_800CC0C4[];
 Quad56 func_8008D05C(int a, u8 *col, int x, int y, int w, int h);
-int func_80081A78(Cam56 *c, Vec56 *p, int n);
+int func_80081A78(Cam56 *c, Vector3 *p, int n);
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1
 #define GTE_SET_ROT_V(m) \
     __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
@@ -237,7 +230,7 @@ int func_800A6850(int x);
 int func_80063A5C(void *p);
 void func_800816F8(Obj56 *o, int a, int b);
 void func_80081628(Obj56 *o);
-void func_80081F28(Cam56 *c, Vec56 *p);
+void func_80081F28(Cam56 *c, Vector3 *p);
 void func_80082840(Grid56 *g);
 int func_80082B64(Grid56 *g, Who56 *w);
 void func_80082F1C(Grid56 *g, int row, int v, int max);
@@ -342,13 +335,13 @@ void func_80082DA4(Grid56 *g, int row, Tab56 *t, int flag, int col);
                      : "=r"(r) \
                      : "r"(x))
 
-static inline void VecZero56(Vec56 *v) {
+static inline void VecZero56(Vector3 *v) {
     v->vx = 0;
     v->vy = 0;
     v->vz = 0;
 }
 
-static inline void VecCopyL56(Vec56 *d, Vec56 *s) {
+static inline void VecCopyL56(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -358,7 +351,7 @@ static inline void VecCopyL56(Vec56 *d, Vec56 *s) {
     d->vz = z;
 }
 
-static inline void VecCopy56(Vec56 *d, Vec56 *s) {
+static inline void VecCopy56(Vector3 *d, Vector3 *s) {
     d->vx = s->vx;
     d->vy = s->vy;
     d->vz = s->vz;
@@ -504,7 +497,7 @@ Obj56 *func_800815B0(Obj56 *o) {
 }
 
 void func_800815D8(Obj56 *o) {
-    Vec56 z;
+    Vector3 z;
 
     o->m_06 = 1;
     o->m_1C = 0;
@@ -665,7 +658,7 @@ static inline void SetCol56(u8 *c, u8 g, int a) {
 }
 
 // The camera at p, unturned (func_80081F28's body)
-static inline void CamAt56(Cam56 *c, Vec56 *p) {
+static inline void CamAt56(Cam56 *c, Vector3 *p) {
     c->m_00.m[0][0] = 0x1000;
     c->m_00.t[0] = 0;
     c->m_00.m[0][2] = 0;
@@ -705,7 +698,7 @@ static inline void CamAt56(Cam56 *c, Vec56 *p) {
 // 112 off, 53 aligned since group 4z's greedy sweep (two `do`s, two swaps), from 74.
 // 99 off, 42 aligned since group 4z's greedy sweep (four `do`s), from 55.
 // 107 off: the right shape. The original puts the returned quad's temporary at 0x20 and the colour at 0x40; ours has the colour first (0x20) and the temporary at 0x28, which moves every copy's offsets. A named Quad56 temporary adds copies; the colour in an inner block or an inline doesn't move it. Also the grid loop reads t->m_01 before the first shift where ours reads it later.
-int func_80081A78(Cam56 *c, Vec56 *p, int n) {
+int func_80081A78(Cam56 *c, Vector3 *p, int n) {
     u8 col[4];
     Tex56 *t;
     int w, h, wp, hp;
@@ -767,7 +760,7 @@ void func_80081EC8(Obj56 *o) {
 }
 
 /* The camera at p, unturned. */
-void func_80081F28(Cam56 *c, Vec56 *p) {
+void func_80081F28(Cam56 *c, Vector3 *p) {
     c->m_00.m[0][0] = 0x1000;
     c->m_00.t[0] = 0;
     c->m_00.m[0][2] = 0;
@@ -813,19 +806,11 @@ struct Game56 {
     Ref56 *m_C70;
 };
 extern Game56 *gRace;
-int func_8001DF10(void *r, Vec56 *v, int lo, int hi, int *depth);
-int MathSqrt(int x);
-void MatTranspose(Mat56 *d, Mat56 *s);
-Mat56 *MatMul(Mat56 *a, Mat56 *b, Mat56 *out);
-int *VecRotateGte(int *in, int *out);
-int *VecAdd(int *v, int *w);
-Vec56 *VecAddTo(Vec56 *d, Vec56 *a, Vec56 *b);
-Vec56 *VecSubTo(Vec56 *d, Vec56 *a, Vec56 *b);
-Vec56 *VecShrTo(Vec56 *d, Vec56 *s, int k);
-void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi);
+int func_8001DF10(void *r, Vector3 *v, int lo, int hi, int *depth);
+void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi);
 }
 // A matrix's translation copied out
-static inline void TransOf56(Vec56 *d, Mat56 *m) {
+static inline void TransOf56(Vector3 *d, MATRIX *m) {
     int x = m->t[0];
     int y = m->t[1];
     int z = m->t[2];
@@ -835,12 +820,12 @@ static inline void TransOf56(Vec56 *d, Mat56 *m) {
     d->vz = z;
 }
 // r times m, with m's translation through it added to r's
-static inline void Mul56(Mat56 *r, Mat56 *m) {
-    Mat56 q;
+static inline void Mul56(MATRIX *r, MATRIX *m) {
+    MATRIX q;
 
     MatMul(r, m, &q);
-    VecRotateGte(m->t, q.t);
-    VecAdd(q.t, r->t);
+    VecRotateGte((Vector3 *)m->t, (Vector3 *)q.t);
+    VecAdd((Vector3 *)q.t, (Vector3 *)r->t);
     *r = q;
 }
 // The rotation times IR (mvmva 1, 0, 3, 3, 0)
@@ -856,13 +841,13 @@ static inline void Mul56(Mat56 *r, Mat56 *m) {
 // the camera's stores), and the box's two vectors' in $s1 and $s0 (the original's $s2 and $s1).
 /* The camera turned to m's heading and placed at its point, when a racer
  * stands on it: its grid set to the box lo..hi seen through it. */
-void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
+void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
     int seen = 0;
     int hit = 0;
     int n = 1;
     int i;
-    Vec56 pos;
-    Mat56 r;
+    Vector3 pos;
+    MATRIX r;
     int depth;
 
     if (*gRace->m_378 & 0xA8) {
@@ -911,7 +896,7 @@ void func_80081FE0(Cam56 *c, Mat56 *m, Vec56 *lo, Vec56 *hi) {
         MatTranspose(&r, &c->m_00);
         Mul56(&r, m);
         {
-            Vec56 a, b;
+            Vector3 a, b;
 
             VecAddTo(&a, hi, lo);
             VecShrTo(&pos, &a, 5);

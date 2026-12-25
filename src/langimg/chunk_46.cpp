@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/vecmath.h"
 
 /* The sound entries' classes and their manager (docs/matching/issue-47-langimg-chunk46.md) */
 
@@ -89,9 +90,6 @@ struct Bank46 {
     int m_00;
     Def46 **m_04;
 };
-struct Vec46 {
-    int vx, vy, vz;
-};
 struct Time46 {
     int m_t : 30;
     u32 m_f : 2;
@@ -128,7 +126,7 @@ struct Voice46 {
     s8 m_2B; // it played last time
     int m_2C;
     int m_30;
-    Vec46 m_34;
+    Vector3 m_34;
 };
 
 extern Mgr46 *D_800C7F28;
@@ -162,13 +160,13 @@ struct Ride46 {
     u8 m_00[0x59];
     s8 m_59;
     u8 m_5A[0xA];
-    Vec46 m_64; // its position
+    Vector3 m_64; // its position
     u8 m_70[0x74];
     int m_E4;
     u8 m_E8[0x28];
     int m_110; // the speed
     u8 m_114[8];
-    Vec46 m_11C;
+    Vector3 m_11C;
     u8 m_128[4];
     s8 m_12C; // the gear
     s8 m_12D; // last time's
@@ -214,7 +212,7 @@ void func_8006F1E0(Ent46 *e);
 void func_8006F270(Ent46 *e);
 }
 
-static inline void VecZero46(Vec46 *v) {
+static inline void VecZero46(Vector3 *v) {
     v->vx = 0;
     v->vy = 0;
     v->vz = 0;
@@ -394,25 +392,23 @@ struct Game46 {
 };
 extern Game46 *gRace;
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void VecSubTo(Vec46 *d, Vec46 *a, Vec46 *b);
-int VecLength(Vec46 *v);
 int func_800A6FA0(int a, int b, int c);
 int func_8001456C(u8 *w, int v);
-void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who);
+void func_8006D844(Voice46 *v, int on, Vector3 *pos, u8 *who);
 }
 
 // The sound world's listener
 struct World46 {
     u8 m_00[0x1CD4];
-    Vec46 *m_1CD4;
+    Vector3 *m_1CD4;
     int m_1CD8;
 };
-static inline void Listen46(World46 *w, Vec46 *p) {
+static inline void Listen46(World46 *w, Vector3 *p) {
     w->m_1CD4 = p;
     w->m_1CD8 = 0;
 }
 
-static inline void VecCopyL46(Vec46 *d, Vec46 *s) {
+static inline void VecCopyL46(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -423,7 +419,7 @@ static inline void VecCopyL46(Vec46 *d, Vec46 *s) {
 }
 
 /* A voice's update: stopped when too far, its tremolo and envelope stepped by its state. */
-void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
+void func_8006D844(Voice46 *v, int on, Vector3 *pos, u8 *who) {
     Def46 *d = v->m_04;
 
     if (d) {
@@ -432,7 +428,7 @@ void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
         int now;
         u32 el;
         int vol;
-        Vec46 u;
+        Vector3 u;
         int start;
 
         v->m_26 = d->m_38;
@@ -441,9 +437,9 @@ void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
         now = D_800D6124.m_t;
         el = now - start;
         if (d->m_2E & 6) {
-            Vec46 t;
+            Vector3 t;
 
-            VecSubTo(&t, pos, (Vec46 *)(who + 0xF8));
+            VecSubTo(&t, pos, (Vector3 *)(who + 0xF8));
             VecCopyL46(&u, &t);
             dist = VecLength(&u);
             if ((d->m_3E << 12) < dist) {
@@ -454,7 +450,7 @@ void func_8006D844(Voice46 *v, int on, Vec46 *pos, u8 *who) {
             func_8006D4B0(v);
         }
         if (d->m_2E & 0x800) {
-            VecSubTo(&u, (Vec46 *)(gRace->m_378[D_800C7F90].m_318 + 0x64), pos);
+            VecSubTo(&u, (Vector3 *)(gRace->m_378[D_800C7F90].m_318 + 0x64), pos);
             near = VecLength(&u);
         }
         if (!on) {
@@ -797,7 +793,7 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
     int sp;
     s8 c149, c148, c14A;
     int e4;
-    Vec46 p, q;
+    Vector3 p, q;
     int gear;
     int slip, mode, t0, base, vol, lo, hi, pitch, k;
     int lin;
@@ -1037,7 +1033,7 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
     Ride46 *r;
     int air, c149, rpm, sp, shift, bk, eng;
     int idle, run, skid;
-    Vec46 p, q;
+    Vector3 p, q;
     Set46 *set;
     int k;
 

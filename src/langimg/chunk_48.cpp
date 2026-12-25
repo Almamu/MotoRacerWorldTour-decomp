@@ -1,5 +1,10 @@
 #include "common.h"
 #include "psyq.h"
+#include "langimg/vecmath.h"
+
+// Codegen: these match only declared void (their results unused;
+// vecmath.h returns the vector)
+void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-49-langimg-chunk48.md). */
@@ -42,9 +47,6 @@ struct Pt48 {
     s8 m_04;
 };
 // A track's object, 0xCC bytes
-struct Vec48 {
-    long vx, vy, vz;
-};
 // A vector with its padding, 16 bytes
 struct Vec4_48 {
     long vx, vy, vz, pad;
@@ -52,7 +54,7 @@ struct Vec4_48 {
 struct Obj48 {
     int m_00;
     int m_04;
-    Vec48 m_08;
+    Vector3 m_08;
     MATRIX m_14;
     int m_34;
     int m_38;
@@ -72,7 +74,7 @@ struct Obj48 {
     u8 m_94[0x18];
     struct Pt48 *m_AC; // the point it's on
     struct Pt48 *m_B0;
-    Vec48 m_B4;
+    Vector3 m_B4;
     u8 m_C0[0xC];
 };
 // A track: its length at 0x2C
@@ -157,9 +159,9 @@ extern int D_800C849C;
 extern int D_800C8714;
 extern int D_800C8484;
 extern int D_800C8504; // each point's next, 11 per kind
-void func_8001C4A0(Trk48 *t, int a, int b, Vec48 *v, MATRIX *m, int *z, Obj48 *o, int id);
+void func_8001C4A0(Trk48 *t, int a, int b, Vector3 *v, MATRIX *m, int *z, Obj48 *o, int id);
 void *func_80070D98(Ent48 *e, int i);
-int func_80070CCC(void *a, Vec48 *p);
+int func_80070CCC(void *a, Vector3 *p);
 
 void *memset(void *d, int c, unsigned int n);
 int abs(int x);
@@ -180,7 +182,7 @@ void func_80073AA0(Group48 *g, int k, int *x, int *y);
 int func_80073C2C(Group48 *g, int x, int y, int c, int a, int b, int d, int e, int f);
 Obj48 *func_8007345C(Group48 *g, Group48 *h);
 int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side);
-int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vec48 *x, int *pr, int *pflag);
+int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, int *pflag);
 void func_80072D00(Obj48 *o);
 void func_80071ED8(Obj48 *o, Group48 *g, int c);
 int func_80074270(Group48 *g, Bike48 *b, int c);
@@ -362,7 +364,7 @@ int func_800716A0(List48 *l, short *sec, short *pt, int a, int *dist, int dir, i
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_800716A0);
 #endif
 
-int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vec48 *x, int *pr, int *pflag) {
+int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, int *pflag) {
     int found = 0;
     int last = 0;
     Ent48 *e = *pe;
@@ -428,34 +430,30 @@ int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vec48 *x, int *pr, int
 
 // A plane: its normal and its distance (chunk_66's Plane66)
 struct Plane48 {
-    Vec48 *m_n;
+    Vector3 *m_n;
     int m_d;
 };
 extern "C" {
-void func_80070C10(void *a, Vec48 *f, Vec48 *b);
-Vec48 *VecSubTo(Vec48 *d, Vec48 *a, Vec48 *b); // a - b
-void VecNormalize(Vec48 *v);                   // normalized
-Vec48 *VecCross(Vec48 *d, Vec48 *a, Vec48 *b); // a x b
-void VecShlTo(Vec48 *d, Vec48 *s, int k);      // s << k (as void: the copy after it in $v0, $v1)
+void func_80070C10(void *a, Vector3 *f, Vector3 *b);
 Plane48 *func_80096E7C(Plane48 *p);
-void func_80096E8C(Plane48 *p, Vec48 *n, Vec48 *v);
-int func_80096F8C(Plane48 *p, Vec48 *v);
+void func_80096E8C(Plane48 *p, Vector3 *n, Vector3 *v);
+int func_80096F8C(Plane48 *p, Vector3 *v);
 // Two local statics' guards and the statics, the planes' normals (their constructors empty,
 // so only the guards are set). The normals are declared small, so their addresses are one la
 // each (with split addresses the second guard's delay slot takes the lui)
 extern int D_800C8454, D_800C8458;
 extern int D_800CB850, D_800CB860;
-int func_80071BCC(Vec48 p, void *a, void *b);
+int func_80071BCC(Vector3 p, void *a, void *b);
 }
 
-static inline Vec48 *SetVec48(Vec48 *v, int x, int y, int z) {
+static inline Vector3 *SetVec48(Vector3 *v, int x, int y, int z) {
     v->vx = x;
     v->vy = y;
     v->vz = z;
     return v;
 }
 
-static inline void CopyVec48(Vec48 *d, Vec48 *s) {
+static inline void CopyVec48(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -467,19 +465,19 @@ static inline void CopyVec48(Vec48 *d, Vec48 *s) {
 
 /* Whether p lies between two sections a and b: in front of a's start and behind b's, and
  * inside the planes through their front and back points, upright along the sections. */
-int func_80071BCC(Vec48 p, void *a, void *b) {
-    Vec48 f1, b1, f2, b2;
-    Vec48 d1, d2, n1, n2;
+int func_80071BCC(Vector3 p, void *a, void *b) {
+    Vector3 f1, b1, f2, b2;
+    Vector3 d1, d2, n1, n2;
     int r = 0;
 
     if (func_80070CCC(a, &p) >= 0 && func_80070CCC(b, &p) < 0) {
         func_80070C10(a, &f1, &b1);
         func_80070C10(b, &f2, &b2);
         {
-            Vec48 t;
-            Vec48 c;
-            Vec48 u;
-            Vec48 u2;
+            Vector3 t;
+            Vector3 c;
+            Vector3 u;
+            Vector3 u2;
 
             VecSubTo(&t, &f2, &f1);
             CopyVec48(&d1, &t);
@@ -488,10 +486,10 @@ int func_80071BCC(Vec48 p, void *a, void *b) {
             VecNormalize(&d1);
             VecNormalize(&d2);
             VecCross(&c, &d1, SetVec48(&u, 0, 0x1000, 0));
-            VecShlTo(&t, &c, 2);
+            VecShlToV(&t, &c, 2);
             CopyVec48(&n1, &t);
             VecCross(&c, &d2, SetVec48(&u2, 0, 0x1000, 0));
-            VecShlTo(&t, &c, 2);
+            VecShlToV(&t, &c, 2);
             CopyVec48(&n2, &t);
         }
         {
@@ -506,10 +504,10 @@ int func_80071BCC(Vec48 p, void *a, void *b) {
             if (!D_800C8458) {
                 D_800C8458 = 1;
             }
-            p1.m_n = (Vec48 *)&D_800CB850;
+            p1.m_n = (Vector3 *)&D_800CB850;
             func_80096E8C(&p1, &n1, &f1);
             if (func_80096F8C(&p1, &p) <= 0) {
-                p2.m_n = (Vec48 *)&D_800CB860;
+                p2.m_n = (Vector3 *)&D_800CB860;
                 func_80096E8C(&p2, &n2, &b1);
                 r = func_80096F8C(&p2, &p) >= 0;
             }
@@ -518,7 +516,7 @@ int func_80071BCC(Vec48 p, void *a, void *b) {
     return r;
 }
 
-static inline void ZeroVec48(Vec48 *v) {
+static inline void ZeroVec48(Vector3 *v) {
     v->vx = v->vy = v->vz = 0;
 }
 
@@ -552,7 +550,7 @@ void func_80071E1C(Obj48 *o) {
     func_80072D00(o);
 }
 
-static inline void VecCopyL48(Vec48 *d, Vec48 *s) {
+static inline void VecCopyL48(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -564,14 +562,7 @@ static inline void VecCopyL48(Vec48 *d, Vec48 *s) {
 
 extern "C" {
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-int func_8001B350(Pt48 **p, Vec48 *v);
-MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
-Vec48 *VecRotateGte(long *in, long *out);
-Vec48 *VecMul(Vec48 *v, int k);
-Vec48 *VecAdd(Vec48 *v, Vec48 *a);
-Vec48 *VecSub(Vec48 *v, Vec48 *a);
-Vec48 *VecCrossFix(Vec48 *d, Vec48 *a, Vec48 *b);
-Vec48 *VecShr(Vec48 *v, int k);
+int func_8001B350(Pt48 **p, Vector3 *v);
 }
 
 static inline int Enter48(Obj48 *o) {
@@ -605,12 +596,12 @@ static inline void RotZ48(MATRIX *r, int sn, int cs) {
 
 static inline void MulRot48(MATRIX *o, MATRIX *r, MATRIX *m) {
     MatMul(o, r, m);
-    VecRotateGte(r->t, m->t);
-    VecAdd((Vec48 *)m->t, (Vec48 *)o->t);
+    VecRotateGte((Vector3 *)r->t, (Vector3 *)m->t);
+    VecAdd((Vector3 *)m->t, (Vector3 *)o->t);
     *o = *m;
 }
 
-static inline void SetT48(MATRIX *m, Vec48 *v) {
+static inline void SetT48(MATRIX *m, Vector3 *v) {
     int x = v->vx;
     int y = v->vy;
     int z = v->vz;
@@ -788,7 +779,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             pos -= tr->m_2C;
         }
         z = 0;
-        func_8001C4A0(tr, o->m_38, pos, (Vec48 *)&p, (MATRIX *)&d, &z, o, o->m_04);
+        func_8001C4A0(tr, o->m_38, pos, (Vector3 *)&p, (MATRIX *)&d, &z, o, o->m_04);
         o->m_38 = pos;
         switch (o->m_78) {
         case 3:
@@ -802,7 +793,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             o->m_3C = 0;
             break;
         }
-        func_8001B350(&o->m_AC, (Vec48 *)&p);
+        func_8001B350(&o->m_AC, (Vector3 *)&p);
         switch ((u32)o->m_AC->m_04 & 7) {
         case 7:
             col = 0x6A797E;
@@ -841,11 +832,11 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             } else if (o->m_3C < 0) {
                 o->m_3C = 0;
             }
-            func_8001C4A0(tr, o->m_38, pos, (Vec48 *)&q, (MATRIX *)&s, &z, o, o->m_04 + 1);
-            VecSub((Vec48 *)&q, (Vec48 *)&p);
-            VecMul((Vec48 *)&q, o->m_3C);
-            VecShr((Vec48 *)&q, 12);
-            VecAdd((Vec48 *)&p, (Vec48 *)&q);
+            func_8001C4A0(tr, o->m_38, pos, (Vector3 *)&q, (MATRIX *)&s, &z, o, o->m_04 + 1);
+            VecSub((Vector3 *)&q, (Vector3 *)&p);
+            VecMul((Vector3 *)&q, o->m_3C);
+            VecShr((Vector3 *)&q, 12);
+            VecAdd((Vector3 *)&p, (Vector3 *)&q);
         }
         o->m_14.m[0][2] = d.vx;
         o->m_14.m[1][2] = d.vy;
@@ -853,20 +844,20 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         q.vx = d.vz;
         q.vy = 0;
         q.vz = -d.vx;
-        VecNormalize((Vec48 *)&q);
+        VecNormalize((Vector3 *)&q);
         o->m_14.m[0][0] = q.vx;
         o->m_14.m[1][0] = q.vy;
         o->m_14.m[2][0] = q.vz;
-        VecCrossFix((Vec48 *)&x, (Vec48 *)&d, (Vec48 *)&q);
-        VecNormalize((Vec48 *)&x);
+        VecCrossFix((Vector3 *)&x, (Vector3 *)&d, (Vector3 *)&q);
+        VecNormalize((Vector3 *)&x);
         o->m_14.m[0][1] = x.vx;
         o->m_14.m[1][1] = x.vy;
         o->m_14.m[2][1] = x.vz;
-        SetT48(&o->m_14, (Vec48 *)&p);
-        VecCopyL48(&o->m_08, (Vec48 *)&p);
+        SetT48(&o->m_14, (Vector3 *)&p);
+        VecCopyL48(&o->m_08, (Vector3 *)&p);
         {
             Flag48 *f = o->m_84;
-            Vec48 *v = &o->m_08;
+            Vector3 *v = &o->m_08;
 
             f->m_34->t[0] = v->vx;
             f->m_34->t[1] = v->vy;
@@ -959,7 +950,7 @@ void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c)
         Group48 *g = (Group48 *)q;
         int pos = o->m_38;
         int z = 0;
-        Vec48 v;
+        Vector3 v;
         MATRIX m;
         int col;
 

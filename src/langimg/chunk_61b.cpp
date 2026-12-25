@@ -3,15 +3,10 @@
 #include "langimg/frame.h"
 #include "langimg/display.h"
 #include "gte.h"
+#include "langimg/vecmath.h"
 
 /* chunk_61 from func_8008C500 on, built without -fno-expensive-optimizations
  * (docs/matching/issue-62-langimg-chunk61.md). */
-
-struct Vec61 {
-    int x;
-    int y;
-    int z;
-};
 
 // A colour, or its word
 union Col61 {
@@ -44,11 +39,11 @@ struct Zone61 {
 
 struct Plane61 {
     u8 m_00[0xC];
-    Vec61 m_0C; // its position
+    Vector3 m_0C; // its position
     u8 m_18[0x14];
-    Vec61 m_2C;
+    Vector3 m_2C;
     int m_38;
-    Vec61 m_3C;
+    Vector3 m_3C;
     int m_48;
     u8 m_4C[8];
     struct Plane61 *m_54; // the next
@@ -133,10 +128,8 @@ extern int D_800CBDF4;
 extern "C" {
 void func_8008BA50(void *tex);
 void *func_8008C500(Tex61 *o, int a, int b, Rider61 *r, Track61 *t);
-int func_8008B998(Plane61 *o, Vec61 *v);
-Vec61 *VecSubTo(Vec61 *d, Vec61 *a, Vec61 *b);
-u32 VecLength(Vec61 *v);
-Plane61 *func_8008C678(List61 *l, int a, Vec61 *v, int b);
+int func_8008B998(Plane61 *o, Vector3 *v);
+Plane61 *func_8008C678(List61 *l, int a, Vector3 *v, int b);
 void func_8008CE34(Zone61 *z);
 void func_8008CF58(Zone61 *z);
 void func_8008C78C(void);
@@ -187,13 +180,13 @@ none:
 }
 
 /* The nearest zone around v that applies to b, else the nearest. */
-Plane61 *func_8008C678(List61 *l, int a, Vec61 *v, int b) {
+Plane61 *func_8008C678(List61 *l, int a, Vector3 *v, int b) {
     u32 best = 0x7FFFFFFF;
     u32 any = 0x7FFFFFFF;
     Plane61 *r = 0;
     Plane61 *ra = 0;
     Plane61 *p;
-    Vec61 t;
+    Vector3 t;
     u32 d;
 
     for (p = l->m_04; p; p = p->m_54) {

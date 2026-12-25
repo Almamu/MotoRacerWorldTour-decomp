@@ -5,21 +5,15 @@
 #include "langimg/ui.h"
 #include "langimg/anim.h"
 #include "langimg/backdrop.h"
+#include "langimg/vecmath.h"
 
 /* Animation tables and their channels (docs/matching/issue-65-langimg-chunk64.md). */
 
 extern "C" {
-void MatRotation(void *a, int x, int y, int z);
-void VecRotate(MATRIX *m, Vector3 *v, Vector3 *out);
-Vector3 *VecAdd(Vector3 *v, Vector3 *a);
 void func_8008D0CC(PosePosition *d, PosePosition *s, int n);
 void func_8008D0FC(PosePosition *d, int n);
 void func_8008D120(PoseAngles *d, PoseAngles *s, int n);
 void func_8008D148(PoseAngles *d, int n);
-MATRIX *MatMulGte(MATRIX *a, MATRIX *b);
-Vector3 *VecMulFix(Vector3 *v, int len);
-MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out); // a product
-void VecRotateGte(long *in, long *out);
 }
 
 /* The channels posed in the model's order under a root matrix: each one's
@@ -808,7 +802,7 @@ void AnimListDraw(AnimList *l, Camera *e) {
             MatMul(&e->m_view, &m, po);
             mt = (Vector3 *)m.t;
             VecSub64(&d, mt, (Vector3 *)e->m_view.t);
-            VecRotateGte(&d.vx, out.t);
+            VecRotateGte(&d, (Vector3 *)out.t);
             AnimPoseMatrices((Anim *)o, po);
             (o->*o->m_draw)(0);
         }
