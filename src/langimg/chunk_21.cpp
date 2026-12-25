@@ -25,19 +25,19 @@ struct Ref21 {
     u8 m_00[4];
     Model21 *m_04;
 };
-extern char D_800C4DDC[], D_800C4DE4[]; // two names
+extern char gEndMenuName[], gGoBackName[]; // two names
 void *__builtin_vec_new(unsigned int n);
 void __builtin_vec_delete(void *p);
 void *memset(void *p, int c, unsigned int n);
 void *memcpy(void *d, const void *s, unsigned int n);
-extern char D_800C4DEC[], D_800C4DFC[];
+extern char gCurALSelectName[], gCurALUnSelectName[];
 char *strcpy(char *d, const char *s);
 extern char D_800C4E0C[];
 void func_800A22F8(int a);
 int sprintf(char *s, const char *f, ...);
 unsigned int strlen(const char *s);
 
-extern char D_800C4D8C[];
+extern char gCamMotionName[];
 extern int D_800C4D88;
 extern int D_800C4988;
 void func_80095F84(Screen *c);
@@ -54,21 +54,21 @@ void SceneSetState(Scene *s, int *src, unsigned int size, unsigned int size2, in
     int n;
 
     if (size2 != -1 && !reuse) {
-        s->m_AB0 = size2 >> 2;
+        s->m_localWords = size2 >> 2;
     }
-    s->m_AAC = size >> 2;
-    n = s->m_AAC + s->m_AB0 + 2;
+    s->m_sharedWords = size >> 2;
+    n = s->m_sharedWords + s->m_localWords + 2;
     if (!reuse) {
-        s->m_A9C = (u8 *)__builtin_vec_new(n * 4);
-        memset(s->m_A9C, 0, (s->m_AAC + s->m_AB0 + 2) * 4);
-        s->m_AA4 = (int *)__builtin_vec_new(n * 4);
-        memset(s->m_AA4, 0, (s->m_AAC + s->m_AB0 + 2) * 4);
+        s->m_varBuf = (u8 *)__builtin_vec_new(n * 4);
+        memset(s->m_varBuf, 0, (s->m_sharedWords + s->m_localWords + 2) * 4);
+        s->m_varSaved = (int *)__builtin_vec_new(n * 4);
+        memset(s->m_varSaved, 0, (s->m_sharedWords + s->m_localWords + 2) * 4);
     }
-    s->m_A98 = (int *)((u8 *)s->m_A9C + (s->m_AB0 + 2) * 4);
+    s->m_shared = (int *)((u8 *)s->m_varBuf + (s->m_localWords + 2) * 4);
     if (!reuse || copy) {
-        memcpy(s->m_A98, src, s->m_AAC * 4);
+        memcpy(s->m_shared, src, s->m_sharedWords * 4);
     }
-    memcpy((u8 *)s->m_AA4 + ((s->m_AB0 + 2) << 2), s->m_A98, s->m_AAC << 2);
+    memcpy((u8 *)s->m_varSaved + ((s->m_localWords + 2) << 2), s->m_shared, s->m_sharedWords << 2);
 }
 
 void SceneFree(Scene *s, int a, int copy) {
@@ -89,7 +89,7 @@ void SceneFree(Scene *s, int a, int copy) {
 }
 
 void SceneSaveState(Scene *s) {
-    memcpy(s->m_AA8, s->m_A98, s->m_AAC * 4);
+    memcpy(s->m_sharedSrc, s->m_shared, s->m_sharedWords * 4);
 }
 
 SceneList *SceneFindList(Scene *s, const char *name) {
@@ -136,7 +136,7 @@ void SceneDraw(Scene *s, int state) {
             it = s->m_page;
         }
         if (it && v) {
-            CobjetModel *p = (CobjetModel *)func_80017E10(it->m_objects, D_800C4D8C, 9);
+            CobjetModel *p = (CobjetModel *)func_80017E10(it->m_objects, gCamMotionName, 9);
             Cobjet *q;
             CobjetList *l;
             Vector3 *fp;
@@ -323,19 +323,19 @@ void func_8008CE34(SceneLayer *z);
 void func_80080678(void);
 void func_8001687C(void);
 void func_8008C83C(SceneLayer *z, int *a, int *b, int *c, int *d);
-extern int D_800C4D98;
-extern int D_800C4D9C;
+extern int gSceneKeyTaken;
+extern int D_800C4D9C; // gSceneKeyTaken[1]
 extern int D_800CBCA0;
 extern int D_800CBCA4;
 extern int D_800CBCA8; // the light's position (three words, to 0x800CBCB0)
 extern int D_800CC030[];
-extern char D_800C4DA0[]; // "LightMotion"
-extern char D_800C4DAC[]; // "%sCLOSE"
-extern s8 D_800C4DB4[];   // ""
-extern char D_800C4DB8[]; // "NULL"
-extern char D_800C4DC0[]; // "%sPREOPEN"
-extern char D_800C4DCC[]; // "%sOPEN"
-extern char D_800C4DD4[]; // "%sSTART"
+extern char gLightMotionName[];   // "LightMotion"
+extern char gHookCloseFormat[];   // "%sCLOSE"
+extern s8 D_800C4DB4[];           // ""
+extern char D_800C4DB8[];         // "NULL"
+extern char gHookPreOpenFormat[]; // "%sPREOPEN"
+extern char gHookOpenFormat[];    // "%sOPEN"
+extern char gHookStartFormat[];   // "%sSTART"
 }
 
 #define CUR21(s) ((s)->m_page)
@@ -391,10 +391,10 @@ void SceneFrame(Scene *s) {
         PageRunRules(s->m_page, 0);
     }
     PageShowSteppers(s->m_page, s);
-    D_800C4D98 = 0;
+    gSceneKeyTaken = 0;
     D_800C4D9C = 0;
-    if (*s->m_AA8 != *s->m_A98) {
-        *s->m_AA8 = *s->m_A98;
+    if (*s->m_sharedSrc != *s->m_shared) {
+        *s->m_sharedSrc = *s->m_shared;
     }
     k = &s->m_layer;
     func_8008CE34(k);
@@ -421,7 +421,7 @@ void SceneFrame(Scene *s) {
         }
     }
     if (s->m_light != -1) {
-        Cobjet *e = func_80017E10(it->m_objects, D_800C4DA0, 11);
+        Cobjet *e = func_80017E10(it->m_objects, gLightMotionName, 11);
         Vector3 p;
 
         {
@@ -449,7 +449,7 @@ void SceneFrame(Scene *s) {
                 char n[0x40];
                 SceneHook *h;
 
-                sprintf(n, D_800C4DAC, NEXT21(s)->m_name);
+                sprintf(n, gHookCloseFormat, NEXT21(s)->m_name);
                 h = 0;
                 FindHook21(s->m_bindings, n, &h);
                 if (h && h->m_fn) {
@@ -525,7 +525,7 @@ void SceneFrame(Scene *s) {
             }
             func_8001687C();
             {
-                char *n = HookName21(D_800C4DC0, CUR21(s)->m_name);
+                char *n = HookName21(gHookPreOpenFormat, CUR21(s)->m_name);
 
                 h = 0;
                 FindHook21(s->m_bindings, n, &h);
@@ -585,7 +585,7 @@ void SceneFrame(Scene *s) {
                 PageRunRules(s->m_page, 5);
             }
             {
-                char *n = HookName21(D_800C4DCC, CUR21(s)->m_name);
+                char *n = HookName21(gHookOpenFormat, CUR21(s)->m_name);
 
                 h = 0;
                 FindHook21(s->m_bindings, n, &h);
@@ -616,13 +616,13 @@ void SceneFrame(Scene *s) {
                         -1);
             if ((s->m_flags & 1) == 0) {
                 ScenePushHistory(s);
-                memcpy(s->m_AA4, s->m_A9C, (s->m_AAC + s->m_AB0 + 2) * 4);
+                memcpy(s->m_varSaved, s->m_varBuf, (s->m_sharedWords + s->m_localWords + 2) * 4);
             } else {
-                memcpy(s->m_A9C, s->m_AA4, (s->m_AAC + s->m_AB0 + 2) * 4);
+                memcpy(s->m_varBuf, s->m_varSaved, (s->m_sharedWords + s->m_localWords + 2) * 4);
             }
             s->m_flags = (s->m_flags & ~0x200) | (CUR21(s)->m_noBack << 9);
             {
-                char *n = HookName21(D_800C4DD4, CUR21(s)->m_name);
+                char *n = HookName21(gHookStartFormat, CUR21(s)->m_name);
                 SceneHook *h;
 
                 h = 0;
@@ -676,9 +676,9 @@ ScenePage *SceneFindPage(Scene *s, const char *name) {
 ScenePage *SceneOpenPage(Scene *s, const char *name, int dec) {
     ScenePage *r = 0;
 
-    if (!stricmp(name, D_800C4DDC)) {
+    if (!stricmp(name, gEndMenuName)) {
         s->m_flags |= 4;
-    } else if (!stricmp(name, D_800C4DE4)) {
+    } else if (!stricmp(name, gGoBackName)) {
         SceneBack(s, 1);
     } else {
         r = SceneFindPage(s, name);
@@ -799,10 +799,10 @@ void ScenePress(Scene *s, WidgetList *e) {
     s->m_pageSound = m->m_sounds[4];
     s->m_backSound = m->m_sounds[6];
     WidgetControlsPress(m, cur, e, 1);
-    p = Find21(&s->m_vars, D_800C4DEC);
+    p = Find21(&s->m_vars, gCurALSelectName);
     Use21(&s->m_vars, p);
     *p = WidgetSelected(m);
-    p = Find21(&s->m_vars, D_800C4DFC);
+    p = Find21(&s->m_vars, gCurALUnSelectName);
     Use21(&s->m_vars, p);
     *p = WidgetUnselected(m);
     s->m_flags &= ~0x100;
@@ -875,10 +875,10 @@ void SceneBackKey(Scene *s, WidgetList *e) {
     if (s->m_depth >= 2) {
         ScenePlaySound(s, 3, m->m_sounds[3]);
     }
-    p = Find21(&s->m_vars, D_800C4DEC);
+    p = Find21(&s->m_vars, gCurALSelectName);
     Use21(&s->m_vars, p);
     *p = WidgetSelected(m);
-    p = Find21(&s->m_vars, D_800C4DFC);
+    p = Find21(&s->m_vars, gCurALUnSelectName);
     Use21(&s->m_vars, p);
     *p = WidgetUnselected(m);
     switch (m->m_action) {

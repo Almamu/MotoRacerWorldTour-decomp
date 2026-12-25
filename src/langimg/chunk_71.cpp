@@ -185,7 +185,7 @@ void ScreenPosKeyLeft(int *key, int x, ScenePlayer *c) {
     Scene *m = c->m_scene;
     int code = *key;
     Display *g = gDisplay;
-    GameSettings *o = (GameSettings *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_shared;
 
     if (code == 0xFE) {
         if (--o->m_screenX < -10) {
@@ -200,7 +200,7 @@ void ScreenPosKeyRight(int *key, int x, ScenePlayer *c) {
     Scene *m = c->m_scene;
     int code = *key;
     Display *g = gDisplay;
-    GameSettings *o = (GameSettings *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_shared;
 
     if (code == 0xFE) {
         if (++o->m_screenX > 20) {
@@ -215,7 +215,7 @@ void ScreenPosKeyUp(int *key, int x, ScenePlayer *c) {
     Scene *m = c->m_scene;
     int code = *key;
     Display *g = gDisplay;
-    GameSettings *o = (GameSettings *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_shared;
 
     if (code == 0xFE) {
         if (--o->m_screenY < 0) {
@@ -230,7 +230,7 @@ void ScreenPosKeyDown(int *key, int x, ScenePlayer *c) {
     Scene *m = c->m_scene;
     int code = *key;
     Display *g = gDisplay;
-    GameSettings *o = (GameSettings *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_shared;
 
     if (code == 0xFE) {
         if (++o->m_screenY > 40) {
@@ -259,9 +259,9 @@ void MenuScreenPosClose(Scene *m, int b) {
     m->m_light = 0x84;
     g = gDisplay;
     if (!b) {
-        o = (GameSettings *)((u8 *)m->m_AA4 + m->m_AB0 * 4 + 8);
+        o = (GameSettings *)((u8 *)m->m_varSaved + m->m_localWords * 4 + 8);
     } else {
-        o = (GameSettings *)m->m_A98;
+        o = (GameSettings *)m->m_shared;
     }
     g->m_x = o->m_screenX;
     g->m_y = o->m_screenY;
@@ -317,7 +317,7 @@ void SndPreviewStop(void) {
 }
 
 void MenuSoundHandle(Scene *m) {
-    SoundSettingsApply(&((GameSettings *)m->m_A98)->m_sound);
+    SoundSettingsApply(&((GameSettings *)m->m_shared)->m_sound);
     SndPreviewUpdate();
 }
 
@@ -325,16 +325,16 @@ void MenuSoundClose(Scene *m, int b) {
     u8 *p;
 
     if (!b) {
-        p = (u8 *)m->m_AA4 + m->m_AB0 * 4 + 8;
+        p = (u8 *)m->m_varSaved + m->m_localWords * 4 + 8;
     } else {
-        p = (u8 *)m->m_A98;
+        p = (u8 *)m->m_shared;
     }
     SoundSettingsApply((SoundSettings *)(p + 0xE0));
     SndPreviewStop();
 }
 
 void MenuOptionHandle(Scene *m) {
-    SoundSettingsApply((SoundSettings *)(m->m_A9C + 0x40));
+    SoundSettingsApply((SoundSettings *)(m->m_varBuf + 0x40));
     SndPreviewUpdate();
 }
 
@@ -345,7 +345,7 @@ void MenuOptionHandle(Scene *m) {
 // la in each branch through the small alias gGameSoundSmall.
 /* Seven words saved, or restored. */
 void MenuOptionClose(Scene *m, int b) {
-    u8 *p = m->m_A9C;
+    u8 *p = m->m_varBuf;
     u8 *q;
 
     if (!b) {
@@ -464,7 +464,7 @@ void MenuSrDisp(Scene *m) {
 
 void MenuWorldOpen(Scene *m) {
     ScenePage *n = m->m_page;
-    GameSettings *o = (GameSettings *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_shared;
     Spr71 *s = (Spr71 *)n->m_data;
     SceneList *r;
     PageEvent *y;

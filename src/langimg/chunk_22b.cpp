@@ -5,10 +5,10 @@
 /* chunk_22's last function, built with -fno-gcse
  * (docs/matching/issue-23-langimg-chunk22.md). */
 
-extern char D_800C4E2C[];
-extern char D_800C4E38[];
-extern char D_800C4E40[];
-extern char D_800C4E4C[];
+extern char gCallbackHandleFormat[];
+extern char gCallbackDrawFormat[];
+extern char gCallbackEndDrawFormat[];
+extern char gCallbackDispFormat[];
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
@@ -55,25 +55,25 @@ void SceneBindPages(Scene *s) {
         if (e) {
             s->m_pages[i].m_data = e->m_value;
         }
-        sprintf(buf, D_800C4E2C, s->m_pages[i].m_name);
+        sprintf(buf, gCallbackHandleFormat, s->m_pages[i].m_name);
         f = 0;
         FindB22(s->m_bindings, buf, &f);
         if (f) {
             s->m_pages[i].m_onHandle = (void (*)(Scene *))f->m_value;
         }
-        sprintf(buf, D_800C4E38, s->m_pages[i].m_name);
+        sprintf(buf, gCallbackDrawFormat, s->m_pages[i].m_name);
         f = 0;
         FindB22(s->m_bindings, buf, &f);
         if (f) {
             s->m_pages[i].m_onDraw = (void (*)(Scene *))f->m_value;
         }
-        sprintf(buf, D_800C4E40, s->m_pages[i].m_name);
+        sprintf(buf, gCallbackEndDrawFormat, s->m_pages[i].m_name);
         f = 0;
         FindB22(s->m_bindings, buf, &f);
         if (f) {
             s->m_pages[i].m_onEndDraw = (void (*)(Scene *))f->m_value;
         }
-        sprintf(buf, D_800C4E4C, s->m_pages[i].m_name);
+        sprintf(buf, gCallbackDispFormat, s->m_pages[i].m_name);
         f = 0;
         FindB22(s->m_bindings, buf, &f);
         if (f) {

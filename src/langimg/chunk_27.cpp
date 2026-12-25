@@ -302,7 +302,7 @@ int func_80046F2C(CModuleMenu *o, int *a) {
     }
     MenuBindingsInit();
     SceneInit(o->m_A4, o->m_60, gMenuBindings, &gGameSettings, 0x154, 1);
-    Sub27 *q = &((Mod27 *)o->m_A4->m_A9C)->m_08;
+    Sub27 *q = &((Mod27 *)o->m_A4->m_varBuf)->m_08;
     Words27 t = D_800C5BA0;
     {
         int *pt = (int *)&t;
@@ -571,7 +571,7 @@ int func_80048494(CModuleMenu *o) {
                     func_8004AEDC();
                 }
             }
-        } else if (((Stage27c *)o->m_A4->m_A9C)->m_1C) {
+        } else if (((Stage27c *)o->m_A4->m_varBuf)->m_1C) {
             func_800487D0(o);
             D_800D5FC8 = gGameFlagIndex;
             func_8004B480();
@@ -611,8 +611,8 @@ int func_80048824(CModuleMenu *o) {
 
                 p->m_180 = 1;
                 *(int *)p->m_bg = 0; // the colour and m_16F
-                p->m_x = ((Stage27b *)o->m_A4->m_A98)->m_FC;
-                p->m_y = ((Stage27b *)o->m_A4->m_A98)->m_100;
+                p->m_x = ((Stage27b *)o->m_A4->m_shared)->m_FC;
+                p->m_y = ((Stage27b *)o->m_A4->m_shared)->m_100;
                 DisplayApplySettings(p);
                 p->m_hook = SceneDisp;
                 p->m_hookArg = o->m_A4;

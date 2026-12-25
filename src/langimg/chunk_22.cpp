@@ -4,11 +4,11 @@
 #include "langimg/menu.h"
 
 extern char D_800C4E14[];
-extern char D_800C4E20[];
-extern int D_800C4D98[];
+extern char gPageListName[];
+extern int gSceneKeyTaken[]; // by player: its press or back key handled this frame
 // The same table declared 8 bytes long: as -G8 small data, GCC adds the index
 // before loading its address, as the original
-extern int D_800C4D98s[2] __asm__("D_800C4D98");
+extern int gSceneKeyTakenArr[2] __asm__("gSceneKeyTaken");
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
@@ -101,7 +101,7 @@ int ScriptChangePage(Scene *g, int *sp) {
         if (i == -1) {
             g->m_flags = f | 0x104;
         } else {
-            SceneList *it = PageFindList(v, D_800C4E20);
+            SceneList *it = PageFindList(v, gPageListName);
 
             if (it) {
                 SceneOpenPage(g, (char *)it->m_data + i * 32, 0);
@@ -134,7 +134,7 @@ int ScriptCondChangePage(Scene *g, int *sp) {
         if (i == -1) {
             g->m_flags |= 4;
         } else {
-            SceneList *it = PageFindList(v, D_800C4E20);
+            SceneList *it = PageFindList(v, gPageListName);
 
             if (it) {
                 SceneOpenPage(g, (char *)it->m_data + i * 32, 0);
@@ -191,10 +191,10 @@ void SceneKeyClear(Scene *g, int *sp, int *p) {
     // A permuter workaround: the load before the table's address
     do {
     } while (0);
-    D_800C4D98[i - 1] = 0;
+    gSceneKeyTaken[i - 1] = 0;
 }
 
-/* Once per player (D_800C4D98): with the key 0xFF in mode 5, the view's
+/* Once per player (gSceneKeyTaken): with the key 0xFF in mode 5, the view's
  * three entries' letters stepped up; in mode 0, the entries whose number
  * is the key started. */
 void SceneKeyPress(int *p, int x, ScenePlayer *c) {
@@ -211,7 +211,7 @@ void SceneKeyPress(int *p, int x, ScenePlayer *c) {
         v = g->m_page;
     }
     i = 0;
-    if (D_800C4D98s[cc->m_bit - 1]) {
+    if (gSceneKeyTakenArr[cc->m_bit - 1]) {
         return;
     }
     f = g->m_flags;
@@ -251,7 +251,7 @@ void SceneKeyPress(int *p, int x, ScenePlayer *c) {
         }
     }
     SceneSetButtonImage(g);
-    D_800C4D98s[cc->m_bit - 1] = 1;
+    gSceneKeyTakenArr[cc->m_bit - 1] = 1;
 }
 
 /* As SceneKeyPress, unless the flag 0x200 is set: the letters stepped
@@ -275,7 +275,7 @@ void SceneKeyBack(int *p, int x, ScenePlayer *c) {
     if (f & 0x200) {
         return;
     }
-    if (D_800C4D98s[c->m_bit - 1]) {
+    if (gSceneKeyTakenArr[c->m_bit - 1]) {
         return;
     }
     if (f & 0x80) {
@@ -320,7 +320,7 @@ void SceneKeyBack(int *p, int x, ScenePlayer *c) {
         }
     }
     SceneSetButtonImage(g);
-    D_800C4D98s[c->m_bit - 1] = 1;
+    gSceneKeyTakenArr[c->m_bit - 1] = 1;
 }
 
 void SceneKeyLeft(int *p, int x, ScenePlayer *c) {

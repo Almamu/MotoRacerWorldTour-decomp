@@ -73,8 +73,9 @@ extern int D_800CAE6C;
 void func_8006CA84(int a, int b);
 void __builtin_delete(void *p);
 
-extern char D_800C4DDC[], D_800C4E54[], D_800C4E60[], D_800C4E64[], D_800C4E70[], D_800C4E80[],
-    D_800C4E8C[], D_800C4E94[];
+extern char gEndMenuName[], gScriptPageDLIntName[], gScriptIfName[], gScriptChangePageName[],
+    gScriptCondChangePageName[], gScriptGoBackPageName[], gScriptPlaySndName[],
+    gScriptCondPlaySndName[];
 int func_80040CC8(CModuleGameMenu *o);
 void func_8004047C(CModuleGameMenu *o, Holder *h, const char *name);
 void func_8004041C(CModuleGameMenu *o, Holder *h, const char *name);
@@ -91,7 +92,7 @@ NamedEntry *func_80040344(CModuleGameMenu *o, Holder *h, const char *name, unsig
 int func_8005C424(CModuleMr3 *w, int x);
 void __builtin_vec_delete(void *p);
 
-// Seven words copied into a stage's m_A9C + 0x40
+// Seven words copied into a stage's m_varBuf + 0x40
 struct Seven {
     int m_00[7];
 };
@@ -194,28 +195,28 @@ static inline ScriptFn *Find23(ScriptVars *t, const char *name) {
 void SceneBindScript(Scene *s) {
     ScriptFn *h;
 
-    h = Find23(&s->m_vars, D_800C4E54);
+    h = Find23(&s->m_vars, gScriptPageDLIntName);
     h->m_fn = (int (*)(void *, int *, int))ScriptPageDLInt;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, D_800C4E60);
+    h = Find23(&s->m_vars, gScriptIfName);
     h->m_fn = (int (*)(void *, int *, int))ScriptIf;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, D_800C4E64);
+    h = Find23(&s->m_vars, gScriptChangePageName);
     h->m_fn = (int (*)(void *, int *, int))ScriptChangePage;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, D_800C4E70);
+    h = Find23(&s->m_vars, gScriptCondChangePageName);
     h->m_fn = (int (*)(void *, int *, int))ScriptCondChangePage;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, D_800C4E80);
+    h = Find23(&s->m_vars, gScriptGoBackPageName);
     h->m_fn = (int (*)(void *, int *, int))ScriptGoBackPage;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, D_800C4DDC);
+    h = Find23(&s->m_vars, gEndMenuName);
     h->m_fn = (int (*)(void *, int *, int))ScriptEndMenu;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, D_800C4E8C);
+    h = Find23(&s->m_vars, gScriptPlaySndName);
     h->m_fn = (int (*)(void *, int *, int))ScriptPlaySnd;
     h->m_ctx = s;
-    h = Find23(&s->m_vars, D_800C4E94);
+    h = Find23(&s->m_vars, gScriptCondPlaySndName);
     h->m_fn = (int (*)(void *, int *, int))ScriptCondPlaySnd;
     h->m_ctx = s;
     func_8003F6B8(s);
@@ -394,7 +395,7 @@ void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b) {
     int i;
 
     if (!ev->m_00) {
-        int *q = (int *)(s->m_A9C + 8);
+        int *q = (int *)(s->m_varBuf + 8);
         char **names;
 
         if (s->m_state == 1 || s->m_state == 4) {
@@ -569,7 +570,7 @@ int func_800406A4(CModuleGameMenu *o) {
 /* The stage set up: virtual call 25, its numbers and sounds, its two
  * tables (21 and 9 entries). */
 int func_800406E0(CModuleGameMenu *o, int a) {
-    u8 *p = o->m_A0->m_A9C;
+    u8 *p = o->m_A0->m_varBuf;
     int r;
     int *t;
 
@@ -714,7 +715,7 @@ int func_80040E50(CModuleGameMenu *o) {
     return 1;
 }
 
-// The keys a scene's menu reads (14 words at its m_A9C + 8)
+// The keys a scene's menu reads (14 words at its m_varBuf + 8)
 struct Keys23 {
     int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30, m_34;
 };
@@ -773,7 +774,7 @@ int func_80040E98(CModuleGameMenu *o) {
     int one;
 
     func_80044DFC(o);
-    k = (Keys23 *)(o->m_A0->m_A9C + 8);
+    k = (Keys23 *)(o->m_A0->m_varBuf + 8);
     SceneFrame(o->m_A0);
     {
         Scene *a = (Scene *)o->m_A0;

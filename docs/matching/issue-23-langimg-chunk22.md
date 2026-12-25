@@ -147,25 +147,25 @@ to 40 off with `-fno-rerun-cse-after-loop` (`-fno-gcse` doesn't help it);
 
 `SceneKeyBack` with `-fno-rerun-cse-after-loop` (40 off): most of the
 97 without the flag is one instruction out of place; what really differs
-is the same with or without it. The table `D_800C4D98` is read at the
+is the same with or without it. The table `gSceneKeyTaken` is read at the
 start and written at the end, and the original keeps its whole address
 (`lui`/`addiu` into `$s7`, an unsplit-looking pair after the index's
 load) across the loops, where GCC keeps only the `%hi` in `$s7` and adds
 the `%lo` at each use (GCSE merged the two `high`s but not the
 `lo_sum`s). `SceneKeyPress` has the same. Tried: the table as a small
 global through an asm label (one `la`: then GCC folds the `- 1` into the
-address, `%lo(D_800C4D98) - 4` or `lw -4`), a pointer local to the table
-at the top or around each use, `&D_800C4D98[...]` in a local, the index
+address, `%lo(gSceneKeyTaken) - 4` or `lw -4`), a pointer local to the table
+at the top or around each use, `&gSceneKeyTaken[...]` in a local, the index
 in a local with a `do { } while (0)` before the access (as the matched
-`SceneKeyClear`), `(D_800C4D98 - 1)[...]` and `*(D_800C4D98 + ...)`,
+`SceneKeyClear`), `(gSceneKeyTaken - 1)[...]` and `*(gSceneKeyTaken + ...)`,
 and the `-O2` pass switches with and without the flag; nothing gives the
 whole address one register. A short permuter run found nothing.
 
 ## Group 2h, wave 4
 
 `SceneKeyPress` and `SceneKeyBack` match. The table is declared a second
-time with a size that fits `-G8` small data, `extern int D_800C4D98s[2]
-__asm__("D_800C4D98");` (the coordinator's lead from chunk_46/49/52): GCC
+time with a size that fits `-G8` small data, `extern int gSceneKeyTakenArr[2]
+__asm__("gSceneKeyTaken");` (the coordinator's lead from chunk_46/49/52): GCC
 then adds the index before the address and keeps the whole address in
 `$s5`/`$s7` for both uses, with no flag and the `- 1` not folded (the
 earlier "small global" try was a `char` alias taken by address, which is a
@@ -258,7 +258,7 @@ two `$v1`. None of these change it (17 to 20 aligned):
 
 - `SceneKeyClear`'s empty `do { } while (0)`: without it the table's `lui` is scheduled above
   the `lw` (2 off) whether `i` is a local or `*p` is indexed directly; a pointer to the table
-  (`int *t = D_800C4D98; t[*p - 1] = 0;`) is 7 off. Kept.
+  (`int *t = gSceneKeyTaken; t[*p - 1] = 0;`) is 7 off. Kept.
 
 ## Group 3ai: SceneDrawButtons matched (17 aligned to 0)
 

@@ -13,14 +13,14 @@
 
 extern "C" {
 
-// The scene's own variables, at its m_A9C + 8 (the MOTOS page's view)
+// The menu's own variables, at the scene's m_varBuf + 8 (the MOTOS page's view)
 struct Sel70 {
     u8 m_00[8];
     int m_08;
     int m_0C;
     int m_10;
 };
-// And in its copy (m_AA4 + 8)
+// And in its copy (m_varSaved + 8)
 struct Sub70 {
     u8 m_00[8];
     int m_08;
@@ -473,7 +473,7 @@ void MenuLoadClose(Scene *m) {
     }
     o = (CardTask *)h->m_data;
     m->m_flags &= ~0x200;
-    d = (GameSettings *)m->m_A98;
+    d = (GameSettings *)m->m_shared;
     if (o->m_done) {
         memcpy(gGameStatePtr, CardTaskData(o), 0x15AC);
         SceneSetState(m, (int *)&CardTaskData(o)->m_settings, 0x154, -1, 1, 1);
@@ -709,8 +709,8 @@ int MotosUpdate(Scene *m, ScenePage *h) {
     if (strnicmp(h->m_name, D_800C9C10, 5)) {
         return -1;
     }
-    d = (GameSettings *)m->m_A98;
-    q = (Sel70 *)(m->m_A9C + 8);
+    d = (GameSettings *)m->m_shared;
+    q = (Sel70 *)(m->m_varBuf + 8);
     p = (Page70 *)h->m_data;
     k = d->m_14[d->m_08];
     j = p->m_0C->m_28[k];
@@ -742,8 +742,8 @@ void MenuMotosHandle(Scene *m) {
 // $v1 for both and the index $a0; through p->m_34[i]->m_38 directly they took
 // $a2/$a1/$a0.
 void MenuMotosOpen(Scene *m) {
-    GameSettings *d = (GameSettings *)m->m_A98;
-    Sel70 *q = (Sel70 *)(m->m_A9C + 8);
+    GameSettings *d = (GameSettings *)m->m_shared;
+    Sel70 *q = (Sel70 *)(m->m_varBuf + 8);
     ScenePage *h = m->m_page;
     Page70 *p = (Page70 *)h->m_data;
     int y = d->m_D0[0];
@@ -798,7 +798,7 @@ void MenuMotosOpen(Scene *m) {
 }
 
 void MenuMotosClose(Scene *m, int a) {
-    Sub70 *p = (Sub70 *)((u8 *)m->m_AA4 + 8);
+    Sub70 *p = (Sub70 *)((u8 *)m->m_varSaved + 8);
 
     if (!a) {
         p->m_08 = 1;
