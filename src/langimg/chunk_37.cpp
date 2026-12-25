@@ -157,8 +157,8 @@ void SfxBikeReset(int n, RaceEntry *b);
 Ent37 *func_8007142C(u8 *l, int i);
 void *func_80070D98(Ent37 *e, int i);
 int func_80071464(u8 *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d, void *e);
-Body37 *func_80017E10(int l, const char *name, int len);
-void func_80016600(Body37 *o, SVec37 *rot, Vec37 *pos);
+Body37 *CobjetListFind(int l, const char *name, int len);
+void CobjetSetRotationZYX(Body37 *o, SVec37 *rot, Vec37 *pos);
 void func_80086350(Cam37 *c, SVec37 *v);
 int func_80050E88(int i);
 void SfxLoadRace(int a, int b, int c);
@@ -365,14 +365,14 @@ void func_8005BB44(CModuleMr3 *o, RaceEntry *b, int n, int k) {
         *(Name37 *)name = *(Name37 *)D_800C6AB0;
         name[6] = k + '0';
         name[7] = 0;
-        f = func_80017E10(o->m_74, name, 7);
+        f = CobjetListFind(o->m_74, name, 7);
         if (f) {
             MatCopy37(s->m_34, f->m_34);
         }
     }
     func_8005BB44_cpy(&s->m_64, &s->m_34->t);
     s->m_70 = ((SVec37 *)o->m_398)[k];
-    func_80016600(s, &s->m_70, &s->m_64);
+    CobjetSetRotationZYX(s, &s->m_70, &s->m_64);
     func_8005BB44_cpy(&s->m_78, &s->m_64);
 }
 

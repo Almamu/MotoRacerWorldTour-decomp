@@ -106,7 +106,8 @@ Anim27 *func_80074534(void *p);
 Anim27 *func_80076468(void *p);
 Anim27 *func_800765B4(void *p);
 Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
-Cob27 *func_8001816C(void *p);
+Cob27 *
+CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
 void *memset(void *p, int c, unsigned int n);
 void Clear27(void *p, int c, unsigned int n) asm("memset");
 void *memcpy(void *d, const void *s, unsigned int n);
@@ -200,9 +201,9 @@ int func_80046F2C(CModuleMenu *o, int *a) {
     an2 = func_80076468(__builtin_new(0xA0));
     an3 = func_800765B4(__builtin_new(0x48));
     c0 = CobjetCtor27(__builtin_new(0x54));
-    c1 = (Cob27 *)func_800180F4((Cobjet *)__builtin_new(0x60));
-    c2 = (Cob27 *)func_80018130((Cobjet *)__builtin_new(0x58));
-    c3 = func_8001816C(__builtin_new(0x74));
+    c1 = (Cob27 *)CobjetCameraMotionInit((CobjetCameraMotion *)__builtin_new(0x60));
+    c2 = (Cob27 *)CobjetLightMotionInit((CobjetLightMotion *)__builtin_new(0x58));
+    c3 = CobjetInterfaceInit27(__builtin_new(0x74));
     c4 = Fonts27((Cob27 *)__builtin_new(0x5C));
     c5 = EnvMap27((Cob27 *)__builtin_new(0x58));
     {
@@ -315,7 +316,7 @@ int func_80046F2C(CModuleMenu *o, int *a) {
         }
     }
     SceneBindScript(o->m_A4);
-    D_800C873C = o->m_70;
+    gCobjetAnims = o->m_70;
     D_800C4938 = o->m_74;
     gModels = o->m_78;
     D_800CBE90 = o->m_7C;
@@ -476,7 +477,7 @@ void func_800481E0(CModuleMenu *o) {
     MenuBindingsFree();
     VCALLD(gDisplay, 13);
     VrmFree();
-    D_800C873C = o->m_70;
+    gCobjetAnims = o->m_70;
     D_800C4938 = o->m_74;
     gModels = o->m_78;
     D_800CBE90 = o->m_7C;

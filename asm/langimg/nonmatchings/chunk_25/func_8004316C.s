@@ -73,7 +73,7 @@ glabel func_8004316C
     /* 31A7C 8004326C 0C80053C */  lui        $a1, %hi(D_800C51DC)
     /* 31A80 80043270 DC51A524 */  addiu      $a1, $a1, %lo(D_800C51DC)
     /* 31A84 80043274 3800648E */  lw         $a0, 0x38($s3)
-    /* 31A88 80043278 845F000C */  jal        func_80017E10
+    /* 31A88 80043278 845F000C */  jal        CobjetListFind
     /* 31A8C 8004327C FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 31A90 80043280 21884000 */  addu       $s1, $v0, $zero
     /* 31A94 80043284 00F81224 */  addiu      $s2, $zero, -0x800
@@ -127,7 +127,7 @@ glabel func_8004316C
     /* 31B50 80043340 3800648E */  lw         $a0, 0x38($s3)
     /* 31B54 80043344 0C80053C */  lui        $a1, %hi(D_800C5200)
     /* 31B58 80043348 0052A524 */  addiu      $a1, $a1, %lo(D_800C5200)
-    /* 31B5C 8004334C 845F000C */  jal        func_80017E10
+    /* 31B5C 8004334C 845F000C */  jal        CobjetListFind
     /* 31B60 80043350 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 31B64 80043354 08000012 */  beqz       $s0, .L80043378
     /* 31B68 80043358 21884000 */   addu      $s1, $v0, $zero
@@ -164,7 +164,7 @@ glabel func_8004316C
     /* 31BD8 800433C8 3800648E */  lw         $a0, 0x38($s3)
     /* 31BDC 800433CC 0C80053C */  lui        $a1, %hi(D_800C5210)
     /* 31BE0 800433D0 1052A524 */  addiu      $a1, $a1, %lo(D_800C5210)
-    /* 31BE4 800433D4 845F000C */  jal        func_80017E10
+    /* 31BE4 800433D4 845F000C */  jal        CobjetListFind
     /* 31BE8 800433D8 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 31BEC 800433DC 3F000012 */  beqz       $s0, .L800434DC
     /* 31BF0 800433E0 21884000 */   addu      $s1, $v0, $zero
@@ -264,7 +264,7 @@ glabel func_8004316C
     /* 31D54 80043544 21302002 */   addu      $a2, $s1, $zero
     /* 31D58 80043548 2000A527 */  addiu      $a1, $sp, 0x20
     /* 31D5C 8004354C 3800648E */  lw         $a0, 0x38($s3)
-    /* 31D60 80043550 845F000C */  jal        func_80017E10
+    /* 31D60 80043550 845F000C */  jal        CobjetListFind
     /* 31D64 80043554 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 31D68 80043558 FD078836 */  ori        $t0, $s4, 0x7FD
     /* 31D6C 8004355C 2000A427 */  addiu      $a0, $sp, 0x20
@@ -281,7 +281,7 @@ glabel func_8004316C
     /* 31D98 80043588 040048AC */   sw        $t0, 0x4($v0)
     /* 31D9C 8004358C 2000A527 */  addiu      $a1, $sp, 0x20
     /* 31DA0 80043590 3800648E */  lw         $a0, 0x38($s3)
-    /* 31DA4 80043594 845F000C */  jal        func_80017E10
+    /* 31DA4 80043594 845F000C */  jal        CobjetListFind
     /* 31DA8 80043598 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 31DAC 8004359C FD078836 */  ori        $t0, $s4, 0x7FD
     /* 31DB0 800435A0 2000A427 */  addiu      $a0, $sp, 0x20
@@ -296,7 +296,7 @@ glabel func_8004316C
     /* 31DD4 800435C4 040048AC */   sw        $t0, 0x4($v0)
     /* 31DD8 800435C8 2000A527 */  addiu      $a1, $sp, 0x20
     /* 31DDC 800435CC 3800648E */  lw         $a0, 0x38($s3)
-    /* 31DE0 800435D0 845F000C */  jal        func_80017E10
+    /* 31DE0 800435D0 845F000C */  jal        CobjetListFind
     /* 31DE4 800435D4 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 31DE8 800435D8 F800AE8F */  lw         $t6, 0xF8($sp)
     /* 31DEC 800435DC 00000000 */  nop
@@ -318,7 +318,7 @@ glabel func_8004316C
     /* 31E28 80043618 21302002 */   addu      $a2, $s1, $zero
     /* 31E2C 8004361C 2000A527 */  addiu      $a1, $sp, 0x20
     /* 31E30 80043620 3800648E */  lw         $a0, 0x38($s3)
-    /* 31E34 80043624 845F000C */  jal        func_80017E10
+    /* 31E34 80043624 845F000C */  jal        CobjetListFind
     /* 31E38 80043628 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 31E3C 8004362C 2118D003 */  addu       $v1, $fp, $s0
     /* 31E40 80043630 000062AC */  sw         $v0, 0x0($v1)
@@ -637,7 +637,7 @@ glabel func_8004316C
     /* 322DC 80043ACC 0C80053C */  lui        $a1, %hi(D_800C528C)
     /* 322E0 80043AD0 8C52A524 */  addiu      $a1, $a1, %lo(D_800C528C)
     /* 322E4 80043AD4 3800648E */  lw         $a0, 0x38($s3)
-    /* 322E8 80043AD8 845F000C */  jal        func_80017E10
+    /* 322E8 80043AD8 845F000C */  jal        CobjetListFind
     /* 322EC 80043ADC FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 322F0 80043AE0 21884000 */  addu       $s1, $v0, $zero
     /* 322F4 80043AE4 0000038E */  lw         $v1, 0x0($s0)
@@ -666,7 +666,7 @@ glabel func_8004316C
   .L80043B3C:
     /* 3234C 80043B3C 9852A524 */  addiu      $a1, $a1, %lo(D_800C5298)
     /* 32350 80043B40 3800648E */  lw         $a0, 0x38($s3)
-    /* 32354 80043B44 845F000C */  jal        func_80017E10
+    /* 32354 80043B44 845F000C */  jal        CobjetListFind
     /* 32358 80043B48 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 3235C 80043B4C 21884000 */  addu       $s1, $v0, $zero
     /* 32360 80043B50 0000A38E */  lw         $v1, 0x0($s5)
@@ -713,7 +713,7 @@ glabel func_8004316C
     /* 323FC 80043BEC 0C80053C */  lui        $a1, %hi(D_800C52BC)
     /* 32400 80043BF0 BC52A524 */  addiu      $a1, $a1, %lo(D_800C52BC)
     /* 32404 80043BF4 3800648E */  lw         $a0, 0x38($s3)
-    /* 32408 80043BF8 845F000C */  jal        func_80017E10
+    /* 32408 80043BF8 845F000C */  jal        CobjetListFind
     /* 3240C 80043BFC FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 32410 80043C00 5801E38E */  lw         $v1, 0x158($s7)
     /* 32414 80043C04 00000000 */  nop
@@ -741,7 +741,7 @@ glabel func_8004316C
   .L80043C58:
     /* 32468 80043C58 CC52A524 */  addiu      $a1, $a1, %lo(D_800C52CC)
     /* 3246C 80043C5C 3800648E */  lw         $a0, 0x38($s3)
-    /* 32470 80043C60 845F000C */  jal        func_80017E10
+    /* 32470 80043C60 845F000C */  jal        CobjetListFind
     /* 32474 80043C64 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 32478 80043C68 5801E38E */  lw         $v1, 0x158($s7)
     /* 3247C 80043C6C 00000000 */  nop
@@ -770,7 +770,7 @@ glabel func_8004316C
   .L80043CC4:
     /* 324D4 80043CC4 DC52A524 */  addiu      $a1, $a1, %lo(D_800C52DC)
     /* 324D8 80043CC8 3800648E */  lw         $a0, 0x38($s3)
-    /* 324DC 80043CCC 845F000C */  jal        func_80017E10
+    /* 324DC 80043CCC 845F000C */  jal        CobjetListFind
     /* 324E0 80043CD0 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 324E4 80043CD4 0C80053C */  lui        $a1, %hi(D_800C52EC)
     /* 324E8 80043CD8 1000448C */  lw         $a0, 0x10($v0)
@@ -782,7 +782,7 @@ glabel func_8004316C
     /* 32500 80043CF0 EC52A524 */  addiu      $a1, $a1, %lo(D_800C52EC)
     /* 32504 80043CF4 0100C0A0 */  sb         $zero, 0x1($a2)
     /* 32508 80043CF8 3800648E */  lw         $a0, 0x38($s3)
-    /* 3250C 80043CFC 845F000C */  jal        func_80017E10
+    /* 3250C 80043CFC 845F000C */  jal        CobjetListFind
     /* 32510 80043D00 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 32514 80043D04 0C80053C */  lui        $a1, %hi(D_800C52FC)
     /* 32518 80043D08 1000448C */  lw         $a0, 0x10($v0)
@@ -794,7 +794,7 @@ glabel func_8004316C
     /* 32530 80043D20 FC52A524 */  addiu      $a1, $a1, %lo(D_800C52FC)
     /* 32534 80043D24 0100C0A0 */  sb         $zero, 0x1($a2)
     /* 32538 80043D28 3800648E */  lw         $a0, 0x38($s3)
-    /* 3253C 80043D2C 845F000C */  jal        func_80017E10
+    /* 3253C 80043D2C 845F000C */  jal        CobjetListFind
     /* 32540 80043D30 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 32544 80043D34 21884000 */  addu       $s1, $v0, $zero
     /* 32548 80043D38 D800A527 */  addiu      $a1, $sp, 0xD8
@@ -860,7 +860,7 @@ glabel func_8004316C
     /* 3262C 80043E1C 0C80053C */   lui       $a1, %hi(D_800C51DC)
     /* 32630 80043E20 DC51A524 */  addiu      $a1, $a1, %lo(D_800C51DC)
     /* 32634 80043E24 3800648E */  lw         $a0, 0x38($s3)
-    /* 32638 80043E28 845F000C */  jal        func_80017E10
+    /* 32638 80043E28 845F000C */  jal        CobjetListFind
     /* 3263C 80043E2C FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 32640 80043E30 21884000 */  addu       $s1, $v0, $zero
     /* 32644 80043E34 0400238E */  lw         $v1, 0x4($s1)
@@ -956,7 +956,7 @@ glabel func_8004316C
     /* 32794 80043F84 0C80053C */  lui        $a1, %hi(D_800C52BC)
     /* 32798 80043F88 BC52A524 */  addiu      $a1, $a1, %lo(D_800C52BC)
     /* 3279C 80043F8C 3800648E */  lw         $a0, 0x38($s3)
-    /* 327A0 80043F90 845F000C */  jal        func_80017E10
+    /* 327A0 80043F90 845F000C */  jal        CobjetListFind
     /* 327A4 80043F94 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 327A8 80043F98 5801E38E */  lw         $v1, 0x158($s7)
     /* 327AC 80043F9C 00000000 */  nop
@@ -984,7 +984,7 @@ glabel func_8004316C
   .L80043FF0:
     /* 32800 80043FF0 9852A524 */  addiu      $a1, $a1, %lo(D_800C5298)
     /* 32804 80043FF4 3800648E */  lw         $a0, 0x38($s3)
-    /* 32808 80043FF8 845F000C */  jal        func_80017E10
+    /* 32808 80043FF8 845F000C */  jal        CobjetListFind
     /* 3280C 80043FFC FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 32810 80044000 21884000 */  addu       $s1, $v0, $zero
     /* 32814 80044004 0000438E */  lw         $v1, 0x0($s2)
@@ -1042,7 +1042,7 @@ glabel func_8004316C
     /* 328D4 800440C4 0C80053C */  lui        $a1, %hi(D_800C5340)
     /* 328D8 800440C8 4053A524 */  addiu      $a1, $a1, %lo(D_800C5340)
     /* 328DC 800440CC 3800648E */  lw         $a0, 0x38($s3)
-    /* 328E0 800440D0 845F000C */  jal        func_80017E10
+    /* 328E0 800440D0 845F000C */  jal        CobjetListFind
     /* 328E4 800440D4 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 328E8 800440D8 00F81424 */  addiu      $s4, $zero, -0x800
     /* 328EC 800440DC FD078336 */  ori        $v1, $s4, 0x7FD
@@ -1053,7 +1053,7 @@ glabel func_8004316C
     /* 32900 800440F0 24186200 */  and        $v1, $v1, $v0
     /* 32904 800440F4 040003AE */  sw         $v1, 0x4($s0)
     /* 32908 800440F8 3800648E */  lw         $a0, 0x38($s3)
-    /* 3290C 800440FC 845F000C */  jal        func_80017E10
+    /* 3290C 800440FC 845F000C */  jal        CobjetListFind
     /* 32910 80044100 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 32914 80044104 21884000 */  addu       $s1, $v0, $zero
     /* 32918 80044108 0400238E */  lw         $v1, 0x4($s1)
@@ -1148,7 +1148,7 @@ glabel func_8004316C
     /* 32A6C 8004425C 0C80053C */  lui        $a1, %hi(D_800C51DC)
     /* 32A70 80044260 DC51A524 */  addiu      $a1, $a1, %lo(D_800C51DC)
     /* 32A74 80044264 3800648E */  lw         $a0, 0x38($s3)
-    /* 32A78 80044268 845F000C */  jal        func_80017E10
+    /* 32A78 80044268 845F000C */  jal        CobjetListFind
     /* 32A7C 8004426C FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 32A80 80044270 4401AF8F */  lw         $t7, 0x144($sp)
     /* 32A84 80044274 00000000 */  nop
@@ -1218,7 +1218,7 @@ glabel func_8004316C
     /* 32B70 80044360 0C80053C */  lui        $a1, %hi(D_800C5388)
     /* 32B74 80044364 8853A524 */  addiu      $a1, $a1, %lo(D_800C5388)
     /* 32B78 80044368 3800648E */  lw         $a0, 0x38($s3)
-    /* 32B7C 8004436C 845F000C */  jal        func_80017E10
+    /* 32B7C 8004436C 845F000C */  jal        CobjetListFind
     /* 32B80 80044370 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 32B84 80044374 21884000 */  addu       $s1, $v0, $zero
     /* 32B88 80044378 0D80033C */  lui        $v1, %hi(gGameMode)
@@ -1365,7 +1365,7 @@ glabel func_8004316C
     /* 32D90 80044580 0C80053C */  lui        $a1, %hi(D_800C52BC)
     /* 32D94 80044584 BC52A524 */  addiu      $a1, $a1, %lo(D_800C52BC)
     /* 32D98 80044588 3800648E */  lw         $a0, 0x38($s3)
-    /* 32D9C 8004458C 845F000C */  jal        func_80017E10
+    /* 32D9C 8004458C 845F000C */  jal        CobjetListFind
     /* 32DA0 80044590 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 32DA4 80044594 5801E38E */  lw         $v1, 0x158($s7)
     /* 32DA8 80044598 00000000 */  nop
@@ -1512,7 +1512,7 @@ glabel func_8004316C
     /* 32FAC 8004479C FFFF0624 */  addiu      $a2, $zero, -0x1
     /* 32FB0 800447A0 80801200 */  sll        $s0, $s2, 2
     /* 32FB4 800447A4 3800648E */  lw         $a0, 0x38($s3)
-    /* 32FB8 800447A8 845F000C */  jal        func_80017E10
+    /* 32FB8 800447A8 845F000C */  jal        CobjetListFind
     /* 32FBC 800447AC 21902002 */   addu      $s2, $s1, $zero
     /* 32FC0 800447B0 FD078836 */  ori        $t0, $s4, 0x7FD
     /* 32FC4 800447B4 2000A427 */  addiu      $a0, $sp, 0x20
@@ -1528,7 +1528,7 @@ glabel func_8004316C
     /* 32FEC 800447DC 040048AC */   sw        $t0, 0x4($v0)
     /* 32FF0 800447E0 2000A527 */  addiu      $a1, $sp, 0x20
     /* 32FF4 800447E4 3800648E */  lw         $a0, 0x38($s3)
-    /* 32FF8 800447E8 845F000C */  jal        func_80017E10
+    /* 32FF8 800447E8 845F000C */  jal        CobjetListFind
     /* 32FFC 800447EC FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 33000 800447F0 FD078836 */  ori        $t0, $s4, 0x7FD
     /* 33004 800447F4 2000A427 */  addiu      $a0, $sp, 0x20
@@ -1542,7 +1542,7 @@ glabel func_8004316C
     /* 33024 80044814 040048AC */   sw        $t0, 0x4($v0)
     /* 33028 80044818 2000A527 */  addiu      $a1, $sp, 0x20
     /* 3302C 8004481C 3800648E */  lw         $a0, 0x38($s3)
-    /* 33030 80044820 845F000C */  jal        func_80017E10
+    /* 33030 80044820 845F000C */  jal        CobjetListFind
     /* 33034 80044824 FFFF0624 */   addiu     $a2, $zero, -0x1
     /* 33038 80044828 2180D002 */  addu       $s0, $s6, $s0
     /* 3303C 8004482C 000002AE */  sw         $v0, 0x0($s0)

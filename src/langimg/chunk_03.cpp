@@ -10,17 +10,12 @@
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-4-langimg-chunk03.md). */
 
-/* Cobjet's constructor and destructor, called by the subclasses below by
- * their symbols: the subclasses' names aren't known, so they're plain
- * functions that set the vtable pointer (Cobjet + 0x50) themselves. */
-extern Cobjet *CobjetCtor(Cobjet *o) asm("__6Cobjet");
-extern void CobjetDtor(Cobjet *o, int flags) asm("_._6Cobjet");
+/* The subclasses' constructors set the vtable pointer (Cobjet + 0x50)
+ * themselves (cobjet.h). */
 #define SET_VTABLE(o, vt) (*(void **)((char *)(o) + 0x50) = (vt))
 
 extern "C" {
 extern int D_800CA778;
-void func_800185F0(CobjetList *l, int set, int clear, int from, int to);
-void func_8001865C(CobjetList *l);
 void func_80018814(void);
 
 // A 2D object: Cobjet's flag 1 (its prim at 0x10, its screen position in
@@ -45,8 +40,6 @@ extern u8 D_800C885D;
 extern int D_800C8860;
 int func_80077BE4(void *tex, int align, int x, int y);
 
-void func_80018954(MATRIX *view, Cobjet *o, long *sxy);
-void func_80018AEC(int *prim, int page, int x, int y);
 // The font state (chunk_55's): mode, its byte, flags, the colour
 extern int D_800C89D0;
 extern u8 D_800C89D4, D_800C89D5;
@@ -59,39 +52,19 @@ void *func_80086A38(void *texts, int id);
 int func_80080F30(u8 *font, void *text, int x, int y);
 void func_80080F8C(void);
 int func_800806D4(u8 *font, void *text, int x, int y, int n, u8 *a, int *b);
-/* The subclasses' vtables: one entry each, their destructor */
-extern int D_800C4948[];
-extern int D_800C4958[];
-extern int D_800C4968[];
 }
 
-/* A Cobjet with a tree and three more fields (vtable D_800C4948) */
-class CobjetTreeObj : public Cobjet {
-public:
-    Cobjet *m_54;      // the object it was put after
-    Cobjet *m_58;      // what follows it
-    int m_5C;          // put first, as a parent's first child
-    CobjetTree m_tree; // 0x60: the tree it starts with
-};
-
 static inline Cobjet *Next(Cobjet *o) {
-    return o->m_40 ? o->m_40->m_next : 0;
+    return o->m_tree ? o->m_tree->m_next : 0;
 }
 
 static inline Cobjet *First(Cobjet *o) {
-    return o->m_40 ? o->m_40->m_first : 0;
-}
-
-extern "C" {
-CobjetTreeObj *func_8001816C(CobjetTreeObj *o);
-void func_800181CC(CobjetTreeObj *o, int flags);
-void func_80018224(CobjetList *l, CobjetTreeObj *g, Cobjet *c);
-void func_800184A4(CobjetList *l, CobjetTreeObj *g);
+    return o->m_tree ? o->m_tree->m_first : 0;
 }
 
 /* Draws the list's objects from start on, n of them: their drawn flags
  * cleared first, then each top object's tree. */
-void func_800177E8(CobjetList *l, int start, int n) {
+void CobjetListDraw(CobjetList *l, int start, int n) {
     Cobjet **p;
     Cobjet *o;
     int i;
@@ -102,8 +75,8 @@ void func_800177E8(CobjetList *l, int start, int n) {
         p = l->m_items + start;
         do {
             o = *p;
-            if (o && !(o->m_04 & 1)) {
-                o->m_46 = 0;
+            if (o && !(o->m_flags & 1)) {
+                o->m_drawn = 0;
             }
             p++;
         } while (--i);
@@ -111,8 +84,8 @@ void func_800177E8(CobjetList *l, int start, int n) {
         p = l->m_items + start;
         do {
             o = *p;
-            if (o && o->m_44 && !(o->m_04 & 1)) {
-                if (func_80016E34((CobjetModel *)o, 0, 0)) {
+            if (o && o->m_top && !(o->m_flags & 1)) {
+                if (CobjetDrawTree((CobjetModel *)o, 0, 0)) {
                     l->m_drawn++;
                 }
             }
@@ -122,56 +95,56 @@ void func_800177E8(CobjetList *l, int start, int n) {
 }
 
 /* Makes room for n part numbers. */
-int func_800178DC(Cobjet *o, int n) {
+int CobjetAllocLods(Cobjet *o, int n) {
     int r = 0;
 
     if (n > 0) {
-        if (o->m_38) {
-            delete[] o->m_38;
-            o->m_38 = 0;
+        if (o->m_lods) {
+            delete[] o->m_lods;
+            o->m_lods = 0;
         }
-        r = (o->m_38 = new short[n]) != 0;
-        o->m_3C = n;
-        o->m_3D = 0;
+        r = (o->m_lods = new short[n]) != 0;
+        o->m_lodCount = n;
+        o->m_lod = 0;
     }
     return r;
 }
 
 /* The model of the object's current part, or 0. */
-int *func_80017948(Cobjet *o) {
+int *CobjetGetModel(Cobjet *o) {
     int *r = 0;
 
-    if (o->m_3C > 0) {
-        r = gModels->m_items[o->m_38[o->m_3D]];
+    if (o->m_lodCount > 0) {
+        r = gModels->m_items[o->m_lods[o->m_lod]];
     }
     return r;
 }
 
 /* Sets m_3F, through SceneSoundStop and SceneSoundStart; -1 clears it. */
-void func_8001798C(Cobjet *o, int v) {
+void CobjetSetSound(Cobjet *o, int v) {
     if (v == -1) {
-        if (o->m_3F != v) {
+        if (o->m_sound != v) {
             SceneSoundStop(o);
         }
-    } else if (o->m_3F != v) {
-        if (o->m_3F != -1) {
+    } else if (o->m_sound != v) {
+        if (o->m_sound != -1) {
             SceneSoundStop(o);
         }
-        o->m_3F = v;
+        o->m_sound = v;
         SceneSoundStart(o);
     }
 }
 
-void func_80017A0C(Cobjet *o) {
-    func_8001798C(o, o->m_3E);
+void CobjetStartSound(Cobjet *o) {
+    CobjetSetSound(o, o->m_startSound);
 }
 
 /* Clears m_2C on the object's linked entries with that id (-1: all). */
-void func_80017A30(Cobjet *o, int id) {
+void CobjetStopAnims(Cobjet *o, int id) {
     CobjetLink *l;
 
     for (l = o->m_links; l; l = l->m_next) {
-        CobjetLinked *e = D_800C873C->m_items[l->m_index];
+        CobjetLinked *e = gCobjetAnims->m_items[l->m_index];
 
         if (e && (id == -1 || e->m_id == id)) {
             e->m_2C = 0;
@@ -180,11 +153,11 @@ void func_80017A30(Cobjet *o, int id) {
 }
 
 /* Restarts the object's linked entries with that id (-1: all). */
-void func_80017A9C(Cobjet *o, int id) {
+void CobjetRestartAnims(Cobjet *o, int id) {
     CobjetLink *l;
 
     for (l = o->m_links; l; l = l->m_next) {
-        CobjetLinked *e = D_800C873C->m_items[l->m_index];
+        CobjetLinked *e = gCobjetAnims->m_items[l->m_index];
 
         if (e && (id == -1 || e->m_id == id)) {
             func_800747A8(e, 0, 0, 0);
@@ -197,15 +170,15 @@ void func_80017A9C(Cobjet *o, int id) {
 /* Applies a linked entry to the object once (flags 0xF000 force it, 0xF00
  * holds it back): for types 3 to 5, on an object without a matrix, its
  * position and func_80016998. */
-int func_80017B88(Cobjet *o, CobjetLinkedPos *e) {
+int CobjetApplyAnim(Cobjet *o, CobjetLinkedPos *e) {
     int r = 0;
     int ok;
     int unused[8]; /* the frame's 0x20 bytes of locals */
 
     if (!(e->m_flags & 0xF00)) {
-        D_800C8740 = o;
+        gCobjetAnimated = o;
         if (e->m_flags & 0xF000) {
-            o->m_04 |= 0x200;
+            o->m_flags |= 0x200;
             ok = 1;
         } else {
             ok = e->v18();
@@ -219,19 +192,19 @@ int func_80017B88(Cobjet *o, CobjetLinkedPos *e) {
                     Vector3 *p = &e->m_44;
 
                     if ((e->m_94 << 16) >> 28) { /* bits 12-15, signed */
-                        o->m_04 |= 0x200;
+                        o->m_flags |= 0x200;
                         o->m_matp->t[0] = p->vx;
                         o->m_matp->t[1] = p->vy;
                         o->m_matp->t[2] = p->vz;
                     }
                     if (e->m_98 << 8) { /* bits 0-23 */
                         func_80016998(o, &e->m_74);
-                        o->m_04 |= 0x200;
+                        o->m_flags |= 0x200;
                     }
                 }
                 break;
             default:
-                o->m_04 |= 0x200;
+                o->m_flags |= 0x200;
                 break;
             }
             e->m_flags &= ~0xF000;
@@ -242,11 +215,11 @@ int func_80017B88(Cobjet *o, CobjetLinkedPos *e) {
 }
 
 /* Puts an object in the list's slot i, the one there removed first. */
-int func_80017CF0(CobjetList *l, int i, Cobjet *o) {
+int CobjetListSet(CobjetList *l, int i, Cobjet *o) {
     int r = 0;
 
     if (l->m_items && i >= 0 && i < l->m_count) {
-        func_80017D74(l, i);
+        CobjetListDelete(l, i);
         r = 1;
         l->m_items[i] = o;
     }
@@ -254,7 +227,7 @@ int func_80017CF0(CobjetList *l, int i, Cobjet *o) {
 }
 
 /* Deletes the object in the list's slot i. */
-void func_80017D74(CobjetList *l, int i) {
+void CobjetListDelete(CobjetList *l, int i) {
     if (l->m_items && i >= 0 && i < l->m_count && l->m_items[i]) {
         delete l->m_items[i];
         l->m_items[i] = 0;
@@ -262,9 +235,9 @@ void func_80017D74(CobjetList *l, int i) {
 }
 
 /* The list's object of that name, or 0. */
-Cobjet *func_80017E10(CobjetList *l, const char *name, int len) {
+Cobjet *CobjetListFind(CobjetList *l, const char *name, int len) {
     Cobjet *r = 0;
-    int i = func_80017E64(l, name, len);
+    int i = CobjetListFindIndex(l, name, len);
 
     if (i != -1) {
         r = l->m_items[i];
@@ -274,7 +247,7 @@ Cobjet *func_80017E10(CobjetList *l, const char *name, int len) {
 
 /* The slot of the list's last object of that name (lower-cased, at most
  * len characters; -1: whole), or -1. */
-int func_80017E64(CobjetList *l, const char *name, int len) {
+int CobjetListFindIndex(CobjetList *l, const char *name, int len) {
     char buf[32];
     int r = -1;
     int count = l->m_count;
@@ -340,7 +313,7 @@ int func_80017E64(CobjetList *l, const char *name, int len) {
 }
 
 /* The list's first free slot, or -1. */
-int func_80017FB4(CobjetList *l) {
+int CobjetListFreeSlot(CobjetList *l) {
     int r = -1;
     int i;
     Cobjet **p;
@@ -371,9 +344,9 @@ int func_80017FB4(CobjetList *l) {
     return r;
 }
 
-/* The list's object whose tree has child first or next (func_80018048). */
-Cobjet *func_80018008(CobjetList *l, Cobjet *child, int *first) {
-    int i = func_80018048(l, child, first);
+/* The list's object whose tree has child first or next (CobjetListFindParentIndex). */
+Cobjet *CobjetListFindParent(CobjetList *l, Cobjet *child, int *first) {
+    int i = CobjetListFindParentIndex(l, child, first);
     Cobjet *r = 0;
 
     if (i >= 0) {
@@ -384,7 +357,7 @@ Cobjet *func_80018008(CobjetList *l, Cobjet *child, int *first) {
 
 /* The slot of the list's object whose tree has child as its first child
  * (*first = 1) or next sibling (*first = 0), or -1. */
-int func_80018048(CobjetList *l, Cobjet *child, int *first) {
+int CobjetListFindParentIndex(CobjetList *l, Cobjet *child, int *first) {
     int r = -1;
     int i;
 
@@ -400,11 +373,11 @@ int func_80018048(CobjetList *l, Cobjet *child, int *first) {
         if (i < l->m_count) {
             Cobjet *o = l->m_items[i];
 
-            if (o && o->m_40) {
-                if (o->m_40->m_first == child) {
+            if (o && o->m_tree) {
+                if (o->m_tree->m_first == child) {
                     r = i;
                     *first = one;
-                } else if (o->m_40->m_next == child) {
+                } else if (o->m_tree->m_next == child) {
                     r = i;
                     *first = 0;
                 }
@@ -418,53 +391,53 @@ int func_80018048(CobjetList *l, Cobjet *child, int *first) {
     return r;
 }
 
-/* The constructor of the Cobjet subclass with vtable D_800C4958. */
-Cobjet *func_800180F4(Cobjet *o) {
-    CobjetCtor(o);
-    SET_VTABLE(o, D_800C4958);
-    ((int *)o)[0x5C / 4] = -1;
+/* CobjetCameraMotion's constructor: no target. */
+CobjetCameraMotion *CobjetCameraMotionInit(CobjetCameraMotion *o) {
+    CobjetInit(o);
+    SET_VTABLE(o, gCobjetCameraMotionVtable);
+    o->m_target = -1;
     return o;
 }
 
-/* The constructor of the Cobjet subclass with vtable D_800C4968. */
-Cobjet *func_80018130(Cobjet *o) {
-    CobjetCtor(o);
-    SET_VTABLE(o, D_800C4968);
-    ((int *)o)[0x54 / 4] = -1;
+/* CobjetLightMotion's constructor. */
+CobjetLightMotion *CobjetLightMotionInit(CobjetLightMotion *o) {
+    CobjetInit(o);
+    SET_VTABLE(o, gCobjetLightMotionVtable);
+    o->m_54 = -1;
     return o;
 }
 
-/* CobjetTreeObj's constructor: a tree of its own. */
-CobjetTreeObj *func_8001816C(CobjetTreeObj *o) {
+/* CobjetInterface's constructor: a tree of its own. */
+CobjetInterface *CobjetInterfaceInit(CobjetInterface *o) {
     CobjetTree *t;
 
-    CobjetCtor(o);
-    SET_VTABLE(o, D_800C4948);
-    o->m_tree.m_first = 0;
-    o->m_tree.m_next = 0;
+    CobjetInit(o);
+    SET_VTABLE(o, gCobjetInterfaceVtable);
+    o->m_ownTree.m_first = 0;
+    o->m_ownTree.m_next = 0;
     t = (CobjetTree *)__builtin_new(sizeof(CobjetTree));
     t->m_first = 0;
     t->m_next = 0;
-    o->m_40 = t;
+    o->m_tree = t;
     o->m_58 = 0;
     o->m_54 = 0;
     o->m_5C = 0;
     return o;
 }
 
-/* CobjetTreeObj's destructor. */
-void func_800181CC(CobjetTreeObj *o, int flags) {
-    SET_VTABLE(o, D_800C4948);
-    if (o->m_40) {
-        __builtin_delete(o->m_40);
-        o->m_40 = 0;
+/* CobjetInterface's destructor. */
+void CobjetInterfaceDelete(CobjetInterface *o, int flags) {
+    SET_VTABLE(o, gCobjetInterfaceVtable);
+    if (o->m_tree) {
+        __builtin_delete(o->m_tree);
+        o->m_tree = 0;
     }
-    CobjetDtor(o, flags);
+    CobjetDelete(o, flags);
 }
 
 /* Puts g in the list's tree in front of c: g takes c's place and c
  * becomes g's first child. */
-void func_80018224(CobjetList *l, CobjetTreeObj *g, Cobjet *c) {
+void CobjetInterfaceInsert(CobjetList *l, CobjetInterface *g, Cobjet *c) {
     int first;
     Cobjet *parent;
     Cobjet *last;
@@ -472,7 +445,7 @@ void func_80018224(CobjetList *l, CobjetTreeObj *g, Cobjet *c) {
     int n;
 
     if (g && c) {
-        parent = func_80018008(l, c, &first);
+        parent = CobjetListFindParent(l, c, &first);
         last = c;
         prev = parent;
         if (first) {
@@ -482,71 +455,71 @@ void func_80018224(CobjetList *l, CobjetTreeObj *g, Cobjet *c) {
             prev = last;
             last = Next(last);
         }
-        if (!last->m_40) {
-            last->m_40 = &g->m_tree;
+        if (!last->m_tree) {
+            last->m_tree = &g->m_ownTree;
         }
         if (first) {
-            n = func_80016A38(c);
+            n = CobjetCountNext(c);
             if (n >= 2) {
                 if (parent) {
-                    parent->m_40->m_first = last;
+                    parent->m_tree->m_first = last;
                 }
-                last->m_40->m_next = Next(c);
-                prev->m_40->m_next = g;
-                c->m_40->m_next = First(g);
-                g->m_40->m_first = c;
+                last->m_tree->m_next = Next(c);
+                prev->m_tree->m_next = g;
+                c->m_tree->m_next = First(g);
+                g->m_tree->m_first = c;
                 g->m_54 = prev;
                 g->m_5C = 0;
             } else if (n == 1) {
                 if (parent) {
-                    parent->m_40->m_first = last;
+                    parent->m_tree->m_first = last;
                 }
-                last->m_40->m_next = g;
-                c->m_40->m_next = First(g);
-                g->m_40->m_first = c;
+                last->m_tree->m_next = g;
+                c->m_tree->m_next = First(g);
+                g->m_tree->m_first = c;
                 g->m_54 = last;
                 g->m_5C = 0;
             } else {
                 if (parent) {
-                    parent->m_40->m_first = g;
+                    parent->m_tree->m_first = g;
                 }
-                c->m_40->m_next = g->m_58;
-                g->m_40->m_first = c;
+                c->m_tree->m_next = g->m_58;
+                g->m_tree->m_first = c;
                 g->m_54 = parent;
                 g->m_5C = 1;
             }
         } else {
             g->m_5C = 0;
             if (parent) {
-                parent->m_40->m_next = last;
+                parent->m_tree->m_next = last;
             }
             if (c == prev) {
-                last->m_40->m_next = g;
+                last->m_tree->m_next = g;
                 g->m_54 = last;
             } else {
-                last->m_40->m_next = Next(c);
-                prev->m_40->m_next = g;
+                last->m_tree->m_next = Next(c);
+                prev->m_tree->m_next = g;
                 g->m_54 = prev;
             }
-            g->m_40->m_first = c;
-            c->m_40->m_next = g->m_58;
+            g->m_tree->m_first = c;
+            c->m_tree->m_next = g->m_58;
         }
     }
-    func_80017730(l);
+    CobjetListFindTops(l);
 }
 
 /* Next, computed into a local first */
 static inline Cobjet *NextOf(Cobjet *o) {
     Cobjet *n = 0;
 
-    if (o->m_40) {
-        n = o->m_40->m_next;
+    if (o->m_tree) {
+        n = o->m_tree->m_next;
     }
     return n;
 }
 
-/* Takes g out of the list's tree again (func_80018224's undo). */
-void func_800184A4(CobjetList *l, CobjetTreeObj *g) {
+/* Takes g out of the list's tree again (CobjetInterfaceInsert's undo). */
+void CobjetInterfaceRemove(CobjetList *l, CobjetInterface *g) {
     Cobjet *o;
     Cobjet *next;
     int found;
@@ -554,15 +527,15 @@ void func_800184A4(CobjetList *l, CobjetTreeObj *g) {
     if (g) {
         if (g->m_54) {
             if (g->m_5C) {
-                Cobjet *c = g->m_40->m_first;
+                Cobjet *c = g->m_tree->m_first;
 
-                c->m_40->m_next = 0;
-                g->m_54->m_40->m_first = c;
+                c->m_tree->m_next = 0;
+                g->m_54->m_tree->m_first = c;
             } else {
-                g->m_54->m_40->m_next = g->m_40->m_first;
+                g->m_54->m_tree->m_next = g->m_tree->m_first;
             }
         }
-        o = g->m_40->m_first;
+        o = g->m_tree->m_first;
         if (o) {
             next = NextOf(o);
             found = 0;
@@ -573,7 +546,7 @@ void func_800184A4(CobjetList *l, CobjetTreeObj *g) {
                 }
                 if (next == g->m_58) {
                     found = 1;
-                    o->m_40->m_next = 0;
+                    o->m_tree->m_next = 0;
                 } else {
                     o = next;
                     if (next) {
@@ -589,14 +562,14 @@ void func_800184A4(CobjetList *l, CobjetTreeObj *g) {
             }
         }
     out:
-        g->m_40->m_first = g->m_58;
+        g->m_tree->m_first = g->m_58;
         g->m_54 = 0;
     }
-    func_80017730(l);
+    CobjetListFindTops(l);
 }
 
 /* Sets and clears flags on the list's objects from..to. */
-void func_800185F0(CobjetList *l, int set, int clear, int from, int to) {
+void CobjetListSetFlags(CobjetList *l, int set, int clear, int from, int to) {
     Cobjet **p = l->m_items + from;
     int n;
 
@@ -607,7 +580,7 @@ void func_800185F0(CobjetList *l, int set, int clear, int from, int to) {
     if (n > 0) {
         do {
             if (*p) {
-                (*p)->m_04 = ((*p)->m_04 | set) & ~clear;
+                (*p)->m_flags = ((*p)->m_flags | set) & ~clear;
             }
             p++;
         } while (--n);
@@ -616,7 +589,7 @@ void func_800185F0(CobjetList *l, int set, int clear, int from, int to) {
 
 /* Resolves the texture blocks of the list's models and prims once ("BLKS"
  * blocks become addresses), and the 2D item lists' (func_80015CF4). */
-void func_8001865C(CobjetList *l) {
+void CobjetListResolveTextures(CobjetList *l) {
     int i;
 
     for (i = 0; i < l->m_count; i++) {
@@ -632,19 +605,19 @@ void func_8001865C(CobjetList *l) {
         /* an empty loop around the rest: its registers' weights (found by the
          * permuter) */
         do {
-            if (o->m_04 & 1) {
-                if (!(o->m_04 & 0x40)) {
+            if (o->m_flags & 1) {
+                if (!(o->m_flags & 0x40)) {
                     continue;
                 }
                 prim = *(int **)&o->m_pos.vz;
-            } else if (o->m_04 & 0x2000) {
+            } else if (o->m_flags & 0x2000) {
                 VrmChunk *b = VrmFindChunk(((CobjetModel *)o)->m_54);
 
                 if (b && b->m_tag == magic) {
                     ((CobjetModel *)o)->m_54 = (int)(gVrmData + b->m_offset);
                 }
                 continue;
-            } else if (o->m_04 & 0x40) {
+            } else if (o->m_flags & 0x40) {
                 prim = ((CobjetModel *)o)->m_prim;
             } else {
                 continue;
@@ -679,18 +652,18 @@ void func_80018814(void) {
     }
 }
 
-/* The destructor of the subclass with vtable D_800C4958. */
-void func_8001885C(Cobjet *o, int flags) {
-    CobjetDtor(o, flags);
+/* CobjetCameraMotion's destructor. */
+void CobjetCameraMotionDelete(CobjetCameraMotion *o, int flags) {
+    CobjetDelete(o, flags);
 }
 
-/* The destructor of the subclass with vtable D_800C4968. */
-void func_8001887C(Cobjet *o, int flags) {
-    CobjetDtor(o, flags);
+/* CobjetLightMotion's destructor. */
+void CobjetLightMotionDelete(CobjetLightMotion *o, int flags) {
+    CobjetDelete(o, flags);
 }
 
 /* A rotation matrix from three angles (MatRotation). */
-void func_8001889C(MATRIX *m, SVECTOR *r) {
+void MatRotationSV(MATRIX *m, SVECTOR *r) {
     MatRotation(m, r->vx, r->vy, r->vz);
 }
 
@@ -733,7 +706,7 @@ int func_800188CC(int *item) {
 #ifdef NON_MATCHING
 /* Scheduling (22 off, 4 aligned; 94 off, 40 aligned before group 1ac). The body in the function
  * itself, the pos and difference reads with the first word through the struct and the others
- * through a pointer (as func_80016C3C; pos's pointer a function-level local set after the do,
+ * through a pointer (as CobjetDrawPrim; pos's pointer a function-level local set after the do,
  * the permuter's find in group 1af), the calls through inlines so their stack addresses are
  * recomputed, the ZSF as single ctc2s and the vertex's 0s as constants (no register pins: the
  * struct copy then takes the original's $t1-$t3) give the original's instructions. The identity
@@ -758,7 +731,7 @@ static inline void Tr03(long *a, long *b) {
 }
 
 /* Where an object's position is on screen, seen through view. */
-void func_80018954(MATRIX *view, Cobjet *o, long *sxy) {
+void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy) {
     Vector3 pos;
     MATRIX rot;
     MATRIX m;
@@ -828,7 +801,7 @@ void func_80018954(MATRIX *view, Cobjet *o, long *sxy) {
     *sxy = r;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", func_80018954);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", CobjetScreenPosition);
 #endif
 
 /* The box's two links through ADD_PRIM_E, the second packet's pointer in a
@@ -1146,16 +1119,16 @@ int SeqStart(Seq *s, int a, int back, int c) {
         if (e->m_obj >= 0) {
             o = objs->m_items[e->m_obj];
         }
-        if (!o || (o->m_04 & 1)) {
+        if (!o || (o->m_flags & 1)) {
             continue;
         }
         if (s->m_mode >= 5 && s->m_mode <= 7) {
-            o->m_04 |= seen;
+            o->m_flags |= seen;
         }
-        if ((o->m_04 & both) == both) {
-            o->m_04 &= keep;
+        if ((o->m_flags & both) == both) {
+            o->m_flags &= keep;
         }
-        func_8001798C(o, e->m_3F);
+        CobjetSetSound(o, e->m_3F);
         if ((*(int *)e & none) == none) {
             continue;
         }
@@ -1175,8 +1148,8 @@ int SeqStart(Seq *s, int a, int back, int c) {
             l = l->m_next;
         } while (l);
         if (!a && (u32)(k->m_id - 3) < 3) {
-            func_800167B8(o, &k->m_44);
-            func_800167F8(o, (SVECTOR *)&k->m_74);
+            CobjetGetPosition(o, &k->m_44);
+            CobjetGetAngles(o, (SVECTOR *)&k->m_74);
         }
         dir = back ? -1 : 1;
         if (k->m_04 == 2 && k->m_2C && !a && dir == ((k->m_flags << 28) >> 28)) {

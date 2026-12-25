@@ -742,10 +742,10 @@ void SceneDrawButtons(Scene *g) {
                                 Cobjet *st = e->m_object;
                                 CobjetText *w;
 
-                                w = (e->m_object->m_04 & 1)
+                                w = (e->m_object->m_flags & 1)
                                         ? ((Cobjet2dVFonts *)e->m_object)->m_text
                                         : ((CobjetVFonts *)e->m_object)->m_text;
-                                if ((e->m_object->m_04 & 2) && (w->m_flags & 0x400000) &&
+                                if ((e->m_object->m_flags & 2) && (w->m_flags & 0x400000) &&
                                     ((WidgetText *)e)->m_which > 0) {
                                     found2 = 1;
                                 }

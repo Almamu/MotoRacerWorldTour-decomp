@@ -161,7 +161,7 @@ struct Msh50 {
 };
 extern MTab50 *gModels;
 
-extern Pad50 *D_800C8740;
+extern Pad50 *gCobjetAnimated;
 extern int D_800C877C; // vtables
 extern int D_800C87B4;
 extern int D_800C87EC;
@@ -560,7 +560,7 @@ Obj50 *func_80076468(Obj50 *o) {
 }
 
 void func_800764BC(Obj50 *o) {
-    Pad50 *p = D_800C8740;
+    Pad50 *p = gCobjetAnimated;
 
     if (p->m_04 & 0x8000) {
         p->m_5C = o->m_9C;

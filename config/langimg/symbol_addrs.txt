@@ -1,7 +1,11 @@
 // Known LANGIMG.DAT symbols. C++ functions use GCC 2.95's mangled names.
 
 // Cobjet and the classes it builds on (include/langimg/cobjet.h; CName,
-// CNamed and CobjetLink are placeholder names)
+// CNamed and CobjetLink are placeholder names): the scene's objects, their
+// levels of detail, matrices, trees, sounds, animations and drawing, the
+// lists of them (plain functions on the object, CobjetList...), and the class
+// table's subclasses CobjetCameraMotion, CobjetLightMotion and CobjetInterface
+// (their constructors and destructors under their mangled names)
 __5CName = 0x80015EAC; // type:func
 _._5CName = 0x80015EB8; // type:func
 Set__5CNamePCc = 0x80015F10; // type:func
@@ -11,8 +15,66 @@ __6CNamed = 0x80015FD4; // type:func
 __6Cobjet = 0x80016000; // type:func
 _._6Cobjet = 0x8001603C; // type:func
 Init__6Cobjet = 0x800160B0; // type:func
+CobjetSetLods = 0x80016144; // type:func
+CobjetSetMatrix = 0x80016234; // type:func
+CobjetSetRotationXYZ = 0x80016268; // type:func
+CobjetSetRotationXZY = 0x80016434; // type:func
+CobjetSetRotationZYX = 0x80016600; // type:func
+CobjetUseOwnMatrix = 0x80016798; // type:func
+CobjetGetPosition = 0x800167B8; // type:func
+CobjetGetAngles = 0x800167F8; // type:func
+CobjetAnglesClear = 0x8001687C; // type:func
+CobjetAnglesCache = 0x800168A8; // type:func
+CobjetAnglesCached = 0x80016914; // type:func
+CobjetRotateX = 0x800169A0; // type:func
+CobjetRotateY = 0x800169A8; // type:func
+CobjetRotateZ = 0x800169B0; // type:func
+CobjetSetTop = 0x800169B8; // type:func
+CobjetCountNext = 0x80016A38; // type:func
+CobjetDrawModel = 0x80016A8C; // type:func
+CobjetDrawPrim = 0x80016C3C; // type:func
+CobjetDrawTree = 0x80016E34; // type:func
+CobjetListScaleModels = 0x80017574; // type:func
+CobjetListFindTops = 0x80017730; // type:func
+CobjetListDraw = 0x800177E8; // type:func
+CobjetAllocLods = 0x800178DC; // type:func
+CobjetGetModel = 0x80017948; // type:func
+CobjetSetSound = 0x8001798C; // type:func
+CobjetStartSound = 0x80017A0C; // type:func
+CobjetStopAnims = 0x80017A30; // type:func
+CobjetRestartAnims = 0x80017A9C; // type:func
+CobjetApplyAnim = 0x80017B88; // type:func
+CobjetListSet = 0x80017CF0; // type:func
+CobjetListDelete = 0x80017D74; // type:func
+CobjetListFind = 0x80017E10; // type:func
+CobjetListFindIndex = 0x80017E64; // type:func
+CobjetListFreeSlot = 0x80017FB4; // type:func
+CobjetListFindParent = 0x80018008; // type:func
+CobjetListFindParentIndex = 0x80018048; // type:func
+__18CobjetCameraMotion = 0x800180F4; // type:func
+__17CobjetLightMotion = 0x80018130; // type:func
+__15CobjetInterface = 0x8001816C; // type:func
+_._15CobjetInterface = 0x800181CC; // type:func
+CobjetInterfaceInsert = 0x80018224; // type:func
+CobjetInterfaceRemove = 0x800184A4; // type:func
+CobjetListSetFlags = 0x800185F0; // type:func
+CobjetListResolveTextures = 0x8001865C; // type:func
+_._18CobjetCameraMotion = 0x8001885C; // type:func
+_._17CobjetLightMotion = 0x8001887C; // type:func
+MatRotationSV = 0x8001889C; // type:func
+CobjetScreenPosition = 0x80018954; // type:func
 _._10CobjetLink = 0x80074A84; // type:func
+gCobjetAngleLast = 0x800C493C;
+gCobjetMatrixDepth = 0x800C4944;
+_vt.15CobjetInterface = 0x800C4948;
+_vt.18CobjetCameraMotion = 0x800C4958;
+_vt.17CobjetLightMotion = 0x800C4968;
 _vt.6Cobjet = 0x800C4978; // size:0x10
+gCobjetAnims = 0x800C873C;
+gCobjetAnimated = 0x800C8740;
+gCobjetMatrixStack = 0x800CA350;
+gCobjetAngleObjects = 0x800CA750;
+gCobjetAngles = 0x800CA780;
 
 // Sizes splat gets wrong
 func_8004AF0C = 0x8004AF0C; // type:func size:0xB0 (switch cases end in jr $ra)

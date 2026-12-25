@@ -426,45 +426,45 @@ dlabel D_800C4938
     /* B3148 800C4938 00000000 */ .word 0x00000000
 enddlabel D_800C4938
 
-nonmatching D_800C493C
+nonmatching gCobjetAngleLast
 
-dlabel D_800C493C
+dlabel gCobjetAngleLast
     /* B314C 800C493C 00000000 */ .word 0x00000000
     /* B3150 800C4940 6D5F0000 */ .word 0x00005F6D
-enddlabel D_800C493C
+enddlabel gCobjetAngleLast
 
-nonmatching D_800C4944
+nonmatching gCobjetMatrixDepth
 
-dlabel D_800C4944
+dlabel gCobjetMatrixDepth
     /* B3154 800C4944 FFFFFFFF */ .word 0xFFFFFFFF
-enddlabel D_800C4944
+enddlabel gCobjetMatrixDepth
 
-nonmatching D_800C4948
+nonmatching _vt.15CobjetInterface
 
-dlabel D_800C4948
+dlabel _vt.15CobjetInterface
     /* B3158 800C4948 00000000 */ .word 0x00000000
     /* B315C 800C494C 00000000 */ .word 0x00000000
     /* B3160 800C4950 00000000 */ .word 0x00000000
-    /* B3164 800C4954 CC810180 */ .word func_800181CC
-enddlabel D_800C4948
+    /* B3164 800C4954 CC810180 */ .word _._15CobjetInterface
+enddlabel _vt.15CobjetInterface
 
-nonmatching D_800C4958
+nonmatching _vt.18CobjetCameraMotion
 
-dlabel D_800C4958
+dlabel _vt.18CobjetCameraMotion
     /* B3168 800C4958 00000000 */ .word 0x00000000
     /* B316C 800C495C 00000000 */ .word 0x00000000
     /* B3170 800C4960 00000000 */ .word 0x00000000
-    /* B3174 800C4964 5C880180 */ .word func_8001885C
-enddlabel D_800C4958
+    /* B3174 800C4964 5C880180 */ .word _._18CobjetCameraMotion
+enddlabel _vt.18CobjetCameraMotion
 
-nonmatching D_800C4968
+nonmatching _vt.17CobjetLightMotion
 
-dlabel D_800C4968
+dlabel _vt.17CobjetLightMotion
     /* B3178 800C4968 00000000 */ .word 0x00000000
     /* B317C 800C496C 00000000 */ .word 0x00000000
     /* B3180 800C4970 00000000 */ .word 0x00000000
-    /* B3184 800C4974 7C880180 */ .word func_8001887C
-enddlabel D_800C4968
+    /* B3184 800C4974 7C880180 */ .word _._17CobjetLightMotion
+enddlabel _vt.17CobjetLightMotion
 
 nonmatching _vt.6Cobjet
 
@@ -8174,17 +8174,17 @@ dlabel D_800C872C
     /* B6F48 800C8738 00000000 */ .word 0x00000000
 enddlabel D_800C872C
 
-nonmatching D_800C873C
+nonmatching gCobjetAnims
 
-dlabel D_800C873C
+dlabel gCobjetAnims
     /* B6F4C 800C873C 00000000 */ .word 0x00000000
-enddlabel D_800C873C
+enddlabel gCobjetAnims
 
-nonmatching D_800C8740
+nonmatching gCobjetAnimated
 
-dlabel D_800C8740
+dlabel gCobjetAnimated
     /* B6F50 800C8740 00000000 */ .word 0x00000000
-enddlabel D_800C8740
+enddlabel gCobjetAnimated
 
 nonmatching D_800C8744
 

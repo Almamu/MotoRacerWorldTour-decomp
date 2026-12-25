@@ -215,7 +215,7 @@ char *func_8004B96C(int k);
 void func_8004C430(Game29 *g, int i);
 void func_8004CD5C(Game29 *g, int i);
 void func_8004CEFC(Game29 *g, int i);
-void func_800167B8(void *o, Vector3 *out);
+void CobjetGetPosition(void *o, Vector3 *out);
 void func_80078458(Ply29 *p, Vector3 *at);
 extern int D_800CB2F0;
 void func_8004FE38(void *a, Ply29 *p, int c);
@@ -991,7 +991,7 @@ void func_8004CD5C(Game29 *g, int i) {
             v.vz = z;
         }
         VecCopyL29(&p->m_F8, &v);
-        func_800167B8(o, &v);
+        CobjetGetPosition(o, &v);
         VecCopyL29(&p->m_11C, &v);
         func_80078458(p, &v);
     } else {

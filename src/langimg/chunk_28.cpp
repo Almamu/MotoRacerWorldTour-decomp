@@ -105,7 +105,7 @@ extern char D_800C5F48[];
 extern char D_800C5F4C[];
 extern char D_800D4798;
 extern char D_800CB1C0;
-extern int D_800C873C;
+extern int gCobjetAnims;
 extern int D_800D5F6C;
 extern int D_800CB2C0; // small
 extern int D_800CB2D8;
@@ -304,7 +304,7 @@ void func_800497AC(Game28 *g) {
     }
     g->m_68->m_D4((u8 *)g + g->m_68->m_D0);
     func_80044E94(g);
-    D_800C873C = g->m_70;
+    gCobjetAnims = g->m_70;
     D_800C4938 = g->m_74;
     gModels = g->m_78;
     D_800CBE90 = g->m_7C;
@@ -326,7 +326,7 @@ void func_800498E4(Game28 *g) {
             g->m_444[i] = 0;
         }
     }
-    D_800C873C = g->m_70;
+    gCobjetAnims = g->m_70;
     D_800C4938 = g->m_74;
     gModels = g->m_78;
     D_800CBE90 = g->m_7C;
@@ -458,9 +458,9 @@ void *func_800774E4(void *o);
 void func_80074534(void *o);
 void *func_800765B4(void *o);
 void *func_80076468(void *o);
-void *func_800180F4(void *o);
-void *MotoHumainInit(void *o) __asm__("__16CobjetMotoHumain"); // bike.h's, untyped
-void *func_80018130(void *o);
+void *CobjetCameraMotionInit(void *o) __asm__("__18CobjetCameraMotion"); // cobjet.h's, untyped
+void *MotoHumainInit(void *o) __asm__("__16CobjetMotoHumain");           // bike.h's, untyped
+void *CobjetLightMotionInit(void *o) __asm__("__17CobjetLightMotion");   // cobjet.h's, untyped
 void func_800A1B54(void);
 int func_80049C14(Ld28 *l);
 void *__builtin_new(unsigned int n);
@@ -533,7 +533,7 @@ int func_80049C14(Ld28 *l) {
             p->m_vt = (VtC28 *)&D_800C64E8;
             o6 = p;
         }
-        o7 = (Ob50 *)func_800180F4(__builtin_new(0x60));
+        o7 = (Ob50 *)CobjetCameraMotionInit(__builtin_new(0x60));
         o8 = (Ob50 *)MotoHumainInit(__builtin_new(0x5D4));
         {
             Ob50 *p = (Ob50 *)__builtin_new(0x5C);
@@ -553,7 +553,7 @@ int func_80049C14(Ld28 *l) {
             *(int *)&p->m_00[0x10] = 0;
             o10 = p;
         }
-        o11 = (Ob50 *)func_80018130(__builtin_new(0x58));
+        o11 = (Ob50 *)CobjetLightMotionInit(__builtin_new(0x58));
         {
             Clss28 t;
 

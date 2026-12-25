@@ -58,7 +58,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
   field compiles to `andi 3`; the original extracts the field (`sll 30`,
   and `sll 28; sra 30` for the next one) and tests that, which
   `int st = s->m_state; if (st)` gives (`SeqSetStep`,
-  `SeqStep`). chunk_03's `func_80017B88` wrote the shifts by hand
+  `SeqStep`). chunk_03's `CobjetApplyAnim` wrote the shifts by hand
   for the same thing.
 - **Where the loop pass puts constants.** In `SeqTurnLinks` the shifted
   direction is hoisted after `0xFFF000` and `-1` and before `-0xF01`: in

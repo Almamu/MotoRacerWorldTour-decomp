@@ -6,36 +6,36 @@
 /* Functions on Cobjet with C linkage, built with GCC 2.91.66 like the
  * game's other plain functions (docs/matching/issue-3-langimg-chunk02.md). */
 
-/* Sets up the object's parts (func_800178DC) and the n part numbers that
+/* Sets up the object's parts (CobjetAllocLods) and the n part numbers that
  * follow; m_3D is the first that isn't -1. */
-int func_80016144(Cobjet *o, int a, int b, int n, ...) {
+int CobjetSetLods(Cobjet *o, int a, int b, int n, ...) {
     int r = 0;
     int i;
     int j;
     int k;
 
     o->m_matp = 0;
-    if (func_800178DC(o, n)) {
-        if (o->m_38) {
+    if (CobjetAllocLods(o, n)) {
+        if (o->m_lods) {
             va_list ap;
 
             va_start(ap, n);
             for (i = 0; i < n; i++) {
-                o->m_38[i] = va_arg(ap, int);
+                o->m_lods[i] = va_arg(ap, int);
             }
             va_end(ap);
         }
         j = 0;
         k = n;
-        o->m_3D = -1;
+        o->m_lod = -1;
     /* the test of j at the top, of m_3D at the bottom: a goto */
     top:
         if (j < k) {
-            if (o->m_38[j] != -1) {
-                o->m_3D = j;
+            if (o->m_lods[j] != -1) {
+                o->m_lod = j;
             }
             j++;
-            if (o->m_3D == -1) {
+            if (o->m_lod == -1) {
                 goto top;
             }
         }
@@ -45,11 +45,11 @@ int func_80016144(Cobjet *o, int a, int b, int n, ...) {
 }
 
 /* Points the object at a matrix; flag 0x40000 when it isn't its own. */
-void func_80016234(Cobjet *o, MATRIX *m, int own) {
+void CobjetSetMatrix(Cobjet *o, MATRIX *m, int own) {
     if (own) {
-        o->m_04 &= ~0x40000;
+        o->m_flags &= ~0x40000;
     } else {
-        o->m_04 |= 0x40000;
+        o->m_flags |= 0x40000;
     }
     o->m_matp = m;
 }
@@ -74,7 +74,7 @@ static inline void RotX02b(MATRIX *m, SVECTOR *a, int ang) {
     a->vx = ang;
     a->vy = 0;
     a->vz = 0;
-    func_8001889C(m, a);
+    MatRotationSV(m, a);
     m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
@@ -82,7 +82,7 @@ static inline void RotY02b(MATRIX *m, SVECTOR *a, int ang) {
     a->vy = ang;
     a->vx = 0;
     a->vz = 0;
-    func_8001889C(m, a);
+    MatRotationSV(m, a);
     m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
@@ -90,7 +90,7 @@ static inline void RotZ02b(MATRIX *m, SVECTOR *a, int ang) {
     a->vz = ang;
     a->vx = 0;
     a->vy = 0;
-    func_8001889C(m, a);
+    MatRotationSV(m, a);
     m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
@@ -120,14 +120,14 @@ static inline void RotXYZ02b(Cobjet *o, SVECTOR *rot) {
 
 /* Sets the object's rotation (x, then y, then z) and position; with no
  * position it keeps its own. */
-void func_80016268(Cobjet *o, SVECTOR *rot, Vector3 *pos) {
+void CobjetSetRotationXYZ(Cobjet *o, SVECTOR *rot, Vector3 *pos) {
     Vector3 cur;
 
     if (!o->m_matp) {
-        func_80016798(o);
+        CobjetUseOwnMatrix(o);
     }
     if (!pos) {
-        func_800167B8(o, &cur);
+        CobjetGetPosition(o, &cur);
     }
     if (rot) {
         RotXYZ02b(o, rot);
@@ -162,15 +162,15 @@ static inline void RotXZY02b(Cobjet *o, SVECTOR *rot) {
     *m = res;
 }
 
-/* As func_80016268, the rotation in the order x, z, y. */
-void func_80016434(Cobjet *o, SVECTOR *rot, Vector3 *pos) {
+/* As CobjetSetRotationXYZ, the rotation in the order x, z, y. */
+void CobjetSetRotationXZY(Cobjet *o, SVECTOR *rot, Vector3 *pos) {
     Vector3 cur;
 
     if (!o->m_matp) {
-        func_80016798(o);
+        CobjetUseOwnMatrix(o);
     }
     if (!pos) {
-        func_800167B8(o, &cur);
+        CobjetGetPosition(o, &cur);
     }
     if (rot) {
         RotXZY02b(o, rot);
@@ -207,11 +207,11 @@ static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, MATRIX *mx) {
 
 /* Sets the object's rotation (in the order z, y, x) and, if given, its
  * position. */
-void func_80016600(Cobjet *o, SVECTOR *rot, Vector3 *pos) {
+void CobjetSetRotationZYX(Cobjet *o, SVECTOR *rot, Vector3 *pos) {
     MATRIX mx;
 
     if (!o->m_matp) {
-        func_80016798(o);
+        CobjetUseOwnMatrix(o);
     }
     if (rot) {
         RotZYX02b(o, rot, &mx);
@@ -222,15 +222,15 @@ void func_80016600(Cobjet *o, SVECTOR *rot, Vector3 *pos) {
 }
 
 /* Points the object at its own matrix. */
-void func_80016798(Cobjet *o) {
+void CobjetUseOwnMatrix(Cobjet *o) {
     o->m_matp = &o->m_mat;
-    o->m_04 &= ~0x40000;
+    o->m_flags &= ~0x40000;
 }
 
 /* The object's position (its matrix's translation). The two identical
  * arms (merged again by the jump pass) put `o` in a register of its own,
  * as the original's copy to $a2 shows; written once, `o` stays in $a0. */
-void func_800167B8(Cobjet *o, Vector3 *out) {
+void CobjetGetPosition(Cobjet *o, Vector3 *out) {
     if (o->m_matp) {
         out->vx = o->m_matp->t[0];
         out->vy = o->m_matp->t[1];
@@ -243,8 +243,8 @@ void func_800167B8(Cobjet *o, Vector3 *out) {
 }
 
 /* The object's angles, from the cache or its matrix. */
-void func_800167F8(Cobjet *o, SVECTOR *out) {
-    if (!func_80016914(o, out)) {
+void CobjetGetAngles(Cobjet *o, SVECTOR *out) {
+    if (!CobjetAnglesCached(o, out)) {
         SVECTOR b;
         SVECTOR a;
 
@@ -255,11 +255,11 @@ void func_800167F8(Cobjet *o, SVECTOR *out) {
 }
 
 /* Empties the angle cache. */
-void func_8001687C(void) {
+void CobjetAnglesClear(void) {
     int i;
 
     for (i = 9; i >= 0; i--) {
-        D_800CA750[i] = 0;
+        gCobjetAngleObjects[i] = 0;
     }
-    D_800C493C = -1;
+    gCobjetAngleLast = -1;
 }

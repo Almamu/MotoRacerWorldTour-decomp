@@ -4,8 +4,6 @@
 #include "langimg/menu.h"
 
 extern "C" {
-void func_800184A4(CobjetList *l, Cobjet *h);
-void func_80018224(CobjetList *l, Cobjet *h, Cobjet *s);
 int func_800804B8(s8 c);
 int sprintf(char *s, const char *f, ...);
 extern char D_800C4D7C[];
@@ -23,16 +21,16 @@ void WidgetControlsPress(Widget *n, ScenePage *x, WidgetList *r, int a) {
         }
         switch (it->m_type) {
         case 1:
-            if (n->m_object->m_04 & 0x40) {
+            if (n->m_object->m_flags & 0x40) {
                 ((CobjetVFonts *)n->m_object)->m_colour = it->m_0Ci[0];
             }
             break;
         case 2: {
-            Cobjet *h = func_80017E10(x->m_objects, it->m_0C, strlen(it->m_0C));
+            Cobjet *h = CobjetListFind(x->m_objects, it->m_0C, strlen(it->m_0C));
 
-            func_800184A4(x->m_objects, h);
-            func_80018224(x->m_objects, h, n->m_object);
-            func_80017A9C(h, -1);
+            CobjetInterfaceRemove(x->m_objects, (CobjetInterface *)h);
+            CobjetInterfaceInsert(x->m_objects, (CobjetInterface *)h, n->m_object);
+            CobjetRestartAnims(h, -1);
             break;
         }
         case 3:
@@ -49,7 +47,7 @@ void WidgetControlsPress(Widget *n, ScenePage *x, WidgetList *r, int a) {
             break;
         }
         default:
-            if (n->m_object->m_04 & 0x40) {
+            if (n->m_object->m_flags & 0x40) {
                 ((CobjetVFonts *)n->m_object)->m_colour = 0xFF0000;
             }
             break;
@@ -87,13 +85,13 @@ int WidgetControlsFocus(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
             xm = x->m_flat;
             sl = n->m_object;
             if (xm) {
-                if (!(sl->m_04 & 0x41)) {
+                if (!(sl->m_flags & 0x41)) {
                     break;
                 }
                 ((Cobjet2dVFonts *)sl)->m_colour = c;
                 ((Cobjet2dVFonts *)sl)->m_text->m_bits.m_page = it->m_col.m_page;
             } else {
-                if (!(sl->m_04 & 0x40)) {
+                if (!(sl->m_flags & 0x40)) {
                     break;
                 }
                 ((CobjetVFonts *)sl)->m_colour = c;
@@ -108,10 +106,10 @@ int WidgetControlsFocus(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
                 found = 1;
                 break;
             }
-            h = func_80017E10(x->m_objects, it->m_0C, strlen(it->m_0C));
-            func_800184A4(x->m_objects, h);
-            func_80018224(x->m_objects, h, n->m_object);
-            func_80017A9C(h, -1);
+            h = CobjetListFind(x->m_objects, it->m_0C, strlen(it->m_0C));
+            CobjetInterfaceRemove(x->m_objects, (CobjetInterface *)h);
+            CobjetInterfaceInsert(x->m_objects, (CobjetInterface *)h, n->m_object);
+            CobjetRestartAnims(h, -1);
             break;
         }
         case 3:
@@ -292,13 +290,13 @@ void WidgetControlsLeave(Widget *n, ScenePage *x, WidgetList *r, int a) {
                 xm = x->m_flat;
                 sl = n->m_object;
                 if (xm) {
-                    if (!(sl->m_04 & 0x41)) {
+                    if (!(sl->m_flags & 0x41)) {
                         break;
                     }
                     ((Cobjet2dVFonts *)sl)->m_colour = c;
                     ((Cobjet2dVFonts *)sl)->m_text->m_bits.m_page = it->m_col.m_page;
                 } else {
-                    if (!(sl->m_04 & 0x40)) {
+                    if (!(sl->m_flags & 0x40)) {
                         break;
                     }
                     ((CobjetVFonts *)sl)->m_colour = c;
@@ -308,9 +306,9 @@ void WidgetControlsLeave(Widget *n, ScenePage *x, WidgetList *r, int a) {
             }
             case 2:
                 if (a) {
-                    Cobjet *h = func_80017E10(x->m_objects, it->m_0C, strlen(it->m_0C));
+                    Cobjet *h = CobjetListFind(x->m_objects, it->m_0C, strlen(it->m_0C));
 
-                    func_800184A4(x->m_objects, h);
+                    CobjetInterfaceRemove(x->m_objects, (CobjetInterface *)h);
                 }
                 break;
             case 3:
@@ -374,7 +372,7 @@ void WidgetLetterUp(Widget *o) {
     Cobjet *s = o->m_object;
     CobjetText *c;
 
-    if (s->m_04 & 1) {
+    if (s->m_flags & 1) {
         c = ((Cobjet2dVFonts *)s)->m_text;
     } else {
         c = ((CobjetVFonts *)s)->m_text;
@@ -391,7 +389,7 @@ void WidgetLetterDown(Widget *o) {
     Cobjet *s = o->m_object;
     CobjetText *c;
 
-    if (s->m_04 & 1) {
+    if (s->m_flags & 1) {
         c = ((Cobjet2dVFonts *)s)->m_text;
     } else {
         c = ((CobjetVFonts *)s)->m_text;
@@ -430,7 +428,7 @@ void WidgetTextSelect(WidgetText *m, int i, Scene *g, ScenePage *it) {
     Cobjet *s = m->m_object;
     CobjetText *c;
 
-    if (s->m_04 & 1) {
+    if (s->m_flags & 1) {
         c = ((Cobjet2dVFonts *)s)->m_text;
     } else {
         c = ((CobjetVFonts *)s)->m_text;
@@ -491,12 +489,12 @@ void WidgetStepperShow(WidgetStepper *e, Scene *g) {
     if (g->m_state) {
         return;
     }
-    if (e->m_object->m_04 & 0x40) {
+    if (e->m_object->m_flags & 0x40) {
         Cobjet *s = e->m_object;
         CobjetText *c;
 
         if ((int)(PAGE_WORD_2C(v) << 6) >> 30) {
-            if (s->m_04 & 0x41) {
+            if (s->m_flags & 0x41) {
                 c = ((Cobjet2dVFonts *)s)->m_text;
             }
         } else {
@@ -618,12 +616,12 @@ int WidgetListActive(WidgetList *t, int flag) {
     for (i = 0; i < t->m_count; i++) {
         Widget *e = t->m_widgets[i];
 
-        if (e->m_flags & 0xF && e->m_object->m_04 & 2) {
+        if (e->m_flags & 0xF && e->m_object->m_flags & 2) {
             int ok = 1;
             CobjetText *c;
 
             if (e->m_action == 5) {
-                if (e->m_object->m_04 & 1) {
+                if (e->m_object->m_flags & 1) {
                     c = ((Cobjet2dVFonts *)e->m_object)->m_text;
                 } else {
                     c = ((CobjetVFonts *)e->m_object)->m_text;
@@ -665,12 +663,12 @@ void WidgetListTextNext(WidgetList *t, Scene *g) {
             Cobjet *s = e->m_object;
             CobjetText *c;
 
-            if (s->m_04 & 1) {
+            if (s->m_flags & 1) {
                 c = ((Cobjet2dVFonts *)s)->m_text;
             } else {
                 c = ((CobjetVFonts *)s)->m_text;
             }
-            if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
+            if (e->m_object->m_flags & 2 && c->m_flags & 0x400000 &&
                 ((WidgetText *)e)->m_which != -1) {
                 WidgetTextNext((WidgetText *)e, g);
             }
@@ -688,12 +686,12 @@ void WidgetListTextPrev(WidgetList *t, Scene *g) {
             Cobjet *s = e->m_object;
             CobjetText *c;
 
-            if (s->m_04 & 1) {
+            if (s->m_flags & 1) {
                 c = ((Cobjet2dVFonts *)s)->m_text;
             } else {
                 c = ((CobjetVFonts *)s)->m_text;
             }
-            if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
+            if (e->m_object->m_flags & 2 && c->m_flags & 0x400000 &&
                 ((WidgetText *)e)->m_which != -1) {
                 WidgetTextPrev((WidgetText *)e, g);
             }
@@ -713,12 +711,12 @@ void WidgetListLetterUp(WidgetList *t, Scene *g) {
             Cobjet *s = e->m_object;
             CobjetText *c;
 
-            if (s->m_04 & 1) {
+            if (s->m_flags & 1) {
                 c = ((Cobjet2dVFonts *)s)->m_text;
             } else {
                 c = ((CobjetVFonts *)s)->m_text;
             }
-            if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
+            if (e->m_object->m_flags & 2 && c->m_flags & 0x400000 &&
                 ((WidgetText *)e)->m_which != -1) {
                 WidgetLetterUp(e);
                 ScenePlaySound(g, -1, 8);
@@ -738,12 +736,12 @@ void WidgetListLetterDown(WidgetList *t, Scene *g) {
             Cobjet *s = e->m_object;
             CobjetText *c;
 
-            if (s->m_04 & 1) {
+            if (s->m_flags & 1) {
                 c = ((Cobjet2dVFonts *)s)->m_text;
             } else {
                 c = ((CobjetVFonts *)s)->m_text;
             }
-            if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
+            if (e->m_object->m_flags & 2 && c->m_flags & 0x400000 &&
                 ((WidgetText *)e)->m_which != -1) {
                 WidgetLetterDown(e);
                 ScenePlaySound(g, -1, 8);
@@ -791,13 +789,13 @@ void WidgetListFocusNext(WidgetList *t, Scene *g) {
             break;
         }
         Cobjet *sl = t->m_widgets[t->m_focus]->m_object;
-        int fl = sl->m_04;
+        int fl = sl->m_flags;
         short st;
 
         if (fl & 1) {
             st = 0;
         } else {
-            st = *sl->m_38;
+            st = *sl->m_lods;
         }
         n++;
         if (t->m_widgets[t->m_focus]->m_flags & 0xF && (fl & 2 || st == -1)) {

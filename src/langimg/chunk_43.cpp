@@ -171,7 +171,7 @@ struct Model43 {
 extern int D_800CB448;
 extern int gGameCheats;
 void func_800643E4(Model43 *m);
-void func_80016268(Model43 *m, SVECTOR *r, Vector3 *v);
+void CobjetSetRotationXYZ(Model43 *m, SVECTOR *r, Vector3 *v);
 void func_80063848(Model43 *d, Model43 *s);
 void func_80064608(Model43 *m, int a);
 void func_80067650(Model43 *d, Model43 *s, int a);
@@ -328,7 +328,7 @@ void func_80067650(Model43 *d, Model43 *s, int a) {
     cd->m_38[10] = cs->m_38[10];
     cd->m_38[11] = cs->m_38[11];
     cd->m_38[12] = cs->m_38[12];
-    func_80016268(d, &d->m_70, &d->m_64);
+    CobjetSetRotationXYZ(d, &d->m_70, &d->m_64);
     func_80063848(d, s);
     func_80064608(d, a);
     func_800643E4(d);

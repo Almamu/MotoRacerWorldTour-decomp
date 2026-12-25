@@ -260,7 +260,7 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     }
     gGameRaceFlags = 0;
     D_800D5EC4 = 0;
-    D_800C873C = o->m_70;
+    gCobjetAnims = o->m_70;
     D_800C4938 = o->m_74;
     gModels = o->m_78;
     D_800CBE90 = o->m_7C;
@@ -331,7 +331,7 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
 
         name = D_800C6AD4;
         name.m_00[9] = '1' + i;
-        x = func_80017E10((CobjetList *)o->m_74, (const char *)&name, 10);
+        x = CobjetListFind((CobjetList *)o->m_74, (const char *)&name, 10);
         if (x) {
             RaceEntry *b = Bike38At(o->m_race, i);
             CobjetMotoHumain *m = 0;
@@ -340,7 +340,7 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
                 m = BIKE38(b);
             }
             if (m) {
-                func_80016234((Cobjet *)x, m->m_34, 0);
+                CobjetSetMatrix((Cobjet *)x, m->m_34, 0);
             }
         }
     }
@@ -392,18 +392,18 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
                       (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_1F58)->m_54, 0);
     }
     TrackGroupAi(o->m_3EC, o);
-    o->m_344 = func_80017FB4((CobjetList *)o->m_74);
+    o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
     for (i = 0; i < 5; i++) {
         CobjetMotoHumain *m = (CobjetMotoHumain *)o->m_race->m_entries[i].m_bike;
 
         if (m) {
-            func_80017CF0((CobjetList *)o->m_74, o->m_344, (Cobjet *)m);
-            o->m_344 = func_80017FB4((CobjetList *)o->m_74);
+            CobjetListSet((CobjetList *)o->m_74, o->m_344, (Cobjet *)m);
+            o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
         }
     }
     if (o->m_race->m_1F58) {
-        func_80017CF0((CobjetList *)o->m_74, o->m_344, (Cobjet *)o->m_race->m_1F58);
-        o->m_344 = func_80017FB4((CobjetList *)o->m_74);
+        CobjetListSet((CobjetList *)o->m_74, o->m_344, (Cobjet *)o->m_race->m_1F58);
+        o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
     }
     for (i = 0; i < 5; i++) {
         if (((u32)o->m_race->m_entries[i].m_flags >> 6) & 1) {

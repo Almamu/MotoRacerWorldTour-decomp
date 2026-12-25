@@ -2,7 +2,7 @@
 #define STDARG_H
 
 /* PsyQ's stdarg, by the address of the last named argument (the code
- * keeps that argument in its stack slot, func_80016144). */
+ * keeps that argument in its stack slot, CobjetSetLods). */
 typedef char *va_list;
 
 #define __va_rounded_size(TYPE) (((sizeof(TYPE) + sizeof(int) - 1) / sizeof(int)) * sizeof(int))

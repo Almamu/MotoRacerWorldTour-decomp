@@ -28,7 +28,7 @@
                      : \
                      : "r"(m) \
                      : "$3", "$4")
-// The same through $a2 and $a3 (chunk_03's func_80018954)
+// The same through $a2 and $a3 (chunk_03's CobjetScreenPosition)
 #define GTE_SET_ROT_A23(m) \
     __asm__ volatile("lw $6, 0(%0)\n\tlw $7, 4(%0)\n\t" \
                      "ctc2 $6, $0\n\tctc2 $7, $1\n\t" \

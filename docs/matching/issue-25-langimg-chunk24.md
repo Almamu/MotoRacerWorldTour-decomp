@@ -16,7 +16,7 @@ vtable at 0x68):
   compared by name with four and passed to the screen it fills
   (`func_80041E10`);
 - screens filled per racer (`sprintf`'s names `D_800C501C`, `D_800C5010`,
-  `D_800C5034`, `D_800C5138`, and `func_80017E10` for the entries):
+  `D_800C5034`, `D_800C5138`, and `CobjetListFind` for the entries):
   three-letter names from the run's slots at 0x1E3C (`func_80042944`),
   the lines for the run's bikes by place (`func_80042A30`,
   `func_800424E0`: their names, place, time from `TimeSplit` or a

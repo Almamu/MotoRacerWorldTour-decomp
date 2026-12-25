@@ -247,7 +247,7 @@ void func_8001F7E4(int *p);
 void func_80020AB0(void *p);
 void func_80053F54(CModuleMr3 *o, int i);
 void func_80053D4C(CModuleMr3 *o);
-void func_800177E8(void *l, int start, int n);
+void CobjetListDraw(void *l, int start, int n);
 void func_80085258(void);
 void func_80084E1C(Race *r, int a, Bike32 *b, int s);
 void func_800547FC(CModuleMr3 *o, Display *s, int i, int a);
@@ -758,7 +758,7 @@ int func_8005215C(CModuleMr3 *o) {
                     func_80053F54(o, j);
                     func_80053D4C(o);
                     if (fl.b4 && *o->m_84 > 0) {
-                        func_800177E8((void *)o->m_74, 0, *o->m_84);
+                        CobjetListDraw((void *)o->m_74, 0, *o->m_84);
                     }
                     if (fl.b9 && o->m_race->m_1E08 == 3) {
                         int a;

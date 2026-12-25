@@ -76,7 +76,7 @@ screen's larger side (`D_800CB088`, `D_800CB014`: 0x80 for 0x119, else
 asked for and clamped (by the racer's range, then by the game's mode:
 `m_304`, the race holder's kind 0x80 and `D_800D49A4`); then, when the
 angle or distance changed, the models' level of detail
-(`func_80017574`), the racer's 0x138 to 0x170 (`MULSHIFT`s by the
+(`CobjetListScaleModels`), the racer's 0x138 to 0x170 (`MULSHIFT`s by the
 tangent table `gTanTable`), its frame as in `FrustumSetup`, and its
 slot's 0x44 (0x1555 or 0x1000). `Racer` has words at 0x148, 0x14C and
 0x170 now, `RacerSlot` one at 0x44, `Game` one at 0x34C and
@@ -296,7 +296,7 @@ read as `sec[0]`, the entry's as `sec[0]`, a `continue` after the wrap's
 read, and the loop as a `for` with the read in its init: all 114, the
 same code. Both reads are the same RTL by the time jump2 cross-jumps
 (same hard registers), so a difference has to survive reload: a value of
-another type or a second pointer (`func_80017E64`), not a spelling.
+another type or a second pointer (`CobjetListFindIndex`), not a spelling.
 
 Then 114 to 84 aligned: the wrap into the next section after the search
 (`np = t->m_sections[ns].m_next; ns = 0;`) in a `do { } while (0)`. The

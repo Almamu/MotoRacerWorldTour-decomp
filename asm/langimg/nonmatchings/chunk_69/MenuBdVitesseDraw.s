@@ -21,13 +21,13 @@ glabel MenuBdVitesseDraw
     /* 8A208 8009B9F8 0D80043C */  lui        $a0, %hi(gCamera)
     /* 8A20C 8009B9FC 6488848C */  lw         $a0, %lo(gCamera)($a0)
     /* 8A210 8009BA00 9C00058E */  lw         $a1, 0x9C($s0)
-    /* 8A214 8009BA04 5562000C */  jal        func_80018954
+    /* 8A214 8009BA04 5562000C */  jal        CobjetScreenPosition
     /* 8A218 8009BA08 60008424 */   addiu     $a0, $a0, 0x60
     /* 8A21C 8009BA0C 1400A627 */  addiu      $a2, $sp, 0x14
     /* 8A220 8009BA10 0D80043C */  lui        $a0, %hi(gCamera)
     /* 8A224 8009BA14 6488848C */  lw         $a0, %lo(gCamera)($a0)
     /* 8A228 8009BA18 A000058E */  lw         $a1, 0xA0($s0)
-    /* 8A22C 8009BA1C 5562000C */  jal        func_80018954
+    /* 8A22C 8009BA1C 5562000C */  jal        CobjetScreenPosition
     /* 8A230 8009BA20 60008424 */   addiu     $a0, $a0, 0x60
     /* 8A234 8009BA24 1000AD87 */  lh         $t5, 0x10($sp)
     /* 8A238 8009BA28 1200AB87 */  lh         $t3, 0x12($sp)

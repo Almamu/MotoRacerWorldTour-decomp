@@ -558,8 +558,8 @@ void func_8009E164(CardTask *o) {
 }
 
 void CardTaskShowButtons(CardTask *o) {
-    o->m_buttons[0]->m_object->m_04 |= 2;
-    o->m_buttons[1]->m_object->m_04 |= 2;
+    o->m_buttons[0]->m_object->m_flags |= 2;
+    o->m_buttons[1]->m_object->m_flags |= 2;
     *(int *)o->m_buttons[0] = (*(int *)o->m_buttons[0] & 0xFFF0FFFF) | 0x10000;
     *(int *)o->m_buttons[1] = (*(int *)o->m_buttons[1] & 0xFFF0FFFF) | 0x10000;
     SceneSetButtonImage(o->m_scene);
@@ -567,19 +567,19 @@ void CardTaskShowButtons(CardTask *o) {
 }
 
 void CardTaskHideButtons(CardTask *o) {
-    o->m_buttons[0]->m_object->m_04 &= ~2;
-    o->m_buttons[1]->m_object->m_04 &= ~2;
+    o->m_buttons[0]->m_object->m_flags &= ~2;
+    o->m_buttons[1]->m_object->m_flags &= ~2;
     *(int *)o->m_buttons[0] &= 0xFFF0FFFF;
     *(int *)o->m_buttons[1] &= 0xFFF0FFFF;
     SceneSetButtonImage(o->m_scene);
 }
 
 void CardTaskHideBox(CardTask *o) {
-    o->m_box->m_04 &= ~2;
+    o->m_box->m_flags &= ~2;
 }
 
 void CardTaskShowBox(CardTask *o) {
-    o->m_box->m_04 |= 2;
+    o->m_box->m_flags |= 2;
 }
 
 void CardTaskMessage(CardTask *o, int i) {

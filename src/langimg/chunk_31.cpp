@@ -168,8 +168,8 @@ void func_8005044C(Trk31 *t, Mob31 *o, Seg31 *s, int d);
 Def31 *func_800508B4(void *a, const char *name, int kind);
 Def31 *func_80064340(void *p);
 Def31 *MotoHumainInit(void *p) __asm__("__16CobjetMotoHumain"); // bike.h's, on this chunk's type
-void func_80016144(Def31 *o, Vector3 *v, SVec31 *r, int a);
-void func_80016268(Def31 *o, SVec31 *r, Vector3 *v);
+void CobjetSetLods(Def31 *o, Vector3 *v, SVec31 *r, int a);
+void CobjetSetRotationXYZ(Def31 *o, SVec31 *r, Vector3 *v);
 void *func_8001A62C(void *p);
 // CName::Set(const char *)
 void CName_Set31(Def31 *o, const char *s) asm("Set__5CNamePCc");
@@ -886,10 +886,10 @@ Def31 *func_800508B4(void *a, const char *name, int kind) {
         break;
     }
     if (o) {
-        func_80016144(o, &v, &r, 0);
+        CobjetSetLods(o, &v, &r, 0);
         VecCopyL31(&o->m_64, &v);
         o->m_70 = r;
-        func_80016268(o, &o->m_70, &o->m_64);
+        CobjetSetRotationXYZ(o, &o->m_70, &o->m_64);
         CName_Set31(o, name);
         o->m_220[0] = func_8001A62C(operator new(0x20));
         o->m_220[1] = func_8001A62C(operator new(0x20));

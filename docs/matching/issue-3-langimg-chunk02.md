@@ -26,7 +26,7 @@ and `func_80015E04`'s table addresses (`la` + `addu`) now do.
 ## How the settings were found
 
 1. **Two compilers.** `CName::Equals` matches with 2.95.2 only, and
-   `func_80016914`, `func_800169B8`, `func_80016A38` with 2.91.66 only.
+   `CobjetAnglesCached`, `CobjetSetTop`, `CobjetCountNext` with 2.91.66 only.
    The C++ part lies between 0x80015EAC and 0x80016144, so the chunk was
    cut there (docs/libraries.md, "Moving a chunk into a library", for the
    steps; the chunks stay in `src/`, being the game's own code).
@@ -34,10 +34,10 @@ and `func_80015E04`'s table addresses (`la` + `addu`) now do.
    `func_80015CF4` reads its globals with `lui`; it matches with 2.91.66
    and `-G0`, and as well with `-G8` once no extern is taken as small.
 3. **chunk_02b's assembler.** Its divisions are bare `div`/`mflo`, as in
-   the sound engine (`--div-no-checks`, `func_80017574`). It reaches two
-   small globals through `$gp` (`D_800C493C`, `D_800C4944`) and the
+   the sound engine (`--div-no-checks`, `CobjetListScaleModels`). It reaches two
+   small globals through `$gp` (`gCobjetAngleLast`, `gCobjetMatrixDepth`) and the
    others, also in `.sdata`, with `lui`: the assembler only knew the sizes
-   of the variables the file defined. `--small-externs=D_800C493C,D_800C4944`
+   of the variables the file defined. `--small-externs=gCobjetAngleLast,gCobjetMatrixDepth`
    (tools/maspsx_plus.py) limits the small externs to those two; the
    data isn't split by file yet (#101).
 
@@ -112,33 +112,33 @@ still dropped. chunk_02a is done.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80016144` | matches | variadic: PsyQ's `stdarg.h`; the second loop as a `goto` |
-| `func_80016234`, `func_80016798` | match | |
-| `func_80016268`, `func_80016434`, `func_80016600` | match | the rotation setters (the inline-helpers pass, below) |
-| `func_800167B8` | matched | the original moves `o` to `$a2`: an `if` with two identical arms (group 1h) |
-| `func_800167F8` | matches | locals declared `b`, then `a`, for their stack slots |
-| `func_8001687C`, `func_80016914` | match | the angle cache |
-| `func_800168A8` | matched | in chunk_02c, with split addresses; the angle table as a scalar alias (group 1i) |
-| `func_80016998` ... `func_800169B0` | match | empty |
-| `func_800169B8`, `func_80016A38` | match | |
-| `func_80016A8C` | matches | draw at a level of detail |
-| `func_80016C3C` | matches | a point projected with the GTE; the ZSF and translation one `ctc2` at a time (group 1aa) |
-| `func_80016E34` | matches | the scene tree's draw (group 1q) |
-| `func_80017574`, `func_80017730` | match | |
+| `CobjetSetLods` | matches | variadic: PsyQ's `stdarg.h`; the second loop as a `goto` |
+| `CobjetSetMatrix`, `CobjetUseOwnMatrix` | match | |
+| `CobjetSetRotationXYZ`, `CobjetSetRotationXZY`, `CobjetSetRotationZYX` | match | the rotation setters (the inline-helpers pass, below) |
+| `CobjetGetPosition` | matched | the original moves `o` to `$a2`: an `if` with two identical arms (group 1h) |
+| `CobjetGetAngles` | matches | locals declared `b`, then `a`, for their stack slots |
+| `CobjetAnglesClear`, `CobjetAnglesCached` | match | the angle cache |
+| `CobjetAnglesCache` | matched | in chunk_02c, with split addresses; the angle table as a scalar alias (group 1i) |
+| `func_80016998` ... `CobjetRotateZ` | match | empty |
+| `CobjetSetTop`, `CobjetCountNext` | match | |
+| `CobjetDrawModel` | matches | draw at a level of detail |
+| `CobjetDrawPrim` | matches | a point projected with the GTE; the ZSF and translation one `ctc2` at a time (group 1aa) |
+| `CobjetDrawTree` | matches | the scene tree's draw (group 1q) |
+| `CobjetListScaleModels`, `CobjetListFindTops` | match | |
 
-- **Variadic, PsyQ's way.** `func_80016144` takes the part numbers as
+- **Variadic, PsyQ's way.** `CobjetSetLods` takes the part numbers as
   `...`. With GCC's own `stdarg.h` (`__builtin_next_arg`) the named
   arguments weren't kept in their stack slots; `include/stdarg.h` is
   PsyQ's, from the last named argument's address. Its second loop tests
   `j < n` at the top and `m_3D == -1` at the bottom, which only a `goto`
   gave (a `while`, a `for` with both tests and a `do` were each 27 to 48
   off), with `j = 0` and `n`'s load before `m_3D = -1`.
-- **`func_80017574`.** `if (o->m_38 && o->m_3C > 0)` before the loop
+- **`CobjetListScaleModels`.** `if (o->m_38 && o->m_3C > 0)` before the loop
   over the parts had one test too many: the `for` loop's own entry test is
   the original's only one.
-- **`func_80017730`.** Two `do`/`while (--n)` loops over the list, each
+- **`CobjetListFindTops`.** Two `do`/`while (--n)` loops over the list, each
   element read into one shared `Cobjet *o`.
-- **`func_80016A8C`** (was 20 off; it matches since the near-misses pass, below). The distance is an inline
+- **`CobjetDrawModel`** (was 20 off; it matches since the near-misses pass, below). The distance is an inline
   (`CameraLod`), and that made the global PRE (egcs's GCSE) move `m_3C`'s
   load the way the original has it: one `lbu` before the branch, reloaded
   in the branch with the call. Then: `m = x; if (m < y) m = y;` for the
@@ -148,7 +148,7 @@ still dropped. chunk_02a is done.
   `D_800CBCA4 = o->m_54;` before `D_800CBCA0 = -1;`, since the original
   reads `m_54` before either store. Left: the sum and the lens fields in
   other registers.
-- **`func_80016C3C`** projects a triangle and a point with the GTE.
+- **`CobjetDrawPrim`** projects a triangle and a point with the GTE.
   `include/gte.h` has the moves: one instruction per `asm` statement where
   GCC chooses the registers (`GTE_CTC2`, `GTE_MFC2`, ...), sequences where
   the original's registers are fixed (`GTE_SET_ROT` through `$a1`/`$a2`),
@@ -161,8 +161,8 @@ still dropped. chunk_02a is done.
   texture page tested twice and the prim read again (found on
   `func_800194E4` in #4): 94 to 42 off. Left: the matrix and the camera
   in each other's saved registers.
-- **`func_80016E34`** walks the object tree: each matrix composed onto the
-  matrix stack (`D_800CA350[depth]`) with its parent's, or the camera's for
+- **`CobjetDrawTree`** walks the object tree: each matrix composed onto the
+  matrix stack (`gCobjetMatrixStack[depth]`) with its parent's, or the camera's for
   an object attached to the camera (flag 0x20000), the object drawn as its
   flags say (0x40 a projected sprite, 0x20 with 0x200000/0x400/0x8000000
   models in camera space, otherwise a model at a level of detail), then its
@@ -172,12 +172,12 @@ still dropped. chunk_02a is done.
 
 ### Stack addresses (open)
 
-The rotation setters (`func_80016268`, `func_80016434`, `func_80016600`)
-and `func_80016E34` pass the addresses of their locals to several calls.
+The rotation setters (`CobjetSetRotationXYZ`, `CobjetSetRotationXZY`, `CobjetSetRotationZYX`)
+and `CobjetDrawTree` pass the addresses of their locals to several calls.
 The original computes each address anew for each call (`addiu $a0, $sp,
 0x20`); GCC keeps them in saved registers, so its frame, its saved
 registers and everything after differ. Only one address is kept in the
-original (`tmp.t` in `func_80016268`, `&rot` in `func_80016C3C`).
+original (`tmp.t` in `CobjetSetRotationXYZ`, `&rot` in `CobjetDrawPrim`).
 
 GCC rematerializes a local's address only when the local is the first
 one in the frame (its address is the frame pointer itself); every other
@@ -202,11 +202,11 @@ from the real one (code inlined from an `inline` function computes each
 stack address anew for every call, as the original's), the rotations through
 `RotX02b`/`RotY02b`/`RotZ02b` (an `int` angle, the original's `lh`; the
 vector by pointer) and `tmp`'s translation through an inline accessor,
-`MatTrans02b(&tmp)`, which keeps it in `$s0`: `func_80016268` and
-`func_80016434` from 131 to 22 off (the position's copy at the end
-scheduled otherwise), `func_80016600` from 111 to 101 (its first local's
+`MatTrans02b(&tmp)`, which keeps it in `$s0`: `CobjetSetRotationXYZ` and
+`CobjetSetRotationXZY` from 131 to 22 off (the position's copy at the end
+scheduled otherwise), `CobjetSetRotationZYX` from 111 to 101 (its first local's
 address, the frame register here, is kept in `$s0` in the original).
-`func_80016E34`'s two matrix products through `CompMatrixTo02b` took it from
+`CobjetDrawTree`'s two matrix products through `CompMatrixTo02b` took it from
 461 to 423 off. docs/matching_techniques.md, "Stack addresses kept or
 recomputed: inline functions".
 
@@ -216,23 +216,23 @@ The rotation setters match with only the rotation in an inline function,
 the rest in the real one: the position's copy (`SetTrans02b(o->m_matp,
 &cur)`) then reads `cur` through a pointer as the original does, which it
 didn't when the copy too was inside the inline function.
-- `func_80016268` and `func_80016434`: `RotXYZ02b`/`RotXZY02b(o, rot)`,
+- `CobjetSetRotationXYZ` and `CobjetSetRotationXZY`: `RotXYZ02b`/`RotXZY02b(o, rot)`,
   their matrices the inline function's locals (each address computed anew
   for each call), `tmp`'s translation through `MatTrans02b`; `cur` stays
   the real function's (the frame's first local).
-- `func_80016600`: `mx`, the frame's first local, is the real function's
+- `CobjetSetRotationZYX`: `mx`, the frame's first local, is the real function's
   and passed in (`RotZYX02b(o, rot, &mx)`): as a parameter its address is
   kept in `$s0` and its translation cleared through it, as in the
   original; the other matrices are the inline function's.
 
-`func_80016E34` stays parked: its frame is 0x10 bigger in the original,
+`CobjetDrawTree` stays parked: its frame is 0x10 bigger in the original,
 its blocks' locals at other offsets (the products' matrix and the camera's
 vectors at 0x10 and 0x20, the saved child matrix at 0x30). Its parent matrix copied into a
 local takes it from 425 to 389 off, not kept.
 
 ## Near-misses pass
 
-- **`func_80016A8C` matches** (20 off before): the level of detail's
+- **`CobjetDrawModel` matches** (20 off before): the level of detail's
   divisor is the lens value times 0x3000, and the original's
   `(x << 13) + (x << 12)` comes from `(l->m_14 << 12) * 3` (GCC expands the
   `* 3`). Written as the two shifts the registers around it differed;
@@ -248,7 +248,7 @@ the chunk's there. Testing `p->unk12` each time instead of a local puts
 the first part in `$v1`, but then the index reloads it (22 off). Tables
 through locals, `int v` and a `switch` were worse.
 
-## Group 1h: `func_800167B8` matches
+## Group 1h: `CobjetGetPosition` matches
 
 The original copies `o` from `$a0` to `$a2` and uses `$a0` for the
 second field. In a function of one block `o`'s pseudo is local and tied
@@ -261,28 +261,28 @@ pseudo and global alloc gives it `$a2` (the locals took `$v0`, `$a0`,
 `$v1` first). `if (o)` with the same arms was 8 off, `if (o->m_04 &
 0x40000)` 16 (its load stays).
 
-`func_800168A8` (still parked): with `-msplit-addresses` it builds 27
+`CobjetAnglesCache` (still parked): with `-msplit-addresses` it builds 27
 instructions (12 off, the `lui` scheduled before the index's load), but
-the chunk's `func_80016144` stops matching with split addresses, so the
+the chunk's `CobjetSetLods` stops matching with split addresses, so the
 chunk stays unsplit.
 
-## Group 1i: chunk_02b cut, `func_800168A8` matches
+## Group 1i: chunk_02b cut, `CobjetAnglesCache` matches
 
 Compiled both ways (the chunk's object with and without
 `-msplit-addresses`, disassembled and compared function by function),
-only `func_8001687C` and `func_80016914` change with split addresses, on
-either side of `func_800168A8` (`func_80016144` doesn't, the earlier note
+only `CobjetAnglesClear` and `CobjetAnglesCached` change with split addresses, on
+either side of `CobjetAnglesCache` (`CobjetSetLods` doesn't, the earlier note
 was wrong). So the chunk is cut as chunk_12 was: chunk_02b keeps
-0x80016144-0x800168A8, chunk_02c holds `func_800168A8` alone with split
-addresses, chunk_02d goes on from `func_80016914` as chunk_02b is built
-(the parked `func_80016C3C` and `func_80016E34` move there; neither gets
+0x80016144-0x800168A8, chunk_02c holds `CobjetAnglesCache` alone with split
+addresses, chunk_02d goes on from `CobjetAnglesCached` as chunk_02b is built
+(the parked `CobjetDrawPrim` and `CobjetDrawTree` move there; neither gets
 closer with split addresses).
 
 In chunk_02c, from 12 off: the permuter (score 135 to 60) put the second
-table's pointer before the copy (`p = &D_800CA750[i]; D_800CA780[i] = *v;
+table's pointer before the copy (`p = &gCobjetAngleObjects[i]; gCobjetAngles[i] = *v;
 *p = o;`), which left the copy's `lui` scheduled above the index's `lw`
 (2 off). The angle table as a scalar, `extern SVECTOR D_800CA780s
-asm("D_800CA780");` written `(&D_800CA780s)[i] = *v`, puts it after, as
+asm("gCobjetAngles");` written `(&D_800CA780s)[i] = *v`, puts it after, as
 the original (an 8-byte object's address is one `la`: matching
 techniques, "Why the scalar declaration works").
 
@@ -296,7 +296,7 @@ address in a local before that read (`u8 **tab = D_800CC030;` then
 `tab[i]`), which schedules its `lui` first, into the range test's delay
 slot. Read in one expression, or by bytes too, it stayed after.
 
-## Wave 9, group 1m: `func_80016C3C` (still 42 off, 40 aligned)
+## Wave 9, group 1m: `CobjetDrawPrim` (still 42 off, 40 aligned)
 
 `m` and the camera are local-alloc pseudos (block 0 runs to the first
 test), so their saved registers go by local priority: the camera (4
@@ -309,7 +309,7 @@ the camera again (`c = gCamera; l = c->m_lens;`) lengthens its life:
 inline (taking the vectors or the matrices), `m` itself reused for `a`,
 the call through an inline: 39 to 53.
 
-## Group 1p: chunk_02d's `func_80016E34` (423 to 265 off, 190 to 103 aligned)
+## Group 1p: chunk_02d's `CobjetDrawTree` (423 to 265 off, 190 to 103 aligned)
 
 - **The camera-attached position through an inline** (`CamPos02b(pp, o)`:
   the camera, the vector `v` and the three calls in the inline, the
@@ -334,7 +334,7 @@ the call through an inline: 39 to 53.
   inline `SetT02b(&gCamera->m_A0, pp)`, though the block itself came
   closer: try them again once the frame matches.
 
-## Group 1q: chunk_02d's `func_80016E34` matches (103 aligned to 0)
+## Group 1q: chunk_02d's `CobjetDrawTree` matches (103 aligned to 0)
 
 - **The frame.** The original's draw vector (0x10) and the child's offset
   vector (0x20) are one pair of `Vector3`s declared after the matrix is
@@ -356,7 +356,7 @@ the call through an inline: 39 to 53.
   stays a struct copy). With these the saved registers of `parent` and
   `hidden` also came right, and it matched.
 
-## Group 1r: `func_80016C3C` (still 40 aligned)
+## Group 1r: `CobjetDrawPrim` (still 40 aligned)
 
 A `tools/sweep.py dowhile` run: the best is `zsf4`'s division in a `do {
 } while (0)` (39 aligned, 4 runs), and around `a = m->t` or `b =
@@ -370,13 +370,13 @@ Under `-fno-expensive-optimizations` it is 37 (the group's flag sweep).
 kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
-- `func_80016C3C`: 40 to 22 aligned (42 to 94 by position): `do { }
+- `CobjetDrawPrim`: 40 to 22 aligned (42 to 94 by position): `do { }
   while (0)` around `a = m->t` and `GTE_SET_ZSF`, `y = a[1]; y -= b[1];`
   split, and `tz` read before `ty`.
 
 ## Group 1y: hand edits on the swept source
 
-- `func_80016C3C`: 22 to 17 aligned, 94 to 22 by position (126
+- `CobjetDrawPrim`: 22 to 17 aligned, 94 to 22 by position (126
   instructions again). The sweep's `do` around `GTE_SET_ZSF` added the
   extra one: the translation's first read was shifted straight after its
   load (a nop), where the original loads all three, then shifts. With the
@@ -391,7 +391,7 @@ stores or loads with no call between them).
   `$a0`); `tx`'s order among the three, a `do` of its own or the
   translation passed inline don't move it.
 
-## Group 1z: `func_80016C3C` (22 to 7 off, 17 to 5 aligned)
+## Group 1z: `CobjetDrawPrim` (22 to 7 off, 17 to 5 aligned)
 
 - The difference written as the original reads it: `long x = m->t[0];`
   first, then `a = m->t;`, `x -= c->m_view.t[0];`, `b = c->m_view.t;`, and
@@ -406,7 +406,7 @@ stores or loads with no call between them).
   orders, the reads outside the `do`, through `rp`, shifted after the `do`
   or as the difference's own variables don't fix it (5-32 aligned).
 
-## Group 1aa: `func_80016C3C` matches (7 off, 5 aligned, to 0)
+## Group 1aa: `CobjetDrawPrim` matches (7 off, 5 aligned, to 0)
 
 - `tx` in `$a3` was local alloc's widened lives ("An insn between two
   neighbours"). In sched1's order (the `.lreg` chain) the second Z-scale
@@ -426,7 +426,7 @@ stores or loads with no call between them).
   original has them. The `do { } while (0)` around the ZSF and the reads
   is no longer needed. Matches.
 
-## Group 1ac: `func_80016C3C` without its register pin
+## Group 1ac: `CobjetDrawPrim` without its register pin
 
 The vertices' constants written as constants (`GTE_MTC2(0xFF00FF00, 0)`,
 `GTE_MTC2(0, 1)`, ... and `GTE_MTC2(0, 0)`, `GTE_MTC2(0, 1)` in the

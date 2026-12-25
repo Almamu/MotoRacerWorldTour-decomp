@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_80018954, 0x198
+nonmatching CobjetScreenPosition, 0x198
 
-glabel func_80018954
+glabel CobjetScreenPosition
     /* 7164 80018954 80FFBD27 */  addiu      $sp, $sp, -0x80
     /* 7168 80018958 7000B0AF */  sw         $s0, 0x70($sp)
     /* 716C 8001895C 21808000 */  addu       $s0, $a0, $zero
@@ -104,4 +104,4 @@ glabel func_80018954
     /* 72F0 80018AE0 7000B08F */  lw         $s0, 0x70($sp)
     /* 72F4 80018AE4 0800E003 */  jr         $ra
     /* 72F8 80018AE8 8000BD27 */   addiu     $sp, $sp, 0x80
-endlabel func_80018954
+endlabel CobjetScreenPosition

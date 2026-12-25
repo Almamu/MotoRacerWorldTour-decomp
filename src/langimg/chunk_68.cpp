@@ -1024,7 +1024,7 @@ extern "C" {
 extern int D_800D5F34;
 extern int D_800D5F50;
 extern char D_800C92C8[];
-void func_80018954(MATRIX *view, void *o, short *sxy);
+void CobjetScreenPosition(MATRIX *view, void *o, short *sxy);
 }
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
@@ -1065,8 +1065,8 @@ extern "C" void func_8009AA2C(Menu68c *m) {
     int lx, ly, x, y, i, j, k;
     u32 *r;
 
-    func_80018954(&gCamera->m_view, s->m_2164, &c[0]);
-    func_80018954(&gCamera->m_view, s->m_2168, &c[2]);
+    CobjetScreenPosition(&gCamera->m_view, s->m_2164, &c[0]);
+    CobjetScreenPosition(&gCamera->m_view, s->m_2168, &c[2]);
     x0 = c[0] + 10;
     lx = x0;
     y0 = c[1] - 10;

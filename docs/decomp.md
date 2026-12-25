@@ -296,7 +296,7 @@ under `#else` or `#if 0` isn't: check those, and build both ways.
 
 A class, struct, function or global is declared once, in its subsystem's
 header under `include/<target>/` (#99), and the chunks include it:
-`cobjet.h`, `vector.h` (`Vector3`), `camera.h` (the camera and its lens,
+`cobjet.h` (chunks 02-03's `Cobjet`, the scene's objects, its subclasses and the lists of them, `CobjetList`), `vector.h` (`Vector3`), `camera.h` (the camera and its lens,
 `gCamera`, `LensUpdate`), `anim.h` (the animated models of chunks 62-64:
 their models, channels, poses and tracks, and every function of the
 subsystem), `backdrop.h` (chunks 64-65's backdrop, its models' faces) and
@@ -343,6 +343,8 @@ header (the older chunks still have many, each with its comment):
 | Where | Name | For |
 |---|---|---|
 | `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
+| `cobjet.h` | `CobjetInit`, `CobjetDelete`; `CobjetCameraMotionInit`, `CobjetCameraMotionDelete`, `gCobjetCameraMotionVtable`, and the same for `CobjetLightMotion` and `CobjetInterface` | `Cobjet`'s constructor and destructor as plain functions (`__6Cobjet`, `_._6Cobjet`), for the subclasses' constructors and destructors, which are plain functions on their classes under their mangled names (`__18CobjetCameraMotion`, `_._18CobjetCameraMotion`, `_vt.18CobjetCameraMotion`; `__17CobjetLightMotion`...; `__15CobjetInterface`...) |
+| chunk_27, chunk_28 | `CobjetInterfaceInit27`; `CobjetCameraMotionInit`, `CobjetLightMotionInit` | cobjet.h's constructors declared on the chunk's own type (`Cob27 *`) or untyped (`void *`) |
 | `module.h` | `CModuleInit`, `CModuleDelete`, `CModuleSetName`, `gCModuleVtable` | `CModule`'s constructor, destructor, `SetName` and vtable, written as plain functions on a struct, under their mangled names (`__7CModule`, `_._7CModule`, `SetName__7CModulePCc`, `_vt.7CModule`) |
 | `module.h` | `CModuleSetActive`, `CModuleSetVisible`; `CModuleGameMenuInit`, `CModuleGameMenuDelete`, `gCModuleGameMenuVtable`, and the same for `CModuleMenu` and `CModuleMr3` | the same for `SetActive__7CModulei` and `SetVisible__7CModulei` (vtable entries 22 and 23), and for the modules' constructors, destructors and vtables (`__15CModuleGameMenu`, `_._15CModuleGameMenu`, `_vt.15CModuleGameMenu`; `__11CModuleMenu`...; `__10CModuleMr3`...) |
 | chunk_23 | `func_80044D0Ci` | module.h's `func_80044D0C` (CModuleKeep's entry 3) declared returning `int`: with `void`, `func_800406E0`'s first loads take other registers |
@@ -443,5 +445,7 @@ original translation unit.
   checked against code that divides.
 - **Translation-unit boundaries.** Only the static initialisers and
   splat's jump-table alignment hints are known so far.
-- **Class names.** `Cobjet` comes from the game's class table. `CName`,
-  `CNamed` and `CobjetLink` are placeholders.
+- **Class names.** `Cobjet` and its subclasses (`CobjetCameraMotion`,
+  `CobjetLightMotion`, `CobjetInterface`, `CobjetVFonts`, ...) come from the
+  game's class table. `CName`, `CNamed`, `CobjetLink`, `CobjetModel` and
+  `CobjetLinked` are placeholders.
