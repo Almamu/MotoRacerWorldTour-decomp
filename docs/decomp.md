@@ -280,7 +280,11 @@ the game in `extracted/` it re-splits, which should change nothing but
 A **field** rename (lines of `FILE STRUCT OLD NEW`) goes through clangd,
 so only `STRUCT`'s member changes, not every other `m_04`. `FILE` is
 where the struct is declared; a header's struct is renamed in every chunk
-that uses it (clangd indexes the tree first, into `.cache/`). The tool
+that uses it (clangd indexes the tree first, into `.cache/`). A member of
+an anonymous union in the struct is renamed like any other. clangd's index
+knows a field by its struct's name, so it takes two chunks' own `struct
+Run36`s for one: the tool edits only `FILE` and, for a header, the files
+that include it, and says which it left. The tool
 writes the `compile_commands.json` clangd reads (both git-ignored;
 `tools/rename.py compdb` writes just that, for an editor). clangd parses
 the chunks with `NON_MATCHING` defined, so parked C is renamed, but code
