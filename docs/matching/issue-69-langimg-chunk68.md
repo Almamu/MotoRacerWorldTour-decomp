@@ -491,3 +491,14 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   30-minute run from the permuter's old junk candidate (`a = ABS(x); b =
   a;`) gave only wrong-meaning code; declaration orders on the old form
   (792): no better.
+
+## Group 2ae, wave 4 (third PR)
+
+- `func_8009AA2C` (2 off), other base shapes first: the step through an
+  inline (`static inline u32 *Step68(u32 *x) { return x + 2; }`, as `p =
+  Step68(p)`, `p = Step68(r)` or `p = Step68(r = p)`) and `p = r + 2`:
+  2 each; the tag stored through an inline that also steps (`p =
+  Tag68(r)`), 118 aligned; the copy into the line's `q` (set twice, `q =
+  p; p += 2;` or `p = q + 2`) or the line through `r` (no `q`), 116.
+  A 25-minute `-j1` permuter run from `p = Step68(r)`: nothing better
+  than the base.
