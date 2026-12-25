@@ -33,7 +33,7 @@ also `-fno-rerun-cse-after-loop` (Group 5, wave 6).
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
 | `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
 | `func_8008A91C` | parked | an entry's faces made into packets: registers in the two shaded cases (50 off, 50 aligned) |
-| `func_8008A70C` | parked | a sprite's node from the pool, chunk_60b: one copy too many (14 off aligned; Group 5, wave 6) |
+| `func_8008A70C` | parked | a sprite's node from the pool, chunk_60b: one instruction short (5 off aligned, a copy of h as a workaround; Group 5ac) |
 | `func_8008AF5C` | matches | the entries of this frame dispatched once |
 | `func_8008B000` | matches | a group's points seen from the camera (Group 4 pass) |
 | `func_8008B168` | matches | a strip's points projected into the scratchpad (group 5q: compiled after all) |
@@ -386,3 +386,18 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   = s;` (8), the maximum in `k` (22), stored in each arm (20), a copy `int m = s;` (8),
   a statement expression with `_a`/`_b` copies (6 to 8). The original's copy
   `addu $a0, $a2` after the `mflo` only comes with the copy kept live.
+
+## Group 5ac: the permuter at -j1
+
+- `func_8008A70C` from 12 off aligned (112 by position) to 5 (102), a
+  permuter find (35 minutes; base score 280 to 120): the slot's last read
+  through a copy of the holder (`g = h;` before `e`'s address,
+  `e->m_08[g->m_00]` at the end). Global CSE doesn't see `g->m_00` as the
+  test's `h->m_00`, so there's no PRE copy; but the index is then
+  reloaded on both paths, one instruction short (131 of 132), where the
+  original reuses the test's load (in `$a0`, no copy) on the path where
+  the node was there. Kept as a commented workaround, since it is closer
+  by both counts. A `volatile` read there is the same (5); the end's
+  store through an inline taking `h`, or the index in a local `k` (at the
+  test, reloaded at the end or in the new node's block) are 9 to 16. A
+  second 30-minute run from the copy found only noise.

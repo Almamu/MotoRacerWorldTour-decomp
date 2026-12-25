@@ -434,6 +434,14 @@ an instruction out of place near the start of a long function and
 `-fno-gcse` fixes it, look in `-dG`'s dump for `PRE: ... copying
 expression` lines: they name the load that's being kept.
 
+To keep PRE off one read without a flag, read it through a copy of the
+base pointer (`g = h;` ... `g->m_00`): GCSE doesn't take `g->m_00` for
+`h->m_00`, so that read is reloaded on every path, with no copy of the
+earlier load. A permuter find, and a workaround (comment it); it helps
+only when the original reloads there too. **Case:** chunk_60b's
+`func_8008A70C` (12 off aligned to 5, but one instruction short: the
+original reuses the earlier load on one path, without PRE's copy).
+
 The other way round, a field the original reloads after a call may be one
 the source simply reads in each test, PRE making the reload. A flags word
 tested before and after two calls (`if ((m->m_494 & 0x202) != two)

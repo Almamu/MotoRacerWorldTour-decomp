@@ -218,3 +218,10 @@ globals.
   (block-local, declared up front, `short`, or both quotients computed
   before both stores), assigned back to `k` (29 to 34), to `p` (32), or
   through `v = s->m_00[i]` (3): none gives it `$a0`.
+
+## Group 5ac: the permuter at -j1
+
+- `func_80087900` (2 off; base score 10): 35 minutes, 3,200 iterations
+  (each compile is slow here), nothing below the base.
+- `func_80088D04` (16 aligned; base 175): 35 minutes, 18,000
+  iterations, nothing below the base.
