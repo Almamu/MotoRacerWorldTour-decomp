@@ -64,7 +64,7 @@ loop constants; the other six match either way).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8008F368` | parked | the shadow; size and frame right, 17 aligned |
+| `func_8008F368` | parked | the shadow; size and frame right, 10 aligned |
 | `func_8008FD74` | parked | the lit draw; frame right, 851 of 849, 98 aligned |
 | `func_80090AB8` | matches | the channels' values saved |
 | `func_80090B80` | matches | the channels' values put back |
@@ -501,3 +501,33 @@ parked (chunk_62's `func_8008E70C` 256 to 251 with the same C).
   = sh;` after `last -= 1;` and `sc = 0x1000 << k2;` (10 aligned: the
   scratchpad's base takes `$a1`); a copy, not kept. `sh` as `short`,
   `u_short`, `s8` or `u8`, or loaded where the copy is, stays at 13.
+
+## Group 4al: the shift's variable reused for the clamped quotient
+
+`func_8008F368` 13 to 10 aligned, still parked; `func_8008FD74` (95)
+unchanged, chunk_62's `func_8008E70C` worse with it (251 to 255, not
+ported).
+
+- **`sh` is also the clamped quotient** (`k2` before): `sh =
+  model->m_1C; ... sc = 0x1000 << sh; ... sh = 0x7FFF000 / (sz + r); if
+  (k < sh) { sh = k; } k = sh;`. Set in two blocks, `sh` is a global
+  pseudo instead of one of the top block's locals, and the scratchpad's
+  base (`spad`, local) then takes the original's `$a1`. It is #765's
+  permuter find (`k2 = sh;` and `sc = 0x1000 << k2;`, the same 10) with
+  the copy's reason: the original's one variable for both. `k2` loaded
+  straight from `model->m_1C` where `sh` was gives the same 10.
+- Left: `sh` in `$v0` for `$a2` and `a->m_00` in `$v1` for `$a0` (in the
+  original both are loaded before the `0x3F0` store's `a->m_28 |
+  0x24000000`, so `$v0`/`$v1` are taken over their lives, and the store
+  is after `sc`'s `sllv`), and `s`/`bias`.
+- Tried, no better: 3000 random orders of the top block (`ng`, `pts`,
+  `spad`, the two stores, `last` as `ng - 1`, `ng; -= 1` or the barrier
+  and `-= 1`, `sh`, `i`, `sc` plain or in its barrier; `tools/sweep.py
+  edits`), and the greedy sweep (swap/dowhile/split). `sc` without its
+  barrier or `last = ng - 1` lose the scale copy and the reload rotation
+  (26 to 51).
+- Permuter runs at `-j4`, randomizing the top block only
+  (`PERM_RANDOMIZE` from `model = a->m_04;` to `col = ...`, statement
+  reordering and temporaries weighted up): from 13, 90 minutes (82000
+  iterations), best the same `k2` copy; from 10, 45 minutes (24000
+  iterations), best a dead `a->m_27 += 0;` store (invalid).

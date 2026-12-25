@@ -311,10 +311,10 @@ static inline void Tr63(Vec63 *v) {
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.
  *
- * NON_MATCHING: the size and the frame are the original's, 13 of 643
+ * NON_MATCHING: the size and the frame are the original's, 10 of 643
  * instructions differ aligned, all in the top block: a->m_00 in $v1 for
- * $a0, sh and the scratchpad's base in each other's registers and the
- * block's loads and stores in another order, and s's address set after the
+ * $a0, sh in $v0 for $a2 and the block's loads and stores in another
+ * order, and s's address set after the
  * ctc2s (bias -= 12 is then between them, as the original's; with both
  * before, the lens product and bias move one register). */
 void func_8008F368(Anim63 *a, MATRIX *m) {
@@ -330,7 +330,9 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     Grp63 *g;
     u8 *spad;
     int i;
-    int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near, ln;
+    // sh: the model's shift, then the clamped quotient (set twice, so a
+    // global pseudo: the scratchpad's base then takes $a1, as the original's)
+    int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, near, ln;
     Lens63 *l;
     Ot63 sub;
     Ot63 *s;
@@ -410,11 +412,11 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     r = MULSHIFT(size, scale, 24);
     c = 0x100000;
     k = c / (r * 2);
-    k2 = 0x7FFF000 / (sz + r);
-    if (k < k2) {
-        k2 = k;
+    sh = 0x7FFF000 / (sz + r);
+    if (k < sh) {
+        sh = k;
     }
-    k = k2;
+    k = sh;
     {
         int a3 = k / 3;
         int a4 = k / 4;
