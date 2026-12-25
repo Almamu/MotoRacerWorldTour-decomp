@@ -4,6 +4,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
 #include "langimg/frustum.h"
+#include "langimg/mr3.h"
 
 // A colour, or its word
 union Col61 {
@@ -66,10 +67,6 @@ struct Cam61 {
 struct Bk61 {
     u8 m_00[0x325];
     u8 m_325;
-};
-struct Game61 {
-    u8 m_00[0x49C];
-    u8 m_49C[4];
 };
 
 struct List61 {
@@ -148,13 +145,12 @@ extern int D_800CBE48, D_800CBE4C, D_800CBE50; // where the camera looks from
 #define VEC61(a) ((Vector3 *)&a)
 extern short gSinCosTable[][2];
 extern int D_800CA940;
-extern Game61 *gRace;
 
 extern "C" {
 int ratan2(long y, long x);
 void func_8008BA50(void *tex);
 void *func_8008C500(Tex61 *o, int a, int b, Rider61 *r, Track61 *t);
-void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, Game61 *g);
+void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, CModuleMr3 *g);
 int func_8008B998(Plane61 *o, Vector3 *v);
 Plane61 *func_8008C678(List61 *l, int a, Vector3 *v, int b);
 void func_8008CE34(Zone61 *z);
@@ -418,7 +414,7 @@ static inline int Step61(Plane61 *o, int span, int s) {
 }
 
 // The camera along its path (Group 5, wave 6; docs/matching/issue-62-langimg-chunk61.md)
-void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, Game61 *g) {
+void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, CModuleMr3 *g) {
     Vector3 old = *VEC61(D_800CBE48);
     int f;
 
@@ -552,7 +548,7 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, Game61 *g
     c->m_00.t[0] = c->m_00.t[1] = c->m_00.t[2] = 0;
     f = D_800CA940 + D_800CA940 / 2;
     FrustumSetView((Frustum *)&gFrustumSmall, f, D_800CBDCA, 0x800, 0);
-    FrustumSetView((Frustum *)gRace->m_49C, f, D_800CBDCA, 0x800, 0);
+    FrustumSetView(gRace->m_49C, f, D_800CBDCA, 0x800, 0);
     D_800CBDD0++;
     if (o->m_58 & 4) {
         b->m_325 = 1;
