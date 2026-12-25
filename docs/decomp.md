@@ -307,7 +307,8 @@ through a case-folding table, numbers and times as text, CRC-32, the speeds
 in the units chosen) and `keyseq.h` (the cheats' button sequences) and
 `archive.h` (chunks 71-72's CD reader and MR3.DAT: `Archive`, its entries,
 `LoadFile`) and `memcard.h` (chunks 72b-73's memory card: its events, files,
-saves, directory and slot). A caller
+saves, directory and slot) and `timer.h` (chunk_74's frame timer, `gTimer`,
+and the clock). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -322,8 +323,10 @@ header (the older chunks still have many, each with its comment):
 | `module.h` | `CModuleInit`, `CModuleDelete`, `CModuleSetName`, `gCModuleVtable` | `CModule`'s constructor, destructor, `SetName` and vtable, written as plain functions on a struct, under their mangled names (`__7CModule`, `_._7CModule`, `SetName__7CModulePCc`, `_vt.7CModule`) |
 | chunk_25 | `gCModuleKeepVtableS` | `gCModuleKeepVtable` declared small (an `int`): its address is one `la` where `CModuleKeepInit` stores it |
 | chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr`, `gDisplayArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
-| chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `func_800A58B0` and `func_800A6650` don't match with the pointer |
+| chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `func_800A6650` don't match with the pointer |
 | chunk_27 | `gCardSlotsPtr` | memcard.h's `gCardSlots` (an array, as chunks 72c and 73 read it) as the pointer chunk_27 allocates and frees |
+| chunks 25, 33 | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` |
+| chunk_36c | `gTimerNowWord` | `gTimerNow` read as the word, its time and flag together |
 | chunk_74 | `gSpeedUnitsArr` | `gSpeedUnits` read as an array (its address's high half built apart) by `SpeedInUnits` |
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |

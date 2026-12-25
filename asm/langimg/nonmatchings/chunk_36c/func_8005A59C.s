@@ -390,8 +390,8 @@ glabel func_8005A59C
     /* 49338 8005AB28 41004010 */  beqz       $v0, .L8005AC30
     /* 4933C 8005AB2C 5555043C */   lui       $a0, (0x55555556 >> 16)
   .L8005AB30:
-    /* 49340 8005AB30 0D80033C */  lui        $v1, %hi(D_800D6124)
-    /* 49344 8005AB34 2461638C */  lw         $v1, %lo(D_800D6124)($v1)
+    /* 49340 8005AB30 0D80033C */  lui        $v1, %hi(gTimerNow)
+    /* 49344 8005AB34 2461638C */  lw         $v1, %lo(gTimerNow)($v1)
     /* 49348 8005AB38 56558434 */  ori        $a0, $a0, (0x55555556 & 0xFFFF)
     /* 4934C 8005AB3C 80180300 */  sll        $v1, $v1, 2
     /* 49350 8005AB40 C32A0300 */  sra        $a1, $v1, 11
@@ -689,11 +689,11 @@ glabel func_8005A59C
     /* 49794 8005AF84 FBFF0016 */  bnez       $s0, .L8005AF74
     /* 49798 8005AF88 21200002 */   addu      $a0, $s0, $zero
   .L8005AF8C:
-    /* 4979C 8005AF8C 0D80043C */  lui        $a0, %hi(D_800D60E8)
-    /* 497A0 8005AF90 E8608424 */  addiu      $a0, $a0, %lo(D_800D60E8)
+    /* 4979C 8005AF8C 0D80043C */  lui        $a0, %hi(gTimer)
+    /* 497A0 8005AF90 E8608424 */  addiu      $a0, $a0, %lo(gTimer)
     /* 497A4 8005AF94 B800838E */  lw         $v1, 0xB8($s4)
     /* 497A8 8005AF98 FFFF0224 */  addiu      $v0, $zero, -0x1
-    /* 497AC 8005AF9C 4296020C */  jal        func_800A5908
+    /* 497AC 8005AF9C 4296020C */  jal        TimerReset
     /* 497B0 8005AFA0 540162AC */   sw        $v0, 0x154($v1)
     /* 497B4 8005AFA4 7803868E */  lw         $a2, 0x378($s4)
     /* 497B8 8005AFA8 0D80033C */  lui        $v1, %hi(D_800D5F30)

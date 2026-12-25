@@ -192,7 +192,7 @@ int func_80063A30(Ride46 *r);
 void func_80014368(u8 *w, int v, int vol);
 void func_8006E144(Snd46 *s, Bike46 *b);
 int func_800B6318(void); // rand
-extern Time46 D_800D6124;
+extern Time46 gTimerNow;
 void func_8006D7E4(Voice46 *v);
 void func_8006F21C(Ent46 *e);
 
@@ -261,7 +261,7 @@ void func_8006D4B0(Voice46 *v) {
 
     v->m_10 = -1;
     v->m_2A = 1;
-    t = D_800D6124.m_t;
+    t = gTimerNow.m_t;
     v->m_28 = 0;
     v->m_20 = 0x1000;
     v->m_14 = t;
@@ -434,7 +434,7 @@ void func_8006D844(Voice46 *v, int on, Vector3 *pos, u8 *who) {
         v->m_26 = d->m_38;
         start = v->m_14;
         Listen46((World46 *)D_800D11D0, pos);
-        now = D_800D6124.m_t;
+        now = gTimerNow.m_t;
         el = now - start;
         if (d->m_2E & 6) {
             Vector3 t;
@@ -682,7 +682,7 @@ void func_8006E144(Snd46 *s, Bike46 *b) {
     s8 g;
 
     if (r->m_158) {
-        s->m_00 = D_800D6124.m_t;
+        s->m_00 = gTimerNow.m_t;
     }
     s->m_09 = s->m_08;
     {
@@ -888,7 +888,7 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
                 func_80014B18(D_800D11D0, h);
             }
         }
-        now = D_800D6124.m_t;
+        now = gTimerNow.m_t;
         if ((u32)s->m_28 < (u32)now) {
             int d;
 
@@ -1097,7 +1097,7 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
     set = &((Set46(*)[2])D_800C81B0)[k][bk];
     if ((rpm < r->m_12E + 0x98 && !c149) || b->m_189) {
         idle = 1;
-    } else if ((u32)(D_800D6124.m_t - s->m_34) >= 0x33 && !air) {
+    } else if ((u32)(gTimerNow.m_t - s->m_34) >= 0x33 && !air) {
         skid = 1;
     } else if (c149) {
         eng = 1;
@@ -1196,9 +1196,9 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
                 func_8001444C(D_800D11D0, h, smp);
             }
             func_80014B18(D_800D11D0, s->m_10[2]);
-            s->m_24 = D_800D6124.m_t;
+            s->m_24 = gTimerNow.m_t;
         }
-        if (s->m_10[2] != -1 && (u32)s->m_30 < (u32)(D_800D6124.m_t - s->m_24)) {
+        if (s->m_10[2] != -1 && (u32)s->m_30 < (u32)(gTimerNow.m_t - s->m_24)) {
             idle = 1;
         }
     }

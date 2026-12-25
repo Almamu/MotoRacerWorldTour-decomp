@@ -39,7 +39,7 @@ global (`D_800CB3C8`).
   with either step order, came out rotated.
 - **A `continue` that skips the step.** `func_8005E2A8`'s path for a
   frame time of 0 counts on without moving to the next bike: `if
-  (!D_800D6100) continue;` before the `b++` at the end of the body.
+  (!gTimerFrameMs) continue;` before the `b++` at the end of the body.
 - **Constants as locals.** The same loops keep 1 and 2 in registers:
   `int one = 1;` (and `two`) in the body.
 - **The found path through the common return.** `func_8005E1D0` returns

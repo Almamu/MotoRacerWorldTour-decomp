@@ -446,6 +446,36 @@ SeqSetStartNamed = 0x80019D60; // type:func
 SeqSetReset = 0x80019DC0; // type:func
 SeqSetStep = 0x80019E30; // type:func
 
+// The frame timer (chunk_74, include/langimg/timer.h): a clock in
+// milliseconds advanced by the display's frame length, and gTimer (0x60
+// bytes, made by the first TimerAcquire), which times each frame: its real
+// length, the game's frame length and time, the frame rates and a pause.
+// gTimer's fields have symbols of their own (gTimerNow, ...), as the game's
+// other chunks read them. Plain names: no class is known.
+TimerInit = 0x800A57E4; // type:func
+TimerDelete = 0x800A5888; // type:func
+ClockUpdate = 0x800A58B0; // type:func
+TimerReset = 0x800A5908; // type:func
+TimerStart = 0x800A594C; // type:func
+TimerUpdate = 0x800A59D4; // type:func
+TimerEndFrame = 0x800A5BB8; // type:func
+TimerTogglePause = 0x800A5CBC; // type:func
+TimerRelease = 0x800A5D2C; // type:func
+TimerAcquire = 0x800A5D68; // type:func
+gClockMs = 0x800BC938;
+gTimerRefs = 0x800D60E0;
+gTimer = 0x800D60E8;
+gTimerRunTime = 0x800D60EC;
+gTimerGameTime = 0x800D60FC;
+gTimerFrameMs = 0x800D6100;
+gTimerFrames = 0x800D6104;
+gTimerFps = 0x800D6108;
+gTimerNow = 0x800D6124;
+gTimerElapsed = 0x800D6128;
+gTimerRawMs = 0x800D612C;
+gTimerFrameRate = 0x800D6130;
+gTimerPaused = 0x800D613C;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

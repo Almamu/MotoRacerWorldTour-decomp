@@ -25,7 +25,7 @@ dlabel D_800B716C
     /* A59B8 800B71A8 24280980 */ .word PoseInitDefaults
     /* A59BC 800B71AC 10D40980 */ .word func_8009D410
     /* A59C0 800B71B0 A0150A80 */ .word func_800A15A0
-    /* A59C4 800B71B4 685D0A80 */ .word func_800A5D68
+    /* A59C4 800B71B4 685D0A80 */ .word TimerAcquire
     /* A59C8 800B71B8 90F00180 */ .word func_8001F090
     /* A59CC 800B71BC 3C670480 */ .word func_8004673C
     /* A59D0 800B71C0 249A0480 */ .word func_80049A24
@@ -33,5 +33,5 @@ dlabel D_800B716C
     /* A59D8 800B71C8 80BA0680 */ .word func_8006BA80
     /* A59DC 800B71CC 3CFB0680 */ .word func_8006FB3C
     /* A59E0 800B71D0 FC8F0780 */ .word DisplayTableStaticFini
-    /* A59E4 800B71D4 2C5D0A80 */ .word func_800A5D2C
+    /* A59E4 800B71D4 2C5D0A80 */ .word TimerRelease
 enddlabel D_800B716C

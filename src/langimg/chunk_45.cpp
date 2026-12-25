@@ -324,7 +324,7 @@ short func_80013E64(int *a, int id);
 
 int func_8006CA84(int id, int a);
 int func_8006C694(Table45 *t, Src45 *s);
-extern int D_800D60EC;
+extern int gTimerRunTime;
 int func_800B6318(void);
 void func_8006B330(Slots45 *o, Slot45 *s, int a);
 void func_8006B3B0(Slots45 *o, Slot45 *s, int a);
@@ -362,7 +362,7 @@ int func_8006BBC4(Ease45 *o, int dt);
 extern u8 D_800C7F2D;
 extern Banks45 *D_800C7F28;
 extern int D_800D11D0[]; // a sound channel set
-extern int D_800D6130;
+extern int gTimerFrameRate;
 void func_8001480C(int *a);
 void func_80014774(int *a);
 void func_800146EC(int *a);
@@ -428,7 +428,7 @@ void func_8006B570(Slots45 *o) {
 
     if (n > 0) {
         p = o->m_slots;
-        x = D_800D60EC;
+        x = gTimerRunTime;
         do {
             switch (p->m_04) {
             case 0: // free

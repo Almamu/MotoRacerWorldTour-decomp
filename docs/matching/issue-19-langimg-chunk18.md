@@ -134,7 +134,7 @@ and then by how many touch:
   down; if still over 1000, the shape turned about the contacts' centre.
 
 Last, the position moved by the speed times the frame's time
-(`D_800D6100 << 12 / 33`), gravity, the rest flag (`m_07`) when it moved
+(`gTimerFrameMs << 12 / 33`), gravity, the rest flag (`m_07`) when it moved
 less than 1000, the touch-count change flag (`m_C3`), and the spin and
 speed damped while touching or slow. `Shape18` gained `m_06`-`m_08`,
 `m_38`, `m_50` and `m_C1`-`m_C3`; `Pt18` gained `m_28` (the radius) and
@@ -152,7 +152,7 @@ What placed it:
   into a local (`SVECTOR d = Angles18(m)`: the local at 0x120, the inline's
   at 0x128). The turn matrix is the same local as the spin's (one slot,
   `Kick18` writing into it).
-- `dt = D_800D6100;` then `dt = (dt << 12) / 33;` loads it straight into
+- `dt = gTimerFrameMs;` then `dt = (dt << 12) / 33;` loads it straight into
   `$fp`. `k = 2500;` before the call keeps the original's `mult` by a
   register (as a constant GCC folded `* 2500 / 25` into shifts).
 - The `m_C1` tests as `if (n >= 3) ... else if (n == 1) ... else if (n ==

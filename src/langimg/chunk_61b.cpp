@@ -115,8 +115,8 @@ struct Six61 {
     u16 m_06;
 };
 
-extern int D_800D6108; // frames a second
-extern int D_800D6128; // the frame's length
+extern int gTimerFps;     // frames a second
+extern int gTimerElapsed; // the frame's length
 extern int D_800CBDCC;
 extern int D_800CBDD4;
 extern int D_800CBDE4;
@@ -444,7 +444,7 @@ void func_8008CE34(Zone61 *z) {
         w = z->m_18 * 2;
         h = z->m_1C * 20 / 16;
     }
-    s = 16 / (D_800D6108 / 60);
+    s = 16 / (gTimerFps / 60);
     z->m_10 += z->m_08 << s;
     z->m_14 += z->m_0C << s;
     z->m_10 &= w - 1;
@@ -463,7 +463,7 @@ void func_8008CF58(Zone61 *z) {
             z->m_24[i].c[1] = z->m_34[i].c[1] + ((z->m_44[i].c[1] - z->m_34[i].c[1]) * f >> 16);
             z->m_24[i].c[2] = z->m_34[i].c[2] + ((z->m_44[i].c[2] - z->m_34[i].c[2]) * f >> 16);
         }
-        z->m_58 += D_800D6128 << 16;
+        z->m_58 += gTimerElapsed << 16;
     }
 }
 

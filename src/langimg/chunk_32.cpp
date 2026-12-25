@@ -317,8 +317,8 @@ extern int D_800D5F38;
 extern int D_800D5F40;
 extern int D_800D5FD4;
 extern int D_800D5FD8;
-extern Time32 D_800D6124;
-extern int D_800D6128;
+extern Time32 gTimerNow;
+extern int gTimerElapsed;
 
 extern Own32 *D_800CAE80;
 extern void *D_800C8A00;
@@ -696,7 +696,7 @@ int func_80051EA4(Seq32 *s, Own32 *o) {
         r = 1;
         switch (p->m_00) {
         case 8:
-            p->m_04 -= D_800D6128;
+            p->m_04 -= gTimerElapsed;
             done = p->m_04 < 0 && (u32)(o->m_378->m_1E08 - 5) < 4;
             break;
         case 10:
@@ -729,7 +729,7 @@ int func_80051EA4(Seq32 *s, Own32 *o) {
             break;
         case 3:
         case 4:
-            p->m_04 -= D_800D6128;
+            p->m_04 -= gTimerElapsed;
             if (p->m_04 < 0) {
                 done = 1;
                 o->m_382 = -1;
@@ -738,7 +738,7 @@ int func_80051EA4(Seq32 *s, Own32 *o) {
             break;
         case 0:
         case 2:
-            p->m_04 -= D_800D6128;
+            p->m_04 -= gTimerElapsed;
             if (D_800CB410 || p->m_04 < 0) {
                 done = 1;
             }
@@ -1274,7 +1274,7 @@ void func_80053250(Own32 *o, int i) {
         int f;
 
         sp->m_0C = sp->m_08;
-        t = D_800D6124.m_t;
+        t = gTimerNow.m_t;
         t0 = o->m_378->m_1E14[i];
         t1 = o->m_378->m_1E1C[i];
         if (t0 != -1 && t1 == -1 && t - t0 > 500 && func_80082B64(D_800C89F4, b)) {

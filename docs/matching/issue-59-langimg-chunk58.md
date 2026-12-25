@@ -3,7 +3,7 @@
 A camera's move (`Cam58`):
 - its two pairs of four shorts (where it is, where it looks), set at once
   or moved from where it is to a new point over a time;
-- its interpolation by the time elapsed (`D_800D60EC` the clock).
+- its interpolation by the time elapsed (`gTimerRunTime` the clock).
 
 A buffer (`Buf58`: its memory, its size, whether it owns it):
 - its constructor, destructor, memory allocated or given, and a word read.

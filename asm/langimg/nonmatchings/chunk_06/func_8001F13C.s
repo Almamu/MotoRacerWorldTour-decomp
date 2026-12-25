@@ -121,8 +121,8 @@ glabel func_8001F13C
     /* DB10 8001F300 21105300 */  addu       $v0, $v0, $s3
     /* DB14 8001F304 40110200 */  sll        $v0, $v0, 5
     /* DB18 8001F308 21884D00 */  addu       $s1, $v0, $t5
-    /* DB1C 8001F30C 0D80023C */  lui        $v0, %hi(D_800D6100)
-    /* DB20 8001F310 0061428C */  lw         $v0, %lo(D_800D6100)($v0)
+    /* DB1C 8001F30C 0D80023C */  lui        $v0, %hi(gTimerFrameMs)
+    /* DB20 8001F310 0061428C */  lw         $v0, %lo(gTimerFrameMs)($v0)
     /* DB24 8001F314 12380000 */  mflo       $a3
     /* DB28 8001F318 00130200 */  sll        $v0, $v0, 12
     /* DB2C 8001F31C 03530A00 */  sra        $t2, $t2, 12

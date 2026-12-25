@@ -899,7 +899,7 @@ int strncmp(const char *a, const char *b, unsigned int n);
 extern int D_800CABB8;
 extern int D_800D5EC4;
 extern int D_800D5F60;
-extern int D_800D6128;
+extern int gTimerElapsed;
 extern char D_800C4FE0[];
 extern char D_800C4FE8[];
 int func_80040E98(Named *o);
@@ -1004,7 +1004,7 @@ int func_80040E98(Named *o) {
                 int end = 0;
 
                 if ((f & 0xC0) && c->m_08 >= 0) {
-                    c->m_08 -= D_800D6128;
+                    c->m_08 -= gTimerElapsed;
                     end = c->m_08 < 0;
                 }
                 if ((f & 0x30) && func_800A6818()) {

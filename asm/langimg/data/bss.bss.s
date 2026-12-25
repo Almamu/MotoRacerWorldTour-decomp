@@ -1834,64 +1834,64 @@ nonmatching gCardPrefix, 0x8
 dlabel gCardPrefix
     /* 800D60D8 */ .space 0x08
 
-nonmatching D_800D60E0, 0x8
+nonmatching gTimerRefs, 0x8
 
-dlabel D_800D60E0
+dlabel gTimerRefs
     /* 800D60E0 */ .space 0x08
 
-nonmatching D_800D60E8, 0x4
+nonmatching gTimer, 0x4
 
-dlabel D_800D60E8
+dlabel gTimer
     /* 800D60E8 */ .space 0x04
 
-nonmatching D_800D60EC, 0x10
+nonmatching gTimerRunTime, 0x10
 
-dlabel D_800D60EC
+dlabel gTimerRunTime
     /* 800D60EC */ .space 0x10
 
-nonmatching D_800D60FC, 0x4
+nonmatching gTimerGameTime, 0x4
 
-dlabel D_800D60FC
+dlabel gTimerGameTime
     /* 800D60FC */ .space 0x04
 
-nonmatching D_800D6100, 0x4
+nonmatching gTimerFrameMs, 0x4
 
-dlabel D_800D6100
+dlabel gTimerFrameMs
     /* 800D6100 */ .space 0x04
 
-nonmatching D_800D6104, 0x4
+nonmatching gTimerFrames, 0x4
 
-dlabel D_800D6104
+dlabel gTimerFrames
     /* 800D6104 */ .space 0x04
 
-nonmatching D_800D6108, 0x1C
+nonmatching gTimerFps, 0x1C
 
-dlabel D_800D6108
+dlabel gTimerFps
     /* 800D6108 */ .space 0x1C
 
-nonmatching D_800D6124, 0x4
+nonmatching gTimerNow, 0x4
 
-dlabel D_800D6124
+dlabel gTimerNow
     /* 800D6124 */ .space 0x04
 
-nonmatching D_800D6128, 0x4
+nonmatching gTimerElapsed, 0x4
 
-dlabel D_800D6128
+dlabel gTimerElapsed
     /* 800D6128 */ .space 0x04
 
-nonmatching D_800D612C, 0x4
+nonmatching gTimerRawMs, 0x4
 
-dlabel D_800D612C
+dlabel gTimerRawMs
     /* 800D612C */ .space 0x04
 
-nonmatching D_800D6130, 0xC
+nonmatching gTimerFrameRate, 0xC
 
-dlabel D_800D6130
+dlabel gTimerFrameRate
     /* 800D6130 */ .space 0x0C
 
-nonmatching D_800D613C, 0xC
+nonmatching gTimerPaused, 0xC
 
-dlabel D_800D613C
+dlabel gTimerPaused
     /* 800D613C */ .space 0x0C
 
 nonmatching D_800D6148, 0x8

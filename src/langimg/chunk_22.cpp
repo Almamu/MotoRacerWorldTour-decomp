@@ -158,7 +158,7 @@ void func_8003E3AC(Game22 *g);
 int func_8003F0F8(Game22 *g, int kind, int set);
 void func_80038E0C(Obj22 *o, Game22 *g);
 void func_80038F44(Obj22 *o, Game22 *g);
-extern int D_800D6128; // the frame's time
+extern int gTimerElapsed; // the frame's time
 extern int D_800C89D0;
 extern u8 D_800C89D4, D_800C89D5;
 extern u8 D_800C885C, D_800C885D;
@@ -594,7 +594,7 @@ void func_8003DF7C(int *p, int x, Arg22 *c) {
             switch (k) {
             case 0xFF:
                 go = 1;
-                g->m_10 = D_800D6128;
+                g->m_10 = gTimerElapsed;
                 break;
             case 0xFE:
                 if (!g->m_10 || g->m_10 > 800) {
@@ -606,13 +606,13 @@ void func_8003DF7C(int *p, int x, Arg22 *c) {
                         t = 0;
                     }
                     {
-                        int n = t + D_800D6128;
+                        int n = t + gTimerElapsed;
 
                         g->m_10 = 0;
                         g->m_14 = n;
                     }
                 } else {
-                    g->m_10 += D_800D6128;
+                    g->m_10 += gTimerElapsed;
                 }
                 break;
             case 0:
@@ -684,7 +684,7 @@ void func_8003E194(int *p, int x, Arg22 *c) {
             switch (k) {
             case 0xFF:
                 go = 1;
-                g->m_10 = D_800D6128;
+                g->m_10 = gTimerElapsed;
                 break;
             case 0xFE:
                 if (!g->m_10 || g->m_10 > 800) {
@@ -696,13 +696,13 @@ void func_8003E194(int *p, int x, Arg22 *c) {
                         t = 0;
                     }
                     {
-                        int n = t + D_800D6128;
+                        int n = t + gTimerElapsed;
 
                         g->m_10 = 0;
                         g->m_14 = n;
                     }
                 } else {
-                    g->m_10 += D_800D6128;
+                    g->m_10 += gTimerElapsed;
                 }
                 break;
             case 0:

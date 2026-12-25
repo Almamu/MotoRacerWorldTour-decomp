@@ -181,7 +181,7 @@ struct SVec08 {
 };
 
 extern short gSinCosTable[][2]; // sines and cosines
-extern int D_800D60FC;
+extern int gTimerGameTime;
 
 static inline void RotY08(MATRIX *m, int a) {
     int cs = gSinCosTable[a & 0xFFF][1];
@@ -231,7 +231,7 @@ static inline void VecLoad08(Vector3 *d, Vector3 *s) {
 extern "C" {
 void PoseBlend4(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
 int func_8006BBC4(AnimChan *c, int dt);
-extern int D_800D6100; // the frame's time
+extern int gTimerFrameMs; // the frame's time
 void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag);
 void func_80051940(PoseObj *o, int x);
 }
@@ -287,7 +287,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     PoseInput *in = o->m_30;
     Vector3 pos;
     Vector3 z;
-    int dt = D_800D6100;
+    int dt = gTimerFrameMs;
     int speed = in->m_110;
     int lean = in->m_70;
     int rot = (in->m_154 << 12) / 25736;
@@ -651,7 +651,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
             t = 0x578;
         }
         if (t < p->m_30) {
-            p->m_10E -= D_800D6100 * 11;
+            p->m_10E -= gTimerFrameMs * 11;
             if (p->m_10E < 0) {
                 p->m_10E = 0;
             }
@@ -669,15 +669,15 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
             }
         }
         {
-            int t = D_800D6100;
+            int t = gTimerFrameMs;
 
             p->m_30 += t;
         }
     } else {
         if (p->m_10C) {
-            p->m_10E += D_800D6100 * 6;
+            p->m_10E += gTimerFrameMs * 6;
         } else {
-            p->m_10E += D_800D6100 * 18;
+            p->m_10E += gTimerFrameMs * 18;
         }
         if (p->m_10E > 0x1000) {
             p->m_10E = 0x1000;
@@ -685,7 +685,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
         }
         p->m_30 = 0;
     }
-    if (p->m_110 == 0 && o->m_44 * 200 + 0xA28 < D_800D60FC && o->m_01 == 1) {
+    if (p->m_110 == 0 && o->m_44 * 200 + 0xA28 < gTimerGameTime && o->m_01 == 1) {
         p->m_10D = 1;
     }
     if (in->m_58 == 3) {
@@ -701,7 +701,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
             }
         } else if (p->m_10D) {
             {
-                int t = D_800D6100;
+                int t = gTimerFrameMs;
 
                 p->m_110 += t;
             }
@@ -750,7 +750,7 @@ extern "C" {
 void func_80022454(Pose *p, PoseObj *o, PoseAnims *an);
 void PoseBlend4(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
 int func_8006BBC4(AnimChan *c, int dt);
-extern int D_800D6100; // the frame's time
+extern int gTimerFrameMs; // the frame's time
 }
 
 // A point turned by a matrix and moved by its translation (as Look08)
@@ -811,7 +811,7 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
         p->m_68.m_08 = 0x666;
         p->m_68.m_0C = 0x800;
     }
-    func_8006BBC4(&p->m_68, D_800D6100);
+    func_8006BBC4(&p->m_68, gTimerFrameMs);
     w = p->m_68.m_00;
     if (w > 0x1000) {
         w = 0x1000;
@@ -839,7 +839,7 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
         VecCopy(&p->m_18, &e);
         VecCopy(&p->m_24, &b);
     }
-    dt = D_800D6100;
+    dt = gTimerFrameMs;
     r1 = an->m_1C;
     r2 = an->m_1C + 0x1C;
     if (in->m_59) {
@@ -903,7 +903,7 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
         p->m_D8.m_04 = 0;
         p->m_D8.m_08 = 0x4CC;
         {
-            int t = D_800D6100;
+            int t = gTimerFrameMs;
             p->m_30 += t;
         }
     } else {
@@ -924,11 +924,11 @@ void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a) {
 
     if (p->m_0C || (IABS(x) < p->m_13C && IABS(y) < p->m_13E)) {
         if (!p->m_0C) {
-            int now = D_800D60FC;
+            int now = gTimerGameTime;
 
             p->m_0C = 1;
             p->m_14 = now + p->m_140;
-        } else if (D_800D60FC > p->m_14) {
+        } else if (gTimerGameTime > p->m_14) {
             p->m_0C = 0;
         }
         PoseCopy(&o->m_3A8, a->m_C4);

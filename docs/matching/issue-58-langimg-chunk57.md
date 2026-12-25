@@ -326,7 +326,7 @@ each kept swap checked to keep the meaning):
   earlier sweeps were no longer needed.
 - `func_8008350C` matches, from 42 off aligned. The frame's time read
   into an `int` before it's subtracted from the short countdown (`int d =
-  D_800D6100; t->m_58[i] -= d;`; subtracted straight, GCC narrows the
+  gTimerFrameMs; t->m_58[i] -= d;`; subtracted straight, GCC narrows the
   global's load to `lhu` where the original has `lw`), and the first
   slide's fraction computed in `n` in place: `n -= 2800; n = (n << 12) /
   300;` (the original's `addiu $a1, $a1, -0xAF0` and the quotient back in

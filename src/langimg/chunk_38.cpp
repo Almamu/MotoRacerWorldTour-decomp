@@ -293,7 +293,7 @@ extern int D_800CB3C8;
 extern int D_800CB3D0;
 extern int D_800D5F40;
 extern int D_800D4898;
-extern int D_800D6100; // the frame's time
+extern int gTimerFrameMs; // the frame's time
 extern int D_800CB410;
 extern int D_800C7764;
 extern int D_800D5FD8;
@@ -740,7 +740,7 @@ void func_8005DE2C(Own38 *o_p, int *f_p, Bike38 *b_p) {
     do {
         *(volatile int *)&o->m_378->m_1E08;
     } while (0);
-    func_80030C98(b->m_30, D_800D6100);
+    func_80030C98(b->m_30, gTimerFrameMs);
 }
 
 int func_8005DF6C(Own38 *o, int f, Ctl38 *c) {
@@ -811,7 +811,7 @@ int func_8005E0D8(Own38 *o) {
         int one = 1;
 
         if ((b->m_00 >> 6) & 1 && (int)(b->m_00 << 26) >> 27 == one) {
-            int t = D_800D6100;
+            int t = gTimerFrameMs;
 
             if (t) {
                 func_8006C644(o->m_308, b->m_30);
@@ -864,7 +864,7 @@ void func_8005E2A8(Own38 *o) {
             int two = 2;
 
             if ((b->m_00 >> 6) & 1 && (int)(b->m_00 << 26) >> 27 == one) {
-                if (!D_800D6100) {
+                if (!gTimerFrameMs) {
                     continue;
                 }
                 func_8006C694(o->m_308, b->m_30);
@@ -956,7 +956,7 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
                     SVECTOR rot;
                     MATRIX mt;
                     Vector3 d;
-                    int dt = D_800D6100;
+                    int dt = gTimerFrameMs;
 
                     if (func_8007057C(&D_800CAE90, dt, &pos, &rot)) {
                         Body38 *m;
@@ -1119,7 +1119,7 @@ int func_8005E3A4(Own38 *o, Bike38 *b) {
                 if (r->m_1E08 == 3 || ((unsigned int)(r->m_1E08 - 5) < 4 && m->m_110 > 0)) {
                     if ((r->m_00 & 0x100) || (r->m_00 == 2 && b->m_40 >= 0)) {
                         if (!func_8006FD78(&D_800CB0A0)) {
-                            func_80070314(&D_800CB0A0, D_800D6100, m->m_64, m->m_70);
+                            func_80070314(&D_800CB0A0, gTimerFrameMs, m->m_64, m->m_70);
                             o->m_378->m_1E0C |= 1;
                         } else {
                             o->m_378->m_1E0C |= 2;

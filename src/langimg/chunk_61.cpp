@@ -124,8 +124,8 @@ struct Six61 {
     u16 m_06;
 };
 
-extern int D_800D6108; // frames a second
-extern int D_800D6128; // the frame's length
+extern int gTimerFps;     // frames a second
+extern int gTimerElapsed; // the frame's length
 extern int D_800CBDCC;
 extern int D_800CBDD4;
 extern int D_800CBDE4;

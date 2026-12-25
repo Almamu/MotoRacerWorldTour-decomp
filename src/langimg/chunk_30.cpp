@@ -159,7 +159,7 @@ extern int D_800CA7D8;          // a racer object, addressed as one la
 extern int D_800CA934;
 void func_8001D23C(void *r, int a, int b, int c, int d);
 
-extern int D_800D6130; // the frame's time
+extern int gTimerFrameRate; // the frame's time
 int func_8004C9D0(Own30 *o, int i);
 int func_8004CB5C(Own30 *o, int i);
 void func_8004CD5C(Own30 *o, int i);
@@ -275,7 +275,7 @@ extern Own30 *gRace; // the race
 extern int D_800D5F38;
 extern int D_800D5F40;
 extern int D_800D49A4;
-extern int D_800D6100;
+extern int gTimerFrameMs;
 extern int D_800CB2F0;
 int func_8006BBC4(Cam30::AnimChan30 *c, int dt);
 void func_8006BB9C(Cam30::AnimChan30 *c, int v);
@@ -349,26 +349,26 @@ void func_8004D734(Own30 *o, int i) {
                 c->m_160.m_04 = speed >= 0x3000 ? 0x199 : 0x2AA;
                 c->m_160.m_08 = 0x28F;
                 c->m_160.m_0C = 0x88;
-                func_8006BBC4(&c->m_160, D_800D6100);
+                func_8006BBC4(&c->m_160, gTimerFrameMs);
             } else {
                 switch (c->m_15C) {
                 case 4:
                     c->m_160.m_04 = m->m_41C;
                     c->m_160.m_08 = 0x3D7;
                     c->m_160.m_0C = 0xCC;
-                    func_8006BBC4(&c->m_160, D_800D6100);
+                    func_8006BBC4(&c->m_160, gTimerFrameMs);
                     break;
                 case 3:
                     c->m_160.m_04 = m->m_418;
                     c->m_160.m_08 = 0x47A;
                     c->m_160.m_0C = 0x200;
-                    func_8006BBC4(&c->m_160, D_800D6100);
+                    func_8006BBC4(&c->m_160, gTimerFrameMs);
                     break;
                 case 5:
                     c->m_160.m_04 = 0;
                     c->m_160.m_08 = 0x28F;
                     c->m_160.m_0C = 0xCC;
-                    func_8006BBC4(&c->m_160, D_800D6100);
+                    func_8006BBC4(&c->m_160, gTimerFrameMs);
                     if (abs(c->m_160.m_00) < 8) {
                         func_8006BB9C(&c->m_160, 0);
                         c->m_15C = 0;
@@ -378,7 +378,7 @@ void func_8004D734(Own30 *o, int i) {
                     c->m_160.m_04 = 0x400;
                     c->m_160.m_08 = 0x451;
                     c->m_160.m_0C = 0x800;
-                    func_8006BBC4(&c->m_160, D_800D6100);
+                    func_8006BBC4(&c->m_160, gTimerFrameMs);
                     if (turning || c->m_160.m_00 >= c->m_160.m_04) {
                         c->m_15C = 2;
                     }
@@ -387,7 +387,7 @@ void func_8004D734(Own30 *o, int i) {
                     c->m_160.m_04 = 0;
                     c->m_160.m_08 = 0x28F;
                     c->m_160.m_0C = 0x100;
-                    func_8006BBC4(&c->m_160, D_800D6100);
+                    func_8006BBC4(&c->m_160, gTimerFrameMs);
                     if (c->m_160.m_00 < 8) {
                         func_8006BB9C(&c->m_160, 0);
                         c->m_15C = 0;
@@ -397,7 +397,7 @@ void func_8004D734(Own30 *o, int i) {
                     c->m_160.m_04 = 0x1000;
                     c->m_160.m_08 = 0x199;
                     c->m_160.m_0C = 0x100;
-                    func_8006BBC4(&c->m_160, D_800D6100);
+                    func_8006BBC4(&c->m_160, gTimerFrameMs);
                     if (c->m_160.m_00 >= 0x1000) {
                         func_8006BB9C(&c->m_160, 0);
                         c->m_15C = 0;
@@ -1006,7 +1006,7 @@ void func_8004F0C4(Own30 *o, int i) {
         }
         {
             Vector3 d, b, a; // d lowest in the frame, as the original's
-            int t = D_800D6130;
+            int t = gTimerFrameRate;
             int len;
             Vector3 *pb = &b; // b's address made once, as a's; d's at each use
 

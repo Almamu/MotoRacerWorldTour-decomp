@@ -4,8 +4,8 @@ glabel func_80035904
     /* 24114 80035904 80FEBD27 */  addiu      $sp, $sp, -0x180
     /* 24118 80035908 0F3E023C */  lui        $v0, (0x3E0F83E1 >> 16)
     /* 2411C 8003590C 7801BEAF */  sw         $fp, 0x178($sp)
-    /* 24120 80035910 0D801E3C */  lui        $fp, %hi(D_800D6100)
-    /* 24124 80035914 0061DE8F */  lw         $fp, %lo(D_800D6100)($fp)
+    /* 24120 80035910 0D801E3C */  lui        $fp, %hi(gTimerFrameMs)
+    /* 24124 80035914 0061DE8F */  lw         $fp, %lo(gTimerFrameMs)($fp)
     /* 24128 80035918 E1834234 */  ori        $v0, $v0, (0x3E0F83E1 & 0xFFFF)
     /* 2412C 8003591C 5801B0AF */  sw         $s0, 0x158($sp)
     /* 24130 80035920 21800000 */  addu       $s0, $zero, $zero

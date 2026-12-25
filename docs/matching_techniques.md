@@ -608,7 +608,7 @@ A function that matches only with `-mno-split-addresses`, in a chunk where
 that flag breaks a matched function, often needs only one address unsplit:
 declare that global small (`extern int x;`, used through `&x` and a cast)
 in place of the flag. chunk_25's `CModuleKeepInit` and `func_800450C0`
-matched that way (`gCModuleKeepVtable`, chunk_74's `D_800D60E8`), and chunk_23's
+matched that way (`gCModuleKeepVtable`, chunk_74's `gTimer`), and chunk_23's
 `func_800406E0` went from 20 to 13 off (`D_800D497C`, a `Seven` copied
 through `*(Seven *)&D_800D497C`).
 chunk_29's `func_8004BA04` picks a records table in an `if`/`else`, each
@@ -745,7 +745,7 @@ at each position.
   chunk_46's `func_8006D4B0` opens with four constant stores and a store
   of a global's bit-field; the original loads the field (and the
   parameter's pointer before it) above the last two constant stores, GCC
-  after them all. `t = D_800D6124.m_t;` read between the second and third
+  after them all. `t = gTimerNow.m_t;` read between the second and third
   stores and stored after the fourth (`v->m_14 = t;`) gave the original's
   prologue (14 to 4 off). The last 4, the tail's two loads in each other's
   registers, went with two of the function's last stores swapped
@@ -811,7 +811,7 @@ at each position.
   global's load past the stores, and with nothing using it in the block
   it sinks to the block's end. When the original loads the global early,
   among the first stores, read it through a struct alias: `struct Time48
-  { int m_00; }; extern Time48 D_800D60FC_s __asm__("D_800D60FC");`, then
+  { int m_00; }; extern Time48 D_800D60FC_s __asm__("gTimerGameTime");`, then
   `now = D_800D60FC_s.m_00;`. In a struct, it may alias the stores and
   stays above them. chunk_48's `func_80072A3C` (14 off to matching; no
   place of the plain read in the source moved it).
@@ -3770,7 +3770,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `lbu` (the sign doesn't reach the low bits); the original's `lb` then
   `andi 7` is the byte read into an `int` local first (`int s = g[4]; ...
   t[s & 7]`; chunk_38's `func_8005E3A4`).
-- **Masks that store twice.** chunk_74's `func_800A57E4` clears a word's
+- **Masks that store twice.** chunk_74's `TimerInit` clears a word's
   low 30 bits and then sets bit 30, storing after each: `w &= 0xC0000000;
   ...; w |= 0x40000000;` (GCC 2.x keeps the dead first store). The same
   two writes as bitfields became one constant store.
@@ -5699,8 +5699,8 @@ two (or two merged into one).
   (`b.x = -o->m_298`) loads it with `lhu`; passed through an inline
   taking `int`s, it's the original's `lw` (chunk_41's `func_800643E4`).
   A plain `int` local does it too: chunk_57's `func_8008350C` has
-  `t->m_58[i] -= D_800D6100;` (short minus a global int) as `lhu`, and
-  `int d = D_800D6100; t->m_58[i] -= d;` as the original's `lw`.
+  `t->m_58[i] -= gTimerFrameMs;` (short minus a global int) as `lhu`, and
+  `int d = gTimerFrameMs; t->m_58[i] -= d;` as the original's `lw`.
 - **A result variable set at the top.** chunk_52's `DisplayClear` ends
   with `return 1`; it matched as `int ok = 1;` at the top and `return
   ok;` (the permuter). The constant is then set before the calls and kept
@@ -5849,8 +5849,8 @@ two (or two merged into one).
   this way (16 off before; from the permuter). The test should be a
   value the arms use anyway, or its load stays.
 - **A frame-time sum loaded in the original's order.** `p->m_30 +=
-  D_800D6100` loads the field first; when the original loads the global
-  first, read it into a local before the `+=` (`int t = D_800D6100;
+  gTimerFrameMs` loads the field first; when the original loads the global
+  first, read it into a local before the `+=` (`int t = gTimerFrameMs;
   p->m_30 += t;`). chunk_08's `func_80021154` (two of its last 22).
 - **A pointer re-read where the next block starts, not where the last
   one ends.** A field pointer reloaded after calls (`m = b->m_5CC;` at

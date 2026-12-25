@@ -231,8 +231,8 @@ extern short D_800C7650;
 extern short D_800C765C;
 extern int D_800C766C; // the vtable
 extern int D_800CB418; // the sorts done once
-extern int D_800D6100;
-extern int D_800D6130;
+extern int gTimerFrameMs;
+extern int gTimerFrameRate;
 
 extern Cobjet *CobjetCtor40(Cobjet *o) asm("__6Cobjet");
 extern void CobjetDtor40(Cobjet *o, int f) asm("_._6Cobjet");
@@ -312,7 +312,7 @@ void func_800627B8(Ply40 *p);
 void func_800627C0(Ply40 *p, int b);
 int func_800627D8(Ply40 *p);
 int func_800627E4(Ply40 *p);
-extern int D_800D60FC;
+extern int gTimerGameTime;
 extern int D_800C7570;
 void func_80034D14(void *o, int a);
 void func_800354D0(void *v, Shp40 *s);
@@ -778,8 +778,8 @@ void func_80062098(Bike40 *p, int dt) {
                     SVecToVec40(&u, sq->m_10 + 8);
                     g = p->m_360b;
                     VecShlTo(&t, &u, 12 - p->m_32C->m_1C);
-                    TrackStart((AnimTrackPlayer *)g, (AnimTrack *)p->m_3E0[k], D_800D60FC, 0);
-                    TrackPlay((AnimTrackPlayer *)g, D_800D60FC);
+                    TrackStart((AnimTrackPlayer *)g, (AnimTrack *)p->m_3E0[k], gTimerGameTime, 0);
+                    TrackPlay((AnimTrackPlayer *)g, gTimerGameTime);
                     p->m_3C4 = sq;
                     SVecToVec40(&w, sq->m_10 + 8);
                     VecShlTo(&u, &w, 12 - p->m_32C->m_1C);
@@ -800,8 +800,8 @@ void func_80062098(Bike40 *p, int dt) {
                     AnimSetAnglesListed((Anim *)p->m_328, (Pose *)p->m_3C4, 0x18, &D_800C7570);
                     VecSet40(&p->m_330->m_128, 0, 0, 0);
                 } else if (k >= 0) {
-                    TrackStart((AnimTrackPlayer *)p->m_360b, (AnimTrack *)p->m_3E0[k], D_800D60FC,
-                               (int)p->m_2E4->m_3C4);
+                    TrackStart((AnimTrackPlayer *)p->m_360b, (AnimTrack *)p->m_3E0[k],
+                               gTimerGameTime, (int)p->m_2E4->m_3C4);
                 } else {
                     done = 1;
                 }
@@ -1245,7 +1245,7 @@ void func_80063250(Obj40 *o) {
     short *t;
     int s;
 
-    o->m_F4 = (o->m_110 - o->m_114) / D_800D6100;
+    o->m_F4 = (o->m_110 - o->m_114) / gTimerFrameMs;
     if (o->m_110 <= o->m_114) {
         o->m_14A = 1;
         o->m_149 = 0;
@@ -1281,7 +1281,7 @@ void func_80063250(Obj40 *o) {
 // (with the pointer return, the last copy's $v0 and $v1 swap)
 void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 
-/* 0x84 = ((0x64 - 0x78) * (D_800D6130 >> 6)) >> 6, per component. */
+/* 0x84 = ((0x64 - 0x78) * (gTimerFrameRate >> 6)) >> 6, per component. */
 void func_80063398(Obj40 *o) {
     Vector3 c;
     Vector3 b;
@@ -1290,7 +1290,7 @@ void func_80063398(Obj40 *o) {
     Vector3 *pb = &b;
 
     VecSubTo(pa, (Vector3 *)&o->m_64, (Vector3 *)&o->m_78);
-    VecMulTo(pb, pa, D_800D6130 >> 6);
+    VecMulTo(pb, pa, gTimerFrameRate >> 6);
     VecShrToV(&c, pb, 6);
     VecCopyL40(&o->m_84, &c);
 }

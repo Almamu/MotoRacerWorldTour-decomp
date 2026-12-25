@@ -161,7 +161,7 @@ struct Named24 : CModuleKeep {
     int m_158;
 };
 
-extern int D_800D60FC;
+extern int gTimerGameTime;
 extern int D_800D489C;
 extern char D_800C4FF8[];
 extern char D_800C5004[];
@@ -768,7 +768,7 @@ void func_80042FF0(Named24 *o, char *name, int x, int y, int e, int force, int g
     int f, b;
     int on;
 
-    if (o->m_154 != -1 && D_800D60FC - o->m_154 <= 2000 && !force) {
+    if (o->m_154 != -1 && gTimerGameTime - o->m_154 <= 2000 && !force) {
         return;
     }
     b = o->m_f.m_visible;

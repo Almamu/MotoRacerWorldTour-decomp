@@ -118,9 +118,9 @@ struct Game57 {
     Run57 *m_378;
 };
 
-extern Time57 D_800D6124; // the clock
-extern u32 D_800D60FC;
-extern int D_800D6100;    // the frame's length
+extern Time57 gTimerNow; // the clock
+extern u32 gTimerGameTime;
+extern int gTimerFrameMs; // the frame's length
 extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
 extern Game57 *gRace;
 extern int D_800D49A4;
@@ -353,7 +353,7 @@ void func_8008350C(Txt57 *t, int i) {
     /* the frame's time read whole: subtracted straight from the short,
      * GCC narrows its load to an lhu */
     {
-        int d = D_800D6100;
+        int d = gTimerFrameMs;
         t->m_58[i] -= d;
     }
     if (n >= 2800) {
@@ -544,7 +544,7 @@ void func_80083AB8(Hud57 *h, int i, Bike57 *b) {
     if (b->m_326) {
         Lap57 *l = &b->m_360;
 
-        h->m_24[i] = ((D_800D60FC - l->m_04) << 12) / l->m_08->m_08;
+        h->m_24[i] = ((gTimerGameTime - l->m_04) << 12) / l->m_08->m_08;
     }
 }
 
@@ -558,7 +558,7 @@ void func_80083B08(Hud57 *h, int i, Bike57 *b) {
     int v;
 
     if (h->m_34[i] > 0) {
-        f = ((D_800D6124.m_t - h->m_2C[i]) << 12) / h->m_34[i];
+        f = ((gTimerNow.m_t - h->m_2C[i]) << 12) / h->m_34[i];
     }
     switch (h->m_7C[i]) {
     case 1:
@@ -614,7 +614,7 @@ extern "C" const int D_800B78B8 __attribute__((section(".rodata"))) = 0;
 
 void func_80083D18(Hud57 *h, int i, int t) {
     h->m_34[i] = t;
-    h->m_2C[i] = D_800D6124.m_t;
+    h->m_2C[i] = gTimerNow.m_t;
 }
 
 /* Message k shown to player i for 300 frames. */
@@ -800,7 +800,7 @@ extern Scr57 *D_800CBD3C;
 extern int D_800CBD40;
 extern Add57 *D_800CAE80;
 extern int D_800C8A04;
-extern int D_800D6128;
+extern int gTimerElapsed;
 extern int D_800CBD58_far[] __asm__("D_800CBD58_far");
 extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
 
@@ -888,7 +888,7 @@ void func_800842E8(LblList57 *l, int first, int last, int stored) {
             u32 c, rgb;
 
             if (o->m_1C.timer > 0) {
-                o->m_1C.timer -= D_800D6128;
+                o->m_1C.timer -= gTimerElapsed;
                 if (o->m_1C.timer > 0) {
                     goto c1;
                 }
@@ -1060,7 +1060,7 @@ extern "C" void func_80084720(Game57 *g, View57 *v) {
                         continue;
                     }
                 }
-                if (!(D_800D6124.m_t & bit)) {
+                if (!(gTimerNow.m_t & bit)) {
                     continue;
                 }
                 if (x0 != x1) {
@@ -1189,7 +1189,7 @@ void func_80084B1C(int x, int y) {
 }
 
 void func_80084D58(void) {
-    if (D_800D6124.m_t & 0x100) {
+    if (gTimerNow.m_t & 0x100) {
         int font;
         int h[2];
 
