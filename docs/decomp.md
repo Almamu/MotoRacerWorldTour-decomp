@@ -326,7 +326,8 @@ list of those shown, `gHud`, and the players' feeds of texts) and `sfx.h` (chunk
 played and stopped, the volumes; and the engine's functions as the game calls
 them, `sound.h`'s own declarations clashing with vecmath.h's) and `replay.h` (chunks
 45c and 47's recorders of a bike's controls and of its path, `ReplayInput` and
-`ReplayPath`). A caller
+`ReplayPath`) and `scenesound.h` (chunks 45c-46's scene's sounds: `gSceneSounds`,
+its players' sets, the sounds playing and their voices). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.

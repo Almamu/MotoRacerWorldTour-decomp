@@ -5,103 +5,22 @@
 #include "langimg/sfx.h"
 #include "langimg/bike.h"
 #include "langimg/replay.h"
+#include "langimg/scenesound.h"
 #include "cdaudio.h"
 
 /* (docs/matching/issue-46-langimg-chunk45.md) */
 
 extern "C" {
 
-// A list's node
-struct Node45 {
-    u8 *m_data; // 8 bytes of an entry's data
-    u8 m_04[4];
-    Node45 *m_next; // 0x08
-    short m_0C;
-    u8 m_0E[0x1A];
-    u8 m_28;
-    u8 m_29[0x17];
-};
-
-// A list's context
-struct Ctx45 {
-    int m_00;
-    int m_04; // flags
-    u8 m_08[0x37];
-    s8 m_3F; // its entry's index
-};
-
-struct Entry45;
-
-// A list's head (0xC bytes)
-struct Head45 {
-    Ctx45 *m_ctx;
-    Entry45 *m_entry;
-    Node45 *m_next;
-};
-
-// A bank (0x4C0 bytes): 16 lists
-struct Bank45 {
-    Node45 m_nodes[16];
-    Head45 m_lists[16];
-};
-
-// An entry of 12 bytes
-struct Entry45 {
-    int m_00;
-    short m_04; // its nodes' count
-    u16 m_06;   // flags
-    u8 *m_data; // 8 bytes for each node
-};
-
-// What the two banks share
-// A group of ids and their handles (0x40 bytes)
-struct Group45 {
-    int m_00;
-    int *m_04;   // the ids
-    short *m_08; // their handles
-    s8 m_0C;     // the count
-    u8 m_0D[0x33];
-};
-
-struct Shared45 {
-    Group45 *m_groups;
-    Entry45 *m_04;
-    short m_08; // the groups' count
-    short m_0A; // the entries' count
-};
-
-// Two banks and what they share
-struct Banks45 {
-    Bank45 m_banks[2];
-    Shared45 *m_980;
-    int m_984;
-    short *m_988;
-};
-
 void func_800966DC(void *p);
-void func_8006D4B0(Node45 *n);
-void func_8006D7E4(Node45 *n);
 int func_8009674C(void *p, int a, int b, int c, int d, int e);
 void func_80096724(void *p);
 
-void func_8006D2E0(Bank45 *b, int a, int i);
-void func_8006CE24(Head45 *h);
-void func_8006CE68(Head45 *h);
-void func_8006CF48(Bank45 *b);
-void func_8006CF8C(Bank45 *b);
-void func_8006D1EC(Bank45 *b);
-void func_8006D230(Bank45 *b);
 extern char D_800C7F30[];
-void func_8006CC40(Shared45 *s, SfxWorld *a);
 int func_80096884(void *p);
 void func_8009682C(void *p);
 void __builtin_delete(void *p);
-int func_8006CFD0(Bank45 *b, Ctx45 *s, Entry45 *e);
 
-void func_8006D12C(Bank45 *b, int a);
-void func_8006D18C(Banks45 *o, SfxWorld *a);
-void func_8006CDA0(Head45 *h);
-int func_8006D274(Banks45 *o, Ctx45 *s, int i);
 // A word of flags
 struct Flags45 {
     u32 m_b0 : 1;
@@ -110,14 +29,6 @@ struct Flags45 {
 extern Flags45 D_800D5FD8;
 void *memset(void *p, int c, size_t n);
 void func_80096918(void *p, int a);
-void func_8006D844(Node45 *n, int f, void *d, int a);
-
-void func_8006CED8(Head45 *h, int a);
-void func_8006D0BC(Bank45 *b, Ctx45 *c);
-int func_8006D314(Banks45 *o, Ctx45 *s);
-
-void func_8006CD00(Shared45 *s, Bank45 *b);
-void func_8006D420(Banks45 *b, int id);
 
 int func_800B6318(void);
 
@@ -136,14 +47,9 @@ extern int D_800CC030[];
 short func_800803C4(int a, int b);
 
 extern u8 D_800C7F2D;
-extern Banks45 *D_800C7F28;
 
 int func_8006C064(ReplayInput *t, short s);
 void func_8006CA78(u8 c);
-void func_8006CD90(Head45 *h);
-void func_8006CE08(Head45 *h, Ctx45 *c, Entry45 *e, Node45 *n);
-int func_8006CE18(Head45 *h);
-void func_8006CEAC(Head45 *h);
 }
 
 /* Three values packed into a word: 13 bits, 5 and 14 (-1 is 0x3FFF). */
@@ -495,7 +401,7 @@ void SfxLoadRace(int a, int b, int c) {
 #undef REVERBS45
 
 void SfxUnloadRace(void) {
-    D_800C7F28 = 0;
+    gSceneSounds = 0;
     func_80014774(&gSndWorld);
 }
 
@@ -508,8 +414,8 @@ int SfxPlay(int id, int a) {
     int r = -1;
 
     if (id != -1) {
-        if (D_800C7F28 && D_800C7F28->m_988[id] != -1) {
-            func_8006D420(D_800C7F28, id);
+        if (gSceneSounds && gSceneSounds->m_byId[id] != -1) {
+            SceneSoundsTrigger(gSceneSounds, id);
         } else {
             r = func_80014A98(&gSndWorld, id, 0);
             func_80014368(&gSndWorld, r, a);
@@ -547,146 +453,146 @@ int SfxPlayRandom(int vol, int a, int b, int c, int d, int e) {
 }
 
 /* Each group's ids to handles. */
-void func_8006CC40(Shared45 *s, SfxWorld *a) {
+void SceneSoundDataResolve(SceneSoundData *s, SfxWorld *a) {
     int i;
     int j;
 
-    for (i = 0; i < s->m_08; i++) {
-        Group45 *g = &s->m_groups[i];
+    for (i = 0; i < s->m_groupCount; i++) {
+        SceneSoundGroup *g = &s->m_groups[i];
 
-        for (j = 0; j < g->m_0C; j++) {
-            g->m_08[j] = func_80013E64(a, g->m_04[j]);
+        for (j = 0; j < g->m_count; j++) {
+            g->m_handles[j] = func_80013E64(a, g->m_names[j]);
         }
     }
 }
 
-void func_8006CD00(Shared45 *s, Bank45 *b) {
+void SceneSoundSetStartUnowned(SceneSoundData *s, SceneSoundSet *b) {
     int i;
-    int n = s->m_0A;
+    int n = s->m_defCount;
 
     for (i = 0; i < n; i++) {
-        Entry45 *e = &s->m_04[i];
+        SceneSoundDef *e = &s->m_defs[i];
 
-        if (e->m_06 & 1) {
-            func_8006CFD0(b, 0, e);
+        if (e->m_flags & 1) {
+            SceneSoundSetStart(b, 0, e);
         }
     }
 }
 
-void func_8006CD90(Head45 *h) {
-    h->m_ctx = 0;
-    h->m_entry = 0;
-    h->m_next = 0;
+void SceneSoundListClear(SceneSoundList *h) {
+    h->m_obj = 0;
+    h->m_def = 0;
+    h->m_first = 0;
 }
 
-void func_8006CDA0(Head45 *h) {
-    Node45 *p = h->m_next;
-    Node45 *n;
+void SceneSoundListFree(SceneSoundList *h) {
+    SceneSoundVoice *p = h->m_first;
+    SceneSoundVoice *n;
 
     while (p) {
         n = p->m_next;
-        func_8006D7E4(p);
-        p->m_data = 0;
+        SceneSoundVoiceStop(p);
+        p->m_bank = 0;
         p->m_next = 0;
         p = n;
     }
-    func_8006CD90(h);
+    SceneSoundListClear(h);
 }
 
-void func_8006CE08(Head45 *h, Ctx45 *c, Entry45 *e, Node45 *n) {
-    h->m_ctx = c;
-    h->m_entry = e;
-    h->m_next = n;
+void SceneSoundListSet(SceneSoundList *h, Cobjet *c, SceneSoundDef *e, SceneSoundVoice *n) {
+    h->m_obj = c;
+    h->m_def = e;
+    h->m_first = n;
 }
 
-int func_8006CE18(Head45 *h) {
-    return h->m_next != 0;
+int SceneSoundListUsed(SceneSoundList *h) {
+    return h->m_first != 0;
 }
 
-void func_8006CE24(Head45 *h) {
-    Node45 *p;
+void SceneSoundListSetup(SceneSoundList *h) {
+    SceneSoundVoice *p;
 
-    for (p = h->m_next; p; p = p->m_next) {
-        func_8006D4B0(p);
+    for (p = h->m_first; p; p = p->m_next) {
+        SceneSoundVoiceSetup(p);
     }
 }
 
-void func_8006CE68(Head45 *h) {
-    Node45 *p;
+void SceneSoundListStop(SceneSoundList *h) {
+    SceneSoundVoice *p;
 
-    for (p = h->m_next; p; p = p->m_next) {
-        func_8006D7E4(p);
+    for (p = h->m_first; p; p = p->m_next) {
+        SceneSoundVoiceStop(p);
     }
 }
 
-void func_8006CEAC(Head45 *h) {
-    Node45 *p;
+void SceneSoundListTrigger(SceneSoundList *h) {
+    SceneSoundVoice *p;
 
-    for (p = h->m_next; p; p = p->m_next) {
-        p->m_28 = 2;
+    for (p = h->m_first; p; p = p->m_next) {
+        p->m_state = 2;
     }
 }
 
-void func_8006CED8(Head45 *h, int a) {
-    Node45 *p = h->m_next;
-    Ctx45 *c = h->m_ctx;
+void SceneSoundListUpdate(SceneSoundList *h, int a) {
+    SceneSoundVoice *p = h->m_first;
+    Cobjet *c = h->m_obj;
 
     for (; p; p = p->m_next) {
-        void *d = 0;
+        Vector3 *d = 0;
         int f = 1;
 
         if (c) {
             f = c->m_04 & 2;
-            d = c->m_08;
+            d = &c->m_pos;
         }
-        func_8006D844(p, f, d, a);
+        SceneSoundVoiceUpdate(p, f, d, (u8 *)a);
     }
 }
 
-void func_8006CF48(Bank45 *b) {
+void SceneSoundSetSetup(SceneSoundSet *b) {
     u32 i;
 
     for (i = 0; i < 16; i++) {
-        func_8006CE24(&b->m_lists[i]);
+        SceneSoundListSetup(&b->m_lists[i]);
     }
 }
 
-void func_8006CF8C(Bank45 *b) {
+void SceneSoundSetStop(SceneSoundSet *b) {
     u32 i;
 
     for (i = 0; i < 16; i++) {
-        func_8006CE68(&b->m_lists[i]);
+        SceneSoundListStop(&b->m_lists[i]);
     }
 }
 
 /* An entry's nodes taken from the free ones into the first empty list; the
  * list's index, or -1. */
-int func_8006CFD0(Bank45 *b, Ctx45 *c, Entry45 *e) {
+int SceneSoundSetStart(SceneSoundSet *b, Cobjet *c, SceneSoundDef *e) {
     int r = -1;
     u32 i;
     u32 j;
 
     for (i = 0; i < 16; i++) {
-        if (!func_8006CE18(&b->m_lists[i])) {
-            Node45 *nd = b->m_nodes;
-            Node45 *prev = 0;
-            u8 *d = e->m_data;
-            int k = e->m_04;
+        if (!SceneSoundListUsed(&b->m_lists[i])) {
+            SceneSoundVoice *nd = b->m_voices;
+            SceneSoundVoice *prev = 0;
+            u8 *d = e->m_banks;
+            int k = e->m_count;
 
             for (j = 0; j < 16; j++, nd++) {
-                if (!nd->m_data) {
-                    nd->m_data = d;
+                if (!nd->m_bank) {
+                    nd->m_bank = (SceneSoundBank *)d;
                     d += 8;
                     nd->m_next = prev;
-                    nd->m_0C = 0;
+                    nd->m_nextDef = 0;
                     prev = nd;
                     if (--k == 0) {
                         break;
                     }
                 }
             }
-            func_8006CE08(&b->m_lists[i], c, e, prev);
-            func_8006CE24(&b->m_lists[i]);
+            SceneSoundListSet(&b->m_lists[i], c, e, prev);
+            SceneSoundListSetup(&b->m_lists[i]);
             r = i;
             break;
         }
@@ -695,73 +601,73 @@ int func_8006CFD0(Bank45 *b, Ctx45 *c, Entry45 *e) {
 }
 
 /* The lists of a context emptied. */
-void func_8006D0BC(Bank45 *b, Ctx45 *c) {
+void SceneSoundSetFreeFor(SceneSoundSet *b, Cobjet *c) {
     u32 i;
 
     for (i = 0; i < 16; i++) {
-        if (b->m_lists[i].m_ctx == c) {
-            func_8006CDA0(&b->m_lists[i]);
+        if (b->m_lists[i].m_obj == c) {
+            SceneSoundListFree(&b->m_lists[i]);
         }
     }
 }
 
-void func_8006D12C(Bank45 *b, int a) {
+void SceneSoundSetUpdate(SceneSoundSet *b, int a) {
     u32 i;
 
     for (i = 0; i < 16; i++) {
-        if (func_8006CE18(&b->m_lists[i])) {
-            func_8006CED8(&b->m_lists[i], a);
+        if (SceneSoundListUsed(&b->m_lists[i])) {
+            SceneSoundListUpdate(&b->m_lists[i], a);
         }
     }
 }
 
-void func_8006D18C(Banks45 *o, SfxWorld *a) {
+void SceneSoundsResolve(SceneSounds *o, SfxWorld *a) {
     u32 i;
 
-    func_8006CC40(o->m_980, a);
+    SceneSoundDataResolve(o->m_data, a);
     for (i = 0; i < 2; i++) {
-        func_8006CD00(o->m_980, &o->m_banks[i]);
+        SceneSoundSetStartUnowned(o->m_data, &o->m_sets[i]);
     }
 }
 
-void func_8006D1EC(Bank45 *b) {
+void SceneSoundsSetup(SceneSoundSet *b) {
     u32 i;
 
     for (i = 0; i < 2; i++) {
-        func_8006CF48(&b[i]);
+        SceneSoundSetSetup(&b[i]);
     }
 }
 
-void func_8006D230(Bank45 *b) {
+void SceneSoundsStop(SceneSoundSet *b) {
     u32 i;
 
     for (i = 0; i < 2; i++) {
-        func_8006CF8C(&b[i]);
+        SceneSoundSetStop(&b[i]);
     }
 }
 
-int func_8006D274(Banks45 *o, Ctx45 *s, int i) {
+int SceneSoundsStartIn(SceneSounds *o, Cobjet *s, int i) {
     int r = 0;
     int k = s->m_3F;
 
     if (k != -1) {
-        Entry45 *e = &o->m_980->m_04[k];
-        r = func_8006CFD0(&o->m_banks[i], s, e) != -1;
+        SceneSoundDef *e = &o->m_data->m_defs[k];
+        r = SceneSoundSetStart(&o->m_sets[i], s, e) != -1;
     }
     return r;
 }
 
-void func_8006D2E0(Bank45 *b, int a, int i) {
-    func_8006D0BC(&b[i], a);
+void SceneSoundsFreeIn(SceneSoundSet *b, Cobjet *a, int i) {
+    SceneSoundSetFreeFor(&b[i], a);
 }
 
 /* A sound in both banks. */
-int func_8006D314(Banks45 *o, Ctx45 *s) {
+int SceneSoundsStart(SceneSounds *o, Cobjet *s) {
     int r = 1;
     u32 i;
 
     for (i = 0; i < 2; i++) {
-        if (!func_8006D274(o, s, i)) {
+        if (!SceneSoundsStartIn(o, s, i)) {
             r = 0;
             break;
         }

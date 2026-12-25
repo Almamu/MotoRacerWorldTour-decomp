@@ -1075,6 +1075,49 @@ gReplayDesyncs = 0x800C7764;
 gReplayPathPlayed = 0x800CAE90;
 gReplayPathRecorded = 0x800CB0A0;
 
+// The scene's sounds (chunks 45c-46, include/langimg/scenesound.h): sounds the
+// scene's data defines (gSceneSounds), started for an object (its m_3F) or on
+// their own in each player's set, a list of voices each stepped through its
+// definitions' attack, hold, release and repeats. Plain names: no class is
+// known
+SceneSoundDataResolve = 0x8006CC40; // type:func
+SceneSoundSetStartUnowned = 0x8006CD00; // type:func
+SceneSoundListClear = 0x8006CD90; // type:func
+SceneSoundListFree = 0x8006CDA0; // type:func
+SceneSoundListSet = 0x8006CE08; // type:func
+SceneSoundListUsed = 0x8006CE18; // type:func
+SceneSoundListSetup = 0x8006CE24; // type:func
+SceneSoundListStop = 0x8006CE68; // type:func
+SceneSoundListTrigger = 0x8006CEAC; // type:func
+SceneSoundListUpdate = 0x8006CED8; // type:func
+SceneSoundSetSetup = 0x8006CF48; // type:func
+SceneSoundSetStop = 0x8006CF8C; // type:func
+SceneSoundSetStart = 0x8006CFD0; // type:func
+SceneSoundSetFreeFor = 0x8006D0BC; // type:func
+SceneSoundSetUpdate = 0x8006D12C; // type:func
+SceneSoundsResolve = 0x8006D18C; // type:func
+SceneSoundsSetup = 0x8006D1EC; // type:func
+SceneSoundsStop = 0x8006D230; // type:func
+SceneSoundsStartIn = 0x8006D274; // type:func
+SceneSoundsFreeIn = 0x8006D2E0; // type:func
+SceneSoundsStart = 0x8006D314; // type:func
+SceneSoundsFree = 0x8006D388; // type:func
+SceneSoundsUpdate = 0x8006D3E0; // type:func
+SceneSoundsTrigger = 0x8006D420; // type:func
+SceneSoundVoiceSetup = 0x8006D4B0; // type:func
+SceneSoundVoiceApply = 0x8006D6C8; // type:func
+SceneSoundVoiceStart = 0x8006D748; // type:func
+SceneSoundVoiceStop = 0x8006D7E4; // type:func
+SceneSoundVoiceUpdate = 0x8006D844; // type:func
+SceneSoundResolve = 0x8006DF68; // type:func
+SceneSoundSetupAll = 0x8006DF90; // type:func
+SceneSoundStopAll = 0x8006DFB4; // type:func
+SceneSoundUpdate = 0x8006DFD8; // type:func
+SceneSoundStart = 0x8006E004; // type:func
+SceneSoundStop = 0x8006E02C; // type:func
+gSceneSounds = 0x800C7F28;
+gSceneSoundPlayer = 0x800C7F90;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

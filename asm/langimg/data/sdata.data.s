@@ -7209,11 +7209,11 @@ dlabel gSfxVolumes
     /* B6736 800C7F26 */ .short 0x0000
 enddlabel gSfxVolumes
 
-nonmatching D_800C7F28
+nonmatching gSceneSounds
 
-dlabel D_800C7F28
+dlabel gSceneSounds
     /* B6738 800C7F28 00000000 */ .word 0x00000000
-enddlabel D_800C7F28
+enddlabel gSceneSounds
 
 nonmatching D_800C7F2C
 
@@ -7329,9 +7329,9 @@ dlabel D_800C7F60
     /* B679F 800C7F8F */ .byte 0x00
 enddlabel D_800C7F60
 
-nonmatching D_800C7F90
+nonmatching gSceneSoundPlayer
 
-dlabel D_800C7F90
+dlabel gSceneSoundPlayer
     /* B67A0 800C7F90 FFFFFFFF */ .word 0xFFFFFFFF
     /* B67A4 800C7F94 4040FF00 */ .word 0x00FF4040
     /* B67A8 800C7F98 FF404000 */ .word 0x004040FF
@@ -7351,7 +7351,7 @@ dlabel D_800C7F90
     /* B67E0 800C7FD0 79000000 */ .word 0x00000079
     /* B67E4 800C7FD4 00080000 */ .word 0x00000800
     /* B67E8 800C7FD8 00000000 */ .word 0x00000000
-enddlabel D_800C7F90
+enddlabel gSceneSoundPlayer
 
 nonmatching D_800C7FDC
 

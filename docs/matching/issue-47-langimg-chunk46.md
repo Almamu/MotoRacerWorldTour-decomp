@@ -2,7 +2,7 @@
 
 The classes behind chunk_47's five sound entries: a sound (`Snd46`, its
 vtable pointer at 0x0C) and two subclasses with four or five voices, the
-entry made of one of each, the sound manager (`D_800C7F28`, two channels
+entry made of one of each, the sound manager (`gSceneSounds`, two channels
 of 0x4C0 bytes) and its wrappers, and the voices: started from a bank of
 definitions with random spreads, their attributes set, stopped. One
 file, `src/langimg/chunk_46.cpp`, 0x8006D388-0x8006F29C.
@@ -24,7 +24,7 @@ globals.
 - **Voices stopped one by one.** The subclasses' destructors stop each
   voice in turn, unrolled in the original: an inline (`StopVoice46`) per
   field matched.
-- **A voice's setup.** `func_8006D4B0` takes the bank's next definition
+- **A voice's setup.** `SceneSoundVoiceSetup` takes the bank's next definition
   and spreads its values with `rand() % spread` (`func_800B6318`); the
   time comes from `gTimerNow`'s 30-bit field (as in chunk_71).
 
@@ -32,13 +32,13 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8006D388`, `func_8006D3E0`, `func_8006D420` | match | the manager's loops over its two channels |
-| `func_8006D4B0` | parked | a voice set up: the definition loaded late, two reads swapped (14 off) |
-| `func_8006D6C8` | parked | a voice's attributes: the original stores the mask three times (1, 9, 0x89) |
-| `func_8006D748` | parked | a voice started: the mode without a branch |
-| `func_8006D7E4` | matches | a voice stopped |
-| `func_8006D844` | matches | a voice's update: distance, tremolo, its envelope's states |
-| `func_8006DF68` to `func_8006E02C` | match | the manager's wrappers |
+| `SceneSoundsFree`, `SceneSoundsUpdate`, `SceneSoundsTrigger` | match | the manager's loops over its two channels |
+| `SceneSoundVoiceSetup` | parked | a voice set up: the definition loaded late, two reads swapped (14 off) |
+| `SceneSoundVoiceApply` | parked | a voice's attributes: the original stores the mask three times (1, 9, 0x89) |
+| `SceneSoundVoiceStart` | parked | a voice started: the mode without a branch |
+| `SceneSoundVoiceStop` | matches | a voice stopped |
+| `SceneSoundVoiceUpdate` | matches | a voice's update: distance, tremolo, its envelope's states |
+| `SceneSoundResolve` to `SceneSoundStop` | match | the manager's wrappers |
 | `func_8006E054` to `func_8006E0FC` | match | the sound's constructor, resets and voice stop |
 | `func_8006E144` | parked | the engine's sound from the bike's gear and speed: registers (14 off) |
 | `func_8006E328` to `func_8006E3C8` | match | the second kind's constructor, reset and destructor |
@@ -49,7 +49,7 @@ globals.
 
 ## Second wave, group 3
 
-- **`func_8006D748`** (a voice started; parked at 34 off) matches. The
+- **`SceneSoundVoiceStart`** (a voice started; parked at 34 off) matches. The
   call is written in each branch (`if (f & 6) v->m_10 = f(..., mode);
   else v->m_10 = f(..., 0);`, cross-jumped into the original's one call
   with the world's `%hi` kept in `$s1`), and the mode's "not" goes
@@ -57,13 +57,13 @@ globals.
   0x56`. Written in place (`!(f & 4)`, `(f & 4) == 0`, a local, a
   ternary), GCC branched to pick 0x56 or 0x856 where the original
   computes the comparison with `sltiu`.
-- `func_8006D6C8`: the mask's three stores (1, 9, 0x89) stay one store
+- `SceneSoundVoiceApply`: the mask's three stores (1, 9, 0x89) stay one store
   of 0x89 here whether written as `|=`s, through a `u16 *` or as
   bitfields of a union.
 
 ## Third wave, group 3
 
-- **`func_8006D6C8`** (a voice's attributes) matches. The mask is
+- **`SceneSoundVoiceApply`** (a voice's attributes) matches. The mask is
   stored three times through a `volatile u16 *` as it's built (`*mask =
   1; *mask = 1 | 8; *mask = 1 | 8 | 0x80;`), and the definition
   `v->m_04` is read into a local first. Without `volatile`, GCC keeps
@@ -73,7 +73,7 @@ globals.
 
 ## Sixth wave, group 4
 
-- **`func_8006D844`** (a voice's update: the listener set, the voice
+- **`SceneSoundVoiceUpdate`** (a voice's update: the listener set, the voice
   stopped beyond its definition's range, a tremolo from the sine table,
   then its envelope by state: wait, start, attack, sustain, release, stop,
   repeat) matches, written from the asm. What mattered:
@@ -152,7 +152,7 @@ globals.
 
 ## Wave 4, group 4k
 
-- `func_8006D4B0` from 56 to 14 off. One `x` for the four random values
+- `SceneSoundVoiceSetup` from 56 to 14 off. One `x` for the four random values
   (16 references over 28 insns) outranked the definition (22 over 72)
   for `$s0`; each value in a block of its own (`{ int x = d->m_30; ...
   v->m_20 = x; }`) gives four short pseudos below it, all in `$s1`, the
@@ -177,7 +177,7 @@ globals.
 
 ## Group 4, wave 4l
 
-- `func_8006D4B0` matches (from 14 off). The time's bit-field read into a
+- `SceneSoundVoiceSetup` matches (from 14 off). The time's bit-field read into a
   local between the second and third constant stores and stored after the
   fourth (`t = gTimerNow.m_t; v->m_28 = 0; v->m_20 = 0x1000; v->m_14 =
   t;`) puts its load and the definition's above the stores, as in the
@@ -256,7 +256,7 @@ globals.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `func_8006D6C8`'s volatile mask pointer: `a.m_00 = 1; a.m_00 |= 8; a.m_00 |= 0x80;`,
+- `SceneSoundVoiceApply`'s volatile mask pointer: `a.m_00 = 1; a.m_00 |= 8; a.m_00 |= 0x80;`,
   through a plain `u16 *` or an `Attr46 *`: the first two stores are deleted (26 off). Kept.
 - `func_8006EB54`'s `do { smp = -1; } while (0)`: plain or as the initialiser, 9 off. Kept.
 

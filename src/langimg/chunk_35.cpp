@@ -241,7 +241,7 @@ struct Model35 {
 extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
 void func_8005108C(Bike35 *b, int a);
 void SfxSetListener(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
-void func_8006DFD8(int i, Obj35 *o);
+void SceneSoundUpdate(int i, Obj35 *o);
 void func_8006F88C(int i, Bike35 *b, int d);
 void func_80057D14(Own35 *o, int all);
 void ReplayPathRewind(void *a);
@@ -589,7 +589,7 @@ void func_80057D14(Own35 *o, int all) {
             Axis35(&m, tr, &t, &w, &c);
         }
         SfxSetListener(i, &pos, &a, &b, &c);
-        func_8006DFD8(i, ob);
+        SceneSoundUpdate(i, ob);
         if (all) {
             int j;
             Bike35 *p = o->m_378->m_2E8;

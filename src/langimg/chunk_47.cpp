@@ -123,14 +123,14 @@ extern int D_800CB5E0; // the five entries (built with la)
 int func_80096900(void *p);
 void func_80096918(void *p, int a);
 void func_8006F7D4(void);
-void func_8006DF90(void);
+void SceneSoundSetupAll(void);
 void func_8006F1E0(Ent47 *e);
 void func_8006F270(Ent47 *e);
 int func_80096884(void *c);
 void func_8009682C(void *c);
 void func_8009674C(void *c, int a, int b, int d, int e, int f);
 void func_800966DC(void *c);
-void func_8006DFB4(void);
+void SceneSoundStopAll(void);
 void __builtin_delete(void *p);
 
 void func_8006F7D4(void);
@@ -389,7 +389,7 @@ done:
 void func_8006F7A0(void) {
     func_8006F7D4();
     func_800145A8(&gSndWorld);
-    func_8006DF90();
+    SceneSoundSetupAll();
 }
 
 void func_8006F7D4(void) {
@@ -398,7 +398,7 @@ void func_8006F7D4(void) {
     for (i = 0; i < 5; i++) {
         func_8006F270(ENTS47 + i);
     }
-    func_8006DFB4();
+    SceneSoundStopAll();
 }
 
 void func_8006F824(int i) {

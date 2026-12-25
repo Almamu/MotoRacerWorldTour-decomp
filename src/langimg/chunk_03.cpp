@@ -149,18 +149,18 @@ int *func_80017948(Cobjet *o) {
     return r;
 }
 
-/* Sets m_3F, through func_8006E02C and func_8006E004; -1 clears it. */
+/* Sets m_3F, through SceneSoundStop and SceneSoundStart; -1 clears it. */
 void func_8001798C(Cobjet *o, int v) {
     if (v == -1) {
         if (o->m_3F != v) {
-            func_8006E02C(o);
+            SceneSoundStop(o);
         }
     } else if (o->m_3F != v) {
         if (o->m_3F != -1) {
-            func_8006E02C(o);
+            SceneSoundStop(o);
         }
         o->m_3F = v;
-        func_8006E004(o);
+        SceneSoundStart(o);
     }
 }
 
