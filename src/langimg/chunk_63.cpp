@@ -4,6 +4,7 @@
 #include "mulshift.h"
 #include "langimg/anim.h"
 #include "langimg/frame.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66: an animation's bounds
  * (docs/matching/issue-64-langimg-chunk63.md). */
@@ -23,10 +24,6 @@ extern int D_800CBCC0;
 extern u16 D_800CBCCC;
 extern u16 D_800CBCD0;
 void ClearOTagR(u_long *ot, int n);
-void VecMin(Vector3 *lo, Vector3 *v);
-void VecMax(Vector3 *hi, Vector3 *v);
-void VecShlTo(Vector3 *out, Vector3 *v, int shift);
-Vector3 *VecAdd(Vector3 *v, Vector3 *a);
 }
 
 static inline void VecCopyL63(Vector3 *d, Vector3 *s) {

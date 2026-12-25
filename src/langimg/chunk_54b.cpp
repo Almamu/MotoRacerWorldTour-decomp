@@ -2,14 +2,12 @@
 #include "psyq.h"
 #include "langimg/frame.h"
 #include "gte.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, unsplit addresses: chunk_54 cut at
  * func_8007ED28 (docs/matching/issue-55-langimg-chunk54.md). */
 
 extern "C" {
-struct Vec54 {
-    long vx, vy, vz;
-};
 // A texture's corners (u and v at 0 and 1, 0xA and 0xB)
 struct Tex54 {
     u8 m_00, m_01;
@@ -24,21 +22,14 @@ struct Spr54 {
 };
 
 extern Tex54 *D_800CBCA4;
-extern Vec54 D_800CBCA8;
-Vec54 *VecSubTo(Vec54 *d, Vec54 *a, Vec54 *b); // a - b
-void VecSetLength64(Vec54 *v, int sh);
-Vec54 *VecCrossFix(Vec54 *d, Vec54 *a, Vec54 *b); // a cross product
-void VecNormalize(Vec54 *v);
-void VecRotate(MATRIX *m, Vec54 *v, Vec54 *out);
-Vec54 *VecAdd(Vec54 *v, Vec54 *a);
-MATRIX *MatMulGte(MATRIX *m, MATRIX *out); // returns out
+extern Vector3 D_800CBCA8;
 
-void func_8007ED28(MATRIX *e, Vec54 *v, SVECTOR *a, u32 *b, int n);
+void func_8007ED28(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
 void func_8007F000(Spr54 *o);
 void func_8007F21C(u8 *p, u32 c);
 }
 
-static inline void VecCopyL54(Vec54 *d, Vec54 *s) {
+static inline void VecCopyL54(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -48,7 +39,7 @@ static inline void VecCopyL54(Vec54 *d, Vec54 *s) {
     d->vz = z;
 }
 
-static inline void SetVec54(Vec54 *v, int x, int y, int z) {
+static inline void SetVec54(Vector3 *v, int x, int y, int z) {
     v->vx = x;
     v->vy = y;
     v->vz = z;
@@ -69,13 +60,13 @@ static inline void SetVec54(Vec54 *v, int x, int y, int z) {
 /* A model's vertices lit facing the camera: func_8007F000's sprite matrix (the
  * overlay's texture corners) as the light colour matrix, each vertex's packed
  * normal (three signed bytes) through cc, the colour in its pad. */
-void func_8007ED28(MATRIX *e, Vec54 *v, SVECTOR *a, u32 *b, int n) {
+void func_8007ED28(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
     Tex54 *t = D_800CBCA4;
     MATRIX r;
     MATRIX m;
-    Vec54 d, f, c, w;
+    Vector3 d, f, c, w;
     int du, dv, x0, x1, x2, y0, y1, y2;
-    Vec54 *tp;
+    Vector3 *tp;
     MATRIX *rp;
 
     VecSubTo(&w, v, &D_800CBCA8);
@@ -95,9 +86,9 @@ void func_8007ED28(MATRIX *e, Vec54 *v, SVECTOR *a, u32 *b, int n) {
     m.m[2][1] = 0;
     m.m[2][2] = 0;
     rp = &r;
-    tp = (Vec54 *)r.t;
-    VecRotate(&m, (Vec54 *)e->t, tp);
-    VecAdd(tp, (Vec54 *)m.t);
+    tp = (Vector3 *)r.t;
+    VecRotate(&m, (Vector3 *)e->t, tp);
+    VecAdd(tp, (Vector3 *)m.t);
     // the call in a block of its own, for the matrices' pointers' registers
     do {
         MatMulGte(e, rp);
@@ -160,10 +151,10 @@ void func_8007F000(Spr54 *o) {
 
     if (t) {
         MATRIX m;
-        Vec54 d, e, c, a, b;
+        Vector3 d, e, c, a, b;
         MATRIX *cam;
         int du, dv, x0, x1, x2, y0, y1, y2;
-        Vec54 *tp;
+        Vector3 *tp;
         MATRIX *r;
 
         {
@@ -192,10 +183,10 @@ void func_8007F000(Spr54 *o) {
         m.m[2][1] = 0;
         m.m[2][2] = 0;
         cam = o->m_14;
-        tp = (Vec54 *)o->m_18.t;
+        tp = (Vector3 *)o->m_18.t;
         r = &o->m_18;
-        VecRotate(&m, (Vec54 *)cam->t, tp);
-        VecAdd(tp, (Vec54 *)m.t);
+        VecRotate(&m, (Vector3 *)cam->t, tp);
+        VecAdd(tp, (Vector3 *)m.t);
         MatMulGte(cam, r);
         du = t->m_0A - t->m_00;
         x0 = o->m_18.m[0][0] * du;

@@ -1,12 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "gte.h"
-
-struct Vec61 {
-    int x;
-    int y;
-    int z;
-};
+#include "langimg/vecmath.h"
 
 // A colour, or its word
 union Col61 {
@@ -39,11 +34,11 @@ struct Zone61 {
 
 struct Plane61 {
     u8 m_00[0xC];
-    Vec61 m_0C; // its position
+    Vector3 m_0C; // its position
     u8 m_18[0x14];
-    Vec61 m_2C;
+    Vector3 m_2C;
     int m_38;
-    Vec61 m_3C;
+    Vector3 m_3C;
     int m_48;
     u8 m_4C[8];
     struct Plane61 *m_54; // the next
@@ -64,7 +59,7 @@ struct Plane61 {
 struct Cam61 {
     MATRIX m_00;
     u8 m_20[0xD8];
-    Vec61 m_F8;
+    Vector3 m_F8;
 };
 struct Bk61 {
     u8 m_00[0x325];
@@ -150,7 +145,7 @@ extern int D_800CBE18, D_800CBE1C, D_800CBE20;
 extern int D_800CBE28, D_800CBE2C, D_800CBE30;
 extern int D_800CBE38, D_800CBE3C, D_800CBE40;
 extern int D_800CBE48, D_800CBE4C, D_800CBE50; // where the camera looks from
-#define VEC61(a) ((Vec61 *)&a)
+#define VEC61(a) ((Vector3 *)&a)
 extern short gSinCosTable[][2];
 extern int D_800CA7D8; // a racer object, declared small so its address is one la
 extern int D_800CA940;
@@ -160,27 +155,10 @@ extern "C" {
 int ratan2(long y, long x);
 void func_8008BA50(void *tex);
 void *func_8008C500(Tex61 *o, int a, int b, Rider61 *r, Track61 *t);
-Vec61 *VecMul(Vec61 *v, int k);
-Vec61 *VecMulTo(Vec61 *d, Vec61 *s, int k);
-Vec61 *VecSub(Vec61 *v, Vec61 *a);
-Vec61 *VecCrossFix(Vec61 *d, Vec61 *a, Vec61 *b);
-void VecSetLength(Vec61 *v, int shift);
-Vec61 *VecShr(Vec61 *v, int shift);
-void VecNormalize(Vec61 *v);
-int MathSqrt(int x);
-void MatInvert(MATRIX *m);
-MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
-void VecRotateGte(long *in, long *out);
 void func_8001D23C(void *r, int a, int b, int c, int d);
-void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g);
-int VecDotFix(Vec61 *a, Vec61 *b);
-int func_8008B998(Plane61 *o, Vec61 *v);
-Vec61 *VecSubTo(Vec61 *d, Vec61 *a, Vec61 *b);
-Vec61 *VecAddTo(Vec61 *d, Vec61 *a, Vec61 *b);
-Vec61 *VecShlTo(Vec61 *d, Vec61 *s, int k);
-Vec61 *VecDiv(Vec61 *v, int k);
-u32 VecLength(Vec61 *v);
-Plane61 *func_8008C678(List61 *l, int a, Vec61 *v, int b);
+void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, Game61 *g);
+int func_8008B998(Plane61 *o, Vector3 *v);
+Plane61 *func_8008C678(List61 *l, int a, Vector3 *v, int b);
 void func_8008CE34(Zone61 *z);
 void func_8008CF58(Zone61 *z);
 void func_8008C78C(void);
@@ -282,7 +260,7 @@ void func_8008B7F8(View61 *v) {
 }
 
 /* Whether v is in front of both planes, or of either. */
-int func_8008B998(Plane61 *o, Vec61 *v) {
+int func_8008B998(Plane61 *o, Vector3 *v) {
     if (o->m_76 == 0) {
         if (VecDotFix(&o->m_2C, v) + o->m_38 < 0 || VecDotFix(&o->m_3C, v) + o->m_48 < 0) {
             return 0;
@@ -295,47 +273,47 @@ int func_8008B998(Plane61 *o, Vec61 *v) {
     return 1;
 }
 
-static inline void SetVec61(Vec61 *v, int x, int y, int z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
+static inline void SetVec61(Vector3 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
 }
 
 // Where the camera looks from, set
-static inline void SetLook61(Vec61 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void SetLook61(Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
     D_800CBE48 = x;
     D_800CBE4C = y;
     D_800CBE50 = z;
 }
 
-static inline void VecCopyL61(Vec61 *d, Vec61 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopyL61(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 /* A plane entered: its easing in set up from the camera's move and where it
  * looks from, or the camera put there at once. */
 void func_8008BA50(void *p) {
     Plane61 *o = (Plane61 *)p;
-    Vec61 r;
+    Vector3 r;
 
     D_800CBDD0 = 0;
     D_800CBDC8 = D_800CBDCA;
     if (o->m_58 & 1) {
-        Vec61 b, a, c, d, e, f;
+        Vector3 b, a, c, d, e, f;
         int n = o->m_62;
         int n2 = n * n;
         int n3 = n2 * n;
-        Vec61 *pb = &b;
+        Vector3 *pb = &b;
 
         o->m_58 |= 0x20;
         VecMulTo(&a, VEC61(D_800CBDF8), n);
@@ -422,8 +400,8 @@ static inline void Apply61(Cam61 *c, MATRIX *r) {
     MATRIX t;
 
     MatMul(r, &c->m_00, &t);
-    VecRotateGte(c->m_00.t, t.t);
-    VecAdd((Vec61 *)t.t, (Vec61 *)r->t);
+    VecRotateGte((Vector3 *)c->m_00.t, (Vector3 *)t.t);
+    VecAdd((Vector3 *)t.t, (Vector3 *)r->t);
     c->m_00 = t;
 }
 
@@ -443,28 +421,28 @@ static inline int Step61(Plane61 *o, int span, int s) {
 }
 
 // The camera along its path (Group 5, wave 6; docs/matching/issue-62-langimg-chunk61.md)
-void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) {
-    Vec61 old = *VEC61(D_800CBE48);
+void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, Game61 *g) {
+    Vector3 old = *VEC61(D_800CBE48);
     int f;
 
     SetLook61(&o->m_0C);
     if (o->m_58 & 1) {
         if (D_800CBDD0 < o->m_62) {
-            Vec61 a, t;
+            Vector3 a, t;
             int n2 = D_800CBDD0 * D_800CBDD0;
 
-            a.x = D_800CBE08;
-            a.y = D_800CBE0C;
-            a.z = D_800CBE10;
+            a.vx = D_800CBE08;
+            a.vy = D_800CBE0C;
+            a.vz = D_800CBE10;
             VecMul(&a, n2 * D_800CBDD0 >> 8);
             VecMulTo(&t, VEC61(D_800CBE18), n2);
             VecAdd(&a, &t);
             VecMulTo(&t, VEC61(D_800CBE28), D_800CBDD0);
             VecAdd(&a, &t);
             VecAdd(&a, VEC61(D_800CBE38));
-            D_800CBE48 = a.x;
-            D_800CBE4C = a.y;
-            D_800CBE50 = a.z;
+            D_800CBE48 = a.vx;
+            D_800CBE4C = a.vy;
+            D_800CBE50 = a.vz;
         } else {
             o->m_58 &= ~0x20;
         }
@@ -478,7 +456,7 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
     D_800CBDDC = D_800CBE4C;
     D_800CBDE0 = D_800CBE50;
     if (o->m_60 == 0 || o->m_60 == 4) {
-        Vec61 d = *v;
+        Vector3 d = *v;
         int ang;
 
         VecSub(&d, VEC61(D_800CBE48));
@@ -513,10 +491,10 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
     case 0:
     case 1:
     case 4: {
-        Vec61 d = *v;
-        Vec61 x, up, one;
+        Vector3 d = *v;
+        Vector3 x, up, one;
 
-        d.y += 0x1000;
+        d.vy += 0x1000;
         VecSub(&d, &c->m_F8);
         SetVec61(&up, 0, 0x1000, 0);
         VecCrossFix(&x, &up, &d);
@@ -533,35 +511,35 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vec61 *v, Game61 *g) 
         VecShr(&x, 1);
         VecShr(&up, 1);
         VecShr(&d, 1);
-        c->m_00.m[0][0] = x.x;
-        c->m_00.m[1][0] = x.y;
-        c->m_00.m[2][0] = x.z;
-        c->m_00.m[0][1] = up.x;
-        c->m_00.m[1][1] = up.y;
-        c->m_00.m[2][1] = up.z;
-        c->m_00.m[0][2] = d.x;
-        c->m_00.m[1][2] = d.y;
-        c->m_00.m[2][2] = d.z;
+        c->m_00.m[0][0] = x.vx;
+        c->m_00.m[1][0] = x.vy;
+        c->m_00.m[2][0] = x.vz;
+        c->m_00.m[0][1] = up.vx;
+        c->m_00.m[1][1] = up.vy;
+        c->m_00.m[2][1] = up.vz;
+        c->m_00.m[0][2] = d.vx;
+        c->m_00.m[1][2] = d.vy;
+        c->m_00.m[2][2] = d.vz;
         MatInvert(&c->m_00);
         break;
     }
     case 2: {
-        Vec61 d = *v;
+        Vector3 d = *v;
         MATRIX r;
         int span, len;
 
-        d.y += 0x1000;
+        d.vy += 0x1000;
         VecSub(&d, &c->m_F8);
         VecNormalize(&d);
         span = Span61(o);
-        len = MathSqrt(d.x * d.x + d.z * d.z);
+        len = MathSqrt(d.vx * d.vx + d.vz * d.vz);
         if (len) {
             int ang, y;
 
             ang = Step61(o, span, gSinCosTable[(D_800CBDD0 * o->m_64) & 0xFFF][0]);
             o->m_68 = ang & 0xFFF;
             RotY61(&c->m_00, ang & 0xFFF);
-            RotX61(&r, len, d.y);
+            RotX61(&r, len, d.vy);
             Apply61(c, &r);
             if (!span) {
                 y = o->m_74;

@@ -5,6 +5,7 @@
 #include "langimg/display.h"
 #include "gte.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 // Four shorts (2-byte aligned: copied with lwl/lwr)
 struct SVec58 {
@@ -63,12 +64,9 @@ struct Set58 {
     int m_30;
 };
 // The race (chunk_36's Own36) and a bike (chunk_36's Bike36)
-struct Vec58 {
-    long vx, vy, vz;
-};
 struct Body58 {
     u8 m_00[0x64];
-    Vec58 m_64; // its position
+    Vector3 m_64; // its position
 };
 struct Bike58 {
     u32 m_00; // bit 6: in the race; bits 1-5: its kind
@@ -211,7 +209,7 @@ struct View58 {
     u8 m_00[0x40];
     MATRIX m_40;
     u8 m_60[0x98];
-    Vec58 m_F8; // its position
+    Vector3 m_F8; // its position
     u8 m_104[0x38];
     Proj58 *m_13C;
 };
@@ -219,8 +217,6 @@ extern "C" {
 extern int D_800C8B58[]; // the distances' shifts
 extern int D_800C8B74[];
 extern int D_800C8B90[];
-Vec58 *VecSub(Vec58 *v, Vec58 *a);
-Vec58 *VecShr(Vec58 *v, int k);
 Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s);
 }
 
@@ -252,7 +248,7 @@ static inline void ScaleY58(MATRIX *m, Proj58 *p) {
 }
 
 // A matrix's translation copied, all three read first
-static inline void VecCopyT58(Vec58 *d, MATRIX *m) {
+static inline void VecCopyT58(Vector3 *d, MATRIX *m) {
     int x = m->t[0];
     int y = m->t[1];
     int z = m->t[2];
@@ -270,7 +266,7 @@ Mark58 *func_80085284(Mark58 *m, View58 *c, Body58b **bodies, int s) {
     int lim = 1 << D_800C8B58[s];
     MATRIX r;
     MATRIX r2;
-    Vec58 v;
+    Vector3 v;
     Proj58 *p;
     int x0, x1, y0, y1;
     int a, e;
@@ -961,9 +957,6 @@ void func_80086A50(Pt58 *c, int a, int b) {
 }
 
 extern "C" {
-Vec58 *VecShrTo(Vec58 *out, Vec58 *v, int shift);
-void VecRotate(MATRIX *m, Vec58 *v, Vec58 *out);
-Vec58 *VecAdd(Vec58 *v, Vec58 *a);
 void func_80086A78(Map58 *m);
 }
 
@@ -988,13 +981,13 @@ void func_80086A78(Map58 *m) {
 
             for (; i < 5; b++, i++, pl++) {
                 if ((b->m_00 >> 6) & 1) {
-                    Vec58 w, v;
+                    Vector3 w, v;
                     u32 col;
                     u_long *p;
 
                     VecShrTo(&v, &b->m_30->m_64, 12);
                     VecRotate(&m->m_04, &v, &w);
-                    VecAdd(&w, (Vec58 *)m->m_04.t);
+                    VecAdd(&w, (Vector3 *)m->m_04.t);
                     col = 0xF04020;
                     if ((int)(b->m_00 << 26) >> 27 == 1) {
                         col = 0xFF40;

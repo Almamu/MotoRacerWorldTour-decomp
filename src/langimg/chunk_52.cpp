@@ -7,6 +7,7 @@
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
 #include "langimg/camera.h"
+#include "langimg/vecmath.h"
 
 /* The display: its environments, the vsync and drawsync callbacks (docs/matching/issue-53-langimg-chunk52.md) */
 
@@ -42,17 +43,7 @@ void *malloc(int n);
 int func_80088F34(u8 *p);
 Ent52 *func_800891E8(void *l, int i);
 int func_800AC110(RECT *r, int x, int y);
-struct Vec52 {
-    int x;
-    int y;
-    int z;
-};
 // A matrix and its translation
-struct Mat52 {
-    short m[3][3];
-    short pad;
-    Vec52 t;
-};
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The do { } while (0)
 // (a macro's usual wrapper) moves func_80079DC0's registers to the original's.
 #define GTE_SET_ROT_V(m) \
@@ -65,11 +56,8 @@ struct Mat52 {
                          : "r"(m) \
                          : "$2", "$3"); \
     } while (0)
-extern Mat52 *D_800C8868; // the camera
-void VecRotate(Mat52 *m, Vec52 *v, Vec52 *out);
-void VecAdd(Vec52 *v, Vec52 *a);
-void MatMulGte(Mat52 *m, Mat52 *out);
-void func_80079AE4(Mat52 *m, int scale);
+extern MATRIX *D_800C8868; // the camera
+void func_80079AE4(MATRIX *m, int scale);
 void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code);
 }
 
@@ -335,16 +323,16 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", DisplayDrawArea);
 
 // The camera times m (its translation through the camera first) as an inline taking the camera,
 // with `s = &t` after it: the parameter's copy to $a0 goes in the first call's delay slot.
-static inline void Comp52(Mat52 *c, Mat52 *m, Mat52 *s) {
-    VecRotate(c, &m->t, &s->t);
-    VecAdd(&s->t, &c->t);
+static inline void Comp52(MATRIX *c, MATRIX *m, MATRIX *s) {
+    VecRotate(c, (Vector3 *)m->t, (Vector3 *)s->t);
+    VecAdd((Vector3 *)s->t, (Vector3 *)c->t);
     MatMulGte(m, s);
 }
 
 /* The GTE's matrix: the camera's, or m's through it; the translation scaled (1.0 is 0x100000). */
-void func_80079AE4(Mat52 *m, int scale) {
-    Mat52 t;
-    Mat52 *s;
+void func_80079AE4(MATRIX *m, int scale) {
+    MATRIX t;
+    MATRIX *s;
     int x;
     int y;
     int z;
@@ -357,13 +345,13 @@ void func_80079AE4(Mat52 *m, int scale) {
         GTE_SET_ROT_V(s);
     }
     if (scale == 0x100000) {
-        x = s->t.x >> 4;
-        y = s->t.y >> 4;
-        z = s->t.z >> 4;
+        x = s->t[0] >> 4;
+        y = s->t[1] >> 4;
+        z = s->t[2] >> 4;
     } else {
-        x = MULSHIFT(s->t.x, scale, 24);
-        y = MULSHIFT(s->t.y, scale, 24);
-        z = MULSHIFT(s->t.z, scale, 24);
+        x = MULSHIFT(s->t[0], scale, 24);
+        y = MULSHIFT(s->t[1], scale, 24);
+        z = MULSHIFT(s->t[2], scale, 24);
     }
     GTE_SET_TRANS(x, y, z);
 }
@@ -450,8 +438,7 @@ struct Mdl52 {
 };
 extern "C" {
 extern short gSinCosTable[][2]; // cosines and sines by angle (4.12)
-void VecNormalize(Vec52 *v);
-void func_80079DC0(Mdl52 *o, Mat52 *m);
+void func_80079DC0(Mdl52 *o, MATRIX *m);
 }
 
 static inline int Sin52(int a) {
@@ -463,11 +450,11 @@ static inline int Cos52(int a) {
 }
 
 // The matrix's second row and translation scaled by the lens (chunk_51's func_8007857C)
-static inline void ScaleRow52(Mat52 *m, CameraLens *l) {
+static inline void ScaleRow52(MATRIX *m, CameraLens *l) {
     m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_40, 12);
     m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_40, 12);
     m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_40, 12);
-    m->t.y = MULSHIFT(m->t.y, l->m_40, 12);
+    m->t[1] = MULSHIFT(m->t[1], l->m_40, 12);
 }
 
 // The numerator read into a local before the first shifted denominator, and the screen position
@@ -480,47 +467,47 @@ static inline void ScaleRow52(Mat52 *m, CameraLens *l) {
 // clobbers ($v1, $a0) and took $a3 for the original's $v1.
 /* A sprite in 3D: the model's quad drawn facing the camera at m's position, turned by where it
  * lands on the screen, as bright as m faces the camera (nothing when it faces away). */
-void func_80079DC0(Mdl52 *o, Mat52 *m) {
+void func_80079DC0(Mdl52 *o, MATRIX *m) {
     int za, zb;
     Camera *c;
-    Mat52 *ci;
+    MATRIX *ci;
     SVECTOR d;
-    Vec52 n;
-    Vec52 a;
-    Vec52 b;
-    Mat52 r;
+    Vector3 n;
+    Vector3 a;
+    Vector3 b;
+    MATRIX r;
     u8 col[4];
     int k;
 
     GTE_GET_ZSF(za, zb);
     c = gCamera;
-    d.vx = (m->t.x - c->m_pos.vx) >> 5;
-    d.vy = (m->t.y - c->m_pos.vy) >> 5;
-    d.vz = (m->t.z - c->m_pos.vz) >> 5;
-    n.x = d.vx;
-    n.y = d.vy;
-    n.z = d.vz;
-    ci = (Mat52 *)&c->m_20;
+    d.vx = (m->t[0] - c->m_pos.vx) >> 5;
+    d.vy = (m->t[1] - c->m_pos.vy) >> 5;
+    d.vz = (m->t[2] - c->m_pos.vz) >> 5;
+    n.vx = d.vx;
+    n.vy = d.vy;
+    n.vz = d.vz;
+    ci = (MATRIX *)&c->m_20;
     VecNormalize(&n);
     {
         int x = m->m[0][2];
         int y = m->m[1][2];
         int z = m->m[2][2];
 
-        a.x = x;
-        a.y = y;
-        a.z = z;
+        a.vx = x;
+        a.vy = y;
+        a.vz = z;
     }
     {
         int x = ci->m[0][2];
         int y = ci->m[1][2];
         int z = ci->m[2][2];
 
-        b.x = x;
-        b.y = y;
-        b.z = z;
+        b.vx = x;
+        b.vy = y;
+        b.vz = z;
     }
-    k = ((n.x * a.x + n.y * a.y + n.z * a.z) >> 16) - 40;
+    k = ((n.vx * a.vx + n.vy * a.vy + n.vz * a.vz) >> 16) - 40;
     if (k < 0) {
         GTE_SET_ZSF(za, zb);
         return;

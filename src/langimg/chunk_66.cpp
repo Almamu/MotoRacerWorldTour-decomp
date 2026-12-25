@@ -7,6 +7,7 @@
 #include "langimg/screen.h"
 #include "gte.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 

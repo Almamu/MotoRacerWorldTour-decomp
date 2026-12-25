@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/vecmath.h"
 
 /* The pool's objects and their links: chunk_49 cut at func_80074510, built
  * with -fno-rerun-cse-after-loop (docs/matching/issue-50-langimg-chunk49.md) */
@@ -95,11 +96,6 @@ struct Base49 {
     int m_10;
 };
 // A link: the next, the previous, two values by direction
-struct Vec49 {
-    int x;
-    int y;
-    int z;
-};
 struct Flags49 {
     unsigned m_lo : 8;
     unsigned m_a : 2;
@@ -113,8 +109,8 @@ struct Lnk49 {
     Lnk49 *m_04;
     int m_08;
     int m_0C[2];
-    struct Vec49 *m_14; // a key's position
-    Ang49 *m_18;        // and angles
+    struct Vector3 *m_14; // a key's position
+    Ang49 *m_18;          // and angles
     union {
         int m_1C;
         Flags49 m_1Cf;
@@ -152,8 +148,8 @@ struct Obj49 {
 struct Obj49k {
     Obj49 m_base;
     u8 m_38[0xC];
-    struct Vec49 m_44; // its position, eased towards the key's
-    struct Vec49 m_50;
+    struct Vector3 m_44; // its position, eased towards the key's
+    struct Vector3 m_50;
     u8 m_5C[0x18];
     Ang49 m_74; // its angles, eased towards the key's
     Ang49 m_7C; // last frame's
@@ -206,24 +202,17 @@ void func_80074D20(void);
 void func_80074D28(void);
 Obj49 *func_80074D30(Obj49 *o);
 void func_80074D78(Obj49 *o, int f);
-int Rand(int i);
 Lnk49 *func_80074924(Obj49 *o);
 void func_800747A8(Obj49 *o, int dir, int *t, int n);
 int func_80074AC8(Obj49 *o);
 void func_800746B0(Obj49 *o, int dflt, int dir, int e, int sub);
-Vec49 *VecMul(Vec49 *v, int k); // v * k, returns v
-void VecShr(Vec49 *v, int s);
-Vec49 *VecAdd(Vec49 *v, Vec49 *a);
-Vec49 *VecSubTo(Vec49 *out, Vec49 *a, Vec49 *b);
-int VecLength(Vec49 *v);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_80073E54(Pool49 *p, Who49 *w, Trk49 *t);
-void func_80063C60(Pos49 *o, u8 *p, Vec49 *v, int a, int k, int b, int d);
+void func_80063C60(Pos49 *o, u8 *p, Vector3 *v, int a, int k, int b, int d);
 void func_8007356C(Pool49 *p, Pos49 *w, Trk49 *t);
 int func_80073C2C(Pool49 *p, int lo, int hi, Trk49 *t, int m, int racers, Ent49 *skip, int skipv,
                   int kind);
 void func_80076504(short *a, short b);
-int VecNotEqual(Vec49 *a, Vec49 *b);
 void func_800758F4(Obj49k *o);
 void func_80075A1C(Obj49k *o);
 void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub);
@@ -547,14 +536,14 @@ void func_80074D78(Obj49 *o, int f) {
     func_800745AC(o, f);
 }
 
-static inline void VecCopyL49(Vec49 *d, Vec49 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopyL49(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 // Whether two angles differ
@@ -585,7 +574,7 @@ void func_80074DA0(Obj49k *o, int dflt, int dir, int e, int sub) {
     k = o->m_base.m_2C;
     if (k) {
         Lnk49 *p;
-        Vec49 a, b;
+        Vector3 a, b;
         Ang49 u, t;
         int f, g;
 
@@ -641,19 +630,19 @@ struct Drv49 {
 };
 extern "C" {
 extern Drv49 *D_800C8740;
-void func_80075BEC(Obj49k *o, Vec49 *p0, Vec49 *p1, Ang49 *a0, Ang49 *a1, Lnk49 *k);
-void func_80075588(Obj49k *o, Vec49 *p, Ang49 *a);
-void func_80075468(Obj49k *o, Mat49 *out, Vec49 *a, Vec49 *b);
+void func_80075BEC(Obj49k *o, Vector3 *p0, Vector3 *p1, Ang49 *a0, Ang49 *a1, Lnk49 *k);
+void func_80075588(Obj49k *o, Vector3 *p, Ang49 *a);
+void func_80075468(Obj49k *o, Mat49 *out, Vector3 *a, Vector3 *b);
 void func_800168A8(Drv49 *o, Ang49 *a);
-void func_80016434(Drv49 *o, Ang49 *a, Vec49 *p);
-void func_80016268(Drv49 *o, Ang49 *a, Vec49 *p);
+void func_80016434(Drv49 *o, Ang49 *a, Vector3 *p);
+void func_80016268(Drv49 *o, Ang49 *a, Vector3 *p);
 int func_80075058(Obj49k *o);
 }
 
-static inline void SetTrans49(Mat49 *m, Vec49 *v) {
-    int x = v->x;
-    int y = v->y;
-    int z = v->z;
+static inline void SetTrans49(Mat49 *m, Vector3 *v) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
 
     m->t[0] = x;
     m->t[1] = y;
@@ -665,12 +654,12 @@ static inline void SetTrans49(Mat49 *m, Vec49 *v) {
  * D_800C8740 given its matrix, or its angles and position. 1 if it moved. */
 int func_80075058(Obj49k *o) {
     int r = 0;
-    Vec49 *q;
+    Vector3 *q;
     Mat49 m;
-    Vec49 was, now;
-    Vec49 p0, p1;
+    Vector3 was, now;
+    Vector3 p0, p1;
     Ang49 a0, a1;
-    Vec49 pos;
+    Vector3 pos;
     Ang49 ang;
     int unused[10]; // the frame's 0x28 bytes above the locals
 

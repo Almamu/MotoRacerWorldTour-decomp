@@ -4,6 +4,7 @@
 #include "mulshift.h"
 #include "langimg/anim.h"
 #include "langimg/frame.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses, -fmove-all-movables
  * (docs/matching/issue-63-langimg-chunk62.md). */
@@ -15,10 +16,6 @@ struct Pt62 {
 
 extern "C" {
 void ClearOTagR(u_long *ot, int n);
-
-int VecLength(Vector3 *v);
-void VecRotate(MATRIX *m, Vector3 *v, Vector3 *out);
-Vector3 *VecAdd(Vector3 *v, Vector3 *a);
 }
 
 // All three read first
@@ -256,7 +253,6 @@ void IkSolveTwoBones(AnimChannel *o, int k) {
 extern "C" {
 extern u16 gAcosTable[];     // the arc cosines, by cosine
 extern short gSinCosTable[]; // sines and cosines by angle (4.12), in pairs
-Vector3 *VecShr(Vector3 *v, int k);
 void IkTurnTwoBones(AnimChannel *o, int k);
 }
 

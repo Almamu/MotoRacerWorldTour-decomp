@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "gte.h"
 #include "langimg/camera.h"
+#include "langimg/vecmath.h"
 
 /* chunk_60 from func_8008A91C on, cut after func_8008A70C (chunk_60b)
  * (docs/matching/issue-61-langimg-chunk60.md). */
@@ -398,24 +399,19 @@ void func_8008AF5C(Cnt60 *o) {
 }
 
 extern "C" {
-struct Vec60 {
-    int vx, vy, vz;
-};
 // A point of a group: its position at 0xC, where it is seen from the camera
 // at 0x18
 struct Pt60 {
     u8 m_00[4];
     struct Pt60 *m_04; // the next
     u8 m_08[4];
-    Vec60 m_0C;
-    Vec60 m_18;
+    Vector3 m_0C;
+    Vector3 m_18;
 };
 struct Grp60 {
     u8 m_00[0x1C];
     Pt60 *m_1C;
 };
-Vec60 *VecSubTo(Vec60 *d, Vec60 *a, Vec60 *b);
-Vec60 *VecShr(Vec60 *v, int shift);
 void func_8008B000(Grp60 *o);
 }
 
@@ -436,7 +432,7 @@ void func_8008B000(Grp60 *o);
         } \
     } while (0)
 
-static inline void CopyVec60(Vec60 *d, Vec60 *s) {
+static inline void CopyVec60(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -448,7 +444,7 @@ static inline void CopyVec60(Vec60 *d, Vec60 *s) {
 
 // v rotated by the GTE's rotation into d, in two halves of 15 bits (the high
 // one unscaled and shifted back by 3) for the precision
-static inline void Rot60(Vec60 *v, Vec60 *d) {
+static inline void Rot60(Vector3 *v, Vector3 *d) {
     int x = v->vx;
     int y = v->vy;
     int z = v->vz;
@@ -485,11 +481,11 @@ static inline void Rot60(Vec60 *v, Vec60 *d) {
  * camera, in 1/32, rotated by the GTE's rotation. */
 void func_8008B000(Grp60 *o) {
     Pt60 *s;
-    Vec60 u;
-    Vec60 t;
+    Vector3 u;
+    Vector3 t;
 
     for (s = o->m_1C; s != 0; s = s->m_04) {
-        VecSubTo(&t, &s->m_0C, (Vec60 *)&gCamera->m_pos);
+        VecSubTo(&t, &s->m_0C, &gCamera->m_pos);
         CopyVec60(&u, &t);
         VecShr(&u, 5);
         Rot60(&u, &s->m_18);

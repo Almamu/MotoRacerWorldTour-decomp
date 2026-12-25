@@ -7,6 +7,7 @@
 #include "gte.h"
 #include "match.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-66-langimg-chunk65.md). */
@@ -116,16 +117,13 @@ extern Game65 *gRace;
 extern Mdls65 *gModels;
 void SetDrawOffset(void *p, u_short *ofs);
 void func_80079AE4(MATRIX *m, int scale);
-MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
-void VecRotateGte(long *in, long *out);
-long *VecAdd(long *v, long *a);
 }
 
 // a * b with b's translation turned by a added to a's (CompMatrix's steps)
 static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
     MatMul(a, b, o);
-    VecRotateGte(b->t, o->t);
-    VecAdd(o->t, a->t);
+    VecRotateGte((Vector3 *)b->t, (Vector3 *)o->t);
+    VecAdd((Vector3 *)o->t, (Vector3 *)a->t);
 }
 
 /* Player i's backdrop drawn behind everything (the ordering table's entries
