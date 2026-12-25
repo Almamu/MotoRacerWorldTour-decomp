@@ -1,4 +1,7 @@
 #include "common.h"
+#include "langimg/camera.h"
+#include "langimg/backdrop.h"
+#include "langimg/render.h"
 #include "langimg/ui.h"
 #include "gte.h"
 #include "match.h"
@@ -8,70 +11,6 @@
  * (docs/matching/issue-66-langimg-chunk65.md). */
 
 extern "C" {
-// A vertex, 20 bytes
-struct Vtx65 {
-    union {
-        int m_00;
-        short m_00s[2]; // its position: x, y
-    };
-    union {
-        int m_04;
-        short m_04s[2]; // 0: its z, 1: its depth
-    };
-    int m_08;
-    union {
-        int m_0C;
-        short m_0Cs[2]; // its screen position
-    };
-    union {
-        int m_10;
-        u8 m_10b[4]; // 1 and 3: flags
-        s8 m_10c[4];
-    };
-};
-// A camera's projection
-struct Proj65 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    int m_10;
-    int m_14;
-    int m_18;
-    int m_1C;
-    int m_20;
-    int m_24;
-    int m_28;
-    int m_2C;
-    int m_30;
-    int m_34;
-    int m_38;
-    int m_3C;
-    int m_40;
-    int m_44;
-    int m_48;
-    int m_4C;
-};
-
-// The renderer's state, kept in $t9 by the drawing functions
-struct Rnd65 {
-    short m_x0; // the screen's bounds
-    short m_x1;
-    short m_y0;
-    short m_y1;
-    u_long *m_ot;
-    u8 *m_packet;            // the next free packet
-    struct Vtx65 *m_freeVtx; // the next free vertex
-    short m_clut;
-    short m_tpage;
-    short m_depthBias; // added to the depth
-    s8 m_gouraud;
-    s8 m_semiTrans;
-    u8 m_1C;
-    s8 m_subdivLeft; // the subdivisions left
-    u8 m_1E[4];
-    short m_splitLength; // edges longer than this are split (gRndSplitLength)
-};
 // A vector of three words
 struct Vec65 {
     int x, y, z;
@@ -82,28 +21,9 @@ struct Pt65 {
 };
 // A vertex with the model point it was made from (WorldDrawObjects')
 struct VtxP65 {
-    Vtx65 m_v;
+    RenderVertex m_v;
     int m_14; // the point's first two shorts
     u16 m_18; // and its third
-};
-// A face, 28 bytes: its points' indices first
-struct Face65 {
-    int m_00;
-    union {
-        u16 m_04;
-        int m_04w;
-    };
-    u8 m_08[0x14];
-};
-
-// A view's five planes, 60 bytes
-struct Plane65 {
-    int x, y, z;
-};
-struct View65 {
-    u8 m_00[0x28];
-    Plane65 m_planes[2][5];
-    int m_projDist[2];
 };
 
 extern short gTanTable[];
@@ -114,21 +34,11 @@ extern s8 gSubdivQuadSplit[];
 extern short gSinCosTable[][2]; // sines and cosines by angle (chunk_05)
 
 long ratan2(long y, long x);
-void BackdropDrawFace(void *o, Face65 *f);
 
-void BackdropDrawTris(void *o, Pt65 *v, Face65 *f, int n);
-void BackdropDrawQuads(void *o, Pt65 *v, Face65 *f, int n);
-void BackdropSetView(View65 *w, int i, Vtx65 *v, int d);
-void LensUpdate(Proj65 *p);
-void RndSubdivTri(Vtx65 *a, Vtx65 *b, Vtx65 *c);
-void RndSubdivQuad(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
-int RndFaceOnScreen(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
-Vtx65 *RndSplitEdge(Vtx65 *a, Vtx65 *b);
-void RndMidVertex(Vtx65 *a, Vtx65 *b, Vtx65 *m);
+void BackdropDrawTris(void *o, Pt65 *v, BackdropFace *f, int n);
+void BackdropDrawQuads(void *o, Pt65 *v, BackdropFace *f, int n);
+void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d);
 void RndProjectVertex(VtxP65 *v, Pt65 *p);
-void RndDrawQuad(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
-void RndDrawEdge(Vtx65 *a, Vtx65 *b);
-void RndDrawEdges(Vtx65 *v, int n);
 void VecShiftTo22Bits(Vec65 *v);
 }
 
@@ -190,7 +100,7 @@ struct Mesh65 {
     short m_pointCount; // the points
     u8 m_06[0x12];
     Pt65 *m_points;
-    Face65 *m_faces;
+    BackdropFace *m_faces;
 };
 struct Mdl65 {
     int m_00;
@@ -198,46 +108,17 @@ struct Mdl65 {
     u8 m_08[8];
     u16 m_faceLists[25]; // the face lists: the count << 6 | the kind
 };
-struct Lod65 {
-    u8 m_00[0x38];
-    short *m_models; // the models by level of detail
-    s8 m_3C;
-    s8 m_3D;
-};
-struct Zoom65 {
-    u8 m_00[0x40];
-    int m_40;
-};
-struct Cam65 {
-    MATRIX m_00;
-    u8 m_20[0x11C];
-    Zoom65 *m_lens; // cobjet.h's CameraLens
-};
-// The backdrop (the race's object at 0xC60): its model, its matrix's fields
-// (chunk_64's Backdrop64), its view planes and projection distance by player
-struct Backdrop65 {
-    Lod65 *m_lod;
-    u8 m_04[0x14];
-    int m_scale;
-    u8 m_1C[0xC];
-    Plane65 m_planes[2][5];
-    int m_projDist[2];
-    int m_player;
-};
 struct Mdls65 {
     Mdl65 **m_00;
 };
 extern Game65 *gRace;
-extern Cam65 *gCamera;
 extern Mdls65 *gModels;
 extern u8 gDrawBuffer;
 void SetDrawOffset(void *p, u_short *ofs);
-void BackdropMatrix(Backdrop65 *o, MATRIX *m);
 void func_80079AE4(MATRIX *m, int scale);
 MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
 void func_8009887C(long *in, long *out);
 long *func_800997D0(long *v, long *a);
-void BackdropDraw(Backdrop65 *o, int i, int half);
 }
 
 // a * b with b's translation turned by a added to a's (CompMatrix's steps)
@@ -255,7 +136,7 @@ static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
  * their clip flags, its planes copied there, the light matrix set from the
  * rotation and the faces drawn by kind; then everything put back, and the
  * screen filled with the run's colour first (a tile, half height if half). */
-void BackdropDraw(Backdrop65 *o, int i, int half) {
+void BackdropDraw(Backdrop *o, int i, int half) {
     Ofs65 b;
     Ofs65 a;
     MATRIX mat;
@@ -306,7 +187,7 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
             {
                 MATRIX t;
                 int c = gSinCosTable[80][1];
-                Cam65 *cam = gCamera;
+                Camera *cam = gCamera;
                 int s = gSinCosTable[80][0];
 
                 m.m[2][2] = c;
@@ -320,7 +201,7 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
 
                 func_80098674(pm, &gCamera->m_00, &r);
                 {
-                    Zoom65 *z = gCamera->m_lens;
+                    CameraLens *z = gCamera->m_lens;
 
                     if (z) {
                         r.m[1][0] = MULSHIFT((int)r.m[1][0], z->m_40, 12);
@@ -336,7 +217,7 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
             }
         }
         {
-            Lod65 *l = o->m_lod;
+            BackdropModels *l = o->m_lod;
             int v;
 
             n = l->m_3C;
@@ -355,7 +236,7 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
             u8 *clip;
             int *d;
             int j;
-            Face65 *f;
+            BackdropFace *f;
             Mdl65 *m2;
 
             GTE_LWC2(0, 0, p);
@@ -382,9 +263,9 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
 
                 for (q = 0; q < 5; q++) {
                     if (q != 1) {
-                        d[0] = ((o->m_planes[0][q].x >> 14) & 0xFFFF) +
-                               ((o->m_planes[0][q].y >> 14) << 16);
-                        d[1] = o->m_planes[0][q].z >> 14;
+                        d[0] = ((o->m_planes[0][q].vx >> 14) & 0xFFFF) +
+                               ((o->m_planes[0][q].vy >> 14) << 16);
+                        d[1] = o->m_planes[0][q].vz >> 14;
                         d += 2;
                     }
                 }
@@ -470,7 +351,7 @@ void BackdropDraw(Backdrop65 *o, int i, int half) {
  * The pointer starts one face before the first, the third index is read
  * through a cast (through the union's u16 its load came after the first
  * store), and the clip flags are read into locals before they're and-ed. */
-void BackdropDrawTris(void *o, Pt65 *v, Face65 *f, int n) {
+void BackdropDrawTris(void *o, Pt65 *v, BackdropFace *f, int n) {
     int i = n;
     u8 *clip = (u8 *)0x1F800030;
 
@@ -498,7 +379,7 @@ void BackdropDrawTris(void *o, Pt65 *v, Face65 *f, int n) {
 }
 
 /* As BackdropDrawTris, with four points. */
-void BackdropDrawQuads(void *o, Pt65 *v, Face65 *f, int n) {
+void BackdropDrawQuads(void *o, Pt65 *v, BackdropFace *f, int n) {
     int i = n;
     u8 *clip = (u8 *)0x1F800030;
 
@@ -531,19 +412,19 @@ void BackdropDrawQuads(void *o, Pt65 *v, Face65 *f, int n) {
 
 // A plane's normal set (chunk_06's VecSet): each call's address computed
 // from the view and i on its own, as the original does
-static inline void SetPl65(Plane65 *p, int x, int y, int z) {
-    p->x = x;
-    p->y = y;
-    p->z = z;
+static inline void SetPl65(Vector3 *p, int x, int y, int z) {
+    p->vx = x;
+    p->vy = y;
+    p->vz = z;
 }
 
 /* A view's five planes from a projection of its own. The projection's body
  * is LensUpdate's written out: as an inline function GCC called it. The
  * angle is read back from the projection, as chunk_06's func_8001DA44 does
  * (from a register, GCC folds the / 2 into ratan2's * 2). */
-void BackdropSetView(View65 *w, int i, Vtx65 *v, int d) {
-    Proj65 q;
-    Proj65 *p = &q;
+void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d) {
+    CameraLens q;
+    CameraLens *p = &q;
     int a, t, k, c, j;
 
     p->m_00 = 200;
@@ -583,7 +464,7 @@ void BackdropSetView(View65 *w, int i, Vtx65 *v, int d) {
     p->m_48 = c;
 }
 
-void LensUpdate(Proj65 *p) {
+void LensUpdate(CameraLens *p) {
     int a = p->m_20 * p->m_44 / p->m_24;
     int t;
 
@@ -603,11 +484,11 @@ void LensUpdate(Proj65 *p) {
 // The original moves c into $a2 again for RndFaceOnScreen (CLOBBER_REG: GCC sees
 // it's still there and drops the move) and sets k after the prologue's stores
 // (DELAY_SLOT_BARRIER).
-void RndSubdivTri(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
-    register Rnd65 *g_rnd65 asm("$25");
+void RndSubdivTri(RenderVertex *a, RenderVertex *b, RenderVertex *c) {
+    register RenderState *g_rnd65 asm("$25");
     int k;
-    Vtx65 *save;
-    Vtx65 *ab, *bc, *ca;
+    RenderVertex *save;
+    RenderVertex *ab, *bc, *ca;
     u8 fa, fb, fc;
     int all;
     s8 any;
@@ -652,7 +533,7 @@ void RndSubdivTri(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
     k = gSubdivTriSplit[k];
     if (n) {
         do {
-            Vtx65 *t = a;
+            RenderVertex *t = a;
 
             a = b;
             b = c;
@@ -689,11 +570,11 @@ done:
 // The original moves d into $a3 again for RndFaceOnScreen (CLOBBER_REG: GCC sees
 // it's still there and drops the move) and makes its last stores before the
 // epilogue's loads (DELAY_SLOT_BARRIER).
-void RndSubdivQuad(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
-    register Rnd65 *g_rnd65 asm("$25");
+void RndSubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex *d) {
+    register RenderState *g_rnd65 asm("$25");
     int k;
-    Vtx65 *save;
-    Vtx65 *ab, *bc, *cd, *da, *m;
+    RenderVertex *save;
+    RenderVertex *ab, *bc, *cd, *da, *m;
     int all;
     s8 any;
     int n;
@@ -794,8 +675,8 @@ done:
  * outside them. The last test's failure is a goto to a return 0 of its own
  * (with a return, GCC folds the test into slt/xori), and the original keeps
  * the return 1 out of that branch's delay slot: DELAY_SLOT_BARRIER. */
-int RndFaceOnScreen(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
-    register Rnd65 *g_rnd65 asm("$25");
+int RndFaceOnScreen(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex *d) {
+    register RenderState *g_rnd65 asm("$25");
     int lo, hi, lo2, hi2;
 
     lo = hi = a->m_0Cs[0];
@@ -856,8 +737,8 @@ none:
  * end is flagged). The default length is set after a barrier
  * (DELAY_SLOT_BARRIER): before the prologue's stores, it moved the vertices'
  * copies into other registers. */
-Vtx65 *RndSplitEdge(Vtx65 *a, Vtx65 *b) {
-    register Rnd65 *g_rnd65 asm("$25");
+RenderVertex *RndSplitEdge(RenderVertex *a, RenderVertex *b) {
+    register RenderState *g_rnd65 asm("$25");
     int d;
 
     DELAY_SLOT_BARRIER();
@@ -879,7 +760,7 @@ Vtx65 *RndSplitEdge(Vtx65 *a, Vtx65 *b) {
         d = dx + dy + (dy >> 1) - (z >> 7);
     }
     if (g_rnd65->m_splitLength < d) {
-        Vtx65 *m = g_rnd65->m_freeVtx++;
+        RenderVertex *m = g_rnd65->m_freeVtx++;
 
         RndMidVertex(a, b, m);
         return m;
@@ -894,7 +775,7 @@ Vtx65 *RndSplitEdge(Vtx65 *a, Vtx65 *b) {
  * of m out of $a2 first: sched1 otherwise moves it down to m's first use and
  * the pitch y can't take $a2. The depth's sum in a variable of its own,
  * halved after the pitch, keeps it one local ($t0) loaded fifth. */
-void RndMidVertex(Vtx65 *a, Vtx65 *b, Vtx65 *m) {
+void RndMidVertex(RenderVertex *a, RenderVertex *b, RenderVertex *m) {
     int x, y;
     u32 c, c2, w, w2;
     u32 f, g;
@@ -979,8 +860,8 @@ void RndProjectVertex(VtxP65 *v, Pt65 *p) {
  * the flag at 0x1B, linked at the vertices' average depth (plus the state's
  * bias, within the ordering table's 0 to 0x7FA). The texture coordinates are
  * the bytes 0 and 2 of each vertex's word at 0x10. */
-void RndDrawQuad(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
-    register Rnd65 *g_rnd65 asm("$25");
+void RndDrawQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c, RenderVertex *d) {
+    register RenderState *g_rnd65 asm("$25");
     int xy0, xy1, xy2, xy3;
     int uv0, uv1, uv2, uv3;
     int code;
@@ -1123,7 +1004,7 @@ struct GameC65 {
 };
 extern int D_800CA934;
 Pt65 *WorldSetAnchor(int i, Pt65 *recs);
-int RndFaceIsFront(Vtx65 *a, Vtx65 *b, Vtx65 *c);
+int RndFaceIsFront(RenderVertex *a, RenderVertex *b, RenderVertex *c);
 void WorldDrawObjects(void);
 }
 
@@ -1139,8 +1020,8 @@ void WorldDrawObjects(void);
  * flag's mask in a variable of its own (computed into the flag, its extra
  * references gave it $s5 over the face pointer's). */
 void WorldDrawObjects(void) {
-    register Rnd65 *g_rnd65 asm("$25");
-    Vtx65 v[5];
+    register RenderState *g_rnd65 asm("$25");
+    RenderVertex v[5];
     GameC65 *gm = (GameC65 *)gRace;
     int za, zb;
     int s;
@@ -1362,8 +1243,8 @@ void WorldDrawObjects(void) {
  * the screen (the screen position's y) and 0xA00 deeper. */
 // Each end's words are read into locals once (the same four reused for b)
 // and stored into both vertices that share them, in the original's order.
-void RndDrawEdge(Vtx65 *a, Vtx65 *b) {
-    Vtx65 q[4];
+void RndDrawEdge(RenderVertex *a, RenderVertex *b) {
+    RenderVertex q[4];
     int c, w, z, p;
 
     w = a->m_08;
@@ -1393,8 +1274,8 @@ void RndDrawEdge(Vtx65 *a, Vtx65 *b) {
     RndDrawQuad(&q[0], &q[1], &q[2], &q[3]);
 }
 
-void RndDrawEdges(Vtx65 *v, int n) {
-    Vtx65 *p = v;
+void RndDrawEdges(RenderVertex *v, int n) {
+    RenderVertex *p = v;
 
     n--;
     do {

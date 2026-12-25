@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/camera.h"
 #include "psyq.h"
 #include "gte.h"
 
@@ -153,29 +154,6 @@ struct Menu60 {
 };
 
 // What holds four of the pieces
-// A camera's projection (chunk_65's Proj65)
-struct Proj60 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    int m_10;
-    int m_14;
-    int m_18;
-    int m_1C;
-    int m_20;
-    int m_24;
-    int m_28;
-    int m_2C;
-    int m_30;
-    int m_34;
-    int m_38;
-    int m_3C;
-    int m_40;
-    int m_44;
-    int m_48;
-    int m_4C;
-};
 // What a holder is set up for
 struct Cfg60 {
     u8 m_00[0x18];
@@ -290,7 +268,7 @@ void func_80089F5C(Pool60 *p, int n);
 void func_800899C4(Pieces60 *o, int n, int size);
 void func_80089C7C(Ids60 *o);
 int func_800898C4(Buf60 *b);
-void func_800893E8(Proj60 *p);
+void func_800893E8(CameraLens *p);
 extern short gTanTable[];
 long ratan2(long y, long x);
 int func_80089354(Menu60 *m, int a);
@@ -370,7 +348,7 @@ void func_800893C8(void *a) {
 
 // The projection's derived values: its focal length, the half-height and the
 // field of view's angle (as chunk_65's LensUpdate)
-void func_800893E8(Proj60 *p) {
+void func_800893E8(CameraLens *p) {
     int a = p->m_20 * p->m_44 / p->m_24;
     int t;
 

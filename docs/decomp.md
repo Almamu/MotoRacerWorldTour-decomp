@@ -289,8 +289,11 @@ under `#else` or `#if 0` isn't: check those, and build both ways.
 A class, struct, function or global is declared once, in its subsystem's
 header under `include/<target>/` (#99), and the chunks include it:
 `cobjet.h`, `vector.h` (`Vector3`), `camera.h` (the camera and its lens,
-`gCamera`), `anim.h` (the animated models of chunks 62-64: their models,
-channels, poses and tracks, and every function of the subsystem). A caller
+`gCamera`, `LensUpdate`), `anim.h` (the animated models of chunks 62-64:
+their models, channels, poses and tracks, and every function of the
+subsystem), `backdrop.h` (chunks 64-65's backdrop, its models' faces) and
+`render.h` (the world's renderer of chunks 65-66: its vertex and its state
+in `$t9`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.

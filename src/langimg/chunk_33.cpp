@@ -2,6 +2,8 @@
 #include "langimg/race.h"
 #include "langimg/spadstack.h"
 #include "langimg/anim.h"
+#include "langimg/render.h"
+#include "langimg/backdrop.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -583,8 +585,6 @@ void func_8008A220(void *s);
 void func_8008A250(void *s);
 void func_8008A70C(void *s, Item33 *it, int f);
 int SetSp(int sp);
-void WorldDraw(void);
-void BackdropDraw(Race33 *o);
 extern int D_800CAFB8; // the players' sound sets (Snd33), declared small: its address is an la
 }
 
