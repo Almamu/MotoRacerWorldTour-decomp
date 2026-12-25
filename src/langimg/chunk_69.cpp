@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/frame.h"
 #include "langimg/display.h"
+#include "langimg/camera.h"
 
 struct Vec69 {
     int x;
@@ -286,11 +287,6 @@ extern char D_800C9314[];
 extern char D_800C931C[];
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
-struct Cam69 {
-    u8 m_00[0x60];
-    MATRIX m_60;
-};
-extern Cam69 *gCamera;
 extern char D_800C92CC[];
 extern char D_800C92C8[];
 extern "C" void func_800237E8(Draw69 *d, int *out);
@@ -592,8 +588,8 @@ void func_8009B9B4(Game69 *o) {
     if (func_800A60AC(v->m_00, D_800C92CC)) {
         return;
     }
-    func_80018954(&gCamera->m_60, g->m_9C, &c[0]);
-    func_80018954(&gCamera->m_60, g->m_A0, &c[2]);
+    func_80018954(&gCamera->m_view, g->m_9C, &c[0]);
+    func_80018954(&gCamera->m_view, g->m_A0, &c[2]);
     x0 = c[0];
     y0 = c[1];
     x1 = c[2];

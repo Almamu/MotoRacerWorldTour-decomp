@@ -59,7 +59,6 @@ struct Obj53 {
     FaceF53 *m_1C; // the faces
 };
 
-extern Camera *gCamera;
 extern int D_800C8904;
 void func_8007ED28(MATRIX *e, Vec53 *v, int a, int b, int c);
 void func_8007C1B8(MATRIX *e, int a);
