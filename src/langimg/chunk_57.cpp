@@ -1,6 +1,7 @@
 #include "common.h"
 #include "mulshift.h"
 #include "langimg/bike.h"
+#include "langimg/dashboard.h"
 #include "langimg/display.h"
 #include "langimg/mr3.h"
 #include "langimg/screen.h"
@@ -85,10 +86,6 @@ struct Gauge57 {
 
 extern int D_800CBD30[1]; // six settings words (declared with one, so reached through $gp)
 extern int D_800D49A4;
-extern int
-    D_800CBCE0; // the dashboard (0x50 bytes), declared small: its address is one `la` at each use
-extern short D_800CBD24, D_800CBD26;
-extern s8 D_800CBD28, D_800CBD29;
 extern Msg57 D_800C73F8[];
 extern int D_800C89D0;
 extern int D_800C89D8;
@@ -134,10 +131,6 @@ int func_800846AC(int a, int b, int c, int d, int e, int f);
 void func_800846FC(void);
 void func_80084D58(void);
 void func_80084B1C(int x, int y);
-void func_80019FA4(int *d, int a, int b);
-void func_80019FB0(int *d, int x, int y);
-void func_80019FBC(int *d, int v);
-void func_80019FF8(int *d, int on);
 int func_800334B0(CobjetMotoHumain *b);
 void func_80083380(Txt57 *t, int i, int v, int c);
 void func_8008350C(Txt57 *t, int i);
@@ -1091,12 +1084,12 @@ void func_80084B1C(int x, int y) {
         int g;
 
         k = (gDisplay->m_0C << 12) / 320;
-        func_80019FA4((int *)&D_800CBCE0, k, k * ((Gauge57 *)w[3])->m_E0 >> 12);
+        DashboardSetScale((Dashboard *)&gDashboardSmall, k, k * ((Gauge57 *)w[3])->m_E0 >> 12);
         r = (RaceEntry *)w[1];
         a = (int)(r->m_flags << 26) >> 27 == 1;
         b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
-        func_80019FB0((int *)&D_800CBCE0, x - 0x56, y - 0x2C);
-        func_80019FBC((int *)&D_800CBCE0, b->m_130);
+        DashboardSetPosition((Dashboard *)&gDashboardSmall, x - 0x56, y - 0x2C);
+        DashboardSetRevs((Dashboard *)&gDashboardSmall, b->m_130);
         if (a) {
             int t = w[5];
             int warn = 0;
@@ -1120,17 +1113,17 @@ void func_80084B1C(int x, int y) {
             if (!(((t + 4) & 7) < 3)) {
                 up = func_800334B0(b) != 0;
             }
-            D_800CBD26 = g;
-            D_800CBD29 = up;
-            Put57(&D_800CBD24, b->m_2E4);
-            D_800CBD28 = warn;
+            gDashboardGear = g;
+            gDashboardShift = up;
+            Put57(&gDashboardBar, b->m_2E4);
+            gDashboardWarn = warn;
         } else {
             /* read into an int first: stored straight to the short, the
              * s8 is loaded unsigned and sign-extended by shifts */
             int gear = b->m_12C;
 
-            D_800CBD26 = gear;
-            D_800CBD29 = 0;
+            gDashboardGear = gear;
+            gDashboardShift = 0;
         }
         if (gRace->m_race->m_10->m_state != 5) {
             on = 0;
@@ -1138,7 +1131,7 @@ void func_80084B1C(int x, int y) {
                 (!(gRace->m_race->m_00 & 0xA8) || D_800D49A4 == 1)) {
                 on = 1;
             }
-            func_80019FF8((int *)&D_800CBCE0, on);
+            DashboardDraw((Dashboard *)&gDashboardSmall, on);
         }
     }
 }

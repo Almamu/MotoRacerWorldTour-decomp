@@ -8605,9 +8605,9 @@ dlabel D_800C8A74
     /* B7288 800C8A78 17000000 */ .word 0x00000017
 enddlabel D_800C8A74
 
-nonmatching D_800C8A7C
+nonmatching gDashboardDef
 
-dlabel D_800C8A7C
+dlabel gDashboardDef
     /* B728C 800C8A7C 0C000100 */ .word 0x0001000C
     /* B7290 800C8A80 09004F0A */ .word 0x0A4F0009
     /* B7294 800C8A84 00000F00 */ .word 0x000F0000
@@ -8621,7 +8621,7 @@ dlabel D_800C8A7C
     /* B72B4 800C8AA4 A0A0A000 */ .word 0x00A0A0A0
     /* B72B8 800C8AA8 FF000000 */ .word 0x000000FF
     /* B72BC 800C8AAC A0000000 */ .word 0x000000A0
-enddlabel D_800C8A7C
+enddlabel gDashboardDef
 
 .align 2
 nonmatching D_800C8AB0

@@ -18,7 +18,7 @@ One file, `src/langimg/chunk_57.cpp`, 0x800831BC-0x80085258.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals from `D_800CBD24` on, `-fmove-all-movables` (for
+globals from `gDashboardBar` on, `-fmove-all-movables` (for
 `func_80084E1C`'s loop constants; the matched functions build the same
 with it).
 
@@ -103,7 +103,7 @@ original keeps it in a register.
 ## Inline helpers and small symbols
 
 - `func_80084B1C` (the dashboard): 142 off to 99. The dashboard object
-  declared small (`extern int D_800CBCE0;`, passed as `(int *)&D_800CBCE0`)
+  declared small (`extern int gDashboard;`, passed as `(int *)&gDashboard`)
   makes GCC build its address at each of the five calls as the original
   does, and the frame is the original's 0x28. Moving the calls into inline
   helpers alone changed nothing: a constant address is CSE'd whatever the
@@ -314,7 +314,7 @@ each kept swap checked to keep the meaning):
 
 - `func_80084B1C` matches, from 28 off aligned. Three changes: the racer,
   its race flag and its physics (`r`, `a`, `b`) read before the position's
-  call `func_80019FB0`, not after (the original loads them into the slots
+  call `DashboardSetPosition`, not after (the original loads them into the slots
   before that `jal`, so x and y die there and `a` and `b` reuse their
   saved registers: 25 aligned, registers only); the else arm's gear read
   into an `int` of its own before the store to the short (stored straight

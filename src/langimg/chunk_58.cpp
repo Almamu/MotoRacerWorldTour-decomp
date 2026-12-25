@@ -8,6 +8,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
 #include "langimg/mr3.h"
+#include "langimg/dashboard.h"
 
 // Four shorts (2-byte aligned: copied with lwl/lwr)
 
@@ -88,12 +89,9 @@ extern int D_800CBD30;
 extern int D_800CBD34;
 extern int D_800CBD3C;
 extern int D_800CBD44;
-extern int D_800CBCE0;
-extern int D_800C8A7C;
 extern int D_800CBD68; // five Ent58s, declared small: its address is one `la`
 
 extern "C" {
-void func_80019F0C(void *r, void *def);
 void func_80085258(void);
 void func_80085888(Set58 *c, int b);
 void func_800869E4(void);
@@ -870,7 +868,7 @@ void func_800869E4(void) {
     D_800CBD3C = 0;
     w[4] = -1;
     D_800CBD44 = 0;
-    func_80019F0C(&D_800CBCE0, &D_800C8A7C);
+    DashboardInit((Dashboard *)&gDashboardSmall, (DashboardDef *)&gDashboardDefSmall);
 }
 
 int func_80086A38(Buf58 *b, int i) {

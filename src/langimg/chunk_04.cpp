@@ -4,45 +4,12 @@
 #include "langimg/ui.h"
 #include "gte.h"
 #include "langimg/collision.h"
+#include "langimg/dashboard.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-5-langimg-chunk04.md). */
 
 extern "C" {
-
-// A range's definition (0x34 bytes)
-struct RangeDef {
-    int m_00;
-    short m_04;
-    short m_06; // the value at 0
-    short m_08; // the value at 1 (4.12)
-    u16 m_0A;
-    u16 m_0C;
-    u16 m_0E;
-    short m_10; // the needle's width
-    short m_12; // its tail
-    int m_14;
-    int m_18;
-    int m_1C; // its colour
-    int m_20[5];
-};
-
-// A range: its definition and its state
-struct Range {
-    RangeDef m_def;
-    short m_34;
-    short m_36;
-    short m_38; // the position, 4.12
-    short m_3A; // the value there
-    short m_3C;
-    short m_3E;
-    short m_40;
-    short m_42;
-    short m_44;
-    short m_46;
-    s8 m_48;
-    s8 m_49;
-};
 
 extern u8 D_800C885C;  // the text's mode
 extern u8 D_800C885D;  // its brightness
@@ -56,16 +23,8 @@ extern char D_800C498C[]; // "%d"
 extern "C" int sprintf(char *buf, const char *fmt, ...);
 void func_80080F8C(void);
 void func_80080040(int font, char *s, int x, int y, int *h);
-void func_80019FF8(Range *r, int wide);
-void func_8001A2A0(Range *r);
-void func_80019F0C(Range *r, RangeDef *def);
-void func_80019FA4(Range *r, int a, int b);
-void func_80019FB0(Range *r, int a, int b);
-void func_80019FBC(Range *r, int pos);
-void func_8001A4F0(Range *r, int id, int x, int y, int abr, int fill, int color);
 extern u8 *D_800CC030[];        // the textures, by id
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_8001A2A0(Range *r);
 
 // bike.h's (on its Frame): a CollPos made with no face, and deleted
 CollPos *func_8001A62C(CollPos *p);
@@ -280,37 +239,38 @@ int SeqSetStep(SeqSet *set) {
     return set->m_08;
 }
 
-/* Sets a range up from its definition. */
-void func_80019F0C(Range *r, RangeDef *def) {
+/* Sets the dashboard up from its definition. */
+void DashboardInit(Dashboard *r, DashboardDef *def) {
     r->m_def = *def;
     r->m_34 = r->m_def.m_0A - r->m_def.m_0C;
     r->m_36 = r->m_def.m_0A - r->m_def.m_0E;
-    func_80019FBC(r, 0);
-    r->m_44 = 0;
-    r->m_48 = 0;
-    r->m_46 = 0;
-    r->m_49 = 0;
+    DashboardSetRevs(r, 0);
+    r->m_bar = 0;
+    r->m_warn = 0;
+    r->m_gear = 0;
+    r->m_shift = 0;
 }
 
-void func_80019FA4(Range *r, int a, int b) {
-    r->m_40 = a;
-    r->m_42 = b;
+void DashboardSetScale(Dashboard *r, int x, int y) {
+    r->m_scaleX = x;
+    r->m_scaleY = y;
 }
 
-void func_80019FB0(Range *r, int a, int b) {
-    r->m_3C = a;
-    r->m_3E = b;
+void DashboardSetPosition(Dashboard *r, int x, int y) {
+    r->m_x = x;
+    r->m_y = y;
 }
 
-/* Moves the range to pos (4.12): its value goes from m_06 towards m_08. */
-void func_80019FBC(Range *r, int pos) {
-    r->m_38 = pos;
-    r->m_3A = r->m_def.m_06 - (r->m_def.m_06 - r->m_def.m_08) * pos / 4096;
+/* Sets the revs (4.12): the needle's angle goes from m_angle0 towards m_angle1. */
+void DashboardSetRevs(Dashboard *r, int revs) {
+    r->m_revs = revs;
+    r->m_angle = r->m_def.m_angle0 - (r->m_def.m_angle0 - r->m_def.m_angle1) * revs / 4096;
 }
 
-/* A range's draw: its frame (wide, or narrow), its value as text, and in
- * the wide one its needle; in the narrow one, two more pieces. */
-void func_80019FF8(Range *r, int wide) {
+/* Draws the dashboard: the lights, the bar, its frame (wide, or narrow), the
+ * gear as text, and in the wide one its needle; in the narrow one, two more
+ * pieces. */
+void DashboardDraw(Dashboard *r, int wide) {
     int x, y;
     int h[2];
     char buf[8];
@@ -322,14 +282,14 @@ void func_80019FF8(Range *r, int wide) {
         x = 0;
         y = 0x25;
     }
-    if (r->m_48) {
-        func_8001A4F0(r, 0x9A, 0x4C, 0x25, -1, 0x1000, 0xFF);
+    if (r->m_warn) {
+        DashboardDrawSprite(r, 0x9A, 0x4C, 0x25, -1, 0x1000, 0xFF);
     }
-    if (r->m_49) {
-        func_8001A4F0(r, 0x9A, x, y, -1, 0x1000, 0xFF);
+    if (r->m_shift) {
+        DashboardDrawSprite(r, 0x9A, x, y, -1, 0x1000, 0xFF);
     }
-    func_8001A4F0(r, 0x99, 0xD, 0x25, -1, r->m_44, 0xFFFFFF);
-    sprintf(buf, D_800C498C, r->m_46);
+    DashboardDrawSprite(r, 0x99, 0xD, 0x25, -1, r->m_bar, 0xFFFFFF);
+    sprintf(buf, D_800C498C, r->m_gear);
     D_800C885C = 4;
     D_800C885D = 0x80;
     D_800C8860 = 0xFFFFFF;
@@ -347,45 +307,45 @@ void func_80019FF8(Range *r, int wide) {
         /* the font through a pointer: the original reads it there */
         int *font = &D_800CBD58;
 
-        func_80080040(*font, buf, r->m_3C + x - 2, r->m_3E + y - 11, h);
+        func_80080040(*font, buf, r->m_x + x - 2, r->m_y + y - 11, h);
     }
     if (wide) {
-        func_8001A4F0(r, 0x9B, 0x1B, 0x12, -1, 0x1000, 0x808080);
-        func_8001A2A0(r);
-        func_8001A4F0(r, 0x98, 0, 0, 0, 0x1000, 0x808080);
+        DashboardDrawSprite(r, 0x9B, 0x1B, 0x12, -1, 0x1000, 0x808080);
+        DashboardDrawNeedle(r);
+        DashboardDrawSprite(r, 0x98, 0, 0, 0, 0x1000, 0x808080);
     } else {
-        func_8001A4F0(r, 0x9D, 0x49, 0x24, -1, 0x1000, 0x808080);
-        func_8001A4F0(r, 0x9D, x - 3, y - 1, -1, 0x1000, 0x808080);
-        func_8001A4F0(r, 0x9C, 0xC, 0x24, -1, 0x1000, 0x404040);
+        DashboardDrawSprite(r, 0x9D, 0x49, 0x24, -1, 0x1000, 0x808080);
+        DashboardDrawSprite(r, 0x9D, x - 3, y - 1, -1, 0x1000, 0x808080);
+        DashboardDrawSprite(r, 0x9C, 0xC, 0x24, -1, 0x1000, 0x404040);
     }
 }
 
 /* The ordering table read after the tag's store and stepped to its entry
  * after the colour's (which keeps it in $s1, saved, as the original), the
  * colour word in a local (docs/matching/issue-5-langimg-chunk04.md). */
-/* Draws the range's needle: a quad turned by the value m_3A. */
-void func_8001A2A0(Range *r) {
-    int i = r->m_3A;
+/* Draws the needle: a quad turned by m_angle. */
+void DashboardDrawNeedle(Dashboard *r) {
+    int i = r->m_angle;
     i &= 0xFFF;
-    int bx = (gSinCosTable[i][1] * r->m_40) >> 12;
-    int ax = (gSinCosTable[i][0] * r->m_40) >> 12;
-    int by = -((gSinCosTable[i][1] * r->m_42) >> 12);
-    int ay = -((gSinCosTable[i][0] * r->m_42) >> 12);
+    int bx = (gSinCosTable[i][1] * r->m_scaleX) >> 12;
+    int ax = (gSinCosTable[i][0] * r->m_scaleX) >> 12;
+    int by = -((gSinCosTable[i][1] * r->m_scaleY) >> 12);
+    int ay = -((gSinCosTable[i][0] * r->m_scaleY) >> 12);
     int len = (r->m_36 + (short)r->m_def.m_0E / 2) << 4;
     int tail = ((r->m_36 * 819) >> 11) << 4;
     int x1 = bx * len;
-    int x2 = ax * r->m_def.m_10;
+    int x2 = ax * r->m_def.m_needleWidth;
     int y1 = ay * len;
-    int y2 = by * r->m_def.m_10;
+    int y2 = by * r->m_def.m_needleWidth;
     int x3 = bx * tail;
     u_long *p = (u_long *)gPacketNext;
-    int x4 = ax * r->m_def.m_12;
+    int x4 = ax * r->m_def.m_needleTail;
     int y3 = ay * tail;
-    int y4 = by * r->m_def.m_12;
-    int cx = r->m_3C + 0x20;
-    int cy = r->m_3E + 0x14;
+    int y4 = by * r->m_def.m_needleTail;
+    int cx = r->m_x + 0x20;
+    int cy = r->m_y + 0x14;
     u_long *ot;
-    u_long c = r->m_def.m_1C;
+    u_long c = r->m_def.m_needleColor;
 
     p[0] = 0x05000000;
     ot = gOt;
@@ -402,9 +362,9 @@ void func_8001A2A0(Range *r) {
 /* The links through ADD_PRIM_E (a do-while's loop weight gave the ordering
  * table the texture's register), the draw mode's two halves in locals
  * (docs/matching/issue-5-langimg-chunk04.md). */
-/* Draws a range as a sprite, its width filled to fill (4.12), then the
+/* Draws a texture as a sprite, its width filled to fill (4.12), then the
  * draw mode for abr (-1: opaque) and back. */
-void func_8001A4F0(Range *r, int id, int x, int y, int abr, int fill, int color) {
+void DashboardDrawSprite(Dashboard *r, int id, int x, int y, int abr, int fill, int color) {
     u8 *t = D_800CC030[id];
     u_long *p;
     u_long *ot;
@@ -421,7 +381,7 @@ void func_8001A4F0(Range *r, int id, int x, int y, int abr, int fill, int color)
     h = t[0xB] - t[1] + 1;
     p[0] = 0x04000000;
     p[1] = color | (abr < 0 ? 0x64000000 : 0x66000000);
-    p[2] = XY(r->m_3C + x, r->m_3E + y);
+    p[2] = XY(r->m_x + x, r->m_y + y);
     p[3] = *(u_long *)t;
     p[4] = (h << 16) + w;
     ADD_PRIM_E(ot, p);
