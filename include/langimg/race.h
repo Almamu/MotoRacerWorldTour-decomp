@@ -68,7 +68,8 @@ struct RaceEntry {
     short m_0C; // its points
     short m_0E; // points still to add to them (chunk_35)
     int m_10;   // its lap's progress (0x1000000 a lap)
-    u8 m_14[8];
+    int m_14;
+    int m_18;
     int m_1C;         // how far past the line
     short m_20, m_22; // its section and point
     short m_24, m_26; // last frame's
