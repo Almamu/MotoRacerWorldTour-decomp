@@ -269,7 +269,7 @@ struct Scene61 {
     u8 m_00[0x68];
     VtE61 *m_68;
 };
-extern Scene61 *D_800C886C;
+extern Scene61 *gDisplay;
 
 // ui.h's ADD_PRIM: packet p linked in at ordering table entry ot
 #define ADD_PRIM61(ot, p) \
@@ -314,8 +314,8 @@ void func_8008C884(Zone61 *z) {
     if (z->m_00 == 0) {
         return;
     }
-    ((void (*)(void *, int))D_800C886C->m_68[14].m_func)(
-        (u8 *)D_800C886C + D_800C886C->m_68[14].m_delta, *(int *)z->m_04);
+    ((void (*)(void *, int))gDisplay->m_68[14].m_func)((u8 *)gDisplay + gDisplay->m_68[14].m_delta,
+                                                       *(int *)z->m_04);
     switch (z->m_00) {
     case 1: {
         Tile61 **tp;

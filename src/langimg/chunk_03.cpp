@@ -35,7 +35,7 @@ struct Obj2D {
 };
 void func_800194E4(Obj2D *o);
 
-// The 2D drawing state (D_800C886C): a C++ object, its vtable pointer at
+// The 2D drawing state (gDisplay): a C++ object, its vtable pointer at
 // 0x68
 struct DrawState {
     u8 m_00[0x64];
@@ -53,7 +53,7 @@ struct VtEntry {
         VtEntry *_vt = *(VtEntry **)((char *)(g) + 0x68); \
         _vt[14].m_func((char *)(g) + _vt[14].m_delta, v); \
     } while (0)
-extern DrawState *D_800C886C;
+extern DrawState *gDisplay;
 extern u8 D_800C885C;
 extern u8 D_800C885D;
 extern int D_800C8860;
@@ -851,7 +851,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_03", func_80018954);
 /* Draws a prim's text at (x, y) if on screen, by its kind (plain, shadowed,
  * boxed, blinking) or typed out; page is its colour, halved. */
 void func_80018AEC(int *prim, int page, int x, int y) {
-    int saved = D_800C886C->m_64;
+    int saved = gDisplay->m_64;
 
     if (D_800C89E8) {
         u8 *font = (u8 *)func_80081318(D_800C89E8, ((u32)prim[0] >> 8) & 7);
@@ -864,7 +864,7 @@ void func_80018AEC(int *prim, int page, int x, int y) {
             c[2] >>= 1;
             c[3] >>= 1;
             if ((prim[0] & 0xF8) != 0xF8) {
-                DRAW_SET(D_800C886C, (prim[0] << 24) >> 27);
+                DRAW_SET(gDisplay, (prim[0] << 24) >> 27);
             }
             if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w && y < gScreen->h) {
                 void *text = 0;
@@ -1004,7 +1004,7 @@ void func_80018AEC(int *prim, int page, int x, int y) {
             }
         }
     }
-    DRAW_SET(D_800C886C, saved);
+    DRAW_SET(gDisplay, saved);
 }
 
 /* The box's two links through ADD_PRIM_E as func_80018AEC's, the flipped
@@ -1017,9 +1017,9 @@ void func_80019114(int *prim, int page, int x, int y) {
     int align;
     u8 *c;
 
-    saved = D_800C886C->m_64;
+    saved = gDisplay->m_64;
     if ((prim[0] & 0xF8) != 0xF8) {
-        DRAW_SET(D_800C886C, (prim[0] << 24) >> 27);
+        DRAW_SET(gDisplay, (prim[0] << 24) >> 27);
     }
     if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w && y < gScreen->h) {
         if (!(prim[0] & 0x380000)) {
@@ -1114,7 +1114,7 @@ void func_80019114(int *prim, int page, int x, int y) {
             func_80015798((UiList *)prim[2], x, y, align);
         }
     }
-    DRAW_SET(D_800C886C, saved);
+    DRAW_SET(gDisplay, saved);
 }
 
 /* Draws a 2D object's prim at its position. */

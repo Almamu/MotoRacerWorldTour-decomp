@@ -145,6 +145,51 @@ gOtBufferBaseVtable = 0x800C8C7C;
 gOtBufferVtable = 0x800C8CC4;
 gScreen = 0x800C8D90;
 
+// The display (chunks 51-52, include/langimg/display.h): gDisplay, a base
+// class (gDisplayBaseVtable) and the PlayStation's (gDisplayVtable, 0x184
+// bytes): the drawing and display environments of both buffers, the packets'
+// buffer (both frames' halves), the list of screens and the one selected
+// (which sets gScreen and gCamera), the frame shown (DisplayFlip) and the
+// VSync and DrawSync callbacks. Plain names: no class is known.
+DisplayBaseInit = 0x800789C4; // type:func
+DisplayBaseDelete = 0x80078A34; // type:func
+DisplayBaseSetup = 0x80078A90; // type:func
+DisplayBaseClose = 0x80078AD0; // type:func
+DisplayBaseBeginFrame = 0x80078B10; // type:func
+DisplayBaseEndFrame = 0x80078B58; // type:func
+DisplayBaseClear = 0x80078B88; // type:func
+DisplayBaseAllocPackets = 0x80078BA0; // type:func
+DisplayBaseFreePackets = 0x80078C28; // type:func
+DisplayBaseSelectScreen = 0x80078CEC; // type:func
+DisplayInit = 0x80079078; // type:func
+DisplayDelete = 0x800790DC; // type:func
+DisplayDefaults = 0x80079124; // type:func
+DisplaySetup = 0x80079174; // type:func
+DisplayApplySettings = 0x800792DC; // type:func
+DisplayClose = 0x80079328; // type:func
+DisplayOnVSync = 0x80079350; // type:func
+DisplayOnDrawSync = 0x80079390; // type:func
+DisplaySetCallbacks = 0x800793C0; // type:func
+DisplayClearCallbacks = 0x80079400; // type:func
+DisplayBeginFrame = 0x80079438; // type:func
+DisplaySelectScreen = 0x80079494; // type:func
+DisplayEndFrame = 0x800794BC; // type:func
+DisplayClear = 0x800794E8; // type:func
+DisplayAllocPackets = 0x800795A0; // type:func
+DisplayFreePackets = 0x800795FC; // type:func
+DisplaySetVSyncHook = 0x80079648; // type:func
+DisplayFlip = 0x8007968C; // type:func
+DisplayDrawAreas = 0x80079848; // type:func
+DisplayDrawArea = 0x800798FC; // type:func
+ScreenListFind = 0x80089200; // type:func
+ScreenListSelect = 0x800892DC; // type:func
+gDisplayVtable = 0x800B77E0;
+gDrawTime = 0x800B886C;
+gVSyncHook = 0x800B8874;
+gVSyncHookArg = 0x800B8878;
+gDisplay = 0x800C886C;
+gDisplayBaseVtable = 0x800C8884;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

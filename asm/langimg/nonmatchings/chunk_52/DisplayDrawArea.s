@@ -1,6 +1,6 @@
-nonmatching func_800798FC, 0x1E8
+nonmatching DisplayDrawArea, 0x1E8
 
-glabel func_800798FC
+glabel DisplayDrawArea
     /* 6810C 800798FC 2150A000 */  addu       $t2, $a1, $zero
     /* 68110 80079900 2148C000 */  addu       $t1, $a2, $zero
     /* 68114 80079904 0C80053C */  lui        $a1, %hi(gDrawBuffer)
@@ -124,4 +124,4 @@ glabel func_800798FC
     /* 682E8 80079AD8 08006324 */  addiu      $v1, $v1, 0x8
     /* 682EC 80079ADC 0800E003 */  jr         $ra
     /* 682F0 80079AE0 708CC3AC */   sw        $v1, %lo(gPacketNext)($a2)
-endlabel func_800798FC
+endlabel DisplayDrawArea

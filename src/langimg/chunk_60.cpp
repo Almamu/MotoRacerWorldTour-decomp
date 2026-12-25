@@ -2,6 +2,7 @@
 #include "langimg/camera.h"
 #include "langimg/frame.h"
 #include "langimg/screen.h"
+#include "langimg/display.h"
 #include "psyq.h"
 #include "gte.h"
 
@@ -119,15 +120,6 @@ struct Ids60 {
     short m_18, m_1A, m_1C;
 };
 
-// A menu: its entries and the one chosen
-struct Menu60 {
-    int m_n;
-    u8 m_04[0x14];
-    Screen **m_items; // 0x18
-    u8 m_1C[0x18];
-    int m_34;
-};
-
 // What holds four of the pieces
 // What a holder is set up for
 struct Cfg60 {
@@ -228,9 +220,8 @@ void func_80089C7C(Ids60 *o);
 void func_800893E8(CameraLens *p);
 extern short gTanTable[];
 long ratan2(long y, long x);
-int func_80089354(Menu60 *m, int a);
+int func_80089354(ScreenList *m, int a);
 void func_8008A0C0(Hold60 *h, int flags);
-int func_800892DC(Menu60 *m, int i);
 void __builtin_vec_delete(void *p);
 void *malloc(unsigned int n);
 void func_8008A91C(Cnt60 *o, Ent60 *e, struct Face60 *f, int b);
@@ -240,18 +231,17 @@ void func_80089B6C(Ids60 *o, int n, int m, int a, int x);
 void func_8008A134(Hold60 *h, int a, int b, int c, int e, int f, Cfg60 *g, int k, int l);
 void func_8008AF5C(Cnt60 *o);
 void func_80089E24(Ids60 *o, int i);
-int func_80089200(Menu60 *m, int dir);
 T36 *func_80089CF4(Ids60 *o, int i);
 }
 
 /* The first entry that can be chosen, from the end or the start. The
  * downward search is a while (1) with its bound tested first inside, so GCC
  * doesn't rotate it (and indexes the entries afresh each time). */
-int func_80089200(Menu60 *m, int dir) {
+int ScreenListFind(ScreenList *m, int last) {
     int r = -1;
     int i;
 
-    if (dir) {
+    if (last) {
         i = m->m_n - 1;
         while (1) {
             Screen *e;
@@ -281,18 +271,18 @@ int func_80089200(Menu60 *m, int dir) {
 }
 
 /* An entry chosen: its object's virtual call 5. */
-int func_800892DC(Menu60 *m, int i) {
+int ScreenListSelect(ScreenList *m, int i) {
     gOtBuffer = m->m_items[i]->m_ot;
     gOt = VCALL(gOtBuffer, 5);
-    m->m_34 = i;
+    m->m_cur = i;
     return gOt != 0;
 }
 
-int func_80089354(Menu60 *m, int a) {
+int func_80089354(ScreenList *m, int a) {
     int r = 0;
 
-    if (a && m->m_34 >= 0 && m->m_34 < m->m_n && m->m_items[m->m_34]->m_38) {
-        r = func_8009574C(m->m_items[m->m_34], a);
+    if (a && m->m_cur >= 0 && m->m_cur < m->m_n && m->m_items[m->m_cur]->m_38) {
+        r = func_8009574C(m->m_items[m->m_cur], a);
     }
     return r;
 }
@@ -743,12 +733,6 @@ struct Game60b {
     u8 m_00[0x378];
     Mode60 *m_378;
 };
-struct Race60 {
-    u8 m_00[0x154];
-    int m_154;
-    int m_158;
-};
-extern Race60 *D_800C886C;
 extern int D_800C8D2C;
 extern s8 D_800C8D30;
 extern s8 D_800C8D31;
@@ -815,12 +799,12 @@ void func_8008A250(Win60 *o) {
         f = D_800C8D30;
     }
     D_800C8D2C = f * 312 - 78;
-    s = D_800C886C->m_154 * 281 / D_800C8D2C;
+    s = gDisplay->m_vsync * 281 / D_800C8D2C;
     if (s < t) {
         s = t;
     }
     {
-        int u = D_800C886C->m_158 * 281 / D_800C8D2C;
+        int u = gDisplay->m_drawTime * 281 / D_800C8D2C;
 
         k = s;
         if (u < k) {

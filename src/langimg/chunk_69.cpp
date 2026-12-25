@@ -274,7 +274,7 @@ extern int D_800D5F34_ asm("D_800D5F34"); // also read here as a number
 extern int D_800D5F50;
 extern Tab69 D_800C9330;
 extern int D_800D5F38;
-extern Gfx69 *D_800C886C;
+extern Gfx69 *gDisplay;
 extern int D_800D4898;
 extern char D_800C9328[];
 extern char D_800C9348[];
@@ -331,7 +331,7 @@ void func_8003B600(Game69 *o, u8 *p, int n, int a, int b, int c);
 void func_8004ADB0(void);
 void func_8004AFBC(void);
 int func_8006CA84(int id, int a); // returns a handle (chunk_71)
-void func_800792DC(Gfx69 *g);
+void DisplayApplySettings(Gfx69 *g);
 void func_8009C3BC(View69 *v, int a);
 void *func_8003AB24(void *s, int g, int a, int b, int c, int d, int e);
 void func_8009D804(Scr69 *s);
@@ -1007,10 +1007,10 @@ void func_8009CD78(Game69 *o) {
 
         memcpy(D_800BC884, func_8009E0A0(sc), 0x15AC);
         func_8003B600(o, func_8009E0A0(sc)->m_04, 0x154, -1, 1, 1);
-        g = D_800C886C;
+        g = gDisplay;
         g->m_160 = func_8009E0A0(sc)->m_100;
         g->m_164 = func_8009E0A0(sc)->m_104;
-        func_800792DC(g);
+        DisplayApplySettings(g);
         func_800A0884(p->m_E0);
     }
     func_8009D804(sc);

@@ -211,7 +211,7 @@ struct Sys44 {
     int m_64;
     VtEntry *m_68;
 };
-extern Sys44 *D_800C886C;
+extern Sys44 *gDisplay;
 extern void *gScreen;
 void func_80079AE4(void *m, int scale);
 void func_8006AE54(Cnt44 *c, int id);
@@ -1117,7 +1117,7 @@ void func_8006AD60(Cnt44 *c, int force) {
 /* The list's sounds of a player shown: the GTE's matrix set once, each drawn (its virtual
  * function 3) with that player's view, or gScreen for the camera's own. */
 void func_8006AE54(Cnt44 *c, int id) {
-    int cam = D_800C886C->m_64;
+    int cam = gDisplay->m_64;
     int set = 0;
 
     if (c->m_items) {
@@ -1135,9 +1135,9 @@ void func_8006AE54(Cnt44 *c, int id) {
                     set = 1;
                 }
                 if (cam != id) {
-                    VtEntry *e = &D_800C886C->m_68[14];
+                    VtEntry *e = &gDisplay->m_68[14];
 
-                    v = ((void *(*)(void *, int))e->m_func)((char *)D_800C886C + e->m_delta, id);
+                    v = ((void *(*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, id);
                 } else {
                     v = gScreen;
                 }
@@ -1221,8 +1221,8 @@ void func_8006B134(Grp44 *g) {
     RefN44 *e = g->m_18;
 
     if (e) {
-        VtEntry *v = &D_800C886C->m_68[14];
-        int h = ((int (*)(void *, int))v->m_func)((char *)D_800C886C + v->m_delta, g->m_04);
+        VtEntry *v = &gDisplay->m_68[14];
+        int h = ((int (*)(void *, int))v->m_func)((char *)gDisplay + v->m_delta, g->m_04);
         RECT44 r;
         u32 *p;
         u32 grey;

@@ -17,8 +17,8 @@ glabel func_8008C884
     /* 7B0C8 8008C8B8 00000000 */  nop
     /* 7B0CC 8008C8BC 51014010 */  beqz       $v0, .L8008CE04
     /* 7B0D0 8008C8C0 00000000 */   nop
-    /* 7B0D4 8008C8C4 0D80063C */  lui        $a2, %hi(D_800C886C)
-    /* 7B0D8 8008C8C8 6C88C68C */  lw         $a2, %lo(D_800C886C)($a2)
+    /* 7B0D4 8008C8C4 0D80063C */  lui        $a2, %hi(gDisplay)
+    /* 7B0D8 8008C8C8 6C88C68C */  lw         $a2, %lo(gDisplay)($a2)
     /* 7B0DC 8008C8CC 00000000 */  nop
     /* 7B0E0 8008C8D0 6800C38C */  lw         $v1, 0x68($a2)
     /* 7B0E4 8008C8D4 0400058E */  lw         $a1, 0x4($s0)

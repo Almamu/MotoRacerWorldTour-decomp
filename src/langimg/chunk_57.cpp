@@ -148,7 +148,7 @@ extern int D_800C89D8;
 extern int D_800CC078[];
 extern char D_800D4798;
 extern char D_800C8B50[];
-extern Disp57 *D_800C886C;
+extern Disp57 *gDisplay;
 extern Win57 *gScreen;
 extern u8 *D_800CC030[]; // the textures, by id
 extern u8 *D_800CBD5C;
@@ -1156,7 +1156,7 @@ void func_80084B1C(int x, int y) {
         Phys57 *b;
         int g;
 
-        k = (D_800C886C->m_0C << 12) / 320;
+        k = (gDisplay->m_0C << 12) / 320;
         func_80019FA4((int *)&D_800CBCE0, k, k * ((Gauge57 *)w[3])->m_E0 >> 12);
         r = (Racer57 *)w[1];
         a = (int)(r->m_00 << 26) >> 27 == 1;
@@ -1221,7 +1221,7 @@ void func_80084D58(void) {
             func_80080F8C();
         }
         sprintf(&D_800D4798, D_800C8B50);
-        if (func_80089354(D_800C886C->m_30, h)) {
+        if (func_80089354(gDisplay->m_30, h)) {
             int x = gScreen->m_28;
             int y = gScreen->m_34;
 

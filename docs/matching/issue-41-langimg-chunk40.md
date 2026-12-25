@@ -46,7 +46,7 @@ globals.
   set before it, matched.
 - **A result variable, again.** `func_80062CF4` keeps its result in the
   register that held a pointer before the calls; `int r = 0;` at the
-  top did it (chunk_52's `func_800794E8`). The bike's object is also read
+  top did it (chunk_52's `DisplayClear`). The bike's object is also read
   into a local before the first call, as the original does.
 - **Stack vectors through pointers.** `func_80063398` keeps two stack
   vectors' addresses in saved registers; with pointer locals (`Vector3

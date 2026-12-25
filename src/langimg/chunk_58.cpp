@@ -141,7 +141,7 @@ extern Cfg58 D_800CC030;
 // between them, as the original's (a scalar's moves above them).
 extern short D_800C8BAC[1];
 extern Own58 *gRace;
-extern Gfx58 *D_800C886C;
+extern Gfx58 *gDisplay;
 extern "C" int func_8006CA84(int id, int a);
 extern int D_800CBD30;
 extern int D_800CBD34;
@@ -183,7 +183,7 @@ void func_80085258(void) {
 // Registers (149 off of 385, the original's length, 73 aligned): the
 // original keeps &r in $s5 and the kind's mask (-16) in $t2, saved around
 // the calls (caller-saves); ours gives the mask $fp and spills &r. The lens
-// factors are chunk_52's func_800798FC's (h in its own variable), &r2 a
+// factors are chunk_52's DisplayDrawArea's (h in its own variable), &r2 a
 // pointer in the body's block (a permuter find, Group 5ae).
 // A marker on the map's edge (chunk_57's Mark57): its kind, where it is, its
 // distance and the next in the list
@@ -436,7 +436,7 @@ extern "C" void func_80085900(Set58 *c, int now) {
     if (k >= 0) {
         b = &r->m_2E8[k];
     }
-    if (D_800C886C->m_58 == 2) {
+    if (gDisplay->m_58 == 2) {
         c->m_00 = 0x80;
         c->m_02 = 0x80;
     } else if (!b->m_320) {
@@ -568,7 +568,7 @@ void func_80085C28(Set58 *o);
     } while (0)
 
 #ifdef NON_MATCHING
-// The start lights' packets and sprites in the original's order and shape, the constants in its saved registers; left: the original reloads the packet pointer before each link (GCC keeps it in a register, not treating the packets' stores as aliasing it), and the images' base and 5 in swapped saved registers (161 off, 101 aligned; the draw areas' words with their y part before x, as chunk_52's func_800798FC writes them, from 119).
+// The start lights' packets and sprites in the original's order and shape, the constants in its saved registers; left: the original reloads the packet pointer before each link (GCC keeps it in a register, not treating the packets' stores as aliasing it), and the images' base and 5 in swapped saved registers (161 off, 101 aligned; the draw areas' words with their y part before x, as chunk_52's DisplayDrawArea writes them, from 119).
 void func_80085C28(Set58 *o) {
     if (o->m_24 != 11) {
         RECT r;

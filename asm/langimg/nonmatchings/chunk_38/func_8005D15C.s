@@ -587,8 +587,8 @@ glabel func_8005D15C
     /* 4C1E0 8005D9D0 01000224 */  addiu      $v0, $zero, 0x1
     /* 4C1E4 8005D9D4 F40242AE */  sw         $v0, 0x2F4($s2)
     /* 4C1E8 8005D9D8 1000648C */  lw         $a0, 0x10($v1)
-    /* 4C1EC 8005D9DC 0D80053C */  lui        $a1, %hi(D_800C886C)
-    /* 4C1F0 8005D9E0 6C88A58C */  lw         $a1, %lo(D_800C886C)($a1)
+    /* 4C1EC 8005D9DC 0D80053C */  lui        $a1, %hi(gDisplay)
+    /* 4C1F0 8005D9E0 6C88A58C */  lw         $a1, %lo(gDisplay)($a1)
     /* 4C1F4 8005D9E4 34058290 */  lbu        $v0, 0x534($a0)
     /* 4C1F8 8005D9E8 00000000 */  nop
     /* 4C1FC 8005D9EC 6C01A2A0 */  sb         $v0, 0x16C($a1)

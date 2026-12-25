@@ -246,7 +246,7 @@ void func_8003CD88(Scene21 *s);
 void func_8003BD5C(Scene21 *s, int mode, Par21 *p);
 void func_8003B850(Scene21 *s, int state);
 extern int D_800CBC94[1];
-extern VObj21 *D_800C886C;
+extern VObj21 *gDisplay;
 extern char D_800C4D8C[];
 extern int D_800C4D88;
 extern int D_800C4988;
@@ -345,7 +345,7 @@ void func_8003B850(Scene21 *s, int state) {
     }
     ot = func_80078FC4(D_800CBC94, state);
     if (ot) {
-        Cam21 *cam = (Cam21 *)VCALL21(D_800C886C, 14, s->m_08);
+        Cam21 *cam = (Cam21 *)VCALL21(gDisplay, 14, s->m_08);
         View21 *v = cam->m_9C;
         Stage21 *it;
 
@@ -402,7 +402,7 @@ void func_8003B850(Scene21 *s, int state) {
             if (it->m_68) {
                 it->m_68(s);
             }
-            VCALL21(D_800C886C, 14, s->m_08);
+            VCALL21(gDisplay, 14, s->m_08);
             l = it->m_38;
             d = it->m_draw;
             if (d) {

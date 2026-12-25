@@ -256,7 +256,7 @@ void func_80044F34(Obj27 *o);
 void func_8003B850(void *a, int s);
 void func_8003B734(void *a, int b, int c);
 int func_80045168(void *a, int b, int c, int d, ...);
-void func_800792DC(Peer27 *p);
+void DisplayApplySettings(Peer27 *p);
 void func_8001D180(Elem27 *e, int f);
 void func_800816B4(void *p, int f);
 void func_8006BE10(void *p, int f);
@@ -290,7 +290,7 @@ extern Snd27 *D_800C9CEC;
 extern void *D_800C5868;
 extern void *D_800D6098;
 extern int D_800C89E8;
-extern Peer27 *D_800C886C;
+extern Peer27 *gDisplay;
 extern int D_800D5FCC[2]; // and D_800D5FD0
 extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;
 extern char D_800C5BB8[], D_800C5BC8[];
@@ -345,7 +345,7 @@ void func_8001D760(Elem27 *e, int a, int b, int c, int d, int e2, int f, int g, 
                    int j);
 void BackdropSetView(void *v, int i, Tile27 *t, int a);
 void func_8008264C(void);
-void func_80079648(Peer27 *p, void (*f)(void), int a);
+void DisplaySetVSyncHook(Peer27 *p, void (*f)(void), int a);
 void func_80069A88(void *p);
 void func_80069B24(void);
 extern s8 D_800C9D74;

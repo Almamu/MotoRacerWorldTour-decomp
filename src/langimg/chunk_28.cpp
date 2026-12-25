@@ -113,7 +113,7 @@ extern char D_800C5F48[];
 extern char D_800C5F4C[];
 extern char D_800D4798;
 extern char D_800CB1C0;
-extern Disp28 *D_800C886C;
+extern Disp28 *gDisplay;
 extern int D_800C873C;
 extern int D_800D5F6C;
 extern int D_800CB2C0; // small
@@ -270,7 +270,7 @@ void func_8006FC70(void *p);
 void func_8006FCAC(void *p, int f);
 void func_80069ACC(void *p);
 void *func_80078FC4(void *a, int b);
-void func_80079648(void *a, int b, int c);
+void DisplaySetVSyncHook(void *a, int b, int c);
 void func_8008A06C(Snd28 *s);
 void func_8008A0C0(Snd28 *s, int f);
 void func_8008A1D0(Snd28 *s);
@@ -302,7 +302,7 @@ void func_8004B480(void);
 void func_8004970C(Game28 *g) {
     int i;
 
-    func_80079648(func_80078FC4(&D_800CBC94, g->m_18), 0, 0);
+    DisplaySetVSyncHook(func_80078FC4(&D_800CBC94, g->m_18), 0, 0);
     VSync(0);
     func_80069ACC(g->m_9C);
     VSync(0);
@@ -687,8 +687,8 @@ int func_8004A774(Mem28 *o) {
         gRndSplitLength = 190;
     }
     n = func_800B5A1C() - m;
-    v = (VtD28 *)D_800C886C->m_68;
-    v->m_64((char *)D_800C886C + v->m_60, (n / 2) & ~3);
+    v = (VtD28 *)gDisplay->m_68;
+    v->m_64((char *)gDisplay + v->m_60, (n / 2) & ~3);
     return 1;
 }
 
@@ -706,7 +706,7 @@ int func_8004AB0C(void) {
     func_8008A1D0((Snd28 *)&D_800CB02C);
     func_8004BA04(0);
     func_800963BC();
-    d = D_800C886C;
+    d = gDisplay;
     d->m_68->m_6C((u8 *)d + d->m_68->m_68);
     return 1;
 }

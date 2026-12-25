@@ -32,7 +32,7 @@ globals.
   used as `x[0]`. The camera pointer (`D_800C8868`) is read with one
   register (the assembler's expansion of a small global's `lw`), so it's
   a scalar. The techniques doc has the rule.
-- **A result variable.** `func_800794E8` returns 1 through a variable set
+- **A result variable.** `DisplayClear` returns 1 through a variable set
   at the top (`int ok = 1; ... return ok;`); a plain `return 1` changed
   its registers. The permuter found it.
 - **The GTE's matrix.** `func_80079AE4` uses chunk_56's `GTE_SET_ROT_V`
@@ -44,18 +44,18 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800792DC` | matches | the environments' origin and colour |
-| `func_80079328` | matches | the callbacks removed, `ResetGraph(3)` |
-| `func_80079350`, `func_80079390` | match | the vsync and drawsync callbacks |
-| `func_800793C0`, `func_80079400` | match | the callbacks installed and removed |
-| `func_80079438` | matches | a check through the buffer |
-| `func_80079494`, `func_800794B4`, `func_800794BC` | match | a wrapper, a return of 1, a reset |
-| `func_800794E8` | matches | the screen cleared (and the line at 510 moved to 511) |
-| `func_800795A0`, `func_800795FC` | match | the buffer allocated and freed |
-| `func_80079648` | parked | the user's callback set: two `%hi` registers swap (4 off) |
-| `func_8007968C` | matches | the frame swapped |
-| `func_80079848` | matches | the entries drawn |
-| `func_800798FC` | parked | the drawing area: addresses |
+| `DisplayApplySettings` | matches | the environments' origin and colour |
+| `DisplayClose` | matches | the callbacks removed, `ResetGraph(3)` |
+| `DisplayOnVSync`, `DisplayOnDrawSync` | match | the vsync and drawsync callbacks |
+| `DisplaySetCallbacks`, `DisplayClearCallbacks` | match | the callbacks installed and removed |
+| `DisplayBeginFrame` | matches | a check through the buffer |
+| `DisplaySelectScreen`, `func_800794B4`, `DisplayEndFrame` | match | a wrapper, a return of 1, a reset |
+| `DisplayClear` | matches | the screen cleared (and the line at 510 moved to 511) |
+| `DisplayAllocPackets`, `DisplayFreePackets` | match | the buffer allocated and freed |
+| `DisplaySetVSyncHook` | parked | the user's callback set: two `%hi` registers swap (4 off) |
+| `DisplayFlip` | matches | the frame swapped |
+| `DisplayDrawAreas` | matches | the entries drawn |
+| `DisplayDrawArea` | parked | the drawing area: addresses |
 | `func_80079AE4` | matches | the GTE's matrix (group 4u: the camera's product as an inline) |
 | `func_80079C50` | asm | a GTE primitive (93 instructions) |
 | `func_80079DC0` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
@@ -64,24 +64,24 @@ globals.
 
 ## Second pass
 
-- `func_80079648` matches: `EnterCriticalSection` returns a value (the syscall's), so `lib/psyq/include/psyq.h` now declares it `int`.
+- `DisplaySetVSyncHook` matches: `EnterCriticalSection` returns a value (the syscall's), so `lib/psyq/include/psyq.h` now declares it `int`.
 
 ## Fourth pass
 
-- `func_8007968C` (the frame: `DrawSync`, `VSync` by the mode at 0x14C,
+- `DisplayFlip` (the frame: `DrawSync`, `VSync` by the mode at 0x14C,
   the frame's length in 312ths, the buffer's environments put, a callback,
   the primitives' size kept, `DrawOTag`, the buffer flipped) is parked 32
   off: the first 75 instructions match with `ok = 1` set after `DrawSync`
   and compared with as the `1` of the mode's test; the original then loads
   the primitives' end (`gPacketNext`) before their start, GCC the start.
-- `func_800798FC` (the drawing area's two packets, 0xE3 and 0xE4, linked at
+- `DisplayDrawArea` (the drawing area's two packets, 0xE3 and 0xE4, linked at
   the ordering table's last entry, offset by the buffer unless 0x15C is
   set) is parked 127 off: the original builds each global's high half
   once and keeps it (`$a3`, `$t0`, `$t1`), GCC builds it at each use.
 
 ## Group B near-misses
 
-- `func_80079848` matched (from 51 off): the entry's four fields are read
+- `DisplayDrawAreas` matched (from 51 off): the entry's four fields are read
   into locals in order before the call that takes them
   (`int a0 = e->m_00, a1 = e->m_04, a2 = e->m_08, a3 = e->m_0C;`). With
   that the system pointer's `%hi` is no longer hoisted out of the loop into
@@ -90,7 +90,7 @@ globals.
 
 ## Group B near-misses, continued
 
-`func_80079438` went from 29 off to 4 with the result set to 0 after the
+`DisplayBeginFrame` went from 29 off to 4 with the result set to 0 after the
 first call (`int ok = f(...); r = 0; if (ok) r = ...;`) and the global
 written first in the product (`gDrawBuffer[0] * g->m_24`). Left: the
 argument's temporaries (the original loads `m_24` into `$a1` and `m_28`
@@ -98,7 +98,7 @@ into `$v0`).
 
 ## Group B large functions, third pass
 
-`func_80079438` matches. Its last four instructions were a missing
+`DisplayBeginFrame` matches. Its last four instructions were a missing
 argument: `PacketsSet` takes the buffer and its size (`m_24`), and
 the prototype here declared only the buffer. The `m_24` in `$a1` was the
 second argument, not a temporary.
@@ -122,7 +122,7 @@ from bits 11-12, kept below the table's last five entries.
   before OTZ is read.
 - The loops after it keep their packet tags, colour codes and
   `0xC0000000` in saved registers: `-fmove-all-movables`, which breaks
-  chunk_52's matched `func_80079848`. The chunk is cut at `func_8007A198`:
+  chunk_52's matched `DisplayDrawAreas`. The chunk is cut at `func_8007A198`:
   **chunk_52b** (0x8007A198-0x8007B3C0, `src/langimg/chunk_52b.cpp`) has the
   flag. Its functions are this issue's.
 - `func_8007A6C4` (flat triangles, `POLY_F3`), `func_8007A884` (the same
@@ -217,11 +217,11 @@ the camera into `$s0`.
 
 ## Wave 5, group 4
 
-- `func_8007968C` matches: the two buffer pointers read through array
+- `DisplayFlip` matches: the two buffer pointers read through array
   aliases (`extern u8 *gPacketNextArr[] asm("gPacketNext");`, `[0]`), which
   GCC splits (each high half in its own register, the loads through
   `%lo`) where the scalars were one `lw` macro each.
-- `func_800798FC` with the same aliases for `gPacketNext`, `gOt`
+- `DisplayDrawArea` with the same aliases for `gPacketNext`, `gOt`
   and `gOtBuffer` gets the original's shared high halves, and the
   ordering table's index as `int i = ... - 1; return ot + i;` (an inline)
   keeps the -1 before the scaling. Still far: the original stores the
@@ -232,7 +232,7 @@ the camera into `$s0`.
 
 ## Wave 6, group 4j
 
-- `func_800798FC` from 127 to 104 off. The aliases for `gPacketNext`,
+- `DisplayDrawArea` from 127 to 104 off. The aliases for `gPacketNext`,
   `gOt` and `gOtBuffer` (`gOtArr`, `gOtBufferArr` added beside
   the scalars) give the shared high halves; the ordering table's entry
   through `OtAt52(ot, z)` keeps the `-1` before the `sll`; each colour
@@ -272,7 +272,7 @@ the camera into `$s0`.
   a pointer to the rotation, the inputs in locals, the temporaries
   declared the other way round, an empty asm on any input, swap and
   `do { } while (0)` sweeps, and a permuter run (11000 iterations).
-- `func_800798FC` (104 off): a permuter run found only the ordering
+- `DisplayDrawArea` (104 off): a permuter run found only the ordering
   table's base read once for both links of a branch (no better counted).
 
 
@@ -310,7 +310,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4q
 
-- `func_800798FC` (104 off, 94 aligned): the two branches end
+- `DisplayDrawArea` (104 off, 94 aligned): the two branches end
   differently in the original. The buffered one stores the second
   packet's end after its colour word and reloads it for the link (`lw
   $t6`); the other stores it after the colour word too but links the
@@ -373,7 +373,7 @@ the camera into `$s0`.
   read but its own register. The view matrix and `r` also swap `$s1`
   and `$s2` (local-alloc ties: `rp` lives two insns shorter); the order
   of their declarations and assignments changes nothing.
-- `func_800798FC` (chunk_52), tried and not kept: the second branch with
+- `DisplayDrawArea` (chunk_52), tried and not kept: the second branch with
   its end stored after the colour word (106 aligned, as before, however
   the link's pointer is spelled); the ordering table's entry through an
   inline taking the depth first (`OtAtR52(z, ot)`, so `gOtBuffer`'s high
@@ -426,7 +426,7 @@ the camera into `$s0`.
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `func_800798FC` from 94 to 86 aligned (103 off): `buf` read first and
+- `DisplayDrawArea` from 94 to 86 aligned (103 off): `buf` read first and
   two `do`s. The original loads the buffer's end before computing the
   colour word (ours computes first); the cast form of #679
   (`*(u_long **)gPacketNextArr`), the plain global, and casts for the
@@ -434,7 +434,7 @@ the camera into `$s0`.
 
 ## Group 4aa (hand edits on the swept source)
 
-- `func_800798FC` to 101 off, 91 aligned, 122 instructions as the
+- `DisplayDrawArea` to 101 off, 91 aligned, 122 instructions as the
   original (103 off, 86 aligned, 124 built): the three `do`s dropped.
   Each packet's `p[0]` is stored before its `p[1]`, as the original,
   and the last `+= 8` in a block of its own let cross-jumping merge
@@ -449,7 +449,7 @@ the camera into `$s0`.
 
 ## Group 4ab
 
-- `func_800798FC` (91 aligned): nothing committed. The end read again
+- `DisplayDrawArea` (91 aligned): nothing committed. The end read again
   through a `volatile` alias for the link (`u8 *q = ((u8 *volatile
   *)gPacketNextArr)[0];`, with the store after the colour word) reloads it,
   and with `gPacketNextArr[0] = q + 8` the tail is the original's, but the

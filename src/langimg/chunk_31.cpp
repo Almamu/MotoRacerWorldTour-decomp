@@ -242,7 +242,7 @@ void func_80051114(Bike31 *b);
 void func_800510B4(Bike31 *b, int k);
 void func_80050850(Run31 *r, int load);
 void func_8005148C(Bike31 *b, int v);
-extern Sys31 *D_800C886C;
+extern Sys31 *gDisplay;
 void func_800788D8(Pos31 *p);
 void func_8007857C(Pos31 *p);
 void func_8001DA44(void *a, Mat31 *m);
@@ -347,8 +347,8 @@ void func_8004F76C(Two31 *o) {
 
     for (; i < 2; i++) {
         if (*f & 1) {
-            VtEntry31 *e = &D_800C886C->m_68[14];
-            Got31 *g = ((Got31 * (*)(void *, int)) e->m_func)((char *)D_800C886C + e->m_delta, *id);
+            VtEntry31 *e = &gDisplay->m_68[14];
+            Got31 *g = ((Got31 * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, *id);
 
             if (g->m_9C) {
                 func_8004F6C8(o, g->m_9C, m);

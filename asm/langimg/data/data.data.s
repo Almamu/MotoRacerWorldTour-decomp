@@ -145,11 +145,11 @@ dlabel gDrawBuffer
     /* A707B 800B886B */ .byte 0x00
 enddlabel gDrawBuffer
 
-nonmatching D_800B886C
+nonmatching gDrawTime
 
-dlabel D_800B886C
+dlabel gDrawTime
     /* A707C 800B886C 00000000 */ .word 0x00000000
-enddlabel D_800B886C
+enddlabel gDrawTime
 
 nonmatching D_800B8870
 
@@ -157,17 +157,17 @@ dlabel D_800B8870
     /* A7080 800B8870 00000000 */ .word 0x00000000
 enddlabel D_800B8870
 
-nonmatching D_800B8874
+nonmatching gVSyncHook
 
-dlabel D_800B8874
+dlabel gVSyncHook
     /* A7084 800B8874 00000000 */ .word 0x00000000
-enddlabel D_800B8874
+enddlabel gVSyncHook
 
-nonmatching D_800B8878
+nonmatching gVSyncHookArg
 
-dlabel D_800B8878
+dlabel gVSyncHookArg
     /* A7088 800B8878 00000000 */ .word 0x00000000
-enddlabel D_800B8878
+enddlabel gVSyncHookArg
 
 nonmatching D_800B887C
 

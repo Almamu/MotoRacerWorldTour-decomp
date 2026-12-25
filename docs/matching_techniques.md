@@ -109,12 +109,12 @@ All at `-O2`, C++ with `-fno-exceptions -fno-rtti` (chunk_51 with
 
 A constructor whose asm ends with a block no branch reaches, `jal` to an
 empty function, the base's destructor with 0, a `j` back, and another
-`jal` (chunk_51's `func_80079078`), is egcs's exception cleanup: if a call
+`jal` (chunk_51's `DisplayInit`), is egcs's exception cleanup: if a call
 after the base's constructor throws, the base is destroyed and the
 exception rethrown (`__throw`), `terminate()` if that throws. Only
 `-fexceptions` emits it, and only for C++ callees (GCC assumes an
 `extern "C"` function can't throw, so declare the callee again with an
-asm label: `void Settings51(F51c *o) asm("func_80079124");`), and only
+asm label: `void Settings51(F51c *o) asm("DisplayDefaults");`), and only
 with a real base class whose destructor has GCC's mangled name (an asm
 label on the destructor loses the cleanup; the name goes in
 `linker/langimg/undefined_syms_manual.txt`, with `__throw` and
@@ -193,7 +193,7 @@ are shared).
 
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
-matched), but the flag breaks chunk_52's matched `func_80079848`, whose
+matched), but the flag breaks chunk_52's matched `DisplayDrawAreas`, whose
 `%hi` it hoists. The chunk was cut at `func_8007A198`, the first of them,
 into chunk_52b with the flag (`config/langimg.yaml`, the Makefile), as
 chunk_02 was cut for its compiler.
@@ -592,7 +592,7 @@ as `extern int *D_800C9EEC[]` read as `*D_800C9EEC[0]`, `func_800A1170`
 `func_800A09C0` the same (`D_800C6710`, read as a pointer elsewhere in
 the chunk, got an array alias of its own), with a local table's lookup
 then taken into a variable before it's used in the address (`int j =
-t[...];`, the permuter's find; 35 off to matching). chunk_52's `func_8007968C`
+t[...];`, the permuter's find; 35 off to matching). chunk_52's `DisplayFlip`
 too: the buffer's end and start (`lui $v1`, `lui $a0`, `lw $a2, %lo`,
 `lw $a1, %lo`, the first `lui` in a branch's delay slot) through array
 aliases declared beside the scalars (`extern u8 *gPacketNextArr[]
@@ -1685,7 +1685,7 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   break; ...; if (found) break; i--; }`: GCC leaves that loop as written.
   As `for (i = n - 1; i >= 0; i--)` it was rotated (the test moved to the
   bottom, a pointer stepped), and a `goto` loop came out worse (chunk_60's
-  `func_80089200`, from 13 off).
+  `ScreenListFind`, from 13 off).
 - **A loop entered at its body: `do`/`while`.** chunk_38's loops over
   the five bikes jump into the body and test the count at the top of the
   next pass: `i = 0; b = r->m_2E8; do { ...; b++; } while (++i < 5);`
@@ -2163,7 +2163,7 @@ as its own statement each tie a different pair (chunk_63's
   `addiu -4`); the original's `addiu -1` before the `sll` is an inline
   taking the base and the index (`OtAt52(u_long *ot, int z) { return ot +
   z; }`): the argument is computed whole before the inline scales it.
-  chunk_52's `func_800798FC`. A `(int)(a + b - 1U)` does the same, but
+  chunk_52's `DisplayDrawArea`. A `(int)(a + b - 1U)` does the same, but
   says nothing.
 - **`x - (y + c)` kept whole: a narrowing cast.** fold rewrites `ch -
   (punct + 0x1F)` as `ch - 0x1F - punct` before the RTL is made; the
@@ -3115,7 +3115,7 @@ as its own statement each tie a different pair (chunk_63's
   arguments than the definition leaves out a value the original passes.
   The near-miss then reads as "a value in `$a1` where we have another
   register" or "the original loads a field we never use". This was the
-  case for chunk_52's `func_80079438` (`PacketsSet` takes the buffer's
+  case for chunk_52's `DisplayBeginFrame` (`PacketsSet` takes the buffer's
   size too) and chunk_34's `func_80056F64` (`func_80053198` takes the
   bike's index). Both matched once the argument was declared and passed.
   A sweep of every chunk's prototypes against the definitions' parameter
@@ -3183,7 +3183,7 @@ as its own statement each tie a different pair (chunk_63's
   sw; li $v0, 14; sw; ...`), and GCC loads the next one early into another,
   store them through one variable reassigned each time (`v = 6; o->a = v;
   v = 14; o->b = v;`): its reassignments keep the scheduler from hoisting
-  the next load (chunk_51's `func_80079124`).
+  the next load (chunk_51's `DisplayDefaults`).
 - **`delete[]`, not `__builtin_vec_delete`.** Freeing arrays one after
   another, chunk_28's `func_800497AC` matched with `delete[] (u8 *)p`;
   calling `__builtin_vec_delete(p)` directly put the reloaded pointer
@@ -4370,7 +4370,7 @@ in a variable of its own (`int h = l->m_14 << 14; zsf3 = num / ((l->m_14 <<
 15) + h);`, as chunk_52b's matched `func_8007A198`). A `* 0x1800` that
 GCC builds as `(x * 3) << 11` where the original has `sll 12`, `sll 11`,
 `addu` is the same pattern: `int h = p->m_14 << 11; a = num / ((p->m_14 <<
-12) + h);` (chunk_58's `func_80085284`, from chunk_52's `func_800798FC`;
+12) + h);` (chunk_58's `func_80085284`, from chunk_52's `DisplayDrawArea`;
 written as one sum of two shifts or products GCC folds it back). chunk_04's
 `func_8001B15C` got a sum's `$v0` the same way: `int gy = g->m_y >> 8;
 out->vy = (y << 5) + gy;` (11 to 6 aligned). chunk_07's `func_8001F7E4`
@@ -4493,7 +4493,7 @@ The last is the common case. chunk_39's `func_80060410` (matched as
 written) tests its pointer parameter on entry and computes a division
 by a constant: the constant's `lui` takes `$a1` in the branch's delay
 slot, so the parameter is copied to `$t1` at the entry. chunk_52's
-`func_800798FC` copies two parameters to `$t2` and `$t1` while
+`DisplayDrawArea` copies two parameters to `$t2` and `$t1` while
 `gDrawBuffer`'s load takes `$a1`. So look for the value that sits in the
 parameter's register in the original while the parameter is live, and
 get that value computed there (statement order, a local, the right
@@ -4840,7 +4840,7 @@ position count: group 4aa's `func_80080040` (226 built to the
 original's 225, 141 off to 64), `func_80081FE0` (293 to 290: the next
 call's argument loads stayed below a struct copy), `func_80081A78`
 (281 to 276: a loop's increments left their load delays) and
-`func_800798FC` (124 to 122: the tails merged). The aligned count can
+`DisplayDrawArea` (124 to 122: the tails merged). The aligned count can
 rise a little as the registers the `do`s bought go.
 
 **Preferences and global alloc's first pass: move the pseudo to local
@@ -5626,7 +5626,7 @@ two (or two merged into one).
   addu $a2, $v1, $s4`) and GCC adds the field's offset to the index first,
   return the array from an inline accessor: `Picks29(g) + i` (chunk_29's
   `func_8004C1BC`).
-- **A call's arguments read into locals in order.** `func_80079848`
+- **A call's arguments read into locals in order.** `DisplayDrawAreas`
   (chunk_52) matched once the four fields passed to a call were read into
   locals first; read in the call's argument list, GCC loaded the stack
   argument first, and hoisted a global's `%hi` out of the loop into a saved
@@ -5701,7 +5701,7 @@ two (or two merged into one).
   A plain `int` local does it too: chunk_57's `func_8008350C` has
   `t->m_58[i] -= D_800D6100;` (short minus a global int) as `lhu`, and
   `int d = D_800D6100; t->m_58[i] -= d;` as the original's `lw`.
-- **A result variable set at the top.** chunk_52's `func_800794E8` ends
+- **A result variable set at the top.** chunk_52's `DisplayClear` ends
   with `return 1`; it matched as `int ok = 1;` at the top and `return
   ok;` (the permuter). The constant is then set before the calls and kept
   in a saved register, as in the original.

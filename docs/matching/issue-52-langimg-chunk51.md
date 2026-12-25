@@ -1,8 +1,8 @@
 # The game's chunk_51: buffered objects and their parts (#52)
 
 C++ classes of the race's objects: one with a buffer at 0x28 and a part
-at 0x30 (its vtable at 0x68, `D_800C8884`), a subclass of it
-(`D_800B77E0`) made for mode 6, another with a vtable at 0x34
+at 0x30 (its vtable at 0x68, `gDisplayBaseVtable`), a subclass of it
+(`gDisplayVtable`) made for mode 6, another with a vtable at 0x34
 (`D_800C8824`), an object's motion and matrices, a one-slot table with
 its users, and stubs. One file, `src/langimg/chunk_51.cpp`,
 0x800773E8-0x800792DC.
@@ -16,7 +16,7 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
 
 ## Notes
 
-- **A result set after a call** again (chunk_23): `func_80078B10`'s
+- **A result set after a call** again (chunk_23): `DisplayBaseBeginFrame`'s
   result is 0 only after the first call, `int ok = f(); int r = 0; if
   (ok) r = ...;`.
 - **A field's object read once for two stores.** `func_80078E00` stores
@@ -30,7 +30,7 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
 - **The one-slot table.** `func_80078F10`, `func_80078F5C` and
   `func_80078F90` loop over an array of one: GCC still emits the loops,
   counting down in the first.
-- `func_80079078`, the subclass's constructor, holds an unreachable
+- `DisplayInit`, the subclass's constructor, holds an unreachable
   exception-cleanup block (`func_800A63D4`, `func_800A63DC`) that
   `-fno-exceptions` doesn't emit; it stayed asm (matched later with
   `-fexceptions`, below).
@@ -38,8 +38,8 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
 The functions still asm are 46 to 160 instructions:
 `func_8007759C`, `func_800776F0`, `func_80077844`, `func_8007792C`,
 `func_80077BE4`, `func_80077EE0`, `func_80078280`, `func_80078458`,
-`func_8007857C`, `func_80078CEC` (the GTE's offsets), `func_80079078`,
-`func_80079174`. Parked: `func_80079124` (a reset: the constants'
+`func_8007857C`, `DisplayBaseSelectScreen` (the GTE's offsets), `DisplayInit`,
+`DisplaySetup`. Parked: `DisplayDefaults` (a reset: the constants'
 registers, 6 off) and `func_800783A8` (a motion set from a table: the
 stack argument's load scheduled earlier, 26 off).
 
@@ -50,15 +50,15 @@ stack argument's load scheduled earlier, 26 off).
 
 ## Third pass
 
-- `func_80079124` (the settings' defaults) matches: its constants go through
+- `DisplayDefaults` (the settings' defaults) matches: its constants go through
   one variable reused for each (`v = 6; o->m_08 = v; v = 14; ...`). With
   separate constants the scheduler loaded the second before the first's
   store; one variable's reassignments keep each load just before its
   store, in the same register, as the original's.
-- `func_80079174` (the display set up for w by h: two drawing and two
+- `DisplaySetup` (the display set up for w by h: two drawing and two
   display buffers, interlaced above 256 lines) matches as written, the
   object's 0x6C to 0x14C now `DRAWENV m_draw[2]` and `DISPENV m_disp[2]`.
-  It calls chunk_52's `func_800793C0` with the object, which that function
+  It calls chunk_52's `DisplaySetCallbacks` with the object, which that function
   doesn't use.
 - `func_8007759C` (still asm) contains the same loop as the parked
   `func_80077844` (the mesh's points), with the same pointers walked.
@@ -87,7 +87,7 @@ stack argument's load scheduled earlier, 26 off).
 
 ## Group 3
 
-- **`func_80078CEC`** (the list's current screen made the one drawn to: the
+- **`DisplayBaseSelectScreen`** (the list's current screen made the one drawn to: the
   UI's screen and camera globals set, the GTE's offset to the screen's
   centre, `(x << 16) + (w << 15) + 0x8000`, and its projection distance;
   the screen or 0) matches. The camera is read from the screen before the
@@ -190,11 +190,11 @@ stack argument's load scheduled earlier, 26 off).
 
 ## Fifth wave, group 4: `-fexceptions`
 
-- **`func_80079078`** matches, as a C++ constructor (`F51c::F51c()`, derived
-  from `A51c`, whose constructor and destructor are `func_800789C4` and
-  `func_80078A34`) with the chunk built with `-fexceptions`. Its unreachable
+- **`DisplayInit`** matches, as a C++ constructor (`F51c::F51c()`, derived
+  from `A51c`, whose constructor and destructor are `DisplayBaseInit` and
+  `DisplayBaseDelete`) with the chunk built with `-fexceptions`. Its unreachable
   block is egcs's cleanup for a throw from the settings' call
-  (`func_80079124`): the base destroyed, `__throw` (`func_800A63D4`, empty in
+  (`DisplayDefaults`): the base destroyed, `__throw` (`func_800A63D4`, empty in
   chunk_74) to rethrow, `terminate` (`func_800A63DC`) if that throws. The
   exception table is the 8 words at the start of the game's `.text`
   (`text_table`: 0x8007908C to 0x800790A0 cleaned up at 0x800790B0, and

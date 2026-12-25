@@ -238,7 +238,7 @@ struct VtEntry33 {
     short m_index;
     void (*m_func)(void *self, int v);
 };
-extern DrawState33 *D_800C886C;
+extern DrawState33 *gDisplay;
 // The same vtable entry returning a screen (gScreen's kind)
 struct VtEntry33s {
     short m_delta;
@@ -737,7 +737,7 @@ void func_800544A8(Race33 *o) {
     }
     for (j = 0, c = o->m_BC, f = o->m_488; j < 2; c++, j++, f++) {
         if (*f & 1) {
-            DrawState33 *g = D_800C886C;
+            DrawState33 *g = gDisplay;
             ((int (*)(void *, int))g->m_68[14].m_func)((char *)g + g->m_68[14].m_delta, *c);
             Bike33 *b = o->m_378->m_2E8;
             int i;

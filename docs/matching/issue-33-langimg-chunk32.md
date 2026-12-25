@@ -214,7 +214,7 @@ only that flag gives (99 to 51 with the steps below). What it took:
   the original's `srl`/`andi` of the copy, with `fl >> 8` kept;
 - `func_80052720` called with the race (`$a0` set before it) through an
   asm-labelled alias;
-- `D_800C886C` read into a local before the `D_800D49A4 == 1` test (the
+- `gDisplay` read into a local before the `D_800D49A4 == 1` test (the
   original loads it into `$a1` before the branch).
 
 What's left: the second HUD block's flag (`c = 1` only in two-player
