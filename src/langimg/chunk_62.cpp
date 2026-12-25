@@ -1140,7 +1140,7 @@ static inline void Tr62(Vec62 *v) {
  * remaining points projected there, and last the model's own faces from
  * those.
  *
- * NON_MATCHING: 790 instructions where the original has 791, 256 differ
+ * NON_MATCHING: 790 instructions where the original has 791, 251 differ
  * aligned: a and the channel count are spilled where the original keeps
  * them in $s7 and $s4 (so reload's spills take saved registers), the
  * original spills the channel pointer (0x50) and reads it back for its part,
@@ -1156,7 +1156,7 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     Model62 *model;
     u8 *pts;
     u8 *proj;
-    int sh, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near;
+    int sh, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near, ln;
     Lens62 *l;
     Ot62 sub;
     Ot62 *s;
@@ -1164,6 +1164,7 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     u_long *p;
     int cnt;
     int len;
+    int c; // the division's constant, then the packet table (as func_8008F368)
 
     GTE_CFC2(zsf4, 30);
     do {
@@ -1191,15 +1192,14 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     size = MULSHIFT(model->m_20, 0x1199, 12);
     l = D_800C8864->m_13C;
     w = (scale >> 8) * l->m_14;
-    d = l->m_1C << 16;
-    do {
-        k = d / (w * 3);
-    } while (0);
-    s = &sub;
+    // The lens product, its quotients and the packet table as func_8008F368's
+    ln = l->m_1C << 16;
+    d = ln / (w * 3);
     bias -= 16;
-    k2 = d / (w * 4);
-    GTE_CTC2(k, 29);
-    GTE_CTC2(k2, 30);
+    ln = ln / (w * 4);
+    GTE_CTC2(d, 29);
+    GTE_CTC2(ln, 30);
+    s = &sub;
     GTE_SET_RT_V((MATRIX *)chans[*order].m_10);
     GTE_MTC2(0, 1);
     GTE_MTC2(0, 0);
@@ -1212,8 +1212,8 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     z0 = otz + bias;
     z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
     r = MULSHIFT(size, scale, 24);
-    k = 0x100000;
-    k /= (r * 2);
+    c = 0x100000;
+    k = c / (r * 2);
     k2 = 0x7FFF000 / (sz + r);
     if (k < k2) {
         k2 = k;
@@ -1229,13 +1229,10 @@ void func_8008E70C(Anim62 *a, MATRIX *m) {
     near = ((sz - r) * k) >> 12;
     s->m_08 = 0x100;
     s->m_0C = 0x80;
-    {
-        u_long *t = (u_long *)D_800C8C70;
-
-        s->m_00 = t;
-        D_800C8C70 = (u8 *)(t + 0x200);
-        ClearOTagR(t, 0x200);
-    }
+    c = (int)D_800C8C70;
+    s->m_00 = (u_long *)c;
+    D_800C8C70 = (u8 *)((u_long *)c + 0x200);
+    ClearOTagR((u_long *)c, 0x200);
     e = D_800CBDC0 + z0;
     *s->m_00 = *e;
     *e = (u_long)(s->m_00 + 0x1FF) & 0xFFFFFF;

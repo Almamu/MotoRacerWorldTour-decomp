@@ -311,14 +311,12 @@ static inline void Tr63(Vec63 *v) {
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.
  *
- * NON_MATCHING: the size and the frame are the original's, 17 of 643
- * instructions differ aligned, all in the top block: the scratchpad's base
- * in $t0 for $a1 and the values around it one register off (a->m_00, sh,
- * pts, last - 1), s's address set after the ctc2s (bias -= 12 is then
- * between them, as the original's; with both before, the registers move),
- * and the packet table's 0x100 stored before D_800C8C70's load (sched1
- * sinks a load into a variable set once below the stores; see
- * docs/matching_techniques.md). */
+ * NON_MATCHING: the size and the frame are the original's, 14 of 643
+ * instructions differ aligned, all in the top block: a->m_00 in $v0 for
+ * $a0, pts and last - 1 in each other's reload registers ($t8/$t5) and the
+ * block's loads and stores in another order, and s's address set after the
+ * ctc2s (bias -= 12 is then between them, as the original's; with both
+ * before, the lens product and bias move one register). */
 void func_8008F368(Anim63 *a, MATRIX *m) {
     Pt63 *pts;
     int zsf3, zsf4;
@@ -339,6 +337,10 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     u_long *e;
     u_long *p;
     int cnt;
+    // The division's constant, then the packet table: set twice, so sched1
+    // keeps D_800C8C70's load above the table's stores (a value set once is
+    // sunk to its first use), and dead across the call, so it keeps $a0
+    int c;
     int nf;
     Face63 *f;
 
@@ -357,16 +359,18 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     chans = a->m_08;
     order = model->m_24;
     g = model->m_70;
-    spad = (u8 *)0x1F800000;
+    // sh first, the scratchpad's base after ng: the base then takes $a1 and
+    // sh $a2, as the original's
+    sh = model->m_1C;
     ng = model->m_6C;
     do {
         last = ng;
     } while (0);
     last -= 1;
+    spad = (u8 *)0x1F800000;
     i = a->m_00 + last;
-    sh = model->m_1C;
-    *(int *)(spad + 0x3F0) = a->m_28 | 0x24000000;
     pts = model->m_14;
+    *(int *)(spad + 0x3F0) = a->m_28 | 0x24000000;
     // The scale computed here and copied into its own variable where it's
     // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
     // scale lives past the depth clamp's branches.
@@ -403,11 +407,8 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     z0 = otz + bias;
     z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
     r = MULSHIFT(size, scale, 24);
-    {
-        int c = 0x100000; // its own register ($a0), not k's
-
-        k = c / (r * 2);
-    }
+    c = 0x100000;
+    k = c / (r * 2);
     k2 = 0x7FFF000 / (sz + r);
     if (k < k2) {
         k2 = k;
@@ -423,13 +424,10 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     near = ((sz - r) * k) >> 12;
     s->m_08 = 0x100;
     s->m_0C = 0x80;
-    {
-        u_long *t = (u_long *)D_800C8C70;
-
-        s->m_00 = t;
-        D_800C8C70 = (u8 *)(t + 0x200);
-        ClearOTagR(t, 0x200);
-    }
+    c = (int)D_800C8C70;
+    s->m_00 = (u_long *)c;
+    D_800C8C70 = (u8 *)((u_long *)c + 0x200);
+    ClearOTagR((u_long *)c, 0x200);
     e = D_800CBDC0 + z0;
     *s->m_00 = *e;
     *e = (u_long)(s->m_00 + 0x1FF) & 0xFFFFFF;
@@ -679,10 +677,12 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", func_8008F368);
  * own texture over it.
  *
  * NON_MATCHING: the frame is the original's, 851 instructions where the
- * original has 849, 98 differ aligned. Left: m and the face loop's
+ * original has 849, 95 differ aligned. Left: m and the face loop's
  * 0x07000000 swap $s4/$s5, the scratchpad's stores at the top come out
  * in another order (the original keeps them in source order, the globals'
- * loads moved up), and func_8008F368's scale, divisions and depth sum. */
+ * loads moved up), and func_8008F368's s/bias order and depth sum. The
+ * lens product, its quotients and the packet table are func_8008F368's
+ * C (the two originals are the same there). */
 /* The scratchpad's words in the loops, read and written through a pointer
  * argument. As *(int *)0x1F8003DC the address is forced into a register when
  * the RTL is made, and -fmove-all-movables hoists it; through a variable
@@ -716,7 +716,7 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     u8 *spad;
     Grp63 *g;
     int i;
-    int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near;
+    int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near, ln;
     Lens63 *l;
     Ot63 sub;
     Ot63 *s;
@@ -724,6 +724,7 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     u_long *p;
     int nf;
     Face63 *f;
+    int c; // the division's constant, then the packet table (as func_8008F368)
 
     spad = (u8 *)0x1F800000;
     GTE_CFC2(zsf3, 29);
@@ -776,15 +777,14 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     l = D_800C8864->m_13C;
     scale = sc;
     w = (scale >> 8) * l->m_14;
-    d = l->m_1C << 16;
-    do {
-        k = d / (w * 3);
-    } while (0);
-    s = &sub;
+    // The lens product and its quotients as func_8008F368's
+    ln = l->m_1C << 16;
+    d = ln / (w * 3);
     bias -= 12;
-    GTE_CTC2(k, 29);
-    k2 = d / (w * 4);
-    GTE_CTC2(k2, 30);
+    ln = ln / (w * 4);
+    GTE_CTC2(d, 29);
+    GTE_CTC2(ln, 30);
+    s = &sub;
     GTE_SET_RT_V(m);
     GTE_MTC2(0, 0);
     GTE_MTC2(0, 1);
@@ -797,11 +797,8 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     z0 = otz + bias;
     z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
     r = MULSHIFT(size, scale, 24);
-    {
-        int c = 0x100000; // its own register ($a0), not k's
-
-        k = c / (r * 2);
-    }
+    c = 0x100000;
+    k = c / (r * 2);
     k2 = 0x7FFF000 / (sz + r);
     if (k < k2) {
         k2 = k;
@@ -817,13 +814,10 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     near = ((sz - r) * k) >> 12;
     s->m_08 = 0x100;
     s->m_0C = 0x80;
-    {
-        u_long *t = (u_long *)D_800C8C70;
-
-        s->m_00 = t;
-        D_800C8C70 = (u8 *)(t + 0x200);
-        ClearOTagR(t, 0x200);
-    }
+    c = (int)D_800C8C70;
+    s->m_00 = (u_long *)c;
+    D_800C8C70 = (u8 *)((u_long *)c + 0x200);
+    ClearOTagR((u_long *)c, 0x200);
     e = D_800CBDC0 + z0;
     *s->m_00 = *e;
     *e = (u_long)(s->m_00 + 0x1FF) & 0xFFFFFF;

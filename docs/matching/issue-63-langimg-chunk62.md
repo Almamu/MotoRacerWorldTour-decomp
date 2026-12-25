@@ -377,3 +377,12 @@ draft's) is 64.
   where the original keeps them in `$s7` and `$s4`, so `$s7` is free and
   reload takes saved registers (`$s5`, `$s7`) for its spills where the
   original's are `$t9`/`$s7`; the points pointer is in `$s4` for `$s5`.
+
+## Group 4aj: func_8008F368's top block
+
+`func_8008E70C` 256 to 251 aligned, still parked: the lens product in a
+variable of its own with the second quotient back in it, the first in
+`d`, `s = &sub` after the `ctc2`s, and the division's constant `c` reused
+for `D_800C8C70`'s load (set twice, so sched1 keeps the load above the
+packet table's stores), all as chunk_63's `func_8008F368` (its group 4aj).
+Each alone gives 253-254.
