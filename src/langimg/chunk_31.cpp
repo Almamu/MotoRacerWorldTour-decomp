@@ -1,15 +1,11 @@
 #include "common.h"
 #include "mulshift.h"
 #include "langimg/display.h"
+#include "langimg/vecmath.h"
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
 
 extern "C" {
-struct Vec31 {
-    int x;
-    int y;
-    int z;
-};
 // Four shorts, 2-aligned
 struct SVec31 {
     short x;
@@ -32,7 +28,7 @@ struct Def31 {
     u8 m_45[0xB];
     VtEntry31 *m_50;
     u8 m_54[0x10];
-    Vec31 m_64;
+    Vector3 m_64;
     SVec31 m_70;
     u8 m_78[0x1A8];
     void *m_220[5];
@@ -41,11 +37,6 @@ struct Def31 {
 #define VDELETE31(p) \
     ((void (*)(void *, int))(p)->m_50[1].m_func)((char *)(p) + (p)->m_50[1].m_delta, 3)
 // A matrix: 3x3 shorts and a translation
-struct Mat31 {
-    short m[3][3];
-    short pad;
-    Vec31 t;
-};
 // A bike, 0x568 bytes
 struct Bike31 {
     int m_00; // flags; bits 1-5: a mode
@@ -81,7 +72,7 @@ struct Bike31 {
     u8 m_3C8[0x178];
     int m_540;
     int m_544;
-    Vec31 m_548;
+    Vector3 m_548;
     SVec31 m_554;
     int m_55C;
     int m_560;
@@ -179,17 +170,17 @@ void func_8005044C(Trk31 *t, Mob31 *o, Seg31 *s, int d);
 Def31 *func_800508B4(void *a, const char *name, int kind);
 Def31 *func_80064340(void *p);
 Def31 *func_80024064(void *p);
-void func_80016144(Def31 *o, Vec31 *v, SVec31 *r, int a);
-void func_80016268(Def31 *o, SVec31 *r, Vec31 *v);
+void func_80016144(Def31 *o, Vector3 *v, SVec31 *r, int a);
+void func_80016268(Def31 *o, SVec31 *r, Vector3 *v);
 void *func_8001A62C(void *p);
 // CName::Set(const char *)
 void CName_Set31(Def31 *o, const char *s) asm("Set__5CNamePCc");
 // What func_8004F6C8 sets a matrix from
 struct Pos31 {
     u8 m_00[0x20];
-    Mat31 m_20;
+    MATRIX m_20;
     u8 m_40[0xB8];
-    Vec31 m_F8;
+    Vector3 m_F8;
 };
 // The object a vtable call returns
 struct Got31 {
@@ -219,7 +210,6 @@ extern int D_800C8868;
 extern int *D_800C9EF0;
 extern Ent31 *D_800C9EE0;
 extern int D_800D5FAC; // a table of 5
-void MatRotation(void *a, int x, int y, int z);
 int func_80050EBC(int k);
 void func_80033E4C(int a, Bike31 *b);
 void func_800505BC(Run31 *r);
@@ -241,7 +231,7 @@ void func_80050850(Run31 *r, int load);
 void func_8005148C(Bike31 *b, int v);
 void func_800788D8(Pos31 *p);
 void func_8007857C(Pos31 *p);
-void func_8001DA44(void *a, Mat31 *m);
+void func_8001DA44(void *a, MATRIX *m);
 void func_80081EC8(void *p);
 int func_80050EBC(int k);
 void func_8004F6C8(Two31 *o, Pos31 *p, void *m);
@@ -258,16 +248,11 @@ struct Slot31 {
 extern Slot31 D_800D5E69;
 extern int D_800D5F68;
 struct Wk31;
-int func_8004F908(void *o, Vec31 *v, struct Wk31 *c, Vec31 *n);
-Vec31 *VecSub(Vec31 *v, Vec31 *a);
-int VecDotFix(Vec31 *a, Vec31 *b);
-Vec31 *VecMulToK(Vec31 *d, int k, Vec31 *s);
-Vec31 *VecDivTo(Vec31 *d, Vec31 *s, int k);
-Vec31 *VecAdd(Vec31 *v, Vec31 *a);
+int func_8004F908(void *o, Vector3 *v, struct Wk31 *c, Vector3 *n);
 // A model's animation: its channels (0x80 bytes each)
 struct Chan31 {
     u8 m_00[0x1C];
-    Vec31 m_1C; // its position
+    Vector3 m_1C; // its position
     u8 m_28[0x58];
 };
 struct Shape31 {
@@ -277,56 +262,45 @@ struct Shape31 {
 // A bike's model and its box
 struct Box31 {
     u8 m_00[0x13C];
-    Vec31 m_13C; // the box's lowest corner
-    Vec31 m_148; // the highest
+    Vector3 m_13C; // the box's lowest corner
+    Vector3 m_148; // the highest
     u8 m_154[0x150];
-    Mat31 m_2A4;
+    MATRIX m_2A4;
     u8 m_2C4[0x68];
     Shape31 *m_32C;
     Chan31 *m_330;
 };
 extern short
     D_800C6724; // the channels at the box's corners (eight; a scalar for its address in one register)
-Vec31 *VecSubTo(Vec31 *d, Vec31 *a, Vec31 *b);
-Vec31 *VecRotate(Mat31 *m, Vec31 *v, Vec31 *out);
-void VecNormalize(Vec31 *v);
-Vec31 *VecCross(Vec31 *out, Vec31 *a, Vec31 *b);
-Vec31 *VecShrTo(Vec31 *out, Vec31 *in, int shift);
-Mat31 *MatInverse(Mat31 *d, Mat31 *s);
-Mat31 *MatMul(Mat31 *a, Mat31 *b, Mat31 *out);
-void VecRotateGte(Vec31 *in, Vec31 *out);
-Vec31 *VecShl(Vec31 *v, int shift);
-void VecMin(Vec31 *lo, Vec31 *v);
-void VecMax(Vec31 *hi, Vec31 *v);
-void func_8005114C(Box31 *o, Mat31 *out, int pad);
-int func_8004F83C(void *o, Vec31 *v, int c);
+void func_8005114C(Box31 *o, MATRIX *out, int pad);
+int func_8004F83C(void *o, Vector3 *v, int c);
 void func_800507B0(Run31 *r);
 }
 
 // A matrix's translation set, all three loads first
-static inline void SetTrans31(Mat31 *m, Vec31 *v) {
-    int x = v->x;
-    int y = v->y;
-    int z = v->z;
+static inline void SetTrans31(MATRIX *m, Vector3 *v) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
 
-    m->t.x = x;
-    m->t.y = y;
-    m->t.z = z;
+    m->t[0] = x;
+    m->t[1] = y;
+    m->t[2] = z;
 }
 
-static inline void VecCopyL31(Vec31 *d, Vec31 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 /* A matrix from p's rotation and position, passed to func_8001DA44. */
 void func_8004F6C8(Two31 *o, Pos31 *p, void *m) {
-    Mat31 t;
+    MATRIX t;
 
     func_800788D8(p);
     func_8007857C(p);
@@ -361,14 +335,14 @@ void func_8004F828(int a, int b) {
 }
 
 /* v moved by func_8004F908; when it hit (bit 1), pushed back out along the normal, flat. */
-int func_8004F83C(void *o, Vec31 *v, int c) {
-    Vec31 d;
-    Vec31 n;
-    Vec31 a;
-    Vec31 b;
-    Vec31 *pn = &n;
-    Vec31 *pa;
-    Vec31 *pb;
+int func_8004F83C(void *o, Vector3 *v, int c) {
+    Vector3 d;
+    Vector3 n;
+    Vector3 a;
+    Vector3 b;
+    Vector3 *pn = &n;
+    Vector3 *pa;
+    Vector3 *pb;
     int r;
 
     d = *v;
@@ -379,7 +353,7 @@ int func_8004F83C(void *o, Vec31 *v, int c) {
         pb = &b;
         VecMulToK(pb, VecDotFix(&d, pn), pn);
         VecDivTo(pa, pb, 0x1000);
-        a.y = 0;
+        a.vy = 0;
         VecAdd(v, pa);
     }
     return r;
@@ -389,8 +363,8 @@ int func_8004F83C(void *o, Vec31 *v, int c) {
 struct Wk31 {
     char *m_00;
     int m_04;
-    Vec31 m_08;
-    Vec31 m_14; // the cell's side plane hit
+    Vector3 m_08;
+    Vector3 m_14; // the cell's side plane hit
 
     Wk31() asm("func_8001A62C");
     // _._4Wk31, func_8001A63C (undefined_syms_manual.txt): with an asm label GCC 2.91 drops the
@@ -399,7 +373,7 @@ struct Wk31 {
 };
 // A point, with an empty constructor
 struct P31 {
-    Vec31 v;
+    Vector3 v;
 
     P31() {
     }
@@ -409,10 +383,9 @@ extern "C" {
 extern signed char D_800C66EC[], D_800C66ED, D_800C66EE[];
 extern signed char D_800C66FC;
 extern int D_800D5F38;
-int func_8001B350(Wk31 *w, Vec31 *v);
-int func_8001AFF4(char *g, Vec31 *v, int a);
-void func_80096E28(void *e, Vec31 *out, int shift);
-int VecLength64(Vec31 *v);
+int func_8001B350(Wk31 *w, Vector3 *v);
+int func_8001AFF4(char *g, Vector3 *v, int a);
+void func_80096E28(void *e, Vector3 *out, int shift);
 }
 
 static inline void WkCopy31(Wk31 *d, Wk31 *s) {
@@ -433,13 +406,13 @@ static inline void WkCopy31(Wk31 *d, Wk31 *s) {
  * move takes $t7-$t9 as spill registers, the original reloads everything through $t6), the
  * constant 1 tested (a pseudo that reload rematerialises), separate counters for the loops,
  * min and found declared in the second's block, the tables through three pointers. */
-int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
+int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     int hit[5];
     P31 pos[5];
     Wk31 w[5];
-    Vec31 best;
-    Vec31 d;
-    Vec31 t;
+    Vector3 best;
+    Vector3 d;
+    Vector3 t;
     int on;
     int r;
     int i;
@@ -464,9 +437,9 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
         do {
             VecCopyL31(&pos[i].v, v);
         } while (0);
-        pos[i].v.x += px[i * 3] << 8;
-        pos[i].v.y += py[i * 3] << 8;
-        pos[i].v.z += pz[i * 3] << 8;
+        pos[i].v.vx += px[i * 3] << 8;
+        pos[i].v.vy += py[i * 3] << 8;
+        pos[i].v.vz += pz[i * 3] << 8;
         WkCopy31(&w[i], c);
         k = func_8001B350(&w[i], &pos[i].v);
         hit[i] = k >= 0;
@@ -478,14 +451,14 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
         int h;
 
         do {
-            y = pos[0].v.y;
+            y = pos[0].v.vy;
         } while (0);
         h = func_8001AFF4(w[0].m_00, &w[0].m_08, 0);
         if (y < h) {
             do {
                 r = 1;
             } while (0);
-            v->y += h - y;
+            v->vy += h - y;
         }
     }
 
@@ -503,10 +476,10 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
                 do {
                     found = 1;
                 } while (0);
-                d.x = w[j].m_08.x - (px[j * 3] << 8);
-                d.y = v->y;
+                d.vx = w[j].m_08.vx - (px[j * 3] << 8);
+                d.vy = v->vy;
                 do {
-                    d.z = w[j].m_08.z - (oz << 8);
+                    d.vz = w[j].m_08.vz - (oz << 8);
                 } while (0);
                 VecSubTo(&t, &d, &c->m_08);
                 l = VecLength64(&t);
@@ -524,9 +497,9 @@ int func_8004F908(void *o, Vec31 *v, Wk31 *c, Vec31 *n) {
                 r |= 2;
             } while (0);
             do {
-                v->x = best.x;
+                v->vx = best.vx;
             } while (0);
-            v->z = best.z;
+            v->vz = best.vz;
         }
     }
     return r;
@@ -536,7 +509,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_8004F908);
 #endif
 
 void func_8004FE38(void *a, u8 *b, int c) {
-    func_8004F83C(a, (Vec31 *)(b + 0xF8), c);
+    func_8004F83C(a, (Vector3 *)(b + 0xF8), c);
 }
 
 void func_8004FE58(void *a, short *v) {
@@ -899,16 +872,16 @@ void func_80050850(Run31 *r, int load) {
     }
 }
 
-static inline void VecZero31(Vec31 *v) {
-    v->x = 0;
-    v->y = 0;
-    v->z = 0;
+static inline void VecZero31(Vector3 *v) {
+    v->vx = 0;
+    v->vy = 0;
+    v->vz = 0;
 }
 
 /* An object of a kind made, placed and named, with its five parts. */
 Def31 *func_800508B4(void *a, const char *name, int kind) {
     Def31 *o = 0;
-    Vec31 v;
+    Vector3 v;
     SVec31 r;
 
     VecZero31(&v);
@@ -1172,29 +1145,29 @@ void func_80051114(Bike31 *b) {
 
 // A vector turned by a matrix and moved by its translation, whose address is taken after the turn
 // (into *tr, for the caller's later uses)
-static inline void Turn31(Mat31 *r, Vec31 **tr, Vec31 *in, Vec31 *w, Vec31 *out) {
+static inline void Turn31(MATRIX *r, Vector3 **tr, Vector3 *in, Vector3 *w, Vector3 *out) {
     VecRotate(r, in, w);
-    *tr = &r->t;
+    *tr = (Vector3 *)r->t;
     VecAdd(w, *tr);
     VecCopyL31(out, w);
 }
 
-static inline void SetAll31(Vec31 *v, int k) {
-    v->x = v->y = v->z = k;
+static inline void SetAll31(Vector3 *v, int k) {
+    v->vx = v->vy = v->vz = k;
 }
 
 // The model's frame: the basis transposed, times its matrix
-static inline void Frame31(Mat31 *m, Mat31 *t, Mat31 *r, Mat31 *p, Vec31 *tr) {
+static inline void Frame31(MATRIX *m, MATRIX *t, MATRIX *r, MATRIX *p, Vector3 *tr) {
     MatInverse(t, m);
     MatMul(t, r, p);
-    VecRotateGte(tr, &p->t);
-    VecAdd(&p->t, &t->t);
+    VecRotateGte(tr, (Vector3 *)p->t);
+    VecAdd((Vector3 *)p->t, (Vector3 *)t->t);
 }
 
 // A corner put in the frame and added to the box
-static inline void Corner31(Vec31 *c, Mat31 *p, Vec31 *v, Vec31 *lo, Vec31 *hi) {
+static inline void Corner31(Vector3 *c, MATRIX *p, Vector3 *v, Vector3 *lo, Vector3 *hi) {
     VecRotate(p, c, v);
-    VecAdd(v, &p->t);
+    VecAdd(v, (Vector3 *)p->t);
     VecMin(lo, v);
     VecMax(hi, v);
 }
@@ -1203,46 +1176,46 @@ static inline void Corner31(Vec31 *c, Mat31 *p, Vec31 *v, Vec31 *lo, Vec31 *hi) 
  * out gets that frame. The corner table is a scalar for its address's one register ($s5), set
  * after the first call, and the translation's address is taken inside the first turn, after its
  * call, as the original's. */
-void func_8005114C(Box31 *o, Mat31 *out, int pad) {
+void func_8005114C(Box31 *o, MATRIX *out, int pad) {
     int unused[16];
     int i;
     short *id;
-    Mat31 r;
-    Vec31 *tr;
-    Vec31 u, w, x, v;
-    Mat31 m, p, t;
-    Vec31 *lo, *hi, *pw, *pv, *px;
-    Mat31 *pm;
+    MATRIX r;
+    Vector3 *tr;
+    Vector3 u, w, x, v;
+    MATRIX m, p, t;
+    Vector3 *lo, *hi, *pw, *pv, *px;
+    MATRIX *pm;
     int sh;
 
     r = o->m_2A4;
-    r.t.x = r.t.y = r.t.z = 0;
+    r.t[0] = r.t[1] = r.t[2] = 0;
     VecSubTo(&u, &o->m_330[10].m_1C, &o->m_330[3].m_1C);
     i = 0;
     id = &D_800C6724;
     Turn31(&r, &tr, &u, &w, &u);
-    u.y = 0;
+    u.vy = 0;
     VecNormalize(&u);
     pw = &w;
-    w.x = 0;
-    pw->y = 0x1000;
-    w.z = 0;
+    w.vx = 0;
+    pw->vy = 0x1000;
+    w.vz = 0;
     pv = &v;
     px = &x;
     VecCross(pv, &u, pw);
     VecShrTo(px, pv, 12);
-    m.m[0][0] = x.x;
-    m.m[0][1] = w.x;
-    m.m[0][2] = u.x;
-    m.m[1][0] = x.y;
-    m.m[1][1] = w.y;
-    m.m[1][2] = u.y;
-    m.m[2][0] = x.z;
-    m.m[2][1] = w.z;
-    m.m[2][2] = u.z;
-    m.t.x = 0;
-    m.t.y = 0;
-    m.t.z = 0;
+    m.m[0][0] = x.vx;
+    m.m[0][1] = w.vx;
+    m.m[0][2] = u.vx;
+    m.m[1][0] = x.vy;
+    m.m[1][1] = w.vy;
+    m.m[1][2] = u.vy;
+    m.m[2][0] = x.vz;
+    m.m[2][1] = w.vz;
+    m.m[2][2] = u.vz;
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = 0;
     Frame31(&m, &t, &r, &p, tr);
     lo = &o->m_13C;
     hi = &o->m_148;
@@ -1254,26 +1227,26 @@ void func_8005114C(Box31 *o, Mat31 *out, int pad) {
     *out = m;
     pm = &o->m_2A4;
     {
-        int tx = pm->t.x;
-        int ty = pm->t.y;
-        int tz = pm->t.z;
+        int tx = pm->t[0];
+        int ty = pm->t[1];
+        int tz = pm->t[2];
 
-        out->t.x = tx;
-        out->t.y = ty;
-        out->t.z = tz;
-        v.x = tx;
-        v.y = ty;
-        v.z = tz;
+        out->t[0] = tx;
+        out->t[1] = ty;
+        out->t[2] = tz;
+        v.vx = tx;
+        v.vy = ty;
+        v.vz = tz;
     }
     sh = 12 - o->m_32C->m_1C;
     VecShl(lo, sh);
     VecShl(hi, sh);
-    o->m_13C.x -= pad;
-    o->m_13C.y -= pad;
-    o->m_13C.z -= pad;
-    o->m_148.x += pad;
-    o->m_148.y += pad;
-    o->m_148.z += pad;
+    o->m_13C.vx -= pad;
+    o->m_13C.vy -= pad;
+    o->m_13C.vz -= pad;
+    o->m_148.vx += pad;
+    o->m_148.vy += pad;
+    o->m_148.vz += pad;
 }
 
 void func_8005148C(Bike31 *b, int v) {

@@ -1,29 +1,27 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/spadstack.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
 
 extern "C" {
-struct Vec35 {
-    int x, y, z;
-};
 struct Body35 {
     u8 m_00[8];
-    Vec35 m_08;
+    Vector3 m_08;
     u8 m_14[0x20];
     MATRIX *m_34; // its matrix
     u8 m_38[0x20];
     s8 m_58;
     s8 m_59;
     u8 m_5A[0xA];
-    Vec35 m_64; // its position
+    Vector3 m_64; // its position
     u8 m_70[8];
-    Vec35 m_78; // last frame's
+    Vector3 m_78; // last frame's
     u8 m_84[0x18];
-    Vec35 m_9C;
-    Vec35 m_A8;
+    Vector3 m_9C;
+    Vector3 m_A8;
     u8 m_B4[0x30];
     int m_E4;
     u8 m_E8[0x24];
@@ -31,9 +29,9 @@ struct Body35 {
     int m_110; // the engine's revs
     int m_114; // last frame's
     u8 m_118[4];
-    Vec35 m_11C; // its velocity
+    Vector3 m_11C; // its velocity
     u8 m_128[0x10];
-    Vec35 m_138;
+    Vector3 m_138;
     u8 m_144[6];
     s8 m_14A;
     s8 m_14B;
@@ -172,10 +170,10 @@ struct Obj35 {
     u8 m_00[0x20];
     MATRIX m_20;
     u8 m_40[0xAC];
-    Vec35 m_EC;
-    Vec35 m_F8;
+    Vector3 m_EC;
+    Vector3 m_F8;
     u8 m_104[0x18];
-    Vec35 m_11C;
+    Vector3 m_11C;
 };
 // A line of text (chunk_57's)
 struct Text35 {
@@ -258,11 +256,7 @@ struct Set35 {
 extern int D_800CBC94[];
 extern int D_800CBC94_s asm("D_800CBC94");
 Set35 *func_80078FC4(int *list, int s);
-Vec35 *VecRotate(MATRIX *m, Vec35 *v, Vec35 *out);
-Vec35 *VecAdd(Vec35 *v, Vec35 *a);
-Vec35 *VecSubTo(Vec35 *d, Vec35 *a, Vec35 *b);
-int VecLength(Vec35 *v);
-void func_8006F968(int i, Vec35 *pos, Vec35 *a, Vec35 *b, Vec35 *c);
+void func_8006F968(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
 void func_8006DFD8(int i, Obj35 *o);
 void func_8006F88C(int i, Bike35 *b, int d);
 void func_80057D14(Own35 *o, int all);
@@ -300,7 +294,7 @@ void func_800627C0(Bike35 *b, int i);
 void func_800736BC(Group35 *g, Bike35 *b);
 int func_800627D8(Bike35 *b);
 int func_800627E4(Bike35 *b);
-void func_80062828(Bike35 *b, Vec35 *p, Vec35 *v, Body35 *m);
+void func_80062828(Bike35 *b, Vector3 *p, Vector3 *v, Body35 *m);
 void func_80068900(Body35 *m, Cam35 *c);
 void func_80063A68(Body35 *m, Own35 *o);
 void func_8007356C(Group35 *g, Body35 *m, Cam35 *c);
@@ -315,7 +309,7 @@ void func_800297B4(Model35 *a, Model35 *b, int f);
 
 int func_80057B18(Own35 *o);
 void func_80057CF4(void *a);
-int func_80057FC4(Vec35 *a, Vec35 *b);
+int func_80057FC4(Vector3 *a, Vector3 *b);
 void func_80058364(void *x, Bike35 *a, Bike35 *b, int d);
 }
 
@@ -329,14 +323,14 @@ static inline Bike35 *Bike35At(Run35 *r, int k) {
     return b;
 }
 
-static inline void VecCopyL35(Vec35 *d, Vec35 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopyL35(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 // A bike back at the start, with racer n's times cleared
@@ -570,14 +564,14 @@ void func_80057CF4(void *a) {
     func_8006F7A0(a);
 }
 
-static inline void SetVec35(Vec35 *v, int x, int y, int z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
+static inline void SetVec35(Vector3 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
 }
 
 // A unit vector turned by the matrix and moved by its translation
-static inline void Axis35(MATRIX *m, Vec35 *tr, Vec35 *u, Vec35 *w, Vec35 *out) {
+static inline void Axis35(MATRIX *m, Vector3 *tr, Vector3 *u, Vector3 *w, Vector3 *out) {
     VecRotate(m, u, w);
     VecAdd(w, tr);
     VecCopyL35(out, w);
@@ -585,7 +579,7 @@ static inline void Axis35(MATRIX *m, Vec35 *tr, Vec35 *u, Vec35 *w, Vec35 *out) 
 
 // The matrix's translation through a pointer local declared in a block around the two axes:
 // the original spills it to a slot of its own after the matrix's and the first vector's (as
-// (Vec35 *)m.t GCC kept it as the matrix plus 0x14; declared at the loop's top, its slot came
+// (Vector3 *)m.t GCC kept it as the matrix plus 0x14; declared at the loop's top, its slot came
 // first).
 void func_80057D14(Own35 *o, int all) {
     int n = 1;
@@ -596,9 +590,9 @@ void func_80057D14(Own35 *o, int all) {
     }
     for (i = 0; i < n; i++) {
         Obj35 *ob = o->m_43C[i];
-        Vec35 pos, a, b, c;
+        Vector3 pos, a, b, c;
         MATRIX m;
-        Vec35 w, u, t;
+        Vector3 w, u, t;
 
         if (!ob) {
             continue;
@@ -608,7 +602,7 @@ void func_80057D14(Own35 *o, int all) {
         VecCopyL35(&a, &ob->m_EC);
         SetVec35(&u, 0, 0, 0x1000);
         {
-            Vec35 *tr = (Vec35 *)m.t;
+            Vector3 *tr = (Vector3 *)m.t;
 
             Axis35(&m, tr, &u, &w, &b);
             SetVec35(&t, 0, 0x1000, 0);
@@ -638,15 +632,15 @@ void func_80057D14(Own35 *o, int all) {
 // The squared distance between two vectors, each axis in 64ths and clamped to
 // 0x6882 so the sum can't overflow. dy's square in a variable of its own (t):
 // squared in place it took another register.
-int func_80057FC4(Vec35 *a, Vec35 *b) {
-    int dx = a->x;
-    int dy = a->y;
-    int dz = a->z;
+int func_80057FC4(Vector3 *a, Vector3 *b) {
+    int dx = a->vx;
+    int dy = a->vy;
+    int dz = a->vz;
     int r, t;
 
-    dx -= b->x;
-    dy -= b->y;
-    dz -= b->z;
+    dx -= b->vx;
+    dy -= b->vy;
+    dz -= b->vz;
 
     dx = IABS35(dx);
     dx >>= 6;
@@ -753,13 +747,12 @@ struct Pool35 {
     int m_00; // on
 };
 extern Pool35 *D_800C5E10; // the particles
-void func_8001F13C(Snd35 *s, int id, Vec35 *pos, Vec35 *vel, Vec35 *dir, int pitch);
+void func_8001F13C(Snd35 *s, int id, Vector3 *pos, Vector3 *vel, Vector3 *dir, int pitch);
 int func_80063A30(Body35 *m);
 void func_8005C5D8(MATRIX *m, SVECTOR *a);
-Vec35 *VecNegTo(Vec35 *d, Vec35 *s);
 int func_800B6318(void); // rand
-int func_80020868(Pool35 *p, MATRIX *m, Vec35 *pos, int c);
-int func_80020998(Pool35 *p, int h, MATRIX *m, Vec35 *pos, int c);
+int func_80020868(Pool35 *p, MATRIX *m, Vector3 *pos, int c);
+int func_80020998(Pool35 *p, int h, MATRIX *m, Vector3 *pos, int c);
 void func_800583BC(Own35 *o);
 }
 
@@ -769,29 +762,29 @@ void func_800583BC(Own35 *o);
  * kind's reload for the engine's table read sits after the table's lui where the original has it
  * before (the address is expanded before the index whatever the source's form: a pointer, an
  * inline, the index computed first, `*(T + kind)`). */
-void func_800997A4__ret(Vec35 *d, Vec35 *s) __asm__("VecNegTo");
+void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 // d: (0, 0, -0x1000) turned by e into r, plus r's translation (zeroed). The two turns take
 // their slots from two forms: the first block's r and e at 0x48 and 0x68 with z (0x70) the
 // inline's, which stays allocated, so the second block's r and z go to 0x80 and 0xA0.
-static inline void Rot35r(MATRIX *r, SVECTOR *e, Vec35 *d) {
-    Vec35 z;
+static inline void Rot35r(MATRIX *r, SVECTOR *e, Vector3 *d) {
+    Vector3 z;
 
     func_8005C5D8(r, e);
     r->t[0] = r->t[1] = r->t[2] = 0;
     SetVec35(&z, 0, 0, -0x1000);
     VecRotate(r, &z, d);
-    VecAdd(d, (Vec35 *)r->t);
+    VecAdd(d, (Vector3 *)r->t);
 }
 // The same with r the inline's own (the second block's form)
-static inline void Rot35(SVECTOR *e, Vec35 *d) {
+static inline void Rot35(SVECTOR *e, Vector3 *d) {
     MATRIX r;
-    Vec35 z;
+    Vector3 z;
 
     func_8005C5D8(&r, e);
     r.t[0] = r.t[1] = r.t[2] = 0;
     SetVec35(&z, 0, 0, -0x1000);
     VecRotate(&r, &z, d);
-    VecAdd(d, (Vec35 *)r.t);
+    VecAdd(d, (Vector3 *)r.t);
 }
 // |x| as the original's sra, xor, subu (__builtin_abs branches)
 static inline int Abs35(int x) {
@@ -801,9 +794,9 @@ static inline int Abs35(int x) {
 }
 // A vector turned by m and moved by its translation. Through the inline the out address is
 // the argument itself, rebuilt at each call (addiu $a2/$a0, $sp, 0x38), not one register.
-static inline void Xform35(MATRIX *m, Vec35 *in, Vec35 *out) {
+static inline void Xform35(MATRIX *m, Vector3 *in, Vector3 *out) {
     VecRotate(m, in, out);
-    VecAdd(out, (Vec35 *)m->t);
+    VecAdd(out, (Vector3 *)m->t);
 }
 void func_800583BC(Own35 *o) {
     int i;
@@ -816,12 +809,12 @@ void func_800583BC(Own35 *o) {
         int f;
         int rev;
         int dr;
-        Vec35 *pos;
-        Vec35 *vel;
-        Vec35 *ang;
-        Vec35 a; // 0x18
-        Vec35 c; // 0x28
-        Vec35 d; // 0x38
+        Vector3 *pos;
+        Vector3 *vel;
+        Vector3 *ang;
+        Vector3 a; // 0x18
+        Vector3 c; // 0x28
+        Vector3 d; // 0x38
 
         if ((b->m_00 >> 6) & 1) {
             m = b->m_30;
@@ -843,7 +836,7 @@ void func_800583BC(Own35 *o) {
             f = m->m_158;
             SetVec35(&c, 0, 0, 0x1800);
             VecRotate(mat, &c, &a);
-            VecAdd(&a, (Vec35 *)mat->t);
+            VecAdd(&a, (Vector3 *)mat->t);
             {
                 MATRIX r;
                 SVECTOR e;
@@ -861,7 +854,7 @@ void func_800583BC(Own35 *o) {
             ang = &m->m_138;
             // dr before the call, as the original (its subu in the call's delay slot)
             dr = rev - m->m_114;
-            func_800997A4__ret(&d, ang);
+            VecNegToV(&d, ang);
             VecCopyL35(&c, &d);
             pos = &m->m_9C;
             vel = &m->m_A8;
@@ -911,7 +904,7 @@ void func_800583BC(Own35 *o) {
                         MATRIX *mm = m->m_34;
 
                         if (m->m_14B && b->m_538 != -1) {
-                            if (Abs35(pos->y - vel->y) >= 0x334) {
+                            if (Abs35(pos->vy - vel->vy) >= 0x334) {
                                 b->m_538 = -1;
                             } else {
                                 b->m_538 = func_80020998(pl, b->m_538, mm, pos, c);
@@ -926,8 +919,8 @@ void func_800583BC(Own35 *o) {
                 int s;
                 int g;
                 int v;
-                Vec35 h; // 0x48
-                Vec35 k; // 0x58
+                Vector3 h; // 0x48
+                Vector3 k; // 0x58
                 int top;
 
                 // m_E4 read before s's clamp into its own value: the subtraction on both
@@ -969,7 +962,7 @@ void func_800583BC(Own35 *o) {
                 case 1:
                 case 2:
                 case 6:
-                    func_800997A4__ret(&k, ang);
+                    VecNegToV(&k, ang);
                     VecCopyL35(&h, &k);
                     if (g > 0x2000) {
                         func_8001F13C(&D_800CC698, 4, pos, vel, &h, s);

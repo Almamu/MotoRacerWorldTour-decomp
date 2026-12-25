@@ -186,7 +186,7 @@ tried (only `a, d, b` was better than before, 39 aligned).
 a saved register where ours rebuilds the stack address (16 such places,
 aligned): there the original holds each call's destination in a saved
 register set before an earlier call, and ours the source. In the `kind`
-arms (`VecMulToK(&a, 0x4650, &t)` ... `func_800998D0__ret(&at, &pos,
+arms (`VecMulToK(&a, 0x4650, &t)` ... `VecSubToV(&at, &pos,
 &b)`), `Vec30 *pat = &at;` at the arm's top, passed for `&at`, gives the
 original's `addiu $s2, $sp, 0x80` before the first call there (#706's
 pointer set before the previous call), but the arms' other registers swap

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/vecmath.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -571,8 +572,6 @@ extern int D_800D5EC4;
 extern int D_800CC698[];
 extern void *D_800C5E10;
 
-int func_80098CE4(void);
-void RandSeed(int a, int b);
 Sub36 *func_800460E4(void *a, int b, int c);
 void func_8006FE5C(int *a);
 void func_8005BDE4(Own36 *o);

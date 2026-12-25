@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-38-langimg-chunk37.md). */
@@ -288,7 +289,6 @@ void func_80086350(Cam37 *c, SVec37 *v);
 int func_80050E88(int i);
 void func_8006C8EC(int a, int b, int c);
 void func_80044D70(Own37 *o);
-void MatRotation(Own37 *o, int x, int y, int z);
 void func_8005C304(Own37 *o, u32 i);
 void func_8005B788(Own37 *o);
 void func_8005B8D0(Own37 *o, Bike37 *b, int n, int k);
@@ -748,7 +748,7 @@ void func_8005C594(void) {
 }
 
 void func_8005C5D8(Own37 *o, short *v) {
-    MatRotation(o, v[0], v[1], v[2]);
+    MatRotation((MATRIX *)o, v[0], v[1], v[2]);
 }
 
 void func_8005C608(void) {

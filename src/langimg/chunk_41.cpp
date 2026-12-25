@@ -1,5 +1,13 @@
 #include "common.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
+
+void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
+
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
+
+// Codegen: these match only declared void (their results unused;
+// vecmath.h returns the vector)
 
 /* An object on chunk_40's class (docs/matching/issue-42-langimg-chunk41.md) */
 
@@ -8,28 +16,18 @@ struct Kind41 {
     u8 m_00[4];
     s8 m_04;
 };
-struct Vec41 {
-    int x;
-    int y;
-    int z;
-};
 struct SVec41 {
     short x;
     short y;
     short z;
     short pad;
 };
-struct Mat41 {
-    short m[3][3];
-    short pad;
-    Vec41 t;
-};
 // A state: its kind, a value, two vectors
 struct St41 {
     Kind41 *m_00;
     int m_04;
-    Vec41 m_08;
-    Vec41 m_14;
+    Vector3 m_08;
+    Vector3 m_14;
 };
 struct Obj41 {
     u8 m_00[0x50];
@@ -44,7 +42,7 @@ struct Obj41 {
     int m_64[3];
     short m_70[3]; // the angles
     u8 m_76[2];
-    Vec41 m_78;
+    Vector3 m_78;
     u8 m_84[0x48];
     int m_CC;
     int m_D0; // an angle, in 2pi * 4096ths
@@ -61,14 +59,14 @@ struct Obj41 {
     u8 m_159[3];
     u32 m_15C; // up to 16
     int m_160; // two bits shifted in each time
-    Vec41 m_164;
+    Vector3 m_164;
     int m_170;
-    Vec41 m_174;
-    Vec41 m_180;
-    Vec41 m_18C;
+    Vector3 m_174;
+    Vector3 m_180;
+    Vector3 m_18C;
     int m_198;
-    Vec41 m_19C;
-    Vec41 m_1A8;
+    Vector3 m_19C;
+    Vector3 m_1A8;
     struct Bk41 *m_1B4; // the next bike on the track
     struct Bk41 *m_1B8; // the one before
     u8 m_1BC[0x38];
@@ -85,9 +83,9 @@ struct Obj41 {
     St41 *m_22C;
     St41 *m_230;
     u8 m_234[0x38];
-    Vec41 m_26C;
+    Vector3 m_26C;
     int m_278;
-    Vec41 m_27C;
+    Vector3 m_27C;
     u8 m_288[0x4];
     int m_28C;
     u8 m_290[0x4];
@@ -95,16 +93,16 @@ struct Obj41 {
     int m_298; // the angles, as ints
     int m_29C;
     int m_2A0;
-    struct Mat41 m_2A4;
-    struct Mat41 m_2C4;
-    Vec41 m_2E4;
-    Vec41 m_2F0;
-    Vec41 m_2FC;
+    struct MATRIX m_2A4;
+    struct MATRIX m_2C4;
+    Vector3 m_2E4;
+    Vector3 m_2F0;
+    Vector3 m_2FC;
     int m_308;
-    Vec41 m_30C;
-    Vec41 m_318;
+    Vector3 m_30C;
+    Vector3 m_318;
     int m_324;
-    Vec41 m_328;
+    Vector3 m_328;
     int m_334;
     int m_338, m_33C, m_340, m_344, m_348, m_34C, m_350, m_354, m_358;
     short m_35C;
@@ -116,7 +114,7 @@ struct Obj41 {
     u8 m_388[0x68];
     int m_3F0;
     int m_3F4, m_3F8, m_3FC, m_400;
-    Vec41 m_404;
+    Vector3 m_404;
     int m_410;
     u8 m_414[0xC];
     int m_420, m_424, m_428, m_42C;
@@ -139,17 +137,13 @@ void func_80063434(Obj41 *o, int v);
 int func_8006343C(Obj41 *o);
 void func_80063448(Obj41 *o, int v);
 int func_80063450(Obj41 *o);
-void func_8006347C(Obj41 *o, Vec41 v);
+void func_8006347C(Obj41 *o, Vector3 v);
 int func_80063A04(Obj41 *o);
 int func_80063A30(Obj41 *o);
 int func_80063A5C(Obj41 *o);
 void func_800643BC(Obj41 *o, int f);
 void func_80063848(Obj41 *d, Obj41 *s);
-void func_8006973C(Mat41 *m, SVec41 *a);
-Mat41 *MatMul(Mat41 *a, Mat41 *b, Mat41 *out); // a product, returns out
-void VecRotateGte(Vec41 *v, Vec41 *out);
-Vec41 *VecAdd(Vec41 *v, Vec41 *a); // v += a, returns v
-Vec41 *VecRotate(Mat41 *m, Vec41 *v, Vec41 *out);
+void func_8006973C(MATRIX *m, SVec41 *a);
 void func_800643E4(Obj41 *o);
 struct Mode41 {
     u8 m_00[0x3EC];
@@ -210,7 +204,7 @@ struct Cell41 {
 };
 // A point of a section (20 bytes): where, and its heading
 struct Pt41 {
-    Vec41 m_00;
+    Vector3 m_00;
     short m_0C[2];
     short m_10;
     short m_12;
@@ -232,7 +226,6 @@ extern int D_800CB46C, D_800CB470, D_800CB474;
 extern int D_800D5F30;
 extern int D_800D5F4C;
 void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k);
-void MatRotation(void *a, int x, int y, int z);
 Obj41 *func_80062E40(Obj41 *o); // the base's constructor, returning this
 void func_800643E4(Obj41 *o);
 void func_8006348C(Obj41 *o, int *a, int *b);
@@ -245,16 +238,10 @@ struct Grid41 {
     u8 m_00[4];
     Cel41 *m_04;
 };
-int func_8001A6AC(Grid41 *g, Vec41 *v, int a, int exact);
-int MathSqrt(int x); // a square root
-void VecAddTo(Vec41 *out, Vec41 *a, Vec41 *b);
+int func_8001A6AC(Grid41 *g, Vector3 *v, int a, int exact);
 void func_800634BC(Obj41 *o, Grid41 *g);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 extern int D_800CB448;
-void VecMul(Vec41 *v, int k);
-void VecShr(Vec41 *v, int shift);
-void VecSubTo(Vec41 *out, Vec41 *a, Vec41 *b);
-int VecLength(Vec41 *v);
 void func_800650F8(Obj41 *o, int *out, Tab41 *t);
 void func_800642D0(Obj41 *o);
 Obj41 *func_80064340(Obj41 *o);
@@ -285,7 +272,7 @@ int func_80063450(Obj41 *o) {
 // An empty method in two vtables: its vector, passed by value in $a1-$a3,
 // goes to its stack home (the stores are ordinary insns, so one fills the
 // jr delay slot). A varargs function saves $a0 too.
-void func_8006347C(Obj41 *o, Vec41 v) {
+void func_8006347C(Obj41 *o, Vector3 v) {
 }
 
 void func_8006348C(Obj41 *o, int *a, int *b) {
@@ -298,18 +285,18 @@ void func_8006348C(Obj41 *o, int *a, int *b) {
 }
 
 // A vector copied with all three loads first (chunk_47's VecCopyL)
-static inline void VecCopyL41(Vec41 *d, Vec41 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopyL41(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 // A turn about y alone, from r's heading made unit length (stored by columns)
-static inline void Yaw41(Mat41 *m, Mat41 *r) {
+static inline void Yaw41(MATRIX *m, MATRIX *r) {
     int a = r->m[0][2];
     int b = r->m[2][2];
     int l = MathSqrt(a * a + b * b);
@@ -328,19 +315,19 @@ static inline void Yaw41(Mat41 *m, Mat41 *r) {
     m->m[0][2] = a;
     m->m[1][2] = 0;
     m->m[2][2] = b;
-    m->t.z = 0;
-    m->t.y = 0;
-    m->t.x = 0;
+    m->t[2] = 0;
+    m->t[1] = 0;
+    m->t[0] = 0;
 }
 
-static inline void SetV41(Vec41 *v, int x, int y, int z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
+static inline void SetV41(Vector3 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
 }
 
 // The cell at p, or none
-static inline Kind41 *Cell41At(Grid41 *g, Vec41 *p) {
+static inline Kind41 *Cell41At(Grid41 *g, Vector3 *p) {
     Kind41 *c = 0;
     int k = func_8001A6AC(g, p, 0, 0);
 
@@ -351,7 +338,7 @@ static inline Kind41 *Cell41At(Grid41 *g, Vec41 *p) {
 }
 
 // A state given a new cell (the old one kept) and position
-static inline void Push41(St41 *s, Kind41 *c, Vec41 *p) {
+static inline void Push41(St41 *s, Kind41 *c, Vector3 *p) {
     Kind41 *old = s->m_00;
 
     s->m_00 = c;
@@ -361,44 +348,44 @@ static inline void Push41(St41 *s, Kind41 *c, Vec41 *p) {
 
 // A vector turned by m, and moved: one call each, so their address arguments are rebuilt
 // at each call (func_800634BC)
-static inline void Mul41(Mat41 *m, Vec41 *w, Vec41 *v) {
+static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
     VecRotate(m, w, v);
 }
-static inline void Add41(Vec41 *v, Vec41 *t) {
+static inline void Add41(Vector3 *v, Vector3 *t) {
     VecAdd(v, t);
 }
 /* The cells under the object and at 0x147A to either side, pushed into its states. The two
  * turns' calls are one-call inlines, so &v is built for each (its register born only at
  * VecAddTo), with &m.t taken between the first two calls and &out before the turn. */
 void func_800634BC(Obj41 *o, Grid41 *g) {
-    Vec41 p;
-    Mat41 m;
-    Mat41 r;
-    Vec41 out;
-    Vec41 v;
-    Vec41 w;
-    Vec41 w2;
+    Vector3 p;
+    MATRIX m;
+    MATRIX r;
+    Vector3 out;
+    Vector3 v;
+    Vector3 w;
+    Vector3 w2;
     Kind41 *c;
-    Vec41 *pos;
-    Vec41 *mt;
-    Vec41 *po;
+    Vector3 *pos;
+    Vector3 *mt;
+    Vector3 *po;
 
     o->m_61 = 0;
-    p = *(Vec41 *)o->m_64;
-    pos = (Vec41 *)o->m_64;
+    p = *(Vector3 *)o->m_64;
+    pos = (Vector3 *)o->m_64;
     c = Cell41At(g, &p);
     Push41(o->m_220, c, &p);
     func_80064310(&r, o->m_70);
-    r.t.z = 0;
-    r.t.y = 0;
-    r.t.x = 0;
+    r.t[2] = 0;
+    r.t[1] = 0;
+    r.t[0] = 0;
     Yaw41(&m, &r);
     po = &out;
     SetV41(&w, 0, 0, 0x147A);
     Mul41(&m, &w, &v);
-    mt = &m.t;
+    mt = (Vector3 *)m.t;
     Add41(&v, mt);
-    VecAddTo(po, pos, &v);
+    VecAddToV(po, pos, &v);
     VecCopyL41(&p, &out);
     c = Cell41At(g, &p);
     Push41(o->m_224, c, &p);
@@ -533,33 +520,26 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_41", func_80063A68);
 
 extern "C" {
 extern Game41 *gRace;
-void VecNormalize(Vec41 *v);
-Vec41 *VecMulTo(Vec41 *d, Vec41 *s, int k);
-Vec41 *VecSub(Vec41 *v, Vec41 *w);   // v -= w
-int VecDotFix(Vec41 *a, Vec41 *b);   // a dot product
-Vec41 *VecNegTo(Vec41 *d, Vec41 *s); // d = -s
-Vec41 *func_80022D20(Vec41 *out, Vec41 *in);
-void VecShrTo(Vec41 *d, Vec41 *s, int k);
-Vec41 *VecMulFix(Vec41 *v, int a);
+Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
 }
 
 // A vector copied field by field
-static inline void VecCopy41(Vec41 *d, Vec41 *s) {
-    d->x = s->x;
-    d->y = s->y;
-    d->z = s->z;
+static inline void VecCopy41(Vector3 *d, Vector3 *s) {
+    d->vx = s->vx;
+    d->vy = s->vy;
+    d->vz = s->vz;
 }
 
 /* Another bike close by (at pos, heading dir, at speed a, d along the track): this one's push
  * away from it and its speed limit behind it. */
 void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, int d) {
-    Vec41 dn, w, u, d2, v, r, t, e, n, side, f, h, x, g;
-    Vec41 *pos = (Vec41 *)pos_p;
-    Vec41 *dir = (Vec41 *)dir_p;
+    Vector3 dn, w, u, d2, v, r, t, e, n, side, f, h, x, g;
+    Vector3 *pos = (Vector3 *)pos_p;
+    Vector3 *dir = (Vector3 *)dir_p;
     int dot, sa, sp, len, s1, flag, lim, hi, lo;
-    Vec41 *dst;
-    Vec41 *pw;
-    Vec41 *pu;
+    Vector3 *dst;
+    Vector3 *pw;
+    Vector3 *pu;
 
     if (o->m_54->m_30->m_59) {
         return;
@@ -568,21 +548,21 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     sa = a;
     sp = o->m_10C;
     VecNormalize(&dn);
-    w = *(Vec41 *)o->m_64;
+    w = *(Vector3 *)o->m_64;
     pu = &u;
     VecMulTo(&d2, &dn, 2);
-    VecAddTo(&u, pos, &d2);
+    VecAddToV(&u, pos, &d2);
     VecSub(&w, &u);
-    w.y = 0;
+    w.vy = 0;
     if (d < 0) {
-        w.x = -w.x;
-        w.z = -w.z;
+        w.vx = -w.vx;
+        w.vz = -w.vz;
     }
-    u = *(Vec41 *)o->m_11C;
-    u.y = 0;
+    u = *(Vector3 *)o->m_11C;
+    u.vy = 0;
     v = *dir;
-    v.y = 0;
-    VecSubTo(&r, (Vec41 *)o->m_64, pos);
+    v.vy = 0;
+    VecSubTo(&r, (Vector3 *)o->m_64, pos);
     VecSubTo(&t, &v, &u);
     dot = VecDotFix(&r, &t);
     VecDotFix(pu, &w);
@@ -659,19 +639,19 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
     VecNormalize(pw);
     VecMul(pw, s1);
     VecShr(pw, 12);
-    w.y = 0;
-    h.x = u.z;
-    h.y = 0;
-    h.z = -u.x;
+    w.vy = 0;
+    h.vx = u.vz;
+    h.vy = 0;
+    h.vz = -u.vx;
     if (VecDotFix(&h, pw) > 0) {
         dst = &o->m_180;
     } else {
         dst = &o->m_18C;
     }
     if (other && a >= sp + 0x800) {
-        VecShrTo(&h, pw, 2);
+        VecShrToV(&h, pw, 2);
         VecAdd(&o->m_174, &h);
-        VecShrTo(&h, pw, 2);
+        VecShrToV(&h, pw, 2);
         VecAdd(dst, &h);
     } else {
         VecAdd(&o->m_174, pw);
@@ -691,9 +671,9 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
         int c = VecDotFix(&e, &w);
 
         if (sa && c < 0) {
-            Vec41 *q;
+            Vector3 *q;
             int l;
-            Vec41 *px;
+            Vector3 *px;
 
             h = v;
             VecNormalize(&h);
@@ -704,12 +684,12 @@ void func_80063C60(Obj41 *o, int *pos_p, u8 *dir_p, int a, int k, Obj41 *other, 
             VecShr(q, 8);
             px = &x;
             VecNegTo(&g, &u);
-            VecAddTo(px, &g, q);
+            VecAddToV(px, &g, q);
             VecCopyL41(q, &x);
             if (lo < len) {
                 VecMulFix(q, ((hi - len) << 12) / (hi - lo));
             }
-            VecShrTo(px, q, 4);
+            VecShrToV(px, q, 4);
             VecCopy41(&o->m_1A8, &x);
         }
     }
@@ -767,45 +747,45 @@ static inline void SetSVec41(SVec41 *v, int x, int y, int z) {
     v->z = z;
 }
 
-static inline void SetVec41(Vec41 *v, int x, int y, int z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
+static inline void SetVec41(Vector3 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
 }
 
 // A matrix's translation set, all three loads first
-static inline void SetTrans41(Mat41 *m, Vec41 *v) {
-    int x = v->x;
-    int y = v->y;
-    int z = v->z;
+static inline void SetTrans41(MATRIX *m, Vector3 *v) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
 
-    m->t.x = x;
-    m->t.y = y;
-    m->t.z = z;
+    m->t[0] = x;
+    m->t[1] = y;
+    m->t[2] = z;
 }
 
 // A rotation matrix from three angles, its translation cleared
-static inline void Rot41(Mat41 *m, SVec41 *a, int x, int y, int z) {
+static inline void Rot41(MATRIX *m, SVec41 *a, int x, int y, int z) {
     SetSVec41(a, x, y, z);
     func_8006973C(m, a);
-    m->t.z = 0;
-    m->t.y = 0;
-    m->t.x = 0;
+    m->t[2] = 0;
+    m->t[1] = 0;
+    m->t[0] = 0;
 }
 
 // A matrix's translation
-static inline Vec41 *MatTrans41(Mat41 *m) {
-    return &m->t;
+static inline Vector3 *MatTrans41(MATRIX *m) {
+    return (Vector3 *)m->t;
 }
 
 static inline void Angles41(Obj41 *o) {
-    Mat41 m1;
-    Mat41 m2;
-    Mat41 m3;
+    MATRIX m1;
+    MATRIX m2;
+    MATRIX m3;
     SVec41 a;
-    Mat41 m4;
+    MATRIX m4;
     SVec41 b;
-    Mat41 m5;
+    MATRIX m5;
     SVec41 c;
     short *p = o->m_70;
 
@@ -815,12 +795,12 @@ static inline void Angles41(Obj41 *o) {
     Rot41(&m3, &a, 0, o->m_29C, 0);
     Rot41(&m4, &b, -o->m_298, 0, 0);
     MatMul(&m3, &m4, &m2);
-    VecRotateGte(&m4.t, &m2.t);
-    VecAdd(MatTrans41(&m2), &m3.t);
+    VecRotateGte((Vector3 *)m4.t, (Vector3 *)m2.t);
+    VecAdd(MatTrans41(&m2), (Vector3 *)m3.t);
     Rot41(&m5, &c, 0, 0, -o->m_2A0);
     MatMul(&m2, &m5, &m1);
-    VecRotateGte(&m5.t, &m1.t);
-    VecAdd(&m1.t, MatTrans41(&m2));
+    VecRotateGte((Vector3 *)m5.t, (Vector3 *)m1.t);
+    VecAdd((Vector3 *)m1.t, MatTrans41(&m2));
     o->m_2A4 = m1;
 }
 
@@ -828,22 +808,22 @@ static inline void Angles41(Obj41 *o) {
 void func_800643E4(Obj41 *o) {
     Angles41(o);
     {
-        Vec41 out;
-        Vec41 v;
-        Mat41 *m = &o->m_2A4;
-        Vec41 *po = &out;
+        Vector3 out;
+        Vector3 v;
+        MATRIX *m = &o->m_2A4;
+        Vector3 *po = &out;
 
         SetVec41(&v, 0, 0, 0x1000);
         VecRotate(m, &v, po);
         VecAdd(po, MatTrans41(&o->m_2A4));
         VecCopyL41(&o->m_2FC, po);
         VecCopyL41(&o->m_2E4, &o->m_2FC);
-        m->t.z = 0;
-        m->t.y = 0;
-        m->t.x = 0;
-        SetTrans41(m, (Vec41 *)o->m_64);
+        m->t[2] = 0;
+        m->t[1] = 0;
+        m->t[0] = 0;
+        SetTrans41(m, (Vector3 *)o->m_64);
         VecCopyL41(&o->m_26C, &o->m_78);
-        VecCopyL41(&o->m_78, (Vec41 *)o->m_64);
+        VecCopyL41(&o->m_78, (Vector3 *)o->m_64);
     }
 }
 
@@ -851,33 +831,33 @@ extern "C" {
 extern int D_800CB42C;
 void func_80062FB4(Obj41 *o);
 void func_800671EC(Obj41 *o);
-int func_8001B350(St41 *s, Vec41 *v);
-int func_8001AFF4(Kind41 *k, Vec41 *v, int a);
+int func_8001B350(St41 *s, Vector3 *v);
+int func_8001AFF4(Kind41 *k, Vector3 *v, int a);
 void func_80064608(Obj41 *o, Game41 *g);
 }
 
-static inline void VecZero41(Vec41 *v) {
-    v->x = 0;
-    v->y = 0;
-    v->z = 0;
+static inline void VecZero41(Vector3 *v) {
+    v->vx = 0;
+    v->vy = 0;
+    v->vz = 0;
 }
 
 // Zeroed last field first
-static inline void VecZeroR41(Vec41 *v) {
-    v->x = v->y = v->z = 0;
+static inline void VecZeroR41(Vector3 *v) {
+    v->vx = v->vy = v->vz = 0;
 }
 
-static inline void Ident41(Mat41 *m) {
+static inline void Ident41(MATRIX *m) {
     m->m[0][0] = 0x1000;
-    m->t.x = 0;
+    m->t[0] = 0;
     m->m[0][2] = 0;
     m->m[0][1] = 0;
     m->m[1][1] = 0x1000;
-    m->t.y = 0;
+    m->t[1] = 0;
     m->m[1][2] = 0;
     m->m[1][0] = 0;
     m->m[2][2] = 0x1000;
-    m->t.z = 0;
+    m->t[2] = 0;
     m->m[2][1] = 0;
     m->m[2][0] = 0;
 }
@@ -887,7 +867,7 @@ static inline void Ident41(Mat41 *m) {
  * the matrices (the original sets it in $v1 above the stores through 0x318's address), and
  * func_8001B350 returns an int (0x220's reload after it in $v1). */
 void func_80064608(Obj41 *o, Game41 *g) {
-    Mat41 *m;
+    MATRIX *m;
 
     func_80062FB4(o);
     func_800671EC(o);
@@ -898,7 +878,7 @@ void func_80064608(Obj41 *o, Game41 *g) {
     o->m_454 = 0;
     o->m_458 = 0;
     o->m_278 = 0;
-    VecCopyL41(&o->m_78, (Vec41 *)o->m_64);
+    VecCopyL41(&o->m_78, (Vector3 *)o->m_64);
     VecCopyL41(&o->m_26C, &o->m_78);
     o->m_2A0 = 0;
     o->m_29C = 0;
@@ -924,7 +904,7 @@ void func_80064608(Obj41 *o, Game41 *g) {
     o->m_3FC = 0;
     o->m_400 = -1;
     Ident41(m);
-    m->t.x = m->t.y = m->t.z = 0;
+    m->t[0] = m->t[1] = m->t[2] = 0;
     VecZeroR41(&o->m_2E4);
     VecZeroR41(&o->m_2F0);
     VecZeroR41(&o->m_2FC);
@@ -949,12 +929,12 @@ void func_80064608(Obj41 *o, Game41 *g) {
     o->m_43C = o->m_47C * 1000;
     o->m_308 = 0;
     if (o->m_220) {
-        Vec41 p;
+        Vector3 p;
 
         o->m_220->m_00 = 0;
         o->m_220->m_04 = 0;
-        VecCopyL41(&o->m_220->m_08, (Vec41 *)o->m_64);
-        p = *(Vec41 *)o->m_64;
+        VecCopyL41(&o->m_220->m_08, (Vector3 *)o->m_64);
+        p = *(Vector3 *)o->m_64;
         func_8001B350(o->m_220, &p);
         if (o->m_220->m_00) {
             o->m_64[1] = func_8001AFF4(o->m_220->m_00, &p, 0);
@@ -1147,11 +1127,11 @@ int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Tab41 *t) {
 }
 
 // A point of a section moved sideways to its lane
-static inline void LanePt41(Row41 *r, int i, int k, Vec41 *out, Vec41 *d) {
+static inline void LanePt41(Row41 *r, int i, int k, Vector3 *out, Vector3 *d) {
     VecCopyL41(out, &r->m_04[i].m_00);
-    d->x = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][1];
-    d->y = 0;
-    d->z = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][0];
+    d->vx = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][1];
+    d->vy = 0;
+    d->vz = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][0];
     VecMul(d, r->m_08[k][i].m_07 << 9);
     VecShr(d, 12);
     VecAdd(out, d);
@@ -1163,7 +1143,7 @@ void func_800650F8(Obj41 *o, int *out, Tab41 *t) {
         int i = o->m_1F8;
         int h0 = t->m_28[o->m_1F4].m_08[o->m_210][i].m_0E << 11;
         int h1 = t->m_28[o->m_1FC].m_08[o->m_210][o->m_200].m_0E << 11;
-        Vec41 p, q, d;
+        Vector3 p, q, d;
         int k;
 
         if (h0 == h1) {

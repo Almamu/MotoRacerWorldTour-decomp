@@ -5,6 +5,7 @@
 #include "langimg/screen.h"
 #include "langimg/display.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -13,12 +14,9 @@ extern "C" {
 struct Tag32 {
     u8 m_00[8];
 };
-struct Vec32 {
-    int x, y, z;
-};
 // A point of a bike's path, 32 bytes
 struct Pt32 {
-    Vec32 m_00;
+    Vector3 m_00;
     Tag32 m_0C;
     u16 m_14[4];
     int m_1C;
@@ -38,7 +36,7 @@ struct Body32 {
     u8 m_34[0x20];
     struct Bike32 *m_54;
     u8 m_58[0xC];
-    Vec32 m_64;
+    Vector3 m_64;
     u8 m_70[0x9C];
     int m_10C;
     u8 m_110[0x11C];
@@ -70,7 +68,7 @@ struct Bike32 {
     u8 m_45[0x144];
     s8 m_189;
     u8 m_18A[0x12E];
-    Vec32 m_2B8;
+    Vector3 m_2B8;
     u8 m_2C4[0x58];
     int m_31C;
     s8 m_320;
@@ -83,7 +81,7 @@ struct Bike32 {
     u8 m_3D0[0x170];
     int m_540;
     int m_544;
-    Vec32 m_548;
+    Vector3 m_548;
     union {
         Tag32 m_554;
         short m_554s[4];
@@ -224,7 +222,7 @@ struct Flags32 {
 // A player's view (the race's 0x43C)
 struct Pl32 {
     u8 m_00[0xF8];
-    Vec32 m_F8;
+    Vector3 m_F8;
 };
 struct Trk32 {
     u8 m_00[0x184];
@@ -338,7 +336,7 @@ void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
 void func_80052868(Own32 *o, Display *s);
 extern int D_800CA948;
-int func_8001DF10(Trk32 *t, Vec32 *v, int lo, int hi, int *depth);
+int func_8001DF10(Trk32 *t, Vector3 *v, int lo, int hi, int *depth);
 void func_8003442C(int a, Bike32 *b, void *m);
 void BikeDraw(Own32 *o, int i, Bike32 *b, void *m, void *prev, int l, int z);
 void func_800A7034(void *f, ...);
@@ -359,7 +357,7 @@ void func_8006B134(void *g);
 void func_80084D58(void);
 void func_80052720_o(Own32 *o) __asm__("func_80052720");
 int func_80019D0C(List32 *l, Node32 *n, int a, int b, int c);
-void func_800333F8(Body32 *a, Vec32 *b, Tag32 *c);
+void func_800333F8(Body32 *a, Vector3 *b, Tag32 *c);
 void func_800334E8(Body32 *a, Body32 *b, Own32 *o);
 void func_800536F4(Own32 *o, int i, Spr32 *s);
 void func_80053738(Own32 *o, int i);
@@ -385,9 +383,6 @@ void func_800846FC(void);
 void func_80084720(Own32 *o, Display *s);
 void func_80085C28(int *a);
 void func_800865B4(Cam32 *c);
-u32 VecLengthSq(Vec32 *v);
-Vec32 *VecSubTo(Vec32 *d, Vec32 *a, Vec32 *b);
-int VecDotFix(Vec32 *a, Vec32 *b);
 void func_800A6788(int a, int b);
 
 int func_800514F4(Bike32 *b, Own32 *o);
@@ -444,16 +439,16 @@ void func_800515A8(Bike32 *b, int n, Own32 *o) {
     }
 }
 
-static inline void func_80051618_set(Vec32 *d, Vec32 *s) {
-    d->x = s->x;
-    d->y = s->y;
-    d->z = s->z;
+static inline void func_80051618_set(Vector3 *d, Vector3 *s) {
+    d->vx = s->vx;
+    d->vy = s->vy;
+    d->vz = s->vz;
 }
 
 int func_80051618(Bike32 *b, Own32 *o) {
     int r;
     Path32 *p = b->m_55C;
-    Vec32 pos;
+    Vector3 pos;
 
     if (!p) {
         return 0;
@@ -462,15 +457,15 @@ int func_80051618(Bike32 *b, Own32 *o) {
     pos = b->m_30->m_64;
     if (b->m_540 + 1 < p->m_00) {
         Pt32 *pt = &p->m_04[b->m_540];
-        Vec32 next = pt[1].m_00;
-        Vec32 cur = pt->m_00;
-        Vec32 d1, d2;
+        Vector3 next = pt[1].m_00;
+        Vector3 cur = pt->m_00;
+        Vector3 d1, d2;
         int ok;
 
         VecSubTo(&d1, &next, &cur);
-        d1.y = 0;
+        d1.vy = 0;
         VecSubTo(&d2, &pos, &next);
-        d2.y = 0;
+        d2.vy = 0;
         ok = VecDotFix(&d2, &d1) > 0;
         if (ok) {
             if (VecLengthSq(&d2) > 0x10000000) {
@@ -1002,9 +997,9 @@ void func_80052720(void) {
  * register off, and the view's pointer has its own slot. */
 void func_80052868(Own32 *o, Display *s) {
     int lv[2][5];
-    Vec32 w;
-    Vec32 t;
-    Vec32 d;
+    Vector3 w;
+    Vector3 t;
+    Vector3 d;
     int depth;
     int j;
     int n = o->m_488[0].b0 + o->m_488[1].b0;
@@ -1035,9 +1030,9 @@ void func_80052868(Own32 *o, Display *s) {
                                 w = t;
                             }
                             VecSubTo(&d, &w, &(*pv)->m_F8);
-                            ax = d.x;
-                            ay = d.y;
-                            az = d.z;
+                            ax = d.vx;
+                            ay = d.vy;
+                            az = d.vz;
                             if (ax < 0) {
                                 ax = -ax;
                             }

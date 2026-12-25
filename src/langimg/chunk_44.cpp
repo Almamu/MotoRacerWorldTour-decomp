@@ -3,6 +3,7 @@
 #include "mulshift.h"
 #include "langimg/motor.h"
 #include "langimg/display.h"
+#include "langimg/vecmath.h"
 
 /* (docs/matching/issue-45-langimg-chunk44.md) */
 
@@ -105,7 +106,6 @@ extern int D_800CB480;
 extern int D_800D11C0[];
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
-void MatRotation(int a, int x, int y, int z);
 void func_8006A6B0(struct Texts44 *o, int k);
 void func_8006AB3C(Cnt44 *c, int i);
 
@@ -131,7 +131,6 @@ struct Setup44 {
     u8 m_04[0x1C];
     Parts44 *m_20;
 };
-int MathShlDiv(int x, int sh, int n);
 void func_8002320C(Motor *m);
 void func_8006976C(Setup44 *s, int i, Motor *m);
 void func_80069A88(int *p);
