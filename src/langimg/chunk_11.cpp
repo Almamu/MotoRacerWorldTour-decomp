@@ -12,7 +12,7 @@
 extern "C" {
 void MotoAirDrag(CobjetMotoHumain *b);
 void func_80027EE0(CobjetMotoHumain *b);
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800D5F30;
 void func_80029248(CobjetMotoHumain *b, int x, int y);
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
@@ -325,11 +325,11 @@ void func_80027EE0(CobjetMotoHumain *b) {
             } else if (b->m_2BC >= 0xFE8) {
                 d = b->m_frameMs;
             }
-            if (D_800D5FD4 & 4) {
+            if (gGameCheats & 4) {
                 d = d * 7 / 10;
-            } else if (D_800D5F40 == 1) {
+            } else if (gGameMode == 1) {
                 d = d * 9 / 10;
-            } else if (!D_800D5F30 || D_800D5F40 == 4) {
+            } else if (!D_800D5F30 || gGameMode == 4) {
                 d = d * 8 / 10;
             }
             b->m_2E4 += d;
@@ -402,7 +402,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
     int up;
     int f;
 
-    if (D_800D5FD4 & 0x10) {
+    if (gGameCheats & 0x10) {
         MotoSpeedTimers(b);
     }
     if (b->m_58 == 3) {
@@ -818,7 +818,7 @@ void MotoAirDrag(CobjetMotoHumain *b) {
         int k = b->m_motor->m_drag;
         int d;
 
-        if (D_800D5FD4 & 4) {
+        if (gGameCheats & 4) {
             k = k * 5 / 3;
         }
         d = MULSHIFT(MULSHIFT(b->m_speed, b->m_speed, 12), k, 12) / 4096;

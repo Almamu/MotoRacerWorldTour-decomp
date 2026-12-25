@@ -39,7 +39,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
   call's argument came out second.
 - **A negated test for the else first.** The same function tests the
   game mode for 2 and jumps to its call, then tests for 4 inline: `else
-  if (D_800D5F40 != 2) { if (D_800D5F40 == 4) ... } else ...`.
+  if (gGameMode != 2) { if (gGameMode == 4) ... } else ...`.
 - **Nested `if`s for the result** (chunk_20's note): its two early exits
   return the result's register, not a constant.
 - **The run re-read in the loop.** `func_80059BE8` reads `o->m_378` again
@@ -98,7 +98,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 ## Group B large functions, third pass
 
 `func_8005A148` is written and parked at 49 off. It's the message shown
-between races, chosen by the game mode (`D_800D5F40`): in mode 8 by the
+between races, chosen by the game mode (`gGameMode`): in mode 8 by the
 place and the record, in mode 4 by the bike's state and the laps left,
 otherwise by the bikes' kind at 0x00 (0xA8: both bikes' names put in a
 text with `sprintf`; 0x54; the rest). Then the object's vtable entries 22

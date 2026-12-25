@@ -24,8 +24,8 @@ global (`D_800C5868`).
 
 ## Notes
 
-- **A comparison as a value.** `func_80048CFC` tests `D_800D5F40 == 8`
-  with `xori` and `bnez`, where `if (D_800D5F40 == 8)` gives `li` and
+- **A comparison as a value.** `func_80048CFC` tests `gGameMode == 8`
+  with `xori` and `bnez`, where `if (gGameMode == 8)` gives `li` and
   `bne`. With the comparison returned by an inline function, or kept in
   a local, it matched.
 - **`void`, not `return 1`.** The same function ends by storing 1 at
@@ -213,8 +213,8 @@ the language's number, and fills the sounds' and the stage's tables.
   the names' destinations and the final copy's destination are built with
   one `la` each (`lui $t3; addiu $t3, $t3`, one register), which GCC
   emits for a global it thinks small: `extern int D_800C5A80;` used as
-  `(&D_800C5A80)[i]`, `extern int D_800D49F4;` as `((Name27
-  *)&D_800D49F4)[i]` (116 to 77 off). The strings and `D_800CC030` stay
+  `(&D_800C5A80)[i]`, `extern int gGameSetups;` as `((Name27
+  *)&gGameSetups)[i]` (116 to 77 off). The strings and `D_800CC030` stay
   arrays: their `%hi` goes through another register.
 - **One `memset` returning nothing.** With both `memset`s declared
   returning `void *`, the string's `%hi` took `$v1`; with both `void`, the

@@ -292,7 +292,7 @@ struct CobjetMotoHumain {
     MotoState *m_nextState;
 };
 
-extern int D_800D5FD4;
+extern int gGameCheats;
 // CobjetMotoHumain's vtable, constructor and destructor, written as plain
 // functions on a struct under their mangled names (docs/decomp.md, "Headers")
 extern u8 gMotoHumainVtable[] __asm__("_vt.16CobjetMotoHumain");

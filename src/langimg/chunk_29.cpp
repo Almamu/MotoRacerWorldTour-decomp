@@ -245,10 +245,10 @@ struct Seat29 {
     u8 m_01[3];
     int m_04; // 1 a player, 3 a computer's, 2 a ghost, 0 none
 };
-extern Seat29 D_800D5E48[1]; // 5 of them, declared 8 bytes long (-G8: the index added first)
+extern Seat29 gGameSeats[1]; // 5 of them, declared 8 bytes long (-G8: the index added first)
 extern u8 D_800D5F50[8];     // a colour by seat, 4 bytes each, declared 8 bytes long
 extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
-extern int D_800D5F34, D_800D5F38, D_800D5F3C, D_800D5F40, D_800D5F44, D_800D5F48;
+extern int D_800D5F34, gGameTrack, D_800D5F3C, gGameMode, D_800D5F44, D_800D5F48;
 int func_80050E88(int i);
 int func_8004B4B0(void);
 }
@@ -271,7 +271,7 @@ int func_8004B4B0(void) {
 
     one = 1;
     func_800A0CBC((GameState *)&gGameStateSmall);
-    D_800CB2CC = func_80050E88(D_800D5F38);
+    D_800CB2CC = func_80050E88(gGameTrack);
     n1 = 0;
     n3 = 0;
     D_800CB2C8 = D_800D5F44;
@@ -284,7 +284,7 @@ int func_8004B4B0(void) {
         n1 = 2;
         break;
     }
-    switch (D_800D5F40) {
+    switch (gGameMode) {
     case 5:
         D_800CB2C8 = 1;
         n1 = 1;
@@ -356,18 +356,18 @@ int func_8004B4B0(void) {
 
         for (; k1 >= 0; k1--) {
             do {
-                D_800D5E48[i++].m_04 = 1;
+                gGameSeats[i++].m_04 = 1;
             } while (0);
         }
         for (; k2 >= 0; k2--) {
-            D_800D5E48[i++].m_04 = 3;
+            gGameSeats[i++].m_04 = 3;
         }
         for (; k3 >= 0; k3--) {
-            D_800D5E48[i++].m_04 = 2;
+            gGameSeats[i++].m_04 = 2;
         }
     }
     for (; i < 5; i++) {
-        D_800D5E48[i].m_04 = 0;
+        gGameSeats[i].m_04 = 0;
     }
     m = 8;
     if ((u32)(D_800CB2CC - 3) < 2 || D_800CB2CC == 6) {
@@ -378,7 +378,7 @@ int func_8004B4B0(void) {
         int j = 0;
 
         do {
-            D_800D5E48[j].m_00 = ((u8(*)[4])D_800D5F50)[j][0] + m * *(volatile int *)&D_800D5F34;
+            gGameSeats[j].m_00 = ((u8(*)[4])D_800D5F50)[j][0] + m * *(volatile int *)&D_800D5F34;
             j++;
         } while (j < n1);
     }
@@ -461,10 +461,10 @@ struct Fonts29 {
 };
 extern "C" {
 extern Fonts29 D_800CC030;
-extern Best29 D_800D5394[], D_800D53E0[];
-extern int D_800D5394s asm("D_800D5394");
+extern Best29 gGameRecords[], D_800D53E0[];
+extern int gGameRecordsSmall asm("gGameRecords");
 extern int D_800D53E0s asm("D_800D53E0");
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800C89D0;
 extern u8 D_800C89D4, D_800C89D5;
 extern int D_800C89D8;
@@ -487,7 +487,7 @@ static inline void Colour29(int c) {
  * the best lap's unless the course has none; or, with a, nothing. */
 void func_8004BA04(int a) {
     if (D_800D5FCC && !a) {
-        char *name = func_8004B96C(D_800D5F38);
+        char *name = func_8004B96C(gGameTrack);
         void *font = D_800CC030.m_C4;
         Display *d = gDisplay;
         Best29 *b;
@@ -501,10 +501,10 @@ void func_8004BA04(int a) {
         VCALL29(d, 0x40);
         ShowPicture(0, name);
         VCALL29(d, 0x28);
-        if (D_800D5F40 == 4) {
-            b = &((Best29 *)&D_800D5394s)[D_800D5F38];
+        if (gGameMode == 4) {
+            b = &((Best29 *)&gGameRecordsSmall)[gGameTrack];
         } else {
-            b = &((Best29 *)&D_800D53E0s)[D_800D5F38];
+            b = &((Best29 *)&D_800D53E0s)[gGameTrack];
         }
         D_800C89D0 = 0;
         if (D_800C89D4 != 8 || D_800C89D5) {
@@ -523,7 +523,7 @@ void func_8004BA04(int a) {
             Colour29(0xFFFFFF);
             t = b->m_04[i].m_time;
             if (t != -1) {
-                if (D_800D5F38 != 13) {
+                if (gGameTrack != 13) {
                     int m, s, c;
 
                     TimeSplit(t, &m, &s, &c);
@@ -534,14 +534,14 @@ void func_8004BA04(int a) {
                 if (!i) {
                     Colour29(0xFF);
                 }
-            } else if (D_800D5F38 != 13) {
+            } else if (gGameTrack != 13) {
                 sprintf(buf, D_800C6470);
             } else {
                 sprintf(buf, D_800C647C);
             }
             func_80080F30(font, buf, 0x46, i * 10 + 0x5B);
         }
-        if (D_800D5F38 != 13 && D_800D5F38 != 11 && D_800D5F38 != 12) {
+        if (gGameTrack != 13 && gGameTrack != 11 && gGameTrack != 12) {
             Colour29(0xFFFF);
             func_80080F30(font, b->m_44, 0x1E, 0xAA);
             if (b->m_40 != -1) {

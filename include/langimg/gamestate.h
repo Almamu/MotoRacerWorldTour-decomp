@@ -3,20 +3,24 @@
 
 // The game's state (gGameState, 0x1744 bytes; chunks 71-72): the settings
 // and the progress the menus edit (GameSettings, the 0x154 bytes chunk_27
-// copies to the menus' scene as its script's variables and back), the names
-// table, the tracks' records, the five seats of a race, and the race's own
+// copies to the menus' scene as its script's variables and back), the player's
+// bike setups (motor.h's MotorSetup, by track and bike), the tracks' records, the five seats of a race, and the race's own
 // state (the mode, the track, the seats' points and ranks). Earlier passes
 // called it the cards' state: it isn't the memory card's own (memcard.h), but
 // its first 0x15AC bytes, up to the records' end, are what a save holds
 // (chunks 69-71 hand gGameStatePtr and 0x15AC to the card's menus, and copy a
 // loaded save back over it).
 //
-// Many of its fields have symbols of their own (D_800D5F38 is m_track,
-// D_800D5F40 m_mode, D_800D48D8 the championships' progress, ...), as the
-// game's other chunks read them; they keep their placeholders for now.
+// Many of its fields have symbols of their own, as the game's other chunks
+// read them, each declared by its users (some as arrays or small, for their
+// code): gGameSettings, gGameChamps, gGameCurChamp, gGameFlagIndex, gGameSound,
+// gSpeedUnits, gGameSetups, gGameTrackSetups, gGameRecords, gGameSeats,
+// gGameRaceFlags, gGameFlagPtrs, gGameTrack, gGameMode, gGamePoints and
+// gGameCheats. The fields whose meaning isn't clear keep their D_ symbols.
 // Plain names: no class is known.
 
 #include "common.h"
+#include "langimg/motor.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -86,17 +90,13 @@ typedef struct GameSettings {
     SoundSettings m_sound;    // 0xE0
     int m_screenX;            // 0xFC: the screen's position (Display's m_x, -10 to 20)
     int m_screenY;            // 0x100: (m_y, 0 to 40)
-    int m_104[3];
-    int m_byTrack; // 0x110: GameStateCurrentName picks from m_trackNames, not by the laps
+    int m_104[2];
+    int m_speedUnits; // 0x10C: 0 kph, 1 mph (gSpeedUnits)
+    int m_byTrack;    // 0x110: GameStateCurrentSetup picks from m_trackSetups, not by the laps
     int m_114[14];
     int m_flagIndex; // 0x14C: the flag set by a championship's race (m_flagPtrs' index), or -1
     int m_150;       // 2 or 5 once a championship's race is done
 } GameSettings;
-
-// A name of the names table (11 bytes)
-typedef struct GameName {
-    char c[11];
-} GameName;
 
 // A seat of the race (8 bytes, chunk_29's Seat29)
 typedef struct Seat {
@@ -118,9 +118,10 @@ typedef struct GameState {
     u32 m_b4 : 1;
     u32 m_b5 : 26;
     u32 m_b31 : 1;
-    GameName m_names[48];          // 0x15C: three blocks of 16, picked by the track's laps
-    GameName m_trackNames[11][16]; // 0x36C: 16 by track
-    TrackRecords m_records[18];    // 0xAFC: by track
+    MotorSetup m_setups[48];          // 0x15C: the player's bike setups: three blocks of 16,
+                                      // picked by the track's laps
+    MotorSetup m_trackSetups[11][16]; // 0x36C: or 16 by track (m_settings.m_byTrack)
+    TrackRecords m_records[18];       // 0xAFC: by track
     int m_15AC;
     Seat m_seats[5]; // 0x15B0
     RecordTable m_15D8;
@@ -151,7 +152,7 @@ typedef struct GameState {
     int m_1728[2];
     int m_1730;
     u8 m_1734[8];
-    int m_173C;
+    int m_cheats; // 0x173C: a bit per cheat or debug switch, toggled by the START page's keys
     int m_1740;
 } GameState;
 
@@ -189,9 +190,9 @@ void GameSettingsDefaults(GameSettings *s);
 GameSettings *GameSettingsInit(GameSettings *s);
 
 // The state (chunks 71-72)
-// The name in the current cell of the names table, or 0 (when racing, or past
-// the 11th track)
-GameName *GameStateCurrentName(GameState *s);
+// The player's setup saved for the current track and bike (m_16B8 + m_169C * 8 of
+// its block), or 0 (when racing, or past the 11th track)
+MotorSetup *GameStateCurrentSetup(GameState *s);
 int func_800A0CBC(GameState *s);
 void GameStateReset(GameState *s);
 // A race done: its result applied by the mode

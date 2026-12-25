@@ -225,7 +225,7 @@ struct Race33 {
 
 extern char D_800C67CC[], D_800C67D4[], D_800C67E0[], D_800C67E8[], D_800C67F0[], D_800C67FC[];
 extern int D_800C6804[];
-extern int D_800D5F38;
+extern int gGameTrack;
 // The display's vtable entry (DisplayVtEntry) as returning a screen (entry 14)
 struct VtEntry33s {
     short m_delta;
@@ -450,7 +450,7 @@ void func_80053BF8(Race33 *o, Zone33 **z, int n) {
     int skip;
     Sel33b *s;
 
-    if (!o->m_304 || D_800D5F38 == 1) {
+    if (!o->m_304 || gGameTrack == 1) {
         test = 1;
     }
     s = *o->m_464;
@@ -853,7 +853,7 @@ extern void *gModuleAdding;
 extern void *gRace;
 extern int D_800CB478;
 extern int D_800CC698[];
-extern int D_800D5F40;
+extern int gGameMode;
 extern void *D_800C89FC;
 extern int D_800CB374;
 extern int D_800CB368;
@@ -947,7 +947,7 @@ int func_800549EC(Race33 *o) {
                 SPAD_STACK(0x1F8003F8);
                 func_8001F67C(D_800CC698);
                 SPAD_STACK_END();
-                if (D_800D5F40 == 2) {
+                if (gGameMode == 2) {
                     int i;
                     Bike33 *b;
 

@@ -95,7 +95,7 @@ void __builtin_vec_delete(void *p);
 struct Seven {
     int m_00[7];
 };
-extern int D_800D497C; // a Seven, declared small so its address is one la
+extern int gGameSound; // a Seven, declared small so its address is one la
 
 // The race's settings
 struct Config {
@@ -105,7 +105,7 @@ struct Config {
     int m_E8[9]; // 0xE8
 };
 extern Config D_800CC030;
-extern int D_800D489C;
+extern int gGameSettings;
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern char D_800CAB78[]; // a text buffer of 64
 extern char D_800CAB78_la __asm__("D_800CAB78");
@@ -551,7 +551,7 @@ void func_800405A0(CModuleGameMenu *o) {
     o->m_A0->m_images[7] = (void *)D_800CC030.m_E8[6];
     o->m_A0->m_images[8] = (void *)D_800CC030.m_E8[7];
     o->m_A0->m_images[9] = (void *)D_800CC030.m_E8[8];
-    o->m_A0->m_C0 = &D_800D489C;
+    o->m_A0->m_C0 = &gGameSettings;
     o->m_A0->m_BC = D_800CC030.m_40;
     o->m_A0->m_font = (void *)D_800CC030.m_4C;
     o->m_A0->m_C8 = 0x5A;
@@ -580,7 +580,7 @@ int func_800406E0(CModuleGameMenu *o, int a) {
     o->m_138 = 0;
     o->m_A4 = 0;
     o->m_134 = o;
-    *(Seven *)(p + 0x40) = *(Seven *)&D_800D497C;
+    *(Seven *)(p + 0x40) = *(Seven *)&gGameSound;
     o->m_A0->m_layer.m_04 = 9;
     o->m_A0->m_sounds = new int[21];
     o->m_A0->m_sounds[1] = 0;
@@ -620,7 +620,7 @@ int func_80040A24(CModuleGameMenu *o, int *a) {
     DisplayTableGetDisplay(&gDisplayTable, *a);
     o->m_A0->m_screen = 9;
     OptionBindingsInit();
-    o->m_14C = D_800D489C;
+    o->m_14C = gGameSettings;
     SceneInit(o->m_A0, (SceneKeys *)o->m_60, gOptionBindings, &o->m_14C, 4, 1);
     SceneBegin(o->m_A0, &o->m_14C, 4, 1);
     SceneBindScript(o->m_A0);

@@ -159,9 +159,9 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   GCC copies it to `$a1` and the sound takes `$a0`, as in the original.
 - `MenuOptionClose` (seven words saved or restored) is one instruction off, from
   49. The block's address is one `la` in each branch through a small alias of
-  `D_800D497C` (`D_800D497C_s`, an `asm` label), which also keeps the branch's
+  `gGameSound` (`gGameSoundSmall`, an `asm` label), which also keeps the branch's
   delay slot empty, as the original's. Left: the original passes
-  `D_800D489C + 0xE0` as an `la` of the symbol and an `addiu` of 0xE0 in the
+  `gGameSettings + 0xE0` as an `la` of the symbol and an `addiu` of 0xE0 in the
   call's delay slot; GCC folds the offset into the `la` (through a small
   alias, a local pointer, an index or the cards' block at `gGameState`
   alike), which leaves the slot empty.
@@ -171,13 +171,13 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 ## Group 5, wave 3
 
 - `MenuOptionClose` (seven words saved or restored) matches. The address passed
-  to `SoundSettingsApply` is a pointer set to `D_800D489C` in both branches (`q =
-  (u8 *)&D_800D489C_s;` at the end of each) and `q + 0xE0` passed. The two
+  to `SoundSettingsApply` is a pointer set to `gGameSettings` in both branches (`q =
+  (u8 *)&gGameSettingsSmall;` at the end of each) and `q + 0xE0` passed. The two
   sets are the branches' same last instruction, so cross-jumping merges them
   into one `la` after the join; that happens after combine, so the 0xE0 is
   never folded into it and stays an `addiu` of its own, which reorg puts in
   the call's delay slot, as the original's. Set once after the `if`, or
-  written as `D_800D489C + 0xE0`, GCC folds the offset.
+  written as `gGameSettings + 0xE0`, GCC folds the offset.
 - `func_8009FE70` (the game's state set up once) matches, from 12 off. The
   counter's result is held in a local (`int t = DisplayTableFind(...)`), the two
   flags stored next (`D_800D5F6C = 0;` first, then `D_800D5FC8 = -1;`) and

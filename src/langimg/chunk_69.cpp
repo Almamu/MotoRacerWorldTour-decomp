@@ -16,40 +16,10 @@ struct Vec69 {
     int z;
 };
 
-// A record (0x198 bytes)
-struct Draw69 {
-    u8 m_00[0x170];
-    int m_170;
-    int m_174;
-    u8 m_178[4];
-    GameName m_17C; // the name before
-    GameName m_187; // the name
-    u8 m_192[2];
-    int *m_194;
-};
-
-// A run's measures (chunk_09's Stats09)
-struct Stats69 {
-    int m_00; // a speed
-    int m_04; // the time to it
-    int m_08;
-    int m_0C;
-    int m_10, m_14; // a range of speeds
-    int m_18;       // the time spent in it
-    int m_1C;       // a distance
-    int m_20;       // the time to it
-    int m_24;       // the speed there
-    int m_28;
-    int m_2C;
-    int m_30;
-    int m_34; // the top speed
-    int m_38; // when
-};
-
 struct Scr69 {
     u8 m_00[4];
-    Draw69 *m_04;
-    GameName m_08;
+    Motor *m_04;
+    MotorSetup m_08; // the player's setup, as the page opened
     u8 m_13;
     union {
         short m_14;
@@ -74,7 +44,7 @@ struct Scr69 {
     int m_13C;
     int m_140;
     u8 m_144[0x1EB4];
-    struct Stats69 m_1FF8[6]; // per track and units
+    MotorStats m_1FF8[6]; // per track and units
     u8 m_2160[0x18];
     int m_2178;             // the graph's top value
     int m_217C;             // its bottom value
@@ -132,7 +102,7 @@ extern short *D_800D5F34;
 extern int D_800D5F34_ asm("D_800D5F34"); // also read here as a number
 extern int D_800D5F50;
 extern Tab69 D_800C9330;
-extern int D_800D5F38;
+extern int gGameTrack;
 extern char D_800C9328[];
 extern char D_800C9348[];
 extern char D_800C9354[];
@@ -152,7 +122,6 @@ extern char D_800C931C[];
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
 extern char D_800C92CC[];
 extern char D_800C92C8[];
-extern "C" void MotorGearTopSpeeds(Draw69 *d, int *out);
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
 #define ADD_PRIM69(ot, p) \
@@ -184,9 +153,6 @@ void MenuStandClose(Scene *o, int f);
 void func_80018954(MATRIX *view, void *o, short *sxy);
 void MenuBdVitesseDraw(Scene *o);
 void StandShowStats(Scene *o);
-void MotorApplySetup(void *a, int b, void *c);
-int MotorSimAccel(void *m, int *out, int dt, int n);
-int MotorRunStats(void *x, int *spd, int dt, int n, Stats69 *s);
 char *func_80086A38(int b, int i);
 void MenuStandOpen(Scene *o);
 int sprintf(char *buf, const char *fmt, ...);
@@ -210,7 +176,7 @@ struct Who69 {
     u8 m_00[0xBC];
     int m_BC;
 };
-extern int D_800D5FD4;
+extern int gGameCheats;
 void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c);
 void MenuActionClear(Scene *o, int s);
 void MenuFirstPageOpen(Scene *o);
@@ -248,18 +214,18 @@ void BdVitesseUpdate(Scr69 *s, Scene *o) {
         CobjetText **a;
 
         k = 0;
-        for (i = 0; i < s->m_04->m_174; i++) {
-            s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_var;
+        for (i = 0; i < s->m_04->m_config.m_gearCount; i++) {
+            s->m_04->m_config.m_setups[1].m_gearbox[i] = *(u8 *)s->m_5C[i]->m_var;
         }
-        i = 6;
-        s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_var;
+        i = 6; // m_gearbox[6] and [7] run on to the final drive and the wheel
+        s->m_04->m_config.m_setups[1].m_gearbox[i] = *(u8 *)s->m_5C[i]->m_var;
         i++;
-        s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_var;
+        s->m_04->m_config.m_setups[1].m_gearbox[i] = *(u8 *)s->m_5C[i]->m_var;
         i++;
-        MotorApplySetup(&s->m_04->m_174, s->m_04->m_170, s->m_04);
+        MotorApplySetup(&s->m_04->m_config, s->m_04->m_setup, s->m_04);
         MotorGearTopSpeeds(s->m_04, buf);
         a = (CobjetText **)s->m_1C;
-        for (i = 0; i < s->m_04->m_174; i++) {
+        for (i = 0; i < s->m_04->m_config.m_gearCount; i++) {
             int *bp = buf;
             CobjetText **c = (CobjetText **)s->m_7C;
             int o2;
@@ -267,13 +233,13 @@ void BdVitesseUpdate(Scr69 *s, Scene *o) {
             row = *s->m_5C[k]->m_var;
             o2 = row * 2 + i * 12;
 
-            sprintf(a[k]->m_letters, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x20));
+            sprintf(a[k]->m_letters, D_800C92C8, *((u8 *)s->m_04->m_config.m_parts + o2 + 0x20));
             CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
-            sprintf(b[k]->m_letters, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x21));
+            sprintf(b[k]->m_letters, D_800C92C8, *((u8 *)s->m_04->m_config.m_parts + o2 + 0x21));
             sprintf(c[k]->m_letters, D_800C92C8, SpeedInUnits(bp[k]));
             k++;
         }
-        if (s->m_04->m_174 == 5) {
+        if (s->m_04->m_config.m_gearCount == 5) {
             k++;
         }
         {
@@ -283,9 +249,9 @@ void BdVitesseUpdate(Scr69 *s, Scene *o) {
             row = *s->m_5C[k]->m_var;
             o2 = row * 2;
             sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, D_800C92C8,
-                    *((u8 *)s->m_04->m_194 + o2 + 0x68));
+                    *((u8 *)s->m_04->m_config.m_parts + o2 + 0x68));
             sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, D_800C92C8,
-                    *((u8 *)s->m_04->m_194 + o2 + 0x69));
+                    *((u8 *)s->m_04->m_config.m_parts + o2 + 0x69));
         }
         k++;
         {
@@ -295,9 +261,9 @@ void BdVitesseUpdate(Scr69 *s, Scene *o) {
             row = *s->m_5C[k]->m_var;
             o2 = row * 2;
             sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, D_800C92C8,
-                    *((u8 *)s->m_04->m_194 + o2 + 0x70));
+                    *((u8 *)s->m_04->m_config.m_parts + o2 + 0x70));
             sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, D_800C92C8,
-                    *((u8 *)s->m_04->m_194 + o2 + 0x71));
+                    *((u8 *)s->m_04->m_config.m_parts + o2 + 0x71));
         }
         k++;
         MotorSimAccel(s->m_04, s->m_B8, 16, 2000);
@@ -336,11 +302,11 @@ void BdVitesseUpdate(Scr69 *s, Scene *o) {
 // The table at 0x194 indexed through a hand-scaled byte offset (as chunk_37 and chunk_48), which gives the original's base + offset order
 void MenuBdVitesseOpen(Scene *o) {
     Scr69 *s = (Scr69 *)o->m_page->m_data;
-    Draw69 *d = s->m_04;
+    Motor *d = s->m_04;
     int k = 0;
     int i;
 
-    if (d->m_174 == 5) {
+    if (d->m_config.m_gearCount == 5) {
         s->m_30->m_letters[0] = 0;
         s->m_50->m_letters[0] = 0;
         s->m_90->m_letters[0] = 0;
@@ -351,19 +317,19 @@ void MenuBdVitesseOpen(Scene *o) {
         s->m_A4->m_04 |= 2;
     }
     for (i = 0; i < 6; i++) {
-        s->m_5C[k]->m_max = *(int *)((u8 *)d->m_194 + (i << 2)) - 1;
-        *s->m_5C[k]->m_var = (u8)d->m_187.c[i];
+        s->m_5C[k]->m_max = *(int *)((u8 *)d->m_config.m_parts + (i << 2)) - 1;
+        *s->m_5C[k]->m_var = (u8)d->m_config.m_setups[1].m_gearbox[i];
         MenuActionPignon(o, 3, s->m_5C[k]);
         k++;
     }
-    s->m_5C[k]->m_max = d->m_194[6] - 1;
-    *s->m_5C[k]->m_var = (u8)d->m_187.c[6];
+    s->m_5C[k]->m_max = ((int *)d->m_config.m_parts)[6] - 1;
+    *s->m_5C[k]->m_var = (u8)d->m_config.m_setups[1].m_finalDrive;
     MenuActionPignon(o, 3, s->m_5C[k]);
     k++;
-    s->m_5C[k]->m_max = d->m_194[7] - 1;
-    *s->m_5C[k]->m_var = (u8)d->m_187.c[7];
+    s->m_5C[k]->m_max = ((int *)d->m_config.m_parts)[7] - 1;
+    *s->m_5C[k]->m_var = (u8)d->m_config.m_setups[1].m_wheel;
     MenuActionPignon(o, 3, s->m_5C[k]);
-    s->m_08 = d->m_187;
+    s->m_08 = d->m_config.m_setups[1];
     s->m_18 = 1;
 }
 
@@ -371,7 +337,7 @@ void MenuBdVitesseOpen(Scene *o) {
 void MenuBdVitesseClose(Scene *o, int f) {
     ScenePage *v;
     Scr69 *sc;
-    Draw69 *d;
+    Motor *d;
 
     if (o->m_state == 1 || o->m_state == 4) {
         v = o->m_prev;
@@ -381,7 +347,7 @@ void MenuBdVitesseClose(Scene *o, int f) {
     sc = (Scr69 *)v->m_data;
     d = sc->m_04;
     if (!f) {
-        d->m_187 = sc->m_08;
+        d->m_config.m_setups[1] = sc->m_08;
     }
 }
 
@@ -538,47 +504,48 @@ static inline void Time69(Scr69 *s, int k, int v) {
 /* The run's measures, sampled from its speeds, in tenths, then shown. */
 void StandShowStats(Scene *o) {
     Scr69 *s = (Scr69 *)o->m_page->m_data;
-    Draw69 *d = s->m_04;
-    Stats69 *r;
+    Motor *d = s->m_04;
+    MotorStats *r;
     int n;
     char *a;
 
-    MotorApplySetup(&d->m_174, d->m_170, d);
+    MotorApplySetup(&d->m_config, d->m_setup, d);
     MotorSimAccel(d, s->m_B8, 16, 2000);
     r = &s->m_1FF8[s->m_14w + gSpeedUnits * 3];
-    r->m_04 = 0;
-    r->m_0C = 0;
-    r->m_20 = 0;
-    r->m_2C = 0;
-    r->m_38 = 0;
-    r->m_18 = 0;
+    r->m_speed1Time = 0;
+    r->m_speed2Time = 0;
+    r->m_dist1Time = 0;
+    r->m_dist2Time = 0;
+    r->m_topSpeedTime = 0;
+    r->m_rangeTime = 0;
     MotorRunStats(d, s->m_B8, 16, 2000, r);
-    r->m_04 /= 10;
-    r->m_0C /= 10;
-    r->m_20 /= 10;
-    r->m_2C /= 10;
-    r->m_38 /= 10;
-    r->m_18 /= 10;
-    sprintf(s->m_2180[8]->m_letters, D_800C92D8, r->m_00,
+    r->m_speed1Time /= 10;
+    r->m_speed2Time /= 10;
+    r->m_dist1Time /= 10;
+    r->m_dist2Time /= 10;
+    r->m_topSpeedTime /= 10;
+    r->m_rangeTime /= 10;
+    sprintf(s->m_2180[8]->m_letters, D_800C92D8, r->m_speed1,
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
-    Time69(s, 0, r->m_04);
-    sprintf(s->m_2180[9]->m_letters, D_800C92D8, r->m_08,
+    Time69(s, 0, r->m_speed1Time);
+    sprintf(s->m_2180[9]->m_letters, D_800C92D8, r->m_speed2,
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
-    Time69(s, 1, r->m_0C);
-    Time69(s, 2, r->m_20);
-    Time69(s, 3, r->m_2C);
-    sprintf(s->m_2180[10]->m_letters, D_800C92F4, r->m_10, r->m_14,
+    Time69(s, 1, r->m_speed2Time);
+    Time69(s, 2, r->m_dist1Time);
+    Time69(s, 3, r->m_dist2Time);
+    sprintf(s->m_2180[10]->m_letters, D_800C92F4, r->m_rangeLo, r->m_rangeHi,
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
-    Time69(s, 4, r->m_18);
-    sprintf(s->m_2180[5]->m_letters, D_800C9300, SpeedInUnits(r->m_34),
+    Time69(s, 4, r->m_rangeTime);
+    sprintf(s->m_2180[5]->m_letters, D_800C9300, SpeedInUnits(r->m_topSpeed),
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
-    if (r->m_38) {
+    if (r->m_topSpeedTime) {
         a = func_80086A38(D_800C8C0C, s->m_21B4);
-        sprintf(s->m_2180[6]->m_letters, D_800C9308, a, r->m_38 / 100, r->m_38 % 100);
+        sprintf(s->m_2180[6]->m_letters, D_800C9308, a, r->m_topSpeedTime / 100,
+                r->m_topSpeedTime % 100);
     } else {
         sprintf(s->m_2180[6]->m_letters, D_800C9314, func_80086A38(D_800C8C0C, s->m_21B4));
     }
-    n = SpeedInUnits(r->m_24);
+    n = SpeedInUnits(r->m_dist1Speed);
     sprintf(s->m_2180[7]->m_letters, D_800C931C, func_80086A38(D_800C8C0C, s->m_21BC), n,
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
 }
@@ -618,9 +585,9 @@ void MenuStandHandle(Scene *o) {
             Scr69 *s2 = (Scr69 *)v->m_data;
             Rec69 *q = (Rec69 *)(o->m_A9C + 8);
 
-            s2->m_04->m_187 = s2->m_04->m_17C;
-            q->m_44 = (u8)s2->m_04->m_187.c[9];
-            q->m_48 = (u8)s2->m_04->m_187.c[10];
+            s2->m_04->m_config.m_setups[1] = s2->m_04->m_config.m_setups[0];
+            q->m_44 = (u8)s2->m_04->m_config.m_setups[1].m_09;
+            q->m_48 = (u8)s2->m_04->m_config.m_setups[1].m_suspension;
             StandShowStats(o);
             StandShowPits(v, 0);
             s2->m_21E0 = 0;
@@ -648,17 +615,17 @@ void MenuStandOpen(Scene *o) {
     Tab69 t = D_800C9330;
 
     if (!s->m_04) {
-        Draw69 *d = *(Draw69 **)s->m_00;
-        int k = t.m_00[D_800C6710->m_04[D_800D5F38].m_18 - 1];
+        Motor *d = *(Motor **)s->m_00;
+        int k = t.m_00[D_800C6710->m_04[gGameTrack].m_18 - 1];
 
         *(int *)&s->m_14 = k;
         d += D_800D5F50 + D_800D5F34_ * 8 + k * 16;
         s->m_04 = d;
-        d->m_187 = *GameStateCurrentName((GameState *)&gGameStateSmall);
-        q->m_44 = (u8)s->m_04->m_187.c[9];
-        q->m_48 = (u8)s->m_04->m_187.c[10];
+        d->m_config.m_setups[1] = *GameStateCurrentSetup((GameState *)&gGameStateSmall);
+        q->m_44 = (u8)s->m_04->m_config.m_setups[1].m_09;
+        q->m_48 = (u8)s->m_04->m_config.m_setups[1].m_suspension;
         func_800A6788(3, 1);
-        d->m_170 = 1;
+        d->m_setup = 1;
         *(int *)&s->m_21D0 = v->m_groups[1].m_lists->m_count;
     }
     s->m_21D4 = 0;
@@ -683,12 +650,12 @@ void MenuStandClose(Scene *o, int f) {
     sc = (Scr69 *)v->m_data;
     StandShowPits(v, 0);
     if (!f) {
-        GameName *d;
+        MotorSetup *d;
 
-        sc->m_04->m_187.c[9] = q->m_44;
-        sc->m_04->m_187.c[10] = q->m_48;
-        d = GameStateCurrentName((GameState *)&gGameStateSmall);
-        *d = sc->m_04->m_187;
+        sc->m_04->m_config.m_setups[1].m_09 = q->m_44;
+        sc->m_04->m_config.m_setups[1].m_suspension = q->m_48;
+        d = GameStateCurrentSetup((GameState *)&gGameStateSmall);
+        *d = sc->m_04->m_config.m_setups[1];
         sc->m_04 = 0;
         func_800A6788(11, 1);
     }
@@ -718,7 +685,7 @@ void MenuActionClear(Scene *o, int s) {
     }
 }
 
-/* The record set up for the current track (D_800D5F38): its number in the
+/* The record set up for the current track (gGameTrack): its number in the
  * screen and the record, its value from the table by the track's laps, an
  * entry's line printed into the screen's text. */
 // The record's address is kept in one saved register, as the original's: h
@@ -744,9 +711,9 @@ void MenuSrChampPreOpen(Scene *o) {
         ChampProgress *ps;
         ChampStage *e;
 
-        q->m_00 = sc->m_140 = D_800D5F38;
+        q->m_00 = sc->m_140 = gGameTrack;
         sc->m_13C = -1;
-        q->m_0C = t.m_00[D_800C6710->m_04[D_800D5F38].m_18 - 1];
+        q->m_0C = t.m_00[D_800C6710->m_04[gGameTrack].m_18 - 1];
         l = ChampionshipCurrent();
         ps = ChampProgressCurrent();
         e = l->m_stages + ps->m_stage;
@@ -772,10 +739,10 @@ void MenuSrSinglePreOpen(Scene *o) {
     if (sc) {
         Tab69 t = D_800C933C[0];
 
-        q->m_00 = sc->m_140 = D_800D5F38;
+        q->m_00 = sc->m_140 = gGameTrack;
         sc->m_13C = -1;
-        q->m_0C = t.m_00[D_800C6710->m_04[D_800D5F38].m_18 - 1];
-        q->m_00 = sc->m_140 = D_800D5F38;
+        q->m_0C = t.m_00[D_800C6710->m_04[gGameTrack].m_18 - 1];
+        q->m_00 = sc->m_140 = gGameTrack;
         q->m_10 = D_800D5F34 + q->m_0C;
     }
 }
@@ -913,7 +880,7 @@ void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c) {
             w->m_BC = 1;
             break;
         default:
-            D_800D5FD4 ^= 1 << k;
+            gGameCheats ^= 1 << k;
             break;
         }
     }

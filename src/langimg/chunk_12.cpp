@@ -20,7 +20,7 @@ void MotoMove(CobjetMotoHumain *b);
 void func_8002A7A0(CobjetMotoHumain *b, int steer, int f);
 void MotoSprings(CobjetMotoHumain *b);
 void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800D5F30;
 void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *m);
 void func_8002A394(CobjetMotoHumain *b);

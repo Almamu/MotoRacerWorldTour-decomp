@@ -232,7 +232,7 @@ extern int D_800C8A74[]; // not small: its address split, as the original loads 
 void *func_80070D98(void *l, int i);
 void func_80070D54(void *a, Vec36 *out);
 int func_80063A5C(Body36 *b);
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800D5FC0;
 extern int D_800D5FC4;
 extern char D_800C690C[];
@@ -248,7 +248,7 @@ extern char D_800C6988[];
 extern char D_800C6990[];
 extern char D_800C6998[];
 extern int D_800D5FC8;
-extern int D_800D49E8;
+extern int gGameFlagIndex;
 extern int D_800D5F2C;
 extern int *D_800C9EEC;
 int func_8005102C(Run36 *r, int a);
@@ -314,8 +314,8 @@ int func_80059FAC(Own36 *o) {
                 sprintf(buf, D_800C691C, D_800D5FC4);
                 func_80040178(o->m_B8, h, D_800C692C, buf);
                 func_80042FC0(o->m_B8, D_800C690C, 6, 0);
-            } else if (D_800D5F40 != 2) {
-                if (D_800D5F40 == 4) {
+            } else if (gGameMode != 2) {
+                if (gGameMode == 4) {
                     func_80042FC0(o->m_B8, D_800C6938, 0, 0);
                 }
             } else {
@@ -353,12 +353,12 @@ int func_8005A148(Own36 *o) {
             VtEntry36 *v;
             int place = func_8005102C(o->m_378, 0);
 
-            switch (D_800D5F40) {
+            switch (gGameMode) {
             case 8: {
                 int a = ChampionshipCurrent();
                 int c = ChampProgressCurrent();
                 int k = D_800D5FC8;
-                int m = D_800D49E8;
+                int m = gGameFlagIndex;
 
                 if (k != -1) {
                     func_80042FC0(o->m_B8, D_800C695C, 1, 0);
@@ -528,7 +528,7 @@ extern int D_800D5F24;
 extern int D_800D5EFC;
 extern int D_800D5F04;
 extern int D_800D5F30;
-extern int D_800D5F38;
+extern int gGameTrack;
 extern int D_800CB3A0;
 extern Lvl36 *D_800C6710;
 extern Tab36_3 D_800C6A5C;
@@ -665,16 +665,16 @@ void func_8005A59C(Own36 *o) {
             func_800A0248(o->m_378->m_1E3C);
         }
         if (!o->m_2F8) {
-            func_80048CF4(o, D_800C69A4, &D_800D5F00, D_800D5F40);
+            func_80048CF4(o, D_800C69A4, &D_800D5F00, gGameMode);
             func_80048CF4(o, D_800C69B0, &D_800D5F14, D_800D5FC8);
             func_80048CF4(o, D_800C69C0, &D_800D5F28, (o->m_378->m_00 & 0xA8) ? 2 : 1);
             func_80048CF4(o, D_800C6828, &D_800D5F08, -1);
             func_80048CF4(o, D_800C6848, &D_800D5F0C, -1);
-            D_800D49E8 = -1;
+            gGameFlagIndex = -1;
             func_80048CF4(o, D_800C69CC, &D_800D5F18, -1);
             func_80048CF4(o, D_800C69D8, &D_800D5F1C, 0);
             func_80048CF4(o, D_800C69E8, &D_800D5F20, 0);
-            if (D_800D5F40 == 8) {
+            if (gGameMode == 8) {
                 int *p = (int *)ChampProgressCurrent();
                 int q = ChampionshipCurrent();
 
@@ -683,7 +683,7 @@ void func_8005A59C(Own36 *o) {
                 func_80048CF4(o, D_800C69E8, &D_800D5F20, ChampAtLastStage((int)p));
             }
             func_80048CF4(o, D_800C69F8, &D_800D5F24, 0);
-            if (D_800D5F40 == 4 && D_800D5F2C >= *D_800C9EEC - 1) {
+            if (gGameMode == 4 && D_800D5F2C >= *D_800C9EEC - 1) {
                 func_80048CF4(o, D_800C69F8, &D_800D5F24, 1);
             }
         }
@@ -701,7 +701,7 @@ void func_8005A59C(Own36 *o) {
                               1);
             }
             func_80044A14(l, 5, SceneFindPage(o->m_B8->m_A0, D_800C6A44), 0, -1, -1, 0, 0, 1);
-            if (D_800D5F40 == 8) {
+            if (gGameMode == 8) {
                 func_80044A14(l, 4, SceneFindPage(o->m_B8->m_A0, D_800C6A50), 0, 20000, -1, 0, 0,
                               1);
             }
@@ -730,7 +730,7 @@ void func_8005A59C(Own36 *o) {
             }
             music = D_800CB3A0;
         } else {
-            int kind = D_800C6710->m_04[D_800D5F38].m_18;
+            int kind = D_800C6710->m_04[gGameTrack].m_18;
             Tab36_3 a = D_800C6A68;
             Tab36_3 b = D_800C6A74;
             Tab36_5 c = D_800C6A80;

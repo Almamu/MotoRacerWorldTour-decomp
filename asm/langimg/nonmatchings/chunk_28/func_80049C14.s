@@ -3,10 +3,10 @@ nonmatching func_80049C14, 0xB60
 glabel func_80049C14
     /* 38424 80049C14 70FCBD27 */  addiu      $sp, $sp, -0x390
     /* 38428 80049C18 9003A4AF */  sw         $a0, 0x390($sp)
-    /* 3842C 80049C1C 0D80043C */  lui        $a0, %hi(D_800D5F38)
-    /* 38430 80049C20 385F848C */  lw         $a0, %lo(D_800D5F38)($a0)
-    /* 38434 80049C24 0D80053C */  lui        $a1, %hi(D_800D5F40)
-    /* 38438 80049C28 405FA58C */  lw         $a1, %lo(D_800D5F40)($a1)
+    /* 3842C 80049C1C 0D80043C */  lui        $a0, %hi(gGameTrack)
+    /* 38430 80049C20 385F848C */  lw         $a0, %lo(gGameTrack)($a0)
+    /* 38434 80049C24 0D80053C */  lui        $a1, %hi(gGameMode)
+    /* 38438 80049C28 405FA58C */  lw         $a1, %lo(gGameMode)($a1)
     /* 3843C 80049C2C 9003A88F */  lw         $t0, 0x390($sp)
     /* 38440 80049C30 8C03BFAF */  sw         $ra, 0x38C($sp)
     /* 38444 80049C34 8803BEAF */  sw         $fp, 0x388($sp)
@@ -31,10 +31,10 @@ glabel func_80049C14
     /* 38490 80049C80 00000000 */   nop
     /* 38494 80049C84 8271010C */  jal        func_8005C608
     /* 38498 80049C88 00000000 */   nop
-    /* 3849C 80049C8C 0D80043C */  lui        $a0, %hi(D_800D5F38)
-    /* 384A0 80049C90 385F848C */  lw         $a0, %lo(D_800D5F38)($a0)
-    /* 384A4 80049C94 0D80053C */  lui        $a1, %hi(D_800D5F40)
-    /* 384A8 80049C98 405FA58C */  lw         $a1, %lo(D_800D5F40)($a1)
+    /* 3849C 80049C8C 0D80043C */  lui        $a0, %hi(gGameTrack)
+    /* 384A0 80049C90 385F848C */  lw         $a0, %lo(gGameTrack)($a0)
+    /* 384A4 80049C94 0D80053C */  lui        $a1, %hi(gGameMode)
+    /* 384A8 80049C98 405FA58C */  lw         $a1, %lo(gGameMode)($a1)
     /* 384AC 80049C9C 0D80063C */  lui        $a2, %hi(D_800D5F3C)
     /* 384B0 80049CA0 3C5FC68C */  lw         $a2, %lo(D_800D5F3C)($a2)
     /* 384B4 80049CA4 E726010C */  jal        func_80049B9C

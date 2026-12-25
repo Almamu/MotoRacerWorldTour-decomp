@@ -153,7 +153,7 @@ void MotorSetUpshifts(Motor *m) {
         return;
     }
     top = m->m_topSpeed;
-    if (D_800D5FD4 & 4) {
+    if (gGameCheats & 4) {
         top += 0xE000;
     }
     for (i = 0; i < 6; i++) {
@@ -281,7 +281,7 @@ int MotorSimAccel(Motor *m, int *out, int dt, int n) {
     int top = m->m_topSpeed;
     int i, g, rpm, v;
 
-    if (D_800D5FD4 & 4) {
+    if (gGameCheats & 4) {
         top += 0xE000;
     }
     i = 0;
@@ -354,7 +354,7 @@ void MotoSetMotor(CobjetMotoHumain *b) {
     Motor *m = b->m_motor;
 
     b->m_topSpeed = m->m_topSpeed;
-    if (D_800D5FD4 & 4) {
+    if (gGameCheats & 4) {
         b->m_topSpeed = m->m_topSpeed + 0xE000;
         if (gRace && gRace->m_race->m_10->m_state == 7) {
             b->m_topSpeed = m->m_topSpeed + 0x1E000;
@@ -824,11 +824,11 @@ void MotoYawFromHeading(CobjetMotoHumain *b) {
 void MotoFrameStart(CobjetMotoHumain *b) {
     int f;
 
-    if (!(D_800D5FD4 & 8)) {
+    if (!(gGameCheats & 8)) {
         b->m_418 = 0;
     }
     if (b->m_speed < 0x1000 && ((f = b->m_state->m_00) & 0xA3) == 0xA2) {
-        if (D_800D5FD4 & 8) {
+        if (gGameCheats & 8) {
             if (f & 4) {
                 if (!b->m_412) {
                     b->m_417 = 1;

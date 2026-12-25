@@ -791,8 +791,8 @@ glabel func_80046F2C
   .L80047B14:
     /* 36324 80047B14 B874020C */  jal        MenuBindingsInit
     /* 36328 80047B18 01001624 */   addiu     $s6, $zero, 0x1
-    /* 3632C 80047B1C 0D80073C */  lui        $a3, %hi(D_800D489C)
-    /* 36330 80047B20 9C48E724 */  addiu      $a3, $a3, %lo(D_800D489C)
+    /* 3632C 80047B1C 0D80073C */  lui        $a3, %hi(gGameSettings)
+    /* 36330 80047B20 9C48E724 */  addiu      $a3, $a3, %lo(gGameSettings)
     /* 36334 80047B24 54010224 */  addiu      $v0, $zero, 0x154
     /* 36338 80047B28 A400848E */  lw         $a0, 0xA4($s4)
     /* 3633C 80047B2C 6000858E */  lw         $a1, 0x60($s4)
@@ -804,8 +804,8 @@ glabel func_80046F2C
     /* 36354 80047B44 0C80033C */  lui        $v1, %hi(D_800C5BA0)
     /* 36358 80047B48 FFFF1524 */  addiu      $s5, $zero, -0x1
     /* 3635C 80047B4C A400828E */  lw         $v0, 0xA4($s4)
-    /* 36360 80047B50 0D80053C */  lui        $a1, %hi(D_800D5F38)
-    /* 36364 80047B54 385FA58C */  lw         $a1, %lo(D_800D5F38)($a1)
+    /* 36360 80047B50 0D80053C */  lui        $a1, %hi(gGameTrack)
+    /* 36364 80047B54 385FA58C */  lw         $a1, %lo(gGameTrack)($a1)
     /* 36368 80047B58 9C0A448C */  lw         $a0, 0xA9C($v0)
     /* 3636C 80047B5C C0100500 */  sll        $v0, $a1, 3
     /* 36370 80047B60 23104500 */  subu       $v0, $v0, $a1
@@ -1011,8 +1011,8 @@ glabel func_80046F2C
     /* 3668C 80047E7C A400828E */  lw         $v0, 0xA4($s4)
     /* 36690 80047E80 00000000 */  nop
     /* 36694 80047E84 6001458C */  lw         $a1, 0x160($v0)
-    /* 36698 80047E88 0D80043C */  lui        $a0, %hi(D_800D497C)
-    /* 3669C 80047E8C 7C498424 */  addiu      $a0, $a0, %lo(D_800D497C)
+    /* 36698 80047E88 0D80043C */  lui        $a0, %hi(gGameSound)
+    /* 3669C 80047E8C 7C498424 */  addiu      $a0, $a0, %lo(gGameSound)
     /* 366A0 80047E90 2182020C */  jal        SoundSettingsApply
     /* 366A4 80047E94 2000B5AC */   sw        $s5, 0x20($a1)
     /* 366A8 80047E98 709C020C */  jal        __builtin_new
@@ -1030,8 +1030,8 @@ glabel func_80046F2C
     /* 366D8 80047EC8 00000000 */  nop
     /* 366DC 80047ECC 73006210 */  beq        $v1, $v0, .L8004809C
     /* 366E0 80047ED0 00000000 */   nop
-    /* 366E4 80047ED4 0D80053C */  lui        $a1, %hi(D_800D489C)
-    /* 366E8 80047ED8 9C48A524 */  addiu      $a1, $a1, %lo(D_800D489C)
+    /* 366E4 80047ED4 0D80053C */  lui        $a1, %hi(gGameSettings)
+    /* 366E8 80047ED8 9C48A524 */  addiu      $a1, $a1, %lo(gGameSettings)
     /* 366EC 80047EDC A400848E */  lw         $a0, 0xA4($s4)
     /* 366F0 80047EE0 B400878E */  lw         $a3, 0xB4($s4)
     /* 366F4 80047EE4 47ED000C */  jal        SceneBegin
@@ -1052,8 +1052,8 @@ glabel func_80046F2C
     /* 3672C 80047F1C DC01B9AF */  sw         $t9, 0x1DC($sp)
     /* 36730 80047F20 E001AEAF */  sw         $t6, 0x1E0($sp)
     /* 36734 80047F24 21280000 */  addu       $a1, $zero, $zero
-    /* 36738 80047F28 0D80043C */  lui        $a0, %hi(D_800D49F4)
-    /* 3673C 80047F2C F4498424 */  addiu      $a0, $a0, %lo(D_800D49F4)
+    /* 36738 80047F28 0D80043C */  lui        $a0, %hi(gGameSetups)
+    /* 3673C 80047F2C F4498424 */  addiu      $a0, $a0, %lo(gGameSetups)
     /* 36740 80047F30 21180000 */  addu       $v1, $zero, $zero
   .L80047F34:
     /* 36744 80047F34 AC00828E */  lw         $v0, 0xAC($s4)
@@ -1080,8 +1080,8 @@ glabel func_80046F2C
     /* 36798 80047F88 98016324 */   addiu     $v1, $v1, 0x198
     /* 3679C 80047F8C 21400000 */  addu       $t0, $zero, $zero
     /* 367A0 80047F90 D801AA27 */  addiu      $t2, $sp, 0x1D8
-    /* 367A4 80047F94 0D800B3C */  lui        $t3, %hi(D_800D4C04)
-    /* 367A8 80047F98 044C6B25 */  addiu      $t3, $t3, %lo(D_800D4C04)
+    /* 367A4 80047F94 0D800B3C */  lui        $t3, %hi(gGameTrackSetups)
+    /* 367A8 80047F98 044C6B25 */  addiu      $t3, $t3, %lo(gGameTrackSetups)
     /* 367AC 80047F9C 21480000 */  addu       $t1, $zero, $zero
   .L80047FA0:
     /* 367B0 80047FA0 21280000 */  addu       $a1, $zero, $zero
@@ -1134,8 +1134,8 @@ glabel func_80046F2C
     /* 36868 80048058 0B002925 */   addiu     $t1, $t1, 0xB
     /* 3686C 8004805C 0D80023C */  lui        $v0, %hi(D_800C9EDC)
     /* 36870 80048060 DC9E428C */  lw         $v0, %lo(D_800C9EDC)($v0)
-    /* 36874 80048064 0D80033C */  lui        $v1, %hi(D_800D5394)
-    /* 36878 80048068 94536324 */  addiu      $v1, $v1, %lo(D_800D5394)
+    /* 36874 80048064 0D80033C */  lui        $v1, %hi(gGameRecords)
+    /* 36878 80048068 94536324 */  addiu      $v1, $v1, %lo(gGameRecords)
     /* 3687C 8004806C B00A4424 */  addiu      $a0, $v0, 0xAB0
   .L80048070:
     /* 36880 80048070 0000588C */  lw         $t8, 0x0($v0)

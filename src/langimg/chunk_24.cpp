@@ -122,7 +122,7 @@ struct Run24 {
     Slot24 *m_1E3C;
 };
 
-extern int D_800D489C;
+extern int gGameSettings;
 extern char D_800C4FF8[];
 extern char D_800C5004[];
 extern char D_800C502C[];
@@ -141,7 +141,7 @@ extern char D_800C5114[];
 extern char D_800C5118[];
 extern char D_800C5120[];
 extern char D_800C512C[];
-extern Pair24 D_800D5E48[];
+extern Pair24 gGameSeats[];
 extern char D_800C5010[];
 extern char D_800C5034[];
 extern char D_800C5184[];
@@ -154,7 +154,7 @@ extern char D_800C5154[];
 extern char D_800C515C[];
 extern char D_800C5164[];
 extern char D_800C516C[];
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800D5F60;
 extern int D_800D11B0;
 extern char D_800C5188[];
@@ -239,7 +239,7 @@ void func_8004185C(CModuleGameMenu *o, Run24 *r) {
             int i, on;
 
             if (c) {
-                if (D_800D489C == 5) {
+                if (gGameSettings == 5) {
                     c->m_04 &= ~2;
                 } else {
                     c->m_04 |= 2;
@@ -285,7 +285,7 @@ void func_8004185C(CModuleGameMenu *o, Run24 *r) {
             memcpy(buf, D_800C5064, 9);
             e = (Entry24 *)func_80017E10(d->m_objects, buf, strlen(buf));
             t = e->m_10;
-            if (!res->m_00 || D_800D5F40 == 2) {
+            if (!res->m_00 || gGameMode == 2) {
                 e->m_04f.m_flags &= ~2;
             } else {
                 e->m_04f.m_flags |= 2;
@@ -294,7 +294,7 @@ void func_8004185C(CModuleGameMenu *o, Run24 *r) {
             PageWidgetTextSelect(d, D_800C5070, on, 1);
             memcpy(buf, D_800C5078, 8);
             e = (Entry24 *)func_80017E10(d->m_objects, buf, strlen(buf));
-            if (res->m_00 && D_800D5F40 != 2) {
+            if (res->m_00 && gGameMode != 2) {
                 e->m_04f.m_flags |= 2;
                 if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
                     func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
@@ -305,7 +305,7 @@ void func_8004185C(CModuleGameMenu *o, Run24 *r) {
                 e->m_04f.m_flags &= ~2;
             }
             e = (Entry24 *)func_80017E10(d->m_objects, D_800C5080, -1);
-            if (!res->m_00 || D_800D5F40 == 2) {
+            if (!res->m_00 || gGameMode == 2) {
                 e->m_04f.m_flags &= ~2;
             } else {
                 e->m_04f.m_flags |= 2;
@@ -583,7 +583,7 @@ void func_80042A30(CModuleGameMenu *o, Run24 *r, ScenePage *d) {
         if (k != -1) {
             Bike24 *x;
 
-            t = &D_800D5E48[k];
+            t = &gGameSeats[k];
             x = 0;
             if (k >= 0) {
                 x = &r->m_2E8[k];
@@ -648,7 +648,7 @@ void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
     b = (Entry24 *)func_80017E10(d->m_objects, D_800C5194, -1);
     if (b) {
         if (a) {
-            if (D_800D5F40 == 8) {
+            if (gGameMode == 8) {
                 a->m_04 &= ~2;
                 b->m_04 |= 2;
             } else {

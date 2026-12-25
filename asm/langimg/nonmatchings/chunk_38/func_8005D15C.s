@@ -47,8 +47,8 @@ glabel func_8005D15C
     /* 4BA14 8005D204 E800438C */  lw         $v1, 0xE8($v0)
     /* 4BA18 8005D208 00000000 */  nop
     /* 4BA1C 8005D20C 040003AE */  sw         $v1, 0x4($s0)
-    /* 4BA20 8005D210 0D80043C */  lui        $a0, %hi(D_800D5F38)
-    /* 4BA24 8005D214 385F848C */  lw         $a0, %lo(D_800D5F38)($a0)
+    /* 4BA20 8005D210 0D80043C */  lui        $a0, %hi(gGameTrack)
+    /* 4BA24 8005D214 385F848C */  lw         $a0, %lo(gGameTrack)($a0)
     /* 4BA28 8005D218 A243010C */  jal        func_80050E88
     /* 4BA2C 8005D21C 00000000 */   nop
     /* 4BA30 8005D220 0C0002AE */  sw         $v0, 0xC($s0)
@@ -57,8 +57,8 @@ glabel func_8005D15C
     /* 4BA3C 8005D22C 00000000 */  nop
     /* 4BA40 8005D230 080003AE */  sw         $v1, 0x8($s0)
   .L8005D234:
-    /* 4BA44 8005D234 0D80013C */  lui        $at, %hi(D_800D5EC0)
-    /* 4BA48 8005D238 C05E20AC */  sw         $zero, %lo(D_800D5EC0)($at)
+    /* 4BA44 8005D234 0D80013C */  lui        $at, %hi(gGameRaceFlags)
+    /* 4BA48 8005D238 C05E20AC */  sw         $zero, %lo(gGameRaceFlags)($at)
     /* 4BA4C 8005D23C 0D80013C */  lui        $at, %hi(D_800D5EC4)
     /* 4BA50 8005D240 C45E20AC */  sw         $zero, %lo(D_800D5EC4)($at)
     /* 4BA54 8005D244 7000428E */  lw         $v0, 0x70($s2)
@@ -162,20 +162,20 @@ glabel func_8005D15C
     /* 4BBD4 8005D3C4 0C750108 */  j          .L8005D430
     /* 4BBD8 8005D3C8 3C1EA2AC */   sw        $v0, 0x1E3C($a1)
   .L8005D3CC:
-    /* 4BBDC 8005D3CC 0D80033C */  lui        $v1, %hi(D_800D5F40)
-    /* 4BBE0 8005D3D0 405F638C */  lw         $v1, %lo(D_800D5F40)($v1)
+    /* 4BBDC 8005D3CC 0D80033C */  lui        $v1, %hi(gGameMode)
+    /* 4BBE0 8005D3D0 405F638C */  lw         $v1, %lo(gGameMode)($v1)
     /* 4BBE4 8005D3D4 00000000 */  nop
     /* 4BBE8 8005D3D8 07006214 */  bne        $v1, $v0, .L8005D3F8
     /* 4BBEC 8005D3DC 00000000 */   nop
-    /* 4BBF0 8005D3E0 0D80023C */  lui        $v0, %hi(D_800D5F38)
-    /* 4BBF4 8005D3E4 385F428C */  lw         $v0, %lo(D_800D5F38)($v0)
-    /* 4BBF8 8005D3E8 0D80043C */  lui        $a0, %hi(D_800D5394)
-    /* 4BBFC 8005D3EC 94538424 */  addiu      $a0, $a0, %lo(D_800D5394)
+    /* 4BBF0 8005D3E0 0D80023C */  lui        $v0, %hi(gGameTrack)
+    /* 4BBF4 8005D3E4 385F428C */  lw         $v0, %lo(gGameTrack)($v0)
+    /* 4BBF8 8005D3E8 0D80043C */  lui        $a0, %hi(gGameRecords)
+    /* 4BBFC 8005D3EC 94538424 */  addiu      $a0, $a0, %lo(gGameRecords)
     /* 4BC00 8005D3F0 03750108 */  j          .L8005D40C
     /* 4BC04 8005D3F4 80180200 */   sll       $v1, $v0, 2
   .L8005D3F8:
-    /* 4BC08 8005D3F8 0D80023C */  lui        $v0, %hi(D_800D5F38)
-    /* 4BC0C 8005D3FC 385F428C */  lw         $v0, %lo(D_800D5F38)($v0)
+    /* 4BC08 8005D3F8 0D80023C */  lui        $v0, %hi(gGameTrack)
+    /* 4BC0C 8005D3FC 385F428C */  lw         $v0, %lo(gGameTrack)($v0)
     /* 4BC10 8005D400 0D80043C */  lui        $a0, %hi(D_800D53E0)
     /* 4BC14 8005D404 E0538424 */  addiu      $a0, $a0, %lo(D_800D53E0)
     /* 4BC18 8005D408 80180200 */  sll        $v1, $v0, 2
@@ -363,15 +363,15 @@ glabel func_8005D15C
     /* 4BEAC 8005D69C 0300422C */  sltiu      $v0, $v0, 0x3
     /* 4BEB0 8005D6A0 12004010 */  beqz       $v0, .L8005D6EC
     /* 4BEB4 8005D6A4 00000000 */   nop
-    /* 4BEB8 8005D6A8 0D80023C */  lui        $v0, %hi(D_800D5F38)
-    /* 4BEBC 8005D6AC 385F428C */  lw         $v0, %lo(D_800D5F38)($v0)
+    /* 4BEB8 8005D6A8 0D80023C */  lui        $v0, %hi(gGameTrack)
+    /* 4BEBC 8005D6AC 385F428C */  lw         $v0, %lo(gGameTrack)($v0)
     /* 4BEC0 8005D6B0 00000000 */  nop
     /* 4BEC4 8005D6B4 0D004B10 */  beq        $v0, $t3, .L8005D6EC
     /* 4BEC8 8005D6B8 00000000 */   nop
     /* 4BECC 8005D6BC 0B004A10 */  beq        $v0, $t2, .L8005D6EC
     /* 4BED0 8005D6C0 00000000 */   nop
-    /* 4BED4 8005D6C4 0D80023C */  lui        $v0, %hi(D_800D5F40)
-    /* 4BED8 8005D6C8 405F428C */  lw         $v0, %lo(D_800D5F40)($v0)
+    /* 4BED4 8005D6C4 0D80023C */  lui        $v0, %hi(gGameMode)
+    /* 4BED8 8005D6C8 405F428C */  lw         $v0, %lo(gGameMode)($v0)
     /* 4BEDC 8005D6CC 00000000 */  nop
     /* 4BEE0 8005D6D0 06004910 */  beq        $v0, $t1, .L8005D6EC
     /* 4BEE4 8005D6D4 00000000 */   nop

@@ -609,14 +609,14 @@ that flag breaks a matched function, often needs only one address unsplit:
 declare that global small (`extern int x;`, used through `&x` and a cast)
 in place of the flag. chunk_25's `CModuleKeepInit` and `ModuleRunnerTick`
 matched that way (`gCModuleKeepVtable`, chunk_74's `gTimer`), and chunk_23's
-`func_800406E0` went from 20 to 13 off (`D_800D497C`, a `Seven` copied
-through `*(Seven *)&D_800D497C`).
+`func_800406E0` went from 20 to 13 off (`gGameSound`, a `Seven` copied
+through `*(Seven *)&gGameSound`).
 chunk_29's `func_8004BA04` picks a records table in an `if`/`else`, each
-arm `&D_800D5394[D_800D5F38]` (`Best29 D_800D5394[]`). Split, the first
+arm `&gGameRecords[gGameTrack]` (`Best29 gGameRecords[]`). Split, the first
 arm's `lui` went into the `bne`'s delay slot and the arms came out two
 instructions shorter. With both tables declared small through asm labels
-(`extern int D_800D5394s asm("D_800D5394");`, used as `&((Best29
-*)&D_800D5394s)[D_800D5F38]`) it went from 261 off by position to 6. One
+(`extern int gGameRecordsSmall asm("gGameRecords");`, used as `&((Best29
+*)&gGameRecordsSmall)[gGameTrack]`) it went from 261 off by position to 6. One
 table alone gave 256. The same for a table of function
 pointers whose address the loop pass hoists: chunk_53's code loops keep
 it in a saved register built as `lui $s5` / `addiu $s5, $s5` (one `la`);
@@ -5646,9 +5646,9 @@ two (or two merged into one).
   it once, folds into what comes before or after, write it at the end of
   both branches. Jump optimization merges the branches' identical last
   instructions into one tail after the join, late enough that combine has
-  already run. chunk_71's `MenuOptionClose` passes `D_800D489C + 0xE0` as an
+  already run. chunk_71's `MenuOptionClose` passes `gGameSettings + 0xE0` as an
   `la` and an `addiu` of 0xE0 in the call's delay slot: `q = (u8
-  *)&D_800D489C_s;` at the end of each branch, then `SoundSettingsApply(q +
+  *)&gGameSettingsSmall;` at the end of each branch, then `SoundSettingsApply(q +
   0xE0)`, matched; GCC folded the offset into the `la` every other way.
   chunk_65's `VecShiftTo22Bits` shifts a vector's components in both branches
   and stores them once: written `v->x <<= n; ...` in one branch and `v->x >>=

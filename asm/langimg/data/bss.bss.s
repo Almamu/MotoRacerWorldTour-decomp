@@ -1229,9 +1229,9 @@ nonmatching gGameState, 0x4
 dlabel gGameState
     /* 800D4898 */ .space 0x04
 
-nonmatching D_800D489C, 0xC
+nonmatching gGameSettings, 0xC
 
-dlabel D_800D489C
+dlabel gGameSettings
     /* 800D489C */ .space 0x0C
 
 nonmatching D_800D48A8, 0x8
@@ -1259,14 +1259,14 @@ nonmatching D_800D48C0, 0x18
 dlabel D_800D48C0
     /* 800D48C0 */ .space 0x18
 
-nonmatching D_800D48D8, 0x3C
+nonmatching gGameChamps, 0x3C
 
-dlabel D_800D48D8
+dlabel gGameChamps
     /* 800D48D8 */ .space 0x3C
 
-nonmatching D_800D4914, 0x34
+nonmatching gGameCurChamp, 0x34
 
-dlabel D_800D4914
+dlabel gGameCurChamp
     /* 800D4914 */ .space 0x34
 
 nonmatching D_800D4948, 0x8
@@ -1309,9 +1309,9 @@ nonmatching D_800D4974, 0x8
 dlabel D_800D4974
     /* 800D4974 */ .space 0x08
 
-nonmatching D_800D497C, 0x24
+nonmatching gGameSound, 0x24
 
-dlabel D_800D497C
+dlabel gGameSound
     /* 800D497C */ .space 0x24
 
 nonmatching D_800D49A0, 0x4
@@ -1329,9 +1329,9 @@ nonmatching gSpeedUnits, 0x40
 dlabel gSpeedUnits
     /* 800D49A8 */ .space 0x40
 
-nonmatching D_800D49E8, 0x4
+nonmatching gGameFlagIndex, 0x4
 
-dlabel D_800D49E8
+dlabel gGameFlagIndex
     /* 800D49E8 */ .space 0x04
 
 nonmatching D_800D49EC, 0x4
@@ -1344,19 +1344,19 @@ nonmatching D_800D49F0, 0x4
 dlabel D_800D49F0
     /* 800D49F0 */ .space 0x04
 
-nonmatching D_800D49F4, 0x210
+nonmatching gGameSetups, 0x210
 
-dlabel D_800D49F4
+dlabel gGameSetups
     /* 800D49F4 */ .space 0x210
 
-nonmatching D_800D4C04, 0x790
+nonmatching gGameTrackSetups, 0x790
 
-dlabel D_800D4C04
+dlabel gGameTrackSetups
     /* 800D4C04 */ .space 0x790
 
-nonmatching D_800D5394, 0x4C
+nonmatching gGameRecords, 0x4C
 
-dlabel D_800D5394
+dlabel gGameRecords
     /* 800D5394 */ .space 0x4C
 
 nonmatching D_800D53E0, 0xA68
@@ -1364,9 +1364,9 @@ nonmatching D_800D53E0, 0xA68
 dlabel D_800D53E0
     /* 800D53E0 */ .space 0xA68
 
-nonmatching D_800D5E48, 0x4
+nonmatching gGameSeats, 0x4
 
-dlabel D_800D5E48
+dlabel gGameSeats
     /* 800D5E48 */ .space 0x04
 
 nonmatching D_800D5E4C, 0x1C
@@ -1394,9 +1394,9 @@ nonmatching D_800D5E70, 0x50
 dlabel D_800D5E70
     /* 800D5E70 */ .space 0x50
 
-nonmatching D_800D5EC0, 0x4
+nonmatching gGameRaceFlags, 0x4
 
-dlabel D_800D5EC0
+dlabel gGameRaceFlags
     /* 800D5EC0 */ .space 0x04
 
 nonmatching D_800D5EC4, 0x4
@@ -1404,9 +1404,9 @@ nonmatching D_800D5EC4, 0x4
 dlabel D_800D5EC4
     /* 800D5EC4 */ .space 0x04
 
-nonmatching D_800D5EC8, 0x2C
+nonmatching gGameFlagPtrs, 0x2C
 
-dlabel D_800D5EC8
+dlabel gGameFlagPtrs
     /* 800D5EC8 */ .space 0x2C
 
 nonmatching D_800D5EF4, 0x4
@@ -1494,9 +1494,9 @@ nonmatching D_800D5F34, 0x4
 dlabel D_800D5F34
     /* 800D5F34 */ .space 0x04
 
-nonmatching D_800D5F38, 0x4
+nonmatching gGameTrack, 0x4
 
-dlabel D_800D5F38
+dlabel gGameTrack
     /* 800D5F38 */ .space 0x04
 
 nonmatching D_800D5F3C, 0x4
@@ -1504,9 +1504,9 @@ nonmatching D_800D5F3C, 0x4
 dlabel D_800D5F3C
     /* 800D5F3C */ .space 0x04
 
-nonmatching D_800D5F40, 0x4
+nonmatching gGameMode, 0x4
 
-dlabel D_800D5F40
+dlabel gGameMode
     /* 800D5F40 */ .space 0x04
 
 nonmatching D_800D5F44, 0x4
@@ -1574,9 +1574,9 @@ nonmatching D_800D5F84, 0x28
 dlabel D_800D5F84
     /* 800D5F84 */ .space 0x28
 
-nonmatching D_800D5FAC, 0x14
+nonmatching gGamePoints, 0x14
 
-dlabel D_800D5FAC
+dlabel gGamePoints
     /* 800D5FAC */ .space 0x14
 
 nonmatching D_800D5FC0, 0x4
@@ -1604,9 +1604,9 @@ nonmatching D_800D5FD0, 0x4
 dlabel D_800D5FD0
     /* 800D5FD0 */ .space 0x04
 
-nonmatching D_800D5FD4, 0x4
+nonmatching gGameCheats, 0x4
 
-dlabel D_800D5FD4
+dlabel gGameCheats
     /* 800D5FD4 */ .space 0x04
 
 nonmatching D_800D5FD8, 0x28

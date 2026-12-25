@@ -14,7 +14,7 @@ at 0x28):
 - the value at 0x33C from a top value (0x488 in the state 6 at 0x490, the
   small global `D_800CB448` with the flags 0x202 at 0x494, else 0x45C) and
   the speed against half the argument, a third of it with bit 0 of
-  `D_800D5FD4` (`func_80068038`);
+  `gGameCheats` (`func_80068038`);
 - whether the table row at the model's 0x1F4, 0x210 and 0x1F8 has its byte
   at 0xF set (`func_800692A8`);
 - the models linked from this one, each given its distance to the

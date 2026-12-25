@@ -89,8 +89,9 @@ extern int D_800D5F10[];
 char *DbFileName(void);
 void MenuWorldDisp(Scene *m);
 extern int
-    D_800D497C_s asm("D_800D497C"); // gGameState's m_settings.m_sound, declared small (one la)
-extern int D_800D489C_s asm("D_800D489C"); // gGameState's m_settings, declared small (one la)
+    gGameSoundSmall asm("gGameSound"); // gGameState's m_settings.m_sound, declared small (one la)
+extern int
+    gGameSettingsSmall asm("gGameSettings"); // gGameState's m_settings, declared small (one la)
 extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EEC, D_800C9EF0, D_800C9EF4, D_800C9EF8,
     D_800C9EFC;
 extern int D_800C8D8C, D_800C6710;
@@ -341,18 +342,18 @@ void MenuOptionHandle(Scene *m) {
 // one la after the join (cross-jumping, after combine), so the 0xE0 stays an
 // addiu of its own in the call's delay slot, as the original's. Set once
 // after the if, GCC folds the offset into the la. The copies' address is one
-// la in each branch through the small alias D_800D497C_s.
+// la in each branch through the small alias gGameSoundSmall.
 /* Seven words saved, or restored. */
 void MenuOptionClose(Scene *m, int b) {
     u8 *p = m->m_A9C;
     u8 *q;
 
     if (!b) {
-        *(SoundSettings *)(p + 0x40) = *(SoundSettings *)&D_800D497C_s;
-        q = (u8 *)&D_800D489C_s;
+        *(SoundSettings *)(p + 0x40) = *(SoundSettings *)&gGameSoundSmall;
+        q = (u8 *)&gGameSettingsSmall;
     } else {
-        *(SoundSettings *)&D_800D497C_s = *(SoundSettings *)(p + 0x40);
-        q = (u8 *)&D_800D489C_s;
+        *(SoundSettings *)&gGameSoundSmall = *(SoundSettings *)(p + 0x40);
+        q = (u8 *)&gGameSettingsSmall;
     }
     SoundSettingsApply((SoundSettings *)(q + 0xE0));
     SndPreviewStop();
@@ -891,9 +892,9 @@ void SoundSettingsApply(SoundSettings *s) {
     func_8006FA30(6, s->m_volume[5] * 63 / 100);
 }
 
-/* The name in the current cell, or 0 (when racing, or past the 11th row). */
-GameName *GameStateCurrentName(GameState *c) {
-    GameName *r;
+/* The player's setup saved for the current cell, or 0 (when racing, or past the 11th row). */
+MotorSetup *GameStateCurrentSetup(GameState *c) {
+    MotorSetup *r;
     int k;
 
     if (c->m_16A4 == 1) {
@@ -908,12 +909,12 @@ GameName *GameStateCurrentName(GameState *c) {
         return 0;
     }
     if (c->m_settings.m_byTrack) {
-        r = &c->m_trackNames[k][c->m_16B8 + c->m_169C * 8];
+        r = &c->m_trackSetups[k][c->m_16B8 + c->m_169C * 8];
     } else {
         int t[3] = {2, 1, 0};
         int j = t[D_800C6710a[0]->m_04[k].m_18 - 1];
 
-        r = &c->m_names[c->m_16B8 + c->m_169C * 8 + j * 16];
+        r = &c->m_setups[c->m_16B8 + c->m_169C * 8 + j * 16];
     }
     return r;
 }
@@ -1019,7 +1020,7 @@ void GameStateReset(GameState *c) {
     c->m_16CC = 0;
     c->m_16D4 = 0;
     c->m_15AC = 0;
-    c->m_173C = 0;
+    c->m_cheats = 0;
     c->m_1740 = 0;
 }
 

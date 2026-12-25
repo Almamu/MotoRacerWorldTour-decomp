@@ -162,7 +162,7 @@ struct Snd25 {
     char *m_00;
     u8 m_04[8];
 };
-extern int D_800D5F6C, D_800D5F38, D_800D5F40;
+extern int D_800D5F6C, gGameTrack, gGameMode;
 extern int D_800D5F70; // five ints, declared small
 extern Team25 *D_800C9EE0;
 extern Snd25 *D_800C9EE4;
@@ -517,7 +517,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
     } else if (!strcmp(d->m_name, D_800C5364)) {
         Entry25 *e = (Entry25 *)func_80017E10(d->m_objects, D_800C51DC, -1);
 
-        if (~r->m_1DF8 && D_800D5F38 != 13) {
+        if (~r->m_1DF8 && gGameTrack != 13) {
             s8 *t = func_8005C424(o->m_138, 0x2E);
 
             TimeToStr(&D_800D4798, r->m_1DF8, 0);
@@ -531,7 +531,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
             e->m_04f.m_flags &= ~2;
         }
         e = (Entry25 *)func_80017E10(d->m_objects, D_800C5388, -1);
-        if (D_800D5F40 == 2 || D_800D5F40 == 0) {
+        if (gGameMode == 2 || gGameMode == 0) {
             e->m_04f.m_flags &= ~2;
         } else {
             s8 *t;

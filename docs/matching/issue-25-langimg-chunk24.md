@@ -4,7 +4,7 @@ More of chunk_23's named objects (`Named24`, chunk_23's `Named`, its
 vtable at 0x68):
 - a definition looked up by name in the object's scene and set up
   (`func_80042CF4`): two entries' flag 2 set or cleared by the game mode
-  `D_800D5F40`, two objects' fields by the value `D_800D5F60`, the
+  `gGameMode`, two objects' fields by the value `D_800D5F60`, the
   object's call with an index (`func_800402D0`), the scene's state at
   0xA90-0xA94 cleared, `D_800D11B0` cleared, then three of the object's
   virtual functions (the vtable's entries 24, 22 and 23) called with 1;
@@ -139,7 +139,7 @@ chunk calls it.
   unexplained). The call also takes four arguments, not five. 143 to 140,
   1 run.
 - **The bike pointer through a temporary set to 0 after the table
-  pointer.** `Bike24 *x; t = &D_800D5E48[k]; x = 0; if (k >= 0) x =
+  pointer.** `Bike24 *x; t = &gGameSeats[k]; x = 0; if (k >= 0) x =
   &r->m_2E8[k]; b = x;` gives the original's `$v1` and its copy into
   `$s3`, and the on flag and the bike in their saved registers. The
   permuter found the temporary; setting it to 0 after `t` fixed the last

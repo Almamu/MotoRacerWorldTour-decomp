@@ -81,17 +81,17 @@ extern Pair27b gMenuData[];
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
 extern void *D_800C9F30;
 extern int D_800C8C0C;
-extern int D_800D489C;
-extern int D_800D497C;
-extern int D_800D5F38;
+extern int gGameSettings;
+extern int gGameSound;
+extern int gGameTrack;
 extern Tab27 *D_800C6710;
 extern Sig27 *D_800BC888;
 extern int D_800C9D40;
 extern Words27 D_800C5BA0, D_800C5BAC;
-extern int D_800D49F4; // the names (48), declared small: one la
-extern int D_800D4C04; // the names by kind (11 by 16), declared small
+extern int gGameSetups;      // the player's setups (48), declared small: one la
+extern int gGameTrackSetups; // the setups by track (11 by 16), declared small
 extern Big27 *D_800C9EDC;
-extern int D_800D5394; // declared small
+extern int gGameRecords; // declared small
 extern char D_800C5994[], D_800C59A4[];
 extern int D_800C56B0, D_800C56CC;
 extern char D_800C59BC[], D_800C59C8[], D_800C59D4[], D_800C59E4[], D_800C59F0[];
@@ -301,14 +301,14 @@ int func_80046F2C(CModuleMenu *o, int *a) {
         gMenuData[14].m_04 = D_800C9CEC;
     }
     MenuBindingsInit();
-    SceneInit(o->m_A4, o->m_60, gMenuBindings, &D_800D489C, 0x154, 1);
+    SceneInit(o->m_A4, o->m_60, gMenuBindings, &gGameSettings, 0x154, 1);
     Sub27 *q = &((Mod27 *)o->m_A4->m_A9C)->m_08;
     Words27 t = D_800C5BA0;
     {
         int *pt = (int *)&t;
         int k;
 
-        k = D_800C6710->m_04[D_800D5F38].m_18 - 1;
+        k = D_800C6710->m_04[gGameTrack].m_18 - 1;
         q->m_0C = -1;
         if ((u32)k < 3) {
             q->m_0C = *(int *)((char *)pt + (k << 2));
@@ -354,14 +354,14 @@ int func_80046F2C(CModuleMenu *o, int *a) {
     o->m_A4->m_eventSounds[6] = -1;
     o->m_A4->m_eventSounds[7] = -1;
     o->m_A4->m_eventSounds[8] = -1;
-    SoundSettingsApply((SoundSettings *)&D_800D497C);
+    SoundSettingsApply((SoundSettings *)&gGameSound);
     gCardSlotsPtr = __builtin_new(0x46CC);
     func_800AFB98(2);
     if (dbg) {
         if (D_800D49EC == 10) {
             goto end;
         }
-        SceneBegin(o->m_A4, &D_800D489C, 0x154, o->m_B4);
+        SceneBegin(o->m_A4, &gGameSettings, 0x154, o->m_B4);
         if (o->m_B4) {
             func_800A6788(11, 1);
         }
@@ -372,10 +372,10 @@ int func_80046F2C(CModuleMenu *o, int *a) {
         int i, j, k;
 
         for (i = 0; i < 48; i++) {
-            ((Name27 *)&D_800D49F4)[i] = ((Rec27 *)o->m_AC)[i].m_name;
+            ((Name27 *)&gGameSetups)[i] = ((Rec27 *)o->m_AC)[i].m_name;
         }
         for (j = 0, pu = (int *)&u; j < 16; j++) {
-            Name27 *dst = &((Name27(*)[16]) & D_800D4C04)[0][j];
+            Name27 *dst = &((Name27(*)[16]) & gGameTrackSetups)[0][j];
 
             for (k = 0; k < 11; k++) {
                 int m = D_800C6710->m_04[k].m_18 - 1;
@@ -384,7 +384,7 @@ int func_80046F2C(CModuleMenu *o, int *a) {
                 dst += 16;
             }
         }
-        *(Big27 *)&D_800D5394 = *D_800C9EDC;
+        *(Big27 *)&gGameRecords = *D_800C9EDC;
     }
 end:
     if (o->m_B4) {
@@ -573,7 +573,7 @@ int func_80048494(CModuleMenu *o) {
             }
         } else if (((Stage27c *)o->m_A4->m_A9C)->m_1C) {
             func_800487D0(o);
-            D_800D5FC8 = D_800D49E8;
+            D_800D5FC8 = gGameFlagIndex;
             func_8004B480();
         } else {
             func_800487D0(o);
@@ -786,7 +786,7 @@ void func_80048CF4(int a, int b, int *p, int v) {
 }
 
 static inline int func_80048CFC_is8(void) {
-    return D_800D5F40 == 8;
+    return gGameMode == 8;
 }
 
 void func_80048CFC(CModuleMr3 *o) {

@@ -182,8 +182,8 @@ glabel func_80057814
     /* 462D0 80057AC0 0300422C */  sltiu      $v0, $v0, 0x3
     /* 462D4 80057AC4 07004010 */  beqz       $v0, .L80057AE4
     /* 462D8 80057AC8 21480000 */   addu      $t1, $zero, $zero
-    /* 462DC 80057ACC 0D80033C */  lui        $v1, %hi(D_800D5F38)
-    /* 462E0 80057AD0 385F638C */  lw         $v1, %lo(D_800D5F38)($v1)
+    /* 462DC 80057ACC 0D80033C */  lui        $v1, %hi(gGameTrack)
+    /* 462E0 80057AD0 385F638C */  lw         $v1, %lo(gGameTrack)($v1)
     /* 462E4 80057AD4 0E000224 */  addiu      $v0, $zero, 0xE
     /* 462E8 80057AD8 02006210 */  beq        $v1, $v0, .L80057AE4
     /* 462EC 80057ADC 0F006238 */   xori      $v0, $v1, 0xF

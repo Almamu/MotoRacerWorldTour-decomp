@@ -248,7 +248,7 @@ void func_8006FF44(void *a);
 void func_8006FF0C(void *a);
 void func_8006F7A0(void *a);
 extern int D_800CB3C4;
-extern int D_800D5F38;
+extern int gGameTrack;
 extern void *D_800C89FC;
 extern char D_800C68AC[];
 void func_80083380(void *h, int who, u32 dt, int place);
@@ -261,7 +261,7 @@ void func_800591D4(Own35 *o);
 int func_80058FCC(Own35 *o);
 void func_80058070(Own35 *o);
 void func_800574EC(Own35 *o, int k, Bike35 *b);
-extern int D_800D5FD4;
+extern int gGameCheats;
 void func_8005BDE4(Own35 *o);
 void func_8005BEC4(Own35 *o);
 void func_800634BC(Body35 *m, void *a);
@@ -369,7 +369,7 @@ void func_800574EC(Own35 *o, int k, Bike35 *b) {
         func_80051AB0(o->m_494, 1, 1, -1, 0, 0);
         func_80051AE0(o->m_494, o, 0);
     }
-    if (D_800D5FD4 & 0x10) {
+    if (gGameCheats & 0x10) {
         int lap = b->m_40;
 
         if (lap == 1) {
@@ -486,8 +486,8 @@ void func_80057814(Own35 *o, int k, Bike35 *b, int g, int f) {
                 } else {
                     int x = 0;
 
-                    if ((u32)(r->m_10->m_52C - 1) < 3 && D_800D5F38 != 14) {
-                        x = D_800D5F38 != 15;
+                    if ((u32)(r->m_10->m_52C - 1) < 3 && gGameTrack != 14) {
+                        x = gGameTrack != 15;
                     }
                     func_80042FF0(o->m_B8, D_800C68AC, 5000, 1, (int)gp, 0, x);
                 }
@@ -1269,8 +1269,8 @@ void func_800591D4(Own35 *race) {
                 if (D_800CB3C4 != on) {
                     int f = 0;
 
-                    if ((u32)(r->m_10->m_52C - 1) < 3 && D_800D5F38 != 14) {
-                        f = D_800D5F38 != 15;
+                    if ((u32)(r->m_10->m_52C - 1) < 3 && gGameTrack != 14) {
+                        f = gGameTrack != 15;
                     }
                     func_80042FF0(o->m_B8, D_800C68FC, 3000, 0, on, 0, f);
                     D_800CB3C4 = on;

@@ -2,8 +2,8 @@ nonmatching func_80082BEC, 0x1B8
 
 glabel func_80082BEC
     /* 713FC 80082BEC B8FFBD27 */  addiu      $sp, $sp, -0x48
-    /* 71400 80082BF0 0D80023C */  lui        $v0, %hi(D_800D5F40)
-    /* 71404 80082BF4 405F428C */  lw         $v0, %lo(D_800D5F40)($v0)
+    /* 71400 80082BF0 0D80023C */  lui        $v0, %hi(gGameMode)
+    /* 71404 80082BF4 405F428C */  lw         $v0, %lo(gGameMode)($v0)
     /* 71408 80082BF8 5800A88F */  lw         $t0, 0x58($sp)
     /* 7140C 80082BFC 3000B4AF */  sw         $s4, 0x30($sp)
     /* 71410 80082C00 02001424 */  addiu      $s4, $zero, 0x2

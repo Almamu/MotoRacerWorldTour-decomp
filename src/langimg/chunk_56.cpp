@@ -222,8 +222,8 @@ struct Who56 {
     u8 m_41[2];
     s8 m_43;
 };
-extern int D_800D5F38;
-extern int D_800D5F40;
+extern int gGameTrack;
+extern int gGameMode;
 extern int D_800C8AC4; // the modes' limits (built with la)
 extern Str4 D_800C8B0C[];
 int func_80063A5C(void *p);
@@ -1103,7 +1103,7 @@ void func_80082904(Grid56 *g, Race56 *r) {
     int j;
 
     func_80082840(g);
-    if (D_800D5F40 == 2) {
+    if (gGameMode == 2) {
         for (i = 0; i < 2; i++) {
             g->m_80[i][0] = 2;
             g->m_80[i][1] = 0x1C;
@@ -1111,7 +1111,7 @@ void func_80082904(Grid56 *g, Race56 *r) {
             g->m_80[i][3] = '0';
             g->m_80[i][4] = 0;
         }
-    } else if (D_800D5F40 == 0) {
+    } else if (gGameMode == 0) {
         for (j = 0; j < 2; j++) {
             g->m_80[j][0] = 0;
         }
@@ -1170,7 +1170,7 @@ int func_80082B64(Grid56 *g, Who56 *w) {
     int sp = w->m_34;
     int k = w->m_43;
 
-    if (*(int *)((u8 *)&D_800C8AC4 + (D_800D5F38 << 2)) < sp) {
+    if (*(int *)((u8 *)&D_800C8AC4 + (gGameTrack << 2)) < sp) {
         r = 1;
         *IntToStr(g->m_98[k], SpeedInUnits(sp)) = 0;
     }
@@ -1190,7 +1190,7 @@ void func_80082BEC(Grid56 *g, int row, Run56 *run, int k, int f) {
     int v;
 
     sel = 2;
-    if (D_800D5F40 == sel) {
+    if (gGameMode == sel) {
         char *c = (char *)g + row * 16;
 
         if (run->m_54[f][0] != -1) {
@@ -1306,9 +1306,9 @@ void func_80082E74(Grid56 *g, int k, Item56 *it, Race56 *r, int f) {
 void func_80082F1C(Grid56 *g, int row, int v, int max) {
     char *q = g->m_80[row];
 
-    if (D_800D5F40 == 0) {
+    if (gGameMode == 0) {
         IntToStr(q, v);
-    } else if (D_800D5F40 == 2) {
+    } else if (gGameMode == 2) {
         IntToStrPad(q + 2, v, 2, ' ');
     } else {
         q[1] = 0;
@@ -1393,11 +1393,11 @@ void func_80083078(Grid56 *g, int row, Race56 *r) {
         k = max;
     }
     col = w->m_10;
-    if (D_800D5F40 != 2) {
+    if (gGameMode != 2) {
         func_80082F1C(g, row, k, max);
     }
     func_80082BEC(g, row, r->m_378, k, f);
-    if (D_800D5F40 != 2) {
+    if (gGameMode != 2) {
         func_80082DA4(g, row, (Tab56 *)r->m_378, col, f);
     }
     func_80082DE4(g, row, w, mode);

@@ -30,7 +30,7 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 
 extern "C" {
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-extern int D_800D5F38;
+extern int gGameTrack;
 int abs(int x);
 }
 
@@ -190,17 +190,17 @@ void TrackPlaceBike(Track *t, int i, CModuleMr3 *w, int again) {
                 if (p->m_sec1 == 1 && (e->m_flags << 26 >> 27) == 1) {
                     int lim = -1;
 
-                    if (D_800D5F38 == 2 || D_800D5F38 == 0) {
+                    if (gGameTrack == 2 || gGameTrack == 0) {
                         lim = 29;
-                    } else if (D_800D5F38 == 4) {
+                    } else if (gGameTrack == 4) {
                         lim = 19;
                     }
                     if (lim != -1 && p->m_pt2 >= lim) {
-                        if (D_800D5F38 == 2) {
+                        if (gGameTrack == 2) {
                             k = 0xE8;
-                        } else if (D_800D5F38 == 0) {
+                        } else if (gGameTrack == 0) {
                             k = 0x46;
-                        } else if (D_800D5F38 == 4) {
+                        } else if (gGameTrack == 4) {
                             k = 0x1CD;
                         }
                     }

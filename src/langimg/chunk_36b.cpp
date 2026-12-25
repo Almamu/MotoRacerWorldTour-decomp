@@ -233,7 +233,7 @@ extern int D_800C8A74[]; // not small: its address split, as the original loads 
 void *func_80070D98(void *l, int i);
 void func_80070D54(void *a, Vec36 *out);
 int func_80063A5C(Body36 *b);
-extern int D_800D5F40;
+extern int gGameMode;
 extern int D_800D5FC0;
 extern int D_800D5FC4;
 extern char D_800C690C[];
@@ -249,7 +249,7 @@ extern char D_800C6988[];
 extern char D_800C6990[];
 extern char D_800C6998[];
 extern int D_800D5FC8;
-extern int D_800D49E8;
+extern int gGameFlagIndex;
 extern int D_800D5F2C;
 extern int *D_800C9EEC;
 int func_8005102C(Run36 *r, int a);

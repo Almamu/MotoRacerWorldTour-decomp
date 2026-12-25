@@ -102,8 +102,8 @@ glabel func_8005A59C
     /* 48EDC 8005A6CC 83004014 */  bnez       $v0, .L8005A8DC
     /* 48EE0 8005A6D0 21208002 */   addu      $a0, $s4, $zero
     /* 48EE4 8005A6D4 0C80053C */  lui        $a1, %hi(D_800C69A4)
-    /* 48EE8 8005A6D8 0D80073C */  lui        $a3, %hi(D_800D5F40)
-    /* 48EEC 8005A6DC 405FE78C */  lw         $a3, %lo(D_800D5F40)($a3)
+    /* 48EE8 8005A6D8 0D80073C */  lui        $a3, %hi(gGameMode)
+    /* 48EEC 8005A6DC 405FE78C */  lw         $a3, %lo(gGameMode)($a3)
     /* 48EF0 8005A6E0 0D80063C */  lui        $a2, %hi(D_800D5F00)
     /* 48EF4 8005A6E4 005FC624 */  addiu      $a2, $a2, %lo(D_800D5F00)
     /* 48EF8 8005A6E8 3D23010C */  jal        func_80048CF4
@@ -150,8 +150,8 @@ glabel func_8005A59C
     /* 48F98 8005A788 21280002 */  addu       $a1, $s0, $zero
     /* 48F9C 8005A78C 0D80063C */  lui        $a2, %hi(D_800D5F18)
     /* 48FA0 8005A790 185FC624 */  addiu      $a2, $a2, %lo(D_800D5F18)
-    /* 48FA4 8005A794 0D80013C */  lui        $at, %hi(D_800D49E8)
-    /* 48FA8 8005A798 E84931AC */  sw         $s1, %lo(D_800D49E8)($at)
+    /* 48FA4 8005A794 0D80013C */  lui        $at, %hi(gGameFlagIndex)
+    /* 48FA8 8005A798 E84931AC */  sw         $s1, %lo(gGameFlagIndex)($at)
     /* 48FAC 8005A79C 3D23010C */  jal        func_80048CF4
     /* 48FB0 8005A7A0 FFFF0724 */   addiu     $a3, $zero, -0x1
     /* 48FB4 8005A7A4 21208002 */  addu       $a0, $s4, $zero
@@ -170,8 +170,8 @@ glabel func_8005A59C
     /* 48FE8 8005A7D8 205FC624 */  addiu      $a2, $a2, %lo(D_800D5F20)
     /* 48FEC 8005A7DC 3D23010C */  jal        func_80048CF4
     /* 48FF0 8005A7E0 21380000 */   addu      $a3, $zero, $zero
-    /* 48FF4 8005A7E4 0D80033C */  lui        $v1, %hi(D_800D5F40)
-    /* 48FF8 8005A7E8 405F638C */  lw         $v1, %lo(D_800D5F40)($v1)
+    /* 48FF4 8005A7E4 0D80033C */  lui        $v1, %hi(gGameMode)
+    /* 48FF8 8005A7E8 405F638C */  lw         $v1, %lo(gGameMode)($v1)
     /* 48FFC 8005A7EC 08000224 */  addiu      $v0, $zero, 0x8
     /* 49000 8005A7F0 1D006214 */  bne        $v1, $v0, .L8005A868
     /* 49004 8005A7F4 00000000 */   nop
@@ -212,8 +212,8 @@ glabel func_8005A59C
     /* 4908C 8005A87C 245FC624 */  addiu      $a2, $a2, %lo(D_800D5F24)
     /* 49090 8005A880 3D23010C */  jal        func_80048CF4
     /* 49094 8005A884 21380000 */   addu      $a3, $zero, $zero
-    /* 49098 8005A888 0D80033C */  lui        $v1, %hi(D_800D5F40)
-    /* 4909C 8005A88C 405F638C */  lw         $v1, %lo(D_800D5F40)($v1)
+    /* 49098 8005A888 0D80033C */  lui        $v1, %hi(gGameMode)
+    /* 4909C 8005A88C 405F638C */  lw         $v1, %lo(gGameMode)($v1)
     /* 490A0 8005A890 04000224 */  addiu      $v0, $zero, 0x4
     /* 490A4 8005A894 11006214 */  bne        $v1, $v0, .L8005A8DC
     /* 490A8 8005A898 21208002 */   addu      $a0, $s4, $zero
@@ -363,8 +363,8 @@ glabel func_8005A59C
     /* 492D0 8005AAC0 1C00A0AF */  sw         $zero, 0x1C($sp)
     /* 492D4 8005AAC4 8512010C */  jal        func_80044A14
     /* 492D8 8005AAC8 2000B2AF */   sw        $s2, 0x20($sp)
-    /* 492DC 8005AACC 0D80033C */  lui        $v1, %hi(D_800D5F40)
-    /* 492E0 8005AAD0 405F638C */  lw         $v1, %lo(D_800D5F40)($v1)
+    /* 492DC 8005AACC 0D80033C */  lui        $v1, %hi(gGameMode)
+    /* 492E0 8005AAD0 405F638C */  lw         $v1, %lo(gGameMode)($v1)
     /* 492E4 8005AAD4 08000224 */  addiu      $v0, $zero, 0x8
     /* 492E8 8005AAD8 11006214 */  bne        $v1, $v0, .L8005AB20
     /* 492EC 8005AADC 0C80053C */   lui       $a1, %hi(D_800C6A50)
@@ -463,8 +463,8 @@ glabel func_8005A59C
   .L8005AC30:
     /* 49440 8005AC30 2800B027 */  addiu      $s0, $sp, 0x28
     /* 49444 8005AC34 4800B327 */  addiu      $s3, $sp, 0x48
-    /* 49448 8005AC38 0D80033C */  lui        $v1, %hi(D_800D5F38)
-    /* 4944C 8005AC3C 385F638C */  lw         $v1, %lo(D_800D5F38)($v1)
+    /* 49448 8005AC38 0D80033C */  lui        $v1, %hi(gGameTrack)
+    /* 4944C 8005AC3C 385F638C */  lw         $v1, %lo(gGameTrack)($v1)
     /* 49450 8005AC40 0C80043C */  lui        $a0, %hi(D_800C6710)
     /* 49454 8005AC44 1067848C */  lw         $a0, %lo(D_800C6710)($a0)
     /* 49458 8005AC48 C0100300 */  sll        $v0, $v1, 3

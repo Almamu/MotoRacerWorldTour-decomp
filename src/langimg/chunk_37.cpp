@@ -232,7 +232,7 @@ extern int D_800CB400;   // a table of ints, declared small
 extern int D_800CBD58[]; // the fonts
 extern u8 *D_800CC088;
 extern int D_800D49A4;
-extern int D_800D5F40;
+extern int gGameMode;
 int func_800803C4(int font, int s);
 void func_8005CA00(Own37 *o);
 extern Snd37 D_800CAE90;
@@ -242,7 +242,7 @@ extern void *D_800CB478;
 extern int D_800C8C0C;
 extern int D_800C9EFC;
 extern int D_800D5F34;
-extern int D_800D5F38;
+extern int gGameTrack;
 extern int D_800D5F70; // four ints, declared small
 
 int func_80086A38(int b, int i);
@@ -735,7 +735,7 @@ void func_8005C5D8(Own37 *o, short *v) {
 }
 
 void func_8005C608(void) {
-    func_8006C8EC(func_80050E88(D_800D5F38), D_800D5F34, D_800D5F38);
+    func_8006C8EC(func_80050E88(gGameTrack), D_800D5F34, gGameTrack);
 }
 
 // The laps to run times the riders (one fewer when a rider is out)
@@ -766,13 +766,13 @@ int func_8005C648(Own37 *o) {
     if (D_800D5F6C == 2) {
         o->m_304 = 1;
     } else {
-        if (D_800D5F40 != 8 || !ChampProgressCurrent()->m_race) {
+        if (gGameMode != 8 || !ChampProgressCurrent()->m_race) {
             func_800A1268((GameState *)&gGameStateSmall);
         }
         func_8005B788(o);
         r0 = 1;
     }
-    o->m_378->m_10->m_574 = func_8005C46C(o, D_800D5F38);
+    o->m_378->m_10->m_574 = func_8005C46C(o, gGameTrack);
     for (i = 1; i >= 0; i--) {
         for (j = 0; j < 9; j++) {
             Pic37 *e = func_8008280C(D_800CBD50, o->m_378->m_00, j, i);
@@ -797,7 +797,7 @@ int func_8005C648(Own37 *o) {
                     e->m_0C = f;
                     e->m_08 = (short)f;
                 }
-                if (D_800D5F40 == 2) {
+                if (gGameMode == 2) {
                     int f = e->m_0C;
 
                     f &= ~1;
@@ -809,7 +809,7 @@ int func_8005C648(Own37 *o) {
             }
         }
     }
-    if (D_800D5F38 == 2 && o->m_378->m_00 == 2) {
+    if (gGameTrack == 2 && o->m_378->m_00 == 2) {
         o->m_378->m_10->m_4E4 = 0;
     }
     o->m_378->m_14 = 0;
@@ -858,7 +858,7 @@ void func_8005CA00(Own37 *o) {
     do {
         o->m_3B0 = 0x800000;
     } while (0);
-    if (D_800D5F40 == 4 || D_800D5F40 == 2 || !D_800D5F40) {
+    if (gGameMode == 4 || gGameMode == 2 || !gGameMode) {
         o->m_3B4 = 0x30;
     } else {
         o->m_3B4 = 0x20;
@@ -877,7 +877,7 @@ void func_8005CA00(Own37 *o) {
         o->m_3C4.z = (o->m_3C4.pad << 13) / 3 >> 12;
     } else if (o->m_378->m_00 & 0xA8) {
         if (D_800D49A4 == 1) {
-            if (!D_800D5F40) {
+            if (!gGameMode) {
                 o->m_3AC = 0x64;
             } else {
                 o->m_3AC = 0x54;

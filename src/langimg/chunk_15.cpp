@@ -18,7 +18,7 @@ void MotoUpdateSpeed(CobjetMotoHumain *b);
 int func_8006BBC4(AnimChan *c, int dt);
 int func_80063A04(CobjetMotoHumain *b);
 int func_80063A30(CobjetMotoHumain *b);
-extern int D_800D5F38;
+extern int gGameTrack;
 int abs(int x);
 void func_80026164(CobjetMotoHumain *b, int a, int c);
 
@@ -461,7 +461,7 @@ void MotoSurfaceGrip(CobjetMotoHumain *b) {
             g = 0x4CC;
             break;
         case 3:
-            if (D_800D5F38 != 8) {
+            if (gGameTrack != 8) {
                 b->m_14F = 3;
                 g = 0x333;
                 break;

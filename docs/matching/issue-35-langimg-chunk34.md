@@ -112,7 +112,7 @@ through a helper that checks its source. The chunk is now built with
 `-fmove-all-movables`, which every matched function survives; it put the
 loop's constants in saved registers as the original does (890 to 793
 off). Left: the original saves `$s7` too, walks `D_800D5F84` with its own
-pointer, tests `D_800D5F40 == 8` with `xori`, and stores an entry's flags
+pointer, tests `gGameMode == 8` with `xori`, and stores an entry's flags
 twice (three fields cleared, then `m_d` set) where GCC here merges them.
 
 ## Fourth wave, group 3

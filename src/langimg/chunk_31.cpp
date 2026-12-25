@@ -199,7 +199,7 @@ struct Ent31 {
 extern int D_800C8868;
 extern int *D_800C9EF0;
 extern Ent31 *D_800C9EE0;
-extern int D_800D5FAC; // a table of 5
+extern int gGamePoints; // a table of 5
 int func_80050EBC(int k);
 void func_80033E4C(int a, Bike31 *b);
 void func_800505BC(Run31 *r);
@@ -371,7 +371,7 @@ extern "C" {
 // The five probes' offsets, in 256ths: x, y and z by 3 bytes
 extern signed char D_800C66EC[], D_800C66ED, D_800C66EE[];
 extern signed char D_800C66FC;
-extern int D_800D5F38;
+extern int gGameTrack;
 int func_8001B350(Wk31 *w, Vector3 *v);
 int func_8001AFF4(char *g, Vector3 *v, int a);
 void func_80096E28(void *e, Vector3 *out, int shift);
@@ -419,7 +419,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     pz = D_800C66EE;
     r = 0;
     one = 1;
-    on = (&D_800C66FC)[D_800D5F38];
+    on = (&D_800C66FC)[gGameTrack];
     for (i = 0; i < 5; i++) {
         int k;
 
@@ -765,7 +765,7 @@ struct Mode31 {
 };
 extern Kind31 D_800D5E68;
 extern Mode31 D_800D5E6C;
-extern int D_800D5F40;
+extern int gGameMode;
 
 /* Each bike's mode from the table, then its slot: bikes in mode 1 by the
  * race's kind, the other live ones in the first free slots. */
@@ -784,9 +784,9 @@ void func_800505BC(Run31 *r) {
         f.m_live = (u32)f.m_mode != 0;
         *(Bits31 *)&b->m_00 = f;
         if (((b->m_00 << 26) >> 27) == 1) {
-            if (r->m_00 == 8 || r->m_00 == 32 || D_800D5F40 == 3) {
+            if (r->m_00 == 8 || r->m_00 == 32 || gGameMode == 3) {
                 j = i;
-            } else if (D_800D5F40 == 1) {
+            } else if (gGameMode == 1) {
                 j = i == 0 ? 4 : 0;
             } else {
                 j = (&D_800D5E68)[i - 4].m_00;
@@ -850,12 +850,12 @@ void func_80050850(Run31 *r, int load) {
 
     if (load) {
         for (; i < 5; i++) {
-            b->m_0C = (&D_800D5FAC)[i];
+            b->m_0C = (&gGamePoints)[i];
             b++;
         }
     } else {
         for (; i < 5; i++) {
-            (&D_800D5FAC)[i] = b->m_0C;
+            (&gGamePoints)[i] = b->m_0C;
             b++;
         }
     }
