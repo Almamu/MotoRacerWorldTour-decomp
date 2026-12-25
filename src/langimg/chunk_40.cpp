@@ -4,6 +4,7 @@
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/race.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -215,15 +216,6 @@ struct Bike40 {
     u8 m_3C8[0x18];
     void **m_3E0;
 };
-// A track's segment: its length
-struct Seg40 {
-    int m_00;
-    u8 m_04[0x10];
-};
-struct Trk40 {
-    u8 m_00[0x28];
-    Seg40 *m_28;
-};
 // The lists to sort: their words and how many, in pairs
 extern int *D_800C75D4;
 extern int D_800C75D8;
@@ -245,12 +237,11 @@ struct Holder40 {
 extern int D_800CB420;
 void AnimSolveChains(void *x, struct Holder40 *o, int f);
 void func_8001A63C(void *p, int f);
-void RacePosInit(void *p);
 void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
 int func_8006095C(int *a, int *b);
 void func_8006348C(Obj40 *o, int *a, int *b);
 int func_80063A30(Obj40 *o);
-int func_80062CF4(Ply40 *a, Ply40 *b, Trk40 *t, int w);
+int func_80062CF4(Ply40 *a, Ply40 *b, Track *t, int w);
 void func_80062DB4(void);
 Obj40 *func_80062E40(Obj40 *o);
 void func_80062EEC(Obj40 *o, int f);
@@ -266,22 +257,6 @@ void func_800614C0(Ply40 *p, int i);
 void func_80061510(Ply40 *p, Cobjet *o);
 void func_80061540(Cobjet *o, int n, int *parts);
 void func_800623DC(Ply40 *p);
-// A track's point (20 bytes) and segment (20 bytes)
-struct Pt40 {
-    Vector3 m_00;
-    u8 m_0C[8];
-};
-struct TSeg40 {
-    u8 m_00[4];
-    Pt40 *m_04;
-    u8 m_08[0xC];
-};
-// The camera's track
-struct Cam40 {
-    u8 m_00[0x24];
-    int m_24;
-    TSeg40 *m_28;
-};
 struct St52C40 {
     u8 m_00[0x52C];
     int m_52C;
@@ -294,12 +269,11 @@ struct Game40 {
     u8 m_00[0x378];
     Run40 *m_378;
     u8 m_37C[0x70];
-    Cam40 *m_3EC;
+    Track *m_3EC;
 };
 extern Game40 *gRace;
 extern short gAcosTable[]; // angles by cosine
 void func_80036850(void *a);
-int TrackHasGates(Cam40 *c);
 // VecSubTo returns its destination; func_80062440 was built against a void declaration
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void func_8002659C(Obj40 *o);
@@ -850,9 +824,9 @@ void func_80062440(Ply40 *b) {
                 m->m_52A = 0;
             }
         } else if (g) {
-            Cam40 *c = g->m_3EC;
+            Track *c = g->m_3EC;
 
-            if (c && TrackHasGates(c) && c->m_24) {
+            if (c && TrackHasGates(c) && c->m_listCount) {
                 int k = m->m_1F8;
                 int sg = m->m_1F4;
 
@@ -860,18 +834,18 @@ void func_80062440(Ply40 *b) {
                     k = 1;
                 }
                 if (k >= 0) {
-                    TSeg40 *e = &c->m_28[sg];
+                    TrackGateList *e = &c->m_lists[sg];
                     Vector3 v, d, q, t, t2, r;
 
-                    v = e->m_04[k].m_00;
+                    v = e->m_gates[k].m_pos;
                     VecCopyL40(&b->m_30->m_64, &v);
                     ok = 1;
                     if (k > 0) {
-                        q = e->m_04[k - 1].m_00;
+                        q = e->m_gates[k - 1].m_pos;
                         VecSubToV(&t, &v, &q);
                         VecCopyL40(&d, &t);
                     } else if (!k) {
-                        q = e->m_04[1].m_00;
+                        q = e->m_gates[1].m_pos;
                         VecSubToV(&t2, &q, &v);
                         VecCopyL40(&d, &t2);
                     }
@@ -1066,7 +1040,7 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
 }
 
 /* Whether b is within w of a, on the same segment of the track. */
-int func_80062CF4(Ply40 *a, Ply40 *b, Trk40 *t, int w) {
+int func_80062CF4(Ply40 *a, Ply40 *b, Track *t, int w) {
     int sa;
     int pa;
     int sb;
@@ -1078,7 +1052,7 @@ int func_80062CF4(Ply40 *a, Ply40 *b, Trk40 *t, int w) {
 
     func_8006348C(a->m_30, &sa, &pa);
     func_8006348C(ob, &sb, &pb);
-    len = t->m_28[sa].m_00;
+    len = t->m_lists[sa].m_count;
     d = (pa - w / 2 + len) % len;
     if (sa == sb && pb >= d) {
         r = pb < d + w;
@@ -1176,7 +1150,7 @@ void func_80062FB4(Obj40 *o) {
     o->m_170 = 0;
     o->m_61 = 0;
     func_800630D8(o);
-    RacePosInit(o->m_1B4);
+    RacePosInit((RacePos *)o->m_1B4);
 }
 
 void func_800630D8(Obj40 *o) {

@@ -2,6 +2,7 @@
 #define LANGIMG_BIKE_H
 
 #include "common.h"
+#include "langimg/cobjet.h"
 #include "langimg/race.h"
 #include "langimg/motor.h"
 

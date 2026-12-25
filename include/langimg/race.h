@@ -2,7 +2,7 @@
 #define LANGIMG_RACE_H
 
 #include "common.h"
-#include "langimg/cobjet.h"
+#include "langimg/vector.h"
 #include "langimg/timer.h"
 
 extern "C" {
@@ -31,7 +31,7 @@ struct RacePos {
     int m_lastDist;        // the last frame's m_dist
     int m_dist;            // 0x54: along the track
     int m_58;
-    int m_5C;
+    int m_lane;      // 0x5C: the racing line it follows (chunk_43)
     int m_place;     // 0x60: its place in the race (0 first)
     int m_groupRank; // its place among its AI group
     int m_placed;    // set once its gates are found
@@ -113,7 +113,8 @@ struct Track {
     int m_lapLength;
     u8 m_30[4];
     int m_enabled; // 0x34
-    u8 m_38[0x3C];
+    int m_38;      // how far ahead the AI looks for bikes (chunk_41)
+    u8 m_3C[0x38];
     RaceEntry *m_74;   // the ring's first (the player)
     int m_78;          // the highest AI group behind the player
     int m_playerPlace; // 0x7C
@@ -123,7 +124,10 @@ struct Track {
     int m_groupCount;           // 0x8C
     int m_groupSize[7];         // 0x90
     RaceEntryX *m_groups[7][5]; // 0xAC
-    u8 m_138[0x48];
+    // 0x138: the AI's settings, which chunk_41 copies into its globals
+    int m_138, m_13C, m_140, m_144, m_148, m_14C, m_150, m_154;
+    int m_158, m_15C, m_160, m_164, m_168, m_16C, m_170;
+    int m_174[3]; // by D_800D5F30
     int m_180;
     int m_rivalRange; // how near a rival counts
 };
@@ -131,16 +135,21 @@ struct Track {
 // A gate (0x14 bytes): a point of a gate list
 struct TrackGate {
     Vector3 m_pos;
-    int m_dist;    // along its list
-    u16 m_heading; // 0x10: (low 12 bits)
-    u8 m_12[2];
+    int m_dist;      // along its list
+    short m_heading; // 0x10: (low 12 bits)
+    u8 m_12;         // the room to either side (chunk_42)
+    u8 m_13;
 };
 
 // A racing line's record at a gate (0x20 bytes)
 struct TrackLine {
-    u8 m_00[7];
-    s8 m_offset; // 0x07: across the track, from the gate
-    u8 m_08[0x18];
+    u8 m_00[6];
+    s8 m_06;     // the lean, in 1/8ths (chunk_42)
+    s8 m_offset; // 0x07: across the track, from the gate (x 512)
+    u8 m_08[6];
+    u8 m_0E; // a value in 2048ths, eased between gates (chunks 41-43)
+    u8 m_0F; // bit 7: a stop (chunk_42)
+    u8 m_10[0x10];
 };
 
 // A gate list (0x14 bytes)

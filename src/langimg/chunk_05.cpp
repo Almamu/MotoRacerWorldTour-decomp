@@ -700,7 +700,7 @@ void RacePosInit(RacePos *c) {
     c->m_dist = 0;
     c->m_58 = 0;
     c->m_lastPrev = 0;
-    c->m_5C = 0;
+    c->m_lane = 0;
     c->m_ahead = 0;
     c->m_behind = 0;
     c->m_groupRank = 0;

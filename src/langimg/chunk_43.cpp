@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/race.h"
 
 /* The game's code built with GCC 2.91.66: a bike's model and its motion
  * (docs/matching/issue-44-langimg-chunk43.md). */
@@ -20,45 +21,6 @@ struct Owner43 {
     u8 m_188;
     u8 m_189[0x1A7];
     struct Parts43 *m_330;
-};
-// A row of a table (32 bytes)
-struct Row43 {
-    u8 m_00[7];
-    s8 m_07;
-    u8 m_08[6];
-    u8 m_0E; // its height, in 2048ths
-    u8 m_0F;
-    u8 m_10[0x10];
-};
-// A table's entry (20 bytes)
-struct Ent43 {
-    u8 m_00[8];
-    Row43 **m_08;
-    u8 m_0C[8];
-};
-struct Bike43 {
-    u32 m_00; // its kind in bits 1-5
-    u8 m_04[0x2C];
-    struct Model43 *m_30;
-};
-// A link to another bike (0x40 bytes)
-struct Link43 {
-    Bike43 *m_00;
-    u8 m_04[0x3C];
-};
-// The camera (chunk_35's Cam35)
-struct Tab43 {
-    u8 m_00[0x28];
-    Ent43 *m_28;
-    int m_2C;
-    u8 m_30[0x44];
-    Bike43 *m_74;
-    int m_78, m_7C, m_80;
-    u8 m_84[4];
-    int m_88;
-    u8 m_8C[4];
-    int m_90[7];
-    struct Model43 *m_AC[4][5];
 };
 struct Hold43 {
     u8 m_00[0x52C];
@@ -138,17 +100,7 @@ struct Model43 {
     int m_1A0;
     int m_1A4;
     u8 m_1A8[0xC];
-    Link43 m_1B4;
-    int m_1F4;
-    int m_1F8;
-    int m_1FC;
-    int m_200;
-    int m_204, m_208;
-    u8 m_20C[4];
-    int m_210;
-    int m_214;
-    int m_218;
-    u8 m_21C[4];
+    RacePos m_1B4; // its place on the track
     struct St43 *m_220;
     u8 m_224[0x8];
     struct St43 *m_22C;
@@ -236,17 +188,16 @@ void func_80067230(Model43 *m, Vector3 *v, int a);
 extern int D_800CB434, D_800CB43C;
 extern int D_800CB42C, D_800CB430, D_800CB438, D_800CB440, D_800CB444, D_800CB458, D_800CB45C,
     D_800CB460;
-void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c);
-int TrackGap(Tab43 *c, Link43 *a, Link43 *b);
+void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c);
 int abs(int x);
-void func_80068900(Model43 *m, Tab43 *c);
+void func_80068900(Model43 *m, Track *c);
 
 void func_800673CC(Model43 *m);
 void func_8006741C(Model43 *m, Vector3 n);
 void func_800673DC(Model43 *m);
 void func_80068038(Model43 *m, int len);
-void func_800678C8(Model43 *m, Tab43 *c);
-int func_800692A8(Model43 *m, Tab43 *t);
+void func_800678C8(Model43 *m, Track *c);
+int func_800692A8(Model43 *m, Track *t);
 }
 
 static inline void VecCopyL43(Vector3 *d, Vector3 *s) {
@@ -460,7 +411,7 @@ static inline void Xf43(MATRIX *m, Vector3 *in, Vector3 *out) {
  * parts' angles, and whether it's slower than its section allows. 31 aligned (473 of the 476
  * instructions): the last block loads m_210 and m_46C after the row's pointer (the original loads
  * them first and keeps m_468 in two registers, $a1 then $a2), so three instructions fewer. */
-void func_800678C8(Model43 *m, Tab43 *c) {
+void func_800678C8(Model43 *m, Track *c) {
     Owner43 *own = m->m_54;
 
     do {
@@ -615,10 +566,10 @@ void func_800678C8(Model43 *m, Tab43 *c) {
         }
         m->m_14A = 0;
         {
-            Row43 **rows0 = c->m_28[m->m_1F4].m_08;
+            TrackLine **rows0 = c->m_lists[m->m_1B4.m_sec1].m_lines;
             int b = m->m_468;
             int k = m->m_46C;
-            int v = rows0[m->m_210][m->m_1F8].m_0E << 11;
+            int v = rows0[m->m_1B4.m_lane][m->m_1B4.m_pt1].m_0E << 11;
             int r0, r1;
 
             if (b < v) {
@@ -628,7 +579,7 @@ void func_800678C8(Model43 *m, Tab43 *c) {
             if (m->m_3F0 == 7) {
                 r0 <<= 1;
             }
-            v = c->m_28[m->m_1FC].m_08[m->m_210][m->m_200].m_0E;
+            v = c->m_lists[m->m_1B4.m_sec2].m_lines[m->m_1B4.m_lane][m->m_1B4.m_pt2].m_0E;
             v <<= 11;
             if (b < v) {
                 v = (k * ((v - b) >> 2) >> 10) + b;
@@ -642,7 +593,7 @@ void func_800678C8(Model43 *m, Tab43 *c) {
             }
         }
         m->m_149 = m->m_14A == 0;
-        m = m->m_1B4.m_00->m_30;
+        m = (Model43 *)m->m_1B4.m_next->m_bike;
     } while (KIND43(m->m_54->m_00) == 2 && own != m->m_54);
 }
 #else
@@ -653,7 +604,7 @@ void func_80068038(Model43 *m, int len) {
     int top;
 
     if (m->m_384) {
-        int d = m->m_208 - m->m_204;
+        int d = m->m_1B4.m_dist - m->m_1B4.m_lastDist;
 
         if (d >= 0 && d < m->m_48C) {
             m->m_490 = 6;
@@ -680,26 +631,26 @@ void func_80068038(Model43 *m, int len) {
     }
 }
 
-void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
+void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
     Owner43 *own = m->m_54;
-    Model43 *lead = c->m_74->m_30;
+    Model43 *lead = ((Model43 *)c->m_74->m_bike);
 
     do {
-        if (m->m_214 != -1) {
+        if (m->m_1B4.m_place != -1) {
             if (c->m_88) {
                 m->m_490 = 4;
                 m->m_498 = 0;
             } else if (m->m_490 == 6) {
-                int d = m->m_208 - m->m_204;
+                int d = m->m_1B4.m_dist - m->m_1B4.m_lastDist;
 
                 if (d < 0) {
-                    d += c->m_2C;
+                    d += c->m_lapLength;
                 }
                 if (d >= m->m_48C) {
                     m->m_490 = 0;
                 }
             } else {
-                Bike43 *nb = m->m_1B4.m_00;
+                RaceEntry *nb = m->m_1B4.m_next;
 
                 if (m->m_490 == 3) {
                     if (TrackGap(c, &m->m_1B4, &m->m_498->m_1B4) < 0) {
@@ -708,9 +659,9 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
                     } else if (!func_800692A8(m, c)) {
                         m->m_490 = 5;
                     }
-                } else if (KIND43(nb->m_00) == 2 &&
+                } else if (KIND43(nb->m_flags) == 2 &&
                            (m->m_3F0 == 3 || m->m_3F0 == 7 || m->m_3F0 == 8)) {
-                    Model43 *n = nb->m_30;
+                    Model43 *n = (Model43 *)nb->m_bike;
 
                     if (n->m_474 < m->m_474) {
                         int d = TrackGap(c, &m->m_1B4, &n->m_1B4);
@@ -728,35 +679,37 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
                 if (m->m_490 != 3 && m->m_490 != 6 && m->m_490 != 5 && m->m_490 != 8) {
                     m->m_490 = 0;
                     m->m_498 = 0;
-                    if (m->m_214 < c->m_7C || c->m_7C == -1) {
+                    if (m->m_1B4.m_place < c->m_playerPlace || c->m_playerPlace == -1) {
                         if ((c->m_78 + 1 == m->m_474 || (c->m_78 == 0 && m->m_474 == 0)) &&
-                            m->m_218 == c->m_90[m->m_474] - 1 &&
-                            D_800CB458 < TrackGap(c, &lead->m_1B4, &c->m_AC[m->m_474][0]->m_1B4)) {
+                            m->m_1B4.m_groupRank == c->m_groupSize[m->m_474] - 1 &&
+                            D_800CB458 <
+                                TrackGap(c, &lead->m_1B4, &c->m_groups[m->m_474][0]->m_pos)) {
                             if (m->m_438 > 0) {
                                 m->m_490 = 1;
                                 m->m_498 = lead;
                                 m->m_438 -= gTimerFrameMs;
                             }
                         }
-                    } else if (m->m_214 == c->m_7C + 1) {
+                    } else if (m->m_1B4.m_place == c->m_playerPlace + 1) {
                         m->m_490 = 2;
                         m->m_498 = lead;
                     }
                 }
-                if (m->m_490 == 0 && m->m_218 + 1 < c->m_90[m->m_474]) {
+                if (m->m_490 == 0 && m->m_1B4.m_groupRank + 1 < c->m_groupSize[m->m_474]) {
                     m->m_490 = 2;
-                    m->m_498 = c->m_AC[m->m_474][m->m_218 + 1]->m_54->m_30;
+                    m->m_498 =
+                        ((Model43 *)c->m_groups[m->m_474][m->m_1B4.m_groupRank + 1])->m_54->m_30;
                 }
                 {
                     int k = c->m_80;
 
                     if (k == m->m_474) {
-                        int i = m->m_218;
+                        int i = m->m_1B4.m_groupRank;
                         int j = i + 1;
 
-                        if (i == 0 && j < c->m_90[k]) {
+                        if (i == 0 && j < c->m_groupSize[k]) {
                             m->m_490 = 5;
-                            m->m_498 = c->m_AC[k][j]->m_54->m_30;
+                            m->m_498 = ((Model43 *)c->m_groups[k][j])->m_54->m_30;
                         }
                     }
                 }
@@ -812,11 +765,11 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
         }
         D_800CB42C = 0;
         m->m_430 = 0;
-        if (c->m_7C != -1) {
-            int k = m->m_214 - c->m_7C;
+        if (c->m_playerPlace != -1) {
+            int k = m->m_1B4.m_place - c->m_playerPlace;
 
-            if (m->m_214 < c->m_7C) {
-                k = c->m_7C - m->m_214;
+            if (m->m_1B4.m_place < c->m_playerPlace) {
+                k = c->m_playerPlace - m->m_1B4.m_place;
             }
             if (k == 1) {
                 int d = TrackGap(c, &lead->m_1B4, &m->m_1B4);
@@ -867,7 +820,7 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
                 m->m_494 |= 0x180;
             }
         }
-        m = m->m_1B4.m_00->m_30;
+        m = (Model43 *)m->m_1B4.m_next->m_bike;
     } while (KIND43(m->m_54->m_00) == 2 && own != m->m_54);
 }
 
@@ -876,31 +829,32 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
 // the original has $a0 and $a2. The first test inverted (its done = 1 placed last, as the
 // original's), done = 1 before k = 0 (not cross-jumped with it), the bit tests as == 0 (not
 // xori; bit 0 tested as the while's entry, not in the if), and own on the left of the loop's test.
-void func_80068900(Model43 *m, Tab43 *c) {
+void func_80068900(Model43 *m, Track *c) {
     Owner43 *own = m->m_54;
 
     do {
         int d;
 
-        d = m->m_410 = TrackGap(c, &m->m_1B4, &c->m_74->m_30->m_1B4);
+        d = m->m_410 = TrackGap(c, &m->m_1B4, &((Model43 *)c->m_74->m_bike)->m_1B4);
         m->m_14D = (D_800CB43C < d) | (d < D_800CB434);
         m->m_454 = (gTimerFrameMs << 12) / 1000;
         m->m_458 = gTimerFrameMs;
         if (!m->m_14D) {
-            int k = m->m_210;
-            Model43 *n = m->m_1B4.m_00->m_30;
+            int k = m->m_1B4.m_lane;
+            Model43 *n = (Model43 *)m->m_1B4.m_next->m_bike;
             int done = 0;
 
             if ((u32)(m->m_3F0 - 1) >= 2) {
                 if (m->m_490 == 2 || m->m_490 == 5) {
                     if (m->m_498 == n) {
-                        k = n->m_210;
+                        k = n->m_1B4.m_lane;
                         done = 1;
                     }
                 } else if ((u32)m->m_490 < 2) {
-                    Row43 **rows = c->m_28[m->m_1F4].m_08;
+                    TrackLine **rows = c->m_lists[m->m_1B4.m_sec1].m_lines;
 
-                    if (abs((rows[k][m->m_1F8].m_07 - rows[0][m->m_1F8].m_07) << 9) < 0x1000) {
+                    if (abs((rows[k][m->m_1B4.m_pt1].m_offset - rows[0][m->m_1B4.m_pt1].m_offset)
+                            << 9) < 0x1000) {
                         done = 1;
                         k = 0;
                     }
@@ -909,7 +863,8 @@ void func_80068900(Model43 *m, Tab43 *c) {
                 done = 1;
             }
             if (!done) {
-                int bits = c->m_28[n->m_1F4].m_08[n->m_210][n->m_1F8].m_0F;
+                int bits =
+                    c->m_lists[n->m_1B4.m_sec1].m_lines[n->m_1B4.m_lane][n->m_1B4.m_pt1].m_0F;
                 bits &= 0x3F;
 
                 if (((bits >> k) & 1) == 0 && bits) {
@@ -920,7 +875,7 @@ void func_80068900(Model43 *m, Tab43 *c) {
                 }
             }
         }
-        m = m->m_1B4.m_00->m_30;
+        m = (Model43 *)m->m_1B4.m_next->m_bike;
     } while ((int)(m->m_54->m_00 << 26) >> 27 == 2 && own != m->m_54);
 }
 #else
@@ -1196,13 +1151,13 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                 VecCopyL43(&st->m_08, &v);
             }
         }
-        m = m->m_1B4.m_00->m_30;
+        m = (Model43 *)m->m_1B4.m_next->m_bike;
     } while (KIND43(m->m_54->m_00) == 2 && own != m->m_54);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_43", func_80068B60);
 #endif
 
-int func_800692A8(Model43 *m, Tab43 *t) {
-    return t->m_28[m->m_1F4].m_08[m->m_210][m->m_1F8].m_0F != 0;
+int func_800692A8(Model43 *m, Track *t) {
+    return t->m_lists[m->m_1B4.m_sec1].m_lines[m->m_1B4.m_lane][m->m_1B4.m_pt1].m_0F != 0;
 }

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/race.h"
 
 void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 
@@ -158,20 +159,6 @@ struct Bk41 {
     Mode41 *m_2C;
     Obj41 *m_30;
 };
-// The race's settings (also its camera's range)
-struct Trk41 {
-    u8 m_00[0x14];
-    int m_14;
-    u8 m_18[0x1C];
-    int m_34;
-    int m_38; // the range
-    u8 m_3C[0x50];
-    int m_8C;
-    u8 m_90[0xA8];
-    int m_138, m_13C, m_140, m_144, m_148, m_14C, m_150, m_154;
-    int m_158, m_15C, m_160, m_164, m_168, m_16C, m_170;
-    int m_174[3]; // by D_800D5F30
-};
 // A motor's values (0x34 bytes)
 struct Mot41 {
     int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30;
@@ -190,35 +177,10 @@ struct Game41 {
     u8 m_37C[0x14];
     Mot41 *m_390; // by bike
     u8 m_394[0x58];
-    Trk41 *m_3EC;
+    Track *m_3EC;
 };
-int TrackGap(Trk41 *t, void *a, void *b);
 void func_80063C60(Obj41 *o, int *p, u8 *q, int a, int k, Obj41 *other, int d);
 void func_80063A68(Obj41 *o, Game41 *g);
-struct Cell41 {
-    u8 m_00[7];
-    s8 m_07; // the lane's side
-    u8 m_08[6];
-    u8 m_0E;
-    u8 m_0F[0x11];
-};
-// A point of a section (20 bytes): where, and its heading
-struct Pt41 {
-    Vector3 m_00;
-    short m_0C[2];
-    short m_10;
-    short m_12;
-};
-struct Row41 {
-    u8 m_00[4];
-    Pt41 *m_04;
-    Cell41 **m_08;
-    u8 m_0C[8];
-};
-struct Tab41 {
-    u8 m_00[0x28];
-    Row41 *m_28;
-};
 extern int D_800CB44C;
 extern int D_800CB428, D_800CB430, D_800CB434, D_800CB438, D_800CB43C, D_800CB440, D_800CB444;
 extern int D_800CB450, D_800CB454, D_800CB458, D_800CB45C, D_800CB460, D_800CB464, D_800CB468;
@@ -242,10 +204,10 @@ int func_8001A6AC(Grid41 *g, Vector3 *v, int a, int exact);
 void func_800634BC(Obj41 *o, Grid41 *g);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 extern int D_800CB448;
-void func_800650F8(Obj41 *o, int *out, Tab41 *t);
+void func_800650F8(Obj41 *o, int *out, Track *t);
 void func_800642D0(Obj41 *o);
 Obj41 *func_80064340(Obj41 *o);
-int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Tab41 *t);
+int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Track *t);
 }
 
 int func_80063428(Obj41 *o) {
@@ -468,15 +430,16 @@ void func_80063A68(Obj41 *o, Game41 *g) {
     }
     do {
         if (!o->m_14D) {
-            Trk41 *t = g->m_3EC;
+            Track *t = g->m_3EC;
             Bk41 **at = &o->m_1B4;
 
-            if (t->m_34 && o->m_1B4) {
+            if (t->m_enabled && o->m_1B4) {
                 Bk41 *b = o->m_1B8;
                 Obj41 *p;
                 int d;
 
-                while (p = b->m_30, d = TrackGap(t, at, &p->m_1B4), d <= t->m_38) {
+                while (p = b->m_30, d = TrackGap(t, (RacePos *)at, (RacePos *)&p->m_1B4),
+                       d <= t->m_38) {
                     if (d < -0x1FFF) {
                         break;
                     }
@@ -493,7 +456,8 @@ void func_80063A68(Obj41 *o, Game41 *g) {
                     }
                 }
                 b = o->m_1B4;
-                while (p = b->m_30, d = TrackGap(t, at, &p->m_1B4), d <= t->m_38) {
+                while (p = b->m_30, d = TrackGap(t, (RacePos *)at, (RacePos *)&p->m_1B4),
+                       d <= t->m_38) {
                     if (d <= 0) {
                         break;
                     }
@@ -1051,7 +1015,7 @@ void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
     o->m_118 = top;
     D_800CB450 = MULSHIFT(g->m_3EC->m_138, f, 12);
     D_800CB474 = MULSHIFT(g->m_3EC->m_13C, f, 12);
-    D_800CB468 = g->m_3EC->m_8C;
+    D_800CB468 = g->m_3EC->m_groupCount;
     D_800CB430 = g->m_3EC->m_140;
     D_800CB438 = g->m_3EC->m_144;
     D_800CB45C = g->m_3EC->m_148;
@@ -1105,8 +1069,8 @@ void func_80064AA0(Obj41 *o, Game41 *g, Bk41 *b, int k) {
     }
 }
 
-int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Tab41 *t) {
-    int v = ((Cell41 *)((j << 5) + (u8 *)t->m_28[i].m_08[k]))->m_0E << 11;
+int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Track *t) {
+    int v = ((TrackLine *)((j << 5) + (u8 *)t->m_lists[i].m_lines[k]))->m_0E << 11;
     int b = o->m_468;
     int r;
 
@@ -1127,22 +1091,22 @@ int func_80065044(Obj41 *o, int i, int j, int k, int s, int max, Tab41 *t) {
 }
 
 // A point of a section moved sideways to its lane
-static inline void LanePt41(Row41 *r, int i, int k, Vector3 *out, Vector3 *d) {
-    VecCopyL41(out, &r->m_04[i].m_00);
-    d->vx = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][1];
+static inline void LanePt41(TrackGateList *r, int i, int k, Vector3 *out, Vector3 *d) {
+    VecCopyL41(out, &r->m_gates[i].m_pos);
+    d->vx = gSinCosTable[(r->m_gates[i].m_heading - 0x400) & 0xFFF][1];
     d->vy = 0;
-    d->vz = gSinCosTable[(r->m_04[i].m_10 - 0x400) & 0xFFF][0];
-    VecMul(d, r->m_08[k][i].m_07 << 9);
+    d->vz = gSinCosTable[(r->m_gates[i].m_heading - 0x400) & 0xFFF][0];
+    VecMul(d, r->m_lines[k][i].m_offset << 9);
     VecShr(d, 12);
     VecAdd(out, d);
 }
 
 /* Two sections' lane points and their height difference over the distance. */
-void func_800650F8(Obj41 *o, int *out, Tab41 *t) {
+void func_800650F8(Obj41 *o, int *out, Track *t) {
     if (out) {
         int i = o->m_1F8;
-        int h0 = t->m_28[o->m_1F4].m_08[o->m_210][i].m_0E << 11;
-        int h1 = t->m_28[o->m_1FC].m_08[o->m_210][o->m_200].m_0E << 11;
+        int h0 = t->m_lists[o->m_1F4].m_lines[o->m_210][i].m_0E << 11;
+        int h1 = t->m_lists[o->m_1FC].m_lines[o->m_210][o->m_200].m_0E << 11;
         Vector3 p, q, d;
         int k;
 
@@ -1150,8 +1114,8 @@ void func_800650F8(Obj41 *o, int *out, Tab41 *t) {
             *out = 0;
             return;
         }
-        LanePt41(&t->m_28[o->m_1F4], i, o->m_210, &p, &d);
-        LanePt41(&t->m_28[o->m_1FC], o->m_200, o->m_210, &q, &d);
+        LanePt41(&t->m_lists[o->m_1F4], i, o->m_210, &p, &d);
+        LanePt41(&t->m_lists[o->m_1FC], o->m_200, o->m_210, &q, &d);
         k = (h1 - h0) * ((h0 + h1) >> 1);
         VecSubTo(&d, &q, &p);
         k /= VecLength(&d);
