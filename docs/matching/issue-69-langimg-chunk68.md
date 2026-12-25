@@ -7,7 +7,7 @@ then the main loop), and a two-player menu: its slots' callbacks, its
 settings copied out, and the players' HUD each frame. One file,
 `src/langimg/chunk_68.cpp`, 0x800990E8-0x8009B17C.
 
-47 functions: 42 match, 5 are parked.
+47 functions: 43 match, 4 are parked.
 
 ## The settings
 
@@ -58,7 +58,8 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 |---|---|---|
 | `func_800990E8` | parked | the normaliser: one copy (4 off aligned) |
 | `func_8009923C`, `func_8009931C` | match | the length (32-bit root with the GTE's count; 64-bit root) |
-| `func_800993C8`, `func_80099454` | parked | the squared length, plain or shifted: the first low words' registers (4 aligned with a pin, 3) |
+| `func_800993C8` | parked | the squared length: the first low words' registers (4 aligned with a pin) |
+| `func_80099454` | matches | the squared length, shifted |
 | `func_800994F0` to `func_800998D0` | match | scale (by an integer or in fixed point), divide, negate, add, subtract (15 functions) |
 | `func_80099908`, `func_80099A38`, `func_80099B60` | match | the cross product, 4.12 or with a shift, and its wrapper |
 | `func_80099B88`, `func_80099C20`, `func_80099CB0` | match | the dot products and the integer cross product |
@@ -440,3 +441,14 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   after the carry, unpinned): 7 aligned at best, no copy; the pin stays.
 - `func_8009AA2C` (2 off): a 22-minute `-j1` permuter run from the
   committed form found nothing better than the base.
+
+## Group 2ae, wave 4
+
+- `func_80099454` matches, from 3 off aligned. A spec over every
+  liveness-valid assignment of the low words, sums and carries to
+  variables (the high words kept as they were; 1057 variants, `-j1`)
+  found it: `l` the first and third low words, `r` the second low word
+  and the result, `s` the first low sum and the second carry, `k` the
+  first carry, `c` the second low sum (matching_techniques.md, "Every
+  valid assignment, not pairwise merges"). A 10-minute `-j1` permuter run
+  on the 3-off form, stopped once the sweep matched, found nothing.
