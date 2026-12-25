@@ -297,3 +297,33 @@ parked.
   references over 54 instructions to 3 over 37) or the scratchpad's base
   isn't a local there (it's `$a1`, possibly a reload register of an
   unallocated constant pseudo, as in the face loop).
+
+## Group 4ag: the points' loads and the first quotient
+
+`func_8008F368` 38 to 34 aligned, still parked; `func_8008FD74` stays at
+103 (none of these port).
+
+- **The points' four words in load order, declared `x0, x1, z0_, z1`**
+  (38 to 36): `x0`, `z0_`, `x1`, `z1` loaded in the original's order
+  (`lw`, `lh`, `lw`, `lh`), `x1` declared before `z0_`. Their priorities
+  tie and global alloc then takes the lower pseudo first, giving `x1` the
+  original's `$t0`.
+- **The first quotient in `sh`** (36 to 34): `sh = d / (w * 3);`, `sh`
+  dead after the scale's shift. The scale's copy then takes the
+  original's `$t2`. Left: `size` in `$t3` for `$t0` and the quotient in
+  `$t0` for `$a0` (`sh` is global, as the scale's `do { } while (0)`
+  splits the block). The original's quotient is in `sc`'s `$a0`, but
+  `sc` as the quotient (global too, 46), without the `do { } while (0)`
+  (48) or with a fresh local (71, the frame moves) is worse.
+- Tried, no better: the scratchpad's base set just before its stores
+  (still `$t0`, one more `nop`); `pts` loaded just after `ng` gives the
+  original's reload registers (`$t5` for `pts`, `$t8` for `last - 1`) but
+  not its schedule (39); the stores through the constant addresses (the
+  assembler's `$at`); the tables' pointers set in the depth block (the
+  original's hoisting order, `0x09000000` first, but CSE folds the
+  constants into the adds, whose operands then swap: 37); the packet
+  table's `0x100`/`0x80` stores after `D_800C8C70`'s load (the scheduler
+  still puts them first, also with the global read through a one-element
+  array alias; through `sub.` it keeps them after but addresses them
+  from `$sp`); `w` from `sc` (CSE puts `scale` back) and `scale`'s copy
+  at earlier places.
