@@ -20,7 +20,7 @@ ring's first), a racer and its slot, a camera's state.
 | `func_8001B84C` | matches | the race state's frame |
 | `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 10 opcode runs out of place, 717 instructions for 715, 19 off aligned (wave 8, group 1k) |
 | `func_8001C4A0` | parked | a position along the track: registers (84 aligned, group 1s) |
-| `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 40 off, 24 aligned, group 1af) |
+| `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 36 off, 20 aligned, group 1ah) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
 | `func_8001CC14` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
 | `func_8001CF34` | matches | places by distance |
@@ -356,3 +356,13 @@ Two runs at `-j1` (10 and 22 minutes, score 795 to 565, then 555):
 30 minutes at `-j1` (base 915, best 900): `&p->m_n1` through a pointer
 for the first loop's `PlaneOf` (as the second loop's `m1`), set after the
 `VecCopyL` or at the body's top: 14 and 24 aligned by try_func.
+
+## Group 1ah: `func_8001C8C0` (24 to 20 aligned, the permuter)
+
+Two runs at `-j1` (7 and 25 minutes). The first (555 to 535) split the
+width's shift off its product: `w = ((w1 << 9) - (w0 << 9)) * frac; w
+>>= 12;` alone is 40 to 36 off, 24 to 20 aligned (its other changes, a
+`0xFFF` mask through a variable and the next lane through an inline,
+junk). From there (535 to 385): the next point cast `(char)` (185 built)
+and the first lane's index masked `& 0xFFFF` (seven times; once is 185
+built, 14 aligned): neither kept.
