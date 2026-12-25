@@ -81,19 +81,10 @@ struct Obj48 {
 };
 // A bike, 0x568 bytes (chunk_38's Bike38)
 struct Def48;
-struct Bike48 {
-    union {
-        u32 m_00; // flags: bit 6, in the race
-        u8 m_00b[4];
-    };
-    u8 m_04[0x2C];
-    struct Def48 *m_30;
-    u8 m_34[0x534];
-};
 // The run (chunk_38's Run38)
 struct Run48 {
     u8 m_00[0x2E8];
-    Bike48 m_2E8[5];
+    RaceEntry m_2E8[5];
     u8 m_1DF0[0x18];
     int m_1E08; // the race's state
 };
@@ -125,7 +116,7 @@ struct Group48 {
     int m_08;
     int m_0C; // how many bikes
     int m_10;
-    Bike48 *m_14[5];
+    RaceEntry *m_14[5];
     int m_28;
     int m_2C;
     int m_30; // how many objects
@@ -179,7 +170,7 @@ int func_800731EC(Group48 *g, int k, Def48 *t, int c, int side);
 int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, int *pflag);
 void func_80072D00(Obj48 *o);
 void func_80071ED8(Obj48 *o, Group48 *g, int c);
-int func_80074270(Group48 *g, Bike48 *b, int c);
+int func_80074270(Group48 *g, RaceEntry *b, int c);
 void func_80072ED4(Group48 *g, int c);
 void func_80072D80(Obj48 *o);
 void func_80072DA0(Group48 *g, Run48 *r);
@@ -668,7 +659,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         o->m_84->m_04 |= 2;
         for (i = 0; i < g->m_0C; i++) {
             int half = tr->m_lapLength >> 1;
-            int dd = o->m_38 - g->m_14[i]->m_30->m_208;
+            int dd = o->m_38 - ((Def48 *)g->m_14[i]->m_bike)->m_208;
 
             while (half < dd) {
                 dd -= tr->m_lapLength;
@@ -993,8 +984,8 @@ void func_80072D80(Obj48 *o) {
     o->m_48 = gTimerGameTime;
 }
 
-static inline Bike48 *func_80072DA0_bike(Run48 *r, int k) {
-    Bike48 *b = 0;
+static inline RaceEntry *func_80072DA0_bike(Run48 *r, int k) {
+    RaceEntry *b = 0;
 
     if (k >= 0) {
         b = &r->m_2E8[k];
@@ -1005,7 +996,7 @@ static inline Bike48 *func_80072DA0_bike(Run48 *r, int k) {
 void func_80072DA0(Group48 *g, Run48 *r) {
     if (g->m_2C) {
         int n, i, k;
-        Bike48 *b, *first;
+        RaceEntry *b, *first;
 
         g->m_04 = 0x12345678;
         n = 0;
@@ -1015,7 +1006,8 @@ void func_80072DA0(Group48 *g, Run48 *r) {
         g->m_10 = 6;
         b = &r->m_2E8[4];
         do {
-            if ((b->m_00 >> 6) & 1) {
+            // The flags' bit 6 read unsigned (srl): this chunk's original has them as a u32
+            if (((u32)b->m_flags >> 6) & 1) {
                 n++;
             }
         } while (b-- != first);
@@ -1024,11 +1016,11 @@ void func_80072DA0(Group48 *g, Run48 *r) {
         g->m_0C = n;
         g->m_28 = 1;
         if (n) {
-            Bike48 **p = g->m_14;
+            RaceEntry **p = g->m_14;
 
             do {
                 b = func_80072DA0_bike(r, k++);
-                if ((b->m_00 >> 6) & 1) {
+                if (((u32)b->m_flags >> 6) & 1) {
                     *p++ = b;
                     i++;
                 }
@@ -1053,9 +1045,9 @@ void func_80072ED4(Group48 *g, int c) {
         }
         g->m_04 = g->m_04 * 214013 + 2531011;
         k = ((g->m_04 >> 16) & 0x7FFF) % g->m_0C;
-        d = g->m_14[k]->m_30;
+        d = (Def48 *)g->m_14[k]->m_bike;
         keep = 0;
-        if (d->m_10C <= D_800C872C || (g->m_14[k]->m_00b[0] >> 7)) {
+        if (d->m_10C <= D_800C872C || (g->m_14[k]->m_flagBytes[0] >> 7)) {
             keep = 1;
         }
         for (i = 0; i < g->m_0C; i++) {

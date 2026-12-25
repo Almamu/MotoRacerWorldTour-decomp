@@ -53,7 +53,7 @@ int func_8002D1EC(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
 void func_8002D3C0(CobjetMotoHumain *b, int a, int c);
 int func_80063A04(CobjetMotoHumain *b);
 int func_80063A30(CobjetMotoHumain *b);
-int func_80051578(BikeOwner *o);
+int func_80051578(RaceEntry *o);
 extern int D_800D5F30;
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 void MotoSetForwardSpeed(CobjetMotoHumain *b, int v);

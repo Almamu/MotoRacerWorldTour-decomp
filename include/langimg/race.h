@@ -2,6 +2,7 @@
 #define LANGIMG_RACE_H
 
 #include "common.h"
+#include "psyq.h"
 #include "langimg/vector.h"
 #include "langimg/timer.h"
 
@@ -56,8 +57,9 @@ struct RaceEntry {
         struct {
             unsigned m_b0 : 1;
             int m_kind5 : 5;
-            unsigned m_on : 1; // bit 6: to step
+            unsigned m_on : 1; // bit 6: to step (in the race)
         } m_bits;
+        u8 m_flagBytes[4];
     };
     u8 m_04[0xC];
     int m_10; // its lap's progress (0x1000000 a lap)
@@ -65,10 +67,21 @@ struct RaceEntry {
     RaceEntryX *m_bike;
     u8 m_34[0xC];
     s8 m_lap; // its lap (-1 before the start)
-    u8 m_41[0x4EF];
+    u8 m_41[2];
+    s8 m_43; // its index in the race
+    u8 m_44[0x143];
+    s8 m_187;
+    u8 m_188;
+    s8 m_189;
+    u8 m_18A[0x17A];
+    SVECTOR m_304;
+    u8 m_30C[0x1EE];
+    short m_4FA;
+    u8 m_4FC[0x34];
     int m_530; // when its neighbour last changed
     int m_534;
-    u8 m_538[0x30];
+    u8 m_538[0x2C];
+    int m_564;
 };
 // The race's settings (what its m_10 points at)
 struct RaceSettings {
