@@ -12,13 +12,7 @@
 
 extern "C" {
 
-void func_800966DC(void *p);
-int func_8009674C(void *p, int a, int b, int c, int d, int e);
-void func_80096724(void *p);
-
 extern char D_800C7F30[];
-int func_80096884(void *p);
-void func_8009682C(void *p);
 void __builtin_delete(void *p);
 
 // A word of flags
@@ -28,7 +22,6 @@ struct Flags45 {
 };
 extern Flags45 D_800D5FD8;
 void *memset(void *p, int c, size_t n);
-void func_80096918(void *p, int a);
 
 int func_800B6318(void);
 
@@ -39,10 +32,6 @@ extern u8 D_800C7F2C;
 int sprintf(char *s, const char *f, ...);
 void func_8005F380(ReplayControls *d);
 
-int func_80096B74(void *p, int n);
-int func_800968B0(void *p);
-void func_80096ACC(void *p, int n, int v);
-int func_800968D4(void *p);
 extern int D_800CC030[];
 short func_800803C4(int a, int b);
 
@@ -71,26 +60,26 @@ int ReplayEventSet(ReplayEvent *out, u32 a, u32 b, u32 c) {
 }
 
 ReplayInput *ReplayInputInit(ReplayInput *o) {
-    func_800966DC(o->m_stream);
+    BitStreamClear(&o->m_stream);
     ReplayInputClear(o);
     return o;
 }
 
 /* The destructor. */
 void ReplayInputDelete(ReplayInput *o, int flags) {
-    if (func_80096884(o->m_stream)) {
-        func_8009682C(o->m_stream);
+    if (BitStreamHasBuffer(&o->m_stream)) {
+        BitStreamFree(&o->m_stream);
     }
-    func_8009682C(o->m_stream);
+    BitStreamFree(&o->m_stream);
     if (flags & 1) {
         __builtin_delete(o);
     }
 }
 
 int ReplayInputAlloc(ReplayInput *o, int a, int b, int c, int d, int e) {
-    int r = func_8009674C(o->m_stream, a, b, c, d, e);
+    int r = BitStreamAlloc(&o->m_stream, a, b, c, d, e);
 
-    func_80096724(o->m_stream);
+    BitStreamRewind(&o->m_stream);
     return r;
 }
 
@@ -106,7 +95,7 @@ void ReplayInputClear(ReplayInput *t) {
     memset(&t->m_cur, 0, 12);
     memset(&t->m_prev, 0, 12);
     t->m_08 = 0;
-    func_80096918(t->m_stream, 2);
+    BitStreamOpen(&t->m_stream, 2);
 }
 
 /* The table reset. */
@@ -118,7 +107,7 @@ void ReplayInputRewind(ReplayInput *t) {
     t->m_08 = 0;
     memset(&t->m_cur, 0, 12);
     memset(&t->m_prev, 0, 12);
-    func_80096918(t->m_stream, 1);
+    BitStreamOpen(&t->m_stream, 1);
 }
 
 /* The entry at the cursor, or 0 past the end. */
@@ -178,40 +167,40 @@ int ReplayInputRecord(ReplayInput *t) {
 int ReplayInputWrite(ReplayInput *t) {
     int r = 0;
 
-    if (!func_800968B0(t->m_stream)) {
-        func_80096ACC(t->m_stream, 1, t->m_cur.m_parity);
-        func_80096ACC(t->m_stream, 1, t->m_cur.m_08);
-        func_80096ACC(t->m_stream, 1, t->m_cur.m_09);
-        func_80096ACC(t->m_stream, 1, t->m_cur.m_0A);
+    if (!BitStreamAtEnd(&t->m_stream)) {
+        BitStreamWrite(&t->m_stream, 1, t->m_cur.m_parity);
+        BitStreamWrite(&t->m_stream, 1, t->m_cur.m_08);
+        BitStreamWrite(&t->m_stream, 1, t->m_cur.m_09);
+        BitStreamWrite(&t->m_stream, 1, t->m_cur.m_0A);
         if (t->m_cur.m_02 == t->m_prev.m_02) {
-            func_80096ACC(t->m_stream, 1, 0);
+            BitStreamWrite(&t->m_stream, 1, 0);
         } else {
-            func_80096ACC(t->m_stream, 1, 1);
-            func_80096ACC(t->m_stream, 8, t->m_cur.m_02);
+            BitStreamWrite(&t->m_stream, 1, 1);
+            BitStreamWrite(&t->m_stream, 8, t->m_cur.m_02);
         }
         if (t->m_cur.m_00 == t->m_prev.m_00) {
-            func_80096ACC(t->m_stream, 1, 1);
+            BitStreamWrite(&t->m_stream, 1, 1);
         } else {
-            func_80096ACC(t->m_stream, 1, 0);
-            func_80096ACC(t->m_stream, 16, t->m_cur.m_00);
+            BitStreamWrite(&t->m_stream, 1, 0);
+            BitStreamWrite(&t->m_stream, 16, t->m_cur.m_00);
         }
         if (t->m_cur.m_03 == t->m_prev.m_03) {
-            func_80096ACC(t->m_stream, 1, 1);
+            BitStreamWrite(&t->m_stream, 1, 1);
         } else {
-            func_80096ACC(t->m_stream, 1, 0);
-            func_80096ACC(t->m_stream, 8, t->m_cur.m_03);
+            BitStreamWrite(&t->m_stream, 1, 0);
+            BitStreamWrite(&t->m_stream, 8, t->m_cur.m_03);
         }
         if ((*(u32 *)&t->m_cur.m_04 & 0xFFFFFF) == (*(u32 *)&t->m_prev.m_04 & 0xFFFFFF)) {
-            func_80096ACC(t->m_stream, 1, 1);
+            BitStreamWrite(&t->m_stream, 1, 1);
         } else {
-            func_80096ACC(t->m_stream, 1, 0);
-            func_80096ACC(t->m_stream, 8, t->m_cur.m_04);
-            func_80096ACC(t->m_stream, 8, t->m_cur.m_05);
-            func_80096ACC(t->m_stream, 8, t->m_cur.m_06);
+            BitStreamWrite(&t->m_stream, 1, 0);
+            BitStreamWrite(&t->m_stream, 8, t->m_cur.m_04);
+            BitStreamWrite(&t->m_stream, 8, t->m_cur.m_05);
+            BitStreamWrite(&t->m_stream, 8, t->m_cur.m_06);
         }
         *(ReplayInputWords *)&t->m_prev = *(ReplayInputWords *)&t->m_cur;
-        t->m_size = func_800968D4(t->m_stream);
-        if (!func_800968B0(t->m_stream)) {
+        t->m_size = BitStreamTell(&t->m_stream);
+        if (!BitStreamAtEnd(&t->m_stream)) {
             r = 1;
         }
     }
@@ -221,34 +210,34 @@ int ReplayInputWrite(ReplayInput *t) {
 /* The next settings read from the stream: each field after a bit that keeps the
  * last one; nonzero if the stream goes on. */
 int ReplayInputRead(ReplayInput *t) {
-    t->m_cur.m_parity = func_80096B74(t->m_stream, 1);
-    t->m_cur.m_08 = func_80096B74(t->m_stream, 1);
-    t->m_cur.m_09 = func_80096B74(t->m_stream, 1);
-    t->m_cur.m_0A = func_80096B74(t->m_stream, 1);
-    if (func_80096B74(t->m_stream, 1)) {
-        t->m_cur.m_02 = func_80096B74(t->m_stream, 8);
+    t->m_cur.m_parity = BitStreamRead(&t->m_stream, 1);
+    t->m_cur.m_08 = BitStreamRead(&t->m_stream, 1);
+    t->m_cur.m_09 = BitStreamRead(&t->m_stream, 1);
+    t->m_cur.m_0A = BitStreamRead(&t->m_stream, 1);
+    if (BitStreamRead(&t->m_stream, 1)) {
+        t->m_cur.m_02 = BitStreamRead(&t->m_stream, 8);
     }
-    if (func_80096B74(t->m_stream, 1)) {
+    if (BitStreamRead(&t->m_stream, 1)) {
         t->m_cur.m_00 = t->m_prev.m_00;
     } else {
-        t->m_cur.m_00 = func_80096B74(t->m_stream, 16);
+        t->m_cur.m_00 = BitStreamRead(&t->m_stream, 16);
     }
-    if (func_80096B74(t->m_stream, 1)) {
+    if (BitStreamRead(&t->m_stream, 1)) {
         t->m_cur.m_03 = t->m_prev.m_03;
     } else {
-        t->m_cur.m_03 = func_80096B74(t->m_stream, 8);
+        t->m_cur.m_03 = BitStreamRead(&t->m_stream, 8);
     }
-    if (func_80096B74(t->m_stream, 1)) {
+    if (BitStreamRead(&t->m_stream, 1)) {
         t->m_cur.m_04 = t->m_prev.m_04;
         t->m_cur.m_05 = t->m_prev.m_05;
         t->m_cur.m_06 = t->m_prev.m_06;
     } else {
-        t->m_cur.m_04 = func_80096B74(t->m_stream, 8);
-        t->m_cur.m_05 = func_80096B74(t->m_stream, 8);
-        t->m_cur.m_06 = func_80096B74(t->m_stream, 8);
+        t->m_cur.m_04 = BitStreamRead(&t->m_stream, 8);
+        t->m_cur.m_05 = BitStreamRead(&t->m_stream, 8);
+        t->m_cur.m_06 = BitStreamRead(&t->m_stream, 8);
     }
     *(ReplayInputWords *)&t->m_prev = *(ReplayInputWords *)&t->m_cur;
-    return !func_800968B0(t->m_stream);
+    return !BitStreamAtEnd(&t->m_stream);
 }
 
 /* The next entry's settings read back; the cursor past the entries of the

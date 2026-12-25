@@ -10,6 +10,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
+#include "langimg/bitstream.h"
 
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
@@ -28,31 +29,6 @@ struct Plane66 {
 struct Ent66 {
     int m_00, m_04;
     int m_id;
-};
-
-// A bit stream
-// 16 bytes holding two halves of a word (at 6 and 0x0E)
-struct Blk66 {
-    u8 m_00[6];
-    u16 m_06;
-    u8 m_08[6];
-    u16 m_0E;
-};
-
-// A bit stream over words, or over halves of words in 16-byte blocks
-struct Bits66 {
-    u32 *m_words; // 0x00
-    Blk66 *m_blks;
-    u32 *m_word; // 0x08, the position
-    Blk66 *m_blk;
-    int m_10;   // the words left
-    int m_14;   // the halves left (two to a block)
-    int m_18;   // the words, from the start
-    int m_1C;   // the halves, from the start
-    int m_20;   // the size
-    short m_24; // 2 when written to
-    s8 m_26;    // the words are ours to free
-    s8 m_27;    // the bit in the current word
 };
 
 // Two words cleared
@@ -75,10 +51,6 @@ int func_80095870(Screen *o, int a);
 int func_80095880(Screen *o, int a);
 int func_80095890(Screen *o, int a);
 int func_800958D8(void);
-void func_80096724(Bits66 *b);
-int func_800968B0(Bits66 *b);
-int func_80096900(Bits66 *b);
-void func_80096978(Bits66 *b);
 Pair66 *func_80096E7C(Pair66 *p);
 
 extern void *D_800C8D94;
@@ -146,7 +118,6 @@ void *func_800B5730(void *p, int size);
 int func_80096290(char *name);
 Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
 
-void func_80096ACC(Bits66 *b, int n, u32 v);
 int func_8009662C(int pos, u32 *buf, int n);
 // A 2 KB block read from the disc (alignment unknown, so copied as bytes)
 struct Sect66 {
@@ -173,31 +144,18 @@ void *malloc(unsigned int n);
     (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
 int func_800960D0(Screen *o, int a, int n, int x);
-void func_80096CA8(Bits66 *b, int v, ...);
-void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 bytes);
 
-void func_8009682C(Bits66 *b);
 int func_800958E0(Screen *o);
-void func_80096918(Bits66 *b, int mode);
-void func_80096A64(Bits66 *b);
-void func_80096980(Bits66 *b, u32 v);
-u32 func_800969EC(Bits66 *b);
-void func_80096C14(Bits66 *d, Bits66 *s);
-int func_80096B74(Bits66 *b, int n);
-int func_80096D84(Bits66 *b, int n, ...);
 
 int func_800963BC(void);
 extern short gTanTable[];
 long ratan2(long y, long x);
 void func_80095F84(Screen *o);
-int func_80096884(Bits66 *b);
-int func_800968D4(Bits66 *b);
 int func_80096508(void);
 void func_800958A0(RECT *r);
 int func_8009593C(Screen *o);
 void func_80096E8C(Plane66 *p, Vector3 *n, Vector3 *v);
 int func_8009574C(Screen *o, RECT *r);
-void func_800966DC(Bits66 *b);
 Ent66 *func_80096240(int id);
 int func_800961EC(Screen *o, int a);
 void func_80096E28(short *a, Vector3 *v, int s);
@@ -1065,34 +1023,34 @@ int func_8009662C(int pos, u32 *buf, int n) {
 }
 
 /* The stream emptied. */
-void func_800966DC(Bits66 *b) {
+void BitStreamClear(BitStream *b) {
     b->m_words = 0;
     b->m_blks = 0;
     b->m_word = 0;
     b->m_blk = 0;
-    b->m_10 = 0;
-    b->m_14 = 0;
-    b->m_18 = 0;
-    b->m_1C = 0;
-    b->m_26 = 0;
-    b->m_20 = 0;
-    b->m_24 = 0;
-    func_80096724(b);
+    b->m_wordsLeft = 0;
+    b->m_halvesLeft = 0;
+    b->m_wordCount = 0;
+    b->m_halfCount = 0;
+    b->m_owned = 0;
+    b->m_size = 0;
+    b->m_mode = 0;
+    BitStreamRewind(b);
 }
 
 /* Back to the start. */
-void func_80096724(Bits66 *b) {
-    b->m_27 = 0;
+void BitStreamRewind(BitStream *b) {
+    b->m_bit = 0;
     b->m_word = b->m_words;
     b->m_blk = b->m_blks;
-    b->m_10 = b->m_18;
-    b->m_14 = b->m_1C;
+    b->m_wordsLeft = b->m_wordCount;
+    b->m_halvesLeft = b->m_halfCount;
 }
 
 /* The stream over the blocks first, then the words (allocated if none are
  * given); its size, what fitted. The blocks' size rounded and their share
  * are variables of their own (with bytes and n reused, 13 off). */
-void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 bytes) {
+int BitStreamAlloc(BitStream *b, u32 size, u32 *words, u32 cap, BitStreamBlock *blks, u32 bytes) {
     int left = (size >> 2) << 2;
     int n;
     u32 by;
@@ -1105,7 +1063,7 @@ void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 by
 
         b->m_blks = blks;
         m = h < left ? h : left;
-        b->m_1C = (u32)m >> 1;
+        b->m_halfCount = (u32)m >> 1;
         left -= m;
     }
     if (left) {
@@ -1114,25 +1072,25 @@ void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 by
             n = cap ? (cap < left ? cap : left) : left;
         } else {
             b->m_words = (u32 *)malloc(left);
-            b->m_26 = 1;
+            b->m_owned = 1;
             n = left;
         }
-        b->m_18 = (u32)n >> 2;
+        b->m_wordCount = (u32)n >> 2;
         left -= n;
     }
-    b->m_20 = size - left;
+    return b->m_size = size - left;
 }
 
 /* The destructor. */
-void func_8009682C(Bits66 *b) {
-    if (b->m_26 && b->m_words) {
+void BitStreamFree(BitStream *b) {
+    if (b->m_owned && b->m_words) {
         free(b->m_words);
-        func_800966DC(b);
+        BitStreamClear(b);
     }
-    func_800966DC(b);
+    BitStreamClear(b);
 }
 
-int func_80096884(Bits66 *b) {
+int BitStreamHasBuffer(BitStream *b) {
     int r = 0;
 
     if (b->m_words || b->m_blks) {
@@ -1142,55 +1100,55 @@ int func_80096884(Bits66 *b) {
 }
 
 /* At the end. */
-int func_800968B0(Bits66 *b) {
+int BitStreamAtEnd(BitStream *b) {
     int r = 0;
 
-    if (!b->m_10) {
-        r = !b->m_14;
+    if (!b->m_wordsLeft) {
+        r = !b->m_halvesLeft;
     }
     return r;
 }
 
-int func_800968D4(Bits66 *b) {
-    return b->m_20 - func_80096900(b);
+int BitStreamTell(BitStream *b) {
+    return b->m_size - BitStreamLeft(b);
 }
 
-int func_80096900(Bits66 *b) {
-    return b->m_10 * 4 + b->m_14 * 2;
+int BitStreamLeft(BitStream *b) {
+    return b->m_wordsLeft * 4 + b->m_halvesLeft * 2;
 }
 
-void func_80096918(Bits66 *b, int mode) {
-    if (b->m_24) {
-        func_80096978(b);
+void BitStreamOpen(BitStream *b, int mode) {
+    if (b->m_mode) {
+        BitStreamClose(b);
     }
-    func_80096724(b);
-    b->m_24 = mode;
+    BitStreamRewind(b);
+    b->m_mode = mode;
     if (mode == 2) {
-        func_80096980(b, 0);
+        BitStreamSetWord(b, 0);
     }
 }
 
-void func_80096978(Bits66 *b) {
-    b->m_24 = 0;
+void BitStreamClose(BitStream *b) {
+    b->m_mode = 0;
 }
 
-void func_80096980(Bits66 *b, u32 v) {
-    if (!func_800968B0(b)) {
-        if (b->m_14) {
-            b->m_blk->m_06 = v;
-            b->m_blk->m_0E = v >> 16;
+void BitStreamSetWord(BitStream *b, u32 v) {
+    if (!BitStreamAtEnd(b)) {
+        if (b->m_halvesLeft) {
+            b->m_blk->m_lo = v;
+            b->m_blk->m_hi = v >> 16;
         } else {
             *b->m_word = v;
         }
     }
 }
 
-u32 func_800969EC(Bits66 *b) {
+u32 BitStreamGetWord(BitStream *b) {
     u32 r = 0;
 
-    if (!func_800968B0(b)) {
-        if (b->m_14) {
-            r = b->m_blk->m_06 | (b->m_blk->m_0E << 16);
+    if (!BitStreamAtEnd(b)) {
+        if (b->m_halvesLeft) {
+            r = b->m_blk->m_lo | (b->m_blk->m_hi << 16);
         } else {
             r = *b->m_word;
         }
@@ -1199,62 +1157,62 @@ u32 func_800969EC(Bits66 *b) {
 }
 
 /* On to the next word. */
-void func_80096A64(Bits66 *b) {
-    if (!func_800968B0(b)) {
-        if (b->m_14) {
-            b->m_14 -= 2;
+void BitStreamNextWord(BitStream *b) {
+    if (!BitStreamAtEnd(b)) {
+        if (b->m_halvesLeft) {
+            b->m_halvesLeft -= 2;
             b->m_blk++;
         } else {
-            b->m_10--;
+            b->m_wordsLeft--;
             b->m_word++;
         }
     }
 }
 
 /* n bits of v written. */
-void func_80096ACC(Bits66 *b, int n, u32 v) {
-    int pos = b->m_27 + n;
+void BitStreamWrite(BitStream *b, int n, u32 v) {
+    int pos = b->m_bit + n;
     u32 x;
 
     n = 32 - n;
     x = (v << n) >> n;
-    func_80096980(b, func_800969EC(b) | (x << b->m_27));
+    BitStreamSetWord(b, BitStreamGetWord(b) | (x << b->m_bit));
     if (pos >= 32) {
-        func_80096A64(b);
+        BitStreamNextWord(b);
         pos -= 32;
-        func_80096980(b, b->m_27 ? x >> (32 - b->m_27) : 0);
+        BitStreamSetWord(b, b->m_bit ? x >> (32 - b->m_bit) : 0);
     }
-    b->m_27 = pos;
+    b->m_bit = pos;
 }
 
 /* n bits read, sign-extended. */
-int func_80096B74(Bits66 *b, int n) {
-    int pos = b->m_27 + n;
-    u32 v = func_800969EC(b) >> b->m_27;
+int BitStreamRead(BitStream *b, int n) {
+    int pos = b->m_bit + n;
+    u32 v = BitStreamGetWord(b) >> b->m_bit;
 
     if (pos >= 32) {
-        func_80096A64(b);
+        BitStreamNextWord(b);
         pos -= 32;
-        if (b->m_27) {
-            v |= func_800969EC(b) << (32 - b->m_27);
+        if (b->m_bit) {
+            v |= BitStreamGetWord(b) << (32 - b->m_bit);
         }
     }
-    b->m_27 = pos;
+    b->m_bit = pos;
     n = 32 - n;
     return (int)(v << n) >> n;
 }
 
 /* s copied into d. */
-void func_80096C14(Bits66 *d, Bits66 *s) {
-    if (func_80096884(s)) {
-        func_80096918(d, 2);
-        func_80096724(s);
-        while (!func_800968B0(d)) {
-            func_80096980(d, func_800969EC(s));
-            func_80096A64(d);
-            func_80096A64(s);
+void BitStreamCopy(BitStream *d, BitStream *s) {
+    if (BitStreamHasBuffer(s)) {
+        BitStreamOpen(d, 2);
+        BitStreamRewind(s);
+        while (!BitStreamAtEnd(d)) {
+            BitStreamSetWord(d, BitStreamGetWord(s));
+            BitStreamNextWord(d);
+            BitStreamNextWord(s);
         }
-        func_80096724(d);
+        BitStreamRewind(d);
     }
 }
 
@@ -1263,7 +1221,7 @@ void func_80096C14(Bits66 *d, Bits66 *s) {
 // The range's two ends in locals (lo = -lim, hi = lim - 1), and the next
 // width read in the loop's test: its copy into w goes in the back branch's
 // delay slot, as the original's.
-void func_80096CA8(Bits66 *b, int v, ...) {
+void BitStreamWriteVar(BitStream *b, int v, ...) {
     va_list ap;
     int w;
 
@@ -1274,25 +1232,25 @@ void func_80096CA8(Bits66 *b, int v, ...) {
         int hi = lim - 1;
 
         if (v >= lo && v <= hi) {
-            func_80096ACC(b, 1, 1);
-            func_80096ACC(b, w, v);
+            BitStreamWrite(b, 1, 1);
+            BitStreamWrite(b, w, v);
             return;
         }
-        func_80096ACC(b, 1, 0);
+        BitStreamWrite(b, 1, 0);
     }
 }
 
 /* For each width of the list (to -1), a bit: when it's set, a value of that
  * width read. */
-int func_80096D84(Bits66 *b, int n, ...) {
+int BitStreamReadVar(BitStream *b, int n, ...) {
     int r = 0;
     int w = n;
     va_list ap;
 
     va_start(ap, n);
     while (w != -1) {
-        if (func_80096B74(b, 1)) {
-            r = func_80096B74(b, w);
+        if (BitStreamRead(b, 1)) {
+            r = BitStreamRead(b, w);
             break;
         }
         w = va_arg(ap, int);

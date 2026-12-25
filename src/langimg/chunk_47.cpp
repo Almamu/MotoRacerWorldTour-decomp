@@ -107,14 +107,8 @@ extern short D_800D2EC4[];
 extern s8 D_800C7F2D;
 extern s8 D_800C8388;
 #define ENTS47 ((BikeSounds *)&gBikeSoundsSmall)
-int func_80096900(void *p);
-void func_80096918(void *p, int a);
 void SfxStopRace(void);
 void SceneSoundSetupAll(void);
-int func_80096884(void *c);
-void func_8009682C(void *c);
-void func_8009674C(void *c, int a, int b, int d, int e, int f);
-void func_800966DC(void *c);
 void SceneSoundStopAll(void);
 void __builtin_delete(void *p);
 
@@ -123,13 +117,8 @@ int func_80070CCC(Ang47 *a, Pos47 *p);
 void func_80070D54(Ang47 *a, int *out);
 void func_80070C10(Ang47 *a, Pos47 *f, Pos47 *b);
 void SfxBikeUpdate(int i, u8 *x, int d);
-void func_80096C14(void *d, void *s);
 // The bit stream at an object's 0x08: a bit written or read, then a value
 // in one of the widths listed (the list ends 0x20, -1)
-void func_80096ACC(void *s, int n, int bit);
-void func_80096CA8(void *s, int v, ...);
-int func_80096B74(void *s, int n);
-int func_80096D84(void *s, ...);
 void BikeSoundsUpdate(BikeSounds *e, Bk47 *b);
 extern s8 D_800C7F2C;
 extern s8 D_800C7F2E;
@@ -512,7 +501,7 @@ void SfxStaticInit(void) {
 }
 
 ReplayPath *ReplayPathInit(ReplayPath *o) {
-    func_800966DC(o->m_stream);
+    BitStreamClear(&o->m_stream);
     ReplayPathReset(o, 1);
     o->m_written = 0;
     return o;
@@ -520,30 +509,30 @@ ReplayPath *ReplayPathInit(ReplayPath *o) {
 
 void ReplayPathDelete(ReplayPath *o, int flags) {
     ReplayPathFree(o);
-    func_8009682C(o->m_stream);
+    BitStreamFree(&o->m_stream);
     if (flags & 1) {
         __builtin_delete(o);
     }
 }
 
 void ReplayPathAlloc(ReplayPath *o) {
-    void *c = o->m_stream;
+    BitStream *c = &o->m_stream;
 
-    if (!func_80096884(c)) {
-        func_8009674C(c, 0x2800, 0, 0, 0, 0);
+    if (!BitStreamHasBuffer(c)) {
+        BitStreamAlloc(c, 0x2800, 0, 0, 0, 0);
     }
 }
 
 void ReplayPathFree(ReplayPath *o) {
-    void *c = o->m_stream;
+    BitStream *c = &o->m_stream;
 
-    if (func_80096884(c)) {
-        func_8009682C(c);
+    if (BitStreamHasBuffer(c)) {
+        BitStreamFree(c);
     }
 }
 
 int ReplayPathHasRoom(ReplayPath *o) {
-    return func_80096900(o->m_stream) < 0x1C;
+    return BitStreamLeft(&o->m_stream) < 0x1C;
 }
 
 int ReplayPathHasFrames(int *q) {
@@ -553,8 +542,8 @@ int ReplayPathHasFrames(int *q) {
 ReplayPath *ReplayPathCopy(ReplayPath *o, ReplayPath *src) {
     int i;
 
-    if (func_80096884(o->m_stream) && func_80096884(src->m_stream)) {
-        func_80096C14(o->m_stream, src->m_stream);
+    if (BitStreamHasBuffer(&o->m_stream) && BitStreamHasBuffer(&src->m_stream)) {
+        BitStreamCopy(&o->m_stream, &src->m_stream);
         o->m_written = src->m_written;
         o->m_F0 = src->m_F0;
         for (i = 0; i < 8; i++) {
@@ -596,51 +585,51 @@ void ReplayPathReset(ReplayPath *o, int a) {
 void ReplayPathClear(ReplayPath *o) {
     ReplayPathReset(o, 1);
     o->m_written = 0;
-    func_80096918(o->m_stream, 2);
+    BitStreamOpen(&o->m_stream, 2);
 }
 
 void ReplayPathRewind(ReplayPath *o) {
     ReplayPathReset(o, 0);
-    func_80096918(o->m_stream, 1);
+    BitStreamOpen(&o->m_stream, 1);
 }
 
 /* A frame written: each part a bit (present or not), then its values. */
 void ReplayPathWriteFrame(ReplayPath *o, ReplayPathFrame *f) {
-    void *s = o->m_stream;
+    BitStream *s = &o->m_stream;
     int has;
 
     has = f->m_00 != 0;
-    func_80096ACC(s, 1, has);
+    BitStreamWrite(s, 1, has);
     if (has) {
-        func_80096CA8(s, f->m_00, 4, 7, 0x20, -1);
+        BitStreamWriteVar(s, f->m_00, 4, 7, 0x20, -1);
     }
     has = (f->m_04.vx | f->m_04.vy | f->m_04.vz | f->m_10.vx | f->m_10.vy | f->m_10.vz) != 0;
-    func_80096ACC(s, 1, has);
+    BitStreamWrite(s, 1, has);
     if (has) {
-        func_80096CA8(s, f->m_04.vx, 4, 7, 10, 0x20, -1);
-        func_80096CA8(s, f->m_04.vy, 4, 7, 10, 0x20, -1);
-        func_80096CA8(s, f->m_04.vz, 4, 7, 10, 0x20, -1);
-        func_80096CA8(s, f->m_10.vx, 3, 5, 7, 9, 0x20, -1);
-        func_80096CA8(s, f->m_10.vy, 3, 5, 7, 9, 0x20, -1);
-        func_80096CA8(s, f->m_10.vz, 3, 5, 7, 9, 0x20, -1);
+        BitStreamWriteVar(s, f->m_04.vx, 4, 7, 10, 0x20, -1);
+        BitStreamWriteVar(s, f->m_04.vy, 4, 7, 10, 0x20, -1);
+        BitStreamWriteVar(s, f->m_04.vz, 4, 7, 10, 0x20, -1);
+        BitStreamWriteVar(s, f->m_10.vx, 3, 5, 7, 9, 0x20, -1);
+        BitStreamWriteVar(s, f->m_10.vy, 3, 5, 7, 9, 0x20, -1);
+        BitStreamWriteVar(s, f->m_10.vz, 3, 5, 7, 9, 0x20, -1);
     }
     o->m_written++;
 }
 
 /* A frame read back, its absent parts zero. */
 void ReplayPathReadFrame(ReplayPath *o, ReplayPathFrame *f) {
-    if (func_80096B74(o->m_stream, 1)) {
-        f->m_00 = func_80096D84(o->m_stream, 4, 7, 0x20, -1);
+    if (BitStreamRead(&o->m_stream, 1)) {
+        f->m_00 = BitStreamReadVar(&o->m_stream, 4, 7, 0x20, -1);
     } else {
         f->m_00 = 0;
     }
-    if (func_80096B74(o->m_stream, 1)) {
-        f->m_04.vx = func_80096D84(o->m_stream, 4, 7, 10, 0x20, -1);
-        f->m_04.vy = func_80096D84(o->m_stream, 4, 7, 10, 0x20, -1);
-        f->m_04.vz = func_80096D84(o->m_stream, 4, 7, 10, 0x20, -1);
-        f->m_10.vx = func_80096D84(o->m_stream, 3, 5, 7, 9, 0x20, -1);
-        f->m_10.vy = func_80096D84(o->m_stream, 3, 5, 7, 9, 0x20, -1);
-        f->m_10.vz = func_80096D84(o->m_stream, 3, 5, 7, 9, 0x20, -1);
+    if (BitStreamRead(&o->m_stream, 1)) {
+        f->m_04.vx = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+        f->m_04.vy = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+        f->m_04.vz = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+        f->m_10.vx = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
+        f->m_10.vy = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
+        f->m_10.vz = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
     } else {
         {
             Vector3 v;
@@ -672,7 +661,7 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
     int e;
     int old;
 
-    if (!func_80096884(o->m_stream) || ReplayPathHasRoom(o)) {
+    if (!BitStreamHasBuffer(&o->m_stream) || ReplayPathHasRoom(o)) {
         return;
     }
     o->m_E8 += dt;
@@ -795,7 +784,7 @@ int ReplayPathPlay(ReplayPath *o, int dt, Vector3 *pos, SVECTOR *ang) {
     Vector3 *pv, *cv;
     SVECTOR *ca;
 
-    if (func_80096884(o->m_stream) && !ReplayPathHasRoom(o)) {
+    if (BitStreamHasBuffer(&o->m_stream) && !ReplayPathHasRoom(o)) {
         o->m_EC += dt;
         while (o->m_E8 < o->m_EC && !ReplayPathHasRoom(o)) {
             int d, e;

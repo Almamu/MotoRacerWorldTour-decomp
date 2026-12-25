@@ -2591,7 +2591,7 @@ as its own statement each tie a different pair (chunk_63's
   (`HudFeedSlotShown`).
 - **A parameter reused.** `n = 32 - n; return (int)(v << n) >> n;` puts
   the shift in the parameter's register, as chunk_66's bit stream does
-  (`func_80096B74`).
+  (`BitStreamRead`).
 - **An offset folded into the load.** `(&a[i])[1]` loads at `a + 4*i + 4`
   with the 4 in the offset; `a[i + 1]` computes `i + 1` first
   (`ReplayInputPlay`).
@@ -4028,7 +4028,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   pass its own argument on: `func_80012F40` calls `func_80013348` with
   `$a0` untouched, so it takes the handle and passes it. Written without
   parameters it can even match, and is wrong.
-- **A varargs argument copied.** chunk_66's `func_80096D84` keeps its
+- **A varargs argument copied.** chunk_66's `BitStreamReadVar` keeps its
   last named argument in its slot and a copy in a register: `int w = n;`
   then `w = va_arg(ap, int);`.
 - **Variadic functions, PsyQ's way.** `include/stdarg.h` is PsyQ's:
@@ -4462,7 +4462,7 @@ When a pseudo skips a free register for a later one, read its
 alloc's first pass leaves out registers that a conflicting pseudo prefers
 (a copy's source or target), and in that pass never takes a register not
 used yet, so it falls to one already used (a parameter's). chunk_66's
-`func_8009674C` puts its first `n` in `$a0` that way, with `$v1` free but
+`BitStreamAlloc` puts its first `n` in `$a0` that way, with `$v1` free but
 preferred by `h` and `bytes`. It matched once both preferences were gone:
 the rounded byte count in a new variable (`by = (bytes >> 4) << 4;`, not
 `bytes` reassigned: a parameter reassigned keeps the copy from its
@@ -5669,7 +5669,7 @@ two (or two merged into one).
   (`h = 0;` after the first call), invalidates that equivalence; the store
   is dead and flow deletes it, so it costs nothing. chunk_69's
   `MenuSrChampPreOpen` matched (4 off) and `MenuSrSinglePreOpen` came from 70 to 7 off.
-- **A loop's next value read in its test.** chunk_66's `func_80096CA8`
+- **A loop's next value read in its test.** chunk_66's `BitStreamWriteVar`
   reads a varargs list until -1. Written `w = va_arg(ap, int); while (w !=
   -1) { ...; w = va_arg(ap, int); }`, the bottom load went straight into
   `w`'s register; written `while ((w = va_arg(ap, int)) != -1)`, it's loaded

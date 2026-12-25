@@ -1150,6 +1150,28 @@ gBikeSoundVtable = 0x800C8428;
 gBikeSoundsUsers = 0x800CB5DC;
 gBikeSounds = 0x800CB5E0;
 
+// The bit stream (chunk_66, include/langimg/bitstream.h) the race's recorders
+// write and read: values of a few bits packed into words, kept in a buffer of
+// words or in 16-byte blocks' halfwords. Plain names: no class is known
+BitStreamClear = 0x800966DC; // type:func
+BitStreamRewind = 0x80096724; // type:func
+BitStreamAlloc = 0x8009674C; // type:func
+BitStreamFree = 0x8009682C; // type:func
+BitStreamHasBuffer = 0x80096884; // type:func
+BitStreamAtEnd = 0x800968B0; // type:func
+BitStreamTell = 0x800968D4; // type:func
+BitStreamLeft = 0x80096900; // type:func
+BitStreamOpen = 0x80096918; // type:func
+BitStreamClose = 0x80096978; // type:func
+BitStreamSetWord = 0x80096980; // type:func
+BitStreamGetWord = 0x800969EC; // type:func
+BitStreamNextWord = 0x80096A64; // type:func
+BitStreamWrite = 0x80096ACC; // type:func
+BitStreamRead = 0x80096B74; // type:func
+BitStreamCopy = 0x80096C14; // type:func
+BitStreamWriteVar = 0x80096CA8; // type:func
+BitStreamReadVar = 0x80096D84; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).
