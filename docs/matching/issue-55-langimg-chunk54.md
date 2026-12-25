@@ -26,7 +26,7 @@ globals `D_800C88FC` and `D_800CBCA4`.
 
 - **A callee that returns its output.** `func_8007F000` ignores chunk_67's
   `MatMulGte`'s result, but the callee leaves its output pointer in
-  `$v0`; declared `MATRIX *` (as chunk_18's `func_8001B350`), the code
+  `$v0`; declared `MATRIX *` (as chunk_18's `CollPosMove`), the code
   around the call matched, from 21 off to 6 (the permuter's find, checked
   against the callee).
 - **Values computed before the stores.** The same function scales six

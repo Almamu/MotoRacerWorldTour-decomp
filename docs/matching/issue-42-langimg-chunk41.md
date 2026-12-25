@@ -157,7 +157,7 @@ game mode. Written in the asm's store order it was 13 off; what fixed it:
   above the stores through 0x318's address as in the original (13 to 2
   off). The `if (o) { } else { }` barrier of `func_800672F0` made it far
   worse here (284 off);
-- `func_8001B350` declared returning `int` (chunk_04's definition does):
+- `CollPosMove` declared returning `int` (chunk_04's definition does):
   0x220's reload after the call went to `$v1` (2 to 0).
 
 ## Wave 5 (group 3e)

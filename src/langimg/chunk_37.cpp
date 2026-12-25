@@ -151,7 +151,7 @@ void MotoReset(Body37 *s);
 void func_80064608(Body37 *s, CModuleMr3 *o);
 void func_8005DD70(CModuleMr3 *o, int n);
 void func_800634BC(Body37 *s, Grid37 *g);
-int func_8001A6AC(Grid37 *g, Vec37 *v, int a, int b);
+int CollSurfaceFindFace(Grid37 *g, Vec37 *v, int a, int b);
 void func_80061250(RaceEntry *b);
 void SfxBikeReset(int n, RaceEntry *b);
 Ent37 *func_8007142C(u8 *l, int i);
@@ -340,7 +340,7 @@ void func_8005B8D0(CModuleMr3 *o, RaceEntry *b, int n, int k) {
         Vec37 v = s->m_64;
         Grid37 *g = (Grid37 *)o->m_C6C;
         Hist37 *h;
-        int i = func_8001A6AC(g, &v, 0, 0);
+        int i = CollSurfaceFindFace(g, &v, 0, 0);
 
         if (i != -1) {
             nd = &g->m_04[i];

@@ -894,9 +894,9 @@ struct Own43 {
     Hmap43 *m_C64;
 };
 extern "C" {
-int func_8001A6AC(Grid43 *g, Vector3 *v, Slot43 *a, int exact);
-int func_8001AFF4(Cel43 *c, Vector3 *v, Vector3 *n); // the floor's height there, its normal in n
-int func_8001B350(St43 *s, Vector3 *v);
+int CollSurfaceFindFace(Grid43 *g, Vector3 *v, Slot43 *a, int exact);
+int CollFaceHeight(Cel43 *c, Vector3 *v, Vector3 *n); // the floor's height there, its normal in n
+int CollPosMove(St43 *s, Vector3 *v);
 void func_80096E28(void *e, Vector3 *out, int shift);
 void func_8006973C(MATRIX *m, SVECTOR *a);
 void func_80068B60(Model43 *m, Grid43 *g, Own43 *o);
@@ -962,7 +962,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             int k;
 
             v = m->m_64;
-            k = func_8001A6AC(g, &v, m->m_220->m_00, 0);
+            k = CollSurfaceFindFace(g, &v, m->m_220->m_00, 0);
             if (k != -1) {
                 cell = &g->m_04[k];
             }
@@ -976,7 +976,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                 n->vz = 0;
             } else {
                 St43 *st;
-                int y = func_8001AFF4(c, &v, &m->m_328);
+                int y = CollFaceHeight(c, &v, &m->m_328);
 
                 v.vy = y;
                 m->m_324 = y;
@@ -1044,7 +1044,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             int k;
 
             VecCopyL43(&p, &m->m_64);
-            k = func_8001B350(m->m_220, &p);
+            k = CollPosMove(m->m_220, &p);
             if (k >= 0) {
                 func_80096E28((u8 *)m->m_220->m_00 + (k * 4 + 0x1C), &n, 0x1A);
             }
@@ -1094,7 +1094,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             int k;
 
             v = m->m_234;
-            k = func_8001A6AC(g, &v, m->m_22C->m_00, 0);
+            k = CollSurfaceFindFace(g, &v, m->m_22C->m_00, 0);
             if (k != -1) {
                 cell = &g->m_04[k];
             }
@@ -1106,7 +1106,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                 m->m_24C = 0;
             } else {
                 St43 *st;
-                int y = func_8001AFF4(c, &v, &n);
+                int y = CollFaceHeight(c, &v, &n);
 
                 v.vy = y;
                 m->m_24C = y;
@@ -1123,7 +1123,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             int k;
 
             v = m->m_240;
-            k = func_8001A6AC(g, &v, m->m_230->m_00, 0);
+            k = CollSurfaceFindFace(g, &v, m->m_230->m_00, 0);
             if (k != -1) {
                 cell = &g->m_04[k];
             }
@@ -1135,7 +1135,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                 m->m_250 = 0;
             } else {
                 St43 *st;
-                int y = func_8001AFF4(c, &v, &n);
+                int y = CollFaceHeight(c, &v, &n);
 
                 v.vy = y;
                 m->m_250 = y;

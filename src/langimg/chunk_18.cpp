@@ -140,8 +140,8 @@ struct Own18 {
     u8 m_16F[5];
 };
 
-int func_8001B350(Sound18 *s, Vector3 *v);
-int func_8001AFF4(void *s, Vector3 *v, Vector3 *n);
+int CollPosMove(Sound18 *s, Vector3 *v);
+int CollFaceHeight(void *s, Vector3 *v, Vector3 *n);
 void func_80096E28(void *e, Vector3 *out, int shift);
 void func_80035518(Shape18 *o);
 
@@ -212,9 +212,9 @@ void func_80035518(Shape18 *o) {
                     b.vy = y;
                     b.vz = z;
                 }
-                r = func_8001B350(&p->m_34, &a);
+                r = CollPosMove(&p->m_34, &a);
                 if (r == -1) {
-                    int h = func_8001AFF4(p->m_34.m_00, &a, &p->m_48);
+                    int h = CollFaceHeight(p->m_34.m_00, &a, &p->m_48);
 
                     VecShr(&p->m_48, 12);
                     if (a.vy < h) {
@@ -637,8 +637,8 @@ void func_80036850(Own18 *o) {
     if (o->m_158->m_00) {
         Vector3 v = o->m_154->m_30->m_64;
 
-        func_8001B350(o->m_158, &v);
-        o->m_154->m_30->m_64.vy = func_8001AFF4(o->m_158->m_00, &v, 0);
+        CollPosMove(o->m_158, &v);
+        o->m_154->m_30->m_64.vy = CollFaceHeight(o->m_158->m_00, &v, 0);
     }
     o->m_16F[0] = 0;
     o->m_16F[1] = 0;
@@ -807,10 +807,10 @@ void func_80036964(Shape18 *o) {
     Vector3 last = pos;
     VecCopyL18(&o->m_15C, &pos);
     {
-        int r = func_8001B350(&o->m_134, &pos);
+        int r = CollPosMove(&o->m_134, &pos);
 
         if (r == -1) {
-            int h = func_8001AFF4(o->m_134.m_00, &pos, &o->m_148) + 0x333;
+            int h = CollFaceHeight(o->m_134.m_00, &pos, &o->m_148) + 0x333;
 
             VecShr(&o->m_148, 12);
             if (pos.vy < h) {

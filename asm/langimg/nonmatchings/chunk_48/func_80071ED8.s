@@ -442,7 +442,7 @@ glabel func_80071ED8
     /* 60CCC 800724BC 3C00C2AE */  sw         $v0, 0x3C($s6)
   .L800724C0:
     /* 60CD0 800724C0 AC00C426 */  addiu      $a0, $s6, 0xAC
-    /* 60CD4 800724C4 D46C000C */  jal        func_8001B350
+    /* 60CD4 800724C4 D46C000C */  jal        CollPosMove
     /* 60CD8 800724C8 2000A527 */   addiu     $a1, $sp, 0x20
     /* 60CDC 800724CC AC00C38E */  lw         $v1, 0xAC($s6)
     /* 60CE0 800724D0 00000000 */  nop
