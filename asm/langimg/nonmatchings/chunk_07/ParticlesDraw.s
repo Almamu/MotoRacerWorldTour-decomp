@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_8001F7E4, 0x4E4
+nonmatching ParticlesDraw, 0x4E4
 
-glabel func_8001F7E4
+glabel ParticlesDraw
     /* DFF4 8001F7E4 A8FFBD27 */  addiu      $sp, $sp, -0x58
     /* DFF8 8001F7E8 5000BEAF */  sw         $fp, 0x50($sp)
     /* DFFC 8001F7EC 21F08000 */  addu       $fp, $a0, $zero
@@ -13,13 +13,13 @@ glabel func_8001F7E4
     /* E014 8001F804 3C00B3AF */  sw         $s3, 0x3C($sp)
     /* E018 8001F808 3800B2AF */  sw         $s2, 0x38($sp)
     /* E01C 8001F80C 3400B1AF */  sw         $s1, 0x34($sp)
-    /* E020 8001F810 B97F000C */  jal        func_8001FEE4
+    /* E020 8001F810 B97F000C */  jal        ParticlesDrawLines
     /* E024 8001F814 3000B0AF */   sw        $s0, 0x30($sp)
     /* E028 8001F818 084BC28F */  lw         $v0, 0x4B08($fp)
     /* E02C 8001F81C 00000000 */  nop
     /* E030 8001F820 05004010 */  beqz       $v0, .L8001F838
     /* E034 8001F824 64001324 */   addiu     $s3, $zero, 0x64
-    /* E038 8001F828 327F000C */  jal        func_8001FCC8
+    /* E038 8001F828 327F000C */  jal        ParticlesDrawStreaks
     /* E03C 8001F82C 2120C003 */   addu      $a0, $fp, $zero
     /* E040 8001F830 267F0008 */  j          .L8001FC98
     /* E044 8001F834 00000000 */   nop
@@ -328,4 +328,4 @@ glabel func_8001F7E4
     /* E4CC 8001FCBC 3000B08F */  lw         $s0, 0x30($sp)
     /* E4D0 8001FCC0 0800E003 */  jr         $ra
     /* E4D4 8001FCC4 5800BD27 */   addiu     $sp, $sp, 0x58
-endlabel func_8001F7E4
+endlabel ParticlesDraw

@@ -1,14 +1,14 @@
-nonmatching func_8001F13C, 0x540
+nonmatching ParticlesEmit, 0x540
 
-glabel func_8001F13C
+glabel ParticlesEmit
     /* D94C 8001F13C 40FFBD27 */  addiu      $sp, $sp, -0xC0
     /* D950 8001F140 9800B0AF */  sw         $s0, 0x98($sp)
     /* D954 8001F144 2000B027 */  addiu      $s0, $sp, 0x20
     /* D958 8001F148 9C00B1AF */  sw         $s1, 0x9C($sp)
     /* D95C 8001F14C 2188E000 */  addu       $s1, $a3, $zero
     /* D960 8001F150 80290500 */  sll        $a1, $a1, 6
-    /* D964 8001F154 0C800D3C */  lui        $t5, %hi(D_800C4994)
-    /* D968 8001F158 9449AD25 */  addiu      $t5, $t5, %lo(D_800C4994)
+    /* D964 8001F154 0C800D3C */  lui        $t5, %hi(gParticleDefs)
+    /* D968 8001F158 9449AD25 */  addiu      $t5, $t5, %lo(gParticleDefs)
     /* D96C 8001F15C BC00BFAF */  sw         $ra, 0xBC($sp)
     /* D970 8001F160 B800BEAF */  sw         $fp, 0xB8($sp)
     /* D974 8001F164 B400B7AF */  sw         $s7, 0xB4($sp)
@@ -73,18 +73,18 @@ glabel func_8001F13C
     /* DA54 8001F244 F800A012 */  beqz       $s5, .L8001F628
     /* DA58 8001F248 1000AD27 */   addiu     $t5, $sp, 0x10
     /* DA5C 8001F24C 9000ADAF */  sw         $t5, 0x90($sp)
-    /* DA60 8001F250 0C800D3C */  lui        $t5, %hi(D_800C4994)
-    /* DA64 8001F254 9449AD25 */  addiu      $t5, $t5, %lo(D_800C4994)
+    /* DA60 8001F250 0C800D3C */  lui        $t5, %hi(gParticleDefs)
+    /* DA64 8001F254 9449AD25 */  addiu      $t5, $t5, %lo(gParticleDefs)
     /* DA68 8001F258 6210163C */  lui        $s6, (0x10624DD3 >> 16)
     /* DA6C 8001F25C D34DD636 */  ori        $s6, $s6, (0x10624DD3 & 0xFFFF)
-    /* DA70 8001F260 0D80143C */  lui        $s4, %hi(D_800CA968)
-    /* DA74 8001F264 68A99426 */  addiu      $s4, $s4, %lo(D_800CA968)
+    /* DA70 8001F260 0D80143C */  lui        $s4, %hi(gRandomFractions)
+    /* DA74 8001F264 68A99426 */  addiu      $s4, $s4, %lo(gRandomFractions)
     /* DA78 8001F268 8000AE8F */  lw         $t6, 0x80($sp)
     /* DA7C 8001F26C 10001724 */  addiu      $s7, $zero, 0x10
     /* DA80 8001F270 2190CD01 */  addu       $s2, $t6, $t5
   .L8001F274:
     /* DA84 8001F274 16004C96 */  lhu        $t4, 0x16($s2)
-    /* DA88 8001F278 24068897 */  lhu        $t0, %gp_rel(D_800C4D14)($gp)
+    /* DA88 8001F278 24068897 */  lhu        $t0, %gp_rel(gRandomFractionNext)($gp)
     /* DA8C 8001F27C 00640C00 */  sll        $t4, $t4, 16
     /* DA90 8001F280 FF000231 */  andi       $v0, $t0, 0xFF
     /* DA94 8001F284 40100200 */  sll        $v0, $v0, 1
@@ -111,12 +111,12 @@ glabel func_8001F13C
     /* DAE8 8001F2D8 00004784 */  lh         $a3, 0x0($v0)
     /* DAEC 8001F2DC C000AD8F */  lw         $t5, 0xC0($sp)
     /* DAF0 8001F2E0 1800E300 */  mult       $a3, $v1
-    /* DAF4 8001F2E4 240688A7 */  sh         $t0, %gp_rel(D_800C4D14)($gp)
+    /* DAF4 8001F2E4 240688A7 */  sh         $t0, %gp_rel(gRandomFractionNext)($gp)
     /* DAF8 8001F2E8 02000825 */  addiu      $t0, $t0, 0x2
     /* DAFC 8001F2EC 044BB385 */  lh         $s3, 0x4B04($t5)
     /* DB00 8001F2F0 C2670C00 */  srl        $t4, $t4, 31
-    /* DB04 8001F2F4 24068BA7 */  sh         $t3, %gp_rel(D_800C4D14)($gp)
-    /* DB08 8001F2F8 240688A7 */  sh         $t0, %gp_rel(D_800C4D14)($gp)
+    /* DB04 8001F2F4 24068BA7 */  sh         $t3, %gp_rel(gRandomFractionNext)($gp)
+    /* DB08 8001F2F8 240688A7 */  sh         $t0, %gp_rel(gRandomFractionNext)($gp)
     /* DB0C 8001F2FC 40101300 */  sll        $v0, $s3, 1
     /* DB10 8001F300 21105300 */  addu       $v0, $v0, $s3
     /* DB14 8001F304 40110200 */  sll        $v0, $v0, 5
@@ -156,7 +156,7 @@ glabel func_8001F13C
     /* DB9C 8001F38C 3C65020C */  jal        VecMulShift
     /* DBA0 8001F390 3800A7AF */   sw        $a3, 0x38($sp)
     /* DBA4 8001F394 30004C96 */  lhu        $t4, 0x30($s2)
-    /* DBA8 8001F398 24068897 */  lhu        $t0, %gp_rel(D_800C4D14)($gp)
+    /* DBA8 8001F398 24068897 */  lhu        $t0, %gp_rel(gRandomFractionNext)($gp)
     /* DBAC 8001F39C 00640C00 */  sll        $t4, $t4, 16
     /* DBB0 8001F3A0 FF000231 */  andi       $v0, $t0, 0xFF
     /* DBB4 8001F3A4 40100200 */  sll        $v0, $v0, 1
@@ -181,12 +181,12 @@ glabel func_8001F13C
     /* DC00 8001F3F0 21105400 */  addu       $v0, $v0, $s4
     /* DC04 8001F3F4 00004384 */  lh         $v1, 0x0($v0)
     /* DC08 8001F3F8 12480000 */  mflo       $t1
-    /* DC0C 8001F3FC 240688A7 */  sh         $t0, %gp_rel(D_800C4D14)($gp)
+    /* DC0C 8001F3FC 240688A7 */  sh         $t0, %gp_rel(gRandomFractionNext)($gp)
     /* DC10 8001F400 02000825 */  addiu      $t0, $t0, 0x2
     /* DC14 8001F404 18006700 */  mult       $v1, $a3
     /* DC18 8001F408 C2670C00 */  srl        $t4, $t4, 31
-    /* DC1C 8001F40C 24068AA7 */  sh         $t2, %gp_rel(D_800C4D14)($gp)
-    /* DC20 8001F410 240688A7 */  sh         $t0, %gp_rel(D_800C4D14)($gp)
+    /* DC1C 8001F40C 24068AA7 */  sh         $t2, %gp_rel(gRandomFractionNext)($gp)
+    /* DC20 8001F410 240688A7 */  sh         $t0, %gp_rel(gRandomFractionNext)($gp)
     /* DC24 8001F414 035B0B00 */  sra        $t3, $t3, 12
     /* DC28 8001F418 2138EC00 */  addu       $a3, $a3, $t4
     /* DC2C 8001F41C 43380700 */  sra        $a3, $a3, 1
@@ -218,7 +218,7 @@ glabel func_8001F13C
     /* DC94 8001F484 1C002326 */  addiu      $v1, $s1, 0x1C
     /* DC98 8001F488 040064AC */  sw         $a0, 0x4($v1)
     /* DC9C 8001F48C 080065AC */  sw         $a1, 0x8($v1)
-    /* DCA0 8001F490 24068697 */  lhu        $a2, %gp_rel(D_800C4D14)($gp)
+    /* DCA0 8001F490 24068697 */  lhu        $a2, %gp_rel(gRandomFractionNext)($gp)
     /* DCA4 8001F494 2C004386 */  lh         $v1, 0x2C($s2)
     /* DCA8 8001F498 2A004586 */  lh         $a1, 0x2A($s2)
     /* DCAC 8001F49C FF00C230 */  andi       $v0, $a2, 0xFF
@@ -231,7 +231,7 @@ glabel func_8001F13C
     /* DCC8 8001F4B8 FF00C230 */  andi       $v0, $a2, 0xFF
     /* DCCC 8001F4BC 40100200 */  sll        $v0, $v0, 1
     /* DCD0 8001F4C0 21105400 */  addu       $v0, $v0, $s4
-    /* DCD4 8001F4C4 240686A7 */  sh         $a2, %gp_rel(D_800C4D14)($gp)
+    /* DCD4 8001F4C4 240686A7 */  sh         $a2, %gp_rel(gRandomFractionNext)($gp)
     /* DCD8 8001F4C8 2A004396 */  lhu        $v1, 0x2A($s2)
     /* DCDC 8001F4CC 12200000 */  mflo       $a0
     /* DCE0 8001F4D0 03230400 */  sra        $a0, $a0, 12
@@ -252,7 +252,7 @@ glabel func_8001F13C
     /* DD1C 8001F50C 580022A6 */  sh         $v0, 0x58($s1)
     /* DD20 8001F510 3400458E */  lw         $a1, 0x34($s2)
     /* DD24 8001F514 0100C624 */  addiu      $a2, $a2, 0x1
-    /* DD28 8001F518 240686A7 */  sh         $a2, %gp_rel(D_800C4D14)($gp)
+    /* DD28 8001F518 240686A7 */  sh         $a2, %gp_rel(gRandomFractionNext)($gp)
     /* DD2C 8001F51C 5C0025AE */  sw         $a1, 0x5C($s1)
     /* DD30 8001F520 2A002286 */  lh         $v0, 0x2A($s1)
     /* DD34 8001F524 04000D3C */  lui        $t5, (0x40000 >> 16)
@@ -345,4 +345,4 @@ glabel func_8001F13C
     /* DE80 8001F670 9800B08F */  lw         $s0, 0x98($sp)
     /* DE84 8001F674 0800E003 */  jr         $ra
     /* DE88 8001F678 C000BD27 */   addiu     $sp, $sp, 0xC0
-endlabel func_8001F13C
+endlabel ParticlesEmit

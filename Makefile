@@ -84,9 +84,9 @@ langimg.chunk_05_CFLAGS := -fmove-all-movables
 langimg.chunk_05_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_06_GCC  := 2.91.66-psx
 langimg.chunk_06_CFLAGS := -fmove-all-movables
-langimg.chunk_06_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D14,gFrustumRefs
+langimg.chunk_06_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRandomFractionNext,gFrustumRefs
 langimg.chunk_07_GCC  := 2.91.66-psx
-langimg.chunk_07_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CA960
+langimg.chunk_07_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRandomFractionsRefs
 langimg.chunk_08_GCC  := 2.91.66-psx
 # chunk_08 with split addresses: func_80021154 loads gSinCosTable as lui %hi and addiu %lo apart.
 langimg.chunk_08_CFLAGS :=

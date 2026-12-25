@@ -398,7 +398,7 @@ extern int D_800C67A4;
 extern int D_800C67A8;
 extern short D_800CBD48[4];
 extern int D_800D5EC4;
-extern int D_800CC698[];
+extern int gParticles[];
 extern void *D_800C5E10;
 
 void func_8006FE5C(int *a);
@@ -429,7 +429,7 @@ void func_8005C3FC(CModuleMr3 *o, int i);
 void func_80085258(CModuleMr3 *o);
 void func_80050850(Race *r, int a);
 void func_800507B0(Race *r);
-void func_8001F10C(int *a);
+void ParticlesReset(int *a);
 void func_80020200(void *a);
 void func_80072DA0(void *a, Race *r);
 void func_80057CF4(CModuleMr3 *o);
@@ -770,7 +770,7 @@ void func_8005A59C(CModuleMr3 *o) {
         } else if (D_800D5F6C) {
             D_800D5EC4 = 1;
         }
-        func_8001F10C(D_800CC698);
+        ParticlesReset(gParticles);
         func_80020200(D_800C5E10);
         o->m_2F8++;
         if (Bike36At(o->m_race, o->m_race->m_1E24[0])) {

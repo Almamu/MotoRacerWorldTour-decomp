@@ -119,14 +119,14 @@ nonmatching D_800CA94C, 0x14
 dlabel D_800CA94C
     /* 800CA94C */ .space 0x14
 
-nonmatching D_800CA960, 0x8
+nonmatching gRandomFractionsRefs, 0x8
 
-dlabel D_800CA960
+dlabel gRandomFractionsRefs
     /* 800CA960 */ .space 0x08
 
-nonmatching D_800CA968, 0x200
+nonmatching gRandomFractions, 0x200
 
-dlabel D_800CA968
+dlabel gRandomFractions
     /* 800CA968 */ .space 0x200
 
 nonmatching D_800CAB68, 0x10
@@ -1134,9 +1134,9 @@ nonmatching D_800CC690, 0x8
 dlabel D_800CC690
     /* 800CC690 */ .space 0x08
 
-nonmatching D_800CC698, 0x4B10
+nonmatching gParticles, 0x4B10
 
-dlabel D_800CC698
+dlabel gParticles
     /* 800CC698 */ .space 0x4B10
 
 nonmatching gRumbleStrength, 0x8

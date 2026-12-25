@@ -157,9 +157,9 @@ glabel func_8005215C
     /* 40BAC 8005239C C2111000 */  srl        $v0, $s0, 7
     /* 40BB0 800523A0 01004230 */  andi       $v0, $v0, 0x1
     /* 40BB4 800523A4 0D004010 */  beqz       $v0, .L800523DC
-    /* 40BB8 800523A8 0D80083C */   lui       $t0, %hi(D_800CC698)
-    /* 40BBC 800523AC F97D000C */  jal        func_8001F7E4
-    /* 40BC0 800523B0 98C60425 */   addiu     $a0, $t0, %lo(D_800CC698)
+    /* 40BB8 800523A8 0D80083C */   lui       $t0, %hi(gParticles)
+    /* 40BBC 800523AC F97D000C */  jal        ParticlesDraw
+    /* 40BC0 800523B0 98C60425 */   addiu     $a0, $t0, %lo(gParticles)
     /* 40BC4 800523B4 0C80043C */  lui        $a0, %hi(D_800C5E10)
     /* 40BC8 800523B8 105E848C */  lw         $a0, %lo(D_800C5E10)($a0)
     /* 40BCC 800523BC 0C80083C */  lui        $t0, %hi(D_800BCF54)

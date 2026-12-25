@@ -490,9 +490,9 @@ dlabel D_800C498C
 .align 2
 enddlabel D_800C498C
 
-nonmatching D_800C4994
+nonmatching gParticleDefs
 
-dlabel D_800C4994
+dlabel gParticleDefs
     /* B31A4 800C4994 00002600 */ .word 0x00260000
     /* B31A8 800C4998 01000100 */ .word 0x00010001
     /* B31AC 800C499C 99010000 */ .word 0x00000199
@@ -717,13 +717,13 @@ dlabel D_800C4994
     /* B3518 800C4D08 120C092C */ .word 0x2C090C12
     /* B351C 800C4D0C 120C0900 */ .word 0x00090C12
     /* B3520 800C4D10 FF7F0000 */ .word 0x00007FFF
-enddlabel D_800C4994
+enddlabel gParticleDefs
 
-nonmatching D_800C4D14
+nonmatching gRandomFractionNext
 
-dlabel D_800C4D14
+dlabel gRandomFractionNext
     /* B3524 800C4D14 00000000 */ .word 0x00000000
-enddlabel D_800C4D14
+enddlabel gRandomFractionNext
 
 .align 2
 nonmatching D_800C4D18

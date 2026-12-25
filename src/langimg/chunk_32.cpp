@@ -209,7 +209,7 @@ extern int D_800D5FD8;
 
 extern void *D_800C8A00;
 extern void *D_800C5E10;
-extern int D_800CC698[];
+extern int gParticles[];
 void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
 void func_80052868(CModuleMr3 *o, Display *s);
@@ -219,7 +219,7 @@ void BikeDraw(CModuleMr3 *o, int i, Bike32 *b, void *m, void *prev, int l, int z
 void func_800A7034(void *f, ...);
 void func_800544A8(CModuleMr3 *o);
 void func_8004F828(int a, int b);
-void func_8001F7E4(int *p);
+void ParticlesDraw(int *p);
 void func_80020AB0(void *p);
 void func_80053F54(CModuleMr3 *o, int i);
 void func_80053D4C(CModuleMr3 *o);
@@ -725,7 +725,7 @@ int func_8005215C(CModuleMr3 *o) {
                 if (s) {
                     func_8004F828((int)o, (int)s);
                     if (fl.b7) {
-                        func_8001F7E4(D_800CC698);
+                        ParticlesDraw(gParticles);
                         SPAD_STACK(0x1F800400);
                         func_80020AB0(D_800C5E10);
                         SPAD_STACK_END();

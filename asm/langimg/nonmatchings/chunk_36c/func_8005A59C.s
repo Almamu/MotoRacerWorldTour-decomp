@@ -1147,7 +1147,7 @@ glabel func_8005A59C
     /* 49E14 8005B604 0403828E */  lw         $v0, 0x304($s4)
     /* 49E18 8005B608 00000000 */  nop
     /* 49E1C 8005B60C 05004014 */  bnez       $v0, .L8005B624
-    /* 49E20 8005B610 0D80043C */   lui       $a0, %hi(D_800CC698)
+    /* 49E20 8005B610 0D80043C */   lui       $a0, %hi(gParticles)
     /* 49E24 8005B614 0D80013C */  lui        $at, %hi(D_800D5EC4)
     /* 49E28 8005B618 C45E20AC */  sw         $zero, %lo(D_800D5EC4)($at)
     /* 49E2C 8005B61C 926D0108 */  j          .L8005B648
@@ -1162,10 +1162,10 @@ glabel func_8005A59C
     /* 49E4C 8005B63C 0D80013C */  lui        $at, %hi(D_800D5EC4)
     /* 49E50 8005B640 C45E22AC */  sw         $v0, %lo(D_800D5EC4)($at)
   .L8005B644:
-    /* 49E54 8005B644 0D80043C */  lui        $a0, %hi(D_800CC698)
+    /* 49E54 8005B644 0D80043C */  lui        $a0, %hi(gParticles)
   .L8005B648:
-    /* 49E58 8005B648 437C000C */  jal        func_8001F10C
-    /* 49E5C 8005B64C 98C68424 */   addiu     $a0, $a0, %lo(D_800CC698)
+    /* 49E58 8005B648 437C000C */  jal        ParticlesReset
+    /* 49E5C 8005B64C 98C68424 */   addiu     $a0, $a0, %lo(gParticles)
     /* 49E60 8005B650 0C80043C */  lui        $a0, %hi(D_800C5E10)
     /* 49E64 8005B654 105E848C */  lw         $a0, %lo(D_800C5E10)($a0)
     /* 49E68 8005B658 8080000C */  jal        func_80020200

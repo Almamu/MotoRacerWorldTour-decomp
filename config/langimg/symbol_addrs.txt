@@ -1342,6 +1342,24 @@ gDashboardGear = 0x800CBD26;
 gDashboardWarn = 0x800CBD28;
 gDashboardShift = 0x800CBD29;
 
+// The particles (chunks 06-07, include/langimg/particle.h): their kinds, the
+// set of them (gParticles) emitted along a segment, moved and aged each frame
+// and drawn as sprites, streaks or the frame's queued lines; and the table of
+// random 4.12 fractions they're spread by, made by its first user. Plain
+// names: no class is known
+ParticlesReset = 0x8001F10C; // type:func
+ParticlesEmit = 0x8001F13C; // type:func
+ParticlesStep = 0x8001F67C; // type:func
+ParticlesDraw = 0x8001F7E4; // type:func
+ParticlesDrawStreaks = 0x8001FCC8; // type:func
+ParticlesDrawLines = 0x8001FEE4; // type:func
+RandomFractionsInit = 0x800210B0; // type:func
+gParticleDefs = 0x800C4994;
+gRandomFractionNext = 0x800C4D14;
+gRandomFractionsRefs = 0x800CA960;
+gRandomFractions = 0x800CA968;
+gParticles = 0x800CC698;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).
