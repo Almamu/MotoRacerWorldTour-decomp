@@ -77,7 +77,7 @@ struct CobjetMotoHumain {
     Vector3 m_B4;
     u8 m_padC0[0xC];
     int m_CC;
-    u8 m_padD0[0x4];
+    int m_D0;
     int m_D4; // an angle, with its rate at 0xD8
     int m_D8;
     int m_DC; // another, with its rate at 0xE0
@@ -90,20 +90,20 @@ struct CobjetMotoHumain {
     int m_accel;
     int m_F8;
     Vector3 m_FC;
-    u8 m_pad108[0x4];
+    int m_108;
     int m_10C; // a speed (the pad's vibration, chunk_44)
     int m_110;
     u8 m_pad114[0x4];
     int m_topSpeed; // the top speed (the motor's, higher in a mode)
     Vector3 m_11C;  // its velocity
-    u8 m_pad128[0x4];
+    int m_128;
     s8 m_12C; // its gear, as the dashboard shows it (chunk_57)
     u8 m_pad12D[0x1];
     short m_12E;
     short m_130;
     short m_132;
     int m_134;
-    u8 m_pad138[0xC];
+    Vector3 m_138;
     int m_144;
     u8 m_148;
     s8 m_throttleHeld; // the throttle held, without the brake (chunk_11)
@@ -114,7 +114,8 @@ struct CobjetMotoHumain {
     s8 m_14F;
     u8 m_pad150[0x4];
     int m_154;
-    u8 m_pad158[0x5C];
+    s8 m_158;
+    u8 m_pad159[0x5B];
     RacePos m_1B4; // its place on the track
     Frame *m_220;  // where its body is (chunk_38)
     Frame *m_224;
