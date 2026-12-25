@@ -97,7 +97,9 @@ struct RaceEntry {
     u8 m_30C[0x1A];
     s8 m_326;
     s8 m_327;
-    u8 m_328[0x38];
+    u8 m_328[8];
+    void *m_330; // its drawn model's parts (chunk_43's Parts43)
+    u8 m_334[0x2C];
     int m_360;
     u8 m_364[0x6E];
     short m_3D2;
