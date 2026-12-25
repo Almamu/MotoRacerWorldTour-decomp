@@ -323,11 +323,11 @@ void func_80061510(Ply40 *p, Cobjet *o) {
 void func_80061540(Cobjet *o, int n, int *parts) {
     int i;
 
-    if (func_800178DC(o, n)) {
+    if (CobjetAllocLods(o, n)) {
         for (i = 0; i < n; i++) {
-            o->m_38[i] = parts[i];
+            o->m_lods[i] = parts[i];
         }
-        o->m_04 &= ~0x12;
+        o->m_flags &= ~0x12;
     }
 }
 

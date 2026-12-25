@@ -10,7 +10,7 @@ pointers, flags at 0x20). The functions:
 - an object found by name in the groups' items, an element of the array
   at 0x40 by name or by kind, a link of the list at 0x48 by name (or
   chunk_21's scene at 0x44);
-- an entry found by name (`func_80017E10`) and its pointer at 0x10 or
+- an entry found by name (`CobjetListFind`) and its pointer at 0x10 or
   0x58, the value at 8 of that set from a block (`0x534B4C42`);
 - the item of a group to use, by the other groups' current items;
 - every item's objects passed to `WidgetControlsLeave` (the item's index set to

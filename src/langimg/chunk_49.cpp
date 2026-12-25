@@ -218,7 +218,7 @@ struct Ref49 {
     u8 *m_04;
 };
 extern "C" {
-Ref49 *func_80017948(void *o);
+Ref49 *CobjetGetModel(void *o);
 void func_80062828(Who49 *w, Vector3 *at, Vector3 *push, int f);
 void func_800736BC(Pool49 *p, Who49 *w);
 }
@@ -323,7 +323,7 @@ void func_800736BC(Pool49 *p, Who49 *w) {
         Ent49 *e = &p->m_34[i];
 
         if (e->m_80 & 1) {
-            u8 *ref = func_80017948(e->m_84)->m_04;
+            u8 *ref = CobjetGetModel(e->m_84)->m_04;
             Vector3 pos, d1, d2;
             MATRIX mat;
             Vector3 v, dir;

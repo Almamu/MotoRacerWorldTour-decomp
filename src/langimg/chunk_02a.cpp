@@ -35,7 +35,7 @@ int CName::Equals(const char *str, int n, int x) {
 }
 
 CNamed::CNamed() {
-    m_04 = 0;
+    m_flags = 0;
 }
 
 Cobjet::Cobjet() {
@@ -43,9 +43,9 @@ Cobjet::Cobjet() {
 }
 
 Cobjet::~Cobjet() {
-    if (m_38) {
-        delete[] m_38;
-        m_38 = 0;
+    if (m_lods) {
+        delete[] m_lods;
+        m_lods = 0;
     }
     if (m_links) {
         delete m_links;
@@ -72,8 +72,8 @@ static inline void Identity(MATRIX *m) {
 }
 
 static inline void ClearParts(Cobjet *o) {
-    o->m_38 = 0;
-    o->m_3C = 0;
+    o->m_lods = 0;
+    o->m_lodCount = 0;
 }
 
 /* The object reset: position, its own identity matrix (row by row: the
@@ -85,17 +85,17 @@ void Cobjet::Init() {
     Identity(&m_mat);
     // the original stores m_38 and m_3C twice; as plain stores flow's dead
     // store elimination drops this first pair (nothing reads them between)
-    *(short *volatile *)&m_38 = 0;
-    *(volatile s8 *)&m_3C = 0;
-    m_3D = -1;
-    m_3F = -1;
-    m_3E = -1;
+    *(short *volatile *)&m_lods = 0;
+    *(volatile s8 *)&m_lodCount = 0;
+    m_lod = -1;
+    m_sound = -1;
+    m_startSound = -1;
     m_links = 0;
     m_45 = 0;
-    m_46 = 0;
-    m_44 = 0;
+    m_drawn = 0;
+    m_top = 0;
     ClearParts(this);
-    m_47 = 0;
+    m_palette = 0;
     m_color = 0x808080;
-    m_40 = 0;
+    m_tree = 0;
 }

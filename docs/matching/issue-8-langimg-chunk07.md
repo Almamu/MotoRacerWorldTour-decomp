@@ -432,7 +432,7 @@ stores or loads with no call between them).
   (the original's `$v0`): the sum's operands swapped (`(m_14 << 11) +
   (m_14 << 12)`) give the original's shift order but not the lens's
   register; `m_14 * 0x1800`, the 1.5 half as a variable (which fixes
-  chunk_02d's `func_80016C3C`), `k` or `m_14` read first and a `do`
+  chunk_02d's `CobjetDrawPrim`), `k` or `m_14` read first and a `do`
   around the ZSF don't (11-27).
 
 ## Group 1z: `func_8001F7E4` to the right length, `func_8001FCC8` unchanged
@@ -461,7 +461,7 @@ stores or loads with no call between them).
   `GTE_SET_ROT_VA`, which reads the matrix address in `$v0` (allocated
   first, prio 40000) and clobbers `$v1`/`$a0`, so the lens's widened life
   skips all three. Splitting the ZSF into two `GTE_CTC2`s (which matched
-  chunk_02d's `func_80016C3C`), the 1.5 half as a variable, the lens read
+  chunk_02d's `CobjetDrawPrim`), the 1.5 half as a variable, the lens read
   from `gCamera` or not as a variable, `m_14` read first, other
   statements moved between the asm and the lens, the `do` dropped, and the
   macro with two `"=&r"` temporaries instead of hard clobbers don't help

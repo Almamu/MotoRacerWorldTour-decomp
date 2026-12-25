@@ -80,7 +80,7 @@ glabel func_80049C14
     /* 38554 80049D44 5403B5AF */  sw         $s5, 0x354($sp)
     /* 38558 80049D48 709C020C */  jal        __builtin_new
     /* 3855C 80049D4C 5000A3AE */   sw        $v1, 0x50($s5)
-    /* 38560 80049D50 3D60000C */  jal        func_800180F4
+    /* 38560 80049D50 3D60000C */  jal        __18CobjetCameraMotion
     /* 38564 80049D54 21204000 */   addu      $a0, $v0, $zero
     /* 38568 80049D58 D4050424 */  addiu      $a0, $zero, 0x5D4
     /* 3856C 80049D5C 709C020C */  jal        __builtin_new
@@ -112,7 +112,7 @@ glabel func_80049C14
     /* 385D4 80049DC4 0C0040AE */  sw         $zero, 0xC($s2)
     /* 385D8 80049DC8 709C020C */  jal        __builtin_new
     /* 385DC 80049DCC 100040AE */   sw        $zero, 0x10($s2)
-    /* 385E0 80049DD0 4C60000C */  jal        func_80018130
+    /* 385E0 80049DD0 4C60000C */  jal        __17CobjetLightMotion
     /* 385E4 80049DD4 21204000 */   addu      $a0, $v0, $zero
     /* 385E8 80049DD8 B001B027 */  addiu      $s0, $sp, 0x1B0
     /* 385EC 80049DDC 21200002 */  addu       $a0, $s0, $zero

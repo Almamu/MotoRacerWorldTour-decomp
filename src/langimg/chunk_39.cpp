@@ -914,7 +914,7 @@ void func_80060668(int *st, Own39 *o, int *i) {
                     int c = l->m_04[k];
 
                     if (*o->m_464) {
-                        func_80017A30(*o->m_464, -1);
+                        CobjetStopAnims(*o->m_464, -1);
                     }
                     SeqResetLinks((Seq *)c, -1);
                     o->m_498->m_00 = (o->m_498->m_00 & 0x7FFFFFF) | 0x38000000;

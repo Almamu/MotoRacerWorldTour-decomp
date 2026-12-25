@@ -209,7 +209,7 @@ void func_8004185C(CModuleGameMenu *o, Race *r) {
         if (res) {
             ScenePage *d = SceneFindPage(o->m_A0, D_800C4FF8);
             Entry24 *e;
-            Entry24 *c = (Entry24 *)func_80017E10(d->m_objects, D_800C5004, -1);
+            Entry24 *c = (Entry24 *)CobjetListFind(d->m_objects, D_800C5004, -1);
             ResultLine24 *l;
             EntryData24 *t;
             int i, on;
@@ -225,11 +225,11 @@ void func_8004185C(CModuleGameMenu *o, Race *r) {
                 l = &res->m_lines[i];
                 on = l->m_08 != -1;
                 sprintf(buf, D_800C5010, i + 1);
-                t = ((Entry24 *)func_80017E10(d->m_objects, buf, -1))->m_10;
+                t = ((Entry24 *)CobjetListFind(d->m_objects, buf, -1))->m_10;
                 t->m_0C[1] = 0;
                 t->m_0C[0] = i + '1';
                 sprintf(buf, D_800C501C, i + 1);
-                e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
+                e = (Entry24 *)CobjetListFind(d->m_objects, buf, -1);
                 e->m_10->m_0C = (char *)l->m_name;
                 if (l->m_name[0]) {
                     e->m_04f.m_flags |= 2;
@@ -239,7 +239,7 @@ void func_8004185C(CModuleGameMenu *o, Race *r) {
                 sprintf(buf, D_800C502C, i + 1);
                 PageWidgetTextSelect(d, buf, on, 1);
                 sprintf(buf, D_800C5034, i + 1);
-                e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
+                e = (Entry24 *)CobjetListFind(d->m_objects, buf, -1);
                 if (res->m_00) {
                     if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
                         func_800401FC(o, d, e, D_800C5044, mn, sec, cs)->m_04f.m_flags |= 2;
@@ -259,7 +259,7 @@ void func_8004185C(CModuleGameMenu *o, Race *r) {
             l = &res->m_lines[5];
             on = l->m_08 != -1;
             memcpy(buf, D_800C5064, 9);
-            e = (Entry24 *)func_80017E10(d->m_objects, buf, strlen(buf));
+            e = (Entry24 *)CobjetListFind(d->m_objects, buf, strlen(buf));
             t = e->m_10;
             if (!res->m_00 || gGameMode == 2) {
                 e->m_04f.m_flags &= ~2;
@@ -269,7 +269,7 @@ void func_8004185C(CModuleGameMenu *o, Race *r) {
             t->m_0C = (char *)l->m_name;
             PageWidgetTextSelect(d, D_800C5070, on, 1);
             memcpy(buf, D_800C5078, 8);
-            e = (Entry24 *)func_80017E10(d->m_objects, buf, strlen(buf));
+            e = (Entry24 *)CobjetListFind(d->m_objects, buf, strlen(buf));
             if (res->m_00 && gGameMode != 2) {
                 e->m_04f.m_flags |= 2;
                 if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
@@ -280,7 +280,7 @@ void func_8004185C(CModuleGameMenu *o, Race *r) {
             } else {
                 e->m_04f.m_flags &= ~2;
             }
-            e = (Entry24 *)func_80017E10(d->m_objects, D_800C5080, -1);
+            e = (Entry24 *)CobjetListFind(d->m_objects, D_800C5080, -1);
             if (!res->m_00 || gGameMode == 2) {
                 e->m_04f.m_flags &= ~2;
             } else {
@@ -327,12 +327,12 @@ void func_80041F24(CModuleGameMenu *o, Race *r, ScenePage *d) {
     int k;
 
     memset(f, 0, sizeof(f));
-    pl = (Entry24 *)func_80017E10(d->m_objects, D_800C50B4, -1);
-    tm = (Entry24 *)func_80017E10(d->m_objects, D_800C50C4, -1);
-    bl = (Entry24 *)func_80017E10(d->m_objects, D_800C50D4, -1);
-    pn = (Entry24 *)func_80017E10(d->m_objects, D_800C50E4, -1);
-    tn = (Entry24 *)func_80017E10(d->m_objects, D_800C50F4, -1);
-    bn = (Entry24 *)func_80017E10(d->m_objects, D_800C5104, -1);
+    pl = (Entry24 *)CobjetListFind(d->m_objects, D_800C50B4, -1);
+    tm = (Entry24 *)CobjetListFind(d->m_objects, D_800C50C4, -1);
+    bl = (Entry24 *)CobjetListFind(d->m_objects, D_800C50D4, -1);
+    pn = (Entry24 *)CobjetListFind(d->m_objects, D_800C50E4, -1);
+    tn = (Entry24 *)CobjetListFind(d->m_objects, D_800C50F4, -1);
+    bn = (Entry24 *)CobjetListFind(d->m_objects, D_800C5104, -1);
     pl->m_04f.m_flags &= ~2;
     tm->m_04f.m_flags &= ~2;
     bl->m_04f.m_flags &= ~2;
@@ -407,8 +407,8 @@ void func_80041F24(CModuleGameMenu *o, Race *r, ScenePage *d) {
         }
     }
     {
-        Entry24 *a = (Entry24 *)func_80017E10(d->m_objects, D_800C5120, -1);
-        Entry24 *c = (Entry24 *)func_80017E10(d->m_objects, D_800C512C, -1);
+        Entry24 *a = (Entry24 *)CobjetListFind(d->m_objects, D_800C5120, -1);
+        Entry24 *c = (Entry24 *)CobjetListFind(d->m_objects, D_800C512C, -1);
 
         if (f[0]) {
             a->m_04 |= 2;
@@ -439,7 +439,7 @@ void func_800424E0(CModuleGameMenu *o, Race *r, ScenePage *d) {
             b = (Bike24 *)&r->m_entries[k];
         }
         sprintf(buf, D_800C5138, i + 1);
-        e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
+        e = (Entry24 *)CobjetListFind(d->m_objects, buf, -1);
         on = b;
         if (on) {
             e->m_04f.m_flags |= 2;
@@ -447,7 +447,7 @@ void func_800424E0(CModuleGameMenu *o, Race *r, ScenePage *d) {
             e->m_04f.m_flags &= ~2;
         }
         sprintf(buf, D_800C5010, i + 1);
-        e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
+        e = (Entry24 *)CobjetListFind(d->m_objects, buf, -1);
         ed = e->m_10;
         if (on) {
             ed->m_0C[1] = 0;
@@ -458,7 +458,7 @@ void func_800424E0(CModuleGameMenu *o, Race *r, ScenePage *d) {
             e->m_04f.m_flags &= ~2;
         }
         sprintf(buf, D_800C501C, i + 1);
-        e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
+        e = (Entry24 *)CobjetListFind(d->m_objects, buf, -1);
         if (on) {
             func_800401FC(o, d, e, b->m_48);
             e->m_0C = 0xFFFFFF;
@@ -472,7 +472,7 @@ void func_800424E0(CModuleGameMenu *o, Race *r, ScenePage *d) {
             e->m_04f.m_flags &= ~2;
         }
         sprintf(buf, D_800C5034, i + 1);
-        e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
+        e = (Entry24 *)CobjetListFind(d->m_objects, buf, -1);
         if (on) {
             CModuleMr3 *w = o->m_138;
             int t;
@@ -533,13 +533,13 @@ void func_80042944(CModuleGameMenu *o, Race *r, ScenePage *d) {
     for (i = 0; i < 5; i++) {
         if (id && *id != -1) {
             sprintf(buf, D_800C501C, i + 1);
-            e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
+            e = (Entry24 *)CobjetListFind(d->m_objects, buf, -1);
             func_800A0078(name, e->m_10->m_0C);
         }
         name += 12;
         id += 3;
     }
-    e = (Entry24 *)func_80017E10(d->m_objects, D_800C5174, -1);
+    e = (Entry24 *)CobjetListFind(d->m_objects, D_800C5174, -1);
     func_800A0078((char *)base + 0x44, e->m_10->m_0C);
 }
 
@@ -574,7 +574,7 @@ void func_80042A30(CModuleGameMenu *o, Race *r, ScenePage *d) {
             on = t->m_00[2] != 0;
         }
         sprintf(buf, D_800C501C, i + 1);
-        e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
+        e = (Entry24 *)CobjetListFind(d->m_objects, buf, -1);
         ed = e->m_10;
         if (on) {
             e->m_04f.m_flags |= 2;
@@ -588,7 +588,7 @@ void func_80042A30(CModuleGameMenu *o, Race *r, ScenePage *d) {
         }
         on = on && ((s8 *)ed->m_0C)[0];
         sprintf(buf, D_800C5010, i + 1);
-        e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
+        e = (Entry24 *)CobjetListFind(d->m_objects, buf, -1);
         ed = e->m_10;
         ed->m_0C[1] = 0;
         if (on && k != -1) {
@@ -598,7 +598,7 @@ void func_80042A30(CModuleGameMenu *o, Race *r, ScenePage *d) {
             e->m_04f.m_flags &= ~2;
         }
         sprintf(buf, D_800C5034, i + 1);
-        e = (Entry24 *)func_80017E10(d->m_objects, buf, -1);
+        e = (Entry24 *)CobjetListFind(d->m_objects, buf, -1);
         if (on && b) {
             e->m_04f.m_flags |= 2;
             func_800401FC(o, d, e, D_800C5184, b->m_0C);
@@ -620,8 +620,8 @@ void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
     if (!d) {
         return;
     }
-    a = (Entry24 *)func_80017E10(d->m_objects, D_800C5188, -1);
-    b = (Entry24 *)func_80017E10(d->m_objects, D_800C5194, -1);
+    a = (Entry24 *)CobjetListFind(d->m_objects, D_800C5188, -1);
+    b = (Entry24 *)CobjetListFind(d->m_objects, D_800C5194, -1);
     if (b) {
         if (a) {
             if (gGameMode == 8) {

@@ -64,14 +64,14 @@ nonmatching D_800CA0FE, 0x252
 dlabel D_800CA0FE
     /* 800CA0FE */ .space 0x252
 
-nonmatching D_800CA350, 0x400
+nonmatching gCobjetMatrixStack, 0x400
 
-dlabel D_800CA350
+dlabel gCobjetMatrixStack
     /* 800CA350 */ .space 0x400
 
-nonmatching D_800CA750, 0x24
+nonmatching gCobjetAngleObjects, 0x24
 
-dlabel D_800CA750
+dlabel gCobjetAngleObjects
     /* 800CA750 */ .space 0x24
 
 nonmatching D_800CA774, 0x4
@@ -84,9 +84,9 @@ nonmatching D_800CA778, 0x8
 dlabel D_800CA778
     /* 800CA778 */ .space 0x08
 
-nonmatching D_800CA780, 0x50
+nonmatching gCobjetAngles, 0x50
 
-dlabel D_800CA780
+dlabel gCobjetAngles
     /* 800CA780 */ .space 0x50
 
 nonmatching gFrustumRefs, 0x8

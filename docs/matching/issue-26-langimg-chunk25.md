@@ -33,7 +33,7 @@ still matches with it).
 - `ModuleRunnerPost`: the list's index as a byte offset (`(char *)q + (n << 2)`); the word after its jump table, which its `.s` carried, spelled out in `.rodata` (`D_800B74B0`).
 - `func_80044C80`: the found entry returned out of line (`goto found`), the counter set before the pointer.
 - `func_80044BF8`: the search with its test at the top (a `goto`), the pointer set right after the count.
-- `func_80044D0C`: `func_8001687C` declared as defined, without arguments (passing `k` kept it in another register).
+- `func_80044D0C`: `CobjetAnglesClear` declared as defined, without arguments (passing `k` kept it in another register).
 
 ## The functions
 

@@ -84,7 +84,6 @@ void func_80040034(CModuleGameMenu *o, int a);
 void func_800402D0(CModuleGameMenu *o, Holder *h, const char *name, int x);
 NamedEntry *func_80040178(CModuleGameMenu *o, Holder *h, const char *name, int x, ...);
 int func_80040C34(CModuleGameMenu *o);
-void func_8001865C(void *l);
 NamedEntry *func_80040234(CModuleGameMenu *o, Holder *h, NamedEntry *e, int x);
 void func_80040D1C(CModuleGameMenu *o);
 void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b);
@@ -165,8 +164,8 @@ void func_8003F6B8(Scene *s) {
     int i;
 
     for (i = 0; i < s->m_pageCount; i++) {
-        func_80017730(s->m_pages[i].m_objects);
-        func_8001865C(s->m_pages[i].m_objects);
+        CobjetListFindTops(s->m_pages[i].m_objects);
+        CobjetListResolveTextures((CobjetList *)s->m_pages[i].m_objects);
     }
 }
 
@@ -456,7 +455,7 @@ int func_8004009C(CModuleGameMenu *o, int h, int ent, int fmt, char *ap) {
 
 NamedEntry *func_80040178(CModuleGameMenu *o, Holder *h, const char *name, int x, ...) {
     char *ap = (char *)&x + sizeof(x);
-    NamedEntry *e = (NamedEntry *)func_80017E10(h->m_38, name, strlen(name));
+    NamedEntry *e = (NamedEntry *)CobjetListFind(h->m_38, name, strlen(name));
 
     func_8004009C(o, (int)h, (int)e, x, ap);
     return e;
@@ -482,7 +481,7 @@ NamedEntry *func_80040234(CModuleGameMenu *o, Holder *h, NamedEntry *e, int x) {
 }
 
 void func_800402D0(CModuleGameMenu *o, Holder *h, const char *name, int x) {
-    NamedEntry *e = (NamedEntry *)func_80017E10(h->m_38, name, strlen(name));
+    NamedEntry *e = (NamedEntry *)CobjetListFind(h->m_38, name, strlen(name));
 
     if (e) {
         func_80040234(o, h, e, x);
@@ -490,7 +489,7 @@ void func_800402D0(CModuleGameMenu *o, Holder *h, const char *name, int x) {
 }
 
 NamedEntry *func_80040344(CModuleGameMenu *o, Holder *h, const char *name, unsigned int k) {
-    NamedEntry *e = (NamedEntry *)func_80017E10(h->m_38, name, strlen(name));
+    NamedEntry *e = (NamedEntry *)CobjetListFind(h->m_38, name, strlen(name));
 
     e->m_flags &= ~2;
     if (k < 8 && D_800C9EE4[k].m_00) {
@@ -501,11 +500,11 @@ NamedEntry *func_80040344(CModuleGameMenu *o, Holder *h, const char *name, unsig
 }
 
 void func_8004041C(CModuleGameMenu *o, Holder *h, const char *name) {
-    ((NamedEntry *)func_80017E10(h->m_38, name, strlen(name)))->m_flags |= 2;
+    ((NamedEntry *)CobjetListFind(h->m_38, name, strlen(name)))->m_flags |= 2;
 }
 
 void func_8004047C(CModuleGameMenu *o, Holder *h, const char *name) {
-    ((NamedEntry *)func_80017E10(h->m_38, name, strlen(name)))->m_flags &= ~2;
+    ((NamedEntry *)CobjetListFind(h->m_38, name, strlen(name)))->m_flags &= ~2;
 }
 
 // The subclass's constructor (its vtable gCModuleGameMenuVtable). m_168's store is written after the
@@ -625,7 +624,7 @@ int func_80040A24(CModuleGameMenu *o, int *a) {
     SceneInit(o->m_A0, (SceneKeys *)o->m_60, gOptionBindings, &o->m_14C, 4, 1);
     SceneBegin(o->m_A0, &o->m_14C, 4, 1);
     SceneBindScript(o->m_A0);
-    D_800C873C = o->m_70;
+    gCobjetAnims = o->m_70;
     D_800C4938 = o->m_74;
     gModels = o->m_78;
     D_800CBE90 = o->m_7C;

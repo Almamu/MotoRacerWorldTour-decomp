@@ -81,17 +81,17 @@ glabel func_80046F2C
     /* 3586C 8004705C 60000424 */  addiu      $a0, $zero, 0x60
     /* 35870 80047060 709C020C */  jal        __builtin_new
     /* 35874 80047064 F802A2AF */   sw        $v0, 0x2F8($sp)
-    /* 35878 80047068 3D60000C */  jal        func_800180F4
+    /* 35878 80047068 3D60000C */  jal        __18CobjetCameraMotion
     /* 3587C 8004706C 21204000 */   addu      $a0, $v0, $zero
     /* 35880 80047070 58000424 */  addiu      $a0, $zero, 0x58
     /* 35884 80047074 709C020C */  jal        __builtin_new
     /* 35888 80047078 FC02A2AF */   sw        $v0, 0x2FC($sp)
-    /* 3588C 8004707C 4C60000C */  jal        func_80018130
+    /* 3588C 8004707C 4C60000C */  jal        __17CobjetLightMotion
     /* 35890 80047080 21204000 */   addu      $a0, $v0, $zero
     /* 35894 80047084 74000424 */  addiu      $a0, $zero, 0x74
     /* 35898 80047088 709C020C */  jal        __builtin_new
     /* 3589C 8004708C 0003A2AF */   sw        $v0, 0x300($sp)
-    /* 358A0 80047090 5B60000C */  jal        func_8001816C
+    /* 358A0 80047090 5B60000C */  jal        __15CobjetInterface
     /* 358A4 80047094 21204000 */   addu      $a0, $v0, $zero
     /* 358A8 80047098 5C000424 */  addiu      $a0, $zero, 0x5C
     /* 358AC 8004709C 709C020C */  jal        __builtin_new
@@ -838,8 +838,8 @@ glabel func_80046F2C
     /* 363D8 80047BC8 D0FD000C */  jal        SceneBindScript
     /* 363DC 80047BCC 03001324 */   addiu     $s3, $zero, 0x3
     /* 363E0 80047BD0 7000828E */  lw         $v0, 0x70($s4)
-    /* 363E4 80047BD4 0D80013C */  lui        $at, %hi(D_800C873C)
-    /* 363E8 80047BD8 3C8722AC */  sw         $v0, %lo(D_800C873C)($at)
+    /* 363E4 80047BD4 0D80013C */  lui        $at, %hi(gCobjetAnims)
+    /* 363E8 80047BD8 3C8722AC */  sw         $v0, %lo(gCobjetAnims)($at)
     /* 363EC 80047BDC 7400838E */  lw         $v1, 0x74($s4)
     /* 363F0 80047BE0 0C80013C */  lui        $at, %hi(D_800C4938)
     /* 363F4 80047BE4 384923AC */  sw         $v1, %lo(D_800C4938)($at)

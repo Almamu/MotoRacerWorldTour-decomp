@@ -844,7 +844,8 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
     if (r->m_far != v) {
         r->m_far = v;
         if (D_800C4938) {
-            func_80017574((CobjetList *)D_800C4938, (CobjetPartList *)gModels, v >> 12, c, d);
+            CobjetListScaleModels((CobjetList *)D_800C4938, (CobjetPartList *)gModels, v >> 12, c,
+                                  d);
         }
     }
     f = r->m_far;

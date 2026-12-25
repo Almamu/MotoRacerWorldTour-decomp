@@ -16,7 +16,7 @@
  */
 
 extern "C" {
-// What func_80017948 gives for an object: its model
+// What CobjetGetModel gives for an object: its model
 struct Model21 {
     u8 m_00[0x14];
     int m_14; // its radius
@@ -43,7 +43,7 @@ extern int D_800C4988;
 void func_8007857C(Camera *v);
 void func_800788D8(Camera *v);
 void func_800194E4(Cobjet *o);
-void func_800185F0(CobjetList *l, int a, int b, int c, int d);
+void CobjetListSetFlags(CobjetList *l, int a, int b, int c, int d);
 void func_8008C884(SceneLayer *z);
 void func_8008C7E8(SceneLayer *c, int a, int b, int d, int e);
 void func_8008C808(SceneLayer *c, int mode, int *a, int *b, int *d, int *e);
@@ -135,7 +135,8 @@ void SceneDraw(Scene *s, int state) {
             it = s->m_page;
         }
         if (it && v) {
-            CobjetModel *p = (CobjetModel *)func_80017E10(it->m_objects, gCamMotionName, 9);
+            CobjetCameraMotion *p =
+                (CobjetCameraMotion *)CobjetListFind(it->m_objects, gCamMotionName, 9);
             Cobjet *q;
             CobjetList *l;
             Vector3 *fp;
@@ -165,7 +166,7 @@ void SceneDraw(Scene *s, int state) {
                 SVECTOR r;
                 Vector3 t;
 
-                func_800167F8(q, &r);
+                CobjetGetAngles(q, &r);
                 MatRotationV(&v->m_00, &r);
                 t = (q)->m_pos;
                 fp = &v->m_pos;
@@ -191,7 +192,7 @@ void SceneDraw(Scene *s, int state) {
 
                 if (n > 0) {
                     do {
-                        if (*o && ((*o)->m_04 & 0x41)) {
+                        if (*o && ((*o)->m_flags & 0x41)) {
                             func_800194E4(*o);
                         }
                         n--;
@@ -207,8 +208,8 @@ void SceneDraw(Scene *s, int state) {
                     do {
                         Cobjet *o = *oo;
 
-                        if (o && !(o->m_04 & 1)) {
-                            Ref21 *e = (Ref21 *)func_80017948(o);
+                        if (o && !(o->m_flags & 1)) {
+                            Ref21 *e = (Ref21 *)CobjetGetModel(o);
 
                             if (e) {
                                 Model21 *m = e->m_04;
@@ -219,11 +220,11 @@ void SceneDraw(Scene *s, int state) {
 
                                     if (!FrustumContains(s->m_38, &pos, m->m_14, s->m_fog << 12,
                                                          &depth)) {
-                                        o->m_04 &= ~0x10;
+                                        o->m_flags &= ~0x10;
                                         goto next;
                                     }
                                 }
-                                o->m_04 |= 0x10;
+                                o->m_flags |= 0x10;
                             }
                         }
                     next:
@@ -232,15 +233,15 @@ void SceneDraw(Scene *s, int state) {
                     } while (n);
                 }
             } else {
-                func_800185F0(l, 0x10, 0, 0, 0x10000);
+                CobjetListSetFlags(l, 0x10, 0, 0, 0x10000);
             }
-            func_800177E8(l, 0, (l)->m_count);
+            CobjetListDraw(l, 0, (l)->m_count);
             if (it->m_onEndDraw) {
                 it->m_onEndDraw(s);
             }
             if (s->m_overlay && D_800C4D88 && s->m_overlay->m_count) {
-                func_800185F0(s->m_overlay, 0x10, 0, 0, 0x10000);
-                func_800177E8(s->m_overlay, 0, s->m_overlay->m_count);
+                CobjetListSetFlags(s->m_overlay, 0x10, 0, 0, 0x10000);
+                CobjetListDraw(s->m_overlay, 0, s->m_overlay->m_count);
             }
         }
     }
@@ -320,7 +321,7 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
 extern "C" {
 void func_8008CE34(SceneLayer *z);
 void func_80080678(void);
-void func_8001687C(void);
+void CobjetAnglesClear(void);
 void func_8008C83C(SceneLayer *z, int *a, int *b, int *c, int *d);
 extern int gSceneKeyTaken;
 extern int D_800C4D9C; // gSceneKeyTaken[1]
@@ -420,7 +421,7 @@ void SceneFrame(Scene *s) {
         }
     }
     if (s->m_light != -1) {
-        Cobjet *e = func_80017E10(it->m_objects, gLightMotionName, 11);
+        Cobjet *e = CobjetListFind(it->m_objects, gLightMotionName, 11);
         Vector3 p;
 
         {
@@ -522,7 +523,7 @@ void SceneFrame(Scene *s) {
                 SeqTurnLinks(q, 1, -1);
                 SeqFlagObjects(q, 0x180000, 0);
             }
-            func_8001687C();
+            CobjetAnglesClear();
             {
                 char *n = HookName21(gHookPreOpenFormat, CUR21(s)->m_name);
 

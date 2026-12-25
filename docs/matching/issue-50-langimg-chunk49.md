@@ -138,7 +138,7 @@ globals.
 - **`func_80075058`** (the object moved along its keys: to the next key's
   position and angles at once when it has no time or a single key, else
   eased towards them, along a curve for a key of kind 1; then what it
-  drives at `D_800C8740` given its matrix, or its angles and position) is
+  drives at `gCobjetAnimated` given its matrix, or its angles and position) is
   written and parked, 201 off, registers. The instructions are all but
   two the original's. What it took: the frame's unused 0x28 bytes as a
   local array, every local at function level in the original's slot

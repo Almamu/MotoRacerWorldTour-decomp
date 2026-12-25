@@ -79,13 +79,13 @@ void WidgetListFocusPrev(WidgetList *p, Scene *s) {
             break;
         }
         Cobjet *e = p->m_widgets[p->m_focus]->m_object;
-        int fl = e->m_04;
+        int fl = e->m_flags;
         short v;
 
         if (fl & 1) {
             v = 0;
         } else {
-            v = *e->m_38;
+            v = *e->m_lods;
         }
         n++;
         if (p->m_widgets[p->m_focus]->m_flags & 0xF && (fl & 2 || v == -1)) {
@@ -186,10 +186,10 @@ CobjetText *PageObjectText(ScenePage *s, const char *name) {
     CobjetText *r = 0;
 
     if (name) {
-        Cobjet *e = func_80017E10(s->m_objects, name, -1);
+        Cobjet *e = CobjetListFind(s->m_objects, name, -1);
 
-        if (e->m_04 & 0x40) {
-            if (e->m_04 & 1) {
+        if (e->m_flags & 0x40) {
+            if (e->m_flags & 1) {
                 r = ((Cobjet2dVFonts *)e)->m_text;
             } else {
                 r = ((CobjetVFonts *)e)->m_text;
@@ -218,11 +218,11 @@ void PageRuleRotate(ScenePage *s, PageRule *d, Cobjet *x) {
     }
     v = (v << 12) / 360;
     if (d->m_sub == 9) {
-        func_800169A0(x, v);
+        CobjetRotateX(x, v);
     } else if (d->m_sub == 10) {
-        func_800169A8(x, v);
+        CobjetRotateY(x, v);
     } else {
-        func_800169B0(x, v);
+        CobjetRotateZ(x, v);
     }
 }
 
@@ -280,24 +280,24 @@ void PageRunRules(ScenePage *s, int a) {
             }
             switch (d->m_kind) {
             case 0: {
-                Cobjet *e = func_80017E10(s->m_objects, d->m_object, strlen(d->m_object));
+                Cobjet *e = CobjetListFind(s->m_objects, d->m_object, strlen(d->m_object));
 
                 switch (d->m_sub) {
                 case 0:
-                    e->m_38[0] = -1;
-                    e->m_04 = (e->m_04 | 2) & ~0x2000000;
+                    e->m_lods[0] = -1;
+                    e->m_flags = (e->m_flags | 2) & ~0x2000000;
                     break;
                 case 3:
-                    e->m_04 &= ~2;
+                    e->m_flags &= ~2;
                     break;
                 case 4:
-                    e->m_04 |= 2;
+                    e->m_flags |= 2;
                     break;
                 case 5:
                     if (ScriptEval(s->m_rules[i].m_value)) {
-                        e->m_04 |= 2;
+                        e->m_flags |= 2;
                     } else {
-                        e->m_04 &= ~2;
+                        e->m_flags &= ~2;
                     }
                     break;
                 case 9:
@@ -313,20 +313,20 @@ void PageRunRules(ScenePage *s, int a) {
                 break;
             }
             case 1: {
-                Cobjet *e = func_80017E10(s->m_objects, d->m_object, strlen(d->m_object));
+                Cobjet *e = CobjetListFind(s->m_objects, d->m_object, strlen(d->m_object));
 
                 switch (d->m_sub) {
                 case 0:
                     PageFindList(s, (char *)d->m_arg);
                     ScriptEval(d->m_value);
-                    e->m_38[0] = -1;
-                    e->m_04 = (e->m_04 | 2) & ~0x2000000;
+                    e->m_lods[0] = -1;
+                    e->m_flags = (e->m_flags | 2) & ~0x2000000;
                     break;
                 case 3:
-                    e->m_04 &= ~2;
+                    e->m_flags &= ~2;
                     break;
                 case 4:
-                    e->m_04 |= 2;
+                    e->m_flags |= 2;
                     break;
                 case 9:
                 case 10:
@@ -387,14 +387,14 @@ void PageRunRules(ScenePage *s, int a) {
 
                     *(u32 *)o = w;
                     if ((int)(PAGE_WORD_2C(s) << 6) >> 30) {
-                        if (o->m_object->m_04 & 0x41) {
+                        if (o->m_object->m_flags & 0x41) {
                             if ((int)(w << 10) >> 30) {
                                 ((Cobjet2dVFonts *)o->m_object)->m_colour = o->m_grey;
                             } else {
                                 ((Cobjet2dVFonts *)o->m_object)->m_colour = 0xFFFFFF;
                             }
                         }
-                    } else if (o->m_object->m_04 & 0x40) {
+                    } else if (o->m_object->m_flags & 0x40) {
                         if ((int)(w << 10) >> 30) {
                             ((CobjetVFonts *)o->m_object)->m_colour = o->m_grey;
                         } else {
@@ -410,8 +410,8 @@ void PageRunRules(ScenePage *s, int a) {
                 ScriptEval(d->m_value);
                 break;
             case 6: {
-                Cobjet *e = func_80017E10(s->m_objects, d->m_object, strlen(d->m_object));
-                u32 f = e->m_04;
+                Cobjet *e = CobjetListFind(s->m_objects, d->m_object, strlen(d->m_object));
+                u32 f = e->m_flags;
                 u32 g = f & 0x40;
 
                 switch (d->m_sub) {
@@ -419,17 +419,17 @@ void PageRunRules(ScenePage *s, int a) {
                     PicOf20(s, e, f, g)->m_model = d->m_argi;
                     break;
                 case 3:
-                    e->m_04 = f & ~2;
+                    e->m_flags = f & ~2;
                     break;
                 case 4:
-                    e->m_04 = f | 2;
+                    e->m_flags = f | 2;
                     break;
                 }
                 break;
             }
             case 7: {
-                Cobjet *e = func_80017E10(s->m_objects, d->m_object, strlen(d->m_object));
-                u32 f = e->m_04;
+                Cobjet *e = CobjetListFind(s->m_objects, d->m_object, strlen(d->m_object));
+                u32 f = e->m_flags;
                 u32 g = f & 0x40;
 
                 switch (d->m_sub) {
@@ -441,17 +441,17 @@ void PageRunRules(ScenePage *s, int a) {
                     break;
                 }
                 case 3:
-                    e->m_04 = f & ~2;
+                    e->m_flags = f & ~2;
                     break;
                 case 4:
-                    e->m_04 = f | 2;
+                    e->m_flags = f | 2;
                     break;
                 }
                 break;
             }
             case 8: {
-                Cobjet *e = func_80017E10(s->m_objects, d->m_object, strlen(d->m_object));
-                u32 f = e->m_04;
+                Cobjet *e = CobjetListFind(s->m_objects, d->m_object, strlen(d->m_object));
+                u32 f = e->m_flags;
                 u32 g = f & 0x40;
 
                 switch (d->m_sub) {
@@ -459,17 +459,17 @@ void PageRunRules(ScenePage *s, int a) {
                     PicOf20(s, e, f, g)->m_letters = (char *)d->m_arg;
                     break;
                 case 3:
-                    e->m_04 = f & ~2;
+                    e->m_flags = f & ~2;
                     break;
                 case 4:
-                    e->m_04 = f | 2;
+                    e->m_flags = f | 2;
                     break;
                 }
                 break;
             }
             case 9: {
-                Cobjet *e = func_80017E10(s->m_objects, d->m_object, strlen(d->m_object));
-                u32 f = e->m_04;
+                Cobjet *e = CobjetListFind(s->m_objects, d->m_object, strlen(d->m_object));
+                u32 f = e->m_flags;
                 u32 g = f & 0x40;
 
                 switch (d->m_sub) {
@@ -481,16 +481,16 @@ void PageRunRules(ScenePage *s, int a) {
                     break;
                 }
                 case 3:
-                    e->m_04 = f & ~2;
+                    e->m_flags = f & ~2;
                     break;
                 case 4:
-                    e->m_04 = f | 2;
+                    e->m_flags = f | 2;
                     break;
                 }
                 break;
             }
             case 10: {
-                Cobjet *e = func_80017E10(s->m_objects, d->m_object, strlen(d->m_object));
+                Cobjet *e = CobjetListFind(s->m_objects, d->m_object, strlen(d->m_object));
 
                 if (d->m_sub == 0) {
                     ((CobjetVFonts *)e)->m_colour = ScriptEval(d->m_value);
@@ -498,7 +498,7 @@ void PageRunRules(ScenePage *s, int a) {
                 break;
             }
             case 11: {
-                Cobjet *e = func_80017E10(s->m_objects, d->m_object, strlen(d->m_object));
+                Cobjet *e = CobjetListFind(s->m_objects, d->m_object, strlen(d->m_object));
 
                 if (d->m_sub == 0) {
                     SceneList *l = PageFindList(s, (char *)d->m_arg);
@@ -534,10 +534,10 @@ void PageSetSprite(ScenePage *s, Cobjet *e, int id) {
     if (e) {
         t = 0;
         if ((int)(PAGE_WORD_2C(s) << 6) >> 30) {
-            if (e->m_04 & 0x41) {
+            if (e->m_flags & 0x41) {
                 t = ((Cobjet2dVFonts *)e)->m_text;
             }
-        } else if (e->m_04 & 0x40) {
+        } else if (e->m_flags & 0x40) {
             t = ((CobjetVFonts *)e)->m_text;
         }
         b = VrmFindChunk(id);
@@ -548,7 +548,7 @@ void PageSetSprite(ScenePage *s, Cobjet *e, int id) {
 }
 
 void PageSetSpriteNamed(ScenePage *s, const char *name, int id) {
-    PageSetSprite(s, func_80017E10(s->m_objects, name, strlen(name)), id);
+    PageSetSprite(s, CobjetListFind(s->m_objects, name, strlen(name)), id);
 }
 
 Widget *PageFindWidget(ScenePage *s, const char *name) {

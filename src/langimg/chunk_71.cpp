@@ -103,7 +103,7 @@ extern void *gHud;
 extern u8 gHudTexts[], gModuleRunner[];
 void *__builtin_new(unsigned int n);
 void SfxInit(void);
-void func_8001687C(void);
+void CobjetAnglesClear(void);
 void *HudListInit(void *p);
 void HudListAlloc(void *c, int n);
 void HudTextPoolAlloc(void *t, int n, short m);
@@ -129,7 +129,6 @@ struct Item32 {
 };
 extern char D_800C9D1C[], D_800C9D28[];
 extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
-void func_80018954(void *cam, Cobjet *o, short *out);
 void MenuWorldEndDraw(Scene *m);
 
 void SndPreviewUpdate(void);
@@ -379,10 +378,10 @@ void MenuWorldEndDraw(Scene *m) {
     }
     if (!strnicmp(n->m_name, D_800C9CF0, 5)) {
         Spr71 *s = (Spr71 *)n->m_data;
-        Cobjet *from = func_80017E10(n->m_objects, D_800C9CF8, 6);
-        Cobjet *to = func_80017E10(n->m_objects, D_800C9D00, 4);
+        Cobjet *from = CobjetListFind(n->m_objects, D_800C9CF8, 6);
+        Cobjet *to = CobjetListFind(n->m_objects, D_800C9D00, 4);
         SceneList *r = PageFindList(n, D_800C9D08);
-        Cobjet *cur = func_80017E10(n->m_objects, D_800C9D14, 6);
+        Cobjet *cur = CobjetListFind(n->m_objects, D_800C9D14, 6);
         WidgetList *k = PageGroupList(n, 1, 0);
         Cobjet *at;
         Pt71 pt[2];
@@ -403,9 +402,9 @@ void MenuWorldEndDraw(Scene *m) {
             Pt71 *pa = &pt[0];
             Pt71 *pb;
 
-            func_80018954(&gCamera->m_view, from, (short *)pa);
+            CobjetScreenPosition(&gCamera->m_view, from, (long *)pa);
             pb = &pt[1];
-            func_80018954(&gCamera->m_view, at, (short *)pb);
+            CobjetScreenPosition(&gCamera->m_view, at, (long *)pb);
             p = (u_long *)gPacketNext;
             p[0] = 0x06000000;
             p[6] = 0x55555555;
@@ -521,7 +520,7 @@ int func_8009FE70(void) {
     int r;
 
     SfxInit();
-    func_8001687C();
+    CobjetAnglesClear();
     D_800C8DC0 = 0;
     gHud = HudListInit(__builtin_new(0xC));
     HudListAlloc(gHud, 0x40);

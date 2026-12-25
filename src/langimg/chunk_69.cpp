@@ -150,7 +150,6 @@ int SfxPlay(int id, int a); // returns a handle (chunk_71)
 void StandShowPits(ScenePage *v, int a);
 void func_800A6788(int a, int b);
 void MenuStandClose(Scene *o, int f);
-void func_80018954(MATRIX *view, void *o, short *sxy);
 void MenuBdVitesseDraw(Scene *o);
 void StandShowStats(Scene *o);
 char *func_80086A38(int b, int i);
@@ -311,10 +310,10 @@ void MenuBdVitesseOpen(Scene *o) {
         s->m_50->m_letters[0] = 0;
         s->m_90->m_letters[0] = 0;
         ((WidgetWord *)s->m_98)->m_state = 0;
-        s->m_A4->m_04 &= ~2;
+        s->m_A4->m_flags &= ~2;
     } else {
         ((WidgetWord *)s->m_98)->m_state = 1;
-        s->m_A4->m_04 |= 2;
+        s->m_A4->m_flags |= 2;
     }
     for (i = 0; i < 6; i++) {
         s->m_5C[k]->m_max = *(int *)((u8 *)d->m_config.m_parts + (i << 2)) - 1;
@@ -393,8 +392,8 @@ void MenuBdVitesseDraw(Scene *o) {
     if (stricmp(v->m_name, D_800C92CC)) {
         return;
     }
-    func_80018954(&gCamera->m_view, g->m_9C, &c[0]);
-    func_80018954(&gCamera->m_view, g->m_A0, &c[2]);
+    CobjetScreenPosition(&gCamera->m_view, (Cobjet *)g->m_9C, (long *)&c[0]);
+    CobjetScreenPosition(&gCamera->m_view, (Cobjet *)g->m_A0, (long *)&c[2]);
     x0 = c[0];
     y0 = c[1];
     x1 = c[2];
@@ -556,18 +555,18 @@ void StandShowPits(ScenePage *v, int on) {
     Scr69 *s = (Scr69 *)v->m_data;
 
     if (on) {
-        s->m_21C0->m_object->m_04 |= 2;
-        s->m_21C4->m_object->m_04 |= 2;
-        s->m_21C8->m_04 |= 2;
-        s->m_21CC->m_04 |= 2;
+        s->m_21C0->m_object->m_flags |= 2;
+        s->m_21C4->m_object->m_flags |= 2;
+        s->m_21C8->m_flags |= 2;
+        s->m_21CC->m_flags |= 2;
         v->m_groups[1].m_lists->m_count = 0;
         v->m_groups[0].m_lists->m_count = 2;
         PageGroupShow(v, 0, 3, 0, 1, -1, 0);
     } else {
-        s->m_21C0->m_object->m_04 &= ~2;
-        s->m_21C4->m_object->m_04 &= ~2;
-        s->m_21C8->m_04 &= ~2;
-        s->m_21CC->m_04 &= ~2;
+        s->m_21C0->m_object->m_flags &= ~2;
+        s->m_21C4->m_object->m_flags &= ~2;
+        s->m_21C8->m_flags &= ~2;
+        s->m_21CC->m_flags &= ~2;
         v->m_groups[1].m_lists->m_count = s->m_21D0;
         v->m_groups[0].m_lists->m_count = 0;
     }

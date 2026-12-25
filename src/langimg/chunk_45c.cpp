@@ -531,7 +531,7 @@ void SceneSoundListUpdate(SceneSoundList *h, int a) {
         int f = 1;
 
         if (c) {
-            f = c->m_04 & 2;
+            f = c->m_flags & 2;
             d = &c->m_pos;
         }
         SceneSoundVoiceUpdate(p, f, d, (u8 *)a);
@@ -637,7 +637,7 @@ void SceneSoundsStop(SceneSoundSet *b) {
 
 int SceneSoundsStartIn(SceneSounds *o, Cobjet *s, int i) {
     int r = 0;
-    int k = s->m_3F;
+    int k = s->m_sound;
 
     if (k != -1) {
         SceneSoundDef *e = &o->m_data->m_defs[k];

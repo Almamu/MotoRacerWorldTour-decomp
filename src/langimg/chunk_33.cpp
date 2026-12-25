@@ -494,7 +494,7 @@ void func_80053D4C(Race33 *o) {
     for (; n; n--) {
         Ent33 *e = *p++;
         if (e && (e->m_04 & 0xE) == 2) {
-            Ent33b *x = (Ent33b *)func_80017948((Cobjet *)e);
+            Ent33b *x = (Ent33b *)CobjetGetModel((Cobjet *)e);
             if (x) {
                 Ent33x *y = x->m_04;
                 v = e->m_08;
@@ -614,7 +614,7 @@ void func_80053F54(Race33 *o, int i) {
     if ((f >> 1) & 1) {
         Vector3 v;
 
-        func_800167B8((Cobjet *)Bike33At(o->m_378, o->m_470[i])->m_30, &v);
+        CobjetGetPosition((Cobjet *)Bike33At(o->m_378, o->m_470[i])->m_30, &v);
         func_800A7034((void *)BackdropDraw, o->m_C60, i, 0);
     }
 }

@@ -75,7 +75,7 @@ struct CModule {
 // and puts them back when it runs
 struct CModuleKeep : CModule {
     struct SeqSet *m_6C;            // its sequences (seq.h; chunks 32, 34, 36c)
-    struct CobjetLinkedTable *m_70; // D_800C873C's (cobjet.h)
+    struct CobjetLinkedTable *m_70; // gCobjetAnims's (cobjet.h)
     int m_74;                       // D_800C4938's
     struct ModelTable *m_78;        // gModels' (cobjet.h)
     int m_7C;                       // D_800CBE90's

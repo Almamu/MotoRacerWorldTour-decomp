@@ -592,7 +592,7 @@ struct Mat49 {
     short pad;
     int t[3];
 };
-// What the moved object drives (D_800C8740): its flags, its matrix
+// What the moved object drives (gCobjetAnimated): its flags, its matrix
 struct Drv49 {
     u8 m_00[4];
     int m_04;
@@ -600,13 +600,13 @@ struct Drv49 {
     Mat49 *m_34;
 };
 extern "C" {
-extern Drv49 *D_800C8740;
+extern Drv49 *gCobjetAnimated;
 void func_80075BEC(Obj49k *o, Vector3 *p0, Vector3 *p1, Ang49 *a0, Ang49 *a1, Lnk49 *k);
 void func_80075588(Obj49k *o, Vector3 *p, Ang49 *a);
 void func_80075468(Obj49k *o, Mat49 *out, Vector3 *a, Vector3 *b);
-void func_800168A8(Drv49 *o, Ang49 *a);
-void func_80016434(Drv49 *o, Ang49 *a, Vector3 *p);
-void func_80016268(Drv49 *o, Ang49 *a, Vector3 *p);
+void CobjetAnglesCache(Drv49 *o, Ang49 *a);
+void CobjetSetRotationXZY(Drv49 *o, Ang49 *a, Vector3 *p);
+void CobjetSetRotationXYZ(Drv49 *o, Ang49 *a, Vector3 *p);
 int func_80075058(Obj49k *o);
 }
 
@@ -622,7 +622,7 @@ static inline void SetTrans49(Mat49 *m, Vector3 *v) {
 
 /* The object moved along its keys: to the next key's position and angles at once (or with no
  * time), or eased towards them (along a curve for a key of kind 1); then what it drives at
- * D_800C8740 given its matrix, or its angles and position. 1 if it moved. */
+ * gCobjetAnimated given its matrix, or its angles and position. 1 if it moved. */
 int func_80075058(Obj49k *o) {
     int r = 0;
     Vector3 *q;
@@ -687,21 +687,21 @@ int func_80075058(Obj49k *o) {
                 }
             }
         }
-        if (r && D_800C8740) {
+        if (r && gCobjetAnimated) {
             int mat = o->m_94f.m_mat;
 
             if (mat) {
-                D_800C8740->m_04 |= 0x200;
+                gCobjetAnimated->m_04 |= 0x200;
                 SetTrans49(&m, &o->m_44);
-                *D_800C8740->m_34 = m;
-            } else if (D_800C8740->m_34) {
+                *gCobjetAnimated->m_34 = m;
+            } else if (gCobjetAnimated->m_34) {
                 VecCopyL49(&pos, q);
                 ang = o->m_74;
-                func_800168A8(D_800C8740, &ang);
-                if (D_800C8740->m_04 & 0x8000) {
-                    func_80016434(D_800C8740, &ang, &pos);
+                CobjetAnglesCache(gCobjetAnimated, &ang);
+                if (gCobjetAnimated->m_04 & 0x8000) {
+                    CobjetSetRotationXZY(gCobjetAnimated, &ang, &pos);
                 } else {
-                    func_80016268(D_800C8740, &ang, &pos);
+                    CobjetSetRotationXYZ(gCobjetAnimated, &ang, &pos);
                 }
                 // The moved flag in a local: the original extracts it (sll, sra) where the test
                 // alone folds into an andi
@@ -710,7 +710,7 @@ int func_80075058(Obj49k *o) {
                 // The angles' 24 bits tested shifted to the top (sll 8, as the original): the
                 // bit-field's test (signed or not, or read into a local) is an and with 0xFFFFFF
                 if (ps || o->m_98 << 8) {
-                    D_800C8740->m_04 |= 0x200;
+                    gCobjetAnimated->m_04 |= 0x200;
                 }
             }
         }

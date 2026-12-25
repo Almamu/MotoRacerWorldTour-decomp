@@ -126,7 +126,7 @@ void *memset(void *p, int c, unsigned n);
 }
 
 /* A sequence's frame: each entry's linked object applied
- * (func_80017B88), the state set while any is running, the object
+ * (CobjetApplyAnim), the state set while any is running, the object
  * types seen flagged in gRace; and when it has stopped, its objects
  * reset. Returns its state. */
 int SeqStep(Seq *s) {
@@ -153,18 +153,18 @@ int SeqStep(Seq *s) {
             if (i >= 0) {
                 o = objs->m_items[i];
             }
-            if (!o || (o->m_04 & 0x100000) || (*(int *)e & 0xFFF000) == 0xFFF000) {
+            if (!o || (o->m_flags & 0x100000) || (*(int *)e & 0xFFF000) == 0xFFF000) {
                 continue;
             }
             k = (CobjetLinkedPos *)s->m_links->m_items[e->m_link];
             st = s->m_state;
             run = 0;
-            if ((k->m_flags & 0xF00) || func_80017B88(o, k)) {
+            if ((k->m_flags & 0xF00) || CobjetApplyAnim(o, k)) {
                 run = 1;
             }
             s->m_state = st | run;
             if (seen) {
-                int t = ((u32)(o->m_04 & 0xC0000000) >> 30) - 1;
+                int t = ((u32)(o->m_flags & 0xC0000000) >> 30) - 1;
 
                 if (t >= 0) {
                     int *p = (int *)((char *)seen + (t << 2));
@@ -188,8 +188,8 @@ int SeqStep(Seq *s) {
             if (i >= 0) {
                 o = objs->m_items[i];
             }
-            if (o && !(o->m_04 & 1)) {
-                func_80017A0C(o);
+            if (o && !(o->m_flags & 1)) {
+                CobjetStartSound(o);
             }
         }
     }
@@ -212,7 +212,7 @@ int SeqFlagObjects(Seq *s, int set, int clear) {
                     o = objs->m_items[i];
                 }
                 if (o) {
-                    o->m_04 = (o->m_04 | set) & ~clear;
+                    o->m_flags = (o->m_flags | set) & ~clear;
                 }
             }
         } while ((e = e->m_next));
