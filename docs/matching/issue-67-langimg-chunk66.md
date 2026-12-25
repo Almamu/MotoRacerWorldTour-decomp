@@ -42,8 +42,8 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `ScreenFreeOt` to `VrmFindChunk` | match | a virtual call, a rate, a lookup by id |
 | `VrmLoad` | parked | a pack loaded: the scheduler's order at the top (3 aligned) |
 | `VrmFree` | matches | the pack freed |
-| `func_800963E8` | matches | the disc's sector 16 kept, the path reset (third pass) |
-| `func_80096508` to `func_8009662C` | match | the CD's shell, sectors read, retried |
+| `CdReadVolume` | matches | the disc's sector 16 kept, the path reset (third pass) |
+| `CdShellOpen` to `CdReadRawRetry` | match | the CD's shell, sectors read, retried |
 | `BitStreamClear`, `BitStreamRewind` | match | the stream emptied, back to its start |
 | `BitStreamAlloc` | matches | the stream over a buffer (Group 5, wave 4i) |
 | `BitStreamFree` to `BitStreamCopy` | match | the stream freed, its words and bits, its copy |
@@ -82,17 +82,17 @@ with `lui`/`addiu`), divisions without checks, five small globals
   to the owner at 0x9C. The two sizes are read into locals before either
   is stored (`int x = o->m_08; int y = o->m_0C;`), as the original's
   loads; stored as read, the first store came before the second load.
-- `func_800963E8` matches: sector 16 read into `D_800D36D0` and copied to
-  `D_800D2ED0` as a 0x800-byte struct of bytes (GCC's copy loop with its
-  alignment test), the path at `D_800D4705` reset to `"\\"` and the
+- `CdReadVolume` matches: sector 16 read into `gCdVolumeSectors` and copied to
+  `gCdVolume` as a 0x800-byte struct of bytes (GCC's copy loop with its
+  alignment test), the path at `gCdPath` reset to `"\\"` and the
   volume's name copied 0x35 bytes before it. The `"\\"` is an inlined
-  `strcpy`: its 2 bytes come from a 4-byte `.rodata` word, `D_800B7940`.
+  `strcpy`: its 2 bytes come from a 4-byte `.rodata` word, `gCdRootPath`.
   A literal goes to `.sdata` here (`-G8`); a `const char[4]` with
   `__attribute__((section(".rodata")))` gave the place, but read where
   its initializer is visible, GCC folded it into a fresh literal, again
   in `.sdata`. Declared `extern` before the function and defined after
-  it, the copy reads `D_800B7940` (`*(Root66 *)D_800D4705 = *(Root66
-  *)D_800B7940`).
+  it, the copy reads `gCdRootPath` (`*(Root66 *)gCdPath = *(Root66
+  *)gCdRootPath`).
 
 ## Group C large functions
 

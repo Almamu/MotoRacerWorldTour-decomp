@@ -23,7 +23,6 @@ int TestEvent(int ev);
 int CdInit(void);
 void func_800A7660(int a);
 void func_80015684(int a);
-int func_800963E8(void);
 int func_80015650(void);
 extern int *D_800C9F30;
 extern char *D_800CC030[];

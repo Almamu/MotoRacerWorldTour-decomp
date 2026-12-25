@@ -1184,24 +1184,24 @@ nonmatching D_800D2EC4, 0xC
 dlabel D_800D2EC4
     /* 800D2EC4 */ .space 0x0C
 
-nonmatching D_800D2ED0, 0x9C
+nonmatching gCdVolume, 0x9C
 
-dlabel D_800D2ED0
+dlabel gCdVolume
     /* 800D2ED0 */ .space 0x9C
 
-nonmatching D_800D2F6C, 0x764
+nonmatching gCdVolumeRoot, 0x764
 
-dlabel D_800D2F6C
+dlabel gCdVolumeRoot
     /* 800D2F6C */ .space 0x764
 
-nonmatching D_800D36D0, 0x1035
+nonmatching gCdVolumeSectors, 0x1035
 
-dlabel D_800D36D0
+dlabel gCdVolumeSectors
     /* 800D36D0 */ .space 0x1035
 
-nonmatching D_800D4705, 0x83
+nonmatching gCdPath, 0x83
 
-dlabel D_800D4705
+dlabel gCdPath
     /* 800D4705 */ .space 0x83
 
 nonmatching gArchive, 0x8
