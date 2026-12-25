@@ -160,13 +160,13 @@ glabel func_8005215C
     /* 40BB8 800523A8 0D80083C */   lui       $t0, %hi(gParticles)
     /* 40BBC 800523AC F97D000C */  jal        ParticlesDraw
     /* 40BC0 800523B0 98C60425 */   addiu     $a0, $t0, %lo(gParticles)
-    /* 40BC4 800523B4 0C80043C */  lui        $a0, %hi(D_800C5E10)
-    /* 40BC8 800523B8 105E848C */  lw         $a0, %lo(D_800C5E10)($a0)
+    /* 40BC4 800523B4 0C80043C */  lui        $a0, %hi(gSkidMarks)
+    /* 40BC8 800523B8 105E848C */  lw         $a0, %lo(gSkidMarks)($a0)
     /* 40BCC 800523BC 0C80083C */  lui        $t0, %hi(D_800BCF54)
     /* 40BD0 800523C0 54CF1DAD */  sw         $sp, %lo(D_800BCF54)($t0)
     /* 40BD4 800523C4 801F1D3C */  lui        $sp, (0x1F800400 >> 16)
     /* 40BD8 800523C8 0004BD37 */  ori        $sp, $sp, (0x1F800400 & 0xFFFF)
-    /* 40BDC 800523CC AC82000C */  jal        func_80020AB0
+    /* 40BDC 800523CC AC82000C */  jal        SkidMarksDraw
     /* 40BE0 800523D0 00000000 */   nop
     /* 40BE4 800523D4 0C80083C */  lui        $t0, %hi(D_800BCF54)
     /* 40BE8 800523D8 54CF1D8D */  lw         $sp, %lo(D_800BCF54)($t0)

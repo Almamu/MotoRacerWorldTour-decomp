@@ -1166,9 +1166,9 @@ glabel func_8005A59C
   .L8005B648:
     /* 49E58 8005B648 437C000C */  jal        ParticlesReset
     /* 49E5C 8005B64C 98C68424 */   addiu     $a0, $a0, %lo(gParticles)
-    /* 49E60 8005B650 0C80043C */  lui        $a0, %hi(D_800C5E10)
-    /* 49E64 8005B654 105E848C */  lw         $a0, %lo(D_800C5E10)($a0)
-    /* 49E68 8005B658 8080000C */  jal        func_80020200
+    /* 49E60 8005B650 0C80043C */  lui        $a0, %hi(gSkidMarks)
+    /* 49E64 8005B654 105E848C */  lw         $a0, %lo(gSkidMarks)($a0)
+    /* 49E68 8005B658 8080000C */  jal        SkidMarksReset
     /* 49E6C 8005B65C 00000000 */   nop
     /* 49E70 8005B660 F802828E */  lw         $v0, 0x2F8($s4)
     /* 49E74 8005B664 7803858E */  lw         $a1, 0x378($s4)

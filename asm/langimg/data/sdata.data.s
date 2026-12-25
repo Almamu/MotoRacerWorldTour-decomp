@@ -2896,11 +2896,11 @@ dlabel D_800C5E0C
     /* B461C 800C5E0C 00000000 */ .word 0x00000000
 enddlabel D_800C5E0C
 
-nonmatching D_800C5E10
+nonmatching gSkidMarks
 
-dlabel D_800C5E10
+dlabel gSkidMarks
     /* B4620 800C5E10 00000000 */ .word 0x00000000
-enddlabel D_800C5E10
+enddlabel gSkidMarks
 
 nonmatching gRace
 

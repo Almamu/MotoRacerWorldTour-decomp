@@ -2263,7 +2263,7 @@ as its own statement each tie a different pair (chunk_63's
   0, the permuter's).
 - **A shift into a new variable.** When the original's `sra` writes
   another register than its source (`sra $v0, $v1, 8`), the shifted value
-  is a variable of its own: chunk_07's `func_80020AE4` matched (17 off)
+  is a variable of its own: chunk_07's `SkidMarksCull` matched (17 off)
   with `sx = x >> 8; sy = y >> 8;` (and `int ny = -sy;` for a `negu` into
   a new register), where `x >>= 8` kept each in place.
 - **An earlier loop's index for a new value.** chunk_05's `TrackLinkRing`
@@ -4135,13 +4135,13 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   saved register at a later use, the call is in a one-line inline
   (`static inline void Rot07(Vector3 *v) { VecRotateGte(v, v); }`): the
   inline's parameter is a new value, apart from the later uses. chunk_07's
-  `func_800203A8` (15 off to 8).
+  `SkidMarksPlace` (15 off to 8).
 - **Copies of one source loaded twice.** When the original copies the
   same vector twice with every load before every store (the second set
   of loads through its own pointer), the copies are inlines with locals
   (`VecCopy07(&e, &s->m_pos); VecCopy07(&g, &s->m_pos);`); struct
   assignments load and store by turns, and one set of locals is loaded
-  once (chunk_07's `func_800203A8`, 223 off to 57).
+  once (chunk_07's `SkidMarksPlace`, 223 off to 57).
 
 - **A library call declared `void` at some of its uses.** Whether a
   callee "returns" `$v0` changes what the next statements' pseudos get.
@@ -6194,7 +6194,7 @@ two (or two merged into one).
   inside an array element can come out as `p + (i * size + offset)` or as
   `(p + i * size) + offset`; the second came from an inline taking the
   member's address, where the same statements written in place gave the
-  first (`func_80020868`'s `VecCopy`).
+  first (`SkidMarksStart`'s `VecCopy`).
 - **An undeclared clobber.** A macro that uses a register without
   declaring it changes GCC's choices around it; `GTE_SET_LIGHT_M` uses
   `$v0` and `$v1` but declares only `$v1`, as the original's must have

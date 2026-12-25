@@ -208,7 +208,7 @@ extern int gGameCheats;
 extern int D_800D5FD8;
 
 extern void *D_800C8A00;
-extern void *D_800C5E10;
+extern void *gSkidMarks;
 extern int gParticles[];
 void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
@@ -220,7 +220,7 @@ void func_800A7034(void *f, ...);
 void func_800544A8(CModuleMr3 *o);
 void func_8004F828(int a, int b);
 void ParticlesDraw(int *p);
-void func_80020AB0(void *p);
+void SkidMarksDraw(void *p);
 void func_80053F54(CModuleMr3 *o, int i);
 void func_80053D4C(CModuleMr3 *o);
 void CobjetListDraw(void *l, int start, int n);
@@ -727,7 +727,7 @@ int func_8005215C(CModuleMr3 *o) {
                     if (fl.b7) {
                         ParticlesDraw(gParticles);
                         SPAD_STACK(0x1F800400);
-                        func_80020AB0(D_800C5E10);
+                        SkidMarksDraw(gSkidMarks);
                         SPAD_STACK_END();
                     }
                     func_80053F54(o, j);

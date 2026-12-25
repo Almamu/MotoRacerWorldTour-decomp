@@ -446,7 +446,7 @@ struct Pair28 {
 extern char D_800C5F50[], D_800C5F5C[], D_800C5F68[], D_800C5F74[], D_800C5F84[], D_800C5F8C[],
     D_800C5F98[], D_800C5FAC[], D_800C5FC0[], D_800C5FD0[], D_800C5FE0[];
 extern int D_800C87B4, D_800C64E8, D_800C64D8, D_800C64F8;
-extern int D_800C5E0C, D_800C5E10, gSceneSounds, D_800C9F30, D_800C89F4, D_800C89F8, D_800CBDB8,
+extern int D_800C5E0C, gSkidMarks, gSceneSounds, D_800C9F30, D_800C89F4, D_800C89F8, D_800CBDB8,
     D_800CBD50, D_800C89FC, D_800C8A00, D_800C5F28, D_800CAB68;
 char *func_800499DC_3(int i, int x, int f) asm("func_800499DC");
 void *CobjetCtor28(void *o) asm("__6Cobjet");
@@ -586,7 +586,7 @@ int func_80049C14(Ld28 *l) {
         void *vars[51] = {
             a + 0x74,    a + 0x78,      a + 0x70,    a + 0x7C,    a + 0x80,    a + 0xC6C,
             a + 0xC70,   a + 0x6C,      a + 0x3E0,   a + 0x3E4,   a + 0x3E8,   &D_800C5E0C,
-            &D_800C5E10, &gSceneSounds, &D_800C9F30, a + 0x378,   a + 0x458,   a + 0x45C,
+            &gSkidMarks, &gSceneSounds, &D_800C9F30, a + 0x378,   a + 0x458,   a + 0x45C,
             a + 0x84,    &D_800C89F4,   &D_800C89F8, &D_800CBDB8, &D_800CBD50, &D_800C89FC,
             &D_800C8A00, a + 0xC64,     a + 0x498,   a + 0xC60,   a + 0x3EC,   a + 0x37C,
             a + 0x3F4,   a + 0x390,     a + 0x388,   a + 0x38C,   a + 0x398,   a + 0x460,
