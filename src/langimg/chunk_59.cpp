@@ -2,6 +2,8 @@
 #include "psyq.h"
 #include "stdarg.h"
 #include "langimg/strutil.h"
+#include "langimg/screen.h"
+#include "langimg/display.h"
 
 // A primitive's tag: the next one's address and its length (PsyQ's P_TAG)
 struct Tag59 {
@@ -9,99 +11,36 @@ struct Tag59 {
     unsigned m_len : 8;
 };
 
-// A vtable's entry at 0x20 (GCC 2's {delta, index, function})
-struct Vt59 {
-    u8 m_00[0x20];
-    short m_20;
-    short m_22;
-    int (*m_24)(void *o);
-    u8 m_28[8];
-    short m_30;
-    short m_32;
-    u32 *(*m_34)(void *o); // the first and last primitives
-    short m_38;
-    short m_3A;
-    Tag59 *(*m_3C)(void *o); // the first primitive
-};
-
-struct Obj59 {
-    u8 m_00[0x14];
-    Vt59 *m_14;
-};
-
-struct Sub59;
-struct Tile59;
-
 extern "C" {
-void func_800893C8(Tile59 *t);
-void func_800893E8(Sub59 *s);
-void func_80095684(Tile59 *t);
+void func_800893C8(Screen *t);
+void func_800893E8(CameraLens *l);
+void func_80095684(Screen *t);
 }
 
-// chunk_60's part at 0xA0
-struct Sub59 {
-    int m_00, m_04, m_08, m_0C, m_10;
-    u8 m_14[8];
-    int m_1C, m_20, m_24;
-    u8 m_28[0xC];
-    int m_34;
-    u8 m_38[0xC];
-    int m_44;
-    u8 m_48[8];
+// A screen as the list makes them (new, new[]): its lens set up first
+// (chunk_60's func_800893E8), then the screen (chunk_66's func_80095684);
+// func_800893C8 when it's deleted. screen.h's Screen is plain C, so the
+// constructor and destructor are here, and the list's screens are deleted as
+// these.
+struct ScreenNew : Screen {
+    ScreenNew() {
+        CameraLens *l = &m_lens;
 
-    Sub59() {
-        m_00 = 0xC8;
-        m_04 = 0x96;
-        m_1C = 0x800;
-        m_20 = 0x37;
-        m_08 = 0x200;
-        m_24 = 0x4C;
-        m_0C = 0x100;
-        m_10 = m_34 = 0x2AA;
-        m_44 = 0x1000;
-        func_800893E8(this);
-    }
-};
-
-// A tile: chunk_66's object (0x110 bytes)
-struct Tile59 {
-    u8 m_00[0x38];
-    int m_38;
-    int m_3C;
-    int m_40;
-    int m_44;
-    int m_48;
-    int m_4C; // its flags
-    u8 m_50[0x48];
-    Obj59 *m_98;
-    int m_9C;
-    Sub59 m_A0;
-    u8 m_F0[0x20];
-
-    Tile59() {
+        l->m_00 = 0xC8;
+        l->m_04 = 0x96;
+        l->m_1C = 0x800;
+        l->m_20 = 0x37;
+        l->m_08 = 0x200;
+        l->m_24 = 0x4C;
+        l->m_0C = 0x100;
+        l->m_10 = l->m_34 = 0x2AA;
+        l->m_44 = 0x1000;
+        func_800893E8(l);
         func_80095684(this);
     }
-    ~Tile59() {
+    ~ScreenNew() {
         func_800893C8(this);
     }
-};
-
-// A grid of tiles
-struct Grid59 {
-    int m_00; // how many tiles
-    int m_04;
-    int m_08; // a row's width
-    int m_0C;
-    int m_10; // the tiles' width
-    int m_14; // and height
-    Tile59 **m_18;
-    int m_1C;
-    int m_20;
-    Tile59 *m_24; // an array of them
-    int m_28;
-    int m_2C;
-    int m_30;
-    int m_34;
 };
 
 // A sound and its flags
@@ -138,43 +77,40 @@ struct Set59 {
 
 extern "C" {
 void func_800816B4(void *p, int f);
-void func_80095794(Tile59 *t, int w, int h);
-int func_80088AA8(Grid59 *g);
-Tile59 *func_80088BBC(Grid59 *g, int i);
-int func_80088FD4(Grid59 *g);
-int ScreenListFind(Grid59 *g, int a);
-int func_80088D04(Grid59 *g, int a, int b, int c);
-int func_8009593C(Tile59 *t);
-int func_800958E0(Tile59 *t);
-int func_800958D8(Tile59 *t);
+void func_80095794(Screen *t, int w, int h);
+int func_80088AA8(ScreenList *g);
+Screen *func_80088BBC(ScreenList *g, int i);
+int func_80088FD4(ScreenList *g);
+int func_80088D04(ScreenList *g, int a, int b, int c);
+int func_8009593C(Screen *t);
+int func_800958E0(Screen *t);
+int func_800958D8(Screen *t);
 Snd59 *func_8008784C(Snd59 *s);
 void func_8008788C(Snd59 *s, int f);
 void func_80087900(Set59 *s, int a, int b);
-Grid59 *func_800879D4(Grid59 *g);
-void func_80087A14(Grid59 *g, int f);
-int func_80088A08(Grid59 *g, int w, int h);
-int func_80088F34(Grid59 *g);
-Tile59 *ScreenListGetAt(Grid59 *g, int y, int x);
-Tile59 *func_800891C8(Grid59 *g, int i);
-Tile59 *ScreenListGet(Grid59 *g, int i);
-int func_80087A58(Grid59 *g, int a, int b, int c, int n, int w, int h, int k, int fl, va_list ap);
-int func_800960D0(Tile59 *t, int a, int n, int x);
-int func_800961EC(Tile59 *t, int a);
+ScreenList *func_800879D4(ScreenList *g);
+void func_80087A14(ScreenList *g, int f);
+int func_80088A08(ScreenList *g, int w, int h);
+int func_80088F34(ScreenList *g);
+Screen *func_800891C8(ScreenList *g, int i);
+int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k, int fl,
+                  va_list ap);
+int func_800960D0(Screen *t, int a, int n, int x);
+int func_800961EC(Screen *t, int a);
 void *memset(void *p, int c, unsigned int n);
-int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap);
-void func_800957C0(Tile59 *t, Tile59 *a, int b);
-void func_800957D4(Tile59 *t, Tile59 *a, int b);
-void func_800957E8(Tile59 *t, Tile59 *a, int b);
-void func_800957FC(Tile59 *t, Tile59 *a, int b);
-void func_80095810(Tile59 *t, Tile59 *a);
-void func_80095820(Tile59 *t, int a);
-void func_80095830(Tile59 *t, int a);
-void func_80095840(Tile59 *t, int a);
-void func_80095850(Tile59 *t, int a);
-void func_80095860(Tile59 *t, int a);
-void func_80095870(Tile59 *t, int a);
-void func_80095880(Tile59 *t, int a);
-void func_80095890(Tile59 *t, int a);
+void func_800957C0(Screen *t, Screen *a, int b);
+void func_800957D4(Screen *t, Screen *a, int b);
+void func_800957E8(Screen *t, Screen *a, int b);
+void func_800957FC(Screen *t, Screen *a, int b);
+void func_80095810(Screen *t, Screen *a);
+void func_80095820(Screen *t, int a);
+void func_80095830(Screen *t, int a);
+void func_80095840(Screen *t, int a);
+void func_80095850(Screen *t, int a);
+void func_80095860(Screen *t, int a);
+void func_80095870(Screen *t, int a);
+void func_80095880(Screen *t, int a);
+void func_80095890(Screen *t, int a);
 }
 
 // A movie's decoder: the work buffer and its size in bytes
@@ -383,40 +319,41 @@ void func_80087900(Set59 *s, int a, int b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_59", func_80087900);
 #endif
 
-Grid59 *func_800879D4(Grid59 *g) {
-    g->m_10 = 0;
-    g->m_14 = 0;
+ScreenList *func_800879D4(ScreenList *g) {
+    g->m_w = 0;
+    g->m_h = 0;
     g->m_1C = 0;
     g->m_20 = -1;
-    g->m_34 = -1;
+    g->m_cur = -1;
     g->m_04 = 0;
-    g->m_0C = 0;
-    g->m_08 = 0;
-    g->m_00 = 0;
-    g->m_18 = 0;
+    g->m_rows = 0;
+    g->m_rowLen = 0;
+    g->m_n = 0;
+    g->m_items = 0;
     g->m_24 = 0;
-    g->m_28 = -1;
+    g->m_layout = -1;
     g->m_30 = 0;
     return g;
 }
 
-void func_80087A14(Grid59 *g, int f) {
+void func_80087A14(ScreenList *g, int f) {
     func_80088AA8(g);
     if (f & 1) {
         operator delete(g);
     }
 }
 
-/* The grid made: its tiles' arrays, the tiles made in order (or backwards), and
- * values given to the edges' and then the rows' tiles from the arguments. */
-int func_80087A58(Grid59 *g, int a, int b, int c, int n, int w, int h, int k, int fl, va_list ap) {
+/* The list made: its screens' arrays, the screens made in order (or backwards), and
+ * values given to the edges' and then the rows' screens from the arguments. */
+int func_80087A58(ScreenList *g, int a, int b, int c, int n, int w, int h, int k, int fl,
+                  va_list ap) {
     int ok = 0;
 
     if (a >= 0 && c > 0 && b > 0) {
         int ok2 = 0;
 
-        if ((g->m_18 = new Tile59 *[a + c * b]) != 0) {
-            Tile59 *t = new Tile59[n];
+        if ((g->m_items = new Screen *[a + c * b]) != 0) {
+            Screen *t = new ScreenNew[n];
 
             g->m_24 = t;
             if (t) {
@@ -430,15 +367,15 @@ int func_80087A58(Grid59 *g, int a, int b, int c, int n, int w, int h, int k, in
     if (ok) {
         int i, j, y, st, v, x;
 
-        g->m_0C = b;
+        g->m_rows = b;
         g->m_04 = a;
-        g->m_08 = c;
+        g->m_rowLen = c;
         g->m_1C = n;
-        g->m_00 = a + c * b;
-        memset(g->m_18, 0, g->m_00 * 4);
-        memset(g->m_24, 0, g->m_1C * sizeof(Tile59));
-        g->m_10 = w;
-        g->m_14 = h;
+        g->m_n = a + c * b;
+        memset(g->m_items, 0, g->m_n * 4);
+        memset(g->m_24, 0, g->m_1C * sizeof(Screen));
+        g->m_w = w;
+        g->m_h = h;
         g->m_30 = 0;
         g->m_2C = k;
         if (!(fl & 8)) {
@@ -446,21 +383,21 @@ int func_80087A58(Grid59 *g, int a, int b, int c, int n, int w, int h, int k, in
             st = 1;
             if (fl & 0x10) {
                 st = -1;
-                j = g->m_00 - 1;
+                j = g->m_n - 1;
             }
             for (i = 0; i < g->m_04; i++) {
                 func_80088BBC(g, j);
                 j += st;
             }
-            for (y = 0; y < g->m_0C; y++) {
-                for (i = 0; i < g->m_08; i++) {
+            for (y = 0; y < g->m_rows; y++) {
+                for (i = 0; i < g->m_rowLen; i++) {
                     func_80088BBC(g, j);
                     j += st;
                 }
             }
         }
         for (i = 0; i < g->m_04; i++) {
-            Tile59 *t = func_800891C8(g, i);
+            Screen *t = func_800891C8(g, i);
 
             if (fl & 4) {
                 v = va_arg(ap, int);
@@ -475,20 +412,20 @@ int func_80087A58(Grid59 *g, int a, int b, int c, int n, int w, int h, int k, in
             }
         }
         if (ap) {
-            for (i = 0; i < g->m_08; i++) {
+            for (i = 0; i < g->m_rowLen; i++) {
                 if (fl & 4) {
                     v = va_arg(ap, int);
                     x = 0;
                     if (fl & 0x40) {
                         x = va_arg(ap, int);
                     }
-                    for (y = 0; y < g->m_0C; y++) {
+                    for (y = 0; y < g->m_rows; y++) {
                         func_800960D0(ScreenListGetAt(g, y, i), g->m_2C, v, x);
                     }
                 }
                 if (fl & 2) {
                     x = va_arg(ap, int);
-                    for (y = 0; y < g->m_0C; y++) {
+                    for (y = 0; y < g->m_rows; y++) {
                         func_800961EC(ScreenListGetAt(g, y, i), x);
                     }
                 }
@@ -500,25 +437,25 @@ int func_80087A58(Grid59 *g, int a, int b, int c, int n, int w, int h, int k, in
     return ok;
 }
 
-/* The tiles laid out: all reset, the edges' set, then the rows by the mode
+/* The screens laid out: all reset, the edges' set, then the rows by the mode
  * (from the arguments: a row, two sizes). */
 #ifdef NON_MATCHING
 // The original's shape, cases in its order; left: in the two-row modes the original keeps the sizes on the stack and computes x + 8, y + 8 and w + 12 again before each row's loop, where GCC hoists them out of both loops, which shifts the saved registers (480 off).
-int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
+int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
     int r = 0;
     int i, row, w, h;
-    Tile59 *t, *prev, *first, *rowfirst;
+    Screen *t, *prev, *first, *rowfirst;
 
-    if (!g->m_18) {
+    if (!g->m_items) {
         goto out;
     }
-    if (force || g->m_28 != mode) {
-        g->m_28 = mode;
-        w = (g->m_10 << 5) >> 12;
-        h = (g->m_14 << 5) >> 12;
-        for (i = 0; i < g->m_00; i++) {
+    if (force || g->m_layout != mode) {
+        g->m_layout = mode;
+        w = (g->m_w << 5) >> 12;
+        h = (g->m_h << 5) >> 12;
+        for (i = 0; i < g->m_n; i++) {
             t = ScreenListGet(g, i);
-            t->m_9C = 0;
+            t->m_camera = 0;
             t->m_44 = 1;
             t->m_48 = 0;
             func_80095820(t, 0x7FFFFFFF);
@@ -563,8 +500,8 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
             prev = 0;
             for (row = 0; row < 2; row++) {
                 rowfirst = 0;
-                for (i = 0; i < g->m_08; i++) {
-                    t = ScreenListGet(g, g->m_04 + i + g->m_08 * row);
+                for (i = 0; i < g->m_rowLen; i++) {
+                    t = ScreenListGet(g, g->m_04 + i + g->m_rowLen * row);
                     if (i == 0) {
                         rowfirst = t;
                         if (row == 0) {
@@ -588,11 +525,11 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
                     if (i < 2) {
                         func_80095890(t, 8);
                         func_800957FC(t, 0, 0);
-                        func_80095850(t, (g->m_14 - (x + 8)) << 16);
+                        func_80095850(t, (g->m_h - (x + 8)) << 16);
                     } else if (i == 2) {
                         func_80095890(t, 0);
                         func_800957FC(t, rowfirst, 0);
-                        func_80095850(t, (g->m_14 - (x + 8) - y) << 16);
+                        func_80095850(t, (g->m_h - (x + 8) - y) << 16);
                     } else if ((unsigned)(i - 3) < 3) {
                         func_80095880(t, 8);
                         func_800957E8(t, 0, 0);
@@ -623,8 +560,8 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
             first = 0;
             rowfirst = 0;
             for (row = 0; row < 2; row++) {
-                for (i = 0; i < g->m_08; i++) {
-                    t = ScreenListGet(g, g->m_04 + i + g->m_08 * row);
+                for (i = 0; i < g->m_rowLen; i++) {
+                    t = ScreenListGet(g, g->m_04 + i + g->m_rowLen * row);
                     if (row == 0 && i == 0) {
                         first = t;
                     }
@@ -641,11 +578,11 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
                     if (i < 2) {
                         if (row == 1) {
                             func_80095890(t, 8);
-                            func_80095850(t, (g->m_14 - (x + 8)) << 16);
+                            func_80095850(t, (g->m_h - (x + 8)) << 16);
                             func_80095830(t, (x + 8) << 16);
                         } else {
                             func_80095890(t, 0);
-                            func_80095850(t, (g->m_14 / 2 - x) << 16);
+                            func_80095850(t, (g->m_h / 2 - x) << 16);
                             func_80095830(t, x << 16);
                         }
                         func_800957FC(t, 0, 0);
@@ -653,9 +590,9 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
                         int v;
 
                         if (row == 0) {
-                            v = g->m_14 / 2 - x;
+                            v = g->m_h / 2 - x;
                         } else {
-                            v = g->m_14 - (x + 8);
+                            v = g->m_h - (x + 8);
                         }
                         func_80095850(t, (v - y) << 16);
                         func_80095890(t, 0);
@@ -705,8 +642,8 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
             y = va_arg(ap, int);
             prev = 0;
             rowfirst = 0;
-            for (i = 0; i < g->m_08; i++) {
-                t = ScreenListGet(g, g->m_04 + m * g->m_08 + i);
+            for (i = 0; i < g->m_rowLen; i++) {
+                t = ScreenListGet(g, g->m_04 + m * g->m_rowLen + i);
                 if (i == 0) {
                     rowfirst = t;
                 }
@@ -720,11 +657,11 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
                 if (i < 2) {
                     func_80095890(t, 8);
                     func_800957FC(t, 0, 0);
-                    func_80095850(t, (g->m_14 - (x + 8)) << 16);
+                    func_80095850(t, (g->m_h - (x + 8)) << 16);
                 } else if (i == 2) {
                     func_80095890(t, 0);
                     func_800957FC(t, rowfirst, 0);
-                    func_80095850(t, (g->m_14 - (x + 8) - y) << 16);
+                    func_80095850(t, (g->m_h - (x + 8) - y) << 16);
                 } else if ((unsigned)(i - 3) < 3) {
                     func_80095880(t, 8);
                     func_800957E8(t, 0, 0);
@@ -745,7 +682,7 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
         }
         case 2:
             prev = 0;
-            for (i = 0; i < g->m_00; i++) {
+            for (i = 0; i < g->m_n; i++) {
                 t = ScreenListGet(g, i);
                 t->m_48 = 1;
                 func_800957C0(t, 0, 0);
@@ -763,13 +700,13 @@ int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
             break;
         case -1:
         default:
-            g->m_28 = -1;
+            g->m_layout = -1;
             break;
         }
     } else {
         r = 1;
     }
-    if (g->m_28 != -1) {
+    if (g->m_layout != -1) {
         r = func_80088D04(g, 0, 0, 0);
     }
 out:
@@ -779,19 +716,19 @@ out:
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_59", ScreenListSetLayout);
 #endif
 
-/* The tiles resized. */
-int func_80088A08(Grid59 *g, int w, int h) {
-    Tile59 **t;
+/* The screens resized. */
+int func_80088A08(ScreenList *g, int w, int h) {
+    Screen **t;
     int i;
     int r = 0;
 
     if (w > 0 && h > 0) {
-        t = g->m_18;
-        g->m_10 = w;
-        g->m_14 = h;
-        for (i = 0; i < g->m_00; i++) {
+        t = g->m_items;
+        g->m_w = w;
+        g->m_h = h;
+        for (i = 0; i < g->m_n; i++) {
             if (*t) {
-                func_80095794(*t, g->m_10, g->m_14);
+                func_80095794(*t, g->m_w, g->m_h);
             }
             t++;
         }
@@ -801,51 +738,51 @@ int func_80088A08(Grid59 *g, int w, int h) {
     return r;
 }
 
-/* The tiles deleted. */
-int func_80088AA8(Grid59 *g) {
+/* The screens deleted. */
+int func_80088AA8(ScreenList *g) {
     int i;
 
-    for (i = 0; i < g->m_00; i++) {
-        if (g->m_18[i]) {
-            delete g->m_18[i];
-            g->m_18[i] = 0;
+    for (i = 0; i < g->m_n; i++) {
+        if (g->m_items[i]) {
+            delete (ScreenNew *)g->m_items[i];
+            g->m_items[i] = 0;
         }
     }
-    if (g->m_18) {
-        delete[] g->m_18;
-        g->m_18 = 0;
+    if (g->m_items) {
+        delete[] g->m_items;
+        g->m_items = 0;
     }
     if (g->m_24) {
-        delete[] g->m_24;
+        delete[] (ScreenNew *)g->m_24;
         g->m_24 = 0;
     }
     g->m_04 = 0;
-    g->m_00 = 0;
-    g->m_0C = 0;
+    g->m_n = 0;
+    g->m_rows = 0;
     g->m_30 = 0;
     return 1;
 }
 
-/* A tile made anew. */
-Tile59 *func_80088BBC(Grid59 *g, int i) {
-    Tile59 *r = 0;
+/* A screen made anew. */
+Screen *func_80088BBC(ScreenList *g, int i) {
+    Screen *r = 0;
 
-    if (i >= 0 && i < g->m_00) {
-        if (g->m_18[i]) {
-            delete g->m_18[i];
-            g->m_18[i] = 0;
+    if (i >= 0 && i < g->m_n) {
+        if (g->m_items[i]) {
+            delete (ScreenNew *)g->m_items[i];
+            g->m_items[i] = 0;
         }
-        g->m_18[i] = new Tile59;
-        if (g->m_18[i]) {
-            r = g->m_18[i];
-            func_80095794(r, g->m_10, g->m_14);
+        g->m_items[i] = new ScreenNew;
+        if (g->m_items[i]) {
+            r = g->m_items[i];
+            func_80095794(r, g->m_w, g->m_h);
         }
     }
     g->m_30 = 0;
     return r;
 }
 
-/* The tiles brought up to date, in two passes, unless skipped. */
+/* The screens brought up to date, in two passes, unless skipped. */
 #ifdef NON_MATCHING
 // 16 off aligned (from 25), registers: the second search's flag in $t0
 // (here $a2), set to 0 at the start (the original's first flag starts as a
@@ -857,22 +794,22 @@ Tile59 *func_80088BBC(Grid59 *g, int i) {
 // is any constant source; with need2 left unset, need1 = need2 gives the
 // copy (9 aligned) but not the original's clear at the top, and changes
 // what the code does, so it isn't kept.
-int func_80088D04(Grid59 *g, int all, int skip1, int skip2) {
+int func_80088D04(ScreenList *g, int all, int skip1, int skip2) {
     int r1 = 1;
     int r2 = 1;
     int need1;
     int need2 = 0;
     int i;
-    Tile59 **p;
+    Screen **p;
 
     if (!skip1) {
         need1 = 1;
         if (!all) {
             need1 = 0;
-            p = g->m_18;
+            p = g->m_items;
             i = 0;
         loop1:
-            if (i < g->m_00) {
+            if (i < g->m_n) {
                 if ((*p)->m_48) {
                     need1 = *p && (*p)->m_38 == 0;
                 }
@@ -887,9 +824,9 @@ int func_80088D04(Grid59 *g, int all, int skip1, int skip2) {
         if (need1) {
         found1:
             r1 = 1;
-            p = g->m_18;
+            p = g->m_items;
             g->m_30 = 0;
-            for (i = 0; i < g->m_00; i++, p++) {
+            for (i = 0; i < g->m_n; i++, p++) {
                 if ((*p)->m_48) {
                     r1 &= func_8009593C(*p);
                 }
@@ -900,10 +837,10 @@ int func_80088D04(Grid59 *g, int all, int skip1, int skip2) {
         need2 = 1;
         if (!all) {
             need2 = 0;
-            p = g->m_18;
+            p = g->m_items;
             i = 0;
         loop2:
-            if (i < g->m_00) {
+            if (i < g->m_n) {
                 if ((*p)->m_48) {
                     need2 = 0;
                     if (*p) {
@@ -924,9 +861,9 @@ int func_80088D04(Grid59 *g, int all, int skip1, int skip2) {
         if (need2) {
         found2:
             r2 = 1;
-            p = g->m_18;
+            p = g->m_items;
             g->m_30 = 0;
-            for (i = 0; i < g->m_00; i++, p++) {
+            for (i = 0; i < g->m_n; i++, p++) {
                 if ((*p)->m_48) {
                     r2 &= func_800958E0(*p) && func_800958D8(*p);
                 }
@@ -939,16 +876,16 @@ int func_80088D04(Grid59 *g, int all, int skip1, int skip2) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_59", func_80088D04);
 #endif
 
-/* Each live tile's object told (its method at 0x20). */
-int func_80088F34(Grid59 *g) {
+/* Each live screen's ordering tables told (their vtable's entry 4). */
+int func_80088F34(ScreenList *g) {
     int i;
-    Tile59 **t = g->m_18;
+    Screen **t = g->m_items;
 
-    for (i = 0; i < g->m_00; i++) {
+    for (i = 0; i < g->m_n; i++) {
         if (*t && (*t)->m_48) {
-            Obj59 *o = (*t)->m_98;
+            OtBuffer *o = (*t)->m_ot;
 
-            o->m_14->m_24((u8 *)o + o->m_14->m_20);
+            o->m_vt[4].m_func((u8 *)o + o->m_vt[4].m_delta);
         }
         t++;
     }
@@ -956,27 +893,29 @@ int func_80088F34(Grid59 *g) {
     return 1;
 }
 
-/* Each drawn tile's primitives linked after the next one's. */
+/* Each drawn screen's primitives linked after the next one's. */
 /* The tag searched for is read first (`k`, masked), then the new link, then
  * the list's start: in that order the loads take the original's registers. */
-int func_80088FD4(Grid59 *g) {
-    if (g->m_00 > 0 && g->m_2C == 1) {
+int func_80088FD4(ScreenList *g) {
+    if (g->m_n > 0 && g->m_2C == 1) {
         int n = ScreenListFind(g, 1);
 
         if (n > 0) {
             int i = n - 1;
-            Tile59 *last = g->m_18[n];
-            Tile59 **p = &g->m_18[i];
-            Tile59 *prev = last;
+            Screen *last = g->m_items[n];
+            Screen **p = &g->m_items[i];
+            Screen *prev = last;
 
             for (; i >= 0; i--, p--) {
-                Tile59 *t = *p;
+                Screen *t = *p;
 
                 if (t && t->m_48 && t->m_44) {
-                    Obj59 *o = t->m_98;
-                    Obj59 *q = prev->m_98;
-                    Tag59 *a = o->m_14->m_3C((u8 *)o + o->m_14->m_38);
-                    u32 *b = q->m_14->m_34((u8 *)q + q->m_14->m_30);
+                    OtBuffer *o = t->m_ot;
+                    OtBuffer *q = prev->m_ot;
+                    Tag59 *a = (Tag59 *)o->m_vt[7].m_func(
+                        (u8 *)o + o->m_vt[7].m_delta); // the first primitive
+                    u32 *b = (u32 *)q->m_vt[6].m_func((u8 *)q +
+                                                      q->m_vt[6].m_delta); // the first and last
                     u32 k = b[0] & 0xFFFFFF;
                     u32 v = a->m_addr;
                     Tag59 *r = (Tag59 *)(b[1] | 0x80000000);
@@ -988,7 +927,7 @@ int func_80088FD4(Grid59 *g) {
                 }
                 prev = t;
             }
-            g->m_30 = (int)last->m_98;
+            g->m_30 = last->m_ot;
         } else {
             g->m_30 = 0;
         }
@@ -996,14 +935,14 @@ int func_80088FD4(Grid59 *g) {
     return 1;
 }
 
-Tile59 *ScreenListGetAt(Grid59 *g, int y, int x) {
-    return ScreenListGet(g, g->m_04 + y * g->m_08 + x);
+Screen *ScreenListGetAt(ScreenList *g, int y, int x) {
+    return ScreenListGet(g, g->m_04 + y * g->m_rowLen + x);
 }
 
-Tile59 *func_800891C8(Grid59 *g, int i) {
+Screen *func_800891C8(ScreenList *g, int i) {
     return ScreenListGet(g, i);
 }
 
-Tile59 *ScreenListGet(Grid59 *g, int i) {
-    return g->m_18[i];
+Screen *ScreenListGet(ScreenList *g, int i) {
+    return g->m_items[i];
 }
