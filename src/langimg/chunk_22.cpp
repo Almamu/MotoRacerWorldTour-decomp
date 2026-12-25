@@ -792,7 +792,6 @@ void func_8003E5B0(Game22 *g) {
     }
 }
 
-#ifdef NON_MATCHING
 // The shape is the original's (the id's two calls merged, the element's state read through it each time); the second packet word's store in a do { } while (0) (tools/sweep.py dowhile) gave the next packets' registers; the draw mode's word in a local before the call put every instruction in place, and the first link as a statement expression (ADD_PRIM22E) gave two of its registers (21 off); left: the first loop's counter and flag zeroed in the other order, and the links' registers (the original's asm outputs come after the pointer and the mode in local alloc's order).
 // Group 2i: p's assignment before SetDM22 in a do { } while (0): 21 to 19.
 // Group 2m: the second scan's flag a variable of its own (found2): the first loop's flag and
@@ -800,6 +799,7 @@ void func_8003E5B0(Game22 *g) {
 // written out (p[6] = tag, p += 6, p[1] = mode),
 // the pointer kept in one register as the original: 17 off, no opcode out of place. Left:
 // the links' registers and the draw mode packet's pointer ($a1 where the original has $v0).
+// Group 3ai: matched with the mode packet written as chunk_44's func_8006B134 (matched) writes it.
 void func_8003E6FC(Game22 *g) {
     int mode = g->m_A90;
 
@@ -915,7 +915,6 @@ void func_8003E6FC(Game22 *g) {
             }
             if (g->m_C4) {
                 u32 *q = (u32 *)D_800C8C70;
-                u32 *ot;
                 u32 *p;
 
                 q[0] = 0x05000000;
@@ -927,28 +926,22 @@ void func_8003E6FC(Game22 *g) {
                     q[5] = XY22(0x200, g->m_D4 + 7);
                 } while (0);
                 ADD_PRIM22E(D_800CBDC0 + 1, D_800C8C70);
-                {
-                    u32 mode = 0xE1000240;
-
-                    do {
-                        p = (u32 *)D_800C8C70;
-                    } while (0);
-                    p[6] = 0x01000000;
-                    p += 6;
-                    p[1] = mode;
-                }
-                ot = D_800CBDC0 + 1;
+                // The mode packet as chunk_44's func_8006B134 writes it: the pointer copied from the
+                // reloaded global, the add through it, its step in a do { } while (0)
+                p = (u32 *)D_800C8C70;
+                p[6] = 0x01000000;
+                p += 6;
+                p[1] = 0xE1000240;
                 D_800C8C70 = (u8 *)p;
-                ADD_PRIM22(ot, D_800C8C70);
-                p += 2;
+                ADD_PRIM22E(D_800CBDC0 + 1, p);
+                do {
+                    p += 2;
+                } while (0);
                 D_800C8C70 = (u8 *)p;
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_22", func_8003E6FC);
-#endif
 
 void func_8003EC6C(Game22 *g, int i, int v) {
     g->m_ABC[i].m_04 = v;
