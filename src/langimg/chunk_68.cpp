@@ -415,34 +415,34 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_800993C8);
 
 #ifdef NON_MATCHING
 /* The squared length shifted right by n, or 0xFFFFFFFF past 32 bits. */
-// Registers (14 aligned, from 16): local alloc's order. The original keeps
-// the first square's words in $t0/$t1 (its loads in $t2) and the third's in
-// the same registers, the second's in $v0/$v1 and the high sums in $v1.
-// Closest of 2048 tried (every do { } while (0) subset of the sums, two
-// operand orders, then each merge of the variables the original's registers
-// suggest): one value per variable, the third square in the first's.
+// 3 off (from 14 aligned): the first two low words' registers swapped ($v0
+// and $t0, the original's $t0 and $v0). The variables merged as a sweep
+// over them found: r the first low word and the result, lo the second and
+// third low words and the first carry, s the first low sum and the second
+// carry, h0 the first and third high words; the third's high word added
+// in do { } while (0) as before.
 u32 func_80099454(Vector3 *v, int n) {
-    u32 l0, h0, l1, h1, s0, k0, hs, c, k1, th, tl;
+    u32 r, lo, s, c, h0, h1, hs;
 
-    SQR64(l0, h0, v->vx);
-    SQR64(l1, h1, v->vy);
-    s0 = l0 + l1;
-    hs = h1 + h0;
-    k0 = s0 < l0;
-    hs += k0;
-    SQR64(l0, h0, v->vz);
-    c = s0 + l0;
+    SQR64(r, h0, v->vx);
+    SQR64(lo, h1, v->vy);
+    s = lo + r;
+    hs = h0 + h1;
+    lo = s < r;
+    hs += lo;
+    SQR64(lo, h0, v->vz);
+    c = s + lo;
     do {
         hs += h0;
     } while (0);
-    k1 = c < s0;
-    th = hs + k1;
-    tl = (c >> n) | (th << (32 - n));
-    th >>= n;
-    if (th) {
-        tl = -1;
+    s = c < s;
+    hs += s;
+    r = (c >> n) | (hs << (32 - n));
+    hs >>= n;
+    if (hs) {
+        r = -1;
     }
-    return tl;
+    return r;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_80099454);

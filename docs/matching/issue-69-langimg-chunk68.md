@@ -58,7 +58,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 |---|---|---|
 | `func_800990E8` | parked | the normaliser: one copy (4 off aligned) |
 | `func_8009923C`, `func_8009931C` | match | the length (32-bit root with the GTE's count; 64-bit root) |
-| `func_800993C8`, `func_80099454` | parked | the squared length, plain or shifted: the halves' registers |
+| `func_800993C8`, `func_80099454` | parked | the squared length, plain or shifted: the first low words' registers (4 aligned with a pin, 3) |
 | `func_800994F0` to `func_800998D0` | match | scale (by an integer or in fixed point), divide, negate, add, subtract (15 functions) |
 | `func_80099908`, `func_80099A38`, `func_80099B60` | match | the cross product, 4.12 or with a shift, and its wrapper |
 | `func_80099B88`, `func_80099C20`, `func_80099CB0` | match | the dot products and the integer cross product |
@@ -419,3 +419,22 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   first two low words' registers (`$a1`/`$a2` for the original's
   `$v1`/`$a1`) stay, pinned or not; 45 variable reuses with the inline,
   none better. The pinned form stays.
+
+## Group 2ad, wave 4 (second PR)
+
+- `func_80099454` from 14 off aligned to 3. A `-j1` permuter run on the
+  committed form suggested the first square's low word in another
+  variable (its candidates changed the result, but the idea held). Sweeps
+  over which variable takes each value (`tools/sweep.py edits`, generated
+  specs: 142, then 165, 696 and 840 choices, each round from the best)
+  went 14, 9, 7, 3: the first low word in the result's variable (`r`, the
+  original's `$t0`/`$t1`/`$t2` for the first square follow), the second
+  and third low words and the first carry in one (`lo`), the second carry
+  into the low sum's (`s = c < s`), the high sums in `hs` with the final
+  carry added in place, `s = lo + r` and `hs = h0 + h1`. Left: the first
+  two low words' registers swapped (`$v0`/`$t0`, the original's
+  `$t0`/`$v0`); declaration orders, operand orders and the third low word
+  in `r` (95 more), a greedy `tools/sweep.py` pass and a 20-minute `-j1`
+  permuter run from the new form: 3 or worse.
+- `func_800993C8` with the same merges (448 choices, the copy before or
+  after the carry, unpinned): 7 aligned at best, no copy; the pin stays.
