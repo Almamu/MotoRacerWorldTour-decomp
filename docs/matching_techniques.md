@@ -459,6 +459,17 @@ aligned, to matching; a `do` around the hand reload had got it from 5).
 When the original's reload sits oddly early or late in a block that ends
 at a join, try the field read in place.
 
+A byte field the original loads once with `lbu` and sign-extends in a
+register (`sll`/`sra` 24) at each signed test is read through PRE too:
+the field is `s8`, and each test reads it fresh (`kind = b->m_58;` just
+before the test, or `(s8)b->m_58` in it), PRE sharing one zero-extended
+load and reloading only on the paths with a store in between. A test
+that wants the unsigned byte (`kind` 1 or 2, `lbu` then `addiu -1`,
+`sltiu 2`, no sign extension) is `(u8)(b->m_58 - 1) < 2`: a local `u8`
+or `int` set from the field gets a load of its own (`lb` for the `int`).
+**Case:** chunk_12c's `func_8002AF8C` (6 aligned and one instruction
+short, to matching).
+
 `-fno-rerun-cse-after-loop` (the second CSE pass off) is the same kind of
 flag. **Case:** chunk_49's `func_80074AC8` from 105 off to 31 with no change
 to its C, `func_80074924` and `func_80075058` closer. To find where to cut,
