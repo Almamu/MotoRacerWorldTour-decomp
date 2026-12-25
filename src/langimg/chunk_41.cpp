@@ -180,7 +180,7 @@ struct Grid41 {
     u8 m_00[4];
     Cel41 *m_04;
 };
-int func_8001A6AC(Grid41 *g, Vector3 *v, int a, int exact);
+int CollSurfaceFindFace(Grid41 *g, Vector3 *v, int a, int exact);
 void func_800634BC(Obj41 *o, Grid41 *g);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 extern int D_800CB448;
@@ -271,7 +271,7 @@ static inline void SetV41(Vector3 *v, int x, int y, int z) {
 // The cell at p, or none
 static inline Kind41 *Cell41At(Grid41 *g, Vector3 *p) {
     Kind41 *c = 0;
-    int k = func_8001A6AC(g, p, 0, 0);
+    int k = CollSurfaceFindFace(g, p, 0, 0);
 
     if (k != -1) {
         c = (Kind41 *)&g->m_04[k];
@@ -774,8 +774,8 @@ extern "C" {
 extern int D_800CB42C;
 void func_80062FB4(Obj41 *o);
 void func_800671EC(Obj41 *o);
-int func_8001B350(St41 *s, Vector3 *v);
-int func_8001AFF4(Kind41 *k, Vector3 *v, int a);
+int CollPosMove(St41 *s, Vector3 *v);
+int CollFaceHeight(Kind41 *k, Vector3 *v, int a);
 void func_80064608(Obj41 *o, CModuleMr3 *g);
 }
 
@@ -808,7 +808,7 @@ static inline void Ident41(MATRIX *m) {
 /* The model's reset: its motion state (chunk_42's func_800672F0's stores and more), its state on
  * the floor, its lane from the race's kind and its index. The -1 for 0x400 is stored last before
  * the matrices (the original sets it in $v1 above the stores through 0x318's address), and
- * func_8001B350 returns an int (0x220's reload after it in $v1). */
+ * CollPosMove returns an int (0x220's reload after it in $v1). */
 void func_80064608(Obj41 *o, CModuleMr3 *g) {
     MATRIX *m;
 
@@ -878,9 +878,9 @@ void func_80064608(Obj41 *o, CModuleMr3 *g) {
         o->m_220->m_04 = 0;
         VecCopyL41(&o->m_220->m_08, (Vector3 *)o->m_64);
         p = *(Vector3 *)o->m_64;
-        func_8001B350(o->m_220, &p);
+        CollPosMove(o->m_220, &p);
         if (o->m_220->m_00) {
-            o->m_64[1] = func_8001AFF4(o->m_220->m_00, &p, 0);
+            o->m_64[1] = CollFaceHeight(o->m_220->m_00, &p, 0);
         }
     }
     o->m_490 = 6;

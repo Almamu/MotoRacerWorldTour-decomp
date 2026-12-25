@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_8001ACE4, 0x94
+nonmatching CollEdgeDistances, 0x94
 
-glabel func_8001ACE4
+glabel CollEdgeDistances
     /* 94F4 8001ACE4 0C80023C */  lui        $v0, %hi(gSinCosTable)
     /* 94F8 8001ACE8 A0F34224 */  addiu      $v0, $v0, %lo(gSinCosTable)
     /* 94FC 8001ACEC 0000A88C */  lw         $t0, 0x0($a1)
@@ -39,4 +39,4 @@ glabel func_8001ACE4
     /* 957C 8001AD6C 000023AD */  sw         $v1, 0x0($t1)
     /* 9580 8001AD70 0800E003 */  jr         $ra
     /* 9584 8001AD74 040024AD */   sw        $a0, 0x4($t1)
-endlabel func_8001ACE4
+endlabel CollEdgeDistances

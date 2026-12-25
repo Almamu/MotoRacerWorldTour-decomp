@@ -2,6 +2,7 @@
 #include "langimg/race.h"
 #include "langimg/motor.h"
 #include "langimg/bike.h"
+#include "langimg/collision.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 
@@ -9,18 +10,11 @@
  * (docs/matching/issue-14-langimg-chunk13.md). */
 
 extern "C" {
-// The ground's lookups (chunk_04)
-struct Ground13 {
-    void *m_00;
-};
-int func_8001B350(Ground13 *g, Vector3 *v);
-int func_8001AFF4(void *g, Vector3 *v, Vector3 *n);
-void func_8001B15C(void *g, Vector3 *v, Vector3 *out, Vector3 *n);
 void func_80023140(Vector3 *v, int len, int shift);
 int func_8006BBC4(AnimChan *c, int dt);
 
 int func_8002CED4(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f);
-int func_8002B800(CobjetMotoHumain *b, Ground13 *g, Vector3 *p, Vector3 *n, int y, int f);
+int func_8002B800(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y, int f);
 int func_8002D1EC(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
 void func_8002D3C0(CobjetMotoHumain *b, int a, int c);
 void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1);
@@ -46,12 +40,12 @@ static inline void SetVec13(Vector3 *v, int x, int y, int z) {
     v->vz = z;
 }
 
-int func_8002B800(CobjetMotoHumain *b, Ground13 *g, Vector3 *p, Vector3 *n, int y, int f) {
+int func_8002B800(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y, int f) {
     Vector3 m, t;
     int r = 1;
 
     t = *p;
-    if (func_8001B350(g, p) != -1) {
+    if (CollPosMove(g, p) != -1) {
         VecCopyL(p, &t);
         p->vy = y;
         if (y < 0) {
@@ -60,9 +54,9 @@ int func_8002B800(CobjetMotoHumain *b, Ground13 *g, Vector3 *p, Vector3 *n, int 
         SetVec13(&m, 0, 0x4000000, 0);
         r = 0;
     } else if (f) {
-        p->vy = func_8001AFF4(g->m_00, p, &m);
+        p->vy = CollFaceHeight(g->m_face, p, &m);
     } else {
-        func_8001B15C(g->m_00, p, p, &m);
+        CollFacePushOut(g->m_face, p, p, &m);
     }
     VecCopyL(n, &m);
     return r;
@@ -219,7 +213,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
             VecCopyL(&b->m_frontWheel, &i);
             j = b->m_frontWheel;
             VecShr(&j, 5);
-            if (func_8002B800(b, (Ground13 *)b->m_22C, &j, &k, b->m_frontGroundY, 1)) {
+            if (func_8002B800(b, (CollPos *)b->m_22C, &j, &k, b->m_frontGroundY, 1)) {
                 VecCopyL(&nf, &k);
                 VecShr(&nf, 14);
                 VecCopyL(&b->m_frontNormal, &nf);

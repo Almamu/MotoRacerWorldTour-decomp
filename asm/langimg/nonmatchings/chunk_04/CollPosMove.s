@@ -1,6 +1,6 @@
-nonmatching func_8001B350, 0x364
+nonmatching CollPosMove, 0x364
 
-glabel func_8001B350
+glabel CollPosMove
     /* 9B60 8001B350 80FFBD27 */  addiu      $sp, $sp, -0x80
     /* 9B64 8001B354 7C00BFAF */  sw         $ra, 0x7C($sp)
     /* 9B68 8001B358 7800BEAF */  sw         $fp, 0x78($sp)
@@ -143,7 +143,7 @@ glabel func_8001B350
     /* 9D5C 8001B54C 21802002 */   addu      $s0, $s1, $zero
   .L8001B550:
     /* 9D60 8001B550 5000A68F */  lw         $a2, 0x50($sp)
-    /* 9D64 8001B554 CF6B000C */  jal        func_8001AF3C
+    /* 9D64 8001B554 CF6B000C */  jal        CollFaceToLocal
     /* 9D68 8001B558 21286002 */   addu      $a1, $s3, $zero
     /* 9D6C 8001B55C 21200002 */  addu       $a0, $s0, $zero
     /* 9D70 8001B560 80281200 */  sll        $a1, $s2, 2
@@ -152,11 +152,11 @@ glabel func_8001B350
     /* 9D7C 8001B56C 5000A68F */  lw         $a2, 0x50($sp)
     /* 9D80 8001B570 5400AD8F */  lw         $t5, 0x54($sp)
     /* 9D84 8001B574 2800A727 */  addiu      $a3, $sp, 0x28
-    /* 9D88 8001B578 906B000C */  jal        func_8001AE40
+    /* 9D88 8001B578 906B000C */  jal        CollEdgeClamp
     /* 9D8C 8001B57C 1000ADAF */   sw        $t5, 0x10($sp)
     /* 9D90 8001B580 21200002 */  addu       $a0, $s0, $zero
     /* 9D94 8001B584 5400A58F */  lw         $a1, 0x54($sp)
-    /* 9D98 8001B588 EC6B000C */  jal        func_8001AFB0
+    /* 9D98 8001B588 EC6B000C */  jal        CollFaceFromLocal
     /* 9D9C 8001B58C 21306002 */   addu      $a2, $s3, $zero
     /* 9DA0 8001B590 0800C28E */  lw         $v0, 0x8($s6)
     /* 9DA4 8001B594 0400638E */  lw         $v1, 0x4($s3)
@@ -173,11 +173,11 @@ glabel func_8001B350
     /* 9DC8 8001B5B8 FFFF1224 */  addiu      $s2, $zero, -0x1
     /* 9DCC 8001B5BC 21200002 */  addu       $a0, $s0, $zero
     /* 9DD0 8001B5C0 2128A002 */  addu       $a1, $s5, $zero
-    /* 9DD4 8001B5C4 CF6B000C */  jal        func_8001AF3C
+    /* 9DD4 8001B5C4 CF6B000C */  jal        CollFaceToLocal
     /* 9DD8 8001B5C8 2130C003 */   addu      $a2, $fp, $zero
     /* 9DDC 8001B5CC 21200002 */  addu       $a0, $s0, $zero
     /* 9DE0 8001B5D0 2128C003 */  addu       $a1, $fp, $zero
-    /* 9DE4 8001B5D4 EF6A000C */  jal        func_8001ABBC
+    /* 9DE4 8001B5D4 EF6A000C */  jal        CollFaceInsideLocal
     /* 9DE8 8001B5D8 3000A627 */   addiu     $a2, $sp, 0x30
     /* 9DEC 8001B5DC 83FF4010 */  beqz       $v0, .L8001B3EC
     /* 9DF0 8001B5E0 21380000 */   addu      $a3, $zero, $zero
@@ -199,7 +199,7 @@ glabel func_8001B350
     /* 9E24 8001B614 21380000 */  addu       $a3, $zero, $zero
     /* 9E28 8001B618 6C0C508C */  lw         $s0, 0xC6C($v0)
     /* 9E2C 8001B61C 0000C68E */  lw         $a2, 0x0($s6)
-    /* 9E30 8001B620 AB69000C */  jal        func_8001A6AC
+    /* 9E30 8001B620 AB69000C */  jal        CollSurfaceFindFace
     /* 9E34 8001B624 21200002 */   addu      $a0, $s0, $zero
     /* 9E38 8001B628 21204000 */  addu       $a0, $v0, $zero
     /* 9E3C 8001B62C FFFF0324 */  addiu      $v1, $zero, -0x1
@@ -239,4 +239,4 @@ glabel func_8001B350
     /* 9EB8 8001B6A8 5800B08F */  lw         $s0, 0x58($sp)
     /* 9EBC 8001B6AC 0800E003 */  jr         $ra
     /* 9EC0 8001B6B0 8000BD27 */   addiu     $sp, $sp, 0x80
-endlabel func_8001B350
+endlabel CollPosMove

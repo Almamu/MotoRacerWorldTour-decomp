@@ -1303,6 +1303,27 @@ gRumbleEnabled = 0x800D11B8;
 gRumblePattern = 0x800D11C0;
 gRumbleStep = 0x800D11C8;
 
+// The track's collision surface (chunk_04, include/langimg/collision.h;
+// docs/formats/sdf.md, "Collision"): its faces found under a position (the
+// previous face's neighbours, the lookup grid, all of them), the inside test
+// on a face's edges, the floor's height and normal, a position pushed back
+// onto the floor, and a position walked from face to face (walls clamp it).
+// Plain names: no class is known
+CollFaceContains = 0x8001A664; // type:func
+CollSurfaceFindFace = 0x8001A6AC; // type:func
+CollFacesFind = 0x8001A7F4; // type:func
+CollFindNearFace = 0x8001A86C; // type:func
+CollFaceInsideLocal = 0x8001ABBC; // type:func
+CollEdgeDistances = 0x8001ACE4; // type:func
+CollEdgeRatio = 0x8001AD78; // type:func
+CollLerp = 0x8001AD9C; // type:func
+CollEdgeClamp = 0x8001AE40; // type:func
+CollFaceToLocal = 0x8001AF3C; // type:func
+CollFaceFromLocal = 0x8001AFB0; // type:func
+CollFaceHeight = 0x8001AFF4; // type:func
+CollFacePushOut = 0x8001B15C; // type:func
+CollPosMove = 0x8001B350; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

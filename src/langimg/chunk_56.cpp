@@ -173,8 +173,8 @@ int func_80081A78(Cam56 *c, Vector3 *p, int n);
 #define GTE_LOAD_V0(p) __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(p))
 // The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
 #define GTE_MVMVA_RV0TR() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
-void func_8001B350(Sub56 *s, int *v);
-int func_8001AFF4(int a, int *v, int b);
+void CollPosMove(Sub56 *s, int *v);
+int CollFaceHeight(int a, int *v, int b);
 void func_80082468(Cam56 *c);
 struct Who56 {
     int m_00; // bits 1-5: a mode
@@ -942,9 +942,9 @@ void func_80082468(Cam56 *c) {
         v[0] = x;
         v[1] = y;
         v[2] = z;
-        func_8001B350(g, v);
+        CollPosMove(g, v);
         if (g->m_00) {
-            p->y = (func_8001AFF4(g->m_00, v, 0) - c->m_00.t[1]) >> 4;
+            p->y = (CollFaceHeight(g->m_00, v, 0) - c->m_00.t[1]) >> 4;
         } else {
             p->y = 0;
         }

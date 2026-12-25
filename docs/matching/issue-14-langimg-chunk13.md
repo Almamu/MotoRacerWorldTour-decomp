@@ -2,11 +2,11 @@
 
 More functions on the bike (`Bike`, `include/langimg/bike.h`), the first
 three called from chunk_14's `func_8002D870`:
-- a point checked against the ground (chunk_04's `func_8001B350`): if it's
+- a point checked against the ground (chunk_04's `CollPosMove`): if it's
   found there, the point is put back with the given height (0 below 0) and
   the normal is straight up (0x4000000), returning 0; else the height and
-  normal from `func_8001AFF4` (or the point and normal from
-  `func_8001B15C`), returning 1 (`func_8002B800`);
+  normal from `CollFaceHeight` (or the point and normal from
+  `CollFacePushOut`), returning 1 (`func_8002B800`);
 - a vector's height brought towards a plane given by a normal passed by
   value (its x and z through `MULSHIFT`, then `MathShlDiv` with the
   normal's y), by an amount eased by the height's distance (a sixteenth

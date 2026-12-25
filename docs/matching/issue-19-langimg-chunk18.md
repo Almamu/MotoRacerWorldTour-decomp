@@ -6,8 +6,8 @@
   (`func_8003674C`);
 - a race object's bike (at 0x154): bit 12 of a channel's flags cleared,
   the channel's value at 0xC set from its reference, a byte at 0x34
-  cleared, then, with a sound at 0x158, chunk_04's `func_8001B350` and
-  `func_8001AFF4` with the bike's model's position, the result written
+  cleared, then, with a sound at 0x158, chunk_04's `CollPosMove` and
+  `CollFaceHeight` with the bike's model's position, the result written
   to the position's y; five bytes from 0x16F cleared (`func_80036850`);
 - `MatRotation` called with a short vector's three values
   (`func_800372E8`);
@@ -27,7 +27,7 @@ globals.
 ## Notes
 
 - **A callee's result, unused.** `func_80036850` calls chunk_04's
-  `func_8001B350` without using its result, but the callee returns one
+  `CollPosMove` without using its result, but the callee returns one
   (`$s2` into `$v0` before its `jr`); declared `void`, the vector's copy
   before the call came out in other temporaries (8 off). Declared `int`,
   it matched (the permuter's find, checked against the callee).

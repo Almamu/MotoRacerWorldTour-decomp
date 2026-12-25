@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_8001ABBC, 0x128
+nonmatching CollFaceInsideLocal, 0x128
 
-glabel func_8001ABBC
+glabel CollFaceInsideLocal
     /* 93CC 8001ABBC 2160C000 */  addu       $t4, $a2, $zero
     /* 93D0 8001ABC0 1C008A8C */  lw         $t2, 0x1C($a0)
     /* 93D4 8001ABC4 2000838C */  lw         $v1, 0x20($a0)
@@ -79,4 +79,4 @@ glabel func_8001ABBC
     /* 94E8 8001ACD8 27100200 */  nor        $v0, $zero, $v0
     /* 94EC 8001ACDC 0800E003 */  jr         $ra
     /* 94F0 8001ACE0 C2170200 */   srl       $v0, $v0, 31
-endlabel func_8001ABBC
+endlabel CollFaceInsideLocal

@@ -368,8 +368,8 @@ extern "C" {
 extern signed char D_800C66EC[], D_800C66ED, D_800C66EE[];
 extern signed char D_800C66FC;
 extern int gGameTrack;
-int func_8001B350(Wk31 *w, Vector3 *v);
-int func_8001AFF4(char *g, Vector3 *v, int a);
+int CollPosMove(Wk31 *w, Vector3 *v);
+int CollFaceHeight(char *g, Vector3 *v, int a);
 void func_80096E28(void *e, Vector3 *out, int shift);
 }
 
@@ -426,7 +426,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
         pos[i].v.vy += py[i * 3] << 8;
         pos[i].v.vz += pz[i * 3] << 8;
         WkCopy31(&w[i], c);
-        k = func_8001B350(&w[i], &pos[i].v);
+        k = CollPosMove(&w[i], &pos[i].v);
         hit[i] = k >= 0;
         if (k >= 0) {
             func_80096E28(w[i].m_00 + (k * 4 + 0x1C), &w[i].m_14, 12);
@@ -438,7 +438,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
         do {
             y = pos[0].v.vy;
         } while (0);
-        h = func_8001AFF4(w[0].m_00, &w[0].m_08, 0);
+        h = CollFaceHeight(w[0].m_00, &w[0].m_08, 0);
         if (y < h) {
             do {
                 r = 1;

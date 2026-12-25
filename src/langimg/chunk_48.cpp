@@ -529,7 +529,7 @@ static inline void VecCopyL48(Vector3 *d, Vector3 *s) {
 
 extern "C" {
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-int func_8001B350(Pt48 **p, Vector3 *v);
+int CollPosMove(Pt48 **p, Vector3 *v);
 }
 
 static inline int Enter48(Obj48 *o) {
@@ -760,7 +760,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             o->m_3C = 0;
             break;
         }
-        func_8001B350(&o->m_AC, (Vector3 *)&p);
+        CollPosMove(&o->m_AC, (Vector3 *)&p);
         switch ((u32)o->m_AC->m_04 & 7) {
         case 7:
             col = 0x6A797E;
