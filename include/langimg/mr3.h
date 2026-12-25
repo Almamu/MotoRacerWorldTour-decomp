@@ -14,11 +14,14 @@
 // entries through it.
 
 extern "C" {
-// Two bytes set to -1, in a 12-byte entry
+// A player's last gap at a gate (12 bytes, chunk_35's; its first two bytes are set to -1)
 struct Mr3Pair {
-    s8 m_00;
-    s8 m_01;
-    u8 m_02[10];
+    s8 m_00; // the racer behind
+    s8 m_01; // the racer ahead
+    s8 m_02; // their places
+    s8 m_03;
+    u32 m_04; // their times at the gate
+    u32 m_08;
 };
 
 // A 0x4C-byte member (chunk_44's HudSpriteInit makes it)
@@ -113,8 +116,8 @@ struct CModuleMr3 : CModuleKeep {
     int m_354;
     int m_358;
     int m_35C;
-    Mr3Pair m_360[2];
-    Race *m_race; // 0x378
+    Mr3Pair m_360[2]; // each player's last gap
+    Race *m_race;     // 0x378
     short *m_37C;
     short m_380;
     short m_382;
@@ -152,7 +155,8 @@ struct CModuleMr3 : CModuleKeep {
     void *m_45C; // chunk_30's camera path (Path30)
     int m_460;
     void *m_464; // an array, by player (chunk_30 reads ints)
-    u8 m_468[8];
+    int m_468;   // the first player's place (chunk_35)
+    u8 m_46C[4];
     s8 m_470[2]; // the players' entries (chunk_17)
     u8 m_472[2];
     int m_474[2];
