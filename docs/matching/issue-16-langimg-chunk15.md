@@ -10,13 +10,13 @@ on):
   the one at 0x3B0 limited by the motor's kind (flags at 0x52C and 0x52D
   set when it hits the limit) (`MotoPitchStep`);
 - the motion's newest position kept within a distance of the previous
-  one (`func_8003031C`);
+  one (`MotoLimitStep`);
 - the kind of ground (`func_80063A30`, `func_80063A04`) turned into the
   flags at 0x14F, 0x528-0x52A and 0x40F and the drive at 0x2C4
   (`MotoSurfaceGrip`);
 - the bike placed at a position: its motion, its position and its
   model's translation, the change of speed written to 0x5D (0 to 255)
-  (`func_80030AB0`);
+  (`MotoSetHitVelocity`);
 - the speed's fractions at 0x290 and 0x294 from the value at 0x298;
   the vector at 0x45C and the values from 0x468 to 0x488 reset;
 - the channel at 0x378 set or eased to a value, and the value at 0x46C
@@ -66,7 +66,7 @@ globals.
 - **A clamped value through its own variable.** `MotoSteerDigital` clamps
   a rate and the value at 0x46C with a separate local (`k = d; if (v <
   k) k = v;`), not by assigning to the bound.
-- **`abs`.** GCC's `abs` (`bgez`, `negu`) gave `func_80030AB0`'s speed
+- **`abs`.** GCC's `abs` (`bgez`, `negu`) gave `MotoSetHitVelocity`'s speed
   difference.
 - **Parked.**
   - `MotoPitchStep`: the test for a sign change (`(o < 0 && n > 0) ||
@@ -79,8 +79,8 @@ globals.
     state is tested through its copy at 0x48D (`b->m_48D = b->m_48C;`
     then `b->m_48D` in the tests), which gave the `lbu` and the later
     sign extension.
-- **Still asm.** `func_8002F4E4` (474 instructions, with `MULSHIFT`s).
-- **Fifth pass.** `func_80030644` is written and parked, far off (231 of
+- **Still asm.** `MotoSuspensionPitch` (474 instructions, with `MULSHIFT`s).
+- **Fifth pass.** `MotoPoseParts` is written and parked, far off (231 of
   283, mostly shifted): three of the motion's and the bike's values clamped by the motor's and
   converted from radians to the game's angles (`(x << 12) / 0x6488`),
   written into the rider's model at the second argument's 0x330 (the
@@ -90,7 +90,7 @@ globals.
   in other registers, and the original copies the motor pointer between
   two of them. Its fields are now named in `bike.h` (0xD4-0xE0) and
   `motor.h` (0x64, 0x68, 0xAC, 0xB4, 0xB8, 0xD4-0xDC, 0x100).
-- **Saved register order.** `func_80030AB0` matched with the speed at
+- **Saved register order.** `MotoSetHitVelocity` matched with the speed at
   0x29C read through an inline accessor (`Speed15(b)`, for the starting
   value and the one subtracted after the calls): the accessor's result is
   a fresh value, which changed the order the values are born in, and the
@@ -102,30 +102,30 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8002F4E4` | parked | the suspension's pitch and springs: a first draft (wave 2) |
+| `MotoSuspensionPitch` | parked | the suspension's pitch and springs: a first draft (wave 2) |
 | `func_8002FBA4` | matches | a state stepped (group 2k) |
 | `func_8002FF34` | matches | empty |
 | `MotoPitchStep` | matches | the angle and its rate integrated |
-| `func_8003031C` | matches | the motion pulled back |
+| `MotoLimitStep` | matches | the motion pulled back |
 | `MotoSurfaceGrip` | matches | the flags from the kind of ground |
-| `func_80030644` | parked | the rider's model posed: far off (registers) |
-| `func_80030AB0` | matches | the bike placed |
+| `MotoPoseParts` | parked | the rider's model posed: far off (registers) |
+| `MotoSetHitVelocity` | matches | the bike placed |
 | `MotoSetFrameTime` | matches | the speed's fractions |
-| `func_80030CF0` | matches | whether the flag at 0x14F is set |
-| `func_80030CFC` | matches | the vector at 0x45C and the values after it reset |
+| `MotoOffRoad` | matches | whether the flag at 0x14F is set |
+| `MotoTurnReset` | matches | the vector at 0x45C and the values after it reset |
 | `MotoWobble` | matches | a value from the channel at 0x4E0 |
 | `MotoSteerAnalog` | matches | the channel at 0x378 set or eased |
 | `MotoSteerDigital` | matches | the value at 0x46C eased |
 
 ## Near-misses pass
 
-- **`func_8003031C` matches** (3 off before): one variable holds the bound
+- **`MotoLimitStep` matches** (3 off before): one variable holds the bound
   and then the length (`l = f(...) >> 3; if (l + 0x80 < a) { l =
   VecLength64(...); ...`). With two variables the shifted bound stayed in
   `$v0` and the sum reused it; as one variable doing two jobs its value stays
   in `$v0` and the sum goes to `$v1`, as the original.
 
-## Wave 2, group 2: `func_8002F4E4`
+## Wave 2, group 2: `MotoSuspensionPitch`
 
 Written and parked as a first draft (17 opcode runs out of place): the
 two wheels' heights' difference over the wheelbase (`m_14C`, kept within
@@ -166,7 +166,7 @@ spec of fourteen equivalent conditions.
 ## Group 2i, wave 4
 
 A greedy `tools/sweep.py` pass (keep the best variant, sweep again):
-`func_80030644` from 231 to 68 off (`SetSV15(&s, 0, 0, a)` in a
+`MotoPoseParts` from 231 to 68 off (`SetSV15(&s, 0, 0, a)` in a
 `do { } while (0)`, the 0xA94 store after the motor's read, `e`'s shift
 split off) and `func_8002FBA4` from 172 to 143 (three stores in
 `do { } while (0)`s). Both still parked.
@@ -182,17 +182,17 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `func_8002F4E4`: 413/236 -> 416/134. Four statements in `do { } while
+- `MotoSuspensionPitch`: 413/236 -> 416/134. Four statements in `do { } while
   (0)` (`f = g * (t + 0x1000) / 4096 << 12`, `f += x`, `kd += 100`, the
   clamp of `c`) and two splits (`w = m->m_14E * 1000; w /= b->m_298;`,
   `f = -(...); f <<= 12;`).
 - `func_8002FBA4`: 143/106 -> 100/48, one split: `h = b->m_498; h /= 2;`.
-- `func_80030644`: a swap and a `do { } while (0)` took it from 54 to 51
+- `MotoPoseParts`: a swap and a `do { } while (0)` took it from 54 to 51
   aligned but 68 to 227 by position (one instruction more); not kept.
 
 ### Second batch
 
-- `func_80030644`: 68/54 -> 68/44, the turn's angle computed before the
+- `MotoPoseParts`: 68/54 -> 68/44, the turn's angle computed before the
   `ANG15` macro, in a statement of its own (`a = (mo->m_D4 - g) * mo->m_DC
   / 4096 >> 5; a = ANG15(a);`, as the second one already was).
 
@@ -215,7 +215,7 @@ not `m_490` (34 -> 27 aligned). Then, in the original's order:
   slot and falls through to `c = h`), and the run counter `if ((s8)m_48C !=
   m_48D) m_48E = 0; else m_48E++;`: 0.
 
-`func_80030644`: its one `do { } while (0)` (around the third `SetSV15`)
+`MotoPoseParts`: its one `do { } while (0)` (around the third `SetSV15`)
 dropped too, 68/35 -> 61/33. Left: its three clamps put the negated bound
 in a scratch register and copy it, where the original negates straight
 into the result's register; the clamp forms that matched
@@ -224,7 +224,7 @@ into the result's register; the clamp forms that matched
 
 ### Second batch
 
-- `func_80030644`: 61/33 -> 63/20. The first and last clamps written
+- `MotoPoseParts`: 61/33 -> 63/20. The first and last clamps written
   lower bound first, `a = -lim; if (x >= a) { a = lim; if (x <= a) a =
   x; }` (the original negates the bound straight into the result's
   register, then branches to the join with `lim` in the delay slot and
@@ -237,13 +237,13 @@ into the result's register; the clamp forms that matched
 ## Group 2l, wave 4
 
 `tools/try_func.py --fields` on both parked functions: no wrong
-members. `func_8002F4E4` reads `m_4D8` with `lb` where ours had `lbu`
+members. `MotoSuspensionPitch` reads `m_4D8` with `lb` where ours had `lbu`
 (`!(s8)b->m_4D8` tests the zero-extended byte; `!*(s8 *)&b->m_4D8` reads
 it signed: 120 -> 119 aligned), and keeps `m_14E` in `$s0` (as `lhu`)
 for the first spring's product where the original reloads it after the
 inner `MULSHIFT`.
 
-- `func_80030644`: 63/20 -> 246/15 (position / aligned). The second clamp
+- `MotoPoseParts`: 63/20 -> 246/15 (position / aligned). The second clamp
   (`m_B8`) written lower bound first like the other two, `c = -lim; if (g
   >= c) { c = lim; if (g <= c) c = g; } g = c;`, now takes the original's
   shape (it didn't before because the 0xA94 store sat after the motor's
@@ -256,7 +256,7 @@ inner `MULSHIFT`.
 
 ## Group 2n, wave 4
 
-`func_80030644` (15 aligned): the motor's copy for the `m_D8` read. The
+`MotoPoseParts` (15 aligned): the motor's copy for the `m_D8` read. The
 copy is in the first clamp branch's delay slot, so it comes before the
 clamp. Inlines whose parameters copy the motor were tried: the lean's
 `(a - m->m_D8) >> 9` with the motor first or second, and with the clamp
@@ -266,7 +266,7 @@ either.
 
 ### Second batch
 
-- `func_8002F4E4` (119 aligned):
+- `MotoSuspensionPitch` (119 aligned):
   - The pitch's clamp as an `if`/`else if` chain: 117 aligned, but 434
     built (the original's 432). In the original the division's result
     stays in `$a2` and is copied into `$a3` in the last arm's delay slot.
@@ -278,7 +278,7 @@ either.
 
 ## Group 2o, wave 4
 
-- `func_8002F4E4`: 119 -> 107 aligned. The three clamps (the pitch's
+- `MotoSuspensionPitch`: 119 -> 107 aligned. The three clamps (the pitch's
   difference, the asked pitch within 0x999 and within 0x1000) written as
   `x < -X ? -X : x > X ? X : x`: the original tests the lower bound,
   then sets the upper bound in the second test's delay slot and copies

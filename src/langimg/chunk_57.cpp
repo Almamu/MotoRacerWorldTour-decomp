@@ -131,7 +131,7 @@ int func_800846AC(int a, int b, int c, int d, int e, int f);
 void func_800846FC(void);
 void func_80084D58(void);
 void func_80084B1C(int x, int y);
-int func_800334B0(CobjetMotoHumain *b);
+int MotoShouldShiftUp(CobjetMotoHumain *b);
 void func_80083380(Txt57 *t, int i, int v, int c);
 void func_8008350C(Txt57 *t, int i);
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c);
@@ -1111,7 +1111,7 @@ void func_80084B1C(int x, int y) {
             g = b->m_12C;
             up = 0;
             if (!(((t + 4) & 7) < 3)) {
-                up = func_800334B0(b) != 0;
+                up = MotoShouldShiftUp(b) != 0;
             }
             gDashboardGear = g;
             gDashboardShift = up;

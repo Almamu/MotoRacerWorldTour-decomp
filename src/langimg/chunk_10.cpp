@@ -23,10 +23,10 @@ struct Placed {
 
 int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k);
-void func_80026364(CobjetMotoHumain *b);
-void func_80026450(CobjetMotoHumain *b, SVECTOR *v);
-void func_800264B0(CobjetMotoHumain *b);
-void func_8002659C(CobjetMotoHumain *b);
+void MotoSpinStep(CobjetMotoHumain *b);
+void MotoCrash(CobjetMotoHumain *b, SVECTOR *v);
+void MotoCrashedStep(CobjetMotoHumain *b);
+void MotoPutBack(CobjetMotoHumain *b);
 void MotoPlaceWheels(CobjetMotoHumain *b, Placed *p);
 int MotoDriveForce(CobjetMotoHumain *b);
 int MotoEngineTorque(CobjetMotoHumain *b, int x);
@@ -42,7 +42,7 @@ int MotoInNeutral(CobjetMotoHumain *b);
 void MotoEngageClutch(CobjetMotoHumain *b);
 void MotoMatchEngineSpeed(CobjetMotoHumain *b);
 int MotoForwardSpeed(CobjetMotoHumain *b, int a);
-void func_80026164(CobjetMotoHumain *b, Vector3 *dir, int turn);
+void MotoImpactSpin(CobjetMotoHumain *b, Vector3 *dir, int turn);
 int VecCrossYShift(Vector3 *a, Vector3 *b, int s);
 void MotoUpdateSpeed(CobjetMotoHumain *b);
 void func_800630D8(CobjetMotoHumain *b);
@@ -83,7 +83,7 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
  * (and the owner falls, m_187 -3, on a hard landing: k 0xCCC), the speed
  * clamped (to 0x2000 and the top speed, less on a long jump), the wheels'
  * points pushed out of the ground, their middle into m_5D0, the turn
- * stepped (func_80026164), and 0x5C the landing's strength. */
+ * stepped (MotoImpactSpin), and 0x5C the landing's strength. */
 int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
                 Vector3 p1, int k) {
     Vector3 n;
@@ -298,7 +298,7 @@ int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0, Vector3 n1
         b->m_394 += b->m_F8 * 16;
         b->m_F8 = 0;
     }
-    func_80026164(b, &n, (front && !behind) || (back && behind));
+    MotoImpactSpin(b, &n, (front && !behind) || (back && behind));
     b->m_EC = 0;
     MotoPlaceWheels(b, (Placed *)b->m_nextState);
     VecCopyL(&b->m_3DC, &b->m_frontWheel);
@@ -317,7 +317,7 @@ int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0, Vector3 n1
 
 /* A turn starts: the heading kept, and with a turn, its side (towards dir,
  * or across the bike's m_2A0) and size (at least 400) in m_F2, for 1000. */
-void func_80026164(CobjetMotoHumain *b, Vector3 *dir, int turn) {
+void MotoImpactSpin(CobjetMotoHumain *b, Vector3 *dir, int turn) {
     Vector3 v;
 
     if (b->m_58 == 1) {
@@ -371,7 +371,7 @@ void func_80026164(CobjetMotoHumain *b, Vector3 *dir, int turn) {
 /* Steps the timers at 0xEC and 0xF0 and spends the impulse left in m_F2
  * (by the rate at 0x290 per frame) into m_394 and m_3AC. f0 and f2 are
  * unsigned: the original reads the fields again with lhu for them. */
-void func_80026364(CobjetMotoHumain *b) {
+void MotoSpinStep(CobjetMotoHumain *b) {
     int d = 0;
     unsigned short f0 = b->m_F0;
 
@@ -415,7 +415,7 @@ void func_80026364(CobjetMotoHumain *b) {
     b->m_3AC += d;
 }
 
-void func_80026450(CobjetMotoHumain *b, SVECTOR *v) {
+void MotoCrash(CobjetMotoHumain *b, SVECTOR *v) {
     b->m_54->m_188 = 1;
     b->m_3F5 = 1;
     b->m_2E0 = 0;
@@ -427,7 +427,7 @@ void func_80026450(CobjetMotoHumain *b, SVECTOR *v) {
     b->m_43E = 0;
 }
 
-void func_800264B0(CobjetMotoHumain *b) {
+void MotoCrashedStep(CobjetMotoHumain *b) {
     int v, w;
 
     if (b->m_2E4 >= 0x334) {
@@ -467,7 +467,7 @@ void func_800264B0(CobjetMotoHumain *b) {
     b->m_43E = 0;
 }
 
-void func_8002659C(CobjetMotoHumain *b) {
+void MotoPutBack(CobjetMotoHumain *b) {
     b->m_E8 = 0;
     MotoPlace(b);
     MotoUpdateSpeed(b);

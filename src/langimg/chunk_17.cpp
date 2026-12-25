@@ -189,7 +189,7 @@ static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
 }
 
 extern "C" {
-void func_800334B0(CobjetMotoHumain *b);
+void MotoShouldShiftUp(CobjetMotoHumain *b);
 void func_800631A4(CobjetMotoHumain *b);
 void func_80063398(CobjetMotoHumain *b);
 int MotoForwardSpeed(CobjetMotoHumain *b, void *m);
@@ -229,7 +229,7 @@ void func_80033720(CobjetMotoHumain *b) {
     SVECTOR r;
     SVECTOR *rp;
 
-    func_800334B0(b);
+    MotoShouldShiftUp(b);
     pos = &b->m_pos;
     VecCopyL17(&b->m_lastPos, pos);
     func_800631A4(b);

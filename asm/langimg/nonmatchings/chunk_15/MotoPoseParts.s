@@ -1,6 +1,6 @@
-nonmatching func_80030644, 0x46C
+nonmatching MotoPoseParts, 0x46C
 
-glabel func_80030644
+glabel MotoPoseParts
     /* 1EE54 80030644 D0FFBD27 */  addiu      $sp, $sp, -0x30
     /* 1EE58 80030648 2000B0AF */  sw         $s0, 0x20($sp)
     /* 1EE5C 8003064C 21808000 */  addu       $s0, $a0, $zero
@@ -304,4 +304,4 @@ glabel func_80030644
     /* 1F2B4 80030AA4 2000B08F */  lw         $s0, 0x20($sp)
     /* 1F2B8 80030AA8 0800E003 */  jr         $ra
     /* 1F2BC 80030AAC 3000BD27 */   addiu     $sp, $sp, 0x30
-endlabel func_80030644
+endlabel MotoPoseParts

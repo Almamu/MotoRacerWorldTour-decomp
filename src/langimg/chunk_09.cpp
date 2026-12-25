@@ -15,16 +15,16 @@ void MotoMatrixFromAngles(CobjetMotoHumain *b);
 void MotoFrameStart(CobjetMotoHumain *b);
 void MotoUpdateAngles(CobjetMotoHumain *b);
 void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs, int c, int cs);
-void func_80030CFC(CobjetMotoHumain *b);
+void MotoTurnReset(CobjetMotoHumain *b);
 void func_80062FB4(CobjetMotoHumain *b);
 void MotoSetForwardSpeed(CobjetMotoHumain *b, int v);
 void func_8006BB9C(AnimChan *c, int v);
 void MotoReset(CobjetMotoHumain *b);
 void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *m);
 void MotoResetSuspension(CobjetMotoHumain *b);
-void func_80027EE0(CobjetMotoHumain *b);
+void MotoControlsStep(CobjetMotoHumain *b);
 void MotoUpdateAngles(CobjetMotoHumain *b);
-void func_80033280(CobjetMotoHumain *b);
+void MotoTyreWear(CobjetMotoHumain *b);
 void func_80033D1C(MATRIX *m, SVECTOR *rot); // a rotation matrix
 // The same, declared void where MotoMatrixFromAngles calls it (as its caller saw it)
 void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
@@ -500,7 +500,7 @@ void MotoPlace(CobjetMotoHumain *b) {
     VecShl(&b->m_state->m_pos, 5);
     VecCopy(&b->m_lastState->m_pos, &b->m_state->m_pos);
     MotoMatrixFromAngles(b);
-    func_80030CFC(b);
+    MotoTurnReset(b);
     MotoPlaceWheels(b, b->m_state);
     VecCopy(&b->m_3C4, &b->m_frontWheel);
     VecCopy(&b->m_3D0, &b->m_rearWheel);
@@ -617,7 +617,7 @@ void MotoReset(CobjetMotoHumain *b) {
     b->m_throttleRamp = 0;
     b->m_42A = 0;
     b->m_29A = 0;
-    func_80030CFC(b);
+    MotoTurnReset(b);
     b->m_444 = 0;
     b->m_448 = 0;
     b->m_44C = 0;
@@ -689,7 +689,7 @@ void MotoStateClear(CobjetMotoHumain *b, MotoState *m) {
     m->m_frontTravel = 0;
 }
 
-void func_80024C90(CobjetMotoHumain *b) {
+void MotoSaveWheelColl(CobjetMotoHumain *b) {
     FrameCopy(&b->m_560, b->m_22C);
     FrameCopy(&b->m_580, b->m_230);
 }
@@ -894,9 +894,9 @@ void MotoFrameStart(CobjetMotoHumain *b) {
     VecZero(&b->m_300);
     VecZero(&b->m_30C);
     VecZero(&b->m_318);
-    func_80027EE0(b);
+    MotoControlsStep(b);
     MotoUpdateAngles(b);
-    func_80033280(b);
+    MotoTyreWear(b);
     {
         u8 v = b->m_5F;
 
@@ -921,7 +921,7 @@ void MotoFrameStart(CobjetMotoHumain *b) {
             }
         }
     }
-    func_80024C90(b);
+    MotoSaveWheelColl(b);
 }
 
 /* The frame's end: the motions shifted along, the oldest cleared for the

@@ -25,7 +25,7 @@ struct MotorSetup {
     u8 m_finalDrive;
     u8 m_wheel;
     u8 m_engine;
-    u8 m_09;         // 0-2: more grip (chunk_16), and less once worn (func_80033280)
+    u8 m_09;         // 0-2: more grip (chunk_16), and less once worn (MotoTyreWear)
     u8 m_suspension; // 0-2: the springs' stiffness and damping raised (chunk_15)
 };
 // What MotorApplySetup builds a motor from (the motor's tail, at 0x174)

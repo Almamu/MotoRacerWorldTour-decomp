@@ -7,17 +7,17 @@ on):
   (11 bytes each) indexed at 0x170: for 0, 0x1000 up to 59999, falling to
   -0x1000 by 119999; for 2, rising from -0x1000 to 0x1000 by 119999;
   otherwise 0. Only for the motor kind 0 with the motor's value at 0x16C
-  set and the speed above 0x3000 (`func_80033280`);
+  set and the speed above 0x3000 (`MotoTyreWear`);
 - the bike placed at a position and angles, then reset: chunk_09's
   `MotoPlace`, chunk_14's `MotoUpdateSpeed`, the gear to 0, the gearbox
   to 2, the engine speed from the motor's lowest (0x26), then
   `func_800630D8` (`MotoPlaceAt`);
 - whether the speed is above the gear's upshift point, never for the
-  motor kind 3 (`func_800334B0`);
+  motor kind 3 (`MotoShouldShiftUp`);
 - the bike set from another: its position, its angles from the other's
   matrix (`MatAngles`), the link at 0x1B4 member by member, then
   `MotoPlace`, the vector at 0x78 (shifted by 5) and the motion at
-  0x5C8, and `func_80063848` (`func_800334E8`).
+  0x5C8, and `func_80063848` (`MotoPlaceFrom`).
 
 One file, `src/langimg/chunk_16.cpp`, 0x80031500-0x80033720. New fields in
 `bike.h` (0x61, the link at 0x1B4, 0x500 and 0x504) and `motor.h` (0x16C,
@@ -32,7 +32,7 @@ globals.
 
 ## Notes
 
-- **The compare written the other way round.** `func_800334B0` loads the
+- **The compare written the other way round.** `MotoShouldShiftUp` loads the
   speed before the upshift point: `return b->m_29C >
   b->m_motor->m_upshift[b->m_gear];`. With the upshift point on the left
   the loads and the registers came out the other way.
@@ -50,7 +50,7 @@ globals.
   alternating, its two vectors with all three loads first (`VecCopyL`);
   as struct assignments the vectors used `$t0`-`$t2` at fixed offsets.
   chunk_43's `func_80067650` copies the same link.
-- **`func_80031500`** (1350 instructions; splat marks it hand-written for
+- **`MotoTurn`** (1350 instructions; splat marks it hand-written for
   `MULSHIFT`'s `sub`, but it's compiled) is written and parked, below.
 
 ## Large functions pass
@@ -69,16 +69,16 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80031500` | parked | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC: registers, 35 runs |
+| `MotoTurn` | parked | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC: registers, 35 runs |
 | `func_80032A14` | parked | the engine sound's range and the wheelie flags: the motor's copy (PRE's, folded back), 39 off |
-| `func_80033280` | matches | the value at 0x500 from the distance |
+| `MotoTyreWear` | matches | the value at 0x500 from the distance |
 | `MotoPlaceAt` | matches | the bike placed and reset |
-| `func_800334B0` | matches | whether it's past the upshift point |
-| `func_800334E8` | matches | the bike set from another |
+| `MotoShouldShiftUp` | matches | whether it's past the upshift point |
+| `MotoPlaceFrom` | matches | the bike set from another |
 
 ## Group 2g, wave 4
 
-`func_80031500` (1349 instructions) written from the asm and parked:
+`MotoTurn` (1349 instructions) written from the asm and parked:
 1078 differ, nearly all registers, 35 short runs out of place. It starts
 as `func_80032A14` does (the speed ratio clamped, the ratio kept in a
 second variable), turns the velocity toward the heading, sets 0x488 and
@@ -184,7 +184,7 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `func_80031500`: 1078/446 -> 1045/268. The two `VecDivTo` calls
+- `MotoTurn`: 1078/446 -> 1045/268. The two `VecDivTo` calls
   in the other order (`p90` first; neither reads the other's output),
   `m = b->m_motor` before the `CLAMP16` and `dot >>= 5` in a `do { }
   while (0)`.
@@ -192,12 +192,12 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ### Second batch
 
-- `func_80031500`: 1045/268 -> 1045/264, `VecNegTo` (which returns
+- `MotoTurn`: 1045/268 -> 1045/264, `VecNegTo` (which returns
   its output) called through a `void` alias (`tools/sweep.py ret`).
 
 ## Group 2l, wave 4
 
-`tools/try_func.py --fields`: `func_80032A14` the same; `func_80031500`
+`tools/try_func.py --fields`: `func_80032A14` the same; `MotoTurn`
 differs in `m_110`'s signedness (`lhu` once where the original reads it
 with `lh` twice) and in the `m_45C` copy through `u` (stores at 0 from the
 pointer, the original's at 0x45C from the bike): address forms, not
@@ -220,7 +220,7 @@ the motor: CSE merges the loads (26 aligned; 36 with the reload).
 
 ## Group 2n, wave 4
 
-`func_80031500` (252 aligned): the clamp of `y` by the motor's `m_110`.
+`MotoTurn` (252 aligned): the clamp of `y` by the motor's `m_110`.
 The original reads `m_110` again with `lh`, negates it into the result
 first, and branches with the bound in the delay slot. Written lower
 bound first (`c = -lim; if (y >= c) { ... }`, with the bound in a local
@@ -230,7 +230,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 
 ## Group 2o, wave 4
 
-- `func_80031500`: 252 -> 244 aligned. The last clamp reads its bound
+- `MotoTurn`: 252 -> 244 aligned. The last clamp reads its bound
   through `b->m_motor` again (`CLAMP16(y, -b->m_motor->m_110,
   b->m_motor->m_110)`): it is then loaded again with `lh` at the clamp,
   as the original, where `m->m_110` reused the hoisted `lhu`. The bound
@@ -239,7 +239,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 
 ### Second batch
 
-- `func_80031500`: 244 -> 241 aligned, `VecPerpY` called through a
+- `MotoTurn`: 244 -> 241 aligned, `VecPerpY` called through a
   `void` alias (`func_80022D20_void`; chunk_08 defines it returning its
   output, and this call doesn't use it). Found with `tools/sweep.py ret`.
   `dowhile` and `swap` sweeps after it find nothing better.

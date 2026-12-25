@@ -20,9 +20,9 @@ int func_80063A04(CobjetMotoHumain *b);
 int func_80063A30(CobjetMotoHumain *b);
 extern int gGameTrack;
 int abs(int x);
-void func_80026164(CobjetMotoHumain *b, int a, int c);
+void MotoImpactSpin(CobjetMotoHumain *b, int a, int c);
 
-void func_8002F4E4(CobjetMotoHumain *b);
+void MotoSuspensionPitch(CobjetMotoHumain *b);
 void func_8002FF34(void);
 void MotoSurfaceGrip(CobjetMotoHumain *b);
 void MotoSteerAnalog(CobjetMotoHumain *b, int x, int f);
@@ -30,11 +30,11 @@ int MotoWobble(CobjetMotoHumain *b);
 void MotoSteerDigital(CobjetMotoHumain *b, int x, int f);
 void func_8002FBA4(CobjetMotoHumain *b);
 void MotoPitchStep(CobjetMotoHumain *b);
-void func_8003031C(CobjetMotoHumain *b);
-void func_80030AB0(CobjetMotoHumain *b, Vector3 *p, int f);
+void MotoLimitStep(CobjetMotoHumain *b);
+void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f);
 void MotoSetFrameTime(CobjetMotoHumain *b, short v);
-int func_80030CF0(CobjetMotoHumain *b);
-void func_80030CFC(CobjetMotoHumain *b);
+int MotoOffRoad(CobjetMotoHumain *b);
+void MotoTurnReset(CobjetMotoHumain *b);
 }
 
 // The rider's model: its parts' angles and the body's offset
@@ -56,7 +56,7 @@ struct Rider15 {
 };
 
 extern "C" {
-void func_80030644(CobjetMotoHumain *b, Rider15 *r, int draw);
+void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw);
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 }
 
@@ -117,7 +117,7 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
  * between the wheels; each wheel on the ground pushes its spring (its
  * stiffness and damping, raised by the tuning entry) into the forces at
  * 0x318 and 0x30C. */
-void func_8002F4E4(CobjetMotoHumain *b) {
+void MotoSuspensionPitch(CobjetMotoHumain *b) {
     Motor *m = b->m_motor;
     int c, d, g, w, t, k, f, x;
     int ka, kd;
@@ -234,7 +234,7 @@ void func_8002F4E4(CobjetMotoHumain *b) {
     b->m_30C.vx += MULSHIFT(f, (int)b->m_motor->m_14E, 24);
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", func_8002F4E4);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", MotoSuspensionPitch);
 #endif
 
 // The lean state at 0x48C (0 to 3) for the frame and the target each state sets at 0x498: the
@@ -426,7 +426,7 @@ void MotoPitchStep(CobjetMotoHumain *b) {
     }
 }
 
-void func_8003031C(CobjetMotoHumain *b) {
+void MotoLimitStep(CobjetMotoHumain *b) {
     if (gRace->m_race->m_10->m_state != 6 && b->m_58 && b->m_nextState->m_onGround &&
         b->m_speed > 0x1000) {
         Vector3 d, e, f;
@@ -527,7 +527,7 @@ void MotoSurfaceGrip(CobjetMotoHumain *b) {
 // before the motor's read, and the roll's -m_3FC negated after its load (so it's loaded
 // before m_100): 20 to 15 aligned (246 by position: the motor's copy, the one instruction
 // missing, shifts the rest).
-void func_80030644(CobjetMotoHumain *b, Rider15 *r, int draw) {
+void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
     MotoState *m = b->m_nextState;
     Motor *mo;
     int f = m->m_frontTravel;
@@ -649,7 +649,7 @@ void func_80030644(CobjetMotoHumain *b, Rider15 *r, int draw) {
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", func_80030644);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_15", MotoPoseParts);
 #endif
 
 // The bike's speed (0x29C)
@@ -657,7 +657,7 @@ static inline int Speed15(CobjetMotoHumain *b) {
     return b->m_speed;
 }
 
-void func_80030AB0(CobjetMotoHumain *b, Vector3 *p, int f) {
+void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f) {
     int old = Speed15(b);
     Vector3 u, v;
     int d;
@@ -673,7 +673,7 @@ void func_80030AB0(CobjetMotoHumain *b, Vector3 *p, int f) {
     VecCopyL(&b->m_pos, &b->m_state->m_pos);
     VecShr(&b->m_pos, 5);
     SetTrans(b->m_34, &b->m_pos);
-    func_80026164(b, 0, 1);
+    MotoImpactSpin(b, 0, 1);
     old -= Speed15(b);
     b->m_5B = 1;
     d = abs(old) / 8 * 255 / 4096;
@@ -698,11 +698,11 @@ void MotoSetFrameTime(CobjetMotoHumain *b, short v) {
     b->m_dt2 = (b->m_frameMs << 13) / 1000;
 }
 
-int func_80030CF0(CobjetMotoHumain *b) {
+int MotoOffRoad(CobjetMotoHumain *b) {
     return b->m_14F != 0;
 }
 
-void func_80030CFC(CobjetMotoHumain *b) {
+void MotoTurnReset(CobjetMotoHumain *b) {
     VecCopyL(&b->m_45C, &b->m_330);
     b->m_45C.vy = 0;
     VecSetLength64(&b->m_45C, 0x1A);

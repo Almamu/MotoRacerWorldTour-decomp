@@ -375,7 +375,7 @@ glabel MotoGroundContacts
     /* 1A684 8002BE74 4C02828E */  lw         $v0, 0x24C($s4)
     /* 1A688 8002BE78 D800A727 */  addiu      $a3, $sp, 0xD8
     /* 1A68C 8002BE7C 1400B1AF */  sw         $s1, 0x14($sp)
-    /* 1A690 8002BE80 00AE000C */  jal        func_8002B800
+    /* 1A690 8002BE80 00AE000C */  jal        MotoGroundAt
     /* 1A694 8002BE84 1000A2AF */   sw        $v0, 0x10($sp)
     /* 1A698 8002BE88 1F004010 */  beqz       $v0, .L8002BF08
     /* 1A69C 8002BE8C 1800B027 */   addiu     $s0, $sp, 0x18

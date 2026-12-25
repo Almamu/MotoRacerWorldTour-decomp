@@ -294,7 +294,7 @@ extern Trick39 D_800C72C0[];
 extern char D_800C7638[];
 void func_80060980(Obj39 *o, u8 *p);
 void func_80022CCC(int *p, int v);
-void func_80026450(Def39 *d, void *v);
+void MotoCrash(Def39 *d, void *v);
 void func_800673CC(Def39 *d);
 void func_80083D40(void *h, int i, int k);
 void func_80083E14(void *h, int i, int a, int t, int v);
@@ -1003,7 +1003,7 @@ void func_80060980(Obj39 *o, u8 *p) {
         o->m_187 = 0;
         v = d->m_11C;
         if (d->m_59) {
-            func_80026450(d, 0);
+            MotoCrash(d, 0);
         } else {
             func_800673CC(d);
         }
@@ -1051,7 +1051,7 @@ void func_80060980(Obj39 *o, u8 *p) {
                 d = o->m_30;
                 o->m_187 = 0;
                 if (d->m_59) {
-                    func_80026450(d, 0);
+                    MotoCrash(d, 0);
                 } else {
                     func_800673CC(d);
                 }

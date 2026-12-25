@@ -299,7 +299,7 @@ void MotoSetMotor(CobjetMotoHumain *b);
 void MotoHumainDelete(CobjetMotoHumain *b, int flags) __asm__("_._16CobjetMotoHumain");
 void MotoPlace(CobjetMotoHumain *b);
 void MotoStateClear(CobjetMotoHumain *b, MotoState *m);
-void func_80024C90(CobjetMotoHumain *b);
+void MotoSaveWheelColl(CobjetMotoHumain *b);
 void MotoYawFromHeading(CobjetMotoHumain *b);
 void MotoFrameEnd(CobjetMotoHumain *b);
 void MotoGravity(CobjetMotoHumain *b);

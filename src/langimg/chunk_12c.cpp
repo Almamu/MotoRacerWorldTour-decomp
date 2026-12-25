@@ -19,20 +19,20 @@ void MotoGroundDrag(CobjetMotoHumain *b);
 void func_8002A260(void);
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 int abs(int x);
-void func_8002A268(CobjetMotoHumain *b, Vector3 *v);
+void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v);
 void MotoMove(CobjetMotoHumain *b);
-void func_8002A7A0(CobjetMotoHumain *b, int steer, int f);
+void MotoAirPitch(CobjetMotoHumain *b, int steer, int f);
 void MotoSprings(CobjetMotoHumain *b);
 void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
 extern int gGameMode;
 extern int D_800D5F30;
 void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *m);
-void func_8002A394(CobjetMotoHumain *b);
+void MotoSteer(CobjetMotoHumain *b);
 void MotoResetSuspension(CobjetMotoHumain *b);
 void MotoGroundForce(CobjetMotoHumain *b);
 void MotoSteerAnalog(CobjetMotoHumain *b);
 void MotoSteerDigital(CobjetMotoHumain *b);
-void func_80031500(CobjetMotoHumain *b);
+void MotoTurn(CobjetMotoHumain *b);
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, MotoMove's last
 // copy gets its registers swapped.
@@ -63,7 +63,7 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 void func_8002A260(void) {
 }
 
-void func_8002A268(CobjetMotoHumain *b, Vector3 *v) {
+void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v) {
     int ok = b->m_58 != 1;
 
     if (b->m_speed > 0x1000) {
@@ -91,14 +91,14 @@ void func_8002A268(CobjetMotoHumain *b, Vector3 *v) {
     }
 }
 
-void func_8002A394(CobjetMotoHumain *b) {
+void MotoSteer(CobjetMotoHumain *b) {
     b->m_3AC = 0;
     if (b->m_motor->m_20 & 2) {
         MotoSteerAnalog(b);
     } else {
         MotoSteerDigital(b);
     }
-    func_80031500(b);
+    MotoTurn(b);
 }
 
 void MotoMove(CobjetMotoHumain *b) {
@@ -113,7 +113,7 @@ void MotoMove(CobjetMotoHumain *b) {
     v.vy = v.vy / 10 * b->m_frameMs / 100;
     v.vz = v.vz / 10 * b->m_frameMs / 100;
     if (!b->m_40D) {
-        func_8002A268(b, &v);
+        MotoTurnMove(b, &v);
     }
     if (b->m_speed > 0x2000) {
         VecCopyL(&b->m_moveDir, &v);
@@ -150,7 +150,7 @@ void MotoMove(CobjetMotoHumain *b) {
 // The steering's step for state 6: the scaled difference and its share
 // of the input in one variable (g), added to the angle at 0x3B0 as it
 // is stored.
-void func_8002A7A0(CobjetMotoHumain *b, int steer, int f) {
+void MotoAirPitch(CobjetMotoHumain *b, int steer, int f) {
     MotoState *m = b->m_state;
     int i;
 

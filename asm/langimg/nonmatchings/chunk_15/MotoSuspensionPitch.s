@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_8002F4E4, 0x6C0
+nonmatching MotoSuspensionPitch, 0x6C0
 
-glabel func_8002F4E4
+glabel MotoSuspensionPitch
     /* 1DCF4 8002F4E4 F8FFBD27 */  addiu      $sp, $sp, -0x8
     /* 1DCF8 8002F4E8 21488000 */  addu       $t1, $a0, $zero
     /* 1DCFC 8002F4EC 0400B1AF */  sw         $s1, 0x4($sp)
@@ -471,4 +471,4 @@ glabel func_8002F4E4
     /* 1E3A8 8002FB98 0000B08F */  lw         $s0, 0x0($sp)
     /* 1E3AC 8002FB9C 0800E003 */  jr         $ra
     /* 1E3B0 8002FBA0 0800BD27 */   addiu     $sp, $sp, 0x8
-endlabel func_8002F4E4
+endlabel MotoSuspensionPitch

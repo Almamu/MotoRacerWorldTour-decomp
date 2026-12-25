@@ -17,14 +17,14 @@ int func_8006BBC4(AnimChan *c, int dt);
 int abs(int x);
 int func_80032A14(CobjetMotoHumain *b);
 int MotoWobble(CobjetMotoHumain *b);
-void func_80031500(CobjetMotoHumain *b);
+void MotoTurn(CobjetMotoHumain *b);
 Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
 void VecTurnSide(Vector3 *v, int shift, int a, int b);
 void VecScaleToLength(Vector3 *v, int len, int shift);
-void func_80033280(CobjetMotoHumain *b);
+void MotoTyreWear(CobjetMotoHumain *b);
 void MotoPlaceAt(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r);
-int func_800334B0(CobjetMotoHumain *b);
-void func_800334E8(CobjetMotoHumain *b, CobjetMotoHumain *s);
+int MotoShouldShiftUp(CobjetMotoHumain *b);
+void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s);
 }
 
 static inline void VecCopyL(Vector3 *d, Vector3 *s) {
@@ -85,7 +85,7 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
  * and the motor's tables. */
 void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
-void func_80031500(CobjetMotoHumain *b) {
+void MotoTurn(CobjetMotoHumain *b) {
     int t = b->m_speed / (b->m_topSpeed / 4096);
     int r = t < 0 ? 0 : (t > 0x1000 ? 0x1000 : t);
     int snd;
@@ -493,7 +493,7 @@ void func_80031500(CobjetMotoHumain *b) {
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", func_80031500);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", MotoTurn);
 #endif
 
 #ifdef NON_MATCHING
@@ -727,7 +727,7 @@ int func_80032A14(CobjetMotoHumain *b) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_16", func_80032A14);
 #endif
 
-void func_80033280(CobjetMotoHumain *b) {
+void MotoTyreWear(CobjetMotoHumain *b) {
     if (!b->m_58 && b->m_motor->m_16C && b->m_speed > 0x3000) {
         int t = b->m_504 += b->m_frameMs;
         int k = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_09;
@@ -773,14 +773,14 @@ void MotoPlaceAt(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r) {
     b->m_2F0 = 0x1000;
 }
 
-int func_800334B0(CobjetMotoHumain *b) {
+int MotoShouldShiftUp(CobjetMotoHumain *b) {
     if (b->m_58 == 3) {
         return 0;
     }
     return b->m_speed > b->m_motor->m_upshift[b->m_gear];
 }
 
-void func_800334E8(CobjetMotoHumain *b, CobjetMotoHumain *s) {
+void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s) {
     SVECTOR r, a;
 
     VecCopyL(&b->m_pos, &s->m_pos);

@@ -154,7 +154,7 @@ null) matches, written for the first time: the speed along the line
 between them computed by dot products, traded, halved when either is
 fast, cut by a factor from the race's kind (`MULSHIFT`, 0xAAA or 0xE00),
 at least 0x2000 for the faster, pushed along the line and applied by
-`func_80067230` or `func_80030AB0` by the model's kind. From the first
+`func_80067230` or `MotoSetHitVelocity` by the model's kind. From the first
 draft (298 off):
 - copies: `VecCopyL40` for the ones whose loads go to `$v0`-`$a3`, plain
   struct assignments for the three through `$t2`-`$t5` (92 to 89);

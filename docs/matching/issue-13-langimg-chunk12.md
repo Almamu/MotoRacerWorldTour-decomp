@@ -21,10 +21,10 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 | `MotoSlipstream` | matches | slowing behind another bike (recursive, once, the other way round): the second dot product through `abs()` (wave 4) |
 | `MotoGroundDrag` | matches | the bike's drag on the ground (rolling, slip, grip by the motor's kind) (chunk_12b, wave 4 group 1f) |
 | `func_8002A260` | matches | empty |
-| `func_8002A268` | matches | a push sideways, scaled by `m_3AC` |
-| `func_8002A394` | matches | one of two setups by the motor's flags, then a third call |
+| `MotoTurnMove` | matches | a push sideways, scaled by `m_3AC` |
+| `MotoSteer` | matches | one of two setups by the motor's flags, then a third call |
 | `MotoMove` | matches | the speed's vector scaled and passed to the motions |
-| `func_8002A7A0` | matches | the lean from the steering, wrapped within the motor's limit: the step's product and quotient in `g`, added as it is stored (group 1t) |
+| `MotoAirPitch` | matches | the lean from the steering, wrapped within the motor's limit: the step's product and quotient in `g`, added as it is stored (group 1t) |
 | `MotoSprings` | matches | the springs: the bike's kind read again before each test, gcse's partial redundancy keeping one load (group 1ag) |
 | `MotoSuspensionTravel` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
 | `MotoGroundForce` | matches | the slope's pull (group 1n) |
@@ -33,8 +33,8 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 The bike's header gained its position (0x64), its velocity (0x11C) and
 the fields these read; `m_59` is signed (`lb`).
 
-Fourth pass: `MotoMove` and `func_8002A7A0` written and parked. For
-`func_8002A7A0` the shapes that mattered were the builtin `abs` (a copy,
+Fourth pass: `MotoMove` and `MotoAirPitch` written and parked. For
+`MotoAirPitch` the shapes that mattered were the builtin `abs` (a copy,
 then `negu`), the target picked with `g = 0; if (steer > 0) ... else if
 (steer < 0) ...` (a ternary became `sra`/`andi`), the clamp into a
 temporary laid out with its `else` first, and the two wrap loops written as
@@ -49,7 +49,7 @@ The definition returns its first argument, and declared so (as in
 through `VecSubToV`, a `void` declaration of the same symbol
 (`__asm__("VecSubTo")`), so the header and the definition stay as
 they are. The same for `VecPerpY`, which only this file calls,
-declared `void` here: `func_8002A268` went from 31 off to 24.
+declared `void` here: `MotoTurnMove` went from 31 off to 24.
 
 ## Sixth pass
 
@@ -64,7 +64,7 @@ short at 0x4FA.
 
 ## Near-misses pass
 
-- `func_8002A268` matches, from 24 off: the length's absolute value through
+- `MotoTurnMove` matches, from 24 off: the length's absolute value through
   `abs()` (it branches on the variable itself, as the original), where the
   `IABS` macro copied it first, and the vector copied back with
   `VecCopyL` (all three loads first) instead of a struct assignment.
@@ -96,12 +96,12 @@ Written `if (t < 0) t = -t;`, GCC copied the call's result out of `$v0`
 before negating it, which moved every instruction after it by one; the
 builtin negates it in place, as the original.
 
-`func_8002A7A0`: the permuter put the product `g * a` in an inline
+`MotoAirPitch`: the permuter put the product `g * a` in an inline
 (`a = Mul(g, a)`), which gives the original's `mult` operand order; the
 count stays at 13 (the abs value and the lean in each other's registers),
 so it isn't kept.
 
-## Wave 4, group 1b: `func_8002A7A0`
+## Wave 4, group 1b: `MotoAirPitch`
 
 13 to 12 off with two permuter finds: the step's quotient into `g` and the
 new angle into `a` before the store (`g = a / 127; b->m_43D = 0; a = c +
@@ -167,7 +167,7 @@ From 32 off (registers only) in two steps:
   kind 1's first branch, `$t0` in the second, `$a0` in the other kinds',
   `$v0` in the ramp's blend. Block-local pointers in each (27 to 0).
 
-## Wave 9, group 1m: `func_8002A7A0` (still 12)
+## Wave 9, group 1m: `MotoAirPitch` (still 12)
 
 `tools/regprio.py` shows why the input's magnitude (`a`, abs) and the
 angle (`c`) are swapped: `a` (9 refs, live 25) outranks `c` (3 refs, live
@@ -239,7 +239,7 @@ On top of that, a signed copy `sk` in the outer `if` and the `== 2` test
 (57), in all three tests (44), as an `s8` (54), `kind` as an `int` (52)
 and `m` loaded before `kind` (42) were no better.
 
-## Group 1r: `func_8002A7A0` (still 12)
+## Group 1r: `MotoAirPitch` (still 12)
 
 The product into a new variable (`p = g * a; g = p / 127;`), the angle
 read first, through an inline accessor, `g -= c; g /= 32;`, and a grid of
@@ -252,7 +252,7 @@ longer life, past the division; the angle then takes `$a1` for `$v1`,
 with the quotient's sign in `$v1`. Not kept (a workaround that doesn't
 match).
 
-## Group 1s: `func_8002A7A0` (still 12)
+## Group 1s: `MotoAirPitch` (still 12)
 
 Why the angle can't have `$v1` (dumps from `tools/regprio.py --keep`):
 the quotient's sign (`sra 31` of the product) is a pseudo local to the
@@ -270,7 +270,7 @@ product is local and the `mult` has the original's operand order (`g`,
 dead-zone test and the product on `abs(steer)` twice, the tail's clamp
 `e` sharing `a`'s variable (22), and single flags.
 
-## Group 1t: `func_8002A7A0` matches
+## Group 1t: `MotoAirPitch` matches
 
 The product, its quotient and the difference are one variable, the sum
 not stored in a variable at all:

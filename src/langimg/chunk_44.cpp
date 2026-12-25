@@ -45,7 +45,7 @@ struct Ply44 {
     u8 m_18A[0x6];
     Shk44 m_190;
 };
-int func_80030CF0(CobjetMotoHumain *b);
+int MotoOffRoad(CobjetMotoHumain *b);
 // ui.h's ADD_PRIM_E: links packet p in at ordering table entry ot (lwl/swl on the links' 3
 // bytes), as a statement expression (HudFeedDraw's link registers need it)
 #define ADD_PRIM44_E(ot, p) \
@@ -372,7 +372,7 @@ void RumbleUpdate(Rumble *st, int i, RaceEntry *e) {
         st->m_since[i] = 0;
     }
     b = PLY44(e)->m_30;
-    if (func_80030CF0(b)) {
+    if (MotoOffRoad(b)) {
         if (b->m_10C > 0x5000) {
             gRumblePattern[i] = b->m_10C / 81920 + 1;
             gRumblePattern[i] = gRumblePattern[i] < 0   ? 0

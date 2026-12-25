@@ -45,11 +45,11 @@ extern char D_800D4798; // the sign, then the text
 extern char D_800C4D4C[];
 extern char D_800C4D54[];
 
-void func_8002D700(CobjetMotoHumain *b, int v);
-void func_8002D870(CobjetMotoHumain *b, int a1, int a2);
+void MotoShowLandingSpeed(CobjetMotoHumain *b, int v);
+void MotoLanding(CobjetMotoHumain *b, int a1, int a2);
 void MotoUpdateSpeed(CobjetMotoHumain *b);
-int func_8002CED4(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f);
-int func_8002D1EC(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
+int MotoFollowGround(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f);
+int MotoFollowGround1(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
 void func_8002D3C0(CobjetMotoHumain *b, int a, int c);
 int func_80063A04(CobjetMotoHumain *b);
 int func_80063A30(CobjetMotoHumain *b);
@@ -58,10 +58,10 @@ extern int D_800D5F30;
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 void MotoSetForwardSpeed(CobjetMotoHumain *b, int v);
 void func_8002E7EC(CobjetMotoHumain *b);
-void func_8002E85C(CobjetMotoHumain *b, Vector3 *a, Vector3 *c);
+void MotoGroundAxes(CobjetMotoHumain *b, Vector3 *a, Vector3 *c);
 void func_8002E984(CobjetMotoHumain *b, int *p, int k);
 void MotoVelocityStep(CobjetMotoHumain *b);
-void func_8002F328(CobjetMotoHumain *b);
+void MotoAccelPitch(CobjetMotoHumain *b);
 }
 
 static inline void VecCopyL(Vector3 *d, Vector3 *s) {
@@ -85,7 +85,7 @@ static inline int DeadZone14(int x) {
     return x < -1310 ? x : x < 1311 ? 0 : x;
 }
 
-void func_8002D700(CobjetMotoHumain *b, int v) {
+void MotoShowLandingSpeed(CobjetMotoHumain *b, int v) {
     CModuleMr3 *g = gRace;
     int k = b->m_43;
 
@@ -134,7 +134,7 @@ static inline void SVecZero(SVECTOR *v) {
  * fall's slope at 0x50C, the shake at 0x5E), whether it crashes (0x187
  * of its owner: -1 or -2), the lean at 0x42A from the landing's slope,
  * then func_8002D3C0, and on the ground the suspension's grip handed to
- * func_8002CED4 (on both wheels) or func_8002D1EC (on one). The wheels'
+ * MotoFollowGround (on both wheels) or MotoFollowGround1 (on one). The wheels'
  * fractions: the first in a variable of its own (q, so that it stays
  * local to the block) and each divisor in its own (t, u). The m_58 == 2
  * test's constant is a local set just before the velocity's address
@@ -146,8 +146,8 @@ static inline void SVecZero(SVECTOR *v) {
  * address is taken after the call (an inline's parameter would be
  * computed before it and kept in $s0), with an unused vector before it
  * so that it lands at 0x40, past the 0x30 the argument copy for
- * func_8002D1EC takes again. */
-void func_8002D870(CobjetMotoHumain *b, int a1, int a2) {
+ * MotoFollowGround1 takes again. */
+void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
     Vector3 n;
     MotoState *m, *m2;
     Motor *mo;
@@ -398,7 +398,7 @@ done:
                 h = 0xAAA;
             }
             f = h < 0 ? 0 : h > 0x1000 ? 0x1000 : h;
-            if (func_8002CED4(b, v, n, f, 0)) {
+            if (MotoFollowGround(b, v, n, f, 0)) {
                 MotoUpdateSpeed(b);
             }
             if (b->m_434 < 400 && !b->m_54->m_187) {
@@ -412,12 +412,12 @@ done:
                 if (a <= 0) {
                     t = b->m_speed * -a / 4096;
                     if (t >= 2) {
-                        func_8002D700((CobjetMotoHumain *)b->m_54, t);
+                        MotoShowLandingSpeed((CobjetMotoHumain *)b->m_54, t);
                     }
                 } else {
                     t = b->m_speed * a / 4096;
                     if (t >= 3) {
-                        func_8002D700((CobjetMotoHumain *)b->m_54, -t);
+                        MotoShowLandingSpeed((CobjetMotoHumain *)b->m_54, -t);
                     }
                 }
                 if (b->m_42A) {
@@ -439,7 +439,7 @@ done:
             } else {
                 VecCopyL(&n, q);
             }
-            if (func_8002D1EC(b, v, n)) {
+            if (MotoFollowGround1(b, v, n)) {
                 MotoUpdateSpeed(b);
             }
         }
@@ -516,7 +516,7 @@ void func_8002E7EC(CobjetMotoHumain *b) {
     }
 }
 
-void func_8002E85C(CobjetMotoHumain *b, Vector3 *a, Vector3 *c) {
+void MotoGroundAxes(CobjetMotoHumain *b, Vector3 *a, Vector3 *c) {
     if ((u32)((u8)b->m_58 - 1) < 2) {
         Vector3 h, u, w;
         Vector3 *pw = &w;
@@ -587,7 +587,7 @@ void func_8002E984(CobjetMotoHumain *b, int *p, int k) {
 /* The bike's velocity (0x2A0) stepped: the force at 0x2F4 added (scaled
  * by the motor's value at 0x148 and the mass at 0x298). In the air only
  * the speed is brought down by the drag at 0x308; on the ground the
- * velocity is split along the two ground axes (func_8002E85C) and the
+ * velocity is split along the two ground axes (MotoGroundAxes) and the
  * normal, each part brought towards 0 by the drag at 0x300/0x308 and
  * capped, the grip at 0x3AC turning some of each part along the others,
  * and the parts added back together. Then the change from the last step
@@ -627,7 +627,7 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
 
         VecZero(&a);
         VecZero(&c);
-        func_8002E85C(b, &a, &c);
+        MotoGroundAxes(b, &a, &c);
         da = VecDotShift(v, &a, 26);
         pa = a;
         VecMulShift(&pa, da, 26);
@@ -736,7 +736,7 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
     VecCopyL(&b->m_2AC, &b->m_velocity);
 }
 
-void func_8002F328(CobjetMotoHumain *b) {
+void MotoAccelPitch(CobjetMotoHumain *b) {
     if (b->m_state->m_onGround) {
         int f = b->m_accel;
         int o = f;

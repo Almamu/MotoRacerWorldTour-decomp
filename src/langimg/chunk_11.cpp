@@ -11,10 +11,10 @@
 
 extern "C" {
 void MotoAirDrag(CobjetMotoHumain *b);
-void func_80027EE0(CobjetMotoHumain *b);
+void MotoControlsStep(CobjetMotoHumain *b);
 extern int gGameMode;
 extern int D_800D5F30;
-void func_80029248(CobjetMotoHumain *b, int x, int y);
+void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y);
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 int MotoWheelSpeedAt(CobjetMotoHumain *b, int x);
 int MotoShiftUp(CobjetMotoHumain *b);
@@ -268,7 +268,7 @@ void MotoSpeedTimers(CobjetMotoHumain *b) {
 /* The frame's ground and clutch flags from the motion, and m_2E4 (a
  * temperature-like value, 0x333 to 0x1000) raised by the engine near its
  * top speed and lowered with time. */
-void func_80027EE0(CobjetMotoHumain *b) {
+void MotoControlsStep(CobjetMotoHumain *b) {
     int d;
 
     b->m_2DC = b->m_throttleHeld;
@@ -406,7 +406,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
         MotoSpeedTimers(b);
     }
     if (b->m_58 == 3) {
-        func_80029248(b, x, y);
+        MotoSimpleDrive(b, x, y);
         return;
     }
     b->m_2D0 += b->m_frameMs;
@@ -725,7 +725,7 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
 
 /* The engine's force: on the ground, along the heading on the ground's
  * plane, less as the speed nears the top; otherwise the motor's lift. */
-void func_80029248(CobjetMotoHumain *b, int x, int y) {
+void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y) {
     int f = 0;
     Vector3 dir, n;
 

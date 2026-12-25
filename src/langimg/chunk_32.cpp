@@ -226,7 +226,7 @@ void func_80084D58(void);
 void func_80052720_o(CModuleMr3 *o) __asm__("func_80052720");
 int SeqSetStart(List32 *l, Node32 *n, int a, int b, int c);
 void MotoPlaceAt(Body32 *a, Vector3 *b, Tag32 *c);
-void func_800334E8(Body32 *a, Body32 *b, CModuleMr3 *o);
+void MotoPlaceFrom(Body32 *a, Body32 *b, CModuleMr3 *o);
 void func_800536F4(CModuleMr3 *o, int i, Spr32 *s);
 void func_80053738(CModuleMr3 *o, int i);
 void func_800537FC(CModuleMr3 *o, int i, Bike32 *b);
@@ -541,7 +541,7 @@ int func_80051DC4(Seq32 *s, CModuleMr3 *o) {
             old = b->m_30;
             b->m_30 = n;
             n->m_54 = b;
-            func_800334E8(n, old, o);
+            MotoPlaceFrom(n, old, o);
             break;
         }
         case 5:

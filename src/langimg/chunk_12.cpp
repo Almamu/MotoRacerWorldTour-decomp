@@ -15,20 +15,20 @@ void MotoGroundDrag(CobjetMotoHumain *b);
 void func_8002A260(void);
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 int abs(int x);
-void func_8002A268(CobjetMotoHumain *b, Vector3 *v);
+void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v);
 void MotoMove(CobjetMotoHumain *b);
-void func_8002A7A0(CobjetMotoHumain *b, int steer, int f);
+void MotoAirPitch(CobjetMotoHumain *b, int steer, int f);
 void MotoSprings(CobjetMotoHumain *b);
 void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
 extern int gGameMode;
 extern int D_800D5F30;
 void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *m);
-void func_8002A394(CobjetMotoHumain *b);
+void MotoSteer(CobjetMotoHumain *b);
 void MotoResetSuspension(CobjetMotoHumain *b);
 void MotoGroundForce(CobjetMotoHumain *b);
 void MotoSteerAnalog(CobjetMotoHumain *b);
 void MotoSteerDigital(CobjetMotoHumain *b);
-void func_80031500(CobjetMotoHumain *b);
+void MotoTurn(CobjetMotoHumain *b);
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, MotoMove's last
 // copy gets its registers swapped.
