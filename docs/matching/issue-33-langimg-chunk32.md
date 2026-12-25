@@ -384,3 +384,10 @@ position.
 - `func_80051EA4`'s `do { } while (0)` in the case-9 search: without it the node and its flags
   word swap `$a0`/`$v1` (6 off); the flags in a local, the test as `&&`/`else goto`, split in
   two `if`s: 6 off; the search as a `for`/`while` loop: 105 off. Kept.
+
+## Group 3ah (permuter)
+
+`func_8005215C` (12 aligned): 35 min (`-j1`), 18.1k iterations, base
+score 1040, best 960. The 960 reads `o->m_378` into a local before the
+second HUD block (14 aligned); the 1020 reads `o->m_484` into a local
+before its test (15). Both worse on our count.

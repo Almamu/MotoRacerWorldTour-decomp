@@ -315,3 +315,17 @@ declaration, which generates no code:
 `#define PMCALL40(a, m) { extern int perm40a __asm__("perm40a"); ((a)->*(a)->m_2C)(m); }`
 (the same 4 off as the parked C). 30 min (`-j1`), 16.1k iterations,
 nothing beat the base (score 40).
+
+## Group 3ah
+
+- `func_800618BC` (4 aligned, unchanged): the draw block's colour, `0x9E`
+  and `D_800CC2A8[0]` each inline, in a fresh local or in a variable dead
+  there (`kind`, `on`, `mode`, `sel`, `x`, `f`, `draw`), both orders of
+  the two sets: 1179 variants (`-j1`), none better. The only other
+  writer of the same sprite (chunk_17's `func_8003442C`) is parked too.
+- `func_80062098` (9 aligned): permuter 35 min (`-j1`), 19.5k iterations,
+  base score 500, best 170. The 170 adds a second `p->m_2FD = 0;` before
+  the position's copy into `m_278` (an extra `sb`, 210 instructions:
+  invalid). It does give the copy's registers (4 aligned), so the
+  difference there is what holds `$v0` at the copy. The 315 and 330
+  finds were not looked at further (above the 170).

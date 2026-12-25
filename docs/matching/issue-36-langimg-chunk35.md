@@ -452,3 +452,23 @@ Greedy sweeps on `func_800574EC` (2) and `func_80057814` (28): nothing better.
 - `func_800574EC` (2 aligned): an earlier run was stopped after about 240
   iterations. Rerun for 35 min: 25.2k iterations, nothing beat the base
   (score 140).
+
+## Group 3ah (assignment sweeps)
+
+- `func_800583BC` (1 aligned, unchanged). Two exhaustive sweeps of
+  variable assignment (`tools/sweep.py edits`, `-j1`): the engine case's
+  three values (the table's id, the rand result, the pitch) in every
+  assignment to a fresh local or a variable dead there (`s`, `g`, `v`,
+  `top`, `dr`, `rev`, `f`, `kind`), the rand result inline or in its own
+  statement: 666 variants; the engine block's four values (the clamped
+  revs, the top, the gap, the volume) over the same variables, every
+  assignment their lives allow: 1259 variants. None better: the
+  registers already match, and the swap is sched2's tie (Group 3v).
+- `func_800574EC` (2 aligned, unchanged). The restart's two clearing
+  loops, every way of holding their values: the first loop through `tt`,
+  direct or a run pointer; the pair's address as `row[j]`, a pointer to
+  `&m_1A8[n][j]` or `m_1A8[n] + j`, direct, or through an inline taking
+  it; the run in a local or not; the second loop's index `j` or its own;
+  the -1 a literal or a local (216 variants). Also chunk_31's matched
+  `func_8004FE88` form (the race at the row as bytes, `0x1A8` added for
+  the pairs) and six byte-offset spellings: 6 to 19 aligned. None better.

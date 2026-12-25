@@ -4664,6 +4664,13 @@ global alloc's order among values live through the whole loop (the
 camera's position and the counter) or a spill, and no assignment of the
 short-lived values around them moves that. Use it when the registers
 that differ belong to values that could share a variable.
+Nor where the difference is only the order of a few
+instructions with every register already right (chunk_35's
+`func_800583BC`, a sched2 tie), or registers that come from the
+scheduling of loads and stores (chunk_28's `func_8004ADB0`). About 5400
+variants over six functions (group 3ah, written up in their chunks)
+found nothing there. The sweeps are cheap, though (a few minutes per
+thousand at `-j1`), so they are still worth a run before the permuter.
 
 **A load's copy kept by setting its variable again later.** chunk_68's
 `func_800990E8` (and chunk_67's `func_80098F94`) loads each of three

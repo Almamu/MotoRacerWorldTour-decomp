@@ -259,3 +259,13 @@ globals.
 - `func_8006D6C8`'s volatile mask pointer: `a.m_00 = 1; a.m_00 |= 8; a.m_00 |= 0x80;`,
   through a plain `u16 *` or an `Attr46 *`: the first two stores are deleted (26 off). Kept.
 - `func_8006EB54`'s `do { smp = -1; } while (0)`: plain or as the initialiser, 9 off. Kept.
+
+## Group 3ah (permuter, sweep)
+
+`func_8006E144` (13 aligned): 35 min (`-j1`), 23.8k iterations, base
+score 350, best 260. The 260 copies the mode into `sp` for the second
+test, overwriting the speed (invalid); the 345 is `k = vol =
+D_800C8330[g];` with the abs's operands swapped (13, unchanged). From
+the 260's lead, the mode and a copy for the second test in every valid
+pair of variables (`vol`, `k`, `none`, a fresh local), the copy at the
+top or in the arm: 36 variants, all 13.
