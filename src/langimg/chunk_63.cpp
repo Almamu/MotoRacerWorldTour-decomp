@@ -311,14 +311,14 @@ static inline void Tr63(Vec63 *v) {
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.
  *
- * NON_MATCHING: the size and the frame are the original's, 38 of 643
- * instructions differ aligned. Left: the scale's copy and the first product
- * in swapped registers ($t0/$t2: global alloc takes scale first), the
- * scratchpad's base at the top in $t0 for $a1 (and sh, a->m_00 in swapped
- * registers), the first quotient's register (k isn't tied to w * 3, as it's
- * set again later; a fresh local moves the global registers), the packet
- * table's 0x100 stored before D_800C8C70's load, and the depth's last two
- * sums ($v0/$v1 in the original, its second add not tied to z). */
+ * NON_MATCHING: the size and the frame are the original's, 34 of 643
+ * instructions differ aligned. Left: the first product in $t3 for $t0 and
+ * the first quotient in $t0 for $a0 (sh, reused for it, is then global and
+ * takes $t0; the original's is sc's $a0), the scratchpad's base at the top
+ * in $a2 for $a1 (and the spilled values' reload registers), the packet
+ * table's 0x100 stored before D_800C8C70's load, the face loop's 0x09000000
+ * hoisted after the tables' pointers, and the depth's last two sums
+ * ($v0/$v1 in the original, its second add not tied to z). */
 void func_8008F368(Anim63 *a, MATRIX *m) {
     Pt63 *pts;
     int zsf3, zsf4;
@@ -380,15 +380,15 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     scale = sc;
     w = (scale >> 8) * l->m_14;
     d = l->m_1C << 16;
-    // Both quotients before their ctc2s, the second in w (set again, as
-    // the original's: k stays the first's register)
-    k = d / (w * 3);
+    // Both quotients before their ctc2s, the first in sh and the second in
+    // w (both set again: neither is tied to k, which keeps its register)
+    sh = d / (w * 3);
     do {
         s = &sub;
     } while (0);
     bias -= 12;
     w = d / (w * 4);
-    GTE_CTC2(k, 29);
+    GTE_CTC2(sh, 29);
     GTE_CTC2(w, 30);
     GTE_SET_RT_V(m);
     GTE_MTC2(0, 0);
@@ -473,7 +473,9 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                     if (n) {
                         Pt63 *v = pts + pt->m_1C;
                         int *q = (int *)(0x1F800000 + pt->m_1E);
-                        int x0, z0_, x1, z1;
+                        // x1 declared before z0_: their priorities tie,
+                        // and the lower pseudo gets the earlier register
+                        int x0, x1, z0_, z1;
 
                         GTE_LWC2(0, 0, v);
                         GTE_LWC2(1, 4, v);
@@ -491,10 +493,10 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                             v += 3;
                             n--;
                             GTE_RTPT_N();
-                            z0_ = v[0].z;
                             x0 = *(int *)&v[0];
-                            z1 = v[1].z;
+                            z0_ = v[0].z;
                             x1 = *(int *)&v[1];
+                            z1 = v[1].z;
                             {
                                 int fl_;
 

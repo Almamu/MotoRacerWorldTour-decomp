@@ -4101,6 +4101,21 @@ with the quotient in `$a0`; `int h = m << 12; h = (h / a[1]) << 5;
 return (g->m_y >> 8) - h;` ties the quotient to the divisor and leaves
 `q << 5` to take `$a0` (2 off to a match). Reusing a variable that's live
 earlier does the same but moves that variable's register too.
+chunk_63's `func_8008F368` (group 4ag, 36 to 34 aligned): its first
+quotient `d / (w * 3)`, in a dead `sh` (the scale's shift, read in the
+first block) rather than in `k`, which is set again later, moves the
+scale's copy to the original's `$t2`; `k`, `sc`, a fresh local and the
+other dead variables were all worse.
+
+**Equal priorities go to the lower pseudo: declare in the original's
+order.** Global alloc sorts by priority, then by pseudo number, and a
+named variable's pseudo is made at its declaration. Two values loaded
+the same way (references and lengths equal) take registers in the order
+they're declared, whatever their statements' order. chunk_63's
+`func_8008F368` loads a point's four words for the next `mtc2`s as `lw x0;
+lh z0; lw x1; lh z1` with `x1` in `$t0` and `z0` in `$t1`: the loads in
+that order with `int x0, z0_, x1, z1;` gave `z0` the `$t0`; `int x0, x1,
+z0_, z1;` gives the original's (38 to 36 aligned).
 
 **A pointer past a struct's start can be strength reduction's.** When the
 original keeps `f + 8` in a saved register alongside `f` (spilled), and
