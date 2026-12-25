@@ -46,6 +46,22 @@ struct Mr3Pic {
     short m_58;        // how far along, in 4096ths
     short m_5A;        // whose it is (the module's m_C4, chunks 32 and 37)
 };
+// A player's flags (the module's m_488): chunk_30's camera is live while b0 is set, and
+// chunk_32 reads b0-b9
+struct Mr3Flags {
+    u32 b0 : 1;
+    u32 b1 : 1;
+    u32 b2 : 1;
+    u32 b3 : 1;
+    u32 b4 : 1;
+    u32 b5 : 1;
+    u32 b6 : 1;
+    u32 b7 : 1;
+    u32 b8 : 1;
+    u32 b9 : 1;
+    u32 rest : 22;
+};
+
 // The race's steps (at the module's m_498): a word of flags, the step it's at, and the
 // sequences (seq.h) the steps start (chunks 32-39)
 struct Seq;
@@ -128,12 +144,16 @@ struct CModuleMr3 : CModuleKeep {
     int m_420[2];
     int m_428[2];
     int m_430[2];
-    u8 m_438[4];
-    void *m_43C[2];
+    s8 m_438[2]; // by player (chunk_30 counts it down)
+    u8 m_43A[2];
+    void *m_43C[2]; // the players' cameras (chunk_30's Cam30)
     void *m_444[3];
     int m_450;
     int m_454;
-    int m_458, m_45C, m_460, m_464;
+    int m_458;
+    void *m_45C; // chunk_30's camera path (Path30)
+    int m_460;
+    void *m_464; // an array, by player (chunk_30 reads ints)
     u8 m_468[8];
     s8 m_470[2]; // the players' entries (chunk_17)
     u8 m_472[2];
@@ -141,7 +161,7 @@ struct CModuleMr3 : CModuleKeep {
     int m_47C;
     int m_480;
     void *m_484;
-    u32 m_488[2]; // the players' flags (chunk_32's bit-fields)
+    Mr3Flags m_488[2]; // the players' flags
     int m_490;
     int m_494;
     Mr3Step *m_498;

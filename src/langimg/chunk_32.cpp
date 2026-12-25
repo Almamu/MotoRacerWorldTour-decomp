@@ -160,19 +160,6 @@ struct Hud32 {
     } m_98[3];
     s8 m_C8;
 };
-struct Flags32 {
-    u32 b0 : 1;
-    u32 b1 : 1;
-    u32 b2 : 1;
-    u32 b3 : 1;
-    u32 b4 : 1;
-    u32 b5 : 1;
-    u32 b6 : 1;
-    u32 b7 : 1;
-    u32 b8 : 1;
-    u32 b9 : 1;
-    u32 rest : 22;
-};
 // A player's view (the race's 0x43C)
 struct Pl32 {
     u8 m_00[0xF8];
@@ -727,7 +714,7 @@ int func_8005215C(CModuleMr3 *o) {
         int *d4 = o->m_D4;
 
         for (j = 0; j < 2; j++, grp++, d4++) {
-            Flags32 fl = ((Flags32 *)o->m_488)[j];
+            Mr3Flags fl = o->m_488[j];
 
             if (fl.b0) {
                 DisplayVtEntry *e = &gDisplay->m_vt[14];
@@ -889,12 +876,12 @@ void func_80052868(CModuleMr3 *o, Display *s) {
     Vector3 d;
     int depth;
     int j;
-    int n = ((Flags32 *)o->m_488)[0].b0 + ((Flags32 *)o->m_488)[1].b0;
+    int n = o->m_488[0].b0 + o->m_488[1].b0;
 
     Pl32 **pv = (Pl32 **)o->m_43C;
 
     for (j = 0; j < 2; j++, pv++) {
-        if (((Flags32 *)o->m_488)[j].b0 && *pv) {
+        if (o->m_488[j].b0 && *pv) {
             int i;
             Bike32 *b = (Bike32 *)o->m_race->m_entries;
 
@@ -985,7 +972,7 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                 int *pk = o->m_BC;
 
                 for (j = 0; j < 2; j++, pk++) {
-                    if (((Flags32 *)o->m_488)[j].b0) {
+                    if (o->m_488[j].b0) {
                         void *mdl;
 
                         if (key != *pk) {
