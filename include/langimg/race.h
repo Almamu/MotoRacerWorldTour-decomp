@@ -61,30 +61,50 @@ struct RaceEntry {
         } m_bits;
         u8 m_flagBytes[4];
     };
-    u8 m_04[4];
+    u32 m_04; // its time
     short m_08;
-    u8 m_0A[6];
-    int m_10; // its lap's progress (0x1000000 a lap)
-    u8 m_14[0x14];
-    void *m_28; // chunk_38's Ctl38
+    u8 m_0A[2];
+    short m_0C; // its points
+    short m_0E; // points still to add to them (chunk_35)
+    int m_10;   // its lap's progress (0x1000000 a lap)
+    u8 m_14[8];
+    int m_1C;         // how far past the line
+    short m_20, m_22; // its section and point
+    short m_24, m_26; // last frame's
+    void *m_28;       // chunk_38's Ctl38
     void *m_2C;
     RaceEntryX *m_bike;
-    u8 m_34[0xC];
+    int m_34;
+    u8 m_38[4];
+    short m_3C, m_3E;
     s8 m_lap; // its lap (-1 before the start)
-    u8 m_41[2];
-    s8 m_43; // its index in the race
-    u8 m_44[0x143];
+    s8 m_41;  // its place
+    s8 m_42;  // the next gate
+    s8 m_43;  // its index in the race
+    u8 m_44[0x141];
+    s8 m_185;
+    u8 m_186;
     s8 m_187;
     s8 m_188;
     s8 m_189;
-    u8 m_18A[0x17A];
+    s8 m_18A;
+    u8 m_18B[0x179];
     SVECTOR m_304;
-    u8 m_30C[0x1EE];
+    u8 m_30C[0x1A];
+    s8 m_326;
+    s8 m_327;
+    u8 m_328[0xAA];
+    short m_3D2;
+    u8 m_3D4[9];
+    s8 m_3DD;
+    u8 m_3DE[0x11C];
     short m_4FA;
     u8 m_4FC[0x34];
     int m_530; // when its neighbour last changed
     int m_534;
-    u8 m_538[0x2C];
+    int m_538; // its smoke
+    int m_53C;
+    u8 m_540[0x24];
     int m_564;
 };
 // The race's settings (what its m_10 points at)
