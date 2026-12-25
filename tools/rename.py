@@ -55,7 +55,7 @@ checks which spellings count as the symbol (a member access, a cast, an asm
 string, ... but not a longer name or a piece of a mangled one), and renames
 fields in a few files of its own through clangd: a header's struct's, one in
 an anonymous union, and two chunks' structs of the same name (only the one
-asked for changes).
+asked for changes), one of them changed since clangd indexed it.
 """
 import argparse
 import json
@@ -131,7 +131,10 @@ FIELD_FILES = {
     # Two chunks' own L: only b.cpp's is renamed.
     "b.cpp": ("struct L {\n    int m_04;\n};\nint fb(L *l) { return l->m_04; }\n",
               "struct L {\n    int m_x;\n};\nint fb(L *l) { return l->m_x; }\n"),
-    "c.cpp": ("struct L {\n    int m_04;\n};\nint fc(L *l) { return l->m_04; }\n", None),
+    # c.cpp changes after the index is built (as an earlier rename leaves a
+    # file), so clangd refuses the rename until it's opened again.
+    "c.cpp": ("struct L {\n    int m_04;\n};\nint fc(L *l) { return l->m_04; }\n",
+              "struct L {\n    int m_04;\n};\nint fc(L *l) { return 0; }\n"),
 }
 FIELD_ROWS = [("h.h", "H", "m_04", "m_first"), ("h.h", "H", "m_08", "m_word"), ("b.cpp", "L", "m_04", "m_x")]
 
@@ -149,7 +152,9 @@ def field_test():
         write_compdb_at(root, sources, ["-I."])
         clangd = Clangd(root)
         rows = [(str(root / f), s, o, n) for f, s, o, n in FIELD_ROWS]
-        failed = rename_fields(clangd, rows, root, root / "a.cpp", [root])
+        failed = rename_fields(clangd, rows[:2], root, root / "a.cpp", [root])
+        (root / "c.cpp").write_text(FIELD_FILES["c.cpp"][1])
+        failed |= rename_fields(clangd, rows[2:], root, root / "a.cpp", [root])
         clangd.close()
         bad = ["a field rename"] if failed else []
         for name, (text, want) in FIELD_FILES.items():
@@ -457,6 +462,7 @@ def apply_edits(path, edits):
 
 
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.M)
+STALE = re.compile(r"Index results don.t match the content of file (\S+) ")
 
 
 def includes(f, header, dirs, seen=None):
@@ -500,9 +506,20 @@ def rename_fields(clangd, rows, root, index_source, dirs):
             print(f"{file}: no {struct}::{old}")
             failed = True
             continue
-        r = clangd.request("textDocument/rename", {"textDocument": {"uri": uri},
-                                                   "position": {"line": at[0], "character": at[1]},
-                                                   "newName": new})
+        stale = set()
+        while True:
+            r = clangd.request("textDocument/rename", {"textDocument": {"uri": uri},
+                                                       "position": {"line": at[0], "character": at[1]},
+                                                       "newName": new})
+            # A file changed since the index was built (an earlier rename's,
+            # or one left as another struct's): clangd refuses until it's
+            # opened, which indexes it again.
+            m = STALE.search(r.get("error", {}).get("message", ""))
+            if not m or Path(m.group(1)) in stale:
+                break
+            stale.add(Path(m.group(1)))
+            u, _ = clangd.open(Path(m.group(1)))
+            clangd.request("textDocument/documentSymbol", {"textDocument": {"uri": u}})  # once it's parsed
         result = r.get("result")
         if "error" in r or not result:
             print(f"{file}: {struct}::{old}: {r.get('error', 'no edits')}")
