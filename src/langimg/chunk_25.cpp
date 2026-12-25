@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/mr3.h"
 #include "stdarg.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
@@ -71,16 +72,13 @@ struct Items25 {
     int m_2B4;
 };
 
-extern int D_800C873C;
 extern int D_800C4938;
-extern int gModels;
 extern int D_800CBE90;
 extern int D_800CBE94;
 // Declared small so its address is one la (module.h's is an unsized array)
 extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
 void __builtin_delete(void *p);
 void func_8001687C(void);
-void func_80017730(int a);
 void func_800462A4(Items25 *o, int a);
 void func_8004642C(void *p, int a);
 void func_80046408(void *p);
@@ -151,10 +149,10 @@ struct Entry25 {
 struct Def25 {
     char *m_00;
     u8 m_04[0x34];
-    void *m_38;
+    CobjetList *m_38;
 };
 // A scene (chunk_23's Scene)
-struct Scene25 {
+struct Scene {
     u8 m_00[0xA80];
     Def25 *m_A80;
     Def25 *m_A84;
@@ -211,35 +209,6 @@ struct Duel25 {
     int m_04; // the start and end times
     int m_08;
 };
-struct Race25 {
-    u8 m_00[4];
-    int m_04;
-};
-// The race (chunk_23's NamedOwner)
-struct Owner25 {
-    u8 m_00[0x378];
-    Race25 *m_378;
-};
-// The game menu's module (chunk_23's)
-struct Named25 : CModuleKeep {
-    u8 m_84[0x1C];
-    Scene25 *m_A0;
-    u8 m_A4[0x94];
-    Owner25 *m_138;
-    int m_13C;
-    u8 m_140;
-    s8 m_141;
-    u8 m_142[2];
-    int *m_144;
-    union {
-        int m_148;
-        Duel25 *m_148p;
-    };
-    u8 m_14C[4];
-    int m_150;
-    int m_154;
-    int m_158;
-};
 // A slot of the cards' state (D_800D4898's at 0x15B0)
 struct Slot25 {
     s8 m_00;
@@ -280,17 +249,16 @@ char *strcpy(char *d, const char *s);
 int sprintf(char *buf, const char *fmt, ...);
 void qsort(void *b, int n, int size, int (*cmp)(const void *, const void *));
 int func_80043150(const void *a, const void *b);
-Def25 *func_8003CBA0(Scene25 *s, const char *name, int dec);
-Entry25 *func_80017E10(void *l, const char *name, int len);
-Entry25 *func_800401FC(Named25 *o, Def25 *d, Entry25 *e, const char *s, ...);
-Entry25 *func_80040178(Named25 *o, Def25 *d, const char *name, ...);
-Entry25 *func_80040234(Named25 *o, Def25 *d, Entry25 *e, int x);
-Entry25 *func_80040344(Named25 *o, Def25 *d, const char *name, int k);
-void func_8004041C(Named25 *o, Def25 *d, const char *name);
-void func_8004047C(Named25 *o, Def25 *d, const char *name);
+Def25 *func_8003CBA0(Scene *s, const char *name, int dec);
+Entry25 *func_800401FC(CModuleGameMenu *o, Def25 *d, Entry25 *e, const char *s, ...);
+Entry25 *func_80040178(CModuleGameMenu *o, Def25 *d, const char *name, ...);
+Entry25 *func_80040234(CModuleGameMenu *o, Def25 *d, Entry25 *e, int x);
+Entry25 *func_80040344(CModuleGameMenu *o, Def25 *d, const char *name, int k);
+void func_8004041C(CModuleGameMenu *o, Def25 *d, const char *name);
+void func_8004047C(CModuleGameMenu *o, Def25 *d, const char *name);
 void func_8003A760(Def25 *d, Entry25 *e, int id);
-s8 *func_8005C424(Owner25 *w, int x);
-void func_8004316C(Named25 *o, Run25 *r);
+s8 *func_8005C424(CModuleMr3 *w, int x);
+void func_8004316C(CModuleGameMenu *o, Run25 *r);
 }
 
 #ifdef NON_MATCHING
@@ -324,7 +292,7 @@ extern Slot25 D_800D4898s[1] __asm__("D_800D4898");
 /* The results' screens filled in, each by its definition's name: the
  * player's best lap and place, the places and times of a race, a duel's,
  * a bike's best lap, team and place, the run's best lap and course. */
-void func_8004316C(Named25 *o, Run25 *r) {
+void func_8004316C(CModuleGameMenu *o, Run25 *r) {
     char buf[16];
     Entry25 *e3[5];
     Entry25 *e2[5];
@@ -332,7 +300,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
     Entry25 *e4[5];
     u32 list[5];
     int done[5];
-    Scene25 *s = o->m_A0;
+    Scene *s = o->m_A0;
     Def25 *d;
 
     if (s->m_A90 == 1 || s->m_A90 == 4) {
@@ -353,7 +321,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
     }
     if (!strcmp(d->m_00, D_800C51CC)) {
         int mn, sec, cs;
-        Entry25 *e = func_80017E10(d->m_38, D_800C51DC, -1);
+        Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C51DC, -1);
         int f;
         Bike25 *b;
 
@@ -368,14 +336,14 @@ void func_8004316C(Named25 *o, Run25 *r) {
                 e->m_04f.m_flags |= 2;
             }
         }
-        e = func_80017E10(d->m_38, D_800C5200, -1);
+        e = (Entry25 *)func_80017E10(d->m_38, D_800C5200, -1);
         if (f) {
             e->m_04f.m_flags |= 2;
         } else {
             e->m_04f.m_flags &= ~2;
         }
         b = Bike25At(r, o->m_148);
-        e = func_80017E10(d->m_38, D_800C5210, -1);
+        e = (Entry25 *)func_80017E10(d->m_38, D_800C5210, -1);
         if (b) {
             int n;
 
@@ -415,19 +383,19 @@ void func_8004316C(Named25 *o, Run25 *r) {
 
         for (i = 0; i < 5; i++) {
             sprintf(buf, D_800C5138, i + 1);
-            e3[i] = func_80017E10(d->m_38, buf, -1);
+            e3[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
             e3[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C5230, i + 1);
-            e2[i] = func_80017E10(d->m_38, buf, -1);
+            e2[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
             e2[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C501C, i + 1);
-            e1[i] = func_80017E10(d->m_38, buf, -1);
+            e1[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
             e1[i]->m_04f.m_flags &= ~2;
             if (i == 0) {
                 e1[0]->m_0C = 0xFFFF;
             }
             sprintf(buf, D_800C523C, i + 1);
-            e4[i] = func_80017E10(d->m_38, buf, -1);
+            e4[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
             e4[i]->m_04f.m_flags &= ~2;
             if (i == 0) {
                 e4[0]->m_0C = 0xFFFF;
@@ -501,7 +469,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
         }
     } else if (!strcmp(d->m_00, D_800C527C)) {
         int mn, sec, cs;
-        Duel25 *p = o->m_148p;
+        Duel25 *p = (Duel25 *)o->m_148;
         int a = p->m_00;
         int c = p->m_01;
         Bike25 *b0 = Bike25At(r, a);
@@ -510,36 +478,36 @@ void func_8004316C(Named25 *o, Run25 *r) {
         Card25 *sa;
         EntryData25 *t;
 
-        e = func_80017E10(d->m_38, D_800C528C, -1);
+        e = (Entry25 *)func_80017E10(d->m_38, D_800C528C, -1);
         BIKENAME25(o, d, e, b0);
-        e = func_80017E10(d->m_38, D_800C5298, -1);
+        e = (Entry25 *)func_80017E10(d->m_38, D_800C5298, -1);
         BIKENAME25(o, d, e, b1);
         sa = CARDS25(a);
         do {
             func_80040344(o, d, D_800C52A4, sa->m_15B0[0].m_01);
         } while (0);
         func_80040344(o, d, D_800C52B0, CARDS25(c)->m_15B0[0].m_01);
-        e = func_80017E10(d->m_38, D_800C52BC, -1);
+        e = (Entry25 *)func_80017E10(d->m_38, D_800C52BC, -1);
         if (o->m_158) {
             e->m_04 |= 2;
             func_8003A760(d, e, o->m_144[sa->m_15B0[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
-        e = func_80017E10(d->m_38, D_800C52CC, -1);
+        e = (Entry25 *)func_80017E10(d->m_38, D_800C52CC, -1);
         if (o->m_158) {
             e->m_04 |= 2;
             func_8003A760(d, e, o->m_144[CARDS25(c)->m_15B0[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
-        t = func_80017E10(d->m_38, D_800C52DC, -1)->m_10;
+        t = ((Entry25 *)func_80017E10(d->m_38, D_800C52DC, -1))->m_10;
         t->m_0C[0] = p->m_02 + '1';
         t->m_0C[1] = 0;
-        t = func_80017E10(d->m_38, D_800C52EC, -1)->m_10;
+        t = ((Entry25 *)func_80017E10(d->m_38, D_800C52EC, -1))->m_10;
         t->m_0C[0] = p->m_03 + '1';
         t->m_0C[1] = 0;
-        e = func_80017E10(d->m_38, D_800C52FC, -1);
+        e = (Entry25 *)func_80017E10(d->m_38, D_800C52FC, -1);
         TimeSplit(p->m_08 - p->m_04, &mn, &sec, &cs);
         if (mn > 0) {
             func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
@@ -552,13 +520,13 @@ void func_8004316C(Named25 *o, Run25 *r) {
 
         if (b) {
             int mn, sec, cs;
-            Entry25 *e = func_80017E10(d->m_38, D_800C51DC, -1);
+            Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C51DC, -1);
             Entry25 *e5;
             Card25 *sl;
 
             e->m_04f.m_flags &= ~2;
             if (!D_800D5F6C) {
-                int k = o->m_138->m_378->m_04 - 1;
+                int k = o->m_138->m_race->m_04 - 1;
                 u32 best = -1;
 
                 for (; k >= 0; k--) {
@@ -579,14 +547,14 @@ void func_8004316C(Named25 *o, Run25 *r) {
             }
             sl = CARDS25(i);
             func_80040344(o, d, D_800C5328, sl->m_15B0[0].m_01);
-            e = func_80017E10(d->m_38, D_800C52BC, -1);
+            e = (Entry25 *)func_80017E10(d->m_38, D_800C52BC, -1);
             if (o->m_158) {
                 e->m_04 |= 2;
                 func_8003A760(d, e, o->m_144[sl->m_15B0[0].m_01]);
             } else {
                 e->m_04 &= ~2;
             }
-            e = func_80017E10(d->m_38, D_800C5298, -1);
+            e = (Entry25 *)func_80017E10(d->m_38, D_800C5298, -1);
             BIKENAME25(o, d, e, b);
             if (r->m_40[i] != -1) {
                 func_80040178(o, d, D_800C5334, D_800C5114, r->m_40[i] + 1);
@@ -594,9 +562,9 @@ void func_8004316C(Named25 *o, Run25 *r) {
             } else {
                 e->m_04f.m_flags &= ~2;
             }
-            e = func_80017E10(d->m_38, D_800C5340, -1);
+            e = (Entry25 *)func_80017E10(d->m_38, D_800C5340, -1);
             e->m_04f.m_flags &= ~2;
-            e5 = func_80017E10(d->m_38, D_800C534C, -1);
+            e5 = (Entry25 *)func_80017E10(d->m_38, D_800C534C, -1);
             e5->m_04f.m_flags &= ~2;
             if (b->m_50 != -1) {
                 if (D_800C9EE0[b->m_50].m_10 >= 2) {
@@ -616,7 +584,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
             o->m_150 = 0;
         }
     } else if (!strcmp(d->m_00, D_800C5364)) {
-        Entry25 *e = func_80017E10(d->m_38, D_800C51DC, -1);
+        Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C51DC, -1);
 
         if (~r->m_1DF8 && D_800D5F38 != 13) {
             s8 *t = func_8005C424(o->m_138, 0x2E);
@@ -631,7 +599,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
         } else {
             e->m_04f.m_flags &= ~2;
         }
-        e = func_80017E10(d->m_38, D_800C5388, -1);
+        e = (Entry25 *)func_80017E10(d->m_38, D_800C5388, -1);
         if (D_800D5F40 == 2 || D_800D5F40 == 0) {
             e->m_04f.m_flags &= ~2;
         } else {
@@ -667,7 +635,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
     } else if (!strcmp(d->m_00, D_800C53B4)) {
         int i = o->m_148;
         Bike25 *b = Bike25At(r, i);
-        Entry25 *e = func_80017E10(d->m_38, D_800C52BC, -1);
+        Entry25 *e = (Entry25 *)func_80017E10(d->m_38, D_800C52BC, -1);
         int k;
         u32 best;
         char *buf6;
@@ -708,13 +676,13 @@ void func_8004316C(Named25 *o, Run25 *r) {
         func_80040178(o, d, D_800C5264, r->m_10->m_574);
         for (i = 0; i < 5; i++) {
             sprintf(buf, D_800C5010, i + 1);
-            e1[i] = func_80017E10(d->m_38, buf, -1);
+            e1[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
             e1[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C53D4, i + 1);
-            e2[i] = func_80017E10(d->m_38, buf, -1);
+            e2[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
             e2[i]->m_04f.m_flags &= ~2;
             sprintf(buf, D_800C501C, i + 1);
-            e3[i] = func_80017E10(d->m_38, buf, -1);
+            e3[i] = (Entry25 *)func_80017E10(d->m_38, buf, -1);
             e3[i]->m_04f.m_flags &= ~2;
         }
         for (i = 0; i < 5; i++) {
@@ -893,7 +861,7 @@ int func_80044DB8(CModuleKeep *k) {
 int func_80044DFC(CModuleKeep *k) {
     Restore25(k);
     if ((k->m_00b >> 7) && k->m_74) {
-        func_80017730(k->m_74);
+        func_80017730((CobjetList *)k->m_74);
     }
     k->m_04++;
     return 1;

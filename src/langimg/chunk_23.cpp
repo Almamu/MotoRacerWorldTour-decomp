@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/mr3.h"
 #include "langimg/module.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
@@ -15,43 +16,6 @@ struct VtEntry {
     short m_delta;
     short m_index;
     int (*m_func)(void *self);
-};
-
-struct NamedOwner;
-
-// The game menu's module (its size isn't known here)
-struct Named : CModuleKeep {
-    u8 m_84[0x18];
-    void *m_9C;
-    void *m_A0;
-    int m_A4;
-    u8 m_A8[4]; // a list (chunk_25's)
-    int m_AC;
-    struct Rec23 {
-        int m_00; // a name
-        int m_04;
-        int m_08;
-        int m_0C; // a sound, or -1
-        int m_10; // flags
-    } m_B0[4];    // what a key starts, by m_130
-    u8 m_100[0x30];
-    int m_130;
-    struct Named *m_134;
-    NamedOwner *m_138;
-    int m_13C;
-    signed char m_140;
-    u8 m_141;
-    u8 m_142[6];
-    int m_148;
-    int m_14C;
-    int m_150;
-    u8 m_154[8];
-    int m_15C;
-    int m_160;
-    int m_164;
-    int m_168;
-    int m_16C;
-    int m_170;
 };
 
 // What an entry plays
@@ -73,24 +37,6 @@ struct NamedEntry {
     int m_0C;
     EntryData *m_10;
 };
-
-// What m_138 points at
-struct NamedOwner {
-    u8 m_00[0x68];
-    VtEntry *m_vtable;
-    u8 m_6C[0x288];
-    int m_2F4;
-    u8 m_2F8[0xC];
-    int m_304;
-    u8 m_308[0x54];
-    int m_35C;
-    u8 m_360[0x18];
-    int *m_378;
-    short *m_37C;
-    u8 m_380[0x114];
-    int m_494;
-};
-
 // What m_A0 points at: two arrays
 struct NamedArrays {
     u8 m_00[0x15C];
@@ -101,13 +47,13 @@ struct NamedArrays {
 // What holds an object list at 0x38
 struct Holder {
     u8 m_00[0x38];
-    void *m_38;
+    CobjetList *m_38;
 };
 
 // An array element of 0x74 bytes with an object list at 0x38
 struct SceneItem {
     u8 m_00[0x38];
-    void *m_38;
+    CobjetList *m_38;
     u8 m_3C[0x38];
 };
 
@@ -177,7 +123,7 @@ extern int D_800CAE6C;
 void func_8006CA84(int a, int b);
 void __builtin_delete(void *p);
 
-void func_8003FC28(Named *o, int i, int j);
+void func_8003FC28(CModuleGameMenu *o, int i, int j);
 void func_8003F6B8(Scene *s);
 void func_8003F740(Scene *s);
 void func_8003F314(Scene *s);
@@ -193,23 +139,20 @@ int func_8003D924(Scene *s, int *sp);
 int func_8003D970(Scene *s, int *sp);
 extern char D_800C4DDC[], D_800C4E54[], D_800C4E60[], D_800C4E64[], D_800C4E70[], D_800C4E80[],
     D_800C4E8C[], D_800C4E94[];
-int func_80040CC8(Named *o);
-void func_8004047C(Named *o, Holder *h, const char *name);
-void func_8004041C(Named *o, Holder *h, const char *name);
-void func_80040DB8(Named *o);
-void func_80040034(Named *o, int a);
-void func_800402D0(Named *o, Holder *h, const char *name, int x);
-NamedEntry *func_80040178(Named *o, Holder *h, const char *name, int x, ...);
-int func_80040C34(Named *o);
-NamedEntry *func_80017E10(void *l, const char *name, int len); // by name
-void func_80017730(void *l);
+int func_80040CC8(CModuleGameMenu *o);
+void func_8004047C(CModuleGameMenu *o, Holder *h, const char *name);
+void func_8004041C(CModuleGameMenu *o, Holder *h, const char *name);
+void func_80040DB8(CModuleGameMenu *o);
+void func_80040034(CModuleGameMenu *o, int a);
+void func_800402D0(CModuleGameMenu *o, Holder *h, const char *name, int x);
+NamedEntry *func_80040178(CModuleGameMenu *o, Holder *h, const char *name, int x, ...);
+int func_80040C34(CModuleGameMenu *o);
 void func_8001865C(void *l);
-NamedEntry *func_80040234(Named *o, Holder *h, NamedEntry *e, int x);
-void func_80040D1C(Named *o);
-Named *func_800404D0(Named *o);
+NamedEntry *func_80040234(CModuleGameMenu *o, Holder *h, NamedEntry *e, int x);
+void func_80040D1C(CModuleGameMenu *o);
 void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b);
-NamedEntry *func_80040344(Named *o, Holder *h, const char *name, unsigned int k);
-int func_8005C424(NamedOwner *w, int x);
+NamedEntry *func_80040344(CModuleGameMenu *o, Holder *h, const char *name, unsigned int k);
+int func_8005C424(CModuleMr3 *w, int x);
 void __builtin_vec_delete(void *p);
 
 // A stage (what m_A0 points at)
@@ -248,21 +191,21 @@ struct Config {
 extern Config D_800CC030;
 extern int D_800D489C;
 extern int D_800C9360;
-extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;
+extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern char D_800CAB78[]; // a text buffer of 64
 extern char D_800CAB78_la __asm__("D_800CAB78");
 extern char D_800CABB7;   // its last byte
 extern char D_800C4F78[]; // what a text too long becomes
 extern int D_800C8D8C;
 extern char D_800C4FC8[], D_800C4FD4[];
-int func_80040A24(Named *o, int *a);
-int func_800406E0(Named *o, int a);
+int func_80040A24(CModuleGameMenu *o, int *a);
+int func_800406E0(CModuleGameMenu *o, int a);
 int func_80044D0C(
-    Named *o,
+    CModuleGameMenu *o,
     int a); // int here: declared void (as chunk_25 defines it), func_800406E0's first loads took other registers
 void *__builtin_vec_new(unsigned int n);
-void func_800405A0(Named *o);
-void func_80040B04(Named *o);
+void func_800405A0(CModuleGameMenu *o);
+void func_80040B04(CModuleGameMenu *o);
 void func_8009D350(void);
 void func_8003B484(void *a, int b, int c, int *d, int e, int f);
 void func_8003B51C(void *a, int *b, int c, int d);
@@ -276,42 +219,40 @@ void func_800449A8(void *p);
 extern int D_800C54B8[]; // unsized, so its address is split as the original
 extern char D_800C4FB8[];
 extern char D_800C4F70[];
-void func_800AFC0C(int a, Named *o);
+void func_800AFC0C(int a, CModuleGameMenu *o);
 void func_8009D3E4(void);
 extern int D_800C89E8;
 void func_8008107C(int a, int b);
 void func_8003EC90(void *a, int b, int c, int d);
 unsigned int strlen(const char *s);
-int func_8003FEE4(Named *o);
-int func_8003FEEC(Named *o);
-int func_8003FEF4(Named *o);
-int func_8003FF24(Named *o);
-int func_8003FF2C(Named *o);
-int func_8003FF34(Named *o);
-int func_8003FF3C(Named *o);
-int func_8003FF44(Named *o);
-int func_8003FF68(Named *o);
-void func_8003FEFC(Named *o);
-void func_8003FF04(Named *o);
-void func_8003FF0C(Named *o);
-void func_8003FF4C(Named *o);
-int func_8003FF14(Named *o);
-int func_8003FF1C(Named *o);
-int func_8003FF54(Named *o);
-void func_80040578(Named *o, int flags);
-int func_800401FC(Named *o, int a, int b, int c, ...);
-int func_8004009C(Named *o, int a, int b, int c, char *ap);
-void func_80040E18(Named *o);
+int func_8003FEE4(CModuleGameMenu *o);
+int func_8003FEEC(CModuleGameMenu *o);
+int func_8003FEF4(CModuleGameMenu *o);
+int func_8003FF24(CModuleGameMenu *o);
+int func_8003FF2C(CModuleGameMenu *o);
+int func_8003FF34(CModuleGameMenu *o);
+int func_8003FF3C(CModuleGameMenu *o);
+int func_8003FF44(CModuleGameMenu *o);
+int func_8003FF68(CModuleGameMenu *o);
+void func_8003FEFC(CModuleGameMenu *o);
+void func_8003FF04(CModuleGameMenu *o);
+void func_8003FF0C(CModuleGameMenu *o);
+void func_8003FF4C(CModuleGameMenu *o);
+int func_8003FF14(CModuleGameMenu *o);
+int func_8003FF1C(CModuleGameMenu *o);
+int func_8003FF54(CModuleGameMenu *o);
+int func_800401FC(CModuleGameMenu *o, int a, int b, int c, ...);
+int func_8004009C(CModuleGameMenu *o, int a, int b, int c, char *ap);
+void func_80040E18(CModuleGameMenu *o);
 extern int D_800D49EC;
 void func_8003B734(void *a, int b, int c);
-int func_800406A4(Named *o);
-void func_80044D70(Named *o);
+int func_800406A4(CModuleGameMenu *o);
+void func_80044D70(CModuleGameMenu *o);
 void *func_80078244(void *p);
 void *__builtin_new(unsigned int n);
-int func_80040E50(Named *o);
-int func_80044DB8(Named *o);
+int func_80040E50(CModuleGameMenu *o);
+int func_80044DB8(CModuleGameMenu *o);
 void func_8003B850(void *a, int s);
-extern ModuleVtEntry D_800C53E8[];
 }
 
 void func_8003F6B8(Scene *s) {
@@ -379,7 +320,7 @@ void func_8003F740(Scene *s) {
 }
 
 /* A sound from the first table by j, or from the second by i when j is -1, played unless -1. */
-void func_8003FC28(Named *o, int i, int j) {
+void func_8003FC28(CModuleGameMenu *o, int i, int j) {
     int *a = (int *)o->m_15C;
     int *b;
     int s;
@@ -465,7 +406,7 @@ void CModuleSetName(CModule *o, const char *name) {
     o->m_name[0x3F] = 0;
 }
 
-void func_8003FE5C(CModule *o, int on) {
+void CModuleSetActive(CModule *o, int on) {
     o->m_f.m_active = on;
 }
 
@@ -478,68 +419,68 @@ void func_8003FE78(CModule *o, int on) {
     }
 }
 
-void func_8003FEC4(CModule *o, int on) {
+void CModuleSetVisible(CModule *o, int on) {
     o->m_f.m_visible = on;
 }
 
-int func_8003FEE4(Named *o) {
+int func_8003FEE4(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FEEC(Named *o) {
+int func_8003FEEC(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FEF4(Named *o) {
+int func_8003FEF4(CModuleGameMenu *o) {
     return 1;
 }
 
-void func_8003FEFC(Named *o) {
+void func_8003FEFC(CModuleGameMenu *o) {
 }
 
-void func_8003FF04(Named *o) {
+void func_8003FF04(CModuleGameMenu *o) {
 }
 
-void func_8003FF0C(Named *o) {
+void func_8003FF0C(CModuleGameMenu *o) {
 }
 
-int func_8003FF14(Named *o) {
+int func_8003FF14(CModuleGameMenu *o) {
     return 0;
 }
 
-int func_8003FF1C(Named *o) {
+int func_8003FF1C(CModuleGameMenu *o) {
     return 0;
 }
 
-int func_8003FF24(Named *o) {
+int func_8003FF24(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FF2C(Named *o) {
+int func_8003FF2C(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FF34(Named *o) {
+int func_8003FF34(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FF3C(Named *o) {
+int func_8003FF3C(CModuleGameMenu *o) {
     return 1;
 }
 
-int func_8003FF44(Named *o) {
+int func_8003FF44(CModuleGameMenu *o) {
     return 1;
 }
 
-void func_8003FF4C(Named *o) {
+void func_8003FF4C(CModuleGameMenu *o) {
 }
 
-int func_8003FF54(Named *o) {
+int func_8003FF54(CModuleGameMenu *o) {
     o->m_04++;
     return 1;
 }
 
-int func_8003FF68(Named *o) {
+int func_8003FF68(CModuleGameMenu *o) {
     return 1;
 }
 
@@ -566,7 +507,7 @@ void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b) {
     }
 }
 
-void func_80040034(Named *o, int a) {
+void func_80040034(CModuleGameMenu *o, int a) {
     int i;
 
     o->m_160 = 1;
@@ -579,7 +520,7 @@ void func_80040034(Named *o, int a) {
 /* An entry's text from a format and its arguments, cut to its room. The buffer through a
  * small alias, for its one la; the empty room's test as an if/else around the first strncpy
  * (its length then tested in $v0 and copied to $a2 for the call the branches share). */
-int func_8004009C(Named *o, int h, int ent, int fmt, char *ap) {
+int func_8004009C(CModuleGameMenu *o, int h, int ent, int fmt, char *ap) {
     NamedEntry *e = (NamedEntry *)ent;
 
     if (e) {
@@ -607,23 +548,23 @@ int func_8004009C(Named *o, int h, int ent, int fmt, char *ap) {
     return ent;
 }
 
-NamedEntry *func_80040178(Named *o, Holder *h, const char *name, int x, ...) {
+NamedEntry *func_80040178(CModuleGameMenu *o, Holder *h, const char *name, int x, ...) {
     char *ap = (char *)&x + sizeof(x);
-    NamedEntry *e = func_80017E10(h->m_38, name, strlen(name));
+    NamedEntry *e = (NamedEntry *)func_80017E10(h->m_38, name, strlen(name));
 
     func_8004009C(o, (int)h, (int)e, x, ap);
     return e;
 }
 
 /* func_8004009C with the rest of the arguments as a list; returns b. */
-int func_800401FC(Named *o, int a, int b, int c, ...) {
+int func_800401FC(CModuleGameMenu *o, int a, int b, int c, ...) {
     char *ap = (char *)&c + sizeof(c);
 
     func_8004009C(o, a, b, c, ap);
     return b;
 }
 
-NamedEntry *func_80040234(Named *o, Holder *h, NamedEntry *e, int x) {
+NamedEntry *func_80040234(CModuleGameMenu *o, Holder *h, NamedEntry *e, int x) {
     EntryData *d = e->m_10;
 
     if (d->m_00 & 0x40000) {
@@ -634,16 +575,16 @@ NamedEntry *func_80040234(Named *o, Holder *h, NamedEntry *e, int x) {
     return e;
 }
 
-void func_800402D0(Named *o, Holder *h, const char *name, int x) {
-    NamedEntry *e = func_80017E10(h->m_38, name, strlen(name));
+void func_800402D0(CModuleGameMenu *o, Holder *h, const char *name, int x) {
+    NamedEntry *e = (NamedEntry *)func_80017E10(h->m_38, name, strlen(name));
 
     if (e) {
         func_80040234(o, h, e, x);
     }
 }
 
-NamedEntry *func_80040344(Named *o, Holder *h, const char *name, unsigned int k) {
-    NamedEntry *e = func_80017E10(h->m_38, name, strlen(name));
+NamedEntry *func_80040344(CModuleGameMenu *o, Holder *h, const char *name, unsigned int k) {
+    NamedEntry *e = (NamedEntry *)func_80017E10(h->m_38, name, strlen(name));
 
     e->m_flags &= ~2;
     if (k < 8 && D_800C9EE4[k].m_00) {
@@ -653,19 +594,19 @@ NamedEntry *func_80040344(Named *o, Holder *h, const char *name, unsigned int k)
     return e;
 }
 
-void func_8004041C(Named *o, Holder *h, const char *name) {
-    func_80017E10(h->m_38, name, strlen(name))->m_flags |= 2;
+void func_8004041C(CModuleGameMenu *o, Holder *h, const char *name) {
+    ((NamedEntry *)func_80017E10(h->m_38, name, strlen(name)))->m_flags |= 2;
 }
 
-void func_8004047C(Named *o, Holder *h, const char *name) {
-    func_80017E10(h->m_38, name, strlen(name))->m_flags &= ~2;
+void func_8004047C(CModuleGameMenu *o, Holder *h, const char *name) {
+    ((NamedEntry *)func_80017E10(h->m_38, name, strlen(name)))->m_flags &= ~2;
 }
 
-// The subclass's constructor (its vtable D_800C53E8). m_168's store is written after the
+// The subclass's constructor (its vtable gCModuleGameMenuVtable). m_168's store is written after the
 // others: the scheduler puts it back with the -1s, and the -1 then takes $a1 as the original's.
-Named *func_800404D0(Named *o) {
+CModuleGameMenu *CModuleGameMenuInit(CModuleGameMenu *o) {
     CModuleKeepInit(o);
-    o->m_vtable = D_800C53E8;
+    o->m_vtable = gCModuleGameMenuVtable;
     func_800449A8(o->m_A8);
     o->m_life = -1;
     o->m_display = -1;
@@ -688,13 +629,13 @@ Named *func_800404D0(Named *o) {
     return o;
 }
 
-/* A subclass's destructor (its vtable D_800C53E8). */
-void func_80040578(Named *o, int flags) {
-    o->m_vtable = D_800C53E8;
+/* A subclass's destructor (its vtable gCModuleGameMenuVtable). */
+void CModuleGameMenuDelete(CModuleGameMenu *o, int flags) {
+    o->m_vtable = gCModuleGameMenuVtable;
     CModuleDelete(o, flags);
 }
 
-void func_800405A0(Named *o) {
+void func_800405A0(CModuleGameMenu *o) {
     ((Stage *)o->m_A0)->m_90 = 0;
     ((Stage *)o->m_A0)->m_94[0] = D_800CC030.m_E8[0];
     ((Stage *)o->m_A0)->m_94[1] = D_800CC030.m_E8[1];
@@ -714,7 +655,7 @@ void func_800405A0(Named *o) {
     ((Stage *)o->m_A0)->m_D4 = 0xDF;
 }
 
-int func_800406A4(Named *o) {
+int func_800406A4(CModuleGameMenu *o) {
     func_80044D70(o);
     o->m_9C = func_80078244(__builtin_new(0x194));
     return 1;
@@ -722,7 +663,7 @@ int func_800406A4(Named *o) {
 
 /* The stage set up: virtual call 25, its numbers and sounds, its two
  * tables (21 and 9 entries). */
-int func_800406E0(Named *o, int a) {
+int func_800406E0(CModuleGameMenu *o, int a) {
     u8 *p = ((Stage *)o->m_A0)->m_A9C;
     int r;
     int *t;
@@ -770,7 +711,7 @@ int func_800406E0(Named *o, int a) {
     return r;
 }
 
-int func_80040A24(Named *o, int *a) {
+int func_80040A24(CModuleGameMenu *o, int *a) {
     DisplayTableGetDisplay(&gDisplayTable, *a);
     ((Stage *)o->m_A0)->m_08 = 9;
     func_8009D350();
@@ -786,7 +727,7 @@ int func_80040A24(Named *o, int *a) {
     return 1;
 }
 
-void func_80040B04(Named *o) {
+void func_80040B04(CModuleGameMenu *o) {
     int v;
 
     func_8007F2AC(D_800CC030.m_44, (u16)func_800955C4(D_800C8D8C, D_800C4FC8), 0x15E);
@@ -804,7 +745,7 @@ void func_80040B04(Named *o) {
     func_800405A0(o);
 }
 
-int func_80040C34(Named *o) {
+int func_80040C34(CModuleGameMenu *o) {
     int r = VCALL1(o, 20, 1);
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
 
@@ -815,7 +756,7 @@ int func_80040C34(Named *o) {
     return r;
 }
 
-int func_80040CC8(Named *o) {
+int func_80040CC8(CModuleGameMenu *o) {
     int v = VCALL(o, 21);
     int r = 0;
 
@@ -825,7 +766,7 @@ int func_80040CC8(Named *o) {
     return r;
 }
 
-void func_80040D1C(Named *o) {
+void func_80040D1C(CModuleGameMenu *o) {
     NamedArrays *a;
 
     if (o->m_9C) {
@@ -844,7 +785,7 @@ void func_80040D1C(Named *o) {
     }
 }
 
-void func_80040DB8(Named *o) {
+void func_80040DB8(CModuleGameMenu *o) {
     func_800AFC0C(o->m_60, o);
     func_8009D3E4();
     func_80040E18(o);
@@ -854,13 +795,13 @@ void func_80040DB8(Named *o) {
     }
 }
 
-void func_80040E18(Named *o) {
+void func_80040E18(CModuleGameMenu *o) {
     if (D_800D49EC == 10) {
         func_8003B734(o->m_A0, 1, 0);
     }
 }
 
-int func_80040E50(Named *o) {
+int func_80040E50(CModuleGameMenu *o) {
     func_80044DB8(o);
     if (o->m_15C) {
         func_8003B850(o->m_A0, o->m_display);
@@ -880,7 +821,7 @@ struct Cue23 {
     int m_10; // flags
 };
 extern "C" {
-void func_80044DFC(Named *o);
+void func_80044DFC(CModuleGameMenu *o);
 void func_8003BF0C(void *s);
 void func_8006F7D4(void);
 void func_8006F7A0(void);
@@ -893,16 +834,16 @@ void *func_8003CBA0(void *s, const char *name, int a);
 int func_800A6818(void);
 void func_800A6788(int a, int b);
 void func_800A67E8(int a);
-void func_80048CFC(NamedOwner *w);
-void func_80051A84(int a, NamedOwner *w);
-void func_8005C0E4(NamedOwner *w);
+void func_80048CFC(CModuleMr3 *w);
+void func_80051A84(int a, CModuleMr3 *w);
+void func_8005C0E4(CModuleMr3 *w);
 int strncmp(const char *a, const char *b, unsigned int n);
 extern int D_800CABB8;
 extern int D_800D5EC4;
 extern int D_800D5F60;
 extern char D_800C4FE0[];
 extern char D_800C4FE8[];
-int func_80040E98(Named *o);
+int func_80040E98(CModuleGameMenu *o);
 }
 
 static inline int Bit23(int n) {
@@ -920,7 +861,7 @@ static inline void Reset23(void *p) {
 
 /* The menu's frame: by the scene's mode, the key's record started (mode 0) or the keys read
  * (mode 6: back, a choice, the options), then the scene's flag 0x40 from the state. */
-int func_80040E98(Named *o) {
+int func_80040E98(CModuleGameMenu *o) {
     Keys23 *k;
     char **v;
     char **names;
@@ -977,7 +918,7 @@ int func_80040E98(Named *o) {
         }
         func_80044BF8(l);
         if (o->m_130 != -1) {
-            Named::Rec23 *r = &o->m_B0[o->m_130];
+            GameMenuKey *r = &o->m_B0[o->m_130];
 
             func_8003CD30(o->m_A0);
             func_8003CC78(o->m_A0, r->m_00, 0);
@@ -1096,7 +1037,7 @@ int func_80040E98(Named *o) {
                     quit = 1;
                 } else if (k14) {
                     D_800D5EC4 = 0;
-                    if (*o->m_138->m_378 & 0xA8) {
+                    if (o->m_138->m_race->m_00 & 0xA8) {
                         D_800D49EC = 6;
                     }
                     quit = 1;

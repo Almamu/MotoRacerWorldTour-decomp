@@ -165,14 +165,14 @@ glabel func_800452BC
   .L800454C4:
     /* 33CD4 800454C4 709C020C */  jal        __builtin_new
     /* 33CD8 800454C8 0C0D0424 */   addiu     $a0, $zero, 0xD0C
-    /* 33CDC 800454CC 8B22010C */  jal        func_80048A2C
+    /* 33CDC 800454CC 8B22010C */  jal        __10CModuleMr3
     /* 33CE0 800454D0 21204000 */   addu      $a0, $v0, $zero
     /* 33CE4 800454D4 44150108 */  j          .L80045510
     /* 33CE8 800454D8 21904000 */   addu      $s2, $v0, $zero
   .L800454DC:
     /* 33CEC 800454DC 709C020C */  jal        __builtin_new
     /* 33CF0 800454E0 D4000424 */   addiu     $a0, $zero, 0xD4
-    /* 33CF4 800454E4 EE19010C */  jal        func_800467B8
+    /* 33CF4 800454E4 EE19010C */  jal        __11CModuleMenu
     /* 33CF8 800454E8 21204000 */   addu      $a0, $v0, $zero
     /* 33CFC 800454EC 44150108 */  j          .L80045510
     /* 33D00 800454F0 21904000 */   addu      $s2, $v0, $zero
@@ -182,7 +182,7 @@ glabel func_800452BC
   .L800454FC:
     /* 33D0C 800454FC 709C020C */  jal        __builtin_new
     /* 33D10 80045500 74010424 */   addiu     $a0, $zero, 0x174
-    /* 33D14 80045504 3401010C */  jal        func_800404D0
+    /* 33D14 80045504 3401010C */  jal        __15CModuleGameMenu
     /* 33D18 80045508 21204000 */   addu      $a0, $v0, $zero
     /* 33D1C 8004550C 21904000 */  addu       $s2, $v0, $zero
   .L80045510:

@@ -40,7 +40,7 @@ global (`D_800C5868`).
 - **A value computed before a call.** `func_80048824` subtracts 0x8000
   in the delay slot of the call printing the value; with the difference
   in a local set before the call, it matched (the permuter).
-- **Member arrays destroyed.** `func_80048DD0` destroys two arrays of
+- **Member arrays destroyed.** `_._10CModuleMr3` destroys two arrays of
   racers from their ends, each after testing its address. Written as
   `if (o->m_7A4) { e = o->m_7A4 + 3; while (o->m_7A4 != e) ...` it
   matched; with `e != o->m_7A4`, the comparison's registers swap.
@@ -61,10 +61,10 @@ global (`D_800C5868`).
 | `func_80048824` | matches | another object set up, a value from `func_800B5A1C` passed to it |
 | `func_80048980` | matches | another object's fields set |
 | `func_800489E4`, `func_80048A04` | match | destructors of classes on `Cobjet` |
-| `func_80048A2C` | matches | the constructor |
+| `__10CModuleMr3` | matches | the constructor |
 | `func_80048CF4` | matches | a word stored |
 | `func_80048CFC` | matches | the race's mode checked |
-| `func_80048DD0` | matches | the destructor |
+| `_._10CModuleMr3` | matches | the destructor |
 | `func_80048EC4` | matches | the racers given their tiles' slots |
 | `func_8004911C` | matches (chunk_27b) | the race set up on its stage |
 
@@ -112,7 +112,7 @@ global (`D_800C5868`).
 
 ## Group 2, wave 2
 
-`func_80048A2C`, the object's constructor (178 instructions), matches,
+`__10CModuleMr3`, the object's constructor (178 instructions), matches,
 written as a plain function like the destructor: chunk_23's constructor,
 the vtable, the member at 0x9C, then the member arrays' constructors as
 GCC's own loops (`n = count - 1; do { ctor(p); p++; } while (--n !=

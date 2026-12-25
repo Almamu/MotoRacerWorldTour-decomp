@@ -1,0 +1,102 @@
+#ifndef LANGIMG_MR3_H
+#define LANGIMG_MR3_H
+
+#include "common.h"
+#include "langimg/module.h"
+#include "langimg/race.h"
+
+// CModuleMr3, the race's module (kind 0x10, 0xD0C bytes), on CModuleKeep
+// (module.h). chunk_27 has its constructor (it names the object
+// "CModuleMr3"), its destructor and its first methods; the race chunks have
+// the rest of its vtable (chunks 27-38), and chunks 04-05 sort the race's
+// entries through it.
+
+extern "C" {
+// Two bytes set to -1, in a 12-byte entry
+struct Mr3Pair {
+    s8 m_00;
+    s8 m_01;
+    u8 m_02[10];
+};
+
+// A 0x4C-byte member (chunk_44's func_8006A7D8 makes it)
+struct Mr3Part {
+    u8 m_00[0x4C];
+};
+
+struct CModuleMr3 : CModuleKeep {
+    u8 m_84[0x18];
+    u8 m_9C[4];
+    void *m_A0; // func_80078244's (0x194 bytes): the screen's camera
+    Scene *m_A4;
+    void *m_A8;
+    int m_AC;
+    int m_B0;
+    int m_B4;
+    int m_B8;
+    int m_BC[2]; // the players' tiles
+    int m_C4[2]; // and the others'
+    int m_CC[2];
+    int m_D4[2];
+    int m_DC[2];
+    u8 m_E4[0xC];
+    u8 m_F0[0x200];
+    void *m_2F0;
+    int m_2F4;
+    u8 m_2F8[4];
+    int m_2FC;
+    u8 m_300[4];
+    int m_304;
+    void *m_308;
+    u8 m_30C[4];
+    void *m_310[2];
+    u8 m_318[0x30];
+    int m_348;
+    int m_34C;
+    u8 m_350[4];
+    int m_354;
+    int m_358;
+    int m_35C;
+    Mr3Pair m_360[2];
+    Race *m_race; // 0x378
+    short *m_37C;
+    u8 m_380[4];
+    int m_384, m_388, m_38C, m_390, m_394, m_398;
+    u8 m_39C[0x44];
+    int m_3E0, m_3E4, m_3E8, m_3EC, m_3F0, m_3F4;
+    int m_3F8[2];
+    int m_400[2];
+    int m_408[2];
+    int m_410[2];
+    int m_418[2];
+    int m_420[2];
+    int m_428[2];
+    int m_430[2];
+    u8 m_438[4];
+    void *m_43C[2];
+    void *m_444[3];
+    int m_450;
+    int m_454;
+    int m_458, m_45C, m_460, m_464;
+    u8 m_468[0xC];
+    int m_474[2];
+    int m_47C;
+    int m_480;
+    int m_484;
+    u8 m_488[0xC];
+    int m_494;
+    u8 m_498[4];
+    Racer m_49C[2];
+    Racer m_7A4[3];
+    u8 m_C30[0x2C]; // chunk_56's object
+    int m_C5C;
+    void *m_C60;
+    u8 m_C64[4];
+    int m_C68;
+    u8 m_C6C[4];
+    struct Cam27 *m_C70;
+    Mr3Part m_C74[2];
+};
+}
+
+#endif

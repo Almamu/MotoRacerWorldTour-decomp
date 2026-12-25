@@ -312,14 +312,26 @@ gSpeedUnits = 0x800D49A8;
 // The modules (chunks 23-27, include/langimg/module.h): CModule, their base
 // (its name from the game: its constructor names the object "CModule", and
 // the class table lists it and the modules on it), and chunk_25's class on it
-// (CModuleKeep, a placeholder name)
+// (CModuleKeep, a placeholder name), and the game's modules on that:
+// CModuleGameMenu, CModuleMenu and CModuleMr3
 __7CModule = 0x8003FC94; // type:func
 _._7CModule = 0x8003FCF8; // type:func
 SetName__7CModulePCc = 0x8003FE2C; // type:func
+SetActive__7CModulei = 0x8003FE5C; // type:func
+SetVisible__7CModulei = 0x8003FEC4; // type:func
+__15CModuleGameMenu = 0x800404D0; // type:func
+_._15CModuleGameMenu = 0x80040578; // type:func
 CModuleKeepInit = 0x80044CC4; // type:func
 CModuleKeepDelete = 0x80044FC8; // type:func
+__11CModuleMenu = 0x800467B8; // type:func
+_._11CModuleMenu = 0x80046848; // type:func
+__10CModuleMr3 = 0x80048A2C; // type:func
+_._10CModuleMr3 = 0x80048DD0; // type:func
 _vt.7CModule = 0x800C4EA8;
+_vt.15CModuleGameMenu = 0x800C53E8;
 gCModuleKeepVtable = 0x800C55E8;
+_vt.11CModuleMenu = 0x800C5BF0;
+_vt.10CModuleMr3 = 0x800C5E50;
 
 // The CD reader and MR3.DAT (chunks 71-72, include/langimg/archive.h;
 // docs/formats/mr3dat.md): sectors read with retries, the archive's header
