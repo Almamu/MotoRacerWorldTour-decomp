@@ -186,7 +186,7 @@ int func_80078FC4(int *t, int b);
 void func_80045A7C(int *a, int i);
 extern int D_800CBC94[];
 extern int D_800CABC0;
-extern int D_800C886C;
+extern int gDisplay;
 
 Vector3 *func_80099574(Vector3 *v, int k);
 Vector3 *func_800994F0(Vector3 *v, int k, int sh);
@@ -739,7 +739,7 @@ void func_80099F2C(void) {
     func_800A195C();
     func_8009FE70();
     func_800A1B4C();
-    D_800C886C = func_80078FC4(D_800CBC94, 0);
+    gDisplay = func_80078FC4(D_800CBC94, 0);
     for (;;) {
         func_80045A7C(&D_800CABC0, i++);
     }

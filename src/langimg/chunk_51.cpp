@@ -3,6 +3,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/ui.h"
 #include "langimg/screen.h"
+#include "langimg/display.h"
 #include "stdarg.h"
 #include "gte.h"
 #include "mulshift.h"
@@ -17,40 +18,10 @@ struct VtEntry {
     int (*m_func)(void *self);
 };
 
-// An object with a part at 0x30
-struct A51 {
-    int m_00, m_04, m_08;
-    int m_0C, m_10, m_14, m_18;
-    int m_1C, m_20;
-    int m_24;   // the buffer's size
-    void *m_28; // the buffer
-    int m_2C;   // its capacity
-    u8 m_30[0x38];
-    void *m_vt; // 0x68
-};
-
-// A subclass with more state
-struct F51 {
-    u8 m_00[8];
-    int m_08;
-    u8 m_0C[0x10];
-    int m_1C;
-    u8 m_20[0x48];
-    VtEntry *m_vt;     // 0x68
-    DRAWENV m_draw[2]; // 0x6C
-    DISPENV m_disp[2]; // 0x124
-    int m_14C, m_150, m_154, m_158, m_15C, m_160, m_164, m_168;
-    u8 m_16C, m_16D, m_16E;
-    u8 m_16F[5];
-    int m_174;
-    u8 m_178[4];
-    int m_17C, m_180;
-};
-
 // Something with four halfwords at 0x0C
 struct G51 {
     int m_00;
-    struct F51 *m_04;
+    struct Display *m_04;
     int m_08;
     short m_0C, m_0E, m_10, m_12;
     int m_14, m_18, m_1C;
@@ -211,28 +182,22 @@ void func_80077520(B51 *o);
 void *func_80077BA0(void);
 void func_80077BC8(SVECTOR *d, Vector3 *s);
 C51 *func_80078244(C51 *o);
-int func_80078A90(A51 *o, int a, int b, int c, int d);
-int func_80078AD0(A51 *o);
-void func_80078B58(A51 *o);
 int func_80078B78(void);
 int func_80078B80(void);
-int func_80078B88(void);
 int func_80078B90(void);
 int func_80078B98(void);
-int func_80078C6C(A51 *o);
-void func_80078CCC(A51 *o);
+int func_80078C6C(Display *o);
+void func_80078CCC(Display *o);
 Slot51 *func_80078F10(Slot51 *t);
 void func_80078F34(Slot51 *t, int flags);
 int func_80078F5C(Slot51 *t, int x);
 int func_80078F90(Slot51 *t, int x);
 int func_80078FC4(Ref51 *r, int b);
 extern int D_800C8870;
-extern char D_800B77E0[], D_800C8884[];
 void __builtin_vec_delete(void *p);
 void *malloc(unsigned int n);
 
 int func_80088F34(void *p);
-void func_80079328(A51 *o);
 void func_80087A58(void *p, int a, int b, int c, int e, int f, int g, int h, int i, va_list ap);
 void func_800745AC(B51 *o, int flags);
 int func_80078E00(G51 *g);
@@ -240,32 +205,13 @@ void func_80087A14(void *p, int a);
 void func_800879D4(void *p);
 
 void func_80079038(void);
-int func_80078C28(A51 *o);
-int func_80078B10(A51 *o);
-void func_800790DC(A51 *o, int flags);
-void func_80079124(F51 *o);
-int func_80079174(F51 *o, int a, int w, int h, int e);
-void func_800792DC(F51 *o);
-void func_800793C0(F51 *o); // a method: its object unused
-void func_80078C78(A51 *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
+void func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 void func_80077544(B51 *o, int flags);
 G51 *func_80078DA8(G51 *g, int a, int b, int c, int d, int e);
-void func_80078A34(A51 *o, int flags);
-A51 *func_800789C4(A51 *o);
-int func_80078BA0(A51 *o, int n);
-F51 *func_80079078(void *p);
+Display *DisplayInit(void *p);
 Val51 *func_80078FE8(Ref51 *r, int b);
 void func_80078FFC(void);
-// The list at 0x30: its screens and the current one
-struct Scrs51 {
-    u8 m_00[0x18];
-    Screen **m_18;
-    u8 m_1C[0x18];
-    int m_34;
-};
-int func_800892DC(void *l);
 void func_80095F84(Screen *s);
-Screen *func_80078CEC(A51 *o);
 void func_800776F0(Mesh51 *o);
 }
 
@@ -949,10 +895,10 @@ void func_800788D8(M51 *o) {
     p->m[2][1] = t;
 }
 
-A51 *func_800789C4(A51 *o) {
-    o->m_vt = D_800C8884;
+Display *DisplayBaseInit(Display *o) {
+    o->m_vt = gDisplayBaseVtable;
     o->m_2C = 0x800;
-    func_800879D4(o->m_30);
+    func_800879D4(&o->m_screens);
     o->m_1C = 0;
     o->m_18 = 0;
     o->m_08 = 0;
@@ -961,51 +907,51 @@ A51 *func_800789C4(A51 *o) {
     o->m_14 = 0;
     o->m_00 = 0;
     o->m_04 = 0;
-    o->m_28 = 0;
-    o->m_24 = 0;
+    o->m_packets = 0;
+    o->m_packetsSize = 0;
     o->m_20 = 0;
     D_800C8870 = 0;
     return o;
 }
 
-void func_80078A34(A51 *o, int flags) {
-    o->m_vt = D_800C8884;
-    func_80078AD0(o);
-    func_80087A14(o->m_30, 2);
+void DisplayBaseDelete(Display *o, int flags) {
+    o->m_vt = gDisplayBaseVtable;
+    DisplayBaseClose(o);
+    func_80087A14(&o->m_screens, 2);
     if (flags & 1) {
         __builtin_delete(o);
     }
 }
 
-int func_80078A90(A51 *o, int a, int b, int c, int d) {
+int DisplayBaseSetup(Display *o, int a, int b, int c, int d) {
     o->m_0C = b;
     o->m_10 = c;
     o->m_18 = a;
     o->m_14 = d;
-    func_80088A08(o->m_30, b, c);
+    func_80088A08(&o->m_screens, b, c);
     return 1;
 }
 
-int func_80078AD0(A51 *o) {
-    if (o->m_28) {
-        free(o->m_28);
-        o->m_28 = 0;
+int DisplayBaseClose(Display *o) {
+    if (o->m_packets) {
+        free(o->m_packets);
+        o->m_packets = 0;
     }
     return 1;
 }
 
-int func_80078B10(A51 *o) {
-    int ok = PacketsSet((u8 *)o->m_28, o->m_24);
+int DisplayBaseBeginFrame(Display *o) {
+    int ok = PacketsSet(o->m_packets, o->m_packetsSize);
     int r = 0;
 
     if (ok) {
-        r = func_80088F34(o->m_30) != 0;
+        r = func_80088F34(&o->m_screens) != 0;
     }
     return r;
 }
 
-void func_80078B58(A51 *o) {
-    func_80088FD4(o->m_30);
+void DisplayBaseEndFrame(Display *o) {
+    func_80088FD4(&o->m_screens);
 }
 
 int func_80078B78(void) {
@@ -1016,7 +962,7 @@ int func_80078B80(void) {
     return 0;
 }
 
-int func_80078B88(void) {
+int DisplayBaseClear(void) {
     return 0;
 }
 
@@ -1029,7 +975,7 @@ int func_80078B98(void) {
 }
 
 /* A buffer of n bytes, if the capacity is smaller. */
-int func_80078BA0(A51 *o, int n) {
+int DisplayBaseAllocPackets(Display *o, int n) {
     int r = 0;
 
     if (o->m_2C < n) {
@@ -1037,54 +983,55 @@ int func_80078BA0(A51 *o, int n) {
 
         if (m) {
             r = 1;
-            if (o->m_28) {
-                free(o->m_28);
-                o->m_28 = 0;
+            if (o->m_packets) {
+                free(o->m_packets);
+                o->m_packets = 0;
             }
-            o->m_28 = m;
-            o->m_24 = n;
+            o->m_packets = (u8 *)m;
+            o->m_packetsSize = n;
         }
     }
     return r;
 }
 
-int func_80078C28(A51 *o) {
-    if (o->m_28) {
-        free(o->m_28);
-        o->m_28 = 0;
+int DisplayBaseFreePackets(Display *o) {
+    if (o->m_packets) {
+        free(o->m_packets);
+        o->m_packets = 0;
     }
-    o->m_24 = 0;
+    o->m_packetsSize = 0;
     return 1;
 }
 
-int func_80078C6C(A51 *o) {
+int func_80078C6C(Display *o) {
     o->m_04 = 0;
     return 1;
 }
 
-void func_80078C78(A51 *o, int a, int b, int c, int e, int f, int g, int h, int i, ...) {
+void func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...) {
     va_list ap;
 
     va_start(ap, i);
-    func_80087A58(o->m_30, a, b, c, e, f, g, h, i | 0x20, ap);
+    func_80087A58(&o->m_screens, a, b, c, e, f, g, h, i | 0x20, ap);
 }
 
-void func_80078CCC(A51 *o) {
-    func_80087EB0(o->m_30);
+void func_80078CCC(Display *o) {
+    func_80087EB0(&o->m_screens);
 }
 
-/* The current screen made the one drawn to: the UI's screen and the camera set, and the GTE's
- * offset (the screen's centre) and projection distance; 0 if there's none. */
-Screen *func_80078CEC(A51 *o) {
+/* Screen i of the list selected and made the one drawn to: gScreen and gCamera set, and the
+ * GTE's offset (the screen's centre) and projection distance; 0 if there's none. i is passed
+ * through in $a1 (vtable entry 14, DisplaySelectScreen, gets it). */
+Screen *DisplayBaseSelectScreen(Display *o, int i) {
     Screen *s = 0;
-    Scrs51 *l = (Scrs51 *)o->m_30;
+    ScreenList *l = &o->m_screens;
 
-    if (func_800892DC(l)) {
+    if (ScreenListSelect(l, i)) {
         Camera *c;
         int x;
         int y;
 
-        s = l->m_18[l->m_34];
+        s = l->m_items[l->m_cur];
         c = s->m_camera;
         gScreen = s;
         gCamera = c;
@@ -1116,16 +1063,16 @@ G51 *func_80078DA8(G51 *g, int a, int b, int c, int d, int e) {
  * ready. */
 int func_80078E00(G51 *g) {
     int r = 0;
-    F51 *o;
+    Display *o;
 
     g->m_18 = 1;
     if (g->m_00 == 6) {
-        g->m_04 = func_80079078(__builtin_new(0x184));
+        g->m_04 = DisplayInit(__builtin_new(0x184));
     }
     o = g->m_04;
     if (o) {
-        o->m_160 = g->m_0C;
-        o->m_164 = g->m_0E;
+        o->m_x = g->m_0C;
+        o->m_y = g->m_0E;
         if (!((int (*)(void *, int, int, int, int))g->m_04->m_vt[2].m_func)(
                 (char *)g->m_04 + g->m_04->m_vt[2].m_delta, 0, g->m_10, g->m_12, 16) ||
             !g->m_04->m_1C) {
@@ -1217,89 +1164,89 @@ void func_80079038(void) {
 
 /* The subclass's constructor as C++, the one function of the game with an exception
  * cleanup: the chunk is built with -fexceptions (its other functions come out the same), so
- * a throw from the settings' call destroys the base again (_._4A51c, func_80078A34) and
+ * a throw from the settings' call destroys the base again (_._4A51c, DisplayBaseDelete) and
  * rethrows (__throw, func_800A63D4); terminate (func_800A63DC) if that throws. The table
  * of the two regions is the 8 words at the start of .text (text_table); the frame info
  * GCC adds is dropped (maspsx_plus.py --no-frame-info). */
 struct A51c {
-    A51 m_a;
+    Display m_a;
 
-    A51c() asm("func_800789C4");
+    A51c() asm("DisplayBaseInit");
     ~A51c();
 };
 struct F51c : A51c {
-    F51c() asm("func_80079078");
+    F51c() asm("DisplayInit");
 };
 // As C++ (a C function can't throw, so no cleanup would be kept)
-void Settings51(F51c *o) asm("func_80079124");
+void Settings51(F51c *o) asm("DisplayDefaults");
 
 F51c::F51c() {
-    m_a.m_vt = D_800B77E0;
+    m_a.m_vt = gDisplayVtable;
     Settings51(this);
 }
 
-void func_800790DC(A51 *o, int flags) {
-    o->m_vt = D_800B77E0;
-    func_80079328(o);
-    func_80078A34(o, flags);
+void DisplayDelete(Display *o, int flags) {
+    o->m_vt = gDisplayVtable;
+    DisplayClose(o);
+    DisplayBaseDelete(o, flags);
 }
 
 /* The settings' defaults. The constants go through one variable: the
  * original loads each just before its store, in the same register. */
-void func_80079124(F51 *o) {
+void DisplayDefaults(Display *o) {
     int v;
 
     v = 6;
     o->m_08 = v;
     v = 14;
-    o->m_164 = v;
+    o->m_y = v;
     v = 1;
     o->m_17C = v;
-    o->m_15C = 0;
-    o->m_160 = 0;
-    o->m_16C = 0;
-    o->m_16D = 0;
-    o->m_16E = 0;
+    o->m_front = 0;
+    o->m_x = 0;
+    o->m_bg[0] = 0;
+    o->m_bg[1] = 0;
+    o->m_bg[2] = 0;
     o->m_168 = 0;
-    o->m_174 = 0;
-    o->m_150 = 0;
-    o->m_154 = 0;
-    o->m_158 = 0;
+    o->m_hook = 0;
+    o->m_frameLen = 0;
+    o->m_vsync = 0;
+    o->m_drawTime = 0;
     v = 2;
-    o->m_14C = v;
+    o->m_wait = v;
     o->m_180 = 0;
 }
 
 /* The display set up for w by h: two drawing and two display buffers, one
  * above the other up to 256 lines high, in the same place above that
  * (interlaced, 0x15C set). */
-int func_80079174(F51 *o, int a, int w, int h, int e) {
-    int r = func_80078A90((A51 *)o, a, w, h, e);
+int DisplaySetup(Display *o, int a, int w, int h, int e) {
+    int r = DisplayBaseSetup((Display *)o, a, w, h, e);
 
     ResetGraph(3);
     SetGraphDebug(0);
-    func_800793C0(o);
+    DisplaySetCallbacks(o);
     if (h <= 256) {
         SetDefDrawEnv(&o->m_draw[0], 0, 0, w, h);
         SetDefDrawEnv(&o->m_draw[1], 0, 256, w, h);
         SetDefDispEnv(&o->m_disp[0], 0, 256, w, h);
         SetDefDispEnv(&o->m_disp[1], 0, 0, w, h);
-        o->m_15C = 0;
+        o->m_front = 0;
     } else {
         SetDefDrawEnv(&o->m_draw[0], 0, 0, w, h);
         SetDefDrawEnv(&o->m_draw[1], 0, 0, w, h);
         SetDefDispEnv(&o->m_disp[0], 0, 0, w, h);
         SetDefDispEnv(&o->m_disp[1], 0, 0, w, h);
-        o->m_15C = 1;
+        o->m_front = 1;
     }
     SetVideoMode(1);
     o->m_disp[1].screen.w = 256;
     o->m_disp[0].screen.w = 256;
     o->m_disp[1].screen.h = 256;
     o->m_disp[0].screen.h = 256;
-    func_800792DC(o);
+    DisplayApplySettings(o);
     o->m_1C = r;
     return r;
 }
 
-INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_51", D_800B77E0);
+INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_51", gDisplayVtable);

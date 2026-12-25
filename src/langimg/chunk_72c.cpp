@@ -246,7 +246,7 @@ void func_800A0680(void);
 extern s8 D_800C9D3C;
 extern char D_800CABC0[];
 extern int D_800CBC94[];
-extern Disp72 *D_800C886C;
+extern Disp72 *gDisplay;
 int func_800A195C(void);
 
 void func_800A1228(Card72 *c);

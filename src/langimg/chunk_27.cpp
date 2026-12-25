@@ -187,7 +187,7 @@ int func_80046F2C(Obj27 *o, int *a) {
     Anim27 *an0, *an1, *an2, *an3;
     Cob27 *c0, *c1, *c2, *c3, *c4, *c5;
 
-    D_800C886C = func_80078FC4(D_800CBC94, *a);
+    gDisplay = func_80078FC4(D_800CBC94, *a);
     func_80044D0C(o, a);
     func_80046B78(o);
     dbg = D_800D49EC != 0;
@@ -483,7 +483,7 @@ void func_800481E0(Obj27 *o) {
         func_8004BA04(o->m_B4 == 0);
     }
     func_8009D3B8();
-    VCALL(D_800C886C, 13);
+    VCALL(gDisplay, 13);
     func_800963BC();
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
@@ -560,7 +560,7 @@ int func_80048494(Obj27 *o) {
         if (o->m_B4) {
             if (o->m_BC[0]) {
                 if (o->m_A4->m_132 >= o->m_A4->m_12C) {
-                    VCALL1(D_800C886C, 4, 0);
+                    VCALL1(gDisplay, 4, 0);
                     func_800487D0(o);
                     o->m_B8 = 1;
                     o->m_BC[0] = 0;
@@ -621,7 +621,7 @@ int func_80048824(Obj27 *o) {
                 p->m_16C = 0;
                 p->m_160 = o->m_A4->m_A98->m_FC;
                 p->m_164 = o->m_A4->m_A98->m_100;
-                func_800792DC(p);
+                DisplayApplySettings(p);
                 p->m_174 = func_8003D60C;
                 p->m_178 = o->m_A4;
                 p->m_17C = 0;
@@ -646,7 +646,7 @@ void func_80048980(Obj27 *o) {
         p->m_174 = 0;
         p->m_17C = 1;
         p->m_180 = 0;
-        func_800792DC(p);
+        DisplayApplySettings(p);
     }
     func_80044F34(o);
 }

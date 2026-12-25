@@ -24,8 +24,8 @@ glabel func_8004BA04
     /* 3A264 8004BA54 0D80033C */  lui        $v1, %hi(D_800CC030)
     /* 3A268 8004BA58 30C06324 */  addiu      $v1, $v1, %lo(D_800CC030)
     /* 3A26C 8004BA5C C400758C */  lw         $s5, 0xC4($v1)
-    /* 3A270 8004BA60 0D80113C */  lui        $s1, %hi(D_800C886C)
-    /* 3A274 8004BA64 6C88318E */  lw         $s1, %lo(D_800C886C)($s1)
+    /* 3A270 8004BA60 0D80113C */  lui        $s1, %hi(gDisplay)
+    /* 3A274 8004BA64 6C88318E */  lw         $s1, %lo(gDisplay)($s1)
     /* 3A278 8004BA68 0200A016 */  bnez       $s5, .L8004BA74
     /* 3A27C 8004BA6C 21804000 */   addu      $s0, $v0, $zero
     /* 3A280 8004BA70 4C00758C */  lw         $s5, 0x4C($v1)
@@ -95,8 +95,8 @@ glabel func_8004BA04
     /* 3A36C 8004BB5C FFFF1E34 */  ori        $fp, $zero, 0xFFFF
     /* 3A370 8004BB60 0D001724 */  addiu      $s7, $zero, 0xD
     /* 3A374 8004BB64 5B001024 */  addiu      $s0, $zero, 0x5B
-    /* 3A378 8004BB68 0D80063C */  lui        $a2, %hi(D_800C886C)
-    /* 3A37C 8004BB6C 6C88C68C */  lw         $a2, %lo(D_800C886C)($a2)
+    /* 3A378 8004BB68 0D80063C */  lui        $a2, %hi(gDisplay)
+    /* 3A37C 8004BB6C 6C88C68C */  lw         $a2, %lo(gDisplay)($a2)
     /* 3A380 8004BB70 0400D426 */  addiu      $s4, $s6, 0x4
     /* 3A384 8004BB74 6800C38C */  lw         $v1, 0x68($a2)
     /* 3A388 8004BB78 0800D326 */  addiu      $s3, $s6, 0x8

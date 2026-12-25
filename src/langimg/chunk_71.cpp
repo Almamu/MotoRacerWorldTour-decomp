@@ -2,6 +2,7 @@
 #include "match.h"
 #include "psyq.h"
 #include "langimg/ui.h"
+#include "langimg/display.h"
 
 /* The memory card menus (docs/matching/issue-72-langimg-chunk71.md) */
 
@@ -93,12 +94,6 @@ struct Ctx71 {
 // A key's event
 struct Key71 {
     int m_code; // 0xFE: pressed
-};
-
-// The sound's settings
-struct Snd886C {
-    u8 m_00[0x160];
-    int m_160, m_164;
 };
 
 // Three blocks of five words
@@ -198,10 +193,8 @@ void func_800A0834(int *p);
 Small71 *func_800A084C(Small71 *p);
 void func_800A0874(Small71 *p);
 int func_800A0CBC(void);
-extern Snd886C *D_800C886C;
 extern char D_800C9CD8[];
 extern int D_800BC884;
-void func_800792DC(Snd886C *g);
 void func_8009E0AC(Spr71 *s);
 void func_800A4244(void);
 int func_800AFB98(int a);
@@ -410,60 +403,60 @@ void func_8009F290(Menu71 *m) {
 void func_8009F2C8(Key71 *k, int b, Ctx71 *c) {
     Menu71 *m = c->m_menu;
     int code = k->m_code;
-    Snd886C *g = D_800C886C;
+    Display *g = gDisplay;
     Opt71 *o = (Opt71 *)m->m_A98;
 
     if (code == 0xFE) {
         if (--o->m_FC < -10) {
             o->m_FC = -10;
         }
-        g->m_160 = o->m_FC;
-        func_800792DC(g);
+        g->m_x = o->m_FC;
+        DisplayApplySettings(g);
     }
 }
 
 void func_8009F32C(Key71 *k, int b, Ctx71 *c) {
     Menu71 *m = c->m_menu;
     int code = k->m_code;
-    Snd886C *g = D_800C886C;
+    Display *g = gDisplay;
     Opt71 *o = (Opt71 *)m->m_A98;
 
     if (code == 0xFE) {
         if (++o->m_FC > 20) {
             o->m_FC = 20;
         }
-        g->m_160 = o->m_FC;
-        func_800792DC(g);
+        g->m_x = o->m_FC;
+        DisplayApplySettings(g);
     }
 }
 
 void func_8009F390(Key71 *k, int b, Ctx71 *c) {
     Menu71 *m = c->m_menu;
     int code = k->m_code;
-    Snd886C *g = D_800C886C;
+    Display *g = gDisplay;
     Opt71 *o = (Opt71 *)m->m_A98;
 
     if (code == 0xFE) {
         if (--o->m_100 < 0) {
             o->m_100 = 0;
         }
-        g->m_164 = o->m_100;
-        func_800792DC(g);
+        g->m_y = o->m_100;
+        DisplayApplySettings(g);
     }
 }
 
 void func_8009F3EC(Key71 *k, int b, Ctx71 *c) {
     Menu71 *m = c->m_menu;
     int code = k->m_code;
-    Snd886C *g = D_800C886C;
+    Display *g = gDisplay;
     Opt71 *o = (Opt71 *)m->m_A98;
 
     if (code == 0xFE) {
         if (++o->m_100 > 40) {
             o->m_100 = 40;
         }
-        g->m_164 = o->m_100;
-        func_800792DC(g);
+        g->m_y = o->m_100;
+        DisplayApplySettings(g);
     }
 }
 
@@ -479,19 +472,19 @@ void func_8009F450(Menu71 *m) {
 }
 
 void func_8009F4E4(Menu71 *m, int b) {
-    Snd886C *g;
+    Display *g;
     Opt71 *o;
 
     m->m_150 = 0x84;
-    g = D_800C886C;
+    g = gDisplay;
     if (!b) {
         o = (Opt71 *)(m->m_AA4 + m->m_AB0 * 4 + 8);
     } else {
         o = (Opt71 *)m->m_A98;
     }
-    g->m_160 = o->m_FC;
-    g->m_164 = o->m_100;
-    func_800792DC(g);
+    g->m_x = o->m_FC;
+    g->m_y = o->m_100;
+    DisplayApplySettings(g);
     func_800AFB98(2);
 }
 

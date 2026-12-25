@@ -245,7 +245,7 @@ void func_800A0680(void);
 extern s8 D_800C9D3C;
 extern char D_800CABC0[];
 extern int D_800CBC94[];
-extern Disp72 *D_800C886C;
+extern Disp72 *gDisplay;
 int func_800A195C(void);
 
 void func_800A1228(Card72 *c);
@@ -592,7 +592,7 @@ int func_800A195C(void) {
     func_80078C78(g->m_04, 0xE, 2, 8, 4, g->m_04->m_0C, g->m_04->m_10, on, 0x44, 2, 0, 2, 0, 7, on,
                   2, on, 2, on, 2, on, 2, on, 2, on, 2, on, 7, on, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2,
                   0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800, 0xC0);
-    D_800C886C = g->m_04;
+    gDisplay = g->m_04;
     SetGeomScreen(0x100);
     func_800A0680();
     return 1;

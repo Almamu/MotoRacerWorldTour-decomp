@@ -483,7 +483,7 @@ struct Fonts29 {
     void *m_C4;
 };
 extern "C" {
-extern Draw29 *D_800C886C;
+extern Draw29 *gDisplay;
 extern Fonts29 D_800CC030;
 extern Best29 D_800D5394[], D_800D53E0[];
 extern int D_800D5394s asm("D_800D5394");
@@ -515,7 +515,7 @@ void func_8004BA04(int a) {
     if (D_800D5FCC && !a) {
         char *name = func_8004B96C(D_800D5F38);
         void *font = D_800CC030.m_C4;
-        Draw29 *d = D_800C886C;
+        Draw29 *d = gDisplay;
         Best29 *b;
         int i;
         char *nm;
@@ -538,7 +538,7 @@ void func_8004BA04(int a) {
             D_800C89D5 = 0;
             func_80080F8C();
         }
-        VCALL29A(D_800C886C, 0x70, 0);
+        VCALL29A(gDisplay, 0x70, 0);
         for (i = 0, nm = b->m_04[0].m_name; i < 5; i++, nm += sizeof b->m_04[0]) {
             int t;
 

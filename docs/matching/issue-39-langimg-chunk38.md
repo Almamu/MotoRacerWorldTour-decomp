@@ -128,7 +128,7 @@ global (`D_800CB3C8`).
   - the name copied as an 11-byte struct from `D_800C6AD4` (in `.data`),
     not a string literal (which would go to `.rodata` elsewhere);
   - the HUD's colour through a pointer to its three bytes and an inline
-    copy (`Rgb38`); written through `D_800C886C` each time GCC read it
+    copy (`Rgb38`); written through `gDisplay` each time GCC read it
     again after every byte;
   - the globals it stores declared plainly (`extern int D_...;`): the
     assembler's `$at` form, as the original's.

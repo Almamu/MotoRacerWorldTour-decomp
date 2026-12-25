@@ -3,6 +3,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "match.h"
+#include "langimg/display.h"
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
 #include "langimg/camera.h"
@@ -10,58 +11,14 @@
 /* The display: its environments, the vsync and drawsync callbacks (docs/matching/issue-53-langimg-chunk52.md) */
 
 extern "C" {
-// The display's state
-struct Gfx52 {
-    u8 m_00[0x24];
-    int m_24; // the buffer's size
-    u8 *m_28; // a buffer
-    int m_2C; // its largest
-    int m_30; // how many entries
-    u8 m_34[0x50];
-    u8 m_84[4];
-    u8 m_88[0x58];
-    u8 m_E0[4];
-    u8 m_E4[0x44];
-    u16 m_128; // the screen's width
-    u8 m_12A[2];
-    u16 m_12C;
-    u16 m_12E;
-    u8 m_130[0x10];
-    u16 m_140;
-    u16 m_142;
-    u8 m_144[0x18];
-    int m_15C; // drawing to the front buffer
-    u16 m_160;
-    u8 m_162[2];
-    u16 m_164;
-    u8 m_166[6];
-    u8 m_16C[3];
-    u8 m_16F;
-    int m_170;
-    u8 m_174[0xC];
-    u8 m_180;
-    u8 m_181[0x0F];
-    u8 m_190[0];
-};
 // Read split: arrays of unknown size, used as x[0]
-extern int D_800B886C[]; // the last frame's length
+extern int gDrawTime[]; // the last frame's length
 extern int D_800B8870[];
-typedef void (*Cb52)(int a);
-extern Cb52 D_800B8874[]; // a callback each vsync
-extern int D_800B8878[];  // and its argument
-void func_80078CEC(void *a, void *b, void *c);
+extern VSyncHook gVSyncHook[]; // a callback each vsync
+extern int gVSyncHookArg[];    // and its argument
 void func_80088FD4(void *o);
 void func_800A22D8(void);
-void func_800792DC(Gfx52 *g);
-int func_80079328(void);
-void func_80079350(void);
-void func_80079390(void);
-void func_800793C0(void);
-void func_80079400(void);
-void func_80079494(void *a, void *b, void *c);
 int func_800794B4(void);
-void func_800794BC(struct Gfx52 *g);
-void func_80079648(void *o, Cb52 cb, int arg);
 // An entry: a rectangle, and whether it's used
 struct Ent52 {
     int m_00;
@@ -71,52 +28,20 @@ struct Ent52 {
     u8 m_10[0x38];
     int m_48;
 };
-struct Vt52 {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self, int i);
-};
-struct Sys52 {
-    u8 m_00[0x68];
-    Vt52 *m_68;
-};
-extern Sys52 *D_800C886C[];
-// The display with its two buffers' environments
-struct Disp52 {
-    u8 m_00[0x60];
-    OtBuffer *m_60; // what's drawn
-    u8 m_64[8];
-    DRAWENV m_6C[2];
-    DISPENV m_124[2];
-    int m_14C; // the frames to wait
-    int m_150; // the frame's length
-    int m_154; // the last VSync's
-    int m_158;
-    u8 m_15C[0x14];
-    int m_170;             // the largest time
-    int (*m_174)(void *a); // a callback before drawing
-    void *m_178;
-    int m_17C;
-};
+// The display read as an array (see gPacketNextArr)
+extern Display *gDisplayArr[] asm("gDisplay");
 // The same two read as arrays: GCC then builds each one's high half in a register of its own
 // and loads through %lo (lui, lui, lw, lw) where a plain global is loaded as one lw macro
 extern u8 *gPacketStartArr[] asm("gPacketStart");
 extern u8 *gPacketNextArr[] asm("gPacketNext");
-int func_8007968C(Disp52 *d);
-// The frame's globals as arrays, for func_800798FC's high halves (see gPacketNextArr)
+// The frame's globals as arrays, for DisplayDrawArea's high halves (see gPacketNextArr)
 extern s8 gDrawBufferArr[] asm("gDrawBuffer");
 extern u_long *gOtArr[] asm("gOt");
 extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
 void *malloc(int n);
 int func_80088F34(u8 *p);
 Ent52 *func_800891E8(void *l, int i);
-void func_800798FC(Gfx52 *g, int a, int b, int c, int d);
 int func_800AC110(RECT *r, int x, int y);
-int func_800794E8(Gfx52 *g, RECT *r);
-int func_800795A0(Gfx52 *g, int n);
-int func_800795FC(Gfx52 *g);
-int func_80079438(Gfx52 *g);
-void func_80079848(Gfx52 *g);
 struct Vec52 {
     int x;
     int y;
@@ -149,87 +74,87 @@ void func_80079C50(MeshQuad *q, SVECTOR *v, u_long code);
 }
 
 /* The draw area's and the display area's origin and colour from the settings. */
-void func_800792DC(Gfx52 *g) {
-    u16 x = g->m_160;
-    u16 y = g->m_164;
+void DisplayApplySettings(Display *g) {
+    u16 x = g->m_x;
+    u16 y = g->m_y;
     u8 a = g->m_180;
-    u8 r = g->m_16C[0];
-    u8 gr = g->m_16C[1];
-    u8 b = g->m_16C[2];
+    u8 r = g->m_bg[0];
+    u8 gr = g->m_bg[1];
+    u8 b = g->m_bg[2];
 
-    g->m_140 = x;
-    g->m_12C = x;
-    g->m_142 = y;
-    g->m_12E = y;
-    g->m_E0[0] = a;
-    g->m_84[0] = a;
-    g->m_84[1] = r;
-    g->m_84[2] = gr;
-    g->m_84[3] = b;
-    g->m_E0[1] = r;
-    g->m_E0[2] = gr;
-    g->m_E0[3] = b;
+    g->m_disp[1].screen.x = x;
+    g->m_disp[0].screen.x = x;
+    g->m_disp[1].screen.y = y;
+    g->m_disp[0].screen.y = y;
+    g->m_draw[1].isbg = a;
+    g->m_draw[0].isbg = a;
+    g->m_draw[0].r0 = r;
+    g->m_draw[0].g0 = gr;
+    g->m_draw[0].b0 = b;
+    g->m_draw[1].r0 = r;
+    g->m_draw[1].g0 = gr;
+    g->m_draw[1].b0 = b;
 }
 
-int func_80079328(void) {
-    func_80079400();
+int DisplayClose(Display *o) {
+    DisplayClearCallbacks();
     ResetGraph(3);
     return 1;
 }
 
 /* Each vsync: the frame's work, then the user's callback. */
-void func_80079350(void) {
+void DisplayOnVSync(void) {
     func_800A22D8();
-    if (D_800B8874[0]) {
-        D_800B8874[0](D_800B8878[0]);
+    if (gVSyncHook[0]) {
+        gVSyncHook[0](gVSyncHookArg[0]);
     }
 }
 
 /* When drawing ends: how long the frame took. */
-void func_80079390(void) {
-    D_800B886C[0] = VSync(1) - D_800B8870[0];
+void DisplayOnDrawSync(void) {
+    gDrawTime[0] = VSync(1) - D_800B8870[0];
 }
 
-void func_800793C0(void) {
+void DisplaySetCallbacks(Display *o) {
     EnterCriticalSection();
-    VSyncCallback(func_80079350);
-    DrawSyncCallback(func_80079390);
+    VSyncCallback(DisplayOnVSync);
+    DrawSyncCallback(DisplayOnDrawSync);
     ExitCriticalSection();
 }
 
-void func_80079400(void) {
+void DisplayClearCallbacks(void) {
     EnterCriticalSection();
     VSyncCallback(0);
     DrawSyncCallback(0);
     ExitCriticalSection();
 }
 
-int func_80079438(Gfx52 *g) {
+int DisplayBeginFrame(Display *g) {
     int r;
-    int ok = PacketsSet(g->m_28 + g->m_24 * gDrawBufferArr[0], g->m_24);
+    int ok = PacketsSet(g->m_packets + g->m_packetsSize * gDrawBufferArr[0], g->m_packetsSize);
 
     r = 0;
     if (ok) {
-        r = func_80088F34((u8 *)g + 0x30) != 0;
+        r = func_80088F34((u8 *)&g->m_screens) != 0;
     }
     return r;
 }
 
-void func_80079494(void *a, void *b, void *c) {
-    func_80078CEC(a, b, c);
+void DisplaySelectScreen(Display *o, int i) {
+    DisplayBaseSelectScreen(o, i);
 }
 
 int func_800794B4(void) {
     return 1;
 }
 
-void func_800794BC(Gfx52 *g) {
-    func_80079848(g);
-    func_80088FD4((u8 *)g + 0x30);
+void DisplayEndFrame(Display *g) {
+    DisplayDrawAreas(g);
+    func_80088FD4((u8 *)&g->m_screens);
 }
 
 /* The screen cleared, or r; the line at 510 copied to 511. */
-int func_800794E8(Gfx52 *g, RECT *r) {
+int DisplayClear(Display *g, RECT *r) {
     int ok = 1;
 
     DrawSync(0);
@@ -238,12 +163,12 @@ int func_800794E8(Gfx52 *g, RECT *r) {
 
         a.x = 0;
         a.y = 0;
-        a.w = g->m_128;
+        a.w = g->m_disp[0].disp.w;
         a.h = 0x200;
         ClearImage(&a, 0, 0, 0);
         a.x = 0;
         a.y = 0x1FE;
-        a.w = g->m_128;
+        a.w = g->m_disp[0].disp.w;
         a.h = 1;
         func_800AC110(&a, 0, 0x1FF);
     } else {
@@ -253,40 +178,40 @@ int func_800794E8(Gfx52 *g, RECT *r) {
     return ok;
 }
 
-int func_800795A0(Gfx52 *g, int n) {
+int DisplayAllocPackets(Display *g, int n) {
     if (g->m_2C < n) {
         u8 *p = (u8 *)malloc(n * 2);
 
         if (p) {
-            g->m_28 = p;
-            g->m_24 = n;
+            g->m_packets = p;
+            g->m_packetsSize = n;
         }
     }
-    g->m_170 = 0;
+    g->m_peak = 0;
     return 1;
 }
 
-int func_800795FC(Gfx52 *g) {
+int DisplayFreePackets(Display *g) {
     DrawSync(0);
-    if (g->m_28) {
-        free(g->m_28);
-        g->m_28 = 0;
+    if (g->m_packets) {
+        free(g->m_packets);
+        g->m_packets = 0;
     }
-    g->m_24 = 0;
+    g->m_packetsSize = 0;
     return 1;
 }
 
-void func_80079648(void *o, Cb52 cb, int arg) {
+void DisplaySetVSyncHook(Display *o, VSyncHook cb, int arg) {
     EnterCriticalSection();
-    D_800B8874[0] = cb;
-    D_800B8878[0] = arg;
+    gVSyncHook[0] = cb;
+    gVSyncHookArg[0] = arg;
     ExitCriticalSection();
 }
 
 /* The frame shown: waits for the drawing and the vertical blank, puts the environments of the
  * buffer shown, calls the hook, keeps the primitives' peak size and draws the ordering table;
  * the buffers swapped. */
-int func_8007968C(Disp52 *d) {
+int DisplayFlip(Display *d) {
     int ok;
     int n;
     OtBuffer *o;
@@ -294,29 +219,29 @@ int func_8007968C(Disp52 *d) {
     DrawSync(0);
     ok = 1;
     if (d->m_17C) {
-        n = d->m_14C == ok ? 0 : d->m_14C;
+        n = d->m_wait == ok ? 0 : d->m_wait;
     } else {
         n = 0;
     }
     n = VSync(n);
-    d->m_154 = n;
-    d->m_150 = d->m_14C * 312;
-    if (d->m_150 < n) {
-        d->m_150 = (n + 311) / 312 * 312;
+    d->m_vsync = n;
+    d->m_frameLen = d->m_wait * 312;
+    if (d->m_frameLen < n) {
+        d->m_frameLen = (n + 311) / 312 * 312;
     }
-    d->m_158 = D_800B886C[0];
-    PutDrawEnv(&d->m_6C[gDrawBufferArr[0]]);
-    PutDispEnv(&d->m_124[gDrawBufferArr[0]]);
-    o = d->m_60;
-    if (d->m_174) {
-        ok = d->m_174(d->m_178);
+    d->m_drawTime = gDrawTime[0];
+    PutDrawEnv(&d->m_draw[gDrawBufferArr[0]]);
+    PutDispEnv(&d->m_disp[gDrawBufferArr[0]]);
+    o = d->m_screens.m_30;
+    if (d->m_hook) {
+        ok = d->m_hook(d->m_hookArg);
     }
     if (ok && o) {
         int t = gPacketNextArr[0] - gPacketStartArr[0];
         OtBufferVtEntry *v;
 
-        if (d->m_170 < t) {
-            d->m_170 = t;
+        if (d->m_peak < t) {
+            d->m_peak = t;
         }
         v = &o->m_vt[7];
         DrawOTag((u_long *)v->m_func((u8 *)o + v->m_delta));
@@ -325,20 +250,20 @@ int func_8007968C(Disp52 *d) {
     return 1;
 }
 
-void func_80079848(Gfx52 *g) {
+void DisplayDrawAreas(Display *g) {
     int i;
 
-    for (i = 0; i < g->m_30; i++) {
-        Ent52 *e = func_800891E8(&g->m_30, i);
+    for (i = 0; i < g->m_screens.m_n; i++) {
+        Ent52 *e = func_800891E8(&g->m_screens, i);
 
         if (e->m_48) {
-            Sys52 *y = D_800C886C[0];
+            Display *y = gDisplayArr[0];
 
-            y->m_68[14].m_func((char *)y + y->m_68[14].m_delta, i);
+            y->m_vt[14].m_func((char *)y + y->m_vt[14].m_delta, i);
             {
                 int a0 = e->m_00, a1 = e->m_04, a2 = e->m_08, a3 = e->m_0C;
 
-                func_800798FC(g, a0, a1, a2, a3);
+                DisplayDrawArea(g, a0, a1, a2, a3);
             }
         }
     }
@@ -375,13 +300,13 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 // branch's second packet's end stored between its words, which gives the original's reload of
 // it for the link). Left: the original's store of the end comes after the colour word (GCC keeps
 // it before; stored after it, the end isn't reloaded), and the registers throughout.
-void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
+void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
     int buf = gDrawBufferArr[0];
     int x1 = x + w - 1;
     int y1 = y + h - 1;
     u_long *p;
 
-    if (!g->m_15C) {
+    if (!g->m_front) {
         p = (u_long *)gPacketNextArr[0];
         p[0] = 0x01000000;
         p[1] = 0xE3000000 | (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
@@ -405,7 +330,7 @@ void func_800798FC(Gfx52 *g, int x, int y, int w, int h) {
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", func_800798FC);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_52", DisplayDrawArea);
 #endif
 
 // The camera times m (its translation through the camera first) as an inline taking the camera,

@@ -94,7 +94,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
   (`CobjetCtor`, `CobjetDtor`, since `_._6Cobjet` isn't an identifier) and
   setting the vtable pointer at 0x50 themselves; written as C++ classes
   they'd need names, and the vtables would be emitted here.
-- **Virtual calls by hand.** `D_800C886C`'s object has its vtable pointer
+- **Virtual calls by hand.** `gDisplay`'s object has its vtable pointer
   at 0x68; `DRAW_SET` calls entry 14 through a `VtEntry` table, as GCC 2
   does (`lh` the delta, `lw` the function, `jalr`).
 - **`goto` loops aren't loops to GCC's loop pass.** `func_80017FB4` and

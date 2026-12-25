@@ -20,8 +20,8 @@ glabel func_80046F2C
     /* 3577C 80046F6C F1E3010C */  jal        func_80078FC4
     /* 35780 80046F70 00000000 */   nop
     /* 35784 80046F74 21208002 */  addu       $a0, $s4, $zero
-    /* 35788 80046F78 0D80013C */  lui        $at, %hi(D_800C886C)
-    /* 3578C 80046F7C 6C8822AC */  sw         $v0, %lo(D_800C886C)($at)
+    /* 35788 80046F78 0D80013C */  lui        $at, %hi(gDisplay)
+    /* 3578C 80046F7C 6C8822AC */  sw         $v0, %lo(gDisplay)($at)
     /* 35790 80046F80 4313010C */  jal        func_80044D0C
     /* 35794 80046F84 21280002 */   addu      $a1, $s0, $zero
     /* 35798 80046F88 DE1A010C */  jal        func_80046B78

@@ -355,7 +355,7 @@ and `free` declarations went (`psyq.h` has them).
 
 - `func_80085C28` 119 to 101 aligned: the draw areas' words written
   with their y part before x (`0xE3000000 | (((y + bank) & 0x3FF) << 10)
-  | (x & 0x3FF)`, as chunk_52's `func_800798FC` has them). Its link reads
+  | (x & 0x3FF)`, as chunk_52's `DisplayDrawArea` has them). Its link reads
   the packet pointer through two copies of it (`$t3` for the link, `$v1`
   for the advance); the global reread for the link is the original's
   length (458) but reloads it (101), and an inline for the link or for
@@ -387,7 +387,7 @@ and `free` declarations went (`psyq.h` has them).
 - `func_80085284` 92 to 73 aligned, and the original's length (385;
   149 off by position, from 141 of 383). Three steps: the lead from
   Group 5ae (`MATRIX *pr2 = &r2;` at the top of the body's block, 77
-  aligned, 383 built); the lens factors in chunk_52's `func_800798FC`'s
+  aligned, 383 built); the lens factors in chunk_52's `DisplayDrawArea`'s
   shape (`int num = p->m_1C << 16; int h = p->m_14 << 11; a = num /
   ((p->m_14 << 12) + h); e = num / (p->m_14 << 13);`, as chunk_07 and
   chunk_02d write them too), which gives the original's `sll 11`,
@@ -397,7 +397,7 @@ and `free` declarations went (`psyq.h` has them).
   where the original gives `&r` `$s5` (a copy of `$a0`) and the mask
   `$t2`, saved and restored around the two calls.
 - `func_80085C28` (101) and `func_800865B4` (84): no new sibling.
-  `func_80085C28`'s draw areas are already chunk_52's `func_800798FC`'s;
+  `func_80085C28`'s draw areas are already chunk_52's `DisplayDrawArea`'s;
   `func_800865B4`'s points loop (`rtv0tr` into the scratchpad) and flat
   faces have no matched counterpart (chunk_66's `GTE_RTV0TR66` user and
   chunk_50's face-flag readers do other work).

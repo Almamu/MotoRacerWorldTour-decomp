@@ -79,7 +79,7 @@ struct Game74 {
     int m_150;
 };
 extern u8 D_800BC93C[]; // the case-folding table
-extern Game74 *D_800C886C[];
+extern Game74 *gDisplay[];
 extern int D_800BC938[];
 extern int D_800D6148[];
 extern int D_800D49A8[];
@@ -106,10 +106,10 @@ void *func_800A06AC(char *name, int a, int *size);
 void func_800156DC(void);
 void func_8006C77C(void);
 void func_800AEC38(void);
-void func_80079400(Game74 *g);
+void DisplayClearCallbacks(Game74 *g);
 void func_800AADA4(void);
 void FlushCache(void);
-void func_800793C0(Game74 *g);
+void DisplaySetCallbacks(Game74 *g);
 void func_800AEBF0(int a, int b);
 void func_80015684(int a);
 void func_8006C750(void);
@@ -266,7 +266,7 @@ void func_800A5888(void *p, int flags) {
 }
 
 int func_800A58B0(void) {
-    int t = D_800C886C[0]->m_150;
+    int t = gDisplay[0]->m_150;
 
     if (t) {
         D_800BC938[0] += t * 64 / 1000;
@@ -821,18 +821,18 @@ void func_800A6650(char *name) {
     func_800A22B0(1);
     ov = (u32 *)func_800A06AC(name, 0, 0);
     code = (u8 *)(ov + 2);
-    g = D_800C886C[0];
+    g = gDisplay[0];
     func_800A658C(code, (u32 *)(code + (ov[0] >> 2 << 2)));
     func_800156DC();
     func_8006C77C();
     func_800AEC38();
-    func_80079400(g);
+    DisplayClearCallbacks(g);
     func_800AADA4();
     FlushCache();
     ((void (*)(void))ov[2])();
     ResetCallback();
     ResetGraph(3);
-    func_800793C0(g);
+    DisplaySetCallbacks(g);
     if (ov) {
         free(ov);
     }

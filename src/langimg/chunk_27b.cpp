@@ -99,20 +99,20 @@ int func_8004911C(Obj27 *o, int f) {
         }
         func_80087900(o->m_78, o->m_378->m_10->m_4EC[s], o->m_378->m_10->m_4E8);
         if (p->m_08 == 6) {
-            func_80079648(func_80078FC4(D_800CBC94, o->m_state), func_80069B24, 0);
+            DisplaySetVSyncHook(func_80078FC4(D_800CBC94, o->m_state), func_80069B24, 0);
             r = 1;
             func_80069A88(o->m_9C);
         }
         {
             int k = func_80078FC4(D_800CBC94, o->m_state)->m_30.m_28;
             int fog = o->m_378->m_10->m_51C[k];
-            Tile27 *t = func_800891E8(&D_800C886C->m_30, o->m_BC[0]);
+            Tile27 *t = func_800891E8(&gDisplay->m_30, o->m_BC[0]);
 
             fog <<= 13;
             fog /= 360;
             BackdropSetView(o->m_C60, 0, t, fog);
             if (o->m_378->m_00 & 0xA8) {
-                BackdropSetView(o->m_C60, 1, func_800891E8(&D_800C886C->m_30, o->m_BC[1]), fog);
+                BackdropSetView(o->m_C60, 1, func_800891E8(&gDisplay->m_30, o->m_BC[1]), fog);
             }
         }
         func_8008264C();

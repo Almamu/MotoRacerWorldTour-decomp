@@ -284,7 +284,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 - `func_8004911C`: 354/146 -> 354/130: the table's stores in another
   order (`m_D4` before `m_CC`, `m_DC` after `m_BC`), two in `do { }
-  while (0)`s, and `r = 1` after the `func_80079648` call.
+  while (0)`s, and `r = 1` after the `DisplaySetVSyncHook` call.
 - `func_80046F2C`: the one better variant moved the `D_800C8C0C` store
   after `func_800A1B54()`; the original stores it before: dropped.
 - `func_80048494`: no variant better (8/9).

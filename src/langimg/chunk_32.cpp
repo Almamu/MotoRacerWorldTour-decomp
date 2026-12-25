@@ -308,7 +308,7 @@ extern int D_800C676C;
 extern u8 D_800C885C;
 extern u8 D_800C885D;
 extern int D_800C8860;
-extern Sys32 *D_800C886C;
+extern Sys32 *gDisplay;
 extern int D_800C89D0;
 extern u8 D_800C89D4;
 extern u8 D_800C89D5;
@@ -826,7 +826,7 @@ int func_8005215C(Own32 *o) {
             i = 0;
         }
         do {
-            func_800831BC(D_800C89FC, i, f, func_800891E8((char *)D_800C886C + 0x30, o->m_C4[i]),
+            func_800831BC(D_800C89FC, i, f, func_800891E8((char *)gDisplay + 0x30, o->m_C4[i]),
                           0x100);
         } while (--i >= 0);
     }
@@ -841,11 +841,11 @@ int func_8005215C(Own32 *o) {
             c = m ? D_800D49A4 == 1 : 0;
         }
         do {
-            func_8008388C(D_800C8A00, i, 0x1E, func_800891E8((char *)D_800C886C + 0x30, ids[i]),
+            func_8008388C(D_800C8A00, i, 0x1E, func_800891E8((char *)gDisplay + 0x30, ids[i]),
                           0x200, c);
         } while (--i >= 0);
     }
-    func_80052868(o, D_800C886C);
+    func_80052868(o, gDisplay);
     func_800A7034((void *)func_800544A8, o);
     func_80083078(D_800C89F4, -1, o);
     {
@@ -858,8 +858,8 @@ int func_8005215C(Own32 *o) {
             Flags32 fl = o->m_488[j];
 
             if (fl.b0) {
-                VtEntry32 *e = &D_800C886C->m_68[14];
-                Ent32 *g = ((Ent32 * (*)(void *, int)) e->m_func)((char *)D_800C886C + e->m_delta,
+                VtEntry32 *e = &gDisplay->m_68[14];
+                Ent32 *g = ((Ent32 * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta,
                                                                   o->m_BC[j]);
                 void *s = *(void **)((char *)g + 0x9C);
 
@@ -894,7 +894,7 @@ int func_8005215C(Own32 *o) {
                             }
                             func_80084E1C(r, o->m_43Ca[j], b, r->m_08);
                         }
-                        sys = D_800C886C;
+                        sys = gDisplay;
                         a = 0;
                         if (D_800D49A4 == 1 && (o->m_378->m_00 == 0x20 || o->m_378->m_00 == 8)) {
                             a = 1;
@@ -929,7 +929,7 @@ int func_8005215C(Own32 *o) {
             }
         }
     }
-    i = *(int *)((char *)D_800C886C + 0x34) - 1;
+    i = *(int *)((char *)gDisplay + 0x34) - 1;
     do {
         func_8006AE54(D_800CB478, i);
     } while (--i >= 0);
@@ -985,8 +985,8 @@ void func_80052720(void) {
                 }
             }
         }
-        e = &D_800C886C->m_68[14];
-        ((int (*)(void *, int))e->m_func)((char *)D_800C886C + e->m_delta, 0);
+        e = &gDisplay->m_68[14];
+        ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, 0);
         if (D_800C89D8 != 0xFFFF) {
             D_800C89D8 = 0xFFFF;
             func_80080F8C();
@@ -1166,8 +1166,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052868);
 // stores, through an unsized alias: GCC then loads it after the second store, as the original.
 void func_80052EB0(Own32 *o) {
     int t;
-    VtEntry32 *e = &D_800C886C->m_68[14];
-    Box32 *g = ((Box32 * (*)(void *, int)) e->m_func)((char *)D_800C886C + e->m_delta, 10);
+    VtEntry32 *e = &gDisplay->m_68[14];
+    Box32 *g = ((Box32 * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, 10);
 
     if (D_800C89D4 != 8 || D_800C89D5 != 0) {
         D_800C89D4 = 8;
@@ -1191,7 +1191,7 @@ void func_80052EB0(Own32 *o) {
         func_80085C28(&D_800CB368);
     }
     if ((D_800D49F0 >> 4) & 1) {
-        func_80084720(o, D_800C886C);
+        func_80084720(o, gDisplay);
     }
 }
 
@@ -1275,8 +1275,8 @@ void func_80053250(Own32 *o, int i) {
         D_800C89D5 = 0;
         func_80080F8C();
     }
-    e = &D_800C886C->m_68[14];
-    ((int (*)(void *, int))e->m_func)((char *)D_800C886C + e->m_delta, o->m_C4[i]);
+    e = &gDisplay->m_68[14];
+    ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, o->m_C4[i]);
     for (k = 2; k >= 0; k--) {
         if (o->m_3B8[k].m_5A == o->m_C4[i] && o->m_3B8[k].m_10 > 0 && o->m_3B8[k].m_12 > 0) {
             func_800865B4(&o->m_3B8[k]);

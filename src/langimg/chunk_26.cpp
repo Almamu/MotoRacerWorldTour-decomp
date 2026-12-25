@@ -454,7 +454,7 @@ extern Node26 *D_800CAE74; // every named object
 extern u8 D_800CAE84;
 extern int D_800CAE60;
 extern Scr26 *D_800CBC94[1];
-extern Named26 *D_800C886C;
+extern Named26 *gDisplay;
 int func_800452BC(Owner26 *o);
 void func_800450C0(Owner26 *o, int a);
 void func_80074650(void);
@@ -594,7 +594,7 @@ int func_80045A7C(Owner26 *o) {
         if (sc) {
             Named26 *v = sc->m_04;
 
-            D_800C886C = v;
+            gDisplay = v;
             if (v && v->m_1C) {
                 Node26 *k = last;
                 int r = 0;

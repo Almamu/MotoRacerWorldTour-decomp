@@ -8326,11 +8326,11 @@ dlabel D_800C8868
     /* B7078 800C8868 00000000 */ .word 0x00000000
 enddlabel D_800C8868
 
-nonmatching D_800C886C
+nonmatching gDisplay
 
-dlabel D_800C886C
+dlabel gDisplay
     /* B707C 800C886C 00000000 */ .word 0x00000000
-enddlabel D_800C886C
+enddlabel gDisplay
 
 nonmatching D_800C8870
 
@@ -8342,23 +8342,23 @@ dlabel D_800C8870
     /* B7090 800C8880 00000000 */ .word 0x00000000
 enddlabel D_800C8870
 
-nonmatching D_800C8884
+nonmatching gDisplayBaseVtable
 
-dlabel D_800C8884
+dlabel gDisplayBaseVtable
     /* B7094 800C8884 00000000 */ .word 0x00000000
     /* B7098 800C8888 00000000 */ .word 0x00000000
     /* B709C 800C888C 00000000 */ .word 0x00000000
-    /* B70A0 800C8890 348A0780 */ .word func_80078A34
+    /* B70A0 800C8890 348A0780 */ .word DisplayBaseDelete
     /* B70A4 800C8894 00000000 */ .word 0x00000000
-    /* B70A8 800C8898 908A0780 */ .word func_80078A90
+    /* B70A8 800C8898 908A0780 */ .word DisplayBaseSetup
     /* B70AC 800C889C 00000000 */ .word 0x00000000
-    /* B70B0 800C88A0 D08A0780 */ .word func_80078AD0
+    /* B70B0 800C88A0 D08A0780 */ .word DisplayBaseClose
     /* B70B4 800C88A4 00000000 */ .word 0x00000000
-    /* B70B8 800C88A8 888B0780 */ .word func_80078B88
+    /* B70B8 800C88A8 888B0780 */ .word DisplayBaseClear
     /* B70BC 800C88AC 00000000 */ .word 0x00000000
-    /* B70C0 800C88B0 108B0780 */ .word func_80078B10
+    /* B70C0 800C88B0 108B0780 */ .word DisplayBaseBeginFrame
     /* B70C4 800C88B4 00000000 */ .word 0x00000000
-    /* B70C8 800C88B8 588B0780 */ .word func_80078B58
+    /* B70C8 800C88B8 588B0780 */ .word DisplayBaseEndFrame
     /* B70CC 800C88BC 00000000 */ .word 0x00000000
     /* B70D0 800C88C0 788B0780 */ .word func_80078B78
     /* B70D4 800C88C4 00000000 */ .word 0x00000000
@@ -8370,12 +8370,12 @@ dlabel D_800C8884
     /* B70EC 800C88DC 00000000 */ .word 0x00000000
     /* B70F0 800C88E0 6C8C0780 */ .word func_80078C6C
     /* B70F4 800C88E4 00000000 */ .word 0x00000000
-    /* B70F8 800C88E8 A08B0780 */ .word func_80078BA0
+    /* B70F8 800C88E8 A08B0780 */ .word DisplayBaseAllocPackets
     /* B70FC 800C88EC 00000000 */ .word 0x00000000
-    /* B7100 800C88F0 288C0780 */ .word func_80078C28
+    /* B7100 800C88F0 288C0780 */ .word DisplayBaseFreePackets
     /* B7104 800C88F4 00000000 */ .word 0x00000000
-    /* B7108 800C88F8 EC8C0780 */ .word func_80078CEC
-enddlabel D_800C8884
+    /* B7108 800C88F8 EC8C0780 */ .word DisplayBaseSelectScreen
+enddlabel gDisplayBaseVtable
 
 nonmatching D_800C88FC
 

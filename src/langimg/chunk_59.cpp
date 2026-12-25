@@ -141,7 +141,7 @@ void func_80095794(Tile59 *t, int w, int h);
 int func_80088AA8(Grid59 *g);
 Tile59 *func_80088BBC(Grid59 *g, int i);
 int func_80088FD4(Grid59 *g);
-int func_80089200(Grid59 *g, int a);
+int ScreenListFind(Grid59 *g, int a);
 int func_80088D04(Grid59 *g, int a, int b, int c);
 int func_8009593C(Tile59 *t);
 int func_800958E0(Tile59 *t);
@@ -961,7 +961,7 @@ int func_80088F34(Grid59 *g) {
  * the list's start: in that order the loads take the original's registers. */
 int func_80088FD4(Grid59 *g) {
     if (g->m_00 > 0 && g->m_2C == 1) {
-        int n = func_80089200(g, 1);
+        int n = ScreenListFind(g, 1);
 
         if (n > 0) {
             int i = n - 1;

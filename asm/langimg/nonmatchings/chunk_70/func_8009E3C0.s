@@ -1,8 +1,8 @@
 nonmatching func_8009E3C0, 0x364
 
 glabel func_8009E3C0
-    /* 8CBD0 8009E3C0 0D80083C */  lui        $t0, %hi(D_800C886C)
-    /* 8CBD4 8009E3C4 6C88088D */  lw         $t0, %lo(D_800C886C)($t0)
+    /* 8CBD0 8009E3C0 0D80083C */  lui        $t0, %hi(gDisplay)
+    /* 8CBD4 8009E3C4 6C88088D */  lw         $t0, %lo(gDisplay)($t0)
     /* 8CBD8 8009E3C8 E0FFBD27 */  addiu      $sp, $sp, -0x20
     /* 8CBDC 8009E3CC 1400B1AF */  sw         $s1, 0x14($sp)
     /* 8CBE0 8009E3D0 2188A000 */  addu       $s1, $a1, $zero
