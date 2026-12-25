@@ -526,3 +526,21 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   iterations, its score 1135 to 490): the colour call's `do { } while
   (0)` dropped, which is 58 aligned by `tools/try_func.py` (the
   permuter's score weighs differently).
+
+## Group 2ai, wave 4
+
+- `func_8009AA2C` (2 off): a 90-minute `-j4` permuter run from the
+  committed form (63,800 iterations, base score 10): nothing at or below
+  the base.
+- `func_800993C8` (4 aligned with the `$a1` pin). A 90-minute `-j4`
+  permuter run on the unpinned 6-aligned form (`a`, `b`, `c`, `h2`, `hs`,
+  `d`; 131,400 iterations, base score 30): its eight candidates below the
+  base (3 to 6 aligned by `tools/try_func.py`) all read a variable before
+  it is set (a fresh `new_var` for the first low word in the sums or the
+  third square's, or `a` copied before the first `SQR64`), so none is
+  valid. Its one other idea, the third component read through a copy of
+  `v`, is 6 without the uninitialised read. The pinned form stays.
+- `func_8009A0B0` (43). A 90-minute `-j4` permuter run (88,100
+  iterations, its score 1135 to 490): two candidates, 53 and 58 aligned by
+  `tools/try_func.py` (the 490 is group 2ag's colour call without its
+  `do { } while (0)` again). Nothing kept.

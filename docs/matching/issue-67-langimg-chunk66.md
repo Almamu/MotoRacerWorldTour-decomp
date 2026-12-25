@@ -378,3 +378,18 @@ Workarounds in matched functions:
   whole expressions), `func_8009B9B4` 0.43 against parked
   `func_80084720`, `func_8009E3C0` 0.40, `func_8009A0B0` 0.40,
   `func_800A3A44` 0.37. No mirror (a real one is ~0.95); nothing ported.
+
+## Group 2ai, wave 4
+
+- `func_80096290` (3 aligned, unchanged). Group 2ah's best-first search
+  again, its compiles four at a time, with a budget of 20,000 and one
+  aligned of slack, seeded from the committed form and group 2af's two
+  keeps (all without the `do { } while (0)`), the moves as before (one
+  value into another live-compatible variable or a fresh one, one of the
+  top's statements moved to any place its uses allow, the buffer's store
+  and the count's read included, the data's pointer inline or not):
+  20,067 compiles in under 100 minutes. Nothing below 3: 4823 of the 22,181
+  forms seen are 3 aligned (10 by position at best), a plateau so wide
+  that the 203 states expanded were all 3s and the slack never reached a
+  4. The best-first search can't leave that plateau; group 2ah's
+  committed form stays.

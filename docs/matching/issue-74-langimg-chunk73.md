@@ -215,3 +215,22 @@ Wave 5 matched it, with three more things:
   the compare through it, in one or both polls: 50 to 63. The count
   stored in the compare (`D_800D6058[0] != (D_800D6068[0] = ...)`) stores
   it only when `r == 1`, and is 47 anyway.
+
+## Group 2ai, wave 4
+
+- `func_800A3A44` (45 aligned). A 90-minute `-j4` permuter run (88,600
+  iterations, its score 625 to 430): five candidates, 10, 14, 21, 21 and
+  76 aligned by `tools/try_func.py`, none valid. The 10 reads the count
+  compared in case 1 (`D_800D6058[0] != new_var`) from a variable whose
+  only store is dead code after case 0's `break`: an uninitialised pseudo
+  live through the whole function, which takes `$s1` and moves the case's
+  temporaries to the original's registers (its own compares are then
+  wrong: `beq $v1, $s1` for the original's copy `addu $v0, $a0, $zero;
+  beq $v1, $v0`). The 14 assigns `r = D_800D6068[0]` inside the first
+  compare and compares the second branch's with `r` (1): different
+  results. Natural forms of the idea, the count stored to `D_800D6068`
+  kept in a local `c` and compared (set apart or chained `D_800D6068[0]
+  = c = ...`, with or without the store's `do { } while (0)`, `int` or
+  `u32`, the compare against `c` or the global; 16): 45 to 48; with `c`
+  also the divisor of `*out` (so it lives to the end, as the junk pseudo
+  does), 65 to 73.
