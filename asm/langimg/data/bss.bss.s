@@ -519,14 +519,14 @@ nonmatching gSndWorldUsers, 0x4
 dlabel gSndWorldUsers
     /* 800CB5D8 */ .space 0x04
 
-nonmatching D_800CB5DC, 0x4
+nonmatching gBikeSoundsUsers, 0x4
 
-dlabel D_800CB5DC
+dlabel gBikeSoundsUsers
     /* 800CB5DC */ .space 0x04
 
-nonmatching D_800CB5E0, 0x4C
+nonmatching gBikeSounds, 0x4C
 
-dlabel D_800CB5E0
+dlabel gBikeSounds
     /* 800CB5E0 */ .space 0x4C
 
 nonmatching D_800CB62C, 0x220

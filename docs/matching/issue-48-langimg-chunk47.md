@@ -3,7 +3,7 @@
 A replay's recorder: an object with a bit stream at 0x08 and two
 histories of five vectors (positions at 0x34, angles at 0x70), frames
 written to the stream and read back. Around it: five sound entries
-(`D_800CB5E0`, 124 bytes each) and their volumes, the static objects'
+(`gBikeSounds`, 124 bytes each) and their volumes, the static objects'
 construction, sines and cosines from the 4096-entry table, and small list
 helpers. One file, `src/langimg/chunk_47.cpp`, 0x8006F29C-0x8007142C.
 
@@ -21,7 +21,7 @@ functions don't change with it).
   before the address's `lui`, and some addresses land in the registers an
   unsplit `la` would give. Declaring the tables scalars (`extern short
   gSfxVolumes;`, used through `&gSfxVolumes` and byte offsets) matched
-  `func_8006F7D4`, `func_8006F88C`, `SfxSetVolume` and `SfxStaticInit`
+  `SfxStopRace`, `SfxBikeUpdate`, `SfxSetVolume` and `SfxStaticInit`
   (whose two vtables are scalars too). `SfxGetVolume` matched with the
   shift written out.
 - **Sines and cosines.** `func_80070C10` reads both through inlines
@@ -49,8 +49,8 @@ functions don't change with it).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8006F29C` | matches | a bike's sounds each frame |
-| `func_8006F7A0` to `SfxSetListener` | match | the entries' init and calls, an entry started near or far, a camera set |
+| `BikeSoundsUpdate` | matches | a bike's sounds each frame |
+| `SfxRestartRace` to `SfxSetListener` | match | the entries' init and calls, an entry started near or far, a camera set |
 | `SfxSetOutput` | matches | a mode's two setups |
 | `SfxSetVolume`, `SfxGetVolume`, `SfxAddVolume` | match | the volumes (0 to 63) |
 | `SfxStaticFini`, `SfxStaticInit` | match | the static objects' construction and destruction counts |
@@ -65,10 +65,10 @@ functions don't change with it).
 
 ## Group B large functions, third pass
 
-`func_8006F29C` matches. Each frame it sets a bike's sounds:
+`BikeSoundsUpdate` matches. Each frame it sets a bike's sounds:
 
 - the listener (the camera or the bike's model);
-- the engine (`func_8006E474` or `func_8006EB54` by the game mode);
+- the engine (`BikeSoundBUpdate` or `BikeSoundAUpdate` by the game mode);
 - a landing scaled by the fall's speed;
 - the one-shot sounds (`Play47`);
 - the bumps, skids and wind (the wind is a looping voice kept at the

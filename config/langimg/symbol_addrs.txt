@@ -1118,6 +1118,38 @@ SceneSoundStop = 0x8006E02C; // type:func
 gSceneSounds = 0x800C7F28;
 gSceneSoundPlayer = 0x800C7F90;
 
+// The bikes' sounds (chunks 46-47, include/langimg/bikesound.h): a sound of
+// each of two kinds for each of the race's five bikes (gBikeSounds), on a base
+// that plays the engine by the gear, and each frame's bumps, skids and landings
+// (BikeSoundsUpdate). Plain names: no class is known
+BikeSoundInit = 0x8006E054; // type:func
+BikeSoundSetup = 0x8006E088; // type:func
+BikeSoundReset = 0x8006E0C0; // type:func
+BikeSoundStop = 0x8006E0FC; // type:func
+BikeSoundUpdate = 0x8006E144; // type:func
+BikeSoundBSetup = 0x8006E328; // type:func
+BikeSoundBReset = 0x8006E378; // type:func
+BikeSoundBStop = 0x8006E3C8; // type:func
+BikeSoundBUpdate = 0x8006E474; // type:func
+BikeSoundASetup = 0x8006E9DC; // type:func
+BikeSoundAReset = 0x8006EA48; // type:func
+BikeSoundAStop = 0x8006EA88; // type:func
+BikeSoundAUpdate = 0x8006EB54; // type:func
+BikeSoundsSetup = 0x8006F1E0; // type:func
+BikeSoundsStop = 0x8006F21C; // type:func
+BikeSoundsReset = 0x8006F270; // type:func
+BikeSoundsUpdate = 0x8006F29C; // type:func
+SfxRestartRace = 0x8006F7A0; // type:func
+SfxStopRace = 0x8006F7D4; // type:func
+SfxBikeSetup = 0x8006F824; // type:func
+SfxBikeReset = 0x8006F858; // type:func
+SfxBikeUpdate = 0x8006F88C; // type:func
+gBikeSoundAVtable = 0x800C83D8;
+gBikeSoundBVtable = 0x800C8400;
+gBikeSoundVtable = 0x800C8428;
+gBikeSoundsUsers = 0x800CB5DC;
+gBikeSounds = 0x800CB5E0;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

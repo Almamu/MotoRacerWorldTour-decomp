@@ -544,7 +544,7 @@ glabel func_8005D15C
     /* 4C144 8005D934 E802B124 */  addiu      $s1, $a1, 0x2E8
   .L8005D938:
     /* 4C148 8005D938 21200002 */  addu       $a0, $s0, $zero
-    /* 4C14C 8005D93C 09BE010C */  jal        func_8006F824
+    /* 4C14C 8005D93C 09BE010C */  jal        SfxBikeSetup
     /* 4C150 8005D940 21282002 */   addu      $a1, $s1, $zero
     /* 4C154 8005D944 01001026 */  addiu      $s0, $s0, 0x1
     /* 4C158 8005D948 0500022A */  slti       $v0, $s0, 0x5

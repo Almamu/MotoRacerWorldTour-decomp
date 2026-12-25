@@ -727,8 +727,8 @@ struct Cue23 {
     int m_10; // flags
 };
 extern "C" {
-void func_8006F7D4(void);
-void func_8006F7A0(void);
+void SfxStopRace(void);
+void SfxRestartRace(void);
 Cue23 *func_80044C54(void *l);
 int func_80044B88(void *l);
 int func_80044BF8(void *l);
@@ -804,13 +804,13 @@ int func_80040E98(CModuleGameMenu *o) {
         void *l;
 
         if (o->m_13C == 1) {
-            func_8006F7D4();
+            SfxStopRace();
         }
         if (o->m_13C == 3) {
             Cue23 *c = func_80044C54(o->m_A8);
 
             if (c && (c->m_10 & ~0xFFF) == 0x4000) {
-                func_8006F7D4();
+                SfxStopRace();
             }
         }
         l = o->m_A8;
@@ -827,7 +827,7 @@ int func_80040E98(CModuleGameMenu *o) {
             Reset23(o->m_A0);
             r->m_08 = r->m_04;
             if (r->m_10 & 0xC00) {
-                func_8006F7D4();
+                SfxStopRace();
             }
             if (r->m_10 & 3) {
                 if (r->m_0C == -1) {
@@ -957,7 +957,7 @@ int func_80040E98(CModuleGameMenu *o) {
             }
             if (done) {
                 if (on) {
-                    func_8006F7A0();
+                    SfxRestartRace();
                 }
                 VCALL1V(o->m_138, 22, 1);
                 Reset23(o->m_A0);

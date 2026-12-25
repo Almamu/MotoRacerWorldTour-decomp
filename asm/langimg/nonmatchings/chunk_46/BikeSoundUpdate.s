@@ -1,6 +1,6 @@
-nonmatching func_8006E144, 0x1E4
+nonmatching BikeSoundUpdate, 0x1E4
 
-glabel func_8006E144
+glabel BikeSoundUpdate
     /* 5C954 8006E144 D8FFBD27 */  addiu      $sp, $sp, -0x28
     /* 5C958 8006E148 2000B4AF */  sw         $s4, 0x20($sp)
     /* 5C95C 8006E14C 21A0A000 */  addu       $s4, $a1, $zero
@@ -133,4 +133,4 @@ glabel func_8006E144
     /* 5CB2C 8006E31C 1000B08F */  lw         $s0, 0x10($sp)
     /* 5CB30 8006E320 0800E003 */  jr         $ra
     /* 5CB34 8006E324 2800BD27 */   addiu     $sp, $sp, 0x28
-endlabel func_8006E144
+endlabel BikeSoundUpdate

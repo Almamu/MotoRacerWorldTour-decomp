@@ -7887,51 +7887,51 @@ dlabel gSfxVolumeGroups
     /* B6BE4 800C83D4 00000000 */ .word 0x00000000
 enddlabel gSfxVolumeGroups
 
-nonmatching D_800C83D8
+nonmatching gBikeSoundAVtable
 
-dlabel D_800C83D8
+dlabel gBikeSoundAVtable
     /* B6BE8 800C83D8 00000000 */ .word 0x00000000
     /* B6BEC 800C83DC 00000000 */ .word 0x00000000
     /* B6BF0 800C83E0 00000000 */ .word 0x00000000
-    /* B6BF4 800C83E4 DCE90680 */ .word func_8006E9DC
+    /* B6BF4 800C83E4 DCE90680 */ .word BikeSoundASetup
     /* B6BF8 800C83E8 00000000 */ .word 0x00000000
-    /* B6BFC 800C83EC 48EA0680 */ .word func_8006EA48
+    /* B6BFC 800C83EC 48EA0680 */ .word BikeSoundAReset
     /* B6C00 800C83F0 00000000 */ .word 0x00000000
-    /* B6C04 800C83F4 88EA0680 */ .word func_8006EA88
+    /* B6C04 800C83F4 88EA0680 */ .word BikeSoundAStop
     /* B6C08 800C83F8 00000000 */ .word 0x00000000
-    /* B6C0C 800C83FC 54EB0680 */ .word func_8006EB54
-enddlabel D_800C83D8
+    /* B6C0C 800C83FC 54EB0680 */ .word BikeSoundAUpdate
+enddlabel gBikeSoundAVtable
 
-nonmatching D_800C8400
+nonmatching gBikeSoundBVtable
 
-dlabel D_800C8400
+dlabel gBikeSoundBVtable
     /* B6C10 800C8400 00000000 */ .word 0x00000000
     /* B6C14 800C8404 00000000 */ .word 0x00000000
     /* B6C18 800C8408 00000000 */ .word 0x00000000
-    /* B6C1C 800C840C 28E30680 */ .word func_8006E328
+    /* B6C1C 800C840C 28E30680 */ .word BikeSoundBSetup
     /* B6C20 800C8410 00000000 */ .word 0x00000000
-    /* B6C24 800C8414 78E30680 */ .word func_8006E378
+    /* B6C24 800C8414 78E30680 */ .word BikeSoundBReset
     /* B6C28 800C8418 00000000 */ .word 0x00000000
-    /* B6C2C 800C841C C8E30680 */ .word func_8006E3C8
+    /* B6C2C 800C841C C8E30680 */ .word BikeSoundBStop
     /* B6C30 800C8420 00000000 */ .word 0x00000000
-    /* B6C34 800C8424 74E40680 */ .word func_8006E474
-enddlabel D_800C8400
+    /* B6C34 800C8424 74E40680 */ .word BikeSoundBUpdate
+enddlabel gBikeSoundBVtable
 
-nonmatching D_800C8428
+nonmatching gBikeSoundVtable
 
-dlabel D_800C8428
+dlabel gBikeSoundVtable
     /* B6C38 800C8428 00000000 */ .word 0x00000000
     /* B6C3C 800C842C 00000000 */ .word 0x00000000
     /* B6C40 800C8430 00000000 */ .word 0x00000000
-    /* B6C44 800C8434 88E00680 */ .word func_8006E088
+    /* B6C44 800C8434 88E00680 */ .word BikeSoundSetup
     /* B6C48 800C8438 00000000 */ .word 0x00000000
-    /* B6C4C 800C843C C0E00680 */ .word func_8006E0C0
+    /* B6C4C 800C843C C0E00680 */ .word BikeSoundReset
     /* B6C50 800C8440 00000000 */ .word 0x00000000
-    /* B6C54 800C8444 FCE00680 */ .word func_8006E0FC
+    /* B6C54 800C8444 FCE00680 */ .word BikeSoundStop
     /* B6C58 800C8448 00000000 */ .word 0x00000000
-    /* B6C5C 800C844C 44E10680 */ .word func_8006E144
+    /* B6C5C 800C844C 44E10680 */ .word BikeSoundUpdate
     /* B6C60 800C8450 00000000 */ .word 0x00000000
-enddlabel D_800C8428
+enddlabel gBikeSoundVtable
 
 nonmatching D_800C8454
 
