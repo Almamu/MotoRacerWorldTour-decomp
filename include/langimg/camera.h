@@ -5,19 +5,33 @@
 #include "psyq.h"
 #include "langimg/vector.h"
 
-// The camera's projection
+// The camera's projection (LensUpdate derives 0x14-0x4C from the rest)
 struct CameraLens {
-    u8 m_00[0x14];
+    int m_00;
+    int m_04;
+    int m_08;
+    int m_0C;
+    int m_10;
     int m_14;
     int m_18;
     int m_1C; // the screen distance?
-    u8 m_20[0x28];
+    int m_20;
+    int m_24;
+    int m_28;
+    int m_2C;
+    int m_30;
+    int m_34;
+    int m_38;
+    int m_3C;
+    int m_40; // scales the view's y (BackdropDraw)
+    int m_44;
     int m_48; // LOD scale
+    int m_4C;
 };
 
 // The camera
 struct Camera {
-    u8 m_00[0x20];
+    MATRIX m_00;
     MATRIX m_20;
     MATRIX m_40;
     MATRIX m_view; // 0x60
@@ -32,6 +46,8 @@ struct Camera {
 
 extern "C" {
 extern Camera *gCamera; // the camera in use
+
+void LensUpdate(CameraLens *p);
 }
 
 #endif

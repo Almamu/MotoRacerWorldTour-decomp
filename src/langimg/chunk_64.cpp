@@ -4,6 +4,7 @@
 #include "gte.h"
 #include "langimg/ui.h"
 #include "langimg/anim.h"
+#include "langimg/backdrop.h"
 
 /* Animation tables and their channels (docs/matching/issue-65-langimg-chunk64.md). */
 
@@ -862,25 +863,6 @@ void PosFromVec(PosePosition *d, Vector3 *s) {
     d->m_z = z;
 }
 
-extern "C" {
-// The backdrop (chunk_65's Backdrop65), as its matrix reads it: its position
-// at 0xC (x, z, y); the camera's offset from it is scaled by 0x1C (x, z) and
-// 0x20 (y), and by 0x24 over 4 (x, z) and 8 (y)
-struct Backdrop64 {
-    u8 m_00[4];
-    int m_04;
-    int m_08;
-    int m_posX;
-    int m_posZ;
-    int m_posY;
-    u8 m_18[4];
-    int m_1C;
-    int m_20;
-    int m_24;
-};
-void BackdropMatrix(Backdrop64 *o, MATRIX *m);
-}
-
 static inline void ZeroVec64(Vector3 *v) {
     v->vx = 0;
     v->vy = 0;
@@ -899,7 +881,7 @@ static inline void CopyVec64(Vector3 *d, Vector3 *s) {
 
 /* The backdrop's matrix: no rotation, its position seen from the camera scaled
  * by its factors, then moved back by the camera's position. */
-void BackdropMatrix(Backdrop64 *o, MATRIX *m) {
+void BackdropMatrix(Backdrop *o, MATRIX *m) {
     Vector3 c;
     Vector3 v;
     int x, y, z;
@@ -955,17 +937,6 @@ struct Clip64 {
         } h;
     } m_10;
 };
-// A face of a model, as chunk_65 passes it
-struct Face64 {
-    int m_00, m_04;
-    int m_color; // the colour, or with Gouraud shading the colours' address
-    u16 m_uv0;   // the texture coordinates of the first point
-    u16 m_clut;  // the clut
-    u16 m_uv1;
-    u16 m_tpage; // the texture page
-    u16 m_uv2, m_uv3;
-    u32 m_flags; // flags: textured (1), Gouraud shaded (4), the points less one at 27
-};
 // The packets: a 3-byte link and a length, then words
 struct GT3_64 {
     u8 m_00[3];
@@ -1000,7 +971,6 @@ struct F3_64 {
 
 extern "C" {
 int ClipPolygonPlane(Clip64 *a, Clip64 *b, int n);
-void BackdropDrawFace(void *o, Face64 *f);
 }
 
 // The colour matrix times IR, nothing added (mvmva 1, 2, 3, 3, 0), without the nops
@@ -1008,7 +978,7 @@ void BackdropDrawFace(void *o, Face64 *f);
 
 /* A face drawn: its points transformed, clipped against the four planes in the scratchpad
    at 0x1F800010 (dropped if all are out), projected and drawn as a fan of triangles. */
-void BackdropDrawFace(void *o, Face64 *f) {
+void BackdropDrawFace(void *o, BackdropFace *f) {
     Clip64 a[9];
     Clip64 b[9];
     Clip64 *v, *w, *t;

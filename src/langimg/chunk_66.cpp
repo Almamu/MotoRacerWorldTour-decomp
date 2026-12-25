@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "stdarg.h"
 #include "langimg/cobjet.h"
+#include "langimg/render.h"
 #include "gte.h"
 #include "mulshift.h"
 
@@ -233,41 +234,14 @@ int func_80096B74(Bits66 *b, int n);
 int func_80096D84(Bits66 *b, int n, ...);
 
 int func_800963BC(void);
-// A camera's projection (chunk_65's Proj65)
-struct Proj66 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    int m_10;
-    int m_14;
-    int m_18;
-    int m_1C;
-    int m_20;
-    int m_24;
-    int m_28;
-    int m_2C;
-    int m_30;
-    int m_34;
-    int m_38;
-    int m_3C;
-    int m_40;
-    int m_44;
-    int m_48;
-    int m_4C;
-};
-struct Owner66 {
-    u8 m_00[0x13C];
-    struct Proj66 *m_13C;
-};
 // A view: its position and its projection
 struct View66 {
     u8 m_00[8];
     int m_08;
     int m_0C;
     u8 m_10[0x8C];
-    Owner66 *m_9C;
-    Proj66 m_A0;
+    Camera *m_9C;
+    CameraLens m_A0;
     int m_F0;
 };
 extern short gTanTable[];
@@ -289,25 +263,8 @@ struct Vec66;
 struct VPos66;
 void VecShiftTo22Bits(Vec66 *v);
 int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c);
-void WorldDraw(void);
 }
 
-// chunk_65's renderer state (Rnd65), in the scratchpad and kept in $t9
-struct Rnd66 {
-    short m_x0; // the screen's bounds
-    short m_x1;
-    short m_y0;
-    short m_y1;
-    u_long *m_ot;    // the ordering table
-    u8 *m_packet;    // the next free packet
-    void *m_freeVtx; // the next free vertex
-    u8 m_14[9];
-    s8 m_subdivLeft; // the subdivisions
-    short m_1E;
-    short m_20;
-    short m_splitLength;
-    short m_24; // RndFaceIsFront's scale
-};
 // The screen drawn to, as far as it's read here
 struct Scr66 {
     int m_00, m_04, m_08, m_0C; // its rectangle
@@ -323,7 +280,6 @@ extern u8 *gPacketNext; // the next free GPU packet
 extern u_long *gOt;     // the ordering table
 extern u16 gRndSplitLength;
 long SetSp(long sp);
-void WorldDrawObjects(void);
 }
 // A vertex's position (chunk_65's Vtx65)
 struct VPos66 {
@@ -351,7 +307,7 @@ struct Vec66 {
  * state's 0x24 (the light matrix holds it for the product): 1 when their
  * product is below 1. */
 int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c) {
-    register Rnd66 *g asm("$25");
+    register RenderState *g asm("$25");
     int t;
     Vec66 e1;
     Vec66 e2;
@@ -473,7 +429,7 @@ Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
  * the rotation and translation doubled for it, the stack moved into the
  * scratchpad around WorldDrawObjects, then the matrix put back. */
 void WorldDraw(void) {
-    register Rnd66 *g asm("$25");
+    register RenderState *g asm("$25");
     Scr66 *sc;
     Run66 *r;
     int r0, r1, r2, r3, r4, t0, t1, t2;
@@ -494,7 +450,7 @@ void WorldDraw(void) {
     y += sc->m_0C;
     g->m_y1 = y;
     g->m_packet = gPacketNext;
-    g->m_freeVtx = (void *)0x1F800028;
+    g->m_freeVtx = (RenderVertex *)0x1F800028;
     g->m_ot = gOt + 1;
     g->m_subdivLeft = 4;
     {
@@ -939,7 +895,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_8009593C);
 #endif
 
 // The projection's derived values (chunk_65's LensUpdate, chunk_60's func_800893E8)
-static inline void Proj66Set(Proj66 *p) {
+static inline void Proj66Set(CameraLens *p) {
     int a = p->m_20 * p->m_44 / p->m_24;
     int t;
 
@@ -958,7 +914,7 @@ static inline void Proj66Set(Proj66 *p) {
 
 /* The view's projection given its size, then passed to its owner. */
 void func_80095F84(View66 *o) {
-    Proj66 *p = &o->m_A0;
+    CameraLens *p = &o->m_A0;
 
     int x = o->m_08;
     int y = o->m_0C;
@@ -968,7 +924,7 @@ void func_80095F84(View66 *o) {
     Proj66Set(p);
     o->m_F0 = p->m_3C << 12;
     if (o->m_9C) {
-        o->m_9C->m_13C = p;
+        o->m_9C->m_lens = p;
     }
 }
 
