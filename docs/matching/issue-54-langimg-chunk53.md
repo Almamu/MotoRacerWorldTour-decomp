@@ -68,7 +68,7 @@ globals `D_800C88FC`, `D_800C8900` and `D_800C8904`.
 | `func_8007BB24` | matches | flat textured triangles (second wave) |
 | `func_8007BD1C` | matches | flat textured quads (third wave: the mask in two asms) |
 | `func_8007BFB0` | matches | the model's codes run from the scratchpad (second wave) |
-| `func_8007C1B8` | parked | the GTE's matrices: registers (44 off) |
+| `func_8007C1B8` | matches | the GTE's matrices |
 | `func_8007C354` | matches | a model drawn |
 | `func_8007C428` | matches | the same with the Z scale factors |
 | `func_8007C4EC` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
@@ -417,3 +417,19 @@ table's end in a local, `&ot[...]` and the entry read before the store
   The camera's pointer is also still a temporary (`addiu $a3, $s0,
   0x74` before the x read), and the tail's two scratchpad bases are one
   register along.
+
+## Group 3ai: func_8007C1B8 matched (20 aligned to 0)
+
+Ported from chunk_40's and chunk_64's matched eye-relative translations
+(`VecSub40`, `VecSub64`): `Vec53 *` pointer locals to the two translations
+(`mt = e->t`, `et = c->m_view.t`), the six loads first, then the three
+differences, then the stores. That gives the original's pointer moves (each
+saved register stepped on to its translation, `addiu $s0, $s0, 0x14`) and
+fixes the e/camera swap: 2 off. Through an inline taking `&d` (as the
+siblings write it), `&d` stays in a register (22 aligned), so the body is
+written out in the block. The last 2: the rotation's words at 8 and 12 are
+read by one asm (one register for the scratchpad's address, `$t2` for 0, 8
+and 12, `$t1` for 4 and 16, as reload alternates between asms). The
+per-word asms are the earlier groups' workaround for the scratchpad loads
+(a macro of the original's); C forms of them fold the address or keep it in
+`$s2`.

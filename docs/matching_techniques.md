@@ -6478,6 +6478,37 @@ chunk_03 to chunk_08 and chunk_13 this way (#735's idea, a flag picked
 on older C): each chunk's `-fmove-all-movables` still changes one to
 three matched functions when dropped and helps none of the parked ones.
 
+Group 3ai swept chunks 15 to 56 the same way, adding `-mno-split-addresses`
+(each chunk's own CFLAGS replace langimg's, so most chunks build with split
+addresses) to the flags tried. chunk_27's `func_8004911C` matched with it
+as it was (19 aligned: an `la` kept whole); the flag changed one matched
+function of the chunk (`func_800481E0`, a `%lo` in a delay slot), so the
+chunk was cut at `func_8004911C` (chunk_27b, as chunk_54b). chunk_48 took
+`-fmove-all-movables` (no matched function changes; `func_800716A0` 24 to
+18 aligned). A flag that only helps parked code a little but changes
+matched functions (chunk_50's `-fno-gcse`, chunk_56's
+`-fno-rerun-cse-after-loop`, chunk_31's unsplit addresses) is left out.
+
+### Porting a sibling: written out, not through the inline
+
+A matched sibling's inline (chunk_40's and chunk_64's `VecSub`, taking the
+destination's address) can fix the order and the registers and still leave
+the destination's stack address in a register of its own: the inline's
+parameter is a pseudo that lives until the last store. chunk_53's
+`func_8007C1B8` took the sibling's shape (pointer locals to the two
+vectors, six loads, three differences, three stores) written out in a
+block, storing to `d.x` directly: 22 aligned through the inline, 2 written
+out.
+
+### Asm loads from a constant address: grouping them picks the registers
+
+With each `lw` from the scratchpad an asm of its own taking the address as
+an `"r"` operand, reload loads the constant afresh for each asm and
+alternates between two registers (`$t2`, `$t1`, `$t2`, ...). Two loads in
+one asm share one register, so the grouping sets the pattern: chunk_53's
+`func_8007C1B8` has `$t2, $t1, $t2, $t2, $t1` for the rotation's five words,
+the words at 8 and 12 in one asm.
+
 ## Open problems
 
 - `func_800128E8`, `func_80012F7C` (`lib/sound`): the conflicting flags

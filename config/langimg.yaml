@@ -99,6 +99,7 @@ segments:
       - [0x3197C, cpp, chunk_25] # 8004316C
       - [0x33ACC, cpp, chunk_26] # 800452BC
       - [0x3573C, cpp, chunk_27] # 80046F2C
+      - [0x3792C, cpp, chunk_27b] # 8004911C: unsplit addresses
       - [0x37F1C, cpp, chunk_28] # 8004970C
       - [0x39CC0, cpp, chunk_29] # 8004B4B0
       - [0x3BD70, cpp, chunk_30] # 8004D560

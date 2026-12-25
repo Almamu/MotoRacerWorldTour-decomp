@@ -77,7 +77,7 @@ globals `D_800C8454` and `D_800C8458`.
 |---|---|---|
 | `func_8007142C` | matches | a section by index |
 | `func_80071464` | asm | 143 instructions |
-| `func_800716A0` | parked | the nearest point in the sections ahead or behind: registers |
+| `func_800716A0` | parked | the nearest point in the sections ahead or behind: registers (18 aligned) |
 | `func_80071994` | matches | a point found along the sections |
 | `func_80071BCC` | matches | the planes through two sections (wave 5) |
 | `func_80071E1C` | matches | an object reset (group 4, wave 4n: the identity row by row) |
@@ -404,3 +404,12 @@ so the scheduler or register allocation moves it, not the source.
 ## Group 4z (greedy sweeps, aligned ranking)
 
 - `func_800716A0` (24 aligned) and `func_80071ED8` (26): nothing better.
+
+## Group 3ai: -fmove-all-movables
+
+A flag re-sweep: with `-fmove-all-movables` (most of chunks 15 to 56 have
+it) `func_800716A0` goes from 24 to 18 aligned and `func_80071ED8` stays at
+26; compiled with it, every matched function's words stay the same (and
+`make` still matches), so the chunk now builds with it. `func_800716A0`'s
+init loop written in the function rather than through `Clear48` is worse
+(47 aligned).
