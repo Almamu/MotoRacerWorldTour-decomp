@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_80092AD4, 0x19C
+nonmatching ClipPolygonPlane, 0x19C
 
-glabel func_80092AD4
+glabel ClipPolygonPlane
     /* 812E4 80092AD4 21588000 */  addu       $t3, $a0, $zero
     /* 812E8 80092AD8 2150A000 */  addu       $t2, $a1, $zero
     /* 812EC 80092ADC 21C0C000 */  addu       $t8, $a2, $zero
@@ -109,4 +109,4 @@ glabel func_80092AD4
     /* 81474 80092C64 14006B25 */   addiu     $t3, $t3, 0x14
     /* 81478 80092C68 0800E003 */  jr         $ra
     /* 8147C 80092C6C 2110C001 */   addu      $v0, $t6, $zero
-endlabel func_80092AD4
+endlabel ClipPolygonPlane

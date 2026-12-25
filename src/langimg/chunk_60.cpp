@@ -369,7 +369,7 @@ void func_800893C8(void *a) {
 }
 
 // The projection's derived values: its focal length, the half-height and the
-// field of view's angle (as chunk_65's func_80093C80)
+// field of view's angle (as chunk_65's LensUpdate)
 void func_800893E8(Proj60 *p) {
     int a = p->m_20 * p->m_44 / p->m_24;
     int t;

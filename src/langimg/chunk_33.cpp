@@ -584,8 +584,8 @@ void func_8008A220(void *s);
 void func_8008A250(void *s);
 void func_8008A70C(void *s, Item33 *it, int f);
 int SetSp(int sp);
-void func_800953A4(void);
-void func_80093150(Race33 *o);
+void WorldDraw(void);
+void BackdropDraw(Race33 *o);
 extern int D_800CAFB8; // the players' sound sets (Snd33), declared small: its address is an la
 }
 
@@ -631,7 +631,7 @@ void func_80053F54(Race33 *o, int i) {
         sp = SetSp(0x1F8003F0);
         func_80053BF8(o, (Zone33 **)o->m_C70->m_30, o->m_C70->m_20);
         SetSp(sp);
-        func_800953A4();
+        WorldDraw();
         sp2 = SetSp(0x1F8003F0);
         func_80053BF8(o, (Zone33 **)o->m_C70->m_2C, o->m_C70->m_1C);
         for (j = 0; j < o->m_C70->m_1C; j++) {
@@ -648,7 +648,7 @@ void func_80053F54(Race33 *o, int i) {
         Vector3 v;
 
         func_800167B8((Cobjet *)Bike33At(o->m_378, o->m_470[i])->m_30, &v);
-        func_800A7034((void *)func_80093150, o->m_C60, i, 0);
+        func_800A7034((void *)BackdropDraw, o->m_C60, i, 0);
     }
 }
 

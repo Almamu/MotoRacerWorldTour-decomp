@@ -70,9 +70,9 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 | `PoseInitDefaults` | matches | the defaults set up |
 | `RotMatrixFromAngles` | matches | a vector's shorts passed on |
 | `PosFromVec` | matches | a vector's words to shorts |
-| `func_80092918` | matches | a sprite's matrix from the camera (Group 4 pass) |
-| `func_80092AD4` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
-| `func_80092C70` | matches | a face transformed, clipped against four planes, projected and drawn as a fan (Group 4ad) |
+| `BackdropMatrix` | matches | the backdrop's matrix from the camera (Group 4 pass) |
+| `ClipPolygonPlane` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
+| `BackdropDrawFace` | matches | a face transformed, clipped against four planes, projected and drawn as a fan (Group 4ad) |
 
 ## Second pass
 
@@ -130,11 +130,11 @@ the loop just before their use (`po = &out;`), which loop.c hoists in
 that order as the original's set-ups, and the vector difference is an
 inline doing all six loads first (`VecSub64`).
 
-## Group 4: a sprite's matrix, the near-plane clipper
+## Group 4: the backdrop's matrix, the near-plane clipper
 
-- `func_80092918` matches: the camera's position (`D_800C8864` at 0xF8,
-  zero without a camera) minus the sprite's (at 0xC, read x, z, y), each
-  through `MULSHIFT` by the sprite's scales, times its depth over its
+- `BackdropMatrix` matches: the camera's position (`D_800C8864` at 0xF8,
+  zero without a camera) minus the backdrop's (at 0xC, read x, z, y), each
+  through `MULSHIFT` by the backdrop's scales, times its depth over its
   screen size, plus the camera's position again (chunk_68's
   `func_800997D0`); the matrix is the identity with that translation. The
   vectors go through the chunk's field-by-field inlines (zeroed, copied
@@ -143,15 +143,15 @@ inline doing all six loads first (`VecSub64`).
   function's `x`, `y`, `z` for it moved every register from the first
   product on (21 off with a copy after the identity, 93 with the reused
   locals, 0 with fresh ones).
-- `func_80092AD4` is listed in `config/langimg/handwritten.txt`. It clips
+- `ClipPolygonPlane` is listed in `config/langimg/handwritten.txt`. It clips
   a polygon's vertices (0x14 bytes each) against the near plane,
   interpolating position (`intpl`) and colour (`dpcs`) at the crossing.
   Its `div` is issued before six GTE moves and its `mflo` read after them,
   which GCC doesn't do across `asm volatile`, and the quotient is rounded
   to a multiple of 64 by the sign of the dividend, not of the quotient:
   not GCC's division by 64. Only temporaries, no frame.
-- `func_80092C70` (313 instructions, its caller: the vertices
-  transformed, clipped by `func_80092AD4` and drawn) is still asm.
+- `BackdropDrawFace` (313 instructions, its caller: the vertices
+  transformed, clipped by `ClipPolygonPlane` and drawn) is still asm.
 
 ## Group 4: the pose blend, `-fmove-all-movables`
 
@@ -210,7 +210,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Group 5q: the face drawer
 
-- **`func_80092C70` is GCC output, not hand-written**: GCC's prologue and
+- **`BackdropDrawFace` is GCC output, not hand-written**: GCC's prologue and
   epilogue (`$ra` then `$s7` down to `$s0`), `nop`s in load delay slots,
   the GTE moves and `ADD_PRIM` as `asm`s, the packet stores through
   strength-reduced pointers. Parked at 161 aligned (312 instructions).
@@ -221,7 +221,7 @@ inline doing all six loads first (`VecSub64`).
   to a plane), the face's colours and coordinates copied in, then clipped
   against the four planes at 0x1F800010 (each loaded into the colour
   matrix's first row, the distance `mvmva 1, 2, 3, 3, 0`'s MAC1): all
-  points out returns, all in skips `func_80092AD4`, which otherwise
+  points out returns, all in skips `ClipPolygonPlane`, which otherwise
   clips into the other buffer. Then `rtps` per point and a fan of
   `POLY_GT3`, `POLY_FT3`, `POLY_G3` or `POLY_F3` packets (by the flags'
   bits 0 and 2) at ordering table entry 0x8BE plus a 2-bit field.
@@ -280,7 +280,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Group 5v
 
-- `func_80092C70` from 161 aligned to 122 (greedy `tools/sweep.py`: the
+- `BackdropDrawFace` from 161 aligned to 122 (greedy `tools/sweep.py`: the
   first `lwc2`, a packet's length and a colour's read in `do { } while
   (0)`, the count's reset after the vertex pointer, the Gouraud packet's
   length and its third colour each stored after the next read).
@@ -291,7 +291,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Group 4ac
 
-- `func_80092C70` from 122 aligned to 118: the ordering table entry's
+- `BackdropDrawFace` from 122 aligned to 118: the ordering table entry's
   index in a variable of its own in each loop (`e = abr + 0x8BE;
   ADD_PRIM(&ot0[e], r);`). As `&ot0[abr + 0x8BE]` fold distributes the
   `* 4` and each preheader computes `abr * 4 + 0x22F8`; the original adds
@@ -322,12 +322,12 @@ inline doing all six loads first (`VecSub64`).
   `$t0`, count `$t1`, `pk + 0xE` `$t2`, `v + 0x24` `$t3`, the entry
   `$t4`, clut `$t5`, tpage `$t6`, length `$t7`.
 - Dropping the sweep's `do { } while (0)`s one at a time
-  (`func_80092C70`'s three, `PoseBlend4`'s six) makes each worse: they
+  (`BackdropDrawFace`'s three, `PoseBlend4`'s six) makes each worse: they
   stay.
 
 ## Group 4ad
 
-- `func_80092C70` matches, from 118 aligned. Starting from #709's lead
+- `BackdropDrawFace` matches, from 118 aligned. Starting from #709's lead
   (`r = pk;` between the loads and the texture stores, the stores `uv0,
   uv1, uv2, tpage, clut`, fields through `((GT3_64 *)pk)->`), the
   registers came from local alloc: each group of three loads in fresh

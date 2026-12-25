@@ -489,7 +489,7 @@ can matter too: from a local `r = ratan2(...) * 2`, GCC folds
 `(r / 2) & 0xFFF` into the raw angle; written `p->m_38 = ratan2(...) *
 2;` and indexed by `(p->m_38 / 2) & 0xFFF`, it keeps the doubled value
 and gives the original's `sll 1`, `andi 0x3FFC`. **Case:** chunk_65's
-`func_800939CC` (80 aligned to 0, Group 5ae; chunk_06's matched
+`BackdropSetView` (80 aligned to 0, Group 5ae; chunk_06's matched
 `func_8001DA44` sets the same planes this way). Look for the same code
 already matched elsewhere in the game: its shape is often the answer.
 
@@ -1332,7 +1332,7 @@ the use, with no fourth saved register.
   its delay slot (`beqz` with `li $v0, 1` in the slot, then a bare `jr`).
   Where the original keeps the `nop` and puts the insn in the next jump's
   slot, an empty `asm` between them stops it: `DELAY_SLOT_BARRIER()` in
-  `include/match.h` (chunk_65's `func_80094368`, `if (...) goto none;
+  `include/match.h` (chunk_65's `RndFaceOnScreen`, `if (...) goto none;
   DELAY_SLOT_BARRIER(); return 1;`).
 - **The `else` placed last.** chunk_20's `func_8003B248` lays the call
   for kind 5 out after both searches: `if (kind != 5) { ... } else { r =
@@ -1604,7 +1604,7 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   last and the other pointer's field last before it; and a copy of the
   stepped pointer after the stores (`r = pk;` for `ADD_PRIM`, a `mult 1
   add 0` giv) becomes the first pass's target and gets a stepped register
-  of its own (chunk_64's `func_80092C70`: `r = pk;` between the loads and
+  of its own (chunk_64's `BackdropDrawFace`: `r = pk;` between the loads and
   the texture stores, the stores in the order `uv0, uv1, uv2, tpage,
   clut`, gave the original's three pointers in all four loops; with the
   loaded values as block locals it then matched).
@@ -1612,7 +1612,7 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   `&ot[abr + 0x8BE]` is folded into `abr * 4 + 0x22F8` (the multiply
   distributed); an original that adds first and then shifts (`addiu
   0x8BE`, `sll 2`, `addu`) had the index in a variable: `e = abr + 0x8BE;
-  ADD_PRIM(&ot[e], r);` (chunk_64's `func_80092C70`, 122 to 118
+  ADD_PRIM(&ot[e], r);` (chunk_64's `BackdropDrawFace`, 122 to 118
   aligned).
 - **Which field's address loop.c leaves out of a combined pointer.**
   Reading five neighbouring `u16`s of a stepped struct pointer, loop.c
@@ -1758,7 +1758,7 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
 - **A loop GCC won't rotate: `goto`.** chunk_47's list search tests the
   node at the top and loops back on "not found":
   `next: if (n) { found = ...; n = n->next; if (!found) goto next; }`.
-  chunk_65's `func_80094F30` draws a polygon's edges, then the closing
+  chunk_65's `RndDrawEdges` draws a polygon's edges, then the closing
   one, with a count from `n - 1` that isn't tested on entry: `n--; do {
   ...; p++; } while (--n);`.
   chunk_32's `func_80051AE0` jumps to its test first and steps the index
@@ -2296,7 +2296,7 @@ as its own statement each tie a different pair (chunk_63's
   into locals in that order first (`y = q.m_y; z = q.m_z; x = q.m_x;`),
   then store; written as three `d->vx = q.m_x << 2` statements GCC
   extracts them in store order.
-- **Which factor carries the shift.** chunk_65's `func_80093C80`
+- **Which factor carries the shift.** chunk_65's `LensUpdate`
   multiplies `t` by `a` doubled, the shift on `a` (`sll $a1, $a1, 1;
   mult $a2, $a1`): `t * (a << 1)` gave it; GCC moved the `* 2` of `t *
   (a * 2)` onto `t`.
@@ -2308,7 +2308,7 @@ as its own statement each tie a different pair (chunk_63's
   interleaves the loads, and six locals take other registers. On
   `SVECTOR`s the locals are `int`, not `short` (`func_80099EBC`).
 - **Fresh locals for a value read back at the end.** chunk_64's
-  `func_80092918` reads a vector back after a call and stores it into a
+  `BackdropMatrix` reads a vector back after a call and stores it into a
   matrix's translation after setting the identity: three new block locals
   for it matched; reusing the function's `x`, `y`, `z` (dead by then)
   moved every register from the function's first product on (93 off).
@@ -3000,7 +3000,7 @@ as its own statement each tie a different pair (chunk_63's
 - **Frame addresses computed at each use: calls through an inline taking
   pointers.** When the original passes `&r` and `r.t` as fresh `addiu ..,
   $sp, ..` at each call but keeps another local's address in a saved
-  register, the calls are an inline's. chunk_65's `func_80093150` makes a
+  register, the calls are an inline's. chunk_65's `BackdropDraw` makes a
   matrix product and turns the translation (`func_80098674(a, b, o);
   func_8009887C(b->t, o->t); func_800997D0(o->t, a->t);`, CompMatrix's
   steps): written out, GCC put `&r`, `r.t` and `&m` each in a saved
@@ -3082,7 +3082,7 @@ as its own statement each tie a different pair (chunk_63's
   had both `void`, and declared as they are `func_800643E4` and
   `func_800650F8` matched (a constant the original keeps in `$v1` was in
   `$v0`). The PsyQ library's own count too: `ApplyRotMatrixLV` returns its
-  output (`VECTOR *`), and chunk_66's `func_800952E0` matched only with it
+  output (`VECTOR *`), and chunk_66's `WorldSetAnchor` matched only with it
   declared so (the words loaded after the call took `$v1` and `$a0`, not
   `$v0` and `$v1`). A sweep of a chunk's `void` prototypes against the C
   definitions' return types finds these. The asm-only helpers count as
@@ -3816,14 +3816,14 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   its own. An anonymous union with the word keeps the other functions'
   `int` uses as they were.
 - **A union member's load can be scheduled late.** chunk_65's
-  `func_800937F8` reads a face's third index from a `u16` in an anonymous
+  `BackdropDrawTris` reads a face's third index from a `u16` in an anonymous
   union (`f->m_04`). GCC put that load after the first scratchpad store,
   and the original has it right after the first word's `lw`, in its delay
   slot. Read through a cast of the union's other member (`*(u16
   *)&f->m_04w`), the load moved up: 39 off to 13 (it matched after two
   more changes, the first word shifted in place and the clip flags read
   into locals before the `&`). When a field in a union loads later than
-  the original's, try the cast. It didn't help `func_80094590`'s `short`
+  the original's, try the cast. It didn't help `RndMidVertex`'s `short`
   halves of a word.
 - **Flags cleared one `and` at a time.** chunk_32's `func_80053250`
   clears a short's flags with an `and` per bit (`-2` then `-3`) and sets
@@ -4189,7 +4189,7 @@ computed into `quad`'s own pseudo (`andi $s5, $s2, 0xC`, then `sltiu $s5,
 ...`): two sets and a use more, weighted by the loop depth, which raised
 its priority over a pointer's and swapped their saved registers. The
 original computes the mask into `$v0`: `u32 q = fl & 0xC; quad = q ==
-0xC;` gives that (chunk_65's `func_800948EC`, 29 to 4 aligned). Look for
+0xC;` gives that (chunk_65's `WorldDrawObjects`, 29 to 4 aligned). Look for
 it when a boolean's register is used as a scratch for its own operands.
 
 **A value set twice goes global; one set, then changed in place, stays
@@ -4199,7 +4199,7 @@ again (two deaths, so global alloc, after the locals took the low
 registers); `z += b->z; z >>= 1;` changes it in place (one death, local),
 and so does a fresh variable for the sum: `int z = a->z + b->z; ... z >>=
 1;`. Which of those two keeps the loads where the original has them is
-sched1's choice: chunk_65's `func_80094590` matched with the sum declared
+sched1's choice: chunk_65's `RndMidVertex` matched with the sum declared
 where the original loads the first operand, halved after the statements
 in between (18 to 0 aligned, with a barrier for a parameter's copy).
 
@@ -4268,7 +4268,7 @@ sets it after the loop's hoisted invariants (`addiu $fp, $sp, 0x24` ...
 (`((int *)f)[1]`, `*(int *)(f + 8)`) instead of a second pointer: loop's
 strength reduction makes the same giv, initialised after the movables. A
 `fw = f + 8;` of the source is set before them, and the scheduler doesn't
-move insns over the loop note (chunk_65's `func_800948EC`).
+move insns over the loop note (chunk_65's `WorldDrawObjects`).
 
 **A `do { } while (0)` the original can't have had.** The first insn after
 a `do { } while (0)`'s loop notes is a scheduling barrier: every later insn
@@ -4302,7 +4302,7 @@ The delay slot of `if (!nf) continue;` holds `sw $zero, j` in the
 original: reorg fills a slot from the insns before the branch (a store
 can't go in from the fall-through path, as it would also run on the
 taken one), so `j = 0;` goes above the test, not with the loop
-(`func_800948EC`).
+(`WorldDrawObjects`).
 
 **A value set in each branch, not once before them: one more
 reference.** `k = -1; if (cur) { ... } else { ... }` with `k = -1;` at the
@@ -4396,7 +4396,7 @@ went (`Register dispositions`); `--cflags=-dl` gives each pseudo's weighted
 references and live length (`Register 80 used 14 times across 426
 insns`). The priority is about `floor_log2(refs) * refs / length`, the
 references weighted by loop depth, so you can work out which pseudo has
-to gain or lose a reference. In chunk_65's `func_80093150` the view (14
+to gain or lose a reference. In chunk_65's `BackdropDraw` the view (14
 refs over 426 insns) came just before the face list's address (3 refs
 over 35) and took `$s4`; the original's has the list first. A
 `do { } while (0)` around the face loop (one more loop level for the
@@ -5007,7 +5007,7 @@ the equal value. The local has to be read: with no use the 1 is made
 again at the compare (212 to 61 off).
 
 **A saved register that holds nothing across a call is a reload
-register.** chunk_64's `func_80092C70` loads the first point's address
+register.** chunk_64's `BackdropDrawFace` loads the first point's address
 and, later, a plane's first word into `$s7` and uses each at once; no
 call is in between. `-dg` (`gccdump.greg`) shows the load as a reload
 insn (a high insn number) into hard register 23: the pseudo got no
@@ -5158,7 +5158,7 @@ original's `$a1`.
   registers (`$v0`, `$v1`, `$a0`) and its pointers and counters (givs, a
   count live through the function) come after, the original's values are
   local alloc's, which runs before global alloc. chunk_64's
-  `func_80092C70` stored each packet's colours, positions and texture
+  `BackdropDrawFace` stored each packet's colours, positions and texture
   coordinates through three reused `e0, e1, e2` (each set three times,
   "dies in 3 places": global, and ranked below the packet's giv, which
   then took `$a0`); three fresh block locals per group (`{ int e0 =
@@ -5172,7 +5172,7 @@ original's `$a1`.
 - **Global alloc's pass 0 only reuses registers.** `find_reg` first
   tries only hard registers some pseudo or local alloc already used
   (`regs_used_so_far`), and skips the ones a conflicting pseudo prefers.
-  So a change in one loop moves registers in another: in `func_80092C70`
+  So a change in one loop moves registers in another: in `BackdropDrawFace`
   the Gouraud packet's giv took `$a2` only while some other loop's local
   had used `$a2`, and with the vertex count preferring `$a2` (the clip
   call's argument) it took `$a3`, and the count `$a2`. When a value's
@@ -5640,7 +5640,7 @@ two (or two merged into one).
   `la` and an `addiu` of 0xE0 in the call's delay slot: `q = (u8
   *)&D_800D489C_s;` at the end of each branch, then `func_800A0884(q +
   0xE0)`, matched; GCC folded the offset into the `la` every other way.
-  chunk_65's `func_80094FD4` shifts a vector's components in both branches
+  chunk_65's `VecShiftTo22Bits` shifts a vector's components in both branches
   and stores them once: written `v->x <<= n; ...` in one branch and `v->x >>=
   n; ...` in the other, the stores are cross-jumped into one tail with the
   original's registers (12 off before, with locals stored after the `if`).
@@ -5648,7 +5648,7 @@ two (or two merged into one).
   once and stores it to two places, read it into a local and store the
   local twice; a store from the copy already made (`q[3].m_08 =
   q[0].m_08;`) or a chained assignment orders the loads and stores
-  differently. chunk_65's `func_80094E80` (37 off to 0) builds a
+  differently. chunk_65's `RndDrawEdge` (37 off to 0) builds a
   quadrangle's four vertices from two that way, with the same locals reused
   for the second vertex as the original reuses its registers.
 - **A dead store makes CSE forget an address.** When the original stores
@@ -5877,7 +5877,7 @@ two (or two merged into one).
 | Macro | What | Case |
 |---|---|---|
 | `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `func_800A0584`) is the same loop and matched the same way. |
-| `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `func_80094368` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `func_800944B8`, `func_80093DA0`: the first statements stay after the prologue's stores; `func_80093FFC`: the last stores before the epilogue's loads. |
+| `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `RndFaceOnScreen` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `RndSplitEdge`, `RndSubdivTri`: the first statements stay after the prologue's stores; `RndSubdivQuad`: the last stores before the epilogue's loads. |
 | `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `func_800803C4`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. |
 
@@ -6006,7 +6006,7 @@ two (or two merged into one).
   `GTE_SQR0()` and `GTE_MFC2`, the first add written between the second
   and third `mfc2` (`a += b;`) where the original has it. One that ends
   with a `nop` in the `jr`'s delay slot GCC could have filled (chunk_65's
-  `func_80094670`) isn't.
+  `RndProjectVertex`) isn't.
 - **The maths library's GTE functions are C, too.** chunk_67's vector and
   matrix products (`func_8009887C`, `func_80098768`, `func_800985A8`) are
   single moves and `.word` operations without `nop`s between C that GCC
@@ -6022,7 +6022,7 @@ two (or two merged into one).
   before (`e = d; ... GTE_SWC2(11, 16, e);`, from the permuter). The copy
   costs nothing (it's coalesced), but it changes the order in which the
   pseudos are allocated.
-- **Moves through one fixed register.** chunk_66's `func_800950B0` moves
+- **Moves through one fixed register.** chunk_66's `RndFaceIsFront` moves
   every value between the GTE and the stack through `$t3`, with other work
   scheduled between a move and its load or store: a `register int t
   asm("$11")` local and one single-instruction macro per move (`t = e.x;
@@ -6042,7 +6042,7 @@ two (or two merged into one).
 - **Two reads in one `asm` for two registers.** Two `mfc2`/`cfc2`s in a
   row whose results are both live get one register each only as one `asm`
   with two outputs (chunk_66's `GTE_GET_FLAG_MAC1`, as `GTE_GET_ZSF`).
-- **A register variable set by an `asm`.** chunk_66's `func_800953A4`
+- **A register variable set by an `asm`.** chunk_66's `WorldDraw`
   points `$t9` at the scratchpad first thing (`lui $25, 0x1F80` as an
   `asm`, the `register` variable never assigned in C): assigned in C, the
   scheduler moved the next global's load above the prologue's stores.
@@ -6327,7 +6327,7 @@ GTE functions to the original's size and frame, in the order it mattered:
   With the flag the face loop's other constants (0x09000000, 0xC0000000,
   the depths' table) went into saved registers as the original's, and
   `AnimDrawKind1` went from 349 to 245 aligned; the chunk's six other
-  functions still match with it. chunk_65's `func_800948EC` compares
+  functions still match with it. chunk_65's `WorldDrawObjects` compares
   with -1 through `addiu $t2, $zero, -0x1` (`$t2` a reload register):
   the same flag gave it (46 to 42 aligned), where a local `int none =
   -1;` was the workaround that did the same.

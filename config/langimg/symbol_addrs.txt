@@ -67,6 +67,40 @@ gPoseDefaultAnglesRefs = 0x800CBE5C;
 gPoseDefaultPosition = 0x800CBE60;
 gPoseDefaultAngles = 0x800CBE68;
 
+// The backdrop and the world's renderer (chunks 64-66). The backdrop (the
+// race's object at 0xC60) is drawn behind everything, in the ordering
+// table's entries past the depths' (0x8BB-0x8BF), its faces clipped against
+// its own view planes. The world's objects go through a renderer whose state
+// is kept in $t9 (the Rnd functions), their faces subdivided by screen size.
+// Plain names: no class is known for either.
+BackdropMatrix = 0x80092918; // type:func
+ClipPolygonPlane = 0x80092AD4; // type:func
+BackdropDrawFace = 0x80092C70; // type:func
+BackdropDraw = 0x80093150; // type:func
+BackdropDrawTris = 0x800937F8; // type:func
+BackdropDrawQuads = 0x800938D0; // type:func
+BackdropSetView = 0x800939CC; // type:func
+LensUpdate = 0x80093C80; // type:func
+RndSubdivTri = 0x80093DA0; // type:func
+RndSubdivQuad = 0x80093FFC; // type:func
+RndFaceOnScreen = 0x80094368; // type:func
+RndSplitEdge = 0x800944B8; // type:func
+RndMidVertex = 0x80094590; // type:func
+RndProjectVertex = 0x80094670; // type:func
+RndDrawQuad = 0x800946D0; // type:func
+WorldDrawObjects = 0x800948EC; // type:func
+RndDrawEdge = 0x80094E80; // type:func
+RndDrawEdges = 0x80094F30; // type:func
+VecShiftTo22Bits = 0x80094FD4; // type:func
+RndFaceIsFront = 0x800950B0; // type:func
+WorldSetAnchor = 0x800952E0; // type:func
+WorldDraw = 0x800953A4; // type:func
+gRndSplitLength = 0x800C8D54;
+gSubdivTriTurns = 0x800C8D5C;
+gSubdivTriSplit = 0x800C8D64;
+gSubdivQuadTurns = 0x800C8D6C;
+gSubdivQuadSplit = 0x800C8D7C;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).
