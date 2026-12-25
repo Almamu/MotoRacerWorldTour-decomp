@@ -13,6 +13,7 @@
 #include "langimg/bitstream.h"
 #include "langimg/plane.h"
 #include "langimg/vrm.h"
+#include "langimg/mr3.h"
 
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
@@ -42,29 +43,10 @@ struct Pt66 {
     int m_08;
 };
 
+// The course (mr3.h's CModuleMr3::m_C70, a Cam27 there), as chunk_66 reads it
 struct Course66 {
     u8 m_00[0x54];
     Pt66 *m_pts;
-};
-
-// The player's bike, as far as it's read here
-struct Bike66 {
-    u8 m_00[0x52C];
-    int m_52C;
-};
-// The run: its flags, the bike
-struct Run66 {
-    int m_00;
-    u8 m_04[0xC];
-    Bike66 *m_10;
-};
-struct Game66 {
-    u8 m_00[0x378];
-    Run66 *m_378;
-    u8 m_37C[0x430 - 0x37C];
-    int m_430; // the camera's view
-    u8 m_434[0xC70 - 0x434];
-    Course66 *m_C70;
 };
 
 // 8 bytes of something a point indexes
@@ -72,7 +54,6 @@ struct Rec66 {
     int m_00, m_04;
 };
 
-extern Game66 *gRace;
 void func_800AC0B0(void *a, void *b);
 void *func_800B5730(void *p, int size);
 Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
@@ -222,7 +203,7 @@ Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
     Camera *c = gCamera;
 
     y = -c->m_pos.vy >> 5;
-    p = &gRace->m_C70->m_pts[i];
+    p = &((Course66 *)gRace->m_C70)->m_pts[i];
     x = p->m_x << 12;
     z = p->m_z << 12;
     x -= c->m_pos.vx;
@@ -249,7 +230,7 @@ Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
 void WorldDraw(void) {
     register RenderState *g asm("$25");
     Screen *sc;
-    Run66 *r;
+    Race *r;
     int r0, r1, r2, r3, r4, t0, t1, t2;
     int m;
     int x, y;
@@ -283,12 +264,12 @@ void WorldDraw(void) {
     }
     g->m_splitLength = gRndSplitLength;
     g->m_24 = *(u16 *)&sc->m_lens.m_4C;
-    r = gRace->m_378;
+    r = gRace->m_race;
     if (!(r->m_00 & 0xA8)) {
-        if (r->m_10->m_52C == 5) {
+        if (r->m_10->m_state == 5) {
             g->m_subdivLeft = 5;
         } else {
-            int v = gRace->m_430;
+            int v = gRace->m_430[0];
 
             if (v < 9) {
                 if (!(v < 7)) {
