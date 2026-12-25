@@ -444,3 +444,11 @@ through its address cast, by a byte offset, or with the index `(u32)`:
 all 2.
 
 Greedy sweeps on `func_800574EC` (2) and `func_80057814` (28): nothing better.
+
+## Group 3ag (permuter)
+
+- `func_800583BC` (1 aligned): 35 min (`-j1`), about 16k iterations,
+  best = base (score 60). Nothing to write up.
+- `func_800574EC` (2 aligned): an earlier run was stopped after about 240
+  iterations. Rerun for 35 min: 25.2k iterations, nothing beat the base
+  (score 140).

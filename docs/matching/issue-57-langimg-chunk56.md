@@ -320,3 +320,14 @@ small globals.
   locals for `&r`, `&a` or `&b` (as #577), alone or in the GTE block,
   change nothing (CSE folds them); dropping the two remaining `do`s,
   51 to 55; empty `do`s between statements vanish.
+
+## Group 3ag (permuter)
+
+- `func_800826BC` (5 aligned): 30 min (`-j1`), 19.3k iterations,
+  nothing beat the base (score 25).
+- `func_80082FA8` (4 aligned): 30 min, 11.9k iterations, base score 45.
+  The 35 is the colour word stored through a `Packed56 *` local (set in
+  the timed branch only, so the dashes' branch would store through an
+  uninitialized pointer). Set at the top instead, it is still 4 aligned.
+  The 25 adds a dead `if (b || q)` around `c = 0xC0C0C001`, also 4 by
+  our count: the word stays in `$v1` (the original's `$a3`).

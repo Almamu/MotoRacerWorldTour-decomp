@@ -84,7 +84,7 @@ globals `D_800C679C`, `D_800C67A0`, `D_800C67A4` and `D_800C67A8`;
 | `func_800536F4` | matches | two of the screen's fields passed on, unless 0x358 is set |
 | `func_80053738` | matches | the element after a bike's current one marked |
 | `func_800537FC` | matches | a string and numbers drawn |
-| `func_800539DC` | parked | four images: scheduling only (6 aligned) |
+| `func_800539DC` | matches | four images: the images' address in a local (the permuter's) |
 | `func_80053BF8` | matches | the zones' entries flagged |
 | `func_80053D4C` | matches | the entries flagged by position |
 | `func_80053E44` | matches | the course's lists unflagged |
@@ -312,3 +312,15 @@ A greedy sweep (aligned) on `func_800539DC` (6): nothing better.
 
 - `func_800542A4`'s `do { } while (0)` around the vector copy and call: without it, or with a
   pointer to `v` for the copy and the call, `&v` is hoisted (127 off). Kept.
+
+## Group 3ag (permuter)
+
+`func_800539DC` matched. A permuter run (`-j1`, 30 min, 19.8k
+iterations, base score 280) found score 0 in 54 variants, all the same
+change: `&D_800C679C` assigned to a pointer local before `p = ... + n`.
+Written plainly as `imgs = &D_800C679C; p = imgs + n;` (with `imgs`
+declared in the block) it matches. With the address as its own
+statement, the `lui`/`addiu` pair is a pseudo of its own that sched1
+places earlier, before the text's brightness and colour stores, as the
+original does. Spelled as `p = &D_800C679C; p += n;` it gets worse (8
+aligned), and `&(&D_800C679C)[n]` stays at 6.
