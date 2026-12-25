@@ -14,3 +14,7 @@ tools/psyq
 # direnv: a local .envrc (`use flake`) and nix-direnv's cache
 .envrc
 .direnv/
+
+# tools/rename.py field: clangd's compile database and index
+compile_commands.json
+.cache/

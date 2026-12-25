@@ -172,9 +172,9 @@ PR. Never leave non-matching C outside `NON_MATCHING`.
 
 ## 7. Clean up and verify
 
-Name what you understood (`tools/rename.py`, only when confident), give
-the function a comment saying what it does, format (`tools/format.py`),
-and run the verification in CONTRIBUTING.md from clean. A workaround stays
+Name what you understood (`tools/rename.py`, only when confident;
+docs/decomp.md, "Renaming"), give the function a comment saying what it
+does, format (`tools/format.py`), and run the verification in CONTRIBUTING.md from clean. A workaround stays
 only if the plainer code doesn't match: try removing it once more.
 
 ## 8. Write it up

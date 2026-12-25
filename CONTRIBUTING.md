@@ -75,8 +75,9 @@ every step, every function. In short:
   there is in docs/libraries.md.
 - **Hand-written assembly** isn't decompiled: list the function in
   `config/<target>/handwritten.txt` with a word on what it is.
-- **Names:** `tools/rename.py TARGET OLD NEW` renames a symbol everywhere.
-  C++ functions take their GCC 2.95 mangled names
+- **Names:** `tools/rename.py TARGET OLD NEW` renames a symbol everywhere,
+  `tools/rename.py field FILE STRUCT OLD NEW` a field (docs/decomp.md,
+  "Renaming"). C++ functions take their GCC 2.95 mangled names
   (docs/decomp.md, "C++ names"). Rename only what you understand. An
   honest placeholder (`func_8001B778`, `D_800C4A10`, `m_04`) is better
   than a wrong name.
