@@ -3,6 +3,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
 #include "langimg/race.h"
+#include "langimg/plane.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -413,16 +414,8 @@ int func_80071994(void *o, int deep, Ent48 **pe, int *pi, Vector3 *x, int *pr, i
     return found;
 }
 
-// A plane: its normal and its distance (chunk_66's Plane66)
-struct Plane48 {
-    Vector3 *m_n;
-    int m_d;
-};
 extern "C" {
 void func_80070C10(void *a, Vector3 *f, Vector3 *b);
-Plane48 *func_80096E7C(Plane48 *p);
-void func_80096E8C(Plane48 *p, Vector3 *n, Vector3 *v);
-int func_80096F8C(Plane48 *p, Vector3 *v);
 // Two local statics' guards and the statics, the planes' normals (their constructors empty,
 // so only the guards are set). The normals are declared small, so their addresses are one la
 // each (with split addresses the second guard's delay slot takes the lui)
@@ -478,11 +471,11 @@ int func_80071BCC(Vector3 p, void *a, void *b) {
             CopyVec48(&n2, &t);
         }
         {
-            Plane48 p1;
-            Plane48 p2;
+            Plane p1;
+            Plane p2;
 
-            func_80096E7C(&p1);
-            func_80096E7C(&p2);
+            PlaneInit(&p1);
+            PlaneInit(&p2);
             if (!D_800C8454) {
                 D_800C8454 = 1;
             }
@@ -490,11 +483,11 @@ int func_80071BCC(Vector3 p, void *a, void *b) {
                 D_800C8458 = 1;
             }
             p1.m_n = (Vector3 *)&D_800CB850;
-            func_80096E8C(&p1, &n1, &f1);
-            if (func_80096F8C(&p1, &p) <= 0) {
+            PlaneSet(&p1, &n1, &f1);
+            if (PlaneDistXZ(&p1, &p) <= 0) {
                 p2.m_n = (Vector3 *)&D_800CB860;
-                func_80096E8C(&p2, &n2, &b1);
-                r = func_80096F8C(&p2, &p) >= 0;
+                PlaneSet(&p2, &n2, &b1);
+                r = PlaneDistXZ(&p2, &p) >= 0;
             }
         }
     }

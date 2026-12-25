@@ -6097,10 +6097,10 @@ two (or two merged into one).
   volatile (`MotorSpeedToRpm`).
 - **The shape around `MULSHIFT`s shows in the shift's loads.** Three
   products in one expression load the constant shift once
-  (`func_8009707C`); three products in three locals, then summed, load it
-  for the first two and again for the third (`func_80096EC8`); a sum built
+  (`PlaneDist`); three products in three locals, then summed, load it
+  for the first two and again for the third (`PlaneSetPoint`); a sum built
   with `d = ...; d += ...;` keeps it in the result's register
-  (`func_80096F8C`, chunk_66).
+  (`PlaneDistXZ`, chunk_66).
 - **A 64-bit square as an `asm` macro, its sum in C.** chunk_68's
   squared lengths do `mult x, x; nop; nop; mflo; mfhi` (the two `nop`s
   before `mflo`, not after: not GCC's `long long` multiply), then add the

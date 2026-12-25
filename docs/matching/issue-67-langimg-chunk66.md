@@ -22,7 +22,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
   the position in each, how many words and halves are left, the size, a
   mode (2 when written), whether the words are its own to free, and the
   bit in the current word.
-- `Plane66`: a pointer to the normal and one word holding a 31-bit
+- `Plane66` (now plane.h's `Plane`): a pointer to the normal and one word holding a 31-bit
   distance and, in its top bit, the side of the normal (`m_d : 31`,
   `m_flip : 1`).
 - `Obj66`: an object with a rectangle, a size, values set by setters that
@@ -48,7 +48,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `BitStreamAlloc` | matches | the stream over a buffer (Group 5, wave 4i) |
 | `BitStreamFree` to `BitStreamCopy` | match | the stream freed, its words and bits, its copy |
 | `BitStreamWriteVar` | matches | a value written with the first width it fits (group 5, wave 3) |
-| `BitStreamReadVar` to `func_8009707C` | match | a varargs read, planes |
+| `BitStreamReadVar` to `PlaneDist` | match | a varargs read, planes |
 
 - **A varargs list read with PsyQ's `va_arg`, the named argument
   copied.** `BitStreamReadVar` keeps the width in a register and the named
@@ -58,12 +58,12 @@ with `lui`/`addiu`), divisions without checks, five small globals
 - **`n = 32 - n` in place.** `BitStreamRead` and `BitStreamWrite` compute
   the shift into the parameter's own register: `n = 32 - n; return (int)(v
   << n) >> n;`.
-- **A product in each local.** `func_80096EC8`'s three `MULSHIFT`s matched
-  as three locals summed; `func_80096F8C`'s two as `d = ...; d += ...;`;
-  `func_8009707C` with the shift a literal, not a variable.
+- **A product in each local.** `PlaneSetPoint`'s three `MULSHIFT`s matched
+  as three locals summed; `PlaneDistXZ`'s two as `d = ...; d += ...;`;
+  `PlaneDist` with the shift a literal, not a variable.
 - **Bitfields for a flag in a word's top bit.** `if (p->m_flip)` tests
   the word's sign, `p->m_d` reads it with `sll`/`sra` by 1, and storing
-  both makes one masked store (`func_80096EC8`).
+  both makes one masked store (`PlaneSetPoint`).
 - **An `int` stored into a `short` is loaded as a halfword.**
   `ScreenGetRect` reads the rectangle's `int`s with `lhu`; the fields are
   `int`s (the constructor stores whole words to them), GCC narrows the
