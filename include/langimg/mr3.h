@@ -35,9 +35,9 @@ struct CModuleMr3 : CModuleKeep {
     int m_AC;
     int m_B0;
     int m_B4;
-    int m_B8;
-    int m_BC[2]; // the players' tiles
-    int m_C4[2]; // and the others'
+    CModuleGameMenu *m_B8; // the game menu's (its m_138 is this module)
+    int m_BC[2];           // the players' tiles
+    int m_C4[2];           // and the others'
     int m_CC[2];
     int m_D4[2];
     int m_DC[2];
@@ -45,7 +45,7 @@ struct CModuleMr3 : CModuleKeep {
     u8 m_F0[0x200];
     void *m_2F0;
     int m_2F4;
-    u8 m_2F8[4];
+    int m_2F8; // how many times the race was started (chunk_36c)
     int m_2FC;
     u8 m_300[4];
     int m_304;
@@ -68,7 +68,9 @@ struct CModuleMr3 : CModuleKeep {
     u8 m_39C[0x1C];
     void *m_3B8; // an array, by entry (chunk_32's Cam32)
     u8 m_3BC[0x24];
-    int m_3E0, m_3E4, m_3E8, m_3EC, m_3F0, m_3F4;
+    int m_3E0, m_3E4, m_3E8;
+    Track *m_3EC; // the track (TrackReset)
+    int m_3F0, m_3F4;
     int m_3F8[2];
     int m_400[2];
     int m_408[2];

@@ -85,7 +85,8 @@ struct RaceEntry {
 };
 // The race's settings (what its m_10 points at)
 struct RaceSettings {
-    u8 m_00[0x4E8];
+    u8 m_00[0x4E4];
+    int m_4E4;
     int m_4E8;
     int m_4EC[4]; // per stage
     int m_4FC[4];
@@ -93,6 +94,8 @@ struct RaceSettings {
     int m_51C[4];
     int m_state; // 0x52C
     int m_530;
+    u8 m_534[0x30];
+    int m_564[4]; // the time limits, in seconds (chunk_36c)
 };
 struct Race {
     int m_00; // flags
@@ -106,9 +109,11 @@ struct Race {
     int m_byPlace[5];     // the entries by place
     int m_placeOf[5];     // the places by entry
     u32 m_lapTimes[5][8]; // 0x54: each entry's (chunk_24)
-    u8 m_F4[0x1F4];
+    u8 m_F4[0xA0];
+    int m_194[5];
+    u8 m_1A8[0x140];
     RaceEntry m_entries[5];
-    int m_1DF0;
+    int m_1DF0; // its time limit, in ms (chunk_36c)
     int m_1DF4;
     u8 m_1DF8[0x10];
     int m_1E08; // the race's kind (chunk_31)

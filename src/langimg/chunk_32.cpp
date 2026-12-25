@@ -127,10 +127,6 @@ struct Two32 {
     u8 m_00[0x24];
     Node32 *m_24;
 };
-struct Sub32 {
-    u8 m_00[0xAC];
-    int m_AC;
-};
 // A sprite (what func_80053198 returns)
 struct Spr32 {
     u8 m_00[8];
@@ -673,7 +669,7 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             r = func_80051AE0(s, o, s->m_04 + 1);
         }
         if (!r) {
-            ((Sub32 *)o->m_B8)->m_AC = -1;
+            o->m_B8->m_AC = -1;
         }
     }
     return r;
