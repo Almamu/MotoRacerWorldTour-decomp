@@ -234,6 +234,20 @@ register set twice, shifted once after the join. With it the constants
 fell into the original's registers (121 to 58 aligned; the function then
 matched with statement order).
 
+**Spilled values in each other's registers: reload rotates its spill
+registers.** Reload gives each reload the spill register after the one
+it gave last (`last_spill_reg` in egcs 1.1.2's reload1.c), in the order
+of the insns after sched1. Two spilled values that have swapped
+registers (`$t5`/`$t8`) were reloaded in the other order: read the
+`.greg` dump (`--cflags="-dg -dumpbase DIR/f"`), list the reloads in
+order with their registers, and find the order that gives the original's
+rotation. Then move the *set* of the value that must come first above
+the other's in sched1's order: a `do { } while (0)` between them is a
+barrier sched1 doesn't cross. chunk_63's `func_8008F368`: `pts =
+model->m_14;` written after the `do { last = ng; } while (0);` but
+above `last -= 1;` gave `pts` `$t5` and `last` `$t8`, as the original's;
+a sweep of the block's statement orders from there went 14 to 13.
+
 **A pointer hoisted into another's register: a second local, set once.**
 When the original keeps a stack object's address in a saved register for
 the calls before a loop and in the loop, but computes it afresh (`addiu

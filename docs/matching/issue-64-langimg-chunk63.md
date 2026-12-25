@@ -468,3 +468,36 @@ parked (chunk_62's `func_8008E70C` 256 to 251 with the same C).
   packet table (`c`) as they are (98 to 95): the two originals are the
   same there (#761's twin diff), and its build now has `func_8008F368`'s
   `s`/`bias` difference. `func_8008E70C` the same (256 to 251).
+
+## Group 4ak: pts and last - 1 in the original's reload registers
+
+`func_8008F368` 14 to 13 aligned, still parked; `func_8008FD74` (95) and
+`func_8008E70C` (251) unchanged (their top blocks are their own).
+
+- **`pts`/`last - 1`**: both are spilled, and reload hands out its spill
+  registers (`$t5`, `$t8`, `$t9`) in rotation, insn by insn (the `.greg`
+  dump: `chans` `$t8`, `ng` `$t9`, `last` `$t5`, `pts` `$t8`). The
+  original's `pts` `$t5`, `last` `$t8` is `pts` reloaded first: `pts =
+  model->m_14;` after the `do { last = ng; } while (0);` barrier, above
+  `last -= 1;`, gives that (15 alone, the block's order then off).
+- **The block's order**: 240 orders of `sh`, `ng`, the `last` barrier,
+  `pts`, `last -= 1`, `spad`, `i`, the two stores and the scale's barrier
+  (one per partition between the two barriers), then 306 more inside the
+  six best partitions: 12 at 13, kept `ng; pts; spad; store 0x3F0; do {
+  last = ng; } while (0); sh; last -= 1; i; do { sc } while (0); store
+  0x3F4`.
+- **`a->m_00`** still in `$v1` (`$a0`): the original's `v0`/`v1` are
+  live across it (`a->m_28 | 0x24000000`), so its `i` add is after the
+  `or` in sched1's order; moving `i` below the store, the scale or `bias`
+  was worse (15 to 24).
+- **`s`/`bias`**: the quotients rotate whenever `s`'s insn is in the
+  lens product's life (in sched1's order sched1 puts it after the second
+  division, before the `ctc2`s, wherever it's written between `MULSHIFT`
+  and the `ctc2`s: 30); written above `MULSHIFT` it changes the block's
+  local alloc (30). A separate variable for the second quotient, `w * 3`
+  through `d`, `w << 2`, the lens product loaded twice: no better (27 to
+  146).
+- A 35-minute permuter run at `-j1` from 13 (score 1500 to 865) found `k2
+  = sh;` after `last -= 1;` and `sc = 0x1000 << k2;` (10 aligned: the
+  scratchpad's base takes `$a1`); a copy, not kept. `sh` as `short`,
+  `u_short`, `s8` or `u8`, or loaded where the copy is, stays at 13.
