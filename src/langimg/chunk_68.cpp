@@ -2,17 +2,12 @@
 #include "psyq.h"
 #include "langimg/frame.h"
 #include "langimg/display.h"
+#include "langimg/camera.h"
 #include "mulshift.h"
 
 /* The vectors' operators (docs/matching/issue-69-langimg-chunk68.md) */
 
 extern "C" {
-// A vector (as include/langimg/cobjet.h's, whose callers need some of these
-// declared void)
-struct Vector3 {
-    long vx, vy, vz;
-};
-
 // Something with a table of states at 0xF4
 struct Laps68 {
     u8 m_00[0xC0];
@@ -1064,12 +1059,7 @@ struct Menu68c {
     u8 m_00[0xA80];
     Hold68c *m_A80;
 };
-struct Cam68 {
-    u8 m_00[0x60];
-    MATRIX m_60;
-};
 extern "C" {
-extern Cam68 *gCamera;
 extern int D_800D5F34;
 extern int D_800D5F50;
 extern char D_800C92C8[];
@@ -1114,8 +1104,8 @@ extern "C" void func_8009AA2C(Menu68c *m) {
     int lx, ly, x, y, i, j, k;
     u32 *r;
 
-    func_80018954(&gCamera->m_60, s->m_2164, &c[0]);
-    func_80018954(&gCamera->m_60, s->m_2168, &c[2]);
+    func_80018954(&gCamera->m_view, s->m_2164, &c[0]);
+    func_80018954(&gCamera->m_view, s->m_2168, &c[2]);
     x0 = c[0] + 10;
     lx = x0;
     y0 = c[1] - 10;

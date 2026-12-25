@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "gte.h"
+#include "langimg/camera.h"
 
 /* chunk_60 from func_8008A91C on, cut after func_8008A70C (chunk_60b)
  * (docs/matching/issue-61-langimg-chunk60.md). */
@@ -413,11 +414,6 @@ struct Grp60 {
     u8 m_00[0x1C];
     Pt60 *m_1C;
 };
-struct Cam60 {
-    u8 m_00[0xF8];
-    Vec60 m_F8; // its position
-};
-extern Cam60 *gCamera;
 Vec60 *func_800998D0(Vec60 *d, Vec60 *a, Vec60 *b);
 Vec60 *func_80099D48(Vec60 *v, int shift);
 void func_8008B000(Grp60 *o);
@@ -493,7 +489,7 @@ void func_8008B000(Grp60 *o) {
     Vec60 t;
 
     for (s = o->m_1C; s != 0; s = s->m_04) {
-        func_800998D0(&t, &s->m_0C, &gCamera->m_F8);
+        func_800998D0(&t, &s->m_0C, (Vec60 *)&gCamera->m_pos);
         CopyVec60(&u, &t);
         func_80099D48(&u, 5);
         Rot60(&u, &s->m_18);

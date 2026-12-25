@@ -50,7 +50,6 @@ void func_8001F67C(Particles *p);
 
 extern int D_800CA7D0; // the static racer's users
 extern int D_800CA7D8; // a Racer, declared small so its address is one la
-extern Camera *gCamera;
 extern int D_800D5F38;
 void func_8001DA44(Racer *r, MATRIX *m);
 int func_8009707C(RacePlane *plane, Vector3 *v);

@@ -3,6 +3,7 @@
 #include "psyq.h"
 #include "langimg/ui.h"
 #include "langimg/display.h"
+#include "langimg/camera.h"
 
 /* The memory card menus (docs/matching/issue-72-langimg-chunk71.md) */
 
@@ -326,11 +327,6 @@ struct Pick71 {
     short m_0A;
     Node71 **m_0C;
 };
-struct Cam71 {
-    u8 m_00[0x60];
-    u8 m_60[4];
-};
-extern Cam71 *gCamera;
 extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
 int func_800A6100(char *a, char *b, int n);
 Node71 *func_80017E10(void *l, char *name, int n);
@@ -622,9 +618,9 @@ void func_8009F82C(Menu71 *m) {
             Pt71 *pa = &pt[0];
             Pt71 *pb;
 
-            func_80018954(gCamera->m_60, from, (short *)pa);
+            func_80018954(&gCamera->m_view, from, (short *)pa);
             pb = &pt[1];
-            func_80018954(gCamera->m_60, at, (short *)pb);
+            func_80018954(&gCamera->m_view, at, (short *)pb);
             p = (u_long *)gPacketNext;
             p[0] = 0x06000000;
             p[6] = 0x55555555;
