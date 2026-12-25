@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/strutil.h"
+#include "langimg/race.h"
 
 /* chunk_36's func_80059CD4, built with -fno-gcse (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md); chunk_36c goes on from func_80059ECC. */
@@ -28,48 +29,6 @@ struct Body36 {
     u8 m_00[0x34];
     Pose36 *m_34;
 };
-// A bike, 0x568 bytes (chunk_38's Bike38)
-struct Bike36 {
-    union {
-        u32 m_00;    // flags: bit 6, in the race; bits 1-5, its kind
-        u8 m_00b[4]; // 1: its state
-        struct {
-            unsigned m_b0 : 1;
-            int m_kind : 5;
-            unsigned m_in : 1;
-            unsigned m_back : 1; // going the wrong way
-        } m_f;
-    };
-    int m_04; // its time
-    u8 m_08[4];
-    short m_0C; // its points
-    short m_0E;
-    int m_10;
-    u8 m_14[8];
-    int m_1C;
-    short m_20; // its section
-    short m_22; // its point
-    short m_24; // last frame's
-    short m_26;
-    u8 m_28[8];
-    Body36 *m_30;
-    u8 m_34[8];
-    short m_3C; // its distance from the start line
-    short m_3E;
-    u8 m_40;
-    s8 m_41; // its place
-    u8 m_42;
-    s8 m_43;
-    u8 m_44;
-    s8 m_45;
-    u8 m_46[0x143];
-    s8 m_189;
-    u8 m_18A[0x19D];
-    u8 m_327;
-    u8 m_328[0x38];
-    int m_360;
-    u8 m_364[0x204];
-};
 // The run (chunk_38's Run38)
 struct Run36 {
     u32 m_00;
@@ -78,7 +37,7 @@ struct Run36 {
     u8 m_14[0x180];
     int m_194[5];
     u8 m_1A8[0x140];
-    Bike36 m_2E8[5];
+    RaceEntry m_2E8[5];
     int m_1DF0; // the race's time limit
     int m_1DF4;
     u8 m_1DF8[0x10];
@@ -275,8 +234,8 @@ void HudListRemoveId(void *c, int id);
 Sec36 *func_8007142C(void *track, int i);
 int func_80071994(void *track, int deep, Sec36 **pe, int *pi, Vec36 *x, int *pr, int *pflag);
 int func_80070E20(Sec36 *a, Sec36 *b);
-int func_800593CC(Own36 *o, int x, Bike36 *b);
-void func_80059960(Own36 *o, int x, Bike36 *b, void *l);
+int func_800593CC(Own36 *o, int x, RaceEntry *b);
+void func_80059960(Own36 *o, int x, RaceEntry *b, void *l);
 void func_80059B54(Own36 *o, int i, int s, int a);
 int func_80059BE8(Own36 *o);
 int func_80059CD4(Own36 *o);

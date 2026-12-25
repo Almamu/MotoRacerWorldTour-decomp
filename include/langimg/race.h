@@ -58,6 +58,7 @@ struct RaceEntry {
             unsigned m_b0 : 1;
             int m_kind : 5;        // 1 and 3: a CobjetMotoHumain (chunk_31), 2: the AI's
             unsigned m_racing : 1; // bit 6: in the race (placed on the track)
+            unsigned m_back : 1;   // bit 7: going the wrong way (chunk_36)
         } m_bits;
         u8 m_flagBytes[4];
     };
@@ -76,12 +77,14 @@ struct RaceEntry {
     RaceEntryX *m_bike;
     int m_34;
     u8 m_38[4];
-    short m_3C, m_3E;
-    s8 m_lap; // its lap (-1 before the start)
-    s8 m_41;  // its place
-    s8 m_42;  // the next gate
-    s8 m_43;  // its index in the race
-    u8 m_44[0x141];
+    short m_3C, m_3E; // its distance from the start line (chunk_36)
+    s8 m_lap;         // its lap (-1 before the start)
+    s8 m_41;          // its place
+    s8 m_42;          // the next gate
+    s8 m_43;          // its index in the race
+    u8 m_44;
+    s8 m_45;
+    u8 m_46[0x13F];
     s8 m_185;
     u8 m_186;
     s8 m_187;
@@ -93,7 +96,9 @@ struct RaceEntry {
     u8 m_30C[0x1A];
     s8 m_326;
     s8 m_327;
-    u8 m_328[0xAA];
+    u8 m_328[0x38];
+    int m_360;
+    u8 m_364[0x6E];
     short m_3D2;
     u8 m_3D4[9];
     s8 m_3DD;

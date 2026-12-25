@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/strutil.h"
+#include "langimg/race.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-37-langimg-chunk36.md). */
@@ -28,55 +29,15 @@ struct Body36 {
     u8 m_00[0x34];
     Pose36 *m_34;
 };
-// A bike, 0x568 bytes (chunk_38's Bike38)
-struct Bike36 {
-    union {
-        u32 m_00;    // flags: bit 6, in the race; bits 1-5, its kind
-        u8 m_00b[4]; // 1: its state
-        struct {
-            unsigned m_b0 : 1;
-            int m_kind : 5;
-            unsigned m_in : 1;
-            unsigned m_back : 1; // going the wrong way
-        } m_f;
-    };
-    int m_04; // its time
-    u8 m_08[4];
-    short m_0C; // its points
-    u8 m_0E[2];
-    int m_10;
-    u8 m_14[8];
-    int m_1C;
-    short m_20; // its section
-    short m_22; // its point
-    short m_24; // last frame's
-    short m_26;
-    u8 m_28[8];
-    Body36 *m_30;
-    u8 m_34[8];
-    short m_3C; // its distance from the start line
-    short m_3E;
-    u8 m_40;
-    s8 m_41; // its place
-    u8 m_42;
-    s8 m_43;
-    u8 m_44;
-    s8 m_45;
-    u8 m_46[0x143];
-    s8 m_189;
-    u8 m_18A[0x19D];
-    u8 m_327;
-    u8 m_328[0x38];
-    int m_360;
-    u8 m_364[0x204];
-};
+// An entry's bike, as chunk_36 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
+#define BIKE36(e) ((Body36 *)(e)->m_bike)
 // The run (chunk_38's Run38)
 struct Run36 {
     u32 m_00;
     u8 m_04[0xC];
     struct Hold36 *m_10;
     u8 m_14[0x2D4];
-    Bike36 m_2E8[5];
+    RaceEntry m_2E8[5];
     u8 m_1DF0[4];
     int m_1DF4;
     u8 m_1DF8[0x10];
@@ -238,8 +199,8 @@ void HudListRemoveId(void *c, int id);
 Sec36 *func_8007142C(void *track, int i);
 int func_80071994(void *track, int deep, Sec36 **pe, int *pi, Vec36 *x, int *pr, int *pflag);
 int func_80070E20(Sec36 *a, Sec36 *b);
-int func_800593CC(Own36 *o, int x, Bike36 *b);
-void func_80059960(Own36 *o, int x, Bike36 *b, void *l);
+int func_800593CC(Own36 *o, int x, RaceEntry *b);
+void func_80059960(Own36 *o, int x, RaceEntry *b, void *l);
 void func_80059B54(Own36 *o, int i, int s, int a);
 int func_80059BE8(Own36 *o);
 int func_80059CD4(Own36 *o);
@@ -248,8 +209,8 @@ int func_80059FAC(Own36 *o);
 int func_8005A594(void);
 }
 
-int func_800593CC(Own36 *o, int x, Bike36 *b) {
-    if (b && ((b->m_00 >> 6) & 1) && o->m_378->m_1F4A > 0) {
+int func_800593CC(Own36 *o, int x, RaceEntry *b) {
+    if (b && (((u32)b->m_flags >> 6) & 1) && o->m_378->m_1F4A > 0) {
         Vec36 pos;
         Sec36 *sec;
         int pt, found, k;
@@ -257,7 +218,7 @@ int func_800593CC(Own36 *o, int x, Bike36 *b) {
 
         found = 0;
         {
-            Pose36 *ps = b->m_30->m_34;
+            Pose36 *ps = BIKE36(b)->m_34;
             int px = ps->m_14.x;
             int py = ps->m_14.y;
             int pz = ps->m_14.z;
@@ -282,19 +243,19 @@ int func_800593CC(Own36 *o, int x, Bike36 *b) {
         if (!b->m_189) {
             if (b->m_20 == b->m_24) {
                 if (b->m_22 != b->m_26) {
-                    b->m_f.m_back = b->m_22 < b->m_26;
-                    if ((b->m_00 >> 7) & 1) {
+                    b->m_bits.m_back = b->m_22 < b->m_26;
+                    if (((u32)b->m_flags >> 7) & 1) {
                         if (func_80070E20(a, c) && (b->m_22 << 12) / a->m_08 < 0x333 &&
                             (b->m_26 << 12) / c->m_08 >= 0xCCD) {
-                            b->m_f.m_back = 0;
+                            b->m_bits.m_back = 0;
                         }
                     } else if (func_80070E20(a, c) && (b->m_26 << 12) / c->m_08 < 0x333 &&
                                (b->m_22 << 12) / a->m_08 >= 0xCCD) {
-                        b->m_f.m_back = 1;
+                        b->m_bits.m_back = 1;
                     }
                 }
             } else if (c && a && a->m_02 < c->m_02) {
-                b->m_f.m_back = 0;
+                b->m_bits.m_back = 0;
             }
         }
         func_80059960(o, x, b, a);
@@ -382,23 +343,23 @@ static inline int Dot36(Vec36 *a, Vec36 *b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
-void func_80059960(Own36 *o, int x, Bike36 *b, void *l) {
+void func_80059960(Own36 *o, int x, RaceEntry *b, void *l) {
     if (!o->m_304 && ((o->m_488[b->m_43] >> 9) & 1) && b->m_43 != -1) {
         int ahead = 1;
 
         if (l) {
             void *e = func_80070D98(l, b->m_22);
 
-            if (e && b->m_30) {
+            if (e && BIKE36(b)) {
                 Vec36 v, d;
-                Pose36 *p = b->m_30->m_34;
+                Pose36 *p = BIKE36(b)->m_34;
 
                 SetVec36(&v, p->m_04, p->m_0A, p->m_10);
                 func_80070D54(e, &d);
                 ahead = (u32)Dot36(&d, &v) >> 31;
             }
         }
-        if (!(b->m_00b[0] >> 7) || !ahead) {
+        if (!(b->m_flagBytes[0] >> 7) || !ahead) {
             if (b->m_10 != -2) {
                 int k = b->m_43;
 
@@ -409,7 +370,7 @@ void func_80059960(Own36 *o, int x, Bike36 *b, void *l) {
                     ((void (*)(void *))v->m_func)((char *)&o->m_C74[k] + v->m_delta);
                 }
             }
-        } else if (!b->m_189 && func_80063A5C(b->m_30) >= 0 && (b->m_26 != 1 || b->m_22)) {
+        } else if (!b->m_189 && func_80063A5C(BIKE36(b)) >= 0 && (b->m_26 != 1 || b->m_22)) {
             func_80059B54(o, 1, b->m_43, 1500);
         }
     }
@@ -432,14 +393,14 @@ int func_80059BE8(Own36 *o) {
 
     if (!(r->m_00 & 3)) {
         int found, i;
-        Bike36 *b;
+        RaceEntry *b;
 
         found = 0;
         i = 0;
         b = r->m_2E8;
         do {
-            if (((b->m_00 >> 6) & 1) && (u32)(b->m_00b[1] - 1) < 2) {
-                int k = (int)(b->m_00 << 26) >> 27;
+            if ((((u32)b->m_flags >> 6) & 1) && (u32)(b->m_flagBytes[1] - 1) < 2) {
+                int k = (int)(b->m_flags << 26) >> 27;
 
                 if (k == 1 || k == 3 || o->m_378->m_1E38) {
                     found = 1;
