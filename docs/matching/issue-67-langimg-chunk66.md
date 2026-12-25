@@ -40,7 +40,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `func_80095F84` | matches | a view's projection set (third pass) |
 | `func_800960D0` | matches | the sub-object made and called (group 5, wave 3) |
 | `func_800961A0` to `func_80096240` | match | a virtual call, a rate, a lookup by id |
-| `func_80096290` | parked | a pack loaded: registers and the scheduler's order at the top (15 aligned) |
+| `func_80096290` | parked | a pack loaded: the scheduler's order at the top (2 aligned) |
 | `func_800963BC` | matches | the pack freed |
 | `func_800963E8` | matches | the disc's sector 16 kept, the path reset (third pass) |
 | `func_80096508` to `func_8009662C` | match | the CD's shell, sectors read, retried |
@@ -307,3 +307,23 @@ Workarounds in matched functions:
   before `D_800C8D94 = h;`, the original's `lw $a1, 0($s0)` after the
   `sw`, but scheduled): 19 by position (from 21), still 13 aligned, with
   or without the store's `do { } while (0)`. Not kept.
+
+## Group 2af, wave 4
+
+- `func_80096290` from 13 to 2 aligned (21 to 6 by position): an
+  exhaustive sweep of which variable each value of the top lives in
+  (`tools/sweep.py edits` with a generated spec: the count, the entries'
+  pointer, the count times 12, the data's pointer, the size and its copy,
+  `h[1]`, the image's offset and the four updates, each in a fresh
+  variable or one whose values are dead by then; the three in-place
+  updates fixed; `h[1]`'s read at three places). 940 assignments with
+  `h[1]` read just before the offset gave 9 aligned; read right after the
+  count's store, 3 (every register as the original's). The winner: the
+  entries' pointer and the size's copy in one variable (the original's
+  `$v1`, which also holds the data's pointer through the store), the
+  count's variable separate from the offset's. Then moving the entries'
+  pointer above the buffer's store and the size's read after the count's
+  (86 placements): 2. Left: `DrawSync`'s `$a0 = 0`, the entries' pointer
+  and the buffer's store scheduled in another order, and the size read
+  after the multiply's first `sll`. A 35-minute `-j1` permuter run from
+  there (20,000 iterations) found nothing below its base.

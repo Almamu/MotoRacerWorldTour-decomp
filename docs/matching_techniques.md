@@ -4611,6 +4611,13 @@ variables, a few minutes at `-j1`). The winner: the first and third low
 words in one variable and the second low word and the result in
 another, exactly the original's register groups (`$t0`, `$v0`), which
 the pairwise sweeps couldn't reach from the old grouping.
+chunk_66's `func_80096290` went from 13 to 3 aligned the same way, with
+one more axis: the position of one load (`h[1]`) crossed with the
+assignments. At the old position no assignment got under 9; moved up
+right after the store before it, one gave every register. Cross the
+assignments with the few placements of a load the original shows early;
+then sweep the remaining statements' placements alone, with the
+assignment fixed (3 to 2 there).
 
 **A load's copy kept by setting its variable again later.** chunk_68's
 `func_800990E8` (and chunk_67's `func_80098F94`) loads each of three

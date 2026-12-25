@@ -1027,51 +1027,53 @@ Ent66 *func_80096240(int id) {
 }
 
 #ifdef NON_MATCHING
-/* Registers and the scheduler's order at the top: the entry count, the
- * entries' pointer and the image's offset in other registers (15 off
- * aligned, 13 with D_800C8D94 = h in do { } while (0), a greedy sweep) */
+/* The scheduler's order at the top: every register as the original, but
+ * DrawSync's 0, the entries' pointer, the buffer's store and the count's
+ * read in another order, and the size read after the count's multiply
+ * starts (6 off by position, 2 aligned; from a sweep of every assignment
+ * of the values to variables, see the write-up) */
 /* A pack loaded: its entries, an image sent to VRAM, the rest freed; the
  * PLAL entries' pointers made absolute. */
 int func_80096290(char *name) {
     int size;
     int *h = (int *)func_800A06AC(name, 0, &size);
-    int n;
-    int x;
-    int i;
-    Ent66 *e;
     char *a;
     int y;
     char *b;
+    int i;
+    int n;
+    int k;
+    int r; // the entries, then the size's copy
     int m;
+    int t;
+    int x;
 
+    r = (int)(h + 2);
     do {
         D_800C8D94 = h;
     } while (0);
     n = h[0];
-    D_800CBE88 = n;
-    e = (Ent66 *)(h + 2);
-    D_800CBE80 = e;
-    m = n * 12;
-    D_800CBE84 = (char *)e + m;
     /* The size cut to the image's end: size - (size - (x + 16)), which the
      * original computes. Written as one expression it folds to x + 16; with
      * the inner size updated in place (t) and the outer a copy (r) made
      * before, combine can't substitute the copy across t's update. */
-    {
-        int t = size;
-        int r = t;
-        int k = h[1];
-        x = k + m;
-        y = x + 8;
-        a = (char *)h + y;
-        y = x + 16;
-        b = (char *)h + y;
-        m += 16;
-        k += m;
-        t -= k;
-        r -= t;
-        size = r;
-    }
+    t = size;
+    D_800CBE88 = n;
+    k = h[1];
+    D_800CBE80 = (Ent66 *)r;
+    m = n * 12;
+    D_800CBE84 = (char *)(r + m);
+    r = t;
+    x = k + m;
+    y = x + 8;
+    a = (char *)h + y;
+    y = x + 16;
+    b = (char *)h + y;
+    m += 16;
+    k += m;
+    t -= k;
+    r -= t;
+    size = r;
     DrawSync(0);
     func_800AC0B0(a, b);
     DrawSync(0);
