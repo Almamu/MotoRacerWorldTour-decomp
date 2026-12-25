@@ -7,14 +7,9 @@
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/mr3.h"
 
 // Four shorts (2-byte aligned: copied with lwl/lwr)
-struct SVec58 {
-    short x;
-    short y;
-    short z;
-    short pad;
-};
 
 // The game's settings (chunk_23's Config)
 struct Cfg58 {
@@ -28,23 +23,6 @@ struct Cfg58 {
 };
 
 // A camera's target
-struct Cam58 {
-    short m_00;
-    short m_02;
-    u8 m_04[4];
-    short m_08;
-    short m_0A;
-    SVec58 m_0C; // where it is
-    SVec58 m_14; // where it looks
-    SVec58 m_1C; // from
-    SVec58 m_24; // to
-    u8 m_2C[0x14];
-    SVec58 m_40; // from
-    SVec58 m_48; // to
-    int m_50;    // when it started
-    int m_54;    // how long it takes
-    short m_58;  // how far along, in 4096ths
-};
 
 // The start's lights (0x34 bytes): their centre, corner and size, the
 // lamps' kinds and levels, the step, its progress, start and length
@@ -64,31 +42,6 @@ struct Set58 {
     int m_2C;
     int m_30;
 };
-// The race (chunk_36's Own36) and a bike (chunk_36's Bike36)
-struct Body58 {
-    u8 m_00[0x64];
-    Vector3 m_64; // its position
-};
-struct Bike58 {
-    u32 m_00; // bit 6: in the race; bits 1-5: its kind
-    u8 m_04[0x2C];
-    Body58 *m_30;
-    u8 m_34[0x2EC];
-    s8 m_320;
-    u8 m_321[0x247];
-};
-struct Hold58 {
-    u8 m_00[0x52C];
-    int m_52C; // the race's state
-};
-struct Run58 {
-    u8 m_00[0x10];
-    Hold58 *m_10;
-    u8 m_14[0x2C];
-    int m_40[5]; // the bikes' places
-    u8 m_54[0x294];
-    Bike58 m_2E8[5];
-};
 // An image on the map: its texture page coordinates, its CLUT and page
 struct Img58 {
     u8 m_00, m_01;
@@ -102,12 +55,6 @@ struct Map58 {
     MATRIX m_04;
     Img58 *m_24; // the bikes' dot
     Img58 *m_28; // the map
-};
-struct Own58 {
-    u8 m_00[0x378];
-    Run58 *m_378;
-    u8 m_37C[0xF4];
-    s8 m_470[2];
 };
 
 // A point and two values
@@ -136,7 +83,6 @@ extern Cfg58 D_800CC030;
 // An array: func_80085888's read may alias its stores into c and stays
 // between them, as the original's (a scalar's moves above them).
 extern short D_800C8BAC[1];
-extern Own58 *gRace;
 extern "C" int SfxPlay(int id, int a);
 extern int D_800CBD30;
 extern int D_800CBD34;
@@ -150,9 +96,6 @@ extern "C" {
 void func_80019F0C(void *r, void *def);
 void func_80085258(void);
 void func_80085888(Set58 *c, int b);
-void func_80086350(Cam58 *c, SVec58 *v);
-void func_800863CC(Cam58 *c, SVec58 *v, int a);
-void func_80086424(Cam58 *c);
 void func_800869E4(void);
 int func_80086A38(Buf58 *b, int i);
 void func_80086A50(Pt58 *c, int a, int b);
@@ -418,15 +361,15 @@ void func_80085888(Set58 *c, int b) {
 // the two), case 10's 0x1000 put in v first: with one shared tail (a goto)
 // v is global and the 0x1000 gets a register of its own.
 extern "C" void func_80085900(Set58 *c, int now) {
-    Own58 *o = gRace;
-    Bike58 *b = 0;
+    CModuleMr3 *o = gRace;
+    RaceEntry *b = 0;
     int k = o->m_470[0];
-    Run58 *r = o->m_378;
+    Race *r = o->m_race;
     int t, v;
     int a, n;
 
     if (k >= 0) {
-        b = &r->m_2E8[k];
+        b = &r->m_entries[k];
     }
     if (gDisplay->m_screens.m_layout == 2) {
         c->m_00 = 0x80;
@@ -699,14 +642,14 @@ void func_80085C28(Set58 *o) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_80085C28);
 #endif
 
-void func_80086350(Cam58 *c, SVec58 *v) {
+void func_80086350(Mr3Pic *c, SVECTOR *v) {
     c->m_40 = *v;
     c->m_0C = *v;
     c->m_48 = *v;
     c->m_58 = 0x1000;
 }
 
-void func_800863CC(Cam58 *c, SVec58 *v, int a) {
+void func_800863CC(Mr3Pic *c, SVECTOR *v, int a) {
     c->m_40 = c->m_0C;
     c->m_48 = *v;
     c->m_50 = gTimerRunTime;
@@ -717,7 +660,7 @@ void func_800863CC(Cam58 *c, SVec58 *v, int a) {
 /* The camera moved along: both pairs interpolated by the time elapsed. The
  * second pair's last three products are in their stores (the original's
  * multiplies there come after the first stores; a permuter hint). */
-void func_80086424(Cam58 *c) {
+void func_80086424(Mr3Pic *c) {
     int t = gTimerRunTime - c->m_50;
     int n;
     int r = 0;
@@ -735,19 +678,19 @@ void func_80086424(Cam58 *c) {
         n = c->m_54;
     }
     f = (r << 12) / n;
-    d0 = (c->m_48.x - c->m_40.x) * (short)f;
-    d1 = (c->m_48.y - c->m_40.y) * (short)f;
-    d2 = (c->m_48.z - c->m_40.z) * (short)f;
+    d0 = (c->m_48.vx - c->m_40.vx) * (short)f;
+    d1 = (c->m_48.vy - c->m_40.vy) * (short)f;
+    d2 = (c->m_48.vz - c->m_40.vz) * (short)f;
     d3 = (c->m_48.pad - c->m_40.pad) * (short)f;
-    d4 = (c->m_24.x - c->m_1C.x) * (short)f;
+    d4 = (c->m_24.vx - c->m_1C.vx) * (short)f;
     c->m_58 = f;
-    c->m_0C.x = c->m_40.x + (d0 >> 12);
-    c->m_0C.y = c->m_40.y + (d1 >> 12);
-    c->m_0C.z = c->m_40.z + (d2 >> 12);
+    c->m_0C.vx = c->m_40.vx + (d0 >> 12);
+    c->m_0C.vy = c->m_40.vy + (d1 >> 12);
+    c->m_0C.vz = c->m_40.vz + (d2 >> 12);
     c->m_0C.pad = c->m_40.pad + (d3 >> 12);
-    c->m_14.x = c->m_1C.x + (d4 >> 12);
-    c->m_14.y = c->m_1C.y + ((c->m_24.y - c->m_1C.y) * (short)f >> 12);
-    c->m_14.z = c->m_1C.z + ((c->m_24.z - c->m_1C.z) * (short)f >> 12);
+    c->m_14.vx = c->m_1C.vx + (d4 >> 12);
+    c->m_14.vy = c->m_1C.vy + ((c->m_24.vy - c->m_1C.vy) * (short)f >> 12);
+    c->m_14.vz = c->m_1C.vz + ((c->m_24.vz - c->m_1C.vz) * (short)f >> 12);
     c->m_14.pad = c->m_1C.pad + ((c->m_24.pad - c->m_1C.pad) * (short)f >> 12);
 }
 
@@ -773,21 +716,6 @@ struct Model58 {
 };
 // A flat model shown on the screen, and its two lines of text (0x5C bytes,
 // chunk_32's Cam32)
-struct Pic58 {
-    Model58 *m_00;
-    short m_04, m_06; // the model's centre
-    short m_08, m_0A; // its size
-    short m_0C, m_0E; // where it goes
-    short m_10, m_12; // and its size there
-    short m_14, m_16; // the first line's place
-    short m_18, m_1A; // the second's
-    u8 m_1C[0x10];
-    int m_2C;          // added to the second's x
-    char *m_30, *m_34; // the lines
-    void *m_38, *m_3C; // their fonts
-    u8 m_40[0x1A];
-    short m_5A;
-};
 extern int D_800C89D0;
 extern u8 D_800C89D4, D_800C89D5;
 extern int D_800C89D8;
@@ -824,21 +752,21 @@ static inline void Ident58(MATRIX *m) {
  * and the screen's origin are read before the matrix is filled (GCC can't
  * move the reads of o past its stores), the translation computed before
  * the rotation's moves. */
-extern "C" void func_800865B4(Pic58 *o) {
-    int sx = (o->m_10 << 12) / o->m_08;
-    int sy = (o->m_12 << 12) / o->m_0A;
+extern "C" void func_800865B4(Mr3Pic *o) {
+    int sx = (o->m_0C.vz << 12) / o->m_08;
+    int sy = (o->m_0C.pad << 12) / o->m_0A;
     int ox = sx * o->m_04;
     int oy = sy * o->m_06;
     int bx = gScreen->m_left;
-    Mesh58 *s = o->m_00->m_04;
+    Mesh58 *s = ((Model58 *)o->m_00)->m_04;
     int by = gScreen->m_top;
     MATRIX m;
     int x, y, tx, ty;
 
     Ident58(&m);
     m.m[2][2] = 0;
-    x = o->m_0C + bx;
-    y = o->m_0E + by;
+    x = o->m_0C.vx + bx;
+    y = o->m_0C.vy + by;
     do {
         m.m[0][0] = sx;
     } while (0);
@@ -912,8 +840,8 @@ extern "C" void func_800865B4(Pic58 *o) {
         p += 2;
         gPacketNext = (u8 *)p;
     }
-    x = o->m_14 + gScreen->m_left;
-    y = o->m_16 + gScreen->m_top;
+    x = o->m_14.vx + gScreen->m_left;
+    y = o->m_14.vy + gScreen->m_top;
     if (D_800C89D4 != 8 || D_800C89D5 != 0) {
         D_800C89D4 = 8;
         D_800C89D5 = 0;
@@ -926,8 +854,8 @@ extern "C" void func_800865B4(Pic58 *o) {
     D_800C89D0 = 16;
     func_80080040(o->m_38, o->m_30, x, y, 0);
     D_800C89D0 = 0;
-    func_80080040(o->m_3C, o->m_34, o->m_18 + gScreen->m_left + o->m_2C, o->m_1A + gScreen->m_top,
-                  0);
+    func_80080040(o->m_3C, o->m_34, o->m_14.vz + gScreen->m_left + o->m_2C,
+                  o->m_14.pad + gScreen->m_top, 0);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_58", func_800865B4);
@@ -971,25 +899,25 @@ struct Dm58 {
  * gPacketNext += 8: the original keeps a copy of the packet pointer for the
  * link and bumps another. */
 void func_80086A78(Map58 *m) {
-    Run58 *r = gRace->m_378;
+    Race *r = gRace->m_race;
 
-    if ((u32)(r->m_10->m_52C - 5) >= 2) {
+    if ((u32)(r->m_10->m_state - 5) >= 2) {
         if (m->m_24) {
-            int *pl = r->m_40;
+            int *pl = r->m_placeOf;
             int i = 0;
-            Bike58 *b = r->m_2E8;
+            RaceEntry *b = r->m_entries;
 
             for (; i < 5; b++, i++, pl++) {
-                if ((b->m_00 >> 6) & 1) {
+                if (((u32)b->m_flags >> 6) & 1) {
                     Vector3 w, v;
                     u32 col;
                     u_long *p;
 
-                    VecShrTo(&v, &b->m_30->m_64, 12);
+                    VecShrTo(&v, &b->m_bike->m_64, 12);
                     VecRotate(&m->m_04, &v, &w);
                     VecAdd(&w, (Vector3 *)m->m_04.t);
                     col = 0xF04020;
-                    if ((int)(b->m_00 << 26) >> 27 == 1) {
+                    if ((int)(b->m_flags << 26) >> 27 == 1) {
                         col = 0xFF40;
                     } else if (!*pl) {
                         col = 0xFF;

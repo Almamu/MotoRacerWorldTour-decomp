@@ -10,12 +10,6 @@
  * (docs/matching/issue-38-langimg-chunk37.md). */
 
 extern "C" {
-struct SVec37 {
-    short x;
-    short y;
-    short z;
-    short pad;
-};
 struct Vec37 {
     int x;
     int y;
@@ -30,8 +24,8 @@ struct Body37 {
     u8 m_00[0x34];
     Mat37 *m_34;
     u8 m_38[0x2C];
-    Vec37 m_64;  // where it is
-    SVec37 m_70; // how it's turned
+    Vec37 m_64;   // where it is
+    SVECTOR m_70; // how it's turned
     Vec37 m_78;
     u8 m_84[0x19C];
     struct Hist37 *m_220;
@@ -55,24 +49,8 @@ struct Name37 {
     int m_04;
 };
 // A camera, 0x5C bytes (chunk_58's Cam58)
-struct Cam37 {
-    u8 m_00[8];
-    short m_08, m_0A; // its lens: the projection's distance and half width
-    u8 m_0C[8];
-    SVec37 m_14; // where it looks
-    SVec37 m_1C; // from
-    SVec37 m_24; // to
-    int m_2C;
-    int m_30;
-    int m_34;
-    int m_38, m_3C; // two fonts
-    u8 m_40[0x1A];
-    short m_5A;
-};
 // An entry's bike, as chunk_37 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
 #define BIKE37(e) ((Body37 *)(e)->m_bike)
-// The module's cameras at its m_3B8, one per entry, until their copies merge
-#define CAMS37(o) ((Cam37 *)(o)->m_3B8)
 // What HudListAddText returns
 struct Spr37 {
     u8 m_00[4];
@@ -99,11 +77,6 @@ struct Snd37 {
 };
 
 extern int D_800CB3C0;
-// The display's mode: its top five bits
-struct Mode37 {
-    u32 m_lo : 27;
-    u32 m_hi : 5;
-};
 // What func_8008280C returns: its flags, and the same as a word
 struct Pic37 {
     u8 m_00[8];
@@ -143,7 +116,6 @@ Snd37 *ReplayPathCopy(Snd37 *s, Snd37 *src);
 void func_80082A8C(void *g, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
 Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
-void func_800863CC(Cam37 *c, SVec37 *v, int a);
 void func_8005C128(CModuleMr3 *o, u32 i, int k);
 void func_8005108C(RaceEntry *b, int a);
 void func_80051094(RaceEntry *b);
@@ -158,8 +130,7 @@ Ent37 *func_8007142C(u8 *l, int i);
 void *func_80070D98(Ent37 *e, int i);
 int func_80071464(u8 *l, short *i, short *j, Vec37 *pos, int *dist, int b, int c, int d, void *e);
 Body37 *CobjetListFind(int l, const char *name, int len);
-void CobjetSetRotationZYX(Body37 *o, SVec37 *rot, Vec37 *pos);
-void func_80086350(Cam37 *c, SVec37 *v);
+void CobjetSetRotationZYX(Body37 *o, SVECTOR *rot, Vec37 *pos);
 int func_80050E88(int i);
 void SfxLoadRace(int a, int b, int c);
 void func_8005C304(CModuleMr3 *o, u32 i);
@@ -371,7 +342,7 @@ void func_8005BB44(CModuleMr3 *o, RaceEntry *b, int n, int k) {
         }
     }
     func_8005BB44_cpy(&s->m_64, &s->m_34->t);
-    s->m_70 = ((SVec37 *)o->m_398)[k];
+    s->m_70 = ((SVECTOR *)o->m_398)[k];
     CobjetSetRotationZYX(s, &s->m_70, &s->m_64);
     func_8005BB44_cpy(&s->m_78, &s->m_64);
 }
@@ -505,36 +476,36 @@ void func_8005C128(CModuleMr3 *o, u32 i, int k) {
         }
         o->m_3D4.vx = o->m_3C4.vx + (o->m_3C4.vz >> 1);
         o->m_3CC.vz = o->m_3D4.vz = o->m_3C4.vx + o->m_3C4.vz + 2;
-        func_80086350(&CAMS37(o)[i], (SVec37 *)&o->m_3BC);
-        func_800863CC(&CAMS37(o)[i], (SVec37 *)&o->m_3C4, 1000);
-        CAMS37(o)[i].m_5A = o->m_C4[k];
-        CAMS37(o)[i].m_1C.x = o->m_3CC.vx;
-        CAMS37(o)[i].m_1C.y = o->m_3CC.vy;
-        CAMS37(o)[i].m_24.x = o->m_3D4.vx;
-        CAMS37(o)[i].m_24.y = o->m_3D4.vy;
-        CAMS37(o)[i].m_1C.z = o->m_3CC.vz;
-        CAMS37(o)[i].m_1C.pad = o->m_3CC.pad;
-        CAMS37(o)[i].m_24.z = o->m_3D4.vz;
-        CAMS37(o)[i].m_24.pad = o->m_3D4.pad;
+        func_80086350(&o->m_3B8[i], &o->m_3BC);
+        func_800863CC(&o->m_3B8[i], &o->m_3C4, 1000);
+        o->m_3B8[i].m_5A = o->m_C4[k];
+        o->m_3B8[i].m_1C.vx = o->m_3CC.vx;
+        o->m_3B8[i].m_1C.vy = o->m_3CC.vy;
+        o->m_3B8[i].m_24.vx = o->m_3D4.vx;
+        o->m_3B8[i].m_24.vy = o->m_3D4.vy;
+        o->m_3B8[i].m_1C.vz = o->m_3CC.vz;
+        o->m_3B8[i].m_1C.pad = o->m_3CC.pad;
+        o->m_3B8[i].m_24.vz = o->m_3D4.vz;
+        o->m_3B8[i].m_24.pad = o->m_3D4.pad;
     }
 }
 
 void func_8005C304(CModuleMr3 *o, u32 i) {
     if (i < 3) {
-        func_800863CC(&CAMS37(o)[i], (SVec37 *)&o->m_3BC, 500);
-        CAMS37(o)[i].m_1C.x = CAMS37(o)[i].m_14.x;
-        CAMS37(o)[i].m_1C.y = CAMS37(o)[i].m_14.y;
-        CAMS37(o)[i].m_24.x = o->m_3CC.vx;
-        CAMS37(o)[i].m_24.y = o->m_3CC.vy;
-        CAMS37(o)[i].m_1C.z = CAMS37(o)[i].m_14.z;
-        CAMS37(o)[i].m_1C.pad = CAMS37(o)[i].m_14.pad;
-        CAMS37(o)[i].m_24.z = o->m_3CC.vz;
-        CAMS37(o)[i].m_24.pad = o->m_3CC.pad;
+        func_800863CC(&o->m_3B8[i], &o->m_3BC, 500);
+        o->m_3B8[i].m_1C.vx = o->m_3B8[i].m_14.vx;
+        o->m_3B8[i].m_1C.vy = o->m_3B8[i].m_14.vy;
+        o->m_3B8[i].m_24.vx = o->m_3CC.vx;
+        o->m_3B8[i].m_24.vy = o->m_3CC.vy;
+        o->m_3B8[i].m_1C.vz = o->m_3B8[i].m_14.vz;
+        o->m_3B8[i].m_1C.pad = o->m_3B8[i].m_14.pad;
+        o->m_3B8[i].m_24.vz = o->m_3CC.vz;
+        o->m_3B8[i].m_24.pad = o->m_3CC.pad;
     }
 }
 
 void func_8005C3FC(CModuleMr3 *o, int i) {
-    CAMS37(o)[i].m_5A = -1;
+    o->m_3B8[i].m_5A = -1;
 }
 
 int func_8005C424(CModuleMr3 *o, int i) {
@@ -648,9 +619,9 @@ int func_8005C648(CModuleMr3 *o) {
     Race *r;
 
     o->m_race->m_1E08 = 1;
-    ((Mode37 *)o->m_498)->m_hi = 0;
+    o->m_498->m_idx = 0;
     if (o->m_race->m_00 & 0xA8) {
-        ((Mode37 *)o->m_498)->m_hi = 7;
+        o->m_498->m_idx = 7;
     }
     RecordTableClear((RecordTable *)&D_800D5E70);
     func_80048CF4(o, &D_800C6AC8, &D_800D5F10, -1);
@@ -737,7 +708,7 @@ int func_8005C648(CModuleMr3 *o) {
 // original jumps to z (every arm stores z then x; with x first nothing is cross-jumped). Each
 // title id's arm makes its own call (cross-jumped into one jal, as the original's arms each set
 // $a0 and $a1). One counter for both loops, set to 2
-// for the second just before the m_3CC.x call (the original's in its delay slot): set at the
+// for the second just before the m_3CC.vx call (the original's in its delay slot): set at the
 // loop, the counter's priority (20 refs over 64) beat o's and they swapped $s1/$s2. The dos
 // and the store orders are the sweep's (tools/sweep.py greedy).
 void func_8005CA00(CModuleMr3 *o) {
@@ -755,7 +726,7 @@ void func_8005CA00(CModuleMr3 *o) {
         o->m_3B4 = 0x20;
     }
     for (i = 2; i >= 0; i--) {
-        (&D_800CB400)[i] = (CAMS37(o)[i].m_08 << 12) / -CAMS37(o)[i].m_0A;
+        (&D_800CB400)[i] = (o->m_3B8[i].m_08 << 12) / -o->m_3B8[i].m_0A;
     }
     if (o->m_race->m_00 == 2) {
         o->m_3C4.pad = t->m_innerH >> 1;
@@ -810,18 +781,18 @@ void func_8005CA00(CModuleMr3 *o) {
     o->m_3D4.pad = o->m_3C4.vy;
     o->m_3CC.pad = -(*(u8 *)D_800CBD58[o->m_3DE] * 2);
     for (; i >= 0; i--) {
-        CAMS37(o)[i].m_38 = D_800CBD58[o->m_3DC];
-        CAMS37(o)[i].m_3C = D_800CBD58[o->m_3DE];
-        CAMS37(o)[i].m_30 = s;
-        CAMS37(o)[i].m_2C = 0;
+        o->m_3B8[i].m_38 = (void *)D_800CBD58[o->m_3DC];
+        o->m_3B8[i].m_3C = (void *)D_800CBD58[o->m_3DE];
+        o->m_3B8[i].m_30 = (char *)s;
+        o->m_3B8[i].m_2C = 0;
         if (i >= 3) {
-            CAMS37(o)[i].m_34 = func_8005C424(o, 0x36);
+            o->m_3B8[i].m_34 = (char *)func_8005C424(o, 0x36);
         } else if (i >= 2) {
-            CAMS37(o)[i].m_34 = func_8005C424(o, 0x35);
+            o->m_3B8[i].m_34 = (char *)func_8005C424(o, 0x35);
         } else if (i > 0) {
-            CAMS37(o)[i].m_34 = func_8005C424(o, 0x34);
+            o->m_3B8[i].m_34 = (char *)func_8005C424(o, 0x34);
         } else {
-            CAMS37(o)[i].m_34 = func_8005C424(o, 0x33);
+            o->m_3B8[i].m_34 = (char *)func_8005C424(o, 0x33);
         }
     }
 }

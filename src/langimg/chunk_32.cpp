@@ -123,10 +123,6 @@ struct List32 {
     u8 m_00[4];
     Node32 *m_04;
 };
-struct Two32 {
-    u8 m_00[0x24];
-    Node32 *m_24;
-};
 // A sprite (what func_80053198 returns)
 struct Spr32 {
     u8 m_00[8];
@@ -156,13 +152,6 @@ struct Part32 {
     } m_1C;
 };
 // One of the race's three cameras, 0x5C bytes
-struct Cam32 {
-    u8 m_00[0x10];
-    short m_10;
-    short m_12;
-    u8 m_14[0x46];
-    short m_5A;
-};
 struct Hud32 {
     u8 m_00[0x98];
     struct {
@@ -283,7 +272,6 @@ int func_800846AC(Race *r, Bike32 *b, int k, Screen *s, int i, int f);
 void func_800846FC(void);
 void func_80084720(CModuleMr3 *o, Display *s);
 void func_80085C28(int *a);
-void func_800865B4(Cam32 *c);
 void func_800A6788(int a, int b);
 
 int func_800514F4(Bike32 *b, CModuleMr3 *o);
@@ -538,7 +526,7 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
                 break;
             }
             case 7:
-                r = SeqSetStart((List32 *)o->m_6C, ((Two32 *)o->m_498)->m_24, 1, 0, -1) != 0;
+                r = SeqSetStart((List32 *)o->m_6C, (Node32 *)o->m_498->m_seqs[8], 1, 0, -1) != 0;
                 break;
             case 6:
                 break;
@@ -657,7 +645,7 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             }
             break;
         case 7:
-            if (!((Two32 *)o->m_498)->m_24 || !(((Two32 *)o->m_498)->m_24->m_18 << 30)) {
+            if (!o->m_498->m_seqs[8] || !(((Node32 *)o->m_498->m_seqs[8])->m_18 << 30)) {
                 done = 1;
             }
             break;
@@ -1162,9 +1150,8 @@ void func_80053250(CModuleMr3 *o, int i) {
     e = &gDisplay->m_vt[14];
     ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, o->m_C4[i]);
     for (k = 2; k >= 0; k--) {
-        if (((Cam32 *)o->m_3B8)[k].m_5A == o->m_C4[i] && ((Cam32 *)o->m_3B8)[k].m_10 > 0 &&
-            ((Cam32 *)o->m_3B8)[k].m_12 > 0) {
-            func_800865B4(&((Cam32 *)o->m_3B8)[k]);
+        if (o->m_3B8[k].m_5A == o->m_C4[i] && o->m_3B8[k].m_0C.vz > 0 && o->m_3B8[k].m_0C.pad > 0) {
+            func_800865B4(&o->m_3B8[k]);
         }
     }
     r = o->m_race;
