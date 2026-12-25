@@ -656,7 +656,6 @@ void func_80048A04(Obj27b *o, int f) {
 extern "C" {
 extern char D_800C5E30[];
 extern int D_800C71BC;
-void func_80069A28(void *p);
 void func_800815B0(void *p);
 void HudSpriteInit(Mr3Part *p);
 void *ReplayInputInit(void *p);
@@ -672,7 +671,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
 
     CModuleKeepInit((CModuleKeep *)o);
     o->m_vtable = gCModuleMr3Vtable;
-    func_80069A28(o->m_9C);
+    RumbleInit((Rumble *)o->m_9C);
     {
         Mr3Pair *p = o->m_360;
         int n = 1;

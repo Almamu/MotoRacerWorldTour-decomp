@@ -5,6 +5,7 @@
 #include "langimg/frustum.h"
 #include "langimg/gamestate.h"
 #include "langimg/vrm.h"
+#include "langimg/rumble.h"
 
 // A 0x74-byte object, built and torn down in pairs
 struct Snd28 {
@@ -240,7 +241,6 @@ void HudFeedDelete(void *p, int f);
 void SfxUnloadRace(void);
 void ReplayPathInit(void *p);
 void ReplayPathDelete(void *p, int f);
-void func_80069ACC(void *p);
 void func_8008A06C(Snd28 *s);
 void func_8008A0C0(Snd28 *s, int f);
 void func_8008A1D0(Snd28 *s);
@@ -272,7 +272,7 @@ void func_8004970C(Game28 *g) {
 
     DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, g->m_18), 0, 0);
     VSync(0);
-    func_80069ACC(g->m_9C);
+    RumbleStop((Rumble *)g->m_9C);
     VSync(0);
     for (i = 1; i >= 0; i--) {
         if (g->m_310[i]) {

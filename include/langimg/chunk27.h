@@ -10,6 +10,7 @@
 #include "langimg/vrm.h"
 #include "langimg/menupages.h"
 #include "langimg/screen.h"
+#include "langimg/rumble.h"
 
 extern "C" {
 // A GCC 2 vtable entry
@@ -129,8 +130,6 @@ void FrustumSetup(Frustum *e, int a, int b, int c, int d, int e2, int f, int g, 
                   int j);
 void BackdropSetView(void *v, int i, Screen *t, int a);
 void func_8008264C(void);
-void func_80069A88(void *p);
-void func_80069B24(void);
 extern s8 D_800C9D74;
 extern int D_800D49A0, D_800D49A4;
 int func_8004911C(CModuleMr3 *o, int f);

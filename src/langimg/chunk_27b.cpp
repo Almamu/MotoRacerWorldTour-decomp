@@ -100,9 +100,9 @@ int func_8004911C(CModuleMr3 *o, int f) {
         func_80087900((struct Set27 *)o->m_78, o->m_race->m_10->m_4EC[s], o->m_race->m_10->m_4E8);
         if (p->m_08 == 6) {
             DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
-                                (VSyncHook)func_80069B24, 0);
+                                (VSyncHook)RumbleVSync, 0);
             r = 1;
-            func_80069A88(o->m_9C);
+            RumbleReset((Rumble *)o->m_9C);
         }
         {
             int k = DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens.m_layout;

@@ -75,9 +75,9 @@ dlabel D_800B8784
     /* A6F94 800B8784 00000000 */ .word 0x00000000
 enddlabel D_800B8784
 
-nonmatching D_800B8788
+nonmatching gRumblePatterns
 
-dlabel D_800B8788
+dlabel gRumblePatterns
     /* A6F98 800B8788 00000000 */ .word 0x00000000
     /* A6F9C 800B878C 00000000 */ .word 0x00000000
     /* A6FA0 800B8790 00000000 */ .word 0x00000000
@@ -134,7 +134,7 @@ dlabel D_800B8788
     /* A706C 800B885C 01000000 */ .word 0x00000001
     /* A7070 800B8860 01000000 */ .word 0x00000001
     /* A7074 800B8864 01000000 */ .word 0x00000001
-enddlabel D_800B8788
+enddlabel gRumblePatterns
 
 nonmatching gDrawBuffer
 

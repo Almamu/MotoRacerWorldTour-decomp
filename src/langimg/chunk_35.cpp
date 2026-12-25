@@ -7,6 +7,7 @@
 #include "langimg/timer.h"
 #include "langimg/seq.h"
 #include "langimg/race.h"
+#include "langimg/rumble.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -940,7 +941,6 @@ void func_800264B0(Body35 *b);
 void func_80062098(RaceEntry *b, void *c);
 void func_800583BC(Own35 *o);
 void func_80051114(RaceEntry *b);
-void func_80069C28(u8 *st, int i, RaceEntry *b);
 int func_80059ECC(Own35 *o);
 int func_800589B0(Own35 *o);
 }
@@ -1123,7 +1123,7 @@ int func_800589B0(Own35 *o) {
 
             for (i = 0, b = o->m_378->m_2E8; i < 5; b++, i++) {
                 if ((b->m_flags & 0x7E) == 0x42) {
-                    func_80069C28(o->m_9C, n, b);
+                    RumbleUpdate((Rumble *)o->m_9C, n, b);
                     n++;
                 }
             }

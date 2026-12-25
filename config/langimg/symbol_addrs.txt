@@ -1288,6 +1288,21 @@ gCdVolumeRoot = 0x800D2F6C;
 gCdVolumeSectors = 0x800D36D0;
 gCdPath = 0x800D4705;
 
+// The pad vibration (chunk_44, include/langimg/rumble.h): each pad's pattern and
+// strength picked from its bike each frame, sent to its motors by a VSync
+// callback. Plain names: no class is known
+RumbleInit = 0x80069A28; // type:func
+RumbleReset = 0x80069A88; // type:func
+RumbleStop = 0x80069ACC; // type:func
+RumbleVSync = 0x80069B24; // type:func
+RumbleUpdate = 0x80069C28; // type:func
+gRumblePatterns = 0x800B8788;
+gRumbleStrength = 0x800D11A8;
+gRumbleOn = 0x800D11B0;
+gRumbleEnabled = 0x800D11B8;
+gRumblePattern = 0x800D11C0;
+gRumbleStep = 0x800D11C8;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

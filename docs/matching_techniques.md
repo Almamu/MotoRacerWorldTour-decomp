@@ -4532,7 +4532,7 @@ glyph pointer too, also gave the load the original's `$a2`).
 A pointer argument that the original indexes with the base first
 (`addu $v0, $s4, $s0`) and reads at a constant past that sum (`lw
 0x8($a1)` with `$a1 = st + i * 4`) is a pointer to a struct of arrays: chunk_44's
-`func_80069C28` keeps two counters per player as `struct { int
+`RumbleUpdate` keeps two counters per player as `struct { int
 m_00[2]; int m_08[2]; } *st`, read `st->m_00[i]` and `st->m_08[i]`;
 as `int *st` with `st[i]` and `st[2 + i]`, GCC added the index first
 and folded the 8 into each access (66 to 49 aligned, then matched).

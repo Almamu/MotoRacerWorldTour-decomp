@@ -6,7 +6,7 @@ vtable at 0x68):
   (`func_80042CF4`): two entries' flag 2 set or cleared by the game mode
   `gGameMode`, two objects' fields by the value `D_800D5F60`, the
   object's call with an index (`func_800402D0`), the scene's state at
-  0xA90-0xA94 cleared, `D_800D11B0` cleared, then three of the object's
+  0xA90-0xA94 cleared, `gRumbleOn` cleared, then three of the object's
   virtual functions (the vtable's entries 24, 22 and 23) called with 1;
   `func_80042FC0` does that, then sets 0x13C to 1;
 - the same lookup from outside (`func_80042FF0`): unless the object's
