@@ -20,7 +20,7 @@ ring's first), a racer and its slot, a camera's state.
 | `func_8001B84C` | matches | the race state's frame |
 | `func_8001B974` | parked | an entry's place on the track stepped between two points' planes: 10 opcode runs out of place, 717 instructions for 715, 19 off aligned (wave 8, group 1k) |
 | `func_8001C4A0` | parked | a position along the track: registers (84 aligned, group 1s) |
-| `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 48 off, from 95, wave 4) |
+| `func_8001C8C0` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`; 40 off, 24 aligned, group 1af) |
 | `func_8001CBA0` | matches | the highest kind index along a chain |
 | `func_8001CC14` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
 | `func_8001CF34` | matches | places by distance |
@@ -337,3 +337,16 @@ before the `m_next` read 55, `b` taken before `a` 47. Flags:
   the call and `m_84 = -1`: the same code, CSE folds the copy back as
   before. No division with its quotient in the divisor's register here
   or in `func_8001C4A0`, so #722 doesn't apply.
+
+## Group 1af: `func_8001C8C0` (30 to 24 aligned, the permuter)
+
+Two runs at `-j1` (10 and 22 minutes, score 795 to 565, then 555):
+
+- The first lane's width read through a pointer to its `TrackLane`, in a
+  block (`TrackLane *l = &a->m_lanes[lane][pt]; w0 = l->m_width;`): 43 to
+  41 off, 30 to 25 aligned. The permuter had it as an `s8 *` to the
+  field; the struct pointer is the same code.
+- The width's sum in two steps, `w = (((w1 << 9) - (w0 << 9)) * frac) >>
+  12; w += w0 << 9;`: 24 aligned. Its other find there, `w0 << 9` into
+  `w` first and subtracted from it, is 39 aligned by try_func though the
+  permuter scored it better.
