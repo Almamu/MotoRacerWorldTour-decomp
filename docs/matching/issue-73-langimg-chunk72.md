@@ -6,9 +6,9 @@ and the loader the game reads its packs with: a CD reader with retries,
 a pack's header and blocks found by a hash of their names, a CRC check.
 Also a glyph lookup for text and a fast fill. `src/langimg/chunk_72.cpp`,
 0x800A1110-0x800A32A0, cut in three since Group 5, wave 7: chunk_72 to
-`MemFill`, chunk_72b (`func_800A2380` alone, built with
+`MemFill`, chunk_72b (`CharToSjis` alone, built with
 `-fno-cse-follow-jumps -fno-cse-skip-blocks`) and chunk_72c from
-`func_800A2490` on.
+`CardSwOnIoe` on.
 
 59 functions: 56 match, 3 are parked, none is still asm (after group 5, wave 7).
 
@@ -19,8 +19,8 @@ divisions without checks, four small globals (`langimg.chunk_72_*`).
 
 `-G8` matters here as in chunk_45: most of the globals this file reads
 are split into `lui`/`lw %lo`, so GCC can't have thought them small;
-they're declared as arrays of unknown size (`extern int D_800D6094[];`,
-used as `D_800D6094[0]`). Declared as `int`s they came out as one `lw`
+they're declared as arrays of unknown size (`extern int gCardSwResult[];`,
+used as `gCardSwResult[0]`). Declared as `int`s they came out as one `lw`
 macro.
 
 ## The types
@@ -52,15 +52,15 @@ macro.
 | `OpenArchive` | matches | a file's header, its entries' positions |
 | `LoadEntryData`, `LoadEntry` | match | a block read with a CRC check; a block by name |
 | `func_800A2290` to `MemFill` | match | wrappers, a fast fill |
-| `func_800A2380` | matches | a character's glyph (chunk_72b, with its own flags; wave 7) |
-| `func_800A2490` to `func_800A26A0` | match | the card events' handlers and counters |
-| `func_800A26DC` | matches | the card's events opened |
-| `func_800A28B8` to `func_800A2AB0` | match | the events closed and tested |
-| `func_800A2AC0`, `func_800A2DA8` | match | a card file read and written a sector at a time |
+| `CharToSjis` | matches | a character's glyph (chunk_72b, with its own flags; wave 7) |
+| `CardSwOnIoe` to `CardEventsClear` | match | the card events' handlers and counters |
+| `CardEventsOpen` | matches | the card's events opened |
+| `CardEventsClose` to `CardHwResult` | match | the events closed and tested |
+| `CardFileRead`, `CardFileWrite` | match | a card file read and written a sector at a time |
 
 - **`volatile` for what the card's events change.** The handlers' event
   codes and counters are written from the events: declared `volatile`,
-  the clear (`func_800A26A0`) reloads each counter after zeroing it as
+  the clear (`CardEventsClear`) reloads each counter after zeroing it as
   the original does, and the handlers keep their stores in order.
 - **Arguments evaluated in order.** `func_800A1558` calls `func_800A1504`
   first, though its result is the second argument: it was read into a
@@ -92,8 +92,8 @@ macro.
 
 ## Group C, continued
 
-- `func_800A26DC` (the card's eight events opened, then enabled) matches,
-  with the events' globals indexed `[0]` as `func_800A28B8` has them.
+- `CardEventsOpen` (the card's eight events opened, then enabled) matches,
+  with the events' globals indexed `[0]` as `CardEventsClose` has them.
 - `func_800A195C` (the game started: the cards, the GTE, the sound, the
   spinner, the display and its 49-argument layout call) is parked one
   instruction off: the original sets the 1 it keeps in `$s0` in the delay
@@ -124,12 +124,12 @@ macro.
 
 ## Group 5
 
-- `func_800A2AC0` and `func_800A2DA8` match: a file on the memory card read
+- `CardFileRead` and `CardFileWrite` match: a file on the memory card read
   and written in 0x800-byte sectors whose last word is the running sum of
   what came before (`Crc32`), the write read back to check it. Both
   are two steps (flags 0 opens and starts, flags 1 polls the card's event,
   retries up to four times and gives the progress), the shape of chunk_73's
-  `func_800A3614`; their tails are `goto`s into the retry and the next
+  `CardFileReadAll`; their tails are `goto`s into the retry and the next
   sector's read, which the original has (`next:`, `again:`, `rewrite:`).
 - **They divide with checks.** Both divide the event count by a variable
   (the progress), and the original has ASPSX's divide-by-zero and overflow
@@ -138,12 +138,12 @@ macro.
   (and chunk_73's) maspsx flags.
 - **The file's handle through a pointer.** The original builds the
   handle's `%hi` before `open` (in the delay slot of the call before) and
-  keeps it in a saved register: `fd = D_800D6008; if ((*fd = open(...)) >=
+  keeps it in a saved register: `fd = gCardRdFd; if ((*fd = open(...)) >=
   0)`. Stored directly, the `lui` came after the call.
-- **A stored count read back.** `func_800A2DA8` stores the block count and
+- **A stored count read back.** `CardFileWrite` stores the block count and
   then 33 times it; the `lui`s of the two came out in the original's order
-  with `D_800D602C[0] = (size + 0x7F8) / 0x7FC; D_800D6038[0] =
-  D_800D602C[0] * 33;`, not through a local.
+  with `gCardWrLeft[0] = (size + 0x7F8) / 0x7FC; gCardWrEvents[0] =
+  gCardWrLeft[0] * 33;`, not through a local.
 - The slots' buffer (at 0x26BC, chunk_73's `m_3C[16]`) is a `CardSlot72`
   here: 0x7FC bytes and the sum after them.
 
@@ -168,7 +168,7 @@ macro.
 
 - Tried and failed: wave 3 went back to `func_800A1110` (14 off, the clamp's
   bound copied to the result's register before the compare) and
-  `func_800A2380` (a character's glyph, 23 off, the endings' order) and got
+  `CharToSjis` (a character's glyph, 23 off, the endings' order) and got
   neither closer. Both are left for a fresh idea.
 
 ## Group 5, wave 5
@@ -191,8 +191,8 @@ macro.
 
 ## Wave 4h
 
-- `func_800A2380` (23 off): with `if (punct == 0) return ...; punct +=
-  0x1F; return D_800BC8C8[ch - punct];` the two endings come out in the
+- `CharToSjis` (23 off): with `if (punct == 0) return ...; punct +=
+  0x1F; return gSjisPunct[ch - punct];` the two endings come out in the
   original's order and `punct + 0x1F` is its own `addiu`, but cse then
   follows the digits' jump (`punct` is known to be 0 there) straight to
   the range's ending, which drops the digits' `range = 0` and its jump
@@ -210,15 +210,15 @@ macro.
 
 ## Group 5, wave 6
 
-- `func_800A2380` (23 off): with `-fno-cse-follow-jumps
+- `CharToSjis` (23 off): with `-fno-cse-follow-jumps
   -fno-cse-skip-blocks` both (either alone changes nothing), the shape
   that ends `if (punct == 0) return <range>; punct += 0x1F; return
-  D_800BC8C8[ch - punct];` keeps the digits' `range = 0` and its jump (18
+  gSjisPunct[ch - punct];` keeps the digits' `range = 0` and its jump (18
   off, from 58: what's left is `punct` in `$v1` and `range` in `$a1`, where
   the original has `$a1` and `$a2`), so it's cse's path following that
   takes the digits' jump straight to the range's ending. The flags break
   three of the chunk's matched functions (`func_800A1654`,
-  `func_800A2AC0`, `func_800A2DA8`), and the committed shape gets no closer
+  `CardFileRead`, `CardFileWrite`), and the committed shape gets no closer
   with them (23), so nothing was committed. `range` left uninitialized:
   64 to 66.
 - `FindEntry` (a block by its name's hash) from 74 off to 40: the
@@ -236,12 +236,12 @@ macro.
 
 ## Group 5, wave 7
 
-- `func_800A2380` matches, in chunk_72b. Compiling chunk_72 with and
+- `CharToSjis` matches, in chunk_72b. Compiling chunk_72 with and
   without `-fno-cse-follow-jumps -fno-cse-skip-blocks` (each function's
   words compared, relocated fields and `j`/`jal` targets masked, the parked
-  ones with `-D NON_MATCHING`) changes `func_800A1654`, `func_800A2AC0` and
-  `func_800A2DA8` only, none of them next to `func_800A2380`, so the chunk
-  is cut on both sides of it (chunk_72c from `func_800A2490`, its strings
+  ones with `-D NON_MATCHING`) changes `func_800A1654`, `CardFileRead` and
+  `CardFileWrite` only, none of them next to `CharToSjis`, so the chunk
+  is cut on both sides of it (chunk_72c from `CardSwOnIoe`, its strings
   `.rodata` cut with it at 0x800B7B48 and 0x800B7B60). With the flags, two
   changes from wave 6's 18-off shape: the endings as one result `r` set in
   an `if (punct != 0) ... else ...` and returned (`punct` and `range` take

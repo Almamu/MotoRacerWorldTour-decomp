@@ -343,6 +343,94 @@ gCdReading = 0x800B887C;
 gArchive = 0x800D4788;
 gCdReadHook = 0x800D6000;
 
+// The memory card (chunks 72b-73, include/langimg/memcard.h): the card's
+// software and hardware events (their handlers count them by kind), files
+// read and written a sector at a time with a running Crc32, saves with their
+// header (the title in Shift-JIS, the icon), the directory, and the slot's
+// requests (check, load, save, format) run a step at a time by CardUpdate.
+CharToSjis = 0x800A2380; // type:func
+CardSwOnIoe = 0x800A2490; // type:func
+CardSwOnError = 0x800A24CC; // type:func
+CardSwOnTimeout = 0x800A2510; // type:func
+CardSwOnNewCard = 0x800A2554; // type:func
+CardHwOnIoe = 0x800A2598; // type:func
+CardHwOnError = 0x800A25D4; // type:func
+CardHwOnTimeout = 0x800A2618; // type:func
+CardHwOnNewCard = 0x800A265C; // type:func
+CardEventsClear = 0x800A26A0; // type:func
+CardEventsOpen = 0x800A26DC; // type:func
+CardEventsClose = 0x800A28B8; // type:func
+CardSwReset = 0x800A29E0; // type:func
+CardHwReset = 0x800A2A40; // type:func
+CardSwResult = 0x800A2AA0; // type:func
+CardHwResult = 0x800A2AB0; // type:func
+CardFileRead = 0x800A2AC0; // type:func
+CardFileWrite = 0x800A2DA8; // type:func
+CardFileSave = 0x800A32A0; // type:func
+CardFileReadAll = 0x800A3614; // type:func
+CardFileErase = 0x800A3848; // type:func
+CardDirRead = 0x800A3A44; // type:func
+CardInit = 0x800A41BC; // type:func
+CardQuit = 0x800A4244; // type:func
+CardSetup = 0x800A4264; // type:func
+CardRequestCheck = 0x800A4284; // type:func
+CardRequestLoad = 0x800A42EC; // type:func
+CardRequestSave = 0x800A4384; // type:func
+CardErase = 0x800A442C; // type:func
+CardRequestFormat = 0x800A444C; // type:func
+CardFreeSpace = 0x800A44B4; // type:func
+CardState = 0x800A44F8; // type:func
+CardCancel = 0x800A45B4; // type:func
+CardSetGameOnly = 0x800A4608; // type:func
+CardUpdate = 0x800A4614; // type:func
+gCardGameOnly = 0x800BC898;
+gCardNames = 0x800BC89C;
+gSjisRanges = 0x800BC8BC;
+gSjisPunct = 0x800BC8C8;
+gCardPollFrames = 0x800BC934;
+gCardRdFd = 0x800D6008;
+gCardRdPos = 0x800D600C;
+gCardRdLeft = 0x800D6010;
+gCardRdTries = 0x800D6014;
+gCardRdEvents = 0x800D6018;
+gCardRdBuf = 0x800D601C;
+gCardRdStart = 0x800D6020;
+gCardWrFd = 0x800D6024;
+gCardWrPos = 0x800D6028;
+gCardWrLeft = 0x800D602C;
+gCardWrTries = 0x800D6030;
+gCardWrCheck = 0x800D6034;
+gCardWrEvents = 0x800D6038;
+gCardWrSrc = 0x800D603C;
+gCardWrStart = 0x800D6040;
+gCardAllFd = 0x800D6044;
+gCardAllSize = 0x800D6048;
+gCardAllTries = 0x800D604C;
+gCardAllEvents = 0x800D6050;
+gCardAllBuf = 0x800D6054;
+gCardDirIndex = 0x800D6058;
+gCardDirPath = 0x800D6060;
+gCardDirCount = 0x800D6068;
+gCardIcon = 0x800D606C;
+gCardChan = 0x800D6070;
+gCardHwEvTimeout = 0x800D6074;
+gCardSwEvTimeout = 0x800D6078;
+gCardHwEvIoe = 0x800D607C;
+gCardSwEvIoe = 0x800D6080;
+gCardHwEvNewCard = 0x800D6084;
+gCardSwEvNewCard = 0x800D6088;
+gCardTitle = 0x800D608C;
+gCardInfoTries = 0x800D6090;
+gCardSwResult = 0x800D6094;
+gCardSlots = 0x800D6098;
+gCardSwCounts = 0x800D60A0;
+gCardHwEvError = 0x800D60B0;
+gCardSum = 0x800D60B4;
+gCardSwEvError = 0x800D60B8;
+gCardHwResult = 0x800D60C0;
+gCardHwCounts = 0x800D60C8;
+gCardPrefix = 0x800D60D8;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

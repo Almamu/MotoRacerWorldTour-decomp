@@ -1,7 +1,7 @@
 # The game's chunk_73: the memory card slots (#74)
 
 The memory card code's slots (`Card73`, 0x46CC bytes each, through the
-pointer `D_800D6098`; the loop that sets them up runs over one). A slot's
+pointer `gCardSlots`; the loop that sets them up runs over one). A slot's
 first word is its state, 0x12 when it's idle. The small functions:
 - the slots made idle, then two of the card functions called;
 - a request put on an idle slot (states 0, 9, 10 and 13, with up to four
@@ -11,8 +11,8 @@ first word is its state, 0x12 when it's idle. The small functions:
 - a slot made idle again;
 - three settings and one more global stored.
 
-Two of the larger functions (`func_800A3A44`, still asm, and the parked
-`func_800A4614`) use the device name format `"bu%02x:"`.
+Two of the larger functions (`CardDirRead`, still asm, and the parked
+`CardUpdate`) use the device name format `"bu%02x:"`.
 
 One file, `src/langimg/chunk_73.cpp`, 0x800A32A0-0x800A54F0.
 
@@ -26,39 +26,39 @@ globals.
 ## Notes
 
 - **A pointer reloaded for every store.** Each field written through
-  `D_800D6098[0][n]` reloads the pointer (a store through an `int *` may
+  `gCardSlots[0][n]` reloads the pointer (a store through an `int *` may
   change it), and the slot's offset (`n * 0x46CC`, by shifts) is kept.
   The pointer is read split, so it's declared as an array of unknown size
   and used as `[0]` (the techniques doc's rule).
 - **Which way the test goes.** Three of the requests branch to their work
   when the slot is idle and return 0 inline: `if (state == 0x12) { ...;
   return 1; } return 0;`. Written the other way round (`if (state !=
-  0x12) return 0;`), their blocks came out swapped. `func_800A4384`
+  0x12) return 0;`), their blocks came out swapped. `CardRequestSave`
   (whose fifth argument comes from the stack) matched the same way.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800A32A0` | match | a save file's header written: its title in Shift-JIS, its icon, then the file created |
-| `func_800A3614` | matches | a file read from the card in one go, polled |
-| `func_800A3848` | matches | a file erased |
-| `func_800A3A44` | parked | the directory read: registers |
-| `func_800A41BC` | matches | the slots made idle |
-| `func_800A4244` | matches | a call, then 1 |
-| `func_800A4264` | matches | three settings stored |
-| `func_800A4284`, `func_800A42EC`, `func_800A4384`, `func_800A444C` | match | requests on an idle slot |
-| `func_800A442C` | matches | a call |
-| `func_800A44B4` | matches | a slot's last result |
-| `func_800A44F8` | matches | a slot's state |
-| `func_800A45B4` | matches | a slot made idle |
-| `func_800A4608` | matches | a global stored |
-| `func_800A4614` | matches | the slots' state machine |
+| `CardFileSave` | match | a save file's header written: its title in Shift-JIS, its icon, then the file created |
+| `CardFileReadAll` | matches | a file read from the card in one go, polled |
+| `CardFileErase` | matches | a file erased |
+| `CardDirRead` | parked | the directory read: registers |
+| `CardInit` | matches | the slots made idle |
+| `CardQuit` | matches | a call, then 1 |
+| `CardSetup` | matches | three settings stored |
+| `CardRequestCheck`, `CardRequestLoad`, `CardRequestSave`, `CardRequestFormat` | match | requests on an idle slot |
+| `CardErase` | matches | a call |
+| `CardFreeSpace` | matches | a slot's last result |
+| `CardState` | matches | a slot's state |
+| `CardCancel` | matches | a slot made idle |
+| `CardSetGameOnly` | matches | a global stored |
+| `CardUpdate` | matches | the slots' state machine |
 
 ## Group C, continued
 
-`func_800A3848` (a file erased from card n and taken out of its
-directory, its space given back) matches, with `func_800A442C` passing its
+`CardFileErase` (a file erased from card n and taken out of its
+directory, its space given back) matches, with `CardErase` passing its
 two arguments through. The directory loop steps `p++, i++` in that order;
 the result is set after the free space's update. `"%s%s%s"` is
 `D_800B7BD4`, defined in `.rodata` after the function (a literal that
@@ -66,8 +66,8 @@ short would go to `.sdata` under `-G8`), then the unused `"bu%02x:%s"`.
 
 ## Group C, more functions
 
-- `func_800A32A0` (a save's header: `SC`, the icon's frame count, the
-  blocks, the title converted to Shift-JIS by `func_800A2380`, the clut
+- `CardFileSave` (a save's header: `SC`, the icon's frame count, the
+  blocks, the title converted to Shift-JIS by `CharToSjis`, the clut
   and frames copied, the file created unless flag 0x20) matches. The
   header is reached a second time through a `Head73 *` (for the clut's
   copy), which gives the original's extra saved register; the block count
@@ -78,10 +78,10 @@ short would go to `.sdata` under `-G8`), then the unused `"bu%02x:%s"`.
 
 ## Group C, the state machine
 
-`func_800A4614` steps a slot's request: a 19-state switch (info, clear,
+`CardUpdate` steps a slot's request: a 19-state switch (info, clear,
 load, read, write, format and the idle poll), each state reading a
-`func_800A2AA0`/`func_800A2AB0` status and moving on. It's parked with the
-right shape: each state ends `r = D_800D6098[0][n].m_04; break;`, the
+`CardSwResult`/`CardHwResult` status and moving on. It's parked with the
+right shape: each state ends `r = gCardSlots[0][n].m_04; break;`, the
 status stored and tested in one expression (`if ((... .m_08 = f()) !=
 -1)`), and the five debug strings defined in `.rodata` before it. Still
 different: `n` and `r` swap `$s2` and `$s1` (and the base's two copies
@@ -104,7 +104,7 @@ the original's), the 60 were in five states:
 - **States 8 to 12: the status tested as it's stored.** `m_04 = f(...); if
   (!m_04)` reloads the field; `if ((m_04 = f(...)) == 0)` tests `$v0`, and
   states 8 and 12, 10 and 11 then cross-jump from the call on.
-- **State 13: `D_800D60C8` is volatile** (as chunk_72c declares it), read
+- **State 13: `gCardHwCounts` is volatile** (as chunk_72c declares it), read
   again for each of the two tests; and its inner switch has `case 2: case
   3:` before `case 0:`, so the range test falls into it.
 
@@ -117,10 +117,10 @@ pointer for the arm, the case, the test or the read (8 forms) didn't do it.
 
 Wave 5 matched it, with three more things:
 
-- **The base read through a cast pointer.** `D_800D6098[0]` is an array
+- **The base read through a cast pointer.** `gCardSlots[0]` is an array
   element, which GCC 2.91 marks as in a struct (`MEM_IN_STRUCT_P`), so a
   store to a slot's field may alias it and the base is loaded again after
-  it. `(*(Card73 **)D_800D6098)[n]` (an `INDIRECT_REF` of a cast, not of
+  it. `(*(Card73 **)gCardSlots)[n]` (an `INDIRECT_REF` of a cast, not of
   the array's address) is a scalar at a fixed address, which a field store
   through a varying address can't change: written so for state 6's test,
   its 0x12 store and the read of `r`, and for state 17's test and its two
@@ -147,11 +147,11 @@ Wave 5 matched it, with three more things:
 
 ## Group 5
 
-- `func_800A3614` matches: a file read in one request (flags 0 opens it,
+- `CardFileReadAll` matches: a file read in one request (flags 0 opens it,
   rounds the size to 128-byte sectors and starts the read; flags 1 polls the
   event, retries up to four times and gives the progress in thousandths).
   As chunk_72's reads, the handle goes through a pointer (`fd =
-  D_800D6044; if ((*fd = open(...)) >= 0)`) and the poll's cases are
+  gCardAllFd; if ((*fd = open(...)) >= 0)`) and the poll's cases are
   written in the order of their code (-1, 3, 1, 2, 0).
 - **Its jump table was 4 bytes late.** The chunk's `.rodata` starts at
   0x800B7B9C, 4 bytes into the original file's (which starts in chunk_72's,
@@ -161,9 +161,9 @@ Wave 5 matched it, with three more things:
   (a `tools/maspsx_plus.py` option, in chunk_73's flags) aligns the tables
   to 4 instead, which is where the original's fall. `tools/try_func.py`
   doesn't see it; `make` does.
-- `func_800A3A44` (a card's directory: the files listed with
-  `firstfile`/`nextfile`, only the game's if `D_800BC898` is set, the free
-  space counted, then each file's header read with `func_800A3614` and its
+- `CardDirRead` (a card's directory: the files listed with
+  `firstfile`/`nextfile`, only the game's if `gCardGameOnly` is set, the free
+  space counted, then each file's header read with `CardFileReadAll` and its
   title kept) is written and parked, 48 off in registers. It gave the
   directory entries their layout: the title at 0x28 (its first byte cleared
   when listed) and the header read at 0x68, 0x200 bytes up to the end of
@@ -180,19 +180,19 @@ Wave 5 matched it, with three more things:
 
 ## Group 5, wave 4i
 
-- `func_800A3A44` (48 off): the original keeps only the high halves of
-  `D_800D6068`, `D_800D6058` and `D_800D6098` in its registers (`sw $a0,
-  %lo(D_800D6068)($s4)`); ours keeps their full addresses there, which
+- `CardDirRead` (48 off): the original keeps only the high halves of
+  `gCardDirCount`, `gCardDirIndex` and `gCardSlots` in its registers (`sw $a0,
+  %lo(gCardDirCount)($s4)`); ours keeps their full addresses there, which
   shifts every temporary after them by one register. Declared as
   scalars, these globals are 238 to 260 off. Sized arrays (`[4]`, `[16]`)
-  change nothing. The card name `D_800D6060` declared small comes out
+  change nothing. The card name `gCardDirPath` declared small comes out
   37 off, but only because it changes the register numbering; the
   original splits it, so this isn't it.
 
 ## Group 5, wave 8
 
-- `func_800A3A44` from 48 off to 45: `D_800D6068[0] =
-  D_800D6098[0][n].m_46C4;` in `do { } while (0)` (a greedy
+- `CardDirRead` from 48 off to 45: `gCardDirCount[0] =
+  gCardSlots[0][n].m_46C4;` in `do { } while (0)` (a greedy
   `tools/sweep.py` pass; nothing else). The copy it misses (the count
   loaded into `$a0`, stored, compared through a copy in `$v0`) is the one
   chunk_67's and chunk_68's normalisers miss: see "Open problems" in the
@@ -201,35 +201,35 @@ Wave 5 matched it, with three more things:
 ## Group 2x, wave 4
 
 - Cast-pointer sweep (#679's `(*(T **)D_x)` for `D_x[0]`): in chunks
-  66-74 and 15-29 only chunk_73's `func_800A3A44` reads a base pointer
-  as an array element (`D_800D6098[0][n]`); the cast form, with or without
-  `D_800D6058`/`D_800D6068` read the same way, leaves it at 45 aligned.
+  66-74 and 15-29 only chunk_73's `CardDirRead` reads a base pointer
+  as an array element (`gCardSlots[0][n]`); the cast form, with or without
+  `gCardDirIndex`/`gCardDirCount` read the same way, leaves it at 45 aligned.
 
 ## Group 2ag, wave 4
 
-- `func_800A3A44` (45 aligned). A 35-minute `-j1` permuter run (17,100
+- `CardDirRead` (45 aligned). A 35-minute `-j1` permuter run (17,100
   iterations, 625 to 455): every candidate compares the poll's count
   against a variable set by a statement before the switch's first case,
   never run (uninitialised), so none means the same. The natural form of
-  the idea, a pointer to `D_800D6068` set at the top or at the poll and
+  the idea, a pointer to `gCardDirCount` set at the top or at the poll and
   the compare through it, in one or both polls: 50 to 63. The count
-  stored in the compare (`D_800D6058[0] != (D_800D6068[0] = ...)`) stores
+  stored in the compare (`gCardDirIndex[0] != (gCardDirCount[0] = ...)`) stores
   it only when `r == 1`, and is 47 anyway.
 
 ## Group 2ai, wave 4
 
-- `func_800A3A44` (45 aligned). A 90-minute `-j4` permuter run (88,600
+- `CardDirRead` (45 aligned). A 90-minute `-j4` permuter run (88,600
   iterations, its score 625 to 430): five candidates, 10, 14, 21, 21 and
   76 aligned by `tools/try_func.py`, none valid. The 10 reads the count
-  compared in case 1 (`D_800D6058[0] != new_var`) from a variable whose
+  compared in case 1 (`gCardDirIndex[0] != new_var`) from a variable whose
   only store is dead code after case 0's `break`: an uninitialised pseudo
   live through the whole function, which takes `$s1` and moves the case's
   temporaries to the original's registers (its own compares are then
   wrong: `beq $v1, $s1` for the original's copy `addu $v0, $a0, $zero;
-  beq $v1, $v0`). The 14 assigns `r = D_800D6068[0]` inside the first
+  beq $v1, $v0`). The 14 assigns `r = gCardDirCount[0]` inside the first
   compare and compares the second branch's with `r` (1): different
-  results. Natural forms of the idea, the count stored to `D_800D6068`
-  kept in a local `c` and compared (set apart or chained `D_800D6068[0]
+  results. Natural forms of the idea, the count stored to `gCardDirCount`
+  kept in a local `c` and compared (set apart or chained `gCardDirCount[0]
   = c = ...`, with or without the store's `do { } while (0)`, `int` or
   `u32`, the compare against `c` or the global; 16): 45 to 48; with `c`
   also the divisor of `*out` (so it lives to the end, as the junk pseudo

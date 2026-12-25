@@ -1,93 +1,20 @@
 #include "common.h"
 #include "langimg/strutil.h"
+#include "langimg/memcard.h"
 
-// A card file's title (0x40 bytes of Shift-JIS)
-union Title73 {
-    u8 m_c[0x40];
-    int m_w[0x10];
-};
-// A memory card slot (0x46CC bytes): what it's doing, and its request
-struct Card73 {
-    int m_00; // its state: 0x12 idle
-    int m_04;
-    int m_08;
-    int m_0C;
-    int m_10;
-    int m_14;
-    int m_18;
-    char m_1C[0x20]; // the file's path
-    struct Dir73 {
-        char m_00[0x18]; // its name
-        int m_18;        // its size
-        u8 m_1C[0xC];
-        Title73 m_28; // its title, from the header (empty until read)
-        u8 m_68[4];   // its header's first 0x200 bytes are read here
-        Title73 m_6C; // (the header's title)
-        u8 m_AC[0x1BC];
-    } m_3C[29]; // the directory
-    u8 m_4604[0xB8];
-    int m_46BC; // the last result (also the free space)
-    int m_46C0; // how many files
-    int m_46C4; // how many of them are the game's
-    int m_46C8;
-};
-
-extern Card73 *D_800D6098[]; // the slots
-extern int D_800D606C[];
-extern int D_800D608C[];
-extern int D_800D60D8[];
-extern int D_800BC898[];
-extern char *D_800BC89C[]; // the cards' names
 extern char D_800B7B60[];
 extern const char D_800B7BD4[]; // "%s%s%s", in .rodata (a literal this short would go to .sdata)
 
 extern "C" {
-void func_800A26A0(void);
-void func_800A26DC(void);
-void func_800A28B8(void);
-int func_800A3848(int n, char *name);
 int sprintf(char *buf, const char *fmt, ...);
 int erase(char *name);
 int strcmp(const char *a, const char *b);
-int func_800A41BC(void);
-int func_800A4244(void);
-int func_800A4264(int a, int b, int c);
-int func_800A4284(int n);
-int func_800A42EC(int n, int a, int b, int c);
-int func_800A4384(int n, int a, int b, int c, int d);
-int func_800A442C(int n, char *name);
-int func_800A444C(int n);
-int func_800A44B4(int n);
-int func_800A44F8(int n);
-void func_800A45B4(int n);
-void func_800A4608(int v);
-int func_800A2380(int ch);
-int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags);
 int printf(const char *fmt, ...);
 int open(char *name, int mode);
 int close(int fd);
-int func_800A32A0(int n, char *name, char *title, u8 *hdr, int size, int flags);
 }
 
-// The save icon: how many frames, its palette and its frames
-struct Clut73 {
-    char m_00[0x20];
-};
-struct Frame73 {
-    char m_00[0x80];
-};
-struct Icon73 {
-    int m_00;
-    Clut73 *m_04;
-    Frame73 *m_08[3];
-};
-// A card file's header
-struct Head73 {
-    u8 m_00[0x60];
-    Clut73 m_60;
-    Frame73 m_80[3];
-};
-// The literals func_800A32A0 reads, in .rodata (defined after it, see D_800B7BD4)
+// The literals CardFileSave reads, in .rodata (defined after it, see D_800B7BD4)
 extern const char D_800B7B9C[];
 extern const char D_800B7BA4[];
 extern const char D_800B7BA8[];
@@ -96,23 +23,23 @@ extern const char D_800B7BA8[];
  * name; unless the flags say otherwise, the card header filled in (the
  * title in Shift-JIS, the icon's palette and frames, the size in blocks)
  * and the file created first. */
-int func_800A32A0(int n, char *name, char *title, u8 *hdr, int size, int flags) {
+int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
     char path[0x20];
     char text[0x40];
 
-    sprintf(path, D_800B7B60, D_800BC89C[n], (char *)D_800D60D8[0], name);
+    sprintf(path, D_800B7B60, gCardNames[n], gCardPrefix[0], name);
     if (!(flags & 0xF)) {
         s8 *t;
         u8 *q;
-        Icon73 *ic;
+        CardIcon *ic;
         u32 i;
-        Head73 *h = (Head73 *)hdr;
+        CardHeader *h = (CardHeader *)hdr;
         int blocks;
 
         if (title) {
-            sprintf(text, D_800B7B9C, (char *)D_800D608C[0], title);
+            sprintf(text, D_800B7B9C, gCardTitle[0], title);
         } else {
-            sprintf(text, D_800B7BA4, (char *)D_800D608C[0]);
+            sprintf(text, D_800B7BA4, gCardTitle[0]);
         }
         t = (s8 *)text;
         q = hdr + 4;
@@ -121,19 +48,19 @@ int func_800A32A0(int n, char *name, char *title, u8 *hdr, int size, int flags) 
         blocks = (size + 0x1FFF) / 0x2000;
         hdr[0] = 'S';
         hdr[1] = 'C';
-        hdr[2] = ((Icon73 *)D_800D606C[0])->m_00 + 0x10;
+        hdr[2] = gCardIcon[0]->m_frames + 0x10;
         blocks *= 0x2000;
         hdr[3] = blocks / 0x2000;
         while (*t) {
-            int c = func_800A2380((u8)*t++);
+            int c = CharToSjis((u8)*t++);
 
             *q++ = c >> 8;
             *q++ = c;
         }
-        ic = (Icon73 *)D_800D606C[0];
-        h->m_60 = *ic->m_04;
-        for (i = 0; i < ((Icon73 *)D_800D606C[0])->m_00; i++) {
-            *(Frame73 *)(hdr + 0x80 + i * 0x80) = *((Icon73 *)D_800D606C[0])->m_08[i];
+        ic = gCardIcon[0];
+        h->m_clut = *ic->m_clut;
+        for (i = 0; i < gCardIcon[0]->m_frames; i++) {
+            *(CardFrame *)(hdr + 0x80 + i * 0x80) = *gCardIcon[0]->m_frame[i];
         }
         if (!(flags & 0x20)) {
             int fd;
@@ -148,25 +75,16 @@ int func_800A32A0(int n, char *name, char *title, u8 *hdr, int size, int flags) 
             }
         }
     }
-    return func_800A2DA8(n, path, hdr, size, flags);
+    return CardFileWrite(n, path, hdr, size, flags);
 }
 extern "C" const char D_800B7B9C[8] __attribute__((section(".rodata"))) = "%s :%s";
 extern "C" const char D_800B7BA4[4] __attribute__((section(".rodata"))) = "%s";
 extern "C" const char D_800B7BA8[24] __attribute__((section(".rodata"))) =
     "save filename : %s %d\n";
 
-extern int D_800D6044[]; // the file being read
-extern int D_800D6048[]; // its size, in whole 128-byte sectors
-extern int D_800D604C[]; // the retries left
-extern int D_800D6050[]; // the sectors
-extern u8 *D_800D6054[]; // the buffer
-extern volatile int D_800D6094[];
-extern volatile int D_800D60C8[];
 extern "C" {
-void func_800A29E0(void);
 int lseek(int fd, int off, int whence);
 int read(int fd, void *buf, int n);
-int func_800A3614(char *name, int *buf, int size, int flags);
 }
 
 /* A file read from the card, in two steps: flags 0 opens it and starts the
@@ -174,32 +92,32 @@ int func_800A3614(char *name, int *buf, int size, int flags);
  * event, tries again up to four times on an error and gives the progress in
  * thousandths. Returns 0 while reading, 1 when done, 2, 4 or 7 (not opened)
  * on errors. */
-int func_800A3614(char *name, int *buf, int size, int flags) {
+int CardFileReadAll(char *name, int *buf, int size, int flags) {
     int r = 0;
     int *fd;
 
     switch (flags & 0xF) {
     case 0:
-        fd = D_800D6044;
+        fd = gCardAllFd;
         if ((*fd = open(name, 0xC001)) >= 0) {
-            D_800D6048[0] = (size + 0x7F) / 0x80 * 0x80;
-            D_800D6054[0] = (u8 *)buf;
-            D_800D6050[0] = D_800D6048[0] / 0x80;
+            gCardAllSize[0] = (size + 0x7F) / 0x80 * 0x80;
+            gCardAllBuf[0] = (u8 *)buf;
+            gCardAllEvents[0] = gCardAllSize[0] / 0x80;
             if (!(flags & 0x10)) {
-                func_800A26A0();
+                CardEventsClear();
             }
-            D_800D604C[0] = 4;
+            gCardAllTries[0] = 4;
         again:
-            func_800A29E0();
-            lseek(D_800D6044[0], 0, 0);
-            read(D_800D6044[0], D_800D6054[0], D_800D6048[0]);
+            CardSwReset();
+            lseek(gCardAllFd[0], 0, 0);
+            read(gCardAllFd[0], gCardAllBuf[0], gCardAllSize[0]);
             r = 0;
         } else {
             r = 7;
         }
         break;
     case 1:
-        switch (D_800D6094[0]) {
+        switch (gCardSwResult[0]) {
         case -1:
             r = 0;
             break;
@@ -208,9 +126,9 @@ int func_800A3614(char *name, int *buf, int size, int flags) {
             break;
         case 1:
             r = 4;
-            if (D_800D604C[0]) {
-                D_800D604C[0]--;
-                D_800D6050[0] += D_800D6048[0] / 0x80;
+            if (gCardAllTries[0]) {
+                gCardAllTries[0]--;
+                gCardAllEvents[0] += gCardAllSize[0] / 0x80;
                 goto again;
             }
             break;
@@ -222,40 +140,40 @@ int func_800A3614(char *name, int *buf, int size, int flags) {
             break;
         }
         if (buf) {
-            *buf = D_800D60C8[0] * 1000 / D_800D6050[0];
+            *buf = gCardHwCounts[0] * 1000 / gCardAllEvents[0];
         }
         break;
     }
     if (r && r != 7) {
-        close(D_800D6044[0]);
+        close(gCardAllFd[0]);
     }
     return r;
 }
 
 /* A file erased from card n and taken out of its directory (the space it
  * took given back). */
-int func_800A3848(int n, char *name) {
+int CardFileErase(int n, char *name) {
     char path[0x20];
     int r;
     int i;
 
-    sprintf(D_800D6098[0][n].m_1C, D_800B7B60, D_800BC89C[n], (char *)D_800D60D8[0], name);
-    sprintf(path, D_800B7BD4, D_800BC89C[n], (char *)D_800D60D8[0], name);
-    r = erase(D_800D6098[0][n].m_1C);
+    sprintf(gCardSlots[0][n].m_path, D_800B7B60, gCardNames[n], gCardPrefix[0], name);
+    sprintf(path, D_800B7BD4, gCardNames[n], gCardPrefix[0], name);
+    r = erase(gCardSlots[0][n].m_path);
     if (r) {
-        Card73::Dir73 *p, *q;
+        CardFile *p, *q;
 
         r = 0;
-        p = q = D_800D6098[0][n].m_3C;
-        for (i = 0; i < D_800D6098[0][n].m_46C0; p++, i++) {
+        p = q = gCardSlots[0][n].m_dir;
+        for (i = 0; i < gCardSlots[0][n].m_count; p++, i++) {
             if (p != q) {
                 *p = *q;
             }
-            if (strcmp(p->m_00, path)) {
+            if (strcmp(p->m_name, path)) {
                 q++;
             } else {
-                D_800D6098[0][n].m_46C0--;
-                D_800D6098[0][n].m_46BC += (p->m_18 + 0x1FFF) / 0x2000 << 13;
+                gCardSlots[0][n].m_count--;
+                gCardSlots[0][n].m_free += (p->m_size + 0x1FFF) / 0x2000 << 13;
                 r = 1;
             }
         }
@@ -269,15 +187,11 @@ extern "C" const char D_800B7BDC[] __attribute__((section(".rodata"))) = "bu%02x
 
 INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_73", D_800B7BE8);
 
-extern int D_800D6058[];  // the file whose header is being read
-extern char D_800D6060[]; // the card's name, the files' prefix
-extern int D_800D6068[];  // how many headers to read
 extern "C" {
-Card73::Dir73 *firstfile(char *name, Card73::Dir73 *d);
-Card73::Dir73 *nextfile(Card73::Dir73 *d);
+CardFile *firstfile(char *name, CardFile *d);
+CardFile *nextfile(CardFile *d);
 char *strcpy(char *d, const char *s);
 int strncmp(const char *a, const char *b, int n);
-int func_800A3A44(int n, int *out, int mode);
 extern const char D_800B7BE8[];
 }
 extern "C" const char D_800B7BF0[]; // "%s*", in .rodata (defined after its use)
@@ -293,53 +207,54 @@ extern "C" const char D_800B7BF4[]; // "%s%s"
 // 15-minute permuter run found nothing. From 48 to 45 with the m_46C4 copy in
 // do { } while (0) (a tools/sweep.py find).
 /* Card n's directory read: mode 0 (or 2, without the headers) lists its
- * files (only the game's when D_800BC898 is set), counts the free space and
+ * files (only the game's when gCardGameOnly is set), counts the free space and
  * starts reading the first file's header; mode 1 polls that read, keeps the
  * title and starts on the next file's, and gives the progress in
  * thousandths. Returns 0x12 when done, 0xE with no files. */
-int func_800A3A44(int n, int *out, int mode) {
+int CardDirRead(int n, int *out, int mode) {
     char buf[0x20];
     int r = 0;
 
     switch (mode) {
     case 0:
     case 2: {
-        Card73::Dir73 *d;
+        CardFile *d;
 
-        D_800D6098[0][n].m_46BC = 0x1E000;
-        D_800D6098[0][n].m_46C0 = 0;
-        D_800D6098[0][n].m_46C4 = 0;
-        d = D_800D6098[0][n].m_3C;
-        sprintf(D_800D6098[0][n].m_1C, D_800B7BE8, D_800BC89C[n]);
-        strcpy(D_800D6060, D_800D6098[0][n].m_1C);
-        sprintf(buf, D_800B7BF0, D_800D6098[0][n].m_1C);
+        gCardSlots[0][n].m_free = 0x1E000;
+        gCardSlots[0][n].m_count = 0;
+        gCardSlots[0][n].m_gameCount = 0;
+        d = gCardSlots[0][n].m_dir;
+        sprintf(gCardSlots[0][n].m_path, D_800B7BE8, gCardNames[n]);
+        strcpy(gCardDirPath, gCardSlots[0][n].m_path);
+        sprintf(buf, D_800B7BF0, gCardSlots[0][n].m_path);
         if (firstfile(buf, d) == d) {
             do {
-                D_800D6098[0][n].m_46BC -= (d->m_18 + 0x1FFF) / 0x2000 << 13;
-                if (D_800BC898[0]) {
-                    if (!strncmp(d->m_00, (char *)D_800D60D8[0], strlen((char *)D_800D60D8[0]))) {
-                        d->m_28.m_c[0] = 0;
+                gCardSlots[0][n].m_free -= (d->m_size + 0x1FFF) / 0x2000 << 13;
+                if (gCardGameOnly[0]) {
+                    if (!strncmp(d->m_name, gCardPrefix[0], strlen(gCardPrefix[0]))) {
+                        d->m_title.m_c[0] = 0;
                         d++;
-                        D_800D6098[0][n].m_46C4++;
+                        gCardSlots[0][n].m_gameCount++;
                     }
                 } else {
-                    if (!strncmp(d->m_00, (char *)D_800D60D8[0], strlen((char *)D_800D60D8[0]))) {
-                        D_800D6098[0][n].m_46C4++;
+                    if (!strncmp(d->m_name, gCardPrefix[0], strlen(gCardPrefix[0]))) {
+                        gCardSlots[0][n].m_gameCount++;
                     }
-                    d->m_28.m_c[0] = 0;
+                    d->m_title.m_c[0] = 0;
                     d++;
                 }
-                D_800D6098[0][n].m_46C0++;
-            } while (nextfile(d) == d && D_800D6098[0][n].m_46C0 != 16);
+                gCardSlots[0][n].m_count++;
+            } while (nextfile(d) == d && gCardSlots[0][n].m_count != 16);
         }
-        D_800D6058[0] = 0;
-        if (D_800BC898[0]) {
-            if (D_800D6098[0][n].m_46C4) {
+        gCardDirIndex[0] = 0;
+        if (gCardGameOnly[0]) {
+            if (gCardSlots[0][n].m_gameCount) {
                 if (!mode) {
-                    sprintf(buf, D_800B7BF4, D_800D6060, D_800D6098[0][n].m_3C[D_800D6058[0]].m_00);
-                    D_800D6068[0] = D_800D6098[0][n].m_46C4;
-                    r = func_800A3614(buf, (int *)D_800D6098[0][n].m_3C[D_800D6058[0]].m_68, 0x200,
-                                      0);
+                    sprintf(buf, D_800B7BF4, gCardDirPath,
+                            gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_name);
+                    gCardDirCount[0] = gCardSlots[0][n].m_gameCount;
+                    r = CardFileReadAll(
+                        buf, (int *)gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_header, 0x200, 0);
                 } else {
                     r = 0x12;
                 }
@@ -347,12 +262,13 @@ int func_800A3A44(int n, int *out, int mode) {
                 r = 0xE;
             }
         } else {
-            if (D_800D6098[0][n].m_46C0) {
+            if (gCardSlots[0][n].m_count) {
                 if (!mode) {
-                    sprintf(buf, D_800B7BF4, D_800D6060, D_800D6098[0][n].m_3C[D_800D6058[0]].m_00);
-                    D_800D6068[0] = D_800D6098[0][n].m_46C0;
-                    r = func_800A3614(buf, (int *)D_800D6098[0][n].m_3C[D_800D6058[0]].m_68, 0x200,
-                                      0);
+                    sprintf(buf, D_800B7BF4, gCardDirPath,
+                            gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_name);
+                    gCardDirCount[0] = gCardSlots[0][n].m_count;
+                    r = CardFileReadAll(
+                        buf, (int *)gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_header, 0x200, 0);
                 } else {
                     r = 0x12;
                 }
@@ -363,40 +279,42 @@ int func_800A3A44(int n, int *out, int mode) {
         break;
     }
     case 1:
-        r = func_800A3614(0, 0, 0, 1);
-        if (D_800BC898[0]) {
+        r = CardFileReadAll(0, 0, 0, 1);
+        if (gCardGameOnly[0]) {
             do {
-                D_800D6068[0] = D_800D6098[0][n].m_46C4;
+                gCardDirCount[0] = gCardSlots[0][n].m_gameCount;
             } while (0);
-            if (r == 1 && D_800D6058[0] != D_800D6068[0]) {
-                D_800D6098[0][n].m_3C[D_800D6058[0]].m_28 =
-                    D_800D6098[0][n].m_3C[D_800D6058[0]].m_6C;
-                D_800D6058[0]++;
-                if (D_800D6058[0] != D_800D6098[0][n].m_46C4) {
-                    sprintf(buf, D_800B7BF4, D_800D6060, D_800D6098[0][n].m_3C[D_800D6058[0]].m_00);
-                    r = func_800A3614(buf, (int *)D_800D6098[0][n].m_3C[D_800D6058[0]].m_68, 0x200,
-                                      0x10);
+            if (r == 1 && gCardDirIndex[0] != gCardDirCount[0]) {
+                gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
+                    gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
+                gCardDirIndex[0]++;
+                if (gCardDirIndex[0] != gCardSlots[0][n].m_gameCount) {
+                    sprintf(buf, D_800B7BF4, gCardDirPath,
+                            gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_name);
+                    r = CardFileReadAll(
+                        buf, (int *)gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_header, 0x200, 0x10);
                 } else {
                     r = 0x12;
                 }
             }
         } else {
-            D_800D6068[0] = D_800D6098[0][n].m_46C0;
-            if (r == 1 && D_800D6058[0] != D_800D6068[0]) {
-                D_800D6098[0][n].m_3C[D_800D6058[0]].m_28 =
-                    D_800D6098[0][n].m_3C[D_800D6058[0]].m_6C;
-                D_800D6058[0]++;
-                if (D_800D6058[0] != D_800D6098[0][n].m_46C0) {
-                    sprintf(buf, D_800B7BF4, D_800D6060, D_800D6098[0][n].m_3C[D_800D6058[0]].m_00);
-                    r = func_800A3614(buf, (int *)D_800D6098[0][n].m_3C[D_800D6058[0]].m_68, 0x200,
-                                      0x10);
+            gCardDirCount[0] = gCardSlots[0][n].m_count;
+            if (r == 1 && gCardDirIndex[0] != gCardDirCount[0]) {
+                gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
+                    gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
+                gCardDirIndex[0]++;
+                if (gCardDirIndex[0] != gCardSlots[0][n].m_count) {
+                    sprintf(buf, D_800B7BF4, gCardDirPath,
+                            gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_name);
+                    r = CardFileReadAll(
+                        buf, (int *)gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_header, 0x200, 0x10);
                 } else {
                     r = 0x12;
                 }
             }
         }
         if (out) {
-            *out = D_800D60C8[0] / 4 * 1000 / D_800D6068[0];
+            *out = gCardHwCounts[0] / 4 * 1000 / gCardDirCount[0];
         }
         break;
     }
@@ -405,94 +323,94 @@ int func_800A3A44(int n, int *out, int mode) {
 extern "C" const char D_800B7BF0[4] __attribute__((section(".rodata"))) = "%s*";
 extern "C" const char D_800B7BF4[8] __attribute__((section(".rodata"))) = "%s%s";
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_73", func_800A3A44);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_73", CardDirRead);
 #endif
 
 /* The slots made idle. */
-int func_800A41BC(void) {
+int CardInit(void) {
     int i;
 
     for (i = 0; i < 1; i++) {
-        D_800D6098[0][i].m_00 = 0x12;
-        D_800D6098[0][i].m_04 = 0;
-        D_800D6098[0][i].m_08 = -1;
-        D_800D6098[0][i].m_46C8 = 1;
+        gCardSlots[0][i].m_state = 0x12;
+        gCardSlots[0][i].m_result = 0;
+        gCardSlots[0][i].m_status = -1;
+        gCardSlots[0][i].m_46C8 = 1;
     }
-    func_800A26DC();
-    func_800A26A0();
+    CardEventsOpen();
+    CardEventsClear();
     return 1;
 }
 
-int func_800A4244(void) {
-    func_800A28B8();
+int CardQuit(void) {
+    CardEventsClose();
     return 1;
 }
 
-int func_800A4264(int a, int b, int c) {
-    D_800D606C[0] = a;
-    D_800D60D8[0] = b;
-    D_800D608C[0] = c;
+int CardSetup(CardIcon *a, char *b, char *c) {
+    gCardIcon[0] = a;
+    gCardPrefix[0] = b;
+    gCardTitle[0] = c;
     return 1;
 }
 
 /* Slot n's request cleared, if it's idle. */
-int func_800A4284(int n) {
-    if (D_800D6098[0][n].m_00 == 0x12) {
-        D_800D6098[0][n].m_00 = 0;
-        D_800D6098[0][n].m_04 = 0;
+int CardRequestCheck(int n) {
+    if (gCardSlots[0][n].m_state == 0x12) {
+        gCardSlots[0][n].m_state = 0;
+        gCardSlots[0][n].m_result = 0;
         return 1;
     }
     return 0;
 }
 
 /* A request 9 on slot n, if it's idle. */
-int func_800A42EC(int n, int a, int b, int c) {
-    if (D_800D6098[0][n].m_00 == 0x12) {
-        D_800D6098[0][n].m_0C = a;
-        D_800D6098[0][n].m_14 = b;
-        D_800D6098[0][n].m_18 = c;
-        D_800D6098[0][n].m_00 = 9;
-        D_800D6098[0][n].m_04 = 0;
+int CardRequestLoad(int n, char *a, u8 *b, int c) {
+    if (gCardSlots[0][n].m_state == 0x12) {
+        gCardSlots[0][n].m_text = a;
+        gCardSlots[0][n].m_buf = b;
+        gCardSlots[0][n].m_size = c;
+        gCardSlots[0][n].m_state = 9;
+        gCardSlots[0][n].m_result = 0;
         return 1;
     }
     return 0;
 }
 
 /* A request 10 on slot n, if it's idle. */
-int func_800A4384(int n, int a, int b, int c, int d) {
-    if (D_800D6098[0][n].m_00 == 0x12) {
-        D_800D6098[0][n].m_10 = a;
-        D_800D6098[0][n].m_0C = b;
-        D_800D6098[0][n].m_14 = c;
-        D_800D6098[0][n].m_18 = d;
-        D_800D6098[0][n].m_00 = 10;
-        D_800D6098[0][n].m_04 = 0;
+int CardRequestSave(int n, char *a, char *b, u8 *c, int d) {
+    if (gCardSlots[0][n].m_state == 0x12) {
+        gCardSlots[0][n].m_saveName = a;
+        gCardSlots[0][n].m_text = b;
+        gCardSlots[0][n].m_buf = c;
+        gCardSlots[0][n].m_size = d;
+        gCardSlots[0][n].m_state = 10;
+        gCardSlots[0][n].m_result = 0;
         return 1;
     }
     return 0;
 }
 
-int func_800A442C(int n, char *name) {
-    return func_800A3848(n, name);
+int CardErase(int n, char *name) {
+    return CardFileErase(n, name);
 }
 
 /* A request 13 on slot n, if it's idle. */
-int func_800A444C(int n) {
-    if (D_800D6098[0][n].m_00 == 0x12) {
-        D_800D6098[0][n].m_00 = 13;
-        D_800D6098[0][n].m_04 = 0;
+int CardRequestFormat(int n) {
+    if (gCardSlots[0][n].m_state == 0x12) {
+        gCardSlots[0][n].m_state = 13;
+        gCardSlots[0][n].m_result = 0;
         return 1;
     }
     return 0;
 }
 
-int func_800A44B4(int n) {
-    return D_800D6098[0][n].m_46BC;
+int CardFreeSpace(int n) {
+    return gCardSlots[0][n].m_free;
 }
 
 /* Slot n's state, 8 and 9 as 9, 10 and 12 as 10. */
-int func_800A44F8(int n) {
-    switch (D_800D6098[0][n].m_00) {
+int CardState(int n) {
+    switch (gCardSlots[0][n].m_state) {
     case 8:
     case 9:
         return 9;
@@ -500,25 +418,19 @@ int func_800A44F8(int n) {
     case 12:
         return 10;
     }
-    return D_800D6098[0][n].m_00;
+    return gCardSlots[0][n].m_state;
 }
 
-void func_800A45B4(int n) {
-    D_800D6098[0][n].m_04 = 1;
-    D_800D6098[0][n].m_00 = 0x12;
+void CardCancel(int n) {
+    gCardSlots[0][n].m_result = 1;
+    gCardSlots[0][n].m_state = 0x12;
 }
 
-void func_800A4608(int v) {
-    D_800BC898[0] = v;
+void CardSetGameOnly(int v) {
+    gCardGameOnly[0] = v;
 }
 
 extern "C" {
-void func_800A29E0(void);
-void func_800A2A40(void);
-int func_800A2AA0(void);
-int func_800A2AB0(void);
-int func_800A2AC0(int n, int a, int b, int c, int d);
-int func_800A3A44(int n, int *out, int a);
 int _card_info(char *name);
 int _card_clear(char *name);
 int _card_load(char *name);
@@ -526,22 +438,17 @@ int _card_read(char *name, int block, u8 *buf);
 int _card_chan(void);
 int format(char *name);
 void *memset(void *d, int c, int n);
-int func_800A4614(int n, int *out);
 }
-extern int D_800D6090[];
 extern int D_800BC930[];
-extern int D_800BC934[];
 extern int D_800D60BC[];
-extern int D_800D60C0[];
-extern char *D_800D6070[];
 extern "C" const char D_800B7BE8[];
 extern "C" const char D_800B7BFC[8] __attribute__((section(".rodata"))) = "%d %d\n";
 // "%d %d\n" in .rodata (a literal this short goes to .sdata), defined before
-// func_800A4614's literals and read through an unsized alias: as the 8-byte
+// CardUpdate's literals and read through an unsized alias: as the 8-byte
 // array above, GCC would read it through $gp
 extern "C" const char D_800B7BFC_r[] __asm__("D_800B7BFC");
 
-// (*(Card73 **)D_800D6098)[n] in states 6 and 17: read through a cast
+// (*(CardSlot **)gCardSlots)[n] in states 6 and 17: read through a cast
 // pointer, not as the array's element, the base is a scalar to GCC 2.91's
 // alias rules (not MEM_IN_STRUCT_P), so the field stores after the test
 // don't make it load the base again, as the original's don't. Case 9 is
@@ -549,262 +456,263 @@ extern "C" const char D_800B7BFC_r[] __asm__("D_800B7BFC");
 // 1/5): the original's blocks are in that order
 /* A memory card slot's state machine stepped: the request it's running
  * moved on a step; returns the slot's result (the card's status when idle). */
-int func_800A4614(int n, int *out) {
+int CardUpdate(int n, int *out) {
     int r;
 
-    switch (D_800D6098[0][n].m_00) {
+    switch (gCardSlots[0][n].m_state) {
     case 0:
-        func_800A29E0();
-        D_800D6090[0] = 30;
-        if (!_card_info(D_800BC89C[n])) {
-            D_800D6098[0][n].m_04 = 4;
-            D_800D6098[0][n].m_00 = 0x12;
+        CardSwReset();
+        gCardInfoTries[0] = 30;
+        if (!_card_info(gCardNames[n])) {
+            gCardSlots[0][n].m_result = 4;
+            gCardSlots[0][n].m_state = 0x12;
         } else {
-            D_800D6098[0][n].m_04 = 0;
-            D_800D6098[0][n].m_00 = 1;
+            gCardSlots[0][n].m_result = 0;
+            gCardSlots[0][n].m_state = 1;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 1:
-        if ((D_800D6098[0][n].m_08 = func_800A2AA0()) != -1) {
-            switch (D_800D6098[0][n].m_08) {
+        if ((gCardSlots[0][n].m_status = CardSwResult()) != -1) {
+            switch (gCardSlots[0][n].m_status) {
             case 0:
-                D_800D6098[0][n].m_04 = 1;
-                D_800D6098[0][n].m_00 = 2;
+                gCardSlots[0][n].m_result = 1;
+                gCardSlots[0][n].m_state = 2;
                 break;
             case 1:
-                D_800D6098[0][n].m_04 = 4;
-                D_800D6098[0][n].m_00 = 0x12;
+                gCardSlots[0][n].m_result = 4;
+                gCardSlots[0][n].m_state = 0x12;
                 break;
             case 2:
-                func_800A29E0();
-                _card_info(D_800BC89C[n]);
-                if (--D_800D6090[0] < 0) {
-                    D_800D6098[0][n].m_04 = 2;
-                    D_800D6098[0][n].m_00 = 0x12;
+                CardSwReset();
+                _card_info(gCardNames[n]);
+                if (--gCardInfoTries[0] < 0) {
+                    gCardSlots[0][n].m_result = 2;
+                    gCardSlots[0][n].m_state = 0x12;
                 }
                 break;
             case 3:
-                D_800D6098[0][n].m_04 = 1;
-                D_800D6098[0][n].m_00 = 2;
+                gCardSlots[0][n].m_result = 1;
+                gCardSlots[0][n].m_state = 2;
                 break;
             }
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 2:
-        func_800A2A40();
-        if (!_card_clear(D_800BC89C[n])) {
-            D_800D6098[0][n].m_04 = 4;
-            D_800D6098[0][n].m_00 = 0x12;
+        CardHwReset();
+        if (!_card_clear(gCardNames[n])) {
+            gCardSlots[0][n].m_result = 4;
+            gCardSlots[0][n].m_state = 0x12;
         } else {
-            D_800D6098[0][n].m_04 = 0;
-            D_800D6098[0][n].m_00 = 3;
-            D_800D6098[0][n].m_46C8 = 1;
+            gCardSlots[0][n].m_result = 0;
+            gCardSlots[0][n].m_state = 3;
+            gCardSlots[0][n].m_46C8 = 1;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 3:
-        if ((D_800D6098[0][n].m_08 = func_800A2AB0()) != -1) {
-            switch (D_800D6098[0][n].m_08) {
+        if ((gCardSlots[0][n].m_status = CardHwResult()) != -1) {
+            switch (gCardSlots[0][n].m_status) {
             case 0:
-                D_800D6098[0][n].m_04 = 1;
-                D_800D6098[0][n].m_00 = 4;
+                gCardSlots[0][n].m_result = 1;
+                gCardSlots[0][n].m_state = 4;
                 break;
             case 1:
             case 3:
-                D_800D6098[0][n].m_04 = 4;
-                D_800D6098[0][n].m_00 = 0x12;
+                gCardSlots[0][n].m_result = 4;
+                gCardSlots[0][n].m_state = 0x12;
                 break;
             case 2:
-                D_800D6098[0][n].m_04 = 1;
-                D_800D6098[0][n].m_00 = 4;
+                gCardSlots[0][n].m_result = 1;
+                gCardSlots[0][n].m_state = 4;
                 break;
             }
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 4:
-        func_800A26A0();
-        func_800A29E0();
-        D_800D6098[0][n].m_46C8 = 0;
-        if (!_card_load(D_800BC89C[n])) {
-            D_800D6098[0][n].m_04 = 4;
-            D_800D6098[0][n].m_00 = 0x12;
+        CardEventsClear();
+        CardSwReset();
+        gCardSlots[0][n].m_46C8 = 0;
+        if (!_card_load(gCardNames[n])) {
+            gCardSlots[0][n].m_result = 4;
+            gCardSlots[0][n].m_state = 0x12;
         } else {
-            D_800D6098[0][n].m_04 = 0;
-            D_800D6098[0][n].m_00 = 5;
+            gCardSlots[0][n].m_result = 0;
+            gCardSlots[0][n].m_state = 5;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 5:
-        if ((D_800D6098[0][n].m_08 = func_800A2AA0()) != -1) {
-            switch (D_800D6098[0][n].m_08) {
+        if ((gCardSlots[0][n].m_status = CardSwResult()) != -1) {
+            switch (gCardSlots[0][n].m_status) {
             case 0:
-                D_800D6098[0][n].m_04 = 1;
-                D_800D6098[0][n].m_00 = 6;
+                gCardSlots[0][n].m_result = 1;
+                gCardSlots[0][n].m_state = 6;
                 break;
             case 1:
-                D_800D6098[0][n].m_04 = 4;
-                D_800D6098[0][n].m_00 = 0x12;
+                gCardSlots[0][n].m_result = 4;
+                gCardSlots[0][n].m_state = 0x12;
                 break;
             case 2:
-                D_800D6098[0][n].m_04 = 1;
-                D_800D6098[0][n].m_00 = 6;
+                gCardSlots[0][n].m_result = 1;
+                gCardSlots[0][n].m_state = 6;
                 break;
             case 3:
-                D_800D6098[0][n].m_04 = 0xF;
-                D_800D6098[0][n].m_00 = 0x12;
+                gCardSlots[0][n].m_result = 0xF;
+                gCardSlots[0][n].m_state = 0x12;
                 break;
             }
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 6:
-        if ((D_800D6098[0][n].m_04 = func_800A3A44(n, out, 0)) != 0xE) {
+        if ((gCardSlots[0][n].m_result = CardDirRead(n, out, 0)) != 0xE) {
             *out = 0;
-            D_800D6098[0][n].m_00 = 7;
+            gCardSlots[0][n].m_state = 7;
         }
-        if ((*(Card73 **)D_800D6098)[n].m_04 == 0xE) {
-            (*(Card73 **)D_800D6098)[n].m_00 = 0x12;
+        if ((*(CardSlot **)gCardSlots)[n].m_result == 0xE) {
+            (*(CardSlot **)gCardSlots)[n].m_state = 0x12;
         }
-        r = (*(Card73 **)D_800D6098)[n].m_04;
+        r = (*(CardSlot **)gCardSlots)[n].m_result;
         break;
     case 7:
-        if ((D_800D6098[0][n].m_04 = func_800A3A44(n, out, 1)) == 0x12) {
-            D_800D6098[0][n].m_00 = 0x12;
+        if ((gCardSlots[0][n].m_result = CardDirRead(n, out, 1)) == 0x12) {
+            gCardSlots[0][n].m_state = 0x12;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 9:
-        if ((D_800D6098[0][n].m_04 = func_800A2AC0(n, D_800D6098[0][n].m_0C, D_800D6098[0][n].m_14,
-                                                   D_800D6098[0][n].m_18, 0)) == 0) {
+        if ((gCardSlots[0][n].m_result =
+                 CardFileRead(n, gCardSlots[0][n].m_text, (int *)gCardSlots[0][n].m_buf,
+                              gCardSlots[0][n].m_size, 0)) == 0) {
             *out = 0;
-            D_800D6098[0][n].m_00 = 8;
+            gCardSlots[0][n].m_state = 8;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 8:
-        if ((D_800D6098[0][n].m_04 = func_800A2AC0(n, 0, (int)out, 0, 1)) != 0) {
-            D_800D6098[0][n].m_00 = 0x12;
+        if ((gCardSlots[0][n].m_result = CardFileRead(n, 0, out, 0, 1)) != 0) {
+            gCardSlots[0][n].m_state = 0x12;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 10:
-        if ((D_800D6098[0][n].m_04 =
-                 func_800A32A0(n, (char *)D_800D6098[0][n].m_10, (char *)D_800D6098[0][n].m_0C,
-                               (u8 *)D_800D6098[0][n].m_14, D_800D6098[0][n].m_18, 0)) == 0) {
+        if ((gCardSlots[0][n].m_result =
+                 CardFileSave(n, gCardSlots[0][n].m_saveName, gCardSlots[0][n].m_text,
+                              gCardSlots[0][n].m_buf, gCardSlots[0][n].m_size, 0)) == 0) {
             *out = 0;
-            D_800D6098[0][n].m_00 = 0xC;
+            gCardSlots[0][n].m_state = 0xC;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 11:
-        if ((D_800D6098[0][n].m_04 =
-                 func_800A32A0(n, (char *)D_800D6098[0][n].m_10, (char *)D_800D6098[0][n].m_0C,
-                               (u8 *)D_800D6098[0][n].m_14, D_800D6098[0][n].m_18, 0x20)) == 0) {
+        if ((gCardSlots[0][n].m_result =
+                 CardFileSave(n, gCardSlots[0][n].m_saveName, gCardSlots[0][n].m_text,
+                              gCardSlots[0][n].m_buf, gCardSlots[0][n].m_size, 0x20)) == 0) {
             *out = 0;
-            D_800D6098[0][n].m_00 = 0xC;
+            gCardSlots[0][n].m_state = 0xC;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 12:
-        if ((D_800D6098[0][n].m_04 = func_800A32A0(n, 0, 0, (u8 *)out, 0, 1)) != 0) {
-            D_800D6098[0][n].m_00 = 0x12;
+        if ((gCardSlots[0][n].m_result = CardFileSave(n, 0, 0, (u8 *)out, 0, 1)) != 0) {
+            gCardSlots[0][n].m_state = 0x12;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 13:
-        sprintf(D_800D6098[0][n].m_1C, D_800B7BE8, D_800BC89C[n]);
-        func_800A26A0();
-        func_800A2A40();
-        D_800D6098[0][n].m_08 = format(D_800D6098[0][n].m_1C);
-        printf(D_800B7BFC_r, D_800D60C8[0], D_800D6098[0][n].m_08);
-        if (D_800D60C8[0] != 0x24 && D_800D60C8[0] != 0x48 && !D_800D60C0[0]) {
-            memset(&D_800D6098[0][n].m_3C[16], 0, 0x2000);
-            D_800D6098[0][n].m_08 = 1;
-            D_800D6098[0][n].m_04 = 4;
-            D_800D6098[0][n].m_00 = 0x12;
+        sprintf(gCardSlots[0][n].m_path, D_800B7BE8, gCardNames[n]);
+        CardEventsClear();
+        CardHwReset();
+        gCardSlots[0][n].m_status = format(gCardSlots[0][n].m_path);
+        printf(D_800B7BFC_r, gCardHwCounts[0], gCardSlots[0][n].m_status);
+        if (gCardHwCounts[0] != 0x24 && gCardHwCounts[0] != 0x48 && !gCardHwResult[0]) {
+            memset(gCardSlots[0][n].m_block.m_raw, 0, 0x2000);
+            gCardSlots[0][n].m_status = 1;
+            gCardSlots[0][n].m_result = 4;
+            gCardSlots[0][n].m_state = 0x12;
         } else {
             printf("Format pOK\n");
-            D_800D6098[0][n].m_08 = D_800D60C0[0];
-            switch (D_800D6098[0][n].m_08) {
+            gCardSlots[0][n].m_status = gCardHwResult[0];
+            switch (gCardSlots[0][n].m_status) {
             case 2:
             case 3:
-                D_800D6098[0][n].m_04 = 2;
-                D_800D6098[0][n].m_00 = 0x12;
+                gCardSlots[0][n].m_result = 2;
+                gCardSlots[0][n].m_state = 0x12;
                 printf("Format No card\n");
                 break;
             case 0:
-                func_800A2A40();
-                if (!_card_read(D_800BC89C[n], 0, (u8 *)&D_800D6098[0][n].m_3C[16])) {
-                    D_800D6098[0][n].m_04 = 4;
-                    D_800D6098[0][n].m_00 = 0x12;
+                CardHwReset();
+                if (!_card_read(gCardNames[n], 0, (u8 *)gCardSlots[0][n].m_block.m_raw)) {
+                    gCardSlots[0][n].m_result = 4;
+                    gCardSlots[0][n].m_state = 0x12;
                     printf("Format Error\n");
                 } else {
-                    D_800D6098[0][n].m_04 = 0;
-                    D_800D6098[0][n].m_00 = 0xF;
+                    gCardSlots[0][n].m_result = 0;
+                    gCardSlots[0][n].m_state = 0xF;
                 }
                 break;
             }
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 14:
-        func_800A2AB0();
+        CardHwResult();
         break;
     case 15:
-        func_800A2AB0();
-        switch (D_800D6098[0][n].m_08) {
+        CardHwResult();
+        switch (gCardSlots[0][n].m_status) {
         case 2:
         case 3:
-            D_800D6098[0][n].m_04 = 2;
-            D_800D6098[0][n].m_00 = 0x12;
+            gCardSlots[0][n].m_result = 2;
+            gCardSlots[0][n].m_state = 0x12;
             break;
         case 0:
-            D_800D6098[0][n].m_04 = 1;
-            D_800D6098[0][n].m_00 = 0x12;
+            gCardSlots[0][n].m_result = 1;
+            gCardSlots[0][n].m_state = 0x12;
             break;
         case 1:
         case 5:
-            D_800D6098[0][n].m_04 = 0x10;
-            D_800D6098[0][n].m_00 = 0x12;
+            gCardSlots[0][n].m_result = 0x10;
+            gCardSlots[0][n].m_state = 0x12;
             break;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 16:
-        func_800A29E0();
-        if (!_card_info(D_800BC89C[n])) {
-            D_800D6098[0][n].m_04 = 4;
-            D_800D6098[0][n].m_00 = 0x12;
+        CardSwReset();
+        if (!_card_info(gCardNames[n])) {
+            gCardSlots[0][n].m_result = 4;
+            gCardSlots[0][n].m_state = 0x12;
         } else {
-            D_800D6098[0][n].m_04 = 0;
-            D_800D6098[0][n].m_00 = 0x11;
+            gCardSlots[0][n].m_result = 0;
+            gCardSlots[0][n].m_state = 0x11;
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 17:
-        if ((D_800D6098[0][n].m_08 = func_800A2AA0()) != -1) {
-            if ((*(Card73 **)D_800D6098)[n].m_08) {
-                (*(Card73 **)D_800D6098)[n].m_04 = 0;
-                (*(Card73 **)D_800D6098)[n].m_00 = 1;
+        if ((gCardSlots[0][n].m_status = CardSwResult()) != -1) {
+            if ((*(CardSlot **)gCardSlots)[n].m_status) {
+                (*(CardSlot **)gCardSlots)[n].m_result = 0;
+                (*(CardSlot **)gCardSlots)[n].m_state = 1;
             } else {
-                D_800D6098[0][n].m_04 = 1;
-                D_800D6098[0][n].m_00 = 0x12;
+                gCardSlots[0][n].m_result = 1;
+                gCardSlots[0][n].m_state = 0x12;
             }
         }
-        r = D_800D6098[0][n].m_04;
+        r = gCardSlots[0][n].m_result;
         break;
     case 18:
-        if (D_800BC934[0] > 10) {
-            D_800BC934[0] = 0;
+        if (gCardPollFrames[0] > 10) {
+            gCardPollFrames[0] = 0;
             D_800D60BC[0] = 30;
-            func_800A29E0();
-            _card_info(D_800BC89C[n]);
+            CardSwReset();
+            _card_info(gCardNames[n]);
         } else {
-            D_800D6098[0][n].m_08 = func_800A2AA0();
-            switch (D_800D6098[0][n].m_08) {
+            gCardSlots[0][n].m_status = CardSwResult();
+            switch (gCardSlots[0][n].m_status) {
             case -1:
                 r = 0;
                 break;
@@ -814,7 +722,7 @@ int func_800A4614(int n, int *out) {
                 break;
             case 1:
                 r = 4;
-                printf("ERROR:[%d,%d](%d)\n", D_800D6070[0], _card_chan(), D_800BC930[0]);
+                printf("ERROR:[%d,%d](%d)\n", gCardChan[0], _card_chan(), D_800BC930[0]);
                 D_800BC930[0] = 0;
                 break;
             case 2:
@@ -822,16 +730,16 @@ int func_800A4614(int n, int *out) {
                 break;
             case 3:
                 r = 1;
-                if (D_800D6070[0] == D_800BC89C[n]) {
+                if (gCardChan[0] == (int)gCardNames[n]) {
                     r = 3;
                 }
                 break;
             }
         }
-        D_800BC934[0]++;
+        gCardPollFrames[0]++;
         break;
     }
-    if (D_800D6098[0][n].m_00 != 0x12) {
+    if (gCardSlots[0][n].m_state != 0x12) {
         D_800BC930[0] = 0;
     }
     return r;

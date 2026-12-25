@@ -1619,199 +1619,199 @@ nonmatching gCdReadHook, 0x8
 dlabel gCdReadHook
     /* 800D6000 */ .space 0x08
 
-nonmatching D_800D6008, 0x4
+nonmatching gCardRdFd, 0x4
 
-dlabel D_800D6008
+dlabel gCardRdFd
     /* 800D6008 */ .space 0x04
 
-nonmatching D_800D600C, 0x4
+nonmatching gCardRdPos, 0x4
 
-dlabel D_800D600C
+dlabel gCardRdPos
     /* 800D600C */ .space 0x04
 
-nonmatching D_800D6010, 0x4
+nonmatching gCardRdLeft, 0x4
 
-dlabel D_800D6010
+dlabel gCardRdLeft
     /* 800D6010 */ .space 0x04
 
-nonmatching D_800D6014, 0x4
+nonmatching gCardRdTries, 0x4
 
-dlabel D_800D6014
+dlabel gCardRdTries
     /* 800D6014 */ .space 0x04
 
-nonmatching D_800D6018, 0x4
+nonmatching gCardRdEvents, 0x4
 
-dlabel D_800D6018
+dlabel gCardRdEvents
     /* 800D6018 */ .space 0x04
 
-nonmatching D_800D601C, 0x4
+nonmatching gCardRdBuf, 0x4
 
-dlabel D_800D601C
+dlabel gCardRdBuf
     /* 800D601C */ .space 0x04
 
-nonmatching D_800D6020, 0x4
+nonmatching gCardRdStart, 0x4
 
-dlabel D_800D6020
+dlabel gCardRdStart
     /* 800D6020 */ .space 0x04
 
-nonmatching D_800D6024, 0x4
+nonmatching gCardWrFd, 0x4
 
-dlabel D_800D6024
+dlabel gCardWrFd
     /* 800D6024 */ .space 0x04
 
-nonmatching D_800D6028, 0x4
+nonmatching gCardWrPos, 0x4
 
-dlabel D_800D6028
+dlabel gCardWrPos
     /* 800D6028 */ .space 0x04
 
-nonmatching D_800D602C, 0x4
+nonmatching gCardWrLeft, 0x4
 
-dlabel D_800D602C
+dlabel gCardWrLeft
     /* 800D602C */ .space 0x04
 
-nonmatching D_800D6030, 0x4
+nonmatching gCardWrTries, 0x4
 
-dlabel D_800D6030
+dlabel gCardWrTries
     /* 800D6030 */ .space 0x04
 
-nonmatching D_800D6034, 0x4
+nonmatching gCardWrCheck, 0x4
 
-dlabel D_800D6034
+dlabel gCardWrCheck
     /* 800D6034 */ .space 0x04
 
-nonmatching D_800D6038, 0x4
+nonmatching gCardWrEvents, 0x4
 
-dlabel D_800D6038
+dlabel gCardWrEvents
     /* 800D6038 */ .space 0x04
 
-nonmatching D_800D603C, 0x4
+nonmatching gCardWrSrc, 0x4
 
-dlabel D_800D603C
+dlabel gCardWrSrc
     /* 800D603C */ .space 0x04
 
-nonmatching D_800D6040, 0x4
+nonmatching gCardWrStart, 0x4
 
-dlabel D_800D6040
+dlabel gCardWrStart
     /* 800D6040 */ .space 0x04
 
-nonmatching D_800D6044, 0x4
+nonmatching gCardAllFd, 0x4
 
-dlabel D_800D6044
+dlabel gCardAllFd
     /* 800D6044 */ .space 0x04
 
-nonmatching D_800D6048, 0x4
+nonmatching gCardAllSize, 0x4
 
-dlabel D_800D6048
+dlabel gCardAllSize
     /* 800D6048 */ .space 0x04
 
-nonmatching D_800D604C, 0x4
+nonmatching gCardAllTries, 0x4
 
-dlabel D_800D604C
+dlabel gCardAllTries
     /* 800D604C */ .space 0x04
 
-nonmatching D_800D6050, 0x4
+nonmatching gCardAllEvents, 0x4
 
-dlabel D_800D6050
+dlabel gCardAllEvents
     /* 800D6050 */ .space 0x04
 
-nonmatching D_800D6054, 0x4
+nonmatching gCardAllBuf, 0x4
 
-dlabel D_800D6054
+dlabel gCardAllBuf
     /* 800D6054 */ .space 0x04
 
-nonmatching D_800D6058, 0x8
+nonmatching gCardDirIndex, 0x8
 
-dlabel D_800D6058
+dlabel gCardDirIndex
     /* 800D6058 */ .space 0x08
 
-nonmatching D_800D6060, 0x8
+nonmatching gCardDirPath, 0x8
 
-dlabel D_800D6060
+dlabel gCardDirPath
     /* 800D6060 */ .space 0x08
 
-nonmatching D_800D6068, 0x4
+nonmatching gCardDirCount, 0x4
 
-dlabel D_800D6068
+dlabel gCardDirCount
     /* 800D6068 */ .space 0x04
 
-nonmatching D_800D606C, 0x4
+nonmatching gCardIcon, 0x4
 
-dlabel D_800D606C
+dlabel gCardIcon
     /* 800D606C */ .space 0x04
 
-nonmatching D_800D6070, 0x4
+nonmatching gCardChan, 0x4
 
-dlabel D_800D6070
+dlabel gCardChan
     /* 800D6070 */ .space 0x04
 
-nonmatching D_800D6074, 0x4
+nonmatching gCardHwEvTimeout, 0x4
 
-dlabel D_800D6074
+dlabel gCardHwEvTimeout
     /* 800D6074 */ .space 0x04
 
-nonmatching D_800D6078, 0x4
+nonmatching gCardSwEvTimeout, 0x4
 
-dlabel D_800D6078
+dlabel gCardSwEvTimeout
     /* 800D6078 */ .space 0x04
 
-nonmatching D_800D607C, 0x4
+nonmatching gCardHwEvIoe, 0x4
 
-dlabel D_800D607C
+dlabel gCardHwEvIoe
     /* 800D607C */ .space 0x04
 
-nonmatching D_800D6080, 0x4
+nonmatching gCardSwEvIoe, 0x4
 
-dlabel D_800D6080
+dlabel gCardSwEvIoe
     /* 800D6080 */ .space 0x04
 
-nonmatching D_800D6084, 0x4
+nonmatching gCardHwEvNewCard, 0x4
 
-dlabel D_800D6084
+dlabel gCardHwEvNewCard
     /* 800D6084 */ .space 0x04
 
-nonmatching D_800D6088, 0x4
+nonmatching gCardSwEvNewCard, 0x4
 
-dlabel D_800D6088
+dlabel gCardSwEvNewCard
     /* 800D6088 */ .space 0x04
 
-nonmatching D_800D608C, 0x4
+nonmatching gCardTitle, 0x4
 
-dlabel D_800D608C
+dlabel gCardTitle
     /* 800D608C */ .space 0x04
 
-nonmatching D_800D6090, 0x4
+nonmatching gCardInfoTries, 0x4
 
-dlabel D_800D6090
+dlabel gCardInfoTries
     /* 800D6090 */ .space 0x04
 
-nonmatching D_800D6094, 0x4
+nonmatching gCardSwResult, 0x4
 
-dlabel D_800D6094
+dlabel gCardSwResult
     /* 800D6094 */ .space 0x04
 
-nonmatching D_800D6098, 0x8
+nonmatching gCardSlots, 0x8
 
-dlabel D_800D6098
+dlabel gCardSlots
     /* 800D6098 */ .space 0x08
 
-nonmatching D_800D60A0, 0x10
+nonmatching gCardSwCounts, 0x10
 
-dlabel D_800D60A0
+dlabel gCardSwCounts
     /* 800D60A0 */ .space 0x10
 
-nonmatching D_800D60B0, 0x4
+nonmatching gCardHwEvError, 0x4
 
-dlabel D_800D60B0
+dlabel gCardHwEvError
     /* 800D60B0 */ .space 0x04
 
-nonmatching D_800D60B4, 0x4
+nonmatching gCardSum, 0x4
 
-dlabel D_800D60B4
+dlabel gCardSum
     /* 800D60B4 */ .space 0x04
 
-nonmatching D_800D60B8, 0x4
+nonmatching gCardSwEvError, 0x4
 
-dlabel D_800D60B8
+dlabel gCardSwEvError
     /* 800D60B8 */ .space 0x04
 
 nonmatching D_800D60BC, 0x4
@@ -1819,19 +1819,19 @@ nonmatching D_800D60BC, 0x4
 dlabel D_800D60BC
     /* 800D60BC */ .space 0x04
 
-nonmatching D_800D60C0, 0x8
+nonmatching gCardHwResult, 0x8
 
-dlabel D_800D60C0
+dlabel gCardHwResult
     /* 800D60C0 */ .space 0x08
 
-nonmatching D_800D60C8, 0x10
+nonmatching gCardHwCounts, 0x10
 
-dlabel D_800D60C8
+dlabel gCardHwCounts
     /* 800D60C8 */ .space 0x10
 
-nonmatching D_800D60D8, 0x8
+nonmatching gCardPrefix, 0x8
 
-dlabel D_800D60D8
+dlabel gCardPrefix
     /* 800D60D8 */ .space 0x08
 
 nonmatching D_800D60E0, 0x8

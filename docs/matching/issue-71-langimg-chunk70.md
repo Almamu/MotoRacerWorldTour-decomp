@@ -18,8 +18,8 @@ globals (`D_800C935C`, `D_800C9360`, `D_800C9C04`, `D_800CBE98`).
 
 - **Callees' return types.** Three functions loaded a pointer into `$v1`
   where ours used `$v0`, before any call. They matched once the callees
-  were declared as returning what their asm returns: `func_800A41BC`
-  (1), `func_800A4284` (0 or 1), `func_8009D830` (0), and
+  were declared as returning what their asm returns: `CardInit`
+  (1), `CardRequestCheck` (0 or 1), `func_8009D830` (0), and
   `func_8003CC78` (its second argument). The first was found by the
   permuter. chunk_71's parked `func_8009F180` matches with the same
   declaration.
@@ -75,7 +75,7 @@ own register; that part isn't solved.
   card's last result at 8, with debug `printf`s through `printf`)
   matches. Two things mattered beyond the two switches' shape:
   - the callees declared as their definitions are: `printf` and chunk_73's
-    `func_800A4384`, `func_800A442C` and `func_800A444C` return `int`.
+    `CardRequestSave`, `CardErase` and `CardRequestFormat` return `int`.
     Declared `void`, GCC took `$v0` for the values loaded right after
     their calls where the original takes `$v1` (16 off, then 2, then 0);
   - one case label before each of four debug tests that fall through into
@@ -90,7 +90,7 @@ own register; that part isn't solved.
   The first switch has an empty `case 0` (its table starts at 0); the
   result's `< 2` is unsigned and written as the reset's test (`if
   ((u32)o->m_08 >= 2 && o->m_08 != 0x12) o->m_00 = 0; else ...`), so the
-  work falls after it; and `func_800A42EC` returns `int`, which moved the
+  work falls after it; and `CardRequestLoad` returns `int`, which moved the
   retry counter's increment from `$v0` to `$v1`.
 
 ## Group C, prototypes

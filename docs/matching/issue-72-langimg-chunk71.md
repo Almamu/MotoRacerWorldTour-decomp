@@ -9,7 +9,7 @@ open of `\MR3.DAT`. One file, `src/langimg/chunk_71.cpp`,
 0x8009F180-0x800A1110.
 
 57 functions: 55 match, 2 are parked (after group 5, wave 3), none is still asm (`func_8009F180`
-matched during chunk_70, #71, once `func_800A41BC` was declared `int`).
+matched during chunk_70, #71, once `CardInit` was declared `int`).
 
 ## The settings
 
@@ -48,7 +48,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8009F180` | matches | a menu's sound started (with `func_800A41BC` returning `int`) |
+| `func_8009F180` | matches | a menu's sound started (with `CardInit` returning `int`) |
 | `func_8009F1F8` | matches | a menu's sound stopped (group 5, wave 2) |
 | `func_8009F258` to `func_8009F734` | match | the sound options' keys, the menu music, saving the options |
 | `func_8009F760` | matches | seven words saved or restored (wave 3) |

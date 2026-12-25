@@ -2,6 +2,7 @@
 #include "langimg/ui.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
+#include "langimg/memcard.h"
 
 /* A menu page's object and its callbacks (docs/matching/issue-71-langimg-chunk70.md) */
 
@@ -194,9 +195,6 @@ void func_8003EC90(Menu70 *m, int key, int b, void (*f)());
 void func_8009CF14();
 void func_800A6788(int a, int b);
 void func_8003E5B0(int a);
-void func_800A4244(void);
-int func_800A41BC(void);
-void func_800A4608(int a);
 void func_8009E0E8(Obj70 *o);
 void func_8009E360(Obj70 *o);
 int func_8009E72C(Menu70 *m, Hold70 *h);
@@ -225,12 +223,8 @@ void *__builtin_new(int n);
 void *__builtin_vec_new(int n);
 int func_80081318(int a, int b);
 void func_80080F30(int a, char *b, int c, int d);
-int func_800A4284(int a);
 void func_8009E3C0(Obj70 *o, int x, int y, int w);
 int func_8009D830(Obj70 *o);
-int func_800A4614(int a, int *p);
-int func_800A44F8(int a);
-int func_800A42EC(int a, void *b, u8 *c, int d);
 int func_80037C80(int a);
 extern char D_800C9C10[];
 void func_80037D58(int a, int y);
@@ -264,11 +258,6 @@ void func_8009E2FC(Obj70 *o);
 void func_8009E318(Obj70 *o, int i);
 void func_8009EAEC(Obj70 *o);
 int printf(const char *fmt, ...); // printf
-int func_800A4384(int a, void *b, int c, u8 *d, int e);
-int func_800A44B4(int a);
-int func_800A442C(int a, void *b);
-int func_800A444C(int a);
-void func_800A45B4(int a);
 void func_8003CC9C(int m, int a);
 extern char D_800C9C1C[], D_800C9C2C[], D_800C9C3C[], D_800C9C48[], D_800C9C54[], D_800C9C60[];
 extern char D_800C9C70[], D_800C9C84[], D_800C9C90[], D_800C9CA4[], D_800C9CB4[], D_800C9CC8[];
@@ -429,22 +418,22 @@ void func_8009D7A0(Obj70 *o, int i) {
 }
 
 void func_8009D7BC(Obj70 *o) {
-    func_800A41BC();
-    func_800A4608(1);
+    CardInit();
+    CardSetGameOnly(1);
     func_8009E0E8(o);
     func_8009D7A0(o, 0);
     o->m_54 = 1;
 }
 
 void func_8009D804(Obj70 *o) {
-    func_800A4244();
+    CardQuit();
     func_8009E0AC(o);
 }
 
 /* The demo's playback, each frame. */
 int func_8009D830(Obj70 *o) {
     if (o->m_54) {
-        o->m_08 = func_800A4614(0, &o->m_0C);
+        o->m_08 = CardUpdate(0, &o->m_0C);
         switch (o->m_00) {
         case 0:
             break;
@@ -454,8 +443,8 @@ int func_8009D830(Obj70 *o) {
                 o->m_54 = 0;
                 func_8009E0E8(o);
             }
-            if (func_800A44F8(0) == 0x12 && !o->m_16) {
-                func_800A42EC(0, o->m_3C, o->m_34, o->m_38);
+            if (CardState(0) == 0x12 && !o->m_16) {
+                CardRequestLoad(0, (char *)o->m_3C, o->m_34, o->m_38);
                 func_8009E0E8(o);
                 o->m_00 = 2;
                 func_8009D7A0(o, 5);
@@ -469,7 +458,7 @@ int func_8009D830(Obj70 *o) {
                 o->m_14 = 0;
                 o->m_54 = 0;
             }
-            if (func_800A44F8(0) == 0x12 && o->m_08 == 1) {
+            if (CardState(0) == 0x12 && o->m_08 == 1) {
                 o->m_14 = 1;
                 o->m_54 = 0;
             }
@@ -498,12 +487,12 @@ int func_8009D830(Obj70 *o) {
 /* The memory card load task, each frame: its state (m_00) stepped by the
  * card's last result (m_08). */
 void func_8009D9CC(Obj70 *o) {
-    o->m_08 = func_800A4614(0, &o->m_0C);
+    o->m_08 = CardUpdate(0, &o->m_0C);
     switch (o->m_00) {
     case 0:
         break;
     case 1:
-        if (func_800A44F8(0) == 0x12) {
+        if (CardState(0) == 0x12) {
             if ((u32)o->m_08 >= 2 && o->m_08 != 0x12) {
                 o->m_00 = 0;
             } else {
@@ -516,7 +505,7 @@ void func_8009D9CC(Obj70 *o) {
     case 4:
         if (*o->m_4C == 1) {
             func_8009E318(o, 5);
-            func_800A42EC(0, o->m_3C, o->m_34, o->m_38);
+            CardRequestLoad(0, (char *)o->m_3C, o->m_34, o->m_38);
             o->m_00 = 2;
             func_8009E24C(o);
             MENU70(o)->m_A94 |= 0x200;
@@ -527,7 +516,7 @@ void func_8009D9CC(Obj70 *o) {
         }
         break;
     case 2:
-        if (func_800A44F8(0) == 0x12 && o->m_08 == 1) {
+        if (CardState(0) == 0x12 && o->m_08 == 1) {
             o->m_00 = 19;
             o->m_10 = 0;
         }
@@ -558,13 +547,13 @@ void func_8009D9CC(Obj70 *o) {
         if (o->m_00 == 2) {
             if (o->m_04 >= 6) {
                 o->m_00 = 17;
-                func_800A45B4(0);
+                CardCancel(0);
                 o->m_10++;
                 func_8009E24C(o);
                 func_8009E318(o, 7);
                 MENU70(o)->m_A94 &= ~0x200;
             } else {
-                func_800A42EC(0, o->m_3C, o->m_34, o->m_38);
+                CardRequestLoad(0, (char *)o->m_3C, o->m_34, o->m_38);
                 o->m_04++;
             }
         } else {
@@ -596,7 +585,7 @@ void func_8009D9CC(Obj70 *o) {
                 func_8003CC9C(o->m_44, 1);
             }
         } else {
-            func_800A45B4(0);
+            CardCancel(0);
             o->m_00 = 15;
             func_8009E24C(o);
             func_8009E318(o, 1);
@@ -614,8 +603,8 @@ void func_8009D9CC(Obj70 *o) {
 void func_8009DDA8(Menu70 *m) {
     Obj70 *o = m->m_A80->m_60;
 
-    func_800A41BC();
-    func_800A4608(1);
+    CardInit();
+    CardSetGameOnly(1);
     func_8009E01C(o, D_800C9BFC, 0, D_800BC884, 0x15AC);
     func_8009E0E8(o);
 }
@@ -646,7 +635,7 @@ void func_8009DE0C(Menu70 *m) {
     }
     d->m_134 = 3;
     func_8009E0AC(o);
-    func_800A4244();
+    CardQuit();
 }
 
 void func_8009DF20(Menu70 *m) {
@@ -705,7 +694,7 @@ void func_8009E0E8(Obj70 *o) {
     o->m_16 = 0;
     *o->m_4C = 0;
     o->m_00 = 1;
-    func_800A4284(0);
+    CardRequestCheck(0);
     func_8009E24C(o);
     func_8009E164(o);
     func_8009E2FC(o);
@@ -968,14 +957,14 @@ void func_8009EAD0(Menu70 *m, int a) {
 /* The memory card task, each frame: its state (m_00) stepped by the card's
  * last result (m_08). */
 void func_8009EAEC(Obj70 *o) {
-    o->m_08 = func_800A4614(0, &o->m_0C);
+    o->m_08 = CardUpdate(0, &o->m_0C);
     switch (o->m_00) {
     case 0:
         break;
     case 1:
-        if (func_800A44F8(0) == 0x12) {
+        if (CardState(0) == 0x12) {
             if (o->m_08 == 14) {
-                if (func_800A44B4(0) >= 0x2000) {
+                if (CardFreeSpace(0) >= 0x2000) {
                     func_8009E318(o, 17);
                     func_8009E1A0(o);
                     o->m_00 = 5;
@@ -1004,12 +993,12 @@ void func_8009EAEC(Obj70 *o) {
         break;
     case 6:
         if (*o->m_4C == 1) {
-            func_800A442C(0, o->m_3C);
+            CardErase(0, (char *)o->m_3C);
         }
     case 5:
         if (*o->m_4C == 1) {
             func_8009E318(o, 11);
-            func_800A4384(0, o->m_3C, o->m_40, o->m_34, o->m_38);
+            CardRequestSave(0, (char *)o->m_3C, (char *)o->m_40, o->m_34, o->m_38);
             o->m_00 = 3;
             func_8009E24C(o);
             MENU70(o)->m_A94 |= 0x200;
@@ -1026,7 +1015,7 @@ void func_8009EAEC(Obj70 *o) {
         o->m_00 = 8;
         break;
     case 8:
-        func_800A444C(0);
+        CardRequestFormat(0);
         o->m_00 = 13;
         o->m_10 = 0;
         break;
@@ -1046,14 +1035,14 @@ void func_8009EAEC(Obj70 *o) {
             func_8009E318(o, 8);
         } else {
             func_8009E318(o, 11);
-            func_800A4384(0, o->m_3C, o->m_40, o->m_34, o->m_38);
+            CardRequestSave(0, (char *)o->m_3C, (char *)o->m_40, o->m_34, o->m_38);
             o->m_00 = 3;
             func_8009E24C(o);
             o->m_10 = 0;
         }
         break;
     case 3:
-        if (func_800A44F8(0) == 0x12 && o->m_08 == 1) {
+        if (CardState(0) == 0x12 && o->m_08 == 1) {
             o->m_00 = 20;
             o->m_10 = 0;
         }
@@ -1121,13 +1110,13 @@ void func_8009EAEC(Obj70 *o) {
             printf(D_800C9C84);
             if (o->m_04 >= 6) {
                 o->m_00 = 18;
-                func_800A45B4(0);
+                CardCancel(0);
                 o->m_10++;
                 func_8009E24C(o);
                 func_8009E318(o, 13);
                 MENU70(o)->m_A94 &= ~0x200;
             } else {
-                func_800A4384(0, o->m_3C, o->m_40, o->m_34, o->m_38);
+                CardRequestSave(0, (char *)o->m_3C, (char *)o->m_40, o->m_34, o->m_38);
                 o->m_04++;
             }
         } else {
@@ -1163,7 +1152,7 @@ void func_8009EAEC(Obj70 *o) {
             func_8009E318(o, 14);
             MENU70(o)->m_A94 &= ~0x200;
         } else {
-            func_800A45B4(0);
+            CardCancel(0);
             o->m_00 = 15;
             func_8009E24C(o);
             func_8009E318(o, 1);

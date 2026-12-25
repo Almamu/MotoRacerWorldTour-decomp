@@ -377,7 +377,7 @@ Workarounds in matched functions:
   chunk_67's `QuatRotate` (a quaternion rotating a vector, written as
   whole expressions), `func_8009B9B4` 0.43 against parked
   `func_80084720`, `func_8009E3C0` 0.40, `func_8009A0B0` 0.40,
-  `func_800A3A44` 0.37. No mirror (a real one is ~0.95); nothing ported.
+  `CardDirRead` 0.37. No mirror (a real one is ~0.95); nothing ported.
 
 ## Group 2ai, wave 4
 

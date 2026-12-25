@@ -266,7 +266,7 @@ tests. A second linker symbol, `D_800CBD58_far`, gives the font table its
   they address (`addiu %lo(T)`) small (`T[2]` of ints, `[8]` of bytes),
   the trick from chunk_49 and chunk_46. Nothing matched; the best results
   were `func_8009A0B0` (51 to 48, `D_800C9290`), `func_80085284` (212 to
-  209, `D_800C8B58`) and `func_800A4614` (826 to 820, `D_800B7BFC`).
+  209, `D_800C8B58`) and `CardUpdate` (826 to 820, `D_800B7BFC`).
   None of these was committed.
 
 ## Group 5, wave 7

@@ -5,6 +5,11 @@
  * (docs/matching/issue-28-langimg-chunk27.md). */
 
 #include "langimg/chunk27.h"
+#include "langimg/memcard.h"
+
+// memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
+// it, and its code differs with the header's array
+extern "C" void *gCardSlotsPtr asm("gCardSlots");
 
 extern "C" {
 // A class with its vtable at 0x34 (chunk_49's), and Cobjet's (at 0x50)
@@ -101,7 +106,6 @@ void func_80044D0C(Obj27 *o, int *a);
 void func_80046B78(Obj27 *o);
 void func_80046870(Obj27 *o, int f);
 void func_80046C40(Obj27 *o);
-int func_800A4264(void *p, char *a, char *b);
 Anim27 *func_800774E4(void *p);
 Anim27 *func_80074534(void *p);
 Anim27 *func_80076468(void *p);
@@ -197,7 +201,7 @@ int func_80046F2C(Obj27 *o, int *a) {
         o->m_C4[1] = (int)&D_800C56CC;
         o->m_CC[0] = (int)&D_800C56CC;
         o->m_CC[1] = (int)&D_800C56CC;
-        func_800A4264(&o->m_BC[1], D_800C5994, D_800C59A4);
+        CardSetup((CardIcon *)&o->m_BC[1], D_800C5994, D_800C59A4);
     }
     // In a loop of its own: the first object's references weigh more, and
     // it takes $s5 before the third (46 off to 38; the move to $s5 then
@@ -364,7 +368,7 @@ int func_80046F2C(Obj27 *o, int *a) {
     o->m_A4->m_160[7] = -1;
     o->m_A4->m_160[8] = -1;
     func_800A0884(&D_800D497C);
-    D_800D6098 = __builtin_new(0x46CC);
+    gCardSlotsPtr = __builtin_new(0x46CC);
     func_800AFB98(2);
     if (dbg) {
         if (D_800D49EC == 10) {
@@ -444,9 +448,9 @@ void func_800481E0(Obj27 *o) {
         __builtin_vec_delete(D_800C5868);
         D_800C5868 = 0;
     }
-    if (D_800D6098) {
-        __builtin_delete(D_800D6098);
-        D_800D6098 = 0;
+    if (gCardSlotsPtr) {
+        __builtin_delete(gCardSlotsPtr);
+        gCardSlotsPtr = 0;
     }
     if (o->m_A0) {
         __builtin_delete(o->m_A0);
