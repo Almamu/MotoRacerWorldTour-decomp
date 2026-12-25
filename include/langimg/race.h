@@ -97,17 +97,29 @@ struct RaceSettings {
 struct Race {
     int m_00; // flags
     int m_laps;
-    u8 m_08[8];
+    int m_08;
+    u8 m_0C[4];
     RaceSettings *m_10;
     u8 m_14[2];
     short m_16; // the entries racing
     u8 m_18[0x14];
-    int m_byPlace[5]; // the entries by place
-    int m_placeOf[5]; // the places by entry
-    u8 m_54[0x294];
+    int m_byPlace[5];     // the entries by place
+    int m_placeOf[5];     // the places by entry
+    u32 m_lapTimes[5][8]; // 0x54: each entry's (chunk_24)
+    u8 m_F4[0x1F4];
     RaceEntry m_entries[5];
-    u8 m_1DF0[0x4C];
+    int m_1DF0;
+    int m_1DF4;
+    u8 m_1DF8[0x10];
+    int m_1E08; // the race's kind (chunk_31)
+    u8 m_1E0C[8];
+    int m_1E14[2];
+    int m_1E1C[2];
+    s8 m_1E24[2]; // the bikes of mode 1 (chunk_31)
+    u8 m_1E26[0x16];
     void *m_1E3C;
+    u8 m_1E40[0x118];
+    void *m_1F58; // chunk_31's
 };
 // The race's module (mr3.h)
 struct CModuleMr3;

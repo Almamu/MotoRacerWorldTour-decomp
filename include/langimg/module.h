@@ -74,7 +74,7 @@ struct CModule {
 // known): it keeps its own copies of five globals (the models' among them)
 // and puts them back when it runs
 struct CModuleKeep : CModule {
-    u8 m_6C[4];
+    struct SeqSet *m_6C;            // its sequences (seq.h; chunks 32, 34, 36c)
     struct CobjetLinkedTable *m_70; // D_800C873C's (cobjet.h)
     int m_74;                       // D_800C4938's
     struct ModelTable *m_78;        // gModels' (cobjet.h)

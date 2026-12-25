@@ -26,7 +26,8 @@ struct Mr3Part {
 };
 
 struct CModuleMr3 : CModuleKeep {
-    u8 m_84[0x18];
+    int *m_84;
+    u8 m_88[0x14];
     u8 m_9C[4];
     void *m_A0; // func_80078244's (0x194 bytes): the screen's camera
     Scene *m_A4;
@@ -61,9 +62,12 @@ struct CModuleMr3 : CModuleKeep {
     Mr3Pair m_360[2];
     Race *m_race; // 0x378
     short *m_37C;
-    u8 m_380[4];
+    short m_380;
+    short m_382;
     int m_384, m_388, m_38C, m_390, m_394, m_398;
-    u8 m_39C[0x44];
+    u8 m_39C[0x1C];
+    void *m_3B8; // an array, by entry (chunk_32's Cam32)
+    u8 m_3BC[0x24];
     int m_3E0, m_3E4, m_3E8, m_3EC, m_3F0, m_3F4;
     int m_3F8[2];
     int m_400[2];
@@ -79,14 +83,17 @@ struct CModuleMr3 : CModuleKeep {
     int m_450;
     int m_454;
     int m_458, m_45C, m_460, m_464;
-    u8 m_468[0xC];
+    u8 m_468[8];
+    s8 m_470[2]; // the players' entries (chunk_17)
+    u8 m_472[2];
     int m_474[2];
     int m_47C;
     int m_480;
-    int m_484;
-    u8 m_488[0xC];
+    void *m_484;
+    u32 m_488[2]; // the players' flags (chunk_32's bit-fields)
+    int m_490;
     int m_494;
-    u8 m_498[4];
+    void *m_498;
     Frustum m_49C[2];
     Frustum m_7A4[3];
     u8 m_C30[0x2C]; // chunk_56's object
