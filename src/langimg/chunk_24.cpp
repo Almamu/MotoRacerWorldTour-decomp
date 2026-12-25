@@ -148,7 +148,7 @@ extern char D_800C5174[];
 
 int sprintf(char *buf, const char *fmt, ...);
 int func_800A0078(char *d, char *s);
-void func_8006F7D4(void);
+void SfxStopRace(void);
 Entry24 *func_800401FC(CModuleGameMenu *o, ScenePage *d, Entry24 *e, const char *s, ...);
 int func_80044AFC(void *p, int x);
 Entry24 *func_80040234(CModuleGameMenu *o, ScenePage *d, Entry24 *e, int x);
@@ -187,7 +187,7 @@ void func_8004185C(CModuleGameMenu *o, Race *r) {
     Result24 *res;
     int f;
 
-    func_8006F7D4();
+    SfxStopRace();
     D_800D11B0 = 0;
     o->m_13C = 3;
     if (func_80044AFC(o->m_A8, 0)) {
@@ -675,7 +675,7 @@ void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
     f &= ~4;
     f &= ~8;
     s->m_flags = f;
-    func_8006F7D4();
+    SfxStopRace();
     D_800D11B0 = 0;
     v = &o->m_vtable[24];
     ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
@@ -688,7 +688,7 @@ void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
 void func_80042FC0(CModuleGameMenu *o, char *name, int idx) {
     func_80042CF4(o, name, idx);
     o->m_13C = 1;
-    func_8006F7D4();
+    SfxStopRace();
 }
 
 /* As func_80042CF4, from outside: skipped within 2000 of the last one (unless forced) or while busy. */

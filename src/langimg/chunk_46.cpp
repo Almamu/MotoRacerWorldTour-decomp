@@ -3,59 +3,12 @@
 #include "langimg/timer.h"
 #include "langimg/sfx.h"
 #include "langimg/scenesound.h"
+#include "langimg/bikesound.h"
 
 /* The sound entries' classes and their manager (docs/matching/issue-47-langimg-chunk46.md) */
 
 extern "C" {
-struct VtEntry46 {
-    short m_delta;
-    short m_index;
-    void (*m_func)(void *self);
-};
-// A sound: its vtable at 0x0C
-struct Snd46 {
-    int m_00;
-    int m_04; // a voice, or -1
-    u8 m_08;
-    u8 m_09;
-    u8 m_0A[2];
-    VtEntry46 *m_0C;
-};
-// The entries' two kinds of sound
-struct SndA46 : Snd46 {
-    int m_10[5];
-    int m_24; // when the idle sound started
-    u8 m_28;
-    s8 m_29; // in the air last time
-    short m_2A;
-    int m_2C;
-    int m_30; // the idle sound's length
-    int m_34;
-    s8 m_38[6]; // the sample lists' next
-    u8 m_3E[2];
-};
-struct SndB46 : Snd46 {
-    int m_10[4];
-    int m_20;
-    int m_24;
-    int m_28;
-    int m_2C;
-};
-// An entry (124 bytes, chunk_47's Ent47): two sounds
-struct Ent46 {
-    SndA46 m_00;
-    SndB46 m_40;
-    u8 m_70;
-    u8 m_71[7];
-    int m_78;
-};
 
-extern u8 D_800C8428[]; // Snd46's vtable
-void func_8006E9DC(SndA46 *s);
-void func_8006E328(SndB46 *s);
-void func_8006E378(SndB46 *s);
-void func_8006EA88(SndA46 *s);
-void func_8006E3C8(SndB46 *s);
 // What a bike's sounds read
 struct Ride46 {
     u8 m_00[0x59];
@@ -89,17 +42,8 @@ struct Bike46 {
 };
 extern short D_800C8330[], D_800C8340[], D_800C8350[];
 int func_80063A30(Ride46 *r);
-void func_8006E144(Snd46 *s, Bike46 *b);
+void BikeSoundUpdate(BikeSound *s, Bike46 *b);
 int func_800B6318(void); // rand
-void func_8006F21C(Ent46 *e);
-
-Snd46 *func_8006E054(Snd46 *s);
-void func_8006E088(Snd46 *s);
-void func_8006E0C0(Snd46 *s);
-void func_8006E0FC(Snd46 *s);
-void func_8006EA48(Snd46 *s);
-void func_8006F1E0(Ent46 *e);
-void func_8006F270(Ent46 *e);
 }
 
 static inline void VecZero46(Vector3 *v) {
@@ -519,25 +463,25 @@ void SceneSoundStop(Cobjet *a) {
     SceneSoundsFree(gSceneSounds, a);
 }
 
-Snd46 *func_8006E054(Snd46 *s) {
-    s->m_0C = (VtEntry46 *)D_800C8428;
-    func_8006E088(s);
+BikeSound *BikeSoundInit(BikeSound *s) {
+    s->m_0C = (BikeSoundVtEntry *)gBikeSoundVtable;
+    BikeSoundSetup(s);
     return s;
 }
 
-void func_8006E088(Snd46 *s) {
+void BikeSoundSetup(BikeSound *s) {
     s->m_04 = -1;
     VCALL46(s, 2);
 }
 
-void func_8006E0C0(Snd46 *s) {
+void BikeSoundReset(BikeSound *s) {
     s->m_00 = 0;
     s->m_09 = 0;
     s->m_08 = 0;
     VCALL46(s, 3);
 }
 
-void func_8006E0FC(Snd46 *s) {
+void BikeSoundStop(BikeSound *s) {
     if (s->m_04 != -1) {
         func_80014B74(&gSndWorld, s->m_04);
         s->m_04 = -1;
@@ -555,7 +499,7 @@ void func_8006E0FC(Snd46 *s) {
 // $a1 (the original's $a1 and $v1).
 extern SfxWorld gSndWorldB asm("gSndWorld");
 /* The engine's sound: by the gear, its volume from the speed. */
-void func_8006E144(Snd46 *s, Bike46 *b) {
+void BikeSoundUpdate(BikeSound *s, Bike46 *b) {
     Ride46 *r = b->m_30;
     short *t;
     int k;
@@ -612,11 +556,11 @@ void func_8006E144(Snd46 *s, Bike46 *b) {
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006E144);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", BikeSoundUpdate);
 #endif
 
-void func_8006E328(SndB46 *s) {
-    func_8006E088(s);
+void BikeSoundBSetup(BikeSoundB *s) {
+    BikeSoundSetup(s);
     s->m_10[0] = -1;
     s->m_10[1] = -1;
     s->m_10[2] = -1;
@@ -624,8 +568,8 @@ void func_8006E328(SndB46 *s) {
     VCALL46(s, 2);
 }
 
-void func_8006E378(SndB46 *s) {
-    func_8006E0C0(s);
+void BikeSoundBReset(BikeSoundB *s) {
+    BikeSoundReset(s);
     s->m_20 = 1;
     s->m_24 = 0;
     s->m_28 = 0;
@@ -633,8 +577,8 @@ void func_8006E378(SndB46 *s) {
     VCALL46(s, 3);
 }
 
-void func_8006E3C8(SndB46 *s) {
-    func_8006E0FC(s);
+void BikeSoundBStop(BikeSoundB *s) {
+    BikeSoundStop(s);
     StopVoice46(&s->m_10[0]);
     StopVoice46(&s->m_10[1]);
     StopVoice46(&s->m_10[2]);
@@ -643,7 +587,7 @@ void func_8006E3C8(SndB46 *s) {
 
 extern "C" {
 extern short D_800C8368[]; // the gears' sounds
-void func_8006E474(SndB46 *s, Bike46 *b);
+void BikeSoundBUpdate(BikeSoundB *s, Bike46 *b);
 }
 
 // An engine speed's curve: linear, then squared from 0xB33
@@ -664,7 +608,7 @@ static inline int Rand46(int n) {
 /* The second kind's sound: the engine's (from the base's), its pitch and volume from the
  * engine's speed against the gear's, a rumble toggled at random, and the skid's by the
  * wheel's slip. */
-void func_8006E474(SndB46 *s, Bike46 *b) {
+void BikeSoundBUpdate(BikeSoundB *s, Bike46 *b) {
     Ride46 *r;
     int rpm;
     int sp;
@@ -676,7 +620,7 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
     int lin;
     int e; // the curved engine speed again, for the comparisons (the original's copy in $a2)
 
-    func_8006E144(s, b);
+    BikeSoundUpdate(s, b);
     r = b->m_30;
     rpm = r->m_132;
     sp = r->m_110;
@@ -827,11 +771,11 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", func_8006E474);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_46", BikeSoundBUpdate);
 #endif
 
-void func_8006E9DC(SndA46 *s) {
-    func_8006E088(s);
+void BikeSoundASetup(BikeSoundA *s) {
+    BikeSoundSetup(s);
     s->m_10[0] = -1;
     s->m_10[1] = -1;
     s->m_10[2] = -1;
@@ -850,13 +794,13 @@ void func_8006E9DC(SndA46 *s) {
     s->m_38[5] = 0;
 }
 
-void func_8006EA48(Snd46 *s) {
-    func_8006E0C0(s);
+void BikeSoundAReset(BikeSound *s) {
+    BikeSoundReset(s);
     VCALL46(s, 3);
 }
 
-void func_8006EA88(SndA46 *s) {
-    func_8006E0FC(s);
+void BikeSoundAStop(BikeSoundA *s) {
+    BikeSoundStop(s);
     StopVoice46(&s->m_10[0]);
     StopVoice46(&s->m_10[1]);
     StopVoice46(&s->m_10[2]);
@@ -883,7 +827,7 @@ extern int D_800D5F34;
 // The sets by mode and bike (Set46 [4][2]), declared 8 bytes long: GCC takes it for -G8 small
 // data and so loads its address after the bike's index, as the original does
 extern u8 D_800C81B0[8];
-void func_8006EB54(SndA46 *s, Bike46 *b);
+void BikeSoundAUpdate(BikeSoundA *s, Bike46 *b);
 }
 
 // A list's next sample (-1 when empty), the index stepped round
@@ -905,7 +849,7 @@ static inline int Next46(Smp46 *l, s8 *ix) {
 
 /* The first kind's sound: the engine's (from the base's), a landing's, the engine's samples by
  * gear and speed, the skid's and the idle's. */
-void func_8006EB54(SndA46 *s, Bike46 *b) {
+void BikeSoundAUpdate(BikeSoundA *s, Bike46 *b) {
     Ride46 *r;
     int air, c149, rpm, sp, shift, bk, eng;
     int idle, run, skid;
@@ -913,7 +857,7 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
     Set46 *set;
     int k;
 
-    func_8006E144(s, b);
+    BikeSoundUpdate(s, b);
     r = b->m_30;
     {
         s8 g1 = r->m_12D;
@@ -1090,23 +1034,23 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
     s->m_2C = q.vy;
 }
 
-void func_8006F1E0(Ent46 *e) {
-    func_8006E9DC(&e->m_00);
-    func_8006E328(&e->m_40);
+void BikeSoundsSetup(BikeSounds *e) {
+    BikeSoundASetup(&e->m_00);
+    BikeSoundBSetup(&e->m_40);
     e->m_70 = 1;
     e->m_78 = -1;
 }
 
-void func_8006F21C(Ent46 *e) {
-    func_8006EA88(&e->m_00);
-    func_8006E3C8(&e->m_40);
+void BikeSoundsStop(BikeSounds *e) {
+    BikeSoundAStop(&e->m_00);
+    BikeSoundBStop(&e->m_40);
     if (e->m_78 != -1) {
         func_80014B74(&gSndWorld, e->m_78);
         e->m_78 = -1;
     }
 }
 
-void func_8006F270(Ent46 *e) {
-    func_8006EA48(&e->m_00);
-    func_8006E378(&e->m_40);
+void BikeSoundsReset(BikeSounds *e) {
+    BikeSoundAReset(&e->m_00);
+    BikeSoundBReset(&e->m_40);
 }

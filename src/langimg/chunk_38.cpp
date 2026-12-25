@@ -133,7 +133,7 @@ void func_8005DB70(CModuleMr3 *o, int i);
 void func_80064AA0(CobjetMotoHumain *m, CModuleMr3 *o, struct RaceEntry *b, int k);
 void func_800614C0(CModuleMr3 *o, int i);
 void func_80061510(CModuleMr3 *o, CobjetMotoHumain *g);
-void func_8006F824(int i, struct RaceEntry *b);
+void SfxBikeSetup(int i, struct RaceEntry *b);
 void func_800542A4(CModuleMr3 *o);
 void func_8005C648(CModuleMr3 *o);
 void func_80051060(struct RaceEntry *b, CModuleMr3 *o);
@@ -415,7 +415,7 @@ int func_8005D15C(CModuleMr3 *o, Arg38 *c) {
     }
     for (i = 0; i < 5; i++) {
         do {
-            func_8006F824(i, &o->m_race->m_entries[i]);
+            SfxBikeSetup(i, &o->m_race->m_entries[i]);
         } while (0);
     }
     func_800542A4(o);

@@ -5,6 +5,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/sfx.h"
 #include "langimg/replay.h"
+#include "langimg/bikesound.h"
 #include "cdaudio.h"
 
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
@@ -37,19 +38,6 @@ struct Node47 {
     Node47 *m_00;
     int m_04;
 };
-// The 124-byte entries at D_800CB5E0
-struct Ent47 {
-    u8 m_00[0xC];
-    void *m_0C; // the first part's vtable
-    u8 m_10[0x30];
-    u8 m_40[0xC]; // the second part
-    void *m_4C;   // its vtable
-    u8 m_50[0x20];
-    u8 m_70; // last frame's flags at the model's 0x158
-    u8 m_71[7];
-    int m_78; // the voice playing, or -1
-};
-
 // A position, an angle (12 bits) and a length
 struct Ang47 {
     int m_00;
@@ -118,14 +106,11 @@ extern int D_800C838C;
 extern short D_800D2EC4[];
 extern s8 D_800C7F2D;
 extern s8 D_800C8388;
-extern int D_800CB5E0; // the five entries (built with la)
-#define ENTS47 ((Ent47 *)&D_800CB5E0)
+#define ENTS47 ((BikeSounds *)&gBikeSoundsSmall)
 int func_80096900(void *p);
 void func_80096918(void *p, int a);
-void func_8006F7D4(void);
+void SfxStopRace(void);
 void SceneSoundSetupAll(void);
-void func_8006F1E0(Ent47 *e);
-void func_8006F270(Ent47 *e);
 int func_80096884(void *c);
 void func_8009682C(void *c);
 void func_8009674C(void *c, int a, int b, int d, int e, int f);
@@ -133,33 +118,28 @@ void func_800966DC(void *c);
 void SceneSoundStopAll(void);
 void __builtin_delete(void *p);
 
-void func_8006F7D4(void);
+void SfxStopRace(void);
 int func_80070CCC(Ang47 *a, Pos47 *p);
 void func_80070D54(Ang47 *a, int *out);
 void func_80070C10(Ang47 *a, Pos47 *f, Pos47 *b);
-void func_8006F88C(int i, u8 *x, int d);
+void SfxBikeUpdate(int i, u8 *x, int d);
 void func_80096C14(void *d, void *s);
-void func_8006F21C(Ent47 *e);
 // The bit stream at an object's 0x08: a bit written or read, then a value
 // in one of the widths listed (the list ends 0x20, -1)
 void func_80096ACC(void *s, int n, int bit);
 void func_80096CA8(void *s, int v, ...);
 int func_80096B74(void *s, int n);
 int func_80096D84(void *s, ...);
-void func_8006E054(void *p);
-extern int D_800CB5DC;
-extern int D_800C83D8; // the entries' two vtables (built with la)
-extern int D_800C8400;
-void func_8006F29C(Ent47 *e, Bk47 *b);
+void BikeSoundsUpdate(BikeSounds *e, Bk47 *b);
 extern s8 D_800C7F2C;
 extern s8 D_800C7F2E;
 int func_80063A30(Mdl47 *m);
-void func_8006E474(void *s, Bk47 *b);
-void func_8006EB54(Ent47 *e, Bk47 *b);
+void BikeSoundBUpdate(void *s, Bk47 *b);
+void BikeSoundAUpdate(BikeSounds *e, Bk47 *b);
 
-void func_8006F7A0(void);
-void func_8006F824(int i);
-void func_8006F858(int i, void *x);
+void SfxRestartRace(void);
+void SfxBikeSetup(int i);
+void SfxBikeReset(int i, void *x);
 void func_8006FE5C(int *p);
 Elem47 *func_80070D98(List47 *l, int i);
 Elem47 *func_80070DB0(List47 *l);
@@ -242,7 +222,7 @@ static inline void Play47(SfxWorld *w, int id) {
 
 /* A bike's sounds each frame: the listener, the engine, the bumps, the
  * skids and the wind. */
-void func_8006F29C(Ent47 *e, Bk47 *b) {
+void BikeSoundsUpdate(BikeSounds *e, Bk47 *b) {
     SfxWorld *w = &gSndWorld;
     Mdl47 *m;
     int k;
@@ -270,12 +250,12 @@ void func_8006F29C(Ent47 *e, Bk47 *b) {
         if (hard) {
             gSndWorld.m_03 = 1;
         }
-        func_8006E474(e->m_40, b);
+        BikeSoundBUpdate(&e->m_40, b);
     } else {
         if (D_800C7F2E) {
             gSndWorld.m_03 = 1;
         }
-        func_8006EB54(e, b);
+        BikeSoundAUpdate(e, b);
     }
     m = b->m_30;
     if (m->m_59) {
@@ -386,31 +366,31 @@ done:
     gSndWorld.m_03 = 0;
 }
 
-void func_8006F7A0(void) {
-    func_8006F7D4();
+void SfxRestartRace(void) {
+    SfxStopRace();
     func_800145A8(&gSndWorld);
     SceneSoundSetupAll();
 }
 
-void func_8006F7D4(void) {
+void SfxStopRace(void) {
     u32 i;
 
     for (i = 0; i < 5; i++) {
-        func_8006F270(ENTS47 + i);
+        BikeSoundsReset(ENTS47 + i);
     }
     SceneSoundStopAll();
 }
 
-void func_8006F824(int i) {
-    func_8006F1E0(&ENTS47[i]);
+void SfxBikeSetup(int i) {
+    BikeSoundsSetup(&ENTS47[i]);
 }
 
-void func_8006F858(int i, void *x) {
+void SfxBikeReset(int i, void *x) {
     // x goes on in $a1 untouched
-    ((void (*)(Ent47 *, void *))func_8006F270)(&ENTS47[i], x);
+    ((void (*)(BikeSounds *, void *))BikeSoundsReset)(&ENTS47[i], x);
 }
 
-void func_8006F88C(int i, u8 *x, int d) {
+void SfxBikeUpdate(int i, u8 *x, int d) {
     int v = 0x40;
 
     if (D_800C7F2D) {
@@ -418,12 +398,12 @@ void func_8006F88C(int i, u8 *x, int d) {
     }
     D_800D2EC4[0] = v;
     if (((s8 *)x)[0x185]) {
-        func_8006F858(i, x);
+        SfxBikeReset(i, x);
     }
     if (d <= 0x95FFF && !D_800C8388) {
-        func_8006F29C(&ENTS47[i], (Bk47 *)x);
+        BikeSoundsUpdate(&ENTS47[i], (Bk47 *)x);
     } else {
-        func_8006F21C(&ENTS47[i]);
+        BikeSoundsStop(&ENTS47[i]);
     }
 }
 
@@ -498,7 +478,7 @@ void SfxStaticFini(void) {
  * arrays' elements have empty constructors), then the five entries. */
 void SfxStaticInit(void) {
     int i;
-    Ent47 *e;
+    BikeSounds *e;
 
     if (++gSndWorldUsers == 1) {
         SfxWorld *w = &gSndWorld;
@@ -517,15 +497,15 @@ void SfxStaticInit(void) {
         } while (--k != -1);
         func_80013CFC(w);
     }
-    if (++D_800CB5DC == 1) {
+    if (++gBikeSoundsUsers == 1) {
         e = ENTS47;
         i = 4;
         do {
-            func_8006E054(e);
-            e->m_0C = &D_800C83D8;
-            func_8006E054(e->m_40);
-            e->m_4C = &D_800C8400;
-            func_8006F1E0(e);
+            BikeSoundInit(&e->m_00);
+            e->m_00.m_0C = (BikeSoundVtEntry *)&gBikeSoundAVtableSmall;
+            BikeSoundInit(&e->m_40);
+            e->m_40.m_0C = (BikeSoundVtEntry *)&gBikeSoundBVtableSmall;
+            BikeSoundsSetup(e);
             e++;
         } while (--i != -1);
     }

@@ -198,11 +198,11 @@ extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as 
 void func_8005108C(RaceEntry *b, int a);
 void SfxSetListener(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
 void SceneSoundUpdate(int i, Obj35 *o);
-void func_8006F88C(int i, RaceEntry *b, int d);
+void SfxBikeUpdate(int i, RaceEntry *b, int d);
 void func_80057D14(Own35 *o, int all);
 void ReplayPathRewind(void *a);
 void ReplayPathClear(void *a);
-void func_8006F7A0(void *a);
+void SfxRestartRace(void *a);
 extern int D_800CB3C4;
 extern int gGameTrack;
 extern void *D_800C89FC;
@@ -497,7 +497,7 @@ int func_80057B18(Own35 *o) {
 }
 
 void func_80057CF4(void *a) {
-    func_8006F7A0(a);
+    SfxRestartRace(a);
 }
 
 static inline void SetVec35(Vector3 *v, int x, int y, int z) {
@@ -557,7 +557,7 @@ void func_80057D14(Own35 *o, int all) {
                     VecSubTo(&w, &BIKE35(p)->m_64, &pos);
                     d = VecLength(&w);
                     if (n == 1 || (n == 2 && i == j)) {
-                        func_8006F88C(j, p, d);
+                        SfxBikeUpdate(j, p, d);
                     }
                 }
             }

@@ -637,7 +637,7 @@ the racer `gFrustum`; as `char gFrustum[]` the slot took its `lui`, as
 
 A split address's high half is a value to CSE like any other: across a
 call in one extended block it can end in a saved register. chunk_46's
-`func_8006E144` passes the voices' bank `gSndWorld` to four calls; GCC
+`BikeSoundUpdate` passes the voices' bank `gSndWorld` to four calls; GCC
 kept the first one's `lui` in `$s1` for the later ones, which pushed every
 saved register one along (the original builds the address again for each
 call, or once in the block where two calls share it). A second name for
@@ -1812,7 +1812,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   operation as a variable at expansion: a local set before
   (`lin = 0xB33;`) or an inline's parameter (`Rand46(500)` returning
   `rand() % n`). CSE propagates the constant afterwards, but a `mult` or
-  `div` already expanded stays (chunk_46's `func_8006E474`).
+  `div` already expanded stays (chunk_46's `BikeSoundBUpdate`).
 - **A constant fold can't reassociate: an inline call returning it.**
   `(b << 16) | ((g << 8) | 0x64000000) | r` is folded at the tree level
   into one that ors the constant into `b << 16` first; the original ors
@@ -1832,7 +1832,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   `func_800806D4`: 319 off to 66). As a macro (fold sees the constant)
   or with `z < len`, it didn't.
 - **A load the original never uses.** A `lw` whose register is
-  overwritten before any use (chunk_46's `func_8006EB54` reads the bike's
+  overwritten before any use (chunk_46's `BikeSoundAUpdate` reads the bike's
   speed and drops it) survives when its value fed something removed only
   after life analysis: `sp = r->m_110; if (sp < 0) sp = 0;` with `sp` never
   used again kept the load where a plain unused read was deleted.
@@ -1987,7 +1987,7 @@ symbols it is told about. A cast pointer gives the same order but loses
 with this; `[3]` or `[16]` stays at 8. A table too big for that (an array of
 structs) is declared as 8 bytes of `u8` and indexed through a cast to its
 real type (`&((Set46(*)[2])D_800C81B0)[k][bk]`): chunk_46's
-`func_8006EB54`, 16 off to 3. The same declaration also keeps a table's
+`BikeSoundAUpdate`, 16 off to 3. The same declaration also keeps a table's
 whole address in one saved register for two uses (`lui $s5; addiu $s5`
 after a join, then `addu $v0, $v0, $s5` twice), where the full-size array
 gave a `lui` in each branch's delay slot and an `addiu` at each use:
@@ -2820,7 +2820,7 @@ as its own statement each tie a different pair (chunk_63's
   gSfxVolumes;`) and indexing by bytes (`*(short *)((u8 *)&gSfxVolumes +
   (i << 1))`). The same scalar declarations put two vtables' and an
   array's addresses in the registers the original loads them into
-  (`func_8006F7D4`, `SfxStaticInit`). chunk_37's tables too:
+  (`SfxStopRace`, `SfxStaticInit`). chunk_37's tables too:
   `(&D_800D5F70)[n++]` (`func_8005B788`), and, in a product, only by
   bytes after the other factor: `o->m_3C4.pad * *(int *)((u8
   *)&D_800CB400 + (i << 2))` (`func_8005C128`).

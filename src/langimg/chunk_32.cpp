@@ -267,7 +267,7 @@ void func_8005C0E4(CModuleMr3 *o);
 void func_80067650(Body32 *a, Body32 *b, CModuleMr3 *o);
 int HudListHasId(void *c, int id);
 void SfxPlay(int a, int b);
-void func_8006F7D4(void);
+void SfxStopRace(void);
 void func_80077BE4(int img, int a, int x, int y);
 void func_80080040(int font, char *s, int x, int y, short *h);
 void func_80080F8C(void);
@@ -532,7 +532,7 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
                         r = 1;
                         ((Ent32 *)o->m_43C[0])->m_15C = 6;
                         o->m_382 = 0;
-                        func_8006F7D4();
+                        SfxStopRace();
                     }
                 }
                 break;
@@ -641,7 +641,7 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             if (p->m_04 < 0) {
                 done = 1;
                 o->m_382 = -1;
-                func_8006F7D4();
+                SfxStopRace();
             }
             break;
         case 0:

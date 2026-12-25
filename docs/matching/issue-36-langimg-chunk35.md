@@ -1,7 +1,7 @@
 # The game's chunk_35: the race's restart, collisions and camera (#36)
 
 More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
-- a call passed through to `func_8006F7A0` (`func_80057CF4`);
+- a call passed through to `SfxRestartRace` (`func_80057CF4`);
 - two bikes' models passed to chunk_12's `MotoSlipstream` when they're
   within 0x31000, the one whose model has its value at 0x59 set first
   (`func_80058364`);
