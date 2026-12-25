@@ -722,7 +722,8 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001ABBC);
 #endif
 
 #ifdef NON_MATCHING
-/* Scheduling and registers (20 off, 13 aligned; 28 off, 23 aligned before group 1x's greedy sweep): the operands loaded in another order
+/* Scheduling and registers (20 off, 11 aligned; 28 off, 23 aligned before group 1x's greedy sweep;
+ * a->vz in a local the permuter's find, group 1af): the operands loaded in another order
  * and d stored after the result */
 /* The distances of a and b from a plane (its angle in the low 12 bits,
  * its distance in the high 16), through the GTE; whether they're on
@@ -735,13 +736,15 @@ int func_8001ACE4(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
     int da;
     int db;
     int r;
+    int az;
 
     do {
         GTE_SET_V0((u32)sc >> 16, sc);
     } while (0);
     GTE_SET_BK(dist, zero, dist);
     do {
-        GTE_SET_LIGHT(*(int *)a, (u16)a->vz, zero, *(int *)b, (int)b->vz);
+        az = (u16)a->vz;
+        GTE_SET_LIGHT(*(int *)a, az, zero, *(int *)b, (int)b->vz);
     } while (0);
     GTE_MVMVA_LV0TR();
     GTE_GET_MAC13(da, db);

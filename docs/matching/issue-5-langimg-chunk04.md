@@ -590,3 +590,16 @@ stores or loads with no call between them).
 - `func_8001ABBC` and `func_8001B350`: no lead from #704 (tried in 1ab),
   #706, #716, #717 or #722 applies (no division, no constant GTE input;
   `func_8001B350`'s 7 left are the prologue's saves).
+
+## Group 1af: `func_8001ACE4` (13 to 11 aligned, the permuter)
+
+The permuter (`-j1`, score 840 to 635): `a->vz`'s zero-extended half read
+into a variable of its own just before `GTE_SET_LIGHT`, inside its `do`
+(`az = (u16)a->vz;`), 13 to 11 aligned. Its other finds there (`db ^ da`
+for `da ^ db`, the xor in `r` before the shift, a dead `p = ` inside
+`GTE_SET_V0`'s operand) are 13-14 aligned and dropped.
+A second run from that base (22 min, 635 to 260) only found invalid
+candidates: `GTE_GET_MAC13` into a copy of the uninitialised `da` (so
+`d[0]` stores garbage), or `GTE_MVMVA_LV0TR` moved after the reads. The
+valid parts (`b->vz` read into a `short` before the `do`, `a` through a
+copy) are 16 aligned.
