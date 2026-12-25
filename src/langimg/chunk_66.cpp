@@ -11,17 +11,11 @@
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
 #include "langimg/bitstream.h"
+#include "langimg/plane.h"
 
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
 extern "C" {
-// A plane: its normal, and its distance with the normal's side in the top bit
-struct Plane66 {
-    Vector3 *m_n;
-    int m_d : 31;
-    int m_flip : 1;
-};
-
 #define VCALLV1(o, i, a) \
     (((void (*)(void *, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a))
 
@@ -31,19 +25,11 @@ struct Ent66 {
     int m_id;
 };
 
-// Two words cleared
-struct Pair66 {
-    int m_00, m_04;
-};
-
-Pair66 *func_80096E7C(Pair66 *p);
-
 extern void *D_800C8D94;
 extern Ent66 *D_800CBE80;
 extern char *D_800CBE84; // the entries' data
 extern int D_800CBE88;
 extern int gSinCosTable[]; // sines and cosines by angle, two shorts each
-void func_80096EC8(Plane66 *p, Vector3 *v);
 
 // A named item of a list
 struct Item66 {
@@ -97,7 +83,6 @@ struct Rec66 {
 
 extern Game66 *gRace;
 int func_80096538(int pos, u32 *buf, int n);
-int func_80096F8C(Plane66 *p, Vector3 *v);
 void func_800AC0B0(void *a, void *b);
 void *func_800B5730(void *p, int size);
 int func_80096290(char *name);
@@ -117,7 +102,6 @@ struct Root66 {
 extern const char D_800B7940[];
 void *memcpy(void *d, const void *s, unsigned int n);
 int func_800963E8(void);
-int func_8009707C(Plane66 *p, Vector3 *v);
 int func_800955C4(List66 *l, char *name);
 Rec66 *WorldSetAnchor(int i, Rec66 *recs);
 
@@ -132,7 +116,6 @@ int func_800963BC(void);
 extern short gTanTable[];
 long ratan2(long y, long x);
 int func_80096508(void);
-void func_80096E8C(Plane66 *p, Vector3 *n, Vector3 *v);
 Ent66 *func_80096240(int id);
 void func_80096E28(short *a, Vector3 *v, int s);
 struct VPos66;
@@ -1247,14 +1230,15 @@ void func_80096E28(short *a, Vector3 *v, int s) {
     v->vz = (t << 18) >> (30 - s);
 }
 
-Pair66 *func_80096E7C(Pair66 *p) {
-    p->m_00 = 0;
-    p->m_04 = 0;
+Plane *PlaneInit(Plane *p) {
+    p->m_n = 0;
+    p->m_d = 0;
+    p->m_flip = 0;
     return p;
 }
 
 /* The plane through v with the normal n. */
-void func_80096E8C(Plane66 *p, Vector3 *n, Vector3 *v) {
+void PlaneSet(Plane *p, Vector3 *n, Vector3 *v) {
     Vector3 *d = p->m_n;
     int x = n->vx;
     int y = n->vy;
@@ -1263,11 +1247,11 @@ void func_80096E8C(Plane66 *p, Vector3 *n, Vector3 *v) {
     d->vx = x;
     d->vy = y;
     d->vz = z;
-    func_80096EC8(p, v);
+    PlaneSetPoint(p, v);
 }
 
 /* The plane's distance set from a point on it. */
-void func_80096EC8(Plane66 *p, Vector3 *v) {
+void PlaneSetPoint(Plane *p, Vector3 *v) {
     int x = MULSHIFT(p->m_n->vx, v->vx, 26);
     int y = MULSHIFT(p->m_n->vy, v->vy, 26);
     int z = MULSHIFT(p->m_n->vz, v->vz, 26);
@@ -1277,7 +1261,7 @@ void func_80096EC8(Plane66 *p, Vector3 *v) {
 }
 
 /* A point's distance from a plane, on x and z only. */
-int func_80096F8C(Plane66 *p, Vector3 *v) {
+int PlaneDistXZ(Plane *p, Vector3 *v) {
     int d;
 
     if (p->m_flip) {
@@ -1291,7 +1275,7 @@ int func_80096F8C(Plane66 *p, Vector3 *v) {
 }
 
 /* A point's distance from a plane. */
-int func_8009707C(Plane66 *p, Vector3 *v) {
+int PlaneDist(Plane *p, Vector3 *v) {
     int vx = v->vx;
     int vy = v->vy;
     int vz = v->vz;

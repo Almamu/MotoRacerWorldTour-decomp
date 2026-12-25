@@ -1195,6 +1195,14 @@ BitStreamCopy = 0x80096C14; // type:func
 BitStreamWriteVar = 0x80096CA8; // type:func
 BitStreamReadVar = 0x80096D84; // type:func
 
+// The planes (chunk_66, include/langimg/plane.h): a normal and a distance, and
+// a point's distance from them. Plain names: no class is known
+PlaneInit = 0x80096E7C; // type:func
+PlaneSet = 0x80096E8C; // type:func
+PlaneSetPoint = 0x80096EC8; // type:func
+PlaneDistXZ = 0x80096F8C; // type:func
+PlaneDist = 0x8009707C; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

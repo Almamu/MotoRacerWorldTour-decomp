@@ -40,10 +40,8 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
 void func_8001F67C(Particles *p);
 
 extern int gGameTrack;
-int func_8009707C(FrustumPlane *plane, Vector3 *v);
 void FrustumScanSpan(Frustum *r, int *xa, int sa, int *xb, int sb, struct Span06 *s);
-void func_80096E7C(FrustumPlane *p); // its constructor
-extern short gSinCosTable[][2];      // sines and cosines by angle (4.12)
+extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_8001F10C(Particles *p);
 }
 
@@ -57,7 +55,7 @@ static inline void VecSet(Vector3 *v, int x, int y, int z) {
  * its frame from the angle m_150. */
 void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e, int f, int g,
                   int h) {
-    FrustumPlane *p, *q;
+    Plane *p, *q;
     int i, j;
 
     r->m_farMax = a << 12;
@@ -82,10 +80,10 @@ void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e,
     r->m_20 = g;
     r->m_24 = h;
     FrustumClearCells(r);
-    q = p = new FrustumPlane[3];
+    q = p = new Plane[3];
     i = 2;
     do {
-        func_80096E7C(q);
+        PlaneInit(q);
         q++;
     } while (--i != -1);
     r->m_planes = p;
@@ -131,7 +129,7 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
     Vector3 p;
     Vector3 a, b, c, d, e, f, g, h, t, k;
     volatile int u; // never used: its 4 bytes come before the spill slot, as in the original
-    FrustumPlane *pl;
+    Plane *pl;
     int i;
     int w, s, x;
 
@@ -204,7 +202,7 @@ int FrustumContains(Frustum *r, Vector3 *v, int lo, int hi, int *depth) {
     int i;
 
     for (i = 0; i < 3; i++) {
-        int d = func_8009707C(&r->m_planes[i], v);
+        int d = PlaneDist(&r->m_planes[i], v);
 
         if (lo < d) {
             ok = 0;

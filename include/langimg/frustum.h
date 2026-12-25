@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/camera.h"
+#include "langimg/plane.h"
 
 /* The view frustum (chunks 05-06): three planes from the far distance and
  * the field of view, set on a camera's lens, which culls spheres and points
@@ -11,13 +12,6 @@
  * FrustumStaticInit. Plain names: no class is known. */
 
 extern "C" {
-
-// One of its planes: its normal (4.12... << 2) and distance
-struct FrustumPlane {
-    Vector3 *m_n;
-    long m_d : 31;
-    unsigned m_flag : 1;
-};
 
 // 0x184 bytes
 struct Frustum {
@@ -40,8 +34,8 @@ struct Frustum {
     Vector3 m_70;
     Vector3 m_7C;
     Vector3 m_88;
-    Vector3 m_normals[3];   // 0x94: the planes' normals
-    FrustumPlane *m_planes; // 0xB8: 3 planes
+    Vector3 m_normals[3]; // 0x94: the planes' normals
+    Plane *m_planes;      // 0xB8: 3 planes
     u8 m_BC[4];
     Vector3 m_C0;
     Vector3 m_outline[9]; // 0xCC: an outline on the ground (x, z)

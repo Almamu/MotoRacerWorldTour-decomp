@@ -320,7 +320,7 @@ and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders) and `loading.h` (chu
 start-up and loading screens) and `race.h` (chunks 04-05's track: its gates, gate lists and racing lines, and
 the race's places on it, `RacePos`) and `gamestate.h` (chunks 71-72's game state,
 `gGameState`: the settings and progress the menus edit, the player's bike setups, the
-tracks' records, the race's seats, mode, points and ranks) and `frustum.h` (chunks 05-06's view frustum: its
+tracks' records, the race's seats, mode, points and ranks) and `plane.h` (chunk_66's planes, `Plane`, and a point's distance from them) and `frustum.h` (chunks 05-06's view frustum: its
 planes on a camera's lens, culling and ground cells, and `gFrustum`) and `hud.h` (chunks
 44-45's HUD: its items, texts and sprites, placed on a screen and moved, the
 list of those shown, `gHud`, and the players' feeds of texts) and `sfx.h` (chunks
