@@ -540,6 +540,17 @@ gSpinnerSize = 0x800C9F14;
 gSpinnerStep = 0x800C9F18;
 gDefaultPicture = 0x800C9F1C;
 
+// The motor: its torque curve, gears and setup (motor.h)
+MotorInit = 0x8002320C; // type:func
+MotorWheelForce = 0x8002357C; // type:func
+MotorTorque = 0x800235F8; // type:func
+MotorSpeedToRpm = 0x800236F0; // type:func
+MotorRpmToSpeed = 0x80023788; // type:func
+MotorGearTopSpeeds = 0x800237E8; // type:func
+MotorSetUpshifts = 0x8002385C; // type:func
+MotorSimAccel = 0x80023E48; // type:func
+MotorApplySetup = 0x8006976C; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

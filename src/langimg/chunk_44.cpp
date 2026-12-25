@@ -132,8 +132,8 @@ struct Setup44 {
     u8 m_04[0x1C];
     Parts44 *m_20;
 };
-void func_8002320C(Motor *m);
-void func_8006976C(Setup44 *s, int i, Motor *m);
+void MotorInit(Motor *m);
+void MotorApplySetup(Setup44 *s, int i, Motor *m);
 void func_80069A88(int *p);
 Snd44 *func_80069F50(Snd44 *o);
 void func_80069F84(Snd44 *o);
@@ -450,7 +450,7 @@ void func_8006973C(int a, short *v) {
 /* The motor set up from choice i of the parts: each gear's ratio (the gearbox's, final
  * drive's and wheel's factors multiplied, in 4096ths), the gear count, and its values scaled
  * by the engine's. */
-void func_8006976C(Setup44 *s, int i, Motor *m) {
+void MotorApplySetup(Setup44 *s, int i, Motor *m) {
     int j = 0;
     u8 *c = (u8 *)s + (i * 11 + 8);
 
@@ -466,42 +466,42 @@ void func_8006976C(Setup44 *s, int i, Motor *m) {
         } while (j < s->m_00);
     }
     {
-        int v = m->m_54 * 736;
+        int v = m->m_horsepower * 736;
         int k;
 
         m->m_gears = s->m_00;
-        m->m_40 = v;
+        m->m_peakPower = v;
         {
             int sc = s->m_20->m_D8[c[8]].a;
 
-            m->m_40 = MULSHIFT(m->m_40, sc, 12);
+            m->m_peakPower = MULSHIFT(m->m_peakPower, sc, 12);
         }
         {
             int sc = s->m_20->m_D8[c[8]].b;
 
-            m->m_3C = MULSHIFT(m->m_34, sc, 12);
+            m->m_peakRpm = MULSHIFT(m->m_redline, sc, 12);
         }
-        m->m_38 = v;
+        m->m_powerRedline = v;
         {
             int sc = s->m_20->m_EC[c[8]].a;
 
-            m->m_38 = MULSHIFT(m->m_38, sc, 12);
+            m->m_powerRedline = MULSHIFT(m->m_powerRedline, sc, 12);
         }
-        m->m_2C = v;
+        m->m_power0 = v;
         {
             int sc = s->m_20->m_C4[c[8]].a;
 
-            m->m_2C = MULSHIFT(m->m_2C, sc, 12);
+            m->m_power0 = MULSHIFT(m->m_power0, sc, 12);
         }
         {
             int sc = s->m_20->m_C4[c[8]].b;
 
-            k = MULSHIFT(m->m_34, sc, 12);
+            k = MULSHIFT(m->m_redline, sc, 12);
         }
-        m->m_26 = k;
-        m->m_26 = (m->m_26 << 12) / m->m_34;
+        m->m_idle = k;
+        m->m_idle = (m->m_idle << 12) / m->m_redline;
     }
-    func_8002320C(m);
+    MotorInit(m);
 }
 
 int *func_80069A28(int *p) {

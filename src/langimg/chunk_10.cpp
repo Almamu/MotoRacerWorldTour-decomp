@@ -470,7 +470,7 @@ void func_8002659C(Bike *b) {
     b->m_E8 = 0;
     func_80024584(b);
     func_8002E548(b);
-    b->m_2BC = b->m_motor->m_26;
+    b->m_2BC = b->m_motor->m_idle;
     b->m_gear = 0;
     b->m_clutch = 2;
     b->m_F0 = 0;
@@ -508,7 +508,7 @@ void func_80026648(Bike *b, Placed *p) {
 }
 
 int func_80026720(Bike *b) {
-    return func_8002357C(b->m_motor, func_8002675C(b, b->m_2BC), b->m_gear);
+    return MotorWheelForce(b->m_motor, func_8002675C(b, b->m_2BC), b->m_gear);
 }
 
 /* The clamp (docs/matching/issue-11-langimg-chunk10.md): its outer test
@@ -524,7 +524,7 @@ int func_80026720(Bike *b) {
  * for the first motor kind), by 1/8 when m_2E8, and when D_800D5FD4's bit
  * 2 is set by the engine speed (0.75 of the range and up: 3). */
 int func_8002675C(Bike *b, int x) {
-    int t = func_800235F8(b->m_motor, x);
+    int t = MotorTorque(b->m_motor, x);
     int c = b->m_2F0;
 
     if (c != 0x1000) {
@@ -569,11 +569,11 @@ int func_8002675C(Bike *b, int x) {
 }
 
 int func_800269C4(Bike *b, int x) {
-    return func_800236F0(b->m_motor, x, b->m_gear);
+    return MotorSpeedToRpm(b->m_motor, x, b->m_gear);
 }
 
 int func_800269F0(Bike *b, int x) {
-    return func_80023788(b->m_motor, x, b->m_gear);
+    return MotorRpmToSpeed(b->m_motor, x, b->m_gear);
 }
 
 /* The engagement's unsigned copy is taken in the first test ((u = b->m_28E, ...)), which gives the
@@ -609,7 +609,8 @@ void func_80026A1C(Bike *b) {
         }
         return;
     }
-    if (b->m_clutch == 2 || (!b->m_149 && (b->m_2BC <= b->m_motor->m_26 || e < b->m_motor->m_26))) {
+    if (b->m_clutch == 2 ||
+        (!b->m_149 && (b->m_2BC <= b->m_motor->m_idle || e < b->m_motor->m_idle))) {
         b->m_28E = 0;
     } else if (e < b->m_2BE) {
         b->m_28E = (e << 12) / b->m_2BE;
@@ -618,7 +619,7 @@ void func_80026A1C(Bike *b) {
         }
     } else {
         b->m_28E = 0x1000;
-        b->m_2BE = b->m_motor->m_26;
+        b->m_2BE = b->m_motor->m_idle;
     }
 
     {
@@ -671,7 +672,7 @@ void func_80026BCC(Bike *b) {
         d2 = MULSHIFT(c * b->m_28C / 4096, q, 12);
         in += d2;
     }
-    lo = m->m_26;
+    lo = m->m_idle;
     hi = 0x1000;
     a = func_8002675C(b, b->m_2BC) / in;
     if (!b->m_2E2 && !b->m_149) {
@@ -681,7 +682,7 @@ void func_80026BCC(Bike *b) {
     }
     in = a * b->m_290;
     e = func_800269C4(b, func_8002E684(b, 0));
-    if (b->m_149 && e < b->m_2BE && b->m_motor->m_26 < b->m_2BE) {
+    if (b->m_149 && e < b->m_2BE && b->m_motor->m_idle < b->m_2BE) {
         int q = MULSHIFT(in, 0x1000000 / b->m_290, 12);
 
         if (b->m_28E < 0x1000) {
@@ -694,7 +695,7 @@ void func_80026BCC(Bike *b) {
             }
         }
     }
-    in = MULSHIFT(in, 0x98C9EB0 / b->m_motor->m_34, 12);
+    in = MULSHIFT(in, 0x98C9EB0 / b->m_motor->m_redline, 12);
     in /= 4096;
     if (in < -0x1000) {
         d = -0x1000;
@@ -794,7 +795,7 @@ int func_800270FC(Bike *b) {
         if (!b->m_3F6) {
             int g = cur - 1;
 
-            if (func_800236F0(b->m_motor, func_8002E684(b, 0), g) >= 0x1000) {
+            if (MotorSpeedToRpm(b->m_motor, func_8002E684(b, 0), g) >= 0x1000) {
                 return 0;
             }
         }
@@ -826,8 +827,8 @@ void func_800271D0(Bike *b) {
  * m_2BE follows it down. */
 void func_800271E0(Bike *b) {
     b->m_2BC = func_800269C4(b, b->m_E4);
-    if (b->m_2BC < b->m_motor->m_26) {
-        b->m_2BC = b->m_motor->m_26;
+    if (b->m_2BC < b->m_motor->m_idle) {
+        b->m_2BC = b->m_motor->m_idle;
     }
     if (b->m_2BC > 0x1000) {
         b->m_2BC = 0x1000;
@@ -864,7 +865,7 @@ void func_8002726C(Bike *b, short *ratio) {
     }
     if (b->m_28E < 0x1000 && b->m_58 != 2) {
         Motor *m = b->m_motor;
-        int f = ((b->m_2BE - m->m_26) << 12) / (0x1000 - m->m_26);
+        int f = ((b->m_2BE - m->m_idle) << 12) / (0x1000 - m->m_idle);
 
         if (f < 0x800) {
             f = f * 2 + 0x1000;

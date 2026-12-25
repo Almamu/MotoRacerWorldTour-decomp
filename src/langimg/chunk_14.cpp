@@ -245,7 +245,7 @@ void func_8002D870(Bike *b, int a1, int a2) {
                 }
                 Motor *mo1 = b->m_motor;
 
-                if (mo1->m_16C && !mo1->m_185[mo1->m_170].m_01[0]) {
+                if (mo1->m_16C && !mo1->m_185[mo1->m_setup].m_01[0]) {
                     lim += 10000;
                     d -= d / 5;
                 }
@@ -368,7 +368,7 @@ done:
                     if (D_800D5F40 == 4) {
                         g = 0x4CC;
                     } else {
-                        int e = mo->m_185[mo->m_170].m_01[0];
+                        int e = mo->m_185[mo->m_setup].m_01[0];
 
                         if (!e) {
                             g = 0x800;
@@ -597,7 +597,7 @@ void func_8002E984(Bike *b, int *p, int k) {
 void func_8002EBC0(Bike *b) {
     Vector3 f, a, c, pa, pc, n, pn, t, s;
     int dn;
-    int k = b->m_motor->m_148 * 1000;
+    int k = b->m_motor->m_mass * 1000;
     int q = k / b->m_298;
     Vector3 *v;
 
@@ -757,7 +757,7 @@ void func_8002F328(Bike *b) {
             f += b->m_motor->m_48;
         }
         h = b->m_motor->m_14A / 2;
-        p = f * b->m_motor->m_148;
+        p = f * b->m_motor->m_mass;
         if (!b->m_58) {
             if (b->m_14F) {
                 h /= 2;

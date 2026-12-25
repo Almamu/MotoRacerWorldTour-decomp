@@ -656,7 +656,7 @@ int func_8002CED4(Bike *b, Vector3 *v, Vector3 n, int k, int f) {
             lim = 8;
             div = 8;
             if (b->m_motor->m_16C) {
-                int g = b->m_motor->m_185[b->m_motor->m_170].m_01[0];
+                int g = b->m_motor->m_185[b->m_motor->m_setup].m_01[0];
 
                 if (g == 0) {
                     lim = 6;

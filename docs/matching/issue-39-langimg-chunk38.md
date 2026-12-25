@@ -31,7 +31,7 @@ global (`D_800CB3C8`).
   `func_8005E2A8` matched (declared `void`, one register differed);
   `func_8006C094` takes three arguments, and `func_8005DF6C` passes its
   own second and third on (the original keeps `$a1` and `$a2` free in
-  its loop). `func_8006976C` (hand-written asm) also takes a third, the
+  its loop). `MotorApplySetup` (hand-written asm) also takes a third, the
   element whose fields its first two are.
 - **Loops entered at their body.** The loops over the five bikes jump
   into their body and test the count at the top of the next pass: `i =

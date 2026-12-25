@@ -15,7 +15,7 @@ checks, no small globals (`langimg.chunk_09_*`).
 
 ## `MULSHIFT` is volatile
 
-`func_800236F0` multiplies twice by 12-bit fractions, and the original
+`MotorSpeedToRpm` multiplies twice by 12-bit fractions, and the original
 loads the shift, 12, into a register for each: GCC would keep one copy
 of the constant for both. It loads it again only when the `asm` is
 `volatile` (CSE forgets what it knew at a volatile `asm`). chunk_08's
@@ -24,13 +24,13 @@ macro was volatile.
 
 ## Two nops between a division and a multiply
 
-`func_80023788` divides and passes the quotient straight to `MULSHIFT`:
+`MotorRpmToSpeed` divides and passes the quotient straight to `MULSHIFT`:
 `mflo` then `mult`, with two `nop`s between them in the original (the
 R3000 needs two instructions between a move from LO and the next
 multiply or divide; ASPSX adds them). `--div-no-checks` in
 `tools/maspsx_plus.py` gave its `mflo` one `nop`, as a load's delay; it
 now gives two when the next instruction is a multiply or a divide. With
-that, chunk_08's `func_8002357C` matched as well, written as nested
+that, chunk_08's `MotorWheelForce` matched as well, written as nested
 `MULSHIFT`s.
 
 ## The bike
@@ -46,7 +46,7 @@ chunk_08.
 
 ## Second pass
 
-- `func_80023E48`: chunk_09 built with `-fmove-all-movables` (/1000's multiplier hoisted into `$fp`), the outputs and the upshift points indexed (`out[i]`, `m->m_upshift[g]`, strength-reduced as the original's pointers), and the last gear's case first.
+- `MotorSimAccel`: chunk_09 built with `-fmove-all-movables` (/1000's multiplier hoisted into `$fp`), the outputs and the upshift points indexed (`out[i]`, `m->m_upshift[g]`, strength-reduced as the original's pointers), and the last gear's case first.
 
 ## Fourth pass
 
@@ -97,10 +97,10 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800236F0`, `func_80023788`, `func_800237E8` | match | wheel speed in a gear; a gear's ratio; all six |
-| `func_8002385C` | matches | the upshift points: the gears' pointer set after the loop's first test (wave 3) |
+| `MotorSpeedToRpm`, `MotorRpmToSpeed`, `MotorGearTopSpeeds` | match | wheel speed in a gear; a gear's ratio; all six |
+| `MotorSetUpshifts` | matches | the upshift points: the gears' pointer set after the loop's first test (wave 3) |
 | `func_80023A30` | matches | a run's measures |
-| `func_80023E48` | matches | the speed over time through the gears |
+| `MotorSimAccel` | matches | the speed over time through the gears |
 | `func_80024064` | matches | the constructor; it matched once `func_8006BB70`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
 | `func_80024168` | matches | the top engine speed and the gearing from the motor |
 | `func_800242A4` | matches | the destructor |
@@ -132,7 +132,7 @@ constant `0x4000000` built before the call goes into `$v1` as the
 original's. `cobjet.h` declares `VecRotateGte` returning its output too
 (the same `addu $v0, $a1`); every matched function still matches.
 
-## Wave 2, group 4: `func_8002385C`
+## Wave 2, group 4: `MotorSetUpshifts`
 
 From 11 to 3 off, the permuter's find again: the found case's "the
 previous speed, held under 0xFF0" wrapped in `do { } while (0)`, which
@@ -141,7 +141,7 @@ gives the top and the previous speed the original's saved registers
 Left: the top is spilled to the stack before the loop's first test,
 where the original spills it after.
 
-## Wave 3, group 1: `func_8002385C`
+## Wave 3, group 1: `MotorSetUpshifts`
 
 Matches. The last store was the spill of the gears' pointer (`p`, the
 next upshift point to write, held at 0x10 on the stack): GCC stores a

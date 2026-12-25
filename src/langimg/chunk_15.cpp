@@ -127,7 +127,7 @@ void func_8002F4E4(Bike *b) {
     if (!b->m_5D0->m_14 && !b->m_5D0->m_18) {
         return;
     }
-    g = m->m_148 * 98 / 10;
+    g = m->m_mass * 98 / 10;
     w = m->m_14E * 1000;
     w /= b->m_298;
     if (b->m_58 == 3) {
@@ -175,7 +175,7 @@ void func_8002F4E4(Bike *b) {
         kd = m->m_EC;
         x = (m->m_A8 - b->m_5D0->m_20) >> 5;
         if (m->m_16C && !b->m_58) {
-            int e = m->m_185[m->m_170].m_01[0];
+            int e = m->m_185[m->m_setup].m_01[0];
 
             if (e == 1) {
                 ka += 1000;
@@ -208,7 +208,7 @@ void func_8002F4E4(Bike *b) {
         kd = m->m_E8;
         x = (m->m_A4 - b->m_5D0->m_1C) >> 5;
         if (m->m_16C && !b->m_58) {
-            int e = m->m_185[m->m_170].m_01[0];
+            int e = m->m_185[m->m_setup].m_01[0];
 
             if (e == 1) {
                 ka += 1000;
@@ -472,7 +472,7 @@ void func_80030458(Bike *b) {
             b->m_14F = 0;
             break;
         }
-        b->m_2C4 = MULSHIFT(b->m_motor->m_150 * g / 4096, b->m_motor->m_148 * 10, 12);
+        b->m_2C4 = MULSHIFT(b->m_motor->m_150 * g / 4096, b->m_motor->m_mass * 10, 12);
     } else if (k == 3) {
         int r1 = func_80063A04(b);
         int r2 = func_80063A30(b);

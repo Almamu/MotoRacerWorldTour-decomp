@@ -63,7 +63,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   an early-clobber output, a `u32` or `short` count, the subtraction
   written other ways and a permuter run (7000 iterations, nothing better) didn't
   help.
-- **`func_8006976C`** (a bike's motor set up from its chosen parts: each
+- **`MotorApplySetup`** (a bike's motor set up from its chosen parts: each
   gear's ratio from the gearbox's, final drive's and wheel's factors, the
   gear count, and four values scaled by the engine's) matches. The parts'
   table is `Parts44`, and `Motor` (`include/langimg/motor.h`) now has ints
