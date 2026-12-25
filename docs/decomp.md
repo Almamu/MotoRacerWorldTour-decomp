@@ -216,8 +216,8 @@ function that's understood but doesn't match after a real effort is
 **parked**: its C goes under `#ifdef NON_MATCHING` with a comment saying
 what differs, its `INCLUDE_ASM` under `#else`, and its `.s` file stays.
 `make NON_MATCHING=1` builds the C instead; the result differs from the
-original only in those functions. `tools/rename.py TARGET OLD NEW`
-renames a symbol everywhere once its name is known.
+original only in those functions. `tools/rename.py` renames a symbol
+or a field everywhere once its name is known ("Renaming" below).
 
 Data stays in splat's disassembly for now. A decompiled function refers to
 a global by the symbol splat gave it (`extern u32 D_800C4A10;`, or a name
@@ -249,6 +249,41 @@ is from its class table); otherwise keep a placeholder.
 Headers with classes use `#pragma interface`, so GCC doesn't emit the
 vtables, which are still in the data disassembly.
 
+### Renaming
+
+`tools/rename.py` gives a placeholder its name everywhere at once. Names
+are byte-neutral, but a missed spelling breaks the link or, worse, the
+match, so don't rename by hand:
+
+```sh
+tools/rename.py langimg func_8008D168 AnimTreePositions
+tools/rename.py langimg --map names.txt --section "The animated models"
+tools/rename.py field src/langimg/chunk_62.cpp Anim62 m_04 m_model
+tools/rename.py field --map fields.txt
+```
+
+A **symbol** rename (lines of `OLD NEW [ADDRESS]` in a `--map`) changes
+its line in `config/<target>/symbol_addrs.txt`, or adds one in address
+order in the section whose heading has the `--section` text (without it,
+the section of the nearest symbol below, which is often the wrong one).
+It replaces the word in the target's sources and headers, in `docs/`, in
+`asm/` and `linker/` (what splat regenerates), and in the Makefile, and
+moves a function's `.s` file. The Makefile matters: each chunk's
+`--small-externs` list names the globals it reaches through `$gp`, and a
+renamed global missing from its list is reached with `lui` instead, which
+changes the size of the code (#767 was 0x18 bytes off). Then `make`: with
+the game in `extracted/` it re-splits, which should change nothing but
+`linker/<target>.stamp`; commit that too.
+
+A **field** rename (lines of `FILE STRUCT OLD NEW`) goes through clangd,
+so only `STRUCT`'s member changes, not every other `m_04`. `FILE` is
+where the struct is declared; a header's struct is renamed in every chunk
+that uses it (clangd indexes the tree first, into `.cache/`). The tool
+writes the `compile_commands.json` clangd reads (both git-ignored;
+`tools/rename.py compdb` writes just that, for an editor). clangd parses
+the chunks with `NON_MATCHING` defined, so parked C is renamed, but code
+under `#else` or `#if 0` isn't: check those, and build both ways.
+
 ## Layout
 
 | Path                           | What                                                  |
@@ -267,6 +302,7 @@ vtables, which are still in the data disassembly.
 | `tools/diff_func.py`           | one function of the build against the original (needs `extracted/`) |
 | `tools/format.py`              | clang-format over `src/`, `include/` and `lib/` (`--check` in CI) |
 | `tools/try_func.py`            | compiles one source and compares one function with its `.s` (no linking) |
+| `tools/rename.py`              | renames a symbol or a field everywhere ("Renaming")   |
 | `tools/permuter_setup.py`      | a decomp-permuter directory for one function          |
 | `tools/maspsx_plus.py`         | maspsx, plus `$gp` for small externs and `--div-no-checks` |
 | `tools/paths.py`               | where a chunk's source and object are (`src/` or `lib/`) |
