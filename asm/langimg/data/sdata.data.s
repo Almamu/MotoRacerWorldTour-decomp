@@ -8531,11 +8531,11 @@ dlabel D_800C89F0
     /* B7200 800C89F0 00000000 */ .word 0x00000000
 enddlabel D_800C89F0
 
-nonmatching D_800C89F4
+nonmatching gRacePanel
 
-dlabel D_800C89F4
+dlabel gRacePanel
     /* B7204 800C89F4 00000000 */ .word 0x00000000
-enddlabel D_800C89F4
+enddlabel gRacePanel
 
 nonmatching D_800C89F8
 

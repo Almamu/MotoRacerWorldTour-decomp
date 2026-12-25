@@ -5,6 +5,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/mr3.h"
 #include "langimg/race.h"
+#include "langimg/racepanel.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-38-langimg-chunk37.md). */
@@ -102,7 +103,6 @@ int func_800803C4(int font, int s);
 void func_8005CA00(CModuleMr3 *o);
 extern Snd37 gReplayPathPlayed;
 extern Snd37 gReplayPathRecorded;
-extern void *D_800C89F4;
 extern void *gHud;
 extern int D_800C8C0C;
 extern int D_800C9EFC;
@@ -113,7 +113,6 @@ extern int D_800D5F70; // four ints, declared small
 int func_80086A38(int b, int i);
 int ReplayPathHasRoom(Snd37 *s);
 Snd37 *ReplayPathCopy(Snd37 *s, Snd37 *src);
-void func_80082A8C(void *g, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
 Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
 void func_8005C128(CModuleMr3 *o, u32 i, int k);
@@ -417,7 +416,7 @@ void func_8005BEC4(CModuleMr3 *o) {
             }
         }
     }
-    func_80082A8C(D_800C89F4, o);
+    RacePanelSetRacers(gRacePanel, o);
 }
 
 // v holds the -1 stored at 0x44 and the other arm's j (the permuter's): a -1 written there, or

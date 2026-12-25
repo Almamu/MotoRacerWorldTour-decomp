@@ -182,7 +182,7 @@ its loop, hoisted by the flag and left without a register; without it
 GCC loads them in place and has `$t7` free, which it then takes for every
 reload (252 off to 130). A spilled value or a constant reloaded through
 the reload registers inside a loop is the sign.
-So does chunk_56: `func_80082BEC`'s loop over a row's three times keeps
+So does chunk_56: `RacePanelSetLapTimes`'s loop over a row's three times keeps
 the times' base, `f * 32` and -1 in `$s5`-`$s7` (68 off to 7). Its two
 colour words, stored in the two arms of an `if`, are a constant the
 flag shouldn't hoist. With the literals it hoists both into saved
@@ -1433,7 +1433,7 @@ the use, with no fourth saved register.
   of the statement and a `break` cross-jumps into the same block, and the
   loop's pseudos come out in the original's order.
 - **Two tests GCC would fold, nested.** `v != -1 && v != 0` becomes one
-  unsigned test (`addiu`, `sltiu 2`). chunk_56's `func_80082BEC` tests
+  unsigned test (`addiu`, `sltiu 2`). chunk_56's `RacePanelSetLapTimes` tests
   them apart: `if (v != -1) { if (v != 0) { ... } else { c[0] = 0; } }
   else { c[0] = 0; }`, the two `else`s merged by cross-jumping.
 - **An unsigned index: three equality tests, no `slti`.** chunk_55's
@@ -3180,7 +3180,7 @@ as its own statement each tie a different pair (chunk_63's
   from the data through a register (`lui`/`addiu` into `$t3`, then
   `lwl`/`lh`/`lb` from it) is a symbol declared without a size: with one
   (`extern short D[2];`), GCC loads straight from the symbol instead.
-  chunk_56's `func_80082904`, `func_80082A8C` and `func_80082DE4` matched
+  chunk_56's `RacePanelSetup`, `RacePanelSetRacers` and `RacePanelSetSpeed` matched
   with `extern short D_800C8AC0[];`.
 - **A chunk without split addresses.** When a function's addresses are
   `la`s the scheduler never moves (`lui` and `addiu` together, never in a
@@ -3599,7 +3599,7 @@ When an inline helper's caller is off by registers only, try the helper's
 body before the caller's.
 
 Short string copies whose source is a string in the data (`" Laps"`,
-`" Lap"`, chunk_56's `func_80082904`) are likely `strcpy`s of literals,
+`" Lap"`, chunk_56's `RacePanelSetup`) are likely `strcpy`s of literals,
 turned into block moves: the address goes through `$v0` into a saved
 register. A `memcpy` from the data's symbol (declared `short`, for the
 alignment) gets the right loads and stores, but its address loaded

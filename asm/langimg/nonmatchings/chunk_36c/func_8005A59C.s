@@ -1076,13 +1076,13 @@ glabel func_8005A59C
     /* 49D0C 8005B4FC 1000A0AF */   sw        $zero, 0x10($sp)
     /* 49D10 8005B500 F6FF0106 */  bgez       $s0, .L8005B4DC
     /* 49D14 8005B504 21202002 */   addu      $a0, $s1, $zero
-    /* 49D18 8005B508 0D80043C */  lui        $a0, %hi(D_800C89F4)
-    /* 49D1C 8005B50C F489848C */  lw         $a0, %lo(D_800C89F4)($a0)
+    /* 49D18 8005B508 0D80043C */  lui        $a0, %hi(gRacePanel)
+    /* 49D1C 8005B50C F489848C */  lw         $a0, %lo(gRacePanel)($a0)
     /* 49D20 8005B510 21288002 */  addu       $a1, $s4, $zero
     /* 49D24 8005B514 01001024 */  addiu      $s0, $zero, 0x1
     /* 49D28 8005B518 0C80113C */  lui        $s1, %hi(D_800C6774)
     /* 49D2C 8005B51C 74673126 */  addiu      $s1, $s1, %lo(D_800C6774)
-    /* 49D30 8005B520 410A020C */  jal        func_80082904
+    /* 49D30 8005B520 410A020C */  jal        RacePanelSetup
     /* 49D34 8005B524 FFFF1224 */   addiu     $s2, $zero, -0x1
   .L8005B528:
     /* 49D38 8005B528 0D80043C */  lui        $a0, %hi(D_800C89FC)

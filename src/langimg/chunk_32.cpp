@@ -9,6 +9,7 @@
 #include "langimg/timer.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
+#include "langimg/racepanel.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -151,15 +152,6 @@ struct Part32 {
         u32 c : 5;
     } m_1C;
 };
-// One of the race's three cameras, 0x5C bytes
-struct Hud32 {
-    u8 m_00[0x98];
-    struct {
-        s8 m_00;
-        u8 m_01[0xF];
-    } m_98[3];
-    s8 m_C8;
-};
 // A player's view (the race's 0x43C)
 struct Pl32 {
     u8 m_00[0xF8];
@@ -185,7 +177,6 @@ extern u8 D_800C89D4;
 extern u8 D_800C89D5;
 extern int D_800C89D8;
 extern int D_800C89DC;
-extern Hud32 *D_800C89F4;
 extern int D_800C89FC;
 extern int D_800CB368;
 extern int D_800CB374;
@@ -248,10 +239,6 @@ void func_80077BE4(int img, int a, int x, int y);
 void func_80080040(int font, char *s, int x, int y, short *h);
 void func_80080F8C(void);
 int func_8008280C(int a, int b, int c, int d);
-int func_80082B64(Hud32 *h, Bike32 *b);
-void func_80082F1C(Hud32 *a, int b, int c, int d);
-void func_80082FA8(Hud32 *h, Race *r);
-void func_80083078(Hud32 *h, int i, CModuleMr3 *o);
 void func_80083618(int a, int i);
 Part32 *func_800841BC(Spr32 *s, int b, int c);
 void func_800842E8(Spr32 *s, int a, int b, int c);
@@ -398,7 +385,7 @@ void func_80051940(Bike32 *b, int x) {
             if (b->m_43 != -1) {
                 Spr32 *p;
 
-                func_80082F1C(D_800C89F4, b->m_43, b->m_560, 0);
+                RacePanelSetLap(gRacePanel, b->m_43, b->m_560, 0);
                 p = func_80053198(gRace, b->m_43);
                 if (p) {
                     Part32 *q = func_800841BC(p, 2, 1);
@@ -706,7 +693,7 @@ int func_8005215C(CModuleMr3 *o) {
     }
     func_80052868(o, gDisplay);
     func_800A7034((void *)func_800544A8, o);
-    func_80083078(D_800C89F4, -1, o);
+    RacePanelUpdateRow(gRacePanel, -1, o);
     {
         int j;
         s8 *sel = o->m_470;
@@ -1089,10 +1076,10 @@ void func_80053048(CModuleMr3 *o) {
             w = gScreen->m_cx;
             {
                 // The font read through a pointer: as the plain global GCC loads it before
-                // D_800C89F4, the original after (the permuter's find).
+                // gRacePanel, the original after (the permuter's find).
                 int *font = &D_800CBD64;
 
-                func_80080040(*font, (char *)D_800C89F4 + 0xB8, w, x, 0);
+                func_80080040(*font, gRacePanel->m_lapTime, w, x, 0);
             }
         }
     }
@@ -1159,7 +1146,8 @@ void func_80053250(CModuleMr3 *o, int i) {
         t = gTimerNow.m_t;
         t0 = o->m_race->m_1E14[i];
         t1 = o->m_race->m_1E1C[i];
-        if (t0 != -1 && t1 == -1 && t - t0 > 500 && func_80082B64(D_800C89F4, b)) {
+        if (t0 != -1 && t1 == -1 && t - t0 > 500 &&
+            RacePanelSetTopSpeed(gRacePanel, (RaceEntry *)(void *)b)) {
             Part32 *q = func_800841BC(sp, 11, 1);
 
             if (q) {
@@ -1170,15 +1158,15 @@ void func_80053250(CModuleMr3 *o, int i) {
             o->m_race->m_1E1C[i] = t;
             o->m_490 = 1;
         }
-        func_80083078(D_800C89F4, i, o);
+        RacePanelUpdateRow(gRacePanel, i, o);
         f = sp->m_0C;
-        if (!D_800C89F4->m_C8) {
+        if (!*(s8 *)gRacePanel->m_best) {
             f &= ~1;
             f &= ~2;
         } else {
             f |= 3;
         }
-        if (o->m_race->m_10->m_state != 7 || !D_800C89F4->m_98[i].m_00) {
+        if (o->m_race->m_10->m_state != 7 || !gRacePanel->m_topSpeed[i].m_first) {
             f &= ~0x200;
             f &= ~0x400;
             f &= ~0x800;
@@ -1197,7 +1185,7 @@ void func_80053250(CModuleMr3 *o, int i) {
         func_80083618(D_800C89FC, i);
     }
     if (gGameMode == 0 && (o->m_race->m_1E08 == 3 || o->m_race->m_1E08 == 4)) {
-        func_80082FA8(D_800C89F4, o->m_race);
+        RacePanelSetLapTime(gRacePanel, o->m_race);
         func_800537FC(o, i, b);
     } else if (gGameMode == 2 && o->m_race->m_1E08 == 3) {
         func_80053738(o, i);

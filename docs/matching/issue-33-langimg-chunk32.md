@@ -102,7 +102,7 @@ globals `D_800C676C` and `D_800CB374`.
     original after the colour's (10 off). Matched in wave 3, below.
   - `func_80053048` (the text for the run's mode 3): the screen's field
     read into a local before the call (the permuter's change) fixed most
-    of it; the original then loads `D_800C89F4` before the font, GCC the
+    of it; the original then loads `gRacePanel` before the font, GCC the
     font first (4 off). Matched in wave 2, below.
 - **Still asm.** `func_8005215C` (369 instructions; wave 2 found the stack
   switch's form, `SPAD_STACK` in `include/langimg/spadstack.h`) switches the stack
@@ -138,7 +138,7 @@ globals `D_800C676C` and `D_800CB374`.
 
 `func_80053048` matches. The last call's font is read through a pointer,
 `int *font = &D_800CBD64; func_80080040(*font, ...)`: through the plain
-global GCC scheduled its load before `D_800C89F4`'s, the original after.
+global GCC scheduled its load before `gRacePanel`'s, the original after.
 The permuter found it (`volatile` gives the same order, but is not what
 the source would say).
 

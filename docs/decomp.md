@@ -332,7 +332,8 @@ them, `sound.h`'s own declarations clashing with vecmath.h's) and `replay.h` (ch
 few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: `gSceneSounds`,
 its players' sets, the sounds playing and their voices) and `bikesound.h` (chunks
 46-47's bikes' sounds: `BikeSound` and its two kinds, `gBikeSounds`) and `rumble.h`
-(chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `RumbleUpdate`). A caller
+(chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `RumbleUpdate`) and
+`racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, `gRacePanel`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
