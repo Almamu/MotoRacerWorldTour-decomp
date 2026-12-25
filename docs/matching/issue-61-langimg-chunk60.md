@@ -6,16 +6,16 @@ ordering table for each of two frames, with vtables `D_800C8C7C` and
 reference counts and linked items, a holder of four of these, entries
 dispatched once for each parity of the frame, and a menu's entries
 searched and chosen. Three files: `src/langimg/chunk_60.cpp`
-(0x80089200-0x8008A70C), `chunk_60b.cpp` (`func_8008A70C` alone, built
-with `-fno-rerun-cse-after-loop`) and `chunk_60c.cpp` (0x8008A91C-0x8008B208).
+(0x80089200-0x8008A70C), `chunk_60b.cpp` (`func_8008A70C` alone; built
+with `-fno-rerun-cse-after-loop` until Group 5ad) and `chunk_60c.cpp` (0x8008A91C-0x8008B208).
 
-51 functions: 43 match, 4 are parked, 4 are still asm.
+51 functions: 44 match, 3 are parked, 4 are still asm.
 
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, seven
 small globals (`langimg.chunk_60_*`), as chunk_71 and chunk_72; chunk_60b
-also `-fno-rerun-cse-after-loop` (Group 5, wave 6).
+had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 
 ## The functions
 
@@ -33,7 +33,7 @@ also `-fno-rerun-cse-after-loop` (Group 5, wave 6).
 | `func_8008A4E4` | matches | a chain of nodes added to a list |
 | `func_8008A518` | matches | the entries past their frame released (`-fmove-all-movables`) |
 | `func_8008A91C` | parked | an entry's faces made into packets: registers in the two shaded cases (50 off, 50 aligned) |
-| `func_8008A70C` | parked | a sprite's node from the pool, chunk_60b: one instruction short (5 off aligned, a copy of h as a workaround; Group 5ac) |
+| `func_8008A70C` | matched | a sprite's node from the pool, chunk_60b (Group 5ad: matched once `-fno-rerun-cse-after-loop` was dropped) |
 | `func_8008AF5C` | matches | the entries of this frame dispatched once |
 | `func_8008B000` | matches | a group's points seen from the camera (Group 4 pass) |
 | `func_8008B168` | matches | a strip's points projected into the scratchpad (group 5q: compiled after all) |
@@ -401,3 +401,16 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
   store through an inline taking `h`, or the index in a local `k` (at the
   test, reloaded at the end or in the new node's block) are 9 to 16. A
   second 30-minute run from the copy found only noise.
+
+## Group 5ad: chunk_60b's flag dropped
+
+- `func_8008A70C` matched, with no workaround: the plain C (the slot's
+  last read `e->m_08[h->m_00]`, no copy of `h`) built without chunk_60b's
+  `-fno-rerun-cse-after-loop` is all 132 instructions. The flag was found
+  by the Group 5 wave 5 sweep on the C of then (121 to 24 off), but the C
+  was revised after (`t` read after `wide`), and with that C the second
+  CSE pass is what removes global CSE's PRE copy of the test's load of
+  `h->m_00` (the one extra instruction since wave 6). chunk_60b now has
+  chunk_60's flags; the Group 5ac copy of `h` is gone. A fresh flag sweep
+  over the range's other 15 parked functions (nineteen switches each)
+  moved none by more than 14 of 172.
