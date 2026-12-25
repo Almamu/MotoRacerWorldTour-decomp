@@ -6,6 +6,7 @@
 
 #include "langimg/display.h"
 #include "langimg/mr3.h"
+#include "langimg/scene.h"
 #include "langimg/screen.h"
 
 extern "C" {
@@ -16,8 +17,7 @@ struct VtEntry27 {
     int (*m_func)(void *self);
 };
 
-// The scene (module.h) the modules show, what their m_A4 points at, and two
-// of its members
+// What the scene's m_A98 and m_A9C point at (scene.h)
 struct Stage27b {
     u8 m_00[0xFC];
     int m_FC;
@@ -26,23 +26,6 @@ struct Stage27b {
 struct Stage27c {
     u8 m_00[0x1C];
     int m_1C;
-};
-struct Scene {
-    u8 m_00[4];
-    int m_04;
-    int m_08;
-    u8 m_0C[0x120];
-    int m_12C;
-    u8 m_130[2];
-    short m_132;
-    u8 m_134[0x28];
-    int *m_15C;
-    int *m_160;
-    u8 m_164[0x92C];
-    int m_A90; // the stage's state
-    u8 m_A94[4];
-    Stage27b *m_A98;
-    Stage27c *m_A9C;
 };
 
 // What the object's m_C70 points at

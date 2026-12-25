@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/mr3.h"
+#include "langimg/scene.h"
 #include "langimg/module.h"
 #include "langimg/display.h"
 #include "langimg/screen.h"
@@ -37,12 +38,6 @@ struct NamedEntry {
     int m_0C;
     EntryData *m_10;
 };
-// What m_A0 points at: two arrays
-struct NamedArrays {
-    u8 m_00[0x15C];
-    int *m_15C;
-    int *m_160;
-};
 
 // What holds an object list at 0x38
 struct Holder {
@@ -50,50 +45,12 @@ struct Holder {
     CobjetList *m_38;
 };
 
-// An array element of 0x74 bytes with an object list at 0x38
-struct SceneItem {
-    u8 m_00[0x38];
-    CobjetList *m_38;
-    u8 m_3C[0x38];
-};
-
-// A script's handler by name (0x2C bytes): the function and its context
-struct Handler23 {
-    char m_00[0x20];
-    void *m_20;
-    void *m_24;
-    u8 m_28[4];
-};
-struct Handlers23 {
-    u8 m_00[8];
-    Handler23 *m_08;
-    u8 m_0C[0xC];
-    int m_18; // how many
-};
 // The view a scene shows (chunk_22's)
 struct View23 {
     u8 m_00[0x30];
     u8 m_30;
     u8 m_31[3];
     int m_34;
-};
-// A scene: its items
-struct Scene {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x6C];
-    Handlers23 m_74; // its script's handlers
-    u8 m_90[0x9E0];
-    int m_count; // 0xA70
-    u8 m_A74[8];
-    SceneItem *m_items; // 0xA7C
-    char **m_A80;
-    char **m_A84;
-    u8 m_A88[8];
-    int m_A90;
-    int m_A94;
-    u8 m_A98[4];
-    u8 *m_A9C;
 };
 
 // An event: its kind, its scene
@@ -154,26 +111,6 @@ void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b);
 NamedEntry *func_80040344(CModuleGameMenu *o, Holder *h, const char *name, unsigned int k);
 int func_8005C424(CModuleMr3 *w, int x);
 void __builtin_vec_delete(void *p);
-
-// A stage (what m_A0 points at)
-struct Stage {
-    u8 m_00[8];
-    int m_08;
-    u8 m_0C[0x84];
-    int m_90;
-    int m_94[9]; // 0x94
-    int m_B8, m_BC;
-    int *m_C0;
-    u8 m_C4[4];
-    int m_C8, m_CC, m_D0, m_D4;
-    u8 m_D8[4];
-    int m_DC;
-    u8 m_E0[0x7C];
-    int *m_15C;
-    int *m_160;
-    u8 m_164[0x938];
-    u8 *m_A9C;
-};
 
 // Seven words copied into a stage's m_A9C + 0x40
 struct Seven {
@@ -265,8 +202,8 @@ void func_8003F6B8(Scene *s) {
 }
 
 // The handler named so, or 0
-static inline Handler23 *Find23(Handlers23 *t, const char *name) {
-    Handler23 *r = 0;
+static inline SceneHandler *Find23(SceneHandlers *t, const char *name) {
+    SceneHandler *r = 0;
 
     if (t->m_08) {
         int i;
@@ -287,7 +224,7 @@ static inline Handler23 *Find23(Handlers23 *t, const char *name) {
  * the scene; then func_8003F6B8 on the items, func_8003F314, chunk_22's
  * func_8003E3AC and func_8003BD5C with two of the view's values. */
 void func_8003F740(Scene *s) {
-    Handler23 *h;
+    SceneHandler *h;
 
     h = Find23(&s->m_74, D_800C4E54);
     h->m_20 = (void *)func_8003D674;
@@ -493,9 +430,9 @@ void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b) {
         char **names;
 
         if (s->m_A90 == 1 || s->m_A90 == 4) {
-            names = s->m_A84;
+            names = (char **)s->m_A84;
         } else {
-            names = s->m_A80;
+            names = (char **)s->m_A80;
         }
         if (stricmp(*names, D_800C4F70)) {
             for (i = 0; i < 2; i++) {
@@ -636,23 +573,23 @@ void CModuleGameMenuDelete(CModuleGameMenu *o, int flags) {
 }
 
 void func_800405A0(CModuleGameMenu *o) {
-    ((Stage *)o->m_A0)->m_90 = 0;
-    ((Stage *)o->m_A0)->m_94[0] = D_800CC030.m_E8[0];
-    ((Stage *)o->m_A0)->m_94[1] = D_800CC030.m_E8[1];
-    ((Stage *)o->m_A0)->m_94[2] = D_800CC030.m_E8[2];
-    ((Stage *)o->m_A0)->m_94[3] = D_800CC030.m_E8[3];
-    ((Stage *)o->m_A0)->m_94[4] = D_800CC030.m_E8[4];
-    ((Stage *)o->m_A0)->m_94[5] = D_800CC030.m_E8[5];
-    ((Stage *)o->m_A0)->m_94[6] = D_800CC030.m_E8[6];
-    ((Stage *)o->m_A0)->m_94[7] = D_800CC030.m_E8[7];
-    ((Stage *)o->m_A0)->m_94[8] = D_800CC030.m_E8[8];
-    ((Stage *)o->m_A0)->m_C0 = &D_800D489C;
-    ((Stage *)o->m_A0)->m_BC = D_800CC030.m_40;
-    ((Stage *)o->m_A0)->m_B8 = D_800CC030.m_4C;
-    ((Stage *)o->m_A0)->m_C8 = 0x5A;
-    ((Stage *)o->m_A0)->m_CC = 0x109;
-    ((Stage *)o->m_A0)->m_D0 = 0x19A;
-    ((Stage *)o->m_A0)->m_D4 = 0xDF;
+    o->m_A0->m_90 = 0;
+    o->m_A0->m_94[0] = D_800CC030.m_E8[0];
+    o->m_A0->m_94[1] = D_800CC030.m_E8[1];
+    o->m_A0->m_94[2] = D_800CC030.m_E8[2];
+    o->m_A0->m_94[3] = D_800CC030.m_E8[3];
+    o->m_A0->m_94[4] = D_800CC030.m_E8[4];
+    o->m_A0->m_94[5] = D_800CC030.m_E8[5];
+    o->m_A0->m_94[6] = D_800CC030.m_E8[6];
+    o->m_A0->m_94[7] = D_800CC030.m_E8[7];
+    o->m_A0->m_94[8] = D_800CC030.m_E8[8];
+    o->m_A0->m_C0 = &D_800D489C;
+    o->m_A0->m_BC = D_800CC030.m_40;
+    o->m_A0->m_B8 = D_800CC030.m_4C;
+    o->m_A0->m_C8 = 0x5A;
+    o->m_A0->m_CC = 0x109;
+    o->m_A0->m_D0 = 0x19A;
+    o->m_A0->m_D4 = 0xDF;
 }
 
 int func_800406A4(CModuleGameMenu *o) {
@@ -664,7 +601,7 @@ int func_800406A4(CModuleGameMenu *o) {
 /* The stage set up: virtual call 25, its numbers and sounds, its two
  * tables (21 and 9 entries). */
 int func_800406E0(CModuleGameMenu *o, int a) {
-    u8 *p = ((Stage *)o->m_A0)->m_A9C;
+    u8 *p = o->m_A0->m_A9C;
     int r;
     int *t;
 
@@ -676,49 +613,49 @@ int func_800406E0(CModuleGameMenu *o, int a) {
     o->m_A4 = 0;
     o->m_134 = o;
     *(Seven *)(p + 0x40) = *(Seven *)&D_800D497C;
-    ((Stage *)o->m_A0)->m_DC = 9;
-    ((Stage *)o->m_A0)->m_15C = new int[21];
-    ((Stage *)o->m_A0)->m_15C[1] = 0;
-    ((Stage *)o->m_A0)->m_15C[2] = 1;
-    ((Stage *)o->m_A0)->m_15C[3] = 2;
-    ((Stage *)o->m_A0)->m_15C[4] = 3;
-    ((Stage *)o->m_A0)->m_15C[5] = 4;
-    ((Stage *)o->m_A0)->m_15C[6] = 5;
-    ((Stage *)o->m_A0)->m_15C[7] = 6;
-    ((Stage *)o->m_A0)->m_15C[8] = 7;
-    ((Stage *)o->m_A0)->m_15C[9] = 8;
-    ((Stage *)o->m_A0)->m_15C[10] = 9;
-    ((Stage *)o->m_A0)->m_15C[11] = -1;
-    ((Stage *)o->m_A0)->m_15C[12] = -1;
-    ((Stage *)o->m_A0)->m_15C[13] = -1;
-    ((Stage *)o->m_A0)->m_15C[14] = -1;
-    ((Stage *)o->m_A0)->m_15C[15] = -1;
-    ((Stage *)o->m_A0)->m_15C[16] = -1;
-    ((Stage *)o->m_A0)->m_15C[17] = -1;
-    ((Stage *)o->m_A0)->m_15C[18] = -1;
-    ((Stage *)o->m_A0)->m_15C[19] = -1;
-    ((Stage *)o->m_A0)->m_15C[20] = -1;
-    ((Stage *)o->m_A0)->m_160 = new int[9];
-    ((Stage *)o->m_A0)->m_160[0] = 7;
-    ((Stage *)o->m_A0)->m_160[1] = -1;
-    ((Stage *)o->m_A0)->m_160[2] = 3;
-    ((Stage *)o->m_A0)->m_160[3] = 1;
-    ((Stage *)o->m_A0)->m_160[4] = 9;
-    ((Stage *)o->m_A0)->m_160[5] = -1;
-    ((Stage *)o->m_A0)->m_160[6] = 0;
-    ((Stage *)o->m_A0)->m_160[7] = 7;
-    ((Stage *)o->m_A0)->m_160[8] = -1;
+    o->m_A0->m_DC = 9;
+    o->m_A0->m_15C = new int[21];
+    o->m_A0->m_15C[1] = 0;
+    o->m_A0->m_15C[2] = 1;
+    o->m_A0->m_15C[3] = 2;
+    o->m_A0->m_15C[4] = 3;
+    o->m_A0->m_15C[5] = 4;
+    o->m_A0->m_15C[6] = 5;
+    o->m_A0->m_15C[7] = 6;
+    o->m_A0->m_15C[8] = 7;
+    o->m_A0->m_15C[9] = 8;
+    o->m_A0->m_15C[10] = 9;
+    o->m_A0->m_15C[11] = -1;
+    o->m_A0->m_15C[12] = -1;
+    o->m_A0->m_15C[13] = -1;
+    o->m_A0->m_15C[14] = -1;
+    o->m_A0->m_15C[15] = -1;
+    o->m_A0->m_15C[16] = -1;
+    o->m_A0->m_15C[17] = -1;
+    o->m_A0->m_15C[18] = -1;
+    o->m_A0->m_15C[19] = -1;
+    o->m_A0->m_15C[20] = -1;
+    o->m_A0->m_160 = new int[9];
+    o->m_A0->m_160[0] = 7;
+    o->m_A0->m_160[1] = -1;
+    o->m_A0->m_160[2] = 3;
+    o->m_A0->m_160[3] = 1;
+    o->m_A0->m_160[4] = 9;
+    o->m_A0->m_160[5] = -1;
+    o->m_A0->m_160[6] = 0;
+    o->m_A0->m_160[7] = 7;
+    o->m_A0->m_160[8] = -1;
     return r;
 }
 
 int func_80040A24(CModuleGameMenu *o, int *a) {
     DisplayTableGetDisplay(&gDisplayTable, *a);
-    ((Stage *)o->m_A0)->m_08 = 9;
+    o->m_A0->m_08 = 9;
     func_8009D350();
     o->m_14C = D_800D489C;
     func_8003B484(o->m_A0, o->m_60, D_800C9360, &o->m_14C, 4, 1);
     func_8003B51C(o->m_A0, &o->m_14C, 4, 1);
-    func_8003F740((Scene *)o->m_A0);
+    func_8003F740(o->m_A0);
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
     gModels = o->m_78;
@@ -767,20 +704,20 @@ int func_80040CC8(CModuleGameMenu *o) {
 }
 
 void func_80040D1C(CModuleGameMenu *o) {
-    NamedArrays *a;
+    Scene *a;
 
     if (o->m_9C) {
         __builtin_delete(o->m_9C);
         o->m_9C = 0;
     }
-    if ((a = (NamedArrays *)o->m_A0)) {
+    if ((a = o->m_A0)) {
         if (a->m_15C) {
             __builtin_vec_delete(a->m_15C);
-            ((NamedArrays *)o->m_A0)->m_15C = 0;
+            o->m_A0->m_15C = 0;
         }
-        if (((NamedArrays *)o->m_A0)->m_160) {
-            __builtin_vec_delete(((NamedArrays *)o->m_A0)->m_160);
-            ((NamedArrays *)o->m_A0)->m_160 = 0;
+        if (o->m_A0->m_160) {
+            __builtin_vec_delete(o->m_A0->m_160);
+            o->m_A0->m_160 = 0;
         }
     }
 }
@@ -873,7 +810,7 @@ int func_80040E98(CModuleGameMenu *o) {
     int one;
 
     func_80044DFC(o);
-    k = (Keys23 *)(((Scene *)o->m_A0)->m_A9C + 8);
+    k = (Keys23 *)(o->m_A0->m_A9C + 8);
     func_8003BF0C(o->m_A0);
     {
         Scene *a = (Scene *)o->m_A0;
@@ -889,9 +826,9 @@ int func_80040E98(CModuleGameMenu *o) {
         o->m_15C = 1;
         reset = 0;
         if (b->m_A90 == 1 || b->m_A90 == 4) {
-            v = b->m_A84;
+            v = (char **)b->m_A84;
         } else {
-            v = b->m_A80;
+            v = (char **)b->m_A80;
         }
     }
     names = v;
@@ -971,8 +908,8 @@ int func_80040E98(CModuleGameMenu *o) {
     }
     case 4:
         func_800AFC0C(o->m_60, o);
-        func_8003E3AC((Scene *)o->m_A0);
-        ((Scene *)o->m_A0)->m_A90 = 3;
+        func_8003E3AC(o->m_A0);
+        o->m_A0->m_A90 = 3;
         if (o->m_160) {
             o->m_168 = 10;
         }
@@ -1023,7 +960,7 @@ int func_80040E98(CModuleGameMenu *o) {
                 o->m_138->m_304 = one;
                 o->m_138->m_2F4 = one;
                 done = 1;
-                o->m_A4 = (int)((Scene *)o->m_A0)->m_A80;
+                o->m_A4 = (int)o->m_A0->m_A80;
             } else if (!k04) {
                 if (k0C || o->m_140) {
                     done = 1;
@@ -1069,8 +1006,8 @@ int func_80040E98(CModuleGameMenu *o) {
                 o->m_15C = 0;
             }
         }
-        ((Scene *)o->m_A0)->m_A90 = 0;
-        ((Scene *)o->m_A0)->m_A84 = 0;
+        o->m_A0->m_A90 = 0;
+        o->m_A0->m_A84 = 0;
         func_8003CD30(o->m_A0);
         o->m_13C = 0;
         func_8003EC90(o->m_A0, 0, 0, 0);
@@ -1105,7 +1042,7 @@ int func_80040E98(CModuleGameMenu *o) {
         Cue23 *c = func_80044C54(o->m_A8);
 
         if (c && (c->m_10 & ~0xFFF) == 0x1000) {
-            ((Scene *)o->m_A0)->m_A94 &= ~0x40;
+            o->m_A0->m_A94 &= ~0x40;
         }
     }
     if (reset && names && !strncmp(*v, D_800C4FE8, 13)) {

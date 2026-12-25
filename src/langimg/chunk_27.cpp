@@ -577,7 +577,7 @@ int func_80048494(CModuleMenu *o) {
                     func_8004AEDC();
                 }
             }
-        } else if (o->m_A4->m_A9C->m_1C) {
+        } else if (((Stage27c *)o->m_A4->m_A9C)->m_1C) {
             func_800487D0(o);
             D_800D5FC8 = D_800D49E8;
             func_8004B480();
@@ -617,8 +617,8 @@ int func_80048824(CModuleMenu *o) {
 
                 p->m_180 = 1;
                 *(int *)p->m_bg = 0; // the colour and m_16F
-                p->m_x = o->m_A4->m_A98->m_FC;
-                p->m_y = o->m_A4->m_A98->m_100;
+                p->m_x = ((Stage27b *)o->m_A4->m_A98)->m_FC;
+                p->m_y = ((Stage27b *)o->m_A4->m_A98)->m_100;
                 DisplayApplySettings(p);
                 p->m_hook = func_8003D60C;
                 p->m_hookArg = o->m_A4;

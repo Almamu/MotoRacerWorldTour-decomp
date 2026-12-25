@@ -2,6 +2,7 @@
 #include "stdarg.h"
 #include "langimg/display.h"
 #include "langimg/mr3.h"
+#include "langimg/scene.h"
 #include "langimg/timer.h"
 
 /* What runs the modules (module.h): the list of them, their messages and
@@ -14,25 +15,6 @@ struct VtEntry26 {
     short m_delta;
     short m_index;
     int (*m_func)(void *self);
-};
-
-struct Scene;
-
-// A stage (chunk_23's), what m_A4 points at
-struct Scene {
-    u8 m_00[0x90];
-    int m_90;
-    int m_94[9];
-    int m_B8, m_BC;
-    int *m_C0;
-    u8 m_C4[4];
-    int m_C8, m_CC, m_D0, m_D4;
-    u8 m_D8[0x70];
-    int *m_148;
-    int m_14C;
-    int m_150;
-    u8 m_154[0x948];
-    struct Hud26 *m_A9C;
 };
 
 // The race's settings (chunk_23's)
@@ -926,7 +908,7 @@ int func_8003CBA0(Scene *s, char *name, int a); // declared int: $v1 for the 1 a
 /* The race's display set from the settings, then the name shown. */
 void func_80046C40(CModuleMenu *o) {
     if (!D_800C9D3D) {
-        Sel26 *e = &o->m_A4->m_A9C->m_08;
+        Sel26 *e = &((Hud26 *)o->m_A4->m_A9C)->m_08;
         Names26 a = D_800C58D8;
         Names3 b = D_800C5924;
         Names3 c = D_800C5954; // copied, never read

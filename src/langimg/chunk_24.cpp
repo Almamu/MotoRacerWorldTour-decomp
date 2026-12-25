@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/mr3.h"
+#include "langimg/scene.h"
 #include "langimg/strutil.h"
 #include "langimg/module.h"
 #include "langimg/timer.h"
@@ -42,29 +43,10 @@ struct Group24 {
     u8 m_00[0x14];
     Track24 *m_14;
 };
-// A definition: its name, its object list
-struct Def24 {
-    char *m_00;
-    u8 m_04[0x2A];
-    u8 m_2E;
-    u8 m_2F[9];
-    CobjetList *m_38;
-    u8 m_3C[0x10];
-    Group24 *m_4C;
-};
 // An object found by name in a definition
 struct Obj24 {
     unsigned m_00 : 16;
     unsigned m_10 : 4;
-};
-// A scene (chunk_23's Scene)
-struct Scene {
-    u8 m_00[0xA80];
-    Def24 *m_A80;
-    Def24 *m_A84;
-    u8 m_A88[8];
-    int m_A90;
-    int m_A94;
 };
 // A slot of 12 bytes: an id and a short name
 struct Slot24 {
@@ -191,26 +173,26 @@ extern char D_800C5174[];
 int sprintf(char *buf, const char *fmt, ...);
 int func_800A0078(char *d, char *s);
 void func_8003CD30(Scene *s);
-Def24 *func_8003CBA0(Scene *s, const char *name, int dec);
+SceneItem *func_8003CBA0(Scene *s, const char *name, int dec);
 void func_8006F7D4(void);
-Entry24 *func_800401FC(CModuleGameMenu *o, Def24 *d, Entry24 *e, const char *s, ...);
-Def24 *func_8003CB24(Scene *s, const char *name);
-int func_8003A9F4(Def24 *d, const char *name, int on, int x);
+Entry24 *func_800401FC(CModuleGameMenu *o, SceneItem *d, Entry24 *e, const char *s, ...);
+SceneItem *func_8003CB24(Scene *s, const char *name);
+int func_8003A9F4(SceneItem *d, const char *name, int on, int x);
 int func_80044AFC(void *p, int x);
-Entry24 *func_80040234(CModuleGameMenu *o, Def24 *d, Entry24 *e, int x);
+Entry24 *func_80040234(CModuleGameMenu *o, SceneItem *d, Entry24 *e, int x);
 void *memset(void *p, int c, unsigned int n);
 char *func_8005C424(CModuleMr3 *w, int x);
-Obj24 *func_8003A86C(Def24 *d, const char *name);
-void func_800402D0(CModuleGameMenu *o, Def24 *d, const char *name, int x);
+Obj24 *func_8003A86C(SceneItem *d, const char *name);
+void func_800402D0(CModuleGameMenu *o, SceneItem *d, const char *name, int x);
 
 int func_8004184C(void);
 int func_80041854(void);
 void func_8004185C(CModuleGameMenu *o, Run24 *r);
 void func_80041E10(CModuleGameMenu *o, Run24 *r);
-void func_80041F24(CModuleGameMenu *o, Run24 *r, Def24 *d);
-void func_800424E0(CModuleGameMenu *o, Run24 *r, Def24 *d);
-void func_80042944(CModuleGameMenu *o, Run24 *r, Def24 *d);
-void func_80042A30(CModuleGameMenu *o, Run24 *r, Def24 *d);
+void func_80041F24(CModuleGameMenu *o, Run24 *r, SceneItem *d);
+void func_800424E0(CModuleGameMenu *o, Run24 *r, SceneItem *d);
+void func_80042944(CModuleGameMenu *o, Run24 *r, SceneItem *d);
+void func_80042A30(CModuleGameMenu *o, Run24 *r, SceneItem *d);
 void func_80042CF4(CModuleGameMenu *o, char *name, int idx);
 void func_80042FC0(CModuleGameMenu *o, char *name, int idx);
 void func_80042FF0(CModuleGameMenu *o, char *name, int x, int y, int e, int force, int g);
@@ -254,7 +236,7 @@ void func_8004185C(CModuleGameMenu *o, Run24 *r) {
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
         res = (Result24 *)r->m_1E3C;
         if (res) {
-            Def24 *d = func_8003CB24(o->m_A0, D_800C4FF8);
+            SceneItem *d = func_8003CB24(o->m_A0, D_800C4FF8);
             Entry24 *e;
             Entry24 *c = (Entry24 *)func_80017E10(d->m_38, D_800C5004, -1);
             ResultLine24 *l;
@@ -345,7 +327,7 @@ void func_8004185C(CModuleGameMenu *o, Run24 *r) {
 
 void func_80041E10(CModuleGameMenu *o, Run24 *r) {
     Scene *s = o->m_A0;
-    Def24 *d;
+    SceneItem *d;
 
     if (s->m_A90 == 1 || s->m_A90 == 4) {
         d = s->m_A84;
@@ -353,20 +335,20 @@ void func_80041E10(CModuleGameMenu *o, Run24 *r) {
         d = s->m_A80;
     }
     if (d) {
-        if (!strcmp(d->m_00, D_800C4FE8)) {
+        if (!strcmp(d->m_name, D_800C4FE8)) {
             func_80041F24(o, r, d);
-        } else if (!strcmp(d->m_00, D_800C508C)) {
+        } else if (!strcmp(d->m_name, D_800C508C)) {
             func_800424E0(o, r, d);
-        } else if (!strcmp(d->m_00, D_800C509C)) {
+        } else if (!strcmp(d->m_name, D_800C509C)) {
             func_80042944(o, r, d);
-        } else if (!strcmp(d->m_00, D_800C50A8)) {
+        } else if (!strcmp(d->m_name, D_800C50A8)) {
             func_80042A30(o, r, d);
         }
     }
 }
 
 // The race's summary: the place, the time and the best lap.
-void func_80041F24(CModuleGameMenu *o, Run24 *r, Def24 *d) {
+void func_80041F24(CModuleGameMenu *o, Run24 *r, SceneItem *d) {
     int f[3];
     char buf[16];
     Entry24 *pl, *tm, *bl, *pn, *tn, *bn;
@@ -471,7 +453,7 @@ void func_80041F24(CModuleGameMenu *o, Run24 *r, Def24 *d) {
  * one test (`w->m_304 || state == 3`, the time chosen by a ternary on the same flag), the
  * states as an if/else chain, and the kind compared through a (short) cast (as an int
  * bitfield compare GCC masks it with andi; the original shifts it out). */
-void func_800424E0(CModuleGameMenu *o, Run24 *r, Def24 *d) {
+void func_800424E0(CModuleGameMenu *o, Run24 *r, SceneItem *d) {
     char buf[16];
     int i;
 
@@ -569,7 +551,7 @@ void func_800424E0(CModuleGameMenu *o, Run24 *r, Def24 *d) {
     }
 }
 
-void func_80042944(CModuleGameMenu *o, Run24 *r, Def24 *d) {
+void func_80042944(CModuleGameMenu *o, Run24 *r, SceneItem *d) {
     char buf[16];
     Slot24 *base = r->m_1E3C;
     char *name = base->m_08;
@@ -591,7 +573,7 @@ void func_80042944(CModuleGameMenu *o, Run24 *r, Def24 *d) {
 }
 
 // Each of the five places' lines: the bike's name, its place digit and its time. The kind's test picks between two identical calls: GCC cross-jumps them after reload and the test's sll/sra stay, as in the original.
-void func_80042A30(CModuleGameMenu *o, Run24 *r, Def24 *d) {
+void func_80042A30(CModuleGameMenu *o, Run24 *r, SceneItem *d) {
     char buf[16];
     int i;
 
@@ -656,7 +638,7 @@ void func_80042A30(CModuleGameMenu *o, Run24 *r, Def24 *d) {
 }
 
 void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
-    Def24 *d;
+    SceneItem *d;
     Entry24 *a, *b;
     Scene *s;
     ModuleVtEntry *v;
@@ -684,7 +666,7 @@ void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
     } else if (a) {
         a->m_04 |= 2;
     }
-    if (!stricmp(d->m_00, D_800C51A0)) {
+    if (!stricmp(d->m_name, D_800C51A0)) {
         Obj24 *p = func_8003A86C(d, D_800C51B0);
         Obj24 *q = func_8003A86C(d, D_800C51B8);
 
@@ -694,7 +676,7 @@ void func_80042CF4(CModuleGameMenu *o, char *name, int idx) {
 
                 p->m_10 = 0;
                 *(short *)q = 3;
-                r = d->m_4C->m_14->m_10;
+                r = ((Group24 *)d->m_4C)->m_14->m_10;
                 r->m_04 = 0;
                 switch (r->m_06) {
                 case 2:
