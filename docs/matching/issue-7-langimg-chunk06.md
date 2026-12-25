@@ -9,7 +9,7 @@ static racer's reference count, and a pool of 100 particles. One file,
 ## The settings
 
 GCC 2.91.66, `-G8`, addresses unsplit (the game's default), divisions
-without checks, and two small externs (`D_800C4D14`, `gFrustumRefs`):
+without checks, and two small externs (`gRandomFractionNext`, `gFrustumRefs`):
 `langimg.chunk_06_*`.
 
 Unsplit, unlike chunk_03 to chunk_05: `FrustumStaticFini` and
@@ -17,20 +17,20 @@ Unsplit, unlike chunk_03 to chunk_05: `FrustumStaticFini` and
 in the branch's delay slot, where split addresses put the `lui`), and
 match only with `-mno-split-addresses`; every other function matched so
 far matches either way. Their reference count, `gFrustumRefs`, and
-`D_800C4D14` are the file's small globals (`$gp`).
+`gRandomFractionNext` are the file's small globals (`$gp`).
 
 ## The particles' kinds
 
-`D_800C4994` holds the kinds (`ParticleDef`, 64 bytes): how many a step
+`gParticleDefs` holds the kinds (`ParticleDef`, 64 bytes): how many a step
 (`m_rate`, 4.12 of the strength), the step, gravity and drag, a speed, two
 spreads (of the direction and of the position), two ramps of three values
 with the life fraction where they turn (`m_mid`), and a life range. A
-random fraction is `D_800CA968[(u8)D_800C4D14++]` (chunk_07 fills the
+random fraction is `gRandomFractions[(u8)gRandomFractionNext++]` (chunk_07 fills the
 table). Each particle gets its two ramps' steps, 16.16 over each part of
 its life; each step is stored twice (first the difference, then the step),
 as the original does.
 
-`func_8001F13C` is written and parked (253 off): the structure and the
+`ParticlesEmit` is written and parked (253 off): the structure and the
 body match, but GCC hoists the sum's stack address into `$s7`, where the
 original keeps the constant 16 and the distance travelled in `$fp`, and
 spills `&pos` and the kind's offset (0x90, 0x80). The two sums at 0x70
@@ -51,9 +51,9 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 | `FrustumScanTriangles` | matches | the racer's ground triangles walked, each half handed to `FrustumScanSpan`: with an empty `asm` using `z2` (group 1n) |
 | `FrustumScanSpan` | parked | a triangle half's rows walked through a run-length table: the frame right now, 59 off and 4 opcode runs out of place (wave 8) |
 | `FrustumStaticFini`, `FrustumStaticInit` | match | the static racer's last and first user |
-| `func_8001F10C` | matches | the particles reset |
-| `func_8001F13C` | parked | particles of a kind along a segment: hoisting and spills (253 off) |
-| `func_8001F67C` | matches | the particles' frame |
+| `ParticlesReset` | matches | the particles reset |
+| `ParticlesEmit` | parked | particles of a kind along a segment: hoisting and spills (253 off) |
+| `ParticlesStep` | matches | the particles' frame |
 
 - **An undeclared clobber.** `FrustumCullBegin` loads the light matrix
   through `$v0` and `$v1` in one `asm` block; it matches only with `$v1`
@@ -67,7 +67,7 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 
 ## Near-misses pass
 
-- `func_8001F67C` (the particles' frame) matches, from 23 off. The new
+- `ParticlesStep` (the particles' frame) matches, from 23 off. The new
   position is summed into the position's locals first (`x += vx; ...`,
   then the three stores), the speed's change computed into its own local
   (`vy -= g >> 12;` then stored), and `VecMulFix32` declared returning
@@ -260,7 +260,7 @@ the reference wasn't found: `z2 <= z1`, `!(z1 < z2)`, the test through
 `z` or `h` (a copy), the rotation's tests as `z1 > z0 || z2 > z0`, its
 copies in other orders. Removing one reference to `z0` would do the same.
 
-## Group 1n: `func_8001F13C` (still 137 aligned)
+## Group 1n: `ParticlesEmit` (still 137 aligned)
 
 The first sum (`VecAddTo(&q, vel, &o); VecCopy06(&v, &q);`) moved
 into an inline helper with `q` as its own local, so that the call would
@@ -280,12 +280,12 @@ delay slot as the original's `sra $a1, $v0, 12` there; the walk's
 `skip = x0` copy (`addu $a3, $a2`) is still folded too. The index sums
 in place (`s->m_z / 4096 * 4 + (int)r->m_1C`, or by bytes) are 44 and 45.
 
-## Group 1s: `func_8001F13C` (still 137 aligned)
+## Group 1s: `ParticlesEmit` (still 137 aligned)
 
 The first difference written in place (`dir.vx = to->vx - from->vx;`),
 into three locals stored after, or through a pointer to `dir`: 136 to
 137, the stores still between the loads. The kind's `ParticleDef *` taken
-at the top (the original computes `&D_800C4994[kind]` before the
+at the top (the original computes `&gParticleDefs[kind]` before the
 difference and keeps it in `$s3`) and used for the step and the rate:
 the same code, CSE already shares the address.
 
@@ -304,9 +304,9 @@ stores or loads with no call between them).
 - `FrustumScanSpan`: 45 to 21 aligned (59 to 284 by position): `run = *p++`
   in a `do`, `left` declared before `seen`, `w = r->m_20 << 12` above the
   cells pointer's load.
-- `func_8001F13C`: 137 to 100 aligned: `VecMulFix32` called through a
+- `ParticlesEmit`: 137 to 100 aligned: `VecMulFix32` called through a
   `void` alias (`VecMulFix32V`; as a `void` prototype for the whole file
-  it changes the matched `func_8001F67C`), `s = (strength ^ sg); s -= sg;`,
+  it changes the matched `ParticlesStep`), `s = (strength ^ sg); s -= sg;`,
   `a = d->m_a[1] - d->m_a[0]` in a `do`, and four swaps of adjacent
   statements (`k = ps->m_4B04` above `Spread06`, `dt` above `p`, `u32 t`
   declared first, `m_28` stored before `m_def`, `m_step[1]` before
@@ -329,7 +329,7 @@ The columns' division and count in #722's forms (one variable set twice):
 `n = x1 / 4096; ... n -= x0;` 30 aligned (either order of the two
 divisions; 53 with `n = x1; n /= 4096;`), `x1 /= 4096` first 25, `x1 -=
 x0; n = x1;` 21 (the same code), `x1 = x1 / 4096 - x0` 183.
-`func_8001F13C`'s divisions all have the quotient in the dividend's
+`ParticlesEmit`'s divisions all have the quotient in the dividend's
 register, as ours; #722 doesn't apply.
 
 ## Group 1af: `FrustumScanSpan` on the permuter (unchanged, 21 aligned)
@@ -361,9 +361,9 @@ kept.
 ## Group 1aj: the chunk's flag again (unchanged)
 
 `-fmove-all-movables` checked against today's C: without it
-`FrustumScanSpan` is 64 aligned (21) and `func_8001F13C` 130 (100), and three
+`FrustumScanSpan` is 64 aligned (21) and `ParticlesEmit` 130 (100), and three
 matched functions change (`FrustumTransform`, `FrustumScanTriangles`,
-`func_8001F67C`). `-fno-gcse`, `-fno-strength-reduce` and
+`ParticlesStep`). `-fno-gcse`, `-fno-strength-reduce` and
 `-msplit-addresses` are no better for either. The flag stays.
 
 ## Group 1am: `func_8001EAF4` on a long permuter run (unchanged, 21 aligned)

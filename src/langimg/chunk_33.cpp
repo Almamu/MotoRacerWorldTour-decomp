@@ -852,7 +852,7 @@ struct Hud33 {
 extern void *gModuleAdding;
 extern void *gRace;
 extern int gHud;
-extern int D_800CC698[];
+extern int gParticles[];
 extern int gGameMode;
 extern void *D_800C89FC;
 extern int D_800CB374;
@@ -866,7 +866,7 @@ int func_80059BE8(Race33 *o);
 int func_80059FAC(Race33 *o);
 int func_8005A148(Race33 *o);
 int func_800589B0(Race33 *o);
-void func_8001F67C(int *p);
+void ParticlesStep(int *p);
 int func_800514F4(Bike33 *b, Race33 *o);
 void func_8005108C(Bike33 *b, int m);
 void func_8004FFE4(Run33 *r, int a);
@@ -945,7 +945,7 @@ int func_800549EC(Race33 *o) {
                 func_800589B0(o);
                 ran = 1;
                 SPAD_STACK(0x1F8003F8);
-                func_8001F67C(D_800CC698);
+                ParticlesStep(gParticles);
                 SPAD_STACK_END();
                 if (gGameMode == 2) {
                     int i;

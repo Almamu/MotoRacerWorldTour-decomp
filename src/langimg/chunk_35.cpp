@@ -677,14 +677,14 @@ void func_80058364(void *x, RaceEntry *a, RaceEntry *b, int d) {
 
 extern "C" {
 struct Snd35;
-extern Snd35 D_800CC698; // the sound effects
+extern Snd35 gParticles; // particle.h's, on this chunk's type
 extern int D_800C68BC;   // the skid's sound
 extern int D_800C68DC[]; // the engine's sound by the bike's kind
 struct Pool35 {
     int m_00; // on
 };
 extern Pool35 *D_800C5E10; // the particles
-void func_8001F13C(Snd35 *s, int id, Vector3 *pos, Vector3 *vel, Vector3 *dir, int pitch);
+void ParticlesEmit(Snd35 *s, int id, Vector3 *pos, Vector3 *vel, Vector3 *dir, int pitch);
 int func_80063A30(Body35 *m);
 void func_8005C5D8(MATRIX *m, SVECTOR *a);
 int func_800B6318(void); // rand
@@ -764,7 +764,7 @@ void func_800583BC(Own35 *o) {
                 // m_58 tested twice: the original's second test (bnez) after the 5
                 id = m->m_58 ? 5 : 6;
                 if (m->m_58 || kind == 1) {
-                    func_8001F13C(&D_800CC698, id, &m->m_64, &m->m_64, &a, 0x1000);
+                    ParticlesEmit(&gParticles, id, &m->m_64, &m->m_64, &a, 0x1000);
                 }
             }
             if (b->m_189) {
@@ -805,7 +805,7 @@ void func_800583BC(Own35 *o) {
                     // before b, as the original. Without it b takes $s5 (11 off).
                     do {
                         if (dr < -0x800) {
-                            func_8001F13C(&D_800CC698, 4, pos, vel, &c, rev + 0x333);
+                            ParticlesEmit(&gParticles, 4, pos, vel, &c, rev + 0x333);
                         }
                     } while (0);
                     break;
@@ -820,9 +820,9 @@ void func_800583BC(Own35 *o) {
                         // identical arms that jump2 cross-jumps (a workaround; the source's
                         // arms presumably differed).
                         if (func_800B6318() & 3) {
-                            func_8001F13C(&D_800CC698, s, pos, vel, &c, rev);
+                            ParticlesEmit(&gParticles, s, pos, vel, &c, rev);
                         } else {
-                            func_8001F13C(&D_800CC698, s, pos, vel, &c, rev);
+                            ParticlesEmit(&gParticles, s, pos, vel, &c, rev);
                         }
                     }
                     break;
@@ -902,9 +902,9 @@ void func_800583BC(Own35 *o) {
                     VecNegToV(&k, ang);
                     VecCopyL35(&h, &k);
                     if (g > 0x2000) {
-                        func_8001F13C(&D_800CC698, 4, pos, vel, &h, s);
+                        ParticlesEmit(&gParticles, 4, pos, vel, &h, s);
                     }
-                    func_8001F13C(&D_800CC698, 9, pos, vel, &h, s);
+                    ParticlesEmit(&gParticles, 9, pos, vel, &h, s);
                     break;
                 case 3:
                 case 4:
@@ -916,7 +916,7 @@ void func_800583BC(Own35 *o) {
                         continue;
                     }
                     s = (func_800B6318() & 0xFFF) + 0x800;
-                    func_8001F13C(&D_800CC698, id, pos, vel, &h, s);
+                    ParticlesEmit(&gParticles, id, pos, vel, &h, s);
                     break;
                 }
                 }

@@ -33,16 +33,9 @@ struct Span06 {
     int m_count;
 };
 
-extern ParticleDef D_800C4994[]; // the particles' kinds
-extern short D_800CA968[256];    // random 4.12 fractions
-extern u16 D_800C4D14;           // the next of them
-void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel, int strength);
-void func_8001F67C(Particles *p);
-
 extern int gGameTrack;
 void FrustumScanSpan(Frustum *r, int *xa, int sa, int *xb, int sb, struct Span06 *s);
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-void func_8001F10C(Particles *p);
 }
 
 static inline void VecSet(Vector3 *v, int x, int y, int z) {
@@ -864,14 +857,14 @@ void FrustumStaticInit(void) {
     }
 }
 
-void func_8001F10C(Particles *p) {
+void ParticlesReset(Particles *p) {
     Particle *q;
     int i;
 
-    p->m_4B04 = 0;
+    p->m_next = 0;
     p->m_live = 0;
-    p->m_4B0E = 0;
-    p->m_4B08 = 0;
+    p->m_drawn = 0;
+    p->m_streaks = 0;
     i = 100;
     q = p->m_items;
     do {
@@ -892,7 +885,7 @@ static inline void VecCopy06(Vector3 *d, Vector3 *s) {
 }
 
 static inline int Rand06(void) {
-    return D_800CA968[(u8)D_800C4D14++];
+    return gRandomFractions[(u8)gRandomFractionNext++];
 }
 
 static inline void Spread06(Vector3 *v, short k) {
@@ -933,14 +926,14 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 // 324 off, 100 aligned (137 before group 1x's greedy sweep), the shape is right: the sum's address (sp+0x70) is hoisted into $s7 where the original keeps the constant 16 there and the distance in $fp (ours spills it); the original hoists &pos into a spill slot (0x90) and keeps the kind's offset at 0x80; the first difference's loads are interleaved with its stores where the original loads all six first.
 // VecMulFix32 as this function's original saw it: returning nothing
 void VecMulFix32V(Vector3 *v, int drag) __asm__("VecMulFix32");
-void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
+void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
                    int strength) {
     Vector3 pos, dir, v, o, w, ow;
     u32 t;
     int step, len, n, s;
 
     VecSub06(&dir, to, from);
-    step = D_800C4994[kind].m_step;
+    step = gParticleDefs[kind].m_step;
     len = VecLength(&dir);
     if (len) {
         VecNormalize(&dir);
@@ -957,7 +950,7 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
     if (s >= 0x1000) {
         s = 0x1000;
     }
-    n = D_800C4994[kind].m_rate * s >> 12;
+    n = gParticleDefs[kind].m_rate * s >> 12;
     t = 0;
     do {
         int i;
@@ -966,9 +959,9 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             int dt;
             int k;
             Particle *p;
-            ParticleDef *d = &D_800C4994[kind];
+            ParticleDef *d = &gParticleDefs[kind];
 
-            k = ps->m_4B04;
+            k = ps->m_next;
             Spread06(&o, d->m_spread);
             dt = (gTimerFrameMs << 12) / 1000;
             p = &ps->m_items[k];
@@ -1021,19 +1014,19 @@ void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             if (++k == 100) {
                 k = 0;
             }
-            ps->m_4B04 = k;
+            ps->m_next = k;
         }
         VecAdd(&pos, &dir);
         t += step;
     } while (t < (u32)len);
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001F13C);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", ParticlesEmit);
 #endif
 
 /* The particles' frame: moved, slowed, aged and faded; the live ones
  * counted. */
-void func_8001F67C(Particles *ps) {
+void ParticlesStep(Particles *ps) {
     int i = 100;
     Particle *p = ps->m_items;
     int dt = (gTimerFrameMs << 12) / 1000;

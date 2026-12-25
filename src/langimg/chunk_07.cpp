@@ -79,19 +79,13 @@ int func_80020998(NodePool *p, int handle, int a, Vector3 *pos, int c);
 void func_80020AB0(NodePool *p);
 void func_80020AE4(NodePool *p, u8 *seen);
 void func_80020C48(NodePool *p, u8 *seen);
-void func_800210B0(void);
-void func_8001F7E4(Particles *ps);
-void func_8001FCC8(Particles *ps);
-void func_8001FEE4(Particles *ps);
 int func_800B6318(void); // rand
-extern int D_800CA960;
-extern short D_800CA968[256]; // random 4.12 fractions
 }
 
 /* GTE_SET_ROT_VA with each of its ten instructions an asm of its own,
  * and GTE_SET_TRANS_0 as three GTE_CTC2s: the same code, but more insns
  * in the RTL, which lengthens the lives of the loop counters set before
- * them (func_8001FCC8's i, func_8001FEE4's count) and moves them below the
+ * them (ParticlesDrawStreaks's i, ParticlesDrawLines's count) and moves them below the
  * camera's position and the &m_prev.vz giv in global alloc's order, as in
  * the original (group 1ak, found by comparing the two twins) */
 #define GTE_SET_ROT_VA_SPLIT(m) \
@@ -130,7 +124,7 @@ extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, u
  * (m_58 the scale, IR0 after rtps) and its two ramps, coloured by depth
  * cueing its colour towards its far colour by its age. Drawn twice for
  * the particles that ask for it, the second with the next blend mode.
- * Lines (func_8001FCC8) if m_4B08 is set; the count drawn in m_4B0E. */
+ * Lines (ParticlesDrawStreaks) if m_streaks is set; the count drawn in m_drawn. */
 static inline int OtZ07(int z, int lim, int len) {
     if (z >= lim) {
         z = len - 6;
@@ -138,7 +132,7 @@ static inline int OtZ07(int z, int lim, int len) {
     return z;
 }
 
-void func_8001F7E4(Particles *ps) {
+void ParticlesDraw(Particles *ps) {
     Camera *cam;
     CameraLens *lens;
     int k;
@@ -155,10 +149,10 @@ void func_8001F7E4(Particles *ps) {
     int uv0, tp, uv2, uv3;
     u8 **spr;
 
-    func_8001FEE4(ps);
+    ParticlesDrawLines(ps);
     i = 100;
-    if (ps->m_4B08) {
-        func_8001FCC8(ps);
+    if (ps->m_streaks) {
+        ParticlesDrawStreaks(ps);
         return;
     }
     e = ps->m_items;
@@ -315,17 +309,17 @@ void func_8001F7E4(Particles *ps) {
         n++;
     }
     gPacketNext = (u8 *)p;
-    ps->m_4B0E = n;
+    ps->m_drawn = n;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_8001F7E4);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", ParticlesDraw);
 #endif
 
 /* The particles drawn as lines (LINE_F2, white) from their position to
- * their last one, through the camera; the count drawn in m_4B0E. Written
- * as its twin func_8001FEE4 (the same code where the two originals are the
+ * their last one, through the camera; the count drawn in m_drawn. Written
+ * as its twin ParticlesDrawLines (the same code where the two originals are the
  * same); the count's li goes up among the prologue's stores. */
-void func_8001FCC8(Particles *ps) {
+void ParticlesDrawStreaks(Particles *ps) {
     Camera *cam = gCamera;
     CameraLens *lens;
     int k;
@@ -421,13 +415,13 @@ void func_8001FCC8(Particles *ps) {
         p += 4;
         n++;
     }
-    ps->m_4B0E = n;
+    ps->m_drawn = n;
     gPacketNext = (u8 *)p;
 }
 
-/* The lines queued for the frame drawn (LINE_F2, white) as func_8001FCC8
+/* The lines queued for the frame drawn (LINE_F2, white) as ParticlesDrawStreaks
  * draws the particles, and the queue emptied. */
-void func_8001FEE4(Particles *ps) {
+void ParticlesDrawLines(Particles *ps) {
     Camera *cam = gCamera;
     CameraLens *lens;
     int count = ps->m_nlines;
@@ -871,12 +865,12 @@ void func_80020AE4(NodePool *p, u8 *seen) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_80020C48);
 
 /* The random table, made by its first user. */
-void func_800210B0(void) {
+void RandomFractionsInit(void) {
     u32 i;
 
-    if (++D_800CA960 == 1) {
+    if (++gRandomFractionsRefs == 1) {
         for (i = 0; i < 256; i++) {
-            D_800CA968[i] = (func_800B6318() << 12) / 32767;
+            gRandomFractions[i] = (func_800B6318() << 12) / 32767;
         }
     }
 }

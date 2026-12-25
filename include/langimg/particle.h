@@ -4,7 +4,9 @@
 #include "common.h"
 #include "langimg/cobjet.h"
 
-// The particles (chunk_06 moves them, chunk_07 draws them)
+// The particles (chunk_06 emits and moves them, chunk_07 draws them): the
+// set of them, gParticles, of the kinds in gParticleDefs, spread by the table
+// of random fractions
 extern "C" {
 
 // What a particle is
@@ -56,12 +58,32 @@ struct Particles {
     Particle m_lines[100]; // lines queued for the frame (their two positions)
     int m_nlines;
     Particle m_items[100];
-    short m_4B04;
+    short m_next; // 0x4B04: the slot the next one goes in
     short m_4B06;
-    int m_4B08;
-    short m_live; // 0x4B0C
-    short m_4B0E; // how many were drawn
+    int m_streaks; // 0x4B08: drawn as streaks (ParticlesDrawStreaks) too
+    short m_live;  // 0x4B0C
+    short m_drawn; // 0x4B0E: how many were drawn
 };
+
+extern Particles gParticles;
+extern ParticleDef gParticleDefs[]; // the particles' kinds
+// Random 4.12 fractions (made by RandomFractionsInit, its users' first), and
+// the next taken
+extern short gRandomFractions[256];
+extern u16 gRandomFractionNext;
+extern int gRandomFractionsRefs;
+void RandomFractionsInit(void);
+
+void ParticlesReset(Particles *p); // none live, no lines queued
+// Particles of a kind along a segment: a step apart, as many a step as the
+// strength gives, spread around it and moving at a velocity
+void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel, int strength);
+void ParticlesStep(Particles *p); // moved, slowed, aged and faded
+// Drawn through the camera: as sprites, as streaks from their last position
+// (LINE_F2), and the lines queued for the frame (emptied)
+void ParticlesDraw(Particles *ps);
+void ParticlesDrawStreaks(Particles *ps);
+void ParticlesDrawLines(Particles *ps);
 }
 
 #endif
