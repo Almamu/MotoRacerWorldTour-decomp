@@ -339,3 +339,13 @@ the whole function (177 to 208 aligned).
   differences stored and sign-extended again as the products' inputs,
   each product sign-extended before its store (it's read back as the
   short for `u`), and the sums back from `lh` of a again.
+
+## Group 1al
+
+`func_80075588` (47 aligned) and `func_80075BEC` (290) share a 37-opcode
+run (three MULSHIFTs and the `func_80099898` sum: 5588's position, BEC's
+`d` and its first sum). 5588's build is right there; BEC's is wrong only
+by registers (its MULSHIFT temporaries in `$s1`/`$s2`). The twelve
+position MULSHIFTs in the original's order (a, b, c, d, x y z each: the
+original's load order) give 314 aligned, the turn's in order too 366: the
+sweep's order stays.

@@ -708,7 +708,7 @@ void func_8003425C(View17 *v, Rider17 *r, Cam17 *c) {
  * turned by the view's angles, seen from e, its colour by the race, and
  * drawn by the kind's pointer to member at half size. */
 #ifdef NON_MATCHING
-// Written in full, the pointer-to-member call through the kind's table (D_800C8D34[1] set to &Anim17::Draw) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned).
+// Written in full, the pointer-to-member call through the kind's table (D_800C8D34[1] set to &Anim17::Draw) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned). Group 1al (117 to 42 aligned): d's difference written as chunk_40's func_800618BC writes the same code (VecSub40: both translations through pointers, all six read, then subtracted), the bike's translation read once into three locals stored to p and r1.t, &out as po across the calls, the table's and the call's animation pointer a second expression of &v->m_40 (so a keeps $s3 and its copy goes to $s0), and the colour a switch with case 7 first. Left: u16 0x8 as lbu, the scaling's schedule, two registers around the sprite's call.
 // A matrix element times 4, read into a short first
 #define SHL2_17(f) \
     { \
@@ -732,17 +732,35 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         a->m_27 = r->m_08 & 7;
         r1 = *r->m_30->m_34;
         func_80097F68(&r1, &v->m_194);
-        VecCopyL17(&p, MatTrans17(r->m_30->m_34));
-        VecCopyL17(MatTrans17(&r1), &p);
-        m6 = e->m_60;
-        func_80098674(&m6, &r1, &out);
-        d.vy = r1.t[1] - m6.t[1];
-        d.vx = r1.t[0] - m6.t[0];
-        d.vz = r1.t[2] - m6.t[2];
-        func_8009887C(&d.vx, out.t);
         {
             MATRIX *po = &out;
 
+            {
+                MATRIX *sm = r->m_30->m_34;
+                long x = sm->t[0], y = sm->t[1], z = sm->t[2];
+
+                p.vx = x;
+                p.vy = y;
+                p.vz = z;
+                r1.t[0] = x;
+                r1.t[1] = y;
+                r1.t[2] = z;
+            }
+            m6 = e->m_60;
+            func_80098674(&m6, &r1, po);
+            // chunk_40's VecSub40, the same code in func_800618BC
+            {
+                Vec17 *mt = (Vec17 *)r1.t, *et = (Vec17 *)m6.t;
+                long ax = mt->vx, ay = mt->vy, az = mt->vz;
+                long bx = et->vx, by = et->vy, bz = et->vz;
+                ax -= bx;
+                ay -= by;
+                az -= bz;
+                d.vx = ax;
+                d.vy = ay;
+                d.vz = az;
+            }
+            func_8009887C(&d.vx, po->t);
             SHL2_17(po->m[0][0]);
             SHL2_17(po->m[0][1]);
             SHL2_17(po->m[0][2]);
@@ -759,11 +777,14 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         if ((unsigned int)(D_800C5E14->m_378->m_08 - 5) < 2) {
             int k = func_80063A30(r->m_30) & 7;
 
-            if (k == 6) {
-                c = 0x346A7C;
-            } else if (k == 7) {
+            switch (k) {
+            case 7:
                 c = 0x6A797E;
-            } else {
+                break;
+            case 6:
+                c = 0x346A7C;
+                break;
+            default:
                 goto grey;
             }
         } else {
@@ -774,14 +795,16 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         do {
             D_800C8D34[1] = &Anim17::Draw;
         } while (0);
-        v->m_6C = D_800C8D34[a->m_04->m_0A];
+        // The animation again, not a: the copy the original makes in $s0
+        Anim17 *an = (Anim17 *)&v->m_40;
+        v->m_6C = D_800C8D34[an->m_04->m_0A];
         D_800CBCA0_0 = 0x9E;
         D_800CBCA4 = D_800CC2A8;
         D_800CBCA0.m_14 = &r1;
         func_8007F000(&D_800CBCA0);
         v->m_44->m_1E >>= 2;
         v->m_44->m_1C += 2;
-        (a->*a->m_2C)(&out);
+        (an->*an->m_2C)(&out);
         v->m_44->m_1E <<= 2;
         v->m_44->m_1C -= 2;
     }

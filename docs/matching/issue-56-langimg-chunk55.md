@@ -519,3 +519,11 @@ on `len`, so the base was made from a scratch copy with them in a macro
 (`#define TOUCH55(x) __asm__("" : "+r"(x))`, which compile.sh defines
 again). 30 min (`-j1`), 12.5k iterations, nothing beat the base (score
 40).
+
+## Group 1al
+
+`func_8007F948` (117 aligned) and `func_800806D4` (7) share runs of 30,
+17 and 12 opcodes (the kerning step, the prologue). F948's differences
+there are all registers (the line's width in `$fp`, the position and the
+string one register off), not code; 806D4's kerning read (`u8` table, an
+`(s8)` cast, no `do`) in F948 gives 148 aligned. Nothing changed.

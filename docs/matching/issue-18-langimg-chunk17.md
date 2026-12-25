@@ -66,7 +66,7 @@ global (`D_800C4D78`).
 | `func_80033E4C` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
 | `func_80034190` | matches | a vector halved, clamped and smoothed |
 | `func_8003425C` | matches | a camera from the view (inline helpers, see below) |
-| `func_8003442C` | parked | the rider drawn through its kind's pointer to member: saved registers (225 off) |
+| `func_8003442C` | parked | the rider drawn through its kind's pointer to member: 42 aligned (group 1al) |
 | `func_8003491C` | matches | what the view looks at |
 | `func_800349C0` | matches | what it looks at changed |
 | `func_80034A38` | matches | a map's cell |
@@ -359,3 +359,32 @@ the registers here. A `swap` sweep's best (112) moves `D_800CBCA0.m_14 =
 - `func_8003442C` (117 aligned): the colour written as chunk_40's
   `Colour40` (a `switch` on 7 and 6, the grey set first) gives 116 aligned,
   two instructions short. Kept. No opcode twin (best 0.36).
+
+## Group 1al
+
+`func_8003442C` from 117 to 42 aligned (84 by position), still parked.
+A search of parked pairs across all of langimg put it next to chunk_40's
+`func_800618BC` (4 aligned): a 37-opcode run in common (the eye's matrix
+copied, `func_80098674`, `d` as r1.t - m6.t, `func_8009887C`), every
+instruction of it right in 618BC's build and wrong in ours. Taken from
+618BC:
+
+- `d` as 618BC's `VecSub40` writes it: both translations through
+  pointers, all six read, then the three subtractions.
+- Then, by the same original: the bike's translation read once into
+  three locals, stored to `p` and to `r1.t` (the original stores each
+  value twice from one register, no pointer to the source's `t`), and
+  `&out` taken once as `po` before the copy and used for the product,
+  the rotation and the scaling (the original's `$s0`).
+- The animation pointer for the kind's table and the pointer-to-member
+  call written as a second `(Anim17 *)&v->m_40`, not `a`: `a` then has
+  fewer references, falls below `v` in global alloc's order and takes
+  the original's `$s3` (`v` `$s2`), and the second pointer is the copy
+  the original makes in `$s0` in the colour test's delay slot.
+- The colour as a `switch` with case 7 before case 6 (default to the
+  grey): the original's block order (test 6, test 7, 7's colour, 6's).
+
+Left: `r->m_08 & 7` read as `lbu` (the original's `lhu`), the scaling's
+nine elements in another schedule (all read first, or two ahead: worse),
+and `an->m_04`/`&D_800CBCA0` in each other's registers around the
+sprite's call (the four statements in any order give the same).
