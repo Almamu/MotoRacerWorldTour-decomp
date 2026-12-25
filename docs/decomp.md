@@ -309,6 +309,7 @@ header (the older chunks still have many, each with its comment):
 |---|---|---|
 | `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
 | chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr`, `gDisplayArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
+| chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `func_800A58B0` and `func_800A6650` don't match with the pointer |
 
 ## Layout
 

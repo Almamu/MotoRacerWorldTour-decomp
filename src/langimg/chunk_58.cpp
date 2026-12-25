@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/ui.h"
 #include "langimg/screen.h"
+#include "langimg/display.h"
 #include "gte.h"
 #include "mulshift.h"
 
@@ -109,10 +110,6 @@ struct Own58 {
     u8 m_37C[0xF4];
     s8 m_470[2];
 };
-struct Gfx58 {
-    u8 m_00[0x58];
-    int m_58;
-};
 
 // A point and two values
 struct Pt58 {
@@ -141,7 +138,6 @@ extern Cfg58 D_800CC030;
 // between them, as the original's (a scalar's moves above them).
 extern short D_800C8BAC[1];
 extern Own58 *gRace;
-extern Gfx58 *gDisplay;
 extern "C" int func_8006CA84(int id, int a);
 extern int D_800CBD30;
 extern int D_800CBD34;
@@ -436,7 +432,7 @@ extern "C" void func_80085900(Set58 *c, int now) {
     if (k >= 0) {
         b = &r->m_2E8[k];
     }
-    if (gDisplay->m_58 == 2) {
+    if (gDisplay->m_screens.m_28 == 2) {
         c->m_00 = 0x80;
         c->m_02 = 0x80;
     } else if (!b->m_320) {

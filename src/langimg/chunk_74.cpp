@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "stdarg.h"
+#include "langimg/display.h"
 
 // Divisions with HI and LO driven by hand: the divide in one asm statement,
 // each result moved out in its own, so GCC schedules other work between them
@@ -58,11 +59,6 @@ extern u8 D_800D60E8[];
 extern u32 *D_800BCE3C[];
 extern u8 D_800BCA3C[];
 
-struct VtEntry74 {
-    short m_delta;
-    short m_index;
-    void (*m_func)(void *self, int a);
-};
 // A button sequence (a cheat): how far it's matched, the key held, the time
 // since the last key, what it gives, and its keys (0 at the end)
 struct Seq74 {
@@ -72,14 +68,9 @@ struct Seq74 {
     int m_0C;
     u16 m_10[8];
 };
-struct Game74 {
-    u8 m_00[0x68];
-    VtEntry74 *m_68;
-    u8 m_6C[0xE4];
-    int m_150;
-};
 extern u8 D_800BC93C[]; // the case-folding table
-extern Game74 *gDisplay[];
+// Read as an array, as chunk_52 does: its address's high half built apart (lui, lw)
+extern Display *gDisplayArr[] asm("gDisplay");
 extern int D_800BC938[];
 extern int D_800D6148[];
 extern int D_800D49A8[];
@@ -106,10 +97,8 @@ void *func_800A06AC(char *name, int a, int *size);
 void func_800156DC(void);
 void func_8006C77C(void);
 void func_800AEC38(void);
-void DisplayClearCallbacks(Game74 *g);
 void func_800AADA4(void);
 void FlushCache(void);
-void DisplaySetCallbacks(Game74 *g);
 void func_800AEBF0(int a, int b);
 void func_80015684(int a);
 void func_8006C750(void);
@@ -266,7 +255,7 @@ void func_800A5888(void *p, int flags) {
 }
 
 int func_800A58B0(void) {
-    int t = gDisplay[0]->m_150;
+    int t = gDisplayArr[0]->m_frameLen;
 
     if (t) {
         D_800BC938[0] += t * 64 / 1000;
@@ -816,12 +805,12 @@ void func_800A658C(u8 *base, u32 *r) {
 void func_800A6650(char *name) {
     u32 *ov;
     u8 *code;
-    Game74 *g;
+    Display *g;
 
     func_800A22B0(1);
     ov = (u32 *)func_800A06AC(name, 0, 0);
     code = (u8 *)(ov + 2);
-    g = gDisplay[0];
+    g = gDisplayArr[0];
     func_800A658C(code, (u32 *)(code + (ov[0] >> 2 << 2)));
     func_800156DC();
     func_8006C77C();
@@ -840,8 +829,8 @@ void func_800A6650(char *name) {
     CdInit();
     func_80015684(0);
     SetDispMask(0);
-    ((int (*)(void *))g->m_68[8].m_func)((char *)g + g->m_68[8].m_delta);
-    ((int (*)(void *, int))g->m_68[4].m_func)((char *)g + g->m_68[4].m_delta, 0);
+    ((int (*)(void *))g->m_vt[8].m_func)((char *)g + g->m_vt[8].m_delta);
+    ((int (*)(void *, int))g->m_vt[4].m_func)((char *)g + g->m_vt[4].m_delta, 0);
     SetDispMask(1);
     func_8006C750();
 }

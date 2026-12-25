@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "langimg/display.h"
 
 /* Classes on Cobjet and CName, their globals (docs/matching/issue-30-langimg-chunk29.md) */
 
@@ -444,28 +445,19 @@ char *func_8004B96C(int k) {
 // a variable stepped with i: as a giv of b->m_04[i] it took i's register (7 off). Left (5 off, 3
 // aligned): its init is scheduled ahead of the seven hoisted constants, where the original sets
 // it last, after the time's giv.
-// The 2D drawing state (chunk_03's DrawState): its vtable at 0x68
+// The display's vtable entries called with no argument
 struct VtE29 {
     short m_delta;
     short m_index;
     int (*m_func)(void *self);
 };
-struct VtE29a {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self, int v);
-};
-struct Draw29 {
-    u8 m_00[0x68];
-    VtE29 *m_68;
-};
-// A virtual call by the vtable's offset
+// A virtual call of the display by the vtable's offset
 #define VCALL29(o, off) \
-    (((VtE29 *)((u8 *)(o)->m_68 + (off))) \
-         ->m_func((u8 *)(o) + ((VtE29 *)((u8 *)(o)->m_68 + (off)))->m_delta))
+    (((VtE29 *)((u8 *)(o)->m_vt + (off))) \
+         ->m_func((u8 *)(o) + ((VtE29 *)((u8 *)(o)->m_vt + (off)))->m_delta))
 #define VCALL29A(o, off, v) \
-    (((VtE29a *)((u8 *)(o)->m_68 + (off))) \
-         ->m_func((u8 *)(o) + ((VtE29a *)((u8 *)(o)->m_68 + (off)))->m_delta, v))
+    (((DisplayVtEntry *)((u8 *)(o)->m_vt + (off))) \
+         ->m_func((u8 *)(o) + ((DisplayVtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta, v))
 // A record: five best times with their names, and the best lap's
 struct Best29 {
     int m_00;
@@ -483,7 +475,6 @@ struct Fonts29 {
     void *m_C4;
 };
 extern "C" {
-extern Draw29 *gDisplay;
 extern Fonts29 D_800CC030;
 extern Best29 D_800D5394[], D_800D53E0[];
 extern int D_800D5394s asm("D_800D5394");
@@ -515,7 +506,7 @@ void func_8004BA04(int a) {
     if (D_800D5FCC && !a) {
         char *name = func_8004B96C(D_800D5F38);
         void *font = D_800CC030.m_C4;
-        Draw29 *d = gDisplay;
+        Display *d = gDisplay;
         Best29 *b;
         int i;
         char *nm;

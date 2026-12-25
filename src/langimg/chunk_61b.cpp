@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/frame.h"
+#include "langimg/display.h"
 #include "gte.h"
 
 /* chunk_61 from func_8008C500 on, built without -fno-expensive-optimizations
@@ -259,17 +260,6 @@ struct Tile61 {
     u8 m_04, m_05;
     u16 m_06; // the texture page
 };
-// A GCC 2 vtable entry, and the scene that has one at 0x68
-struct VtE61 {
-    short m_delta;
-    short m_index;
-    void *m_func;
-};
-struct Scene61 {
-    u8 m_00[0x68];
-    VtE61 *m_68;
-};
-extern Scene61 *gDisplay;
 
 // ui.h's ADD_PRIM: packet p linked in at ordering table entry ot
 #define ADD_PRIM61(ot, p) \
@@ -314,7 +304,7 @@ void func_8008C884(Zone61 *z) {
     if (z->m_00 == 0) {
         return;
     }
-    ((void (*)(void *, int))gDisplay->m_68[14].m_func)((u8 *)gDisplay + gDisplay->m_68[14].m_delta,
+    ((void (*)(void *, int))gDisplay->m_vt[14].m_func)((u8 *)gDisplay + gDisplay->m_vt[14].m_delta,
                                                        *(int *)z->m_04);
     switch (z->m_00) {
     case 1: {

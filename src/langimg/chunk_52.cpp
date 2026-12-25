@@ -97,7 +97,7 @@ void DisplayApplySettings(Display *g) {
 }
 
 int DisplayClose(Display *o) {
-    DisplayClearCallbacks();
+    DisplayClearCallbacks(o);
     ResetGraph(3);
     return 1;
 }
@@ -122,7 +122,7 @@ void DisplaySetCallbacks(Display *o) {
     ExitCriticalSection();
 }
 
-void DisplayClearCallbacks(void) {
+void DisplayClearCallbacks(Display *o) {
     EnterCriticalSection();
     VSyncCallback(0);
     DrawSyncCallback(0);

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "langimg/display.h"
 
 /* The memory cards (docs/matching/issue-73-langimg-chunk72.md) */
 
@@ -220,15 +221,10 @@ void func_800A2618(void);
 void func_800A265C(void);
 void func_800A26A0(void);
 void func_800A26DC(void);
-// The display (chunk_51's A51): its sizes at 0xC and 0x10
-struct Disp72 {
-    u8 m_00[0xC];
-    int m_0C, m_10;
-};
 // chunk_51's G51
 struct Gfx72 {
     u8 m_00[4];
-    Disp72 *m_04;
+    Display *m_04;
 };
 void *__builtin_new(unsigned int n);
 void func_8009793C(void);
@@ -240,12 +236,11 @@ void func_800450C0(char *s, int a);
 Gfx72 *func_80078DA8(Gfx72 *g, int a, int b, int c, int d, int e);
 int func_80078F5C(int *t, Gfx72 *g);
 // It ends with func_80087A58's call, whose result it leaves in $v0
-int func_80078C78(Disp72 *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
+int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 void func_800A0680(void);
 extern s8 D_800C9D3C;
 extern char D_800CABC0[];
 extern int D_800CBC94[];
-extern Disp72 *gDisplay;
 int func_800A195C(void);
 
 void func_800A1228(Card72 *c);

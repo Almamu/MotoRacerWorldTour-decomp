@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/ui.h"
+#include "langimg/display.h"
 
 /* A menu page's object and its callbacks (docs/matching/issue-71-langimg-chunk70.md) */
 
@@ -44,18 +45,6 @@ struct Save70 {
     u8 m_04[0xFC];
     int m_100;
     int m_104;
-};
-struct VtEntry70 {
-    short m_delta;
-    short m_index;
-    void (*m_func)(void *self, int a);
-};
-struct Game70 {
-    u8 m_00[0x68];
-    VtEntry70 *m_68;
-    u8 m_6C[0xF4];
-    int m_160;
-    int m_164;
 };
 struct Item70 {
     u8 m_00[0xA];
@@ -290,9 +279,7 @@ Item70 *func_8003B038(Hold70 *h, int a, int b);
 int func_800AE9CC(void);
 void func_800394D8(Item70 *x, Menu70 *m);
 void func_8003B600(Menu70 *m, void *p, int n, int a, int b, int c);
-void DisplayApplySettings(Game70 *g);
 void func_800A0884(void *p);
-extern Game70 *gDisplay;
 extern char D_800C94D0[];
 extern char D_800C94D8[];
 void func_8009D0E4(Menu70 *m);
@@ -638,7 +625,7 @@ void func_8009DE0C(Menu70 *m) {
     Hold70 *h;
     Obj70 *o;
     Dst70 *d;
-    Game70 *g;
+    Display *g;
 
     if (m->m_A90 == 1 || m->m_A90 == 4) {
         h = m->m_A84;
@@ -653,8 +640,8 @@ void func_8009DE0C(Menu70 *m) {
         func_8003B600(m, &func_8009E0A0(o)->m_04, 0x154, -1, 1, 1);
         m->m_150 = 0x84;
         g = gDisplay;
-        g->m_160 = func_8009E0A0(o)->m_100;
-        g->m_164 = func_8009E0A0(o)->m_104;
+        g->m_x = func_8009E0A0(o)->m_100;
+        g->m_y = func_8009E0A0(o)->m_104;
         DisplayApplySettings(g);
         func_800A0884(d->m_E0);
     }
@@ -781,11 +768,11 @@ static inline u_long *DrawMode70(u_long *p) {
 // being built from it
 /* A gauge: its frame, a tick, and the fill up to w (of 0x1AE). */
 void func_8009E3C0(Obj70 *o, int x, int y, int w) {
-    Game70 *g = gDisplay;
+    Display *g = gDisplay;
     u_long *p;
     u_long *ot;
 
-    g->m_68[14].m_func((char *)g + g->m_68[14].m_delta, 0);
+    ((void (*)(void *, int))g->m_vt[14].m_func)((char *)g + g->m_vt[14].m_delta, 0);
     p = (u_long *)gPacketNext;
     p[0] = 0x06000000;
     p[6] = 0x55555555;
