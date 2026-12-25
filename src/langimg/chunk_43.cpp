@@ -8,20 +8,14 @@
  * (docs/matching/issue-44-langimg-chunk43.md). */
 
 extern "C" {
-// A bike (chunk_09's CobjetMotoHumain): its kind in bits 1-5
+// An entry's bike and its drawn model's parts, as chunk_43 reads them (race.h's RaceEntry holds
+// the bike as its base, RaceEntryX, and the parts as a void *)
+#define BIKE43(e) ((Model43 *)(e)->m_bike)
+#define PARTS43(e) ((Parts43 *)(e)->m_330)
 struct Model43;
 struct Parts43;
 struct St43;
 struct VEnt43;
-struct Owner43 {
-    u32 m_00;
-    u8 m_04[0x2C];
-    struct Model43 *m_30;
-    u8 m_34[0x154];
-    u8 m_188;
-    u8 m_189[0x1A7];
-    struct Parts43 *m_330;
-};
 struct Hold43 {
     u8 m_00[0x52C];
     int m_52C;
@@ -68,7 +62,7 @@ struct Model43 {
     MATRIX *m_34;
     u8 m_38[0x18];
     struct VEnt43 *m_50; // the vtable
-    Owner43 *m_54;
+    RaceEntry *m_54;
     u8 m_58[0xC];
     Vector3 m_64;
     SVECTOR m_70;
@@ -412,7 +406,7 @@ static inline void Xf43(MATRIX *m, Vector3 *in, Vector3 *out) {
  * instructions): the last block loads m_210 and m_46C after the row's pointer (the original loads
  * them first and keeps m_468 in two registers, $a1 then $a2), so three instructions fewer. */
 void func_800678C8(Model43 *m, Track *c) {
-    Owner43 *own = m->m_54;
+    RaceEntry *own = m->m_54;
 
     do {
         if (m->m_158) {
@@ -536,7 +530,7 @@ void func_800678C8(Model43 *m, Track *c) {
                 a.vx = (m->m_D4 << 12) / 0x6488;
                 a.vy = 0;
                 a.vz = 0;
-                m->m_54->m_330->m_C14 = a;
+                PARTS43(m->m_54)->m_C14 = a;
             }
             {
                 SVECTOR a;
@@ -544,13 +538,13 @@ void func_800678C8(Model43 *m, Track *c) {
                 a.vx = (m->m_D4 << 12) / 0x6488;
                 a.vy = 0;
                 a.vz = 0;
-                m->m_54->m_330->m_B94 = a;
+                PARTS43(m->m_54)->m_B94 = a;
             }
             {
                 Vector3 a;
 
                 SetV43(&a, 0, 0, m->m_3F4);
-                VecCopyL43(&m->m_54->m_330->m_B28, &a);
+                VecCopyL43(&PARTS43(m->m_54)->m_B28, &a);
             }
             {
                 SVECTOR a;
@@ -560,7 +554,7 @@ void func_800678C8(Model43 *m, Track *c) {
                 a.vy = 0;
                 a.vz = 0;
                 do {
-                    m->m_54->m_330->m_A94 = a;
+                    PARTS43(m->m_54)->m_A94 = a;
                 } while (0);
             }
         }
@@ -594,7 +588,7 @@ void func_800678C8(Model43 *m, Track *c) {
         }
         m->m_149 = m->m_14A == 0;
         m = (Model43 *)m->m_1B4.m_next->m_bike;
-    } while (KIND43(m->m_54->m_00) == 2 && own != m->m_54);
+    } while (KIND43(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_43", func_800678C8);
@@ -632,7 +626,7 @@ void func_80068038(Model43 *m, int len) {
 }
 
 void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
-    Owner43 *own = m->m_54;
+    RaceEntry *own = m->m_54;
     Model43 *lead = ((Model43 *)c->m_74->m_bike);
 
     do {
@@ -698,7 +692,7 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
                 if (m->m_490 == 0 && m->m_1B4.m_groupRank + 1 < c->m_groupSize[m->m_474]) {
                     m->m_490 = 2;
                     m->m_498 =
-                        ((Model43 *)c->m_groups[m->m_474][m->m_1B4.m_groupRank + 1])->m_54->m_30;
+                        BIKE43(((Model43 *)c->m_groups[m->m_474][m->m_1B4.m_groupRank + 1])->m_54);
                 }
                 {
                     int k = c->m_80;
@@ -709,7 +703,7 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
 
                         if (i == 0 && j < c->m_groupSize[k]) {
                             m->m_490 = 5;
-                            m->m_498 = ((Model43 *)c->m_groups[k][j])->m_54->m_30;
+                            m->m_498 = BIKE43(((Model43 *)c->m_groups[k][j])->m_54);
                         }
                     }
                 }
@@ -738,7 +732,7 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
 
             if (D_800CB438 < d) {
                 m->m_494 |= 2;
-            } else if (KIND43(m->m_498->m_54->m_00) == 1) {
+            } else if (KIND43(m->m_498->m_54->m_flags) == 1) {
                 m->m_494 = 2;
             } else if (D_800CB430 < d) {
                 m->m_494 |= 4;
@@ -821,7 +815,7 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
             }
         }
         m = (Model43 *)m->m_1B4.m_next->m_bike;
-    } while (KIND43(m->m_54->m_00) == 2 && own != m->m_54);
+    } while (KIND43(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 
 #ifdef NON_MATCHING
@@ -830,7 +824,7 @@ void func_800681A4(Model43 *m, RaceEntry *b, void *o, Hold43 *h, Track *c) {
 // original's), done = 1 before k = 0 (not cross-jumped with it), the bit tests as == 0 (not
 // xori; bit 0 tested as the while's entry, not in the if), and own on the left of the loop's test.
 void func_80068900(Model43 *m, Track *c) {
-    Owner43 *own = m->m_54;
+    RaceEntry *own = m->m_54;
 
     do {
         int d;
@@ -876,7 +870,7 @@ void func_80068900(Model43 *m, Track *c) {
             }
         }
         m = (Model43 *)m->m_1B4.m_next->m_bike;
-    } while ((int)(m->m_54->m_00 << 26) >> 27 == 2 && own != m->m_54);
+    } while ((int)(m->m_54->m_flags << 26) >> 27 == 2 && own != m->m_54);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_43", func_80068900);
@@ -958,7 +952,7 @@ static inline void Turn43(Model43 *m, MATRIX *f) {
  * ground, its height from the race's height map, a hit wall's push, and its wheels' points from
  * its turned matrix. */
 void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
-    Owner43 *own = m->m_54;
+    RaceEntry *own = m->m_54;
 
     do {
         {
@@ -1152,7 +1146,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
             }
         }
         m = (Model43 *)m->m_1B4.m_next->m_bike;
-    } while (KIND43(m->m_54->m_00) == 2 && own != m->m_54);
+    } while (KIND43(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_43", func_80068B60);
