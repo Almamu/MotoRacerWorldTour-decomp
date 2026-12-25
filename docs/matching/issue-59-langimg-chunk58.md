@@ -75,7 +75,7 @@ constants; the matched functions build the same with it).
 | Function | State | Notes |
 |---|---|---|
 | `func_80085258` | matches | five entries' flags set (the table declared small) |
-| `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (212 off) |
+| `func_80085284` | parked | the bodies' markers on the map's edge, projected and sorted by distance (149 off, 73 aligned) |
 | `func_80085888` | matched | a settings block filled |
 | `func_80085900` | matched | the start's lights |
 | `func_80085C28` | parked | the start lights drawn: the packet pointer reloaded (119 aligned) |
@@ -381,3 +381,18 @@ and `free` declarations went (`psyq.h` has them).
   The `* 0x1800` written as two shifts or two products (the original's
   `sll 12`, `sll 11`, `addu`; GCC gives `(x * 3) << 11`): 99 to 100, so
   GCC folds those back. Not committed: a lead for the next run.
+
+## Group 5af: siblings
+
+- `func_80085284` 92 to 73 aligned, and the original's length (385;
+  149 off by position, from 141 of 383). Three steps: the lead from
+  Group 5ae (`MATRIX *pr2 = &r2;` at the top of the body's block, 77
+  aligned, 383 built); the lens factors in chunk_52's `func_800798FC`'s
+  shape (`int num = p->m_1C << 16; int h = p->m_14 << 11; a = num /
+  ((p->m_14 << 12) + h); e = num / (p->m_14 << 13);`, as chunk_07 and
+  chunk_02d write them too), which gives the original's `sll 11`,
+  `sll 12`, `addu` (74); and, from a 35-minute `-j1` permuter run,
+  the left marker's `x` stored before its kind (73, 385 built).
+  Left: the mask (-16) takes `$fp` and `&r` is spilled to the stack,
+  where the original gives `&r` `$s5` (a copy of `$a0`) and the mask
+  `$t2`, saved and restored around the two calls.
