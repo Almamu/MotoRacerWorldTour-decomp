@@ -9004,16 +9004,16 @@ dlabel gAnimDrawByKind
     /* B7560 800C8D50 A0A0A000 */ .word 0x00A0A0A0
 enddlabel gAnimDrawByKind
 
-nonmatching D_800C8D54
+nonmatching gRndSplitLength
 
-dlabel D_800C8D54
+dlabel gRndSplitLength
     /* B7564 800C8D54 50000000 */ .word 0x00000050
     /* B7568 800C8D58 00014000 */ .word 0x00400100
-enddlabel D_800C8D54
+enddlabel gRndSplitLength
 
-nonmatching D_800C8D5C
+nonmatching gSubdivTriTurns
 
-dlabel D_800C8D5C
+dlabel gSubdivTriTurns
     /* B756C 800C8D5C */ .byte 0x00
     /* B756D 800C8D5D */ .byte 0x01
     /* B756E 800C8D5E */ .byte 0x00
@@ -9022,11 +9022,11 @@ dlabel D_800C8D5C
     /* B7571 800C8D61 */ .byte 0x01
     /* B7572 800C8D62 */ .byte 0x00
     /* B7573 800C8D63 */ .byte 0x00
-enddlabel D_800C8D5C
+enddlabel gSubdivTriTurns
 
-nonmatching D_800C8D64
+nonmatching gSubdivTriSplit
 
-dlabel D_800C8D64
+dlabel gSubdivTriSplit
     /* B7574 800C8D64 */ .byte 0x00
     /* B7575 800C8D65 */ .byte 0x00
     /* B7576 800C8D66 */ .byte 0x01
@@ -9035,11 +9035,11 @@ dlabel D_800C8D64
     /* B7579 800C8D69 */ .byte 0x01
     /* B757A 800C8D6A */ .byte 0x02
     /* B757B 800C8D6B */ .byte 0x00
-enddlabel D_800C8D64
+enddlabel gSubdivTriSplit
 
-nonmatching D_800C8D6C
+nonmatching gSubdivQuadTurns
 
-dlabel D_800C8D6C
+dlabel gSubdivQuadTurns
     /* B757C 800C8D6C */ .byte 0x00
     /* B757D 800C8D6D */ .byte 0x01
     /* B757E 800C8D6E */ .byte 0x00
@@ -9056,11 +9056,11 @@ dlabel D_800C8D6C
     /* B7589 800C8D79 */ .byte 0x01
     /* B758A 800C8D7A */ .byte 0x00
     /* B758B 800C8D7B */ .byte 0x00
-enddlabel D_800C8D6C
+enddlabel gSubdivQuadTurns
 
-nonmatching D_800C8D7C
+nonmatching gSubdivQuadSplit
 
-dlabel D_800C8D7C
+dlabel gSubdivQuadSplit
     /* B758C 800C8D7C */ .byte 0x00
     /* B758D 800C8D7D */ .byte 0x00
     /* B758E 800C8D7E */ .byte 0x01
@@ -9077,7 +9077,7 @@ dlabel D_800C8D7C
     /* B7599 800C8D89 */ .byte 0x03
     /* B759A 800C8D8A */ .byte 0x04
     /* B759B 800C8D8B */ .byte 0x00
-enddlabel D_800C8D7C
+enddlabel gSubdivQuadSplit
 
 nonmatching D_800C8D8C
 

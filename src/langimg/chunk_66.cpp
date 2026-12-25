@@ -206,7 +206,7 @@ void *memcpy(void *d, const void *s, unsigned int n);
 int func_800963E8(void);
 int func_8009707C(Plane66 *p, Vector3 *v);
 int func_800955C4(List66 *l, char *name);
-Rec66 *func_800952E0(int i, Rec66 *recs);
+Rec66 *WorldSetAnchor(int i, Rec66 *recs);
 void func_80095684(Obj66 *o);
 
 extern s8 D_800C9D74;
@@ -287,26 +287,26 @@ int func_800961EC(Obj66 *o, int a);
 void func_80096E28(short *a, Vector3 *v, int s);
 struct Vec66;
 struct VPos66;
-void func_80094FD4(Vec66 *v);
-int func_800950B0(VPos66 *a, VPos66 *b, VPos66 *c);
-void func_800953A4(void);
+void VecShiftTo22Bits(Vec66 *v);
+int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c);
+void WorldDraw(void);
 }
 
 // chunk_65's renderer state (Rnd65), in the scratchpad and kept in $t9
 struct Rnd66 {
-    short m_00; // the screen's bounds
-    short m_02;
-    short m_04;
-    short m_06;
-    u_long *m_08; // the ordering table
-    u8 *m_0C;     // the next free packet
-    void *m_10;   // the next free vertex
+    short m_x0; // the screen's bounds
+    short m_x1;
+    short m_y0;
+    short m_y1;
+    u_long *m_ot;    // the ordering table
+    u8 *m_packet;    // the next free packet
+    void *m_freeVtx; // the next free vertex
     u8 m_14[9];
-    s8 m_1D; // the subdivisions
+    s8 m_subdivLeft; // the subdivisions
     short m_1E;
     short m_20;
-    short m_22;
-    short m_24; // the light's scale
+    short m_splitLength;
+    short m_24; // RndFaceIsFront's scale
 };
 // The screen drawn to, as far as it's read here
 struct Scr66 {
@@ -321,9 +321,9 @@ extern "C" {
 extern Scr66 *D_800C8D90;
 extern u8 *D_800C8C70;     // the next free GPU packet
 extern u_long *D_800CBDC0; // the ordering table
-extern u16 D_800C8D54;
+extern u16 gRndSplitLength;
 long SetSp(long sp);
-void func_800948EC(void);
+void WorldDrawObjects(void);
 }
 // A vertex's position (chunk_65's Vtx65)
 struct VPos66 {
@@ -344,11 +344,13 @@ struct Vec66 {
 // (written as two moves, GCC gave them one register and the result $v0 first)
 #define GTE_GET_FLAG_MAC1(f, m) __asm__ volatile("cfc2 %0, $31\n\tmfc2 %1, $25" : "=r"(f), "=r"(m))
 
-/* Whether the face a, b, c turns away from the light: its normal (the cross
- * product of two edges, each normalised by func_80094FD4) through the
- * rotation, against a's position through the rotation and translation,
- * scaled by the state's 0x24. */
-int func_800950B0(VPos66 *a, VPos66 *b, VPos66 *c) {
+/* Whether the face a, b, c faces the camera (WorldDrawObjects' test where a
+ * point is off the screen and NCLIP can't tell): its normal (the cross product
+ * of two edges, each normalised by VecShiftTo22Bits) through the rotation,
+ * against a's position through the rotation and translation scaled by the
+ * state's 0x24 (the light matrix holds it for the product): 1 when their
+ * product is below 1. */
+int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c) {
     register Rnd66 *g asm("$25");
     int t;
     Vec66 e1;
@@ -378,8 +380,8 @@ int func_800950B0(VPos66 *a, VPos66 *b, VPos66 *c) {
     e2.x = c->x - a->x;
     e2.y = c->y - a->y;
     e2.z = c->z - a->z;
-    func_80094FD4(&e1);
-    func_80094FD4(&e2);
+    VecShiftTo22Bits(&e1);
+    VecShiftTo22Bits(&e2);
     GTE_MFC2(x, 9);
     q[0] = x;
     GTE_MFC2(y, 10);
@@ -406,7 +408,7 @@ int func_800950B0(VPos66 *a, VPos66 *b, VPos66 *c) {
     n.y = t;
     GTE_MFC2(t, 27);
     n.z = t;
-    func_80094FD4(&n);
+    VecShiftTo22Bits(&n);
     GTE_LWC2(9, 0, &n.x);
     GTE_LWC2(10, 0, &n.y);
     GTE_LWC2(11, 0, &n.z);
@@ -437,7 +439,7 @@ int func_800950B0(VPos66 *a, VPos66 *b, VPos66 *c) {
  * it indexes. ApplyRotMatrixLV returns its output (PsyQ's VECTOR *): declared
  * void, the rotated words were loaded into $v0 and $v1. The translation goes in
  * with three ctc2s, its words read into fresh locals in the order y, z, x. */
-Rec66 *func_800952E0(int i, Rec66 *recs) {
+Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
     Vector3 v;
     int x;
     int y;
@@ -469,8 +471,8 @@ Rec66 *func_800952E0(int i, Rec66 *recs) {
 /* The models drawn through chunk_65's renderer: its state set up in the
  * scratchpad from the screen (4 subdivisions, 5 for some views of the run),
  * the rotation and translation doubled for it, the stack moved into the
- * scratchpad around func_800948EC, then the matrix put back. */
-void func_800953A4(void) {
+ * scratchpad around WorldDrawObjects, then the matrix put back. */
+void WorldDraw(void) {
     register Rnd66 *g asm("$25");
     Scr66 *sc;
     Run66 *r;
@@ -484,17 +486,17 @@ void func_800953A4(void) {
     __asm__ volatile("lui $25, 0x1F80");
     sc = D_800C8D90;
     x = sc->m_00;
-    g->m_00 = x;
+    g->m_x0 = x;
     y = sc->m_04;
-    g->m_04 = y;
+    g->m_y0 = y;
     x += sc->m_08;
-    g->m_02 = x;
+    g->m_x1 = x;
     y += sc->m_0C;
-    g->m_06 = y;
-    g->m_0C = D_800C8C70;
-    g->m_10 = (void *)0x1F800028;
-    g->m_08 = D_800CBDC0 + 1;
-    g->m_1D = 4;
+    g->m_y1 = y;
+    g->m_packet = D_800C8C70;
+    g->m_freeVtx = (void *)0x1F800028;
+    g->m_ot = D_800CBDC0 + 1;
+    g->m_subdivLeft = 4;
     {
         int a = sc->m_F8;
 
@@ -505,18 +507,18 @@ void func_800953A4(void) {
 
         g->m_20 = b;
     }
-    g->m_22 = D_800C8D54;
+    g->m_splitLength = gRndSplitLength;
     g->m_24 = sc->m_EC;
     r = D_800C5E14->m_378;
     if (!(r->m_00 & 0xA8)) {
         if (r->m_10->m_52C == 5) {
-            g->m_1D = 5;
+            g->m_subdivLeft = 5;
         } else {
             int v = D_800C5E14->m_430;
 
             if (v < 9) {
                 if (!(v < 7)) {
-                    g->m_1D = 5;
+                    g->m_subdivLeft = 5;
                 }
             }
         }
@@ -552,7 +554,7 @@ void func_800953A4(void) {
         GTE_CTC2(k, 7);
     }
     sp = SetSp(0x1F8003F0);
-    func_800948EC();
+    WorldDrawObjects();
     SetSp(sp);
     GTE_CTC2(r0, 0);
     GTE_CTC2(r1, 1);
@@ -936,7 +938,7 @@ done:
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_8009593C);
 #endif
 
-// The projection's derived values (chunk_65's func_80093C80, chunk_60's func_800893E8)
+// The projection's derived values (chunk_65's LensUpdate, chunk_60's func_800893E8)
 static inline void Proj66Set(Proj66 *p) {
     int a = p->m_20 * p->m_44 / p->m_24;
     int t;

@@ -58,7 +58,7 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 
 ## Third pass
 
-- `func_800893E8` matches: it is chunk_65's matched `func_80093C80` (a
+- `func_800893E8` matches: it is chunk_65's matched `LensUpdate` (a
   projection's focal length, half-height and angle, through `ratan2` and
   the table `D_800BA884`) on this file's `Proj60`, written the same way.
 
@@ -307,7 +307,7 @@ and `func_8008A70C` are as far off with it as before (41 and 121).
 
 - `func_8008A91C` from 99 off (92 aligned) to 97 (90): the four-point
   mask in a variable of its own (`u32 q = fl & 0xC; int k = q == 0xC;`),
-  as in chunk_65's `func_800948EC`: written as one expression the mask is
+  as in chunk_65's `WorldDrawObjects`: written as one expression the mask is
   computed into `k`'s register (`andi $a1`, then `xori $v0, $a1`), where
   the original uses `$v0` for both. Left, in each case's body: the
   packet's code, colour word and flags take the register after the

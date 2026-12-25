@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_800946D0, 0x21C
+nonmatching RndDrawQuad, 0x21C
 
-glabel func_800946D0
+glabel RndDrawQuad
     /* 82EE0 800946D0 E8FFBD27 */  addiu      $sp, $sp, -0x18
     /* 82EE4 800946D4 21788000 */  addu       $t7, $a0, $zero
     /* 82EE8 800946D8 0000B0AF */  sw         $s0, 0x0($sp)
@@ -141,4 +141,4 @@ glabel func_800946D0
     /* 830F0 800948E0 0000B08F */  lw         $s0, 0x0($sp)
     /* 830F4 800948E4 0800E003 */  jr         $ra
     /* 830F8 800948E8 1800BD27 */   addiu     $sp, $sp, 0x18
-endlabel func_800946D0
+endlabel RndDrawQuad

@@ -33,9 +33,9 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800950B0`, `func_800953A4` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
+| `RndFaceIsFront`, `WorldDraw` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
 | `func_8009593C` | parked | the layout against the neighbours: branch tails (334 off) |
-| `func_800952E0` | matches | a track point into the camera's frame (Group 5, wave 6) |
+| `WorldSetAnchor` | matches | a track point into the camera's frame (Group 5, wave 6) |
 | `func_800955C4` to `func_800958E0` | match | a lookup by name, the constructor, setters, the placement |
 | `func_80095F84` | matches | a view's projection set (third pass) |
 | `func_800960D0` | matches | the sub-object made and called (group 5, wave 3) |
@@ -78,7 +78,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 - `func_80095F84` matches: the view's projection (at 0xA0) given the
   view's two sizes, then chunk_65's projection maths through an inline
-  function (`Proj66Set`, the body of `func_80093C80`), the result passed
+  function (`Proj66Set`, the body of `LensUpdate`), the result passed
   to the owner at 0x9C. The two sizes are read into locals before either
   is stored (`int x = o->m_08; int y = o->m_0C;`), as the original's
   loads; stored as read, the first store came before the second load.
@@ -112,8 +112,8 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 Both GTE functions are C around single GTE instructions.
 
-- `func_800950B0` (whether a face turns away from the light: two edges
-  normalised by chunk_65's `func_80094FD4`, their outer product with `op`,
+- `RndFaceIsFront` (whether a face turns away from the light: two edges
+  normalised by chunk_65's `VecShiftTo22Bits`, their outer product with `op`,
   normalised, rotated, against the first vertex's position scaled by the
   renderer state's 0x24, through the light matrix) matches. The moves
   between the GTE and the stack all go through `$t3`: one local `t`
@@ -122,9 +122,9 @@ Both GTE functions are C around single GTE instructions.
   original does. The rotation is saved in a local `int m[5]` and put back.
   The last flags and MAC1 are read in one `asm` with two outputs
   (`GTE_GET_FLAG_MAC1`): as two moves GCC gave them the same register.
-- `func_800953A4` (chunk_65's renderer state set up in the scratchpad from
+- `WorldDraw` (chunk_65's renderer state set up in the scratchpad from
   the screen, the rotation and translation doubled, the stack moved into the
-  scratchpad around `func_800948EC`, the matrix put back) matches. What it
+  scratchpad around `WorldDrawObjects`, the matrix put back) matches. What it
   took: the state's address set in `$t9` by an `asm` (`lui $25, 0x1F80`;
   assigned in C, GCC loaded the screen's pointer before the prologue's
   stores); the screen's corners added in place (`x += sc->m_08; g->m_02 =
@@ -154,7 +154,7 @@ Both GTE functions are C around single GTE instructions.
   next width is read in the loop's test (`while ((w = va_arg(ap, int)) !=
   -1)`): the bottom test then reads it into `$v0` and copies it to `w` in the
   back branch's delay slot, as the original does.
-- `func_800952E0` stays parked (28 off at best, from 43): the translation's
+- `WorldSetAnchor` stays parked (28 off at best, from 43): the translation's
   three words read into locals and moved with three `GTE_CTC2`s, the vector
   stored y, z, x, get the stores' order; the camera and course loads are
   still in the other order.
@@ -208,7 +208,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5, wave 6
 
-- `func_800952E0` matches (from 43 off), in four steps: the camera read
+- `WorldSetAnchor` matches (from 43 off), in four steps: the camera read
   first and its `y` computed before the track point's address (31); `x`
   and `z` shifted, then offset, then each shifted down as it's stored, `vy`,
   `vx`, `vz` (15: the original interleaves the two); the translation moved
@@ -292,12 +292,12 @@ Both GTE functions are C around single GTE instructions.
 
 Workarounds in matched functions:
 
-- `func_800950B0`: the `register int t asm("$11")` pin is gone; a plain
+- `RndFaceIsFront`: the `register int t asm("$11")` pin is gone; a plain
   `int t` matches. `GTE_GET_FLAG_MAC1` (one asm for the flags and MAC1)
   stays: as `GTE_CFC2(y, 31); GTE_MFC2(x, 25);` the unused flags take
   `$v0` (the original's `$v1`). `g` in `$t9` is chunk_65's renderer state,
   a global register, not a workaround.
-- `func_800953A4`: the `lui $25, 0x1F80` asm stays. As `g = (Rnd66
+- `WorldDraw`: the `lui $25, 0x1F80` asm stays. As `g = (Rnd66
   *)0x1F800000;` the screen's pointer is still loaded before the prologue.
 
 ## Group 2ad, wave 4

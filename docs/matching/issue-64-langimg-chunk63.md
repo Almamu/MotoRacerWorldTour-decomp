@@ -373,7 +373,7 @@ parked.
 - `AnimDrawKind1Lit`: the tables' pointers from `sp` and the depth sum's
   forms (108-115), and 112 assignments of its lens product and quotients,
   are all worse or the same.
-- After #750: chunk_64's `func_80092C70` isn't a sibling of the top
+- After #750: chunk_64's `BackdropDrawFace` isn't a sibling of the top
   block (it clips, it doesn't set up a table), and chunk_03's and
   chunk_07's shapes of the lens product and its quotients were tried in
   `AnimDrawKind1` (25 to 66 aligned, none better).

@@ -55,22 +55,22 @@ struct Proj65 {
 
 // The renderer's state, kept in $t9 by the drawing functions
 struct Rnd65 {
-    short m_00; // the screen's bounds
-    short m_02;
-    short m_04;
-    short m_06;
-    u_long *m_08;       // the ordering table
-    u8 *m_0C;           // the next free packet
-    struct Vtx65 *m_10; // the next free vertex
-    short m_14;         // the clut
-    short m_16;         // the texture page
-    short m_18;         // added to the depth
-    s8 m_1A;            // Gouraud shaded
-    s8 m_1B;            // semi-transparent
+    short m_x0; // the screen's bounds
+    short m_x1;
+    short m_y0;
+    short m_y1;
+    u_long *m_ot;
+    u8 *m_packet;            // the next free packet
+    struct Vtx65 *m_freeVtx; // the next free vertex
+    short m_clut;
+    short m_tpage;
+    short m_depthBias; // added to the depth
+    s8 m_gouraud;
+    s8 m_semiTrans;
     u8 m_1C;
-    s8 m_1D; // the subdivisions left
+    s8 m_subdivLeft; // the subdivisions left
     u8 m_1E[4];
-    short m_22;
+    short m_splitLength; // edges longer than this are split (gRndSplitLength)
 };
 // A vector of three words
 struct Vec65 {
@@ -80,7 +80,7 @@ struct Vec65 {
 struct Pt65 {
     short m_00[4];
 };
-// A vertex with the model point it was made from (func_800948EC's)
+// A vertex with the model point it was made from (WorldDrawObjects')
 struct VtxP65 {
     Vtx65 m_v;
     int m_14; // the point's first two shorts
@@ -102,34 +102,34 @@ struct Plane65 {
 };
 struct View65 {
     u8 m_00[0x28];
-    Plane65 m_28[2][5];
-    int m_A0[2];
+    Plane65 m_planes[2][5];
+    int m_projDist[2];
 };
 
 extern short D_800BA884[];
-extern s8 D_800C8D5C[]; // by the new vertices: the turns
-extern s8 D_800C8D64[]; // and the split
-extern s8 D_800C8D6C[]; // the same for four vertices
-extern s8 D_800C8D7C[];
+extern s8 gSubdivTriTurns[];  // by the new vertices: the turns
+extern s8 gSubdivTriSplit[];  // and the split
+extern s8 gSubdivQuadTurns[]; // the same for four vertices
+extern s8 gSubdivQuadSplit[];
 extern short D_800BF3A0[][2]; // sines and cosines by angle (chunk_05)
 
 long ratan2(long y, long x);
-void func_80092C70(void *o, Face65 *f);
+void BackdropDrawFace(void *o, Face65 *f);
 
-void func_800937F8(void *o, Pt65 *v, Face65 *f, int n);
-void func_800938D0(void *o, Pt65 *v, Face65 *f, int n);
-void func_800939CC(View65 *w, int i, Vtx65 *v, int d);
-void func_80093C80(Proj65 *p);
-void func_80093DA0(Vtx65 *a, Vtx65 *b, Vtx65 *c);
-void func_80093FFC(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
-int func_80094368(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
-Vtx65 *func_800944B8(Vtx65 *a, Vtx65 *b);
-void func_80094590(Vtx65 *a, Vtx65 *b, Vtx65 *m);
-void func_80094670(VtxP65 *v, Pt65 *p);
-void func_800946D0(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
-void func_80094E80(Vtx65 *a, Vtx65 *b);
-void func_80094F30(Vtx65 *v, int n);
-void func_80094FD4(Vec65 *v);
+void BackdropDrawTris(void *o, Pt65 *v, Face65 *f, int n);
+void BackdropDrawQuads(void *o, Pt65 *v, Face65 *f, int n);
+void BackdropSetView(View65 *w, int i, Vtx65 *v, int d);
+void LensUpdate(Proj65 *p);
+void RndSubdivTri(Vtx65 *a, Vtx65 *b, Vtx65 *c);
+void RndSubdivQuad(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
+int RndFaceOnScreen(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
+Vtx65 *RndSplitEdge(Vtx65 *a, Vtx65 *b);
+void RndMidVertex(Vtx65 *a, Vtx65 *b, Vtx65 *m);
+void RndProjectVertex(VtxP65 *v, Pt65 *p);
+void RndDrawQuad(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d);
+void RndDrawEdge(Vtx65 *a, Vtx65 *b);
+void RndDrawEdges(Vtx65 *v, int n);
+void VecShiftTo22Bits(Vec65 *v);
 }
 
 // The rotation, from a matrix's first 5 words, through $v0 and $v1
@@ -187,20 +187,20 @@ struct Game65 {
 struct Mesh65 {
     short m_00;
     short m_02;
-    short m_04; // the points
+    short m_pointCount; // the points
     u8 m_06[0x12];
-    Pt65 *m_18;
-    Face65 *m_1C;
+    Pt65 *m_points;
+    Face65 *m_faces;
 };
 struct Mdl65 {
     int m_00;
-    Mesh65 *m_04;
+    Mesh65 *m_mesh;
     u8 m_08[8];
-    u16 m_10[25]; // the face lists: the count << 6 | the kind
+    u16 m_faceLists[25]; // the face lists: the count << 6 | the kind
 };
 struct Lod65 {
     u8 m_00[0x38];
-    short *m_38; // the models by level of detail
+    short *m_models; // the models by level of detail
     s8 m_3C;
     s8 m_3D;
 };
@@ -211,17 +211,18 @@ struct Zoom65 {
 struct Cam65 {
     MATRIX m_00;
     u8 m_20[0x11C];
-    Zoom65 *m_13C;
+    Zoom65 *m_lens; // cobjet.h's CameraLens
 };
-// The rear-view mirror: its model, the sprite's matrix, its view planes
-struct Mir65 {
-    Lod65 *m_00;
+// The backdrop (the race's object at 0xC60): its model, its matrix's fields
+// (chunk_64's Backdrop64), its view planes and projection distance by player
+struct Backdrop65 {
+    Lod65 *m_lod;
     u8 m_04[0x14];
-    int m_18;
+    int m_scale;
     u8 m_1C[0xC];
-    Plane65 m_28[2][5];
-    int m_A0[2];
-    int m_A8;
+    Plane65 m_planes[2][5];
+    int m_projDist[2];
+    int m_player;
 };
 struct Mdls65 {
     Mdl65 **m_00;
@@ -231,12 +232,12 @@ extern Cam65 *D_800C8864;
 extern Mdls65 *D_800C8C68;
 extern u8 D_800B8868;
 void SetDrawOffset(void *p, u_short *ofs);
-void func_80092918(Mir65 *o, MATRIX *m);
+void BackdropMatrix(Backdrop65 *o, MATRIX *m);
 void func_80079AE4(MATRIX *m, int scale);
 MATRIX *func_80098674(MATRIX *a, MATRIX *b, MATRIX *out);
 void func_8009887C(long *in, long *out);
 long *func_800997D0(long *v, long *a);
-void func_80093150(Mir65 *o, int i, int half);
+void BackdropDraw(Backdrop65 *o, int i, int half);
 }
 
 // a * b with b's translation turned by a added to a's (CompMatrix's steps)
@@ -246,18 +247,20 @@ static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
     func_800997D0(o->t, a->t);
 }
 
-/* The rear-view mirror drawn: the GTE's projection offset and distance set for
- * its view, the draw offset moved, the sprite's matrix, the camera's rotation
- * turned and its y row flipped (scaled by the zoom), its model's points
- * projected into the scratchpad with their clip flags, its planes copied there,
- * the light matrix set from the rotation and the faces drawn by kind; then
- * everything put back and the mirror's frame (a tile, half height if half). */
-void func_80093150(Mir65 *o, int i, int half) {
+/* Player i's backdrop drawn behind everything (the ordering table's entries
+ * 0x8BB-0x8BF, past the depths'): the GTE's projection offset and distance set
+ * for its view, the draw offset moved, its matrix (BackdropMatrix), the
+ * camera's rotation turned and its y row flipped (scaled by the lens) when the
+ * bike's 0x320 is set, its model's points projected into the scratchpad with
+ * their clip flags, its planes copied there, the light matrix set from the
+ * rotation and the faces drawn by kind; then everything put back, and the
+ * screen filled with the run's colour first (a tile, half height if half). */
+void BackdropDraw(Backdrop65 *o, int i, int half) {
     Ofs65 b;
     Ofs65 a;
     MATRIX mat;
 
-    if (o->m_00) {
+    if (o->m_lod) {
         int h, ofx, ofy;
         Ent65 *e;
         int n;
@@ -265,9 +268,9 @@ void func_80093150(Mir65 *o, int i, int half) {
         Mesh65 *ms;
         Pt65 *pts;
 
-        o->m_A8 = i;
+        o->m_player = i;
         GTE_CFC2(h, 26);
-        GTE_CTC2(o->m_A0[i], 26);
+        GTE_CTC2(o->m_projDist[i], 26);
         GTE_CFC2(ofx, 24);
         GTE_CFC2(ofy, 25);
         GTE_CTC2(0x8000, 24);
@@ -278,8 +281,8 @@ void func_80093150(Mir65 *o, int i, int half) {
         SetDrawOffset(D_800C8C70, (u_short *)&b);
         ADD_PRIM_E(D_800CBDC0 + 0x8BB, D_800C8C70);
         D_800C8C70 += 0xC;
-        func_80092918(o, &mat);
-        func_80079AE4(&mat, o->m_18);
+        BackdropMatrix(o, &mat);
+        func_80079AE4(&mat, o->m_scale);
         {
             Game65 *g = D_800C5E14;
             Hold65 *hd;
@@ -317,7 +320,7 @@ void func_80093150(Mir65 *o, int i, int half) {
 
                 func_80098674(pm, &D_800C8864->m_00, &r);
                 {
-                    Zoom65 *z = D_800C8864->m_13C;
+                    Zoom65 *z = D_800C8864->m_lens;
 
                     if (z) {
                         r.m[1][0] = MULSHIFT((int)r.m[1][0], z->m_40, 12);
@@ -333,7 +336,7 @@ void func_80093150(Mir65 *o, int i, int half) {
             }
         }
         {
-            Lod65 *l = o->m_00;
+            Lod65 *l = o->m_lod;
             int v;
 
             n = l->m_3C;
@@ -342,12 +345,12 @@ void func_80093150(Mir65 *o, int i, int half) {
                 v = n - 1;
             }
             l->m_3D = v;
-            mdl = D_800C8C68->m_00[l->m_38[v]];
+            mdl = D_800C8C68->m_00[l->m_models[v]];
         }
-        ms = mdl->m_04;
-        pts = ms->m_18;
+        ms = mdl->m_mesh;
+        pts = ms->m_points;
         if (ms->m_00) {
-            int k = ms->m_04;
+            int k = ms->m_pointCount;
             Pt65 *p = pts;
             u8 *clip;
             int *d;
@@ -379,14 +382,15 @@ void func_80093150(Mir65 *o, int i, int half) {
 
                 for (q = 0; q < 5; q++) {
                     if (q != 1) {
-                        d[0] = ((o->m_28[0][q].x >> 14) & 0xFFFF) + ((o->m_28[0][q].y >> 14) << 16);
-                        d[1] = o->m_28[0][q].z >> 14;
+                        d[0] = ((o->m_planes[0][q].x >> 14) & 0xFFFF) +
+                               ((o->m_planes[0][q].y >> 14) << 16);
+                        d[1] = o->m_planes[0][q].z >> 14;
                         d += 2;
                     }
                 }
             }
             GTE_LIGHT_FROM_RT();
-            f = ms->m_1C;
+            f = ms->m_faces;
             j = 0;
             // The faces through a copy of the model's pointer, the loop in a
             // do { } while (0): global alloc's order then gives the list's
@@ -395,7 +399,7 @@ void func_80093150(Mir65 *o, int i, int half) {
             m2 = mdl;
             do {
                 for (; j < 25; j++) {
-                    int c = m2->m_10[j];
+                    int c = m2->m_faceLists[j];
                     int t;
 
                     if (!c) {
@@ -408,13 +412,13 @@ void func_80093150(Mir65 *o, int i, int half) {
                     case 2:
                     case 8:
                     case 9:
-                        func_800937F8(o, pts, f, c);
+                        BackdropDrawTris(o, pts, f, c);
                         break;
                     case 4:
                     case 6:
                     case 10:
                     case 11:
-                        func_800938D0(o, pts, f, c);
+                        BackdropDrawQuads(o, pts, f, c);
                         break;
                     }
                     f += c;
@@ -466,7 +470,7 @@ void func_80093150(Mir65 *o, int i, int half) {
  * The pointer starts one face before the first, the third index is read
  * through a cast (through the union's u16 its load came after the first
  * store), and the clip flags are read into locals before they're and-ed. */
-void func_800937F8(void *o, Pt65 *v, Face65 *f, int n) {
+void BackdropDrawTris(void *o, Pt65 *v, Face65 *f, int n) {
     int i = n;
     u8 *clip = (u8 *)0x1F800030;
 
@@ -488,13 +492,13 @@ void func_800937F8(void *o, Pt65 *v, Face65 *f, int n) {
         c1 = clip[i1];
         c2 = clip[i2];
         if (!(c0 & c1 & c2)) {
-            func_80092C70(o, f);
+            BackdropDrawFace(o, f);
         }
     }
 }
 
-/* As func_800937F8, with four points. */
-void func_800938D0(void *o, Pt65 *v, Face65 *f, int n) {
+/* As BackdropDrawTris, with four points. */
+void BackdropDrawQuads(void *o, Pt65 *v, Face65 *f, int n) {
     int i = n;
     u8 *clip = (u8 *)0x1F800030;
 
@@ -520,7 +524,7 @@ void func_800938D0(void *o, Pt65 *v, Face65 *f, int n) {
         c2 = clip[i2];
         c3 = clip[i3];
         if (!(c0 & c1 & c2 & c3)) {
-            func_80092C70(o, f);
+            BackdropDrawFace(o, f);
         }
     }
 }
@@ -534,10 +538,10 @@ static inline void SetPl65(Plane65 *p, int x, int y, int z) {
 }
 
 /* A view's five planes from a projection of its own. The projection's body
- * is func_80093C80's written out: as an inline function GCC called it. The
+ * is LensUpdate's written out: as an inline function GCC called it. The
  * angle is read back from the projection, as chunk_06's func_8001DA44 does
  * (from a register, GCC folds the / 2 into ratan2's * 2). */
-void func_800939CC(View65 *w, int i, Vtx65 *v, int d) {
+void BackdropSetView(View65 *w, int i, Vtx65 *v, int d) {
     Proj65 q;
     Proj65 *p = &q;
     int a, t, k, c, j;
@@ -552,7 +556,7 @@ void func_800939CC(View65 *w, int i, Vtx65 *v, int d) {
     p->m_34 = 0x2AA;
     p->m_10 = 0x2AA;
     p->m_44 = 0x1000;
-    func_80093C80(p);
+    LensUpdate(p);
     p->m_34 = d;
     p->m_08 = v->m_08;
     p->m_0C = v->m_0C;
@@ -568,18 +572,18 @@ void func_800939CC(View65 *w, int i, Vtx65 *v, int d) {
     p->m_38 = ratan2(p->m_0C << 12, t * (a << 1)) * 2;
     k = (p->m_30 / 2) & 0xFFF;
     c = (D_800BA884[k] << 8) / D_800BA884[(p->m_34 / 2) & 0xFFF];
-    w->m_A0[i] = p->m_3C;
-    SetPl65(&w->m_28[i][0], -D_800BF3A0[k][1] << 14, 0, -D_800BF3A0[k][0] << 14);
-    SetPl65(&w->m_28[i][1], 0, 0, 0xFC000000);
-    SetPl65(&w->m_28[i][2], D_800BF3A0[k][1] << 14, 0, -D_800BF3A0[k][0] << 14);
+    w->m_projDist[i] = p->m_3C;
+    SetPl65(&w->m_planes[i][0], -D_800BF3A0[k][1] << 14, 0, -D_800BF3A0[k][0] << 14);
+    SetPl65(&w->m_planes[i][1], 0, 0, 0xFC000000);
+    SetPl65(&w->m_planes[i][2], D_800BF3A0[k][1] << 14, 0, -D_800BF3A0[k][0] << 14);
     j = (p->m_38 / 2) & 0xFFF;
-    SetPl65(&w->m_28[i][3], 0, -D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
-    SetPl65(&w->m_28[i][4], 0, D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
+    SetPl65(&w->m_planes[i][3], 0, -D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
+    SetPl65(&w->m_planes[i][4], 0, D_800BF3A0[j][1] << 14, -D_800BF3A0[j][0] << 14);
     p->m_4C = (p->m_40 * p->m_40) >> 16;
     p->m_48 = c;
 }
 
-void func_80093C80(Proj65 *p) {
+void LensUpdate(Proj65 *p) {
     int a = p->m_20 * p->m_44 / p->m_24;
     int t;
 
@@ -596,10 +600,10 @@ void func_80093C80(Proj65 *p) {
     p->m_48 = (D_800BA884[(p->m_30 / 2) & 0xFFF] << 8) / D_800BA884[(p->m_34 / 2) & 0xFFF];
 }
 
-// The original moves c into $a2 again for func_80094368 (CLOBBER_REG: GCC sees
+// The original moves c into $a2 again for RndFaceOnScreen (CLOBBER_REG: GCC sees
 // it's still there and drops the move) and sets k after the prologue's stores
 // (DELAY_SLOT_BARRIER).
-void func_80093DA0(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
+void RndSubdivTri(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
     register Rnd65 *g_rnd65 asm("$25");
     int k;
     Vtx65 *save;
@@ -611,8 +615,8 @@ void func_80093DA0(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
 
     DELAY_SLOT_BARRIER();
     k = 0;
-    save = g_rnd65->m_10;
-    g_rnd65->m_1D--;
+    save = g_rnd65->m_freeVtx;
+    g_rnd65->m_subdivLeft--;
     fa = a->m_10b[3];
     fb = b->m_10b[3];
     fc = c->m_10b[3];
@@ -622,21 +626,21 @@ void func_80093DA0(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
         goto done;
     }
     CLOBBER_REG("$6");
-    if (!any && !func_80094368(a, b, c, c)) {
+    if (!any && !RndFaceOnScreen(a, b, c, c)) {
         goto done;
     }
-    if (!g_rnd65->m_1D) {
+    if (!g_rnd65->m_subdivLeft) {
         goto draw;
     }
-    ab = func_800944B8(a, b);
+    ab = RndSplitEdge(a, b);
     if (ab) {
         k = 1;
     }
-    bc = func_800944B8(b, c);
+    bc = RndSplitEdge(b, c);
     if (bc) {
         k += 2;
     }
-    ca = func_800944B8(c, a);
+    ca = RndSplitEdge(c, a);
     if (ca) {
         k += 4;
     }
@@ -644,8 +648,8 @@ void func_80093DA0(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
         goto draw;
     }
     k--;
-    n = D_800C8D5C[k];
-    k = D_800C8D64[k];
+    n = gSubdivTriTurns[k];
+    k = gSubdivTriSplit[k];
     if (n) {
         do {
             Vtx65 *t = a;
@@ -661,31 +665,31 @@ void func_80093DA0(Vtx65 *a, Vtx65 *b, Vtx65 *c) {
     }
     switch (k) {
     case 0:
-        func_80093DA0(a, ab, c);
-        func_80093DA0(ab, b, c);
+        RndSubdivTri(a, ab, c);
+        RndSubdivTri(ab, b, c);
         goto done;
     case 1:
-        func_80093FFC(a, ab, bc, c);
-        func_80093DA0(ab, b, bc);
+        RndSubdivQuad(a, ab, bc, c);
+        RndSubdivTri(ab, b, bc);
         goto done;
     case 2:
-        func_80093DA0(ab, b, bc);
-        func_80093DA0(ab, ca, a);
-        func_80093DA0(ab, bc, ca);
-        func_80093DA0(bc, c, ca);
+        RndSubdivTri(ab, b, bc);
+        RndSubdivTri(ab, ca, a);
+        RndSubdivTri(ab, bc, ca);
+        RndSubdivTri(bc, c, ca);
         goto done;
     }
 draw:
-    func_800946D0(a, b, c, a);
+    RndDrawQuad(a, b, c, a);
 done:
-    g_rnd65->m_10 = save;
-    g_rnd65->m_1D++;
+    g_rnd65->m_freeVtx = save;
+    g_rnd65->m_subdivLeft++;
 }
 
-// The original moves d into $a3 again for func_80094368 (CLOBBER_REG: GCC sees
+// The original moves d into $a3 again for RndFaceOnScreen (CLOBBER_REG: GCC sees
 // it's still there and drops the move) and makes its last stores before the
 // epilogue's loads (DELAY_SLOT_BARRIER).
-void func_80093FFC(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
+void RndSubdivQuad(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
     register Rnd65 *g_rnd65 asm("$25");
     int k;
     Vtx65 *save;
@@ -695,33 +699,33 @@ void func_80093FFC(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
     int n;
 
     k = 0;
-    save = g_rnd65->m_10;
-    g_rnd65->m_1D--;
+    save = g_rnd65->m_freeVtx;
+    g_rnd65->m_subdivLeft--;
     all = d->m_10b[3] & (c->m_10b[3] & (a->m_10b[3] & b->m_10b[3]));
     any = d->m_10b[3] | (c->m_10b[3] | (a->m_10b[3] | b->m_10b[3]));
     if (all) {
         goto done;
     }
     CLOBBER_REG("$7");
-    if (!any && !func_80094368(a, b, c, d)) {
+    if (!any && !RndFaceOnScreen(a, b, c, d)) {
         goto done;
     }
-    if (!g_rnd65->m_1D) {
+    if (!g_rnd65->m_subdivLeft) {
         goto draw;
     }
-    ab = func_800944B8(a, b);
+    ab = RndSplitEdge(a, b);
     if (ab) {
         k = 1;
     }
-    bc = func_800944B8(b, c);
+    bc = RndSplitEdge(b, c);
     if (bc) {
         k += 2;
     }
-    cd = func_800944B8(c, d);
+    cd = RndSplitEdge(c, d);
     if (cd) {
         k += 4;
     }
-    da = func_800944B8(d, a);
+    da = RndSplitEdge(d, a);
     if (da) {
         k += 8;
     }
@@ -729,8 +733,8 @@ void func_80093FFC(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
         goto draw;
     }
     k--;
-    n = D_800C8D6C[k];
-    k = D_800C8D7C[k];
+    n = gSubdivQuadTurns[k];
+    k = gSubdivQuadSplit[k];
     if (n) {
         do {
             m = a;
@@ -746,43 +750,43 @@ void func_80093FFC(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
         } while (--n);
     }
     if (k != 2) {
-        m = g_rnd65->m_10++;
-        func_80094590(a, c, m);
+        m = g_rnd65->m_freeVtx++;
+        RndMidVertex(a, c, m);
     }
     switch (k) {
     case 0:
-        func_80093DA0(m, c, d);
-        func_80093FFC(a, ab, m, d);
-        func_80093FFC(ab, b, c, m);
+        RndSubdivTri(m, c, d);
+        RndSubdivQuad(a, ab, m, d);
+        RndSubdivQuad(ab, b, c, m);
         goto done;
     case 1:
-        func_80093FFC(a, ab, m, d);
-        func_80093FFC(ab, b, bc, m);
-        func_80093FFC(m, bc, c, d);
+        RndSubdivQuad(a, ab, m, d);
+        RndSubdivQuad(ab, b, bc, m);
+        RndSubdivQuad(m, bc, c, d);
         goto done;
     case 2:
-        func_80093FFC(a, ab, cd, d);
-        func_80093FFC(ab, b, c, cd);
+        RndSubdivQuad(a, ab, cd, d);
+        RndSubdivQuad(ab, b, c, cd);
         goto done;
     case 3:
-        func_80093DA0(m, a, ab);
-        func_80093DA0(m, d, a);
-        func_80093DA0(m, cd, d);
-        func_80093FFC(ab, b, bc, m);
-        func_80093FFC(m, bc, c, cd);
+        RndSubdivTri(m, a, ab);
+        RndSubdivTri(m, d, a);
+        RndSubdivTri(m, cd, d);
+        RndSubdivQuad(ab, b, bc, m);
+        RndSubdivQuad(m, bc, c, cd);
         goto done;
     case 4:
-        func_80093FFC(a, ab, m, da);
-        func_80093FFC(ab, b, bc, m);
-        func_80093FFC(da, m, cd, d);
-        func_80093FFC(m, bc, c, cd);
+        RndSubdivQuad(a, ab, m, da);
+        RndSubdivQuad(ab, b, bc, m);
+        RndSubdivQuad(da, m, cd, d);
+        RndSubdivQuad(m, bc, c, cd);
         goto done;
     }
 draw:
-    func_800946D0(a, b, c, d);
+    RndDrawQuad(a, b, c, d);
 done:
-    g_rnd65->m_10 = save;
-    g_rnd65->m_1D++;
+    g_rnd65->m_freeVtx = save;
+    g_rnd65->m_subdivLeft++;
     DELAY_SLOT_BARRIER();
 }
 
@@ -790,7 +794,7 @@ done:
  * outside them. The last test's failure is a goto to a return 0 of its own
  * (with a return, GCC folds the test into slt/xori), and the original keeps
  * the return 1 out of that branch's delay slot: DELAY_SLOT_BARRIER. */
-int func_80094368(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
+int RndFaceOnScreen(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
     register Rnd65 *g_rnd65 asm("$25");
     int lo, hi, lo2, hi2;
 
@@ -813,7 +817,7 @@ int func_80094368(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
     if (hi < d->m_0Cs[0]) {
         hi = d->m_0Cs[0];
     }
-    if (hi >= g_rnd65->m_00 && g_rnd65->m_02 >= lo) {
+    if (hi >= g_rnd65->m_x0 && g_rnd65->m_x1 >= lo) {
         lo2 = hi2 = a->m_0Cs[1];
         if (b->m_0Cs[1] < lo2) {
             lo2 = b->m_0Cs[1];
@@ -833,10 +837,10 @@ int func_80094368(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
         if (hi2 < d->m_0Cs[1]) {
             hi2 = d->m_0Cs[1];
         }
-        if (hi2 < g_rnd65->m_04) {
+        if (hi2 < g_rnd65->m_y0) {
             return 0;
         }
-        if (g_rnd65->m_06 < lo2) {
+        if (g_rnd65->m_y1 < lo2) {
             goto none;
         }
         DELAY_SLOT_BARRIER();
@@ -852,7 +856,7 @@ none:
  * end is flagged). The default length is set after a barrier
  * (DELAY_SLOT_BARRIER): before the prologue's stores, it moved the vertices'
  * copies into other registers. */
-Vtx65 *func_800944B8(Vtx65 *a, Vtx65 *b) {
+Vtx65 *RndSplitEdge(Vtx65 *a, Vtx65 *b) {
     register Rnd65 *g_rnd65 asm("$25");
     int d;
 
@@ -874,10 +878,10 @@ Vtx65 *func_800944B8(Vtx65 *a, Vtx65 *b) {
         }
         d = dx + dy + (dy >> 1) - (z >> 7);
     }
-    if (g_rnd65->m_22 < d) {
-        Vtx65 *m = g_rnd65->m_10++;
+    if (g_rnd65->m_splitLength < d) {
+        Vtx65 *m = g_rnd65->m_freeVtx++;
 
-        func_80094590(a, b, m);
+        RndMidVertex(a, b, m);
         return m;
     }
     return 0;
@@ -886,11 +890,11 @@ Vtx65 *func_800944B8(Vtx65 *a, Vtx65 *b) {
 /* The vertex halfway between a and b: its position projected (the screen
  * position at 0x0C, the depth at 6), its colours averaged, and its flags at
  * 0x11 and 0x13 set from the GTE's (2 when any of their bits is set). The
- * barrier at the top (DELAY_SLOT_BARRIER, as in func_800944B8) keeps the copy
+ * barrier at the top (DELAY_SLOT_BARRIER, as in RndSplitEdge) keeps the copy
  * of m out of $a2 first: sched1 otherwise moves it down to m's first use and
  * the pitch y can't take $a2. The depth's sum in a variable of its own,
  * halved after the pitch, keeps it one local ($t0) loaded fifth. */
-void func_80094590(Vtx65 *a, Vtx65 *b, Vtx65 *m) {
+void RndMidVertex(Vtx65 *a, Vtx65 *b, Vtx65 *m) {
     int x, y;
     u32 c, c2, w, w2;
     u32 f, g;
@@ -937,7 +941,7 @@ void func_80094590(Vtx65 *a, Vtx65 *b, Vtx65 *m) {
  * screen position at 0x0C, the depth at 6, the flags at 0x11 and 0x13 from the
  * GTE's (2 when any of their bits is set), and p's position kept at 0x14.
  * The original leaves the return's delay slot empty: DELAY_SLOT_BARRIER. */
-void func_80094670(VtxP65 *v, Pt65 *p) {
+void RndProjectVertex(VtxP65 *v, Pt65 *p) {
     int f;
     int d;
     int a, b;
@@ -975,7 +979,7 @@ void func_80094670(VtxP65 *v, Pt65 *p) {
  * the flag at 0x1B, linked at the vertices' average depth (plus the state's
  * bias, within the ordering table's 0 to 0x7FA). The texture coordinates are
  * the bytes 0 and 2 of each vertex's word at 0x10. */
-void func_800946D0(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
+void RndDrawQuad(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
     register Rnd65 *g_rnd65 asm("$25");
     int xy0, xy1, xy2, xy3;
     int uv0, uv1, uv2, uv3;
@@ -1004,21 +1008,21 @@ void func_800946D0(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
     uv2 = d->m_10;
     xy3 = c->m_0C;
     xy2 = d->m_0C;
-    uv0 = (uv0 & 0xFF) | ((uv0 >> 8) & 0xFF00) | (g_rnd65->m_14 << 16);
-    uv1 = (uv1 & 0xFF) | ((uv1 >> 8) & 0xFF00) | (g_rnd65->m_16 << 16);
+    uv0 = (uv0 & 0xFF) | ((uv0 >> 8) & 0xFF00) | (g_rnd65->m_clut << 16);
+    uv1 = (uv1 & 0xFF) | ((uv1 >> 8) & 0xFF00) | (g_rnd65->m_tpage << 16);
     uv3 = (uv3 & 0xFF) | ((uv3 >> 8) & 0xFF00);
     uv2 = (uv2 & 0xFF) | ((uv2 >> 8) & 0xFF00);
-    code = g_rnd65->m_1B ? 2 : 0;
+    code = g_rnd65->m_semiTrans ? 2 : 0;
     GTE_MFC2(z, 7);
-    z += g_rnd65->m_18;
+    z += g_rnd65->m_depthBias;
     if (z < 0) {
         z = 0;
     }
     if (z > 0x7FA) {
         z = 0x7FA;
     }
-    if (g_rnd65->m_1A) {
-        p = (u_long *)g_rnd65->m_0C;
+    if (g_rnd65->m_gouraud) {
+        p = (u_long *)g_rnd65->m_packet;
         code |= 0x3C;
         ((u8 *)p)[3] = 0xC;
         p[2] = xy0;
@@ -1033,11 +1037,11 @@ void func_800946D0(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
         p[1] = a->m_08 | (code << 24);
         p[7] = d->m_08;
         p[10] = c->m_08;
-        q = g_rnd65->m_0C;
-        ADD_PRIM(g_rnd65->m_08 + z, q);
+        q = g_rnd65->m_packet;
+        ADD_PRIM(g_rnd65->m_ot + z, q);
         q += 0x34;
     } else {
-        p = (u_long *)g_rnd65->m_0C;
+        p = (u_long *)g_rnd65->m_packet;
         code |= 0x2C;
         ((u8 *)p)[3] = 9;
         p[2] = xy0;
@@ -1051,90 +1055,90 @@ void func_800946D0(Vtx65 *a, Vtx65 *b, Vtx65 *c, Vtx65 *d) {
             ((u16 *)p)[18] = uv3;
         } while (0);
         p[1] = a->m_08 | (code << 24);
-        q = g_rnd65->m_0C;
-        ADD_PRIM(g_rnd65->m_08 + z, q);
+        q = g_rnd65->m_packet;
+        ADD_PRIM(g_rnd65->m_ot + z, q);
         q += 0x28;
     }
-    g_rnd65->m_0C = q;
+    g_rnd65->m_packet = q;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", func_800946D0);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", RndDrawQuad);
 #endif
 
 extern "C" {
 // A part of the course (16 bytes): its faces and the track point its points follow
 struct Part65 {
-    short m_00; // the first face
-    short m_02; // the track point
-    u8 m_04;    // how many faces
+    short m_firstFace; // the first face
+    short m_anchor;    // the track point
+    u8 m_faceCount;    // how many faces
     u8 m_05;
-    short m_06; // the first point index
+    short m_firstIndex; // the first point index
     u8 m_08[8];
 };
 struct Obj65 {
     u8 m_00[0xA];
-    short m_0A; // its part, or -1
+    short m_part; // its part, or -1
 };
 // The course's faces and textures
 struct Set65 {
     u8 m_00[0x16];
-    u8 m_16; // 1: each face has a colour word at 8
+    u8 m_wide; // 1: each face has a colour word at 8
     u8 m_17;
-    u8 *m_18; // the faces (8 or 12 bytes)
-    u8 *m_1C; // the textures
+    u8 *m_faces;    // the faces (8 or 12 bytes)
+    u8 *m_textures; // the textures
 };
 struct Grp65 {
     u8 m_00[0x18];
-    Pt65 *m_18; // the points
+    Pt65 *m_points; // the points
     u8 m_1C[0xC];
-    Set65 *m_28;
+    Set65 *m_set;
 };
 struct Course65 {
     u8 m_00[0x20];
-    int m_20; // how many objects
+    int m_objectCount; // how many objects
     u8 m_24[0xC];
-    Obj65 **m_30;
+    Obj65 **m_objects;
     u8 m_34[0x1C];
-    Part65 *m_50;
+    Part65 *m_parts;
     u8 m_54[4];
-    short *m_58; // the faces' point indices
+    short *m_indices; // the faces' point indices
     u8 m_5C[4];
-    Grp65 *m_60;
+    Grp65 *m_group;
 };
 // A face's texture: its coordinates (the clut and the page in the top halves), its colours
 struct Tex65 {
     int m_00, m_04, m_08;
-    int m_0C[4];
+    int m_colors[4];
 };
 // A face (8 bytes, 12 with its colour word)
 struct FaceC65 {
-    u16 m_00; // flags: 0xC four points, 0x10 shaded, 0x40 semi-transparent, 0x100 two-sided
-    u16 m_02; // its texture's offset
-    u32 m_04; // its points, a byte each
+    u16 m_flags;   // flags: 0xC four points, 0x10 shaded, 0x40 semi-transparent, 0x100 two-sided
+    u16 m_texture; // its texture's offset
+    u32 m_points;  // its points, a byte each
     int m_08;
 };
 struct GameC65 {
     u8 m_00[0xC70];
-    Course65 *m_C70;
+    Course65 *m_world;
 };
 extern int D_800CA934;
-Pt65 *func_800952E0(int i, Pt65 *recs);
-int func_800950B0(Vtx65 *a, Vtx65 *b, Vtx65 *c);
-void func_800948EC(void);
+Pt65 *WorldSetAnchor(int i, Pt65 *recs);
+int RndFaceIsFront(Vtx65 *a, Vtx65 *b, Vtx65 *c);
+void WorldDrawObjects(void);
 }
 
 #define GTE_NCLIP_N() __asm__ volatile("nop\n\tnop\n\t.word 0x4B400006")
 
 /* The course drawn through the renderer: each object's part, its points from the
- * track point it follows (func_800952E0, again only when that changes), each face's
+ * track point it follows (WorldSetAnchor, again only when that changes), each face's
  * points projected, culled (all out, or facing away unless two-sided), bounded
- * (func_80094368), given its texture and colours and drawn, subdivided.
+ * (RndFaceOnScreen), given its texture and colours and drawn, subdivided.
  * The face's words are read off f itself (loop's strength reduction makes the
  * f + 8 pointer, set after the hoisted &v[1] and &v[2]); j = 0 before the
  * face count's test (its store fills the branch's delay slot); the four-point
  * flag's mask in a variable of its own (computed into the flag, its extra
  * references gave it $s5 over the face pointer's). */
-void func_800948EC(void) {
+void WorldDrawObjects(void) {
     register Rnd65 *g_rnd65 asm("$25");
     Vtx65 v[5];
     GameC65 *gm = (GameC65 *)D_800C5E14;
@@ -1163,21 +1167,21 @@ void func_800948EC(void) {
         GTE_CTC2(b, 30);
     }
     {
-        Course65 *c = gm->m_C70;
-        Grp65 *gr = c->m_60;
-        Set65 *st = gr->m_28;
+        Course65 *c = gm->m_world;
+        Grp65 *gr = c->m_group;
+        Set65 *st = gr->m_set;
 
         last = -1;
         step = 8;
-        wide = st->m_16 == 1;
-        recs = gr->m_18;
-        faces = st->m_18;
-        texs = st->m_1C;
+        wide = st->m_wide == 1;
+        recs = gr->m_points;
+        faces = st->m_faces;
+        texs = st->m_textures;
         if (wide) {
             step = 12;
         }
-        cnt = c->m_20;
-        list = c->m_30;
+        cnt = c->m_objectCount;
+        list = c->m_objects;
     }
     for (; cnt; cnt--) {
         Obj65 *o = *list++;
@@ -1190,16 +1194,16 @@ void func_800948EC(void) {
         if (!o) {
             continue;
         }
-        if (o->m_0A == -1) {
+        if (o->m_part == -1) {
             continue;
         }
-        pa = &gm->m_C70->m_50[o->m_0A];
-        f = faces + pa->m_00 * step;
-        idx = &gm->m_C70->m_58[pa->m_06];
-        nf = pa->m_04;
-        if (pa->m_02 != last) {
-            last = pa->m_02;
-            pts = func_800952E0(last, recs);
+        pa = &gm->m_world->m_parts[o->m_part];
+        f = faces + pa->m_firstFace * step;
+        idx = &gm->m_world->m_indices[pa->m_firstIndex];
+        nf = pa->m_faceCount;
+        if (pa->m_anchor != last) {
+            last = pa->m_anchor;
+            pts = WorldSetAnchor(last, recs);
         }
         j = 0;
         if (!nf) {
@@ -1221,12 +1225,12 @@ void func_800948EC(void) {
             *(int *)&v[0].m_00 = w0;
             v[0].m_04s[0] = z0;
             p3 = &pts[idx[(k >> 24) & 0xFF]];
-            func_80094670((VtxP65 *)&v[0], p1);
-            func_80094670((VtxP65 *)&v[1], p2);
-            func_80094670((VtxP65 *)&v[2], p3);
+            RndProjectVertex((VtxP65 *)&v[0], p1);
+            RndProjectVertex((VtxP65 *)&v[1], p2);
+            RndProjectVertex((VtxP65 *)&v[2], p3);
             all = (s8)(v[0].m_10b[1] & v[1].m_10b[1] & v[2].m_10b[1]);
             any = (s8)(v[0].m_10b[1] | v[1].m_10b[1] | v[2].m_10b[1]);
-            fl = ((FaceC65 *)f)->m_00;
+            fl = ((FaceC65 *)f)->m_flags;
             {
                 u32 q = fl & 0xC;
 
@@ -1234,7 +1238,7 @@ void func_800948EC(void) {
             }
             one = ((fl >> 8) ^ 1) & 1;
             if (quad) {
-                func_80094670((VtxP65 *)&v[3], p3);
+                RndProjectVertex((VtxP65 *)&v[3], p3);
                 {
                     int t3 = v[3].m_10b[1];
 
@@ -1261,8 +1265,8 @@ void func_800948EC(void) {
                                 goto next;
                             }
                         }
-                    } else if (!func_800950B0(&v[0], &v[1], &v[3]) &&
-                               !func_800950B0(&v[2], &v[3], &v[1])) {
+                    } else if (!RndFaceIsFront(&v[0], &v[1], &v[3]) &&
+                               !RndFaceIsFront(&v[2], &v[3], &v[1])) {
                         goto next;
                     }
                 } else {
@@ -1273,17 +1277,17 @@ void func_800948EC(void) {
                         if (m < 0) {
                             goto next;
                         }
-                    } else if (!func_800950B0(&v[0], &v[1], &v[2])) {
+                    } else if (!RndFaceIsFront(&v[0], &v[1], &v[2])) {
                         goto next;
                     }
                 }
             }
             if (quad) {
-                if (!func_80094368(&v[0], &v[1], &v[2], &v[3])) {
+                if (!RndFaceOnScreen(&v[0], &v[1], &v[2], &v[3])) {
                     goto next;
                 }
             } else {
-                if (!func_80094368(&v[0], &v[1], &v[2], &v[2])) {
+                if (!RndFaceOnScreen(&v[0], &v[1], &v[2], &v[2])) {
                     goto next;
                 }
             }
@@ -1292,12 +1296,12 @@ void func_800948EC(void) {
                 int sh = fl & 0x10;
                 u32 a, b, c;
 
-                g_rnd65->m_1B = fl & 0x40;
-                g_rnd65->m_1A = sh;
-                g_rnd65->m_18 = (int)(fl << 30) >> 25;
+                g_rnd65->m_semiTrans = fl & 0x40;
+                g_rnd65->m_gouraud = sh;
+                g_rnd65->m_depthBias = (int)(fl << 30) >> 25;
                 t = (Tex65 *)(texs + ((u16 *)f)[1]);
                 if (sh) {
-                    int *cs = t->m_0C;
+                    int *cs = t->m_colors;
                     if (wide) {
                         cs = *(int **)(f + 8);
                     }
@@ -1314,7 +1318,7 @@ void func_800948EC(void) {
                     if (wide) {
                         col = *(int *)(f + 8);
                     } else {
-                        col = t->m_0C[0];
+                        col = t->m_colors[0];
                     }
                     v[0].m_08 = col;
                     v[1].m_08 = col;
@@ -1324,8 +1328,8 @@ void func_800948EC(void) {
                 a = t->m_00;
                 b = t->m_04;
                 c = t->m_08;
-                g_rnd65->m_14 = a >> 16;
-                g_rnd65->m_16 = b >> 16;
+                g_rnd65->m_clut = a >> 16;
+                g_rnd65->m_tpage = b >> 16;
                 v[0].m_10b[0] = a;
                 v[1].m_10b[0] = b;
                 v[2].m_10b[0] = c;
@@ -1337,11 +1341,11 @@ void func_800948EC(void) {
                 if (quad) {
                     v[3].m_10b[0] = c3;
                     v[3].m_10b[2] = c >> 24;
-                    func_80093FFC(&v[0], &v[1], &v[2], &v[3]);
-                    func_80094F30(&v[0], 4);
+                    RndSubdivQuad(&v[0], &v[1], &v[2], &v[3]);
+                    RndDrawEdges(&v[0], 4);
                 } else {
-                    func_80093DA0(&v[0], &v[1], &v[2]);
-                    func_80094F30(&v[0], 3);
+                    RndSubdivTri(&v[0], &v[1], &v[2]);
+                    RndDrawEdges(&v[0], 3);
                 }
             }
         next:
@@ -1349,7 +1353,7 @@ void func_800948EC(void) {
             f += step;
         } while (j < nf);
     }
-    D_800C8C70 = g_rnd65->m_0C;
+    D_800C8C70 = g_rnd65->m_packet;
     GTE_CTC2(za, 29);
     GTE_CTC2(zb, 30);
 }
@@ -1358,7 +1362,7 @@ void func_800948EC(void) {
  * the screen (the screen position's y) and 0xA00 deeper. */
 // Each end's words are read into locals once (the same four reused for b)
 // and stored into both vertices that share them, in the original's order.
-void func_80094E80(Vtx65 *a, Vtx65 *b) {
+void RndDrawEdge(Vtx65 *a, Vtx65 *b) {
     Vtx65 q[4];
     int c, w, z, p;
 
@@ -1386,21 +1390,21 @@ void func_80094E80(Vtx65 *a, Vtx65 *b) {
     q[2].m_08 = w;
     q[2].m_0C = c + 0x10000;
     q[2].m_10 = z;
-    func_800946D0(&q[0], &q[1], &q[2], &q[3]);
+    RndDrawQuad(&q[0], &q[1], &q[2], &q[3]);
 }
 
-void func_80094F30(Vtx65 *v, int n) {
+void RndDrawEdges(Vtx65 *v, int n) {
     Vtx65 *p = v;
 
     n--;
     do {
         if (!(p[0].m_10b[1] | p[1].m_10b[1])) {
-            func_80094E80(p, p + 1);
+            RndDrawEdge(p, p + 1);
         }
         p++;
     } while (--n);
     if (!(v->m_10b[1] | p->m_10b[1])) {
-        func_80094E80(v, p);
+        RndDrawEdge(v, p);
     }
 }
 
@@ -1409,7 +1413,7 @@ void func_80094F30(Vtx65 *v, int n) {
 // Each component shifted in place in both branches: the branches' identical
 // stores are cross-jumped into one tail, as the original's. With the shifted
 // values in locals and stored once after the if, x and z took other registers.
-void func_80094FD4(Vec65 *v) {
+void VecShiftTo22Bits(Vec65 *v) {
     int n;
     int t;
 

@@ -1041,27 +1041,28 @@ void PosFromVec(Ent64 *d, Vec64 *s) {
 }
 
 extern "C" {
-// The camera, as func_80092918 reads it: its position at 0xF8
+// The camera, as BackdropMatrix reads it: its position at 0xF8
 struct Cam64 {
     u8 m_00[0xF8];
     Vec64 m_F8;
 };
-// A sprite placed in the world: its screen size at 4 and 8, its position at
-// 0xC (x, z, y), its scales at 0x1C and 0x20, its depth at 0x24
-struct Spr64 {
+// The backdrop (chunk_65's Backdrop65), as its matrix reads it: its position
+// at 0xC (x, z, y); the camera's offset from it is scaled by 0x1C (x, z) and
+// 0x20 (y), and by 0x24 over 4 (x, z) and 8 (y)
+struct Backdrop64 {
     u8 m_00[4];
     int m_04;
     int m_08;
-    int m_0C;
-    int m_10;
-    int m_14;
+    int m_posX;
+    int m_posZ;
+    int m_posY;
     u8 m_18[4];
     int m_1C;
     int m_20;
     int m_24;
 };
 extern Cam64 *D_800C8864;
-void func_80092918(Spr64 *o, MATRIX *m);
+void BackdropMatrix(Backdrop64 *o, MATRIX *m);
 }
 
 static inline void ZeroVec64(Vec64 *v) {
@@ -1080,9 +1081,9 @@ static inline void CopyVec64(Vec64 *d, Vec64 *s) {
     d->m_08 = z;
 }
 
-/* A sprite's matrix: no rotation, its position seen from the camera scaled
- * to the screen and its depth, then moved back by the camera's position. */
-void func_80092918(Spr64 *o, MATRIX *m) {
+/* The backdrop's matrix: no rotation, its position seen from the camera scaled
+ * by its factors, then moved back by the camera's position. */
+void BackdropMatrix(Backdrop64 *o, MATRIX *m) {
     Vec64 c;
     Vec64 v;
     int x, y, z;
@@ -1091,9 +1092,9 @@ void func_80092918(Spr64 *o, MATRIX *m) {
     if (D_800C8864) {
         CopyVec64(&c, &D_800C8864->m_F8);
     }
-    x = c.m_00 - o->m_0C;
-    y = c.m_04 - o->m_14;
-    z = c.m_08 - o->m_10;
+    x = c.m_00 - o->m_posX;
+    y = c.m_04 - o->m_posY;
+    z = c.m_08 - o->m_posZ;
     x = MULSHIFT(x, o->m_1C, 12);
     y = MULSHIFT(y, o->m_20, 12);
     z = MULSHIFT(z, o->m_1C, 12);
@@ -1113,7 +1114,9 @@ void func_80092918(Spr64 *o, MATRIX *m) {
     }
 }
 
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80092AD4);
+// The polygon a of n points clipped against a plane (each point's distance to it
+// in m_10's high half) into b: the new count (hand-written, config/langimg/handwritten.txt)
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", ClipPolygonPlane);
 
 // Matched from 118 off aligned. What it took: each packet loop's loaded values as block
 // locals set once (three per group, each dying once, so local alloc gives them $v0, $v1, $a0
@@ -1127,7 +1130,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_64", func_80092AD4);
 // A clipped vertex, 20 bytes: the view-space point (the screen position at 0 once projected)
 struct Clip64 {
     int m_00, m_04, m_08;
-    int m_0C; // the colour
+    int m_color; // the colour
     union {
         int w;
         struct {
@@ -1139,13 +1142,13 @@ struct Clip64 {
 // A face of a model, as chunk_65 passes it
 struct Face64 {
     int m_00, m_04;
-    int m_08; // the colour, or with Gouraud shading the colours' address
-    u16 m_0C; // the texture coordinates of the first point
-    u16 m_0E; // the clut
-    u16 m_10;
-    u16 m_12; // the texture page
-    u16 m_14, m_16;
-    u32 m_18; // flags: textured (1), Gouraud shaded (4), the points less one at 27
+    int m_color; // the colour, or with Gouraud shading the colours' address
+    u16 m_uv0;   // the texture coordinates of the first point
+    u16 m_clut;  // the clut
+    u16 m_uv1;
+    u16 m_tpage; // the texture page
+    u16 m_uv2, m_uv3;
+    u32 m_flags; // flags: textured (1), Gouraud shaded (4), the points less one at 27
 };
 // The packets: a 3-byte link and a length, then words
 struct GT3_64 {
@@ -1180,8 +1183,8 @@ struct F3_64 {
 };
 
 extern "C" {
-int func_80092AD4(Clip64 *a, Clip64 *b, int n);
-void func_80092C70(void *o, Face64 *f);
+int ClipPolygonPlane(Clip64 *a, Clip64 *b, int n);
+void BackdropDrawFace(void *o, Face64 *f);
 }
 
 // The colour matrix times IR, nothing added (mvmva 1, 2, 3, 3, 0), without the nops
@@ -1189,7 +1192,7 @@ void func_80092C70(void *o, Face64 *f);
 
 /* A face drawn: its points transformed, clipped against the four planes in the scratchpad
    at 0x1F800010 (dropped if all are out), projected and drawn as a fan of triangles. */
-void func_80092C70(void *o, Face64 *f) {
+void BackdropDrawFace(void *o, Face64 *f) {
     Clip64 a[9];
     Clip64 b[9];
     Clip64 *v, *w, *t;
@@ -1203,7 +1206,7 @@ void func_80092C70(void *o, Face64 *f) {
     u_long *ot0;
     int e;
 
-    fl = f->m_18;
+    fl = f->m_flags;
     n = ((fl >> 27) & 3) + 1;
     k = n;
     v = a;
@@ -1226,29 +1229,29 @@ void func_80092C70(void *o, Face64 *f) {
         v++;
     } while (k);
 
-    a[0].m_10.h.uv = f->m_0C;
-    a[1].m_10.h.uv = f->m_10;
-    a[2].m_10.h.uv = f->m_14;
-    a[3].m_10.h.uv = f->m_16;
+    a[0].m_10.h.uv = f->m_uv0;
+    a[1].m_10.h.uv = f->m_uv1;
+    a[2].m_10.h.uv = f->m_uv2;
+    a[3].m_10.h.uv = f->m_uv3;
     gour = fl & 4;
     if (gour) {
-        int *c = (int *)f->m_08;
+        int *c = (int *)f->m_color;
         int c0 = c[0];
         int c1 = c[1];
-        a[0].m_0C = c0 & 0xF7FFFFFF;
-        a[1].m_0C = c1 & 0xF7FFFFFF;
+        a[0].m_color = c0 & 0xF7FFFFFF;
+        a[1].m_color = c1 & 0xF7FFFFFF;
         {
             int c2 = c[2];
             int c3 = c[3];
-            a[2].m_0C = c2 & 0xF7FFFFFF;
-            a[3].m_0C = c3 & 0xF7FFFFFF;
+            a[2].m_color = c2 & 0xF7FFFFFF;
+            a[3].m_color = c3 & 0xF7FFFFFF;
         }
     } else {
-        int c = f->m_08 & 0xF7FFFFFF;
-        a[0].m_0C = c;
-        a[1].m_0C = c;
-        a[2].m_0C = c;
-        a[3].m_0C = c;
+        int c = f->m_color & 0xF7FFFFFF;
+        a[0].m_color = c;
+        a[1].m_color = c;
+        a[2].m_color = c;
+        a[3].m_color = c;
     }
 
     v = a;
@@ -1281,7 +1284,7 @@ void func_80092C70(void *o, Face64 *f) {
             return;
         }
         if (cnt != n) {
-            n = func_80092AD4(v, w, n);
+            n = ClipPolygonPlane(v, w, n);
             if (!n) {
                 return;
             }
@@ -1310,8 +1313,8 @@ void func_80092C70(void *o, Face64 *f) {
     n -= 2;
     abr = (int)(fl << 19) >> 30;
     pk = D_800C8C70;
-    tp = f->m_12;
-    cl = f->m_0E;
+    tp = f->m_tpage;
+    cl = f->m_clut;
     ot0 = D_800CBDC0;
     if (fl & 1) {
         if (gour) {
@@ -1322,9 +1325,9 @@ void func_80092C70(void *o, Face64 *f) {
                     ((GT3_64 *)pk)->len = 9;
                 } while (0);
                 {
-                    int e0 = w->m_0C;
-                    int e1 = v[0].m_0C;
-                    int e2 = v[1].m_0C;
+                    int e0 = w->m_color;
+                    int e1 = v[0].m_color;
+                    int e2 = v[1].m_color;
                     ((GT3_64 *)pk)->c0 = e0;
                     ((GT3_64 *)pk)->c1 = e1;
                     ((GT3_64 *)pk)->c2 = e2;
@@ -1357,7 +1360,7 @@ void func_80092C70(void *o, Face64 *f) {
                 u8 *rr;
                 e = abr + 0x8BE;
                 ((FT3_64 *)pk)->len = 7;
-                ((FT3_64 *)pk)->c0 = w->m_0C;
+                ((FT3_64 *)pk)->c0 = w->m_color;
                 {
                     int e0 = w->m_00;
                     int e1 = v[0].m_00;
@@ -1389,9 +1392,9 @@ void func_80092C70(void *o, Face64 *f) {
                 e = abr + 0x8BE;
                 ((G3_64 *)pk)->len = 6;
                 {
-                    int e0 = w->m_0C;
-                    int e1 = v[0].m_0C;
-                    int e2 = v[1].m_0C;
+                    int e0 = w->m_color;
+                    int e1 = v[0].m_color;
+                    int e2 = v[1].m_color;
                     rr = pk;
                     ((G3_64 *)pk)->c0 = e0;
                     ((G3_64 *)pk)->c1 = e1;
@@ -1414,7 +1417,7 @@ void func_80092C70(void *o, Face64 *f) {
                 u8 *rr;
                 e = abr + 0x8BE;
                 ((F3_64 *)pk)->len = 4;
-                ((F3_64 *)pk)->c0 = v[0].m_0C;
+                ((F3_64 *)pk)->c0 = v[0].m_color;
                 {
                     int e0 = w->m_00;
                     int e1 = v[0].m_00;

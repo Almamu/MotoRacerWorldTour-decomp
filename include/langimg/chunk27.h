@@ -343,7 +343,7 @@ void func_8006B098(void *o, int n);
 void func_8006B128(void *o, int a);
 void func_8001D760(Elem27 *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i,
                    int j);
-void func_800939CC(void *v, int i, Tile27 *t, int a);
+void BackdropSetView(void *v, int i, Tile27 *t, int a);
 void func_8008264C(void);
 void func_80079648(Peer27 *p, void (*f)(void), int a);
 void func_80069A88(void *p);

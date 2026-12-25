@@ -230,7 +230,7 @@ struct VtD28 {
 };
 extern int D_800C8DC4;
 extern int D_800C8DC8;
-extern int D_800C8D54;
+extern int gRndSplitLength;
 extern char D_800C642C[];
 extern "C" {
 int func_800B5A1C(void);
@@ -681,10 +681,10 @@ int func_8004A774(Mem28 *o) {
     }
     n -= s;
     Show28(e, n, g, &D_800CAFB8, 0);
-    D_800C8D54 = 80;
+    gRndSplitLength = 80;
     if (e->m_38) {
         Show28(e, n, g, &D_800CB02C, 1);
-        D_800C8D54 = 190;
+        gRndSplitLength = 190;
     }
     n = func_800B5A1C() - m;
     v = (VtD28 *)D_800C886C->m_68;

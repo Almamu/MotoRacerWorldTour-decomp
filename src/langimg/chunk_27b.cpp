@@ -110,9 +110,9 @@ int func_8004911C(Obj27 *o, int f) {
 
             fog <<= 13;
             fog /= 360;
-            func_800939CC(o->m_C60, 0, t, fog);
+            BackdropSetView(o->m_C60, 0, t, fog);
             if (o->m_378->m_00 & 0xA8) {
-                func_800939CC(o->m_C60, 1, func_800891E8(&D_800C886C->m_30, o->m_BC[1]), fog);
+                BackdropSetView(o->m_C60, 1, func_800891E8(&D_800C886C->m_30, o->m_BC[1]), fog);
             }
         }
         func_8008264C();

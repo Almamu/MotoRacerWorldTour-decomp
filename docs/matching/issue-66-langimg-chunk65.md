@@ -3,26 +3,34 @@
 A renderer that draws faces through the GTE (coprocessor 2) and
 subdivides the ones that need it:
 - faces of three and four points (28 bytes each, the points' indices
-  first) passed to chunk_64's `func_80092C70` unless all their points
+  first) passed to chunk_64's `BackdropDrawFace` unless all their points
   share a flag in the scratchpad's table at 0x1F800030, the points'
   addresses written to the scratchpad first;
 - a camera's projection (`Proj65`): copies of its fields, an angle from
   `ratan2` and values from the table at `D_800BA884`; and a view's five
-  planes from it (`func_800939CC`, called by chunk_27);
+  planes from it (`BackdropSetView`, called by chunk_27);
 - vertices of 20 bytes (a depth at 6, a screen position at 0x0C, flags
-  at 0x11 and 0x13): a triangle or quadrangle subdivided (`func_80093DA0`,
-  `func_80093FFC`) while the counter at 0x1D of the renderer's state
-  lasts, by the edges `func_800944B8` splits (a new vertex from the pool
+  at 0x11 and 0x13): a triangle or quadrangle subdivided (`RndSubdivTri`,
+  `RndSubdivQuad`) while the counter at 0x1D of the renderer's state
+  lasts, by the edges `RndSplitEdge` splits (a new vertex from the pool
   at 0x10 when a length from its ends' screen positions and depths is
   over the value at 0x22), the tables at
-  `D_800C8D5C` and `D_800C8D6C` giving the pattern; a face's screen
-  bounds tested against the state's (`func_80094368`);
-- a polygon's edges each drawn as a thin quadrangle (`func_80094F30`,
-  `func_80094E80`: the two ends moved a pixel up and down, their depth
+  `gSubdivTriTurns` and `gSubdivQuadTurns` giving the pattern; a face's screen
+  bounds tested against the state's (`RndFaceOnScreen`);
+- a polygon's edges each drawn as a thin quadrangle (`RndDrawEdges`,
+  `RndDrawEdge`: the two ends moved a pixel up and down, their depth
   increased).
 
 The drawing functions keep the renderer's state in `$t9` and never set
 it: the caller does, and every function reads it from there.
+
+Names (#98, Group 4ao): what was taken for a rear-view mirror is the
+backdrop (`Backdrop*`): `BackdropDraw` links its packets into the ordering
+table's entries 0x8BB-0x8BF, past the depths' 0-0x7FA, which
+`ClearOTagR`'s reversed table draws first, and fills the player's screen
+with the run's colour before them. The `$t9` renderer's functions are
+`Rnd*`, the world's objects it draws `WorldDrawObjects` (set up by
+chunk_66's `WorldDraw`).
 
 One file, `src/langimg/chunk_65.cpp`, 0x80093150-0x800950B0.
 
@@ -31,13 +39,13 @@ One file, `src/langimg/chunk_65.cpp`, 0x80093150-0x800950B0.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, no small
-globals; `-fmove-all-movables` since group 5r (`func_800948EC`'s -1; the
+globals; `-fmove-all-movables` since group 5r (`WorldDrawObjects`'s -1; the
 other functions are the same with it or without).
 
 ## Notes
 
-- **`$t9` as a register variable.** `func_80093DA0`, `func_80093FFC`,
-  `func_80094368` and `func_800944B8` read the renderer's state through
+- **`$t9` as a register variable.** `RndSubdivTri`, `RndSubdivQuad`,
+  `RndFaceOnScreen` and `RndSplitEdge` read the renderer's state through
   `$t9`, set by their caller, also after their own calls. A local
   `register Rnd65 *g_rnd65 asm("$25");` in each, never assigned, reads
   it: GCC uses `$t9` for it and doesn't save it around calls. A global
@@ -46,15 +54,15 @@ other functions are the same with it or without).
   definition", even before `common.h`). To permute such a function, the
   base declares `Rnd65 *g_rnd65;` (pycparser doesn't read the `asm`) and
   `compile.sh` puts the `register ... asm("$25")` back with `sed`.
-- **The factor's shift.** `func_80093C80` multiplies by `a * 2` with the
+- **The factor's shift.** `LensUpdate` multiplies by `a * 2` with the
   shift on `a` (`sll $a1, $a1, 1; mult $a2, $a1`): `t * (a << 1)`
   matched; `t * (a * 2)` doubled `t` instead.
-- **An edge loop counted down from `n - 1`.** `func_80094F30` draws the
+- **An edge loop counted down from `n - 1`.** `RndDrawEdges` draws the
   edges between consecutive vertices, then the closing one: `n--; do {
   ...; p++; } while (--n);` matched.
-- **The projection's body twice.** `func_800939CC` calls `func_80093C80`
+- **The projection's body twice.** `BackdropSetView` calls `LensUpdate`
   on a projection of its own, changes three fields, and then repeats
-  `func_80093C80`'s body in place, its last stores after the planes it
+  `LensUpdate`'s body in place, its last stores after the planes it
   computes. As an inline function GCC called it (`jal`) instead of
   inlining it; written out, the order of the stores is what's left.
 - **Flags read and combined first.** The subdivisions test the vertices'
@@ -63,61 +71,61 @@ other functions are the same with it or without).
   fb); any = fc | (fa | fb);` with `any` an `s8`, both before the tests,
   gave the original's `and`s, `or`s and `sll`/`sra`.
 - **Parked.**
-  - `func_80093DA0` and `func_80093FFC` (a triangle and a quadrangle
+  - `RndSubdivTri` and `RndSubdivQuad` (a triangle and a quadrangle
     subdivided): the original moves the last vertex into `$a2` (`$a3`)
     again before the bounds test; GCC sees it's still there and drops
     the move, which shifts everything after by one instruction.
-    `func_80093DA0` also sets its count to 0 earlier in the prologue.
+    `RndSubdivTri` also sets its count to 0 earlier in the prologue.
     The permuter's best was a `do { } while (0)` after the flags' loads.
-  - `func_80094368` (the bounds test): GCC turns the last test into
+  - `RndFaceOnScreen` (the bounds test): GCC turns the last test into
     `slt`/`xori`; the original branches to a `return 1` and a `return 0`
     (7 off).
-  - `func_800944B8` (an edge split): the two vertices in swapped
+  - `RndSplitEdge` (an edge split): the two vertices in swapped
     registers and the default length set earlier (13 off).
-  - `func_800937F8` and `func_800938D0` (faces of three and four
+  - `BackdropDrawTris` and `BackdropDrawQuads` (faces of three and four
     points): the original steps the face pointer in the loop's delay
     slot from one face before the first; written as `for (i = n; i; i--,
     f++)` the rest is registers and the order of the index loads (28 and
     44 off).
-  - `func_800939CC` (a view's planes): the planes' addresses (the
+  - `BackdropSetView` (a view's planes): the planes' addresses (the
     original computes each from the view and `i`) and registers (114
     off).
-  - `func_80094E80` (an edge drawn as a quadrangle): the original copies
+  - `RndDrawEdge` (an edge drawn as a quadrangle): the original copies
     each end's last three words as a block (`$t2`-`$t4`) into two of the
     four vertices; field by field, or as a struct copy, didn't give it
     (37 off).
-- **Still asm.** `func_80094590`, `func_80094670`, `func_800946D0` and
-  `func_80094FD4` are GTE code spimdisasm marks hand-written, and look
-  it: `func_800946D0` saves its registers in an order GCC doesn't use,
-  `func_80094670` ends with a `nop` in the `jr $ra`'s delay slot where
-  GCC would put its last store. `func_80093150` (440
-  instructions) and `func_800948EC` (358) mix GTE instructions into
+- **Still asm.** `RndMidVertex`, `RndProjectVertex`, `RndDrawQuad` and
+  `VecShiftTo22Bits` are GTE code spimdisasm marks hand-written, and look
+  it: `RndDrawQuad` saves its registers in an order GCC doesn't use,
+  `RndProjectVertex` ends with a `nop` in the `jr $ra`'s delay slot where
+  GCC would put its last store. `BackdropDraw` (440
+  instructions) and `WorldDrawObjects` (358) mix GTE instructions into
   larger functions.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_80093150` | matches | the rear-view mirror drawn (group 5, wave 5) |
-| `func_800937F8` | matches | faces of three points |
-| `func_800938D0` | matches | faces of four points |
-| `func_800939CC` | matches | a view's planes (Group 5ae) |
-| `func_80093C80` | matches | a camera's projection |
-| `func_80093DA0` | matches | a triangle subdivided (wave 2) |
-| `func_80093FFC` | matches | a quadrangle subdivided (wave 2) |
-| `func_80094368` | matches | a face's bounds tested (group 5, wave 2) |
-| `func_800944B8` | matches | an edge split (wave 2) |
-| `func_80094590` | matches | an edge's middle vertex projected (group 5v) |
-| `func_80094670` | matches | a vertex projected (wave 2) |
-| `func_800946D0` | parked | a quadrangle's packet: registers (132 off, 96 aligned) |
-| `func_800948EC` | matched | the course drawn through the renderer (group 5u) |
-| `func_80094E80` | matches | an edge drawn as a quadrangle (wave 3) |
-| `func_80094F30` | matches | a polygon's edges drawn |
-| `func_80094FD4` | matches | a vector normalised to 22 bits (wave 3) |
+| `BackdropDraw` | matches | the backdrop drawn (group 5, wave 5) |
+| `BackdropDrawTris` | matches | faces of three points |
+| `BackdropDrawQuads` | matches | faces of four points |
+| `BackdropSetView` | matches | a view's planes (Group 5ae) |
+| `LensUpdate` | matches | a camera's projection |
+| `RndSubdivTri` | matches | a triangle subdivided (wave 2) |
+| `RndSubdivQuad` | matches | a quadrangle subdivided (wave 2) |
+| `RndFaceOnScreen` | matches | a face's bounds tested (group 5, wave 2) |
+| `RndSplitEdge` | matches | an edge split (wave 2) |
+| `RndMidVertex` | matches | an edge's middle vertex projected (group 5v) |
+| `RndProjectVertex` | matches | a vertex projected (wave 2) |
+| `RndDrawQuad` | parked | a quadrangle's packet: registers (132 off, 96 aligned) |
+| `WorldDrawObjects` | matched | the course drawn through the renderer (group 5u) |
+| `RndDrawEdge` | matches | an edge drawn as a quadrangle (wave 3) |
+| `RndDrawEdges` | matches | a polygon's edges drawn |
+| `VecShiftTo22Bits` | matches | a vector normalised to 22 bits (wave 3) |
 
 ## Group 5
 
-- `func_80094368` (a face's bounds tested) is 4 off, from 7: with the last
+- `RndFaceOnScreen` (a face's bounds tested) is 4 off, from 7: with the last
   test's failure a `goto` to a `return 0` of its own after the function's
   other one (`if (lo2 > m_06) goto none; return 1; } return 0; none: return
   0;`), GCC keeps the branch and two returns instead of folding the test
@@ -125,14 +133,14 @@ other functions are the same with it or without).
   original falls through to the `return 1`). A `return` per test, `||`,
   nested `if`s, a result variable and other label placements didn't change
   that.
-- `func_800944B8` (an edge split): the parameters' copies (`$t0`, `$t1`)
+- `RndSplitEdge` (an edge split): the parameters' copies (`$t0`, `$t1`)
   come out swapped and the default length is set first; setting it just
   before the test, nesting the two tests or setting it in an `else` didn't
   move it.
 
 ## Group 5, wave 2
 
-- `func_80094368` (a face's bounds tested) matches. The 4 instructions left
+- `RndFaceOnScreen` (a face's bounds tested) matches. The 4 instructions left
   were reorg's: with `if (m_06 < lo2) goto none; return 1;`, the RTL until
   the delay slot pass is the original's (`bnez` to the last `return 0`, the
   `return 1` falling through), but reorg moves `li $v0, 1` into the branch's
@@ -147,7 +155,7 @@ other functions are the same with it or without).
 The four functions marked hand-written are C around single GTE instructions
 (`include/gte.h`, which the chunk now includes):
 
-- `func_80094670` (a vertex projected from its own position: `lwc2` V0,
+- `RndProjectVertex` (a vertex projected from its own position: `lwc2` V0,
   `rtps`, the screen position and depth stored, the flags at 0x11 and 0x13
   from the GTE's flag word) matches. Its flags are `a = (f & 0x3F) ? 2 : 0;
   b = (f & 0x3C) ? 2 : 0;` stored after the depth (the `sltu`, `sll` pairs;
@@ -155,22 +163,22 @@ The four functions marked hand-written are C around single GTE instructions
   as a word and a halfword read into locals first (`VtxP65`), and its last
   store stays out of the `jr`'s delay slot through `DELAY_SLOT_BARRIER`: the
   `nop` the first wave took for a sign of hand-written code.
-- `func_80094590` (the vertex halfway between two: the position averaged and
+- `RndMidVertex` (the vertex halfway between two: the position averaged and
   projected, the colours averaged, the flags as above but tested `> 0`) is
   parked, 19 off: its shape is the original's, with the colour words read
   before the position's stores (GCC can't move them over stores through
   another `Vtx65 *`) and the barrier at the end; the halves' registers
   differ (`$v0`/`$a3` for x and y where the original has `$v1`/`$a2`).
-- `func_80094FD4` (a vector shifted, all three components alike, so the
+- `VecShiftTo22Bits` (a vector shifted, all three components alike, so the
   largest has 10 leading zero bits, through `GTE_LZC`) is parked, 12 off:
   the count goes through `$t0` where the original has `$a3`, and x and z
   are shifted into other registers.
-- `func_800946D0` (a quadrangle drawn as an FT4 or GT4 packet by the
+- `RndDrawQuad` (a quadrangle drawn as an FT4 or GT4 packet by the
   state's flags, at the vertices' average depth from `avsz4`, clamped to
   0x7FA, linked with `ADD_PRIM`) is parked far off (134): the packets are
   right, the registers not (the original keeps the four vertices in `$t7`
   and `$s0`-`$s2`). `Rnd65` now names its fields at 0x08 to 0x1B.
-- `func_800944B8` (an edge split) stays parked, 13 off. A 15-minute permuter
+- `RndSplitEdge` (an edge split) stays parked, 13 off. A 15-minute permuter
   run (its base with `g_rnd65` put back in `$t9` by the compile script) came
   closest with a copy of `a` for some of the field reads and of `g_rnd65`
   for the compare: that gives the original's `$t0`/`$t1` for the vertices,
@@ -182,27 +190,27 @@ The four functions marked hand-written are C around single GTE instructions
 Three of the parked functions match with empty `asm` statements, which GCC
 neither schedules across nor fills delay slots across (`include/match.h`):
 
-- `func_80093FFC` (a quadrangle subdivided): the move of `d` into `$a3` for
+- `RndSubdivQuad` (a quadrangle subdivided): the move of `d` into `$a3` for
   the bounds test that GCC dropped (it sees the argument still there) comes
   back with `CLOBBER_REG("$7")` (new: an empty `asm` clobbering the
   register) before the test, and the last two stores stay before the
   epilogue's loads with `DELAY_SLOT_BARRIER()` at the end.
-- `func_80093DA0` (a triangle subdivided): `CLOBBER_REG("$6")` for `c`, and
+- `RndSubdivTri` (a triangle subdivided): `CLOBBER_REG("$6")` for `c`, and
   the count set to 0 after the prologue's stores with a
   `DELAY_SLOT_BARRIER()` before it.
-- `func_800944B8` (an edge split): the default length set after a
+- `RndSplitEdge` (an edge split): the default length set after a
   `DELAY_SLOT_BARRIER()` at the top, which also gave the vertices' copies
   the original's `$t0`/`$t1` (13 off before).
 
 The same barrier at the top or the end of the other parked functions
-(`func_800937F8`, `func_800938D0`, `func_800939CC`, `func_80094590`,
-`func_80094E80`, `func_80094FD4`, `func_800946D0`) changed nothing or made
+(`BackdropDrawTris`, `BackdropDrawQuads`, `BackdropSetView`, `RndMidVertex`,
+`RndDrawEdge`, `VecShiftTo22Bits`, `RndDrawQuad`) changed nothing or made
 them worse. These functions all read the state through `$t9`; the barrier
 may stand for however the original got at it.
 
 ## Group 5, wave 3
 
-- `func_80094FD4` (a vector shifted so its largest component has 10 leading
+- `VecShiftTo22Bits` (a vector shifted so its largest component has 10 leading
   zero bits) matches, from 12 off. Each component is shifted in place in both
   branches (`v->x <<= n; ...` and `v->x >>= n; ...`); the two branches' stores
   are the same instructions, and jump optimization's cross-jumping merges them
@@ -210,7 +218,7 @@ may stand for however the original got at it.
   after the `if`, the shifted values took other registers (x and z in `$a3`
   and `$v0`) and `v`'s copy wasn't needed for `$a0`.
 
-- `func_80094E80` (an edge drawn as a quadrangle) matches, from 37 off. Each
+- `RndDrawEdge` (an edge drawn as a quadrangle) matches, from 37 off. Each
   end's words are read into four locals once (`w = a->m_08; c = a->m_0C; z =
   a->m_10;`, the depth word moved into `p`) and each stored into the two
   vertices that share it, in the original's order (`q[0]` then `q[3]` for a,
@@ -218,7 +226,7 @@ may stand for however the original got at it.
   as field copies from the vertices already filled (`q[3].m_08 =
   q[0].m_08;`), or with chained assignments, the loads and stores came in
   another order.
-- `func_800937F8` (faces of three points) is still parked, from 28 off to 39
+- `BackdropDrawTris` (faces of three points) is still parked, from 28 off to 39
   but with the original's loop: the face pointer stepped at the top of the
   body from one before the first (`f--; while (n) { f++; ...; n--; }`), which
   gives the `addiu` before the loop and in the back branch's delay slot.
@@ -226,7 +234,7 @@ may stand for however the original got at it.
   after the first store to the scratchpad, where the original loads it right
   after the face's first word; neither its type nor computing the pointers
   before the stores moves it. The parked code keeps the `for` loop.
-- `func_800946D0` (a quadrangle's packet) stays far off: the original keeps
+- `RndDrawQuad` (a quadrangle's packet) stays far off: the original keeps
   all four vertex pointers out of the argument registers (`$t7`, `$s0`-`$s2`)
   and the packet's colours loaded together after the length byte; neither
   `ADD_PRIM` with fixed `$a1`/`$a2` nor the colours read into locals first
@@ -234,7 +242,7 @@ may stand for however the original got at it.
 
 ## Group 5, wave 4
 
-- `func_800937F8` (faces of three points) matches, from 28 off. It keeps
+- `BackdropDrawTris` (faces of three points) matches, from 28 off. It keeps
   wave 3's loop (the face pointer from one before the first, stepped at
   the top) and adds three changes:
   - The count is read first (`int i = n;` before the clip table), which
@@ -247,24 +255,24 @@ may stand for however the original got at it.
     (`i1 = f->m_00; i0 = i1 & 0xFFFF; i1 >>= 16;`), a permuter run's hint,
     and the clip flags are read into locals before they're and-ed (`c0 =
     clip[i0]; ...; if (!(c0 & c1 & c2))`).
-- `func_800938D0` (faces of four points) matches, from 44 off, with the same
+- `BackdropDrawQuads` (faces of four points) matches, from 44 off, with the same
   loop and reads: each word is read into the second index of its pair and
   shifted in place, and the four flags are read into locals. Its second
   word needs no cast (`f->m_04w`, an `int`).
 
 ## Group 5, wave 5
 
-- `func_80093150` (the rear-view mirror drawn) written and parked, 5 off of
+- `BackdropDraw` (the backdrop drawn) written and parked, 5 off of
   426. It's one of the functions spimdisasm marks hand-written because of
   its GTE moves. The C is plain GCC output around the `cfc2`/`ctc2`s. It
-  saves the GTE's H and offsets and sets them for the mirror's view, moves
-  the draw offset, builds the sprite's matrix, and turns the camera's
+  saves the GTE's H and offsets and sets them for the backdrop's view, moves
+  the draw offset, builds the backdrop's matrix, and turns the camera's
   rotation by angle 80 with its y row flipped and scaled by the zoom. Then
   it projects the model's points into the scratchpad with their clip flags
   (`rtps` with no `nop`s), copies the view's planes there, makes the light
   matrix from the rotation, draws the faces by kind (chunk_65's
-  `func_800937F8` and `func_800938D0`), puts everything back and draws the
-  mirror's frame. What it took:
+  `BackdropDrawTris` and `BackdropDrawQuads`), puts everything back and fills the
+  screen behind it. What it took:
   - The first product and the translation turn as an inline taking
     pointers (`Comp65(pm, &cam->m_00, &t)`, CompMatrix's steps), with `pm =
     &m` passed in and used for the second product: 357 to 46 off. Written
@@ -284,14 +292,14 @@ may stand for however the original got at it.
   and `$t4`. Other declaration orders, the plane loop written in other
   ways, other places for the `do { } while (0)` (all 359 that balance) and
   a permuter run (4,000 iterations) didn't fix it.
-- `func_800948EC` stays asm: it's GCC output under heavy register pressure
+- `WorldDrawObjects` stays asm: it's GCC output under heavy register pressure
   (values spilled to the stack and reloaded through `$t1`/`$t2`), like
   chunk_62's `AnimDrawKind0` and chunk_63's `AnimDrawKind1` (through
   `$s7`/`$t9` and `$t5`/`$t8`).
 
 ## Group 5, wave 6
 
-- `func_80093150` matches, from 5 off. The model's pointer has a copy for
+- `BackdropDraw` matches, from 5 off. The model's pointer has a copy for
   the face loop, set before the `do { } while (0)` (`j = 0; m2 = mdl; do {
   for (; j < 25; j++) { c = m2->m_10[j]; ...`). The `-dl` dump showed the
   model's pointer at 4 weighted references (the list's address computed
@@ -303,7 +311,7 @@ may stand for however the original got at it.
 
 ## Wave 4h
 
-- `func_80094590` (19 off): reading `a`'s depth before the rest (`z =
+- `RndMidVertex` (19 off): reading `a`'s depth before the rest (`z =
   a->m_04s[0];` first, then `z = (z + b->m_04s[0]) >> 1;` after `y`) gives
   the original's instruction order exactly (0 runs out of place) and the
   x half's registers, but 29 registers differ, so it isn't committed. In
@@ -316,13 +324,13 @@ may stand for however the original got at it.
 
 ## Group 5, wave 8
 
-- `func_800939CC` from 114 off (90 aligned) to 102 (80), a greedy
+- `BackdropSetView` from 114 off (90 aligned) to 102 (80), a greedy
   `tools/sweep.py` pass: `w->m_28[i][1].x = 0;` in `do { } while (0)` and
   two stores to different fields swapped.
 
-## Group 5q: `func_800948EC` is compiled
+## Group 5q: `WorldDrawObjects` is compiled
 
-- `func_800948EC` (358 instructions) is GCC output: GCC's prologue and
+- `WorldDrawObjects` (358 instructions) is GCC output: GCC's prologue and
   epilogue, `$t9` the renderer's state as in the chunk's other drawing
   functions, and sixteen values that live across its calls spilled to the
   stack (0x78-0xB4) and reloaded through `$t1` and `$t2`, reload's
@@ -330,13 +338,13 @@ may stand for however the original got at it.
 - Written and parked at 46 of 357 off aligned (55 by position): each
   object's part (16 bytes in the course's table at 0x50: its first face,
   the track point its points follow, how many faces, its first point
-  index), its points from `func_800952E0` (called again only when the
+  index), its points from `WorldSetAnchor` (called again only when the
   track point changes), and per face (8 or 12 bytes) its three or four
-  points copied and projected through `func_80094670`, dropped when all
-  are clipped, culled by `nclip` or `func_800950B0` unless two-sided
-  (flag 0x100), bounded by `func_80094368`, then its texture words and
-  colours set and drawn subdivided (`func_80093DA0`/`func_80093FFC`,
-  `func_80094F30`).
+  points copied and projected through `RndProjectVertex`, dropped when all
+  are clipped, culled by `nclip` or `RndFaceIsFront` unless two-sided
+  (flag 0x100), bounded by `RndFaceOnScreen`, then its texture words and
+  colours set and drawn subdivided (`RndSubdivTri`/`RndSubdivQuad`,
+  `RndDrawEdges`).
 - **Spill slots follow declaration order.** The sixteen values the
   original spills sit at 0x78-0xB4 in the order they're declared: with
   the face loop's count declared after its pointers they came out
@@ -353,7 +361,7 @@ may stand for however the original got at it.
   original; the face loop's preheader fills a delay slot with `&v[0]`
   where the original has `j = 0`.
 
-## Group 5r: `func_800948EC`'s -1 is a loop constant
+## Group 5r: `WorldDrawObjects`'s -1 is a loop constant
 
 The original compares the object's part with -1 through `addiu $t2,
 $zero, -0x1`, `$t2` a reload register: a constant hoisted out of the
@@ -367,7 +375,7 @@ move it.
 
 ## Group 5u
 
-- `func_800948EC` matches, from 42 off aligned. In order of what each
+- `WorldDrawObjects` matches, from 42 off aligned. In order of what each
   took off: the first point's word and depth read into two locals (the
   depth `u16`, the original's `lhu`) before their stores (35, then 34);
   the texture's halves stored lows first (`v[0..2].m_10b[0]`, then the
@@ -385,7 +393,7 @@ move it.
   branch's delay slot (one branch target left). The last: the second
   `nclip`'s test is `if (m > 0) goto next;` (the draft had `m <= 0`, the
   wrong way round; the branch to the face's bounds is the original's).
-- `func_80094590` (18 aligned): the copy of `m` out of `$a2` is moved
+- `RndMidVertex` (18 aligned): the copy of `m` out of `$a2` is moved
   down to its first use by sched1 (`.sched` dump: insn 9 after the
   loads), so `$a2` isn't free for `y` and the halves take the next
   registers. `__asm__ volatile("" : : "r"(m));` at the top keeps the copy
@@ -398,7 +406,7 @@ move it.
 
 ## Group 5v
 
-- `func_80094590` matches, from 18 off aligned. The depth's sum in a
+- `RndMidVertex` matches, from 18 off aligned. The depth's sum in a
   variable of its own, declared after `y`'s and halved after the pitch
   (`int z = a->m_04s[0] + b->m_04s[0]; y <<= 16; x &= 0xFFFF; y += x; z
   >>= 1;`): one lifetime, so local alloc gives it `$t0`, and sched1 loads
@@ -406,33 +414,33 @@ move it.
   = (z + ...) >> 1` later is two lifetimes and goes global; `z += ...; z
   >>= 1;` is local but its load moves up). With that, a plain
   `DELAY_SLOT_BARRIER()` at the top keeps the copy of `m` out of `$a2`
-  first, as in `func_800944B8` just above (the wave 8 barrier took `m` as
+  first, as in `RndSplitEdge` just above (the wave 8 barrier took `m` as
   an input; it isn't needed). It's a workaround: without it the copy sinks
   to `m`'s first use and the pitch can't take `$a2` (18 off).
 
 ## Group 5v, second batch
 
-- `func_800946D0` from 106 aligned to 96 (greedy `tools/sweep.py`: the
+- `RndDrawQuad` from 106 aligned to 96 (greedy `tools/sweep.py`: the
   GT4's colour code stored after the second colour, the FT4's last UV in
-  a `do { } while (0)`). `func_800939CC`: nothing better (80).
+  a `do { } while (0)`). `BackdropSetView`: nothing better (80).
 
 ## Group 5ab: workarounds in matched functions (none removed)
 
-- `func_80093DA0`'s `DELAY_SLOT_BARRIER` before `k = 0;`: `k = 0;` after
+- `RndSubdivTri`'s `DELAY_SLOT_BARRIER` before `k = 0;`: `k = 0;` after
   the `save` read, after the decrement, or first without the barrier all
   let the scheduler move it into the prologue's stores (7 off). The other
-  barriers (`func_80093FFC`, `func_80094368`, `func_800944B8`,
-  `func_80094590`, `func_80094670`), the two `CLOBBER_REG`s and the `$t9`
+  barriers (`RndSubdivQuad`, `RndFaceOnScreen`, `RndSplitEdge`,
+  `RndMidVertex`, `RndProjectVertex`), the two `CLOBBER_REG`s and the `$t9`
   register variables stand for code GCC's passes don't produce: an empty
   `jr` delay slot, an argument moved again into the register it's already
   in, and a register shared across calls. The wave 1 notes take these
-  functions for hand-written. Not tried further. `func_80093150`'s `do { }
+  functions for hand-written. Not tried further. `BackdropDraw`'s `do { }
   while (0)` around the face loop: not tried (16 off without, by the wave 8
   notes).
 
 ## Group 5ae
 
-- `func_800939CC` matched, from 102 off (80 aligned), by hand. Two
+- `BackdropSetView` matched, from 102 off (80 aligned), by hand. Two
   changes: the five planes set through an inline taking the plane's
   address and its three components (chunk_06's `VecSet`, which sets the
   same two angle planes in `func_8001DA44`), and the angle read back from
