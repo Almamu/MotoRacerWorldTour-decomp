@@ -11,7 +11,7 @@ extern "C" {
 extern int D_800CBE84;
 
 void *memcpy(void *d, const void *s, unsigned int n);
-// memcpy as func_8003B51C calls it: declared void (as the original's
+// memcpy as SceneBegin calls it: declared void (as the original's
 // prototype must have been), its result unused
 void memcpy20(void *d, const void *s, unsigned int n) asm("memcpy");
 int atoi(const char *s);
@@ -31,7 +31,7 @@ static inline void func_800394D8_find(SceneBindings *t, const char *name, SceneA
 
 /* The group's cursor moved back to the previous menu that can be chosen (as its mode says at
  * the start); the old menu's handler called with 1, the new one's with 0. Matched in group 3ai
- * by porting chunk_19's func_8003907C (the cursor moved on): the slot's flags read into a local,
+ * by porting chunk_19's WidgetListFocusNext (the cursor moved on): the slot's flags read into a local,
  * the state a short, the old menu unchosen before the cursor's copy, the table read once for the
  * new menu's name. */
 static inline ScenePage *View20Of(Scene *s) {
@@ -45,7 +45,7 @@ static inline ScenePage *View20Of(Scene *s) {
     return x;
 }
 
-void func_800394D8(WidgetList *p, Scene *s) {
+void WidgetListFocusPrev(WidgetList *p, Scene *s) {
     ScenePage *x = View20Of(s);
     int done = 0;
     int n = 0;
@@ -97,18 +97,18 @@ void func_800394D8(WidgetList *p, Scene *s) {
         Widget **items;
         short cur;
 
-        func_8003FC28(s, 7, p->m_widgets[p->m_focus]->m_sounds[7]);
+        ScenePlaySound(s, 7, p->m_widgets[p->m_focus]->m_sounds[7]);
         f = 0;
         func_800394D8_find(s->m_bindings, p->m_widgets[start]->m_name, &f);
         if (f && f->m_fn) {
             f->m_fn(s, 1, p->m_widgets[start]);
         }
         if (start != p->m_focus) {
-            func_80038168(p->m_widgets[start], 1);
+            WidgetSelectInit(p->m_widgets[start], 1);
         }
         cur = p->m_focus;
         p->m_focus = start;
-        func_80037E70(p->m_widgets[start], x, p, -1);
+        WidgetControlsLeave(p->m_widgets[start], x, p, -1);
         p->m_focus = cur;
         items = p->m_widgets;
         f = 0;
@@ -117,16 +117,16 @@ void func_800394D8(WidgetList *p, Scene *s) {
             f->m_fn(s, 0, p->m_widgets[p->m_focus]);
         }
         if (start != p->m_focus) {
-            func_80038168(p->m_widgets[p->m_focus], 0);
+            WidgetSelectInit(p->m_widgets[p->m_focus], 0);
         }
-        func_8003781C(p->m_widgets[p->m_focus], x, p, -1, 0);
+        WidgetControlsFocus(p->m_widgets[p->m_focus], x, p, -1, 0);
     }
     if (p->m_widgets[p->m_focus]->m_action == 4) {
-        func_80038828((WidgetStepper *)p->m_widgets[p->m_focus], s, p->m_wrap);
+        WidgetStepperDown((WidgetStepper *)p->m_widgets[p->m_focus], s, p->m_wrap);
     }
 }
 
-void func_8003991C(WidgetList *p, ScenePage *s, int a, int b, int c, int d, int e) {
+void WidgetListShow(WidgetList *p, ScenePage *s, int a, int b, int c, int d, int e) {
     int i;
 
     if ((p->m_flags & 0x800) && !e) {
@@ -139,8 +139,8 @@ void func_8003991C(WidgetList *p, ScenePage *s, int a, int b, int c, int d, int 
         Widget *o;
 
         if (p->m_widgets[i]->m_action == 5) {
-            func_800383D8((WidgetText *)p->m_widgets[i], ((WidgetText *)p->m_widgets[i])->m_saved,
-                          s->m_scene, 0);
+            WidgetTextSelect((WidgetText *)p->m_widgets[i],
+                             ((WidgetText *)p->m_widgets[i])->m_saved, s->m_scene, 0);
         }
         o = p->m_widgets[i];
         if (o->m_action == 4) {
@@ -153,15 +153,15 @@ void func_8003991C(WidgetList *p, ScenePage *s, int a, int b, int c, int d, int 
         }
         if (i == p->m_focus && !b) {
             if (a == 0 || a == 3) {
-                func_80038168(p->m_widgets[i], 0);
-                func_8003781C(p->m_widgets[i], s, p, 0, 0);
+                WidgetSelectInit(p->m_widgets[i], 0);
+                WidgetControlsFocus(p->m_widgets[i], s, p, 0, 0);
             }
         } else if (a == 1 || a == 3) {
             short cur = p->m_focus;
 
             p->m_focus = i;
-            func_80038168(p->m_widgets[i], 1);
-            func_80037E70(p->m_widgets[i], s, p, 0);
+            WidgetSelectInit(p->m_widgets[i], 1);
+            WidgetControlsLeave(p->m_widgets[i], s, p, 0);
             p->m_focus = cur;
         }
     }
@@ -170,20 +170,20 @@ void func_8003991C(WidgetList *p, ScenePage *s, int a, int b, int c, int d, int 
     }
 }
 
-void func_80039BD8(ScenePage *s, Scene *a) {
+void PageShowSteppers(ScenePage *s, Scene *a) {
     int i;
     int j;
 
     for (i = 0; i < (((int)(PAGE_WORD_2C(s) << 2) >> 30) + 1) * 3; i++) {
         for (j = 0; j < s->m_groups[i].m_count; j++) {
             if (s->m_groups[i].m_lists) {
-                func_80038B24(&s->m_groups[i].m_lists[j], a);
+                WidgetListShowSteppers(&s->m_groups[i].m_lists[j], a);
             }
         }
     }
 }
 
-CobjetText *func_80039CE4(ScenePage *s, const char *name) {
+CobjetText *PageObjectText(ScenePage *s, const char *name) {
     CobjetText *r = 0;
 
     if (name) {
@@ -200,11 +200,11 @@ CobjetText *func_80039CE4(ScenePage *s, const char *name) {
     return r;
 }
 
-void func_80039D4C(ScenePage *s, PageRule *d, Cobjet *x) {
+void PageRuleRotate(ScenePage *s, PageRule *d, Cobjet *x) {
     int v;
 
     if (s) {
-        SceneList *l = func_8003AA90(s, (char *)d->m_arg);
+        SceneList *l = PageFindList(s, (char *)d->m_arg);
         int k = ScriptEval(d->m_value);
 
         if (!(l->m_24 & 0x3000000)) {
@@ -269,7 +269,7 @@ static inline ScriptSlot *VarOf20(ScriptVars *v, int *p) {
 
 // The scene's rules for event a: each whose condition holds sets an entry's flags, picture or value, an
 // object's fields, a variable, or starts a sequence
-void func_80039E74(ScenePage *s, int a) {
+void PageRunRules(ScenePage *s, int a) {
     int i;
 
     if (s->m_rules) {
@@ -302,13 +302,13 @@ void func_80039E74(ScenePage *s, int a) {
                     }
                     break;
                 case 9:
-                    func_80039D4C(0, d, e);
+                    PageRuleRotate(0, d, e);
                     break;
                 case 10:
-                    func_80039D4C(0, d, e);
+                    PageRuleRotate(0, d, e);
                     break;
                 case 11:
-                    func_80039D4C(0, d, e);
+                    PageRuleRotate(0, d, e);
                     break;
                 }
                 break;
@@ -318,7 +318,7 @@ void func_80039E74(ScenePage *s, int a) {
 
                 switch (d->m_sub) {
                 case 0:
-                    func_8003AA90(s, (char *)d->m_arg);
+                    PageFindList(s, (char *)d->m_arg);
                     ScriptEval(d->m_value);
                     e->m_38[0] = -1;
                     e->m_04 = (e->m_04 | 2) & ~0x2000000;
@@ -332,14 +332,14 @@ void func_80039E74(ScenePage *s, int a) {
                 case 9:
                 case 10:
                 case 11:
-                    func_80039D4C(s, d, e);
+                    PageRuleRotate(s, d, e);
                     break;
                 }
                 break;
             }
             case 2:
                 if (d->m_sub == 1) {
-                    PageEvent *el = func_8003B3C4(s, (char *)d->m_arg);
+                    PageEvent *el = PageFindEventSeq(s, (char *)d->m_arg);
 
                     if (el) {
                         SeqStart(el->m_seq, el->m_cont, el->m_back, -1);
@@ -348,9 +348,9 @@ void func_80039E74(ScenePage *s, int a) {
                 break;
             case 3:
                 if (d->m_sub == 1) {
-                    SceneList *l = func_8003AA90(s, (char *)d->m_arg);
+                    SceneList *l = PageFindList(s, (char *)d->m_arg);
                     PageEvent *el =
-                        func_8003B3C4(s, (char *)l->m_data + ScriptEval(d->m_value) * 32);
+                        PageFindEventSeq(s, (char *)l->m_data + ScriptEval(d->m_value) * 32);
 
                     if (el) {
                         SeqStart(el->m_seq, el->m_cont, el->m_back, -1);
@@ -358,7 +358,7 @@ void func_80039E74(ScenePage *s, int a) {
                 }
                 break;
             case 4: {
-                Widget *o = func_8003A86C(s, d->m_object);
+                Widget *o = PageFindWidget(s, d->m_object);
 
                 switch (d->m_sub) {
                 case 0:
@@ -367,7 +367,7 @@ void func_80039E74(ScenePage *s, int a) {
                     int *p = VarFind20(&s->m_scene->m_vars, (char *)d->m_arg);
 
                     VarOf20(&s->m_scene->m_vars, p)->m_set = 1;
-                    *p = func_80037C80(o);
+                    *p = WidgetSelected(o);
                     break;
                 }
                 case 3:
@@ -436,7 +436,7 @@ void func_80039E74(ScenePage *s, int a) {
                 switch (d->m_sub) {
                 case 0: {
                     CobjetText *t = PicOf20(s, e, f, g);
-                    SceneList *l = func_8003AA90(s, (char *)d->m_arg);
+                    SceneList *l = PageFindList(s, (char *)d->m_arg);
 
                     t->m_model = ((int *)l->m_data)[ScriptEval(d->m_value)];
                     break;
@@ -476,7 +476,7 @@ void func_80039E74(ScenePage *s, int a) {
                 switch (d->m_sub) {
                 case 0: {
                     CobjetText *t = PicOf20(s, e, f, g);
-                    SceneList *l = func_8003AA90(s, (char *)d->m_arg);
+                    SceneList *l = PageFindList(s, (char *)d->m_arg);
 
                     t->m_letters = (char *)l->m_data + ScriptEval(d->m_value) * 32;
                     break;
@@ -502,7 +502,7 @@ void func_80039E74(ScenePage *s, int a) {
                 Cobjet *e = func_80017E10(s->m_objects, d->m_object, strlen(d->m_object));
 
                 if (d->m_sub == 0) {
-                    SceneList *l = func_8003AA90(s, (char *)d->m_arg);
+                    SceneList *l = PageFindList(s, (char *)d->m_arg);
 
                     ((CobjetVFonts *)e)->m_colour = ((int *)l->m_data)[ScriptEval(d->m_value)];
                 }
@@ -510,14 +510,14 @@ void func_80039E74(ScenePage *s, int a) {
             }
             case 12:
                 if (d->m_sub == 0) {
-                    func_8003A80C(s, d->m_object, d->m_argi);
+                    PageSetSpriteNamed(s, d->m_object, d->m_argi);
                 }
                 break;
             case 13:
                 if (d->m_sub == 0) {
-                    SceneList *l = func_8003AA90(s, (char *)d->m_arg);
+                    SceneList *l = PageFindList(s, (char *)d->m_arg);
 
-                    func_8003A80C(s, d->m_object, ((int *)l->m_data)[ScriptEval(d->m_value)]);
+                    PageSetSpriteNamed(s, d->m_object, ((int *)l->m_data)[ScriptEval(d->m_value)]);
                 }
                 break;
             }
@@ -528,7 +528,7 @@ void func_80039E74(ScenePage *s, int a) {
 // The word after its jump tables, the end of this file's .rodata
 extern "C" const int D_800B73C4 __attribute__((section(".rodata"))) = 0;
 
-void func_8003A760(ScenePage *s, Cobjet *e, int id) {
+void PageSetSprite(ScenePage *s, Cobjet *e, int id) {
     CobjetText *t;
     int *b;
 
@@ -548,11 +548,11 @@ void func_8003A760(ScenePage *s, Cobjet *e, int id) {
     }
 }
 
-void func_8003A80C(ScenePage *s, const char *name, int id) {
-    func_8003A760(s, func_80017E10(s->m_objects, name, strlen(name)), id);
+void PageSetSpriteNamed(ScenePage *s, const char *name, int id) {
+    PageSetSprite(s, func_80017E10(s->m_objects, name, strlen(name)), id);
 }
 
-Widget *func_8003A86C(ScenePage *s, const char *name) {
+Widget *PageFindWidget(ScenePage *s, const char *name) {
     int i;
     int j;
     int k;
@@ -578,9 +578,9 @@ Widget *func_8003A86C(ScenePage *s, const char *name) {
     return r;
 }
 
-int func_8003A9F4(ScenePage *s, const char *name, int a, int b) {
+int PageWidgetTextSelect(ScenePage *s, const char *name, int a, int b) {
     int r = 0;
-    Widget *p = func_8003A86C(s, name);
+    Widget *p = PageFindWidget(s, name);
 
     if (p && p->m_action == 5) {
         int v = 0;
@@ -588,7 +588,7 @@ int func_8003A9F4(ScenePage *s, const char *name, int a, int b) {
         if (!a) {
             v = -1;
         }
-        func_800383D8((WidgetText *)p, v, s->m_scene, s);
+        WidgetTextSelect((WidgetText *)p, v, s->m_scene, s);
         if (b) {
             ((WidgetText *)p)->m_saved = v;
         }
@@ -597,7 +597,7 @@ int func_8003A9F4(ScenePage *s, const char *name, int a, int b) {
     return r;
 }
 
-SceneList *func_8003AA90(ScenePage *s, const char *name) {
+SceneList *PageFindList(ScenePage *s, const char *name) {
     SceneList *r = 0;
     SceneList *l;
 
@@ -608,13 +608,13 @@ SceneList *func_8003AA90(ScenePage *s, const char *name) {
         }
     }
     if (!r) {
-        r = func_8003B7E0(s->m_scene, name);
+        r = SceneFindList(s->m_scene, name);
     }
     return r;
 }
 
-WidgetList *func_8003AB24(ScenePage *s, int g, int a, int b, int c, int d, int e) {
-    WidgetList *p = func_8003B038(s, g, 0);
+WidgetList *PageGroupShow(ScenePage *s, int g, int a, int b, int c, int d, int e) {
+    WidgetList *p = PageGroupList(s, g, 0);
     int j;
 
     for (j = 0; j < s->m_groups[g].m_count; j++) {
@@ -622,13 +622,13 @@ WidgetList *func_8003AB24(ScenePage *s, int g, int a, int b, int c, int d, int e
             s->m_groups[g].m_lists[j].m_focus = ScriptEval(&s->m_groups[g].m_lists[j].m_init);
         }
         if (s->m_groups[g].m_lists && p == &s->m_groups[g].m_lists[j]) {
-            func_8003991C(p, s, a, b, c, d, e);
+            WidgetListShow(p, s, a, b, c, d, e);
         }
     }
     return p;
 }
 
-void func_8003AC94(ScenePage *s) {
+void PageGroupsInit(ScenePage *s) {
     int i;
     int j;
     int k;
@@ -644,7 +644,7 @@ void func_8003AC94(ScenePage *s) {
                         short cur = t->m_focus;
 
                         t->m_focus = k;
-                        func_80037E70(t->m_widgets[k], s, t, 0);
+                        WidgetControlsLeave(t->m_widgets[k], s, t, 0);
                         t->m_focus = cur;
                     }
                 }
@@ -661,13 +661,13 @@ void func_8003AC94(ScenePage *s) {
                 if (t && (t->m_flags & 0x400)) {
                     s->m_groups[i].m_value = j;
                     t->m_focus = ScriptEval(&t->m_init);
-                    func_8003991C(t, s, 0, 0, one, none, 0);
+                    WidgetListShow(t, s, 0, 0, one, none, 0);
                 }
             }
         }
     }
     for (i = 0; i < (((int)(PAGE_WORD_2C(s) << 2) >> 30) + 1) * 3; i++) {
-        func_8003AB24(s, i, 0, 0, 1, -1, 0);
+        PageGroupShow(s, i, 0, 0, 1, -1, 0);
     }
     for (i = 0; i < (((int)(PAGE_WORD_2C(s) << 2) >> 30) + 1) * 3; i++) {
         if (s->m_groups[i].m_lists) {
@@ -682,7 +682,7 @@ void func_8003AC94(ScenePage *s) {
     }
 }
 
-WidgetList *func_8003B038(ScenePage *s, int g, int a) {
+WidgetList *PageGroupList(ScenePage *s, int g, int a) {
     WidgetList *r = 0;
     int k = (int)(PAGE_WORD_2C(s) << 2) >> 30;
     int i;
@@ -730,7 +730,7 @@ WidgetList *func_8003B038(ScenePage *s, int g, int a) {
     return r;
 }
 
-PageEvent *func_8003B248(ScenePage *s, int kind, const s8 *name) {
+PageEvent *PageFindEvent(ScenePage *s, int kind, const s8 *name) {
     PageEvent *r = 0;
     int i;
 
@@ -755,13 +755,13 @@ PageEvent *func_8003B248(ScenePage *s, int kind, const s8 *name) {
                 }
             }
         } else {
-            r = func_8003B3C4(s, (const char *)name);
+            r = PageFindEventSeq(s, (const char *)name);
         }
     }
     return r;
 }
 
-PageEvent *func_8003B3C4(ScenePage *s, const char *name) {
+PageEvent *PageFindEventSeq(ScenePage *s, const char *name) {
     int i;
     PageEvent *r = 0;
 
@@ -777,21 +777,21 @@ PageEvent *func_8003B3C4(ScenePage *s, const char *name) {
 void func_8003B47C(Scene *s) {
 }
 
-void func_8003B484(Scene *s, SceneKeys *keys, SceneBindings *b, int *src, unsigned int size,
-                   int reuse) {
+void SceneInit(Scene *s, SceneKeys *keys, SceneBindings *b, int *src, unsigned int size,
+               int reuse) {
     s->m_keys = keys;
     s->m_bindings = b;
     s->m_AA8 = src;
-    func_8003B600(s, src, size, 0, reuse, 0);
+    SceneSetState(s, src, size, 0, reuse, 0);
     s->m_38 = FrustumInit((Frustum *)__builtin_new(0x184));
     FrustumSetup(s->m_38, 0, 0, s->m_fog, s->m_fog, 0, 0x50, 0, 0, 0, 0);
 }
 
-void func_8003B51C(Scene *s, int *src, unsigned int size, int c) {
+void SceneBegin(Scene *s, int *src, unsigned int size, int c) {
     int i;
 
     if (src) {
-        func_8003B600(s, src, size, -1, 1, 1);
+        SceneSetState(s, src, size, -1, 1, 1);
     }
     if (c) {
         for (i = 0; i < s->m_startCount; i++) {

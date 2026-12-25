@@ -91,7 +91,7 @@ shown. Two things it needed:
   A one-field struct view of the same address (`D_800D5F0C_s`, an
   `asm` name) gives that; a `volatile` read gave it too, but isn't what the
   original meant.
-- `func_8003CBA0` declared returning `int`: the `1` stored after it goes
+- `SceneOpenPage` declared returning `int`: the `1` stored after it goes
   in `$v1`, as `$v0` holds the (unused) result.
 - The test of the mode written as the original lays it out, `if (m != -1
   && m != 1 && m != 4) x = 1; else x = 0;`, and `D_800D5EC0` shifted as

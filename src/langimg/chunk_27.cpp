@@ -304,7 +304,7 @@ int func_80046F2C(CModuleMenu *o, int *a) {
         D_800CBEA0[14].m_04 = D_800C9CEC;
     }
     func_8009D2E0();
-    func_8003B484(o->m_A4, o->m_60, D_800C935C, &D_800D489C, 0x154, 1);
+    SceneInit(o->m_A4, o->m_60, D_800C935C, &D_800D489C, 0x154, 1);
     Sub27 *q = &((Mod27 *)o->m_A4->m_A9C)->m_08;
     Words27 t = D_800C5BA0;
     {
@@ -317,7 +317,7 @@ int func_80046F2C(CModuleMenu *o, int *a) {
             q->m_0C = *(int *)((char *)pt + (k << 2));
         }
     }
-    func_8003F740(o->m_A4);
+    SceneBindScript(o->m_A4);
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
     gModels = o->m_78;
@@ -364,7 +364,7 @@ int func_80046F2C(CModuleMenu *o, int *a) {
         if (D_800D49EC == 10) {
             goto end;
         }
-        func_8003B51C(o->m_A4, &D_800D489C, 0x154, o->m_B4);
+        SceneBegin(o->m_A4, &D_800D489C, 0x154, o->m_B4);
         if (o->m_B4) {
             func_800A6788(11, 1);
         }
@@ -494,7 +494,7 @@ void func_800481E0(CModuleMenu *o) {
 
 int func_8004845C(CModuleMenu *o) {
     func_80044DB8(o);
-    func_8003B850(o->m_A4, o->m_display);
+    SceneDraw(o->m_A4, o->m_display);
     return 1;
 }
 
@@ -506,7 +506,7 @@ int func_80048494(CModuleMenu *o) {
     int s;
 
     func_80044DFC(o);
-    func_8003BF0C(o->m_A4);
+    SceneFrame(o->m_A4);
     {
         Scene *a = o->m_A4;
 
@@ -516,7 +516,7 @@ int func_80048494(CModuleMenu *o) {
     switch (s) {
     case 4:
         func_800AFC0C(o->m_60, o);
-        func_8003E3AC(o->m_A4);
+        SceneKeysInit(o->m_A4);
         o->m_A4->m_state = 3;
         break;
     case 7: {
@@ -596,7 +596,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", func_80048494);
 void func_800487D0(CModuleMenu *o) {
     ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, o);
     if (o->m_A4) {
-        func_8003B734(o->m_A4, 1, 1);
+        SceneFree(o->m_A4, 1, 1);
     }
 }
 
@@ -617,7 +617,7 @@ int func_80048824(CModuleMenu *o) {
                 p->m_x = ((Stage27b *)o->m_A4->m_A98)->m_FC;
                 p->m_y = ((Stage27b *)o->m_A4->m_A98)->m_100;
                 DisplayApplySettings(p);
-                p->m_hook = func_8003D60C;
+                p->m_hook = SceneDisp;
                 p->m_hookArg = o->m_A4;
                 p->m_17C = 0;
                 r = 1;

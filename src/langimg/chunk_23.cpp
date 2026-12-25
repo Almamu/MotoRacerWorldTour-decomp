@@ -193,43 +193,43 @@ static inline ScriptFn *Find23(ScriptVars *t, const char *name) {
 }
 
 /* Eight of the script's handlers, found by name, given their functions and
- * the scene; then func_8003F6B8 on the items, func_8003F314, chunk_22's
- * func_8003E3AC and func_8003BD5C with two of the view's values. */
-void func_8003F740(Scene *s) {
+ * the scene; then func_8003F6B8 on the items, SceneBindPages, chunk_22's
+ * SceneKeysInit and SceneSetLayer with two of the view's values. */
+void SceneBindScript(Scene *s) {
     ScriptFn *h;
 
     h = Find23(&s->m_vars, D_800C4E54);
-    h->m_fn = (int (*)(void *, int *, int))func_8003D674;
+    h->m_fn = (int (*)(void *, int *, int))ScriptPageDLInt;
     h->m_ctx = s;
     h = Find23(&s->m_vars, D_800C4E60);
-    h->m_fn = (int (*)(void *, int *, int))func_8003D714;
+    h->m_fn = (int (*)(void *, int *, int))ScriptIf;
     h->m_ctx = s;
     h = Find23(&s->m_vars, D_800C4E64);
-    h->m_fn = (int (*)(void *, int *, int))func_8003D73C;
+    h->m_fn = (int (*)(void *, int *, int))ScriptChangePage;
     h->m_ctx = s;
     h = Find23(&s->m_vars, D_800C4E70);
-    h->m_fn = (int (*)(void *, int *, int))func_8003D7F0;
+    h->m_fn = (int (*)(void *, int *, int))ScriptCondChangePage;
     h->m_ctx = s;
     h = Find23(&s->m_vars, D_800C4E80);
-    h->m_fn = (int (*)(void *, int *, int))func_8003D8B4;
+    h->m_fn = (int (*)(void *, int *, int))ScriptGoBackPage;
     h->m_ctx = s;
     h = Find23(&s->m_vars, D_800C4DDC);
-    h->m_fn = (int (*)(void *, int *, int))func_8003D8FC;
+    h->m_fn = (int (*)(void *, int *, int))ScriptEndMenu;
     h->m_ctx = s;
     h = Find23(&s->m_vars, D_800C4E8C);
-    h->m_fn = (int (*)(void *, int *, int))func_8003D924;
+    h->m_fn = (int (*)(void *, int *, int))ScriptPlaySnd;
     h->m_ctx = s;
     h = Find23(&s->m_vars, D_800C4E94);
-    h->m_fn = (int (*)(void *, int *, int))func_8003D970;
+    h->m_fn = (int (*)(void *, int *, int))ScriptCondPlaySnd;
     h->m_ctx = s;
     func_8003F6B8(s);
-    func_8003F314(s);
-    func_8003E3AC(s);
-    func_8003BD5C(s, s->m_page->m_layer, s->m_page->m_layerSet);
+    SceneBindPages(s);
+    SceneKeysInit(s);
+    SceneSetLayer(s, s->m_page->m_layer, s->m_page->m_layerSet);
 }
 
 /* A sound from the first table by j, or from the second by i when j is -1, played unless -1. */
-void func_8003FC28(Scene *o, int i, int j) {
+void ScenePlaySound(Scene *o, int i, int j) {
     int *a = o->m_sounds;
     int *b;
     int s;
@@ -408,7 +408,7 @@ void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b) {
         }
         if (stricmp(*names, D_800C4F70)) {
             for (i = 0; i < 2; i++) {
-                func_8003EC90(s, 12, i, 0);
+                SceneSetKey(s, 12, i, 0);
             }
             q[3] = 1;
             s->m_flags |= 4;
@@ -422,7 +422,7 @@ void func_80040034(CModuleGameMenu *o, int a) {
     o->m_160 = 1;
     o->m_164 = a;
     for (i = 0; i < o->m_16C; i++) {
-        func_8003EC90(o->m_A0, 12, i, 0);
+        SceneSetKey(o->m_A0, 12, i, 0);
     }
 }
 
@@ -625,9 +625,9 @@ int func_80040A24(CModuleGameMenu *o, int *a) {
     o->m_A0->m_screen = 9;
     func_8009D350();
     o->m_14C = D_800D489C;
-    func_8003B484(o->m_A0, (SceneKeys *)o->m_60, (SceneBindings *)D_800C9360, &o->m_14C, 4, 1);
-    func_8003B51C(o->m_A0, &o->m_14C, 4, 1);
-    func_8003F740(o->m_A0);
+    SceneInit(o->m_A0, (SceneKeys *)o->m_60, (SceneBindings *)D_800C9360, &o->m_14C, 4, 1);
+    SceneBegin(o->m_A0, &o->m_14C, 4, 1);
+    SceneBindScript(o->m_A0);
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
     gModels = o->m_78;
@@ -706,14 +706,14 @@ void func_80040DB8(CModuleGameMenu *o) {
 
 void func_80040E18(CModuleGameMenu *o) {
     if (D_800D49EC == 10) {
-        func_8003B734(o->m_A0, 1, 0);
+        SceneFree(o->m_A0, 1, 0);
     }
 }
 
 int func_80040E50(CModuleGameMenu *o) {
     func_80044DB8(o);
     if (o->m_15C) {
-        func_8003B850(o->m_A0, o->m_display);
+        SceneDraw(o->m_A0, o->m_display);
     }
     return 1;
 }
@@ -779,7 +779,7 @@ int func_80040E98(CModuleGameMenu *o) {
 
     func_80044DFC(o);
     k = (Keys23 *)(o->m_A0->m_A9C + 8);
-    func_8003BF0C(o->m_A0);
+    SceneFrame(o->m_A0);
     {
         Scene *a = (Scene *)o->m_A0;
 
@@ -825,8 +825,8 @@ int func_80040E98(CModuleGameMenu *o) {
         if (o->m_130 != -1) {
             GameMenuKey *r = &o->m_B0[o->m_130];
 
-            func_8003CD30(o->m_A0);
-            func_8003CC78(o->m_A0, (ScenePage *)r->m_00, 0);
+            SceneClearHistory(o->m_A0);
+            SceneSetPage(o->m_A0, (ScenePage *)r->m_00, 0);
             reset = 1;
             Reset23(o->m_A0);
             r->m_08 = r->m_04;
@@ -857,7 +857,7 @@ int func_80040E98(CModuleGameMenu *o) {
                     end = 1;
                 }
                 if (end && !func_80044B88(l)) {
-                    func_8003CBA0(o->m_A0, D_800C4FE0, 0);
+                    SceneOpenPage(o->m_A0, D_800C4FE0, 0);
                 }
             }
         }
@@ -865,7 +865,7 @@ int func_80040E98(CModuleGameMenu *o) {
             int i;
 
             for (i = 0; i < o->m_16C; i++) {
-                func_8003EC90(o->m_A0, 12, i, (SceneKeyFn)func_8003FF70);
+                SceneSetKey(o->m_A0, 12, i, (SceneKeyFn)func_8003FF70);
             }
             o->m_16C = 0;
             o->m_168 = -1;
@@ -876,7 +876,7 @@ int func_80040E98(CModuleGameMenu *o) {
     }
     case 4:
         func_800AFC0C(o->m_60, o);
-        func_8003E3AC(o->m_A0);
+        SceneKeysInit(o->m_A0);
         o->m_A0->m_state = 3;
         if (o->m_160) {
             o->m_168 = 10;
@@ -913,7 +913,7 @@ int func_80040E98(CModuleGameMenu *o) {
             done = 1;
             on = 0;
         } else if (k2C) {
-            func_8003CC78(o->m_A0, o->m_A4, 0);
+            SceneSetPage(o->m_A0, o->m_A4, 0);
         } else if (!k34) {
             if (k00) {
                 o->m_138->m_304 = 0;
@@ -953,7 +953,7 @@ int func_80040E98(CModuleGameMenu *o) {
             quit = 1;
         }
         if (quit) {
-            func_8003B734(o->m_A0, 1, 0);
+            SceneFree(o->m_A0, 1, 0);
             func_80048CFC(o->m_138);
         } else {
             if (o->m_138->m_2F4) {
@@ -976,10 +976,10 @@ int func_80040E98(CModuleGameMenu *o) {
         }
         o->m_A0->m_state = 0;
         o->m_A0->m_prev = 0;
-        func_8003CD30(o->m_A0);
+        SceneClearHistory(o->m_A0);
         o->m_13C = 0;
-        func_8003EC90(o->m_A0, 0, 0, 0);
-        func_8003EC90(o->m_A0, 0, 1, 0);
+        SceneSetKey(o->m_A0, 0, 0, 0);
+        SceneSetKey(o->m_A0, 0, 1, 0);
         k34 = 0;
         k00 = 0;
         k30 = 0;

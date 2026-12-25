@@ -8,7 +8,7 @@ glabel func_80048494
     /* 36CB4 800484A4 7F13010C */  jal        func_80044DFC
     /* 36CB8 800484A8 2400B1AF */   sw        $s1, 0x24($sp)
     /* 36CBC 800484AC A400048E */  lw         $a0, 0xA4($s0)
-    /* 36CC0 800484B0 C3EF000C */  jal        func_8003BF0C
+    /* 36CC0 800484B0 C3EF000C */  jal        SceneFrame
     /* 36CC4 800484B4 00000000 */   nop
     /* 36CC8 800484B8 A400028E */  lw         $v0, 0xA4($s0)
     /* 36CCC 800484BC 6400038E */  lw         $v1, 0x64($s0)
@@ -34,7 +34,7 @@ glabel func_80048494
     /* 36D14 80048504 03BF020C */  jal        func_800AFC0C
     /* 36D18 80048508 21280002 */   addu      $a1, $s0, $zero
     /* 36D1C 8004850C A400048E */  lw         $a0, 0xA4($s0)
-    /* 36D20 80048510 EBF8000C */  jal        func_8003E3AC
+    /* 36D20 80048510 EBF8000C */  jal        SceneKeysInit
     /* 36D24 80048514 00000000 */   nop
     /* 36D28 80048518 A400038E */  lw         $v1, 0xA4($s0)
     /* 36D2C 8004851C 03000224 */  addiu      $v0, $zero, 0x3

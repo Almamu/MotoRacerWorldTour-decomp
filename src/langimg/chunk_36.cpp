@@ -225,7 +225,7 @@ int func_8005A148(Own36 *o);
 int sprintf(char *buf, const char *fmt, ...);
 int func_8006A994(void *c, int a, Slot36 *s, short b);
 void func_800557C4(Own36 *o);
-void *func_8003CB24(void *s, const char *name);
+void *SceneFindPage(void *s, const char *name);
 void *func_80040178(Sub36 *o, void *h, const char *name, ...);
 void func_80048CFC(Own36 *o);
 void func_80042FC0(Sub36 *o, const char *name, int idx, int x);

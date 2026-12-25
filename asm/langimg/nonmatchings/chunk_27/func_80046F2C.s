@@ -799,7 +799,7 @@ glabel func_80046F2C
     /* 36340 80047B30 0D80063C */  lui        $a2, %hi(D_800C935C)
     /* 36344 80047B34 5C93C68C */  lw         $a2, %lo(D_800C935C)($a2)
     /* 36348 80047B38 1000A2AF */  sw         $v0, 0x10($sp)
-    /* 3634C 80047B3C 21ED000C */  jal        func_8003B484
+    /* 3634C 80047B3C 21ED000C */  jal        SceneInit
     /* 36350 80047B40 1400B6AF */   sw        $s6, 0x14($sp)
     /* 36354 80047B44 0C80033C */  lui        $v1, %hi(D_800C5BA0)
     /* 36358 80047B48 FFFF1524 */  addiu      $s5, $zero, -0x1
@@ -835,7 +835,7 @@ glabel func_80046F2C
     /* 363D0 80047BC0 0C00C3AC */  sw         $v1, 0xC($a2)
   .L80047BC4:
     /* 363D4 80047BC4 A400848E */  lw         $a0, 0xA4($s4)
-    /* 363D8 80047BC8 D0FD000C */  jal        func_8003F740
+    /* 363D8 80047BC8 D0FD000C */  jal        SceneBindScript
     /* 363DC 80047BCC 03001324 */   addiu     $s3, $zero, 0x3
     /* 363E0 80047BD0 7000828E */  lw         $v0, 0x70($s4)
     /* 363E4 80047BD4 0D80013C */  lui        $at, %hi(D_800C873C)
@@ -1034,7 +1034,7 @@ glabel func_80046F2C
     /* 366E8 80047ED8 9C48A524 */  addiu      $a1, $a1, %lo(D_800D489C)
     /* 366EC 80047EDC A400848E */  lw         $a0, 0xA4($s4)
     /* 366F0 80047EE0 B400878E */  lw         $a3, 0xB4($s4)
-    /* 366F4 80047EE4 47ED000C */  jal        func_8003B51C
+    /* 366F4 80047EE4 47ED000C */  jal        SceneBegin
     /* 366F8 80047EE8 54010624 */   addiu     $a2, $zero, 0x154
     /* 366FC 80047EEC B400828E */  lw         $v0, 0xB4($s4)
     /* 36700 80047EF0 00000000 */  nop

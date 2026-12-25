@@ -116,7 +116,7 @@ char *func_800A006C(char *p);
 extern char D_800C9CD8[];
 void func_8009E0AC(Spr71 *s);
 int func_800AFB98(int a);
-void func_8003B7B0(Menu71 *m);
+void SceneSaveState(Menu71 *m);
 void func_8009E01C(Spr71 *a, char *b, int c, void *d, int e);
 void func_8009E0E8(Spr71 *s);
 
@@ -130,7 +130,7 @@ void func_8009F4E4(Menu71 *m, int b);
 int func_800A0078(char *d, char *s);
 
 int func_80087468(void *a, int b, int c, int d, int e, int f);
-int func_8003EC90(Menu71 *m, int key, int b, void (*f)(Key71 *, int, Ctx71 *));
+int SceneSetKey(Menu71 *m, int key, int b, void (*f)(Key71 *, int, Ctx71 *));
 void *__builtin_vec_new(unsigned int n);
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
@@ -211,12 +211,12 @@ struct Pick71 {
 };
 extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
 Node71 *func_80017E10(void *l, char *name, int n);
-Pick71 *func_8003B038(Snd71 *n, int a, int b);
-void func_8003A760(Snd71 *n, Node71 *o, int c);
+Pick71 *PageGroupList(Snd71 *n, int a, int b);
+void PageSetSprite(Snd71 *n, Node71 *o, int c);
 void func_80018954(void *cam, Node71 *o, short *out);
 void func_8009F82C(Menu71 *m);
-Res71 *func_8003AA90(Snd71 *n, char *name);
-Res71 *func_8003B3C4(Snd71 *n, Item32 *a);
+Res71 *PageFindList(Snd71 *n, char *name);
+Res71 *PageFindEventSeq(Snd71 *n, Item32 *a);
 void SeqStart(int a, int b, int c, int d);
 
 void func_8009F5A8(void);
@@ -232,7 +232,7 @@ void func_8009F180(Menu71 *m) {
 
     CardInit();
     CardSetGameOnly(1);
-    func_8003B7B0(m);
+    SceneSaveState(m);
     func_8009E01C(s, D_800C9CD8, 0, gGameStatePtr, 0x15AC);
     func_8009E0E8(s);
 }
@@ -330,10 +330,10 @@ void func_8009F3EC(Key71 *k, int b, Ctx71 *c) {
 
 /* The sound options' keys. */
 void func_8009F450(Menu71 *m) {
-    func_8003EC90(m, 1, 0, func_8009F390);
-    func_8003EC90(m, 2, 0, func_8009F3EC);
-    func_8003EC90(m, 4, 0, func_8009F2C8);
-    func_8003EC90(m, 3, 0, func_8009F32C);
+    SceneSetKey(m, 1, 0, func_8009F390);
+    SceneSetKey(m, 2, 0, func_8009F3EC);
+    SceneSetKey(m, 4, 0, func_8009F2C8);
+    SceneSetKey(m, 3, 0, func_8009F32C);
     m->m_178 = 1;
     func_800AFB98(1);
     m->m_150 = 0x85;
@@ -468,9 +468,9 @@ void func_8009F82C(Menu71 *m) {
         Spr71 *s = n->m_60;
         Node71 *from = func_80017E10(n->m_38, D_800C9CF8, 6);
         Node71 *to = func_80017E10(n->m_38, D_800C9D00, 4);
-        Res71 *r = func_8003AA90(n, D_800C9D08);
+        Res71 *r = PageFindList(n, D_800C9D08);
         Node71 *cur = func_80017E10(n->m_38, D_800C9D14, 6);
-        Pick71 *k = func_8003B038(n, 1, 0);
+        Pick71 *k = PageGroupList(n, 1, 0);
         Node71 *at;
         Pt71 pt[2];
         u_long *p;
@@ -482,9 +482,9 @@ void func_8009F82C(Menu71 *m) {
         at = k->m_0C[k->m_0A]->m_28;
         to->m_58->m_08 = at->m_58->m_08;
         if (((int *)r->m_28)[k->m_0A]) {
-            func_8003A760(n, cur, 0x442FD9B);
+            PageSetSprite(n, cur, 0x442FD9B);
         } else {
-            func_8003A760(n, cur, 0x2F6FAE58);
+            PageSetSprite(n, cur, 0x2F6FAE58);
         }
         {
             Pt71 *pa = &pt[0];
@@ -557,20 +557,20 @@ void func_8009FC00(Menu71 *m) {
     Res71 *y;
     int k;
 
-    func_8003AA90(n, D_800C9D1C);
+    PageFindList(n, D_800C9D1C);
     s->m_13C = -1;
     if (!o->m_08) {
         k = o->m_144;
-        r = func_8003AA90(n, D_800C9D1C);
+        r = PageFindList(n, D_800C9D1C);
     } else {
         k = o->m_148;
-        r = func_8003AA90(n, D_800C9D28);
+        r = PageFindList(n, D_800C9D28);
     }
     if (k) {
-        y = func_8003B3C4(n, &r->m_28[k - 1]);
+        y = PageFindEventSeq(n, &r->m_28[k - 1]);
         SeqStart(y->m_30, 1, 0, -1);
     } else {
-        y = func_8003B3C4(n, r->m_28);
+        y = PageFindEventSeq(n, r->m_28);
         SeqStart(y->m_30, 1, 1, -1);
     }
 }

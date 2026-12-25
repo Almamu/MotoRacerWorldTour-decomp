@@ -85,7 +85,7 @@ globals.
   used `lwl`/`lwr`, and as a 12-byte struct it copied three words.
 - **The callee's return type.** `func_8004185C` (the results screen) was
   parked 2 off, the best lap's name address (`s1 + 4`) built in `$v0`
-  where the original uses `$v1`. chunk_20 defines `func_8003A9F4`, the
+  where the original uses `$v1`. chunk_20 defines `PageWidgetTextSelect`, the
   call just after, returning `int`; declared so here, it matched (wave 2).
 
 ## The functions
@@ -107,7 +107,7 @@ globals.
 
 ## Group 2, wave 2
 
-`func_8004185C` matches: the permuter changed `func_8003A9F4`'s declared
+`func_8004185C` matches: the permuter changed `PageWidgetTextSelect`'s declared
 return type, and chunk_20's definition returns `int`. Nothing else in the
 chunk calls it.
 

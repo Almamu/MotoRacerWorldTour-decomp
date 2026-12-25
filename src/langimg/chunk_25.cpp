@@ -253,7 +253,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
     }
     if (o->m_150 < 0 || (o->m_150 -= gTimerFrameMs) < 0) {
         o->m_154 = gTimerGameTime;
-        func_8003CBA0(o->m_A0, D_800C4FE0, 0);
+        SceneOpenPage(o->m_A0, D_800C4FE0, 0);
         return;
     }
     if (!o->m_141) {
@@ -430,14 +430,14 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
         e = (Entry25 *)func_80017E10(d->m_objects, D_800C52BC, -1);
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, (Cobjet *)e, o->m_144[sa->m_seats[0].m_01]);
+            PageSetSprite(d, (Cobjet *)e, o->m_144[sa->m_seats[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
         e = (Entry25 *)func_80017E10(d->m_objects, D_800C52CC, -1);
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, (Cobjet *)e, o->m_144[CARDS25(c)->m_seats[0].m_01]);
+            PageSetSprite(d, (Cobjet *)e, o->m_144[CARDS25(c)->m_seats[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }
@@ -490,7 +490,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
             e = (Entry25 *)func_80017E10(d->m_objects, D_800C52BC, -1);
             if (o->m_158) {
                 e->m_04 |= 2;
-                func_8003A760(d, (Cobjet *)e, o->m_144[sl->m_seats[0].m_01]);
+                PageSetSprite(d, (Cobjet *)e, o->m_144[sl->m_seats[0].m_01]);
             } else {
                 e->m_04 &= ~2;
             }
@@ -582,7 +582,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
 
         if (o->m_158) {
             e->m_04 |= 2;
-            func_8003A760(d, (Cobjet *)e, o->m_144[CARDS25(i)->m_seats[0].m_01]);
+            PageSetSprite(d, (Cobjet *)e, o->m_144[CARDS25(i)->m_seats[0].m_01]);
         } else {
             e->m_04 &= ~2;
         }

@@ -688,6 +688,94 @@ gGameStatePtr = 0x800BC884;
 gChampionships = 0x800C9EE8;
 gGameState = 0x800D4898;
 
+// The menus' scene (chunks 18-23, include/langimg/scene.h and menu.h): the
+// widgets' controls, focus and values; a page's rules, lists and groups; the
+// scene's frame, pages and history; the script's functions (Script*, by the names
+// they're bound to), the keys' handlers and the buttons. Plain names: no class
+// is known.
+ControlListStep = 0x80037318; // type:func
+WidgetControlsPress = 0x8003762C; // type:func
+WidgetControlsFocus = 0x8003781C; // type:func
+WidgetSelected = 0x80037C80; // type:func
+WidgetUnselected = 0x80037CF8; // type:func
+WidgetSetSelected = 0x80037D58; // type:func
+WidgetSelectedName = 0x80037DC8; // type:func
+WidgetControlsLeave = 0x80037E70; // type:func
+WidgetSelectInit = 0x80038168; // type:func
+WidgetLetterUp = 0x80038218; // type:func
+WidgetLetterDown = 0x8003828C; // type:func
+WidgetTextNext = 0x80038300; // type:func
+WidgetTextPrev = 0x80038370; // type:func
+WidgetTextSelect = 0x800383D8; // type:func
+WidgetStepperShow = 0x80038504; // type:func
+WidgetStepperUp = 0x800386B4; // type:func
+WidgetStepperDown = 0x80038828; // type:func
+WidgetListActive = 0x8003899C; // type:func
+WidgetListShowSteppers = 0x80038B24; // type:func
+WidgetListTextNext = 0x80038BBC; // type:func
+WidgetListTextPrev = 0x80038CE4; // type:func
+WidgetListLetterUp = 0x80038E0C; // type:func
+WidgetListLetterDown = 0x80038F44; // type:func
+WidgetListFocusNext = 0x8003907C; // type:func
+WidgetListFocusPrev = 0x800394D8; // type:func
+WidgetListShow = 0x8003991C; // type:func
+PageShowSteppers = 0x80039BD8; // type:func
+PageObjectText = 0x80039CE4; // type:func
+PageRuleRotate = 0x80039D4C; // type:func
+PageRunRules = 0x80039E74; // type:func
+PageSetSprite = 0x8003A760; // type:func
+PageSetSpriteNamed = 0x8003A80C; // type:func
+PageFindWidget = 0x8003A86C; // type:func
+PageWidgetTextSelect = 0x8003A9F4; // type:func
+PageFindList = 0x8003AA90; // type:func
+PageGroupShow = 0x8003AB24; // type:func
+PageGroupsInit = 0x8003AC94; // type:func
+PageGroupList = 0x8003B038; // type:func
+PageFindEvent = 0x8003B248; // type:func
+PageFindEventSeq = 0x8003B3C4; // type:func
+SceneInit = 0x8003B484; // type:func
+SceneBegin = 0x8003B51C; // type:func
+SceneSetState = 0x8003B600; // type:func
+SceneFree = 0x8003B734; // type:func
+SceneSaveState = 0x8003B7B0; // type:func
+SceneFindList = 0x8003B7E0; // type:func
+SceneDraw = 0x8003B850; // type:func
+SceneSetLayer = 0x8003BD5C; // type:func
+SceneFrame = 0x8003BF0C; // type:func
+SceneFindPage = 0x8003CB24; // type:func
+SceneOpenPage = 0x8003CBA0; // type:func
+SceneSetPage = 0x8003CC78; // type:func
+SceneBack = 0x8003CC9C; // type:func
+SceneClearHistory = 0x8003CD30; // type:func
+ScenePushHistory = 0x8003CD38; // type:func
+SceneBackOne = 0x8003CD88; // type:func
+ScenePress = 0x8003CDEC; // type:func
+SceneBackKey = 0x8003D334; // type:func
+SceneDisp = 0x8003D60C; // type:func
+ScriptPageDLInt = 0x8003D674; // type:func
+ScriptIf = 0x8003D714; // type:func
+ScriptChangePage = 0x8003D73C; // type:func
+ScriptCondChangePage = 0x8003D7F0; // type:func
+ScriptGoBackPage = 0x8003D8B4; // type:func
+ScriptEndMenu = 0x8003D8FC; // type:func
+ScriptPlaySnd = 0x8003D924; // type:func
+ScriptCondPlaySnd = 0x8003D970; // type:func
+SceneKeyClear = 0x8003D9CC; // type:func
+SceneKeyPress = 0x8003D9EC; // type:func
+SceneKeyBack = 0x8003DB9C; // type:func
+SceneKeyLeft = 0x8003DD8C; // type:func
+SceneKeyRight = 0x8003DE84; // type:func
+SceneKeyUp = 0x8003DF7C; // type:func
+SceneKeyDown = 0x8003E194; // type:func
+SceneKeysInit = 0x8003E3AC; // type:func
+SceneSetButtonImage = 0x8003E5B0; // type:func
+SceneDrawButtons = 0x8003E6FC; // type:func
+SceneSetKey = 0x8003EC90; // type:func
+SceneGetKey = 0x8003F0F8; // type:func
+SceneBindPages = 0x8003F314; // type:func
+SceneBindScript = 0x8003F740; // type:func
+ScenePlaySound = 0x8003FC28; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

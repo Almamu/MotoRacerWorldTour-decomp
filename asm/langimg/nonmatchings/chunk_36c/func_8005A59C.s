@@ -270,7 +270,7 @@ glabel func_8005A59C
     /* 4916C 8005A95C B800828E */  lw         $v0, 0xB8($s4)
     /* 49170 8005A960 0C80053C */  lui        $a1, %hi(D_800C6A18)
     /* 49174 8005A964 A000448C */  lw         $a0, 0xA0($v0)
-    /* 49178 8005A968 C9F2000C */  jal        func_8003CB24
+    /* 49178 8005A968 C9F2000C */  jal        SceneFindPage
     /* 4917C 8005A96C 186AA524 */   addiu     $a1, $a1, %lo(D_800C6A18)
     /* 49180 8005A970 21202002 */  addu       $a0, $s1, $zero
     /* 49184 8005A974 02000524 */  addiu      $a1, $zero, 0x2
@@ -288,7 +288,7 @@ glabel func_8005A59C
     /* 491B4 8005A9A4 B800838E */  lw         $v1, 0xB8($s4)
     /* 491B8 8005A9A8 0C80053C */  lui        $a1, %hi(D_800C6A28)
     /* 491BC 8005A9AC A000648C */  lw         $a0, 0xA0($v1)
-    /* 491C0 8005A9B0 C9F2000C */  jal        func_8003CB24
+    /* 491C0 8005A9B0 C9F2000C */  jal        SceneFindPage
     /* 491C4 8005A9B4 286AA524 */   addiu     $a1, $a1, %lo(D_800C6A28)
     /* 491C8 8005A9B8 21202002 */  addu       $a0, $s1, $zero
     /* 491CC 8005A9BC 01000524 */  addiu      $a1, $zero, 0x1
@@ -330,7 +330,7 @@ glabel func_8005A59C
     /* 49250 8005AA40 B800828E */  lw         $v0, 0xB8($s4)
     /* 49254 8005AA44 0C80053C */  lui        $a1, %hi(D_800C6A34)
     /* 49258 8005AA48 A000448C */  lw         $a0, 0xA0($v0)
-    /* 4925C 8005AA4C C9F2000C */  jal        func_8003CB24
+    /* 4925C 8005AA4C C9F2000C */  jal        SceneFindPage
     /* 49260 8005AA50 346AA524 */   addiu     $a1, $a1, %lo(D_800C6A34)
     /* 49264 8005AA54 21202002 */  addu       $a0, $s1, $zero
     /* 49268 8005AA58 03000524 */  addiu      $a1, $zero, 0x3
@@ -349,7 +349,7 @@ glabel func_8005A59C
     /* 49298 8005AA88 B800828E */  lw         $v0, 0xB8($s4)
     /* 4929C 8005AA8C 0C80053C */  lui        $a1, %hi(D_800C6A44)
     /* 492A0 8005AA90 A000448C */  lw         $a0, 0xA0($v0)
-    /* 492A4 8005AA94 C9F2000C */  jal        func_8003CB24
+    /* 492A4 8005AA94 C9F2000C */  jal        SceneFindPage
     /* 492A8 8005AA98 446AA524 */   addiu     $a1, $a1, %lo(D_800C6A44)
     /* 492AC 8005AA9C 21202002 */  addu       $a0, $s1, $zero
     /* 492B0 8005AAA0 05000524 */  addiu      $a1, $zero, 0x5
@@ -371,7 +371,7 @@ glabel func_8005A59C
     /* 492F0 8005AAE0 B800828E */  lw         $v0, 0xB8($s4)
     /* 492F4 8005AAE4 00000000 */  nop
     /* 492F8 8005AAE8 A000448C */  lw         $a0, 0xA0($v0)
-    /* 492FC 8005AAEC C9F2000C */  jal        func_8003CB24
+    /* 492FC 8005AAEC C9F2000C */  jal        SceneFindPage
     /* 49300 8005AAF0 506AA524 */   addiu     $a1, $a1, %lo(D_800C6A50)
     /* 49304 8005AAF4 21202002 */  addu       $a0, $s1, $zero
     /* 49308 8005AAF8 04000524 */  addiu      $a1, $zero, 0x4

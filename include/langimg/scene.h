@@ -185,7 +185,7 @@ struct Scene {
     int m_10, m_14;       // timers
     int m_18, m_1C, m_20; // text ids: the OK button's, the next one's, the back button's
     u8 m_24[0x14];
-    Frustum *m_38;            // 0x38: its view frustum (made by func_8003B484)
+    Frustum *m_38;            // 0x38: its view frustum (made by SceneInit)
     ScenePlayer m_players[2]; // 0x3C
     u8 m_4C[0x10];
     SceneBindings *m_bindings; // 0x5C
@@ -204,7 +204,7 @@ struct Scene {
     int m_14C;            // its size
     int m_light;          // 0x150: a light's index, or -1
     u8 m_154[8];
-    int *m_sounds;      // 0x15C: by a widget's sound (func_8003FC28)
+    int *m_sounds;      // 0x15C: by a widget's sound (ScenePlaySound)
     int *m_eventSounds; // 0x160: by the event, for a widget's sound of -1
     int m_pageSound;    // 0x164: the page opened's (from the widget pressed)
     int m_backSound;    // 0x168: going back's
@@ -236,68 +236,67 @@ struct Scene {
 };
 
 // chunk_20: a page's rules, widgets and lists
-void func_80039BD8(ScenePage *p, Scene *s);
-CobjetText *func_80039CE4(ScenePage *p, const char *name);
-void func_80039D4C(ScenePage *p, PageRule *r, Cobjet *o);
-void func_80039E74(ScenePage *p, int phase);
-void func_8003A760(ScenePage *p, Cobjet *o, int id);
-void func_8003A80C(ScenePage *p, const char *name, int id);
-Widget *func_8003A86C(ScenePage *p, const char *name);
-int func_8003A9F4(ScenePage *p, const char *name, int a, int b);
-SceneList *func_8003AA90(ScenePage *p, const char *name);
-void func_8003AC94(ScenePage *p);
-PageEvent *func_8003B248(ScenePage *p, int kind, const s8 *name);
-PageEvent *func_8003B3C4(ScenePage *p, const char *name);
+void PageShowSteppers(ScenePage *p, Scene *s);
+CobjetText *PageObjectText(ScenePage *p, const char *name);
+void PageRuleRotate(ScenePage *p, PageRule *r, Cobjet *o);
+void PageRunRules(ScenePage *p, int phase);
+void PageSetSprite(ScenePage *p, Cobjet *o, int id);
+void PageSetSpriteNamed(ScenePage *p, const char *name, int id);
+Widget *PageFindWidget(ScenePage *p, const char *name);
+int PageWidgetTextSelect(ScenePage *p, const char *name, int a, int b);
+SceneList *PageFindList(ScenePage *p, const char *name);
+void PageGroupsInit(ScenePage *p);
+PageEvent *PageFindEvent(ScenePage *p, int kind, const s8 *name);
+PageEvent *PageFindEventSeq(ScenePage *p, const char *name);
 void func_8003B47C(Scene *s); // empty
-void func_8003B484(Scene *s, SceneKeys *keys, SceneBindings *b, int *src, unsigned int size,
-                   int reuse);
-void func_8003B51C(Scene *s, int *src, unsigned int size, int c);
+void SceneInit(Scene *s, SceneKeys *keys, SceneBindings *b, int *src, unsigned int size, int reuse);
+void SceneBegin(Scene *s, int *src, unsigned int size, int c);
 
 // chunk_21: the scene's frame, its pages and its history
-void func_8003B600(Scene *s, int *src, unsigned int size, unsigned int size2, int reuse, int copy);
-void func_8003B734(Scene *s, int a, int copy);
-void func_8003B7B0(Scene *s);
-SceneList *func_8003B7E0(Scene *s, const char *name);
-void func_8003B850(Scene *s, int display);
-void func_8003BD5C(Scene *s, int mode, SceneLayerSet *p);
-void func_8003BF0C(Scene *s);
-ScenePage *func_8003CB24(Scene *s, const char *name);
-ScenePage *func_8003CBA0(Scene *s, const char *name, int dec);
-ScenePage *func_8003CC78(Scene *s, ScenePage *p, int dec);
-void func_8003CC9C(Scene *s, int n);
-void func_8003CD30(Scene *s);
-void func_8003CD38(Scene *s);
-void func_8003CD88(Scene *s);
+void SceneSetState(Scene *s, int *src, unsigned int size, unsigned int size2, int reuse, int copy);
+void SceneFree(Scene *s, int a, int copy);
+void SceneSaveState(Scene *s);
+SceneList *SceneFindList(Scene *s, const char *name);
+void SceneDraw(Scene *s, int display);
+void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p);
+void SceneFrame(Scene *s);
+ScenePage *SceneFindPage(Scene *s, const char *name);
+ScenePage *SceneOpenPage(Scene *s, const char *name, int dec);
+ScenePage *SceneSetPage(Scene *s, ScenePage *p, int dec);
+void SceneBack(Scene *s, int n);
+void SceneClearHistory(Scene *s);
+void ScenePushHistory(Scene *s);
+void SceneBackOne(Scene *s);
 
 // chunk_22: the script's functions, the keys' handlers, the buttons drawn
-int func_8003D60C(Scene *s);
-int func_8003D674(Scene *s, int *sp);
-int func_8003D714(Scene *s, int *sp);
-int func_8003D73C(Scene *s, int *sp);
-int func_8003D7F0(Scene *s, int *sp);
-int func_8003D8B4(Scene *s, int *sp);
-int func_8003D8FC(Scene *s, int *sp);
-int func_8003D924(Scene *s, int *sp);
-int func_8003D970(Scene *s, int *sp);
-void func_8003D9CC(Scene *s, int *sp, int *p);
-void func_8003D9EC(int *key, int x, ScenePlayer *p);
-void func_8003DB9C(int *key, int x, ScenePlayer *p);
-void func_8003DD8C(int *key, int x, ScenePlayer *p);
-void func_8003DE84(int *key, int x, ScenePlayer *p);
-void func_8003DF7C(int *key, int x, ScenePlayer *p);
-void func_8003E194(int *key, int x, ScenePlayer *p);
-void func_8003E3AC(Scene *s);
-void func_8003E5B0(Scene *s);
-void func_8003E6FC(Scene *s);
+int SceneDisp(Scene *s);
+int ScriptPageDLInt(Scene *s, int *sp);
+int ScriptIf(Scene *s, int *sp);
+int ScriptChangePage(Scene *s, int *sp);
+int ScriptCondChangePage(Scene *s, int *sp);
+int ScriptGoBackPage(Scene *s, int *sp);
+int ScriptEndMenu(Scene *s, int *sp);
+int ScriptPlaySnd(Scene *s, int *sp);
+int ScriptCondPlaySnd(Scene *s, int *sp);
+void SceneKeyClear(Scene *s, int *sp, int *p);
+void SceneKeyPress(int *key, int x, ScenePlayer *p);
+void SceneKeyBack(int *key, int x, ScenePlayer *p);
+void SceneKeyLeft(int *key, int x, ScenePlayer *p);
+void SceneKeyRight(int *key, int x, ScenePlayer *p);
+void SceneKeyUp(int *key, int x, ScenePlayer *p);
+void SceneKeyDown(int *key, int x, ScenePlayer *p);
+void SceneKeysInit(Scene *s);
+void SceneSetButtonImage(Scene *s);
+void SceneDrawButtons(Scene *s);
 void func_8003EC6C(Scene *s, int i, int v);
-void func_8003EC90(Scene *s, int key, int player, SceneKeyFn f);
-int func_8003F0F8(Scene *s, int key, int player);
+void SceneSetKey(Scene *s, int key, int player, SceneKeyFn f);
+int SceneGetKey(Scene *s, int key, int player);
 
 // chunk_22b, chunk_23
-void func_8003F314(Scene *s);
+void SceneBindPages(Scene *s);
 void func_8003F6B8(Scene *s);
-void func_8003F740(Scene *s);
-void func_8003FC28(Scene *s, int i, int j);
+void SceneBindScript(Scene *s);
+void ScenePlaySound(Scene *s, int i, int j);
 }
 
 #endif

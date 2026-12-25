@@ -75,7 +75,7 @@ global (`D_800C5868`).
 ## Group B follow-up
 
 - `func_80048494` written and parked (27 off): the game's step by the
-  stage's state at 0xA90 (4: `func_800AFC0C` and chunk_22's `func_8003E3AC`,
+  stage's state at 0xA90 (4: `func_800AFC0C` and chunk_22's `SceneKeysInit`,
   then 3; 7: the next entry of two tables by `D_800D5F64`, clamped to 0-2;
   6: by the flags at 0xB4 and 0xBC). The stage is read through a local (no reload after the
   store at 4); the clamp is `if (v >= 0) { r = 2; if (v < 3) r = v; }

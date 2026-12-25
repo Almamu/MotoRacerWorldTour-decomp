@@ -56,7 +56,7 @@ glabel func_8004316C
     /* 31A3C 8004322C 0D80033C */  lui        $v1, %hi(gTimerGameTime)
     /* 31A40 80043230 FC60638C */  lw         $v1, %lo(gTimerGameTime)($v1)
     /* 31A44 80043234 21300000 */  addu       $a2, $zero, $zero
-    /* 31A48 80043238 E8F2000C */  jal        func_8003CBA0
+    /* 31A48 80043238 E8F2000C */  jal        SceneOpenPage
     /* 31A4C 8004323C 5401E3AE */   sw        $v1, 0x154($s7)
     /* 31A50 80043240 5E120108 */  j          .L80044978
     /* 31A54 80043244 00000000 */   nop
@@ -728,7 +728,7 @@ glabel func_8004316C
     /* 32438 80043C28 80180300 */  sll        $v1, $v1, 2
     /* 3243C 80043C2C 21186500 */  addu       $v1, $v1, $a1
     /* 32440 80043C30 0000668C */  lw         $a2, 0x0($v1)
-    /* 32444 80043C34 D8E9000C */  jal        func_8003A760
+    /* 32444 80043C34 D8E9000C */  jal        PageSetSprite
     /* 32448 80043C38 2128E000 */   addu      $a1, $a3, $zero
     /* 3244C 80043C3C 160F0108 */  j          .L80043C58
     /* 32450 80043C40 0C80053C */   lui       $a1, %hi(D_800C52CC)
@@ -757,7 +757,7 @@ glabel func_8004316C
     /* 324A4 80043C94 80100200 */  sll        $v0, $v0, 2
     /* 324A8 80043C98 21104300 */  addu       $v0, $v0, $v1
     /* 324AC 80043C9C 0000468C */  lw         $a2, 0x0($v0)
-    /* 324B0 80043CA0 D8E9000C */  jal        func_8003A760
+    /* 324B0 80043CA0 D8E9000C */  jal        PageSetSprite
     /* 324B4 80043CA4 2128E000 */   addu      $a1, $a3, $zero
     /* 324B8 80043CA8 310F0108 */  j          .L80043CC4
     /* 324BC 80043CAC 0C80053C */   lui       $a1, %hi(D_800C52DC)
@@ -971,7 +971,7 @@ glabel func_8004316C
     /* 327D0 80043FC0 80180300 */  sll        $v1, $v1, 2
     /* 327D4 80043FC4 21186500 */  addu       $v1, $v1, $a1
     /* 327D8 80043FC8 0000668C */  lw         $a2, 0x0($v1)
-    /* 327DC 80043FCC D8E9000C */  jal        func_8003A760
+    /* 327DC 80043FCC D8E9000C */  jal        PageSetSprite
     /* 327E0 80043FD0 2128E000 */   addu      $a1, $a3, $zero
     /* 327E4 80043FD4 FC0F0108 */  j          .L80043FF0
     /* 327E8 80043FD8 0C80053C */   lui       $a1, %hi(D_800C5298)
@@ -1384,7 +1384,7 @@ glabel func_8004316C
     /* 32DDC 800445CC 80100200 */  sll        $v0, $v0, 2
     /* 32DE0 800445D0 21104700 */  addu       $v0, $v0, $a3
     /* 32DE4 800445D4 0000468C */  lw         $a2, 0x0($v0)
-    /* 32DE8 800445D8 D8E9000C */  jal        func_8003A760
+    /* 32DE8 800445D8 D8E9000C */  jal        PageSetSprite
     /* 32DEC 800445DC 21280001 */   addu      $a1, $t0, $zero
     /* 32DF0 800445E0 7E110108 */  j          .L800445F8
     /* 32DF4 800445E4 00000000 */   nop

@@ -13,8 +13,8 @@ extern char D_800C4D80[];
 }
 
 // A menu's items for the player: a kind 5 item steps into the group it names, passing the group itself on as the
-// reference (as func_8003781C does).
-void func_8003762C(Widget *n, ScenePage *x, WidgetList *r, int a) {
+// reference (as WidgetControlsFocus does).
+void WidgetControlsPress(Widget *n, ScenePage *x, WidgetList *r, int a) {
     WidgetControl *it;
 
     for (it = n->m_controls; it; it = it->m_next) {
@@ -36,7 +36,7 @@ void func_8003762C(Widget *n, ScenePage *x, WidgetList *r, int a) {
             break;
         }
         case 3:
-            func_80037318(it, x, a, n);
+            ControlListStep(it, x, a, n);
             break;
         case 5: {
             WidgetList *g = x->m_groups[it->m_0Ci[1]].m_lists;
@@ -44,7 +44,7 @@ void func_8003762C(Widget *n, ScenePage *x, WidgetList *r, int a) {
             if (g) {
                 WidgetList *e = &g[it->m_0Ci[0]];
 
-                func_8003762C(e->m_widgets[r->m_focus], x, e, a);
+                WidgetControlsPress(e->m_widgets[r->m_focus], x, e, a);
             }
             break;
         }
@@ -57,12 +57,12 @@ void func_8003762C(Widget *n, ScenePage *x, WidgetList *r, int a) {
     }
 }
 
-int func_8003781C(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
+int WidgetControlsFocus(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
     int found = 0;
     WidgetControl *it = n->m_controls;
 
     if (!b && a) {
-        func_8003FC28(x->m_scene, 0, n->m_sounds[0]);
+        ScenePlaySound(x->m_scene, 0, n->m_sounds[0]);
     }
     for (; it; it = it->m_next) {
         if (it->m_trigger != 0) {
@@ -119,9 +119,9 @@ int func_8003781C(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
                 found = 1;
                 break;
             }
-            func_80037318(it, x, a, n);
+            ControlListStep(it, x, a, n);
             if (a) {
-                func_8003FC28(x->m_scene, 1, n->m_sounds[1]);
+                ScenePlaySound(x->m_scene, 1, n->m_sounds[1]);
             }
             break;
         case 4:
@@ -131,9 +131,9 @@ int func_8003781C(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
             }
             if (!a) {
                 if (it->m_num.m_script) {
-                    func_8003AB24(x, it->m_num.m_row, 1, 0, 1, -1, 1);
+                    PageGroupShow(x, it->m_num.m_row, 1, 0, 1, -1, 1);
                     x->m_groups[it->m_num.m_row].m_value = ScriptEval(it->m_num.m_script);
-                    func_8003AB24(x, it->m_num.m_row, 0, 0, 1, -1, 1);
+                    PageGroupShow(x, it->m_num.m_row, 0, 0, 1, -1, 1);
                 }
             } else {
                 int v = x->m_groups[it->m_num.m_row].m_value;
@@ -168,11 +168,11 @@ int func_8003781C(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
                         }
                     }
                 }
-                e = func_8003AB24(x, it->m_num.m_row, 1, it->m_num.m_0F, 0, -1, 1);
+                e = PageGroupShow(x, it->m_num.m_row, 1, it->m_num.m_0F, 0, -1, 1);
                 x->m_groups[it->m_num.m_row].m_value = v;
-                func_80039E74(x, 8);
-                func_8003AB24(x, it->m_num.m_row, 0, 0, !it->m_num.m_0E, e->m_focus, 1);
-                func_8003FC28(x->m_scene, 5, n->m_sounds[5]);
+                PageRunRules(x, 8);
+                PageGroupShow(x, it->m_num.m_row, 0, 0, !it->m_num.m_0E, e->m_focus, 1);
+                ScenePlaySound(x->m_scene, 5, n->m_sounds[5]);
             }
             break;
         case 5:
@@ -186,7 +186,7 @@ int func_8003781C(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
                     WidgetList *e = &g[it->m_col.m_value];
 
                     e->m_focus = r->m_focus;
-                    func_8003781C(e->m_widgets[r->m_focus], x, e, a, 0);
+                    WidgetControlsFocus(e->m_widgets[r->m_focus], x, e, a, 0);
                 }
             }
             break;
@@ -195,7 +195,7 @@ int func_8003781C(Widget *n, ScenePage *x, WidgetList *r, int a, int b) {
     return found;
 }
 
-int func_80037C80(Widget *m) {
+int WidgetSelected(Widget *m) {
     int r = 0;
     WidgetControl *p;
 
@@ -212,7 +212,7 @@ int func_80037C80(Widget *m) {
     return r;
 }
 
-int func_80037CF8(Widget *m) {
+int WidgetUnselected(Widget *m) {
     int r = 0;
     WidgetControl *p;
 
@@ -225,7 +225,7 @@ int func_80037CF8(Widget *m) {
     return r;
 }
 
-int func_80037D58(Widget *m, int v) {
+int WidgetSetSelected(Widget *m, int v) {
     WidgetControl *p = m->m_controls;
     int r = 0;
 
@@ -243,13 +243,13 @@ int func_80037D58(Widget *m, int v) {
     return r;
 }
 
-char *func_80037DC8(Widget *m, ScenePage *v) {
+char *WidgetSelectedName(Widget *m, ScenePage *v) {
     char *r = 0;
     WidgetControl *p;
 
     for (p = m->m_controls; p; p = p->m_next) {
         if (p->m_trigger == 0 && p->m_type == 3) {
-            SceneList *x = func_8003AA90(v, p->m_0C);
+            SceneList *x = PageFindList(v, p->m_0C);
 
             if (x) {
                 r = (char *)x->m_data + p->m_index * 32;
@@ -260,7 +260,7 @@ char *func_80037DC8(Widget *m, ScenePage *v) {
     return r;
 }
 
-void func_80037E70(Widget *n, ScenePage *x, WidgetList *r, int a) {
+void WidgetControlsLeave(Widget *n, ScenePage *x, WidgetList *r, int a) {
     WidgetControl *it = n->m_controls;
 
     if (it) {
@@ -318,12 +318,12 @@ void func_80037E70(Widget *n, ScenePage *x, WidgetList *r, int a) {
                     break;
                 }
                 if (it->m_own) {
-                    func_80037318(it, x, a, n);
+                    ControlListStep(it, x, a, n);
                 } else {
-                    SceneList *pg = func_8003AA90(x, it->m_0C);
+                    SceneList *pg = PageFindList(x, it->m_0C);
 
                     if (pg && first->m_index != -1) {
-                        PageEvent *e = func_8003B3C4(
+                        PageEvent *e = PageFindEventSeq(
                             x, (const char *)((char *)pg->m_data + first->m_index * 32));
 
                         if (e) {
@@ -338,7 +338,7 @@ void func_80037E70(Widget *n, ScenePage *x, WidgetList *r, int a) {
                 if (g) {
                     WidgetList *e = &g[it->m_col.m_value];
 
-                    func_80037E70(e->m_widgets[r->m_focus], x, e, a);
+                    WidgetControlsLeave(e->m_widgets[r->m_focus], x, e, a);
                 }
                 break;
             }
@@ -347,7 +347,7 @@ void func_80037E70(Widget *n, ScenePage *x, WidgetList *r, int a) {
     }
 }
 
-void func_80038168(Widget *m, int k) {
+void WidgetSelectInit(Widget *m, int k) {
     WidgetControl *p;
 
     for (p = m->m_controls; p; p = p->m_next) {
@@ -370,7 +370,7 @@ void func_80038168(Widget *m, int k) {
 }
 
 /* The letter stepped up, from 'A' to 'g'. */
-void func_80038218(Widget *o) {
+void WidgetLetterUp(Widget *o) {
     Cobjet *s = o->m_object;
     CobjetText *c;
 
@@ -387,7 +387,7 @@ void func_80038218(Widget *o) {
 }
 
 /* The letter stepped down. */
-void func_8003828C(Widget *o) {
+void WidgetLetterDown(Widget *o) {
     Cobjet *s = o->m_object;
     CobjetText *c;
 
@@ -403,30 +403,30 @@ void func_8003828C(Widget *o) {
     }
 }
 
-void func_80038300(WidgetText *m, Scene *a) {
+void WidgetTextNext(WidgetText *m, Scene *a) {
     m->m_which++;
-    func_8003FC28(a, 2, m->m_sounds[2]);
+    ScenePlaySound(a, 2, m->m_sounds[2]);
     {
         int i = m->m_which;
 
         if (i >= m->m_count) {
             i = -1;
         }
-        func_800383D8(m, i, a, 0);
+        WidgetTextSelect(m, i, a, 0);
     }
 }
 
-void func_80038370(WidgetText *m, Scene *a) {
+void WidgetTextPrev(WidgetText *m, Scene *a) {
     if (--m->m_which >= 0) {
-        func_800383D8(m, m->m_which, a, 0);
-        func_8003FC28(a, 3, m->m_sounds[3]);
+        WidgetTextSelect(m, m->m_which, a, 0);
+        ScenePlaySound(a, 3, m->m_sounds[3]);
     } else {
         m->m_which = 0;
     }
 }
 
 /* Choice i of the menu shown (or none, for -1). */
-void func_800383D8(WidgetText *m, int i, Scene *g, ScenePage *it) {
+void WidgetTextSelect(WidgetText *m, int i, Scene *g, ScenePage *it) {
     Cobjet *s = m->m_object;
     CobjetText *c;
 
@@ -480,7 +480,7 @@ static inline ScenePage *View19Of(Scene *g) {
 /* The slider's value written into its character's letters, and its
  * view's sequence (its name and the slider's suffix) started at the
  * value's place along it. */
-void func_80038504(WidgetStepper *e, Scene *g) {
+void WidgetStepperShow(WidgetStepper *e, Scene *g) {
     ScenePage *v;
 
     if (g->m_state == 1 || g->m_state == 4) {
@@ -512,7 +512,7 @@ void func_80038504(WidgetStepper *e, Scene *g) {
 
         v = View19Of(g);
         sprintf(buf, D_800C4D80, v->m_name, (char *)e->m_seq);
-        r = func_8003B3C4(v, buf);
+        r = PageFindEventSeq(v, buf);
         if (r) {
             Seq *q = r->m_seq;
 
@@ -539,7 +539,7 @@ static inline void Find19(SceneBindings *t, const char *name, SceneAction **f) {
 /* The slider stepped up: past its highest, back to its lowest (mode 0),
  * stopped there (1, nothing else done) or held (2); then the sound and the
  * entry's handler called with 3. */
-void func_800386B4(WidgetStepper *m, Scene *g, int mode) {
+void WidgetStepperUp(WidgetStepper *m, Scene *g, int mode) {
     int stop = 0;
     int *v = m->m_var;
 
@@ -563,7 +563,7 @@ void func_800386B4(WidgetStepper *m, Scene *g, int mode) {
         if (!stop) {
             SceneAction *f;
 
-            func_8003FC28(g, 0, m->m_sounds[0]);
+            ScenePlaySound(g, 0, m->m_sounds[0]);
             f = 0;
             Find19(g->m_bindings, m->m_fn, &f);
             if (f && f->m_fn) {
@@ -573,8 +573,8 @@ void func_800386B4(WidgetStepper *m, Scene *g, int mode) {
     }
 }
 
-/* The slider stepped down, as func_800386B4. */
-void func_80038828(WidgetStepper *m, Scene *g, int mode) {
+/* The slider stepped down, as WidgetStepperUp. */
+void WidgetStepperDown(WidgetStepper *m, Scene *g, int mode) {
     int stop = 0;
     int *v = m->m_var;
 
@@ -598,7 +598,7 @@ void func_80038828(WidgetStepper *m, Scene *g, int mode) {
         if (!stop) {
             SceneAction *f;
 
-            func_8003FC28(g, 0, m->m_sounds[0]);
+            ScenePlaySound(g, 0, m->m_sounds[0]);
             f = 0;
             Find19(g->m_bindings, m->m_fn, &f);
             if (f && f->m_fn) {
@@ -609,9 +609,9 @@ void func_80038828(WidgetStepper *m, Scene *g, int mode) {
 }
 
 /* How many of the table's enabled entries are active: those
- * func_8003781C says are, of kind 4, or letter entries (kind 5, only with
+ * WidgetControlsFocus says are, of kind 4, or letter entries (kind 5, only with
  * flag) whose character has bit 22 and a value at 0x50. */
-int func_8003899C(WidgetList *t, int flag) {
+int WidgetListActive(WidgetList *t, int flag) {
     int i;
     int n = 0;
 
@@ -632,7 +632,7 @@ int func_8003899C(WidgetList *t, int flag) {
                     ok = 0;
                 }
             }
-            if (func_8003781C(e, 0, 0, 0, 1) || e->m_action == 4 ||
+            if (WidgetControlsFocus(e, 0, 0, 0, 1) || e->m_action == 4 ||
                 (e->m_action == 5 && c->m_flags & 0x400000 && ((WidgetText *)e)->m_which != -1)) {
                 if (ok) {
                     n++;
@@ -643,19 +643,19 @@ int func_8003899C(WidgetList *t, int flag) {
     return n;
 }
 
-void func_80038B24(WidgetList *t, Scene *a) {
+void WidgetListShowSteppers(WidgetList *t, Scene *a) {
     int i;
 
     for (i = 0; i < t->m_count; i++) {
         Widget *e = t->m_widgets[i];
 
         if (e->m_action == 4) {
-            func_80038504((WidgetStepper *)e, a);
+            WidgetStepperShow((WidgetStepper *)e, a);
         }
     }
 }
 
-void func_80038BBC(WidgetList *t, Scene *g) {
+void WidgetListTextNext(WidgetList *t, Scene *g) {
     int i;
 
     for (i = 0; i < t->m_count; i++) {
@@ -672,13 +672,13 @@ void func_80038BBC(WidgetList *t, Scene *g) {
             }
             if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
                 ((WidgetText *)e)->m_which != -1) {
-                func_80038300((WidgetText *)e, g);
+                WidgetTextNext((WidgetText *)e, g);
             }
         }
     }
 }
 
-void func_80038CE4(WidgetList *t, Scene *g) {
+void WidgetListTextPrev(WidgetList *t, Scene *g) {
     int i;
 
     for (i = 0; i < t->m_count; i++) {
@@ -695,15 +695,15 @@ void func_80038CE4(WidgetList *t, Scene *g) {
             }
             if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
                 ((WidgetText *)e)->m_which != -1) {
-                func_80038370((WidgetText *)e, g);
+                WidgetTextPrev((WidgetText *)e, g);
             }
         }
     }
 }
 
 /* The table's letter entries (kind 5, flagged): each one's letter stepped
- * up, then the sound func_8003FC28(g, -1, 8). */
-void func_80038E0C(WidgetList *t, Scene *g) {
+ * up, then the sound ScenePlaySound(g, -1, 8). */
+void WidgetListLetterUp(WidgetList *t, Scene *g) {
     int i;
 
     for (i = 0; i < t->m_count; i++) {
@@ -720,15 +720,15 @@ void func_80038E0C(WidgetList *t, Scene *g) {
             }
             if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
                 ((WidgetText *)e)->m_which != -1) {
-                func_80038218(e);
-                func_8003FC28(g, -1, 8);
+                WidgetLetterUp(e);
+                ScenePlaySound(g, -1, 8);
             }
         }
     }
 }
 
 /* The same, stepped down. */
-void func_80038F44(WidgetList *t, Scene *g) {
+void WidgetListLetterDown(WidgetList *t, Scene *g) {
     int i;
 
     for (i = 0; i < t->m_count; i++) {
@@ -745,8 +745,8 @@ void func_80038F44(WidgetList *t, Scene *g) {
             }
             if (e->m_object->m_04 & 2 && c->m_flags & 0x400000 &&
                 ((WidgetText *)e)->m_which != -1) {
-                func_8003828C(e);
-                func_8003FC28(g, -1, 8);
+                WidgetLetterDown(e);
+                ScenePlaySound(g, -1, 8);
             }
         }
     }
@@ -756,7 +756,7 @@ void func_80038F44(WidgetList *t, Scene *g) {
  * mode says at the end); then the old menu's handler called with 1 and it
  * drawn unchosen, the new one's with 0 and it drawn chosen. A slider then
  * chosen is stepped up. */
-void func_8003907C(WidgetList *t, Scene *g) {
+void WidgetListFocusNext(WidgetList *t, Scene *g) {
     ScenePage *v = View19Of(g);
     int stop = 0;
     int n = 0;
@@ -808,18 +808,18 @@ void func_8003907C(WidgetList *t, Scene *g) {
         Widget **items;
         short cur;
 
-        func_8003FC28(g, 7, t->m_widgets[t->m_focus]->m_sounds[7]);
+        ScenePlaySound(g, 7, t->m_widgets[t->m_focus]->m_sounds[7]);
         f = 0;
         Find19(g->m_bindings, (char *)t->m_widgets[old]->m_04 + 4, &f);
         if (f && f->m_fn) {
             f->m_fn(g, 1, t->m_widgets[old]);
         }
         if (old != t->m_focus) {
-            func_80038168(t->m_widgets[old], 0);
+            WidgetSelectInit(t->m_widgets[old], 0);
         }
         cur = t->m_focus;
         t->m_focus = old;
-        func_80037E70(t->m_widgets[old], v, t, 1);
+        WidgetControlsLeave(t->m_widgets[old], v, t, 1);
         t->m_focus = cur;
         items = t->m_widgets;
         f = 0;
@@ -828,12 +828,12 @@ void func_8003907C(WidgetList *t, Scene *g) {
             f->m_fn(g, 0, t->m_widgets[t->m_focus]);
         }
         if (old != t->m_focus) {
-            func_80038168(t->m_widgets[t->m_focus], 0);
+            WidgetSelectInit(t->m_widgets[t->m_focus], 0);
         }
-        func_8003781C(t->m_widgets[t->m_focus], v, t, 1, 0);
+        WidgetControlsFocus(t->m_widgets[t->m_focus], v, t, 1, 0);
     }
     if (t->m_widgets[t->m_focus]->m_action == 4) {
-        func_800386B4((WidgetStepper *)t->m_widgets[t->m_focus], g, t->m_wrap);
+        WidgetStepperUp((WidgetStepper *)t->m_widgets[t->m_focus], g, t->m_wrap);
     }
 }
 

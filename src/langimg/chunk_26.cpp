@@ -901,8 +901,8 @@ struct Word26 {
 extern Word26 D_800D5F0C_s asm("D_800D5F0C");
 extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, D_800D4914;
 void func_800A6788(int a, int b);
-// scene.h's func_8003CBA0 declared int: $v1 for the 1 after it
-int func_8003CBA0i(Scene *s, char *name, int a) asm("func_8003CBA0");
+// scene.h's SceneOpenPage declared int: $v1 for the 1 after it
+int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
 }
 
 /* The race's display set from the settings, then the name shown. */
@@ -936,16 +936,16 @@ void func_80046C40(CModuleMenu *o) {
             }
             if (((u32)D_800D5EC0 >> 2) & 1) {
                 func_800A6788(16, 0);
-                func_8003CBA0i(o->m_A4, D_800C5930, 0);
+                SceneOpenPageI(o->m_A4, D_800C5930, 0);
                 o->m_B8 = 1;
             } else if (D_800D5F1C && D_800D5F08 < 3 && D_800D5F08 >= 0) {
                 func_800A6788(16, 0);
-                func_8003CBA0i(o->m_A4, b.m[D_800D5F08], 0);
+                SceneOpenPageI(o->m_A4, b.m[D_800D5F08], 0);
             } else if (D_800D5F20 && D_800D5F08 < 3) {
                 func_800A6788(16, 0);
-                func_8003CBA0i(o->m_A4, d.m[k], 0);
+                SceneOpenPageI(o->m_A4, d.m[k], 0);
             } else if (D_800D5F0C != -1) {
-                func_8003CBA0i(o->m_A4, a.m[D_800D5F0C], 0);
+                SceneOpenPageI(o->m_A4, a.m[D_800D5F0C], 0);
             }
         }
     }

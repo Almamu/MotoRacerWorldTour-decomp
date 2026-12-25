@@ -18,12 +18,12 @@ One file, `src/langimg/chunk_21.cpp`, 0x8003B600-0x8003D60C.
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
 globals `D_800C4D88`, `D_800C4D98` and `D_800C4D9C`, and
-`-fmove-all-movables` (`func_8003B850` keeps `&depth` and `~0x10` in
+`-fmove-all-movables` (`SceneDraw` keeps `&depth` and `~0x10` in
 saved registers over its loop; the other functions don't change).
 
 ## Notes
 
-- **Two loads before two stores.** `func_8003BD5C` copies two pairs of
+- **Two loads before two stores.** `SceneSetLayer` copies two pairs of
   words from its parameters, loading both words of a pair before storing
   them. With the two values in fresh locals in their own block (`{ int x
   = p->m_08; int y = p->m_0C; k->m_18 = x; k->m_1C = y; }`) it matched;
@@ -32,25 +32,25 @@ saved registers over its loop; the other functions don't change).
 - **A pointer to the part kept across the call.** The same function keeps
   the zone's address (the scene + 0xD8) in a saved register, not the
   scene: `k = &s->m_D8;` before each call.
-- **`(i + 2) << 2` on a byte pointer.** `func_8003B600` computes `(m_AB0
+- **`(i + 2) << 2` on a byte pointer.** `SceneSetState` computes `(m_AB0
   + 2) * 4` and adds it; on an `int *`, GCC distributed it (`m_AB0 * 4 +
   8`). `(int *)((u8 *)p + (n + 2) * 4)` kept it for one; the other, an
   argument, needed `(u8 *)p + ((n + 2) << 2)` (or the sum done on
   `int`s).
 - **A value read before the `if`.** The same function reads `m_AB0` and
   computes the count before testing whether it reuses its buffers.
-- **An early `return` for a flag test.** `func_8003CD88` tests bit 0
+- **An early `return` for a flag test.** `SceneBackOne` tests bit 0
   with `andi` and `bnez`; `if (!(f & 1)) { ... }` gave `xori` and `andi`;
   `if (f & 1) return;` matched.
-- **A result set in every branch.** `func_8003CBA0` keeps its 0 result in
+- **A result set in every branch.** `SceneOpenPage` keeps its 0 result in
   a saved register from the start; with an early `return 0` per case GCC
   folded it, with one `if`/`else if`/`else` chain and one `return r` it
   matched.
-- **The history's entry read before the flags.** `func_8003CC9C` and
-  `func_8003CD88` load the item from the history before storing the
+- **The history's entry read before the flags.** `SceneBack` and
+  `SceneBackOne` load the item from the history before storing the
   flags: `s->m_A80 = s->m_A88[s->m_A8C - 1];` comes first.
 
-- **The scene's draw (`func_8003B850`).** The view set up from the
+- **The scene's draw (`SceneDraw`).** The view set up from the
   place found by name, the stage's objects drawn and culled against the
   fog, the overlay's drawn. Its second argument is the state chunk_27
   passes, handed on to `DisplayTableGetDisplay`; the objects are chunk_23's
@@ -75,21 +75,21 @@ saved registers over its loop; the other functions don't change).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8003B600` | matches | its buffers made and filled |
-| `func_8003B734` | matches | its end |
-| `func_8003B7B0` | matches | a buffer copied back |
-| `func_8003B7E0` | matches | a named link found |
-| `func_8003B850` | matches | the scene's draw |
-| `func_8003BD5C` | matches | the colour zone set |
-| `func_8003BF0C` | matches | the scene's frame: the light, the items' close, open and start (Group 2e, wave 4) |
-| `func_8003CB24` | matches | an item found by name |
-| `func_8003CBA0`, `func_8003CC78` | match | an item made current |
-| `func_8003CC9C` | matches | back n items |
-| `func_8003CD30`, `func_8003CD38` | match | the history cleared, the current item kept |
-| `func_8003CD88` | matches | back one item |
-| `func_8003CDEC` | matches | a menu entry chosen: its values set, its actions run, its handler called, then by kind a text, a cell, back n items or a flag |
-| `func_8003D334` | matches | a menu left: its values set, back one item and the name copied |
-- **One pointer for two lookups.** `func_8003CDEC` and `func_8003D334`
+| `SceneSetState` | matches | its buffers made and filled |
+| `SceneFree` | matches | its end |
+| `SceneSaveState` | matches | a buffer copied back |
+| `SceneFindList` | matches | a named link found |
+| `SceneDraw` | matches | the scene's draw |
+| `SceneSetLayer` | matches | the colour zone set |
+| `SceneFrame` | matches | the scene's frame: the light, the items' close, open and start (Group 2e, wave 4) |
+| `SceneFindPage` | matches | an item found by name |
+| `SceneOpenPage`, `SceneSetPage` | match | an item made current |
+| `SceneBack` | matches | back n items |
+| `SceneClearHistory`, `ScenePushHistory` | match | the history cleared, the current item kept |
+| `SceneBackOne` | matches | back one item |
+| `ScenePress` | matches | a menu entry chosen: its values set, its actions run, its handler called, then by kind a text, a cell, back n items or a flag |
+| `SceneBackKey` | matches | a menu left: its values set, back one item and the name copied |
+- **One pointer for two lookups.** `ScenePress` and `SceneBackKey`
   each find two named values (an inline lookup with a result variable
   and a `break`), mark them used and store into them; with one `int *p`
   reused for both they matched, with two pointers the second stayed live
@@ -101,14 +101,14 @@ saved registers over its loop; the other functions don't change).
   signed (`lb`); declaring the field `s8` (and casting to `char *` for
   `strcpy`/`strlen`) kept the loop's counter, where a cast at the use
   turned it into a pointer.
-- **The word after the jump table.** `func_8003D334`'s switch has a
+- **The word after the jump table.** `SceneBackKey`'s switch has a
   jump table followed by a zero word, the end of this file's `.rodata`;
   without it spelled out (`D_800B73DC`) every later datum moves by 4,
   which only the full build shows.
 
 ## Group 2d, wave 4
 
-`func_8003BF0C` (774 instructions, never written before) is now written and
+`SceneFrame` (774 instructions, never written before) is now written and
 parked at 79 off. It is the scene's frame. It first steps the current item
 and copies its light's position out to `D_800CBCA8` (when `m_150` is set).
 Then, if the current item differs from the next one or flags 4 or 8 are
@@ -140,7 +140,7 @@ What its shape needed, found so far:
   the scalars, like `h`, go where the original's are.
 - The tests of flag 1 with an `else` written as `(s->m_A94 & 1) == 0`.
   `!(s->m_A94 & 1)` gives `xori`/`beqz` where the original has
-  `andi`/`bnez`. The two `func_80039E74` calls of case 0 and case 1 are
+  `andi`/`bnez`. The two `PageRunRules` calls of case 0 and case 1 are
   one call per branch.
 - In case 0, the element's name is set in both branches of the kind test,
   so the item is loaded again after the join.
@@ -165,7 +165,7 @@ What's left:
 
 ## Group 2e, wave 4
 
-`func_8003BF0C` matches (from 79 off), with three changes:
+`SceneFrame` matches (from 79 off), with three changes:
 
 - **Case 0's hook name in a local array.** `char n[0x40]; sprintf(n, ...);
   FindHook21(s->m_5C, n, &h);` instead of the inline that returns its own
