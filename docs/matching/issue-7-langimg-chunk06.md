@@ -311,8 +311,8 @@ stores or loads with no call between them).
   statements (`k = ps->m_4B04` above `Spread06`, `dt` above `p`, `u32 t`
   declared first, `m_28` stored before `m_def`, `m_step[1]` before
   `m_shift[1]`).
-- `func_8001C4A0` (84 to 83 with three `do`s) not taken; `func_8001C8C0`,
-  `func_8001B974`: nothing better.
+- `TrackSeek` (84 to 83 with three `do`s) not taken; `TrackLinePos`,
+  `TrackPlaceBike`: nothing better.
 
 ## Group 1y: hand edits on the swept source
 

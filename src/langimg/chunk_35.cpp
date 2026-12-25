@@ -275,7 +275,7 @@ void func_80051AB0(void *s, int a, int b, int c, int d, int e);
 void func_80051AE0(void *s, Own35 *o, int a);
 void func_80054744(Own35 *o, void *s, int t, int i, int a, int c, int d);
 void func_800627B8(Bike35 *b);
-int func_8001B76C(Cam35 *c);
+int TrackHasGates(Cam35 *c);
 int func_80062CF4(Bike35 *a, Bike35 *b, Cam35 *c, int n);
 void func_800627C0(Bike35 *b, int i);
 void func_800736BC(Group35 *g, Bike35 *b);
@@ -673,7 +673,7 @@ void func_80058070(Own35 *o) {
                     Body35 *p = a->m_30;
                     Body35 *q = b->m_30;
 
-                    if (!func_8001B76C(o->m_3EC) || func_80062CF4(a, b, o->m_3EC, 5)) {
+                    if (!TrackHasGates(o->m_3EC) || func_80062CF4(a, b, o->m_3EC, 5)) {
                         int d = func_80057FC4(&p->m_64, &q->m_64);
 
                         if (d < 0x1000) {
@@ -980,7 +980,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_800583BC);
 
 extern "C" {
 extern s8 D_800C5E09;
-void func_8001B84C(Cam35 *c, Own35 *o);
+void TrackUpdate(Cam35 *c, Own35 *o);
 void func_80062440(Bike35 *b);
 void func_8005E3A4(Own35 *o, Bike35 *b);
 int func_800593CC(Own35 *o, int i, Bike35 *b);
@@ -1003,7 +1003,7 @@ int func_800589B0(Own35 *o) {
     int pl = o->m_378->m_1E24;
 
     SPAD_STACK(0x1F8003F8);
-    func_8001B84C(o->m_3EC, o);
+    TrackUpdate(o->m_3EC, o);
     SPAD_STACK_END();
     {
         int i;

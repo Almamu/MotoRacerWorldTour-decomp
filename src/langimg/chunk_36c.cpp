@@ -572,7 +572,7 @@ void func_8005F380(Ctl36 *c);
 void func_8004C1BC(Own36 *o, int a, int b);
 void func_8004C38C(Own36 *o);
 void func_8005BEC4(Own36 *o);
-void func_8001B778(void *a, Own36 *o);
+void TrackReset(void *a, Own36 *o);
 void func_8005B8D0(Own36 *o, Bike36 *b, int n, int k);
 void func_8005148C(Bike36 *b, void *e);
 void func_80082904(void *g, Own36 *o);
@@ -837,7 +837,7 @@ void func_8005A59C(Own36 *o) {
         o->m_378->m_1DF4 = -6000;
         func_8004C38C(o);
         func_8005BEC4(o);
-        func_8001B778(o->m_3EC, o);
+        TrackReset(o->m_3EC, o);
         {
             Run36 *r = o->m_378;
             int n;

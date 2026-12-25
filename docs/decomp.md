@@ -311,7 +311,8 @@ in the units chosen) and `keyseq.h` (the cheats' button sequences) and
 `LoadFile`) and `memcard.h` (chunks 72b-73's memory card: its events, files,
 saves, directory and slot) and `timer.h` (chunk_74's frame timer, `gTimer`,
 and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders) and `loading.h` (chunk_72's
-start-up and loading screens) and `frustum.h` (chunks 05-06's view frustum: its
+start-up and loading screens) and `race.h` (chunks 04-05's track: its gates, gate lists and racing lines, and
+the race's places on it, `RacePos`) and `frustum.h` (chunks 05-06's view frustum: its
 planes on a camera's lens, culling and ground cells, and `gFrustum`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes

@@ -56,7 +56,7 @@ follows from it:
   certain than it is. [CONTRIBUTING.md](CONTRIBUTING.md) and
   [docs/decomp.md](docs/decomp.md) are written so that a fresh agent
   session (or a person) has the context it needs.
-- **Names stay honest.** A placeholder (`func_8001B778`, `D_800C4A10`,
+- **Names stay honest.** A placeholder (`TrackReset`, `D_800C4A10`,
   `m_04`) is a valid name. Replace it only when the meaning is clear; an
   invented name is worse than a placeholder.
 - **People make the calls that matter:** what gets merged, how the

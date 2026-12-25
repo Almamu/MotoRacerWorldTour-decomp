@@ -9,30 +9,32 @@ extern "C" {
 
 // A race entry (0x568 bytes; Race::m_entries)
 struct RaceEntry;
-struct TrackSection;
+struct TrackGateList;
 
-// An entry's place on the track
+// A bike's place on the track, between two of its gates (0x6C bytes, at the
+// bike's 0x1B4; RacePosInit sets it unknown)
 struct RacePos {
     RaceEntry *m_next; // around the ring of racing entries, by distance
     RaceEntry *m_prev;
-    RaceEntry *m_last; // m_prev last frame
-    int m_0C;
-    RaceEntry *m_chain; // 0x10: the next along another chain
-    Vector3 m_n1;       // 0x14: the plane of the point behind (its heading)
-    int m_d1;           // 0x20: and its distance
-    int m_s1;           // 0x24: how far past it
-    int m_frac;         // 0x28: between the two points (4.12)
-    Vector3 m_n2;       // 0x2C: the plane of the point ahead
-    int m_d2;           // 0x38
-    int m_s2;           // 0x3C: how far before it
-    int m_sec1, m_pt1;  // 0x40: the point behind's section and index
-    int m_sec2, m_pt2;  // 0x48: the point ahead's
-    int m_50;           // the last frame's m_dist
-    int m_dist;         // 0x54: along the track
-    u8 m_58[8];
-    int m_60; // 0x60: its place (how far it is)
-    int m_64; // its place among its kind
-    int m_68; // its place found on the track
+    RaceEntry *m_lastPrev; // m_prev last frame
+    int m_ahead;           // the entry one place ahead (a RaceEntry *), or 0
+    RaceEntry *m_behind;   // 0x10: the entry one place behind, or 0
+    Vector3 m_n1;          // 0x14: the plane of the point behind (its heading)
+    int m_d1;              // 0x20: and its distance
+    int m_s1;              // 0x24: how far past it
+    int m_frac;            // 0x28: between the two points (4.12)
+    Vector3 m_n2;          // 0x2C: the plane of the point ahead
+    int m_d2;              // 0x38
+    int m_s2;              // 0x3C: how far before it
+    int m_sec1, m_pt1;     // 0x40: the point behind's section and index
+    int m_sec2, m_pt2;     // 0x48: the point ahead's
+    int m_lastDist;        // the last frame's m_dist
+    int m_dist;            // 0x54: along the track
+    int m_58;
+    int m_5C;
+    int m_place;     // 0x60: its place in the race (0 first)
+    int m_groupRank; // its place among its AI group
+    int m_placed;    // set once its gates are found
 };
 
 struct RaceEntryX {
@@ -58,11 +60,11 @@ struct RaceEntry {
         } m_bits;
     };
     u8 m_04[0xC];
-    int m_10; // its lap's progress
+    int m_10; // its lap's progress (0x1000000 a lap)
     u8 m_14[0x1C];
-    RaceEntryX *m_30;
+    RaceEntryX *m_bike;
     u8 m_34[0xC];
-    s8 m_40; // its lap
+    s8 m_lap; // its lap (-1 before the start)
     u8 m_41[0x4EF];
     int m_530; // when its neighbour last changed
     int m_534;
@@ -81,14 +83,14 @@ struct RaceSettings {
 };
 struct Race {
     int m_00; // flags
-    int m_04; // the laps
+    int m_laps;
     u8 m_08[8];
     RaceSettings *m_10;
     u8 m_14[2];
     short m_16; // the entries racing
     u8 m_18[0x14];
-    int m_2C[5]; // the entries by place
-    int m_40[5]; // the places by entry
+    int m_byPlace[5]; // the entries by place
+    int m_placeOf[5]; // the places by entry
     u8 m_54[0x294];
     RaceEntry m_entries[5];
     u8 m_1DF0[0x4C];
@@ -96,90 +98,84 @@ struct Race {
 };
 // The race's module (mr3.h)
 struct CModuleMr3;
-// The race's entries of kind 0x44 sorted by their m_474, 5 per kind
-struct RaceSort {
+// The track's gates (SDF root 28, 0x188 bytes; docs/formats/sdf.md, "Track
+// gates"): its gate lists (the lap's, then the branches), and the race's
+// places on it. Its AI entries (kind 0x44) are grouped by their m_474, 5 a
+// group. Plain names: no class is known.
+struct Track {
     int m_00;
-    u8 m_04[0x20];
-    int m_24;           // the track's sections
-    TrackSection *m_28; // and the sections
-    int m_2C;           // a lap's length
+    u8 m_04[0xC];
+    int m_10; // racing lines per gate list
+    int m_14; // lines the bikes are spread over at the start
+    u8 m_18[0xC];
+    int m_listCount;
+    TrackGateList *m_lists; // 0x28: list 0 is the lap
+    int m_lapLength;
     u8 m_30[4];
-    int m_34;
+    int m_enabled; // 0x34
     u8 m_38[0x3C];
-    RaceEntry *m_74; // the ring's first
-    int m_78;        // the highest kind index along the chain
-    int m_7C;
+    RaceEntry *m_74;   // the ring's first (the player)
+    int m_78;          // the highest AI group behind the player
+    int m_playerPlace; // 0x7C
     int m_80;
     int m_84;
     int m_88;
-    int m_kinds;            // 0x8C
-    int m_count[7];         // 0x90
-    RaceEntryX *m_by[7][5]; // 0xAC
+    int m_groupCount;           // 0x8C
+    int m_groupSize[7];         // 0x90
+    RaceEntryX *m_groups[7][5]; // 0xAC
     u8 m_138[0x48];
     int m_180;
-    int m_184; // how near a rival counts
+    int m_rivalRange; // how near a rival counts
 };
 
-// A point of a track section's line (0x14 bytes)
-struct TrackPoint {
+// A gate (0x14 bytes): a point of a gate list
+struct TrackGate {
     Vector3 m_pos;
-    int m_0C;
-    u16 m_angle; // 0x10: its heading (low 12 bits)
+    int m_dist;    // along its list
+    u16 m_heading; // 0x10: (low 12 bits)
     u8 m_12[2];
 };
 
-// A point of a lane (0x20 bytes)
-struct TrackLane {
+// A racing line's record at a gate (0x20 bytes)
+struct TrackLine {
     u8 m_00[7];
-    s8 m_width; // 0x07
+    s8 m_offset; // 0x07: across the track, from the gate
     u8 m_08[0x18];
 };
 
-// A section of track (0x14 bytes)
-struct TrackSection {
-    int m_count;         // its points
-    TrackPoint *m_pts;   // 0x04
-    TrackLane **m_lanes; // 0x08: per lane
+// A gate list (0x14 bytes)
+struct TrackGateList {
+    int m_count;         // its gates
+    TrackGate *m_gates;  // 0x04
+    TrackLine **m_lines; // 0x08: its racing lines (null-terminated)
     int m_0C;
-    int m_next; // 0x10: the point the next section starts at
+    int m_rejoin; // 0x10: the gate of list 0 it rejoins (-1 for list 0)
 };
 
-struct Track {
-    u8 m_00[0x28];
-    TrackSection *m_sections; // 0x28
-    int m_len;                // a lap's length
-};
-
-// A camera's state, initialised with 0xCDCDCDCD
-struct RaceCam {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    int m_10;
-    Vector3 m_14;
-    Vector3 m_20;
-    Vector3 m_2C;
-    Vector3 m_38;
-    Vector3 m_44;
-    int m_50;
-    int m_54;
-    int m_58;
-    int m_5C;
-    int m_60;
-    int m_64;
-    int m_68;
-};
-void func_8001B6B4(RaceSort *t, CModuleMr3 *w);
-void func_8001B778(RaceSort *t, CModuleMr3 *w);
-void func_8001CBA0(RaceSort *t, RaceEntry *e);
-void func_8001B84C(RaceSort *t, CModuleMr3 *w);
-void func_8001B974(RaceSort *t, int i, CModuleMr3 *w, int a);
-RaceEntry *func_8001CC14(RaceSort *t, CModuleMr3 *w);
-void func_8001CF34(RaceSort *t);
+// Its AI entries grouped by their m_474 (at the level's start)
+void TrackGroupAi(Track *t, CModuleMr3 *w);
+int TrackHasGates(Track *t);
+// The groups again, and the player's and rivals' state reset
+void TrackReset(Track *t, CModuleMr3 *w);
+// The race's frame: the ring linked, each racing bike placed, the groups ranked
+void TrackUpdate(Track *t, CModuleMr3 *w);
+// A bike's gates behind and ahead, its distance and the entries around its place
+void TrackPlaceBike(Track *t, int i, CModuleMr3 *w, int a);
+// The highest AI group among the AI behind an entry (along m_behind)
+void TrackGroupBehind(Track *t, RaceEntry *e);
+// The racing entries linked into a ring by distance; the one after the biggest gap
+RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w);
+// Each AI group sorted, furthest first, and ranked
+void TrackRankGroups(Track *t);
+// The point `to` along the lap from a gate (sec, pt), in a racing line: its
+// position and direction, and its gate
+void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt, int lane);
+// The point between gate pt and the next at frac, offset by the racing line
+void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir);
 extern int D_800CB42C;
-int func_8001D018(Track *t, RacePos *a, RacePos *b);
-void func_8001D07C(RaceCam *c);
+// How far b is ahead of a, within half a lap either way
+int TrackGap(Track *t, RacePos *a, RacePos *b);
+void RacePosInit(RacePos *c);
 }
 
 static inline RaceEntry *RaceGetEntry(Race *r, int i) {

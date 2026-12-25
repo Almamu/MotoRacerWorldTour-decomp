@@ -158,7 +158,7 @@ extern int D_800C849C;
 extern int D_800C8714;
 extern int D_800C8484;
 extern int D_800C8504; // each point's next, 11 per kind
-void func_8001C4A0(Trk48 *t, int a, int b, Vector3 *v, MATRIX *m, int *z, Obj48 *o, int id);
+void TrackSeek(Trk48 *t, int a, int b, Vector3 *v, MATRIX *m, int *z, Obj48 *o, int id);
 void *func_80070D98(Ent48 *e, int i);
 int func_80070CCC(void *a, Vector3 *p);
 
@@ -778,7 +778,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             pos -= tr->m_2C;
         }
         z = 0;
-        func_8001C4A0(tr, o->m_38, pos, (Vector3 *)&p, (MATRIX *)&d, &z, o, o->m_04);
+        TrackSeek(tr, o->m_38, pos, (Vector3 *)&p, (MATRIX *)&d, &z, o, o->m_04);
         o->m_38 = pos;
         switch (o->m_78) {
         case 3:
@@ -831,7 +831,7 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
             } else if (o->m_3C < 0) {
                 o->m_3C = 0;
             }
-            func_8001C4A0(tr, o->m_38, pos, (Vector3 *)&q, (MATRIX *)&s, &z, o, o->m_04 + 1);
+            TrackSeek(tr, o->m_38, pos, (Vector3 *)&q, (MATRIX *)&s, &z, o, o->m_04 + 1);
             VecSub((Vector3 *)&q, (Vector3 *)&p);
             VecMul((Vector3 *)&q, o->m_3C);
             VecShr((Vector3 *)&q, 12);
@@ -959,7 +959,7 @@ void func_80072A3C(Obj48 *o, int k, int a, int n, Obj48 **prev, Src48 *q, int c)
         if (tr->m_2C < pos) {
             pos -= tr->m_2C;
         }
-        func_8001C4A0(tr, pos, pos, &v, &m, &z, o, o->m_04);
+        TrackSeek(tr, pos, pos, &v, &m, &z, o, o->m_04);
         o->m_B0 = o->m_AC;
         o->m_AC = 0;
         VecCopyL48(&o->m_B4, &v);

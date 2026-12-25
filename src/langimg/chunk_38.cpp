@@ -271,13 +271,13 @@ void func_8006FCF8(int *a);
 void func_8006FE5C(int *a);
 void func_8006FF0C(int *a);
 void func_800505BC(Run38 *r, Arg38 *c);
-int func_8001B76C(void *c);
+int TrackHasGates(void *c);
 void func_80050A4C(Run38 *r);
 void *func_80017E10(void *a, Name38 *name, int n);
 void func_80016234(void *x, void *m, int a);
 void func_8005DB70(Own38 *o, int i);
 void func_80064AA0(Body38 *m, Own38 *o, struct Bike38 *b, int k);
-void func_8001B6B4(void *c, Own38 *o);
+void TrackGroupAi(void *c, Own38 *o);
 int func_80017FB4(void *a);
 void func_80017CF0(void *a, int b, Body38 *m);
 void func_800614C0(Own38 *o, int i);
@@ -469,7 +469,7 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
         func_8006FF0C(&D_800CB0A0);
     }
     func_800505BC(o->m_378, c);
-    if (!func_8001B76C(o->m_3EC)) {
+    if (!TrackHasGates(o->m_3EC)) {
         Bike38 *b = o->m_378->m_2E8;
 
         for (i = 0; i < 5; i++, b++) {
@@ -544,7 +544,7 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
     if (o->m_378->m_1F58) {
         func_80064AA0(o->m_378->m_1F58, o, o->m_378->m_1F58->m_54, 0);
     }
-    func_8001B6B4(o->m_3EC, o);
+    TrackGroupAi(o->m_3EC, o);
     o->m_344 = func_80017FB4(o->m_74);
     for (i = 0; i < 5; i++) {
         Body38 *m = o->m_378->m_2E8[i].m_30;

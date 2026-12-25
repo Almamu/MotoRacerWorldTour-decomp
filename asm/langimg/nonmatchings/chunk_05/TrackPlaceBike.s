@@ -1,6 +1,6 @@
-nonmatching func_8001B974, 0xB2C
+nonmatching TrackPlaceBike, 0xB2C
 
-glabel func_8001B974
+glabel TrackPlaceBike
     /* A184 8001B974 90FFBD27 */  addiu      $sp, $sp, -0x70
     /* A188 8001B978 6C00BFAF */  sw         $ra, 0x6C($sp)
     /* A18C 8001B97C 6800BEAF */  sw         $fp, 0x68($sp)
@@ -480,7 +480,7 @@ glabel func_8001B974
     /* A880 8001C070 14005010 */  beq        $v0, $s0, .L8001C0C4
     /* A884 8001C074 21204001 */   addu      $a0, $t2, $zero
     /* A888 8001C078 21282002 */  addu       $a1, $s1, $zero
-    /* A88C 8001C07C 0674000C */  jal        func_8001D018
+    /* A88C 8001C07C 0674000C */  jal        TrackGap
     /* A890 8001C080 B401C624 */   addiu     $a2, $a2, 0x1B4
     /* A894 8001C084 7000A98F */  lw         $t1, 0x70($sp)
     /* A898 8001C088 00000000 */  nop
@@ -527,7 +527,7 @@ glabel func_8001B974
     /* A930 8001C120 880042AD */   sw        $v0, 0x88($t2)
   .L8001C124:
     /* A934 8001C124 7000A48F */  lw         $a0, 0x70($sp)
-    /* A938 8001C128 DB6D000C */  jal        func_8001B76C
+    /* A938 8001C128 DB6D000C */  jal        TrackHasGates
     /* A93C 8001C12C 00000000 */   nop
     /* A940 8001C130 C4004010 */  beqz       $v0, .L8001C444
     /* A944 8001C134 FFFF0924 */   addiu     $t1, $zero, -0x1
@@ -731,7 +731,7 @@ glabel func_8001B974
     /* AC40 8001C430 380022AE */  sw         $v0, 0x38($s1)
     /* AC44 8001C434 680023AE */  sw         $v1, 0x68($s1)
     /* AC48 8001C438 7C00A78F */  lw         $a3, 0x7C($sp)
-    /* AC4C 8001C43C 5D6E000C */  jal        func_8001B974
+    /* AC4C 8001C43C 5D6E000C */  jal        TrackPlaceBike
     /* AC50 8001C440 00000000 */   nop
   .L8001C444:
     /* AC54 8001C444 7C00AA8F */  lw         $t2, 0x7C($sp)
@@ -758,4 +758,4 @@ glabel func_8001B974
     /* ACA4 8001C494 4800B08F */  lw         $s0, 0x48($sp)
     /* ACA8 8001C498 0800E003 */  jr         $ra
     /* ACAC 8001C49C 7000BD27 */   addiu     $sp, $sp, 0x70
-endlabel func_8001B974
+endlabel TrackPlaceBike

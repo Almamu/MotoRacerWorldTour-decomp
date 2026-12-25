@@ -269,7 +269,7 @@ void func_800634BC(Body37 *s, Grid37 *g);
 int func_8001A6AC(Grid37 *g, Vec37 *v, int a, int b);
 void func_80061250(Bike37 *b);
 void func_8006F858(int n, Bike37 *b);
-void func_8001B974(int a, int n, Own37 *o, int b);
+void TrackPlaceBike(int a, int n, Own37 *o, int b);
 Ent37 *func_8007142C(u8 *l, int i);
 void *func_80070D98(Ent37 *e, int i);
 int func_80071464(u8 *l, short *i, short *j, Vec37 *pos, u8 *a, int b, int c, int d, void *e);
@@ -469,7 +469,7 @@ void func_8005B8D0(Own37 *o, Bike37 *b, int n, int k) {
     }
     func_80061250(b);
     func_8006F858(n, b);
-    func_8001B974(o->m_3EC, n, o, 1);
+    TrackPlaceBike(o->m_3EC, n, o, 1);
 }
 
 void func_8005BB44(Own37 *o, Bike37 *b, int n, int k) {

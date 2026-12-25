@@ -109,7 +109,6 @@ void func_8001B15C(Grid *g, Vector3 *v, Vector3 *out, Vector3 *n);
 int func_8001AD78(void *self, int a, int b);
 int func_8001AF3C(Grid *g, Vector3 *v, SVECTOR *c);
 void func_8001AFB0(Grid *g, SVECTOR *c, Vector3 *v);
-int func_8001B76C(Grid *g);
 void func_8001AD9C(void *self, int t, SVECTOR *a, SVECTOR *b, SVECTOR *out);
 int func_8001ACE4(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d);
 int func_8001AE40(void *self, int *plane, SVECTOR *a, SVECTOR *b, SVECTOR *out);
@@ -126,8 +125,6 @@ struct Hist04 {
 };
 int func_8001B350(Walk04 *t, Vector3 *v);
 void *memset(void *p, int c, unsigned n);
-
-void func_8001B6B4(RaceSort *t, CModuleMr3 *w);
 }
 
 /* A sequence's frame: each entry's linked object applied
@@ -1141,30 +1138,31 @@ out:
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_04", func_8001B350);
 #endif
 
-/* Sorts the race's entries of kind 0x44 by their m_474. */
-void func_8001B6B4(RaceSort *t, CModuleMr3 *w) {
+/* The track's AI entries (kind 0x44) grouped by their m_474. */
+void TrackGroupAi(Track *t, CModuleMr3 *w) {
     Race *r;
     int i;
     int j;
 
     t->m_00 = 0;
     for (i = 0; i < 7; i++) {
-        t->m_count[i] = 0;
+        t->m_groupSize[i] = 0;
     }
     r = w->m_race;
     for (j = 0; j < 5; j++) {
         RaceEntry *e = RaceGetEntry(r, j);
 
         if ((e->m_flags & 0x7E) == 0x44) {
-            RaceEntryX *x = e->m_30;
+            RaceEntryX *x = e->m_bike;
             int k = x->m_474;
 
-            t->m_by[k][t->m_count[k]] = x;
-            t->m_count[k]++;
+            t->m_groups[k][t->m_groupSize[k]] = x;
+            t->m_groupSize[k]++;
         }
     }
 }
 
-int func_8001B76C(Grid *g) {
-    return g->m_28 != 0;
+/* Whether the track has its gates. */
+int TrackHasGates(Track *t) {
+    return t->m_lists != 0;
 }

@@ -375,7 +375,7 @@ struct Game42 {
     Trk42 *m_3EC;
 };
 
-int func_8001B76C(Trk42 *t);
+int TrackHasGates(Trk42 *t);
 void func_80065954(Model42 *m, Game42 *g);
 }
 
@@ -423,7 +423,7 @@ void func_80065954(Model42 *m, Game42 *g) {
     do {
         Trk42 *t = g->m_3EC;
 
-        if (func_8001B76C(t)) {
+        if (TrackHasGates(t)) {
             VecCopyL42(&m->m_2F0, &m->m_2E4);
             if (m->m_278 > 0) {
                 int p2 = m->m_200;
@@ -651,7 +651,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
     do {
         Trk42 *t = g->m_3EC;
 
-        if (func_8001B76C(t)) {
+        if (TrackHasGates(t)) {
             Vector3 a, b, c;
 
             a = m->m_404;

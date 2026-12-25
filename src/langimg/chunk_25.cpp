@@ -478,7 +478,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
 
             e->m_04f.m_flags &= ~2;
             if (!D_800D5F6C) {
-                int k = o->m_138->m_race->m_04 - 1;
+                int k = o->m_138->m_race->m_laps - 1;
                 u32 best = -1;
 
                 for (; k >= 0; k--) {
