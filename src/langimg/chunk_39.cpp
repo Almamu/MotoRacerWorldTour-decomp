@@ -4,6 +4,7 @@
 #include "langimg/screen.h"
 #include "langimg/timer.h"
 #include "langimg/seq.h"
+#include "langimg/mr3.h"
 
 /* Entries of 0x330 bytes and their flags (docs/matching/issue-40-langimg-chunk39.md) */
 
@@ -50,56 +51,30 @@ struct Ent39 {
     Combo39 m_1AC[24];
     u8 m_32C[4];
 };
-struct Sub39 {
-    u8 m_00[0x130];
-    int m_130; // the open menu, -1 when none
-    u8 m_134[0x1C];
-    int m_150;
-    u8 m_154[0x1C];
-    int m_170;
-};
-// A list of choices: its kind in the top 5 bits, then the choices
-struct Sel39b {
-    int m_00;
-    int m_04[7];
-};
+// A vtable's entry as chunk_39 calls it, with an argument (module.h's ModuleVtEntry)
 struct VtEntry39 {
     short m_delta;
     short m_index;
     void (*m_func)(void *self, int a);
 };
-#define VCALL39(o, i, a) (o)->m_68[i].m_func((char *)(o) + (o)->m_68[i].m_delta, a)
-// A lap's counter (the race's 0x43C)
+#define VCALL39(o, i, a) VT39(o)[i].m_func((char *)(o) + VT39(o)[i].m_delta, a)
+#define VT39(o) ((VtEntry39 *)(o)->m_vtable)
+// A lap's counter (the module's m_43C)
 struct Lap39 {
     u8 m_00[0x15C];
     int m_15C;
 };
-struct Own39 {
-    u8 m_00[0x18];
-    int m_18;
-    u8 m_1C[0x4C];
-    VtEntry39 *m_68;
-    u8 m_6C[0x4C];
-    Sub39 *m_B8;
-    u8 m_BC[8];
-    int m_C4;
-    u8 m_C8[0x228];
-    Ent39 *m_2F0;
-    u8 m_2F4[0x10];
-    int m_304;
-    u8 m_308[0x70];
-    struct Run39 *m_378;
-    u8 m_37C[0x70];
-    int m_3EC;
-    u8 m_3F0[4];
-    int m_3F4;
-    u8 m_3F8[0x44];
-    Lap39 *m_43C[2];
-    u8 m_444[0x20];
-    Cobjet **m_464;
-    u8 m_468[0x30];
-    Sel39b *m_498;
+// What an entry's m_2C points at, as chunk_39 reads it (chunk_41's Mode41)
+struct Mode39 {
+    u8 m_00[0x3EC];
+    int m_3EC; // the game mode
 };
+// The module's lists, as chunk_39 reads them (mr3.h leaves them untyped), and the race's
+// entries as chunk_39's Obj39s (race.h's RaceEntry, until their fields merge: an entry holds an
+// AnimTrackPlayer at 0x360, and race.h can't include anim.h)
+#define ENTS39(o) ((Ent39 *)(o)->m_2F0)
+#define CHARS39(o) ((Cobjet **)(o)->m_464)
+#define ENTRIES39(r) ((Obj39 *)(r)->m_entries)
 struct Vec39 {
     int x;
     int y;
@@ -169,7 +144,7 @@ struct Obj39 {
         } m_00f;
     };
     Ent39 *m_28;
-    struct Own39 *m_2C;
+    struct Mode39 *m_2C;
     Def39 *m_30;
     u8 m_34[0xF];
     s8 m_43;
@@ -220,13 +195,6 @@ struct Obj39 {
     int m_538;
     u8 m_53C[0x2C];
 };
-struct Run39 {
-    int m_00;
-    u8 m_04[0x2E4];
-    struct Obj39 m_2E8[5];
-    u8 m_1DF0[0x18];
-    int m_1E08; // the race's kind
-};
 // A pad's buttons, now and before
 struct Pad39 {
     int m_00;
@@ -267,53 +235,52 @@ void func_80061284(Obj39 *o);
 void func_8005F464(Ent39 *e);
 void func_8005F480(Ent39 *e, int bits, int st);
 Rec39 *func_8005F4A4(Ent39 *e, int key);
-void func_800600B8(int *st, Own39 *o, int *i);
-void func_80060134(int *st, Own39 *o, int *i);
-void func_800601B0(int *st, Own39 *o, int *i);
-void func_8006022C(int *st, Own39 *o, int *i);
-void func_8005FEB0(int *st, Own39 *o, int *i);
-void func_8005FF34(int *st, Own39 *o, int *i);
-void func_8005FFB8(int *st, Own39 *o, int *i);
-void func_80060038(int *st, Own39 *o, int *i);
-void func_8005FB98(int *st, Own39 *o, int *i);
-void func_8005FC40(int *st, Own39 *o, int *i);
-void func_80060298(int *st, Own39 *o, int *i);
-void func_800605A4(int *st, Own39 *o, int *i);
-void func_80060410(int *st, Own39 *o, int *i);
-void func_800608A8(int *st, Own39 *o, int *i);
-void func_8004C430(Own39 *o, int i);
+void func_800600B8(int *st, CModuleMr3 *o, int *i);
+void func_80060134(int *st, CModuleMr3 *o, int *i);
+void func_800601B0(int *st, CModuleMr3 *o, int *i);
+void func_8006022C(int *st, CModuleMr3 *o, int *i);
+void func_8005FEB0(int *st, CModuleMr3 *o, int *i);
+void func_8005FF34(int *st, CModuleMr3 *o, int *i);
+void func_8005FFB8(int *st, CModuleMr3 *o, int *i);
+void func_80060038(int *st, CModuleMr3 *o, int *i);
+void func_8005FB98(int *st, CModuleMr3 *o, int *i);
+void func_8005FC40(int *st, CModuleMr3 *o, int *i);
+void func_80060298(int *st, CModuleMr3 *o, int *i);
+void func_800605A4(int *st, CModuleMr3 *o, int *i);
+void func_80060410(int *st, CModuleMr3 *o, int *i);
+void func_800608A8(int *st, CModuleMr3 *o, int *i);
+void func_8004C430(CModuleMr3 *o, int i);
 void func_8005F380(Ent39 *e);
-void func_80060668(int *st, Own39 *o, int *i);
+void func_80060668(int *st, CModuleMr3 *o, int *i);
 // The button sequences (u16 [][9], 0-terminated), declared small: one la each time
 extern int D_800C6FD8_s asm("D_800C6FD8");
-void func_80073E54(int a, Obj39 *b, int c);
+void func_80073E54(int a, Obj39 *b, Track *c);
 void func_80033D4C(void *a, Obj39 *b);
 void func_80022BA8(int *p);
 void func_80081F28(void *c, Vec39 *v);
-void func_80060340(int *st, Own39 *o, int *i);
-void func_800604D0(int *st, Own39 *o, int *i);
+void func_80060340(int *st, CModuleMr3 *o, int *i);
+void func_800604D0(int *st, CModuleMr3 *o, int *i);
 void func_8005FAB8(Ent39 *e, Pad39 *p);
 void func_8005F514(Ent39 *e, int key, int st);
 void func_8006139C(Anim39 *a, int f);
 extern int D_800D5F6C;
-void func_80048CFC(Own39 *o);
+void func_80048CFC(CModuleMr3 *o);
 void func_8005F638(Ent39 *e);
-void func_8005FCE8(Pad39 *p, Own39 *o, int *i);
+void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i);
 extern char D_800C718C[]; // "PauseTwoPlayers"
 extern char D_800C719C[]; // "PauseWithRestart"
 extern char D_800C71B0[]; // "PauseRetire"
 extern int D_800D5FC8;
 extern int gGameMode;
 extern int D_800CB410;
-void func_8005663C(Own39 *o);
-void func_80042FC0(Sub39 *m, char *name, int a, int b);
-void func_80040034(Sub39 *m, int a);
+void func_8005663C(CModuleMr3 *o);
+void func_80042FC0(CModuleGameMenu *m, char *name, int a, int b);
+void func_80040034(CModuleGameMenu *m, int a);
 void func_80060650(void);
 void func_80060658(void);
 void func_80060660(void);
 int func_8006095C(int *a, int *b);
 void func_80061250(Obj39 *o);
-extern Own39 *gRace;
 extern void *D_800C8A00;
 extern void *gHud;
 extern int D_800C7570;
@@ -577,9 +544,9 @@ void func_8005FAB8(Ent39 *e, Pad39 *p) {
     }
 }
 
-void func_8005FB98(int *st, Own39 *o, int *i) {
+void func_8005FB98(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_08 = 0;
@@ -599,9 +566,9 @@ void func_8005FB98(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_8005FC40(int *st, Own39 *o, int *i) {
+void func_8005FC40(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_08 = 0;
@@ -622,7 +589,7 @@ void func_8005FC40(int *st, Own39 *o, int *i) {
 }
 
 /* The frame's input: the analogue values past 85 as directions, then the pad's buttons. */
-void func_8005FCE8(Pad39 *p, Own39 *o, int *i) {
+void func_8005FCE8(Pad39 *p, CModuleMr3 *o, int *i) {
     Ent39 *e;
 
     if (D_800D5F6C && p->m_08) {
@@ -631,7 +598,7 @@ void func_8005FCE8(Pad39 *p, Own39 *o, int *i) {
         VCALL39(o, 23, 0);
         VCALL39(o, 22, 0);
     }
-    e = &o->m_2F0[*i];
+    e = &ENTS39(o)[*i];
     if (!o->m_304) {
         Pad39 t;
 
@@ -665,9 +632,9 @@ void func_8005FCE8(Pad39 *p, Own39 *o, int *i) {
     }
 }
 
-void func_8005FEB0(int *st, Own39 *o, int *i) {
+void func_8005FEB0(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -683,9 +650,9 @@ void func_8005FEB0(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_8005FF34(int *st, Own39 *o, int *i) {
+void func_8005FF34(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -701,9 +668,9 @@ void func_8005FF34(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_8005FFB8(int *st, Own39 *o, int *i) {
+void func_8005FFB8(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_09 = 0;
@@ -717,9 +684,9 @@ void func_8005FFB8(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_80060038(int *st, Own39 *o, int *i) {
+void func_80060038(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         e->m_09 = 0;
@@ -733,9 +700,9 @@ void func_80060038(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_800600B8(int *st, Own39 *o, int *i) {
+void func_800600B8(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -748,9 +715,9 @@ void func_800600B8(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_80060134(int *st, Own39 *o, int *i) {
+void func_80060134(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -763,9 +730,9 @@ void func_80060134(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_800601B0(int *st, Own39 *o, int *i) {
+void func_800601B0(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         if (v == 0xFF) {
@@ -778,9 +745,9 @@ void func_800601B0(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_8006022C(int *st, Own39 *o, int *i) {
+void func_8006022C(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int v = *st;
 
         func_8005F480(e, 0x2000, v);
@@ -788,32 +755,32 @@ void func_8006022C(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_80060298(int *st, Own39 *o, int *i) {
+void func_80060298(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int k = *i;
         int v = *st;
 
-        func_8005F480(&o->m_2F0[k], 0x1000, v);
-        if (!o->m_304 && (u32)(o->m_378->m_1E08 - 2) < 2 && v == 0xFF) {
+        func_8005F480(&ENTS39(o)[k], 0x1000, v);
+        if (!o->m_304 && (u32)(o->m_race->m_1E08 - 2) < 2 && v == 0xFF) {
             func_8004C430(o, k);
         }
     }
 }
 
-void func_80060340(int *st, Own39 *o, int *i) {
+void func_80060340(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int k = *i;
-        Ent39 *e = &o->m_2F0[k];
+        Ent39 *e = &ENTS39(o)[k];
         int v = *st;
 
         func_8005F480(e, 0x100, v);
         e->m_0E = v != 0;
         if (v == 0xFF) {
-            Run39 *r = o->m_378;
+            Race *r = o->m_race;
             Obj39 *b = 0;
 
             if (k >= 0) {
-                b = &r->m_2E8[k];
+                b = &ENTRIES39(r)[k];
             }
             b->m_324 = 1;
             func_80073E54(o->m_3F4, b, o->m_3EC);
@@ -821,9 +788,9 @@ void func_80060340(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_80060410(int *st, Own39 *o, int *i) {
+void func_80060410(int *st, CModuleMr3 *o, int *i) {
     if (o) {
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         int x = *st;
 
         e->m_08 = 1;
@@ -840,10 +807,10 @@ void func_80060410(int *st, Own39 *o, int *i) {
     }
 }
 
-void func_800604D0(int *st, Own39 *o, int *i) {
+void func_800604D0(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int x = *st;
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         u16 f = e->m_02 & ~3;
 
         e->m_02 = f;
@@ -865,10 +832,10 @@ void func_800604D0(int *st, Own39 *o, int *i) {
 }
 
 /* A value from -98 to 98 scaled to a byte; past 21 either way, a direction's bit. */
-void func_800605A4(int *st, Own39 *o, int *i) {
+void func_800605A4(int *st, CModuleMr3 *o, int *i) {
     if (o) {
         int x = *st;
-        Ent39 *e = &o->m_2F0[*i];
+        Ent39 *e = &ENTS39(o)[*i];
         u16 f = e->m_02 & ~0x300;
 
         e->m_02 = f;
@@ -894,40 +861,40 @@ void func_80060660(void) {
 }
 
 /* Start pressed: a choice made when a list is up; else the pause menu, by the race's kind. */
-void func_80060668(int *st, Own39 *o, int *i) {
+void func_80060668(int *st, CModuleMr3 *o, int *i) {
     // A workaround (the permuter): the body in a do/while (0) for the registers
     do {
         if (o && *st == 0xFF) {
-            Sub39 *m = o->m_B8;
+            CModuleGameMenu *m = o->m_B8;
             int none = m->m_130;
 
             if (none == -1) {
-                Sel39b *l;
+                Mr3Step *l;
                 int k;
 
                 if (o->m_304) {
                     m->m_150 = none;
                 }
                 l = o->m_498;
-                k = l->m_00 >> 27;
+                k = l->m_idx;
                 if ((u32)k < 7) {
-                    int c = l->m_04[k];
+                    Seq *c = l->m_seqs[k];
 
-                    if (*o->m_464) {
-                        CobjetStopAnims(*o->m_464, -1);
+                    if (*CHARS39(o)) {
+                        CobjetStopAnims(*CHARS39(o), -1);
                     }
-                    SeqResetLinks((Seq *)c, -1);
-                    o->m_498->m_00 = (o->m_498->m_00 & 0x7FFFFFF) | 0x38000000;
+                    SeqResetLinks(c, -1);
+                    o->m_498->m_idx = 7;
                     func_8005663C(o);
                 } else if (o->m_B8 && o->m_B8->m_170 <= 0) {
                     int f = 1;
 
                     if (o->m_304) {
-                        if (o->m_378->m_1E08 == 4) {
+                        if (o->m_race->m_1E08 == 4) {
                             D_800CB410 = f;
                         }
                         f = 0;
-                    } else if (o->m_378->m_00 & 0xA8) {
+                    } else if (o->m_race->m_00 & 0xA8) {
                         func_80042FC0(o->m_B8, D_800C718C, 3, 0);
                         func_80040034(o->m_B8, 2);
                     } else {
@@ -944,7 +911,7 @@ void func_80060668(int *st, Own39 *o, int *i) {
                         VCALL39(o, 22, 0);
                         VCALL39(o, 24, 0);
                         for (j = 0; j < 2; j++) {
-                            func_8005F380(&o->m_2F0[j]);
+                            func_8005F380(&ENTS39(o)[j]);
                         }
                     }
                 }
@@ -953,12 +920,12 @@ void func_80060668(int *st, Own39 *o, int *i) {
     } while (0);
 }
 
-void func_800608A8(int *st, Own39 *o, int *i) {
+void func_800608A8(int *st, CModuleMr3 *o, int *i) {
     int buf[4];
 
     if (o) {
         if (i && o->m_2F0) {
-            func_8005F380(&o->m_2F0[*i]);
+            func_8005F380(&ENTS39(o)[*i]);
         }
         if (*st == 0) {
             memset(buf, 0, sizeof(buf));
@@ -1127,7 +1094,7 @@ void func_80060980(Obj39 *o, u8 *p) {
                         TrackStart(&o->m_360, (AnimTrack *)o->m_3E0[o->m_3DD], now, (int)o->m_3C4);
                         o->m_326 = 1;
                         o->m_3D1 = 0;
-                        gRace->m_43C[o->m_43]->m_15C = 1;
+                        ((Lap39 *)gRace->m_43C[o->m_43])->m_15C = 1;
                     }
                 }
             }
@@ -1145,8 +1112,9 @@ void func_80060980(Obj39 *o, u8 *p) {
             if (o->m_3E4) {
                 o->m_3E4->m_04 = 1;
             }
-            id = gRace->m_C4;
-            f = ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, gRace->m_18)->m_screens, id);
+            id = gRace->m_C4[0];
+            f = ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, gRace->m_display)->m_screens,
+                              id);
             sprintf(buf, D_800C7638, t->m_00, t->m_04);
             {
                 int fx = f->m_cx;
