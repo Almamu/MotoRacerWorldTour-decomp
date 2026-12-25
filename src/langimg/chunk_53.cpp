@@ -764,21 +764,16 @@ void func_8007BFB0(Obj53 *o) {
 // The scratchpad's matrix: the camera's view times a model's
 #define SCRATCH_MAT53 ((MATRIX *)0x1F8003E0)
 
-#ifdef NON_MATCHING
-// 22 off, 20 aligned since group 4ab, no `do`s: `long *` pointers to the two translations, the
-// x loads folded into e+20 and the camera+0x74 as the original, the loads in the order a
-// sweep of the statements found. Left: e and the camera swapped in $s0/$s1 (local alloc
-// takes the camera first: e lives from the prologue, 28 insns to its 11), the camera's
-// pointer in a temporary, and the tail's two scratchpad bases.
-// 30 off, 20 aligned in group 4z: two `do`s and the scaled branch reading through `sm` (41 before).
-// 44 off (41 aligned; 70 before). The rotation is set through $v0/$v1 from the scratchpad's
-// address built twice ($t2, $t1), each `lw` an asm of its own with the address as a constant
-// operand: reload loads the constant for each and reuses its register for the next (one asm
-// with the address as its operand, or the words read in C, keep $s2 or fold the address into the
-// loads). Left: the camera and the matrix argument in swapped saved registers (the original
-// moves both pointers on to their translations), and the reload registers one along ($t3/$t2
-// for $t2/$t1), the fourth load through the other one.
+// Matched in group 3ai by porting chunk_40's/chunk_64's eye-relative translation (VecSub40,
+// VecSub64): pointer locals to the two translations and the six loads first, written out in
+// the block (through an inline taking &d, &d stays in a register). The rotation from the
+// scratchpad: each `lw` an asm of its own with the address as a constant operand (reload
+// builds the address afresh per asm, alternating $t2/$t1), the words at 8 and 12 in one asm
+// (one register for both). The asm stands in for a macro of the original; the C forms (one
+// asm for all five, or the words read in C) keep $s2 or fold the address into the loads.
 #define LW53(r, o, p) __asm__ volatile("lw $" #r ", " #o "(%0)" : : "r"(p) : "$2", "$3")
+#define LW53_2(r, o, q, k, p) \
+    __asm__ volatile("lw $" #r ", " #o "(%0)\n\tlw $" #q ", " #k "(%0)" : : "r"(p) : "$2", "$3")
 #define CTC53(r, c) __asm__ volatile("ctc2 $" #r ", $" #c)
 void func_8007C1B8(MATRIX *e, int scale) {
     Camera *c = D_800C8864;
@@ -788,18 +783,21 @@ void func_8007C1B8(MATRIX *e, int scale) {
 
     func_80098674(&c->m_view, e, sm);
     {
-        long *pa = e->t;
-        long *pb = c->m_view.t;
-        int ax, bx, ay, by, az, bz;
-        ax = pa[0];
-        by = pb[1];
-        ay = pa[1];
-        az = pa[2];
-        bx = pb[0];
-        d.x = ax - bx;
-        bz = pb[2];
-        d.y = ay - by;
-        d.z = az - bz;
+        Vec53 *mt = (Vec53 *)e->t;
+        Vec53 *et = (Vec53 *)c->m_view.t;
+        long ax = mt->x;
+        long ay = mt->y;
+        long az = mt->z;
+        long bx = et->x;
+        long by = et->y;
+        long bz = et->z;
+
+        ax -= bx;
+        ay -= by;
+        az -= bz;
+        d.x = ax;
+        d.y = ay;
+        d.z = az;
     }
     func_8009887C((long *)&d, SCRATCH_MAT53->t);
     if (scale == 0x80000) {
@@ -815,17 +813,13 @@ void func_8007C1B8(MATRIX *e, int scale) {
     LW53(3, 4, SCRATCH_MAT53);
     CTC53(2, 0);
     CTC53(3, 1);
-    LW53(2, 8, SCRATCH_MAT53);
-    LW53(3, 12, SCRATCH_MAT53);
+    LW53_2(2, 8, 3, 12, SCRATCH_MAT53);
     CTC53(2, 2);
     LW53(2, 16, SCRATCH_MAT53);
     CTC53(3, 3);
     CTC53(2, 4);
     GTE_SET_TRANS(x, y, z);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_53", func_8007C1B8);
-#endif
 
 void func_8007C354(int *model, MATRIX *e) {
     Obj53 *o = (Obj53 *)model;

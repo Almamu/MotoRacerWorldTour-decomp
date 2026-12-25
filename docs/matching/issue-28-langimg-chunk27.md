@@ -66,7 +66,7 @@ global (`D_800C5868`).
 | `func_80048CFC` | matches | the race's mode checked |
 | `func_80048DD0` | matches | the destructor |
 | `func_80048EC4` | matches | the racers given their tiles' slots |
-| `func_8004911C` | parked | the race set up on its stage: spills and a sum's order |
+| `func_8004911C` | matches (chunk_27b) | the race set up on its stage |
 
 ## Second pass
 
@@ -487,3 +487,19 @@ through a pointer and the second read directly 18.
 before the block, then passed as `c`. By our count that is worse (10
 aligned), and so is the same thing written without the block (10). `c`
 declared before `b` is 14.
+
+## Group 3ai: the cut at func_8004911C
+
+A flag re-sweep of the parked functions (each with `-mno-split-addresses`,
+the gcse and CSE flags and `-fmove-all-movables` toggled) found
+`func_8004911C` (19 aligned) matching as it was with unsplit addresses: the
+original loads `&D_800CA7D8` as one `la`, where split addresses schedule
+the `lui` apart from its `addiu`. On the whole chunk the flag changes one
+matched function, `func_800481E0`, whose `%lo(D_800C5BB8)` sits in a
+`jal`'s delay slot (split addresses). So the two come from code built
+differently, and chunk_27 is cut at `func_8004911C` into chunk_27b
+(`-mno-split-addresses -fmove-all-movables`), as chunk_54 was for
+`func_8007F000`. The functions between `func_800481E0` and `func_8004911C`
+build the same either way, so the cut could lie anywhere in that range; it
+sits at the function that needs it. The chunk's types moved to
+`include/langimg/chunk27.h`, shared by both files.
