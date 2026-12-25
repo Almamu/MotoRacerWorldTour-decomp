@@ -40,7 +40,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `func_80095F84` | matches | a view's projection set (third pass) |
 | `func_800960D0` | matches | the sub-object made and called (group 5, wave 3) |
 | `func_800961A0` to `func_80096240` | match | a virtual call, a rate, a lookup by id |
-| `func_80096290` | parked | a pack loaded: the scheduler's order at the top (2 aligned) |
+| `func_80096290` | parked | a pack loaded: the scheduler's order at the top (3 aligned) |
 | `func_800963BC` | matches | the pack freed |
 | `func_800963E8` | matches | the disc's sector 16 kept, the path reset (third pass) |
 | `func_80096508` to `func_8009662C` | match | the CD's shell, sectors read, retried |
@@ -349,3 +349,32 @@ Workarounds in matched functions:
   `do` (16 at best: the committed assignment needs the barrier). Every
   assignment again without the barrier (79,117 for one `h[1]`
   placement) is too many for `-j1`; group 2af's best plain one was 4.
+
+## Group 2ah, wave 4
+
+- `func_80096290` from 2 aligned (with the impossible `do { } while (0)`)
+  to 3 aligned plain (10 by position): a pruned search instead of the
+  79,117-assignment sweep. Best-first: from the committed form and group
+  2af's two keeps, all without the `do` (18 aligned each), expand the best
+  state not yet expanded by every one-step change (one value moved into
+  another live-compatible variable or a fresh one; one of the top's
+  statements moved to another place its uses allow; the data's pointer
+  inline in its store or not), queue the changes no worse than their
+  parent, repeat. 2500 compiles reached 3 (from 4 after 23 compiles, a
+  long plateau, 3 at compile 2036); 500 more from there with one aligned
+  of slack found nothing. The kept form has every register as the
+  original: the entries' pointer set first and stored right after the
+  buffer's store, the size read after the count's store, the size's copy
+  in its own variable and the result back in the entries' variable.
+  Left: `DrawSync`'s `$a0 = 0` comes after the entries' pointer, not
+  first, and the entries' store and the size's read are scheduled above
+  the count's load (the original: count, size, `h[1]`, then the entries'
+  store). Committed for the honest base, although it counts one more.
+- Sibling ranking (C-side Jaccard and opcode ratio, against every matched
+  function of both executables and every parked one): the best whole
+  scores are `func_8009593C` 0.51 C-side against `func_80095684` (same
+  chunk, but 0.26 by opcodes), `func_80098BD8` 0.41 by opcodes against
+  chunk_67's `func_800989DC` (a quaternion rotating a vector, written as
+  whole expressions), `func_8009B9B4` 0.43 against parked
+  `func_80084720`, `func_8009E3C0` 0.40, `func_8009A0B0` 0.40,
+  `func_800A3A44` 0.37. No mirror (a real one is ~0.95); nothing ported.

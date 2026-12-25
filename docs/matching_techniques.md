@@ -4262,6 +4262,20 @@ right after the first call, above the count's load the barrier falls on
 sweeps have to be redone without it (the committed assignment is 16
 aligned plain). Read the dump before sweeping around a `do`.
 
+**A pruned search when the assignments are too many to sweep.** For a
+space of tens of thousands of variable assignments and statement
+placements, a best-first search finds the good corner with a few thousand
+compiles: keep a queue of evaluated forms ordered by (aligned, by
+position), expand the best one not yet expanded by every one-step change
+(one value into another variable whose values are dead by then, or a
+fresh one; one statement moved to another place its uses allow), queue
+each change no worse than its parent, and cache the scores by the
+canonical form (variables relabelled in a fixed value order, so equal
+forms compile once). chunk_66's `func_80096290` went from 18 aligned plain
+to 3 in 2500 compiles (the full sweep was 79,117 for one placement), with
+every register as the original's. The plateaus are long: most of the
+budget went to forms tied at 4 before one reached 3.
+
 **A counter's store in a branch's delay slot: set it before the test.**
 The delay slot of `if (!nf) continue;` holds `sw $zero, j` in the
 original: reorg fills a slot from the insns before the branch (a store

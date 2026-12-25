@@ -1028,10 +1028,10 @@ Ent66 *func_80096240(int id) {
 
 #ifdef NON_MATCHING
 /* The scheduler's order at the top: every register as the original, but
- * DrawSync's 0, the entries' pointer, the buffer's store and the count's
- * read in another order, and the size read after the count's multiply
- * starts (6 off by position, 2 aligned; from a sweep of every assignment
- * of the values to variables, see the write-up) */
+ * DrawSync's 0 set later, the entries' pointer and its store before the
+ * count's read, and the size read before the count's store (10 off by
+ * position, 3 aligned; from a pruned search of the values' variables and
+ * the statements' places, see the write-up) */
 /* A pack loaded: its entries, an image sent to VRAM, the rest freed; the
  * PLAL entries' pointers made absolute. */
 int func_80096290(char *name) {
@@ -1043,37 +1043,39 @@ int func_80096290(char *name) {
     int i;
     int n;
     int k;
-    int r; // the entries, then the size's copy
+    int e; // the entries, then the size cut
     int m;
+    int d;
     int t;
+    int r;
     int x;
+    int m2;
 
-    r = (int)(h + 2);
-    do {
-        D_800C8D94 = h;
-    } while (0);
+    e = (int)(h + 2);
+    D_800C8D94 = h;
+    D_800CBE80 = (Ent66 *)e;
     n = h[0];
+    D_800CBE88 = n;
     /* The size cut to the image's end: size - (size - (x + 16)), which the
      * original computes. Written as one expression it folds to x + 16; with
-     * the inner size updated in place (t) and the outer a copy (r) made
-     * before, combine can't substitute the copy across t's update. */
+     * the inner size updated in place (t) and the outer a copy (r), combine
+     * can't substitute the copy across t's update. */
     t = size;
-    D_800CBE88 = n;
     k = h[1];
-    D_800CBE80 = (Ent66 *)r;
     m = n * 12;
-    D_800CBE84 = (char *)(r + m);
+    d = e + m;
+    D_800CBE84 = (char *)d;
     r = t;
     x = k + m;
     y = x + 8;
     a = (char *)h + y;
     y = x + 16;
     b = (char *)h + y;
-    m += 16;
-    k += m;
+    m2 = m + 16;
+    k += m2;
     t -= k;
-    r -= t;
-    size = r;
+    e = r - t;
+    size = e;
     DrawSync(0);
     func_800AC0B0(a, b);
     DrawSync(0);
