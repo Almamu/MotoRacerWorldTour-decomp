@@ -519,3 +519,10 @@ worse).
   count as an up-counter (`for (i = 0; i < 100; ...)`) is 20-21 aligned;
   `FEE4`'s `<< 11` in a variable changes nothing here, and a swap sweep
   finds nothing.
+
+## Group 1af: `func_8001FCC8` and `func_8001FEE4` on the permuter (unchanged)
+
+30 minutes each at `-j1`. `func_8001FCC8` (base 85): one candidate at 75,
+the Z scale's sum as `(m_14 << 11) + (m_14 << 12)` and an `unsigned long`
+cast on `XY`'s mask: 10 to 11 aligned by try_func (the cast alone, or as
+`0xFFFFu`, changes nothing). `func_8001FEE4` (base 90): nothing better.
