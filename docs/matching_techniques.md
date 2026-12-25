@@ -5101,6 +5101,17 @@ pin it, while ours drifts (or a store drifts above it). chunk_57's `func_8008388
 (`D_800CBD5C`, a pointer, loaded before the HUD's first store in the
 original: 32 to 26 aligned).
 
+**A permuter's copy (`t = x; ... use t`): look for a variable used twice.**
+When the permuter wins with a fresh copy of a block-local value, what the
+copy changes is often only that the value now lives in a pseudo set in two
+places: global, not local, so it leaves local alloc's ranking and the
+other locals move. The original's reason is usually one variable for two
+things. chunk_63's `func_8008F368` (group 4al): `k2 = sh; sc = 0x1000 <<
+k2;` (13 to 10 aligned) is the model's shift kept in the variable that
+later holds the clamped quotient (`sh = 0x7FFF000 / (sz + r); if (k < sh)
+sh = k;`), the same 10 with no copy: the scratchpad's base then takes the
+original's `$a1`.
+
 ### Saved register order
 
 - **A result set inside the loop.** A result stored once after a search
