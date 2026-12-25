@@ -15,9 +15,9 @@ glabel func_80046F2C
     /* 35768 80046F58 1803B2AF */  sw         $s2, 0x318($sp)
     /* 3576C 80046F5C 1403B1AF */  sw         $s1, 0x314($sp)
     /* 35770 80046F60 0000058E */  lw         $a1, 0x0($s0)
-    /* 35774 80046F64 0D80043C */  lui        $a0, %hi(D_800CBC94)
-    /* 35778 80046F68 94BC8424 */  addiu      $a0, $a0, %lo(D_800CBC94)
-    /* 3577C 80046F6C F1E3010C */  jal        func_80078FC4
+    /* 35774 80046F64 0D80043C */  lui        $a0, %hi(gDisplayTable)
+    /* 35778 80046F68 94BC8424 */  addiu      $a0, $a0, %lo(gDisplayTable)
+    /* 3577C 80046F6C F1E3010C */  jal        DisplayTableGetDisplay
     /* 35780 80046F70 00000000 */   nop
     /* 35784 80046F74 21208002 */  addu       $a0, $s4, $zero
     /* 35788 80046F78 0D80013C */  lui        $at, %hi(gDisplay)

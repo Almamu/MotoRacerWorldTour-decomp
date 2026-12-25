@@ -236,12 +236,10 @@ void func_8003CD38(Scene21 *s);
 void func_8003CD88(Scene21 *s);
 void func_8003BD5C(Scene21 *s, int mode, Par21 *p);
 void func_8003B850(Scene21 *s, int state);
-extern int D_800CBC94[1];
 extern char D_800C4D8C[];
 extern int D_800C4D88;
 extern int D_800C4988;
 extern int D_800D6128;
-Display *func_80078FC4(void *a, int b);
 void func_8001D1C4(void *r, void *a);
 void func_8001D23C(void *r, int a, int b, int c, int d);
 void func_80095F84(Cam21 *c);
@@ -332,7 +330,7 @@ void func_8003B850(Scene21 *s, int state) {
     if (s->m_A94 & 0x10) {
         return;
     }
-    ot = func_80078FC4(D_800CBC94, state);
+    ot = DisplayTableGetDisplay(&gDisplayTable, state);
     if (ot) {
         Cam21 *cam = (Cam21 *)VCALL21(gDisplay, 14, s->m_08);
         View21 *v = cam->m_9C;

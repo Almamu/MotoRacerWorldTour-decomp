@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/spadstack.h"
 #include "langimg/vecmath.h"
+#include "langimg/display.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -248,14 +249,6 @@ struct Model35 {
 
 extern int D_800CAE90, D_800CB0A0; // tables, each addressed as one la
 void func_8005108C(Bike35 *b, int a);
-// The race's settings (chunk_51's)
-struct Set35 {
-    u8 m_00[0x58];
-    int m_58; // the players' mode
-};
-extern int D_800CBC94[];
-extern int D_800CBC94_s asm("D_800CBC94");
-Set35 *func_80078FC4(int *list, int s);
 void func_8006F968(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
 void func_8006DFD8(int i, Obj35 *o);
 void func_8006F88C(int i, Bike35 *b, int d);
@@ -585,7 +578,7 @@ void func_80057D14(Own35 *o, int all) {
     int n = 1;
     int i;
 
-    if ((u32)(func_80078FC4(&D_800CBC94_s, o->m_18)->m_58 - 2) < 2) {
+    if ((u32)(DisplayTableGetDisplay(&gDisplayTable, o->m_18)->m_screens.m_layout - 2) < 2) {
         n = 2;
     }
     for (i = 0; i < n; i++) {

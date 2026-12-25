@@ -160,7 +160,7 @@ int func_80087A58(Grid59 *g, int a, int b, int c, int n, int w, int h, int k, in
 int func_800960D0(Tile59 *t, int a, int n, int x);
 int func_800961EC(Tile59 *t, int a);
 void *memset(void *p, int c, unsigned int n);
-int func_80087EB0(Grid59 *g, int force, int mode, va_list ap);
+int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap);
 void func_800957C0(Tile59 *t, Tile59 *a, int b);
 void func_800957D4(Tile59 *t, Tile59 *a, int b);
 void func_800957E8(Tile59 *t, Tile59 *a, int b);
@@ -504,7 +504,7 @@ int func_80087A58(Grid59 *g, int a, int b, int c, int n, int w, int h, int k, in
  * (from the arguments: a row, two sizes). */
 #ifdef NON_MATCHING
 // The original's shape, cases in its order; left: in the two-row modes the original keeps the sizes on the stack and computes x + 8, y + 8 and w + 12 again before each row's loop, where GCC hoists them out of both loops, which shifts the saved registers (480 off).
-int func_80087EB0(Grid59 *g, int force, int mode, va_list ap) {
+int ScreenListSetLayout(Grid59 *g, int force, int mode, va_list ap) {
     int r = 0;
     int i, row, w, h;
     Tile59 *t, *prev, *first, *rowfirst;
@@ -776,7 +776,7 @@ out:
     return r;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_59", func_80087EB0);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_59", ScreenListSetLayout);
 #endif
 
 /* The tiles resized. */

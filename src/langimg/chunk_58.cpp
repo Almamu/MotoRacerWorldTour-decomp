@@ -428,7 +428,7 @@ extern "C" void func_80085900(Set58 *c, int now) {
     if (k >= 0) {
         b = &r->m_2E8[k];
     }
-    if (gDisplay->m_screens.m_28 == 2) {
+    if (gDisplay->m_screens.m_layout == 2) {
         c->m_00 = 0x80;
         c->m_02 = 0x80;
     } else if (!b->m_320) {

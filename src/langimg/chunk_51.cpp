@@ -27,15 +27,6 @@ struct VtEntry {
     int (*m_func)(void *self);
 };
 
-// Something with four halfwords at 0x0C
-struct G51 {
-    int m_00;
-    struct Display *m_04;
-    int m_08;
-    short m_0C, m_0E, m_10, m_12;
-    int m_14, m_18, m_1C;
-};
-
 // An object with a vtable at 0x34
 struct B51 {
     int m_00;
@@ -84,27 +75,10 @@ struct D51 {
     int m_14;
 };
 
-// A one-slot table
-struct Slot51 {
-    int m_a[1];
-};
-
-// Something with a pointer to a thing with a value at 4
-struct Val51 {
-    int m_00;
-    int m_04;
-};
-struct Ref51 {
-    Val51 *m_00;
-};
-
-extern int D_800CBC90;
-extern Slot51 D_800CBC94;
 extern char D_800C8824[];
 void *__builtin_new(unsigned int n);
 void __builtin_delete(void *p);
 void func_80088FD4(void *p);
-void func_80087EB0(void *p);
 void func_80088A08(void *p, int a, int b);
 void *func_80076588(void *p);
 void *func_800774B8(void *p);
@@ -176,16 +150,9 @@ void *func_80077BA0(void);
 void func_80077BC8(SVECTOR *d, Vector3 *s);
 C51 *func_80078244(C51 *o);
 int func_80078B78(void);
-int func_80078B80(void);
 int func_80078B90(void);
 int func_80078B98(void);
 int func_80078C6C(Display *o);
-void func_80078CCC(Display *o);
-Slot51 *func_80078F10(Slot51 *t);
-void func_80078F34(Slot51 *t, int flags);
-int func_80078F5C(Slot51 *t, int x);
-int func_80078F90(Slot51 *t, int x);
-int func_80078FC4(Ref51 *r, int b);
 extern int D_800C8870;
 void __builtin_vec_delete(void *p);
 void *malloc(unsigned int n);
@@ -193,17 +160,12 @@ void *malloc(unsigned int n);
 int func_80088F34(void *p);
 void func_80087A58(void *p, int a, int b, int c, int e, int f, int g, int h, int i, va_list ap);
 void func_800745AC(B51 *o, int flags);
-int func_80078E00(G51 *g);
 void func_80087A14(void *p, int a);
 void func_800879D4(void *p);
 
-void func_80079038(void);
 void func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 void func_80077544(B51 *o, int flags);
-G51 *func_80078DA8(G51 *g, int a, int b, int c, int d, int e);
 Display *DisplayInit(void *p);
-Val51 *func_80078FE8(Ref51 *r, int b);
-void func_80078FFC(void);
 void func_80095F84(Screen *s);
 void func_800776F0(Mesh51 *o);
 }
@@ -948,7 +910,7 @@ int func_80078B78(void) {
     return 0;
 }
 
-int func_80078B80(void) {
+int DisplayBaseFlip(void) {
     return 0;
 }
 
@@ -1005,8 +967,9 @@ void func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, 
     func_80087A58(&o->m_screens, a, b, c, e, f, g, h, i | 0x20, ap);
 }
 
-void func_80078CCC(Display *o) {
-    func_80087EB0(&o->m_screens);
+/* The screens laid out (ScreenListSetLayout). */
+int DisplaySetLayout(Display *o, int force, int mode, va_list ap) {
+    return ScreenListSetLayout(&o->m_screens, force, mode, ap);
 }
 
 /* Screen i of the list selected and made the one drawn to: gScreen and gCamera set, and the
@@ -1035,73 +998,73 @@ Screen *DisplayBaseSelectScreen(Display *o, int i) {
     return s;
 }
 
-G51 *func_80078DA8(G51 *g, int a, int b, int c, int d, int e) {
-    g->m_18 = 0;
-    g->m_08 = 0;
-    g->m_0C = a;
-    g->m_0E = b;
-    g->m_10 = c;
-    g->m_04 = 0;
+DisplayHolder *DisplayHolderInit(DisplayHolder *g, int x, int y, int w, int h, int kind) {
+    g->m_opening = 0;
+    g->m_open = 0;
+    g->m_x = x;
+    g->m_y = y;
+    g->m_w = w;
+    g->m_display = 0;
     g->m_1C = 0;
-    g->m_12 = d;
-    g->m_00 = e;
-    g->m_08 = func_80078E00(g);
+    g->m_h = h;
+    g->m_kind = kind;
+    g->m_open = DisplayHolderOpen(g);
     return g;
 }
 
-/* The object made for mode 6 and started; deleted if it fails or isn't
+/* The display made, for kind 6, and set up; deleted if that fails or it isn't
  * ready. */
-int func_80078E00(G51 *g) {
+int DisplayHolderOpen(DisplayHolder *g) {
     int r = 0;
     Display *o;
 
-    g->m_18 = 1;
-    if (g->m_00 == 6) {
-        g->m_04 = DisplayInit(__builtin_new(0x184));
+    g->m_opening = 1;
+    if (g->m_kind == 6) {
+        g->m_display = DisplayInit(__builtin_new(0x184));
     }
-    o = g->m_04;
+    o = g->m_display;
     if (o) {
-        o->m_x = g->m_0C;
-        o->m_y = g->m_0E;
-        if (!((int (*)(void *, int, int, int, int))g->m_04->m_vt[2].m_func)(
-                (char *)g->m_04 + g->m_04->m_vt[2].m_delta, 0, g->m_10, g->m_12, 16) ||
-            !g->m_04->m_1C) {
-            if (g->m_04) {
-                ((void (*)(void *, int))g->m_04->m_vt[1].m_func)(
-                    (char *)g->m_04 + g->m_04->m_vt[1].m_delta, 3);
-                g->m_04 = 0;
+        o->m_x = g->m_x;
+        o->m_y = g->m_y;
+        if (!((int (*)(void *, int, int, int, int))g->m_display->m_vt[2].m_func)(
+                (char *)g->m_display + g->m_display->m_vt[2].m_delta, 0, g->m_w, g->m_h, 16) ||
+            !g->m_display->m_1C) {
+            if (g->m_display) {
+                ((void (*)(void *, int))g->m_display->m_vt[1].m_func)(
+                    (char *)g->m_display + g->m_display->m_vt[1].m_delta, 3);
+                g->m_display = 0;
             }
         } else {
             r = 1;
         }
     }
-    g->m_18 = 0;
+    g->m_opening = 0;
     return r;
 }
 
-Slot51 *func_80078F10(Slot51 *t) {
+DisplayTable *DisplayTableInit(DisplayTable *t) {
     int i;
 
     for (i = 0; i >= 0; i--) {
-        t->m_a[i] = 0;
+        t->m_items[i] = 0;
     }
     return t;
 }
 
-void func_80078F34(Slot51 *t, int flags) {
+void DisplayTableDelete(DisplayTable *t, int flags) {
     if (flags & 1) {
         __builtin_delete(t);
     }
 }
 
 /* x put in the first free slot; its index, or -1. */
-int func_80078F5C(Slot51 *t, int x) {
+int DisplayTableAdd(DisplayTable *t, DisplayHolder *x) {
     int i;
 
     if (x) {
         for (i = 0; i < 1; i++) {
-            if (!t->m_a[i]) {
-                t->m_a[i] = x;
+            if (!t->m_items[i]) {
+                t->m_items[i] = x;
                 return i;
             }
         }
@@ -1109,12 +1072,13 @@ int func_80078F5C(Slot51 *t, int x) {
     return -1;
 }
 
-int func_80078F90(Slot51 *t, int x) {
+/* x's index, or -1. */
+int DisplayTableFind(DisplayTable *t, DisplayHolder *x) {
     int i;
 
     if (x) {
         for (i = 0; i < 1; i++) {
-            if (t->m_a[i] == x) {
+            if (t->m_items[i] == x) {
                 return i;
             }
         }
@@ -1122,33 +1086,34 @@ int func_80078F90(Slot51 *t, int x) {
     return -1;
 }
 
-int func_80078FC4(Ref51 *r, int b) {
-    int v = 0;
+/* Holder i's display, or 0. */
+Display *DisplayTableGetDisplay(DisplayTable *t, int i) {
+    Display *v = 0;
 
-    if (!b && r->m_00) {
-        v = r->m_00->m_04;
+    if (!i && t->m_items[0]) {
+        v = t->m_items[0]->m_display;
     }
     return v;
 }
 
-Val51 *func_80078FE8(Ref51 *r, int b) {
-    Val51 *v = 0;
+DisplayHolder *DisplayTableGet(DisplayTable *t, int i) {
+    DisplayHolder *v = 0;
 
-    if (!b) {
-        v = r->m_00;
+    if (!i) {
+        v = t->m_items[0];
     }
     return v;
 }
 
-void func_80078FFC(void) {
-    if (--D_800CBC90 == 0) {
-        func_80078F34(&D_800CBC94, 2);
+void DisplayTableStaticFini(void) {
+    if (--gDisplayTableRefs == 0) {
+        DisplayTableDelete(&gDisplayTable, 2);
     }
 }
 
-void func_80079038(void) {
-    if (++D_800CBC90 == 1) {
-        func_80078F10(&D_800CBC94);
+void DisplayTableStaticInit(void) {
+    if (++gDisplayTableRefs == 1) {
+        DisplayTableInit(&gDisplayTable);
     }
 }
 

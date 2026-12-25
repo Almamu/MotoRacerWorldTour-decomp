@@ -53,7 +53,7 @@ saved registers over its loop; the other functions don't change).
 - **The scene's draw (`func_8003B850`).** The view set up from the
   place found by name, the stage's objects drawn and culled against the
   fog, the overlay's drawn. Its second argument is the state chunk_27
-  passes, handed on to `func_80078FC4`; the objects are chunk_23's
+  passes, handed on to `DisplayTableGetDisplay`; the objects are chunk_23's
   `Cobjet`/`CobjetList` (`langimg/cobjet.h`). What made it match:
   - the place in two variables, one (`p`) for its fog and matrix tests,
     the other (`q`, a `Cobjet *`) for the `else` branch, so GCC keeps

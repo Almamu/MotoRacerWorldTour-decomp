@@ -95,7 +95,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 - `func_8009FE70` written and parked (21 off): the game's state set up
   once (the cards' counter object built with `__builtin_new` and its
   constructor `func_8006A8FC`, the tracks' laps copied to `D_800C9EF0`,
-  `func_80045168` started). The original computes `D_800CBC94`'s address
+  `func_80045168` started). The original computes `gDisplayTable`'s address
   again for its second call; GCC keeps it in `$s0`.
 
 ## Group C follow-up
@@ -120,7 +120,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   and both saved registers; written `if (!(...))`, GCC used `xori` and
   swapped the card's area and the saved slot. The flags word at 0x1628 is a
   `u32`, for the `srl`.
-- `func_8009FE70` (the game set up once): 21 off to 12, with `D_800CBC94`
+- `func_8009FE70` (the game set up once): 21 off to 12, with `gDisplayTable`
   and `D_800D4898` declared small so each address is one `la` at its use.
   Left: the last call's stack arguments stored in another order.
 
@@ -179,7 +179,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   the call's delay slot, as the original's. Set once after the `if`, or
   written as `D_800D489C + 0xE0`, GCC folds the offset.
 - `func_8009FE70` (the game's state set up once) matches, from 12 off. The
-  counter's result is held in a local (`int t = func_80078F90(...)`), the two
+  counter's result is held in a local (`int t = DisplayTableFind(...)`), the two
   flags stored next (`D_800D5F6C = 0;` first, then `D_800D5FC8 = -1;`) and
   `D_800CBF20 = t;` last before the call. Stored straight from the call, the
   last call's stack arguments were computed after the store and took `$v0`

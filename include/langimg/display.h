@@ -4,6 +4,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/frame.h"
+#include "stdarg.h"
 
 // The display (chunks 51-52) and its list of screens (chunk_60). gDisplay
 // is the PlayStation's: a base class (gDisplayBaseVtable, DisplayBase*)
@@ -12,7 +13,13 @@
 // the deleting destructor, 2 the setup, 3 closed, 4 the screen cleared, 5
 // the frame begun (the packets' buffer set), 6 ended, 8 shown
 // (DisplayFlip), 12 and 13 the packets' buffer allocated and freed, 14 a
-// screen selected.
+// screen selected. 8 is the base's DisplayBaseFlip (it returns 0); 7 and 9
+// to 11 aren't known (7 returns 0 or 1, 9 and 10 return 0, 11 clears m_04).
+//
+// The display is made by a holder (DisplayHolder, of the kind to make, its
+// size and position), and the holder kept in gDisplayTable, a table of one
+// slot: a module on display i (its m_18) gets it with
+// DisplayTableGetDisplay(&gDisplayTable, i).
 
 // An entry of the display's vtable (GCC 2's: the adjustment of this, then
 // the function)
@@ -22,14 +29,21 @@ struct DisplayVtEntry {
     int (*m_func)(void *self, int a);
 };
 
-// The screens drawn to, and the one selected (ScreenListSelect)
+// The screens drawn to, and the one selected (ScreenListSelect). chunk_59
+// makes them: m_04 screens first, then m_rows rows of m_rowLen (a player's
+// row of screens: player i's first is m_04 + i * m_rowLen).
 struct ScreenList {
-    int m_n;
-    u8 m_04[0x14];
+    int m_n;          // m_04 + m_rows * m_rowLen
+    int m_04;         // the screens before the rows
+    int m_rowLen;     // 0x08
+    int m_rows;       // 0x0C
+    int m_w, m_h;     // 0x10: the screens' size
     Screen **m_items; // 0x18
-    u8 m_1C[0xC];
-    int m_28; // 2 or 3 in some modes (chunks 35, 58 test it)
-    u8 m_2C[4];
+    int m_1C;         // how many m_24 holds
+    int m_20;
+    Screen *m_24; // the screens themselves
+    int m_layout; // 0x28: the screens' layout (ScreenListSetLayout's mode), -1 none
+    int m_2C;
     OtBuffer *m_30; // the ordering tables DisplayFlip draws
     int m_cur;      // 0x34
 };
@@ -63,8 +77,27 @@ struct Display {
     int m_180;              // the background cleared (the environments' isbg)
 };
 
+// What makes the display, of a kind, and holds it (0x20 bytes)
+struct DisplayHolder {
+    int m_kind;         // 0x00: 6 for the PlayStation's
+    Display *m_display; // 0x04
+    int m_open;         // 0x08: DisplayHolderOpen's result
+    short m_x, m_y;     // 0x0C: the screen's position
+    short m_w, m_h;     // 0x10: the display's size
+    int m_14;           // bit 0 set by a module on it; 0 at each frame's start (chunk_26)
+    int m_opening;      // 0x18: while DisplayHolderOpen runs
+    int m_1C;
+};
+
+// The holders, one slot (gDisplayTable)
+struct DisplayTable {
+    DisplayHolder *m_items[1];
+};
+
 extern "C" {
 extern Display *gDisplay;
+extern DisplayTable gDisplayTable;
+extern int gDisplayTableRefs; // DisplayTableStaticInit's count
 extern DisplayVtEntry gDisplayBaseVtable[], gDisplayVtable[];
 // What's called each vertical blank (gVSyncHook, chunk_52's)
 typedef void (*VSyncHook)(int a);
@@ -79,6 +112,7 @@ void DisplayBaseEndFrame(Display *o);
 int DisplayBaseAllocPackets(Display *o, int n);
 int DisplayBaseFreePackets(Display *o);
 Screen *DisplayBaseSelectScreen(Display *o, int i);
+int DisplayBaseFlip(void);
 
 void DisplayDelete(Display *o, int flags);
 void DisplayDefaults(Display *o);
@@ -99,9 +133,25 @@ void DisplaySetVSyncHook(Display *o, VSyncHook hook, int arg);
 int DisplayFlip(Display *o);
 void DisplayDrawAreas(Display *o);
 void DisplayDrawArea(Display *o, int x, int y, int w, int h);
+// The screens laid out in mode (ScreenListSetLayout), unless they are
+// already and force is 0
+int DisplaySetLayout(Display *o, int force, int mode, va_list ap);
+
+DisplayHolder *DisplayHolderInit(DisplayHolder *o, int x, int y, int w, int h, int kind);
+int DisplayHolderOpen(DisplayHolder *o);
+
+DisplayTable *DisplayTableInit(DisplayTable *t);
+void DisplayTableDelete(DisplayTable *t, int flags);
+int DisplayTableAdd(DisplayTable *t, DisplayHolder *h); // its index, or -1
+int DisplayTableFind(DisplayTable *t, DisplayHolder *h);
+Display *DisplayTableGetDisplay(DisplayTable *t, int i);
+DisplayHolder *DisplayTableGet(DisplayTable *t, int i);
+void DisplayTableStaticInit(void);
+void DisplayTableStaticFini(void);
 
 int ScreenListFind(ScreenList *l, int last);
 int ScreenListSelect(ScreenList *l, int i);
+int ScreenListSetLayout(ScreenList *l, int force, int mode, va_list ap);
 }
 
 #endif

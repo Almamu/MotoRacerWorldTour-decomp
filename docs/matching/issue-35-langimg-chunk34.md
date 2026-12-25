@@ -3,7 +3,7 @@
 More of the race (`Own34`, chunk_36's `Own36`), its run (`Run34`) and
 the run's bikes (`Bike34`, 0x568 bytes):
 - the race's state at the run's 0x1E08 set to 2, chunk_51's
-  `func_80078FC4` with the race's value at 0x18, the two objects at 0x43C
+  `DisplayTableGetDisplay` with the race's value at 0x18, the two objects at 0x43C
   given the positions of the bikes indexed at 0x470, two fields of the
   current step's word set and bit 0 of 0x490 set (`func_800554E0`); the
   state set to 4 or 3 by the race's value at 0x304, then `func_80057B18`

@@ -10,9 +10,9 @@ glabel func_8005CA00
     /* 4B228 8005CA18 1800B2AF */  sw         $s2, 0x18($sp)
     /* 4B22C 8005CA1C 1000B0AF */  sw         $s0, 0x10($sp)
     /* 4B230 8005CA20 1800258E */  lw         $a1, 0x18($s1)
-    /* 4B234 8005CA24 0D80043C */  lui        $a0, %hi(D_800CBC94)
-    /* 4B238 8005CA28 94BC8424 */  addiu      $a0, $a0, %lo(D_800CBC94)
-    /* 4B23C 8005CA2C F1E3010C */  jal        func_80078FC4
+    /* 4B234 8005CA24 0D80043C */  lui        $a0, %hi(gDisplayTable)
+    /* 4B238 8005CA28 94BC8424 */  addiu      $a0, $a0, %lo(gDisplayTable)
+    /* 4B23C 8005CA2C F1E3010C */  jal        DisplayTableGetDisplay
     /* 4B240 8005CA30 00000000 */   nop
     /* 4B244 8005CA34 C400258E */  lw         $a1, 0xC4($s1)
     /* 4B248 8005CA38 7A24020C */  jal        func_800891E8

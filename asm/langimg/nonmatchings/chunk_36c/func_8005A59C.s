@@ -753,9 +753,9 @@ glabel func_8005A59C
     /* 49880 8005B070 F7FF0106 */  bgez       $s0, .L8005B050
     /* 49884 8005B074 B4FF5226 */   addiu     $s2, $s2, -0x4C
     /* 49888 8005B078 1800858E */  lw         $a1, 0x18($s4)
-    /* 4988C 8005B07C 0D80043C */  lui        $a0, %hi(D_800CBC94)
-    /* 49890 8005B080 94BC8424 */  addiu      $a0, $a0, %lo(D_800CBC94)
-    /* 49894 8005B084 F1E3010C */  jal        func_80078FC4
+    /* 4988C 8005B07C 0D80043C */  lui        $a0, %hi(gDisplayTable)
+    /* 49890 8005B080 94BC8424 */  addiu      $a0, $a0, %lo(gDisplayTable)
+    /* 49894 8005B084 F1E3010C */  jal        DisplayTableGetDisplay
     /* 49898 8005B088 00000000 */   nop
     /* 4989C 8005B08C 5800438C */  lw         $v1, 0x58($v0)
     /* 498A0 8005B090 00000000 */  nop

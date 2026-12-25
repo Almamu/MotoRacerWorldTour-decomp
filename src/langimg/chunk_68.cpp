@@ -157,9 +157,7 @@ void func_800A712C(void);
 void func_800A195C(void);
 void func_8009FE70(void);
 void func_800A1B4C(void);
-Display *func_80078FC4(int *t, int b);
 void func_80045A7C(int *a, int i);
-extern int D_800CBC94[];
 extern int D_800CABC0;
 
 void func_8009A93C(Menu68 *m, int b);
@@ -697,7 +695,7 @@ void func_80099F2C(void) {
     func_800A195C();
     func_8009FE70();
     func_800A1B4C();
-    gDisplay = func_80078FC4(D_800CBC94, 0);
+    gDisplay = DisplayTableGetDisplay(&gDisplayTable, 0);
     for (;;) {
         func_80045A7C(&D_800CABC0, i++);
     }

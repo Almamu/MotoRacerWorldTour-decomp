@@ -183,8 +183,8 @@ counts the shift):
 
 ## Wave 7 (group 3k)
 
-`func_80057D14`: 167 to 152 off. `D_800CBC94` (the font) passed through
-a small alias (`extern int D_800CBC94_s asm("D_800CBC94");`): the
+`func_80057D14`: 167 to 152 off. `gDisplayTable` (the font) passed through
+a small alias (`extern int D_800CBC94_s asm("gDisplayTable");`): the
 original's `la` with the call's delay slot left to the next statement.
 The spill slot for the matrix's translation is still missing (frame 0xE0
 against 0xE8): `&m.t[0]`, `&m.t`, `(char *)&m + 0x14` and the calls

@@ -150,17 +150,31 @@ gScreen = 0x800C8D90;
 // bytes): the drawing and display environments of both buffers, the packets'
 // buffer (both frames' halves), the list of screens and the one selected
 // (which sets gScreen and gCamera), the frame shown (DisplayFlip) and the
-// VSync and DrawSync callbacks. Plain names: no class is known.
+// VSync and DrawSync callbacks; the holder that makes it (DisplayHolder) and
+// the table of one slot that keeps the holder (gDisplayTable). Plain names:
+// no class is known.
 DisplayBaseInit = 0x800789C4; // type:func
 DisplayBaseDelete = 0x80078A34; // type:func
 DisplayBaseSetup = 0x80078A90; // type:func
 DisplayBaseClose = 0x80078AD0; // type:func
 DisplayBaseBeginFrame = 0x80078B10; // type:func
 DisplayBaseEndFrame = 0x80078B58; // type:func
+DisplayBaseFlip = 0x80078B80; // type:func
 DisplayBaseClear = 0x80078B88; // type:func
 DisplayBaseAllocPackets = 0x80078BA0; // type:func
 DisplayBaseFreePackets = 0x80078C28; // type:func
+DisplaySetLayout = 0x80078CCC; // type:func
 DisplayBaseSelectScreen = 0x80078CEC; // type:func
+DisplayHolderInit = 0x80078DA8; // type:func
+DisplayHolderOpen = 0x80078E00; // type:func
+DisplayTableInit = 0x80078F10; // type:func
+DisplayTableDelete = 0x80078F34; // type:func
+DisplayTableAdd = 0x80078F5C; // type:func
+DisplayTableFind = 0x80078F90; // type:func
+DisplayTableGetDisplay = 0x80078FC4; // type:func
+DisplayTableGet = 0x80078FE8; // type:func
+DisplayTableStaticFini = 0x80078FFC; // type:func
+DisplayTableStaticInit = 0x80079038; // type:func
 DisplayInit = 0x80079078; // type:func
 DisplayDelete = 0x800790DC; // type:func
 DisplayDefaults = 0x80079124; // type:func
@@ -181,6 +195,7 @@ DisplaySetVSyncHook = 0x80079648; // type:func
 DisplayFlip = 0x8007968C; // type:func
 DisplayDrawAreas = 0x80079848; // type:func
 DisplayDrawArea = 0x800798FC; // type:func
+ScreenListSetLayout = 0x80087EB0; // type:func
 ScreenListFind = 0x80089200; // type:func
 ScreenListSelect = 0x800892DC; // type:func
 gDisplayVtable = 0x800B77E0;
@@ -189,6 +204,8 @@ gVSyncHook = 0x800B8874;
 gVSyncHookArg = 0x800B8878;
 gDisplay = 0x800C886C;
 gDisplayBaseVtable = 0x800C8884;
+gDisplayTableRefs = 0x800CBC90;
+gDisplayTable = 0x800CBC94;
 
 // The math library (chunks 67-68, include/langimg/vecmath.h): 64-bit
 // division and square roots, matrices (rotations, inverses, products through

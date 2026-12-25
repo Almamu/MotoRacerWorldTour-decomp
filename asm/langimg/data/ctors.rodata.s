@@ -18,7 +18,7 @@ dlabel D_800B716C
     /* A599C 800B718C B42D0680 */ .word func_80062DB4
     /* A59A0 800B7190 BCBA0680 */ .word func_8006BABC
     /* A59A4 800B7194 74FB0680 */ .word func_8006FB74
-    /* A59A8 800B7198 38900780 */ .word func_80079038
+    /* A59A8 800B7198 38900780 */ .word DisplayTableStaticInit
     /* A59AC 800B719C 94F20780 */ .word func_8007F294
     /* A59B0 800B71A0 E4690880 */ .word func_800869E4
     /* A59B4 800B71A4 8CC70880 */ .word func_8008C78C
@@ -32,6 +32,6 @@ dlabel D_800B716C
     /* A59D4 800B71C4 F4DA0580 */ .word func_8005DAF4
     /* A59D8 800B71C8 80BA0680 */ .word func_8006BA80
     /* A59DC 800B71CC 3CFB0680 */ .word func_8006FB3C
-    /* A59E0 800B71D0 FC8F0780 */ .word func_80078FFC
+    /* A59E0 800B71D0 FC8F0780 */ .word DisplayTableStaticFini
     /* A59E4 800B71D4 2C5D0A80 */ .word func_800A5D2C
 enddlabel D_800B716C

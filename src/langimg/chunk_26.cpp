@@ -1,5 +1,6 @@
 #include "common.h"
 #include "stdarg.h"
+#include "langimg/display.h"
 
 /* A class on chunk_23's named objects holding a list of others, written as
  * plain functions on a struct (docs/matching/issue-27-langimg-chunk26.md). */
@@ -129,6 +130,8 @@ struct Arrs26 {
 };
 
 #define VCALL(o, i) ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
+// The display's (its vtable is m_vt)
+#define VCALLD(o, i) (((int (*)(void *))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta))
 #define VCALLV(o, i) \
     (((void (*)(void *))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta))
 #define VCALLV1(o, i, a) \
@@ -441,20 +444,10 @@ int func_800452BC(Owner26 *o) {
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_26", func_800452BC);
 #endif
 
-// What D_800CBC94's entry points at
-struct Scr26 {
-    u8 m_00[4];
-    Named26 *m_04;
-    u8 m_08[0xC];
-    int m_14;
-};
-
 extern "C" {
 extern Node26 *D_800CAE74; // every named object
 extern u8 D_800CAE84;
 extern int D_800CAE60;
-extern Scr26 *D_800CBC94[1];
-extern Named26 *gDisplay;
 int func_800452BC(Owner26 *o);
 void func_800450C0(Owner26 *o, int a);
 void func_80074650(void);
@@ -471,7 +464,7 @@ int func_80045A7C(Owner26 *o);
  * highest-numbered (0x5C) with bit 4; each other object with bit 3 tested against each one
  * (func_800B0064), bit 2 then copied from bit 5 and every bit 4 cleared, the object's bit 2
  * handled (func_800AFC0C) and cleared; the virtual call at 5 of those with bit 0 (bit 7
- * cleared); then the screen's object (D_800CBC94[0]'s) given the objects from the list's last. The
+ * cleared); then the display (gDisplayTable's holder 0's) given the objects from the list's last. The
  * flags' tests are signed 1-bit fields compared with 0 (sll, bgez); written as truth values,
  * GCC tests them with andi. */
 int func_80045A7C(Owner26 *o) {
@@ -485,8 +478,8 @@ int func_80045A7C(Owner26 *o) {
     D_800CAE80 = 0;
     D_800CAE84 = 0;
     for (i = 0; i < 1; i++) {
-        if (D_800CBC94[i]) {
-            D_800CBC94[i]->m_14 = 0;
+        if (gDisplayTable.m_items[i]) {
+            gDisplayTable.m_items[i]->m_14 = 0;
         }
     }
     func_800452BC(o);
@@ -589,17 +582,17 @@ int func_80045A7C(Owner26 *o) {
     func_8006C7A0();
     {
         Node26 *last = func_80046158_n(o);
-        Scr26 *sc = D_800CBC94[i];
+        DisplayHolder *sc = gDisplayTable.m_items[i];
 
         if (sc) {
-            Named26 *v = sc->m_04;
+            Display *v = sc->m_display;
 
             gDisplay = v;
             if (v && v->m_1C) {
                 Node26 *k = last;
                 int r = 0;
 
-                VCALL(v, 5);
+                VCALLD(v, 5);
                 for (; k; k = k->m_prev) {
                     x = k->m_obj;
                     D_800CAE80 = x;
@@ -607,12 +600,12 @@ int func_80045A7C(Owner26 *o) {
                         r = VCALL(x, 4);
                     }
                 }
-                VCALL(v, 6);
+                VCALLD(v, 6);
                 if (r) {
-                    VCALL(v, 7);
+                    VCALLD(v, 7);
                 }
                 v->m_20 = 0;
-                VCALL(v, 8);
+                VCALLD(v, 8);
             }
             func_800A54F0(0);
         }

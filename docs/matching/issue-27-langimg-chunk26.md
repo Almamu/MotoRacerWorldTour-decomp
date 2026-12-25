@@ -107,7 +107,7 @@ set; bit 3 moved to the highest-numbered object with bit 4; each object
 against every other with bit 3 (`func_800B0064`, bit 2 then copied from
 bit 5 and every bit 4 cleared; `func_800AFC0C` and bit 2 cleared); the
 virtual call at 5 of those with bit 0. Then the screen's object (the
-entry of `D_800CBC94`) is given the objects from the list's last back.
+entry of `gDisplayTable`) is given the objects from the list's last back.
 What made it match:
 
 - **The flags as signed 1-bit fields** (`Bits26`, in an anonymous union
@@ -136,7 +136,7 @@ What made it match:
   vtable then goes through `$v1` and the function through `$v0`, as the
   original.
 - **`i` reused as the screen's index** (`i = 0;` before
-  `func_8006C7A0`, `D_800CBC94[i]`, `x->m_18 == i`): the original
+  `func_8006C7A0`, `gDisplayTable[i]`, `x->m_18 == i`): the original
   compares the field with a saved register holding 0.
 - The object pointer from a node, `n ? n->m_obj : 0`, written in place:
   through an inline function it went through another register.

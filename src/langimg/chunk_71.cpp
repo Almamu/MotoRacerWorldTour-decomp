@@ -272,8 +272,7 @@ extern int *D_800C9EF0_ asm("D_800C9EF0"); // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
 extern void *D_800CB478;
 extern u8 D_800CB480[], D_800CABC0[];
-extern int D_800D4898; // declared small, as D_800CBC94
-extern int D_800CBC94; // declared small: its address is one `la` at each use
+extern int D_800D4898; // declared small, as gDisplayTable
 void *__builtin_new(unsigned int n);
 void func_8006C750(void);
 void func_8001687C(void);
@@ -281,8 +280,6 @@ void *func_8006A8FC(void *p);
 void func_8006A914(void *c, int n);
 void func_8006A534(void *t, int n, short m);
 void func_800A13C0(void *c);
-void *func_80078FE8(void *r, int b);
-int func_80078F90(void *t, void *x);
 int func_80045168(void *a, int b, int c, int d, ...);
 int func_8009FE70(void);
 int func_800A5530(char *name, void **t, int n, int a, int b, int c, int d);
@@ -728,7 +725,7 @@ void func_8009FDE8(Menu71 *m) {
 }
 
 /* The game's state set up once: counters, the cards, the tracks' laps. */
-// D_800CBC94 and D_800D4898 are declared small, so their addresses are one la
+// gDisplayTable and D_800D4898 are declared small, so their addresses are one la
 // at each use, as the original's. The counter's result is held in a local and
 // stored after the two flags (0 first): stored straight from the call, the last
 // call's stack arguments came out in other registers and order.
@@ -751,7 +748,7 @@ int func_8009FE70(void) {
                 D_800C9EF0_[i] = D_800C6710_->m_04[i].m_18;
             }
         }
-        int t = func_80078F90(&D_800CBC94, func_80078FE8(&D_800CBC94, 0));
+        int t = DisplayTableFind(&gDisplayTable, DisplayTableGet(&gDisplayTable, 0));
         D_800D5F6C = 0;
         D_800D5FC8 = -1;
         D_800CBF20 = t;

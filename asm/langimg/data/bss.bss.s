@@ -579,14 +579,14 @@ nonmatching D_800CB888, 0x408
 dlabel D_800CB888
     /* 800CB888 */ .space 0x408
 
-nonmatching D_800CBC90, 0x4
+nonmatching gDisplayTableRefs, 0x4
 
-dlabel D_800CBC90
+dlabel gDisplayTableRefs
     /* 800CBC90 */ .space 0x04
 
-nonmatching D_800CBC94, 0x4
+nonmatching gDisplayTable, 0x4
 
-dlabel D_800CBC94
+dlabel gDisplayTable
     /* 800CBC94 */ .space 0x04
 
 nonmatching D_800CBC98, 0x8

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/anim.h"
+#include "langimg/display.h"
 
 /* Entries of 0x330 bytes and their flags (docs/matching/issue-40-langimg-chunk39.md) */
 
@@ -331,8 +332,6 @@ extern s8 D_800C75F6;
 extern s8 D_800C75F7;
 extern Trick39 D_800C72C0[];
 extern char D_800C7638[];
-extern char D_800CBC94[];
-extern int D_800CBC94_s asm("D_800CBC94");
 void func_80060980(Obj39 *o, u8 *p);
 void func_80022CCC(int *p, int v);
 void func_80026450(Def39 *d, void *v);
@@ -340,7 +339,6 @@ void func_800673CC(Def39 *d);
 void func_80083D40(void *h, int i, int k);
 void func_80083E14(void *h, int i, int a, int t, int v);
 int func_8006CA84(int id, int a);
-void *func_80078FC4(char *t, int a);
 Font39 *func_800891E8(void *f, int i);
 Text39 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
 int sprintf(char *d, const char *f, ...);
@@ -1156,7 +1154,7 @@ void func_80060980(Obj39 *o, u8 *p) {
                 o->m_3E4->m_04 = 1;
             }
             id = gRace->m_C4;
-            f = func_800891E8((u8 *)func_80078FC4((char *)&D_800CBC94_s, gRace->m_18) + 0x30, id);
+            f = func_800891E8(&DisplayTableGetDisplay(&gDisplayTable, gRace->m_18)->m_screens, id);
             sprintf(buf, D_800C7638, t->m_00, t->m_04);
             {
                 int fx = f->m_28;

@@ -296,7 +296,8 @@ subsystem), `backdrop.h` (chunks 64-65's backdrop, its models' faces) and
 in `$t9`), `frame.h` (the frame's packets and ordering tables, `OtBuffer`,
 and the globals every drawing chunk shares) and `screen.h` (`Screen`, a view
 drawn to, with its lens) and `display.h` (chunks 51-52's display: its
-environments, packets, list of screens, flip and callbacks) and `vecmath.h`
+environments, packets, list of screens, flip and callbacks, and the holder
+that makes it, kept in `gDisplayTable`) and `vecmath.h`
 (chunks 67-68's math library: division and square roots, matrices,
 quaternions, random numbers and the vectors' operators on `Vector3`,
 `MATRIX` and `SVECTOR`; a matrix's translation is passed as

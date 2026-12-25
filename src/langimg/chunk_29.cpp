@@ -181,20 +181,13 @@ extern char D_800C6444[]; // "Data\\Final\\"
 extern char D_800C6450[]; // ".bs"
 extern char *D_800C9E94;  // a table of names
 extern char D_800D4798;
-extern int D_800CBC94;
 extern int D_800CB2C0;
 char *strcat(char *d, const char *s);
-// A slot of D_800CBC94's (chunk_51's): its list at 0x30
-struct Ref29 {
-    u8 m_00[0x30];
-    u8 m_30[4];
-};
 struct Ent29 {
     u8 m_00[0x48];
     int m_48;
     int m_4C;
 };
-Ref29 *func_80078FC4(void *a, int b);
 Ent29 *func_800891E8(void *l, int i);
 void func_80054744(Game29 *g, char *s, int t, int i, int a, int c, int d);
 int func_8004C1BC(Game29 *g, int i, int k);
@@ -671,7 +664,7 @@ static inline s8 *Picks29(Game29 *g) {
 }
 
 int func_8004C1BC(Game29 *g, int i, int k) {
-    Ref29 *r = func_80078FC4(&D_800CBC94, g->m_18);
+    Display *r = DisplayTableGetDisplay(&gDisplayTable, g->m_18);
     s8 *pk = Picks29(g) + i;
     Bk29 *b;
 
@@ -686,7 +679,7 @@ int func_8004C1BC(Game29 *g, int i, int k) {
         Ent29 *e;
 
         b = &g->m_378->m_2E8[k];
-        e = func_800891E8(r->m_30, g->m_BC[i]);
+        e = func_800891E8(&r->m_screens, g->m_BC[i]);
         if (e && e->m_48) {
             b->m_43 = i;
             b->m_38 = e->m_4C;
@@ -839,7 +832,7 @@ void func_8004C764(Game29 *g, int i) {
 void func_8004C7EC(Game29 *g) {
     int i;
 
-    if (func_80078FC4(&D_800CBC94, g->m_18)) {
+    if (DisplayTableGetDisplay(&gDisplayTable, g->m_18)) {
         for (i = 0; i < 2; i++) {
             g->m_488[i] &= ~1;
             func_8004F0C4(g, i);
