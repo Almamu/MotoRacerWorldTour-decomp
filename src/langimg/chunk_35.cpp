@@ -5,6 +5,7 @@
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/seq.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -154,12 +155,6 @@ struct Run35 {
     void *m_1E3C;
     struct Track35 m_1E40;
 };
-// A sequence (chunk_04's Seq): its state's two bits at 0x18
-struct Seq35 {
-    u8 m_00[0x14];
-    int m_14;
-    int m_state : 2;
-};
 // The race's current step
 struct Cur35 {
     unsigned m_lo : 21;
@@ -167,7 +162,7 @@ struct Cur35 {
     unsigned m_17 : 2;
     unsigned m_19 : 2;
     int m_idx : 5; // -1: none
-    Seq35 *m_04[11];
+    Seq *m_04[11];
 };
 struct Obj35 {
     u8 m_00[0x20];
@@ -191,7 +186,7 @@ struct Own35 {
     u8 m_00[0x18];
     int m_18;
     u8 m_1C[0x50];
-    void *m_6C;
+    SeqSet *m_6C;
     u8 m_70[0x2C];
     u8 m_9C[0x1C];
     Named35 *m_B8;
@@ -255,8 +250,6 @@ void func_8006F968(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
 void func_8006DFD8(int i, Obj35 *o);
 void func_8006F88C(int i, Bike35 *b, int d);
 void func_80057D14(Own35 *o, int all);
-void SeqSetReset(void *set, int mode);
-int SeqStart(Seq35 *s, int a, int back, int c);
 void func_8006FF44(void *a);
 void func_8006FF0C(void *a);
 void func_8006F7A0(void *a);

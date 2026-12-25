@@ -3,6 +3,7 @@
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/seq.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -180,7 +181,7 @@ struct Own36 {
     int m_18;
     u8 m_1C[0x4C];
     VtEntry36 *m_vtable;
-    struct Seqs36 *m_6C;
+    SeqSet *m_6C;
     u8 m_70[0x3C];
     struct Marks36 *m_AC;
     u8 m_B0[8];
@@ -454,14 +455,6 @@ struct Flags36 {
     unsigned m_d : 2;
     unsigned m_top : 5;
 };
-struct Seq36 {
-    u8 m_00[0xC];
-    struct Seq36 *m_0C; // the next
-};
-struct Seqs36 {
-    u8 m_00[4];
-    Seq36 *m_04;
-};
 struct Marks36 {
     u8 m_00[4];
     u8 (*m_04)[8];
@@ -579,7 +572,6 @@ void func_800A6788(int a, int b);
 void func_8006B914(void *a);
 void func_8006AD60(void *a, int b);
 Txt36 *func_8006AA30(void *c, int a, char *s, int d, int e, int f, int g);
-void SeqResetLinks(Seq36 *s, int id);
 void func_8006BF4C(void *a);
 void func_8006BECC(void *a);
 void func_8005F380(Ctl36 *c);
@@ -799,9 +791,9 @@ void func_8005A59C(Own36 *o) {
             }
         }
         {
-            Seq36 *s;
+            Seq *s;
 
-            for (s = o->m_6C->m_04; s; s = s->m_0C) {
+            for (s = o->m_6C->m_first; s; s = s->m_next) {
                 SeqResetLinks(s, -1);
             }
         }
