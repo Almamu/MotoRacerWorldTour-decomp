@@ -602,7 +602,7 @@ void MotoClutchStep(CobjetMotoHumain *b) {
             b->m_clutchIn = v;
             return;
         }
-        if (b->m_149 && b->m_clutchIn < 0x333) {
+        if (b->m_throttleHeld && b->m_clutchIn < 0x333) {
             b->m_clutchIn = u + b->m_dt;
             if (b->m_clutchIn > 0x333) {
                 b->m_clutchIn = 0x333;
@@ -611,11 +611,11 @@ void MotoClutchStep(CobjetMotoHumain *b) {
         return;
     }
     if (b->m_clutch == 2 ||
-        (!b->m_149 && (b->m_2BC <= b->m_motor->m_idle || e < b->m_motor->m_idle))) {
+        (!b->m_throttleHeld && (b->m_2BC <= b->m_motor->m_idle || e < b->m_motor->m_idle))) {
         b->m_clutchIn = 0;
     } else if (e < b->m_2BE) {
         b->m_clutchIn = (e << 12) / b->m_2BE;
-        if (b->m_149 && b->m_clutchIn < 0x800) {
+        if (b->m_throttleHeld && b->m_clutchIn < 0x800) {
             b->m_clutchIn = 0x800;
         }
     } else {
@@ -676,14 +676,14 @@ void MotoEngineSpeedStep(CobjetMotoHumain *b) {
     lo = m->m_idle;
     hi = 0x1000;
     a = MotoEngineTorque(b, b->m_2BC) / in;
-    if (!b->m_2E2 && !b->m_149) {
+    if (!b->m_2E2 && !b->m_throttleHeld) {
         int drag = b->m_2BC * b->m_2BC / 4096 + 0x100;
 
         a -= drag;
     }
     in = a * b->m_dt;
     e = MotoEngineSpeedAt(b, MotoForwardSpeed(b, 0));
-    if (b->m_149 && e < b->m_2BE && b->m_motor->m_idle < b->m_2BE) {
+    if (b->m_throttleHeld && e < b->m_2BE && b->m_motor->m_idle < b->m_2BE) {
         int q = MULSHIFT(in, 0x1000000 / b->m_dt, 12);
 
         if (b->m_clutchIn < 0x1000) {
@@ -861,7 +861,7 @@ void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
     int prev = b->m_drive;
 
     b->m_2E3 = 0;
-    if (b->m_149 && !b->m_2DC) {
+    if (b->m_throttleHeld && !b->m_2DC) {
         b->m_2EC = 0;
     }
     if (b->m_clutchIn < 0x1000 && b->m_58 != 2) {

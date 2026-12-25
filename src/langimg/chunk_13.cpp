@@ -133,7 +133,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
     } else {
         b->m_nextState->m_frontDown = 0;
     }
-    if (b->m_58 && b->m_58 != 3 && (b->m_149 || b->m_speed > 0x6000) &&
+    if (b->m_58 && b->m_58 != 3 && (b->m_throttleHeld || b->m_speed > 0x6000) &&
         b->m_nextState->m_frontDown) {
         int s, lim, a, sign, dt, y;
         Vector3 *pt;

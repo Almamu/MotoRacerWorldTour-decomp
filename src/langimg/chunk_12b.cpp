@@ -72,7 +72,7 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
     if (!b->m_state->m_onGround) {
         return;
     }
-    if (b->m_149) {
+    if (b->m_throttleHeld) {
         f = b->m_motor->m_rollingResistance;
     } else {
         f = b->m_motor->m_rollingResistance * 3;
@@ -113,7 +113,7 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
 
         h = &b->m_330;
         v = &b->m_velocity;
-        if (a || (b->m_149 && !b->m_4D9)) {
+        if (a || (b->m_throttleHeld && !b->m_4D9)) {
             int x, k;
             Motor *mo;
 
@@ -164,7 +164,7 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
             f = MULSHIFT(b->m_32C, b->m_motor->m_104, 12) / 4096;
         }
         dot = VecDotShift(h, v, 31);
-        if (b->m_speed > 0xA000 && (!b->m_149 ? dot < 0x199 : dot < -0x199)) {
+        if (b->m_speed > 0xA000 && (!b->m_throttleHeld ? dot < 0x199 : dot < -0x199)) {
             b->m_4DC += b->m_frameMs;
             if (b->m_4DC > 300) {
                 b->m_54->m_187 = -4;
