@@ -5,6 +5,7 @@
 #include "langimg/frustum.h"
 #include "langimg/module.h"
 #include "langimg/race.h"
+#include "langimg/rumble.h"
 
 // CModuleMr3, the race's module (kind 0x10, 0xD0C bytes), on CModuleKeep
 // (module.h). chunk_27 has its constructor (it names the object
@@ -83,10 +84,7 @@ void func_800865B4(Mr3Pic *p);
 struct CModuleMr3 : CModuleKeep {
     int *m_84;
     u8 m_88[0x14];
-    u8 m_9C[4];
-    void *m_A0; // func_80078244's (0x194 bytes): the screen's camera
-    Scene *m_A4;
-    void *m_A8;
+    Rumble m_rumble; // 0x9C: the pads' vibration (rumble.h)
     int m_AC;
     int m_B0;
     int m_B4;

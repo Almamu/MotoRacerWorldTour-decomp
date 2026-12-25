@@ -671,7 +671,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
 
     CModuleKeepInit((CModuleKeep *)o);
     o->m_vtable = gCModuleMr3Vtable;
-    RumbleInit((Rumble *)o->m_9C);
+    RumbleInit(&o->m_rumble);
     {
         Mr3Pair *p = o->m_360;
         int n = 1;
