@@ -610,3 +610,27 @@ Both match (10 and 14 aligned before). The rotation as C loads into
 locals with `GTE_CTC2`s is 16 and 32 aligned, the loads two to an asm
 (eight asms) 0 and 7; `func_8001F7E4` with the split rotation or `h` is
 worse or the same (112, 104).
+
+## Group 1am: `func_8001F7E4` from its twins' shape, and the permuter (unchanged, 104 aligned)
+
+The two lines' twins (`func_8001FCC8`, `func_8001FEE4`, matched in group
+1ak) and this one have the same prologue up to the loop. Ported where the
+three originals agree, by try_func:
+
+- the lens' `m_14 << 11` in a block local `h` before the divisions, as
+  the twins: the `sll 11` before the `sll 12` as in the original, the
+  registers of the two `m_14` reads still swapped (`$a1`/`$a0`); 104,
+  unchanged. Reading `m_14` into a local, `h` first in the sum, or set
+  before `k`: 104-111.
+- `GTE_SET_ROT_VA_SPLIT`: 112 (with the camera's loads out of their
+  `do`, or in the twins' order: 116). The three trans `GTE_CTC2`s are
+  already split here.
+- the camera's loads out of the `do` or in the twins' order: 106-108; the
+  camera's `vx` first 141.
+
+Here the trans `ctc2`s take the counter's 0 (`$s4`, `n = 0` CSE'd), so
+the split that moved the twins' counters isn't what's missing: the
+differences are in the loop (the second sprite's `q`/`q0` and the spilled
+`q0`). 45 minutes at `-j4` on the permuter from the `h` form (55k
+iterations, base 3205, best 2680: the first ramp's width through `k`,
+104 by try_func).

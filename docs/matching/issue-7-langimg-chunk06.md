@@ -365,3 +365,13 @@ kept.
 matched functions change (`FrustumTransform`, `FrustumScanTriangles`,
 `func_8001F67C`). `-fno-gcse`, `-fno-strength-reduce` and
 `-msplit-addresses` are no better for either. The flag stays.
+
+## Group 1am: `func_8001EAF4` on a long permuter run (unchanged, 21 aligned)
+
+60 minutes at `-j4`, 62k iterations, from the parked C (base 1385, best
+565). The finds: the row's index (`s->m_z / 4096`) in a variable set
+before the columns' divisions (860, 1020; by try_func 24 aligned, 358
+built, as group 1ai's), and at 565 the same index put in `xa`, which is
+invalid (`xa` is read again at the loop's next span), with the cell
+table's pointer loaded in a statement of its own (alone: 21 aligned,
+360 built; with the index variable 24).
