@@ -4060,11 +4060,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   something, the loop calls it on each element: `i = n - 1; if (i >= 0)
   do { ctor(p++); } while (--i != -1);` (chunk_44's `func_8006A534`).
 - **Inline constructors and destructors for calls by placeholder
-  name.** chunk_59 calls `func_800893C8` before each `__builtin_delete`
+  name.** chunk_59 calls `ScreenDelete` before each `__builtin_delete`
   of a tile, and runs a loop from the end of an array of tiles (the count
   from the cookie at -8) before `__builtin_vec_delete`. A `Tile59` with
-  `~Tile59() { func_800893C8(this); }` and a constructor calling
-  `func_80095684(this)`, both inline, gives plain `delete`, `delete[]`
+  `~Tile59() { ScreenDelete(this); }` and a constructor calling
+  `ScreenInit(this)`, both inline, gives plain `delete`, `delete[]`
   and `new Tile59` exactly; a member with an inline constructor of its
   own runs first, as the original's field stores do (`func_80088AA8`,
   `func_80088BBC`).

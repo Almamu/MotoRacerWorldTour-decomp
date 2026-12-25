@@ -39,7 +39,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `func_800955C4` to `func_800958E0` | match | a lookup by name, the constructor, setters, the placement |
 | `func_80095F84` | matches | a view's projection set (third pass) |
 | `func_800960D0` | matches | the sub-object made and called (group 5, wave 3) |
-| `func_800961A0` to `func_80096240` | match | a virtual call, a rate, a lookup by id |
+| `ScreenFreeOt` to `func_80096240` | match | a virtual call, a rate, a lookup by id |
 | `func_80096290` | parked | a pack loaded: the scheduler's order at the top (3 aligned) |
 | `func_800963BC` | matches | the pack freed |
 | `func_800963E8` | matches | the disc's sector 16 kept, the path reset (third pass) |
@@ -372,7 +372,7 @@ Workarounds in matched functions:
   store). Committed for the honest base, although it counts one more.
 - Sibling ranking (C-side Jaccard and opcode ratio, against every matched
   function of both executables and every parked one): the best whole
-  scores are `func_8009593C` 0.51 C-side against `func_80095684` (same
+  scores are `func_8009593C` 0.51 C-side against `ScreenInit` (same
   chunk, but 0.26 by opcodes), `QuatMatrix` 0.41 by opcodes against
   chunk_67's `QuatRotate` (a quaternion rotating a vector, written as
   whole expressions), `func_8009B9B4` 0.43 against parked

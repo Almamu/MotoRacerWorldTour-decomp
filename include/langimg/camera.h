@@ -48,6 +48,8 @@ extern "C" {
 extern Camera *gCamera; // the camera in use
 
 void LensUpdate(CameraLens *p);
+// The same, chunk_60's: a new screen's lens set up (chunk_59)
+void LensSetup(CameraLens *p);
 }
 
 #endif

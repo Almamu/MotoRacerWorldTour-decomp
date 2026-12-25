@@ -188,12 +188,10 @@ struct Hold60 {
 
 extern int D_800C8C74;
 void __builtin_delete(void *p);
-void func_800961A0(void *a);
 void func_80089A3C(void *p);
 void func_80089BF8(void *p);
 void func_80089FB4(void *p);
 
-void func_800893C8(void *a);
 void *func_80089950(void *p);
 void func_80089980(void *p, int flags);
 void *func_80089AF8(void *p);
@@ -217,7 +215,6 @@ Hold60 *func_8008A06C(Hold60 *h);
 void func_80089F5C(Pool60 *p, int n);
 void func_800899C4(Pieces60 *o, int n, int size);
 void func_80089C7C(Ids60 *o);
-void func_800893E8(CameraLens *p);
 extern short gTanTable[];
 long ratan2(long y, long x);
 int func_80089354(ScreenList *m, int a);
@@ -287,13 +284,13 @@ int func_80089354(ScreenList *m, int a) {
     return r;
 }
 
-void func_800893C8(void *a) {
-    func_800961A0(a);
+void ScreenDelete(Screen *a) {
+    ScreenFreeOt(a);
 }
 
 // The projection's derived values: its focal length, the half-height and the
 // field of view's angle (as chunk_65's LensUpdate)
-void func_800893E8(CameraLens *p) {
+void LensSetup(CameraLens *p) {
     int a = p->m_20 * p->m_44 / p->m_24;
     int t;
 

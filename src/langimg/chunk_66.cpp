@@ -164,7 +164,6 @@ int func_800963E8(void);
 int func_8009707C(Plane66 *p, Vector3 *v);
 int func_800955C4(List66 *l, char *name);
 Rec66 *WorldSetAnchor(int i, Rec66 *recs);
-void func_80095684(Screen *o);
 
 extern s8 D_800C9D74;
 void *__builtin_new(unsigned int n);
@@ -199,7 +198,6 @@ int func_8009593C(Screen *o);
 void func_80096E8C(Plane66 *p, Vector3 *n, Vector3 *v);
 int func_8009574C(Screen *o, RECT *r);
 void func_800966DC(Bits66 *b);
-void func_800961A0(Screen *o);
 Ent66 *func_80096240(int id);
 int func_800961EC(Screen *o, int a);
 void func_80096E28(short *a, Vector3 *v, int s);
@@ -469,7 +467,7 @@ int func_800955C4(List66 *l, char *name) {
 }
 
 /* The constructor. */
-void func_80095684(Screen *o) {
+void ScreenInit(Screen *o) {
     o->m_44 = 1;
     o->x = 0x7FFFFFFF;
     o->y = 0x7FFFFFFF;
@@ -820,7 +818,7 @@ done:
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_8009593C);
 #endif
 
-// The projection's derived values (chunk_65's LensUpdate, chunk_60's func_800893E8)
+// The projection's derived values (chunk_65's LensUpdate, chunk_60's LensSetup)
 static inline void Proj66Set(CameraLens *p) {
     int a = p->m_20 * p->m_44 / p->m_24;
     int t;
@@ -878,7 +876,7 @@ int func_800960D0(Screen *o, int a, int n, int x) {
     return r;
 }
 
-void func_800961A0(Screen *o) {
+void ScreenFreeOt(Screen *o) {
     if (o->m_ot) {
         VCALLV1(o->m_ot, 1, 3);
     }

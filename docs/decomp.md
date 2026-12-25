@@ -297,7 +297,7 @@ subsystem), `backdrop.h` (chunks 64-65's backdrop, its models' faces) and
 `render.h` (the world's renderer of chunks 65-66: its vertex and its state
 in `$t9`), `frame.h` (the frame's packets and ordering tables, `OtBuffer`,
 and the globals every drawing chunk shares) and `screen.h` (`Screen`, a view
-drawn to, with its lens) and `display.h` (chunks 51-52's display: its
+drawn to, with its lens, and its set-up and deletion) and `display.h` (chunks 51-52's display: its
 environments, packets, list of screens, flip and callbacks, and the holder
 that makes it, kept in `gDisplayTable`), `script.h` (chunk_67's script evaluator and the expressions it runs), `module.h` (the modules of chunks
 23-27: `CModule`, their base, chunk_25's `CModuleKeep` on it and its methods, the game menu's and the menu's modules, `CModuleGameMenu` and `CModuleMenu`, and chunks 25-26's runner, `gModuleRunner`), `mr3.h` (`CModuleMr3`, the race's module, which `race.h`'s sorting takes), `scene.h` (the scene the modules show, the menus' "UI manager" of docs/formats/sdf.md: `Scene`, its pages, their rules, events and named lists, the code bound to it by name, and chunks 20-23's functions on them) and `menu.h` (chunks 18-21's widgets: `Widget` and its actions' subclasses, their controls, lists and groups) and `vecmath.h`
