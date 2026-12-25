@@ -37,6 +37,26 @@ struct MotorConfig {
     MotorParts *m_parts; // 0x20
 };
 
+// A run's measures (0x3C bytes; MotorRunStats): the times to two speeds and two
+// distances, the time spent between two speeds, and the top speed. Speeds are in
+// the units chosen (gSpeedUnits) except the ones measured (m/s, 4.12), distances
+// in m, times in ms.
+struct MotorStats {
+    int m_speed1;     // a speed
+    int m_speed1Time; // the time to it
+    int m_speed2;
+    int m_speed2Time;
+    int m_rangeLo, m_rangeHi; // a range of speeds
+    int m_rangeTime;          // the time spent in it
+    int m_dist1;              // a distance
+    int m_dist1Time;          // the time to it
+    int m_dist1Speed;         // the speed there
+    int m_dist2;
+    int m_dist2Time;
+    int m_dist2Speed;
+    int m_topSpeed;     // the top speed
+    int m_topSpeedTime; // when
+};
 // A bike's motor (0x198 bytes): its power curve, gears, mass and setup.
 // Road speeds are m/s in 4.12 (positions are in 1/32); an engine speed ("rpm")
 // is a fraction of the redline in 4.12, 0x1000 at m_redline. MotorInit derives
@@ -152,6 +172,8 @@ void MotorSetUpshifts(Motor *m);
 // The speed after each of n steps of dt ms from a standstill, full throttle
 // and shifting up at m_upshift; returns the last
 int MotorSimAccel(Motor *m, int *out, int dt, int n);
+// The run of n speeds dt ms apart measured into s (the targets in s set first)
+int MotorRunStats(Motor *m, int *spd, int dt, int n, MotorStats *s);
 // The gears' ratios, the gear count and the power curve from setup i's parts, then MotorInit
 // (c is m's m_config)
 void MotorApplySetup(MotorConfig *c, int i, Motor *m);

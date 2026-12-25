@@ -314,7 +314,7 @@ void func_8009B9B4(Game69 *o);
 void func_8009BDB8(Game69 *o);
 void MotorApplySetup(void *a, int b, void *c);
 int MotorSimAccel(void *m, int *out, int dt, int n);
-int func_80023A30(void *x, int *spd, int dt, int n, Stats69 *s);
+int MotorRunStats(void *x, int *spd, int dt, int n, Stats69 *s);
 char *func_80086A38(int b, int i);
 void func_8009C694(Game69 *o);
 void SceneSetButtonImage(Game69 *o);
@@ -687,7 +687,7 @@ void func_8009BDB8(Game69 *o) {
     r->m_2C = 0;
     r->m_38 = 0;
     r->m_18 = 0;
-    func_80023A30(d, s->m_B8, 16, 2000, r);
+    MotorRunStats(d, s->m_B8, 16, 2000, r);
     r->m_04 /= 10;
     r->m_0C /= 10;
     r->m_20 /= 10;

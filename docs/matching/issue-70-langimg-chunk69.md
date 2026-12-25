@@ -111,7 +111,7 @@ list, its effect, then a flash) matches:
 ## Group C large functions
 
 - `func_8009BDB8` (the run's measures: chunk_09's `MotorSimAccel` and
-  `func_80023A30` fill a record of 0x3C bytes per track and units at the
+  `MotorRunStats` fill a record of 0x3C bytes per track and units at the
   screen's 0x1FF8, its times in tenths, then eleven lines printed into the
   texts at 0x2180) matches. The times go through an inline function that
   reads the text's pointer inside each branch (`Time69(s, k, v)`, not the
