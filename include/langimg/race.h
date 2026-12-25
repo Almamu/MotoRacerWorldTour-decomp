@@ -92,11 +92,15 @@ struct RaceEntry {
     s8 m_188;
     s8 m_189;
     s8 m_18A;
-    u8 m_18B[0x119];
+    u8 m_18B[0xED];
+    Vector3 m_278;
+    u8 m_284[0x20];
     MATRIX m_2A4; // chunk_40's BikeDraw draws with it
     u8 m_2C4[0x40];
     SVECTOR m_304;
-    u8 m_30C[0x14];
+    Vector3 m_30C; // its place when m_187 or m_189 was set (chunk_30's camera looks there)
+    int m_318;     // m_30C is kept
+    void *m_31C;   // its view (chunk_17's View17)
     s8 m_320;
     u8 m_321[5];
     s8 m_326;
