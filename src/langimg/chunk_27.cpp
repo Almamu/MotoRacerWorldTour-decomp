@@ -561,7 +561,8 @@ int func_80048494(CModuleMenu *o) {
                     func_800487D0(o);
                     o->m_B8 = 1;
                     o->m_BC[0] = 0;
-                    func_80045168(&D_800CABC0, 2, -1, 2, 0x11, 2, &D_800CB2C0, 7);
+                    ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2, &D_800CB2C0,
+                                     7);
                     D_800D49EC = s;
                 }
             } else {
@@ -582,7 +583,7 @@ int func_80048494(CModuleMenu *o) {
             func_8004B480();
         } else {
             func_800487D0(o);
-            func_80045168(&D_800CABC0, 2, -1, 2, 0x11, 2, &D_800CB2C0, 7);
+            ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2, &D_800CB2C0, 7);
         }
         break;
     }
@@ -596,7 +597,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_27", func_80048494);
 #endif
 
 void func_800487D0(CModuleMenu *o) {
-    func_80045168(&D_800CABC0, 0, -1, 1, o);
+    ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, o);
     if (o->m_A4) {
         func_8003B734(o->m_A4, 1, 1);
     }

@@ -76,7 +76,7 @@ small globals.
   table's pointer after each call came out in `$v1` instead of `$v0` (6
   off).
 - `func_8004AC78` matches as written: the settings reset and three of
-  chunk_25's `func_80045168` items, its repeated constants in saved
+  chunk_25's `ModuleRunnerPost` items, its repeated constants in saved
   registers.
 - `func_8004ADB0` (the cards' settings copied out) is still asm: through a
   struct for `D_800D4898` GCC keeps one base for every field and the

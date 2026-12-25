@@ -156,7 +156,7 @@ void func_8006B018(Arr44 *p, int flags);
 void func_8006B05C(Arr44 *p);
 void func_8006B128(Two44 *p, int a);
 extern int D_800D11B0[], D_800D11B8[], D_800D11C8[];
-extern Flags44 *D_800CAE80;
+extern Flags44 *gModuleAdding;
 void func_800B031C(int a, int b);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);
@@ -743,7 +743,7 @@ void func_8006A0D8(Snd44 *o, int now) {
 
 // A virtual function: its argument passed on to the vtable's entry 7 untouched
 int func_8006A1B4(Snd44 *o, int a) {
-    if (o->m_44 & D_800CAE80->m_04) {
+    if (o->m_44 & gModuleAdding->m_04) {
         o->m_38 &= 0xFFFFFF;
         ((void (*)(void *, int))o->m_vt[7].m_func)((char *)o + o->m_vt[7].m_delta, a);
         return 1;
@@ -1224,7 +1224,7 @@ void func_8006B134(Grp44 *g) {
             int k = e->m_r.m_04;
 
             if (k) {
-                if (k != 2 || (e->m_r.m_00->m_44 & D_800CAE80->m_04)) {
+                if (k != 2 || (e->m_r.m_00->m_44 & gModuleAdding->m_04)) {
                     func_8006AFA4(&e->m_r, h);
                 }
             }

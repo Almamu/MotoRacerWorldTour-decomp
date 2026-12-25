@@ -268,7 +268,7 @@ Cell71 *func_800A09C0(Card71 *c);
 extern int *D_800C9EF0_ asm("D_800C9EF0"); // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
 extern void *D_800CB478;
-extern u8 D_800CB480[], D_800CABC0[];
+extern u8 D_800CB480[], gModuleRunner[];
 extern int D_800D4898; // declared small, as gDisplayTable
 void *__builtin_new(unsigned int n);
 void func_8006C750(void);
@@ -277,7 +277,7 @@ void *func_8006A8FC(void *p);
 void func_8006A914(void *c, int n);
 void func_8006A534(void *t, int n, short m);
 void func_800A13C0(void *c);
-int func_80045168(void *a, int b, int c, int d, ...);
+int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 int func_8009FE70(void);
 
 void func_8009FB58(Menu71 *m);
@@ -738,7 +738,7 @@ int func_8009FE70(void) {
         D_800D5F6C = 0;
         D_800D5FC8 = -1;
         D_800CBF20 = t;
-        r = func_80045168(D_800CABC0, 2, -1, 2, 0x11, 2, &D_800CBF20, 7) != 0;
+        r = ModuleRunnerPost(gModuleRunner, 2, -1, 2, 0x11, 2, &D_800CBF20, 7) != 0;
     }
     return r;
 }

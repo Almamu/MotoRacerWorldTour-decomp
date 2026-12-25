@@ -279,7 +279,7 @@ dropped: that function is `void`, and it was 397 worse by position.
 tune index `t & 1` in a local next to `t % 3`, before the
 `D_800D5F04` test (`int k1 = t & 1;`). The original computes it there,
 in the test's delay slot, and uses it in one arm only. Tried without
-effect: `func_800460E4`'s table argument as `&D_800CABC0[0]`, cast, or
+effect: `ModuleRunnerFind`'s table argument as `&gModuleRunner[0]`, cast, or
 its result through a local (the original sets the call's second
 argument before the first). A new greedy pass found only the
 `func_8004C38C`-as-`int` change again (dropped: the function is `void`).

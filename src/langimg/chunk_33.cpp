@@ -865,7 +865,7 @@ struct Hud33 {
     int m_170; // a countdown
 };
 extern int D_800D11B0;
-extern void *D_800CAE80;
+extern void *gModuleAdding;
 extern void *gRace;
 extern int D_800CB478;
 extern int D_800CC698[];
@@ -918,7 +918,7 @@ int func_800549EC(Race33 *o) {
     } else {
         D_800D11B0 = 0;
     }
-    gRace = D_800CAE80;
+    gRace = gModuleAdding;
     func_80044DFC(o);
     o->m_348 = 0;
     func_80055410(o);

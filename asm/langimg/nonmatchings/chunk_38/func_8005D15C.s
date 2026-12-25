@@ -1,8 +1,8 @@
 nonmatching func_8005D15C, 0x998
 
 glabel func_8005D15C
-    /* 4B96C 8005D15C 0D80023C */  lui        $v0, %hi(D_800CAE80)
-    /* 4B970 8005D160 80AE428C */  lw         $v0, %lo(D_800CAE80)($v0)
+    /* 4B96C 8005D15C 0D80023C */  lui        $v0, %hi(gModuleAdding)
+    /* 4B970 8005D160 80AE428C */  lw         $v0, %lo(gModuleAdding)($v0)
     /* 4B974 8005D164 0D80033C */  lui        $v1, %hi(D_800D5F6C)
     /* 4B978 8005D168 6C5F638C */  lw         $v1, %lo(D_800D5F6C)($v1)
     /* 4B97C 8005D16C B8FFBD27 */  addiu      $sp, $sp, -0x48

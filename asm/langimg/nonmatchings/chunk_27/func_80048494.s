@@ -114,8 +114,8 @@ glabel func_80048494
     /* 36E44 80048634 2120C400 */   addu      $a0, $a2, $a0
     /* 36E48 80048638 F421010C */  jal        func_800487D0
     /* 36E4C 8004863C 21200002 */   addu      $a0, $s0, $zero
-    /* 36E50 80048640 0D80043C */  lui        $a0, %hi(D_800CABC0)
-    /* 36E54 80048644 C0AB8424 */  addiu      $a0, $a0, %lo(D_800CABC0)
+    /* 36E50 80048640 0D80043C */  lui        $a0, %hi(gModuleRunner)
+    /* 36E54 80048644 C0AB8424 */  addiu      $a0, $a0, %lo(gModuleRunner)
     /* 36E58 80048648 02000524 */  addiu      $a1, $zero, 0x2
     /* 36E5C 8004864C FFFF0624 */  addiu      $a2, $zero, -0x1
     /* 36E60 80048650 02000724 */  addiu      $a3, $zero, 0x2
@@ -130,7 +130,7 @@ glabel func_80048494
     /* 36E84 80048674 07000824 */  addiu      $t0, $zero, 0x7
     /* 36E88 80048678 1400A2AF */  sw         $v0, 0x14($sp)
     /* 36E8C 8004867C 1800A3AF */  sw         $v1, 0x18($sp)
-    /* 36E90 80048680 5A14010C */  jal        func_80045168
+    /* 36E90 80048680 5A14010C */  jal        ModuleRunnerPost
     /* 36E94 80048684 1C00A8AF */   sw        $t0, 0x1C($sp)
     /* 36E98 80048688 0D80013C */  lui        $at, %hi(D_800D49EC)
     /* 36E9C 8004868C EC4931AC */  sw         $s1, %lo(D_800D49EC)($at)
@@ -186,8 +186,8 @@ glabel func_80048494
   .L80048744:
     /* 36F54 80048744 F421010C */  jal        func_800487D0
     /* 36F58 80048748 21200002 */   addu      $a0, $s0, $zero
-    /* 36F5C 8004874C 0D80043C */  lui        $a0, %hi(D_800CABC0)
-    /* 36F60 80048750 C0AB8424 */  addiu      $a0, $a0, %lo(D_800CABC0)
+    /* 36F5C 8004874C 0D80043C */  lui        $a0, %hi(gModuleRunner)
+    /* 36F60 80048750 C0AB8424 */  addiu      $a0, $a0, %lo(gModuleRunner)
     /* 36F64 80048754 02000524 */  addiu      $a1, $zero, 0x2
     /* 36F68 80048758 FFFF0624 */  addiu      $a2, $zero, -0x1
     /* 36F6C 8004875C 02000724 */  addiu      $a3, $zero, 0x2
@@ -199,7 +199,7 @@ glabel func_80048494
     /* 36F84 80048774 1400A3AF */  sw         $v1, 0x14($sp)
     /* 36F88 80048778 07000324 */  addiu      $v1, $zero, 0x7
     /* 36F8C 8004877C 1800A2AF */  sw         $v0, 0x18($sp)
-    /* 36F90 80048780 5A14010C */  jal        func_80045168
+    /* 36F90 80048780 5A14010C */  jal        ModuleRunnerPost
     /* 36F94 80048784 1C00A3AF */   sw        $v1, 0x1C($sp)
   .L80048788:
     /* 36F98 80048788 1800058E */  lw         $a1, 0x18($s0)

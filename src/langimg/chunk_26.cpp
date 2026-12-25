@@ -5,7 +5,7 @@
 #include "langimg/timer.h"
 
 /* What runs the modules (module.h): the list of them, their messages and
- * each frame (func_80045A7C), and CModuleMenu's constructor and first methods;
+ * each frame (ModuleRunnerFrame), and CModuleMenu's constructor and first methods;
  * written as plain functions on structs (docs/matching/issue-27-langimg-chunk26.md). */
 
 extern "C" {
@@ -17,7 +17,6 @@ struct VtEntry26 {
 };
 
 struct Scene;
-struct Lists26;
 
 // A stage (chunk_23's), what m_A4 points at
 struct Scene {
@@ -45,30 +44,6 @@ struct Config26 {
     int m_E8[9];
 };
 
-// A node of the list at 0x2B4
-struct Node26 {
-    Node26 *m_next;
-    Node26 *m_prev;
-    CModule *m_obj;
-};
-
-// The object holding the list
-struct Owner26 {
-    u8 m_00[0x280];
-    struct Lists26 *m_280; // the values' lists
-    int *m_284;
-    int *m_288;
-    int *m_28C;
-    int *m_290;
-    int *m_294;
-    int m_298; // how many values
-    int m_29C; // frames run
-    u8 m_2A0[0xC];
-    int m_2AC; // the time
-    u8 m_2B0[4];
-    Node26 *m_list;
-};
-
 // A value that starts at 0
 struct Zero26 {
     int m_00;
@@ -76,22 +51,6 @@ struct Zero26 {
     Zero26() {
         m_00 = 0;
     }
-};
-
-// What m_280 points at
-struct Lists26 {
-    int m_00;
-    int *m_04;
-    int *m_08;
-    int m_0C;
-    VtEntry26 *m_vtable; // 0x10
-};
-
-// Six arrays
-struct Arrs26 {
-    int m_00;
-    void *m_04, *m_08, *m_0C, *m_10, *m_14;
-    int m_18;
 };
 
 #define VCALL(o, i) ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
@@ -104,27 +63,14 @@ struct Arrs26 {
 #define VCALL1(o, i, a) \
     (((int (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
-extern int D_800CAE88; // how many hold the sound
-extern int D_800CABC0;
+// module.h's gModuleRunner declared small (an int): its address is one la, which
+// maspsx expands to lui/addiu after the scheduler (the struct's fills a delay slot)
+extern int gModuleRunnerS __asm__("gModuleRunner");
 extern u8 D_800C5CD8[];
 extern char D_800C5804[]; // the default name
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
-void func_8004506C(int *a, int b);
-void func_80044FE8(int *a);
-void func_80046564(Owner26 *o, Lists26 *first, int n, int *rest);
 
-CModule *func_800460E4(Owner26 *o, int kind, int sub);
-CModule *func_80046158(Owner26 *o);
-Node26 *func_80046158_n(Owner26 *o) __asm__("func_80046158");
-int func_80046194(Owner26 *o, CModule *x);
-int func_800462A4(Owner26 *o, int kind);
-int func_8004636C(Owner26 *o, CModule *x, int s, int a);
-Arrs26 *func_80046408(Arrs26 *a);
-void func_8004642C(Arrs26 *a, int f);
-void func_800464F4(Owner26 *o, Lists26 *first, ...);
-void func_8004673C(void);
-void func_80046778(void);
 void func_80046A74(CModuleMenu *o);
 void func_80046870(CModuleMenu *o, int f);
 extern int D_800C8D8C;
@@ -139,13 +85,10 @@ void func_80081154(int a, int b);
 void func_800811C4(int a, int b, int c);
 void func_80046B78(CModuleMenu *o);
 void func_80046C40(CModuleMenu *o);
-int func_80045F78(Owner26 *o, CModule *x, int sub, int s, int a);
-extern CModule *D_800CAE80; // the object being added
 void *__builtin_new(unsigned int n);
 void *__builtin_vec_new(unsigned int n);
 void *memset(void *p, int c, unsigned int n);
 extern Config26 D_800CC030;
-int func_800452BC(Owner26 *o);
 extern int D_800D489C;
 extern s8 D_800C9D3D;
 extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, D_800D5EC0;
@@ -159,26 +102,10 @@ extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, D_800D5EC
 // alloc's priorities (tools/regprio.py) put the pass first; three of the made
 // count's uses in do { } while (0)s weigh its references as a loop's and give
 // it the higher priority, with the counters declared and reset made first.
-// A message: what to do to an object, when and in which pass (0x50 bytes)
-struct Msg26 {
-    int m_00;      // done
-    int m_04;      // when it was sent, or -1
-    int m_08;      // its delay
-    int m_0C;      // what
-    int m_10;      // the pass it runs in
-    CModule *m_14; // the object
-    int m_18;      // the kind to make
-    int m_1C;
-    int *m_20;
-    int m_24;
-    Lists26 *m_28;
-    int m_2C;
-    int m_30[8];
-};
 
 /* The messages run, pass by pass, until none is left in a pass; then the
  * values' lists told. */
-int func_800452BC(Owner26 *o) {
+int ModuleRunnerRunMessages(ModuleRunner *o) {
     int made = 0;
     int gone = 0;
     int pass = 0;
@@ -189,7 +116,7 @@ int func_800452BC(Owner26 *o) {
 
         do {
             for (i = 0; i < 8; i++) {
-                Msg26 *m = &((Msg26 *)o)[i];
+                ModuleMsg *m = &((ModuleMsg *)o)[i];
 
                 if (m->m_00 || m->m_10 != pass) {
                     continue;
@@ -201,13 +128,13 @@ int func_800452BC(Owner26 *o) {
                 case 0:
                     break;
                 case 8:
-                    func_80046564(o, m->m_28, m->m_2C, m->m_30);
+                    ModuleRunnerSetSlotsV(o, m->m_28, m->m_2C, m->m_30);
                     break;
                 case 1: {
                     int k = -1;
 
-                    if (o->m_280) {
-                        Arrs26 *a = (Arrs26 *)&o->m_280;
+                    if (o->m_slots.m_00) {
+                        ModuleSlots *a = &o->m_slots;
                         CModule *x = m->m_14;
                         int j;
 
@@ -226,7 +153,7 @@ int func_800452BC(Owner26 *o) {
                     if (m->m_14) {
                         func_8003FDD4(m->m_14);
                         VCALLV(m->m_14, 6);
-                        func_80046194(o, m->m_14);
+                        ModuleRunnerRemove(o, m->m_14);
                     }
                     break;
                 }
@@ -246,8 +173,8 @@ int func_800452BC(Owner26 *o) {
                         break;
                     }
                     k = -1;
-                    if (o->m_280) {
-                        Arrs26 *a = (Arrs26 *)&o->m_280;
+                    if (o->m_slots.m_00) {
+                        ModuleSlots *a = &o->m_slots;
                         int c = m->m_18;
                         int j;
 
@@ -259,14 +186,14 @@ int func_800452BC(Owner26 *o) {
                         }
                         if (k >= 0) {
                             if (VCALL1(x, 2, (int)m->m_20)) {
-                                o->m_288[k] = (int)x;
+                                o->m_slots.m_08[k] = (int)x;
                                 x = 0;
-                                o->m_28C[k] = (int)m->m_20;
-                                o->m_290[k] = m->m_10;
-                                o->m_294[k] = m->m_24;
+                                o->m_slots.m_0C[k] = (int)m->m_20;
+                                o->m_slots.m_10[k] = m->m_10;
+                                o->m_slots.m_14[k] = m->m_24;
                                 m->m_0C = 6;
                             } else {
-                                o->m_298--;
+                                o->m_slots.m_18--;
                                 if (!x) {
                                     break;
                                 }
@@ -277,12 +204,12 @@ int func_800452BC(Owner26 *o) {
                     }
                     if (x) {
                         if (VCALL1(x, 2, (int)m->m_20)) {
-                            if (func_80045F78((Owner26 *)&D_800CABC0, x, m->m_1C, -1,
-                                              (int)m->m_20)) {
+                            if (ModuleRunnerAdd((ModuleRunner *)&gModuleRunnerS, x, m->m_1C, -1,
+                                                (int)m->m_20)) {
                                 if (func_8003FD5C(x, *m->m_20)) {
                                     x->m_00 = m->m_24 | 0x80;
                                 } else {
-                                    func_80046194(o, x);
+                                    ModuleRunnerRemove(o, x);
                                     x = 0;
                                 }
                             } else {
@@ -320,26 +247,27 @@ int func_800452BC(Owner26 *o) {
                 }
             }
             {
-                Lists26 *l = o->m_280;
+                ModuleSlotsOwner *l = o->m_slots.m_00;
                 int ok = 1;
 
                 if (l) {
-                    if (made == o->m_298) {
+                    if (made == o->m_slots.m_18) {
                         if (VCALL(l, 1)) {
                             made = 0;
                             pass = 0;
                             for (; pass < 5; pass++) {
-                                for (i = 0; i < o->m_298; i++) {
-                                    if (o->m_290[i] == pass) {
-                                        CModule *x = (CModule *)o->m_288[i];
+                                for (i = 0; i < o->m_slots.m_18; i++) {
+                                    if (o->m_slots.m_10[i] == pass) {
+                                        CModule *x = (CModule *)o->m_slots.m_08[i];
 
-                                        if (ok && func_80045F78((Owner26 *)&D_800CABC0, x,
-                                                                o->m_290[i], -1, o->m_28C[i])) {
+                                        if (ok && ModuleRunnerAdd((ModuleRunner *)&gModuleRunnerS,
+                                                                  x, o->m_slots.m_10[i], -1,
+                                                                  o->m_slots.m_0C[i])) {
                                             made++;
-                                            if (func_8003FD5C(x, *(int *)o->m_28C[i])) {
-                                                x->m_00 = o->m_294[i] | 0x80;
+                                            if (func_8003FD5C(x, *(int *)o->m_slots.m_0C[i])) {
+                                                x->m_00 = o->m_slots.m_14[i] | 0x80;
                                             } else {
-                                                func_80046194(o, x);
+                                                ModuleRunnerRemove(o, x);
                                             }
                                         } else if (x) {
                                             VCALLV1(x, 1, 3);
@@ -348,8 +276,8 @@ int func_800452BC(Owner26 *o) {
                                 }
                             }
                             do {
-                                if (made == o->m_298) {
-                                    Lists26 *q = o->m_280;
+                                if (made == o->m_slots.m_18) {
+                                    ModuleSlotsOwner *q = o->m_slots.m_00;
 
                                     q->m_vtable[2].m_func(
                                         (char *)(q->m_vtable[2].m_delta + (int)q));
@@ -359,27 +287,27 @@ int func_800452BC(Owner26 *o) {
                                 made = 0;
                             } while (0);
                         }
-                    } else if (gone == o->m_298) {
+                    } else if (gone == o->m_slots.m_18) {
                         if (VCALL(l, 3)) {
-                            for (i = 0; i < o->m_298; i++) {
-                                func_8003FDD4((CModule *)o->m_288[i]);
-                                VCALLV((CModule *)o->m_288[i], 6);
-                                func_80046194(o, (CModule *)o->m_288[i]);
+                            for (i = 0; i < o->m_slots.m_18; i++) {
+                                func_8003FDD4((CModule *)o->m_slots.m_08[i]);
+                                VCALLV((CModule *)o->m_slots.m_08[i], 6);
+                                ModuleRunnerRemove(o, (CModule *)o->m_slots.m_08[i]);
                             }
                             gone = 0;
-                            VCALL(o->m_280, 4);
-                            func_800464F4(o, 0);
+                            VCALL(o->m_slots.m_00, 4);
+                            ModuleRunnerSetSlots(o, 0);
                         }
                     }
                 }
             }
             for (all = 1, i = 0; all; i++) {
-                Msg26 *m;
+                ModuleMsg *m;
 
                 if (i >= 8) {
                     break;
                 }
-                m = &((Msg26 *)o)[i];
+                m = &((ModuleMsg *)o)[i];
                 all &= m->m_00 || m->m_10 != pass;
             }
             i = 0;
@@ -389,21 +317,18 @@ int func_800452BC(Owner26 *o) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_26", func_800452BC);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_26", ModuleRunnerRunMessages);
 #endif
 
 extern "C" {
-extern Node26 *D_800CAE74; // every named object
+extern ModuleNode *D_800CAE74; // every named object
 extern u8 D_800CAE84;
-int func_800452BC(Owner26 *o);
-void func_800450C0(Owner26 *o, int a);
 void func_80074650(void);
 int func_800AFD38(void *a, CModule *o);
 int func_800B0064(void);
 void func_800AFC0C(void *a, CModule *o);
 void func_8006C7A0(void);
 void func_800A54F0(int a);
-int func_80045A7C(Owner26 *o);
 }
 
 /* A frame of the named objects: those of the list whose time is up taken out; for every object
@@ -414,34 +339,34 @@ int func_80045A7C(Owner26 *o);
  * cleared); then the display (gDisplayTable's holder 0's) given the objects from the list's last. The
  * flags' tests are signed 1-bit fields compared with 0 (sll, bgez); written as truth values,
  * GCC tests them with andi. */
-int func_80045A7C(Owner26 *o) {
+int ModuleRunnerFrame(ModuleRunner *o) {
     int i;
-    Node26 *n;
-    Node26 *all;
+    ModuleNode *n;
+    ModuleNode *all;
     CModule *x;
     CModule *best;
     int more;
 
-    D_800CAE80 = 0;
+    gModuleAdding = 0;
     D_800CAE84 = 0;
     for (i = 0; i < 1; i++) {
         if (gDisplayTable.m_items[i]) {
             gDisplayTable.m_items[i]->m_14 = 0;
         }
     }
-    func_800452BC(o);
-    func_800450C0(o, 0);
+    ModuleRunnerRunMessages(o);
+    ModuleRunnerTick(o, 0);
     func_80074650();
     if (o->m_list) {
         // A node variable of its own: through n, used by the later loops too, the node and the
         // -1 took each other's saved registers.
-        Node26 *l = o->m_list;
+        ModuleNode *l = o->m_list;
 
         do {
             x = l->m_obj;
             if (x->m_life != -1 && o->m_2AC - x->m_start >= x->m_life) {
                 func_8003FDD4(x);
-                func_80046194(o, x);
+                ModuleRunnerRemove(o, x);
             }
         } while ((l = l->m_next));
     }
@@ -451,13 +376,13 @@ int func_80045A7C(Owner26 *o) {
         do {
             x = n ? n->m_obj : 0;
             if (x) {
-                D_800CAE80 = x;
+                gModuleAdding = x;
                 if (x->m_f.m_b2 < 0 && x->m_60) {
                     x->m_64 = func_800AFD38(x->m_60, x);
                 } else {
                     x->m_64 = 0;
                 }
-                D_800CAE80 = 0;
+                gModuleAdding = 0;
             }
         } while ((n = n->m_next));
         best = 0;
@@ -479,16 +404,16 @@ int func_80045A7C(Owner26 *o) {
         do {
             x = n ? n->m_obj : 0;
             if (x) {
-                Node26 *m;
+                ModuleNode *m;
 
-                D_800CAE80 = x;
+                gModuleAdding = x;
                 m = all;
                 do {
                     CModule *y = m ? m->m_obj : 0;
 
                     if (y != x && y->m_f.m_b3 < 0) {
                         if (func_800B0064()) {
-                            Node26 *k;
+                            ModuleNode *k;
 
                             y->m_f.m_b2 = y->m_f.m_b5;
                             k = all;
@@ -503,7 +428,7 @@ int func_80045A7C(Owner26 *o) {
                         }
                     }
                 } while ((m = m->m_next));
-                D_800CAE80 = 0;
+                gModuleAdding = 0;
             }
             if (!more) {
                 break;
@@ -515,20 +440,20 @@ int func_80045A7C(Owner26 *o) {
             if (x) {
                 int b;
 
-                D_800CAE80 = x;
+                gModuleAdding = x;
                 b = x->m_f.m_active; // read into a local: andi, negu, beqz
                 if (b) {
                     VCALL(x, 5);
                     x->m_f.m_b7 = 0;
                 }
-                D_800CAE80 = 0;
+                gModuleAdding = 0;
             }
         } while ((n = n->m_next));
     }
     i = 0;
     func_8006C7A0();
     {
-        Node26 *last = func_80046158_n(o);
+        ModuleNode *last = ModuleRunnerLast(o);
         DisplayHolder *sc = gDisplayTable.m_items[i];
 
         if (sc) {
@@ -536,13 +461,13 @@ int func_80045A7C(Owner26 *o) {
 
             gDisplay = v;
             if (v && v->m_1C) {
-                Node26 *k = last;
+                ModuleNode *k = last;
                 int r = 0;
 
                 VCALLD(v, 5);
                 for (; k; k = k->m_prev) {
                     x = k->m_obj;
-                    D_800CAE80 = x;
+                    gModuleAdding = x;
                     if (x->m_display == i && !v->m_04 && x->m_f.m_visible < 0) {
                         r = VCALL(x, 4);
                     }
@@ -563,18 +488,18 @@ int func_80045A7C(Owner26 *o) {
 
 /* An object added to the list, before the first of its sub-kind or
  * higher. */
-int func_80045F78(Owner26 *o, CModule *x, int sub, int s, int a) {
+int ModuleRunnerAdd(ModuleRunner *o, CModule *x, int sub, int s, int a) {
     int r;
 
-    D_800CAE80 = x;
-    r = func_8004636C(o, x, s, a);
+    gModuleAdding = x;
+    r = ModuleRunnerStart(o, x, s, a);
     if (r) {
         int found = 0;
         int head;
-        Node26 *n;
-        Node26 *m;
-        Node26 *first;
-        Node26 *prev;
+        ModuleNode *n;
+        ModuleNode *m;
+        ModuleNode *first;
+        ModuleNode *prev;
 
         if (sub == 5) {
             sub = 4;
@@ -596,9 +521,9 @@ int func_80045F78(Owner26 *o, CModule *x, int sub, int s, int a) {
                 }
             }
             if (found) {
-                m = (Node26 *)__builtin_new(sizeof(Node26));
+                m = (ModuleNode *)__builtin_new(sizeof(ModuleNode));
                 if (m) {
-                    Node26 *p;
+                    ModuleNode *p;
 
                     m->m_obj = x;
                     p = n->m_prev;
@@ -613,7 +538,7 @@ int func_80045F78(Owner26 *o, CModule *x, int sub, int s, int a) {
                     }
                 }
             } else {
-                m = (Node26 *)__builtin_new(sizeof(Node26));
+                m = (ModuleNode *)__builtin_new(sizeof(ModuleNode));
                 if (m) {
                     m->m_obj = x;
                     m->m_prev = prev;
@@ -624,7 +549,7 @@ int func_80045F78(Owner26 *o, CModule *x, int sub, int s, int a) {
                 }
             }
         } else {
-            m = (Node26 *)__builtin_new(sizeof(Node26));
+            m = (ModuleNode *)__builtin_new(sizeof(ModuleNode));
             if (m) {
                 o->m_list = m;
                 m->m_obj = x;
@@ -635,14 +560,14 @@ int func_80045F78(Owner26 *o, CModule *x, int sub, int s, int a) {
             }
         }
     }
-    D_800CAE80 = 0;
+    gModuleAdding = 0;
     return r;
 }
 
 /* The first in the list of a kind (0x13: any) and a sub-kind (5: any). */
-CModule *func_800460E4(Owner26 *o, int kind, int sub) {
+CModule *ModuleRunnerFind(ModuleRunner *o, int kind, int sub) {
     CModule *r = 0;
-    Node26 *n = o->m_list;
+    ModuleNode *n = o->m_list;
 
     while (n && !r) {
         CModule *x = n->m_obj;
@@ -657,24 +582,24 @@ CModule *func_800460E4(Owner26 *o, int kind, int sub) {
 }
 
 /* The last in the list. */
-CModule *func_80046158(Owner26 *o) {
-    Node26 *n = o->m_list;
+ModuleNode *ModuleRunnerLast(ModuleRunner *o) {
+    ModuleNode *n = o->m_list;
 
     if (n) {
         while (n->m_next) {
             n = n->m_next;
         }
     }
-    return (CModule *)n;
+    return n;
 }
 
 /* An object taken out of the list and deleted. */
-int func_80046194(Owner26 *o, CModule *x) {
-    Node26 *n = o->m_list;
+int ModuleRunnerRemove(ModuleRunner *o, CModule *x) {
+    ModuleNode *n = o->m_list;
 
     if (x && n) {
         if (x == n->m_obj) {
-            Node26 *next = n->m_next;
+            ModuleNode *next = n->m_next;
 
             o->m_list = next;
             if (next) {
@@ -685,10 +610,10 @@ int func_80046194(Owner26 *o, CModule *x) {
 
             n = n->m_next;
             while (!found && n) {
-                Node26 *next = n->m_next;
+                ModuleNode *next = n->m_next;
 
                 if (x == n->m_obj) {
-                    Node26 *prev = n->m_prev;
+                    ModuleNode *prev = n->m_prev;
 
                     found = 1;
                     if (prev) {
@@ -715,16 +640,16 @@ int func_80046194(Owner26 *o, CModule *x) {
 }
 
 /* The list's objects of a kind (0x13: all) stopped and deleted. */
-int func_800462A4(Owner26 *o, int kind) {
-    Node26 *n = o->m_list;
+int ModuleRunnerRemoveKind(ModuleRunner *o, int kind) {
+    ModuleNode *n = o->m_list;
 
     while (n) {
-        Node26 *next = n->m_next;
+        ModuleNode *next = n->m_next;
 
         if (kind == 0x13 || n->m_obj->m_kind == kind) {
             func_8003FDD4(n->m_obj);
             VCALLV(n->m_obj, 6);
-            func_80046194(o, n->m_obj);
+            ModuleRunnerRemove(o, n->m_obj);
         }
         n = next;
     }
@@ -732,7 +657,7 @@ int func_800462A4(Owner26 *o, int kind) {
     return 1;
 }
 
-int func_8004636C(Owner26 *o, CModule *x, int s, int a) {
+int ModuleRunnerStart(ModuleRunner *o, CModule *x, int s, int a) {
     int r = 0;
 
     if (x) {
@@ -748,7 +673,7 @@ int func_8004636C(Owner26 *o, CModule *x, int s, int a) {
     return r;
 }
 
-Arrs26 *func_80046408(Arrs26 *a) {
+ModuleSlots *ModuleSlotsInit(ModuleSlots *a) {
     a->m_00 = 0;
     a->m_04 = 0;
     a->m_08 = 0;
@@ -759,7 +684,7 @@ Arrs26 *func_80046408(Arrs26 *a) {
     return a;
 }
 
-void func_8004642C(Arrs26 *a, int f) {
+void ModuleSlotsDelete(ModuleSlots *a, int f) {
     if (a->m_04) {
         __builtin_vec_delete(a->m_04);
         a->m_04 = 0;
@@ -787,7 +712,7 @@ void func_8004642C(Arrs26 *a, int f) {
 }
 
 /* The arguments up to a 0 (and it) passed on as an array. */
-void func_800464F4(Owner26 *o, Lists26 *first, ...) {
+void ModuleRunnerSetSlots(ModuleRunner *o, ModuleSlotsOwner *first, ...) {
     int rest[8];
     int n;
     int v;
@@ -795,7 +720,7 @@ void func_800464F4(Owner26 *o, Lists26 *first, ...) {
     va_list ap;
 
     if (!first) {
-        func_80046564(o, 0, 0, 0);
+        ModuleRunnerSetSlotsV(o, 0, 0, 0);
         return;
     }
     va_start(ap, first);
@@ -806,68 +731,68 @@ void func_800464F4(Owner26 *o, Lists26 *first, ...) {
         n++;
         *p++ = v;
     } while (v);
-    func_80046564(o, first, n, rest);
+    ModuleRunnerSetSlotsV(o, first, n, rest);
 }
 
 /* The values' arrays freed (no lists) or made for n values. */
-void func_80046564(Owner26 *o, Lists26 *first, int n, int *rest) {
-    o->m_280 = first;
+void ModuleRunnerSetSlotsV(ModuleRunner *o, ModuleSlotsOwner *first, int n, int *rest) {
+    o->m_slots.m_00 = first;
     if (!first) {
-        if (o->m_284) {
-            __builtin_vec_delete(o->m_284);
-            o->m_284 = 0;
+        if (o->m_slots.m_04) {
+            __builtin_vec_delete(o->m_slots.m_04);
+            o->m_slots.m_04 = 0;
         }
-        if (o->m_288) {
-            __builtin_vec_delete(o->m_288);
-            o->m_288 = 0;
+        if (o->m_slots.m_08) {
+            __builtin_vec_delete(o->m_slots.m_08);
+            o->m_slots.m_08 = 0;
         }
-        if (o->m_28C) {
-            __builtin_vec_delete(o->m_28C);
-            o->m_28C = 0;
+        if (o->m_slots.m_0C) {
+            __builtin_vec_delete(o->m_slots.m_0C);
+            o->m_slots.m_0C = 0;
         }
-        if (o->m_290) {
-            __builtin_vec_delete(o->m_290);
-            o->m_290 = 0;
+        if (o->m_slots.m_10) {
+            __builtin_vec_delete(o->m_slots.m_10);
+            o->m_slots.m_10 = 0;
         }
-        if (o->m_294) {
-            __builtin_vec_delete(o->m_294);
-            o->m_294 = 0;
+        if (o->m_slots.m_14) {
+            __builtin_vec_delete(o->m_slots.m_14);
+            o->m_slots.m_14 = 0;
         }
-        o->m_298 = 0;
+        o->m_slots.m_18 = 0;
     } else {
         int sz = n * 4;
         int i;
         int *q;
 
-        o->m_284 = (int *)__builtin_vec_new(sz);
-        o->m_288 = (int *)__builtin_vec_new(sz);
-        memset(o->m_288, 0, sz);
-        o->m_28C = (int *)__builtin_vec_new(sz);
-        memset(o->m_28C, 0, sz);
-        o->m_290 = (int *)__builtin_vec_new(sz);
-        memset(o->m_290, 0, sz);
+        o->m_slots.m_04 = (int *)__builtin_vec_new(sz);
+        o->m_slots.m_08 = (int *)__builtin_vec_new(sz);
+        memset(o->m_slots.m_08, 0, sz);
+        o->m_slots.m_0C = (int *)__builtin_vec_new(sz);
+        memset(o->m_slots.m_0C, 0, sz);
+        o->m_slots.m_10 = (int *)__builtin_vec_new(sz);
+        memset(o->m_slots.m_10, 0, sz);
         q = (int *)new Zero26[n];
-        o->m_294 = q;
+        o->m_slots.m_14 = q;
         memset(q, 0, sz);
-        o->m_280->m_0C = n;
-        o->m_280->m_08 = o->m_28C;
-        o->m_280->m_04 = o->m_288;
-        o->m_298 = n;
+        o->m_slots.m_00->m_0C = n;
+        o->m_slots.m_00->m_08 = o->m_slots.m_0C;
+        o->m_slots.m_00->m_04 = o->m_slots.m_08;
+        o->m_slots.m_18 = n;
         for (i = 0; i < n; i++) {
-            o->m_284[i] = rest[i];
+            o->m_slots.m_04[i] = rest[i];
         }
     }
 }
 
-void func_8004673C(void) {
-    if (--D_800CAE88 == 0) {
-        func_8004506C(&D_800CABC0, 2);
+void ModuleRunnerRelease(void) {
+    if (--gModuleRunnerUsers == 0) {
+        ModuleRunnerDelete((ModuleRunner *)&gModuleRunnerS, 2);
     }
 }
 
-void func_80046778(void) {
-    if (++D_800CAE88 == 1) {
-        func_80044FE8(&D_800CABC0);
+void ModuleRunnerAcquire(void) {
+    if (++gModuleRunnerUsers == 1) {
+        ModuleRunnerInit((ModuleRunner *)&gModuleRunnerS);
     }
 }
 

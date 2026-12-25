@@ -506,7 +506,7 @@ struct Mark36 {
 };
 
 extern int D_800C8DBC;
-extern u8 D_800CABC0[];
+extern u8 gModuleRunner[];
 extern int D_800CB3BC;
 extern int D_800CB3C4;
 extern int D_800CB410;
@@ -566,7 +566,7 @@ extern int D_800D5EC4;
 extern int D_800CC698[];
 extern void *D_800C5E10;
 
-Sub36 *func_800460E4(void *a, int b, int c);
+Sub36 *ModuleRunnerFind(void *a, int b, int c);
 void func_8006FE5C(int *a);
 void func_8005BDE4(Own36 *o);
 void func_8004FE88(Run36 *r);
@@ -657,7 +657,7 @@ void func_8005A59C(Own36 *o) {
     }
     RandSeed(1, D_800C8DBC);
     if (!o->m_B8) {
-        o->m_B8 = func_800460E4(D_800CABC0, 0x12, 5);
+        o->m_B8 = ModuleRunnerFind(gModuleRunner, 0x12, 5);
         o->m_B8->m_138 = o;
     }
     if (D_800D5F6C) {

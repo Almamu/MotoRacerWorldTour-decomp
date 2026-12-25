@@ -149,9 +149,9 @@ nonmatching D_800CABB8, 0x8
 dlabel D_800CABB8
     /* 800CABB8 */ .space 0x08
 
-nonmatching D_800CABC0, 0x2A0
+nonmatching gModuleRunner, 0x2A0
 
-dlabel D_800CABC0
+dlabel gModuleRunner
     /* 800CABC0 */ .space 0x2A0
 
 nonmatching D_800CAE60, 0xC
@@ -169,9 +169,9 @@ nonmatching D_800CAE74, 0xC
 dlabel D_800CAE74
     /* 800CAE74 */ .space 0x0C
 
-nonmatching D_800CAE80, 0x4
+nonmatching gModuleAdding, 0x4
 
-dlabel D_800CAE80
+dlabel gModuleAdding
     /* 800CAE80 */ .space 0x04
 
 nonmatching D_800CAE84, 0x4
@@ -179,9 +179,9 @@ nonmatching D_800CAE84, 0x4
 dlabel D_800CAE84
     /* 800CAE84 */ .space 0x04
 
-nonmatching D_800CAE88, 0x8
+nonmatching gModuleRunnerUsers, 0x8
 
-dlabel D_800CAE88
+dlabel gModuleRunnerUsers
     /* 800CAE88 */ .space 0x08
 
 nonmatching D_800CAE90, 0xF0

@@ -43,9 +43,9 @@ glabel func_8005A59C
     /* 48E00 8005A5F0 00000000 */  nop
     /* 48E04 8005A5F4 07004014 */  bnez       $v0, .L8005A614
     /* 48E08 8005A5F8 12000524 */   addiu     $a1, $zero, 0x12
-    /* 48E0C 8005A5FC 0D80043C */  lui        $a0, %hi(D_800CABC0)
-    /* 48E10 8005A600 C0AB8424 */  addiu      $a0, $a0, %lo(D_800CABC0)
-    /* 48E14 8005A604 3918010C */  jal        func_800460E4
+    /* 48E0C 8005A5FC 0D80043C */  lui        $a0, %hi(gModuleRunner)
+    /* 48E10 8005A600 C0AB8424 */  addiu      $a0, $a0, %lo(gModuleRunner)
+    /* 48E14 8005A604 3918010C */  jal        ModuleRunnerFind
     /* 48E18 8005A608 05000624 */   addiu     $a2, $zero, 0x5
     /* 48E1C 8005A60C B80082AE */  sw         $v0, 0xB8($s4)
     /* 48E20 8005A610 380154AC */  sw         $s4, 0x138($v0)

@@ -21,7 +21,7 @@ still matches with it).
   entry's flags with three stores: two fields at a time, one, then two;
   the statements in that grouping (with the entry's other fields set
   between them) matched.
-- **Loops that aren't rotated.** `func_80045168` searches its eight items
+- **Loops that aren't rotated.** `ModuleRunnerPost` searches its eight items
   with the bound tested at the top and the result at the bottom: `while
   (!t) { if (i >= 8) break; ... }` (the result known 0 on entry, so GCC
   drops the first test). Its varargs list is read with a `goto` loop
@@ -30,7 +30,7 @@ still matches with it).
 
 ## Second pass
 
-- `func_80045168`: the list's index as a byte offset (`(char *)q + (n << 2)`); the word after its jump table, which its `.s` carried, spelled out in `.rodata` (`D_800B74B0`).
+- `ModuleRunnerPost`: the list's index as a byte offset (`(char *)q + (n << 2)`); the word after its jump table, which its `.s` carried, spelled out in `.rodata` (`D_800B74B0`).
 - `func_80044C80`: the found entry returned out of line (`goto found`), the counter set before the pointer.
 - `func_80044BF8`: the search with its test at the top (a `goto`), the pointer set right after the count.
 - `func_80044D0C`: `func_8001687C` declared as defined, without arguments (passing `k` kept it in another register).
@@ -50,15 +50,15 @@ still matches with it).
 | `func_80044D0C` | matches | the globals cleared, then the base's calls |
 | `func_80044D70` to `func_80044ED8` | match | the five globals cleared or set back, around the base's calls |
 | `func_80044F3C`, `func_80044F9C`, `CModuleKeepDelete` | match | a message formatted through a `va_list` |
-| `func_80044FE8`, `func_8004506C`, `func_80045154` | match | the items' constructor and destructor, an item's |
-| `func_800450C0` | matches | the timer's tick and the frame's time |
-| `func_80045168` | matches | an item claimed and set up from varargs |
+| `ModuleRunnerInit`, `ModuleRunnerDelete`, `ModuleMsgInit` | match | the items' constructor and destructor, an item's |
+| `ModuleRunnerTick` | matches | the timer's tick and the frame's time |
+| `ModuleRunnerPost` | matches | an item claimed and set up from varargs |
 
 ## Near-misses pass
 
-- `CModuleKeepInit` and `func_800450C0` match: both matched with
+- `CModuleKeepInit` and `ModuleRunnerTick` match: both matched with
   `-mno-split-addresses`, which the chunk can't take (it shortens the
-  matched `func_80045168`), so the one symbol each needs as an `la` is
+  matched `ModuleRunnerPost`), so the one symbol each needs as an `la` is
   declared small instead (`extern int gCModuleKeepVtable;` and `extern int
   gTimer;`, used through `&`), each used only in that function.
 

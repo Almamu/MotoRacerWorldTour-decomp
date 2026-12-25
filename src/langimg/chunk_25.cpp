@@ -44,33 +44,6 @@ struct List25 {
     int m_88; // the next found
     Own25 *m_8C;
 };
-// An item: free (m_00 1), or its kind and values
-struct Item25 {
-    int m_00;
-    int m_04;
-    int m_08; // when
-    int m_0C; // the kind
-    int m_10;
-    int m_14;
-    int m_18;
-    int m_1C;
-    int m_20;
-    int m_24;
-    int m_28;
-    int m_2C; // how many of m_30
-    int m_30[8];
-};
-struct Items25 {
-    Item25 m_000[8];
-    u8 m_280[0x1C];
-    int m_29C;
-    int m_2A0;
-    int m_2A4;
-    int m_2A8;
-    int m_2AC;
-    int m_2B0;
-    int m_2B4;
-};
 
 extern int D_800C4938;
 extern int D_800CBE90;
@@ -79,9 +52,6 @@ extern int D_800CBE94;
 extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
 void __builtin_delete(void *p);
 void func_8001687C(void);
-void func_800462A4(Items25 *o, int a);
-void func_8004642C(void *p, int a);
-void func_80046408(void *p);
 
 void func_800449A8(List25 *l);
 int func_80044A14(List25 *l, int key, int a, int f, int b, int c, int x, int y, int z);
@@ -100,11 +70,6 @@ void func_80044ED8(CModuleKeep *k);
 int func_80044F34(void);
 void func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap);
 void func_80044F9C(CModuleKeep *k, int force, int mode, ...);
-Items25 *func_80044FE8(Items25 *o);
-void func_8004506C(Items25 *o, int flags);
-void func_800450C0(Items25 *o, int a);
-Item25 *func_80045154(Item25 *t);
-Item25 *func_80045168(Item25 *t, int a, int b, int kind, ...);
 }
 
 // The five globals set from the object's copies
@@ -895,35 +860,35 @@ void CModuleKeepDelete(CModuleKeep *k, int flags) {
     CModuleDelete(k, flags);
 }
 
-Items25 *func_80044FE8(Items25 *o) {
-    Item25 *t = o->m_000;
+ModuleRunner *ModuleRunnerInit(ModuleRunner *o) {
+    ModuleMsg *t = o->m_msgs;
     int i = 7;
 
     do {
-        func_80045154(t);
+        ModuleMsgInit(t);
         t++;
     } while (--i != -1);
-    func_80046408(o->m_280);
+    ModuleSlotsInit(&o->m_slots);
     o->m_2A4 = -1;
     o->m_2A8 = -1;
     o->m_2AC = -1;
     o->m_2B0 = -1;
     o->m_2A0 = 0;
-    o->m_2B4 = 0;
+    o->m_list = 0;
     o->m_29C = 0;
     return o;
 }
 
-void func_8004506C(Items25 *o, int flags) {
-    func_800462A4(o, 0x13);
-    func_8004642C(o->m_280, 2);
+void ModuleRunnerDelete(ModuleRunner *o, int flags) {
+    ModuleRunnerRemoveKind(o, 0x13);
+    ModuleSlotsDelete(&o->m_slots, 2);
     if (flags & 1) {
         __builtin_delete(o);
     }
 }
 
 /* The timer ticked, and the frame's time and the first kept. */
-void func_800450C0(Items25 *o, int a) {
+void ModuleRunnerTick(ModuleRunner *o, int a) {
     int t;
 
     if (a) {
@@ -943,15 +908,15 @@ void func_800450C0(Items25 *o, int a) {
     }
 }
 
-Item25 *func_80045154(Item25 *t) {
+ModuleMsg *ModuleMsgInit(ModuleMsg *t) {
     t->m_24 = 0;
     t->m_00 = 1;
     return t;
 }
 
 /* The first free item of eight, set up: its values by its kind follow. */
-Item25 *func_80045168(Item25 *p, int a, int b, int kind, ...) {
-    Item25 *t = 0;
+ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
+    ModuleMsg *t = 0;
     va_list ap;
     int i = 0;
     int x;
@@ -977,22 +942,22 @@ Item25 *func_80045168(Item25 *p, int a, int b, int kind, ...) {
         case 0:
             break;
         case 1:
-            t->m_14 = va_arg(ap, int);
+            t->m_14 = (CModule *)va_arg(ap, int);
             break;
         case 2:
             t->m_18 = va_arg(ap, int);
             t->m_1C = va_arg(ap, int);
-            t->m_20 = va_arg(ap, int);
+            t->m_20 = (int *)va_arg(ap, int);
             t->m_24 = va_arg(ap, int);
             break;
         case 3:
         case 4:
         case 5:
-            t->m_14 = va_arg(ap, int);
-            t->m_20 = va_arg(ap, int);
+            t->m_14 = (CModule *)va_arg(ap, int);
+            t->m_20 = (int *)va_arg(ap, int);
             break;
         case 8:
-            t->m_28 = va_arg(ap, int);
+            t->m_28 = (ModuleSlotsOwner *)va_arg(ap, int);
             t->m_2C = 0;
             if (t->m_28) {
                 int *q = t->m_30;

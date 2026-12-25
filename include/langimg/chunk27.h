@@ -79,7 +79,6 @@ struct Obj27b {
 #define VCALL1(o, i, a) \
     (((int (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
 
-extern int D_800CABC0;
 extern u8 D_800C5CC8[]; // vtables
 extern int D_800D5F6C;
 extern int D_800D5F40;
@@ -91,7 +90,8 @@ int func_80044DB8(CModuleKeep *o);
 void func_80044F34(CModuleKeep *o);
 void func_8003B850(void *a, int s);
 void func_8003B734(void *a, int b, int c);
-int func_80045168(void *a, int b, int c, int d, ...);
+// module.h's gModuleRunner declared small (an int), as chunk_26 does
+extern int gModuleRunnerS __asm__("gModuleRunner");
 void func_800816B4(void *p, int f);
 void func_8006BE10(void *p, int f);
 void func_800A0248(void *p);

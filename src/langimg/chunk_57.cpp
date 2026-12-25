@@ -791,7 +791,7 @@ struct Add57 {
 };
 extern Scr57 *D_800CBD3C;
 extern int D_800CBD40;
-extern Add57 *D_800CAE80;
+extern Add57 *gModuleAdding;
 extern int D_800C8A04;
 extern int D_800CBD58_far[] __asm__("D_800CBD58_far");
 extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
@@ -802,7 +802,7 @@ extern "C" void func_800842E8(LblList57 *l, int first, int last, int stored);
  * one variable, and the colour indices are masked int fields. */
 void func_800842E8(LblList57 *l, int first, int last, int stored) {
     Scr57 *sc = D_800CBD3C;
-    int mask = D_800CAE80->m_04;
+    int mask = gModuleAdding->m_04;
     int i;
 
     for (i = first; i <= last; i++) {
