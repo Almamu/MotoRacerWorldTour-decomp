@@ -45,6 +45,11 @@ build both ways afterwards (`make`, `make NON_MATCHING=1 build`).
   tools/rename.py compdb
 
 only writes compile_commands.json (for an editor).
+
+  tools/rename.py selftest
+
+checks which spellings count as the symbol (a member access, a cast, an asm
+string, ... but not a longer name or a piece of a mangled one).
 """
 import argparse
 import json
@@ -71,10 +76,38 @@ PSYQ_HEADING = "// PsyQ library functions"
 
 
 def word_re(names):
-    """OLD (or OLD_far) as a whole symbol: not part of a longer name, a
-    mangled name's `.` or a `$` label."""
+    """OLD (or OLD_far) as a whole symbol: not part of a longer name or a `$`
+    label, nor a piece of a mangled name (`_vt.6Cobjet`, `_._6Cobjet`: a `.`
+    joined to a name before it, or one followed by a digit). A `.` after it is
+    otherwise a member (`D_800D6124.m_t`) or the end of a sentence, and `..`
+    before it a range (`D_800CBCD8..D_800CBCE0`)."""
     alt = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
-    return re.compile(rf"(?<![\w.$])({alt})(_far)?(?![\w.$])")
+    return re.compile(rf"(?<![\w$])(?<![\w$]\.)({alt})(_far)?(?![\w$]|\.[\d$])")
+
+
+def self_test():
+    """`tools/rename.py selftest`: word_re's boundaries."""
+    word = word_re({"D_800D6124": 0, "func_8001DA44": 0, "Foo": 0})
+    hits = [
+        "D_800D6124.m_t = 0;", "p->x = D_800D6124.m_t;", "&D_800D6124[2]", "(u32)D_800D6124",
+        "*(int *)&D_800D6124", "f(D_800D6124)", "D_800D6124->m_04", "__asm__(\"D_800D6124\");",
+        "%hi(D_800D6124)", "D_800D6124+0x4", "--small-externs=D_800C0000,D_800D6124,D_800D6128",
+        "glabel D_800D6124", "D_800D6124 = 0x800D6124;", "passed to func_8001DA44.",
+        "func_8001DA44_far", "D_800CBCD8..D_800D6124", "`D_800D6124`", "D_800D6124:",
+        "x.~CPair(); D_800D6124.~Foo();", "Foo::Foo()", "INCLUDE_ASM(\"asm/x\", func_8001DA44);",
+    ]
+    misses = [
+        "D_800D61240", "xD_800D6124", "D_800D6124_x", "$D_800D6124", "D_800D6124$1",
+        "_vt.Foo", "_._Foo", "Foo.6Cobjet", "Foo.12", "a.Foo", "FooBar", "func_8001DA44_far_x",
+    ]
+    bad = [t for t in hits if not word.search(t)] + [t for t in misses if word.search(t)]
+    for t in bad:
+        print(f"wrong: {t!r}")
+    m = word.search("func_8001DA44_far(1)")
+    if not m or m.group(2) != "_far":
+        bad.append("_far")
+        print("wrong: _far isn't kept apart")
+    sys.exit(1 if bad else print("ok"))
 
 
 def target_files(target):
@@ -427,6 +460,8 @@ def main():
         sys.exit(__doc__)
     if sys.argv[1] == "field":
         main_fields(sys.argv[2:])
+    elif sys.argv[1] == "selftest":
+        self_test()
     elif sys.argv[1] == "compdb":
         print(write_compdb().relative_to(ROOT))
     else:

@@ -266,7 +266,9 @@ A **symbol** rename (lines of `OLD NEW [ADDRESS]` in a `--map`) changes
 its line in `config/<target>/symbol_addrs.txt`, or adds one in address
 order in the section whose heading has the `--section` text (without it,
 the section of the nearest symbol below, which is often the wrong one).
-It replaces the word in the target's sources and headers, in
+It replaces the word (a member access `D_800D6124.m_t`, a cast or an asm
+string included, but not a piece of a mangled name like `_vt.6Cobjet`;
+`tools/rename.py selftest` checks these) in the target's sources and headers, in
 `handwritten.txt`, in `docs/`, in `asm/` and `linker/` (what splat
 regenerates), and in the Makefile, and moves a function's `.s` file. The Makefile matters: each chunk's
 `--small-externs` list names the globals it reaches through `$gp`, and a
