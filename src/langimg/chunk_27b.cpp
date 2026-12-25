@@ -102,7 +102,7 @@ int func_8004911C(CModuleMr3 *o, int f) {
             DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
                                 (VSyncHook)RumbleVSync, 0);
             r = 1;
-            RumbleReset((Rumble *)o->m_9C);
+            RumbleReset(&o->m_rumble);
         }
         {
             int k = DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens.m_layout;
