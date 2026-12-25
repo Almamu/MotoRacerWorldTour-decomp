@@ -57,10 +57,10 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | `func_8009FE70` | matches | the game set up once (wave 3) |
 | `func_8009FFCC` to `func_800A0248` | match | the data file's name, names, entries, groups |
 | `func_800A029C` | matched | a name added to a group |
-| `func_800A0420` to `func_800A0558` | match | an entry offered a value, the data file looked for, a backward copy |
-| `func_800A0584` | matches | the LZ unpacker (group 5, wave 2) |
-| `func_800A0680` | matches | `\MR3.DAT` read |
-| `func_800A06AC` | matches | a file loaded, unpacked if LZSS |
+| `func_800A0420` to `MemCopyBack` | match | an entry offered a value, the data file looked for, a backward copy |
+| `LzssDecompress` | matches | the LZ unpacker (group 5, wave 2) |
+| `OpenMainArchive` | matches | `\MR3.DAT` read |
+| `LoadFile` | matches | a file loaded, unpacked if LZSS |
 | `func_800A080C` to `func_800A0884` | match | constructors, the sound settings applied |
 | `func_800A09C0` | parked | the current cell's name: a register (third pass) |
 | `func_800A0AE8` | matches | the settings' defaults |
@@ -100,9 +100,9 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group C follow-up
 
-- `func_800A06AC`: a file of the pack loaded into the caller's buffer or
+- `LoadFile`: a file of the pack loaded into the caller's buffer or
   near the end of the largest free block, unpacked in place when it
-  starts with `LZSS` (`func_800A0558` moves it up, `func_800A0584`
+  starts with `LZSS` (`MemCopyBack` moves it up, `LzssDecompress`
   unpacks), the block shrunk to fit. The packed offset is computed with a
   temporary (`int k = len - 0x1400; ... (n - k) & ~3`), and the flag for
   the own buffer is declared after the length: with `own` first, the
@@ -145,7 +145,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group 5, wave 2
 
-- `func_800A0584` (the LZ unpacker) matches: the word loop's store is
+- `LzssDecompress` (the LZ unpacker) matches: the word loop's store is
   `STORE_UNALIGNED` (`include/match.h`), as the boot executable's
   `LzssDecompress`, the same loop; through the packed `U32P` struct GCC
   scheduled the count's decrement before the `swl`/`swr`.

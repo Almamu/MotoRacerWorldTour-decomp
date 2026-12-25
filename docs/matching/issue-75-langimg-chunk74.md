@@ -97,7 +97,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 
 ## The `$fp` pass
 
-`func_800A5530` matches: a module loaded (`func_800A06AC`), its magic
+`func_800A5530` matches: a module loaded (`LoadFile`), its magic
 checked, its exports given out (address and size), its relocations done
 (`func_800A54F8`), its imports looked up by name in the caller's table
 (0x24 bytes each, the value at 0x20), its entry points given out (or 0

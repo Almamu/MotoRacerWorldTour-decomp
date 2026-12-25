@@ -1204,9 +1204,9 @@ nonmatching D_800D4705, 0x83
 dlabel D_800D4705
     /* 800D4705 */ .space 0x83
 
-nonmatching D_800D4788, 0x8
+nonmatching gArchive, 0x8
 
-dlabel D_800D4788
+dlabel gArchive
     /* 800D4788 */ .space 0x08
 
 nonmatching D_800D4790, 0x8
@@ -1614,9 +1614,9 @@ nonmatching D_800D5FD8, 0x28
 dlabel D_800D5FD8
     /* 800D5FD8 */ .space 0x28
 
-nonmatching D_800D6000, 0x8
+nonmatching gCdReadHook, 0x8
 
-dlabel D_800D6000
+dlabel gCdReadHook
     /* 800D6000 */ .space 0x08
 
 nonmatching D_800D6008, 0x4

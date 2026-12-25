@@ -2,6 +2,7 @@
 #include "psyq.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
+#include "langimg/archive.h"
 
 /* The memory cards (docs/matching/issue-73-langimg-chunk72.md) */
 
@@ -74,13 +75,6 @@ struct Card72 {
     int m_1728[2];
 };
 
-// Something with a count at 6
-struct Item72 {
-    u8 m_00[6];
-    u16 m_06;
-};
-
-extern int D_800B887C[]; // not one of the small globals
 extern int D_800C9F34;
 extern volatile int D_800D6094[]; // not one of the small globals
 extern volatile int D_800D60C0[]; // not one of the small globals
@@ -100,30 +94,7 @@ extern int D_800C9D60[];
 extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw %lo)
 extern char D_800BC88C[];
 extern char D_800D4958[];
-// A block's header: its CRC, its size
-struct Blk72 {
-    u32 m_crc;
-    int m_size;
-    CdlLOC m_loc;
-    u32 m_hash; // its name's
-};
 
-// A pack: its blocks' count, flags, the blocks' size, the blocks from 0x10
-struct Pack72 {
-    u32 m_count;
-    u16 m_flags; // 8: sorted by hash
-    u16 m_size;
-};
-
-// A file's header: its entries' count, then the entries from 0x18
-struct Hdr72 {
-    u32 m_count;
-    int m_04;
-    int m_08;
-};
-
-Blk72 *func_800A1EFC(Pack72 *h, char *name);
-void *func_800A2148(Pack72 *h, Blk72 *b, void *buf, int *out);
 int TestEvent(int ev);
 extern int D_800D6074[], D_800D6078[], D_800D607C[], D_800D6080[], D_800D6084[], D_800D6088[];
 extern int D_800D60B0[], D_800D60B8[]; // the card's events
@@ -145,7 +116,6 @@ void func_800A29E0(void);
 void func_800A2A40(void);
 int func_800A1C10(int a);
 void func_800A1B54(void);
-CdlFILE *func_800A1C74(CdlFILE *fp, char *name);
 extern int D_800D4790[];
 void func_800A0C58(void *p);
 void func_800A0148(Obj4C *o);
@@ -159,7 +129,6 @@ void func_800A12C4(Card72 *c);
 
 int func_800A1110(Card72 *c);
 void func_800A13C0(Card72 *c);
-void *func_800A2234(Pack72 *h, char *name, void *buf, int *out);
 int DisableEvent(int ev);
 int CloseEvent(int ev);
 int printf(const char *fmt, ...);
@@ -170,7 +139,6 @@ struct Range72 {
 };
 extern Range72 D_800BC8BC[];
 extern u16 D_800BC8C8[]; // the punctuation's glyphs
-void *func_800A1CF8(int mode, CdlLOC *loc, int size, void *buf);
 void *malloc(unsigned int n);
 // A work buffer (chunk_58's Buf58)
 struct Buf72 {
@@ -183,7 +151,6 @@ Buf72 *func_80086E68(Buf72 *b);
 void func_80086E7C(Buf72 *b, int f);
 void func_80086F14(Buf72 *b, void *p, int n);
 int func_80087468(Buf72 *b, void *img, int c, int d, int e, int f);
-void *func_800A06AC(char *name, void *buf, int *size);
 void func_80015678(void (*f)(void));
 void func_800A1654(void);
 void func_800A17EC(int x, char *name);
@@ -202,12 +169,9 @@ extern int D_800C9F18;          // its step
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *func_800B5730(void *p, int size);
-typedef void (*Hook72)(void *p);
-extern Hook72 *D_800D6000[]; // a hook on what's read (unsized: GCC builds its address)
 
 void func_800A28B8(void);
 int func_800A2380(int ch);
-Hdr72 *func_800A207C(char *name, void *buf);
 void func_800A2490(void);
 void func_800A24CC(void);
 void func_800A2510(void);
@@ -227,7 +191,6 @@ void func_800B0258(int a);
 void func_800450C0(char *s, int a);
 // It ends with func_80087A58's call, whose result it leaves in $v0
 int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
-void func_800A0680(void);
 extern s8 D_800C9D3C;
 extern char D_800CABC0[];
 int func_800A195C(void);
@@ -247,9 +210,6 @@ int func_800A1558(void);
 int func_800A158C(int *p);
 void func_800A164C(int *p);
 void func_800A1B4C(void);
-void func_800A1BD0(void);
-void func_800A1BE0(void);
-int func_800A1BEC(Item72 *p);
 void func_800A2290(void);
 void func_800A22B0(void);
 int func_800A22D0(void);
@@ -521,12 +481,12 @@ void func_800A17EC(int x, char *name) {
         u8 *img;
 
         if (name) {
-            img = (u8 *)func_800A06AC(name, 0, 0);
+            img = (u8 *)LoadFile(name, 0, 0);
         } else {
             img = 0;
         }
         if (!img) {
-            img = (u8 *)func_800A06AC(D_800C9F1C, 0, 0);
+            img = (u8 *)LoadFile(D_800C9F1C, 0, 0);
         }
         r.w = 512;
         r.h = 512;
@@ -578,7 +538,7 @@ int func_800A195C(void) {
                   2, 0, 2, 0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800, 0xC0);
     gDisplay = g->m_display;
     SetGeomScreen(0x100);
-    func_800A0680();
+    OpenMainArchive();
     return 1;
 }
 
@@ -602,20 +562,20 @@ void func_800A1B54(void) {
     }
 }
 
-void func_800A1BD0(void) {
-    D_800B887C[0] = 1;
+void CdReadingBegin(void) {
+    gCdReading[0] = 1;
 }
 
-void func_800A1BE0(void) {
-    D_800B887C[0] = 0;
+void CdReadingEnd(void) {
+    gCdReading[0] = 0;
 }
 
-/* An item's count, 0x30 when it has none. */
-int func_800A1BEC(Item72 *p) {
+/* The archive's entries' size, 0x30 when it gives none. */
+int ArchiveEntrySize(Archive *p) {
     int r = 0;
 
     if (p) {
-        r = p->m_06;
+        r = p->m_entrySize;
         if (!r) {
             r = 0x30;
         }
@@ -637,25 +597,25 @@ int func_800A1C10(int a) {
 }
 
 /* A file looked for on the CD, twice. */
-CdlFILE *func_800A1C74(CdlFILE *fp, char *name) {
+CdlFILE *CdFindFile(CdlFILE *fp, char *name) {
     int tries;
     CdlFILE *r;
 
-    func_800A1BD0();
+    CdReadingBegin();
     VSync(0);
     tries = 2;
     do {
         r = CdSearchFile(fp, name);
     } while (!r && --tries);
-    func_800A1BE0();
+    CdReadingEnd();
     VSync(0);
     return r;
 }
 
 /* size bytes read from loc into buf (allocated if none is given), the sector
- * read again twice on an error. Mode 2 reads a pack: its first sector gives
+ * read again twice on an error. Mode 2 reads an archive's header: its first sector gives
  * its size. */
-void *func_800A1CF8(int mode, CdlLOC *loc, int size, void *buf) {
+void *CdReadSectors(int mode, CdlLOC *loc, int size, void *buf) {
     u_char param[8];
     CdlLOC pos = *loc;
     int ours = 0;
@@ -665,7 +625,7 @@ void *func_800A1CF8(int mode, CdlLOC *loc, int size, void *buf) {
     int r;
     u8 *p;
 
-    func_800A1BD0();
+    CdReadingBegin();
     VSync(0);
     sectors = (u32)(size + 0x7FF) >> 11;
     if (!buf) {
@@ -698,7 +658,7 @@ retry:
                 goto fail;
             }
             if (mode == 2 && p == buf) {
-                int len = ((Pack72 *)buf)->m_count * func_800A1BEC((Item72 *)buf);
+                int len = ((Archive *)buf)->m_count * ArchiveEntrySize((Archive *)buf);
 
                 size = len + 0x10;
                 sectors = (u32)(len + 0x80F) >> 11;
@@ -712,14 +672,14 @@ retry:
         }
     }
     CdControlB(9, 0, 0);
-    if (D_800D6000[0]) {
-        (*D_800D6000[0])(buf);
+    if (gCdReadHook[0]) {
+        (*gCdReadHook[0])(buf);
     }
     if (ours) {
         buf = func_800B5730(buf, size);
     }
 out:
-    func_800A1BE0();
+    CdReadingEnd();
     VSync(0);
     return buf;
 }
@@ -734,14 +694,14 @@ out:
  * test uses y after the copy, so y lives past it and combine can't merge the
  * load into it. The first probe goes straight into x and the loop is an if
  * around a for (;;). */
-/* The block with this name (any case), by its hash. */
-Blk72 *func_800A1EFC(Pack72 *h, char *name) {
+/* The entry with this name (any case), by its hash. */
+ArchiveEntry *FindEntry(Archive *h, char *name) {
     char buf[0x200];
-    Blk72 *r = 0;
+    ArchiveEntry *r = 0;
 
     if (h) {
         u8 *e = (u8 *)h + 0x10;
-        int step = func_800A1BEC((Item72 *)h);
+        int step = ArchiveEntrySize(h);
         u32 n = h->m_count;
         u32 hash;
 
@@ -757,12 +717,12 @@ Blk72 *func_800A1EFC(Pack72 *h, char *name) {
                 u32 lo = 0;
                 u32 mid;
                 u32 x;
-                Blk72 *p;
+                ArchiveEntry *p;
 
                 {
-                    Blk72 *last = (Blk72 *)(e + hi * step);
+                    ArchiveEntry *last = (ArchiveEntry *)(e + hi * step);
 
-                    if (hash < ((Blk72 *)e)->m_hash) {
+                    if (hash < ((ArchiveEntry *)e)->m_hash) {
                         goto out;
                     }
                     if (last->m_hash < hash) {
@@ -770,7 +730,7 @@ Blk72 *func_800A1EFC(Pack72 *h, char *name) {
                     }
                 }
                 mid = hi >> 1;
-                p = (Blk72 *)(e + mid * step);
+                p = (ArchiveEntry *)(e + mid * step);
                 x = p->m_hash;
                 if (hash != x) {
                     for (;;) {
@@ -785,7 +745,7 @@ Blk72 *func_800A1EFC(Pack72 *h, char *name) {
                             goto out;
                         }
                         mid = lo + ((hi - lo) >> 1);
-                        p = (Blk72 *)(e + mid * step);
+                        p = (ArchiveEntry *)(e + mid * step);
                         y = p->m_hash;
                         x = y;
                         if (hash == y) {
@@ -798,8 +758,8 @@ Blk72 *func_800A1EFC(Pack72 *h, char *name) {
                 }
             } else {
                 for (;;) {
-                    if (hash == ((Blk72 *)e)->m_hash) {
-                        r = (Blk72 *)e;
+                    if (hash == ((ArchiveEntry *)e)->m_hash) {
+                        r = (ArchiveEntry *)e;
                         break;
                     }
                     if (!--n) {
@@ -815,17 +775,17 @@ out:
 }
 
 /* A file's header read; its entries' sectors made positions on the CD. */
-Hdr72 *func_800A207C(char *name, void *buf) {
+Archive *OpenArchive(char *name, void *buf) {
     CdlFILE fp;
-    Hdr72 *h = 0;
+    Archive *h = 0;
     u32 i;
 
-    if (func_800A1C74(&fp, name)) {
+    if (CdFindFile(&fp, name)) {
         int step;
         u8 *e;
 
-        h = (Hdr72 *)func_800A1CF8(2, &fp.pos, 0x800, buf);
-        step = func_800A1BEC((Item72 *)h);
+        h = (Archive *)CdReadSectors(2, &fp.pos, 0x800, buf);
+        step = ArchiveEntrySize(h);
         i = 0;
         if (h->m_count) {
             e = (u8 *)h + 0x18;
@@ -842,15 +802,15 @@ Hdr72 *func_800A207C(char *name, void *buf) {
     return h;
 }
 
-/* A block read into buf (allocated if none is given), read again once if its
+/* An entry read into buf (allocated if none is given), read again once if its
  * CRC is wrong; its size to *out. */
-void *func_800A2148(Pack72 *h, Blk72 *b, void *buf, int *out) {
+void *LoadEntryData(Archive *h, ArchiveEntry *b, void *buf, int *out) {
     int tries = 1;
     int ours = buf == 0;
     u32 crc;
 
 again:
-    buf = func_800A1CF8(0, &b->m_loc, b->m_size, buf);
+    buf = CdReadSectors(0, &b->m_loc, b->m_size, buf);
     CrcTableToScratchpad();
     crc = Crc32(buf, b->m_size, 0);
     CrcTableReset();
@@ -871,11 +831,11 @@ again:
     return buf;
 }
 
-void *func_800A2234(Pack72 *h, char *name, void *buf, int *out) {
-    Blk72 *b = func_800A1EFC(h, name);
+void *LoadEntry(Archive *h, char *name, void *buf, int *out) {
+    ArchiveEntry *b = FindEntry(h, name);
 
     if (b) {
-        buf = func_800A2148(h, b, buf, out);
+        buf = LoadEntryData(h, b, buf, out);
     }
     return buf;
 }

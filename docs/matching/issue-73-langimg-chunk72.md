@@ -46,11 +46,11 @@ macro.
 | `func_800A195C` | matches | the game started (group 5, wave 2) |
 | `func_800A1B4C` | matches | |
 | `func_800A1B54` | matches | the sounds' data by id (the data pointer declared small) |
-| `func_800A1BD0` to `func_800A1C74` | match | the CD's start, a file searched for twice |
-| `func_800A1CF8` | matches | the CD reader |
-| `func_800A1EFC` | matches | a block by its name's hash |
-| `func_800A207C` | matches | a file's header, its entries' positions |
-| `func_800A2148`, `func_800A2234` | match | a block read with a CRC check; a block by name |
+| `CdReadingBegin` to `CdFindFile` | match | the CD's start, a file searched for twice |
+| `CdReadSectors` | matches | the CD reader |
+| `FindEntry` | matches | a block by its name's hash |
+| `OpenArchive` | matches | a file's header, its entries' positions |
+| `LoadEntryData`, `LoadEntry` | match | a block read with a CRC check; a block by name |
 | `func_800A2290` to `MemFill` | match | wrappers, a fast fill |
 | `func_800A2380` | matches | a character's glyph (chunk_72b, with its own flags; wave 7) |
 | `func_800A2490` to `func_800A26A0` | match | the card events' handlers and counters |
@@ -75,9 +75,9 @@ macro.
 - `func_800A138C`: the search walks a pointer down with a post-decrement in
   the test (`if (*p-- == x)`), which puts the decrement in the compare's
   delay slot.
-- `func_800A2148`: chunk_74's `CrcTableReset` is `void` (it was declared
+- `LoadEntryData`: chunk_74's `CrcTableReset` is `void` (it was declared
   `u32` here), and the CRC test is `b->m_crc != crc`.
-- `func_800A2234` matched as it was, once `func_800A2148` did.
+- `LoadEntry` matched as it was, once `LoadEntryData` did.
 
 ## Group C follow-up
 
@@ -109,17 +109,17 @@ macro.
   `$gp`-relative and maspsx expands each read into `lui`/`lw`, which loop
   optimisation can't hoist. The counter first, then the output pointer,
   then the ids gave the original's saved registers.
-- `func_800A1CF8` stays 2 off (the hook's address's high half in `$v1`);
+- `CdReadSectors` stays 2 off (the hook's address's high half in `$v1`);
   not tried with these changes.
 
 ## Group C: more functions
 
-- `func_800A1CF8` (the CD reader) matches, from 2 off. The hook it calls at
+- `CdReadSectors` (the CD reader) matches, from 2 off. The hook it calls at
   the end is a global pointer read once: declared as a 4-byte object, GCC
   reads it `$gp`-relative and maspsx expands that into a `lui` and a `lw`
   through the same register, where the original builds the high half in
   `$v1` and loads into `$v0`. Declared unsized (`extern Hook72
-  *D_800D6000[];`, read as `D_800D6000[0]`), GCC builds the address itself
+  *gCdReadHook[];`, read as `gCdReadHook[0]`), GCC builds the address itself
   and picks the original's registers.
 
 ## Group 5
@@ -221,7 +221,7 @@ macro.
   `func_800A2AC0`, `func_800A2DA8`), and the committed shape gets no closer
   with them (23), so nothing was committed. `range` left uninitialized:
   64 to 66.
-- `func_800A1EFC` (a block by its name's hash) from 74 off to 40: the
+- `FindEntry` (a block by its name's hash) from 74 off to 40: the
   probed entry through a pointer `p` (`p = (Blk72 *)(e + mid * step); x =
   p->m_hash;`, then `r = p;` when found, the original's `addu $s3, $v1`:
   57), the five early `return r;`s as `goto out;` to one `return r;` at
@@ -253,7 +253,7 @@ macro.
 
 ## Group 5n
 
-- `func_800A1EFC` from 34 off aligned (40 by position) to 12, registers
+- `FindEntry` from 34 off aligned (40 by position) to 12, registers
   only. The probe's copy (`lw $v0`, then `addu $a0, $v0` in the loop's
   delay slot, with the exit test on `$v0`) comes from reading each probe
   into a variable of its own, copying it into `x` and testing the read
@@ -274,7 +274,7 @@ macro.
 
 ## Group 2t, wave 4
 
-- `func_800A1EFC` matches, from 12 off aligned (the step and the result
+- `FindEntry` matches, from 12 off aligned (the step and the result
   swapped in `$s3`/`$s5`). The result is set where each search finds its
   block: in the binary search's loop (`if (hash == y) { r = p; break;
   }`), in an `else` for its first probe, and in the linear search,

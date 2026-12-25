@@ -304,7 +304,9 @@ quaternions, random numbers and the vectors' operators on `Vector3`,
 `MATRIX` and `SVECTOR`; a matrix's translation is passed as
 `(Vector3 *)m->t`) and `strutil.h` (chunk_74's small library: strings
 through a case-folding table, numbers and times as text, CRC-32, the speeds
-in the units chosen) and `keyseq.h` (the cheats' button sequences). A caller
+in the units chosen) and `keyseq.h` (the cheats' button sequences) and
+`archive.h` (chunks 71-72's CD reader and MR3.DAT: `Archive`, its entries,
+`LoadFile`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
