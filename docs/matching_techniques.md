@@ -4182,6 +4182,19 @@ strength reduction makes the same giv, initialised after the movables. A
 `fw = f + 8;` of the source is set before them, and the scheduler doesn't
 move insns over the loop note (chunk_65's `func_800948EC`).
 
+**A `do { } while (0)` the original can't have had.** The first insn after
+a `do { } while (0)`'s loop notes is a scheduling barrier: every later insn
+of the block depends on it (`-dS`, the `.sched` dump: `REG_DEP_OUTPUT` on
+it even for a call argument's `$a0 = 0`). So if the original puts an insn
+whose statement comes later in the source (a call's argument, a later
+statement's load) above the insn a `do` would wrap, that `do` can't be the
+original's, however close it gets. chunk_66's `func_80096290` is 2 aligned
+with the buffer's store in a `do`, but the original sets `DrawSync`'s `$a0`
+right after the first call, above the count's load the barrier falls on
+(group 2ag); its matching form has no barrier there, and the assignment
+sweeps have to be redone without it (the committed assignment is 16
+aligned plain). Read the dump before sweeping around a `do`.
+
 **A counter's store in a branch's delay slot: set it before the test.**
 The delay slot of `if (!nf) continue;` holds `sw $zero, j` in the
 original: reorg fills a slot from the insns before the branch (a store

@@ -502,3 +502,27 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   p; p += 2;` or `p = q + 2`) or the line through `r` (no `q`), 116.
   A 25-minute `-j1` permuter run from `p = Step68(r)`: nothing better
   than the base.
+
+## Group 2ag, wave 4
+
+- `func_8009AA2C` (2 off). The copy's placement crossed with the draw
+  mode's `ADD_PRIM68` operand and the step's form (`r = p;` before the
+  block, before or after the global's store inside it, or after it;
+  `ADD_PRIM68` on the global, `p` or `r`; `p += 2`, `p = r + 2`, or the
+  global set to `r + 2` and `p` read from it; 32 variants, both loops
+  alike): 2 at best, as committed. Flags added to the chunk's
+  (`-fmove-all-movables`): none better (`-fno-move-all-movables` 56,
+  `-fno-gcse` 12, `-fno-force-mem` 18, the rest unchanged or worse). No
+  other matched function draws a tick this way (chunk_69's frames, the
+  closest, store no draw mode between the lines).
+- `func_800993C8` (4 aligned with the `$a1` pin). Unpinned, each value in
+  the original's register group's variable or a fresh one (the sums,
+  both carries, the third square's words, the result: 256), crossed with
+  the third component's load as a statement of its own at six places (or
+  in the `SQR64`) and the copy before or after the last high sum (3584
+  variants): 7 at best, and the load's place changes nothing (the `asm`
+  takes the register whatever the load's order). No flag changes it.
+- `func_8009A0B0` (43). A 35-minute `-j1` permuter run (17,300
+  iterations, its score 1135 to 490): the colour call's `do { } while
+  (0)` dropped, which is 58 aligned by `tools/try_func.py` (the
+  permuter's score weighs differently).

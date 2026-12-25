@@ -204,3 +204,14 @@ Wave 5 matched it, with three more things:
   66-74 and 15-29 only chunk_73's `func_800A3A44` reads a base pointer
   as an array element (`D_800D6098[0][n]`); the cast form, with or without
   `D_800D6058`/`D_800D6068` read the same way, leaves it at 45 aligned.
+
+## Group 2ag, wave 4
+
+- `func_800A3A44` (45 aligned). A 35-minute `-j1` permuter run (17,100
+  iterations, 625 to 455): every candidate compares the poll's count
+  against a variable set by a statement before the switch's first case,
+  never run (uninitialised), so none means the same. The natural form of
+  the idea, a pointer to `D_800D6068` set at the top or at the poll and
+  the compare through it, in one or both polls: 50 to 63. The count
+  stored in the compare (`D_800D6058[0] != (D_800D6068[0] = ...)`) stores
+  it only when `r == 1`, and is 47 anyway.
