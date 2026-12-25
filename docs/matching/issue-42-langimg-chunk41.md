@@ -290,3 +290,12 @@ its own the copy goes in the next call's delay slot, after that call's
 arguments, as in the original. A block-local temporary copied into `s1`
 after the second call had it in the slot too, but in `$s0`, with an
 extra move into `$s1` (2 aligned, 413 instructions).
+
+## Group 3aj
+
+- `func_80063A68` (24 aligned, registers and one placement): `at =
+  &o->m_1B4` set inside the `if`, after `b` (the original's is in the
+  delay slot of the jump into the first loop), is one instruction longer
+  (23 aligned, 77 off). `t` declared at the top (before or after `self`)
+  and `o` copied from the parameter change nothing. No sibling (best
+  opcode ranking 0.46).

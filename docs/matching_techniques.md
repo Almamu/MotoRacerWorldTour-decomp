@@ -6523,6 +6523,42 @@ field offsets and constants of a parked function's C with every matched
 function's and rank by overlap (Jaccard); the twin ranks high even across
 chunks.
 
+### Twins by their opcodes, not their C
+
+The C-side ranking (calls, globals, offsets, constants) finds functions that
+touch the same things, which can still be written quite differently. A
+twin that ports whole also has the same instructions in the same order, so
+compare opcodes: for each word take the major opcode (with the `funct`
+field for SPECIAL and `rt` for REGIMM, registers and immediates ignored),
+the target's from the `.s`, each matched function's from its built object
+(`object_words` from try_func.py), and rank by `difflib.SequenceMatcher`
+ratio. `find_longest_match` gives the longest shared run, for a shared
+tail or block rather than a whole twin.
+
+How high a real twin scores: chunk_20's `func_800394D8` against chunk_19's
+`func_8003907C` (the mirror that matched it) is 0.95. The siblings that
+lent a part score low as wholes: chunk_22's `func_8003E6FC` against
+chunk_44's packet tail is 0.32, chunk_53's `func_8007C1B8` against chunk_40's
+`VecSub` is 0.22. Group 3aj ranked every parked function of chunks 15 to 56
+(40 instructions or more) against every matched one of both executables,
+and against each other. The best whole-function score is 0.58 (chunk_40's
+`func_80062FB4` and chunk_08's `func_80022BA8`, 73 instructions each, already
+4 aligned) and most are under 0.45. No two parked functions score above 0.5
+against each other. So no mirror is left to port whole in that range. The
+longest shared runs (chunk_27's `func_80046F2C` and chunk_23's
+`func_800406E0`, 66 opcodes) are table stores that already match.
+
+The same group swept the flags the earlier sweeps left out, each one alone
+and with GCC 2.91.66: `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`,
+`-f(no-)exceptions`, `-f(no-)schedule-insns`, `-fno-peephole`,
+`-fno-thread-jumps`, `-fno-force-mem`, `-fforce-addr`, `-fno-regmove`,
+`-fno-caller-saves`, `-fno-strict-aliasing`, `-fno-expensive-optimizations`,
+`-fno-defer-pop`, `-fno-inline-functions` and `-fno-function-cse`. Over the
+55 parked functions only two moved, each by little: chunk_25's
+`func_8004316C` went from 113 to 110 aligned with
+`-fno-expensive-optimizations`, and chunk_31's `func_8004FFE4` from 85 to 84
+with `-fno-cse-follow-jumps`. GCC 2.91.66 by itself changes none of them.
+
 ### Asm loads from a constant address: grouping them picks the registers
 
 With each `lw` from the scratchpad an asm of its own taking the address as

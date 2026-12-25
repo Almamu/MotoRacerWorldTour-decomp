@@ -293,3 +293,13 @@ written as loops (to weight `lo`'s references inside them), a copy of
   before `t.vx`. The sweep's third round put `t.vz = a.vz;` after the
   `func_80070B2C(&o->m_70, &t)` that reads it (63 aligned); dropped.
 - `func_80070E40` (17 aligned): nothing.
+
+## Group 3aj: the player as the recorder's mirror
+
+`func_80070314` (the recorder, 64 aligned) was written in the shape of its
+matched mirror `func_8007057C` (the player): the position's push as an
+inline copy of `func_80070B2C` (the player inlines `func_80070A40`), the
+angle's push, read and shift as inlines. Using the parameters directly is
+19 instructions short (111 aligned). With `p` and `a` copied as now, it is
+79 aligned. Opcode ranking puts the two at only 0.34 as wholes, so they
+are not twins. Kept as it was.
