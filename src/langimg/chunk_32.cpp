@@ -315,7 +315,7 @@ extern int D_800D5F40;
 extern int D_800D5FD4;
 extern int D_800D5FD8;
 
-extern Own32 *D_800CAE80;
+extern Own32 *gModuleAdding;
 extern void *D_800C8A00;
 extern void *D_800C5E10;
 extern int D_800CC698[];
@@ -779,14 +779,14 @@ Step32 *func_80052120(Seq32 *s) {
  * jump pass didn't find the flag's 0 (setting it from a register CSE later finds is 0 gives
  * the branch). The index is the original's store-flag (sltu in the delay slot) when written
  * i = m != 0 (20 to 17); with the flag in an if under it, or as m && ..., the jump pass makes
- * both store-flags (295 off). $v1/$v0 for D_800CAE80, $a1/$v1 for the first block's &m_C4. Needs
+ * both store-flags (295 off). $v1/$v0 for gModuleAdding, $a1/$v1 for the first block's &m_C4. Needs
  * -fmove-all-movables (the loop's constants hoisted and spilled into $t0) and the loop's
  * index apart from the blocks' (int j). */
 int func_80044DB8__ret(Own32 *o) __asm__("func_80044DB8");
 int func_8005215C(Own32 *o) {
     int i;
 
-    gRace = D_800CAE80;
+    gRace = gModuleAdding;
     func_80044DB8__ret(o);
     if (D_800C89FC && !((s8 *)D_800C89FC)[2]) {
         int f;

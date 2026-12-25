@@ -46,11 +46,11 @@ extern int D_800CB2D8, D_800CB2DC, D_800CB2E0, D_800CB2E4;
 extern int D_800C6488, D_800C64B0; // vtables
 extern u8 D_800C64D8[];
 extern int D_800C6508; // a vtable
-extern int D_800CABC0;
+extern int gModuleRunner;
 extern int D_800D5FCC;
 void CobjetDtor29(void *o, int f) asm("_._6Cobjet");
 void CNameDtor29(void *o, int f) asm("_._5CName");
-int func_80045168(void *a, int b, int c, int d, ...);
+int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 int func_8004B480(void);
 int func_8004B900(int a, int b);
 void func_8004BEE0(void);
@@ -384,17 +384,17 @@ int func_8004B4B0(void) {
         } while (j < n1);
     }
     D_800CB2C0 = 0;
-    func_80045168(&D_800CABC0, 1, -1, 8, &D_800CB2D8, 16, 18, 0);
-    func_80045168(&D_800CABC0, 2, -1, 2, 16, 2, &D_800CB2C0, 7);
-    func_80045168(&D_800CABC0, 2, -1, 2, 18, 1, &D_800CB2C0, 0);
+    ModuleRunnerPost(&gModuleRunner, 1, -1, 8, &D_800CB2D8, 16, 18, 0);
+    ModuleRunnerPost(&gModuleRunner, 2, -1, 2, 16, 2, &D_800CB2C0, 7);
+    ModuleRunnerPost(&gModuleRunner, 2, -1, 2, 18, 1, &D_800CB2C0, 0);
     return 1;
 }
 
 int func_8004B844(int a, int b) {
-    func_80045168(&D_800CABC0, 0, -1, 1, a);
-    func_80045168(&D_800CABC0, 0, -1, 1, b);
-    func_80045168(&D_800CABC0, 1, -1, 8, 0);
-    func_80045168(&D_800CABC0, 2, -1, 2, 0x11, 2, &D_800CB2C0, 7);
+    ModuleRunnerPost(&gModuleRunner, 0, -1, 1, a);
+    ModuleRunnerPost(&gModuleRunner, 0, -1, 1, b);
+    ModuleRunnerPost(&gModuleRunner, 1, -1, 8, 0);
+    ModuleRunnerPost(&gModuleRunner, 2, -1, 2, 0x11, 2, &D_800CB2C0, 7);
     D_800D5FCC = 0;
     return 1;
 }
@@ -402,8 +402,8 @@ int func_8004B844(int a, int b) {
 int func_8004B900(int a, int b) {
     int r;
 
-    func_80045168(&D_800CABC0, 0, -1, 1, a);
-    func_80045168(&D_800CABC0, 0, -1, 1, b);
+    ModuleRunnerPost(&gModuleRunner, 0, -1, 1, a);
+    ModuleRunnerPost(&gModuleRunner, 0, -1, 1, b);
     r = func_8004B480();
     D_800D5FCC = 1;
     return r;

@@ -31,7 +31,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   file, then loops forever on the main loop's step with a counter. The
   counter is set to 0 after the first call (it lands in the second
   call's delay slot), and the loop's argument is a scalar built with
-  `la` each time (`&D_800CABC0`).
+  `la` each time (`&gModuleRunner`).
 - **A 64-bit square, as an `asm` macro.** Four functions (the squared
   length, shifted or not; the length through a 64-bit or a 32-bit square
   root; and one through the GTE's leading-zero count) square each field

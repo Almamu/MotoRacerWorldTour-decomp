@@ -95,7 +95,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 - `func_8009FE70` written and parked (21 off): the game's state set up
   once (the cards' counter object built with `__builtin_new` and its
   constructor `func_8006A8FC`, the tracks' laps copied to `D_800C9EF0`,
-  `func_80045168` started). The original computes `gDisplayTable`'s address
+  `ModuleRunnerPost` started). The original computes `gDisplayTable`'s address
   again for its second call; GCC keeps it in `$s0`.
 
 ## Group C follow-up
@@ -166,7 +166,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   alias, a local pointer, an index or the cards' block at `D_800D4898`
   alike), which leaves the slot empty.
 - `func_8009FE70` stays 12 off (the last call's stack arguments stored in
-  another order); `func_80045168` is already variadic here.
+  another order); `ModuleRunnerPost` is already variadic here.
 
 ## Group 5, wave 3
 

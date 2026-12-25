@@ -12,8 +12,8 @@ glabel func_8005215C
     /* 4098C 8005217C 3400B3AF */  sw         $s3, 0x34($sp)
     /* 40990 80052180 2C00B1AF */  sw         $s1, 0x2C($sp)
     /* 40994 80052184 2800B0AF */  sw         $s0, 0x28($sp)
-    /* 40998 80052188 0D80033C */  lui        $v1, %hi(D_800CAE80)
-    /* 4099C 8005218C 80AE638C */  lw         $v1, %lo(D_800CAE80)($v1)
+    /* 40998 80052188 0D80033C */  lui        $v1, %hi(gModuleAdding)
+    /* 4099C 8005218C 80AE638C */  lw         $v1, %lo(gModuleAdding)($v1)
     /* 409A0 80052190 0C80013C */  lui        $at, %hi(gRace)
     /* 409A4 80052194 145E23AC */  sw         $v1, %lo(gRace)($at)
     /* 409A8 80052198 6E13010C */  jal        func_80044DB8

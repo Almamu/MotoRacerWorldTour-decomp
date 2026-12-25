@@ -29,7 +29,7 @@ small globals.
   - two vtables (`extern int D_800C6508;`, used as `&D_800C6508`): the
     destructors loaded them into the right register;
   - the global object's two vtables;
-  - the menus' item table (`&D_800CABC0`), whose address the original
+  - the menus' item table (`&gModuleRunner`), whose address the original
     computes anew for each call instead of keeping it;
   - the path's buffer and its table of names.
 - **A string copied from the data.** `func_8004B96C` copies `"Data\Final\"`
@@ -118,7 +118,7 @@ small globals.
   1 a player, 3 the computer's, 2 a ghost) filled by the mode `D_800D5F40`
   (a jump table) and the player count `D_800D5F3C` (a `switch`), the
   colours from `D_800D5F50` plus 1 or 8 times `D_800D5F34`, then three
-  `func_80045168` calls. The counters are initialised after the calls.
+  `ModuleRunnerPost` calls. The counters are initialised after the calls.
   Left: the original keeps the constant 1 in a saved register across
   `func_80050E88` for the player count's compare, which shifts everything
   after it by one instruction. A permuter run found only changes to the

@@ -333,6 +333,32 @@ gCModuleKeepVtable = 0x800C55E8;
 _vt.11CModuleMenu = 0x800C5BF0;
 _vt.10CModuleMr3 = 0x800C5E50;
 
+// The modules' runner (chunks 25-26, include/langimg/module.h): the list of
+// the modules that run, and the messages that make and delete them (the
+// game doesn't name it)
+ModuleRunnerInit = 0x80044FE8; // type:func
+ModuleRunnerDelete = 0x8004506C; // type:func
+ModuleRunnerTick = 0x800450C0; // type:func
+ModuleMsgInit = 0x80045154; // type:func
+ModuleRunnerPost = 0x80045168; // type:func
+ModuleRunnerRunMessages = 0x800452BC; // type:func
+ModuleRunnerFrame = 0x80045A7C; // type:func
+ModuleRunnerAdd = 0x80045F78; // type:func
+ModuleRunnerFind = 0x800460E4; // type:func
+ModuleRunnerLast = 0x80046158; // type:func
+ModuleRunnerRemove = 0x80046194; // type:func
+ModuleRunnerRemoveKind = 0x800462A4; // type:func
+ModuleRunnerStart = 0x8004636C; // type:func
+ModuleSlotsInit = 0x80046408; // type:func
+ModuleSlotsDelete = 0x8004642C; // type:func
+ModuleRunnerSetSlots = 0x800464F4; // type:func
+ModuleRunnerSetSlotsV = 0x80046564; // type:func
+ModuleRunnerRelease = 0x8004673C; // type:func
+ModuleRunnerAcquire = 0x80046778; // type:func
+gModuleRunner = 0x800CABC0;
+gModuleAdding = 0x800CAE80;
+gModuleRunnerUsers = 0x800CAE88;
+
 // The CD reader and MR3.DAT (chunks 71-72, include/langimg/archive.h;
 // docs/formats/mr3dat.md): sectors read with retries, the archive's header
 // and its entries found by their names' CRC-32, an entry read and checked,

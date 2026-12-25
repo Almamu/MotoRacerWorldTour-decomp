@@ -106,7 +106,7 @@ extern int D_800C873C;
 extern int D_800D5F6C;
 extern int D_800CB2C0; // small
 extern int D_800CB2D8;
-extern int D_800CABC0;
+extern int gModuleRunner;
 extern int D_800CA7D8;
 extern int D_800C4938;
 extern int gModels;
@@ -253,7 +253,7 @@ void func_800A67E8(int a);
 void func_8004970C(Game28 *g);
 void func_800497AC(Game28 *g);
 int func_8004AC78(int k);
-int func_80045168(void *a, int b, int c, int d, ...);
+int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 void func_800544A0(Game28 *g);
 void func_8001D99C(void *p);
 void func_8006FD40(void *p);
@@ -714,9 +714,9 @@ int func_8004AC78(int k) {
     D_800D5F50 = 0;
     D_800D5F58 = 0;
     D_800CB2C0 = 0;
-    func_80045168(&D_800CABC0, 1, -1, 8, &D_800CB2D8, 0x10, 0x12, 0);
-    func_80045168(&D_800CABC0, 2, -1, 2, 0x10, 2, &D_800CB2C0, 7);
-    func_80045168(&D_800CABC0, 2, -1, 2, 0x12, 1, &D_800CB2C0, 0);
+    ModuleRunnerPost(&gModuleRunner, 1, -1, 8, &D_800CB2D8, 0x10, 0x12, 0);
+    ModuleRunnerPost(&gModuleRunner, 2, -1, 2, 0x10, 2, &D_800CB2C0, 7);
+    ModuleRunnerPost(&gModuleRunner, 2, -1, 2, 0x12, 1, &D_800CB2C0, 0);
     return 1;
 }
 

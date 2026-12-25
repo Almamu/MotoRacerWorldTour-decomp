@@ -157,11 +157,11 @@ void func_800A0CC4(Card72 *c);
 void func_800AEBF0(int a, int b);
 void func_800AFB8C(int a);
 void func_800B0258(int a);
-void func_800450C0(char *s, int a);
+void ModuleRunnerTick(char *s, int a);
 // It ends with func_80087A58's call, whose result it leaves in $v0
 int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 extern s8 D_800C9D3C;
-extern char D_800CABC0[];
+extern char gModuleRunner[];
 
 void func_800A1228(Card72 *c);
 void func_800A1248(Card72 *c);

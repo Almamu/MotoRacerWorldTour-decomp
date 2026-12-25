@@ -607,7 +607,7 @@ int D_800CBCA0`, where a struct declaration split it).
 A function that matches only with `-mno-split-addresses`, in a chunk where
 that flag breaks a matched function, often needs only one address unsplit:
 declare that global small (`extern int x;`, used through `&x` and a cast)
-in place of the flag. chunk_25's `CModuleKeepInit` and `func_800450C0`
+in place of the flag. chunk_25's `CModuleKeepInit` and `ModuleRunnerTick`
 matched that way (`gCModuleKeepVtable`, chunk_74's `gTimer`), and chunk_23's
 `func_800406E0` went from 20 to 13 off (`D_800D497C`, a `Seven` copied
 through `*(Seven *)&D_800D497C`).
@@ -1665,7 +1665,7 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   150 with the rest of its notes).
 
 - **Several loops over one list, its head tested once: `do`/`while`
-  inside one `if`.** chunk_26's `func_80045A7C` walks the same list four
+  inside one `if`.** chunk_26's `ModuleRunnerFrame` walks the same list four
   times; the original tests the head once (the branch skipping all four
   loops) and no loop tests its node on entry. `if (all) { n = all; do {
   ... } while ((n = n->m_next)); ... }` gave it; `for` loops tested the
@@ -1768,13 +1768,13 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   `while`, `do`/`while` with a `break`, and self tail recursion all came
   out rotated.
 - **A search with its bound at the top and its result at the bottom.**
-  chunk_25's `func_80045168` tests `i < 8` at the top of each pass and
+  chunk_25's `ModuleRunnerPost` tests `i < 8` at the top of each pass and
   loops back while nothing's found: `while (!t) { if (i >= 8) break; ...
   }` (with `t` 0 on entry GCC drops the first test of `!t`). A `goto`
   loop gave the layout but no hoisting of the loop's constants; `for
   (;;)` and `do`/`while` came out rotated.
   The same layout comes from `while (!found && n)`: chunk_26's
-  `func_80046194` and `func_80045F78` test the node at the top and the
+  `ModuleRunnerRemove` and `ModuleRunnerAdd` test the node at the top and the
   flag at the bottom, and matched so; `while (n && !found)` put both
   tests at the bottom.
 - **Empty constructors' loops.** A static object whose arrays' elements
@@ -3135,7 +3135,7 @@ as its own statement each tie a different pair (chunk_63's
   asm("memcpy");`) calls the same symbol (chunk_20's `func_8003B51C`).
 - **An index as a byte offset.** An `addu` whose operands come out the
   other way round (the array's address second) is an index scaled by hand:
-  `*(int *)((char *)q + (n << 2))` (chunk_25's `func_80045168`, chunk_04's
+  `*(int *)((char *)q + (n << 2))` (chunk_25's `ModuleRunnerPost`, chunk_04's
   `SeqStep`). It can also order two addresses: chunk_33's `func_80054744`
   passes an object from an array and a table's entry, and builds the
   table's first; indexed, GCC built the object's first and every register
@@ -3768,7 +3768,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   negu; beqz`, where `!o->m_00a` is only the `andi` (chunk_33's
   `func_800539DC`).
 - **A flag tested with `sll` and `bgez`: a signed 1-bit field compared
-  with 0.** chunk_26's `func_80045A7C` tests bits 1 to 4 of a flags word
+  with 0.** chunk_26's `ModuleRunnerFrame` tests bits 1 to 4 of a flags word
   by shifting each to the sign (`sll 29; bgez`). With `int m_b2 : 1`
   fields, `if (x->m_f.m_b2 < 0)` gives that; `if (x->m_f.m_b2)` gives
   `andi`/`beqz`. Bit 0 is `andi 1; negu; beqz`: the same field read into
@@ -5259,7 +5259,7 @@ original's `$a1`.
 A local set on one path only is live, uninitialised, on the others, from
 the function's start: across every call on them, so it takes a saved
 register where the original's is a caller-saved one. chunk_26's
-`func_800452BC` keeps a switch case's object in `$a1` from a search loop
+`ModuleRunnerRunMessages` keeps a switch case's object in `$a1` from a search loop
 to the call after it; declared at the case's level it was `$s7`,
 declared in the `if` block that sets and uses it `$a1`.
 The other way round, when the original keeps a pointer that's set on one

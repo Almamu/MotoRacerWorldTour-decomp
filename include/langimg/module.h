@@ -176,6 +176,92 @@ void CModuleMenuDelete(CModuleMenu *o, int flags) __asm__("_._11CModuleMenu");
 extern ModuleVtEntry gCModuleMr3Vtable[] __asm__("_vt.10CModuleMr3");
 CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) __asm__("__10CModuleMr3");
 void CModuleMr3Delete(CModuleMr3 *o, int flags) __asm__("_._10CModuleMr3");
+
+// The modules' runner (chunks 25-26), gModuleRunner: the list of the modules
+// that run, sorted by their sub-kind, and the messages that make, start and
+// delete them. Each frame (ModuleRunnerFrame) it ticks, runs the messages,
+// stops the modules whose time is up, and calls the rest.
+
+// A message (0x50 bytes; ModuleRunnerPost): free (m_00 1), or run in pass
+// m_10 once its delay has passed
+struct ModuleMsg {
+    int m_00;      // 1: free
+    int m_04;      // its delay, or -1
+    int m_08;      // when it was posted
+    int m_0C;      // what: 1 a module stopped and deleted, 2 one made, 8 the slots set
+    int m_10;      // the pass it runs in
+    CModule *m_14; // the module
+    int m_18;      // the kind to make
+    int m_1C;      // its sub-kind
+    int *m_20;     // its setup's argument
+    int m_24;
+    struct ModuleSlotsOwner *m_28; // the slots' owner (8)
+    int m_2C;                      // how many of m_30
+    int m_30[8];                   // the slots' kinds
+};
+
+// A node of the modules' list
+struct ModuleNode {
+    ModuleNode *m_next;
+    ModuleNode *m_prev;
+    CModule *m_obj;
+};
+
+// What the slots tell: the modules made for them, and their arguments
+struct ModuleSlotsOwner {
+    int m_00;
+    int *m_04;               // the modules made, by slot
+    int *m_08;               // their arguments
+    int m_0C;                // how many
+    ModuleVtEntry *m_vtable; // 0x10
+};
+
+// The slots: a kind each, and the module made for it
+struct ModuleSlots {
+    ModuleSlotsOwner *m_00;
+    int *m_04; // the kinds
+    int *m_08; // the modules made
+    int *m_0C; // their arguments
+    int *m_10; // their passes
+    int *m_14;
+    int m_18; // how many
+};
+
+struct ModuleRunner {
+    ModuleMsg m_msgs[8];
+    ModuleSlots m_slots; // 0x280
+    int m_29C;           // frames run
+    int m_2A0;
+    int m_2A4;          // the frame's time
+    int m_2A8;          // the last frame's
+    int m_2AC;          // the time
+    int m_2B0;          // the first frame's
+    ModuleNode *m_list; // 0x2B4
+};
+
+extern ModuleRunner gModuleRunner;
+extern int gModuleRunnerUsers; // how many hold it (it's made by the first)
+extern CModule *gModuleAdding; // the module being added or run
+
+ModuleRunner *ModuleRunnerInit(ModuleRunner *o);
+void ModuleRunnerDelete(ModuleRunner *o, int flags);
+void ModuleRunnerTick(ModuleRunner *o, int start);
+ModuleMsg *ModuleMsgInit(ModuleMsg *m);
+ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what, ...);
+int ModuleRunnerRunMessages(ModuleRunner *o);
+int ModuleRunnerFrame(ModuleRunner *o);
+int ModuleRunnerAdd(ModuleRunner *o, CModule *x, int sub, int life, int a);
+CModule *ModuleRunnerFind(ModuleRunner *o, int kind, int sub);
+ModuleNode *ModuleRunnerLast(ModuleRunner *o);
+int ModuleRunnerRemove(ModuleRunner *o, CModule *x);
+int ModuleRunnerRemoveKind(ModuleRunner *o, int kind);
+int ModuleRunnerStart(ModuleRunner *o, CModule *x, int life, int a);
+ModuleSlots *ModuleSlotsInit(ModuleSlots *s);
+void ModuleSlotsDelete(ModuleSlots *s, int flags);
+void ModuleRunnerSetSlots(ModuleRunner *o, ModuleSlotsOwner *owner, ...);
+void ModuleRunnerSetSlotsV(ModuleRunner *o, ModuleSlotsOwner *owner, int n, int *kinds);
+void ModuleRunnerRelease(void);
+void ModuleRunnerAcquire(void);
 }
 
 #endif

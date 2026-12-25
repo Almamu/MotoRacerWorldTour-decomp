@@ -300,7 +300,7 @@ and the globals every drawing chunk shares) and `screen.h` (`Screen`, a view
 drawn to, with its lens) and `display.h` (chunks 51-52's display: its
 environments, packets, list of screens, flip and callbacks, and the holder
 that makes it, kept in `gDisplayTable`), `script.h` (chunk_67's script evaluator and the expressions it runs), `module.h` (the modules of chunks
-23-27: `CModule`, their base, chunk_25's `CModuleKeep` on it, and the game menu's and the menu's modules, `CModuleGameMenu` and `CModuleMenu`), `mr3.h` (`CModuleMr3`, the race's module, which `race.h`'s sorting takes) and `vecmath.h`
+23-27: `CModule`, their base, chunk_25's `CModuleKeep` on it, the game menu's and the menu's modules, `CModuleGameMenu` and `CModuleMenu`, and chunks 25-26's runner, `gModuleRunner`), `mr3.h` (`CModuleMr3`, the race's module, which `race.h`'s sorting takes) and `vecmath.h`
 (chunks 67-68's math library: division and square roots, matrices,
 quaternions, random numbers and the vectors' operators on `Vector3`,
 `MATRIX` and `SVECTOR`; a matrix's translation is passed as
@@ -326,6 +326,7 @@ header (the older chunks still have many, each with its comment):
 | `module.h` | `CModuleInit`, `CModuleDelete`, `CModuleSetName`, `gCModuleVtable` | `CModule`'s constructor, destructor, `SetName` and vtable, written as plain functions on a struct, under their mangled names (`__7CModule`, `_._7CModule`, `SetName__7CModulePCc`, `_vt.7CModule`) |
 | `module.h` | `CModuleSetActive`, `CModuleSetVisible`; `CModuleGameMenuInit`, `CModuleGameMenuDelete`, `gCModuleGameMenuVtable`, and the same for `CModuleMenu` and `CModuleMr3` | the same for `SetActive__7CModulei` and `SetVisible__7CModulei` (vtable entries 22 and 23), and for the modules' constructors, destructors and vtables (`__15CModuleGameMenu`, `_._15CModuleGameMenu`, `_vt.15CModuleGameMenu`; `__11CModuleMenu`...; `__10CModuleMr3`...) |
 | chunk_25 | `gCModuleKeepVtableS` | `gCModuleKeepVtable` declared small (an `int`): its address is one `la` where `CModuleKeepInit` stores it |
+| chunk_26, chunk27.h | `gModuleRunnerS` | module.h's `gModuleRunner` declared small (an `int`): its address is one `la`, which maspsx expands after the scheduler; the struct's `lui` fills a delay slot (`ModuleRunnerRelease`, `ModuleRunnerRunMessages`) |
 | chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr`, `gDisplayArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
 | chunk_27 | `gCardSlotsPtr` | memcard.h's `gCardSlots` (an array, as chunks 72c and 73 read it) as the pointer chunk_27 allocates and frees |

@@ -255,7 +255,7 @@ struct Bump38 {
     u8 m_20[8]; // each surface's map
 };
 
-extern int D_800CAE80;
+extern int gModuleAdding;
 extern int gRace;
 extern int D_800D5F6C, D_800D5F38, D_800D5F44, D_800D5EC0, D_800D5EC4;
 extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;
@@ -402,7 +402,7 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
     int i, n;
     Run38 *run;
 
-    gRace = D_800CAE80;
+    gRace = gModuleAdding;
     if (D_800D5F6C == 2) {
         if (o->m_2FC && func_8004AB7C(o->m_2FC) && func_8005E000(o, o->m_2FC)) {
             *o->m_308 = o->m_2FC->m_F0;

@@ -10,7 +10,7 @@ dlabel D_800B716C
     /* A597C 800B716C 14880180 */ .word func_80018814
     /* A5980 800B7170 CCF00180 */ .word func_8001F0CC
     /* A5984 800B7174 B0100280 */ .word func_800210B0
-    /* A5988 800B7178 78670480 */ .word func_80046778
+    /* A5988 800B7178 78670480 */ .word ModuleRunnerAcquire
     /* A598C 800B717C E89A0480 */ .word func_80049AE8
     /* A5990 800B7180 E0BE0480 */ .word func_8004BEE0
     /* A5994 800B7184 94C50580 */ .word func_8005C594
@@ -27,7 +27,7 @@ dlabel D_800B716C
     /* A59C0 800B71B0 A0150A80 */ .word func_800A15A0
     /* A59C4 800B71B4 685D0A80 */ .word TimerAcquire
     /* A59C8 800B71B8 90F00180 */ .word func_8001F090
-    /* A59CC 800B71BC 3C670480 */ .word func_8004673C
+    /* A59CC 800B71BC 3C670480 */ .word ModuleRunnerRelease
     /* A59D0 800B71C0 249A0480 */ .word func_80049A24
     /* A59D4 800B71C4 F4DA0580 */ .word func_8005DAF4
     /* A59D8 800B71C8 80BA0680 */ .word func_8006BA80
