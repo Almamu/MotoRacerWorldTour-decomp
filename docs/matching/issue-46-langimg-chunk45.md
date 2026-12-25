@@ -86,7 +86,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
   address from the symbol in the original. `-fno-rerun-cse-after-loop`
   doesn't change these two.
 
-chunk_23's constructor (`func_8003FC94`, #24) matched during this pass:
+chunk_23's constructor (`__7CModule`, #24) matched during this pass:
 the permuter wrote its zeros as one chained assignment,
 `o->m_04 = o->m_10 = *(int *)o = 0;`, before the -1 stores.
 

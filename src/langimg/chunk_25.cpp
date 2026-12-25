@@ -2,6 +2,7 @@
 #include "stdarg.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
+#include "langimg/module.h"
 
 /* A list of six entries, a class keeping five globals, an array of eight
  * items (docs/matching/issue-26-langimg-chunk25.md) */
@@ -41,22 +42,6 @@ struct List25 {
     int m_88; // the next found
     Own25 *m_8C;
 };
-// A class that keeps five globals
-struct Keep25 {
-    u8 m_00; // its top bit a flag
-    u8 m_01[3];
-    int m_04;
-    u8 m_08[0x10];
-    int m_18;
-    u8 m_1C[0x4C];
-    void *m_68; // the vtable
-    u8 m_6C[4];
-    int m_70;
-    int m_74;
-    int m_78;
-    int m_7C;
-    int m_80;
-};
 // An item: free (m_00 1), or its kind and values
 struct Item25 {
     int m_00;
@@ -94,15 +79,11 @@ extern int D_800C4938;
 extern int gModels;
 extern int D_800CBE90;
 extern int D_800CBE94;
-extern int D_800C55E8; // stored at 0x68; declared small so its address is one la
+// Declared small so its address is one la (module.h's is an unsized array)
+extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
 extern int D_800D60E8; // chunk_74's, declared small so its address is one la
 extern Time25 D_800D6124;
 void __builtin_delete(void *p);
-Keep25 *func_8003FC94(Keep25 *k);
-void func_8003FCF8(Keep25 *k);
-int func_8003FD2C(Keep25 *k);
-int func_8003FD4C(Keep25 *k, int a);
-void func_8003FD54(Keep25 *k);
 void func_8001687C(void);
 void func_80017730(int a);
 void func_800462A4(Items25 *o, int a);
@@ -119,17 +100,15 @@ int func_80044BF8(List25 *l);
 Elem25 *func_80044C54(List25 *l);
 Elem25 *func_80044C80(List25 *l, int key);
 int func_80044CBC(void);
-Keep25 *func_80044CC4(Keep25 *k);
-void func_80044D0C(Keep25 *k, int a);
-void func_80044D70(Keep25 *k);
-int func_80044DB8(Keep25 *k);
-int func_80044DFC(Keep25 *k);
-void func_80044E94(Keep25 *k);
-void func_80044ED8(Keep25 *k);
+void func_80044D0C(CModuleKeep *k, int a);
+void func_80044D70(CModuleKeep *k);
+int func_80044DB8(CModuleKeep *k);
+int func_80044DFC(CModuleKeep *k);
+void func_80044E94(CModuleKeep *k);
+void func_80044ED8(CModuleKeep *k);
 int func_80044F34(void);
-void func_80044F3C(Keep25 *k, int force, int mode, va_list ap);
-void func_80044F9C(Keep25 *k, int force, int mode, ...);
-void func_80044FC8(Keep25 *k);
+void func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap);
+void func_80044F9C(CModuleKeep *k, int force, int mode, ...);
 Items25 *func_80044FE8(Items25 *o);
 void func_8004506C(Items25 *o, int flags);
 void func_800450C0(Items25 *o, int a);
@@ -138,7 +117,7 @@ Item25 *func_80045168(Item25 *t, int a, int b, int kind, ...);
 }
 
 // The five globals set from the object's copies
-static inline void Restore25(Keep25 *k) {
+static inline void Restore25(CModuleKeep *k) {
     D_800C873C = k->m_70;
     D_800C4938 = k->m_74;
     gModels = k->m_78;
@@ -248,12 +227,9 @@ struct Owner25 {
     u8 m_00[0x378];
     Race25 *m_378;
 };
-// The object (chunk_23's Named)
-struct Named25 {
-    unsigned m_b0 : 1;
-    int m_b1 : 1;
-    unsigned m_b2 : 30;
-    u8 m_04[0x9C];
+// The game menu's module (chunk_23's)
+struct Named25 : CModuleKeep {
+    u8 m_84[0x1C];
     Scene25 *m_A0;
     u8 m_A4[0x94];
     Owner25 *m_138;
@@ -372,7 +348,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
     } else {
         d = s->m_A80;
     }
-    if (o->m_13C != 2 || !d || o->m_b1 >= 0) {
+    if (o->m_13C != 2 || !d || o->m_f.m_visible >= 0) {
         return;
     }
     if (o->m_150 < 0 || (o->m_150 -= D_800D6100) < 0) {
@@ -895,9 +871,9 @@ int func_80044CBC(void) {
     return 1;
 }
 
-Keep25 *func_80044CC4(Keep25 *k) {
-    func_8003FC94(k);
-    k->m_68 = (u8 *)&D_800C55E8;
+CModuleKeep *CModuleKeepInit(CModuleKeep *k) {
+    CModuleInit(k);
+    k->m_vtable = (ModuleVtEntry *)&gCModuleKeepVtableS;
     k->m_70 = 0;
     k->m_74 = 0;
     k->m_78 = 0;
@@ -906,36 +882,36 @@ Keep25 *func_80044CC4(Keep25 *k) {
     return k;
 }
 
-void func_80044D0C(Keep25 *k, int a) {
+void func_80044D0C(CModuleKeep *k, int a) {
     Clear25();
     func_8001687C();
     func_8003FD4C(k, a);
 }
 
-void func_80044D70(Keep25 *k) {
+void func_80044D70(CModuleKeep *k) {
     Clear25();
     func_8003FD2C(k);
 }
 
-int func_80044DB8(Keep25 *k) {
+int func_80044DB8(CModuleKeep *k) {
     Restore25(k);
     return 1;
 }
 
-int func_80044DFC(Keep25 *k) {
+int func_80044DFC(CModuleKeep *k) {
     Restore25(k);
-    if ((k->m_00 >> 7) && k->m_74) {
+    if ((k->m_00b >> 7) && k->m_74) {
         func_80017730(k->m_74);
     }
     k->m_04++;
     return 1;
 }
 
-void func_80044E94(Keep25 *k) {
+void func_80044E94(CModuleKeep *k) {
     Restore25(k);
 }
 
-void func_80044ED8(Keep25 *k) {
+void func_80044ED8(CModuleKeep *k) {
     Restore25(k);
     func_8003FD54(k);
 }
@@ -944,19 +920,19 @@ int func_80044F34(void) {
     return 1;
 }
 
-void func_80044F3C(Keep25 *k, int force, int mode, va_list ap) {
-    DisplaySetLayout(DisplayTableGetDisplay(&gDisplayTable, k->m_18), force, mode, ap);
+void func_80044F3C(CModuleKeep *k, int force, int mode, va_list ap) {
+    DisplaySetLayout(DisplayTableGetDisplay(&gDisplayTable, k->m_display), force, mode, ap);
 }
 
-void func_80044F9C(Keep25 *k, int force, int mode, ...) {
+void func_80044F9C(CModuleKeep *k, int force, int mode, ...) {
     va_list ap;
 
     va_start(ap, mode);
     func_80044F3C(k, force, mode, ap);
 }
 
-void func_80044FC8(Keep25 *k) {
-    func_8003FCF8(k);
+void CModuleKeepDelete(CModuleKeep *k, int flags) {
+    CModuleDelete(k, flags);
 }
 
 Items25 *func_80044FE8(Items25 *o) {

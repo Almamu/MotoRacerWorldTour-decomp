@@ -1067,13 +1067,13 @@ dlabel D_800C4EA0
 .align 2
 enddlabel D_800C4EA0
 
-nonmatching D_800C4EA8
+nonmatching _vt.7CModule
 
-dlabel D_800C4EA8
+dlabel _vt.7CModule
     /* B36B8 800C4EA8 00000000 */ .word 0x00000000
     /* B36BC 800C4EAC 00000000 */ .word 0x00000000
     /* B36C0 800C4EB0 00000000 */ .word 0x00000000
-    /* B36C4 800C4EB4 F8FC0380 */ .word func_8003FCF8
+    /* B36C4 800C4EB4 F8FC0380 */ .word _._7CModule
     /* B36C8 800C4EB8 00000000 */ .word 0x00000000
     /* B36CC 800C4EBC 2CFD0380 */ .word func_8003FD2C
     /* B36D0 800C4EC0 00000000 */ .word 0x00000000
@@ -1120,7 +1120,7 @@ dlabel D_800C4EA8
     /* B3774 800C4F64 C4FE0380 */ .word func_8003FEC4
     /* B3778 800C4F68 00000000 */ .word 0x00000000
     /* B377C 800C4F6C 78FE0380 */ .word func_8003FE78
-enddlabel D_800C4EA8
+enddlabel _vt.7CModule
 
 .align 2
 nonmatching D_800C4F70
@@ -2045,13 +2045,13 @@ dlabel D_800C54B8
     /* B3DF4 800C55E4 00000000 */ .word 0x00000000
 enddlabel D_800C54B8
 
-nonmatching D_800C55E8
+nonmatching gCModuleKeepVtable
 
-dlabel D_800C55E8
+dlabel gCModuleKeepVtable
     /* B3DF8 800C55E8 00000000 */ .word 0x00000000
     /* B3DFC 800C55EC 00000000 */ .word 0x00000000
     /* B3E00 800C55F0 00000000 */ .word 0x00000000
-    /* B3E04 800C55F4 C84F0480 */ .word func_80044FC8
+    /* B3E04 800C55F4 C84F0480 */ .word CModuleKeepDelete
     /* B3E08 800C55F8 00000000 */ .word 0x00000000
     /* B3E0C 800C55FC 704D0480 */ .word func_80044D70
     /* B3E10 800C5600 00000000 */ .word 0x00000000
@@ -2098,7 +2098,7 @@ dlabel D_800C55E8
     /* B3EB4 800C56A4 C4FE0380 */ .word func_8003FEC4
     /* B3EB8 800C56A8 00000000 */ .word 0x00000000
     /* B3EBC 800C56AC 78FE0380 */ .word func_8003FE78
-enddlabel D_800C55E8
+enddlabel gCModuleKeepVtable
 
 nonmatching D_800C56B0
 

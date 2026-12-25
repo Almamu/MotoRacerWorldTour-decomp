@@ -5,6 +5,7 @@
 // unsplit addresses).
 
 #include "langimg/display.h"
+#include "langimg/module.h"
 
 extern "C" {
 // A GCC 2 vtable entry
@@ -92,15 +93,7 @@ struct Part27 {
     u8 m_00[0x4C];
 };
 
-struct Obj27 {
-    u8 m_00[0x10];
-    int m_10;
-    u8 m_14[4];
-    int m_state; // 0x18
-    u8 m_1C[0x44];
-    int m_60;
-    int m_64;
-    VtEntry27 *m_vtable; // 0x68
+struct Obj27 : CModule {
     int m_6C;
     int m_70, m_74;
     struct Set27 *m_78; // chunk_59's voices
@@ -214,15 +207,13 @@ struct Obj27b {
 
 extern int D_800CABC0;
 extern u8 D_800C5CC8[]; // vtables
-extern VtEntry27 D_800C5E50[];
+extern ModuleVtEntry D_800C5E50[];
 extern int D_800D5F6C;
 extern int D_800D5F40;
 extern int D_800D5FC8;
 extern int D_800D4898;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
-int func_8003FE1C(Obj27 *o);
-void func_8003FCF8(Obj27 *o, int f);
 int func_80044DB8(Obj27 *o);
 void func_80044F34(Obj27 *o);
 void func_8003B850(void *a, int s);
