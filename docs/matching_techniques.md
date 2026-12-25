@@ -465,6 +465,12 @@ interpolated shorts) matched with the first five products in locals and
 the last three in their stores (Group 5ad, from a permuter hint that
 inlined one).
 
+**A junk assignment from the permuter can point at a statement split.**
+In chunk_60c's `func_8008A91C` the permuter's best, `pk[1] = par = c0 |
+code << 24` (an unrelated variable), only made the or's value a pseudo of
+its own; `c0 |= code << 24;` as its own statement after `c0 = c[0];`, then
+`pk[1] = c0;`, matched (50 aligned to 0, Group 5ad).
+
 A byte field the original loads once with `lbu` and sign-extends in a
 register (`sll`/`sra` 24) at each signed test is read through PRE too:
 the field is `s8`, and each test reads it fresh (`kind = b->m_58;` just
