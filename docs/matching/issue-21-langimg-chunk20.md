@@ -86,7 +86,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_800394D8` | parked | an item stepped back: the loop's constants |
+| `func_800394D8` | matches | an item stepped back |
 | `func_8003991C` | matches | an item's objects updated |
 | `func_80039BD8` | matches | every group's items passed to `func_80038B24` |
 | `func_80039CE4` | matches | an entry's pointer by name |
@@ -190,3 +190,17 @@ loop's test block (`lw $a3, 0xC($s3)` next to the `m_08 < n` test) and
 used by the body and by the first call after the loop; with it in a local
 set there (`l = p->m_0C;`) it was 94 aligned, 89 with that call's
 argument through `l` as well.
+
+## Group 3ai: func_800394D8 matched (62 aligned to 0)
+
+Ported from its mirror, chunk_19's matched `func_8003907C` (the cursor
+stepped on instead of back): the view through an inline (`View20Of`, as
+`View19Of`), the slot's flags read into an `int` local and its state into
+a `short` (`if (fl & 1) v = 0; else v = *e->m_38;`), the test as
+`m_02 & 0xF && (fl & 2 || v == -1)`; after the loop, `f = 0` after the
+mode call, the old menu unchosen (`if (start != p->m_0A)`) before `cur`
+is taken, the table read once into `items` for the new menu's name, and
+`p->m_0A` read again for each later call. That gives the hoisted
+constants and the reloaded object the earlier write-ups describe. Mode
+1's `done = 1` must stay after the index's store (before it: 2 aligned,
+the jump table's arms laid out otherwise).

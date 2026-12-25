@@ -234,31 +234,33 @@ static inline void func_800394D8_find(Fns20 *t, const char *name, Fn20 **f) {
     }
 }
 
-#ifdef NON_MATCHING
-// The search's loop: the original hoists its constants (-1, 1, 2) and loads the object again after the flag's test; ours computes them in the loop, and tests the flag with an xori
-void func_800394D8(Item20 *p, Scene20 *s) {
+/* The group's cursor moved back to the previous menu that can be chosen (as its mode says at
+ * the start); the old menu's handler called with 1, the new one's with 0. Matched in group 3ai
+ * by porting chunk_19's func_8003907C (the cursor moved on): the slot's flags read into a local,
+ * the state a short, the old menu unchosen before the cursor's copy, the table read once for the
+ * new menu's name. */
+static inline void *View20Of(Scene20 *s) {
     void *x;
-    int done;
-    int n;
-    short start;
-    short cur;
-    Fn20 *f;
 
     if (s->m_A90 == 1 || s->m_A90 == 4) {
         x = s->m_A84;
     } else {
         x = s->m_A80;
     }
-    done = 0;
-    n = 0;
-    start = p->m_0A;
+    return x;
+}
+
+void func_800394D8(Item20 *p, Scene20 *s) {
+    void *x = View20Of(s);
+    int done = 0;
+    int n = 0;
+    short start = p->m_0A;
+    Fn20 *f;
+
     if (!p->m_08) {
         return;
     }
     for (;;) {
-        Ent20 *e;
-        int v;
-
         if (p->m_00 != -1) {
             p->m_0A--;
         }
@@ -282,50 +284,52 @@ void func_800394D8(Item20 *p, Scene20 *s) {
         if (done) {
             break;
         }
-        e = p->m_0C[p->m_0A]->m_28;
-        v = 0;
-        if (!(e->m_04 & 1)) {
+        Ent20 *e = p->m_0C[p->m_0A]->m_28;
+        int fl = e->m_04;
+        short v;
+
+        if (fl & 1) {
+            v = 0;
+        } else {
             v = *e->m_38;
         }
         n++;
-        if ((p->m_0C[p->m_0A]->m_02 & 0xF) && ((e->m_04 & 2) || v == -1)) {
+        if (p->m_0C[p->m_0A]->m_02 & 0xF && (fl & 2 || v == -1)) {
             break;
         }
     }
     if (!done) {
-        f = 0;
+        Obj20 **items;
+        short cur;
+
         func_8003FC28(s, 7, p->m_0C[p->m_0A]->m_43);
+        f = 0;
         func_800394D8_find(s->m_5C, p->m_0C[start]->m_08, &f);
         if (f && f->m_04) {
             f->m_04(s, 1, p->m_0C[start]);
         }
-        cur = p->m_0A;
-        if (start != cur) {
+        if (start != p->m_0A) {
             func_80038168(p->m_0C[start], 1);
-            cur = p->m_0A;
         }
+        cur = p->m_0A;
         p->m_0A = start;
         func_80037E70(p->m_0C[start], (Scene20 *)x, p, -1);
-        f = 0;
         p->m_0A = cur;
-        func_800394D8_find(s->m_5C, p->m_0C[cur]->m_08, &f);
+        items = p->m_0C;
+        f = 0;
+        func_800394D8_find(s->m_5C, items[cur]->m_08, &f);
         if (f && f->m_04) {
             f->m_04(s, 0, p->m_0C[p->m_0A]);
         }
-        cur = p->m_0A;
-        if (start != cur) {
-            func_80038168(p->m_0C[cur], 0);
-            cur = p->m_0A;
+        if (start != p->m_0A) {
+            func_80038168(p->m_0C[p->m_0A], 0);
         }
-        func_8003781C(p->m_0C[cur], (Scene20 *)x, p, -1, 0);
+        func_8003781C(p->m_0C[p->m_0A], (Scene20 *)x, p, -1, 0);
     }
     if (p->m_0C[p->m_0A]->m_00 == 4) {
         func_80038828(p->m_0C[p->m_0A], s, p->m_00);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_20", func_800394D8);
-#endif
 
 void func_8003991C(Item20 *p, Scene20 *s, int a, int b, int c, int d, int e) {
     int i;

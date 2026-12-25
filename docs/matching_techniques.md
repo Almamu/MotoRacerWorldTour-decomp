@@ -6511,6 +6511,18 @@ from the global, its tag, step and word, the global stored, the link
 through the pointer, the step in a `do { } while (0)`. Grep the packet's
 constants (`0xE1000240`, `0x2A101010`) to find the siblings.
 
+### Mirror functions: the other direction's matched twin
+
+Menus, cursors and histories often come in pairs (next and previous,
+record and play) written by the same hand. chunk_20's `func_800394D8`
+(the cursor stepped back, 62 aligned) matched at once with the shape of
+chunk_19's `func_8003907C` (stepped on), which was matched: locals, their
+types, statement order and the inline for the view all carried over. A
+quick way to find candidates: compare the called functions, globals,
+field offsets and constants of a parked function's C with every matched
+function's and rank by overlap (Jaccard); the twin ranks high even across
+chunks.
+
 ### Asm loads from a constant address: grouping them picks the registers
 
 With each `lw` from the scratchpad an asm of its own taking the address as
