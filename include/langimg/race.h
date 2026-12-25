@@ -94,7 +94,9 @@ struct RaceEntry {
     s8 m_18A;
     u8 m_18B[0x179];
     SVECTOR m_304;
-    u8 m_30C[0x1A];
+    u8 m_30C[0x14];
+    s8 m_320;
+    u8 m_321[5];
     s8 m_326;
     s8 m_327;
     u8 m_328[8];
