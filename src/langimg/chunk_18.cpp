@@ -1,27 +1,25 @@
 #include "common.h"
 #include "psyq.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66 (docs/matching/issue-19-langimg-chunk18.md). */
 
 extern "C" {
-struct Vec18 {
-    int x, y, z;
-};
 struct Sound18 {
     void *m_00;
 };
 // A point of a shape (0x54 bytes)
 struct Pt18 {
     int m_00;
-    Vec18 m_04; // in the shape
-    Vec18 m_10; // placed
-    Vec18 m_1C;
+    Vector3 m_04; // in the shape
+    Vector3 m_10; // placed
+    Vector3 m_1C;
     int m_28;
     u8 m_2C[4];
     int m_30;
     struct Sound18 m_34; // its ground
     u8 m_38[0x10];
-    Vec18 m_48; // the ground's normal
+    Vector3 m_48; // the ground's normal
 };
 // A shape placed by its matrix
 struct Shape18 {
@@ -32,11 +30,11 @@ struct Shape18 {
     u8 m_07;
     SVECTOR m_08; // its spin
     SVECTOR m_10;
-    Vec18 m_18;
+    Vector3 m_18;
     u8 m_24[0x14];
-    Vec18 m_38; // last frame's position
-    Vec18 m_44; // its centre
-    Vec18 m_50; // its speed
+    Vector3 m_38; // last frame's position
+    Vector3 m_44; // its centre
+    Vector3 m_50; // its speed
     u8 m_5C[4];
     MATRIX m_60;
     MATRIX m_80;
@@ -45,19 +43,19 @@ struct Shape18 {
     s8 m_C2; // touching
     s8 m_C3; // touching more points than last frame
     u8 m_C4[4];
-    Vec18 m_C8;
-    Vec18 m_D4; // its speed
+    Vector3 m_C8;
+    Vector3 m_D4; // its speed
     int m_E0;
     int m_E4;
-    Vec18 m_E8;
+    Vector3 m_E8;
     MATRIX m_F4;
     MATRIX m_114;
     Sound18 m_134;
     u8 m_138[0x10];
-    Vec18 m_148; // the ground's normal
+    Vector3 m_148; // the ground's normal
     struct Bike18 *m_154;
     Sound18 *m_158;
-    Vec18 m_15C;
+    Vector3 m_15C;
     s8 *m_168;
     s8 m_16C;
     u8 m_16D, m_16E, m_16F;
@@ -79,9 +77,9 @@ struct Anim18 {
     u8 m_00[0x100];
     Chan18 m_100;
     u8 m_138[4];
-    Vec18 *m_13C;
+    Vector3 *m_13C;
     u8 m_140[0x7C];
-    Vec18 *m_1BC;
+    Vector3 *m_1BC;
 };
 struct Lim18 {
     u8 m_00[0x1C];
@@ -118,7 +116,7 @@ struct Slot18 {
 };
 struct Body18 {
     u8 m_00[0x64];
-    Vec18 m_64;
+    Vector3 m_64;
 };
 struct Bike18 {
     u8 m_00[0x30];
@@ -139,19 +137,9 @@ struct Own18 {
     u8 m_16F[5];
 };
 
-void VecRotate(MATRIX *m, Vec18 *v, Vec18 *out);
-Vec18 *VecAdd(Vec18 *v, Vec18 *a);
-void MatRotation(void *a, int x, int y, int z);
-int func_8001B350(Sound18 *s, Vec18 *v);
-int func_8001AFF4(void *s, Vec18 *v, Vec18 *n);
-void func_80096E28(void *e, Vec18 *out, int shift);
-Vec18 *VecShr(Vec18 *v, int shift);
-Vec18 *VecSubTo(Vec18 *out, Vec18 *a, Vec18 *b);
-int VecLength(Vec18 *v);
-Vec18 *VecShrTo(Vec18 *d, Vec18 *s, int k);
-int VecDotFix(Vec18 *a, Vec18 *b);
-Vec18 *VecMul(Vec18 *v, int k);
-Vec18 *VecSub(Vec18 *v, Vec18 *a);
+int func_8001B350(Sound18 *s, Vector3 *v);
+int func_8001AFF4(void *s, Vector3 *v, Vector3 *n);
+void func_80096E28(void *e, Vector3 *out, int shift);
 void func_80035518(Shape18 *o);
 
 // A menu's page: its entries
@@ -195,14 +183,14 @@ void func_80036850(Own18 *o);
 void func_800372E8(void *a, SVECTOR *v);
 }
 
-static inline void VecCopyL18(Vec18 *d, Vec18 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopyL18(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 static inline int Abs18(int x) {
@@ -216,7 +204,7 @@ static inline int Abs18(int x) {
 // both the registers of the old and the new were swapped).
 void func_80035518(Shape18 *o) {
     MATRIX *m = &o->m_60;
-    Vec18 pos, acc, a, b, c, d;
+    Vector3 pos, acc, a, b, c, d;
     int moved, iter;
     Pt18 *p;
     int i;
@@ -227,16 +215,16 @@ void func_80035518(Shape18 *o) {
         int z = m->t[2];
 
         iter = 0;
-        pos.x = x;
-        pos.y = y;
-        pos.z = z;
+        pos.vx = x;
+        pos.vy = y;
+        pos.vz = z;
     }
     do {
         p = o->m_00;
         moved = 0;
-        acc.x = 0;
-        acc.y = 0;
-        acc.z = 0;
+        acc.vx = 0;
+        acc.vy = 0;
+        acc.vz = 0;
         for (i = 0; i < o->m_04; i++, p++) {
             int k, hit;
 
@@ -246,25 +234,25 @@ void func_80035518(Shape18 *o) {
 
                 hit = 0;
                 {
-                    int x = p->m_10.x;
-                    int y = p->m_10.y;
-                    int z = p->m_10.z;
+                    int x = p->m_10.vx;
+                    int y = p->m_10.vy;
+                    int z = p->m_10.vz;
 
-                    a.x = x;
-                    a.y = y;
-                    a.z = z;
-                    b.x = x;
-                    b.y = y;
-                    b.z = z;
+                    a.vx = x;
+                    a.vy = y;
+                    a.vz = z;
+                    b.vx = x;
+                    b.vy = y;
+                    b.vz = z;
                 }
                 r = func_8001B350(&p->m_34, &a);
                 if (r == -1) {
                     int h = func_8001AFF4(p->m_34.m_00, &a, &p->m_48);
 
                     VecShr(&p->m_48, 12);
-                    if (a.y < h) {
+                    if (a.vy < h) {
                         hit = 2;
-                        a.y = h;
+                        a.vy = h;
                     }
                 } else {
                     func_80096E28((char *)p->m_34.m_00 + (r * 4 + 0x1C), &p->m_48, 14);
@@ -287,9 +275,9 @@ void func_80035518(Shape18 *o) {
                 VecAdd(&a, &c);
                 p->m_00 = 1;
                 VecSub(&a, &b);
-                acc.x = Abs18(a.x) > Abs18(acc.x) ? a.x : acc.x;
-                acc.y = Abs18(a.y) > Abs18(acc.y) ? a.y : acc.y;
-                acc.z = Abs18(a.z) > Abs18(acc.z) ? a.z : acc.z;
+                acc.vx = Abs18(a.vx) > Abs18(acc.vx) ? a.vx : acc.vx;
+                acc.vy = Abs18(a.vy) > Abs18(acc.vy) ? a.vy : acc.vy;
+                acc.vz = Abs18(a.vz) > Abs18(acc.vz) ? a.vz : acc.vz;
                 moved++;
             }
         }
@@ -301,10 +289,10 @@ void func_80035518(Shape18 *o) {
         VecAdd(&pos, &acc);
     } while (moved && iter < 3);
     {
-        Vec18 *s = &pos;
-        int x = s->x;
-        int y = s->y;
-        int z = s->z;
+        Vector3 *s = &pos;
+        int x = s->vx;
+        int y = s->vy;
+        int z = s->vz;
 
         m->t[0] = x;
         m->t[1] = y;
@@ -327,18 +315,6 @@ void func_80035518(Shape18 *o) {
 // angle's divisor by hand (k * 2500 / 25 with k = 2500 first).
 extern "C" {
 extern int D_800D6100; // the frame's time
-struct Quat18 {
-    s16 v[4];
-};
-MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
-void VecRotateGte(long *in, long *out);
-Vec18 *VecMulTo(Vec18 *out, Vec18 *v, int k);
-void VecNormalize(Vec18 *v);
-Vec18 *VecDiv(Vec18 *v, int k);
-Vec18 *VecCrossFix(Vec18 *d, Vec18 *a, Vec18 *b);
-Quat18 *func_80098968(Quat18 *d, Vec18 *v, s16 a);
-void QuatMatrix(Quat18 *q, MATRIX *m);
-SVECTOR *func_800984A0(MATRIX *m, SVECTOR *r);
 void func_80035904(Shape18 *o);
 }
 
@@ -354,13 +330,13 @@ static inline void SAdd18(SVECTOR *a, SVECTOR *b) {
 }
 
 // out = m v, without and with its translation
-static inline Vec18 *Apply18v(Vec18 *out, MATRIX *m, Vec18 *v) {
+static inline Vector3 *Apply18v(Vector3 *out, MATRIX *m, Vector3 *v) {
     VecRotate(m, v, out);
     return out;
 }
 
-static inline Vec18 *ApplyR18(Vec18 *out, MATRIX *m, Vec18 *v) {
-    VecAdd(Apply18v(out, m, v), (Vec18 *)m->t);
+static inline Vector3 *ApplyR18(Vector3 *out, MATRIX *m, Vector3 *v) {
+    VecAdd(Apply18v(out, m, v), (Vector3 *)m->t);
     return out;
 }
 
@@ -368,17 +344,17 @@ static inline Vec18 *ApplyR18(Vec18 *out, MATRIX *m, Vec18 *v) {
 // and reused as the original's)
 #define PIVOT18(o, r, c) \
     { \
-        Vec18 d, rc; \
+        Vector3 d, rc; \
 \
         VecSubTo(&d, c, ApplyR18(&rc, &r, c)); \
-        VecCopyL18((Vec18 *)r.t, &d); \
+        VecCopyL18((Vector3 *)r.t, &d); \
     } \
     { \
         MATRIX n; \
 \
         MatMul(&r, &o->m_60, &n); \
-        VecRotateGte(o->m_60.t, n.t); \
-        VecAdd((Vec18 *)n.t, (Vec18 *)r.t); \
+        VecRotateGte((Vector3 *)o->m_60.t, (Vector3 *)n.t); \
+        VecAdd((Vector3 *)n.t, (Vector3 *)r.t); \
         o->m_60 = n; \
     }
 
@@ -400,7 +376,7 @@ static inline SVECTOR Angles18(MATRIX *m) {
 }
 
 // The shape's spin given a turn by q
-static inline void Kick18(Shape18 *o, Quat18 *q, MATRIX *m) {
+static inline void Kick18(Shape18 *o, Quaternion *q, MATRIX *m) {
     QuatMatrix(q, m);
     o->m_08.vx *= 3;
     o->m_08.vy *= 3;
@@ -418,9 +394,9 @@ static inline void Kick18(Shape18 *o, Quat18 *q, MATRIX *m) {
 // One frame of the shape's flight against the ground its points touch
 void func_80035904(Shape18 *o) {
     Pt18 *pts[20];
-    Vec18 nrm;
-    Vec18 vel;
-    Vec18 *sp;
+    Vector3 nrm;
+    Vector3 vel;
+    Vector3 *sp;
     int n, i;
     int dt = D_800D6100;
     int vy;
@@ -446,10 +422,10 @@ void func_80035904(Shape18 *o) {
         }
     }
     vel = o->m_50;
-    if (vel.y < 100) {
-        vel.y -= 200;
+    if (vel.vy < 100) {
+        vel.vy -= 200;
     }
-    vy = o->m_50.y;
+    vy = o->m_50.vy;
     if (o->m_C1) {
         if (n >= 3) {
             o->m_C1 = 0;
@@ -474,16 +450,16 @@ void func_80035904(Shape18 *o) {
     switch (n) {
     case 0: {
         MATRIX r;
-        Vec18 d, rc;
+        Vector3 d, rc;
         MATRIX n;
 
         func_800372E8(&r, &o->m_08);
         r.t[0] = r.t[1] = r.t[2] = 0;
         VecSubTo(&d, &o->m_44, ApplyR18(&rc, &r, &o->m_44));
-        VecCopyL18((Vec18 *)r.t, &d);
+        VecCopyL18((Vector3 *)r.t, &d);
         MatMul(&r, &o->m_60, &n);
-        VecRotateGte(o->m_60.t, n.t);
-        VecAdd((Vec18 *)n.t, (Vec18 *)r.t);
+        VecRotateGte((Vector3 *)o->m_60.t, (Vector3 *)n.t);
+        VecAdd((Vector3 *)n.t, (Vector3 *)r.t);
         o->m_60 = n;
     }
         sp = &o->m_50;
@@ -499,7 +475,7 @@ void func_80035904(Shape18 *o) {
             break;
         }
         {
-            Vec18 v, a, b, c0, c1, e;
+            Vector3 v, a, b, c0, c1, e;
 
             v = vel;
             VecNormalize(&v);
@@ -513,8 +489,8 @@ void func_80035904(Shape18 *o) {
             VecSub(&e, &pts[1]->m_10);
             VecNormalize(&e);
             if (VecDotFix(&c0, &c1) < 0 || o->m_C1) {
-                Vec18 f;
-                Quat18 q;
+                Vector3 f;
+                Quaternion q;
                 int k;
 
                 VecCrossFix(&f, &e, &a);
@@ -522,7 +498,7 @@ void func_80035904(Shape18 *o) {
                 k = VecDotFix(&f, &vel) * 0x66 >> 12;
                 k <<= 12;
                 k = (k / ((pts[0]->m_28 + pts[1]->m_28) >> 1) << 12) / 12868;
-                func_80098968(&q, &e, 0x1000 - (k & 0xFFF));
+                QuatFromAxis(&q, &e, 0x1000 - (k & 0xFFF));
                 {
                     MATRIX r;
 
@@ -542,8 +518,8 @@ void func_80035904(Shape18 *o) {
             }
         }
     case 1: {
-        Vec18 c, ax, t;
-        Quat18 q;
+        Vector3 c, ax, t;
+        Quaternion q;
         int k;
 
         VecCopyL18(&nrm, &pts[0]->m_1C);
@@ -559,7 +535,7 @@ void func_80035904(Shape18 *o) {
         if (k > 0x1000) {
             k = 0x1000;
         }
-        func_80098968(&q, &ax, k);
+        QuatFromAxis(&q, &ax, k);
         {
             MATRIX r;
 
@@ -571,21 +547,21 @@ void func_80035904(Shape18 *o) {
         break;
     }
     default: {
-        Vec18 f, c;
+        Vector3 f, c;
         int k;
 
-        f.x = 0;
-        f.y = 0;
-        f.z = 0;
-        nrm.x = 0;
-        nrm.y = 0;
-        nrm.z = 0;
+        f.vx = 0;
+        f.vy = 0;
+        f.vz = 0;
+        nrm.vx = 0;
+        nrm.vy = 0;
+        nrm.vz = 0;
         for (i = 0; i < n; i++) {
             VecAdd(&nrm, &pts[i]->m_1C);
         }
         VecDiv(&nrm, n);
         VecNormalize(&nrm);
-        o->m_50.y -= 0x4C8;
+        o->m_50.vy -= 0x4C8;
         for (i = 0; i < n; i++) {
             pts[i]->m_00 = 0;
         }
@@ -602,9 +578,9 @@ void func_80035904(Shape18 *o) {
         VecShr(&f, 12);
         if ((u32)VecLength(&f) > 1000) {
             VecSub(sp, &f);
-            c.x = 0;
-            c.y = 0;
-            c.z = 0;
+            c.vx = 0;
+            c.vy = 0;
+            c.vz = 0;
             for (i = 0; i < n; i++) {
                 VecAdd(&c, &pts[i]->m_10);
             }
@@ -623,9 +599,9 @@ void func_80035904(Shape18 *o) {
     }
     }
     {
-        Vec18 pos, d, c, b, a;
+        Vector3 pos, d, c, b, a;
 
-        VecCopyL18(&pos, (Vec18 *)o->m_60.t);
+        VecCopyL18(&pos, (Vector3 *)o->m_60.t);
         VecMulTo(&a, sp, 0x66);
         VecShrTo(&b, &a, 12);
         VecMulTo(&c, &b, dt);
@@ -640,8 +616,8 @@ void func_80035904(Shape18 *o) {
             o->m_16F = vy;
         }
         o->m_06 = n;
-        o->m_50.y -= dt * 0x4C8 >> 12;
-        VecCopyL18((Vec18 *)o->m_60.t, &pos);
+        o->m_50.vy -= dt * 0x4C8 >> 12;
+        VecCopyL18((Vector3 *)o->m_60.t, &pos);
         VecSubTo(&d, &o->m_38, &pos);
         if ((u32)VecLength(&d) < 1000) {
             o->m_07 = 1;
@@ -663,18 +639,18 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80035904);
 #endif
 
 void func_8003674C(Shape18 *o) {
-    Vec18 t;
+    Vector3 t;
     int i;
 
     for (i = 0; i < o->m_04; i++) {
         Pt18 *p = &o->m_00[i];
 
         VecRotate(&o->m_60, &p->m_04, &t);
-        VecAdd(&t, (Vec18 *)o->m_60.t);
+        VecAdd(&t, (Vector3 *)o->m_60.t);
         VecCopyL18(&p->m_10, &t);
     }
     VecRotate(&o->m_60, &o->m_18, &t);
-    VecAdd(&t, (Vec18 *)o->m_60.t);
+    VecAdd(&t, (Vector3 *)o->m_60.t);
     VecCopyL18(&o->m_44, &t);
 }
 
@@ -693,10 +669,10 @@ void func_80036850(Own18 *o) {
     }
     a->m_34 = 0;
     if (o->m_158->m_00) {
-        Vec18 v = o->m_154->m_30->m_64;
+        Vector3 v = o->m_154->m_30->m_64;
 
         func_8001B350(o->m_158, &v);
-        o->m_154->m_30->m_64.y = func_8001AFF4(o->m_158->m_00, &v, 0);
+        o->m_154->m_30->m_64.vy = func_8001AFF4(o->m_158->m_00, &v, 0);
     }
     o->m_16F[0] = 0;
     o->m_16F[1] = 0;
@@ -723,28 +699,22 @@ void func_80036850(Own18 *o) {
 extern "C" {
 extern s8 D_800C75FC[];
 extern s8 D_800C7601[];
-Vec18 *VecMulTo(Vec18 *out, Vec18 *v, int k);
-void VecDivTo(Vec18 *out, Vec18 *v, int k);
-Vec18 *VecAddTo(Vec18 *out, Vec18 *a, Vec18 *b);
-MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
-void VecRotateGte(long *in, long *out);
-Vec18 *VecShlTo(Vec18 *d, Vec18 *s, int k);
 void func_80036964(Shape18 *o);
 }
 
-static inline void VecFromS18(Vec18 *d, SVECTOR *s) {
+static inline void VecFromS18(Vector3 *d, SVECTOR *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
-static inline void Apply18(Vec18 *out, MATRIX *m, Vec18 *v) {
+static inline void Apply18(Vector3 *out, MATRIX *m, Vector3 *v) {
     VecRotate(m, v, out);
-    VecAdd(out, (Vec18 *)m->t);
+    VecAdd(out, (Vector3 *)m->t);
 }
 
 static inline void Rot18(MATRIX *m, SVECTOR *v) {
@@ -757,18 +727,18 @@ static inline void ZeroT18(MATRIX *m) {
     m->t[2] = 0;
 }
 
-static inline void Fall18(Vec18 *pe, Vec18 *sp) {
-    Vec18 a, b;
+static inline void Fall18(Vector3 *pe, Vector3 *sp) {
+    Vector3 a, b;
 
     VecMulTo(&b, sp, 0xCC);
     VecShrTo(&a, &b, 12);
     VecAdd(pe, &a);
 }
 
-static inline void Aim18(Shape18 *o, Vec18 *pos, Vec18 *e, Vec18 *a, SVECTOR *u, Vec18 *b, Vec18 *c,
-                         Vec18 *d, Rig18 *r, MATRIX *m, Vec18 *pe) {
+static inline void Aim18(Shape18 *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECTOR *u, Vector3 *b,
+                         Vector3 *c, Vector3 *d, Rig18 *r, MATRIX *m, Vector3 *pe) {
     SVECTOR w;
-    Vec18 f, g;
+    Vector3 f, g;
 
     {
         Pack18 p = r->m_04->m_08;
@@ -795,17 +765,17 @@ static inline void Aim18(Shape18 *o, Vec18 *pos, Vec18 *e, Vec18 *a, SVECTOR *u,
     VecCopyL18(e, &g);
     Apply18(&g, m, e);
     VecAdd(&g, &f);
-    VecCopyL18((Vec18 *)o->m_114.t, pe);
+    VecCopyL18((Vector3 *)o->m_114.t, pe);
     Apply18(pos, &o->m_114, &g);
 }
 
 #define ABS18(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
 // One frame of the shape's flight: moved by its speed, turned, and landed
-void VecShlToV(Vec18 *d, Vec18 *s, int k) __asm__("VecShlTo");
+void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
 void func_80036964(Shape18 *o) {
-    Vec18 *sp = &o->m_D4;
-    Vec18 *sp2 = sp;
+    Vector3 *sp = &o->m_D4;
+    Vector3 *sp2 = sp;
     int hit;
 
     o->m_171 = 0;
@@ -813,11 +783,11 @@ void func_80036964(Shape18 *o) {
     VecCopyL18(&o->m_C8, sp);
     o->m_E0 = o->m_E4;
     if (o->m_154->m_189 < -2) {
-        o->m_D4.x = 0;
-        o->m_D4.z = 0;
+        o->m_D4.vx = 0;
+        o->m_D4.vz = 0;
     }
     do {
-        o->m_D4.y -= 0x7F8;
+        o->m_D4.vy -= 0x7F8;
     } while (0);
     Fall18(&o->m_E8, sp);
     {
@@ -829,8 +799,8 @@ void func_80036964(Shape18 *o) {
         ZeroT18(&m);
         o->m_114 = m;
         MatMul(&o->m_80, &o->m_114, &n);
-        VecRotateGte(o->m_114.t, n.t);
-        VecAdd((Vec18 *)n.t, (Vec18 *)o->m_80.t);
+        VecRotateGte((Vector3 *)o->m_114.t, (Vector3 *)n.t);
+        VecAdd((Vector3 *)n.t, (Vector3 *)o->m_80.t);
         o->m_114 = n;
     }
     {
@@ -839,18 +809,18 @@ void func_80036964(Shape18 *o) {
         o->m_10.vx = o->m_10.vx * k >> 12;
         o->m_10.vz = o->m_10.vz * k >> 12;
     }
-    Vec18 pos;
+    Vector3 pos;
     {
-        Vec18 e;
-        Vec18 a;
+        Vector3 e;
+        Vector3 a;
         SVECTOR u;
         MATRIX *pm;
-        Vec18 c, b, d;
+        Vector3 c, b, d;
         Bike18 *bk = o->m_154;
         int k = 12 - bk->m_328.m_04->m_1C;
         Rig18 *r = &bk->m_370;
         if (1) {
-            Vec18 t, v, w;
+            Vector3 t, v, w;
 
             VecFromS18(&v, &r->m_10->m_18);
             VecShlToV(&t, &v, k);
@@ -868,7 +838,7 @@ void func_80036964(Shape18 *o) {
         hit = 0;
         Aim18(o, &pos, &e, &a, &u, &b, &c, &d, r, pm, &o->m_E8);
     }
-    Vec18 last = pos;
+    Vector3 last = pos;
     VecCopyL18(&o->m_15C, &pos);
     {
         int r = func_8001B350(&o->m_134, &pos);
@@ -877,8 +847,8 @@ void func_80036964(Shape18 *o) {
             int h = func_8001AFF4(o->m_134.m_00, &pos, &o->m_148) + 0x333;
 
             VecShr(&o->m_148, 12);
-            if (pos.y < h) {
-                pos.y = h;
+            if (pos.vy < h) {
+                pos.vy = h;
                 hit = 2;
             }
         } else {
@@ -889,7 +859,7 @@ void func_80036964(Shape18 *o) {
         }
     }
     if (hit) {
-        Vec18 d, n, e;
+        Vector3 d, n, e;
         int l;
 
         d = last;
@@ -912,9 +882,9 @@ void func_80036964(Shape18 *o) {
         if ((u8)(o->m_16C - 4) < 2) {
             int u;
 
-            e.x = o->m_D4.x;
-            e.y = 0;
-            e.z = o->m_D4.z;
+            e.vx = o->m_D4.vx;
+            e.vy = 0;
+            e.vz = o->m_D4.vz;
             u = (u32)VecLength(&e) >> 12;
             if (u >= 2) {
                 if (hit != 2) {
@@ -928,18 +898,19 @@ void func_80036964(Shape18 *o) {
         turn:
             VecSub(sp, &n);
             {
-                Vec18 a, b;
+                Vector3 a, b;
 
                 VecMulTo(&a, sp, 0xF33);
                 VecDivTo(&b, &a, 0x1000);
                 VecCopyL18(sp, &b);
             }
-            if (hit == 1 && o->m_168 && ABS18(o->m_D4.x) > 3000 && ABS18(o->m_D4.z) > 3000 &&
+            if (hit == 1 && o->m_168 && ABS18(o->m_D4.vx) > 3000 && ABS18(o->m_D4.vz) > 3000 &&
                 *o->m_168 != -1 && o->m_154->m_189 == -2) {
                 o->m_16D = hit;
                 o->m_168 = D_800C7601 + o->m_16C * 10;
             }
-            if (o->m_168 && ABS18(o->m_D4.x) < 1000 && ABS18(o->m_D4.z) < 1000 && *o->m_168 != -1) {
+            if (o->m_168 && ABS18(o->m_D4.vx) < 1000 && ABS18(o->m_D4.vz) < 1000 &&
+                *o->m_168 != -1) {
                 o->m_16D = 1;
             }
         } else {
@@ -970,13 +941,13 @@ void func_80036964(Shape18 *o) {
         }
     } else {
         o->m_173 = 0;
-        o->m_D4.x *= 0xFD2;
-        o->m_D4.z *= 0xFD2;
-        o->m_D4.x >>= 12;
-        o->m_D4.z >>= 12;
+        o->m_D4.vx *= 0xFD2;
+        o->m_D4.vz *= 0xFD2;
+        o->m_D4.vx >>= 12;
+        o->m_D4.vz >>= 12;
     }
     o->m_E4 = VecLength(sp);
-    VecCopyL18((Vec18 *)o->m_114.t, &o->m_E8);
+    VecCopyL18((Vector3 *)o->m_114.t, &o->m_E8);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_18", func_80036964);

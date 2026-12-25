@@ -2,6 +2,7 @@
 #include "langimg/race.h"
 #include "langimg/motor.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 
@@ -133,13 +134,9 @@ Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
 void func_80022D44(Vector3 *v, int shift, int a, int b);
 void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs);
 int func_80022FA4(Vector3 *a, Vector3 *b, int s);
-Vector3 *VecCrossShiftCall(Vector3 *out, Vector3 *a, Vector3 *b, int shift); // a cross product
 void func_80023004(Vector3 *v, Vector3 n);
 void func_8002309C(Vector3 *v, Vector3 n);
 void func_80023140(Vector3 *v, int len, int shift);
-int MathShlDiv(int a, int shift, int b);            // (a << shift) / b
-int VecLength64(Vector3 *v);                        // its length
-Vector3 *VecMulShift(Vector3 *v, int a, int shift); // v * a >> shift
 }
 
 // What an animation channel's m_04 points at, for func_80022454: a joint's
@@ -233,12 +230,10 @@ static inline void VecLoad08(Vector3 *d, Vector3 *s) {
 
 extern "C" {
 void PoseBlend4(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
-void MatInvert(MATRIX *m);
 int func_8006BBC4(AnimChan *c, int dt);
 extern int D_800D6100; // the frame's time
 void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag);
 void func_80051940(PoseObj *o, int x);
-int Rand(int i);
 }
 
 static inline void Look08(PoseInput *in, Vector3 *v, MATRIX *m, Vector3 *rr) {
@@ -754,9 +749,6 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
 extern "C" {
 void func_80022454(Pose *p, PoseObj *o, PoseAnims *an);
 void PoseBlend4(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
-Vector3 *VecNegTo(Vector3 *a, Vector3 *b);
-Vector3 *VecDivTo(Vector3 *out, Vector3 *v, int k);
-void MatInvert(MATRIX *m);
 int func_8006BBC4(AnimChan *c, int dt);
 extern int D_800D6100; // the frame's time
 }

@@ -33,7 +33,7 @@ globals.
   matrix) ends with `addu $v0, $a2`, so it returns its output vector.
   Declared that way, `MatInverse` (an inverse) matched; the permuter
   found it.
-- **A table indexed twice.** `func_80098968` reads the sine and cosine
+- **A table indexed twice.** `QuatFromAxis` reads the sine and cosine
   pair with the index expression written out twice. A local index, or a
   pointer to the entry, put the table's address in another register (the
   permuter).
@@ -72,7 +72,7 @@ globals.
 | `MatAngles`, `func_800984A0` | match | angles from a matrix |
 | `MatMulGte`, `VecRotate`, `VecRotateGte` | match | GTE: a matrix product, a vector through a matrix (group 5, wave 2) |
 | `MatMul` | matches | GTE: a matrix product (group 5, wave 3) |
-| `func_80098968` | matches | a vector scaled by a sine |
+| `QuatFromAxis` | matches | a vector scaled by a sine |
 | `QuatRotate` | matches | a vector turned by a quaternion |
 | `QuatMatrix` | parked | a matrix from a quaternion: registers and the stores' order |
 | `func_80098CE4`, `RandSeed` | match | the time, a seed set |

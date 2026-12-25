@@ -4,6 +4,7 @@
 #include "langimg/bike.h"
 #include "langimg/cobjet.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* chunk_12's func_8002993C, built with -fno-gcse
  * (docs/matching/issue-13-langimg-chunk12.md). */
@@ -21,26 +22,17 @@ void func_8002AF8C(Bike *b);
 void func_8002B40C(Bike *b, int front);
 extern int D_800D5F40;
 extern int D_800D5F30;
-Vector3 *VecShl(Vector3 *v, int shift); // v << shift
-Vector3 *VecShr(Vector3 *v, int shift); // v >> shift
-Vector3 *VecMulFix(Vector3 *v, int len);
-Vector3 *VecNegTo(Vector3 *d, Vector3 *s); // d = -s
-void VecSetLength64(Vector3 *v, int sh);
 void func_80026648(Bike *b, Motion *m);
 void func_8002A394(Bike *b);
 void func_8002AF3C(Bike *b);
 void func_8002ABE8(Bike *b);
-Vector3 *VecMulShift(Vector3 *v, int a, int shift); // v * a >> shift
 void func_80031078(Bike *b);
 void func_80031138(Bike *b);
 void func_80031500(Bike *b);
-void VecSetLength(Vector3 *v, int shift); // normalized
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, func_8002A3F0's last
 // copy gets its registers swapped.
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-int VecDotShift(Vector3 *a, Vector3 *b, int shift); // a dot product
-int VecLength(Vector3 *v);
 void func_80022D20(Vector3 *out,
                    Vector3 *in); // returns out (chunk_08), declared void as this file saw it
 void func_80023140(Vector3 *v, int len, int shift);

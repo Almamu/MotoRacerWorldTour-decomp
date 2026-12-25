@@ -3,20 +3,17 @@
 #include "langimg/motor.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-10-langimg-chunk09.md). */
 
 extern "C" {
-void VecSetLength64(Vector3 *v, int shift);
-Vector3 *VecShr(Vector3 *v, int shift); // v >> shift
 int ratan2(long y, long x);
 void func_8002434C(Bike *b);
 void func_80025174(Bike *b);
 void func_80024D0C(Bike *b);
-void MatRotationV(MATRIX *m, SVECTOR *r);
 void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs, int c, int cs);
-Vector3 *VecShl(Vector3 *v, int shift); // v << shift
 void func_80030CFC(Bike *b);
 void func_80062FB4(Bike *b);
 void func_8002E7E4(Bike *b, int v);
@@ -28,8 +25,6 @@ void func_80027EE0(Bike *b);
 void func_80024D0C(Bike *b);
 void func_80033280(Bike *b);
 void func_80033D1C(MATRIX *m, SVECTOR *rot); // a rotation matrix
-Vector3 *VecNegTo(Vector3 *a, Vector3 *b);
-Vector3 *VecCrossShiftCall(Vector3 *out, Vector3 *a, Vector3 *b, int shift); // a cross product
 // The same, declared void where func_8002434C calls it (as its caller saw it)
 void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
 void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,

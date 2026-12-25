@@ -2,6 +2,11 @@
 #include "psyq.h"
 #include "mulshift.h"
 #include "langimg/anim.h"
+#include "langimg/vecmath.h"
+
+// Codegen: func_80034D60 matches only with this declared void (its result
+// unused; vecmath.h's returns m)
+void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
 /* A rider's view (three matrices, what it looks at) and a map read from
  * run-length rows, cached in the scratchpad
@@ -18,16 +23,12 @@ struct Eight17 {
     int m_00[8];
 };
 
-struct Vec17 {
-    long vx, vy, vz;
-};
-
 // What the view follows (chunk_41's object)
 struct Bike17 {
     u8 m_00[0x34];
     MATRIX *m_34; // its matrix
     u8 m_38[0x2C];
-    Vec17 m_64;   // its position
+    Vector3 m_64; // its position
     SVECTOR m_70; // its angles
     u8 m_78[0xB4];
     s8 m_12C;
@@ -48,7 +49,7 @@ struct Bike17 {
 struct Cam17 {
     MATRIX m_00;
     u8 m_20[0xD8];
-    Vec17 m_F8;
+    Vector3 m_F8;
 };
 
 struct Rider17 {
@@ -83,8 +84,8 @@ struct View17 {
     int m_0C;
     short m_10;
     u8 m_12[6];
-    Vec17 m_18;
-    Vec17 m_24;
+    Vector3 m_18;
+    Vector3 m_24;
     u8 m_30[0xC];
     short m_3C;
     u8 m_3E[2];
@@ -128,9 +129,6 @@ struct Game17 {
     u8 m_37C[0xF4];
     s8 m_470[2];
 };
-struct Quat17 {
-    short x, y, z, w;
-};
 extern Hud17 *D_800C89F4;
 extern Game17 *gRace;
 extern int D_800C4D78;
@@ -138,8 +136,6 @@ extern int D_800D49A8;
 extern int D_800D6100;
 void func_8006139C(void *a, int f);
 int func_8006CA84(int id, int a);
-Quat17 *func_80098968(Quat17 *d, Vec17 *v, int a);
-void QuatMatrix(Quat17 *q, MATRIX *m);
 void func_80033E4C(View17 *v, Rider17 *r);
 
 // A map's rows: each a run-length list, or (negative) empty
@@ -168,7 +164,6 @@ struct Maps17 {
     int m_14;
 };
 
-void MatRotation(void *a, int x, int y, int z);
 int func_80063450(Bike17 *b);
 void func_80036964(void *o);
 void func_80035518(void *o, int a);
@@ -191,21 +186,14 @@ void func_80034AC8(Maps17 *m, int v);
 void func_8003425C(View17 *v, Rider17 *r, Cam17 *c);
 void func_8003442C(View17 *v, Rider17 *r, Eye17 *e);
 int func_80063A30(Bike17 *b);
-void VecMulFix(long *v, int len);
 void func_8007F000(Spr17 *o);
 extern Spr17 D_800CBCA0;
 extern int D_800CBCA0_0 __asm__("D_800CBCA0"); // its first two words, stored directly
 extern int D_800CBCA4;
 extern int D_800CC2A8;
-void MatRotationV(MATRIX *m, SVECTOR *r);
-MATRIX *MatInverse(MATRIX *d, MATRIX *s);
-MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out); // a product
-void VecRotateGte(long *in, long *out);
-void VecRotate(MATRIX *m, Vec17 *v, Vec17 *out);
-Vec17 *VecAdd(Vec17 *v, Vec17 *a);
 }
 
-static inline void VecCopyL17(Vec17 *d, Vec17 *s) {
+static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -230,7 +218,7 @@ struct Motor17 {
 // A frame's motion (chunk_09's Motion)
 struct Motion17 {
     int m_00;
-    Vec17 m_04;
+    Vector3 m_04;
     int m_10, m_14, m_18;
 };
 // The bike, as chunk_09 has it (include/langimg/bike.h's Bike)
@@ -241,14 +229,14 @@ struct Cycle17 {
     Owner17 *m_54;
     s8 m_58; // the motor's kind
     u8 m_59[0xB];
-    Vec17 m_64; // its position
+    Vector3 m_64; // its position
     short m_70, m_72, m_74;
     u8 m_76[2];
-    Vec17 m_78;
+    Vector3 m_78;
     u8 m_84[0x18];
-    Vec17 m_9C;
+    Vector3 m_9C;
     u8 m_A8[0xC];
-    Vec17 m_B4;
+    Vector3 m_B4;
     u8 m_C0[0x10];
     int m_D0;
     u8 m_D4[0x10];
@@ -259,7 +247,7 @@ struct Cycle17 {
     int m_108, m_10C, m_110;
     u8 m_114[4];
     int m_118;
-    Vec17 m_11C;
+    Vector3 m_11C;
     int m_128;
     s8 m_12C;
     u8 m_12D;
@@ -267,12 +255,12 @@ struct Cycle17 {
     short m_130;
     short m_132;
     int m_134;
-    Vec17 m_138;
+    Vector3 m_138;
     u8 m_144[0x14];
     s8 m_158;
     u8 m_159[0xDB];
-    Vec17 m_234;
-    Vec17 m_240;
+    Vector3 m_234;
+    Vector3 m_240;
     u8 m_24C[0x20];
     MATRIX m_26C;
     u8 m_28C[2];
@@ -281,12 +269,12 @@ struct Cycle17 {
     short m_298;
     u8 m_29A[2];
     int m_29C;
-    Vec17 m_2A0;
+    Vector3 m_2A0;
     u8 m_2AC[0x10];
     short m_2BC;
     u8 m_2BE[0x72];
-    Vec17 m_330;
-    Vec17 m_33C;
+    Vector3 m_330;
+    Vector3 m_33C;
     u8 m_348[0x4C];
     int m_394;
     u8 m_398[4];
@@ -294,7 +282,7 @@ struct Cycle17 {
     u8 m_3A0[0x10];
     int m_3B0;
     u8 m_3B4[0x10];
-    Vec17 m_3C4;
+    Vector3 m_3C4;
     u8 m_3D0[0x26];
     s8 m_3F6;
     u8 m_3F7[3];
@@ -313,13 +301,12 @@ extern "C" {
 void func_800334B0(Cycle17 *b);
 void func_800631A4(Cycle17 *b);
 void func_80063398(Cycle17 *b);
-Vec17 *VecShr(Vec17 *v, int shift);
 int func_8002E684(Cycle17 *b, void *m);
 int func_800B6318(void);
 void func_80033720(Cycle17 *b);
 }
 
-static inline void SetT17(MATRIX *m, Vec17 *s) {
+static inline void SetT17(MATRIX *m, Vector3 *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -342,7 +329,7 @@ static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
 // The bike's state for the frame: its position and speeds from the frame's motion, its
 // gear and engine speed, its angles wrapped to +-pi, and its model's matrix.
 void func_80033720(Cycle17 *b) {
-    Vec17 *pos;
+    Vector3 *pos;
     int i;
     int n;
     int s;
@@ -535,12 +522,12 @@ void func_80033E4C(View17 *v, Rider17 *r) {
         }
         func_8006139C(v->m_1A4, k);
         {
-            Quat17 q, q2;
+            Quaternion q, q2;
 
             v->m_3C = (v->m_3C + func_80063450(b)) >> 1;
-            func_80098968(&q, &v->m_18, v->m_3C);
+            QuatFromAxis(&q, &v->m_18, v->m_3C);
             QuatMatrix(&q, &v->m_134[0]);
-            func_80098968(&q2, &v->m_24, (b->m_130 * v->m_10) << 4 >> 16);
+            QuatFromAxis(&q2, &v->m_24, (b->m_130 * v->m_10) << 4 >> 16);
             QuatMatrix(&q2, &v->m_134[1]);
         }
         kind = me->m_30->m_12C;
@@ -615,12 +602,12 @@ static inline void func_8003425C_turn(int ang, MATRIX *r1, MATRIX *m2, MATRIX *o
     m2->t[0] = m2->t[1] = m2->t[2] = 0;
     MatInverse(&m3, r1);
     MatMul(m2, &m3, out);
-    VecRotateGte(m3.t, out->t);
+    VecRotateGte((Vector3 *)m3.t, (Vector3 *)out->t);
 }
 
 // The camera's offset turned by a matrix, moved by t and added to its position
-static inline void func_8003425C_offset(View17 *v, MATRIX *out, Vec17 *t, Vec17 *pos) {
-    Vec17 res, w;
+static inline void func_8003425C_offset(View17 *v, MATRIX *out, Vector3 *t, Vector3 *pos) {
+    Vector3 res, w;
 
     w.vx = 0;
     w.vy = v->m_04;
@@ -631,8 +618,8 @@ static inline void func_8003425C_offset(View17 *v, MATRIX *out, Vec17 *t, Vec17 
 }
 
 // A matrix's translation as a vector
-static inline Vec17 *MatTrans17(MATRIX *m) {
-    return (Vec17 *)m->t;
+static inline Vector3 *MatTrans17(MATRIX *m) {
+    return (Vector3 *)m->t;
 }
 
 void func_8003425C(View17 *v, Rider17 *r, Cam17 *c) {
@@ -675,9 +662,9 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
     if (v->m_00) {
         Anim *a = &v->m_40;
         MATRIX out, r1;
-        Vec17 p;
+        Vector3 p;
         MATRIX m6;
-        Vec17 d;
+        Vector3 d;
         MATRIX id;
         int c;
 
@@ -705,7 +692,7 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
             MatMul(&m6, &r1, po);
             // chunk_40's VecSub40, the same code in BikeDraw
             {
-                Vec17 *mt = (Vec17 *)r1.t, *et = (Vec17 *)m6.t;
+                Vector3 *mt = (Vector3 *)r1.t, *et = (Vector3 *)m6.t;
                 long ax = mt->vx, ay = mt->vy, az = mt->vz;
                 long bx = et->vx, by = et->vy, bz = et->vz;
                 ax -= bx;
@@ -715,7 +702,7 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
                 d.vy = ay;
                 d.vz = az;
             }
-            VecRotateGte(&d.vx, po->t);
+            VecRotateGte(&d, (Vector3 *)po->t);
             SHL2_17(po->m[0][0]);
             SHL2_17(po->m[0][1]);
             SHL2_17(po->m[0][2]);
@@ -726,7 +713,7 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
             SHL2_17(po->m[2][1]);
             SHL2_17(po->m[2][2]);
         }
-        VecMulFix(out.t, 0x4000);
+        VecMulFix((Vector3 *)out.t, 0x4000);
         func_80033D4C_one(&id);
         AnimPoseMatrices(a, &id);
         if ((unsigned int)(gRace->m_378->m_08 - 5) < 2) {
@@ -913,12 +900,12 @@ void func_80034D14(void *o, int a) {
 // A shape's point (chunk_18's Pt18, 0x54 bytes)
 struct Pt17 {
     int m_00; // touches
-    Vec17 m_04;
-    Vec17 m_10; // placed
+    Vector3 m_04;
+    Vector3 m_10; // placed
     u8 m_1C[0x14];
     int m_30;
     Pair17 m_34; // its ground
-    Vec17 m_3C;
+    Vector3 m_3C;
     u8 m_48[0xC];
 };
 struct Chan17 {
@@ -946,7 +933,7 @@ struct Body17 {
     u8 m_00[0x34];
     MATRIX *m_34;
     u8 m_38[0x2C];
-    Vec17 m_64;
+    Vector3 m_64;
     SVECTOR m_70;
 };
 struct Pose17 {
@@ -976,27 +963,27 @@ struct Shape17 {
     u8 m_06, m_07;
     SVECTOR m_08;
     SVECTOR m_10;
-    Vec17 m_18;
-    Vec17 m_24;
+    Vector3 m_18;
+    Vector3 m_24;
     SVECTOR m_30;
-    Vec17 m_38;
-    Vec17 m_44;
-    Vec17 m_50;
+    Vector3 m_38;
+    Vector3 m_44;
+    Vector3 m_50;
     int m_5C;
     MATRIX m_60;
     MATRIX m_80;
     u8 m_A0[0x20];
     u8 m_C0, m_C1, m_C2, m_C3;
     int m_C4;
-    Vec17 m_C8;
-    Vec17 m_D4;
+    Vector3 m_C8;
+    Vector3 m_D4;
     int m_E0;
     int m_E4;
-    Vec17 m_E8;
+    Vector3 m_E8;
     MATRIX m_F4;
     MATRIX m_114;
     Pair17 m_134;
-    Vec17 m_13C;
+    Vector3 m_13C;
     u8 m_148[0xC];
     Owner17b *m_154;
     Pair17 *m_158;
@@ -1009,21 +996,16 @@ struct Shape17 {
 extern "C" {
 extern s8 D_800C75F4[];
 extern int D_800D60FC;
-void MatRotationY(MATRIX *m, MATRIX *s);
-Vec17 *VecShlTo(Vec17 *d, Vec17 *s, int k);
-int VecLength(Vec17 *v);
-MATRIX *MatLookAt(MATRIX *m, Vec17 *a, Vec17 *b);
-SVECTOR *func_800984A0(MATRIX *m, SVECTOR *r);
 void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike, SVECTOR *rot);
 }
 
-static inline void VecZero17(Vec17 *v) {
+static inline void VecZero17(Vector3 *v) {
     v->vx = 0;
     v->vy = 0;
     v->vz = 0;
 }
 
-static inline void VecFromS17(Vec17 *d, SVECTOR *s) {
+static inline void VecFromS17(Vector3 *d, SVECTOR *s) {
     int x = s->vx;
     int y = s->vy;
     int z = s->vz;
@@ -1039,7 +1021,7 @@ static inline void ZeroT17(MATRIX *m) {
     m->t[2] = 0;
 }
 
-static inline void GetT17(Vec17 *d, MATRIX *m) {
+static inline void GetT17(Vector3 *d, MATRIX *m) {
     int x = m->t[0];
     int y = m->t[1];
     int z = m->t[2];
@@ -1050,17 +1032,17 @@ static inline void GetT17(Vec17 *d, MATRIX *m) {
 }
 
 // m applied to v, plus its translation
-static inline void Apply17(Vec17 *out, MATRIX *m, Vec17 *v) {
+static inline void Apply17(Vector3 *out, MATRIX *m, Vector3 *v) {
     VecRotate(m, v, out);
-    VecAdd(out, (Vec17 *)m->t);
+    VecAdd(out, (Vector3 *)m->t);
 }
 
 // The angles of m relative to n
 static inline void Rel17(SVECTOR *out, MATRIX *a, MATRIX *b, MATRIX *m, MATRIX *n) {
     MatInverse(b, m);
     MatMul(b, n, a);
-    VecRotateGte(n->t, a->t);
-    VecAdd((Vec17 *)a->t, (Vec17 *)b->t);
+    VecRotateGte((Vector3 *)n->t, (Vector3 *)a->t);
+    VecAdd((Vector3 *)a->t, (Vector3 *)b->t);
     func_800984A0(a, out);
 }
 
@@ -1108,17 +1090,17 @@ void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *
     }
     o->m_06 = 0;
     {
-        Vec17 t;
+        Vector3 t;
 
         VecRotate(&o->m_60, &o->m_18, &t);
-        VecAdd(&t, (Vec17 *)o->m_60.t);
+        VecAdd(&t, (Vector3 *)o->m_60.t);
         VecCopyL17(&o->m_44, &t);
         o->m_C1 = touch;
         for (i = 0; i < o->m_04; i++) {
             Pt17 *p = &o->m_00[i];
 
             VecRotate(&o->m_60, &p->m_04, &t);
-            VecAdd(&t, (Vec17 *)o->m_60.t);
+            VecAdd(&t, (Vector3 *)o->m_60.t);
             VecCopyL17(&p->m_10, &t);
             if (touch && (p->m_30 & 1)) {
                 p->m_00 = 1;
@@ -1142,13 +1124,13 @@ void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *
         int sign;
         int x, y;
         {
-            Vec17 r, d, v;
+            Vector3 r, d, v;
             VecFromS17(&v, &bike->m_380->m_10);
             VecShlTo(&d, &v, 12 - o->m_154->m_328.m_04->m_1C);
             sign = 0x1000;
             VecCopyL17(&r, &d);
             VecRotate(&o->m_60, &r, &o->m_E8);
-            VecAdd(&o->m_E8, (Vec17 *)o->m_60.t);
+            VecAdd(&o->m_E8, (Vector3 *)o->m_60.t);
         }
         y = VecLength(&o->m_D4);
         if (y & 1) {
@@ -1160,7 +1142,7 @@ void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *
         {
             MATRIX m;
 
-            MatRotationY(&m, &o->m_60);
+            MatRotationYV(&m, &o->m_60);
             if (o->m_16C == 2) {
                 x >>= 1;
                 y >>= 1;
@@ -1170,7 +1152,7 @@ void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *
                 o->m_E8.vy += 0x400;
             } else if ((u8)(o->m_16C - 4) < 2) {
                 MATRIX n, l;
-                Vec17 z;
+                Vector3 z;
                 MATRIX *pl = &l;
                 MATRIX *pn = &n;
 
@@ -1179,13 +1161,13 @@ void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *
                 z.vy = 0;
                 z.vz = 0;
                 MatLookAt(pl, &z, &o->m_D4);
-                MatRotationY(pn, pl);
+                MatRotationYV(pn, pl);
                 m = n;
                 o->m_08.vx = 0;
                 o->m_08.vz = 0;
             }
             {
-                Vec17 w, v;
+                Vector3 w, v;
 
                 ZeroT17(&m);
                 v.vx = sign;
@@ -1202,7 +1184,7 @@ void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *
             {
                 MATRIX m;
 
-                MatRotationY(&m, &o->m_60);
+                MatRotationYV(&m, &o->m_60);
                 o->m_80 = m;
             }
             {
@@ -1215,7 +1197,7 @@ void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *
                 o->m_10 = r;
             }
             {
-                Vec17 t;
+                Vector3 t;
 
                 GetT17(&t, &o->m_60);
                 VecCopyL17(&o->m_13C, &t);

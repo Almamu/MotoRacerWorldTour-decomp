@@ -2,6 +2,7 @@
 #include "langimg/race.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-6-langimg-chunk05.md). */
@@ -31,13 +32,7 @@ extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void func_8001C8C0(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir);
 void func_8001C4A0(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt,
                    int lane);
-Vector3 *VecSub(Vector3 *v, Vector3 *w); // v -= w
-Vector3 *VecMul(Vector3 *v, int k);      // v * k
-Vector3 *VecShr(Vector3 *v, int shift);  // v >> shift
-void VecNormalize(Vector3 *v);
-int VecDotFix(Vector3 *n, Vector3 *v); // a dot product
 int func_8001B76C(RaceSort *t);
-int VecLength(Vector3 *v);
 extern int D_800D5F38;
 int abs(int x);
 }
