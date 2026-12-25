@@ -1,6 +1,6 @@
-nonmatching func_80096290, 0x12C
+nonmatching VrmLoad, 0x12C
 
-glabel func_80096290
+glabel VrmLoad
     /* 84AA0 80096290 D8FFBD27 */  addiu      $sp, $sp, -0x28
     /* 84AA4 80096294 21280000 */  addu       $a1, $zero, $zero
     /* 84AA8 80096298 1000A627 */  addiu      $a2, $sp, 0x10
@@ -11,17 +11,17 @@ glabel func_80096290
     /* 84ABC 800962AC 21804000 */  addu       $s0, $v0, $zero
     /* 84AC0 800962B0 21200000 */  addu       $a0, $zero, $zero
     /* 84AC4 800962B4 08000326 */  addiu      $v1, $s0, 0x8
-    /* 84AC8 800962B8 A44690AF */  sw         $s0, %gp_rel(D_800C8D94)($gp)
+    /* 84AC8 800962B8 A44690AF */  sw         $s0, %gp_rel(gVrm)($gp)
     /* 84ACC 800962BC 0000058E */  lw         $a1, 0x0($s0)
     /* 84AD0 800962C0 1000A78F */  lw         $a3, 0x10($sp)
     /* 84AD4 800962C4 40100500 */  sll        $v0, $a1, 1
     /* 84AD8 800962C8 21104500 */  addu       $v0, $v0, $a1
-    /* 84ADC 800962CC 987785AF */  sw         $a1, %gp_rel(D_800CBE88)($gp)
+    /* 84ADC 800962CC 987785AF */  sw         $a1, %gp_rel(gVrmChunkCount)($gp)
     /* 84AE0 800962D0 0400068E */  lw         $a2, 0x4($s0)
     /* 84AE4 800962D4 80100200 */  sll        $v0, $v0, 2
-    /* 84AE8 800962D8 907783AF */  sw         $v1, %gp_rel(D_800CBE80)($gp)
+    /* 84AE8 800962D8 907783AF */  sw         $v1, %gp_rel(gVrmChunks)($gp)
     /* 84AEC 800962DC 21186200 */  addu       $v1, $v1, $v0
-    /* 84AF0 800962E0 947783AF */  sw         $v1, %gp_rel(D_800CBE84)($gp)
+    /* 84AF0 800962E0 947783AF */  sw         $v1, %gp_rel(gVrmData)($gp)
     /* 84AF4 800962E4 2118E000 */  addu       $v1, $a3, $zero
     /* 84AF8 800962E8 2128C200 */  addu       $a1, $a2, $v0
     /* 84AFC 800962EC 0800A824 */  addiu      $t0, $a1, 0x8
@@ -39,26 +39,26 @@ glabel func_80096290
     /* 84B2C 8009631C 21280002 */   addu      $a1, $s0, $zero
     /* 84B30 80096320 A7AF020C */  jal        DrawSync
     /* 84B34 80096324 21200000 */   addu      $a0, $zero, $zero
-    /* 84B38 80096328 A446848F */  lw         $a0, %gp_rel(D_800C8D94)($gp)
+    /* 84B38 80096328 A446848F */  lw         $a0, %gp_rel(gVrm)($gp)
     /* 84B3C 8009632C 1000A58F */  lw         $a1, 0x10($sp)
     /* 84B40 80096330 CCD5020C */  jal        func_800B5730
     /* 84B44 80096334 00000000 */   nop
-    /* 84B48 80096338 9877848F */  lw         $a0, %gp_rel(D_800CBE88)($gp)
-    /* 84B4C 8009633C A44682AF */  sw         $v0, %gp_rel(D_800C8D94)($gp)
+    /* 84B48 80096338 9877848F */  lw         $a0, %gp_rel(gVrmChunkCount)($gp)
+    /* 84B4C 8009633C A44682AF */  sw         $v0, %gp_rel(gVrm)($gp)
     /* 84B50 80096340 18008018 */  blez       $a0, .L800963A4
     /* 84B54 80096344 21300000 */   addu      $a2, $zero, $zero
     /* 84B58 80096348 414C073C */  lui        $a3, (0x4C41504C >> 16)
     /* 84B5C 8009634C 4C50E734 */  ori        $a3, $a3, (0x4C41504C & 0xFFFF)
     /* 84B60 80096350 21280000 */  addu       $a1, $zero, $zero
   .L80096354:
-    /* 84B64 80096354 9077828F */  lw         $v0, %gp_rel(D_800CBE80)($gp)
+    /* 84B64 80096354 9077828F */  lw         $v0, %gp_rel(gVrmChunks)($gp)
     /* 84B68 80096358 00000000 */  nop
     /* 84B6C 8009635C 2110A200 */  addu       $v0, $a1, $v0
     /* 84B70 80096360 0400438C */  lw         $v1, 0x4($v0)
     /* 84B74 80096364 00000000 */  nop
     /* 84B78 80096368 0A006714 */  bne        $v1, $a3, .L80096394
     /* 84B7C 8009636C 00000000 */   nop
-    /* 84B80 80096370 9477848F */  lw         $a0, %gp_rel(D_800CBE84)($gp)
+    /* 84B80 80096370 9477848F */  lw         $a0, %gp_rel(gVrmData)($gp)
     /* 84B84 80096374 0000438C */  lw         $v1, 0x0($v0)
     /* 84B88 80096378 00000000 */  nop
     /* 84B8C 8009637C 21188300 */  addu       $v1, $a0, $v1
@@ -66,7 +66,7 @@ glabel func_80096290
     /* 84B94 80096384 00000000 */  nop
     /* 84B98 80096388 21208200 */  addu       $a0, $a0, $v0
     /* 84B9C 8009638C 080064AC */  sw         $a0, 0x8($v1)
-    /* 84BA0 80096390 9877848F */  lw         $a0, %gp_rel(D_800CBE88)($gp)
+    /* 84BA0 80096390 9877848F */  lw         $a0, %gp_rel(gVrmChunkCount)($gp)
   .L80096394:
     /* 84BA4 80096394 0100C624 */  addiu      $a2, $a2, 0x1
     /* 84BA8 80096398 2A10C400 */  slt        $v0, $a2, $a0
@@ -79,4 +79,4 @@ glabel func_80096290
     /* 84BC0 800963B0 01000224 */  addiu      $v0, $zero, 0x1
     /* 84BC4 800963B4 0800E003 */  jr         $ra
     /* 84BC8 800963B8 2800BD27 */   addiu     $sp, $sp, 0x28
-endlabel func_80096290
+endlabel VrmLoad

@@ -121,7 +121,7 @@ langimg.chunk_45c_CFLAGS :=
 langimg.chunk_45c_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gReplayDesyncs,gSceneSounds,D_800C7F2C,D_800C7F2D,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
 langimg.chunk_66_GCC  := 2.91.66-psx
 langimg.chunk_66_CFLAGS :=
-langimg.chunk_66_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRndSplitLength,D_800C8D94,D_800CBE80,D_800CBE84,D_800CBE88
+langimg.chunk_66_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
 langimg.chunk_72_GCC  := 2.91.66-psx
 langimg.chunk_72_CFLAGS := -fmove-all-movables
 langimg.chunk_72_MASPSXFLAGS = $(MASPSXFLAGS) --small-externs=gSpinnerSize,gSpinnerStep,D_800C9F30,D_800C9F34

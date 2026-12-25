@@ -9091,11 +9091,11 @@ dlabel gScreen
     /* B75A0 800C8D90 00000000 */ .word 0x00000000
 enddlabel gScreen
 
-nonmatching D_800C8D94
+nonmatching gVrm
 
-dlabel D_800C8D94
+dlabel gVrm
     /* B75A4 800C8D94 00000000 */ .word 0x00000000
-enddlabel D_800C8D94
+enddlabel gVrm
 
 nonmatching D_800C8D98
 

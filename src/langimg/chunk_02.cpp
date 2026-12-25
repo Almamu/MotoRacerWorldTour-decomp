@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/vrm.h"
 #include "langimg/cobjet.h"
 #include "langimg/ui.h"
 #include "langimg/screen.h"
@@ -140,8 +141,6 @@ void func_80015798(UiList *l, int x, int y, int align) {
  * shift then comes before the table's address (func_80015E04). */
 extern int D_800C4900;
 extern u8 *D_800CC030[];
-extern int D_800CBE84;
-void *func_80096240(int id);
 
 /* Resolves the type-2 entries of a list once: an id whose block is a
  * "BLKS" becomes an address. */
@@ -155,10 +154,10 @@ void func_80015CF4(UiList *l) {
         UiItem *r = l->items[i];
 
         if (r->kind == two && !r->done) {
-            int *b = (int *)func_80096240(r->id);
+            VrmChunk *b = VrmFindChunk(r->id);
 
-            if (b && b[1] == magic) {
-                r->id = D_800CBE84 + b[0];
+            if (b && b->m_tag == magic) {
+                r->id = (int)(gVrmData + b->m_offset);
             }
             l->items[i]->done = one;
         }

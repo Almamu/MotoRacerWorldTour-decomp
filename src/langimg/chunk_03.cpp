@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/vrm.h"
 #include "langimg/cobjet.h"
 #include "gte.h"
 #include "langimg/ui.h"
@@ -17,9 +18,6 @@ extern void CobjetDtor(Cobjet *o, int flags) asm("_._6Cobjet");
 #define SET_VTABLE(o, vt) (*(void **)((char *)(o) + 0x50) = (vt))
 
 extern "C" {
-void *func_80096240(int id);
-extern int D_800CBE80;
-extern int D_800CBE84;
 extern int D_800CA778;
 void func_800185F0(CobjetList *l, int set, int clear, int from, int to);
 void func_8001865C(CobjetList *l);
@@ -640,10 +638,10 @@ void func_8001865C(CobjetList *l) {
                 }
                 prim = *(int **)&o->m_pos.vz;
             } else if (o->m_04 & 0x2000) {
-                int *b = (int *)func_80096240(((CobjetModel *)o)->m_54);
+                VrmChunk *b = VrmFindChunk(((CobjetModel *)o)->m_54);
 
-                if (b && b[1] == magic) {
-                    ((CobjetModel *)o)->m_54 = D_800CBE84 + b[0];
+                if (b && b->m_tag == magic) {
+                    ((CobjetModel *)o)->m_54 = (int)(gVrmData + b->m_offset);
                 }
                 continue;
             } else if (o->m_04 & 0x40) {
@@ -652,11 +650,11 @@ void func_8001865C(CobjetList *l) {
                 continue;
             }
             if (!(prim[0] & 7)) {
-                if (D_800CBE80 && !(prim[0] & done)) {
-                    int *b = (int *)func_80096240(prim[2]);
+                if (gVrmChunks && !(prim[0] & done)) {
+                    VrmChunk *b = VrmFindChunk(prim[2]);
 
-                    if (b && b[1] == magic) {
-                        prim[2] = D_800CBE84 + b[0];
+                    if (b && b->m_tag == magic) {
+                        prim[2] = (int)(gVrmData + b->m_offset);
                     }
                     prim[0] |= done;
                 }

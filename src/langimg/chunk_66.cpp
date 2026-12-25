@@ -12,6 +12,7 @@
 #include "langimg/archive.h"
 #include "langimg/bitstream.h"
 #include "langimg/plane.h"
+#include "langimg/vrm.h"
 
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
@@ -19,16 +20,6 @@ extern "C" {
 #define VCALLV1(o, i, a) \
     (((void (*)(void *, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a))
 
-// An entry found by its id (12 bytes)
-struct Ent66 {
-    int m_00, m_04;
-    int m_id;
-};
-
-extern void *D_800C8D94;
-extern Ent66 *D_800CBE80;
-extern char *D_800CBE84; // the entries' data
-extern int D_800CBE88;
 extern int gSinCosTable[]; // sines and cosines by angle, two shorts each
 
 // A named item of a list
@@ -85,7 +76,7 @@ extern Game66 *gRace;
 int func_80096538(int pos, u32 *buf, int n);
 void func_800AC0B0(void *a, void *b);
 void *func_800B5730(void *p, int size);
-int func_80096290(char *name);
+int VrmLoad(char *name);
 Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
 
 int func_8009662C(int pos, u32 *buf, int n);
@@ -112,11 +103,10 @@ void *malloc(unsigned int n);
 #define VCALL2(o, i, a, b) \
     (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
-int func_800963BC(void);
+int VrmFree(void);
 extern short gTanTable[];
 long ratan2(long y, long x);
 int func_80096508(void);
-Ent66 *func_80096240(int id);
 void func_80096E28(short *a, Vector3 *v, int s);
 struct VPos66;
 int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c);
@@ -812,13 +802,13 @@ int ScreenSetDepth(Screen *o, int a) {
 }
 
 /* The entry with this id, or 0. */
-Ent66 *func_80096240(int id) {
+VrmChunk *VrmFindChunk(int hash) {
     int i;
-    Ent66 *r = 0;
+    VrmChunk *r = 0;
 
-    for (i = 0; i < D_800CBE88; i++) {
-        if (D_800CBE80[i].m_id == id) {
-            r = &D_800CBE80[i];
+    for (i = 0; i < gVrmChunkCount; i++) {
+        if (gVrmChunks[i].m_hash == hash) {
+            r = &gVrmChunks[i];
             break;
         }
     }
@@ -832,8 +822,8 @@ Ent66 *func_80096240(int id) {
  * position, 3 aligned; from a pruned search of the values' variables and
  * the statements' places, see the write-up) */
 /* A pack loaded: its entries, an image sent to VRAM, the rest freed; the
- * PLAL entries' pointers made absolute. */
-int func_80096290(char *name) {
+ * LPAL entries' pointers made absolute. */
+int VrmLoad(char *name) {
     int size;
     int *h = (int *)LoadFile(name, 0, &size);
     char *a;
@@ -851,10 +841,10 @@ int func_80096290(char *name) {
     int m2;
 
     e = (int)(h + 2);
-    D_800C8D94 = h;
-    D_800CBE80 = (Ent66 *)e;
+    gVrm = h;
+    gVrmChunks = (VrmChunk *)e;
     n = h[0];
-    D_800CBE88 = n;
+    gVrmChunkCount = n;
     /* The size cut to the image's end: size - (size - (x + 16)), which the
      * original computes. Written as one expression it folds to x + 16; with
      * the inner size updated in place (t) and the outer a copy (r), combine
@@ -863,7 +853,7 @@ int func_80096290(char *name) {
     k = h[1];
     m = n * 12;
     d = e + m;
-    D_800CBE84 = (char *)d;
+    gVrmData = (char *)d;
     r = t;
     x = k + m;
     y = x + 8;
@@ -878,24 +868,24 @@ int func_80096290(char *name) {
     DrawSync(0);
     func_800AC0B0(a, b);
     DrawSync(0);
-    D_800C8D94 = func_800B5730(D_800C8D94, size);
-    for (i = 0; i < D_800CBE88; i++) {
-        if (D_800CBE80[i].m_04 == 0x4C41504C) {
-            int *p = (int *)(D_800CBE84 + D_800CBE80[i].m_00);
+    gVrm = func_800B5730(gVrm, size);
+    for (i = 0; i < gVrmChunkCount; i++) {
+        if (gVrmChunks[i].m_tag == VRM_TAG_LPAL) {
+            int *p = (int *)(gVrmData + gVrmChunks[i].m_offset);
 
-            p[2] = (int)D_800CBE84 + p[2];
+            p[2] = (int)gVrmData + p[2];
         }
     }
     return 1;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", func_80096290);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_66", VrmLoad);
 #endif
 
-int func_800963BC(void) {
-    if (D_800C8D94) {
-        free(D_800C8D94);
-        D_800C8D94 = 0;
+int VrmFree(void) {
+    if (gVrm) {
+        free(gVrm);
+        gVrm = 0;
     }
     return 1;
 }

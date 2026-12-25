@@ -4,6 +4,7 @@
 #include "langimg/timer.h"
 #include "langimg/frustum.h"
 #include "langimg/gamestate.h"
+#include "langimg/vrm.h"
 
 // A 0x74-byte object, built and torn down in pairs
 struct Snd28 {
@@ -243,7 +244,6 @@ void func_80069ACC(void *p);
 void func_8008A06C(Snd28 *s);
 void func_8008A0C0(Snd28 *s, int f);
 void func_8008A1D0(Snd28 *s);
-void func_800963BC(void);
 void func_800A67E8(int a);
 void func_8004970C(Game28 *g);
 void func_800497AC(Game28 *g);
@@ -452,7 +452,6 @@ char *func_800499DC_3(int i, int x, int f) asm("func_800499DC");
 void *CobjetCtor28(void *o) asm("__6Cobjet");
 void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
-void func_80096290(char *s);
 void func_800200E4(void);
 void func_8005C608(void);
 void *func_800774E4(void *o);
@@ -499,7 +498,7 @@ int func_80049C14(Ld28 *l) {
     u8 *a = l->m_04->m_00;
     u8 *b = l->m_04->m_04;
 
-    func_80096290(func_800499DC_3(gGameTrack, gGameMode, D_800D5F3C));
+    VrmLoad(func_800499DC_3(gGameTrack, gGameMode, D_800D5F3C));
     func_800200E4();
     func_8005C608();
     func_80049B9C(gGameTrack, gGameMode, D_800D5F3C);
@@ -668,7 +667,7 @@ int func_8004AB0C(void) {
     func_8008A1D0((Snd28 *)&D_800CAFB8);
     func_8008A1D0((Snd28 *)&D_800CB02C);
     func_8004BA04(0);
-    func_800963BC();
+    VrmFree();
     d = gDisplay;
     ((int (*)(void *))d->m_vt[13].m_func)((u8 *)d + d->m_vt[13].m_delta); // freed
     return 1;

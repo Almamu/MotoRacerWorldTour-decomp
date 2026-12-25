@@ -475,7 +475,7 @@ void func_800481E0(CModuleMenu *o) {
     }
     MenuBindingsFree();
     VCALLD(gDisplay, 13);
-    func_800963BC();
+    VrmFree();
     D_800C873C = o->m_70;
     D_800C4938 = o->m_74;
     gModels = o->m_78;
