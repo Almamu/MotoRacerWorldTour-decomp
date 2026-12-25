@@ -350,3 +350,9 @@ Two runs at `-j1` (10 and 22 minutes, score 795 to 565, then 555):
   12; w += w0 << 9;`: 24 aligned. Its other find there, `w0 << 9` into
   `w` first and subtracted from it, is 39 aligned by try_func though the
   permuter scored it better.
+
+## Group 1af: `func_8001B974` on the permuter (unchanged, 13 aligned)
+
+30 minutes at `-j1` (base 915, best 900): `&p->m_n1` through a pointer
+for the first loop's `PlaneOf` (as the second loop's `m1`), set after the
+`VecCopyL` or at the body's top: 14 and 24 aligned by try_func.
