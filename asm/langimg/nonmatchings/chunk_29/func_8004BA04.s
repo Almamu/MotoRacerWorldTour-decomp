@@ -38,7 +38,7 @@ glabel func_8004BA04
     /* 3A298 8004BA88 09F84000 */  jalr       $v0
     /* 3A29C 8004BA8C 21202402 */   addu      $a0, $s1, $a0
     /* 3A2A0 8004BA90 21200000 */  addu       $a0, $zero, $zero
-    /* 3A2A4 8004BA94 FB85020C */  jal        func_800A17EC
+    /* 3A2A4 8004BA94 FB85020C */  jal        ShowPicture
     /* 3A2A8 8004BA98 21280002 */   addu      $a1, $s0, $zero
     /* 3A2AC 8004BA9C 6800238E */  lw         $v1, 0x68($s1)
     /* 3A2B0 8004BAA0 00000000 */  nop
@@ -320,7 +320,7 @@ glabel func_8004BA04
   .L8004BEA4:
     /* 3A6B4 8004BEA4 01000424 */  addiu      $a0, $zero, 0x1
   .L8004BEA8:
-    /* 3A6B8 8004BEA8 FB85020C */  jal        func_800A17EC
+    /* 3A6B8 8004BEA8 FB85020C */  jal        ShowPicture
     /* 3A6BC 8004BEAC 21280000 */   addu      $a1, $zero, $zero
   .L8004BEB0:
     /* 3A6C0 8004BEB0 8C00BF8F */  lw         $ra, 0x8C($sp)

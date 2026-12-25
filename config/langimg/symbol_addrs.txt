@@ -491,6 +491,17 @@ gDbFileName = 0x800C9F00;
 gDbFileNameFormat = 0x800C9F04;
 gSdfMagic = 0x800C9F38;
 
+// The start-up and the loading screens (chunk_72, include/langimg/loading.h):
+// the game's systems set up (chunk_68 calls GameInit), a picture shown full
+// screen while loading, and the spinner the CD audio draws while it waits.
+LoadingSpinnerDraw = 0x800A1654; // type:func
+ShowPicture = 0x800A17EC; // type:func
+GameInit = 0x800A195C; // type:func
+CdStart = 0x800A1C10; // type:func
+gSpinnerSize = 0x800C9F14;
+gSpinnerStep = 0x800C9F18;
+gDefaultPicture = 0x800C9F1C;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

@@ -308,7 +308,8 @@ in the units chosen) and `keyseq.h` (the cheats' button sequences) and
 `archive.h` (chunks 71-72's CD reader and MR3.DAT: `Archive`, its entries,
 `LoadFile`) and `memcard.h` (chunks 72b-73's memory card: its events, files,
 saves, directory and slot) and `timer.h` (chunk_74's frame timer, `gTimer`,
-and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders). A caller
+and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders) and `loading.h` (chunk_72's
+start-up and loading screens). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.

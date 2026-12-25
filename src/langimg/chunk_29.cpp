@@ -4,6 +4,7 @@
 #include "langimg/screen.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
+#include "langimg/loading.h"
 
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
@@ -470,7 +471,6 @@ extern u8 D_800C89D4, D_800C89D5;
 extern int D_800C89D8;
 extern char D_800C6454[], D_800C6464[], D_800C6470[], D_800C647C[];
 int sprintf(char *buf, const char *fmt, ...);
-void func_800A17EC(int a, char *name);
 void func_80080F8C(void);
 int func_80080F30(void *font, char *text, int x, int y);
 void func_8004BA04(int a);
@@ -500,7 +500,7 @@ void func_8004BA04(int a) {
             font = D_800CC030.m_4C;
         }
         VCALL29(d, 0x40);
-        func_800A17EC(0, name);
+        ShowPicture(0, name);
         VCALL29(d, 0x28);
         if (D_800D5F40 == 4) {
             b = &((Best29 *)&D_800D5394s)[D_800D5F38];
@@ -564,7 +564,7 @@ void func_8004BA04(int a) {
         VCALL29(d, 0x38);
         VCALL29(d, 0x40);
     } else {
-        func_800A17EC(1, 0);
+        ShowPicture(1, 0);
     }
 }
 #else

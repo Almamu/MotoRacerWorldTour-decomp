@@ -6,6 +6,7 @@
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
+#include "langimg/loading.h"
 
 /* The vectors' operators (docs/matching/issue-69-langimg-chunk68.md) */
 
@@ -154,7 +155,6 @@ extern Layout68 *D_800C9290[];
 void func_8009A740(Menu68 *m, int a, Key68 *k);
 void func_8009A84C(Menu68 *m);
 void func_800A712C(void);
-void func_800A195C(void);
 void func_8009FE70(void);
 void func_800A1B4C(void);
 void func_80045A7C(int *a, int i);
@@ -692,7 +692,7 @@ void func_80099F2C(void) {
 
     func_800A712C();
     i = 0;
-    func_800A195C();
+    GameInit();
     func_8009FE70();
     func_800A1B4C();
     gDisplay = DisplayTableGetDisplay(&gDisplayTable, 0);

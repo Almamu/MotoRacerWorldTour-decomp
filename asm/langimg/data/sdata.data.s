@@ -11496,26 +11496,26 @@ dlabel gDbFileNameFormat
 .align 2
 enddlabel gDbFileNameFormat
 
-nonmatching D_800C9F14
+nonmatching gSpinnerSize
 
-dlabel D_800C9F14
+dlabel gSpinnerSize
     /* B8724 800C9F14 00000000 */ .word 0x00000000
-enddlabel D_800C9F14
+enddlabel gSpinnerSize
 
-nonmatching D_800C9F18
+nonmatching gSpinnerStep
 
-dlabel D_800C9F18
+dlabel gSpinnerStep
     /* B8728 800C9F18 01000000 */ .word 0x00000001
-enddlabel D_800C9F18
+enddlabel gSpinnerStep
 
 .align 2
-nonmatching D_800C9F1C
+nonmatching gDefaultPicture
 
-dlabel D_800C9F1C
+dlabel gDefaultPicture
     /* B872C 800C9F1C */ .asciz "data\\Final\\fl256.bs"
     /* 646174615C46696E616C5C666C3235362E627300 */
 .align 2
-enddlabel D_800C9F1C
+enddlabel gDefaultPicture
 
 nonmatching D_800C9F30
 

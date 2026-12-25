@@ -658,7 +658,7 @@ from its `%lo` for splat to pair them.
 Where the rest of the chunk needs the global with its real type, a second
 declaration of the same symbol through an `asm` label is the small one:
 `extern int D_800D4898_s asm("D_800D4898");`, passed as `(Card72
-*)&D_800D4898_s`. chunk_72's `func_800A195C` passes the cards' state to
+*)&D_800D4898_s`. chunk_72's `GameInit` passes the cards' state to
 `func_800A0CC4`: as one `la` its address can't go into the call's delay
 slot, which takes the constant set after it, as the original's.
 
