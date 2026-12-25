@@ -430,3 +430,41 @@ parked. The method: the regprio dumps (`tools/regprio.py --local
   33 aligned in the real build.
 - chunk_62's `func_8008E70C` has no packet-size variable (its loop steps
   `p` by constants), so neither change ports; not retried.
+
+## Group 4aj: the packet table's load and the scratchpad's base
+
+`func_8008F368` 17 to 14 aligned, `func_8008FD74` 98 to 95, both still
+parked (chunk_62's `func_8008E70C` 256 to 251 with the same C).
+
+- **`D_800C8C70` loaded into the division's constant `c`** (16 to 14 with
+  the next): `c = 0x100000; k = c / (r * 2); ... c = (int)D_800C8C70;
+  s->m_00 = (u_long *)c; ... ClearOTagR((u_long *)c, 0x200);`. Set twice,
+  so sched1 no longer gives the load `birthing_insn_p`'s top priority and
+  it stays above the `0x100`/`0x80` stores, as the original's. Its lives
+  are in different blocks (the `k < k2` branch between), so it's a global
+  pseudo that isn't live across the call, and it keeps `$a0` in both
+  (`e`, set after the call, was one local quantity across it: 27). Other
+  variables for the load (`k2`, `r`, `w`, `d`, `ln`, `otz`, `z0`, `p`)
+  were all worse (18 to 129).
+- **`sh` first, the scratchpad's base after `ng`** (17 to 15 alone): 1680
+  orders of `spad`, `ng`/`last`, `i`, `sh`, the two scratchpad stores,
+  `pts` and the scale's `do { } while (0)`; six at 15, all with `sh`
+  loaded before `ng` and the base set after it. The base then takes the
+  original's `$a1` and `sh` `$a2`.
+- **`s`/`bias`**: 180 placements of `s = &sub` (plain or in a `do { }
+  while (0)`) and `bias -= 12` over the block: with both between the
+  divisions the lens product's live length grows by one, it drops below
+  the `w * 3` temporary (14000 to 15000) and the quotients rotate (31).
+  With `s` there and `bias` after the `ctc2`s, `s` is right and `bias`
+  one place late (14, same count). The lens product's statements in `do
+  { } while (0)`s give `s`/`bias` the original's order and `bias` its
+  `$a3`, but the quotients rotate (26-29). `bias` in one assignment, or
+  negated, worse (16-49).
+- Left: `a->m_00` in `$v0` for `$a0`, `pts`/`last - 1` in each other's
+  reload registers, the top block's order around them, and `bias`.
+- A 35-minute permuter run at `-j1` from 14 (score 1390 to 950) only
+  copied `a->m_00` through `z0`, 14 in the real build.
+- `func_8008FD74` takes `func_8008F368`'s lens product, quotients and
+  packet table (`c`) as they are (98 to 95): the two originals are the
+  same there (#761's twin diff), and its build now has `func_8008F368`'s
+  `s`/`bias` difference. `func_8008E70C` the same (256 to 251).

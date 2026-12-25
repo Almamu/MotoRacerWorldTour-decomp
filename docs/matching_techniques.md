@@ -783,6 +783,13 @@ at each position.
   aligned). A struct alias for the load (as below) plus a pointer whose
   base GCC can't trace (an `asm` copy of `s`) gave the order too, at an
   extra copy and two workarounds; parked at 17 instead (group 4ai).
+  The fix (group 4aj): load it into a variable that is set twice but dead
+  across the call, here the division's constant just above (`c =
+  0x100000; k = c / (r * 2); ... c = (int)D_800C8C70; s->m_00 = (u_long
+  *)c; ... ClearOTagR((u_long *)c, 0x200);`). Its two lives are in
+  different blocks (an `if` between), so it's a global pseudo, not one
+  local quantity across the call, and it takes `$a0` in both, as the
+  original's.
 - **A global's load kept above a struct's stores: read it as a field.**
   The other way round, GCC 2.91's alias rules say a plain global (a
   fixed address, not in a struct) can't alias a field through a pointer
