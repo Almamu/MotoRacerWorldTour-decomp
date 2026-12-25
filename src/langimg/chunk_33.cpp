@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/race.h"
+#include "langimg/seq.h"
 #include "langimg/spadstack.h"
 #include "langimg/anim.h"
 #include "langimg/render.h"
@@ -116,21 +117,10 @@ struct Ent33b {
     u8 m_00[4];
     Ent33x *m_04;
 };
-// A sequence in the list (chunk_03's Seq)
-struct Seq33 {
-    u8 m_00[0xC];
-    Seq33 *m_0C;
-    u8 m_10[8];
-    u32 m_18;
-};
-struct Seqs33 {
-    u8 m_00[4];
-    Seq33 *m_04;
-};
 struct Sel33 {
     int m_00; // flags
     u8 m_04[0x28];
-    Seq33 *m_2C;
+    Seq *m_2C;
 };
 // The course (chunk_66's Course66): three lists of items, flag 0x8000 at 0x08
 struct Item33 {
@@ -172,7 +162,7 @@ struct Race33 {
     u32 m_00c : 1; // the racer drawn (func_8001DA10)
     u32 m_00d : 24;
     u8 m_04[0x68];
-    Seqs33 *m_6C;
+    SeqSet *m_6C;
     u8 m_70[4];
     Ents33 *m_74;
     u8 m_78[0x40];
@@ -285,7 +275,6 @@ extern void *D_800CAB68;
 int func_80034C0C(void *m, short *pos);
 void func_80084B1C(int a, int b);
 int func_8006B658(void *p, int a, int b, int c, int d, int e, int f, int g);
-int SeqStart(Seq33 *s, int a, int back, int c);
 int func_8001DF10(Racer *r, Vector3 *v, int lo, int hi, int *depth);
 void func_8001E240(Racer *r, int a, int b, int c, int d, int e, int f);
 void func_8005CA00(Race33 *o);
@@ -898,7 +887,6 @@ void func_80086424(Cam33 *c);
 void func_80085888(int *p, int t);
 void func_80085900(int *p, int t);
 int func_800567CC(Race33 *o);
-int SeqSetStep(Seqs33 *s);
 void func_8004316C(void *a, Run33 *r);
 void func_8004C7EC(Race33 *o);
 void func_8004F76C(Race33 *o);
@@ -1153,12 +1141,18 @@ int func_80055188(Race33 *o) {
     return 1;
 }
 
+// Seq's flags word (m_state to m_count) read whole: the original shifts m_mode out
+// of it and compares that, where the bit-field is compared masked (and 0xFC0, 0x80)
+static inline u32 SeqWord33(Seq *s) {
+    return *(u32 *)((char *)s + 0x18);
+}
+
 int func_80055320(Race33 *o) {
-    Seq33 *s;
+    Seq *s;
 
     func_8005CA00(o);
-    for (s = o->m_6C->m_04; s; s = s->m_0C) {
-        if (((s->m_18 >> 6) & 0x3F) == 2) {
+    for (s = o->m_6C->m_first; s; s = s->m_next) {
+        if (((SeqWord33(s) >> 6) & 0x3F) == 2) { // m_mode
             SeqStart(s, 1, 0, -1);
         }
     }

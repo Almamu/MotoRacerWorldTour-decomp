@@ -3,6 +3,7 @@
 #include "langimg/display.h"
 #include "langimg/screen.h"
 #include "langimg/timer.h"
+#include "langimg/seq.h"
 
 /* Entries of 0x330 bytes and their flags (docs/matching/issue-40-langimg-chunk39.md) */
 
@@ -95,7 +96,7 @@ struct Own39 {
     u8 m_3F8[0x44];
     Lap39 *m_43C[2];
     u8 m_444[0x20];
-    int *m_464;
+    Cobjet **m_464;
     u8 m_468[0x30];
     Sel39b *m_498;
 };
@@ -304,8 +305,6 @@ extern char D_800C71B0[]; // "PauseRetire"
 extern int D_800D5FC8;
 extern int D_800D5F40;
 extern int D_800CB410;
-void func_80017A30(int a, int b);
-void SeqResetLinks(int a, int b);
 void func_8005663C(Own39 *o);
 void func_80042FC0(Sub39 *m, char *name, int a, int b);
 void func_80040034(Sub39 *m, int a);
@@ -917,7 +916,7 @@ void func_80060668(int *st, Own39 *o, int *i) {
                     if (*o->m_464) {
                         func_80017A30(*o->m_464, -1);
                     }
-                    SeqResetLinks(c, -1);
+                    SeqResetLinks((Seq *)c, -1);
                     o->m_498->m_00 = (o->m_498->m_00 & 0x7FFFFFF) | 0x38000000;
                     func_8005663C(o);
                 } else if (o->m_B8 && o->m_B8->m_170 <= 0) {

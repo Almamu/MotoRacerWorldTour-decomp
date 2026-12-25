@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/strutil.h"
+#include "langimg/seq.h"
 
 // An entry of a list: its kind, its owner, the next, a name and values
 struct Item19 {
@@ -121,13 +122,8 @@ struct Elem19 {
     u8 m_00[0x28];
     int m_28;
     u8 m_2C[4];
-    struct Seq19 *m_30;
+    Seq *m_30;
 };
-struct Seq19 {
-    u8 m_00[0x14];
-    int m_14; // its length
-};
-
 struct Game19 {
     u8 m_00[0x5C];
     struct Fns19 *m_5C;
@@ -175,7 +171,7 @@ struct Ctx19 {
     int m_mode : 2;
     unsigned m_2C_hi : 6;
     u8 m_30[8];
-    void *m_38;
+    CobjetList *m_38; // its objects
     u8 m_3C[8];
     void *m_44; // its sounds
     u8 m_48[4];
@@ -201,10 +197,8 @@ struct Ref19 {
 };
 
 extern "C" {
-int func_80017E10(void *o, char *s, int n);
-void func_800184A4(void *o, int h);
-void func_80018224(void *o, int h, Slot19 *s);
-void func_80017A9C(int h, int a);
+void func_800184A4(CobjetList *l, Cobjet *h);
+void func_80018224(CobjetList *l, Cobjet *h, Slot19 *s);
 void func_80037318(Item19 *it, Ctx19 *x, int dir, Menu19 *m);
 void func_8003762C(Menu19 *n, Ctx19 *x, Ref19 *r, int a);
 void func_8003FC28(void *o, int i, int j);
@@ -222,9 +216,6 @@ int sprintf(char *s, const char *f, ...);
 extern char D_800C4D7C[];
 extern char D_800C4D80[];
 Elem19 *func_8003B3C4(View19 *v, const char *name);
-int SeqSetStart(void *set, Seq19 *s, int a, int back, int c);
-int SeqStep(Seq19 *s);
-void SeqResetLinks(Seq19 *s, int id);
 int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b);
 void func_80037E70(Menu19 *n, Ctx19 *x, Ref19 *r, int a);
 int func_8003899C(Tab19 *t, int flag);
@@ -260,7 +251,7 @@ void func_8003762C(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
             }
             break;
         case 2: {
-            int h = func_80017E10(x->m_38, it->m_0C, strlen(it->m_0C));
+            Cobjet *h = func_80017E10(x->m_38, it->m_0C, strlen(it->m_0C));
 
             func_800184A4(x->m_38, h);
             func_80018224(x->m_38, h, n->m_28);
@@ -334,7 +325,7 @@ int func_8003781C(Menu19 *n, Ctx19 *x, Ref19 *r, int a, int b) {
             break;
         }
         case 2: {
-            int h;
+            Cobjet *h;
 
             if (b) {
                 found = 1;
@@ -540,7 +531,7 @@ void func_80037E70(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
             }
             case 2:
                 if (a) {
-                    int h = func_80017E10(x->m_38, it->m_0C, strlen(it->m_0C));
+                    Cobjet *h = func_80017E10(x->m_38, it->m_0C, strlen(it->m_0C));
 
                     func_800184A4(x->m_38, h);
                 }
@@ -559,7 +550,7 @@ void func_80037E70(Menu19 *n, Ctx19 *x, Ref19 *r, int a) {
                             func_8003B3C4((View19 *)x, (const char *)(pg->m_28 + first->m_2C * 32));
 
                         if (e) {
-                            SeqSetStart(x->m_50, e->m_30, *(int *)e->m_2C, e->m_28, -1);
+                            SeqSetStart((SeqSet *)x->m_50, e->m_30, *(int *)e->m_2C, e->m_28, -1);
                         }
                     }
                 }
@@ -746,9 +737,9 @@ void func_80038504(Bar19 *e, Game19 *g) {
         sprintf(buf, D_800C4D80, v->m_00, (char *)e->m_58);
         r = func_8003B3C4(v, buf);
         if (r) {
-            Seq19 *q = r->m_30;
+            Seq *q = r->m_30;
 
-            SeqSetStart(v->m_50, r->m_30, 1, r->m_28,
+            SeqSetStart((SeqSet *)v->m_50, r->m_30, 1, r->m_28,
                         q->m_14 * (*e->m_48 - e->m_4C) / (e->m_50 + 1 - e->m_4C));
             SeqStep(q);
             SeqResetLinks(q, -1);
