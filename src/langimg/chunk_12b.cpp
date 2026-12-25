@@ -38,7 +38,7 @@ void VecSetLength(Vector3 *v, int shift); // normalized
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, func_8002A3F0's last
 // copy gets its registers swapped.
-void func_800998D0_void(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 int VecDotShift(Vector3 *a, Vector3 *b, int shift); // a dot product
 int VecLength(Vector3 *v);
 void func_80022D20(Vector3 *out,

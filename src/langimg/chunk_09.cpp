@@ -32,7 +32,7 @@ Vector3 *VecNegTo(Vector3 *a, Vector3 *b);
 Vector3 *VecCrossShiftCall(Vector3 *out, Vector3 *a, Vector3 *b, int shift); // a cross product
 // The same, declared void where func_8002434C calls it (as its caller saw it)
 void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
-void func_80099B60_void(Vector3 *out, Vector3 *a, Vector3 *b,
+void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
                         int shift) __asm__("VecCrossShiftCall");
 Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
 // A run's measures: times to two speeds, the time between two speeds, times
@@ -428,8 +428,8 @@ static inline long *MatTrans09(MATRIX *m) {
 
 // out = m * v, translation included
 static inline void Transform09(MATRIX *m, Vector3 *v, Vector3 *out) {
-    VecRotate(m, &v->vx, &out->vx);
-    VecAdd(&out->vx, m->t);
+    VecRotate(m, v, out);
+    VecAdd(out, (Vector3 *)m->t);
 }
 
 static inline void SetVec09(Vector3 *v, int x, int y, int z) {
@@ -478,12 +478,12 @@ static inline void BikeMatrix09(Bike *b) {
     RotY09(&my, &ry, b->m_ry);
     RotX09(&mx, &rx, b->m_rx);
     MatMul(&my, &mx, &m);
-    VecRotateGte(mx.t, m.t);
-    VecAdd(MatTrans09(&m), my.t);
+    VecRotateGte((Vector3 *)mx.t, (Vector3 *)m.t);
+    VecAdd((Vector3 *)(MatTrans09(&m)), (Vector3 *)my.t);
     RotZ09(&mz, &rz, -b->m_rz);
     MatMul(&m, &mz, &a);
-    VecRotateGte(mz.t, a.t);
-    VecAdd(a.t, MatTrans09(&m));
+    VecRotateGte((Vector3 *)mz.t, (Vector3 *)a.t);
+    VecAdd((Vector3 *)a.t, (Vector3 *)(MatTrans09(&m)));
     b->m_mat = a;
 }
 
@@ -499,7 +499,7 @@ void func_8002434C(Bike *b) {
         VecCopy(&b->m_360, &b->m_33C);
         func_80022D20_void(&u, &b->m_33C);
         VecNegTo(&w, &u);
-        func_80099B60_void(&u, &w, &b->m_33C, 26);
+        VecCrossShiftCallV(&u, &w, &b->m_33C, 26);
         VecCopy(&b->m_348, &u);
         VecSetLength64(&b->m_348, 26);
         VecCopy(&b->m_354, &b->m_330);
@@ -803,7 +803,7 @@ void func_80024D0C(Bike *b) {
 
         func_80022D20(&u, &b->m_33C);
         VecNegTo(&w, &u);
-        func_80099B60_void(&u, &w, &b->m_33C, 26);
+        VecCrossShiftCallV(&u, &w, &b->m_33C, 26);
         VecCopy(&b->m_348, &u);
         VecSetLength64(&b->m_348, 26);
     }

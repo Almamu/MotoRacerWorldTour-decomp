@@ -344,7 +344,7 @@ that take stack addresses from the hoisted registers in the original
 
 `func_800663AC`: 8 to 3 aligned (3 off, 912 instructions):
 - `Half42` (the unused half step) written out in a block of its own,
-  `{ Vec42 e; VecAddTo(&e, ...); func_8009975C_v42(&d, &e, 2); }`:
+  `{ Vec42 e; VecAddTo(&e, ...); VecDivToV(&d, &e, 2); }`:
   `e`'s address, used twice, is a pseudo the loop pass merges with the
   hoisted `sp + 0x50` (the spill at 0xD8, both uses now `lw $aN, 0xD8`),
   and with the block closed the rotation's `MATRIX r` takes `e`'s slot as

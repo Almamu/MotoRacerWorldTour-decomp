@@ -1,25 +1,10 @@
 #include "common.h"
 #include "gte.h"
+#include "langimg/vecmath.h"
 
 /* Matrices and vectors: transposes, inverses, angles, minima (docs/matching/issue-68-langimg-chunk67.md) */
 
 extern "C" {
-struct Vec67 {
-    int x;
-    int y;
-    int z;
-};
-struct SVec67 {
-    short x;
-    short y;
-    short z;
-    short pad;
-};
-struct Mat67 {
-    short m[3][3];
-    short pad;
-    Vec67 t;
-};
 // A sine and cosine pair
 struct SinCos67 {
     short s;
@@ -50,16 +35,7 @@ extern int D_800C8D98; // a table
 extern SinCos67 gSinCosTable[];
 extern u16 gAcosTable[]; // an arc cosine table
 int ratan2(long y, long x);
-int MathDiv64(u32 lo, u32 hi, u32 d);
-int MathSqrt64(u32 lo, u32 hi);
-Vec67 *VecRotate(Mat67 *m, Vec67 *v, Vec67 *out); // returns out
-Vec67 *VecRotateGte(Vec67 *v, Vec67 *out);
-void MatRotation(Mat67 *m, int ax, int ay, int az);
-void MatRotationV(Mat67 *m, SVec67 *r);
-Mat67 *MatMulGte(Mat67 *n, Mat67 *out);
-Mat67 *MatMul(Mat67 *m, Mat67 *n, Mat67 *out);
 void func_8009793C(void);
-int MathShlDiv(int a, int s, int b);
 // A script's value or operation (8 bytes): the value or its address, the
 // operation, the value's kind (1 a function, 2 a variable's address, 3 and
 // 4 a constant)
@@ -102,52 +78,27 @@ struct Script67 {
     Vars67 *m_0C;
 };
 int func_80097128(Script67 *s);
-void MatTranspose(Mat67 *d, Mat67 *s);
-void MatInvert(Mat67 *m);
-Mat67 *MatInverse(Mat67 *d, Mat67 *s);
-SVec67 *MatAngles(Mat67 *m, SVec67 *r);
-SVec67 *func_80098968(SVec67 *d, Vec67 *v, int a);
-int func_80098CE4(void);
-void RandSeed(int i, int v);
-void VecMin(Vec67 *a, Vec67 *b);
-void VecMax(Vec67 *a, Vec67 *b);
-int Rand(int i);
-Mat67 *MatRotationY(Mat67 *m, Mat67 *s);
-// A quaternion: x, y, z, w
-struct Quat67 {
-    short x;
-    short y;
-    short z;
-    short w;
-};
-int VecLength(Vec67 *v);
-int MathSqrt(int x);
-void VecNormalize(Vec67 *v);
-SVec67 *func_800984A0(Mat67 *m, SVec67 *r);
-void QuatMatrix(Quat67 *q, Mat67 *m);
-void QuatRotate(Quat67 *q, Vec67 *o, Vec67 *v);
-void VecCross(Vec67 *out, Vec67 *a, Vec67 *b);
-void VecShrTo(Vec67 *out, Vec67 *v, int s);
-void VecSubTo(Vec67 *out, Vec67 *a, Vec67 *b);
-void VecSetLength(Vec67 *v, int s);
-Mat67 *MatLookAlong(Mat67 *m, Mat67 *s);
-Mat67 *MatLookAt(Mat67 *m, Vec67 *a, Vec67 *b);
+// Codegen: MatLookAt and MatLookAlong match only with these declared void
+// (their results unused; vecmath.h has them returning d)
+void VecCrossV(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecCross");
+void VecShrToV(Vector3 *d, Vector3 *s, int k) asm("VecShrTo");
+void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecSubTo");
 }
 
-static inline void SetVec67(Vec67 *v, int x, int y, int z) {
-    v->x = x;
-    v->y = y;
-    v->z = z;
+static inline void SetVec67(Vector3 *v, int x, int y, int z) {
+    v->vx = x;
+    v->vy = y;
+    v->vz = z;
 }
 
-static inline void VecCopyL67(Vec67 *d, Vec67 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopyL67(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 // The variable slot of an address, or 0
@@ -522,35 +473,35 @@ int MathSqrt64(u32 lo, u32 hi) {
 }
 
 /* A matrix looking from a to b, y up. */
-Mat67 *MatLookAt(Mat67 *m, Vec67 *a, Vec67 *b) {
-    Vec67 z;
-    Vec67 x;
-    Vec67 y;
-    Vec67 d;
-    Vec67 up;
+MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
+    Vector3 z;
+    Vector3 x;
+    Vector3 y;
+    Vector3 d;
+    Vector3 up;
 
-    VecSubTo(&d, b, a);
+    VecSubToV(&d, b, a);
     VecCopyL67(&z, &d);
     VecNormalize(&z);
     SetVec67(&up, 0, 0x1000, 0);
-    VecCross(&d, &up, &z);
+    VecCrossV(&d, &up, &z);
     VecCopyL67(&x, &d);
     VecNormalize(&x);
-    VecCross(&d, &z, &x);
+    VecCrossV(&d, &z, &x);
     VecCopyL67(&y, &d);
     VecNormalize(&y);
-    m->t.z = 0;
-    m->t.y = 0;
-    m->t.x = 0;
-    m->m[0][0] = x.x;
-    m->m[1][0] = x.y;
-    m->m[2][0] = x.z;
-    m->m[0][1] = y.x;
-    m->m[1][1] = y.y;
-    m->m[2][1] = y.z;
-    m->m[0][2] = z.x;
-    m->m[1][2] = z.y;
-    m->m[2][2] = z.z;
+    m->t[2] = 0;
+    m->t[1] = 0;
+    m->t[0] = 0;
+    m->m[0][0] = x.vx;
+    m->m[1][0] = x.vy;
+    m->m[2][0] = x.vz;
+    m->m[0][1] = y.vx;
+    m->m[1][1] = y.vy;
+    m->m[2][1] = y.vz;
+    m->m[0][2] = z.vx;
+    m->m[1][2] = z.vy;
+    m->m[2][2] = z.vz;
     return m;
 }
 
@@ -563,7 +514,7 @@ Mat67 *MatLookAt(Mat67 *m, Vec67 *a, Vec67 *b) {
 
 /* The rotation matrix from three angles (4096 a turn), its products of sines
  * and cosines through the GTE's gpf and op and the multiplier. */
-void MatRotation(Mat67 *m, int ax, int ay, int az) {
+void MatRotation(MATRIX *m, int ax, int ay, int az) {
     int r4;
     int r5;
     SinCos67 *t = gSinCosTable;
@@ -627,7 +578,7 @@ void MatRotation(Mat67 *m, int ax, int ay, int az) {
 
 /* The rotation matrix from a vector of three angles, the products in the
  * other order of axes from MatRotation's. */
-void MatRotationV(Mat67 *m, SVec67 *r) {
+void MatRotationV(MATRIX *m, SVECTOR *r) {
     int r4;
     int r5;
     SinCos67 *t = gSinCosTable;
@@ -637,15 +588,15 @@ void MatRotationV(Mat67 *m, SVec67 *r) {
     int v, w;
     u32 p;
 
-    x = r->x;
-    y = r->y;
+    x = r->vx;
+    y = r->vy;
     e = &t[x & 0xFFF];
     cx = e->c;
     sx = e->s;
     e = &t[y & 0xFFF];
     cy = e->c;
     sy = e->s;
-    x = r->z;
+    x = r->vz;
     e = &t[x & 0xFFF];
     cz = e->c;
     sz = e->s;
@@ -695,7 +646,7 @@ void MatRotationV(Mat67 *m, SVec67 *r) {
 }
 
 /* d = s's transpose, its translation copied. */
-void MatTranspose(Mat67 *d, Mat67 *s) {
+void MatTranspose(MATRIX *d, MATRIX *s) {
     short a;
     short b;
     short c;
@@ -721,28 +672,28 @@ void MatTranspose(Mat67 *d, Mat67 *s) {
     d->m[2][0] = a;
     d->m[2][1] = b;
     d->m[2][2] = c;
-    x = s->t.x;
-    y = s->t.y;
-    z = s->t.z;
-    d->t.x = x;
-    d->t.y = y;
-    d->t.z = z;
+    x = s->t[0];
+    y = s->t[1];
+    z = s->t[2];
+    d->t[0] = x;
+    d->t[1] = y;
+    d->t[2] = z;
 }
 
 // d = -s, all three loads first
-static inline void VecNegL67(Vec67 *d, Vec67 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecNegL67(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = -x;
-    d->y = -y;
-    d->z = -z;
+    d->vx = -x;
+    d->vy = -y;
+    d->vz = -z;
 }
 
 /* m inverted in place: transposed, its translation through it and negated. */
-void MatInvert(Mat67 *m) {
-    Vec67 v;
+void MatInvert(MATRIX *m) {
+    Vector3 v;
     short t;
 
     t = m->m[0][1];
@@ -754,24 +705,24 @@ void MatInvert(Mat67 *m) {
     t = m->m[1][2];
     m->m[1][2] = m->m[2][1];
     m->m[2][1] = t;
-    VecRotate(m, &m->t, &v);
+    VecRotate(m, (Vector3 *)m->t, &v);
     {
-        int x = v.x;
-        int y = v.y;
-        int z = v.z;
+        int x = v.vx;
+        int y = v.vy;
+        int z = v.vz;
 
         x = -x;
         y = -y;
         z = -z;
-        m->t.x = x;
-        m->t.y = y;
-        m->t.z = z;
+        m->t[0] = x;
+        m->t[1] = y;
+        m->t[2] = z;
     }
 }
 
 /* d = s inverted. */
-Mat67 *MatInverse(Mat67 *d, Mat67 *s) {
-    Vec67 *t = &d->t;
+MATRIX *MatInverse(MATRIX *d, MATRIX *s) {
+    Vector3 *t = (Vector3 *)d->t;
     short a;
     short b;
     short c;
@@ -794,47 +745,47 @@ Mat67 *MatInverse(Mat67 *d, Mat67 *s) {
     d->m[2][0] = a;
     d->m[2][1] = b;
     d->m[2][2] = c;
-    VecRotate(d, &s->t, t);
+    VecRotate(d, (Vector3 *)s->t, t);
     VecNegL67(t, t);
     return d;
 }
 
 /* A matrix looking along s's third column, y up. */
-Mat67 *MatLookAlong(Mat67 *m, Mat67 *s) {
-    Vec67 up;
-    Vec67 fwd;
-    Vec67 side;
-    Vec67 u;
-    Vec67 t;
-    Vec67 *pu;
+MATRIX *MatLookAlong(MATRIX *m, MATRIX *s) {
+    Vector3 up;
+    Vector3 fwd;
+    Vector3 side;
+    Vector3 u;
+    Vector3 t;
+    Vector3 *pu;
 
     SetVec67(&up, 0, 0x1000, 0);
-    fwd.x = s->m[2][0];
-    fwd.y = s->m[2][1];
-    fwd.z = s->m[2][2];
-    VecCross(&side, &up, &fwd);
+    fwd.vx = s->m[2][0];
+    fwd.vy = s->m[2][1];
+    fwd.vz = s->m[2][2];
+    VecCrossV(&side, &up, &fwd);
     VecNormalize(&side);
     pu = &u;
-    VecCross(&t, &fwd, &side);
-    VecShrTo(pu, &t, 12);
+    VecCrossV(&t, &fwd, &side);
+    VecShrToV(pu, &t, 12);
     VecCopyL67(&up, &u);
-    m->t.z = 0;
-    m->t.y = 0;
-    m->t.x = 0;
-    m->m[0][0] = side.x;
-    m->m[1][0] = side.y;
-    m->m[2][0] = side.z;
-    m->m[0][1] = up.x;
-    m->m[1][1] = up.y;
-    m->m[2][1] = up.z;
-    m->m[0][2] = fwd.x;
-    m->m[1][2] = fwd.y;
-    m->m[2][2] = fwd.z;
+    m->t[2] = 0;
+    m->t[1] = 0;
+    m->t[0] = 0;
+    m->m[0][0] = side.vx;
+    m->m[1][0] = side.vy;
+    m->m[2][0] = side.vz;
+    m->m[0][1] = up.vx;
+    m->m[1][1] = up.vy;
+    m->m[2][1] = up.vz;
+    m->m[0][2] = fwd.vx;
+    m->m[1][2] = fwd.vy;
+    m->m[2][2] = fwd.vz;
     return m;
 }
 
 /* A rotation about y from s's direction (x and z of its third column), its length approximated. */
-Mat67 *MatRotationY(Mat67 *m, Mat67 *s) {
+MATRIX *MatRotationY(MATRIX *m, MATRIX *s) {
     int x = s->m[0][2];
     int z = s->m[2][2];
     int ax = x < 0 ? -x : x;
@@ -849,9 +800,9 @@ Mat67 *MatRotationY(Mat67 *m, Mat67 *s) {
     m->m[0][1] = 0;
     m->m[2][1] = 0;
     m->m[1][2] = 0;
-    m->t.z = 0;
-    m->t.y = 0;
-    m->t.x = 0;
+    m->t[2] = 0;
+    m->t[1] = 0;
+    m->t[0] = 0;
     m->m[1][1] = 0x1000;
     x = x * mx >> 12;
     m->m[2][0] = -x;
@@ -863,15 +814,15 @@ Mat67 *MatRotationY(Mat67 *m, Mat67 *s) {
 }
 
 /* The angles of a rotation matrix. */
-SVec67 *MatAngles(Mat67 *m, SVec67 *r) {
-    r->x = 0x400 - gAcosTable[(0x1000 - m->m[1][2]) >> 1];
-    r->y = ratan2(m->m[0][2], m->m[2][2]);
-    r->z = ratan2(m->m[1][0], m->m[1][1]);
+SVECTOR *MatAngles(MATRIX *m, SVECTOR *r) {
+    r->vx = 0x400 - gAcosTable[(0x1000 - m->m[1][2]) >> 1];
+    r->vy = ratan2(m->m[0][2], m->m[2][2]);
+    r->vz = ratan2(m->m[1][0], m->m[1][1]);
     return r;
 }
 
 /* The angles of a rotation matrix, the other way (through the cosine of y). */
-SVec67 *func_800984A0(Mat67 *m, SVec67 *r) {
+SVECTOR *func_800984A0(MATRIX *m, SVECTOR *r) {
     int a = m->m[0][2];
     int c = MathSqrt(0x1000000 - a * a);
     int y;
@@ -880,18 +831,18 @@ SVec67 *func_800984A0(Mat67 *m, SVec67 *r) {
     if (c > 0) {
         int w;
 
-        r->y = ratan2(a, c);
+        r->vy = ratan2(a, c);
         w = (m->m[2][2] << 12) / c;
-        r->x = ratan2(-(m->m[1][2] << 12) / c, w);
+        r->vx = ratan2(-(m->m[1][2] << 12) / c, w);
         x = (m->m[0][0] << 12) / c;
         y = -(m->m[0][1] << 12) / c;
     } else {
-        r->y = a >= 0 ? 0x400 : -0x400;
-        r->x = 0;
+        r->vy = a >= 0 ? 0x400 : -0x400;
+        r->vx = 0;
         x = m->m[1][1];
         y = m->m[1][0];
     }
-    r->z = ratan2(y, x);
+    r->vz = ratan2(y, x);
     return r;
 }
 
@@ -917,7 +868,7 @@ SVec67 *func_800984A0(Mat67 *m, SVec67 *r) {
 
 /* The GTE's rotation matrix times n, into out: n's columns through IR, V0 and
  * V1 in turn, the products' columns packed back into rows. Returns out. */
-static inline Mat67 *MulRotM67(Mat67 *n, Mat67 *out) {
+static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
     int *s = (int *)n;
     int *d = (int *)out;
     int x, y, z, u, p, q;
@@ -957,7 +908,7 @@ static inline Mat67 *MulRotM67(Mat67 *n, Mat67 *out) {
 }
 
 /* The GTE's rotation matrix times n. */
-Mat67 *MatMulGte(Mat67 *n, Mat67 *out) {
+MATRIX *MatMulGte(MATRIX *n, MATRIX *out) {
     return MulRotM67(n, out);
 }
 
@@ -974,7 +925,7 @@ Mat67 *MatMulGte(Mat67 *n, Mat67 *out) {
 /* m times n (m set as the GTE's rotation matrix): MulRotM67's steps, written
  * out. The matrix goes through $v1 and $a2 (GTE_SET_ROT_R picked $a3);
  * through MulRotM67, two of n's words swap $t0 and $t1. */
-Mat67 *MatMul(Mat67 *m, Mat67 *n, Mat67 *out) {
+MATRIX *MatMul(MATRIX *m, MATRIX *n, MATRIX *out) {
     int *s = (int *)n;
     int *d = (int *)out;
     int *e;
@@ -1019,10 +970,10 @@ Mat67 *MatMul(Mat67 *m, Mat67 *n, Mat67 *out) {
 /* A vector through the rotation matrix at full precision: each component's
  * top bits (x >> 15, the sign kept apart) through IR unshifted, its low 15
  * bits through V0, then the two added. Returns out. */
-static inline Vec67 *MulRot67(Vec67 *v, Vec67 *out) {
-    int x = v->x;
-    int y = v->y;
-    int z = v->z;
+static inline Vector3 *MulRot67(Vector3 *v, Vector3 *out) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
     int hx, hy, hz;
 
     if (x < 0) {
@@ -1068,56 +1019,56 @@ static inline Vec67 *MulRot67(Vec67 *v, Vec67 *out) {
     x += hx;
     y += hy;
     z += hz;
-    out->x = x;
-    out->y = y;
-    out->z = z;
+    out->vx = x;
+    out->vy = y;
+    out->vz = z;
     return out;
 }
 
 /* v through m's rotation (the GTE's rotation matrix set from it). */
-Vec67 *VecRotate(Mat67 *m, Vec67 *v, Vec67 *out) {
+Vector3 *VecRotate(MATRIX *m, Vector3 *v, Vector3 *out) {
     GTE_SET_ROT_R(m);
     return MulRot67(v, out);
 }
 
 /* v through the GTE's rotation matrix. */
-Vec67 *VecRotateGte(Vec67 *v, Vec67 *out) {
+Vector3 *VecRotateGte(Vector3 *v, Vector3 *out) {
     return MulRot67(v, out);
 }
 
 /* v scaled by the sine of a, the cosine in the fourth short. */
-SVec67 *func_80098968(SVec67 *d, Vec67 *v, int a) {
+SVECTOR *func_80098968(SVECTOR *d, Vector3 *v, int a) {
     int sn = gSinCosTable[(a >> 1) & 0xFFF].s;
 
-    d->x = v->x * sn >> 12;
-    d->y = v->y * sn >> 12;
-    d->z = v->z * sn >> 12;
+    d->vx = v->vx * sn >> 12;
+    d->vy = v->vy * sn >> 12;
+    d->vz = v->vz * sn >> 12;
     d->pad = gSinCosTable[(a >> 1) & 0xFFF].c;
     return d;
 }
 
 /* Vector v turned by quaternion q into o (o's old value used for its dot
  * product with q's axis), in 4.12. */
-void QuatRotate(Quat67 *q, Vec67 *o, Vec67 *v) {
+void QuatRotate(Quaternion *q, Vector3 *o, Vector3 *v) {
     int s = (q->w * q->w - q->x * q->x - q->y * q->y - q->z * q->z) << 4 >> 16;
-    int d = (q->x * o->x + q->y * o->y + q->z * o->z) << 4 >> 16;
+    int d = (q->x * o->vx + q->y * o->vy + q->z * o->vz) << 4 >> 16;
 
-    o->x = (s * v->x + 2 * (q->x * d) +
-            (((q->w * q->y) >> 11) * v->z - ((q->w * q->z) >> 11) * v->y)) >>
-           12;
-    o->y = (s * v->y + 2 * (q->y * d) +
-            (((q->w * q->z) >> 11) * v->x - ((q->w * q->x) >> 11) * v->z)) >>
-           12;
-    o->z = (s * v->z + 2 * (q->z * d) +
-            (((q->w * q->x) >> 11) * v->y - ((q->w * q->y) >> 11) * v->x)) >>
-           12;
+    o->vx = (s * v->vx + 2 * (q->x * d) +
+             (((q->w * q->y) >> 11) * v->vz - ((q->w * q->z) >> 11) * v->vy)) >>
+            12;
+    o->vy = (s * v->vy + 2 * (q->y * d) +
+             (((q->w * q->z) >> 11) * v->vx - ((q->w * q->x) >> 11) * v->vz)) >>
+            12;
+    o->vz = (s * v->vz + 2 * (q->z * d) +
+             (((q->w * q->x) >> 11) * v->vy - ((q->w * q->y) >> 11) * v->vx)) >>
+            12;
 }
 
 #ifdef NON_MATCHING
 // Registers and the stores' order (the same products and sums): 30 off
 // aligned, from 46 (greedy tools/sweep.py passes: four swaps and three dos)
 /* A rotation matrix from a quaternion. */
-void QuatMatrix(Quat67 *q, Mat67 *m) {
+void QuatMatrix(Quaternion *q, MATRIX *m) {
     int y = q->y;
     int z = q->z;
     int x = q->x;
@@ -1133,12 +1084,12 @@ void QuatMatrix(Quat67 *q, Mat67 *m) {
     int wx;
 
     do {
-        m->t.x = 0;
+        m->t[0] = 0;
     } while (0);
     do {
-        m->t.y = 0;
+        m->t[1] = 0;
     } while (0);
-    m->t.z = 0;
+    m->t[2] = 0;
     wx = w * x;
     yz = y * z;
     m->m[1][0] = (xy + wz) >> 11;
@@ -1192,45 +1143,45 @@ int Rand(int i) {
 }
 
 /* a = the smaller of a and b, by component. */
-void VecMin(Vec67 *a, Vec67 *b) {
-    a->x = MIN67(a->x, b->x);
-    a->y = MIN67(a->y, b->y);
-    a->z = MIN67(a->z, b->z);
+void VecMin(Vector3 *a, Vector3 *b) {
+    a->vx = MIN67(a->vx, b->vx);
+    a->vy = MIN67(a->vy, b->vy);
+    a->vz = MIN67(a->vz, b->vz);
 }
 
 /* a = the larger of a and b, by component. */
-void VecMax(Vec67 *a, Vec67 *b) {
-    a->x = MAX67(a->x, b->x);
-    a->y = MAX67(a->y, b->y);
-    a->z = MAX67(a->z, b->z);
+void VecMax(Vector3 *a, Vector3 *b) {
+    a->vx = MAX67(a->vx, b->vx);
+    a->vy = MAX67(a->vy, b->vy);
+    a->vz = MAX67(a->vz, b->vz);
 }
 
 /* v scaled to a length of 4096. */
-void VecNormalize(Vec67 *v) {
+void VecNormalize(Vector3 *v) {
     int len = VecLength(v);
 
     if (len) {
         int l = (u32)len >> 12;
         int r;
 
-        if (0x3FFFF >= ABS67(v->x)) {
-            r = (v->x << 12) / len;
+        if (0x3FFFF >= ABS67(v->vx)) {
+            r = (v->vx << 12) / len;
         } else {
-            r = v->x / l;
+            r = v->vx / l;
         }
-        v->x = r;
-        if (0x3FFFF >= ABS67(v->y)) {
-            r = (v->y << 12) / len;
+        v->vx = r;
+        if (0x3FFFF >= ABS67(v->vy)) {
+            r = (v->vy << 12) / len;
         } else {
-            r = v->y / l;
+            r = v->vy / l;
         }
-        v->y = r;
-        if (0x3FFFF >= ABS67(v->z)) {
-            r = (v->z << 12) / len;
+        v->vy = r;
+        if (0x3FFFF >= ABS67(v->vz)) {
+            r = (v->vz << 12) / len;
         } else {
-            r = v->z / l;
+            r = v->vz / l;
         }
-        v->z = r;
+        v->vz = r;
     }
 }
 
@@ -1242,23 +1193,23 @@ void VecNormalize(Vec67 *v) {
 // function's r, b and a keeps z's copy, and the call's result through a (r =
 // a = ...) keeps x's.
 /* v scaled to a length of 1 << s. */
-void VecSetLength(Vec67 *v, int s) {
+void VecSetLength(Vector3 *v, int s) {
     int len = VecLength(v);
     int lim;
     int t, r, a, b, c;
 
     if (len < 0) {
         len = (u32)len >> 1;
-        r = v->x >> 1;
-        b = v->y >> 1;
-        a = v->z >> 1;
-        v->x = r;
-        v->y = b;
-        v->z = a;
+        r = v->vx >> 1;
+        b = v->vy >> 1;
+        a = v->vz >> 1;
+        v->vx = r;
+        v->vy = b;
+        v->vz = a;
     }
     if (len) {
         lim = 1 << (30 - s);
-        a = v->x;
+        a = v->vx;
         t = a;
         a = ABS67(t);
         if (a < lim) {
@@ -1266,8 +1217,8 @@ void VecSetLength(Vec67 *v, int s) {
         } else {
             r = a = MathShlDiv(t, s, len);
         }
-        b = v->y;
-        v->x = r;
+        b = v->vy;
+        v->vx = r;
         t = b;
         b = ABS67(t);
         if (b < lim) {
@@ -1275,8 +1226,8 @@ void VecSetLength(Vec67 *v, int s) {
         } else {
             r = a = MathShlDiv(t, s, len);
         }
-        c = v->z;
-        v->y = r;
+        c = v->vz;
+        v->vy = r;
         t = c;
         c = ABS67(t);
         if (c < lim) {
@@ -1284,6 +1235,6 @@ void VecSetLength(Vec67 *v, int s) {
         } else {
             r = a = MathShlDiv(t, s, len);
         }
-        v->z = r;
+        v->vz = r;
     }
 }

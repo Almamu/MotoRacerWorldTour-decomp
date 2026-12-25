@@ -171,7 +171,7 @@ The permuter's first find (score 100 to 80) was `VecSubTo` declared
 `void`; `tools/sweep.py ret` then found `VecDivTo` the same (16 off
 to 4), and the last vector copy (`d = e`'s registers) went with
 `VecSubTo` called as `void` (an asm-labelled alias,
-`func_800998D0_void`, as chunk_12b's). Both return their destination
+`VecSubToV`, as chunk_12b's). Both return their destination
 (chunk_68); this file's original saw them returning nothing.
 
 ## Group 1h: `func_80026364` and `func_80026FA0` match

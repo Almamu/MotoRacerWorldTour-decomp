@@ -3,6 +3,7 @@
 #include "langimg/motor.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-12-langimg-chunk11.md). */
@@ -19,7 +20,6 @@ int func_80027098(Bike *b);
 int func_800270FC(Bike *b);
 void func_800271E0(Bike *b);
 void func_80027614(Bike *b);
-Vector3 *VecShr(Vector3 *v, int shift); // v >> shift
 void func_80023004(Vector3 *v, Vector3 n);
 void func_80023140(Vector3 *v, int len, int shift);
 void func_80027A90(Bike *b);
@@ -30,8 +30,6 @@ extern char D_800C4D30[];
 extern int D_800D4798_la __asm__(
     "D_800D4798"); // the text shown, declared small: its address built at each use
 int func_800A5DBC(char *buf, int t, int f);
-Vector3 *VecSubTo(Vector3 *dst, Vector3 *a, Vector3 *b); /* a - b */
-int VecLength64(Vector3 *v);
 void func_80054744(Game *g, char *s, int t, int i, int a, int c, int d);
 char *strcpy(char *d, const char *s);
 void func_800283D0(Bike *b, int x, int y);
@@ -43,10 +41,6 @@ void func_800271D0(Bike *b);
 int func_80026720(Bike *b);
 void func_8002726C(Bike *b, short *ratio);
 void func_8002309C(Vector3 *v, Vector3 n);
-Vector3 *VecShl(Vector3 *v, int shift);             // v << shift
-void VecSetLength(Vector3 *v, int shift);           // normalized
-int VecDotShift(Vector3 *a, Vector3 *b, int shift); // a dot product
-long *VecAdd(long *v, long *w);                     // v += w
 int sprintf(char *s, const char *f, ...);
 }
 
@@ -665,7 +659,7 @@ void func_800283D0(Bike *b, int x, int y) {
                 VecShl(&u, 14);
                 func_8002309C(&n, u);
                 func_80023140(&n, b->m_2C0, 26);
-                VecAdd((long *)&b->m_2F4, (long *)&n);
+                VecAdd(&b->m_2F4, &n);
             }
         }
         int d = 0;
@@ -812,7 +806,7 @@ void func_80029248(Bike *b, int x, int y) {
         b->m_2C0 = g = MULSHIFT(f, 0x1000 - r, 12);
         func_80023140(&dir, g, 12);
     }
-    VecAdd(&b->m_2F4.vx, &dir.vx);
+    VecAdd(&b->m_2F4, &dir);
 }
 
 /* Drag: the speed squared times the motor's drag (5/3 of it in a mode),

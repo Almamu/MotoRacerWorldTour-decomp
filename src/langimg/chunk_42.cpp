@@ -160,7 +160,7 @@ void func_800650F8(Model42 *o, int *out, Tab42 *t);
 void func_80068038(Model42 *m, int len);
 void VecNormalize(Vec42 *v);
 // VecDivTo returns its destination, but this file's callers ignore it
-void func_8009975C_v42(Vec42 *d, Vec42 *s, int k) __asm__("VecDivTo");
+void VecDivToV(Vec42 *d, Vec42 *s, int k) __asm__("VecDivTo");
 Vec42 *VecMulToK(Vec42 *d, int k, Vec42 *s);
 
 extern int D_800CB42C;
@@ -276,7 +276,7 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
                     a = m->m_27C;
                     VecNormalize(pa);
                     VecMulToK(pb, m->m_278, pa);
-                    func_8009975C_v42(pc, pb, 0x1000);
+                    VecDivToV(pc, pb, 0x1000);
                     VecCopyL42(&m->m_27C, &c);
                 } else if (!m->m_308) {
                     int k;
@@ -679,7 +679,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                 // &b's pointer first: its hoisted register is set before &c's, as the original
                 Vec42 *pb = &b;
 
-                func_8009975C_v42(&c, &m->m_360, 0x10);
+                VecDivToV(&c, &m->m_360, 0x10);
                 VecMulTo(pb, &c, m->m_35C);
                 VecAdd(&a, pb);
                 VecSetLength(&a, 12);
@@ -865,7 +865,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                 k = VecDotShift(&b, &m->m_27C, 12);
                 VecSetLength(&b, 12);
                 VecMulToK(&d, k, &b);
-                func_8009975C_v42(&c, &d, 0x1000);
+                VecDivToV(&c, &d, 0x1000);
                 VecSubTo(&d, &m->m_27C, &c);
                 if (m->m_58) {
                     DECAY42(k, 0x5C2);
@@ -875,7 +875,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                 // &e in a register set before the call: the original's addiu in its delay slot
                 pe = &e;
                 VecMulToK(&w, k, &b);
-                func_8009975C_v42(pe, &w, 0x1000);
+                VecDivToV(pe, &w, 0x1000);
                 VecCopyL42(&c, &e);
                 if (abs(k) < 0x1000) {
                     m->m_308 = 0;
@@ -888,14 +888,14 @@ void func_800663AC(Model42 *m, Game42 *g) {
                 VecAddTo(&f, &s, &m->m_2E4);
                 VecSetLength(&f, 12);
                 VecMulToK(&o, m->m_278, &f);
-                func_8009975C_v42(&s, &o, 0x1000);
+                VecDivToV(&s, &o, 0x1000);
                 VecCopyL42(&e, &s);
                 VecCopyL42(&m->m_27C, &e);
             } else if (m->m_158 && !m->m_358) {
                 Vec42 *pb = &b;
 
                 VecMulTo(&c, &m->m_2E4, m->m_278 >> 2);
-                func_8009975C_v42(pb, &c, 0x400);
+                VecDivToV(pb, &c, 0x400);
                 VecCopyL42(&m->m_27C, &b);
             } else if (m->m_34C) {
                 if (!(m->m_494 & 0x40)) {
@@ -905,7 +905,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                     VecSubTo(&b, &m->m_64, &m->m_78);
                     VecNormalize(&b);
                     VecMulTo(&d, &b, m->m_278 >> 2);
-                    func_8009975C_v42(pc, &d, 0x400);
+                    VecDivToV(pc, &d, 0x400);
                     VecCopyL42(&m->m_288, &c);
                     m->m_27C.x = m->m_288.x;
                     m->m_27C.z = m->m_288.z;
@@ -951,7 +951,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                     Vec42 e;
 
                     VecAddTo(&e, &m->m_2F0, &m->m_2E4);
-                    func_8009975C_v42(pd, &e, 2);
+                    VecDivToV(pd, &e, 2);
                 }
                 VecCrossFix(&c, &m->m_2E4, &b);
                 VecNormalize(&c);

@@ -110,11 +110,11 @@ static inline void RotXYZ02b(Cobjet *o, SVECTOR *rot) {
     RotZ02b(&mz, &a, rot->vz);
     m = o->m_matp;
     MatMul(&my, &mx, &tmp);
-    VecRotateGte(mx.t, tmp.t);
-    VecAdd(MatTrans02b(&tmp), my.t);
+    VecRotateGte((Vector3 *)mx.t, (Vector3 *)tmp.t);
+    VecAdd((Vector3 *)(MatTrans02b(&tmp)), (Vector3 *)my.t);
     MatMul(&tmp, &mz, &res);
-    VecRotateGte(mz.t, res.t);
-    VecAdd(res.t, MatTrans02b(&tmp));
+    VecRotateGte((Vector3 *)mz.t, (Vector3 *)res.t);
+    VecAdd((Vector3 *)res.t, (Vector3 *)(MatTrans02b(&tmp)));
     *m = res;
 }
 
@@ -154,11 +154,11 @@ static inline void RotXZY02b(Cobjet *o, SVECTOR *rot) {
     RotZ02b(&mz, &a, rot->vz);
     m = o->m_matp;
     MatMul(&mz, &mx, &tmp);
-    VecRotateGte(mx.t, tmp.t);
-    VecAdd(MatTrans02b(&tmp), mz.t);
+    VecRotateGte((Vector3 *)mx.t, (Vector3 *)tmp.t);
+    VecAdd((Vector3 *)(MatTrans02b(&tmp)), (Vector3 *)mz.t);
     MatMul(&tmp, &my, &res);
-    VecRotateGte(my.t, res.t);
-    VecAdd(res.t, MatTrans02b(&tmp));
+    VecRotateGte((Vector3 *)my.t, (Vector3 *)res.t);
+    VecAdd((Vector3 *)res.t, (Vector3 *)(MatTrans02b(&tmp)));
     *m = res;
 }
 
@@ -197,11 +197,11 @@ static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, MATRIX *mx) {
     RotZ02b(&mz, &a, rot->vz);
     m = o->m_matp;
     MatMul(&my, &mz, &tmp);
-    VecRotateGte(mz.t, tmp.t);
-    VecAdd(MatTrans02b(&tmp), my.t);
+    VecRotateGte((Vector3 *)mz.t, (Vector3 *)tmp.t);
+    VecAdd((Vector3 *)(MatTrans02b(&tmp)), (Vector3 *)my.t);
     MatMul(&tmp, mx, &res);
-    VecRotateGte(mx->t, res.t);
-    VecAdd(res.t, MatTrans02b(&tmp));
+    VecRotateGte((Vector3 *)mx->t, (Vector3 *)res.t);
+    VecAdd((Vector3 *)res.t, (Vector3 *)(MatTrans02b(&tmp)));
     *m = res;
 }
 

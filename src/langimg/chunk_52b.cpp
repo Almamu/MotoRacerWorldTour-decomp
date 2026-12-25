@@ -172,7 +172,7 @@ void func_8007A198(int *model, MATRIX *m) {
         t[1] = y;
         t[2] = z;
     }
-    VecRotateGte(t, rp->t);
+    VecRotateGte((Vector3 *)t, (Vector3 *)rp->t);
     SET_LIGHT_V2(view);
     SET_ROT_V(rp);
     {

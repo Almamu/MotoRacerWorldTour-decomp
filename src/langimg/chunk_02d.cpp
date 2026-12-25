@@ -2,6 +2,10 @@
 #include "langimg/cobjet.h"
 #include "gte.h"
 
+// Codegen: these match only declared void (their results unused;
+// vecmath.h returns the vector)
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
+
 /* chunk_02b from func_80016914 on, built like it without chunk_02c's split
  * addresses (docs/matching/issue-3-langimg-chunk02.md). */
 
@@ -167,7 +171,7 @@ void func_80016C3C(CobjetModel *o, MATRIX *m) {
             d[2] = z;
         }
     }
-    VecRotateGte(d, rot.t);
+    VecRotateGte((Vector3 *)d, (Vector3 *)rot.t);
     l = gCamera->m_lens;
     {
         int num = l->m_1C << 16;
@@ -218,8 +222,8 @@ static inline void CompMatrixTo02b(MATRIX *m0, MATRIX *m1, MATRIX *out) {
     MATRIX tmp;
 
     MatMul(m0, m1, &tmp);
-    VecRotateGte(m1->t, tmp.t);
-    VecAdd(tmp.t, m0->t);
+    VecRotateGte((Vector3 *)m1->t, (Vector3 *)tmp.t);
+    VecAdd((Vector3 *)tmp.t, (Vector3 *)m0->t);
     *out = tmp;
 }
 
@@ -250,9 +254,9 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
     Camera *c = gCamera;
     Vector3 v;
 
-    VecRotate(&c->m_20, o->m_matp->t, (long *)&v);
-    VecAdd((long *)&v, c->m_20.t);
-    VecAddTo(pos, &gCamera->m_pos, &v);
+    VecRotate(&c->m_20, (Vector3 *)o->m_matp->t, &v);
+    VecAdd(&v, (Vector3 *)c->m_20.t);
+    VecAddToV(pos, &gCamera->m_pos, &v);
 }
 
 /* The translation copies field by field through locals (TSet02d, VSet02d),
@@ -398,7 +402,7 @@ int func_80016E34(CobjetModel *o, MATRIX *parent, int hidden) {
 
                     if (child->m_40 && (g = child->m_40->m_next) && g->m_matp) {
                         pos = child->m_pos;
-                        VecAddTo(&v, &o->m_68, &pos);
+                        VecAddToV(&v, &o->m_68, &pos);
                         TSet02d(g->m_matp, &v);
                     }
                     pos = *(Vector3 *)child->m_matp->t;
