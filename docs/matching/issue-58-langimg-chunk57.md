@@ -661,3 +661,27 @@ each kept swap checked to keep the meaning):
   computed the default `y0 - (w >> 1)` before the side's tests; the
   default first in either arm or both (`y = y0 - (w >> 1); if (side &
   0x100) ... else if ...`) is 165 to 166. Nothing kept.
+
+## Group 5af: siblings
+
+- `func_8008388C` (23 aligned): the sibling is `func_800831BC` (already
+  ported). The original's else arm stores 0x08 through the row, 0x04
+  through a copy of it, 0x1C through a copy of that copy and 0x18
+  through a second copy, which looks like nested inline helpers; an
+  inline for 0x04 then 0x1C (with or without 0x18), or the four stores
+  in field order (0x08, 0x04, 0x18, 0x1C), all lose the copies (108 to
+  109 built, 27 to 44 aligned).
+- `func_80084720` (78 aligned): no matched sibling (`func_800826BC`,
+  its other half, is parked in chunk_56). The original's racer loop
+  steps three pointers (+0, +0x10 also used for +0x38 and +0x43, +0x14);
+  reading any of the fields through `f->m_2E8[i]` instead of `r` (all 63
+  mixes) is unchanged or worse (CSE merges them), and a pointer loop
+  (`r--` in chunk_33's style) is 137 to 156.
+- `func_80084E1C` (164 aligned): the original's markers loop uses three
+  bases (`D_800CBD68`, `+8`, `+0xC`, with `m_04` at -8 off the last), the
+  shape of `D_800CBD68[k].field` indexing; written that way (fields
+  through `D_800CBD68[k]` or `m = &D_800CBD68[k]`) GCC makes four bases
+  and spills more: 204 to 216.
+- `func_80083618` (16 aligned): no new sibling; its image call, font
+  setup and packets are already in the shapes chunk_51 and the other
+  chunk_57 text functions use.

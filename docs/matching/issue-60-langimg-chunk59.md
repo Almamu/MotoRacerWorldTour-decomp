@@ -234,3 +234,9 @@ globals.
   or a fresh one; zero to two `do { } while (0)`; 150 variants at `-j1`)
   found nothing below 2. The quotient in `k`'s own variable, the
   original's register, is 28 off.
+
+## Group 5af: siblings
+
+- `func_80087EB0` (172 aligned): no sibling. Its setters
+  (`func_80095860` and the rest) are only called here; chunk_66 defines
+  them.

@@ -396,3 +396,8 @@ and `free` declarations went (`psyq.h` has them).
   Left: the mask (-16) takes `$fp` and `&r` is spilled to the stack,
   where the original gives `&r` `$s5` (a copy of `$a0`) and the mask
   `$t2`, saved and restored around the two calls.
+- `func_80085C28` (101) and `func_800865B4` (84): no new sibling.
+  `func_80085C28`'s draw areas are already chunk_52's `func_800798FC`'s;
+  `func_800865B4`'s points loop (`rtv0tr` into the scratchpad) and flat
+  faces have no matched counterpart (chunk_66's `GTE_RTV0TR66` user and
+  chunk_50's face-flag readers do other work).
