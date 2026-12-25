@@ -112,7 +112,7 @@ void func_80031500(CobjetMotoHumain *b) {
         int k = 0x1000;
 
         if (b->m_58 != 1) {
-            if (b->m_149) {
+            if (b->m_throttleHeld) {
                 if (b->m_58 != 0 && S8(b->m_4D8)) {
                     k = dot / 2;
                 } else {
@@ -654,7 +654,7 @@ int func_80032A14(CobjetMotoHumain *b) {
         if (mo->m_onGround) {
             if (b->m_speed > 0x400 && b->m_2DF && abs(b->m_lean) >= 0x334) {
                 b->m_4D8 = 1;
-            } else if (!(mo->m_00 & 0x80) || !b->m_149) {
+            } else if (!(mo->m_00 & 0x80) || !b->m_throttleHeld) {
                 if (S8(b->m_4D8)) {
                     b->m_4D8 = 0;
                 }

@@ -63,7 +63,7 @@ struct CobjetMotoHumain {
     u8 m_5E;
     u8 m_5F;
     u8 m_60;
-    u8 m_61;
+    s8 m_61; // put back on the track (chunk_38)
     u8 m_pad62[0x2];
     Vector3 m_pos;
     short m_rx;
@@ -106,7 +106,7 @@ struct CobjetMotoHumain {
     u8 m_pad138[0xC];
     int m_144;
     u8 m_148;
-    s8 m_149; // on the ground
+    s8 m_throttleHeld; // the throttle held, without the brake (chunk_11)
     s8 m_braking;
     u8 m_pad14B[0x1];
     s8 m_14C;
@@ -116,8 +116,10 @@ struct CobjetMotoHumain {
     int m_154;
     u8 m_pad158[0x5C];
     RacePos m_1B4; // its place on the track
-    u8 m_pad220[0xC];
-    Frame *m_22C;
+    Frame *m_220;  // where its body is (chunk_38)
+    Frame *m_224;
+    Frame *m_228;
+    Frame *m_22C; // where its wheels are
     Frame *m_230;
     Vector3 m_frontWheel;
     Vector3 m_rearWheel;

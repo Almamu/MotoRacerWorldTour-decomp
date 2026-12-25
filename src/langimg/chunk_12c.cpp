@@ -339,7 +339,7 @@ void MotoGroundForce(CobjetMotoHumain *b) {
     }
     flat = 0;
     s = -n.vy;
-    if (gRace->m_race->m_10->m_state == 6 && b->m_149) {
+    if (gRace->m_race->m_10->m_state == 6 && b->m_throttleHeld) {
         s += 0x1000;
         s <<= 2;
         s = Clamp1(s) - 0x1000;

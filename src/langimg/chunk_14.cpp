@@ -278,7 +278,7 @@ void func_8002D870(CobjetMotoHumain *b, int a1, int a2) {
                             b->m_42A = b->m_42A < 0 ? 0 : b->m_42A > 0x800 ? 0x800 : b->m_42A;
                         }
                     } else if (b->m_pitch > 0 || b->m_frontGroundY < b->m_rearGroundY) {
-                        if (b->m_149 && b->m_430 > 200) {
+                        if (b->m_throttleHeld && b->m_430 > 200) {
                             b->m_42A = -abs(b->m_pitch);
                             b->m_42A = b->m_42A < -0x1000 ? -0x1000 : b->m_42A > 0 ? 0 : b->m_42A;
                         }
