@@ -83,7 +83,7 @@ struct RaceEntry {
     s8 m_41;          // its place
     s8 m_42;          // the next gate
     s8 m_43;          // its index in the race
-    u8 m_44;
+    s8 m_44;          // its player's index (chunk_42)
     s8 m_45;
     u8 m_46[0x13F];
     s8 m_185;

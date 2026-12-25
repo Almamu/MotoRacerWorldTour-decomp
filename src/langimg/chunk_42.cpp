@@ -13,25 +13,17 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
  * (docs/matching/issue-43-langimg-chunk42.md). */
 
 extern "C" {
-// A bike (chunk_09's CobjetMotoHumain)
+// An entry's bike, as chunk_42 reads it (race.h's RaceEntry::m_bike is its base, RaceEntryX)
+#define BIKE42(e) ((Model42 *)(e)->m_bike)
 struct Model42;
-struct Owner42 {
-    u32 m_00; // its kind in bits 1-5
-    u8 m_04[0x2C];
-    struct Model42 *m_30;
-    u8 m_34[0x10];
-    s8 m_44; // its player's index
-    u8 m_45[0x142];
-    s8 m_187;
-};
 // A link to another bike (chunk_43's Link43)
 struct Link42 {
-    Owner42 *m_00;
+    RaceEntry *m_00;
 };
 // A bike's model (chunk_43's Model43)
 struct Model42 {
     u8 m_00[0x54];
-    struct Owner42 *m_54;
+    RaceEntry *m_54;
     s8 m_58;
     u8 m_59[0xB];
     Vector3 m_64;
@@ -154,7 +146,7 @@ struct Tab42 {
     u8 m_00[0x34];
     int m_34;
     u8 m_38[0x3C];
-    Owner42 *m_74;
+    RaceEntry *m_74;
     u8 m_78[0x4];
     int m_7C;
 };
@@ -203,7 +195,7 @@ static inline void VecZero42(Vector3 *v) {
 void func_800653F4(Model42 *m, int mask, Tab42 *t) {
     Vector3 a, c, b;
     int two = 2;
-    Owner42 *own = m->m_54;
+    RaceEntry *own = m->m_54;
     Vector3 *pa = &a, *pc = &c, *pb = &b;
 
     do {
@@ -233,7 +225,7 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
                     s2 += (v - s2) * m->m_1DC >> 12;
                 }
                 if (m->m_494 & 0x200) {
-                    int l = t->m_74->m_30->m_10C;
+                    int l = BIKE42(t->m_74)->m_10C;
                     int k = D_800CB42C >> 2;
 
                     if (s1 < l) {
@@ -337,8 +329,8 @@ void func_800653F4(Model42 *m, int mask, Tab42 *t) {
                 }
             }
         }
-        m = m->m_1B4.m_00->m_30;
-    } while (KIND42(m->m_54->m_00) == two && own != m->m_54);
+        m = BIKE42(m->m_1B4.m_00);
+    } while (KIND42(m->m_54->m_flags) == two && own != m->m_54);
 }
 
 extern "C" {
@@ -386,7 +378,7 @@ void func_80065954(Model42 *m, Game42 *g);
 int VecAddI(Vector3 *v, Vector3 *a) __asm__("VecAdd");
 void func_80065954(Model42 *m, Game42 *g) {
     Vector3 a, b, c, d, e, f;
-    Owner42 *own = m->m_54;
+    RaceEntry *own = m->m_54;
     int big = 0x1388000;
     Vector3 *pd = &d;
     Vector3 *pa = &a, *pc = &c, *pb = &b, *pf = &f, *pe = &e;
@@ -547,8 +539,8 @@ void func_80065954(Model42 *m, Game42 *g) {
             VecCopyL42(&m->m_78, &m->m_64);
             VecAddI(&m->m_64, &a);
         }
-        m = m->m_1B4.m_00->m_30;
-    } while (KIND42(m->m_54->m_00) == 2 && own != m->m_54);
+        m = BIKE42(m->m_1B4.m_00);
+    } while (KIND42(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_42", func_80065954);
@@ -617,7 +609,7 @@ static inline void MulT42(MATRIX *a, MATRIX *r, MATRIX *out) {
  * floor when in the air), its velocity from its speed, and its matrix rebuilt from the direction
  * and its lean. */
 void func_800663AC(Model42 *m, Game42 *g) {
-    Owner42 *own = m->m_54;
+    RaceEntry *own = m->m_54;
 
     do {
         Track *t = g->m_3EC;
@@ -937,8 +929,8 @@ void func_800663AC(Model42 *m, Game42 *g) {
                 }
             }
         }
-        m = m->m_1B4.m_00->m_30;
-    } while (KIND42(m->m_54->m_00) == 2 && own != m->m_54);
+        m = BIKE42(m->m_1B4.m_00);
+    } while (KIND42(m->m_54->m_flags) == 2 && own != m->m_54);
 }
 
 void func_800671EC(Model42 *m) {
