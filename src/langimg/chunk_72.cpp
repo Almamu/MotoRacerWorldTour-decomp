@@ -3,6 +3,7 @@
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
+#include "langimg/loading.h"
 
 /* The memory cards (docs/matching/issue-73-langimg-chunk72.md) */
 
@@ -105,7 +106,6 @@ extern char *D_800CC030[];
 extern char *
     D_800CBE84; // declared small: maspsx loads it with its own lui at each use (not one of this file's small globals)
 
-int func_800A1C10(int a);
 void func_800A1B54(void);
 extern int D_800D4790[];
 void func_800A0C58(void *p);
@@ -130,14 +130,11 @@ struct Buf72 {
     int m_04;
     int m_08;
 };
-extern char D_800C9F1C[]; // the default picture's name
 Buf72 *func_80086E68(Buf72 *b);
 void func_80086E7C(Buf72 *b, int f);
 void func_80086F14(Buf72 *b, void *p, int n);
 int func_80087468(Buf72 *b, void *img, int c, int d, int e, int f);
 void func_80015678(void (*f)(void));
-void func_800A1654(void);
-void func_800A17EC(int x, char *name);
 // A three-point Gouraud line (LINE_G3) as words
 struct Line72 {
     u32 m_tag;
@@ -148,8 +145,6 @@ struct Line72 {
     u32 m_c2;
     u32 m_xy2;
 };
-extern int D_800C9F14;          // the spinner's size, 0 to 5
-extern int D_800C9F18;          // its step
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *func_800B5730(void *p, int size);
@@ -165,7 +160,6 @@ void func_800450C0(char *s, int a);
 int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 extern s8 D_800C9D3C;
 extern char D_800CABC0[];
-int func_800A195C(void);
 
 void func_800A1228(Card72 *c);
 void func_800A1248(Card72 *c);
@@ -405,7 +399,7 @@ void func_800A164C(int *p) {
 
 /* The loading spinner: 32 lines out from (460, 425), their length
  * swinging between 11 and 16. */
-void func_800A1654(void) {
+void LoadingSpinnerDraw(void) {
     Line72 p;
     Line72 *l = &p;
     int a, r;
@@ -415,7 +409,7 @@ void func_800A1654(void) {
     l->m_c1 = 0x7F;
     l->m_c2 = 0x7F;
     l->m_xy0 = 0x01A901CC;
-    r = 16 - D_800C9F14;
+    r = 16 - gSpinnerSize;
     for (a = 0; a < 0x1000;) {
         int n;
 
@@ -427,18 +421,18 @@ void func_800A1654(void) {
         DrawPrim(l);
         a = n;
     }
-    D_800C9F14 += D_800C9F18;
-    if (D_800C9F18 > 0) {
-        if (D_800C9F14 >= 5) {
-            D_800C9F18 = -1;
+    gSpinnerSize += gSpinnerStep;
+    if (gSpinnerStep > 0) {
+        if (gSpinnerSize >= 5) {
+            gSpinnerStep = -1;
         }
-    } else if (D_800C9F14 <= 0) {
-        D_800C9F18 = 1;
+    } else if (gSpinnerSize <= 0) {
+        gSpinnerStep = 1;
     }
 }
 
 /* A picture shown full screen: the named one, or the default one. */
-void func_800A17EC(int x, char *name) {
+void ShowPicture(int x, char *name) {
     Buf72 b;
     RECT r;
     void *work;
@@ -456,7 +450,7 @@ void func_800A17EC(int x, char *name) {
             img = 0;
         }
         if (!img) {
-            img = (u8 *)LoadFile(D_800C9F1C, 0, 0);
+            img = (u8 *)LoadFile(gDefaultPicture, 0, 0);
         }
         r.w = 512;
         r.h = 512;
@@ -474,7 +468,7 @@ void func_800A17EC(int x, char *name) {
         if (img) {
             free(img);
         }
-        func_80015678(func_800A1654);
+        func_80015678(LoadingSpinnerDraw);
         if (work) {
             free(work);
         }
@@ -486,7 +480,7 @@ void func_800A17EC(int x, char *name) {
  * display and its primitives' layout. */
 // The cards' state's address is one `la` (D_800D4898_s, declared small), which
 // can't go into func_800A0CC4's delay slot: the 1 kept in $s0 goes there.
-int func_800A195C(void) {
+int GameInit(void) {
     DisplayHolder *g;
     int on = 1;
 
@@ -497,8 +491,8 @@ int func_800A195C(void) {
     func_800AEBF0(0, 2);
     func_800AFB8C(0x16);
     func_800B0258(1);
-    func_800A1C10(0);
-    func_80015678(func_800A1654);
+    CdStart(0);
+    func_80015678(LoadingSpinnerDraw);
     D_800C9D3C = on;
     func_800450C0(D_800CABC0, 1);
     g = DisplayHolderInit((DisplayHolder *)__builtin_new(0x20), -1, -1, 0x200, 0x100, 6);
@@ -553,7 +547,7 @@ int ArchiveEntrySize(Archive *p) {
     return r;
 }
 
-int func_800A1C10(int a) {
+int CdStart(int a) {
     CdInit();
     func_800A7660(0);
     func_80015684(a);

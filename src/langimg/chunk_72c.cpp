@@ -4,6 +4,7 @@
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
 #include "langimg/memcard.h"
+#include "langimg/loading.h"
 
 /* The memory cards, from CardSwOnIoe on: chunk_72 is cut on both sides of
  * CharToSjis (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */
@@ -107,7 +108,6 @@ extern char *D_800CC030[];
 extern char *
     D_800CBE84; // declared small: maspsx loads it with its own lui at each use (not one of this file's small globals)
 
-int func_800A1C10(int a);
 void func_800A1B54(void);
 extern int D_800D4790[];
 void func_800A0C58(void *p);
@@ -132,14 +132,11 @@ struct Buf72 {
     int m_04;
     int m_08;
 };
-extern char D_800C9F1C[]; // the default picture's name
 Buf72 *func_80086E68(Buf72 *b);
 void func_80086E7C(Buf72 *b, int f);
 void func_80086F14(Buf72 *b, void *p, int n);
 int func_80087468(Buf72 *b, void *img, int c, int d, int e, int f);
 void func_80015678(void (*f)(void));
-void func_800A1654(void);
-void func_800A17EC(int x, char *name);
 // A three-point Gouraud line (LINE_G3) as words
 struct Line72 {
     u32 m_tag;
@@ -150,8 +147,6 @@ struct Line72 {
     u32 m_c2;
     u32 m_xy2;
 };
-extern int D_800C9F14;          // the spinner's size, 0 to 5
-extern int D_800C9F18;          // its step
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *func_800B5730(void *p, int size);
@@ -167,7 +162,6 @@ void func_800450C0(char *s, int a);
 int func_80078C78(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 extern s8 D_800C9D3C;
 extern char D_800CABC0[];
-int func_800A195C(void);
 
 void func_800A1228(Card72 *c);
 void func_800A1248(Card72 *c);

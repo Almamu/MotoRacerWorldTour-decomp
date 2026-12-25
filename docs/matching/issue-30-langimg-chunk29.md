@@ -256,7 +256,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ### Second batch
 
-- `func_8004BA04`: 271/58 -> 267/53, `func_800A17EC` (defined `void` in
+- `func_8004BA04`: 271/58 -> 267/53, `ShowPicture` (defined `void` in
   chunk_72) called as returning an `int` through an alias.
 
 ## Group 2l, wave 4
@@ -314,7 +314,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   - The drawing state's vtable entries (`VtE29`, `VtE29a`) return `int`.
     Declared `void`, each of the ten calls had the function pointer and
     the table in each other's registers (48 to 10).
-  - The `func_800A17EC` alias returning `int` is no longer needed.
+  - The `ShowPicture` alias returning `int` is no longer needed.
   - Left: the records' table's `lui` goes into the `bne`'s delay slot
     (the original leaves a `nop` there and reads `D_800D5F38` first; it
     is two instructions longer). And the `-1` of the time's test and the

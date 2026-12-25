@@ -42,8 +42,8 @@ macro.
 | `func_800A1228` to `func_800A12C4` | match | the slots cleared, sorted by their counts (`qsort`) |
 | `func_800A138C` | matches | a slot's index |
 | `func_800A13C0` to `func_800A164C` | match | pointers, positions, the cards' first user |
-| `func_800A1654`, `func_800A17EC` | match | the loading spinner; a picture shown |
-| `func_800A195C` | matches | the game started (group 5, wave 2) |
+| `LoadingSpinnerDraw`, `ShowPicture` | match | the loading spinner; a picture shown |
+| `GameInit` | matches | the game started (group 5, wave 2) |
 | `func_800A1B4C` | matches | |
 | `func_800A1B54` | matches | the sounds' data by id (the data pointer declared small) |
 | `CdReadingBegin` to `CdFindFile` | match | the CD's start, a file searched for twice |
@@ -68,7 +68,7 @@ macro.
 - **A second counter for a second loop.** `func_800A15A0`'s two
   count-down loops matched with a counter each.
 - **A test the other way.** `if (!f()) return -1; return 1;` and the
-  reverse lay their branches out differently (`func_800A1C10`).
+  reverse lay their branches out differently (`CdStart`).
 
 ## Second pass
 
@@ -81,12 +81,12 @@ macro.
 
 ## Group C follow-up
 
-- `func_800A1654`: the loading spinner, 32 three-point lines (`LINE_G3`,
+- `LoadingSpinnerDraw`: the loading spinner, 32 three-point lines (`LINE_G3`,
   written as words) out from (460, 425) through the sine table, their
   length swinging between 11 and 16. The next angle is computed after the
   first point's products, as the original's `addiu`.
-- `func_800A17EC`: a picture shown full screen (the named one, else the
-  default `D_800C9F1C`) through chunk_58's buffer functions. The rectangle
+- `ShowPicture`: a picture shown full screen (the named one, else the
+  default `gDefaultPicture`) through chunk_58's buffer functions. The rectangle
   is set field by field (`w`, `h`, `x`, `y`); `setRECT` is a function in
   this build's headers.
 
@@ -94,7 +94,7 @@ macro.
 
 - `CardEventsOpen` (the card's eight events opened, then enabled) matches,
   with the events' globals indexed `[0]` as `CardEventsClose` has them.
-- `func_800A195C` (the game started: the cards, the GTE, the sound, the
+- `GameInit` (the game started: the cards, the GTE, the sound, the
   spinner, the display and its 49-argument layout call) is parked one
   instruction off: the original sets the 1 it keeps in `$s0` in the delay
   slot of `func_800A0CC4`'s call; GCC puts it in `ResetCallback`'s, which
@@ -149,7 +149,7 @@ macro.
 
 ## Group 5, wave 2
 
-- `func_800A195C` (the game started) matches. The cards' state goes to
+- `GameInit` (the game started) matches. The cards' state goes to
   `func_800A0CC4` as one `la` through a second, small declaration of the
   symbol (`extern int D_800D4898_s asm("D_800D4898");`, passed as `(Card72
   *)&D_800D4898_s`): a macro of two instructions can't go into the call's
@@ -217,7 +217,7 @@ macro.
   off, from 58: what's left is `punct` in `$v1` and `range` in `$a1`, where
   the original has `$a1` and `$a2`), so it's cse's path following that
   takes the digits' jump straight to the range's ending. The flags break
-  three of the chunk's matched functions (`func_800A1654`,
+  three of the chunk's matched functions (`LoadingSpinnerDraw`,
   `CardFileRead`, `CardFileWrite`), and the committed shape gets no closer
   with them (23), so nothing was committed. `range` left uninitialized:
   64 to 66.
@@ -239,7 +239,7 @@ macro.
 - `CharToSjis` matches, in chunk_72b. Compiling chunk_72 with and
   without `-fno-cse-follow-jumps -fno-cse-skip-blocks` (each function's
   words compared, relocated fields and `j`/`jal` targets masked, the parked
-  ones with `-D NON_MATCHING`) changes `func_800A1654`, `CardFileRead` and
+  ones with `-D NON_MATCHING`) changes `LoadingSpinnerDraw`, `CardFileRead` and
   `CardFileWrite` only, none of them next to `CharToSjis`, so the chunk
   is cut on both sides of it (chunk_72c from `CardSwOnIoe`, its strings
   `.rodata` cut with it at 0x800B7B48 and 0x800B7B60). With the flags, two
