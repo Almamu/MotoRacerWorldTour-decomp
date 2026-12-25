@@ -3507,32 +3507,32 @@ dlabel D_800C64B0
     /* B4CE4 800C64D4 E4C00480 */ .word func_8004C0E4
 enddlabel D_800C64B0
 
-nonmatching D_800C64D8
+nonmatching _vt.12CobjetVFonts
 
-dlabel D_800C64D8
+dlabel _vt.12CobjetVFonts
     /* B4CE8 800C64D8 00000000 */ .word 0x00000000
     /* B4CEC 800C64DC 00000000 */ .word 0x00000000
     /* B4CF0 800C64E0 00000000 */ .word 0x00000000
-    /* B4CF4 800C64E4 04C10480 */ .word func_8004C104
-enddlabel D_800C64D8
+    /* B4CF4 800C64E4 04C10480 */ .word _._12CobjetVFonts
+enddlabel _vt.12CobjetVFonts
 
-nonmatching D_800C64E8
+nonmatching _vt.9CobjetHud
 
-dlabel D_800C64E8
+dlabel _vt.9CobjetHud
     /* B4CF8 800C64E8 00000000 */ .word 0x00000000
     /* B4CFC 800C64EC 00000000 */ .word 0x00000000
     /* B4D00 800C64F0 00000000 */ .word 0x00000000
-    /* B4D04 800C64F4 2CC10480 */ .word func_8004C12C
-enddlabel D_800C64E8
+    /* B4D04 800C64F4 2CC10480 */ .word _._9CobjetHud
+enddlabel _vt.9CobjetHud
 
-nonmatching D_800C64F8
+nonmatching _vt.14Cobjet2dVFonts
 
-dlabel D_800C64F8
+dlabel _vt.14Cobjet2dVFonts
     /* B4D08 800C64F8 00000000 */ .word 0x00000000
     /* B4D0C 800C64FC 00000000 */ .word 0x00000000
     /* B4D10 800C6500 00000000 */ .word 0x00000000
-    /* B4D14 800C6504 4CC10480 */ .word func_8004C14C
-enddlabel D_800C64F8
+    /* B4D14 800C6504 4CC10480 */ .word _._14Cobjet2dVFonts
+enddlabel _vt.14Cobjet2dVFonts
 
 nonmatching D_800C6508
 

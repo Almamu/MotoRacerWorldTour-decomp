@@ -446,7 +446,11 @@ struct Pair28 {
 };
 extern char D_800C5F50[], D_800C5F5C[], D_800C5F68[], D_800C5F74[], D_800C5F84[], D_800C5F8C[],
     D_800C5F98[], D_800C5FAC[], D_800C5FC0[], D_800C5FD0[], D_800C5FE0[];
-extern int D_800C87B4, D_800C64E8, D_800C64D8, D_800C64F8;
+extern int D_800C87B4;
+// cobjet.h's vtables (cobjet.h isn't included: this chunk's own declarations clash with it)
+extern int gCobjetVFontsVtable[] __asm__("_vt.12CobjetVFonts");
+extern int gCobjetHudVtable[] __asm__("_vt.9CobjetHud");
+extern int gCobjet2dVFontsVtable[] __asm__("_vt.14Cobjet2dVFonts");
 extern int D_800C5E0C, gSkidMarks, gSceneSounds, D_800C9F30, D_800C89F8, D_800CBDB8, D_800CBD50,
     D_800C89FC, D_800C8A00, D_800C5F28, D_800CAB68;
 char *func_800499DC_3(int i, int x, int f) asm("func_800499DC");
@@ -531,7 +535,7 @@ int func_80049C14(Ld28 *l) {
             Ob50 *p = (Ob50 *)__builtin_new(0x64);
 
             CobjetCtor28(p);
-            p->m_vt = (VtC28 *)&D_800C64E8;
+            p->m_vt = (VtC28 *)gCobjetHudVtable;
             o6 = p;
         }
         o7 = (Ob50 *)CobjetCameraMotionInit(__builtin_new(0x60));
@@ -540,7 +544,7 @@ int func_80049C14(Ld28 *l) {
             Ob50 *p = (Ob50 *)__builtin_new(0x5C);
 
             CobjetCtor28(p);
-            p->m_vt = (VtC28 *)&D_800C64D8;
+            p->m_vt = (VtC28 *)gCobjetVFontsVtable;
             *(int *)&p->m_00[0x54] = 0;
             *(int *)&p->m_00[0x58] = 0;
             o9 = p;
@@ -549,7 +553,7 @@ int func_80049C14(Ld28 *l) {
             Ob08 *p = (Ob08 *)__builtin_new(0x14);
 
             CNameCtor28(p);
-            p->m_vt = (VtC28 *)&D_800C64F8;
+            p->m_vt = (VtC28 *)gCobjet2dVFontsVtable;
             *(int *)&p->m_00[0xC] = 0;
             *(int *)&p->m_00[0x10] = 0;
             o10 = p;

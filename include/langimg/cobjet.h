@@ -152,6 +152,12 @@ public:
     CobjetText *m_text; // 0x58
 };
 
+// A HUD object of a level (0x64 bytes): its fields past Cobjet unknown
+class CobjetHud : public Cobjet {
+public:
+    u8 m_54[0x10];
+};
+
 // A flat text (0x14 bytes, its flags' bit 0: a level's 2D menus): not a Cobjet past
 // its name and flags. Its vtable pointer is at 0x08, before its own fields (so it
 // comes from a base class of its own, not modelled here)
@@ -243,6 +249,15 @@ void CobjetLightMotionDelete(CobjetLightMotion *o, int flags) __asm__("_._17Cobj
 // Its tree a CobjetTree of its own
 CobjetInterface *CobjetInterfaceInit(CobjetInterface *o) __asm__("__15CobjetInterface");
 void CobjetInterfaceDelete(CobjetInterface *o, int flags) __asm__("_._15CobjetInterface");
+// The class table's texts and HUD objects: their vtables (one entry, the destructor;
+// chunk_28 takes them from a made object) and destructors
+extern int gCobjetVFontsVtable[] __asm__("_vt.12CobjetVFonts");
+extern int gCobjetHudVtable[] __asm__("_vt.9CobjetHud");
+extern int gCobjet2dVFontsVtable[] __asm__("_vt.14Cobjet2dVFonts");
+void CobjetVFontsDelete(CobjetVFonts *o, int flags) __asm__("_._12CobjetVFonts");
+void CobjetHudDelete(CobjetHud *o, int flags) __asm__("_._9CobjetHud");
+// Its base's vtable (at 0x08) set, as that base's destructor does
+void Cobjet2dVFontsDelete(Cobjet2dVFonts *o, int flags) __asm__("_._14Cobjet2dVFonts");
 // Put in the list's tree in front of c (c becomes its first child), and taken
 // out again
 void CobjetInterfaceInsert(CobjetList *l, CobjetInterface *g, Cobjet *c);

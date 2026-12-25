@@ -7,6 +7,7 @@
 #include "langimg/loading.h"
 #include "langimg/timer.h"
 #include "langimg/gamestate.h"
+#include "langimg/cobjet.h"
 
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
@@ -45,8 +46,7 @@ struct Glob29 {
 extern int D_800CB2D0; // how many times constructed
 extern int D_800CB2D8, D_800CB2DC, D_800CB2E0, D_800CB2E4;
 extern int D_800C6488, D_800C64B0; // vtables
-extern u8 D_800C64D8[];
-extern int D_800C6508; // a vtable
+extern int D_800C6508;             // a vtable
 extern int gModuleRunner;
 extern int D_800D5FCC;
 void CobjetDtor29(void *o, int f) asm("_._6Cobjet");
@@ -59,9 +59,6 @@ int func_8004C0E4(void);
 int func_8004C0EC(void);
 int func_8004C0F4(void);
 int func_8004C0FC(void);
-void func_8004C104(Obj29 *o, int f);
-void func_8004C12C(Obj29 *o, int f);
-void func_8004C14C(Named29 *o, int f);
 void func_8004C184(Named29 *o, int f);
 void func_8004C3FC(Tab29 *t, int i, int a, int b, int c);
 void func_8004C420(Tab29 *t, int i, int v);
@@ -215,7 +212,6 @@ char *func_8004B96C(int k);
 void func_8004C430(Game29 *g, int i);
 void func_8004CD5C(Game29 *g, int i);
 void func_8004CEFC(Game29 *g, int i);
-void CobjetGetPosition(void *o, Vector3 *out);
 void func_80078458(Ply29 *p, Vector3 *at);
 extern int D_800CB2F0;
 void func_8004FE38(void *a, Ply29 *p, int c);
@@ -632,18 +628,22 @@ int func_8004C0FC(void) {
     return 1;
 }
 
-void func_8004C104(Obj29 *o, int f) {
-    o->m_50 = D_800C64D8;
+// The objects as this chunk reads them
+#define OBJ29(o) ((Obj29 *)(void *)(o))
+#define NAMED29(o) ((Named29 *)(void *)(o))
+
+void CobjetVFontsDelete(CobjetVFonts *o, int f) {
+    OBJ29(o)->m_50 = gCobjetVFontsVtable;
     CobjetDtor29(o, f);
 }
 
-void func_8004C12C(Obj29 *o, int f) {
+void CobjetHudDelete(CobjetHud *o, int f) {
     CobjetDtor29(o, f);
 }
 
-void func_8004C14C(Named29 *o, int f) {
-    o->m_08 = &D_800C6508;
-    o->m_04 &= ~0x7FF;
+void Cobjet2dVFontsDelete(Cobjet2dVFonts *o, int f) {
+    NAMED29(o)->m_08 = &D_800C6508;
+    NAMED29(o)->m_04 &= ~0x7FF;
     CNameDtor29(o, f);
 }
 
@@ -991,7 +991,7 @@ void func_8004CD5C(Game29 *g, int i) {
             v.vz = z;
         }
         VecCopyL29(&p->m_F8, &v);
-        CobjetGetPosition(o, &v);
+        CobjetGetPosition((Cobjet *)o, &v);
         VecCopyL29(&p->m_11C, &v);
         func_80078458(p, &v);
     } else {

@@ -75,8 +75,8 @@ glabel func_80049C14
     /* 38540 80049D30 0058000C */  jal        __6Cobjet
     /* 38544 80049D34 2120A002 */   addu      $a0, $s5, $zero
     /* 38548 80049D38 60000424 */  addiu      $a0, $zero, 0x60
-    /* 3854C 80049D3C 0C80033C */  lui        $v1, %hi(D_800C64E8)
-    /* 38550 80049D40 E8646324 */  addiu      $v1, $v1, %lo(D_800C64E8)
+    /* 3854C 80049D3C 0C80033C */  lui        $v1, %hi(_vt.9CobjetHud)
+    /* 38550 80049D40 E8646324 */  addiu      $v1, $v1, %lo(_vt.9CobjetHud)
     /* 38554 80049D44 5403B5AF */  sw         $s5, 0x354($sp)
     /* 38558 80049D48 709C020C */  jal        __builtin_new
     /* 3855C 80049D4C 5000A3AE */   sw        $v1, 0x50($s5)
@@ -94,8 +94,8 @@ glabel func_80049C14
     /* 3858C 80049D7C 0058000C */  jal        __6Cobjet
     /* 38590 80049D80 21206002 */   addu      $a0, $s3, $zero
     /* 38594 80049D84 14000424 */  addiu      $a0, $zero, 0x14
-    /* 38598 80049D88 0C80023C */  lui        $v0, %hi(D_800C64D8)
-    /* 3859C 80049D8C D8644224 */  addiu      $v0, $v0, %lo(D_800C64D8)
+    /* 38598 80049D88 0C80023C */  lui        $v0, %hi(_vt.12CobjetVFonts)
+    /* 3859C 80049D8C D8644224 */  addiu      $v0, $v0, %lo(_vt.12CobjetVFonts)
     /* 385A0 80049D90 6003B3AF */  sw         $s3, 0x360($sp)
     /* 385A4 80049D94 500062AE */  sw         $v0, 0x50($s3)
     /* 385A8 80049D98 540060AE */  sw         $zero, 0x54($s3)
@@ -105,8 +105,8 @@ glabel func_80049C14
     /* 385B8 80049DA8 AB57000C */  jal        __5CName
     /* 385BC 80049DAC 21204002 */   addu      $a0, $s2, $zero
     /* 385C0 80049DB0 58000424 */  addiu      $a0, $zero, 0x58
-    /* 385C4 80049DB4 0C80023C */  lui        $v0, %hi(D_800C64F8)
-    /* 385C8 80049DB8 F8644224 */  addiu      $v0, $v0, %lo(D_800C64F8)
+    /* 385C4 80049DB4 0C80023C */  lui        $v0, %hi(_vt.14Cobjet2dVFonts)
+    /* 385C8 80049DB8 F8644224 */  addiu      $v0, $v0, %lo(_vt.14Cobjet2dVFonts)
     /* 385CC 80049DBC 6403B2AF */  sw         $s2, 0x364($sp)
     /* 385D0 80049DC0 080042AE */  sw         $v0, 0x8($s2)
     /* 385D4 80049DC4 0C0040AE */  sw         $zero, 0xC($s2)
