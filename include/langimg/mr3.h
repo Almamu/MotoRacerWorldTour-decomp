@@ -2,6 +2,7 @@
 #define LANGIMG_MR3_H
 
 #include "common.h"
+#include "langimg/frustum.h"
 #include "langimg/module.h"
 #include "langimg/race.h"
 
@@ -86,8 +87,8 @@ struct CModuleMr3 : CModuleKeep {
     u8 m_488[0xC];
     int m_494;
     u8 m_498[4];
-    Racer m_49C[2];
-    Racer m_7A4[3];
+    Frustum m_49C[2];
+    Frustum m_7A4[3];
     u8 m_C30[0x2C]; // chunk_56's object
     int m_C5C;
     void *m_C60;

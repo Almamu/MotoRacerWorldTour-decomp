@@ -16,28 +16,28 @@ glabel func_8007C780
     /* 6AFBC 8007C7AC 1800B0AF */  sw         $s0, 0x18($sp)
     /* 6AFC0 8007C7B0 00E85748 */  cfc2       $s7, $29 /* handwritten instruction */
     /* 6AFC4 8007C7B4 00F05E48 */  cfc2       $fp, $30 /* handwritten instruction */
-    /* 6AFC8 8007C7B8 0D80043C */  lui        $a0, %hi(D_800CA7D8)
-    /* 6AFCC 8007C7BC D8A78424 */  addiu      $a0, $a0, %lo(D_800CA7D8)
+    /* 6AFC8 8007C7B8 0D80043C */  lui        $a0, %hi(gFrustum)
+    /* 6AFCC 8007C7BC D8A78424 */  addiu      $a0, $a0, %lo(gFrustum)
     /* 6AFD0 8007C7C0 FFFF0524 */  addiu      $a1, $zero, -0x1
     /* 6AFD4 8007C7C4 0400548C */  lw         $s4, 0x4($v0)
     /* 6AFD8 8007C7C8 00000000 */  nop
     /* 6AFDC 8007C7CC 1C00958E */  lw         $s5, 0x1C($s4)
     /* 6AFE0 8007C7D0 1800968E */  lw         $s6, 0x18($s4)
-    /* 6AFE4 8007C7D4 F677000C */  jal        func_8001DFD8
+    /* 6AFE4 8007C7D4 F677000C */  jal        FrustumCullBegin
     /* 6AFE8 8007C7D8 10005224 */   addiu     $s2, $v0, 0x10
-    /* 6AFEC 8007C7DC 0D80043C */  lui        $a0, %hi(D_800CA7D8)
-    /* 6AFF0 8007C7E0 D8A78424 */  addiu      $a0, $a0, %lo(D_800CA7D8)
+    /* 6AFEC 8007C7DC 0D80043C */  lui        $a0, %hi(gFrustum)
+    /* 6AFF0 8007C7E0 D8A78424 */  addiu      $a0, $a0, %lo(gFrustum)
     /* 6AFF4 8007C7E4 2800838E */  lw         $v1, 0x28($s4)
     /* 6AFF8 8007C7E8 801F073C */  lui        $a3, (0x1F800008 >> 16)
     /* 6AFFC 8007C7EC 0B006690 */  lbu        $a2, 0xB($v1)
     /* 6B000 8007C7F0 10000224 */  addiu      $v0, $zero, 0x10
     /* 6B004 8007C7F4 1000A2AF */  sw         $v0, 0x10($sp)
     /* 6B008 8007C7F8 1000658C */  lw         $a1, 0x10($v1)
-    /* 6B00C 8007C7FC 7278000C */  jal        func_8001E1C8
+    /* 6B00C 8007C7FC 7278000C */  jal        FrustumSpheresVisible
     /* 6B010 8007C800 0800E734 */   ori       $a3, $a3, (0x1F800008 & 0xFFFF)
-    /* 6B014 8007C804 0D80043C */  lui        $a0, %hi(D_800CA7D8)
-    /* 6B018 8007C808 D8A78424 */  addiu      $a0, $a0, %lo(D_800CA7D8)
-    /* 6B01C 8007C80C 4478000C */  jal        func_8001E110
+    /* 6B014 8007C804 0D80043C */  lui        $a0, %hi(gFrustum)
+    /* 6B018 8007C808 D8A78424 */  addiu      $a0, $a0, %lo(gFrustum)
+    /* 6B01C 8007C80C 4478000C */  jal        FrustumCullEnd
     /* 6B020 8007C810 00000000 */   nop
     /* 6B024 8007C814 2800828E */  lw         $v0, 0x28($s4)
     /* 6B028 8007C818 00000000 */  nop

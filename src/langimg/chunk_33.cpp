@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/frustum.h"
 #include "langimg/race.h"
 #include "langimg/seq.h"
 #include "langimg/spadstack.h"
@@ -159,7 +160,7 @@ struct Sel33b {
 struct Race33 {
     int m_00a : 1;
     u32 m_00b : 6;
-    u32 m_00c : 1; // the racer drawn (func_8001DA10)
+    u32 m_00c : 1; // the frustum's cells cleared (FrustumClearCells)
     u32 m_00d : 24;
     u8 m_04[0x68];
     SeqSet *m_6C;
@@ -222,7 +223,6 @@ struct Race33 {
     Course33 *m_C70;
 };
 
-extern int D_800CA7D8; // a Racer (chunk_06), declared small: its address is an `la`
 extern char D_800C67CC[], D_800C67D4[], D_800C67E0[], D_800C67E8[], D_800C67F0[], D_800C67FC[];
 extern int D_800C6804[];
 extern int D_800D5F38;
@@ -269,14 +269,11 @@ void func_80083E78(void *p, int a, Lap33 *l);
 extern int D_800D49F0;
 int func_8005E1D0(Race33 *o);
 void func_80074688(void);
-void func_8001DA10(Racer *r);
 void func_8005663C(Race33 *o);
 extern void *D_800CAB68;
 int func_80034C0C(void *m, short *pos);
 void func_80084B1C(int a, int b);
 int func_8006B658(void *p, int a, int b, int c, int d, int e, int f, int g);
-int func_8001DF10(Racer *r, Vector3 *v, int lo, int hi, int *depth);
-void func_8001E240(Racer *r, int a, int b, int c, int d, int e, int f);
 void func_8005CA00(Race33 *o);
 void func_8005E0D8(Race33 *o);
 void func_8005E2A8(Race33 *o);
@@ -501,7 +498,7 @@ void func_80053D4C(Race33 *o) {
             if (x) {
                 Ent33x *y = x->m_04;
                 v = e->m_08;
-                if (func_8001DF10((Racer *)&D_800CA7D8, &v, y->m_14, o->m_C70->m_38, d)) {
+                if (FrustumContains((Frustum *)&gFrustumSmall, &v, y->m_14, o->m_C70->m_38, d)) {
                     e->m_04 |= 0x10;
                 }
             }
@@ -513,9 +510,8 @@ void func_80053E44(Race33 *o) {
     int k;
     Item33 **p;
 
-    func_8001E240((Racer *)&D_800CA7D8, (int)o->m_C70->m_30, (int)o->m_C70->m_2C,
-                  (int)o->m_C70->m_28, (int)&o->m_C70->m_20, (int)&o->m_C70->m_1C,
-                  (int)&o->m_C70->m_18);
+    FrustumScanGround((Frustum *)&gFrustumSmall, (int)o->m_C70->m_30, (int)o->m_C70->m_2C,
+                      (int)o->m_C70->m_28, &o->m_C70->m_20, &o->m_C70->m_1C, &o->m_C70->m_18);
     k = o->m_C70->m_20;
     p = o->m_C70->m_30;
     while (k--) {
@@ -550,7 +546,6 @@ static inline Bike33 *Bike33At(Run33 *r, int k) {
 
 extern "C" {
 void func_80034AC0(void *m, int i);
-void func_8001DA44(void *r, MATRIX *m);
 void func_800A7034(void *f, ...);
 void func_80079AE4(void *m, int scale);
 void func_80053F54(Race33 *o, int i);
@@ -572,7 +567,7 @@ static inline void SetTrans33(MATRIX *m, Vector3 *v) {
     m->t[2] = z;
 }
 
-/* A player's view drawn: the camera's matrix for the racer, then, by the
+/* A player's view drawn: the camera's matrix for the frustum, then, by the
  * player's flags, the course's items (in three lists, with their sounds)
  * and the bike's position for the overlay. */
 void func_80053F54(Race33 *o, int i) {
@@ -593,7 +588,7 @@ void func_80053F54(Race33 *o, int i) {
 
         SetTrans33(&t, &v);
     }
-    func_8001DA44(&D_800CA7D8, &t);
+    FrustumTransform(&gFrustum, &t);
     if ((f >> 3) & 1) {
         int sp, sp2, j;
 
@@ -1134,7 +1129,7 @@ int func_80055188(Race33 *o) {
         D_800D49F0 &= ~0x10;
     }
     if (o->m_00c) {
-        func_8001DA10((Racer *)&D_800CA7D8);
+        FrustumClearCells((Frustum *)&gFrustumSmall);
         func_8005663C(o);
     }
     func_800550C0(o);

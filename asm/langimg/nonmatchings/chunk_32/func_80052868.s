@@ -89,7 +89,7 @@ glabel func_80052868
     /* 411B8 800529A8 1000ABAF */  sw         $t3, 0x10($sp)
     /* 411BC 800529AC 3800478C */  lw         $a3, 0x38($v0)
     /* 411C0 800529B0 6400A524 */  addiu      $a1, $a1, 0x64
-    /* 411C4 800529B4 C477000C */  jal        func_8001DF10
+    /* 411C4 800529B4 C477000C */  jal        FrustumContains
     /* 411C8 800529B8 C000A9AF */   sw        $t1, 0xC0($sp)
     /* 411CC 800529BC 21184000 */  addu       $v1, $v0, $zero
     /* 411D0 800529C0 C000A98F */  lw         $t1, 0xC0($sp)

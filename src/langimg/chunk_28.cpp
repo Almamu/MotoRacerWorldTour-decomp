@@ -2,6 +2,7 @@
 #include "langimg/display.h"
 #include "langimg/sdf.h"
 #include "langimg/timer.h"
+#include "langimg/frustum.h"
 
 // A 0x74-byte object, built and torn down in pairs
 struct Snd28 {
@@ -107,7 +108,6 @@ extern int D_800D5F6C;
 extern int D_800CB2C0; // small
 extern int D_800CB2D8;
 extern int gModuleRunner;
-extern int D_800CA7D8;
 extern int D_800C4938;
 extern int gModels;
 extern int D_800CBE90;
@@ -255,7 +255,6 @@ void func_800497AC(Game28 *g);
 int func_8004AC78(int k);
 int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 void func_800544A0(Game28 *g);
-void func_8001D99C(void *p);
 void func_8006FD40(void *p);
 void func_80044E94(Game28 *g);
 void func_80044ED8(Game28 *g);
@@ -293,7 +292,7 @@ void func_8004970C(Game28 *g) {
  * virtual function at 0xD0, then the globals it had saved put back. */
 void func_800497AC(Game28 *g) {
     func_800544A0(g);
-    func_8001D99C(&D_800CA7D8);
+    FrustumFree((Frustum *)&gFrustumSmall);
     func_8006FD40(&D_800CAE90);
     func_8006FD40(&D_800CB0A0);
     if (g->m_C70->m_30) {

@@ -89,19 +89,19 @@ nonmatching D_800CA780, 0x50
 dlabel D_800CA780
     /* 800CA780 */ .space 0x50
 
-nonmatching D_800CA7D0, 0x8
+nonmatching gFrustumRefs, 0x8
 
-dlabel D_800CA7D0
+dlabel gFrustumRefs
     /* 800CA7D0 */ .space 0x08
 
-nonmatching D_800CA7D8, 0x15C
+nonmatching gFrustum, 0x15C
 
-dlabel D_800CA7D8
+dlabel gFrustum
     /* 800CA7D8 */ .space 0x15C
 
-nonmatching D_800CA934, 0xC
+nonmatching gFrustumFar, 0xC
 
-dlabel D_800CA934
+dlabel gFrustumFar
     /* 800CA934 */ .space 0x0C
 
 nonmatching D_800CA940, 0x8

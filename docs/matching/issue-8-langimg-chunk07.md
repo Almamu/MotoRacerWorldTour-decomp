@@ -58,7 +58,7 @@ the first field, and a second pointer to `h` did not change it.
 | `func_8002083C` | matches | the node cursor |
 | `func_80020868`, `func_80020998` | match | a position added in a new slot, or linked to a handle's |
 | `func_80020AB0` | matches | the frame: visibility into the scratchpad, then the draw |
-| `func_80020AE4` | matched | the slots' visibility (as chunk_06's `func_8001E118`), wave 4 group 1b |
+| `func_80020AE4` | matched | the slots' visibility (as chunk_06's `FrustumSphereVisible`), wave 4 group 1b |
 | `func_80020C48` | hand-written | the slots drawn as lines (wave 2: `config/langimg/handwritten.txt`) |
 | `func_800210B0` | matches | the random table, made by its first user |
 | `func_80021138` | matches | a vector to an `SVECTOR` |

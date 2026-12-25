@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_8001EAF4, 0x59C
+nonmatching FrustumScanSpan, 0x59C
 
-glabel func_8001EAF4
+glabel FrustumScanSpan
     /* D304 8001EAF4 98FFBD27 */  addiu      $sp, $sp, -0x68
     /* D308 8001EAF8 5400B5AF */  sw         $s5, 0x54($sp)
     /* D30C 8001EAFC 21A88000 */  addu       $s5, $a0, $zero
@@ -400,4 +400,4 @@ glabel func_8001EAF4
     /* D894 8001F084 2800A0AF */  sw         $zero, 0x28($sp)
     /* D898 8001F088 0800E003 */  jr         $ra
     /* D89C 8001F08C 6800BD27 */   addiu     $sp, $sp, 0x68
-endlabel func_8001EAF4
+endlabel FrustumScanSpan

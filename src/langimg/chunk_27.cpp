@@ -688,20 +688,20 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
         } while (--n != -1);
     }
     {
-        Racer *e = o->m_49C;
+        Frustum *e = o->m_49C;
 
         i = 1;
         do {
-            func_8001D108(e);
+            FrustumInit(e);
             e++;
         } while (--i != -1);
     }
     {
-        Racer *e = o->m_7A4;
+        Frustum *e = o->m_7A4;
 
         i = 2;
         do {
-            func_8001D108(e);
+            FrustumInit(e);
             e++;
         } while (--i != -1);
     }
@@ -818,7 +818,7 @@ void func_80048CFC(CModuleMr3 *o) {
 /* The destructor: its members' destructors, last first, then chunk_23's. */
 /* The destructor: its members' destructors, last first, then chunk_23's. */
 void CModuleMr3Delete(CModuleMr3 *o, int f) {
-    Racer *e;
+    Frustum *e;
 
     o->m_vtable = gCModuleMr3Vtable;
     if (o->m_2F0) {
@@ -833,19 +833,19 @@ void CModuleMr3Delete(CModuleMr3 *o, int f) {
     if (o->m_7A4) {
         e = o->m_7A4 + 3;
         while (o->m_7A4 != e) {
-            func_8001D180(--e, 2);
+            FrustumDelete(--e, 2);
         }
     }
     if (o->m_49C) {
         e = o->m_49C + 2;
         while (o->m_49C != e) {
-            func_8001D180(--e, 2);
+            FrustumDelete(--e, 2);
         }
     }
     CModuleDelete(o, f);
 }
 
-/* Each racer given its tile's slot: the players', the race's, then the others'. */
+/* Each frustum given its screen's lens: the players', the race's, then the others'. */
 int func_80048EC4(CModuleMr3 *o) {
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
     int r = VCALL1(o, 20, 1);
@@ -861,13 +861,13 @@ int func_80048EC4(CModuleMr3 *o) {
         i = n - 1;
         do {
             t = (Screen *)VCALLD1(p, 14, o->m_BC[i]);
-            func_8001D1C4(&o->m_49C[i], (RacerSlot *)&t->m_lens);
+            FrustumSetLens(&o->m_49C[i], &t->m_lens);
             t->m_F0 = o->m_450;
             t->m_F4 = o->m_454;
             t->m_camera = (Camera *)o->m_43C[i];
             i--;
         } while (i >= 0);
-        func_8001D1C4(&D_800CA7D8, (RacerSlot *)&ScreenListGet(&p->m_screens, o->m_BC[0])->m_lens);
+        FrustumSetLens(&gFrustum, &ScreenListGet(&p->m_screens, o->m_BC[0])->m_lens);
         for (i = 2; i >= 0; i--) {
             if (i < n || i == 2) {
                 if (i == 2) {
@@ -875,7 +875,7 @@ int func_80048EC4(CModuleMr3 *o) {
                 } else {
                     t = (Screen *)VCALLD1(p, 14, o->m_C4[i]);
                 }
-                func_8001D1C4(&o->m_7A4[i], (RacerSlot *)&t->m_lens);
+                FrustumSetLens(&o->m_7A4[i], &t->m_lens);
                 t->m_camera = (Camera *)o->m_444[i];
             }
         }

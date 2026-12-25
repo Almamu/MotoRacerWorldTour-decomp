@@ -84,7 +84,7 @@ langimg.chunk_05_CFLAGS := -fmove-all-movables
 langimg.chunk_05_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_06_GCC  := 2.91.66-psx
 langimg.chunk_06_CFLAGS := -fmove-all-movables
-langimg.chunk_06_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D14,D_800CA7D0
+langimg.chunk_06_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D14,gFrustumRefs
 langimg.chunk_07_GCC  := 2.91.66-psx
 langimg.chunk_07_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CA960
 langimg.chunk_08_GCC  := 2.91.66-psx

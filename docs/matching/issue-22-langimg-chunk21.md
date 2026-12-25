@@ -68,7 +68,7 @@ saved registers over its loop; the other functions don't change).
     before its test, so GCC extracts it with `sll`/`sra`;
   - the model kept in a local (`Model21 *m = e->m_04;`) rather than read
     twice;
-  - the depth `func_8001DF10` writes an `int`, declared in the inner
+  - the depth `FrustumContains` writes an `int`, declared in the inner
     block.
 
 ## The functions

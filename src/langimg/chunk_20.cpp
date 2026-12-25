@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/script.h"
 #include "langimg/strutil.h"
+#include "langimg/frustum.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-21-langimg-chunk20.md). */
@@ -156,7 +157,7 @@ struct Scene20 {
         s8 m_2Cb[4]; // 1: how many elements at 0x40
     };
     u8 m_30[8];
-    void *m_38; // a racer (chunk_05's)
+    Frustum *m_38; // its view frustum
     Def20 *m_3C;
     Elem20 *m_40;
     Sub20 *m_44; // a scene (chunk_21's)
@@ -207,8 +208,6 @@ void func_800383D8(Obj20 *p, int v, Sub20 *s, Scene20 *o);
 void func_80038168(Obj20 *o, int a);
 void func_8003781C(Obj20 *o, Scene20 *s, Item20 *p, int a, int b);
 void func_80037E70(Obj20 *o, Scene20 *s, Item20 *p, int a);
-void *func_8001D108(void *r);
-void func_8001D760(void *r, int n0, int n1, int a, int b, int c, int d, int e, int f, int g, int h);
 void func_8003B600(Scene20 *s, int *src, unsigned int size, unsigned int size2, int reuse,
                    int copy);
 void *func_80039CE4(Scene20 *s, const char *name);
@@ -990,8 +989,8 @@ void func_8003B484(Scene20 *s, int a, Fns20 *b, int *src, unsigned int size, int
     s->m_5C = b;
     s->m_AA8 = src;
     func_8003B600(s, src, size, 0, reuse, 0);
-    s->m_38 = func_8001D108(__builtin_new(0x184));
-    func_8001D760(s->m_38, 0, 0, s->m_0C, s->m_0C, 0, 0x50, 0, 0, 0, 0);
+    s->m_38 = FrustumInit((Frustum *)__builtin_new(0x184));
+    FrustumSetup(s->m_38, 0, 0, s->m_0C, s->m_0C, 0, 0x50, 0, 0, 0, 0);
 }
 
 void func_8003B51C(Scene20 *s, int *src, unsigned int size, int c) {

@@ -443,7 +443,7 @@ move it.
 - `BackdropSetView` matched, from 102 off (80 aligned), by hand. Two
   changes: the five planes set through an inline taking the plane's
   address and its three components (chunk_06's `VecSet`, which sets the
-  same two angle planes in `func_8001DA44`), and the angle read back from
+  same two angle planes in `FrustumTransform`), and the angle read back from
   the projection after its store (`p->m_38 = ratan2(...) * 2;` then `j =
   (p->m_38 / 2) & 0xFFF;`, as chunk_06 reads `m_38`). The inline alone,
   with the view's `m_A0` store moved after the division, is 2 off: GCC

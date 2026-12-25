@@ -11,7 +11,7 @@ run's 0x1E24, when that bike is of kind 1 in the race:
   0xC, a turn about y by the path's angle at 0x68 and one about z
   interpolated between the path's values at 0x72 and 0x74 by that angle,
   both built inline from the sine table `gSinCosTable`, then
-  `func_8001D23C` twice with the path's value at 0x6E (at least 100)
+  `FrustumSetView` twice with the path's value at 0x6E (at least 100)
   (`func_8004EE10`);
 - each camera by its mode at 0x430 (`func_8004F0C4`): the
   camera at 0x488 bit 0 live or not by `func_8004C9D0`, the fog from the
@@ -74,8 +74,8 @@ globals.
 ## Group B large functions, continued
 
 - `func_8004EE10` matches: the fog clamp as an `if` (`f = p->m_6E; if (f <
-  100) f = 100;`), and `D_800CA7D8` declared as a small object (`extern
-  int`, passed as `&D_800CA7D8`) so that its address is one `la` the
+  100) f = 100;`), and `gFrustum` declared as a small object (`extern
+  int`, passed as `&gFrustum`) so that its address is one `la` the
   scheduler leaves out of a branch's delay slot ("One address unsplit" in
   the techniques).
 - `func_8004D560` matches with #289's finding, written like chunk_17's

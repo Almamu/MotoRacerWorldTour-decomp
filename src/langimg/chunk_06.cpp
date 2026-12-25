@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/frustum.h"
 #include "langimg/race.h"
 #include "langimg/ui.h"
 #include "langimg/particle.h"
@@ -12,8 +13,8 @@
  * (docs/matching/issue-7-langimg-chunk06.md). */
 
 extern "C" {
-// A span of a triangle for func_8001EAF4: its height and first row, which
-// half, and the racer's values it needs
+// A span of a triangle for FrustumScanSpan: its height and first row, which
+// half, and the frustum's values it needs
 struct Span06 {
     int m_h;
     int m_04[4];
@@ -32,40 +33,17 @@ struct Span06 {
     int m_count;
 };
 
-// A sphere: a position and a radius
-struct Sphere {
-    Vector3 m_pos;
-    int m_radius;
-};
-
 extern ParticleDef D_800C4994[]; // the particles' kinds
 extern short D_800CA968[256];    // random 4.12 fractions
 extern u16 D_800C4D14;           // the next of them
 void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel, int strength);
-void func_8001DFD8(Racer *r, int dist);
 void func_8001F67C(Particles *p);
 
-extern int D_800CA7D0; // the static racer's users
-extern int D_800CA7D8; // a Racer, declared small so its address is one la
 extern int D_800D5F38;
-void func_8001DA44(Racer *r, MATRIX *m);
-int func_8009707C(RacePlane *plane, Vector3 *v);
-void func_8001E240(Racer *r, int a, int b, int c, int *d, int *e, int *f);
-int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vector3 *tris, int n);
-void func_8001EAF4(Racer *r, int *xa, int sa, int *xb, int sb, struct Span06 *s);
-void func_8001D99C(Racer *r);
-void func_8001D760(Racer *r, int n0, int n1, int a, int b, int c, int d, int e, int f, int g,
-                   int h);
-void func_8001D23C(Racer *r, int a, int b, int c, int d);
-void func_80096E7C(RacePlane *p); // its constructor
-extern short gSinCosTable[][2];   // sines and cosines by angle (4.12)
-void func_8001DA10(Racer *r);
-int func_8001DF10(Racer *r, Vector3 *v, int lo, int hi, int *depth);
-void func_8001E110(Racer *r);
-int func_8001E118(Racer *r, Vector3 *p, int radius);
-void func_8001E1C8(Racer *r, Sphere *s, int n, u8 *out, int stride);
-void func_8001F090(void);
-void func_8001F0CC(void);
+int func_8009707C(FrustumPlane *plane, Vector3 *v);
+void FrustumScanSpan(Frustum *r, int *xa, int sa, int *xb, int sb, struct Span06 *s);
+void func_80096E7C(FrustumPlane *p); // its constructor
+extern short gSinCosTable[][2];      // sines and cosines by angle (4.12)
 void func_8001F10C(Particles *p);
 }
 
@@ -75,23 +53,23 @@ static inline void VecSet(Vector3 *v, int x, int y, int z) {
     v->vz = z;
 }
 
-/* A racer set up: its ranges and arrays, three planes on its own normals,
+/* A frustum set up: its ranges and arrays, three planes on its own normals,
  * its frame from the angle m_150. */
-void func_8001D760(Racer *r, int n0, int n1, int a, int b, int c, int d, int e, int f, int g,
-                   int h) {
-    RacePlane *p, *q;
+void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e, int f, int g,
+                  int h) {
+    FrustumPlane *p, *q;
     int i, j;
 
-    r->m_168 = a << 12;
+    r->m_farMax = a << 12;
     r->m_164 = e;
     r->m_158 = c;
     r->m_17C = c;
     r->m_154 = b - e;
     r->m_178 = b;
-    r->m_174 = (d << 12) / 360;
-    func_8001D23C(r, a << 12, r->m_174, 0x800, 0);
+    r->m_baseHalfFov = (d << 12) / 360;
+    FrustumSetView(r, a << 12, r->m_baseHalfFov, 0x800, 0);
     r->m_16C = r->m_144;
-    func_8001D99C(r);
+    FrustumFree(r);
     r->m_08 = n0;
     r->m_0C = n1;
     if (n0) {
@@ -103,29 +81,29 @@ void func_8001D760(Racer *r, int n0, int n1, int a, int b, int c, int d, int e, 
     r->m_1C = f;
     r->m_20 = g;
     r->m_24 = h;
-    func_8001DA10(r);
-    q = p = new RacePlane[3];
+    FrustumClearCells(r);
+    q = p = new FrustumPlane[3];
     i = 2;
     do {
         func_80096E7C(q);
         q++;
     } while (--i != -1);
-    r->m_B8 = p;
+    r->m_planes = p;
     for (j = 0; j < 3; j++) {
-        r->m_B8[j].m_n = &r->m_94[j];
+        r->m_planes[j].m_n = &r->m_normals[j];
     }
-    VecSet(&r->m_34, -gSinCosTable[r->m_150 & 0xFFF][1] << 14, 0,
-           -gSinCosTable[r->m_150 & 0xFFF][0] << 14);
+    VecSet(&r->m_34, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
+           -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
     VecSet(&r->m_40, 0, 0, -0x4000000);
-    VecSet(&r->m_4C, gSinCosTable[r->m_150 & 0xFFF][1] << 14, 0,
-           -gSinCosTable[r->m_150 & 0xFFF][0] << 14);
+    VecSet(&r->m_4C, gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
+           -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
     VecSet(&r->m_70, 0, 0, 0);
     VecSet(&r->m_7C, 0, 0, 0);
     VecSet(&r->m_88, 0, 0, 0);
 }
 
-/* The racer's arrays freed. */
-void func_8001D99C(Racer *r) {
+/* The frustum's arrays freed. */
+void FrustumFree(Frustum *r) {
     if (r->m_00) {
         delete[] r->m_00;
         r->m_00 = 0;
@@ -134,37 +112,37 @@ void func_8001D99C(Racer *r) {
         delete[] r->m_04;
         r->m_04 = 0;
     }
-    if (r->m_B8) {
-        delete[] r->m_B8;
-        r->m_B8 = 0;
+    if (r->m_planes) {
+        delete[] r->m_planes;
+        r->m_planes = 0;
     }
 }
 
-void func_8001DA10(Racer *r) {
+void FrustumClearCells(Frustum *r) {
     if (r->m_08) {
         memset(r->m_00, 0, r->m_08 * 4);
     }
 }
 
-/* The racer placed by a matrix: its side axes from its slot's angle, its
+/* The frustum placed by a matrix: its side axes from its slot's angle, its
  * planes' normals and distances, and its outline's ten points, each
  * rotated, then moved by the translation. */
-void func_8001DA44(Racer *r, MATRIX *m) {
+void FrustumTransform(Frustum *r, MATRIX *m) {
     Vector3 p;
     Vector3 a, b, c, d, e, f, g, h, t, k;
     volatile int u; // never used: its 4 bytes come before the spill slot, as in the original
-    RacePlane *pl;
+    FrustumPlane *pl;
     int i;
     int w, s, x;
 
-    if (r->m_180) {
-        int j = (r->m_180->m_38 / 2) & 0xFFF;
+    if (r->m_lens) {
+        int j = (r->m_lens->m_38 / 2) & 0xFFF;
 
         VecSet(&r->m_58, 0, -gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
         VecSet(&r->m_64, 0, gSinCosTable[j][1] << 14, -gSinCosTable[j][0] << 14);
     }
     GTE_SET_RT_V(m);
-    pl = r->m_B8;
+    pl = r->m_planes;
     for (i = 0; i < 3; i++, pl++) {
         Vector3 *pp = &p;
 
@@ -174,7 +152,7 @@ void func_8001DA44(Racer *r, MATRIX *m) {
         pl->m_d = -(MULSHIFT(pl->m_n->vx, p.vx, 26) + MULSHIFT(pl->m_n->vy, p.vy, 26) +
                     MULSHIFT(pl->m_n->vz, p.vz, 26));
     }
-    r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_150 & 0xFFF][0];
+    r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
     VecSet(&t, 0, 0, -r->m_138 << 12);
     w = s = r->m_164 * 4096;
     if (gRace && !(gRace->m_378->m_00 & 0xA8) && D_800D5F38 != 0x10 && D_800D5F38 != 8) {
@@ -189,44 +167,44 @@ void func_8001DA44(Racer *r, MATRIX *m) {
     k.vz = s;
     b.vx = r->m_148 + s;
     a.vx = -b.vx;
-    b.vz = a.vz = r->m_15C / 2;
+    b.vz = a.vz = r->m_far / 2;
     c.vx = -r->m_148 / 2 - s;
     d.vx = -c.vx;
-    c.vz = d.vz = r->m_15C;
+    c.vz = d.vz = r->m_far;
     h.vx = r->m_14C + s / 4 * 5;
     g.vx = -h.vx;
     h.vy = g.vy = 0;
     h.vz = g.vz = r->m_158 * 3 << 10;
     VecRotateGte(&t, &r->m_C0);
     VecAdd(&r->m_C0, (Vector3 *)m->t);
-    VecRotateGte(&a, &r->m_pts[0]);
-    VecAdd(&r->m_pts[0], (Vector3 *)m->t);
-    VecRotateGte(&b, &r->m_pts[1]);
-    VecAdd(&r->m_pts[1], (Vector3 *)m->t);
-    VecRotateGte(&c, &r->m_pts[2]);
-    VecAdd(&r->m_pts[2], (Vector3 *)m->t);
-    VecRotateGte(&d, &r->m_pts[3]);
-    VecAdd(&r->m_pts[3], (Vector3 *)m->t);
-    VecRotateGte(&e, &r->m_pts[4]);
-    VecAdd(&r->m_pts[4], (Vector3 *)m->t);
-    VecRotateGte(&f, &r->m_pts[5]);
-    VecAdd(&r->m_pts[5], (Vector3 *)m->t);
-    VecRotateGte(&k, &r->m_pts[6]);
-    VecAdd(&r->m_pts[6], (Vector3 *)m->t);
-    VecRotateGte(&g, &r->m_pts[7]);
-    VecAdd(&r->m_pts[7], (Vector3 *)m->t);
-    VecRotateGte(&h, &r->m_pts[8]);
-    VecAdd(&r->m_pts[8], (Vector3 *)m->t);
+    VecRotateGte(&a, &r->m_outline[0]);
+    VecAdd(&r->m_outline[0], (Vector3 *)m->t);
+    VecRotateGte(&b, &r->m_outline[1]);
+    VecAdd(&r->m_outline[1], (Vector3 *)m->t);
+    VecRotateGte(&c, &r->m_outline[2]);
+    VecAdd(&r->m_outline[2], (Vector3 *)m->t);
+    VecRotateGte(&d, &r->m_outline[3]);
+    VecAdd(&r->m_outline[3], (Vector3 *)m->t);
+    VecRotateGte(&e, &r->m_outline[4]);
+    VecAdd(&r->m_outline[4], (Vector3 *)m->t);
+    VecRotateGte(&f, &r->m_outline[5]);
+    VecAdd(&r->m_outline[5], (Vector3 *)m->t);
+    VecRotateGte(&k, &r->m_outline[6]);
+    VecAdd(&r->m_outline[6], (Vector3 *)m->t);
+    VecRotateGte(&g, &r->m_outline[7]);
+    VecAdd(&r->m_outline[7], (Vector3 *)m->t);
+    VecRotateGte(&h, &r->m_outline[8]);
+    VecAdd(&r->m_outline[8], (Vector3 *)m->t);
 }
 
-/* Whether v is inside the racer's three planes; its depth past the
+/* Whether v is inside the frustum's three planes; its depth past the
  * second. */
-int func_8001DF10(Racer *r, Vector3 *v, int lo, int hi, int *depth) {
+int FrustumContains(Frustum *r, Vector3 *v, int lo, int hi, int *depth) {
     int ok = 1;
     int i;
 
     for (i = 0; i < 3; i++) {
-        int d = func_8009707C(&r->m_B8[i], v);
+        int d = func_8009707C(&r->m_planes[i], v);
 
         if (lo < d) {
             ok = 0;
@@ -243,32 +221,32 @@ int func_8001DF10(Racer *r, Vector3 *v, int lo, int hi, int *depth) {
     return ok;
 }
 
-/* The racer's distance (or its own), and its planes' normals as the
+/* The frustum's distance (or its own), and its planes' normals as the
  * light matrix. */
-void func_8001DFD8(Racer *r, int dist) {
+void FrustumCullBegin(Frustum *r, int dist) {
     MATRIX m;
 
-    r->m_13C = 1;
-    r->m_140 = dist ? dist >> 8 : r->m_15C >> 8;
-    m.m[0][0] = r->m_B8[0].m_n->vx >> 14;
-    m.m[0][1] = r->m_B8[0].m_n->vy >> 14;
-    m.m[0][2] = r->m_B8[0].m_n->vz >> 14;
-    m.m[1][0] = r->m_B8[1].m_n->vx >> 14;
-    m.m[1][1] = r->m_B8[1].m_n->vy >> 14;
-    m.m[1][2] = r->m_B8[1].m_n->vz >> 14;
-    m.m[2][0] = r->m_B8[2].m_n->vx >> 14;
-    m.m[2][1] = r->m_B8[2].m_n->vy >> 14;
-    m.m[2][2] = r->m_B8[2].m_n->vz >> 14;
+    r->m_culling = 1;
+    r->m_cullDist = dist ? dist >> 8 : r->m_far >> 8;
+    m.m[0][0] = r->m_planes[0].m_n->vx >> 14;
+    m.m[0][1] = r->m_planes[0].m_n->vy >> 14;
+    m.m[0][2] = r->m_planes[0].m_n->vz >> 14;
+    m.m[1][0] = r->m_planes[1].m_n->vx >> 14;
+    m.m[1][1] = r->m_planes[1].m_n->vy >> 14;
+    m.m[1][2] = r->m_planes[1].m_n->vz >> 14;
+    m.m[2][0] = r->m_planes[2].m_n->vx >> 14;
+    m.m[2][1] = r->m_planes[2].m_n->vy >> 14;
+    m.m[2][2] = r->m_planes[2].m_n->vz >> 14;
     GTE_SET_LIGHT_M(&m);
 }
 
-void func_8001E110(Racer *r) {
-    r->m_13C = 0;
+void FrustumCullEnd(Frustum *r) {
+    r->m_culling = 0;
 }
 
 /* Whether a sphere is in front of the camera, in the light matrix's
  * frame. */
-int func_8001E118(Racer *r, Vector3 *p, int radius) {
+int FrustumSphereVisible(Frustum *r, Vector3 *p, int radius) {
     int x = p->vx;
     int y = p->vy;
     int z = p->vz;
@@ -285,82 +263,83 @@ int func_8001E118(Racer *r, Vector3 *p, int radius) {
     GTE_GET_MAC(x, y, z);
     radius >>= 8;
     ok = x < radius && y < radius && z < radius;
-    if (r->m_140 >= 0) {
+    if (r->m_cullDist >= 0) {
         int v = 0;
 
         if (ok) {
-            v = -y < r->m_140 + radius;
+            v = -y < r->m_cullDist + radius;
         }
         ok = v;
     }
     return ok;
 }
 
-/* func_8001E118 for n spheres, stride bytes apart. */
-void func_8001E1C8(Racer *r, Sphere *s, int n, u8 *out, int stride) {
+/* FrustumSphereVisible for n spheres, stride bytes apart. */
+void FrustumSpheresVisible(Frustum *r, Sphere *s, int n, u8 *out, int stride) {
     for (; n; n--) {
-        *out++ = func_8001E118(r, &s->m_pos, s->m_radius);
+        *out++ = FrustumSphereVisible(r, &s->m_pos, s->m_radius);
         s = (Sphere *)((u8 *)s + stride);
     }
 }
 
-/* The racer's outline as six triangles on the ground, scaled down by
- * m_164, handed to func_8001E458 with the other arguments. */
-void func_8001E240(Racer *r, int a, int b, int c, int *d, int *e, int *f) {
+/* The frustum's outline as six triangles on the ground, scaled down by
+ * m_164, handed to FrustumScanTriangles with the other arguments. */
+void FrustumScanGround(Frustum *r, int a, int b, int c, int *d, int *e, int *f) {
     Vector3 t[6][3];
     int i = 18;
 
     while (i--) {
     }
-    t[0][0].vx = r->m_pts[4].vx / r->m_164;
-    t[0][0].vz = r->m_pts[4].vz / r->m_164;
-    t[0][1].vx = r->m_pts[8].vx / r->m_164;
-    t[0][1].vz = r->m_pts[8].vz / r->m_164;
-    t[0][2].vx = r->m_pts[5].vx / r->m_164;
-    t[0][2].vz = r->m_pts[5].vz / r->m_164;
-    t[1][0].vx = r->m_pts[4].vx / r->m_164;
-    t[1][0].vz = r->m_pts[4].vz / r->m_164;
-    t[1][1].vx = r->m_pts[7].vx / r->m_164;
-    t[1][1].vz = r->m_pts[7].vz / r->m_164;
-    t[1][2].vx = r->m_pts[8].vx / r->m_164;
-    t[1][2].vz = r->m_pts[8].vz / r->m_164;
-    t[2][0].vx = r->m_pts[1].vx / r->m_164;
-    t[2][0].vz = r->m_pts[1].vz / r->m_164;
-    t[2][1].vx = r->m_pts[8].vx / r->m_164;
-    t[2][1].vz = r->m_pts[8].vz / r->m_164;
-    t[2][2].vx = r->m_pts[7].vx / r->m_164;
-    t[2][2].vz = r->m_pts[7].vz / r->m_164;
-    t[3][0].vx = r->m_pts[1].vx / r->m_164;
-    t[3][0].vz = r->m_pts[1].vz / r->m_164;
-    t[3][1].vx = r->m_pts[7].vx / r->m_164;
-    t[3][1].vz = r->m_pts[7].vz / r->m_164;
-    t[3][2].vx = r->m_pts[0].vx / r->m_164;
-    t[3][2].vz = r->m_pts[0].vz / r->m_164;
-    t[4][0].vx = r->m_pts[1].vx / r->m_164;
-    t[4][0].vz = r->m_pts[1].vz / r->m_164;
-    t[4][1].vx = r->m_pts[0].vx / r->m_164;
-    t[4][1].vz = r->m_pts[0].vz / r->m_164;
-    t[4][2].vx = r->m_pts[2].vx / r->m_164;
-    t[4][2].vz = r->m_pts[2].vz / r->m_164;
-    t[5][0].vx = r->m_pts[1].vx / r->m_164;
-    t[5][0].vz = r->m_pts[1].vz / r->m_164;
-    t[5][1].vx = r->m_pts[2].vx / r->m_164;
-    t[5][1].vz = r->m_pts[2].vz / r->m_164;
-    t[5][2].vx = r->m_pts[3].vx / r->m_164;
-    t[5][2].vz = r->m_pts[3].vz / r->m_164;
-    func_8001E458(r, a, b, c, d, e, f, &t[0][0], 6);
+    t[0][0].vx = r->m_outline[4].vx / r->m_164;
+    t[0][0].vz = r->m_outline[4].vz / r->m_164;
+    t[0][1].vx = r->m_outline[8].vx / r->m_164;
+    t[0][1].vz = r->m_outline[8].vz / r->m_164;
+    t[0][2].vx = r->m_outline[5].vx / r->m_164;
+    t[0][2].vz = r->m_outline[5].vz / r->m_164;
+    t[1][0].vx = r->m_outline[4].vx / r->m_164;
+    t[1][0].vz = r->m_outline[4].vz / r->m_164;
+    t[1][1].vx = r->m_outline[7].vx / r->m_164;
+    t[1][1].vz = r->m_outline[7].vz / r->m_164;
+    t[1][2].vx = r->m_outline[8].vx / r->m_164;
+    t[1][2].vz = r->m_outline[8].vz / r->m_164;
+    t[2][0].vx = r->m_outline[1].vx / r->m_164;
+    t[2][0].vz = r->m_outline[1].vz / r->m_164;
+    t[2][1].vx = r->m_outline[8].vx / r->m_164;
+    t[2][1].vz = r->m_outline[8].vz / r->m_164;
+    t[2][2].vx = r->m_outline[7].vx / r->m_164;
+    t[2][2].vz = r->m_outline[7].vz / r->m_164;
+    t[3][0].vx = r->m_outline[1].vx / r->m_164;
+    t[3][0].vz = r->m_outline[1].vz / r->m_164;
+    t[3][1].vx = r->m_outline[7].vx / r->m_164;
+    t[3][1].vz = r->m_outline[7].vz / r->m_164;
+    t[3][2].vx = r->m_outline[0].vx / r->m_164;
+    t[3][2].vz = r->m_outline[0].vz / r->m_164;
+    t[4][0].vx = r->m_outline[1].vx / r->m_164;
+    t[4][0].vz = r->m_outline[1].vz / r->m_164;
+    t[4][1].vx = r->m_outline[0].vx / r->m_164;
+    t[4][1].vz = r->m_outline[0].vz / r->m_164;
+    t[4][2].vx = r->m_outline[2].vx / r->m_164;
+    t[4][2].vz = r->m_outline[2].vz / r->m_164;
+    t[5][0].vx = r->m_outline[1].vx / r->m_164;
+    t[5][0].vz = r->m_outline[1].vz / r->m_164;
+    t[5][1].vx = r->m_outline[2].vx / r->m_164;
+    t[5][1].vz = r->m_outline[2].vz / r->m_164;
+    t[5][2].vx = r->m_outline[3].vx / r->m_164;
+    t[5][2].vz = r->m_outline[3].vz / r->m_164;
+    FrustumScanTriangles(r, a, b, c, d, e, f, &t[0][0], 6);
 }
 
 /* zmax declared before the vertices, the cut's z0 - zmax in its own local
  * and the do-while (a macro's, likely) came from the permuter and sweeps;
  * the far half's cut is its own local (d) too
  * (docs/matching/issue-7-langimg-chunk06.md). */
-/* The racer's ground triangles walked: each one's vertices turned so the
- * first is the farthest (z), cut at the racer's last row, its two halves
- * handed to func_8001EAF4 with their edges' slopes (16.12, x per z); what
- * that adds to the racer's counts at 0x28 to 0x30 is added (in quarters)
+/* The frustum's ground triangles walked: each one's vertices turned so the
+ * first is the farthest (z), cut at the frustum's last row, its two halves
+ * handed to FrustumScanSpan with their edges' slopes (16.12, x per z); what
+ * that adds to the frustum's counts at 0x28 to 0x30 is added (in quarters)
  * to *pa, *pb and *pc, and their sum returned. */
-int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vector3 *tris, int n) {
+int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb, int *pc, Vector3 *tris,
+                         int n) {
     Span06 s;
     int xa, xb;
     int zmax;
@@ -377,16 +356,16 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
     *pa = 0;
     *pb = 0;
     *pc = 0;
-    s.m_nx = r->m_B8[1].m_n->vx >> 14;
-    s.m_nz = r->m_B8[1].m_n->vz >> 14;
-    s.m_d = r->m_B8[1].m_d;
+    s.m_nx = r->m_planes[1].m_n->vx >> 14;
+    s.m_nz = r->m_planes[1].m_n->vz >> 14;
+    s.m_d = r->m_planes[1].m_d;
     s.m_k = r->m_164 * s.m_nx;
     s.m_138 = r->m_138;
     s.m_cx = r->m_C0.vx;
     s.m_cz = r->m_C0.vz;
     s.m_158 = r->m_158;
     s.m_154 = r->m_154;
-    s.m_15C = r->m_15C >> 12;
+    s.m_15C = r->m_far >> 12;
     s.m_count = 2;
     do {
         x0 = tris->vx;
@@ -443,7 +422,7 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
                     s.m_h = h;
                     s.m_z = z;
                     s.m_up = 1;
-                    func_8001EAF4(r, &xa, sa, &xb, sb, &s);
+                    FrustumScanSpan(r, &xa, sa, &xb, sb, &s);
                 }
                 h = z2 - z1;
                 if (h < 0) {
@@ -473,7 +452,7 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
                     s.m_h = h;
                     s.m_z = z;
                     s.m_up = 0;
-                    func_8001EAF4(r, &xa, sa, &xb, sb, &s);
+                    FrustumScanSpan(r, &xa, sa, &xb, sb, &s);
                 }
             }
         } else if (z1 < z0 && zmax >= z1) {
@@ -504,7 +483,7 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
                 s.m_h = h;
                 s.m_z = z;
                 s.m_up = 1;
-                func_8001EAF4(r, &xa, sa, &xb, sb, &s);
+                FrustumScanSpan(r, &xa, sa, &xb, sb, &s);
             }
             h = z1 - z2;
             if (h < 0) {
@@ -532,7 +511,7 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
                 s.m_h = h;
                 s.m_z = z;
                 s.m_up = 0;
-                func_8001EAF4(r, &xa, sa, &xb, sb, &s);
+                FrustumScanSpan(r, &xa, sa, &xb, sb, &s);
             }
         }
         *pa += (r->m_28 - c0) >> 2;
@@ -555,9 +534,9 @@ int func_8001E458(Racer *r, int a, int b, int c, int *pa, int *pb, int *pc, Vect
  * column into the walk's count before its start (`addu $a3, $a2`), and
  * computes the row first, into $a1; registers follow from there. The walk
  * is written with gotos in the original's block order. */
-/* A triangle half's rows walked (func_8001E458): each row's span of
+/* A triangle half's rows walked (FrustumScanTriangles): each row's span of
  * columns, xa to xb widened by half a slope each way and clipped to the
- * racer's width, looked up in the row's run-length table (runs of cells,
+ * frustum's width, looked up in the row's run-length table (runs of cells,
  * gaps negative), and each cell in it not flagged yet (0x8000 at 8)
  * flagged and listed at r->m_28 (s->m_count set) or r->m_2C. xa and xb are
  * stepped by their slopes a row at a time, the last step a fraction when
@@ -594,7 +573,7 @@ struct Cursor06 {
     s8 *m_p;
 };
 
-void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
+void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
     u8 buf[0x20];
     Cursor06 c;
     int idx;
@@ -870,20 +849,20 @@ void func_8001EAF4(Racer *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) {
     c.m_runs = 0;
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", func_8001EAF4);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", FrustumScanSpan);
 #endif
 
-/* The static racer's last user gone: destroyed. */
-void func_8001F090(void) {
-    if (--D_800CA7D0 == 0) {
-        func_8001D180((Racer *)&D_800CA7D8, 2);
+/* The static frustum's last user gone: destroyed. */
+void FrustumStaticFini(void) {
+    if (--gFrustumRefs == 0) {
+        FrustumDelete((Frustum *)&gFrustumSmall, 2);
     }
 }
 
-/* The static racer's first user: set up. */
-void func_8001F0CC(void) {
-    if (++D_800CA7D0 == 1) {
-        func_8001D108((Racer *)&D_800CA7D8);
+/* The static frustum's first user: set up. */
+void FrustumStaticInit(void) {
+    if (++gFrustumRefs == 1) {
+        FrustumInit((Frustum *)&gFrustumSmall);
     }
 }
 

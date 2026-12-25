@@ -92,7 +92,7 @@
 #define GTE_AVSZ4() __asm__ volatile(".word 0x4B68002E")
 #define GTE_NCLIP() __asm__ volatile(".word 0x4B400006")
 // The light matrix, from a matrix's first 5 words (through $v0 and $v1;
-// the original declares only $v1 clobbered: func_8001DFD8)
+// the original declares only $v1 clobbered: FrustumCullBegin)
 #define GTE_SET_LIGHT_M(m) \
     __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t" \
                      "ctc2 $2, $8\n\tctc2 $3, $9\n\t" \

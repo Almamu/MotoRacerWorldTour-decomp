@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/frustum.h"
 #include "langimg/mr3.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
@@ -710,7 +711,7 @@ void func_8001D07C(RaceCam *c) {
     c->m_60 = 0;
 }
 
-Racer *func_8001D108(Racer *r) {
+Frustum *FrustumInit(Frustum *r) {
     int i;
 
     i = 5;
@@ -727,28 +728,28 @@ Racer *func_8001D108(Racer *r) {
     r->m_04 = 0;
     r->m_08 = 0;
     r->m_0C = 0;
-    r->m_B8 = 0;
-    r->m_15C = 0x64000;
+    r->m_planes = 0;
+    r->m_far = 0x64000;
     r->m_1C = 0;
-    r->m_180 = 0;
+    r->m_lens = 0;
     return r;
 }
 
-void func_8001D180(Racer *r, int flags) {
-    func_8001D99C(r);
+void FrustumDelete(Frustum *r, int flags) {
+    FrustumFree(r);
     if (flags & 1) {
         __builtin_delete(r);
     }
 }
 
-/* Gives the racer a slot, with its speeds. */
-void func_8001D1C4(Racer *r, RacerSlot *s) {
-    r->m_180 = s;
+/* The frustum set on a camera's lens: its far and near distances and field of view written into it. */
+void FrustumSetLens(Frustum *r, CameraLens *s) {
+    r->m_lens = s;
     if (s) {
-        s->m_34 = r->m_174 * 2;
-        r->m_180->m_10 = r->m_150 * 2;
-        r->m_180->m_00 = r->m_15C > 0x1000 ? r->m_15C >> 12 : r->m_15C;
-        r->m_180->m_04 =
+        s->m_34 = r->m_baseHalfFov * 2;
+        r->m_lens->m_10 = r->m_halfFov * 2;
+        r->m_lens->m_00 = r->m_far > 0x1000 ? r->m_far >> 12 : r->m_far;
+        r->m_lens->m_04 =
             r->m_154 + r->m_164 > 0x1000 ? (r->m_154 + r->m_164) >> 12 : r->m_154 + r->m_164;
     }
 }
@@ -772,10 +773,10 @@ static inline void VecSet05(Vector3 *v, int x, int y, int z) {
     v->vz = z;
 }
 
-/* A racer's view set up: its distance a (eased by the screen's size and
- * kept within the racer's range), its angle b, its frame and the planes'
+/* A frustum's view set up: its distance a (eased by the screen's size and
+ * kept within the frustum's range), its angle b, its frame and the planes'
  * values from them. */
-void func_8001D23C(Racer *r, int a, int b, int c, int d) {
+void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
     Vector3 t;
     int u[2]; // never used, but it has its 8 bytes in the frame, as in the original
     int v = a;
@@ -804,8 +805,8 @@ void func_8001D23C(Racer *r, int a, int b, int c, int d) {
             k = 0x100;
         }
         v = (a + func_800A6FA0(a, k, 0x100)) / 2;
-        v = CLAMP05(v, ((r->m_158 + r->m_164 * 3) << 12) + 0x14000, r->m_168 + r->m_168 / 2);
-        m = r->m_168;
+        v = CLAMP05(v, ((r->m_158 + r->m_164 * 3) << 12) + 0x14000, r->m_farMax + r->m_farMax / 2);
+        m = r->m_farMax;
         if (gRace->m_304) {
             v = CLAMP05(v, m / 2, m + m / 2);
         } else if (gRace->m_378->m_00 == 0x80) {
@@ -840,35 +841,35 @@ void func_8001D23C(Racer *r, int a, int b, int c, int d) {
             v = t;
         }
     }
-    if (r->m_150 == b && v == r->m_15C) {
+    if (r->m_halfFov == b && v == r->m_far) {
         return;
     }
-    r->m_150 = b;
-    if (r->m_15C != v) {
-        r->m_15C = v;
+    r->m_halfFov = b;
+    if (r->m_far != v) {
+        r->m_far = v;
         if (D_800C4938) {
             func_80017574((CobjetList *)D_800C4938, (CobjetPartList *)gModels, v >> 12, c, d);
         }
     }
-    f = r->m_15C;
-    r->m_154 = f * r->m_178 / r->m_168 - r->m_164;
-    r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_150 & 0xFFF][0];
+    f = r->m_far;
+    r->m_154 = f * r->m_178 / r->m_farMax - r->m_164;
+    r->m_138 = (r->m_164 << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
     VecSet05(&t, 0, 0, -r->m_138 << 12);
-    r->m_144 = MULSHIFT(r->m_15C, (int)gTanTable[b & 0xFFF], 12);
+    r->m_144 = MULSHIFT(r->m_far, (int)gTanTable[b & 0xFFF], 12);
     r->m_148 = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
     r->m_14C = MULSHIFT(r->m_158 << 12, (int)gTanTable[b & 0xFFF], 12);
-    r->m_170 = (gTanTable[b & 0xFFF] << 8) / gTanTable[r->m_174 & 0xFFF] * r->m_168 / v;
-    VecSet05(&r->m_34, -gSinCosTable[r->m_150 & 0xFFF][1] << 14, 0,
-             -gSinCosTable[r->m_150 & 0xFFF][0] << 14);
+    r->m_170 = (gTanTable[b & 0xFFF] << 8) / gTanTable[r->m_baseHalfFov & 0xFFF] * r->m_farMax / v;
+    VecSet05(&r->m_34, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
+             -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
     VecSet05(&r->m_40, 0, 0, -0x4000000);
-    VecSet05(&r->m_4C, gSinCosTable[r->m_150 & 0xFFF][1] << 14, 0,
-             -gSinCosTable[r->m_150 & 0xFFF][0] << 14);
-    if (r->m_180) {
+    VecSet05(&r->m_4C, gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
+             -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
+    if (r->m_lens) {
         if (!gRace || !D_800C9D74) {
-            r->m_180->m_44 = 0x1000;
+            r->m_lens->m_44 = 0x1000;
         } else {
-            r->m_180->m_44 = 0x1555;
+            r->m_lens->m_44 = 0x1555;
         }
-        func_8001D1C4(r, r->m_180);
+        FrustumSetLens(r, r->m_lens);
     }
 }

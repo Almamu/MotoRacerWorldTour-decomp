@@ -25,8 +25,8 @@ ring's first), a racer and its slot, a camera's state.
 | `func_8001CC14` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
 | `func_8001CF34` | matches | places by distance |
 | `func_8001D018` | matches | the difference along the track, within half a lap |
-| `func_8001D07C`, `func_8001D108`, `func_8001D180`, `func_8001D1C4` | match | a camera's and a racer's setup, a destructor, a racer's slot |
-| `func_8001D23C` | matches | a racer's view set up: its distance eased by the screen's size and clamped by the game's mode, its frame and planes' values (wave 2) |
+| `func_8001D07C`, `FrustumInit`, `FrustumDelete`, `FrustumSetLens` | match | a camera's and a racer's setup, a destructor, a racer's slot |
+| `FrustumSetView` | matches | a racer's view set up: its distance eased by the screen's size and clamped by the game's mode, its frame and planes' values (wave 2) |
 
 - **An inline defined after its first use isn't inlined.** `VecZero` was
   called as a function until its definition moved above
@@ -36,11 +36,11 @@ ring's first), a racer and its slot, a camera's state.
   `addiu $v1, $a0, 0x14` and stores off `$v1`), which an inline taking
   the vector gives; the other three field by field.
 - **Chained assignments store the innermost first.** `r->m_24 = r->m_20 =
-  -1` stores `m_20` first (`func_8001D108`).
+  -1` stores `m_20` first (`FrustumInit`).
 - **One statement per stored value.** `r->m_180->m_00 = v > 0x1000 ? v >>
   12 : v` loads the target pointer before the compare, as the original
   does; with an `if` on a local the pointer was loaded after
-  (`func_8001D1C4`).
+  (`FrustumSetLens`).
 - **A carried pointer in a bubble sort.** `func_8001CC14`'s sort keeps the
   current entry's position in a register: `q = p; p = next; if (p < q) {
   swap; p = q; }`, moved forward and back on a swap.
@@ -67,7 +67,7 @@ ring's first), a racer and its slot, a camera's state.
   temporaries too (220 off); a permuter run got its score from 3335 to
   2630 without a match.
 
-## Wave 2, group 1: `func_8001D23C`
+## Wave 2, group 1: `FrustumSetView`
 
 Matches. A racer's (a view's) setup from a distance, an angle and two
 values passed on: the distance eased through `func_800A6FA0` by the
@@ -77,7 +77,7 @@ asked for and clamped (by the racer's range, then by the game's mode:
 `m_304`, the race holder's kind 0x80 and `D_800D49A4`); then, when the
 angle or distance changed, the models' level of detail
 (`func_80017574`), the racer's 0x138 to 0x170 (`MULSHIFT`s by the
-tangent table `gTanTable`), its frame as in `func_8001D760`, and its
+tangent table `gTanTable`), its frame as in `FrustumSetup`, and its
 slot's 0x44 (0x1555 or 0x1000). `Racer` has words at 0x148, 0x14C and
 0x170 now, `RacerSlot` one at 0x44, `Game` one at 0x34C and
 `RaceHolder` its kind at 0.

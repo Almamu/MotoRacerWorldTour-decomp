@@ -8,6 +8,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/frustum.h"
 
 /* A scene (chunk_23's named object with its items): the items' history,
  * found by name, and its buffers (docs/matching/issue-22-langimg-chunk21.md).
@@ -150,7 +151,7 @@ struct Scene21 {
     int m_08; // its view's index
     int m_0C; // its fog's distance
     u8 m_10[0x28];
-    void *m_38; // a racer (chunk_05's)
+    Frustum *m_38; // its view frustum
     u8 m_3C[0x20];
     struct Fns21 *m_5C;
     CobjetList *m_60; // the overlay's objects
@@ -192,7 +193,6 @@ void *__builtin_vec_new(unsigned int n);
 void __builtin_vec_delete(void *p);
 void *memset(void *p, int c, unsigned int n);
 void *memcpy(void *d, const void *s, unsigned int n);
-void func_8001D180(void *r, int f);
 void func_8003FC28(Scene21 *s, int i, int j);
 extern char D_800C4DEC[], D_800C4DFC[];
 int func_80037C80(Menu21 *m);
@@ -226,14 +226,10 @@ void func_8003B850(Scene21 *s, int state);
 extern char D_800C4D8C[];
 extern int D_800C4D88;
 extern int D_800C4988;
-void func_8001D1C4(void *r, void *a);
-void func_8001D23C(void *r, int a, int b, int c, int d);
 void func_80095F84(Screen *c);
 void func_8007857C(Camera *v);
 void func_800788D8(Camera *v);
-void func_8001DA44(void *r, MATRIX *m);
 void func_800194E4(Cobjet *o);
-int func_8001DF10(void *r, Vector3 *p, int radius, int fog, int *depth);
 void func_800185F0(CobjetList *l, int a, int b, int c, int d);
 void func_8008C884(Zone21 *z);
 void func_8003E6FC(Scene21 *s);
@@ -274,7 +270,7 @@ void func_8003B734(Scene21 *s, int a, int copy) {
             s->m_148 = 0;
         }
         if (s->m_38) {
-            func_8001D180(s->m_38, 3);
+            FrustumDelete(s->m_38, 3);
             s->m_38 = 0;
         }
     }
@@ -334,9 +330,9 @@ void func_8003B850(Scene21 *s, int state) {
             Vector3 *fp;
             int d;
 
-            func_8001D1C4(s->m_38, &cam->m_lens);
+            FrustumSetLens(s->m_38, &cam->m_lens);
             q = p;
-            func_8001D23C(s->m_38, s->m_0C << 12, p->m_54 * 326 / 4096, 0x800, 0);
+            FrustumSetView(s->m_38, s->m_0C << 12, p->m_54 * 326 / 4096, 0x800, 0);
             func_80095F84(cam);
             if (p->m_matp) {
                 Vector3 t;
@@ -370,7 +366,7 @@ void func_8003B850(Scene21 *s, int state) {
                 MATRIX m = v->m_20;
 
                 VecCopyL21((Vector3 *)m.t, &v->m_pos);
-                func_8001DA44(s->m_38, &m);
+                FrustumTransform(s->m_38, &m);
             }
             if (it->m_68) {
                 it->m_68(s);
@@ -410,8 +406,8 @@ void func_8003B850(Scene21 *s, int state) {
                                     Vector3 pos = o->m_pos;
                                     int depth;
 
-                                    if (!func_8001DF10(s->m_38, &pos, m->m_14, s->m_0C << 12,
-                                                       &depth)) {
+                                    if (!FrustumContains(s->m_38, &pos, m->m_14, s->m_0C << 12,
+                                                         &depth)) {
                                         o->m_04 &= ~0x10;
                                         goto next;
                                     }

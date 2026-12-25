@@ -551,6 +551,29 @@ MotorSetUpshifts = 0x8002385C; // type:func
 MotorSimAccel = 0x80023E48; // type:func
 MotorApplySetup = 0x8006976C; // type:func
 
+// The view frustum (frustum.h)
+FrustumInit = 0x8001D108; // type:func
+FrustumDelete = 0x8001D180; // type:func
+FrustumSetLens = 0x8001D1C4; // type:func
+FrustumSetView = 0x8001D23C; // type:func
+FrustumSetup = 0x8001D760; // type:func
+FrustumFree = 0x8001D99C; // type:func
+FrustumClearCells = 0x8001DA10; // type:func
+FrustumTransform = 0x8001DA44; // type:func
+FrustumContains = 0x8001DF10; // type:func
+FrustumCullBegin = 0x8001DFD8; // type:func
+FrustumCullEnd = 0x8001E110; // type:func
+FrustumSphereVisible = 0x8001E118; // type:func
+FrustumSpheresVisible = 0x8001E1C8; // type:func
+FrustumScanGround = 0x8001E240; // type:func
+FrustumScanTriangles = 0x8001E458; // type:func
+FrustumScanSpan = 0x8001EAF4; // type:func
+FrustumStaticFini = 0x8001F090; // type:func
+FrustumStaticInit = 0x8001F0CC; // type:func
+gFrustumRefs = 0x800CA7D0;
+gFrustum = 0x800CA7D8;
+gFrustumFar = 0x800CA934;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

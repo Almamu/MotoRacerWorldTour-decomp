@@ -8,6 +8,7 @@
 #include "match.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/frustum.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-66-langimg-chunk65.md). */
@@ -413,7 +414,7 @@ static inline void SetPl65(Vector3 *p, int x, int y, int z) {
 
 /* A view's five planes from a projection of its own. The projection's body
  * is LensUpdate's written out: as an inline function GCC called it. The
- * angle is read back from the projection, as chunk_06's func_8001DA44 does
+ * angle is read back from the projection, as chunk_06's FrustumTransform does
  * (from a register, GCC folds the / 2 into ratan2's * 2). */
 void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d) {
     CameraLens q;
@@ -995,7 +996,6 @@ struct GameC65 {
     u8 m_00[0xC70];
     Course65 *m_world;
 };
-extern int D_800CA934;
 Pt65 *WorldSetAnchor(int i, Pt65 *recs);
 int RndFaceIsFront(RenderVertex *a, RenderVertex *b, RenderVertex *c);
 void WorldDrawObjects(void);
@@ -1033,7 +1033,7 @@ void WorldDrawObjects(void) {
     }
     GTE_CFC2(za, 29);
     GTE_CFC2(zb, 30);
-    s = D_800CA934 >> 12;
+    s = gFrustumFar >> 12;
     {
         int a = 0x8000000 / (s * 3 << 12);
         int b = 0x8000000 / (s << 14);

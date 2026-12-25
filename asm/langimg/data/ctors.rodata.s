@@ -8,7 +8,7 @@ nonmatching D_800B716C
 
 dlabel D_800B716C
     /* A597C 800B716C 14880180 */ .word func_80018814
-    /* A5980 800B7170 CCF00180 */ .word func_8001F0CC
+    /* A5980 800B7170 CCF00180 */ .word FrustumStaticInit
     /* A5984 800B7174 B0100280 */ .word func_800210B0
     /* A5988 800B7178 78670480 */ .word ModuleRunnerAcquire
     /* A598C 800B717C E89A0480 */ .word func_80049AE8
@@ -26,7 +26,7 @@ dlabel D_800B716C
     /* A59BC 800B71AC 10D40980 */ .word func_8009D410
     /* A59C0 800B71B0 A0150A80 */ .word func_800A15A0
     /* A59C4 800B71B4 685D0A80 */ .word TimerAcquire
-    /* A59C8 800B71B8 90F00180 */ .word func_8001F090
+    /* A59C8 800B71B8 90F00180 */ .word FrustumStaticFini
     /* A59CC 800B71BC 3C670480 */ .word ModuleRunnerRelease
     /* A59D0 800B71C0 249A0480 */ .word func_80049A24
     /* A59D4 800B71C4 F4DA0580 */ .word func_8005DAF4

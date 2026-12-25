@@ -3,6 +3,7 @@
 #include "gte.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/frustum.h"
 
 // A colour, or its word
 union Col61 {
@@ -146,7 +147,6 @@ extern int D_800CBE38, D_800CBE3C, D_800CBE40;
 extern int D_800CBE48, D_800CBE4C, D_800CBE50; // where the camera looks from
 #define VEC61(a) ((Vector3 *)&a)
 extern short gSinCosTable[][2];
-extern int D_800CA7D8; // a racer object, declared small so its address is one la
 extern int D_800CA940;
 extern Game61 *gRace;
 
@@ -154,7 +154,6 @@ extern "C" {
 int ratan2(long y, long x);
 void func_8008BA50(void *tex);
 void *func_8008C500(Tex61 *o, int a, int b, Rider61 *r, Track61 *t);
-void func_8001D23C(void *r, int a, int b, int c, int d);
 void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, Game61 *g);
 int func_8008B998(Plane61 *o, Vector3 *v);
 Plane61 *func_8008C678(List61 *l, int a, Vector3 *v, int b);
@@ -210,7 +209,6 @@ struct View61 {
     u8 m_0A[0x22];
     Part61 *m_2C;
 };
-extern int D_800CA934;
 extern "C" {
 void func_8008B168(void *a, int b, int c);
 void func_8008B208(View61 *v, void *p);
@@ -228,7 +226,7 @@ void func_8008B7F8(View61 *v) {
     Part61 *p;
 
     GTE_GET_ZSF(zsf3, zsf4);
-    far = D_800CA934 >> 12;
+    far = gFrustumFar >> 12;
     a = 0x8000000 / (far * 3 << 11);
     b = 0x8000000 / (far << 13);
     GTE_CTC2(a, 29);
@@ -553,8 +551,8 @@ void func_8008BCB0(Plane61 *o, Cam61 *c, void *m, Bk61 *b, Vector3 *v, Game61 *g
     }
     c->m_00.t[0] = c->m_00.t[1] = c->m_00.t[2] = 0;
     f = D_800CA940 + D_800CA940 / 2;
-    func_8001D23C(&D_800CA7D8, f, D_800CBDCA, 0x800, 0);
-    func_8001D23C(gRace->m_49C, f, D_800CBDCA, 0x800, 0);
+    FrustumSetView((Frustum *)&gFrustumSmall, f, D_800CBDCA, 0x800, 0);
+    FrustumSetView((Frustum *)gRace->m_49C, f, D_800CBDCA, 0x800, 0);
     D_800CBDD0++;
     if (o->m_58 & 4) {
         b->m_325 = 1;

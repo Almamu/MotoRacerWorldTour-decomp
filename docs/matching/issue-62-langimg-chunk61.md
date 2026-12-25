@@ -130,7 +130,7 @@ original's `$s4` and `$s5`.
   0x2C) shown in this view and on this frame's parity, the GTE's
   translation set from its part, chunk_60's `func_8008B168`, then its four
   lists drawn by the four functions below; around it the Z averages'
-  scale factors are set from the far plane (`D_800CA934 >> 12`, times 3
+  scale factors are set from the far plane (`gFrustumFar >> 12`, times 3
   for ZSF3) and put back. The two quotients go through locals and two
   `GTE_CTC2`s: as one `GTE_SET_ZSF` with the divisions inside, or two
   moves of the expressions, `$v1` and `$a0` were swapped
@@ -196,7 +196,7 @@ original's `$s4` and `$s5`.
   `func_8008BCB0`; the matched ones before it are the same either way and
   the others there are still asm, so one cut is enough.
 - `func_8008BCB0` from 38 off (wave 5's three changes) to 19:
-  - `D_800CA7D8` declared `extern int` and passed as `&D_800CA7D8` (as
+  - `gFrustum` declared `extern int` and passed as `&gFrustum` (as
     chunk_06 and chunk_30 do): small to GCC, its address is one `la`, which
     reorg can't put in a delay slot, so the `j` to the end of the switch
     keeps its `nop` (an array's address is split, and its `lui` was taken
