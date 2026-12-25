@@ -3,19 +3,18 @@
 #include "langimg/strutil.h"
 #include "langimg/menu.h"
 #include "langimg/frustum.h"
+#include "langimg/vrm.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-21-langimg-chunk20.md). */
 
 extern "C" {
-extern int D_800CBE84;
 
 void *memcpy(void *d, const void *s, unsigned int n);
 // memcpy as SceneBegin calls it: declared void (as the original's
 // prototype must have been), its result unused
 void memcpy20(void *d, const void *s, unsigned int n) asm("memcpy");
 int atoi(const char *s);
-int *func_80096240(int id);
 }
 
 static inline void func_800394D8_find(SceneBindings *t, const char *name, SceneAction **f) {
@@ -530,7 +529,7 @@ extern "C" const int D_800B73C4 __attribute__((section(".rodata"))) = 0;
 
 void PageSetSprite(ScenePage *s, Cobjet *e, int id) {
     CobjetText *t;
-    int *b;
+    VrmChunk *b;
 
     if (e) {
         t = 0;
@@ -541,9 +540,9 @@ void PageSetSprite(ScenePage *s, Cobjet *e, int id) {
         } else if (e->m_04 & 0x40) {
             t = ((CobjetVFonts *)e)->m_text;
         }
-        b = func_80096240(id);
-        if (b && b[1] == 0x534B4C42) {
-            t->m_sprite = D_800CBE84 + b[0];
+        b = VrmFindChunk(id);
+        if (b && b->m_tag == VRM_TAG_BLKS) {
+            t->m_sprite = (int)(gVrmData + b->m_offset);
         }
     }
 }

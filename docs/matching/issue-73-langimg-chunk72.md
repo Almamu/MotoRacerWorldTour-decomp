@@ -103,8 +103,8 @@ macro.
 ## Inline helpers and small symbols
 
 - `func_800A1B54` (the 163 sounds' data found by their ids) matches. The
-  data pointer `D_800CBE84` is read with its own `lui` inside the loop in
-  the original; declared as a plain pointer (`extern char *D_800CBE84;`,
+  data pointer `gVrmData` is read with its own `lui` inside the loop in
+  the original; declared as a plain pointer (`extern char *gVrmData;`,
   small by size, not one of the chunk's small globals) GCC addresses it
   `$gp`-relative and maspsx expands each read into `lui`/`lw`, which loop
   optimisation can't hoist. The counter first, then the output pointer,

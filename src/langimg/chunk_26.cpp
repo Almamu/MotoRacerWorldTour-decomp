@@ -4,6 +4,7 @@
 #include "langimg/mr3.h"
 #include "langimg/scene.h"
 #include "langimg/timer.h"
+#include "langimg/vrm.h"
 
 /* What runs the modules (module.h): the list of them, their messages and
  * each frame (ModuleRunnerFrame), and CModuleMenu's constructor and first methods;
@@ -58,7 +59,6 @@ void func_80046870(CModuleMenu *o, int f);
 extern int D_800C8D8C;
 extern int D_800C89E8;
 extern char D_800C5810[], D_800C5830[], D_800C5850[], D_800C585C[];
-int func_80096290(char *name);
 int func_800955C4(int a, const char *name);
 void func_8007F2AC(int a, int b, int c);
 int func_8008106C(void *p);
@@ -804,9 +804,9 @@ void CModuleMenuDelete(CModuleMenu *o, int f) {
 void func_80046870(CModuleMenu *o, int f) {
     if (f & 1) {
         if (o->m_B4) {
-            func_80096290(D_800C5810);
+            VrmLoad(D_800C5810);
         } else {
-            func_80096290(D_800C5830);
+            VrmLoad(D_800C5830);
         }
     }
     if (f & 2) {

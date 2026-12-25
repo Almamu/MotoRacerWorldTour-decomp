@@ -3,6 +3,7 @@
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
+#include "langimg/vrm.h"
 #include "langimg/loading.h"
 #include "langimg/gamestate.h"
 
@@ -29,14 +30,8 @@ void func_800A7660(int a);
 void func_80015684(int a);
 int func_800963E8(void);
 int func_80015650(void);
-struct Ent66 {
-    int m_00, m_04, m_08;
-};
-Ent66 *func_80096240(int id);
 extern int *D_800C9F30;
 extern char *D_800CC030[];
-extern char *
-    D_800CBE84; // declared small: maspsx loads it with its own lui at each use (not one of this file's small globals)
 
 void func_800A1B54(void);
 extern int D_800D4790[];
@@ -422,11 +417,11 @@ void func_800A1B54(void) {
     int *ids = D_800C9F30;
 
     for (; i < 163; i++) {
-        Ent66 *e = func_80096240(*ids);
+        VrmChunk *e = VrmFindChunk(*ids);
         char *p = 0;
 
         if (e) {
-            p = D_800CBE84 + e->m_00;
+            p = gVrmData + e->m_offset;
         }
         *out++ = p;
         ids++;

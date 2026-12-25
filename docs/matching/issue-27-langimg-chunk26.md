@@ -38,7 +38,7 @@ globals `D_800CAE60`, `D_800CAE74`, `gModuleAdding`, `D_800CAE84` and
   Zero26[n]`, a struct whose inline constructor sets its one word to 0,
   it matched (chunk_44's and chunk_60's form).
 - **Two addresses, two calls.** `func_80046870` passes one of two names
-  to `func_80096290`, each built in `$a0` in its own branch with the
+  to `VrmLoad`, each built in `$a0` in its own branch with the
   `lui` in a delay slot. `c ? a : b` loaded the first before the test;
   `if (c) f(a); else f(b);` matched, with the names declared as arrays
   (split addresses).

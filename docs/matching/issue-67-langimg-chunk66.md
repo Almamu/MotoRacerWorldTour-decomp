@@ -39,9 +39,9 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `func_800955C4` to `ScreenPlaceDepth` | match | a lookup by name, the constructor, setters, the placement |
 | `ScreenUpdateLens` | matches | a view's projection set (third pass) |
 | `ScreenAllocOt` | matches | the sub-object made and called (group 5, wave 3) |
-| `ScreenFreeOt` to `func_80096240` | match | a virtual call, a rate, a lookup by id |
-| `func_80096290` | parked | a pack loaded: the scheduler's order at the top (3 aligned) |
-| `func_800963BC` | matches | the pack freed |
+| `ScreenFreeOt` to `VrmFindChunk` | match | a virtual call, a rate, a lookup by id |
+| `VrmLoad` | parked | a pack loaded: the scheduler's order at the top (3 aligned) |
+| `VrmFree` | matches | the pack freed |
 | `func_800963E8` | matches | the disc's sector 16 kept, the path reset (third pass) |
 | `func_80096508` to `func_8009662C` | match | the CD's shell, sectors read, retried |
 | `BitStreamClear`, `BitStreamRewind` | match | the stream emptied, back to its start |
@@ -158,7 +158,7 @@ Both GTE functions are C around single GTE instructions.
   three words read into locals and moved with three `GTE_CTC2`s, the vector
   stored y, z, x, get the stores' order; the camera and course loads are
   still in the other order.
-- `func_80096290` stays parked: the original computes `size - (size - x)`
+- `VrmLoad` stays parked: the original computes `size - (size - x)`
   from two copies of the size; every way of writing it (a temporary, a copy
   of the size) folds to `x`.
 
@@ -217,7 +217,7 @@ Both GTE functions are C around single GTE instructions.
   loads all three into `$t1`-`$t3` in operand order); and
   `ApplyRotMatrixLV` declared returning its `Vector3 *` (0, found by
   `tools/sweep.py ret`).
-- `func_80096290` (65 off) still folds `size - (size - x)`: the inner
+- `VrmLoad` (65 off) still folds `size - (size - x)`: the inner
   `size` as `*&size`, `((int *)&size)[0]`, through a pointer, a copy in a
   local, or both subtractions in inline helpers all give the folded code.
   The original's `lw $a3` / `addu $v1, $a3, $zero` is two pseudos for the
@@ -225,7 +225,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5o, wave 4
 
-- `func_80096290` from 27 off aligned to 15: the `size - (size - x)`
+- `VrmLoad` from 27 off aligned to 15: the `size - (size - x)`
   no longer folds. The inner size is updated in place and the outer one
   is a copy made before it: `int t = size; int r = t; ... t -= k; r -= t;
   size = r;`. Combine can't substitute `r`'s copy into the last
@@ -234,23 +234,23 @@ Both GTE functions are C around single GTE instructions.
   through one offset variable (`y = x + 8; a = h + y; y = x + 16; b = h +
   y;`, the original's `$t0` twice; 23 to 17), `h[1]` in a local added to
   `m += 16` (the original's `addiu $v0, $v0, 0x10`), and the PLAL fix-up
-  as `p[2] = (int)D_800CBE84 + p[2]` (the `addu` operands' order). Left:
+  as `p[2] = (int)gVrmData + p[2]` (the `addu` operands' order). Left:
   the stores of the count and the entries' pointer in the other order,
   `size`'s load first, and so the count, the entries' pointer, `h[1]` and
   the copy in other registers. Tried: the entries' pointer not in a local
-  or through `D_800CBE80`, `h[1]` or `size` read earlier, the copy made
+  or through `gVrmChunks`, `h[1]` or `size` read earlier, the copy made
   later, a dead store after the last use of each (#558), `(char *)(e +
   n)` for the data's start, `-fno-schedule-insns` (19).
 
 ## Group 5p, wave 4
 
-- `func_80096290` (15 aligned), looked at again. `h[1]` is `*(h + 1)`,
+- `VrmLoad` (15 aligned), looked at again. `h[1]` is `*(h + 1)`,
   which GCC 2 marks as in a struct, so it can't alias the scalar globals
   and the scheduler is free to move it; `h[0]` is not, and stays after
   the stores before it. The entries' pointer computed before the count's
-  read (`e = (Ent66 *)(h + 2); D_800CBE80 = e;` first): 14 aligned, not
+  read (`e = (Ent66 *)(h + 2); gVrmChunks = e;` first): 14 aligned, not
   kept for one. One pointer for the entries and the data (`p = h + 2;
-  D_800CBE80 = p; p += m; D_800CBE84 = p;`, the original's `$v1` for
+  gVrmChunks = p; p += m; gVrmData = p;`, the original's `$v1` for
   both) gives the count `$a1` as the original but 18 to 21 aligned, with
   `h[1]` read between the stores (as the original's order suggests) no
   better.
@@ -280,8 +280,8 @@ Both GTE functions are C around single GTE instructions.
 
 - `ScreenPlace` from 86 to 80 aligned: a greedy `tools/sweep.py` pass,
   `o->m_20`'s and `o->m_FA`'s stores in `do { } while (0)`.
-- `func_80096290` from 15 to 13 aligned (18 to 21 by position): greedy,
-  `D_800C8D94 = h` in `do { } while (0)`.
+- `VrmLoad` from 15 to 13 aligned (18 to 21 by position): greedy,
+  `gVrm = h` in `do { } while (0)`.
 
 ## Group 2ab, wave 4
 
@@ -302,15 +302,15 @@ Workarounds in matched functions:
 
 ## Group 2ad, wave 4
 
-- `func_80096290` (13 aligned): a 24-minute `-j1` permuter run. Its best
+- `VrmLoad` (13 aligned): a 24-minute `-j1` permuter run. Its best
   (450 from 600) reads the count before the buffer's store (`n = h[0];`
-  before `D_800C8D94 = h;`, the original's `lw $a1, 0($s0)` after the
+  before `gVrm = h;`, the original's `lw $a1, 0($s0)` after the
   `sw`, but scheduled): 19 by position (from 21), still 13 aligned, with
   or without the store's `do { } while (0)`. Not kept.
 
 ## Group 2af, wave 4
 
-- `func_80096290` from 13 to 2 aligned (21 to 6 by position): an
+- `VrmLoad` from 13 to 2 aligned (21 to 6 by position): an
   exhaustive sweep of which variable each value of the top lives in
   (`tools/sweep.py edits` with a generated spec: the count, the entries'
   pointer, the count times 12, the data's pointer, the size and its copy,
@@ -330,7 +330,7 @@ Workarounds in matched functions:
 
 ## Group 2ag, wave 4
 
-- `func_80096290` (2 aligned, unchanged). Flags, each added to the
+- `VrmLoad` (2 aligned, unchanged). Flags, each added to the
   chunk's (none) by `tools/try_func.py --cflags`: `-fno-schedule-insns`
   17, `-fno-schedule-insns2` 33, `-fno-gcse` 6, `-O1` 43, the
   strength-reduction, expensive-optimizations, rerun-cse and
@@ -352,7 +352,7 @@ Workarounds in matched functions:
 
 ## Group 2ah, wave 4
 
-- `func_80096290` from 2 aligned (with the impossible `do { } while (0)`)
+- `VrmLoad` from 2 aligned (with the impossible `do { } while (0)`)
   to 3 aligned plain (10 by position): a pruned search instead of the
   79,117-assignment sweep. Best-first: from the committed form and group
   2af's two keeps, all without the `do` (18 aligned each), expand the best
@@ -381,7 +381,7 @@ Workarounds in matched functions:
 
 ## Group 2ai, wave 4
 
-- `func_80096290` (3 aligned, unchanged). Group 2ah's best-first search
+- `VrmLoad` (3 aligned, unchanged). Group 2ah's best-first search
   again, its compiles four at a time, with a budget of 20,000 and one
   aligned of slack, seeded from the committed form and group 2af's two
   keeps (all without the `do { } while (0)`), the moves as before (one

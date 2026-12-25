@@ -969,19 +969,19 @@ nonmatching gPoseDefaultAngles, 0x18
 dlabel gPoseDefaultAngles
     /* 800CBE68 */ .space 0x18
 
-nonmatching D_800CBE80, 0x4
+nonmatching gVrmChunks, 0x4
 
-dlabel D_800CBE80
+dlabel gVrmChunks
     /* 800CBE80 */ .space 0x04
 
-nonmatching D_800CBE84, 0x4
+nonmatching gVrmData, 0x4
 
-dlabel D_800CBE84
+dlabel gVrmData
     /* 800CBE84 */ .space 0x04
 
-nonmatching D_800CBE88, 0x8
+nonmatching gVrmChunkCount, 0x8
 
-dlabel D_800CBE88
+dlabel gVrmChunkCount
     /* 800CBE88 */ .space 0x08
 
 nonmatching D_800CBE90, 0x4

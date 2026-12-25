@@ -2147,7 +2147,7 @@ as its own statement each tie a different pair (chunk_63's
   $a3` is a copy taken before the inner variable is changed: `int t =
   size; int r = t; t -= y; r -= t; size = r;`. Combine can't move the copy
   of `t` into the last subtraction across `t`'s own update, so nothing
-  folds (chunk_66's `func_80096290`, 27 to 23 off aligned from this alone).
+  folds (chunk_66's `VrmLoad`, 27 to 23 off aligned from this alone).
 - **A call's result in a statement of its own.** `int t =
   func_8004C02C(e) * 281 / 256;` put the multiplication's last `addu` in
   `$v1`, and `t` kept it; the original's is in `$v0` (the call's result
@@ -4286,7 +4286,7 @@ of the block depends on it (`-dS`, the `.sched` dump: `REG_DEP_OUTPUT` on
 it even for a call argument's `$a0 = 0`). So if the original puts an insn
 whose statement comes later in the source (a call's argument, a later
 statement's load) above the insn a `do` would wrap, that `do` can't be the
-original's, however close it gets. chunk_66's `func_80096290` is 2 aligned
+original's, however close it gets. chunk_66's `VrmLoad` is 2 aligned
 with the buffer's store in a `do`, but the original sets `DrawSync`'s `$a0`
 right after the first call, above the count's load the barrier falls on
 (group 2ag); its matching form has no barrier there, and the assignment
@@ -4302,7 +4302,7 @@ position), expand the best one not yet expanded by every one-step change
 fresh one; one statement moved to another place its uses allow), queue
 each change no worse than its parent, and cache the scores by the
 canonical form (variables relabelled in a fixed value order, so equal
-forms compile once). chunk_66's `func_80096290` went from 18 aligned plain
+forms compile once). chunk_66's `VrmLoad` went from 18 aligned plain
 to 3 in 2500 compiles (the full sweep was 79,117 for one placement), with
 every register as the original's. The plateaus are long: most of the
 budget went to forms tied at 4 before one reached 3.
@@ -4765,7 +4765,7 @@ variables, a few minutes at `-j1`). The winner: the first and third low
 words in one variable and the second low word and the result in
 another, exactly the original's register groups (`$t0`, `$v0`), which
 the pairwise sweeps couldn't reach from the old grouping.
-chunk_66's `func_80096290` went from 13 to 3 aligned the same way, with
+chunk_66's `VrmLoad` went from 13 to 3 aligned the same way, with
 one more axis: the position of one load (`h[1]`) crossed with the
 assignments. At the old position no assignment got under 9; moved up
 right after the store before it, one gave every register. Cross the

@@ -1203,6 +1203,17 @@ PlaneSetPoint = 0x80096EC8; // type:func
 PlaneDistXZ = 0x80096F8C; // type:func
 PlaneDist = 0x8009707C; // type:func
 
+// The texture bank (chunk_66, include/langimg/vrm.h): a .Vrm loaded, its image
+// sent to VRAM, its chunks found by their names' hashes. Plain names: no class
+// is known
+VrmFindChunk = 0x80096240; // type:func
+VrmLoad = 0x80096290; // type:func
+VrmFree = 0x800963BC; // type:func
+gVrm = 0x800C8D94;
+gVrmChunks = 0x800CBE80;
+gVrmData = 0x800CBE84;
+gVrmChunkCount = 0x800CBE88;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).
