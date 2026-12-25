@@ -54,7 +54,7 @@ int SeqStep(Seq *s) {
             Cobjet *o = 0;
             int i = e->m_obj;
             CobjetList *objs = s->m_objs;
-            CobjetLinkedPos *k;
+            CanimMove *k;
             int st;
             int run;
 
@@ -64,7 +64,7 @@ int SeqStep(Seq *s) {
             if (!o || (o->m_flags & 0x100000) || (*(int *)e & 0xFFF000) == 0xFFF000) {
                 continue;
             }
-            k = (CobjetLinkedPos *)s->m_links->m_items[e->m_link];
+            k = (CanimMove *)s->m_links->m_items[e->m_link];
             st = s->m_state;
             run = 0;
             if ((k->m_flags & 0xF00) || CobjetApplyAnim(o, k)) {
@@ -135,10 +135,10 @@ void SeqResetLinks(Seq *s, int id) {
     if (s->m_links && (e = s->m_entries)) {
         do {
             if (e->m_link != -1) {
-                CobjetLinked *x = s->m_links->m_items[e->m_link];
+                CanimBase *x = s->m_links->m_items[e->m_link];
 
                 if (x && (id == -1 || x->m_id == id)) {
-                    x->m_2C = 0;
+                    x->m_nextKey = 0;
                 }
             }
         } while ((e = e->m_next));
@@ -152,7 +152,7 @@ void SeqTurnLinks(Seq *s, int dir, int id) {
     if (s->m_links && (e = s->m_entries)) {
         do {
             if (e->m_link != -1) {
-                CobjetLinked *x = s->m_links->m_items[e->m_link];
+                CanimBase *x = s->m_links->m_items[e->m_link];
 
                 if (x && (id == -1 || x->m_id == id)) {
                     int v = (dir & 0xF) << 8;

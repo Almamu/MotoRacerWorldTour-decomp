@@ -29,7 +29,7 @@ int CobjetAnglesCached(Cobjet *o, SVECTOR *out) {
     return 0;
 }
 
-void func_80016998(Cobjet *o, Vector3 *v) {
+void func_80016998(Cobjet *o, SVECTOR *v) {
 }
 
 void CobjetRotateX(Cobjet *o, int angle) {

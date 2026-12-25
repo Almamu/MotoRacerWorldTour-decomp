@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_80075588, 0x36C
+nonmatching CanimMoveLine, 0x36C
 
-glabel func_80075588
+glabel CanimMoveLine
     /* 63D98 80075588 A0FFBD27 */  addiu      $sp, $sp, -0x60
     /* 63D9C 8007558C 4C00B3AF */  sw         $s3, 0x4C($sp)
     /* 63DA0 80075590 21988000 */  addu       $s3, $a0, $zero
@@ -225,4 +225,4 @@ glabel func_80075588
     /* 640F8 800758E8 4000B08F */  lw         $s0, 0x40($sp)
     /* 640FC 800758EC 0800E003 */  jr         $ra
     /* 64100 800758F0 6000BD27 */   addiu     $sp, $sp, 0x60
-endlabel func_80075588
+endlabel CanimMoveLine

@@ -6,14 +6,15 @@
 #include "langimg/vector.h"
 #include "langimg/camera.h"
 #include "langimg/vecmath.h"
+#include "langimg/canim.h"
 
 // The vtables live in the disassembled data for now (docs/decomp.md, "Data
 // sections"); this keeps GCC from emitting them here.
 #pragma interface
 
 // Cobjet and its subclasses' names are the game's (its class table, chunks
-// 27-28; docs/formats/sdf.md); CName, CNamed, CobjetLink, CobjetModel and
-// CobjetLinked are placeholders.
+// 27-28; docs/formats/sdf.md); CName, CNamed, CobjetLink and CobjetModel are
+// placeholders. Their animations (gCobjetAnims) are canim.h's.
 
 // A heap copy of a string.
 class CName {
@@ -181,43 +182,6 @@ struct CobjetList {
     int m_drawn; // 0x10: how many were drawn this frame
 };
 
-// What an object's links (Cobjet::m_links) index: a class with virtual
-// functions (its vtable pointer at 0x34)
-class CobjetLinked {
-public:
-    int m_id; // its type, 3 to 5 for some
-    int m_04;
-    int m_08;
-    int m_flags; // 0x0C: bits 0-3 a direction, 8-11 and 12-15 holds
-    u8 m_10[0x1C];
-    int m_2C;
-    int m_30;
-    // vtable pointer at 0x34
-
-    virtual void v08();
-    virtual void v10();
-    virtual int v18();
-    virtual void v20();
-    virtual void v28();
-    virtual void v30(int a, int b, int c, int d);
-};
-
-// One with a position (CobjetLinked's subclass)
-class CobjetLinkedPos : public CobjetLinked {
-public:
-    u8 m_38[0xC];
-    Vector3 m_44;
-    u8 m_50[0x24];
-    Vector3 m_74;
-    u8 m_80[0x14];
-    int m_94; // bits 12-15: a signed field
-    int m_98; // bits 0-23
-};
-
-struct CobjetLinkedTable {
-    CobjetLinked **m_items;
-};
-
 // A model part
 struct CobjetPart {
     u8 m_00[8];
@@ -288,7 +252,7 @@ void CobjetRotateX(Cobjet *o, int angle);
 void CobjetRotateY(Cobjet *o, int angle);
 void CobjetRotateZ(Cobjet *o, int angle);
 // What CobjetApplyAnim gives an animation's vector at 0x74 to: empty
-void func_80016998(Cobjet *o, Vector3 *v);
+void func_80016998(Cobjet *o, SVECTOR *v);
 
 // A cache of the angles of the last 10 objects animated (chunk_49b's), the
 // oldest overwritten
@@ -311,15 +275,14 @@ void CobjetStartSound(Cobjet *o);
 void SceneSoundStart(Cobjet *o);
 void SceneSoundStop(Cobjet *o);
 
-// Its animations (m_links: indices into gCobjetAnims): stopped (their m_2C
+// Its animations (m_links: indices into gCobjetAnims): stopped (their m_nextKey
 // cleared) or restarted, of a type (-1: all); one applied (the object being
 // animated in gCobjetAnimated)
-extern CobjetLinkedTable *gCobjetAnims;
+extern CanimTable *gCobjetAnims;
 extern Cobjet *gCobjetAnimated;
 void CobjetStopAnims(Cobjet *o, int id);
 void CobjetRestartAnims(Cobjet *o, int id);
-int CobjetApplyAnim(Cobjet *o, CobjetLinkedPos *e);
-void func_800747A8(CobjetLinked *e, int dir, int *p, int c);
+int CobjetApplyAnim(Cobjet *o, CanimMove *e);
 
 // Drawing: the object's model (its level of detail from its distance to the
 // camera) or its prim, the object and its tree (its matrix on the matrix

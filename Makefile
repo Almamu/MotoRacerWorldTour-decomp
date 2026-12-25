@@ -193,10 +193,10 @@ langimg.chunk_67_CFLAGS :=
 langimg.chunk_67_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=
 langimg.chunk_49_GCC  := 2.91.66-psx
 langimg.chunk_49_CFLAGS := -fmove-all-movables
-langimg.chunk_49_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB870,D_800CB874,D_800CB878,D_800CB880,D_800CB884,D_800CB888
+langimg.chunk_49_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.chunk_49b_GCC  := 2.91.66-psx
 langimg.chunk_49b_CFLAGS := -fmove-all-movables -fno-rerun-cse-after-loop
-langimg.chunk_49b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB870,D_800CB874,D_800CB878,D_800CB880,D_800CB884,D_800CB888
+langimg.chunk_49b_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.chunk_40_GCC  := 2.91.66-psx
 langimg.chunk_40_CFLAGS :=
 langimg.chunk_40_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CB418,D_800CB420

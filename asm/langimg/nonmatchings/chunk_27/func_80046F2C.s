@@ -51,27 +51,27 @@ glabel func_80046F2C
   .L80046FE8:
     /* 357F8 80046FE8 709C020C */  jal        __builtin_new
     /* 357FC 80046FEC 4C000424 */   addiu     $a0, $zero, 0x4C
-    /* 35800 80046FF0 39DD010C */  jal        func_800774E4
+    /* 35800 80046FF0 39DD010C */  jal        __11CanimVertex
     /* 35804 80046FF4 21204000 */   addu      $a0, $v0, $zero
     /* 35808 80046FF8 9C000424 */  addiu      $a0, $zero, 0x9C
     /* 3580C 80046FFC 709C020C */  jal        __builtin_new
     /* 35810 80047000 21A84000 */   addu      $s5, $v0, $zero
     /* 35814 80047004 21904000 */  addu       $s2, $v0, $zero
-    /* 35818 80047008 4DD1010C */  jal        func_80074534
+    /* 35818 80047008 4DD1010C */  jal        CanimBaseInit
     /* 3581C 8004700C 21204002 */   addu      $a0, $s2, $zero
     /* 35820 80047010 A0000424 */  addiu      $a0, $zero, 0xA0
-    /* 35824 80047014 0D80023C */  lui        $v0, %hi(D_800C87B4)
-    /* 35828 80047018 B4874224 */  addiu      $v0, $v0, %lo(D_800C87B4)
+    /* 35824 80047014 0D80023C */  lui        $v0, %hi(_vt.9CanimMove)
+    /* 35828 80047018 B4874224 */  addiu      $v0, $v0, %lo(_vt.9CanimMove)
     /* 3582C 8004701C F402B2AF */  sw         $s2, 0x2F4($sp)
     /* 35830 80047020 340042AE */  sw         $v0, 0x34($s2)
     /* 35834 80047024 709C020C */  jal        __builtin_new
     /* 35838 80047028 940040A2 */   sb        $zero, 0x94($s2)
-    /* 3583C 8004702C 1AD9010C */  jal        func_80076468
+    /* 3583C 8004702C 1AD9010C */  jal        __15CanimMoveCamera
     /* 35840 80047030 21204000 */   addu      $a0, $v0, $zero
     /* 35844 80047034 48000424 */  addiu      $a0, $zero, 0x48
     /* 35848 80047038 709C020C */  jal        __builtin_new
     /* 3584C 8004703C 21B04000 */   addu      $s6, $v0, $zero
-    /* 35850 80047040 6DD9010C */  jal        func_800765B4
+    /* 35850 80047040 6DD9010C */  jal        __9CanimSide
     /* 35854 80047044 21204000 */   addu      $a0, $v0, $zero
     /* 35858 80047048 54000424 */  addiu      $a0, $zero, 0x54
     /* 3585C 8004704C 709C020C */  jal        __builtin_new

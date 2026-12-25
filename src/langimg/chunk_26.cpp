@@ -304,7 +304,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_26", ModuleRunnerRunMessages);
 extern "C" {
 extern ModuleNode *D_800CAE74; // every named object
 extern u8 D_800CAE84;
-void func_80074650(void);
+void CanimClocksUpdate(void);
 int func_800AFD38(void *a, CModule *o);
 int func_800B0064(void);
 void func_800AFC0C(void *a, CModule *o);
@@ -337,7 +337,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
     }
     ModuleRunnerRunMessages(o);
     ModuleRunnerTick(o, 0);
-    func_80074650();
+    CanimClocksUpdate();
     if (o->m_list) {
         // A node variable of its own: through n, used by the later loops too, the node and the
         // -1 took each other's saved registers.

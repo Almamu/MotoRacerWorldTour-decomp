@@ -8186,100 +8186,100 @@ dlabel gCobjetAnimated
     /* B6F50 800C8740 00000000 */ .word 0x00000000
 enddlabel gCobjetAnimated
 
-nonmatching D_800C8744
+nonmatching gCanimBaseVtable
 
-dlabel D_800C8744
+dlabel gCanimBaseVtable
     /* B6F54 800C8744 00000000 */ .word 0x00000000
     /* B6F58 800C8748 00000000 */ .word 0x00000000
     /* B6F5C 800C874C 00000000 */ .word 0x00000000
-    /* B6F60 800C8750 AC450780 */ .word func_800745AC
+    /* B6F60 800C8750 AC450780 */ .word CanimBaseDelete
     /* B6F64 800C8754 00000000 */ .word 0x00000000
-    /* B6F68 800C8758 A8460780 */ .word func_800746A8
+    /* B6F68 800C8758 A8460780 */ .word CanimBaseNewKey
     /* B6F6C 800C875C 00000000 */ .word 0x00000000
-    /* B6F70 800C8760 C84A0780 */ .word func_80074AC8
+    /* B6F70 800C8760 C84A0780 */ .word CanimBaseUpdate
     /* B6F74 800C8764 00000000 */ .word 0x00000000
-    /* B6F78 800C8768 284D0780 */ .word func_80074D28
+    /* B6F78 800C8768 284D0780 */ .word CanimBaseApplyKey
     /* B6F7C 800C876C 00000000 */ .word 0x00000000
-    /* B6F80 800C8770 204D0780 */ .word func_80074D20
+    /* B6F80 800C8770 204D0780 */ .word CanimBaseKeepState
     /* B6F84 800C8774 00000000 */ .word 0x00000000
-    /* B6F88 800C8778 B0460780 */ .word func_800746B0
-enddlabel D_800C8744
+    /* B6F88 800C8778 B0460780 */ .word CanimBaseStart
+enddlabel gCanimBaseVtable
 
-nonmatching D_800C877C
+nonmatching _vt.15CanimMoveCamera
 
-dlabel D_800C877C
+dlabel _vt.15CanimMoveCamera
     /* B6F8C 800C877C 00000000 */ .word 0x00000000
     /* B6F90 800C8780 00000000 */ .word 0x00000000
     /* B6F94 800C8784 00000000 */ .word 0x00000000
-    /* B6F98 800C8788 68650780 */ .word func_80076568
+    /* B6F98 800C8788 68650780 */ .word _._15CanimMoveCamera
     /* B6F9C 800C878C 00000000 */ .word 0x00000000
-    /* B6FA0 800C8790 40540780 */ .word func_80075440
+    /* B6FA0 800C8790 40540780 */ .word CanimMoveNewKey
     /* B6FA4 800C8794 00000000 */ .word 0x00000000
-    /* B6FA8 800C8798 BC640780 */ .word func_800764BC
+    /* B6FA8 800C8798 BC640780 */ .word CanimMoveCameraUpdate
     /* B6FAC 800C879C 00000000 */ .word 0x00000000
-    /* B6FB0 800C87A0 90630780 */ .word func_80076390
+    /* B6FB0 800C87A0 90630780 */ .word CanimMoveApplyKey
     /* B6FB4 800C87A4 00000000 */ .word 0x00000000
-    /* B6FB8 800C87A8 20640780 */ .word func_80076420
+    /* B6FB8 800C87A8 20640780 */ .word CanimMoveKeepState
     /* B6FBC 800C87AC 00000000 */ .word 0x00000000
-    /* B6FC0 800C87B0 A04D0780 */ .word func_80074DA0
-enddlabel D_800C877C
+    /* B6FC0 800C87B0 A04D0780 */ .word CanimMoveStart
+enddlabel _vt.15CanimMoveCamera
 
-nonmatching D_800C87B4
+nonmatching _vt.9CanimMove
 
-dlabel D_800C87B4
+dlabel _vt.9CanimMove
     /* B6FC4 800C87B4 00000000 */ .word 0x00000000
     /* B6FC8 800C87B8 00000000 */ .word 0x00000000
     /* B6FCC 800C87BC 00000000 */ .word 0x00000000
-    /* B6FD0 800C87C0 784D0780 */ .word func_80074D78
+    /* B6FD0 800C87C0 784D0780 */ .word _._9CanimMove
     /* B6FD4 800C87C4 00000000 */ .word 0x00000000
-    /* B6FD8 800C87C8 40540780 */ .word func_80075440
+    /* B6FD8 800C87C8 40540780 */ .word CanimMoveNewKey
     /* B6FDC 800C87CC 00000000 */ .word 0x00000000
-    /* B6FE0 800C87D0 58500780 */ .word func_80075058
+    /* B6FE0 800C87D0 58500780 */ .word CanimMoveUpdate
     /* B6FE4 800C87D4 00000000 */ .word 0x00000000
-    /* B6FE8 800C87D8 90630780 */ .word func_80076390
+    /* B6FE8 800C87D8 90630780 */ .word CanimMoveApplyKey
     /* B6FEC 800C87DC 00000000 */ .word 0x00000000
-    /* B6FF0 800C87E0 20640780 */ .word func_80076420
+    /* B6FF0 800C87E0 20640780 */ .word CanimMoveKeepState
     /* B6FF4 800C87E4 00000000 */ .word 0x00000000
-    /* B6FF8 800C87E8 A04D0780 */ .word func_80074DA0
-enddlabel D_800C87B4
+    /* B6FF8 800C87E8 A04D0780 */ .word CanimMoveStart
+enddlabel _vt.9CanimMove
 
-nonmatching D_800C87EC
+nonmatching _vt.9CanimSide
 
-dlabel D_800C87EC
+dlabel _vt.9CanimSide
     /* B6FFC 800C87EC 00000000 */ .word 0x00000000
     /* B7000 800C87F0 00000000 */ .word 0x00000000
     /* B7004 800C87F4 00000000 */ .word 0x00000000
-    /* B7008 800C87F8 00660780 */ .word func_80076600
+    /* B7008 800C87F8 00660780 */ .word _._9CanimSide
     /* B700C 800C87FC 00000000 */ .word 0x00000000
-    /* B7010 800C8800 90740780 */ .word func_80077490
+    /* B7010 800C8800 90740780 */ .word CanimSideNewKey
     /* B7014 800C8804 00000000 */ .word 0x00000000
-    /* B7018 800C8808 E8730780 */ .word func_800773E8
+    /* B7018 800C8808 E8730780 */ .word CanimSideUpdate
     /* B701C 800C880C 00000000 */ .word 0x00000000
-    /* B7020 800C8810 48690780 */ .word func_80076948
+    /* B7020 800C8810 48690780 */ .word CanimSideApplyKey
     /* B7024 800C8814 00000000 */ .word 0x00000000
-    /* B7028 800C8818 D86B0780 */ .word func_80076BD8
+    /* B7028 800C8818 D86B0780 */ .word CanimSideKeepState
     /* B702C 800C881C 00000000 */ .word 0x00000000
-    /* B7030 800C8820 58660780 */ .word func_80076658
-enddlabel D_800C87EC
+    /* B7030 800C8820 58660780 */ .word CanimSideStart
+enddlabel _vt.9CanimSide
 
-nonmatching D_800C8824
+nonmatching _vt.11CanimVertex
 
-dlabel D_800C8824
+dlabel _vt.11CanimVertex
     /* B7034 800C8824 00000000 */ .word 0x00000000
     /* B7038 800C8828 00000000 */ .word 0x00000000
     /* B703C 800C882C 00000000 */ .word 0x00000000
-    /* B7040 800C8830 44750780 */ .word func_80077544
+    /* B7040 800C8830 44750780 */ .word _._11CanimVertex
     /* B7044 800C8834 00000000 */ .word 0x00000000
-    /* B7048 800C8838 A07B0780 */ .word func_80077BA0
+    /* B7048 800C8838 A07B0780 */ .word CanimVertexNewKey
     /* B704C 800C883C 00000000 */ .word 0x00000000
-    /* B7050 800C8840 2C790780 */ .word func_8007792C
+    /* B7050 800C8840 2C790780 */ .word CanimVertexUpdate
     /* B7054 800C8844 00000000 */ .word 0x00000000
-    /* B7058 800C8848 F0760780 */ .word func_800776F0
+    /* B7058 800C8848 F0760780 */ .word CanimVertexApplyKey
     /* B705C 800C884C 00000000 */ .word 0x00000000
-    /* B7060 800C8850 44780780 */ .word func_80077844
+    /* B7060 800C8850 44780780 */ .word CanimVertexKeepState
     /* B7064 800C8854 00000000 */ .word 0x00000000
-    /* B7068 800C8858 9C750780 */ .word func_8007759C
-enddlabel D_800C8824
+    /* B7068 800C8858 9C750780 */ .word CanimVertexStart
+enddlabel _vt.11CanimVertex
 
 nonmatching D_800C885C
 

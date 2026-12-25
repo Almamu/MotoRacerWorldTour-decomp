@@ -1435,6 +1435,71 @@ PlaneY = 0x80023004; // type:func
 PlaneY26 = 0x8002309C; // type:func
 VecScaleToLength = 0x80023140; // type:func
 
+// The scene's animations (chunks 49b-51, include/langimg/canim.h): the class
+// table's CanimMove, CanimMoveCamera, CanimSide and CanimVertex (their
+// constructors, destructors and vtables under their mangled names), stepped
+// along rings of keys by the clocks; their base's name isn't known (CanimBase
+// and the keys' names are placeholders), and the methods' names are plain
+CanimKeyInit = 0x80074510; // type:func
+CanimBaseInit = 0x80074534; // type:func
+CanimBaseDelete = 0x800745AC; // type:func
+CanimClocksUpdate = 0x80074650; // type:func
+CanimGameClockUpdate = 0x80074688; // type:func
+CanimBaseNewKey = 0x800746A8; // type:func
+CanimBaseStart = 0x800746B0; // type:func
+CanimSeek = 0x800747A8; // type:func
+CanimNextKey = 0x80074924; // type:func
+CanimBaseUpdate = 0x80074AC8; // type:func
+CanimBaseKeepState = 0x80074D20; // type:func
+CanimBaseApplyKey = 0x80074D28; // type:func
+CanimMoveKeyInit = 0x80074D30; // type:func
+_._9CanimMove = 0x80074D78; // type:func
+CanimMoveStart = 0x80074DA0; // type:func
+CanimMoveUpdate = 0x80075058; // type:func
+CanimMoveNewKey = 0x80075440; // type:func
+CanimMoveFacePath = 0x80075468; // type:func
+CanimMoveLine = 0x80075588; // type:func
+CanimMoveTangents = 0x800758F4; // type:func
+CanimMoveAngleTangents = 0x80075A1C; // type:func
+CanimMoveCurve = 0x80075BEC; // type:func
+CanimMoveApplyKey = 0x80076390; // type:func
+CanimMoveKeepState = 0x80076420; // type:func
+__15CanimMoveCamera = 0x80076468; // type:func
+CanimMoveCameraUpdate = 0x800764BC; // type:func
+CanimAngleNear = 0x80076504; // type:func
+_._15CanimMoveCamera = 0x80076568; // type:func
+CanimSideKeyInit = 0x80076588; // type:func
+__9CanimSide = 0x800765B4; // type:func
+_._9CanimSide = 0x80076600; // type:func
+CanimSideStart = 0x80076658; // type:func
+CanimSideApplyKey = 0x80076948; // type:func
+CanimSideKeepState = 0x80076BD8; // type:func
+CanimSideSetPrims = 0x80076E20; // type:func
+CanimSideBlendPrims = 0x8007702C; // type:func
+CanimSideUpdate = 0x800773E8; // type:func
+CanimSideNewKey = 0x80077490; // type:func
+CanimVertexKeyInit = 0x800774B8; // type:func
+__11CanimVertex = 0x800774E4; // type:func
+CanimVertexClear = 0x80077520; // type:func
+_._11CanimVertex = 0x80077544; // type:func
+CanimVertexStart = 0x8007759C; // type:func
+CanimVertexApplyKey = 0x800776F0; // type:func
+CanimVertexKeepState = 0x80077844; // type:func
+CanimVertexUpdate = 0x8007792C; // type:func
+CanimVertexNewKey = 0x80077BA0; // type:func
+SVecFromVector3 = 0x80077BC8; // type:func
+gCanimBaseVtable = 0x800C8744;
+_vt.15CanimMoveCamera = 0x800C877C;
+_vt.9CanimMove = 0x800C87B4;
+_vt.9CanimSide = 0x800C87EC;
+_vt.11CanimVertex = 0x800C8824;
+gCanimStepNow = 0x800CB870;
+gCanimStepRun = 0x800CB874;
+gCanimStepGame = 0x800CB878;
+gCanimTimeNow = 0x800CB880;
+gCanimTimeRun = 0x800CB884;
+gCanimTimeGame = 0x800CB888;
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

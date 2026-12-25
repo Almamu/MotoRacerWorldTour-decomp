@@ -1,115 +1,9 @@
 #include "common.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/cobjet.h"
 
-struct SVec50 {
-    short x;
-    short y;
-    short z;
-    short pad;
-};
-
-// A vtable: the entry at 0x28 (GCC 2's {delta, index, function})
-struct Vt50 {
-    u8 m_00[0x28];
-    short m_28;
-    short m_2A;
-    void (*m_2C)(void *o);
-};
-
-struct Src50 {
-    u8 m_00[0x14];
-    Vector3 *m_14;
-    SVec50 *m_18;
-};
-
-// chunk_49's Obj49 and its subclasses
-struct Obj50 {
-    int m_00;
-    u8 m_04[0x10];
-    int m_14;
-    u8 m_18[8];
-    int m_20;
-    u8 m_24[4];
-    Src50 *m_28;
-    u8 m_2C[8];
-    Vt50 *m_34; // the vtable
-    int m_38;
-    u8 m_3C[4];
-    u8 *m_40;
-    Vector3 m_44;
-    Vector3 m_50;
-    u8 m_5C[0x18];
-    SVec50 m_74;
-    SVec50 m_7C;
-    u8 m_84[0x10];
-    u8 m_94;
-    u8 m_95[7];
-    int m_9C;
-};
-
-// A node of the track: its next, and its position
-struct Node50 {
-    struct Node50 *m_00;
-    struct Node50 *m_04;
-    u8 m_08[0xC];
-    Vector3 *m_14;
-    SVec50 *m_18;
-};
-// A subclass between two track nodes: the halves of its ends' differences
-struct Seg50 {
-    u8 m_00[0x28];
-    Node50 *m_28;
-    Node50 *m_2C;
-    u8 m_30[0x54];
-    SVec50 m_84;
-    SVec50 m_8C;
-};
-
-static inline void Halve50(SVec50 *v) {
-    int x = v->x;
-    int y = v->y;
-    int z = v->z;
-
-    v->x = x >> 1;
-    v->y = y >> 1;
-    v->z = z >> 1;
-}
-
-// A subclass that follows the track
-struct Trk50 {
-    u8 m_00[0x28];
-    Node50 *m_28;
-    Node50 *m_2C;
-    u8 m_30[8];
-    Vector3 m_38; // its direction
-    u8 m_44[0x18];
-    Vector3 m_5C;
-    Vector3 m_68;
-    u8 m_74[0x20];
-    int m_94;
-};
-
-struct Pad50 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x54];
-    int m_5C;
-};
-
-// A mesh's polygon source (36 bytes): its colours, then its words
-struct Poly50 {
-    u8 m_00[4];
-    u8 m_04[4];
-    union {
-        u32 m_08[4];
-        u8 m_08c[4][4]; // as colours
-    };
-    s8 m_18;
-    u8 m_19;
-    short m_1A;
-    u32 m_1C[2];
-};
+// The model's primitives CanimSide sets (cobjet.h's gModels' items, as this chunk reads them)
 // A primitive of the model (28 bytes)
 struct Prim50 {
     u8 m_00[8];
@@ -124,10 +18,6 @@ struct Prim50 {
     u8 m_14, m_15, m_16, m_17;
     u32 m_18; // flags: 0x18000000, the count; 0x20004
 };
-struct PSrc50 {
-    u8 m_00[0x14];
-    Poly50 *m_14;
-};
 struct Shape50 {
     u8 m_00[0x1C];
     Prim50 *m_1C;
@@ -136,63 +26,22 @@ struct Mdl50 {
     u8 m_00[4];
     Shape50 *m_04;
 };
-struct MTab50 {
-    Mdl50 **m_items;
-};
-// A mesh: its polygons copied and patched into its model's primitives
-// The entry at 0x20 of a mesh's vtable
-struct MVt50 {
-    u8 m_00[0x20];
-    short m_20;
-    short m_22;
-    void (*m_24)(void *o);
-};
-struct Msh50 {
-    u8 m_00[0x10];
-    int m_10; // how far from the polygons at 0x44 to the others (16.16)
-    u8 m_14[0x14];
-    PSrc50 *m_28;
-    u8 m_2C[8];
-    MVt50 *m_34;
-    int m_38;
-    int m_3C;
-    int *m_40;
-    Poly50 *m_44;
-};
-extern MTab50 *gModels;
-
-extern Pad50 *gCobjetAnimated;
-extern int D_800C877C; // vtables
-extern int D_800C87B4;
-extern int D_800C87EC;
 
 extern "C" {
-void func_80075A1C(Seg50 *o);
-void func_80076948(Msh50 *o);
-int func_8007702C(Msh50 *o, PSrc50 *s, Mdl50 *m);
-int func_80076E20(Msh50 *o, PSrc50 *s, Mdl50 *m);
-void func_80076BD8(Msh50 *o);
-void func_80076658(Msh50 *o, int a, int b, int c, int d);
 void func_80015E04(Prim50 *p);
-void func_800746B0(Msh50 *o, int a, int b, int c, int d);
-Obj50 *func_80074510(Obj50 *o);
-Obj50 *func_80074534(Obj50 *o);
-void func_800745AC(Obj50 *o, int f);
-Obj50 *func_80074D30(Obj50 *o);
-void func_80074D78(Obj50 *o, int f);
-void func_80075058(Obj50 *o);
-Obj50 *func_80075440(void);
-void func_80075468(Trk50 *o, MATRIX *out, Vector3 *a, Vector3 *b);
-void func_800758F4(Trk50 *o);
-void func_80076390(Obj50 *o);
-void func_80076420(Obj50 *o);
-Obj50 *func_80076468(Obj50 *o);
-void func_800764BC(Obj50 *o);
-void func_80076504(short *a, short b);
-void func_80076568(Obj50 *o, int f);
-Obj50 *func_80076588(Obj50 *o);
-Obj50 *func_800765B4(Obj50 *o);
-void func_80076600(Obj50 *o, int f);
+}
+
+// A model's primitives
+#define PRIMS50(m) (((Mdl50 *)(m))->m_04->m_1C)
+
+static inline void Halve50(SVECTOR *v) {
+    int x = v->vx;
+    int y = v->vy;
+    int z = v->vz;
+
+    v->vx = x >> 1;
+    v->vy = y >> 1;
+    v->vz = z >> 1;
 }
 
 static inline void VecCopyL50(Vector3 *d, Vector3 *s) {
@@ -205,12 +54,12 @@ static inline void VecCopyL50(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-Obj50 *func_80075440(void) {
-    return func_80074D30((Obj50 *)operator new(0x20));
+CanimMoveKey *CanimMoveNewKey(void) {
+    return CanimMoveKeyInit((CanimMoveKey *)operator new(0x20));
 }
 
-/* A matrix looking from a to b (or along the last direction). */
-void func_80075468(Trk50 *o, MATRIX *out, Vector3 *a, Vector3 *b) {
+/* A matrix looking from a to b (or along the way it last moved). */
+void CanimMoveFacePath(CanimMove *o, MATRIX *out, Vector3 *a, Vector3 *b) {
     Vector3 z;
     Vector3 d;
     Vector3 *pz = &z;
@@ -221,42 +70,16 @@ void func_80075468(Trk50 *o, MATRIX *out, Vector3 *a, Vector3 *b) {
     pz->vz = 0;
     VecSubTo(pd, b, a);
     if (VecEqual(pd, pz)) {
-        VecCopyL50(&d, &o->m_38);
+        VecCopyL50(&d, &o->m_dir);
     }
     if (!VecEqual(pd, pz)) {
         MATRIX m;
 
         MatLookAt(&m, pz, pd);
         *out = m;
-        o->m_94 = (o->m_94 & ~0xF00) | 0x100;
+        o->m_moveFlags = (o->m_moveFlags & ~0xF00) | 0x100;
     }
-    VecCopyL50(&o->m_38, &d);
-}
-
-// An object moved to a position and a turn, by m_10 (16.16) of the way
-struct Mov50 {
-    u8 m_00[0x10];
-    int m_10;
-    u8 m_14[0x14];
-    Node50 *m_28; // the track node it leaves
-    u8 m_2C[0x18];
-    Vector3 m_44; // the position it moves to
-    Vector3 m_50; // its position
-    Vector3 m_5C; // the curve's directions at its two ends (func_800758F4)
-    Vector3 m_68;
-    SVec50 m_74; // the turn it moves to
-    SVec50 m_7C; // its turn
-    SVec50 m_84; // the turn's at its two ends (func_80075A1C)
-    SVec50 m_8C;
-    union {
-        s8 m_94b; // set: it doesn't turn
-        int m_94;
-    };
-    int m_98;
-};
-extern "C" {
-void func_80075588(Mov50 *o, Vector3 *v, SVec50 *a);
-void func_80075BEC(Mov50 *o, Vector3 *p0, Vector3 *p1, SVec50 *a0, SVec50 *a1, Node50 *k);
+    VecCopyL50(&o->m_dir, &d);
 }
 
 #ifdef NON_MATCHING
@@ -268,144 +91,144 @@ void func_80075BEC(Mov50 *o, Vector3 *p0, Vector3 *p1, SVec50 *a0, SVec50 *a1, N
 // load the old turn unsigned), reads the copy's x once into a register and its y and z through a
 // pointer to the copy as lhu + sll/sra (each time, the add back too), and the turn's first read
 // isn't taken from the compare before it (ours loads a->x again in the compare's delay slot).
-/* The object's next position, m_10 of the way from its position to v, and the same for its turn
- * to a (the flags at 0x94 and 0x98 marked). */
-void func_80075588(Mov50 *o, Vector3 *v, SVec50 *a) {
-    if (VecNotEqual(v, &o->m_50)) {
+/* Its position m_progress of the way from the step's start to v, and the same for its angles
+ * to a (m_moveFlags and m_turnFlags marked). */
+void CanimMoveLine(CanimMove *o, Vector3 *v, SVECTOR *a) {
+    if (VecNotEqual(v, &o->m_lastPos)) {
         Vector3 d;
         Vector3 p;
         Vector3 q;
 
-        d = o->m_50;
+        d = o->m_lastPos;
         VecSub(v, &d);
         {
-            int k = o->m_10;
+            int k = o->m_progress;
 
             p.vx = MULSHIFT(k, v->vx, 16);
             p.vy = MULSHIFT(k, v->vy, 16);
             p.vz = MULSHIFT(k, v->vz, 16);
         }
-        VecAddTo(&q, &o->m_50, &p);
-        VecCopyL50(&o->m_44, &q);
+        VecAddTo(&q, &o->m_lastPos, &p);
+        VecCopyL50(&o->m_pos, &q);
         VecAdd(v, &d);
-        o->m_94 = (o->m_94 & 0xFFFF0FFF) | 0x1000;
+        o->m_moveFlags = (o->m_moveFlags & 0xFFFF0FFF) | 0x1000;
     }
-    if (!o->m_94b) {
+    if (!o->m_facePath) {
         int ch = 0;
-        SVec50 *c = &o->m_7C;
+        SVECTOR *c = &o->m_lastAng;
 
-        if (a->x != c->x || a->y != c->y || a->z != c->z) {
+        if (a->vx != c->vx || a->vy != c->vy || a->vz != c->vz) {
             ch = 1;
         }
         if (ch) {
-            SVec50 t;
-            SVec50 r;
-            SVec50 u;
+            SVECTOR t;
+            SVECTOR r;
+            SVECTOR u;
 
-            int x = a->x;
-            int y = a->y;
-            int z = a->z;
+            int x = a->vx;
+            int y = a->vy;
+            int z = a->vz;
 
-            t = o->m_7C;
+            t = o->m_lastAng;
             do {
-                x -= t.x;
+                x -= t.vx;
             } while (0);
             do {
-                y -= t.y;
+                y -= t.vy;
             } while (0);
             do {
-                z -= t.z;
+                z -= t.vz;
             } while (0);
-            a->x = x;
-            a->y = y;
-            a->z = z;
+            a->vx = x;
+            a->vy = y;
+            a->vz = z;
             {
-                int k = o->m_10;
+                int k = o->m_progress;
 
-                r.x = MULSHIFT(k, (int)a->x, 16);
-                r.y = MULSHIFT(k, (int)a->y, 16);
-                r.z = MULSHIFT(k, (int)a->z, 16);
+                r.vx = MULSHIFT(k, (int)a->vx, 16);
+                r.vy = MULSHIFT(k, (int)a->vy, 16);
+                r.vz = MULSHIFT(k, (int)a->vz, 16);
             }
             do {
-                u.y = c->y + r.y;
+                u.vy = c->vy + r.vy;
             } while (0);
-            u.z = c->z + r.z;
-            u.x = c->x + r.x;
-            o->m_74 = u;
+            u.vz = c->vz + r.vz;
+            u.vx = c->vx + r.vx;
+            o->m_ang = u;
             do {
-                a->x += t.x;
+                a->vx += t.vx;
             } while (0);
-            a->z += t.z;
-            a->y += t.y;
-            o->m_98 = (o->m_98 & 0xFF000000) | 1;
+            a->vz += t.vz;
+            a->vy += t.vy;
+            o->m_turnFlags = (o->m_turnFlags & 0xFF000000) | 1;
         }
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80075588);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", CanimMoveLine);
 #endif
 
-/* Its two directions along the track, normalized. */
-void func_800758F4(Trk50 *o) {
-    Node50 *a = o->m_28;
-    Node50 *b = o->m_2C;
-    Node50 *c = b->m_00;
+/* The curve's tangents at the step's two ends: half the differences of the keys around them. */
+void CanimMoveTangents(CanimMove *o) {
+    CanimMoveKey *a = (CanimMoveKey *)o->m_key;
+    CanimMoveKey *b = (CanimMoveKey *)o->m_nextKey;
+    CanimMoveKey *c = (CanimMoveKey *)b->m_next;
     Vector3 p0;
     Vector3 p1;
     Vector3 p2;
     Vector3 p3;
     Vector3 t;
 
-    VecCopyL50(&p0, a->m_04->m_14);
-    VecCopyL50(&p1, a->m_14);
-    VecCopyL50(&p2, b->m_14);
-    VecCopyL50(&p3, c->m_14);
+    VecCopyL50(&p0, ((CanimMoveKey *)a->m_prev)->m_pos);
+    VecCopyL50(&p1, a->m_pos);
+    VecCopyL50(&p2, b->m_pos);
+    VecCopyL50(&p3, c->m_pos);
     VecSubTo(&t, &p2, &p0);
-    VecCopyL50(&o->m_5C, &t);
+    VecCopyL50(&o->m_tan0, &t);
     VecSubTo(&t, &p3, &p1);
-    VecCopyL50(&o->m_68, &t);
-    VecShr(&o->m_5C, 1);
-    VecShr(&o->m_68, 1);
+    VecCopyL50(&o->m_tan1, &t);
+    VecShr(&o->m_tan0, 1);
+    VecShr(&o->m_tan1, 1);
 }
 
-/* Half the differences between the segment's ends' neighbours, kept at 0x84 and 0x8C (the
- * differences in ints, read into them first, so the halves are read as signed). */
-void func_80075A1C(Seg50 *o) {
-    Node50 *p = o->m_28;
-    Node50 *q = o->m_2C;
-    Node50 *pp = p->m_04;
-    Node50 *qn = q->m_00;
-    SVec50 a, b, c, d, t;
+/* The same for its angles (the differences in ints, read into them first, so the halves are
+ * read as signed). */
+void CanimMoveAngleTangents(CanimMove *o) {
+    CanimMoveKey *p = (CanimMoveKey *)o->m_key;
+    CanimMoveKey *q = (CanimMoveKey *)o->m_nextKey;
+    CanimMoveKey *pp = (CanimMoveKey *)p->m_prev;
+    CanimMoveKey *qn = (CanimMoveKey *)q->m_next;
+    SVECTOR a, b, c, d, t;
 
-    a = *pp->m_18;
-    b = *p->m_18;
-    c = *q->m_18;
-    d = *qn->m_18;
+    a = *pp->m_ang;
+    b = *p->m_ang;
+    c = *q->m_ang;
+    d = *qn->m_ang;
     {
-        int x1 = c.x;
-        int y1 = c.y;
-        int z1 = c.z;
-        int x2 = d.x;
-        int y2 = d.y;
-        int z2 = d.z;
+        int x1 = c.vx;
+        int y1 = c.vy;
+        int z1 = c.vz;
+        int x2 = d.vx;
+        int y2 = d.vy;
+        int z2 = d.vz;
 
-        x1 -= a.x;
-        y1 -= a.y;
-        z1 -= a.z;
-        x2 -= b.x;
-        y2 -= b.y;
-        z2 -= b.z;
-        t.x = x1;
-        t.y = y1;
-        t.z = z1;
-        o->m_84 = t;
-        t.x = x2;
-        t.y = y2;
-        t.z = z2;
-        o->m_8C = t;
+        x1 -= a.vx;
+        y1 -= a.vy;
+        z1 -= a.vz;
+        x2 -= b.vx;
+        y2 -= b.vy;
+        z2 -= b.vz;
+        t.vx = x1;
+        t.vy = y1;
+        t.vz = z1;
+        o->m_angTan0 = t;
+        t.vx = x2;
+        t.vy = y2;
+        t.vz = z2;
+        o->m_angTan1 = t;
     }
-    Halve50(&o->m_84);
-    Halve50(&o->m_8C);
+    Halve50(&o->m_angTan0);
+    Halve50(&o->m_angTan1);
 }
 
 #ifdef NON_MATCHING
@@ -417,25 +240,26 @@ void func_80075A1C(Seg50 *o) {
 // before storing any; it loads m_10 twice (for u and t) and keeps a0 in $fp from the start, its
 // sums' address arguments are spilled to the stack, and the temporaries take $s1/$s2 where ours
 // take $t7/$s7 (o and the blend weights then move one register up).
-/* The object's next position and turn on the curve from p0 to p1 (and a0 to a1), m_10 of the way
+/* Its position and angles on the curve from p0 to p1 (and a0 to a1), m_progress of the way
  * along: the cubic Hermite blend of the ends and the directions at them (27-bit fractions). */
-void func_80075BEC(Mov50 *o, Vector3 *p0, Vector3 *p1, SVec50 *a0, SVec50 *a1, Node50 *k) {
-    Node50 *na = o->m_28->m_04;
-    Node50 *nb;
+void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
+                    CanimMoveKey *k) {
+    CanimMoveKey *na = (CanimMoveKey *)o->m_key->m_prev;
+    CanimMoveKey *nb;
     Vector3 pa;
     Vector3 pb;
-    SVec50 sa;
-    SVec50 sb;
+    SVECTOR sa;
+    SVECTOR sb;
     int h00, h01, h10, h11;
 
-    VecCopyL50(&pa, na->m_14);
-    nb = k->m_00;
-    pb = *nb->m_14;
-    sa = *na->m_18;
-    sb = *nb->m_18;
+    VecCopyL50(&pa, na->m_pos);
+    nb = (CanimMoveKey *)k->m_next;
+    pb = *nb->m_pos;
+    sa = *na->m_ang;
+    sb = *nb->m_ang;
     {
-        int u = o->m_10 << 11;
-        int t = o->m_10;
+        int u = o->m_progress << 11;
+        int t = o->m_progress;
         int tt = MULSHIFT(t, t, 2);
         int ttt = MULSHIFT(t, tt, 19);
 
@@ -455,121 +279,122 @@ void func_80075BEC(Mov50 *o, Vector3 *p0, Vector3 *p1, SVec50 *a0, SVec50 *a1, N
         b.vx = MULSHIFT(p1->vx, h01, 27);
         b.vy = MULSHIFT(p1->vy, h01, 27);
         a.vz = MULSHIFT(p0->vz, h00, 27);
-        c.vx = MULSHIFT(o->m_5C.vx, h10, 27);
-        c.vy = MULSHIFT(o->m_5C.vy, h10, 27);
+        c.vx = MULSHIFT(o->m_tan0.vx, h10, 27);
+        c.vy = MULSHIFT(o->m_tan0.vy, h10, 27);
         b.vz = MULSHIFT(p1->vz, h01, 27);
-        d.vx = MULSHIFT(o->m_68.vx, h11, 27);
-        d.vy = MULSHIFT(o->m_68.vy, h11, 27);
-        c.vz = MULSHIFT(o->m_5C.vz, h10, 27);
-        d.vz = MULSHIFT(o->m_68.vz, h11, 27);
+        d.vx = MULSHIFT(o->m_tan1.vx, h11, 27);
+        d.vy = MULSHIFT(o->m_tan1.vy, h11, 27);
+        c.vz = MULSHIFT(o->m_tan0.vz, h10, 27);
+        d.vz = MULSHIFT(o->m_tan1.vz, h11, 27);
         VecAddTo(&s1, &a, &b);
         VecAddTo(&s2, &s1, &c);
         VecAddTo(&s3, &s2, &d);
         r = s3;
-        VecCopyL50(&o->m_44, &s3);
+        VecCopyL50(&o->m_pos, &s3);
     }
-    o->m_94 = (o->m_94 & 0xFFFF0FFF) | 0x1000;
-    if (!o->m_94b) {
-        SVec50 r;
-        SVec50 a, b, c, d;
-        SVec50 s3, s2, s1;
+    o->m_moveFlags = (o->m_moveFlags & 0xFFFF0FFF) | 0x1000;
+    if (!o->m_facePath) {
+        SVECTOR r;
+        SVECTOR a, b, c, d;
+        SVECTOR s3, s2, s1;
 
-        a.x = MULSHIFT((int)a0->x, h00, 27);
-        a.y = MULSHIFT((int)a0->y, h00, 27);
-        b.x = MULSHIFT((int)a1->x, h01, 27);
-        a.z = MULSHIFT((int)a0->z, h00, 27);
+        a.vx = MULSHIFT((int)a0->vx, h00, 27);
+        a.vy = MULSHIFT((int)a0->vy, h00, 27);
+        b.vx = MULSHIFT((int)a1->vx, h01, 27);
+        a.vz = MULSHIFT((int)a0->vz, h00, 27);
         do {
-            b.y = MULSHIFT((int)a1->y, h01, 27);
+            b.vy = MULSHIFT((int)a1->vy, h01, 27);
         } while (0);
-        b.z = MULSHIFT((int)a1->z, h01, 27);
-        c.x = MULSHIFT((int)o->m_84.x, h10, 27);
-        c.y = MULSHIFT((int)o->m_84.y, h10, 27);
-        c.z = MULSHIFT((int)o->m_84.z, h10, 27);
-        d.x = MULSHIFT((int)o->m_8C.x, h11, 27);
+        b.vz = MULSHIFT((int)a1->vz, h01, 27);
+        c.vx = MULSHIFT((int)o->m_angTan0.vx, h10, 27);
+        c.vy = MULSHIFT((int)o->m_angTan0.vy, h10, 27);
+        c.vz = MULSHIFT((int)o->m_angTan0.vz, h10, 27);
+        d.vx = MULSHIFT((int)o->m_angTan1.vx, h11, 27);
         do {
-            d.y = MULSHIFT((int)o->m_8C.y, h11, 27);
+            d.vy = MULSHIFT((int)o->m_angTan1.vy, h11, 27);
         } while (0);
-        d.z = MULSHIFT((int)o->m_8C.z, h11, 27);
+        d.vz = MULSHIFT((int)o->m_angTan1.vz, h11, 27);
         {
-            int x = a.x + b.x;
-            int y = a.y + b.y;
-            int z = a.z + b.z;
+            int x = a.vx + b.vx;
+            int y = a.vy + b.vy;
+            int z = a.vz + b.vz;
 
-            s1.x = x;
-            s1.y = y;
-            s1.z = z;
+            s1.vx = x;
+            s1.vy = y;
+            s1.vz = z;
         }
         {
-            int x = s1.x;
-            x += c.x;
-            int y = s1.y + c.y;
-            int z = s1.z + c.z;
+            int x = s1.vx;
+            x += c.vx;
+            int y = s1.vy + c.vy;
+            int z = s1.vz + c.vz;
 
-            s2.y = y;
-            s2.x = x;
+            s2.vy = y;
+            s2.vx = x;
             do {
-                s2.z = z;
+                s2.vz = z;
             } while (0);
         }
         {
-            int x = s2.x + d.x;
-            int y = s2.y;
+            int x = s2.vx + d.vx;
+            int y = s2.vy;
             do {
-                y += d.y;
+                y += d.vy;
             } while (0);
-            int z = s2.z + d.z;
+            int z = s2.vz + d.vz;
 
-            s3.x = x;
-            s3.y = y;
-            s3.z = z;
+            s3.vx = x;
+            s3.vy = y;
+            s3.vz = z;
         }
         r = s3;
-        o->m_74 = r;
-        o->m_98 = (o->m_98 & 0xFF000000) | 1;
+        o->m_ang = r;
+        o->m_turnFlags = (o->m_turnFlags & 0xFF000000) | 1;
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", func_80075BEC);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_50", CanimMoveCurve);
 #endif
 
-/* Its position and angles taken from its source, then its method at 0x28. */
-void func_80076390(Obj50 *o) {
-    Src50 *src = o->m_28;
+/* At its key at once: its position and angles, then kept as the step's start. */
+void CanimMoveApplyKey(CanimMove *o) {
+    CanimMoveKey *src = (CanimMoveKey *)o->m_key;
 
     if (src) {
-        VecCopyL50(&o->m_44, src->m_14);
-        o->m_74 = *src->m_18;
-        o->m_34->m_2C((u8 *)o + o->m_34->m_28);
+        VecCopyL50(&o->m_pos, src->m_pos);
+        o->m_ang = *src->m_ang;
+        o->KeepState();
     }
 }
 
-/* The current position and angles kept as the last ones. */
-void func_80076420(Obj50 *o) {
-    VecCopyL50(&o->m_50, &o->m_44);
-    o->m_7C = o->m_74;
+/* The current position and angles kept as the step's start. */
+void CanimMoveKeepState(CanimMove *o) {
+    VecCopyL50(&o->m_lastPos, &o->m_pos);
+    o->m_lastAng = o->m_ang;
 }
 
-Obj50 *func_80076468(Obj50 *o) {
-    func_80074534(o);
-    o->m_34 = (Vt50 *)&D_800C87B4;
-    o->m_94 = 0;
-    o->m_34 = (Vt50 *)&D_800C877C;
-    o->m_00 = 4;
-    o->m_9C = -1;
+CanimMoveCamera *CanimMoveCameraInit(CanimMoveCamera *o) {
+    CanimBaseInit(o);
+    CANIM_VTABLE(o) = &gCanimMoveVtable;
+    o->m_facePath = 0;
+    CANIM_VTABLE(o) = &gCanimMoveCameraVtable;
+    o->m_id = 4;
+    o->m_target = -1;
     return o;
 }
 
-void func_800764BC(Obj50 *o) {
-    Pad50 *p = gCobjetAnimated;
+/* Its target given to the camera it drives (an object with flag 0x8000), then moved. */
+int CanimMoveCameraUpdate(CanimMoveCamera *o) {
+    CobjetCameraMotion *p = (CobjetCameraMotion *)gCobjetAnimated;
 
-    if (p->m_04 & 0x8000) {
-        p->m_5C = o->m_9C;
+    if (p->m_flags & 0x8000) {
+        p->m_target = o->m_target;
     }
-    func_80075058(o);
+    return CanimMoveUpdate(o);
 }
 
 /* An angle brought within half a turn of b (in 4096ths). */
-void func_80076504(short *a, short b) {
+void CanimAngleNear(short *a, short b) {
     // The loop through a copy of the pointer keeps the angle in $a2 and the test after it reads
     // that register; the limit in a variable gives its addiu and slt (with a alone GCC reloads
     // the angle after the loop, and compares with slti)
@@ -584,53 +409,55 @@ void func_80076504(short *a, short b) {
     }
 }
 
-void func_80076568(Obj50 *o, int f) {
-    func_80074D78(o, f);
+void CanimMoveCameraDelete(CanimMoveCamera *o, int f) {
+    CanimMoveDelete(o, f);
 }
 
-Obj50 *func_80076588(Obj50 *o) {
-    func_80074510(o);
-    o->m_14 = 0;
+CanimSideKey *CanimSideKeyInit(CanimSideKey *k) {
+    CanimKeyInit(k);
+    k->m_polys = 0;
+    return k;
+}
+
+CanimSide *CanimSideInit(CanimSide *o) {
+    CanimBaseInit(o);
+    CANIM_VTABLE(o) = &gCanimSideVtable;
+    o->m_id = 1;
+    o->m_model = -1;
+    o->m_keys = 0;
+    o->m_prims = 0;
     return o;
 }
 
-Obj50 *func_800765B4(Obj50 *o) {
-    func_80074534(o);
-    o->m_34 = (Vt50 *)&D_800C87EC;
-    o->m_00 = 1;
-    o->m_38 = -1;
-    o->m_20 = 0;
-    o->m_40 = 0;
-    return o;
-}
-
-void func_80076600(Obj50 *o, int f) {
-    o->m_34 = (Vt50 *)&D_800C87EC;
-    if (o->m_40) {
-        delete[] o->m_40;
-        o->m_40 = 0;
+void CanimSideDelete(CanimSide *o, int f) {
+    CANIM_VTABLE(o) = &gCanimSideVtable;
+    if (o->m_prims) {
+        delete[] o->m_prims;
+        o->m_prims = 0;
     }
-    func_800745AC(o, f);
+    CanimBaseDelete(o, f);
 }
 
-void func_80076658(Msh50 *o, int a, int b, int c, int d) {
-    if (o->m_28) {
+/* The step started: with a key, snapped to it, or its polygons' texture pages and CLUTs set
+ * from the key's and their state kept; then the base's start. */
+void CanimSideStart(CanimSide *o, int a, int b, int c, int d) {
+    if (o->m_key) {
         if (c) {
-            o->m_34->m_24((char *)o + o->m_34->m_20);
+            o->ApplyKey();
         } else {
-            int i = o->m_3C - 1;
-            Poly50 *poly = &o->m_44[i];
-            int *idx = &o->m_40[i];
-            u32 *c0 = poly->m_08;
-            Prim50 *prims = gModels->m_items[o->m_38]->m_04->m_1C;
-            Poly50 *src = &o->m_28->m_14[i];
+            int i = o->m_count - 1;
+            CanimPoly *poly = &o->m_polys[i];
+            int *idx = &o->m_prims[i];
+            u32 *c0 = poly->m_rgb;
+            Prim50 *prims = PRIMS50(gModels->m_items[o->m_model]);
+            CanimPoly *src = &((CanimSideKey *)o->m_key)->m_polys[i];
 
             do {
                 Prim50 *p = &prims[*idx];
                 int k;
 
-                p->m_12 = src->m_18;
-                p->m_0E = src->m_1A;
+                p->m_12 = src->m_tpage;
+                p->m_0E = src->m_clut;
                 func_80015E04(p);
                 if ((p->m_18 & 0x20004) == 0x20000) {
                     *c0 &= 0xFF000000;
@@ -644,7 +471,7 @@ void func_80076658(Msh50 *o, int a, int b, int c, int d) {
                         ((u32 *)poly)[k + 2] &= 0xFF000000;
                         ((u32 *)poly)[k + 2] |= p->m_08[k] & 0xFFFFFF;
                     }
-                    cb = &poly->m_00[k];
+                    cb = &poly->m_u[k];
                     ca = cb;
                     cb += 4;
                     switch (k) {
@@ -673,16 +500,16 @@ void func_80076658(Msh50 *o, int a, int b, int c, int d) {
             } while (--i >= 0);
         }
     }
-    func_800746B0(o, a, b, c, d);
+    CanimBaseStart(o, a, b, c, d);
 }
 
-void func_80076948(Msh50 *o) {
-    if (o->m_28) {
-        int i = o->m_3C - 1;
-        Poly50 *dst = &o->m_44[i];
-        Poly50 *poly = &o->m_28->m_14[i];
-        Prim50 *prims = gModels->m_items[o->m_38]->m_04->m_1C;
-        int *idx = &o->m_40[i];
+void CanimSideApplyKey(CanimSide *o) {
+    if (o->m_key) {
+        int i = o->m_count - 1;
+        CanimPoly *dst = &o->m_polys[i];
+        CanimPoly *poly = &((CanimSideKey *)o->m_key)->m_polys[i];
+        Prim50 *prims = PRIMS50(gModels->m_items[o->m_model]);
+        int *idx = &o->m_prims[i];
 
         do {
             Prim50 *p;
@@ -694,7 +521,7 @@ void func_80076948(Msh50 *o) {
             f = p->m_18;
             if ((f & 0x20004) == 0x20000) {
                 p->m_08 = (u32 *)((u32)p->m_08 & 0xFF000000);
-                p->m_08 = (u32 *)((u32)p->m_08 | (poly->m_08[0] & 0xFFFFFF));
+                p->m_08 = (u32 *)((u32)p->m_08 | (poly->m_rgb[0] & 0xFFFFFF));
             }
             k = (f & 0x18000000) >> 27;
             do {
@@ -704,8 +531,8 @@ void func_80076948(Msh50 *o) {
                     p->m_08[k] &= 0xFF000000;
                     p->m_08[k] |= ((u32 *)poly)[k + 2] & 0xFFFFFF;
                 }
-                a = poly->m_00[k];
-                b = poly->m_04[k];
+                a = poly->m_u[k];
+                b = poly->m_v[k];
                 switch (k) {
                 case 0:
                     p->m_0C = a;
@@ -732,14 +559,14 @@ void func_80076948(Msh50 *o) {
     }
 }
 
-/* The mesh's polygons given its model's primitives' colours and UVs (func_80076E20 the other
- * way round). */
-void func_80076BD8(Msh50 *o) {
-    int i = o->m_3C - 1;
-    Poly50 *poly = &o->m_44[i];
-    Prim50 *prims = gModels->m_items[o->m_38]->m_04->m_1C;
-    int *idx = &o->m_40[i];
-    u32 *c0 = poly->m_08;
+/* Its polygons given its model's primitives' colours and UVs (CanimSideSetPrims the other
+ * way round): the step's start kept. */
+void CanimSideKeepState(CanimSide *o) {
+    int i = o->m_count - 1;
+    CanimPoly *poly = &o->m_polys[i];
+    Prim50 *prims = PRIMS50(gModels->m_items[o->m_model]);
+    int *idx = &o->m_prims[i];
+    u32 *c0 = poly->m_rgb;
 
     do {
         Prim50 *p = &prims[*idx];
@@ -757,11 +584,11 @@ void func_80076BD8(Msh50 *o) {
                 ((u32 *)poly)[k + 2] &= 0xFF000000;
                 ((u32 *)poly)[k + 2] |= p->m_08[k] & 0xFFFFFF;
             }
-            // k + poly, then + 4: the original adds the index first (poly->m_04 + k gives poly + k
+            // k + poly, then + 4: the original adds the index first (poly->m_v + k gives poly + k
             // shared with ca, then + 4 in another order).
             cb = &((u8 *)k)[(int)poly];
             cb += 4;
-            ca = &poly->m_00[k];
+            ca = &poly->m_u[k];
             switch (k) {
             case 0:
                 *cb = p->m_0C;
@@ -787,12 +614,12 @@ void func_80076BD8(Msh50 *o) {
     } while (--i >= 0);
 }
 
-/* The model's primitives given s's polygons' colours and UVs. */
-int func_80076E20(Msh50 *o, PSrc50 *s, Mdl50 *m) {
-    int i = o->m_3C - 1;
-    Poly50 *a = &s->m_14[i];
-    int *idx = &o->m_40[i];
-    Prim50 *prims = m->m_04->m_1C;
+/* The model's primitives given the key's polygons' colours and UVs. */
+int CanimSideSetPrims(CanimSide *o, CanimSideKey *s, int *m) {
+    int i = o->m_count - 1;
+    CanimPoly *a = &s->m_polys[i];
+    int *idx = &o->m_prims[i];
+    Prim50 *prims = PRIMS50(m);
 
     do {
         Prim50 *p = &prims[*idx];
@@ -800,7 +627,7 @@ int func_80076E20(Msh50 *o, PSrc50 *s, Mdl50 *m) {
 
         if ((p->m_18 & 0x20004) == 0x20000) {
             *(u32 *)&p->m_08 &= 0xFF000000;
-            *(u32 *)&p->m_08 |= a->m_08[0] & 0xFFFFFF;
+            *(u32 *)&p->m_08 |= a->m_rgb[0] & 0xFFFFFF;
         }
         k = (p->m_18 & 0x18000000) >> 27;
         do {
@@ -810,8 +637,8 @@ int func_80076E20(Msh50 *o, PSrc50 *s, Mdl50 *m) {
                 p->m_08[k] &= 0xFF000000;
                 p->m_08[k] |= ((u32 *)a)[k + 2] & 0xFFFFFF;
             }
-            ca = a->m_00[k];
-            cb = a->m_04[k];
+            ca = a->m_u[k];
+            cb = a->m_v[k];
             switch (k) {
             case 0:
                 p->m_0C = ca;
@@ -837,24 +664,25 @@ int func_80076E20(Msh50 *o, PSrc50 *s, Mdl50 *m) {
     return 1;
 }
 
-/* The model's primitives given the colours between s's polygons and the mesh's, by its 0x10. */
+/* The model's primitives given the colours between the key's polygons and its own, by its
+ * progress. */
 // Each colour is b + (a - b) * t / 0x10000 written out, b's read first: an inline taking a and b
 // evaluates a's address first, and the loop's pointers into b then come after a's. The corners'
-// colours go through their words' addresses (((u8 *)&a->m_08[k])[j]), which keeps a + k * 4 + 8
+// colours go through their words' addresses (((u8 *)&a->m_rgb[k])[j]), which keeps a + k * 4 + 8
 // for the first byte and a + k * 4 for the others, as the original. b is declared and stepped
 // before a, which gives its pointers the original's registers.
-int func_8007702C(Msh50 *o, PSrc50 *s, Mdl50 *m) {
-    int i = o->m_3C - 1;
-    Poly50 *b = &o->m_44[i];
-    Poly50 *a = &s->m_14[i];
-    int *idx = &o->m_40[i];
-    Prim50 *prims = m->m_04->m_1C;
+int CanimSideBlendPrims(CanimSide *o, CanimSideKey *s, int *m) {
+    int i = o->m_count - 1;
+    CanimPoly *b = &o->m_polys[i];
+    CanimPoly *a = &s->m_polys[i];
+    int *idx = &o->m_prims[i];
+    Prim50 *prims = PRIMS50(m);
 
     do {
         Prim50 *p = &prims[*idx];
         u32 f;
         int k;
-        int c = a->m_18; // stored as read (the original's sh of the loaded byte)
+        int c = a->m_tpage; // stored as read (the original's sh of the loaded byte)
 
         if (c == 0x40) {
             p->m_12 = c;
@@ -862,9 +690,12 @@ int func_8007702C(Msh50 *o, PSrc50 *s, Mdl50 *m) {
         }
         f = p->m_18;
         if ((f & 0x20004) == 0x20000) {
-            p->m_08c[0] = b->m_08c[0][0] + (a->m_08c[0][0] - b->m_08c[0][0]) * o->m_10 / 0x10000;
-            p->m_08c[1] = b->m_08c[0][1] + (a->m_08c[0][1] - b->m_08c[0][1]) * o->m_10 / 0x10000;
-            p->m_08c[2] = b->m_08c[0][2] + (a->m_08c[0][2] - b->m_08c[0][2]) * o->m_10 / 0x10000;
+            p->m_08c[0] =
+                b->m_rgbc[0][0] + (a->m_rgbc[0][0] - b->m_rgbc[0][0]) * o->m_progress / 0x10000;
+            p->m_08c[1] =
+                b->m_rgbc[0][1] + (a->m_rgbc[0][1] - b->m_rgbc[0][1]) * o->m_progress / 0x10000;
+            p->m_08c[2] =
+                b->m_rgbc[0][2] + (a->m_rgbc[0][2] - b->m_rgbc[0][2]) * o->m_progress / 0x10000;
         }
         k = (f & 0x18000000) >> 27;
         do {
@@ -872,17 +703,17 @@ int func_8007702C(Msh50 *o, PSrc50 *s, Mdl50 *m) {
 
             if ((p->m_18 & 0x20004) == 0x20004) {
                 ((u8 *)&p->m_08[k])[0] =
-                    ((u8 *)&b->m_08[k])[0] +
-                    (((u8 *)&a->m_08[k])[0] - ((u8 *)&b->m_08[k])[0]) * o->m_10 / 0x10000;
+                    ((u8 *)&b->m_rgb[k])[0] +
+                    (((u8 *)&a->m_rgb[k])[0] - ((u8 *)&b->m_rgb[k])[0]) * o->m_progress / 0x10000;
                 ((u8 *)&p->m_08[k])[1] =
-                    ((u8 *)&b->m_08[k])[1] +
-                    (((u8 *)&a->m_08[k])[1] - ((u8 *)&b->m_08[k])[1]) * o->m_10 / 0x10000;
+                    ((u8 *)&b->m_rgb[k])[1] +
+                    (((u8 *)&a->m_rgb[k])[1] - ((u8 *)&b->m_rgb[k])[1]) * o->m_progress / 0x10000;
                 ((u8 *)&p->m_08[k])[2] =
-                    ((u8 *)&b->m_08[k])[2] +
-                    (((u8 *)&a->m_08[k])[2] - ((u8 *)&b->m_08[k])[2]) * o->m_10 / 0x10000;
+                    ((u8 *)&b->m_rgb[k])[2] +
+                    (((u8 *)&a->m_rgb[k])[2] - ((u8 *)&b->m_rgb[k])[2]) * o->m_progress / 0x10000;
             }
-            ca = b->m_00[k] + (a->m_00[k] - b->m_00[k]) * o->m_10 / 0x10000;
-            cb = b->m_04[k] + (a->m_04[k] - b->m_04[k]) * o->m_10 / 0x10000;
+            ca = b->m_u[k] + (a->m_u[k] - b->m_u[k]) * o->m_progress / 0x10000;
+            cb = b->m_v[k] + (a->m_v[k] - b->m_v[k]) * o->m_progress / 0x10000;
             switch (k) {
             case 0:
                 p->m_0C = ca;

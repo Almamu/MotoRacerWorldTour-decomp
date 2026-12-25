@@ -97,14 +97,10 @@ extern int D_800C56B0, D_800C56CC;
 extern char D_800C59BC[], D_800C59C8[], D_800C59D4[], D_800C59E4[], D_800C59F0[];
 extern char D_800C59F8[], D_800C5A0C[], D_800C5A20[], D_800C5A30[], D_800C5A40[];
 extern char D_800C5A50[], D_800C5A68[];
-extern VtEntry27 D_800C87B4[], D_800C5CB8[];
+extern VtEntry27 D_800C5CB8[];
 void func_80046B78(CModuleMenu *o);
 void func_80046870(CModuleMenu *o, int f);
 void func_80046C40(CModuleMenu *o);
-Anim27 *func_800774E4(void *p);
-Anim27 *func_80074534(void *p);
-Anim27 *func_80076468(void *p);
-Anim27 *func_800765B4(void *p);
 Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
 Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
@@ -140,8 +136,8 @@ int func_80046F2C(CModuleMenu *o, int *a);
 
 // The classes' constructors, inlined
 static inline Anim27 *Move27(Anim27 *p) {
-    func_80074534(p);
-    p->m_vtable = D_800C87B4;
+    CanimBaseInit((CanimBase *)p);
+    p->m_vtable = (VtEntry27 *)&gCanimMoveVtable;
     p->m_94 = 0;
     return p;
 }
@@ -195,11 +191,11 @@ int func_80046F2C(CModuleMenu *o, int *a) {
     // it takes $s5 before the third (46 off to 38; the move to $s5 then
     // can't go in the next call's delay slot)
     do {
-        an0 = func_800774E4(__builtin_new(0x4C));
+        an0 = (Anim27 *)CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
     } while (0);
     an1 = Move27((Anim27 *)__builtin_new(0x9C));
-    an2 = func_80076468(__builtin_new(0xA0));
-    an3 = func_800765B4(__builtin_new(0x48));
+    an2 = (Anim27 *)CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
+    an3 = (Anim27 *)CanimSideInit((CanimSide *)__builtin_new(0x48));
     c0 = CobjetCtor27(__builtin_new(0x54));
     c1 = (Cob27 *)CobjetCameraMotionInit((CobjetCameraMotion *)__builtin_new(0x60));
     c2 = (Cob27 *)CobjetLightMotionInit((CobjetLightMotion *)__builtin_new(0x58));

@@ -446,7 +446,6 @@ struct Pair28 {
 };
 extern char D_800C5F50[], D_800C5F5C[], D_800C5F68[], D_800C5F74[], D_800C5F84[], D_800C5F8C[],
     D_800C5F98[], D_800C5FAC[], D_800C5FC0[], D_800C5FD0[], D_800C5FE0[];
-extern int D_800C87B4;
 // cobjet.h's vtables (cobjet.h isn't included: this chunk's own declarations clash with it)
 extern int gCobjetVFontsVtable[] __asm__("_vt.12CobjetVFonts");
 extern int gCobjetHudVtable[] __asm__("_vt.9CobjetHud");
@@ -459,10 +458,12 @@ void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
 void func_800200E4(void);
 void func_8005C608(void);
-void *func_800774E4(void *o);
-void func_80074534(void *o);
-void *func_800765B4(void *o);
-void *func_80076468(void *o);
+// canim.h's, untyped (canim.h comes with cobjet.h, which this chunk doesn't include)
+extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
+void *CanimVertexInit(void *o) __asm__("__11CanimVertex");
+void CanimBaseInit(void *o);
+void *CanimSideInit(void *o) __asm__("__9CanimSide");
+void *CanimMoveCameraInit(void *o) __asm__("__15CanimMoveCamera");
 void *CobjetCameraMotionInit(void *o) __asm__("__18CobjetCameraMotion"); // cobjet.h's, untyped
 void *MotoHumainInit(void *o) __asm__("__16CobjetMotoHumain");           // bike.h's, untyped
 void *CobjetLightMotionInit(void *o) __asm__("__17CobjetLightMotion");   // cobjet.h's, untyped
@@ -509,7 +510,7 @@ int func_80049C14(Ld28 *l) {
     func_80049B9C(gGameTrack, gGameMode, D_800D5F3C);
     {
         Ob50 *o11; // first: its pseudo before o1's (above)
-        Ob34 *o1 = (Ob34 *)func_800774E4(__builtin_new(0x4C));
+        Ob34 *o1 = (Ob34 *)CanimVertexInit(__builtin_new(0x4C));
         Ob34 *o2;
         Ob34 *o3;
         Ob34 *o4;
@@ -523,13 +524,13 @@ int func_80049C14(Ld28 *l) {
         {
             Ob34 *p = (Ob34 *)__builtin_new(0x9C);
 
-            func_80074534(p);
-            p->m_vt = (VtC28 *)&D_800C87B4;
+            CanimBaseInit(p);
+            p->m_vt = (VtC28 *)&gCanimMoveVtable;
             p->m_00[0x94] = 0;
             o2 = p;
         }
-        o3 = (Ob34 *)func_800765B4(__builtin_new(0x48));
-        o4 = (Ob34 *)func_80076468(__builtin_new(0xA0));
+        o3 = (Ob34 *)CanimSideInit(__builtin_new(0x48));
+        o4 = (Ob34 *)CanimMoveCameraInit(__builtin_new(0xA0));
         o5 = (Ob50 *)CobjetCtor28(__builtin_new(0x54));
         {
             Ob50 *p = (Ob50 *)__builtin_new(0x64);

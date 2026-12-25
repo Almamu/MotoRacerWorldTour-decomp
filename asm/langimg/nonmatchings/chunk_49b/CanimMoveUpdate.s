@@ -1,6 +1,6 @@
-nonmatching func_80075058, 0x3E8
+nonmatching CanimMoveUpdate, 0x3E8
 
-glabel func_80075058
+glabel CanimMoveUpdate
     /* 63868 80075058 20FFBD27 */  addiu      $sp, $sp, -0xE0
     /* 6386C 8007505C D400B3AF */  sw         $s3, 0xD4($sp)
     /* 63870 80075060 21980000 */  addu       $s3, $zero, $zero
@@ -8,7 +8,7 @@ glabel func_80075058
     /* 63878 80075068 21808000 */  addu       $s0, $a0, $zero
     /* 6387C 8007506C D800BFAF */  sw         $ra, 0xD8($sp)
     /* 63880 80075070 D000B2AF */  sw         $s2, 0xD0($sp)
-    /* 63884 80075074 B2D2010C */  jal        func_80074AC8
+    /* 63884 80075074 B2D2010C */  jal        CanimBaseUpdate
     /* 63888 80075078 CC00B1AF */   sw        $s1, 0xCC($sp)
     /* 6388C 8007507C E8004010 */  beqz       $v0, .L80075420
     /* 63890 80075080 FFFF073C */   lui       $a3, (0xFFFF0FFF >> 16)
@@ -131,14 +131,14 @@ glabel func_80075058
     /* 63A4C 8007523C 7800A727 */  addiu      $a3, $sp, 0x78
     /* 63A50 80075240 8000A227 */  addiu      $v0, $sp, 0x80
     /* 63A54 80075244 1000A2AF */  sw         $v0, 0x10($sp)
-    /* 63A58 80075248 FBD6010C */  jal        func_80075BEC
+    /* 63A58 80075248 FBD6010C */  jal        CanimMoveCurve
     /* 63A5C 8007524C 1400A8AF */   sw        $t0, 0x14($sp)
     /* 63A60 80075250 9AD40108 */  j          .L80075268
     /* 63A64 80075254 00000000 */   nop
   .L80075258:
     /* 63A68 80075258 21200002 */  addu       $a0, $s0, $zero
     /* 63A6C 8007525C 6800A527 */  addiu      $a1, $sp, 0x68
-    /* 63A70 80075260 62D5010C */  jal        func_80075588
+    /* 63A70 80075260 62D5010C */  jal        CanimMoveLine
     /* 63A74 80075264 8000A627 */   addiu     $a2, $sp, 0x80
   .L80075268:
     /* 63A78 80075268 4400028E */  lw         $v0, 0x44($s0)
@@ -152,7 +152,7 @@ glabel func_80075058
     /* 63A98 80075288 21200002 */  addu       $a0, $s0, $zero
     /* 63A9C 8007528C 1800A527 */  addiu      $a1, $sp, 0x18
     /* 63AA0 80075290 3800A627 */  addiu      $a2, $sp, 0x38
-    /* 63AA4 80075294 1AD5010C */  jal        func_80075468
+    /* 63AA4 80075294 1AD5010C */  jal        CanimMoveFacePath
     /* 63AA8 80075298 4800A727 */   addiu     $a3, $sp, 0x48
   .L8007529C:
     /* 63AAC 8007529C 61006012 */  beqz       $s3, .L80075424
@@ -266,4 +266,4 @@ glabel func_80075058
     /* 63C44 80075434 C800B08F */  lw         $s0, 0xC8($sp)
     /* 63C48 80075438 0800E003 */  jr         $ra
     /* 63C4C 8007543C E000BD27 */   addiu     $sp, $sp, 0xE0
-endlabel func_80075058
+endlabel CanimMoveUpdate
