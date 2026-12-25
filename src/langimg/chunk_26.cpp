@@ -308,7 +308,7 @@ void func_80074650(void);
 int func_800AFD38(void *a, CModule *o);
 int func_800B0064(void);
 void func_800AFC0C(void *a, CModule *o);
-void func_8006C7A0(void);
+void SfxUpdate(void);
 void func_800A54F0(int a);
 }
 
@@ -432,7 +432,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
         } while ((n = n->m_next));
     }
     i = 0;
-    func_8006C7A0();
+    SfxUpdate();
     {
         ModuleNode *last = ModuleRunnerLast(o);
         DisplayHolder *sc = gDisplayTable.m_items[i];

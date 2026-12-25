@@ -146,7 +146,7 @@ void func_80087468(Buf69 *b, int a, int c, int d, int e, int f);
 void BdVitesseUpdate(Scr69 *s, Scene *o);
 void func_8004ADB0(void);
 void func_8004AFBC(void);
-int func_8006CA84(int id, int a); // returns a handle (chunk_71)
+int SfxPlay(int id, int a); // returns a handle (chunk_71)
 void StandShowPits(ScenePage *v, int a);
 void func_800A6788(int a, int b);
 void MenuStandClose(Scene *o, int f);
@@ -813,7 +813,7 @@ void MenuLectureClose(Scene *o) {
     func_800A6788(11, 1);
     SceneClearHistory(o);
     o->m_flags |= 0x40;
-    func_8006CA84(12, 0x7F);
+    SfxPlay(12, 0x7F);
 }
 
 void MenuActionClearChamp(Scene *o, int s) {
@@ -895,6 +895,6 @@ void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c) {
         o->m_layer.m_from[3] = lo;
         f->m_54 = 500;
         f->m_58 = 0;
-        func_8006CA84(6, 127);
+        SfxPlay(6, 127);
     }
 }

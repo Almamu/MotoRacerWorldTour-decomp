@@ -137,7 +137,7 @@ extern Cfg58 D_800CC030;
 // between them, as the original's (a scalar's moves above them).
 extern short D_800C8BAC[1];
 extern Own58 *gRace;
-extern "C" int func_8006CA84(int id, int a);
+extern "C" int SfxPlay(int id, int a);
 extern int D_800CBD30;
 extern int D_800CBD34;
 extern int D_800CBD3C;
@@ -528,8 +528,8 @@ extern "C" void func_80085900(Set58 *c, int now) {
         c->m_0A = (u32)(v * 25) >> 11;
         break;
     }
-    func_8006CA84(a, 127);
-    func_8006CA84(n, 127);
+    SfxPlay(a, 127);
+    SfxPlay(n, 127);
     c->m_04 = c->m_00 - c->m_08 / 2;
     c->m_06 = c->m_02 - c->m_0A / 2;
 }

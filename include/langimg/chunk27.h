@@ -95,7 +95,7 @@ extern int D_800D5FCC[2]; // and D_800D5FD0
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 extern char D_800C5BB8[], D_800C5BC8[];
 void func_800A67E8(int a);
-void func_8006C82C(void);
+void SfxUnloadMenu(void);
 void func_80086EC0(void *b);
 void func_80086E7C(void *b, int f);
 void __builtin_delete(void *p);

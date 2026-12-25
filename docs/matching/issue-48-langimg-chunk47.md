@@ -20,16 +20,16 @@ functions don't change with it).
 - **Tables as scalars.** Several tables are read with the index's shift
   before the address's `lui`, and some addresses land in the registers an
   unsplit `la` would give. Declaring the tables scalars (`extern short
-  D_800C7F18;`, used through `&D_800C7F18` and byte offsets) matched
-  `func_8006F7D4`, `func_8006F88C`, `func_8006FA30` and `func_8006FB74`
-  (whose two vtables are scalars too). `func_8006FADC` matched with the
+  gSfxVolumes;`, used through `&gSfxVolumes` and byte offsets) matched
+  `func_8006F7D4`, `func_8006F88C`, `SfxSetVolume` and `SfxStaticInit`
+  (whose two vtables are scalars too). `SfxGetVolume` matched with the
   shift written out.
 - **Sines and cosines.** `func_80070C10` reads both through inlines
   (`Sin47`, `Cos47`, found by the permuter): two address computations of
   one entry. `func_80070CCC` reads them straight into two locals.
 - **A loop that isn't rotated.** The list search (`func_80070DF4`)
   matched only as a `goto` loop.
-- **Static construction.** `func_8006FB74` builds `D_800D11D0` (two
+- **Static construction.** `SfxStaticInit` builds `gSndWorld` (two
   arrays of elements with empty constructors leave empty count-down
   loops, matched with a dead pointer stepped inside) and the five
   entries (two base constructors, two vtables, an init).
@@ -50,10 +50,10 @@ functions don't change with it).
 | Function | State | Notes |
 |---|---|---|
 | `func_8006F29C` | matches | a bike's sounds each frame |
-| `func_8006F7A0` to `func_8006F968` | match | the entries' init and calls, an entry started near or far, a camera set |
-| `func_8006F9BC` | matches | a mode's two setups |
-| `func_8006FA30`, `func_8006FADC`, `func_8006FAF8` | match | the volumes (0 to 63) |
-| `func_8006FB3C`, `func_8006FB74` | match | the static objects' construction and destruction counts |
+| `func_8006F7A0` to `SfxSetListener` | match | the entries' init and calls, an entry started near or far, a camera set |
+| `SfxSetOutput` | matches | a mode's two setups |
+| `SfxSetVolume`, `SfxGetVolume`, `SfxAddVolume` | match | the volumes (0 to 63) |
+| `SfxStaticFini`, `SfxStaticInit` | match | the static objects' construction and destruction counts |
 | `func_8006FC70` to `func_8006FF44` | match | the recorder's constructor, destructor, sound calls, copy and reset |
 | `func_8006FF78`, `func_80070140` | match | a replay frame written and read back |
 | `func_80070314` | parked | the recorder each tick: the original saves `$s5`, unused |

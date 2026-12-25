@@ -136,7 +136,7 @@ What made it match:
   vtable then goes through `$v1` and the function through `$v0`, as the
   original.
 - **`i` reused as the screen's index** (`i = 0;` before
-  `func_8006C7A0`, `gDisplayTable[i]`, `x->m_18 == i`): the original
+  `SfxUpdate`, `gDisplayTable[i]`, `x->m_18 == i`): the original
   compares the field with a saved register holding 0.
 - The object pointer from a node, `n ? n->m_obj : 0`, written in place:
   through an inline function it went through another register.

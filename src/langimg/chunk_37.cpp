@@ -190,7 +190,7 @@ Body37 *func_80017E10(int l, const char *name, int len);
 void func_80016600(Body37 *o, SVec37 *rot, Vec37 *pos);
 void func_80086350(Cam37 *c, SVec37 *v);
 int func_80050E88(int i);
-void func_8006C8EC(int a, int b, int c);
+void SfxLoadRace(int a, int b, int c);
 void func_8005C304(CModuleMr3 *o, u32 i);
 void func_8005B788(CModuleMr3 *o);
 void func_8005B8D0(CModuleMr3 *o, Bike37 *b, int n, int k);
@@ -655,7 +655,7 @@ void func_8005C5D8(CModuleMr3 *o, short *v) {
 }
 
 void func_8005C608(void) {
-    func_8006C8EC(func_80050E88(gGameTrack), D_800D5F34, gGameTrack);
+    SfxLoadRace(func_80050E88(gGameTrack), D_800D5F34, gGameTrack);
 }
 
 // The laps to run times the riders (one fewer when a rider is out)

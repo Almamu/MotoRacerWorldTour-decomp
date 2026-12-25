@@ -2,6 +2,8 @@
 #include "langimg/cobjet.h"
 #include "mulshift.h"
 #include "langimg/timer.h"
+#include "langimg/sfx.h"
+#include "cdaudio.h"
 
 /* (docs/matching/issue-46-langimg-chunk45.md) */
 
@@ -144,28 +146,7 @@ struct Banks45 {
     short *m_988;
 };
 
-// A sound's settings (12 bytes)
-// A sound bank's names and ids
-struct SndName {
-    char *m_name;
-    int m_id;
-};
-
-struct SndDef {
-    int m_00;
-    s8 m_04, m_05, m_06;
-    u8 m_07;       // the bank's count
-    SndName *m_08; // the bank
-};
-
-// A scene's music (5 bytes)
-struct Music45 {
-    u8 m_00;
-    s8 m_01, m_02, m_03, m_04;
-};
-
 int func_8006C140(Table45 *t);
-void func_80014B74(int *a, int id);
 void func_800966DC(void *p);
 void func_8006D4B0(Node45 *n);
 void func_8006D7E4(Node45 *n);
@@ -173,8 +154,6 @@ int func_8009674C(void *p, int a, int b, int c, int d, int e);
 void func_80096724(void *p);
 
 int func_8006C110(Table45 *t);
-void func_8006C82C(void);
-void func_8006CB38(int id);
 Table45 *func_8006BDDC(Table45 *o);
 void func_8006D2E0(Bank45 *b, int a, int i);
 void func_8006CE24(Head45 *h);
@@ -185,20 +164,15 @@ void func_8006D1EC(Bank45 *b);
 void func_8006D230(Bank45 *b);
 int func_8006BE7C(Table45 *o, int a, int b, int c, int d, int e);
 extern char D_800C7F30[];
-extern SndName D_800C7DD8[]; // 13 names
-int func_80014724(int *a, char *b);
-void func_80013DE0(int *a, int n, SndName *t);
-void func_80011DA8(int a, int b);
-void func_8006CC40(Shared45 *s, int *a);
+void func_8006CC40(Shared45 *s, SfxWorld *a);
 int func_80096884(void *p);
 void func_8009682C(void *p);
 void __builtin_delete(void *p);
 int func_8006CFD0(Bank45 *b, Ctx45 *s, Entry45 *e);
 
 void func_8006C644(Table45 *t, Src45 *s);
-void func_8006C7CC(void);
 void func_8006D12C(Bank45 *b, int a);
-void func_8006D18C(Banks45 *o, int *a);
+void func_8006D18C(Banks45 *o, SfxWorld *a);
 int func_8006BD78(Packed45 *out, u32 a, u32 b, u32 c);
 void func_8006CDA0(Head45 *h);
 void func_8006BE10(Table45 *o, int flags);
@@ -221,38 +195,23 @@ void func_8006BF4C(Table45 *t);
 int func_8006D314(Banks45 *o, Ctx45 *s);
 int func_8006BFEC(Table45 *t, u32 b, u32 c);
 int func_8006C094(Table45 *t, int a, Info45 *d);
-extern SndDef D_800C7E94[];
 
 void func_8006BECC(Table45 *t);
-SndDef *func_8006C85C(int a, int b, int c);
 void func_8006CD00(Shared45 *s, Bank45 *b);
 void func_8006D420(Banks45 *b, int id);
-int func_80014A98(int *a, int id, int b);
-void func_80014368(int *a, int h, int b);
-void func_80014B18(int *a, int h);
-short func_80013E64(int *a, int id);
 
-int func_8006CA84(int id, int a);
 int func_8006C694(Table45 *t, Src45 *s);
 int func_800B6318(void);
 
-int func_8006CB68(int vol, int a, int b, int c, int d, int e);
 extern char D_800C7F48[];
-extern SndName D_800C79F8[]; // 94 names
 extern int D_800D13D8;
 extern u8 D_800C7F2E;
 extern u8 D_800C7F2C;
-extern int D_800CB84C;
-extern int D_800CB5D0;
-extern int D_800CB5D4;
-extern Music45 D_800C7F5C[];
 int sprintf(char *s, const char *f, ...);
-void func_8006FAF8(int a, int b);
 void func_8005F380(Info45 *d);
 int func_8006C330(Table45 *t);
 
 int func_8006C4A0(Table45 *t, Info45 *d, u16 *out);
-void func_8006C8EC(int a, int b, int c);
 int func_80096B74(void *p, int n);
 int func_800968B0(void *p);
 void func_80096ACC(void *p, int n, int v);
@@ -263,21 +222,11 @@ short func_800803C4(int a, int b);
 int func_8006BBC4(Ease45 *o, int dt);
 extern u8 D_800C7F2D;
 extern Banks45 *D_800C7F28;
-extern int D_800D11D0[]; // a sound channel set
-void func_8001480C(int *a);
-void func_80014774(int *a);
-void func_800146EC(int *a);
-void func_80015438(int a);
-void func_80013F38(int *a, int b);
 
 AnimChan *func_8006BB70(AnimChan *c);
 void func_8006BB9C(AnimChan *c, int a);
 Packed45 *func_8006BFC0(Table45 *t);
 int func_8006C064(Table45 *t, short s);
-void func_8006C750(void);
-void func_8006C77C(void);
-void func_8006C7A0(void);
-void func_8006CA50(void);
 void func_8006CA78(u8 c);
 void func_8006CD90(Head45 *h);
 void func_8006CE08(Head45 *h, Ctx45 *c, Entry45 *e, Node45 *n);
@@ -550,91 +499,92 @@ int func_8006C694(Table45 *t, Src45 *s) {
     return r;
 }
 
-void func_8006C750(void) {
-    func_800146EC(D_800D11D0);
+void SfxInit(void) {
+    func_800146EC(&gSndWorld);
     func_80015438(5);
 }
 
-void func_8006C77C(void) {
-    func_8001480C(D_800D11D0);
+void SfxQuit(void) {
+    func_8001480C(&gSndWorld);
 }
 
-void func_8006C7A0(void) {
-    func_80013F38(D_800D11D0, gTimerFrameRate);
+void SfxUpdate(void) {
+    func_80013F38(&gSndWorld, gTimerFrameRate);
 }
 
-// D_800C7DD8 declared small: its address is one la
-extern int D_800C7DD8_la __asm__("D_800C7DD8");
+// gSfxMenuNames declared small: its address is one la
+extern int gSfxMenuNamesSmall __asm__("gSfxMenuNames");
 
-void func_8006C7CC(void) {
-    if (func_80014724(D_800D11D0, D_800C7F30)) {
-        func_80013DE0(D_800D11D0, 13, (SndName *)&D_800C7DD8_la);
+void SfxLoadMenu(void) {
+    if (func_80014724(&gSndWorld, D_800C7F30)) {
+        func_80013DE0(&gSndWorld, 13, (SfxName *)&gSfxMenuNamesSmall);
         func_80011DA8(4, 40);
-        ((u8 *)D_800D11D0)[3] = 1;
+        gSndWorld.m_03 = 1;
     }
 }
 
-void func_8006C82C(void) {
-    func_80014774(D_800D11D0);
-    ((u8 *)D_800D11D0)[3] = 0;
+void SfxUnloadMenu(void) {
+    func_80014774(&gSndWorld);
+    gSndWorld.m_03 = 0;
 }
 
 // The sound table declared small: each address built from it is one la
-extern int D_800C7E94_la __asm__("D_800C7E94");
-#define SND45 ((SndDef *)&D_800C7E94_la)
+extern int gSfxBanksSmall __asm__("gSfxBanks");
+#define BANKS45 ((SfxBank *)&gSfxBanksSmall)
 
-SndDef *func_8006C85C(int a, int b, int c) {
-    SndDef *r = 0;
+SfxBank *SfxFindBank(int a, int b, int c) {
+    SfxBank *r = 0;
     u32 i;
 
     for (i = 0; i < 11; i++) {
-        if (SND45[i].m_04 == a && SND45[i].m_05 == b &&
-            (SND45[i].m_06 == -1 || SND45[i].m_06 == c)) {
-            r = &SND45[i];
+        if (BANKS45[i].m_kind == a && BANKS45[i].m_bike == b &&
+            (BANKS45[i].m_track == -1 || BANKS45[i].m_track == c)) {
+            r = &BANKS45[i];
             break;
         }
     }
     return r;
 }
-#undef SND45
+#undef BANKS45
 
 extern int D_800D13D8_a[] __asm__("D_800D13D8");
-extern int D_800C79F8_la __asm__("D_800C79F8");
-extern int D_800C7F5C_la __asm__("D_800C7F5C");
-#define MUS45 ((Music45 *)&D_800C7F5C_la)
+// gSfxRaceNames and gSfxReverbs declared small: their addresses are one la
+extern int gSfxRaceNamesSmall __asm__("gSfxRaceNames");
+extern int gSfxReverbsSmall __asm__("gSfxReverbs");
+#define REVERBS45 ((SfxReverb *)&gSfxReverbsSmall)
 
-void func_8006C8EC(int a, int b, int c) {
+void SfxLoadRace(int a, int b, int c) {
     char buf[256];
-    SndDef *d = func_8006C85C(a, b, c);
+    SfxBank *d = SfxFindBank(a, b, c);
     u32 i;
 
     if (d) {
-        sprintf(buf, D_800C7F48, d->m_00);
-        if (func_80014724(D_800D11D0, buf)) {
-            func_80013DE0(D_800D11D0, d->m_07, d->m_08);
-            func_80013DE0(D_800D11D0, 0x5E, (SndName *)&D_800C79F8_la);
+        sprintf(buf, D_800C7F48, d->m_name);
+        if (func_80014724(&gSndWorld, buf)) {
+            func_80013DE0(&gSndWorld, d->m_count, d->m_names);
+            func_80013DE0(&gSndWorld, 0x5E, (SfxName *)&gSfxRaceNamesSmall);
         }
     }
-    func_8006FAF8(0, 0);
+    SfxAddVolume(0, 0);
     D_800D13D8_a[0] = 2;
     D_800C7F2E = 0;
     for (i = 0; i < 10; i++) {
-        if (c == MUS45[i].m_02 || a == MUS45[i].m_01) {
-            D_800C7F2E = MUS45[i].m_00;
-            func_80011DA8(MUS45[i].m_03, MUS45[i].m_04);
+        if (c == REVERBS45[i].m_track || a == REVERBS45[i].m_kind) {
+            D_800C7F2E = REVERBS45[i].m_00;
+            func_80011DA8(REVERBS45[i].m_type, REVERBS45[i].m_depth);
             break;
         }
     }
-    D_800CB84C = b;
-    D_800CB5D0 = a;
-    D_800CB5D4 = c;
+    gSfxBike = b;
+    gSfxRaceKind = a;
+    gSfxTrack = c;
     D_800C7F2C = (u32)(c - 14) < 2;
 }
-#undef MUS45
+#undef REVERBS45
 
-void func_8006CA50(void) {
+void SfxUnloadRace(void) {
     D_800C7F28 = 0;
-    func_80014774(D_800D11D0);
+    func_80014774(&gSndWorld);
 }
 
 void func_8006CA78(u8 c) {
@@ -642,29 +592,29 @@ void func_8006CA78(u8 c) {
 }
 
 /* A sound started: on the banks if they have it, else on the channels. */
-int func_8006CA84(int id, int a) {
+int SfxPlay(int id, int a) {
     int r = -1;
 
     if (id != -1) {
         if (D_800C7F28 && D_800C7F28->m_988[id] != -1) {
             func_8006D420(D_800C7F28, id);
         } else {
-            r = func_80014A98(D_800D11D0, id, 0);
-            func_80014368(D_800D11D0, r, a);
-            func_80014B18(D_800D11D0, r);
+            r = func_80014A98(&gSndWorld, id, 0);
+            func_80014368(&gSndWorld, r, a);
+            func_80014B18(&gSndWorld, r);
         }
     }
     return r;
 }
 
-void func_8006CB38(int id) {
+void SfxStop(int id) {
     if (id != -1) {
-        func_80014B74(D_800D11D0, id);
+        func_80014B74(&gSndWorld, id);
     }
 }
 
 /* One of up to five sounds (the list ends at -1), picked at random. */
-int func_8006CB68(int vol, int a, int b, int c, int d, int e) {
+int SfxPlayRandom(int vol, int a, int b, int c, int d, int e) {
     short ids[5];
     int n = 0;
     int h;
@@ -678,14 +628,14 @@ int func_8006CB68(int vol, int a, int b, int c, int d, int e) {
         n++;
     }
     vol = (vol * 127) >> 8;
-    h = func_80014A98(D_800D11D0, ids[func_800B6318() % n], 0);
-    func_80014368(D_800D11D0, h, vol);
-    func_80014B18(D_800D11D0, h);
+    h = func_80014A98(&gSndWorld, ids[func_800B6318() % n], 0);
+    func_80014368(&gSndWorld, h, vol);
+    func_80014B18(&gSndWorld, h);
     return h;
 }
 
 /* Each group's ids to handles. */
-void func_8006CC40(Shared45 *s, int *a) {
+void func_8006CC40(Shared45 *s, SfxWorld *a) {
     int i;
     int j;
 
@@ -853,7 +803,7 @@ void func_8006D12C(Bank45 *b, int a) {
     }
 }
 
-void func_8006D18C(Banks45 *o, int *a) {
+void func_8006D18C(Banks45 *o, SfxWorld *a) {
     u32 i;
 
     func_8006CC40(o->m_980, a);

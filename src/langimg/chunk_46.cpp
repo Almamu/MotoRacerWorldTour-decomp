@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/sfx.h"
 
 /* The sound entries' classes and their manager (docs/matching/issue-47-langimg-chunk46.md) */
 
@@ -91,17 +92,6 @@ struct Bank46 {
     int m_00;
     Def46 **m_04;
 };
-// A voice's attributes, as func_800144B8 takes them
-struct Attr46 {
-    u16 m_00; // the mask
-    u16 m_02;
-    u8 m_04[8];
-    int m_0C;
-    u8 m_10[4];
-    int m_14;
-    int m_18;
-    u8 m_1C[0x1C];
-};
 // A playing voice
 struct Voice46 {
     Bank46 *m_00;
@@ -128,23 +118,18 @@ struct Voice46 {
 
 extern Mgr46 *D_800C7F28;
 extern int D_800C7F90;
-extern u8 D_800D11D0[];
 extern u8 D_800C8428[]; // Snd46's vtable
 void func_8006D1EC(Mgr46 *m);
 void func_8006D230(Mgr46 *m);
-void func_8006D18C(Mgr46 *m, u8 *w);
+void func_8006D18C(Mgr46 *m, SfxWorld *w);
 void func_8006D314(Mgr46 *m, int a);
 void func_8006D388(Mgr46 *m, int a);
 void func_8006D12C(Chan46 *c, int b);
 void func_8006E9DC(SndA46 *s);
 void func_8006E328(SndB46 *s);
 void func_8006E378(SndB46 *s);
-void func_80014B74(u8 *w, int v);
 void func_8006D2E0(Mgr46 *m, int a, int i);
 void func_8006CEAC(Elt46 *e);
-void func_800144B8(u8 *w, int v, Attr46 *a);
-int func_80014A98(u8 *w, int a, int mode);
-void func_80014B18(u8 *w, int v);
 void func_8006EA88(SndA46 *s);
 void func_8006E3C8(SndB46 *s);
 void func_8006D388(Mgr46 *m, int a);
@@ -183,10 +168,8 @@ struct Bike46 {
     u8 m_34[0x155];
     s8 m_189;
 };
-extern int D_800CB5D0; // the game's mode
 extern short D_800C8330[], D_800C8340[], D_800C8350[];
 int func_80063A30(Ride46 *r);
-void func_80014368(u8 *w, int v, int vol);
 void func_8006E144(Snd46 *s, Bike46 *b);
 int func_800B6318(void); // rand
 void func_8006D7E4(Voice46 *v);
@@ -217,7 +200,7 @@ static inline void VecZero46(Vector3 *v) {
 // A voice stopped, if there is one
 static inline void StopVoice46(int *v) {
     if (*v != -1) {
-        func_80014B74(D_800D11D0, *v);
+        func_80014B74(&gSndWorld, *v);
         *v = -1;
     }
 }
@@ -323,14 +306,14 @@ void func_8006D4B0(Voice46 *v) {
 
 /* The voice's volume, pitch and envelope set from its definition. */
 void func_8006D6C8(Voice46 *v) {
-    Attr46 a;
+    SfxParams a;
 
     if (v->m_10 != -1) {
         Def46 *b = v->m_04;
         // The original stores the mask three times as it builds it (1, 9, 0x89): through a
         // volatile pointer, or GCC keeps the last store only. With the definition read where it's
         // used, its load came after the mask's
-        volatile u16 *mask = &a.m_00;
+        volatile u16 *mask = &a.m_mask;
 
         *mask = 1;
         *mask = 1 | 8;
@@ -339,7 +322,7 @@ void func_8006D6C8(Voice46 *v) {
         a.m_0C = v->m_20;
         a.m_14 = b->m_3C << 12;
         a.m_18 = b->m_3E << 12;
-        func_800144B8(D_800D11D0, v->m_10, &a);
+        func_800144B8(&gSndWorld, v->m_10, &a);
     }
 }
 
@@ -357,19 +340,19 @@ void func_8006D748(Voice46 *v) {
     v->m_2A = 1;
     f = v->m_04->m_2E;
     if (f & 6) {
-        v->m_10 = func_80014A98(D_800D11D0, v->m_0E, (Not46(f & 4) << 11) | 0x56);
+        v->m_10 = func_80014A98(&gSndWorld, v->m_0E, (Not46(f & 4) << 11) | 0x56);
     } else {
-        v->m_10 = func_80014A98(D_800D11D0, v->m_0E, 0);
+        v->m_10 = func_80014A98(&gSndWorld, v->m_0E, 0);
     }
     func_8006D6C8(v);
-    func_80014B18(D_800D11D0, v->m_10);
+    func_80014B18(&gSndWorld, v->m_10);
     v->m_2A = 0;
 }
 
 void func_8006D7E4(Voice46 *v) {
     if (!v->m_2A) {
         if (v->m_10 != -1) {
-            func_80014B74(D_800D11D0, v->m_10);
+            func_80014B74(&gSndWorld, v->m_10);
             v->m_10 = -1;
         }
         v->m_2A = 1;
@@ -389,17 +372,11 @@ struct Game46 {
 extern Game46 *gRace;
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 int func_800A6FA0(int a, int b, int c);
-int func_8001456C(u8 *w, int v);
 void func_8006D844(Voice46 *v, int on, Vector3 *pos, u8 *who);
 }
 
-// The sound world's listener
-struct World46 {
-    u8 m_00[0x1CD4];
-    Vector3 *m_1CD4;
-    int m_1CD8;
-};
-static inline void Listen46(World46 *w, Vector3 *p) {
+// Sounds heard from p, facing nowhere
+static inline void Listen46(SfxWorld *w, Vector3 *p) {
     w->m_1CD4 = p;
     w->m_1CD8 = 0;
 }
@@ -429,7 +406,7 @@ void func_8006D844(Voice46 *v, int on, Vector3 *pos, u8 *who) {
 
         v->m_26 = d->m_38;
         start = v->m_14;
-        Listen46((World46 *)D_800D11D0, pos);
+        Listen46(&gSndWorld, pos);
         now = gTimerNow.m_t;
         el = now - start;
         if (d->m_2E & 6) {
@@ -525,7 +502,7 @@ void func_8006D844(Voice46 *v, int on, Vector3 *pos, u8 *who) {
             case 5:
                 if (!(d->m_2E & 0x80)) {
                     if (d->m_2E & 0x400) {
-                        if (!func_8001456C(D_800D11D0, v->m_10)) {
+                        if (!func_8001456C(&gSndWorld, v->m_10)) {
                             v->m_28 = 7;
                             v->m_14 = now;
                         }
@@ -609,7 +586,7 @@ void func_8006D844(Voice46 *v, int on, Vector3 *pos, u8 *who) {
 }
 
 void func_8006DF68(void) {
-    func_8006D18C(D_800C7F28, D_800D11D0);
+    func_8006D18C(D_800C7F28, &gSndWorld);
 }
 
 void func_8006DF90(void) {
@@ -652,21 +629,21 @@ void func_8006E0C0(Snd46 *s) {
 
 void func_8006E0FC(Snd46 *s) {
     if (s->m_04 != -1) {
-        func_80014B74(D_800D11D0, s->m_04);
+        func_80014B74(&gSndWorld, s->m_04);
         s->m_04 = -1;
     }
 }
 
 #ifdef NON_MATCHING
 // 14 off (100 before): the voices' bank passed through a second name for its address after the
-// stop (D_800D11D0b: CSE kept the first call's high half in $s1 for the later ones, which pushed
+// stop (gSndWorldB: CSE kept the first call's high half in $s1 for the later ones, which pushed
 // the saved registers one along), and the table's entry read in each arm, the gear set once
 // before the test (the original's per-arm shifts, the table in $v1). The mode read into vol
 // (which the volume reuses) puts the gear's sign extension in the first test's delay slot, and
 // the -1 in a local (`none`, declared before g) is kept in $s0 for the second test (22 to 14).
 // Left: the mode is in $s1 (the original's $a0), and with it the speed and the table in $a0 and
 // $a1 (the original's $a1 and $v1).
-extern u8 D_800D11D0b[] asm("D_800D11D0");
+extern SfxWorld gSndWorldB asm("gSndWorld");
 /* The engine's sound: by the gear, its volume from the speed. */
 void func_8006E144(Snd46 *s, Bike46 *b) {
     Ride46 *r = b->m_30;
@@ -687,7 +664,7 @@ void func_8006E144(Snd46 *s, Bike46 *b) {
         s->m_08 = n;
         sp = r->m_110;
         g = n;
-        vol = D_800CB5D0;
+        vol = gSfxRaceKind;
         if (vol != 5) {
             t = D_800C8350;
             if (vol == 1) {
@@ -714,12 +691,12 @@ void func_8006E144(Snd46 *s, Bike46 *b) {
             StopVoice46(&s->m_04);
         }
         if (s->m_04 == none) {
-            int n = func_80014A98(D_800D11D0b, k, 0);
+            int n = func_80014A98(&gSndWorldB, k, 0);
 
             s->m_04 = n;
-            func_80014B18(D_800D11D0b, n);
+            func_80014B18(&gSndWorldB, n);
         }
-        func_80014368(D_800D11D0b, s->m_04, vol);
+        func_80014368(&gSndWorldB, s->m_04, vol);
     } else {
         StopVoice46(&s->m_04);
     }
@@ -755,13 +732,7 @@ void func_8006E3C8(SndB46 *s) {
 }
 
 extern "C" {
-extern int D_800CB84C;
 extern short D_800C8368[]; // the gears' sounds
-u16 func_80014C24(u8 *w, int i);
-void func_8001444C(u8 *w, int v, int x);
-int func_8001467C(u8 *w, int a, int b, int other);
-void func_800143E0(u8 *w, int v, int x);
-void func_800142E0(u8 *w, int v, int vol, int x);
 void func_8006E474(SndB46 *s, Bike46 *b);
 }
 
@@ -839,11 +810,11 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
         vol = 0x3F;
     }
     lo = 0x666;
-    if (D_800CB5D0 == 6) {
+    if (gSfxRaceKind == 6) {
         hi = 0x2999;
     } else {
         lo = 0x599;
-        if (!D_800CB84C) {
+        if (!gSfxBike) {
             lo = 0x666;
             hi = 0x1E66;
         } else {
@@ -870,18 +841,18 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
         } else {
             mode = 3;
         }
-        k = func_80014C24(D_800D11D0, 0x4A);
+        k = func_80014C24(&gSndWorld, 0x4A);
         if (s->m_10[1] == -1) {
             int f = (r->m_59 != 0) << 8;
-            int h = func_80014A98(D_800D11D0, 0x4A, f);
+            int h = func_80014A98(&gSndWorld, 0x4A, f);
 
             s->m_10[1] = h;
-            func_8001444C(D_800D11D0, h, k);
-            func_80014B18(D_800D11D0, s->m_10[1]);
+            func_8001444C(&gSndWorld, h, k);
+            func_80014B18(&gSndWorld, s->m_10[1]);
             if (f) {
-                h = func_8001467C(D_800D11D0, 0x68, 0x200, s->m_10[1]);
+                h = func_8001467C(&gSndWorld, 0x68, 0x200, s->m_10[1]);
                 s->m_10[2] = h;
-                func_80014B18(D_800D11D0, h);
+                func_80014B18(&gSndWorld, h);
             }
         }
         now = gTimerNow.m_t;
@@ -899,8 +870,8 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
             }
             s->m_28 = now + d;
         }
-        func_800143E0(D_800D11D0, s->m_10[2], s->m_2C << 12);
-        func_800142E0(D_800D11D0, s->m_10[1], vol, pitch + s->m_24);
+        func_800143E0(&gSndWorld, s->m_10[2], s->m_2C << 12);
+        func_800142E0(&gSndWorld, s->m_10[1], vol, pitch + s->m_24);
     }
     slip >>= 4;
     s->m_20 = mode;
@@ -928,19 +899,19 @@ void func_8006E474(SndB46 *s, Bike46 *b) {
         if ((s8)s->m_09 != gear) {
             StopVoice46(&s->m_10[3]);
             if (id == 0x55) {
-                int h = func_80014A98(D_800D11D0, 0x63, 0);
+                int h = func_80014A98(&gSndWorld, 0x63, 0);
 
-                func_80014368(D_800D11D0, h, 0x7F);
-                func_80014B18(D_800D11D0, h);
+                func_80014368(&gSndWorld, h, 0x7F);
+                func_80014B18(&gSndWorld, h);
             }
         }
         if (s->m_10[3] == -1) {
-            int h = func_80014A98(D_800D11D0, id, 0);
+            int h = func_80014A98(&gSndWorld, id, 0);
 
             s->m_10[3] = h;
-            func_80014B18(D_800D11D0, h);
+            func_80014B18(&gSndWorld, h);
         }
-        func_800142E0(D_800D11D0, s->m_10[3], vol, pitch);
+        func_800142E0(&gSndWorld, s->m_10[3], vol, pitch);
     } else {
         StopVoice46(&s->m_10[3]);
     }
@@ -1002,7 +973,6 @@ extern int D_800D5F34;
 // The sets by mode and bike (Set46 [4][2]), declared 8 bytes long: GCC takes it for -G8 small
 // data and so loads its address after the bike's index, as the original does
 extern u8 D_800C81B0[8];
-int func_80014C70(u8 *w, int i);
 void func_8006EB54(SndA46 *s, Bike46 *b);
 }
 
@@ -1069,14 +1039,14 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
         } else {
             vol = 0;
         }
-        h = func_80014A98(D_800D11D0, 0x60, 0);
-        func_80014368(D_800D11D0, h, vol);
-        func_80014B18(D_800D11D0, h);
+        h = func_80014A98(&gSndWorld, 0x60, 0);
+        func_80014368(&gSndWorld, h, vol);
+        func_80014B18(&gSndWorld, h);
     }
-    if (D_800CB5D0 != 1) {
-        if (D_800CB5D0 != 2) {
+    if (gSfxRaceKind != 1) {
+        if (gSfxRaceKind != 2) {
             k = 3;
-            if (D_800CB5D0 == 4) {
+            if (gSfxRaceKind == 4) {
                 k = 2;
             }
         } else {
@@ -1141,15 +1111,15 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
                 }
                 *ix = i;
             }
-            h = func_80014A98(D_800D11D0, 0x4A, 0);
+            h = func_80014A98(&gSndWorld, 0x4A, 0);
             s->m_10[1] = h;
             if (smp != -1) {
-                func_8001444C(D_800D11D0, h, smp);
+                func_8001444C(&gSndWorld, h, smp);
             }
-            func_80014B18(D_800D11D0, s->m_10[1]);
+            func_80014B18(&gSndWorld, s->m_10[1]);
         }
         pt = 0x1000;
-        if (D_800CB5D0 != 3) {
+        if (gSfxRaceKind != 3) {
             if (rpm > 0) {
                 if (rpm >= 0x1000) {
                     if (!bk) {
@@ -1164,19 +1134,19 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
                 pt = 0xC00;
             }
         }
-        func_800143E0(D_800D11D0, s->m_10[1], pt);
+        func_800143E0(&gSndWorld, s->m_10[1], pt);
     }
     if (!skid) {
         StopVoice46(&s->m_10[3]);
     } else if (s->m_10[3] == -1) {
         int smp = Next46(&set->m_28, &s->m_38[5]);
-        int h = func_80014A98(D_800D11D0, 0x53, 0);
+        int h = func_80014A98(&gSndWorld, 0x53, 0);
 
         s->m_10[3] = h;
         if (smp != -1) {
-            func_8001444C(D_800D11D0, h, smp);
+            func_8001444C(&gSndWorld, h, smp);
         }
-        func_80014B18(D_800D11D0, s->m_10[3]);
+        func_80014B18(&gSndWorld, s->m_10[3]);
     }
     if (!run) {
         StopVoice46(&s->m_10[2]);
@@ -1185,13 +1155,13 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
             int smp = Next46(&set->m_20, &s->m_38[4]);
             int h;
 
-            s->m_30 = func_80014C70(D_800D11D0, 0x4E) - 1000;
-            h = func_80014A98(D_800D11D0, 0x4E, 0);
+            s->m_30 = func_80014C70(&gSndWorld, 0x4E) - 1000;
+            h = func_80014A98(&gSndWorld, 0x4E, 0);
             s->m_10[2] = h;
             if (smp != -1) {
-                func_8001444C(D_800D11D0, h, smp);
+                func_8001444C(&gSndWorld, h, smp);
             }
-            func_80014B18(D_800D11D0, s->m_10[2]);
+            func_80014B18(&gSndWorld, s->m_10[2]);
             s->m_24 = gTimerNow.m_t;
         }
         if (s->m_10[2] != -1 && (u32)s->m_30 < (u32)(gTimerNow.m_t - s->m_24)) {
@@ -1201,10 +1171,10 @@ void func_8006EB54(SndA46 *s, Bike46 *b) {
     if (!idle) {
         StopVoice46(&s->m_10[0]);
     } else if (s->m_10[0] == -1) {
-        int h = func_80014A98(D_800D11D0, 0x48, 0);
+        int h = func_80014A98(&gSndWorld, 0x48, 0);
 
         s->m_10[0] = h;
-        func_80014B18(D_800D11D0, h);
+        func_80014B18(&gSndWorld, h);
     }
     s->m_29 = air;
     s->m_2C = q.vy;
@@ -1221,7 +1191,7 @@ void func_8006F21C(Ent46 *e) {
     func_8006EA88(&e->m_00);
     func_8006E3C8(&e->m_40);
     if (e->m_78 != -1) {
-        func_80014B74(D_800D11D0, e->m_78);
+        func_80014B74(&gSndWorld, e->m_78);
         e->m_78 = -1;
     }
 }

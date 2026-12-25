@@ -6553,9 +6553,9 @@ dlabel D_800C79F4
 .align 2
 enddlabel D_800C79F4
 
-nonmatching D_800C79F8
+nonmatching gSfxRaceNames
 
-dlabel D_800C79F8
+dlabel gSfxRaceNames
     /* B6208 800C79F8 68770C80 */ .word D_800C7768
     /* B620C 800C79FC 00000000 */ .word 0x00000000
     /* B6210 800C7A00 70770C80 */ .word D_800C7770
@@ -6744,7 +6744,7 @@ dlabel D_800C79F8
     /* B64EC 800C7CDC 40000000 */ .word 0x00000040
     /* B64F0 800C7CE0 F4790C80 */ .word D_800C79F4
     /* B64F4 800C7CE4 41000000 */ .word 0x00000041
-enddlabel D_800C79F8
+enddlabel gSfxRaceNames
 
 .align 2
 nonmatching D_800C7CE8
@@ -6926,9 +6926,9 @@ dlabel D_800C7DD0
 .align 2
 enddlabel D_800C7DD0
 
-nonmatching D_800C7DD8
+nonmatching gSfxMenuNames
 
-dlabel D_800C7DD8
+dlabel gSfxMenuNames
     /* B65E8 800C7DD8 68770C80 */ .word D_800C7768
     /* B65EC 800C7DDC 00000000 */ .word 0x00000000
     /* B65F0 800C7DE0 70770C80 */ .word D_800C7770
@@ -6955,7 +6955,7 @@ dlabel D_800C7DD8
     /* B6644 800C7E34 0A000000 */ .word 0x0000000A
     /* B6648 800C7E38 D07D0C80 */ .word D_800C7DD0
     /* B664C 800C7E3C 0C000000 */ .word 0x0000000C
-enddlabel D_800C7DD8
+enddlabel gSfxMenuNames
 
 .align 2
 nonmatching D_800C7E40
@@ -7047,11 +7047,11 @@ dlabel D_800C7E88
 .align 2
 enddlabel D_800C7E88
 
-nonmatching D_800C7E94
+nonmatching gSfxBanks
 
-dlabel D_800C7E94
+dlabel gSfxBanks
     /* B66A4 800C7E94 407E0C80 */ .word D_800C7E40
-enddlabel D_800C7E94
+enddlabel gSfxBanks
 
 nonmatching D_800C7E98
 
@@ -7196,9 +7196,9 @@ dlabel D_800C7E9A
     /* B6727 800C7F17 */ .byte 0x80
 enddlabel D_800C7E9A
 
-nonmatching D_800C7F18
+nonmatching gSfxVolumes
 
-dlabel D_800C7F18
+dlabel gSfxVolumes
     /* B6728 800C7F18 */ .short 0x003F
     /* B672A 800C7F1A */ .short 0x003F
     /* B672C 800C7F1C */ .short 0x003F
@@ -7207,7 +7207,7 @@ dlabel D_800C7F18
     /* B6732 800C7F22 */ .short 0x003F
     /* B6734 800C7F24 */ .short 0x003F
     /* B6736 800C7F26 */ .short 0x0000
-enddlabel D_800C7F18
+enddlabel gSfxVolumes
 
 nonmatching D_800C7F28
 
@@ -7252,11 +7252,11 @@ dlabel D_800C7F48
 .align 2
 enddlabel D_800C7F48
 
-nonmatching D_800C7F5C
+nonmatching gSfxReverbs
 
-dlabel D_800C7F5C
+dlabel gSfxReverbs
     /* B676C 800C7F5C */ .byte 0x01
-enddlabel D_800C7F5C
+enddlabel gSfxReverbs
 
 nonmatching D_800C7F5D
 
@@ -7876,16 +7876,16 @@ dlabel D_800C83B8
 .align 2
 enddlabel D_800C83B8
 
-nonmatching D_800C83C0
+nonmatching gSfxVolumeGroups
 
-dlabel D_800C83C0
+dlabel gSfxVolumeGroups
     /* B6BD0 800C83C0 94830C80 */ .word D_800C8394
     /* B6BD4 800C83C4 9C830C80 */ .word D_800C839C
     /* B6BD8 800C83C8 A8830C80 */ .word D_800C83A8
     /* B6BDC 800C83CC B0830C80 */ .word D_800C83B0
     /* B6BE0 800C83D0 B8830C80 */ .word D_800C83B8
     /* B6BE4 800C83D4 00000000 */ .word 0x00000000
-enddlabel D_800C83C0
+enddlabel gSfxVolumeGroups
 
 nonmatching D_800C83D8
 

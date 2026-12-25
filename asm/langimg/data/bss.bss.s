@@ -504,19 +504,19 @@ nonmatching gHudUsers, 0x8
 dlabel gHudUsers
     /* 800CB5C8 */ .space 0x08
 
-nonmatching D_800CB5D0, 0x4
+nonmatching gSfxRaceKind, 0x4
 
-dlabel D_800CB5D0
+dlabel gSfxRaceKind
     /* 800CB5D0 */ .space 0x04
 
-nonmatching D_800CB5D4, 0x4
+nonmatching gSfxTrack, 0x4
 
-dlabel D_800CB5D4
+dlabel gSfxTrack
     /* 800CB5D4 */ .space 0x04
 
-nonmatching D_800CB5D8, 0x4
+nonmatching gSndWorldUsers, 0x4
 
-dlabel D_800CB5D8
+dlabel gSndWorldUsers
     /* 800CB5D8 */ .space 0x04
 
 nonmatching D_800CB5DC, 0x4
@@ -534,9 +534,9 @@ nonmatching D_800CB62C, 0x220
 dlabel D_800CB62C
     /* 800CB62C */ .space 0x220
 
-nonmatching D_800CB84C, 0x4
+nonmatching gSfxBike, 0x4
 
-dlabel D_800CB84C
+dlabel gSfxBike
     /* 800CB84C */ .space 0x04
 
 nonmatching D_800CB850, 0x10
@@ -1169,9 +1169,9 @@ nonmatching D_800D11C8, 0x8
 dlabel D_800D11C8
     /* 800D11C8 */ .space 0x08
 
-nonmatching D_800D11D0, 0x208
+nonmatching gSndWorld, 0x208
 
-dlabel D_800D11D0
+dlabel gSndWorld
     /* 800D11D0 */ .space 0x208
 
 nonmatching D_800D13D8, 0x1AEC

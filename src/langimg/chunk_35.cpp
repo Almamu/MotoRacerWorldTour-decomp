@@ -240,7 +240,7 @@ struct Model35 {
 
 extern int D_800CAE90, D_800CB0A0; // tables, each addressed as one la
 void func_8005108C(Bike35 *b, int a);
-void func_8006F968(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
+void SfxSetListener(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
 void func_8006DFD8(int i, Obj35 *o);
 void func_8006F88C(int i, Bike35 *b, int d);
 void func_80057D14(Own35 *o, int all);
@@ -588,7 +588,7 @@ void func_80057D14(Own35 *o, int all) {
             SetVec35(&t, 0, 0x1000, 0);
             Axis35(&m, tr, &t, &w, &c);
         }
-        func_8006F968(i, &pos, &a, &b, &c);
+        SfxSetListener(i, &pos, &a, &b, &c);
         func_8006DFD8(i, ob);
         if (all) {
             int j;

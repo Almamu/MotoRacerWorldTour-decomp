@@ -331,7 +331,7 @@ void func_80026450(Def39 *d, void *v);
 void func_800673CC(Def39 *d);
 void func_80083D40(void *h, int i, int k);
 void func_80083E14(void *h, int i, int a, int t, int v);
-int func_8006CA84(int id, int a);
+int SfxPlay(int id, int a);
 Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 int sprintf(char *d, const char *f, ...);
 void func_80022454(int *p, Obj39 *o, u8 *a);
@@ -1179,7 +1179,7 @@ void func_80060980(Obj39 *o, u8 *p) {
 
             if (!still) {
                 if (el > len >> 1 && !o->m_3D1) {
-                    func_8006CA84(t->m_06, 0x7F);
+                    SfxPlay(t->m_06, 0x7F);
                     o->m_3D1 = 1;
                 }
                 if (done) {

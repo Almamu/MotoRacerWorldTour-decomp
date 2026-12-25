@@ -36,7 +36,7 @@ global.
   `u8 *`, GCC expanded the 0x15AC-byte `memcpy` inline. Declared as a
   `void *` (as chunk_70 does), it's a call, as in the original.
 - **A callee's result, unused.** `MenuLectureClose` ends with a call to
-  `func_8006CA84`, which returns a handle (chunk_71 keeps it). Declared
+  `SfxPlay`, which returns a handle (chunk_71 keeps it). Declared
   `void`, two registers swapped before the call; declared returning
   `int`, it matched (the permuter found it).
 - **A record's address kept.** `MenuSrSinglePreOpen` and `MenuSrChampPreOpen` keep
@@ -105,7 +105,7 @@ list, its effect, then a flash) matches:
   one `la`, which the scheduler can't split into the branches' delay slots
   as it did the `lui` of an array's address;
 - the flash's colours go through two locals (`lo`, `hi`), and the call is
-  the two-argument `func_8006CA84(6, 127)` after the stores through a
+  the two-argument `SfxPlay(6, 127)` after the stores through a
   pointer to the flash.
 
 ## Group C large functions

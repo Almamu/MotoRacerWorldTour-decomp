@@ -266,7 +266,7 @@ void func_800537FC(CModuleMr3 *o, int i, Bike32 *b);
 void func_8005C0E4(CModuleMr3 *o);
 void func_80067650(Body32 *a, Body32 *b, CModuleMr3 *o);
 int HudListHasId(void *c, int id);
-void func_8006CA84(int a, int b);
+void SfxPlay(int a, int b);
 void func_8006F7D4(void);
 void func_80077BE4(int img, int a, int x, int y);
 void func_80080040(int font, char *s, int x, int y, short *h);
@@ -336,7 +336,7 @@ void func_800515A8(Bike32 *b, int n, CModuleMr3 *o) {
 
     if (!(r->m_00 & 0xA8) && b->m_55C) {
         r->m_1DF0 = b->m_55C->m_04[n].m_14[D_800D5F30];
-        func_8006CA84(0x45, 0x7F);
+        SfxPlay(0x45, 0x7F);
     }
 }
 

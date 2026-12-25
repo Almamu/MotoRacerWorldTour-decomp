@@ -123,7 +123,7 @@ struct Racer17 {
 extern Hud17 *D_800C89F4;
 extern int D_800C4D78;
 void func_8006139C(void *a, int f);
-int func_8006CA84(int id, int a);
+int SfxPlay(int id, int a);
 void func_80033E4C(View17 *v, Rider17 *r);
 
 // A map's rows: each a run-length list, or (negative) empty
@@ -413,7 +413,7 @@ void func_80033E4C(View17 *v, Rider17 *r) {
             beep = c == 0;
         }
         if (beep) {
-            func_8006CA84(0x44, 0x7F);
+            SfxPlay(0x44, 0x7F);
         }
         func_8006139C(v->m_1A4, k);
         {

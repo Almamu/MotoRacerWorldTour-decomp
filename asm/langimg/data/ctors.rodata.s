@@ -17,7 +17,7 @@ dlabel D_800B716C
     /* A5998 800B7188 30DB0580 */ .word func_8005DB30
     /* A599C 800B718C B42D0680 */ .word func_80062DB4
     /* A59A0 800B7190 BCBA0680 */ .word HudStaticInit
-    /* A59A4 800B7194 74FB0680 */ .word func_8006FB74
+    /* A59A4 800B7194 74FB0680 */ .word SfxStaticInit
     /* A59A8 800B7198 38900780 */ .word DisplayTableStaticInit
     /* A59AC 800B719C 94F20780 */ .word func_8007F294
     /* A59B0 800B71A0 E4690880 */ .word func_800869E4
@@ -31,7 +31,7 @@ dlabel D_800B716C
     /* A59D0 800B71C0 249A0480 */ .word func_80049A24
     /* A59D4 800B71C4 F4DA0580 */ .word func_8005DAF4
     /* A59D8 800B71C8 80BA0680 */ .word HudStaticFini
-    /* A59DC 800B71CC 3CFB0680 */ .word func_8006FB3C
+    /* A59DC 800B71CC 3CFB0680 */ .word SfxStaticFini
     /* A59E0 800B71D0 FC8F0780 */ .word DisplayTableStaticFini
     /* A59E4 800B71D4 2C5D0A80 */ .word TimerRelease
 enddlabel D_800B716C

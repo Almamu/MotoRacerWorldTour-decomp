@@ -7,7 +7,7 @@ The race of chunk_38 (`Own32`) and its run's bikes (0x568 bytes):
   is positive and `VecLengthSq` of the second at most 0x10000000; then
   the point's position and its 8 bytes at 0x0C copied to the bike;
   the furthest point reached kept at 0x544 and passed on (the run's
-  0x1DF0 set from the point's shorts, `func_8006CA84`);
+  0x1DF0 set from the point's shorts, `SfxPlay`);
 - a bike's call to `MotoPlaceAt` by its body's values at 0x529, 0x52A
   and 0x530;
 - a bike's count at 0x560 and the run's entry by its byte at 0x44

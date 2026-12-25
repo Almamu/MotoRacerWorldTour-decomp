@@ -83,8 +83,8 @@ globals.
     break;` makes the range too wide for a table, and as its code is the
     default's it isn't tested at all: the tree comes out as the original's.
   - The sound world's listener set through an inline taking the world's
-    address (`Listen46((World46 *)D_800D11D0, pos)`), so the stores go
-    through the base (`addiu $v0, $t0, %lo(D_800D11D0)`, `0x1CD4($v0)`,
+    address (`Listen46((World46 *)gSndWorld, pos)`), so the stores go
+    through the base (`addiu $v0, $t0, %lo(gSndWorld)`, `0x1CD4($v0)`,
     `0x1CD8($v0)`); written in place, GCC folded each offset into the
     symbol. The voice's start time read into a local before those stores
     (the original loads it first). `func_8001456C` takes two arguments
@@ -143,7 +143,7 @@ globals.
   (`t = D_800C8350; if (== 1) t = D_800C8340;`, the third table in the
   else, `k = t[g]` after, the `sll` and `addu` duplicated into the arms by
   reorg); `k = X[g]` in each arm counts 79 but cross-jumps the address
-  computation, and the tables or `D_800D11D0` declared small (`[1]`, the
+  computation, and the tables or `gSndWorld` declared small (`[1]`, the
   index first) count 87 and 77 by moving the registers, not by the
   original's order. The saved registers are still in another order.
 - The declaration sweep (every `extern` array of chunks 45 to 56 made
@@ -164,10 +164,10 @@ globals.
   the two statements the other way round cost 10 more).
 - `func_8006E144` from 100 to 29 off. The bank's address for the calls
   after the stop through a second name (`extern u8 D_800D11D0b[]
-  asm("D_800D11D0");`): written plainly, CSE kept the first call's high
+  asm("gSndWorld");`): written plainly, CSE kept the first call's high
   half in `$s1` for the later ones, and every saved register moved one
   along; with it they're the original's (90 off). The gear set in each
-  arm of the table's choice (`if (D_800CB5D0 != 5) { g = n; t = ...`):
+  arm of the table's choice (`if (gSfxRaceKind != 5) { g = n; t = ...`):
   set once before the test, the scheduler puts its sign extension first,
   which frees `$v0` for the 5 and gives the constants and the table other
   registers, and the per-arm shifts of the original go (29 off, every
@@ -185,8 +185,8 @@ globals.
   until `v->m_26 = 0x40;` was written before `v->m_04 = d;` (found by
   trying every order of the last seven statements).
 - `func_8006E144` (29 off): the table's entry read in each arm with the
-  gear set once before the test (`g = n; if (D_800CB5D0 != 5) { t =
-  D_800C8350; if (D_800CB5D0 == 1) t = D_800C8340; k = t[g]; } else k =
+  gear set once before the test (`g = n; if (gSfxRaceKind != 5) { t =
+  D_800C8350; if (gSfxRaceKind == 1) t = D_800C8340; k = t[g]; } else k =
   D_800C8330[g];`) gives the original's per-arm shifts and the table in
   `$v1` (22 off counted), but the sign extension is scheduled before the
   5's constant rather than in the test's delay slot, and the mode, the
@@ -198,7 +198,7 @@ globals.
 ## Group 4, wave 4m
 
 - `func_8006E144` from 22 to 14 off (13 aligned), two permuter finds:
-  the mode read into `vol` (`vol = D_800CB5D0; if (vol != 5) ... if (vol
+  the mode read into `vol` (`vol = gSfxRaceKind; if (vol != 5) ... if (vol
   == 1)`; `vol`, set again for the volume, is one variable for both)
   puts the gear's sign extension in the first test's delay slot, as the
   original; and the `-1` in a local (`int none;` declared before `g`,
@@ -225,7 +225,7 @@ globals.
   second curve gives that. `t0 = 0;` after the first curve (the
   original's delay slot) is 80. Tried: the game's mode in a local read
   before the second curve, which the original's early `lw $a3,
-  D_800CB5D0` suggests, puts the lo/hi branches in the original's
+  gSfxRaceKind` suggests, puts the lo/hi branches in the original's
   registers but swaps the mode and `lin` (75 aligned, the read after the
   curve 74); the curves written out, no change.
 

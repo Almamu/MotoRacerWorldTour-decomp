@@ -236,7 +236,7 @@ int func_8004AFBC(void);
 void func_8004B4B0(void);
 void func_8004BA04(int a);
 void HudFeedDelete(void *p, int f);
-void func_8006CA50(void);
+void SfxUnloadRace(void);
 void func_8006FC70(void *p);
 void func_8006FCAC(void *p, int f);
 void func_80069ACC(void *p);
@@ -658,7 +658,7 @@ int func_8004A774(Mem28 *o) {
 int func_8004AACC(Buf28 *b) {
     func_800A67E8(0);
     free(b->m_00);
-    func_8006CA50();
+    SfxUnloadRace();
     return 1;
 }
 
