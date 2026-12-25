@@ -3,113 +3,113 @@
 Code around chunk_64's animations (`Anim62`, its channels of 0x80 bytes)
 and a tree of nodes (`Node62`, a child at 0 and a sibling at 8):
 - a node's position through its owner's matrix (or its own matrix's
-  translation), then its child's and its sibling's (`func_8008D168`,
+  translation), then its child's and its sibling's (`AnimTreePositions`,
   recursive);
 - a node's position moved towards a point through its velocity at 0x48,
-  which takes half of what's left each call (`func_8008E054`);
+  which takes half of what's left each call (`ChanEaseOffset`);
 - an animation given a model: each channel its part, and a value at 0x10
   (the part's, when it's in the scratchpad's range 0x1F80xxxx, or the next
   of the animation's slots of 0x20 bytes), then chunk_64's
-  `func_800913C0` and a pair from `D_800C8D34` by the model's value at
-  0x0A (`func_8008E658`);
+  `AnimLinkParents` and a pair from `gAnimDrawByKind` by the model's value at
+  0x0A (`AnimSetModel`);
 - the channels' angles (and, with flag 0x40, positions) set from chunk_64's
-  tables (`func_8008E0C4`, `func_8008E354`, and `func_8008E1F8` and
-  `func_8008E46C`);
-- through the GTE: the sum of a vector's squares (`func_8008D27C`, `sqr`),
-  a vector's length (`func_8008D2B0`, through `func_8009923C`), an
-  integer square root (`func_8008DFA0`, from the GTE's leading-zero
+  tables (`AnimSetPose`, `AnimSetAnglesListed`, and `AnimSetPoseListed` and
+  `AnimEasePoseListed`);
+- through the GTE: the sum of a vector's squares (`SquaredLength3`, `sqr`),
+  a vector's length (`Length3`, through `func_8009923C`), an
+  integer square root (`SqrtRound`, from the GTE's leading-zero
   count).
 
 One file, `src/langimg/chunk_62.cpp`, 0x8008D168-0x8008F368.
 
-13 functions: 8 match, 2 are parked, 3 are still asm (at first; the passes below match more, and group 5r parks `func_8008E70C`).
+13 functions: 8 match, 2 are parked, 3 are still asm (at first; the passes below match more, and group 5r parks `AnimDrawKind0`).
 
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, no small
-globals; `-fmove-all-movables` since group 5's wave 7 (`func_8008D880`).
+globals; `-fmove-all-movables` since group 5's wave 7 (`IkTurnTwoBones`).
 
 ## Notes
 
-- **GTE functions with macros.** splat marks `func_8008D27C` and
-  `func_8008DFA0` hand-written (they hold `mtc2`, `mfc2` and a `sqr`), but
-  `func_8008D27C` is C: three `GTE_MTC2`s, `GTE_SQR0()` (the `sqr` and its
+- **GTE functions with macros.** splat marks `SquaredLength3` and
+  `SqrtRound` hand-written (they hold `mtc2`, `mfc2` and a `sqr`), but
+  `SquaredLength3` is C: three `GTE_MTC2`s, `GTE_SQR0()` (the `sqr` and its
   two `nop`s), and the three `GTE_MFC2`s with the first sum between the
   second and the third (`a += b;`), as the original's `addu`. `GTE_SQR0`
   and `GTE_LZC` (the leading-zero count's `mtc2`, two `nop`s, `mfc2`) are
   new in `include/gte.h`.
-- **Add into the locals, then store.** `func_8008D168` adds the node's
+- **Add into the locals, then store.** `AnimTreePositions` adds the node's
   offset to a vector into a local: `x += b->vx; ...; t.vx = x; ...`
   matched, with the three loads first (`int x = v->vx; ...`); `t.vx = x +
   b->vx` kept other registers.
-- **A vector set through an inline function.** `func_8008D2B0` stores its
+- **A vector set through an inline function.** `Length3` stores its
   arguments to a local vector, the first two at the stack's offsets and the
   last through the vector's address: `SetVec62(&v, x, y, z)`.
-- **An unsigned word for a high half's test.** `func_8008E658` tests a
+- **An unsigned word for a high half's test.** `AnimSetModel` tests a
   part's word for `0x1F80` in its high half with `srl`: the field is a
   `u32`.
 - **The vector copies of chunk_31 and chunk_41** (all three loads first,
   the first store at the field's offset, the others through its address)
-  gave `func_8008D168`'s other branch (`VecCopyL62`).
+  gave `AnimTreePositions`'s other branch (`VecCopyL62`).
 - **Parked.**
-  - `func_8008E0C4` (the channels' angles and positions from a table): the
+  - `AnimSetPose` (the channels' angles and positions from a table): the
     original loads the two counts with `lbu` and takes their minimum on
     the values shifted left by 24 (a byte minimum); GCC loads them with
     `lb`. It also extracts the three packed coordinates before storing
     them (54 off; 41 after the follow-up below).
-  - `func_8008E354` (the angles of the channels listed, positions
+  - `AnimSetAnglesListed` (the angles of the channels listed, positions
     cleared): the entry's pointer in `$a0` where the original has `$v0`,
     which also changes the order the three coordinates are extracted in
     (14 off). The default entry cleared first and the count read last (a
     permuter's find) took it from 69. Matched in the follow-up below.
-  - `func_8008DFA0` (the square root): the original keeps its argument in
+  - `SqrtRound` (the square root): the original keeps its argument in
     `$a0` (returned as is below 2); GCC moves it to `$t0` first (one
     instruction more, 45 off).
-- **Still asm.** `func_8008D880` (457 instructions) and `func_8008E70C`
-  (792) are GTE code with `$t9`, marked hand-written; `func_8008D2DC`
-  (361) spills to the stack and uses `$fp`; `func_8008E46C` (123) is more
-  of the table loops, not tried (`func_8008E1F8` matched in the follow-up
+- **Still asm.** `IkTurnTwoBones` (457 instructions) and `AnimDrawKind0`
+  (792) are GTE code with `$t9`, marked hand-written; `IkSolveTwoBones`
+  (361) spills to the stack and uses `$fp`; `AnimEasePoseListed` (123) is more
+  of the table loops, not tried (`AnimSetPoseListed` matched in the follow-up
   below).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8008D168` | matches | a node's position, then its child's and its sibling's |
-| `func_8008D27C` | matches | a vector's squares summed (GTE `sqr`) |
-| `func_8008D2B0` | matches | a vector's length |
-| `func_8008D2DC` | matches | the two-bone solver (Group 4 pass) |
-| `func_8008D880` | matched | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE) |
-| `func_8008DFA0` | matches | a square root (Group 5, wave 4j) |
-| `func_8008E054` | matches | a node eased towards a point |
-| `func_8008E0C4` | matches | the channels from a table (Group 5, wave 4j, continued) |
-| `func_8008E1F8` | matches | the channels listed, angles and positions |
-| `func_8008E354` | matches | the channels listed, positions cleared |
-| `func_8008E46C` | matches | the channels listed, eased where flagged |
-| `func_8008E658` | matches | an animation given a model |
-| `func_8008E70C` | parked | the animation drawn unlit (795 of 791, 268 aligned) |
+| `AnimTreePositions` | matches | a node's position, then its child's and its sibling's |
+| `SquaredLength3` | matches | a vector's squares summed (GTE `sqr`) |
+| `Length3` | matches | a vector's length |
+| `IkSolveTwoBones` | matches | the two-bone solver (Group 4 pass) |
+| `IkTurnTwoBones` | matched | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE) |
+| `SqrtRound` | matches | a square root (Group 5, wave 4j) |
+| `ChanEaseOffset` | matches | a node eased towards a point |
+| `AnimSetPose` | matches | the channels from a table (Group 5, wave 4j, continued) |
+| `AnimSetPoseListed` | matches | the channels listed, angles and positions |
+| `AnimSetAnglesListed` | matches | the channels listed, positions cleared |
+| `AnimEasePoseListed` | matches | the channels listed, eased where flagged |
+| `AnimSetModel` | matches | an animation given a model |
+| `AnimDrawKind0` | parked | the animation drawn unlit (795 of 791, 268 aligned) |
 
 ## Group C follow-up
 
-- `func_8008E1F8` (new) and `func_8008E354` (parked before): the channels
+- `AnimSetPoseListed` (new) and `AnimSetAnglesListed` (parked before): the channels
   listed in `ids` get their angles from the table's 4-byte entries (and,
-  with flag 0x40, their positions from its 8-byte entries; `func_8008E354`
+  with flag 0x40, their positions from its 8-byte entries; `AnimSetAnglesListed`
   clears them). Two things matched them: the packed coordinates read into
   locals in the order y, z, x before the three stores (`y = q.m_y; z =
   q.m_z; x = q.m_x;`), which gave the original's extraction order, and
   the entry's selection as an `if` / `else if` / `else` chain (`direct`,
   then the id test, then the default), which put the entry's pointer in
-  `$v0` as the original's. In `func_8008E1F8` the next id is read after
+  `$v0` as the original's. In `AnimSetPoseListed` the next id is read after
   the table's pointers (`next = *ids++;` last), the default entries are
   cleared first, and the 8-byte entry's three values go through locals.
-- `func_8008E0C4` (still parked) came from 54 to 41 off: the counts'
+- `AnimSetPose` (still parked) came from 54 to 41 off: the counts'
   minimum is taken on the values shifted left by 24 (`int a = o->m_00 <<
   24; ... (a < b ? a : b) >> 24`), and the coordinates are read y, z, x.
 
 ## The `$fp` pass
 
-`func_8008E46C` matches: `func_8008E1F8`'s channels listed, those with
-flag 0x40 and the table's flag 4 eased (`func_8008E054`) before their
+`AnimEasePoseListed` matches: `AnimSetPoseListed`'s channels listed, those with
+flag 0x40 and the table's flag 4 eased (`ChanEaseOffset`) before their
 position is set. What it took: the channel pointer read first, the two
 defaults zeroed before the counters (their bitfield masks are built
 early), the test written `next == i` for the original's operand order,
@@ -118,12 +118,12 @@ signed load, early).
 
 ## Group 4: the two-bone solver
 
-`func_8008D2DC` matches. Called by chunk_40 on a channel (`Bone62`, its
+`IkSolveTwoBones` matches. Called by chunk_40 on a channel (`Bone62`, its
 next at 8, position at 0x54, offset at 0x60, length at 0x70) with `k = 8`:
 the end of the chain (the next's next) is held where it is and the middle
 joint placed so the two bones keep their lengths. All in `1 << (12 - k)`
-units: the distance to the end through `func_8008D27C` and
-`func_8008DFA0`, the direction normalised to 12 bits. When the bones can't
+units: the distance to the end through `SquaredLength3` and
+`SqrtRound`, the direction normalised to 12 bits. When the bones can't
 reach (`sum < d`, or `sum - 50 < d` while flag 0x100 says they were
 already stretched) both are laid out straight towards it; otherwise the
 distance along the line (`(l0² - l1² + d²) / 2d`) and the height
@@ -138,18 +138,18 @@ products with the joint's old position. What it took:
   height last;
 - `sum - 50` computed before the test, for the first branch's delay slot.
 
-`func_8008D880` (457 instructions, the bones' matrices from the solved
+`IkTurnTwoBones` (457 instructions, the bones' matrices from the solved
 positions through the GTE) is still asm: it reloads its eleven spilled
 values through `$t8` and `$t9`, and its loop counter lives on the stack.
 
 
 ## Group 5, wave 7
 
-`func_8008D880` written and parked at 116 off of 456, the same length and
+`IkTurnTwoBones` written and parked at 116 off of 456, the same length and
 shape as the original's. For each of the two bones it normalises the
-current and the wanted direction (`func_8008D27C`, `func_8008DFA0`, a
+current and the wanted direction (`SquaredLength3`, `SqrtRound`, a
 local macro `NORM62`), takes the arc cosine of their dot product from the
-table at `D_800B8884` and the cross product's length (`func_8008D2B0`),
+table at `D_800B8884` and the cross product's length (`Length3`),
 builds the half-angle quaternion, squares it with the GTE's `sqr` (sf=1,
 no `nop`s before it), loads the rotation matrix from it and rotates the
 bone's matrix by it column by column (`mvmva` with `nop`s only before the
@@ -169,7 +169,7 @@ first). What it took:
   116.
 - Each vector's steps as statements, the loaded vector shifted in place
   and the temporary reused (`vx = o->m_1C.vx; ... vx <<= s; ... ax = bx
-  - vx;`), as `func_8008D2DC`'s.
+  - vx;`), as `IkSolveTwoBones`'s.
 - The sine and cosine read by byte offset (`h = (t * 2) & 0x3FFC;
   *(short *)((u8 *)D_800BF3A0 + h + 2)`): the original adds the offset to
   `D_800BF3A2` and `D_800BF3A0` separately. As `[h][1]` GCC shares one
@@ -191,7 +191,7 @@ original moves the first into `$a0` before computing the third).
 
 ## Group 5, wave 7, continued
 
-`func_8008D880` from 116 to 73 off:
+`IkTurnTwoBones` from 116 to 73 off:
 
 - `NORM62` a plain block, not a `do { } while (0)` (its loop note moved
   the arguments' moves; a permuter's find): 116 to 101.
@@ -208,12 +208,12 @@ nothing but the count points at it.
 
 ## Group 5, wave 4j
 
-`func_8008DFA0` matched: `v <<= 2` before the `if (rem >= t)` in the loop,
+`SqrtRound` matched: `v <<= 2` before the `if (rem >= t)` in the loop,
 not after it (the original has it in that branch's delay slot). After the
 `if`, GCC copied the argument to `$t0` and every register was off (45 of
 45).
 
-`func_8008E0C4` (40 off), tried and not kept: the original's copy of the
+`AnimSetPose` (40 off), tried and not kept: the original's copy of the
 entry's position reads `v.vy` and `v.vz` back from the registers just
 stored and only `v.vx` from the stack, then stores y, z, x through the
 channel's `m_28` address in a register. An inline copy through pointers
@@ -223,7 +223,7 @@ three stores and the address register, but reads `v.vx` after the stores
 
 ## Group 5, wave 4j, continued
 
-`func_8008E0C4` matched (40 off): the two channel addresses through
+`AnimSetPose` matched (40 off): the two channel addresses through
 identity inlines (`Ang62(&o->m_08[i].m_14)`, `Pos62(&o->m_08[i].m_28)`; a
 permuter's find for the first), so each stays in a register for its stores
 with offsets 0, 2, 4 (32 off with the first alone); and the position read
@@ -235,15 +235,15 @@ stayed 15 to 28 off.
 
 ## Group 5q: compiled, not hand-written
 
-- `func_8008E70C` (792 instructions) is GCC output: its prologue saves
+- `AnimDrawKind0` (792 instructions) is GCC output: its prologue saves
   `$ra`, `$fp`, `$s7` down to `$s0` in GCC's order and spills `$a0` to
   its home slot, the epilogue is GCC's, and its two `sub`s (which splat
   marks hand-written) are `MULSHIFT`'s (`ori $x, $zero, 0x20; sub`). The
   GTE moves are `asm`s. Still asm for its size.
 
-## Group 5r: `func_8008E70C` written and parked
+## Group 5r: `AnimDrawKind0` written and parked
 
-The unlit form of chunk_63's `func_8008FD74` (its shadow `func_8008F368`),
+The unlit form of chunk_63's `AnimDrawKind1Lit` (its shadow `AnimDrawKind1`),
 written from scratch with the same helpers (`Mul62`, `Tr62`, `SPLIT62` as a
 statement expression; chunk_63's write-up and the techniques' "The big
 drawing functions" have them):
@@ -274,7 +274,7 @@ for its part's fields, and schedules the loads at the top otherwise. `Anim62`,
 `Model62` and `Part62` grew the fields it reads (the other functions match
 as before).
 
-## Group 5s: `func_8008E70C`'s registers, read
+## Group 5s: `AnimDrawKind0`'s registers, read
 
 Still 367 aligned; what the dumps show. The original's frame has the
 channel pointer in an 8-aligned slot (0x50, a gap at 0x4C and 0x54): reload
@@ -305,7 +305,7 @@ reach `$s4`; neither kept, the natural shape not found.
   bytes short). Neither kept; both are worth combining with whatever fixes
   the spill registers.
 
-## Group 5t: `func_8008D880`'s rotation
+## Group 5t: `IkTurnTwoBones`'s rotation
 
 73 to 71 off (71 to 64 aligned). The three columns rotated through the
 matrix (`mvmva` with each column as a vector) load, for each, the high
@@ -322,7 +322,7 @@ variables swapped back for the last column are all worse).
 
 ## Group 5v
 
-`func_8008D880` from 64 aligned to 52 (71 to 55 off). The quaternion's
+`IkTurnTwoBones` from 64 aligned to 52 (71 to 55 off). The quaternion's
 matrix entries: the diagonal first (`m22`, `m11`, `m00`, 54), then the
 off-diagonal ones with `m01`, `m10`, `m20`, `m21` as one expression each
 (`m01 = (xy - wz) * 2;`) and `m02`, `m12` split (`m02 = xz + wy; m02 *=
@@ -333,15 +333,15 @@ in `$a3` and `xx`/`yy`/`zz` in `$t3`/`$t4`/`$a0`; ours does the
 diagonal first. The source order the original's schedule suggests (the
 draft's) is 64.
 
-- Greedy `tools/sweep.py` passes: `func_8008D880` 52 to 51 (`m00` after
-  `m01`); `func_8008E70C` 367 to 268 (the GTE's control words set in
+- Greedy `tools/sweep.py` passes: `IkTurnTwoBones` 52 to 51 (`m00` after
+  `m01`); `AnimDrawKind0` 367 to 268 (the GTE's control words set in
   another order, `scale` and the divisions split, several packet stores in
   `do { } while (0)` or after their neighbours; every swap is between
   independent GTE registers or memory).
 
 ## Group 5w
 
-`func_8008D880` matches. Three changes, each read off the dump:
+`IkTurnTwoBones` matches. Three changes, each read off the dump:
 
 - The matrix entries in plain row order, one expression each (`m00`,
   `m01`, `m02`, `m10`, ... `m22`, no splits): 51 to 23 aligned. The
@@ -357,7 +357,7 @@ draft's) is 64.
 
 ## Group 4ac
 
-- `func_8008E70C`'s seven sweep `do { } while (0)`s dropped one at a
+- `AnimDrawKind0`'s seven sweep `do { } while (0)`s dropped one at a
   time: each is worse aligned (268 to 268-337; the first, around
   `GTE_CFC2(zsf3, 29)`, keeps 268 but 51 fewer by position, still 795
   built), so they stay. The four extra instructions are spread: the
@@ -367,7 +367,7 @@ draft's) is 64.
 
 ## Group 4ae
 
-- `func_8008E70C` 268 to 256 aligned (790 built for 791), still parked:
+- `AnimDrawKind0` 268 to 256 aligned (790 built for 791), still parked:
   the model's own faces' packet loads as block locals (`{ int e0 =
   f->m_0C; int e1 = f->m_10; u16 e2 = f->m_14; e0 += col; ... }`, #716),
   the quad's second `mfc2` in its own `ms2`, and `z0 = otz + bias;` with
@@ -378,11 +378,11 @@ draft's) is 64.
   reload takes saved registers (`$s5`, `$s7`) for its spills where the
   original's are `$t9`/`$s7`; the points pointer is in `$s4` for `$s5`.
 
-## Group 4aj: func_8008F368's top block
+## Group 4aj: AnimDrawKind1's top block
 
-`func_8008E70C` 256 to 251 aligned, still parked: the lens product in a
+`AnimDrawKind0` 256 to 251 aligned, still parked: the lens product in a
 variable of its own with the second quotient back in it, the first in
 `d`, `s = &sub` after the `ctc2`s, and the division's constant `c` reused
 for `D_800C8C70`'s load (set twice, so sched1 keeps the load above the
-packet table's stores), all as chunk_63's `func_8008F368` (its group 4aj).
+packet table's stores), all as chunk_63's `AnimDrawKind1` (its group 4aj).
 Each alone gives 253-254.

@@ -82,7 +82,7 @@ struct Anim17 {
     int m_28;
     void (Anim17::*m_2C)(MATRIX *m); // how it is drawn
 
-    void Draw(MATRIX *m) __asm__("func_8008FD74");
+    void Draw(MATRIX *m) __asm__("AnimDrawKind1Lit");
 };
 typedef void (Anim17::*Draw17)(MATRIX *m);
 // A pointer to member's three parts
@@ -180,8 +180,8 @@ void func_8006139C(void *a, int f);
 int func_8006CA84(int id, int a);
 Quat17 *func_80098968(Quat17 *d, Vec17 *v, int a);
 void func_80098BD8(Quat17 *q, MATRIX *m);
-void func_80091FB4(Target17 *d, unsigned int f, void *a, void *b);
-void func_8008E0C4(void *o, void *a);
+void PoseBlend(Target17 *d, unsigned int f, void *a, void *b);
+void AnimSetPose(void *o, void *a);
 void func_80033E4C(View17 *v, Rider17 *r);
 
 // A map's rows: each a run-length list, or (negative) empty
@@ -210,7 +210,7 @@ struct Maps17 {
     int m_14;
 };
 
-extern Draw17 D_800C8D34[]; // how each kind is drawn
+extern Draw17 gAnimDrawByKind[]; // how each kind is drawn
 void func_80097E4C(void *a, int x, int y, int z);
 int func_80063450(Bike17 *b);
 void func_80036964(void *o);
@@ -235,9 +235,9 @@ void func_8003425C(View17 *v, Rider17 *r, Cam17 *c);
 void func_8003442C(View17 *v, Rider17 *r, Eye17 *e);
 int func_80063A30(Bike17 *b);
 void func_800995C4(long *v, int len);
-void func_800910EC(void *a, MATRIX *m);
+void AnimPoseMatrices(void *a, MATRIX *m);
 void func_8007F000(Spr17 *o);
-void func_8008FD74(void);
+void AnimDrawKind1Lit(void);
 extern Spr17 D_800CBCA0;
 extern int D_800CBCA0_0 __asm__("D_800CBCA0"); // its first two words, stored directly
 extern int D_800CBCA4;
@@ -530,7 +530,7 @@ static inline void func_80033D4C_one(MATRIX *m) {
 
 void func_80033D4C(View17 *v, Rider17 *r) {
     if (v->m_00) {
-        v->m_6C = D_800C8D34[v->m_44->m_0A];
+        v->m_6C = gAnimDrawByKind[v->m_44->m_0A];
         func_8003491C(v, r);
         func_80033D4C_one(&v->m_134[0]);
         func_80033D4C_one(&v->m_134[1]);
@@ -620,10 +620,10 @@ void func_80033E4C(View17 *v, Rider17 *r) {
             break;
         }
         if (v->m_128 == 0x1000) {
-            func_8008E0C4(&v->m_40, v->m_124);
+            AnimSetPose(&v->m_40, v->m_124);
         } else {
-            func_80091FB4(&v->m_104, v->m_128, v->m_120, v->m_124);
-            func_8008E0C4(&v->m_40, &v->m_104);
+            PoseBlend(&v->m_104, v->m_128, v->m_120, v->m_124);
+            AnimSetPose(&v->m_40, &v->m_104);
         }
     }
 }
@@ -708,7 +708,7 @@ void func_8003425C(View17 *v, Rider17 *r, Cam17 *c) {
  * turned by the view's angles, seen from e, its colour by the race, and
  * drawn by the kind's pointer to member at half size. */
 #ifdef NON_MATCHING
-// Written in full, the pointer-to-member call through the kind's table (D_800C8D34[1] set to &Anim17::Draw) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned). Group 1al (117 to 42 aligned): d's difference written as chunk_40's func_800618BC writes the same code (VecSub40: both translations through pointers, all six read, then subtracted), the bike's translation read once into three locals stored to p and r1.t, &out as po across the calls, the table's and the call's animation pointer a second expression of &v->m_40 (so a keeps $s3 and its copy goes to $s0), and the colour a switch with case 7 first. Left: u16 0x8 as lbu, the scaling's schedule, two registers around the sprite's call.
+// Written in full, the pointer-to-member call through the kind's table (gAnimDrawByKind[1] set to &Anim17::Draw) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned). Group 1al (117 to 42 aligned): d's difference written as chunk_40's func_800618BC writes the same code (VecSub40: both translations through pointers, all six read, then subtracted), the bike's translation read once into three locals stored to p and r1.t, &out as po across the calls, the table's and the call's animation pointer a second expression of &v->m_40 (so a keeps $s3 and its copy goes to $s0), and the colour a switch with case 7 first. Left: u16 0x8 as lbu, the scaling's schedule, two registers around the sprite's call.
 // A matrix element times 4, read into a short first
 #define SHL2_17(f) \
     { \
@@ -773,7 +773,7 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         }
         func_800995C4(out.t, 0x4000);
         func_80033D4C_one(&id);
-        func_800910EC(a, &id);
+        AnimPoseMatrices(a, &id);
         if ((unsigned int)(D_800C5E14->m_378->m_08 - 5) < 2) {
             int k = func_80063A30(r->m_30) & 7;
 
@@ -793,11 +793,11 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         }
         v->m_68 = c;
         do {
-            D_800C8D34[1] = &Anim17::Draw;
+            gAnimDrawByKind[1] = &Anim17::Draw;
         } while (0);
         // The animation again, not a: the copy the original makes in $s0
         Anim17 *an = (Anim17 *)&v->m_40;
-        v->m_6C = D_800C8D34[an->m_04->m_0A];
+        v->m_6C = gAnimDrawByKind[an->m_04->m_0A];
         D_800CBCA0_0 = 0x9E;
         D_800CBCA4 = D_800CC2A8;
         D_800CBCA0.m_14 = &r1;
@@ -1059,7 +1059,7 @@ Vec17 *func_80099DA0(Vec17 *d, Vec17 *s, int k);
 int func_8009923C(Vec17 *v);
 MATRIX *func_80097D08(MATRIX *m, Vec17 *a, Vec17 *b);
 SVECTOR *func_800984A0(MATRIX *m, SVECTOR *r);
-void func_8009243C(void *s, int a, int t, int b);
+void TrackStart(void *s, int a, int t, int b);
 void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike, SVECTOR *rot);
 }
 
@@ -1242,7 +1242,7 @@ void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *
             }
             if (bike->m_3DE) {
                 o->m_C4 = D_800C75F4[o->m_16C];
-                func_8009243C(bike->m_360, bike->m_3E0[o->m_C4], D_800D60FC, o->m_154->m_3C4);
+                TrackStart(bike->m_360, bike->m_3E0[o->m_C4], D_800D60FC, o->m_154->m_3C4);
             }
             {
                 MATRIX m;

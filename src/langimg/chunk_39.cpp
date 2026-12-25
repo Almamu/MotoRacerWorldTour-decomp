@@ -121,7 +121,7 @@ struct Clip39 {
     u32 m_08;
     u8 m_0C;
 };
-// A clip playing (func_8009243C)
+// A clip playing (TrackStart)
 struct Play39 {
     int m_00;
     u32 m_04; // when it started
@@ -346,14 +346,14 @@ extern char D_800C7638[];
 extern char D_800CBC94[];
 extern int D_800CBC94_s asm("D_800CBC94");
 void func_80060980(Obj39 *o, u8 *p);
-void func_8008E1F8(Lnk39 *l, u8 *t, int n, int *ids);
-void func_8008E354(Lnk39 *l, u8 *t, int n, int *ids);
-void func_8008E46C(Lnk39 *l, u8 *t, int n, int *ids);
+void AnimSetPoseListed(Lnk39 *l, u8 *t, int n, int *ids);
+void AnimSetAnglesListed(Lnk39 *l, u8 *t, int n, int *ids);
+void AnimEasePoseListed(Lnk39 *l, u8 *t, int n, int *ids);
 void func_80022CCC(int *p, int v);
 void func_80026450(Def39 *d, void *v);
 void func_800673CC(Def39 *d);
-void func_8009243C(Play39 *p, void *t, u32 now, u8 *x);
-int func_80092480(Play39 *p, u32 now);
+void TrackStart(Play39 *p, void *t, u32 now, u8 *x);
+int TrackPlay(Play39 *p, u32 now);
 void func_80083D40(void *h, int i, int k);
 void func_80083E14(void *h, int i, int a, int t, int v);
 int func_8006CA84(int id, int a);
@@ -1038,7 +1038,7 @@ void func_80060980(Obj39 *o, u8 *p) {
     Lnk39 *l = &o->m_328;
     Play39 *pl;
 
-    func_8008E1F8(l, p + 0xE0, 0x18, &D_800C7570);
+    AnimSetPoseListed(l, p + 0xE0, 0x18, &D_800C7570);
     o->m_3DC = 0;
     if (now - o->m_530 < 250) {
         if (o->m_534) {
@@ -1083,17 +1083,17 @@ void func_80060980(Obj39 *o, u8 *p) {
                         } else {
                             o->m_2FC = 1;
                         }
-                        func_8009243C(&o->m_360, o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_2FC]], now,
-                                      o->m_3C4);
+                        TrackStart(&o->m_360, o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_2FC]], now,
+                                   o->m_3C4);
                     } else {
                         o->m_2FC = 2;
-                        func_8009243C(&o->m_360, o->m_3E0[D_800C75F6], now, o->m_3C4);
+                        TrackStart(&o->m_360, o->m_3E0[D_800C75F6], now, o->m_3C4);
                     }
                     o->m_2F8 = 0;
                 } else if (o->m_187 == -3) {
                     o->m_187 = 2;
                     o->m_2FC = 3;
-                    func_8009243C(&o->m_360, o->m_3E0[D_800C75F7], now, o->m_3C4);
+                    TrackStart(&o->m_360, o->m_3E0[D_800C75F7], now, o->m_3C4);
                     o->m_2F8 = 0;
                 } else if (o->m_187 == -4) {
                     o->m_187 = 2;
@@ -1102,8 +1102,7 @@ void func_80060980(Obj39 *o, u8 *p) {
                     } else {
                         o->m_2FC = 4;
                     }
-                    func_8009243C(&o->m_360, o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_2FC]], now,
-                                  o->m_3C4);
+                    TrackStart(&o->m_360, o->m_3E0[((s8 *)&D_800C75F4_s)[o->m_2FC]], now, o->m_3C4);
                     o->m_2F8 = 0;
                 }
                 d = o->m_30;
@@ -1126,7 +1125,7 @@ void func_80060980(Obj39 *o, u8 *p) {
             if (k != none) {
                 pl = &o->m_360;
                 if (!o->m_360.m_00) {
-                    func_8009243C(pl, o->m_3E0[k], now, o->m_3C4);
+                    TrackStart(pl, o->m_3E0[k], now, o->m_3C4);
                 }
                 o->m_327 = none;
             } else if (e) {
@@ -1149,7 +1148,7 @@ void func_80060980(Obj39 *o, u8 *p) {
                         o->m_3D8 = 0;
                         o->m_3D4 = now;
                     } else if (o->m_3D8 && o->m_3D4 + 100 < now) {
-                        func_8009243C(&o->m_360, o->m_3E0[o->m_3DD], now, o->m_3C4);
+                        TrackStart(&o->m_360, o->m_3E0[o->m_3DD], now, o->m_3C4);
                         o->m_326 = 1;
                         o->m_3D1 = 0;
                         D_800C5E14->m_43C[o->m_43]->m_15C = 1;
@@ -1192,9 +1191,9 @@ void func_80060980(Obj39 *o, u8 *p) {
     if (o->m_360.m_00) {
         int done;
 
-        func_80092480(pl, now);
+        TrackPlay(pl, now);
         o->m_3C4 = o->m_370;
-        func_8008E46C(l, o->m_3C4, 1, &D_800C75D0_s);
+        AnimEasePoseListed(l, o->m_3C4, 1, &D_800C75D0_s);
         o->m_3DC = pl->m_08->m_0C;
         done = !o->m_360.m_00;
         if (o->m_326) {
@@ -1281,9 +1280,9 @@ void func_80060980(Obj39 *o, u8 *p) {
         o->m_186 = 0;
     }
     if (o->m_3F4) {
-        func_8008E46C(l, o->m_3C4, 0x18, &D_800C7570);
+        AnimEasePoseListed(l, o->m_3C4, 0x18, &D_800C7570);
     } else {
-        func_8008E354(l, o->m_3C4, 0x18, &D_800C7570);
+        AnimSetAnglesListed(l, o->m_3C4, 0x18, &D_800C7570);
         o->m_3F4 = 1;
     }
 }

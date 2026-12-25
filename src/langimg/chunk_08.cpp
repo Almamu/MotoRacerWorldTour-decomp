@@ -124,8 +124,8 @@ struct PoseAnims {
 void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a);
 int func_80022BA8(Pose *p);
 void func_8006BB9C(AnimChan *c, int a);
-void func_80091544(AnimChan *c, void *anim);
-void func_80091FB4(AnimChan *c, int t, void *a, void *b);
+void PoseCopy(AnimChan *c, void *anim);
+void PoseBlend(AnimChan *c, int t, void *a, void *b);
 void func_80022CCC(void);
 void func_80022CD4(MATRIX *a, SVECTOR *v);
 void func_80022D04(SVECTOR *out, Vector3 *in);
@@ -232,7 +232,7 @@ static inline void VecLoad08(Vector3 *d, Vector3 *s) {
 }
 
 extern "C" {
-void func_800916B0(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
+void PoseBlend4(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
 void func_800980F4(MATRIX *m);
 int func_8006BBC4(AnimChan *c, int dt);
 extern int D_800D6100; // the frame's time
@@ -519,7 +519,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     x6 = p->m_4C;
     w = x6 < 0 ? 0 : x6 > 0x1000 ? 0x1000 : x6;
     chan = &o->m_3A8;
-    func_800916B0(chan, k, w, a0, a1, a2, a0);
+    PoseBlend4(chan, k, w, a0, a1, a2, a0);
     if (flag) {
         p->m_104 = -p->m_50 * 2;
     } else {
@@ -539,7 +539,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     x7 = p->m_104;
     y7 = x7 < 0 ? 0 : x7 > 0x1000 ? 0x1000 : x7;
     p->m_104 = y7;
-    func_800916B0(chan, y7, w, &an[12], chan, chan, &an[11]);
+    PoseBlend4(chan, y7, w, &an[12], chan, chan, &an[11]);
     o->m_3C4 = chan;
     dy = 0;
     z.vx = z.vy = z.vz = 0;
@@ -700,9 +700,9 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     if (bl < 0x1000) {
         if (p->m_10C) {
             if (bl < 0x800) {
-                func_80091FB4(chan, bl * 2, &an[15], an2);
+                PoseBlend(chan, bl * 2, &an[15], an2);
             } else {
-                func_80091FB4(chan, (bl - 0x800) * 2, an2, chan);
+                PoseBlend(chan, (bl - 0x800) * 2, an2, chan);
             }
         } else if (p->m_10D) {
             {
@@ -716,11 +716,11 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
             } else {
                 bl = (p->m_110 << 12) / 1000;
             }
-            func_80091FB4(chan, bl, &an[8], &an[15]);
+            PoseBlend(chan, bl, &an[8], &an[15]);
         } else if (p->m_142 < 0) {
-            func_80091FB4(chan, bl, &an[7], chan);
+            PoseBlend(chan, bl, &an[7], chan);
         } else {
-            func_80091FB4(chan, bl, &an[8], chan);
+            PoseBlend(chan, bl, &an[8], chan);
         }
         o->m_3C4 = chan;
         if (!p->m_10C) {
@@ -753,7 +753,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
  * blocks, so global alloc places it after the block's locals. */
 extern "C" {
 void func_80022454(Pose *p, PoseObj *o, PoseAnims *an);
-void func_800916B0(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
+void PoseBlend4(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
 Vector3 *func_800997A4(Vector3 *a, Vector3 *b);
 Vector3 *func_8009975C(Vector3 *out, Vector3 *v, int k);
 void func_800980F4(MATRIX *m);
@@ -868,7 +868,7 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
         anim = an->m_8C;
     }
     v = abs(v);
-    func_800916B0(&o->m_3A8, v, w, anim, r1, r2, anim);
+    PoseBlend4(&o->m_3A8, v, w, anim, r1, r2, anim);
     o->m_3C4 = &o->m_3A8;
     ((Joint08 *)o->m_3A8.m_04)->m_28_z = st / 12;
     ((Joint08 *)o->m_3A8.m_04)->m_28_y = st / 10;
@@ -920,7 +920,7 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
         p->m_30 = 0;
     }
     func_8006BBC4(&p->m_D8, dt);
-    func_80091FB4(&o->m_3A8, p->m_D8.m_00, an->m_134, &o->m_3A8);
+    PoseBlend(&o->m_3A8, p->m_D8.m_00, an->m_134, &o->m_3A8);
 }
 
 /* Holds a pose while the input stays small, for m_140; or blends
@@ -939,7 +939,7 @@ void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a) {
         } else if (D_800D60FC > p->m_14) {
             p->m_0C = 0;
         }
-        func_80091544(&o->m_3A8, a->m_C4);
+        PoseCopy(&o->m_3A8, a->m_C4);
     } else {
         int lean = in->m_74;
         int t = (abs(lean) << 12) / p->m_118;
@@ -948,9 +948,9 @@ void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a) {
             t = 0x1000;
         }
         if (lean < 0) {
-            func_80091FB4(&o->m_3A8, t, a->m_1C, a->m_8C);
+            PoseBlend(&o->m_3A8, t, a->m_1C, a->m_8C);
         } else {
-            func_80091FB4(&o->m_3A8, t, a->m_1C, a->m_54);
+            PoseBlend(&o->m_3A8, t, a->m_1C, a->m_54);
         }
     }
     do {

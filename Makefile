@@ -252,7 +252,7 @@ langimg.chunk_17_CFLAGS := -fmove-all-movables
 langimg.chunk_17_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D78
 langimg.chunk_64_GCC  := 2.91.66-psx
 langimg.chunk_64_CFLAGS := -fmove-all-movables
-langimg.chunk_64_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800CBE58,D_800CBE5C,D_800CBE68
+langimg.chunk_64_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
 langimg.chunk_33_GCC  := 2.91.66-psx
 langimg.chunk_33_CFLAGS := -fmove-all-movables
 langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C679C,D_800C67A0,D_800C67A4,D_800C67A8 --jtbl-align=2

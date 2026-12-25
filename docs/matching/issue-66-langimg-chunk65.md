@@ -286,7 +286,7 @@ may stand for however the original got at it.
   a permuter run (4,000 iterations) didn't fix it.
 - `func_800948EC` stays asm: it's GCC output under heavy register pressure
   (values spilled to the stack and reloaded through `$t1`/`$t2`), like
-  chunk_62's `func_8008E70C` and chunk_63's `func_8008F368` (through
+  chunk_62's `AnimDrawKind0` and chunk_63's `AnimDrawKind1` (through
   `$s7`/`$t9` and `$t5`/`$t8`).
 
 ## Group 5, wave 6

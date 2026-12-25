@@ -244,8 +244,8 @@ struct Holder40 {
     void *m_08;
 };
 extern int D_800CB420;
-void func_8008D2DC(void *n, int k);
-void func_8008D880(void *n, int k);
+void IkSolveTwoBones(void *n, int k);
+void IkTurnTwoBones(void *n, int k);
 void func_800615C4(void *x, struct Holder40 *o, int f);
 void func_8001A63C(void *p, int f);
 void func_8001D07C(void *p);
@@ -326,10 +326,10 @@ extern int D_800C7570;
 void func_80034D14(void *o, int a);
 void func_800354D0(void *v, Shp40 *s);
 void func_80099DA0(Vec40 *d, Vec40 *s, int k);
-void func_8009243C(void *s, void *a, int t, void *b);
-void func_80092480(void *s, int t);
+void TrackStart(void *s, void *a, int t, void *b);
+void TrackPlay(void *s, int t);
 Vec40 *func_800997A4(Vec40 *d, Vec40 *s);
-void func_8008E354(void *a, Seq40 *s, int n, int *t);
+void AnimSetAnglesListed(void *a, Seq40 *s, int n, int *t);
 void func_80062098(Bike40 *p, int dt);
 }
 
@@ -421,28 +421,28 @@ void func_800615C4(void *x, Holder40 *o, int f) {
     }
     D_800CB420 = 1;
     if (f1) {
-        func_8008D2DC((u8 *)o->m_08 + 0x580, 8);
+        IkSolveTwoBones((u8 *)o->m_08 + 0x580, 8);
     }
     if (f2) {
-        func_8008D2DC((u8 *)o->m_08 + 0x680, 8);
+        IkSolveTwoBones((u8 *)o->m_08 + 0x680, 8);
     }
     if (f4) {
-        func_8008D2DC((u8 *)o->m_08 + 0x200, 8);
+        IkSolveTwoBones((u8 *)o->m_08 + 0x200, 8);
     }
     if (f8) {
-        func_8008D2DC((u8 *)o->m_08 + 0x300, 8);
+        IkSolveTwoBones((u8 *)o->m_08 + 0x300, 8);
     }
     if (f1) {
-        func_8008D880((u8 *)o->m_08 + 0x580, 8);
+        IkTurnTwoBones((u8 *)o->m_08 + 0x580, 8);
     }
     if (f2) {
-        func_8008D880((u8 *)o->m_08 + 0x680, 8);
+        IkTurnTwoBones((u8 *)o->m_08 + 0x680, 8);
     }
     if (f4) {
-        func_8008D880((u8 *)o->m_08 + 0x200, 8);
+        IkTurnTwoBones((u8 *)o->m_08 + 0x200, 8);
     }
     if (f8) {
-        func_8008D880((u8 *)o->m_08 + 0x300, 8);
+        IkTurnTwoBones((u8 *)o->m_08 + 0x300, 8);
     }
     D_800CB420 = 2;
 }
@@ -458,8 +458,8 @@ struct Anim40d {
     void (Anim40d::*m_2C)(MATRIX *m); // how it is drawn
     s8 m_34;                          // drawn twice
 
-    void Draw(MATRIX *m) __asm__("func_8008FD74");
-    void DrawShadow(MATRIX *m) __asm__("func_8008F368");
+    void Draw(MATRIX *m) __asm__("AnimDrawKind1Lit");
+    void DrawShadow(MATRIX *m) __asm__("AnimDrawKind1");
 };
 typedef void (Anim40d::*Draw40)(MATRIX *m);
 // The bike's model object as func_800618BC sees it
@@ -526,15 +526,15 @@ struct Spr40 {
     MATRIX *m_14;
 };
 extern "C" {
-extern Draw40 D_800C8D34_40[] asm("D_800C8D34");
+extern Draw40 gAnimDrawByKind_40[] asm("gAnimDrawByKind");
 extern Spr40 D_800CBCA0_40 asm("D_800CBCA0");
 extern MATRIX *D_800CBCB4; // its matrix, stored directly
 extern int D_800CAE90;
 extern int D_800CC2A8[]; // the clut, read as an array
 int func_8006FD98(int *t);
-void func_8008E658(Anim40d *a, int m);
-void func_800910EC(Anim40d *a, MATRIX *m);
-void func_800912AC(Anim40d *a);
+void AnimSetModel(Anim40d *a, int m);
+void AnimPoseMatrices(Anim40d *a, MATRIX *m);
+void AnimPositions(Anim40d *a);
 void func_8007F000(Spr40 *s);
 long *func_800995C4_40(long *v, int len) asm("func_800995C4");
 void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, int draw);
@@ -616,7 +616,7 @@ void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, i
     Anim40d *a = &b->m_328;
     int f, n, kind, lod;
 
-    D_800C8D34_40[1] = p->m_304 ? &Anim40d::DrawShadow : &Anim40d::Draw;
+    gAnimDrawByKind_40[1] = p->m_304 ? &Anim40d::DrawShadow : &Anim40d::Draw;
     f = b->m_08 & 7;
     n = b->m_0A;
     kind = Kind40(b);
@@ -663,13 +663,13 @@ void func_800618BC(Gm40 *p, int x, Bk40 *b, MATRIX *eye, int noAnim, int mode, i
         if ((unsigned int)(mode - 2) < 2) {
             int sel = mode == 2;
 
-            func_8008E658(a, p->m_3E4->m_290[lod][sel]);
+            AnimSetModel(a, p->m_3E4->m_290[lod][sel]);
             func_80061484(Anims40(p->m_3E4->m_298, sel), n, f);
             a->m_27 = f;
             IdentMat40(&r1);
-            func_800910EC(a, &r1);
+            AnimPoseMatrices(a, &r1);
             if (!noAnim) {
-                func_800912AC(a);
+                AnimPositions(a);
                 if (b->m_3DC) {
                     func_800615C4(p, (Holder40 *)a, b->m_3DC);
                 }
@@ -811,8 +811,8 @@ void func_80062098(Bike40 *p, int dt) {
                     SVecToVec40(&u, sq->m_10 + 8);
                     g = p->m_360b;
                     func_80099DA0(&t, &u, 12 - p->m_32C->m_1C);
-                    func_8009243C(g, p->m_3E0[k], D_800D60FC, 0);
-                    func_80092480(g, D_800D60FC);
+                    TrackStart(g, p->m_3E0[k], D_800D60FC, 0);
+                    TrackPlay(g, D_800D60FC);
                     p->m_3C4 = sq;
                     SVecToVec40(&w, sq->m_10 + 8);
                     func_80099DA0(&u, &w, 12 - p->m_32C->m_1C);
@@ -830,10 +830,10 @@ void func_80062098(Bike40 *p, int dt) {
                         VecCopyL40(&p->m_278, &w);
                         SetTrans40(mt, &p->m_278);
                     }
-                    func_8008E354(p->m_328, p->m_3C4, 0x18, &D_800C7570);
+                    AnimSetAnglesListed(p->m_328, p->m_3C4, 0x18, &D_800C7570);
                     VecSet40(&p->m_330->m_128, 0, 0, 0);
                 } else if (k >= 0) {
-                    func_8009243C(p->m_360b, p->m_3E0[k], D_800D60FC, p->m_2E4->m_3C4);
+                    TrackStart(p->m_360b, p->m_3E0[k], D_800D60FC, p->m_2E4->m_3C4);
                 } else {
                     done = 1;
                 }

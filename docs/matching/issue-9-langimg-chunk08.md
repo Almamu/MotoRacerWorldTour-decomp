@@ -114,7 +114,7 @@ From 52 off to matching in three steps:
 The rider's pose from the input (never tried before): the lean and the
 speed blend the channel at 0x68, the input's angles make a matrix that
 turns m_18 and m_24, the steering (m_74) follows m_5C, which picks the
-left or right animation for `func_800916B0`, the joint's 10-bit angles at
+left or right animation for `PoseBlend4`, the joint's 10-bit angles at
 m_3A8 are set (bitfields: the `sll 22; sra 22` read and the masked stores
 are a signed bitfield's), its position moved and clamped to
 m_126..m_130, and the channel at 0xD8 blends m_134 in. `Pose`,
@@ -172,7 +172,7 @@ place (first draft: 1164 differing, 102 runs). What it took:
   the two kept pointers are the inline's own locals. Copies that load all
   three fields before storing (`VecLoad08`) and zeroing field by field in
   `Look08` (the chained `vx = vy = vz = 0` stores the other way).
-- **One call per branch** for the closing `func_80091FB4`: the original
+- **One call per branch** for the closing `PoseBlend`: the original
   sets `$a0` in each arm (cross-jumped calls).
 - **A fresh variable for each clamp and temporary.** One `x` reused through
   the function was one long-lived pseudo in `$t0`; ten separate ones took

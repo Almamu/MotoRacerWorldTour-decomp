@@ -10,7 +10,7 @@ glabel func_800618BC
     /* 500E4 800618D4 2190C000 */  addu       $s2, $a2, $zero
     /* 500E8 800618D8 9C00B1AF */  sw         $s1, 0x9C($sp)
     /* 500EC 800618DC 28035126 */  addiu      $s1, $s2, 0x328
-    /* 500F0 800618E0 0D80023C */  lui        $v0, %hi(D_800C8D34)
+    /* 500F0 800618E0 0D80023C */  lui        $v0, %hi(gAnimDrawByKind)
     /* 500F4 800618E4 BC00BFAF */  sw         $ra, 0xBC($sp)
     /* 500F8 800618E8 B800BEAF */  sw         $fp, 0xB8($sp)
     /* 500FC 800618EC B400B7AF */  sw         $s7, 0xB4($sp)
@@ -21,19 +21,19 @@ glabel func_800618BC
     /* 50110 80061900 0403A38E */  lw         $v1, 0x304($s5)
     /* 50114 80061904 D400B48F */  lw         $s4, 0xD4($sp)
     /* 50118 80061908 07006010 */  beqz       $v1, .L80061928
-    /* 5011C 8006190C 348D4424 */   addiu     $a0, $v0, %lo(D_800C8D34)
+    /* 5011C 8006190C 348D4424 */   addiu     $a0, $v0, %lo(gAnimDrawByKind)
     /* 50120 80061910 FFFF0324 */  addiu      $v1, $zero, -0x1
     /* 50124 80061914 080080A4 */  sh         $zero, 0x8($a0)
     /* 50128 80061918 0A0083A4 */  sh         $v1, 0xA($a0)
-    /* 5012C 8006191C 0980023C */  lui        $v0, %hi(func_8008FD74)
+    /* 5012C 8006191C 0980023C */  lui        $v0, %hi(AnimDrawKind1Lit)
     /* 50130 80061920 4F860108 */  j          .L8006193C
-    /* 50134 80061924 74FD4224 */   addiu     $v0, $v0, %lo(func_8008FD74)
+    /* 50134 80061924 74FD4224 */   addiu     $v0, $v0, %lo(AnimDrawKind1Lit)
   .L80061928:
     /* 50138 80061928 FFFF0324 */  addiu      $v1, $zero, -0x1
     /* 5013C 8006192C 080080A4 */  sh         $zero, 0x8($a0)
     /* 50140 80061930 0A0083A4 */  sh         $v1, 0xA($a0)
-    /* 50144 80061934 0980023C */  lui        $v0, %hi(func_8008F368)
-    /* 50148 80061938 68F34224 */  addiu      $v0, $v0, %lo(func_8008F368)
+    /* 50144 80061934 0980023C */  lui        $v0, %hi(AnimDrawKind1)
+    /* 50148 80061938 68F34224 */  addiu      $v0, $v0, %lo(AnimDrawKind1)
   .L8006193C:
     /* 5014C 8006193C 0C0082AC */  sw         $v0, 0xC($a0)
     /* 50150 80061940 08004296 */  lhu        $v0, 0x8($s2)
@@ -198,7 +198,7 @@ glabel func_800618BC
     /* 503B0 80061BA0 21186400 */  addu       $v1, $v1, $a0
     /* 503B4 80061BA4 21104300 */  addu       $v0, $v0, $v1
     /* 503B8 80061BA8 9002458C */  lw         $a1, 0x290($v0)
-    /* 503BC 80061BAC 9639020C */  jal        func_8008E658
+    /* 503BC 80061BAC 9639020C */  jal        AnimSetModel
     /* 503C0 80061BB0 21202002 */   addu      $a0, $s1, $zero
     /* 503C4 80061BB4 2128E002 */  addu       $a1, $s7, $zero
     /* 503C8 80061BB8 2130C002 */  addu       $a2, $s6, $zero
@@ -223,13 +223,13 @@ glabel func_800618BC
     /* 50414 80061C04 100062A4 */  sh         $v0, 0x10($v1)
     /* 50418 80061C08 4C00A0AF */  sw         $zero, 0x4C($sp)
     /* 5041C 80061C0C 3E00A0A7 */  sh         $zero, 0x3E($sp)
-    /* 50420 80061C10 3B44020C */  jal        func_800910EC
+    /* 50420 80061C10 3B44020C */  jal        AnimPoseMatrices
     /* 50424 80061C14 3C00A0A7 */   sh        $zero, 0x3C($sp)
     /* 50428 80061C18 D000AE8F */  lw         $t6, 0xD0($sp)
     /* 5042C 80061C1C 00000000 */  nop
     /* 50430 80061C20 0900C015 */  bnez       $t6, .L80061C48
     /* 50434 80061C24 00000000 */   nop
-    /* 50438 80061C28 AB44020C */  jal        func_800912AC
+    /* 50438 80061C28 AB44020C */  jal        AnimPositions
     /* 5043C 80061C2C 21202002 */   addu      $a0, $s1, $zero
     /* 50440 80061C30 DC034682 */  lb         $a2, 0x3DC($s2)
     /* 50444 80061C34 00000000 */  nop

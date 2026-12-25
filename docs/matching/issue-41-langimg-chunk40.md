@@ -97,7 +97,7 @@ globals.
 - `func_80062098` written and parked (109 off): a bike's crash steps
   (`Bike40`): its animation stepped (chunk_17's `func_80034D14`,
   `func_800354D0`), the model's position kept, then the next step from the
-  list at 0x2F8 started (`func_8009243C`), and at the first one the bike's
+  list at 0x2F8 started (`TrackStart`), and at the first one the bike's
   matrix and position set from the key's angles. The crash state is read
   again through its byte field (the original's sign extension), and the
   shape's position is copied field by field (not `VecCopyL40`, whose
@@ -179,7 +179,7 @@ only, D_800CC2A8's value and 0x9E (the sprite's two header words) swap
 (2 or 3 animated, else the model's detail), its fifth "don't step the
 animation". From the first draft (476 off):
 - the table's pointer to member set by a conditional expression
-  (`D_800C8D34[1] = p->m_304 ? &A::DrawShadow : &A::Draw`) and "player
+  (`gAnimDrawByKind[1] = p->m_304 ? &A::DrawShadow : &A::Draw`) and "player
   or null" as `if (i < 0) e = 0; else e = &...` (the null in `bltz`'s
   delay slot);
 - the colour's two kinds as a `switch` with `case 7` written first: the
@@ -227,8 +227,8 @@ calls written as plain calls).
 - `func_800997A4`'s call in `do { } while (0)` too (`&w` and `&x` take
   the original's `$s1` and `$s0`; 39 to 28).
 - the timeline's address in a local taken before the first
-  `func_80099DA0` (`g = p->m_360b;`, then passed to `func_8009243C` and
-  `func_80092480`; the permuter's): it goes to `$s0` before the call as
+  `func_80099DA0` (`g = p->m_360b;`, then passed to `TrackStart` and
+  `TrackPlay`; the permuter's): it goes to `$s0` before the call as
   the original, and the call's arguments move with it (28 to 12).
 Left: `func_800997A4`'s `$a1` in its delay slot, and the copy from `w`
 with its three loads first (the original stores `x` before loading `y`

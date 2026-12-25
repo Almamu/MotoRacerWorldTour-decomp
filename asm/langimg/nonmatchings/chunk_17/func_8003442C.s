@@ -198,7 +198,7 @@ glabel func_8003442C
     /* 22F44 80034734 100062A4 */  sh         $v0, 0x10($v1)
     /* 22F48 80034738 AC00A0AF */  sw         $zero, 0xAC($sp)
     /* 22F4C 8003473C 9E00A0A7 */  sh         $zero, 0x9E($sp)
-    /* 22F50 80034740 3B44020C */  jal        func_800910EC
+    /* 22F50 80034740 3B44020C */  jal        AnimPoseMatrices
     /* 22F54 80034744 9C00A0A7 */   sh        $zero, 0x9C($sp)
     /* 22F58 80034748 0C80033C */  lui        $v1, %hi(D_800C5E14)
     /* 22F5C 8003474C 145E638C */  lw         $v1, %lo(D_800C5E14)($v1)
@@ -231,13 +231,13 @@ glabel func_8003442C
     /* 22FC0 800347B0 80804234 */  ori        $v0, $v0, (0x808080 & 0xFFFF)
   .L800347B4:
     /* 22FC4 800347B4 680042AE */  sw         $v0, 0x68($s2)
-    /* 22FC8 800347B8 0D80053C */  lui        $a1, %hi(D_800C8D34)
-    /* 22FCC 800347BC 348DA524 */  addiu      $a1, $a1, %lo(D_800C8D34)
+    /* 22FC8 800347B8 0D80053C */  lui        $a1, %hi(gAnimDrawByKind)
+    /* 22FCC 800347BC 348DA524 */  addiu      $a1, $a1, %lo(gAnimDrawByKind)
     /* 22FD0 800347C0 FFFF0324 */  addiu      $v1, $zero, -0x1
     /* 22FD4 800347C4 0800A0A4 */  sh         $zero, 0x8($a1)
     /* 22FD8 800347C8 0A00A3A4 */  sh         $v1, 0xA($a1)
-    /* 22FDC 800347CC 0980023C */  lui        $v0, %hi(func_8008FD74)
-    /* 22FE0 800347D0 74FD4224 */  addiu      $v0, $v0, %lo(func_8008FD74)
+    /* 22FDC 800347CC 0980023C */  lui        $v0, %hi(AnimDrawKind1Lit)
+    /* 22FE0 800347D0 74FD4224 */  addiu      $v0, $v0, %lo(AnimDrawKind1Lit)
     /* 22FE4 800347D4 0C00A2AC */  sw         $v0, 0xC($a1)
     /* 22FE8 800347D8 0400038E */  lw         $v1, 0x4($s0)
     /* 22FEC 800347DC 0D80073C */  lui        $a3, %hi(D_800CBCA0)

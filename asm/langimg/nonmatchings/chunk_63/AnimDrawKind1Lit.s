@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_8008FD74, 0xD44
+nonmatching AnimDrawKind1Lit, 0xD44
 
-glabel func_8008FD74
+glabel AnimDrawKind1Lit
     /* 7E584 8008FD74 78FFBD27 */  addiu      $sp, $sp, -0x88
     /* 7E588 8008FD78 7000B4AF */  sw         $s4, 0x70($sp)
     /* 7E58C 8008FD7C 21A0A000 */  addu       $s4, $a1, $zero
@@ -880,4 +880,4 @@ glabel func_8008FD74
     /* 7F2BC 80090AAC 6000B08F */  lw         $s0, 0x60($sp)
     /* 7F2C0 80090AB0 0800E003 */  jr         $ra
     /* 7F2C4 80090AB4 8800BD27 */   addiu     $sp, $sp, 0x88
-endlabel func_8008FD74
+endlabel AnimDrawKind1Lit

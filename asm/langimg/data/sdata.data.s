@@ -8991,18 +8991,18 @@ dlabel D_800C8D31
     /* B7543 800C8D33 */ .byte 0x00
 enddlabel D_800C8D31
 
-nonmatching D_800C8D34
+nonmatching gAnimDrawByKind
 
-dlabel D_800C8D34
+dlabel gAnimDrawByKind
     /* B7544 800C8D34 0000FFFF */ .word 0xFFFF0000
-    /* B7548 800C8D38 0CE70880 */ .word func_8008E70C
+    /* B7548 800C8D38 0CE70880 */ .word AnimDrawKind0
     /* B754C 800C8D3C 0000FFFF */ .word 0xFFFF0000
-    /* B7550 800C8D40 68F30880 */ .word func_8008F368
+    /* B7550 800C8D40 68F30880 */ .word AnimDrawKind1
     /* B7554 800C8D44 4040FF00 */ .word 0x00FF4040
     /* B7558 800C8D48 FF404000 */ .word 0x004040FF
     /* B755C 800C8D4C 40FF4000 */ .word 0x0040FF40
     /* B7560 800C8D50 A0A0A000 */ .word 0x00A0A0A0
-enddlabel D_800C8D34
+enddlabel gAnimDrawByKind
 
 nonmatching D_800C8D54
 

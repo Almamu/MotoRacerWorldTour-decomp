@@ -4,19 +4,19 @@ Bounding boxes of chunk_62's animations (`Anim63`, chunk_62's `Anim62`:
 its model at 4, its channels of 0x80 bytes at 8, which are also the nodes
 of a tree, a child at 0 and a sibling at 8):
 - the channels' values at 0x10 saved in a `new[]` array and pointed at
-  32-byte buffers of a second one, then chunk_64's `func_800913C0`
-  (`func_80090AB8`); put back, `func_800913C0` again, and both arrays and
-  the record deleted (`func_80090B80`);
+  32-byte buffers of a second one, then chunk_64's `AnimLinkParents`
+  (`AnimUseScratchMatrices`); put back, `AnimLinkParents` again, and both arrays and
+  the record deleted (`AnimRestoreMatrices`);
 - a channel's box: its part's points (a count at 0x16, the first at 0x1C,
   in the model's table at 0x14) shifted by 12 minus the model's value at
   0x1C, through `func_80098DD4` and `func_80098E38` (the lowest and the
-  highest), or zero when the part has none (`func_80090C2C`);
+  highest), or zero when the part has none (`AnimPartBounds`);
 - a node's box moved by its vector at 0x1C, added into a box, then its
-  child's and its sibling's (`func_80090D74`, recursive);
-- the box of a channel's subtree (`func_80090E58`) or of the channel alone
-  moved by its vector (`func_80090F94`), each optionally after the
-  channels are set up with chunk_64's `func_800910EC` and an identity
-  matrix, then chunk_62's `func_8008D168` (between the save and the
+  child's and its sibling's (`AnimTreeBounds`, recursive);
+- the box of a channel's subtree (`AnimSubtreeBounds`) or of the channel alone
+  moved by its vector (`AnimChannelBounds`), each optionally after the
+  channels are set up with chunk_64's `AnimPoseMatrices` and an identity
+  matrix, then chunk_62's `AnimTreePositions` (between the save and the
   restore). chunk_33 calls both with 1.
 
 One file, `src/langimg/chunk_63.cpp`, 0x8008F368-0x800910EC.
@@ -31,32 +31,32 @@ loop constants; the other six match either way).
 
 ## Notes
 
-- **`new[]` of a class with an empty constructor.** `func_80090AB8`'s
+- **`new[]` of a class with an empty constructor.** `AnimUseScratchMatrices`'s
   first `__builtin_vec_new` is followed by an empty loop counting down
   from the count minus one to -1: GCC's loop over the elements for a
   constructor that does nothing. `struct Buf63 { int m_00[8]; Buf63() {}
   };` gave it; the second array (of pointers) has none.
-- **`delete` tested.** `func_80090B80` tests the record for 0 before
+- **`delete` tested.** `AnimRestoreMatrices` tests the record for 0 before
   `__builtin_delete`; for a struct without a destructor GCC doesn't, so the
   source does: `if (s) { delete s; }`. `delete[]` of a type without a
   destructor is `__builtin_vec_delete` with the pointer alone.
-- **The box through a pointer.** `func_80090D74`, `func_80090E58` and
-  `func_80090F94` keep the local box's address in a saved register:
+- **The box through a pointer.** `AnimTreeBounds`, `AnimSubtreeBounds` and
+  `AnimChannelBounds` keep the local box's address in a saved register:
   `Box63 *pb = &b;` used for the calls. For the last copy out, where the
   original addresses the highest corner from the stack, it's `&b.m_max`,
   not `&pb->m_max`.
-- **A shift read first, subtracted later.** `func_80090C2C` reads the
+- **A shift read first, subtracted later.** `AnimPartBounds` reads the
   model's value at 0x1C before the part's fields and computes `12 - sh`
   after them: `int sh = m->m_1C; ...; sh = 12 - sh;` (computed at once,
   33 off).
-- **Stack slots shared.** `func_80090F94`'s vector for the move shares
+- **Stack slots shared.** `AnimChannelBounds`'s vector for the move shares
   the matrix's slot (0x28): the matrix is declared in the `if`'s block, the
   vector in a block of its own ("Locals in separate blocks share slots" in
   the techniques).
 - **Chained assignments** (chunk_48's note) gave the boxes' corners set
   to `0x7FFFFFFF` and `0x80000000` and the identity's rows, through inline
   functions; the corners zeroed one statement at a time.
-- **Parked.** `func_8008F368` (644 instructions) and `func_8008FD74`
+- **Parked.** `AnimDrawKind1` (644 instructions) and `AnimDrawKind1Lit`
   (850), marked hand-written by splat, are compiled GTE code (group 5q),
   written in group 5r (below).
 
@@ -64,18 +64,18 @@ loop constants; the other six match either way).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8008F368` | parked | the shadow; size and frame right, 10 aligned |
-| `func_8008FD74` | parked | the lit draw; frame right, 851 of 849, 98 aligned |
-| `func_80090AB8` | matches | the channels' values saved |
-| `func_80090B80` | matches | the channels' values put back |
-| `func_80090C2C` | matches | a channel's box |
-| `func_80090D74` | matches | a subtree's boxes added |
-| `func_80090E58` | matches | a subtree's box |
-| `func_80090F94` | matches | a channel's box, moved |
+| `AnimDrawKind1` | parked | the shadow; size and frame right, 10 aligned |
+| `AnimDrawKind1Lit` | parked | the lit draw; frame right, 851 of 849, 98 aligned |
+| `AnimUseScratchMatrices` | matches | the channels' values saved |
+| `AnimRestoreMatrices` | matches | the channels' values put back |
+| `AnimPartBounds` | matches | a channel's box |
+| `AnimTreeBounds` | matches | a subtree's boxes added |
+| `AnimSubtreeBounds` | matches | a subtree's box |
+| `AnimChannelBounds` | matches | a channel's box, moved |
 
 ## Group 5q: compiled, not hand-written
 
-- `func_8008F368` (644 instructions) and `func_8008FD74` (850) are GCC
+- `AnimDrawKind1` (644 instructions) and `AnimDrawKind1Lit` (850) are GCC
   output: GCC's prologues and epilogues (`$ra`, `$fp`, `$s7` down to
   `$s0`), their two `sub`s each `MULSHIFT`'s, the GTE moves `asm`s. Still
   asm for their size.
@@ -87,7 +87,7 @@ Both parked, the same structure (`Anim63` grown to its fields at 0x24-0x36,
 
 - the Z scale factors saved, the matrix (the camera's at 0x40 by default)
   as the light matrix and the background colour, the packet colours in
-  the scratchpad at 0x3F0 (and, for `func_8008FD74`, the halved ones at
+  the scratchpad at 0x3F0 (and, for `AnimDrawKind1Lit`, the halved ones at
   0x3F8 and the environment map's at 0x3DC-0x3EE);
 - the model's origin projected for its depth (clamped to -0xBF..0x7FA) and
   new Z scale factors from its size; an ordering table of 512 entries
@@ -106,17 +106,17 @@ Both parked, the same structure (`Anim63` grown to its fields at 0x24-0x36,
   map) first when the face's flag 0x400 is set; the count of faces at
   0x36.
 
-`func_8008F368` (643 instructions, the original's size and frame) differs
+`AnimDrawKind1` (643 instructions, the original's size and frame) differs
 in registers: the original copies the scale into `$t2` from where it's
 computed, its spill registers are `$t5`/`$t8`/`$t9` where this has `$t6`,
 and the loads at the top are scheduled otherwise (244 aligned).
-`func_8008FD74` is 846 instructions of 849 with a frame 8 bytes smaller
+`AnimDrawKind1Lit` is 846 instructions of 849 with a frame 8 bytes smaller
 (498 aligned): its scratchpad pointer gets `$s7` (the original builds
 0x1F800000 again at each read and keeps the group pointer there, the
 depths' table spilled). What got them there is in the techniques ("The big
 drawing functions, written from scratch").
 
-## Group 5s: `func_8008FD74` to the original's frame
+## Group 5s: `AnimDrawKind1Lit` to the original's frame
 
 498 to 243 aligned (268 in #633, 243 in the next pass), the frame now the
 original's (851 instructions of 849). In the order it mattered:
@@ -162,15 +162,15 @@ another order (the original keeps them in source order with the globals'
 loads moved up; `volatile`, plain or through the inlined accessors, keeps
 the order but loses the CSE of `D_800CBCA4` and the folded addresses, 862
 instructions), `Mul63`'s loads in another order, the scale computed in
-`$a1` and copied to `$t1` there (`func_8008F368` has the same copy; `scale
-= 0x1000; scale <<= sh;` and a temporary don't give it). `func_8008F368`
+`$a1` and copied to `$t1` there (`AnimDrawKind1` has the same copy; `scale
+= 0x1000; scale <<= sh;` and a temporary don't give it). `AnimDrawKind1`
 doesn't want the `i == ng - 1` change: its `last` is computed in `$t8` and
 stored at once (244 to 274 with it).
 
 ## Group 5t: the scale's copy and the skipped channels
 
-`func_8008F368` 244 aligned (unchanged in count, two of its shapes now the
-original's), `func_8008FD74` 243 to 241.
+`AnimDrawKind1` 244 aligned (unchanged in count, two of its shapes now the
+original's), `AnimDrawKind1Lit` 243 to 241.
 
 - **The scale's copy.** Both originals compute `0x1000 << sh` at the top
   (`$a0`/`$a1`) and copy it (`addu $t2, $a0` / `addu $t1, $a1`) right
@@ -180,14 +180,14 @@ original's), `func_8008FD74` 243 to 241.
   makes it the class's first register and keeps the copy, and combine
   doesn't fold the shift into it. (`scale = 0x1000; scale <<= sh;` and a
   temporary in the same statement don't.) Only the register of the copy
-  is left in `func_8008F368` (`$t1` for `$t2`).
+  is left in `AnimDrawKind1` (`$t1` for `$t2`).
 - **`goto` the face loop, not `continue`.** The original fills the outer
   loop's `bnez` (to the groups' branch) with `addu $t2/$t6, $zero, $zero`:
   `nf = 0` at the top of the body is live into the channels' branch,
   whose skipped channels (`fl & 0x30`, the mask) jump to the face loop's
   test (`.L8008FB18`/`.L80090778`, just inside it) instead of the outer
   loop's. As `continue` the `nf = 0` is dead there and GCC drops it.
-- Tried, no better: `i == ng - 1` in `func_8008F368` (272: the copy at
+- Tried, no better: `i == ng - 1` in `AnimDrawKind1` (272: the copy at
   the loop's entry comes, but `col` keeps `$fp` and the order is spilled,
   where the original spills `col` at 0x48 and keeps the order in `$fp`;
   moving `order = model->m_24` later doesn't change that), the `nf = 0`
@@ -197,10 +197,10 @@ original's), `func_8008FD74` 243 to 241.
 
 ## Group 5v (greedy `tools/sweep.py` passes, each swap read)
 
-- `func_8008F368` 244 to 163 aligned and `func_8008FD74` 241 to 177: the
+- `AnimDrawKind1` 244 to 163 aligned and `AnimDrawKind1Lit` 241 to 177: the
   divisions' constants and `last` split (`k = 0x100000; k /= r * 2;`),
   several stores and loads in `do { } while (0)`, neighbouring
-  statements swapped. One swap the sweep kept in `func_8008FD74` put
+  statements swapped. One swap the sweep kept in `AnimDrawKind1Lit` put
   `GTE_MFC2(otz, 7)` before the `avsz3` that sets it (the old OTZ read),
   so it was undone (still 177).
 
@@ -208,8 +208,8 @@ original's), `func_8008FD74` 243 to 241.
 
 - Each of the greedy passes' `do { } while (0)`s dropped on its own
   (`tools/sweep.py edits`, one variant per `do` and one with all):
-  every one is worse aligned in both functions (`func_8008F368` 163 to
-  164-205, `func_8008FD74` 177 to 178-199), so they stay. `func_8008FD74`
+  every one is worse aligned in both functions (`AnimDrawKind1` 163 to
+  164-205, `AnimDrawKind1Lit` 177 to 178-199), so they stay. `AnimDrawKind1Lit`
   is still 852 built for 849: the scratchpad stores at the top (the
   original loads `D_800CBCA4`, `D_800CBCB8` and `D_800CBCBC` before the
   first stores) and the `0x1F8003E8` store's place account for most of
@@ -217,7 +217,7 @@ original's), `func_8008FD74` 243 to 241.
 
 ## Group 4ae: #716's block locals in the drawing loops
 
-`func_8008F368` 163 to 53 aligned, `func_8008FD74` 177 to 105, both still
+`AnimDrawKind1` 163 to 53 aligned, `AnimDrawKind1Lit` 177 to 105, both still
 parked.
 
 - **One variable set twice isn't tied.** The original's depth tables come
@@ -226,12 +226,12 @@ parked.
   Tab63(..., fl); GTE_CFC2(fl, 4); fl >>= 7; ...`), and the groups' two
   rows through one `x` set twice. Local alloc then doesn't tie the shift's
   result to its operand, and the values take the original's `$a0`/`$v0`
-  (`func_8008F368` 105 to 71).
+  (`AnimDrawKind1` 105 to 71).
 - **The face loop's loads as block locals** (#716): the two index words
   and their four halves first (`int a0 = e0 & 0xFFFF; ...`, then the
   three addresses), each packet's `m_0C`, `m_10`, `m_14` loaded together
   in a block before their stores, the quad's second `mfc2` in its own
-  `ms2` (163 to 105). In `func_8008FD74` the triangle's last store and the
+  `ms2` (163 to 105). In `AnimDrawKind1Lit` the triangle's last store and the
   quad's (`((u16 *)q2)[14]`, both from `$v1`) then cross-jump into one, as
   the original's.
 - **The loop-entry copy of `last`**: a copy made just before the outer
@@ -247,7 +247,7 @@ parked.
   `f++, nf--` in the loop's step, `do { last = ng; } while (0);` (the
   globals' loads at the top in the original's order, 643 built), `order`
   loaded before `g`.
-- `func_8008FD74`: the colour matrix's two `lhu` words as `u16` asm
+- `AnimDrawKind1Lit`: the colour matrix's two `lhu` words as `u16` asm
   operands (`Lhu63` returns `u16`): combine folds a plain `mem` into the
   `ctc2`'s operand and reload loads it into `$t9`/`$t8` as the original's;
   through an `int` (a `zero_extend`) it got a pseudo. The triangle's
@@ -259,13 +259,13 @@ parked.
   left), the divisions' registers (`k` is set again later, so `k = d /
   (w * 3)` isn't tied; fresh locals for the two quotients move every
   global register, 53 to 84), and the depth's sum (the original's `z` in
-  `$a3`, `fl` reused for the bias). In `func_8008FD74` the quad's
+  `$a3`, `fl` reused for the bias). In `AnimDrawKind1Lit` the quad's
   `0x09000000` stores together after the fourth `lwc2` are the original's
   (one reload), but flip the spill registers after them (105 to 111).
 
 ## Group 4af: the depth sum and the divisions
 
-`func_8008F368` 53 to 38 aligned, `func_8008FD74` 105 to 103, both still
+`AnimDrawKind1` 53 to 38 aligned, `AnimDrawKind1Lit` 105 to 103, both still
 parked.
 
 - **The depth sum as one expression, then set again** (53 to 44): `y = z
@@ -276,15 +276,15 @@ parked.
   chain in one quantity with `$v0`. The `(int)` keeps the `sra` (the
   constant is unsigned). Left: the second add goes to `$v0` where the
   original keeps it in `$a3` (only the third, `+ b`, moves to `$v0`); no
-  split tried gives that. In `func_8008FD74` the same rewrite is worse
+  split tried gives that. In `AnimDrawKind1Lit` the same rewrite is worse
   (110-114), as its sum is scheduled around a `tab5` kept in `$s1`.
 - **The second quotient in `w`** (44 to 40 with the next): `k = d / (w *
   3); ... w = d / (w * 4);` and both `ctc2`s after the second `div`, as the
   original's. `d` takes the original's `$v1`; a fresh local for either
   quotient changes the global registers (the frame's 547 by position).
-  Not in `func_8008FD74` (129-134).
+  Not in `AnimDrawKind1Lit` (129-134).
 - **`{ int c = 0x100000; k = c / (r * 2); }`** (42 to 38 with the above,
-  `func_8008FD74` 105 to 103): the constant in `$a0` as the original's.
+  `AnimDrawKind1Lit` 105 to 103): the constant in `$a0` as the original's.
 - Tried, no better: `scale`'s copy at every earlier place (its priority
   stays above `size`'s: 4 references to 3, as each asm input counts twice),
   `w` from `sc`, `size` set or used in a `do { } while (0)` (the latter
@@ -300,7 +300,7 @@ parked.
 
 ## Group 4ag: the points' loads and the first quotient
 
-`func_8008F368` 38 to 34 aligned, still parked; `func_8008FD74` stays at
+`AnimDrawKind1` 38 to 34 aligned, still parked; `AnimDrawKind1Lit` stays at
 103 (none of these port).
 
 - **The points' four words in load order, declared `x0, x1, z0_, z1`**
@@ -330,7 +330,7 @@ parked.
 
 ## Group 4ah: the face loop's tables and the depth sum
 
-`func_8008F368` 34 to 25 aligned, still parked; `func_8008FD74` stays at
+`AnimDrawKind1` 34 to 25 aligned, still parked; `AnimDrawKind1Lit` stays at
 103 (none of these port).
 
 - **Flags re-swept first** (#735): without `-fmove-all-movables` the two
@@ -370,17 +370,17 @@ parked.
   them first whatever the order: it knows `s` is the frame). A 35-minute
   permuter run at `-j1` (score 1810 to 1180) only copied `pts` through a
   second variable, which moves the frame in the real build.
-- `func_8008FD74`: the tables' pointers from `sp` and the depth sum's
+- `AnimDrawKind1Lit`: the tables' pointers from `sp` and the depth sum's
   forms (108-115), and 112 assignments of its lens product and quotients,
   are all worse or the same.
 - After #750: chunk_64's `func_80092C70` isn't a sibling of the top
   block (it clips, it doesn't set up a table), and chunk_03's and
   chunk_07's shapes of the lens product and its quotients were tried in
-  `func_8008F368` (25 to 66 aligned, none better).
+  `AnimDrawKind1` (25 to 66 aligned, none better).
 
 ## Group 4ai: one size, the lens product local
 
-`func_8008F368` 25 to 17 aligned, `func_8008FD74` 103 to 98, both still
+`AnimDrawKind1` 25 to 17 aligned, `AnimDrawKind1Lit` 103 to 98, both still
 parked. The method: the regprio dumps (`tools/regprio.py --local
 --keep`) and the lreg's insn order, then sweeps on what they showed.
 
@@ -423,18 +423,18 @@ parked. The method: the regprio dumps (`tools/regprio.py --local
   `$a1` for `$a2`, `pts` and `last - 1` swapped (`$t8`/`$t5`, reload
   registers), the stores in that block in another order; `s`/`bias`; and
   the `0x100` store.
-- `func_8008FD74`: `size` the loop's packet size as well (103 to 98);
+- `AnimDrawKind1Lit`: `size` the loop's packet size as well (103 to 98);
   the lens product's forms in `d` (108, 109) were worse.
 - A 35-minute permuter run at `-j1` on the result (score 2345 to 1375)
   only moved the `0x3F0` store into the scale's `do { } while (0)`,
   33 aligned in the real build.
-- chunk_62's `func_8008E70C` has no packet-size variable (its loop steps
+- chunk_62's `AnimDrawKind0` has no packet-size variable (its loop steps
   `p` by constants), so neither change ports; not retried.
 
 ## Group 4aj: the packet table's load and the scratchpad's base
 
-`func_8008F368` 17 to 14 aligned, `func_8008FD74` 98 to 95, both still
-parked (chunk_62's `func_8008E70C` 256 to 251 with the same C).
+`AnimDrawKind1` 17 to 14 aligned, `AnimDrawKind1Lit` 98 to 95, both still
+parked (chunk_62's `AnimDrawKind0` 256 to 251 with the same C).
 
 - **`D_800C8C70` loaded into the division's constant `c`** (16 to 14 with
   the next): `c = 0x100000; k = c / (r * 2); ... c = (int)D_800C8C70;
@@ -464,15 +464,15 @@ parked (chunk_62's `func_8008E70C` 256 to 251 with the same C).
   reload registers, the top block's order around them, and `bias`.
 - A 35-minute permuter run at `-j1` from 14 (score 1390 to 950) only
   copied `a->m_00` through `z0`, 14 in the real build.
-- `func_8008FD74` takes `func_8008F368`'s lens product, quotients and
+- `AnimDrawKind1Lit` takes `AnimDrawKind1`'s lens product, quotients and
   packet table (`c`) as they are (98 to 95): the two originals are the
-  same there (#761's twin diff), and its build now has `func_8008F368`'s
-  `s`/`bias` difference. `func_8008E70C` the same (256 to 251).
+  same there (#761's twin diff), and its build now has `AnimDrawKind1`'s
+  `s`/`bias` difference. `AnimDrawKind0` the same (256 to 251).
 
 ## Group 4ak: pts and last - 1 in the original's reload registers
 
-`func_8008F368` 14 to 13 aligned, still parked; `func_8008FD74` (95) and
-`func_8008E70C` (251) unchanged (their top blocks are their own).
+`AnimDrawKind1` 14 to 13 aligned, still parked; `AnimDrawKind1Lit` (95) and
+`AnimDrawKind0` (251) unchanged (their top blocks are their own).
 
 - **`pts`/`last - 1`**: both are spilled, and reload hands out its spill
   registers (`$t5`, `$t8`, `$t9`) in rotation, insn by insn (the `.greg`
@@ -504,8 +504,8 @@ parked (chunk_62's `func_8008E70C` 256 to 251 with the same C).
 
 ## Group 4al: the shift's variable reused for the clamped quotient
 
-`func_8008F368` 13 to 10 aligned, still parked; `func_8008FD74` (95)
-unchanged, chunk_62's `func_8008E70C` worse with it (251 to 255, not
+`AnimDrawKind1` 13 to 10 aligned, still parked; `AnimDrawKind1Lit` (95)
+unchanged, chunk_62's `AnimDrawKind0` worse with it (251 to 255, not
 ported).
 
 - **`sh` is also the clamped quotient** (`k2` before): `sh =
