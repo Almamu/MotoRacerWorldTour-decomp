@@ -31,25 +31,6 @@ void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
 void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
                         int shift) __asm__("VecCrossShiftCall");
 Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
-// A run's measures: times to two speeds, the time between two speeds, times
-// to two distances, the top speed (0x3C bytes)
-struct Stats09 {
-    int m_00; // a speed
-    int m_04; // the time to it
-    int m_08;
-    int m_0C;
-    int m_10, m_14; // a range of speeds
-    int m_18;       // the time spent in it
-    int m_1C;       // a distance
-    int m_20;       // the time to it
-    int m_24;       // the speed there
-    int m_28;
-    int m_2C;
-    int m_30;
-    int m_34; // the top speed
-    int m_38; // when
-};
-int func_80023A30(void *x, int *spd, int dt, int n, Stats09 *s);
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -214,22 +195,25 @@ void MotorSetUpshifts(Motor *m) {
     }
 }
 
-int func_80023A30(void *x, int *spd, int dt, int n, Stats09 *s) {
+/* The run's measures from its speeds (MotorSimAccel's, every dt ms): when it
+ * reached each speed and distance (between two steps, at the acceleration),
+ * the time spent in the range, and its top speed. The motor isn't read. */
+int MotorRunStats(Motor *m, int *spd, int dt, int n, MotorStats *s) {
     int prev = 0;
     int t = 0;
     int dist = 0;
     int prevd = 0;
     int i;
 
-    s->m_04 = 0;
-    s->m_0C = 0;
-    s->m_20 = 0;
-    s->m_24 = 0;
-    s->m_2C = 0;
-    s->m_30 = 0;
-    s->m_18 = 0;
-    s->m_38 = 0;
-    s->m_34 = 0;
+    s->m_speed1Time = 0;
+    s->m_speed2Time = 0;
+    s->m_dist1Time = 0;
+    s->m_dist1Speed = 0;
+    s->m_dist2Time = 0;
+    s->m_dist2Speed = 0;
+    s->m_rangeTime = 0;
+    s->m_topSpeedTime = 0;
+    s->m_topSpeed = 0;
     for (i = 0; i < n; i++) {
         int v = spd[i];
         int k, mph;
@@ -237,50 +221,50 @@ int func_80023A30(void *x, int *spd, int dt, int n, Stats09 *s) {
         dist += v * dt / 1000;
         k = SpeedInUnits(v);
         mph = gSpeedUnits;
-        if (!s->m_04 && k >= s->m_00) {
+        if (!s->m_speed1Time && k >= s->m_speed1) {
             int a = (v - prev) * 1000 / dt;
             int to;
 
-            s->m_04 = t;
+            s->m_speed1Time = t;
             if (mph) {
-                to = s->m_00 * 40960 / 36;
+                to = s->m_speed1 * 40960 / 36;
             } else {
-                to = s->m_00 * 155648 / 85;
+                to = s->m_speed1 * 155648 / 85;
             }
-            s->m_04 -= (v - to) * 1000 / a;
+            s->m_speed1Time -= (v - to) * 1000 / a;
         }
-        if (!s->m_0C && k >= s->m_08) {
+        if (!s->m_speed2Time && k >= s->m_speed2) {
             int a = (v - prev) * 1000 / dt;
             int to;
 
-            s->m_0C = t;
+            s->m_speed2Time = t;
             if (mph) {
-                to = s->m_08 * 40960 / 36;
+                to = s->m_speed2 * 40960 / 36;
             } else {
-                to = s->m_08 * 155648 / 85;
+                to = s->m_speed2 * 155648 / 85;
             }
-            s->m_0C -= (v - to) * 1000 / a;
+            s->m_speed2Time -= (v - to) * 1000 / a;
         }
-        if (k >= s->m_10 && k < s->m_14) {
-            s->m_18 += dt;
+        if (k >= s->m_rangeLo && k < s->m_rangeHi) {
+            s->m_rangeTime += dt;
         }
-        if (s->m_20 <= 0 && dist / 4096 >= s->m_1C) {
+        if (s->m_dist1Time <= 0 && dist / 4096 >= s->m_dist1) {
             int a = (dist - prevd) * 1000 / dt;
 
-            s->m_20 = t;
-            s->m_24 = v;
-            s->m_20 = t - (dist - (s->m_1C << 12)) * 1000 / a;
+            s->m_dist1Time = t;
+            s->m_dist1Speed = v;
+            s->m_dist1Time = t - (dist - (s->m_dist1 << 12)) * 1000 / a;
         }
-        if (s->m_28 && s->m_2C <= 0 && dist / 4096 >= s->m_28) {
+        if (s->m_dist2 && s->m_dist2Time <= 0 && dist / 4096 >= s->m_dist2) {
             int a = (dist - prevd) * 1000 / dt;
 
-            s->m_2C = t;
-            s->m_30 = v;
-            s->m_2C = t - (dist - (s->m_28 << 12)) * 1000 / a;
+            s->m_dist2Time = t;
+            s->m_dist2Speed = v;
+            s->m_dist2Time = t - (dist - (s->m_dist2 << 12)) * 1000 / a;
         }
-        if (s->m_34 < v) {
-            s->m_34 = v;
-            s->m_38 = t;
+        if (s->m_topSpeed < v) {
+            s->m_topSpeed = v;
+            s->m_topSpeedTime = t;
         }
         t += dt;
         prev = v;

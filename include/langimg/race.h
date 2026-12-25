@@ -56,8 +56,8 @@ struct RaceEntry {
         int m_flags; // & 0x7E: its kind
         struct {
             unsigned m_b0 : 1;
-            int m_kind5 : 5;
-            unsigned m_on : 1; // bit 6: to step (in the race)
+            int m_kind : 5;        // 1 and 3: a CobjetMotoHumain (chunk_31), 2: the AI's
+            unsigned m_racing : 1; // bit 6: in the race (placed on the track)
         } m_bits;
         u8 m_flagBytes[4];
     };

@@ -548,6 +548,7 @@ MotorSpeedToRpm = 0x800236F0; // type:func
 MotorRpmToSpeed = 0x80023788; // type:func
 MotorGearTopSpeeds = 0x800237E8; // type:func
 MotorSetUpshifts = 0x8002385C; // type:func
+MotorRunStats = 0x80023A30; // type:func
 MotorSimAccel = 0x80023E48; // type:func
 MotorApplySetup = 0x8006976C; // type:func
 

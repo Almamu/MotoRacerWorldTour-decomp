@@ -79,7 +79,7 @@ void TrackUpdate(Track *t, CModuleMr3 *w) {
     e = w->m_race->m_entries;
     t->m_80 = -1;
     for (i = 0; i < 5; i++, e++) {
-        int on = e->m_bits.m_on;
+        int on = e->m_bits.m_racing;
 
         if (on) {
             TrackPlaceBike(t, i, w, 0);
@@ -532,7 +532,7 @@ void TrackGroupBehind(Track *t, RaceEntry *e) {
 
     t->m_78 = 0;
     for (x = e->m_bike->m_pos.m_behind; x; x = x->m_bike->m_pos.m_behind) {
-        int k = x->m_bits.m_kind5;
+        int k = x->m_bits.m_kind;
 
         if (k == 2 && t->m_78 < x->m_bike->m_474) {
             t->m_78 = x->m_bike->m_474;
@@ -554,7 +554,7 @@ RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
 
     e = w->m_race->m_entries;
     for (k = 0; k < 5; k++, e++) {
-        int on = e->m_bits.m_on;
+        int on = e->m_bits.m_racing;
 
         if (on) {
             list[n++] = e;

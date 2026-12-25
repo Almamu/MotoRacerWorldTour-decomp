@@ -50,7 +50,7 @@ chunk_08.
 
 ## Fourth pass
 
-- `func_80023A30` (a run's measures: the times to two speeds, the time in a
+- `MotorRunStats` (a run's measures: the times to two speeds, the time in a
   range of speeds, the times to two distances, the top speed), written from
   the asm: with the chunk's `-fmove-all-movables` its four divisors' magic
   numbers stay in `$t1`-`$t3` and `$fp` across the loop as the original's
@@ -99,7 +99,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 |---|---|---|
 | `MotorSpeedToRpm`, `MotorRpmToSpeed`, `MotorGearTopSpeeds` | match | wheel speed in a gear; a gear's ratio; all six |
 | `MotorSetUpshifts` | matches | the upshift points: the gears' pointer set after the loop's first test (wave 3) |
-| `func_80023A30` | matches | a run's measures |
+| `MotorRunStats` | matches | a run's measures |
 | `MotorSimAccel` | matches | the speed over time through the gears |
 | `__16CobjetMotoHumain` | matches | the constructor; it matched once `func_8006BB70`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
 | `MotoSetMotor` | matches | the top engine speed and the gearing from the motor |
