@@ -141,8 +141,10 @@ struct SceneLayer {
     int m_08, m_0C;
     u8 m_10[8];
     int m_18, m_1C;
-    u8 m_20[0x34];
-    int m_54; // how long
+    u8 m_20[0x14]; // the colours at 0x24
+    int m_from[4]; // 0x34: the colours faded from (chunk_69's flash sets them)
+    int m_to[4];   // 0x44: and to
+    int m_54;      // how long
     union {
         int m_58;       // how far, 16.16
         short m_58h[2]; // [1]: its whole part

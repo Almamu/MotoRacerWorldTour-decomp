@@ -9,6 +9,9 @@
 #include "langimg/memcard.h"
 #include "langimg/sdf.h"
 #include "langimg/gamestate.h"
+#include "langimg/scene.h"
+#include "langimg/menu.h"
+#include "langimg/menupages.h"
 
 /* The memory card menus, the data file, the archive and the game state's
  * records, settings and championships (gamestate.h;
@@ -16,13 +19,8 @@
 
 extern "C" {
 
-// Something with a table at 0x48
-struct Ev71 {
-    u8 m_00[0x48];
-    u16 *m_48;
-};
-
-// A sprite drawn in pairs of frames
+// The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
+// pages'): images drawn in pairs of frames
 struct Spr71 {
     int m_a[18]; // 0x00
     int m_c[18]; // 0x48
@@ -32,57 +30,6 @@ struct Spr71 {
     int m_12C, m_130, m_134, m_138;
     int m_13C; // the frame drawn
     int m_140; // the frame to draw
-};
-
-// Something with a sprite at 0x60: a scene, its name first, its objects at 0x38
-struct Snd71 {
-    char *m_00;
-    u8 m_04[0x34];
-    void *m_38;
-    u8 m_3C[0x24];
-    Spr71 *m_60;
-};
-
-// A menu
-struct Menu71 {
-    u8 m_00[0x150];
-    int m_150;
-    u8 m_154[0x24];
-    int m_178;
-    u8 m_17C[0x904];
-    Snd71 *m_A80;
-    Snd71 *m_A84;
-    u8 m_A88[8];
-    int m_A90;
-    int m_A94; // flags
-    u8 *m_A98;
-    u8 *m_A9C;
-    u8 m_AA0[4];
-    u8 *m_AA4;
-    u8 m_AA8[8];
-    int m_AB0;
-};
-
-// A sound option's values
-struct Opt71 {
-    int m_00[2];
-    int m_08;
-    u8 m_0C[0xF0];
-    int m_FC;  // -10 to 20
-    int m_100; // 0 to 40
-    u8 m_104[0x40];
-    int m_144, m_148;
-};
-
-// What a menu's callbacks get
-struct Ctx71 {
-    int m_00;
-    Menu71 *m_menu;
-};
-
-// A key's event
-struct Key71 {
-    int m_code; // 0xFE: pressed
 };
 
 // A track (chunk_69's)
@@ -101,36 +48,29 @@ extern s8 D_800C9CE9;
 extern short D_800CBF18;
 void func_8006CB38(int id);
 void func_8009F5A8(void);
-void func_8009EAEC(Spr71 *s);
-void func_8009E360(Spr71 *s);
 
-void func_8009F258(Menu71 *m);
-void func_8009F290(Menu71 *m);
-void func_8009F558(int a, int b, Ev71 *c);
-void func_8009F580(int a, int b, Ev71 *c);
+void func_8009F258(Scene *m);
+void func_8009F290(Scene *m);
+void func_8009F558(Scene *s, int why, Widget *w);
+void func_8009F580(Scene *s, int why, Widget *w);
 void func_8009F690(void);
-void func_8009F6C0(Menu71 *m);
-void func_8009F6EC(Menu71 *m, int b);
-void func_8009F734(Menu71 *m);
+void func_8009F6C0(Scene *m);
+void func_8009F6EC(Scene *m, int b);
+void func_8009F734(Scene *m);
 char *func_800A006C(char *p);
 extern char D_800C9CD8[];
-void func_8009E0AC(Spr71 *s);
 int func_800AFB98(int a);
-void SceneSaveState(Menu71 *m);
-void func_8009E01C(Spr71 *a, char *b, int c, void *d, int e);
-void func_8009E0E8(Spr71 *s);
 
-void func_8009F180(Menu71 *m);
-void func_8009F1F8(Menu71 *m);
-void func_8009F2C8(Key71 *k, int b, Ctx71 *c);
-void func_8009F32C(Key71 *k, int b, Ctx71 *c);
-void func_8009F390(Key71 *k, int b, Ctx71 *c);
-void func_8009F3EC(Key71 *k, int b, Ctx71 *c);
-void func_8009F4E4(Menu71 *m, int b);
+void func_8009F180(Scene *m);
+void func_8009F1F8(Scene *m);
+void func_8009F2C8(int *key, int x, ScenePlayer *p);
+void func_8009F32C(int *key, int x, ScenePlayer *p);
+void func_8009F390(int *key, int x, ScenePlayer *p);
+void func_8009F3EC(int *key, int x, ScenePlayer *p);
+void func_8009F4E4(Scene *m, int b);
 int func_800A0078(char *d, char *s);
 
 int func_80087468(void *a, int b, int c, int d, int e, int f);
-int SceneSetKey(Menu71 *m, int key, int b, void (*f)(Key71 *, int, Ctx71 *));
 void *__builtin_vec_new(unsigned int n);
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
@@ -141,13 +81,13 @@ struct Sig71 {
 extern Sig71 *D_800BC888;
 extern u8 D_800C9D40;
 
-void func_8009FCD8(Menu71 *m);
-void func_8009FD60(Menu71 *m);
-void func_8009FDE8(Menu71 *m);
-void func_8009F450(Menu71 *m);
+void func_8009FCD8(Scene *m);
+void func_8009FD60(Scene *m);
+void func_8009FDE8(Scene *m);
+void func_8009F450(Scene *m);
 extern int D_800D5F10[];
 char *DbFileName(void);
-void func_8009FAB0(Menu71 *m);
+void func_8009FAB0(Scene *m);
 extern int
     D_800D497C_s asm("D_800D497C"); // gGameState's m_settings.m_sound, declared small (one la)
 extern int D_800D489C_s asm("D_800D489C"); // gGameState's m_settings, declared small (one la)
@@ -169,8 +109,8 @@ void func_8006A534(void *t, int n, short m);
 int ModuleRunnerPost(void *a, int b, int c, int d, ...);
 int func_8009FE70(void);
 
-void func_8009FB58(Menu71 *m);
-void func_8009F760(Menu71 *m, int b);
+void func_8009FB58(Scene *m);
+void func_8009F760(Scene *m, int b);
 int DbLoad(void);
 // A frame counter in the low 30 bits
 struct Clock71 {
@@ -182,53 +122,25 @@ extern int D_800D11D0[];
 void func_8006FA30(int a, int b);
 int func_8006CA84(int id, int a);
 void func_80014368(int *a, int h, int b);
+// A named list's entry (its 32-byte names)
 struct Item32 {
     u8 m_00[32];
 };
-struct Res71 {
-    u8 m_00[0x28];
-    Item32 *m_28;
-    u8 m_2C[4];
-    int m_30;
-};
 extern char D_800C9D1C[], D_800C9D28[];
-// An object of a scene's list
-struct Look71 {
-    u8 m_00[8];
-    u16 m_08;
-};
-struct Node71 {
-    u8 m_00[0x28];
-    struct Node71 *m_28;
-    u8 m_2C[0x2C];
-    Look71 *m_58;
-};
-// What's picked on a scene's page
-struct Pick71 {
-    u8 m_00[0xA];
-    short m_0A;
-    Node71 **m_0C;
-};
 extern char D_800C9CF0[], D_800C9CF8[], D_800C9D00[], D_800C9D08[], D_800C9D14[];
-Node71 *func_80017E10(void *l, char *name, int n);
-Pick71 *PageGroupList(Snd71 *n, int a, int b);
-void PageSetSprite(Snd71 *n, Node71 *o, int c);
-void func_80018954(void *cam, Node71 *o, short *out);
-void func_8009F82C(Menu71 *m);
-Res71 *PageFindList(Snd71 *n, char *name);
-Res71 *PageFindEventSeq(Snd71 *n, Item32 *a);
-void SeqStart(int a, int b, int c, int d);
+void func_80018954(void *cam, Cobjet *o, short *out);
+void func_8009F82C(Scene *m);
 
 void func_8009F5A8(void);
-void func_8009FC00(Menu71 *m);
+void func_8009FC00(Scene *m);
 void func_8006F9BC(int a);
 int func_800B5A1C(void);
 void *func_800B5730(void *p, int size);
 void *malloc(int size);
 }
 
-void func_8009F180(Menu71 *m) {
-    Spr71 *s = m->m_A80->m_60;
+void func_8009F180(Scene *m) {
+    CardTask *s = (CardTask *)m->m_page->m_data;
 
     CardInit();
     CardSetGameOnly(1);
@@ -239,131 +151,131 @@ void func_8009F180(Menu71 *m) {
 
 /* A menu's sound stopped. The sprite is read before the flag's store (the
  * original keeps the menu in $a1, the sound in $a0 for the call). */
-void func_8009F1F8(Menu71 *m) {
-    Snd71 *s;
+void func_8009F1F8(Scene *m) {
+    ScenePage *s;
 
-    if (m->m_A90 == 1 || m->m_A90 == 4) {
-        s = m->m_A84;
+    if (m->m_state == 1 || m->m_state == 4) {
+        s = m->m_prev;
     } else {
-        s = m->m_A80;
+        s = m->m_page;
     }
     {
-        Spr71 *p = s->m_60;
+        CardTask *p = (CardTask *)s->m_data;
 
-        m->m_A94 &= ~0x200;
+        m->m_flags &= ~0x200;
         func_8009E0AC(p);
     }
     CardQuit();
 }
 
-void func_8009F258(Menu71 *m) {
-    if (m->m_A80->m_60) {
-        func_8009EAEC(m->m_A80->m_60);
+void func_8009F258(Scene *m) {
+    if (m->m_page->m_data) {
+        func_8009EAEC((CardTask *)m->m_page->m_data);
     }
 }
 
-void func_8009F290(Menu71 *m) {
-    if (m->m_A80->m_60) {
-        func_8009E360(m->m_A80->m_60);
+void func_8009F290(Scene *m) {
+    if (m->m_page->m_data) {
+        func_8009E360((CardTask *)m->m_page->m_data);
     }
 }
 
-void func_8009F2C8(Key71 *k, int b, Ctx71 *c) {
-    Menu71 *m = c->m_menu;
-    int code = k->m_code;
+void func_8009F2C8(int *key, int x, ScenePlayer *c) {
+    Scene *m = c->m_scene;
+    int code = *key;
     Display *g = gDisplay;
-    Opt71 *o = (Opt71 *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_A98;
 
     if (code == 0xFE) {
-        if (--o->m_FC < -10) {
-            o->m_FC = -10;
+        if (--o->m_screenX < -10) {
+            o->m_screenX = -10;
         }
-        g->m_x = o->m_FC;
+        g->m_x = o->m_screenX;
         DisplayApplySettings(g);
     }
 }
 
-void func_8009F32C(Key71 *k, int b, Ctx71 *c) {
-    Menu71 *m = c->m_menu;
-    int code = k->m_code;
+void func_8009F32C(int *key, int x, ScenePlayer *c) {
+    Scene *m = c->m_scene;
+    int code = *key;
     Display *g = gDisplay;
-    Opt71 *o = (Opt71 *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_A98;
 
     if (code == 0xFE) {
-        if (++o->m_FC > 20) {
-            o->m_FC = 20;
+        if (++o->m_screenX > 20) {
+            o->m_screenX = 20;
         }
-        g->m_x = o->m_FC;
+        g->m_x = o->m_screenX;
         DisplayApplySettings(g);
     }
 }
 
-void func_8009F390(Key71 *k, int b, Ctx71 *c) {
-    Menu71 *m = c->m_menu;
-    int code = k->m_code;
+void func_8009F390(int *key, int x, ScenePlayer *c) {
+    Scene *m = c->m_scene;
+    int code = *key;
     Display *g = gDisplay;
-    Opt71 *o = (Opt71 *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_A98;
 
     if (code == 0xFE) {
-        if (--o->m_100 < 0) {
-            o->m_100 = 0;
+        if (--o->m_screenY < 0) {
+            o->m_screenY = 0;
         }
-        g->m_y = o->m_100;
+        g->m_y = o->m_screenY;
         DisplayApplySettings(g);
     }
 }
 
-void func_8009F3EC(Key71 *k, int b, Ctx71 *c) {
-    Menu71 *m = c->m_menu;
-    int code = k->m_code;
+void func_8009F3EC(int *key, int x, ScenePlayer *c) {
+    Scene *m = c->m_scene;
+    int code = *key;
     Display *g = gDisplay;
-    Opt71 *o = (Opt71 *)m->m_A98;
+    GameSettings *o = (GameSettings *)m->m_A98;
 
     if (code == 0xFE) {
-        if (++o->m_100 > 40) {
-            o->m_100 = 40;
+        if (++o->m_screenY > 40) {
+            o->m_screenY = 40;
         }
-        g->m_y = o->m_100;
+        g->m_y = o->m_screenY;
         DisplayApplySettings(g);
     }
 }
 
 /* The sound options' keys. */
-void func_8009F450(Menu71 *m) {
+void func_8009F450(Scene *m) {
     SceneSetKey(m, 1, 0, func_8009F390);
     SceneSetKey(m, 2, 0, func_8009F3EC);
     SceneSetKey(m, 4, 0, func_8009F2C8);
     SceneSetKey(m, 3, 0, func_8009F32C);
-    m->m_178 = 1;
+    m->m_image = 1;
     func_800AFB98(1);
-    m->m_150 = 0x85;
+    m->m_light = 0x85;
 }
 
-void func_8009F4E4(Menu71 *m, int b) {
+void func_8009F4E4(Scene *m, int b) {
     Display *g;
-    Opt71 *o;
+    GameSettings *o;
 
-    m->m_150 = 0x84;
+    m->m_light = 0x84;
     g = gDisplay;
     if (!b) {
-        o = (Opt71 *)(m->m_AA4 + m->m_AB0 * 4 + 8);
+        o = (GameSettings *)((u8 *)m->m_AA4 + m->m_AB0 * 4 + 8);
     } else {
-        o = (Opt71 *)m->m_A98;
+        o = (GameSettings *)m->m_A98;
     }
-    g->m_x = o->m_FC;
-    g->m_y = o->m_100;
+    g->m_x = o->m_screenX;
+    g->m_y = o->m_screenY;
     DisplayApplySettings(g);
     func_800AFB98(2);
 }
 
-void func_8009F558(int a, int b, Ev71 *c) {
+void func_8009F558(Scene *s, int why, Widget *w) {
     D_800C9CE9 = 1;
-    func_8009F580(a, b, c);
+    func_8009F580(s, why, w);
 }
 
-void func_8009F580(int a, int b, Ev71 *c) {
-    D_800CBF18 = *c->m_48;
-    if (b == 3) {
+void func_8009F580(Scene *s, int why, Widget *w) {
+    D_800CBF18 = *(u16 *)((WidgetStepper *)w)->m_var;
+    if (why == 3) {
         D_800C9CE8 = 1;
     }
 }
@@ -403,24 +315,24 @@ void func_8009F690(void) {
     D_800C9CE0 = -1;
 }
 
-void func_8009F6C0(Menu71 *m) {
-    SoundSettingsApply((SoundSettings *)(m->m_A98 + 0xE0));
+void func_8009F6C0(Scene *m) {
+    SoundSettingsApply(&((GameSettings *)m->m_A98)->m_sound);
     func_8009F5A8();
 }
 
-void func_8009F6EC(Menu71 *m, int b) {
+void func_8009F6EC(Scene *m, int b) {
     u8 *p;
 
     if (!b) {
-        p = m->m_AA4 + m->m_AB0 * 4 + 8;
+        p = (u8 *)m->m_AA4 + m->m_AB0 * 4 + 8;
     } else {
-        p = m->m_A98;
+        p = (u8 *)m->m_A98;
     }
     SoundSettingsApply((SoundSettings *)(p + 0xE0));
     func_8009F690();
 }
 
-void func_8009F734(Menu71 *m) {
+void func_8009F734(Scene *m) {
     SoundSettingsApply((SoundSettings *)(m->m_A9C + 0x40));
     func_8009F5A8();
 }
@@ -431,7 +343,7 @@ void func_8009F734(Menu71 *m) {
 // after the if, GCC folds the offset into the la. The copies' address is one
 // la in each branch through the small alias D_800D497C_s.
 /* Seven words saved, or restored. */
-void func_8009F760(Menu71 *m, int b) {
+void func_8009F760(Scene *m, int b) {
     u8 *p = m->m_A9C;
     u8 *q;
 
@@ -456,32 +368,32 @@ struct Pt71 {
  * to the cursor's, and the cursor's colour by whether the slot is used. */
 // The link is ADD_PRIM_E: as ADD_PRIM (a do { } while (0)), the link word and
 // the shifted pointer took $a0 and $v1 where the original has $a1 and $a0.
-void func_8009F82C(Menu71 *m) {
-    Snd71 *n;
+void func_8009F82C(Scene *m) {
+    ScenePage *n;
 
-    if (m->m_A90 == 1 || m->m_A90 == 4) {
-        n = m->m_A84;
+    if (m->m_state == 1 || m->m_state == 4) {
+        n = m->m_prev;
     } else {
-        n = m->m_A80;
+        n = m->m_page;
     }
-    if (!strnicmp(n->m_00, D_800C9CF0, 5)) {
-        Spr71 *s = n->m_60;
-        Node71 *from = func_80017E10(n->m_38, D_800C9CF8, 6);
-        Node71 *to = func_80017E10(n->m_38, D_800C9D00, 4);
-        Res71 *r = PageFindList(n, D_800C9D08);
-        Node71 *cur = func_80017E10(n->m_38, D_800C9D14, 6);
-        Pick71 *k = PageGroupList(n, 1, 0);
-        Node71 *at;
+    if (!strnicmp(n->m_name, D_800C9CF0, 5)) {
+        Spr71 *s = (Spr71 *)n->m_data;
+        Cobjet *from = func_80017E10(n->m_objects, D_800C9CF8, 6);
+        Cobjet *to = func_80017E10(n->m_objects, D_800C9D00, 4);
+        SceneList *r = PageFindList(n, D_800C9D08);
+        Cobjet *cur = func_80017E10(n->m_objects, D_800C9D14, 6);
+        WidgetList *k = PageGroupList(n, 1, 0);
+        Cobjet *at;
         Pt71 pt[2];
         u_long *p;
         u_long *ot;
 
         if (s) {
-            s->m_140 = k->m_0A;
+            s->m_140 = k->m_focus;
         }
-        at = k->m_0C[k->m_0A]->m_28;
-        to->m_58->m_08 = at->m_58->m_08;
-        if (((int *)r->m_28)[k->m_0A]) {
+        at = k->m_widgets[k->m_focus]->m_object;
+        ((CobjetVFonts *)to)->m_text->m_model = ((CobjetVFonts *)at)->m_text->m_model;
+        if (((int *)r->m_data)[k->m_focus]) {
             PageSetSprite(n, cur, 0x442FD9B);
         } else {
             PageSetSprite(n, cur, 0x2F6FAE58);
@@ -508,16 +420,16 @@ void func_8009F82C(Menu71 *m) {
 }
 
 /* The sprite's frame drawn, if it changed. */
-void func_8009FAB0(Menu71 *m) {
-    Snd71 *n;
+void func_8009FAB0(Scene *m) {
+    ScenePage *n;
     Spr71 *s;
 
-    if (m->m_A90 == 1 || m->m_A90 == 4) {
-        n = m->m_A84;
+    if (m->m_state == 1 || m->m_state == 4) {
+        n = m->m_prev;
     } else {
-        n = m->m_A80;
+        n = m->m_page;
     }
-    s = n->m_60;
+    s = (Spr71 *)n->m_data;
     if (s) {
         int i = s->m_140;
 
@@ -529,16 +441,16 @@ void func_8009FAB0(Menu71 *m) {
 }
 
 /* The sprite's frame drawn from its second half, if it changed. */
-void func_8009FB58(Menu71 *m) {
-    Snd71 *n;
+void func_8009FB58(Scene *m) {
+    ScenePage *n;
     Spr71 *s;
 
-    if (m->m_A90 == 1 || m->m_A90 == 4) {
-        n = m->m_A84;
+    if (m->m_state == 1 || m->m_state == 4) {
+        n = m->m_prev;
     } else {
-        n = m->m_A80;
+        n = m->m_page;
     }
-    s = n->m_60;
+    s = (Spr71 *)n->m_data;
     if (s) {
         int i = s->m_140;
 
@@ -549,50 +461,50 @@ void func_8009FB58(Menu71 *m) {
     }
 }
 
-void func_8009FC00(Menu71 *m) {
-    Snd71 *n = m->m_A80;
-    Opt71 *o = (Opt71 *)m->m_A98;
-    Spr71 *s = n->m_60;
-    Res71 *r;
-    Res71 *y;
+void func_8009FC00(Scene *m) {
+    ScenePage *n = m->m_page;
+    GameSettings *o = (GameSettings *)m->m_A98;
+    Spr71 *s = (Spr71 *)n->m_data;
+    SceneList *r;
+    PageEvent *y;
     int k;
 
     PageFindList(n, D_800C9D1C);
     s->m_13C = -1;
     if (!o->m_08) {
-        k = o->m_144;
+        k = o->m_114[12];
         r = PageFindList(n, D_800C9D1C);
     } else {
-        k = o->m_148;
+        k = o->m_114[13];
         r = PageFindList(n, D_800C9D28);
     }
     if (k) {
-        y = PageFindEventSeq(n, &r->m_28[k - 1]);
-        SeqStart(y->m_30, 1, 0, -1);
+        y = PageFindEventSeq(n, (char *)&((Item32 *)r->m_data)[k - 1]);
+        SeqStart(y->m_seq, 1, 0, -1);
     } else {
-        y = PageFindEventSeq(n, r->m_28);
-        SeqStart(y->m_30, 1, 1, -1);
+        y = PageFindEventSeq(n, (char *)r->m_data);
+        SeqStart(y->m_seq, 1, 1, -1);
     }
 }
 
-void func_8009FCD8(Menu71 *m) {
-    Spr71 *s = m->m_A80->m_60;
+void func_8009FCD8(Scene *m) {
+    Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
     func_80087468(s->m_120, s->m_c[17], 1, s->m_12C, s->m_130, s->m_d[17]);
     func_80087468(s->m_120, s->m_c[16], 1, s->m_134, s->m_138, s->m_d[16]);
 }
 
-void func_8009FD60(Menu71 *m) {
-    Spr71 *s = m->m_A80->m_60;
+void func_8009FD60(Scene *m) {
+    Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
     func_80087468(s->m_120, s->m_c[12], 1, s->m_12C, s->m_130, s->m_d[12]);
     func_80087468(s->m_120, s->m_c[11], 1, s->m_134, s->m_138, s->m_d[11]);
 }
 
-void func_8009FDE8(Menu71 *m) {
-    Spr71 *s = m->m_A80->m_60;
+void func_8009FDE8(Scene *m) {
+    Spr71 *s = (Spr71 *)m->m_page->m_data;
 
     DrawSync(0);
     func_80087468(s->m_120, s->m_c[15], 1, s->m_12C, s->m_130, s->m_d[15]);

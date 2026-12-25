@@ -6,6 +6,9 @@
 #include "langimg/strutil.h"
 #include "langimg/keyseq.h"
 #include "langimg/gamestate.h"
+#include "langimg/scene.h"
+#include "langimg/menu.h"
+#include "langimg/menupages.h"
 
 struct Vec69 {
     int x;
@@ -23,34 +26,6 @@ struct Draw69 {
     GameName m_187; // the name
     u8 m_192[2];
     int *m_194;
-};
-
-// An item with flags at 4 (chunk_23's NamedEntry)
-struct Flag69 {
-    u8 m_00[4];
-    int m_04;
-};
-// An object holding an item at 0x28
-struct Hold69 {
-    u8 m_00[0x28];
-    Flag69 *m_28;
-};
-// An item with a short at 8
-struct Sh69 {
-    u8 m_00[8];
-    short m_08;
-};
-struct Lay69 {
-    u8 m_00[8];
-    Sh69 *m_08;
-    u8 m_0C[8];
-    Sh69 *m_14;
-};
-// What a view's m_60 points to
-// A word with a 4-bit field at bit 16
-struct Bits69 {
-    unsigned m_lo : 16;
-    unsigned m_16 : 4;
 };
 
 // A run's measures (chunk_09's Stats09)
@@ -82,18 +57,18 @@ struct Scr69 {
     };
     int m_18;
     u8 m_1C[0x14];
-    struct Text69 *m_30;
+    CobjetText *m_30;
     u8 m_34[0x1C];
-    struct Text69 *m_50;
+    CobjetText *m_50;
     u8 m_54[8];
-    struct Run69 *m_5C[8];
+    WidgetStepper *m_5C[8]; // the setup's steppers
     u8 m_7C[0x14];
-    struct Text69 *m_90;
-    struct Text69 *m_94;
-    struct Bits69 *m_98;
-    void *m_9C; // the graph's corners' objects
+    CobjetText *m_90;
+    CobjetText *m_94;
+    Widget *m_98; // its state set (WidgetWord)
+    void *m_9C;   // the graph's corners' objects
     void *m_A0;
-    Flag69 *m_A4;
+    Cobjet *m_A4;
     u8 m_A8[0x10];
     int m_B8[0x21]; // the speeds sampled
     int m_13C;
@@ -101,57 +76,23 @@ struct Scr69 {
     u8 m_144[0x1EB4];
     struct Stats69 m_1FF8[6]; // per track and units
     u8 m_2160[0x18];
-    int m_2178;                // the graph's top value
-    int m_217C;                // its bottom value
-    struct Text69 *m_2180[11]; // the measures' lines
-    int m_21AC[2];             // the units' names, kph and mph
+    int m_2178;             // the graph's top value
+    int m_217C;             // its bottom value
+    CobjetText *m_2180[11]; // the measures' lines
+    int m_21AC[2];          // the units' names, kph and mph
     int m_21B4;
     u8 m_21B8[4];
     int m_21BC;
-    Hold69 *m_21C0;
-    Hold69 *m_21C4;
-    Flag69 *m_21C8;
-    Flag69 *m_21CC;
+    Widget *m_21C0;
+    Widget *m_21C4;
+    Cobjet *m_21C8;
+    Cobjet *m_21CC;
     short m_21D0;
     u8 m_21D2[2];
     int m_21D4;
     int m_21D8;
     int m_21DC;
     int m_21E0;
-};
-
-struct View69 {
-    char *m_00; // its name
-    u8 m_04[0x30];
-    int m_34;
-    u8 m_38[0x14];
-    Lay69 *m_4C;
-    u8 m_50[0x10];
-    Scr69 *m_60;
-};
-
-struct Part69 {
-    int m_00;
-    int m_04;
-    int m_08;
-    int m_0C;
-    int m_10;
-};
-
-struct Pad69 {
-    u8 m_00[0x3C];
-    Part69 m_3C[3];
-    u8 m_78[4];
-    int m_7C;
-    int m_80[18];
-    int m_C8, m_CC;
-    u8 m_D0[0x10];
-    u8 m_E0[0x4C];
-    int m_12C;
-    u8 m_130[4];
-    int m_134;
-    u8 m_138[0x18];
-    int m_150;
 };
 
 struct Rec69 {
@@ -164,19 +105,6 @@ struct Rec69 {
     int m_48;
 };
 
-struct Hdr69 {
-    u8 m_00[8];
-    Rec69 m_08;
-};
-
-// What func_8009E0A0 returns
-struct Save69 {
-    u8 m_00[4];
-    u8 m_04[0xFC];
-    int m_100;
-    int m_104;
-};
-
 struct Trk69 {
     u8 m_00[0x18];
     int m_18;
@@ -187,56 +115,8 @@ struct Lvl69 {
     Trk69 *m_04;
 };
 
-struct Text69 {
-    u8 m_00[0xC];
-    char *m_0C;
-};
-
 struct Tab69 {
     int m_00[3];
-};
-
-struct Mdl69 {
-    u8 m_00[0x14];
-    Vec69 m_14;
-};
-
-struct Obj69b {
-    u8 m_00[0x34];
-    Mdl69 *m_34;
-};
-
-struct Run69 {
-    u8 m_00[0x28];
-    Obj69b *m_28;
-    u8 m_2C[0x1C];
-    int *m_48;
-    int m_4C;
-    int m_50;
-};
-
-// The game's object
-// The game's flash (chunk_45's)
-struct Flash69 {
-    u8 m_00[0x34];
-    int m_34, m_38, m_3C, m_40; // colours
-    u8 m_44[0x10];
-    int m_54, m_58; // how long, since when
-    u8 m_5C[0x3C];
-};
-struct Game69 {
-    u8 m_00[0xD8];
-    Flash69 m_D8;
-    int m_170;
-    int m_174;
-    u8 m_178[0x908];
-    View69 *m_A80;
-    View69 *m_A84;
-    u8 m_A88[8];
-    int m_A90; // the mode
-    int m_A94; // flags
-    Pad69 *m_A98;
-    Hdr69 *m_A9C;
 };
 
 // chunk_58's buffer
@@ -290,69 +170,54 @@ static inline void SetDM69(u32 *p, u32 mode) {
 }
 
 extern "C" {
-void SceneSaveState(Game69 *o);
-void SceneClearHistory(Game69 *o);
 Buf69 *func_80086E68(Buf69 *b);
 void func_80086E7C(Buf69 *b, int f);
 void func_80086F14(Buf69 *b, void *p, int n);
 void func_80087468(Buf69 *b, int a, int c, int d, int e, int f);
-void func_8009B17C(Scr69 *s, Game69 *o);
-void func_8009D7BC(Scr69 *s);
-void func_8009E01C(Scr69 *s, int *a, int b, void *c, int d);
-void SceneSetState(Game69 *o, u8 *p, int n, int a, int b, int c);
+void func_8009B17C(Scr69 *s, Scene *o);
 void func_8004ADB0(void);
 void func_8004AFBC(void);
 int func_8006CA84(int id, int a); // returns a handle (chunk_71)
-void func_8009C3BC(View69 *v, int a);
-void *PageGroupShow(void *s, int g, int a, int b, int c, int d, int e);
-void func_8009D804(Scr69 *s);
-Save69 *func_8009E0A0(Scr69 *s);
+void func_8009C3BC(ScenePage *v, int a);
 void func_800A6788(int a, int b);
-void func_8009C84C(Game69 *o, int f);
+void func_8009C84C(Scene *o, int f);
 void func_80018954(MATRIX *view, void *o, short *sxy);
-void func_8009B9B4(Game69 *o);
-void func_8009BDB8(Game69 *o);
+void func_8009B9B4(Scene *o);
+void func_8009BDB8(Scene *o);
 void MotorApplySetup(void *a, int b, void *c);
 int MotorSimAccel(void *m, int *out, int dt, int n);
 int MotorRunStats(void *x, int *spd, int dt, int n, Stats69 *s);
 char *func_80086A38(int b, int i);
-void func_8009C694(Game69 *o);
-void SceneSetButtonImage(Game69 *o);
-Text69 *PageObjectText(View69 *v, char *name);
+void func_8009C694(Scene *o);
 int sprintf(char *buf, const char *fmt, ...);
-void func_8009C534(Game69 *o);
-void func_8009C9A4(Game69 *o);
-void func_8009CB04(Game69 *o);
-void func_8009CD78(Game69 *o);
+void func_8009C534(Scene *o);
+void func_8009C9A4(Scene *o);
+void func_8009CB04(Scene *o);
+void func_8009CD78(Scene *o);
 void func_800A67E8(int a);
-void func_8009B838(Game69 *o, int f);
-void func_8009B8BC(Game69 *o);
-void func_8009B8F8(Game69 *o, int a, Run69 *r);
-void func_8009B5E8(Game69 *o);
-void func_8009C944(Game69 *o, int s);
-void func_8009C964(Game69 *o, int s);
+void func_8009B838(Scene *o, int f);
+void func_8009B8BC(Scene *o);
+void func_8009B8F8(Scene *o, int a, WidgetStepper *r);
+void func_8009B5E8(Scene *o);
+void func_8009C944(Scene *o, int s);
+void func_8009C964(Scene *o, int s);
 // A script's item: its code at 8
 struct Key69 {
     u8 m_00[8];
     u16 m_08;
-};
-// A script's context: the game at 4
-struct Ctx69 {
-    u8 m_00[4];
-    Game69 *m_04;
 };
 struct Who69 {
     u8 m_00[0xBC];
     int m_BC;
 };
 extern int D_800D5FD4;
-void func_8009CF14(Key69 *it, Who69 *w, Ctx69 *c);
-void func_8009C984(Game69 *o, int s);
-void func_8009CC18(Game69 *o);
-void func_8009CC38(Game69 *o);
-void func_8009CCEC(Game69 *o);
-void func_8009CD24(Game69 *o);
-void func_8009CEAC(Game69 *o, int s);
+void func_8009CF14(Key69 *it, Who69 *w, ScenePlayer *c);
+void func_8009C984(Scene *o, int s);
+void func_8009CC18(Scene *o);
+void func_8009CC38(Scene *o);
+void func_8009CCEC(Scene *o);
+void func_8009CD24(Scene *o);
+void func_8009CEAC(Scene *o, int s);
 }
 
 // Matches with k++ at the body's end rather than in the for, the table read
@@ -374,38 +239,38 @@ void func_8009CEAC(Game69 *o, int s);
 // expression table has 125 buckets rather than 123, which numbers PRE's
 // registers so s + 0x3C's and s + 0x5C's spill slots come out in the
 // original's order.
-void func_8009B17C(Scr69 *s, Game69 *o) {
-    View69 *v = o->m_A80;
+void func_8009B17C(Scr69 *s, Scene *o) {
+    ScenePage *v = o->m_page;
 
-    if (s->m_18 && !stricmp(v->m_00, D_800C92CC)) {
+    if (s->m_18 && !stricmp(v->m_name, D_800C92CC)) {
         int i, k, best, found, row;
         int buf[6];
-        Text69 **a;
+        CobjetText **a;
 
         k = 0;
         for (i = 0; i < s->m_04->m_174; i++) {
-            s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_48;
+            s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_var;
         }
         i = 6;
-        s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_48;
+        s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_var;
         i++;
-        s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_48;
+        s->m_04->m_187.c[i] = *(u8 *)s->m_5C[i]->m_var;
         i++;
         MotorApplySetup(&s->m_04->m_174, s->m_04->m_170, s->m_04);
         MotorGearTopSpeeds(s->m_04, buf);
-        a = (Text69 **)s->m_1C;
+        a = (CobjetText **)s->m_1C;
         for (i = 0; i < s->m_04->m_174; i++) {
             int *bp = buf;
-            Text69 **c = (Text69 **)s->m_7C;
+            CobjetText **c = (CobjetText **)s->m_7C;
             int o2;
 
-            row = *s->m_5C[k]->m_48;
+            row = *s->m_5C[k]->m_var;
             o2 = row * 2 + i * 12;
 
-            sprintf(a[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x20));
-            Text69 **b = (Text69 **)(s->m_1C + 0x20);
-            sprintf(b[k]->m_0C, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x21));
-            sprintf(c[k]->m_0C, D_800C92C8, SpeedInUnits(bp[k]));
+            sprintf(a[k]->m_letters, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x20));
+            CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
+            sprintf(b[k]->m_letters, D_800C92C8, *((u8 *)s->m_04->m_194 + o2 + 0x21));
+            sprintf(c[k]->m_letters, D_800C92C8, SpeedInUnits(bp[k]));
             k++;
         }
         if (s->m_04->m_174 == 5) {
@@ -413,25 +278,25 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
         }
         {
             int o2, k4 = k * 4;
-            Text69 **b = (Text69 **)(s->m_1C + 0x20);
+            CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
 
-            row = *s->m_5C[k]->m_48;
+            row = *s->m_5C[k]->m_var;
             o2 = row * 2;
-            sprintf((*(Text69 **)((u8 *)a + k4))->m_0C, D_800C92C8,
+            sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, D_800C92C8,
                     *((u8 *)s->m_04->m_194 + o2 + 0x68));
-            sprintf((*(Text69 **)((u8 *)b + k4))->m_0C, D_800C92C8,
+            sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, D_800C92C8,
                     *((u8 *)s->m_04->m_194 + o2 + 0x69));
         }
         k++;
         {
             int o2, k4 = k * 4;
-            Text69 **b = (Text69 **)(s->m_1C + 0x20);
+            CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
 
-            row = *s->m_5C[k]->m_48;
+            row = *s->m_5C[k]->m_var;
             o2 = row * 2;
-            sprintf((*(Text69 **)((u8 *)a + k4))->m_0C, D_800C92C8,
+            sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, D_800C92C8,
                     *((u8 *)s->m_04->m_194 + o2 + 0x70));
-            sprintf((*(Text69 **)((u8 *)b + k4))->m_0C, D_800C92C8,
+            sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, D_800C92C8,
                     *((u8 *)s->m_04->m_194 + o2 + 0x71));
         }
         k++;
@@ -463,66 +328,66 @@ void func_8009B17C(Scr69 *s, Game69 *o) {
             break;
         }
         s->m_217C = 0;
-        sprintf(s->m_94->m_0C, D_800C92C8, SpeedInUnits(best));
+        sprintf(s->m_94->m_letters, D_800C92C8, SpeedInUnits(best));
         s->m_18 = 0;
     }
 }
 
 // The table at 0x194 indexed through a hand-scaled byte offset (as chunk_37 and chunk_48), which gives the original's base + offset order
-void func_8009B5E8(Game69 *o) {
-    Scr69 *s = o->m_A80->m_60;
+void func_8009B5E8(Scene *o) {
+    Scr69 *s = (Scr69 *)o->m_page->m_data;
     Draw69 *d = s->m_04;
     int k = 0;
     int i;
 
     if (d->m_174 == 5) {
-        s->m_30->m_0C[0] = 0;
-        s->m_50->m_0C[0] = 0;
-        s->m_90->m_0C[0] = 0;
-        s->m_98->m_16 = 0;
+        s->m_30->m_letters[0] = 0;
+        s->m_50->m_letters[0] = 0;
+        s->m_90->m_letters[0] = 0;
+        ((WidgetWord *)s->m_98)->m_state = 0;
         s->m_A4->m_04 &= ~2;
     } else {
-        s->m_98->m_16 = 1;
+        ((WidgetWord *)s->m_98)->m_state = 1;
         s->m_A4->m_04 |= 2;
     }
     for (i = 0; i < 6; i++) {
-        s->m_5C[k]->m_50 = *(int *)((u8 *)d->m_194 + (i << 2)) - 1;
-        *s->m_5C[k]->m_48 = (u8)d->m_187.c[i];
+        s->m_5C[k]->m_max = *(int *)((u8 *)d->m_194 + (i << 2)) - 1;
+        *s->m_5C[k]->m_var = (u8)d->m_187.c[i];
         func_8009B8F8(o, 3, s->m_5C[k]);
         k++;
     }
-    s->m_5C[k]->m_50 = d->m_194[6] - 1;
-    *s->m_5C[k]->m_48 = (u8)d->m_187.c[6];
+    s->m_5C[k]->m_max = d->m_194[6] - 1;
+    *s->m_5C[k]->m_var = (u8)d->m_187.c[6];
     func_8009B8F8(o, 3, s->m_5C[k]);
     k++;
-    s->m_5C[k]->m_50 = d->m_194[7] - 1;
-    *s->m_5C[k]->m_48 = (u8)d->m_187.c[7];
+    s->m_5C[k]->m_max = d->m_194[7] - 1;
+    *s->m_5C[k]->m_var = (u8)d->m_187.c[7];
     func_8009B8F8(o, 3, s->m_5C[k]);
     s->m_08 = d->m_187;
     s->m_18 = 1;
 }
 
 /* The name copied to the screen's drawing, unless f. */
-void func_8009B838(Game69 *o, int f) {
-    View69 *v;
+void func_8009B838(Scene *o, int f) {
+    ScenePage *v;
     Scr69 *sc;
     Draw69 *d;
 
-    if (o->m_A90 == 1 || o->m_A90 == 4) {
-        v = o->m_A84;
+    if (o->m_state == 1 || o->m_state == 4) {
+        v = o->m_prev;
     } else {
-        v = o->m_A80;
+        v = o->m_page;
     }
-    sc = v->m_60;
+    sc = (Scr69 *)v->m_data;
     d = sc->m_04;
     if (!f) {
         d->m_187 = sc->m_08;
     }
 }
 
-void func_8009B8BC(Game69 *o) {
-    if (o->m_A80->m_60) {
-        func_8009B17C(o->m_A80->m_60, o);
+void func_8009B8BC(Scene *o) {
+    if (o->m_page->m_data) {
+        func_8009B17C((Scr69 *)o->m_page->m_data, o);
     }
 }
 
@@ -536,30 +401,30 @@ static inline void VecCopyL69(Vec69 *d, Vec69 *s) {
     d->z = z;
 }
 
-void func_8009B8F8(Game69 *o, int a, Run69 *r) {
-    int f = (*r->m_48 << 12) / (r->m_50 - r->m_4C);
-    Obj69b *t = r->m_28;
-    Scr69 *sc = o->m_A80->m_60;
+void func_8009B8F8(Scene *o, int a, WidgetStepper *r) {
+    int f = (*r->m_var << 12) / (r->m_max - r->m_min);
+    Cobjet *t = r->m_object;
+    Scr69 *sc = (Scr69 *)o->m_page->m_data;
     Vec69 v;
 
-    VecCopyL69(&v, &t->m_34->m_14);
+    VecCopyL69(&v, (Vec69 *)t->m_matp->t);
     v.x = f * 3234 / 4096 - 1617;
-    t->m_34->m_14.x = v.x;
-    t->m_34->m_14.y = v.y;
-    t->m_34->m_14.z = v.z;
+    t->m_matp->t[0] = v.x;
+    t->m_matp->t[1] = v.y;
+    t->m_matp->t[2] = v.z;
     sc->m_18 = 1;
 }
 
 #ifdef NON_MATCHING
 // The speed graph: the frame, both rows of ticks and the curve with its draw modes in the original's order; the original keeps the corners and the last point in temporaries after the two calls (a frame of 0x30), GCC one of them in a saved register more (0x38), which shifts everything (123 off aligned, from 173: six statements in do { } while (0) and p[5] stored before p[4], greedy sweeps).
-void func_8009B9B4(Game69 *o) {
-    View69 *v = o->m_A80;
-    Scr69 *g = v->m_60;
+void func_8009B9B4(Scene *o) {
+    ScenePage *v = o->m_page;
+    Scr69 *g = (Scr69 *)v->m_data;
     short c[4]; // the two corners' screen positions
     int x0, y0, x1, y1, lx, ly, w, h, n, x, y, d;
     u32 *p;
 
-    if (stricmp(v->m_00, D_800C92CC)) {
+    if (stricmp(v->m_name, D_800C92CC)) {
         return;
     }
     func_80018954(&gCamera->m_view, g->m_9C, &c[0]);
@@ -664,15 +529,15 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_69", func_8009B9B4);
 // A time in hundredths as seconds and hundredths, or none
 static inline void Time69(Scr69 *s, int k, int v) {
     if (v) {
-        sprintf(s->m_2180[k]->m_0C, D_800C92E4, v / 100, v % 100);
+        sprintf(s->m_2180[k]->m_letters, D_800C92E4, v / 100, v % 100);
     } else {
-        sprintf(s->m_2180[k]->m_0C, D_800C92F0);
+        sprintf(s->m_2180[k]->m_letters, D_800C92F0);
     }
 }
 
 /* The run's measures, sampled from its speeds, in tenths, then shown. */
-void func_8009BDB8(Game69 *o) {
-    Scr69 *s = o->m_A80->m_60;
+void func_8009BDB8(Scene *o) {
+    Scr69 *s = (Scr69 *)o->m_page->m_data;
     Draw69 *d = s->m_04;
     Stats69 *r;
     int n;
@@ -694,64 +559,64 @@ void func_8009BDB8(Game69 *o) {
     r->m_2C /= 10;
     r->m_38 /= 10;
     r->m_18 /= 10;
-    sprintf(s->m_2180[8]->m_0C, D_800C92D8, r->m_00,
+    sprintf(s->m_2180[8]->m_letters, D_800C92D8, r->m_00,
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
     Time69(s, 0, r->m_04);
-    sprintf(s->m_2180[9]->m_0C, D_800C92D8, r->m_08,
+    sprintf(s->m_2180[9]->m_letters, D_800C92D8, r->m_08,
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
     Time69(s, 1, r->m_0C);
     Time69(s, 2, r->m_20);
     Time69(s, 3, r->m_2C);
-    sprintf(s->m_2180[10]->m_0C, D_800C92F4, r->m_10, r->m_14,
+    sprintf(s->m_2180[10]->m_letters, D_800C92F4, r->m_10, r->m_14,
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
     Time69(s, 4, r->m_18);
-    sprintf(s->m_2180[5]->m_0C, D_800C9300, SpeedInUnits(r->m_34),
+    sprintf(s->m_2180[5]->m_letters, D_800C9300, SpeedInUnits(r->m_34),
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
     if (r->m_38) {
         a = func_80086A38(D_800C8C0C, s->m_21B4);
-        sprintf(s->m_2180[6]->m_0C, D_800C9308, a, r->m_38 / 100, r->m_38 % 100);
+        sprintf(s->m_2180[6]->m_letters, D_800C9308, a, r->m_38 / 100, r->m_38 % 100);
     } else {
-        sprintf(s->m_2180[6]->m_0C, D_800C9314, func_80086A38(D_800C8C0C, s->m_21B4));
+        sprintf(s->m_2180[6]->m_letters, D_800C9314, func_80086A38(D_800C8C0C, s->m_21B4));
     }
     n = SpeedInUnits(r->m_24);
-    sprintf(s->m_2180[7]->m_0C, D_800C931C, func_80086A38(D_800C8C0C, s->m_21BC), n,
+    sprintf(s->m_2180[7]->m_letters, D_800C931C, func_80086A38(D_800C8C0C, s->m_21BC), n,
             func_80086A38(D_800C8C0C, s->m_21AC[!gSpeedUnits]));
 }
 
 /* The view's four items shown (flag 2) or hidden, and its layout's two
  * values set to match. */
-void func_8009C3BC(View69 *v, int on) {
-    Scr69 *s = v->m_60;
+void func_8009C3BC(ScenePage *v, int on) {
+    Scr69 *s = (Scr69 *)v->m_data;
 
     if (on) {
-        s->m_21C0->m_28->m_04 |= 2;
-        s->m_21C4->m_28->m_04 |= 2;
+        s->m_21C0->m_object->m_04 |= 2;
+        s->m_21C4->m_object->m_04 |= 2;
         s->m_21C8->m_04 |= 2;
         s->m_21CC->m_04 |= 2;
-        v->m_4C->m_14->m_08 = 0;
-        v->m_4C->m_08->m_08 = 2;
+        v->m_groups[1].m_lists->m_count = 0;
+        v->m_groups[0].m_lists->m_count = 2;
         PageGroupShow(v, 0, 3, 0, 1, -1, 0);
     } else {
-        s->m_21C0->m_28->m_04 &= ~2;
-        s->m_21C4->m_28->m_04 &= ~2;
+        s->m_21C0->m_object->m_04 &= ~2;
+        s->m_21C4->m_object->m_04 &= ~2;
         s->m_21C8->m_04 &= ~2;
         s->m_21CC->m_04 &= ~2;
-        v->m_4C->m_14->m_08 = s->m_21D0;
-        v->m_4C->m_08->m_08 = 0;
+        v->m_groups[1].m_lists->m_count = s->m_21D0;
+        v->m_groups[0].m_lists->m_count = 0;
     }
 }
 
-void func_8009C534(Game69 *o) {
-    View69 *v = o->m_A80;
-    Scr69 *sc = v->m_60;
+void func_8009C534(Scene *o) {
+    ScenePage *v = o->m_page;
+    Scr69 *sc = (Scr69 *)v->m_data;
 
-    if (stricmp(v->m_00, D_800C9328)) {
+    if (stricmp(v->m_name, D_800C9328)) {
         return;
     }
     if (sc->m_21E0) {
         if (sc->m_21D8) {
-            Scr69 *s2 = v->m_60;
-            Rec69 *q = &o->m_A9C->m_08;
+            Scr69 *s2 = (Scr69 *)v->m_data;
+            Rec69 *q = (Rec69 *)(o->m_A9C + 8);
 
             s2->m_04->m_187 = s2->m_04->m_17C;
             q->m_44 = (u8)s2->m_04->m_187.c[9];
@@ -776,10 +641,10 @@ void func_8009C534(Game69 *o) {
 
 /* The view's record picked by the mode, the track's laps and the
  * player, its name the saved one; then the view's items hidden. */
-void func_8009C694(Game69 *o) {
-    View69 *v = o->m_A80;
-    Rec69 *q = &o->m_A9C->m_08;
-    Scr69 *s = v->m_60;
+void func_8009C694(Scene *o) {
+    ScenePage *v = o->m_page;
+    Rec69 *q = (Rec69 *)(o->m_A9C + 8);
+    Scr69 *s = (Scr69 *)v->m_data;
     Tab69 t = D_800C9330;
 
     if (!s->m_04) {
@@ -794,7 +659,7 @@ void func_8009C694(Game69 *o) {
         q->m_48 = (u8)s->m_04->m_187.c[10];
         func_800A6788(3, 1);
         d->m_170 = 1;
-        *(int *)&s->m_21D0 = v->m_4C->m_14->m_08;
+        *(int *)&s->m_21D0 = v->m_groups[1].m_lists->m_count;
     }
     s->m_21D4 = 0;
     s->m_21D8 = 0;
@@ -804,18 +669,18 @@ void func_8009C694(Game69 *o) {
     func_8009BDB8(o);
 }
 
-void func_8009C84C(Game69 *o, int f) {
-    View69 *v;
+void func_8009C84C(Scene *o, int f) {
+    ScenePage *v;
     Scr69 *sc;
     Rec69 *q;
 
-    if (o->m_A90 == 1 || o->m_A90 == 4) {
-        v = o->m_A84;
+    if (o->m_state == 1 || o->m_state == 4) {
+        v = o->m_prev;
     } else {
-        v = o->m_A80;
+        v = o->m_page;
     }
-    q = &o->m_A9C->m_08;
-    sc = v->m_60;
+    q = (Rec69 *)(o->m_A9C + 8);
+    sc = (Scr69 *)v->m_data;
     func_8009C3BC(v, 0);
     if (!f) {
         GameName *d;
@@ -829,24 +694,24 @@ void func_8009C84C(Game69 *o, int f) {
     }
 }
 
-void func_8009C944(Game69 *o, int s) {
-    Scr69 *sc = o->m_A80->m_60;
+void func_8009C944(Scene *o, int s) {
+    Scr69 *sc = (Scr69 *)o->m_page->m_data;
 
     if (s == 2) {
         sc->m_21D8 = 1;
     }
 }
 
-void func_8009C964(Game69 *o, int s) {
-    Scr69 *sc = o->m_A80->m_60;
+void func_8009C964(Scene *o, int s) {
+    Scr69 *sc = (Scr69 *)o->m_page->m_data;
 
     if (s == 2) {
         sc->m_21DC = 1;
     }
 }
 
-void func_8009C984(Game69 *o, int s) {
-    Scr69 *sc = o->m_A80->m_60;
+void func_8009C984(Scene *o, int s) {
+    Scr69 *sc = (Scr69 *)o->m_page->m_data;
 
     if (s == 2) {
         sc->m_21D4 = 1;
@@ -860,12 +725,12 @@ void func_8009C984(Game69 *o, int s) {
 // is cleared after the first call (a dead store, deleted later), so CSE
 // forgets that q is h + 8. Otherwise it rewrites q->m_00's address as
 // h->m_08, and h is kept in a saved register of its own.
-void func_8009C9A4(Game69 *o) {
-    Hdr69 *h = o->m_A9C;
-    Rec69 *q = &h->m_08;
-    View69 *v = o->m_A80;
-    Scr69 *sc = v->m_60;
-    Pad69 *p = o->m_A98;
+void func_8009C9A4(Scene *o) {
+    u8 *h = o->m_A9C;
+    Rec69 *q = (Rec69 *)(h + 8);
+    ScenePage *v = o->m_page;
+    Scr69 *sc = (Scr69 *)v->m_data;
+    GameSettings *p = (GameSettings *)o->m_A98;
 
     SceneSaveState(o);
     h = 0;
@@ -885,18 +750,18 @@ void func_8009C9A4(Game69 *o) {
         l = ChampionshipCurrent();
         ps = ChampProgressCurrent();
         e = l->m_stages + ps->m_stage;
-        sprintf(PageObjectText(v, D_800C9348)->m_0C, D_800C9354, ps->m_race + 1, e->m_races);
+        sprintf(PageObjectText(v, D_800C9348)->m_letters, D_800C9354, ps->m_race + 1, e->m_races);
         q->m_10 = D_800D5F34 + q->m_0C;
     }
 }
 
 // The record's address in one saved register through h cleared after the
 // first call, as func_8009C9A4; the pad read before the screen.
-void func_8009CB04(Game69 *o) {
-    Hdr69 *h = o->m_A9C;
-    Rec69 *q = &h->m_08;
-    Pad69 *p = o->m_A98;
-    Scr69 *sc = o->m_A80->m_60;
+void func_8009CB04(Scene *o) {
+    u8 *h = o->m_A9C;
+    Rec69 *q = (Rec69 *)(h + 8);
+    GameSettings *p = (GameSettings *)o->m_A98;
+    Scr69 *sc = (Scr69 *)o->m_page->m_data;
 
     SceneSaveState(o);
     h = 0;
@@ -915,14 +780,14 @@ void func_8009CB04(Game69 *o) {
     }
 }
 
-void func_8009CC18(Game69 *o) {
-    o->m_170 = 20000;
-    o->m_174 = 0;
-    o->m_A94 &= ~0x40;
+void func_8009CC18(Scene *o) {
+    o->m_timeLimit = 20000;
+    o->m_time = 0;
+    o->m_flags &= ~0x40;
 }
 
-void func_8009CC38(Game69 *o) {
-    if (!o->m_A90) {
+void func_8009CC38(Scene *o) {
+    if (!o->m_state) {
         int a = D_800CC1F0[0];
         char *p = new char[0x7000];
         Buf69 b;
@@ -938,82 +803,82 @@ void func_8009CC38(Game69 *o) {
     SceneClearHistory(o);
 }
 
-void func_8009CCEC(Game69 *o) {
+void func_8009CCEC(Scene *o) {
     SceneSaveState(o);
-    o->m_170 = -1;
-    o->m_174 = 0;
+    o->m_timeLimit = -1;
+    o->m_time = 0;
     func_800A67E8(1);
 }
 
-void func_8009CD24(Game69 *o) {
-    Scr69 *sc = o->m_A80->m_60;
+void func_8009CD24(Scene *o) {
+    CardTask *sc = (CardTask *)o->m_page->m_data;
 
     func_8009D7BC(sc);
-    func_8009E01C(sc, &D_800C94C8, 0, gGameStatePtr, 0x15AC);
+    func_8009E01C(sc, (char *)&D_800C94C8, 0, gGameStatePtr, 0x15AC);
 }
 
-void func_8009CD78(Game69 *o) {
-    View69 *v;
-    Scr69 *sc;
-    Pad69 *p;
+void func_8009CD78(Scene *o) {
+    ScenePage *v;
+    CardTask *sc;
+    GameSettings *p;
 
-    if (o->m_A90 == 1 || o->m_A90 == 4) {
-        v = o->m_A84;
+    if (o->m_state == 1 || o->m_state == 4) {
+        v = o->m_prev;
     } else {
-        v = o->m_A80;
+        v = o->m_page;
     }
-    sc = v->m_60;
-    p = o->m_A98;
-    if (sc->m_14) {
+    sc = (CardTask *)v->m_data;
+    p = (GameSettings *)o->m_A98;
+    if (sc->m_done) {
         Display *g;
 
         memcpy(gGameStatePtr, func_8009E0A0(sc), 0x15AC);
-        SceneSetState(o, func_8009E0A0(sc)->m_04, 0x154, -1, 1, 1);
+        SceneSetState(o, (int *)&func_8009E0A0(sc)->m_settings, 0x154, -1, 1, 1);
         g = gDisplay;
-        g->m_x = func_8009E0A0(sc)->m_100;
-        g->m_y = func_8009E0A0(sc)->m_104;
+        g->m_x = func_8009E0A0(sc)->m_settings.m_screenX;
+        g->m_y = func_8009E0A0(sc)->m_settings.m_screenY;
         DisplayApplySettings(g);
-        SoundSettingsApply((SoundSettings *)p->m_E0);
+        SoundSettingsApply(&p->m_sound);
     }
     func_8009D804(sc);
-    p->m_134 = 0;
-    p->m_12C = 0;
+    p->m_114[8] = 0;
+    p->m_114[6] = 0;
     func_800A6788(11, 1);
     SceneClearHistory(o);
-    o->m_A94 |= 0x40;
+    o->m_flags |= 0x40;
     func_8006CA84(12, 0x7F);
 }
 
-void func_8009CEAC(Game69 *o, int s) {
-    Pad69 *p = o->m_A98;
+void func_8009CEAC(Scene *o, int s) {
+    GameSettings *p = (GameSettings *)o->m_A98;
     u32 i;
 
     if (s == 2) {
-        p->m_7C = 0;
+        p->m_thirdChamp = 0;
         for (i = 0; i < 3; i++) {
-            p->m_3C[i].m_00 = 0;
-            p->m_3C[i].m_04 = 0;
-            p->m_3C[i].m_08 = 0;
-            p->m_3C[i].m_0C = -1;
-            p->m_3C[i].m_10 = -1;
+            p->m_champ[i].m_stage = 0;
+            p->m_champ[i].m_race = 0;
+            p->m_champ[i].m_place[0] = 0;
+            p->m_champ[i].m_place[1] = -1;
+            p->m_champ[i].m_place[2] = -1;
         }
     }
 }
 
 /* A script's cheat: its code looked up in gCheatSeqs's list, then the
  * matching effect (or a debug flag toggled), and a flash. */
-void func_8009CF14(Key69 *it, Who69 *w, Ctx69 *c) {
-    Game69 *o = c->m_04;
-    View69 *v;
-    Pad69 *p;
+void func_8009CF14(Key69 *it, Who69 *w, ScenePlayer *c) {
+    Scene *o = c->m_scene;
+    ScenePage *v;
+    GameSettings *p;
     int k;
 
-    if (o->m_A90 == 1 || o->m_A90 == 4) {
-        v = o->m_A84;
+    if (o->m_state == 1 || o->m_state == 4) {
+        v = o->m_prev;
     } else {
-        v = o->m_A80;
+        v = o->m_page;
     }
-    p = o->m_A98;
+    p = (GameSettings *)o->m_A98;
     k = KeySeqFeed(it->m_08, (KeySeq *)&gCheatSeqs, gCheatSeqCount, -1);
     if (k != -1) {
         switch (k) {
@@ -1021,30 +886,30 @@ void func_8009CF14(Key69 *it, Who69 *w, Ctx69 *c) {
             int i;
 
             for (i = 0; i < 18; i++) {
-                p->m_80[i] = 1;
+                p->m_tracks[i] = 1; // the tracks, then the first 7 flags
             }
             break;
         }
         case 6:
-            p->m_C8 = 1;
-            p->m_CC = 1;
+            p->m_flags[7] = 1;
+            p->m_flags[8] = 1;
             break;
         case 8: {
             u32 i;
 
             for (i = 0; i < 3; i++) {
-                p->m_3C[i].m_00 = 0;
-                p->m_3C[i].m_04 = 0;
-                p->m_3C[i].m_08 = 0;
-                p->m_3C[i].m_0C = 0;
-                p->m_3C[i].m_10 = 0;
+                p->m_champ[i].m_stage = 0;
+                p->m_champ[i].m_race = 0;
+                p->m_champ[i].m_place[0] = 0;
+                p->m_champ[i].m_place[1] = 0;
+                p->m_champ[i].m_place[2] = 0;
             }
         }
         case 7:
-            p->m_7C = 1;
+            p->m_thirdChamp = 1;
             break;
         case 9:
-            o->m_A94 |= 4;
+            o->m_flags |= 4;
             w->m_BC = 1;
             break;
         default:
@@ -1052,15 +917,15 @@ void func_8009CF14(Key69 *it, Who69 *w, Ctx69 *c) {
             break;
         }
     }
-    if (v->m_34 && k != -1) {
+    if (v->m_layerSet && k != -1) {
         int lo = 0xDFDFDF;
         int hi = 0xFFFFFF;
-        Flash69 *f = &o->m_D8;
+        SceneLayer *f = &o->m_layer;
 
-        o->m_D8.m_38 = hi;
-        o->m_D8.m_3C = hi;
-        o->m_D8.m_34 = lo;
-        o->m_D8.m_40 = lo;
+        o->m_layer.m_from[1] = hi;
+        o->m_layer.m_from[2] = hi;
+        o->m_layer.m_from[0] = lo;
+        o->m_layer.m_from[3] = lo;
         f->m_54 = 500;
         f->m_58 = 0;
         func_8006CA84(6, 127);

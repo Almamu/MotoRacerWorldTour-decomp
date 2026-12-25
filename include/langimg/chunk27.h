@@ -7,6 +7,7 @@
 #include "langimg/display.h"
 #include "langimg/mr3.h"
 #include "langimg/scene.h"
+#include "langimg/menupages.h"
 #include "langimg/screen.h"
 
 extern "C" {
@@ -101,7 +102,6 @@ void __builtin_delete(void *p);
 void func_800AFC0C(int a, CModule *o);
 void func_8008107C(int a, int b);
 void func_8004BA04(int a);
-void func_8009D3B8(void);
 int func_800963BC(void);
 int func_80048EC4(CModuleMr3 *o);
 int func_800480EC(CModuleMenu *o);
