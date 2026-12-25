@@ -1036,14 +1036,15 @@ Vector3 *VecRotateGte(Vector3 *v, Vector3 *out) {
     return MulRot67(v, out);
 }
 
-/* v scaled by the sine of a, the cosine in the fourth short. */
-SVECTOR *func_80098968(SVECTOR *d, Vector3 *v, int a) {
+/* The rotation by a about axis v (4.12): v times the sine of half a, the
+ * cosine of half a in w. */
+Quaternion *QuatFromAxis(Quaternion *d, Vector3 *v, int a) {
     int sn = gSinCosTable[(a >> 1) & 0xFFF].s;
 
-    d->vx = v->vx * sn >> 12;
-    d->vy = v->vy * sn >> 12;
-    d->vz = v->vz * sn >> 12;
-    d->pad = gSinCosTable[(a >> 1) & 0xFFF].c;
+    d->x = v->vx * sn >> 12;
+    d->y = v->vy * sn >> 12;
+    d->z = v->vz * sn >> 12;
+    d->w = gSinCosTable[(a >> 1) & 0xFFF].c;
     return d;
 }
 

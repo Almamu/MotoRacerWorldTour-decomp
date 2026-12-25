@@ -5,6 +5,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/bike.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-7-langimg-chunk06.md). */
@@ -40,11 +41,7 @@ extern int D_800D6100;           // the frame's time
 extern ParticleDef D_800C4994[]; // the particles' kinds
 extern short D_800CA968[256];    // random 4.12 fractions
 extern u16 D_800C4D14;           // the next of them
-int VecLength(Vector3 *v);
-void VecNormalize(Vector3 *v);
-Vector3 *VecMulShift(Vector3 *v, int a, int shift); // v * a >> shift
 void func_8001F13C(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel, int strength);
-Vector3 *VecMulFix32(Vector3 *v, int drag); // returns v
 void func_8001DFD8(Racer *r, int dist);
 void func_8001F67C(Particles *p);
 

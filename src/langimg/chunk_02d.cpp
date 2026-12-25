@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/cobjet.h"
 #include "gte.h"
+#include "langimg/vecmath.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)

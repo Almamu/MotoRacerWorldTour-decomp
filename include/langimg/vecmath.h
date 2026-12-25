@@ -41,7 +41,8 @@ MATRIX *MatMulGte(MATRIX *n, MATRIX *out);     // the GTE's rotation times n
 MATRIX *MatMul(MATRIX *m, MATRIX *n, MATRIX *out);
 Vector3 *VecRotate(MATRIX *m, Vector3 *v, Vector3 *out); // v through m's rotation
 Vector3 *VecRotateGte(Vector3 *v, Vector3 *out);         // through the GTE's
-SVECTOR *func_80098968(SVECTOR *d, Vector3 *v, int a);   // v times a's sine, its cosine in pad
+Quaternion *QuatFromAxis(Quaternion *q, Vector3 *axis,
+                         int a); // the rotation by a about axis (4.12)
 void QuatRotate(Quaternion *q, Vector3 *o, Vector3 *v);
 void QuatMatrix(Quaternion *q, MATRIX *m);
 int func_80098CE4(void);

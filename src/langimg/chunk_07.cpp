@@ -5,6 +5,7 @@
 #include "langimg/particle.h"
 #include "gte.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, unsplit addresses
  * (docs/matching/issue-8-langimg-chunk07.md). */
@@ -71,13 +72,6 @@ void func_800202E0(NodePool *p, int slot);
 void func_8002034C(NodePool *p, int i);
 void func_8002083C(NodePool *p);
 void func_80021138(SVECTOR *out, Vector3 *in);
-Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecSubScalar(Vector3 *v, int k);
-Vector3 *VecAddScalar(Vector3 *v, int k);
-void VecMin(Vector3 *a, Vector3 *b);
-void VecMax(Vector3 *a, Vector3 *b);
-Vector3 *VecShr(Vector3 *v, int k);
 void func_800203A8(NodePool *p, MATRIX *m, Vector3 *pos, int w, int slot);
 int func_80020868(NodePool *p, int a, Vector3 *pos, int c);
 int func_80020998(NodePool *p, int handle, int a, Vector3 *pos, int c);

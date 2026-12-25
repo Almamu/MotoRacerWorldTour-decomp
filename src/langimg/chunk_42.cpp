@@ -603,7 +603,7 @@ extern short D_800BF3A2[][2];
 void VecSetLength(Vec42 *v, int shift);
 Vec42 *VecCrossFix(Vec42 *d, Vec42 *a, Vec42 *b);
 int VecDotShift(Vec42 *a, Vec42 *b, int shift);
-Quat42 *func_80098968(Quat42 *d, Vec42 *v, short a);
+Quat42 *QuatFromAxis(Quat42 *d, Vec42 *v, short a);
 void QuatRotate(Quat42 *q, Vec42 *o, Vec42 *v);
 MATRIX *MatMul(MATRIX *a, MATRIX *b, MATRIX *out);
 void VecRotateGte(long *in, long *out);
@@ -812,7 +812,7 @@ void func_800663AC(Model42 *m, Game42 *g) {
                         Quat42 q;
                         Vec42 h;
 
-                        func_80098968(&q, &c, r);
+                        QuatFromAxis(&q, &c, r);
                         h.x = gSinCosTable[m->m_378 & 0xFFF][0];
                         h.y = 0;
                         h.z = D_800BF3A2[m->m_378 & 0xFFF][0];

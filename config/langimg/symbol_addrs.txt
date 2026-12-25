@@ -211,6 +211,7 @@ MatMulGte = 0x800985A8; // type:func
 MatMul = 0x80098674; // type:func
 VecRotate = 0x80098768; // type:func
 VecRotateGte = 0x8009887C; // type:func
+QuatFromAxis = 0x80098968; // type:func
 QuatRotate = 0x800989DC; // type:func
 QuatMatrix = 0x80098BD8; // type:func
 RandSeed = 0x80098D04; // type:func

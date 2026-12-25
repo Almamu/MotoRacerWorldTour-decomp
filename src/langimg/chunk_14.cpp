@@ -3,6 +3,7 @@
 #include "langimg/motor.h"
 #include "langimg/bike.h"
 #include "mulshift.h"
+#include "langimg/vecmath.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -12,16 +13,9 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
  * (docs/matching/issue-15-langimg-chunk14.md). */
 
 extern "C" {
-int VecLength(Vector3 *v);
 void func_80023140(Vector3 *v, int len, int shift);
-void VecSetLength64(Vector3 *v, int sh);
-Vector3 *VecShr(Vector3 *v, int shift);
-int VecDotShift(Vector3 *a, Vector3 *b, int shift); // a dot product
 void func_80023004(Vector3 *v, Vector3 n);
-Vector3 *VecNegTo(Vector3 *a, Vector3 *b);
-Vector3 *VecCrossShiftCall(Vector3 *out, Vector3 *a, Vector3 *b, int shift); // a cross product
 Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
-void VecSetLength(Vector3 *v, int shift);
 void func_80022D44(Vector3 *v, int shift, int a, int b);
 int abs(int x);
 int sprintf(char *s, const char *f, ...);
@@ -60,7 +54,6 @@ void func_8002D3C0(Bike *b, int a, int c);
 int func_80063A04(Bike *b);
 int func_80063A30(Bike *b);
 int func_80051578(BikeOwner *o);
-Vector3 *VecMulFix(Vector3 *v, int len);
 extern int D_800D5F30;
 int func_8002E684(Bike *b, Motion *m);
 void func_8002E7E4(Bike *b, int v);
@@ -69,8 +62,6 @@ void func_8002E85C(Bike *b, Vector3 *a, Vector3 *c);
 void func_8002E984(Bike *b, int *p, int k);
 void func_8002EBC0(Bike *b);
 void func_8002F328(Bike *b);
-int MathShlDiv(int a, int shift, int b);
-Vector3 *VecMulShift(Vector3 *v, int a, int shift);
 }
 
 static inline void VecCopyL(Vector3 *d, Vector3 *s) {
