@@ -64,8 +64,8 @@ loop constants; the other six match either way).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8008F368` | parked | the shadow; size and frame right, 25 aligned |
-| `func_8008FD74` | parked | the lit draw; frame right, 851 of 849, 103 aligned |
+| `func_8008F368` | parked | the shadow; size and frame right, 17 aligned |
+| `func_8008FD74` | parked | the lit draw; frame right, 851 of 849, 98 aligned |
 | `func_80090AB8` | matches | the channels' values saved |
 | `func_80090B80` | matches | the channels' values put back |
 | `func_80090C2C` | matches | a channel's box |
@@ -373,3 +373,60 @@ parked.
 - `func_8008FD74`: the tables' pointers from `sp` and the depth sum's
   forms (108-115), and 112 assignments of its lens product and quotients,
   are all worse or the same.
+- After #750: chunk_64's `func_80092C70` isn't a sibling of the top
+  block (it clips, it doesn't set up a table), and chunk_03's and
+  chunk_07's shapes of the lens product and its quotients were tried in
+  `func_8008F368` (25 to 66 aligned, none better).
+
+## Group 4ai: one size, the lens product local
+
+`func_8008F368` 25 to 17 aligned, `func_8008FD74` 103 to 98, both still
+parked. The method: the regprio dumps (`tools/regprio.py --local
+--keep`) and the lreg's insn order, then sweeps on what they showed.
+
+- **`size` is the face loop's packet size too** (25 to 21 with the
+  lens product in `k`, 17 with the next). In two variables the model's
+  size (3 refs over 37 insns) came 50th in global alloc and took `$t3`;
+  the original has it in `$t0` and the parameter `m` (4444) in `$t1`
+  around it, so `size` was allocated before `m`: the loop's `0x20` /
+  `0x28` (`$t0` there too) in the same variable gives it the loop's
+  weight. It moved `m` to `$t1` and every global that had been one off.
+  On the #750 base alone it's worse (121): the lens product in `sh` was
+  global and in `$t0`, over `size`'s life.
+- **The lens product in a block-local `ln`** (21 to 17). `sh` (the
+  model's shift and the lens product) is set twice, so global, and took
+  `$t0`; as `k` it took `$a2`. In `ln`, local alloc ties the load, the
+  shift and the second quotient (`ln = ln / (w * 4)`, or a fresh `q2`)
+  into one quantity that outranks `w * 3` and its quotient, so it takes
+  `$v1` and they take `$a0`, as the original's. 3240 orders of the
+  block's ten statements with `d`/`q1` and `ln`/`q2`/`w` (compiled one
+  at a time): 96 at 17, none better. With `s =
+  &sub` before the `ctc2`s `bias -= 12` lands after them, and the other
+  way round; with both before, the registers move (24 or more). The
+  `do { } while (0)` around `s = &sub` is no longer needed.
+- **The `0x100` store** (still left). sched1's ready lists
+  (`-fsched-verbose=4`) show `D_800C8C70`'s load at the top priority
+  (`7f000001`: it sets a register used later, set once), so it's placed
+  just above its uses, below both packet stores (priority 1), and sched2
+  then keeps the order (after reload the store through `$s1` may alias
+  the global). Neither the stores' place nor a struct or array alias of
+  the global moves it alone: the stores are through `s = &sub`, a stack
+  base, which can't alias a global. Loaded into `e` (set again for the
+  ordering table's entry) it's no longer "birthing", ties at priority 1
+  and stays in source order, the block then the original's, but `e`'s
+  two lives make one quantity across the call that can't take `$a0`
+  (`$a3` and a copy, 27). A struct alias plus an `asm` copy of `s` (base
+  unknown) gives the order too (one extra copy, 19 before fixing the
+  global's later load); not kept.
+- Left: the scratchpad's base (`spad`, local, the lowest priority) in
+  `$t0` for `$a1`, `a->m_00` in `$a2` for `$a0`, the model's shift in
+  `$a1` for `$a2`, `pts` and `last - 1` swapped (`$t8`/`$t5`, reload
+  registers), the stores in that block in another order; `s`/`bias`; and
+  the `0x100` store.
+- `func_8008FD74`: `size` the loop's packet size as well (103 to 98);
+  the lens product's forms in `d` (108, 109) were worse.
+- A 35-minute permuter run at `-j1` on the result (score 2345 to 1375)
+  only moved the `0x3F0` store into the scale's `do { } while (0)`,
+  33 aligned in the real build.
+- chunk_62's `func_8008E70C` has no packet-size variable (its loop steps
+  `p` by constants), so neither change ports; not retried.

@@ -765,6 +765,24 @@ at each position.
   field the original reads before a store was read first in the source:
   `D_800CBCA4 = o->m_54;` before `D_800CBCA0 = -1;`, the two stores then
   scheduled in either order (`func_80016A8C`).
+- **A load sched1 sinks below stores it doesn't depend on: one set.**
+  sched1 (egcs 1.1.2's sched.c, backward) gives an insn that sets a
+  register live after it and set only once in the function
+  (`birthing_insn_p`) the top priority, which puts it just above its
+  first use, under the independent stores (priority 1) whatever the
+  source's order; `-fsched-verbose=4` shows it as `7f000001` in the ready
+  lists. A store through a pointer to a local (`s = &sub`) and a plain
+  global's load never depend on each other (a stack base and a global
+  can't alias, and a field through a pointer can't alias a plain global
+  either). chunk_63's `func_8008F368` loads `D_800C8C70` above the packet
+  table's `0x100` and `0x80` stores; in a block-local `t` it sinks below
+  the first. Loaded into a variable set twice (`e`, the ordering table's
+  entry after the call) it ties with the stores at priority 1 and keeps
+  the source's order, but `e`'s two lives are one quantity across the
+  call, which can't take `$a0` (it went to `$a3` with a copy: 17 to 27
+  aligned). A struct alias for the load (as below) plus a pointer whose
+  base GCC can't trace (an `asm` copy of `s`) gave the order too, at an
+  extra copy and two workarounds; parked at 17 instead (group 4ai).
 - **A global's load kept above a struct's stores: read it as a field.**
   The other way round, GCC 2.91's alias rules say a plain global (a
   fixed address, not in a struct) can't alias a field through a pointer
@@ -4181,6 +4199,36 @@ quotient `d / (w * 3)`, in a dead `sh` (the scale's shift, read in the
 first block) rather than in `k`, which is set again later, moves the
 scale's copy to the original's `$t2`; `k`, `sc`, a fresh local and the
 other dead variables were all worse.
+
+**A value that loses its register early: is it the same variable as a
+loop's?** Global alloc takes pseudos by priority, so a value set once and
+used once across a few branches (3 refs over 37 insns) comes after
+everything else and gets what's left. When the original gives it a low
+register that a busier value then skips (`$t0` taken first, the
+parameter `m` in `$t1` around it), look for a later value in the same
+register and make them one variable: its references in a loop count
+(loop depth) and lift the pair over the others. chunk_63's
+`func_8008F368` (group 4ai, 25 to 17 aligned with the next): the model's
+`size` (one `MULSHIFT` in, one out, before the face loop) and the face
+loop's packet size (`0x20` or `0x28`, the pointer's step), both `$t0`
+in the original; in two variables `size` came 50th and took `$t3`. One
+variable took `$t0` and moved `m` to `$t1`, as the original's, and with
+it every global register that had been one off. `func_8008FD74` the
+same (103 to 98).
+
+**Two quotients of one dividend: the dividend in a block-local
+variable.** Local alloc ties a `div`'s quotient to its dividend when the
+dividend dies there, which for the last of two divisions of one value
+puts the dividend and the quotient in one quantity (the original's `div
+$zero, $v1, $v0; mflo $v1`). With the dividend in a block-local variable
+(`ln = l->m_1C << 16; d = ln / (w * 3); ... ln = ln / (w * 4);`, or the
+second quotient in a fresh one: the same tie) the quantity's
+references (the load, the shift, both `div`s, the `ctc2`) outrank the
+first quotient's (tied to `w * 3`), so it takes `$v1` before that one
+does; in a variable that's global (set elsewhere too, like `sh` or `k`)
+there is no tie and the second quotient goes elsewhere. chunk_63's
+`func_8008F368` (21 to 17 aligned; `d` or a fresh `q1` for the first
+quotient the same).
 
 **Equal priorities go to the lower pseudo: declare in the original's
 order.** Global alloc sorts by priority, then by pseudo number, and a
