@@ -6500,6 +6500,17 @@ vectors, six loads, three differences, three stores) written out in a
 block, storing to `d.x` directly: 22 aligned through the inline, 2 written
 out.
 
+### A packet's tail: copy a matched function's
+
+The packets the game appends to `D_800C8C70` (a primitive, then a draw
+mode packet, each linked into the ordering table) are written the same
+way across chunks, so a parked function's tail can be copied from a
+matched one with the same packet. chunk_22's `func_8003E6FC` (17 aligned)
+matched with chunk_44's `func_8006B134`'s mode packet: the pointer copied
+from the global, its tag, step and word, the global stored, the link
+through the pointer, the step in a `do { } while (0)`. Grep the packet's
+constants (`0xE1000240`, `0x2A101010`) to find the siblings.
+
 ### Asm loads from a constant address: grouping them picks the registers
 
 With each `lw` from the scratchpad an asm of its own taking the address as

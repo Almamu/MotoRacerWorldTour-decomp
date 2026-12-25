@@ -116,7 +116,7 @@ globals.
 | `func_8003DF7C`, `func_8003E194` | match | the timed keys' handlers (the context copied into a local) |
 | `func_8003E3AC` | matches | the handlers registered |
 | `func_8003E5B0` | matches | the state from the pairs |
-| `func_8003E6FC` | parked | the HUD labels by mode and a highlight box: an init order, the packets' registers |
+| `func_8003E6FC` | matches | the HUD labels by mode and a highlight box |
 | `func_8003EC6C` | matches | a slot's value |
 | `func_8003EC90` | matches | a handler stored by kind |
 | `func_8003F0F8` | matches | a handler read by kind |
@@ -259,3 +259,14 @@ two `$v1`. None of these change it (17 to 20 aligned):
 - `func_8003D9CC`'s empty `do { } while (0)`: without it the table's `lui` is scheduled above
   the `lw` (2 off) whether `i` is a local or `*p` is indexed directly; a pointer to the table
   (`int *t = D_800C4D98; t[*p - 1] = 0;`) is 7 off. Kept.
+
+## Group 3ai: func_8003E6FC matched (17 aligned to 0)
+
+Ported from chunk_44's matched `func_8006B134`, which ends with the same
+draw mode packet (`0xE1000240`) after a primitive: the pointer copied from
+the reloaded `D_800C8C70`, the tag at `p[6]`, `p += 6`, the mode word, the
+global stored, the link made through the pointer itself
+(`ADD_PRIM22E(D_800CBDC0 + 1, p)`, not through the global) and the last
+`p += 2` in a `do { } while (0)`. Without the `do` it is 19 aligned; with
+the copy from the global in a `do` (as before), 15. The mode word in a
+local, or the ordering table's entry in `ot` first, match too.
