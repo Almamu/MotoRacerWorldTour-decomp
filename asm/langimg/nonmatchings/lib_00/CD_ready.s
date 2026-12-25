@@ -88,7 +88,7 @@ glabel CD_ready
     /* 96D9C 800A858C 0000468C */  lw         $a2, 0x0($v0)
     /* 96DA0 800A8590 0000878C */  lw         $a3, 0x0($a0)
     /* 96DA4 800A8594 0B80043C */  lui        $a0, %hi(D_800B7E80)
-    /* 96DA8 800A8598 6997020C */  jal        func_800A5DA4
+    /* 96DA8 800A8598 6997020C */  jal        printf
     /* 96DAC 800A859C 807E8424 */   addiu     $a0, $a0, %lo(D_800B7E80)
     /* 96DB0 800A85A0 F6A2020C */  jal        CD_flush
     /* 96DB4 800A85A4 00000000 */   nop

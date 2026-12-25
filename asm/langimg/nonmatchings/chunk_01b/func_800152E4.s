@@ -84,7 +84,7 @@ glabel func_800152E4
     /* 3B90 80015380 4487C5AC */  sw         $a1, %lo(D_800B8744)($a2)
     /* 3B94 80015384 0D80053C */  lui        $a1, %hi(D_800CC4D8)
     /* 3B98 80015388 001C0300 */  sll        $v1, $v1, 16
-    /* 3B9C 8001538C 6997020C */  jal        func_800A5DA4
+    /* 3B9C 8001538C 6997020C */  jal        printf
     /* 3BA0 80015390 D8C4A3AC */   sw        $v1, %lo(D_800CC4D8)($a1)
     /* 3BA4 80015394 07000012 */  beqz       $s0, .L800153B4
     /* 3BA8 80015398 00000000 */   nop
@@ -92,7 +92,7 @@ glabel func_800152E4
     /* 3BB0 800153A0 00000000 */   nop
     /* 3BB4 800153A4 0B80043C */  lui        $a0, %hi(D_800B71F0)
     /* 3BB8 800153A8 F0718424 */  addiu      $a0, $a0, %lo(D_800B71F0)
-    /* 3BBC 800153AC 6997020C */  jal        func_800A5DA4
+    /* 3BBC 800153AC 6997020C */  jal        printf
     /* 3BC0 800153B0 21284000 */   addu      $a1, $v0, $zero
   .L800153B4:
     /* 3BC4 800153B4 0C80043C */  lui        $a0, %hi(D_800B8778)
@@ -107,7 +107,7 @@ glabel func_800152E4
     /* 3BE8 800153D8 FB540008 */  j          .L800153EC
     /* 3BEC 800153DC 01000224 */   addiu     $v0, $zero, 0x1
   .L800153E0:
-    /* 3BF0 800153E0 6997020C */  jal        func_800A5DA4
+    /* 3BF0 800153E0 6997020C */  jal        printf
     /* 3BF4 800153E4 00728424 */   addiu     $a0, $a0, %lo(D_800B7200)
     /* 3BF8 800153E8 21100000 */  addu       $v0, $zero, $zero
   .L800153EC:

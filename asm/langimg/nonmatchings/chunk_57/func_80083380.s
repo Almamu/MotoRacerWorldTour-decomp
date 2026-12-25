@@ -26,7 +26,7 @@ glabel func_80083380
   .L800833D4:
     /* 71BE4 800833D4 1000A527 */  addiu      $a1, $sp, 0x10
     /* 71BE8 800833D8 1400A627 */  addiu      $a2, $sp, 0x14
-    /* 71BEC 800833DC 3497020C */  jal        func_800A5CD0
+    /* 71BEC 800833DC 3497020C */  jal        TimeSplit
     /* 71BF0 800833E0 1800A727 */   addiu     $a3, $sp, 0x18
     /* 71BF4 800833E4 40004010 */  beqz       $v0, .L800834E8
     /* 71BF8 800833E8 00000000 */   nop
@@ -61,7 +61,7 @@ glabel func_80083380
     /* 71C64 80083454 04001026 */   addiu     $s0, $s0, 0x4
     /* 71C68 80083458 21200002 */  addu       $a0, $s0, $zero
     /* 71C6C 8008345C 01000624 */  addiu      $a2, $zero, 0x1
-    /* 71C70 80083460 0098020C */  jal        func_800A6000
+    /* 71C70 80083460 0098020C */  jal        IntToStrPad
     /* 71C74 80083464 30000724 */   addiu     $a3, $zero, 0x30
     /* 71C78 80083468 21804000 */  addu       $s0, $v0, $zero
     /* 71C7C 8008346C 20000324 */  addiu      $v1, $zero, 0x20
@@ -76,7 +76,7 @@ glabel func_80083380
     /* 71C9C 8008348C 21200002 */  addu       $a0, $s0, $zero
     /* 71CA0 80083490 02000624 */  addiu      $a2, $zero, 0x2
     /* 71CA4 80083494 1400A58F */  lw         $a1, 0x14($sp)
-    /* 71CA8 80083498 0098020C */  jal        func_800A6000
+    /* 71CA8 80083498 0098020C */  jal        IntToStrPad
     /* 71CAC 8008349C 30000724 */   addiu     $a3, $zero, 0x30
     /* 71CB0 800834A0 21804000 */  addu       $s0, $v0, $zero
     /* 71CB4 800834A4 20000324 */  addiu      $v1, $zero, 0x20
@@ -89,7 +89,7 @@ glabel func_80083380
     /* 71CD0 800834C0 02000624 */  addiu      $a2, $zero, 0x2
     /* 71CD4 800834C4 000003A2 */  sb         $v1, 0x0($s0)
     /* 71CD8 800834C8 1800A58F */  lw         $a1, 0x18($sp)
-    /* 71CDC 800834CC 0098020C */  jal        func_800A6000
+    /* 71CDC 800834CC 0098020C */  jal        IntToStrPad
     /* 71CE0 800834D0 30000724 */   addiu     $a3, $zero, 0x30
     /* 71CE4 800834D4 21804000 */  addu       $s0, $v0, $zero
     /* 71CE8 800834D8 40181200 */  sll        $v1, $s2, 1

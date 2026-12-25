@@ -930,7 +930,7 @@ at each position.
   before setting the rotation is computed before `GTE_SET_ROT_VA` in the
   source, not inside `GTE_SET_TRANS`'s arguments.
   The other way round, a local whose address was passed to a call (`m`
-  in `func_800A5CD0(v, &m, &sec, &cs)`) is read again after each store
+  in `TimeSplit(v, &m, &sec, &cs)`) is read again after each store
   through a pointer: when the original's load of it comes before such a
   store, read it into a local there (`mins = m;`) and use the local after.
   chunk_57's `func_80083380` (from 12 aligned to 3; the local also took
@@ -1321,7 +1321,7 @@ the use, with no fourth saved register.
   0x200; else k = 0x1000; } else k = 0x200;`. Written as one `&&`, the
   tests came out inverted.
 - **A value set before the `if`, cleared in the `else`.** chunk_74's
-  `vsprintf` (`func_800A6168`) fills the `"0"` flag's test's delay slot
+  `vsprintf` (`StrFormatV`) fills the `"0"` flag's test's delay slot
   from the fall-through (`skip = 1`) and keeps a `j` over the `else`
   (`skip = 0`): `skip = 1; if (*fmt == '0') pad = '0'; else skip = 0;`. As
   `if (...) { skip = 1; pad = '0'; } else skip = 0;`, reorg took the
@@ -1721,7 +1721,7 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   there was one pointer; indexed each time (`(&b[i])->m_80`, `return
   &b[i];`) the loop pass reduced both as the original. A field read twice
   gave the second register its copy (`start %= p->m_30; n = p->m_30;`,
-  the original's `addu $t0, $v1, $zero`). chunk_74's `func_800A68BC` is
+  the original's `addu $t0, $v1, $zero`). chunk_74's `KeySeqFeed` is
   the same: four `addiu $tN, $a1, 4/8/12/16` before the loop and five
   `addiu ..., 0x20` at its end are the fields' pointers of `s[i].m_xx`;
   written `for (...; i++, s++)` with `s->m_xx` it was 94 of 100 off,
@@ -3074,7 +3074,7 @@ as its own statement each tie a different pair (chunk_63's
   original's `$v0` and `$a2` (as chunk_28's `func_8004AB0C`).
   An `int` return also moves the registers right after the call even
   when unused: chunk_70's `func_8009EAEC` takes `$v1` (not `$v0`) for the
-  values loaded after its `printf` (`func_800A5DA4`) and chunk_73's
+  values loaded after its `printf` (`printf`) and chunk_73's
   `func_800A4384`, `func_800A442C` and `func_800A444C`, all `int`; declared
   `void` it was 16 off. The C-defined vector helpers count too:
   chunk_68's `VecAdd` (`v += a`) returns `v` and chunk_67's
@@ -5574,8 +5574,8 @@ two (or two merged into one).
 - **One address unsplit: declare the symbol small.** When one address is
   an `la` the scheduler leaves alone (its `lui` not moved into a branch's
   delay slot) while the chunk's other addresses are split, declare that
-  symbol as an object of 8 bytes or less (`extern int D_800C9364;`, passed
-  as `(char *)&D_800C9364`): GCC accesses it `$gp`-relative, and maspsx,
+  symbol as an object of 8 bytes or less (`extern int gCheatSeqs;`, passed
+  as `(char *)&gCheatSeqs`): GCC accesses it `$gp`-relative, and maspsx,
   the symbol not being one of the chunk's small globals, expands that
   into one `la` (chunk_69's `func_8009CF14`, from 86 off to 0 with two
   other changes).
@@ -6125,8 +6125,8 @@ two (or two merged into one).
   the "reload" the originals showed (`addiu $t0, $zero, 10` before each
   `div`), which a C variable (`int base = 10;`) kept in a register and a C
   constant turned into a multiply. chunk_67's `MathDiv64` and
-  `MathSqrt64`, chunk_74's `func_800A5CD0`, `func_800A5F90` and
-  `func_800A6000` matched this way (from 75, 16, 24 and 16 off), and
+  `MathSqrt64`, chunk_74's `TimeSplit`, `IntToStr` and
+  `IntToStrPad` matched this way (from 75, 16, 24 and 16 off), and
   chunk_39's `func_8006139C` (two loads between the `div` and its `mfhi`,
   then the `mflo`: the loads written in C between the `asm`s); maspsx
   adds the `nop`s before a `mult\t` after an `mflo` itself. A multiply with

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
+#include "langimg/strutil.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -258,8 +259,6 @@ int func_800A14CC(void);
 int func_800A1504(void);
 int func_800A1528(int a, int b);
 int func_800A158C(int a);
-void func_800A5F90(char *buf, int n);
-void func_800A5DBC(char *buf, int t, int f);
 int func_8005A148(Own36 *o);
 
 int sprintf(char *buf, const char *fmt, ...);
@@ -409,14 +408,14 @@ int func_8005A148(Own36 *o) {
                     p = Bike36At(run, run->m_1E24[0]);
                     q = Bike36At(run, run->m_1E24[1]);
                     if (run->m_00 == 0x20) {
-                        func_800A5F90(buf, p->m_0C);
+                        IntToStr(buf, p->m_0C);
                         func_80040178(o->m_B8, h, D_800C6988, buf);
-                        func_800A5F90(buf, q->m_0C);
+                        IntToStr(buf, q->m_0C);
                         func_80040178(o->m_B8, h, D_800C6990, buf);
                     } else {
-                        func_800A5DBC(buf, p->m_04, 0);
+                        TimeToStr(buf, p->m_04, 0);
                         func_80040178(o->m_B8, h, D_800C6988, buf);
-                        func_800A5DBC(buf, q->m_04, 0);
+                        TimeToStr(buf, q->m_04, 0);
                         func_80040178(o->m_B8, h, D_800C6990, buf);
                     }
                     func_80042FC0(o->m_B8, D_800C690C, 2, 0);

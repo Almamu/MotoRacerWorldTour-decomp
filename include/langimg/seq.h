@@ -2,6 +2,7 @@
 #define LANGIMG_SEQ_H
 
 #include "langimg/cobjet.h"
+#include "langimg/strutil.h"
 
 // An entry of a sequence: an object, its linked entry, and its m_3F
 struct SeqEntry {
@@ -45,7 +46,6 @@ int func_80019D60(SeqSet *set, const char *name, int a, int back, int c);
 void func_80019DC0(SeqSet *set, int mode);
 int func_80019E30(SeqSet *set);
 int func_8001983C(Seq *s);
-int func_800A60AC(const char *a, const char *b);
 }
 
 #endif

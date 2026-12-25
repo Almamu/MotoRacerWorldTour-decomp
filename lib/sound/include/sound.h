@@ -339,7 +339,7 @@ int func_800121F4(u8 *note, int level);
 u32 func_80012FEC(int first);
 int func_80013108(int a);
 int func_800133A0(int id);
-void func_800A638C(char *s);
+void strlwr(char *s);
 void func_8001280C(SndVector *a, SndVector *b, int angle, int *out);
 void func_80013450(SndListener *l, SndVector *a, SndVector *b, SndVector *c, SndVector *d);
 u8 func_800128E8(int dist);
@@ -399,9 +399,9 @@ void func_800148D8(SndWorld *w, SndEmitter *e, int flags);
 void func_80014B18(SndWorld *w, u32 handle);
 u32 func_80014C70(SndWorld *w, int i);
 int func_80013764(SndEmitter *e, int dt);
-int func_800A60AC(const char *a, const char *b); /* strcmp */
-extern char D_800C48E0[];                        /* "Unknow Id" */
-extern char D_800C48EC[];                        /* "Null Id" */
+int stricmp(const char *a, const char *b); /* strcmp */
+extern char D_800C48E0[];                  /* "Unknow Id" */
+extern char D_800C48EC[];                  /* "Null Id" */
 int func_8001355C(SndEmitter *e, SndVector *pos, SndVector *dir);
 void func_8001363C(SndEmitter *e, SndVector *pos, SndVector *dir, int dt);
 

@@ -97,10 +97,10 @@ global.
 
 ## Group C, continued
 
-`func_8009CF14` (a script's handler: a code looked up in `D_800C9364`'s
+`func_8009CF14` (a script's handler: a code looked up in `gCheatSeqs`'s
 list, its effect, then a flash) matches:
-- the list is declared small (`extern int D_800C9364;`, passed as
-  `(char *)&D_800C9364`): GCC then accesses it `$gp`-relative and maspsx,
+- the list is declared small (`extern int gCheatSeqs;`, passed as
+  `(char *)&gCheatSeqs`): GCC then accesses it `$gp`-relative and maspsx,
   the symbol not being one of the chunk's small globals, expands it into
   one `la`, which the scheduler can't split into the branches' delay slots
   as it did the `lui` of an array's address;
@@ -115,7 +115,7 @@ list, its effect, then a flash) matches:
   screen's 0x1FF8, its times in tenths, then eleven lines printed into the
   texts at 0x2180) matches. The times go through an inline function that
   reads the text's pointer inside each branch (`Time69(s, k, v)`, not the
-  pointer passed in). Two of the lines pass `func_800A6850`'s and
+  pointer passed in). Two of the lines pass `SpeedInUnits`'s and
   `func_80086A38`'s results straight as `sprintf`'s arguments, which put
   the results in the original's saved registers (written into locals, the
   last two came out swapped; the permuter found the first). The screen's

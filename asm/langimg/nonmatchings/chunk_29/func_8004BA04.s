@@ -143,7 +143,7 @@ glabel func_8004BA04
     /* 3A420 8004BC10 2120C000 */   addu      $a0, $a2, $zero
     /* 3A424 8004BC14 5000A527 */  addiu      $a1, $sp, 0x50
     /* 3A428 8004BC18 5400A627 */  addiu      $a2, $sp, 0x54
-    /* 3A42C 8004BC1C 3497020C */  jal        func_800A5CD0
+    /* 3A42C 8004BC1C 3497020C */  jal        TimeSplit
     /* 3A430 8004BC20 5800A727 */   addiu     $a3, $sp, 0x58
     /* 3A434 8004BC24 1800A427 */  addiu      $a0, $sp, 0x18
     /* 3A438 8004BC28 0C80083C */  lui        $t0, %hi(D_800C6454)
@@ -231,7 +231,7 @@ glabel func_8004BA04
     /* 3A560 8004BD50 0E008210 */  beq        $a0, $v0, .L8004BD8C
     /* 3A564 8004BD54 6000A627 */   addiu     $a2, $sp, 0x60
     /* 3A568 8004BD58 5C00A527 */  addiu      $a1, $sp, 0x5C
-    /* 3A56C 8004BD5C 3497020C */  jal        func_800A5CD0
+    /* 3A56C 8004BD5C 3497020C */  jal        TimeSplit
     /* 3A570 8004BD60 6400A727 */   addiu     $a3, $sp, 0x64
     /* 3A574 8004BD64 1800A427 */  addiu      $a0, $sp, 0x18
     /* 3A578 8004BD68 0C80053C */  lui        $a1, %hi(D_800C6454)

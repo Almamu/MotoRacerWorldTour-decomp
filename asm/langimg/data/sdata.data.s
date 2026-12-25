@@ -9667,9 +9667,9 @@ dlabel D_800C9360
     /* B7B70 800C9360 00000000 */ .word 0x00000000
 enddlabel D_800C9360
 
-nonmatching D_800C9364
+nonmatching gCheatSeqs
 
-dlabel D_800C9364
+dlabel gCheatSeqs
     /* B7B74 800C9364 00000000 */ .word 0x00000000
     /* B7B78 800C9368 00000000 */ .word 0x00000000
     /* B7B7C 800C936C 00000000 */ .word 0x00000000
@@ -9758,13 +9758,13 @@ dlabel D_800C9364
     /* B7CC8 800C94B8 80004000 */ .word 0x00400080
     /* B7CCC 800C94BC 40002000 */ .word 0x00200040
     /* B7CD0 800C94C0 00200000 */ .word 0x00002000
-enddlabel D_800C9364
+enddlabel gCheatSeqs
 
-nonmatching D_800C94C4
+nonmatching gCheatSeqCount
 
-dlabel D_800C94C4
+dlabel gCheatSeqCount
     /* B7CD4 800C94C4 0B000000 */ .word 0x0000000B
-enddlabel D_800C94C4
+enddlabel gCheatSeqCount
 
 .align 2
 nonmatching D_800C94C8

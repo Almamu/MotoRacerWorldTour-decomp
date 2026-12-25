@@ -28,9 +28,9 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 
 - **Signed strings.** `char` is unsigned with this compiler; the string
   functions test characters with `lb`, so their strings are `s8 *`.
-- **The folding table read again.** `stricmp` (`func_800A60AC`) keeps
+- **The folding table read again.** `stricmp` (`stricmp`) keeps
   pointers to both folded characters and loads them again for the
-  result; `strnicmp` (`func_800A6100`) matched with its character a
+  result; `strnicmp` (`strnicmp`) matched with its character a
   `short` (the permuter).
 - **Callees' return types again.** `func_800A6788` matched once
   `func_800A22B0` (which passes on its callee's result) was declared
@@ -62,28 +62,28 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `func_800A5908`, `func_800A594C` | match | the timer's reset and start |
 | `func_800A59D4` | matches | the timer each frame |
 | `func_800A5BB8`, `func_800A5CBC` | match | the frame's length, a pause flag |
-| `func_800A5CD0` | matches | milliseconds as minutes, seconds, hundredths |
+| `TimeSplit` | matches | milliseconds as minutes, seconds, hundredths |
 | `func_800A5D2C`, `func_800A5D68` | match | the global timer's reference count |
-| `func_800A5DA4` | matches | an empty function taking `...` |
-| `func_800A5DBC`, `func_800A5ED0` | match | times as text |
-| `func_800A5F90`, `func_800A6000` | match | `itoa`, plain and padded |
-| `func_800A60AC`, `func_800A6100` | match | `stricmp`, `strnicmp` |
-| `func_800A6168` | matches | `vsprintf` (`%d`, `%s`, widths) (group 5, wave 2) |
-| `func_800A6344`, `func_800A638C` | match | `strupr`, `strlwr` |
+| `printf` | matches | an empty function taking `...` |
+| `TimeToStr`, `TimeToStrMinSec` | match | times as text |
+| `IntToStr`, `IntToStrPad` | match | `itoa`, plain and padded |
+| `stricmp`, `strnicmp` | match | `stricmp`, `strnicmp` |
+| `StrFormatV` | matches | `vsprintf` (`%d`, `%s`, widths) (group 5, wave 2) |
+| `strupr`, `strlwr` | match | `strupr`, `strlwr` |
 | `func_800A63D4`, `func_800A63DC` | match | empty |
-| `func_800A63E4` | matches | a halfword's bytes swapped |
-| `func_800A63FC` | matches | the CRC table copied to the scratchpad |
-| `func_800A6448`, `func_800A645C` | match | the CRC table set, CRC-32 |
+| `Swap16` | matches | a halfword's bytes swapped |
+| `CrcTableToScratchpad` | matches | the CRC table copied to the scratchpad |
+| `CrcTableReset`, `Crc32` | match | the CRC table set, CRC-32 |
 | `func_800A658C` | matches | code relocation |
 | `func_800A6650` | matches | an overlay run |
 | `func_800A6788`, `func_800A67E8`, `func_800A6818` | match | small wrappers around `func_800A22B0`, `func_800A2290` and `func_800151F0` |
-| `func_800A6850` | matches | a value scaled one of two ways by a flag |
-| `func_800A68BC` | matches | cheat-code sequences (Group 5, wave 4j) |
+| `SpeedInUnits` | matches | a value scaled one of two ways by a flag |
+| `KeySeqFeed` | matches | cheat-code sequences (Group 5, wave 4j) |
 | `func_800A6A4C`, `func_800A6A98`, `func_800A6BD8`, `func_800A6D54`, `func_800A6FA0`, `func_800A7034` | hand-written | |
 
 ## Second pass
 
-- `func_800A63FC` is C after all (it is off `config/langimg/handwritten.txt`):
+- `CrcTableToScratchpad` is C after all (it is off `config/langimg/handwritten.txt`):
   the 8-byte frame is a local whose address is the stack's (`if (((int)&here
   >> 16) != 0x1800)`), and the copy a `for (i = 255; i != -1; i--)` loop.
 
@@ -120,14 +120,14 @@ each result. What the original showed:
 - work between the `mflo` and the `mfhi` (`mflo $t0; sw $t0, 0($a1); mfhi
   $a0`), which GCC can't schedule into a C division's single insn.
 
-`func_800A5CD0`, `func_800A5F90` and `func_800A6000` match with them, plus
+`TimeSplit`, `IntToStr` and `IntToStrPad` match with them, plus
 the counter declared before the buffer's pointer (`int i = 15; char *p =
 &buf[15];`, their registers), the `-1` test as `if (ms != (u32)-1) { ...
-return 1; } return 0;` (the `return 0` laid out first) and `func_800A6000`'s
+return 1; } return 0;` (the `return 0` laid out first) and `IntToStrPad`'s
 width clamped with `if (width > i) width = i;` (the original compares with
 the counter's register, 31 at that point).
 
-`func_800A6168` (`vsprintf`) is one instruction off now, from 104: with
+`StrFormatV` (`vsprintf`) is one instruction off now, from 104: with
 `DIV74` the divisor goes to `$s0` as in the original, the conversions as a
 `switch` hoist the six character constants in the original's order (`'s'`
 before `'-'`), and `pad = ' '` before the `'%'` test. Left: the `"0"` flag's
@@ -138,7 +138,7 @@ slot; GCC fills it from the `else` (`skip = 0`) and drops the jump. A
 
 ## Group 5, wave 2
 
-`func_800A6168` (`vsprintf`) matches. The `"0"` flag is `skip = 1; if (*fmt
+`StrFormatV` (`vsprintf`) matches. The `"0"` flag is `skip = 1; if (*fmt
 == '0') pad = '0'; else skip = 0;`: the test's delay slot then takes `skip =
 1` and a `j` with `pad = '0'` in its slot jumps over the `else`, as in the
 original. That change moved the digits' reverse copy, whose store came after
@@ -147,7 +147,7 @@ after the store, not `*d++ = *p--`) it's the original's again.
 
 ## Group 5, wave 4j
 
-`func_800A68BC` (the cheat-code sequences) matched, from 94 of 100 off:
+`KeySeqFeed` (the cheat-code sequences) matched, from 94 of 100 off:
 the entries indexed (`s[i].m_00`, not `s->m_00` with `s++` in the loop),
 so the loop pass keeps a pointer to each field as the original (13 off);
 `r = -1` declared before `best = 0` (11); and the advanced step `s[i].m_00

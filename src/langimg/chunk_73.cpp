@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/strutil.h"
 
 // A card file's title (0x40 bytes of Shift-JIS)
 union Title73 {
@@ -60,10 +61,9 @@ int func_800A44B4(int n);
 int func_800A44F8(int n);
 void func_800A45B4(int n);
 void func_800A4608(int v);
-void func_800A2304(u8 *d, u32 c, int n);
 int func_800A2380(int ch);
 int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags);
-int func_800A5DA4(const char *fmt, ...);
+int printf(const char *fmt, ...);
 int open(char *name, int mode);
 int close(int fd);
 int func_800A32A0(int n, char *name, char *title, u8 *hdr, int size, int flags);
@@ -116,8 +116,8 @@ int func_800A32A0(int n, char *name, char *title, u8 *hdr, int size, int flags) 
         }
         t = (s8 *)text;
         q = hdr + 4;
-        func_800A2304(q, 0, 0x40);
-        func_800A2304(hdr + 0x44, 0, 0x1C);
+        MemFill(q, 0, 0x40);
+        MemFill(hdr + 0x44, 0, 0x1C);
         blocks = (size + 0x1FFF) / 0x2000;
         hdr[0] = 'S';
         hdr[1] = 'C';
@@ -138,7 +138,7 @@ int func_800A32A0(int n, char *name, char *title, u8 *hdr, int size, int flags) 
         if (!(flags & 0x20)) {
             int fd;
 
-            func_800A5DA4(D_800B7BA8, path, (s8)hdr[3]);
+            printf(D_800B7BA8, path, (s8)hdr[3]);
             fd = open(path, ((s8)hdr[3] << 16) | 0x200);
             if (fd == -1) {
                 return 8;
@@ -719,28 +719,28 @@ int func_800A4614(int n, int *out) {
         func_800A26A0();
         func_800A2A40();
         D_800D6098[0][n].m_08 = format(D_800D6098[0][n].m_1C);
-        func_800A5DA4(D_800B7BFC_r, D_800D60C8[0], D_800D6098[0][n].m_08);
+        printf(D_800B7BFC_r, D_800D60C8[0], D_800D6098[0][n].m_08);
         if (D_800D60C8[0] != 0x24 && D_800D60C8[0] != 0x48 && !D_800D60C0[0]) {
             memset(&D_800D6098[0][n].m_3C[16], 0, 0x2000);
             D_800D6098[0][n].m_08 = 1;
             D_800D6098[0][n].m_04 = 4;
             D_800D6098[0][n].m_00 = 0x12;
         } else {
-            func_800A5DA4("Format pOK\n");
+            printf("Format pOK\n");
             D_800D6098[0][n].m_08 = D_800D60C0[0];
             switch (D_800D6098[0][n].m_08) {
             case 2:
             case 3:
                 D_800D6098[0][n].m_04 = 2;
                 D_800D6098[0][n].m_00 = 0x12;
-                func_800A5DA4("Format No card\n");
+                printf("Format No card\n");
                 break;
             case 0:
                 func_800A2A40();
                 if (!_card_read(D_800BC89C[n], 0, (u8 *)&D_800D6098[0][n].m_3C[16])) {
                     D_800D6098[0][n].m_04 = 4;
                     D_800D6098[0][n].m_00 = 0x12;
-                    func_800A5DA4("Format Error\n");
+                    printf("Format Error\n");
                 } else {
                     D_800D6098[0][n].m_04 = 0;
                     D_800D6098[0][n].m_00 = 0xF;
@@ -814,7 +814,7 @@ int func_800A4614(int n, int *out) {
                 break;
             case 1:
                 r = 4;
-                func_800A5DA4("ERROR:[%d,%d](%d)\n", D_800D6070[0], _card_chan(), D_800BC930[0]);
+                printf("ERROR:[%d,%d](%d)\n", D_800D6070[0], _card_chan(), D_800BC930[0]);
                 D_800BC930[0] = 0;
                 break;
             case 2:

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/strutil.h"
 
 // An entry of a list: its kind, its owner, the next, a name and values
 struct Item19 {
@@ -229,7 +230,6 @@ void func_80037E70(Menu19 *n, Ctx19 *x, Ref19 *r, int a);
 int func_8003899C(Tab19 *t, int flag);
 void func_800386B4(Bar19 *m, Game19 *g, int mode);
 void func_80038828(Bar19 *m, Game19 *g, int mode);
-int func_800A60AC(const char *a, const char *b); // strcmp
 void func_80038F44(Tab19 *t, void *g);
 void func_8003907C(Tab19 *t, Game19 *g);
 int func_80037C80(Menu19 *m);
@@ -761,7 +761,7 @@ static inline void Find19(Fns19 *t, const char *name, Fn19 **f) {
     int j;
 
     for (j = 0; j < t->m_0C; j++) {
-        if (!func_800A60AC(t->m_08[j].m_00, name)) {
+        if (!stricmp(t->m_08[j].m_00, name)) {
             *f = &t->m_08[j];
             break;
         }

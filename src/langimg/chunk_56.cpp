@@ -2,6 +2,7 @@
 #include "langimg/frame.h"
 #include "gte.h"
 #include "langimg/vecmath.h"
+#include "langimg/strutil.h"
 
 /* Tables, a character grid, a list's lookups (docs/matching/issue-57-langimg-chunk56.md) */
 
@@ -85,13 +86,11 @@ struct Race56 {
 
 extern int D_800CC030[];
 extern int D_800CBD58, D_800CBD5C, D_800CBD60, D_800CBD64;
-extern int D_800D49A8;
 extern Snd56 *D_800C89F4;
 extern int *D_800C89F8;
 void *memset(void *d, int c, int n);
 void __builtin_delete(void *p);
 void __builtin_vec_delete(void *p);
-char *func_800A5DBC(char *d, int ms, int flags);
 
 int func_80081270(List56 *l, int key);
 int func_800812C4(List56 *l);
@@ -224,9 +223,6 @@ extern int D_800D5F38;
 extern int D_800D5F40;
 extern int D_800C8AC4; // the modes' limits (built with la)
 extern Str4 D_800C8B0C[];
-char *func_800A5F90(char *d, int v);
-char *func_800A6000(char *d, int v, int width, int pad);
-int func_800A6850(int x);
 int func_80063A5C(void *p);
 void func_800816F8(Obj56 *o, int a, int b);
 void func_80081628(Obj56 *o);
@@ -250,7 +246,6 @@ extern short D_800C8AB8[]; // a 5-byte string (unsized: not taken for small data
 extern int D_800C88FC;
 extern u8 D_800C8B10[], D_800C8B1C[], D_800C8B28[], D_800C8B34[];
 void func_8007C428(void *a, Draw56 *d, int b);
-char *func_800A5ED0(char *d, int ms, int flags);
 void func_80082A8C(Grid56 *g, Race56 *r);
 void func_80082E74(Grid56 *g, int k, Item56 *it, Race56 *r, int f);
 void func_8008259C(Draw56 *d, int i);
@@ -1028,7 +1023,7 @@ void func_8008264C(void) {
 }
 
 void func_8008267C(int i) {
-    D_800D49A8 = i;
+    gSpeedUnits = i;
     D_800C89F4->m_F8 = *(int *)((u8 *)D_800C89F8 + (i << 2) + 8);
     D_800C89F4->m_FC = *(int *)((u8 *)D_800C89F8 + (i << 2) + 8);
 }
@@ -1142,7 +1137,7 @@ void func_80082904(Grid56 *g, Race56 *r) {
     if (r->m_378->m_1E3C) {
         func_80082B14((char *)g, r);
     }
-    func_8008267C(D_800D49A8);
+    func_8008267C(gSpeedUnits);
 }
 
 /* How many bikes are in (a flag's bit 6), and the mode's marker. */
@@ -1173,7 +1168,7 @@ void func_80082B14(char *p, Race56 *r) {
     int t = r->m_378->m_1E3C->m_40;
 
     if (t != -1) {
-        func_800A5DBC(p + 0xC8, t, 0);
+        TimeToStr(p + 0xC8, t, 0);
     } else {
         p[0xC8] = 0;
     }
@@ -1187,7 +1182,7 @@ int func_80082B64(Grid56 *g, Who56 *w) {
 
     if (*(int *)((u8 *)&D_800C8AC4 + (D_800D5F38 << 2)) < sp) {
         r = 1;
-        *func_800A5F90(g->m_98[k], func_800A6850(sp)) = 0;
+        *IntToStr(g->m_98[k], SpeedInUnits(sp)) = 0;
     }
     return r;
 }
@@ -1209,7 +1204,7 @@ void func_80082BEC(Grid56 *g, int row, Run56 *run, int k, int f) {
         char *c = (char *)g + row * 16;
 
         if (run->m_54[f][0] != -1) {
-            func_800A5DBC(c, run->m_54[f][0], 0);
+            TimeToStr(c, run->m_54[f][0], 0);
         }
     } else {
         if (run->m_10->m_4D8 && k == -1) {
@@ -1237,7 +1232,7 @@ void func_80082BEC(Grid56 *g, int row, Run56 *run, int k, int f) {
             }
             if (v != -1) {
                 if (v != 0) {
-                    func_800A5DBC(c + 4, v, 0);
+                    TimeToStr(c + 4, v, 0);
                     {
                         int w;
 
@@ -1280,12 +1275,12 @@ void func_80082DE4(Grid56 *g, int row, Who56 *w, int mode) {
     int v = 0;
 
     if ((u32)(mode - 1) < 2) {
-        int t = func_800A6850(func_80063A5C(w->m_30));
+        int t = SpeedInUnits(func_80063A5C(w->m_30));
 
         v = (t ^ (t >> 31)) - (t >> 31);
     }
     if (v < 1000) {
-        func_800A5F90(q, v);
+        IntToStr(q, v);
     } else {
         *(Str4 *)q = D_800C8B0C[0];
     }
@@ -1322,9 +1317,9 @@ void func_80082F1C(Grid56 *g, int row, int v, int max) {
     char *q = g->m_80[row];
 
     if (D_800D5F40 == 0) {
-        func_800A5F90(q, v);
+        IntToStr(q, v);
     } else if (D_800D5F40 == 2) {
-        func_800A6000(q + 2, v, 2, ' ');
+        IntToStrPad(q + 2, v, 2, ' ');
     } else {
         q[1] = 0;
         if (v >= 0) {
@@ -1355,7 +1350,7 @@ void func_80082FA8(Grid56 *g, Run56 *run) {
     b[0xBA] = 0x20;
     if (t <= 9999998) {
         if (t >= 0) {
-            func_800A5ED0(b + 0xBF, t, 2);
+            TimeToStrMinSec(b + 0xBF, t, 2);
             if (t < 5000) {
                 c = 0xFF;
             } else if (t < 15000) {

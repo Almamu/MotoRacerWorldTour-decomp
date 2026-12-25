@@ -8,6 +8,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/strutil.h"
 
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
@@ -143,8 +144,6 @@ void *func_800A06AC(char *name, int a, int *size);
 void func_800AC0B0(void *a, void *b);
 void *func_800B5730(void *p, int size);
 int func_80096290(char *name);
-char *func_800A6344(char *s);
-int func_800A60AC(char *a, char *b);
 Vector3 *ApplyRotMatrixLV(Vector3 *a, Vector3 *b);
 
 void func_80096ACC(Bits66 *b, int n, u32 v);
@@ -463,11 +462,10 @@ int func_800955C4(List66 *l, char *name) {
 
     strncpy(buf, name, 256);
     buf[256] = 0;
-    func_800A6344(buf);
+    strupr(buf);
     if (l->m_items) {
         for (i = 0; r == -1 && i < l->m_count; i++) {
-            if (l->m_items[i] && l->m_items[i]->m_name &&
-                !func_800A60AC(buf, l->m_items[i]->m_name)) {
+            if (l->m_items[i] && l->m_items[i]->m_name && !stricmp(buf, l->m_items[i]->m_name)) {
                 r = i;
             }
         }

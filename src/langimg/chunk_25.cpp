@@ -1,6 +1,7 @@
 #include "common.h"
 #include "stdarg.h"
 #include "langimg/display.h"
+#include "langimg/strutil.h"
 
 /* A list of six entries, a class keeping five globals, an array of eight
  * items (docs/matching/issue-26-langimg-chunk25.md) */
@@ -290,7 +291,7 @@ struct Snd25 {
     u8 m_04[8];
 };
 extern int D_800D6100, D_800D60FC;
-extern int D_800D5F6C, D_800D5F38, D_800D5F40, D_800D49A8;
+extern int D_800D5F6C, D_800D5F38, D_800D5F40;
 extern int D_800D5F70; // five ints, declared small
 extern Card25 D_800D4898;
 extern Team25 *D_800C9EE0;
@@ -321,10 +322,6 @@ void func_8004041C(Named25 *o, Def25 *d, const char *name);
 void func_8004047C(Named25 *o, Def25 *d, const char *name);
 void func_8003A760(Def25 *d, Entry25 *e, int id);
 s8 *func_8005C424(Owner25 *w, int x);
-int func_800A5CD0(u32 ms, int *m, int *sec, int *cs);
-int func_800A5DBC(char *buf, int t, int f);
-char *func_800A5F90(char *buf, int n);
-void func_800A6344(char *s);
 void func_8004316C(Named25 *o, Run25 *r);
 }
 
@@ -394,7 +391,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
 
         e->m_04f.m_flags &= ~2;
         f = 0;
-        if (~r->m_1DF8 && func_800A5CD0(r->m_1DF8, &mn, &sec, &cs)) {
+        if (~r->m_1DF8 && TimeSplit(r->m_1DF8, &mn, &sec, &cs)) {
             s8 *t = func_8005C424(o->m_138, 0x2E);
 
             if (t && *t) {
@@ -420,7 +417,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
                 s8 *t = func_8005C424(o->m_138, 0x4C);
 
                 if (t && *t) {
-                    char *p = func_800A5F90(&D_800D4798, n);
+                    char *p = IntToStr(&D_800D4798, n);
 
                     *p = ' ';
                     do {
@@ -475,7 +472,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
         func_80040178(o, d, D_800C524C, D_800C5114, laps);
         func_80040178(o, d, D_800C5258, D_800C5114, r->m_04);
         func_80040178(o, d, D_800C5264, r->m_10->m_574);
-        func_800A6344(&D_800D4798);
+        strupr(&D_800D4798);
         for (i = 0; i < 5; i++) {
             int k = last;
             Bike25 *b = Bike25At(r, i);
@@ -520,7 +517,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
                         dt = sum;
                         first = dt;
                     }
-                    if (func_800A5CD0(dt, &mn, &sec, &cs)) {
+                    if (TimeSplit(dt, &mn, &sec, &cs)) {
                         func_800401FC(o, d, e4[i], D_800C5044, mn, sec, cs);
                         e4[i]->m_04f.m_flags |= 2;
                     }
@@ -575,7 +572,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
         t->m_0C[0] = p->m_03 + '1';
         t->m_0C[1] = 0;
         e = func_80017E10(d->m_38, D_800C52FC, -1);
-        func_800A5CD0(p->m_08 - p->m_04, &mn, &sec, &cs);
+        TimeSplit(p->m_08 - p->m_04, &mn, &sec, &cs);
         if (mn > 0) {
             func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
         } else {
@@ -603,7 +600,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
                         best = t;
                     }
                 }
-                if (best && func_800A5CD0(best, &mn, &sec, &cs)) {
+                if (best && TimeSplit(best, &mn, &sec, &cs)) {
                     s8 *t = func_8005C424(o->m_138, 0x2E);
 
                     if (t && *t) {
@@ -656,7 +653,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
         if (~r->m_1DF8 && D_800D5F38 != 13) {
             s8 *t = func_8005C424(o->m_138, 0x2E);
 
-            func_800A5DBC(&D_800D4798, r->m_1DF8, 0);
+            TimeToStr(&D_800D4798, r->m_1DF8, 0);
             if (t && *t) {
                 func_800401FC(o, d, e, D_800C5374, t, &D_800D4798);
             } else {
@@ -679,7 +676,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
             }
 
             if (t && *t) {
-                char *p = func_800A5F90(&D_800D4798, r->m_04);
+                char *p = IntToStr(&D_800D4798, r->m_04);
 
                 *p = ' ';
                 strcpy(p + 1, (char *)t);
@@ -688,16 +685,16 @@ void func_8004316C(Named25 *o, Run25 *r) {
             }
             func_800401FC(o, d, e, &D_800D4798);
         }
-        if (D_800D49A8) {
+        if (gSpeedUnits) {
             func_80040178(o, d, D_800C5394, r->m_10->m_57C);
         } else {
             func_80040178(o, d, D_800C5394, r->m_10->m_580);
         }
         strcpy(&D_800D4798, r->m_10->m_578);
-        func_800A6344(&D_800D4798);
+        strupr(&D_800D4798);
         func_80040178(o, d, D_800C534C, D_800C53A0, &D_800D4798);
         strcpy(&D_800D4798, r->m_10->m_574);
-        func_800A6344(&D_800D4798);
+        strupr(&D_800D4798);
         func_80040178(o, d, D_800C53A8, &D_800D4798);
     } else if (!strcmp(d->m_00, D_800C53B4)) {
         int i = o->m_148;
@@ -728,7 +725,7 @@ void func_8004316C(Named25 *o, Run25 *r) {
         D_800D4798 = 0;
         buf6 = &D_800D4798;
         if (best != (u32)-1) {
-            func_800A5DBC(buf6, best, 0);
+            TimeToStr(buf6, best, 0);
             func_80040178(o, d, D_800C51DC, buf6)->m_04f.m_flags |= 2;
         } else {
             func_8004047C(o, d, D_800C51DC);

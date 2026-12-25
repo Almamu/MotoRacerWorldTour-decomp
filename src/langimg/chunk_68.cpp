@@ -5,6 +5,7 @@
 #include "langimg/camera.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/strutil.h"
 
 /* The vectors' operators (docs/matching/issue-69-langimg-chunk68.md) */
 
@@ -143,7 +144,6 @@ struct Key68 {
 };
 
 void func_8009A0B0(Hud68 *s, Menu68 *m);
-int func_800A60AC(const char *a, const char *b);
 int func_800B031C(int i, int c);
 int func_800B0264(int i);
 int sprintf(char *buf, const char *fmt, ...);
@@ -745,7 +745,7 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
     u32 k;
     int found;
 
-    if (func_800A60AC(h->m_00, D_800C92B0)) {
+    if (stricmp(h->m_00, D_800C92B0)) {
         return;
     }
     col = m->m_A98->m_124;

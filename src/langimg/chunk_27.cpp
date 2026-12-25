@@ -491,7 +491,7 @@ void func_800481E0(Obj27 *o) {
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     if (o->m_B8) {
-        func_800A5DA4(D_800C5BB8);
+        printf(D_800C5BB8);
         func_800A6650(D_800C5BC8);
         func_8004BA04(1);
         o->m_B8 = 0;
@@ -628,7 +628,7 @@ int func_80048824(Obj27 *o) {
                 r = 1;
                 v = func_800B5A1C();
                 a = v - 0x8000;
-                func_800A5DA4(D_800C5BDC, v);
+                printf(D_800C5BDC, v);
                 VCALLD1(p, 12, (a / 2) & ~3);
             }
         }

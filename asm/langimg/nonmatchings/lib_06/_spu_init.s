@@ -56,7 +56,7 @@ glabel _spu_init
     /* A18C0 800B30B0 0C80043C */  lui        $a0, %hi(D_800B85B4)
     /* A18C4 800B30B4 B4858424 */  addiu      $a0, $a0, %lo(D_800B85B4)
     /* A18C8 800B30B8 0C80053C */  lui        $a1, %hi(D_800B85C4)
-    /* A18CC 800B30BC 6997020C */  jal        func_800A5DA4
+    /* A18CC 800B30BC 6997020C */  jal        printf
     /* A18D0 800B30C0 C485A524 */   addiu     $a1, $a1, %lo(D_800B85C4)
     /* A18D4 800B30C4 3CCC0208 */  j          .L800B30F0
     /* A18D8 800B30C8 21200000 */   addu      $a0, $zero, $zero

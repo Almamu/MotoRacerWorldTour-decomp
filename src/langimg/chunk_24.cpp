@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/strutil.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: more of
  * chunk_23's named objects (docs/matching/issue-25-langimg-chunk24.md). */
@@ -225,15 +226,12 @@ int func_800A0078(char *d, char *s);
 void func_8003CD30(Scene24 *s);
 Def24 *func_8003CBA0(Scene24 *s, const char *name, int dec);
 void func_8006F7D4(void);
-int func_800A60AC(const char *a, const char *b);
 Entry24 *func_800401FC(Named24 *o, Def24 *d, Entry24 *e, const char *s, ...);
 Def24 *func_8003CB24(Scene24 *s, const char *name);
 int func_8003A9F4(Def24 *d, const char *name, int on, int x);
 int func_80044AFC(void *p, int x);
 Entry24 *func_80040234(Named24 *o, Def24 *d, Entry24 *e, int x);
-int func_800A5DBC(char *buf, int t, int f);
 void *memset(void *p, int c, unsigned int n);
-int func_800A5CD0(u32 ms, int *m, int *sec, int *cs);
 char *func_8005C424(Owner24 *w, int x);
 Obj24 *func_8003A86C(Def24 *d, const char *name);
 void func_800402D0(Named24 *o, Def24 *d, const char *name, int x);
@@ -323,7 +321,7 @@ void func_8004185C(Named24 *o, Run24 *r) {
                 sprintf(buf, D_800C5034, i + 1);
                 e = func_80017E10(d->m_38, buf, -1);
                 if (res->m_00) {
-                    if (func_800A5CD0(l->m_id, &mn, &sec, &cs)) {
+                    if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
                         func_800401FC(o, d, e, D_800C5044, mn, sec, cs)->m_04f.m_flags |= 2;
                     } else {
                         func_800401FC(o, d, e, D_800C5054)->m_04f.m_flags |= 2;
@@ -354,7 +352,7 @@ void func_8004185C(Named24 *o, Run24 *r) {
             e = func_80017E10(d->m_38, buf, strlen(buf));
             if (res->m_00 && D_800D5F40 != 2) {
                 e->m_04f.m_flags |= 2;
-                if (func_800A5CD0(l->m_id, &mn, &sec, &cs)) {
+                if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
                     func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
                 } else {
                     func_800401FC(o, d, e, D_800C5054);
@@ -447,7 +445,7 @@ void func_80041F24(Named24 *o, Run24 *r, Def24 *d) {
                 }
             }
             if (r->m_00 != 0x10 && r->m_00 != 4) {
-                if (func_800A5DBC(buf, b->m_04, 0)) {
+                if (TimeToStr(buf, b->m_04, 0)) {
                     func_80040234(o, d, tm, 0x24)->m_04f.m_flags |= 2;
                     func_800401FC(o, d, tn, buf)->m_04f.m_flags |= 2;
                     f[1] = 1;
@@ -459,7 +457,7 @@ void func_80041F24(Named24 *o, Run24 *r, Def24 *d) {
                     ->m_04f.m_flags |= 2;
                 f[2] = 1;
             } else if (r->m_00 == 4) {
-                if (func_800A5DBC(buf, b->m_04, 0)) {
+                if (TimeToStr(buf, b->m_04, 0)) {
                     func_80040234(o, d, bl, 0x24)->m_04f.m_flags |= 2;
                     func_800401FC(o, d, bn, buf)->m_04f.m_flags |= 2;
                     f[2] = 1;
@@ -478,7 +476,7 @@ void func_80041F24(Named24 *o, Run24 *r, Def24 *d) {
                     }
                 }
                 if (best != (u32)-1) {
-                    func_800A5DBC(buf, best, 0);
+                    TimeToStr(buf, best, 0);
                     func_80040234(o, d, bl, 0x2E)->m_04f.m_flags |= 2;
                     func_800401FC(o, d, bn, buf)->m_04f.m_flags |= 2;
                     f[1] = 1;
@@ -564,7 +562,7 @@ void func_800424E0(Named24 *o, Run24 *r, Def24 *d) {
                 if (t != -1) {
                     int mn, sec, cs;
 
-                    func_800A5CD0(t, &mn, &sec, &cs);
+                    TimeSplit(t, &mn, &sec, &cs);
                     func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
                 } else {
                     func_800401FC(o, d, e, D_800C5054);
@@ -719,7 +717,7 @@ void func_80042CF4(Named24 *o, char *name, int idx) {
     } else if (a) {
         a->m_04 |= 2;
     }
-    if (!func_800A60AC(d->m_00, D_800C51A0)) {
+    if (!stricmp(d->m_00, D_800C51A0)) {
         Obj24 *p = func_8003A86C(d, D_800C51B0);
         Obj24 *q = func_8003A86C(d, D_800C51B8);
 

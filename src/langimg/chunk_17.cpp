@@ -3,6 +3,7 @@
 #include "mulshift.h"
 #include "langimg/anim.h"
 #include "langimg/vecmath.h"
+#include "langimg/strutil.h"
 
 // Codegen: func_80034D60 matches only with this declared void (its result
 // unused; vecmath.h's returns m)
@@ -132,7 +133,6 @@ struct Game17 {
 extern Hud17 *D_800C89F4;
 extern Game17 *gRace;
 extern int D_800C4D78;
-extern int D_800D49A8;
 extern int D_800D6100;
 void func_8006139C(void *a, int f);
 int func_8006CA84(int id, int a);
@@ -506,7 +506,7 @@ void func_80033E4C(View17 *v, Rider17 *r) {
             k--;
             func_8006139C(&v->m_19C[i], k >= 0 ? str[k] - '0' : 0);
         }
-        func_8006139C(v->m_1A8, D_800D49A8 == 0);
+        func_8006139C(v->m_1A8, gSpeedUnits == 0);
         me = Racer17At(gRace->m_378, gRace->m_470[0]);
         m = me->m_30;
         func_8006139C(v->m_1A0, m->m_2E4 * 10 / 4097);

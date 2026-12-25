@@ -90,7 +90,7 @@ glabel func_8004316C
     /* 31AC0 800432B0 21800000 */   addu      $s0, $zero, $zero
     /* 31AC4 800432B4 C000A527 */  addiu      $a1, $sp, 0xC0
     /* 31AC8 800432B8 C400A627 */  addiu      $a2, $sp, 0xC4
-    /* 31ACC 800432BC 3497020C */  jal        func_800A5CD0
+    /* 31ACC 800432BC 3497020C */  jal        TimeSplit
     /* 31AD0 800432C0 C800A727 */   addiu     $a3, $sp, 0xC8
     /* 31AD4 800432C4 1E004010 */  beqz       $v0, .L80043340
     /* 31AD8 800432C8 00000000 */   nop
@@ -195,7 +195,7 @@ glabel func_8004316C
     /* 31C54 80043444 00000000 */   nop
     /* 31C58 80043448 0D80043C */  lui        $a0, %hi(D_800D4798)
     /* 31C5C 8004344C 98478424 */  addiu      $a0, $a0, %lo(D_800D4798)
-    /* 31C60 80043450 E497020C */  jal        func_800A5F90
+    /* 31C60 80043450 E497020C */  jal        IntToStr
     /* 31C64 80043454 21284002 */   addu      $a1, $s2, $zero
     /* 31C68 80043458 20000324 */  addiu      $v1, $zero, 0x20
     /* 31C6C 8004345C 000043A0 */  sb         $v1, 0x0($v0)
@@ -369,7 +369,7 @@ glabel func_8004316C
     /* 31EF0 800436E0 6452C624 */   addiu     $a2, $a2, %lo(D_800C5264)
     /* 31EF4 800436E4 0D80043C */  lui        $a0, %hi(D_800D4798)
     /* 31EF8 800436E8 98478424 */  addiu      $a0, $a0, %lo(D_800D4798)
-    /* 31EFC 800436EC D198020C */  jal        func_800A6344
+    /* 31EFC 800436EC D198020C */  jal        strupr
     /* 31F00 800436F0 00000000 */   nop
     /* 31F04 800436F4 01000D24 */  addiu      $t5, $zero, 0x1
     /* 31F08 800436F8 FFFF0C24 */  addiu      $t4, $zero, -0x1
@@ -521,7 +521,7 @@ glabel func_8004316C
   .L80043914:
     /* 32124 80043914 CC00A527 */  addiu      $a1, $sp, 0xCC
     /* 32128 80043918 D000A627 */  addiu      $a2, $sp, 0xD0
-    /* 3212C 8004391C 3497020C */  jal        func_800A5CD0
+    /* 3212C 8004391C 3497020C */  jal        TimeSplit
     /* 32130 80043920 D400A727 */   addiu     $a3, $sp, 0xD4
     /* 32134 80043924 25004010 */  beqz       $v0, .L800439BC
     /* 32138 80043928 2120E002 */   addu      $a0, $s7, $zero
@@ -802,7 +802,7 @@ glabel func_8004316C
     /* 32550 80043D40 0800C38E */  lw         $v1, 0x8($s6)
     /* 32554 80043D44 0400C48E */  lw         $a0, 0x4($s6)
     /* 32558 80043D48 E000A727 */  addiu      $a3, $sp, 0xE0
-    /* 3255C 80043D4C 3497020C */  jal        func_800A5CD0
+    /* 3255C 80043D4C 3497020C */  jal        TimeSplit
     /* 32560 80043D50 23206400 */   subu      $a0, $v1, $a0
     /* 32564 80043D54 D800A88F */  lw         $t0, 0xD8($sp)
     /* 32568 80043D58 00000000 */  nop
@@ -909,7 +909,7 @@ glabel func_8004316C
     /* 326E0 80043ED0 2120C000 */   addu      $a0, $a2, $zero
     /* 326E4 80043ED4 E400A527 */  addiu      $a1, $sp, 0xE4
     /* 326E8 80043ED8 E800A627 */  addiu      $a2, $sp, 0xE8
-    /* 326EC 80043EDC 3497020C */  jal        func_800A5CD0
+    /* 326EC 80043EDC 3497020C */  jal        TimeSplit
     /* 326F0 80043EE0 EC00A727 */   addiu     $a3, $sp, 0xEC
     /* 326F4 80043EE4 1E004010 */  beqz       $v0, .L80043F60
     /* 326F8 80043EE8 2120E002 */   addu      $a0, $s7, $zero
@@ -1170,7 +1170,7 @@ glabel func_8004316C
     /* 32AC4 800442B4 4401AE8F */  lw         $t6, 0x144($sp)
     /* 32AC8 800442B8 21300000 */  addu       $a2, $zero, $zero
     /* 32ACC 800442BC F81DC58D */  lw         $a1, 0x1DF8($t6)
-    /* 32AD0 800442C0 6F97020C */  jal        func_800A5DBC
+    /* 32AD0 800442C0 6F97020C */  jal        TimeToStr
     /* 32AD4 800442C4 21804000 */   addu      $s0, $v0, $zero
     /* 32AD8 800442C8 0E000012 */  beqz       $s0, .L80044304
     /* 32ADC 800442CC 00000000 */   nop
@@ -1261,7 +1261,7 @@ glabel func_8004316C
     /* 32C0C 800443FC 4401AE8F */  lw         $t6, 0x144($sp)
     /* 32C10 80044400 00000000 */  nop
     /* 32C14 80044404 0400C58D */  lw         $a1, 0x4($t6)
-    /* 32C18 80044408 E497020C */  jal        func_800A5F90
+    /* 32C18 80044408 E497020C */  jal        IntToStr
     /* 32C1C 8004440C 21204002 */   addu      $a0, $s2, $zero
     /* 32C20 80044410 01004424 */  addiu      $a0, $v0, 0x1
     /* 32C24 80044414 21280002 */  addu       $a1, $s0, $zero
@@ -1280,8 +1280,8 @@ glabel func_8004316C
     /* 32C50 80044440 7F00010C */  jal        func_800401FC
     /* 32C54 80044444 21302002 */   addu      $a2, $s1, $zero
   .L80044448:
-    /* 32C58 80044448 0D80023C */  lui        $v0, %hi(D_800D49A8)
-    /* 32C5C 8004444C A849428C */  lw         $v0, %lo(D_800D49A8)($v0)
+    /* 32C58 80044448 0D80023C */  lui        $v0, %hi(gSpeedUnits)
+    /* 32C5C 8004444C A849428C */  lw         $v0, %lo(gSpeedUnits)($v0)
     /* 32C60 80044450 00000000 */  nop
     /* 32C64 80044454 08004010 */  beqz       $v0, .L80044478
     /* 32C68 80044458 2120E002 */   addu      $a0, $s7, $zero
@@ -1312,7 +1312,7 @@ glabel func_8004316C
     /* 32CC4 800444B4 00000000 */   nop
     /* 32CC8 800444B8 0D80043C */  lui        $a0, %hi(D_800D4798)
     /* 32CCC 800444BC 98478424 */  addiu      $a0, $a0, %lo(D_800D4798)
-    /* 32CD0 800444C0 D198020C */  jal        func_800A6344
+    /* 32CD0 800444C0 D198020C */  jal        strupr
     /* 32CD4 800444C4 00000000 */   nop
     /* 32CD8 800444C8 2120E002 */  addu       $a0, $s7, $zero
     /* 32CDC 800444CC 21286002 */  addu       $a1, $s3, $zero
@@ -1329,7 +1329,7 @@ glabel func_8004316C
     /* 32D08 800444F8 7405658C */  lw         $a1, 0x574($v1)
     /* 32D0C 800444FC 1AD9020C */  jal        strcpy
     /* 32D10 80044500 21204002 */   addu      $a0, $s2, $zero
-    /* 32D14 80044504 D198020C */  jal        func_800A6344
+    /* 32D14 80044504 D198020C */  jal        strupr
     /* 32D18 80044508 21204002 */   addu      $a0, $s2, $zero
     /* 32D1C 8004450C 2120E002 */  addu       $a0, $s7, $zero
     /* 32D20 80044510 21286002 */  addu       $a1, $s3, $zero
@@ -1434,7 +1434,7 @@ glabel func_8004316C
     /* 32E88 80044678 FFFF0224 */  addiu      $v0, $zero, -0x1
     /* 32E8C 8004467C 1100A210 */  beq        $a1, $v0, .L800446C4
     /* 32E90 80044680 21200002 */   addu      $a0, $s0, $zero
-    /* 32E94 80044684 6F97020C */  jal        func_800A5DBC
+    /* 32E94 80044684 6F97020C */  jal        TimeToStr
     /* 32E98 80044688 21300000 */   addu      $a2, $zero, $zero
     /* 32E9C 8004468C 2120E002 */  addu       $a0, $s7, $zero
     /* 32EA0 80044690 21286002 */  addu       $a1, $s3, $zero

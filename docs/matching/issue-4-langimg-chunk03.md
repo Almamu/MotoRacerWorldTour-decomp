@@ -44,7 +44,7 @@ chunk_02's write-up called this code C. It isn't: `func_800178DC`
 allocates with `new[]` and `delete[]`, the subclasses call `Cobjet`'s
 constructor and destructor, and `func_80017E64` calls `CName::Equals`
 with three arguments. `Equals` matched with one in chunk_02a because it
-passes `$a2` and `$a3` on untouched; its callee, `func_800A6100`, is a
+passes `$a2` and `$a3` on untouched; its callee, `strnicmp`, is a
 case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 `(const char *, int n, int)`, renamed `Equals__5CNamePCcii`.
 

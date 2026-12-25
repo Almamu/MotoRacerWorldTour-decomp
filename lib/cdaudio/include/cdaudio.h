@@ -37,7 +37,7 @@ extern CdlLOC D_800CC4F8[];     /* the tracks' positions */
 int func_80096508(void);
 int CD_sync(int mode, u8 *result); /* libcd's */
 void func_80014CB8(void);
-int func_800A5DA4(const char *fmt, ...); /* printf */
+int printf(const char *fmt, ...); /* printf */
 
 int func_800151F0(void);
 void func_80015200(int x);

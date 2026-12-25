@@ -56,7 +56,7 @@ chunk_08.
   numbers stay in `$t1`-`$t3` and `$fp` across the loop as the original's
   (the `$t` ones saved around the call). It matched with the four running
   values set to 0 in the original's order (the previous speed first) and
-  the units flag `D_800D49A8` read once per sample right after the call,
+  the units flag `gSpeedUnits` read once per sample right after the call,
   into a local both conversions use.
 
 ## Fifth pass

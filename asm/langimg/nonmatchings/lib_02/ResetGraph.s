@@ -50,7 +50,7 @@ glabel ResetGraph
     /* 9A438 800ABC28 0C80053C */  lui        $a1, %hi(D_800BF1F8)
     /* 9A43C 800ABC2C F8F1A524 */  addiu      $a1, $a1, %lo(D_800BF1F8)
     /* 9A440 800ABC30 0C80063C */  lui        $a2, %hi(D_800BF240)
-    /* 9A444 800ABC34 6997020C */  jal        func_800A5DA4
+    /* 9A444 800ABC34 6997020C */  jal        printf
     /* 9A448 800ABC38 40F2C624 */   addiu     $a2, $a2, %lo(D_800BF240)
   .L800ABC3C:
     /* 9A44C 800ABC3C 0C80103C */  lui        $s0, %hi(D_800BF240)

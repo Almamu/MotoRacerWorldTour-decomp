@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/display.h"
+#include "langimg/strutil.h"
 
 /* The memory cards, from func_800A2490 on: chunk_72 is cut on both sides of
  * func_800A2380 (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */
@@ -145,7 +146,6 @@ void func_800A29E0(void);
 void func_800A2A40(void);
 int func_800A1C10(int a);
 void func_800A1B54(void);
-void func_800A2304(u8 *d, u32 c, int n);
 CdlFILE *func_800A1C74(CdlFILE *fp, char *name);
 extern int D_800D4790[];
 void func_800A0C58(void *p);
@@ -163,7 +163,7 @@ void func_800A13C0(Card72 *c);
 void *func_800A2234(Pack72 *h, char *name, void *buf, int *out);
 int DisableEvent(int ev);
 int CloseEvent(int ev);
-int func_800A5DA4(const char *fmt, ...);
+int printf(const char *fmt, ...);
 // A range of characters with glyphs: its first glyph, its first character
 struct Range72 {
     u16 m_glyph;
@@ -171,9 +171,6 @@ struct Range72 {
 };
 extern Range72 D_800BC8BC[];
 extern u16 D_800BC8C8[]; // the punctuation's glyphs
-void func_800A63FC(void);
-u32 func_800A645C(void *p, int n, int a);
-void func_800A6448(void);
 void *func_800A1CF8(int mode, CdlLOC *loc, int size, void *buf);
 void *malloc(unsigned int n);
 // A work buffer (chunk_58's Buf58)
@@ -472,7 +469,7 @@ int func_800A2AC0(int n, char *name, int *buf, int size, int flags) {
             r = 2;
             break;
         case 0: {
-            sum = func_800A645C(D_800D601C[0], 0x7FC, D_800D60B4[0]);
+            sum = Crc32(D_800D601C[0], 0x7FC, D_800D60B4[0]);
 
             if (sum != *(u32 *)(D_800D601C[0] + 0x7FC)) {
                 r = 0x11;
@@ -585,7 +582,7 @@ int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags) {
                 read(D_800D6024[0], D_800D6098[0][n].m_26BC, 0x800);
                 D_800D6034[0] = 1;
             } else {
-                sum = func_800A645C(D_800D6098[0][n].m_26BC, 0x7FC, D_800D60B4[0]);
+                sum = Crc32(D_800D6098[0][n].m_26BC, 0x7FC, D_800D60B4[0]);
                 if (sum != D_800D6098[0][n].m_2EB8) {
                     r = 0x11;
                 retry:
@@ -604,7 +601,7 @@ int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags) {
                     D_800D6028[0] += 0x800;
                 next:
                     D_800D6030[0] = 4;
-                    sum = func_800A645C(D_800D603C[0], 0x7FC, D_800D60B4[0]);
+                    sum = Crc32(D_800D603C[0], 0x7FC, D_800D60B4[0]);
                 rewrite: {
                     u32 *d = D_800D6098[0][n].m_26BC;
                     u32 *s = (u32 *)D_800D603C[0];

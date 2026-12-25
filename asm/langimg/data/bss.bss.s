@@ -1324,9 +1324,9 @@ nonmatching D_800D49A4, 0x4
 dlabel D_800D49A4
     /* 800D49A4 */ .space 0x04
 
-nonmatching D_800D49A8, 0x40
+nonmatching gSpeedUnits, 0x40
 
-dlabel D_800D49A8
+dlabel gSpeedUnits
     /* 800D49A8 */ .space 0x40
 
 nonmatching D_800D49E8, 0x4

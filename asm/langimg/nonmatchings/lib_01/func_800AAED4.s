@@ -46,7 +46,7 @@ glabel func_800AAED4
     /* 99720 800AAF10 00000000 */  nop
     /* 99724 800AAF14 00004594 */  lhu        $a1, 0x0($v0)
     /* 99728 800AAF18 0C80043C */  lui        $a0, %hi(D_800B8268)
-    /* 9972C 800AAF1C 6997020C */  jal        func_800A5DA4
+    /* 9972C 800AAF1C 6997020C */  jal        printf
     /* 99730 800AAF20 68828424 */   addiu     $a0, $a0, %lo(D_800B8268)
     /* 99734 800AAF24 D4D6020C */  jal        ReturnFromException
     /* 99738 800AAF28 00000000 */   nop
@@ -129,7 +129,7 @@ glabel func_800AAED4
     /* 99854 800AB044 84828424 */  addiu      $a0, $a0, %lo(D_800B8284)
     /* 99858 800AB048 0000A594 */  lhu        $a1, 0x0($a1)
     /* 9985C 800AB04C 0000C694 */  lhu        $a2, 0x0($a2)
-    /* 99860 800AB050 6997020C */  jal        func_800A5DA4
+    /* 99860 800AB050 6997020C */  jal        printf
     /* 99864 800AB054 00000000 */   nop
     /* 99868 800AB058 0C80023C */  lui        $v0, %hi(D_800BE5D4)
     /* 9986C 800AB05C D4E5428C */  lw         $v0, %lo(D_800BE5D4)($v0)

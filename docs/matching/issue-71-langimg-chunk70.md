@@ -72,7 +72,7 @@ own register; that part isn't solved.
 ## Group C large functions
 
 - `func_8009EAEC` (the memory card task: its state at 0 stepped by the
-  card's last result at 8, with debug `printf`s through `func_800A5DA4`)
+  card's last result at 8, with debug `printf`s through `printf`)
   matches. Two things mattered beyond the two switches' shape:
   - the callees declared as their definitions are: `printf` and chunk_73's
     `func_800A4384`, `func_800A442C` and `func_800A444C` return `int`.

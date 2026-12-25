@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/display.h"
+#include "langimg/strutil.h"
 
 /* The memory cards (docs/matching/issue-73-langimg-chunk72.md) */
 
@@ -144,7 +145,6 @@ void func_800A29E0(void);
 void func_800A2A40(void);
 int func_800A1C10(int a);
 void func_800A1B54(void);
-void func_800A2304(u8 *d, u32 c, int n);
 CdlFILE *func_800A1C74(CdlFILE *fp, char *name);
 extern int D_800D4790[];
 void func_800A0C58(void *p);
@@ -162,7 +162,7 @@ void func_800A13C0(Card72 *c);
 void *func_800A2234(Pack72 *h, char *name, void *buf, int *out);
 int DisableEvent(int ev);
 int CloseEvent(int ev);
-int func_800A5DA4(const char *fmt, ...);
+int printf(const char *fmt, ...);
 // A range of characters with glyphs: its first glyph, its first character
 struct Range72 {
     u16 m_glyph;
@@ -170,9 +170,6 @@ struct Range72 {
 };
 extern Range72 D_800BC8BC[];
 extern u16 D_800BC8C8[]; // the punctuation's glyphs
-void func_800A63FC(void);
-u32 func_800A645C(void *p, int n, int a);
-void func_800A6448(void);
 void *func_800A1CF8(int mode, CdlLOC *loc, int size, void *buf);
 void *malloc(unsigned int n);
 // A work buffer (chunk_58's Buf58)
@@ -753,8 +750,8 @@ Blk72 *func_800A1EFC(Pack72 *h, char *name) {
         }
         if (n) {
             strcpy(buf, name);
-            func_800A6344(buf);
-            hash = func_800A645C(buf, strlen(name), 0);
+            strupr(buf);
+            hash = Crc32(buf, strlen(name), 0);
             if (h->m_flags & 8) {
                 u32 hi = n - 1;
                 u32 lo = 0;
@@ -854,9 +851,9 @@ void *func_800A2148(Pack72 *h, Blk72 *b, void *buf, int *out) {
 
 again:
     buf = func_800A1CF8(0, &b->m_loc, b->m_size, buf);
-    func_800A63FC();
-    crc = func_800A645C(buf, b->m_size, 0);
-    func_800A6448();
+    CrcTableToScratchpad();
+    crc = Crc32(buf, b->m_size, 0);
+    CrcTableReset();
     if (b->m_crc != crc) {
         if (tries) {
             if (ours) {
@@ -866,7 +863,7 @@ again:
             tries--;
             goto again;
         }
-        func_800A5DA4("Unrecoverable CRC error on block load.\n");
+        printf("Unrecoverable CRC error on block load.\n");
     }
     if (out) {
         *out = b->m_size;
@@ -904,7 +901,8 @@ void func_800A22F8(int a) {
 }
 
 /* n bytes of d set to c, by words where it can. */
-void func_800A2304(u8 *d, u32 c, int n) {
+void MemFill(void *dst, u32 c, int n) {
+    u8 *d = (u8 *)dst;
     int k;
 
     if (n >= 7) {

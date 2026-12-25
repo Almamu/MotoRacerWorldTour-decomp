@@ -148,7 +148,7 @@ int func_80015210(int *tracks, int count, int mode) {
     CdReadyCallback(func_800150E4);
     D_800CC4EC = 0;
     D_800CC4D8 = D_800B8780 << 16;
-    func_800A5DA4("Play DA\n");
+    printf("Play DA\n");
     D_800B8778 = 0;
     if (mode & 0x100) {
         if (D_800B8744 == 11) {
@@ -176,9 +176,9 @@ int func_800152E4(int wait) {
         D_800CC4EC = 0;
         D_800B8744 = 7;
         D_800CC4D8 = D_800B8780 << 16;
-        func_800A5DA4("Stop Play\n");
+        printf("Stop Play\n");
         if (wait) {
-            func_800A5DA4("Stop Play W:%d\n", func_800154D4());
+            printf("Stop Play W:%d\n", func_800154D4());
         }
         D_800B8778 = 1;
         EnterCriticalSection();
@@ -186,7 +186,7 @@ int func_800152E4(int wait) {
         ExitCriticalSection();
         return 1;
     }
-    func_800A5DA4("Stop Play E:\n");
+    printf("Stop Play E:\n");
     return 0;
 }
 
@@ -256,7 +256,7 @@ int func_800154D4(void) {
 
 /* Recovers from a drive error: resets it and restarts the track. */
 void func_800155CC(void) {
-    func_800A5DA4("Error CD\n");
+    printf("Error CD\n");
     CdInit();
     EnterCriticalSection();
     func_80015684(D_800CC4E8);

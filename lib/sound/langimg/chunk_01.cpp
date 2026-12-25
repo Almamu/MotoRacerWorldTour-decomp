@@ -213,7 +213,7 @@ int func_80013E64(SndWorld *w, const char *name) {
     int i;
 
     for (i = 0; (u32)i < 256; i++) {
-        if (!func_800A60AC(name, func_80014BB0(w, i))) {
+        if (!stricmp(name, func_80014BB0(w, i))) {
             r = i;
             break;
         }

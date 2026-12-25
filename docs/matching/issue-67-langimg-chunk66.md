@@ -69,7 +69,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
   `int`s (the constructor stores whole words to them), GCC narrows the
   load.
 - **A callee's return.** `func_800955C4`'s registers after
-  `func_800A6344` (a string upcased) needed it to return `char *`.
+  `strupr` (a string upcased) needed it to return `char *`.
 - **The test that controls the loop.** `func_800955C4` loops while the
   result is -1, the count an inner `break`: `for (i = 0; r == -1 && i <
   n; i++)`.

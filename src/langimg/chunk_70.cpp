@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/ui.h"
 #include "langimg/display.h"
+#include "langimg/strutil.h"
 
 /* A menu page's object and its callbacks (docs/matching/issue-71-langimg-chunk70.md) */
 
@@ -230,7 +231,6 @@ int func_8009D830(Obj70 *o);
 int func_800A4614(int a, int *p);
 int func_800A44F8(int a);
 int func_800A42EC(int a, void *b, u8 *c, int d);
-int func_800A6100(const char *a, const char *b, int n);
 int func_80037C80(int a);
 extern char D_800C9C10[];
 void func_80037D58(int a, int y);
@@ -263,7 +263,7 @@ void func_8009E2E0(Obj70 *o);
 void func_8009E2FC(Obj70 *o);
 void func_8009E318(Obj70 *o, int i);
 void func_8009EAEC(Obj70 *o);
-int func_800A5DA4(const char *fmt, ...); // printf
+int printf(const char *fmt, ...); // printf
 int func_800A4384(int a, void *b, int c, u8 *d, int e);
 int func_800A44B4(int a);
 int func_800A442C(int a, void *b);
@@ -273,7 +273,6 @@ void func_8003CC9C(int m, int a);
 extern char D_800C9C1C[], D_800C9C2C[], D_800C9C3C[], D_800C9C48[], D_800C9C54[], D_800C9C60[];
 extern char D_800C9C70[], D_800C9C84[], D_800C9C90[], D_800C9CA4[], D_800C9CB4[], D_800C9CC8[];
 void func_8009E724(void);
-int func_800A60AC(const char *a, const char *b);
 Btn70 *func_8003A86C(Hold70 *h, char *name);
 Item70 *func_8003B038(Hold70 *h, int a, int b);
 int func_800AE9CC(void);
@@ -294,7 +293,7 @@ void func_8009D0E4(Menu70 *m) {
     Item70 *x;
     int r;
 
-    if (func_800A60AC(h->m_00, D_800C94D0)) {
+    if (stricmp(h->m_00, D_800C94D0)) {
         return;
     }
     b = func_8003A86C(h, D_800C94D8);
@@ -867,7 +866,7 @@ int func_8009E72C(Menu70 *m, Hold70 *h) {
     int r;
     Dig70 **e;
 
-    if (func_800A6100(h->m_00, D_800C9C10, 5)) {
+    if (strnicmp(h->m_00, D_800C9C10, 5)) {
         return -1;
     }
     d = m->m_A98;
@@ -1079,14 +1078,14 @@ void func_8009EAEC(Obj70 *o) {
     }
     switch (o->m_08) {
     case 9:
-        func_800A5DA4(D_800C9C1C);
+        printf(D_800C9C1C);
         func_8009E24C(o);
         func_8009E318(o, 13);
         o->m_00 = 0;
         MENU70(o)->m_A94 &= ~0x200;
         break;
     case 16:
-        func_800A5DA4(D_800C9C2C);
+        printf(D_800C9C2C);
         func_8009E24C(o);
         func_8009E318(o, 9);
         o->m_00 = 0;
@@ -1094,22 +1093,22 @@ void func_8009EAEC(Obj70 *o) {
         break;
     case 7:
         if (o->m_08 == 7) {
-            func_800A5DA4(D_800C9C3C);
+            printf(D_800C9C3C);
         }
     case 8:
         if (o->m_08 == 8) {
-            func_800A5DA4(D_800C9C48);
+            printf(D_800C9C48);
         }
     case 11:
         if (o->m_08 == 11) {
-            func_800A5DA4(D_800C9C54);
+            printf(D_800C9C54);
         }
     case 4:
         if (o->m_08 == 4) {
-            func_800A5DA4(D_800C9C60);
+            printf(D_800C9C60);
         }
         if (o->m_00 == 13) {
-            func_800A5DA4(D_800C9C70, o->m_10);
+            printf(D_800C9C70, o->m_10);
             if (o->m_10 < 100) {
                 o->m_10++;
                 func_8009E24C(o);
@@ -1119,7 +1118,7 @@ void func_8009EAEC(Obj70 *o) {
                 o->m_10 = 0;
             }
         } else if (o->m_00 == 3) {
-            func_800A5DA4(D_800C9C84);
+            printf(D_800C9C84);
             if (o->m_04 >= 6) {
                 o->m_00 = 18;
                 func_800A45B4(0);
@@ -1139,16 +1138,16 @@ void func_8009EAEC(Obj70 *o) {
         }
         break;
     case 15:
-        func_800A5DA4(D_800C9C90);
+        printf(D_800C9C90);
         func_8009E1A0(o);
         func_8009E318(o, 5);
         o->m_00 = 7;
         MENU70(o)->m_A94 &= ~0x200;
         break;
     case 2:
-        func_800A5DA4(D_800C9CA4, o->m_00);
+        printf(D_800C9CA4, o->m_00);
         if ((u32)(o->m_00 - 13) < 2) {
-            func_800A5DA4(D_800C9CB4, o->m_10);
+            printf(D_800C9CB4, o->m_10);
             o->m_00 = 14;
             if (o->m_10 < 100) {
                 o->m_10++;
@@ -1159,7 +1158,7 @@ void func_8009EAEC(Obj70 *o) {
                 o->m_10 = 0;
             }
         } else if (o->m_00 == 3) {
-            func_800A5DA4(D_800C9CC8, 3);
+            printf(D_800C9CC8, 3);
             func_8009E24C(o);
             func_8009E318(o, 14);
             MENU70(o)->m_A94 &= ~0x200;

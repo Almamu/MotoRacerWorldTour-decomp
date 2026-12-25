@@ -72,7 +72,7 @@ glabel func_800AA660
     /* 98F40 800AA730 000062AC */   sw        $v0, 0x0($v1)
   .L800AA734:
     /* 98F44 800AA734 0C80043C */  lui        $a0, %hi(D_800B81D4)
-    /* 98F48 800AA738 6997020C */  jal        func_800A5DA4
+    /* 98F48 800AA738 6997020C */  jal        printf
     /* 98F4C 800AA73C D4818424 */   addiu     $a0, $a0, %lo(D_800B81D4)
   .L800AA740:
     /* 98F50 800AA740 1000BF8F */  lw         $ra, 0x10($sp)

@@ -8503,9 +8503,9 @@ dlabel D_800BC938
     /* AB148 800BC938 00000000 */ .word 0x00000000
 enddlabel D_800BC938
 
-nonmatching D_800BC93C
+nonmatching gCaseFold
 
-dlabel D_800BC93C
+dlabel gCaseFold
     /* AB14C 800BC93C */ .byte 0x00
     /* AB14D 800BC93D */ .byte 0x01
     /* AB14E 800BC93E */ .byte 0x02
@@ -8762,11 +8762,11 @@ dlabel D_800BC93C
     /* AB249 800BCA39 */ .byte 0xFD
     /* AB24A 800BCA3A */ .byte 0xFE
     /* AB24B 800BCA3B */ .byte 0xFF
-enddlabel D_800BC93C
+enddlabel gCaseFold
 
-nonmatching D_800BCA3C
+nonmatching gCrcTableData
 
-dlabel D_800BCA3C
+dlabel gCrcTableData
     /* AB24C 800BCA3C 00000000 */ .word 0x00000000
     /* AB250 800BCA40 96300777 */ .word 0x77073096
     /* AB254 800BCA44 2C610EEE */ .word 0xEE0E612C
@@ -9023,14 +9023,14 @@ dlabel D_800BCA3C
     /* AB640 800BCE30 A18E0CC3 */ .word 0xC30C8EA1
     /* AB644 800BCE34 1BDF055A */ .word 0x5A05DF1B
     /* AB648 800BCE38 8DEF022D */ .word 0x2D02EF8D
-enddlabel D_800BCA3C
+enddlabel gCrcTableData
 
-nonmatching D_800BCE3C
+nonmatching gCrcTable
 
-dlabel D_800BCE3C
-    /* AB64C 800BCE3C 3CCA0B80 */ .word D_800BCA3C
+dlabel gCrcTable
+    /* AB64C 800BCE3C 3CCA0B80 */ .word gCrcTableData
     /* AB650 800BCE40 84405EEF */ .word 0xEF5E4084
-enddlabel D_800BCE3C
+enddlabel gCrcTable
 
 nonmatching D_800BCE44
 
@@ -11973,7 +11973,7 @@ enddlabel D_800BF238
 nonmatching D_800BF23C
 
 dlabel D_800BF23C
-    /* ADA4C 800BF23C A45D0A80 */ .word func_800A5DA4
+    /* ADA4C 800BF23C A45D0A80 */ .word printf
 enddlabel D_800BF23C
 
 nonmatching D_800BF240
