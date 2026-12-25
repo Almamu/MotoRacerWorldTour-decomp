@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
@@ -193,12 +194,6 @@ struct Obj49k {
     };
 };
 extern int D_800CB870, D_800CB874, D_800CB878, D_800CB880, D_800CB884, D_800CB888;
-extern int gTimerGameTime, gTimerFrameMs, gTimerRunTime, gTimerElapsed;
-struct Time49 {
-    int m_t : 30;
-    u32 m_f : 2;
-};
-extern Time49 gTimerNow;
 extern int D_800C87B4, D_800C8744; // vtables
 // The track's tables by kind and section (indexed by bytes, as chunk_48's)
 // How many sections per kind (16 of them). Declared const, so the loop reads it once, and

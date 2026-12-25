@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/frame.h"
+#include "langimg/timer.h"
 
 // A view: how many pairs (bits 28-29), a callback
 struct View22 {
@@ -158,7 +159,6 @@ void func_8003E3AC(Game22 *g);
 int func_8003F0F8(Game22 *g, int kind, int set);
 void func_80038E0C(Obj22 *o, Game22 *g);
 void func_80038F44(Obj22 *o, Game22 *g);
-extern int gTimerElapsed; // the frame's time
 extern int D_800C89D0;
 extern u8 D_800C89D4, D_800C89D5;
 extern u8 D_800C885C, D_800C885D;

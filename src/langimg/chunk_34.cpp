@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/seq.h"
 #include "langimg/display.h"
+#include "langimg/timer.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-35-langimg-chunk34.md). */
@@ -208,10 +209,8 @@ struct Own34 {
     Cur34 *m_498;
 };
 
-extern u32 gTimerRawMs; // the frame's time
 extern int D_800D5F6C;
 extern int D_800D5F68;
-extern int gTimerFrameMs; // the frame's time
 extern int D_800D5F40;
 void func_80057B18(Own34 *o);
 void func_8005108C(Bike34 *b, int a);

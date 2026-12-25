@@ -6,6 +6,7 @@
 #include "mulshift.h"
 #include "langimg/bike.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-7-langimg-chunk06.md). */
@@ -37,7 +38,6 @@ struct Sphere {
     int m_radius;
 };
 
-extern int gTimerFrameMs;        // the frame's time
 extern ParticleDef D_800C4994[]; // the particles' kinds
 extern short D_800CA968[256];    // random 4.12 fractions
 extern u16 D_800C4D14;           // the next of them

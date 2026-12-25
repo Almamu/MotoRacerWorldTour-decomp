@@ -6,6 +6,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 // Four shorts (2-byte aligned: copied with lwl/lwr)
 struct SVec58 {
@@ -144,7 +145,6 @@ extern int D_800CBD44;
 extern int D_800CBCE0;
 extern int D_800C8A7C;
 extern int D_800CBD68; // five Ent58s, declared small: its address is one `la`
-extern int gTimerRunTime;
 
 extern "C" {
 void func_80019F0C(void *r, void *def);

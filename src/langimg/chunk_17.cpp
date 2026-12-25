@@ -4,6 +4,7 @@
 #include "langimg/anim.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
+#include "langimg/timer.h"
 
 // Codegen: func_80034D60 matches only with this declared void (its result
 // unused; vecmath.h's returns m)
@@ -133,7 +134,6 @@ struct Game17 {
 extern Hud17 *D_800C89F4;
 extern Game17 *gRace;
 extern int D_800C4D78;
-extern int gTimerFrameMs;
 void func_8006139C(void *a, int f);
 int func_8006CA84(int id, int a);
 void func_80033E4C(View17 *v, Rider17 *r);
@@ -995,7 +995,6 @@ struct Shape17 {
 };
 extern "C" {
 extern s8 D_800C75F4[];
-extern int gTimerGameTime;
 void func_80034D60(Shape17 *o, int unused, Pair17 *ground, int touch, Owner17b *bike, SVECTOR *rot);
 }
 

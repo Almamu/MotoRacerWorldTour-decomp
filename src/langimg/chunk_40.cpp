@@ -3,6 +3,7 @@
 #include "langimg/anim.h"
 #include "mulshift.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
@@ -231,8 +232,6 @@ extern short D_800C7650;
 extern short D_800C765C;
 extern int D_800C766C; // the vtable
 extern int D_800CB418; // the sorts done once
-extern int gTimerFrameMs;
-extern int gTimerFrameRate;
 
 extern Cobjet *CobjetCtor40(Cobjet *o) asm("__6Cobjet");
 extern void CobjetDtor40(Cobjet *o, int f) asm("_._6Cobjet");
@@ -312,7 +311,6 @@ void func_800627B8(Ply40 *p);
 void func_800627C0(Ply40 *p, int b);
 int func_800627D8(Ply40 *p);
 int func_800627E4(Ply40 *p);
-extern int gTimerGameTime;
 extern int D_800C7570;
 void func_80034D14(void *o, int a);
 void func_800354D0(void *v, Shp40 *s);

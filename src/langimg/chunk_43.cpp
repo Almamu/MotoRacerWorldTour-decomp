@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 /* The game's code built with GCC 2.91.66: a bike's model and its motion
  * (docs/matching/issue-44-langimg-chunk43.md). */
@@ -236,7 +237,6 @@ extern int D_800CB434, D_800CB43C;
 extern int D_800CB42C, D_800CB430, D_800CB438, D_800CB440, D_800CB444, D_800CB458, D_800CB45C,
     D_800CB460;
 void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c);
-extern int gTimerFrameMs;
 int func_8001D018(Tab43 *c, Link43 *a, Link43 *b);
 int abs(int x);
 void func_80068900(Model43 *m, Tab43 *c);

@@ -7,6 +7,7 @@
 #include "langimg/screen.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
+#include "langimg/timer.h"
 
 /* A scene (chunk_23's named object with its items): the items' history,
  * found by name, and its buffers (docs/matching/issue-22-langimg-chunk21.md).
@@ -225,7 +226,6 @@ void func_8003B850(Scene21 *s, int state);
 extern char D_800C4D8C[];
 extern int D_800C4D88;
 extern int D_800C4988;
-extern int gTimerElapsed;
 void func_8001D1C4(void *r, void *a);
 void func_8001D23C(void *r, int a, int b, int c, int d);
 void func_80095F84(Screen *c);

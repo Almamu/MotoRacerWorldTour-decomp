@@ -2,6 +2,7 @@
 #include "gte.h"
 #include "langimg/vecmath.h"
 #include "langimg/script.h"
+#include "langimg/timer.h"
 
 /* Matrices and vectors: transposes, inverses, angles, minima (docs/matching/issue-68-langimg-chunk67.md) */
 
@@ -11,11 +12,6 @@ struct SinCos67 {
     short s;
     short c;
 };
-struct Time67 {
-    int m_t : 30;
-    u32 m_f : 2;
-};
-extern Time67 gTimerNow;
 #define ABS67(a) (((a) ^ ((a) >> 31)) - ((a) >> 31))
 #define MIN67(a, b) ((a) < (b) ? (a) : (b))
 #define MAX67(a, b) ((a) > (b) ? (a) : (b))

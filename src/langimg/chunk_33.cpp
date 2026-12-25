@@ -11,9 +11,6 @@
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
 
-// gTimer declared small, so its address is one la
-extern "C" int gTimerSmall asm("gTimer");
-
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
 

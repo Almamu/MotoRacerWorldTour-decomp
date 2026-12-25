@@ -4,6 +4,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
 #include "langimg/strutil.h"
+#include "langimg/timer.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
@@ -985,7 +986,6 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_35", func_800583BC);
 #endif
 
 extern "C" {
-extern int gTimerNow;
 extern s8 D_800C5E09;
 void func_8001B84C(Cam35 *c, Own35 *o);
 void func_80062440(Bike35 *b);
@@ -1073,7 +1073,7 @@ int func_800589B0(Own35 *o) {
                 if (b->m_34 < t) {
                     b->m_34 = t;
                     if (b->m_43 != -1) {
-                        o->m_378->m_1E14[b->m_43] = (int)(gTimerNow << 2) >> 2;
+                        o->m_378->m_1E14[b->m_43] = gTimerNow.m_t;
                         o->m_378->m_1E1C[b->m_43] = -1;
                     }
                 }

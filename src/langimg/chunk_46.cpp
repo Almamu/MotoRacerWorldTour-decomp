@@ -1,5 +1,6 @@
 #include "common.h"
 #include "langimg/vecmath.h"
+#include "langimg/timer.h"
 
 /* The sound entries' classes and their manager (docs/matching/issue-47-langimg-chunk46.md) */
 
@@ -89,10 +90,6 @@ struct Def46 {
 struct Bank46 {
     int m_00;
     Def46 **m_04;
-};
-struct Time46 {
-    int m_t : 30;
-    u32 m_f : 2;
 };
 // A voice's attributes, as func_800144B8 takes them
 struct Attr46 {
@@ -192,7 +189,6 @@ int func_80063A30(Ride46 *r);
 void func_80014368(u8 *w, int v, int vol);
 void func_8006E144(Snd46 *s, Bike46 *b);
 int func_800B6318(void); // rand
-extern Time46 gTimerNow;
 void func_8006D7E4(Voice46 *v);
 void func_8006F21C(Ent46 *e);
 
