@@ -311,12 +311,14 @@ static inline void Tr63(Vec63 *v) {
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.
  *
- * NON_MATCHING: the size and the frame are the original's, 25 of 643
- * instructions differ aligned, all in the top block: the first product in
- * $t3 for $t0, the lens product (in sh) in $t0 for $v1 and the second
- * quotient in $v0 for $v1, the scratchpad's base in $a2 for $a1 and the
- * values around it one register off (a->m_00, sh, pts, last - 1), and the
- * packet table's 0x100 stored before D_800C8C70's load. */
+ * NON_MATCHING: the size and the frame are the original's, 17 of 643
+ * instructions differ aligned, all in the top block: the scratchpad's base
+ * in $t0 for $a1 and the values around it one register off (a->m_00, sh,
+ * pts, last - 1), s's address set after the ctc2s (bias -= 12 is then
+ * between them, as the original's; with both before, the registers move),
+ * and the packet table's 0x100 stored before D_800C8C70's load (sched1
+ * sinks a load into a variable set once below the stores; see
+ * docs/matching_techniques.md). */
 void func_8008F368(Anim63 *a, MATRIX *m) {
     Pt63 *pts;
     int zsf3, zsf4;
@@ -330,7 +332,7 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     Grp63 *g;
     u8 *spad;
     int i;
-    int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near;
+    int sh, sc, scale, size, w, d, bias, sz, otz, z0, r, k, k2, near, ln;
     Lens63 *l;
     Ot63 sub;
     Ot63 *s;
@@ -373,21 +375,22 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     } while (0);
     *(int *)(spad + 0x3F4) = a->m_28 | 0x2C000000;
     bias = -a->m_24;
+    // size is the face loop's packet size too (one variable, the original's
+    // $t0 in both): the loop's references give it the priority to take $t0
+    // before m does
     size = MULSHIFT(model->m_20, 0x1199, 12);
     l = D_800C8864->m_13C;
     scale = sc;
     w = (scale >> 8) * l->m_14;
-    // The lens product in sh and the first quotient in d (the original's
-    // $a0 for it; in sh it took $t0), the second in w
-    sh = l->m_1C << 16;
-    d = sh / (w * 3);
-    do {
-        s = &sub;
-    } while (0);
+    // The lens product in a variable of its own, the second quotient back
+    // in it (local alloc ties them: the original's $v1), the first in d
+    ln = l->m_1C << 16;
+    d = ln / (w * 3);
     bias -= 12;
-    w = sh / (w * 4);
+    ln = ln / (w * 4);
     GTE_CTC2(d, 29);
-    GTE_CTC2(w, 30);
+    GTE_CTC2(ln, 30);
+    s = &sub;
     GTE_SET_RT_V(m);
     GTE_MTC2(0, 0);
     GTE_MTC2(0, 1);
@@ -542,7 +545,7 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                 u8 *vc;
                 int i1;
                 u_long *q;
-                int ms, size_;
+                int ms;
 
                 {
                     u32 e0 = f->m_00;
@@ -582,7 +585,7 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                         GTE_SWC2(12, 8, q);
                         GTE_SWC2(13, 16, q);
                         GTE_SWC2(14, 24, q);
-                        size_ = 0x20;
+                        size = 0x20;
                         p[3] = e0;
                         p[5] = e1;
                         ((u16 *)p)[14] = e2;
@@ -626,7 +629,7 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                     {
                         u32 uv = f->m_14;
 
-                        size_ = 0x28;
+                        size = 0x28;
                         ((u16 *)p)[18] = uv;
                         ((u16 *)p)[14] = uv >> 16;
                     }
@@ -648,7 +651,7 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                     y = (y - sub.m_10) & 0x1FF;
                     ADD_PRIM63(ot + y, p);
                 }
-                p = (u_long *)((u8 *)p + size_);
+                p = (u_long *)((u8 *)p + size);
                 cnt++;
             }
         }
@@ -676,7 +679,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", func_8008F368);
  * own texture over it.
  *
  * NON_MATCHING: the frame is the original's, 851 instructions where the
- * original has 849, 103 differ aligned. Left: m and the face loop's
+ * original has 849, 98 differ aligned. Left: m and the face loop's
  * 0x07000000 swap $s4/$s5, the scratchpad's stores at the top come out
  * in another order (the original keeps them in source order, the globals'
  * loads moved up), and func_8008F368's scale, divisions and depth sum. */
@@ -768,6 +771,7 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
     sc = 0x1000 << sh;
     nrms = model->m_74;
     pts = model->m_14;
+    // size is the face loop's packet size too, as func_8008F368's
     size = MULSHIFT(model->m_20, 0x1199, 12);
     l = D_800C8864->m_13C;
     scale = sc;
@@ -981,7 +985,6 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                 u8 *vc;
                 u_long *q;
                 u_long *q2;
-                int size_;
                 int fl;
                 int semi;
                 int z, b;
@@ -1035,7 +1038,7 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                         ((short *)p)[7] = u0;
                         ((short *)p)[11] = u1;
                     }
-                    size_ = 0x20;
+                    size = 0x20;
                     {
                         int e0 = f->m_0C;
                         int e1 = f->m_10;
@@ -1114,7 +1117,7 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     {
                         u32 uv = f->m_14;
 
-                        size_ = 0x28;
+                        size = 0x28;
                         ((u16 *)q2)[18] = uv;
                         ((u16 *)q2)[14] = uv >> 16;
                     }
@@ -1132,10 +1135,10 @@ void func_8008FD74(Anim63 *a, MATRIX *m) {
                     u_long *o = ot + (z & 0x1FF);
 
                     ADD_PRIM63(o, p);
-                    p = (u_long *)((u8 *)p + size_);
+                    p = (u_long *)((u8 *)p + size);
                     if (semi) {
                         ADD_PRIM63(o, p);
-                        p = (u_long *)((u8 *)p + size_);
+                        p = (u_long *)((u8 *)p + size);
                     }
                 }
                 cnt++;
