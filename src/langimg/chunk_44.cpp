@@ -111,29 +111,6 @@ void func_8006A6B0(struct Texts44 *o, int k);
 void func_8006AB3C(Cnt44 *c, int i);
 
 void func_8006973C(int a, short *v);
-// Two scales, in 4096ths
-struct Scale44 {
-    u16 a, b;
-};
-// The parts' table: per part choice, two factors of each gear's ratio, and the scales of the
-// motor's values
-struct Parts44 {
-    u8 m_00[0x20];
-    u8 m_20[6][6][2]; // per gear, per gearbox choice
-    u8 m_68[4][2];    // per final drive choice
-    u8 m_70[42][2];   // per wheel choice
-    Scale44 m_C4[5];  // per engine choice: m_2C's scale, m_26's
-    Scale44 m_D8[5];  // m_40's, m_3C's
-    Scale44 m_EC[5];  // m_38's
-};
-// A bike's chosen parts
-struct Setup44 {
-    int m_00; // how many gears
-    u8 m_04[0x1C];
-    Parts44 *m_20;
-};
-void MotorInit(Motor *m);
-void MotorApplySetup(Setup44 *s, int i, Motor *m);
 void func_80069A88(int *p);
 Snd44 *func_80069F50(Snd44 *o);
 void func_80069F84(Snd44 *o);
@@ -450,51 +427,54 @@ void func_8006973C(int a, short *v) {
 /* The motor set up from choice i of the parts: each gear's ratio (the gearbox's, final
  * drive's and wheel's factors multiplied, in 4096ths), the gear count, and its values scaled
  * by the engine's. */
-void MotorApplySetup(Setup44 *s, int i, Motor *m) {
+void MotorApplySetup(MotorConfig *s, int i, Motor *m) {
     int j = 0;
-    u8 *c = (u8 *)s + (i * 11 + 8);
+    MotorSetup *c = &s->m_setups[i];
 
-    if (s->m_00 > 0) {
+    if (s->m_gearCount > 0) {
         int *r = m->m_ratio;
 
         do {
-            Parts44 *t = s->m_20;
+            MotorParts *t = s->m_parts;
 
-            *r++ = MathShlDiv(t->m_20[j][c[j]][0] * t->m_68[c[6]][0] * t->m_70[c[7]][0], 12,
-                              t->m_20[j][c[j]][1] * t->m_68[c[6]][1] * t->m_70[c[7]][1]);
+            *r++ = MathShlDiv(t->m_gearbox[j][c->m_gearbox[j]][0] *
+                                  t->m_finalDrive[c->m_finalDrive][0] * t->m_wheel[c->m_wheel][0],
+                              12,
+                              t->m_gearbox[j][c->m_gearbox[j]][1] *
+                                  t->m_finalDrive[c->m_finalDrive][1] * t->m_wheel[c->m_wheel][1]);
             j++;
-        } while (j < s->m_00);
+        } while (j < s->m_gearCount);
     }
     {
         int v = m->m_horsepower * 736;
         int k;
 
-        m->m_gears = s->m_00;
+        m->m_gears = s->m_gearCount;
         m->m_peakPower = v;
         {
-            int sc = s->m_20->m_D8[c[8]].a;
+            int sc = s->m_parts->m_atPeak[c->m_engine].a;
 
             m->m_peakPower = MULSHIFT(m->m_peakPower, sc, 12);
         }
         {
-            int sc = s->m_20->m_D8[c[8]].b;
+            int sc = s->m_parts->m_atPeak[c->m_engine].b;
 
             m->m_peakRpm = MULSHIFT(m->m_redline, sc, 12);
         }
         m->m_powerRedline = v;
         {
-            int sc = s->m_20->m_EC[c[8]].a;
+            int sc = s->m_parts->m_atRedline[c->m_engine].a;
 
             m->m_powerRedline = MULSHIFT(m->m_powerRedline, sc, 12);
         }
         m->m_power0 = v;
         {
-            int sc = s->m_20->m_C4[c[8]].a;
+            int sc = s->m_parts->m_atIdle[c->m_engine].a;
 
             m->m_power0 = MULSHIFT(m->m_power0, sc, 12);
         }
         {
-            int sc = s->m_20->m_C4[c[8]].b;
+            int sc = s->m_parts->m_atIdle[c->m_engine].b;
 
             k = MULSHIFT(m->m_redline, sc, 12);
         }

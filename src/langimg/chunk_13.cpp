@@ -661,7 +661,7 @@ int func_8002CED4(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f) {
             lim = 8;
             div = 8;
             if (b->m_motor->m_16C) {
-                int g = b->m_motor->m_185[b->m_motor->m_setup].m_01[0];
+                int g = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_suspension;
 
                 if (g == 0) {
                     lim = 6;

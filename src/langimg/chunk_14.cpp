@@ -245,7 +245,7 @@ void func_8002D870(CobjetMotoHumain *b, int a1, int a2) {
                 }
                 Motor *mo1 = b->m_motor;
 
-                if (mo1->m_16C && !mo1->m_185[mo1->m_setup].m_01[0]) {
+                if (mo1->m_16C && !mo1->m_config.m_setups[mo1->m_setup].m_suspension) {
                     lim += 10000;
                     d -= d / 5;
                 }
@@ -368,7 +368,7 @@ done:
                     if (D_800D5F40 == 4) {
                         g = 0x4CC;
                     } else {
-                        int e = mo->m_185[mo->m_setup].m_01[0];
+                        int e = mo->m_config.m_setups[mo->m_setup].m_suspension;
 
                         if (!e) {
                             g = 0x800;
