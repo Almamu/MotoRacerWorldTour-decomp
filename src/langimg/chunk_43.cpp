@@ -11,7 +11,7 @@ extern "C" {
 // An entry's bike and its drawn model's parts, as chunk_43 reads them (race.h's RaceEntry holds
 // the bike as its base, RaceEntryX, and the parts as a void *)
 #define BIKE43(e) ((Model43 *)(e)->m_bike)
-#define PARTS43(e) ((Parts43 *)(e)->m_330)
+#define PARTS43(e) ((Parts43 *)(e)->m_anim.m_chans)
 struct Model43;
 struct Parts43;
 struct St43;

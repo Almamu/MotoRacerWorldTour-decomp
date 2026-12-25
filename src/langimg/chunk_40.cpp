@@ -499,7 +499,7 @@ static inline Anim40 *Anims40(Anim40 (*a)[2], int s) {
  * shadow), or its model alone. */
 void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int mode, int draw) {
     int on = 1;
-    Anim *a = (Anim *)b->m_328;
+    Anim *a = &b->m_anim;
     int f, n, kind, lod;
 
     gAnimDrawByKind[1] = p->m_304 ? &Anim::DrawKind1 : &Anim::DrawKind1Lit;
