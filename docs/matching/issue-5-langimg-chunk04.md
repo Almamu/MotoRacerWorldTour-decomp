@@ -615,3 +615,17 @@ returned directly, `(da ^ db) < 0`, `(da < 0) != (db < 0)`, and the two
 The original has two load-delay `nop`s ours fills: after `*(int *)a`'s
 load (its last, so the light's first `ctc2` waits) and after MAC3's
 `mfc2` (the `xor` before `d[0]`'s store).
+
+`func_8001ACE4` swept over every valid assignment of its eight values
+(the plane word, the table entry, the distance, the zero, `a->vz`, MAC1,
+MAC3, the result) to variables, each value fresh or in any variable
+dead by then (637 variants, group 2's technique): none is at the
+original's length (37), none under 11 aligned (the current one's).
+What's left is scheduling (the two load-delay `nop`s), not registers.
+
+## Group 1ai: `func_8001B350` on the permuter (unchanged, 7 aligned)
+
+30 minutes at `-j1` (base 725, best 630). Its one find, the first
+entry's copy (`u.init.m_04 = t->m_00; last = u.init;`) in a `do { }
+while (0)`, is 216 built by try_func (215 off by position, 7 aligned),
+as is the copy alone in one. Not kept.

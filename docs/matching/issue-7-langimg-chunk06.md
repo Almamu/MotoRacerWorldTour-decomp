@@ -344,3 +344,16 @@ register, as ours; #722 doesn't apply.
   the `>= 0` test through it): 28-32 aligned.
 - The row's pointer tested through the array again (no change), and one
   that reuses `x0` for the index (invalid).
+
+## Group 1ai: `func_8001EAF4` on the permuter (unchanged, 21 aligned)
+
+30 minutes at `-j1` from group 1af's lead (`filled = 0` in the `x1 >= 0`
+block, 359 built, 44 off, 31 aligned; base 970, best 775). Its finds, by
+try_func: the row's pointer tested through the array (44 off, 31
+aligned, as the base), the row's index in a variable set in the `>= 0`
+test (the same), `x0` reused for `s->m_z` (invalid: `x0` is read after),
+`idx` through a pointer and `seen`'s declaration moved (junk). By hand
+from the lead: `filled` after `rp` (no change), `off` moved out with it
+(49 off), the row's pointer or index before the columns' divisions (the
+original divides `s->m_z` first; 358 or 357 built, 32-44 aligned). Not
+kept.
