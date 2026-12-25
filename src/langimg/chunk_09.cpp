@@ -14,7 +14,7 @@ int ratan2(long y, long x);
 void MotoMatrixFromAngles(CobjetMotoHumain *b);
 void MotoFrameStart(CobjetMotoHumain *b);
 void MotoUpdateAngles(CobjetMotoHumain *b);
-void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs, int c, int cs);
+void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs, int c, int cs);
 void func_80030CFC(CobjetMotoHumain *b);
 void func_80062FB4(CobjetMotoHumain *b);
 void MotoSetForwardSpeed(CobjetMotoHumain *b, int v);
@@ -27,10 +27,10 @@ void MotoUpdateAngles(CobjetMotoHumain *b);
 void func_80033280(CobjetMotoHumain *b);
 void func_80033D1C(MATRIX *m, SVECTOR *rot); // a rotation matrix
 // The same, declared void where MotoMatrixFromAngles calls it (as its caller saw it)
-void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("func_80022D20");
+void func_80022D20_void(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
 void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
                         int shift) __asm__("VecCrossShiftCall");
-Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
+Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -393,7 +393,7 @@ void MotoHumainDelete(CobjetMotoHumain *b, int flags) {
 
 /* The matrix as an inline function (its locals recomputed), the angles
  * through int parameters, the transform through an inline taking &w, the
- * copies all loads first, VecCrossShiftCall and func_80022D20 called through
+ * copies all loads first, VecCrossShiftCall and VecPerpY called through
  * void declarations (as this caller saw them), and VecRotate
  * declared returning its output, as chunk_67 defines it (the last two
  * registers). */
@@ -754,7 +754,7 @@ void MotoUpdateAngles(CobjetMotoHumain *b) {
             } else {
                 r = 0x4CC;
             }
-            func_80022DE4(&b->m_330, 26, r, 12, d, 16, -b->m_lean + b->m_3A0, 12);
+            VecTurnLimited(&b->m_330, 26, r, 12, d, 16, -b->m_lean + b->m_3A0, 12);
         }
         VecCopy(&b->m_33C, &b->m_330);
         if (ad > 0x200) {
@@ -779,7 +779,7 @@ void MotoUpdateAngles(CobjetMotoHumain *b) {
     if ((u8)(b->m_58 - 1) >= 2) {
         Vector3 w, u;
 
-        func_80022D20(&u, &b->m_33C);
+        VecPerpY(&u, &b->m_33C);
         VecNegTo(&w, &u);
         VecCrossShiftCallV(&u, &w, &b->m_33C, 26);
         VecCopy(&b->m_348, &u);

@@ -14,10 +14,10 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
  * (docs/matching/issue-15-langimg-chunk14.md). */
 
 extern "C" {
-void func_80023140(Vector3 *v, int len, int shift);
-void func_80023004(Vector3 *v, Vector3 n);
-Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
-void func_80022D44(Vector3 *v, int shift, int a, int b);
+void VecScaleToLength(Vector3 *v, int len, int shift);
+void PlaneY(Vector3 *v, Vector3 n);
+Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
+void VecTurnSide(Vector3 *v, int shift, int a, int b);
 int abs(int x);
 int sprintf(char *s, const char *f, ...);
 void HudListRemoveId(void *c, int id);
@@ -457,7 +457,7 @@ void MotoUpdateSpeed(CobjetMotoHumain *b) {
     b->m_speed = VecLength(v) >> 5;
     if ((b->m_lastState->m_onGround || b->m_state->m_onGround) && b->m_topSpeed < b->m_speed) {
         b->m_speed = b->m_topSpeed;
-        func_80023140(v, abs(b->m_topSpeed << 5), 24);
+        VecScaleToLength(v, abs(b->m_topSpeed << 5), 24);
     }
     if (b->m_speed) {
         b->m_fwdSpeedValid = 0;
@@ -490,7 +490,7 @@ int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m) {
         } else if (m->m_frontDown) {
             VecCopyL(&n, &b->m_frontNormal);
         }
-        func_80023004(&h, n);
+        PlaneY(&h, n);
         VecSetLength64(&h, 12);
     }
     b->m_fwdSpeed = d = VecDotShift(&b->m_velocity, &h, 12) >> 5;
@@ -512,7 +512,7 @@ void MotoSetForwardSpeed(CobjetMotoHumain *b, int v) {
 void func_8002E7EC(CobjetMotoHumain *b) {
     VecCopyL(&b->m_354, &b->m_330);
     if ((u32)((u8)b->m_58 - 1) < 2 && b->m_CC) {
-        func_80022D44(&b->m_354, 26, b->m_CC, 12);
+        VecTurnSide(&b->m_354, 26, b->m_CC, 12);
     }
 }
 
@@ -524,7 +524,7 @@ void func_8002E85C(CobjetMotoHumain *b, Vector3 *a, Vector3 *c) {
 
         h = b->m_330;
         VecCopyL(a, &h);
-        func_80022D20(pw, a);
+        VecPerpY(pw, a);
         VecNegTo(pu, pw);
         VecSetLength64(pu, 26);
         VecCrossShiftCall(pw, pu, a, 26);
@@ -620,7 +620,7 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
                 b->m_speed = 0;
             }
         }
-        func_80023140(v, abs(b->m_speed << 5), 24);
+        VecScaleToLength(v, abs(b->m_speed << 5), 24);
     } else {
         int da, dc, on;
         Vector3 *pt;
@@ -707,7 +707,7 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
                 t = n;
                 VecMulShift(&t, m, 26);
                 VecAdd(&pa, &t);
-                func_80023140(&pa, abs(da), 26);
+                VecScaleToLength(&pa, abs(da), 26);
             }
         }
         VecCopyL(&pn, &n);
@@ -719,7 +719,7 @@ void MotoVelocityStep(CobjetMotoHumain *b) {
                 VecNegTo(&t, &a);
                 VecMulShift(&t, m, 26);
                 VecAdd(&pn, &t);
-                func_80023140(&pn, abs(dn), 26);
+                VecScaleToLength(&pn, abs(dn), 26);
             }
         }
         pt = &t;

@@ -256,7 +256,7 @@ void func_80060668(int *st, CModuleMr3 *o, int *i);
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void func_80073E54(int a, Obj39 *b, Track *c);
 void func_80033D4C(void *a, Obj39 *b);
-void func_80022BA8(int *p);
+void RiderReset(int *p);
 void func_80081F28(void *c, Vec39 *v);
 void func_80060340(int *st, CModuleMr3 *o, int *i);
 void func_800604D0(int *st, CModuleMr3 *o, int *i);
@@ -301,9 +301,9 @@ void func_80083E14(void *h, int i, int a, int t, int v);
 int SfxPlay(int id, int a);
 Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 int sprintf(char *d, const char *f, ...);
-void func_80022454(int *p, Obj39 *o, u8 *a);
-void func_80022A68(int *p, Obj39 *o, u8 *a);
-void func_80021154(int *p, Obj39 *o, u8 *a, int f);
+void RiderAnimFromInput(int *p, Obj39 *o, u8 *a);
+void RiderAnimHold(int *p, Obj39 *o, u8 *a);
+void RiderAnimRide(int *p, Obj39 *o, u8 *a, int f);
 }
 
 void func_8005F464(Ent39 *e) {
@@ -1191,9 +1191,9 @@ void func_80060980(Obj39 *o, u8 *p) {
                 int k = o->m_2C->m_3EC;
 
                 if ((u32)(k - 5) < 2) {
-                    func_80022454(&o->m_3EC, o, p);
+                    RiderAnimFromInput(&o->m_3EC, o, p);
                 } else {
-                    func_80021154(&o->m_3EC, o, p, k != 1);
+                    RiderAnimRide(&o->m_3EC, o, p, k != 1);
                 }
                 if (!o->m_187) {
                     o->m_3DC = 0xF;
@@ -1208,9 +1208,9 @@ void func_80060980(Obj39 *o, u8 *p) {
             int k = o->m_2C->m_3EC;
 
             if ((u32)(k - 5) < 2) {
-                func_80022A68(&o->m_3EC, o, p);
+                RiderAnimHold(&o->m_3EC, o, p);
             } else {
-                func_80021154(&o->m_3EC, o, p, k == 2);
+                RiderAnimRide(&o->m_3EC, o, p, k == 2);
                 if (!o->m_187) {
                     o->m_3DC = 0xF;
                 }
@@ -1261,7 +1261,7 @@ void func_80061284(Obj39 *o) {
     if (o->m_31C) {
         func_80033D4C(o->m_31C, o);
     }
-    func_80022BA8(&o->m_3EC);
+    RiderReset(&o->m_3EC);
     o->m_3F4 = 0;
     o->m_187 = 0;
     o->m_188 = 0;

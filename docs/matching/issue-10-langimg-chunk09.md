@@ -19,7 +19,7 @@ checks, no small globals (`langimg.chunk_09_*`).
 loads the shift, 12, into a register for each: GCC would keep one copy
 of the constant for both. It loads it again only when the `asm` is
 `volatile` (CSE forgets what it knew at a volatile `asm`). chunk_08's
-functions match either way, and its `func_8002309C` matched once the
+functions match either way, and its `PlaneY26` matched once the
 macro was volatile.
 
 ## Two nops between a division and a multiply
@@ -86,7 +86,7 @@ chunk_08.
   first call as the original does, `u` set through an inline (`SetVec09`);
 - the heading's three copies all loads first (`VecCopy`): the original
   reloads each copy's first word only;
-- `VecCrossShiftCall` and `func_80022D20` called through `void` declarations of
+- `VecCrossShiftCall` and `VecPerpY` called through `void` declarations of
   the same symbols (`__asm__("VecCrossShiftCall")`), as this caller saw them
   (the permuter found the first).
 

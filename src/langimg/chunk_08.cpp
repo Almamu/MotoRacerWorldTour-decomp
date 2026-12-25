@@ -123,24 +123,24 @@ struct PoseAnims {
     u8 m_134[0x1C];
 };
 
-void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a);
-int func_80022BA8(Pose *p);
+void RiderAnimHold(Pose *p, PoseObj *o, PoseAnims *a);
+int RiderReset(Pose *p);
 void func_8006BB9C(AnimChan *c, int a);
 void PoseCopy(AnimChan *c, void *anim);
 void PoseBlend(AnimChan *c, int t, void *a, void *b);
 void func_80022CCC(void);
 void func_80022CD4(MATRIX *a, SVECTOR *v);
 void func_80022D04(SVECTOR *out, Vector3 *in);
-Vector3 *func_80022D20(Vector3 *out, Vector3 *in);
-void func_80022D44(Vector3 *v, int shift, int a, int b);
-void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs);
-int func_80022FA4(Vector3 *a, Vector3 *b, int s);
-void func_80023004(Vector3 *v, Vector3 n);
-void func_8002309C(Vector3 *v, Vector3 n);
-void func_80023140(Vector3 *v, int len, int shift);
+Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
+void VecTurnSide(Vector3 *v, int shift, int a, int b);
+void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs);
+int VecCrossYShift(Vector3 *a, Vector3 *b, int s);
+void PlaneY(Vector3 *v, Vector3 n);
+void PlaneY26(Vector3 *v, Vector3 n);
+void VecScaleToLength(Vector3 *v, int len, int shift);
 }
 
-// What an animation channel's m_04 points at, for func_80022454: a joint's
+// What an animation channel's m_04 points at, for RiderAnimFromInput: a joint's
 // angles, 10 bits each
 struct Joint08 {
     u8 m_00[0xC];
@@ -171,7 +171,7 @@ static inline void VecZero08(Vector3 *v) {
     v->vx = v->vy = v->vz = 0;
 }
 
-// An animation (0x1C bytes), as func_80021154 indexes them
+// An animation (0x1C bytes), as RiderAnimRide indexes them
 struct Anim08 {
     u8 m_00[0x1C];
 };
@@ -231,7 +231,7 @@ static inline void VecLoad08(Vector3 *d, Vector3 *s) {
 extern "C" {
 void PoseBlend4(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
 int func_8006BBC4(AnimChan *c, int dt);
-void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag);
+void RiderAnimRide(Pose *p, PoseObj *o, Anim08 *an, int flag);
 void func_80051940(PoseObj *o, int x);
 }
 
@@ -282,7 +282,7 @@ static inline void Place08(PoseObj *o, PoseInput *in, Vector3 *a, SVECTOR *s1, S
  * += (the original's load order). The do { } while (0) around the
  * joint's x limit (the permuter's) gives its x/y clamps the original's
  * $a1/$a2. */
-void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
+void RiderAnimRide(Pose *p, PoseObj *o, Anim08 *an, int flag) {
     PoseInput *in = o->m_30;
     Vector3 pos;
     Vector3 z;
@@ -746,7 +746,7 @@ void func_80021154(Pose *p, PoseObj *o, Anim08 *an, int flag) {
  * in zz (a short), which the joint's z reuses later: a pseudo live across
  * blocks, so global alloc places it after the block's locals. */
 extern "C" {
-void func_80022454(Pose *p, PoseObj *o, PoseAnims *an);
+void RiderAnimFromInput(Pose *p, PoseObj *o, PoseAnims *an);
 void PoseBlend4(AnimChan *c, int a, int b, void *p, void *q, void *r, void *s);
 int func_8006BBC4(AnimChan *c, int dt);
 }
@@ -769,7 +769,7 @@ static inline void Mat08(MATRIX *m, SVECTOR *s) {
  * (m_74) follows m_5C, which picks the left or right animation; the joint's
  * angles at m_3A8 are set from the input and its position moved by d,
  * clamped to m_126..m_130; the channel at 0xD8 then blends m_134 in. */
-void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
+void RiderAnimFromInput(Pose *p, PoseObj *o, PoseAnims *an) {
     PoseInput *in = o->m_30;
     SVECTOR ang;
     MATRIX m;
@@ -915,7 +915,7 @@ void func_80022454(Pose *p, PoseObj *o, PoseAnims *an) {
 
 /* Holds a pose while the input stays small, for m_140; or blends
  * towards the side the input leans to. */
-void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a) {
+void RiderAnimHold(Pose *p, PoseObj *o, PoseAnims *a) {
     PoseInput *in = o->m_30;
     int x = in->m_110;
     int y = in->m_70;
@@ -948,7 +948,7 @@ void func_80022A68(Pose *p, PoseObj *o, PoseAnims *a) {
     } while (0);
 }
 
-int func_80022BA8(Pose *p) {
+int RiderReset(Pose *p) {
     Vector3 z;
 
     VecZero(&z);
@@ -1006,7 +1006,7 @@ void func_80022D04(SVECTOR *out, Vector3 *in) {
 }
 
 /* The vector turned a quarter about y, in the plane. */
-Vector3 *func_80022D20(Vector3 *out, Vector3 *in) {
+Vector3 *VecPerpY(Vector3 *out, Vector3 *in) {
     int z = in->vz;
 
     out->vy = 0;
@@ -1015,22 +1015,22 @@ Vector3 *func_80022D20(Vector3 *out, Vector3 *in) {
     return out;
 }
 
-void func_80022D44(Vector3 *v, int shift, int a, int b) {
+void VecTurnSide(Vector3 *v, int shift, int a, int b) {
     Vector3 t;
     int one;
 
-    func_80022D20(&t, v);
+    VecPerpY(&t, v);
     one = 1 << shift;
-    func_80023140(&t, one, shift);
+    VecScaleToLength(&t, one, shift);
     VecMulShift(&t, a << (shift - b), shift);
     VecAdd(v, &t);
-    func_80023140(v, one, shift);
+    VecScaleToLength(v, one, shift);
 }
 
 /* Turns v by up to 0.3 (as 4.12) about y and about its side, each angle
  * clamped and with its own fraction bits; v renormalized if it turned.
  * The first angle is also kept in b, which the test reads. */
-void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs) {
+void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs) {
     Vector3 t, u;
     int la = 0x4CC;
     int lb;
@@ -1065,32 +1065,32 @@ void func_80022DE4(Vector3 *v, int shift, int a, int as, int b, int bs) {
     }
     still = 1;
     if (b) {
-        func_80022D20(&t, v);
-        func_80023140(&t, 1 << shift, shift);
+        VecPerpY(&t, v);
+        VecScaleToLength(&t, 1 << shift, shift);
         VecMulShift(&t, cb << (shift - bs), shift);
         VecAdd(v, &t);
         still = 0;
     }
     if (ca) {
-        func_80022D20(&t, v);
+        VecPerpY(&t, v);
         VecCrossShiftCall(&u, &t, v, shift);
-        func_80023140(&u, 1 << shift, shift);
+        VecScaleToLength(&u, 1 << shift, shift);
         VecMulShift(&u, ca << (shift - as), shift);
         VecAdd(v, &u);
         still = 0;
     }
     if (!still) {
-        func_80023140(v, 1 << shift, shift);
+        VecScaleToLength(v, 1 << shift, shift);
     }
 }
 
 /* The cross product's y, in fixed point with s fraction bits. */
-int func_80022FA4(Vector3 *a, Vector3 *b, int s) {
+int VecCrossYShift(Vector3 *a, Vector3 *b, int s) {
     return MULSHIFT(a->vz, b->vx, s) - MULSHIFT(a->vx, b->vz, s);
 }
 
 /* v's y on the plane through 0 with normal n, 4.12. */
-void func_80023004(Vector3 *v, Vector3 n) {
+void PlaneY(Vector3 *v, Vector3 n) {
     int y = 0;
 
     if (n.vy) {
@@ -1102,8 +1102,8 @@ void func_80023004(Vector3 *v, Vector3 n) {
     v->vy = y;
 }
 
-/* As func_80023004, with 26 fraction bits. */
-void func_8002309C(Vector3 *v, Vector3 n) {
+/* As PlaneY, with 26 fraction bits. */
+void PlaneY26(Vector3 *v, Vector3 n) {
     int y = 0;
 
     if (n.vy) {
@@ -1116,7 +1116,7 @@ void func_8002309C(Vector3 *v, Vector3 n) {
 }
 
 /* v scaled to the length len. */
-void func_80023140(Vector3 *v, int len, int shift) {
+void VecScaleToLength(Vector3 *v, int len, int shift) {
     int l = VecLength64(v);
 
     if (l) {

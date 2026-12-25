@@ -869,7 +869,7 @@ struct Mode40 {
 };
 void VecAddToV(Vector3 *d, Vector3 *a,
                Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
-void func_80022D20(Vector3 *a, Vector3 *b);
+void VecPerpY(Vector3 *a, Vector3 *b);
 void func_80067230(Obj40 *o, Vector3 *v, int f);
 void func_80030AB0(Obj40 *o, Vector3 *v, int f);
 void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o);
@@ -905,7 +905,7 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
     hit = 0;
     VecCopyL40(&c, &a);
     VecCopyL40(&d, &a);
-    func_80022D20(&a, &d);
+    VecPerpY(&a, &d);
     VecCopyL40(&d, &a);
     VecNormalize(&d);
     k = VecDotShift(&u, &d, 12);

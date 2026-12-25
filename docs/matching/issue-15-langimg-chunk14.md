@@ -14,7 +14,7 @@ on):
   product of the vector at 0x2A0 with the one at 0x33C (adjusted by the
   vector at 0x260 or 0x254 by the motion's flags), limited to the value at
   0x29C, with 0x324 set (`MotoForwardSpeed`);
-- the vector at 0x354 from 0x330, then `func_80022D44` for the motor
+- the vector at 0x354 from 0x330, then `VecTurnSide` for the motor
   kinds 1 and 2 (`func_8002E7EC`); two vectors out from 0x330 through a
   cross product for those kinds, or copied from 0x33C and 0x348
   (`func_8002E85C`);

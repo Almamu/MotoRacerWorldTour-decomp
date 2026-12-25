@@ -533,7 +533,7 @@ chunk_07 to chunk_12: `MotoSpeedTimers` loads an address as `lui $v0, %hi;
 addiu $t5, $v0, %lo` (two registers, so split), and the chunk is now built
 without the flag. A `la` in a parked function's diff where the original has
 the two halves in different registers is worth a `--cflags=-msplit-addresses`
-try. chunk_08 is built split too: `func_80021154` has the sine table's
+try. chunk_08 is built split too: `RiderAnimRide` has the sine table's
 `lui %hi` and `addiu %lo` apart in one register, scheduled around other
 instructions (a `la` keeps them together). The boot executable stops
 matching with it, so it keeps GCC's default.
@@ -1122,7 +1122,7 @@ the use, with no fourth saved register.
   after the test (`beqz` with one arm in its slot, `j` with the copy in
   its slot), test a copy and keep the other: `int s = r; r = s < 0 ? 0 :
   r <= 0x1000 ? s : 0x1000;` (chunk_10's `MotoEngineTorque`, 9 to 6 off;
-  chunk_08's `func_80022454`, its steering's clamp, `t <= 0x1000 ? u :
+  chunk_08's `RiderAnimFromInput`, its steering's clamp, `t <= 0x1000 ? u :
   0x1000` with `t` a copy of `u`). Where the outer test doesn't mention
   the target, the outer `?:` writes it straight and only the inner arms
   go through a temporary.
@@ -1241,7 +1241,7 @@ the use, with no fourth saved register.
   { a = lim; if (x <= a) a = x; }` gives that, where the ternary and the
   `if`/`else if` chain negate into a scratch register and copy it (33 to
   20 aligned with two clamps so written).
-- **A clamp's copy in the middle arm.** chunk_08's `func_80021154`
+- **A clamp's copy in the middle arm.** chunk_08's `RiderAnimRide`
   clamps `m_5C` to ±0x555 with the lower bound's block after the rest
   (`bnez` past it, the `slti` of the upper test in its delay slot, the
   upper bound and the copy in the next two). `if (x < lo) y = lo; else {
@@ -1252,7 +1252,7 @@ the use, with no fourth saved register.
   unrelated variable after it brought the old layout back, so try the
   forms again after each register change: once the m_50 clamp before it
   was a ternary, the ternary was the form that gave this layout (11 to 4
-  off, `func_80021154` matched). A clamp whose result is assigned its
+  off, `RiderAnimRide` matched). A clamp whose result is assigned its
   bound before the test (`y = lo; if (x >= lo) ...`) keeps `y` live
   across the compare, so it can't share the `slti`'s register; the
   ternary sets it in each arm.
@@ -2186,12 +2186,12 @@ as its own statement each tie a different pair (chunk_63's
   and one `subu` after it came from `x = 0x800; x -= c ? a : b;`. A ternary
   in its own statement (`t = c ? a : b;`) instead merges two identical
   arms (`lean * 8` both ways) that the original keeps. chunk_08's
-  `func_80021154` (`p->m_4C`, 61 to 56 in the op-level count).
+  `RiderAnimRide` (`p->m_4C`, 61 to 56 in the op-level count).
 - **One variable reused for every temporary is one long pseudo.** GCC 2.x
   gives a variable one pseudo for all its assignments, live from the first
   to the last: a clamp's `x` reused through a long function sat in `$t0`
   where the original has `$a0` and `$v1` at each use. Ten separate
-  variables took the original's registers (`func_80021154`, 1021 to 853
+  variables took the original's registers (`RiderAnimRide`, 1021 to 853
   instructions differing).
   chunk_12b's `MotoGroundDrag` matched the same way: one `Motor *mo` set in
   four branches sat in `$a3` in all of them, where the original has a
@@ -2219,7 +2219,7 @@ as its own statement each tie a different pair (chunk_63's
   register instead), writing its copies into each branch, as
   `if (x < 0) { a0 = &an[5]; an2 = &an[2]; a2 = an2; a1 = an2; } else
   { ...the same with &an[3]... }`, rather than once after the `if`, raises
-  its priority. chunk_08's `func_80021154` got `$fp` for `an2` that way
+  its priority. chunk_08's `RiderAnimRide` got `$fp` for `an2` that way
   (853 instructions differing to 399; the permuter's two copies under a
   dummy `if` showed it).
 - **A pointer read once, its `+ 1` written at each use.** When the
@@ -2350,7 +2350,7 @@ as its own statement each tie a different pair (chunk_63's
   is reassociated to `f() - 0x400 - angle`; the original adds first and
   subtracts after the call, which `-(angle + 0x400) + f()` gives
   (`func_8001280C`).
-- **A sum in both arms, its load hoisted.** chunk_08's `func_80021154`
+- **A sum in both arms, its load hoisted.** chunk_08's `RiderAnimRide`
   loads `p->m_50` before the `m_59` test (into the register the rest of
   the function's `m_50` reads use) and adds 0x1000 in each arm (reorg
   moves the identical first insn into the branch's delay slot).
@@ -3868,7 +3868,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `TrackLinkRing` went from 111 to 60 off).
 - **`abs()` is one insn, a branch isn't.** MIPS's `abssi2` pattern holds
   the `bgez`/`negu` in its template, so the block goes on across it and
-  the scheduler moves what follows above it: chunk_08's `func_80022454`
+  the scheduler moves what follows above it: chunk_08's `RiderAnimFromInput`
   loads the `/ 24`'s constant (`lui`/`ori`) before the speed's
   `abs`, which `if (k < 0) k = -k;` (a real branch) can't give (17 to 11
   aligned). An original that hoists work above a `bgez`/`negu` pair
@@ -4904,7 +4904,7 @@ in more than one block waits for global alloc, which runs after and
 takes what's left. When a short copy in the original comes out in the
 last free register (`$a3`) and yours gets the first (`$v0`, a 2-insn
 life ranks first), put it in a variable the function uses again later.
-chunk_08's `func_80022454` stores `st` as its angles' z: `zz = (short)st;
+chunk_08's `RiderAnimFromInput` stores `st` as its angles' z: `zz = (short)st;
 SVecSet08(&ang, in->m_70, in->m_72, zz);`, with `zz` the joint's z
 further down, matched (8 to 0 off); the pointer, x and y then take
 `$v0`, `$v1` and `$a2` as the original's.
@@ -4959,7 +4959,7 @@ same calls in `static inline void Xform08(MATRIX *m, Vector3 *v, Vector3
 load `&a` into the argument registers each time, and a one-call inline
 (`Mat08(&m, &ang)` for `func_80022CD4(&m, &ang)`) leaves the later `&m`
 to a pseudo of its own, set where the original sets it (chunk_08's
-`func_80022454`, 12 to 8 off, and the instruction count right). A
+`RiderAnimFromInput`, 12 to 8 off, and the instruction count right). A
 pointer variable for the address (`pm = &m`) doesn't help: CSE merges
 it with the first `&m`.
 
@@ -5861,7 +5861,7 @@ two (or two merged into one).
 - **A frame-time sum loaded in the original's order.** `p->m_30 +=
   gTimerFrameMs` loads the field first; when the original loads the global
   first, read it into a local before the `+=` (`int t = gTimerFrameMs;
-  p->m_30 += t;`). chunk_08's `func_80021154` (two of its last 22).
+  p->m_30 += t;`). chunk_08's `RiderAnimRide` (two of its last 22).
 - **A pointer re-read where the next block starts, not where the last
   one ends.** A field pointer reloaded after calls (`m = b->m_5CC;` at
   the end of an `if` arm that calls) makes `m` a merge of two values at
@@ -6189,7 +6189,7 @@ two (or two merged into one).
 - **Field-by-field inlines for vectors.** `v->vx = 0; v->vy = 0; v->vz =
   0;` stores in that order, where a chained assignment stores the last
   field first; and a field-by-field copy lets GCC reuse values it knows,
-  where a struct copy loads every field (`func_80022BA8`).
+  where a struct copy loads every field (`RiderReset`).
 - **An address computed through an inline.** A struct member's address
   inside an array element can come out as `p + (i * size + offset)` or as
   `(p + i * size) + offset`; the second came from an inline taking the
@@ -6668,7 +6668,7 @@ chunk_44's packet tail is 0.32, chunk_53's `func_8007C1B8` against chunk_40's
 `VecSub` is 0.22. Group 3aj ranked every parked function of chunks 15 to 56
 (40 instructions or more) against every matched one of both executables,
 and against each other. The best whole-function score is 0.58 (chunk_40's
-`func_80062FB4` and chunk_08's `func_80022BA8`, 73 instructions each, already
+`func_80062FB4` and chunk_08's `RiderReset`, 73 instructions each, already
 4 aligned) and most are under 0.45. No two parked functions score above 0.5
 against each other. So no mirror is left to port whole in that range. The
 longest shared runs (chunk_27's `func_80046F2C` and chunk_23's
