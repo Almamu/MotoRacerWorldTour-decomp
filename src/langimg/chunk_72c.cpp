@@ -3,9 +3,10 @@
 #include "langimg/display.h"
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
+#include "langimg/memcard.h"
 
-/* The memory cards, from func_800A2490 on: chunk_72 is cut on both sides of
- * func_800A2380 (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */
+/* The memory cards, from CardSwOnIoe on: chunk_72 is cut on both sides of
+ * CharToSjis (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */
 
 extern "C" {
 
@@ -77,10 +78,8 @@ struct Card72 {
 };
 
 extern int D_800C9F34;
-extern volatile int D_800D6094[]; // not one of the small globals
-extern volatile int D_800D60C0[]; // not one of the small globals
-extern Dir72 *D_800C9EE8[];       // not one of the small globals
-extern int D_800D4914[];          // not one of the small globals
+extern Dir72 *D_800C9EE8[]; // not one of the small globals
+extern int D_800D4914[];    // not one of the small globals
 extern Pos72 D_800D48D8[];
 extern Card72 D_800D4898;
 extern int D_800D4898_s asm("D_800D4898"); // the same, declared small (one `la` at its use)
@@ -88,17 +87,12 @@ void func_80015210(void);
 void func_800152E4(void);
 void func_80014CB8(void);
 int _card_chan(void);
-extern int D_800D6070[];
-extern volatile int D_800D60A0[]; // the events counted, by kind
-extern volatile int D_800D60C8[];
 extern int D_800C9D60[];
 extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw %lo)
 extern char D_800BC88C[];
 extern char D_800D4958[];
 
 int TestEvent(int ev);
-extern int D_800D6074[], D_800D6078[], D_800D607C[], D_800D6080[], D_800D6084[], D_800D6088[];
-extern int D_800D60B0[], D_800D60B8[]; // the card's events
 int CdInit(void);
 void func_800A7660(int a);
 void func_80015684(int a);
@@ -113,8 +107,6 @@ extern char *D_800CC030[];
 extern char *
     D_800CBE84; // declared small: maspsx loads it with its own lui at each use (not one of this file's small globals)
 
-void func_800A29E0(void);
-void func_800A2A40(void);
 int func_800A1C10(int a);
 void func_800A1B54(void);
 extern int D_800D4790[];
@@ -133,13 +125,6 @@ void func_800A13C0(Card72 *c);
 int DisableEvent(int ev);
 int CloseEvent(int ev);
 int printf(const char *fmt, ...);
-// A range of characters with glyphs: its first glyph, its first character
-struct Range72 {
-    u16 m_glyph;
-    u16 m_char;
-};
-extern Range72 D_800BC8BC[];
-extern u16 D_800BC8C8[]; // the punctuation's glyphs
 void *malloc(unsigned int n);
 // A work buffer (chunk_58's Buf58)
 struct Buf72 {
@@ -171,18 +156,6 @@ extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *func_800B5730(void *p, int size);
 
-void func_800A28B8(void);
-int func_800A2380(int ch);
-void func_800A2490(void);
-void func_800A24CC(void);
-void func_800A2510(void);
-void func_800A2554(void);
-void func_800A2598(void);
-void func_800A25D4(void);
-void func_800A2618(void);
-void func_800A265C(void);
-void func_800A26A0(void);
-void func_800A26DC(void);
 void *__builtin_new(unsigned int n);
 void func_8009793C(void);
 void func_800A0CC4(Card72 *c);
@@ -216,163 +189,151 @@ void func_800A22B0(void);
 int func_800A22D0(void);
 void func_800A22D8(void);
 void func_800A22F8(int a);
-int func_800A2AA0(void);
-int func_800A2AB0(void);
 }
 
-void func_800A2490(void) {
+void CardSwOnIoe(void) {
     int ch = _card_chan();
 
-    D_800D6094[0] = 0;
-    D_800D6070[0] = ch;
-    D_800D60A0[0]++;
+    gCardSwResult[0] = 0;
+    gCardChan[0] = ch;
+    gCardSwCounts[0]++;
 }
 
-void func_800A24CC(void) {
+void CardSwOnError(void) {
     int ch = _card_chan();
 
-    D_800D6094[0] = 1;
-    D_800D6070[0] = ch;
-    D_800D60A0[1]++;
+    gCardSwResult[0] = 1;
+    gCardChan[0] = ch;
+    gCardSwCounts[1]++;
 }
 
-void func_800A2510(void) {
+void CardSwOnTimeout(void) {
     int ch = _card_chan();
 
-    D_800D6094[0] = 2;
-    D_800D6070[0] = ch;
-    D_800D60A0[2]++;
+    gCardSwResult[0] = 2;
+    gCardChan[0] = ch;
+    gCardSwCounts[2]++;
 }
 
-void func_800A2554(void) {
+void CardSwOnNewCard(void) {
     int ch = _card_chan();
 
-    D_800D6094[0] = 3;
-    D_800D6070[0] = ch;
-    D_800D60A0[3]++;
+    gCardSwResult[0] = 3;
+    gCardChan[0] = ch;
+    gCardSwCounts[3]++;
 }
 
-void func_800A2598(void) {
+void CardHwOnIoe(void) {
     int ch = _card_chan();
 
-    D_800D60C0[0] = 0;
-    D_800D6070[0] = ch;
-    D_800D60C8[0]++;
+    gCardHwResult[0] = 0;
+    gCardChan[0] = ch;
+    gCardHwCounts[0]++;
 }
 
-void func_800A25D4(void) {
+void CardHwOnError(void) {
     int ch = _card_chan();
 
-    D_800D60C0[0] = 1;
-    D_800D6070[0] = ch;
-    D_800D60C8[1]++;
+    gCardHwResult[0] = 1;
+    gCardChan[0] = ch;
+    gCardHwCounts[1]++;
 }
 
-void func_800A2618(void) {
+void CardHwOnTimeout(void) {
     int ch = _card_chan();
 
-    D_800D60C0[0] = 2;
-    D_800D6070[0] = ch;
-    D_800D60C8[2]++;
+    gCardHwResult[0] = 2;
+    gCardChan[0] = ch;
+    gCardHwCounts[2]++;
 }
 
-void func_800A265C(void) {
+void CardHwOnNewCard(void) {
     int ch = _card_chan();
 
-    D_800D60C0[0] = 3;
-    D_800D6070[0] = ch;
-    D_800D60C8[3]++;
+    gCardHwResult[0] = 3;
+    gCardChan[0] = ch;
+    gCardHwCounts[3]++;
 }
 
 /* The events' counts cleared. */
-void func_800A26A0(void) {
+void CardEventsClear(void) {
     int i;
 
     for (i = 0; i < 4; i++) {
-        D_800D60A0[i] = D_800D60C8[i] = 0;
+        gCardSwCounts[i] = gCardHwCounts[i] = 0;
     }
 }
 
 /* The card's events opened (their handlers above), then enabled. */
-void func_800A26DC(void) {
+void CardEventsOpen(void) {
     EnterCriticalSection();
-    D_800D6080[0] = OpenEvent(0xF4000001, 4, 0x1000, func_800A2490);
-    D_800D60B8[0] = OpenEvent(0xF4000001, 0x8000, 0x1000, func_800A24CC);
-    D_800D6078[0] = OpenEvent(0xF4000001, 0x100, 0x1000, func_800A2510);
-    D_800D6088[0] = OpenEvent(0xF4000001, 0x2000, 0x1000, func_800A2554);
-    D_800D607C[0] = OpenEvent(0xF0000011, 4, 0x1000, func_800A2598);
-    D_800D60B0[0] = OpenEvent(0xF0000011, 0x8000, 0x1000, func_800A25D4);
-    D_800D6074[0] = OpenEvent(0xF0000011, 0x100, 0x1000, func_800A2618);
-    D_800D6084[0] = OpenEvent(0xF0000011, 0x2000, 0x1000, func_800A265C);
+    gCardSwEvIoe[0] = OpenEvent(0xF4000001, 4, 0x1000, CardSwOnIoe);
+    gCardSwEvError[0] = OpenEvent(0xF4000001, 0x8000, 0x1000, CardSwOnError);
+    gCardSwEvTimeout[0] = OpenEvent(0xF4000001, 0x100, 0x1000, CardSwOnTimeout);
+    gCardSwEvNewCard[0] = OpenEvent(0xF4000001, 0x2000, 0x1000, CardSwOnNewCard);
+    gCardHwEvIoe[0] = OpenEvent(0xF0000011, 4, 0x1000, CardHwOnIoe);
+    gCardHwEvError[0] = OpenEvent(0xF0000011, 0x8000, 0x1000, CardHwOnError);
+    gCardHwEvTimeout[0] = OpenEvent(0xF0000011, 0x100, 0x1000, CardHwOnTimeout);
+    gCardHwEvNewCard[0] = OpenEvent(0xF0000011, 0x2000, 0x1000, CardHwOnNewCard);
     ExitCriticalSection();
-    EnableEvent(D_800D6080[0]);
-    EnableEvent(D_800D60B8[0]);
-    EnableEvent(D_800D6078[0]);
-    EnableEvent(D_800D6088[0]);
-    EnableEvent(D_800D607C[0]);
-    EnableEvent(D_800D60B0[0]);
-    EnableEvent(D_800D6074[0]);
-    EnableEvent(D_800D6084[0]);
+    EnableEvent(gCardSwEvIoe[0]);
+    EnableEvent(gCardSwEvError[0]);
+    EnableEvent(gCardSwEvTimeout[0]);
+    EnableEvent(gCardSwEvNewCard[0]);
+    EnableEvent(gCardHwEvIoe[0]);
+    EnableEvent(gCardHwEvError[0]);
+    EnableEvent(gCardHwEvTimeout[0]);
+    EnableEvent(gCardHwEvNewCard[0]);
 }
 
 /* The card's events closed. */
-void func_800A28B8(void) {
-    DisableEvent(D_800D6080[0]);
-    DisableEvent(D_800D60B8[0]);
-    DisableEvent(D_800D6078[0]);
-    DisableEvent(D_800D6088[0]);
-    DisableEvent(D_800D607C[0]);
-    DisableEvent(D_800D60B0[0]);
-    DisableEvent(D_800D6074[0]);
-    DisableEvent(D_800D6084[0]);
+void CardEventsClose(void) {
+    DisableEvent(gCardSwEvIoe[0]);
+    DisableEvent(gCardSwEvError[0]);
+    DisableEvent(gCardSwEvTimeout[0]);
+    DisableEvent(gCardSwEvNewCard[0]);
+    DisableEvent(gCardHwEvIoe[0]);
+    DisableEvent(gCardHwEvError[0]);
+    DisableEvent(gCardHwEvTimeout[0]);
+    DisableEvent(gCardHwEvNewCard[0]);
     EnterCriticalSection();
-    CloseEvent(D_800D6080[0]);
-    CloseEvent(D_800D60B8[0]);
-    CloseEvent(D_800D6078[0]);
-    CloseEvent(D_800D6088[0]);
-    CloseEvent(D_800D607C[0]);
-    CloseEvent(D_800D60B0[0]);
-    CloseEvent(D_800D6074[0]);
-    CloseEvent(D_800D6084[0]);
+    CloseEvent(gCardSwEvIoe[0]);
+    CloseEvent(gCardSwEvError[0]);
+    CloseEvent(gCardSwEvTimeout[0]);
+    CloseEvent(gCardSwEvNewCard[0]);
+    CloseEvent(gCardHwEvIoe[0]);
+    CloseEvent(gCardHwEvError[0]);
+    CloseEvent(gCardHwEvTimeout[0]);
+    CloseEvent(gCardHwEvNewCard[0]);
     ExitCriticalSection();
 }
 
-void func_800A29E0(void) {
-    TestEvent(D_800D6080[0]);
-    TestEvent(D_800D60B8[0]);
-    TestEvent(D_800D6078[0]);
-    TestEvent(D_800D6088[0]);
-    D_800D6094[0] = -1;
+void CardSwReset(void) {
+    TestEvent(gCardSwEvIoe[0]);
+    TestEvent(gCardSwEvError[0]);
+    TestEvent(gCardSwEvTimeout[0]);
+    TestEvent(gCardSwEvNewCard[0]);
+    gCardSwResult[0] = -1;
 }
 
-void func_800A2A40(void) {
-    TestEvent(D_800D607C[0]);
-    TestEvent(D_800D60B0[0]);
-    TestEvent(D_800D6074[0]);
-    TestEvent(D_800D6084[0]);
-    D_800D60C0[0] = -1;
+void CardHwReset(void) {
+    TestEvent(gCardHwEvIoe[0]);
+    TestEvent(gCardHwEvError[0]);
+    TestEvent(gCardHwEvTimeout[0]);
+    TestEvent(gCardHwEvNewCard[0]);
+    gCardHwResult[0] = -1;
 }
 
-int func_800A2AA0(void) {
-    return D_800D6094[0];
+int CardSwResult(void) {
+    return gCardSwResult[0];
 }
 
-int func_800A2AB0(void) {
-    return D_800D60C0[0];
+int CardHwResult(void) {
+    return gCardHwResult[0];
 }
 
 INCLUDE_RODATA("asm/langimg/nonmatchings/chunk_72c", D_800B7B60);
 
-extern int D_800D6008[]; // the file being read
-extern int D_800D600C[]; // where in it
-extern int D_800D6010[]; // the sectors left
-extern int D_800D6014[]; // the retries left
-extern int D_800D6018[]; // the events to wait for
-extern int D_800D6020[]; // the events counted when the sector's read started
-extern u8 *D_800D601C[]; // where it goes
-extern u32 D_800D60B4[]; // the sum so far
-extern int D_800D60D8[];
-extern char *D_800BC89C[]; // the cards' names
 extern "C" {
 extern char D_800B7B60[];
 int sprintf(char *buf, const char *fmt, ...);
@@ -380,7 +341,6 @@ int open(char *name, int mode);
 int close(int fd);
 int lseek(int fd, int off, int whence);
 int read(int fd, void *buf, int n);
-int func_800A2AC0(int n, char *name, int *buf, int size, int flags);
 }
 
 /* A file read from card n, a sector of 0x800 bytes at a time, each ending
@@ -389,33 +349,33 @@ int func_800A2AC0(int n, char *name, int *buf, int size, int flags);
  * (or tries again up to four times) and gives the progress in thousandths.
  * Returns 0 while reading, 1 when done, 2, 4, 0x11 (a bad sum) or 7 (not
  * opened). */
-int func_800A2AC0(int n, char *name, int *buf, int size, int flags) {
+int CardFileRead(int n, char *name, int *buf, int size, int flags) {
     char path[0x20];
     int r = 0;
     int *fd;
     u32 sum;
 
-    sprintf(path, D_800B7B60, D_800BC89C[n], (char *)D_800D60D8[0], name);
+    sprintf(path, D_800B7B60, gCardNames[n], gCardPrefix[0], name);
     switch (flags & 0xF) {
     case 0:
-        func_800A29E0();
-        func_800A2A40();
-        fd = D_800D6008;
+        CardSwReset();
+        CardHwReset();
+        fd = gCardRdFd;
         if ((*fd = open(path, 0xC001)) >= 0) {
             int s = (size + 0x7FF) / 0x800;
 
-            D_800D6010[0] = s;
-            D_800D601C[0] = (u8 *)buf;
-            D_800D6018[0] = s * 16;
-            D_800D600C[0] = 0;
-            func_800A26A0();
-            D_800D60B4[0] = 0;
+            gCardRdLeft[0] = s;
+            gCardRdBuf[0] = (u8 *)buf;
+            gCardRdEvents[0] = s * 16;
+            gCardRdPos[0] = 0;
+            CardEventsClear();
+            gCardSum[0] = 0;
             goto next;
         }
         r = 7;
         break;
     case 1:
-        switch (D_800D6094[0]) {
+        switch (gCardSwResult[0]) {
         case -1:
             r = 0;
             break;
@@ -429,28 +389,28 @@ int func_800A2AC0(int n, char *name, int *buf, int size, int flags) {
             r = 2;
             break;
         case 0: {
-            sum = Crc32(D_800D601C[0], 0x7FC, D_800D60B4[0]);
+            sum = Crc32(gCardRdBuf[0], 0x7FC, gCardSum[0]);
 
-            if (sum != *(u32 *)(D_800D601C[0] + 0x7FC)) {
+            if (sum != *(u32 *)(gCardRdBuf[0] + 0x7FC)) {
                 r = 0x11;
             retry:
-                if (D_800D6014[0]) {
-                    D_800D6014[0]--;
-                    D_800D6018[0] += D_800D60C8[0] - D_800D6020[0];
+                if (gCardRdTries[0]) {
+                    gCardRdTries[0]--;
+                    gCardRdEvents[0] += gCardHwCounts[0] - gCardRdStart[0];
                     goto again;
                 }
-            } else if (--D_800D6010[0]) {
-                D_800D60B4[0] = sum;
-                D_800D601C[0] += 0x7FC;
-                D_800D600C[0] += 0x800;
+            } else if (--gCardRdLeft[0]) {
+                gCardSum[0] = sum;
+                gCardRdBuf[0] += 0x7FC;
+                gCardRdPos[0] += 0x800;
             next:
-                D_800D6014[0] = 4;
+                gCardRdTries[0] = 4;
             again:
-                func_800A29E0();
-                D_800D6020[0] = D_800D60C8[0];
-                lseek(D_800D6008[0], D_800D600C[0], 0);
+                CardSwReset();
+                gCardRdStart[0] = gCardHwCounts[0];
+                lseek(gCardRdFd[0], gCardRdPos[0], 0);
                 r = 0;
-                read(D_800D6008[0], D_800D601C[0], 0x800);
+                read(gCardRdFd[0], gCardRdBuf[0], 0x800);
             } else {
                 r = 1;
             }
@@ -458,36 +418,18 @@ int func_800A2AC0(int n, char *name, int *buf, int size, int flags) {
         }
         }
         if (buf) {
-            *buf = D_800D60C8[0] * 1000 / D_800D6018[0];
+            *buf = gCardHwCounts[0] * 1000 / gCardRdEvents[0];
         }
         break;
     }
     if (r && r != 7) {
-        close(D_800D6008[0]);
+        close(gCardRdFd[0]);
     }
     return r;
 }
 
-// A memory card slot (chunk_73's Card73), as far as the writes use it: a
-// block's data and its sum in the directory's space
-struct CardSlot72 {
-    u8 m_00[0x26BC];
-    u32 m_26BC[0x1FF]; // a block's 0x7FC bytes
-    u32 m_2EB8;        // and its sum
-    u8 m_2EBC[0x1810];
-};
-extern CardSlot72 *D_800D6098[]; // the slots
-extern int D_800D6024[];         // the file being written
-extern int D_800D6028[];         // where in it
-extern int D_800D602C[];         // the blocks left
-extern int D_800D6030[];         // the retries left
-extern int D_800D6034[];         // set while the block written is read back
-extern int D_800D6038[];         // the events to wait for
-extern u8 *D_800D603C[];         // what's written
-extern int D_800D6040[];         // the events counted when the block's write started
 extern "C" {
 int write(int fd, void *buf, int n);
-int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags);
 }
 
 /* A file written to card n, 0x7FC bytes at a time, each block with the sum
@@ -496,29 +438,29 @@ int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags);
  * tries again up to four times) and gives the progress in thousandths.
  * Returns 0 while writing, 1 when done, 2, 4, 0x11 (a bad sum) or 7 (not
  * opened). */
-int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags) {
+int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags) {
     u32 sum = 0;
     int r = 0;
     int *fd;
 
     switch (flags & 0xF) {
     case 0:
-        func_800A29E0();
-        func_800A2A40();
-        fd = D_800D6024;
+        CardSwReset();
+        CardHwReset();
+        fd = gCardWrFd;
         if ((*fd = open(path, 0xC003)) >= 0) {
-            D_800D603C[0] = hdr;
-            D_800D6028[0] = 0;
-            D_800D602C[0] = (size + 0x7F8) / 0x7FC;
-            D_800D6038[0] = D_800D602C[0] * 33;
-            func_800A26A0();
-            D_800D60B4[0] = 0;
+            gCardWrSrc[0] = hdr;
+            gCardWrPos[0] = 0;
+            gCardWrLeft[0] = (size + 0x7F8) / 0x7FC;
+            gCardWrEvents[0] = gCardWrLeft[0] * 33;
+            CardEventsClear();
+            gCardSum[0] = 0;
             goto next;
         }
         r = 7;
         break;
     case 1:
-        switch (D_800D6094[0]) {
+        switch (gCardSwResult[0]) {
         case -1:
             r = 0;
             break;
@@ -532,51 +474,51 @@ int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags) {
             r = 2;
             break;
         case 0:
-            if (!D_800D6034[0]) {
-                D_800D6030[0] = 4;
+            if (!gCardWrCheck[0]) {
+                gCardWrTries[0] = 4;
             reread:
-                func_800A29E0();
-                D_800D6040[0] = D_800D60C8[0];
-                lseek(D_800D6024[0], D_800D6028[0], 0);
+                CardSwReset();
+                gCardWrStart[0] = gCardHwCounts[0];
+                lseek(gCardWrFd[0], gCardWrPos[0], 0);
                 r = 0;
-                read(D_800D6024[0], D_800D6098[0][n].m_26BC, 0x800);
-                D_800D6034[0] = 1;
+                read(gCardWrFd[0], gCardSlots[0][n].m_block.m_sector.m_data, 0x800);
+                gCardWrCheck[0] = 1;
             } else {
-                sum = Crc32(D_800D6098[0][n].m_26BC, 0x7FC, D_800D60B4[0]);
-                if (sum != D_800D6098[0][n].m_2EB8) {
+                sum = Crc32(gCardSlots[0][n].m_block.m_sector.m_data, 0x7FC, gCardSum[0]);
+                if (sum != gCardSlots[0][n].m_block.m_sector.m_sum) {
                     r = 0x11;
                 retry:
-                    if (D_800D6030[0]) {
-                        D_800D6030[0]--;
-                        if (D_800D6034[0]) {
-                            D_800D6038[0] += D_800D60C8[0] - D_800D6040[0];
+                    if (gCardWrTries[0]) {
+                        gCardWrTries[0]--;
+                        if (gCardWrCheck[0]) {
+                            gCardWrEvents[0] += gCardHwCounts[0] - gCardWrStart[0];
                             goto reread;
                         }
-                        D_800D6038[0] += D_800D60C8[0] - D_800D6040[0];
+                        gCardWrEvents[0] += gCardHwCounts[0] - gCardWrStart[0];
                         goto rewrite;
                     }
-                } else if (--D_800D602C[0]) {
-                    D_800D60B4[0] = D_800D6098[0][n].m_2EB8;
-                    D_800D603C[0] += 0x7FC;
-                    D_800D6028[0] += 0x800;
+                } else if (--gCardWrLeft[0]) {
+                    gCardSum[0] = gCardSlots[0][n].m_block.m_sector.m_sum;
+                    gCardWrSrc[0] += 0x7FC;
+                    gCardWrPos[0] += 0x800;
                 next:
-                    D_800D6030[0] = 4;
-                    sum = Crc32(D_800D603C[0], 0x7FC, D_800D60B4[0]);
+                    gCardWrTries[0] = 4;
+                    sum = Crc32(gCardWrSrc[0], 0x7FC, gCardSum[0]);
                 rewrite: {
-                    u32 *d = D_800D6098[0][n].m_26BC;
-                    u32 *s = (u32 *)D_800D603C[0];
+                    u32 *d = gCardSlots[0][n].m_block.m_sector.m_data;
+                    u32 *s = (u32 *)gCardWrSrc[0];
 
-                    D_800D6034[0] = 0;
+                    gCardWrCheck[0] = 0;
                     do {
                         *d++ = *s++;
-                    } while (d < &D_800D6098[0][n].m_2EB8);
+                    } while (d < &gCardSlots[0][n].m_block.m_sector.m_sum);
                 }
                     r = 0;
-                    D_800D6098[0][n].m_2EB8 = sum;
-                    func_800A29E0();
-                    D_800D6040[0] = D_800D60C8[0];
-                    lseek(D_800D6024[0], D_800D6028[0], 0);
-                    write(D_800D6024[0], D_800D6098[0][n].m_26BC, 0x800);
+                    gCardSlots[0][n].m_block.m_sector.m_sum = sum;
+                    CardSwReset();
+                    gCardWrStart[0] = gCardHwCounts[0];
+                    lseek(gCardWrFd[0], gCardWrPos[0], 0);
+                    write(gCardWrFd[0], gCardSlots[0][n].m_block.m_sector.m_data, 0x800);
                 } else {
                     r = 1;
                 }
@@ -584,12 +526,12 @@ int func_800A2DA8(int n, char *path, u8 *hdr, int size, int flags) {
             break;
         }
         if (hdr) {
-            *(int *)hdr = D_800D60C8[0] * 1000 / D_800D6038[0];
+            *(int *)hdr = gCardHwCounts[0] * 1000 / gCardWrEvents[0];
         }
         break;
     }
     if (r && r != 7) {
-        close(D_800D6024[0]);
+        close(gCardWrFd[0]);
     }
     return r;
 }

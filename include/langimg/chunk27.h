@@ -242,7 +242,6 @@ struct Snd27 {
 };
 extern Snd27 *D_800C9CEC;
 extern void *D_800C5868;
-extern void *D_800D6098;
 extern int D_800C89E8;
 extern int D_800D5FCC[2]; // and D_800D5FD0
 extern int D_800C873C, D_800C4938, gModels, D_800CBE90, D_800CBE94;

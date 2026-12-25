@@ -76,10 +76,8 @@ struct Card72 {
 };
 
 extern int D_800C9F34;
-extern volatile int D_800D6094[]; // not one of the small globals
-extern volatile int D_800D60C0[]; // not one of the small globals
-extern Dir72 *D_800C9EE8[];       // not one of the small globals
-extern int D_800D4914[];          // not one of the small globals
+extern Dir72 *D_800C9EE8[]; // not one of the small globals
+extern int D_800D4914[];    // not one of the small globals
 extern Pos72 D_800D48D8[];
 extern Card72 D_800D4898;
 extern int D_800D4898_s asm("D_800D4898"); // the same, declared small (one `la` at its use)
@@ -87,17 +85,12 @@ void func_80015210(void);
 void func_800152E4(void);
 void func_80014CB8(void);
 int _card_chan(void);
-extern int D_800D6070[];
-extern volatile int D_800D60A0[]; // the events counted, by kind
-extern volatile int D_800D60C8[];
 extern int D_800C9D60[];
 extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw %lo)
 extern char D_800BC88C[];
 extern char D_800D4958[];
 
 int TestEvent(int ev);
-extern int D_800D6074[], D_800D6078[], D_800D607C[], D_800D6080[], D_800D6084[], D_800D6088[];
-extern int D_800D60B0[], D_800D60B8[]; // the card's events
 int CdInit(void);
 void func_800A7660(int a);
 void func_80015684(int a);
@@ -112,8 +105,6 @@ extern char *D_800CC030[];
 extern char *
     D_800CBE84; // declared small: maspsx loads it with its own lui at each use (not one of this file's small globals)
 
-void func_800A29E0(void);
-void func_800A2A40(void);
 int func_800A1C10(int a);
 void func_800A1B54(void);
 extern int D_800D4790[];
@@ -132,13 +123,6 @@ void func_800A13C0(Card72 *c);
 int DisableEvent(int ev);
 int CloseEvent(int ev);
 int printf(const char *fmt, ...);
-// A range of characters with glyphs: its first glyph, its first character
-struct Range72 {
-    u16 m_glyph;
-    u16 m_char;
-};
-extern Range72 D_800BC8BC[];
-extern u16 D_800BC8C8[]; // the punctuation's glyphs
 void *malloc(unsigned int n);
 // A work buffer (chunk_58's Buf58)
 struct Buf72 {
@@ -170,18 +154,6 @@ extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
 void DrawPrim(void *p);
 void *func_800B5730(void *p, int size);
 
-void func_800A28B8(void);
-int func_800A2380(int ch);
-void func_800A2490(void);
-void func_800A24CC(void);
-void func_800A2510(void);
-void func_800A2554(void);
-void func_800A2598(void);
-void func_800A25D4(void);
-void func_800A2618(void);
-void func_800A265C(void);
-void func_800A26A0(void);
-void func_800A26DC(void);
 void *__builtin_new(unsigned int n);
 void func_8009793C(void);
 void func_800A0CC4(Card72 *c);
@@ -215,8 +187,6 @@ void func_800A22B0(void);
 int func_800A22D0(void);
 void func_800A22D8(void);
 void func_800A22F8(int a);
-int func_800A2AA0(void);
-int func_800A2AB0(void);
 }
 
 /* The file to start at: the one asked for, within the directory. */

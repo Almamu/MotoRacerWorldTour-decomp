@@ -189,7 +189,7 @@ the language's number, and fills the sounds' and the stage's tables.
   an inline returning its argument give the original's two pseudos: the
   pointer in a saved register for the constructor's stores and a spilled
   copy, which the delete tests.
-- **A callee's argument count.** `func_800A4264` takes three arguments
+- **A callee's argument count.** `CardSetup` takes three arguments
   (chunk_73); declared with four, the fourth's value went through `$t0`
   into `$a3`. With three, `$a3` is just a free register for the store's
   value.

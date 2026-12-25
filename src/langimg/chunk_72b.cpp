@@ -1,22 +1,15 @@
 #include "common.h"
+#include "langimg/memcard.h"
 
-/* chunk_72's func_800A2380, built with -fno-cse-follow-jumps
+/* chunk_72's CharToSjis, built with -fno-cse-follow-jumps
  * -fno-cse-skip-blocks (docs/matching/issue-73-langimg-chunk72.md). */
 
 extern "C" {
 int printf(const char *fmt, ...);
-// A range of characters with glyphs: its first glyph, its first character
-struct Range72 {
-    u16 m_glyph;
-    u16 m_char;
-};
-extern Range72 D_800BC8BC[];
-extern u16 D_800BC8C8[]; // the punctuation's glyphs
-int func_800A2380(int ch);
 }
 
 /* A character's glyph. */
-int func_800A2380(int ch) {
+int CharToSjis(int ch) {
     int range = 0;
     int punct = 0;
     int r;
@@ -42,9 +35,9 @@ int func_800A2380(int ch) {
     }
     if (punct != 0) {
         // The cast keeps punct + 0x1F one add (without it, ch - 0x1F - punct).
-        r = D_800BC8C8[ch - (short)(punct + 0x1F)];
+        r = gSjisPunct[ch - (short)(punct + 0x1F)];
     } else {
-        r = D_800BC8BC[range].m_glyph + ch - D_800BC8BC[range].m_char;
+        r = gSjisRanges[range].m_glyph + ch - gSjisRanges[range].m_char;
     }
     return r;
 }

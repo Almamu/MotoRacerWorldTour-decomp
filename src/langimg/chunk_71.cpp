@@ -6,6 +6,7 @@
 #include "langimg/camera.h"
 #include "langimg/strutil.h"
 #include "langimg/archive.h"
+#include "langimg/memcard.h"
 
 /* The memory card menus (docs/matching/issue-72-langimg-chunk71.md) */
 
@@ -195,10 +196,7 @@ int func_800A0CBC(void);
 extern char D_800C9CD8[];
 extern int D_800BC884;
 void func_8009E0AC(Spr71 *s);
-void func_800A4244(void);
 int func_800AFB98(int a);
-int func_800A41BC(void);
-void func_800A4608(int a);
 void func_8003B7B0(Menu71 *m);
 void func_8009E01C(Spr71 *a, char *b, int c, int d, int e);
 void func_8009E0E8(Spr71 *s);
@@ -343,8 +341,8 @@ void *malloc(int size);
 void func_8009F180(Menu71 *m) {
     Spr71 *s = m->m_A80->m_60;
 
-    func_800A41BC();
-    func_800A4608(1);
+    CardInit();
+    CardSetGameOnly(1);
     func_8003B7B0(m);
     func_8009E01C(s, D_800C9CD8, 0, D_800BC884, 0x15AC);
     func_8009E0E8(s);
@@ -366,7 +364,7 @@ void func_8009F1F8(Menu71 *m) {
         m->m_A94 &= ~0x200;
         func_8009E0AC(p);
     }
-    func_800A4244();
+    CardQuit();
 }
 
 void func_8009F258(Menu71 *m) {

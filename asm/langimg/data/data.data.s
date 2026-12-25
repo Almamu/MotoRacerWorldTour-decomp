@@ -8398,15 +8398,15 @@ dlabel D_800BC88C
     /* AB0A4 800BC894 01000000 */ .word 0x00000001
 enddlabel D_800BC88C
 
-nonmatching D_800BC898
+nonmatching gCardGameOnly
 
-dlabel D_800BC898
+dlabel gCardGameOnly
     /* AB0A8 800BC898 00000000 */ .word 0x00000000
-enddlabel D_800BC898
+enddlabel gCardGameOnly
 
-nonmatching D_800BC89C
+nonmatching gCardNames
 
-dlabel D_800BC89C
+dlabel gCardNames
     /* AB0AC 800BC89C 00000000 */ .word 0x00000000
     /* AB0B0 800BC8A0 01000000 */ .word 0x00000001
     /* AB0B4 800BC8A4 02000000 */ .word 0x00000002
@@ -8415,22 +8415,22 @@ dlabel D_800BC89C
     /* AB0C0 800BC8B0 11000000 */ .word 0x00000011
     /* AB0C4 800BC8B4 12000000 */ .word 0x00000012
     /* AB0C8 800BC8B8 13000000 */ .word D_13
-enddlabel D_800BC89C
+enddlabel gCardNames
 
-nonmatching D_800BC8BC
+nonmatching gSjisRanges
 
-dlabel D_800BC8BC
+dlabel gSjisRanges
     /* AB0CC 800BC8BC */ .short 0x824F
     /* AB0CE 800BC8BE */ .short 0x0030
     /* AB0D0 800BC8C0 */ .short 0x8260
     /* AB0D2 800BC8C2 */ .short 0x0041
     /* AB0D4 800BC8C4 */ .short 0x8281
     /* AB0D6 800BC8C6 */ .short 0x0061
-enddlabel D_800BC8BC
+enddlabel gSjisRanges
 
-nonmatching D_800BC8C8
+nonmatching gSjisPunct
 
-dlabel D_800BC8C8
+dlabel gSjisPunct
     /* AB0D8 800BC8C8 */ .short 0x8140
     /* AB0DA 800BC8CA */ .short 0x8149
     /* AB0DC 800BC8CC */ .short 0x8168
@@ -8483,7 +8483,7 @@ dlabel D_800BC8C8
     /* AB13A 800BC92A */ .short 0x7D7C
     /* AB13C 800BC92C */ .short 0x007E
     /* AB13E 800BC92E */ .short 0x0000
-enddlabel D_800BC8C8
+enddlabel gSjisPunct
 
 nonmatching D_800BC930
 
@@ -8491,11 +8491,11 @@ dlabel D_800BC930
     /* AB140 800BC930 00000000 */ .word 0x00000000
 enddlabel D_800BC930
 
-nonmatching D_800BC934
+nonmatching gCardPollFrames
 
-dlabel D_800BC934
+dlabel gCardPollFrames
     /* AB144 800BC934 00000000 */ .word 0x00000000
-enddlabel D_800BC934
+enddlabel gCardPollFrames
 
 nonmatching D_800BC938
 

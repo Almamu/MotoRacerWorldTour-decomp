@@ -46,7 +46,7 @@ glabel func_80046F2C
     /* 357E4 80046FD4 C40087AE */  sw         $a3, 0xC4($s4)
     /* 357E8 80046FD8 C80083AE */  sw         $v1, 0xC8($s4)
     /* 357EC 80046FDC CC0083AE */  sw         $v1, 0xCC($s4)
-    /* 357F0 80046FE0 9990020C */  jal        func_800A4264
+    /* 357F0 80046FE0 9990020C */  jal        CardSetup
     /* 357F4 80046FE4 D00083AE */   sw        $v1, 0xD0($s4)
   .L80046FE8:
     /* 357F8 80046FE8 709C020C */  jal        __builtin_new
@@ -1017,8 +1017,8 @@ glabel func_80046F2C
     /* 366A4 80047E94 2000B5AC */   sw        $s5, 0x20($a1)
     /* 366A8 80047E98 709C020C */  jal        __builtin_new
     /* 366AC 80047E9C CC460424 */   addiu     $a0, $zero, 0x46CC
-    /* 366B0 80047EA0 0D80013C */  lui        $at, %hi(D_800D6098)
-    /* 366B4 80047EA4 986022AC */  sw         $v0, %lo(D_800D6098)($at)
+    /* 366B0 80047EA0 0D80013C */  lui        $at, %hi(gCardSlots)
+    /* 366B4 80047EA4 986022AC */  sw         $v0, %lo(gCardSlots)($at)
     /* 366B8 80047EA8 E6BE020C */  jal        func_800AFB98
     /* 366BC 80047EAC 02000424 */   addiu     $a0, $zero, 0x2
     /* 366C0 80047EB0 F002AF8F */  lw         $t7, 0x2F0($sp)
