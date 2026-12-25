@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/display.h"
 
 // A 0x74-byte object, built and torn down in pairs
 struct Snd28 {
@@ -80,19 +81,6 @@ struct Buf28 {
     void *m_00;
 };
 
-// A vtable's entry at 0x68
-struct Vt28 {
-    u8 m_00[0x68];
-    short m_68;
-    short m_6A;
-    int (*m_6C)(void *o); // returns a value (in $v0)
-};
-
-struct Disp28 {
-    u8 m_00[0x68];
-    Vt28 *m_68;
-};
-
 extern int D_800CB1BC; // how many times each was constructed
 extern int D_800CAFAC;
 extern int D_800CAFA8;
@@ -113,7 +101,6 @@ extern char D_800C5F48[];
 extern char D_800C5F4C[];
 extern char D_800D4798;
 extern char D_800CB1C0;
-extern Disp28 *gDisplay;
 extern int D_800C873C;
 extern int D_800D5F6C;
 extern int D_800CB2C0; // small
@@ -221,13 +208,6 @@ struct Mem28 {
     IdP28 *m_08;
 };
 // The display's vtable: the entry at 0x60
-struct VtD28 {
-    u8 m_00[0x60];
-    short m_60;
-    short m_62;
-    int (*m_64)(void *o,
-                int n); // its result unused, but an int: the call then takes $v0 for the function
-};
 extern int D_800C8DC4;
 extern int D_800C8DC8;
 extern int gRndSplitLength;
@@ -256,7 +236,6 @@ extern int D_800D48C0;
 
 extern "C" {
 int sprintf(char *buf, const char *fmt, ...);
-void free(void *p);
 int VSync(int mode);
 void func_80044F34(Game28 *g);
 void func_80050CA4(void *p);
@@ -270,7 +249,6 @@ void func_8006FC70(void *p);
 void func_8006FCAC(void *p, int f);
 void func_80069ACC(void *p);
 void *func_80078FC4(void *a, int b);
-void DisplaySetVSyncHook(void *a, int b, int c);
 void func_8008A06C(Snd28 *s);
 void func_8008A0C0(Snd28 *s, int f);
 void func_8008A1D0(Snd28 *s);
@@ -302,7 +280,7 @@ void func_8004B480(void);
 void func_8004970C(Game28 *g) {
     int i;
 
-    DisplaySetVSyncHook(func_80078FC4(&D_800CBC94, g->m_18), 0, 0);
+    DisplaySetVSyncHook((Display *)func_80078FC4(&D_800CBC94, g->m_18), 0, 0);
     VSync(0);
     func_80069ACC(g->m_9C);
     VSync(0);
@@ -475,9 +453,6 @@ struct Pair28 {
     void *m_00;
     void *m_04;
 };
-struct Rect28 {
-    short x, y, w, h;
-};
 extern char D_800C5F50[], D_800C5F5C[], D_800C5F68[], D_800C5F74[], D_800C5F84[], D_800C5F8C[],
     D_800C5F98[], D_800C5FAC[], D_800C5FC0[], D_800C5FD0[], D_800C5FE0[];
 extern int D_800C87B4, D_800C64E8, D_800C64D8, D_800C64F8;
@@ -498,7 +473,6 @@ void *func_80076468(void *o);
 void *func_800180F4(void *o);
 void *func_80024064(void *o);
 void *func_80018130(void *o);
-int ClearImage(Rect28 *r, int red, int green, int blue);
 int func_800A5530(char *name, void **vars, int nv, Clss28 *cls, int nc, Pair28 *p, int f);
 void func_800A1B54(void);
 int func_80049C14(Ld28 *l);
@@ -637,7 +611,7 @@ int func_80049C14(Ld28 *l) {
         Pair28 p = {a + 0x47C, a + 0x480};
 
         if (!(D_800D6124 & 0x40000000)) {
-            Rect28 r;
+            RECT r;
 
             r.x = 0;
             r.y = 0;
@@ -666,7 +640,7 @@ int func_8004A774(Mem28 *o) {
     Game28 *g = *o->m_04;
     int n, s;
     int m = 16;
-    VtD28 *v;
+    DisplayVtEntry *v;
 
     e->m_38 = ((Ref28 *)func_80078FC4(&D_800CBC94, o->m_08->m_00->m_00))->m_58;
     n = func_800B5A1C() - m;
@@ -687,8 +661,8 @@ int func_8004A774(Mem28 *o) {
         gRndSplitLength = 190;
     }
     n = func_800B5A1C() - m;
-    v = (VtD28 *)gDisplay->m_68;
-    v->m_64((char *)gDisplay + v->m_60, (n / 2) & ~3);
+    v = gDisplay->m_vt; // entry 12: the packets' buffer allocated
+    v[12].m_func((char *)gDisplay + v[12].m_delta, (n / 2) & ~3);
     return 1;
 }
 
@@ -700,14 +674,14 @@ int func_8004AACC(Buf28 *b) {
 }
 
 int func_8004AB0C(void) {
-    Disp28 *d;
+    Display *d;
 
     func_8008A1D0((Snd28 *)&D_800CAFB8);
     func_8008A1D0((Snd28 *)&D_800CB02C);
     func_8004BA04(0);
     func_800963BC();
     d = gDisplay;
-    d->m_68->m_6C((u8 *)d + d->m_68->m_68);
+    ((int (*)(void *))d->m_vt[13].m_func)((u8 *)d + d->m_vt[13].m_delta); // freed
     return 1;
 }
 

@@ -6,6 +6,7 @@
 #include "langimg/backdrop.h"
 #include "langimg/frame.h"
 #include "langimg/screen.h"
+#include "langimg/display.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -228,18 +229,7 @@ extern int D_800CA7D8; // a Racer (chunk_06), declared small: its address is an 
 extern char D_800C67CC[], D_800C67D4[], D_800C67E0[], D_800C67E8[], D_800C67F0[], D_800C67FC[];
 extern int D_800C6804[];
 extern int D_800D5F38;
-// The 2D drawing state (chunk_03's DrawState), its vtable pointer at 0x68
-struct DrawState33 {
-    u8 m_00[0x68];
-    struct VtEntry33 *m_68;
-};
-struct VtEntry33 {
-    short m_delta;
-    short m_index;
-    void (*m_func)(void *self, int v);
-};
-extern DrawState33 *gDisplay;
-// The same vtable entry returning a screen (gScreen's kind)
+// The display's vtable entry (DisplayVtEntry) as returning a screen (entry 14)
 struct VtEntry33s {
     short m_delta;
     short m_index;
@@ -315,7 +305,7 @@ void func_800544A8(Race33 *o);
 char *func_800546D4(int i);
 int func_80054744(Race33 *o, int a, int b, u32 i, int k, int c, int d);
 void func_800547F4(void);
-void func_800547FC(Race33 *o, DrawState33 *g, int i, int a);
+void func_800547FC(Race33 *o, Display *g, int i, int a);
 void func_800550C0(Race33 *o);
 int func_80055188(Race33 *o);
 int func_80055320(Race33 *o);
@@ -737,8 +727,8 @@ void func_800544A8(Race33 *o) {
     }
     for (j = 0, c = o->m_BC, f = o->m_488; j < 2; c++, j++, f++) {
         if (*f & 1) {
-            DrawState33 *g = gDisplay;
-            ((int (*)(void *, int))g->m_68[14].m_func)((char *)g + g->m_68[14].m_delta, *c);
+            Display *g = gDisplay;
+            ((int (*)(void *, int))g->m_vt[14].m_func)((char *)g + g->m_vt[14].m_delta, *c);
             Bike33 *b = o->m_378->m_2E8;
             int i;
 
@@ -798,7 +788,7 @@ void func_800547F4(void) {
 
 // The speed with its lap bonus in a block-local sum, so the product of the multiply by 0xB33
 // shares its register
-void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
+void func_800547FC(Race33 *o, Display *g, int i, int a) {
     int k;
     Run33 *r;
     Bike33 *b;
@@ -830,7 +820,7 @@ void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
     if (!st->m_59 || !st->m_58) {
         return;
     }
-    vt = (VtEntry33s *)g->m_68;
+    vt = (VtEntry33s *)g->m_vt;
     s = vt[14].m_func((char *)g + vt[14].m_delta, o->m_C4[i]);
     v = st->m_534;
     q = st->m_554 / 4;

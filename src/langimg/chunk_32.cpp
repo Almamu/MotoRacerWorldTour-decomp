@@ -3,6 +3,7 @@
 #include "langimg/anim.h"
 #include "langimg/frame.h"
 #include "langimg/screen.h"
+#include "langimg/display.h"
 #include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
@@ -201,17 +202,7 @@ struct Time32 {
     int m_t : 30;
     u32 m_f : 2;
 };
-// A vtable's entry
-struct VtEntry32 {
-    short m_delta;
-    short m_index;
-    void *m_func;
-};
-struct Sys32 {
-    u8 m_00[0x68];
-    VtEntry32 *m_68;
-};
-// What the vtable's call returns
+// What the display's entry 14 returns
 struct Box32 {
     u8 m_00[0x1C];
     int m_1C;
@@ -308,7 +299,6 @@ extern int D_800C676C;
 extern u8 D_800C885C;
 extern u8 D_800C885D;
 extern int D_800C8860;
-extern Sys32 *gDisplay;
 extern int D_800C89D0;
 extern u8 D_800C89D4;
 extern u8 D_800C89D5;
@@ -346,7 +336,7 @@ void func_80044DB8(Own32 *o);
 void *func_800891E8(void *a, int b);
 void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
-void func_80052868(Own32 *o, Sys32 *s);
+void func_80052868(Own32 *o, Display *s);
 extern int D_800CA948;
 int func_8001DF10(Trk32 *t, Vec32 *v, int lo, int hi, int *depth);
 void func_8003442C(int a, Bike32 *b, void *m);
@@ -361,7 +351,7 @@ void func_80053D4C(Own32 *o);
 void func_800177E8(void *l, int start, int n);
 void func_80085258(void);
 void func_80084E1C(Run32 *r, int a, Bike32 *b, int s);
-void func_800547FC(Own32 *o, Sys32 *s, int i, int a);
+void func_800547FC(Own32 *o, Display *s, int i, int a);
 void func_800539DC(Own32 *o, int i);
 void func_8006AE54(void *c, int id);
 void func_80086A78(void *m);
@@ -392,7 +382,7 @@ Part32 *func_800841BC(Spr32 *s, int b, int c);
 void func_800842E8(Spr32 *s, int a, int b, int c);
 int func_800846AC(Run32 *r, Bike32 *b, int k, Screen *s, int i, int f);
 void func_800846FC(void);
-void func_80084720(Own32 *o, Sys32 *s);
+void func_80084720(Own32 *o, Display *s);
 void func_80085C28(int *a);
 void func_800865B4(Cam32 *c);
 u32 func_800993C8(Vec32 *v);
@@ -858,7 +848,7 @@ int func_8005215C(Own32 *o) {
             Flags32 fl = o->m_488[j];
 
             if (fl.b0) {
-                VtEntry32 *e = &gDisplay->m_68[14];
+                DisplayVtEntry *e = &gDisplay->m_vt[14];
                 Ent32 *g = ((Ent32 * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta,
                                                                   o->m_BC[j]);
                 void *s = *(void **)((char *)g + 0x9C);
@@ -878,7 +868,7 @@ int func_8005215C(Own32 *o) {
                     }
                     if (fl.b9 && o->m_378->m_1E08 == 3) {
                         int a;
-                        Sys32 *sys;
+                        Display *sys;
 
                         if (D_800D49F0 & 7) {
                             Run32 *r;
@@ -956,7 +946,7 @@ void func_80052720(void) {
         int c = ++D_800C676C;
         int m;
         int i;
-        VtEntry32 *e;
+        DisplayVtEntry *e;
 
         if (!(c & 0x3F)) {
             D_800D5FD8 &= ~1;
@@ -985,7 +975,7 @@ void func_80052720(void) {
                 }
             }
         }
-        e = &gDisplay->m_68[14];
+        e = &gDisplay->m_vt[14];
         ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, 0);
         if (D_800C89D8 != 0xFFFF) {
             D_800C89D8 = 0xFFFF;
@@ -1010,7 +1000,7 @@ void func_80052720(void) {
  * $t1, as the original's; but the count j still gets $s4 where the original spills it
  * (0x7C), so i, the 1 and the two hoisted constants (0x55555556, 0x1DFFF) are a
  * register off, and the view's pointer has its own slot. */
-void func_80052868(Own32 *o, Sys32 *s) {
+void func_80052868(Own32 *o, Display *s) {
     int lv[2][5];
     Vec32 w;
     Vec32 t;
@@ -1117,10 +1107,10 @@ void func_80052868(Own32 *o, Sys32 *s) {
                         void *mdl;
 
                         if (key != *pk) {
-                            VtEntry32 *e;
+                            DisplayVtEntry *e;
 
                             key = *pk;
-                            e = &s->m_68[14];
+                            e = &s->m_vt[14];
                             obj =
                                 ((Ob32 * (*)(void *, int)) e->m_func)((char *)s + e->m_delta, key);
                         }
@@ -1166,7 +1156,7 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_32", func_80052868);
 // stores, through an unsized alias: GCC then loads it after the second store, as the original.
 void func_80052EB0(Own32 *o) {
     int t;
-    VtEntry32 *e = &gDisplay->m_68[14];
+    DisplayVtEntry *e = &gDisplay->m_vt[14];
     Box32 *g = ((Box32 * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, 10);
 
     if (D_800C89D4 != 8 || D_800C89D5 != 0) {
@@ -1263,7 +1253,7 @@ Spr32 *func_80053198(Own32 *o, int i) {
 }
 
 void func_80053250(Own32 *o, int i) {
-    VtEntry32 *e;
+    DisplayVtEntry *e;
     Run32 *r;
     int n, m;
     Bike32 *b;
@@ -1275,7 +1265,7 @@ void func_80053250(Own32 *o, int i) {
         D_800C89D5 = 0;
         func_80080F8C();
     }
-    e = &gDisplay->m_68[14];
+    e = &gDisplay->m_vt[14];
     ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, o->m_C4[i]);
     for (k = 2; k >= 0; k--) {
         if (o->m_3B8[k].m_5A == o->m_C4[i] && o->m_3B8[k].m_10 > 0 && o->m_3B8[k].m_12 > 0) {

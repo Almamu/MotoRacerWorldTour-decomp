@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/display.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
@@ -217,15 +218,6 @@ struct Arg38 {
     int m_08;
     int m_0C;
 };
-// The HUD's colours (gDisplay)
-struct Hud38 {
-    u8 m_00[0x85];
-    u8 m_85[3];
-    u8 m_88[0x59];
-    u8 m_E1[3];
-    u8 m_E4[0x88];
-    u8 m_16C[3];
-};
 // The race (chunk_37's Own37)
 struct Own38 {
     u8 m_00[0x68];
@@ -281,7 +273,6 @@ extern int D_800D5E70[];
 extern u8 D_800D5394[][0x98], D_800D53E0[][0x98];
 extern int D_800D4974[];
 extern Name38 D_800C6AD4; // "n_curmotoX"
-extern Hud38 *gDisplay;
 int func_8004AB7C(struct Cfg38 *r);
 int func_80050E88(int a);
 void func_80044D0C(Own38 *o, Arg38 *c);
@@ -608,15 +599,15 @@ int func_8005D15C(Own38 *o, Arg38 *c) {
     func_8005C648(o);
     o->m_2F4 = 1;
     {
-        Hud38 *h = gDisplay;
-        u8 *col = h->m_16C;
+        Display *h = gDisplay;
+        u8 *col = h->m_bg;
 
         col[0] = o->m_378->m_10->m_534[0];
         col[1] = o->m_378->m_10->m_534[1];
         col[2] = o->m_378->m_10->m_534[2];
-        Rgb38(h->m_85, col);
+        Rgb38(&h->m_draw[0].r0, col);
         do {
-            Rgb38(h->m_E1, col);
+            Rgb38(&h->m_draw[1].r0, col);
         } while (0);
     }
     for (i = 0; i < 5; i++) {

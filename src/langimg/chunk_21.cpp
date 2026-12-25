@@ -2,6 +2,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/seq.h"
 #include "psyq.h"
+#include "langimg/display.h"
 
 /* A scene (chunk_23's named object with its items): the items' history,
  * found by name, and its buffers (docs/matching/issue-22-langimg-chunk21.md).
@@ -49,17 +50,6 @@ struct Par21 {
 };
 
 struct Scene21;
-// A GCC 2 vtable entry
-struct VtE21 {
-    short m_delta;
-    short m_index;
-    void *m_func;
-};
-// An object with its vtable at 0x68
-struct VObj21 {
-    u8 m_00[0x68];
-    VtE21 *m_68;
-};
 // What func_80017948 gives for an object: its model
 struct Model21 {
     u8 m_00[0x14];
@@ -246,12 +236,11 @@ void func_8003CD88(Scene21 *s);
 void func_8003BD5C(Scene21 *s, int mode, Par21 *p);
 void func_8003B850(Scene21 *s, int state);
 extern int D_800CBC94[1];
-extern VObj21 *gDisplay;
 extern char D_800C4D8C[];
 extern int D_800C4D88;
 extern int D_800C4988;
 extern int D_800D6128;
-VObj21 *func_80078FC4(void *a, int b);
+Display *func_80078FC4(void *a, int b);
 void func_8001D1C4(void *r, void *a);
 void func_8001D23C(void *r, int a, int b, int c, int d);
 void func_80095F84(Cam21 *c);
@@ -325,7 +314,7 @@ Link21 *func_8003B7E0(Scene21 *s, const char *name) {
 }
 
 #define VCALL21(o, i, a) \
-    (((void *(*)(void *, int))(o)->m_68[i].m_func)((char *)(o) + (o)->m_68[i].m_delta, a))
+    (((void *(*)(void *, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a))
 
 static inline void VecCopyL21(Vector3 *d, Vector3 *s) {
     int x = s->vx;
@@ -338,7 +327,7 @@ static inline void VecCopyL21(Vector3 *d, Vector3 *s) {
 }
 
 void func_8003B850(Scene21 *s, int state) {
-    VObj21 *ot;
+    Display *ot;
 
     if (s->m_A94 & 0x10) {
         return;

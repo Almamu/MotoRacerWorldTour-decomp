@@ -27,7 +27,9 @@ struct ScreenList {
     int m_n;
     u8 m_04[0x14];
     Screen **m_items; // 0x18
-    u8 m_1C[0x14];
+    u8 m_1C[0xC];
+    int m_28; // 2 or 3 in some modes (chunks 35, 58 test it)
+    u8 m_2C[4];
     OtBuffer *m_30; // the ordering tables DisplayFlip draws
     int m_cur;      // 0x34
 };
@@ -85,8 +87,8 @@ void DisplayApplySettings(Display *o);
 int DisplayClose(Display *o); // o unused
 void DisplayOnVSync(void);
 void DisplayOnDrawSync(void);
-void DisplaySetCallbacks(Display *o); // o unused
-void DisplayClearCallbacks(void);
+void DisplaySetCallbacks(Display *o);   // o unused
+void DisplayClearCallbacks(Display *o); // o unused
 int DisplayBeginFrame(Display *o);
 void DisplaySelectScreen(Display *o, int i);
 void DisplayEndFrame(Display *o);

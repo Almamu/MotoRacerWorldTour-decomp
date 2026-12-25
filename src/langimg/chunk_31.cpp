@@ -1,5 +1,6 @@
 #include "common.h"
 #include "mulshift.h"
+#include "langimg/display.h"
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
 
@@ -195,10 +196,6 @@ struct Got31 {
     u8 m_00[0x9C];
     Pos31 *m_9C;
 };
-struct Sys31 {
-    u8 m_00[0x68];
-    VtEntry31 *m_68;
-};
 // The menu-like object of func_8004F76C
 struct Two31 {
     u8 m_00[0xBC];
@@ -242,7 +239,6 @@ void func_80051114(Bike31 *b);
 void func_800510B4(Bike31 *b, int k);
 void func_80050850(Run31 *r, int load);
 void func_8005148C(Bike31 *b, int v);
-extern Sys31 *gDisplay;
 void func_800788D8(Pos31 *p);
 void func_8007857C(Pos31 *p);
 void func_8001DA44(void *a, Mat31 *m);
@@ -347,7 +343,7 @@ void func_8004F76C(Two31 *o) {
 
     for (; i < 2; i++) {
         if (*f & 1) {
-            VtEntry31 *e = &gDisplay->m_68[14];
+            DisplayVtEntry *e = &gDisplay->m_vt[14];
             Got31 *g = ((Got31 * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, *id);
 
             if (g->m_9C) {
