@@ -78,14 +78,6 @@ struct Msg57 {
     u8 m_06[6];
 };
 
-// A racer (chunk_36's Bike36): its kind in bits 1-5
-struct Racer57 {
-    u32 m_00;
-    u8 m_04[0x2C];
-    CobjetMotoHumain *m_30;
-    u8 m_34[0x2EC];
-    s8 m_320;
-};
 struct Gauge57 {
     u8 m_00[0xE0];
     int m_E0;
@@ -1089,20 +1081,20 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80084720);
  * speed, the gear and its warnings, then whether it's lit. */
 void func_80084B1C(int x, int y) {
     int *w = D_800CBD30;
-    Racer57 *s = (Racer57 *)w[1];
+    RaceEntry *s = (RaceEntry *)w[1];
 
-    if (s && (int)(s->m_00 << 26) >> 27 == 1 &&
+    if (s && (int)(s->m_flags << 26) >> 27 == 1 &&
         (!s->m_320 || gRace->m_race->m_10->m_state == 1 || gRace->m_race->m_10->m_state == 2)) {
         int k, a, f, on;
-        Racer57 *r;
+        RaceEntry *r;
         CobjetMotoHumain *b;
         int g;
 
         k = (gDisplay->m_0C << 12) / 320;
         func_80019FA4((int *)&D_800CBCE0, k, k * ((Gauge57 *)w[3])->m_E0 >> 12);
-        r = (Racer57 *)w[1];
-        a = (int)(r->m_00 << 26) >> 27 == 1;
-        b = r->m_30;
+        r = (RaceEntry *)w[1];
+        a = (int)(r->m_flags << 26) >> 27 == 1;
+        b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
         func_80019FB0((int *)&D_800CBCE0, x - 0x56, y - 0x2C);
         func_80019FBC((int *)&D_800CBCE0, b->m_130);
         if (a) {
