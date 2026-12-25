@@ -291,7 +291,7 @@ instructions). Each bike's detail level for each of the two views: 4 when
 distance to the view's `m_F8` (the max-weighted sum of the three
 components over 3, through `MULSHIFT`), 3 for some cases; the level kept in
 the bike's `m_3C8[j]` and the larger of the old and new in a `[2][5]`
-table. Then each seen bike drawn for each view (`func_800618BC`) at that
+table. Then each seen bike drawn for each view (`BikeDraw`) at that
 level, the previous view's model passed unless its level was 2 or 3. New
 fields: the race's `m_394`, `m_430[2]`, `m_49C[2]` (0x184 each) and
 `m_C70`; the bike's `m_189`, `m_2B8`, `m_31C`, `m_320`, `m_325`, `m_35E`,

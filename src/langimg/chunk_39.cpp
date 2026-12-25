@@ -118,14 +118,14 @@ struct Def39 {
 // A clip: its length and its sound
 struct Clip39 {
     u8 m_00[8];
-    u32 m_08;
+    u32 m_length;
     u8 m_0C;
 };
 // A clip playing (TrackStart)
 struct Play39 {
-    int m_00;
-    u32 m_04; // when it started
-    Clip39 *m_08;
+    int m_on;
+    u32 m_start; // when it started
+    Clip39 *m_track;
     u8 m_0C[4];
 };
 // A trick's name and sounds, 12 bytes
@@ -1113,7 +1113,7 @@ void func_80060980(Obj39 *o, u8 *p) {
                     func_800673CC(d);
                 }
                 o->m_3F4 = 0;
-                if (!o->m_360.m_00) {
+                if (!o->m_360.m_on) {
                     o->m_187 = 0;
                 }
             } else {
@@ -1124,7 +1124,7 @@ void func_80060980(Obj39 *o, u8 *p) {
 
             if (k != none) {
                 pl = &o->m_360;
-                if (!o->m_360.m_00) {
+                if (!o->m_360.m_on) {
                     TrackStart(pl, o->m_3E0[k], now, o->m_3C4);
                 }
                 o->m_327 = none;
@@ -1188,18 +1188,18 @@ void func_80060980(Obj39 *o, u8 *p) {
             show = 0;
         }
     }
-    if (o->m_360.m_00) {
+    if (o->m_360.m_on) {
         int done;
 
         TrackPlay(pl, now);
         o->m_3C4 = o->m_370;
         AnimEasePoseListed(l, o->m_3C4, 1, &D_800C75D0_s);
-        o->m_3DC = pl->m_08->m_0C;
-        done = !o->m_360.m_00;
+        o->m_3DC = pl->m_track->m_0C;
+        done = !o->m_360.m_on;
         if (o->m_326) {
             Trick39 *t = &D_800C72C0[o->m_3DD];
-            u32 start = pl->m_04;
-            u32 len = pl->m_08->m_08;
+            u32 start = pl->m_start;
+            u32 len = pl->m_track->m_length;
             u32 el = now - start; // before the still test: the branch's delay slot
 
             if (!still) {
@@ -1220,7 +1220,7 @@ void func_80060980(Obj39 *o, u8 *p) {
 
                 if (a < now && now < end) {
                     done = 1;
-                    o->m_360.m_00 = 0;
+                    o->m_360.m_on = 0;
                     o->m_187 = -1;
                 }
                 if (o->m_326 == 1 && now >= end) {
@@ -1331,7 +1331,7 @@ void func_80061284(Obj39 *o) {
         c->m_0C = c->m_04 ? c->m_04->m_10 : 0;
     }
     l->m_34 = 0;
-    o->m_360.m_00 = 0;
+    o->m_360.m_on = 0;
     o->m_3D8 = 0;
     o->m_3D4 = 0;
     o->m_326 = 0;

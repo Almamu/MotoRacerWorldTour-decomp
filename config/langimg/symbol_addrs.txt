@@ -20,7 +20,10 @@ func_8004AF0C = 0x8004AF0C; // type:func size:0xB0 (switch cases end in jr $ra)
 // The animated models: their channels, poses, tracks, bounds and drawing
 // (chunks 62-64). Plain names: the draw functions are methods (called through
 // the pointer-to-member table gAnimDrawByKind) of a class whose name isn't
-// known yet, so they get their mangled names once it is.
+// known yet, so they get their mangled names once it is. chunk_40's two
+// callers first.
+AnimSolveChains = 0x800615C4; // type:func
+BikeDraw = 0x800618BC; // type:func
 AnimTreePositions = 0x8008D168; // type:func
 SquaredLength3 = 0x8008D27C; // type:func
 Length3 = 0x8008D2B0; // type:func

@@ -357,7 +357,7 @@ void func_80052868(Own32 *o, Sys32 *s);
 extern int D_800CA948;
 int func_8001DF10(Trk32 *t, Vec32 *v, int lo, int hi, int *depth);
 void func_8003442C(int a, Bike32 *b, void *m);
-void func_800618BC(Own32 *o, int i, Bike32 *b, void *m, void *prev, int l, int z);
+void BikeDraw(Own32 *o, int i, Bike32 *b, void *m, void *prev, int l, int z);
 void func_800A7034(void *f, ...);
 void func_800544A8(Own32 *o);
 void func_8004F828(int a, int b);
@@ -1149,12 +1149,12 @@ void func_80052868(Own32 *o, Sys32 *s) {
                                 }
                                 if (b->m_320) {
                                     func_8003442C(b->m_31C, b, mdl);
-                                    func_800618BC(o, i, b, mdl, prev, 3, 0);
+                                    BikeDraw(o, i, b, mdl, prev, 3, 0);
                                     goto next;
                                 }
                             }
                             if (lv[j][i] != 4) {
-                                func_800618BC(o, i, b, mdl, prev, lv[j][i], z);
+                                BikeDraw(o, i, b, mdl, prev, lv[j][i], z);
                             }
                         next:
                             prev = mdl;
