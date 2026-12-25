@@ -5,6 +5,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/bike.h"
 
 // Codegen: func_80034D60 matches only with this declared void (its result
 // unused; vecmath.h's returns m)
@@ -119,20 +120,7 @@ struct Racer17 {
     Bike17 *m_30;
     u8 m_34[0x534];
 };
-struct Run17 {
-    u8 m_00[8];
-    int m_08; // the race's kind
-    u8 m_0C[0x2DC];
-    Racer17 m_2E8[5];
-};
-struct Game17 {
-    u8 m_00[0x378];
-    Run17 *m_378;
-    u8 m_37C[0xF4];
-    s8 m_470[2];
-};
 extern Hud17 *D_800C89F4;
-extern Game17 *gRace;
 extern int D_800C4D78;
 void func_8006139C(void *a, int f);
 int func_8006CA84(int id, int a);
@@ -187,7 +175,8 @@ void func_8003425C(View17 *v, Rider17 *r, Cam17 *c);
 void func_8003442C(View17 *v, Rider17 *r, Eye17 *e);
 int func_80063A30(Bike17 *b);
 void func_8007F000(Spr17 *o);
-extern Spr17 D_800CBCA0;
+// cobjet.h's D_800CBCA0 (an int there) as the sprite it is here
+extern Spr17 D_800CBCA0_spr __asm__("D_800CBCA0");
 extern int D_800CBCA0_0 __asm__("D_800CBCA0"); // its first two words, stored directly
 extern int D_800CBCA4;
 extern int D_800CC2A8;
@@ -203,107 +192,13 @@ static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-// What owns the bike (race.h's RaceEntry)
-struct Owner17 {
-    u8 m_00[0x187];
-    s8 m_187;
-};
-// The bike's motor (chunk_09's Motor)
-struct Motor17 {
-    u8 m_00[0x26];
-    short m_26; // the lowest engine speed
-    u8 m_28[0xEA];
-    short m_112;
-};
-// A frame's motion (chunk_09's MotoState)
-struct Motion17 {
-    int m_00;
-    Vector3 m_04;
-    int m_10, m_14, m_18;
-};
-// The bike, as chunk_09 has it (include/langimg/bike.h's CobjetMotoHumain)
-struct Cycle17 {
-    u8 m_00[0x34];
-    MATRIX *m_34;
-    u8 m_38[0x1C];
-    Owner17 *m_54;
-    s8 m_58; // the motor's kind
-    u8 m_59[0xB];
-    Vector3 m_64; // its position
-    short m_70, m_72, m_74;
-    u8 m_76[2];
-    Vector3 m_78;
-    u8 m_84[0x18];
-    Vector3 m_9C;
-    u8 m_A8[0xC];
-    Vector3 m_B4;
-    u8 m_C0[0x10];
-    int m_D0;
-    u8 m_D4[0x10];
-    int m_E4, m_E8;
-    u8 m_EC[0xC];
-    int m_F8;
-    u8 m_FC[0xC];
-    int m_108, m_10C, m_110;
-    u8 m_114[4];
-    int m_118;
-    Vector3 m_11C;
-    int m_128;
-    s8 m_12C;
-    u8 m_12D;
-    short m_12E;
-    short m_130;
-    short m_132;
-    int m_134;
-    Vector3 m_138;
-    u8 m_144[0x14];
-    s8 m_158;
-    u8 m_159[0xDB];
-    Vector3 m_234;
-    Vector3 m_240;
-    u8 m_24C[0x20];
-    MATRIX m_26C;
-    u8 m_28C[2];
-    short m_28E;
-    u8 m_290[8];
-    short m_298;
-    u8 m_29A[2];
-    int m_29C;
-    Vector3 m_2A0;
-    u8 m_2AC[0x10];
-    short m_2BC;
-    u8 m_2BE[0x72];
-    Vector3 m_330;
-    Vector3 m_33C;
-    u8 m_348[0x4C];
-    int m_394;
-    u8 m_398[4];
-    int m_39C;
-    u8 m_3A0[0x10];
-    int m_3B0;
-    u8 m_3B4[0x10];
-    Vector3 m_3C4;
-    u8 m_3D0[0x26];
-    s8 m_3F6;
-    u8 m_3F7[3];
-    short m_gear;
-    int m_3FC;
-    u8 m_400[0x44];
-    int m_444;
-    u8 m_448[0x28];
-    int m_470;
-    u8 m_474[0x12C];
-    Motor17 *m_5A0;
-    u8 m_5A4[0x28];
-    Motion17 *m_5CC;
-};
 extern "C" {
-void func_800334B0(Cycle17 *b);
-void func_800631A4(Cycle17 *b);
-void func_80063398(Cycle17 *b);
-int MotoForwardSpeed(Cycle17 *b, void *m);
+void func_800334B0(CobjetMotoHumain *b);
+void func_800631A4(CobjetMotoHumain *b);
+void func_80063398(CobjetMotoHumain *b);
+int MotoForwardSpeed(CobjetMotoHumain *b, void *m);
 int func_800B6318(void);
-void func_80033720(Cycle17 *b);
+void func_80033720(CobjetMotoHumain *b);
 }
 
 static inline void SetT17(MATRIX *m, Vector3 *s) {
@@ -328,7 +223,7 @@ static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
 // b->m_470 in each (an inline taking it as k swapped the copy's registers).
 // The bike's state for the frame: its position and speeds from the frame's motion, its
 // gear and engine speed, its angles wrapped to +-pi, and its model's matrix.
-void func_80033720(Cycle17 *b) {
+void func_80033720(CobjetMotoHumain *b) {
     Vector3 *pos;
     int i;
     int n;
@@ -339,20 +234,20 @@ void func_80033720(Cycle17 *b) {
     SVECTOR *rp;
 
     func_800334B0(b);
-    pos = &b->m_64;
-    VecCopyL17(&b->m_78, pos);
+    pos = &b->m_pos;
+    VecCopyL17(&b->m_lastPos, pos);
     func_800631A4(b);
-    b->m_E8 += b->m_298;
-    VecCopyL17(pos, &b->m_5CC->m_04);
+    b->m_E8 += b->m_frameMs;
+    VecCopyL17(pos, &b->m_state->m_pos);
     VecShr(pos, 5);
-    VecCopyL17(&b->m_11C, &b->m_2A0);
+    VecCopyL17(&b->m_11C, &b->m_velocity);
     VecShr(&b->m_11C, 5);
-    VecCopyL17(&b->m_9C, &b->m_240);
+    VecCopyL17(&b->m_9C, &b->m_rearWheel);
     VecShr(&b->m_9C, 5);
-    VecCopyL17(&b->m_B4, &b->m_234);
+    VecCopyL17(&b->m_B4, &b->m_frontWheel);
     VecShr(&b->m_B4, 5);
     if (!b->m_54->m_187) {
-        b->m_10C = b->m_29C;
+        b->m_10C = b->m_speed;
         b->m_110 = MotoForwardSpeed(b, 0);
         if (b->m_470 != 0x1000) {
             b->m_10C = MULSHIFT(b->m_10C, b->m_470, 12);
@@ -361,9 +256,9 @@ void func_80033720(Cycle17 *b) {
         }
     }
     {
-        int f = b->m_5CC->m_14 != 0;
+        int f = b->m_state->m_frontDown != 0;
 
-        if (b->m_5CC->m_18) {
+        if (b->m_state->m_backDown) {
             f |= 2;
         }
         b->m_158 = f;
@@ -378,15 +273,15 @@ void func_80033720(Cycle17 *b) {
         b->m_12C = 2;
     } else {
         b->m_12C = b->m_gear + 1;
-        if (b->m_3F6 && !b->m_28E) {
+        if (b->m_automatic && !b->m_clutchIn) {
             b->m_12C = 0;
         }
     }
     {
-        Motor17 *m = b->m_5A0;
+        Motor *m = b->m_motor;
         int x = b->m_2BC;
         int cur = b->m_12E;
-        int lo = m->m_26;
+        int lo = m->m_idle;
 
         s = cur + ((x - lo) << 12) / (cur + (0x1000 - lo));
         if (s == cur) {
@@ -400,14 +295,14 @@ void func_80033720(Cycle17 *b) {
     } else {
         b->m_134 = b->m_10C;
     }
-    if (b->m_5A0->m_112) {
-        b->m_134 = b->m_134 * (b->m_5A0->m_112 + 1) / (b->m_118 * 36 / 40960);
+    if (b->m_motor->m_112) {
+        b->m_134 = b->m_134 * (b->m_motor->m_112 + 1) / (b->m_topSpeed * 36 / 40960);
     }
     b->m_D0 = b->m_3FC;
     b->m_108 = 1;
-    b->m_74 = ((b->m_39C + b->m_444) << 12) / 25736;
-    b->m_70 = (b->m_3B0 << 12) / 25736;
-    b->m_128 = ((b->m_234.vy - b->m_3C4.vy) >> 5) * 1000 / b->m_298;
+    b->m_rz = ((b->m_lean + b->m_444) << 12) / 25736;
+    b->m_rx = (b->m_pitch << 12) / 25736;
+    b->m_128 = ((b->m_frontWheel.vy - b->m_3C4.vy) >> 5) * 1000 / b->m_frameMs;
     i = 0;
     pi = 0x3243F;
     if (b->m_394 > pi) {
@@ -426,28 +321,28 @@ void func_80033720(Cycle17 *b) {
             i++;
         }
     }
-    b->m_72 = (((b->m_394 >> 4) + b->m_F8) << 12) / 25736;
+    b->m_ry = (((b->m_394 >> 4) + b->m_F8) << 12) / 25736;
     n = 0;
     sp = 0x3243;
-    if (b->m_72 > sp) {
-        while (b->m_72 > sp && n < 100) {
-            b->m_72 -= sp * 2;
+    if (b->m_ry > sp) {
+        while (b->m_ry > sp && n < 100) {
+            b->m_ry -= sp * 2;
             n++;
         }
     }
-    if (b->m_72 < -sp) {
+    if (b->m_ry < -sp) {
         int t = sp * 2;
 
-        while (b->m_72 < -sp && n < 200) {
-            b->m_72 += t;
+        while (b->m_ry < -sp && n < 200) {
+            b->m_ry += t;
             n++;
         }
     }
     rp = &r;
-    SetSV17(rp, b->m_70, b->m_72, -b->m_74);
-    MatRotationV(&b->m_26C, rp);
-    *b->m_34 = b->m_26C;
-    SetT17(b->m_34, &b->m_64);
+    SetSV17(rp, b->m_rx, b->m_ry, -b->m_rz);
+    MatRotationV(&b->m_mat, rp);
+    *b->m_34 = b->m_mat;
+    SetT17(b->m_34, &b->m_pos);
     func_80063398(b);
 }
 
@@ -481,11 +376,11 @@ void func_80033D4C(View17 *v, Rider17 *r) {
 }
 
 // The run's racer k, or 0
-static inline Racer17 *Racer17At(Run17 *r, int k) {
+static inline Racer17 *Racer17At(Race *r, int k) {
     Racer17 *b = 0;
 
     if (k >= 0) {
-        b = &r->m_2E8[k];
+        b = (Racer17 *)&r->m_entries[k];
     }
     return b;
 }
@@ -507,7 +402,7 @@ void func_80033E4C(View17 *v, Rider17 *r) {
             func_8006139C(&v->m_19C[i], k >= 0 ? str[k] - '0' : 0);
         }
         func_8006139C(v->m_1A8, gSpeedUnits == 0);
-        me = Racer17At(gRace->m_378, gRace->m_470[0]);
+        me = Racer17At(gRace->m_race, gRace->m_470[0]);
         m = me->m_30;
         func_8006139C(v->m_1A0, m->m_2E4 * 10 / 4097);
         c = (D_800C4D78 + 1) & 7;
@@ -716,7 +611,7 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         VecMulFix((Vector3 *)out.t, 0x4000);
         func_80033D4C_one(&id);
         AnimPoseMatrices(a, &id);
-        if ((unsigned int)(gRace->m_378->m_08 - 5) < 2) {
+        if ((unsigned int)(gRace->m_race->m_08 - 5) < 2) {
             int k = func_80063A30(r->m_30) & 7;
 
             switch (k) {
@@ -742,8 +637,8 @@ void func_8003442C(View17 *v, Rider17 *r, Eye17 *e) {
         v->m_40.m_draw = gAnimDrawByKind[an->m_model->m_kind];
         D_800CBCA0_0 = 0x9E;
         D_800CBCA4 = D_800CC2A8;
-        D_800CBCA0.m_14 = &r1;
-        func_8007F000(&D_800CBCA0);
+        D_800CBCA0_spr.m_14 = &r1;
+        func_8007F000(&D_800CBCA0_spr);
         v->m_40.m_model->m_1E >>= 2;
         v->m_40.m_model->m_shift += 2;
         (an->*an->m_draw)(&out);

@@ -345,6 +345,7 @@ header (the older chunks still have many, each with its comment):
 | `bike.h` | `MotoHumainInit`, `MotoHumainDelete`, `gMotoHumainVtable` | `CobjetMotoHumain`'s constructor, destructor and vtable, written as plain functions on a struct, under their mangled names (`__16CobjetMotoHumain`, `_._16CobjetMotoHumain`, `_vt.16CobjetMotoHumain`) |
 | chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |
 | `hud.h` | `gHudTextsSmall`, `gHudSpritesSmall` | `gHudTexts` and `gHudSprites` declared small (an `int`), so each address is one `la` (chunks 44, 45) |
+| chunk_17 | `D_800CBCA0_spr` | cobjet.h's `D_800CBCA0` (an `int`) as the sprite chunk_17 fills (`Spr17`), next to its `D_800CBCA0_0` (its first word) |
 | `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61) |
 | `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72) |
 | `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |
