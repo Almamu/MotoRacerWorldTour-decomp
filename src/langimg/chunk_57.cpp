@@ -76,7 +76,8 @@ struct Msg57 {
     u8 m_06[6];
 };
 
-// The bike the dashboard shows (chunk_09's CobjetMotoHumain)
+// The bike the dashboard shows (bike.h's CobjetMotoHumain: this chunk's gRace,
+// a Game57, conflicts with bike.h's, so it keeps its own view)
 struct Phys57 {
     u8 m_00[0x12C];
     s8 m_12C; // its gear

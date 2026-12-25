@@ -5,6 +5,7 @@
 #include "langimg/display.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/bike.h"
 
 /* (docs/matching/issue-45-langimg-chunk44.md) */
 
@@ -186,13 +187,6 @@ void func_8006AE54(Cnt44 *c, int id);
 extern int D_800D11A8[];
 extern int D_800B8788[][8];
 void func_80069B24(void);
-// A bike as the pad's vibration reads it (bike.h's CobjetMotoHumain)
-struct Bike44 {
-    u8 m_00[0x5B];
-    s8 m_5B; // landed
-    u8 m_5C[0xB0];
-    int m_10C; // the speed
-};
 struct Shk44 {
     u8 m_00[0xC2];
     s8 m_C2; // a strong shake
@@ -201,13 +195,13 @@ struct Shk44 {
 // A player's racer as the pad's vibration reads it
 struct Ply44 {
     u8 m_00[0x30];
-    Bike44 *m_30;
+    CobjetMotoHumain *m_30;
     u8 m_34[0x155];
     s8 m_189; // racing
     u8 m_18A[0x6];
     Shk44 m_190;
 };
-int func_80030CF0(Bike44 *b);
+int func_80030CF0(CobjetMotoHumain *b);
 // Two counters per player for the pad's vibration
 struct Rumble44 {
     int m_00[2]; // counts up to 75
@@ -540,7 +534,7 @@ void func_80069B24(void) {
 void func_80069C28(Rumble44 *st, int i, Ply44 *p) {
     int lvl = 0xFF;
     int any;
-    Bike44 *b;
+    CobjetMotoHumain *b;
 
     if (!D_800D11B8[i]) {
         return;

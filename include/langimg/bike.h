@@ -57,7 +57,7 @@ struct CobjetMotoHumain {
     s8 m_58;         // the motor's kind
     s8 m_59;
     u8 m_5A;
-    u8 m_5B;
+    s8 m_5B; // landed (chunk_44)
     u8 m_5C;
     u8 m_5D;
     u8 m_5E;
@@ -90,12 +90,15 @@ struct CobjetMotoHumain {
     int m_accel;
     int m_F8;
     Vector3 m_FC;
-    u8 m_pad108[0x8];
+    u8 m_pad108[0x4];
+    int m_10C; // a speed (the pad's vibration, chunk_44)
     int m_110;
     u8 m_pad114[0x4];
     int m_topSpeed; // the top speed (the motor's, higher in a mode)
     Vector3 m_11C;  // its velocity
-    u8 m_pad128[0x6];
+    u8 m_pad128[0x4];
+    s8 m_12C; // its gear, as the dashboard shows it (chunk_57)
+    u8 m_pad12D[0x1];
     short m_12E;
     short m_130;
     short m_132;
