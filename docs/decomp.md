@@ -293,7 +293,9 @@ header under `include/<target>/` (#99), and the chunks include it:
 their models, channels, poses and tracks, and every function of the
 subsystem), `backdrop.h` (chunks 64-65's backdrop, its models' faces) and
 `render.h` (the world's renderer of chunks 65-66: its vertex and its state
-in `$t9`). A caller
+in `$t9`), `frame.h` (the frame's packets and ordering tables, `OtBuffer`,
+and the globals every drawing chunk shares) and `screen.h` (`Screen`, a view
+drawn to, with its lens). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -305,7 +307,7 @@ header (the older chunks still have many, each with its comment):
 | Where | Name | For |
 |---|---|---|
 | `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
-| chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
+| chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
 
 ## Layout
 

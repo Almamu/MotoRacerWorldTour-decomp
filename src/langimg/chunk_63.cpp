@@ -3,6 +3,7 @@
 #include "gte.h"
 #include "mulshift.h"
 #include "langimg/anim.h"
+#include "langimg/frame.h"
 
 /* The game's code built with GCC 2.91.66: an animation's bounds
  * (docs/matching/issue-64-langimg-chunk63.md). */
@@ -21,8 +22,6 @@ extern int D_800CBCBC;
 extern int D_800CBCC0;
 extern u16 D_800CBCCC;
 extern u16 D_800CBCD0;
-extern u8 *gPacketNext; // the next free GPU packet
-extern u_long *gOt;     // the ordering table
 void ClearOTagR(u_long *ot, int n);
 void func_80098DD4(Vector3 *lo, Vector3 *v);
 void func_80098E38(Vector3 *hi, Vector3 *v);

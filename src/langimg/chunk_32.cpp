@@ -1,6 +1,8 @@
 #include "common.h"
 #include "langimg/spadstack.h"
 #include "langimg/anim.h"
+#include "langimg/frame.h"
+#include "langimg/screen.h"
 #include "mulshift.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
@@ -215,15 +217,6 @@ struct Box32 {
     int m_1C;
     int m_20;
 };
-struct Scr32 {
-    u8 m_00[0x18];
-    int m_18;
-    u8 m_1C[4];
-    int m_20;
-    int m_24;
-    int m_28;
-    int m_2C;
-};
 struct Flags32 {
     u32 b0 : 1;
     u32 b1 : 1;
@@ -323,7 +316,6 @@ extern int D_800C89D8;
 extern int D_800C89DC;
 extern Hud32 *D_800C89F4;
 extern int D_800C89FC;
-extern Scr32 *D_800C8D90;
 extern int D_800CB368;
 extern int D_800CB374;
 extern int D_800CB3BC;
@@ -398,7 +390,7 @@ void func_80083078(Hud32 *h, int i, Own32 *o);
 void func_80083618(int a, int i);
 Part32 *func_800841BC(Spr32 *s, int b, int c);
 void func_800842E8(Spr32 *s, int a, int b, int c);
-int func_800846AC(Run32 *r, Bike32 *b, int k, Scr32 *s, int i, int f);
+int func_800846AC(Run32 *r, Bike32 *b, int k, Screen *s, int i, int f);
 void func_800846FC(void);
 void func_80084720(Own32 *o, Sys32 *s);
 void func_80085C28(int *a);
@@ -1000,8 +992,8 @@ void func_80052720(void) {
             func_80080F8C();
         }
         {
-            int x = D_800C8D90->m_18 + 0x1E;
-            int y = D_800C8D90->m_24;
+            int x = gScreen->m_18 + 0x1E;
+            int y = gScreen->m_24;
 
             func_80080040(D_800CC07C_a[0], &D_800D4798, x, y, 0);
         }
@@ -1226,16 +1218,16 @@ void func_80053048(Own32 *o) {
                 r = o->m_378;
             }
             y = 0x10;
-            x = D_800C8D90->m_20;
+            x = gScreen->m_20;
             if (D_800D5F40 == 4) {
                 x += 0x1C;
             }
             if ((r->m_00 & 0xA8) && !D_800D49A4) {
-                x = D_800C8D90->m_2C;
+                x = gScreen->m_2C;
                 y = 0x110;
             }
             D_800C89D0 = y;
-            w = D_800C8D90->m_28;
+            w = gScreen->m_28;
             {
                 // The font read through a pointer: as the plain global GCC loads it before
                 // D_800C89F4, the original after (the permuter's find).
@@ -1296,7 +1288,7 @@ void func_80053250(Own32 *o, int i) {
     if (n >= 0) {
         b = &r->m_2E8[n];
     }
-    if (!func_800846AC(r, b, n, D_800C8D90, i, o->m_04)) {
+    if (!func_800846AC(r, b, n, gScreen, i, o->m_04)) {
         return;
     }
     sp = func_80053198(o, i);

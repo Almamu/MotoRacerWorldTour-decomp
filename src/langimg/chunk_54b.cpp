@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "langimg/frame.h"
 #include "gte.h"
 
 /* The game's code built with GCC 2.91.66, unsplit addresses: chunk_54 cut at
@@ -31,8 +32,6 @@ void func_80098E9C(Vec54 *v);
 void func_80098768(MATRIX *m, Vec54 *v, Vec54 *out);
 Vec54 *func_800997D0(Vec54 *v, Vec54 *a);
 MATRIX *func_800985A8(MATRIX *m, MATRIX *out); // returns out
-
-extern u8 *gPacketNext; // the end of the primitives built this frame
 
 void func_8007ED28(MATRIX *e, Vec54 *v, SVECTOR *a, u32 *b, int n);
 void func_8007F000(Spr54 *o);

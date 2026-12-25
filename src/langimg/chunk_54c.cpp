@@ -55,8 +55,8 @@ struct Face54 {
 };
 struct Ot54 {
     int m_00;
-    int m_04;
-    int m_08;
+    int m_len;
+    int m_margin;
 };
 // The overlay's texture (D_800CBCA4): its CLUT at 2, its page at 6
 struct Tex54b {
@@ -129,7 +129,7 @@ void func_8007D638(Face54 *f, SVECTOR *v, int n) {
         Face54 *g = f;
         u32 i;
         Tex54b *t = D_800CBCA4;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
@@ -236,7 +236,7 @@ void func_8007D8B4(Face4_54 *f, SVECTOR *v, int n) {
         u32 i;
         u32 j;
         Tex54b *t = D_800CBCA4;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
@@ -367,7 +367,7 @@ void func_8007DBB8(FaceG54 *f, SVECTOR *v, int n) {
         FaceG54 *g = f;
         u32 i;
         Tex54b *t = D_800CBCA4;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
@@ -480,7 +480,7 @@ void func_8007DE6C(FaceGQ54 *f, SVECTOR *v, int n) {
         u32 i;
         u32 j;
         Tex54b *t = D_800CBCA4;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
@@ -617,7 +617,7 @@ void func_8007E18C(Face54 *f, SVECTOR *v, int n) {
         Face54 *g = f;
         u32 i;
         Tex54b *t = D_800CBCA4;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
@@ -725,7 +725,7 @@ void func_8007E408(Face4_54 *f, SVECTOR *v, int n) {
         u32 i;
         u32 j;
         Tex54b *t = D_800CBCA4;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
@@ -857,7 +857,7 @@ void func_8007E744(FaceG54 *f, SVECTOR *v, int n) {
         FaceG54 *g = f;
         u32 i;
         Tex54b *t = D_800CBCA4;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);
@@ -974,7 +974,7 @@ void func_8007E9E4(FaceGQ54 *f, SVECTOR *v, int n) {
         u32 i;
         u32 j;
         Tex54b *t = D_800CBCA4;
-        int len = gOtBuffer->m_04;
+        int len = gOtBuffer->m_len;
         u32 *ot = gOt;
         SVECTOR *a = v + (g->m_00 & 0xFFFF);
         SVECTOR *b = v + (g->m_00 >> 16);

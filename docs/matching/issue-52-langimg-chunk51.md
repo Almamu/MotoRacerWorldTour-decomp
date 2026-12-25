@@ -91,7 +91,7 @@ stack argument's load scheduled earlier, 26 off).
   UI's screen and camera globals set, the GTE's offset to the screen's
   centre, `(x << 16) + (w << 15) + 0x8000`, and its projection distance;
   the screen or 0) matches. The camera is read from the screen before the
-  two globals are stored (`Camera *c = s->m_9C; D_800C8D90 = s;
+  two globals are stored (`Camera *c = s->m_9C; gScreen = s;
   gCamera = c;`); stored straight from `s->m_9C`, GCC loaded it after
   the first store and moved the `0x8000` into the branch's delay slot.
   `Mesh51` now has its source at 0x28 and its vtable at 0x34.

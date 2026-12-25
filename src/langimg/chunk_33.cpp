@@ -4,6 +4,8 @@
 #include "langimg/anim.h"
 #include "langimg/render.h"
 #include "langimg/backdrop.h"
+#include "langimg/frame.h"
+#include "langimg/screen.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md). */
@@ -139,13 +141,6 @@ struct Course33 {
     u8 m_34[4];
     int m_38;
 };
-struct Scr33 {
-    u8 m_00[0x18];
-    int m_18;
-    int m_1C;
-    int m_20;
-    int m_24;
-};
 // Two numbers to draw
 struct Lap33 {
     u8 m_00[0xC];
@@ -229,7 +224,6 @@ struct Race33 {
     Course33 *m_C70;
 };
 
-extern Scr33 *D_800C8D90;
 extern int D_800CA7D8; // a Racer (chunk_06), declared small: its address is an `la`
 extern char D_800C67CC[], D_800C67D4[], D_800C67E0[], D_800C67E8[], D_800C67F0[], D_800C67FC[];
 extern int D_800C6804[];
@@ -245,11 +239,11 @@ struct VtEntry33 {
     void (*m_func)(void *self, int v);
 };
 extern DrawState33 *D_800C886C;
-// The same vtable entry returning a screen (D_800C8D90's kind)
+// The same vtable entry returning a screen (gScreen's kind)
 struct VtEntry33s {
     short m_delta;
     short m_index;
-    Scr33 *(*m_func)(void *self, int v);
+    Screen *(*m_func)(void *self, int v);
 };
 // An image: two of its bytes
 struct Img33 {
@@ -331,7 +325,7 @@ int func_80055410(Race33 *o);
 
 void func_800536F4(Race33 *o) {
     if (!o->m_358) {
-        func_80084B1C(D_800C8D90->m_1C, D_800C8D90->m_24);
+        func_80084B1C(gScreen->m_1C, gScreen->m_24);
     }
 }
 
@@ -364,7 +358,7 @@ void func_80053738(Race33 *o, int i) {
 }
 
 void func_800537FC(Race33 *o, int a, Lap33 *l) {
-    Scr33 *scr = D_800C8D90;
+    Screen *scr = gScreen;
     int x;
     int y;
     int m;
@@ -440,7 +434,7 @@ void func_800539DC(Race33 *o, int i) {
             v = 0x1000;
         }
         if (v >= 0x400) {
-            Scr33 *scr;
+            Screen *scr;
             int n;
             int *imgs;
             int *p;
@@ -454,7 +448,7 @@ void func_800539DC(Race33 *o, int i) {
             D_800C885C = 0;
             D_800C885D = 0x80;
             D_800C8860 = 0xFFFFFF;
-            scr = D_800C8D90;
+            scr = gScreen;
             n = D_800C6770[i] >> 2;
             imgs = &D_800C679C;
             p = imgs + n;
@@ -809,7 +803,7 @@ void func_800547FC(Race33 *o, DrawState33 *g, int i, int a) {
     Run33 *r;
     Bike33 *b;
     State33 *st;
-    Scr33 *s;
+    Screen *s;
     VtEntry33s *vt;
     int q;
     int v;

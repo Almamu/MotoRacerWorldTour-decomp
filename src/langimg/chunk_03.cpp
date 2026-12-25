@@ -3,6 +3,7 @@
 #include "gte.h"
 #include "langimg/ui.h"
 #include "langimg/seq.h"
+#include "langimg/screen.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-4-langimg-chunk03.md). */
@@ -865,8 +866,7 @@ void func_80018AEC(int *prim, int page, int x, int y) {
             if ((prim[0] & 0xF8) != 0xF8) {
                 DRAW_SET(D_800C886C, (prim[0] << 24) >> 27);
             }
-            if (x >= D_800C8D90->x && y >= D_800C8D90->y && x < D_800C8D90->x1 &&
-                y < D_800C8D90->y1) {
+            if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w && y < gScreen->h) {
                 void *text = 0;
 
                 if (prim[0] & 0x40000) {
@@ -1021,7 +1021,7 @@ void func_80019114(int *prim, int page, int x, int y) {
     if ((prim[0] & 0xF8) != 0xF8) {
         DRAW_SET(D_800C886C, (prim[0] << 24) >> 27);
     }
-    if (x >= D_800C8D90->x && y >= D_800C8D90->y && x < D_800C8D90->x1 && y < D_800C8D90->y1) {
+    if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w && y < gScreen->h) {
         if (!(prim[0] & 0x380000)) {
             D_800C885C = 8;
             D_800C885D = 0x80;

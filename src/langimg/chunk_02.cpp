@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/cobjet.h"
 #include "langimg/ui.h"
+#include "langimg/screen.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-3-langimg-chunk02.md, issue-4-langimg-chunk03.md). */
@@ -9,8 +10,8 @@ extern "C" {
 
 // The ordering table entry z, or the last one: z in a variable set again
 static inline int OT_Z02(int z) {
-    if (z >= gOtBuffer->len) {
-        z = gOtBuffer->len - 1;
+    if (z >= gOtBuffer->m_len) {
+        z = gOtBuffer->m_len - 1;
     }
     return z;
 }
@@ -25,8 +26,8 @@ static inline int OT_Z02(int z) {
 void func_80015798(UiList *l, int x, int y, int align) {
     int i;
 
-    x += D_800C8D90->x;
-    y += D_800C8D90->y;
+    x += gScreen->x;
+    y += gScreen->y;
     switch (align & 0xF0) {
     case 0x10:
         x -= l->w / 2;
@@ -135,7 +136,6 @@ void func_80015798(UiList *l, int x, int y, int align) {
     }
 }
 
-extern u8 gDrawBuffer;
 /* A table declared as its first entry and indexed by bytes: the index's
  * shift then comes before the table's address (func_80015E04). */
 extern int D_800C4900;

@@ -106,7 +106,7 @@ gSubdivQuadSplit = 0x800C8D7C;
 // race being run or drawn (set by its frame and draw functions, 0 after), the
 // camera in use, the models table, the GPU packets' buffer (its start, the
 // next free packet, its size) and the ordering table (this frame's entries
-// and the object holding both frames', chunk_60's Buf60)
+// and the object holding both frames', frame.h's OtBuffer)
 gDrawBuffer = 0x800B8868;
 gAcosTable = 0x800B8884;
 gTanTable = 0x800BA884;
@@ -119,6 +119,31 @@ gPacketNext = 0x800C8C70;
 gPacketSize = 0x800C8C78;
 gOt = 0x800CBDC0;
 gOtBuffer = 0x800CBDC4;
+
+// The frame's packets and ordering tables (chunk_60, include/langimg/frame.h):
+// the packets' buffer set and emptied, and the object holding both frames'
+// ordering tables (gOtBuffer), a base class and the one that allocates them,
+// with their vtables; the screen being drawn (screen.h). Plain names: no
+// class is known for either.
+OtBufferBaseInit = 0x80089508; // type:func
+OtBufferBaseDelete = 0x80089550; // type:func
+PacketsSet = 0x800895A0; // type:func
+PacketsReset = 0x800895D8; // type:func
+OtBufferFree = 0x800895EC; // type:func
+OtBufferBaseSetSize = 0x80089630; // type:func
+OtBufferSizeOk = 0x8008964C; // type:func
+OtBufferOt = 0x8008965C; // type:func
+OtBufferFrame = 0x800896D0; // type:func
+OtBufferLast = 0x80089720; // type:func
+OtBufferEntry = 0x80089764; // type:func
+OtBufferBaseClear = 0x800897B8; // type:func
+OtBufferInit = 0x800897C0; // type:func
+OtBufferSetSize = 0x800897FC; // type:func
+OtBufferClear = 0x800898C4; // type:func
+OtBufferDelete = 0x80089930; // type:func
+gOtBufferBaseVtable = 0x800C8C7C;
+gOtBufferVtable = 0x800C8CC4;
+gScreen = 0x800C8D90;
 
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),

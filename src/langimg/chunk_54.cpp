@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "langimg/frame.h"
 #include "gte.h"
 
 /* The game's code built with GCC 2.91.66 and -fmove-all-movables: the drawing
@@ -7,9 +8,7 @@
  * built with -fno-gcse, are in chunk_54c; func_8007ED28, func_8007F000 and
  * func_8007F21C, built with unsplit addresses, are in chunk_54b. */
 
-extern "C" {
-extern u8 *gPacketNext; // the end of the primitives built this frame
-}
+extern "C" {}
 
 // The GTE's operations as chunk_53's drawing loops issue them (chunk_53.cpp):
 // one instruction per asm, no nops before rtpt, one before rtps

@@ -824,12 +824,12 @@ extern u8 D_800C89DA;
 // The ordering table's
 struct Ot55 {
     u32 *m_00;
-    int m_04; // its length
+    int m_len; // its length
 };
 extern Ot55 *gOtBuffer;
 // The ordering table entry z, or the last one (compared as len > z, z in a register)
 static inline int OT_Z55(int z) {
-    return gOtBuffer->m_04 > z ? z : gOtBuffer->m_04 - 1;
+    return gOtBuffer->m_len > z ? z : gOtBuffer->m_len - 1;
 }
 
 // A constant fold can't move to the outside of an expression: an inline call. Written plainly,
@@ -1016,7 +1016,7 @@ int func_800806D4(Font55 *f, u8 *t, int x, int y, int n, s8 *a, int *b) {
 
         p[0] = 0x01000000;
         p[1] = (f->m_16 & 0x1FF) | 0xE1000200;
-        len = gOtBuffer->m_04;
+        len = gOtBuffer->m_len;
         z = 1;
         if (!(len > z)) {
             // Workaround: two empty asms give len 7 references, z's priority (20000); declared

@@ -852,7 +852,7 @@ void func_8009E3C0(Obj70 *o, int x, int y, int w) {
     p[1] = 0xE1000220;
     {
         int z = 1;
-        int n = gOtBuffer->len;
+        int n = gOtBuffer->m_len;
 
         if (z >= n) {
             z = n - 1;

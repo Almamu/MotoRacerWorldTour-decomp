@@ -178,7 +178,7 @@ void func_8001F7E4(Particles *ps) {
     k = lens->m_1C << 16;
     GTE_SET_ZSF(k / ((lens->m_14 << 12) + (lens->m_14 << 11)), k / (lens->m_14 << 13));
     do {
-        len = gOtBuffer->len;
+        len = gOtBuffer->m_len;
         cx = cam->m_pos.vx;
         ot = gOt;
         p = (u_long *)gPacketNext;
@@ -362,7 +362,7 @@ void func_8001FCC8(Particles *ps) {
     code = 0x40FFFFFF;
     ot = gOt;
     p = (u_long *)gPacketNext;
-    len = gOtBuffer->len;
+    len = gOtBuffer->m_len;
     cx = cam->m_pos.vx;
     cy = cam->m_pos.vy;
     cz = cam->m_pos.vz;
@@ -460,7 +460,7 @@ void func_8001FEE4(Particles *ps) {
         GTE_SET_ZSF(k / ((lens->m_14 << 12) + h), k / (lens->m_14 << 13));
     }
     code = 0x40FFFFFF;
-    len = gOtBuffer->len;
+    len = gOtBuffer->m_len;
     p = (u_long *)gPacketNext;
     ot = gOt;
     cx = cam->m_pos.vx;

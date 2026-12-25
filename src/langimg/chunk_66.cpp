@@ -3,6 +3,8 @@
 #include "stdarg.h"
 #include "langimg/cobjet.h"
 #include "langimg/render.h"
+#include "langimg/frame.h"
+#include "langimg/screen.h"
 #include "gte.h"
 #include "mulshift.h"
 
@@ -16,54 +18,8 @@ struct Plane66 {
     int m_flip : 1;
 };
 
-// What an object keeps at 0xA0
-struct Sub66 {
-    u8 m_00[0x1C];
-    int m_1C;
-    u8 m_20[0x24];
-    int m_44; // a scale: 0x1555 or 0x1000
-    u8 m_48[8];
-};
-
-// An object whose settings mark it to be redone (m_38 cleared)
-struct Obj66 {
-    int m_00, m_04, m_08, m_0C;
-    int m_10, m_14;             // its size
-    int m_18, m_1C, m_20, m_24; // its inner edges
-    int m_28, m_2C;             // its centre
-    int m_30, m_34;             // its inner size
-    int m_38;                   // up to date
-    int m_3C;
-    int m_40, m_44, m_48, m_4C;
-    struct Obj66 *m_50;
-    int m_54, m_58, m_5C, m_60, m_64, m_68, m_6C, m_70;
-    int m_74, m_78, m_7C, m_80, m_84, m_88, m_8C, m_90;
-    int m_94;
-    struct Virt66 *m_98;
-    int m_9C;
-    Sub66 m_sub; // 0xA0
-    int m_F0, m_F4;
-    short m_F8, m_FA, m_FC, m_FE;
-    int m_100, m_104, m_108, m_10C;
-};
-
-// A GCC 2 vtable entry
-struct VtEntry {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
-
 #define VCALLV1(o, i, a) \
-    (((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
-
-// An object with a vtable at 0x14
-struct Virt66 {
-    int m_00;
-    int m_04; // a rate
-    u8 m_08[0xC];
-    VtEntry *m_vtable;
-};
+    (((void (*)(void *, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a))
 
 // An entry found by its id (12 bytes)
 struct Ent66 {
@@ -101,20 +57,20 @@ struct Pair66 {
     int m_00, m_04;
 };
 
-int func_80095794(Obj66 *o, int a, int b);
-int func_800957C0(Obj66 *o, int a, int b);
-int func_800957D4(Obj66 *o, int a, int b);
-int func_800957E8(Obj66 *o, int a, int b);
-int func_800957FC(Obj66 *o, int a, int b);
-int func_80095810(Obj66 *o, Obj66 *a);
-int func_80095820(Obj66 *o, int a);
-int func_80095830(Obj66 *o, int a);
-int func_80095840(Obj66 *o, int a);
-int func_80095850(Obj66 *o, int a);
-int func_80095860(Obj66 *o, int a);
-int func_80095870(Obj66 *o, int a);
-int func_80095880(Obj66 *o, int a);
-int func_80095890(Obj66 *o, int a);
+int func_80095794(Screen *o, int a, int b);
+int func_800957C0(Screen *o, int a, int b);
+int func_800957D4(Screen *o, int a, int b);
+int func_800957E8(Screen *o, int a, int b);
+int func_800957FC(Screen *o, int a, int b);
+int func_80095810(Screen *o, Screen *a);
+int func_80095820(Screen *o, int a);
+int func_80095830(Screen *o, int a);
+int func_80095840(Screen *o, int a);
+int func_80095850(Screen *o, int a);
+int func_80095860(Screen *o, int a);
+int func_80095870(Screen *o, int a);
+int func_80095880(Screen *o, int a);
+int func_80095890(Screen *o, int a);
 int func_800958D8(void);
 void func_80096724(Bits66 *b);
 int func_800968B0(Bits66 *b);
@@ -208,23 +164,21 @@ int func_800963E8(void);
 int func_8009707C(Plane66 *p, Vector3 *v);
 int func_800955C4(List66 *l, char *name);
 Rec66 *WorldSetAnchor(int i, Rec66 *recs);
-void func_80095684(Obj66 *o);
+void func_80095684(Screen *o);
 
 extern s8 D_800C9D74;
 void *__builtin_new(unsigned int n);
-Virt66 *func_800897C0(void *p);
 void *malloc(unsigned int n);
 
 #define VCALL2(o, i, a, b) \
-    (((int (*)(void *, int, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, \
-                                                          a, b))
+    (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
-int func_800960D0(Obj66 *o, int a, int n, int x);
+int func_800960D0(Screen *o, int a, int n, int x);
 void func_80096CA8(Bits66 *b, int v, ...);
 void func_8009674C(Bits66 *b, u32 size, u32 *words, u32 cap, Blk66 *blks, u32 bytes);
 
 void func_8009682C(Bits66 *b);
-int func_800958E0(Obj66 *o);
+int func_800958E0(Screen *o);
 void func_80096918(Bits66 *b, int mode);
 void func_80096A64(Bits66 *b);
 void func_80096980(Bits66 *b, u32 v);
@@ -234,30 +188,20 @@ int func_80096B74(Bits66 *b, int n);
 int func_80096D84(Bits66 *b, int n, ...);
 
 int func_800963BC(void);
-// A view: its position and its projection
-struct View66 {
-    u8 m_00[8];
-    int m_08;
-    int m_0C;
-    u8 m_10[0x8C];
-    Camera *m_9C;
-    CameraLens m_A0;
-    int m_F0;
-};
 extern short gTanTable[];
 long ratan2(long y, long x);
-void func_80095F84(View66 *o);
+void func_80095F84(Screen *o);
 int func_80096884(Bits66 *b);
 int func_800968D4(Bits66 *b);
 int func_80096508(void);
 void func_800958A0(RECT *r);
-int func_8009593C(Obj66 *o);
+int func_8009593C(Screen *o);
 void func_80096E8C(Plane66 *p, Vector3 *n, Vector3 *v);
-int func_8009574C(Obj66 *o, RECT *r);
+int func_8009574C(Screen *o, RECT *r);
 void func_800966DC(Bits66 *b);
-void func_800961A0(Obj66 *o);
+void func_800961A0(Screen *o);
 Ent66 *func_80096240(int id);
-int func_800961EC(Obj66 *o, int a);
+int func_800961EC(Screen *o, int a);
 void func_80096E28(short *a, Vector3 *v, int s);
 struct Vec66;
 struct VPos66;
@@ -265,19 +209,7 @@ void VecShiftTo22Bits(Vec66 *v);
 int RndFaceIsFront(VPos66 *a, VPos66 *b, VPos66 *c);
 }
 
-// The screen drawn to, as far as it's read here
-struct Scr66 {
-    int m_00, m_04, m_08, m_0C; // its rectangle
-    u8 m_10[0xEC - 0x10];
-    u16 m_EC;
-    u8 m_EE[0xF8 - 0xEE];
-    short m_F8;
-    short m_FA;
-};
 extern "C" {
-extern Scr66 *D_800C8D90;
-extern u8 *gPacketNext; // the next free GPU packet
-extern u_long *gOt;     // the ordering table
 extern u16 gRndSplitLength;
 long SetSp(long sp);
 }
@@ -430,7 +362,7 @@ Rec66 *WorldSetAnchor(int i, Rec66 *recs) {
  * scratchpad around WorldDrawObjects, then the matrix put back. */
 void WorldDraw(void) {
     register RenderState *g asm("$25");
-    Scr66 *sc;
+    Screen *sc;
     Run66 *r;
     int r0, r1, r2, r3, r4, t0, t1, t2;
     int m;
@@ -440,14 +372,14 @@ void WorldDraw(void) {
     // The state's address set in $t9 by an asm: assigned in C, the screen's
     // pointer is loaded before the prologue and the registers move
     __asm__ volatile("lui $25, 0x1F80");
-    sc = D_800C8D90;
-    x = sc->m_00;
+    sc = gScreen;
+    x = sc->x;
     g->m_x0 = x;
-    y = sc->m_04;
+    y = sc->y;
     g->m_y0 = y;
-    x += sc->m_08;
+    x += sc->w;
     g->m_x1 = x;
-    y += sc->m_0C;
+    y += sc->h;
     g->m_y1 = y;
     g->m_packet = gPacketNext;
     g->m_freeVtx = (RenderVertex *)0x1F800028;
@@ -464,7 +396,7 @@ void WorldDraw(void) {
         g->m_20 = b;
     }
     g->m_splitLength = gRndSplitLength;
-    g->m_24 = sc->m_EC;
+    g->m_24 = *(u16 *)&sc->m_lens.m_4C;
     r = gRace->m_378;
     if (!(r->m_00 & 0xA8)) {
         if (r->m_10->m_52C == 5) {
@@ -543,12 +475,12 @@ int func_800955C4(List66 *l, char *name) {
 }
 
 /* The constructor. */
-void func_80095684(Obj66 *o) {
+void func_80095684(Screen *o) {
     o->m_44 = 1;
-    o->m_00 = 0x7FFFFFFF;
-    o->m_04 = 0x7FFFFFFF;
-    o->m_08 = 0x7FFFFFFF;
-    o->m_0C = 0x7FFFFFFF;
+    o->x = 0x7FFFFFFF;
+    o->y = 0x7FFFFFFF;
+    o->w = 0x7FFFFFFF;
+    o->h = 0x7FFFFFFF;
     o->m_10 = 0;
     o->m_14 = 0;
     o->m_F8 = 0;
@@ -559,7 +491,7 @@ void func_80095684(Obj66 *o) {
     o->m_40 = 0;
     o->m_38 = 0;
     o->m_48 = 0;
-    o->m_98 = 0;
+    o->m_ot = 0;
     o->m_94 = 0;
     o->m_50 = 0;
     o->m_54 = 0;
@@ -579,7 +511,7 @@ void func_80095684(Obj66 *o) {
     o->m_8C = 0;
     o->m_90 = 0;
     o->m_4C = 0x110;
-    o->m_9C = 0;
+    o->m_camera = 0;
     o->m_F0 = 0x276000;
     o->m_F4 = 0x276000;
     o->m_100 = 0;
@@ -588,21 +520,21 @@ void func_80095684(Obj66 *o) {
     o->m_108 = 0x1000;
 }
 
-int func_8009574C(Obj66 *o, RECT *r) {
+int func_8009574C(Screen *o, RECT *r) {
     int ok = 0;
 
     if (o->m_38) {
-        r->x = o->m_00;
-        r->y = o->m_04;
-        r->w = o->m_08;
-        r->h = o->m_0C;
+        r->x = o->x;
+        r->y = o->y;
+        r->w = o->w;
+        r->h = o->h;
         ok = 1;
     }
     return ok;
 }
 
 /* The size set, if both are at least 2. */
-int func_80095794(Obj66 *o, int a, int b) {
+int func_80095794(Screen *o, int a, int b) {
     int r = 0;
 
     if (a >= 2 && b >= 2) {
@@ -613,83 +545,83 @@ int func_80095794(Obj66 *o, int a, int b) {
     return r;
 }
 
-int func_800957C0(Obj66 *o, int a, int b) {
+int func_800957C0(Screen *o, int a, int b) {
     o->m_54 = a;
     o->m_74 = b;
     o->m_38 = 0;
     return 1;
 }
 
-int func_800957D4(Obj66 *o, int a, int b) {
+int func_800957D4(Screen *o, int a, int b) {
     o->m_58 = a;
     o->m_78 = b;
     o->m_38 = 0;
     return 1;
 }
 
-int func_800957E8(Obj66 *o, int a, int b) {
+int func_800957E8(Screen *o, int a, int b) {
     o->m_5C = a;
     o->m_7C = b;
     o->m_38 = 0;
     return 1;
 }
 
-int func_800957FC(Obj66 *o, int a, int b) {
+int func_800957FC(Screen *o, int a, int b) {
     o->m_60 = a;
     o->m_80 = b;
     o->m_38 = 0;
     return 1;
 }
 
-int func_80095810(Obj66 *o, Obj66 *a) {
+int func_80095810(Screen *o, Screen *a) {
     o->m_50 = a;
     o->m_38 = 0;
     return 1;
 }
 
-int func_80095820(Obj66 *o, int a) {
+int func_80095820(Screen *o, int a) {
     o->m_64 = a;
     o->m_38 = 0;
     return 1;
 }
 
-int func_80095830(Obj66 *o, int a) {
+int func_80095830(Screen *o, int a) {
     o->m_68 = a;
     o->m_38 = 0;
     return 1;
 }
 
-int func_80095840(Obj66 *o, int a) {
+int func_80095840(Screen *o, int a) {
     o->m_6C = a;
     o->m_38 = 0;
     return 1;
 }
 
-int func_80095850(Obj66 *o, int a) {
+int func_80095850(Screen *o, int a) {
     o->m_70 = a;
     o->m_38 = 0;
     return 1;
 }
 
-int func_80095860(Obj66 *o, int a) {
+int func_80095860(Screen *o, int a) {
     o->m_84 = a;
     o->m_38 = 0;
     return 1;
 }
 
-int func_80095870(Obj66 *o, int a) {
+int func_80095870(Screen *o, int a) {
     o->m_88 = a;
     o->m_38 = 0;
     return 1;
 }
 
-int func_80095880(Obj66 *o, int a) {
+int func_80095880(Screen *o, int a) {
     o->m_8C = a;
     o->m_38 = 0;
     return 1;
 }
 
-int func_80095890(Obj66 *o, int a) {
+int func_80095890(Screen *o, int a) {
     o->m_90 = a;
     o->m_38 = 0;
     return 1;
@@ -710,7 +642,7 @@ int func_800958D8(void) {
 }
 
 /* Placed after the one before it (m_50), if that one is placed. */
-int func_800958E0(Obj66 *o) {
+int func_800958E0(Screen *o) {
     o->m_3C = 1;
     if (o->m_50) {
         if (o->m_50->m_3C) {
@@ -738,27 +670,27 @@ static inline int Size66(int v, int *whole, int d) {
 }
 
 // The layout's branches are the original's, but the tails differ: GCC merges the branches' final +1 into one block (and keeps the width's rest inline) where the original repeats it in each branch's delay slot and shares the m_10 - m_78 - x tail, which shifts the rest (80 off aligned, from 86 with two stores in do { } while (0), a greedy sweep).
-int func_8009593C(Obj66 *o) {
+int func_8009593C(Screen *o) {
     int r = 0;
     RECT rc;
-    Obj66 *a, *b;
+    Screen *a, *b;
     short e;
 
     o->m_38 = 1;
-    a = (Obj66 *)o->m_54;
+    a = (Screen *)o->m_54;
     if (a) {
-        b = (Obj66 *)o->m_58;
+        b = (Screen *)o->m_58;
         if (b) {
             if (!a->m_38 || !b->m_38) {
                 goto fail_x;
             }
-            rc.x = o->m_74 + (a->m_00 + a->m_08);
-            rc.w = b->m_00 - o->m_78 - rc.x + 1;
+            rc.x = o->m_74 + (a->x + a->w);
+            rc.w = b->x - o->m_78 - rc.x + 1;
         } else {
             if (!a->m_38) {
                 goto fail_x;
             }
-            rc.x = o->m_74 + (a->m_00 + a->m_08);
+            rc.x = o->m_74 + (a->x + a->w);
             if (o->m_64 != 0x7FFFFFFF) {
                 rc.w = Size66(o->m_64, &o->m_10, 0);
             } else {
@@ -766,12 +698,12 @@ int func_8009593C(Obj66 *o) {
             }
         }
     } else {
-        b = (Obj66 *)o->m_58;
+        b = (Screen *)o->m_58;
         if (b) {
             if (!b->m_38) {
                 goto fail_x;
             }
-            e = b->m_00 - o->m_78;
+            e = b->x - o->m_78;
             if (o->m_64 != 0x7FFFFFFF) {
                 rc.w = Size66(o->m_64, &o->m_10, 0);
                 rc.x = e - rc.w + 1;
@@ -800,20 +732,20 @@ fail_x:
     o->m_38 = 0;
 y:
     if (o->m_38) {
-        a = (Obj66 *)o->m_5C;
+        a = (Screen *)o->m_5C;
         if (a) {
-            b = (Obj66 *)o->m_60;
+            b = (Screen *)o->m_60;
             if (b) {
                 if (!a->m_38 || !b->m_38) {
                     goto fail_y;
                 }
-                rc.y = o->m_7C + (a->m_04 + a->m_0C);
-                rc.h = b->m_04 - o->m_80 - rc.y + 1;
+                rc.y = o->m_7C + (a->y + a->h);
+                rc.h = b->y - o->m_80 - rc.y + 1;
             } else {
                 if (!a->m_38) {
                     goto fail_y;
                 }
-                rc.y = o->m_7C + (a->m_04 + a->m_0C);
+                rc.y = o->m_7C + (a->y + a->h);
                 if (o->m_68 != 0x7FFFFFFF) {
                     rc.h = Size66(o->m_68, &o->m_14, 0);
                 } else {
@@ -821,14 +753,14 @@ y:
                 }
             }
         } else {
-            b = (Obj66 *)o->m_60;
+            b = (Screen *)o->m_60;
             if (b) {
                 int f;
 
                 if (!b->m_38) {
                     goto fail_y;
                 }
-                f = b->m_04 - o->m_80;
+                f = b->y - o->m_80;
                 if (o->m_68 != 0x7FFFFFFF) {
                     rc.h = Size66(o->m_68, &o->m_14, 0);
                     rc.y = f - rc.h + 1;
@@ -860,25 +792,25 @@ done:
     if (o->m_38) {
         r = 1;
         func_800958A0(&rc);
-        o->m_00 = rc.x;
-        o->m_08 = rc.w;
+        o->x = rc.x;
+        o->w = rc.w;
         o->m_18 = rc.x + o->m_84;
         o->m_1C = rc.x + rc.w - (o->m_88 + 1);
-        o->m_04 = rc.y;
-        o->m_0C = rc.h;
+        o->y = rc.y;
+        o->h = rc.h;
         do {
             o->m_20 = rc.y + o->m_8C;
         } while (0);
         o->m_24 = rc.y + rc.h - (o->m_90 + 1);
-        o->m_F8 = o->m_FC = o->m_00 + rc.w / 2;
+        o->m_F8 = o->m_FC = o->x + rc.w / 2;
         do {
-            o->m_FA = o->m_FE = o->m_04 + rc.h / 2;
+            o->m_FA = o->m_FE = o->y + rc.h / 2;
         } while (0);
     } else {
-        o->m_00 = 0;
-        o->m_04 = 0;
-        o->m_08 = 2;
-        o->m_0C = 2;
+        o->x = 0;
+        o->y = 0;
+        o->w = 2;
+        o->h = 2;
         o->m_18 = 0;
         o->m_1C = 1;
         o->m_20 = 0;
@@ -913,18 +845,18 @@ static inline void Proj66Set(CameraLens *p) {
 }
 
 /* The view's projection given its size, then passed to its owner. */
-void func_80095F84(View66 *o) {
-    CameraLens *p = &o->m_A0;
+void func_80095F84(Screen *o) {
+    CameraLens *p = &o->m_lens;
 
-    int x = o->m_08;
-    int y = o->m_0C;
+    int x = o->w;
+    int y = o->h;
 
     p->m_08 = x;
     p->m_0C = y;
     Proj66Set(p);
     o->m_F0 = p->m_3C << 12;
-    if (o->m_9C) {
-        o->m_9C->m_lens = p;
+    if (o->m_camera) {
+        o->m_camera->m_lens = p;
     }
 }
 
@@ -934,9 +866,9 @@ void func_80095F84(View66 *o) {
 // The scale stored in both branches (the stores cross-jumped into one, the
 // value left in $v0 as the original's), and the object made inside the test
 // of the one if, so r stays a variable to the shared return.
-int func_800960D0(Obj66 *o, int a, int n, int x) {
+int func_800960D0(Screen *o, int a, int n, int x) {
     int r = 0;
-    Sub66 *s = &o->m_sub;
+    CameraLens *s = &o->m_lens;
 
     if (D_800C9D74) {
         s->m_44 = 0x1555;
@@ -944,25 +876,25 @@ int func_800960D0(Obj66 *o, int a, int n, int x) {
         s->m_44 = 0x1000;
     }
     if (n > 0) {
-        if (o->m_98 || (o->m_98 = func_800897C0(__builtin_new(0x18)))) {
-            r = VCALL2(o->m_98, 2, n, x);
+        if (o->m_ot || (o->m_ot = OtBufferInit((OtBuffer *)__builtin_new(0x18)))) {
+            r = VCALL2(o->m_ot, 2, n, x);
             s->m_1C = n;
         }
     }
     return r;
 }
 
-void func_800961A0(Obj66 *o) {
-    if (o->m_98) {
-        VCALLV1(o->m_98, 1, 3);
+void func_800961A0(Screen *o) {
+    if (o->m_ot) {
+        VCALLV1(o->m_ot, 1, 3);
     }
 }
 
-int func_800961EC(Obj66 *o, int a) {
+int func_800961EC(Screen *o, int a) {
     o->m_100 = a;
     o->m_108 = o->m_104 + a;
-    if (a && o->m_98) {
-        o->m_10C = (o->m_98->m_04 << 18) / (a >> 6);
+    if (a && o->m_ot) {
+        o->m_10C = (o->m_ot->m_len << 18) / (a >> 6);
     } else {
         o->m_10C = 0;
     }

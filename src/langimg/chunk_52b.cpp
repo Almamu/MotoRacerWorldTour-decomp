@@ -9,8 +9,6 @@
  * -fmove-all-movables (docs/matching/issue-53-langimg-chunk52.md) */
 
 extern "C" {
-extern u8 *gPacketStart; // the primitive buffer's start this frame
-extern int gPacketSize;  // the primitive buffer's size
 void func_8007A6C4(MeshTri *t, SVECTOR *v, int n);
 void func_8007A884(MeshTri *t, SVECTOR *v, int n);
 void func_8007AA74(MeshTriG *t, SVECTOR *v, int n);
@@ -191,7 +189,7 @@ void func_8007A198(int *model, MATRIX *m) {
 
         ot = gOt;
         p = (u_long *)gPacketNext;
-        last = gOtBuffer->len;
+        last = gOtBuffer->m_len;
         in = h->m_28;
         grp = in->m_00;
         parts = in->m_0A;
@@ -331,7 +329,7 @@ void func_8007A6C4(MeshTri *t, SVECTOR *v, int n) {
         MeshTri *c = t;
         SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
         SVECTOR *v1 = &v[c->m_00 >> 16];
-        int last = gOtBuffer->len;
+        int last = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *v2 = &v[c->m_04];
 
@@ -407,7 +405,7 @@ void func_8007A884(MeshTri *t, SVECTOR *v, int n) {
         MeshTri *c = t;
         SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
         SVECTOR *v1 = &v[c->m_00 >> 16];
-        int last = gOtBuffer->len;
+        int last = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *v2 = &v[c->m_04];
 
@@ -485,7 +483,7 @@ void func_8007AA74(MeshTriG *t, SVECTOR *v, int n) {
         MeshTriG *c = t;
         SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
         SVECTOR *v1 = &v[c->m_00 >> 16];
-        int last = gOtBuffer->len;
+        int last = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *v2 = &v[c->m_04];
 
@@ -571,7 +569,7 @@ void func_8007AC90(MeshTriG *t, SVECTOR *v, int n) {
         MeshTriG *c = t;
         SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
         SVECTOR *v1 = &v[c->m_00 >> 16];
-        int last = gOtBuffer->len;
+        int last = gOtBuffer->m_len;
         u_long *ot = gOt;
         SVECTOR *v2 = &v[c->m_04];
 
@@ -661,7 +659,7 @@ void func_8007AED0(MeshQuadG *t, SVECTOR *v, int n) {
         SVECTOR *v1 = &v[c->m_00 >> 16];
         SVECTOR *v2 = &v[c->m_04 & 0xFFFF];
         SVECTOR *v3 = &v[c->m_04 >> 16];
-        int last = gOtBuffer->len;
+        int last = gOtBuffer->m_len;
         u_long *ot = gOt;
 
         if (n) {
@@ -773,7 +771,7 @@ void func_8007B164(MeshQuad *t, SVECTOR *v, int n) {
         SVECTOR *v1 = &v[c->m_00 >> 16];
         SVECTOR *v2 = &v[c->m_04 & 0xFFFF];
         SVECTOR *v3 = &v[c->m_04 >> 16];
-        int last = gOtBuffer->len;
+        int last = gOtBuffer->m_len;
         u_long *ot = gOt;
 
         if (n) {

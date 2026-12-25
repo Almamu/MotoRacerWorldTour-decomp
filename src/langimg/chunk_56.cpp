@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/frame.h"
 #include "gte.h"
 
 /* Tables, a character grid, a list's lookups (docs/matching/issue-57-langimg-chunk56.md) */
@@ -241,15 +242,6 @@ void func_80082840(Grid56 *g);
 int func_80082B64(Grid56 *g, Who56 *w);
 void func_80082F1C(Grid56 *g, int row, int v, int max);
 void func_80082DE4(Grid56 *g, int row, Who56 *w, int mode);
-struct VtEntry56 {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
-struct Ot56 {
-    u8 m_00[0x14];
-    VtEntry56 *m_14;
-};
 struct Draw56 {
     u8 m_00[0x40];
     u8 m_40[0x2C];
@@ -262,8 +254,6 @@ struct Item56 {
 extern short D_800C8AC0[]; // a 3-byte string (unsized: not taken for small data)
 extern short D_800C8AB0[]; // a 6-byte string (unsized: not taken for small data)
 extern short D_800C8AB8[]; // a 5-byte string (unsized: not taken for small data)
-extern Ot56 *gOtBuffer;
-extern int gOt;
 extern int D_800C88FC;
 extern u8 D_800C8B10[], D_800C8B1C[], D_800C8B28[], D_800C8B34[];
 void func_8007C428(void *a, Draw56 *d, int b);
@@ -1038,9 +1028,10 @@ void func_80082468(Cam56 *c) {
 void func_8008259C(Draw56 *d, int i) {
     if (d->m_6C[i]) {
         D_800C88FC = 0;
-        gOt = gOtBuffer->m_14[5].m_func((char *)gOtBuffer + gOtBuffer->m_14[5].m_delta) - 0xC0;
+        // 0x30 entries (0xC0 bytes) before this frame's table
+        gOt = gOtBuffer->m_vt[5].m_func((char *)gOtBuffer + gOtBuffer->m_vt[5].m_delta) - 0x30;
         func_8007C428(d->m_40, d, 0x100000);
-        gOt = gOtBuffer->m_14[5].m_func((char *)gOtBuffer + gOtBuffer->m_14[5].m_delta);
+        gOt = gOtBuffer->m_vt[5].m_func((char *)gOtBuffer + gOtBuffer->m_vt[5].m_delta);
     }
 }
 

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "psyq.h"
+#include "langimg/frame.h"
 #include "mulshift.h"
 
 /* The vectors' operators (docs/matching/issue-69-langimg-chunk68.md) */
@@ -1069,8 +1070,6 @@ struct Cam68 {
 };
 extern "C" {
 extern Cam68 *gCamera;
-extern u8 *gPacketNext;    // the next free GPU packet
-extern unsigned long *gOt; // the ordering table
 extern int D_800D5F34;
 extern int D_800D5F50;
 extern char D_800C92C8[];
