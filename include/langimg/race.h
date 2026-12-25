@@ -94,7 +94,7 @@ struct RaceSettings {
     int m_51C[4];
     int m_state; // 0x52C
     int m_530;
-    u8 m_534[4];
+    u8 m_534[4]; // a colour (chunk_38)
     int m_538[7];
     int m_554;
     int m_558;
@@ -120,15 +120,19 @@ struct Race {
     RaceEntry m_entries[5];
     int m_1DF0; // its time limit, in ms (chunk_36c)
     int m_1DF4;
-    u8 m_1DF8[0x10];
+    u8 m_1DF8[0xC];
+    int m_1E04;
     int m_1E08; // the race's kind (chunk_31)
-    u8 m_1E0C[8];
+    int m_1E0C; // the replay's flags (chunk_38)
+    int m_1E10;
     int m_1E14[2];
     int m_1E1C[2];
     s8 m_1E24[2]; // the bikes of mode 1 (chunk_31)
     s8 m_1E26[5]; // of mode 2
     s8 m_1E2B[1]; // of mode 3 (chunk_37 reads more)
-    u8 m_1E2C[0x10];
+    u8 m_1E2C[0xD];
+    s8 m_1E39;
+    u8 m_1E3A[2];
     void *m_1E3C;
     u8 m_1E40[0xE4]; // the track's sections (func_8007142C's)
     short m_1F24;    // the start line's point (chunk_36c)
@@ -138,7 +142,7 @@ struct Race {
     u8 m_1F45[5];
     s8 m_1F4A; // how many sections (chunk_37)
     u8 m_1F4B[0xD];
-    void *m_1F58; // chunk_31's
+    void *m_1F58; // chunk_31's object, the ghost's bike (chunk_38)
 };
 // The race's module (mr3.h)
 struct CModuleMr3;
