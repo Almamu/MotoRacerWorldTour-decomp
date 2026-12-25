@@ -85,7 +85,9 @@ struct RaceEntry {
 };
 // The race's settings (what its m_10 points at)
 struct RaceSettings {
-    u8 m_00[0x4E4];
+    u8 m_00[0x4DC];
+    int m_4DC;
+    u8 m_4E0[4];
     int m_4E4;
     int m_4E8;
     int m_4EC[4]; // per stage
@@ -110,7 +112,7 @@ struct Race {
     RaceSettings *m_10;
     short m_14; // the laps to run (chunk_37)
     short m_16; // the entries racing
-    u8 m_18[0x14];
+    int m_18[5];
     int m_byPlace[5];     // the entries by place
     int m_placeOf[5];     // the places by entry
     u32 m_lapTimes[5][8]; // 0x54: each entry's (chunk_24)
