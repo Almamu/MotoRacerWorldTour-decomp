@@ -1182,9 +1182,11 @@ int func_8002357C(Motor *m, int x, int i) {
 #ifdef NON_MATCHING
 /* Registers: the original holds the shift 12 in one register for the last
  * three multiplies, the first with its own; all four through one local is
- * 45 off (two instructions more), the last three only 56 (from 48) */
+ * 45 off (two instructions more), the last three only 56 (from 48). The
+ * 0x1AC in a local set before y's multiply: 43 off, 34 aligned (from 45
+ * and 37; group 1am, from the permuter's find) */
 u32 func_800235F8(Motor *m, int x) {
-    int a, b, k, y;
+    int a, b, k, y, c;
     int s = 12;
 
     if (x < m->m_26) {
@@ -1199,8 +1201,9 @@ u32 func_800235F8(Motor *m, int x) {
         k = m->m_1C;
         y = m->m_18;
     }
+    c = 0x1AC;
     y += MULSHIFT(b, k, s);
-    return (u32)MULSHIFT(y << 12, 0x80000000u / MULSHIFT(a << 12, 0x1AC, s), s) >> 7;
+    return (u32)MULSHIFT(y << 12, 0x80000000u / MULSHIFT(a << 12, c, s), s) >> 7;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_08", func_800235F8);

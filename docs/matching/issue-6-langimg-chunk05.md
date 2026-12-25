@@ -392,3 +392,19 @@ it `func_8001B974` is 66 aligned and `func_8001C8C0` unchanged (20), and
 `-fno-rerun-loop-opt`, `-fno-rerun-cse-after-loop` and
 `-msplit-addresses` are no better for either (or `func_8001C4A0`, 84).
 The flag stays.
+
+## Group 1am: `func_8001C8C0` and `func_8001B974` on long permuter runs (unchanged)
+
+`func_8001C8C0`: 75 minutes at `-j4`, 79k iterations (base 535, best
+370). Every find below 500 casts an index (`[(short)pt]`,
+`[(unsigned char)np]`): 13 aligned for `(short)pt`, but one instruction
+more (the sign extension) and not what the code means. They point at the
+same spot: GCC keeps `sec << 2` from the count's test and sets it to 0
+on the `ns = 0` path (`addu $a3, $zero, $zero`), where the original
+computes `ns * 20` again. No form of the wrap (an `else`, `else if`, the
+section through a pointer, `ns` tested in place of `sec`, the stores
+swapped) changes that: 20-48 aligned. The width's product in two steps
+(`w = (w1 << 9) - (w0 << 9); w = w * frac;`) 23.
+
+`func_8001B974`: 60 minutes at `-j4`, 67k iterations (base 915, best 805:
+`t` copied into a second pointer used for the reads after it, unnatural).
