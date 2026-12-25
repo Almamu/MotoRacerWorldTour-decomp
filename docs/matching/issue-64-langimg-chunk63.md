@@ -64,8 +64,8 @@ loop constants; the other six match either way).
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8008F368` | parked | the shadow; size and frame right, 163 aligned |
-| `func_8008FD74` | parked | the lit draw; frame right, 852 of 849, 177 aligned |
+| `func_8008F368` | parked | the shadow; size and frame right, 25 aligned |
+| `func_8008FD74` | parked | the lit draw; frame right, 851 of 849, 103 aligned |
 | `func_80090AB8` | matches | the channels' values saved |
 | `func_80090B80` | matches | the channels' values put back |
 | `func_80090C2C` | matches | a channel's box |
@@ -327,3 +327,49 @@ parked.
   array alias; through `sub.` it keeps them after but addresses them
   from `$sp`); `w` from `sc` (CSE puts `scale` back) and `scale`'s copy
   at earlier places.
+
+## Group 4ah: the face loop's tables and the depth sum
+
+`func_8008F368` 34 to 25 aligned, still parked; `func_8008FD74` stays at
+103 (none of these port).
+
+- **Flags re-swept first** (#735): without `-fmove-all-movables` the two
+  parked functions go to 140 and 161 aligned, and none of 16 other flags
+  added to it (`-fno-strength-reduce`, `-fno-gcse`, `-fno-force-mem`,
+  `-fregmove`, ...) or GCC 2.95.2 helps either; the flag stays.
+- **The first quotient in a fresh variable** (34 to 30): every assignment
+  of the top block's values to variables (`sc`, `size`, `w`, the lens
+  product, both quotients; 1278 variants, then 288 more with `size` and
+  fresh variables) found one shape: the lens product in `sh` and the first
+  quotient in a variable of its own (`d` now, the original's `$a0`); the
+  product in `d` instead moves every global register (528 by position).
+- **The depth sum** (30 to 26): `z += tab[...]; z += tab5[...];` (both in
+  the mfc2'd `z`'s `$a3`), then `y = z + bits;` and `y = (y - sub.m_10) &
+  0x1FF;`: the subtraction gets a register of its own (`$v1`, from
+  `sub.m_10`'s load) and the mask goes back to `$v0`, as the original's.
+  120 combinations of the sum's form, the bits' variable and the last two
+  steps; only this one gives all four.
+- **The tables' pointers at their use, from `sp`** (26 to 25): declared in
+  the depth block as `s8 *tab = (s8 *)(sp + 0x3D0);` (the face block's
+  scratchpad base), not at the top of the loop's body. loop.c then hoists
+  `0x09000000` before them, as the original's, and the adds keep the
+  pointer first (`addu $v1, $t6, $v1`); as plain constants in the depth
+  block the order is right too but the adds' operands swap (27).
+- Left, all in the top block: `size` in `$t3` for `$t0`, the lens product
+  in `$t0` for `$v1` and the second quotient in `$v0` for `$v1`, the
+  scratchpad base's `lui` in `$a2` for `$a1` with `a->m_00`, `sh`, `pts`
+  and `last - 1` one register off around it, and the packet table's
+  `0x100` stored before `D_800C8C70`'s load.
+- Tried, no better: every order of the 0x3F0 store, `pts`, the scale's
+  `do { } while (0)`, the 0x3F4 store and `bias` (480 variants, the
+  `do`s on and off, `spad` set at the top or just before), `spad` set at
+  any place or as an `int *` (it's a constant: no change at all; the loop
+  reading 0x3F0/0x3F4 through the face block's `sp` is the same), `i`'s
+  sum in four forms at six places, the packet table's two stores at every
+  place in `D_800C8C70`'s block or through `sub.` (the scheduler moves
+  them first whatever the order: it knows `s` is the frame). A 35-minute
+  permuter run at `-j1` (score 1810 to 1180) only copied `pts` through a
+  second variable, which moves the frame in the real build.
+- `func_8008FD74`: the tables' pointers from `sp` and the depth sum's
+  forms (108-115), and 112 assignments of its lens product and quotients,
+  are all worse or the same.

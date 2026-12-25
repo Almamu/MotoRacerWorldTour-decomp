@@ -2057,6 +2057,25 @@ that copy and leave the same way can each copy for themselves, as
 cross-jumping merges their stores (chunk_04's `func_8001B350`, 73 to 29
 aligned).
 
+**Where a loop constant is declared sets loop.c's hoisting order.** The
+movables leave the loop in the order their sets appear in the body: a
+pointer to a constant table declared at the top of the body
+(`s8 *tab = (s8 *)0x1F8003D0;`) is hoisted before a constant stored in a
+later branch (`p[0] = 0x09000000`), declared in the block that uses it
+(near the body's end) after it. Set from a base pointer of the enclosing
+block (`(s8 *)(sp + 0x3D0)`, `sp` itself a constant) rather than from the
+literal, the indexed adds also keep the pointer as their first operand
+(`addu $v1, $t6, $v1`); from the literal they swap. **Case:** chunk_63's
+`func_8008F368` (Group 4ah).
+
+**A sum's last steps in a variable set twice.** For a depth index built
+as `z + a + b + c - d` then masked, where the original keeps the first
+adds in the mfc2'd `z`'s register, the subtraction in a register of its
+own and the mask back in the first one: `z += a; z += b; y = z + c; y =
+(y - d) & 0x1FF;`. One expression, `z +=` throughout or the subtraction
+as its own statement each tie a different pair (chunk_63's
+`func_8008F368`, 120 combinations swept, Group 4ah).
+
 ### Temporaries and folding
 
 - **A loaded value scaled in place.** When the original's `lb` and

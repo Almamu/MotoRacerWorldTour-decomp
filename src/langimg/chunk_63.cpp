@@ -311,14 +311,12 @@ static inline void Tr63(Vec63 *v) {
  * rotation, into an ordering table of their own linked into the main one at
  * the model's depth.
  *
- * NON_MATCHING: the size and the frame are the original's, 34 of 643
- * instructions differ aligned. Left: the first product in $t3 for $t0 and
- * the first quotient in $t0 for $a0 (sh, reused for it, is then global and
- * takes $t0; the original's is sc's $a0), the scratchpad's base at the top
- * in $a2 for $a1 (and the spilled values' reload registers), the packet
- * table's 0x100 stored before D_800C8C70's load, the face loop's 0x09000000
- * hoisted after the tables' pointers, and the depth's last two sums
- * ($v0/$v1 in the original, its second add not tied to z). */
+ * NON_MATCHING: the size and the frame are the original's, 25 of 643
+ * instructions differ aligned, all in the top block: the first product in
+ * $t3 for $t0, the lens product (in sh) in $t0 for $v1 and the second
+ * quotient in $v0 for $v1, the scratchpad's base in $a2 for $a1 and the
+ * values around it one register off (a->m_00, sh, pts, last - 1), and the
+ * packet table's 0x100 stored before D_800C8C70's load. */
 void func_8008F368(Anim63 *a, MATRIX *m) {
     Pt63 *pts;
     int zsf3, zsf4;
@@ -379,16 +377,16 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
     l = D_800C8864->m_13C;
     scale = sc;
     w = (scale >> 8) * l->m_14;
-    d = l->m_1C << 16;
-    // Both quotients before their ctc2s, the first in sh and the second in
-    // w (both set again: neither is tied to k, which keeps its register)
-    sh = d / (w * 3);
+    // The lens product in sh and the first quotient in d (the original's
+    // $a0 for it; in sh it took $t0), the second in w
+    sh = l->m_1C << 16;
+    d = sh / (w * 3);
     do {
         s = &sub;
     } while (0);
     bias -= 12;
-    w = d / (w * 4);
-    GTE_CTC2(sh, 29);
+    w = sh / (w * 4);
+    GTE_CTC2(d, 29);
     GTE_CTC2(w, 30);
     GTE_SET_RT_V(m);
     GTE_MTC2(0, 0);
@@ -539,8 +537,6 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
             u8 *sp = (u8 *)0x1F800000;
 
             for (; nf != 0; f++, nf--) {
-                s8 *tab = (s8 *)0x1F8003D0;
-                s8 *tab5 = (s8 *)0x1F8003D5;
                 u8 *va;
                 u8 *vb;
                 u8 *vc;
@@ -638,13 +634,19 @@ void func_8008F368(Anim63 *a, MATRIX *m) {
                 {
                     int fl = f->m_18;
                     int z, y;
+                    // From sp, here: loop.c hoists them after 0x09000000
+                    // and keeps them the adds' first operands
+                    s8 *tab = (s8 *)(sp + 0x3D0);
+                    s8 *tab5 = (s8 *)(sp + 0x3D5);
 
-                    // One expression for the two tables (each sum tied
-                    // to z's $a3), then y set again (not tied)
+                    // The tables' sums into z (the original's $a3), then y
+                    // twice: the subtraction's own register, then the mask
                     GTE_MFC2(z, 7);
-                    y = z + tab[(fl >> 14) & 7] + tab5[(fl >> 22) & 7];
-                    y = y + ((int)((fl << 19) & 0xC0000000) >> 27) - sub.m_10;
-                    ADD_PRIM63(ot + (y & 0x1FF), p);
+                    z += tab[(fl >> 14) & 7];
+                    z += tab5[(fl >> 22) & 7];
+                    y = z + ((int)((fl << 19) & 0xC0000000) >> 27);
+                    y = (y - sub.m_10) & 0x1FF;
+                    ADD_PRIM63(ot + y, p);
                 }
                 p = (u_long *)((u8 *)p + size_);
                 cnt++;
