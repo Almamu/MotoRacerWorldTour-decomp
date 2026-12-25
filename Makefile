@@ -9,9 +9,13 @@
 
 .DEFAULT_GOAL := compare
 
-# A failing stage of a compile pipeline fails the rule.
+# A failing stage of a compile pipeline fails the rule (bash from PATH:
+# there's no /bin/bash on NixOS), and a rule that fails deletes its target:
+# as writes the object from whatever cc1 got out before the error, which
+# would otherwise be newer than the source and pass as up to date.
 SHELL := bash
 .SHELLFLAGS := -o pipefail -c
+.DELETE_ON_ERROR:
 
 #### Tools ####
 
