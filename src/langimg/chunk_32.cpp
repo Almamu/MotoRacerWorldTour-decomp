@@ -7,6 +7,7 @@
 #include "mulshift.h"
 #include "langimg/vecmath.h"
 #include "langimg/timer.h"
+#include "langimg/frustum.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -215,9 +216,6 @@ struct Pl32 {
     u8 m_00[0xF8];
     Vector3 m_F8;
 };
-struct Trk32 {
-    u8 m_00[0x184];
-};
 struct Cfg32 {
     u8 m_00[0x38];
     int m_38;
@@ -278,7 +276,7 @@ struct Own32 {
     int m_490;
     Seq32 *m_494;
     Two32 *m_498;
-    Trk32 m_49C[2];
+    Frustum m_49C[2];
     u8 m_7A4[0x4CC];
     Cfg32 *m_C70;
 };
@@ -324,7 +322,6 @@ void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
 void func_80052868(Own32 *o, Display *s);
 extern int D_800CA948;
-int func_8001DF10(Trk32 *t, Vector3 *v, int lo, int hi, int *depth);
 void func_8003442C(int a, Bike32 *b, void *m);
 void BikeDraw(Own32 *o, int i, Bike32 *b, void *m, void *prev, int l, int z);
 void func_800A7034(void *f, ...);
@@ -1004,8 +1001,8 @@ void func_80052868(Own32 *o, Display *s) {
                     int old;
 
                     if (i != 1 || o->m_378->m_00 != 2 || b->m_00b[1] != 3) {
-                        int hit = func_8001DF10(&o->m_49C[j], &b->m_30->m_64, 0x3000,
-                                                o->m_C70->m_38, &depth);
+                        int hit = FrustumContains(&o->m_49C[j], &b->m_30->m_64, 0x3000,
+                                                  o->m_C70->m_38, &depth);
 
                         if (hit || b->m_189) {
                             int ax, ay, az, mx, m2, dist;

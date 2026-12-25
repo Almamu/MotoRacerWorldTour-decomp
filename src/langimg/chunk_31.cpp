@@ -3,6 +3,7 @@
 #include "langimg/display.h"
 #include "langimg/screen.h"
 #include "langimg/vecmath.h"
+#include "langimg/frustum.h"
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
 
@@ -220,7 +221,6 @@ void func_80050850(Run31 *r, int load);
 void func_8005148C(Bike31 *b, int v);
 void func_800788D8(Camera *p);
 void func_8007857C(Camera *p);
-void func_8001DA44(void *a, MATRIX *m);
 void func_80081EC8(void *p);
 int func_80050EBC(int k);
 void func_8004F6C8(Two31 *o, Camera *p, void *m);
@@ -287,7 +287,7 @@ static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-/* A matrix from p's rotation and position, passed to func_8001DA44. */
+/* A matrix from p's rotation and position, passed to FrustumTransform. */
 void func_8004F6C8(Two31 *o, Camera *p, void *m) {
     MATRIX t;
 
@@ -295,7 +295,7 @@ void func_8004F6C8(Two31 *o, Camera *p, void *m) {
     func_8007857C(p);
     t = p->m_20;
     SetTrans31(&t, &p->m_pos);
-    func_8001DA44(m, &t);
+    FrustumTransform((Frustum *)m, &t);
 }
 
 void func_8004F76C(Two31 *o) {

@@ -311,7 +311,8 @@ in the units chosen) and `keyseq.h` (the cheats' button sequences) and
 `LoadFile`) and `memcard.h` (chunks 72b-73's memory card: its events, files,
 saves, directory and slot) and `timer.h` (chunk_74's frame timer, `gTimer`,
 and the clock) and `sdf.h` (chunk_74's SDF and DXR loaders) and `loading.h` (chunk_72's
-start-up and loading screens). A caller
+start-up and loading screens) and `frustum.h` (chunks 05-06's view frustum: its
+planes on a camera's lens, culling and ground cells, and `gFrustum`). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_39's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -333,6 +334,7 @@ header (the older chunks still have many, each with its comment):
 | `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |
 | `timer.h` | `gTimerNowWord` | `gTimerNow` read as the word, its time and flag together (chunks 28, 36c) |
 | chunk_48 | `gTimerGameTimeBox` | `gTimerGameTime` read as a struct's field, so `func_80072A3C`'s load stays above the object's stores |
+| `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61) |
 | chunk_74 | `gSpeedUnitsArr` | `gSpeedUnits` read as an array (its address's high half built apart) by `SpeedInUnits` |
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |

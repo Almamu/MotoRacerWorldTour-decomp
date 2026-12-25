@@ -150,73 +150,6 @@ struct Track {
     int m_len;                // a lap's length
 };
 
-// What a racer's m_180 points at
-struct RacerSlot {
-    int m_00;
-    int m_04;
-    u8 m_08[8];
-    int m_10;
-    u8 m_14[0x20];
-    int m_34;
-    int m_38;
-    u8 m_3C[8];
-    int m_44;
-};
-
-// A plane: its normal (4.12... << 2) and distance
-struct RacePlane {
-    Vector3 *m_n;
-    long m_d : 31;
-    unsigned m_flag : 1;
-};
-
-// A racer
-struct Racer {
-    int *m_00;
-    int *m_04;
-    int m_08;
-    int m_0C;
-    u8 m_10[0xC];
-    int m_1C;
-    int m_20;
-    int m_24;
-    int m_28; // 0x28: counts func_8001EAF4 adds to
-    int m_2C;
-    int m_30;
-    Vector3 m_34; // 0x34: its frame's three axes and three points
-    Vector3 m_40;
-    Vector3 m_4C;
-    Vector3 m_58;
-    Vector3 m_64;
-    Vector3 m_70;
-    Vector3 m_7C;
-    Vector3 m_88;
-    Vector3 m_94[3];        // 0x94: the planes' normals
-    struct RacePlane *m_B8; // 0xB8: 3 planes
-    u8 m_BC[4];
-    Vector3 m_C0;
-    Vector3 m_pts[9]; // 0xCC: an outline on the ground (x, z)
-    int m_138;
-    int m_13C;
-    int m_140;
-    int m_144;
-    int m_148;
-    int m_14C;
-    int m_150;
-    int m_154;
-    int m_158;
-    int m_15C;
-    u8 m_160[4];
-    int m_164;
-    int m_168;
-    int m_16C;
-    int m_170;
-    int m_174;
-    int m_178;
-    int m_17C;
-    RacerSlot *m_180;
-};
-
 // A camera's state, initialised with 0xCDCDCDCD
 struct RaceCam {
     int m_00;
@@ -247,11 +180,6 @@ void func_8001CF34(RaceSort *t);
 extern int D_800CB42C;
 int func_8001D018(Track *t, RacePos *a, RacePos *b);
 void func_8001D07C(RaceCam *c);
-Racer *func_8001D108(Racer *r);
-void func_8001D180(Racer *r, int flags);
-void func_8001D1C4(Racer *r, RacerSlot *s);
-void func_8001D23C(Racer *r, int a, int b, int c, int d);
-void func_8001D99C(Racer *r);
 }
 
 static inline RaceEntry *RaceGetEntry(Race *r, int i) {

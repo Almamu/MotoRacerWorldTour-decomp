@@ -1,4 +1,5 @@
 #include "common.h"
+#include "langimg/frustum.h"
 #include "langimg/race.h"
 #include "langimg/cobjet.h"
 #include "langimg/ui.h"
@@ -78,9 +79,6 @@ int func_80020998(NodePool *p, int handle, int a, Vector3 *pos, int c);
 void func_80020AB0(NodePool *p);
 void func_80020AE4(NodePool *p, u8 *seen);
 void func_80020C48(NodePool *p, u8 *seen);
-void func_8001DFD8(Racer *r, int dist);
-void func_8001E110(Racer *r);
-extern Racer D_800CA7D8;
 void func_800210B0(void);
 void func_8001F7E4(Particles *ps);
 void func_8001FCC8(Particles *ps);
@@ -821,17 +819,17 @@ void func_80020AB0(NodePool *p) {
 }
 
 /* Which slots the camera sees: a sphere 1.5 times the slot's size, in
- * front of the camera and within the racer's distance. */
+ * front of the camera and within the frustum's distance. */
 void func_80020AE4(NodePool *p, u8 *seen) {
-    Racer *r = &D_800CA7D8;
+    Frustum *r = &gFrustum;
     NodeSlot *s = p->m_slots;
     int i = 200;
-    int far = r->m_15C >> 8;
+    int far = r->m_far >> 8;
     int cx = gCamera->m_pos.vx;
     int cy = gCamera->m_pos.vy;
     int cz = gCamera->m_pos.vz;
 
-    func_8001DFD8(r, 0);
+    FrustumCullBegin(r, 0);
     do {
         int v = 0;
 
@@ -867,7 +865,7 @@ void func_80020AE4(NodePool *p, u8 *seen) {
         s++;
         seen++;
     } while (--i);
-    func_8001E110(r);
+    FrustumCullEnd(r);
 }
 
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_07", func_80020C48);

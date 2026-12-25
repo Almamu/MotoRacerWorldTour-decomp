@@ -3,6 +3,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/display.h"
 #include "langimg/timer.h"
+#include "langimg/frustum.h"
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
@@ -107,10 +108,6 @@ struct Cam30 {
     int m_190; // its height
 };
 // The race (chunk_36's Own36)
-// A racer's object (0x184 bytes)
-struct Racer30 {
-    u8 m_00[0x184];
-};
 struct Own30 {
     u8 m_00[0x18];
     int m_18;
@@ -140,7 +137,7 @@ struct Own30 {
         unsigned m_on : 1; // the camera is live
     } m_488[2];
     u8 m_490[0xC];
-    Racer30 m_49C[2];
+    Frustum m_49C[2];
 };
 // A camera's path
 struct Path30 {
@@ -156,9 +153,6 @@ struct Path30 {
 void func_80034190(SVECTOR *a, SVECTOR *b, short *c);
 
 extern short gSinCosTable[][2]; // sines and cosines by angle (4.12)
-extern int D_800CA7D8;          // a racer object, addressed as one la
-extern int D_800CA934;
-void func_8001D23C(void *r, int a, int b, int c, int d);
 
 int func_8004C9D0(Own30 *o, int i);
 int func_8004CB5C(Own30 *o, int i);
@@ -911,16 +905,16 @@ void func_8004EE10(Own30 *o, int i) {
             if (f < 100) {
                 f = 100;
             }
-            func_8001D23C(&D_800CA7D8, D_800CA934, f, 0x800, 0);
-            func_8001D23C(&o->m_49C[0], D_800CA934, f, 0x800, 0);
+            FrustumSetView((Frustum *)&gFrustumSmall, gFrustumFar, f, 0x800, 0);
+            FrustumSetView(&o->m_49C[0], gFrustumFar, f, 0x800, 0);
         }
     }
 }
 
-// The fog set on the world and the racer's view
+// The fog set on the world's and the player's view frustums
 static inline void Fog30(Own30 *o, int i, int far, int fog) {
-    func_8001D23C(&D_800CA7D8, far, fog, 0x800, 0);
-    func_8001D23C(&o->m_49C[i], far, fog, 0x800, 0);
+    FrustumSetView((Frustum *)&gFrustumSmall, far, fog, 0x800, 0);
+    FrustumSetView(&o->m_49C[i], far, fog, 0x800, 0);
 }
 
 /* Each camera by its mode: the fog set and the mode's own update, then the speed's vectors. */
@@ -937,7 +931,7 @@ void func_8004F0C4(Own30 *o, int i) {
                    ->m_51C[DisplayTableGetDisplay(&gDisplayTable, o->m_18)->m_screens.m_layout]
                << 12) /
               360;
-        far = D_800CA934;
+        far = gFrustumFar;
     again:
         switch (o->m_430[i]) {
         case 1:

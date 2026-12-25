@@ -42,12 +42,6 @@ struct Cam27 {
     } *m_60;
 };
 
-// A tile's racer slot (at its 0xA0)
-struct Slot27 {
-    u8 m_00[0x44];
-    int m_44;
-};
-
 // An object on Cobjet: its vtable at 0x50
 struct Obj27b {
     u8 m_00[0x50];
@@ -120,7 +114,6 @@ void func_8004BA04(int a);
 void func_8009D3B8(void);
 int func_800963BC(void);
 int func_80048EC4(CModuleMr3 *o);
-extern Racer D_800CA7D8;
 int func_800480EC(CModuleMenu *o);
 int func_8004818C(CModuleMenu *o);
 int func_8004845C(CModuleMenu *o);
@@ -145,7 +138,8 @@ int func_80048494(CModuleMenu *o);
 void *func_8006AFEC(void *p);
 void func_8006B098(void *o, int n);
 void func_8006B128(void *o, int a);
-void func_8001D760(Racer *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i, int j);
+void FrustumSetup(Frustum *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i,
+                  int j);
 void BackdropSetView(void *v, int i, Screen *t, int a);
 void func_8008264C(void);
 void func_80069A88(void *p);

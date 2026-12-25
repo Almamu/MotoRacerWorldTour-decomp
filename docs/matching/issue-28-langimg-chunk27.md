@@ -117,7 +117,7 @@ written as a plain function like the destructor: chunk_23's constructor,
 the vtable, the member at 0x9C, then the member arrays' constructors as
 GCC's own loops (`n = count - 1; do { ctor(p); p++; } while (--n !=
 -1);`, a pair of bytes set to -1 for the 12-byte entries at 0x360,
-`func_8001D108` for the racers, `func_8006A7D8` for the two 0x4C-byte
+`FrustumInit` for the racers, `func_8006A7D8` for the two 0x4C-byte
 parts at 0xC74), then the fields, a `new` built by `func_8006BDDC` and a
 `new` of two 0x330-byte entries built one by one. `Obj27` got the
 fields it stores (the two words at 0x310 became an array).
@@ -339,7 +339,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
   copy of it (`$t2`), and the tiles' loop steps another copy (`$s0`) with
   its own counter in `$s1`. The four constants of the two divisions
   (0x30000, 36, 0xC000, 12) are in saved registers in both builds, and
-  `s * 4` is kept in `$s4` across the three `func_8001D760` blocks. None
+  `s * 4` is kept in `$s4` across the three `FrustumSetup` blocks. None
   of these change it:
   - `int *bc = o->m_BC;` before the ids' loop, read as `bc[i]` in both
     loops (116);
@@ -383,7 +383,7 @@ which finds `g` holding the same value there, turns it into a copy
 (`addu $a1, $s7, $zero`), the original's. `g`, with the loop's
 references gone, is allocated after the division constants (`$s7`) and
 every register through the tiles' loop is the original's. Left: the
-first light's `func_8001D760` block, where `run` and `c` are in each
+first light's `FrustumSetup` block, where `run` and `c` are in each
 other's registers (`$a3`/`$t0`). `tools/regprio.py --local` gives them
 the same priority (5 references over 20 against 7 over 28); declaring
 `c` first, reading either through `o` again, the call as an inline
@@ -392,7 +392,7 @@ taking both, or `c`'s fields in locals change nothing (or are worse, 51).
 
 ## Group 2p
 
-`func_8004911C` (19 aligned): the first `func_8001D760` block's `run`
+`func_8004911C` (19 aligned): the first `FrustumSetup` block's `run`
 and `c` are tied (5 references over 20 against 7 over 28, both 5000 in
 `tools/regprio.py --local`), and local alloc takes the lower quantity,
 `run`, first. One more reference to `c` does swap them, as predicted:
@@ -493,7 +493,7 @@ declared before `b` is 14.
 A flag re-sweep of the parked functions (each with `-mno-split-addresses`,
 the gcse and CSE flags and `-fmove-all-movables` toggled) found
 `func_8004911C` (19 aligned) matching as it was with unsplit addresses: the
-original loads `&D_800CA7D8` as one `la`, where split addresses schedule
+original loads `&gFrustum` as one `la`, where split addresses schedule
 the `lui` apart from its `addiu`. On the whole chunk the flag changes one
 matched function, `func_800481E0`, whose `%lo(D_800C5BB8)` sits in a
 `jal`'s delay slot (split addresses). So the two come from code built

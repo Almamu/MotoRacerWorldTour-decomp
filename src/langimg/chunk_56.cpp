@@ -5,6 +5,7 @@
 #include "gte.h"
 #include "langimg/vecmath.h"
 #include "langimg/strutil.h"
+#include "langimg/frustum.h"
 
 /* Tables, a character grid, a list's lookups (docs/matching/issue-57-langimg-chunk56.md) */
 
@@ -785,12 +786,11 @@ struct Game56 {
     u8 m_00[0x378];
     u32 *m_378; // the race's flags first
     u8 m_37C[0x120];
-    u8 m_49C[2][0x184]; // the racers
+    u8 m_49C[2][0x184]; // the players' view frustums
     u8 m_7A4[0x4CC];
     Ref56 *m_C70;
 };
 extern Game56 *gRace;
-int func_8001DF10(void *r, Vector3 *v, int lo, int hi, int *depth);
 void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi);
 }
 // A matrix's translation copied out
@@ -843,7 +843,8 @@ void func_80081FE0(Cam56 *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
         {
             int *pd = &depth;
 
-            c->m_6C[i] = func_8001DF10(gRace->m_49C[i], &pos, 0x3000, gRace->m_C70->m_38, pd);
+            c->m_6C[i] =
+                FrustumContains((Frustum *)gRace->m_49C[i], &pos, 0x3000, gRace->m_C70->m_38, pd);
         }
         if (c->m_6C[i]) {
             hit = 1;

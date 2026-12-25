@@ -4,6 +4,7 @@
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
 #include "langimg/seq.h"
+#include "langimg/frustum.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -217,13 +218,7 @@ struct Own36 {
     u8 m_490[4];
     void *m_494;
     struct Flags36 *m_498;
-    struct Racer36 {
-        u8 m_00[0x168];
-        int m_168;
-        u8 m_16C[8];
-        int m_174;
-        u8 m_178[0xC];
-    } m_49C[2];
+    Frustum m_49C[2];
     u8 m_7A4[0x4D0];
     Slot36 m_C74[2];
 };
@@ -543,7 +538,6 @@ extern Tab36_5 D_800C6A80;
 extern Tab36_5 D_800C6A94;
 extern int D_800D5F70[];
 extern Mark36 D_800D5E68[];
-extern int D_800CA7D8;
 extern int D_800CA940;
 extern int D_800CA94C;
 extern void *D_800C89F4;
@@ -581,7 +575,6 @@ void func_8005BEC4(Own36 *o);
 void func_8001B778(void *a, Own36 *o);
 void func_8005B8D0(Own36 *o, Bike36 *b, int n, int k);
 void func_8005148C(Bike36 *b, void *e);
-void func_8001D23C(void *r, int a, int b, int c, int d);
 void func_80082904(void *g, Own36 *o);
 void func_8008386C(void *t, int i);
 void func_80083A44(void *t, int i);
@@ -897,9 +890,9 @@ void func_8005A59C(Own36 *o) {
                 }
             }
         }
-        func_8001D23C(&D_800CA7D8, D_800CA940, D_800CA94C, 0x800, 0);
+        FrustumSetView((Frustum *)&gFrustumSmall, D_800CA940, D_800CA94C, 0x800, 0);
         for (i = 1; i >= 0; i--) {
-            func_8001D23C(&o->m_49C[i], o->m_49C[i].m_168, o->m_49C[i].m_174, 0x800, 0);
+            FrustumSetView(&o->m_49C[i], o->m_49C[i].m_farMax, o->m_49C[i].m_baseHalfFov, 0x800, 0);
         }
         func_80082904(D_800C89F4, o);
         for (i = 1; i >= 0; i--) {

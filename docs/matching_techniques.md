@@ -490,7 +490,7 @@ can matter too: from a local `r = ratan2(...) * 2`, GCC folds
 2;` and indexed by `(p->m_38 / 2) & 0xFFF`, it keeps the doubled value
 and gives the original's `sll 1`, `andi 0x3FFC`. **Case:** chunk_65's
 `BackdropSetView` (80 aligned to 0, Group 5ae; chunk_06's matched
-`func_8001DA44` sets the same planes this way). Look for the same code
+`FrustumTransform` sets the same planes this way). Look for the same code
 already matched elsewhere in the game: its shape is often the answer.
 
 **A junk assignment from the permuter can point at a statement split.**
@@ -575,8 +575,8 @@ chunk_45 has both (`func_8006BA80`, `func_8006C77C`). A call whose
 delay slot is a `nop` after an address argument built with `lui`/`addiu`
 is the sign (chunk_35's `func_80057B18`: `extern int D_800CAE90;` passed
 as `&D_800CAE90`). chunk_33 passes
-chunk_06's racer (`D_800CA7D8`) as one `la`: declared `extern int` and
-passed as `(Racer *)&D_800CA7D8`, as a `Racer` it was split
+chunk_06's racer (`gFrustum`) as one `la`: declared `extern int` and
+passed as `(Racer *)&gFrustum`, as a `Racer` it was split
 (`func_80053E44`, `func_80053D4C`). chunk_72 reads most
 of its globals split, a few through `$gp`: the split ones are declared as
 arrays of unknown size and used as `x[0]`. The registers tell which: a
@@ -632,8 +632,8 @@ with an empty constructor); split, the second guard's slot took
 *)&D_800CB850`) matched it, where `-mno-split-addresses` broke three of
 the chunk's other functions. An unconditional `j` does the same: chunk_61's
 `func_8008BCB0` jumps to the end of its switch, where the first call passes
-the racer `D_800CA7D8`; as `char D_800CA7D8[]` the slot took its `lui`, as
-`extern int` (`&D_800CA7D8`) it keeps the original's `nop`.
+the racer `gFrustum`; as `char gFrustum[]` the slot took its `lui`, as
+`extern int` (`&gFrustum`) it keeps the original's `nop`.
 
 A split address's high half is a value to CSE like any other: across a
 call in one extended block it can end in a saved register. chunk_46's
@@ -648,10 +648,10 @@ the high half, and the saved registers come out as the original's.
 The other way round, a chunk built with `-mno-split-addresses` because a
 function or two needed one global unsplit can turn out to be split
 addresses throughout: chunk_06 was unsplit for its static racer's `la`
-(`func_8001F090`, `func_8001F0CC`), but `func_8001DA44` reads the sine
+(`FrustumStaticFini`, `FrustumStaticInit`), but `FrustumTransform` reads the sine
 table with a hoisted, spilled `%hi`, which only split addresses give.
 With the racer declared small, the chunk matched split, and its parked
-`func_8001D760` (47 off) matched with no change (wave 2). A `lui` with a
+`FrustumSetup` (47 off) matched with no change (wave 2). A `lui` with a
 bare constant (`lui $t2, 0x800C`) in splat's output is a `%hi` too far
 from its `%lo` for splat to pair them.
 
@@ -1014,7 +1014,7 @@ both paths need is a hint that its statement came before the branch.
   last (`c.m_run = *p;` after `c.m_p = p;`): the stores might alias the
   load, so the scheduler can't lift it. Read it into a local first
   (`nx = *(u8 *)p; ...stores...; c.m_run = nx;`). chunk_06's
-  `func_8001EAF4` (67 to 59 off; reusing `run`, an `s8`, gave `lb` and
+  `FrustumScanSpan` (67 to 59 off; reusing `run`, an `s8`, gave `lb` and
   other registers).
 
 **One arm's value computed before the test that splits them.** When a
@@ -1483,7 +1483,7 @@ the use, with no fourth saved register.
   one copy another way that compiles to the same instructions (nested
   `if`s with the `>=` test first, against an `if`/`else if` chain), so
   the two copies differ in RTL until their tails. chunk_05's
-  `func_8001D23C`: the clamp to `m / 2`..`(m * 2) >> 1` in two branches
+  `FrustumSetView`: the clamp to `m / 2`..`(m * 2) >> 1` in two branches
   (wave 2).
 - **A chain of arms that all store the same globals.** When every arm of
   an `if`/`else if` chain loads two addresses into `$v0` and `$v1` and
@@ -1500,7 +1500,7 @@ the use, with no fourth saved register.
   (`Width37(o)` for `o->m_B4[0]`, the permuter's).
 - **A clamp's upper bound computed past the lower test.** `x < lo ? lo
   : x > hi ? hi : x` computes `hi` only on the second arm; `hi < x`
-  instead of `x > hi` compiles another way (chunk_05's `func_8001D23C`).
+  instead of `x > hi` compiles another way (chunk_05's `FrustumSetView`).
 - **One call in each branch, merged by GCC.** When the original loads a
   virtual call's offset and function in two branches and makes the call
   once, write the whole call in each branch: cross-jumping merges the
@@ -2543,7 +2543,7 @@ as its own statement each tie a different pair (chunk_63's
   defined, GCC calls it (`VecZero`, `func_8001B84C`): define inlines at
   the top of the file.
 - **Chained assignments store the innermost first.** `a = b = -1` stores
-  `b`, then `a` (`func_8001D108`).
+  `b`, then `a` (`FrustumInit`).
 - **Through an inline function.** A value returned by an inline function
   can survive where the same constant written inline is folded: in
   `func_80012F7C`, `ClearFlags(&f, 1)` keeps `~1` in a register as the
@@ -2606,7 +2606,7 @@ as its own statement each tie a different pair (chunk_63's
 - **Divided in place.** `x0 /= 4096;` keeps the quotient in the
   variable's register (`sra $a2, $v0, 12` with `$a2` the dividend's);
   `c0 = x0 / 4096` gave a new register and a copy. chunk_06's
-  `func_8001EAF4`.
+  `FrustumScanSpan`.
 - **`-a + b` for the loads' order.** `b->m_3A0 - b->m_39C` as an
   argument loads `m_3A0` first; the original loads `m_39C` first, which
   `-b->m_39C + b->m_3A0` gives (same `subu`). chunk_09's
@@ -3099,7 +3099,7 @@ as its own statement each tie a different pair (chunk_63's
   well: chunk_67's `VecRotate` and `VecRotateGte` end with `addu
   $v0, $a2` and `addu $v0, $a1` (their output), and declared so in
   `cobjet.h`, chunk_09's `func_8002434C` matched (2 off: a constant built
-  before the call in `$v0`) and chunk_06's `func_8001DA44` went from 48
+  before the call in `$v0`) and chunk_06's `FrustumTransform` went from 48
   to 35 (wave 2). Read the callee's last instructions for an `addu $v0`.
   The other way round counts as much: chunk_40's `func_80063398` and
   chunk_51's `func_8007792C` matched only with chunk_68's vector helpers
@@ -3242,7 +3242,7 @@ as its own statement each tie a different pair (chunk_63's
   frame's size the same, came from an unused `volatile int` declared
   after the locals: an aggregate rounds to 8 bytes and moves the frame,
   a plain `int` stays in a register or goes away (chunk_06's
-  `func_8001DA44`, wave 2).
+  `FrustumTransform`, wave 2).
   chunk_11's `func_800283D0` needed 8 more bytes of frame (0x80 for
   0x78) with every local in its place: `int unused[2]` or `short[4]`
   changed nothing, a `Vector3` added 16, a `volatile int` the 8.
@@ -3250,9 +3250,9 @@ as its own statement each tie a different pair (chunk_63's
   every local struct or array its slot whether it's used or not, so
   frame bytes the code never touches can come from a declared, unused
   local of the right size (`int u[2];` for 8 bytes: chunk_05's
-  `func_8001D23C`, wave 2). Each Vector3 local is rounded up to 16
+  `FrustumSetView`, wave 2). Each Vector3 local is rounded up to 16
   bytes, which tells a run of separate locals (16 apart) from an array
-  (12 apart: chunk_06's `func_8001DA44`).
+  (12 apart: chunk_06's `FrustumTransform`).
 
 - **A copy of an argument for the value cleared in a branch.** chunk_38's
   `func_8005DC10` picks a slot `k` (its last argument) unless the race's
@@ -3303,7 +3303,7 @@ as its own statement each tie a different pair (chunk_63's
   of chunk_14's `func_8002E984` (20 off to matching, the permuter's find,
   wave 2).
 - **A `do { } while (0)` moves registers.** The permuter's last step on
-  chunk_06's `func_8001E458` (51 to 24 off) wrapped one `MULSHIFT`
+  chunk_06's `FrustumScanTriangles` (51 to 24 off) wrapped one `MULSHIFT`
   statement in `do { ... } while (0)`: the loop notes it leaves raise
   the loop depth that weights each reference in global-alloc's
   priorities, so the values used inside move up (ui.h's `ADD_PRIM` is
@@ -3487,7 +3487,7 @@ after fold-const's mask test (chunk_40's `BikeDraw`).
 **An addressable local's slot, and where the spills go.** GCC 2.91
 rounds a BLKmode local (a struct or array) up to 8 bytes, and the
 pseudos reload puts on the stack go after the locals. chunk_06's
-`func_8001EAF4` had a 0x14-byte cursor struct at 0x20 whose last field,
+`FrustumScanSpan` had a 0x14-byte cursor struct at 0x20 whose last field,
 an `int` passed by address, made it 0x18: the three spilled values went
 to 0x38, 0x40 and 0x44 and the frame was 8 bytes too big. The index as
 its own `int` after the struct (`Cursor06 c; int idx; ... int *pidx =
@@ -4353,7 +4353,7 @@ get an 8-aligned one, leaving a gap. So when the original's spilled values sit i
 consecutive words (0x34, 0x38, 0x3C) and yours leave gaps (0x38, 0x40,
 0x44, a frame 8 bytes larger), the original had them on the stack from
 global alloc on, and yours got registers first: the register pressure
-differs before reload, not in it (chunk_06's `func_8001EAF4`, still
+differs before reload, not in it (chunk_06's `FrustumScanSpan`, still
 parked for this).
 
 **Two spill slots swapped: which was spilled when.** The pseudos global
@@ -4641,7 +4641,7 @@ CSE folds the offset-0 store back onto `this`.
 same reference count and lives a few insns apart get their saved
 registers in the order of the shorter life; when the original has them
 the other way round, one more reference to the other is enough. In
-chunk_06's `func_8001E458` `z0` and `z2` had 39 references each and lives
+chunk_06's `FrustumScanTriangles` `z0` and `z2` had 39 references each and lives
 of 161 and 162 (`tools/regprio.py`), and `__asm__("" : : "r"(z2));`, an
 input-only empty asm right after the vertices' rotation, swapped them
 into the original's `$s3`/`$s2` and matched the function. Where it goes
@@ -6198,7 +6198,7 @@ two (or two merged into one).
 - **An undeclared clobber.** A macro that uses a register without
   declaring it changes GCC's choices around it; `GTE_SET_LIGHT_M` uses
   `$v0` and `$v1` but declares only `$v1`, as the original's must have
-  (`func_8001DFD8`).
+  (`FrustumCullBegin`).
 - **Operands of `short` type** are loaded with `lhu` for an `asm`; cast to
   `int` where the original has `lh` (`func_8001ACE4`).
 - **`mfc2` and `cfc2` have a load's delay.** The original has a `nop`

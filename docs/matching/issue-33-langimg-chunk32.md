@@ -287,7 +287,7 @@ is the `sub` of `include/mulshift.h`'s `MULSHIFT` (the distance times
 
 `func_80052868` written and parked: 193 aligned (400 of 402
 instructions). Each bike's detail level for each of the two views: 4 when
-`func_8001DF10` doesn't see it (and the bike isn't `m_189`), else by its
+`FrustumContains` doesn't see it (and the bike isn't `m_189`), else by its
 distance to the view's `m_F8` (the max-weighted sum of the three
 components over 3, through `MULSHIFT`), 3 for some cases; the level kept in
 the bike's `m_3C8[j]` and the larger of the old and new in a `[2][5]`

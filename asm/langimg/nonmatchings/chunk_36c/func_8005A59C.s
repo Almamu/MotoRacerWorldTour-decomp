@@ -1050,15 +1050,15 @@ glabel func_8005A59C
     /* 49CAC 8005B49C F0FF4014 */  bnez       $v0, .L8005B460
     /* 49CB0 8005B4A0 68051026 */   addiu     $s0, $s0, 0x568
   .L8005B4A4:
-    /* 49CB4 8005B4A4 0D80043C */  lui        $a0, %hi(D_800CA7D8)
-    /* 49CB8 8005B4A8 D8A78424 */  addiu      $a0, $a0, %lo(D_800CA7D8)
+    /* 49CB4 8005B4A4 0D80043C */  lui        $a0, %hi(gFrustum)
+    /* 49CB8 8005B4A8 D8A78424 */  addiu      $a0, $a0, %lo(gFrustum)
     /* 49CBC 8005B4AC 00080724 */  addiu      $a3, $zero, 0x800
     /* 49CC0 8005B4B0 0D80053C */  lui        $a1, %hi(D_800CA940)
     /* 49CC4 8005B4B4 40A9A58C */  lw         $a1, %lo(D_800CA940)($a1)
     /* 49CC8 8005B4B8 0D80063C */  lui        $a2, %hi(D_800CA94C)
     /* 49CCC 8005B4BC 4CA9C68C */  lw         $a2, %lo(D_800CA94C)($a2)
     /* 49CD0 8005B4C0 01001024 */  addiu      $s0, $zero, 0x1
-    /* 49CD4 8005B4C4 8F74000C */  jal        func_8001D23C
+    /* 49CD4 8005B4C4 8F74000C */  jal        FrustumSetView
     /* 49CD8 8005B4C8 1000A0AF */   sw        $zero, 0x10($sp)
     /* 49CDC 8005B4CC 94079326 */  addiu      $s3, $s4, 0x794
     /* 49CE0 8005B4D0 88079226 */  addiu      $s2, $s4, 0x788
@@ -1072,7 +1072,7 @@ glabel func_8005A59C
     /* 49CFC 8005B4EC 7CFE5226 */  addiu      $s2, $s2, -0x184
     /* 49D00 8005B4F0 7CFE3126 */  addiu      $s1, $s1, -0x184
     /* 49D04 8005B4F4 FFFF1026 */  addiu      $s0, $s0, -0x1
-    /* 49D08 8005B4F8 8F74000C */  jal        func_8001D23C
+    /* 49D08 8005B4F8 8F74000C */  jal        FrustumSetView
     /* 49D0C 8005B4FC 1000A0AF */   sw        $zero, 0x10($sp)
     /* 49D10 8005B500 F6FF0106 */  bgez       $s0, .L8005B4DC
     /* 49D14 8005B504 21202002 */   addu      $a0, $s1, $zero

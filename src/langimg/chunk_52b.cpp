@@ -4,6 +4,7 @@
 #include "langimg/ui.h"
 #include "langimg/mesh.h"
 #include "langimg/cobjet.h"
+#include "langimg/frustum.h"
 
 /* A mesh's faces drawn, one function per kind of primitive: chunk_52's mesh code built with
  * -fmove-all-movables (docs/matching/issue-53-langimg-chunk52.md) */
@@ -37,12 +38,7 @@ struct MeshCopies {
     MeshInst *m_28;
 };
 
-extern "C" {
-extern int D_800CA7D8; // a racer object, declared small so its address is one la
-void func_8001DFD8(int *r, int dist);
-void func_8001E110(int *r);
-void func_8001E1C8(int *r, u8 *s, int n, u8 *out, int stride);
-}
+extern "C" {}
 
 // rtps and mvmva (the light matrix times IR) without their nops
 #define RTPS_B() __asm__ volatile(".word 0x4A180001")
@@ -136,9 +132,10 @@ void func_8007A198(int *model, MATRIX *m) {
         } while (--n);
         d = f;
     }
-    func_8001DFD8(&D_800CA7D8, 0);
-    func_8001E1C8(&D_800CA7D8, h->m_28->m_10, h->m_28->m_0B, (u8 *)d, 16);
-    func_8001E110(&D_800CA7D8);
+    FrustumCullBegin((Frustum *)&gFrustumSmall, 0);
+    FrustumSpheresVisible((Frustum *)&gFrustumSmall, (Sphere *)h->m_28->m_10, h->m_28->m_0B,
+                          (u8 *)d, 16);
+    FrustumCullEnd((Frustum *)&gFrustumSmall);
     c = gCamera;
     {
         CameraLens *l = c->m_lens;

@@ -145,7 +145,7 @@ instructions, and prints its score. When the parser can't read something
 in the function itself (a pointer to member, say), it says what; write
 that part plainly in a scratch copy. A hand-written plain-C base still
 works: `tools/permuter_setup.py <function> base.c DIR`, compiled in
-`extern "C"` for a C++ chunk (chunk_06's `func_8001E458`, 214 off to 24
+`extern "C"` for a C++ chunk (chunk_06's `FrustumScanTriangles`, 214 off to 24
 in two runs).
 
 Most of what the permuter finds is noise; read the best result's

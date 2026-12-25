@@ -3,6 +3,7 @@
 #include "mulshift.h"
 #include "langimg/cobjet.h"
 #include "langimg/frame.h"
+#include "langimg/frustum.h"
 
 /* The game's code built with GCC 2.91.66, mostly GTE code marked
  * hand-written (docs/matching/issue-54-langimg-chunk53.md). */
@@ -80,7 +81,6 @@ struct FaceQ53 {
 };
 void func_8007B3C0(FaceQ53 *f, SVECTOR *v, int n);
 void func_8007B870(FaceQ53 *f, SVECTOR *v, int n);
-extern int D_800CA7D8;
 typedef void (*Draw53)(int a, int b, int n, int c);
 extern int D_800C896C; // the drawing functions (func_8007C780's), declared small as D_800C8908
 typedef void (*DrawF53)(FaceF53 *f, SVECTOR *v, int n);
@@ -92,9 +92,6 @@ void func_8007F21C(u8 *p, u32 c);
 struct Face28 {
     int m[7];
 };
-void func_8001DFD8(int *a, int b);
-void func_8001E1C8(int *a, int b, int c, void *d, int e);
-void func_8001E110(int *a);
 void ClearOTagR(int *ot, int n);
 
 void func_8007C428(Obj53 *o, MATRIX *e, int d);
@@ -966,9 +963,10 @@ void func_8007C780(Obj53 *o) {
     a = d->m_1C;
     b = d->m_18;
     p = o->m_10;
-    func_8001DFD8(&D_800CA7D8, -1);
-    func_8001E1C8(&D_800CA7D8, d->m_28->m_10, d->m_28->m_0B, (void *)0x1F800008, 16);
-    func_8001E110(&D_800CA7D8);
+    FrustumCullBegin((Frustum *)&gFrustumSmall, -1);
+    FrustumSpheresVisible((Frustum *)&gFrustumSmall, d->m_28->m_10, d->m_28->m_0B,
+                          (void *)0x1F800008, 16);
+    FrustumCullEnd((Frustum *)&gFrustumSmall);
     n = d->m_28->m_0A;
     sh = 0;
     while (n) {
