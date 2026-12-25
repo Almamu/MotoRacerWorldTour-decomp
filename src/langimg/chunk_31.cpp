@@ -128,7 +128,7 @@ struct Opt31 {
     int m_304;
 };
 extern Opt31 *gRace;
-int func_800A0420(Lap31 *l, int t, void *p, int a, int b);
+int RecordTableSetOne(Lap31 *l, int t, void *p, int a, int b);
 int func_80050D7C(Run31 *r, int k);
 void func_8004FE88(Run31 *r);
 extern char D_800C6714[]; // "Moto %d"
@@ -1006,7 +1006,7 @@ int func_80050D7C(Run31 *r, int k) {
                     t = b->m_0C;
                 }
                 q = b->m_4C;
-                res = func_800A0420(r->m_1E3C, t, q, -1, b->m_43);
+                res = RecordTableSetOne(r->m_1E3C, t, q, -1, b->m_43);
                 if (res && r->m_1E39) {
                     r->m_1E39 = 1;
                 }

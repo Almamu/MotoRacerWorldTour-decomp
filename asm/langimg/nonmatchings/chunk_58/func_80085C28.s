@@ -354,8 +354,8 @@ glabel func_80085C28
     /* 749B0 800861A0 020044A8 */  swl        $a0, 0x2($v0)
     /* 749B4 800861A4 21306001 */  addu       $a2, $t3, $zero
     /* 749B8 800861A8 1000CAAC */  sw         $t2, 0x10($a2)
-    /* 749BC 800861AC 0C80033C */  lui        $v1, %hi(D_800BC884)
-    /* 749C0 800861B0 84C8638C */  lw         $v1, %lo(D_800BC884)($v1)
+    /* 749BC 800861AC 0C80033C */  lui        $v1, %hi(gGameStatePtr)
+    /* 749C0 800861B0 84C8638C */  lw         $v1, %lo(gGameStatePtr)($v1)
     /* 749C4 800861B4 1000C624 */  addiu      $a2, $a2, 0x10
     /* 749C8 800861B8 0D80013C */  lui        $at, %hi(gPacketNext)
     /* 749CC 800861BC 708C26AC */  sw         $a2, %lo(gPacketNext)($at)

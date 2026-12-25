@@ -432,7 +432,7 @@ CSE carries the load's register into the arm (the jump's label has one
 use), without it the arm loads again, and GCSE won't merge the two when
 their addresses are written differently (`4($a0)` and `0($t0)`, the same
 entry through the group and through a pointer). **Case:** chunk_71's
-`func_800A029C` (a name added to a group, from 72 off to 2): its
+`RecordTableInsert` (a name added to a group, from 72 off to 2): its
 descending search loop, in the `else` of the mode test, starts with `lw
 $v0, 0($t0)` where GCC reused the `-1` test's `$v1`. Only that function
 in the chunk changed with the flag (with `-fno-cse-skip-blocks` too a
@@ -589,7 +589,7 @@ registers are off around a global's load: chunk_72's `D_800C9EEC`
 (`lui $v0`, `lw $a0, %lo(D_800C9EEC)($v0)`) was still `extern int *`;
 as `extern int *D_800C9EEC[]` read as `*D_800C9EEC[0]`, `func_800A1170`
 (32 off) and `func_800A1110` (14 off) matched. chunk_71's
-`func_800A09C0` the same (`D_800C6710`, read as a pointer elsewhere in
+`GameStateCurrentName` the same (`D_800C6710`, read as a pointer elsewhere in
 the chunk, got an array alias of its own), with a local table's lookup
 then taken into a variable before it's used in the address (`int j =
 t[...];`, the permuter's find; 35 off to matching). chunk_52's `DisplayFlip`
@@ -657,9 +657,9 @@ from its `%lo` for splat to pair them.
 
 Where the rest of the chunk needs the global with its real type, a second
 declaration of the same symbol through an `asm` label is the small one:
-`extern int D_800D4898_s asm("D_800D4898");`, passed as `(Card72
+`extern int D_800D4898_s asm("gGameState");`, passed as `(Card72
 *)&D_800D4898_s`. chunk_72's `GameInit` passes the cards' state to
-`func_800A0CC4`: as one `la` its address can't go into the call's delay
+`GameStateReset`: as one `la` its address can't go into the call's delay
 slot, which takes the constant set after it, as the original's.
 
 ### Divisions
@@ -1031,7 +1031,7 @@ arm, it costs nothing there. 5 off to 0.
 filler takes the nearest insn before the branch it can move. A `for`'s
 guard is computed in the block that sets the counter, so `j = 4;` sits
 just before the guard's branch and wins the slot over an earlier
-`r = 1;`. chunk_71's `func_800A029C` had `r = 1` in the slot in the
+`r = 1;`. chunk_71's `RecordTableInsert` had `r = 1` in the slot in the
 original and `j = 4` after the branch: an `if (i < 4)` of its own
 around the `for (j = 4; i < j; j--)` puts `j = 4` in the preheader
 (the `for`'s own guard folds into the `if`). 2 off to 0.
@@ -3910,7 +3910,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   strength-reduced pointers stepped together), write the loop through a
   pointer, `E71 *q = &g->m_e[j]; ...; q->f = q[-1].f; q--`; indexed
   directly (`g->m_e[j].f = g->m_e[j - 1].f`), GCC expands the multiply by
-  12 into shifts each time (chunk_71's `func_800A029C`).
+  12 into shifts each time (chunk_71's `RecordTableInsert`).
 - **Two stack points as one array.** Two 4-byte locals whose addresses go
   to calls sit 8 bytes apart (each is 8-aligned); at 0x10 and 0x14 they
   are one `Pt71 pt[2]`. Declare the pointers to them in late blocks, the
@@ -5648,7 +5648,7 @@ two (or two merged into one).
   instructions into one tail after the join, late enough that combine has
   already run. chunk_71's `func_8009F760` passes `D_800D489C + 0xE0` as an
   `la` and an `addiu` of 0xE0 in the call's delay slot: `q = (u8
-  *)&D_800D489C_s;` at the end of each branch, then `func_800A0884(q +
+  *)&D_800D489C_s;` at the end of each branch, then `SoundSettingsApply(q +
   0xE0)`, matched; GCC folded the offset into the `la` every other way.
   chunk_65's `VecShiftTo22Bits` shifts a vector's components in both branches
   and stores them once: written `v->x <<= n; ...` in one branch and `v->x >>=
@@ -5689,7 +5689,7 @@ two (or two merged into one).
   `andi`, then `bnez` past the work, and GCC gives `xori`/`andi`/`beqz`
   for `if (!((f >> 1) & 1)) {...}`, write the test the other way with an
   empty body: `if ((f >> 1) & 1) {} else if (k < 2) {...}`. In chunk_71's
-  `func_800A0E58` that also gave the original's two saved registers (14
+  `GameStateChampRaceDone` that also gave the original's two saved registers (14
   off to 0, with the flags word a `u32` for the `srl`).
 - **Case labels inside a fall-through chain.** When a jump table sends
   cases to different points of one run of tests (`if (r == 7) ...; if (r
@@ -6438,7 +6438,7 @@ as done).
 - **A local array's initializer is `.rodata`.** `int t[3] = {2, 1, 0};`
   is copied from an anonymous word triple in `.rodata` (three loads, three
   stores), which is what an unnamed `D_800B7B14` before a function is
-  (chunk_71's `func_800A09C0`).
+  (chunk_71's `GameStateCurrentName`).
 - **A string later in `.rodata` than its code.** GCC 2.91 writes a
   literal out when it expands it, so the strings follow the source order.
   The boot executable's movie loop (`func_80133334`) has `"Retry \n"`

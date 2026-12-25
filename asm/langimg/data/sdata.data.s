@@ -11445,11 +11445,11 @@ dlabel D_800C9EE4
     /* B86F4 800C9EE4 00000000 */ .word 0x00000000
 enddlabel D_800C9EE4
 
-nonmatching D_800C9EE8
+nonmatching gChampionships
 
-dlabel D_800C9EE8
+dlabel gChampionships
     /* B86F8 800C9EE8 00000000 */ .word 0x00000000
-enddlabel D_800C9EE8
+enddlabel gChampionships
 
 nonmatching D_800C9EEC
 

@@ -5,16 +5,12 @@
 #include "langimg/camera.h"
 #include "langimg/strutil.h"
 #include "langimg/keyseq.h"
+#include "langimg/gamestate.h"
 
 struct Vec69 {
     int x;
     int y;
     int z;
-};
-
-// Eleven bytes, copied as a block
-struct Name69 {
-    char c[11];
 };
 
 // A record (0x198 bytes)
@@ -23,8 +19,8 @@ struct Draw69 {
     int m_170;
     int m_174;
     u8 m_178[4];
-    Name69 m_17C; // the name before
-    Name69 m_187; // the name
+    GameName m_17C; // the name before
+    GameName m_187; // the name
     u8 m_192[2];
     int *m_194;
 };
@@ -78,7 +74,7 @@ struct Stats69 {
 struct Scr69 {
     u8 m_00[4];
     Draw69 *m_04;
-    Name69 m_08;
+    GameName m_08;
     u8 m_13;
     union {
         short m_14;
@@ -191,19 +187,6 @@ struct Lvl69 {
     Trk69 *m_04;
 };
 
-// A list of 24-byte entries, and a position in one
-struct Ent69 {
-    u8 m_00[0x10];
-    int m_10;
-    u8 m_14[4];
-};
-struct List69 {
-    Ent69 *m_00;
-};
-struct Pos69 {
-    int m_00;
-    int m_04;
-};
 struct Text69 {
     u8 m_00[0xC];
     char *m_0C;
@@ -263,7 +246,6 @@ struct Buf69 {
     int m_08;
 };
 
-extern void *D_800BC884;
 extern Tab69 D_800C933C[];
 extern Lvl69 *D_800C6710;
 extern short *D_800D5F34;
@@ -271,7 +253,6 @@ extern int D_800D5F34_ asm("D_800D5F34"); // also read here as a number
 extern int D_800D5F50;
 extern Tab69 D_800C9330;
 extern int D_800D5F38;
-extern int D_800D4898;
 extern char D_800C9328[];
 extern char D_800C9348[];
 extern char D_800C9354[];
@@ -326,8 +307,6 @@ void func_8009C3BC(View69 *v, int a);
 void *func_8003AB24(void *s, int g, int a, int b, int c, int d, int e);
 void func_8009D804(Scr69 *s);
 Save69 *func_8009E0A0(Scr69 *s);
-void func_800A0884(void *p);
-Name69 *func_800A09C0(int *p);
 void func_800A6788(int a, int b);
 void func_8009C84C(Game69 *o, int f);
 void func_80018954(MATRIX *view, void *o, short *sxy);
@@ -339,8 +318,6 @@ int func_80023A30(void *x, int *spd, int dt, int n, Stats69 *s);
 char *func_80086A38(int b, int i);
 void func_8009C694(Game69 *o);
 void func_8003E5B0(Game69 *o);
-List69 *func_800A14CC(void);
-Pos69 *func_800A1504(void);
 Text69 *func_80039CE4(View69 *v, char *name);
 int sprintf(char *buf, const char *fmt, ...);
 void func_8009C534(Game69 *o);
@@ -812,7 +789,7 @@ void func_8009C694(Game69 *o) {
         *(int *)&s->m_14 = k;
         d += D_800D5F50 + D_800D5F34_ * 8 + k * 16;
         s->m_04 = d;
-        d->m_187 = *func_800A09C0(&D_800D4898);
+        d->m_187 = *GameStateCurrentName((GameState *)&gGameStateSmall);
         q->m_44 = (u8)s->m_04->m_187.c[9];
         q->m_48 = (u8)s->m_04->m_187.c[10];
         func_800A6788(3, 1);
@@ -841,11 +818,11 @@ void func_8009C84C(Game69 *o, int f) {
     sc = v->m_60;
     func_8009C3BC(v, 0);
     if (!f) {
-        Name69 *d;
+        GameName *d;
 
         sc->m_04->m_187.c[9] = q->m_44;
         sc->m_04->m_187.c[10] = q->m_48;
-        d = func_800A09C0(&D_800D4898);
+        d = GameStateCurrentName((GameState *)&gGameStateSmall);
         *d = sc->m_04->m_187;
         sc->m_04 = 0;
         func_800A6788(11, 1);
@@ -898,17 +875,17 @@ void func_8009C9A4(Game69 *o) {
     func_8004AFBC();
     if (sc) {
         Tab69 t = D_800C933C[0];
-        List69 *l;
-        Pos69 *ps;
-        Ent69 *e;
+        Championship *l;
+        ChampProgress *ps;
+        ChampStage *e;
 
         q->m_00 = sc->m_140 = D_800D5F38;
         sc->m_13C = -1;
         q->m_0C = t.m_00[D_800C6710->m_04[D_800D5F38].m_18 - 1];
-        l = func_800A14CC();
-        ps = func_800A1504();
-        e = l->m_00 + ps->m_00;
-        sprintf(func_80039CE4(v, D_800C9348)->m_0C, D_800C9354, ps->m_04 + 1, e->m_10);
+        l = ChampionshipCurrent();
+        ps = ChampProgressCurrent();
+        e = l->m_stages + ps->m_stage;
+        sprintf(func_80039CE4(v, D_800C9348)->m_0C, D_800C9354, ps->m_race + 1, e->m_races);
         q->m_10 = D_800D5F34 + q->m_0C;
     }
 }
@@ -972,7 +949,7 @@ void func_8009CD24(Game69 *o) {
     Scr69 *sc = o->m_A80->m_60;
 
     func_8009D7BC(sc);
-    func_8009E01C(sc, &D_800C94C8, 0, D_800BC884, 0x15AC);
+    func_8009E01C(sc, &D_800C94C8, 0, gGameStatePtr, 0x15AC);
 }
 
 void func_8009CD78(Game69 *o) {
@@ -990,13 +967,13 @@ void func_8009CD78(Game69 *o) {
     if (sc->m_14) {
         Display *g;
 
-        memcpy(D_800BC884, func_8009E0A0(sc), 0x15AC);
+        memcpy(gGameStatePtr, func_8009E0A0(sc), 0x15AC);
         func_8003B600(o, func_8009E0A0(sc)->m_04, 0x154, -1, 1, 1);
         g = gDisplay;
         g->m_x = func_8009E0A0(sc)->m_100;
         g->m_y = func_8009E0A0(sc)->m_104;
         DisplayApplySettings(g);
-        func_800A0884(p->m_E0);
+        SoundSettingsApply((SoundSettings *)p->m_E0);
     }
     func_8009D804(sc);
     p->m_134 = 0;

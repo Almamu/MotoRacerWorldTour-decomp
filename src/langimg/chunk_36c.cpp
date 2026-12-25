@@ -252,10 +252,10 @@ extern int D_800D49E8;
 extern int D_800D5F2C;
 extern int *D_800C9EEC;
 int func_8005102C(Run36 *r, int a);
-int func_800A14CC(void);
-int func_800A1504(void);
-int func_800A1528(int a, int b);
-int func_800A158C(int a);
+int ChampionshipCurrent(void);
+int ChampProgressCurrent(void);
+int ChampAtLastRace(int a, int b);
+int ChampAtLastStage(int a);
 int func_8005A148(Own36 *o);
 
 int sprintf(char *buf, const char *fmt, ...);
@@ -355,18 +355,18 @@ int func_8005A148(Own36 *o) {
 
             switch (D_800D5F40) {
             case 8: {
-                int a = func_800A14CC();
-                int c = func_800A1504();
+                int a = ChampionshipCurrent();
+                int c = ChampProgressCurrent();
                 int k = D_800D5FC8;
                 int m = D_800D49E8;
 
                 if (k != -1) {
                     func_80042FC0(o->m_B8, D_800C695C, 1, 0);
-                } else if (func_800A1528(a, c)) {
+                } else if (ChampAtLastRace(a, c)) {
                     if (place < 3) {
                         if (m != k) {
                             func_80042FC0(o->m_B8, D_800C695C, 1, 0);
-                        } else if (func_800A158C(c)) {
+                        } else if (ChampAtLastStage(c)) {
                             func_80042FC0(o->m_B8, D_800C695C, 1, 0);
                         } else {
                             func_80042FC0(o->m_B8, D_800C696C, 1, 0);
@@ -675,12 +675,12 @@ void func_8005A59C(Own36 *o) {
             func_80048CF4(o, D_800C69D8, &D_800D5F1C, 0);
             func_80048CF4(o, D_800C69E8, &D_800D5F20, 0);
             if (D_800D5F40 == 8) {
-                int *p = (int *)func_800A1504();
-                int q = func_800A14CC();
+                int *p = (int *)ChampProgressCurrent();
+                int q = ChampionshipCurrent();
 
                 func_80048CF4(o, D_800C69CC, &D_800D5F18, *p);
-                func_80048CF4(o, D_800C69D8, &D_800D5F1C, func_800A1528(q, (int)p));
-                func_80048CF4(o, D_800C69E8, &D_800D5F20, func_800A158C((int)p));
+                func_80048CF4(o, D_800C69D8, &D_800D5F1C, ChampAtLastRace(q, (int)p));
+                func_80048CF4(o, D_800C69E8, &D_800D5F20, ChampAtLastStage((int)p));
             }
             func_80048CF4(o, D_800C69F8, &D_800D5F24, 0);
             if (D_800D5F40 == 4 && D_800D5F2C >= *D_800C9EEC - 1) {

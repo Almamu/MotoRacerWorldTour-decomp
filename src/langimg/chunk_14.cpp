@@ -38,7 +38,7 @@ struct Opts14 {
     u8 m_00[0x110];
     int m_110;
 };
-extern Opts14 *D_800BC884;
+extern Opts14 *gGameStatePtr;
 extern void *D_800CB478;
 extern int D_800D5F40;
 extern char D_800D4798; // the sign, then the text
@@ -101,7 +101,7 @@ void func_8002D700(CobjetMotoHumain *b, int v) {
         }
         D_800D4798 = sign;
         n = SpeedInUnits(v);
-        if (D_800BC884->m_110) {
+        if (gGameStatePtr->m_110) {
             if (n < 6) {
                 return;
             }

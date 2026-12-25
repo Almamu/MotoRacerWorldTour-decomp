@@ -1,0 +1,222 @@
+#ifndef LANGIMG_GAMESTATE_H
+#define LANGIMG_GAMESTATE_H
+
+// The game's state (gGameState, 0x1744 bytes; chunks 71-72): the settings
+// and the progress the menus edit (GameSettings, the 0x154 bytes chunk_27
+// copies to the menus' scene as its script's variables and back), the names
+// table, the tracks' records, the five seats of a race, and the race's own
+// state (the mode, the track, the seats' points and ranks). Earlier passes
+// called it the cards' state: it isn't the memory card's own (memcard.h), but
+// its first 0x15AC bytes, up to the records' end, are what a save holds
+// (chunks 69-71 hand gGameStatePtr and 0x15AC to the card's menus, and copy a
+// loaded save back over it).
+//
+// Many of its fields have symbols of their own (D_800D5F38 is m_track,
+// D_800D5F40 m_mode, D_800D48D8 the championships' progress, ...), as the
+// game's other chunks read them; they keep their placeholders for now.
+// Plain names: no class is known.
+
+#include "common.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// A record (12 bytes): a value (a time; -1 for none), the initials it was
+// made with (three characters) and two more numbers
+typedef struct Record {
+    int m_value;
+    char m_name[4];
+    short m_08, m_0A;
+} Record;
+
+// A table of the five best records, in its order, and one more set on its
+// own (0x4C bytes)
+typedef struct RecordTable {
+    int m_lowFirst; // 1: the lower values first (times); 0: the higher
+    Record m_best[5];
+    Record m_one;
+} RecordTable;
+
+// A track's two tables (0x98 bytes)
+typedef struct TrackRecords {
+    RecordTable m_a, m_b;
+} TrackRecords;
+
+// A stage of a championship, from the data file (24 bytes)
+typedef struct ChampStage {
+    u8 m_00[0x10];
+    int m_races; // how many races
+    u8 m_14[4];
+} ChampStage;
+
+// A championship, from the data file: its stages
+typedef struct Championship {
+    ChampStage *m_stages;
+} Championship;
+
+// A championship's progress (20 bytes)
+typedef struct ChampProgress {
+    int m_stage;    // the stage being run (0 to 2)
+    int m_race;     // the race of the stage being run
+    int m_place[3]; // each stage's best place: 1 to 3 on the podium, 0 open, -1 closed
+} ChampProgress;
+
+// The sound's settings: a mode, then six volumes in percent
+typedef struct SoundSettings {
+    int m_mode;
+    int m_volume[6];
+} SoundSettings;
+
+// The settings and the progress the menus edit (0x154 bytes, at the state's 4;
+// GameSettingsDefaults has their defaults)
+typedef struct GameSettings {
+    int m_00[15];
+    ChampProgress m_champ[3]; // 0x3C
+    int m_curChamp;           // 0x78: the championship being run
+    int m_thirdChamp;         // 0x7C: set when the first two have all their stages placed
+    int m_tracks[11];         // 0x80: a flag per track, set by a championship's race on it
+    int m_flags[9];           // 0xAC: the flags m_flagPtrs points to
+    int m_D0[4];
+    SoundSettings m_sound; // 0xE0
+    int m_FC[5];
+    int m_byTrack; // 0x110: GameStateCurrentName picks from m_trackNames, not by the laps
+    int m_114[14];
+    int m_flagIndex; // 0x14C: the flag set by a championship's race (m_flagPtrs' index), or -1
+    int m_150;       // 2 or 5 once a championship's race is done
+} GameSettings;
+
+// A name of the names table (11 bytes)
+typedef struct GameName {
+    char c[11];
+} GameName;
+
+// A seat of the race (8 bytes, chunk_29's Seat29)
+typedef struct Seat {
+    u8 m_colour;
+    s8 m_01; // the bike
+    s8 m_02; // ranked by GameStateRank
+    u8 m_03;
+    int m_kind; // 1 a player, 3 a computer's, 2 a ghost, 0 none
+} Seat;
+
+// The game's state (0x1744 bytes)
+typedef struct GameState {
+    int m_00; // 0x18 once reset
+    GameSettings m_settings;
+    u32 m_b0 : 1; // 0x158
+    u32 m_b1 : 1;
+    u32 m_b2 : 1;
+    u32 m_b3 : 1;
+    u32 m_b4 : 1;
+    u32 m_b5 : 26;
+    u32 m_b31 : 1;
+    GameName m_names[48];          // 0x15C: three blocks of 16, picked by the track's laps
+    GameName m_trackNames[11][16]; // 0x36C: 16 by track
+    TrackRecords m_records[18];    // 0xAFC: by track
+    int m_15AC;
+    Seat m_seats[5]; // 0x15B0
+    RecordTable m_15D8;
+    u8 m_1624[4];
+    u32 m_raceFlags; // 0x1628: after a race, 1 on the podium, 2 not, 4 the last done, 8 the
+                     // championship's last stage
+    int m_162C;
+    int *m_flagPtrs[11]; // 0x1630: GameStateSetFlagPtrs' pointers to the settings' flags
+    u8 m_165C[0x38];
+    int m_1694; // the entry of D_800C9EEC to start at (mode 4)
+    int m_1698;
+    int m_169C;
+    int m_track; // 0x16A0: the current track
+    int m_16A4;
+    int m_mode; // 0x16A8: 8 a championship
+    u8 m_16AC[0xC];
+    int m_16B8;
+    u8 m_16BC[0xC];
+    int m_16C8;
+    int m_16CC;
+    u8 m_16D0[4];
+    int m_16D4;
+    u8 m_16D8[0x14];
+    int m_16EC;
+    u8 m_16F0[0x10];
+    int m_ranks[5];  // 0x1700: the seats ranked, the first first
+    int m_points[5]; // 0x1714: by seat
+    int m_1728[2];
+    int m_1730;
+    u8 m_1734[8];
+    int m_173C;
+    int m_1740;
+} GameState;
+
+extern GameState gGameState;
+// gGameState declared small (an int), so its address is one la (chunks 27, 28,
+// 29, 34, 37, 38, 69, 71, 72: as the 0x1744-byte struct, their code differs)
+extern int gGameStateSmall asm("gGameState");
+extern Championship *gChampionships[]; // the data file's (a pointer), read as an array
+// &gGameState, declared void *: chunks 69-70 memcpy a save over the state through
+// it, which GCC expands inline when the pointer is typed (aligned)
+extern void *gGameStatePtr;
+
+// The records (chunk_71)
+Record *RecordInit(Record *r);
+void RecordClear(Record *r);
+void func_800A013C(Record *r);
+RecordTable *RecordTableInit(RecordTable *t);
+void RecordTableClearBest(RecordTable *t);
+void RecordTableClearOne(RecordTable *t);
+void RecordTableClear(RecordTable *t);
+void func_800A0248(RecordTable *t);
+// A value put in the five best in its order, the records after it moved
+// down one; 0 if it doesn't go in
+int RecordTableInsert(RecordTable *t, u32 value, char *name, int a, int b);
+// The one record set, if it's empty or the value goes the table's way
+int RecordTableSetOne(RecordTable *t, u32 value, char *name, int a, int b);
+
+// The settings and the seats (chunk_71)
+ChampProgress *ChampProgressInit(ChampProgress *p);
+void ChampProgressClear(ChampProgress *p);
+Seat *SeatInit(Seat *s);
+void SeatClear(Seat *s);
+void SoundSettingsApply(SoundSettings *s);
+void GameSettingsDefaults(GameSettings *s);
+GameSettings *GameSettingsInit(GameSettings *s);
+
+// The state (chunks 71-72)
+// The name in the current cell of the names table, or 0 (when racing, or past
+// the 11th track)
+GameName *GameStateCurrentName(GameState *s);
+int func_800A0CBC(GameState *s);
+void GameStateReset(GameState *s);
+// A race done: its result applied by the mode
+int GameStateRaceDone(GameState *s);
+// A championship's stage chosen, if it's open
+int GameStateChampChoose(GameState *s, int champ, int stage);
+int GameStateChampRaceDone(GameState *s);
+int func_800A1110(GameState *s);
+int func_800A1170(GameState *s);
+void GameStateClearPoints(GameState *s);
+void func_800A1248(GameState *s);
+void func_800A1268(GameState *s);
+int RankCompare(int *a, int *b);
+void GameStateClearRanks(GameState *s);
+void GameStateRank(GameState *s);
+int GameStateRankOf(GameState *s, int seat);
+void GameStateSetFlagPtrs(GameState *s);
+// The stage's number (the championship's times 3 and the stage) at its last race, or -1
+int GameStateFinalStage(GameState *s);
+Championship *ChampionshipGet(int i);
+Championship *ChampionshipCurrent(void);
+ChampProgress *ChampProgressGet(int i);
+ChampProgress *ChampProgressCurrent(void);
+int ChampAtLastRace(Championship *c, ChampProgress *p);
+int ChampCurrentAtLastRace(void);
+int ChampAtLastStage(ChampProgress *p);
+// The state set up, by its first user
+void GameStateInit(void);
+void func_800A164C(u32 *p);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

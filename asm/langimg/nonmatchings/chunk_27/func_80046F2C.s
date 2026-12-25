@@ -1013,7 +1013,7 @@ glabel func_80046F2C
     /* 36694 80047E84 6001458C */  lw         $a1, 0x160($v0)
     /* 36698 80047E88 0D80043C */  lui        $a0, %hi(D_800D497C)
     /* 3669C 80047E8C 7C498424 */  addiu      $a0, $a0, %lo(D_800D497C)
-    /* 366A0 80047E90 2182020C */  jal        func_800A0884
+    /* 366A0 80047E90 2182020C */  jal        SoundSettingsApply
     /* 366A4 80047E94 2000B5AC */   sw        $s5, 0x20($a1)
     /* 366A8 80047E98 709C020C */  jal        __builtin_new
     /* 366AC 80047E9C CC460424 */   addiu     $a0, $zero, 0x46CC

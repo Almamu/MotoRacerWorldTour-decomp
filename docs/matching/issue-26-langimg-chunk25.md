@@ -121,7 +121,7 @@ chunk_24's (`Named24`, `Run24`, `Bike24`, `Entry24`), again with a 25.
 ## Group 2h, wave 4
 
 `func_8004316C` from 934 to 540 off: the cards' state declared 8 bytes
-long as well (`extern Slot25 D_800D4898s[1] __asm__("D_800D4898");`, the
+long as well (`extern Slot25 D_800D4898s[1] __asm__("gGameState");`, the
 slots read through `((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[i]`), so GCC
 adds the slot's index before the table's address as the original. Left
 there: the original's base is the table itself with 0x15B1 folded into
@@ -139,15 +139,15 @@ flag `|= 2` on `e4[i]` and the `func_80040344` call), a greedy
 ## Group 2l, wave 4
 
 `func_8004316C` (`--fields`: `lb 0x1` 8 here, 1 in the original; `lb
-0x15B1` 0 here, 7 in the original). The original keeps `&D_800D4898` in
+0x15B1` 0 here, 7 in the original). The original keeps `&gGameState` in
 a saved register and folds 0x15B1 into each load. Results:
 
 | Form | Loads at 0x15B1 | Aligned |
 |---|---|---|
 | Current source | 0 | 115 |
-| `D_800D4898.m_15B0[a].m_01` through `Card25` | 2 | 136 |
+| `gGameState.m_15B0[a].m_01` through `Card25` | 2 | 136 |
 | The same, with the `sa`/`sl` pointers written out too | 2 | 138 |
-| A function-scope `Card25 *cards = &D_800D4898;` | 1 | 163 |
+| A function-scope `Card25 *cards = &gGameState;` | 1 | 163 |
 | `D_800D4898s[a + 0x2B6]` | 0 | 138 |
 
 In the third form the other loads go through `D + 0x15B1` held in a
@@ -161,7 +161,7 @@ of the state taken 8 bytes on per index (`CARDS25(i)->m_15B0[0].m_01`,
 with `CARDS25(i)` `(Card25 *)&D_800D4898s[i]`), and the `sa` and `sl`
 pointers are `Card25 *` taken the same way. GCC then folds 0x15B1 into
 each load off the indexed base, as the original does (`--fields`: `lb
-0x15B1` 7/7, from 0/7). The same through `(u8 *)&D_800D4898 + i * 8` is
+0x15B1` 7/7, from 0/7). The same through `(u8 *)&gGameState + i * 8` is
 worse (132 aligned). What's left is spread over 82 hunks. One `sb 0x0`
 is missing, and the frame's slots for the spilled pointers are in
 another order.

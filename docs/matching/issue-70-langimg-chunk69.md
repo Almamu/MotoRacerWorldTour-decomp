@@ -12,7 +12,7 @@ one). Through its two views (`m_A80`, `m_A84`, chosen by the mode at
 - a part of the screen moved by a fraction of the time;
 - three slots reset;
 - a 0x15AC-byte block passed to `func_8009E01C`, and one copied back
-  into `D_800BC884`, with two of the display's values set from it.
+  into `gGameStatePtr`, with two of the display's values set from it.
 
 One file, `src/langimg/chunk_69.cpp`, 0x8009B17C-0x8009D0E4.
 
@@ -32,7 +32,7 @@ global.
   object on the stack around a `new char[0x7000]`, calling its
   constructor and destructor (`func_80086E68`, `func_80086E7C` with 2)
   by hand. The array is freed with an explicit `if (p) delete[] p;`.
-- **`memcpy` called, not inlined.** With `D_800BC884` declared as a
+- **`memcpy` called, not inlined.** With `gGameStatePtr` declared as a
   `u8 *`, GCC expanded the 0x15AC-byte `memcpy` inline. Declared as a
   `void *` (as chunk_70 does), it's a call, as in the original.
 - **A callee's result, unused.** `func_8009CD78` ends with a call to

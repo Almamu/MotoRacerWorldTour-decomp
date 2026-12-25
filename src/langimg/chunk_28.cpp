@@ -3,6 +3,7 @@
 #include "langimg/sdf.h"
 #include "langimg/timer.h"
 #include "langimg/frustum.h"
+#include "langimg/gamestate.h"
 
 // A 0x74-byte object, built and torn down in pairs
 struct Snd28 {
@@ -162,8 +163,6 @@ struct Cars28 {
 };
 extern Tab28 D_800D489C;
 extern int D_800D489C_la __asm__("D_800D489C"); // declared small: its address one la
-extern int D_800D4898[];
-extern int D_800D4898_la __asm__("D_800D4898"); // declared small: its address one la
 extern int D_800D48B0[];
 extern int D_800D48B0_la __asm__("D_800D48B0"); // declared small: its address one la
 extern int D_800D5FC8;
@@ -176,11 +175,7 @@ extern int D_800D5F5C_la __asm__("D_800D5F5C");
 extern Rows28 *D_800C6710;
 extern Cars28 *D_800C9EEC;
 extern char D_800C6440[];
-extern "C" {
-Lst28 *func_800A14CC(void);
-Sel28 *func_800A1504(void);
-void func_800A1268(void *p);
-}
+extern "C" {}
 // A screen's layout (60 bytes, chunk_29's Sc29)
 struct Scr28 {
     u8 m_00[8];
@@ -722,12 +717,7 @@ int func_8004AC78(int k) {
 extern int D_800D5F60;
 extern int D_800D48A8[]; // the state by player (Tab28's 0x0C)
 extern int D_800D48D8[]; // the cards' slots, 20 bytes each (chunk_72's Pos72)
-extern "C" {
-int func_800A1110(void *c);
-int func_800A0DC4(void *c, int a, int b);
-void func_800A1228(void *c);
-void func_800A1248(void *c);
-}
+extern "C" {}
 
 #ifdef NON_MATCHING
 // The loads, stores and calls are the original's. Left: GCC schedules the state's load from
@@ -769,18 +759,18 @@ int func_8004ADB0(void) {
     D_800D5F4C = 0;
     D_800D5F40 = D_800D48A8s[k];
     if (D_800D5F40 == 4) {
-        func_800A1110(&D_800D4898_la);
+        func_800A1110((GameState *)&gGameStateSmall);
     } else if (D_800D5F40 == 8) {
         int n = *(int *)((u8 *)t + 0x78);
 
         do {
-            func_800A0DC4(&D_800D4898_la, n, D_800D48D8[n * 5]);
+            GameStateChampChoose((GameState *)&gGameStateSmall, n, D_800D48D8[n * 5]);
         } while (0);
     } else if (k == 1) {
-        func_800A1228(&D_800D4898_la);
-        func_800A1248(&D_800D4898_la);
+        GameStateClearPoints((GameState *)&gGameStateSmall);
+        func_800A1248((GameState *)&gGameStateSmall);
     }
-    func_800A1268(&D_800D4898_la);
+    func_800A1268((GameState *)&gGameStateSmall);
     return 1;
 }
 #else
@@ -841,8 +831,8 @@ int func_8004AFBC(void) {
     int ok = 1;
 
     if (D_800D5F40 == 8) {
-        Lst28 *l = func_800A14CC();
-        Sel28 *c = func_800A1504();
+        Lst28 *l = (Lst28 *)ChampionshipCurrent();
+        Sel28 *c = (Sel28 *)ChampProgressCurrent();
         Ent28 *e = &l->m_00[c->m_00];
 
         if (D_800D5FC8 == -1) {
@@ -894,7 +884,7 @@ int func_8004AFBC(void) {
         int n, i;
         int *p, *q;
 
-        func_800A1268(&D_800D4898_la);
+        func_800A1268((GameState *)&gGameStateSmall);
         if (D_800D5F3C == ok) {
             func_8004AF0C(t->m_18, 1);
         }

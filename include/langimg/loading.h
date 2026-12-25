@@ -15,7 +15,7 @@ extern int gSpinnerSize;       // 0 to 5, back and forth
 extern int gSpinnerStep;       // +1 or -1
 extern char gDefaultPicture[]; // shown when a picture can't be loaded
 
-// The game started: its state reset (D_800D4898), the GTE, the CD and its audio
+// The game started: its state reset (gGameState), the GTE, the CD and its audio
 // (the spinner drawn while it waits), the display, MR3.DAT
 int GameInit(void);
 // The CD and its audio started (CdInit, then the CD audio's); -1 when a step fails

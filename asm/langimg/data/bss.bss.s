@@ -1224,9 +1224,9 @@ nonmatching D_800D4799, 0xFF
 dlabel D_800D4799
     /* 800D4799 */ .space 0xFF
 
-nonmatching D_800D4898, 0x4
+nonmatching gGameState, 0x4
 
-dlabel D_800D4898
+dlabel gGameState
     /* 800D4898 */ .space 0x04
 
 nonmatching D_800D489C, 0xC

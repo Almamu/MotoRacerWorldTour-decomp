@@ -8378,11 +8378,11 @@ dlabel gTanTable
     /* AB092 800BC882 */ .short 0xFFFA
 enddlabel gTanTable
 
-nonmatching D_800BC884
+nonmatching gGameStatePtr
 
-dlabel D_800BC884
-    /* AB094 800BC884 98480D80 */ .word D_800D4898
-enddlabel D_800BC884
+dlabel gGameStatePtr
+    /* AB094 800BC884 98480D80 */ .word gGameState
+enddlabel gGameStatePtr
 
 nonmatching D_800BC888
 

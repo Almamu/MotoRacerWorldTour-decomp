@@ -6,6 +6,7 @@
 #include "langimg/strutil.h"
 #include "langimg/loading.h"
 #include "langimg/timer.h"
+#include "langimg/gamestate.h"
 
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
@@ -248,8 +249,6 @@ extern Seat29 D_800D5E48[1]; // 5 of them, declared 8 bytes long (-G8: the index
 extern u8 D_800D5F50[8];     // a colour by seat, 4 bytes each, declared 8 bytes long
 extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
 extern int D_800D5F34, D_800D5F38, D_800D5F3C, D_800D5F40, D_800D5F44, D_800D5F48;
-extern int D_800D4898;
-void func_800A0CBC(int *a);
 int func_80050E88(int i);
 int func_8004B4B0(void);
 }
@@ -271,7 +270,7 @@ int func_8004B4B0(void) {
     int one;
 
     one = 1;
-    func_800A0CBC(&D_800D4898);
+    func_800A0CBC((GameState *)&gGameStateSmall);
     D_800CB2CC = func_80050E88(D_800D5F38);
     n1 = 0;
     n3 = 0;
