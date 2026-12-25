@@ -6561,6 +6561,22 @@ against each other. So no mirror is left to port whole in that range. The
 longest shared runs (chunk_27's `func_80046F2C` and chunk_23's
 `func_800406E0`, 66 opcodes) are table stores that already match.
 
+Group 1ai ran both rankings for the 15 parked functions of chunks 02a to
+14. The only pair above 0.5 between a parked and a matched function is
+chunk_03's `func_80018954` against chunk_02d's `func_80016C3C` (0.68),
+whose shape it already took (group 1ac). chunk_08's `func_800235F8`
+scores 0.68 against chunk_68's dot products, but only for the `MULSHIFT`
+blocks they share. chunk_07's `func_8001FCC8` and `func_8001FEE4` are
+twins (0.95), both parked. The far ones score under 0.5 against
+everything: `func_8001C4A0` 0.46, `func_8001F13C` 0.36, `func_8001F7E4`
+0.48 (against the parked `func_8001FCC8`), `func_8001ABBC` 0.43,
+`func_8002B91C` 0.28. On the C side the best is `func_8002B91C` against
+the matched chunk_14 `func_8002D870` (0.32, 40 features shared: the same
+vector helpers and fields), but what `func_8002B91C` still has wrong is
+registers in blocks that `func_8002D870` doesn't have (the `|s|` copy,
+the suspension's tail). So there is no sibling to port in that range
+either.
+
 The same group swept the flags the earlier sweeps left out, each one alone
 and with GCC 2.91.66: `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`,
 `-f(no-)exceptions`, `-f(no-)schedule-insns`, `-fno-peephole`,
