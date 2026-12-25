@@ -574,6 +574,20 @@ gFrustumRefs = 0x800CA7D0;
 gFrustum = 0x800CA7D8;
 gFrustumFar = 0x800CA934;
 
+// The track's gates and the race's places (race.h)
+TrackGroupAi = 0x8001B6B4; // type:func
+TrackHasGates = 0x8001B76C; // type:func
+TrackReset = 0x8001B778; // type:func
+TrackUpdate = 0x8001B84C; // type:func
+TrackPlaceBike = 0x8001B974; // type:func
+TrackSeek = 0x8001C4A0; // type:func
+TrackLinePos = 0x8001C8C0; // type:func
+TrackGroupBehind = 0x8001CBA0; // type:func
+TrackLinkRing = 0x8001CC14; // type:func
+TrackRankGroups = 0x8001CF34; // type:func
+TrackGap = 0x8001D018; // type:func
+RacePosInit = 0x8001D07C; // type:func
+
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),
 // the rest come from the psx_psyq_signatures database (tools/psyq_sigs.py).

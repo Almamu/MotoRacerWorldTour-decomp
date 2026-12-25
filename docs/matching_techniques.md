@@ -1698,11 +1698,11 @@ $v1, 2` (chunk_70's `func_8009E3C0`, 121 aligned to 117).
   body (the other exits being tests at the body's top), the work is in
   the `while`'s condition: GCC puts a `while`'s test after the body and
   enters with a jump. chunk_41's `func_80063A68` walks the bikes ahead
-  with `while (p = b->m_30, d = func_8001D018(t, at, &p->m_1B4), d <=
+  with `while (p = b->m_30, d = TrackGap(t, at, &p->m_1B4), d <=
   t->m_38) { if (d < -0x1FFF) break; ... }`; written as `for (;;)` with
   the test at the top, the loads came first and the branches the other
   way (85 off to 23, with the call's arguments in locals).
-  The work can be an inline too: chunk_05's `func_8001C4A0` searches the
+  The work can be an inline too: chunk_05's `TrackSeek` searches the
   track's points forward or back, each loop jumping into its point test
   with the step laid out first; `while (tab = t->m_sections, p = *pt,
   !In05(t, tab, s, p, to)) { ...step... }`, the test an inline returning
@@ -1945,7 +1945,7 @@ $s2, $s6, $zero` in the preheader, with `$s6` still used after the loop)
 is a field the loop names by its struct, not through the outer pointer:
 the loop moves `&p->m_n2` out into a pseudo of its own, and the CSE pass
 after the loop finds it equal to the outer `n2` and makes it a copy. With
-`n2` itself in the body there's no copy (chunk_05's `func_8001B974`: its
+`n2` itself in the body there's no copy (chunk_05's `TrackPlaceBike`: its
 two walks along the track went from 37 opcode runs to 30, the first walk
 matching). The inlines in the body taking `&p->m_n1` also give the mix of
 a folded first field (`lw 0x14($s1)`) and the others through the copy.
@@ -2266,7 +2266,7 @@ as its own statement each tie a different pair (chunk_63's
   is a variable of its own: chunk_07's `func_80020AE4` matched (17 off)
   with `sx = x >> 8; sy = y >> 8;` (and `int ny = -sy;` for a `negu` into
   a new register), where `x >>= 8` kept each in place.
-- **An earlier loop's index for a new value.** chunk_05's `func_8001CC14`
+- **An earlier loop's index for a new value.** chunk_05's `TrackLinkRing`
   keeps the gap search's previous index in `$a2`; a `prev` of its own took
   `$a1` (3 off). Reusing the sort loop's `i`, dead by then (`i = last; for
   (j = 0; j < n; j++) { ... &list[i] ...; i = j; }`), matched: one pseudo
@@ -2540,7 +2540,7 @@ as its own statement each tie a different pair (chunk_63's
   constant stores with the computed ones, starting from the source order.
   chunk_41's `Yaw41` (7 aligned to 0).
 - **An inline is inlined only after its definition.** Used before it's
-  defined, GCC calls it (`VecZero`, `func_8001B84C`): define inlines at
+  defined, GCC calls it (`VecZero`, `TrackUpdate`): define inlines at
   the top of the file.
 - **Chained assignments store the innermost first.** `a = b = -1` stores
   `b`, then `a` (`FrustumInit`).
@@ -3420,7 +3420,7 @@ made them a pointer of the outer loop (26 to 3 off).
 **A null pointer set first.** `return i < 0 ? 0 : &r->m_entries[i];`
 compiles to the address, a `j` over the null's `addu $v0, $zero, $zero`;
 the original's `bltz` with the null in its delay slot and no jump is `e =
-0; if (i >= 0) e = &r->m_entries[i];` (chunk_05's `func_8001B974`, its
+0; if (i >= 0) e = &r->m_entries[i];` (chunk_05's `TrackPlaceBike`, its
 `EntryAt`).
 
 **A stack vector's address in a saved register.** Where the original keeps
@@ -3479,7 +3479,7 @@ nothing).
 on a signed 5-bit field becomes `andi 0x3E` and a compare with 2; where
 the original extracts the field (`sll 26`, `sra 27`) and compares, write
 the shifts on the whole word, `(e->m_flags << 26 >> 27) == 1` (chunk_05's
-`func_8001B974`). An inline function returning the field
+`TrackPlaceBike`). An inline function returning the field
 (`static inline int Kind40(Bk40 *b) { return b->m_bits.m_kind; }`,
 compared as `Kind40(b) == 1`) does the same: GCC 2.91 inlines in RTL,
 after fold-const's mask test (chunk_40's `BikeDraw`).
@@ -3512,7 +3512,7 @@ then the stores: the first store by the field's name, the others through
 (`VecCrossShiftCallV`, as the chunk's bike-matrix function already did).
 
 **An inline's pointer argument written in the call.** chunk_05's
-`func_8001B974` set a point's address into a local and passed it,
+`TrackPlaceBike` set a point's address into a local and passed it,
 `q = &s->m_pts[k]; d = PlaneOf(&n, q);`: GCC copied `q` into another
 register for the inline's parameter (an `addu $a1, $t0` before the
 call). With the address written in the call, `PlaneOf(&n,
@@ -3865,7 +3865,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   out of `$v0` and negates the copy, where `abs(call(...))` negates `$v0`
   in place. A function off by one instruction from there on wants the
   builtin (chunk_12's `func_800297B4` matched with it; chunk_05's
-  `func_8001CC14` went from 111 to 60 off).
+  `TrackLinkRing` went from 111 to 60 off).
 - **`abs()` is one insn, a branch isn't.** MIPS's `abssi2` pattern holds
   the `bgez`/`negu` in its template, so the block goes on across it and
   the scheduler moves what follows above it: chunk_08's `func_80022454`
@@ -4773,8 +4773,8 @@ assignments with the few placements of a load the original shows early;
 then sweep the remaining statements' placements alone, with the
 assignment fixed (3 to 2 there).
 Where it doesn't reach: chunk_07's `func_8001FCC8` (1153 variants),
-`func_8001FEE4` (756), chunk_05's `func_8001C8C0` (201) and
-`func_8001B974` (300) found nothing (group 1aj). What's left in them is
+`func_8001FEE4` (756), chunk_05's `TrackLinePos` (201) and
+`TrackPlaceBike` (300) found nothing (group 1aj). What's left in them is
 global alloc's order among values live through the whole loop (the
 camera's position and the counter) or a spill, and no assignment of the
 short-lived values around them moves that. Use it when the registers
@@ -4984,7 +4984,7 @@ unless CSE, in the block it lands in, knows a register already holds
 it; then it's a copy of that register (`addu $s0, $s6`). After an
 earlier loop that block starts past a label and knows nothing, so the
 variable that holds it has to be set again there: chunk_05's
-`func_8001B974` writes `n2 = &p->m_n2;` (already its value) just before
+`TrackPlaceBike` writes `n2 = &p->m_n2;` (already its value) just before
 the second walk.
 
 **A parked function's sweeps can stack.** In the same function no single
@@ -6681,7 +6681,7 @@ whose shape it already took (group 1ac). chunk_08's `MotorTorque`
 scores 0.68 against chunk_68's dot products, but only for the `MULSHIFT`
 blocks they share. chunk_07's `func_8001FCC8` and `func_8001FEE4` are
 twins (0.95), both parked. The far ones score under 0.5 against
-everything: `func_8001C4A0` 0.46, `func_8001F13C` 0.36, `func_8001F7E4`
+everything: `TrackSeek` 0.46, `func_8001F13C` 0.36, `func_8001F7E4`
 0.48 (against the parked `func_8001FCC8`), `func_8001ABBC` 0.43,
 `func_8002B91C` 0.28. On the C side the best is `func_8002B91C` against
 the matched chunk_14 `func_8002D870` (0.32, 40 features shared: the same

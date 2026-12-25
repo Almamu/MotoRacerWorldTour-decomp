@@ -52,7 +52,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `func_8001AFF4` | matched (group 1ad) | the floor's height under a position, by the slope of the cell's half (GTE) |
 | `func_8001B15C` | match | a position put back on the floor along the slope's normal (GTE; group 1ab: the light matrix as five `GTE_CTC2`s) |
 | `func_8001B350` | parked | a position walked through the grids: the blocks in the original's order, registers (the walk spilled where the original spills the side vectors; 73 aligned, group 1u) |
-| `func_8001B6B4`, `func_8001B76C` | match | the race entries sorted by kind |
+| `TrackGroupAi`, `TrackHasGates` | match | the race entries sorted by kind |
 
 - **Bitfields read into a local.** `if (s->m_state)` on a signed 2-bit
   field compiles to `andi 3`; the original extracts the field (`sll 30`,

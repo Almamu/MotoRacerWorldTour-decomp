@@ -38,30 +38,30 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 }
 
 // The link copied member by member
-static inline void LinkCopy(BikeLink *d, BikeLink *s) {
-    d->m_00 = s->m_00;
-    d->m_04 = s->m_04;
-    d->m_08 = s->m_08;
-    d->m_0C = s->m_0C;
-    d->m_10 = s->m_10;
-    VecCopyL(&d->m_14, &s->m_14);
-    d->m_20 = s->m_20;
-    d->m_24 = s->m_24;
-    d->m_28 = s->m_28;
-    VecCopyL(&d->m_2C, &s->m_2C);
-    d->m_38 = s->m_38;
-    d->m_3C = s->m_3C;
-    d->m_40 = s->m_40;
-    d->m_44 = s->m_44;
-    d->m_48 = s->m_48;
-    d->m_4C = s->m_4C;
-    d->m_50 = s->m_50;
-    d->m_54 = s->m_54;
+static inline void LinkCopy(RacePos *d, RacePos *s) {
+    d->m_next = s->m_next;
+    d->m_prev = s->m_prev;
+    d->m_lastPrev = s->m_lastPrev;
+    d->m_ahead = s->m_ahead;
+    d->m_behind = s->m_behind;
+    VecCopyL(&d->m_n1, &s->m_n1);
+    d->m_d1 = s->m_d1;
+    d->m_s1 = s->m_s1;
+    d->m_frac = s->m_frac;
+    VecCopyL(&d->m_n2, &s->m_n2);
+    d->m_d2 = s->m_d2;
+    d->m_s2 = s->m_s2;
+    d->m_sec1 = s->m_sec1;
+    d->m_pt1 = s->m_pt1;
+    d->m_sec2 = s->m_sec2;
+    d->m_pt2 = s->m_pt2;
+    d->m_lastDist = s->m_lastDist;
+    d->m_dist = s->m_dist;
     d->m_58 = s->m_58;
     d->m_5C = s->m_5C;
-    d->m_60 = s->m_60;
-    d->m_64 = s->m_64;
-    d->m_68 = s->m_68;
+    d->m_place = s->m_place;
+    d->m_groupRank = s->m_groupRank;
+    d->m_placed = s->m_placed;
 }
 
 #ifdef NON_MATCHING

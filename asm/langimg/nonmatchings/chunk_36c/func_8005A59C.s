@@ -841,7 +841,7 @@ glabel func_8005A59C
     /* 499BC 8005B1AC B16F010C */  jal        func_8005BEC4
     /* 499C0 8005B1B0 21208002 */   addu      $a0, $s4, $zero
     /* 499C4 8005B1B4 EC03848E */  lw         $a0, 0x3EC($s4)
-    /* 499C8 8005B1B8 DE6D000C */  jal        func_8001B778
+    /* 499C8 8005B1B8 DE6D000C */  jal        TrackReset
     /* 499CC 8005B1BC 21288002 */   addu      $a1, $s4, $zero
     /* 499D0 8005B1C0 01000924 */  addiu      $t1, $zero, 0x1
     /* 499D4 8005B1C4 7803878E */  lw         $a3, 0x378($s4)

@@ -1,6 +1,6 @@
-nonmatching func_8001C8C0, 0x2E0
+nonmatching TrackLinePos, 0x2E0
 
-glabel func_8001C8C0
+glabel TrackLinePos
     /* B0D0 8001C8C0 98FFBD27 */  addiu      $sp, $sp, -0x68
     /* B0D4 8001C8C4 2140C000 */  addu       $t0, $a2, $zero
     /* B0D8 8001C8C8 2148E000 */  addu       $t1, $a3, $zero
@@ -187,4 +187,4 @@ glabel func_8001C8C0
     /* B3A4 8001CB94 4000B08F */  lw         $s0, 0x40($sp)
     /* B3A8 8001CB98 0800E003 */  jr         $ra
     /* B3AC 8001CB9C 6800BD27 */   addiu     $sp, $sp, 0x68
-endlabel func_8001C8C0
+endlabel TrackLinePos

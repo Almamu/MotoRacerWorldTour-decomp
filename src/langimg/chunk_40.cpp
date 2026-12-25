@@ -245,7 +245,7 @@ struct Holder40 {
 extern int D_800CB420;
 void AnimSolveChains(void *x, struct Holder40 *o, int f);
 void func_8001A63C(void *p, int f);
-void func_8001D07C(void *p);
+void RacePosInit(void *p);
 void qsort(void *base, int n, int size, int (*cmp)(int *, int *));
 int func_8006095C(int *a, int *b);
 void func_8006348C(Obj40 *o, int *a, int *b);
@@ -299,7 +299,7 @@ struct Game40 {
 extern Game40 *gRace;
 extern short gAcosTable[]; // angles by cosine
 void func_80036850(void *a);
-int func_8001B76C(Cam40 *c);
+int TrackHasGates(Cam40 *c);
 // VecSubTo returns its destination; func_80062440 was built against a void declaration
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void func_8002659C(Obj40 *o);
@@ -852,7 +852,7 @@ void func_80062440(Ply40 *b) {
         } else if (g) {
             Cam40 *c = g->m_3EC;
 
-            if (c && func_8001B76C(c) && c->m_24) {
+            if (c && TrackHasGates(c) && c->m_24) {
                 int k = m->m_1F8;
                 int sg = m->m_1F4;
 
@@ -1176,7 +1176,7 @@ void func_80062FB4(Obj40 *o) {
     o->m_170 = 0;
     o->m_61 = 0;
     func_800630D8(o);
-    func_8001D07C(o->m_1B4);
+    RacePosInit(o->m_1B4);
 }
 
 void func_800630D8(Obj40 *o) {

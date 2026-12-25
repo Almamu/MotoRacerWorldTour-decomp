@@ -192,7 +192,7 @@ struct Game41 {
     u8 m_394[0x58];
     Trk41 *m_3EC;
 };
-int func_8001D018(Trk41 *t, void *a, void *b);
+int TrackGap(Trk41 *t, void *a, void *b);
 void func_80063C60(Obj41 *o, int *p, u8 *q, int a, int k, Obj41 *other, int d);
 void func_80063A68(Obj41 *o, Game41 *g);
 struct Cell41 {
@@ -476,7 +476,7 @@ void func_80063A68(Obj41 *o, Game41 *g) {
                 Obj41 *p;
                 int d;
 
-                while (p = b->m_30, d = func_8001D018(t, at, &p->m_1B4), d <= t->m_38) {
+                while (p = b->m_30, d = TrackGap(t, at, &p->m_1B4), d <= t->m_38) {
                     if (d < -0x1FFF) {
                         break;
                     }
@@ -493,7 +493,7 @@ void func_80063A68(Obj41 *o, Game41 *g) {
                     }
                 }
                 b = o->m_1B4;
-                while (p = b->m_30, d = func_8001D018(t, at, &p->m_1B4), d <= t->m_38) {
+                while (p = b->m_30, d = TrackGap(t, at, &p->m_1B4), d <= t->m_38) {
                     if (d <= 0) {
                         break;
                     }

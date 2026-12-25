@@ -145,7 +145,7 @@ globals `D_800C8454` and `D_800C8458`.
   its point's, places it on the track (with a second point ahead, eased
   toward, while it turns) and builds its matrix from the direction, tilted
   by the turn with two rotations. What brought it close:
-  - The callees' real types first. `func_8001C4A0`'s fifth argument is a
+  - The callees' real types first. `TrackSeek`'s fifth argument is a
     direction vector (the parked `func_80072A3C` passes a `MATRIX`); the
     vectors are 16 bytes (`Vec4_48`: the frame is 0xF0 only with the pad);
     `Flag48`'s word at 0x34 is a `MATRIX *` (its translation at 0x14) and

@@ -1,6 +1,6 @@
-nonmatching func_8001C4A0, 0x420
+nonmatching TrackSeek, 0x420
 
-glabel func_8001C4A0
+glabel TrackSeek
     /* ACB0 8001C4A0 A8FFBD27 */  addiu      $sp, $sp, -0x58
     /* ACB4 8001C4A4 4C00B7AF */  sw         $s7, 0x4C($sp)
     /* ACB8 8001C4A8 6800B78F */  lw         $s7, 0x68($sp)
@@ -223,7 +223,7 @@ glabel func_8001C4A0
     /* AFE0 8001C7D0 2128C001 */  addu       $a1, $t6, $zero
     /* AFE4 8001C7D4 1000B6AF */  sw         $s6, 0x10($sp)
     /* AFE8 8001C7D8 1800A0AF */  sw         $zero, 0x18($sp)
-    /* AFEC 8001C7DC 3072000C */  jal        func_8001C8C0
+    /* AFEC 8001C7DC 3072000C */  jal        TrackLinePos
     /* AFF0 8001C7E0 1400B4AF */   sw        $s4, 0x14($sp)
     /* AFF4 8001C7E4 0000678E */  lw         $a3, 0x0($s3)
     /* AFF8 8001C7E8 0000A68E */  lw         $a2, 0x0($s5)
@@ -243,7 +243,7 @@ glabel func_8001C4A0
   .L8001C81C:
     /* B02C 8001C81C 1000B6AF */  sw         $s6, 0x10($sp)
     /* B030 8001C820 1400B4AF */  sw         $s4, 0x14($sp)
-    /* B034 8001C824 3072000C */  jal        func_8001C8C0
+    /* B034 8001C824 3072000C */  jal        TrackLinePos
     /* B038 8001C828 1800A0AF */   sw        $zero, 0x18($sp)
     /* B03C 8001C82C 21300002 */  addu       $a2, $s0, $zero
     /* B040 8001C830 80100600 */  sll        $v0, $a2, 2
@@ -265,7 +265,7 @@ glabel func_8001C4A0
     /* B07C 8001C86C 2128E002 */  addu       $a1, $s7, $zero
     /* B080 8001C870 1000B6AF */  sw         $s6, 0x10($sp)
     /* B084 8001C874 1400B4AF */  sw         $s4, 0x14($sp)
-    /* B088 8001C878 3072000C */  jal        func_8001C8C0
+    /* B088 8001C878 3072000C */  jal        TrackLinePos
     /* B08C 8001C87C 1800A0AF */   sw        $zero, 0x18($sp)
     /* B090 8001C880 2120E002 */  addu       $a0, $s7, $zero
     /* B094 8001C884 0D66020C */  jal        VecSub
@@ -283,4 +283,4 @@ glabel func_8001C4A0
     /* B0C4 8001C8B4 3000B08F */  lw         $s0, 0x30($sp)
     /* B0C8 8001C8B8 0800E003 */  jr         $ra
     /* B0CC 8001C8BC 5800BD27 */   addiu     $sp, $sp, 0x58
-endlabel func_8001C4A0
+endlabel TrackSeek

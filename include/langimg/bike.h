@@ -52,16 +52,6 @@ struct BikeOwner {
     int m_564;
 };
 
-// The bike's link to another (0x6C bytes)
-struct BikeLink {
-    void *m_00;
-    int m_04, m_08, m_0C, m_10;
-    Vector3 m_14;
-    int m_20, m_24, m_28;
-    Vector3 m_2C;
-    int m_38, m_3C, m_40, m_44, m_48, m_4C, m_50, m_54, m_58, m_5C, m_60, m_64, m_68;
-};
-
 // A bike (0x5D4 bytes); its base class is func_80062E40's
 struct Bike {
     u8 m_pad0[0x34];
@@ -129,7 +119,7 @@ struct Bike {
     u8 m_pad150[0x4];
     int m_154;
     u8 m_pad158[0x5C];
-    BikeLink m_1B4;
+    RacePos m_1B4; // its place on the track
     u8 m_pad220[0xC];
     Frame *m_22C;
     Frame *m_230;

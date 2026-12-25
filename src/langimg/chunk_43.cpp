@@ -237,7 +237,7 @@ extern int D_800CB434, D_800CB43C;
 extern int D_800CB42C, D_800CB430, D_800CB438, D_800CB440, D_800CB444, D_800CB458, D_800CB45C,
     D_800CB460;
 void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c);
-int func_8001D018(Tab43 *c, Link43 *a, Link43 *b);
+int TrackGap(Tab43 *c, Link43 *a, Link43 *b);
 int abs(int x);
 void func_80068900(Model43 *m, Tab43 *c);
 
@@ -702,7 +702,7 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
                 Bike43 *nb = m->m_1B4.m_00;
 
                 if (m->m_490 == 3) {
-                    if (func_8001D018(c, &m->m_1B4, &m->m_498->m_1B4) < 0) {
+                    if (TrackGap(c, &m->m_1B4, &m->m_498->m_1B4) < 0) {
                         m->m_490 = 0;
                         m->m_498 = 0;
                     } else if (!func_800692A8(m, c)) {
@@ -713,7 +713,7 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
                     Model43 *n = nb->m_30;
 
                     if (n->m_474 < m->m_474) {
-                        int d = func_8001D018(c, &m->m_1B4, &n->m_1B4);
+                        int d = TrackGap(c, &m->m_1B4, &n->m_1B4);
 
                         if (d < D_800CB460 && d > 0) {
                             m->m_490 = 5;
@@ -722,7 +722,7 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
                     }
                 }
                 if (m->m_490 == 5 && func_800692A8(m, c) &&
-                    func_8001D018(c, &m->m_1B4, &m->m_498->m_1B4) < D_800CB460) {
+                    TrackGap(c, &m->m_1B4, &m->m_498->m_1B4) < D_800CB460) {
                     m->m_490 = 3;
                 }
                 if (m->m_490 != 3 && m->m_490 != 6 && m->m_490 != 5 && m->m_490 != 8) {
@@ -731,8 +731,7 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
                     if (m->m_214 < c->m_7C || c->m_7C == -1) {
                         if ((c->m_78 + 1 == m->m_474 || (c->m_78 == 0 && m->m_474 == 0)) &&
                             m->m_218 == c->m_90[m->m_474] - 1 &&
-                            D_800CB458 <
-                                func_8001D018(c, &lead->m_1B4, &c->m_AC[m->m_474][0]->m_1B4)) {
+                            D_800CB458 < TrackGap(c, &lead->m_1B4, &c->m_AC[m->m_474][0]->m_1B4)) {
                             if (m->m_438 > 0) {
                                 m->m_490 = 1;
                                 m->m_498 = lead;
@@ -782,7 +781,7 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
             m->m_494 |= 1;
             break;
         case 2: {
-            int d = func_8001D018(c, &m->m_1B4, &m->m_498->m_1B4);
+            int d = TrackGap(c, &m->m_1B4, &m->m_498->m_1B4);
 
             if (D_800CB438 < d) {
                 m->m_494 |= 2;
@@ -796,7 +795,7 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
             break;
         }
         case 5: {
-            int d = func_8001D018(c, &m->m_1B4, &m->m_498->m_1B4);
+            int d = TrackGap(c, &m->m_1B4, &m->m_498->m_1B4);
 
             if (d <= D_800CB460) {
                 if (D_800CB45C < d) {
@@ -820,7 +819,7 @@ void func_800681A4(Model43 *m, Bike43 *b, void *o, Hold43 *h, Tab43 *c) {
                 k = c->m_7C - m->m_214;
             }
             if (k == 1) {
-                int d = func_8001D018(c, &lead->m_1B4, &m->m_1B4);
+                int d = TrackGap(c, &lead->m_1B4, &m->m_1B4);
 
                 if (D_800CB440 < d && d < D_800CB444 && m->m_43C > 0) {
                     int lim;
@@ -883,7 +882,7 @@ void func_80068900(Model43 *m, Tab43 *c) {
     do {
         int d;
 
-        d = m->m_410 = func_8001D018(c, &m->m_1B4, &c->m_74->m_30->m_1B4);
+        d = m->m_410 = TrackGap(c, &m->m_1B4, &c->m_74->m_30->m_1B4);
         m->m_14D = (D_800CB43C < d) | (d < D_800CB434);
         m->m_454 = (gTimerFrameMs << 12) / 1000;
         m->m_458 = gTimerFrameMs;

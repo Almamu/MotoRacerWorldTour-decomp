@@ -233,7 +233,7 @@ glabel func_8005D15C
     /* 4BCD0 8005D4C0 6F41010C */  jal        func_800505BC
     /* 4BCD4 8005D4C4 21280002 */   addu      $a1, $s0, $zero
     /* 4BCD8 8005D4C8 EC03448E */  lw         $a0, 0x3EC($s2)
-    /* 4BCDC 8005D4CC DB6D000C */  jal        func_8001B76C
+    /* 4BCDC 8005D4CC DB6D000C */  jal        TrackHasGates
     /* 4BCE0 8005D4D0 00000000 */   nop
     /* 4BCE4 8005D4D4 0F004014 */  bnez       $v0, .L8005D514
     /* 4BCE8 8005D4D8 21280000 */   addu      $a1, $zero, $zero
@@ -473,7 +473,7 @@ glabel func_8005D15C
     /* 4C044 8005D834 21380000 */   addu      $a3, $zero, $zero
   .L8005D838:
     /* 4C048 8005D838 EC03448E */  lw         $a0, 0x3EC($s2)
-    /* 4C04C 8005D83C AD6D000C */  jal        func_8001B6B4
+    /* 4C04C 8005D83C AD6D000C */  jal        TrackGroupAi
     /* 4C050 8005D840 21284002 */   addu      $a1, $s2, $zero
     /* 4C054 8005D844 7400448E */  lw         $a0, 0x74($s2)
     /* 4C058 8005D848 ED5F000C */  jal        func_80017FB4

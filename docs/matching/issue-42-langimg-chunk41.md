@@ -210,7 +210,7 @@ iterations).
 
 `func_80063A68`, 85 to 23 off (38 to 24 aligned), registers only now:
 - each inner loop is a `while` whose condition loads the next bike and
-  calls `func_8001D018` (`while (p = b->m_30, d = func_8001D018(t, at,
+  calls `TrackGap` (`while (p = b->m_30, d = TrackGap(t, at,
   &p->m_1B4), d <= t->m_38)`), the other two exits tests in the body. GCC
   lays a `while` out with its test after the body, as the original's
   are; the `for (;;)` had it first;
