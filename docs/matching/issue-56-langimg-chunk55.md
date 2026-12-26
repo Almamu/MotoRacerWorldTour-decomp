@@ -62,7 +62,7 @@ globals from `gFontFlags` on.
 | `FontKernPair` | matches | a pair's value |
 | `FontLineWidthKerned` | matches | a string's width with its kerning (group 4, wave 4n) |
 | `FontTextSizeKerned` | matches | a text's size, every line (wave 4m: the spacing's test negated; wave 4n: a walked copy of the string in place of `OPAQUE`) |
-| `FontDrawKerned` | parked | a text drawn with kerning, aligned: saved registers (351 off) |
+| `FontDrawKerned` | matches (group D31b) | a text drawn with kerning, aligned: the last link's temporaries past a `$v0` held by a register variable |
 | `FontDraw` | matches (group D29b) | a text drawn, a sprite each glyph: the goto loop's body weighted by `do { } while (0)`s |
 | `FontTextWidth` | parked | a string's width: see above |
 | `FontToSymbol`, `FontFromSymbol` | match | characters to the font's symbols and back |
@@ -698,3 +698,26 @@ while (0)` stands in for the depth in each place:
 
 Each of the nine `do`s removed alone gives 2 to 38 aligned.
 
+## Group D31b: `FontDrawKerned` matches
+
+From 1 aligned (12 off): the original copies `p` for the last packet's
+next pointer after the last `ADD_PRIM55` (`addu $a0, $s2, $zero` past
+its last `swl`). `OPAQUE(q)` after the asm and a `DELAY_SLOT_BARRIER()`
+gave that (4 aligned), but the asm's temporaries took `$v0`/`$a1` for the
+original's `$a1`/`$a2`: in the original `$v0` still holds the packet's
+mode word (`(mode & 3) << 5 | 0xE1000200`, just stored to `p[1]`) over
+the asm.
+
+- `KEEP_LIVE(v)` after the asm (v a plain local): the temporaries right,
+  but `v`'s longer life lowered its priority, so the two constants and
+  `v` took other registers (15 aligned).
+- `v` pinned to `$v0` with `KEEP_LIVE`: 6 aligned; with the constant
+  0xE1000200 in its own local and the store's 0x01000000 pinned to `$v1`
+  as well, 1 (the `lui` of 0x01000000 after the `sll`, not before: the
+  hard registers change sched1's order). Statement orders didn't move
+  it.
+- Kept: `v` plain, copied into `register u32 hold asm("$2")` after its
+  store and `KEEP_LIVE(hold)` after the asm. `v` dies in the copy, so
+  local alloc ties it to `$v0` and deletes the move; its life and
+  priority, and the block's schedule, are the unpinned ones, and `$v0` is
+  live across the asm. 0 off.
