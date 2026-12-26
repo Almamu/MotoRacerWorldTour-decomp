@@ -5064,6 +5064,13 @@ in the original; in two variables `size` came 50th and took `$t3`. One
 variable took `$t0` and moved `m` to `$t1`, as the original's, and with
 it every global register that had been one off. `AnimDrawKind1Lit` the
 same (103 to 98).
+The same weight comes from a `do { } while (0)` around one use (GCC
+counts it as a loop): two values with equal lives and refs swap
+registers on it. chunk_65's `RndDrawQuad` had `c`'s texture word (7
+refs, its FT4 store in a sweep's `do`) ahead of `d`'s (6) and in the
+first register; the `do` dropped, `d`'s took `$t4` and `c`'s `$t5`, as
+the original's (group D23c). Read the counts in `gccdump.lreg`
+(`Register N used R times across L insns`) before pinning.
 
 **Two quotients of one dividend: the dividend in a block-local
 variable.** Local alloc ties a `div`'s quotient to its dividend when the

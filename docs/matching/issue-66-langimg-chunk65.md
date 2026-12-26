@@ -539,3 +539,31 @@ and `$t5`; pinned, the pins take the masks' temporaries too, 29), the
 link's temporaries, and where a few stores and shifts are scheduled.
 Every order of the texture-word loads (0123, 0132, 2013, 3012) gave the
 same registers.
+
+## Group D23c
+
+`RndDrawQuad` 26 to 17 aligned:
+
+- The texture words' registers: `c`'s and `d`'s are global pseudos (both
+  branches store them), and `gccdump.lreg` showed `c`'s with 7 refs to
+  `d`'s 6, its FT4 store being in a `do { } while (0)` from the greedy
+  sweep (a loop to GCC, so that use weighs double). With that `do` gone
+  and `d`'s word computed before `c`'s, as the original's order, `d`'s
+  takes `$t4` and `c`'s `$t5` (21). Pinning the words, or only their
+  final values behind `OPAQUE`, had the masks' temporaries take the
+  dying word's register (29).
+- The GT4's stores back in the packet's order (the sweep had moved
+  `uv2`'s up to make up for the swapped registers), with `code << 24`
+  in a local set at the top of the block: every GT4 store is in place
+  (19).
+- The inline's result pinned to `$v0` (`register u8 *q asm("$2")`): the
+  ordering table's entry then stays out of `$v0` and takes the
+  original's `$v1`; the FT4's colour and shift read into locals first
+  (17).
+
+Left: the entry's offset (`z * 4`) is computed after the colour stores,
+where the original's comes before them in `$a0`, so the link's two asm
+temporaries are a register lower (`$a1`/`$a0` for `$a2`/`$a1`), and the
+FT4's first insns are in another order. `z * 4` in a local set after
+`p[1]` gets the right place but reuses `z`'s `$t1`; pinned to `$a0` it
+moves elsewhere (26). A pinned entry address alone changed nothing.
