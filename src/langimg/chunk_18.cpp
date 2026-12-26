@@ -361,6 +361,8 @@ static inline void Kick18(Shape18 *o, Quaternion *q, MATRIX *m) {
 // One frame of the shape's flight against the ground its points touch
 // Group X2: the kick's matrix and the friction vector passed through block-local pointers (131 ->
 // 123 aligned).
+// Group X3: both QuatFromAxis angles cast to short, as the original's sll/sra before each call
+// (123 -> 121 aligned).
 void func_80035904(Shape18 *o) {
     Pt18 *pts[20];
     Vector3 nrm;
@@ -467,7 +469,7 @@ void func_80035904(Shape18 *o) {
                 k = VecDotFix(&f, &vel) * 0x66 >> 12;
                 k <<= 12;
                 k = (k / ((pts[0]->m_28 + pts[1]->m_28) >> 1) << 12) / 12868;
-                QuatFromAxis(&q, &e, 0x1000 - (k & 0xFFF));
+                QuatFromAxis(&q, &e, (short)(0x1000 - (k & 0xFFF)));
                 {
                     MATRIX r;
 
@@ -504,7 +506,7 @@ void func_80035904(Shape18 *o) {
         if (k > 0x1000) {
             k = 0x1000;
         }
-        QuatFromAxis(&q, &ax, k);
+        QuatFromAxis(&q, &ax, (short)k);
         {
             MATRIX r;
 
