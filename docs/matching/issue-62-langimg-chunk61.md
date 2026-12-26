@@ -355,3 +355,25 @@ per-row copy spilled to 0x18); ours gives the `0x01000000` `$s7`, the giv
 register short in the fading kind, the one `gOtArr61`'s hoisted address
 takes. `nx` computed after `ny`, declared first, after `ny` or at
 function scope: 88-106.
+
+## Group D47 (tries, nothing kept)
+
+`func_8008C884` (86 aligned, unchanged). The fixed kind's saved
+registers, read against the original's: its `$s7` holds `0x04000000`,
+`$fp` `0x01000000`, `$s3` `0xE1000200` and `$s2` the tiles' pointer
+(`addiu $s2, $s0, 0x60`); ours has `$s3`, `$s7`, `$s2`, and the pointer
+in `$t7`. The original's `$t7` is the quad's `py` (`addu $t7, $v1, $t6`
+in the colour test's delay slot), ours `$a1`: with `py` in `$t7` the
+pointer finds no caller-saved register free and takes `$s2`, which moves
+`0xE1000200` to `$s3` and the rest one up, `0x01000000` into `$fp`. So
+the fixed kind's swap comes from `py`'s register, not from the fading
+kind. The original also stores `p[4] = wh` before `p[2]` (after `p[3]`'s
+two loads); every order of the three stores: 86-97 (`p[2]`, `p[3]`, `p[4]`
+and `p[4]`, `p[2]`, `p[3]` both 86), `p[3]`'s halves in locals: 92.
+
+The fading kind: plain `gOt + 1` at its four links (no hoisted address,
+as the original) is 124 (367 built): the copy of the row's offset (5
+refs, 89 long) then takes `$fp` over `nx` (6 refs, 108 long) and the giv
+is spilled. `nx` computed after `ch`, `h2` or `ny` (shorter): 96-106 with
+the table, 130-138 with plain `gOt`; `w` a block-local in either case
+(the original shares its slot 0x20 between them): 142-174.

@@ -575,7 +575,11 @@ INCLUDE_ASM("asm/langimg/nonmatchings/chunk_63", AnimDrawKind1);
  * colour stores) and stored before the mtc2, and the 0x3EA store moved up:
  * the top block is the original's but for that read's register ($t0 for the
  * original's $a3, which the depth bias takes from it: local alloc's widened
- * range overlaps the bias's load) and the camera's matrix in $s4. */
+ * range overlaps the bias's load) and the camera's matrix in $s4. Group D47, 44 to 34: the
+ * camera read into a pseudo pinned to $v0, the negated bias in a variable set once (both it and
+ * e2 take $a3; the top block is the original's), the quads' tags stored after the fourth lwc2.
+ * Left: s's address after the ctc2s, the scratchpad pointer's - 8, the 0x07000000's lui, the
+ * triangle's q in $a3 (the original's $a0) and the depth sum's registers. */
 /* The scratchpad's words in the loops, read and written through a pointer
  * argument. As *(int *)0x1F8003DC the address is forced into a register when
  * the RTL is made, and -fmove-all-movables hoists it; through a variable
@@ -625,7 +629,10 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     GTE_CTC2(0, 27);
     GTE_CTC2(0, 28);
     if (!m) {
-        m = &gCamera->m_40;
+        // A workaround (group D47): the camera read into a pseudo pinned to the original's $v0
+        // (with m pinned, GCC loads it into $s4 itself)
+        register Camera *cam asm("$2") = gCamera;
+        m = &cam->m_40;
     }
     GTE_SET_LIGHT_M(m);
     GTE_CTC2(m->t[0], 13);
@@ -657,11 +664,14 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     }
     sh = a->m_model->m_shift;
     chans = a->m_chans;
-    bias = -a->m_depthBias;
     // The scale computed here and copied into its own variable where it's
     // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
     // scale lives past the depth clamp's branches.
     sc = 0x1000 << sh;
+    // The negated bias in a variable of its own, set once and after sc's statement: sched1 then
+    // keeps it below the other loads, the m_02 read's $a3 is free of it in local alloc, and both
+    // take $a3 as the original's (group D47)
+    int nb = -a->m_depthBias;
     nrms = a->m_model->m_normals;
     pts = a->m_model->m_points;
     // size is the face loop's packet size too, as AnimDrawKind1's
@@ -672,7 +682,7 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     // The lens product and its quotients as AnimDrawKind1's
     ln = l->m_1C << 16;
     d = ln / (w * 3);
-    bias -= 12;
+    bias = nb - 12;
     ln = ln / (w * 4);
     GTE_CTC2(d, 29);
     GTE_CTC2(ln, 30);
@@ -969,8 +979,9 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
                     GTE_LWC2(17, 4, va);
                     GTE_LWC2(18, 4, vb);
                     GTE_LWC2(19, 4, vc);
-                    p[0] = 0x09000000;
                     GTE_LWC2(16, 4, vd);
+                    // Both tags after the fourth point's load: one lui for the two (group D47)
+                    p[0] = 0x09000000;
                     q2[0] = 0x09000000;
                     GTE_AVSZ4();
                     {

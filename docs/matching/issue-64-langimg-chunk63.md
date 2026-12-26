@@ -65,7 +65,7 @@ loop constants; the other six match either way).
 | Function | State | Notes |
 |---|---|---|
 | `AnimDrawKind1` | parked | the shadow; size and frame right, 10 aligned |
-| `AnimDrawKind1Lit` | parked | the lit draw; frame and size right, 57 aligned (group D39) |
+| `AnimDrawKind1Lit` | parked | the lit draw; frame and size right, 34 aligned (group D47) |
 | `AnimUseScratchMatrices` | matches | the channels' values saved |
 | `AnimRestoreMatrices` | matches | the channels' values put back |
 | `AnimPartBounds` | matches | a channel's box |
@@ -734,3 +734,36 @@ lens with them), each of the four `do`s on or off: none under 10 (17 at
 best); without any `do` the scale's copy stays but every load floats
 above the stores (52-62, 644-645 built); the `0x3F0` store in each
 place with the `do`s kept: 13-31.
+
+## Group D47
+
+`AnimDrawKind1Lit` 44 to 34 aligned, 849 built, still parked.
+- **The camera through a pseudo pinned to `$v0`** (`register Camera *cam
+  asm("$2") = gCamera; m = &cam->m_40;`, a workaround): with `m` pinned
+  to `$s4`, GCC loads `gCamera` into `$s4` itself; the original loads it
+  into `$v0` and adds 0x40 into `$s4` (44 to 41). A block-local without
+  the pin, a cast to `u8 *` or `m0` tested in the `if`: 44.
+- **The negated bias in a variable of its own, set once, declared after
+  `sc`'s statement** (`int nb = -a->m_depthBias;`, then `bias = nb -
+  12;` where `bias -= 12;` was): 41 to 34. `bias` set twice (`= -x`,
+  then `-= 12`) isn't a birthing insn for sched1, so its `negu` sank to
+  the top of the block, right after the `mtc2`, and its life began two
+  insns after `e2`'s ended: local alloc gave it `$a3` first and `e2`'s
+  widened range then overlapped it (`$t0`). Set once, sched1 raises it to
+  just above its last use in the block, `e2` and the bias both take
+  `$a3`, and the whole top block is the original's, the bias's `lh` and
+  `negu` in place. Declared at the `bias` statement's place, after
+  `chans`, or anywhere before `sc`: 41 (the load then still goes first);
+  after `nrms` or later: 34 too but one instruction more (850).
+- **Both quads' tags stored after the fourth point's `lwc2`**
+  (`GTE_LWC2(16, 4, vd); p[0] = 0x09000000; q2[0] = 0x09000000;`): one
+  `lui` for both, as the original's, and 849 built again (the `lwc2` is
+  a barrier, so a store above it keeps a constant of its own).
+- `s = &sub;` before `bias = nb - 12;` (the original's `addiu $s1` is
+  there): 45, worse.
+
+Left (34): `s`'s address after the `ctc2`s, the scratchpad pointer's
+`- 8` folded the other way (`addu`/`addiu`, the original's `%lo` of
+`D_1F7FFFF8`), the face loop's `0x07000000` hoisted one place off, the
+triangle's `q` in `$a3` (the depth's pin; the original's `$a0`), and
+the depth sum, still in `$a3` where the original moves to `$v1`/`$v0`.
