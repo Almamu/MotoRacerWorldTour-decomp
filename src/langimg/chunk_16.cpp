@@ -84,9 +84,15 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
  * D14 (185): the slide's time divided by 4000 (the original's sra 8), the
  * gate stored in each arm (one store after cross-jumping), the clamped
  * factor in a local before VecMulFix and the steering's c in one MULSHIFT.
- * Left: GCSE's PRE makes the join's u = &b->m_turnDir redundant by
- * inserting it into the m_4DA arm's else, where the original keeps it at
- * the join (reorg then fills a slot with it). */
+ * Group D41 (25 aligned, 1346 built): the blend's divisor m_130 read again
+ * (z2: the original's copy in $t1, which makes the block copies' scratch
+ * registers $t3-$t5), lim from g * 2 in two statements with g scaled in
+ * place, the speed ratio's clamp on a copy (rr = r), and the yaw's step in
+ * dl (the variable reused, shifted in place). Left: u = &b->m_turnDir, which
+ * the original computes three more times (at each arm's use and the join)
+ * where PRE hoists it to the m_4DA arm's entry; and the two VecDivTo calls,
+ * which the original makes in the other order (written so, the frame
+ * shrinks by 8 and every register moves: 248). */
 
 /* The bike's velocity blended toward its heading and slowed, then the
  * values at 0x39C, m_yawStep, m_yaw and 0xCC set from the speed, the slide
@@ -275,11 +281,11 @@ void MotoTurn(CobjetMotoHumain *b) {
             g *= 3;
             g = CLAMP16(g, 0, 0x266);
         }
-        lim = g * 2;
         if (b->m_58 == 0 && b->m_speed < 0xA000) {
-            lim = g * b->m_speed / 40960 * 2;
+            g = g * b->m_speed / 40960;
         }
-        lim = ((0x1000 - lim) >> 1) + 0x800;
+        lim = 0x1000 - g * 2;
+        lim = (lim >> 1) + 0x800;
         if (b->m_58 == 0) {
             if (lim < 0x999) {
                 lim = 0x999;
@@ -357,13 +363,14 @@ void MotoTurn(CobjetMotoHumain *b) {
             int hi = b->m_motor->m_12C;
             int k = b->m_motor->m_132;
             int lo = b->m_motor->m_128;
+            int z2 = b->m_motor->m_130;
 
             if (b->m_tyreGrip) {
                 hi += -b->m_tyreGrip * 61 / 4096;
                 hi = CLAMP16(hi, 0, 0xFD7);
             }
             if (r < z) {
-                sc = lo + (hi - lo) * k / 4096 * t / z;
+                sc = lo + (hi - lo) * k / 4096 * t / z2;
             } else if (k < 0x1000) {
                 sc = hi - (hi - (lo + k * (hi - lo) / 4096)) * (0x1000 - r) / (0x1000 - z);
             } else {
@@ -405,7 +412,8 @@ void MotoTurn(CobjetMotoHumain *b) {
         p60.vy = 0;
         p60.vz = -b->m_turnDir.vx;
         k = VecDotShift(&w, &p60, 26) >> 14;
-        rr = CLAMP16(r, 0x333, 0xF33);
+        rr = r;
+        rr = CLAMP16(rr, 0x333, 0xF33);
         z = b->m_motor->m_144 * (0x1000 - rr) / 4096 + 0x1000;
         k = MULSHIFT(k, z, 12);
         k = CLAMP16(k, -0x1000, 0x1000);
@@ -440,7 +448,7 @@ void MotoTurn(CobjetMotoHumain *b) {
         }
     }
     {
-        int dl, d2, o, x;
+        int dl, d2, o;
 
         p70.vx = h.vz;
         p70.vy = 0;
@@ -457,14 +465,15 @@ void MotoTurn(CobjetMotoHumain *b) {
             b->m_F8 = 0;
         }
         d2 = VecDotShift(u, &p70, 26);
-        x = MULSHIFT(0x1000 - snd, dl, 12) + MULSHIFT(snd, d2, 12);
+        dl = MULSHIFT(0x1000 - snd, dl, 12) + MULSHIFT(snd, d2, 12);
         if (b->m_spinTime) {
-            x = x * (0x1000 - (b->m_spinTime << 12) / 1000) / 4096;
+            dl = dl * (0x1000 - (b->m_spinTime << 12) / 1000) / 4096;
         }
         if ((b->m_motor->m_20 & 1) && b->m_48C != 0 && b->m_48C != 3) {
-            x = CLAMP16(x, -0x80, 0x80);
+            dl = CLAMP16(dl, -0x80, 0x80);
         }
-        b->m_yaw += x * 16;
+        dl <<= 4;
+        b->m_yaw += dl;
         o = (b->m_steer << 12) / b->m_motor->m_120;
         o = CLAMP16(o, -0x1000, 0x1000);
         {
