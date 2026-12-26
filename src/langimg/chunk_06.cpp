@@ -907,16 +907,16 @@ static inline void Spread06(Vector3 *v, short k) {
     v->vz = z;
 }
 
+// Each difference in a's own variable, set twice (ParticlesEmit's dir, group D57): set once, the
+// six loads and three subtractions were births sched1 raised to just above their uses, between the
+// stores; set twice they stay above them, all six loads first, as the original
 static inline void VecSub06(Vector3 *d, Vector3 *a, Vector3 *b) {
-    int ax = a->vx;
-    int ay = a->vy;
-    int az = a->vz;
-    int bx = b->vx;
-    int by = b->vy;
-    int bz = b->vz;
-    int x = ax - bx;
-    int y = ay - by;
-    int z = az - bz;
+    int x = a->vx;
+    int y = a->vy;
+    int z = a->vz;
+    x -= b->vx;
+    y -= b->vy;
+    z -= b->vz;
 
     d->vx = x;
     d->vy = y;
@@ -955,6 +955,7 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 // table's address kept in $s4 from the top to the loop (cse2 copies it into the loop's), where the
 // original's is left without a register (rematerialized in $t5), and the +0x2584. Then the table
 // through a small alias at both uses (D55's lead): 62 aligned, 336 instructions.
+// Group D57: the first difference set twice in VecSub06 (its loads first, as the original): 48.
 // VecMulFix32 as this function's original saw it: returning nothing
 // gParticleDefs as a small object (D55's lead, group D53): its address is built with one la
 // (lui and addiu into one register) as the original's, where the array's split it in two
