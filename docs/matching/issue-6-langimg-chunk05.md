@@ -419,3 +419,14 @@ swapped) changes that: 20-48 aligned. The width's product in two steps
   (an `asm` input `&t`) turns every use into a load: 722 instructions,
   140 aligned, so `t` is a spilled pseudo everywhere else and the original
   has a pseudo of its own in that block only.
+
+## Group D11 (tries, nothing kept)
+
+`TrackLinePos` (20 aligned). The original computes `sec * 20` again from
+`$a2` for `a` and adds the index first (`addu $t2, $fp, $a0`, `addu $t3,
+$s7, $a0`, the lists' base in `$a0`); ours keeps `sec * 4` from the
+bounds check and adds the base first. #913's integer sums with the index
+first (`a = (TrackGateList *)(sec * 20 + (int)t->m_lists);` for `a`, `b`
+or both, also reassigned in two steps) give that order but 25 aligned;
+the bounds check and the rejoin through `ns` instead of `sec` change
+nothing (CSE sees them equal).

@@ -299,3 +299,12 @@ extra move into `$s1` (2 aligned, 413 instructions).
   (23 aligned, 77 off). `t` declared at the top (before or after `self`)
   and `o` copied from the parameter change nothing. No sibling (best
   opcode ranking 0.46).
+
+## Group D11 (tries, nothing kept)
+
+`func_80063A68` (24 aligned): `o` (30 refs over 84) outranks `t` (16
+over 55), 14286 to 11636 (`tools/regprio.py`). Reading `o->m_1B4`
+through `at` (`*at` for the test, the second loop's start and the next
+object, `at` set at the `do`'s top) changes nothing: CSE folds each
+`*at` back to `o->m_1B4`. `o` would need 24 refs or fewer to drop below
+`t`.
