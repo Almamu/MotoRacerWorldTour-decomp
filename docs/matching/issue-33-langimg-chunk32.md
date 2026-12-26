@@ -30,7 +30,7 @@ image for 0x304.
 
 One file, `src/langimg/chunk_32.cpp`, 0x800514F4-0x800536F4.
 
-19 functions: 16 match, 1 is parked, 2 are still asm.
+19 functions: 18 match, 1 is parked (`func_80052868`).
 
 ## The settings
 
@@ -126,7 +126,7 @@ globals `D_800C676C` and `D_800CB374`.
 | `func_80051DC4` | matches | the current step ended |
 | `func_80051EA4` | matches | the current step tested |
 | `func_80052120` | matches | the current step, or 0 |
-| `func_8005215C` | asm | 369 instructions (a stack switch); parked, 7 aligned (group D25b) |
+| `func_8005215C` | matches | the race's draw (a stack switch): one variable for the two blocks' last arguments, the 0x200 set in both arms (group D25c) |
 | `func_80052720` | matched (wave 4) | four binary digits drawn |
 | `func_80052868` | parked (wave 15) | the bikes' detail levels by view (compiled, not hand-written): 190 aligned (wave 16), registers |
 | `func_80052EB0` | matches | a frame's display (wave 3) |
@@ -522,3 +522,38 @@ a life of about 97 insns to rank under it, or 3 references and 37.
   (17-25).
 - `OPAQUE(c)` or `OPAQUE(i)` in the else arm in place of the barrier
   (10, 7), `c = 0` there instead (12); `*const` on `o`: no change.
+
+## Group D25c: `func_8005215C` matches
+
+Both differences left in group D25b went away by giving the source the
+original's variables instead of adding workarounds. The barrier and the
+0 in the test are gone, and `match.h` is no longer included.
+
+- **The flag in `$s4`, the 0x200 in `$s3`.** The flag is the same
+  variable as the first block's last argument: `c = 0x100;` before the
+  first loop, which passes `c`, then `c = 0` and `c = 1` in the second
+  block. `c` is then live in the first loop beside `f` (`$s3`), so it
+  can't take `$s3` and gets `$s4` (its priority is still above the
+  0x200's: 7 references). The 0x200 then gets `$s3`, which is free after
+  the first block. The 0x100 in the first block is `addiu $s4, 0x100`
+  before `&m_C4`'s `addiu`, as in the original. With the constant passed
+  as is in the first block, it is 1 aligned.
+- **The 0x200 in the `bne`'s slot.** The original has `bne` to the loop
+  with the 0x200 in its slot, then `j` to the loop with the 1 in its slot,
+  then a second 0x200 for the `m == 0` path. So before reorg the 0x200 was
+  set in both arms, and the else arm wasn't empty. The second block's 0x200
+  is a local `w`, set in both arms (`if (m && D_800D49A4 == 1) { w = 0x200;
+  c = 1; } else { w = 0x200; }`), with `c = 0` as the block's first
+  statement. The else arm isn't empty, so the jump pass keeps the branch
+  (no store-flag) and the `j`. sched2 puts the then arm's 0x200 before
+  the `bne`, reorg moves it into the slot, and the 1 goes in the `j`'s
+  slot.
+- Tried on the way: with the shared `c`, an empty else arm (with
+  `OPAQUE(c)` on the 0) gives the 0x200 in the `bne`'s slot but no `j`,
+  since the 1 falls through into the 0x200 (368 built). `OPAQUE(i)` in
+  the else arm keeps the `nop`, because reorg's `stop_search_p` stops at
+  any asm insn. `f` used for the 0x200 (one variable for both blocks'
+  sizes) gets a higher priority than `o` and swaps `$s2`/`$s3`. With `w =
+  0x200` then `c = 1` in the arm, the order is wrong (51 aligned). The 0
+  set before the `if` is 2 aligned.
+
