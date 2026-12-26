@@ -37,26 +37,24 @@ u16 func_80011898(u8 *note) {
     return t->unkC;
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; the original walks the fields with three pointers, unk4's
- * through unkA's (-6), this build with four (12 off aligned) */
-/* Clears the voices' bookkeeping, reserved voices left out of use. */
+/* Clears the voices' bookkeeping, reserved voices left out of use. The
+ * voice is a pointer stepped before the index (func_80013108): unk4 is then
+ * reached through unkA's pointer. */
 void func_800118C4(int reserved) {
     int i;
+    Voice *v;
 
     D_800C9F54 = 0;
     D_800C9F48 = 0;
     D_800C4748 = 24 - reserved;
-    for (i = 0; i < 24; i++) {
-        D_800C9F70[i].unk0 = 0;
-        D_800C9F70[i].unk4 = 0;
-        D_800C9F70[i].unkA = 0;
-        D_800C9F70[i].owner = 0;
+    v = D_800C9F70;
+    for (i = 0; i < 24; v++, i++) {
+        v->unk0 = 0;
+        v->unk4 = 0;
+        v->unkA = 0;
+        v->owner = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00", func_800118C4);
-#endif
 
 /* Marks a voice to be keyed off; -1 is no voice. */
 int func_80011924(int voice) {

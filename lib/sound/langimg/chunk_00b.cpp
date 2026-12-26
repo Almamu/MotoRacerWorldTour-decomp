@@ -307,20 +307,15 @@ int func_80012A88(u8 *note, int vol, int pan, int c, SlotVoice *d) {
     return func_80012504(d, note, c, v * D_800C46F4[127 - pan], v * D_800C46F4[pan]);
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; the original multiplies right's volume out before left's
- * (the scheduler interleaves them here; -fno-schedule-insns doesn't, but
- * changes six matched functions around this one) and shifts the scaled
- * volume out of another register (15 off aligned) */
 /* Plays a note placed in 3D (place: func_8001280C's angle and distance):
- * the volume falls with the distance, the pan follows the angle. */
+ * the volume falls with the distance, the pan follows the angle. The
+ * scaled volume goes back into vol, and the master volume is read after
+ * right's first product (else the scheduler interleaves the two). */
 int func_80012AF0(u8 *note, int vol, int pitch, int *place, SlotVoice *sv) {
     u8 *pans = D_800C46F4;
-    u32 v;
     int pan;
 
-    vol *= func_800128E8(place[1]);
-    v = (u32)vol >> 7;
+    vol = (u32)(vol * func_800128E8(place[1])) >> 7;
     if (*(u16 *)(note + 4) & 0x200) {
         pan = 64;
     } else {
@@ -336,15 +331,15 @@ int func_80012AF0(u8 *note, int vol, int pitch, int *place, SlotVoice *sv) {
         pan = D_800C4720;
     }
     {
-        int right = pans[127 - pan] * v * D_800C4708;
-        int left = pans[pan] * v * D_800C4708;
+        int right = pans[127 - pan] * vol;
+        int g = D_800C4708;
+        int left;
 
+        right *= g;
+        left = pans[pan] * vol * g;
         return func_80012504(sv, note, pitch, left, right);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00b", func_80012AF0);
-#endif
 
 /* Plays a sound's notes, placed at `at` as heard from `from`; returns
  * whether any voice started. */
