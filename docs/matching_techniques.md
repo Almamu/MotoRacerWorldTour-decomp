@@ -8163,6 +8163,14 @@ two (or two merged into one).
   `func_8005114C` came from 118 to 87 off with the cross product's and
   the side vector's addresses in pointer locals (199 off with the two calls
   in an inline helper taking `&x, &v`).
+  The other way, in a loop: where the original passes a block's
+  matrices fresh to each call and ours has one hoisted pseudo per
+  address (CSE merges the repeated `&r`, loop.c hoists it), put the calls
+  in an inline taking the caller's matrices (`MulR43(&r, &t, &q)` for
+  `MatMul` and the translation's `VecRotateGte`): the locals keep their
+  slots, the addresses come out fresh, and the saved registers they had
+  go to the original's constants. chunk_43's `func_80068B60` (group D59,
+  with the wheels' blocks moved, 135 to 101 aligned).
   The same shows in loads: a subtraction through an inline's pointer
   parameters reads every field at its stack offset, where the original
   reads the first at its offset and the others through the pointer

@@ -924,6 +924,22 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o);
 // Group D44 (158 -> 135 aligned, 464 built): f's block opened before the m_44C block, with
 // f.t's pointer ft set there and passed to both VecAdds (see there). The other hoisted
 // addresses are still ours, not the original's.
+// Group D59 (135 -> 101 aligned, 465 built): the wheels' two blocks inside the x, w block, the
+// second nested in the first, with n declared before v (n 0x78, v 0x88, n 0x98, v 0xA8: the
+// original's slots), their n.vy stored through a pointer (the original's hoisted &n, spilled to
+// 0x100 and 0x104), and both products through MulR43, so &r, &t, &q, &s, &f there are passed
+// fresh and 0x1000 gets $fp. Left: &r, &t, &s and &q are still hoisted for the MatRotationSV_44s
+// and the VecAdds (through RotSV43-style inlines too they're fresh, but the registers move,
+// 133-157), and ft is no longer hoisted (the original's 0xF8).
+
+// A product and its translation's rotation, as an inline: the matrices' addresses passed in are
+// substituted at each use, so each call gets them fresh (the original's), not one pseudo per
+// address that CSE merges and loop.c hoists
+static inline void MulR43(MATRIX *r, MATRIX *a, MATRIX *out) {
+    MatMul(r, a, out);
+    VecRotateGte((Vector3 *)&a->t, (Vector3 *)&out->t);
+}
+
 /* Each bike of the run from this one: the floor under it and its wheels, its state on the
  * ground, its height from the race's height map, a hit wall's push, and its wheels' points from
  * its turned matrix. */
@@ -1083,8 +1099,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                     e2.vz = 0;
                     MatRotationSV_44(&t, &e2);
                     t.t[2] = t.t[1] = t.t[0] = 0;
-                    MatMul(&r, &t, &q);
-                    VecRotateGte((Vector3 *)t.t, (Vector3 *)q.t);
+                    MulR43(&r, &t, &q);
                     VecAdd((Vector3 *)q.t, (Vector3 *)r.t);
                     e3.vx = 0;
                     e3.vy = 0;
@@ -1095,8 +1110,7 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                     }
                     MatRotationSV_44(&s, &e3);
                     s.t[2] = s.t[1] = s.t[0] = 0;
-                    MatMul(&q, &s, &f);
-                    VecRotateGte((Vector3 *)s.t, (Vector3 *)f.t);
+                    MulR43(&q, &s, &f);
                     VecAdd(ft, (Vector3 *)q.t);
                 }
                 {
@@ -1113,65 +1127,73 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
                     VecCopy43(&m->m_234, &w);
                     VecAddTo(&w, &m->m_64, &x);
                     VecCopy43(&m->m_240, &w);
+                    // The wheels' floors in x, w's block, the second wheel's nested in the first's,
+                    // n before v: their locals then take the original's slots (0x78-0xB4)
+                    {
+                        Cel43 *cell = 0;
+                        Cel43 *c;
+                        Vector3 n, v;
+                        int k;
+
+                        v = m->m_234;
+                        k = CollSurfaceFindFace(g, &v, m->m_22C->m_00, 0);
+                        if (k != -1) {
+                            cell = &g->m_04[k];
+                        }
+                        c = cell;
+                        if (!c) {
+                            // n.vy through a pointer: the original's hoisted &n
+                            Vector3 *pn = &n;
+
+                            n.vx = 0;
+                            pn->vy = 0x1000;
+                            n.vz = 0;
+                            m->m_24C = 0;
+                        } else {
+                            St43 *st;
+                            int y = CollFaceHeight(c, &v, &n);
+
+                            v.vy = y;
+                            m->m_24C = y;
+                            st = m->m_22C;
+                            st->m_04 = st->m_00;
+                            st->m_00 = (Slot43 *)c;
+                            VecCopyL43(&st->m_08, &v);
+                        }
+
+                        {
+                            Cel43 *cell = 0;
+                            Cel43 *c;
+                            Vector3 n, v;
+                            int k;
+
+                            v = m->m_240;
+                            k = CollSurfaceFindFace(g, &v, m->m_230->m_00, 0);
+                            if (k != -1) {
+                                cell = &g->m_04[k];
+                            }
+                            c = cell;
+                            if (!c) {
+                                Vector3 *pn = &n;
+
+                                n.vx = 0;
+                                pn->vy = 0x1000;
+                                n.vz = 0;
+                                m->m_250 = 0;
+                            } else {
+                                St43 *st;
+                                int y = CollFaceHeight(c, &v, &n);
+
+                                v.vy = y;
+                                m->m_250 = y;
+                                st = m->m_230;
+                                st->m_04 = st->m_00;
+                                st->m_00 = (Slot43 *)c;
+                                VecCopyL43(&st->m_08, &v);
+                            }
+                        }
+                    }
                 }
-            }
-        }
-        {
-            Cel43 *cell = 0;
-            Cel43 *c;
-            Vector3 v, n;
-            int k;
-
-            v = m->m_234;
-            k = CollSurfaceFindFace(g, &v, m->m_22C->m_00, 0);
-            if (k != -1) {
-                cell = &g->m_04[k];
-            }
-            c = cell;
-            if (!c) {
-                n.vx = 0;
-                n.vy = 0x1000;
-                n.vz = 0;
-                m->m_24C = 0;
-            } else {
-                St43 *st;
-                int y = CollFaceHeight(c, &v, &n);
-
-                v.vy = y;
-                m->m_24C = y;
-                st = m->m_22C;
-                st->m_04 = st->m_00;
-                st->m_00 = (Slot43 *)c;
-                VecCopyL43(&st->m_08, &v);
-            }
-        }
-        {
-            Cel43 *cell = 0;
-            Cel43 *c;
-            Vector3 v, n;
-            int k;
-
-            v = m->m_240;
-            k = CollSurfaceFindFace(g, &v, m->m_230->m_00, 0);
-            if (k != -1) {
-                cell = &g->m_04[k];
-            }
-            c = cell;
-            if (!c) {
-                n.vx = 0;
-                n.vy = 0x1000;
-                n.vz = 0;
-                m->m_250 = 0;
-            } else {
-                St43 *st;
-                int y = CollFaceHeight(c, &v, &n);
-
-                v.vy = y;
-                m->m_250 = y;
-                st = m->m_230;
-                st->m_04 = st->m_00;
-                st->m_00 = (Slot43 *)c;
-                VecCopyL43(&st->m_08, &v);
             }
         }
         m = (Model43 *)m->m_1B4.m_next->m_bike;
