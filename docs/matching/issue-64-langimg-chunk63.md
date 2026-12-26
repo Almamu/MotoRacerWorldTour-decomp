@@ -21,7 +21,7 @@ of a tree, a child at 0 and a sibling at 8):
 
 One file, `src/langimg/chunk_63.cpp`, 0x8008F368-0x800910EC.
 
-8 functions: 6 match, 2 are parked.
+8 functions: 7 match, 1 is parked.
 
 ## The settings
 
@@ -56,16 +56,16 @@ loop constants; the other six match either way).
 - **Chained assignments** (chunk_48's note) gave the boxes' corners set
   to `0x7FFFFFFF` and `0x80000000` and the identity's rows, through inline
   functions; the corners zeroed one statement at a time.
-- **Parked.** `AnimDrawKind1` (644 instructions) and `AnimDrawKind1Lit`
-  (850), marked hand-written by splat, are compiled GTE code (group 5q),
-  written in group 5r (below).
+- **The drawing functions.** `AnimDrawKind1` (644 instructions, parked)
+  and `AnimDrawKind1Lit` (849, matched in group D64), marked hand-written
+  by splat, are compiled GTE code (group 5q), written in group 5r (below).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
 | `AnimDrawKind1` | parked | the shadow; size and frame right, 10 aligned |
-| `AnimDrawKind1Lit` | parked | the lit draw; frame and size right, 34 aligned (group D47) |
+| `AnimDrawKind1Lit` | matches | the lit draw (group D64) |
 | `AnimUseScratchMatrices` | matches | the channels' values saved |
 | `AnimRestoreMatrices` | matches | the channels' values put back |
 | `AnimPartBounds` | matches | a channel's box |
@@ -849,3 +849,24 @@ set twice, `unsigned long a4`): 10 aligned either way. The 755s put the
 `0x3F4` store's constant in a local first (written so in a block of its
 own: 26 aligned) and split a shift (`(uv >> 15) >> 1`, noise).
 
+## Group D64
+
+`AnimDrawKind1Lit` 7 aligned to a match (849 instructions).
+
+- **The depth sum's `mfc2` out of its `do { } while (0)`.** The `do`
+  (group D21's, with `z` pinned to `$a3`) put a loop note after the
+  `mfc2`, and the first insn expanded after it, `tab`'s index (`sra
+  $v1, $a0, 14`), became a barrier: in sched2's dump
+  (`-fsched-verbose=5`) every later insn of the block depends on it
+  (`ref_count` 20) and the reload of `tab` (`lw $t9, 0x58($sp)`) has a
+  true dependence on it, so it stayed first and the reload after the
+  `b` shifts. The original computes `tab5`'s index first, then reloads
+  `tab` early. Without the `do` the block is the original's and the
+  function matches. With `tab5`'s index in a local before the reads (as
+  group D62 tried, and with the `do` kept), it became the barrier
+  instead, but took `$v1` and the rest came out in another order (12).
+- **The pin on `z` dropped**: with the `do` gone, `int z;` matches too.
+  The other workarounds each still earn their place (removed one at a
+  time from the match, `tools/try_func.py --aligned`): `m` unpinned
+  from `$s4`, 32; the camera's pseudo unpinned from `$v0`, 5;
+  `KEEP_LIVE_G(s)` dropped, 14.
