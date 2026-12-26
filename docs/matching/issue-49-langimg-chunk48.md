@@ -81,7 +81,7 @@ globals `D_800C8454` and `D_800C8458`.
 | `func_80071994` | matches | a point found along the sections |
 | `func_80071BCC` | matches | the planes through two sections (wave 5) |
 | `func_80071E1C` | matches | an object reset (group 4, wave 4n: the identity row by row) |
-| `func_80071ED8` | parked | an object each frame: its run timed, flags, speed, place and matrix (24 off, 24 aligned, group D46) |
+| `func_80071ED8` | matches | an object each frame: its run timed, flags, speed, place and matrix (group D49: `m.t` pinned to `$s2`, the first sine negated in place, the second rotation's sine and cosine locals of their own) |
 | `func_800728E0` | matches | an object placed from its kind's tables |
 | `func_80072A3C` | matches | an object's run timed (group 4v: the time read as a struct's field) |
 | `func_80072D00` | matches | an object's four entries' flags cleared |
@@ -680,4 +680,30 @@ sines' and cosines' temporaries. Without the `OPAQUE` CSE folds `t`
 back into the frame address (150); with `pr` kept, 28-179; the first
 rotation's reads swapped too, 27; an `OPAQUE(mt)` at the call as well,
 21 aligned but 643 built; `KEEP_LIVE(t)` after the copy, 28.
+
+## Group D49
+
+`func_80071ED8` matches (24 aligned to 0), in three steps:
+
+- **`m.t` pinned to the original's `$s2`** (`register long *t asm("$18");`
+  in `MulRot48a`, its `OPAQUE` dropped): 24 to 13. `tools/regprio.py
+  --local` showed the rotations' block: `t` (6 refs over 31 insns) was
+  its busiest call-crossing local and took `$s0` first, the table
+  (`$s1`) and its + 2 (`$s2`) coming after it; the original's order
+  is the table's. No source shape gives the table a higher priority
+  (its reads wrapped in `do { } while (0)`s, to weight its references,
+  25-41; `mt` declared at the function's top, the same 24). The pin
+  also keeps the copy that CSE folded back into the frame address
+  without the `OPAQUE`.
+- **RotY48's sine stored, then negated in place** (`r->m[0][2] = sn; sn
+  = -sn; r->m[2][2] = cs; r->m[0][0] = cs; r->m[2][0] = sn;`): the
+  original's `negu $a3, $a3` after the first store. 13 aligned but no run
+  out of place left; the 24 orders of the four stores as they were
+  gave 6 at best, still with a `negu` into another register.
+- **The second rotation's sine and cosine block locals of their own**
+  (`int c2 = ...[1]; int s2 = ...[0];` in a block around `RotZ48`),
+  not the first rotation's `cs` and `sn` assigned again: 13 to 0. The
+  shared pseudos took each other's registers in both rotations (the
+  cosines `$a3` for the original's `$t0` and `$v1`). The sine read first,
+  or both passed to the call as they are, was 15-26.
 
