@@ -75,7 +75,7 @@ Found in this order; each is a build setting, not source:
 | `func_80011E44` | matches | (fourth pass) one `|=` of a conditional; the last stores' order |
 | `func_80012AF0` | matches | (group D1c) the scaled volume back in `vol`; the master volume read after right's first product |
 | `func_800131D0` | matches | (group D1c) as `func_80013108`; `FreeSlot`; `-fmove-all-movables` |
-| `func_800121F4` | parked | (fourth pass) the loop's pointers; registers |
+| `func_800121F4` | parked | (group D1d) the second free test's copy; registers |
 | `func_80012504` | parked | (fourth pass) needs split addresses; the volumes' order |
 
 None is asm only any more: 35 match, 8 are parked (group D1b).
@@ -419,6 +419,28 @@ Also tried in group D1c, no closer:
 - `func_800121F4` (119): the voice walked with a pointer stepped with
   `i` (`v->`, `v[-1].`) gives 198 instructions of the original's 196
   (208 now) but 132 aligned.
+
+## Group D1d: the voice search reshaped
+
+`func_800121F4` went from 119 aligned to 18 (196 instructions, 195
+built), in steps:
+
+| Change | Aligned |
+|---|---|
+| the voices walked with a pointer of their own (`v = &D_800C9F70[i]; for (; i < 24; i++, v++)`, `v->`, `v[-1].`) | 132 |
+| the same `v` after the loop for the stolen voice (`v = &D_800C9F70[best]`, the pair's second test `v[-1].unk0`) and for the voices taken (`v = &D_800C9F70[found]`): the original keeps it in `$s0` across the call | 99 |
+| `found = best;` once, after both stolen voices: the two `addu $t5, $s3` are reorg's, one filling the stereo test's delay slot from the target. With it in both blocks too (as before), CSE drops the second, `found` crosses the call and gets a saved register | 46 |
+| the flags read before the tests (`u16 f = v->unkA;`, `f2` the same): the original loads them before the branches | 24 |
+| the loop's index a variable of its own, `for (i = first; ...)` after `first = D_800C4748` (the original copies `$a0` to `$v1`) | 32, and the pre-loop part matches |
+| the second voice's index in a local (`int prev = best - 1;`, used for `VOICE(prev)` and the shift): `VOICE(best - 1)` folds to `best * 16 + (D - 16)` | 19 |
+| `v++, i++` | 18 |
+
+Left: the original copies the pair's second free test (`sltiu $v0`, then
+`addu $t0, $v0` in a delay slot, `$t0` tested for the second priority)
+and this build tests the `sltiu` register itself, one instruction short,
+which moves the loop's temporaries one register. `pri2 = 0;` after the
+`free` line (not at its declaration) gives the original's `$a0` reuse but
+11 more aligned; the `free2` type (`u8`, `s8`, `short`) changes nothing.
 
 ## What went wrong on the way
 
