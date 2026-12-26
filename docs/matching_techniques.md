@@ -4323,7 +4323,11 @@ order), and the original allocates `f << 8`, k, `f << 16` (v0, v1, a0),
 which is the order (2, 0, 1). The second byte in a block-local `u8 g`
 makes four quantities, and k's set two `do { } while (0)` deep (refs 3 + 1:
 8/6, between `f << 8`'s 2 and `f << 16`'s 1) puts k second. A plain k,
-or one loop deep, ranks last. The REG_EQUIV note on a variable set
+or one loop deep, ranks last. chunk_40's `BikeDraw` (4 aligned to matching) is the same: a
+load and a constant stored side by side, the load's value with the
+longer life, so the constant took `$v1`. The load two `do`s deep,
+together with the store before it (so its `lui` can still move above that
+store), puts it first. The REG_EQUIV note on a variable set
 once to a constant doesn't matter here. `update_equiv_regs` doubles its
 `REG_LIVE_LENGTH`, which is why `tools/regprio.py --local` prints k's
 live length twice the real one, but the source comments that "the
@@ -6770,7 +6774,11 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
 - **Call targets aren't compared.** `tools/try_func.py` compares
   instructions, not relocations: a `jal` to `__builtin_vec_new` where the
   original calls `__builtin_new` reports 0 differences, and `make` fails
-  on one byte. `cmp -l` of the two images gives the offset.
+  on one byte. `cmp -l` of the two images gives the offset. The same
+  goes for a ternary between two addresses written the wrong way round:
+  chunk_40's `BikeDraw` was parked with `m_304 ? &Anim::DrawKind1 :
+  &Anim::DrawKind1Lit` reversed, and only `tools/diff_func.py` on the
+  linked build showed the two `%lo`s swapped.
 - **`make` stays the judge.** An object compiled by hand, or by a
   permuter script, can differ from the build's in flags; `make` with both
   `OK` lines is the only proof.

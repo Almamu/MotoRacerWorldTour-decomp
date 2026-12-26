@@ -493,8 +493,6 @@ static inline Anim40 *Anims40(Anim40 (*a)[2], int s) {
     return a[s];
 }
 
-#ifdef NON_MATCHING
-// Registers only: D_800CC2A8's value and 0x9E swap $v1 and $a0 (4 off).
 /* A bike drawn: its animation through its pointer to member (twice with a
  * shadow), or its model alone. */
 void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int mode, int draw) {
@@ -502,7 +500,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
     Anim *a = &b->m_anim;
     int f, n, kind, lod;
 
-    gAnimDrawByKind[1] = p->m_304 ? &Anim::DrawKind1 : &Anim::DrawKind1Lit;
+    gAnimDrawByKind[1] = p->m_304 ? &Anim::DrawKind1Lit : &Anim::DrawKind1;
     f = b->m_08 & 7;
     n = b->m_0A;
     kind = Kind40(b);
@@ -563,9 +561,21 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
             if (draw) {
                 Spr40 *spr;
 
-                a->m_color = Colour40(p, b);
+                int v;
+
+                // A workaround: in two do { } while (0)s the clut's value weighs two loops
+                // deep (local alloc's priority 2 * 4 / 6, the 0x9E's 2 / 2), so it takes $v1
+                // before the 0x9E does, as the original's. Plain, the 0x9E takes $v1 and the
+                // value $a0. One do is not enough, and with the load alone inside, the clut's
+                // lui can't move above the colour's store.
+                do {
+                    do {
+                        a->m_color = Colour40(p, b);
+                        v = D_800CC2A8[0];
+                    } while (0);
+                } while (0);
                 D_800CBCA0 = 0x9E;
-                D_800CBCA4 = D_800CC2A8[0];
+                D_800CBCA4 = v;
                 spr = (Spr40 *)&D_800CBCA0;
                 if (p->m_304) {
                     D_800CBCB4 = BIKE40(b)->m_34;
@@ -623,9 +633,6 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim, int m
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_40", BikeDraw);
-#endif
 
 // A short vector widened, all three loads first
 static inline void SVecToVec40(Vector3 *d, short *s) {
