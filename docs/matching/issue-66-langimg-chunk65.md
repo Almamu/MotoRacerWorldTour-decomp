@@ -602,3 +602,9 @@ moves elsewhere (26). A pinned entry address alone changed nothing.
 
 So the original has `$a0` busy at the link's asm but free for `ca` and
 the GT4's `z * 4`. No C shape tried so far gives both.
+
+## Group X4: the workarounds removed, one at a time
+
+A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
+
+`RndDrawQuad`: still 17 aligned without three `do`s (the gouraud packet's `((u8 *)p)[3] = 0xC`, `p[2] = xy0` and `p[1] = ca | c24`) and without the third screen position's `$t6` pin (it takes `$t6` by itself). Its other twelve pins, six `OPAQUE`s and four `do`s are still needed (18 to 65 aligned without one).

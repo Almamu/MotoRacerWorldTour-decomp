@@ -198,9 +198,7 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
                             pk[6] = tp;
                             pk[7] = code;
                             pk[9] = uv2;
-                            do {
-                                pk[10] = code;
-                            } while (0);
+                            pk[10] = code;
                             pk[12] = uv3;
                             GTE_SWC2(12, 8, pk);
                             GTE_SWC2(13, 20, pk);

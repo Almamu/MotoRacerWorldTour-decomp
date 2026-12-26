@@ -776,9 +776,7 @@ void func_80036964(Shape18 *o) {
         o->m_D4.vx = 0;
         o->m_D4.vz = 0;
     }
-    do {
-        o->m_D4.vy -= 0x7F8;
-    } while (0);
+    o->m_D4.vy -= 0x7F8;
     Fall18(&o->m_E8, sp);
     {
         MATRIX n, m;

@@ -267,3 +267,9 @@ delay slot, with `&w` set before the `jal`; ours fills the slot with
 the original's `$v0` (a `do` around its `SetVec30`: 16); and in the
 tail the copy of `o + i * 4` into `$s7` is scheduled after the second
 store (each of the three stores in a `do`: 60 to 67).
+
+## Group X4: the workarounds removed, one at a time
+
+A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
+
+`func_8004D734`: 258 to 257 aligned (1054 to 1008 by position) without the `do` around `f = 0`. Its other three `do`s are still needed.

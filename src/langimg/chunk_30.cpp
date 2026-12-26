@@ -228,7 +228,7 @@ void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // Group X2: VecAddTo and VecDivTo called as void, three copies' sources passed through block-local
-// pointers, o declared CModuleMr3 *const (291 -> 258 aligned).
+// pointers, o declared CModuleMr3 *const (291 -> 258 aligned); `f = 0` in no do (group X4, 257).
 void func_8004D734(CModuleMr3 *const o, int i) {
     Body30 *m = 0;
     RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[o->m_470[i]]);
@@ -412,9 +412,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     c->m_104.vy += 0x1999;
                 }
             }
-            do {
-                f = 0;
-            } while (0);
+            f = 0;
             {
                 Vector3 *p110 = &c->m_110;
                 Vector3 prev = *p110;

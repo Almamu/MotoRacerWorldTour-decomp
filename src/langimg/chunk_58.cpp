@@ -773,8 +773,9 @@ static inline void Ident58(MATRIX *m) {
 #ifdef NON_MATCHING
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
- * two lines of text. Parked, 76 off (60 aligned) since group D19 (three register pins and the
- * text's x and y sums written screen first; 103 off, 84 aligned before). Earlier: 106 off (93 aligned), registers (each arm's
+ * two lines of text. Parked, 76 off (58 aligned) since group X4 (60 in group D19, with
+ * three register pins and the text's x and y sums written screen first; 103 off, 84 aligned
+ * before; group X4 dropped the points' scratchpad pointer's pin). Earlier: 106 off (93 aligned), registers (each arm's
  * depth its own variable, as the original's $v0 and $v1): in the faces' loop the
  * ordering table should take $s0 and its length $t7 (GCC gives the length
  * $s0 and the table $t2, and the scratchpad's base $t6 for $t0), and
@@ -807,9 +808,10 @@ extern "C" void func_800865B4(Mr3Pic *o) {
     GTE_SET_TRANS(tx, ty, 0);
     {
         SVECTOR *v = s->m_18;
-        // Workarounds (group D19): the scratchpad pointer and the count pinned to $t0 and $t4,
-        // the original's (with the faces' base below, 84 to 62 aligned; the base alone 65).
-        register u32 *d asm("$8") = (u32 *)0x1F800000;
+        // A workaround (group D19): the count pinned to $t4, the original's (with the faces' base
+        // below, 84 to 62 aligned; the base alone 65). The scratchpad pointer's pin to $t0 is no
+        // longer needed (60 to 58 aligned without it, group X4).
+        u32 *d = (u32 *)0x1F800000;
         register int n asm("$12") = s->m_04;
 
         do {

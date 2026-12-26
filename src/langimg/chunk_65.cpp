@@ -830,8 +830,9 @@ void RndProjectVertex(VtxP65 *v, Pt65 *p) {
 // entry computed before it, and the pointer the inline returns goes through OPAQUE so
 // that it is copied into $v0 before it is stepped, as the original's; that result is
 // pinned to $v0 too, which keeps the entry's address out of $v0 (the original's $v1).
-// With $s5 taken, the screen positions are pinned to the original's $s3, $s4, $t6 and
-// $t8, and the first packet pointer to $v0 (pins, workarounds). The texture words: d's
+// With $s5 taken, the screen positions are pinned to the original's $s3, $s4 and $t8
+// (the third takes its $t6 unpinned, group X4), and the first packet pointer to $v0 (pins,
+// workarounds). The texture words: d's
 // computed before c's, and c's FT4 store in no do-while (which weighed its refs double
 // and gave c the first register; d's is $t4, c's $t5 as the original's). The code's
 // shift and the FT4's colour read into locals first. Left: the entry's offset (z * 4) is
@@ -859,7 +860,7 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
     // The screen positions and the first packet pointer in the original's registers (pins)
     register int xy0 asm("$19");
     register int xy1 asm("$20");
-    register int xy2 asm("$14");
+    int xy2;
     register int xy3 asm("$24");
     int uv0, uv1, uv2, uv3;
     int code;
@@ -912,9 +913,7 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
     if (g_rnd65->m_gouraud) {
         p = (u_long *)g_rnd65->m_packet;
         code |= 0x3C;
-        do {
-            ((u8 *)p)[3] = 0xC;
-        } while (0);
+        ((u8 *)p)[3] = 0xC;
         {
             int ca = a->m_08;
             int cb = b->m_08;
@@ -922,9 +921,7 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
             int cd = d->m_08;
             int c24 = code << 24;
 
-            do {
-                p[2] = xy0;
-            } while (0);
+            p[2] = xy0;
             p[5] = xy1;
             p[8] = xy2;
             p[11] = xy3;
@@ -932,9 +929,7 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0, RenderVer
             p[6] = uv1;
             ((u16 *)p)[18] = uv2;
             ((u16 *)p)[24] = uv3;
-            do {
-                p[1] = ca | c24;
-            } while (0);
+            p[1] = ca | c24;
             p[4] = cb;
             p[7] = cd;
             p[10] = cc;

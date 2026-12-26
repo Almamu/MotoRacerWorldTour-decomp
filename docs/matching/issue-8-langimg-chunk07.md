@@ -749,3 +749,9 @@ spilled instead. Also tried, none better: the shift folded into the
 mark's loads, `gt` at function level, `y << 16` in a local, -32000 in a
 local, `nd` set after the camera's subtraction (194), and `z1` doubling as
 the `m_16` load's temporary, as the original's `$t1` suggests (187 to 191).
+
+## Group X4: the workarounds removed, one at a time
+
+A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
+
+`SkidMarksDrawSeen`: still 110 aligned, 190 to 170 by position, without the `do` around the FT4's `pk[10] = code`. Its other five `do`s and two pins are still needed.

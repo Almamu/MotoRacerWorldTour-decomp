@@ -514,11 +514,7 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac, V
     if (dir) {
         VecCopy(dir, &r1);
     }
-    do {
-        do {
-            VecMul(&r1, w);
-        } while (0);
-    } while (0);
+    VecMul(&r1, w);
     VecShr(&r1, 12);
     q = t->m_lists[sec].m_gates[pt].m_pos;
     VecCopyL(out, &t->m_lists[ns].m_gates[np].m_pos);

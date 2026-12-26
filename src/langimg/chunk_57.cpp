@@ -1041,9 +1041,7 @@ extern "C" void func_80084720(CModuleMr3 *g, View57 *v) {
                         x = x0 - (w >> 1);
                     }
                     p = (u32 *)gPacketNext;
-                    do {
-                        p[1] = col | 0x30000000;
-                    } while (0);
+                    p[1] = col | 0x30000000;
                     p[0] = 0x6000000;
                     p[3] = col;
                     p[5] = col;

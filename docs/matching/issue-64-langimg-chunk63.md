@@ -619,3 +619,9 @@ Reordered in source (the store after `sc`, `sh`/`i` before the store,
 variable for the whole function, alone or with the count read into a
 local pinned to `$a0` (with or without `OPAQUE`): 34-45; the count's pin
 alone 24, the shift through a pinned `OPAQUE` copy 24.
+
+## Group X4: the workarounds removed, one at a time
+
+A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
+
+`AnimDrawKind1`: still 10 aligned without the `do` around the second `fl >>= 7; Tab63(...)`. The other two are still needed.
