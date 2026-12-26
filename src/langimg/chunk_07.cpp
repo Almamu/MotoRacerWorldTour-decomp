@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/frustum.h"
 #include "langimg/race.h"
 #include "langimg/cobjet.h"
@@ -43,16 +44,17 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
     GTE_CTC2(0, 7)
 
 #ifdef NON_MATCHING
-/* Registers (98 aligned, 147 by position since group D19, the Z scale factors in
- * ParticlesDrawStreaks' shape and a pin; 104 and 153 before; 105 and 269, one instruction
- * long, before group 1z; 172 aligned before group 1x's greedy sweep). The
- * len's do-while holds the reads of cx, the OT and the prims with it (alone
- * it held back len's load, a nop more). The particles have the original's $fp, cz is spilled and len
- * and the OT have $t8/$t9 as there; left: q0 is spilled (the original's
- * $t3, with the corners of the second sprite stored through it), so the
- * counter n keeps $s2 where the original spills it, and the MULSHIFTs'
- * reloads take other registers (docs/matching/issue-8-langimg-chunk07.md,
- * group 1s). */
+/* Registers (89 aligned, 108 by position since group D70: q0 a register of its
+ * own, the saved registers in the original's order; 98 and 147 since group D19,
+ * the Z scale factors in ParticlesDrawStreaks' shape and a pin; 104 and 153
+ * before; 105 and 269, one instruction long, before group 1z; 172 aligned before
+ * group 1x's greedy sweep). The len's do-while holds the reads of cx, the OT and
+ * the prims with it (alone it held back len's load, a nop more). The particles
+ * have the original's $fp, cz is spilled and len and the OT have $t8/$t9 as
+ * there. Left: d in $a3 where the original has $a2, the spilled n's 0 stored
+ * before the loop's pointers are set up (n = 0 after the CTC2s puts it there but
+ * gives n $s3 before i), the camera's matrix address in $a1, and the MULSHIFTs'
+ * reloads (docs/matching/issue-8-langimg-chunk07.md, groups 1s and D70). */
 extern "C" u8 *D_800CC030[]; // the sprites: uv0 and clut, uv1 and tpage, uv2, uv3
 
 #define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
@@ -120,9 +122,12 @@ void ParticlesDraw(Particles *ps) {
     ot -= 50;
     GTE_CTC2(0, 5);
     GTE_CTC2(0, 6);
+    // Here rather than after the CTC2s: n's longer life puts it after i in global
+    // alloc's order, so i takes $s3 and the sprite's words $s5-$s7 as in the
+    // original (group D70).
+    n = 0;
     GTE_CTC2(0, 7);
     GTE_CTC2(0, 28);
-    n = 0;
     spr = D_800CC030;
     last = 0;
     for (; i != 0; i--, e++) {
@@ -137,6 +142,10 @@ void ParticlesDraw(Particles *ps) {
         p0 = p;
         q = p + 10;
         q0 = q;
+        // A workaround: the original keeps the copy in a register of its own
+        // ($t3, the second sprite's corners stored through it, q in $t4); CSE
+        // would fold it back into q (98 to 89 aligned, group D70).
+        OPAQUE(q0);
         {
             int ax = e->m_pos.vx - cx;
             int ay = e->m_pos.vy - cy;
@@ -159,18 +168,17 @@ void ParticlesDraw(Particles *ps) {
             do {
                 last = e->m_28;
             } while (0);
+            int m = d->m_04 << 21;
             uv0 = ((int *)s)[0];
             tp = ((int *)s)[1];
             uv2 = ((u16 *)s)[4];
             uv3 = ((u16 *)s)[5];
-            tp |= d->m_04 << 21;
+            tp |= m;
         }
+        p[0] = 0x9000000;
         p[3] = uv0;
         p[5] = tp;
-        p[0] = 0x9000000;
-        do {
-            p[7] = uv2;
-        } while (0);
+        p[7] = uv2;
         p[9] = uv3;
         if (dbl) {
             q[0] = 0x9000000;
@@ -207,8 +215,8 @@ void ParticlesDraw(Particles *ps) {
         age = e->m_alpha;
         if (age < d->m_mid) {
             c = MULSHIFT(e->m_a.m_step[0], age, e->m_a.m_shift[0]);
-            h = d->m_b[0] + MULSHIFT(e->m_b.m_step[0], age, e->m_b.m_shift[0]);
             w = scale * (d->m_a[0] + c) >> 15;
+            h = d->m_b[0] + MULSHIFT(e->m_b.m_step[0], age, e->m_b.m_shift[0]);
         } else {
             age -= d->m_mid;
             c = MULSHIFT(e->m_a.m_step[1], age, e->m_a.m_shift[1]);
@@ -239,10 +247,10 @@ void ParticlesDraw(Particles *ps) {
             p[8] = cc;
             p[6] = dd;
             if (dbl) {
-                q[4] = b;
-                q[8] = cc;
-                q[6] = dd;
-                q[2] = a;
+                q0[4] = b;
+                q0[8] = cc;
+                q0[6] = dd;
+                q0[2] = a;
             }
         }
         GTE_MFC2(z, 7);

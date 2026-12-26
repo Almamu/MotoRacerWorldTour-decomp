@@ -1038,3 +1038,47 @@ Matched, unparked and its `.s` deleted. It started with local alloc traced on D6
   first), and with the `KEEP_LIVE` after the `or` it is 12 (`dy`'s life
   is longer and its priority drops to 42000). `KEEP_LIVE(lo)` is still
   needed: without it, 4.
+
+## Group D70: `ParticlesDraw` (98 to 89 aligned, 147 to 108 by position)
+
+Read from `tools/regprio.py` and the `.greg` dump (`--keep`). The
+original's saved registers are `e` `$s2`, `i` `$s3`, `uv3`/`uv2`/`uv0`
+`$s5`/`$s6`/`$s7`, with `$s1` and `$s4` reload's spill registers. The
+`.greg`'s "Spilling reg" lines show reload takes `$t7`, `$s1` and one
+more saved register and evicts what global alloc had put there (`lim`,
+`last`, `n`): the `$s4` that the original's `n = 0` shows (`addu $s4,
+$zero, $zero` for the `CTC2`s) is where global alloc put `n` before
+reload spilled it. So global alloc's order has to be `last`, `e`, `i`,
+`n`, `uv3`, `uv2`, `uv0`:
+- the `do { } while (0)` around `p[7] = uv2` (group D43) weights
+  `uv2`'s references and puts it before `i`; without it the sprite's
+  words come in the original's order but `n` (784) is before `i` (778)
+  and takes `$s3`;
+- `n = 0;` between `GTE_CTC2(0, 6)` and `GTE_CTC2(0, 7)` makes `n`'s
+  life two insns longer (153 to 155, priority 774): `i` then takes `$s3`
+  and every saved register is the original's. After the `CTC2`s it is
+  `$s3` again (103); earlier spots (before `cam`, `k`, ...) move the
+  prologue (128-142). `i = 100` moved instead: 89-113, nothing better.
+
+With the saved registers right the loop's temporaries still differed.
+The original keeps the second sprite's copy `q0` in a register of its own
+(`addiu $t4, $t1, 0x28`, `addu $t3, $t4, $zero`) and stores the
+second sprite's corners through it (`$t3`), its first five words and the
+next packet's `p = q + 10` through `q` (`$t4`). In the C, `q0 = q` was
+folded back into `q` by CSE whatever it was used for; `OPAQUE(q0)` after
+the copy, with the corners stored through `q0`, gives `q0` `$t3`, `q`
+`$t4` and `scale` `$t2` as the original. It takes the first ramp's arm
+written in the second's order too (`w`, then `h`, as the original
+computes it: `c`'s `MULSHIFT`, `w`'s product issued, then `h`'s): 90
+aligned with the three, 130 with the corners still through `q`, 150 for
+the arm alone. Then `p[0] = 0x9000000` first among the sprite's stores and
+`d->m_04 << 21` read into a local before the sprite's words (`int m =
+d->m_04 << 21;` ... `tp |= m;`): the original's `lb`, `nop`, `sll` at the
+top, and the build is the original's 313 instructions (89 aligned, 108
+by position).
+
+Left: `d` in `$a3` (the original's `$a2`), the spilled `n`'s `sw $zero`
+before the loop's pointers where the original stores it after them
+(`n = 0` after the `CTC2`s puts the store there, but loses `i`'s `$s3`),
+the camera's matrix address in `$a1` (`$v0`), the prologue's
+`gOtBuffer`/`m_F8` load order, and the `MULSHIFT`s' reload registers.
