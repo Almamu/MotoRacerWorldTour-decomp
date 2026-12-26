@@ -440,3 +440,25 @@ the other way round. The extra `lhu $s0, 0x14E` is PRE too: expression
 - The inner `m_14E` through a `volatile short *`: no PRE, but a `lhu`
   and its `sll`/`sra` (volatile, combine leaves them) where the original
   has `lh`: 117; `w`'s too: 130 to 170.
+
+## Group D66 (tries, nothing kept)
+
+`MotoSuspensionPitch` (107 aligned, unchanged). #1100's form (the
+values read from the loaded value written before its copy is made):
+
+- The original's first load of `b->m_motor` (`$t2`) serves `m_14C`, the
+  setups' `m_170` and base in both springs, the torque's `m_14E` and the
+  whole front spring; its copy (`$t5`, made in the clamp test's delay
+  slot) serves the mass, `w`'s `m_14E`, the back spring's
+  `m_E4`/`m_EC`/`m_A8`/`m_16C` and the inner `MULSHIFT`'s `m_14E`.
+- `Motor *m0 = b->m_motor;` with `d` computed from `m0->m_14C` and then
+  `m = m0;` (or `d` from `b->m_motor->m_14C` and then `m =
+  b->m_motor;`), after `d`, after `c` or after the next-state test: the
+  copy is then made where the original's is and the mass and `w` read it
+  (`$t3` here), but `b` moves to `$t2`, the load to `$t9` and the rest of
+  the function a register: 150 to 167. With `d` split through `c`, `x`,
+  `g` or `d` itself (D58's two-load form): 150 to 153.
+- On top of that, the back spring's setups through `b->m_motor` and the
+  front spring through `b->m_motor` (or a block-local `Motor *n`): 150,
+  the front spring then reads a third register (`$t1`), not the first
+  load's.
