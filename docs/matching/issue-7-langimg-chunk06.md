@@ -49,7 +49,7 @@ strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 | `FrustumCullEnd`, `FrustumSphereVisible`, `FrustumSpheresVisible` | match | visibility of spheres in the light matrix's frame |
 | `FrustumScanGround` | matches | the racer's outline as six triangles, scaled, passed on; a wait of 18 first |
 | `FrustumScanTriangles` | matches | the racer's ground triangles walked, each half handed to `FrustumScanSpan`: with an empty `asm` using `z2` (group 1n) |
-| `FrustumScanSpan` | parked | a triangle half's rows walked through a run-length table: the frame right now, 59 off and 4 opcode runs out of place (wave 8) |
+| `FrustumScanSpan` | matches (group D24c) | a triangle half's rows walked through a run-length table |
 | `FrustumStaticFini`, `FrustumStaticInit` | match | the static racer's last and first user |
 | `ParticlesReset` | matches | the particles reset |
 | `ParticlesEmit` | parked | particles of a kind along a segment: hoisting and spills (253 off) |
@@ -447,3 +447,38 @@ the order right and the registers of `m_z`'s load and the two `t`s
 swapped (`$a1`/`$v1`). Pins (the row in `$a1`, each `t` in `$a1`, `m_z`
 read into a local in `$v1`), every subset: 21 to 46 aligned; a pinned
 `m_z` is loaded twice.
+
+## Group D24c: `FrustumScanSpan` matches (21 aligned to 0)
+
+From group D20's lead (the row before the columns' divisions), step by
+step (aligned counts with `tools/try_func.py --aligned`):
+
+- The row computed into `n` (set later to the count) rather than a
+  variable of its own: the quotients' temporaries then get `$v0` (a row
+  variable of its own outranked them, with or without its `do`): 24 to
+  18. `rp` as the integer sum with the index first, `(Row06 **)(n * 4 +
+  r->m_1C)`: the original's `addu` order, 17.
+- The row in `rp` itself instead of `n` (`rp = (Row06 **)(s->m_z /
+  4096);`, the sum through `(int)rp`) and the second `t` pinned to the
+  original's `$a1`: 11. `rp` then has the original's `$a1`; in `n` it
+  had `n`'s `$t2`.
+- `skip = x0` as `skip`'s initializer, first in the block: the copy is
+  then scheduled first, as the original's (10, no opcode out of place);
+  `seen` declared before `left` (their zeroes' order): 8.
+- The first `t` pinned to `$a1` too: `s->m_z`'s load takes `$v1`, as the
+  original's (as a pseudo, `t` outranked it for `$v1`). But `x0 = t` is
+  then a copy from `$a1`, `skip = x0` inherits the preference (`-dg`:
+  `;; 134 preferences: 5`), and `run`, allocated before `skip`, avoids
+  the register `skip` prefers: `run`, `p` and `skip` rotated (35).
+  `run` pinned to `$a1` puts them back (2); its one death into a
+  temporary (`off = run - skip - 1`, local alloc suggesting the dying
+  hard register to the output) needed the difference pinned to the
+  original's `$v1` (`register int d asm("$3") = run - skip; off = d -
+  1;`): a match.
+
+Each change is needed (removing any one: 1 to 276 aligned). Not it:
+pinning `s->m_z` to `$v1` (with or without `OPAQUE`: the first test then
+tests the copy, 22-45), the row pinned (17-53), the columns' divisions
+in `do`s (33), `skip` or `p` pinned instead of `run` (11-29), `rp` pinned
+(33-71), a shared `t` (no change).
+

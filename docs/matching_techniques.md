@@ -6687,6 +6687,30 @@ two (or two merged into one).
   operands (and the GTE results the macro reads out) in the original's
   registers, written in the original's order, the function matched
   (group D24).
+- **A pin's register passed on through copies: pin the one that lost
+  it.** Global alloc gives a pseudo copied from a pseudo that dies there
+  the source's register preferences (global.c's copy preferences), and a
+  pseudo avoids, where it can, every register a conflicting
+  lower-priority pseudo prefers (`regs_someone_prefers`). A pin's copy
+  can so move registers far from the pin: in chunk_06's
+  `FrustumScanSpan`, `t` pinned to `$a1` (`x0 = t` is then a copy from
+  `$a1`) made `skip = x0` prefer `$a1`, and the walk's `run`, higher
+  priority, left `$a1` to it: `run`, `p` and `skip` rotated through
+  `$a1`-`$a3`. `-dg`'s `;; N preferences:` lines show it. Pinning `run`
+  to `$a1` as well put the three back; the one place where `run` dies
+  into a temporary then needed that temporary pinned too (local alloc
+  suggests a dying hard register to the insn's output), `register int d
+  asm("$3") = run - skip;` (group D24c, 21 aligned to a match).
+- **A value of its own kept in a variable set later: its priority.**
+  The same function computes the row (`s->m_z / 4096`) before the
+  columns' quotients; as a variable of its own (or in a `do { } while
+  (0)`, which keeps the copy before the test) it outranks the quotients'
+  temporaries and takes their `$v0`. Computed into `rp`, the pointer it
+  indexes (`rp = (Row06 **)(s->m_z / 4096); ... rp = (Row06 **)((int)rp *
+  4 + r->m_1C);`), it shares `rp`'s lower priority and gets the original's
+  `$a1` once the temporaries have `$v0` (group D24c). Into `n`, set later
+  to the count, it took `n`'s `$t2`. The integer sum with the index first
+  also gives the original's `addu` operand order.
 - **A pin that changes the frame.** Pinning a value to a saved register
   (`register MATRIX *pr asm("$19")`) in chunk_48's `func_80071ED8`, whose
   differences were only which saved register held which address, took it

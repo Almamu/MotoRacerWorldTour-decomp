@@ -516,15 +516,9 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb, int 
     return ret;
 }
 
-#ifdef NON_MATCHING
-/* 284 of 359 instructions differ, 21 aligned (59 off, 45 aligned before group 1x's greedy sweep), the frame and shape right but for the
- * walk's start (docs/matching/issue-7-langimg-chunk06.md). The walk's
- * cell index is its own int after the cursor (so r->m_30, the second
- * half-slope and the width take 0x34 to 0x3C), the columns are divided in
- * place and the row inside the index. Left: the original copies the first
- * column into the walk's count before its start (`addu $a3, $a2`), and
- * computes the row first, into $a1; registers follow from there. The walk
- * is written with gotos in the original's block order. */
+/* The walk is written with gotos in the original's block order; the
+ * walk's cell index is its own int after the cursor (so r->m_30, the
+ * second half-slope and the width take 0x34 to 0x3C). */
 /* A triangle half's rows walked (FrustumScanTriangles): each row's span of
  * columns, xa to xb widened by half a slope each way and clipped to the
  * frustum's width, looked up in the row's run-length table (runs of cells,
@@ -598,7 +592,9 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
                 int x1;
 
                 if (ha != 0) {
-                    int t = xa - ha;
+                    // Each t pinned to the original's $a1: as pseudos they outrank s->m_z
+                    // (loaded for the test above, kept for the row) for $v1
+                    register int t asm("$5") = xa - ha;
 
                     if (t < xa) {
                         x0 = t;
@@ -610,7 +606,7 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
                     }
                     x1 = xb;
                     if (hb != 0) {
-                        int t = xb - hb;
+                        register int t asm("$5") = xb - hb;
 
                         if (xb < t) {
                             x1 = t;
@@ -625,26 +621,36 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
                         if (x1 >= w) {
                             x1 = w;
                         }
+                        // The row first, as the original, and in rp itself: a pseudo of
+                        // its own outranks the columns' quotients' temporaries (and takes
+                        // $v0); in rp it gets the original's $a1 after them, and the index
+                        // is added first (addu $a1, $v0, $v1)
+                        rp = (Row06 **)(s->m_z / 4096);
                         x0 /= 4096;
                         x1 /= 4096;
-                        rp = &((Row06 **)r->m_1C)[s->m_z / 4096];
+                        rp = (Row06 **)((int)rp * 4 + r->m_1C);
                         n = x1 - x0;
                         if (*rp != 0) {
-                            int skip;
+                            // skip set first (sched keeps the copy above the constants, as
+                            // the original), seen before left (their order there too)
+                            int skip = x0;
                             int filled = 0;
                             int off = -0x100;
-                            int left = 0;
                             int seen = 0;
+                            int left = 0;
                             int i = 1;
                             int nr;
                             int *pidx = &idx;
                             s8 *p;
-                            int run;
+                            // run pinned to $a1: skip inherits x0's preference for $a1 (x0 is
+                            // copied from the pinned t), and global alloc keeps it from run,
+                            // which then takes $a2 (the original's p) and rotates the walk's
+                            // registers
+                            register int run asm("$5");
                             int start;
                             int k;
                             u8 nx;
 
-                            skip = x0;
                             start = skip;
                             c.m_n = (*rp)->m_n;
                             c.m_base = (*rp)->m_base;
@@ -708,7 +714,13 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
                         hit:
                             p--;
                             i--;
-                            off = run - skip - 1;
+                            {
+                                // $v1 for the difference: with run a hard register dying
+                                // here, local alloc would put it in $a1
+                                register int d asm("$3") = run - skip;
+
+                                off = d - 1;
+                            }
                             left = off;
                             *pidx = c.m_base + filled + skip;
                             goto done;
@@ -839,9 +851,6 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb, Span06 *s) 
     *pxb = xb;
     c.m_runs = 0;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_06", FrustumScanSpan);
-#endif
 
 /* The static frustum's last user gone: destroyed. */
 void FrustumStaticFini(void) {
