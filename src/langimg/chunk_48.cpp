@@ -549,6 +549,29 @@ static inline void MulRot48(MATRIX *o, MATRIX *r, MATRIX *m) {
     *o = *m;
 }
 
+// The same, giving m's translation a register of its own after the rotation and returning it, for
+// func_80071ED8's second product (group D46). A workaround: OPAQUE keeps the copy, which CSE
+// otherwise folds back into the frame address.
+static inline long *MulRot48a(MATRIX *o, MATRIX *r, MATRIX *m) {
+    long *t;
+
+    MatMul(o, r, m);
+    VecRotateGte((Vector3 *)r->t, (Vector3 *)m->t);
+    t = m->t;
+    OPAQUE(t);
+    VecAdd((Vector3 *)t, (Vector3 *)o->t);
+    *o = *m;
+    return t;
+}
+
+// The same through m's translation given as mt
+static inline void MulRot48m(MATRIX *o, MATRIX *r, MATRIX *m, long *mt) {
+    MatMul(o, r, m);
+    VecRotateGte((Vector3 *)r->t, (Vector3 *)mt);
+    VecAdd((Vector3 *)mt, (Vector3 *)o->t);
+    *o = *m;
+}
+
 static inline void SetT48(MATRIX *m, Vector3 *v) {
     int x = v->vx;
     int y = v->vy;
@@ -578,9 +601,9 @@ static inline int WrapLo48(int d, int len, int half) {
  * track (a second point ahead when it's turning, the position eased between them) and its
  * matrix built from the direction, tilted by the turn. */
 #ifdef NON_MATCHING
-// Registers only, in the rotations (29 off, 26 aligned): the original keeps m.t in a saved
-// register and computes r.t at each use, ours the other way round, and the saved registers
-// follow. &r through a local passed to both products (&m computed at each call, as the
+// Registers only, in the rotations (24 aligned since group D46: m.t in a saved register and r.t
+// computed at each use, as the original; left the table, its + 2 and m.t in $s1/$s2/$s0 for the
+// original's $s0/$s1/$s2, and the sines' and cosines' temporaries). &r through a local passed to both products (&m computed at each call, as the
 // original) took it from 77; the next point read in a variable of its own, from 90.
 void func_80071ED8(Obj48 *o, Group48 *g, int c) {
     Track *tr = (Track *)c;
@@ -814,14 +837,18 @@ void func_80071ED8(Obj48 *o, Group48 *g, int c) {
         if (b) {
             int cs = gSinCosTable[b & 0xFFF][1];
             int sn = gSinCosTable[b & 0xFFF][0];
-            MATRIX *pr = &r;
+            long *mt;
 
+            // &r passed to each product, so each inline's r->t is its own expression and computed
+            // at each rotation, as the original (one pr for both: GCSE kept r.t in a saved
+            // register, one too many for m.t's); m.t in a register from the first VecAdd on, as
+            // the original's $s2 (group D46, 26 to 24 aligned with cs read first below)
             RotY48(&r, sn, cs);
-            MulRot48(&o->m_14, pr, &m);
-            sn = gSinCosTable[a & 0xFFF][0];
+            mt = MulRot48a(&o->m_14, &r, &m);
             cs = gSinCosTable[a & 0xFFF][1];
+            sn = gSinCosTable[a & 0xFFF][0];
             RotZ48(&r, sn, cs);
-            MulRot48(&o->m_14, pr, &m);
+            MulRot48m(&o->m_14, &r, &m, mt);
         }
     }
 }
