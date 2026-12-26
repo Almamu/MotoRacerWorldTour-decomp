@@ -930,7 +930,8 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o);
 // 0x100 and 0x104), and both products through MulR43, so &r, &t, &q, &s, &f there are passed
 // fresh and 0x1000 gets $fp. Left: &r, &t, &s and &q are still hoisted for the MatRotationSV_44s
 // and the VecAdds (through RotSV43-style inlines too they're fresh, but the registers move,
-// 133-157), and ft is no longer hoisted (the original's 0xF8).
+// 133-157), and ft is no longer hoisted (the original's 0xF8). Then 101 -> 90 aligned (466
+// built, the original's length): the ground test as m_64.vy > m_324, so vy is loaded first.
 
 // A product and its translation's rotation, as an inline: the matrices' addresses passed in are
 // substituted at each use, so each call gets them fresh (the original's), not one pseudo per
@@ -985,7 +986,8 @@ void func_80068B60(Model43 *m, Grid43 *g, Own43 *o) {
         } else if (!m->m_3FC) {
             int was = m->m_158;
 
-            if (!(m->m_324 < m->m_64.vy) || ((m->m_494 & 0x80) && was)) {
+            // vy on the left: the original loads it first
+            if (!(m->m_64.vy > m->m_324) || ((m->m_494 & 0x80) && was)) {
                 m->m_158 = 3;
             } else {
                 m->m_158 = 0;

@@ -404,3 +404,17 @@ after the eight pointer pseudos, so its priority is below theirs (ours is
 3390, above them, at 25 references over 295 insns). `ut` and `uw`
 computed later (before the second loop, or after the first's setup):
 319-339.
+
+## Group D59: `PoseBlend4` (271 aligned, no change kept)
+
+Pins of the original's registers, each combination of `t` (`$t6`,
+through a pinned copy of the parameter), `w` (`$fp`), the index `i`
+(`$t7`) and `0x1000 - t` (`$t8`), on the parked C and on D34's shape
+(the third and fourth sources' `sc = pc++; ic++;`, 282): `i` alone is
+269 (270 on D34's), every other combination 272-326. Pinning `w` to
+`$fp` is unsafe: global alloc still gives `$fp` to `n` before the loop
+(it doesn't see the hard register's whole life), so it isn't a lever.
+`regprio.py`: `t` (30 references over 598 insns) is still allocated
+after the index and every first-loop pointer; the original needs it
+ahead of the index and `0x1000 - t` behind the eight second-loop
+pointers.
