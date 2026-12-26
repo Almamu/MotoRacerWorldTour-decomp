@@ -1275,6 +1275,16 @@ hazard`). Group 3u's readings:
   elsewhere, or set it twice (`OPAQUE` twice on a copy). chunk_70's
   `CardDrawGauge` (group D35c): the method pinned to `$v0` put its load
   above the adjustment, and the display, live over both, took `$t0`.
+  A load the original leaves far above its use, next to the loads before
+  it, where ours sits right above its use, points at a variable set
+  twice. Look for one of the function's later values in the same
+  register: chunk_58's `func_800865B4` (group D45, 31 to 18 aligned with
+  the stores below) reads `m_06` into `$t3`, which the points' loop's
+  `mfc2 $26` later sets, and `m_04` into the other `mfc2`'s `$a3`: read
+  into those loop variables (`int mx = o->m_04; int ox = sx * mx;`,
+  `mx`/`my` no longer declared in the loop), the loads aren't raised and
+  stay with the first ones, and the mesh, the products and the loop take
+  the original's registers.
 - A store whose index's `sll` the original puts above it, at a join of
   two arms: write the values in the arms and the stores after the join,
   and pin the index to a register with other sets (`register int off
