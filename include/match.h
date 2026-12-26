@@ -42,4 +42,14 @@
  * func_80068900: the lane index and its scaled copy). */
 #define KEEP_LIVE(x) __asm__ volatile("" : : "r"(x))
 
+/* KEEP_LIVE with a "g" operand: x stays live up to here, but reload may hand
+ * the asm x's memory slot or, for a pseudo with a constant equivalence (a
+ * pointer set once to a symbol), the symbol itself, so unlike KEEP_LIVE it
+ * never loads anything into a register for it: no instruction at all. The
+ * value still counts as used, so loop.c builds its givs from it and it stays
+ * a spilled pseudo that reload rematerialises where the original does
+ * (chunk_31's func_8004F908: the probe tables' pointers, kept live past both
+ * loops). */
+#define KEEP_LIVE_G(x) __asm__ volatile("" : : "g"(x))
+
 #endif

@@ -78,7 +78,7 @@ globals.
 | `func_8004F76C` | matches | the matrices of two entries |
 | `func_8004F828` | matches | a value set, plus 0x40 |
 | `func_8004F83C` | matches | a position moved, and pushed back along the normal when it hit |
-| `func_8004F908` | parked (wave 4) | v kept on the floor by five probes: registers and order (about 37 off) |
+| `func_8004F908` | matched (group D60) | v kept on the floor by five probes |
 | `func_8004FE38`, `MatRotationSV_31` | match | wrappers |
 | `func_8004FE88` | matches (group 3m) | the race's reset |
 | `func_8004FFAC`, `func_8004FFC8` | match | `qsort` comparators, without the low 3 bits |
@@ -528,3 +528,30 @@ after the `VecSubTo31` call) with `pz` kept live after the second loop:
   (before the loop or in a block at the call: 4 to 19), and 150 random
   near orders of the body (ord.py, `K=3`, `const` read): 4 at best, none
   with `lw $a2` after `lb ox`.
+
+## Group D60
+
+`func_8004F908` matched (4 aligned to 0). From D58's form (`oz` from the
+`const` alias in the second loop, `pz` kept live by the `"g"` asm, now
+`KEEP_LIVE_G` in `match.h`):
+
+- **The `+3` giv's base.** `D_800C66EE_c`'s symbol is `"*D_800C66EE"`
+  (the asm name), `pz`'s `"D_800C66EE"`: two constants to CSE. A second
+  pointer set from the alias before the loop (`qz = (signed char
+  *)D_800C66EE_c;`) and kept live after it (`KEEP_LIVE_G(qz)`) is one
+  CSE substitutes for the loop's address pseudo, so the giv starts from
+  it, a spilled pseudo with a constant equivalence that reload loads
+  through `$t6` after `&t`'s spill store, as the original (4 to 1). Set
+  from the plain name, or not kept live, nothing changes (4).
+- **`lw $a2` and `lb ox`.** In sched2 the arguments' reloads, `lb ox`,
+  `found = 1` and its spill store are all priority 1 and taken by luid,
+  and the spill store has to follow `lb ox` (a byte read through a
+  pointer may alias the slot). `ox` read through `D_800C66EC_c` too (an
+  unchanging read) lifts that, and with a `qx` and `px` kept live the same
+  way (the first loop's and the second's `+3` givs as the original's) the
+  body is the original's (1 to 0). Each of the four `KEEP_LIVE_G`s is
+  needed: without `pz` 4, `px` 2, `qz` 3, `qx` 3 aligned.
+- Not kept: `found = 1;` after the `VecLength64` call (50), the empty
+  asms `"+g"`/`"+r"` on `found`, `ox` or `oz` and an empty volatile asm at
+  each place of the body (`ins.py`, 1 at best), 300 random near orders of
+  the body with the `oz` alias alone (1 at best).

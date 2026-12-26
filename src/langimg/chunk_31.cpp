@@ -5,6 +5,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
+#include "match.h"
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
 
@@ -370,6 +371,9 @@ extern signed char D_800C66EC[], D_800C66ED, D_800C66EE[];
 // The race kinds' flags, by track: const (its reads are unchanging, so sched2 may move them
 // over stores), small so its address is one la
 extern const signed char D_800C66FC_s[4] asm("D_800C66FC");
+// The x and z offsets again, const (their reads unchanging), for the second loop
+extern const signed char D_800C66EC_c[] asm("D_800C66EC");
+extern const signed char D_800C66EE_c[] asm("D_800C66EE");
 extern int gGameTrack;
 int CollPosMove(Wk31 *w, Vector3 *v);
 int CollFaceHeight(char *g, Vector3 *v, int a);
@@ -385,21 +389,21 @@ static inline void WkCopy31(Wk31 *d, Wk31 *s) {
     VecCopyL31(&d->m_14, &s->m_14);
 }
 
-#ifdef NON_MATCHING
 /* v kept on the floor: five probes around it walked to their cells; bit 0 when the centre one
  * is under the floor (v raised to it), bit 1 when a side one hit a wall (v moved to the nearest,
- * n its plane). 4 instructions off (aligned), the order at the top of the second loop's body:
- * the original sets &d's argument register after oz's byte load, and found's spill store after
- * c's reload; sched1 puts both argument moves and found = 1 first (priority 1, lowest in the
- * block). What got it there: the race kind's flag read from a const array (an unchanging read,
- * which sched2 lifts over the spill stores; 11 to 8), VecSubTo declared void (its v0 set no
- * longer blocks d.vz's register; 8 to 4), no do { } while (0) left (#920's sweep), the two
- * offsets read first, D_800C66ED and the flags declared small (their addresses whole in one
+ * n its plane). What makes it match: the race kind's flag read from a const array (an unchanging
+ * read, which sched2 lifts over the spill stores), VecSubTo declared void (its v0 set no longer
+ * blocks d.vz's register), D_800C66ED and the flags declared small (their addresses whole in one
  * register), the walkers' array a class with its constructor and destructor (the loops are
  * GCC's), the copies field by field (a block move takes $t7-$t9 as spill registers, the original
  * reloads everything through $t6), the constant 1 tested (a pseudo that reload rematerialises),
  * separate counters for the loops, min and found declared in the second's block, the tables
- * through three pointers. */
+ * through pointers. The second loop reads the x and z offsets from const aliases of the tables
+ * (unchanging reads: sched2 may move the byte loads over d's and found's stores, which a read
+ * through a pointer conflicts with) and its own pointers to them, set from the same aliases (the
+ * same symbol name, so CSE gives the loop's givs the pointers as their base) and, like the first
+ * loop's px and pz, kept live past it by KEEP_LIVE_G: spilled pseudos set to a symbol, which
+ * reload rematerialises through $t6 for the givs as the original does. */
 int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     int hit[5];
     P31 pos[5];
@@ -451,14 +455,18 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     if (on) {
         u32 min;
         int found;
+        signed char *qz;
+        signed char *qx;
 
+        qz = (signed char *)D_800C66EE_c;
+        qx = (signed char *)D_800C66EC_c;
         min = -1;
         found = 0;
         for (j = 1; j < 5; j++) {
             if (hit[j]) {
                 u32 l;
-                signed char ox = px[j * 3];
-                signed char oz = pz[j * 3];
+                signed char ox = D_800C66EC_c[j * 3];
+                signed char oz = D_800C66EE_c[j * 3];
 
                 found = 1;
                 d.vx = w[j].m_08.vx - (ox << 8);
@@ -475,6 +483,11 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
                 }
             }
         }
+        // The four table pointers live up to here, without a load (see above)
+        KEEP_LIVE_G(pz);
+        KEEP_LIVE_G(qz);
+        KEEP_LIVE_G(qx);
+        KEEP_LIVE_G(px);
         if (found) {
             r |= 2;
             v->vx = best.vx;
@@ -483,9 +496,6 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_8004F908);
-#endif
 
 void func_8004FE38(void *a, u8 *b, int c) {
     func_8004F83C(a, (Vector3 *)(b + 0xF8), c);

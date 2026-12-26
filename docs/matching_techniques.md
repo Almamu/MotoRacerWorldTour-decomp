@@ -3059,8 +3059,20 @@ accepts the symbol itself: no instruction, and the pointer still counts
 as used after the loop, so loop.c makes a giv of its own for the first
 loop (from the spilled pointer, as the original) instead of
 strength-reducing the pointer itself from a hoisted copy (8 to 4
-aligned, 53 to 6 off by position, group D58). Not in `match.h`: it
-didn't beat the function's committed form.
+aligned, 53 to 6 off by position, group D58). It is `KEEP_LIVE_G` in
+`match.h`. The function matched (group D60) with the second loop reading
+both offsets from `const` aliases of the tables (`extern const signed
+char D_800C66EC_c[] asm("D_800C66EC");`, unchanging reads that sched2
+moves over the stores) and with pointers of its own to them set from the
+same aliases before the loop (`qz = (signed char *)D_800C66EE_c;`), all
+four pointers under `KEEP_LIVE_G` after it. The asm alias's symbol is
+`"*D_800C66EE"`, not `"D_800C66EE"`, so a pointer set from the plain
+name is a different constant to CSE; set from the alias, CSE gives the
+loop's giv the pointer as its base, a spilled pseudo that reload loads
+through `$t6` as the original does, where it was a block-local pseudo
+in `$v0`. With `ox` also read through its alias (`lb ox` no longer
+conflicts with `found`'s spill store in sched2) the body's order is the
+original's (1 to 0 aligned).
 
 **A sum's last steps in a variable set twice.** For a depth index built
 as `z + a + b + c - d` then masked, where the original keeps the first
@@ -8275,6 +8287,7 @@ two (or two merged into one).
 | `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `FontTextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. chunk_43's `func_800678C8` (group D20d): a global pseudo that prefers `$a0` (it is shifted from a byte loaded into `$a0`) takes `$a0` where the original's takes `$v1`; `CLOBBER_REG("$4")` while it is live makes `$a0` conflict with it, and it takes `$v1`. chunk_34's `func_800557C4` (group D34b): the race pointer, kept from `$a0` the same way, takes the original's `$t0` ("A global pseudo kept off a register"). |
 | `KEEP_LIVE(x)` | An empty volatile `asm` that reads `x`: no instruction, `x` stays live up to it. | chunk_43's `func_80068900` (group D28): the lane index read again after its `<< 2`, so local alloc doesn't tie the two (Register allocation, "A local tied to what it's computed into"). |
+| `KEEP_LIVE_G(x)` | `KEEP_LIVE` with a `"g"` operand: reload may give the asm `x`'s stack slot, or for a pseudo set once to a symbol the symbol itself, so it never loads `x` for it: no instruction where `KEEP_LIVE` costs a `lui`/`addiu`. | chunk_31's `func_8004F908` (group D60): the four table pointers kept live past the second loop, so loop.c builds both loops' givs from them and reload rematerialises them through `$t6` ("Keeping a constant pointer live without a load"). |
 
 ### The GTE and other inline assembly
 
