@@ -755,3 +755,23 @@ init came first. Not moved by: the three loads before the loop in any
 order, an `m_E0` pointer taken at the loop's top or before the `m_C0`
 store (CSE folds it back into the load), `m_C0` through a pointer, the
 `|=` or `&=` written out, or the arms as a `switch` (10-20).
+
+## Group D20f
+
+`func_8009A0B0` matches (2 aligned before). The last difference was the
+order of the givs' inits before the loop (`-dL`: `giv at 252 reduced`
+before `giv at 224`): strength_reduce emits them in its giv list's order,
+the body's last giv first, and each address's givs are combined into its
+latest replaceable one. The `m_E0` load (insn 252) came after the `m_C0`
+store's address (224), and the third arm's `s->m_C0[i]` reused the first
+arm's register (a non-replaceable giv), so the `m_E0` init went first and
+sched1 put the `col` load between them. A dead copy of the `m_C0` address
+in the first arm, `dead = (int)&c0[i];` through a `c0 = s->m_C0` set
+before the loop (so GCSE leaves it, and both givs add `c0`), kept by a
+`found += dead;` after the loop and deleted by flow, is now the latest
+`m_C0` giv but still before the `m_B0` and `sel` givs' last uses: the
+`m_C0` init goes before `m_E0`'s, the steps' order unchanged. The pad
+re-tuned to eight `found++;` (7 to 9 match). In the third arm instead
+(`c0[i]->m_04 &= ~2`) it was 4: `$s7`'s init and step went before `$s5`'s.
+The second arm's spot (before `s->m_B0[i]->m_08 = s->m_EC`) also matches.
+

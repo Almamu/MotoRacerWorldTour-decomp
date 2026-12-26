@@ -2573,6 +2573,26 @@ literal, the indexed adds also keep the pointer as their first operand
 (`addu $v1, $t6, $v1`); from the literal they swap. **Case:** chunk_63's
 `AnimDrawKind1` (Group 4ah).
 
+**The order of the reduced givs' inits: the latest giv in the body goes
+first.** strength_reduce emits each reduced giv's init before the loop in
+its giv list's order, and record_giv prepends, so the list (and the
+`giv at N reduced to` lines in `-dL`) runs from the body's end to its
+start. Givs of one address are combined into the latest of them that is
+replaceable (combine_givs walks the same list), so a giv's init goes where
+its latest use in the body puts it; a use whose address CSE or GCSE
+folds into an earlier one's register isn't a giv of its own. The steps
+are emitted in the same order, before the counter's increment. To move one
+init earlier, add a later use of the same address that the reduced
+register then serves, in a form GCSE doesn't fold: chunk_68's
+`func_8009A0B0` (2 aligned to matching, group D20f) set `$s7`'s `s + 0xC0`
+after the `0xE0` slot's address; `Flag68 **c0 = s->m_C0;` before the loop
+and a dead `dead = (int)&c0[i];` in the first arm (both givs add the same
+register; `found += dead;` after the loop keeps it through CSE, flow deletes
+it after loop) made the `m_C0` giv the later one and its init the earlier.
+The use has to fall between the givs whose order it fixes: in the third
+arm, after the `m_B0` and `sel` givs' last uses, it went before theirs too
+(2 to 4).
+
 **A sum's last steps in a variable set twice.** For a depth index built
 as `z + a + b + c - d` then masked, where the original keeps the first
 adds in the mfc2'd `z`'s register, the subtraction in a register of its
