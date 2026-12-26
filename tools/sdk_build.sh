@@ -39,7 +39,11 @@ for t in langimg sces; do
     $OBJCOPY -O binary "$d/$t.elf" "$OUT/$t.bin"
 done
 python3 -c "import sys; p=sys.argv[1]; d=open(p,'rb').read(); n=-(len(d)-16)%2048; open(p,'ab').write(bytes(n))" "$OUT/langimg.bin"
-sed "s| build/| $OUT/|" config/checksums.sha1 | sha1sum -c
+if ! sed "s| build/| $OUT/|" config/checksums.sha1 | sha1sum -c; then
+    # Where they differ (file offsets, from 1), against the normal build
+    for t in langimg sces; do cmp -l "build/$t.bin" "$OUT/$t.bin" | head -20 | sed "s|^|$t: |"; done
+    exit 1
+fi
 # Both matched: record which functions Sony's objects provide, for
 # tools/chunks.py.
 for t in langimg sces; do cp "$OUT/$t/replaced.txt" "$OUT/$t.sdk_functions.txt"; done
