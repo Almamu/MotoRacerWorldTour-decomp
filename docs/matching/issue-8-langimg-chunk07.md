@@ -825,3 +825,51 @@ the mark's block, where the original sets them first. Tried, none better:
 `n > 200` test split, `>= 201`, `n++` before `ADD_PRIM`, `ADD_PRIM_E`
 (62-151), the node sums in each order (no change), each `do { } while (0)`
 removed (all still needed), and a greedy sweep (nothing).
+
+## Group D53: `SkidMarksDrawSeen` (62 to 32 aligned, 282 instructions)
+
+Still parked, now at the original's length. Each step measured on the one
+before:
+
+- The packet advanced before the count's test (`ADD_PRIM(...); pk += size;
+  if (++n > 200) goto done;`). The original's `addu $a2, $a2, $t0` is in
+  the test's delay slot and `$a2` is stored to `gPacketNext` at `done`, so
+  reorg could only have put it there from before the test. Alone it is
+  worse (151, 277 built: the frame's spills change), but it moves the
+  test's `slti` local off `$a3` (local alloc's widened range no longer
+  overlaps the asm's outputs), so the node's pointer takes `$a3`, as the
+  original. The packet then takes `$a2` without its pin.
+- `if (++n > 200)` in a `do { } while (0)`: `n`'s references (17 for 14)
+  put it above `s` and `i`, so it takes `$s0` and they take `$s1`/`$s2`,
+  as the original.
+- `size` pinned to `$t0`, `xy0` to `$t7`, the node loop's -32000 (a local
+  `none` set at the mark's top) to `$s5` and 0x3E000000 (`gt`) to `$s7`:
+  39 aligned, 281 built. Then the z field's pointer is the last saved
+  register's pseudo (`$s6`), and reload spills it, as the original.
+- The first test's -32000 (`!= none0`, a function-level `int none0 =
+  SKID_NONE;`) and the two codes 0xC000000 and 0x9000000 (`c0`, `c1`, set
+  at the mark's top) in variables that get no register: reload loads each
+  into the spill register `$s6` at its use, the original's `addiu $s6,
+  $zero, -0x7D00` and `lui $s6, 0xC00`, and the z field's pointer is
+  reloaded after the test, as the original: 32 aligned, 282 built.
+- Three of D22b's `do { } while (0)`s (the second `xy0`, `pk[5]` and the
+  `ADD_PRIM`) are no longer needed and are gone.
+
+The original's spilled constants look like `-fmove-all-movables`'s
+(constants hoisted out of a loop and left without a register), but the
+flag is worse (70 aligned, 285 built): it also hoists `p->m_marks` (the
+restart test's `p + 4`) out of the outer `for (;;)`, which takes a stack
+slot of its own. The restart written as a `goto` (no loop for loop.c) is
+worse with or without the flag (79-87): the prologue changes.
+
+Left: the two pinned constants are set late in the mark's block (sched2),
+where the original sets them first after `size = 0`; a
+`DELAY_SLOT_BARRIER()` after them keeps them there but also keeps `sll
+$v0, $t2, 3` out of the first test's delay slot (285 built), and a `do {
+} while (0)` around the coordinates is the same (285). The node sums'
+temporaries differ (`m_06` in `$a0` for `$v1`; the pinned `xy0` takes its
+low half in `$t7` itself; unpinned it takes `$t8`, 36, and in a `do`
+33), `lim` is in `$a0` for `$v0`, the original has a `nop` before the
+`rtpt`, and `size = 1` isn't in the size test's delay slot. The pins on
+`seen`, `code`, `z1` and the corners are all still needed (44-179 without
+each).
