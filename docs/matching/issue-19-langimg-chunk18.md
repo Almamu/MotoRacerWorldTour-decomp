@@ -309,3 +309,21 @@ and 0x4/0x8) are the same addresses reached through another base
 - `func_80036964` (151): the frame is 8 bytes smaller than the original's
   (0x100 for 0x108), so the stack slots differ throughout; not a pin
   problem.
+
+## Group D23
+
+`func_80036964` 151 to 143 aligned, the frame now 0x108 as the
+original's. The original keeps the aim's two sums (`Aim18`'s `f` at
+0x88 and `g` at 0x98) in `$s1` and `$s0` and the caller's `e` (0x20) in
+`$s3`, and spills four values at 0xD0-0xDC where ours spilled two:
+`Vector3 *pf = &f`, `*pg = &g` (declared at their first use in
+`Aim18`), `Vector3 *pe = &e` passed to it, and `MatRotationSV_18` without
+its `do { } while (0)` give four spills and the frame. The four aren't yet
+the original's: it spills `&o->m_E8`, sp+0x30 (`a`, set right after the
+matrix copy, not at the rotation's call), `&o->m_114.t` and the copy of
+`sp`, and keeps `&o->m_114` in `$s4`; ours keeps sp+0x30 in `$s4` from the
+rotation's call and spills `&o->m_114` instead. The original's `$s3` is
+sp+0x20 from the fall's first call (`Fall18`'s `b`, the same slot as
+`e`): written as a block instead of the inline, that address is kept from
+there as the original's, but the block's slots move the matrices to 0x50
+(168-174).

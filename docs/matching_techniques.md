@@ -3950,6 +3950,25 @@ declared in a block around the two calls that use it, after them, it
 matched. Where spilled values come in the wrong order, move the
 declaration down into a block.
 
+**A frame short of the original's spill slots: which stack addresses it
+keeps.** When the frame is 8 bytes smaller and the original has two more
+spill slots past the locals, count the stack addresses it keeps in
+saved registers or slots against the ones it builds at each use: a
+local's address in a pointer local (or a caller-level local passed to a
+call) is a pseudo that lives from its first use to its last, an inline's
+local or a bare `&x` passed into an inline is rebuilt each time and costs
+nothing. chunk_18's `func_80036964` (frame 0x100 for 0x108) keeps an
+inline's two sums (`f`, `g` in `Aim18`) and the caller's `e` in
+`$s1`, `$s0` and `$s3`; with `Vector3 *pf = &f;` and `*pg = &g` in the
+inline and `pe = &e` passed in, and a `do { } while (0)` dropped, the
+pressure spills four values at 0xD0-0xDC and the frame is the
+original's (151 to 143 aligned, group D23), though not yet the same four
+values. chunk_47's `ReplayPathRecord` the other way round: the original
+builds the position push's scratch vector at each call and keeps the
+frame's address; the push written as an inline (`FromValue47`,
+`ReplayHistFromValue`'s body) and `ReplayPathFrame *pf = &f;` set at the
+top of the block for the final write gave both (64 to 47).
+
 **An inner loop's stack base kept in the outer loop: a do-while.** When
 the original builds a stack array's address (`addiu $t0, $sp, 0x30`) in
 the outer loop, just before an inner loop over it with no entry test,
@@ -4285,6 +4304,13 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 ### Types
 
+- **An `andi 0xFF` before a compare of a byte already read with `lbu`: an
+  `int` local compared as a `u8`.** chunk_31's `func_8004FFE4` reads a
+  bike's mode with `lbu`, tests `(u8)(m - 1) < 2`, and on the other path
+  masks the mode again (`andi $v0, $v1, 0xFF`) before comparing it with
+  3, 4 and 1. A `u8 m` compares the register directly; `int m =
+  k->m_01;` with `(u8)m == 3` (and `(u8)m == 4 || (u8)m == 1`) gives the
+  mask (84 to 80 aligned, group D23).
 - **Extended only where it's used: an `int` with a `(short)` cast.** A
   `short` local is kept sign-extended in its register, so each assignment
   of a sum to it is followed by `sll`/`sra 16`. When the original adds
@@ -6460,6 +6486,18 @@ two (or two merged into one).
   (chunk_61b's `func_8008C884`, five constants in the original's saved
   registers) the parameter moved and the count went from 104 to 163
   (group D21).
+- **A pinned copy of a parameter that doesn't take: OPAQUE after it.**
+  A local register variable is only a hard register to GCC as long as
+  nothing folds it: in a function with no calls, CSE treats
+  `register T *b asm("$16") = b0;` as an equivalence and reads `b0`'s
+  register at every use, so the pin leaves no trace (`$s0` not even
+  saved). `OPAQUE(b);` right after the copy ends the equivalence and the
+  copy into `$16` stays. chunk_65's `RndDrawQuad` copies its four vertex
+  pointers to `$t7` and `$s0`-`$s2` at the start; pinned alone the build
+  was the same instruction for instruction (group D19's try), pinned and
+  each through `OPAQUE` the four copies are the original's and the frame
+  is too (96 to 86 aligned, then 56 with the rest of group D23's changes).
+  The same `OPAQUE`s on plain (unpinned) copies were worse (108).
 - **What a pin costs: the scheduler's boost for a pseudo set once.**
   sched1 raises a pseudo set once to the top priority when it becomes
   ready, scheduling it just above its use; a pinned value is a hard
@@ -6843,7 +6881,7 @@ two (or two merged into one).
 | Macro | What | Case |
 |---|---|---|
 | `STORE_UNALIGNED(p, v)` | A store to an unaligned address through the assembler's `usw` macro: GCC sees one opaque instruction and can't schedule anything between or across it. | `LzssDecompress`: in C (a packed struct), GCC moves the loop counter's decrement before the store. The game's own LZ unpacker (chunk_71's `LzssDecompress`) is the same loop and matched the same way. |
-| `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `RndFaceOnScreen` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `RndSplitEdge`, `RndSubdivTri`: the first statements stay after the prologue's stores; `RndSubdivQuad`: the last stores before the epilogue's loads. |
+| `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `RndFaceOnScreen` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `RndSplitEdge`, `RndSubdivTri`: the first statements stay after the prologue's stores; `RndSubdivQuad`: the last stores before the epilogue's loads. chunk_04's `CollPosMove` (group D23): the first call's arguments after all ten saves (7 to 4 aligned); the parameters' copies are emitted before the body, so they still move up among the saves, and copying them into locals after the barrier (through `OPAQUE` or pins) gives the original's prologue but moves the saved registers. |
 | `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `FontTextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `func_80079DC0`: an insn of its own between two neighbours ("An insn between two neighbours"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. |
 
