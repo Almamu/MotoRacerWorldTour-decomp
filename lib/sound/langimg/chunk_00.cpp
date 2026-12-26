@@ -276,10 +276,11 @@ int func_80011F84(void) {
 }
 
 #ifdef NON_MATCHING
-/* Equivalent; the original's loop has both bytes' tests at its bottom and
- * a copy of them before it, where here jump.c's cross-jumping merges the
- * bottom's test of the entry's byte into the copy's (19 off aligned,
- * docs/matching/issue-1-langimg-sound.md, group D1d) */
+/* Equivalent. A loop of gotos, which stmt.c doesn't roll: both bytes'
+ * tests at its bottom and before it, as in the original. The original
+ * loads each byte into a register of its own and copies it to ca or cb
+ * (and tests that register after the loop): 14 off aligned,
+ * docs/matching/issue-1-langimg-sound.md, group D1e. */
 /* Compares a name with a directory entry's, ignoring case: 0 if equal.
  * The byte is range-checked unsigned, then compared sign-extended. */
 #define LOWER(c) ((u32)((c) - 'A') < 26 ? (s8)(c) + 0x20 : (s8)(c))
@@ -290,16 +291,20 @@ int func_80011FCC(const char *name, DirEntry *entry) {
     int ca;
     int cb;
 
-    while ((ca = *a) != 0 && *b != 0) {
-        cb = *(const u8 *)b;
-        if (LOWER(ca) == LOWER(cb)) {
-            a++;
-            b++;
-        } else {
-            break;
+    if ((ca = *a) == 0 || *b == 0) {
+        goto done;
+    }
+loop:
+    cb = *(const u8 *)b;
+    if (LOWER(ca) == LOWER(cb)) {
+        a++;
+        b++;
+        if ((ca = *a) != 0 && *(const u8 *)b != 0) {
+            goto loop;
         }
     }
-    if (*a == 0 && *b == 0) {
+done:
+    if (ca == 0 && *b == 0) {
         r = 0;
     }
     return r;

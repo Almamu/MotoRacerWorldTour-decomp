@@ -1343,6 +1343,21 @@ after it lined up (140 to 106 off, and to a match with a few more edits).
 `ot = gOt + 1;` as one statement, anywhere, had its load sink to
 the use, with no fourth saved register.
 
+**Stores the scheduler puts before a global's load: the pointer's base.**
+sched1 keeps a store through a pointer after a load of a global only
+when alias.c can't tell them apart. `init_alias_analysis` gives each
+pseudo a base from its first set (`find_base_value`: a symbol in either
+operand of a `plus` wins), and two different symbols never conflict, so
+`slot = &D_800CA0F8[h]` makes the slot's stores free to move above the
+serial number's load (lib/sound's `func_800133A0`). The base is lost
+(0, "anything") when the pointer's first set has none (a constant, a
+load) or a later set isn't relative to itself, and when it comes from a
+call's `$v0` (the hard register's own base is 0 once resolved); an
+argument's copy has an `ADDRESS` base, which conflicts with any global.
+Checked by experiment: an inline `SlotAt(i)` returning `0` for `-1`
+(its result set twice) puts the loads first, as the original has them,
+at the cost of a second test.
+
 ### Result variables
 
 - **The found path through the common return.** chunk_38's
@@ -2489,6 +2504,26 @@ for its handle's shift and the stored value (chunk_01's
 `func_80014188`, 18 off to matching); `w->unk1CC8 = (serial + 1) &
 0x3FFFF` or `serial = (serial + 1) & 0x3FFFF` give the masked value a
 register of its own and the registers around it change.
+
+**Which of a `while`'s tests go to the bottom.** stmt.c's
+`expand_end_loop` rolls the loop's head to its bottom up to the last
+conditional jump to the loop's end (or to the `&&`'s drop label, its
+`alt_end_label`) within 30 insns, and an unconditional jump to the end
+(a `break`) counts only when it's the first exit found. `while (X && Y)`
+is expanded as "if (!X) goto drop; if (Y) goto body; drop: goto end", so
+only `X` is rolled: the bottom tests `X` and jumps back to `Y` at the
+top. `while (X && Y && Z)` rolls `X` and `Y`, and then jump.c's copy of
+them before the loop and the bottom are the same code, which the last
+jump pass cross-jumps (the loop entered with a `j` to its bottom). An
+`if (c) break;` or an `else break;` early in a `do`/`while` body is an
+exit too, so the body up to it goes to the bottom. A loop written with a
+label and `goto`s isn't rolled at all: the original's top (both tests
+before the loop) and bottom (both tests, the second jumping back into
+the body) of lib/sound's `func_80011FCC` came out as written
+(`if ((ca = *a) == 0 || *b == 0) goto done; loop: ... if ((ca = *a) !=
+0 && *(const u8 *)b != 0) goto loop;`, 19 to 14 off aligned, the
+original's 45 instructions). `-dr` (the RTL as expanded, before jump.c)
+shows what was rolled.
 
 ### Temporaries and folding
 
