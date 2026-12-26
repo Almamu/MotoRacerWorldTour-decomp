@@ -546,18 +546,16 @@ int func_8004FFC8(int *a, int *b) {
     return (*a & ~7) - (*b & ~7);
 }
 
-#ifdef NON_MATCHING
-// The loop's shape, its spills to the stack and the calls are the original's (18 off, 14
-// aligned; group D23b, 80 before). The mode is read into an int and compared as a u8 (the
-// original's andi 0xFF before the tests of 3, 4 and 1); the second list is b[nb++], so its
-// address is a hoisted invariant spilled after the givs (0x70) as the original's; the last
-// loops reuse i for each bike's index (the original's j in $s1, i's register, which gives i,
-// the lap and the first list's pointer their saved registers); the lap read as one sum, the
-// loop's steps with k's first, the first list's pointer set in the loop's init, the segment's
-// length read before the division's dividend, and the point's -1 tested as a short (else CSE
-// stores the -1 constant's register, not the point's). Left: the first list's pointer is set
-// before the givs (the original's after them), the point and the division's operands are in
-// other temporaries, and mode 3's value shift is in another register.
+// The mode is read into an int and compared as a u8 (the original's andi 0xFF before the
+// tests of 3, 4 and 1). The lists are indexed by their counts (a[na++], b[nb++]): the first
+// list's address is then a giv set after the loop's others (the original's addiu $s4 after
+// $t3 and $fp; *pa++ from a pointer set in the loop's init came before them) and the second's
+// a hoisted invariant spilled after the givs (0x70). The last loops reuse i for each bike's
+// index (the original's $s1, i's register, which gives i, the lap and the first list's
+// pointer their saved registers); the lap is read as one sum, the loop's steps k first. The
+// point's -1 is tested as a short (else CSE stores the -1 constant's register, not the
+// point's). The division's dividend is read into d before it is shifted (the original's $a3),
+// and mode 3's value or'd into a variable of its own (the shift stays in $v0, the or in $v1).
 // A bike as the ranking reads it
 struct Rank31 {
     u8 m_00;
@@ -598,7 +596,7 @@ void func_8004FFE4(Run31 *r) {
     u32 na, nb, nc;
     int i;
     int f4, f30;
-    int *pa, *p;
+    int *p;
     int (*cmp)(int *, int *);
     Rank31 *k;
 
@@ -610,7 +608,7 @@ void func_8004FFE4(Run31 *r) {
     nb = 0;
     f4 = r->m_00 & 0xC;
     f30 = r->m_00 & 0x30;
-    for (i = 0, k = (Rank31 *)r->m_2E8, pa = a; i < 5; k = (Rank31 *)((u8 *)k + 0x568), i++) {
+    for (i = 0, k = (Rank31 *)r->m_2E8; i < 5; k = (Rank31 *)((u8 *)k + 0x568), i++) {
         r->m_40[i] = -1;
         if (((u32) * (int *)k >> 6) & 1) {
             int m = k->m_01;
@@ -621,39 +619,39 @@ void func_8004FFE4(Run31 *r) {
                     Seg31 *e = func_8007142C(r->m_1E40, k->m_20);
 
                     if (e) {
-                        int n = k->m_22;
+                        register int n asm("$5") = k->m_22; // the original's $a1
                         int q = e->m_02;
 
                         if ((short)n == -1) {
-                            *pa++ = (lap << 29) | i;
-                            na++;
+                            a[na++] = (lap << 29) | i;
                             k->m_10 = n;
                         } else if (q == -1) {
-                            *pa++ = (lap << 29) | i;
-                            na++;
+                            a[na++] = (lap << 29) | i;
                             k->m_10 = -2;
                         } else if (k->m_1C >= 0) {
-                            int s = func_80070D98(e)->m_0C * 4;
-                            int d = (k->m_1C << 12) / s;
+                            register int s asm("$6") = func_80070D98(e)->m_0C * 4; // its $a2
+                            int d = k->m_1C;
+
+                            d = (d << 12) / s;
 
                             if (d >= 0x1000) {
                                 d = 0xFFF;
                             }
                             func_8005044C((Trk31 *)r, (Mob31 *)k, e, d);
-                            na++;
-                            *pa++ = (lap << 29) | (k->m_18 << 3) | i;
+                            a[na++] = (lap << 29) | (k->m_18 << 3) | i;
                         }
                     }
                 }
             } else if ((u8)m == 3) {
-                int v;
+                int v, w;
 
                 if (f30) {
                     v = k->m_0C << 3;
                 } else {
                     v = k->m_04 << 3;
                 }
-                c[nc++] = v | i;
+                w = v | i;
+                c[nc++] = w;
             } else if ((u8)m == 4 || (u8)m == 1) {
                 b[nb++] = (k->m_04 << 3) | i;
             }
@@ -690,9 +688,6 @@ void func_8004FFE4(Run31 *r) {
         r->m_2C[r->m_16++] = i;
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_31", func_8004FFE4);
-#endif
 
 /* Where o is along its segment: the segment's start plus its length times the fraction, plus d.
  * The segment's number in a local (t's loaded first, compared second), the distance into it
