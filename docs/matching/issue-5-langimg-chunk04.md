@@ -896,3 +896,20 @@ needs a life longer than 89's: `p2 >> 16` born first in sched1's order.
   `la`; on top of the unsplit `la`, the values pinned to the original's
   `$v0`/`$a3`/`$t0` (all eight subsets, 17-38); the values computed into
   the already pinned `s2` (`$v0`) and `s` (`$t0`) (15-36).
+
+## Group D30 (tries, nothing kept)
+
+`CollFaceInsideLocal` (5 aligned, unchanged). In sched1's trace the
+`andi`/`la` order is decided at `T-33`/`T-34`: the first index's `sll`
+(insn 51) and the table's `lo_sum` (45) are ready together, then the
+`andi` (47) and the `lo_sum`, all raised; the larger luid goes first
+(backwards). The table's `high`/`lo_sum` (44, 45) have the lower luids
+because `gSinCos04[p & 0xFFF]` expands the address before the index, so
+they end up above the `andi`. The original's order (`andi`, `lui`,
+`addiu`, `sll`) needs the `andi`'s luid below the `la`'s and the
+`sll`'s above it: the index computed in a statement of its own before
+the read (group D25's form, 23-34 for its registers). Declaration order
+alone changes nothing: `p`, `p1`, `p2` declared in all six orders (set
+in the same order), and the background colour's three values as locals
+declared in all six orders, are all 5 with the same code. Only the order
+of the sets (the luids) reaches the schedule, not the pseudo numbers.

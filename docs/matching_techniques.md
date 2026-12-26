@@ -1223,6 +1223,13 @@ hazard`). Group 3u's readings:
   now with the block's highest luid, below the copies. When a
   variable's constant is too early in a prologue, declare it after the
   first call.
+  It is the set's place that moves the luid, not the declaration: with
+  the sets left where they are, declaring the variables in another order
+  (only their pseudo numbers change) gave the same code in all twelve
+  orders tried on chunk_04's `CollFaceInsideLocal` (group D30). Nor does
+  a luid help an unraised insn that sched1 uses to fill a load's delay
+  (the only insn ready in that cycle): chunk_05's `TrackLinePos` gave
+  the same code with `w = w1 << 9`'s statement in four places.
 - chunk_28's `func_8004ADB0` (group D12): a load that must stay under a
   run of stores to other globals while the address arithmetic around it
   floats. alias.c sees differing symbols as bases and lets the load

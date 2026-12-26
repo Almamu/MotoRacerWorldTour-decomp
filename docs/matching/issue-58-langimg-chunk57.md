@@ -955,3 +955,11 @@ original has `$a3` for the parameter and `$v0` for the shift. Tried:
   place its dependences allow, so that order needs the 0x10 sum ahead of
   the 0x04 one's in sched1's output but behind it in the source. No `do`
   nesting does that.
+
+## Group D30 (not changed)
+
+`func_8008388C` (12 aligned). Group D28c's call-crossing rule can't
+apply: the function makes no call, so no set has an anti-dependence on
+a call to lose. The c arm still needs the 0x10 sum's luid below the
+0x04 sum's with its store after the 0x04 store, which is what group
+D28b's twice-set pointer forms do; they move the registers (42-55).

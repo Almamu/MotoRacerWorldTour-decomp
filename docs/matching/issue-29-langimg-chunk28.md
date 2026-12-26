@@ -519,3 +519,14 @@ reload, which sched1 doesn't see.
 - Tried: `b` through a copy pinned to `$t1` (the reload's register),
   behind `OPAQUE`, or through a `volatile` copy, for the `b` elements
   only: 34-213 aligned (the copy adds a register or a slot).
+
+## Group D30 (not changed)
+
+`func_80049C14` (4 aligned). Group D28c's luid reading doesn't reach
+it: the `memset` arguments are hard-register moves with no
+predecessors, so their place in sched1 is set by the stores' potential
+hazard and the raised `addiu`s, not by a tie, and no call precedes them
+in the block for the call-crossing rule to act on. In sched2 they lose
+the cycle after `b`'s reload to an element's `addiu` with a larger luid
+(group D25b), which only changes if sched1 leaves them lower: the load
+group D25c describes.
