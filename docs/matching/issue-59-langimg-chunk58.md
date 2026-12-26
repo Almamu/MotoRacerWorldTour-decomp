@@ -636,3 +636,44 @@ right already (the third link only scheduled differently);
 `func_80085C28` (61 aligned) differs at its links by the packet pointer's
 register (`$v1` for `$t3`) and an `addiu $v0, $v0, 4` the original does
 before the `lwl`, not by the temporaries. Nothing tried.
+
+## Group D35b
+
+`func_80085C28` (61 aligned, unchanged). I started from D35's two-copy form
+(the first area's link pointer pinned, `register u8 *pn asm("$11")`, and
+the step through `register u8 *s asm("$3")` behind two `OPAQUE`s; 69
+aligned, 459 built):
+
+- **What pinning `$11` costs.** Reload never uses a register a hard-register
+  variable is pinned to, anywhere in the function. With `pn` on `$t3`, every
+  later link's reload of `gPacketNext` (the `lw $t3` before each `lwl`, as
+  in the original) takes `$t4`. That is most of the extra difference, not
+  the step. Giving every link the same pinned form (`u_long *ot = gOt;
+  register u8 *pn asm("$11") = gPN58.m_next; ADD_PRIM(ot + 1, pn);`, six
+  of them) keeps `$t3`. But sched1 then hoists three of the pinned loads
+  above the table's load (`$11` has six sets, so none counts as a birth),
+  and each leaves a load-delay `nop` (460 built, 99 aligned). A
+  `DELAY_SLOT_BARRIER()` between `ot` and `pn` gives 457 built, 84
+  aligned.
+- **The extra instruction.** In the last area, the step reuses the link's
+  copy (`addu $t4, $a2` after the `addiu`, and a `nop` in the table
+  load's delay slot). Writing the last area's link the way the first area
+  was written before D35 (`ot` first, `pn` a plain local) gives 457
+  built. Then a single copy serves both the link and the step, where the original has two (`addu $t3, $a2` for the
+  link, `addu $v1, $a2` for the step). A second copy for the step there
+  (pinned or behind `OPAQUE`) doesn't change that: CSE merges it with
+  `pn`.
+- **Where the original's `addu $t3, $a2` comes from.** It is reload's
+  inheritance. With the first area's link written as
+  `ADD_PRIM(gOt + 1, gPacketNext)` and no `pn`, the global is a memory
+  operand of the asm. Reload finds its value still in `$a2` (the packet
+  pointer) and copies it into `$t3`, its reload register, as the
+  original's. The step then has its own copy into `$v1`. That gives 58
+  aligned, but 460 built. Reload puts the copy right before the asm,
+  after the table's `addiu $v0, $v0, 4`. sched2 keeps that order (equal
+  priorities, so position decides), so the table load's delay slot gets a
+  `nop` where the original has the copy. The last area behaves the same
+  way. To get the original's order, the copy would have to be before the
+  add in the RTL. A reload can't be placed that way, so the add would
+  have to become a reload too, emitted after the copy.
+
