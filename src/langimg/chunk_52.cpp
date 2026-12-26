@@ -266,6 +266,13 @@ static inline u_long *OtAt52(u_long *ot, int z) {
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is set) as two
  * packets at the ordering table's end. */
 #ifdef NON_MATCHING
+// 90 off, 48 aligned, 6 runs out of place (from 12) since group D29: the second packet of each
+// branch through a pointer of its own (q). With one p for both, p is a global pseudo with the
+// highest priority and takes $t2, and x and y move along; with two, p gets the original's $t0,
+// q $a0 (the first branch) and x the original's $t2. Left: y stays in $a2 where the original
+// copies it to $t1, as local alloc gives gOt's high half $a2 before the tag constant (the
+// original: the tag $a2, gOt's high half $t1); the tag pinned to $a2 moves y and x to $t2/$t3
+// (52 aligned). Declared in the branches instead of at the top, 48 aligned but 123 built.
 // 96 off, 58 aligned since group X1: ADD_PRIM52 a plain block (GCC counts a macro's `do` as a
 // loop and weighs its temporaries, see FontDrawEditing), but for the first branch's second link,
 // which keeps it (as a `do` around the call: 58 with that one, 80 without). Left: registers.
@@ -287,16 +294,17 @@ void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
     int x1 = x + w - 1;
     int y1 = y + h - 1;
     u_long *p;
+    u_long *q;
 
     if (!g->m_front) {
         p = (u_long *)gPacketNextArr[0];
         p[0] = 0x01000000;
         p[1] = 0xE3000000 | (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
         ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
-        p = (u_long *)gPacketNextArr[0];
-        p[2] = 0x01000000;
-        gPacketNextArr[0] = (u8 *)(p += 2);
-        p[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
+        q = (u_long *)gPacketNextArr[0];
+        q[2] = 0x01000000;
+        gPacketNextArr[0] = (u8 *)(q += 2);
+        q[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
         do {
             ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
         } while (0);
@@ -306,9 +314,9 @@ void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
         p[0] = 0x01000000;
         p[1] = 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
         ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
-        p = (u_long *)(gPacketNextArr[0] += 8);
-        p[0] = 0x01000000;
-        p[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
+        q = (u_long *)(gPacketNextArr[0] += 8);
+        q[0] = 0x01000000;
+        q[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
         ADD_PRIM52(OT_LAST52, gPacketNextArr[0]);
         gPacketNextArr[0] += 8;
     }

@@ -6963,6 +6963,18 @@ two (or two merged into one).
   + '1';` before `func_80083380(..., other)` gave it `$a3` and moved
   the two values it had pushed out (`$t1`, `$t2`) back: 21 aligned to a
   match (group D29).
+- **A pointer reused across packets or loops: split it, or share it.**
+  One pointer variable stepped through several packets is a global
+  pseudo with many references, the highest priority, and takes the
+  first free register; when the original's packets each have their own
+  register, give each its own variable. chunk_52's `DisplayDrawArea`:
+  `q` for each branch's second packet moved `p` to the original's `$t0`
+  and the parameters' copies along (58 to 48 aligned, 12 to 6 runs out
+  of place). The other way round when one register holds what the C has
+  in two: chunk_58's `func_800865B4` steps `d` through the scratchpad
+  in one loop and read a pinned `sp` (the same base) in the next; `d`
+  set again for the second loop takes the original's `$t0` with no pin
+  (group D29).
 - **A pin's register passed on through copies: pin the one that lost
   it.** Global alloc gives a pseudo copied from a pseudo that dies there
   the source's register preferences (global.c's copy preferences), and a

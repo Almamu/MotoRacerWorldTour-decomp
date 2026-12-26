@@ -637,3 +637,30 @@ pinned in every subset to the original's registers: `x0` to `$t9`,
 adds a copy (226 built, 19-25 aligned). `first` with `space` gives 17,
 but moves the font's loads (3 runs out of place). `space` alone gives 21
 and `ys` alone 26. Nothing kept.
+
+## Group D29: `FontDraw` (still 20 aligned)
+
+- **A real loop.** The goto loop written `while ((c = *s++) != 0)`:
+  loop.c hoists the packets' constants (173 aligned). Its `do`-like
+  weighting of the body's references, which global alloc's priorities
+  would see, can't be had that way.
+- **`flags` and `space` as one variable** (the original's `$s0` holds
+  both): the six-way order the loop's values need becomes five of them
+  in `$t5`-`$t9` (`first` > `sp` > `ys` > `pal` > `x0`) plus the merged
+  variable outranking `s` (2653) and staying above `x` (2400). As is,
+  the merged variable has 11 references over 137 insns (2409) and takes
+  `$s1`, `s` `$s0` (38 aligned, 0 runs out of place). The `do` around
+  `space += sp` nested in a second `do` raises it to 2628+ and gives
+  `$s0`/`$s1` as the original (21 aligned), but `sp` then has 6
+  references and outranks `first`; a `do` around `x += space` raises
+  `x` too (3657, `$s0`). `do`s around `sp = fs`, `sp = e` or `pal =
+  ...` leave the counts as they are (`tools/regprio.py`); one around
+  `space = f->m_space` gives `$s0`/`$s1` but 4 runs out of place (26).
+  576 combinations of up to three of 15 such edits on the merged form
+  (`tools/try_func.py --aligned`, `tools/regprio.py`): none gets both
+  orders.
+- The arithmetic for the plain form (no merge): `ys` and `pal` have 3
+  references each against `x0`'s 4 (over 116, 109, 146 insns), so the
+  original's `ys` > `space` > `pal` > `x0` needs at least one more
+  reference on each of `ys` and `pal`, and `first` (4 over 123, 650)
+  above `sp` (4 over 104 without the `do`, 769) one more.

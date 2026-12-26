@@ -506,3 +506,22 @@ link's is 67 by position, 79 aligned).
 branch's tags or only the first), `x` and `y` copied into locals at the
 top, plain or pinned to the original's `$t2` and `$t1`: 58 to 66,
 nothing better. The first branch's order differs beyond the registers.
+
+## Group D29
+
+`DisplayDrawArea` 58 to 48 aligned (96 to 90 off), 6 runs out of place
+(12 before), 122 built. Each branch's second packet goes through a
+pointer of its own (`q`, declared beside `p` at the top). With one `p`
+for both packets, `p` is a global pseudo of 12 references and the
+highest priority, and takes `$t2`, the original's `x`; with two, `p`
+(6 over 22) gets the original's `$t0`, the first branch's `q` its `$a0`,
+and `x` is copied to `$t2` as in the original. `p` and `q` declared in
+the branches (or in a block each) instead: 48 aligned but 123 built.
+The second link's `do` is still needed (77 without it).
+
+Left: `y` stays in `$a2` where the original copies it to `$t1`. Local
+alloc gives `gOt`'s high half `$a2` before the tag constant (the
+original has the tag in `$a2` and `gOt`'s high half in `$t1`); with the
+tag pinned to `$a2` (`register u32 tag asm("$6")`, both of the first
+branch's tags), `y` and `x` take `$t2`/`$t3` and the first branch's
+order changes (52 aligned).

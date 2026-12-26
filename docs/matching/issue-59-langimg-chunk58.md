@@ -602,3 +602,15 @@ and the grey bar's registers.
 - The rectangle's decrements through `RECT *rp = &r` (64), as
   `r.w = r.w - 1` (61), or read into locals first in either order
   (62-63).
+
+## Group D29
+
+- `func_800865B4` 58 to 56 aligned (76 to 73 off): one scratchpad
+  pointer for both loops. The points loop steps `d` from `0x1F800000`;
+  the faces' loop read through `sp`, a second pointer to the same base
+  pinned to `$t0`. Declared once at the top, `d = (u32 *)0x1F800000;`
+  again before the faces' loop, it takes the original's `$t0` with no
+  pin (pinned to `$t0` itself, 60). One count variable for both loops
+  (the original's `$t4` holds both) is worse: 61 pinned, 66 plain. The
+  end's two `do`s and the count's pin are still needed (57 to 64
+  without them).
