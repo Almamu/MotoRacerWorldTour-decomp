@@ -606,3 +606,16 @@ parked functions are compiled code and stay parked; none was added to
   `DELAY_SLOT_BARRIER()` before it, or its value computed in place into
   `col` and stored there: 25 and 45. A barrier just before or after the
   store in place: 17 and 23.
+
+## Group D24c (tries, nothing kept)
+
+`AnimDrawKind1` (10 aligned, unchanged). The `do { } while (0)`s split
+the top block into sched regions (`-dS`): the first ends with the `0x3F0`
+store, so the colour's `or` and store come before `sh` and `a->m_count`
+are loaded, and those then take the free `$v0`/`$v1` (the original loads
+them while the colour and `0x24000000` are live, into `$a2`/`$a0`).
+Reordered in source (the store after `sc`, `sh`/`i` before the store,
+`last -= 1` and `i` first): 25-31. `sh` declared as a `$a2` register
+variable for the whole function, alone or with the count read into a
+local pinned to `$a0` (with or without `OPAQUE`): 34-45; the count's pin
+alone 24, the shift through a pinned `OPAQUE` copy 24.
