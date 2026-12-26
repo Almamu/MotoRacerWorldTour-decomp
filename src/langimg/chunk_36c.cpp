@@ -402,7 +402,6 @@ extern int gParticles[];
 extern void *gSkidMarks;
 
 void func_8006FE5C(int *a);
-void func_8005BDE4(CModuleMr3 *o);
 void func_8004FE88(Race *r);
 void func_800A0248(List36 *l);
 void func_80048CF4(CModuleMr3 *o, char *name, int *v, int a);
@@ -418,13 +417,10 @@ void ReplayInputClear(void *a);
 void func_8005F380(Ctl36 *c);
 void func_8004C1BC(CModuleMr3 *o, int a, int b);
 void func_8004C38C(CModuleMr3 *o);
-void func_8005BEC4(CModuleMr3 *o);
-void func_8005B8D0(CModuleMr3 *o, RaceEntry *b, int n, int k);
 void func_8005148C(RaceEntry *b, void *e);
 void func_8008386C(void *t, int i);
 void func_80083A44(void *t, int i);
 void *memset(void *d, int c, unsigned n);
-void func_8005C3FC(CModuleMr3 *o, int i);
 void func_80085258(CModuleMr3 *o);
 void func_80050850(Race *r, int a);
 void func_800507B0(Race *r);
@@ -503,7 +499,7 @@ void func_8005A59C(CModuleMr3 *o) {
         if (o->m_race->m_00 == 2) {
             func_8006FE5C(&gReplayPathPlayed);
         }
-        func_8005BDE4(o);
+        Mr3KeepGhost(o);
         func_8004FE88(o->m_race);
         o->m_382 = 1;
         if (o->m_race->m_1E3C) {
@@ -681,7 +677,7 @@ void func_8005A59C(CModuleMr3 *o) {
         }
         o->m_race->m_1DF4 = -6000;
         func_8004C38C(o);
-        func_8005BEC4(o);
+        Mr3ShowGhost(o);
         TrackReset(o->m_3EC, o);
         {
             Race *r = o->m_race;
@@ -701,7 +697,7 @@ void func_8005A59C(CModuleMr3 *o) {
                     (u32)(((int)(b->m_flags << 26) >> 27) - 1) < 2) {
                     // The call before the store to a, in a do (the sweep's; 78 to 72 aligned)
                     do {
-                        func_8005B8D0(o, b, k, i);
+                        Mr3ResetEntry(o, b, k, i);
                     } while (0);
                     a[i] = i;
                     r = o->m_race;
@@ -711,7 +707,7 @@ void func_8005A59C(CModuleMr3 *o) {
             for (i = 0; i < n; i++) {
                 int k = o->m_race->m_1E24[i + 7];
 
-                func_8005B8D0(o, Bike36At(o->m_race, k), k, a[o->m_race->m_1E24[i]]);
+                Mr3ResetEntry(o, Bike36At(o->m_race, k), k, a[o->m_race->m_1E24[i]]);
             }
         }
         if (!o->m_304) {
@@ -757,7 +753,7 @@ void func_8005A59C(CModuleMr3 *o) {
         memset(D_800CBD48, 0, 8);
         o->m_498->m_lo = 0x1FFFFF;
         for (i = 2; i >= 0; i--) {
-            func_8005C3FC(o, i);
+            Mr3ClearPlace(o, i);
         }
         func_80085258(o);
         if (!o->m_304) {

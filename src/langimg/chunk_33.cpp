@@ -260,19 +260,19 @@ void func_80077BE4(int img, int a, int x, int y);
 extern int D_800D49A4;
 extern int D_800CBD5C, D_800CBD64; // fonts
 extern void *D_800C8A00;
-char *func_8005C424(Race33 *o, int x);
+char *Mr3Text(Race33 *o, int x);
 void func_80083E78(void *p, int a, Lap33 *l);
 extern int D_800D49F0;
-int func_8005E1D0(Race33 *o);
+int Mr3ReplayPlay(Race33 *o);
 void CanimGameClockUpdate(void);
 void func_8005663C(Race33 *o);
 extern void *gTrackVis;
 int TrackVisCell(void *m, short *pos);
 void func_80084B1C(int a, int b);
 int HudFeedAdd(void *p, int a, int b, int c, int d, int e, int f, int g);
-void func_8005CA00(Race33 *o);
-void func_8005E0D8(Race33 *o);
-void func_8005E2A8(Race33 *o);
+void Mr3PlacesLayout(Race33 *o);
+void Mr3ReplayRecord(Race33 *o);
+void Mr3ReplayCheck(Race33 *o);
 void func_80062440(Bike33 *b);
 void func_8005A59C(Race33 *o);
 void func_800536F4(Race33 *o);
@@ -357,7 +357,7 @@ void func_800537FC(Race33 *o, int a, Lap33 *l) {
         gFontColour = 0xFFFFFF;
         FontSetColour();
     }
-    FontDraw((Font *)D_800CBD5C, func_8005C424(o, 0x32), x, y, h);
+    FontDraw((Font *)D_800CBD5C, Mr3Text(o, 0x32), x, y, h);
     if (gFontColour != 0xFFFF) {
         gFontColour = 0xFFFF;
         FontSetColour();
@@ -1105,7 +1105,7 @@ int func_80055188(Race33 *o) {
         int a = -1;
         if (!o->m_35C && !o->m_358) {
             o->m_300 = 1;
-            a = func_8005E1D0(o);
+            a = Mr3ReplayPlay(o);
         }
         TimerEndFrame((Timer *)&gTimerSmall, a);
         CanimGameClockUpdate();
@@ -1140,7 +1140,7 @@ static inline u32 SeqWord33(Seq *s) {
 int func_80055320(Race33 *o) {
     Seq *s;
 
-    func_8005CA00(o);
+    Mr3PlacesLayout(o);
     for (s = o->m_6C->m_first; s; s = s->m_next) {
         if (((SeqWord33(s) >> 6) & 0x3F) == 2) { // m_mode
             SeqStart(s, 1, 0, -1);
@@ -1154,8 +1154,8 @@ int func_80055320(Race33 *o) {
 
 int func_800553CC(Race33 *o) {
     if (o->m_300) {
-        func_8005E0D8(o);
-        func_8005E2A8(o);
+        Mr3ReplayRecord(o);
+        Mr3ReplayCheck(o);
     }
     return 1;
 }

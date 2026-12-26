@@ -188,7 +188,7 @@ Entry25 *func_80040234(CModuleGameMenu *o, ScenePage *d, Entry25 *e, int x);
 Entry25 *func_80040344(CModuleGameMenu *o, ScenePage *d, const char *name, int k);
 void func_8004041C(CModuleGameMenu *o, ScenePage *d, const char *name);
 void func_8004047C(CModuleGameMenu *o, ScenePage *d, const char *name);
-s8 *func_8005C424(CModuleMr3 *w, int x);
+s8 *Mr3Text(CModuleMr3 *w, int x);
 void func_8004316C(CModuleGameMenu *o, Run25 *r);
 }
 
@@ -259,7 +259,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
         e->m_04f.m_flags &= ~2;
         f = 0;
         if (~r->m_1DF8 && TimeSplit(r->m_1DF8, &mn, &sec, &cs)) {
-            s8 *t = func_8005C424(o->m_138, 0x2E);
+            s8 *t = Mr3Text(o->m_138, 0x2E);
 
             if (t && *t) {
                 func_800401FC(o, d, e, D_800C51EC, t, mn, sec, cs);
@@ -281,7 +281,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
             e->m_04f.m_flags |= 2;
             n = r->m_04 - b->m_40;
             if (n >= 2) {
-                s8 *t = func_8005C424(o->m_138, 0x4C);
+                s8 *t = Mr3Text(o->m_138, 0x4C);
 
                 if (t && *t) {
                     char *p = IntToStr(&D_800D4798, n);
@@ -295,7 +295,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
                     e->m_04f.m_flags &= ~2;
                 }
             } else if (n == 1) {
-                s8 *t = func_8005C424(o->m_138, 0x2D);
+                s8 *t = Mr3Text(o->m_138, 0x2D);
 
                 if (t && *t) {
                     func_800401FC(o, d, e, (char *)t);
@@ -468,7 +468,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
                     }
                 }
                 if (best && TimeSplit(best, &mn, &sec, &cs)) {
-                    s8 *t = func_8005C424(o->m_138, 0x2E);
+                    s8 *t = Mr3Text(o->m_138, 0x2E);
 
                     if (t && *t) {
                         func_800401FC(o, d, e, D_800C51EC, t, mn, sec, cs);
@@ -500,7 +500,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
             if (b->m_50 != -1) {
                 if (D_800C9EE0[b->m_50].m_10 >= 2) {
                     func_800401FC(o, d, e, D_800C5118, D_800C9EE0[b->m_50].m_10,
-                                  func_8005C424(o->m_138, 4));
+                                  Mr3Text(o->m_138, 4));
                     e->m_04f.m_flags |= 2;
                     func_8004041C(o, d, D_800C5358);
                 } else {
@@ -518,7 +518,7 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
         Entry25 *e = (Entry25 *)CobjetListFind(d->m_objects, D_800C51DC, -1);
 
         if (~r->m_1DF8 && gGameTrack != 13) {
-            s8 *t = func_8005C424(o->m_138, 0x2E);
+            s8 *t = Mr3Text(o->m_138, 0x2E);
 
             TimeToStr(&D_800D4798, r->m_1DF8, 0);
             if (t && *t) {
@@ -537,9 +537,9 @@ void func_8004316C(CModuleGameMenu *o, Run25 *r) {
             s8 *t;
 
             if ((u32)r->m_04 < 2) {
-                t = func_8005C424(o->m_138, 0x4B);
+                t = Mr3Text(o->m_138, 0x4B);
             } else {
-                t = func_8005C424(o->m_138, 0x4C);
+                t = Mr3Text(o->m_138, 0x4C);
             }
 
             if (t && *t) {

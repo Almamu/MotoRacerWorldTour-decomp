@@ -457,7 +457,7 @@ void *CobjetCtor28(void *o) asm("__6Cobjet");
 void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
 void func_800200E4(void);
-void func_8005C608(void);
+void RaceLoadSounds(void);
 // canim.h's, untyped (canim.h comes with cobjet.h, which this chunk doesn't include)
 extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
 void *CanimVertexInit(void *o) __asm__("__11CanimVertex");
@@ -506,7 +506,7 @@ int func_80049C14(Ld28 *l) {
 
     VrmLoad(func_800499DC_3(gGameTrack, gGameMode, D_800D5F3C));
     func_800200E4();
-    func_8005C608();
+    RaceLoadSounds();
     func_80049B9C(gGameTrack, gGameMode, D_800D5F3C);
     {
         Ob50 *o11; // first: its pseudo before o1's (above)

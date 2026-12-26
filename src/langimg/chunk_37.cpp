@@ -93,14 +93,12 @@ extern int D_800CBD50;
 void func_80048CF4(CModuleMr3 *o, void *a, void *b, int c);
 Pic37 *func_8008280C(int l, int a, int b, int c);
 void func_8008422C(Pic37 *p);
-int func_8005C648(CModuleMr3 *o);
 extern int D_800C6AB0[]; // "n_motoX"
 extern int D_800CB400;   // a table of ints, declared small
 extern int D_800CBD58[]; // the fonts
 extern u8 *D_800CC088;
 extern int D_800D49A4;
 extern int gGameMode;
-void func_8005CA00(CModuleMr3 *o);
 extern Snd37 gReplayPathPlayed;
 extern Snd37 gReplayPathRecorded;
 extern void *gHud;
@@ -115,12 +113,10 @@ int ReplayPathHasRoom(Snd37 *s);
 Snd37 *ReplayPathCopy(Snd37 *s, Snd37 *src);
 void HudListRemoveId(void *c, int id);
 Spr37 *HudListAddText(void *c, int a, int b, int d, int e, int f, int g);
-void func_8005C128(CModuleMr3 *o, u32 i, int k);
 void func_8005108C(RaceEntry *b, int a);
 void func_80051094(RaceEntry *b);
 void MotoReset(Body37 *s);
 void func_80064608(Body37 *s, CModuleMr3 *o);
-void func_8005DD70(CModuleMr3 *o, int n);
 void func_800634BC(Body37 *s, Grid37 *g);
 int CollSurfaceFindFace(Grid37 *g, Vec37 *v, int a, int b);
 void func_80061250(RaceEntry *b);
@@ -133,24 +129,14 @@ Body37 *CobjetListFind(int l, const char *name, int len);
 void CobjetSetRotationZYX(Body37 *o, SVECTOR *rot, Vec37 *pos);
 int func_80050E88(int i);
 void SfxLoadRace(int a, int b, int c);
-void func_8005C304(CModuleMr3 *o, u32 i);
 void func_8005B788(CModuleMr3 *o);
-void func_8005B8D0(CModuleMr3 *o, RaceEntry *b, int n, int k);
-void func_8005BB44(CModuleMr3 *o, RaceEntry *b, int n, int k);
 void func_8005BC94(CModuleMr3 *o, RaceEntry *b);
-void func_8005BDE4(CModuleMr3 *o);
-void func_8005BEC4(CModuleMr3 *o);
-int func_8005BFEC(CModuleMr3 *o, RaceEntry *e);
-void func_8005C0E4(CModuleMr3 *o);
-void func_8005C3FC(CModuleMr3 *o, int i);
-int func_8005C424(CModuleMr3 *o, int i);
-int func_8005C46C(CModuleMr3 *o, int i);
+int Mr3Text(CModuleMr3 *o, int i);
 void func_8005C594(void);
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_37(CModuleMr3 *o, short *v);
-void func_8005C608(void);
 void func_8005CD9C(CModuleMr3 *o);
-// The race's settings (what func_8005CDA4 is given)
+// The race's settings (what Mr3SetupRace is given)
 struct Cfg37 {
     u8 m_00[4];
     int m_04, m_08, m_0C;
@@ -178,8 +164,7 @@ void func_800783A8(C37 *o, int *src, int *t1, int *t2, int i);
 int SkidMarksAlloc(void *p, void *mem, u32 size);
 void ReplayInputAlloc(void *c, int a, int b, int d, void *e, int f);
 void func_8006CA78(int a);
-int func_8005CDA4(CModuleMr3 *o, Cfg37 *c);
-int func_8005D12C(CModuleMr3 *o);
+int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
 }
 
 static inline int func_8005B788_count(Race *r, int kind) {
@@ -221,7 +206,7 @@ void func_8005B788(CModuleMr3 *o) {
     }
 }
 
-static inline void func_8005BB44_cpy(Vec37 *d, Vec37 *s) {
+static inline void VecCopy37(Vec37 *d, Vec37 *s) {
     int x = s->x;
     int y = s->y;
     int z = s->z;
@@ -264,7 +249,7 @@ static inline void MatCopy37(Mat37 *d, Mat37 *s) {
     }
 }
 
-void func_8005B8D0(CModuleMr3 *o, RaceEntry *b, int n, int k) {
+void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     Body37 *s;
     int j;
 
@@ -289,13 +274,13 @@ void func_8005B8D0(CModuleMr3 *o, RaceEntry *b, int n, int k) {
         o->m_race->m_lapTimes[n][j] = -1;
     }
     s = BIKE37(b);
-    func_8005BB44(o, b, n, k);
+    Mr3PlaceOnGrid(o, b, n, k);
     if ((int)(b->m_flags << 26) >> 27 == 1) {
         MotoReset(s);
     } else if ((int)(b->m_flags << 26) >> 27 == 2) {
         func_80064608(s, o);
     }
-    func_8005DD70(o, n);
+    Mr3PlaceBike(o, n);
     if (!(o->m_race->m_00 & 0x3C)) {
         func_8005BC94(o, b);
         b->m_3E = -0x7FFF;
@@ -315,14 +300,14 @@ void func_8005B8D0(CModuleMr3 *o, RaceEntry *b, int n, int k) {
         h = s->m_220;
         h->m_04 = h->m_00;
         h->m_00 = nd;
-        func_8005BB44_cpy(&h->m_08, &v);
+        VecCopy37(&h->m_08, &v);
     }
     func_80061250(b);
     SfxBikeReset(n, b);
     TrackPlaceBike(o->m_3EC, n, o, 1);
 }
 
-void func_8005BB44(CModuleMr3 *o, RaceEntry *b, int n, int k) {
+void Mr3PlaceOnGrid(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     Body37 *s = BIKE37(b);
     Body37 *f;
     char name[8];
@@ -337,10 +322,10 @@ void func_8005BB44(CModuleMr3 *o, RaceEntry *b, int n, int k) {
             MatCopy37(s->m_34, f->m_34);
         }
     }
-    func_8005BB44_cpy(&s->m_64, &s->m_34->t);
+    VecCopy37(&s->m_64, &s->m_34->t);
     s->m_70 = ((SVECTOR *)o->m_398)[k];
     CobjetSetRotationZYX(s, &s->m_70, &s->m_64);
-    func_8005BB44_cpy(&s->m_78, &s->m_64);
+    VecCopy37(&s->m_78, &s->m_64);
 }
 
 void func_8005BC94(CModuleMr3 *o, RaceEntry *b) {
@@ -368,7 +353,7 @@ void func_8005BC94(CModuleMr3 *o, RaceEntry *b) {
     }
 }
 
-void func_8005BDE4(CModuleMr3 *o) {
+void Mr3KeepGhost(CModuleMr3 *o) {
     Race *r = o->m_race;
     RaceEntry *b;
     int k;
@@ -387,7 +372,7 @@ void func_8005BDE4(CModuleMr3 *o) {
     }
 }
 
-static inline RaceEntry *func_8005BEC4_bike(Race *r, int k) {
+static inline RaceEntry *Bike37At(Race *r, int k) {
     RaceEntry *b = 0;
 
     if (k >= 0) {
@@ -396,19 +381,19 @@ static inline RaceEntry *func_8005BEC4_bike(Race *r, int k) {
     return b;
 }
 
-void func_8005BEC4(CModuleMr3 *o) {
+void Mr3ShowGhost(CModuleMr3 *o) {
     int i;
     RaceEntry *b;
 
     if (o->m_race->m_00 & 0x102) {
         if (gReplayPathPlayed.m_00) {
             for (i = 0; i < 1; i++) {
-                b = func_8005BEC4_bike(o->m_race, o->m_race->m_1E2B[i]);
+                b = Bike37At(o->m_race, o->m_race->m_1E2B[i]);
                 b->m_flags |= 0x40;
             }
         } else {
             for (i = 0; i < 1; i++) {
-                b = func_8005BEC4_bike(o->m_race, o->m_race->m_1E2B[i]);
+                b = Bike37At(o->m_race, o->m_race->m_1E2B[i]);
                 b->m_flags &= ~0x40;
             }
         }
@@ -419,7 +404,7 @@ void func_8005BEC4(CModuleMr3 *o) {
 // v holds the -1 stored at 0x44 and the other arm's j (the permuter's): a -1 written there, or
 // through a local set only once, is CSE'd with the one k is compared with and kept in a saved
 // register; the original loads it again.
-int func_8005BFEC(CModuleMr3 *o, RaceEntry *e) {
+int Mr3ShowFinish(CModuleMr3 *o, RaceEntry *e) {
     int v;
     int k = e->m_43;
 
@@ -428,7 +413,7 @@ int func_8005BFEC(CModuleMr3 *o, RaceEntry *e) {
         int j = e->m_41;
 
         if (t == 4) {
-            int a = func_8005C424(o, 6);
+            int a = Mr3Text(o, 6);
             Spr37 *p;
 
             HudListRemoveId(gHud, k + 3);
@@ -444,21 +429,21 @@ int func_8005BFEC(CModuleMr3 *o, RaceEntry *e) {
             }
         } else if (t == 3) {
             v = j;
-            func_8005C128(o, v, k);
+            Mr3ShowPlace(o, v, k);
         }
     }
     return 0;
 }
 
-void func_8005C0E4(CModuleMr3 *o) {
+void Mr3HidePlaces(CModuleMr3 *o) {
     int i;
 
     for (i = 2; i >= 0; i--) {
-        func_8005C304(o, i);
+        Mr3HidePlace(o, i);
     }
 }
 
-void func_8005C128(CModuleMr3 *o, u32 i, int k) {
+void Mr3ShowPlace(CModuleMr3 *o, u32 i, int k) {
     Screen *t;
 
     if (i < 3 && k != -1) {
@@ -486,7 +471,7 @@ void func_8005C128(CModuleMr3 *o, u32 i, int k) {
     }
 }
 
-void func_8005C304(CModuleMr3 *o, u32 i) {
+void Mr3HidePlace(CModuleMr3 *o, u32 i) {
     if (i < 3) {
         func_800863CC(&o->m_3B8[i], &o->m_3BC, 500);
         o->m_3B8[i].m_1C.vx = o->m_3B8[i].m_14.vx;
@@ -500,11 +485,11 @@ void func_8005C304(CModuleMr3 *o, u32 i) {
     }
 }
 
-void func_8005C3FC(CModuleMr3 *o, int i) {
+void Mr3ClearPlace(CModuleMr3 *o, int i) {
     o->m_3B8[i].m_5A = -1;
 }
 
-int func_8005C424(CModuleMr3 *o, int i) {
+int Mr3Text(CModuleMr3 *o, int i) {
     int r = 0;
 
     if (i != -1) {
@@ -513,63 +498,63 @@ int func_8005C424(CModuleMr3 *o, int i) {
     return r;
 }
 
-int func_8005C46C(CModuleMr3 *o, int i) {
+int Mr3TrackName(CModuleMr3 *o, int i) {
     int r = 0;
 
     switch (i) {
     case 0:
-        r = func_8005C424(o, 0x39);
+        r = Mr3Text(o, 0x39);
         break;
     case 1:
-        r = func_8005C424(o, 0x3A);
+        r = Mr3Text(o, 0x3A);
         break;
     case 2:
-        r = func_8005C424(o, 0x3B);
+        r = Mr3Text(o, 0x3B);
         break;
     case 3:
-        r = func_8005C424(o, 0x3C);
+        r = Mr3Text(o, 0x3C);
         break;
     case 4:
-        r = func_8005C424(o, 0x3D);
+        r = Mr3Text(o, 0x3D);
         break;
     case 5:
-        r = func_8005C424(o, 0x3E);
+        r = Mr3Text(o, 0x3E);
         break;
     case 6:
-        r = func_8005C424(o, 0x3F);
+        r = Mr3Text(o, 0x3F);
         break;
     case 7:
-        r = func_8005C424(o, 0x40);
+        r = Mr3Text(o, 0x40);
         break;
     case 8:
-        r = func_8005C424(o, 0x41);
+        r = Mr3Text(o, 0x41);
         break;
     case 9:
-        r = func_8005C424(o, 0x42);
+        r = Mr3Text(o, 0x42);
         break;
     case 10:
-        r = func_8005C424(o, 0x43);
+        r = Mr3Text(o, 0x43);
         break;
     case 11:
-        r = func_8005C424(o, 0x44);
+        r = Mr3Text(o, 0x44);
         break;
     case 12:
-        r = func_8005C424(o, 0x45);
+        r = Mr3Text(o, 0x45);
         break;
     case 13:
-        r = func_8005C424(o, 0x46);
+        r = Mr3Text(o, 0x46);
         break;
     case 14:
-        r = func_8005C424(o, 0x47);
+        r = Mr3Text(o, 0x47);
         break;
     case 15:
-        r = func_8005C424(o, 0x48);
+        r = Mr3Text(o, 0x48);
         break;
     case 16:
-        r = func_8005C424(o, 0x49);
+        r = Mr3Text(o, 0x49);
         break;
     case 17:
-        r = func_8005C424(o, 0x4A);
+        r = Mr3Text(o, 0x4A);
         break;
     }
     return r;
@@ -592,7 +577,7 @@ void MatRotationSV_37(CModuleMr3 *o, short *v) {
     MatRotation((MATRIX *)o, v[0], v[1], v[2]);
 }
 
-void func_8005C608(void) {
+void RaceLoadSounds(void) {
     SfxLoadRace(func_80050E88(gGameTrack), D_800D5F34, gGameTrack);
 }
 
@@ -607,7 +592,7 @@ static inline void Laps37(Race *r) {
 }
 
 // The race started: the sprites' flags by mode, the laps to run, the bikes numbered
-int func_8005C648(CModuleMr3 *o) {
+int Mr3RaceInit(CModuleMr3 *o) {
     int r0 = 0;
     int i;
     Race *run; // the run once more: the original's copy of it for the laps
@@ -630,7 +615,7 @@ int func_8005C648(CModuleMr3 *o) {
         func_8005B788(o);
         r0 = 1;
     }
-    o->m_race->m_10->m_574 = func_8005C46C(o, gGameTrack);
+    o->m_race->m_10->m_574 = Mr3TrackName(o, gGameTrack);
     for (i = 1; i >= 0; i--) {
         for (j = 0; j < 9; j++) {
             Pic37 *e = func_8008280C(D_800CBD50, o->m_race->m_00, j, i);
@@ -707,7 +692,7 @@ int func_8005C648(CModuleMr3 *o) {
 // for the second just before the m_3CC.vx call (the original's in its delay slot): set at the
 // loop, the counter's priority (20 refs over 64) beat o's and they swapped $s1/$s2. The dos
 // and the store orders are the sweep's (tools/sweep.py greedy).
-void func_8005CA00(CModuleMr3 *o) {
+void Mr3PlacesLayout(CModuleMr3 *o) {
     int i, s;
     Screen *t =
         ScreenListGet(&DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens, o->m_C4[0]);
@@ -770,7 +755,7 @@ void func_8005CA00(CModuleMr3 *o) {
     }
     o->m_3DC = 2;
     o->m_3DE = 2;
-    s = func_8005C424(o, 0x37);
+    s = Mr3Text(o, 0x37);
     i = 2;
     o->m_3CC.vx = -FontTextWidth((Font *)D_800CBD58[o->m_3DC], (char *)s);
     o->m_3CC.vy = o->m_3D4.vy = o->m_3C4.vy + o->m_3C4.pad + 2;
@@ -782,18 +767,18 @@ void func_8005CA00(CModuleMr3 *o) {
         o->m_3B8[i].m_30 = (char *)s;
         o->m_3B8[i].m_2C = 0;
         if (i >= 3) {
-            o->m_3B8[i].m_34 = (char *)func_8005C424(o, 0x36);
+            o->m_3B8[i].m_34 = (char *)Mr3Text(o, 0x36);
         } else if (i >= 2) {
-            o->m_3B8[i].m_34 = (char *)func_8005C424(o, 0x35);
+            o->m_3B8[i].m_34 = (char *)Mr3Text(o, 0x35);
         } else if (i > 0) {
-            o->m_3B8[i].m_34 = (char *)func_8005C424(o, 0x34);
+            o->m_3B8[i].m_34 = (char *)Mr3Text(o, 0x34);
         } else {
-            o->m_3B8[i].m_34 = (char *)func_8005C424(o, 0x33);
+            o->m_3B8[i].m_34 = (char *)Mr3Text(o, 0x33);
         }
     }
 }
 #else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_37", func_8005CA00);
+INCLUDE_ASM("asm/langimg/nonmatchings/chunk_37", Mr3PlacesLayout);
 #endif
 
 void func_8005CD9C(CModuleMr3 *o) {
@@ -807,7 +792,7 @@ static inline int Width37(CModuleMr3 *o) {
 
 // The race set up. The chunk's -fmove-all-movables keeps the loop's 4 in $s7 as the original; the
 // tables stored in every arm, the last too, so that cross-jumping merges the stores alone.
-int func_8005CDA4(CModuleMr3 *o, Cfg37 *c) {
+int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
     int i, f;
 
     o->m_race->m_00 = c->m_04;
@@ -881,7 +866,7 @@ int func_8005CDA4(CModuleMr3 *o, Cfg37 *c) {
     return 1;
 }
 
-int func_8005D12C(CModuleMr3 *o) {
+int Mr3Setup(CModuleMr3 *o) {
     func_80044D70(o);
     D_800C8C0C = D_800C9EFC;
     return 1;

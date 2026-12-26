@@ -222,7 +222,6 @@ void MotoPlaceFrom(Body32 *a, Body32 *b, CModuleMr3 *o);
 void func_800536F4(CModuleMr3 *o, int i, Spr32 *s);
 void func_80053738(CModuleMr3 *o, int i);
 void func_800537FC(CModuleMr3 *o, int i, Bike32 *b);
-void func_8005C0E4(CModuleMr3 *o);
 void func_80067650(Body32 *a, Body32 *b, CModuleMr3 *o);
 int HudListHasId(void *c, int id);
 void SfxPlay(int a, int b);
@@ -584,7 +583,7 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             break;
         }
         case 1:
-            func_8005C0E4(o);
+            Mr3HidePlaces(o);
             done = 1;
             break;
         case 3:

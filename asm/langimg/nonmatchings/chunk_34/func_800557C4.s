@@ -137,7 +137,7 @@ glabel func_800557C4
     /* 441C0 800559B0 E8024224 */  addiu      $v0, $v0, 0x2E8
     /* 441C4 800559B4 21280201 */  addu       $a1, $t0, $v0
   .L800559B8:
-    /* 441C8 800559B8 FB6F010C */  jal        func_8005BFEC
+    /* 441C8 800559B8 FB6F010C */  jal        Mr3ShowFinish
     /* 441CC 800559BC 21202002 */   addu      $a0, $s1, $zero
     /* 441D0 800559C0 7803288E */  lw         $t0, 0x378($s1)
   .L800559C4:

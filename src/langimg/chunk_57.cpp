@@ -134,7 +134,7 @@ void func_8008350C(Txt57 *t, int i);
 void func_8008388C(Hud57 *h, int i, int k, Box57 *w, int flags, int c);
 void func_800831BC(Txt57 *t, int i, int k, Box57 *w, int flags);
 int func_80083E78(Hud57 *h, int i);
-char *func_8005C424(CModuleMr3 *g, int i);
+char *Mr3Text(CModuleMr3 *g, int i);
 char *strcpy(char *d, const char *s);
 }
 extern u8 *D_800CC0A4[]; // the stars' image (an array: its address loaded split)
@@ -637,7 +637,7 @@ int func_80083E78(Hud57 *h, int i) {
                         f = 0;
                     }
                     *t++ = ' ';
-                    u = func_8005C424(gRace, 0x31);
+                    u = Mr3Text(gRace, 0x31);
                     if (u) {
                         strcpy(t, u);
                     }

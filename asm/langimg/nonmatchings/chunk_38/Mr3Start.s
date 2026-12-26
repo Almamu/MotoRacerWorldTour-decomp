@@ -1,6 +1,6 @@
-nonmatching func_8005D15C, 0x998
+nonmatching Mr3Start, 0x998
 
-glabel func_8005D15C
+glabel Mr3Start
     /* 4B96C 8005D15C 0D80023C */  lui        $v0, %hi(gModuleAdding)
     /* 4B970 8005D160 80AE428C */  lw         $v0, %lo(gModuleAdding)($v0)
     /* 4B974 8005D164 0D80033C */  lui        $v1, %hi(D_800D5F6C)
@@ -31,7 +31,7 @@ glabel func_8005D15C
     /* 4B9D8 8005D1C8 0C004010 */  beqz       $v0, .L8005D1FC
     /* 4B9DC 8005D1CC 00000000 */   nop
     /* 4B9E0 8005D1D0 FC02458E */  lw         $a1, 0x2FC($s2)
-    /* 4B9E4 8005D1D4 0078010C */  jal        func_8005E000
+    /* 4B9E4 8005D1D4 0078010C */  jal        Mr3ReplayRestore
     /* 4B9E8 8005D1D8 21204002 */   addu      $a0, $s2, $zero
     /* 4B9EC 8005D1DC 07004010 */  beqz       $v0, .L8005D1FC
     /* 4B9F0 8005D1E0 00000000 */   nop
@@ -320,7 +320,7 @@ glabel func_8005D15C
     /* 4BE0C 8005D5FC 01004230 */  andi       $v0, $v0, 0x1
     /* 4BE10 8005D600 03004010 */  beqz       $v0, .L8005D610
     /* 4BE14 8005D604 21204002 */   addu      $a0, $s2, $zero
-    /* 4BE18 8005D608 DC76010C */  jal        func_8005DB70
+    /* 4BE18 8005D608 DC76010C */  jal        Mr3ResetBike
     /* 4BE1C 8005D60C 21280002 */   addu      $a1, $s0, $zero
   .L8005D610:
     /* 4BE20 8005D610 01001026 */  addiu      $s0, $s0, 0x1
@@ -414,7 +414,7 @@ glabel func_8005D15C
     /* 4BF68 8005D758 7803428E */  lw         $v0, 0x378($s2)
     /* 4BF6C 8005D75C 0800C784 */  lh         $a3, 0x8($a2)
     /* 4BF70 8005D760 581F458C */  lw         $a1, 0x1F58($v0)
-    /* 4BF74 8005D764 0477010C */  jal        func_8005DC10
+    /* 4BF74 8005D764 0477010C */  jal        Mr3SetupBike
     /* 4BF78 8005D768 02000624 */   addiu     $a2, $zero, 0x2
     /* 4BF7C 8005D76C 7803458E */  lw         $a1, 0x378($s2)
   .L8005D770:
@@ -581,7 +581,7 @@ glabel func_8005D15C
     /* 4C1C8 8005D9B8 FFFF6324 */  addiu      $v1, $v1, -0x1
     /* 4C1CC 8005D9BC FDFF6104 */  bgez       $v1, .L8005D9B4
     /* 4C1D0 8005D9C0 000045A0 */   sb        $a1, 0x0($v0)
-    /* 4C1D4 8005D9C4 9271010C */  jal        func_8005C648
+    /* 4C1D4 8005D9C4 9271010C */  jal        Mr3RaceInit
     /* 4C1D8 8005D9C8 21204002 */   addu      $a0, $s2, $zero
     /* 4C1DC 8005D9CC 7803438E */  lw         $v1, 0x378($s2)
     /* 4C1E0 8005D9D0 01000224 */  addiu      $v0, $zero, 0x1
@@ -659,4 +659,4 @@ glabel func_8005D15C
     /* 4C2F8 8005DAE8 2000B08F */  lw         $s0, 0x20($sp)
     /* 4C2FC 8005DAEC 0800E003 */  jr         $ra
     /* 4C300 8005DAF0 4800BD27 */   addiu     $sp, $sp, 0x48
-endlabel func_8005D15C
+endlabel Mr3Start

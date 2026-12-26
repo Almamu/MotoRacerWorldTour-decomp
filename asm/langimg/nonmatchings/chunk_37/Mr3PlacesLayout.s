@@ -1,6 +1,6 @@
-nonmatching func_8005CA00, 0x39C
+nonmatching Mr3PlacesLayout, 0x39C
 
-glabel func_8005CA00
+glabel Mr3PlacesLayout
     /* 4B210 8005CA00 D8FFBD27 */  addiu      $sp, $sp, -0x28
     /* 4B214 8005CA04 1400B1AF */  sw         $s1, 0x14($sp)
     /* 4B218 8005CA08 21888000 */  addu       $s1, $a0, $zero
@@ -160,7 +160,7 @@ glabel func_8005CA00
     /* 4B458 8005CC48 37000524 */  addiu      $a1, $zero, 0x37
     /* 4B45C 8005CC4C 02000324 */  addiu      $v1, $zero, 0x2
     /* 4B460 8005CC50 DC0323A6 */  sh         $v1, 0x3DC($s1)
-    /* 4B464 8005CC54 0971010C */  jal        func_8005C424
+    /* 4B464 8005CC54 0971010C */  jal        Mr3Text
     /* 4B468 8005CC58 DE0323A6 */   sh        $v1, 0x3DE($s1)
     /* 4B46C 8005CC5C 21984000 */  addu       $s3, $v0, $zero
     /* 4B470 8005CC60 21286002 */  addu       $a1, $s3, $zero
@@ -230,7 +230,7 @@ glabel func_8005CA00
     /* 4B564 8005CD54 21202002 */  addu       $a0, $s1, $zero
     /* 4B568 8005CD58 33000524 */  addiu      $a1, $zero, 0x33
   .L8005CD5C:
-    /* 4B56C 8005CD5C 0971010C */  jal        func_8005C424
+    /* 4B56C 8005CD5C 0971010C */  jal        Mr3Text
     /* 4B570 8005CD60 FFFF5226 */   addiu     $s2, $s2, -0x1
     /* 4B574 8005CD64 B803238E */  lw         $v1, 0x3B8($s1)
     /* 4B578 8005CD68 00000000 */  nop
@@ -246,4 +246,4 @@ glabel func_8005CA00
     /* 4B5A0 8005CD90 1000B08F */  lw         $s0, 0x10($sp)
     /* 4B5A4 8005CD94 0800E003 */  jr         $ra
     /* 4B5A8 8005CD98 2800BD27 */   addiu     $sp, $sp, 0x28
-endlabel func_8005CA00
+endlabel Mr3PlacesLayout

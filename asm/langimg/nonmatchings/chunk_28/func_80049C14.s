@@ -29,7 +29,7 @@ glabel func_80049C14
     /* 38488 80049C78 21204000 */   addu      $a0, $v0, $zero
     /* 3848C 80049C7C 3980000C */  jal        func_800200E4
     /* 38490 80049C80 00000000 */   nop
-    /* 38494 80049C84 8271010C */  jal        func_8005C608
+    /* 38494 80049C84 8271010C */  jal        RaceLoadSounds
     /* 38498 80049C88 00000000 */   nop
     /* 3849C 80049C8C 0D80043C */  lui        $a0, %hi(gGameTrack)
     /* 384A0 80049C90 385F848C */  lw         $a0, %lo(gGameTrack)($a0)
