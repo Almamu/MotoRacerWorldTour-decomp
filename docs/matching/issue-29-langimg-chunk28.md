@@ -542,3 +542,18 @@ group D25c describes.
 - The initializer split, the first 39, 40, 44 or 45 elements in it and
   the rest as stores after it: an initializer shorter than the array is
   cleared by a `memset` of the whole array first (732 built, 12 aligned).
+
+## Group D54 (tries, nothing kept)
+
+`func_80049C14` (4 aligned, unchanged). The permuter for 45 minutes at
+`-j8` (109,000 iterations, its own randomization) from the parked C,
+written for its parser in a scratch copy (`Str28<n>` as one plain
+struct per length, `struct Str28_12 { char m_c[12]; }` and so on,
+pasted in `CLS28`; the same instructions): base score 395, best 360,
+every one of them a call moved (`func_800A1B54()` among the
+deletions, `func_800200E4()` into a block) or `ok = 0` moved under a
+condition, none equivalent. `ok = 0` at each place it can go
+equivalently (after the deletions, before the pair, before the
+`ClearImage` test or `SdfLoad`, after the class table): 7 to 37
+aligned, and before `o11`'s constructor 4 (as it is).
+

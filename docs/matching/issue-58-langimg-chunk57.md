@@ -1105,6 +1105,10 @@ the 0x08 store). Every set-twice placement ties or is worse; a greedy
 `tools/sweep.py` pass from there finds nothing. The else arm's 0x18
 copy is as before.
 
+The permuter from there (the `hw` form), stopped after 20 minutes at
+`-j8` (31,600 iterations): base score 1145, best 890, the c arm's inner
+`do` opened before the 0x10 store instead of after it (`do { do { 10;
+18; 1C; } }`), which is 22 aligned by try_func (25 off): not kept.
 
 ## Group D58 (read only)
 

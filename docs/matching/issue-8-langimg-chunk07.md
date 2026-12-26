@@ -931,3 +931,22 @@ Still parked, 282 instructions.
   after a load when the next instruction reads its register, and `.word`
   doesn't; the original's may have been an asm whose text names `$t2`, or
   one with a `nop` of its own).
+
+## Group D54: `ParticlesDraw` (98 aligned, unchanged)
+
+Scripted searches (`tools/try_func.py --aligned`), nothing under 98:
+- the sprite's five stores (`p[3]`, `p[5]`, `p[0]`, `p[7]`, `p[9]`) in
+  all 120 orders, each with the `do { } while (0)` around `p[7]`, around
+  `p[9]` or none (360 builds): 98 at best (`p[0]` first is 145 off by
+  position against 147, the same aligned);
+- the second sprite's five stores in all 120 orders, and the four
+  sprite words' loads in all 24 orders with `tp |= d->m_04 << 21` after
+  each: 98;
+- the counter's `i = 100` moved (before `ParticlesDrawLines`, after
+  `e`, `cam`, `k`, the camera's `vz`, `n`, `last`, or in the `for`),
+  with or without the `do` around `p[7]`: 98 to 135;
+- the sprite words set twice (each, or each two, initialised at the
+  declaration) and their declarations in all 24 orders, with or
+  without the `do`: 98 at best;
+- a greedy `tools/sweep.py` pass: 97 only with a `do` around
+  `GTE_SET_ROT_VA` and noise swaps, not kept.

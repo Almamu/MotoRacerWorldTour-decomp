@@ -837,3 +837,15 @@ instructions, still parked. Each step measured on the one before:
   `tab`'s index first. The two reads, `b` and `sub.m_10` in every
   order (24 orders, as block-local temporaries), the `tab5` read first
   or its index in a local: 7 at best.
+
+## Group D54 (tries, nothing kept)
+
+`AnimDrawKind1` (10 aligned, unchanged). The permuter for 45 minutes at
+`-j8` (128,000 iterations, its own randomization) from the parked C:
+base score 930, best 685. That one moves `last -= 1;` below the scale's
+`do` (after `i = c + last` reads it: not equivalent), and adds two
+changes that alone move nothing (`sh = r; sh = 0x7FFF000 / (sz + sh);`
+set twice, `unsigned long a4`): 10 aligned either way. The 755s put the
+`0x3F4` store's constant in a local first (written so in a block of its
+own: 26 aligned) and split a shift (`(uv >> 15) >> 1`, noise).
+

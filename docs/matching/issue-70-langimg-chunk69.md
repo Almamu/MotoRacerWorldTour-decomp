@@ -66,7 +66,7 @@ global.
 | `MenuBdVitesseClose` | matches | the name copied to the drawing |
 | `MenuBdVitesseHandle` | matches | a call when there's a screen |
 | `MenuActionPignon` | matches | a part moved by a fraction |
-| `MenuBdVitesseDraw` | parked | the speed graph: the frame's constant and the packet's register (217 off, 62 aligned) |
+| `MenuBdVitesseDraw` | parked | the speed graph: the frame's constant and the packet's register (217 off, 60 aligned) |
 | `StandShowStats` | matches | a run's measures computed and shown (group C large functions) |
 | `StandShowPits` | matches | the view's four items shown or hidden |
 | `MenuStandHandle` | matches | the screen's requests handled |
@@ -426,4 +426,12 @@ every combination.
 - Not kept: the step `h / n` into `d` at the top of the body (loop.c
   then hoists the division: 140-147); the ticks' loop without a step
   in its `for` (279 built).
+
+## Group D54b: `MenuBdVitesseDraw` (62 to 60 aligned)
+
+The frame's six stores in all 720 orders with the `do { } while (0)`
+around `p[5]` kept: field order (`p[4]` before the `do`) is 60, the
+best; group 2x's `p[5]` before `p[4]` is now 62. Also tried on the new
+base, nothing better: the frame from `lx`/`ly` (62), the switch's arms
+reordered (64) or with a `default` (62), `p[0]` in a `do` (154).
 

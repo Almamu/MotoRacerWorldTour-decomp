@@ -869,3 +869,14 @@ with `an1` or `c4` written out 13 or more. Set twice instead (`an1 =
 `c4`, so the copy isn't a birth): the inline's copy goes and 1130-1133
 are built (86-120 aligned). `SYM27` as a `do { } while (0)` macro: 1149
 built; `DEL27` in one: unchanged.
+
+## Group D54 (tries, nothing kept)
+
+`CModuleMenuStart` (2 aligned, unchanged): the permuter for 45 minutes
+at `-j8` (63,000 iterations) from the parked C, its own randomization
+over the whole function plus a `PERM_GENERAL` over `c5`'s statement
+(`EnvMap27` as it is, written out with `c5 = p;` in each of the three
+places, or `c5` set from the `new` and `EnvMap27(c5)` called on it):
+base score 65, nothing lower (13,000 ties, a few at 70). The spill
+store's place (group D27) is out of the permuter's reach as it is out
+of the source's.
