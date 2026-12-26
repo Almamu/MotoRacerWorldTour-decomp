@@ -158,7 +158,9 @@ static inline Cob27 *EnvMap27(Cob27 *p) {
 
 // The language's number
 static inline int Lang27(void) {
-    Sig27 *s = D_800BC888;
+    // In $a1 as the original's (pinned): otherwise global alloc's copy preference from
+    // `lw $a2, 4(s)` (the result goes to sprintf's $a2) gives it $a2
+    register Sig27 *s asm("$5") = D_800BC888;
 
     if (s && s->m_00 == 0x12345670) {
         return s->m_04;
@@ -169,10 +171,11 @@ static inline int Lang27(void) {
 #ifdef NON_MATCHING
 /* The menus set up: the classes' vtables given to the menus' module, the
  * module loaded, the sounds' tables, the stage's tables. */
-// 36 off, 23 aligned (25 before group X1 dropped the `do` around the first animation's
-// constructor, which had helped when the function was further off). Left: the stack array's
-// address set after the $s3 spill, D_800BC888 and D_800C9D40 in $a2 where the original has $a1
-// (Lang27's two inlines), two loop counters swapped near the end.
+// 15 off, 4 aligned since group D17 (23 before): Lang27's pointer, the track loop's counter and
+// the two loads around func_800A1B54 pinned to the original's registers, the track loop's offset
+// stepped by hand. Left: the stack array's address set after the $s3 spill (the original spills
+// first), and in each Lang27 fallback the name's address set after D_800C9D40's load (the
+// original sets it first, takes it into the bne's slot and branches past it).
 int CModuleMenuStart(CModuleMenu *o, int *a) {
     Syms27 syms;
     int dbg;
@@ -246,9 +249,16 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
         do {
         } while (0);
     }
-    D_800C8C0C = *(int *)o->m_9C;
+    {
+        // The two loads around func_800A1B54 in the original's $v0 and $v1 (pinned: local alloc
+        // swaps them)
+        register int t asm("$2") = *(int *)o->m_9C;
+
+        D_800C8C0C = t;
+    }
     func_800A1B54();
-    if (o->m_B4) {
+    register int b4 asm("$3") = o->m_B4;
+    if (b4) {
         u32 i;
         Snd27 *b = (Snd27 *)__builtin_new(0x144);
 
@@ -365,16 +375,25 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     } else {
         Words27 u = D_800C5BAC;
         int *pu;
-        int i, j, k;
+        int i, j;
+        // The track loop's counter in $a1 and the entries' offset in $a2, as the original's
+        // (pinned; the offset stepped by hand, added in the original's operand order)
+        register int k asm("$5");
 
         for (i = 0; i < 48; i++) {
             ((Name27 *)&gGameSetups)[i] = ((Rec27 *)o->m_AC)[i].m_name;
         }
         for (j = 0, pu = (int *)&u; j < 16; j++) {
-            Name27 *dst = &((Name27(*)[16]) & gGameTrackSetups)[0][j];
+            Name27 *dst;
+            int off;
 
-            for (k = 0; k < 11; k++) {
-                int m = D_800C6710->m_04[k].m_18 - 1;
+            k = 0;
+            dst = &((Name27(*)[16]) & gGameTrackSetups)[0][j];
+            off = 0;
+            for (; k < 11; k++) {
+                int m = ((Ent27 *)(off + (u32)D_800C6710->m_04))->m_18 - 1;
+
+                off += sizeof(Ent27);
 
                 *dst = ((Rec27 *)o->m_AC)[*(int *)((char *)pu + (m << 2)) * 16 + j].m_name;
                 dst += 16;

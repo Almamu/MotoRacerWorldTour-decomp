@@ -655,3 +655,36 @@ around the store, the shift and each read (135 variants) found four
 matches, all with the shift two levels deep; one level is not enough,
 nor the plain `D_800C57F8` (15 aligned) or plain braces (14).
 
+## Group D17
+
+`CModuleMenuStart`: 23 to 4 aligned (36 to 15 off by position), with
+register pins (group D18's technique):
+
+- `Lang27`'s pointer pinned to `$a1`, `register Sig27 *s asm("$5") =
+  D_800BC888;` (the inline's own local, so the pin survives the
+  inlining; a pinned parameter wouldn't). Global alloc's copy preference
+  from `lw $a2, 4(s)` had given it `$a2`. 23 to 13.
+- The track loop (`k` over the eleven tracks): its offset into
+  `D_800C6710->m_04` written as a variable stepped by
+  `sizeof(Ent27)` and added as `off + (u32)D_800C6710->m_04` (the
+  original's `addu $v1, $a2, $v1` operand order; `(char *)` or the
+  other order give `addu $v1, $v1, $a2`), `k`, `dst` and `off` set in
+  that order before a `for (; k < 11; k++)`, and `k` pinned to `$a1`.
+  Without the pin local alloc rotates the three registers; with the
+  plain `m_04[k]` the giv took `$a1` and `k` `$a2`. 13 to 8.
+- The two loads around `func_800A1B54()` (`D_800C8C0C = *(int
+  *)o->m_9C;` and the `o->m_B4` test after the call) pinned to the
+  original's `$v0` and `$v1`; local alloc swapped them. Either pin alone
+  is 6. 8 to 4.
+
+Left: the stack array's address (`addiu $s0, $sp, 0x188`) and the
+memset's arguments set before `$s3`'s spill store (the original spills
+first), and in each `Lang27` fallback the name's address set after
+`D_800C9D40`'s `lui`/`lw`: the original sets it first, reorg copies it
+into the `bne`'s slot and branches past it. Tried there: the fallback
+pinned to `$a2` or read through a volatile cast, the name through a
+local (plain or pinned to `$a0`): no change or worse (12). FontDraw's
+rotation (chunk_55) takes pins too, but every pinned variable changes
+the scheduling around it: four pins gave 20 to 15 aligned there, not
+committed.
+
