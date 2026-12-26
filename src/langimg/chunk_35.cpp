@@ -887,7 +887,7 @@ int func_80063A5C(Body35 *b);
 int func_80056B68(CModuleMr3 *o, int i);
 int func_80056CD4(CModuleMr3 *o, int i, RaceEntry *b);
 void func_80060980(RaceEntry *b, u8 *p);
-void func_800264B0(Body35 *b);
+void MotoCrashedStep(Body35 *b);
 void func_80062098(RaceEntry *b, void *c);
 void func_800583BC(CModuleMr3 *o);
 void func_80051114(RaceEntry *b);
@@ -1035,7 +1035,7 @@ int func_800589B0(CModuleMr3 *o) {
                     b->m_188 = 1;
                 }
                 if (b->m_189 && BIKE35(b)->m_59) {
-                    func_800264B0(BIKE35(b));
+                    MotoCrashedStep(BIKE35(b));
                 }
                 if (b->m_188 && i == pl && !o->m_304) {
                     ReplayInputAddEvent(o->m_308, 2, 0);

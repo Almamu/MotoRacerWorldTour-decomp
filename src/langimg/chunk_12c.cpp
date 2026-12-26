@@ -19,20 +19,20 @@ void MotoGroundDrag(CobjetMotoHumain *b);
 void func_8002A260(void);
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 int abs(int x);
-void func_8002A268(CobjetMotoHumain *b, Vector3 *v);
+void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v);
 void MotoMove(CobjetMotoHumain *b);
-void func_8002A7A0(CobjetMotoHumain *b, int steer, int f);
+void MotoAirPitch(CobjetMotoHumain *b, int steer, int f);
 void MotoSprings(CobjetMotoHumain *b);
 void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
 extern int gGameMode;
 extern int D_800D5F30;
 void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *m);
-void func_8002A394(CobjetMotoHumain *b);
+void MotoSteer(CobjetMotoHumain *b);
 void MotoResetSuspension(CobjetMotoHumain *b);
 void MotoGroundForce(CobjetMotoHumain *b);
 void MotoSteerAnalog(CobjetMotoHumain *b);
 void MotoSteerDigital(CobjetMotoHumain *b);
-void func_80031500(CobjetMotoHumain *b);
+void MotoTurn(CobjetMotoHumain *b);
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, MotoMove's last
 // copy gets its registers swapped.
@@ -63,14 +63,17 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 void func_8002A260(void) {
 }
 
-void func_8002A268(CobjetMotoHumain *b, Vector3 *v) {
+/* The frame's move v turned by half the frame's turn (m_yawStep) when the
+ * bike is on the ground and slow (under 1 m/s; not the second motor kind),
+ * its length kept. */
+void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v) {
     int ok = b->m_58 != 1;
 
     if (b->m_speed > 0x1000) {
         ok = 0;
     }
-    if (ok && b->m_3AC) {
-        int a = b->m_3AC / 2;
+    if (ok && b->m_yawStep) {
+        int a = b->m_yawStep / 2;
 
         a <<= 4;
 
@@ -91,14 +94,16 @@ void func_8002A268(CobjetMotoHumain *b, Vector3 *v) {
     }
 }
 
-void func_8002A394(CobjetMotoHumain *b) {
-    b->m_3AC = 0;
+// The steering (RaceEntryStep): the stick's or the buttons' by the motor's
+// flag 2, then the turn it makes
+void MotoSteer(CobjetMotoHumain *b) {
+    b->m_yawStep = 0;
     if (b->m_motor->m_20 & 2) {
         MotoSteerAnalog(b);
     } else {
         MotoSteerDigital(b);
     }
-    func_80031500(b);
+    MotoTurn(b);
 }
 
 void MotoMove(CobjetMotoHumain *b) {
@@ -113,7 +118,7 @@ void MotoMove(CobjetMotoHumain *b) {
     v.vy = v.vy / 10 * b->m_frameMs / 100;
     v.vz = v.vz / 10 * b->m_frameMs / 100;
     if (!b->m_40D) {
-        func_8002A268(b, &v);
+        MotoTurnMove(b, &v);
     }
     if (b->m_speed > 0x2000) {
         VecCopyL(&b->m_moveDir, &v);
@@ -147,10 +152,13 @@ void MotoMove(CobjetMotoHumain *b) {
     VecCopyL(&b->m_3E8, &b->m_rearWheel);
 }
 
-// The steering's step for state 6: the scaled difference and its share
-// of the input in one variable (g), added to the angle at 0x3B0 as it
-// is stored.
-void func_8002A7A0(CobjetMotoHumain *b, int steer, int f) {
+// The pitch in the air, from the stick's y (steer; analog when f) or the
+// buttons 0x100/0x200 into m_pitchRate (in the race's state 6, the stick
+// sets the pitch itself); left alone (m_43D), the pitch follows the flight
+// (the heading's slope against the move's), and it's kept within the
+// motor's m_15C. In state 6 the scaled difference and its share of the
+// input are in one variable (g), added to m_pitch as it is stored.
+void MotoAirPitch(CobjetMotoHumain *b, int steer, int f) {
     MotoState *m = b->m_state;
     int i;
 
@@ -240,7 +248,7 @@ tail:
 
         b->m_pitchRate = 0;
         d = (b->m_330.vy >> 14) - (b->m_moveDir.vy >> 14);
-        b->m_30C.vx = 0;
+        b->m_pitchTorque.vx = 0;
         if (d >= -0x666) {
             if (d < 0x667) {
                 e = d;
@@ -326,14 +334,14 @@ void MotoGroundForce(CobjetMotoHumain *b) {
         }
         k = g * k / 4096;
     }
-    if (b->m_58 && b->m_2DF) {
+    if (b->m_58 && b->m_boost) {
         k = 0x93;
     }
     if (b->m_58 == 3) {
         if (b->m_554 > 0) {
             k = 0x93;
         }
-        if (b->m_2DF) {
+        if (b->m_boost) {
             k = 0xC4;
         }
     }
@@ -358,7 +366,7 @@ void MotoGroundForce(CobjetMotoHumain *b) {
     }
     t = n;
     VecMulShift(&t, f, 24);
-    VecAdd(&b->m_2F4, &t);
+    VecAdd(&b->m_force, &t);
 }
 
 void MotoResetSuspension(CobjetMotoHumain *b) {
@@ -401,8 +409,8 @@ void MotoSprings(CobjetMotoHumain *b) {
         if (half) {
             k = k * 2 / 3;
         }
-        b->m_2F4.vy += k * (mo->m_A4 - m->m_frontTravel) / 0x20000 +
-                       (-d * (m->m_frontTravel - b->m_lastState->m_frontTravel) / b->m_dt >> 5);
+        b->m_force.vy += k * (mo->m_A4 - m->m_frontTravel) / 0x20000 +
+                         (-d * (m->m_frontTravel - b->m_lastState->m_frontTravel) / b->m_dt >> 5);
     }
     kind = b->m_58;
     m = b->m_state;
@@ -436,7 +444,7 @@ void MotoSprings(CobjetMotoHumain *b) {
                         r = s * c;
                     } while (0);
                 }
-                b->m_2F4.vy += r / 4096;
+                b->m_force.vy += r / 4096;
             }
         }
         kind = b->m_58;
@@ -449,7 +457,7 @@ void MotoSprings(CobjetMotoHumain *b) {
             VecNegTo(&w, &h);
             VecCopyL(&h, &w);
             VecMulFix(&h, s << 1);
-            VecAdd(&b->m_2F4, &h);
+            VecAdd(&b->m_force, &h);
         }
     }
     m = b->m_state;
@@ -470,8 +478,8 @@ void MotoSprings(CobjetMotoHumain *b) {
         if (half) {
             k = k * 2 / 3;
         }
-        b->m_2F4.vy += k * (mo->m_A8 - m->m_backTravel) / 0x20000 +
-                       (-d * (m->m_backTravel - b->m_lastState->m_backTravel) / b->m_dt >> 5);
+        b->m_force.vy += k * (mo->m_A8 - m->m_backTravel) / 0x20000 +
+                         (-d * (m->m_backTravel - b->m_lastState->m_backTravel) / b->m_dt >> 5);
     }
 }
 

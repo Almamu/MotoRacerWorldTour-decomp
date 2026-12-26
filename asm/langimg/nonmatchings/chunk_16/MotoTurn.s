@@ -1,7 +1,7 @@
 /* Handwritten function */
-nonmatching func_80031500, 0x1514
+nonmatching MotoTurn, 0x1514
 
-glabel func_80031500
+glabel MotoTurn
     /* 1FD10 80031500 30FFBD27 */  addiu      $sp, $sp, -0xD0
     /* 1FD14 80031504 B800B4AF */  sw         $s4, 0xB8($sp)
     /* 1FD18 80031508 21A08000 */  addu       $s4, $a0, $zero
@@ -1480,4 +1480,4 @@ glabel func_80031500
     /* 21218 80032A08 B800B48F */  lw         $s4, 0xB8($sp)
     /* 2121C 80032A0C 0800E003 */  jr         $ra
     /* 21220 80032A10 D000BD27 */   addiu     $sp, $sp, 0xD0
-endlabel func_80031500
+endlabel MotoTurn

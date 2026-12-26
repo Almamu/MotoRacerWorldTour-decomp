@@ -736,28 +736,28 @@ void func_80051884(RaceEntry *b);
 void MotoFrameStart(CobjetMotoHumain *m);
 void MotoDriveStep(CobjetMotoHumain *m, int a, int b);
 void MotoGravity(CobjetMotoHumain *m);
-void func_8002A394(CobjetMotoHumain *m, int a, int b);
+void MotoSteer(CobjetMotoHumain *m, int a, int b);
 void MotoGroundForce(CobjetMotoHumain *m);
 void MotoAirDrag(CobjetMotoHumain *m);
 void MotoSprings(CobjetMotoHumain *m);
 void MotoGroundDrag(CobjetMotoHumain *m);
 void func_8002E7EC(CobjetMotoHumain *m);
 void func_8002A260(CobjetMotoHumain *m);
-void func_80026364(CobjetMotoHumain *m);
+void MotoSpinStep(CobjetMotoHumain *m);
 void MotoVelocityStep(CobjetMotoHumain *m);
 void MotoMove(CobjetMotoHumain *m);
-void func_8002A7A0(CobjetMotoHumain *m, int a, int b);
-void func_8002F328(CobjetMotoHumain *m);
+void MotoAirPitch(CobjetMotoHumain *m, int a, int b);
+void MotoAccelPitch(CobjetMotoHumain *m);
 void func_800634BC(CobjetMotoHumain *m, int a);
 void MotoGroundContacts(CobjetMotoHumain *m, Vector3 *a, Vector3 *na, Vector3 *b, Vector3 *nb);
-void func_8002F4E4(CobjetMotoHumain *m);
+void MotoSuspensionPitch(CobjetMotoHumain *m);
 void func_8002FF34(CobjetMotoHumain *m);
 void MotoPitchStep(CobjetMotoHumain *m);
-void func_8002D870(CobjetMotoHumain *m, int a, int b);
-void func_8003031C(CobjetMotoHumain *m);
+void MotoLanding(CobjetMotoHumain *m, int a, int b);
+void MotoLimitStep(CobjetMotoHumain *m);
 void MotoSurfaceGrip(CobjetMotoHumain *m);
 void MotoGearbox(CobjetMotoHumain *m);
-void func_80030644(CobjetMotoHumain *m, RaceEntry *b, int a);
+void MotoPoseParts(CobjetMotoHumain *m, RaceEntry *b, int a);
 void MotoFrameEnd(CobjetMotoHumain *m);
 void func_800642D0(CobjetMotoHumain *m);
 int RaceEntryStep(CModuleMr3 *o, RaceEntry *b);
@@ -856,19 +856,19 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             c = (Ctl38 *)b->m_28;
             MotoDriveStep(m, -c->m_05, c->m_09);
             MotoGravity(m);
-            func_8002A394(m, c->m_04, c->m_08);
+            MotoSteer(m, c->m_04, c->m_08);
             MotoGroundForce(m);
             MotoAirDrag(m);
             MotoSprings(m);
             MotoGroundDrag(m);
             func_8002E7EC(m);
             func_8002A260(m);
-            func_80026364(m);
+            MotoSpinStep(m);
             MotoVelocityStep(m);
             MotoMove(m);
             k7 = c->m_07;
-            func_8002A7A0(m, k7, c->m_0A);
-            func_8002F328(m);
+            MotoAirPitch(m, k7, c->m_0A);
+            MotoAccelPitch(m);
             front = m->m_frontWheel;
             VecShr(&front, 5);
             back = m->m_rearWheel;
@@ -877,13 +877,13 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             if (m->m_61 && hit) {
                 func_800634BC(m, (int)gRace->m_C6C);
             }
-            i = CollPosMove(m->m_22C, &front);
+            i = CollPosMove(m->m_frontColl, &front);
             if (i != -1) {
                 if (m->m_61 && i >= 0) {
                     func_800634BC(m, (int)gRace->m_C6C);
                     VecCopyL38(&front, &m->m_frontWheel);
                     VecShr(&front, 5);
-                    CollPosMove(m->m_22C, &front);
+                    CollPosMove(m->m_frontColl, &front);
                 } else {
                     VecCopyL38(&front, &m->m_frontWheel);
                     front.vy = m->m_frontGroundY;
@@ -898,12 +898,12 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             }
             n = &nf;
             if (m->m_528) {
-                front.vy = CollFaceHeight(m->m_22C->m_face, &front, n);
+                front.vy = CollFaceHeight(m->m_frontColl->m_face, &front, n);
             } else {
-                CollFacePushOut(m->m_22C->m_face, &front, &front, n);
+                CollFacePushOut(m->m_frontColl->m_face, &front, &front, n);
             }
-            front.vy += Bump38At(o, m->m_22C, &front);
-            i = CollPosMove(m->m_230, &back);
+            front.vy += Bump38At(o, m->m_frontColl, &front);
+            i = CollPosMove(m->m_rearColl, &back);
             if (i != -1) {
                 if (m->m_61 && i >= 0) {
                     func_800634BC(m, (int)gRace->m_C6C);
@@ -911,8 +911,8 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
                     VecShr(&front, 5);
                     VecCopyL38(&back, &m->m_rearWheel);
                     VecShr(&back, 5);
-                    CollPosMove(m->m_22C, &front);
-                    CollPosMove(m->m_230, &back);
+                    CollPosMove(m->m_frontColl, &front);
+                    CollPosMove(m->m_rearColl, &back);
                 } else {
                     VecCopyL38(&back, &m->m_rearWheel);
                     back.vy = m->m_rearGroundY;
@@ -927,34 +927,34 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
             }
             n = &nb;
             if (m->m_528) {
-                back.vy = CollFaceHeight(m->m_230->m_face, &back, n);
+                back.vy = CollFaceHeight(m->m_rearColl->m_face, &back, n);
             } else {
-                CollFacePushOut(m->m_230->m_face, &back, &back, n);
+                CollFacePushOut(m->m_rearColl->m_face, &back, &back, n);
             }
-            back.vy += Bump38At(o, m->m_230, &back);
+            back.vy += Bump38At(o, m->m_rearColl, &back);
             at = m->m_pos;
-            i = CollPosMove(m->m_220, &at);
+            i = CollPosMove(m->m_bodyColl, &at);
             if (m->m_61 && i >= 0) {
                 func_800634BC(m, (int)gRace->m_C6C);
                 VecCopyL38(&front, &m->m_frontWheel);
                 VecShr(&front, 5);
                 VecCopyL38(&back, &m->m_rearWheel);
                 VecShr(&back, 5);
-                CollPosMove(m->m_22C, &front);
-                CollPosMove(m->m_230, &back);
+                CollPosMove(m->m_frontColl, &front);
+                CollPosMove(m->m_rearColl, &back);
                 VecCopyL38(&at, &m->m_pos);
-                CollPosMove(m->m_220, &at);
+                CollPosMove(m->m_bodyColl, &at);
             }
             m->m_61 = 0;
             MotoGroundContacts(m, &front, &nf, &back, &nb);
-            func_8002F4E4(m);
+            MotoSuspensionPitch(m);
             func_8002FF34(m);
             MotoPitchStep(m);
-            func_8002D870(m, k7, c->m_0A);
-            func_8003031C(m);
+            MotoLanding(m, k7, c->m_0A);
+            MotoLimitStep(m);
             MotoSurfaceGrip(m);
             MotoGearbox(m);
-            func_80030644(m, b, 1);
+            MotoPoseParts(m, b, 1);
             MotoFrameEnd(m);
             o->m_race->m_1E0C &= ~1;
             {

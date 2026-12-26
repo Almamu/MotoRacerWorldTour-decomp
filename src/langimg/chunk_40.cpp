@@ -262,7 +262,7 @@ extern short gAcosTable[]; // angles by cosine
 void func_80036850(void *a);
 // VecSubTo returns its destination; func_80062440 was built against a void declaration
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-void func_8002659C(Obj40 *o);
+void MotoPutBack(Obj40 *o);
 void func_800673DC(Obj40 *o);
 void func_800672F0(Obj40 *o);
 void func_80061284(Ply40 *p);
@@ -821,7 +821,7 @@ void func_80062440(Ply40 *b) {
                 }
             }
         }
-        func_8002659C(m);
+        MotoPutBack(m);
         if (ok && gRace) {
             b->m_30->m_61 = 1;
         }
@@ -871,7 +871,7 @@ void VecAddToV(Vector3 *d, Vector3 *a,
                Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
 void VecPerpY(Vector3 *a, Vector3 *b);
 void func_80067230(Obj40 *o, Vector3 *v, int f);
-void func_80030AB0(Obj40 *o, Vector3 *v, int f);
+void MotoSetHitVelocity(Obj40 *o, Vector3 *v, int f);
 void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o);
 }
 
@@ -975,13 +975,13 @@ void func_80062828(Bike40 *b, Vector3 *p, Vector3 *q, Obj40 *o) {
     if (*(s8 *)&m->m_59 == 0) {
         func_80067230(m, &a, hit);
     } else {
-        func_80030AB0(m, &a, hit);
+        MotoSetHitVelocity(m, &a, hit);
     }
     if (o) {
         if (*(s8 *)&o->m_59 == 0) {
             func_80067230(o, &h, hit2);
         } else {
-            func_80030AB0(o, &h, hit2);
+            MotoSetHitVelocity(o, &h, hit2);
         }
     }
 }

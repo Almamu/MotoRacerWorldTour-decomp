@@ -18,11 +18,11 @@ checks, no small globals (`langimg.chunk_11_*`).
 | `MotoGearbox` | matches | the automatic gearbox (wave 4) |
 | `MotoSpeedTimers` | matched | the time to 100 km/h (60 mph) and over a distance, shown as text (wave 4, group 1b) |
 | `MotoDriveStep` | parked | the bike's engine and drive for a frame: 27 off, 3 opcode runs (the kind-0 drag's motor fields loaded late, registers) |
-| `func_80027EE0` | matches | the ground and clutch flags from the motion, and `m_2E4` raised and lowered (316 instructions) |
-| `func_80029248` | matched | the engine's force (group 1h) |
+| `MotoControlsStep` | matches | the ground and clutch flags from the motion, and `m_2E4` raised and lowered (316 instructions) |
+| `MotoSimpleDrive` | matched | the engine's force (group 1h) |
 | `MotoAirDrag` | matches | the drag: the speed squared times the motor's drag (120 instructions) |
 
-- **Read the divisor off the magic number.** `func_80027EE0` divides by
+- **Read the divisor off the magic number.** `MotoControlsStep` divides by
   0x334: `0x4FEC04FF` with a shift of 8 is `2^40 / 820`. 0x333, the value
   nearby, gave another multiplier.
 - **A clamp through a local, stored once.** The last clamp of `m_2E4` is
@@ -111,7 +111,7 @@ address. chunk_11 is now built without `-mno-split-addresses`
 
 The bike's engine and drive for a frame (926 instructions, untouched
 before; called from chunk_38 with the stick and an analog flag; kind 3
-goes to `func_80029248`). The timers stepped, the wheelie flag (0x2E2)
+goes to `MotoSimpleDrive`). The timers stepped, the wheelie flag (0x2E2)
 and its ramp (0x3F8, which scales how fast the throttle opens), the
 throttle (0x428) towards its target (the stick's when analog), the engine
 speed raised on the ground, the gearbox (`MotoEngineSpeedStep`); then, on the
@@ -161,7 +161,7 @@ existing variable holds the ratio and which holds `hi`
 (docs/matching_techniques.md, "One variable doing two jobs is one long,
 low-priority value").
 
-## Group 1h: `func_80029248` matches (202 of 227 off before)
+## Group 1h: `MotoSimpleDrive` matches (202 of 227 off before)
 
 - The first test inverted, with the m_18 test in the `then` arm
   (`if (!b->m_14A && b->m_149) { if (b->m_5CC->m_18) f = 1; } else f =

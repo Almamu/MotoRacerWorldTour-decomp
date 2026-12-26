@@ -28,11 +28,11 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | Function | State | Notes |
 |---|---|---|
 | `MotoHitWall` | matches | the bike on its contacts: the landing, the speed along the ground, the wheels' points |
-| `func_80026164` | matches | a turn's start: its side and size, at least 400 |
-| `func_80026364` | matched | the timers and the impulse at m_F2 (group 1h) |
-| `func_80026450` | matches | an `SVECTOR` copied unaligned (`lwl`/`lwr`) into the owner |
-| `func_800264B0` | matches | values decaying towards their floors |
-| `func_8002659C` | matches | the bike's reset |
+| `MotoImpactSpin` | matches | a turn's start: its side and size, at least 400 |
+| `MotoSpinStep` | matched | the timers and the impulse at m_F2 (group 1h) |
+| `MotoCrash` | matches | an `SVECTOR` copied unaligned (`lwl`/`lwr`) into the owner |
+| `MotoCrashedStep` | matches | values decaying towards their floors |
+| `MotoPutBack` | matches | the bike's reset |
 | `MotoPlaceWheels` | matches | once `VecShr` was declared to return its vector, as it does |
 | `MotoDriveForce`, `MotoEngineSpeedAt`, `MotoWheelSpeedAt` | match | the motor's functions in the current gear |
 | `MotoEngineTorque` | matches | the torque at an engine speed, scaled by the clutch and the bike's state: the clamp's copy kept by taking the minimum into the clamp's variable (group 1n; `OPAQUE` before) |
@@ -45,13 +45,13 @@ engaging, 2 neutral, 3 and 4 shifting up and down).
 | `MotoInNeutral`, `MotoEngageClutch` | match | in neutral; engaging |
 | `MotoMatchEngineSpeed` | matches | the engine speed clamped; `m_2BE` follows it down, the field on the right of the test (wave 3) |
 
-- **Compare in the original's order.** `func_800264B0` loads `m_130`
+- **Compare in the original's order.** `MotoCrashedStep` loads `m_130`
   before `m_12E` only when the test is written `b->m_130 > b->m_12E`; GCC
   loads the operands of `<` and `>` in the order they're written.
 - **A new local for a result.** `v = w - w / 16` rather than `v -= v /
   16` puts the result in another register, as the original has it
-  (`func_800264B0`).
-- **A store moved up.** `func_8002659C` matched with the motor's lowest
+  (`MotoCrashedStep`).
+- **A store moved up.** `MotoPutBack` matched with the motor's lowest
   speed stored right after the first two calls; written where it seemed
   to belong (before a third call), the load came too late.
 
@@ -142,7 +142,7 @@ normal (`n`) takes the speed along it off the velocity; a hard landing
 makes the owner fall (`m_187 = -3`, bounce 0xCCC). The speed is clamped
 (0x2000 to the top speed, cut by a third on a long jump), the wheel's
 point pushed out by the gap to its last place, the other wheel's set from
-it and the middle into `m_5D0`, then the turn (`func_80026164`) and the
+it and the middle into `m_5D0`, then the turn (`MotoImpactSpin`) and the
 landing's strength in `m_5C`. Written from m2c, it came to 515 off and
 24 runs, then:
 
@@ -174,9 +174,9 @@ to 4), and the last vector copy (`d = e`'s registers) went with
 `VecSubToV`, as chunk_12b's). Both return their destination
 (chunk_68); this file's original saw them returning nothing.
 
-## Group 1h: `func_80026364` and `MotoGearboxStep` match
+## Group 1h: `MotoSpinStep` and `MotoGearboxStep` match
 
-`func_80026364` (59 of 59 off): the original reads m_F0 and m_F2 twice,
+`MotoSpinStep` (59 of 59 off): the original reads m_F0 and m_F2 twice,
 `lh` for the tests and `lhu` for the values kept (`sll 16` and a `blez`
 where one is tested later). With `f0` and `f2` as `unsigned short`
 locals (and `(short)f0 > 0` for the late test) GCC does the same; as

@@ -15,20 +15,20 @@ void MotoGroundDrag(CobjetMotoHumain *b);
 void func_8002A260(void);
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 int abs(int x);
-void func_8002A268(CobjetMotoHumain *b, Vector3 *v);
+void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v);
 void MotoMove(CobjetMotoHumain *b);
-void func_8002A7A0(CobjetMotoHumain *b, int steer, int f);
+void MotoAirPitch(CobjetMotoHumain *b, int steer, int f);
 void MotoSprings(CobjetMotoHumain *b);
 void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
 extern int gGameMode;
 extern int D_800D5F30;
 void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *m);
-void func_8002A394(CobjetMotoHumain *b);
+void MotoSteer(CobjetMotoHumain *b);
 void MotoResetSuspension(CobjetMotoHumain *b);
 void MotoGroundForce(CobjetMotoHumain *b);
 void MotoSteerAnalog(CobjetMotoHumain *b);
 void MotoSteerDigital(CobjetMotoHumain *b);
-void func_80031500(CobjetMotoHumain *b);
+void MotoTurn(CobjetMotoHumain *b);
 // VecSubTo (a - b) as this file's original saw it: returning nothing.
 // The definition (chunk_68) returns d; declared so, MotoMove's last
 // copy gets its registers swapped.
@@ -77,11 +77,11 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
     } else {
         f = b->m_motor->m_rollingResistance * 3;
     }
-    if (b->m_14F & 1) {
+    if (b->m_offRoad & 1) {
         if (abs(MotoForwardSpeed(b, 0)) > 0xF000) {
             f += MULSHIFT(0x36B0, abs(MotoForwardSpeed(b, 0)), 12) / (b->m_topSpeed / 4096);
         }
-    } else if (b->m_14F & 2) {
+    } else if (b->m_offRoad & 2) {
         if (b->m_58 == 2) {
             if (abs(MotoForwardSpeed(b, 0)) > 0x7000) {
                 f += MULSHIFT(0xFA0, abs(MotoForwardSpeed(b, 0)), 12) / (b->m_topSpeed / 4096);
@@ -90,11 +90,11 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
             f += MULSHIFT(0x1F40, abs(MotoForwardSpeed(b, 0)), 12) / (b->m_topSpeed / 4096);
         }
     }
-    b->m_300.vz += f;
+    b->m_drag.vz += f;
     if (b->m_58 == 2) {
         int dot = VecDotShift(&b->m_330, &b->m_velocity, 31);
 
-        if (b->m_14F & 2 && b->m_speed > 0x3000 && dot < 0x333) {
+        if (b->m_offRoad & 2 && b->m_speed > 0x3000 && dot < 0x333) {
             b->m_4DC += b->m_frameMs;
             if (b->m_4DC > 150) {
                 b->m_54->m_187 = -4;
@@ -142,7 +142,7 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
             Motor *mo = b->m_motor;
 
             f = MULSHIFT(b->m_32C, mo->m_10C, 12) / 4096;
-            c = abs(b->m_440);
+            c = abs(b->m_slide);
             if (c > 0x1000) {
                 c = 0x1000;
             }
@@ -182,7 +182,7 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
             }
         } else {
             if (!(mo->m_20 & 1)) {
-                if (b->m_14F & 2) {
+                if (b->m_offRoad & 2) {
                     b->m_29A += b->m_frameMs;
                 } else if (b->m_29A > 0) {
                     b->m_29A -= b->m_frameMs;
@@ -190,7 +190,7 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
                     goto still;
                 }
                 b->m_29A = b->m_29A < 0 ? 0 : b->m_29A > 300 ? 300 : b->m_29A;
-                if (b->m_14F & 2 || b->m_29A >= 300) {
+                if (b->m_offRoad & 2 || b->m_29A >= 300) {
                     b->m_29A = 300;
                     f = MULSHIFT(b->m_32C, b->m_motor->m_10C, 12) / 4096;
                 } else if (b->m_29A <= 0) {
@@ -221,8 +221,8 @@ void MotoGroundDrag(CobjetMotoHumain *b) {
         }
     }
 done:
-    b->m_300.vx += f;
+    b->m_drag.vx += f;
     if (b->m_488 > 0 && b->m_488 != 0x1000) {
-        b->m_300.vx = b->m_300.vx * b->m_488 / 4096;
+        b->m_drag.vx = b->m_drag.vx * b->m_488 / 4096;
     }
 }

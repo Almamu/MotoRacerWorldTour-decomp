@@ -72,15 +72,15 @@ struct CobjetMotoHumain {
     u8 m_padC0[0xC];
     int m_CC;
     int m_D0;
-    int m_D4; // an angle, with its rate at 0xD8
-    int m_D8;
-    int m_DC; // another, with its rate at 0xE0
-    int m_E0;
-    int m_E4; // the drive wheel's speed (MotoMatchEngineSpeed takes the engine's from it)
-    int m_E8;
-    int m_EC;
-    short m_F0;
-    short m_F2;
+    int m_frontWheelAngle; // the wheels' turns, the model's wheels spun by them (MotoPoseParts)
+    int m_frontWheelRate;  // the forward speed over the front wheel's radius
+    int m_rearWheelAngle;
+    int m_rearWheelRate; // m_E4 over the back wheel's radius
+    int m_E4;         // the drive wheel's speed (MotoMatchEngineSpeed takes the engine's from it)
+    int m_sinceCrash; // ms since it crashed or was put back (no crash in the first 2-3 s)
+    int m_sinceHit;   // ms since its last impact (MotoHitWall)
+    short m_spinTime; // an impact's spin (MotoImpactSpin): the ms left, from 1000
+    short m_spin;     // and the turn left, spent into m_yaw (MotoSpinStep)
     int m_accel;
     int m_F8;
     Vector3 m_FC;
@@ -105,17 +105,17 @@ struct CobjetMotoHumain {
     u8 m_pad14B[0x1];
     s8 m_14C;
     u8 m_pad14D[0x2];
-    s8 m_14F;
+    s8 m_offRoad; // the ground under it by its grip (MotoSurfaceGrip): 0 the road, 1-3 off it
     u8 m_pad150[0x4];
     int m_154;
     s8 m_158;
     u8 m_pad159[0x5B];
-    RacePos m_1B4;  // its place on the track
-    CollPos *m_220; // where its body is (chunk_38)
+    RacePos m_1B4;       // its place on the track
+    CollPos *m_bodyColl; // where its body is on the collision surface (chunk_38)
     CollPos *m_224;
     CollPos *m_228;
-    CollPos *m_22C; // where its wheels are
-    CollPos *m_230;
+    CollPos *m_frontColl; // where its wheels are
+    CollPos *m_rearColl;
     Vector3 m_frontWheel;
     Vector3 m_rearWheel;
     int m_frontGroundY;
@@ -142,22 +142,23 @@ struct CobjetMotoHumain {
     int m_2D0;
     int m_2D4;
     int m_2D8;
-    s8 m_2DC;
-    s8 m_2DD;
+    s8 m_lastThrottleHeld; // m_throttleHeld, m_braking and m_boost in the last frame
+    s8 m_lastBraking;
     s8 m_2DE;
-    s8 m_2DF;
-    s8 m_2E0;
-    s8 m_2E1;
+    s8 m_boost; // the boost: the 0x80 button ("BOOST" in the menus' controls) with the throttle
+    s8 m_2E0;   // the boost lifting the front wheel
+    s8 m_lastBoost;
     s8 m_2E2;
     u8 m_2E3;
-    int m_2E4;
-    int m_2E8;
+    int m_heat;       // the engine's heat, 0x333-0x1000, up with the boost and the revs (the
+                      // dashboard's bar, chunk_57)
+    int m_overheated; // from 0x1000 until under 0xCCC: the torque / 8, the boost off, the alarm
     int m_2EC;
-    int m_2F0;
-    Vector3 m_2F4; // the force on it
-    Vector3 m_300;
-    Vector3 m_30C;
-    Vector3 m_318;
+    int m_torqueBoost;      // the torque's factor (4.12): 2 with the boost, less at speed
+    Vector3 m_force;        // the force on it
+    Vector3 m_drag;         // x across, z along
+    Vector3 m_pitchTorque;  // x: the torque on its pitch (springs, weight, acceleration)
+    Vector3 m_pitchDamping; // x: the springs' damping's
     int m_fwdSpeedValid;
     int m_fwdSpeed;
     int m_32C;
@@ -168,15 +169,15 @@ struct CobjetMotoHumain {
     Vector3 m_moveDir;
     Vector3 m_step;
     AnimChan m_steerChan;
-    int m_394; // its angle
-    int m_398;
+    int m_yaw; // its heading's angle (radians, 16 fraction bits; m_ry from it)
+    int m_lastYaw;
     int m_lean;
     int m_3A0;
     s8 m_3A4;
     s8 m_3A5;
     u8 m_pad3A6[0x2];
     int m_3A8;
-    int m_3AC;
+    int m_yawStep; // this frame's turn (MotoTurnMove turns a slow bike's move by it)
     int m_pitch;
     int m_3B4;
     Vector3 m_3B8;
@@ -211,22 +212,22 @@ struct CobjetMotoHumain {
     int m_420;
     int m_424;
     short m_throttle;
-    short m_42A;
+    short m_landingLoss; // the speed a landing takes (4.12; below 0 it gains; MotoShowLandingSpeed)
     int m_brakeTime;
-    int m_430;
-    int m_434;
+    int m_airTime;    // ms in the air
+    int m_groundTime; // ms since it landed
     int m_438;
-    s8 m_43C;
-    s8 m_43D;
+    s8 m_43C; // in the air, until both wheels land
+    s8 m_43D; // the pitch left to follow the flight (MotoAirPitch)
     short m_43E;
-    int m_440;
+    int m_slide; // its turned velocity across the heading (MotoTurn)
     int m_444;
     int m_448;
     int m_44C;
     int m_450;
     int m_454;
     int m_458;
-    Vector3 m_45C;
+    Vector3 m_turnDir; // where the steering turns the velocity (MotoTurn)
     int m_steerRate;
     int m_steer;
     int m_470;
@@ -252,8 +253,8 @@ struct CobjetMotoHumain {
     int m_4DC;
     AnimChan m_wobble;
     int m_wobbleTime;
-    int m_500;
-    int m_504;
+    int m_tyreGrip; // -0x1000 to 0x1000, by the tyres and the time (MotoTyreWear)
+    int m_tyreTime; // ms ridden faster than 3 m/s
     int m_508;
     int m_50C;
     int m_510;
@@ -271,9 +272,9 @@ struct CobjetMotoHumain {
     int m_550; // the channel's state
     int m_554;
     int m_558;
-    int m_55C; // the last m_554
-    CollPos m_560;
-    CollPos m_580;
+    int m_55C;               // the last m_554
+    CollPos m_lastFrontColl; // m_frontColl and m_rearColl as the frame starts
+    CollPos m_lastRearColl;
     Motor *m_motor;
     int m_lastKmh;
     int m_time100;
@@ -299,7 +300,7 @@ void MotoSetMotor(CobjetMotoHumain *b);
 void MotoHumainDelete(CobjetMotoHumain *b, int flags) __asm__("_._16CobjetMotoHumain");
 void MotoPlace(CobjetMotoHumain *b);
 void MotoStateClear(CobjetMotoHumain *b, MotoState *m);
-void func_80024C90(CobjetMotoHumain *b);
+void MotoSaveWheelColl(CobjetMotoHumain *b);
 void MotoYawFromHeading(CobjetMotoHumain *b);
 void MotoFrameEnd(CobjetMotoHumain *b);
 void MotoGravity(CobjetMotoHumain *b);

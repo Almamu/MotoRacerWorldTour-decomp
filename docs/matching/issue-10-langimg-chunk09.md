@@ -107,7 +107,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 | `MotoMatrixFromAngles` | matches | the bike's matrix from its angles (wave 2: `VecRotate` returns its output) |
 | `MotoPlace` | matches | placing the bike: the matrix copy with a variable per word (wave 4) |
 | `MotoReset` | matches | the bike reset: two stores before the speed's (wave 4) |
-| `MotoStateClear`, `func_80024C90` | match | a motion cleared; the frames copied from their sources |
+| `MotoStateClear`, `MotoSaveWheelColl` | match | a motion cleared; the frames copied from their sources |
 | `MotoUpdateAngles` | matches | the bike's angles and heading: inlines for the matrix columns and the angles (wave 8) |
 | `MotoYawFromHeading` | matches | the heading: the wrap's limit in a local, the shift after the `MULSHIFT` its own statement (wave 4) |
 | `MotoFrameStart` | matches | the frame's flags (lean, tricks), forces cleared, the frame's steps |
@@ -117,7 +117,7 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 - **The motor read again.** `MotoSetMotor` matched once every use read
   `b->m_motor` again rather than a local: GCC keeps the reloads where the
   stores in between might alias.
-- **A struct copy through an inline.** `func_80024C90` copies two frames;
+- **A struct copy through an inline.** `MotoSaveWheelColl` copies two frames;
   written in place GCC reused the source pointer's register, and the
   original's registers came from a `FrameCopy` inline (the fields, then a
   vector read into locals).

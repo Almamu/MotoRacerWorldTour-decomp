@@ -13,9 +13,9 @@ extern "C" {
 void VecScaleToLength(Vector3 *v, int len, int shift);
 int func_8006BBC4(AnimChan *c, int dt);
 
-int func_8002CED4(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f);
-int func_8002B800(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y, int f);
-int func_8002D1EC(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
+int MotoFollowGround(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f);
+int MotoGroundAt(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y, int f);
+int MotoFollowGround1(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
 void func_8002D3C0(CobjetMotoHumain *b, int a, int c);
 void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1);
 int func_80063A04(CobjetMotoHumain *b);
@@ -40,7 +40,11 @@ static inline void SetVec13(Vector3 *v, int x, int y, int z) {
     v->vz = z;
 }
 
-int func_8002B800(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y, int f) {
+/* A wheel's ground: its place g moved to p; off the surface, p at the
+ * wheel's ground height y (not under 0), the normal straight up, and 0;
+ * on it, p on the face (its height if f, else pushed out of it), its
+ * normal, and 1. RaceEntryStep does the same inline. */
+int MotoGroundAt(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y, int f) {
     Vector3 m, t;
     int r = 1;
 
@@ -213,7 +217,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
             VecCopyL(&b->m_frontWheel, &i);
             j = b->m_frontWheel;
             VecShr(&j, 5);
-            if (func_8002B800(b, (CollPos *)b->m_22C, &j, &k, b->m_frontGroundY, 1)) {
+            if (MotoGroundAt(b, (CollPos *)b->m_frontColl, &j, &k, b->m_frontGroundY, 1)) {
                 VecCopyL(&nf, &k);
                 VecShr(&nf, 14);
                 VecCopyL(&b->m_frontNormal, &nf);
@@ -309,7 +313,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                     VecSubTo(pt, &b->m_frontWheel, &b->m_nextState->m_pos);
                     VecSubTo(ph, &b->m_nextState->m_pos, pt);
                     VecCopyL(&b->m_rearWheel, &h);
-                    b->m_30C.vx += st / 3;
+                    b->m_pitchTorque.vx += st / 3;
                     VecNegTo(&t, &b->m_velocity);
                     VecDivTo(&h, &t, 2);
                     VecCopyL(&b->m_velocity, &h);
@@ -511,7 +515,7 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
                     if (!mm->m_frontDown) {
                         int up = b->m_velocity.vy > -0x20000;
 
-                        if (!b->m_lastState->m_onGround && b->m_430 > 200) {
+                        if (!b->m_lastState->m_onGround && b->m_airTime > 200) {
                             up = 0;
                         }
                         if (b->m_braking) {
@@ -617,7 +621,12 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_13", MotoGroundContacts);
 #endif
 
-int func_8002CED4(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f) {
+/* On both wheels (MotoLanding): a velocity v going into the ground (of
+ * normal n) turned along it, by k of the difference (the suspension's
+ * share, all of it in some cases), less a margin by the motor's kind
+ * and setup; its length kept if it grew (or if f), and cut at speed by
+ * the motor's m_168. 1 when it changed. */
+int MotoFollowGround(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f) {
     int r;
     int dot = VecDotShift(v, &n, 12);
 
@@ -639,7 +648,7 @@ int func_8002CED4(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f) {
             } else {
                 d = 0;
             }
-            if (b->m_434 >= 200) {
+            if (b->m_groundTime >= 200) {
                 if (n.vy >= 0xFC1) {
                     k = 0x200;
                 } else {
@@ -715,7 +724,9 @@ int func_8002CED4(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f) {
     return r;
 }
 
-int func_8002D1EC(CobjetMotoHumain *b, Vector3 *v, Vector3 n) {
+/* The same on one wheel: v's vertical part eased towards the ground's
+ * plane, by less off the road. 1 when it changed. */
+int MotoFollowGround1(CobjetMotoHumain *b, Vector3 *v, Vector3 n) {
     int r = 0;
     int len, d;
 
@@ -726,7 +737,7 @@ int func_8002D1EC(CobjetMotoHumain *b, Vector3 *v, Vector3 n) {
             d = -MathShlDiv(MULSHIFT(v->vx, n.vx, 12) + MULSHIFT(v->vz, n.vz, 12), 12, n.vy);
         }
         d -= v->vy;
-        if (b->m_14F) {
+        if (b->m_offRoad) {
             d /= 16;
         } else if (d > 0) {
             if (d > 0x100000) {
