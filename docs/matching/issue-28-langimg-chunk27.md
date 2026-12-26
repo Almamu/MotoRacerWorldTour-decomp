@@ -849,3 +849,9 @@ statement, or both, 6-14; `an1`/`c4` initialised at the declaration (to
 lose the raise) changes nothing (the dead set is deleted first);
 `OPAQUE(an1)` after its set (120 aligned, the copy reloaded around the
 asm).
+
+## Group D42 (tries, nothing kept)
+
+`CModuleMenuStart` (2 aligned, unchanged): the permuter on the parked C
+(base score 65), 30 minutes at `-j4`, 32,000 iterations, found nothing better
+(only ties with the base).

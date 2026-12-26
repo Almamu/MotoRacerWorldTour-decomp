@@ -630,3 +630,8 @@ load's delay, not from its luid.
   suggestion): right after the subtraction 24, after `VecSub`,
   `VecNormalize` or before `if (dir)` 74, at the end 47. The volatile
   asm holds the block's insns.
+
+## Group D42 (tries, nothing kept)
+
+`TrackLinePos` (2 off, unchanged): the permuter on the parked C (base
+score 10), 30 minutes at `-j4`, 58,000 iterations, found nothing better.
