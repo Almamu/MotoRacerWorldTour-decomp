@@ -68,7 +68,7 @@ small globals.
 | `func_8008259C` | matches | two virtual calls on `gOtBuffer` around a draw call |
 | `func_8008264C` | matches | four values from a table |
 | `RacePanelSetUnits` | matches | an index kept and two fields set from a table |
-| `func_800826BC` | parked | a rectangle from the boxes: registers (24 off) |
+| `func_800826BC` | matched | the race's viewport rectangle from the screens' layout (group D24: three pins and a barrier) |
 | `func_800827DC`, `func_8008280C` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
 | `RacePanelClear` | matches | the panel's strings emptied |
 | `RacePanelSetup` | matches | the panel set up |
@@ -553,3 +553,16 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   pinned. `d` set in the arm or `D_800CBD48` passed directly: 6 to 20.
   So the original's four values were all pseudos, and the registers have
   to come from the allocator.
+
+## Group D24
+
+- `func_800826BC` matches (5 aligned before). Group D18's pins (the
+  bottom in `$v0`, the right in `$a1`, the height `b - 1` in `$a0`) gave
+  every register but sank the left's load under the other two, as a
+  pseudo raised by sched1 against hard registers that aren't. A
+  `DELAY_SLOT_BARRIER()` right after the left's load (`int l =
+  e->m_left;`, a plain local) keeps it first: neither scheduler moves the
+  pinned loads above it. Of the 16 subsets of pins with the barrier, two
+  match: bottom, right and height (committed) or left, bottom and height;
+  the barrier without pins is 7. The stores are written out: through
+  `SetRect56` the pins are copied into the inline's pseudos (7 off).

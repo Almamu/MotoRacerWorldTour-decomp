@@ -932,10 +932,8 @@ static inline void SetRect56(short *r, int x, int y, int w, int h) {
     r[3] = h;
 }
 
-#ifdef NON_MATCHING
-// Registers (5 off): the first rectangle's width in $v0 and its y in $a0 (the original's $a0
-// and $a1). The second's width and the third's x read into locals first gave the loads' order
-// (24 off before).
+/* The race's viewport rectangle (D_800CBD48) from the screens' layout, when its flag is set. */
+// The second's width and the third's x read into locals first give the loads' order.
 void func_800826BC(u8 *o, CModuleMr3 *r) {
     short *d;
     int v;
@@ -946,7 +944,24 @@ void func_800826BC(u8 *o, CModuleMr3 *r) {
         d = D_800CBD48;
         if (!(r->m_race->m_00 & 0xA8)) {
             e = ScreenListGet((ScreenList *)(o + 0x30), r->m_CC[0]);
-            SetRect56(d, e->m_left, e->m_right, e->m_bottom - 1, e->m_bottom - 1);
+            {
+                // A workaround: the bottom, the right and the height pinned to the original's
+                // registers (as pseudos the height is tied to the bottom's load and the right
+                // takes $a0), and the left's load kept first by a barrier (a pinned value gets no
+                // boost from sched1, so the left, a pseudo, sank under the other two). The stores
+                // written out: SetRect56 copies its parameters into pseudos.
+                int l = e->m_left;
+
+                DELAY_SLOT_BARRIER();
+                register int b asm("$2") = e->m_bottom;
+                register int rr asm("$5") = e->m_right;
+                register int h asm("$4") = b - 1;
+
+                d[0] = l;
+                d[1] = rr;
+                d[2] = h;
+                d[3] = h;
+            }
         } else {
             e = ScreenListGet((ScreenList *)(o + 0x30), r->m_C4[0]);
             f = ScreenListGet((ScreenList *)(o + 0x30), r->m_BC[0]);
@@ -964,9 +979,6 @@ void func_800826BC(u8 *o, CModuleMr3 *r) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_56", func_800826BC);
-#endif
 
 /* A table's index from x's size in bits (by the GTE's leading zeros). */
 int func_800827DC(void *o, int x, int b, int c) {

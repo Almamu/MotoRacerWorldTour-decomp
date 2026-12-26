@@ -6514,9 +6514,12 @@ two (or two merged into one).
   locals, so the pins survive) has every register right, but the left,
   the one value left a pseudo, sinks under the other two loads (the
   original: left, bottom, right): 1 aligned in every order and subset of
-  pins (group D20). When pins leave only the order of loads wrong, the
-  original's values were all pseudos: the registers have to come from
-  the allocator.
+  pins (group D20). A `DELAY_SLOT_BARRIER()` after the left's load
+  (written as a plain local, then the barrier, then the pinned ones)
+  puts the order back: neither scheduler moves the pinned loads above
+  it, and the function matched (group D24). So when pins leave only an
+  order wrong, fence the insn that sank with a barrier rather than give
+  up the pins.
 - **A pin that changes the frame.** Pinning a value to a saved register
   (`register MATRIX *pr asm("$19")`) in chunk_48's `func_80071ED8`, whose
   differences were only which saved register held which address, took it
