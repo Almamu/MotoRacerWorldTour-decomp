@@ -10,9 +10,14 @@
 #   psyq-obj-parser   decomp.me's compilers release: PsyQ .OBJ -> ELF
 #   4.3               Runtime Library 4.3 (Japan, DTL-S2340) disc, data track (~290 MB):
 #                     PSX/LIB/*.LIB -> tools/psyq/430/
-#   4.4               Runtime Library 4.4 archive (~80 MB): psx/lib/*.LIB and Sony's
+#   4.6               Runtime Library 4.6 (Japan, DTL-S2360) disc, data track (~385 MB):
+#                     PSX/LIB/*.LIB -> tools/psyq/460/ (libcd split in smaller modules:
+#                     some of the executables' are only in it)
+#   4.4              Runtime Library 4.4 archive (~80 MB): psx/lib/*.LIB and Sony's
 #                     psx/lib/patches/*.LIB -> tools/psyq/440/
 #   4.7               Runtime Library 4.7 archive, the .LIB files only -> tools/psyq/470/
+# The collection's 4.0 and 4.1 discs add nothing (every object of theirs found
+# in the executables is 4.3's too), and it has no 4.2 or 4.5 runtime library.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PSYQ=tools/psyq
@@ -21,6 +26,7 @@ CK=tools/psyq.sha256
 IA=https://archive.org/download/ps1_sdks
 PARSER_URL=https://github.com/decompme/compilers/releases/download/compilers/psyq-obj-parser.tar.gz
 RTL43_URL="$IA/Programmer%20Tool%20-%20Runtime%20Library%20Version%204.3%20%28Japan%29_DTL-S2340_redump.zip/PlayStation%20Programmer%20Tool%20-%20Runtime%20Library%20Version%204.3%20%28Japan%29%20%28Track%201%29.bin"
+RTL46_URL="$IA/Programmer%20Tool%20-%20Runtime%20Library%20Version%204.6%20%28Japan%29_DTL-S2360_redump.zip/PlayStation%20Programmer%20Tool%20-%20Runtime%20Library%20Version%204.6%20%28Japan%29%20%28Track%201%29.bin"
 RTL44_URL="$IA/Runtime%20Library%204.4.7z"
 RTL47_URL="$IA/Runtime%20Library%204.7.zip"
 KEEP=0
@@ -62,17 +68,21 @@ if ! { [ -x $PSYQ/psyq-obj-parser ] && check psyq-obj-parser $PSYQ/psyq-obj-pars
     check psyq-obj-parser $PSYQ/psyq-obj-parser
 fi
 
-# 4.3: the libraries are on the disc's ISO9660 file system
-if ! check_libs 430 2>/dev/null; then
-    fetch "$RTL43_URL" rtl43_track1.bin
+# 4.3 and 4.6: the libraries are on the disc's ISO9660 file system
+disc() {  # version url download-name
+    check_libs "$1" 2>/dev/null && return
+    fetch "$2" "$3"
     tmp=$(mktemp -d)
-    python3 tools/extract_iso.py "$DL/rtl43_track1.bin" "$tmp" > /dev/null
-    mkdir -p $PSYQ/430
-    cp "$tmp"/PSX/LIB/*.LIB $PSYQ/430/
+    python3 tools/extract_iso.py "$DL/$3" "$tmp" > /dev/null
+    mkdir -p "$PSYQ/$1"
+    cp "$tmp"/PSX/LIB/*.LIB "$PSYQ/$1/"
     rm -rf "$tmp"
-    check_libs 430 || die "4.3 libraries don't match $CK"
-    say "4.3 libraries verified"
-fi
+    check_libs "$1" || die "$1 libraries don't match $CK"
+    say "$1 libraries verified"
+    [ "$KEEP" = 1 ] || rm -f "$DL/$3"  # a disc is ~300 MB
+}
+disc 430 "$RTL43_URL" rtl43_track1.bin
+disc 460 "$RTL46_URL" rtl46_track1.bin
 
 # 4.4, with Sony's patched libraries
 if ! check_libs 440 2>/dev/null; then
@@ -99,4 +109,4 @@ if ! check_libs 470 2>/dev/null; then
 fi
 
 [ "$KEEP" = 1 ] || rm -rf "$DL"
-say "done: tools/psyq/ has psyq-obj-parser and the 4.3, 4.4 and 4.7 libraries"
+say "done: tools/psyq/ has psyq-obj-parser and the 4.3, 4.4, 4.6 and 4.7 libraries"
