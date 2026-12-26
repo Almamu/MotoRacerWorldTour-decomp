@@ -6188,6 +6188,21 @@ well is 1 off, and the later uses written through `n` 14. **Case:** chunk_16's `
 arm's `&b->m_turnDir`: 2 aligned (1348 of 1349) to matching, its later
 uses written `&b->m_turnDir` (GCSE then gives them `n`'s register).
 
+**Values computed from a variable before its copy is made: the loaded
+value stays CSE's head.** Where the original computes something from a
+loaded value and something else from its copy (the width from `x0`'s
+`$t5`, the frame from the copy `lx`'s `$s2`), and the copy lives longer
+than the value, CSE makes the copy the class's head as soon as it sees
+`lx = x0;`, and every later read of `x0` in its block reads `lx`. Write
+the computations that read the loaded value before the copy, in the
+same block: `w = x1 - x0; h = y0 - y1; lx = x0; ly = y0;` and only then
+the tests of `w` and `h`. sched1 keeps the copies before the subtractions
+and reorg fills the first test's delay slot with `h`'s `subu`, as the
+original's. The copies set after the tests (another block) or between a
+value and its test don't give that. chunk_69's `MenuBdVitesseDraw`
+(group D54, with one variable for all three loops and two `do`s dropped,
+122 to 62 aligned).
+
 **A copy and a step from it, back into the source's register: both
 pinned, the step behind `OPAQUE`.** Where the original copies a pointer
 and steps the pointer from the copy into the source's own register
