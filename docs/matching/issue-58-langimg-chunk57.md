@@ -56,7 +56,7 @@ with it).
 | `func_800831BC` | matches | a text placed in its box |
 | `func_80083380` | matches | a time written (the colour code pinned to `$t0`) |
 | `func_8008350C` | matches | a value slid |
-| `func_80083618` | parked | a label and its box: the text call's arguments (22 off aligned) |
+| `func_80083618` | matches (group D28) | a label and its box |
 | `func_8008386C` | matches | a text cleared |
 | `func_8008388C` | parked | a message placed: the arms' stores (64 off, 23 aligned) |
 | `func_80083A44` | matches | a player's HUD cleared |
@@ -880,3 +880,19 @@ pass; not found.
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
 `func_80084720`: still 78 aligned without the `do` around the tile's `p[1] = col | 0x30000000`, its only one.
+
+## Group D28
+
+`func_80083618` matches (16 aligned before). Its tail is chunk_44's
+`HudFeedDraw`'s (the draw mode packet after a POLY_F4), and the shape
+that matched that one matched this: both links as `ADD_PRIM57_E` (the
+statement expression, moved up the file so both functions can use it),
+the mode packet through a pointer of its own copied from the reloaded
+`gPacketNext` (`q[6] = 0x01000000; q += 6; q[1] = 0xE1000240;`), its last
+bump in a `do { } while (0)` (19 aligned without). That fixed r[3]'s
+load order as well, leaving the width's sum and test, which read the
+copy `w` where the original reads `v`: `OPAQUE(v)` after `w = v;` (the
+chunk now includes `match.h`). The dead `v = 0;` at the end is still
+needed (2 aligned without it, the load then in `w`'s register). The
+earlier tail's `do`s around the draw mode and `ot` went.
+

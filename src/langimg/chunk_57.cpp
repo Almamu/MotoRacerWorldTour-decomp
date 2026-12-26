@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/font.h"
 #include "mulshift.h"
 #include "langimg/bike.h"
@@ -165,6 +166,16 @@ extern "C" void func_80083618(Label57 *l, int i);
                          : "=&r"(_l), "=&r"(_p) \
                          : "r"(ot), "r"(p)); \
     } while (0)
+// The same as a statement expression: GCC allocates the asm's temporaries
+// differently (func_80083618, func_800846FC)
+#define ADD_PRIM57_E(ot, p) \
+    ({ \
+        u32 _l, _p; \
+        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
+                         : "=&r"(_l), "=&r"(_p) \
+                         : "r"(ot), "r"(p)); \
+    })
+
 #define XY57(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
 // A draw mode packet: its tag and the mode word
@@ -315,17 +326,12 @@ void func_8008350C(Txt57 *t, int i) {
     }
 }
 
-#ifdef NON_MATCHING
-// The packets match the original's shape (a POLY_F4, then a draw mode set
-// just past it with the pointer stepped in place: see "GPU packets" in the
-// techniques); the box's top and bottom computed once gives x and y the
+// A label: its image, its text in its font and a box behind it (a POLY_F4,
+// then a draw mode). The box's top and bottom computed once gives x and y the
 // original's saved registers ("Saved register order"); the width an int
-// read and copied, sign-extended where it's packed; the bottom computed
-// before the packet's pointer is read (r[3]'s load before the stores); the
-// font's slot taken by address first (the text call's arguments in the
-// original's order; a permuter find, Group 5ad).
-// Left: the width's sum from its copy, r[3]'s load one slot late, and the
-// draw mode's pointer computed apart: 16 off aligned.
+// read and copied, sign-extended where it's packed; the font's slot taken by
+// address first (the text call's arguments in the original's order; a
+// permuter find, Group 5ad).
 void func_80083618(Label57 *l, int i) {
     if (l->m_58[i] >= 0) {
         int x = l->m_10[i];
@@ -336,7 +342,6 @@ void func_80083618(Label57 *l, int i) {
         int left;
         int v;
         u32 *p;
-        u_long *ot;
 
         if (l->m_5C[i]) {
             D_800C885C = 4;
@@ -359,6 +364,7 @@ void func_80083618(Label57 *l, int i) {
          * $v0); v kept to the end by its dead store below */
         v = r[2];
         w = v;
+        OPAQUE(v); /* a workaround: the sum and the test then read v, not w */
         if (v < v + m * 2) {
             r[2] = v + m * 2;
             w = v + m * 2;
@@ -381,24 +387,25 @@ void func_80083618(Label57 *l, int i) {
             p[5] = XY57(left + (short)w, bot);
         }
         /* p not read again from gPacketNext: the asm doesn't change it */
-        ADD_PRIM57(gOt + 1, gPacketNext);
-        do {
-            SetDM57(p + 6, 0xE1000240);
-        } while (0);
-        p += 6;
-        do {
-            ot = gOt + 1;
-        } while (0);
-        gPacketNext = (u8 *)p;
-        p += 2;
-        ADD_PRIM57(ot, gPacketNext);
-        gPacketNext = (u8 *)p;
+        ADD_PRIM57_E(gOt + 1, gPacketNext);
+        /* the mode packet through a pointer of its own, copied from the
+         * reloaded global (chunk_44's HudFeedDraw) */
+        {
+            u32 *q = (u32 *)gPacketNext;
+
+            q[6] = 0x01000000;
+            q += 6;
+            q[1] = 0xE1000240;
+            gPacketNext = (u8 *)q;
+            ADD_PRIM57_E(gOt + 1, q);
+            do { /* the pointer then takes $v0, as chunk_44's */
+                q += 2;
+            } while (0);
+            gPacketNext = (u8 *)q;
+        }
         v = 0; /* dead: keeps the width's read apart from its copy */
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_57", func_80083618);
-#endif
 
 void func_8008386C(Txt57 *t, int i) {
     t->m_18[i][0] = 0;
@@ -928,14 +935,6 @@ extern short D_800CBD4C; // and y
 extern short D_800CBD4E;
 extern u32 D_800C8A60[]; // the racers' colours
 extern "C" void func_800826BC(View57 *v, CModuleMr3 *g);
-#define ADD_PRIM57_E(ot, p) \
-    ({ \
-        u32 _l, _p; \
-        __asm__ volatile("lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)" \
-                         : "=&r"(_l), "=&r"(_p) \
-                         : "r"(ot), "r"(p)); \
-    })
-
 #ifdef NON_MATCHING
 // Written in full; 202 off (94 aligned, from 156). The lap's two positions read
 // into locals before the test (the original loads both there), the second
