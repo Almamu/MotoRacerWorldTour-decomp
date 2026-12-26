@@ -341,3 +341,10 @@ small globals.
 - `func_800826BC`: the first rectangle's y and width through `v`, a
   new local or both, `e->m_24` read once into a local, and the block
   forms: 5 at best, 8-13 otherwise.
+
+## Group D3
+
+`func_80081A78` (51 aligned, unchanged): the colour declared just before
+`SetCol56` (C++ declares it there): the same frame. As a struct of four
+bytes (`SImode`, kept in a register until its address is taken) it moves
+to 0x20 and the calls change (138 aligned).

@@ -305,3 +305,14 @@ differences are the temporaries of the distance's scaling.
 - `HudFeedDraw`'s `do { q += 2; } while (0)`: `q += 2` plain, `gPacketNext = (u8 *)(q + 2)`
   or `&q[2]`, `gPacketNext += 8`: 19 off; the ADD_PRIM and the step in one `do` (a macro's
   shape): 36. Kept.
+
+## Group D3
+
+`func_800692EC` (30 aligned, unchanged). The clamp through `c` (`int c
+= n < -0x1000 ? ... ; v = c;`) gives the original's copy into `$s0`, and
+`v = a / 4` the original's division into a fresh register (`addu $v0,
+$a0` then `sra $s0`), but the speed (`m_278`, read once) then takes `$a2`
+over the state (`tools/regprio.py`: 13043 to `st`'s 10588) and every
+register after shifts one up (57 aligned). `c` declared before `n`, the
+call's sum written `v * 0xB33 / 4096 + func_80063428(b)` or through a
+local, the speed in a local: no better.

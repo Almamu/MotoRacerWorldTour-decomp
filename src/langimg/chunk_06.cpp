@@ -923,7 +923,7 @@ static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
 /* Particles of a kind along a segment: a step apart, as many a step as
  * the strength gives, spread around it and moving at a velocity. */
 #ifdef NON_MATCHING
-// 324 off, 100 aligned (137 before group 1x's greedy sweep), the shape is right: the sum's address (sp+0x70) is hoisted into $s7 where the original keeps the constant 16 there and the distance in $fp (ours spills it); the original hoists &pos into a spill slot (0x90) and keeps the kind's offset at 0x80; the first difference's loads are interleaved with its stores where the original loads all six first.
+// 245 off, 96 aligned (group D3: each ramp's step stored as the difference, then its shift, then the step divided, as the original keeps both step stores; with the shift stored first flow deletes the first as dead, and --fields showed 0x2C, 0x3C and 0x40 stored once; then a greedy sweep: `k = ps->m_next` and the second ramp's difference in dos, m_def stored before m_28). 324 off, 100 aligned before (137 before group 1x's greedy sweep), the shape is right: the sum's address (sp+0x70) is hoisted into $s7 where the original keeps the constant 16 there and the distance in $fp (ours spills it); the original hoists &pos into a spill slot (0x90) and keeps the kind's offset at 0x80; the first difference's loads are interleaved with its stores where the original loads all six first.
 // VecMulFix32 as this function's original saw it: returning nothing
 void VecMulFix32V(Vector3 *v, int drag) __asm__("VecMulFix32");
 void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
@@ -961,7 +961,9 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
             Particle *p;
             ParticleDef *d = &gParticleDefs[kind];
 
-            k = ps->m_next;
+            do {
+                k = ps->m_next;
+            } while (0);
             Spread06(&o, d->m_spread);
             dt = (gTimerFrameMs << 12) / 1000;
             p = &ps->m_items[k];
@@ -977,8 +979,8 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
                 Vector3 q;
 
                 VecAddTo(&q, &ow, &pos);
-                p->m_28 = d->m_02;
                 p->m_def = d;
+                p->m_28 = d->m_02;
                 VecCopyP06(&p->m_pos, &q);
                 VecCopyP06(&p->m_vel, &v);
                 p->m_life = d->m_life[0] + (Rand06() * (d->m_life[1] - d->m_life[0]) >> 12);
@@ -994,12 +996,14 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
                 do {
                     a = d->m_a[1] - d->m_a[0];
                 } while (0);
-                p->m_a.m_shift[0] = 16;
                 p->m_a.m_step[0] = a;
+                p->m_a.m_shift[0] = 16;
                 p->m_a.m_step[0] = (a << 16) / m;
-                a = d->m_b[1] - d->m_b[0];
-                p->m_b.m_shift[0] = 16;
+                do {
+                    a = d->m_b[1] - d->m_b[0];
+                } while (0);
                 p->m_b.m_step[0] = a;
+                p->m_b.m_shift[0] = 16;
                 p->m_b.m_step[0] = (a << 16) / m;
                 m = 0x1000 - (d->m_mid != 0x1000 ? d->m_mid : 1);
                 a = d->m_a[2] - d->m_a[1];
@@ -1007,8 +1011,8 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from, Vector3 
                 p->m_a.m_shift[1] = 16;
                 p->m_a.m_step[1] = (a << 16) / m;
                 a = d->m_b[2] - d->m_b[1];
-                p->m_b.m_shift[1] = 16;
                 p->m_b.m_step[1] = a;
+                p->m_b.m_shift[1] = 16;
                 p->m_b.m_step[1] = (a << 16) / m;
             }
             if (++k == 100) {

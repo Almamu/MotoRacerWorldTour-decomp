@@ -375,3 +375,21 @@ built, as group 1ai's), and at 565 the same index put in `xa`, which is
 invalid (`xa` is read again at the loop's next span), with the cell
 table's pointer loaded in a statement of its own (alone: 21 aligned,
 360 built; with the index variable 24).
+
+## Group D3
+
+- `ParticlesEmit`: `--fields` showed the original storing `m_a.m_step[0]`,
+  `m_b.m_step[0]` and `m_b.m_step[1]` twice (the difference, then the
+  difference divided), ours once. Each pair written `step = a; shift =
+  16; step = (a << 16) / m;` keeps both (with the shift stored first,
+  flow deletes the first store as dead; a `do` around either store or the
+  read-back `step = (step << 16) / m` doesn't help): the fields match, 104
+  to 111 aligned. A greedy sweep from there: 96 aligned, 245 by position
+  (from 325): `k = ps->m_next` and the second ramp's difference in `do`s,
+  `m_def` stored before `m_28`. The hoisting and spills are what's left.
+- `FrustumScanSpan` (21 aligned, unchanged): the row computed before the
+  columns' divisions (`int row = s->m_z / 4096;` then `rp = rows +
+  row`) gives the original's order but `row` in `$v0` (24 aligned); a
+  shared `t` for the two half-slope clamps, `ha != 0 && xa - ha < xa`
+  forms, `z` read once into a local: the same code. 30 minutes of
+  permuter: only junk (`n = x1; n -= x0`, `xb` reused for the row).
