@@ -733,6 +733,14 @@ lib/sound changed. It replaced chunk_00c's `-fno-rerun-cse-after-loop`,
 which had got `func_80012F7C` its `la`s by keeping CSE's second pass from
 seeing them together (group D1b).
 
+Outside lib/sound it does little. Group X1 built every chunk with parked
+functions with a cc1-only `-G` of 4, 16, 64, 256, 1024, 4096 and 65536:
+only chunk_17's `CockpitDraw` (42 to 41 aligned, from `-G64`) and chunk_57's
+`func_80084E1C` (164 to 160, from `-G256`) improve, each leaving every
+matched function of its chunk unchanged; most chunks don't move at all, and
+`-G0` changes nearly everything. So the game's own code was most likely
+built with the target's `-G8` throughout.
+
 ### Divisions
 
 GCC 2.9x leaves a division to the assembler (`div $2,$3,$4`), which
