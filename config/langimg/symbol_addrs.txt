@@ -744,9 +744,42 @@ MotoTyreWear = 0x80033280; // type:func
 MotoPlaceAt = 0x800333F8; // type:func
 MotoShouldShiftUp = 0x800334B0; // type:func
 MotoPlaceFrom = 0x800334E8; // type:func
+MotoUpdateObject = 0x80033720; // type:func
 RaceEntryControls = 0x8005DE2C; // type:func
 RaceEntryStep = 0x8005E3A4; // type:func
 _vt.16CobjetMotoHumain = 0x800C4D60;
+
+// The cockpit view (chunk_17, include/langimg/cockpit.h): a racer's first-person
+// view, its model (the bodywork, handlebar, needles, levers and hands of
+// docs/formats/sdf.md's root 10), the speed's digits, the heat's gauge and the
+// overheat's light, the levers and hands posed by the controls, and the camera
+// placed at the rider's eye. Plain names: no class is known.
+CockpitReset = 0x80033D4C; // type:func
+CockpitUpdate = 0x80033E4C; // type:func
+CockpitAngles = 0x80034190; // type:func
+CockpitPlaceCamera = 0x8003425C; // type:func
+CockpitDraw = 0x8003442C; // type:func
+CockpitResetPose = 0x8003491C; // type:func
+CockpitPoseTo = 0x800349C0; // type:func
+gCockpitBlink = 0x800C4D78;
+
+// The track's visibility sections (chunk_17, include/langimg/trackvis.h;
+// docs/formats/sdf.md's root 48): each player's list of sections by the
+// track's progress, each a grid of cells read from run-length rows, which
+// hides the course's zones outside it. Plain names: no class is known.
+TrackVisSectionCell = 0x80034A38; // type:func
+TrackVisSetPlayer = 0x80034AC0; // type:func
+TrackVisFollow = 0x80034AC8; // type:func
+TrackVisCell = 0x80034C0C; // type:func
+TrackVisUnpackRow = 0x80034C4C; // type:func
+gTrackVis = 0x800CAB68;
+
+// The crash's body (chunk_17, on chunk_18's shapes): a racer's points thrown
+// about after a crash (RaceEntry + 0x190), placed from its bike and stepped
+// while the crash lasts. Plain names: no class is known.
+CrashBodyStep = 0x80034D14; // type:func
+CrashBodyStart = 0x80034D60; // type:func
+CrashBodyMatrix = 0x800354D0; // type:func
 
 // The game state (chunks 71-72, include/langimg/gamestate.h): gGameState
 // (0x1744 bytes), its settings and championships' progress (the 0x154 bytes

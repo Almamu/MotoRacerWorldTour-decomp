@@ -253,7 +253,7 @@ langimg.chunk_21_CFLAGS := -fmove-all-movables
 langimg.chunk_21_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D88,gSceneKeyTaken,D_800C4D9C
 langimg.chunk_17_GCC  := 2.91.66-psx
 langimg.chunk_17_CFLAGS := -fmove-all-movables
-langimg.chunk_17_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=D_800C4D78
+langimg.chunk_17_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gCockpitBlink
 langimg.chunk_64_GCC  := 2.91.66-psx
 langimg.chunk_64_CFLAGS := -fmove-all-movables
 langimg.chunk_64_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles

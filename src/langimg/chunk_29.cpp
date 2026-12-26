@@ -121,7 +121,7 @@ struct Body29 {
     u8 m_417;
 };
 extern int *D_800CB2F4;
-void func_8003491C(int *a, RaceEntry *b);
+void CockpitResetPose(int *a, RaceEntry *b);
 void *func_8008C500(int a, CModuleMr3 *g, int b, RaceEntry *k, void *e);
 void *func_8008C678(int a, CModuleMr3 *g, Vector3 *v, int n);
 void func_8008BCB0(void *c, Ply29 *p, Body29 *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g);
@@ -690,7 +690,7 @@ void func_8004C4E4(CModuleMr3 *g, int i, int c) {
         b->m_322 = 0;
         if (VIEW29(b) && *VIEW29(b) && g->m_race->m_10->m_state != 5 &&
             g->m_race->m_10->m_state != 6) {
-            func_8003491C(VIEW29(b), b);
+            CockpitResetPose(VIEW29(b), b);
             break;
         }
         p->m_154 = 0;

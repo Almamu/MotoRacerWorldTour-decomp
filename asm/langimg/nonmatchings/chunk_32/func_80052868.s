@@ -360,7 +360,7 @@ glabel func_80052868
     /* 415A0 80052D90 21284002 */   addu      $a1, $s2, $zero
     /* 415A4 80052D94 0000248E */  lw         $a0, 0x0($s1)
     /* 415A8 80052D98 21300002 */  addu       $a2, $s0, $zero
-    /* 415AC 80052D9C 0BD1000C */  jal        func_8003442C
+    /* 415AC 80052D9C 0BD1000C */  jal        CockpitDraw
     /* 415B0 80052DA0 C000A9AF */   sw        $t1, 0xC0($sp)
     /* 415B4 80052DA4 2128C002 */  addu       $a1, $s6, $zero
     /* 415B8 80052DA8 21304002 */  addu       $a2, $s2, $zero

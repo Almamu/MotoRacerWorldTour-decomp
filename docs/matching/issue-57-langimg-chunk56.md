@@ -202,7 +202,7 @@ small globals.
   stores stay apart (a single store after the `if` is shared, 106
   instructions for 110). Left: the word is in `$t1` in the original,
   `$v0` here. That looks like a reload register: the two constants
-  hoisted and left without a register (chunk_17's `func_80034D60`). But
+  hoisted and left without a register (chunk_17's `CrashBodyStart`). But
   with the literals only one of them, the -1, loses here: `fp` takes the
   other.
 

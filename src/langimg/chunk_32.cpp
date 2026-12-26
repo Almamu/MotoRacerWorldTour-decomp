@@ -197,7 +197,7 @@ void func_800831BC(int t, int i, int k, void *w, int flags);
 void func_8008388C(void *h, int i, int k, void *w, int flags, int c);
 void func_80052868(CModuleMr3 *o, Display *s);
 extern int D_800CA948;
-void func_8003442C(int a, Bike32 *b, void *m);
+void CockpitDraw(int a, Bike32 *b, void *m);
 void BikeDraw(CModuleMr3 *o, int i, Bike32 *b, void *m, void *prev, int l, int z);
 void func_800A7034(void *f, ...);
 void func_800544A8(CModuleMr3 *o);
@@ -976,7 +976,7 @@ void func_80052868(CModuleMr3 *o, Display *s) {
                                     goto next;
                                 }
                                 if (b->m_320) {
-                                    func_8003442C(b->m_31C, b, mdl);
+                                    CockpitDraw(b->m_31C, b, mdl);
                                     BikeDraw(o, i, b, mdl, prev, 3, 0);
                                     goto next;
                                 }

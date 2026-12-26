@@ -192,7 +192,7 @@ void func_80060668(int *st, CModuleMr3 *o, int *i);
 // The button sequences (u16 [][9], 0-terminated), declared small: one la each time
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void func_80073E54(int a, RaceEntry *b, Track *c);
-void func_80033D4C(void *a, RaceEntry *b);
+void CockpitReset(void *a, RaceEntry *b);
 void RiderReset(int *p);
 void func_80081F28(void *c, Vec39 *v);
 void func_80060340(int *st, CModuleMr3 *o, int *i);
@@ -1198,7 +1198,7 @@ void func_80061284(RaceEntry *o) {
     o->m_530 = -10000;
     o->m_534 = 0;
     if (o->m_31C) {
-        func_80033D4C(o->m_31C, o);
+        CockpitReset(o->m_31C, o);
     }
     RiderReset(&o->m_3EC);
     o->m_3F4 = 0;

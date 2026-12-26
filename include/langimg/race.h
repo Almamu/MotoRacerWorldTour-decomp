@@ -109,7 +109,7 @@ struct RaceEntry {
     SVECTOR m_304;
     Vector3 m_30C; // its place when m_187 or m_189 was set (chunk_30's camera looks there)
     int m_318;     // m_30C is kept
-    void *m_31C;   // its view (chunk_17's View17)
+    void *m_31C;   // its cockpit view (cockpit.h's Cockpit)
     s8 m_320;
     u8 m_321;
     s8 m_322;

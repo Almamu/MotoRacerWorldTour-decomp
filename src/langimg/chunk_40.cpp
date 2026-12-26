@@ -252,7 +252,7 @@ void func_800631A4(Obj40 *o);
 void func_80063250(Obj40 *o);
 void func_80063398(Obj40 *o);
 void func_8006139C(Anim40 *a, int f);
-void func_80034D60(u8 *a, u8 *b, int c, int d, Ply40 *p, u8 *e);
+void CrashBodyStart(u8 *a, u8 *b, int c, int d, Ply40 *p, u8 *e);
 void func_80061484(Anim40 *a, int f, int g);
 void func_800614C0(Ply40 *p, int i);
 void func_80061510(Ply40 *p, Cobjet *o);
@@ -272,8 +272,8 @@ void func_800627C0(Ply40 *p, int b);
 int func_800627D8(Ply40 *p);
 int func_800627E4(Ply40 *p);
 extern int D_800C7570;
-void func_80034D14(void *o, int a);
-void func_800354D0(void *v, Shp40 *s);
+void CrashBodyStep(void *o, int a);
+void CrashBodyMatrix(void *v, Shp40 *s);
 void func_80062098(Bike40 *p, int dt);
 }
 
@@ -659,8 +659,8 @@ void func_80062098(Bike40 *p, int dt) {
         func_800623DC((Ply40 *)p);
     }
     if (p->m_189) {
-        func_80034D14(p->m_190, dt);
-        func_800354D0(p->m_190, p->m_30->m_34);
+        CrashBodyStep(p->m_190, dt);
+        CrashBodyMatrix(p->m_190, p->m_30->m_34);
         VecCopyL40(&p->m_30->m_78, &p->m_30->m_64);
         {
             Obj40 *o = p->m_30;
@@ -745,7 +745,7 @@ void func_800623DC(Ply40 *p) {
     p->m_323 = p->m_322;
     p->m_322 = 0;
     q = (u8 *)p->m_30;
-    func_80034D60(p->m_190, q + 0x11C, *(int *)(q + 0x220), *(s8 *)(q + 0x158), p, p->m_304);
+    CrashBodyStart(p->m_190, q + 0x11C, *(int *)(q + 0x220), *(s8 *)(q + 0x158), p, p->m_304);
     p->m_3D8 = 0;
 }
 

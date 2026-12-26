@@ -49,7 +49,7 @@ globals.
   list with `r->m_18[n++] = ...`; a pointer of its own kept the list's
   address in a saved register.
 - **The callee takes the bike too.** `func_80051114` copies the bike into
-  `$a1` before its call: `func_80033E4C(b->m_31C, b)`.
+  `$a1` before its call: `CockpitUpdate(b->m_31C, b)`.
 - **Comparators.** The `qsort` comparators load `*a` before `*b`, which
   locals in that order give.
 - **Vectors copied with all three loads first, through pointers.** Three

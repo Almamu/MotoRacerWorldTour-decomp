@@ -129,9 +129,9 @@ nonmatching gRandomFractions, 0x200
 dlabel gRandomFractions
     /* 800CA968 */ .space 0x200
 
-nonmatching D_800CAB68, 0x10
+nonmatching gTrackVis, 0x10
 
-dlabel D_800CAB68
+dlabel gTrackVis
     /* 800CAB68 */ .space 0x10
 
 nonmatching D_800CAB78, 0x3F

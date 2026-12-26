@@ -109,7 +109,9 @@ struct CobjetMotoHumain {
     u8 m_pad150[0x4];
     int m_154;
     s8 m_158;
-    u8 m_pad159[0x5B];
+    u8 m_pad159[0x1];
+    short m_cockpitPitch; // the cockpit view's pitch, smoothed (cockpit.h's CockpitAngles)
+    u8 m_pad15C[0x58];
     RacePos m_1B4;       // its place on the track
     CollPos *m_bodyColl; // where its body is on the collision surface (chunk_38)
     CollPos *m_224;
@@ -307,7 +309,9 @@ void MotoGravity(CobjetMotoHumain *b);
 void func_80062E40(CobjetMotoHumain *b);
 void func_80062EEC(CobjetMotoHumain *b, int flags);
 AnimChan *func_8006BB70(AnimChan *c);
-void func_80033720(CobjetMotoHumain *b);
+// chunk_17: the object's fields from the frame's physics: its position, speeds, gear and revs
+// shown, its angles (wrapped to +-pi) and its model's matrix
+void MotoUpdateObject(CobjetMotoHumain *b);
 }
 
 #endif
