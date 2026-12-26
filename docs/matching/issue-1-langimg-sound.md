@@ -59,7 +59,7 @@ Found in this order; each is a build setting, not source:
 | `func_80012120` | matches | an `int` parameter; the key loaded before the loop |
 | `func_80012FEC` | matches | an unsigned division; the `mflo` delay |
 | `func_800133A0` | parked | store order |
-| `func_80011FCC` | parked | (third pass) |
+| `func_80011FCC` | parked | (group D1d) the bottom's test cross-jumped into the copy's |
 | `func_80013108` | matches | (group D1c) the slot a pointer stepped before the index |
 | `func_80012E58` | matches | (fourth pass) `u8 end = 0xFF` in the loop |
 | `func_80013450` | matches | (fourth pass) `CopyVector`; `x` divided first |
@@ -439,6 +439,54 @@ Also tried in group D1c, no closer:
 The `free2` type (`u8`, `s8`, `short`) changed nothing; `pri2 = 0` after
 the `?:` form was 11 worse than at the declaration, so each of the last
 two steps looked like a loss alone.
+
+The other three, still parked:
+
+- `func_80011FCC` (20 to 19): stmt.c's `expand_end_loop` rolls a
+  `while`'s exit test to the loop's bottom, and with it everything up to
+  the last conditional jump to the loop's end within 30 insns of the
+  first: an `if (...) break;` in the body is one, so the comparison went
+  to the bottom too. Written `if (LOWER(ca) == LOWER(cb)) { a++; b++; }
+  else { break; }` it stays in the body (`while ((ca = *a) != 0 && *b !=
+  0)`, `cb = *(const u8 *)b;` first in the body), and jump.c then copies
+  the rolled test before the loop (`duplicate_loop_exit_test`): the
+  original's top half. Left: cross-jumping merges the bottom's test of
+  the entry's byte with the copy's (identical code), so the bottom tests
+  `a` and jumps into the copy. In the original the two differ (the copy
+  `lb` to test and `lbu` for the value, the bottom one `lbu` for both),
+  so they weren't merged; `(cb = *(const u8 *)b) != 0` in the condition
+  gives the copy the bottom's form, and they're merged again (18). With
+  the comparison in the condition too (`... && *b != 0 && (cb = *(const
+  u8 *)b, LOWER(ca) == LOWER(cb))`) the test can't be copied (its `?:`
+  has labels): 16 aligned, but the loop entered at its bottom, no copy.
+  An explicit `if` and `do`/`while` (20) and `for` forms (23 to 28) are
+  no closer.
+- `func_800133A0` (9): sched1 decides it (`-dS`/`-dR` dumps). In sched2
+  the slot's register (`$v1`, set four times) has no known base, so with
+  the serial number read through a one-field struct (`/s`, the
+  struct/scalar rule of `anti_dependence` off) every access keeps
+  sched1's order. In sched1 the slot's pseudo has `D_800CA0F8` as its
+  base: `find_base_value` takes the symbol from either operand of the
+  `plus`, and two symbols never conflict (`base_alias_check`), so the
+  slot's two stores (priority 1, nothing after them) are scheduled last,
+  backwards, which is first in the block. Only a pseudo whose first set
+  has no base (`record_set` keeps 0 after it) or an argument's `ADDRESS`
+  would hide it; no natural source found gives either. A `do { s =
+  D_800C9F4C; f = slot->unk6; } while (0)` (the `LOOP_END` note is a
+  barrier in both schedulers) puts the two loads first, but the slot's
+  address after `h`'s computation (25). Every single read of the serial
+  is 25; the parked one (two reads) stays the best.
+- `func_80012504` (52): its `$fp` holds `&D_800C9F70[0].owner` for both
+  owner stores and `r` (0 at the start, 1 at the end) around them. The
+  second store's index in a local (`int prev = voice - 1; sv[1].voice =
+  prev; D_800C9F70[prev].owner = &sv[1];`) gives both the same constant
+  (`VOICE(voice - 1)` folds to `voice * 16 + (D - 4)`), and with `-G8` for
+  cc1 the original's saved registers follow (29 aligned), but `-G8`
+  reaches the entry's fields from the owner's address where the original
+  has an `la` of its own (`-G1024`'s); with the chunk's `-G1024` the
+  shared constant is rematerialized and `note`, not `r`, gets `$fp` (64).
+  Left as well: the left volume's multiply comes after the right's. The
+  permuter (on the `prev` form) only found non-equivalent rewrites.
 
 ## What went wrong on the way
 
