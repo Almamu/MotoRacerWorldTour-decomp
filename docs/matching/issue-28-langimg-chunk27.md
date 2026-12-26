@@ -564,3 +564,31 @@ A script applied each of the day's transformations (a macro's or a sweep's `do {
   the form: `r[T]`, `*(T + r)`, `r * 4 + (int)T`.
 - Both tables small (the old form) with `c` first: 14. Both split: 15.
   `F8` split and `EC` small: 15.
+
+## Group D10
+
+`CModuleMenuFrame` stays at 1 aligned. I tried #923's small alias for
+`D_800C57EC`, with and without the `do`, and both tables small or split
+in every combination: 2 to 14 aligned, never better. What I found:
+- **The index can be expanded first.** `*(int *)((r << 2) + (char
+  *)D_800C57EC)` emits the `sll` before the `%hi` (fold keeps the
+  shift as the first operand). The `do`'s barrier is then the `sll`, and
+  the order of every insn is the original's. But the registers flip (14
+  aligned): the index gets `$a1` and `D_800C57F8`'s `la` gets `$v1`.
+  `tools/localalloc_trace.py` shows why:
+  - The index's quantity (it is tied to `D_800C57F8`'s sum, 5 refs)
+    lives over `[10,20)` when the `%hi` and `%lo` come first, with the
+    same priority as the `la` (2 refs over 2). It wins the tie as the
+    lower quantity and gets `$v1`.
+  - Born first, at 6, its life is 14 long, so the `la` goes first.
+  So the original's local alloc saw the `%hi`/`%lo` before the `sll`,
+  and something after it, in sched2, put the `sll` back on top. The
+  same flip happens with `int k = r << 2;` and with the alias.
+- **Without the `do`** (2 aligned), the registers are all the
+  original's. In sched2, at T-16, the store to `D_800D5F64` and the
+  `%lo` are both ready with priority 1, and the store wins on the hazard
+  rule, so the address ends above the store. A one-insn `la` (the alias)
+  would still lose to the store the same way, and it changes local
+  alloc (9 aligned).
+- The `do` around the whole clamp, or an empty `do` before or after the
+  store: 1 to 2 aligned.

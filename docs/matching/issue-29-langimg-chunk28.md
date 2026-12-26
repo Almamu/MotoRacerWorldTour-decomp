@@ -418,3 +418,17 @@ reading with egcs 1.1.2's alias.c (`find_base_value`,
   `D_800D5F50` and `D_800D5F54`. Barriers would explain that only if
   the index and the address were computed in the source between those
   stores.
+
+## Group D10
+
+`func_8004ADB0` (4 aligned): I tried the state table split (`D_800D48A8[k]`),
+small (`D_800D48A8s[k]`), and as a pointer taken before the stores
+(`int *p = &D_800D48A8[k];`), each with each of the 16 combinations of
+`do { } while (0)` around the four field stores. The best is the current
+form (small, all four in `do`s, 4). Split with the first and third
+stores in `do`s gives 6. The `sll` and the `la` sit right after the
+stores that free their registers (`$v0` after `D_800D5F30`, `$v1` after
+`D_800D5F50`). That is where a free-floating insn goes in the backward
+schedule, so the original had no barrier in that block. The blocker is
+the load's memory dependence on the stores (group D6b), not the
+address's split.
