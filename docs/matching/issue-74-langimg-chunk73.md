@@ -243,3 +243,22 @@ aligned, but 482 instructions for 478. The alias turns each test into a
 reload (`lui`/`lw`) where the original compares against a copy of the
 value just stored (`addu $v0, $a0, $zero` before the `beq`), so the count
 is no sign of the right shape there.
+
+## Group D20
+
+`CardDirRead`: 45 to 15 aligned. In the game-only arm of the polls the
+count pinned to `$a0` (`register int c asm("$4") =
+gCardSlots[0][n].m_gameCount;`, stored to `gCardDirCount`), which puts
+every temporary after it in the original's register (the `do { } while
+(0)` around the store is no longer needed). Left:
+
+- the comparison of `gCardDirIndex` against a copy of the count in
+  `$v0` (`addu $v0, $a0, $zero` in the load's delay slot): with the
+  count pinned, CSE compares `$a0` itself. A local copy of the pinned
+  count (plain or in a `do`), the comparison the other way round, and
+  `gCardDirCount` read through a volatile cast: no copy (the last one
+  reloads).
+- the other arm's count (`m_count`): pinned the same way, or with that
+  arm's store in a `do { } while (0)`, `n`'s multiply comes out longer
+  (481 to 485 instructions, 27 to 41 aligned), so it still takes `$v0`
+  and the temporaries after it one register lower.

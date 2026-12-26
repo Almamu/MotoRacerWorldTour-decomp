@@ -198,14 +198,16 @@ extern "C" const char D_800B7BF0[]; // "%s*", in .rodata (defined after its use)
 extern "C" const char D_800B7BF4[]; // "%s%s"
 
 #ifdef NON_MATCHING
-// Registers and one move (45 of 478 off): in the polls (mode 1) the original loads the
-// count into $a0, stores it and compares a copy in $v0 (filling the load's
-// delay); ours compares the loaded register itself, and every temporary after
-// it takes one register lower ($a0 for the slot where the original has $a1,
-// $a2 for n * 8 where it has $t1). The count through a local, the comparison
-// either way round or against the slot's field, r == mode: no change. A
-// 15-minute permuter run found nothing. From 48 to 45 with the m_46C4 copy in
-// do { } while (0) (a tools/sweep.py find).
+// Registers and two moves (15 of 478 off, 45 before group D20): in the polls (mode 1) the
+// original loads the count into $a0, stores it and compares a copy in $v0 (filling the load's
+// delay); ours compares the loaded register itself. In the game-only arm the count is pinned
+// to $a0, which fixes every temporary after it; the other arm's count, still a pseudo, takes
+// $v0 and the temporaries after it one register lower ($a0 for the slot where the original has
+// $a1, $a2 for n * 8 where it has $t1). Pinned there too, or with that arm's store in a
+// do { } while (0), n's multiply comes out longer (481 to 485 instructions). The copy for the
+// comparison: a local copy of the pinned count, the comparison the other way round or through
+// a volatile read give the same (CSE compares the pinned register). The count through a local,
+// r == mode: no change. A 15-minute permuter run found nothing.
 /* Card n's directory read: mode 0 (or 2, without the headers) lists its
  * files (only the game's when gCardGameOnly is set), counts the free space and
  * starts reading the first file's header; mode 1 polls that read, keeps the
@@ -281,9 +283,13 @@ int CardDirRead(int n, int *out, int mode) {
     case 1:
         r = CardFileReadAll(0, 0, 0, 1);
         if (gCardGameOnly[0]) {
-            do {
-                gCardDirCount[0] = gCardSlots[0][n].m_gameCount;
-            } while (0);
+            {
+                // In $a0 as the original's (pinned: as a pseudo it takes $v0 and every
+                // temporary after it one register lower)
+                register int c asm("$4") = gCardSlots[0][n].m_gameCount;
+
+                gCardDirCount[0] = c;
+            }
             if (r == 1 && gCardDirIndex[0] != gCardDirCount[0]) {
                 gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
                     gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;

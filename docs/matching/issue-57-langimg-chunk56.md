@@ -536,3 +536,20 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   original reuses the register of the 1 stored before it) and the quads'
   pointer loaded for the `m_15` store in `$v0` (the next two loads
   followed). Either pin alone leaves 2 or 10 off.
+
+## Group D20
+
+- `func_800826BC` (5 aligned, unchanged). Group D18's three pins tried
+  inside an inline's own locals (`SetRectP56(d, e)` reading the fields
+  itself, or taking the values with the pins on its locals): every
+  register right, 1 aligned, the left's load still last. Read off the
+  sched dumps: sched1 raises a pseudo set once to the top priority when
+  it becomes ready, so the left (the only pseudo left) is scheduled just
+  above its store, under the pinned bottom and right, which are hard
+  registers to it and get no boost; sched2 keeps that order (the loads
+  have the same priority and the stores no output dependences between
+  them). A sweep of every subset of the four values pinned in three
+  orders (45 variants): 1 at best, with the bottom and the height
+  pinned. `d` set in the arm or `D_800CBD48` passed directly: 6 to 20.
+  So the original's four values were all pseudos, and the registers have
+  to come from the allocator.

@@ -688,3 +688,43 @@ rotation (chunk_55) takes pins too, but every pinned variable changes
 the scheduling around it: four pins gave 20 to 15 aligned there, not
 committed.
 
+
+## Group D20
+
+`CModuleMenuStart`: 4 to 2 aligned (15 to 7 off by position).
+
+- **The `Lang27` fallbacks.** In the original each arm of `if (o->m_B4)`
+  tests the language's signature and calls `sprintf` in both of its own
+  arms: the name's address is set first in each (the fallback's block
+  is `addiu $a0` then `D_800C9D40`'s load), the inner arms' tails merge
+  from the format's address on, and the first outer arm's merged tail
+  jumps to the second's call. Through the inline returning the number,
+  the call's arguments are set at the inner `if`'s join, so the
+  fallback's load comes first. Written as a macro with a `sprintf` in
+  each arm (`LangPrint27`; an inline taking the format makes CSE keep the
+  format in `$a3`), cross-jumping first merged all three jumps with the
+  second outer arm's call: jump threading had already sent the first
+  arm's jumps past the outer `if`, and jump.c tries the code before a
+  jump's target before the other jumps to it (3 aligned). With
+  `SdfLoad` written in both outer arms as well, nothing but code follows
+  the inner `if`, its first arm merges with its fallback, and the two
+  outer arms merge from the call on: the original's layout. The pin on
+  `s` is no longer needed (with it, 7), nor the `do { } while (0)` after
+  the load.
+- **Left: `c5`'s store to its stack slot.** The original stores it
+  (`sw $s3, 0x308($sp)`) first after `__6Cobjet`, before the stack
+  array's address and the `memset`'s arguments, with the vtable's store
+  in the call's delay slot. Ours stores it after them: the spilled
+  pseudo's slot is a plain `mem` with no alias information, so sched2
+  gives it an output dependence on the vtable's store (`mem/s` at
+  `$s3 + 0x50`) and schedules it just above. Without that dependence its
+  priority would be the lowest and it would go first, which is what a
+  variable living in memory from the start would get (`MEM_SCALAR_P` at
+  a fixed address against a struct field at a varying one,
+  `fixed_scalar_and_varying_struct_p`). `c4`'s store (`$s1`) is placed
+  as ours in the original, so only `c5` would be in memory. Tried: `c5`
+  set through a plain pointer before or after the vtable's store (81
+  aligned), `volatile` (245), a one-element array (2, arrays are
+  in-struct), its address taken (117 and worse, more instructions), a
+  `do { } while (0)` around or after the assignment (7, 31). A greedy
+  sweep (two rounds) found nothing.

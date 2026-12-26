@@ -435,3 +435,15 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D20
+
+`FrustumScanSpan` (21 aligned, unchanged). The original divides the row
+first (`m_z`'s copy into `$v0`, the shift into `$a1` in the `bgez`'s
+slot), then `x0` and `x1`, then reads `r->m_1C`. The row in a local set
+first (`int row = s->m_z / 4096;`) gives 24 aligned, 358 instructions;
+set in a `do { } while (0)` it is 359 (27 off by position, 24 aligned),
+the order right and the registers of `m_z`'s load and the two `t`s
+swapped (`$a1`/`$v1`). Pins (the row in `$a1`, each `t` in `$a1`, `m_z`
+read into a local in `$v1`), every subset: 21 to 46 aligned; a pinned
+`m_z` is loaded twice.

@@ -6436,6 +6436,22 @@ two (or two merged into one).
   first wrong register appears, rebuild, and only then look at the
   next; then try removing the earlier workarounds and each pin (an
   `x0` pin tried on the way was not needed in the end).
+- **What a pin costs: the scheduler's boost for a pseudo set once.**
+  sched1 raises a pseudo set once to the top priority when it becomes
+  ready, scheduling it just above its use; a pinned value is a hard
+  register to sched1 and gets no boost. chunk_56's `func_800826BC` with
+  the bottom, the right and the height pinned (inside an inline's own
+  locals, so the pins survive) has every register right, but the left,
+  the one value left a pseudo, sinks under the other two loads (the
+  original: left, bottom, right): 1 aligned in every order and subset of
+  pins (group D20). When pins leave only the order of loads wrong, the
+  original's values were all pseudos: the registers have to come from
+  the allocator.
+- **A pin that changes the frame.** Pinning a value to a saved register
+  (`register MATRIX *pr asm("$19")`) in chunk_48's `func_80071ED8`, whose
+  differences were only which saved register held which address, took it
+  from 26 to 153-167 aligned, 7 to 11 instructions longer: the allocation
+  around it changes wholesale. Pins work best on temporaries.
 - **A `u16` local, sign-extended where it's used.** chunk_60's
   `func_8008A250` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A
@@ -6527,6 +6543,24 @@ two (or two merged into one).
   and stores them once: written `v->x <<= n; ...` in one branch and `v->x >>=
   n; ...` in the other, the stores are cross-jumped into one tail with the
   original's registers (12 off before, with locals stored after the `if`).
+- **Which tails cross-jumping merges: what follows the `if` decides.**
+  jump.c tries each unconditional jump against the code before its target
+  label first (one matching insn is enough), and only when that fails
+  against the other jumps to the same label (two needed). Jump threading
+  runs first, so a jump to the end of an arm that is itself followed by a
+  jump past the outer `if` is sent to the outer end, and is then merged with
+  whatever precedes that: the last arm's call. chunk_27's
+  `CModuleMenuStart` prints the SDF file's name in two arms of `if
+  (o->m_B4)`, the language number's test and the `sprintf` in each (an
+  inline returning the number sets the name's address after the
+  fallback's load, since the call's arguments are set at the join): with
+  one `SdfLoad` after the outer `if`, all three jumps went to the second
+  arm's call. With the `SdfLoad` written in both arms, nothing follows the
+  inner `if`'s end, so its first arm merges with its fallback from the
+  format's address on, and the two arms' loads then merge from the call
+  on, the original's layout (4 to 2 aligned, group D20). When the
+  original's arms share a tail but jump to a call in another arm, look for
+  code after the `if` that the original had in each arm.
 - **A value read once and stored twice.** When the original loads a word
   once and stores it to two places, read it into a local and store the
   local twice; a store from the copy already made (`q[3].m_08 =

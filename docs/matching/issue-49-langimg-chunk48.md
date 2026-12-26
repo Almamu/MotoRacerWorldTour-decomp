@@ -479,3 +479,11 @@ with `r.t` from `r` or `pr` and each `m.t` from `m` or a `MATRIX *pm =
 larger frame. `MulRot48` and the rotations' setup given `&r` or `pr` in
 each of the four places (16): 26 at best, with the first product's `pr`
 needed.
+
+## Group D20
+
+`func_80071ED8` (26 aligned, unchanged). Its differences are which saved
+register holds which address (`&r`, `&gSinCosTable[0][1]`, 0x1000,
+`m.t`, `o->m_14.t`). Pinning `pr` to `$s3`, or `m.t` and `o->t` to `$s2`
+and `$s4` inside `MulRot48`: 153 to 167 aligned, 7 to 11 instructions
+longer. Pins on saved registers change the allocation wholesale.
