@@ -557,3 +557,27 @@ original's variables instead of adding workarounds. The barrier and the
   0x200` then `c = 1` in the arm, the order is wrong (51 aligned). The 0
   set before the `if` is 2 aligned.
 
+
+## Group D31b: `func_80052868` (180 aligned, unchanged)
+
+The first loop's registers are one shift off the original's, and `j`
+causes it. `j` takes `$s5` (global alloc priority 4685: 26 weighted
+references over 222 insns). The original spills `j`, so `i` gets
+`$s5` there, the 0x1DFFF `$s6` and the 1 `$fp`. Here `i` is `$s6`, the
+0x1DFFF `$fp` and the 1 the caller-saved `$t2`. `j`'s uses are the
+original's (j = 0, j * 4, j++, j < 2 in both loops, j != 0,
+`b->m_43 == j`), so its references are not the difference.
+
+- The original's 0x7C is a spill slot, not an addressable local. Reload's
+  slots follow pseudo numbers (`j` 83 at 0x7C, `n` 84 at 0x80, right after
+  `depth` at 0x78). `j` made addressable (an empty asm with an `"m"(j)`
+  operand) or `volatile` loses the loop's j-stepped givs (0xB0, 0xB4, 0xB8,
+  0xAC in the original): 251 and 285 aligned.
+- A second `j` for the second loop: that `j` ranks at 8500 and takes
+  `$s1`, and the first loop's `i` gets `$s5` as the original's (197
+  aligned overall, the second loop worse).
+- `j++, pv++` swapped: 181.
+
+`j` needs a priority below the first loop's 1 and both constants, under
+about 1400 with this source. Lowering it that far without the loops'
+givs would take much less loop weight on its second-loop uses.
