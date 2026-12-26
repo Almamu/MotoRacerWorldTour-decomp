@@ -6579,6 +6579,16 @@ two (or two merged into one).
   it, and the function matched (group D24). So when pins leave only an
   order wrong, fence the insn that sank with a barrier rather than give
   up the pins.
+- **A pinned pointer is out of GCSE's sight.** egcs's global CSE
+  works on pseudos only: a pointer that GCSE knew to be `&o->m` at later
+  copies (after joins), so that CSE folded each copy's word at offset 0
+  into `m($s0)` and read the others through the pointer, reads all three
+  through it once pinned. chunk_49b's `CanimMoveUpdate` needed the pin
+  (unpinned, the pointer outranked the object for `$s0`), so its three
+  later copies go through inlines that read the first word as
+  `o->m.vx` and the rest through the pointer, as the folded original
+  (group D24b). Same block as the pointer's set, CSE still folds the
+  pinned register (the copy right after the set kept `0x44($s0)`).
 - **A load folded into an asm's operand: pin it.** combine folds a
   word load into an `asm`'s `"r"` input as a `(mem)` operand, and reload
   then loads it right before the asm into an address register of its

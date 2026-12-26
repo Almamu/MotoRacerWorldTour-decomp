@@ -86,7 +86,7 @@ globals.
 | `CanimBaseKeepState`, `CanimBaseApplyKey` | match | empty |
 | `CanimMoveKeyInit`, `_._9CanimMove` | match | a constructor and a destructor |
 | `CanimMoveStart` | parked | an object along keys: registers |
-| `CanimMoveUpdate` | parked | the object moved along its keys: registers (82 off) |
+| `CanimMoveUpdate` | matches (group D24b) | the object moved along its keys |
 
 ## Third pass
 
@@ -523,3 +523,24 @@ block as `q`'s set) the first word is folded into `0x44($s0)` as in the
 original. The original's first word at `now` folded the same way means
 its path reached `now` with `q`'s value known; with the copy in `$s1`
 set before the test. Not tried further.
+
+## Group D24b
+
+- **`CanimMoveUpdate` matches** (18 aligned before), with three changes:
+  - the `a || b` test written as an early `goto out` (`if (!a && !b) goto
+    out;`, `out:` at the `return r`): its branch then goes straight to the
+    exit with `r` in its delay slot, as the original's (6 aligned with the
+    pin below; 60 without it, group D3b);
+  - `q` (`&o->m_pos`) pinned to the original's `$s2`: as a pseudo it
+    outranks the object (13 refs over 76 insns against 30 over 296,
+    `tools/regprio.py`) and takes `$s0`; with the `goto` and no pin that
+    swap was all that was left but the new position's first word (50
+    aligned, every one a register);
+  - with the pin, GCSE (which tracks pseudos only) no longer knows `q` is
+    `&o->m_pos` past the curve test's join, so the three later copies (the
+    new position, the matrix's translation, `pos`) read their first word
+    through `q` where the original folds it into `0x44($s0)`. Those copies
+    go through two inlines reading the first word as `o->m_pos.vx` and the
+    other two through the pointer (3 aligned to a match). The new
+    position reads through a plain copy `w = q;` made before the curve
+    test, the original's `$s1`.

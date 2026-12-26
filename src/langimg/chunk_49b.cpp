@@ -394,13 +394,6 @@ void CanimMoveStart(CanimMove *o, int dflt, int dir, int e, int sub) {
     }
 }
 
-#ifdef NON_MATCHING
-// Registers (54 off, 18 aligned; 201 without chunk_49b's -fno-rerun-cse-after-loop): &o->m_pos
-// in a pointer local set in both branches, read for the copies but the matrix's translation (the
-// original's $s2; the object then keeps $s0). Left: the original copies the pointer into $s1
-// before the eased position's call (in the curve test's delay slot) and reads the new position
-// through the copy; here the pointer is read directly, the result's 1 takes that delay slot, and
-// the early return doesn't set $v0 from the result.
 // What the moved object drives (gCobjetAnimated): its flags, its matrix
 struct Drv49 {
     u8 m_00[4];
@@ -415,8 +408,23 @@ void CobjetSetRotationXZY(Drv49 *o, SVECTOR *a, Vector3 *p);
 void CobjetSetRotationXYZ(Drv49 *o, SVECTOR *a, Vector3 *p);
 }
 
-static inline void SetTrans49(MATRIX *m, Vector3 *v) {
-    int x = v->vx;
+// The position copied out with its first word read through the object and the other two through
+// the pointer to it. The original's GCSE knew the pointer (pinned to $s2 here, so GCSE no longer
+// tracks it) was &o->m_pos at every later copy, and folded only the word at offset 0 into
+// 0x44($s0).
+static inline void VecCopyO49(Vector3 *d, CanimMove *o, Vector3 *s) {
+    int x = o->m_pos.vx;
+    int y = s->vy;
+    int z = s->vz;
+
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
+}
+
+// The same into a matrix's translation.
+static inline void SetTransO49(MATRIX *m, CanimMove *o, Vector3 *v) {
+    int x = o->m_pos.vx;
     int y = v->vy;
     int z = v->vz;
 
@@ -430,7 +438,8 @@ static inline void SetTrans49(MATRIX *m, Vector3 *v) {
  * gCobjetAnimated given its matrix, or its angles and position. 1 if it moved. */
 int CanimMoveUpdate(CanimMove *o) {
     int r = 0;
-    Vector3 *q;
+    // &o->m_pos, pinned to the original's $s2: as a pseudo it outranks the object for $s0
+    register Vector3 *q asm("$18");
     MATRIX m;
     Vector3 was, now;
     Vector3 p0, p1;
@@ -448,7 +457,12 @@ int CanimMoveUpdate(CanimMove *o) {
         o->m_turnBits.m_turned = 0;
         a = (CanimMoveKey *)o->m_nextKey;
         b = (CanimMoveKey *)o->m_endKey;
-        if (a || b) {
+        // With no keys, straight out: the original's branch goes to the exit (r in its delay
+        // slot), past the r && gCobjetAnimated test (CSE threaded it with r known to be 0)
+        if (!a && !b) {
+            goto out;
+        }
+        {
             CanimMoveKey *n = (CanimMoveKey *)o->m_key;
             CanimMoveKey *k = a;
             int alone = 0;
@@ -477,6 +491,9 @@ int CanimMoveUpdate(CanimMove *o) {
                 q = &o->m_pos;
                 VecCopyL49(&was, q);
                 r = 1;
+                // The copy the original reads the new position through ($s1, set in the curve
+                // test's delay slot)
+                Vector3 *w = q;
                 {
                     int curve = k->m_bits.m_kind == 1;
 
@@ -486,7 +503,7 @@ int CanimMoveUpdate(CanimMove *o) {
                         CanimMoveLine(o, &p1, &a1);
                     }
                 }
-                VecCopyL49(&now, q);
+                VecCopyO49(&now, o, w);
                 if (o->m_facePath) {
                     CanimMoveFacePath(o, &m, &was, &now);
                 }
@@ -497,10 +514,10 @@ int CanimMoveUpdate(CanimMove *o) {
 
             if (mat) {
                 gCobjetAnimated->m_04 |= 0x200;
-                SetTrans49(&m, &o->m_pos);
+                SetTransO49(&m, o, q);
                 *gCobjetAnimated->m_34 = m;
             } else if (gCobjetAnimated->m_34) {
-                VecCopyL49(&pos, q);
+                VecCopyO49(&pos, o, q);
                 ang = o->m_ang;
                 CobjetAnglesCache(gCobjetAnimated, &ang);
                 if (gCobjetAnimated->m_04 & 0x8000) {
@@ -520,8 +537,6 @@ int CanimMoveUpdate(CanimMove *o) {
             }
         }
     }
+out:
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_49b", CanimMoveUpdate);
-#endif
