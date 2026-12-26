@@ -135,9 +135,6 @@ void func_80015200(int x) {
     D_800B8778 = x;
 }
 
-#ifdef NON_MATCHING
-/* Equivalent; scheduling only: the original stores D_800CC4CC in the
- * call's delay slot and D_800CC4F0 before D_800CC68C */
 /* Plays count tracks of a list. */
 int func_80015210(int *tracks, int count, int mode) {
     D_800CC4D4 = tracks;
@@ -162,13 +159,7 @@ int func_80015210(int *tracks, int count, int mode) {
     ExitCriticalSection();
     return 1;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_01b", func_80015210);
-#endif
 
-#ifdef NON_MATCHING
-/* Equivalent; scheduling only: the original leaves the delay slot of
- * the wait test empty and sets D_800B8778 through other registers */
 /* Stops playing, waiting for the drive if wait. */
 int func_800152E4(int wait) {
     if (D_800B8744 == 9 || D_800B8744 == 10 || D_800B8744 == 11 || D_800B8744 == 12 ||
@@ -194,9 +185,6 @@ int func_800152E4(int wait) {
  * another file): spelled out where they are. */
 extern "C" const char D_800B7210[] = "Pause Play\n";
 extern "C" const char D_800B721C[] = "UnPause Play\n";
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_01b", func_800152E4);
-#endif
 
 /* Sets the CD volume. */
 void func_800153FC(int vol) {

@@ -10,7 +10,7 @@ at 0x80014CB8 (docs/libraries.md):
 | `lib/sound/langimg/chunk_01.cpp` | 3D sounds: a world of 64 emitters and 2 listeners, a note map, the emitters' frame | 0x80013764-0x80014CB8 | `lib/sound`'s, with `-G0` (`langimg.chunk_01_G`) |
 | `lib/cdaudio/langimg/chunk_01b.cpp` | CD audio: music tracks played from the disc, fades, the drive's callback | 0x80014CB8-0x80015798 | GCC 2.91.66, `-G0`, split addresses, checked divisions (`LIB_cdaudio_*`) |
 
-36 + 17 functions: 46 match, 7 are parked.
+36 + 17 functions: 48 match, 5 are parked.
 
 ## How the settings were found
 
@@ -92,8 +92,8 @@ A small CD player: a state (`D_800B8744`: 9 start, 11 playing, 10/13 fade,
 | `func_800150E4` | matches | the drive's callback |
 | `func_800151F0`, `func_80015438`, `func_80015650`, `func_80015678` | match | split addresses |
 | `func_80015200` | matches | `D_800B8778` volatile |
-| `func_80015210` | parked | scheduling of the first stores |
-| `func_800152E4` | parked | scheduling around the wait |
+| `func_80015210` | matches | (group D1) as parked, once `EnterCriticalSection` returned `int` |
+| `func_800152E4` | matches | (group D1) as parked, once `EnterCriticalSection` returned `int` |
 | `func_800153FC` | matches | `func_80011820` called with `short`s |
 | `func_80015458`, `func_80015684`, `func_800156DC` | match | |
 | `func_800154D4` | matches | `D_800B8744` volatile |
@@ -114,6 +114,16 @@ A small CD player: a state (`D_800B8744`: 9 start, 11 playing, 10/13 fade,
   `extern "C" const char` arrays after the function whose strings they
   follow; while that function is parked, inside its `NON_MATCHING` block,
   since its `.s` file carries them.
+
+- **Matched without a change** (group D1). `func_80015210` and
+  `func_800152E4` were parked for scheduling (the first stores' order,
+  the wait test's delay slot), and their parked C compiled to the
+  original's words when tried again. Since they were parked, psyq.h has
+  come to declare `EnterCriticalSection` as returning `int` where it was
+  `void`: a callee's return type changes the registers and the
+  scheduling around its call
+  (matching_techniques.md, `tools/sweep.py ret`). A parked function is
+  worth re-trying after its callees' declarations change.
 
 ## What went wrong on the way
 
