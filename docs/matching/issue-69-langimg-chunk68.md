@@ -66,7 +66,7 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
 | `VecShr` to `SVecSubTo` | match | shifts, equality, `SVECTOR` sums |
 | `func_80099F2C` | matches | the game's start |
 | `func_80099F88` | matches | the settings, copied out of `D_800CC030` |
-| `func_8009A0B0` | parked | the players' HUD: registers (88 off) |
+| `func_8009A0B0` | parked | the players' HUD: `$s7`'s address set late (2 aligned) |
 | `func_8009A524`, `func_8009A61C`, `func_8009A740` to `func_8009A93C` | match | the menu's slots, callbacks and counters |
 | `func_8009A9A4` | matches | a cubic ease |
 | `func_8009AA2C` | matches | a lap's graph: the eased curve through its three points, the frame and the ticks (the ticks' copy and step as asm) |
@@ -721,3 +721,37 @@ the first layout's block the original loads the labels' pointer, the
 `m_E8` and the `0x60` slot before the first store (ours stores at once:
 the `do { } while (0)` around it, without which it is 50-60).
 
+
+## Group D20e
+
+`func_8009A0B0` from 25 to 2 aligned (5 by position). From group D20c's
+`s->m_B0[i]` form (the labels' pointer a giv, 35 with its `do`), with the
+pad count re-tuned for each form (`found++;` steps: 9 to 12 in the
+committed form):
+
+- the first arm's label store out of its `do { } while (0)` (35 to 48):
+  `m_B0`'s pointer loses that weighted reference and ranks below `t->m_F4`'s
+  (11 refs over 192 insns against 11 over 182), so the hold and the F4
+  pointer take `$s4` and `m_B0`'s `$s5`, as the original; but the arms'
+  temporaries move (`j` in `$a3`, `k` in `$a0`);
+- `Layout68 *l` declared in each arm (48 to 12): one `l` across both arms
+  was one pseudo in `$t3`, the original's has `l + 8` in `$a0` in the first
+  arm and `l` in `$t1` in the second (docs/matching_techniques.md, "A
+  variable per `switch` case");
+- the first arm's inner store out of its `do { } while (0)` (12 to 4), the
+  third arm's `s->m_60[j + i * 10]` (one `addu`'s operand order), the
+  colour read as `((int *)((u8 *)col + (i << 2)))[0]` (the `addu`'s col
+  first), and the first layout also read as a const array (4 to 2: its
+  `lui` goes after the loads, as the original's). With every layout read
+  const, the asm-named alias went: `D_800C9290` is declared `Layout68
+  *const [1]` itself.
+
+Left: `$s7`'s `s + 0xC0` (the `m_C0` giv's init). Loop.c emits the givs'
+inits in its giv list's order, the reverse of the body's (the `m_E0` giv
+before `m_C0`'s, then `t->m_F4`'s), and sched1 (backward, ties to the
+later insn) puts the `col` load between them; the original has `s + 0xC0`
+before the load and the `0xE0` slot's address after it, as if the `m_C0`
+init came first. Not moved by: the three loads before the loop in any
+order, an `m_E0` pointer taken at the loop's top or before the `m_C0`
+store (CSE folds it back into the load), `m_C0` through a pointer, the
+`|=` or `&=` written out, or the arms as a `switch` (10-20).

@@ -4888,6 +4888,13 @@ that case had a variable of its own. chunk_59's `ScreenListSetLayout`:
 `first`, `rowfirst` and `prev` declared in each case's block instead of
 once at the top, 107 to 50 aligned, mode 1's `first` on the stack at
 0x28 as in the original.
+The same holds for `if`/`else` arms: chunk_68's `func_8009A0B0` read a
+layout into one `l` in two arms (`l->m_08[k]` in one, `l->m_44[k]` in
+the other), one pseudo in `$t3` in both; the original's first arm keeps
+`l + 8` in `$a0` and the second `l` in `$t1`. `Layout68 *l = ...;`
+declared in each arm, with the first arm's store out of its `do { }
+while (0)`, gave every register of both arms (48 to 12 aligned, group
+D20e).
 
 **A result put back in the variable it came from.** When the original
 computes a product into a scratch register and shifts it into a saved
