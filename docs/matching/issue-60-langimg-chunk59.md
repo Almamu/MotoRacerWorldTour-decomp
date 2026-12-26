@@ -64,7 +64,7 @@ globals.
 | `func_80088A08` | matches | the tiles resized |
 | `func_80088AA8` | matches | the tiles deleted |
 | `func_80088BBC` | matches | a tile made anew |
-| `func_80088D04` | parked | the tiles brought up to date: registers (16 off aligned) |
+| `func_80088D04` | parked | the tiles brought up to date: registers (8 off aligned) |
 | `func_80088F34` | matches | each live tile's object told |
 | `func_80088FD4` | matches | the primitives linked |
 | `ScreenListGetAt`, `func_800891C8`, `ScreenListGet` | match | a tile at a row and column, or at an index |
@@ -278,3 +278,37 @@ original's 726.
 
 X1's sweep suggestion of `v` as `u16` (108 here) adds an `andi 0xFFFF`
 that the original doesn't have, so it isn't kept.
+
+## Group D7: reading the dumps
+
+- `func_80088D04` from 16 aligned to 8. The permuter's `i = (need1 =
+  0);` worked because CSE turns a clear of a flag already known to be 0
+  into a copy of another zero register (`need2`'s, the original's `addu
+  $a0, $t0`); docs/matching_techniques.md, "Temporaries and folding".
+  The natural form: each flag cleared at its declaration and again
+  before its search, with the "all" case's `need = 1` in an `else`
+  after the search (written before the test, or in an `if (all)` arm
+  before the search, jump.c hoists it and the flag is 1 at the clear).
+  The declarations in the order `r1`, `need1`, `need2`, `r2` then give
+  the prologue's (`need2`'s clear between the two `1`s): 9 to 8. Left:
+  the update loops' count in `$a1` (the original's `$v1`). GCSE's PRE
+  gives all six reads of `g->m_n` one reaching register (`PRE: ...
+  reaching reg is 141` in `-dG`, set 6 times), so the search and update
+  loops share it; in the original the update loops' reads are apart.
+  Nothing between the sections kills the read in the original's asm
+  either.
+- `func_80087900` (2): traced with `tools/localalloc_trace.py`. The
+  second division's unused remainder outranks its quotient (80000
+  against 24000) and is tried over halves [9,16), where the first
+  remainder (`$v0` to 12), the voice's address (`$v0` from 13) and the
+  first quotient (`$v1`) leave it `$a0`; the quotient gets `$a1`. A
+  quotient ahead of the remainder needs its store one insn after the
+  division (life 2) in sched1's order, which the division's latency rules
+  out (sched1 puts it as early as it can), or a remainder outside any
+  loop (priority 0), which loses loop.c's hoisting (a goto loop: 30
+  aligned). `k = 0x8000000 / (k * 4);` (the quotient into its divisor's
+  variable) gives the original's global shape (`a` copied out of `$a1`,
+  the quotient in `k`'s `$a0`), but `k * 4` then ties the address's
+  priority (6) and wins on its lower number, taking `$v0` (29 aligned).
+  The first and last stores in `do { } while (0)` to outweigh it: the
+  `do`s stay barriers in sched2 and the order breaks (19).

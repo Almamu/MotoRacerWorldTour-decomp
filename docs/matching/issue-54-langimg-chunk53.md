@@ -444,3 +444,16 @@ per-word asms are the earlier groups' workaround for the scratchpad loads
   order of the six statements before the first call that keeps `d`
   ahead of its two reads (the scratchpad's `GTE_GET_ZSF`, `d`, `a`, `b`,
   `p` and the call: 239 orders) found none better than 2.
+
+## Group D7: reading the dumps
+
+- `func_8007C780` (2 aligned), from `-fsched-verbose=5`: reorg fills the
+  call's slot with the nearest insn before it that may go there (loads
+  may not), so the original's sched2 had `p`'s `addiu` after the `-1`
+  move. `p`, `&gFrustumSmall`, `-1` and the load of `d` all have
+  priority 1, so both scheduler passes order them by luid (the later
+  one is placed later), and the argument moves are emitted right before
+  the call, after every statement: `p` comes out first whatever the
+  source order. Only a true dependence on a load (priority 2) would
+  move it after them, and `p = o->m_10` is an address. Not explained;
+  docs/matching_techniques.md, "Reading the scheduler's decisions".
