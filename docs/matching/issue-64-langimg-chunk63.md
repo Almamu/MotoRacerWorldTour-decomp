@@ -539,3 +539,11 @@ A script applied each of the day's transformations (a macro's or a sweep's `do {
 `AnimDrawKind1Lit`: 95 to 87 aligned with the `do` around the model's shift dropped.
 
 `AnimDrawKind1Lit`, then 87 to 86 aligned (850 built for 849, 195 off by position from 764) with the model's local dropped and each use written `a->m_model->...`.
+
+## Group D11b (tries, nothing kept)
+
+`AnimDrawKind1` (10 aligned, the top block's order). Dropping the `do`
+around `last = ng;`, the one around `sc = 0x1000 << sh;` or both: 26, 41
+and 51 aligned; the first scratchpad store after `i = a->m_count + last;`
+or after `sc`'s `do`: 30 and 25. `const` on either parameter: 10 (or
+not compiling for `m`, which is reassigned).

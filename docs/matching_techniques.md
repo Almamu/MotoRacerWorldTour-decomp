@@ -7048,6 +7048,17 @@ GTE functions to the original's size and frame, in the order it mattered:
   load (`lhu`, `nop`, `sh`: the stores may alias the next load). `int c0
   = ...; int c1 = ...; p[6] = c0; ...` gives the original's `lh`s
   together, then the `sh`s.
+- **A word load folded into an asm's operand.** Combine substitutes a
+  pseudo set by a word load into an `asm`'s `"r"` input as the `(mem)`
+  itself (a halfword's extension isn't a general operand, so it stays a
+  pseudo), and reload then loads it right before the asm, into a
+  register of its own address when that dies there (`lw $a2, 0($a2)`,
+  then a nop before the `ctc2`). Written in a local first, the load is
+  folded all the same. The sign of the original keeping one as a pseudo:
+  that load sits among the others, in a register that isn't its
+  address's. `*(volatile int *)` keeps it out of combine (chunk_04's
+  `CollEdgeDistances`, group D11b: the four loads then come out in the
+  original's order), but what the original wrote to get that is open.
 
 ### Hand-written assembly
 
