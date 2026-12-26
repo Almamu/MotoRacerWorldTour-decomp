@@ -398,3 +398,18 @@ scaling's schedule (the original loads two or three elements ahead of
 their stores; ours all first, then the stores; the macro with an `int`
 temporary, `<<= 2`, `*= 4`, through a `short *`, reversed or through
 `out.`: the same or worse) and two registers around the sprite's call.
+
+## Group D3c
+
+`CockpitDraw` (42 aligned, unchanged). We tried BikeDraw's lead (#917)
+on the same 0x9E / `D_800CC2A8` block. The clut was declared as an array
+and read as `D_800CC2A8[0]` (the original's `lui $v0`, `lw $a2,
+%lo($v0)`), and its read was put with the `m_draw` copy in two nested
+`do { } while (0)`s, the sprite's `m_14` stored before `D_800CBCA4`.
+This gives the original's order there: the `m_draw` words, the clut
+read, 0x9E, `m_14`, the clut store. But the registers differ: the clut
+is in `$a1` (original `$a2`), the 0x9E in `$a2` (`$v1`), and the
+sprite's address is computed late into `$v0` (the original's `$a3` comes
+early, before the `m_kind` load). The function is 48 aligned that way,
+43 with the array alone. A pointer to the sprite set at the block's top
+or just before `m_14`: 48.
