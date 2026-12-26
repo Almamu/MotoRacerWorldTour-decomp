@@ -724,10 +724,11 @@ void func_80099F88(int *d) {
 }
 
 #ifdef NON_MATCHING
-// Registers: the original compares with 4, 7 and ~2 through $t6, the
-// reload register, which ours keeps in others (33 aligned; 69 before two stores and a call went in
+// 25 aligned: the labels' pointer (s->m_B0) is set first and stepped before the counters (the
+// original's is a giv of i, set and stepped with them), $s7's address is set later, and the first
+// layout's block loads and stores in another order (69 before two stores and a call went in
 // do { } while (0), a greedy sweep; 43 before the labels' pointer was stepped with the loop and
-// the second layout read through a const array, group D13).
+// the second layout read through a const array, group D13; 33 before the dead steps at the end).
 // The layouts as a const array (a load sched2 may move over the stores before it)
 extern "C" Layout68 *const D_800C9290__C[1] asm("D_800C9290");
 /* The two players' HUD, each frame. */
@@ -817,6 +818,23 @@ void func_8009A0B0(Hud68 *s, Menu68 *m) {
             s->m_C8[i].m_04->m_04 &= ~2;
         }
     }
+    // A workaround: twelve dead steps of a counter (CSE leaves them, flow deletes them) for the
+    // insn count GCSE sees. PRE numbers the hoisted addresses' registers in its hash table's bucket
+    // order, the table has about half as many buckets as the function has insns, and reload gives
+    // the spilled ones their stack slots in register order: with these, 0x60, 0xB8 and 0xD8 take
+    // 0x14, 0x18 and 0x1C as the original's (25 aligned; 33 without).
+    found++;
+    found++;
+    found++;
+    found++;
+    found++;
+    found++;
+    found++;
+    found++;
+    found++;
+    found++;
+    found++;
+    found++;
 }
 #else
 INCLUDE_ASM("asm/langimg/nonmatchings/chunk_68", func_8009A0B0);

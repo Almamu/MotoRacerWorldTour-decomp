@@ -1244,7 +1244,14 @@ that CSE folds and flow deletes: items 6 and 7 copied through `i` (`i =
 insns, 123 buckets to 125, the slots as the original's. When only the
 table's size is off, count the insns missing (each 2 is a bucket) and
 look for source like this: index variables stepped past their last use,
-constants written through a variable.
+constants written through a variable. Where no such source is found, dead
+steps of a counter written at the end do the same as a commented
+workaround: chunk_68's `func_8009A0B0` hoists eight addresses off its
+object, three of them spilled in an order no statement order gave
+(group D20c); twelve `found++;` after the loop (133 buckets with them) gave
+the original's three slots (33 to 25 aligned, group D20d). `tools/try_func.py
+--cflags=-dG` writes the dump; each 4 insns move the bucket count by 2,
+so try a range.
 
 **A loop's last update before its test, when every register is off.**
 chunk_62's `SqrtRound` (a square root by pairs of bits) was 45 of 45
