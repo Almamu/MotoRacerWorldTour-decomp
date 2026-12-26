@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/race.h"
 #include "langimg/motor.h"
 #include "langimg/bike.h"
@@ -79,7 +80,9 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
  * (MotoPoseParts's finding). 961 off, 67 aligned before (on main the 42
  * below had drifted to 67). Earlier: 961 of 1390, 42 aligned (1189 off, 78 aligned before
  * group 1x's greedy sweep: the two vector helpers called as void, a do and
- * a split). */
+ * a split). Group D20b, 23 to 19 aligned: a copy of a (aa, OPAQUE) for the limit's test and
+ * the other arm's difference, the original's $a3. Left: the store to 0x424 and the vectors'
+ * addresses around VecMulToK, and two nops near the end. */
 /* The bike's wheels on the ground (from chunk_38): the front and back
  * contacts' points (pf, pb) and normals (nf, nb), each taken when its
  * normal points up. On a bike (not kind 3) moving or on the ground with
@@ -161,19 +164,27 @@ void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *
         }
         a = s >= 0 ? s : -s;
         if (a > lim) {
-            sign = 0;
+            // A copy of a for the limit's test and the other arm's difference, in $a3 as the
+            // original's (kept by OPAQUE, a workaround: CSE merges it with a), made before the sign
+            // (its do { } while (0) keeps sched1 from moving it above the copy)
+            int aa = a;
+
+            OPAQUE(aa);
+            do {
+                sign = 0;
+            } while (0);
             if (s < 0) {
                 sign = -1;
             } else if (s > 0) {
                 sign = 1;
             }
             if (b->m_58 == 1) {
-                if (a < lim + 0x4CC) {
+                if (aa < lim + 0x4CC) {
                     s = (a - lim) * (lim + 0x4CC) / 1228;
                     goto neg;
                 }
             } else {
-                s = ((a - lim) << 12) / (0x1000 - lim);
+                s = ((aa - lim) << 12) / (0x1000 - lim);
             neg:
                 if (sign < 0) {
                     s = -(s >= 0 ? s : -s);
