@@ -463,14 +463,22 @@ def main():
         a = o["address"]
         if a not in starts or not (a + o["size"] in starts or a + o["size"] == hi):
             continue
-        obj = psyq / o["versions"][0] / o["lib"] / f"{o['module']}.o"
-        obj = link_copy(obj, outdir / "sdk" / o["versions"][0] / o["lib"] / f"{o['module']}.o")
-        layout, why = data_layout(obj, a, original, delta, gp)
-        if layout is None:
+        # The releases whose .text is this one's can differ in their data
+        # (their version stamps): each that has the original's.
+        alts, why = [], None
+        for v in o["versions"]:
+            obj = psyq / v / o["lib"] / f"{o['module']}.o"
+            obj = link_copy(obj, outdir / "sdk" / v / o["lib"] / f"{o['module']}.o")
+            layout, why_ = data_layout(obj, a, original, delta, gp)
+            if layout is None:
+                why = why or why_
+            else:
+                alts.append((obj, layout))
+        if not alts:
             rejected[f"{o['lib']}/{o['module']}"] = why
             continue
         funcs = {n for n, fa in faddr.items() if fa is not None and a <= fa < a + o["size"]}
-        sdk[a] = dict(o, path=obj, layout=layout, funcs=funcs)
+        sdk[a] = dict(o, path=alts[0][0], layout=alts[0][1], alts=alts, funcs=funcs)
 
     # Data nothing refers to (a module's own copy of a table it doesn't
     # use): where its bytes are, after the data of the objects linked before
@@ -478,31 +486,40 @@ def main():
     def span(o, sec):
         return o["layout"][sec], o["layout"][sec] + elf(o["path"])[1][sec][1]
 
+    def look_for(a, obj, sec):
+        d, sections, _, _ = elf(obj)
+        off, size, _ = sections[sec]
+        blob = d[off:off + size]
+        near = [b for b in order if b in sdk and sdk[b]["layout"].get(sec)]
+        lo_b = max((span(sdk[b], sec)[1] for b in near if b < a), default=0)
+        hi_b = min((span(sdk[b], sec)[0] for b in near if b > a), default=1 << 32)
+        spots = []
+        for ln, f in data_files.items():
+            if not ln.endswith("(.data);"):
+                continue
+            buf = original[f.lo + delta:f.hi + delta]
+            at = buf.find(blob)
+            while at >= 0:
+                if at % 4 == 0 and lo_b <= f.lo + at and f.lo + at + size <= hi_b:
+                    spots.append(f.lo + at)
+                at = buf.find(blob, at + 1)
+        return min(spots, default=None)
+
     order = sorted(sdk)
     for a in order:
         o = sdk[a]
-        for sec in [s for s, v in o["layout"].items() if v is None]:
-            d, sections, _, _ = elf(o["path"])
-            off, size, _ = sections[sec]
-            blob = d[off:off + size]
-            near = [b for b in order if b in sdk and sdk[b]["layout"].get(sec)]
-            lo_b = max((span(sdk[b], sec)[1] for b in near if b < a), default=0)
-            hi_b = min((span(sdk[b], sec)[0] for b in near if b > a), default=1 << 32)
-            spots = []
-            for ln, f in data_files.items():
-                if not ln.endswith("(.data);"):
-                    continue
-                buf = original[f.lo + delta:f.hi + delta]
-                at = buf.find(blob)
-                while at >= 0:
-                    if at % 4 == 0 and lo_b <= f.lo + at and f.lo + at + size <= hi_b:
-                        spots.append(f.lo + at)
-                    at = buf.find(blob, at + 1)
-            if not spots:
-                rejected[f"{o['lib']}/{o['module']}"] = f"{sec} isn't found"
-                del sdk[a]
+        missing = [s for s, v in o["layout"].items() if v is None]
+        for obj, layout in o["alts"] if missing else ():
+            layout = dict(layout)
+            for sec in missing:
+                layout[sec] = look_for(a, obj, sec)
+            if None not in layout.values():
+                o["path"], o["layout"] = obj, layout
                 break
-            o["layout"][sec] = min(spots)
+        else:
+            if missing:
+                rejected[f"{o['lib']}/{o['module']}"] = f"{missing[0]} isn't found"
+                del sdk[a]
 
     def rel(p):
         return p.relative_to(ROOT) if p.is_relative_to(ROOT) else p
