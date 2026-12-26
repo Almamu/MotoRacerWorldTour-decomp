@@ -547,3 +547,25 @@ around `last = ng;`, the one around `sc = 0x1000 << sh;` or both: 26, 41
 and 51 aligned; the first scratchpad store after `i = a->m_count + last;`
 or after `sc`'s `do`: 30 and 25. `const` on either parameter: 10 (or
 not compiling for `m`, which is reassigned).
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `AnimDrawKind1` (77 GTE moves, `sub`s at 0x8008F4A4 and 0x8008F5C4) and
+  `AnimDrawKind1Lit` (106 GTE moves, `sub`s at 0x8008FF80 and 0x800900A0):
+  GTE moves and `MULSHIFT`, as group 5q found. The frame is GCC's: `$ra`
+  in the top slot, then `$fp` and `$s7` down to `$s0`, stored in that
+  order except for the registers the scheduler moves up to before their
+  first write.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.

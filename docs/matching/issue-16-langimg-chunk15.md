@@ -369,3 +369,22 @@ Kept as it was (107).
 `MotoSuspensionPitch` (107 aligned): `CobjetMotoHumain *const b` (the
 `TrackPlaceBike` fix: `b` isn't spilled here) changes nothing. Not taken
 further.
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `MotoSuspensionPitch`: six `sub`s, all `MULSHIFT`'s (0x8002F958,
+  0x8002F988, 0x8002F9CC, 0x8002FAF0, 0x8002FB24, 0x8002FB6C). It saves
+  `$s1` at 4 and `$s0` at 0, in that order: GCC's.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.

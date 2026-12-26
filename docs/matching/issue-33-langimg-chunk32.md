@@ -434,3 +434,24 @@ in the function, and ours gets two. Not kept.
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
 `func_8005215C`: 12 to 11 aligned. There is no local for `o->m_C4`, which is read at each use.
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `func_80052868`: one `sub`, a `MULSHIFT`'s (0x80052AD4), as wave 15
+  found. The frame is GCC's: `$ra` in the top slot, then `$fp` and `$s7`
+  down to `$s0`, stored in that order except for the registers the
+  scheduler moves up to before their first write. `func_8005215C` (not
+  marked) has nothing.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.

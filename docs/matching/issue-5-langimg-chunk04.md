@@ -746,3 +746,22 @@ no better (35, 40); the alias declared one element long (small, one
 `la`) 41. Left: the first table load comes one or two places after the
 original's, the table's `lui` before the first `andi` where the
 original's follows it, and other registers throughout.
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `CollEdgeDistances` (12 GTE moves) and `CollFaceInsideLocal` (15: 11
+  `ctc2`, 4 `mfc2`) are marked for their GTE moves only. Both are leaves
+  without a frame. `CollPosMove` (not marked) has nothing either.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.

@@ -646,3 +646,31 @@ camera's matrix address pinned to `$v0` (the original's) is 105; the
 four reads in the `len` block in other orders 98 to 148. Left as
 before: `q0` spilled, `i`'s `$s3`.
 
+
+## Group H1: splat's "Handwritten function" marker
+
+splat prints the marker when one instruction is an `add`, `addi`, `sub`
+or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
+`$k0`/`$k1` (matching_techniques.md, "What splat's `/* Handwritten
+function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
+0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
+
+- `ParticlesDraw`: 25 GTE moves and four `MULSHIFT` `sub`s (0x8001FAA0,
+  0x8001FAE8, 0x8001FB1C, 0x8001FB64). The frame is GCC's: `$ra` in the
+  top slot, then `$fp` and `$s7` down to `$s0`, stored in that order
+  except for the registers the scheduler moves up to before their first
+  write.
+- `SkidMarksDrawSeen` stays listed, but the scan found no instruction GCC
+  can't emit in it either: its entry rests on register use (`$s6` spilled
+  and reloaded, `lw $s6, 0x58($sp)` from the caller's slot) and on
+  `rtpt`/`avsz3` without `nop`s, which `GTE_RTPT_B` and `GTE_AVSZ3` give
+  in C as well. Its epilogue (`sw $s0, 0x12CC($s6)` among the restores,
+  `$s6` restored after it) is sched2's shape, as in `FrustumScanSpan`. It
+  could be compiled; worth another look before anyone relies on it.
+
+None of the chunk's asm functions has a branch-likely, `$at` outside
+the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
+`$ra` or a jump table's, a load used in its delay slot, a `mult`/`div` too
+close to an `mfhi`/`mflo` or a branch into another function. The marked
+parked functions are compiled code and stay parked; none was added to
+`config/langimg/handwritten.txt`.
