@@ -492,3 +492,27 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D23
+
+`RndDrawQuad` 96 to 56 aligned (135 instructions, 132 built):
+- the vertex pins of group D19 didn't take because GCC folds a pinned
+  copy of a parameter back into the argument register in a function with
+  no calls; with `OPAQUE` after each copy the four land in `$t7` and
+  `$s0`-`$s2` as the original's (96 to 96 alone, the frame now 0x18);
+- with them, the GT4's four colours read into block locals together
+  (`int ca = a->m_08;` ... before the stores) give the screen positions
+  the original's `$s3`, `$s4`, `$t6`, `$t8` (86);
+- the depth bias read into a local before the GTE's `mfc2` (`z = bias +
+  o`, 84);
+- the packet linked through an inline returning the packet
+  (`AddPrim65(ot, p)`, `q = AddPrim65(...) + 0x34`): the ordering
+  table's entry is then read before the packet pointer (72);
+- a greedy sweep: `do { } while (0)` around three stores and the final
+  `m_packet` store, two load orders (56).
+Left: the texture words' registers, the reloaded packet pointer the
+original keeps in `$s5` and copies into `$v0` to step (pinned to `$s5`
+inside the inline, 78: the pin's register is reused for a screen
+position), and the FT4's order around its length byte. Clobbering the
+caller-saved registers in the link's `asm` (an experiment) put the
+pointer in `$t7`, not `$s5`.

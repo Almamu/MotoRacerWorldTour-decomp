@@ -448,3 +448,16 @@ stack addresses (above) are still the main difference.
   at the top are a different set (the original's `0x6C`, `0x3C`, `0x98`,
   `0x78`...; here `0x2C`, `0x38`) and `$s3`/`$s5` are swapped: the frame's
   layout first, not pins. Nothing tried.
+
+## Group D23
+
+`func_80068B60` (157 aligned, unchanged). `Turn43`'s body written in
+place, in a block of the loop body: its locals take the original's slots
+from 0x58 (`q`, `r`), and five stack addresses are hoisted out of the loop
+and spilled as the original's are, but the three `SVECTOR`s go elsewhere
+(into freed slots: the inline's frame keeps them between the matrices as
+the original does) and the frame is 0x120 (194-197). The original's
+`Turn43` passes `q.t` fresh to `VecRotateGte` and from the hoisted pseudo
+to `VecAdd`, `f.t` from its pseudo to both: so an inline with its frame
+(the layout) whose `VecAdd`s see pointer values. `MATRIX *pf = &f` passed
+in, or `f->t` through a local in the inline: the same code (157).

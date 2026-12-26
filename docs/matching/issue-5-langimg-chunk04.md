@@ -765,3 +765,14 @@ the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
 close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
+
+## Group D23
+
+`CollPosMove` 7 to 4 aligned: `DELAY_SLOT_BARRIER()` as the body's
+first statement keeps the first call's arguments (`memset`'s `a0`-`a2`)
+after the ten saves. The parameters' copies (`$s6`, `$s5`) are emitted
+before the body and still move up among the saves. Copied into locals
+after the barrier, each through `OPAQUE`, the prologue is the original's
+instruction for instruction, but the extra pseudos rotate the saved
+registers (`v` in `$s2`, 45); pinned to `$s6`/`$s5` (with or without
+`OPAQUE`) 95-106. `-fno-schedule-insns2` breaks the rest (54).

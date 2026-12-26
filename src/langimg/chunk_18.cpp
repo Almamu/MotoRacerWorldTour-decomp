@@ -737,13 +737,15 @@ static inline void Aim18(Shape18 *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECT
     }
     Rot18(m, u);
     ZeroT18(m);
-    VecAddTo(&f, b, d);
-    VecCopyL18(e, &f);
+    Vector3 *pf = &f;
+    VecAddTo(pf, b, d);
+    VecCopyL18(e, pf);
     f = *e;
-    VecAddTo(&g, a, c);
-    VecCopyL18(e, &g);
-    Apply18(&g, m, e);
-    VecAdd(&g, &f);
+    Vector3 *pg = &g;
+    VecAddTo(pg, a, c);
+    VecCopyL18(e, pg);
+    Apply18(pg, m, e);
+    VecAdd(pg, pf);
     VecCopyL18((Vector3 *)o->m_114.t, pe);
     Apply18(pos, &o->m_114, &g);
 }
@@ -754,7 +756,13 @@ static inline void Aim18(Shape18 *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVECT
 void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // Group X2: VecDivTo called as void and the damped speed passed through a block-local pointer (156
-// -> 151 aligned).
+// -> 151 aligned). Group D23 (143 aligned, the frame now the original's 0x108): the aim's two
+// sums (Aim18's f and g) and the caller's e through pointer locals, which the original keeps in
+// $s1, $s0 and $s3, and the angle's rotation without its do { } while (0). That spills four values
+// as the original does, at 0xD0-0xDC, but not the same ones: the original keeps &o->m_114 in $s4
+// and spills &a (sp+0x30, set after the matrix copy) and sp's copy; ours keeps &a in $s4 from the
+// rotation's call and spills &o->m_114. The original's $s3 is sp+0x20 from the fall's first call
+// on (Fall18's b, the same slot as e); as an inline that address is built at each call.
 void func_80036964(Shape18 *o) {
     Vector3 *sp = &o->m_D4;
     Vector3 *sp2 = sp;
@@ -775,9 +783,7 @@ void func_80036964(Shape18 *o) {
     {
         MATRIX n, m;
 
-        do {
-            MatRotationSV_18(&m, &o->m_10);
-        } while (0);
+        MatRotationSV_18(&m, &o->m_10);
         ZeroT18(&m);
         o->m_114 = m;
         MatMul(&o->m_80, &o->m_114, &n);
@@ -818,7 +824,8 @@ void func_80036964(Shape18 *o) {
             pm = &m;
         }
         hit = 0;
-        Aim18(o, &pos, &e, &a, &u, &b, &c, &d, r, pm, &o->m_E8);
+        Vector3 *pe = &e;
+        Aim18(o, &pos, pe, &a, &u, &b, &c, &d, r, pm, &o->m_E8);
     }
     Vector3 last = pos;
     VecCopyL18(&o->m_15C, &pos);

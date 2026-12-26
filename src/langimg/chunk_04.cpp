@@ -6,6 +6,7 @@
 #include "gte.h"
 #include "langimg/collision.h"
 #include "langimg/dashboard.h"
+#include "match.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-5-langimg-chunk04.md). */
@@ -940,9 +941,14 @@ static inline void VecCopyL04(Vector3 *d, Vector3 *s) {
  * condition, so its &t->m_pos is the loop's hoisted one ($s3) as in the
  * original; each found branch copies for itself (cross-jumping merges the
  * stores) and the lookup sets k in each branch, which put t in $s6 and k
- * above the hoisted address. Left (15 off, 7 aligned): the prologue. The
+ * above the hoisted address. Left (13 off, 4 aligned): the prologue. The
  * original saves every register before copying the parameters; here the
- * copies and memset's arguments are scheduled among the saves. */
+ * copies are scheduled among the saves. An empty asm at the body's top
+ * (DELAY_SLOT_BARRIER, a workaround) keeps memset's arguments after the
+ * saves (7 to 4 aligned, group D23), but the parameters' copies are
+ * emitted before the body: copied into locals after the barrier (each
+ * through OPAQUE, or pinned) the prologue is the original's but the saved
+ * registers move (29-106 aligned). */
 int CollPosMove(CollPos *t, Vector3 *v) {
     Hist04 last;
     union {
@@ -959,6 +965,7 @@ int CollPosMove(CollPos *t, Vector3 *v) {
     CollFace *next;
     int k;
 
+    DELAY_SLOT_BARRIER(); // memset's arguments after the saves (workaround)
     u.init.m_00 = t->m_face;
     u.init.m_04 = t->m_face;
     last = u.init;

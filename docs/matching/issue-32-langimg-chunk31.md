@@ -397,3 +397,14 @@ the others 103 to 145; not kept. The spill slots' order (the givs' at
 (`andi 0xFF` in the original where ours keeps a constant 3 in `$t2`)
 differ before the registers do. X2's sweeps again: only `u8 m` as
 `int` and `v` as `u16` (84, the masks the original doesn't have).
+
+## Group D23
+
+`func_8004FFE4` 84 to 80 aligned: the mode read into an `int` and
+compared as a `u8` (`(u8)m == 3`, `(u8)m == 4 || (u8)m == 1`) gives the
+original's `andi 0xFF` before the second test, with its 3 in `$t2`. With
+`b[nb++]` for the second list (wave 12's finding) the spill slots are all
+the original's, but the reload registers are `$t3`/`$t4` for its
+`$t2`/`$t3` and the saved registers rotate (125); pins of `i` (`$s1`),
+the lap (`$s3`) and `pa` (`$s4`) on that base, alone or together,
+118-144.

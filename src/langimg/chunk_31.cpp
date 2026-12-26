@@ -551,7 +551,11 @@ int func_8004FFC8(int *a, int *b) {
 // which values get which saved registers and spill slots (the original has i in $s1, the lap
 // in $s3, the first list's pointer in $s4, and r + 0x40 kept at 0x68 for the last loops), and
 // the mode's tests after the first: the original masks it (andi 0xFF) and tests 3, then 4 and
-// 1; a switch for those three gave worse code.
+// 1; a switch for those three gave worse code. The mask is the mode read into an int and
+// compared as a u8 ((u8)m == 3; group D23, 84 to 80 aligned). The spill slots come out as the
+// original's (the second list's pointer at 0x70, after the givs) with b[nb++] for *pb++, but
+// the reload registers are then $t3/$t4 for the original's $t2/$t3 and the saved registers
+// move (125); pins of i, the lap and pa on that were 118-144.
 // A bike as the ranking reads it
 struct Rank31 {
     u8 m_00;
@@ -609,7 +613,7 @@ void func_8004FFE4(Run31 *r) {
     for (i = 0, k = (Rank31 *)r->m_2E8; i < 5; i++, k = (Rank31 *)((u8 *)k + 0x568)) {
         r->m_40[i] = -1;
         if (((u32) * (int *)k >> 6) & 1) {
-            u8 m = k->m_01;
+            int m = k->m_01;
 
             if ((u8)(m - 1) < 2) {
                 if (!f4 && !f30) {
@@ -641,7 +645,7 @@ void func_8004FFE4(Run31 *r) {
                         }
                     }
                 }
-            } else if (m == 3) {
+            } else if ((u8)m == 3) {
                 int v;
 
                 if (f30) {
@@ -650,7 +654,7 @@ void func_8004FFE4(Run31 *r) {
                     v = k->m_04 << 3;
                 }
                 c[nc++] = v | i;
-            } else if (m == 4 || m == 1) {
+            } else if ((u8)m == 4 || (u8)m == 1) {
                 nb++;
                 *pb++ = (k->m_04 << 3) | i;
             }

@@ -325,3 +325,23 @@ match it:
 Either change alone is 35 to 65 aligned; the loops with `m` kept, or with
 `pt = -1` reused for it, are 35 and 50. Found by a scripted grid (base x
 which walks are loops x how `r` is compared), 42 variants.
+
+## Group D23
+
+`ReplayPathRecord` 64 to 47 aligned. The position's push
+(`VecCopyL` x3, `VecSubToV`, ...) as an inline, `FromValue47`
+(`ReplayHistFromValue`'s body): its scratch vector's address is then
+built at each call and the history's address (`o + 0x34`) kept in `$s2`,
+as the original's (82 alone, the rest of the layout following). The
+frame's address in a pointer local set at the top of the `if` block and
+passed to the final write (`ReplayPathWriteFrame(o, pf)`) is kept in
+`$s3` as the original's (52); the angle's copy in `vx`, `vy`, `vz` order
+and the `m_DC` and `m_E4` stores before `f.m_00`'s (47). Left: the
+original saves `$s5` and never uses it, so its frame is 8 bytes larger
+(and the incoming argument slots 8 further); its block moves' scratch
+registers start at `$t5`; and it loads the write's arguments and the
+three time sums before the frame's copies are stored, where ours loads
+them after (wherever the statement is written; the `do { } while (0)`
+from group 4z doesn't change that). A second pointer to the frame, an
+inline for the write or for the whole tail, or a copy of `o` gave no
+phantom `$s5`.

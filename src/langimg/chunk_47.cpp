@@ -650,10 +650,28 @@ void ReplayPathReadFrame(ReplayPath *o, ReplayPathFrame *f) {
 /* The replay's recorder, each tick: every third, the position (scaled) and
  * angle go through their histories and a frame of their changes is written. */
 #ifdef NON_MATCHING
-// 138 off, 64 aligned since group 4z's greedy sweep (a `do`, two swaps), from 68.
-// 147 off: the original saves $s5 (never used: its frame is 8 bytes larger) and the registers
-// follow; the block moves' temporaries start a register later ($t5). The angle's copy reads the
-// history's three words through an inline (lw from &o->m_70, the first folded) as the original.
+// 140 off, 47 aligned (group D23; 64 before). The position's push is an inline
+// (FromValue47, ReplayHistFromValue's body): its scratch vector's address is then built
+// anew at each call, as the original's, and the history's address kept in $s2. The
+// frame's address in a pointer local set at the top of the block (pf) is kept in $s3 for
+// the write, as the original's. Left: the original saves $s5, which it never uses (its
+// frame is 8 bytes larger, so the incoming argument slots are 8 further); the block
+// moves' temporaries start a register later ($t5); and it loads the write's arguments
+// and the time sums before the frame's copies are stored. The angle's copy reads the
+// history's three words through an inline (lw from &o->m_70, the first folded) as the
+// original.
+// ReplayHistFromValue, inlined
+static inline void FromValue47(ReplayHist *h, Vector3 *v) {
+    Vector3 t;
+
+    VecCopyL(&h->m_24, &h->m_30);
+    VecCopyL(&h->m_0C, &h->m_18);
+    VecCopyL(&h->m_30, v);
+    VecSubToV(&t, &h->m_30, &h->m_24);
+    VecCopyL(&h->m_18, &t);
+    VecSubToV(&t, &h->m_18, &h->m_0C);
+    VecCopyL(&h->m_00, &t);
+}
 void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
     ReplayPathFrame f;
     Vector3 p;
@@ -666,28 +684,19 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
     }
     o->m_E8 += dt;
     if (o->m_ticks == 0) {
+        ReplayPathFrame *pf = &f;
         p = pos;
         a = ang;
         VecMulFix(&p, 0x32);
         a.vx >>= 4;
         a.vy >>= 4;
         a.vz >>= 4;
-        VecCopyL(&o->m_posHist.m_24, &o->m_posHist.m_30);
-        VecCopyL(&o->m_posHist.m_0C, &o->m_posHist.m_18);
-        VecCopyL(&o->m_posHist.m_30, &p);
+        FromValue47(&o->m_posHist, &p);
         {
             Vector3 t;
 
-            VecSubToV(&t, &o->m_posHist.m_30, &o->m_posHist.m_24);
-            VecCopyL(&o->m_posHist.m_18, &t);
-            VecSubToV(&t, &o->m_posHist.m_18, &o->m_posHist.m_0C);
-            VecCopyL(&o->m_posHist.m_00, &t);
-        }
-        {
-            Vector3 t;
-
-            t.vy = a.vy;
             t.vx = a.vx;
+            t.vy = a.vy;
             t.vz = a.vz;
             ReplayHistFromValue(&o->m_angHist, &t);
         }
@@ -703,10 +712,10 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
         } while (0);
         old = o->m_E0;
         o->m_E0 = e;
-        f.m_00 = e - old;
-        o->m_E4 = o->m_E8;
         o->m_DC = old;
-        ReplayPathWriteFrame(o, &f);
+        o->m_E4 = o->m_E8;
+        f.m_00 = e - old;
+        ReplayPathWriteFrame(o, pf);
         o->m_ticks = 3;
     }
     o->m_ticks--;
