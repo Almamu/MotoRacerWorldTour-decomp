@@ -474,3 +474,42 @@ changes nothing (84 and 20 aligned): their track isn't spilled.
   the first search loop where the original copies it only in the
   second (266 instructions for 264). The loop conditions' order of
   assignments changes nothing.
+
+## Group D16b: why `TrackLinePos`'s shift isn't in `$s1` (2 aligned, unchanged)
+
+Traced with `-dl`, `-dS -fsched-verbose=4` and local alloc's own
+choices (`tools/localalloc_trace.py`):
+
+- In ours the byte `w1` (pseudo 92) dies in the shift, so local alloc
+  ties the shift (227) to it (`combine_regs`, the insn's first operand)
+  and the pair takes `$a1`. The subtraction's result is `w` (93), live
+  past the `if (dir)` join, so it is global: a local can never be tied
+  to a global, and global alloc gives `w` `$s1`. A global 227 would not
+  help either: it would inherit `w`'s copy preference for `$a1` (the
+  `VecMul` argument) through `expand_preferences`.
+- The shift must be raised by sched1 (`birthing_insn_p`, the
+  `7f000001` priority) to land after the heading's `lh` as in the
+  original: nearly every insn of the block is raised, and an unraised
+  one (priority 4) loses to all of them and drifts up (`w = w1 << 9;
+  w -= ...`, 11 aligned). So the shift sets a pseudo of its own, set
+  once.
+- What gives such a pseudo a saved register: a local quantity that
+  crosses calls. With `w` copied into a second variable through an empty
+  `asm` before the `if` (a probe only), `w`'s whole chain becomes local,
+  crosses the `Vec*` calls, and local alloc gives it a saved register
+  (`$s0`, `&r2` then `$s1`); the copy's global takes the same register
+  by preference and the copy vanishes. But the byte is tied in as well
+  (`lb $s0`). A plain copy (`w2 = w;` before the `if`, after
+  `VecNormalize`) is undone by GCSE's copy propagation (2, unchanged).
+- So the original's form has two things ours lacks: `w`'s chain local
+  to the block (its use after the `if` through something that isn't
+  propagated back), and the byte not tied to the shift (global, or not
+  dying there). Not found: the byte read into a parameter that is dead
+  by then (`sec`, `pt`, `lane`: 49 to 84 aligned), `w1` initialised at
+  the top (deleted as dead), `w1`/`w0` as `signed char`, `short`,
+  `s8`, `s16` (2, unchanged); a greedy sweep on top of the `w = w1 <<
+  9; w -= ...` form (11, nothing better).
+
+`TrackSeek` (32 aligned, unchanged): `ns = s` and `np = p + 1` in one to
+four `do { } while (0)`s each, or both, and the wrap's `np = 0` the same
+way: none swaps `$s0`/`$s2` (32 to 48 aligned).
