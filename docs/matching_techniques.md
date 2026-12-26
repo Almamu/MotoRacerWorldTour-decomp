@@ -3049,6 +3049,19 @@ KEEP_LIVE(m);`) in `$v1`: 17 to 1 aligned, with the walk by an index
 (group D28b). Probably not the original's source: where these dead
 loads come from is still unknown.
 
+**Keeping a constant pointer live without a load: a `"g"` operand.**
+`KEEP_LIVE` takes its operand `"r"`, so for a pointer set to a symbol
+(`p = D_800C66EE;`, a pseudo whose value reload can rematerialise)
+reload loads the symbol again for the asm: two extra instructions
+(chunk_31's `func_8004F908`, `lui`/`addiu $t6` at the asm). The same
+empty volatile asm with `"g"` (`__asm__ volatile("" : : "g"(pz));`)
+accepts the symbol itself: no instruction, and the pointer still counts
+as used after the loop, so loop.c makes a giv of its own for the first
+loop (from the spilled pointer, as the original) instead of
+strength-reducing the pointer itself from a hoisted copy (8 to 4
+aligned, 53 to 6 off by position, group D58). Not in `match.h`: it
+didn't beat the function's committed form.
+
 **A sum's last steps in a variable set twice.** For a depth index built
 as `z + a + b + c - d` then masked, where the original keeps the first
 adds in the mfc2'd `z`'s register, the subtraction in a register of its

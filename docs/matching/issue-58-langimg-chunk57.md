@@ -1105,3 +1105,12 @@ the 0x08 store). Every set-twice placement ties or is worse; a greedy
 `tools/sweep.py` pass from there finds nothing. The else arm's 0x18
 copy is as before.
 
+
+## Group D58 (read only)
+
+`func_80084720` (78 aligned, unchanged): reread groups 5v, 5x and 5af;
+nothing new tried within the time. What blocks it is still loop.c: the
+original's `+0x10` pointer looks like a DEST_REG giv with three uses
+(`0x0`, `0x28`, `0x33` off it), and every source form tried makes the
+three fields separate DEST_ADDR givs or lets CSE fold the pointer back
+into `r`'s addresses.
