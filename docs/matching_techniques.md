@@ -6294,7 +6294,13 @@ compiled with the chunks' own cc1plus flags:
   (`$t2` in ours); the original has it in `$t0`, the inner walk's point
   `j`. Declared at the function's level and used for both, `j` took the
   other values' registers with it (33 off to 12). When a value sits in a
-  register another variable uses later, try that variable.
+  register another variable uses later, try that variable. A value in a
+  saved register where nothing crosses a call is one such: chunk_31's
+  `func_8004FFE4` ends with three loops whose index (`*p++ & 7`) the
+  original keeps in `$s1`, the first loop's `i`. As a block local `j` it
+  took a temporary and the first loop's saved registers rotated (`i`, the
+  lap, a list pointer); `i = *p++ & 7;` in the three gave every one (125
+  to 59 aligned, then 14 with the rest, group D23b).
 - **Where the `- 1` goes in a pointer sum.** `ot + m * 4 - 1` is
   `(ot + m * 4) - 1`, and GCC reuses `ot + m * 4` from an earlier
   statement; `ot + (m * 4 - 1)` steps the count back and adds it again,

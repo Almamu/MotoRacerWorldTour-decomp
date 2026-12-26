@@ -547,15 +547,17 @@ int func_8004FFC8(int *a, int *b) {
 }
 
 #ifdef NON_MATCHING
-// The loop's shape, its spills to the stack and the calls are the original's. Left (150 off):
-// which values get which saved registers and spill slots (the original has i in $s1, the lap
-// in $s3, the first list's pointer in $s4, and r + 0x40 kept at 0x68 for the last loops), and
-// the mode's tests after the first: the original masks it (andi 0xFF) and tests 3, then 4 and
-// 1; a switch for those three gave worse code. The mask is the mode read into an int and
-// compared as a u8 ((u8)m == 3; group D23, 84 to 80 aligned). The spill slots come out as the
-// original's (the second list's pointer at 0x70, after the givs) with b[nb++] for *pb++, but
-// the reload registers are then $t3/$t4 for the original's $t2/$t3 and the saved registers
-// move (125); pins of i, the lap and pa on that were 118-144.
+// The loop's shape, its spills to the stack and the calls are the original's (18 off, 14
+// aligned; group D23b, 80 before). The mode is read into an int and compared as a u8 (the
+// original's andi 0xFF before the tests of 3, 4 and 1); the second list is b[nb++], so its
+// address is a hoisted invariant spilled after the givs (0x70) as the original's; the last
+// loops reuse i for each bike's index (the original's j in $s1, i's register, which gives i,
+// the lap and the first list's pointer their saved registers); the lap read as one sum, the
+// loop's steps with k's first, the first list's pointer set in the loop's init, the segment's
+// length read before the division's dividend, and the point's -1 tested as a short (else CSE
+// stores the -1 constant's register, not the point's). Left: the first list's pointer is set
+// before the givs (the original's after them), the point and the division's operands are in
+// other temporaries, and mode 3's value shift is in another register.
 // A bike as the ranking reads it
 struct Rank31 {
     u8 m_00;
@@ -596,7 +598,7 @@ void func_8004FFE4(Run31 *r) {
     u32 na, nb, nc;
     int i;
     int f4, f30;
-    int *pa, *pb, *p;
+    int *pa, *p;
     int (*cmp)(int *, int *);
     Rank31 *k;
 
@@ -606,26 +608,23 @@ void func_8004FFE4(Run31 *r) {
     na = 0;
     nc = 0;
     nb = 0;
-    pa = a;
-    pb = b;
     f4 = r->m_00 & 0xC;
     f30 = r->m_00 & 0x30;
-    for (i = 0, k = (Rank31 *)r->m_2E8; i < 5; i++, k = (Rank31 *)((u8 *)k + 0x568)) {
+    for (i = 0, k = (Rank31 *)r->m_2E8, pa = a; i < 5; k = (Rank31 *)((u8 *)k + 0x568), i++) {
         r->m_40[i] = -1;
         if (((u32) * (int *)k >> 6) & 1) {
             int m = k->m_01;
 
             if ((u8)(m - 1) < 2) {
                 if (!f4 && !f30) {
-                    int lap = k->m_40;
-                    lap += 1;
+                    int lap = k->m_40 + 1;
                     Seg31 *e = func_8007142C(r->m_1E40, k->m_20);
 
                     if (e) {
                         int n = k->m_22;
                         int q = e->m_02;
 
-                        if (n == -1) {
+                        if ((short)n == -1) {
                             *pa++ = (lap << 29) | i;
                             na++;
                             k->m_10 = n;
@@ -634,7 +633,8 @@ void func_8004FFE4(Run31 *r) {
                             na++;
                             k->m_10 = -2;
                         } else if (k->m_1C >= 0) {
-                            int d = (k->m_1C << 12) / (func_80070D98(e)->m_0C * 4);
+                            int s = func_80070D98(e)->m_0C * 4;
+                            int d = (k->m_1C << 12) / s;
 
                             if (d >= 0x1000) {
                                 d = 0xFFF;
@@ -655,8 +655,7 @@ void func_8004FFE4(Run31 *r) {
                 }
                 c[nc++] = v | i;
             } else if ((u8)m == 4 || (u8)m == 1) {
-                nb++;
-                *pb++ = (k->m_04 << 3) | i;
+                b[nb++] = (k->m_04 << 3) | i;
             }
         }
     }
@@ -676,24 +675,19 @@ void func_8004FFE4(Run31 *r) {
         qsort(c, nc, 4, cmp);
     }
     for (p = c; nc; nc--) {
-        int j = *p++ & 7;
-
-        r->m_40[j] = r->m_16;
-        r->m_2C[r->m_16++] = j;
+        i = *p++ & 7;
+        r->m_40[i] = r->m_16;
+        r->m_2C[r->m_16++] = i;
     }
     for (p = a; na; na--) {
-        int j = *p++ & 7;
-
-        r->m_40[j] = r->m_16;
-        do {
-            r->m_2C[r->m_16++] = j;
-        } while (0);
+        i = *p++ & 7;
+        r->m_40[i] = r->m_16;
+        r->m_2C[r->m_16++] = i;
     }
     for (p = b; nb; nb--) {
-        int j = *p++ & 7;
-
-        r->m_40[j] = r->m_16;
-        r->m_2C[r->m_16++] = j;
+        i = *p++ & 7;
+        r->m_40[i] = r->m_16;
+        r->m_2C[r->m_16++] = i;
     }
 }
 #else
