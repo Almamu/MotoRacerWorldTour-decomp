@@ -392,3 +392,15 @@ original:
   index's; the six `do { } while (0)`s in every combination (64 builds),
   a counter of its own for the second loop (285) and `0x1000 - t`
   written at each use (325) don't give it.
+
+## Group D44: `PoseBlend4` (271 aligned, no change kept)
+
+The frame is 0x60 where the original's is 0x68: one spill slot short (the
+original's `ic` at 0x3C, D34's reading). The original's prologue copies
+`t` to `$t6`, computes `0x1000 - t` into `$t8` and `0x1000 - w` (spilled
+to 0x10) first thing, and keeps `w` in `$fp`; with `REG_ALLOC_ORDER`
+(`$t8` after `$s0`-`$s7`), `0x1000 - t` there means it was allocated
+after the eight pointer pseudos, so its priority is below theirs (ours is
+3390, above them, at 25 references over 295 insns). `ut` and `uw`
+computed later (before the second loop, or after the first's setup):
+319-339.

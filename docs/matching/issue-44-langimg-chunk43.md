@@ -76,7 +76,7 @@ globals `D_800CB42C` to `D_800CB460` (twelve of them).
 | `func_80068038` | matches | the value at 0x33C |
 | `func_800681A4` | matches | the bikes' chase states and flags |
 | `func_80068900` | matches (group D28) | the linked models: their gaps and lanes |
-| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: order and registers (far off) |
+| `func_80068B60` | parked (wave 5) | each linked bike's floors, ground state and wheels: 464 built, 135 aligned (group D44) |
 | `func_800692A8` | matches | a table row's flag |
 
 ## Second pass
@@ -597,3 +597,22 @@ Tried: the first product through chunk_43's `MulT43(&r, &t, &q)` makes its
 464 instructions (416 off by position), so it isn't in; the second product
 through it as well, 173 (457 built); either `VecRotateGte` through
 block-local `MATRIX *` pointers: no change.
+
+## Group D44: `func_80068B60` (158 to 135 aligned, 464 built)
+
+D34b's reading, taken further: the original's hoisted addresses are the
+ones a pointer held, set where CSE can't fold it back into the frame
+address. `f`'s block opened before the `m_44C` block (its slot is the
+same), with `Vector3 *ft = (Vector3 *)f.t;` at its top, before that
+block's branches, and `ft` passed to both `VecAdd`s: loop.c hoists `ft`,
+and `VecRotateGte`'s `f.t`, written as the address, stays fresh, as the
+original's (158 to 135; `ft` gets `$s0` where the original spills it to
+0xF8).
+
+The other hoisted pseudos can't be set that early: `q` (`q.t`), `x` and
+`w` share slots with the turn's locals, so their blocks open after it.
+What's left of the preheader is ours: CSE merges the turn's repeated
+frame addresses (`&r`, `&t`, `&q`, `&s`) into one pseudo each and loop.c
+hoists them, where the original passes each fresh (a single-use pseudo,
+substituted by loop.c's `reg_single_usage` case, or no pseudo at all);
+`0x1000` still loses `$fp` to the 1.
