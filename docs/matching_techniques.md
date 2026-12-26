@@ -885,6 +885,32 @@ small. Short strings count too: chunk_25's `GameMenuFillResultPages`
 %s"`); its other strings of 8 bytes or less made it worse when sized, so
 try each one alone.
 
+Group D55 swept the 22 parked functions for this. Each one's `%hi`/`%lo`
+and `%gp_rel` symbols were checked against the symbol's size in the linked
+ELF, and each one's address form (one register, adjacent `lui` and lo: an
+`la` or `lw` macro; or split) was compared between the `.s` and the
+`NON_MATCHING=1` object. Nine externs of 8 bytes or less were still
+declared `[]`. Sized one at a time, none of them helped:
+chunk_18's `D_800C75FC[5]` (`func_80036964`, 134 to 136 aligned),
+chunk_31's `D_800C66EC[1]` (`func_8004F908`, 4 unchanged), chunk_27's
+`D_800C59F0[8]` (`CModuleMenuStart`, 2 to 4), chunk_28's `D_800C5F84[8]`
+(`func_80049C14`, 4 to 6), and chunk_25's `D_800C4FE0`, `D_800C5114`,
+`D_800C5274`, `D_800C5374` and `D_800C53A0` (`GameMenuFillResultPages`:
+102, 107, 167, 101 and 101 from 101; the two unchanged ones together, 101).
+Sizing the other way did not help either: chunk_28's `gTrackVis` as
+`int[4]` left `func_80049C14` at 4, chunk_27's `D_800C56B0`/`D_800C56CC`
+with their sizes took `CModuleMenuStart` from 2 to 7, chunk_25's
+`D_800D5F70[5]` took `GameMenuFillResultPages` from 101 to 103, and
+chunk_17's `D_800CC2A8[]` (split in the original) took `CockpitDraw` from
+22 to 25. Only one address form differs where a declaration can fix it:
+chunk_06's `ParticlesEmit` builds `gParticleDefs` (896 bytes) as one `la`
+in the original, where ours splits it. Declared small through an asm label
+(`extern int gParticleDefsSmall __asm__("gParticleDefs");`, read as
+`((ParticleDef *)&gParticleDefsSmall)[kind]` at all three uses) it goes
+from 75 to 70 aligned and comes out the original's length (336). The same
+for `gRandomFractions` (`Rand06`) makes it worse (76 alone, 71 with both).
+It is not committed: the function was being worked on by hand at the time.
+
 ### Divisions
 
 GCC 2.9x leaves a division to the assembler (`div $2,$3,$4`), which
