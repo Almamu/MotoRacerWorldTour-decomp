@@ -1,4 +1,5 @@
 #include "common.h"
+#include "match.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
 #include "langimg/bike.h"
@@ -337,23 +338,6 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
     }
 }
 
-#ifdef NON_MATCHING
-/* Group D16, 84 to 32 aligned (266 instructions for 264): the third
- * point found through TrackNext05, as TrackLinePos's, so GCSE no longer
- * carries s * 4 into it; the wrap's `ns = 0` in a second do { } while (0)
- * (the greedy sweep's: it weighs ns up). Left: ns and np in $s2 and $s0
- * (the original's $s0 and $s2), a copy of the table (`addu $t4, $t1`)
- * in the first search the original makes only in the second.
- * Before: registers mostly (84 aligned, 11 opcode runs out of place, 4
- * instructions short): each search's test is the loop's condition, the
- * point checked by an inline (In05), so the loop is entered at its test
- * as the original's; the wrap into the next section after the search in
- * a do { } while (0), so that ns and np outrank the track as there.
- * Left: the entry's *sec read is cross-jumped into the wrap's, s * 4 is
- * kept in a register and reused for the later section addresses (the
- * original recomputes s * 20 each time), and np and ns take $s0 and $s2
- * where the original has $s2 and $s0
- * (docs/matching/issue-6-langimg-chunk05.md, group 1s). */
 /* The point after p of section s, wrapping to the section's rejoin point
  * of section 0 (TrackSeek finds it the same way). */
 static inline void TrackNext05(Track *t, int *s, int *p) {
@@ -368,7 +352,9 @@ static inline void TrackNext05(Track *t, int *s, int *p) {
 }
 
 static inline int In05(Track *t, TrackGateList *tab, int s, int p, int to) {
-    TrackGateList *e = &tab[s];
+    // The entry as an integer sum with the index first: the original's addu has the scaled index
+    // as its first operand
+    TrackGateList *e = (TrackGateList *)(s * 20 + (int)tab);
     int ns = s;
     int a = e->m_gates[p].m_dist;
 
@@ -392,15 +378,24 @@ static inline int In05(Track *t, TrackGateList *tab, int s, int p, int to) {
     return 0;
 }
 
+/* A lane's position and direction at distance to along the track: *sec and *pt walked forward
+ * (or back) from distance from until to falls between a point and the next, the fraction
+ * between them, then the positions at the previous point, this one and the one after next
+ * (TrackLinePos), the direction between the last two normalised. */
 void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt,
                int lane) {
     TrackGateList *tab;
-    int s, p, ns, np, a, b, f;
+    int s, p, a, b, f;
+    register int ns asm("$16"); // the original's $s0 (as a pseudo it ranks below np and the rest)
+    int np;
     Vector3 tmp;
 
+    // Each search tests the point through In05 given the lists as read there; the table is the
+    // last search's read (tab set after each loop: CSE then reuses the loop's load, where a table
+    // set in the loop's condition is copied for In05 in the first search)
     if (to - from > 0) {
         s = *sec;
-        while (tab = t->m_lists, p = *pt, !In05(t, tab, s, p, to)) {
+        while (p = *pt, !In05(t, t->m_lists, s, p, to)) {
             *pt = p + 1;
             s = *sec;
             if (p + 1 >= t->m_lists[s].m_count) {
@@ -414,25 +409,33 @@ void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
                 }
             }
         }
+        tab = t->m_lists;
     } else {
-        while (s = *sec, p = *pt, tab = t->m_lists, !In05(t, tab, s, p, to)) {
+        while (s = *sec, p = *pt, !In05(t, t->m_lists, s, p, to)) {
             *pt = p - 1;
             if (p - 1 < 0 && !*sec) {
                 *pt = t->m_lists[0].m_count - 1;
             }
         }
+        tab = t->m_lists;
     }
     ns = s;
-    np = p + 1;
-    if (np >= t->m_lists[ns].m_count) {
-        np = 0;
-        if (ns) {
-            do {
-                np = t->m_lists[ns].m_rejoin;
-                do {
-                    ns = 0;
-                } while (0);
-            } while (0);
+    {
+        TrackGateList *e = (TrackGateList *)(ns * 20 + (int)t->m_lists);
+        register int c asm("$3") = e->m_count; // the original's $v1, the address keeping $v0
+
+        // ns given a new value once its count is read: GCSE's PRE no longer keeps ns * 4 from
+        // the test for the read after the wrap (the original computes it again there, in the
+        // count test's delay slot). After the wrap instead, the asm would start the join and
+        // reorg couldn't fill that slot from it.
+        OPAQUE(ns);
+        np = p + 1;
+        if (np >= c) {
+            np = 0;
+            if (ns) {
+                np = e->m_rejoin;
+                ns = 0;
+            }
         }
     }
     b = tab[ns].m_gates[np].m_dist;
@@ -464,10 +467,6 @@ void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
     VecSub(dir, &tmp);
     VecNormalize(dir);
 }
-
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_05", TrackSeek);
-#endif
 
 #ifdef NON_MATCHING
 /* 2 aligned off (group D16): the next point through an inline taking

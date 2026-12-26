@@ -19,7 +19,7 @@ ring's first), a racer and its slot, a camera's state.
 | `TrackReset` | matches | the entries sorted by kind (as chunk_04's `TrackGroupAi`, counts on the stack) |
 | `TrackUpdate` | matches | the race state's frame |
 | `TrackPlaceBike` | matched | an entry's place on the track stepped between two points' planes; the track declared `Track *const t` (group D11b) |
-| `TrackSeek` | parked | a position along the track: registers mostly (32 aligned, group D16) |
+| `TrackSeek` | matches (group D24b) | a position along the track |
 | `TrackLinePos` | parked | a position on the track, between two points, across a lane: a first draft (the track's sections, points and lanes are in `race.h`); 2 aligned (group D16) |
 | `TrackGroupBehind` | matches | the highest kind index along a chain |
 | `TrackLinkRing` | matched | the ring by distance and its biggest gap (wave 4, group 1b) |
@@ -529,3 +529,38 @@ way: none swaps `$s0`/`$s2` (32 to 48 aligned).
   `-(w0 << 9) + (w1 << 9)` 3; `w1 * 512` and an unsigned shift change
   nothing. An `OPAQUE` copy of `w` before the `if (dir)` (group D16b's
   probe) makes `w`'s chain local, 36 to 39.
+
+## Group D24b
+
+- **`TrackSeek` matches** (32 aligned before; 266 instructions for 264).
+  In order:
+  - `ns` pinned to the original's `$s0` (`np` then takes `$s2` by
+    itself): 26 aligned, the third wrap through `TrackNext05` unchanged.
+  - The second wrap (`ns = s; np = p + 1;` and the count test) through
+    `TrackNext05` on copies, `ns`/`np` then set from them: 19 (GCSE no
+    longer carries `ns << 2` across it; the test then reads the copy's
+    `$a2`, not `$s0`).
+  - The searches given `t->m_lists` straight (`In05(t, t->m_lists, s, p,
+    to)`) and `tab = t->m_lists;` after each loop, at the end of its
+    branch: CSE reuses each loop's last load, and the first search no
+    longer copies the table (`addu $t4, $t1`) for `In05`: 264
+    instructions, 4 aligned. Set after both branches instead, it is read
+    again on the second's path (10).
+  - `In05`'s entry as an integer sum with the index first (`(TrackGateList
+    *)(s * 20 + (int)tab)`, the original's `addu $a1, $v1, $t1`).
+  - The second wrap written out on the pinned `ns` with the count read
+    into a local pinned to `$v1` (the entry's address then keeps `$v0`
+    for the rejoin's load, as the original) and `OPAQUE(ns)` right after
+    that read, `np = p + 1` after it. With `ns` pinned, GCSE's PRE still
+    shared `ns << 2` between the count test and the read after the wrap
+    (an `addu $a0, $zero, $zero` on the rejoin path); the `OPAQUE` gives
+    `ns` a new value on every path, so the read after the wrap computes
+    it again, as the original. `OPAQUE(ns)` after the wrap does the same
+    but starts the join with an asm insn, and reorg can't fill the count
+    test's slot from there (1 aligned, its `nop`); inside the count test's
+    `if`, PRE inserts the shift on that path (6).
+
+`TrackLinePos` (2 aligned, unchanged). Pinning the byte to `$a1` and the
+shift to `$s1` (in place, or after `r1.vx`, with or without a barrier
+before the shift or after the byte's load): 50 to 77; the shift alone
+pinned after `r1.vx`: 28.
