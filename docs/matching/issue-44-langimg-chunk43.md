@@ -663,3 +663,37 @@ substituted by loop.c's `reg_single_usage` case, or no pseudo at all);
   some of the hoisted addresses); `q.t` through a pointer at the turn's
   top, 115; `VecAdd(&x, f.t)` with the address, 101; `w` and `x`
   through pointers (`pw->vz = 0xCF5`, the original's store), 128-129.
+
+## Group D61: `func_80068B60` (notes, nothing kept, 90 aligned)
+
+- **The rotations through an inline, alone or mixed.** Each subset of
+  the three `MatRotationSV_44` calls through a one-call inline (`TRot43`)
+  is worse, 120-155 (all three: 142, 461 built). With all three through
+  it, `-1` (the `k != -1` tests) gets `$fp` and `ft` isn't hoisted.
+- **The first wheel's `cell = 0` early.** The original sets the first
+  wheel block's `cell` (`$s3`) in the delay slot of the turn's last
+  `VecAdd`, before `w`'s stores, so the source sets it before the `x, w`
+  block's calls. `Cel43 *cell = 0;` at the top of the `x, w` block
+  (dropped from the wheel block): 126 with the rotations written in
+  place, but 102 with all three rotations through `TRot43` (21 opcode
+  runs out of place, against 26 at 90, and 463 built). On that base the
+  preheader is the original's except that `x` (0x58) has `$s4` where
+  the original gives it to `w` (0x68), and `ft` isn't hoisted.
+- **Why `x` keeps `$s4`.** Once a hoisted address is in a hard register,
+  the constant addresses an inline passes for the same slot come out
+  as that register too (`addu $a2, $s4`), with or without `-fno-gcse`.
+  The original's fresh `&x` in `VecRotate`/`VecAdd` and hoisted `x`
+  (0xFC) in `VecSubTo`/`VecAddTo` therefore need `x` spilled, not in a
+  register. On the 102 base: `Xf43(&f, &w, &x)`, or an inline taking
+  `(m, w, x, t)` with `ft`, 141; `Vector3 *px = &x;` for the last two
+  uses, no change (CSE folds it); `pw` for `w`'s uses, 137-156; `w`
+  through `SetV43` (with the inline): `w` gets `$s5`, but `x` keeps
+  `$s4`, `0x1000` loses `$fp` and the frame is 0x128 (154).
+- **`ft` hoisted.** Setting `ft` after the `m_44C` branches (same block
+  as its uses, so loop.c moves it) hoists it, but `&f` too, and 0x1000
+  loses its register (124; with the inline above 99, but 468 built).
+- Lead: the 102 base (the three rotations through `TRot43`, the first
+  wheel's `cell = 0` at the `x, w` block's top) plus the original's
+  allocation of `x` and `w`: `w` in a register and `x` spilled, without
+  `0x1000` losing `$fp`.
+

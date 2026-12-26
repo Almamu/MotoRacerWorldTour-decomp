@@ -4212,6 +4212,12 @@ the `addiu` stays.
   steps): written out, GCC put `&r`, `r.t` and `&m` each in a saved
   register; as `Comp65(pm, &cam->m_00, &t)`, with `MATRIX *pm = &m` passed
   in and used again for the next product, only `pm` is (357 to 46 off).
+  A one-call inline does it too: chunk_18's `func_80036964` passed `&m`
+  (sp+0x30) to `MatRotationSV_18` from the pseudo it later uses for
+  another local at the same slot; through `RotSV18(&m, &o->m_10)` the
+  call gets the address fresh, as the original's (134 to 110 aligned,
+  group D61), and the product's `VecRotateGte`/`VecAdd` through an
+  inline taking `o` (`m_80.t` built inside) another 6.
 - **One term of a sum through an inline.** When the original copies an
   address from register to register between loads of the same array row
   (`addu $v1, $a3, $zero`, then `lh ..($v1)`), one of the loads is in a

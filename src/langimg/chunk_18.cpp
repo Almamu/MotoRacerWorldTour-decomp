@@ -728,6 +728,19 @@ static inline void ZeroT18(MATRIX *m) {
     m->t[2] = 0;
 }
 
+// The flight frame's rotation through an inline: &m is passed fresh, as the original's, and not
+// merged with the aim's &a at the same slot (group D61)
+static inline void RotSV18(MATRIX *m, SVECTOR *a) {
+    MatRotationSV_18(m, a);
+}
+
+// The product's translation turned and moved by the shape's: nt and m_80.t passed fresh, as the
+// original's; mt (o->m_114.t) the caller's, kept in a spill slot (group D61)
+static inline void TAddO18(Vector3 *nt, Vector3 *mt, Shape18 *o) {
+    VecRotateGte(mt, nt);
+    VecAdd(nt, (Vector3 *)o->m_80.t);
+}
+
 // The fall's step; &o->m_E8 taken at the add, where the original computes it (and spills it)
 static inline void Fall18(Shape18 *o, Vector3 *sp) {
     Vector3 a, b;
@@ -791,6 +804,9 @@ void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // the add, after VecShrTo, and the m_D4.vy store goes in VecMulTo's delay slot. Fall18 taking b
 // from the caller keeps sp+0x20 in $s3 from the first call, as the original's, but needs the
 // caller's e at function scope, which moves the frame (214).
+// Group D61 (134 -> 104 aligned, 610 built): the rotation and the translation's turn through
+// inlines (RotSV18, TAddO18), and the turn's b declared before a. Left: sp+0x20 in $s3 from the
+// fall's first call, the else branch's spilled copy of sp, and the aim's registers.
 void func_80036964(Shape18 *o) {
     Vector3 *sp = &o->m_D4;
     Vector3 *sp2 = sp;
@@ -809,12 +825,11 @@ void func_80036964(Shape18 *o) {
     {
         MATRIX n, m;
 
-        MatRotationSV_18(&m, &o->m_10);
+        RotSV18(&m, &o->m_10);
         m.t[0] = m.t[1] = m.t[2] = 0;
         o->m_114 = m;
         MatMul(&o->m_80, &o->m_114, &n);
-        VecRotateGte((Vector3 *)o->m_114.t, (Vector3 *)n.t);
-        VecAdd((Vector3 *)n.t, (Vector3 *)o->m_80.t);
+        TAddO18((Vector3 *)n.t, (Vector3 *)o->m_114.t, o);
         o->m_114 = n;
     }
     {
@@ -913,7 +928,8 @@ void func_80036964(Shape18 *o) {
         turn:
             VecSub(sp, &n);
             {
-                Vector3 a, b;
+                // b first: the original's b at 0x60 and a at 0x70 (group D61)
+                Vector3 b, a;
 
                 VecMulTo(&a, sp, 0xF33);
                 VecDivToV(&b, &a, 0x1000);

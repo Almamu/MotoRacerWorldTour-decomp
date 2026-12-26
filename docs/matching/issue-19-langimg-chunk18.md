@@ -528,3 +528,30 @@ the case is two instructions off.
   911; case 2 and the default case: 107 at 912. Not kept: each is shorter
   than the original or worse, but the default case's 4 suggest its pivot
   is this shape, with something else (two instructions) still missing.
+
+## Group D61: `func_80036964` (134 to 104 aligned)
+
+Still parked, 610 built for 609.
+
+- **The rotation through an inline.** `RotSV18(&m, &o->m_10)` (a one-call
+  inline): `&m` (sp+0x30) is passed fresh to `MatRotationSV_18`, as the
+  original's. Written in place, it came from the pseudo for the aim's
+  `&a` at the same slot, which then took `$s4`. Now `&o->m_114` takes
+  `$s4` and sp+0x30 is spilled at 0xD4 after the matrix copy, as in the
+  original (110).
+- **The product's translation.** `TAddO18(n.t, o->m_114.t, o)`
+  (`VecRotateGte`, then `VecAdd` of `o->m_80.t` built in the inline):
+  `n.t` and `m_80.t` are passed fresh, as the original's, and
+  `o->m_114.t` comes from the caller's spilled pseudo (0xD8). Taking
+  `m_80.t` as a parameter keeps it in `$s0` (109); taking `&n` costs an
+  instruction (130).
+- **The turn's slots.** `Vector3 b, a;` puts `b` at 0x60 and `a` at 0x70,
+  as the original's (106). Without the `pb` pointer for the copy: 109-111.
+- Tried: the fall written in place (`{ Vector3 a, b; ... }`, `b` through
+  `pb` or not) gives sp+0x20 in `$s3` from the first call, as the
+  original's, but the freed `a`/`b` slots aren't reused whole, so `m`
+  moves to 0x50 (166-173).
+- Left: sp+0x20 in `$s3` across the fall, the `else` branch's spilled
+  copy of `sp` (D34b/D39), the aim's `hit = 0` and the registers around
+  it.
+
