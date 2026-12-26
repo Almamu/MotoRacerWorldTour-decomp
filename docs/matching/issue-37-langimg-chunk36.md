@@ -76,7 +76,7 @@ globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
 | `func_80059FAC` (chunk_36c) | matches | a definition started by the game mode |
 | `func_8005A148` (chunk_36c) | matches (group 3m) | the race's message by mode (GCSE on) |
 | `func_8005A594` (chunk_36c) | matches | returns 1 |
-| `func_8005A59C` (chunk_36c) | parked (group 3j) | the race (re)started: 345 of 1147 off (70 aligned), the original's frame |
+| `func_8005A59C` (chunk_36c) | parked (group 3j) | the race (re)started: 49 of 1147 off (30 aligned, group D20e), the original's frame |
 
 ## Large functions
 
@@ -338,3 +338,39 @@ on (the `SeqResetLinks` loop's delay slots: ours fills the `beqz`'s
 with the next block's `lui`, one instruction more), and registers in
 a few blocks (0x44C, 0x668, 0x8DC).
 
+
+## Group D20e
+
+`func_8005A59C` from 40 to 30 aligned, 1147 instructions as the original
+(49 off by position, from 531):
+
+- The `SeqResetLinks` loop: the original's guard `beqz` has the call's
+  `addu $a0, $s0` in its slot and the loop's label on the `jal`. reorg's
+  backward fill takes an insn from before a branch, so the argument was
+  set before the guard: with a pin, `register Seq *a asm("$4")`, `a = s;`
+  before `if (s) do { SeqResetLinks(a, -1); s = s->m_next; a = s; } while
+  (s);` both branches take the copy from before them. With the plain copy
+  in the body (a `for`, `while`, `if`/`do` or `goto`, group D14), the
+  label sits on the copy, the guard can't take it and takes the next
+  block's `lui` (one instruction more). 40 to 39, every instruction from
+  there on in place.
+- `InRace36` with the first bike's pointer taken before the walk's start
+  (`RaceEntry *e = r->m_entries;`): the original sets the end before the
+  start. The same in `OfKind36` is worse (42: its two calls then share the
+  pointers, where the original recomputes them off a copy of `r`).
+- A function-scope `Race *r` for the `m_1E08 != 1` test (`(r =
+  o->m_race)->m_1E08`): `$a3` as the original's. For the `m_1DF4` store
+  and the HUD count CSE drops the copy (no change, and 1146 built).
+- The marks' loop through `Mark36 *mk` set in the `for`'s init (`sb
+  2($a0)` off `&D_800D5E68[4]`); set at its declaration the `lui` goes
+  before the race's load (38).
+- The slots' loop with `&((Slot36 *)o->m_C74)[i]` written in both the
+  entry and the argument, no `s` local: the slot and its table's pointer
+  take `$s2` and `$s1` as the original's (36 to 30).
+
+Left (registers): `o->m_race` in `$a3` for the HUD count and the
+`m_1DF4` store; the `OfKind36` counts' copy of `r`; the tune's `a[k1]`
+stores; `m_498`'s pointer in `$a0`; the last loop's counter in `$a1` (a
+block-local `j` there is 31); and a `nop` in the slot of the call after
+`Mr3ClearPlace`'s loop (ours takes `a0 = o` there and the loop's `bgez`
+copies it from the loop's top).

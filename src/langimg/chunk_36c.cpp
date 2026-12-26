@@ -440,12 +440,15 @@ static inline int InRace36(Race *r) {
     int n = 0;
     RaceEntry *b;
 
+    // The first bike first: the original sets the end pointer before the walk's
+    RaceEntry *e = r->m_entries;
+
     b = &r->m_entries[4];
     do {
         if (((u32)b->m_flags >> 6) & 1) {
             n++;
         }
-    } while (b-- != r->m_entries);
+    } while (b-- != e);
     return n;
 }
 static inline int OfKind36(Race *r, int kind) {
@@ -464,14 +467,17 @@ static inline int OfKind36(Race *r, int kind) {
 // The kinds of tracks with the second set of tunes
 #define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
-// The original's frame, one instruction more (1148 built); 531 differ (40 aligned), mostly
-// registers. Group D14 (71 to 46 alone, 41 with group X2's aliases): the mode 3 bikes read from m_1E2B[i] (not m_1E24[i + 7]: --fields showed the
-// original's lb 0x1E2B), the marks' and the last loop's entries through stepped pointers, and the
-// placement loop's counter a block-local with the index taken before n++.
-// Left: the HUD's bike count (InRace36, a pointer loop on o->m_378 read in the call) runs on a
-// copy of the run's pointer ($a3 to $a1) in the original; the tune's tables a, c
-// and e are indexed through their addresses kept in $s0, $s3 and $s2 (b and d straight off $sp);
-// the struct copies take $t2-$t5 (here $t1-$t4); and the marks' loop's registers.
+// 1147 instructions as the original; 49 differ (30 aligned), all registers but two delay slots.
+// Group D14 (71 to 46 alone, 41 with group X2's aliases): the mode 3 bikes read from m_1E2B[i] (not
+// m_1E24[i + 7]: --fields showed the original's lb 0x1E2B), the marks' and the last loop's entries
+// through stepped pointers, and the placement loop's counter a block-local with the index taken
+// before n++. Group D20e (40 to 30): the SeqResetLinks loop's argument pinned, the HUD count's
+// first bike taken first, a function-scope r for the 1E08 test, the marks through a pointer and
+// the slots' entries indexed twice.
+// Left: o->m_race read into $a3 in a few blocks where ours takes $v1 (HUD count, 1E08 and 1DF4);
+// the two OfKind36 counts on a copy of r ($a3 to $a2) with their pointers recomputed; the tune's
+// a[k1] stores; m_498's pointer in $a0 (ours $a2); the last loop's counter in $a1 (ours $s0; a
+// block-local j: 31); the call after Mr3ClearPlace's loop with a nop in its slot.
 /* The race (re)started: its settings registered on the first start, the HUD's messages set up,
  * the tune chosen, the bikes, cameras and racers reset; or, when the replay can't start, the
  * race's two handlers called instead. */
@@ -503,6 +509,7 @@ void func_8005A59C(CModuleMr3 *o) {
     if (ok) {
         GameMenuKeys *l;
         int music;
+        Race *r;
 
         D_800CB3BC = 0;
         D_800CB3C4 = -1;
@@ -638,8 +645,20 @@ void func_8005A59C(CModuleMr3 *o) {
         {
             Seq *s;
 
-            for (s = o->m_6C->m_first; s; s = s->m_next) {
-                SeqResetLinks(s, -1);
+            // A pin: the argument in $a0 set before the loop's guard and again after the step, so
+            // the guard's beqz takes it from before (the original's slot) and the loop's label is
+            // at the call; with the plain copy in the body, the label sits on the copy and the beqz
+            // takes the next block's lui (one insn more).
+            register Seq *a asm("$4");
+
+            s = o->m_6C->m_first;
+            a = s;
+            if (s) {
+                do {
+                    SeqResetLinks(a, -1);
+                    s = s->m_next;
+                    a = s;
+                } while (s);
             }
         }
         o->m_B8->m_154 = -1;
@@ -656,10 +675,9 @@ void func_8005A59C(CModuleMr3 *o) {
             func_8005F380(&((Ctl36 *)o->m_2F0)[i]);
         }
         for (i = 1; i >= 0; i--) {
-            Slot36 *s = &((Slot36 *)o->m_C74)[i];
-            VtEntry36 *v = &s->m_0C[5];
+            VtEntry36 *v = &((Slot36 *)o->m_C74)[i].m_0C[5];
 
-            ((void (*)(void *))v->m_func)((char *)s + v->m_delta);
+            ((void (*)(void *))v->m_func)((char *)&((Slot36 *)o->m_C74)[i] + v->m_delta);
         }
         switch (DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens.m_layout) {
         case -1:
@@ -678,8 +696,8 @@ void func_8005A59C(CModuleMr3 *o) {
         if (o->m_304) {
             o->m_race->m_1E08 = 1;
             o->m_498->m_idx = 1;
-        } else if (o->m_race->m_1E08 != 1) {
-            o->m_race->m_1E08 = 1;
+        } else if ((r = o->m_race)->m_1E08 != 1) {
+            r->m_1E08 = 1;
             if (!o->m_2F8) {
                 o->m_498->m_idx = 0;
             } else {
@@ -691,10 +709,10 @@ void func_8005A59C(CModuleMr3 *o) {
         Mr3ShowGhost(o);
         TrackReset(o->m_3EC, o);
         {
-            Race *r = o->m_race;
             int n;
             int a[5];
 
+            r = o->m_race;
             n = OfKind36(r, 1) + OfKind36(r, 2);
             for (i = 4; i != 0; i--) {
                 a[i] = -1;
@@ -723,9 +741,10 @@ void func_8005A59C(CModuleMr3 *o) {
         }
         if (!o->m_304) {
             Race *r = o->m_race;
+            Mark36 *mk;
 
-            for (i = 4; i >= 0; i--) {
-                D_800D5E68_s[i].m_02 = ((u32)r->m_entries[i].m_flags >> 6) & 1;
+            for (i = 4, mk = &D_800D5E68_s[4]; i >= 0; i--, mk--) {
+                mk->m_02 = ((u32)r->m_entries[i].m_flags >> 6) & 1;
             }
             if (!o->m_304) {
                 for (i = 4; i >= 0; i--) {

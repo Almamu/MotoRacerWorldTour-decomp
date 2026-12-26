@@ -2577,6 +2577,18 @@ and the address went into a register (12 off to matching; either change
 alone doesn't do it). Count the insns of the loop in the dump (`Loop
 from A to B: N real insns`) before reshaping.
 
+**A list walk's call argument in both of its branches' slots: pin it.**
+`for (s = first; s; s = s->m_next) f(s, -1);` puts the argument's copy
+(`addu $a0, $s0`) first in the body, under the loop's label: the guard's
+`beqz` can't take a labelled insn from its fall-through, so it takes the
+next block's first insn, and the `bnez` copies the body's first insn and
+skips it (one insn more than an original with the copy in both slots and
+the label on the `jal`). The copy has to come before each branch, which
+only a register variable gives: `register Seq *a asm("$4"); s = first; a
+= s; if (s) { do { f(a, -1); s = s->m_next; a = s; } while (s); }`.
+chunk_36c's `func_8005A59C` (`SeqResetLinks`, group D20e): 1148 built to
+1147, every instruction after it back in place.
+
 **A pointer sum's operand order: add as integers.** For `p + i` C puts
 the pointer first whichever way it's written (`i * 44 + p` too), and
 the `addu`'s result takes the first operand's register when both die
