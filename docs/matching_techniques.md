@@ -3885,6 +3885,23 @@ camera's pointer. A random sample of the orders that respect the
 dependencies (a short script over the loads and subtractions, about 160
 compiles) found it.
 
+**An assignment the original repeats after a call: one in the source,
+the other reorg's.** When the original sets a variable to the same value
+on two paths (`addu $t5, $s3` in a branch's delay slot and again after a
+call) and ours gives it a saved register, the source likely had the
+assignment once, at the join: reorg fills the branch's slot from its
+target and moves the branch past it. Written in both places, CSE drops
+the second and the value crosses the call. lib/sound's `func_800121F4`
+(`found = best;` after both stolen voices, 99 to 46 aligned).
+
+**A comparison copied into another register: `&&`, not `?:`.** `free =
+free && free2;` keeps `free2` (an `sltiu`) in a register of its own,
+copied (`addu $t0, $v0`) before the `!= 0` of the `&&` reads the
+original; `free ? free2 != 0 : 0` is the same code without the copy.
+Same function, with `pri2 = 0;` moved after it (the `&&`'s 0 and
+`pri2`'s then share `$a0`): neither change helped alone (each worse by
+the aligned count), together they matched it.
+
 ### Struct copies
 
 A struct whose members are all shorts and bytes is 2-aligned, and GCC

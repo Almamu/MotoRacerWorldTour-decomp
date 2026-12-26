@@ -75,10 +75,10 @@ Found in this order; each is a build setting, not source:
 | `func_80011E44` | matches | (fourth pass) one `|=` of a conditional; the last stores' order |
 | `func_80012AF0` | matches | (group D1c) the scaled volume back in `vol`; the master volume read after right's first product |
 | `func_800131D0` | matches | (group D1c) as `func_80013108`; `FreeSlot`; `-fmove-all-movables` |
-| `func_800121F4` | parked | (group D1d) the second free test's copy; registers |
+| `func_800121F4` | matches | (group D1d) a stepped voice pointer, reused after the loop; `found = best` once; `free = free && free2` |
 | `func_80012504` | parked | (fourth pass) needs split addresses; the volumes' order |
 
-None is asm only any more: 35 match, 8 are parked (group D1b).
+None is asm only any more: 40 match, 3 are parked (group D1d).
 
 ### func_8001184C
 
@@ -422,8 +422,7 @@ Also tried in group D1c, no closer:
 
 ## Group D1d: the voice search reshaped
 
-`func_800121F4` went from 119 aligned to 18 (196 instructions, 195
-built), in steps:
+`func_800121F4` went from 119 aligned to a match, in steps:
 
 | Change | Aligned |
 |---|---|
@@ -434,13 +433,12 @@ built), in steps:
 | the loop's index a variable of its own, `for (i = first; ...)` after `first = D_800C4748` (the original copies `$a0` to `$v1`) | 32, and the pre-loop part matches |
 | the second voice's index in a local (`int prev = best - 1;`, used for `VOICE(prev)` and the shift): `VOICE(best - 1)` folds to `best * 16 + (D - 16)` | 19 |
 | `v++, i++` | 18 |
+| `free = free && free2;` (was `free ? free2 != 0 : 0`): the original's copy of the second free test (`addu $t0, $v0` in a delay slot) | 39, the original's length |
+| `pri2 = 0;` after that line, not at its declaration: the `&&`'s 0 and `pri2`'s share `$a0` | matches |
 
-Left: the original copies the pair's second free test (`sltiu $v0`, then
-`addu $t0, $v0` in a delay slot, `$t0` tested for the second priority)
-and this build tests the `sltiu` register itself, one instruction short,
-which moves the loop's temporaries one register. `pri2 = 0;` after the
-`free` line (not at its declaration) gives the original's `$a0` reuse but
-11 more aligned; the `free2` type (`u8`, `s8`, `short`) changes nothing.
+The `free2` type (`u8`, `s8`, `short`) changed nothing; `pri2 = 0` after
+the `?:` form was 11 worse than at the declaration, so each of the last
+two steps looked like a loss alone.
 
 ## What went wrong on the way
 

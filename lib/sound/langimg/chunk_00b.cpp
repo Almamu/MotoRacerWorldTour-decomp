@@ -1,9 +1,6 @@
 #include "common.h"
 #include "sound.h"
 
-#ifdef NON_MATCHING
-/* Equivalent; the original keeps each pair's second "free" test in a
- * register of its own (a copy of the sltiu, 18 off aligned) */
 /* Finds a voice (two neighbouring ones for a stereo note) for a note:
  * a free one, else the one with the lowest priority below level, taken
  * from its sound. Returns it (the higher of the two), or -1. */
@@ -56,9 +53,10 @@ int func_800121F4(u8 *note, int level) {
         if (stereo) {
             int free2 = v[-1].unk0 == 0;
             u16 f2 = v[-1].unkA;
-            int pri2 = 0;
+            int pri2;
 
-            free = free ? free2 != 0 : 0;
+            free = free && free2;
+            pri2 = 0;
             if (!free2) {
                 pri2 = (f2 & 3) ? 0x40000000 : v[-1].unk8;
             }
@@ -121,9 +119,6 @@ int func_800121F4(u8 *note, int level) {
 end:
     return voice;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_00b", func_800121F4);
-#endif
 
 #ifdef NON_MATCHING
 /* Equivalent. With split addresses (--cflags=-msplit-addresses) it gets
