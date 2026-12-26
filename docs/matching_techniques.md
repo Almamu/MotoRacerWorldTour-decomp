@@ -880,7 +880,10 @@ small to cc1, one declared `[]` is not. chunk_58's `func_80085C28`
 `lw` after the colour table's `lui` where the original has it before;
 `extern u32 D_800C8BC4[2];` (two players' colours) matched it, where 4
 or more, or `[]`, don't. Declare a table with its real size when it is
-small.
+small. Short strings count too: chunk_25's `GameMenuFillResultPages`
+(group D52, 108 to 101 aligned) with `extern char D_800C5118[6];` (`"%d
+%s"`); its other strings of 8 bytes or less made it worse when sized, so
+try each one alone.
 
 ### Divisions
 

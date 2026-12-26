@@ -434,13 +434,6 @@ void CockpitPlaceCamera(Cockpit *v, RaceEntry *r, Camera *c) {
  * drawn by the kind's pointer to member at half size. */
 #ifdef NON_MATCHING
 // Written in full, the pointer-to-member call through the kind's table (gAnimDrawByKind[1] set to &Anim::DrawKind1Lit) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned). Group 1al (117 to 42 aligned): d's difference written as chunk_40's BikeDraw writes the same code (VecSub40: both translations through pointers, all six read, then subtracted), the bike's translation read once into three locals stored to p and r1.t, &out as po across the calls, the table's and the call's animation pointer a second expression of &v->m_40 (so a keeps $s3 and its copy goes to $s0), and the colour a switch with case 7 first. Group D3 (42 aligned): r->m_08 read into a u16 local before its & 7, so it stays the original's lhu (stored straight, GCC narrows it to lbu). Left: the scaling's schedule (the original loads two or three elements ahead of the stores, ours all first), two registers around the sprite's call. Group D9 (42 to 36 aligned, 81 off, 317 built): the `do` moved from the table's store to the colour's (#920's sweep had it dropped: 39), and m[1][2] scaled after m[2][0]. Group D9b (36 to 27 aligned, 316 built): the pointer-to-member call's argument through a block-local pointer, which sets $a1 in the jalr's delay slot as the original (with &out in the call it was set before the blez, the index and function in $a2/$a3).
-// A matrix element times 4, read into a short first
-#define SHL2_17(f) \
-    { \
-        short x_ = (f); \
-\
-        (f) = x_ << 2; \
-    }
 void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
     if (v->m_on) {
         Anim *a = &v->m_model;
@@ -490,15 +483,27 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
                 d.vz = az;
             }
             VecRotateGte(&d, (Vector3 *)po->t);
-            SHL2_17(po->m[0][0]);
-            SHL2_17(po->m[0][1]);
-            SHL2_17(po->m[0][2]);
-            SHL2_17(po->m[1][0]);
-            SHL2_17(po->m[1][1]);
-            SHL2_17(po->m[2][0]);
-            SHL2_17(po->m[1][2]);
-            SHL2_17(po->m[2][1]);
-            SHL2_17(po->m[2][2]);
+            // The nine elements read into short locals and stored shifted in this order (group
+            // D52, 27 to 22 aligned: 1200 random orders of the reads and stores, then a hill
+            // climb over single moves). Not the original's yet: it keeps one register per column
+            short x11 = po->m[1][1];
+            short x01 = po->m[0][1];
+            po->m[0][1] = x01 << 2;
+            short x02 = po->m[0][2];
+            short x10 = po->m[1][0];
+            short x00 = po->m[0][0];
+            po->m[1][0] = x10 << 2;
+            po->m[0][2] = x02 << 2;
+            short x21 = po->m[2][1];
+            short x12 = po->m[1][2];
+            short x20 = po->m[2][0];
+            po->m[0][0] = x00 << 2;
+            short x22 = po->m[2][2];
+            po->m[2][1] = x21 << 2;
+            po->m[1][2] = x12 << 2;
+            po->m[2][2] = x22 << 2;
+            po->m[2][0] = x20 << 2;
+            po->m[1][1] = x11 << 2;
         }
         VecMulFix((Vector3 *)out.t, 0x4000);
         Identity17b(&id);

@@ -66,7 +66,7 @@ global (`gCockpitBlink`).
 | `CockpitUpdate` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
 | `CockpitAngles` | matches | a vector halved, clamped and smoothed |
 | `CockpitPlaceCamera` | matches | a camera from the view (inline helpers, see below) |
-| `CockpitDraw` | parked | the rider drawn through its kind's pointer to member: 42 aligned (group 1al) |
+| `CockpitDraw` | parked | the rider drawn through its kind's pointer to member: 22 aligned (group D52) |
 | `CockpitResetPose` | matches | what the view looks at |
 | `CockpitPoseTo` | matches | what it looks at changed |
 | `TrackVisSectionCell` | matches | a map's cell |
@@ -542,3 +542,20 @@ store, 31 aligned):
   folds the temporaries into the loads and stores, so none reaches
   global alloc); as `int`, 116.
 
+
+## Group D52
+
+`CockpitDraw` 27 to 22 aligned (316 built), still parked. The scaling's
+nine elements are now written as 18 statements, each element read into
+a `short` local and then stored shifted, in the order a search found
+(`x11`, `x01` read, `m[0][1]` stored, `x02`, `x10`, `x00` read, ...).
+The search was 1200 random orders of the reads and stores (each read
+before its store; 24 at best), then a hill climb over moving one
+statement anywhere (every valid move, about 600 builds a round): 24 to
+22, and no single move helps after that. The original's own order
+(the natural one, loads two or three ahead) is not among the best: what
+it has and ours doesn't is one register per column (`$a2`, `$a3`,
+`$v1`), and no order gives that. Also tried, no better: the kind's table
+stores (`0x9E` and `D_800CC2A8`'s copy) swapped, through
+`D_800CBCA0_spr`'s fields, through a local, and `D_800CC2A8` declared
+as an array (22-24).
