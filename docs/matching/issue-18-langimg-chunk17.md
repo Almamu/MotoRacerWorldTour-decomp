@@ -413,3 +413,13 @@ sprite's address is computed late into `$v0` (the original's `$a3` comes
 early, before the `m_kind` load). The function is 48 aligned that way,
 43 with the array alone. A pointer to the sprite set at the block's top
 or just before `m_14`: 48.
+
+## Group D9
+
+`CockpitDraw` (42 to 36 aligned, 81 off, 317 built). #920's sweep had
+the `do` around the table's store dropped (39). `tools/sweep.py greedy`
+from there put a `do` around the colour's store, the statement before
+it (38). It also scaled `m[1][2]` after `m[2][0]` (36). With a plain
+block instead of that `do`, or nothing, it's 37. What's left is still
+the scaling's schedule, the pointer-to-member call's `$a1`/`$a2`, and
+where 0x9E is stored.

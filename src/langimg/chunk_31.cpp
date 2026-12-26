@@ -384,9 +384,13 @@ static inline void WkCopy31(Wk31 *d, Wk31 *s) {
 #ifdef NON_MATCHING
 /* v kept on the floor: five probes around it walked to their cells; bit 0 when the centre one
  * is under the floor (v raised to it), bit 1 when a side one hit a wall (v moved to the nearest,
- * n its plane). About 30 instructions off, registers and order only: the original loads the
- * race kind's flag (D_800C66FC's byte) before the walkers' spilled addresses, ours after, and
- * orders the second loop's loads otherwise. What got it there: D_800C66ED and D_800C66FC
+ * n its plane). 11 instructions off (aligned), order and registers only. The race kind's flag
+ * (D_800C66FC's byte): sched1 puts our load (latency 2, nothing using it in the block) after
+ * every address the loops hoist, sched2 then can't lift it over their spills (a char load may
+ * alias them) and fills its delay with a nop, one instruction longer; the original loads it
+ * among them. The second loop computes d.vz in $a3 and d.vy in $t0 where the original has $v0
+ * and $a3, and schedules its loads otherwise. With no do { } while (0) left (#920's sweep: 68 to
+ * 12) and the two offsets read first (12 to 11). What got it there before: D_800C66ED and D_800C66FC
  * declared scalars (their addresses whole in one register, lui/addiu into $fp and $v1), the walkers' array a class
  * with its constructor and destructor (the loops are GCC's), the copies field by field (a block
  * move takes $t7-$t9 as spill registers, the original reloads everything through $t6), the
@@ -409,9 +413,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     signed char *pz;
     int j;
 
-    do {
-        px = D_800C66EC;
-    } while (0);
+    px = D_800C66EC;
     py = &D_800C66ED;
     pz = D_800C66EE;
     r = 0;
@@ -420,9 +422,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     for (i = 0; i < 5; i++) {
         int k;
 
-        do {
-            VecCopyL31(&pos[i].v, v);
-        } while (0);
+        VecCopyL31(&pos[i].v, v);
         pos[i].v.vx += px[i * 3] << 8;
         pos[i].v.vy += py[i * 3] << 8;
         pos[i].v.vz += pz[i * 3] << 8;
@@ -436,14 +436,10 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     if (one) {
         int h;
 
-        do {
-            y = pos[0].v.vy;
-        } while (0);
+        y = pos[0].v.vy;
         h = CollFaceHeight(w[0].m_00, &w[0].m_08, 0);
         if (y < h) {
-            do {
-                r = 1;
-            } while (0);
+            r = 1;
             v->vy += h - y;
         }
     }
@@ -457,16 +453,13 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
         for (j = 1; j < 5; j++) {
             if (hit[j]) {
                 u32 l;
+                signed char ox = px[j * 3];
                 signed char oz = pz[j * 3];
 
-                do {
-                    found = 1;
-                } while (0);
-                d.vx = w[j].m_08.vx - (px[j * 3] << 8);
+                found = 1;
+                d.vx = w[j].m_08.vx - (ox << 8);
                 d.vy = v->vy;
-                do {
-                    d.vz = w[j].m_08.vz - (oz << 8);
-                } while (0);
+                d.vz = w[j].m_08.vz - (oz << 8);
                 VecSubTo(&t, &d, &c->m_08);
                 l = VecLength64(&t);
                 if (l < min) {
@@ -479,12 +472,8 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
             }
         }
         if (found) {
-            do {
-                r |= 2;
-            } while (0);
-            do {
-                v->vx = best.vx;
-            } while (0);
+            r |= 2;
+            v->vx = best.vx;
             v->vz = best.vz;
         }
     }

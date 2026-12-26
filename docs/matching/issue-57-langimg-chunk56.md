@@ -434,3 +434,14 @@ original's order, the first call's return slot would have to exist before
 the colour does. `CamAt56` has no frame (func_80081F28, its out-of-line
 copy, uses only saved registers), so no earlier temporary comes from
 there. Not found.
+
+## Group D9
+
+`func_80081FE0` (51 aligned, unchanged). #920's lead, `v` as a `u16`
+(then two stores joined into `y = x = e`, 31 aligned), isn't the
+original's type. `v` is only stored to `short` fields, but as a `u16`
+it gets two `andi 0xFFFF`s that the original doesn't have. By position
+it's 54 off, against 55 now. The aligned count falls because the
+vectors' registers get shuffled, not because anything is closer. The
+real differences are as before: `&r`, `&q`/`a` and `b` in `$s2`/`$s1`/`$s0`
+where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.

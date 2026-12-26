@@ -6938,6 +6938,15 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
   the arguments the other way round (chunk_59's `ScreenListSetLayout` came out
   61 aligned better that way). Read each kept swap; calls with side
   effects (`va_arg`, `p++` in both) never commute.
+- **A sweep's narrower type that the original doesn't mask.** An
+  `int` local made `u16` can drop the aligned count only because it
+  reshuffles the registers, while it adds `andi 0xFFFF`s the original
+  doesn't have. #920's leads for chunk_56's `func_80081FE0` (51 to 31),
+  chunk_08's `MotorTorque` (34 to 30), chunk_32's `func_80052868` (180
+  to 172) and chunk_57's `func_80084E1C` (164 to 154) were all this
+  (Group D9). Before keeping a type, grep the original for the masks and
+  sign-extensions it would need (`andi`, `sll`/`sra` by 16), and check
+  the loads (`lhu`/`lh`).
 - **A macro whose header isn't included.** `MULSHIFT` without
   `mulshift.h` compiles as a call to an undeclared function, with a
   warning `tools/try_func.py` doesn't show: chunk_07's first draft of

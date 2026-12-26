@@ -433,7 +433,7 @@ void CockpitPlaceCamera(Cockpit *v, RaceEntry *r, Camera *c) {
  * turned by the view's angles, seen from e, its colour by the race, and
  * drawn by the kind's pointer to member at half size. */
 #ifdef NON_MATCHING
-// Written in full, the pointer-to-member call through the kind's table (gAnimDrawByKind[1] set to &Anim::DrawKind1Lit) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned). Group 1al (117 to 42 aligned): d's difference written as chunk_40's BikeDraw writes the same code (VecSub40: both translations through pointers, all six read, then subtracted), the bike's translation read once into three locals stored to p and r1.t, &out as po across the calls, the table's and the call's animation pointer a second expression of &v->m_40 (so a keeps $s3 and its copy goes to $s0), and the colour a switch with case 7 first. Group D3 (42 aligned): r->m_08 read into a u16 local before its & 7, so it stays the original's lhu (stored straight, GCC narrows it to lbu). Left: the scaling's schedule (the original loads two or three elements ahead of the stores, ours all first), two registers around the sprite's call.
+// Written in full, the pointer-to-member call through the kind's table (gAnimDrawByKind[1] set to &Anim::DrawKind1Lit) in the original's shape; left: the saved registers (the view's animation at 0x40 lives in its own register and is copied for the call), u16 0x8 read as lhu where GCC narrows it to lbu, the position's copy and the matrix's scaling read through pointers (225 off). Group 2o: the scaling's nine elements each read into a short local and stored shifted, which gives the original's lh/lhu-and-sign-extend mix (226 to 195 by position, 117 aligned). The original keeps &r1 and &out in $s0 and out.t in $s1 across the calls, reads r1.t and m6.t through pointers for d, and makes a copy of the animation pointer ($s0) for the pmf call; written so, v and a swap registers ($s2/$s3) and it is worse (153 to 193 aligned). Group 1al (117 to 42 aligned): d's difference written as chunk_40's BikeDraw writes the same code (VecSub40: both translations through pointers, all six read, then subtracted), the bike's translation read once into three locals stored to p and r1.t, &out as po across the calls, the table's and the call's animation pointer a second expression of &v->m_40 (so a keeps $s3 and its copy goes to $s0), and the colour a switch with case 7 first. Group D3 (42 aligned): r->m_08 read into a u16 local before its & 7, so it stays the original's lhu (stored straight, GCC narrows it to lbu). Left: the scaling's schedule (the original loads two or three elements ahead of the stores, ours all first), two registers around the sprite's call. Group D9 (42 to 36 aligned, 81 off, 317 built): the `do` moved from the table's store to the colour's (#920's sweep had it dropped: 39), and m[1][2] scaled after m[2][0].
 // A matrix element times 4, read into a short first
 #define SHL2_17(f) \
     { \
@@ -495,8 +495,8 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
             SHL2_17(po->m[0][2]);
             SHL2_17(po->m[1][0]);
             SHL2_17(po->m[1][1]);
-            SHL2_17(po->m[1][2]);
             SHL2_17(po->m[2][0]);
+            SHL2_17(po->m[1][2]);
             SHL2_17(po->m[2][1]);
             SHL2_17(po->m[2][2]);
         }
@@ -520,10 +520,10 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
         grey:
             c = 0x808080;
         }
-        v->m_model.m_color = c;
         do {
-            gAnimDrawByKind[1] = &Anim::DrawKind1Lit;
+            v->m_model.m_color = c;
         } while (0);
+        gAnimDrawByKind[1] = &Anim::DrawKind1Lit;
         // The animation again, not a: the copy the original makes in $s0
         Anim *an = &v->m_model;
         v->m_model.m_draw = gAnimDrawByKind[an->m_model->m_kind];

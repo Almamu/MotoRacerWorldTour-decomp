@@ -721,3 +721,12 @@ reordering raised (`--keep-prob 0.4`).
   at the top (where `$a0` to `$a3` are live) to the block. CSE and GCSE
   fold a constant set at the top into the store (group 5ab), so it isn't
   a plain constant variable. Not found.
+
+## Group D9
+
+`func_80084E1C` (164 aligned, unchanged). #920's lead, `x` as a `u16`
+(154, 153 with one `ADD_PRIM57` as a block), gives the same results,
+since `x` only reaches the packets through `XY57`'s `& 0xFFFF`. It isn't
+the original's shape, though. The original sign-extends the bitfield
+(`sll 10`, `sra 22`) and masks each use separately (`andi` for `x - 6`
+and again for `x`). A `u16` masks once, when it's read. `short x`: 164.
