@@ -240,20 +240,18 @@ static inline void Clear48(Cand48 *c) {
     }
 }
 
-#ifdef NON_MATCHING
-// 1 aligned (3 by position): the constant 1 for r is loaded before the prologue saves $fp, where
-// the original loads it after the copy of l into $fp (sched2's tie between the two; nothing in the
-// source found to move it). The walkers by an index (c[w].sec, w++, w = 0 just before the walk) are
-// strength-reduced givs set after the switch, as the original's, each from sp + 0x28 afresh (as
-// pointers set before the switch they share the init loop's base). The original's two loads before
-// the init loop that nothing reads (x into $t2, -1 into $v1) are kept by the KEEP_LIVEs below, the
-// -1 pinned to $v1 (unpinned it takes $t1); no plainer source found gives them (group D28b).
+// r and ends are declared after the first call: both cross the later calls, so sched1 may move
+// their sets above this one, and as the last insns expanded they come out after l's copy into $fp,
+// which sched2's tie keeps (r's 1 after the addu, as the original's). Declared first, they stay
+// at the block's top (group D28c). The original's two loads before the init loop that nothing
+// reads (x into $t2, -1 into $v1) are kept by the KEEP_LIVEs below, the -1 pinned to $v1
+// (unpinned it takes $t1); no plainer source found gives them (group D28b).
 int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int dir, int x) {
-    int r = 1;
-    int ends = 0;
     Cand48 c[16];
     short cs, cp;
     TrackSection *e = func_8007142C(l, *sec);
+    int r = 1;
+    int ends = 0;
     TrackSection::TrackSectionLink *k;
     int i, best, min;
     int w;
@@ -321,9 +319,6 @@ int func_800716A0(TrackSections *l, short *sec, short *pt, int a, int *dist, int
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_48", func_800716A0);
-#endif
 
 int func_80071994(void *o, int deep, TrackSection **pe, int *pi, Vector3 *x, int *pr, int *pflag) {
     int found = 0;
