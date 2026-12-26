@@ -6580,6 +6580,29 @@ two (or two merged into one).
   (group D23b). Passing the pinned `v` to an inline copies it into a
   pseudo again (an `addu` to `$v0` at each use): the inline written out
   as a macro there.
+  A pinned value whose division needs the original's copy: chunk_44's
+  `func_800692EC` keeps the turn in `$a0` and divides a copy in `$v0`
+  by 4. Pinned, the product is built in `$a0` throughout (an `int p`
+  for the product, then `a = p`, gives the original's `$v0`/`$v1`);
+  `a / 4` of the pinned value drops the copy; `a2 / 4` of a copy behind
+  `OPAQUE` keeps it, but in `$v1` (the copy loses the preferences that
+  gave it `$v0`). The rounding written by hand on that copy, `a2 >= 0 ?
+  a2 >> 2 : (a2 + 3) >> 2`, gives `$v0` and the original's code
+  (group D20d).
+- **Local alloc looks one insn past a value's life.** With sched2 on,
+  block_alloc first asks for a register free over the quantity's life
+  stretched by an insn either side (`fake_birth`/`fake_death`,
+  `tools/localalloc_trace.py`'s `tried=`), and marks the register busy
+  over that stretch. So a register can't go to a value born right after
+  a pinned value's last use, nor to one that dies right before a
+  quantity allocated earlier, though their real lives don't overlap. The
+  original's value there was a pseudo for global alloc (which local alloc
+  doesn't see). chunk_44's `func_800692EC` shifts its clamp (pinned to
+  `$v1`) and divides it by 25736 into `$v1`; the quotient as a pseudo
+  took `$a1`, with `$v1` blocked by the clamp's use before it and by the
+  next block's pointer load after it. The quotient pinned to `$v1` too
+  (`register int z asm("$3") = q / 25736`), with the shift left a pseudo
+  (pinned to `$a0` it moved the schedule), matched (group D20d).
 - **What a pin costs: the scheduler's boost for a pseudo set once.**
   sched1 raises a pseudo set once to the top priority when it becomes
   ready, scheduling it just above its use; a pinned value is a hard

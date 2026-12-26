@@ -2,6 +2,7 @@
 #include "langimg/font.h"
 #include "gte.h"
 #include "mulshift.h"
+#include "match.h"
 #include "langimg/motor.h"
 #include "langimg/display.h"
 #include "langimg/vecmath.h"
@@ -116,12 +117,8 @@ void func_80063448(Bk44 *b, int v);
 void func_800692EC(Bk44 *b);
 }
 
-#ifdef NON_MATCHING
-// Registers only (10 aligned; the chunk's -fmove-all-movables gives the original's constants
-// hoisted out of the loop): the turn `a` takes $v1 where the original has $a0 (pinned, its copy
-// for the quarter's division goes), and the lean's quotient by 25736 is built in $a1 for $v1.
 // The getter's call through Get44 sets its argument before the sum and the halving, as the
-// original; called directly, the move comes out last before the jal (30 to 13 aligned).
+// original; called directly, the move comes out last before the jal.
 static inline int Get44(Bk44 *b, int v, int *w) {
     *w = func_8006343C(b);
     return v;
@@ -163,21 +160,33 @@ void func_800692EC(Bk44 *b) {
                 }
                 st = b->m_3F0;
                 if (st != 3 && st != 7 && st != 8) {
-                    int a;
+                    // A workaround: the turn pinned to the original's $a0, its product built in
+                    // a pseudo (pinned, it is built in $a0 throughout).
+                    register int a asm("$4");
+                    int p;
                     int v;
                     int w;
                     SVec44 t;
                     SVec44 *pt;
 
                     if (st == 2) {
-                        a = b->m_2A0 * 80;
+                        p = b->m_2A0 * 80;
                     } else {
-                        a = b->m_2A0 * 40;
+                        p = b->m_2A0 * 40;
                     }
+                    a = p;
                     if (b->m_434 - b->m_278 < 0) {
                         a = -a;
                     }
-                    v = a / 4;
+                    {
+                        // A workaround: the quarter of a copy behind OPAQUE, rounded by hand. a / 4
+                        // of the pinned turn drops the original's copy into $v0, and a2 / 4 puts
+                        // the copy in $v1.
+                        int a2 = a;
+
+                        OPAQUE(a2);
+                        v = a2 >= 0 ? a2 >> 2 : (a2 + 3) >> 2;
+                    }
                     {
                         // A workaround: the negation pinned to $a0 and the clamp to $v1, copied
                         // into v in the next test's delay slot (as pseudos both prefer $v1/$a1).
@@ -197,14 +206,17 @@ void func_800692EC(Bk44 *b) {
                     func_80063448(b, (v + w) / 2);
                     func_80063434(b, v);
                     {
-                        // A workaround: the clamp pinned to $v1 and its shift to $a0.
+                        // A workaround: the clamp and the quotient pinned to $v1, the shift left a
+                        // pseudo. Local alloc gives the quotient a register free one insn either side
+                        // of its life, which the pinned clamp's last use and the next load's $v1 aren't.
                         register int c asm("$3") = w < -0xB33 ? -0xB33 : w > 0xB33 ? 0xB33 : w;
                         pt = &t;
                         t.x = 0;
                         pt->y = 0;
                         {
-                            register int q asm("$4") = c << 12;
-                            pt->z = q / 25736;
+                            int q = c << 12;
+                            register int z asm("$3") = q / 25736;
+                            pt->z = z;
                         }
                     }
                     do {
@@ -229,9 +241,6 @@ void func_800692EC(Bk44 *b) {
         b = b->m_1B4->m_30;
     } while (((b->m_54->m_00 << 26) >> 27) == 2 && first != b->m_54);
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_44", func_800692EC);
-#endif
 
 void MatRotationSV_44(int a, short *v) {
     MatRotation(a, v[0], v[1], v[2]);
