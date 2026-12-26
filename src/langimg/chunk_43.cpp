@@ -402,10 +402,10 @@ static inline void Xf43(MATRIX *m, Vector3 *in, Vector3 *out) {
 
 #ifdef NON_MATCHING
 /* Each bike of the run from this one: its lean from its turn, its drawn matrix and position, its
- * parts' angles, and whether it's slower than its section allows. 26 aligned (474 of the 476
- * instructions): the last block still loads m_46C after the row's pointer (the original loads it
- * first, so the lbu's load delay is a nop) and copies m_468 into $a2 after the first row's test
- * (the original in its delay slot); the second row's registers differ from there. */
+ * parts' angles, and whether it's slower than its section allows. 20 aligned, every opcode in
+ * place: the last block's spilled track reloads after the lane's load (the original before), the
+ * first row's element address and product take $v0/$v1 the other way round, and the second row's
+ * speed is in $v1 where the original has $v0 (pinned there, other registers move: 29). */
 void func_800678C8(Model43 *m, Track *c) {
     RaceEntry *own = m->m_54;
 
@@ -563,8 +563,9 @@ void func_800678C8(Model43 *m, Track *c) {
         {
             // A workaround: the lane pinned to $v1 and the second speed to $t0, which puts the lane's
             // load ahead of the row's address as in the original (as pseudos set once, sched1
-            // sinks both to just above their uses). m_468 goes through r0 (set twice, so it isn't
-            // sunk either) and is copied into b for the second row.
+            // sinks both to just above their uses). m_468 is copied into b before the first test
+            // (then its load and m_46C's come first), r0 holds it and then the first speed, and the
+            // second row's speed is pinned to $v1 (as v its schedule and registers differ).
             register int i asm("$3");
             register int k asm("$8");
             int r0, b, v;
@@ -573,24 +574,28 @@ void func_800678C8(Model43 *m, Track *c) {
             r0 = m->m_468;
             k = m->m_46C;
             v = c->m_lists[m->m_1B4.m_sec1].m_lines[i][m->m_1B4.m_pt1].m_0E << 11;
-            if (r0 < v) {
-                v = (k * ((v - r0) >> 2) >> 10) + r0;
-            }
             b = r0;
+            if (b < v) {
+                v = (k * ((v - b) >> 2) >> 10) + b;
+            }
             r0 = v;
             if (m->m_3F0 == 7) {
                 r0 <<= 1;
             }
-            v = c->m_lists[m->m_1B4.m_sec2].m_lines[i][m->m_1B4.m_pt2].m_0E;
-            v <<= 11;
-            if (b < v) {
-                v = (k * ((v - b) >> 2) >> 10) + b;
-            }
-            if (m->m_3F0 == 7) {
-                v <<= 1;
-            }
-            if (v < r0 && m->m_278 >= r0 - 0x14000) {
-                m->m_14A = 1;
+            {
+                register int v2 asm("$3"); // see above
+
+                v2 = c->m_lists[m->m_1B4.m_sec2].m_lines[i][m->m_1B4.m_pt2].m_0E;
+                v2 <<= 11;
+                if (b < v2) {
+                    v2 = (k * ((v2 - b) >> 2) >> 10) + b;
+                }
+                if (m->m_3F0 == 7) {
+                    v2 <<= 1;
+                }
+                if (v2 < r0 && m->m_278 >= r0 - 0x14000) {
+                    m->m_14A = 1;
+                }
             }
         }
         m->m_149 = m->m_14A == 0;

@@ -464,22 +464,32 @@ in, or `f->t` through a local in the inline: the same code (157).
 
 ## Group D20c
 
-`func_800678C8` from 31 to 26 aligned (474 of 476 instructions built).
-The last block's loads: in the `-dS` dump `m_46C` and the lane are set
-once, so sched1 raises them to the top priority when ready and they fill
-the row's load delays. The lane pinned to `$v1` and `m_46C` to `$t0`
-(`register int i asm("$3")`, `register int k asm("$8")`), with D4b's
-shape for `m_468` (`r0` holding it and then the first speed, copied to
-`b` for the second row), puts the section's, the spilled track's, the
-lane's and `m_468`'s loads in the original's order and the lane's `sll
-$t1` with them. Every subset of pins on the lane, `r0`, `k` and `b` was
-tried (16): these two are the best. The declarations' order doesn't
-matter (24 orders, all the same), and a `DELAY_SLOT_BARRIER()` after the
-loads (to stop the scheduler moving them) changes the whole allocation
-(270-280 aligned).
+`func_800678C8` from 31 to 20 aligned, every opcode in place (476
+instructions). The last block's loads: in the `-dS` dump `m_46C` and the
+lane are set once, so sched1 raises them to the top priority when ready
+and they fill the row's load delays.
 
-Left: `m_46C`'s load still fills the first row's `lbu` delay (the
-original has a `nop` there and loads it before the row's address), the
-copy of `m_468` into `$a2` comes after the first test (the original's in
-its delay slot), and the second row's quotient takes `$t0`/`$v1` for the
-original's `$v0`.
+- The lane pinned to `$v1` and `m_46C` to `$t0` (`register int i
+  asm("$3")`, `register int k asm("$8")`), with D4b's shape for `m_468`
+  (`r0` holding it and then the first speed, `b` a copy for the second
+  row): the section's, the spilled track's, the lane's and `m_468`'s
+  loads come in the original's order, and the lane's `sll $t1` with them
+  (26). Every subset of pins on the lane, `r0`, `k` and `b` was tried
+  (16): these two are the best. The declarations' order doesn't matter
+  (24 orders, all the same), and a `DELAY_SLOT_BARRIER()` after the
+  loads changes the whole allocation (270-280 aligned).
+- The copy `b = r0` before the first test and the first row through `b`:
+  `m_46C`'s load then comes first too, and the first `lbu`'s delay is
+  the original's `nop` (23, 475 built).
+- The second row's speed a variable of its own pinned to `$v1` (`register
+  int v2 asm("$3")`, the lane's register, dead by then): the original's
+  instruction count, the `bne`'s `nop` (20). Pinned to the original's
+  `$v0` it is 29 (the threshold, the copy and the lane's shift move to
+  other registers; with those pinned too, 28-31). Each of the three pins
+  is still needed (22 to 25 without one).
+
+Left: the spilled track's reload comes after the lane's load (sched2),
+the first row's element address and the product take `$v0`/`$v1` the
+other way round (a pointer to the element, the sum written either way,
+the product pinned: the same or worse), and the second row's speed is in
+`$v1`.

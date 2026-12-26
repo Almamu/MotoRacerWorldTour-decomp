@@ -6501,7 +6501,8 @@ two (or two merged into one).
   early (a `nop` in that delay), pin it: chunk_43's `func_800678C8`
   has the lane and `m_46C` as `register int i asm("$3")` and `register
   int k asm("$8")`, and its `m_468` through a variable set twice (31 to
-  26 aligned, group D20c). The declarations' order doesn't move them,
+  26 aligned; with the copy for the second row made before the first
+  test and that row's speed pinned, 20, group D20c). The declarations' order doesn't move them,
   and a `DELAY_SLOT_BARRIER()` after the loads changes the whole
   allocation.
 - **A constant in a register no source shape gives: pinned at its
