@@ -452,3 +452,44 @@ the store: no better.
   length times 4 to its `$a2` (both temporaries, no call in their lives;
   3 each, 0 together). Unpinned, reading the point into the call's
   argument variable, or declaring it before the call, changed nothing.
+
+## Group D56 (tries, nothing kept)
+
+`func_8004F908` (4 aligned, unchanged). Read from the `-dS
+-fsched-verbose=5` dumps: in sched2 the three argument moves, `lb ox`
+and `found`'s reload and spill store are all priority 1, so their order
+is the sched1 output's (a later luid is placed first, backwards). The
+original's `addiu $a1` between `lb oz` and `d`'s stores is not a
+priority: it is sched2 filling the cycle `lb oz` is blocked for (a load
+right above a store), which only happens when sched1 left `lb oz` above
+the stores.
+
+- **`oz` read from a `const` array in the second loop** (D17's lead,
+  `extern const signed char D_800C66EE_c[] asm("D_800C66EE");`, its
+  read `/u`): the second loop's body is then the original's but for `lw
+  $a2` and `lb ox` swapped; with `found = 1;` after the `VecSubTo31` call
+  as well, it is the original's but for `found`'s spill store, two
+  places early. (In sched1 the moves, `found = 1` and `lb ox` wait for
+  an idle cycle at T-18, before `lb ox` is ready: whichever of them has
+  the highest luid takes it. The original's order needs `$a2`'s move
+  there, so `found = 1` would need a luid between `lb ox`'s and the
+  moves', which no source position gives.) The cost is the first loop:
+  `pz` is no longer read after it, so its giv starts from a hoisted copy
+  of the symbol (`lui`/`addiu $v0` among the first insns, spilled to
+  0x184 later), where the original sets the spilled giv straight from the
+  symbol through `$t6` after the other spills: 8 aligned in every form
+  tried (the first loop also through the `const` array, `pz` a `const
+  signed char *`, `pz` set after the flag, no `pz`, `found` after the
+  call). A way to keep `pz` live into the second loop without code, and
+  still read `oz` as an unchanging `mem`, would leave 2.
+- 300 random near orders of the second loop's body (one to three
+  statements moved), with `ox`/`oz` shifts in locals, `d.vx`/`d.vz` set
+  then decremented, through `int` locals set twice, `v->vy` in a local,
+  `found` before or after the call: 4 at best, with the plain `pz` read
+  and with the `const` read (8).
+- `&d` through a pointer local (set at the top of the body, before the
+  call, before the loop, or `OPAQUE` at three places), `&t` or
+  `&c->m_08` through locals before the loop, an inline for the call and
+  `VecLength64`, an inline for `d`'s three stores: 4 to 118.
+- `oz * 256`, `w[j].m_08.vz` in a local, `w[j]` through a pointer, the
+  offsets read as `int`s already shifted: 4 to 17.

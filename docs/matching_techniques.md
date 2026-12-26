@@ -6866,6 +6866,19 @@ where the pointer is live and `$a0` isn't, gives it the conflict back:
 first statement, the barrier moved code; put it where nothing schedules
 across it.
 
+The same, the other way round: **a block's constant pinned where the
+original has it, so a global pseudo gets the register it took.** When a
+parameter's copy (a global pseudo, used in both arms of a branch) takes
+another register than the original's, look at each arm's block-locals
+over its life: one of them took the register first. chunk_52's
+`DisplayDrawArea` (group D56, 48 to 36 aligned): `y`, live in both arms,
+was left in `$a2` (no copy) because the second arm's tag constant
+`0x01000000` had `$t1` while `y` was live; pinned in each arm to the
+original's register (`register u_long tag asm("$6")` in the first, `$a3`
+in the second), `y` is copied to `$t1` at the entry and `x` stays in
+`$t2`, as the original's prologue, with no copy written in the source.
+Pinning only one arm's constant was 47.
+
 **A pointer pinned and kept from CSE, read through its plain copy too.**
 A pointer pinned to a hard register (`register T *s asm("$6") = w;`)
 makes CSE read through what it was computed from instead (`s->m_08`

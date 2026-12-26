@@ -403,3 +403,10 @@ results copied out of `$s0` (`addu $v0, $s0`) before the outer's shift
 takes `$s0`, and the second half's motor reload. The inner product in
 a block-local, a `do`-set local, or in `x` or `kd` (each spring, or
 both): 156 to 181 in D8's form, 107 to 116 in the parked one.
+
+## Group D56
+
+`MotoSuspensionPitch` (107 aligned, unchanged): read against the
+original only (the difference's two loads swapped, `d` in `$a2` where
+ours is `$a0`, the motor's copy `$t5` where ours is `$t9`); no new form
+tried within the time.

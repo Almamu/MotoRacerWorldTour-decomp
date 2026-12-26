@@ -396,3 +396,16 @@ the table, 130-138 with plain `gOt`; `w` a block-local in either case
   workaround that doesn't touch what is left.
 - `gOtArr61` declared with a size (`[1]`, `[2]`, so small to cc1): 124,
   the same as plain `gOt`; `[4]`: 86.
+
+## Group D56 (tries, nothing kept)
+
+`func_8008C884` (86 aligned, unchanged). The fading kind's four links
+with plain `gOt` read in other forms, after #1095's operands as
+statements: `{ u_long *o = gOt; ADD_PRIM61(o + 1, gPacketNext); }`, the
+same with `o = gOt + 1`, `gOtArr61[0] + 1` in a block-local: 124 with
+plain `gOt` in every form (each link loads gOt again, as the original:
+the six loads are there; what costs is the registers, D39's spilled giv),
+86 with the table. `OtZ61(1)` at those links: 207; the links through `p`
+rather than `gPacketNext`: 182. `nx` pinned to `$fp` (as `s16` or `int`,
+with plain `gOt` or the table): 174-205, the pin takes `$fp` from the
+fixed kind's `0x01000000` for the whole function.
