@@ -4214,6 +4214,16 @@ the `addiu` stays.
   two vectors) whose slot a quaternion and a vector at 0x40 and 0x48 then
   take, and an unused half step (`Half42`) whose vector the two matrices
   at 0x50 and 0x70 reuse above a vector kept from before them.
+- **An inline's pointer to its own local never gets a register.** At
+  integration, integrate.c records a pseudo set to a frame address
+  inside the inline (`Vector3 *pb = &b;`) as a constant equivalence, and
+  substitutes the address at each use: every call is given `addiu $aN,
+  $sp, off` again, and jump deletes the set as dead. chunk_18's
+  `func_80036964` (group D65): `-da` shows `Fall18`'s `pb` already
+  folded into `VecMulTo`'s and `VecShrTo`'s arguments. The original keeps
+  sp+0x20 in `$s3` across both calls, so its pointer was set in the
+  caller's own RTL (or came out of something opaque: `OPAQUE(pb)` gives a
+  register). A pointer the caller sets (`pe = &e`) is kept.
 - **A constant stored through the loop's hoisted address.** In a loop
   whose locals' addresses are hoisted (and spilled), a vector set to `{0,
   0x1000, 0}` whose 0x1000 goes through the address (`lw $t4, 0xCC($sp)`,

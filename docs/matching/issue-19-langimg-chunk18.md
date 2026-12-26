@@ -582,3 +582,36 @@ original's length; the other differences are in the fall and the aim).
   for 0x20, set at the fall and passed to both the fall and the aim
   (D34's "Fall18 taking b from the caller" kept `$s3` but moved the
   frame).
+
+## Group D65 (notes, nothing kept)
+
+`func_80036964` (99 aligned, 612 built, unchanged). The lead was one
+pseudo for sp+0x20, serving as the fall's `b` and the aim's `e`.
+
+- **What the original's `$s3` is.** The aim's `f = *e` and `ZeroT18`
+  stores use `0x24($sp)`/`0xC4($sp)`, while its calls take `$s3`/`$s2`.
+  So the original's pointer is a pseudo whose value CSE knows is
+  frame+0x20, not an opaque one: the field stores fold to sp-relative,
+  and the call arguments keep the register.
+- **Why `Fall18`'s `pb` is never a register.** With `-da`, the
+  integrated body already has `(set a0 (plus vsv 16))` at each call:
+  integrate.c's constant equivalences put `&b`'s value in place of the
+  inline's local pointer. The `pb` set is then dead and jump deletes
+  it. Any pointer to the fall's `b` has to be set in the caller's own
+  RTL, or made opaque (`OPAQUE(pb)`: `$s0` in the fall, 99).
+- **The fall in place** (a caller block with `Vector3 a, b`, `pb` or
+  not; or one 32-byte `struct { Vector3 a; int pad; Vector3 b; }` so
+  that `b` stays at 0x20; `Vector3 ab[2]` puts `b` at 0x1C and shrinks
+  the frame, 215): sp+0x20 is in `$s3` from the first call, as in the
+  original. But the block's slots aren't reused by the turn's `n`: `n`
+  goes to 0x30 and `m` to 0x50 (159). Only the inline's frame, one
+  temp slot, is reused whole.
+- **`Fall18` returning `&b`** into a caller pointer `p20`, passed to
+  `Aim18` as its `e`: the aim takes `$s3` (374 by position, from 499;
+  100 aligned). But it hands the aim a dead inline's storage, so it is
+  not kept. With `p20` unused and `pe = &e` as before, CSE doesn't
+  merge the two addresses: 99.
+- Left as it was: the fall's three uses of sp+0x20 through one register
+  while the frame stays the original's, the `else` branch's spilled
+  copy of `sp` (`sw $s5, 0xDC($sp)` in the `m_189` test's delay slot),
+  and the aim's registers.
