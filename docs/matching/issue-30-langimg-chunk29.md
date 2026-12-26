@@ -407,3 +407,18 @@ around `if (!i)` gives `i` 10 references (3658) and it passes `d` too;
 `i = 0` moved earlier, the loop as `do`/`while`, the pointer's copy
 outside the `do`, `if (i == 0)`, `t` read in a `do`: no change or worse.
 The permuter (20 and 25 minutes, both bases) found nothing.
+
+## Group D3b
+
+`func_8004BA04` matches (from 5 off, 3 aligned). The name read off
+`b->m_04[i]` (no `nm` pointer), its address alone in the `do` (`do { n =
+b->m_04[i].m_name; } while (0);`) and the call after it. The `do` keeps
+CSE from sharing `i * 12` with the time's address, so loop gives each
+field a pointer of its own (without any `do`, the time is read as `b + 4`
+plus a reduced `i * 12`: 31 aligned). Around the whole call it also
+weighted the name's pointer and the call's other arguments a loop deeper:
+the pointer (8 references) outranked `i` and took `$s2`. Around the
+address alone, the pointer has 7 and goes below `i`. Tried before that:
+`i = 0` earlier in the block (duplicated into the font-mode `if`'s arms),
+the `do` around the second call or the time's read (the time's giv not
+reduced), the y in a local: 7 to 37 aligned.

@@ -4362,6 +4362,23 @@ strength reduction makes the same giv, initialised after the movables. A
 `fw = f + 8;` of the source is set before them, and the scheduler doesn't
 move insns over the loop note (chunk_65's `WorldDrawObjects`).
 
+**Two fields' givs apart, and one of them lighter: the address alone in a
+`do`.** When the original strength-reduces two fields of `b->m_04[i]`
+into pointers of their own (`b + 4` and `b + 8`, each stepped by 12),
+CSE must not share `i * 12` between the two reads, or loop reduces the
+product and adds it to each base (the `-dL` dump lists no giv for the
+second field). A `do { } while (0)` around the first read keeps CSE's
+`i * 12` inside it. But whatever the `do` holds weighs a loop deeper:
+around the whole call (`do { FontDrawText(font, b->m_04[i].m_name, ...); }
+while (0);`) the name's pointer got 8 references and outranked the
+counter `i` (3429 to 3293, `tools/regprio.py`), the two swapping
+`$s2`/`$s3`. With only the address in the `do` (`do { n =
+b->m_04[i].m_name; } while (0);` and the call after it), the call's
+other arguments drop back and the order is the original's: chunk_29's
+`func_8004BA04` matched from 5 off (3 aligned). An explicit `nm` pointer
+stepped by the loop had the registers but was set before the hoisted
+constants (the previous entry).
+
 **A `do { } while (0)` the original can't have had.** The first insn after
 a `do { } while (0)`'s loop notes is a scheduling barrier: every later insn
 of the block depends on it (`-dS`, the `.sched` dump: `REG_DEP_OUTPUT` on

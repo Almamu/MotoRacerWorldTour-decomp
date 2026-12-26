@@ -340,17 +340,6 @@ char *func_8004B96C(int k) {
     return b;
 }
 
-#ifdef NON_MATCHING
-// The calls, strings and stack slots are the original's. The drawing state's methods return
-// an int (declared void, the function pointer and the vtable swapped registers), and the text's
-// y is i * 10 + 0x5B, strength-reduced by GCC (a y of its own was set up before the loop's
-// constants). The two records' tables as one `la` each (declared small through asm labels, cast
-// back): split, the first arm's `lui` went into the bne's delay slot (261 to 6 off). The chunk is
-// built with -fmove-all-movables: the -1 of the time's test and the last two formats' high halves
-// are hoisted constants the original rebuilds in a reload register ($t0). The names' pointer is
-// a variable stepped with i: as a giv of b->m_04[i] it took i's register (7 off). Left (5 off, 3
-// aligned): its init is scheduled ahead of the seven hoisted constants, where the original sets
-// it last, after the time's giv.
 // The display's vtable entries called with no argument
 struct VtE29 {
     short m_delta;
@@ -408,7 +397,6 @@ void func_8004BA04(int a) {
         Display *d = gDisplay;
         Best29 *b;
         int i;
-        char *nm;
         char buf[0x38];
 
         if (!font) {
@@ -429,13 +417,18 @@ void func_8004BA04(int a) {
             FontSetColour();
         }
         VCALL29A(gDisplay, 0x70, 0);
-        for (i = 0, nm = b->m_04[0].m_name; i < 5; i++, nm += sizeof b->m_04[0]) {
+        for (i = 0; i < 5; i++) {
             int t;
 
             Colour29(0xFFFF);
+            char *n;
+
+            // The do keeps CSE from sharing i * 12 with the time's address, so each gets a
+            // pointer of its own, and puts the name's pointer below i in allocation order
             do {
-                FontDrawText(font, nm, 0x1E, i * 10 + 0x5B);
+                n = b->m_04[i].m_name;
             } while (0);
+            FontDrawText(font, n, 0x1E, i * 10 + 0x5B);
             Colour29(0xFFFFFF);
             t = b->m_04[i].m_time;
             if (t != -1) {
@@ -482,9 +475,6 @@ void func_8004BA04(int a) {
         ShowPicture(1, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_29", func_8004BA04);
-#endif
 
 /* A global object constructed once: its base's vtable, its fields, its own vtable. */
 void func_8004BEE0(void) {
