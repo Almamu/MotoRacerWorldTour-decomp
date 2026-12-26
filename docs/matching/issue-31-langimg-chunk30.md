@@ -56,7 +56,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `func_8004D560` | matches | a camera from its bike |
-| `func_8004D734` | asm | 1185 instructions |
+| `func_8004D734` | parked | 1178 instructions, 238 aligned (group D41) |
 | `func_8004E99C` | parked | the camera that follows a bike from behind: scheduling (27 off, 6 aligned) |
 | `func_8004EE10` | matches | a camera along the path |
 | `func_8004F0C4` | matches | each camera by its mode |
@@ -289,3 +289,23 @@ without the pointer, 7 with it but `o` not `const`; a pin of `px` to
 into `register int hy asm("$2")` for the original's `$v0` (2 to 0).
 Removed singly after the match: the `&d` pointer is still needed (33),
 the `MatRotationYV` void alias too (8).
+
+## Group D41: `func_8004D734` (257 to 238 aligned)
+
+Every reload register in the build was one below the original's (`sll
+$t0, $s7, 2` for `sll $t1, $s6, 2` at 0xEC, and so on through the
+function): the original has a pseudo in `$t0` that ours lacks. Its only
+`$t0` is the copy of the bike matrix's translation before `VecAddTo(&d,
+&bk->m_30C, &t)`: three loads at their offsets (`lw $v1, 0x14($v0); lw
+$a3, 0x18($v0); lw $t0, 0x1C($v0)`), i.e. three locals read off the
+matrix, where `VecCopyL30(&t, MatTrans30(m->m_34))` loaded through a
+pointer (`addiu $v1, $v0, 0x14`) and a struct assignment used reload's
+scratch registers (267). Written as `int x = mt->t[0]; ...` in a block,
+with no `do { } while (0)`, the reload registers take the original's
+numbers (238).
+
+A greedy sweep from there was stopped at 223: its gains were one to six
+each, three of four kept steps were `do { } while (0)`s or swaps, and one
+swap read `h` before `SetVec30` set it. Left: global alloc, as before
+(`c` and `m` in `$s5`/`$s2`, the race flag and `&c->m_104` spilled, the
+scale-then-divide pairs' addresses in saved registers).

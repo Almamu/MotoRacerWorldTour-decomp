@@ -219,6 +219,9 @@ int func_8004FE38(void *a, Cam30 *c, void *p);
 // keeps c in $s5 and m in $s2, and holds the vectors' addresses of each scale-then-divide pair
 // in saved registers (&tmp in $s1 before VecMulToK, &out in $s0), as if through an inline's
 // pointer arguments; plain inlines with a local temporary or by-value returns don't give that.
+// Group D41 (257 -> 238 aligned): the matrix's translation read into three locals at its offsets
+// (the original's lw $t0, 0x1C($v0)), not through VecCopyL30's pointer; that pseudo in $t0 moves
+// every reload register of the function up by one, as the original's.
 
 /* The camera that rides on the bike: its height eased by the bike's speed and
  * slope, the eye behind and above the bike's heading, turned about the bike
@@ -361,9 +364,16 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 } else {
                     Vector3 e, d, t;
 
-                    do {
-                        VecCopyL30(&t, MatTrans30(m->m_34));
-                    } while (0);
+                    {
+                        MATRIX *mt = m->m_34;
+                        int x = mt->t[0];
+                        int y = mt->t[1];
+                        int z = mt->t[2];
+
+                        t.vx = x;
+                        t.vy = y;
+                        t.vz = z;
+                    }
                     VecAddToV(&d, &bk->m_30C, &t);
                     VecShrToV(&e, &d, 1);
                     {
